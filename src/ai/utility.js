@@ -6,6 +6,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { countOf, total } from '../entities/inventory.js';
 import { foodIn, findFarmWork, findPlan, wildCowNear } from './jobs/villager-jobs.js';
 import { demand } from '../world/build.js';
+import { workFactor } from '../world/society.js';
 
 const WORK = ['Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
 const need = v => (1 - v) ** 2;           // 0 si está lleno, 1 si está vacío
@@ -16,6 +17,8 @@ function options(ctx, e) {
   const restTime = sp.nocturnal ? !clock.isNight : clock.isNight;
   if (sp.diet === 'village') {
     const o = { ...common(ctx, e, sp), ...villagerOptions(ctx, e, sp, n, restTime) };
+    const wf = workFactor(w, ctx.village);                      // ganas de trabajar: aprobación y carácter del líder
+    for (const k of WORK) if (o[k]) o[k] *= wf;
     if (w.has(e, 'Grief')) {                                    // de duelo: trabaja menos y a ratos se aparta a llorar
       for (const k of WORK) if (o[k]) o[k] *= 0.6;
       o.Mourn = w.get(e, 'Brain').job?.type === 'Mourn' ? 0.3 : 0.22;

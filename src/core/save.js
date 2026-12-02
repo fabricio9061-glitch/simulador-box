@@ -32,7 +32,7 @@ export function serialize({ params, map, grid, world, clock, stats, village }) {
     map: { W: map.W, H: map.H, seed: map.seed, elev: packArray(map.elev), moist: packArray(map.moist) },
     grid: Object.fromEntries([...GRID_ARRAYS.map(k => [k, packArray(grid[k])]), ...GRID_LISTS.map(k => [k, grid[k]])]),
     world: { nextId: world.nextId, stores },
-    stats, village: village && { storage: village.storage, huts: village.huts, center: village.center },
+    stats, village: village && { ...village },   // chozas, centro, líder, aprobación y noticias
   };
 }
 
