@@ -8,11 +8,12 @@ import { cutTree } from '../../world/trees.js';
 import { penWithRoom, penOf } from '../../world/ranch.js';
 import { lifeStage, displayName } from '../../entities/spawn.js';
 import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
+import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, regrowTicks, finishPlan } from '../../world/build.js';
 
-export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12 };
-const EAT_ORDER = ['meat', 'milk', 'egg', 'berries', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
+export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3 };
+const EAT_ORDER = ['meat', 'milk', 'egg', 'bread', 'berries', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
 const WORK_TICKS = { till: 40, sow: 20, harvest: 30 };
 const WORK_LABEL = { till: 'Arando', sow: 'Sembrando', harvest: 'Cosechando' };
 
@@ -80,12 +81,17 @@ const gather = item => ({
     grid.usedUntil[job.tile] = tick + 400;                       // reservada mientras trabaja
     job.ok = goTo(ctx, e, job.tile % grid.w, (job.tile / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
     job.left = RESOURCES[item].ticks;
+    const tool = TOOL_FOR[item], st = w.get(e, 'Home')?.storage, mine = w.get(e, 'Tool');
+    if (!(mine?.kind === tool) && st != null && take(w.get(st, 'Inventory'), tool, 1)) w.add(e, 'Tool', { kind: tool, uses: TOOL_USES });   // pasa por el almacén a buscar herramienta
+    if (w.get(e, 'Tool')?.kind === tool) job.left = Math.round(job.left * TOOL_SPEED);
   },
   step(ctx, e, job) {
     if (!job.ok) return 'FAIL';
     if (!arrived(ctx, e)) return 'RUNNING';
     if (--job.left > 0) return 'RUNNING';
     put(ctx.w.get(e, 'Inventory'), item, RESOURCES[item].amount);
+    const t = ctx.w.get(e, 'Tool');
+    if (t?.kind === TOOL_FOR[item] && --t.uses <= 0) ctx.w.remove(e, 'Tool');          // se gastó
     if (item === 'wood') { cutTree(ctx.grid, job.tile, ctx.tick); ctx.grid.usedUntil[job.tile] = 0; }   // el árbol cae y volverá a crecer
     else ctx.grid.usedUntil[job.tile] = ctx.tick + regrowTicks(item);
     job.done = true;
@@ -460,6 +466,33 @@ export const VILLAGER_JOBS = {
   },
 
   // Va a su choza y duerme en su cama; sin choza, duerme donde está.
+  // Taller: lleva del almacén lo que pide la receta, trabaja en el molino o la herrería y se lleva lo hecho.
+  Craft: {
+    label: 'Trabajando en el taller',
+    start(ctx, e, job) {
+      const { w, village } = ctx, st = w.get(e, 'Home')?.storage, store = st != null ? w.get(st, 'Inventory') : null;
+      let adults = 0; for (const o of w.query('Person', 'Health')) if (lifeStage(w, o) !== 'young') adults++;
+      job.recipe = wantedRecipe(w, village ?? {}, store, adults);
+      const r = RECIPES[job.recipe], at = r && village?.[r.at];
+      if (!r || at == null || !w.has(at, 'Structure') || Object.entries(r.cost).some(([k, n]) => countOf(store, k) < n)) { job.ok = false; return; }
+      for (const [k, n] of Object.entries(r.cost)) take(store, k, n);
+      job.paid = r.cost; job.st = st;
+      job.ok = goTo(ctx, e, ...posOf(w, at), { adjacent: true, maxNodes: 4000 });
+      job.left = r.ticks; job.label = r.label;
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      if (--job.left > 0) return 'RUNNING';
+      for (const [k, n] of Object.entries(RECIPES[job.recipe].out)) put(ctx.w.get(e, 'Inventory'), k, n);
+      job.done = true;
+      return 'DONE';
+    },
+    end(ctx, e, job) {                                              // si lo interrumpen, devuelve lo que tomó
+      if (job.paid && !job.done && ctx.w.has(job.st, 'Inventory')) for (const [k, n] of Object.entries(job.paid)) put(ctx.w.get(job.st, 'Inventory'), k, n);
+    },
+  },
+
   // Soldados. Defender: va al enemigo más cercano a la aldea y lo ataca; el lobo se defiende.
   // Varios soldados pueden ir contra el mismo lobo (lo rodean al llegar a casillas vecinas distintas).
   Defend: {
@@ -549,8 +582,9 @@ export const VILLAGER_JOBS = {
   ArmUp: {
     label: 'Haciendo su arma',
     start(ctx, e, job) {
-      const { w } = ctx, s = w.get(e, 'Soldier'), st = w.get(e, 'Home')?.storage, b = ctx.village?.barracks;
-      job.weapon = !s?.weapon ? 'lanza' : s.weapon === 'lanza' && s.xp >= WEAPONS.espada.xp ? 'espada' : null;
+      const { w } = ctx, s = w.get(e, 'Soldier'), st = w.get(e, 'Home')?.storage;
+      job.weapon = !s?.weapon ? 'lanza' : s.weapon === 'lanza' && s.xp >= WEAPONS.espada.xp && ctx.village?.smithy != null ? 'espada' : null;
+      const b = job.weapon === 'espada' ? ctx.village.smithy : ctx.village?.barracks;        // la espada se forja en la herrería
       const store = st != null ? w.get(st, 'Inventory') : null;
       job.ok = job.weapon && b != null && w.has(b, 'Structure') && store && Object.entries(WEAPONS[job.weapon].cost).every(([k, n]) => countOf(store, k) >= n);
       if (!job.ok) return;

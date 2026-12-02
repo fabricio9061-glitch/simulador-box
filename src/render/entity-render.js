@@ -8,6 +8,7 @@ const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
 
 const HUT_ART = { 1: 'hut', 2: 'house', 3: 'stonehouse' };
 const TICKS_HALF_DAY = 1200;
+const PLAN_ART = { 4: 'hut', 5: 'barracks', 6: 'mill', 7: 'smithy' };
 const PIXEL = TILE / 8;     // un píxel del sprite mide 1/8 de casilla: el animal ocupa unas 2 casillas
 
 // Dibuja cada animal con su animación: caminar (patas alternan), parpadeo, acostado al dormir, cadáver.
@@ -154,7 +155,7 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
       const s = PIXEL * cam.z * 1.6, cx = x + t / 2, by = y + t;
       const k = plan ? grid.planHave[i] / KINDS[kind].need : 1;
       ctx.globalAlpha = 0.3 + 0.5 * k;
-      ctx.drawImage(structureFrame(kind === 4 ? 'hut' : 'barracks'), cx - 9 * s, by - 11 * s, 18 * s, 14 * s);
+      ctx.drawImage(structureFrame(PLAN_ART[kind]), cx - 9 * s, by - 11 * s, 18 * s, 14 * s);
       ctx.globalAlpha = 1;
       ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = Math.max(1, cam.z); ctx.setLineDash([4, 3]);
       ctx.strokeRect(x - t + 1, y - t + 1, 3 * t - 2, 3 * t - 2); ctx.setLineDash([]);

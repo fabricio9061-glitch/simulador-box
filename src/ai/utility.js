@@ -9,8 +9,9 @@ import { foodIn, findFarmWork, findPlan, wildCowNear } from './jobs/villager-job
 import { demand } from '../world/build.js';
 import { workFactor } from '../world/society.js';
 import { hostilesNear, WEAPONS } from '../world/military.js';
+import { wantedRecipe } from '../world/workshops.js';
 
-const WORK = ['Shear', 'CollectEgg', 'Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
+const WORK = ['Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
 const need = v => (1 - v) ** 2;           // 0 si está lleno, 1 si está vacío
 
 function options(ctx, e) {
@@ -26,7 +27,7 @@ function options(ctx, e) {
       o.Flee = hp.hp < hp.max * 0.3 ? o.Flee : 0;                 // no huye salvo muy herido
       o.Defend = threat && hp.hp >= hp.max * 0.3 ? 1.7 : 0;
       for (const k of WORK) if (o[k]) o[k] *= 0.3;
-      const canArm = b != null && (!sol.weapon || (sol.weapon === 'lanza' && sol.xp >= WEAPONS.espada.xp));
+      const canArm = b != null && (!sol.weapon || (sol.weapon === 'lanza' && sol.xp >= WEAPONS.espada.xp && ctx.village?.smithy != null));
       o.ArmUp = canArm ? 0.4 : 0;
       o.Train = b != null && sol.xp < 120 ? (job === 'Train' ? 0.3 : 0.22) : 0;
       o.Patrol = job === 'Patrol' ? 0.2 : 0.15;
@@ -106,6 +107,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Tame: tame ? 0.3 : 0,
     Feed: adult && (job === 'Feed' || (free(r.hungry) && countOf(store, 'wheat') >= 2 && room >= 2)) ? 0.37 : 0,
     Milk: adult && (job === 'Milk' || (free(r.milkable) && room >= 3)) ? 0.32 : 0,
+    Craft: adult && (job === 'Craft' || (room >= 3 && ctx.village && wantedRecipe(w, ctx.village, store, ctx.villagers ?? 6))) ? 0.3 : 0,
     Shear: adult && (job === 'Shear' || (free(r.shearable ?? []) && room >= 2)) ? 0.31 : 0,
     CollectEgg: job === 'CollectEgg' || (free(r.eggs ?? []) && room >= 1) ? 0.3 : 0,   // también los niños juntan huevos
     Butcher: adult && (job === 'Butcher' || (free(r.cull) && room >= 7)) ? 0.3 : 0,
@@ -117,7 +119,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     EatStored: hungry && (carried > 0 || stored > 0) ? need(n.hunger) * 1.6 + 0.25 : 0,
     Forage: !adult || (inv && total(inv) >= inv.cap) ? 0 : (hungry && stored === 0 && carried === 0) ? 1.2 : lowStock ? 0.36 : 0.05,
     Farm: farmJob ? 0.34 : 0,                             // la granja va antes que recolectar si no falta comida
-    Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['Build', 'Upgrade', 'Tame', 'Feed', 'Milk', 'Shear', 'CollectEgg', 'Butcher'].includes(job) && !busy ? 0.25 : 0,
+    Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['Build', 'Upgrade', 'Craft', 'Tame', 'Feed', 'Milk', 'Shear', 'CollectEgg', 'Butcher'].includes(job) && !busy ? 0.25 : 0,
     Rest: n.energy < 0.12 ? 1.6 : restTime ? 0.45 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,
   };
 }
@@ -126,7 +128,7 @@ export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
   const current = brain.job?.type;
-  const INERTIA = { Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Mine: 0.25, Tame: 0.5, Feed: 0.3, Milk: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3 };           // no abandonar una persecución a medias
+  const INERTIA = { Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Mine: 0.25, Tame: 0.5, Feed: 0.3, Milk: 0.3, Craft: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { top = s; best = job; }

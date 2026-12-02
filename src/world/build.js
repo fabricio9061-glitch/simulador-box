@@ -5,15 +5,17 @@ import { cutTree } from './trees.js';
 
 // Construcciones de una casilla: cercas, muros y puertas.
 // Un plano (plan) espera materiales; cuando los tiene, un aldeano lo construye.
-export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3, HUT: 4, BARRACKS: 5 };
+export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3, HUT: 4, BARRACKS: 5, MILL: 6, SMITHY: 7 };
 export const KINDS = {
   [BUILD.FENCE]: { name: 'Cerca', art: 'una', item: 'wood', need: 1, ticks: 30 },
   [BUILD.WALL]: { name: 'Muro', art: 'un', item: 'stone', need: 2, ticks: 60 },
   [BUILD.GATE]: { name: 'Puerta', art: 'una', item: 'wood', need: 2, ticks: 40 },
   [BUILD.HUT]: { name: 'Choza', art: 'una', item: 'wood', need: 6, ticks: 240 },
   [BUILD.BARRACKS]: { name: 'Cuartel', art: 'un', item: 'wood', need: 10, ticks: 360 },
+  [BUILD.MILL]: { name: 'Molino', art: 'un', item: 'wood', need: 12, ticks: 400 },
+  [BUILD.SMITHY]: { name: 'Herrería', art: 'una', item: 'stone', need: 10, ticks: 450 },
 };
-export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos' };
+export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos' };
 
 // Recursos naturales: madera en bosques, piedra en colinas y montañas. Se agotan unos días tras usarlos.
 export const RESOURCES = {
@@ -61,7 +63,7 @@ export function demolish(grid, x, y) {
 
 export function finishPlan(grid, i) {
   grid.built[i] = grid.plan[i]; grid.buildVersion++;
-  if (grid.plan[i] === BUILD.HUT || grid.plan[i] === BUILD.BARRACKS) (grid.newHuts ??= []).push(i);   // la aldea la convierte en vivienda
+  if (grid.plan[i] >= BUILD.HUT) (grid.newHuts ??= []).push(i);   // la aldea la convierte en vivienda
   cutTree(grid, i, 0);                     // la obra ocupa la casilla: el árbol se tala
   grid.plan[i] = 0; grid.planHave[i] = 0;
   const k = grid.planList.indexOf(i);
