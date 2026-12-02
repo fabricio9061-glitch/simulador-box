@@ -1,3 +1,4 @@
+import { hearthSystem } from './world/winter.js';
 import { dangerSystem } from './world/danger.js';
 import { World } from './core/ecs.js';
 import { weatherSystem, snowCover, SEASONS, seasonIndex } from './world/seasons.js';
@@ -197,7 +198,8 @@ function leaderText() {
   const news = (village.log ?? []).slice(-3).reverse().map(n => `<dt>Día ${n.day}</dt><dd>${n.text}</dd>`).join('');
   let soldiers = 0; for (const e of world.query('Soldier', 'Health')) soldiers++;
   const bk = village.barracks != null && world.has(village.barracks, 'Structure');
-  return `<dt>Líder</dt><dd>${who}</dd><dt>Ejército</dt><dd>${soldiers} ${soldiers === 1 ? 'soldado' : 'soldados'} · ${bk ? 'con cuartel' : 'sin cuartel'}</dd><dt>Aprobación</dt><dd>${bar(ap / 100, ap >= 50 ? '#5fae3e' : ap >= 25 ? '#f2c94c' : '#e05d5d')} ${ap}%</dd>${news}`;
+  const pl = village.plan, winterRow = pl ? `<dt>Invierno</dt><dd>${pl.left ? `en ${pl.left} días` : 'ahora'} · comida ${pl.food}/${pl.foodNeed} · leña ${pl.wood}/${pl.woodNeed}${village.cold ? ` · <b style="color:#e05d5d">${village.cold} con frío</b>` : ''}</dd>` : '';
+  return `${winterRow}<dt>Líder</dt><dd>${who}</dd><dt>Ejército</dt><dd>${soldiers} ${soldiers === 1 ? 'soldado' : 'soldados'} · ${bk ? 'con cuartel' : 'sin cuartel'}</dd><dt>Aprobación</dt><dd>${bar(ap / 100, ap >= 50 ? '#5fae3e' : ap >= 25 ? '#f2c94c' : '#e05d5d')} ${ap}%</dd>${news}`;
 }
 let seenLog;
 function checkNews() {                                     // aviso cuando pasa algo en la aldea (el diario guarda 30: se compara la última entrada)
@@ -312,6 +314,8 @@ function villageSystems(tick, towns) {
     workshopSystem(sw, grid, v, tick);
     const spoil = spoilSystem(sw, v, tick);                       // la comida guardada se echa a perder de a poco
     if (spoil) (v.log ??= []).push({ day: clock.day, text: spoil });
+    const coldNews = hearthSystem(sw, grid, v, tick);                // invierno: cada casa quema leña; sin leña hay frío
+    if (coldNews) (v.log ??= []).push({ day: clock.day, text: coldNews });
     tasksSystem(sw, grid, v, tick);
     const pen = planPens(sw, grid, v, tick, (popByVillage[v.id ?? 0] ?? 0));
     if (pen) (v.log ??= []).push({ day: clock.day, text: pen });
@@ -843,5 +847,5 @@ function start(saved) {
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 66;
+export const VERSION = 67;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
