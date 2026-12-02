@@ -4,6 +4,7 @@ import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './spr
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
 
+const HUT_ART = { 1: 'hut', 2: 'house', 3: 'stonehouse' };
 const PIXEL = TILE / 8;     // un píxel del sprite mide 1/8 de casilla: el animal ocupa unas 2 casillas
 
 // Dibuja cada animal con su animación: caminar (patas alternan), parpadeo, acostado al dormir, cadáver.
@@ -24,7 +25,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   for (const e of list) {
     const p = w.get(e, 'Position'), st = w.get(e, 'Structure');
     if (st) {                                                                 // choza o almacén
-      const s = PIXEL * cam.z * 1.6, img = outlined(structureFrame(st.kind), e === selected ? PICK : INK);
+      const s = PIXEL * cam.z * 1.6, img = outlined(structureFrame(st.kind === 'hut' ? HUT_ART[st.level ?? 1] : st.kind), e === selected ? PICK : INK);
       const cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
       ctx.fillStyle = 'rgba(0,0,0,0.22)';                                     // sombra hacia el sureste
       ctx.beginPath();

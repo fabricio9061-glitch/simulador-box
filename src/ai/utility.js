@@ -7,7 +7,7 @@ import { countOf, total } from '../entities/inventory.js';
 import { foodIn, findFarmWork, findPlan, wildCowNear } from './jobs/villager-jobs.js';
 import { demand } from '../world/build.js';
 
-const WORK = ['Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
+const WORK = ['Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
 const need = v => (1 - v) ** 2;           // 0 si está lleno, 1 si está vacío
 
 function options(ctx, e) {
@@ -89,10 +89,12 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Chop: gatherScore('wood', 'Chop'),
     Mine: gatherScore('stone', 'Mine'),
     Build: buildJob ? 0.33 : 0,
+    Upgrade: adult && (job === 'Upgrade' || (ctx.grid.upgrading != null && (ctx.grid.upgradeBy == null || ctx.grid.upgradeBy === e)
+      && Object.entries(ctx.grid.upgradeNeed ?? {}).every(([k, n]) => countOf(store, k) + countOf(inv, k) >= n))) ? 0.32 : 0,
     EatStored: hungry && (carried > 0 || stored > 0) ? need(n.hunger) * 1.6 + 0.25 : 0,
     Forage: !adult || (inv && total(inv) >= inv.cap) ? 0 : (hungry && stored === 0 && carried === 0) ? 1.2 : lowStock ? 0.36 : 0.05,
     Farm: farmJob ? 0.34 : 0,                             // la granja va antes que recolectar si no falta comida
-    Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['Build', 'Tame', 'Feed', 'Milk', 'Butcher'].includes(job) && !busy ? 0.25 : 0,
+    Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['Build', 'Upgrade', 'Tame', 'Feed', 'Milk', 'Butcher'].includes(job) && !busy ? 0.25 : 0,
     Rest: n.energy < 0.12 ? 1.6 : restTime ? 0.45 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,
   };
 }
@@ -101,7 +103,7 @@ export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
   const current = brain.job?.type;
-  const INERTIA = { Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Mine: 0.25, Tame: 0.5, Feed: 0.3, Milk: 0.3, Butcher: 0.3 };           // no abandonar una persecución a medias
+  const INERTIA = { Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Mine: 0.25, Tame: 0.5, Feed: 0.3, Milk: 0.3, Butcher: 0.3, Upgrade: 0.3 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { top = s; best = job; }

@@ -82,7 +82,7 @@ export function buildSystem(grid, tick) {
 export function demand(grid, item) {
   let n = 0;
   for (const i of grid.planList) { const k = KINDS[grid.plan[i]]; if (k.item === item) n += k.need - grid.planHave[i]; }
-  return n;
+  return n + (grid.upgradeNeed?.[item] ?? 0);                     // más lo que pide la mejora de una casa
 }
 
 // Casilla con madera o piedra disponible más cercana.

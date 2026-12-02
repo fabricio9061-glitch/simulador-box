@@ -2,9 +2,28 @@ import { BUILD, placePlan } from './build.js';
 import { FARM } from './farm.js';
 import { findPath } from '../ai/pathfinding.js';
 import { lifeStage } from '../entities/spawn.js';
+import { TICKS_PER_DAY } from '../core/time.js';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;
+// Niveles de vivienda: cada mejora pide más material y da más camas.
+export const LEVELS = {
+  1: { name: 'Choza', beds: 2 },
+  2: { name: 'Casa de madera', beds: 3, cost: { wood: 8 }, ticks: 300 },
+  3: { name: 'Casa de piedra', beds: 4, cost: { stone: 6, wood: 2 }, ticks: 450 },
+};
+// Material que todavía falta para la mejora en curso.
+export function upgradeMissing(st) {
+  const up = st.upgrade, out = {};
+  if (!up) return out;
+  for (const [k, n] of Object.entries(LEVELS[up.to].cost)) if (n - (up.have[k] ?? 0) > 0) out[k] = n - (up.have[k] ?? 0);
+  return out;
+}
+export function finishUpgrade(w, grid, hut) {
+  const st = w.get(hut, 'Structure'), lv = LEVELS[st.upgrade.to];
+  st.level = st.upgrade.to; st.beds = lv.beds; st.name = lv.name;
+  delete st.upgrade; grid.upgrading = null; grid.upgradeNeed = null; grid.upgradeBy = null;
+}
 
 // Una choza necesita su casilla y las 8 vecinas libres, y no pegarse a otra obra de choza.
 export function canHut(grid, x, y) {
@@ -35,7 +54,7 @@ export function hutSite(grid, center) {
 export function makeHut(w, grid, village, x, y) {
   const hut = w.create();
   w.add(hut, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 });
-  w.add(hut, 'Structure', { kind: 'hut', name: 'Choza', beds: BEDS_PER_HUT, owners: [] });
+  w.add(hut, 'Structure', { kind: 'hut', name: 'Choza', beds: BEDS_PER_HUT, level: 1, owners: [] });
   grid.blocked[y * grid.w + x] = 1;
   village?.huts.push(hut);
   return hut;
@@ -81,6 +100,38 @@ export function rehome(w, village) {
   }
 }
 
+// Si sobra comida, la aldea mejora la vivienda de una familia que ya no entra (contando a los niños).
+// Una mejora cada 2 días como mucho; la casa de piedra llega cuando la aldea tiene 8 adultos.
+function planUpgrade(w, grid, village, tick) {
+  const cur = grid.upgrading;
+  if (cur != null && w.has(cur, 'Structure') && w.get(cur, 'Structure').upgrade) {
+    grid.upgradeNeed = upgradeMissing(w.get(cur, 'Structure'));
+    if (grid.upgradeBy != null && !w.has(grid.upgradeBy, 'Brain')) grid.upgradeBy = null;
+    return;
+  }
+  grid.upgrading = village.huts.find(h => w.get(h, 'Structure').upgrade) ?? null;   // tras cargar una partida
+  if (grid.upgrading != null) { grid.upgradeNeed = upgradeMissing(w.get(grid.upgrading, 'Structure')); return; }
+  grid.upgradeNeed = null;
+  if (grid.planList.some(i => grid.plan[i] === BUILD.HUT)) return;               // primero, lugar para todos
+  const store = village.storage != null ? w.get(village.storage, 'Inventory') : null;
+  let food = 0, adults = 0;
+  for (const k of ['berries', 'wheat', 'milk', 'meat']) food += store?.items[k] ?? 0;
+  for (const e of w.query('Home')) if (isAdult(w, e)) adults++;
+  if (food < adults * 6 || (grid.nextUpgradeAt ?? 0) > tick) return;
+  let best = null, score = -1;
+  for (const h of village.huts) {
+    const st = w.get(h, 'Structure'), lv = st.level ?? 1;
+    if (lv >= 3 || st.owners.length <= st.beds || (lv === 2 && adults < 8)) continue;
+    const s = (3 - lv) * 10 + st.owners.length;
+    if (s > score) { score = s; best = h; }
+  }
+  if (best == null) return;
+  const st = w.get(best, 'Structure');
+  st.upgrade = { to: (st.level ?? 1) + 1, have: {}, work: 0 };
+  grid.nextUpgradeAt = tick + 2 * TICKS_PER_DAY;
+  grid.upgrading = best; grid.upgradeNeed = upgradeMissing(st);
+}
+
 export function housingSystem(w, grid, village, tick) {
   if (!village) return;
   if (grid.newHuts?.length) {                                    // chozas terminadas: pasan a ser edificios de la aldea
@@ -92,6 +143,7 @@ export function housingSystem(w, grid, village, tick) {
     rehome(w, village);
   }
   if (tick % 300) return;
+  planUpgrade(w, grid, village, tick);
   rehome(w, village);
   let people = 0, beds = 0;
   for (const e of w.query('Home')) if (isAdult(w, e)) people++;

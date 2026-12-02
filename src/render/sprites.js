@@ -157,6 +157,34 @@ const STRUCT = {
     '................',
     '................',
   ],
+  house: [
+    '...........SS...',
+    '....TTTTTTTSSTT.',
+    '...TTTtTTTTTtTT.',
+    '..TTTTTTTTTTTTTT',
+    '.tttttttttttttt.',
+    '..BBBBBBBBBBBB..',
+    '..BWWBBBDDBWWB..',
+    '..BWWBBBDDBWWB..',
+    '..BbBBBBDDBBbB..',
+    '..bbbbbbDDbbbb..',
+    '................',
+    '................',
+  ],
+  stonehouse: [
+    '............SS..',
+    '..LLLLLLLLLLSSL.',
+    '.LLLlLLLLLLlLLLL',
+    'LLLLLLLLLLLLLLLL',
+    'llllllllllllllll',
+    '.ssssssssssssss.',
+    '.sWWsSssDDssWWs.',
+    '.sWWssSsDDsSWWs.',
+    '.sSsssssDDsssSs.',
+    '.SSSSSSSDDSSSSS.',
+    '................',
+    '................',
+  ],
   storage: [
     '................',
     '................',
@@ -186,7 +214,8 @@ const STRUCT = {
     '................',
   ],
 };
-const STRUCT_PAL = { B: '#9a6a3a', b: '#6e4826', Y: '#e2c060', y: '#b8923a', D: '#3a2616', G: '#4f9a3c', g: '#2e6a2a', R: '#d23a4a' };
+const STRUCT_PAL = { B: '#9a6a3a', b: '#6e4826', Y: '#e2c060', y: '#b8923a', D: '#3a2616', G: '#4f9a3c', g: '#2e6a2a', R: '#d23a4a',
+  T: '#b5523b', t: '#7e3426', S: '#5f636b', W: '#f2d27a', s: '#a3a7b0', L: '#4d5d7a', l: '#34405a' };
 const BERRY_SPOTS = [[6, 6], [9, 6], [5, 7], [10, 7], [8, 8]];
 
 export function structureFrame(kind, berries = 0) {
