@@ -1,3 +1,4 @@
+import { socialSystem, bondsText } from './world/social.js';
 import { teachSystem, skillsText } from './world/skills.js';
 import { hearthSystem } from './world/winter.js';
 import { dangerSystem } from './world/danger.js';
@@ -272,7 +273,8 @@ function simulate() {
   }
   if (fire?.out) note('Se apagó el incendio');
   dangerSystem(grid, tick);
-  teachSystem(world, tick);                                    // los chicos aprenden el oficio de sus padres                                    // los lugares peligrosos se olvidan con los días
+  teachSystem(world, tick);
+  socialSystem(world, tick);                                   // amistades y rencores entre vecinos                                    // los chicos aprenden el oficio de sus padres                                    // los lugares peligrosos se olvidan con los días
   const wild = wildlifeSystem(world, grid, rng, tick, village);
   if (wild) note(wild);
   vegetationSystem(grid, tick);
@@ -477,6 +479,7 @@ function personPanel(el, e) {
     <div class="tags">${tags}</div>
     <p class="act">${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}</p>
     ${skillsText(world, e) ? `<p class="why">Sabe: ${skillsText(world, e)}</p>` : ''}
+    ${bondsText(world, e, nameOf) ? `<p class="why">${bondsText(world, e, nameOf)}</p>` : ''}
     ${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, '#5db3e0')}${mood ? stat('Estrés', mood.stress, mood.stress > 0.75 ? '#c04ad8' : '#9a7ad0') : ''}
     ${mood && stressText(mood) ? `<p class="why">${stressText(mood)}</p>` : ''}
     ${army}${familyTree(e)}
@@ -850,5 +853,5 @@ function start(saved) {
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 69;
+export const VERSION = 70;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }

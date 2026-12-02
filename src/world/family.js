@@ -1,3 +1,4 @@
+import { opinion } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 
@@ -64,7 +65,9 @@ export function familySystem(w, tick) {
     let best = null, bd = Infinity;
     for (const f of women) {
       if (w.get(f, 'Family').partner != null || related(w, m, f)) continue;
-      const q = w.get(f, 'Position'), d = Math.hypot(q.x - mp.x, q.y - mp.y);
+      const like = opinion(w, m, f) + opinion(w, f, m);
+      if (like < -0.2) continue;                                     // con quien se lleva mal, no
+      const q = w.get(f, 'Position'), d = Math.hypot(q.x - mp.x, q.y - mp.y) - like * 25;   // se elige a quien más quiere
       if (d < bd) { bd = d; best = f; }
     }
     if (best == null) continue;

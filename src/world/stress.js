@@ -1,3 +1,4 @@
+import { friendsOf, foesOf } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { seasonIndex } from './seasons.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -72,6 +73,17 @@ export function stressSystem(w, village, rng, tick) {
     if (h.hp < h.max * 0.5) rate += 0.15;
     if (village && (village.approval ?? 1) < 0.35) { rate += 0.08; why.push('no le gusta el líder'); }
     if (w.get(e, 'Family')?.partner != null) rate -= 0.04;
+    if (lifeStage(w, e) !== 'young') {                                             // amigos y rencores
+      const fr = friendsOf(w, e).length;
+      if (fr >= 2) rate -= 0.06; else if (fr === 0 && w.get(e, 'Family')?.partner == null && (w.get(e, 'Age')?.ticks ?? 0) > 30 * TICKS_PER_DAY) { rate += 0.04; why.push('se siente solo'); }
+      const p = w.get(e, 'Position');
+      for (const o of foesOf(w, e)) { const q = w.get(o, 'Position'); if (p && q && Math.hypot(p.x - q.x, p.y - q.y) < 4) { rate += 0.1; why.push(`no soporta a ${nameOf(w, o)}`); break; } }
+      if (m.lostFriend != null) {                                                  // unos días extraña al amigo que murió
+        m.lostSince ??= tick;
+        if (tick > m.lostSince + 3 * TICKS_PER_DAY) { m.lostFriend = null; m.lostSince = null; }
+        else { rate += 0.08; why.push(`extraña a ${nameOf(w, m.lostFriend)}`); }
+      }
+    }
     m.why = why;
     m.stress = Math.max(0, Math.min(1, m.stress + rate * DT));
     if (m.stress >= 1 && lifeStage(w, e) !== 'young' && brain) startBreak(w, e, m, rng, tick, village);

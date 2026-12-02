@@ -205,6 +205,36 @@ export function fireFrame(f) {
   });
 }
 
+// Campamento: una carpa de lona atrás, una fogata con anillo de piedras adelante a la izquierda (con sus llamas),
+// un tronco para sentarse y a la derecha cajones y bolsas con las provisiones. Todo en un solo dibujo, sin encimar.
+export function campFrame(f) {
+  return memo(`CAMP|${f}`, () => {
+    const c = cv(64, 48), [, R] = painter(c);
+    const ink = '#3a2616', can = '#e8dcc0', canD = '#c9b994', canS = '#a8987a';
+    // carpa (A) al fondo, centrada un poco a la derecha
+    for (let j = 0; j < 20; j++) { const w = 4 + j * 1.6; R(38 - w / 2, 8 + j, w, 1, j % 5 === 4 ? canD : can); R(38, 8 + j, w / 2, 1, j % 5 === 4 ? canS : canD); }
+    R(37, 6, 2, 3, BARK); R(37, 8, 2, 20, '#8a7a5e');                                 // palo central
+    for (let j = 0; j < 12; j++) { const w = 2 + j * 0.8; R(38 - w / 2, 16 + j, w, 1, '#3b2c1e'); }   // entrada oscura
+    R(22, 27, 34, 1, canS);
+    R(20, 28, 2, 1, BARK); R(55, 28, 2, 1, BARK);                                        // estacas
+    // cajones y bolsas a la derecha
+    R(48, 30, 12, 10, '#9a6a3a'); R(48, 30, 12, 1, '#b07a44'); R(48, 34, 12, 1, '#6e4826'); R(53, 30, 1, 10, '#6e4826'); R(48, 39, 12, 1, ink);
+    R(50, 25, 9, 6, '#a8743e'); R(50, 25, 9, 1, '#c08a4e'); R(54, 25, 1, 6, '#6e4826');
+    R(42, 33, 6, 7, '#d6c08e'); R(43, 32, 4, 1, '#b8a070'); R(44, 31, 2, 1, '#8a7650'); R(42, 39, 6, 1, '#a89060');   // bolsa de grano
+    // tronco para sentarse
+    R(24, 38, 12, 4, BARK); R(24, 38, 12, 1, BARK_L); R(35, 38, 2, 4, '#c9a070'); R(35, 39, 1, 2, '#a07850');
+    // fogata: anillo de piedras y leños
+    const st = '#8e939c', stD = '#6a6f78';
+    for (const [x, y] of [[3, 40], [7, 42], [12, 43], [17, 42], [20, 40], [6, 37], [18, 37]]) { R(x, y, 4, 3, st); R(x, y + 2, 4, 1, stD); }
+    R(6, 39, 14, 3, '#3a1a10');                                                           // brasas
+    R(5, 38, 8, 2, BARK); R(12, 38, 8, 2, BARK_L);                                       // leños cruzados
+    const sway = [0, 1, 0, -1][f], hgt = [0, 2, 1, 3][f];
+    const flame = (cx, w, h, col) => { for (let j = 0; j < h; j++) { const ww = Math.max(1, Math.round(w * (1 - j / h))); R(cx - (ww >> 1) + Math.round(sway * j / h), 38 - j, ww, 1, col); } };
+    flame(12, 10, 13 + hgt, '#d23a4a'); flame(12, 7, 10 + hgt, '#f2a65a'); flame(12, 4, 6 + hgt, '#f2d27a'); flame(12, 2, 3, '#ffffff');
+    return c;
+  });
+}
+
 // Incendio: no es una fogata (sin leños), son lenguas de fuego irregulares que envuelven la copa del árbol o el techo,
 // con brasas en la base y puntas oscuras de humo. v elige una variante para que las casillas vecinas no se vean iguales.
 export function wildfireFrame(f, v = 0) {

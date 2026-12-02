@@ -113,11 +113,9 @@ export function drawDangers(ctx, grid, cam, tilePx, tick) {
   for (const d of list) {
     if (d.until <= tick) continue;
     const sx = cam.x + d.x * t, sy = cam.y + d.y * t, r = 7 * t, fade = Math.min(1, (d.until - tick) / 1200);
-    ctx.strokeStyle = `rgba(230,70,60,${0.35 * fade})`; ctx.lineWidth = Math.max(1, t * 0.12); ctx.setLineDash([t * 0.5, t * 0.35]);
-    ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = `rgba(230,70,60,${0.06 * fade})`; ctx.fill();
-    const s = Math.max(10, t * 0.9);
-    ctx.fillStyle = `rgba(230,70,60,${0.85 * fade})`; ctx.beginPath(); ctx.moveTo(sx, sy - s); ctx.lineTo(sx + s * 0.9, sy + s * 0.6); ctx.lineTo(sx - s * 0.9, sy + s * 0.6); ctx.closePath(); ctx.fill();
+    void r;                                                                  // solo el signo: los círculos tapaban el pueblo
+    const s = Math.max(7, t * 0.45);
+    ctx.fillStyle = `rgba(230,70,60,${0.6 * fade})`; ctx.beginPath(); ctx.moveTo(sx, sy - s); ctx.lineTo(sx + s * 0.9, sy + s * 0.6); ctx.lineTo(sx - s * 0.9, sy + s * 0.6); ctx.closePath(); ctx.fill();
     ctx.fillStyle = `rgba(255,255,255,${fade})`; ctx.fillRect(sx - s * 0.08, sy - s * 0.45, s * 0.16, s * 0.6); ctx.fillRect(sx - s * 0.08, sy + s * 0.25, s * 0.16, s * 0.16);
   }
 }
