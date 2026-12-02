@@ -5,7 +5,7 @@ import { cutTree } from './trees.js';
 
 // Construcciones de una casilla: cercas, muros y puertas.
 // Un plano (plan) espera materiales; cuando los tiene, un aldeano lo construye.
-export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3, HUT: 4, BARRACKS: 5, MILL: 6, SMITHY: 7 };
+export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3, HUT: 4, BARRACKS: 5, MILL: 6, SMITHY: 7, DOCK: 8 };
 export const KINDS = {
   [BUILD.FENCE]: { name: 'Cerca', art: 'una', item: 'wood', need: 1, ticks: 30 },
   [BUILD.WALL]: { name: 'Muro', art: 'un', item: 'stone', need: 2, ticks: 60 },
@@ -14,8 +14,9 @@ export const KINDS = {
   [BUILD.BARRACKS]: { name: 'Cuartel', art: 'un', item: 'wood', need: 10, ticks: 360 },
   [BUILD.MILL]: { name: 'Molino', art: 'un', item: 'wood', need: 12, ticks: 400 },
   [BUILD.SMITHY]: { name: 'Herrería', art: 'una', item: 'stone', need: 10, ticks: 450 },
+  [BUILD.DOCK]: { name: 'Muelle', art: 'un', item: 'wood', need: 8, ticks: 300 },
 };
-export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos' };
+export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado' };
 
 // Recursos naturales: madera en bosques, piedra en colinas y montañas. Se agotan unos días tras usarlos.
 export const RESOURCES = {

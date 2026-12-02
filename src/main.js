@@ -19,6 +19,7 @@ import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
 import { societySystem, temperLabel } from './world/society.js';
 import { workshopSystem } from './world/workshops.js';
+import { initFish, fishSystem, boatSystem, canDock, rescueStranded, BOATS } from './world/fishing.js';
 import { techSystem, isUnlocked, TECH } from './world/tech.js';
 import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES } from './world/build.js';
@@ -28,7 +29,7 @@ import { aiSystem } from './systems/ai.js';
 import { movementSystem } from './systems/movement.js';
 import { deathSystem } from './systems/death.js';
 import { TerrainRenderer, TILE } from './render/terrain-render.js';
-import { drawEntities } from './render/entity-render.js';
+import { drawEntities, drawFloaters } from './render/entity-render.js';
 import { Camera } from './render/camera.js';
 import { TOOLS, buildPanel, buildRadial } from './ui/tools.js';
 import { spriteFrame } from './render/sprites.js';
@@ -51,7 +52,7 @@ function regenerate() {
   treesDrawn = -1;
   map = generateTerrain(params);
   renderer.render(map, params.sea);
-  world = new World(); grid = new Grid(map); rng = makeRng(params.seed * 7919 + 1);
+  world = new World(); grid = new Grid(map); initFish(grid); rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = foundVillage(world, grid, rng, params.start !== 'village');
   seenLog = 0;
@@ -100,7 +101,7 @@ function showPopulation() {
   $('store').innerHTML = items.map(([k, n]) => `<dt>${ITEM_NAMES[k] ?? k}</dt><dd>${n}</dd>`).join('') || '<dt>Vacío</dt><dd></dd>';
   const fields = grid.farmList.length, ripe = grid.farmList.filter(i => grid.farm[i] === FARM.RIPE).length;
   const pens = grid.pens ?? [], cows = pens.reduce((a, p) => a + p.cows, 0), cap = pens.reduce((a, p) => a + p.cap, 0);
-  $('villageInfo').innerHTML = `<dt>Talleres</dt><dd>${['mill', 'smithy'].filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => k === 'mill' ? 'molino' : 'herrería').join(' y ') || 'ninguno'}</dd><dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd><dt>Aldeanos</dt><dd>${count('human')} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
+  $('villageInfo').innerHTML = `<dt>Talleres</dt><dd>${['mill', 'smithy'].filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => k === 'mill' ? 'molino' : 'herrería').join(' y ') || 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd><dt>Aldeanos</dt><dd>${count('human')} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
     + `<dt>Corrales</dt><dd>${pens.length ? `${pens.length} · ${cows} de ${cap} vacas` : 'ninguno'}</dd><dt>Obras pendientes</dt><dd>${grid.planList.length}</dd>`;
 }
 
@@ -119,6 +120,13 @@ function checkNews() {                                     // aviso cuando pasa 
   if (n > seenLog) toast(village.log[n - 1].text);
   seenLog = n;
 }
+const boatsText = () => {
+  const n = { raft: 0, boat: 0 }, out = [];
+  for (const b of world.query('Boat')) n[world.get(b, 'Boat').kind]++;
+  if (n.raft) out.push(`${n.raft} ${n.raft > 1 ? 'balsas' : 'balsa'}`);
+  if (n.boat) out.push(`${n.boat} ${n.boat > 1 ? 'botes' : 'bote'}`);
+  return out.length ? `Barcos: ${out.join(' y ')}.` : 'Todavía no hay barcos.';
+};
 const eggCount = () => { let n = 0; for (const e of world.query('Egg')) n++; return n; };
 const couples = () => { let n = 0; for (const e of world.query('Person', 'Health')) if (world.get(e, 'Family').partner != null) n++; return n / 2; };
 
@@ -132,6 +140,7 @@ function simulate() {
   berrySystem(grid, tick);
   farmSystem(grid, tick);
   treeSystem(grid, tick);
+  fishSystem(grid, tick);
   buildSystem(grid, tick);
   housingSystem(world, grid, village, tick);
   familySystem(world, tick);
@@ -144,6 +153,7 @@ function simulate() {
   agingSystem(world);
   aiSystem(sim);
   movementSystem(world, grid);
+  boatSystem(world);
   reproductionSystem(sim, stats);
   hatchSystem(sim, stats);
   deathSystem(world, tick, stats);
@@ -165,6 +175,7 @@ function draw() {
   if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
   if (renderer.trees) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   drawEntities(ctx, world, cam, selected, now, grid);
+  drawFloaters(ctx, cam, now);
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
 }
@@ -204,7 +215,8 @@ function showPanel() {
     }
     else if (st.kind !== 'hut') {                                 // cuartel, molino, herrería
       const what = { barracks: 'Los soldados entrenan aquí y se hacen sus lanzas.', mill: 'Muele 3 de trigo y hace 2 panes: la comida que más llena.',
-        smithy: 'Forja hachas y picos (talar y picar casi el doble de rápido) y las espadas de los soldados.' }[st.kind] ?? '';
+        smithy: 'Forja hachas y picos (talar y picar casi el doble de rápido) y las espadas de los soldados.',
+        dock: `Aquí se arman balsas (6 de madera) y botes de pesca (12 de madera y 2 de lana). ${boatsText()}` }[st.kind] ?? '';
       el.innerHTML = `<h2>${st.name}</h2><p>${what}</p>`;
     }
     else {
@@ -297,8 +309,9 @@ function zoneAt(sx, sy) {
 function buildAt(sx, sy) {
   if (tool.build >= 4) {                                           // choza o cuartel: uno por clic, en un lugar con espacio
     const [hx, hy] = tileAt(sx, sy);
-    if (!lastTile && canHut(grid, hx, hy)) placePlan(grid, hx, hy, tool.build);
-    else if (!lastTile) toast('No entra ahí: hace falta un claro de 3x3 sin agua, obras ni cultivos');
+    const dock = tool.build === 8;
+    if (!lastTile && (dock ? canDock(grid, hx, hy) : canHut(grid, hx, hy))) placePlan(grid, hx, hy, tool.build);
+    else if (!lastTile) toast(dock ? 'El muelle va en la orilla: tierra libre junto a aguas bajas' : 'No entra ahí: hace falta un claro de 3x3 sin agua, obras ni cultivos');
     lastTile = [hx, hy]; return;
   }
   const [tx, ty] = tileAt(sx, sy), [fx, fy] = lastTile ?? [tx, ty];
@@ -421,6 +434,8 @@ function loadGame(data) {
     map = s.map; classify(map, params.sea); renderer.render(map, params.sea);
     grid = new Grid(map); s.applyGrid(grid);
     world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village; selected = null; treesDrawn = -1;
+    if (!grid.fish) initFish(grid);
+    rescueStranded(world, grid);
     rng = makeRng(params.seed * 7919 + clock.tick);
     villagers = count('human');
     params.start = village?.auto === false ? 'zero' : 'village'; syncUI();

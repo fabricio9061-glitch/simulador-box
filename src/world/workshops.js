@@ -2,6 +2,7 @@ import { BUILD, placePlan } from './build.js';
 import { hutSite } from './housing.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
+import { dockSite } from './fishing.js';
 
 // Talleres: el molino hace pan con trigo; la herrería hace hachas, picos y espadas.
 export const WORKSHOPS = {
@@ -12,6 +13,8 @@ export const RECIPES = {
   bread: { at: 'mill', label: 'Moliendo trigo', cost: { wheat: 3 }, out: { bread: 2 }, ticks: 120 },
   axe: { at: 'smithy', label: 'Forjando un hacha', cost: { stone: 2, wood: 1 }, out: { axe: 1 }, ticks: 160 },
   pick: { at: 'smithy', label: 'Forjando un pico', cost: { stone: 2, wood: 1 }, out: { pick: 1 }, ticks: 160 },
+  raft: { at: 'dock', label: 'Armando una balsa', cost: { wood: 6 }, boat: 'raft', ticks: 200 },
+  boat: { at: 'dock', label: 'Construyendo un bote de pesca', cost: { wood: 12, wool: 2 }, boat: 'boat', ticks: 400 },
 };
 export const TOOL_FOR = { wood: 'axe', stone: 'pick' };
 export const TOOL_USES = 15;            // golpes antes de romperse
@@ -32,6 +35,12 @@ const has = (w, e) => e != null && w.has(e, 'Structure');
 export function wantedRecipe(w, village, store, adults) {
   if (!store) return null;
   if (has(w, village.mill) && countOf(store, 'wheat') >= 6 && countOf(store, 'bread') < adults * 3) return 'bread';
+  if (has(w, village.dock)) {                                         // barcos: una balsa, y un bote de pesca (con vela de lana) por muelle
+    let rafts = 0, boats = 0;
+    for (const b of w.query('Boat')) if (w.get(b, 'Boat').kind === 'raft') rafts++; else boats++;
+    if (!rafts && countOf(store, 'wood') >= 6) return 'raft';
+    if (boats < (village.docks?.length ?? 1) && countOf(store, 'wood') >= 12 && countOf(store, 'wool') >= 2) return 'boat';
+  }
   if (has(w, village.smithy) && countOf(store, 'stone') >= 4 && countOf(store, 'wood') >= 2) {
     if (countOf(store, 'axe') < Math.ceil(adults / 3)) return 'axe';
     if (countOf(store, 'pick') < Math.ceil(adults / 4)) return 'pick';
@@ -45,6 +54,10 @@ export function workshopSystem(w, grid, village, tick) {
   const store = w.get(village.storage, 'Inventory');
   let adults = 0; for (const e of w.query('Person', 'Health')) if (lifeStage(w, e) !== 'young') adults++;
   const pending = k => grid.planList.some(i => grid.plan[i] === k);
+  if (!has(w, village.dock) && !pending(BUILD.DOCK) && village.huts.length >= 3) {      // muelle para pescar
+    const s = dockSite(grid, village.center);
+    if (s && placePlan(grid, s[0], s[1], BUILD.DOCK)) { (village.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: 'El líder ordenó construir un muelle' }); return; }
+  }
   const want = !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY : 0;
   if (!want || grid.planList.some(i => grid.plan[i] >= BUILD.HUT)) return;

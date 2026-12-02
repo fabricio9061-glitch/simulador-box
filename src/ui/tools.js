@@ -15,6 +15,7 @@ export const TOOLS = [
   { id: 'barracks', label: 'Cuartel', color: '#8f939c', cat: 'build', build: 5 },
   { id: 'mill',  label: 'Molino',   color: '#ece6d6', cat: 'build', build: 6 },
   { id: 'smithy', label: 'Herrería', color: '#4a4e57', cat: 'build', build: 7 },
+  { id: 'dock', label: 'Muelle', color: '#7a5230', cat: 'build', build: 8 },
   { id: 'erase', label: 'Derribar', color: '#ff6b6b', cat: 'build', erase: true },
   { id: 'cow',   label: 'Vaca',     color: '#f4f1ea', cat: 'life', spawn: 'cow' },
   { id: 'wolf',  label: 'Lobo',     color: '#8d9299', cat: 'life', spawn: 'wolf' },

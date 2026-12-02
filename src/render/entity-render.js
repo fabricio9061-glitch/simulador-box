@@ -2,13 +2,14 @@ import { TILE } from './terrain-render.js';
 import { KINDS } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
+import { floaters } from '../core/fx.js';
 import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
 
 const HUT_ART = { 1: 'hut', 2: 'house', 3: 'stonehouse' };
 const TICKS_HALF_DAY = 1200;
-const PLAN_ART = { 4: 'hut', 5: 'barracks', 6: 'mill', 7: 'smithy' };
+const PLAN_ART = { 4: 'hut', 5: 'barracks', 6: 'mill', 7: 'smithy', 8: 'dock' };
 const PIXEL = TILE / 8;     // un píxel del sprite mide 1/8 de casilla: el animal ocupa unas 2 casillas
 
 // Dibuja cada animal con su animación: caminar (patas alternan), parpadeo, acostado al dormir, cadáver.
@@ -35,12 +36,13 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       ctx.beginPath(); ctx.moveTo(sx - u, sy - 0.5 * u); ctx.lineTo(sx, sy + 0.3 * u); ctx.lineTo(sx + u, sy - 0.6 * u); ctx.stroke();
     }
   }
-  const list = [...w.query('Position', 'Species'), ...w.query('Position', 'Structure')];
+  const list = [...w.query('Position', 'Species'), ...w.query('Position', 'Structure'), ...w.query('Position', 'Boat')];
   list.sort((a, b) => w.get(a, 'Position').y - w.get(b, 'Position').y);       // los de abajo tapan a los de arriba
   for (const e of list) {
-    const p = w.get(e, 'Position'), st = w.get(e, 'Structure');
+    const p = w.get(e, 'Position'), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
+    if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected); continue; }
     if (st) {                                                                 // choza o almacén
-      const s = PIXEL * cam.z * 1.6, img = outlined(structureFrame(st.kind === 'hut' ? HUT_ART[st.level ?? 1] : st.kind), e === selected ? PICK : INK);
+      const s = PIXEL * cam.z * (st.kind === 'dock' ? 1.1 : 1.6), img = outlined(structureFrame(st.kind === 'hut' ? HUT_ART[st.level ?? 1] : st.kind), e === selected ? PICK : INK);
       const cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
       ctx.fillStyle = 'rgba(0,0,0,0.22)';                                     // sombra hacia el sureste
       ctx.beginPath();
@@ -75,6 +77,8 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     ctx.globalAlpha = carcass ? 0.85 : 1;
     ctx.drawImage(outlined(img, e === selected ? PICK : INK), -dw / 2 - scale, -scale, dw + 2 * scale, dh + 2 * scale);
     ctx.restore();
+    const fishAt = brain?.job && (brain.job.type === 'FishShore' && brain.job.phase === 'cast' ? brain.job.water : brain.job.type === 'FishBoat' && brain.job.phase === 'fish' ? brain.job.spot : null);
+    if (fishAt && !carcass) drawLine(ctx, cam, cx, by - dh * 0.7, p, fishAt, scale, timeMs + phase);
     if (w.has(e, 'Livestock') && !carcass && pose !== 'lie') {              // cencerro del ganado de la aldea
       const bx = cx + (p.face < 0 ? -1 : 1) * dw * 0.22, byy = by - dh * 0.42;
       ctx.fillStyle = '#5e3d22'; ctx.fillRect(bx - scale, byy - scale, scale * 2, scale * 0.8);
@@ -107,6 +111,52 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       ctx.globalAlpha = 1;
     }
   }
+}
+
+// Barco: balsa o bote con vela; deja una estela blanca mientras navega y se mece en el agua.
+function drawBoat(ctx, cam, p, boat, timeMs, picked) {
+  const s = PIXEL * cam.z, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.45) * TILE * cam.z;
+  const rock = Math.sin(timeMs / 380 + p.x) * 0.6 * s;
+  if (boat.moving) {                                                        // estela en V detrás del barco
+    ctx.fillStyle = '#f4f8ff';
+    const wl = by - 2.5 * s, back = -p.face;
+    for (let k = 0; k < 5; k++) {
+      const d = 7 + k * 2.2 + ((timeMs / 120) % 2.2), spread = 0.8 + k * 0.9;
+      ctx.globalAlpha = 0.85 - k * 0.16;
+      ctx.fillRect(cx + back * d * s - s, wl - spread * s, 2 * s, s);
+      ctx.fillRect(cx + back * d * s - s, wl + spread * s, 2 * s, s);
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.save(); ctx.translate(cx, by - 12 * s + rock);
+  if (p.face < 0) ctx.scale(-1, 1);
+  ctx.drawImage(outlined(structureFrame(boat.kind), picked ? PICK : INK), -9 * s, -s, 18 * s, 14 * s);
+  ctx.restore();
+}
+// Caña de pescar: línea desde el aldeano hasta el agua, con un corcho que sube y baja.
+function drawLine(ctx, cam, hx, hy, p, [wx, wy], scale, t) {
+  const tx = cam.x + (wx + 0.5) * TILE * cam.z, ty = cam.y + (wy + 0.55) * TILE * cam.z + Math.sin(t / 260) * scale * 0.6;
+  const rx = hx + Math.sign(tx - hx || 1) * 4 * scale, ry = hy - 5 * scale;
+  ctx.strokeStyle = '#5e3d22'; ctx.lineWidth = Math.max(1, scale * 0.8);
+  ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(rx, ry); ctx.stroke();                     // caña
+  ctx.strokeStyle = 'rgba(240,240,240,0.8)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo((rx + tx) / 2, Math.max(ry, ty) + 4 * scale, tx, ty); ctx.stroke();   // hilo
+  ctx.fillStyle = '#d23a4a'; ctx.fillRect(tx - scale, ty - scale, 2 * scale, 1.2 * scale);    // corcho
+  ctx.fillStyle = '#f4f1ea'; ctx.fillRect(tx - scale, ty + 0.2 * scale, 2 * scale, 0.8 * scale);
+}
+// Textos flotantes ("¡Pez!", "+3 madera"): suben y se desvanecen en 1,5 s.
+export function drawFloaters(ctx, cam, now) {
+  ctx.textAlign = 'center';
+  ctx.font = `bold ${Math.max(11, Math.round(5 * cam.z))}px "Pixelify Sans", sans-serif`;
+  for (let k = floaters.length - 1; k >= 0; k--) {
+    const f = floaters[k], age = (now - f.born) / 1500;
+    if (age >= 1) { floaters.splice(k, 1); continue; }
+    const x = cam.x + f.x * TILE * cam.z, y = cam.y + f.y * TILE * cam.z - age * 1.2 * TILE * cam.z;
+    ctx.globalAlpha = 1 - age * age;
+    ctx.fillStyle = '#1b1712'; ctx.fillText(f.text, x + 1, y + 1);
+    ctx.fillStyle = f.color; ctx.fillText(f.text, x, y);
+  }
+  ctx.globalAlpha = 1; ctx.textAlign = 'start';
 }
 
 // Casillas de granja: zona marcada, tierra arada con surcos, brotes que crecen y trigo dorado.
@@ -152,13 +202,14 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
     const x = cam.x + tx * t, y = cam.y + ty * t;
     ctx.globalAlpha = plan ? 0.45 : 1;
     if (kind >= 4) {                                          // choza o cuartel en obra: armazón que se llena con la madera entregada
-      const s = PIXEL * cam.z * 1.6, cx = x + t / 2, by = y + t;
+      const dock = kind === 8, s = PIXEL * cam.z * (dock ? 1.1 : 1.6), cx = x + t / 2, by = y + t;
       const k = plan ? grid.planHave[i] / KINDS[kind].need : 1;
       ctx.globalAlpha = 0.3 + 0.5 * k;
       ctx.drawImage(structureFrame(PLAN_ART[kind]), cx - 9 * s, by - 11 * s, 18 * s, 14 * s);
       ctx.globalAlpha = 1;
       ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = Math.max(1, cam.z); ctx.setLineDash([4, 3]);
-      ctx.strokeRect(x - t + 1, y - t + 1, 3 * t - 2, 3 * t - 2); ctx.setLineDash([]);
+      if (dock) ctx.strokeRect(x + 1, y + 1, t - 2, t - 2); else ctx.strokeRect(x - t + 1, y - t + 1, 3 * t - 2, 3 * t - 2);
+      ctx.setLineDash([]);
       continue;
     }
     if (kind === 1) {                                         // cerca: postes y dos travesaños hacia las vecinas

@@ -8,12 +8,14 @@ import { cutTree } from '../../world/trees.js';
 import { penWithRoom, penOf } from '../../world/ranch.js';
 import { lifeStage, displayName } from '../../entities/spawn.js';
 import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
+import { BOATS, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded } from '../../world/fishing.js';
+import { floatText } from '../../core/fx.js';
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, regrowTicks, finishPlan } from '../../world/build.js';
 
-export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3 };
-const EAT_ORDER = ['meat', 'milk', 'egg', 'bread', 'berries', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
+export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18 };
+const EAT_ORDER = ['fish', 'meat', 'milk', 'egg', 'bread', 'berries', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
 const WORK_TICKS = { till: 40, sow: 20, harvest: 30 };
 const WORK_LABEL = { till: 'Arando', sow: 'Sembrando', harvest: 'Cosechando' };
 
@@ -25,6 +27,7 @@ const goTo = (ctx, e, tx, ty, opts) => {
 };
 const arrived = (ctx, e) => ctx.w.get(e, 'Mover').path.length === 0;
 const posOf = (w, e) => tileOf(w.get(e, 'Position'));
+const posF = (w, e) => { const p = w.get(e, 'Position'); return [p.x, p.y]; };
 const BERRY_FOOD = FOODS.berries;
 
 // Arbusto con bayas más cercano a (x, y) que nadie esté cosechando.
@@ -466,6 +469,79 @@ export const VILLAGER_JOBS = {
   },
 
   // Va a su choza y duerme en su cama; sin choza, duerme donde está.
+  // Pescar desde la orilla: va junto a aguas bajas con peces, tira la línea y espera a que pique.
+  FishShore: {
+    label: 'Yendo a pescar',
+    start(ctx, e, job) {
+      const { w, grid, tick } = ctx, [x, y] = posOf(w, e);
+      const s = grid.fish && shoreSpot(grid, x, y);
+      if (!s) { job.ok = false; (w.get(e, 'Brain').cooldown ??= {}).FishShore = tick + 1500; return; }
+      job.water = s.water; job.ok = goTo(ctx, e, s.land[0], s.land[1], { maxNodes: 4000 });
+      job.left = 150 + Math.floor(ctx.rng() * 120); job.phase = 'go';
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const { w, grid } = ctx, p = w.get(e, 'Position');
+      if (job.phase === 'go') { job.phase = 'cast'; job.label = 'Pescando'; p.face = Math.sign(job.water[0] + 0.5 - p.x) || p.face; }
+      if (--job.left > 0) return 'RUNNING';
+      const i = job.water[1] * grid.w + job.water[0], k = Math.min(2, grid.fish[i]);
+      grid.fish[i] -= k;
+      if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.water[0] + 0.5, job.water[1] + 0.2, '¡Pez!', '#9fd7ff'); }
+      return 'DONE';
+    },
+  },
+
+  // Pescar en barco: va al muelle, sube, navega hasta un buen lugar, pesca y vuelve a descargar.
+  FishBoat: {
+    label: 'Yendo al muelle',
+    start(ctx, e, job) {
+      const { w } = ctx;
+      job.boat = [...w.query('Boat')].find(b => w.get(b, 'Boat').crew == null && w.has(w.get(b, 'Boat').dock, 'Structure'));
+      if (job.boat == null) { job.ok = false; return; }
+      const bt = w.get(job.boat, 'Boat');
+      bt.crew = e; job.phase = 'walk';
+      job.ok = goTo(ctx, e, ...posOf(w, bt.dock), { maxNodes: 4000 });
+    },
+    step(ctx, e, job) {
+      const { w, grid, rng } = ctx;
+      if (!job.ok || !w.has(job.boat, 'Boat')) return 'FAIL';
+      const bt = w.get(job.boat, 'Boat'), def = BOATS[bt.kind];
+      if (job.phase === 'walk') {
+        if (!arrived(ctx, e)) return 'RUNNING';
+        const spot = seaSpot(grid, bt, rng);
+        if (!spot) return 'FAIL';
+        job.spot = spot.at; bt.path = spot.path; job.phase = 'sail'; job.aboard = true;
+        job.label = `Navegando en ${def.name === 'Balsa' ? 'la balsa' : 'el bote'}`;
+        return 'RUNNING';
+      }
+      if (job.phase === 'sail') { if (bt.path.length) return 'RUNNING'; job.phase = 'fish'; job.left = 220; job.label = 'Pescando en el mar'; return 'RUNNING'; }
+      if (job.phase === 'fish') {
+        if (--job.left > 0) return 'RUNNING';
+        const i = job.spot[1] * grid.w + job.spot[0], k = Math.min(def.catch, grid.fish[i] * 2);
+        grid.fish[i] = Math.max(0, grid.fish[i] - Math.ceil(k / 2));
+        if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.spot[0] + 0.5, job.spot[1], `+${k} pescado`, '#9fd7ff'); }
+        bt.path = findPath(waterNav(grid, def.water), job.spot[0], job.spot[1], bt.home[0], bt.home[1], { maxNodes: 6000 }) ?? [];
+        job.phase = 'return'; job.label = 'Volviendo al muelle';
+        return 'RUNNING';
+      }
+      if (bt.path.length) return 'RUNNING';
+      job.done = true;
+      return 'DONE';
+    },
+    end(ctx, e, job) {
+      const { w, grid } = ctx;
+      if (job.boat == null || !w.has(job.boat, 'Boat')) return;
+      const bt = w.get(job.boat, 'Boat');
+      if (bt.crew === e) bt.crew = null;
+      if (job.aboard) {                                                // baja en el muelle (o, si lo interrumpieron, vuelve de golpe)
+        bt.path = []; const bp = w.get(job.boat, 'Position'); bp.x = bt.home[0] + 0.5; bp.y = bt.home[1] + 0.5;
+        if (w.has(bt.dock, 'Position')) { const d = w.get(bt.dock, 'Position'), p = w.get(e, 'Position'); p.x = d.x; p.y = d.y; }
+        rescueStranded(w, grid);
+      }
+    },
+  },
+
   // Taller: lleva del almacén lo que pide la receta, trabaja en el molino o la herrería y se lleva lo hecho.
   Craft: {
     label: 'Trabajando en el taller',
@@ -484,7 +560,9 @@ export const VILLAGER_JOBS = {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
       if (--job.left > 0) return 'RUNNING';
-      for (const [k, n] of Object.entries(RECIPES[job.recipe].out)) put(ctx.w.get(e, 'Inventory'), k, n);
+      const r = RECIPES[job.recipe];
+      if (r.boat) { if (makeBoat(ctx.w, ctx.grid, ctx.village[r.at], r.boat)) floatText(...posF(ctx.w, e), `¡${BOATS[r.boat].name}!`, '#f2c94c'); }
+      else for (const [k, n] of Object.entries(r.out)) put(ctx.w.get(e, 'Inventory'), k, n);
       job.done = true;
       return 'DONE';
     },
