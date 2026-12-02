@@ -18,6 +18,7 @@ import { treeSystem, plantTrees } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
 import { societySystem, temperLabel } from './world/society.js';
+import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES } from './world/build.js';
 import { ranchSystem, penOf } from './world/ranch.js';
 import { countOf } from './entities/inventory.js';
@@ -98,7 +99,9 @@ function leaderText() {
   const l = village.leader, ap = Math.round((village.approval ?? 0.6) * 100);
   const who = l != null && world.has(l, 'Person') ? `${nameOf(world, l)} (${temperLabel(world, l)})` : 'ninguno';
   const news = (village.log ?? []).slice(-3).reverse().map(n => `<dt>Día ${n.day}</dt><dd>${n.text}</dd>`).join('');
-  return `<dt>Líder</dt><dd>${who}</dd><dt>Aprobación</dt><dd>${bar(ap / 100, ap >= 50 ? '#5fae3e' : ap >= 25 ? '#f2c94c' : '#e05d5d')} ${ap}%</dd>${news}`;
+  let soldiers = 0; for (const e of world.query('Soldier', 'Health')) soldiers++;
+  const bk = village.barracks != null && world.has(village.barracks, 'Structure');
+  return `<dt>Líder</dt><dd>${who}</dd><dt>Ejército</dt><dd>${soldiers} ${soldiers === 1 ? 'soldado' : 'soldados'} · ${bk ? 'con cuartel' : 'sin cuartel'}</dd><dt>Aprobación</dt><dd>${bar(ap / 100, ap >= 50 ? '#5fae3e' : ap >= 25 ? '#f2c94c' : '#e05d5d')} ${ap}%</dd>${news}`;
 }
 let seenLog = 0;
 function checkNews() {                                     // aviso cuando pasa algo en la aldea
@@ -121,6 +124,7 @@ function simulate() {
   housingSystem(world, grid, village, tick);
   familySystem(world, tick);
   societySystem(world, village, tick);
+  militarySystem(world, grid, village, tick);
   ranchSystem(world, grid, tick);
   needsSystem(world);
   agingSystem(world);
@@ -165,8 +169,10 @@ function familyText(e) {
   const kids = childrenOf(world, e);
   if (kids.length) parts.push(`Hijos: ${kids.map(name).join(', ')}`);
   const lead = world.has(e, 'Leader') ? `<p class="act">👑 Líder de la aldea</p>` : '';
+  const sol = world.get(e, 'Soldier');
+  const army = sol ? `<p class="act">⚔ ${rankOf(sol)} · ${sol.weapon ? WEAPONS[sol.weapon].name : 'sin arma'} · ataque ${attackOf(sol)} · experiencia ${sol.xp} · ${sol.kills} lobos</p>` : '';
   parts.push(`Carácter ${temperLabel(world, e)}`);
-  return lead + (g ? `<p class="act">De duelo por ${g.of}</p>` : '') + (parts.length ? `<p>${parts.join(' · ')}</p>` : '<p>Sin familia en la aldea</p>');
+  return lead + army + (g ? `<p class="act">De duelo por ${g.of}</p>` : '') + (parts.length ? `<p>${parts.join(' · ')}</p>` : '<p>Sin familia en la aldea</p>');
 }
 
 // Panel del animal seleccionado.

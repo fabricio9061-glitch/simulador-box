@@ -3,6 +3,7 @@ import { FARM } from './farm.js';
 import { findPath } from '../ai/pathfinding.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { makeBarracks } from './military.js';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;
@@ -35,7 +36,7 @@ export function canHut(grid, x, y) {
     if (grid.plan[i] && (dx || dy)) return false;
   }
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++)
-    if (grid.inside(x + dx, y + dy) && grid.plan[(y + dy) * grid.w + x + dx] === BUILD.HUT) return false;
+    if (grid.inside(x + dx, y + dy) && grid.plan[(y + dy) * grid.w + x + dx] >= BUILD.HUT) return false;
   return true;
 }
 
@@ -136,9 +137,10 @@ export function housingSystem(w, grid, village, tick) {
   if (!village) return;
   if (grid.newHuts?.length) {                                    // chozas terminadas: pasan a ser edificios de la aldea
     for (const k of grid.newHuts.splice(0)) {
-      if (grid.built[k] !== BUILD.HUT) continue;
+      const kind = grid.built[k];
+      if (kind !== BUILD.HUT && kind !== BUILD.BARRACKS) continue;
       grid.built[k] = 0; grid.buildVersion++;
-      makeHut(w, grid, village, k % grid.w, (k / grid.w) | 0);
+      (kind === BUILD.HUT ? makeHut : makeBarracks)(w, grid, village, k % grid.w, (k / grid.w) | 0);
     }
     rehome(w, village);
   }
