@@ -70,7 +70,7 @@ function regenerate() {
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = foundVillage(world, grid, rng, params.start !== 'village');
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
-  seenLog = 0;
+  seenLog = null;
   if (params.start !== 'village') setTimeout(() => toast('Desde cero: una pareja y un campamento. Trazá chozas y una granja; solo nacen hijos si sobra una cama, y en Vida → Aldeano sumás gente', 7000), 600);
   tools?.refresh();
   populate();
@@ -116,7 +116,7 @@ function showPopulation() {
   $('store').innerHTML = items.map(([k, n]) => `<dt>${ITEM_NAMES[k] ?? k}</dt><dd>${n}</dd>`).join('') || '<dt>Vacío</dt><dd></dd>';
   const fields = grid.farmList.length, ripe = grid.farmList.filter(i => grid.farm[i] === FARM.RIPE).length;
   const pens = grid.pens ?? [], cows = pens.reduce((a, p) => a + p.cows, 0), cap = pens.reduce((a, p) => a + p.cap, 0);
-  $('villageInfo').innerHTML = kingdomsText() + `<dt>Talleres</dt><dd>${['mill', 'smithy'].filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => k === 'mill' ? 'molino' : 'herrería').join(' y ') || 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Ánimo</dt><dd>${moodText()}</dd><dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd><dt>Aldeanos</dt><dd>${villagers} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
+  $('villageInfo').innerHTML = kingdomsText() + chronicleText() + `<dt>Talleres</dt><dd>${['mill', 'smithy'].filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => k === 'mill' ? 'molino' : 'herrería').join(' y ') || 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Ánimo</dt><dd>${moodText()}</dd><dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd><dt>Aldeanos</dt><dd>${villagers} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
     + `<dt>Corrales</dt><dd>${pens.length ? `${pens.length} · ${cows} de ${cap} vacas` : 'ninguno'}</dd><dt>Obras pendientes</dt><dd>${grid.planList.length}</dd>`;
 }
 
@@ -158,11 +158,30 @@ function leaderText() {
   const bk = village.barracks != null && world.has(village.barracks, 'Structure');
   return `<dt>Líder</dt><dd>${who}</dd><dt>Ejército</dt><dd>${soldiers} ${soldiers === 1 ? 'soldado' : 'soldados'} · ${bk ? 'con cuartel' : 'sin cuartel'}</dd><dt>Aprobación</dt><dd>${bar(ap / 100, ap >= 50 ? '#5fae3e' : ap >= 25 ? '#f2c94c' : '#e05d5d')} ${ap}%</dd>${news}`;
 }
-let seenLog = 0;
-function checkNews() {                                     // aviso cuando pasa algo en la aldea
-  const n = village?.log?.length ?? 0;
-  if (n > seenLog) toast(village.log[n - 1].text);
-  seenLog = n;
+let seenLog;
+function checkNews() {                                     // aviso cuando pasa algo en la aldea (el diario guarda 30: se compara la última entrada)
+  const last = village?.log?.at(-1) ?? null;
+  if (last && last !== seenLog && seenLog !== undefined) toast(last.text);
+  seenLog = last;
+}
+// Crónica de los reinos: los hechos grandes de todas las aldeas (guerras, paces, alianzas, colonias, líderes, incendios),
+// guardados para siempre (hasta 200) en la aldea del jugador.
+const EPIC = /guerra|paz|alianza|colonia|líder|lider|incendio|rayo|ayuntamiento|muralla|empalizada|murió|puerto|barco de carga/i, NOISE = /mandó|ordenó|saquearon|zarpó|salió en caravana/;
+function chronicleSystem() {
+  const out = (village.chronicle ??= []);
+  for (const v of allVillages(village)) for (const n of v.log ?? []) {
+    if (n.c || !EPIC.test(n.text) || NOISE.test(n.text)) continue;
+    n.c = 1;
+    const name = factionOf(v).name;
+    if (!out.some(o => o.day === n.day && o.text === n.text)) out.push({ day: n.day, text: n.text, who: name });   // la misma noticia llega a dos aldeas
+  }
+  if (out.length > 200) out.splice(0, out.length - 200);
+}
+function chronicleText() {
+  const list = village?.chronicle ?? [];
+  if (!list.length) return '';
+  const rows = list.slice(-12).reverse().map(n => `<li><b>Día ${n.day}</b> · ${n.text}${/Valdoro|Pinoalto|Rocanegra/.test(n.text) ? '' : ` <small>(${n.who})</small>`}</li>`).join('');
+  return `<dt class="kd">Crónica de los reinos</dt><dd class="kd"><ul class="chron">${rows}</ul></dd>`;
 }
 const boatsText = () => {
   const n = { raft: 0, boat: 0, cargo: 0 }, out = [];
@@ -208,6 +227,7 @@ function simulate() {
   if (tick % 600 === 0) paintFactions(world, village);
   diplomacySystem(world, grid, village, rng, tick);
   tradeSystem(world, village, rng, tick, grid);
+  if (tick % 100 === 0) chronicleSystem();
   if (colonySystem(world, grid, village, rng, tick, popByVillage)) { territorySystem(grid, village, tick, true); paintFactions(world, village); }
   for (const v of towns) {                                       // cada aldea con su gente
     const sw = scoped(world, v.id ?? 0);
@@ -587,7 +607,7 @@ function loadGame(data) {
     rng = makeRng(params.seed * 7919 + clock.tick);
     villagers = count('human');
     params.start = village?.auto === false ? 'zero' : 'village'; syncUI();
-    seenLog = village?.log?.length ?? 0; tools.refresh();
+    seenLog = village?.log?.at(-1) ?? null; tools.refresh();
     showStats(); fitView(); showPanel();
     toast(`Partida cargada · ${clock.label()}`);
   } catch (err) { toast('No se pudo cargar: ' + err.message); }
