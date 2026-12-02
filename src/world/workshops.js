@@ -24,7 +24,7 @@ export const TOOL_SPEED = 0.55;         // con herramienta se tarda poco más de
 export function makeWorkshop(w, grid, village, x, y, buildKind) {
   const def = WORKSHOPS[buildKind], b = w.create();
   w.add(b, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 });
-  w.add(b, 'Structure', { kind: def.kind, name: def.name, owners: [], beds: 0 });
+  w.add(b, 'Structure', { kind: def.kind, name: def.name, owners: [], beds: 0, village: village?.id ?? 0 });
   grid.blocked[y * grid.w + x] = 1;
   village[def.key] = b;
   if (def.list) (village[def.list] ??= []).push(b);
@@ -55,15 +55,15 @@ export function workshopSystem(w, grid, village, tick) {
   if (!village || village.auto === false || tick % 600) return;
   const store = w.get(village.storage, 'Inventory');
   let adults = 0; for (const e of w.query('Person', 'Health')) if (lifeStage(w, e) !== 'young') adults++;
-  const pending = k => grid.planList.some(i => grid.plan[i] === k);
+  const pending = k => grid.planList.some(i => grid.plan[i] === k && grid.planOwner[i] === (village.id ?? 0));
   if (!has(w, village.dock) && !pending(BUILD.DOCK) && village.huts.length >= 3) {      // muelle para pescar
     const s = dockSite(grid, village.center);
-    if (s && placePlan(grid, s[0], s[1], BUILD.DOCK)) { (village.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: 'El líder ordenó construir un muelle' }); return; }
+    if (s && placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: 'El líder ordenó construir un muelle' }); return; }
   }
   const want = !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY
     : !has(w, village.healer) && !pending(BUILD.HEALER) && (village.huts.length >= 4 || [...w.query('Sick')].length > 0) ? BUILD.HEALER : 0;
-  if (!want || grid.planList.some(i => bigKind(grid.plan[i]))) return;
+  if (!want || grid.planList.some(i => bigKind(grid.plan[i]) && grid.planOwner[i] === (village.id ?? 0))) return;
   const site = hutSite(grid, village.center);
-  if (site && placePlan(grid, site[0], site[1], want)) (village.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: `El líder ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación' }[want]}` });
+  if (site && placePlan(grid, site[0], site[1], want, village.id ?? 0)) (village.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: `El líder ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación' }[want]}` });
 }

@@ -53,7 +53,7 @@ export const dockWater = (grid, x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(
 export function makeDock(w, grid, village, x, y) {
   const d = w.create();
   w.add(d, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 });
-  w.add(d, 'Structure', { kind: 'dock', name: 'Muelle', owners: [], beds: 0 });
+  w.add(d, 'Structure', { kind: 'dock', name: 'Muelle', owners: [], beds: 0, village: village?.id ?? 0 });
   (village.docks ??= []).push(d); village.dock = d;
   return d;
 }

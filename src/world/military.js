@@ -35,7 +35,7 @@ export function hostilesNear(w, village, tick = 0) {
 export function makeBarracks(w, grid, village, x, y) {
   const b = w.create();
   w.add(b, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 });
-  w.add(b, 'Structure', { kind: 'barracks', name: 'Cuartel', owners: [], beds: 0 });
+  w.add(b, 'Structure', { kind: 'barracks', name: 'Cuartel', owners: [], beds: 0, village: village?.id ?? 0 });
   grid.blocked[y * grid.w + x] = 1;
   village.barracks = b;
   return b;
@@ -68,9 +68,9 @@ export function militarySystem(w, grid, village, tick) {
   }
   const hasBarracks = village.barracks != null && w.has(village.barracks, 'Structure');
   if (!hasBarracks) village.barracks = null;
-  const planned = grid.planList.some(i => grid.plan[i] === BUILD.BARRACKS);
+  const planned = grid.planList.some(i => grid.plan[i] === BUILD.BARRACKS && grid.planOwner[i] === (village.id ?? 0));
   if (soldiers.length && !hasBarracks && !planned && village.auto !== false) {                    // el líder ordena levantar un cuartel
     const site = hutSite(grid, village.center);
-    if (site && placePlan(grid, site[0], site[1], BUILD.BARRACKS)) log(village, tick, 'El líder ordenó construir un cuartel');
+    if (site && placePlan(grid, site[0], site[1], BUILD.BARRACKS, village.id ?? 0)) log(village, tick, 'El líder ordenó construir un cuartel');
   }
 }
