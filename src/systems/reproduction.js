@@ -12,8 +12,24 @@ export function canBreed(w, e, tick) {
   if ((w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
   if (crowded(w, e)) return false;
   if (sp0(w, e).maxPop && population(w, w.get(e, 'Species').id, tick) >= sp0(w, e).maxPop) return false;   // tope de la isla
+  if (w.has(e, 'Person') && !roomForBaby(w, e, tick)) return false;      // aldeanos: sin casa ni cama libre, no hay bebé
   const sp = SPECIES[w.get(e, 'Species').id];
   return !sp.preyNeeded || preyAround(w, e, 25) >= sp.preyNeeded;   // los depredadores no crían si escasea la presa
+}
+
+// Un aldeano solo tiene hijos si vive en una choza (no en el campamento) y en la aldea sobra una cama
+// para cada persona, contando a los niños y a los bebés que vienen en camino.
+let bedCache = { tick: -1, w: null, free: 0 };
+export function roomForBaby(w, e, tick) {
+  const hut = w.get(e, 'Home')?.hut;
+  if (hut == null || !w.has(hut, 'Structure')) return false;
+  if (bedCache.tick !== tick || bedCache.w !== w) {
+    let beds = 0, people = 0;
+    for (const h of w.query('Structure')) { const s = w.get(h, 'Structure'); if (s.kind === 'hut') beds += s.beds ?? 0; }
+    for (const p of w.query('Person', 'Health')) { people++; if (w.has(p, 'Pregnancy')) people++; }
+    bedCache = { tick, w, free: beds - people };
+  }
+  return bedCache.free > 0;
 }
 
 const sp0 = (w, e) => SPECIES[w.get(e, 'Species').id];

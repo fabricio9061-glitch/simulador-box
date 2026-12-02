@@ -59,7 +59,7 @@ function regenerate() {
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = foundVillage(world, grid, rng, params.start !== 'village');
   seenLog = 0;
-  if (params.start !== 'village') setTimeout(() => toast('Desde cero: elegí Construir y trazá chozas y una granja cerca del campamento'), 600);
+  if (params.start !== 'village') setTimeout(() => toast('Desde cero: una pareja y un campamento. Trazá chozas y una granja; solo nacen hijos si sobra una cama, y en Vida → Aldeano sumás gente', 7000), 600);
   tools?.refresh();
   populate();
   showStats(); fitView();
@@ -430,9 +430,9 @@ $('worldBtn').onclick = () => { toggleSide('world'); showAutoSave(); };
 
 // ---- guardar y cargar ----
 let toastTimer = 0;
-function toast(text) {
+function toast(text, ms = 2200) {
   const t = $('toast'); t.textContent = text; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
 const snapshot = () => serialize({ params, map, grid, world, clock, stats, village });
 function saveGame(key = KEYS.manual) {
