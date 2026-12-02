@@ -1,6 +1,7 @@
 import { B } from './biomes.js';
 import { spawnAnimal } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
+import { planStartingFarm } from './farm.js';
 
 // Funda una aldea: un almacén con bayas, tres chozas de dos camas y seis aldeanos adultos.
 export function foundVillage(w, grid, rng) {
@@ -17,7 +18,8 @@ export function foundVillage(w, grid, rng) {
   const storage = w.create();
   w.add(storage, 'Position', { x: cx + 0.5, y: cy + 0.5, face: 1 });
   w.add(storage, 'Structure', { kind: 'storage', name: 'Almacén' });
-  w.add(storage, 'Inventory', { items: { berries: 40 }, cap: Infinity });
+  w.add(storage, 'Inventory', { items: { berries: 40, seeds: 12 }, cap: Infinity });
+  grid.blocked[cy * grid.w + cx] = 1;
   const huts = [];
   for (const [dx, dy] of [[-3, -2], [3, -2], [0, 3]]) {
     const x = cx + dx, y = cy + dy;
@@ -26,7 +28,11 @@ export function foundVillage(w, grid, rng) {
     w.add(hut, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 });
     w.add(hut, 'Structure', { kind: 'hut', name: 'Choza', beds: 2, owners: [] });
     huts.push(hut);
+    grid.blocked[y * grid.w + x] = 1;
   }
+  const taken = new Set();
+  for (let i = 0; i < grid.blocked.length; i++) if (grid.blocked[i]) taken.add(i);
+  planStartingFarm(grid, center, taken);
   const village = { storage, huts, center };
   for (let i = 0; i < 6; i++) {
     const t = grid.nearbyTile(rng, cx, cy, 2) ?? center;

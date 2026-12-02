@@ -8,6 +8,7 @@ const PIXEL = TILE / 8;     // un píxel del sprite mide 1/8 de casilla: el anim
 export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   ctx.imageSmoothingEnabled = false;
   const vw = ctx.canvas.width, vh = ctx.canvas.height;
+  if (grid?.farmList) drawFarms(ctx, grid, cam, vw, vh);
   if (grid) for (const i of grid.bushList) {                                  // arbustos de bayas
     if (grid.grassMax(i) === 0) continue;
     const sx = cam.x + ((i % grid.w) + 0.5) * TILE * cam.z, sy = cam.y + (((i / grid.w) | 0) + 0.85) * TILE * cam.z;
@@ -60,5 +61,35 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       ctx.globalAlpha = 1;
     }
     if (e === selected) { ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 2; ctx.strokeRect(cx - dw / 2 - 3, by - dh - 3, dw + 6, dh + 6); }
+  }
+}
+
+// Casillas de granja: zona marcada, tierra arada con surcos, brotes que crecen y trigo dorado.
+function drawFarms(ctx, grid, cam, vw, vh) {
+  const t = TILE * cam.z, u = t / 6;                   // u = un píxel del mapa ampliado
+  for (const i of grid.farmList) {
+    const x = cam.x + (i % grid.w) * t, y = cam.y + ((i / grid.w) | 0) * t;
+    if (x < -t || y < -t || x > vw || y > vh) continue;
+    const st = grid.farm[i];
+    if (st === 1) {                                     // zona: marco punteado
+      ctx.fillStyle = 'rgba(160,112,60,0.28)'; ctx.fillRect(x, y, t, t);
+      ctx.fillStyle = 'rgba(90,60,30,0.6)';
+      ctx.fillRect(x, y, u, u); ctx.fillRect(x + t - u, y, u, u); ctx.fillRect(x, y + t - u, u, u); ctx.fillRect(x + t - u, y + t - u, u, u);
+      continue;
+    }
+    ctx.fillStyle = '#7a5230'; ctx.fillRect(x, y, t, t);   // tierra
+    ctx.fillStyle = '#5e3d22';                              // surcos
+    ctx.fillRect(x, y + u, t, u * 0.8); ctx.fillRect(x, y + u * 4, t, u * 0.8);
+    if (st === 3) {                                         // brotes según crecimiento
+      const g = grid.growth[i], hgt = Math.max(1, Math.round(1 + g * 3)) * u * 0.8;
+      ctx.fillStyle = g < 0.6 ? '#7cc251' : '#9cbf3a';
+      for (const k of [0.7, 2.6, 4.5]) { ctx.fillRect(x + k * u, y + u * 1.8 - hgt * 0.5, u * 0.8, hgt * 0.5); ctx.fillRect(x + k * u, y + u * 4.8 - hgt, u * 0.8, hgt); }
+    } else if (st === 4) {                                  // trigo maduro (se oscurece si se pudre)
+      const rot = Math.min(1, grid.growth[i] / 3);
+      ctx.fillStyle = rot > 0.6 ? '#b8923c' : '#e8c34f';
+      for (const k of [0.4, 2.3, 4.2]) { ctx.fillRect(x + k * u, y + u * 0.2, u * 1.2, u * 2.2); ctx.fillRect(x + k * u, y + u * 3.2, u * 1.2, u * 2.4); }
+      ctx.fillStyle = '#f6dd7a';
+      for (const k of [0.4, 2.3, 4.2]) { ctx.fillRect(x + k * u, y + u * 0.2, u * 1.2, u * 0.6); ctx.fillRect(x + k * u, y + u * 3.2, u * 1.2, u * 0.6); }
+    }
   }
 }

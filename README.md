@@ -2,7 +2,7 @@
 
 Juego de simulación de mundo 2D en el navegador.
 
-## Estado actual: terreno, animales, reproducción, genética y aldea
+## Estado actual: terreno, animales, reproducción, genética, aldea y agricultura
 
 El juego usa módulos de JavaScript, así que hay que abrirlo desde un servidor local (abrir el archivo con doble clic no carga los módulos):
 
@@ -37,6 +37,11 @@ O con Node: `npx serve`.
   - Los aldeanos recolectan bayas de los arbustos (más en el bosque; vuelven a madurar una por día), las llevan al almacén, comen de allí cuando tienen hambre y duermen en su choza.
   - Huyen de los lobos, tienen hijos que viven en la choza de su madre y se ven en el gráfico de población.
   - Clic en el almacén o en una choza para ver las bayas guardadas o quién vive ahí. Botón ⌂ o tecla V para ir a la aldea; herramienta Aldeano para sumar gente.
+- Agricultura (fase 5):
+  - Cada aldea empieza con una granja de 5x4 casillas y 12 semillas en el almacén.
+  - Herramienta Granja: pinta casillas de cultivo con el tamaño del pincel.
+  - Los aldeanos aran, siembran (gastan una semilla) y cosechan; cada cosecha da 3 de trigo y 2 semillas. El trigo crece en 8 días (más rápido en pradera, lento en playa) y se pudre si queda 3 días sin cosechar.
+  - El trigo alimenta más que las bayas; el almacén muestra bayas, trigo y semillas, y al pasar el cursor se ve el estado de cada casilla.
 - Sprites animados de 16x12: caminan moviendo las patas, parpadean, se acuestan a dormir con los ojos cerrados; el toro tiene cuernos y la vaca ubre.
 
 ## Estructura
@@ -69,7 +74,8 @@ src/systems/genetics.js    genes al azar y herencia con mutación
 src/systems/reproduction.js  apareamiento, embarazo, partos y límites de población
 src/world/village.js       fundación de la aldea y asignación de casa
 src/entities/inventory.js  inventarios (lo que lleva un aldeano, el almacén)
-src/ai/jobs/villager-jobs.js  recolectar, llevar al almacén, comer, dormir en casa
+src/ai/jobs/villager-jobs.js  recolectar, cultivar, llevar al almacén, comer, dormir en casa
+src/world/farm.js          casillas de granja: estados, crecimiento y granja inicial
 ```
 
 La simulación (`core`, `world`) no toca el canvas; solo `render` y `main.js` dibujan. El diseño completo del sistema de vida está en el documento de diseño del proyecto.

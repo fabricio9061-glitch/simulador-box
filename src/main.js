@@ -13,6 +13,7 @@ import { needsSystem } from './systems/needs.js';
 import { agingSystem } from './systems/aging.js';
 import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
+import { farmSystem, zoneFarm, FARM } from './world/farm.js';
 import { countOf } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
 import { movementSystem } from './systems/movement.js';
@@ -79,6 +80,7 @@ function simulate() {
   const sim = { w: world, grid, rng, clock, tick, villagers };
   vegetationSystem(grid, tick);
   berrySystem(grid, tick);
+  farmSystem(grid, tick);
   needsSystem(world);
   agingSystem(world);
   aiSystem(sim);
@@ -105,6 +107,10 @@ function draw() {
 const worldAt = (sx, sy) => cam.toWorld(sx, sy).map(v => v / TILE);
 const tileAt = (sx, sy) => worldAt(sx, sy).map(Math.floor);
 
+const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas' };
+const carryText = inv => Object.entries(inv.items).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${ITEM_NAMES[k] ?? k}`).join(', ') || 'nada';
+const FARM_TEXT = ['', 'granja por arar', 'tierra arada', 'sembrado', 'trigo maduro'];
+
 // Panel del animal seleccionado.
 const bar = (v, color) => `<span class="meter"><i style="width:${Math.round(v * 100)}%;background:${color}"></i></span>`;
 function showPanel() {
@@ -113,7 +119,10 @@ function showPanel() {
   const st = world.get(selected, 'Structure');
   if (st) {
     el.hidden = false;
-    if (st.kind === 'storage') el.innerHTML = `<h2>${st.name}</h2><p class="act">${countOf(world.get(selected, 'Inventory'), 'berries')} bayas guardadas</p><p>Los aldeanos traen aquí lo que recolectan y vienen a comer cuando tienen hambre.</p>`;
+    if (st.kind === 'storage') {
+      const inv = world.get(selected, 'Inventory');
+      el.innerHTML = `<h2>${st.name}</h2><p class="act">${countOf(inv, 'berries')} bayas · ${countOf(inv, 'wheat')} trigo · ${countOf(inv, 'seeds')} semillas</p><p>Los aldeanos traen aquí lo que recolectan y cosechan, y vienen a comer cuando tienen hambre.</p>`;
+    }
     else el.innerHTML = `<h2>${st.name}</h2><p class="act">${st.owners.length} habitantes · ${st.beds} camas</p><p>${st.owners.map(o => displayName(world, o)).join(', ') || 'Vacía'}</p>`;
     return;
   }
@@ -124,7 +133,7 @@ function showPanel() {
   const sex = world.get(e, 'Sex').sex === 'M' ? 'Macho' : 'Hembra', fam = world.get(e, 'Family'), preg = world.get(e, 'Pregnancy');
   const stage = { young: 'cría', adult: 'adulto', old: 'viejo' }[lifeStage(world, e)];
   const pregLine = preg ? `<p class="act">Preñada · nace en ${Math.ceil((preg.dueAt - clock.tick) / TICKS_PER_DAY)} días</p>` : '';
-  const inv = world.get(e, 'Inventory'), carry = inv ? `<p>Lleva ${countOf(inv, 'berries')} de ${inv.cap} bayas</p>` : '';
+  const inv = world.get(e, 'Inventory'), carry = inv ? `<p>Lleva ${carryText(inv)} (máx. ${inv.cap})</p>` : '';
   el.innerHTML = `<h2>${displayName(world, e)} · ${sex}</h2>${pregLine}
     <p class="act">${world.get(e, 'Brain').label}</p>
     <dl><dt>Salud</dt><dd>${bar(h.hp / h.max, '#e05d5d')}</dd>
@@ -153,6 +162,7 @@ stage.addEventListener('pointerdown', e => {
   stage.setPointerCapture(e.pointerId);
   dragging = true; moved = 0; lastPt = [e.offsetX, e.offsetY];
   if (tool.brush) paintAt(e.offsetX, e.offsetY);
+  if (tool.zone) zoneAt(e.offsetX, e.offsetY);
   if (tool.spawn) spawnAt(e.offsetX, e.offsetY);
 });
 stage.addEventListener('pointermove', e => {
@@ -160,11 +170,13 @@ stage.addEventListener('pointermove', e => {
   if (tx >= 0 && ty >= 0 && tx < map.W && ty < map.H) {
     const i = ty * map.W + tx, h = Math.round((map.elev[i] - params.sea) / (1 - params.sea) * 3200);
     const grass = grid.grassMax(i) > 0 ? ` · pasto ${Math.round(grid.grass[i] / grid.grassMax(i) * 100)}%` : '';
-    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong> · ${h >= 0 ? 'altura ' + h + ' m' : 'profundidad ' + -h + ' m'}${grass}`;
+    const f = grid.farm[i], farm = f ? ` · ${FARM_TEXT[f]}${f === FARM.SOWN ? ' ' + Math.round(grid.growth[i] * 100) + '%' : ''}` : '';
+    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong> · ${h >= 0 ? 'altura ' + h + ' m' : 'profundidad ' + -h + ' m'}${grass}${farm}`;
   }
   if (!dragging) return;
   moved += Math.abs(e.offsetX - lastPt[0]) + Math.abs(e.offsetY - lastPt[1]);
   if (tool.brush) paintAt(e.offsetX, e.offsetY);
+  else if (tool.zone) zoneAt(e.offsetX, e.offsetY);
   else if (!tool.spawn) cam.pan(e.offsetX - lastPt[0], e.offsetY - lastPt[1]);
   lastPt = [e.offsetX, e.offsetY];
 });
@@ -175,6 +187,11 @@ stage.addEventListener('pointerup', e => {
 stage.addEventListener('pointercancel', () => { dragging = false; });
 stage.addEventListener('wheel', e => { e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
 function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, +$('brush').value, tool.brush); terrainDirty = true; }
+// Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
+function zoneAt(sx, sy) {
+  const [tx, ty] = tileAt(sx, sy), r = Math.max(0, +$('brush').value - 1);
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r) zoneFarm(grid, tx + x, ty + y);
+}
 function spawnAt(sx, sy) {
   const [tx, ty] = tileAt(sx, sy);
   if (!grid.passable(tx, ty)) return;
