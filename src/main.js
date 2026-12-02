@@ -28,6 +28,7 @@ import { techSystem, isUnlocked, TECH } from './world/tech.js';
 import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, bigKind } from './world/build.js';
 import { roadSystem, roadCounts } from './world/roads.js';
+import { townSystem } from './world/town.js';
 import { ranchSystem, penOf } from './world/ranch.js';
 import { countOf } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
@@ -169,6 +170,7 @@ function simulate() {
   healerSystem(world, village, tick);
   stressSystem(world, village, rng, tick);
   roadSystem(grid, tick);
+  townSystem(world, grid, village, tick);
   needsSystem(world);
   agingSystem(world);
   aiSystem(sim);

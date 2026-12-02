@@ -45,7 +45,7 @@ export function canHut(grid, x, y) {
 // Lugar para una choza: el más cercano al centro, en anillos, que se pueda alcanzar caminando.
 export function hutSite(grid, center) {
   const [cx, cy] = center;
-  for (let r = 3; r <= 14; r++) {
+  for (let r = 4; r <= 15; r++) {                                  // desde 4: deja lugar al ayuntamiento
     const ring = [];
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r) ring.push([cx + dx, cy + dy]);
     ring.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));

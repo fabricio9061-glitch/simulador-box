@@ -134,19 +134,50 @@ export function houseFrame(level) {
       R(12, 58, 40, 2, '#6e5a3a');
     } else {
       const stone = level === 3;
-      R(8, 30, 48, 28, stone ? '#9ea3ad' : '#9a6a3a');
-      if (stone) for (let j = 31; j < 58; j += 4) for (let i = 8 + ((j >> 2) % 2) * 4; i < 56; i += 8) { R(i, j, 7, 3, '#b4b8c0'); R(i, j + 3, 8, 1, '#6e737c'); }
+      R(8, 30, 48, 28, stone ? '#efe2c4' : '#9a6a3a');
+      if (stone) { R(8, 50, 48, 8, '#9ea3ad'); for (let i = 8; i < 56; i += 6) R(i, 50, 1, 8, '#6e737c'); R(8, 49, 48, 1, '#6e4826'); R(8, 30, 48, 2, '#6e4826'); }   // revoque crema con zócalo de piedra
       else for (let j = 32; j < 58; j += 5) R(8, j, 48, 1, '#7a5230');
-      R(8, 30, 3, 28, stone ? '#6e737c' : '#6e4826'); R(53, 30, 3, 28, stone ? '#6e737c' : '#6e4826');
+      R(8, 30, 3, 28, stone ? '#d8c69e' : '#6e4826'); R(53, 30, 3, 28, stone ? '#d8c69e' : '#6e4826');
       R(28, 42, 9, 16, '#3a2616'); R(29, 43, 7, 15, '#5e3d22'); R(34, 50, 1, 2, '#f2c94c');
       R(14, 38, 9, 8, '#3a2616'); R(15, 39, 7, 6, '#f2d27a'); R(18, 39, 1, 6, '#3a2616'); R(15, 42, 7, 1, '#3a2616');
       R(43, 38, 8, 8, '#3a2616'); R(44, 39, 6, 6, '#f2d27a'); R(46, 39, 1, 6, '#3a2616');
-      const roof = stone ? ['#b5523b', '#7e3426'] : ['#e2c060', '#b8923a'];
+      const roof = stone ? ['#b8323e', '#7e1f2a'] : ['#c4473d', '#8a2c27'];             // techos rojos
       for (let j = 0; j < 20; j++) { const w = 12 + j * 2.6; R(32 - w / 2, 10 + j, w, 1, j % 4 === 3 ? roof[1] : roof[0]); }
       R(4, 29, 56, 3, roof[1]);
-      R(42, 8, 6, 12, stone ? '#5f636b' : '#7e3426'); R(42, 8, 6, 2, '#3a3d44');
+      R(42, 8, 6, 12, stone ? '#d8c69e' : '#7e3426'); R(42, 8, 6, 2, '#3a3d44');
       R(4, 58, 56, 3, '#5f636b');
     }
+    return c;
+  });
+}
+
+// ---- ayuntamiento (96x96): castillo de piedra crema con dos torres de techo rojo, portón y estandarte ----
+export function hallFrame(color = '#c4473d') {
+  return memo(`HALL|${color}`, () => {
+    const c = cv(96, 96), [, R] = painter(c);
+    const wall = '#efe2c4', wallD = '#d8c69e', line = '#b9a57c', roof = '#b8323e', roofD = '#7e1f2a', ink = '#3a2616';
+    R(14, 40, 68, 48, wall);                                                     // cuerpo central
+    for (let j = 46; j < 88; j += 6) R(14, j, 68, 1, line);
+    R(14, 80, 68, 8, '#9ea3ad'); for (let i = 14; i < 82; i += 7) R(i, 80, 1, 8, '#6e737c');
+    for (let i = 14; i < 82; i += 8) R(i, 34, 5, 6, wall);                       // almenas
+    R(14, 39, 68, 2, wallD);
+    R(38, 56, 20, 32, ink); R(40, 58, 16, 30, '#6e4826'); R(40, 58, 16, 4, '#5e3d22');   // portón
+    for (let i = 43; i < 56; i += 4) R(i, 62, 1, 26, '#4a3020');
+    R(37, 54, 22, 2, wallD);
+    for (const x of [22, 66]) { R(x, 50, 6, 9, ink); R(x + 1, 51, 4, 7, '#f2d27a'); }
+    const tower = x => {                                                         // torre redonda con techo cónico
+      R(x, 30, 18, 58, wall); R(x, 30, 3, 58, wallD); R(x + 15, 30, 3, 58, line);
+      R(x, 80, 18, 8, '#9ea3ad');
+      R(x + 6, 44, 6, 9, ink); R(x + 7, 45, 4, 7, '#f2d27a');
+      for (let j = 0; j < 22; j++) { const w = 2 + j * 1.0; R(x + 9 - w / 2, 8 + j, w, 1, j % 4 === 3 ? roofD : roof); }
+      R(x - 2, 30, 22, 3, roofD);
+    };
+    tower(2); tower(76);
+    R(46, 6, 2, 30, '#5e3d22');                                                  // estandarte con el color de la aldea
+    R(48, 6, 14, 9, color); R(48, 15, 14, 1, hexMix(color, '#000000', 0.35)); R(52, 9, 5, 3, '#f2c94c');
+    R(30, 24, 36, 8, roof); R(26, 31, 44, 3, roofD);                             // techo del cuerpo detrás de las almenas
+    for (let i = 30; i < 66; i += 4) R(i, 24, 1, 7, roofD);
+    R(4, 88, 88, 4, '#5f636b');
     return c;
   });
 }
