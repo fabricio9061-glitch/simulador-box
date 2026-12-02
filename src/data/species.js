@@ -1,7 +1,7 @@
 // Valores base por especie. Tiempos en días de juego; velocidades en casillas por tick.
 export const SPECIES = {
   cow: {
-    name: 'Vaca', names: { M: 'Toro', F: 'Vaca', youngM: 'Ternero', youngF: 'Ternera' }, diet: 'grass', walk: 0.045, run: 0.085,
+    name: 'Vaca', names: { M: 'Toro', F: 'Vaca', youngM: 'Ternero', youngF: 'Ternera' }, diet: 'grass', walk: 0.045, run: 0.085, tameable: true, product: 'milk',
     hungerDays: 2, energyDays: 1.4, maxHp: 100, maxAgeDays: 120, adultDays: 20,
     nocturnal: false, sight: 7, meat: 60,
     gestationDays: 7, restAfterBirth: 0.5, litter: [1, 1], twinChance: 0.15, crowdRadius: 12, crowdCap: 14, maxPop: 80,
@@ -12,9 +12,23 @@ export const SPECIES = {
     hungerDays: 5, energyDays: 1.6, maxHp: 80, maxAgeDays: 100, adultDays: 25,
     nocturnal: true, sight: 14, meat: 35, attack: 16,
     gestationDays: 12, restAfterBirth: 2, litter: [1, 2], twinChance: 0, crowdRadius: 20, crowdCap: 4, maxPop: 14,
-    prey: ['cow', 'rabbit'],
+    prey: ['cow', 'rabbit', 'sheep'],
     preyNeeded: 6, // solo crían si hay al menos 6 presas en 25 casillas
     colors: ['#8d9299', '#6b7078', '#b8b2a6'], spot: '#2b2b2e',
+  },
+  sheep: {
+    name: 'Oveja', names: { M: 'Carnero', F: 'Oveja', youngM: 'Cordero', youngF: 'Cordera' }, diet: 'grass', walk: 0.04, run: 0.09, scale: 0.85,
+    hungerDays: 2, energyDays: 1.4, maxHp: 60, maxAgeDays: 100, adultDays: 15, tameable: true, product: 'wool',
+    nocturnal: false, sight: 7, meat: 40,
+    gestationDays: 7, restAfterBirth: 0.5, litter: [1, 2], twinChance: 0, crowdRadius: 12, crowdCap: 12, maxPop: 50,
+    colors: ['#eeeae0', '#e2dccd', '#d8d2c4', '#4a4440'], spot: '#2e2a28',
+  },
+  chicken: {
+    name: 'Gallina', names: { M: 'Gallo', F: 'Gallina', youngM: 'Pollito', youngF: 'Pollita' }, diet: 'grass', walk: 0.03, run: 0.08, scale: 0.5,
+    hungerDays: 2, energyDays: 1.2, maxHp: 12, maxAgeDays: 60, adultDays: 8, tameable: true, product: 'egg', eggs: true,
+    nocturnal: false, sight: 6, meat: 4,
+    gestationDays: 1, restAfterBirth: 1, litter: [1, 3], twinChance: 0, crowdRadius: 8, crowdCap: 10, maxPop: 35, hatchDays: 3,
+    colors: ['#f4f1ea', '#c8783a', '#8a5634'], spot: '#d23a3a',
   },
   rabbit: {
     name: 'Conejo', names: { M: 'Conejo', F: 'Coneja', youngM: 'Gazapo', youngF: 'Gazapa' }, diet: 'grass', walk: 0.04, run: 0.13, scale: 0.7,
@@ -34,7 +48,7 @@ export const SPECIES = {
   bear: {
     name: 'Oso', names: { M: 'Oso', F: 'Osa', youngM: 'Osezno', youngF: 'Osezna' }, diet: 'meat', walk: 0.04, run: 0.1, scale: 1.2,
     hungerDays: 6, energyDays: 1.8, maxHp: 220, maxAgeDays: 200, adultDays: 40,
-    nocturnal: false, sight: 10, meat: 90, attack: 30, prey: ['cow', 'rabbit'], hungryPrey: ['human'], hibernates: true,
+    nocturnal: false, sight: 10, meat: 90, attack: 30, prey: ['cow', 'rabbit', 'sheep'], hungryPrey: ['human'], hibernates: true,
     gestationDays: 25, restAfterBirth: 3, litter: [1, 2], twinChance: 0, crowdRadius: 30, crowdCap: 2, maxPop: 5,
     preyNeeded: 8,
     colors: ['#6b4a2e', '#5a3c24', '#7d5a3a'], spot: '#3a2616',

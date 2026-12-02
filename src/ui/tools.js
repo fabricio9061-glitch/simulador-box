@@ -15,6 +15,8 @@ export const TOOLS = [
   { id: 'erase', label: 'Derribar', color: '#ff6b6b', cat: 'build', erase: true },
   { id: 'cow',   label: 'Vaca',     color: '#f4f1ea', cat: 'life', spawn: 'cow' },
   { id: 'wolf',  label: 'Lobo',     color: '#8d9299', cat: 'life', spawn: 'wolf' },
+  { id: 'sheep',  label: 'Oveja',   color: '#eeeae0', cat: 'life', spawn: 'sheep' },
+  { id: 'chicken', label: 'Gallina', color: '#c8783a', cat: 'life', spawn: 'chicken' },
   { id: 'rabbit', label: 'Conejo',  color: '#b59a7a', cat: 'life', spawn: 'rabbit' },
   { id: 'fox',   label: 'Zorro',    color: '#d9772b', cat: 'life', spawn: 'fox' },
   { id: 'bear',  label: 'Oso',      color: '#6b4a2e', cat: 'life', spawn: 'bear' },

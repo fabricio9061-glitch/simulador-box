@@ -1,6 +1,10 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { BUILD } from './build.js';
 import { lifeStage } from '../entities/spawn.js';
+import { SPECIES } from '../data/species.js';
+import { layEgg } from '../systems/reproduction.js';
+
+export const KEEP_CHICKENS = 8;   // con menos gallinas que esto, los huevos fecundados se dejan empollar
 
 // Ganadería: corrales detectados solos (zonas cerradas por cercas o muros con al menos una puerta),
 // vacas domadas (componente Livestock), leche que se repone y elección de qué vaca carnear.
@@ -49,7 +53,8 @@ export function ranchSystem(w, grid, tick) {
   if (tick % 50) return;
   if (grid.pensVersion !== grid.buildVersion) { detectPens(grid); grid.pensVersion = grid.buildVersion; }
   for (const pen of grid.pens) pen.cows = 0;
-  const hungry = [], milkable = [], byPen = new Map();
+  const hungry = [], milkable = [], shearable = [], byPen = new Map();
+  let chickens = 0;
   for (const e of [...w.query('Livestock', 'Health')]) {
     const ls = w.get(e, 'Livestock'), p = w.get(e, 'Position'), pen = penOf(grid, p);
     if (ls.led) continue;
@@ -57,9 +62,18 @@ export function ranchSystem(w, grid, tick) {
     ls.penned = true;                                                  // a salvo de los lobos
     grid.pens[pen].cows++;
     (byPen.get(pen) ?? byPen.set(pen, []).get(pen)).push(e);
-    const adultFemale = w.get(e, 'Sex').sex === 'F' && lifeStage(w, e) !== 'young';
-    if (adultFemale && w.get(e, 'Needs').hunger > 0.4) ls.milk = Math.min(1.5, ls.milk + 50 / TICKS_PER_DAY);
-    if (adultFemale && ls.milk >= 1) milkable.push(e);
+    const id = w.get(e, 'Species').id, adult = lifeStage(w, e) !== 'young', adultFemale = w.get(e, 'Sex').sex === 'F' && adult;
+    const fed = w.get(e, 'Needs').hunger > 0.4;
+    if (id === 'cow') {                                                // leche
+      if (adultFemale && fed) ls.milk = Math.min(1.5, ls.milk + 50 / TICKS_PER_DAY);
+      if (adultFemale && ls.milk >= 1) milkable.push(e);
+    } else if (id === 'sheep') {                                       // lana: crece en 2 días
+      if (adult && fed) ls.wool = Math.min(1.2, (ls.wool ?? 0) + 25 / TICKS_PER_DAY);
+      if (adult && ls.wool >= 1) shearable.push(e);
+    } else if (id === 'chicken') {                                     // un huevo por día en el nido
+      chickens++;
+      if (adultFemale && fed) { ls.lay = (ls.lay ?? 0) + 50 / TICKS_PER_DAY; if (ls.lay >= 1) { ls.lay = 0; layEgg(w, e, tick, false); } }
+    }
     if (w.get(e, 'Needs').hunger < 0.45) hungry.push(e);
   }
   // Carnear: los viejos, y si el corral se llena, primero los toros sobrantes y luego los mayores.
@@ -74,7 +88,14 @@ export function ranchSystem(w, grid, tick) {
       || w.get(b, 'Age').ticks - w.get(a, 'Age').ticks);
     for (const e of adults) { if (extra-- <= 0) break; if (!(bulls.length <= 1 && bulls.includes(e))) cull.push(e); }
   }
-  grid.ranch = { hungry, milkable, cull, room: grid.pens.some(p => p.cows < p.cap) };
+  // Huevos del corral: los sin fecundar se recogen siempre; los fecundados, solo si ya hay gallinas de sobra.
+  const eggs = [];
+  for (const egg of w.query('Egg', 'Position')) {
+    const g = w.get(egg, 'Egg');
+    if (penOf(grid, w.get(egg, 'Position')) < 0) continue;
+    if (!g.fertile || chickens >= KEEP_CHICKENS) eggs.push(egg);
+  }
+  grid.ranch = { hungry, milkable, shearable, eggs, chickens, cull, room: grid.pens.some(p => p.cows < p.cap) };
 }
 
 // Corral con lugar libre más cercano a (x, y).

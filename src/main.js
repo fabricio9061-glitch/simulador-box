@@ -7,7 +7,7 @@ import { Grid } from './world/grid.js';
 import { findPath } from './ai/pathfinding.js';
 import { SPECIES } from './data/species.js';
 import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
-import { reproductionSystem } from './systems/reproduction.js';
+import { reproductionSystem, hatchSystem } from './systems/reproduction.js';
 import { drawChart } from './render/chart.js';
 import { needsSystem } from './systems/needs.js';
 import { agingSystem } from './systems/aging.js';
@@ -71,6 +71,8 @@ function populate() {
   const scale = map.W * map.H / (160 * 120);
   herd('cow', 5, [B.meadow, B.savanna], Math.max(2, Math.round(6 * scale)));
   herd('wolf', 2, [B.forest, B.hills], Math.max(1, Math.round(2 * scale)));
+  herd('sheep', 4, [B.hills, B.meadow], Math.max(1, Math.round(3 * scale)));
+  herd('chicken', 4, [B.savanna, B.meadow], Math.max(1, Math.round(2 * scale)));
   herd('rabbit', 4, [B.meadow, B.savanna, B.forest], Math.max(2, Math.round(5 * scale)));
   herd('fox', 1, [B.forest, B.meadow], Math.max(1, Math.round(3 * scale)));
   herd('bear', 1, [B.hills, B.mountain, B.forest], Math.max(1, Math.round(1.5 * scale)));
@@ -93,7 +95,7 @@ function showPopulation() {
   $('store').innerHTML = items.map(([k, n]) => `<dt>${ITEM_NAMES[k] ?? k}</dt><dd>${n}</dd>`).join('') || '<dt>Vacío</dt><dd></dd>';
   const fields = grid.farmList.length, ripe = grid.farmList.filter(i => grid.farm[i] === FARM.RIPE).length;
   const pens = grid.pens ?? [], cows = pens.reduce((a, p) => a + p.cows, 0), cap = pens.reduce((a, p) => a + p.cap, 0);
-  $('villageInfo').innerHTML = `<dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd><dt>Aldeanos</dt><dd>${count('human')} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
+  $('villageInfo').innerHTML = `<dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd><dt>Aldeanos</dt><dd>${count('human')} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
     + `<dt>Corrales</dt><dd>${pens.length ? `${pens.length} · ${cows} de ${cap} vacas` : 'ninguno'}</dd><dt>Obras pendientes</dt><dd>${grid.planList.length}</dd>`;
 }
 
@@ -112,6 +114,7 @@ function checkNews() {                                     // aviso cuando pasa 
   if (n > seenLog) toast(village.log[n - 1].text);
   seenLog = n;
 }
+const eggCount = () => { let n = 0; for (const e of world.query('Egg')) n++; return n; };
 const couples = () => { let n = 0; for (const e of world.query('Person', 'Health')) if (world.get(e, 'Family').partner != null) n++; return n / 2; };
 
 // ---- simulación: sistemas en orden, un tick a la vez ----
@@ -119,6 +122,7 @@ function simulate() {
   const tick = clock.tick;
   if (tick % 100 === 0) villagers = count('human');
   const sim = { w: world, grid, rng, clock, tick, villagers, village };
+  grid.tickNow = tick;                                           // para dibujar huevos a punto de nacer
   vegetationSystem(grid, tick);
   berrySystem(grid, tick);
   farmSystem(grid, tick);
@@ -134,6 +138,7 @@ function simulate() {
   aiSystem(sim);
   movementSystem(world, grid);
   reproductionSystem(sim, stats);
+  hatchSystem(sim, stats);
   deathSystem(world, tick, stats);
   if (tick % 300 === 0) stats.history.push({ cow: count('cow'), wolf: count('wolf'), human: count('human') });   // cada 3 horas de juego
   if (stats.history.length > 480) stats.history.shift();
@@ -205,8 +210,10 @@ function showPanel() {
   const stage = { young: 'cría', adult: 'adulto', old: 'viejo' }[lifeStage(world, e)];
   const pregLine = preg ? `<p class="act">Preñada · nace en ${Math.ceil((preg.dueAt - clock.tick) / TICKS_PER_DAY)} días</p>` : '';
   const inv = world.get(e, 'Inventory'), carry = inv ? `<p>Lleva ${carryText(inv)} (máx. ${inv.cap})</p>` : '';
-  const ls = world.get(e, 'Livestock'), milkable = ls && world.get(e, 'Sex').sex === 'F' && lifeStage(world, e) !== 'young';
-  const ranchLine = ls ? `<p class="act">${ls.led ? 'Domada · camino al corral' : 'Ganado de la aldea'}${milkable ? ` · leche ${Math.round(Math.min(1, ls.milk) * 100)}%` : ''}</p>` : '';
+  const ls = world.get(e, 'Livestock'), spId = world.get(e, 'Species').id, grown = lifeStage(world, e) !== 'young', female = world.get(e, 'Sex').sex === 'F';
+  const product = !ls || !grown ? '' : spId === 'cow' && female ? ` · leche ${Math.round(Math.min(1, ls.milk) * 100)}%`
+    : spId === 'sheep' ? ` · lana ${Math.round(Math.min(1, ls.wool ?? 0) * 100)}%` : spId === 'chicken' && female ? ' · pone un huevo por día' : '';
+  const ranchLine = ls ? `<p class="act">${ls.led ? 'Domada · camino al corral' : 'Ganado de la aldea'}${product}</p>` : '';
   const person = world.has(e, 'Person'), who = person ? (world.get(e, 'Sex').sex === 'M' ? (stage === 'cría' ? 'Niño' : 'Hombre') : (stage === 'cría' ? 'Niña' : 'Mujer')) : sex;
   const famLine = person ? familyText(e) : '';
   el.innerHTML = `<h2>${displayName(world, e)} · ${who}</h2>${pregLine}${ranchLine}${famLine}
@@ -300,7 +307,7 @@ function spawnAt(sx, sy) {
   if (!grid.passable(tx, ty)) return;
   selected = spawnAnimal(world, rng, tool.spawn, tx, ty, { ageFrac: tool.spawn === 'human' ? 0.2 : 0.3 });
   if (tool.spawn === 'human' && village) assignHome(world, village, selected);   // se suma a la aldea
-  if (tool.spawn === 'cow' && penOf(grid, world.get(selected, 'Position')) >= 0) world.add(selected, 'Livestock', { milk: 0, led: false, penned: true });
+  if (SPECIES[tool.spawn].tameable && penOf(grid, world.get(selected, 'Position')) >= 0) world.add(selected, 'Livestock', { milk: 0, led: false, penned: true });
 }
 stage.addEventListener('contextmenu', e => {
   e.preventDefault();
@@ -358,6 +365,7 @@ function syncUI() {
 const icon = (sp, sex, look) => spriteFrame(sp, sex, look, 'stand').toDataURL();
 const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 'M', { color: '#8d9299' }),
   human: icon('human', 'M', { color: '#c0504d', hair: '#5a3a22', skin: '#d9a47a' }),
+  sheep: icon('sheep', 'F', { color: '#eeeae0' }), chicken: icon('chicken', 'F', { color: '#c8783a' }),
   rabbit: icon('rabbit', 'F', { color: '#b59a7a' }), fox: icon('fox', 'M', { color: '#d9772b' }), bear: icon('bear', 'M', { color: '#6b4a2e' }) };
 $('icCow').src = icons.cow; $('icWolf').src = icons.wolf; $('icHuman').src = icons.human;
 const tools = buildPanel($('toolbar'), {

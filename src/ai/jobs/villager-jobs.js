@@ -11,8 +11,8 @@ import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, regrowTicks, finishPlan } from '../../world/build.js';
 
-export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22 };
-const EAT_ORDER = ['meat', 'milk', 'berries', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
+export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12 };
+const EAT_ORDER = ['meat', 'milk', 'egg', 'berries', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
 const WORK_TICKS = { till: 40, sow: 20, harvest: 30 };
 const WORK_LABEL = { till: 'Arando', sow: 'Sembrando', harvest: 'Cosechando' };
 
@@ -116,17 +116,24 @@ function approach(ctx, e, job, cow) {
 const reserved = grid => (grid.cowReserved ??= new Set());
 const alive = (w, c) => c != null && w.has(c, 'Health');
 
-// Vaca salvaje adulta más cercana al almacén, que nadie esté domando.
+// Animal salvaje domable (vaca, oveja, gallina) adulto más cercano al almacén, que nadie esté domando.
+// Prefiere la especie que menos hay en los corrales, para tener de todo.
 export function wildCowNear(ctx, st, maxDist = 35) {
   const { w, grid } = ctx, [sx, sy] = posOf(w, st);
-  let best = null, bd = maxDist;
+  const have = {};
+  for (const c of w.query('Livestock', 'Species')) { const id = w.get(c, 'Species').id; have[id] = (have[id] ?? 0) + 1; }
+  let best = null, bd = Infinity;
   for (const c of w.query('Species', 'Health')) {
-    if (w.get(c, 'Species').id !== 'cow' || w.has(c, 'Livestock') || reserved(grid).has(c) || lifeStage(w, c) === 'young') continue;
+    const sp = SPECIES[w.get(c, 'Species').id];
+    if (!sp.tameable || w.has(c, 'Livestock') || reserved(grid).has(c) || lifeStage(w, c) === 'young') continue;
     const [x, y] = posOf(w, c), d = Math.hypot(x - sx, y - sy);
-    if (d < bd) { bd = d; best = c; }
+    if (d > maxDist) continue;
+    const score = d + (have[w.get(c, 'Species').id] ?? 0) * 4;
+    if (score < bd) { bd = score; best = c; }
   }
   return best;
 }
+const aName = (w, c) => `${w.get(c, 'Sex')?.sex === 'F' ? 'una' : 'un'} ${displayName(w, c).toLowerCase()}`;
 // Primera vaca de la lista que esté libre.
 const pickCow = (ctx, list) => list.find(c => alive(ctx.w, c) && !reserved(ctx.grid).has(c));
 
@@ -169,10 +176,10 @@ export const VILLAGER_JOBS = {
       const { w, grid, tick } = ctx, cow = job.cow;
       if (!job.ok || !alive(w, cow) || tick > job.giveUpAt) return 'FAIL';
       if (job.phase === 'reach') {
-        job.label = 'Buscando una vaca para domar';
+        job.label = `Buscando ${aName(w, cow)} para domar`;
         if (!approach(ctx, e, job, cow)) return job.ok ? 'RUNNING' : 'FAIL';
         w.get(cow, 'Mover').path.length = 0;
-        job.label = 'Domando una vaca';
+        job.label = `Domando ${aName(w, cow)}`;
         if (--job.left > 0) return 'RUNNING';
         const herd = [cow];                                           // las crías vienen con su madre
         for (const c of w.query('Family', 'Health')) if (w.get(c, 'Family').mother === cow && lifeStage(w, c) === 'young' && !w.has(c, 'Livestock')) herd.push(c);
@@ -182,7 +189,7 @@ export const VILLAGER_JOBS = {
         job.target = [t % grid.w, (t / grid.w) | 0];
         return 'RUNNING';
       }
-      job.label = 'Llevando la vaca al corral';
+      job.label = `Llevando ${aName(w, cow)} al corral`;
       const [ax, ay] = posOf(w, e), [bx, by] = posOf(w, cow), mover = w.get(e, 'Mover');
       if (penOf(grid, w.get(cow, 'Position')) >= 0) { job.arrived = true; return 'DONE'; }
       if (Math.hypot(ax - bx, ay - by) > 3) { mover.path.length = 0; return 'RUNNING'; }      // esperar a la vaca
@@ -227,12 +234,38 @@ export const VILLAGER_JOBS = {
     done(ctx, e, job) { const ls = ctx.w.get(job.cow, 'Livestock'); put(ctx.w.get(e, 'Inventory'), 'milk', 3); ls.milk = 0; },
   }),
 
+  Shear: cowWork({
+    label: 'Esquilando una oveja', list: 'shearable', ticks: 45,
+    done(ctx, e, job) { const ls = ctx.w.get(job.cow, 'Livestock'); put(ctx.w.get(e, 'Inventory'), 'wool', 2); ls.wool = 0; },
+  }),
+
+  // Juntar un huevo del nido del corral.
+  CollectEgg: {
+    label: 'Juntando huevos',
+    start(ctx, e, job) {
+      const { w, grid } = ctx;
+      job.egg = (grid.ranch.eggs ?? []).find(g => w.has(g, 'Egg') && !reserved(grid).has(g));
+      if (job.egg == null) { job.ok = false; return; }
+      reserved(grid).add(job.egg);
+      job.ok = goTo(ctx, e, ...posOf(w, job.egg), { maxNodes: 4000 });
+    },
+    step(ctx, e, job) {
+      if (!job.ok || !ctx.w.has(job.egg, 'Egg')) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      put(ctx.w.get(e, 'Inventory'), 'egg', 1);
+      ctx.w.destroy(job.egg);
+      return 'DONE';
+    },
+    end(ctx, e, job) { if (job.egg != null) reserved(ctx.grid).delete(job.egg); },
+  },
+
   // Carnear: la vaca da carne, cuero y huesos.
   Butcher: cowWork({
     label: 'Carneando', list: 'cull', ticks: 50,
     done(ctx, e, job) {
       const { w } = ctx, inv = w.get(e, 'Inventory'), size = w.get(job.cow, 'Genes')?.size ?? 1;
-      put(inv, 'meat', Math.round(4 * size)); put(inv, 'hide', 1); put(inv, 'bones', 2);
+      const big = SPECIES[w.get(job.cow, 'Species').id].meat / 60;          // una gallina da mucho menos que una vaca
+      put(inv, 'meat', Math.max(1, Math.round(4 * size * big))); if (big > 0.5) put(inv, 'hide', 1); put(inv, 'bones', big > 0.5 ? 2 : 1);
       const h = w.get(job.cow, 'Health'); h.hp = 0; h.cause = 'carneada';
     },
   }),

@@ -7,6 +7,7 @@ import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './spr
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
 
 const HUT_ART = { 1: 'hut', 2: 'house', 3: 'stonehouse' };
+const TICKS_HALF_DAY = 1200;
 const PIXEL = TILE / 8;     // un píxel del sprite mide 1/8 de casilla: el animal ocupa unas 2 casillas
 
 // Dibuja cada animal con su animación: caminar (patas alternan), parpadeo, acostado al dormir, cadáver.
@@ -21,6 +22,17 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     if (sx < -40 || sy < -40 || sx > vw + 40 || sy > vh + 40) continue;
     const s = PIXEL * cam.z, img = structureFrame('bush', Math.floor(grid.berries[i]));
     ctx.drawImage(img, sx - 8 * s, sy - 10 * s, 16 * s, 12 * s);
+  }
+  for (const egg of w.query('Egg', 'Position')) {                            // nidos con huevos
+    const p = w.get(egg, 'Position'), g = w.get(egg, 'Egg');
+    const sx = cam.x + p.x * TILE * cam.z, sy = cam.y + p.y * TILE * cam.z, u = PIXEL * cam.z * 0.6;
+    if (sx < -20 || sy < -20 || sx > vw + 20 || sy > vh + 20) continue;
+    ctx.fillStyle = '#b8923a'; ctx.fillRect(sx - 3 * u, sy + u, 6 * u, 1.5 * u);                 // paja
+    ctx.fillStyle = '#f4ecd8'; ctx.beginPath(); ctx.ellipse(sx, sy, 1.6 * u, 2 * u, 0, 0, Math.PI * 2); ctx.fill();
+    if (g.fertile && grid?.tickNow && g.hatchAt - grid.tickNow < TICKS_HALF_DAY) {   // a punto de nacer: grieta
+      ctx.strokeStyle = '#6e5a48'; ctx.lineWidth = Math.max(1, u * 0.5);
+      ctx.beginPath(); ctx.moveTo(sx - u, sy - 0.5 * u); ctx.lineTo(sx, sy + 0.3 * u); ctx.lineTo(sx + u, sy - 0.6 * u); ctx.stroke();
+    }
   }
   const list = [...w.query('Position', 'Species'), ...w.query('Position', 'Structure')];
   list.sort((a, b) => w.get(a, 'Position').y - w.get(b, 'Position').y);       // los de abajo tapan a los de arriba
