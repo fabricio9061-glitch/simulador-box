@@ -2,6 +2,7 @@ import { World } from './core/ecs.js';
 import { weatherSystem, snowCover, SEASONS, seasonIndex } from './world/seasons.js';
 import { snowLayer, drawWeather, drawNightLights, drawBurnt, drawFires } from './render/weather.js';
 import { fireSystem } from './world/fire.js';
+import { wildlifeSystem } from './world/wildlife.js';
 import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
 import { makeRng } from './core/rng.js';
 import { generateTerrain, classify, brush } from './world/terrain.js';
@@ -217,6 +218,8 @@ function simulate() {
   const fire = fireSystem(grid, rng, tick);
   if (fire?.struck != null) (village.log ??= []).push({ day: clock.day, text: '¡Un rayo prendió fuego el bosque!' });
   else if (fire?.out) (village.log ??= []).push({ day: clock.day, text: 'Se apagó el incendio' });
+  const wild = wildlifeSystem(world, grid, rng, tick, village);
+  if (wild) (village.log ??= []).push({ day: clock.day, text: wild });
   vegetationSystem(grid, tick);
   berrySystem(grid, tick);
   farmSystem(grid, tick);

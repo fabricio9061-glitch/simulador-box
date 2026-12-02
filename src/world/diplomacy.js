@@ -43,7 +43,8 @@ function contact(grid, aId, bId) {
 
 export function diplomacySystem(w, grid, root, rng, tick) {
   if (!root || tick % STEP) return;
-  const towns = allVillages(root);
+  const towns = allVillages(root), pop = {};
+  for (const e of w.query('Person', 'Home')) { const id = w.get(e, 'Home').village ?? 0; pop[id] = (pop[id] ?? 0) + 1; }
   for (let i = 0; i < towns.length; i++) for (let j = i + 1; j < towns.length; j++) {
     const a = towns[i], b = towns[j], ra = relation(a, b.id ?? 0), rb = relation(b, a.id ?? 0);
     if (ra.opinion === 0 && !ra.seeded) { ra.opinion = rb.opinion = (rng() - 0.5) * 0.4; ra.seeded = rb.seeded = true; }
@@ -59,16 +60,21 @@ export function diplomacySystem(w, grid, root, rng, tick) {
     if (kin) d += 0.04;
     const dist = Math.hypot(a.center[0] - b.center[0], a.center[1] - b.center[1]);
     const young = [a, b].some(v => v.founded != null && tick - v.founded < 8 * TICKS_PER_DAY);   // a un pueblo recién fundado lo dejan tranquilo
-    if (!kin && !young && ra.state !== 'war' && rng() < Math.max(0.03, 0.25 - dist / 300)) {          // incidentes: robos de leña, peleas entre vecinos
+    const truce = ra.peaceAt != null && tick - ra.peaceAt < 6 * TICKS_PER_DAY;   // tras firmar la paz, unos días sin roces
+    if (!kin && !young && !truce && ra.state !== 'war' && rng() < Math.max(0.03, 0.25 - dist / 300)) {          // incidentes: robos de leña, peleas entre vecinos
       d -= 0.12 + rng() * 0.12;
       if (rng() < 0.5) { const t = `Incidente en la frontera entre ${factionOf(a).name} y ${factionOf(b).name}`; log(a, tick, t); log(b, tick, t); }
     }
-    if (ra.state === 'war') d += 0.025 + 0.01 * Math.min(4, (tick - ra.since) / TICKS_PER_DAY);   // cansancio de guerra
+    if (ra.state === 'war') {
+      d += 0.025 + 0.01 * Math.min(4, (tick - ra.since) / TICKS_PER_DAY);   // cansancio de guerra
+      const weak = Math.min(pop[a.id ?? 0] ?? 0, pop[b.id ?? 0] ?? 0);
+      if (weak < 6) d += 0.04 * (6 - weak) / 3;                              // un pueblo diezmado pide la paz
+    }
     if (ra.state === 'ally') d += 0.01;
     ra.opinion = rb.opinion = Math.max(kin ? 0.3 : -1, Math.min(1, ra.opinion + d));
     const age = tick - ra.since;
     if (ra.state === 'neutral' && ra.opinion < -0.6) setState(root, a, b, 'war', tick);
-    else if (ra.state === 'war' && ra.opinion > -0.15 && age > 3 * TICKS_PER_DAY) setState(root, a, b, 'neutral', tick);
+    else if (ra.state === 'war' && ra.opinion > -0.15 && age > 3 * TICKS_PER_DAY) { setState(root, a, b, 'neutral', tick); ra.peaceAt = rb.peaceAt = tick; }
     else if (ra.state === 'neutral' && ra.opinion > 0.55) setState(root, a, b, 'ally', tick);
     else if (ra.state === 'ally' && ra.opinion < 0.2) setState(root, a, b, 'neutral', tick);
   }
@@ -97,7 +103,7 @@ export function playerOrder(root, otherId, order, tick) {
     if (r.state !== 'war') return null;
     if (r.opinion < -0.45) return `${factionOf(b).name} rechazó la paz: todavía está muy enojado`;
     r.opinion = relation(b, 0).opinion = Math.max(r.opinion, -0.1);
-    setState(root, root, b, 'neutral', tick); return `Firmaste la paz con ${factionOf(b).name}`;
+    setState(root, root, b, 'neutral', tick); r.peaceAt = relation(b, 0).peaceAt = tick; return `Firmaste la paz con ${factionOf(b).name}`;
   }
   if (order === 'gift') {                                         // regalo: 10 de comida del almacén mejora la relación
     r.opinion = relation(b, 0).opinion = Math.min(1, r.opinion + 0.2);

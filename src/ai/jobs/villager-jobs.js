@@ -186,7 +186,46 @@ const cowWork = ({ label, list, ticks, can, done }) => ({
   end(ctx, e, job) { if (job.cow != null) reserved(ctx.grid).delete(job.cow); },
 });
 
+// Presa salvaje (no del corral) más cercana, para cazar cuando falta comida.
+const GAME = new Set(['rabbit', 'chicken', 'sheep', 'cow']);
+export function preyNear(ctx, e, maxDist = 30) {
+  const { w, grid } = ctx, [sx, sy] = posOf(w, e);
+  const wild = {};                                                  // no cazar una especie hasta dejarla sin manada
+  for (const c of w.query('Species', 'Health')) { const id = w.get(c, 'Species').id; if (GAME.has(id) && !w.has(c, 'Livestock')) wild[id] = (wild[id] ?? 0) + 1; }
+  let best = null, bd = maxDist;
+  for (const c of w.query('Species', 'Health')) {
+    const id = w.get(c, 'Species').id;
+    if (!GAME.has(id) || (wild[id] ?? 0) < 8 || w.has(c, 'Livestock') || reserved(grid).has(c)) continue;
+    const [x, y] = posOf(w, c), d = Math.hypot(x - sx, y - sy);
+    if (d < bd) { bd = d; best = c; }
+  }
+  return best;
+}
+
 export const VILLAGER_JOBS = {
+  // Cazar: en épocas de hambre, salen a perseguir conejos, gallinas y vacas salvajes.
+  HuntGame: {
+    label: 'Cazando',
+    start(ctx, e, job) {
+      job.prey = preyNear(ctx, e);
+      job.ok = job.prey != null; job.t = 0;
+      if (job.ok) reserved(ctx.grid).add(job.prey);
+    },
+    step(ctx, e, job) {
+      const { w } = ctx;
+      if (!job.ok || !alive(w, job.prey) || w.has(job.prey, 'Livestock') || ++job.t > 700) return 'FAIL';
+      w.get(e, 'Mover').run = true;
+      if (!approach(ctx, e, job, job.prey)) return job.ok ? 'RUNNING' : 'FAIL';
+      const inv = w.get(e, 'Inventory'), id = w.get(job.prey, 'Species').id, big = SPECIES[id].meat / 60;
+      put(inv, 'meat', Math.max(1, Math.round(4 * (w.get(job.prey, 'Genes')?.size ?? 1) * big)));
+      if (big > 0.5) put(inv, 'hide', 1);
+      const h = w.get(job.prey, 'Health'); h.hp = 0; h.cause = 'cazado';
+      const [x, y] = posF(w, e); plus(x, y - 1, 1, 'meat');
+      return 'DONE';
+    },
+    end(ctx, e, job) { ctx.w.get(e, 'Mover').run = false; if (job.prey != null) reserved(ctx.grid).delete(job.prey); },
+  },
+
   // Domar una vaca salvaje y llevarla (con sus crías) al corral.
   Tame: {
     label: 'Domando una vaca',
@@ -766,7 +805,11 @@ export const VILLAGER_JOBS = {
     },
     step(ctx, e, job) {
       const { w } = ctx, brain = w.get(e, 'Brain'), s = w.get(e, 'Sick'), n = w.get(e, 'Needs');
-      if (job.going && !arrived(ctx, e)) return 'RUNNING';
+      job.walk = (job.walk ?? 0) + 1;
+      if (job.going && !arrived(ctx, e)) {                         // agotado o el camino se hace eterno: duerme donde está
+        if (n.energy > 0.03 && job.walk < 600) return 'RUNNING';
+        job.going = false; w.get(e, 'Mover') && (w.get(e, 'Mover').path = []);
+      }
       if (!brain.asleep) { brain.asleep = true; job.label = `Enfermo de ${DISEASES[s?.kind ?? 'gripe'].name}, ${job.place}`; }
       return !s || s.severity < 0.12 || n.hunger < 0.3 ? 'DONE' : 'RUNNING';
     },
@@ -1025,7 +1068,11 @@ export const VILLAGER_JOBS = {
     },
     step(ctx, e, job) {
       const { w, clock } = ctx, brain = w.get(e, 'Brain'), n = w.get(e, 'Needs');
-      if (job.going && !arrived(ctx, e)) return 'RUNNING';
+      job.walk = (job.walk ?? 0) + 1;
+      if (job.going && !arrived(ctx, e)) {                         // agotado o el camino se hace eterno: duerme donde está
+        if (n.energy > 0.03 && job.walk < 600) return 'RUNNING';
+        job.going = false; w.get(e, 'Mover') && (w.get(e, 'Mover').path = []);
+      }
       if (!brain.asleep) { brain.asleep = true; job.label = job.going ? 'Durmiendo en su choza' : 'Durmiendo al aire libre'; }
       const sp = SPECIES[w.get(e, 'Species').id], restTime = sp.nocturnal ? !clock.isNight : clock.isNight;
       return n.energy >= 0.98 && !restTime ? 'DONE' : n.energy >= 1 && n.hunger < 0.3 ? 'DONE' : 'RUNNING';
