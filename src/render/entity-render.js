@@ -130,6 +130,12 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
         else ctx.fillRect(wx - scale, by - dh * 0.3, 3 * scale, scale);
       }
     }
+    if (brain?.job?.type === 'Caravan' && brain.job.phase !== 'load' && !carcass && pose !== 'lie') {   // comerciante: fardo a la espalda
+      const f = p.face < 0 ? 1 : -1, sx = cx + f * dw * 0.2 - 1.75 * u, sy = by - dh * (hd ? 0.58 : 0.7) + bob * scale;
+      ctx.fillStyle = INK; ctx.fillRect(sx - 0.5 * u, sy - 0.5 * u, 4.5 * u, 4.5 * u);
+      ctx.fillStyle = '#c9a06a'; ctx.fillRect(sx, sy, 3.5 * u, 3.5 * u);
+      ctx.fillStyle = '#8a6239'; ctx.fillRect(sx, sy + 1.5 * u, 3.5 * u, 0.6 * u); ctx.fillRect(sx + 1.4 * u, sy, 0.6 * u, 3.5 * u);
+    }
     if (w.has(e, 'Leader') && !carcass) {                                    // corona del líder
       const kx = cx - 2 * u, ky = headTop - (pose === 'lie' ? -dh * 0.4 : 2.6 * u) + bob * scale;
       ctx.fillStyle = INK; ctx.fillRect(kx - u * 0.5, ky - u * 0.5, u * 5, u * 2.5);

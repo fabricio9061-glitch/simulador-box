@@ -56,6 +56,7 @@ function options(ctx, e) {
       if (sick.severity > 0.3) { o.Defend = 0; o.Patrol = 0; o.Train = 0; o.Raid = 0; }      // un soldado enfermo no pelea
     }
     if ((w.get(e, 'Mood')?.stress ?? 0) > 0.75) for (const k of WORK) if (o[k]) o[k] *= 0.8;   // muy estresado: trabaja con menos ganas
+    if (ctx.village?.caravan?.trader === e) o.Caravan = w.get(e, 'Brain').job?.type === 'Caravan' ? 1.3 : 1.05;   // comerciante de la caravana
     if (w.has(e, 'Healer')) o.TreatPatient = cur === 'TreatPatient' || patientFor(w, e, ctx.tick) != null ? 1.1 : 0;
     return o;
   }

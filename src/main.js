@@ -29,6 +29,7 @@ import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, bigKind } from './world/build.js';
 import { roadSystem, roadCounts } from './world/roads.js';
 import { townSystem } from './world/town.js';
+import { tradeSystem } from './world/trade.js';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
 import { foundRivals, allVillages, scoped, territorySystem, paintFactions, FACTIONS, factionOf } from './world/kingdoms.js';
 import { ranchSystem, penOf } from './world/ranch.js';
@@ -196,6 +197,7 @@ function simulate() {
   territorySystem(grid, village, tick);
   if (tick % 600 === 0) paintFactions(world, village);
   diplomacySystem(world, grid, village, rng, tick);
+  tradeSystem(world, village, rng, tick);
   for (const v of towns) {                                       // cada aldea con su gente
     const sw = scoped(world, v.id ?? 0);
     housingSystem(sw, grid, v, tick);
