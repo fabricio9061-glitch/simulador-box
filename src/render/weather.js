@@ -3,7 +3,7 @@
 import { TILE } from './terrain-render.js';
 import { FIRST_LAND } from '../world/biomes.js';
 import { hash } from '../core/rng.js';
-import { fireFrame } from './hd.js';
+import { wildfireFrame } from './hd.js';
 import { outlined } from './sprites.js';
 import { burst } from '../core/fx.js';
 
@@ -95,11 +95,12 @@ export function drawFires(ctx, grid, cam, tilePx, vw, vh, now, dark = 0) {
   for (const i of list) {
     const x = i % grid.w, y = (i / grid.w) | 0, sx = cam.x + (x + 0.5) * t, sy = cam.y + (y + 0.6) * t;
     if (sx < -2 * t || sy < -2 * t || sx > vw + 2 * t || sy > vh + 2 * t) continue;
-    const S = t / 11, f = Math.floor((now / 110 + i) % 4);
+    const S = t / 16, f = Math.floor((now / 90 + i) % 4), big = grid.blocked[i] && !grid.tree[i];   // casa en llamas: fuego más grande
     const r = t * 2.2, g = ctx.createRadialGradient(sx, sy - t * 0.6, 0, sx, sy - t * 0.6, r);   // resplandor
     g.addColorStop(0, `rgba(255,150,50,${0.18 + 0.25 * dark})`); g.addColorStop(1, 'rgba(255,110,30,0)');
     ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(sx - r, sy - t * 0.6 - r, 2 * r, 2 * r); ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(outlined(fireFrame(f), "#3a1a10"), sx - 17 * S, sy - 40 * S, 34 * S, 36 * S);
-    if (puff && hash(i, Math.floor(now / 120), 3) < 0.35) burst(x + 0.5, y - 0.4, hash(i, 1, Math.floor(now / 120)) < 0.5 ? 'smoke' : 'ember');
+    const k = big ? 1.9 : 1, img = wildfireFrame(f, i % 5);
+    ctx.globalAlpha = 0.92; ctx.drawImage(img, sx - 20 * S * k, sy + 6 * S - 48 * S * k, 40 * S * k, 48 * S * k); ctx.globalAlpha = 1;
+    if (puff && hash(i, Math.floor(now / 120), 3) < 0.6) burst(x + 0.5, y - 1.2 * k, hash(i, 1, Math.floor(now / 120)) < 0.7 ? 'smoke' : 'ember');   // columna de humo
   }
 }
