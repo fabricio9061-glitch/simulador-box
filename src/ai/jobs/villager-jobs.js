@@ -12,6 +12,7 @@ import { BOATS, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, dockWate
 import { floatText, burst } from '../../core/fx.js';
 import { childInFire } from '../utility.js';
 import { dangerAt } from '../../world/danger.js';
+import { practice, pace } from '../../world/skills.js';
 import { dropPoint } from '../../world/stockpile.js';
 import { memorialOf } from '../../world/memorial.js';
 import { nameOf } from '../../world/family.js';
@@ -105,7 +106,7 @@ const gather = item => ({
     grid.usedUntil[job.tile] = tick + 400;                       // reservada mientras trabaja
     askEscort(ctx, e, job.tile);                                 // si es zona de lobos, pide que alguien lo acompañe
     job.ok = goTo(ctx, e, job.tile % grid.w, (job.tile / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
-    job.left = RESOURCES[item].ticks;
+    job.left = Math.round(RESOURCES[item].ticks * pace(w, e, item === 'wood' ? 'wood' : 'mine'));   // con práctica, más rápido
     const tool = TOOL_FOR[item], st = w.get(e, 'Home')?.storage, mine = w.get(e, 'Tool');
     if (!(mine?.kind === tool) && st != null && take(w.get(st, 'Inventory'), tool, 1)) w.add(e, 'Tool', { kind: tool, uses: TOOL_USES });   // pasa por el almacén a buscar herramienta
     if (w.get(e, 'Tool')?.kind === tool) job.left = Math.round(job.left * TOOL_SPEED);
@@ -117,6 +118,7 @@ const gather = item => ({
     if (job.left % 24 === 0) burst(mx, my, item === 'wood' ? 'wood' : item === 'gold' ? 'spark' : 'stone', ctx.rng);   // astillas al golpear
     if (--job.left > 0) return 'RUNNING';
     put(ctx.w.get(e, 'Inventory'), item, RESOURCES[item].amount);
+    practice(ctx, e, item === 'wood' ? 'wood' : 'mine');
     plus(mx, my - 0.5, RESOURCES[item].amount, item);
     if (item === 'wood') burst(mx, my - 0.6, 'leaf', ctx.rng);
     const t = ctx.w.get(e, 'Tool');
@@ -211,7 +213,7 @@ const cowWork = ({ label, list, ticks, can, done }) => ({
     job.cow = pickCow(ctx, ctx.grid.ranch[list]);
     if (job.cow == null || (can && !can(ctx, e, job))) { job.ok = false; return; }
     reserved(ctx.grid).add(job.cow);
-    job.ok = true; job.left = ticks;
+    job.ok = true; job.left = Math.round(ticks * pace(ctx.w, e, 'herd'));
   },
   step(ctx, e, job) {
     if (!job.ok || !alive(ctx.w, job.cow) || !ctx.w.has(job.cow, 'Livestock')) return 'FAIL';
@@ -219,6 +221,7 @@ const cowWork = ({ label, list, ticks, can, done }) => ({
     ctx.w.get(job.cow, 'Mover').path.length = 0;                       // la vaca se queda quieta
     if (--job.left > 0) return 'RUNNING';
     done(ctx, e, job);
+    practice(ctx, e, 'herd', 0.025);
     return 'DONE';
   },
   end(ctx, e, job) { if (job.cow != null) reserved(ctx.grid).delete(job.cow); },
@@ -435,7 +438,7 @@ export const VILLAGER_JOBS = {
       job.kind = grid.plan[job.tile];
       job.phase = missing > countOf(inv, k.item) && store ? 'fetch' : 'go';
       job.ok = job.phase === 'fetch' ? goTo(ctx, e, ...posOf(w, job.st), { adjacent: true, maxNodes: 4000 }) : this.toSite(ctx, e, job);
-      job.left = k.ticks;
+      job.left = Math.round(k.ticks * pace(w, e, 'build'));
     },
     toSite(ctx, e, job) {
       const g = ctx.grid;
@@ -461,6 +464,7 @@ export const VILLAGER_JOBS = {
       if (job.left % 30 === 0) burst(...tileMid(grid, i, 0.8), 'dust', ctx.rng);   // polvo de obra
       if (--job.left > 0) return 'RUNNING';
       finishPlan(grid, i);
+      practice(ctx, e, 'build', bigKind(job.kind) ? 0.06 : 0.015);
       if (bigKind(job.kind)) { burst(...tileMid(grid, i, 0.5), 'dust', ctx.rng); burst(...tileMid(grid, i, 0.2), 'dust', ctx.rng); floatText(...tileMid(grid, i, -0.6), '¡Terminado!', '#f2c94c'); }
       if (job.kind !== 3 && job.kind !== BUILD.ROAD) evict(w, grid, i);
       return 'DONE';
@@ -515,7 +519,7 @@ export const VILLAGER_JOBS = {
       job.work = farmWork(grid, job.tile);
       grid.farmReserved.set(job.tile, e);
       job.ok = goTo(ctx, e, job.tile % grid.w, (job.tile / grid.w) | 0, { maxNodes: 4000 });
-      job.left = WORK_TICKS[job.work];
+      job.left = Math.round(WORK_TICKS[job.work] * pace(w, e, 'farm'));
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
@@ -535,6 +539,7 @@ export const VILLAGER_JOBS = {
         put(inv, 'wheat', 5); put(inv, 'seeds', 2); plus(...tileMid(grid, i, 0), 5, 'wheat');
         grid.farm[i] = FARM.TILLED; grid.growth[i] = 0;
       }
+      practice(ctx, e, 'farm', 0.02);
       return 'DONE';
     },
     end(ctx, e, job) { if (job.tile >= 0 && ctx.grid.farmReserved.get(job.tile) === e) ctx.grid.farmReserved.delete(job.tile); },
@@ -557,13 +562,14 @@ export const VILLAGER_JOBS = {
       if (!arrived(ctx, e)) return 'RUNNING';
       const { grid, w, tick } = ctx, inv = w.get(e, 'Inventory');
       if (tick < job.next) return 'RUNNING';
-      job.next = tick + 12;
+      job.next = tick + Math.round(12 * pace(w, e, 'gather'));
       if (grid.berries[job.bush] < 1) return 'DONE';
       grid.berries[job.bush] -= 1;
       const n = w.get(e, 'Needs');
       if (n.hunger < 0.35) n.hunger = Math.min(1, n.hunger + BERRY_FOOD);   // con mucha hambre se la come
       else if (!put(inv, 'berries', 1)) return 'DONE';
-      if (ctx.rng() < 0.2) put(inv, 'seeds', 1);                          // entre las matas juntan granos silvestres: las primeras semillas
+      if (ctx.rng() < 0.2) put(inv, 'seeds', 1);
+      if (ctx.rng() < 0.3) practice(ctx, e, 'gather', 0.01);                          // entre las matas juntan granos silvestres: las primeras semillas
       return total(inv) >= inv.cap ? 'DONE' : 'RUNNING';
     },
     end(ctx, e, job) { if (job.bush >= 0 && ctx.grid.bushReserved?.get(job.bush) === e) ctx.grid.bushReserved.delete(job.bush); ctx.grid.escortReq?.delete(e); },
@@ -733,7 +739,7 @@ export const VILLAGER_JOBS = {
       const s = grid.fish && shoreSpot(grid, x, y);
       if (!s) { job.ok = false; (w.get(e, 'Brain').cooldown ??= {}).FishShore = tick + 1500; return; }
       job.water = s.water; job.ok = goTo(ctx, e, s.land[0], s.land[1], { maxNodes: 4000 });
-      job.left = 150 + Math.floor(ctx.rng() * 120); job.phase = 'go';
+      job.left = Math.round((150 + Math.floor(ctx.rng() * 120)) * pace(w, e, 'fish')); job.phase = 'go';
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
@@ -742,6 +748,7 @@ export const VILLAGER_JOBS = {
       if (job.phase === 'go') { job.phase = 'cast'; job.label = 'Pescando'; p.face = Math.sign(job.water[0] + 0.5 - p.x) || p.face; }
       if (--job.left > 0) return 'RUNNING';
       const i = job.water[1] * grid.w + job.water[0], k = takeFish(grid, i, 2);
+      practice(ctx, e, 'fish', 0.02);
       if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.water[0] + 0.5, job.water[1] + 0.2, '¡Pez!', '#9fd7ff'); burst(job.water[0] + 0.5, job.water[1] + 0.5, 'splash', ctx.rng); }
       return 'DONE';
     },

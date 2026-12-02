@@ -107,6 +107,14 @@ export function demand(grid, item, village = null) {
 }
 
 // Casilla con madera o piedra disponible más cercana.
+// ¿Hay un edificio a 2 casillas? (un árbol ahí es peligro de incendio para la casa)
+function nearHouse(grid, x, y) {
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const tx = x + dx, ty = y + dy;
+    if ((dx || dy) && grid.inside(tx, ty) && grid.blocked[ty * grid.w + tx] && !grid.tree[ty * grid.w + tx] && grid.terrainPassable(tx, ty)) return true;
+  }
+  return false;
+}
 export function findResource(grid, item, x, y, tick, maxDist = 45) {
   const res = RESOURCES[item], r = maxDist;
   let best = -1, bd = Infinity;
@@ -116,7 +124,8 @@ export function findResource(grid, item, x, y, tick, maxDist = 45) {
       const ore = res.ore && grid.ore?.[i] === res.ore;              // yacimiento: roca suelta, hierro u oro
       const ok = item === 'wood' ? grid.tree[i] : ore || res.biomes.includes(grid.map.bio[i]);   // madera: solo donde hay un árbol en pie
       if (!ok || grid.usedUntil[i] > tick || grid.built[i] || grid.plan[i]) continue;
-      const d = Math.hypot(tx - x, ty - y) - (ore ? 6 : 0) + dangerAt(grid, tx, ty, tick);   // las rocas sueltas quedan a mano; donde hubo lobos, mejor no
+      let d = Math.hypot(tx - x, ty - y) - (ore ? 6 : 0) + dangerAt(grid, tx, ty, tick);   // las rocas sueltas quedan a mano; donde hubo lobos, mejor no
+      if (item === 'wood' && nearHouse(grid, tx, ty)) d -= 8;          // cortafuegos: primero los árboles pegados a las casas
       if (d < bd) { bd = d; best = i; }
     }
   }
