@@ -147,7 +147,8 @@ function common(ctx, e, sp) {
     Follow: follow,
     Mate: mate,
     Flee: (sp.prey && !hurt) || w.get(e, 'Livestock')?.penned ? 0 : threatNear(w, e) ? 2 : 0,   // un lobo herido huye de los soldados
-    FleeFire: fleeFire(ctx, e, stage, hp),                                   // nadie se queda parado al lado de las llamas
+    FleeFire: fleeFire(ctx, e, stage, hp),
+    Hide: stage === 'young' && w.has(e, 'Person') && (w.get(e, 'Brain').job?.type === 'Hide' || (w.get(e, 'Brain').alertUntil ?? 0) > ctx.tick) ? 1.7 : 0,   // un grito de alarma: los chicos corren a casa                                   // nadie se queda parado al lado de las llamas
     Wander: 0.08,
   };
 }
@@ -215,7 +216,7 @@ export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
   const current = brain.job?.type;
-  const INERTIA = { FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3 };           // no abandonar una persecución a medias
+  const INERTIA = { Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { top = s; best = job; }

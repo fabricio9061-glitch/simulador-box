@@ -8,6 +8,8 @@ import { lifeStage } from '../../entities/spawn.js';
 import { B } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { fireNear } from '../../world/fire.js';
+import { noteDanger } from '../../world/danger.js';
+import { floatText } from '../../core/fx.js';
 import { waterFor } from '../utility.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
@@ -18,6 +20,25 @@ const goTo = (ctx, e, tx, ty, opts) => {
   return path != null;
 };
 const arrived = (ctx, e) => ctx.w.get(e, 'Mover').path.length === 0;
+
+// Aviso de peligro: quien ve o sufre un ataque grita; la aldea recuerda el lugar unos días y los niños cercanos
+// corren a esconderse en casa. Un lugar nuevo queda anotado en el registro de la aldea.
+const SHOUT = { wolf: '¡Cuidado, un lobo!', bear: '¡Un oso!', fox: '¡Un zorro!' };
+export function warn(ctx, e, predator, q, hurt) {
+  const { w, grid, tick } = ctx, id = w.get(predator, 'Species')?.id, p = w.get(e, 'Position');
+  const z = noteDanger(grid, q.x, q.y, id, tick, hurt);
+  if (w.get(e, 'Brain')) { const b = w.get(e, 'Brain'); if (tick >= (b.shoutAt ?? 0)) { floatText(p.x, p.y - 1, hurt ? '¡Auxilio!' : SHOUT[id] ?? '¡Cuidado!', '#ff8a7a'); b.shoutAt = tick + 300; } }
+  for (const o of w.query('Person', 'Brain', 'Position')) {                // los que oyen el grito
+    if (o === e) continue;
+    const r = w.get(o, 'Position');
+    if (Math.hypot(r.x - p.x, r.y - p.y) > 12) continue;
+    const ob = w.get(o, 'Brain'); ob.alertUntil = tick + 250; ob.alertAt = [q.x, q.y];
+  }
+  if (z && hurt && ctx.village && w.has(e, 'Person')) {                   // al registro solo los ataques; los avisos se ven en el mapa
+    const name = w.get(e, 'Person').name;
+    (ctx.village.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: hurt ? `Atacaron a ${name}: la aldea evitará ese lugar unos días` : `${name} vio ${id === 'bear' ? 'un oso' : id === 'fox' ? 'un zorro' : 'un lobo'} y avisó a los demás` });
+  }
+}
 
 export const JOBS = {
   Wander: {
@@ -135,6 +156,7 @@ export const JOBS = {
       const t = threatNear(ctx.w, e);
       if (!t) { job.ok = false; return; }
       const p = ctx.w.get(e, 'Position'), q = ctx.w.get(t.e, 'Position');
+      if (ctx.w.has(e, 'Person')) warn(ctx, e, t.e, q, false);       // el aldeano grita y la aldea recuerda el lugar
       const d = Math.hypot(p.x - q.x, p.y - q.y) || 1, ux = (p.x - q.x) / d, uy = (p.y - q.y) / d;
       let target = null;
       for (const ang of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {     // probar direcciones cerca de "lejos del lobo"
@@ -225,6 +247,7 @@ export const JOBS = {
           const young = lifeStage(w, e) === 'young' ? 0.4 : 1;
           h.hp -= sp.attack * w.get(e, 'Genes').size * young * (w.get(t, 'Brain')?.asleep ? 1.5 : 1);   // dormida, la presa es más vulnerable
           h.cause = sp.name.toLowerCase();   // 'lobo', 'zorro', 'oso'
+          if (w.has(t, 'Person') && ctx.tick >= (job.warned ?? 0)) { warn(ctx, t, e, q, true); job.warned = ctx.tick + 200; }
           job.nextBite = ctx.tick + 10;
         }
         return 'RUNNING';

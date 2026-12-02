@@ -600,7 +600,21 @@ export const VILLAGER_JOBS = {
     label: 'Corriendo a apagar el fuego',
     start(ctx, e, job) {
       const { w, grid, village } = ctx, c = village?.center;
-      job.i = c ? nearestFire(grid, c[0], c[1]) : -1;
+      job.i = c ? nearestFire(grid, c[0], c[1], 26) : -1;
+      if (job.i >= 0) {                                       // primero el fuego que amenaza casas, y entre esos el más cercano a mí
+        const houses = [...w.query('Structure', 'Position')].map(h => w.get(h, 'Position')).filter(q => Math.hypot(q.x - c[0], q.y - c[1]) < 30);
+        const [mx, my] = posOf(w, e);
+        let bs = Infinity;
+        for (const i of grid.fireList) {
+          if (grid.fireTaken?.get(i) > 1) continue;          // ya hay dos apagando ese
+          const x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.5;
+          if (Math.hypot(x - c[0], y - c[1]) > 26) continue;
+          let near = 12; for (const q of houses) near = Math.min(near, Math.hypot(q.x - x, q.y - y));
+          const sc = near * 2 + Math.hypot(x - mx, y - my) * 0.4;
+          if (sc < bs) { bs = sc; job.i = i; }
+        }
+        (grid.fireTaken ??= new Map()).set(job.i, (grid.fireTaken.get(job.i) ?? 0) + 1);
+      }
       if (job.i < 0) { job.ok = false; return; }
       job.ok = goTo(ctx, e, job.i % grid.w, (job.i / grid.w) | 0, { adjacent: true, maxNodes: 5000 });
       w.get(e, 'Mover').run = true;
@@ -619,6 +633,27 @@ export const VILLAGER_JOBS = {
       }
       return 'RUNNING';
     },
+    end(ctx, e, job) { const m = ctx.grid.fireTaken; if (m && job.i >= 0) { const n = (m.get(job.i) ?? 1) - 1; if (n > 0) m.set(job.i, n); else m.delete(job.i); } },
+  },
+
+  // Alarma: el niño corre a su casa (o al almacén) y se queda adentro un rato.
+  Hide: {
+    label: 'Escondiéndose en casa',
+    start(ctx, e, job) {
+      const { w } = ctx, home = w.get(e, 'Home'), mom = w.get(e, 'Family')?.mother;
+      const hut = home?.hut != null && w.has(home.hut, 'Position') ? home.hut : null;
+      const to = hut ?? (home?.storage != null && w.has(home.storage, 'Position') ? home.storage : null) ?? (mom != null && w.has(mom, 'Position') ? mom : null);
+      if (to == null) { job.ok = false; return; }
+      job.ok = goTo(ctx, e, ...posOf(w, to), { adjacent: true, maxNodes: 3000 });
+      w.get(e, 'Mover').run = true; job.wait = 0;
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      ctx.w.get(e, 'Mover').run = false;
+      return ++job.wait > 150 || (ctx.w.get(e, 'Brain').alertUntil ?? 0) <= ctx.tick ? 'DONE' : 'RUNNING';
+    },
+    end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
   },
 
   // Un hijo quedó cerca del fuego: el padre o la madre corre a buscarlo y lo saca de ahí.

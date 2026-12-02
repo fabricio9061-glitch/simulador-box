@@ -16,7 +16,7 @@ for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if ((dx || dy)
 // Qué arde y cuánto dura: árboles, tocones frescos, cultivos con plantas, cercas y empalizadas de madera, y edificios
 // de madera. Las casas de piedra, el ayuntamiento, la herrería y el muro de piedra no se queman.
 export const FUEL = { tree: FIRE_LIFE, stump: 140, crop: 90, wood: 240, house: 640 };
-const CATCH = { tree: 1, stump: 0.7, crop: 1.6, wood: 0.8, house: 0.6 };    // qué tan fácil se prende
+const CATCH = { tree: 1, stump: 0.7, crop: 1.6, wood: 0.8, house: 0.4 };    // qué tan fácil se prende
 const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
 const FIREPROOF = new Set(['storage', 'smithy', 'memorial', 'stash', 'pile', 'camp']);
 const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS };
