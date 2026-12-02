@@ -1,3 +1,4 @@
+import { skill, TASK_SKILL } from './skills.js';
 // Reparto de tareas: la aldea mira qué le hace falta (campos sin trabajar, obras, madera, comida, animales)
 // y reparte a sus adultos entre las tareas en proporción. No son oficios fijos: cada pocas horas se vuelve a
 // repartir, y quien no tiene nada que hacer en su tarea ayuda en lo que haya.
@@ -68,9 +69,9 @@ export function tasksSystem(w, grid, v, tick) {
     if (t && quota[t] > 0 && (count[t] ?? 0) + 0.5 < quota[t] + 0.5) count[t] = (count[t] ?? 0) + 1;
     else free.push(e);
   }
-  for (const e of free) {                                       // el resto va a donde más falta
+  for (const e of free) {                                       // el resto va a donde más falta, y si hay empate, a lo que mejor sabe hacer
     let best = 'gatherer', gap = -Infinity;
-    for (const [k, q] of Object.entries(quota)) { const d = q - (count[k] ?? 0); if (q > 0 && d > gap) { gap = d; best = k; } }
+    for (const [k, q] of Object.entries(quota)) { const d = q - (count[k] ?? 0) + (TASK_SKILL[k] ? skill(w, e, TASK_SKILL[k]) * 0.9 : 0); if (q > 0 && d > gap) { gap = d; best = k; } }
     w.get(e, 'Brain').task = best; count[best] = (count[best] ?? 0) + 1;
   }
 }
