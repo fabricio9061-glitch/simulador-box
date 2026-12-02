@@ -15,7 +15,7 @@ import { Grid } from './world/grid.js';
 import { findPath } from './ai/pathfinding.js';
 import { SPECIES } from './data/species.js';
 import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
-import { reproductionSystem, hatchSystem } from './systems/reproduction.js';
+import { reproductionSystem, hatchSystem, FAUNA } from './systems/reproduction.js';
 import { drawChart } from './render/chart.js';
 import { needsSystem } from './systems/needs.js';
 import { agingSystem } from './systems/aging.js';
@@ -61,7 +61,8 @@ const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
 
 // Estado del juego. La simulación (world, grid, clock) no toca el canvas.
-const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1, start: 'god' };
+const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1, start: 'god', fauna: 1 };
+const setFauna = () => { FAUNA.mul = (params.fauna ?? 1) * map.W * map.H / (160 * 120); };
 const clock = new GameClock();
 const renderer = new TerrainRenderer();
 const cam = new Camera();
@@ -72,7 +73,7 @@ let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null, brushSize =
 // ---- mundo ----
 function regenerate() {
   treesDrawn = -1;
-  map = generateTerrain(params);
+  map = generateTerrain(params); setFauna();
   renderer.render(map, params.sea);
   world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
@@ -98,14 +99,26 @@ function populate() {
       }
     }
   };
-  const scale = map.W * map.H / (160 * 120);
-  herd('cow', 5, [B.meadow, B.savanna], Math.max(2, Math.round(6 * scale)));
+  const scale = map.W * map.H / (160 * 120) * (params.fauna ?? 1);
+  herd('cow', 5, [B.meadow, B.savanna], Math.max(2, Math.round(4 * scale)));
   herd('wolf', 2, [B.forest, B.hills], Math.max(1, Math.round(2 * scale)));
   herd('sheep', 4, [B.hills, B.meadow], Math.max(1, Math.round(3 * scale)));
   herd('chicken', 4, [B.savanna, B.meadow], Math.max(1, Math.round(2 * scale)));
-  herd('rabbit', 4, [B.meadow, B.savanna, B.forest], Math.max(2, Math.round(5 * scale)));
-  herd('fox', 1, [B.forest, B.meadow], Math.max(1, Math.round(3 * scale)));
+  herd('rabbit', 4, [B.meadow, B.savanna, B.forest], Math.max(2, Math.round(4 * scale)));
+  herd('fox', 1, [B.forest, B.meadow], Math.max(1, Math.round(2 * scale)));
   herd('bear', 1, [B.hills, B.mountain, B.forest], Math.max(1, Math.round(1.5 * scale)));
+}
+// Al bajar la cantidad de fauna, los que sobran se van de la isla (primero los más viejos); al subirla, crían más.
+function trimFauna() {
+  const by = {};
+  for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; if (SPECIES[id].maxPop && !world.has(e, 'Livestock')) (by[id] ??= []).push(e); }
+  let gone = 0;
+  for (const [id, list] of Object.entries(by)) {
+    const cap = Math.max(2, Math.round(SPECIES[id].maxPop * FAUNA.mul));
+    list.sort((a, b) => (world.get(b, 'Age')?.ticks ?? 0) - (world.get(a, 'Age')?.ticks ?? 0));
+    for (const e of list.slice(0, Math.max(0, list.length - cap))) { if (selected === e) selected = null; world.destroy(e); gone++; }
+  }
+  toast(gone ? `Se fueron ${gone} animales de la isla` : 'Cambió la cantidad de fauna', 2500);
 }
 function count(id) { let n = 0; for (const e of world.query('Species', 'Health')) if (world.get(e, 'Species').id === id) n++; return n; }
 function showStats() {
@@ -692,7 +705,7 @@ function syncUI() {
   $('seed').value = params.seed;
   $('sea').value = Math.round(params.sea * 100); $('seav').textContent = Math.round(params.sea * 100) + '%';
   $('shape').value = Math.round(params.shape * 100); $('shapev').textContent = shapeName(params.shape);
-  $('size').value = params.size;
+  $('size').value = params.size; $('fauna').value = String(params.fauna ?? 1);
   $('start').value = params.start ?? 'god';
 }
 // Iconos de las criaturas a partir de sus propios sprites.
@@ -738,7 +751,7 @@ function loadGame(data) {
   try {
     const s = deserialize(data, World);
     Object.assign(params, s.params); syncUI();
-    map = s.map; classify(map, params.sea); renderer.render(map, params.sea);
+    map = s.map; setFauna(); classify(map, params.sea); renderer.render(map, params.sea);
     grid = new Grid(map); s.applyGrid(grid);
     world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village; selected = null; treesDrawn = -1;
     if (village) { territorySystem(grid, village, 0, true); paintFactions(world, village); }
@@ -779,6 +792,7 @@ $('sea').oninput = e => { params.sea = e.target.value / 100; $('seav').textConte
 $('shape').oninput = e => { params.shape = e.target.value / 100; $('shapev').textContent = shapeName(params.shape); };
 $('shape').onchange = regenerate;
 $('size').onchange = e => { params.size = +e.target.value; regenerate(); };
+$('fauna').onchange = e => { params.fauna = +e.target.value; setFauna(); trimFauna(); };
 $('start').onchange = e => { params.start = e.target.value; regenerate(); };
 $('go').onclick = () => { params.seed = parseInt($('seed').value, 10) || 0; regenerate(); };
 $('seed').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
