@@ -1,4 +1,5 @@
 import { SPECIES } from '../data/species.js';
+import { canBreed } from '../systems/reproduction.js';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
 export function nearest(w, from, radius, filter) {
@@ -23,3 +24,9 @@ export function threatNear(w, e) {
 export const carcassNear = (w, e, r) => nearest(w, e, r, o => w.has(o, 'Carcass'));
 export const preyNear = (w, e, r) => nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o));
 export const tileOf = p => [Math.floor(p.x), Math.floor(p.y)];
+
+// Hembra de la misma especie lista para aparearse, dentro del doble de la vista.
+export function mateNear(w, e, tick) {
+  const id = w.get(e, 'Species').id, sp = SPECIES[id];
+  return nearest(w, e, sp.sight * 2, o => w.get(o, 'Species').id === id && w.get(o, 'Sex')?.sex === 'F' && canBreed(w, o, tick));
+}

@@ -2,7 +2,9 @@
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { findPath } from '../pathfinding.js';
 import { SPECIES } from '../../data/species.js';
-import { threatNear, carcassNear, preyNear, tileOf } from '../senses.js';
+import { threatNear, carcassNear, preyNear, tileOf, mateNear } from '../senses.js';
+import { canBreed, conceive, rest } from '../../systems/reproduction.js';
+import { lifeStage } from '../../entities/spawn.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
@@ -113,7 +115,8 @@ export const JOBS = {
         }
         if (ctx.tick >= job.nextBite) {                         // atacar
           const sp = SPECIES[w.get(e, 'Species').id], h = w.get(t, 'Health');
-          h.hp -= sp.attack * w.get(e, 'Genes').size; h.cause = 'depredador';
+          const young = lifeStage(w, e) === 'young' ? 0.4 : 1;
+          h.hp -= sp.attack * w.get(e, 'Genes').size * young; h.cause = 'depredador';
           job.nextBite = ctx.tick + 10;
         }
         return 'RUNNING';
@@ -128,5 +131,53 @@ export const JOBS = {
       return 'RUNNING';
     },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
+  },
+
+  // El macho busca a una hembra lista, se le acerca y pasan un rato juntos; puede quedar preñada.
+  Mate: {
+    label: 'Cortejando',
+    start(ctx, e, job) {
+      job.target = mateNear(ctx.w, e, ctx.tick)?.e;
+      job.together = 0; job.repathAt = 0; job.giveUpAt = ctx.tick + 600;
+    },
+    step(ctx, e, job) {
+      const { w, tick, rng } = ctx, f = job.target;
+      if (f == null || !canBreed(w, f, tick) || !canBreed(w, e, tick) || tick > job.giveUpAt) return 'FAIL';
+      const p = w.get(e, 'Position'), q = w.get(f, 'Position');
+      const [ax, ay] = tileOf(p), [bx, by] = tileOf(q);
+      if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1) {
+        w.get(e, 'Mover').path.length = 0;
+        w.get(f, 'Mover').path.length = 0;                     // ella se queda quieta
+        w.get(f, 'Brain').label = 'Cortejo';
+        job.label = 'Apareándose';
+        if (++job.together < 40) return 'RUNNING';
+        const chance = (w.get(e, 'Genes').fertility + w.get(f, 'Genes').fertility) / 2;
+        if (rng() < chance) conceive(w, f, e, tick);
+        rest(w, e, tick, 1); rest(w, f, tick, 0.5);
+        return 'DONE';
+      }
+      if (tick >= job.repathAt) {
+        if (!goTo(ctx, e, bx, by, { adjacent: true, maxNodes: 1500 })) return 'FAIL';
+        job.repathAt = tick + 20;
+      }
+      return 'RUNNING';
+    },
+  },
+
+  // Las crías siguen a su madre.
+  Follow: {
+    label: 'Siguiendo a su madre',
+    step(ctx, e, job) {
+      const { w } = ctx, mom = w.get(e, 'Family')?.mother;
+      if (mom == null || !w.has(mom, 'Health')) return 'FAIL';
+      const [ax, ay] = tileOf(w.get(e, 'Position')), [bx, by] = tileOf(w.get(mom, 'Position'));
+      if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1) return 'DONE';
+      if (!job.path || ctx.tick >= job.repathAt) {
+        job.path = goTo(ctx, e, bx, by, { adjacent: true, maxNodes: 800 });
+        if (!job.path) return 'FAIL';
+        job.repathAt = ctx.tick + 30;
+      }
+      return 'RUNNING';
+    },
   },
 };

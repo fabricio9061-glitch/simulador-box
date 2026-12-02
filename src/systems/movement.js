@@ -1,4 +1,5 @@
 import { SPECIES } from '../data/species.js';
+import { lifeStage } from '../entities/spawn.js';
 
 // Avanza por el camino calculado. La velocidad depende de especie, genes, si corre y del terreno.
 export function movementSystem(w, grid) {
@@ -9,7 +10,8 @@ export function movementSystem(w, grid) {
     const [nx, ny] = m.path[0];
     const cost = grid.cost(nx, ny);
     if (cost === Infinity) { m.path.length = 0; m.blocked = true; continue; }   // alguien pintó agua en el camino
-    const speed = (m.run ? sp.run : sp.walk) * g.speed / Math.sqrt(cost);
+    const stage = lifeStage(w, e), ageMul = stage === 'adult' ? 1 : 0.85;   // crías y viejos son más lentos
+    const speed = (m.run ? sp.run : sp.walk) * g.speed * ageMul / Math.sqrt(cost);
     const tx = nx + 0.5, ty = ny + 0.5, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
     if (dx) p.face = Math.sign(dx);
     if (d <= speed) { p.x = tx; p.y = ty; m.path.shift(); }

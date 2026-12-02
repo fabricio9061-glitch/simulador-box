@@ -31,7 +31,7 @@ export class Grid {
     }
     return null;
   }
-  // Casilla transitable cerca de (x, y) en un radio, al azar.
+  // Casilla transitable cerca de (x, y) en un radio, al azar (puede quedar al otro lado del agua).
   nearbyTile(rng, x, y, radius, tries = 30) {
     for (let k = 0; k < tries; k++) {
       const nx = Math.round(x + (rng() * 2 - 1) * radius), ny = Math.round(y + (rng() * 2 - 1) * radius);

@@ -11,7 +11,7 @@ export function needsSystem(w) {
       n.hunger -= hungerRate * 0.5;
       n.energy = Math.min(1, n.energy + energyRate * 3);
     } else {
-      n.hunger -= hungerRate * (running ? 1.6 : 1);
+      n.hunger -= hungerRate * (running ? 1.6 : 1) * (w.has(e, 'Pregnancy') ? 1.3 : 1);
       n.energy -= energyRate * (running ? 2.5 : 1);
     }
     n.hunger = Math.max(0, n.hunger); n.energy = Math.max(0, n.energy);
