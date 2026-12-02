@@ -67,3 +67,29 @@ export function planStartingFarm(grid, center, taken) {
   }
   return false;
 }
+
+// Los pueblos que crecen solos siembran campos alrededor, por fuera de las casas: un lote de 5x4 por día
+// mientras haya menos de 2,5 casillas de campo por habitante.
+export function expandFarms(grid, village, people, rng) {
+  const [cx, cy] = village.center;
+  let have = 0;
+  for (const i of grid.farmList) if (Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) < 30) have++;
+  if (have >= Math.min(240, people * 2.5)) return false;
+  const free = (x, y) => {
+    if (!grid.passable(x, y)) return false;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {   // una casilla de aire alrededor de casas y obras
+      if (!grid.inside(x + dx, y + dy)) return false;
+      const i = (y + dy) * grid.w + x + dx;
+      if (grid.blocked[i] || grid.built[i] || grid.plan[i]) return false;
+    }
+    return true;
+  };
+  const base = 8 + Math.sqrt(village.huts.length) * 4;
+  for (let k = 0; k < 40; k++) {
+    const a = rng() * Math.PI * 2, r = base + rng() * 8, ox = Math.round(cx + Math.cos(a) * r) - 2, oy = Math.round(cy + Math.sin(a) * r) - 2;
+    const cells = [];
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 5; x++) if (free(ox + x, oy + y) && grid.farm[(oy + y) * grid.w + ox + x] === FARM.NONE) cells.push([ox + x, oy + y]);
+    if (cells.length >= 18) { for (const [x, y] of cells) zoneFarm(grid, x, y); return true; }
+  }
+  return false;
+}

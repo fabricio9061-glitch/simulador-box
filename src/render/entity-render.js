@@ -52,6 +52,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     const p = w.get(e, 'Position'), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected); continue; }
     if (st?.kind === 'pile') { drawPile(ctx, cam, p, storeOf(w), e === selected); continue; }
+    if (st?.kind === 'stash') { drawPile(ctx, cam, p, w.get(e, 'Inventory'), e === selected); continue; }   // modo Dios: lugar de reunión antes del campamento
     if (st?.hall) {                                                           // ayuntamiento: castillo en el centro de la aldea
       const S = 4.2 * TILE * cam.z / 96, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 1.2) * TILE * cam.z;
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
@@ -485,15 +486,15 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
       if (vert && !horiz) {                                   // tramo norte-sur: se ve el techo rojo desde arriba
         const top = U ? -3 * u : -u;
         ctx.fillStyle = '#efe2c4'; ctx.fillRect(x + 0.8 * u, y + top, 4.4 * u, t - top + (D ? 0 : -0.4 * u));
-        ctx.fillStyle = '#b8323e'; ctx.fillRect(x + 1.4 * u, y + top, 3.2 * u, t - top - (D ? 0 : 1.4 * u));
-        ctx.fillStyle = '#7e1f2a'; ctx.fillRect(x + 3.8 * u, y + top, 0.8 * u, t - top - (D ? 0 : 1.4 * u));
+        ctx.fillStyle = '#ea8a3c'; ctx.fillRect(x + 1.4 * u, y + top, 3.2 * u, t - top - (D ? 0 : 1.4 * u));
+        ctx.fillStyle = '#a4521f'; ctx.fillRect(x + 3.8 * u, y + top, 0.8 * u, t - top - (D ? 0 : 1.4 * u));
       } else {                                                // tramo este-oeste: frente crema con ventanitas y techo rojo
         const l = L ? 0 : 0.4 * u, r = Rt ? 0 : 0.4 * u;
         ctx.fillStyle = '#efe2c4'; ctx.fillRect(x + l, y - 2 * u, t - l - r, t + 2 * u);
         ctx.fillStyle = '#9ea3ad'; ctx.fillRect(x + l, y + 4.6 * u, t - l - r, 1.4 * u);
         ctx.fillStyle = '#3a2616'; ctx.fillRect(x + 2.4 * u, y + 1.2 * u, 1.2 * u, 1.8 * u);
-        ctx.fillStyle = '#b8323e'; ctx.fillRect(x + l, y - 3.4 * u, t - l - r, 1.8 * u);
-        ctx.fillStyle = '#7e1f2a'; ctx.fillRect(x + l, y - 1.6 * u, t - l - r, 0.5 * u);
+        ctx.fillStyle = '#ea8a3c'; ctx.fillRect(x + l, y - 3.4 * u, t - l - r, 1.8 * u);
+        ctx.fillStyle = '#a4521f'; ctx.fillRect(x + l, y - 1.6 * u, t - l - r, 0.5 * u);
       }
       if (tower) {                                            // torre: pilar crema más alto con techo cónico rojo
         ctx.fillStyle = 'rgba(11,17,34,0.55)'; ctx.fillRect(x - 0.9 * u, y - 5.9 * u, t + 1.8 * u, t + 6.3 * u);
@@ -504,7 +505,7 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
         for (let j = 0; j < 6; j++) {
           const w = (1.2 + j * 1.25) * u;
           ctx.fillStyle = 'rgba(11,17,34,0.55)'; ctx.fillRect(x + t / 2 - w / 2 - 0.4 * u, y - 11.5 * u + j * u, w + 0.8 * u, u);
-          ctx.fillStyle = j === 5 ? '#7e1f2a' : '#b8323e'; ctx.fillRect(x + t / 2 - w / 2, y - 11.5 * u + j * u, w, u);
+          ctx.fillStyle = j === 5 ? '#a4521f' : '#ea8a3c'; ctx.fillRect(x + t / 2 - w / 2, y - 11.5 * u + j * u, w, u);
         }
       }
     } else {                                                  // puerta
@@ -515,7 +516,7 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
         ctx.fillStyle = '#3a2616'; ctx.fillRect(x + 0.8 * u, y - 0.2 * u, 4.4 * u, 6.2 * u);
         ctx.fillStyle = '#a8743f'; ctx.fillRect(x + 1.2 * u, y + 0.4 * u, 3.6 * u, 5.6 * u);
         ctx.fillStyle = '#6b4221'; ctx.fillRect(x + 2.8 * u, y + 0.4 * u, 0.4 * u, 5.6 * u);
-        for (let j = 0; j < 4; j++) { const w = (2 + j * 2) * u; ctx.fillStyle = j === 3 ? '#7e1f2a' : '#b8323e'; ctx.fillRect(x + t / 2 - w / 2, y - 6 * u + j * u, w, u); }
+        for (let j = 0; j < 4; j++) { const w = (2 + j * 2) * u; ctx.fillStyle = j === 3 ? '#a4521f' : '#ea8a3c'; ctx.fillRect(x + t / 2 - w / 2, y - 6 * u + j * u, w, u); }
         ctx.fillStyle = '#56b0d6'; ctx.fillRect(x + 2.4 * u, y - 4.6 * u, 1.2 * u, 1.2 * u);
       } else {
         ctx.fillStyle = '#6b4221';

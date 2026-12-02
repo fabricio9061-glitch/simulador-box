@@ -54,11 +54,13 @@ function spacious(grid, x, y) {
   return true;
 }
 // Lugar para una choza: el más cercano al centro, en anillos, que se pueda alcanzar caminando.
+// Primero busca en una cuadrícula de 5x5 alrededor del centro: las casas quedan alineadas en cuadras, con calles de dos casillas entre ellas.
+const LATTICE = 5, onLattice = (dx, dy) => dx % LATTICE === 0 && dy % LATTICE === 0;
 export function hutSite(grid, center) {
   const [cx, cy] = center;
-  for (let r = 5; r <= 20; r++) {                                  // desde 4: deja lugar al ayuntamiento
+  for (const grid5 of [true, false]) for (let r = 5; r <= 22; r++) {   // desde 5: deja lugar al ayuntamiento
     const ring = [];
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r) ring.push([cx + dx, cy + dy]);
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && (!grid5 || onLattice(dx, dy))) ring.push([cx + dx, cy + dy]);
     ring.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
     for (const [x, y] of ring) if (canHut(grid, x, y) && spacious(grid, x, y) && findPath(grid, cx, cy, x, y, { adjacent: true, maxNodes: 3000 })) return [x, y];
   }

@@ -17,7 +17,7 @@ import { needsSystem } from './systems/needs.js';
 import { agingSystem } from './systems/aging.js';
 import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
-import { farmSystem, zoneFarm, FARM } from './world/farm.js';
+import { farmSystem, zoneFarm, FARM, expandFarms } from './world/farm.js';
 import { treeSystem, plantTrees } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
@@ -73,7 +73,7 @@ function regenerate() {
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
   seenLog = null;
-  if (params.start === 'god') setTimeout(() => toast('Un mundo salvaje, sin humanos. Elegí Invocar aldeano y hacé clic en un claro del mapa', 7000), 600);
+  if (params.start === 'god') setTimeout(() => toast('Un mundo salvaje, sin humanos. En Vida → Aldeano, hacé clic en el mapa para crear al primero', 7000), 600);
   else if (params.start !== 'village') setTimeout(() => toast('Desde cero: una pareja y un campamento. Trazá chozas y una granja; solo nacen hijos si sobra una cama, y en Vida → Aldeano sumás gente', 7000), 600);
   tools?.refresh();
   populate();
@@ -112,8 +112,6 @@ function showPopulation() {
   setCount('nCow', count('cow')); setCount('nWolf', count('wolf')); setCount('nHuman', humans);
   $('lHuman').textContent = humans === 1 ? 'Aldeano' : 'Aldeanos';
   $('invite').hidden = humans > 0 || params.start !== 'god';                   // invitación a crear al primero
-  $('summonBtn').classList.toggle('calm', humans > 0);
-  $('summonSub').textContent = humans ? `${humans} en el mundo · clic en el mapa` : 'Clic en un claro del mapa';
   if ($('summary').hidden) return;
   if (!village) { $('store').innerHTML = '<dt>Sin aldea</dt><dd></dd>'; $('villageInfo').innerHTML = `<dt>Fauna</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd>`; }
   const top = Math.max(1, births, deaths);
@@ -261,6 +259,7 @@ function simulate() {
 // Lo que solo existe cuando ya hay gente: reinos, diplomacia, comercio, talleres, salud.
 function villageSystems(tick, towns) {
   arrivals(tick);
+  if (tick % 100 === 0) campfire(tick);
   territorySystem(grid, village, tick);
   if (tick % 600 === 0) paintFactions(world, village);
   diplomacySystem(world, grid, village, rng, tick);
@@ -282,7 +281,21 @@ function villageSystems(tick, towns) {
     healerSystem(sw, v, tick);
     stressSystem(sw, v, rng, tick);
     townSystem(sw, grid, v, tick);
+    if (tick % TICKS_PER_DAY === 1200 && v.auto !== false) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0, rng);   // campos de trigo alrededor
   }
+}
+// Modo Dios: cuando el lugar de reunión junta 8 de madera y hay un adulto al lado, arman el campamento con fogata.
+function campfire(tick) {
+  const st = world.get(village.storage, 'Structure');
+  if (st?.kind !== 'stash') return;
+  const inv = world.get(village.storage, 'Inventory'), [cx, cy] = village.center;
+  if (countOf(inv, 'wood') < 8) return;
+  let near = false;
+  for (const e of world.query('Person', 'Position')) { const p = world.get(e, 'Position'); if (Math.hypot(p.x - cx - 0.5, p.y - cy - 0.5) < 2.5 && lifeStage(world, e) !== 'young') near = true; }
+  if (!near) return;
+  inv.items.wood -= 8; st.kind = 'camp'; st.name = 'Campamento';
+  beam(cx + 0.5, cy + 0.5); burst(cx + 0.5, cy + 0.3, 'spark');
+  (village.log ??= []).push({ day: clock.day, text: 'Los aldeanos armaron su campamento y encendieron la primera fogata' });
 }
 // Modo Dios: 8 días después del primer aldeano llegan por mar otros dos pueblos (con ellos vuelven la diplomacia y el comercio).
 function arrivals(tick) {
@@ -402,7 +415,7 @@ function personPanel(el, e) {
     world.has(e, 'Healer') ? '<span class="tag green">⚕ Sanador' + (male ? '' : 'a') + '</span>' : '',
     world.has(e, 'Sick') ? `<span class="tag red">Enfermo: ${sickLabel(world.get(e, 'Sick'))}${world.get(e, 'Sick').treatedUntil > clock.tick ? ' · tratado' : ''}</span>` : '', g ? `<span class="tag blue">De duelo por ${g.of}</span>` : '',
     mood?.break ? `<span class="tag red">☠ Crisis: ${BREAKS[mood.break.kind].name}</span>` : ''].join('');
-  const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : 'el campamento';
+  const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
   const army = sol ? `<p>${sol.weapon ? WEAPONS[sol.weapon].name : 'Sin arma'} · ataque ${attackOf(sol)} · experiencia ${sol.xp} · ${sol.kills} lobos</p>` : '';
   el.innerHTML = `<div class="who"><img class="portrait" src="${portraitOf(e)}" alt=""><div><h2>${displayName(world, e)}</h2>
       <p>${who} · ${Math.floor(a.ticks / TICKS_PER_DAY)} días · generación ${fam.generation}</p></div></div>
@@ -558,13 +571,14 @@ function spawnAt(sx, sy) {
   if (SPECIES[tool.spawn].tameable && penOf(grid, world.get(selected, 'Position')) >= 0) world.add(selected, 'Livestock', { milk: 0, led: false, penned: true });
 }
 // Invocar un aldeano: baja un rayo de luz y aparece. El primero funda el campamento justo ahí (el momento épico).
-// Llega con 3 bayas en la mano; el campamento trae comida, semillas y madera para empezar. Se alternan hombre y mujer.
+// Llega con 3 bayas en la mano y nada más: el lugar donde aparece es solo un punto de reunión en el suelo.
+// Con 8 de madera juntada, los aldeanos arman ahí el campamento con su fogata. Se alternan hombre y mujer.
 function summonVillager(tx, ty) {
   const first = !village;
   if (first) {
-    village = foundVillage(world, grid, rng, true, { at: [tx, ty], settlers: [] });
+    village = foundVillage(world, grid, rng, true, { at: [tx, ty], settlers: [], bare: true });
     if (!village) { toast('Ahí no puede vivir nadie: probá en tierra firme'); return null; }
-    village.rivals = []; village.godStart = clock.tick;
+    village.rivals = []; village.godStart = clock.tick; village.auto = true;   // en modo Dios el pueblo crece solo: traza casas, granjas y talleres
     territorySystem(grid, village, clock.tick, true);
   }
   let men = 0, women = 0;
@@ -646,7 +660,6 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'f' || e.key === 'F') fitView();
   else if (e.key === 'v' || e.key === 'V') focusVillage();
   else if (e.key === 'h' || e.key === 'H') toggleMinimal();
-  else if (e.key === 'i' || e.key === 'I') $('summonBtn').click();
   else if (e.key === 'Escape') { selected = null; showPanel(); }
 });
 
@@ -665,16 +678,15 @@ const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 
   human: icon('human', 'M', { color: '#c0504d', hair: '#5a3a22', skin: '#d9a47a' }),
   sheep: icon('sheep', 'F', { color: '#eeeae0' }), chicken: icon('chicken', 'F', { color: '#c8783a' }),
   rabbit: icon('rabbit', 'F', { color: '#b59a7a' }), fox: icon('fox', 'M', { color: '#d9772b' }), bear: icon('bear', 'M', { color: '#6b4a2e' }) };
-$('icCow').src = icons.cow; $('icWolf').src = icons.wolf; $('icHuman').src = icons.human; $('icSummon').src = icons.human;
+$('icCow').src = icons.cow; $('icWolf').src = icons.wolf; $('icHuman').src = icons.human;
 const tools = buildPanel($('toolbar'), {
-  icons, onPick: t => { tool = t; $('summonBtn')?.setAttribute('aria-pressed', t.id === 'human'); stage.style.cursor = t.id === 'human' ? 'crosshair' : ''; },
+  icons, onPick: t => { tool = t; stage.style.cursor = t.spawn ? 'crosshair' : ''; },
   lockOf: id => (!village && TOOLS.find(t => t.id === id)?.cat === 'build' ? 'tu primer aldeano' : isUnlocked(village, id) ? null : TECH[id].need),
   onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => brushSize, onBrush: v => { brushSize = v; },
   speeds: SPEEDS, speed: clock.speed, onSpeed: s => { clock.speed = s; },
   viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'view', onClick: () => fitView() }, { id: 'home', label: 'Aldea', icon: 'farm', onClick: () => focusVillage() },
     { id: 'sum', label: 'Resumen', icon: 'speed', onClick: () => toggleSide('summary') }, { id: 'min', label: 'Mínima', icon: 'view', onClick: () => toggleMinimal() }],
 });
-$('summonBtn').onclick = () => tools.pick(tool.id === 'human' ? 'move' : 'human');   // la herramienta principal del modo Dios
 const radial = buildRadial($('radial'), { icons, onPick: id => tools.pick(id), onInspect: e => { selected = e; showPanel(); } });
 // Resumen y Mundo comparten el lado derecho: solo uno abierto a la vez.
 function toggleSide(which) {
