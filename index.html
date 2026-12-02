@@ -80,6 +80,27 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .panel .act{color:#f2c94c;font-family:var(--px);margin:2px 0 8px}
 .panel dl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:0;align-items:center}
 .panel dt{color:var(--mute);font-size:12px}.panel dd{margin:0}
+.panel.person{width:330px}
+.who{display:flex;gap:12px;align-items:center}
+.portrait{width:56px;height:56px;image-rendering:pixelated;border-radius:10px;background:linear-gradient(160deg,#3a4a78,#222a48);border:2px solid #0b1022;box-shadow:inset 0 2px 0 #56639a}
+.who p{margin:3px 0 0;font-size:12px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 2px}
+.tag{font:500 11px var(--px);padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink)}
+.tag.gold{color:#f2c94c;border-color:rgba(242,201,76,.5)}.tag.pink{color:#f6a6c1}.tag.blue{color:#9fd7ff}
+.stat{display:grid;grid-template-columns:58px 1fr 36px;gap:8px;align-items:center;font-size:12px;color:var(--mute);margin:5px 0}
+.stat b{font:500 12px var(--px);color:var(--ink);text-align:right}
+.tree{margin:10px 0 2px;padding:8px;border-radius:10px;background:rgba(0,0,0,.22);display:flex;flex-direction:column;gap:6px}
+.gen{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.gen.me{padding:4px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+.gen .lbl{font-size:11px;color:var(--mute);width:42px}
+.kin{display:inline-flex;align-items:center;gap:4px;padding:2px 7px 2px 2px;border-radius:999px;border:1px solid var(--line);background:#2c3554;color:var(--ink);font:500 12px var(--px);cursor:pointer;transition:background 120ms,box-shadow 120ms}
+.kin img{width:20px;height:20px;border-radius:50%;image-rendering:pixelated;background:#222a48}
+.kin:hover{background:#3a4570;box-shadow:0 0 8px rgba(143,232,108,.45)}
+.kin.self{border-color:#f2c94c;cursor:default}.kin.gone{opacity:.55;cursor:default}
+.heart{color:#f6a6c1}
+.tile:hover{box-shadow:inset 0 2px 0 #56639a,inset 0 -3px 0 #232b4c,0 0 12px rgba(143,232,108,.45)}
+.tooltip{position:fixed;z-index:50;max-width:240px;padding:7px 10px;border-radius:8px;background:var(--glass-solid);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.4);font-size:12px;color:var(--mute);pointer-events:none;transform:translate(-50%,-100%);animation:rise 120ms ease-out}
+.tooltip strong{display:block;font:500 14px var(--px);color:var(--ink)}
 .meter{display:block;height:8px;background:rgba(0,0,0,.35);border-radius:4px;overflow:hidden}
 .meter i{display:block;height:100%;border-radius:4px}
 
@@ -195,6 +216,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 
   <div class="radial" id="radial" hidden></div>
   <div class="toast glass" id="toast" hidden></div>
+  <div class="tooltip" id="tooltip" hidden></div>
 </main>
 <footer class="toolbar" id="toolbar" aria-label="Herramientas"></footer>
 <script type="module" src="src/main.js"></script>

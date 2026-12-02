@@ -39,7 +39,18 @@ export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 import { iconURL } from './icons.js';
 
 const art = (t, icons) => icons?.[t.spawn] ?? iconURL(t.id);
-const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" title="${lock ? `${t.label}: se desbloquea con ${lock}` : t.label}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
+// Ayuda que aparece al pasar el ratón por cada ficha.
+const TIPS = {
+  move: 'Mover la cámara y elegir aldeanos, animales o edificios', raise: 'Levanta el terreno: del agua a la playa y de la llanura a la colina',
+  lower: 'Hunde el terreno para hacer lagos y mar', wet: 'Más humedad: crecen pasto y bosque', dry: 'Seca el suelo: sabana y desierto',
+  farm: 'Marca campos: los aldeanos aran, siembran y cosechan trigo', fence: 'Cerca de madera: encierra al ganado',
+  wall: 'Muro de piedra: frena a los lobos', gate: 'Puerta: los aldeanos pasan y los animales no', hut: 'Choza con 2 camas. Sin camas libres no nacen hijos',
+  barracks: 'Cuartel: entrena soldados contra lobos y osos', mill: 'Molino: hace pan con trigo', smithy: 'Herrería: hachas, picos y espadas',
+  dock: 'Muelle en la orilla: arma balsas y botes de pesca', pile: 'Zona de acopio: dejan ahí la carga si les queda más cerca', erase: 'Borra obras, campos y zonas de acopio',
+  cow: 'Vacas y toros: se doman, dan leche', wolf: 'Lobos: cazan vacas, ovejas y conejos', sheep: 'Ovejas: dan lana', chicken: 'Gallinas: ponen huevos',
+  rabbit: 'Conejos: se reproducen rápido', fox: 'Zorros: cazan conejos y gallinas', bear: 'Osos: fuertes, hibernan en invierno', human: 'Aldeano: se suma a la aldea',
+};
+const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { terrain: 'raise', build: 'fence', life: null, view: 'view' };
 const TAB_TITLE = { terrain: 'Terreno: moldear el mundo', build: 'Construir: granjas, chozas, cercas, muros y más', life: 'Vida: animales salvajes, ganado y aldeanos', view: 'Ver: mapa y leyenda' };
 
@@ -102,6 +113,16 @@ export function buildPanel(el, ui) {
     else if (b.dataset.c) openTab(b.dataset.c);
     else if (b.dataset.v) ui.viewButtons.find(v => v.id === b.dataset.v).onClick();
   });
+  const tip = document.getElementById('tooltip');            // ayuda flotante sobre la ficha
+  el.addEventListener('pointerover', e => {
+    const b = e.target.closest('[data-tip]');
+    if (!b || !tip) return;
+    const r = b.getBoundingClientRect(), label = b.querySelector('span')?.textContent ?? '';
+    tip.innerHTML = `<strong>${label}</strong>${b.dataset.tip}`; tip.hidden = false;
+    tip.style.left = `${Math.min(window.innerWidth - 130, Math.max(130, r.left + r.width / 2))}px`; tip.style.top = `${r.top - 8}px`;
+  });
+  el.addEventListener('pointerout', e => { if (tip && !e.relatedTarget?.closest?.('[data-tip]')) tip.hidden = true; });
+  el.addEventListener('pointerdown', () => { if (tip) tip.hidden = true; });
   openTab(tab); syncSpeed();
   return { pick, setSpeed, get speed() { return speed; }, refresh() { if (tab !== 'view') openTab(tab); } };
 }
