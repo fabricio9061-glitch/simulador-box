@@ -1,0 +1,63 @@
+// Guardar y cargar partida: todo el estado en un objeto JSON (los arreglos numéricos van en base64).
+export const SAVE_VERSION = 1;
+
+const TYPES = { Float32Array, Uint8Array, Int16Array, Int32Array, Uint32Array };
+function packArray(a) {
+  const bytes = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return { $t: a.constructor.name, b64: btoa(s) };
+}
+function unpackArray({ $t, b64 }) {
+  const s = atob(b64), bytes = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+  return new TYPES[$t](bytes.buffer);
+}
+
+// Lo que se guarda de la cuadrícula; lo demás (reservas, corrales) se recalcula al cargar.
+const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'built', 'plan', 'planHave', 'usedUntil', 'tree', 'treeCutUntil'];
+const GRID_LISTS = ['bushList', 'farmList', 'planList'];
+// Datos de cada entidad que dependen de la tarea en curso: se vacían y la IA vuelve a decidir.
+const TRANSIENT = { Brain: b => ({ ...b, job: null, nextThink: 0, asleep: false, label: 'Pensando' }), Mover: m => ({ path: [], run: false }),
+  Livestock: l => ({ ...l, led: false, leader: null }) };
+
+export function serialize({ params, map, grid, world, clock, stats, village }) {
+  const stores = {};
+  for (const [name, store] of world.stores) {
+    const fix = TRANSIENT[name];
+    stores[name] = [...store].map(([id, data]) => [id, fix ? fix(data) : data]);
+  }
+  return {
+    v: SAVE_VERSION, savedAt: new Date().toISOString(), params, tick: clock.tick,
+    map: { W: map.W, H: map.H, seed: map.seed, elev: packArray(map.elev), moist: packArray(map.moist) },
+    grid: Object.fromEntries([...GRID_ARRAYS.map(k => [k, packArray(grid[k])]), ...GRID_LISTS.map(k => [k, grid[k]])]),
+    world: { nextId: world.nextId, stores },
+    stats, village: village && { storage: village.storage, huts: village.huts, center: village.center },
+  };
+}
+
+// Devuelve las piezas para que main.js arme el juego: map (sin clasificar), un aplicador para la cuadrícula y el mundo.
+export function deserialize(save, World) {
+  if (save?.v !== SAVE_VERSION) throw new Error('Archivo de partida no válido o de otra versión');
+  const map = { W: save.map.W, H: save.map.H, seed: save.map.seed, elev: unpackArray(save.map.elev), moist: unpackArray(save.map.moist),
+    bio: new Uint8Array(save.map.W * save.map.H), stats: null };
+  const world = new World();
+  world.nextId = save.world.nextId;
+  for (const [name, rows] of Object.entries(save.world.stores)) world.stores.set(name, new Map(rows));
+  const applyGrid = grid => {
+    for (const k of GRID_ARRAYS) grid[k] = unpackArray(save.grid[k]);
+    for (const k of GRID_LISTS) grid[k] = save.grid[k];
+    grid.buildVersion = (grid.buildVersion ?? 0) + 1; grid.treeVersion = (grid.treeVersion ?? 0) + 1;
+    grid.farmReserved.clear(); grid.planReserved.clear(); grid.tamers = 0;
+  };
+  return { params: save.params, tick: save.tick, map, world, applyGrid, stats: save.stats, village: save.village };
+}
+
+// Guardado en el navegador (solo para quien juega en este navegador). Puede fallar: modo privado, sin espacio.
+export const KEYS = { manual: 'simuladorbox.partida', auto: 'simuladorbox.auto' };
+export function store(key, data) {
+  try { localStorage.setItem(key, JSON.stringify(data)); return true; } catch { return false; }
+}
+export function fetchSaved(key) {
+  try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : null; } catch { return null; }
+}
