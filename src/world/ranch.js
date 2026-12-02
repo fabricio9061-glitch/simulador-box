@@ -122,7 +122,7 @@ export function planPens(w, grid, village, tick, adults) {
   const free = (x, y) => {
     if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) return false;
     const i = y * grid.w + x;
-    return !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === 0 && !grid.road?.[i];
+    return !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === 0 && !grid.road?.[i] && !grid.tree?.[i] && !grid.treeCutUntil?.[i];   // sin árboles adentro
   };
   for (let r = 8; r <= 26; r += 2) for (let k = 0; k < 24; k++) {
     const a = k / 24 * Math.PI * 2 + r, ox = Math.round(cx + Math.cos(a) * r - W / 2), oy = Math.round(cy + Math.sin(a) * r - H / 2);

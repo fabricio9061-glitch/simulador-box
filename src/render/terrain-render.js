@@ -1,7 +1,7 @@
 import { hash } from '../core/rng.js';
 import { seasonLeaves } from '../world/seasons.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
-import { treeKind, SAPLING_TICKS } from '../world/trees.js';
+import { treeAt, SAPLING_TICKS } from '../world/trees.js';
 
 export const TILE = 6;   // píxeles por casilla
 // Árboles más grandes que una casilla (se dibujan encima, ordenados de arriba abajo).
@@ -142,7 +142,7 @@ export class TerrainRenderer {
     if (!this.trees || this.trees.width !== IW || this.trees.height !== IH) this.trees = canvasOf(IW, IH);
     const tctx = this.trees.getContext('2d'), img = tctx.createImageData(IW, IH), p = img.data;
     const trees = [];
-    for (let i = 0; i < W * H; i++) if (grid.tree[i]) { const k = treeKind(map, i); if (k) trees.push([i % W, (i / W) | 0, k]); }
+    for (let i = 0; i < W * H; i++) if (grid.tree[i]) { const k = treeAt(grid, i); if (k) trees.push([i % W, (i / W) | 0, k]); }
     // Árboles: primero todas las sombras (óvalo al sureste), luego los árboles de arriba hacia abajo.
     const put = (x, y, c) => { if (x < 0 || y < 0 || x >= IW || y >= IH) return; const o = (y * IW + x) * 4; p[o] = c[0]; p[o + 1] = c[1]; p[o + 2] = c[2]; p[o + 3] = 255; };
     for (const [tx, ty, [shape]] of trees) {
@@ -169,7 +169,7 @@ export class TerrainRenderer {
     const now = grid.tickNow ?? 0;
     for (let i = 0; i < W * H; i++) {
       const until = grid.treeCutUntil[i];
-      if (!until || grid.tree[i] || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i] || !treeKind(map, i)) continue;
+      if (!until || grid.tree[i] || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i] || !treeAt(grid, i)) continue;
       const tx = i % W, ty = (i / W) | 0, bx = tx * T + 2 + Math.round((hash(tx, ty, seed + 13) - 0.5) * 3), by = ty * T + 3;
       if (until - now <= SAPLING_TICKS) {                       // brote: tallito con dos hojas
         put(bx + 1, by, [99, 179, 74]); put(bx, by + 1, [63, 138, 52]); put(bx + 2, by + 1, [63, 138, 52]); put(bx + 1, by + 1, [94, 61, 34]); put(bx + 1, by + 2, [94, 61, 34]);

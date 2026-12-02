@@ -13,7 +13,13 @@ export function treeFor(b, r, r2) {
   if (b === B.beach) return r < 0.025 ? ['palm', 'palm'] : null;
   return null;
 }
-export const treeKind = (map, i) => treeFor(map.bio[i], hash(i % map.W, (i / map.W) | 0, map.seed + 5), hash(i % map.W, (i / map.W) | 0, map.seed + 6));
+export const wildTreeKind = (map, i) => treeFor(map.bio[i], hash(i % map.W, (i / map.W) | 0, map.seed + 5), hash(i % map.W, (i / map.W) | 0, map.seed + 6));
+
+// Árboles que plantan los aldeanos (fuera del pueblo): forma y follaje fijos por tipo.
+export const PLANTED = [null, ['oak', 'green'], ['birch', 'birch'], ['pine', 'pine'], ['oak', 'autumn']];
+// Qué árbol crece en la casilla: el plantado, o el silvestre si no arrancaron el tocón.
+export const treeAt = (grid, i) => grid.planted?.[i] ? PLANTED[grid.planted[i]] : grid.cleared?.[i] ? null : wildTreeKind(grid.map, i);
+export const treeKind = (map, i) => wildTreeKind(map, i);
 
 export const REGROW_DAYS = 8;
 export const SAPLING_TICKS = 2 * TICKS_PER_DAY;   // los últimos 2 días el tocón ya muestra un brote
@@ -23,8 +29,9 @@ export function plantTrees(grid) {
   const n = grid.w * grid.h;
   grid.tree ??= new Uint8Array(n);
   grid.treeCutUntil ??= new Float32Array(n);
+  grid.cleared ??= new Uint8Array(n); grid.planted ??= new Uint8Array(n);
   grid.treeVersion = (grid.treeVersion ?? 0) + 1;
-  for (let i = 0; i < n; i++) grid.tree[i] = !grid.treeCutUntil[i] && treeKind(grid.map, i) && !grid.built?.[i] && !grid.farm?.[i] ? 1 : 0;
+  for (let i = 0; i < n; i++) grid.tree[i] = !grid.treeCutUntil[i] && treeAt(grid, i) && !grid.built?.[i] && !grid.farm?.[i] ? 1 : 0;
 }
 
 export function cutTree(grid, i, tick, days = REGROW_DAYS) {
@@ -41,7 +48,47 @@ export function treeSystem(grid, tick) {
     if (!t) continue;
     if (t > tick) { if (t - tick <= SAPLING_TICKS && t - tick > SAPLING_TICKS - 1200) grid.treeVersion++; continue; }   // asoma el brote
     if (grid.farm[i] || grid.built[i] || grid.plan[i]) continue;
+    if (grid.pen?.[i] >= 0) { grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; continue; }   // dentro de un corral no vuelve a crecer
     grid.treeCutUntil[i] = 0;
-    if (treeKind(grid.map, i)) { grid.tree[i] = 1; grid.treeVersion++; }
+    if (treeAt(grid, i)) { grid.tree[i] = 1; grid.treeVersion++; }
   }
+}
+
+// ---- Tocones en el pueblo y árboles nuevos afuera ----
+// Radio del pueblo: hasta la casa más lejana del centro, más un margen.
+export function coreRadius(w, v) {
+  const [cx, cy] = v.center; let r = 6;
+  for (const h of v.huts ?? []) { const p = w.get(h, 'Position'); if (p) r = Math.max(r, Math.hypot(p.x - cx, p.y - cy)); }
+  return Math.min(30, r + 5);
+}
+// Tocones (árbol talado que todavía no volvió) dentro del pueblo: los aldeanos los arrancan.
+export function stumpsIn(grid, v, tick) {
+  const [cx, cy] = v.center, R = v.coreR ?? 10, W = grid.w, out = [];
+  for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(grid.h - 1, Math.ceil(cy + R)); y++)
+    for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(W - 1, Math.ceil(cx + R)); x++) {
+      const i = y * W + x;
+      if (grid.treeCutUntil[i] > tick && !grid.tree[i] && Math.hypot(x - cx, y - cy) <= R && !grid.built[i] && treeAt(grid, i)) out.push(i);
+    }
+  return out;
+}
+const PLANT_FOR = { [B.forest]: [1, 2], [B.meadow]: [1, 4], [B.savanna]: [4], [B.hills]: [3] };
+// Lugar para plantar un árbol: fuera del pueblo, en el anillo de afuera, en tierra libre.
+export function plantSpot(grid, v, rng) {
+  const [cx, cy] = v.center, R = v.coreR ?? 10, W = grid.w;
+  for (let k = 0; k < 60; k++) {
+    const a = rng() * Math.PI * 2, r = R + 3 + rng() * 10, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
+    if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) continue;
+    const i = y * W + x;
+    if (!PLANT_FOR[grid.map.bio[i]] || grid.tree[i] || grid.treeCutUntil[i] || grid.farm[i] || grid.built[i] || grid.plan[i] || grid.road?.[i] || grid.blocked[i] || grid.bush?.[i] || grid.pen?.[i] >= 0) continue;
+    return i;
+  }
+  return -1;
+}
+export function plantTree(grid, i, tick, rng) {
+  const opts = PLANT_FOR[grid.map.bio[i]] ?? [1];
+  grid.planted[i] = opts[Math.floor(rng() * opts.length)]; grid.cleared[i] = 0;
+  grid.treeCutUntil[i] = tick + SAPLING_TICKS; grid.treeVersion++;           // brota enseguida y en dos días es un árbol
+}
+export function uprootStump(grid, i) {
+  grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; grid.treeVersion++;
 }

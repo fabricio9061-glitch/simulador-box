@@ -16,7 +16,7 @@ function unpackArray({ $t, b64 }) {
 }
 
 // Lo que se guarda de la cuadrícula; lo demás (reservas, corrales) se recalcula al cargar.
-const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'built', 'plan', 'planHave', 'usedUntil', 'tree', 'treeCutUntil', 'fish', 'wear', 'road', 'ore', 'oreLeft'];
+const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'built', 'plan', 'planHave', 'usedUntil', 'tree', 'treeCutUntil', 'cleared', 'planted', 'fish', 'wear', 'road', 'ore', 'oreLeft'];
 const GRID_LISTS = ['bushList', 'farmList', 'planList', 'oreList'];
 // Datos de cada entidad que dependen de la tarea en curso: se vacían y la IA vuelve a decidir.
 const TRANSIENT = { Brain: b => ({ ...b, job: null, nextThink: 0, asleep: false, hibernating: false, label: 'Pensando' }), Mover: m => ({ path: [], run: false }),
