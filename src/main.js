@@ -26,6 +26,7 @@ import { drawEntities } from './render/entity-render.js';
 import { Camera } from './render/camera.js';
 import { TOOLS, buildPanel, buildRadial } from './ui/tools.js';
 import { spriteFrame } from './render/sprites.js';
+import { serialize, deserialize, store, fetchSaved, KEYS } from './core/save.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
@@ -278,6 +279,7 @@ document.querySelectorAll('.glass, .toolbar').forEach(el => el.addEventListener(
 
 // Atajos de teclado: espacio pausa, 1-3 velocidades, F ver todo, V ir a la aldea, Esc deseleccionar.
 window.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveGame(); return; }
   if (e.target.tagName === 'INPUT') return;
   if (radial.isOpen && e.key >= '1' && e.key <= '6') { radial.key(+e.key); return; }
   if (e.key === 'Escape' && radial.isOpen) { radial.close(); return; }
@@ -318,7 +320,55 @@ function toggleSide(which) {
   if (!$('summary').hidden) { showPopulation(); drawChart($('chart'), stats.history); }
 }
 $('sumBtn').onclick = () => toggleSide('summary');
-$('worldBtn').onclick = () => toggleSide('world');
+$('worldBtn').onclick = () => { toggleSide('world'); showAutoSave(); };
+
+// ---- guardar y cargar ----
+let toastTimer = 0;
+function toast(text) {
+  const t = $('toast'); t.textContent = text; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+}
+const snapshot = () => serialize({ params, map, grid, world, clock, stats, village });
+function saveGame(key = KEYS.manual) {
+  const ok = store(key, snapshot());
+  if (key === KEYS.manual) toast(ok ? `Partida guardada · ${clock.label()}` : 'No se pudo guardar en este navegador: usa Descargar');
+  return ok;
+}
+function loadGame(data) {
+  try {
+    const s = deserialize(data, World);
+    Object.assign(params, s.params); syncUI();
+    map = s.map; classify(map, params.sea); renderer.render(map, params.sea);
+    grid = new Grid(map); s.applyGrid(grid);
+    world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village; selected = null; treesDrawn = -1;
+    rng = makeRng(params.seed * 7919 + clock.tick);
+    villagers = count('human');
+    showStats(); fitView(); showPanel();
+    toast(`Partida cargada · ${clock.label()}`);
+  } catch (err) { toast('No se pudo cargar: ' + err.message); }
+}
+function showAutoSave() {
+  const a = fetchSaved(KEYS.auto), b = $('autoBtn');
+  b.hidden = !a;
+  if (a) b.textContent = `Continuar guardado automático (${new Date(a.savedAt).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })})`;
+}
+$('saveBtn').onclick = () => saveGame();
+$('loadBtn').onclick = () => { const d = fetchSaved(KEYS.manual); d ? loadGame(d) : toast('No hay partida guardada en este navegador'); };
+$('autoBtn').onclick = () => { const d = fetchSaved(KEYS.auto); if (d) loadGame(d); };
+$('exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify(snapshot())], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `simuladorbox-${params.seed}-dia${clock.day}.json`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try { loadGame(JSON.parse(await f.text())); } catch { toast('Ese archivo no es una partida'); }
+};
+setInterval(() => { if (world && clock.speed) saveGame(KEYS.auto); }, 120000);   // guardado automático cada 2 minutos
+window.addEventListener('pagehide', () => { if (world) saveGame(KEYS.auto); });
 $('sea').oninput = e => { params.sea = e.target.value / 100; $('seav').textContent = e.target.value + '%'; terrainDirty = true; };
 $('shape').oninput = e => { params.shape = e.target.value / 100; $('shapev').textContent = shapeName(params.shape); };
 $('shape').onchange = regenerate;

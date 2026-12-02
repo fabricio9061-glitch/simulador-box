@@ -2,7 +2,7 @@
 
 Juego de simulación de mundo 2D en el navegador.
 
-## Estado actual: terreno, animales, reproducción, genética, aldea, agricultura, construcción y ganadería
+## Estado actual: terreno, animales, reproducción, genética, aldea, agricultura, construcción, ganadería y partidas guardadas
 
 El juego usa módulos de JavaScript, así que hay que abrirlo desde un servidor local (abrir el archivo con doble clic no carga los módulos):
 
@@ -54,6 +54,7 @@ O con Node: `npx serve`.
 - Interfaz: el mapa ocupa casi toda la pantalla. Abajo, una barra con pestañas (Terreno, Construir, Vida, Ver) y fichas grandes con iconos pixel art; a la izquierda, Mover, Pausa y Velocidad. Clic derecho en el mapa abre un menú radial con 6 herramientas (teclas 1 a 6). Arriba a la derecha, la población con iconos, el botón Resumen (gráfico, nacimientos y muertes, almacén, aldea) y el engranaje del mundo (semilla, tamaño, forma, nivel del mar).
 - Mapa: agua animada con profundidad y espuma en la costa, roca oscura con nieve solo en las cumbres, sombras de árboles y edificios, contorno en los sprites.
 - Árboles de verdad: robles, abedules y árboles otoñales en el bosque, pinos en las colinas, acacias en la sabana y palmeras en la playa, más flores y matas secas. Talar para sacar madera derriba el árbol (vuelve a crecer en 8 días); arar o construir despeja la casilla.
+- Partidas (fase 8): en el engranaje del mundo, Guardar y Cargar (en este navegador), Descargar la partida como archivo .json y Abrir archivo. Se guarda sola cada 2 minutos y al cerrar la pestaña; Ctrl+S guarda.
 - Sprites animados de 16x12: caminan moviendo las patas, parpadean, se acuestan a dormir con los ojos cerrados; el toro tiene cuernos y la vaca ubre.
 
 ## Estructura
@@ -71,6 +72,7 @@ src/render/terrain-render.js  dibujo píxel a píxel del terreno
 src/render/camera.js       zoom y desplazamiento
 src/ui/tools.js            barra inferior con pestañas, menú radial
 src/ui/icons.js            iconos pixel art de las herramientas
+src/core/save.js           guardar y cargar la partida (JSON, arreglos en base64)
 src/core/heap.js           cola de prioridad para A*
 src/world/grid.js          costo de paso por bioma y pasto por casilla
 src/data/species.js        valores base de vaca y lobo

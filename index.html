@@ -48,7 +48,7 @@ h1 b{color:var(--acc)}
 .count.c1{color:#f4f1ea}.count.c2{color:#9fb4d8}.count.c3{color:#f2a65a}
 
 /* panel de mundo (engranaje) */
-.world{right:14px;top:70px;width:300px;padding:14px 16px;display:grid;gap:12px}
+.world{right:14px;top:70px;width:300px;max-height:calc(100% - 290px);overflow:auto;padding:14px 16px;display:grid;gap:10px}
 .world h2,.summary h2,.panel h2{font:700 17px/1.1 var(--px);margin:0}
 .field{display:grid;gap:5px}
 .field>span{font-size:12px;color:var(--mute);display:flex;justify-content:space-between}
@@ -123,6 +123,9 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .tip{bottom:52px}
 
 /* menú radial (clic derecho) */
+.toast{left:50%;top:14px;transform:translateX(-50%);padding:8px 16px;font:500 15px var(--px);color:var(--ink);animation:rise 160ms ease-out}
+#autoBtn{justify-content:center;border-color:var(--line);white-space:normal;text-align:center}
+.world .row>.btn{border-color:var(--line);min-height:32px;padding:5px 8px}
 .radial{position:absolute;width:0;height:0;z-index:5}
 .radial .hub{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:11px;text-align:center;color:var(--mute);padding:4px}
 .radial .opt{position:absolute;width:76px;margin:-24px 0 0 -38px;flex-direction:column;gap:2px;padding:6px 4px;font-size:12px;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);animation:pop 140ms ease-out both}
@@ -158,6 +161,11 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
     <label class="field"><span>Forma <b id="shapev">Isla</b></span><input type="range" id="shape" min="0" max="100" value="25"></label>
     <div class="row"><button class="btn main" id="go">Generar mundo</button></div>
     <p class="note" id="stats">Tierra 0%</p>
+    <h2>Partida</h2>
+    <div class="row"><button class="btn" id="saveBtn" title="Guardar en este navegador (Ctrl+S)">Guardar</button><button class="btn" id="loadBtn">Cargar</button></div>
+    <div class="row"><button class="btn" id="exportBtn" title="Descargar la partida como archivo">Descargar</button><button class="btn" id="importBtn" title="Abrir un archivo de partida">Abrir archivo</button></div>
+    <button class="btn" id="autoBtn" hidden></button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
   </section>
 
   <aside class="glass summary" id="summary" hidden>
@@ -180,6 +188,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
   <div class="tip" id="info"><strong>Explora el mapa</strong>Clic derecho para el menú rápido de herramientas</div>
 
   <div class="radial" id="radial" hidden></div>
+  <div class="toast glass" id="toast" hidden></div>
 </main>
 <footer class="toolbar" id="toolbar" aria-label="Herramientas"></footer>
 <script type="module" src="src/main.js"></script>
