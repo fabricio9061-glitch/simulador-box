@@ -1,12 +1,31 @@
 import { hash } from '../core/rng.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
+import { treeKind } from '../world/trees.js';
 
 export const TILE = 6;   // píxeles por casilla
-const TREE = ['..cc..', '.cLcc.', 'cLcccc', 'cccccd', '.cddc.', '..tt..'];
-const TREE_RGB = { c: [45, 106, 42], L: [86, 160, 66], d: [32, 78, 34], t: [107, 74, 42] };
+// Árboles más grandes que una casilla (se dibujan encima, ordenados de arriba abajo).
+// L luz, c copa, d sombra de la copa, t tronco, w corteza blanca, k marca de la corteza, o contorno.
+const TREES = {
+  oak: ['...occo...', '..oLLLco..', '.oLLLcccco', 'oLLccccccdo', 'oLcccccccdo', 'occcccccddo', '.occccddddo', '..oddoddo..', '....ott....', '....ott....', '...ottto...'],
+  birch: ['...oco...', '..oLLco..', '.oLLccco.', '.oLcccdo.', 'oLLccccdo', 'oLcccccdo', '.occcddo.', '..odwdo..', '...owko..', '...owwo..', '...okwo..', '...owwo..'],
+  pine: ['...oo...', '..oLco..', '..oLco..', '.oLccdo.', '..oLco..', '.oLcccdo', 'oLcccccdo', '.oLcccdo.', 'oLcccccddo', 'oddddddddo', '....tt....', '....tt....'],
+  acacia: ['..occLLcco..', '.oLLLcccccco', 'occcccccdddo', '.oddddddddo.', '....ot.ot...', '.....otto...', '.....ot.....', '.....ot.....', '....ottto...'],
+  palm: ['.oo...oo..', 'oLco.oLco.', '.ooLccdoo.', 'oLccccccdo', 'oco.ot.oco', '.o..ot..o.', '....ot....', '.....ot...', '.....ot...', '....ottto.'],
+  bush: ['.occo.', 'oLccdo', 'occcdo', '.oddo.'],
+};
+const LEAVES = {
+  green: { L: [99, 179, 74], c: [63, 138, 52], d: [42, 97, 40] },
+  autumn: { L: [242, 166, 90], c: [210, 120, 46], d: [156, 79, 34] },
+  gold: { L: [236, 200, 92], c: [205, 160, 56], d: [150, 112, 40] },
+  birch: { L: [154, 212, 104], c: [111, 176, 74], d: [75, 138, 53] },
+  pine: { L: [72, 136, 80], c: [47, 107, 58], d: [31, 77, 43] },
+  acacia: { L: [166, 189, 82], c: [127, 154, 58], d: [93, 116, 41] },
+  palm: { L: [111, 196, 84], c: [79, 158, 53], d: [52, 112, 40] },
+};
+const BARK = { t: [107, 74, 42], w: [232, 228, 218], k: [58, 53, 48], o: [24, 32, 24] };
 // Agua de lo profundo a la orilla: #132c58 #1e4a8a #347cbe #56b0d6
 const WATER = [[19, 44, 88], [30, 74, 138], [52, 124, 190], [86, 176, 214]];
-const ROCK = [123, 127, 135], CRACK = [95, 99, 107], ROCK_LIT = [163, 167, 174], SNOW = [242, 244, 247], SNOW_SH = [214, 222, 236];
+const ROCK = [84, 88, 98], CRACK = [58, 61, 70], ROCK_LIT = [118, 122, 132], SNOW = [242, 244, 247], SNOW_SH = [214, 222, 236];
 const FOAM = [233, 246, 255];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.5);   // tramado 4x4
 const SNOW_LINE = 0.80;     // la nieve empieza a asomar en manchas sobre esta altura (relativa al mar)
@@ -44,7 +63,7 @@ export class TerrainRenderer {
       return (elev[i] * (1 - ax) + elev[i + 1] * ax) * (1 - ay) + (elev[i + W] * (1 - ax) + elev[i + W + 1] * ax) * ay;
     };
     // Distancia en píxeles a la tierra (hasta 4) para la espuma.
-    const land = new Uint8Array(N), dist = new Uint8Array(N).fill(255), tree = new Uint8Array(N);
+    const land = new Uint8Array(N), dist = new Uint8Array(N).fill(255);
     const queue = new Int32Array(N);
     let qh = 0, qt = 0;
     for (let o = 0; o < N; o++) {
@@ -68,7 +87,6 @@ export class TerrainRenderer {
       const i = ty * W + tx, b = bio[i], e = elev[i], base = RGB[b];
       const ul = elev[Math.max(0, ty - 1) * W + Math.max(0, tx - 1)];
       const shade = b >= FIRST_LAND ? Math.max(-0.28, Math.min(0.22, (e - ul) * 6)) : 0;   // luz del noroeste
-      const hasTree = (b === B.forest && hash(tx, ty, seed + 5) < 0.78) || (b === B.meadow && hash(tx, ty, seed + 6) < 0.05) || (b === B.hills && hash(tx, ty, seed + 7) < 0.12);
       for (let py = 0; py < T; py++) for (let px = 0; px < T; px++) {
         const X = tx * T + px, Y = ty * T + py, o = Y * IW + X, j = hash(X, Y, seed + 3);
         let r, g, bl, f = 1;
@@ -89,26 +107,47 @@ export class TerrainRenderer {
             f = 1 + shade * 0.8 + (j - 0.5) * 0.04;
           }
         } else { [r, g, bl] = base; f = 1 + shade + (j - 0.5) * 0.07; }
-        if (hasTree) {
-          const c = TREE_RGB[TREE[py][px]];
-          if (c) { [r, g, bl] = c; f = TREE[py][px] === 'c' ? 1 + shade * 0.5 : 1; tree[o] = 1; }
-        }
+        if (b === B.savanna && j > 0.985) { [r, g, bl] = [214, 190, 92]; f = 1; }   // matas secas
+        else if (b === B.meadow && j > 0.992) { [r, g, bl] = j > 0.996 ? [240, 220, 120] : [236, 150, 160]; f = 1; }   // flores
         p[o * 4] = Math.min(255, r * f); p[o * 4 + 1] = Math.min(255, g * f); p[o * 4 + 2] = Math.min(255, bl * f); p[o * 4 + 3] = 255;
-      }
-    }
-    // Sombra de los árboles hacia el sureste (la luz viene del noroeste).
-    for (let o = 0; o < N; o++) {
-      if (!tree[o]) continue;
-      const x = o % IW;
-      for (const s of [o + IW + 1, o + 2 * IW + 1, o + IW + 2]) {
-        if (s >= N || (s % IW) < x || tree[s] || !land[s]) continue;
-        p[s * 4] *= 0.74; p[s * 4 + 1] *= 0.74; p[s * 4 + 2] *= 0.78;
-        tree[s] = 2;                                                 // no oscurecer dos veces
       }
     }
     this.#ctx.putImageData(this.#img, 0, 0);
     mctx.putImageData(mImg, 0, 0); aCtx.putImageData(aImg, 0, 0); bCtx.putImageData(bImg, 0, 0);
     this.#dirty = true;
+  }
+
+
+  // Capa de árboles (con sus sombras), aparte del terreno: se rehace cuando se tala o crece uno.
+  renderTrees(map, grid) {
+    const { W, H, bio, seed } = map, T = TILE, IW = W * T, IH = H * T;
+    if (!this.trees || this.trees.width !== IW || this.trees.height !== IH) this.trees = canvasOf(IW, IH);
+    const tctx = this.trees.getContext('2d'), img = tctx.createImageData(IW, IH), p = img.data;
+    const trees = [];
+    for (let i = 0; i < W * H; i++) if (grid.tree[i]) { const k = treeKind(map, i); if (k) trees.push([i % W, (i / W) | 0, k]); }
+    // Árboles: primero todas las sombras (óvalo al sureste), luego los árboles de arriba hacia abajo.
+    const put = (x, y, c) => { if (x < 0 || y < 0 || x >= IW || y >= IH) return; const o = (y * IW + x) * 4; p[o] = c[0]; p[o + 1] = c[1]; p[o + 2] = c[2]; p[o + 3] = 255; };
+    for (const [tx, ty, [shape]] of trees) {
+      const g = TREES[shape], w = g[0].length, h = g.length;
+      const bx = tx * T + 3 + Math.round((hash(tx, ty, seed + 13) - 0.5) * 3), by = ty * T + 5;
+      for (let y = -1; y <= 1; y++) for (let x = -Math.ceil(w / 2); x <= Math.ceil(w / 2); x++) {
+        if ((x * x) / ((w / 2 + 0.5) ** 2) + (y * y) / 2.2 > 1) continue;
+        const X = bx + x + 2, Y = by + y + 1;
+        if (X < 0 || Y < 0 || X >= IW || Y >= IH || bio[((Y / T) | 0) * W + ((X / T) | 0)] < FIRST_LAND) continue;
+        const o = (Y * IW + X) * 4; if (!p[o + 3]) p[o + 3] = 72;
+      }
+    }
+    for (const [tx, ty, [shape, leaves]] of trees) {
+      const g = TREES[shape], w = g[0].length, h = g.length, pal = LEAVES[leaves];
+      const bx = tx * T + 3 + Math.round((hash(tx, ty, seed + 13) - 0.5) * 3) - (w >> 1), top = ty * T + 6 - h;
+      for (let y = 0; y < h; y++) for (let x = 0; x < g[y].length; x++) {
+        const ch = g[y][x];
+        if (ch === '.') continue;
+        const c = pal[ch] ?? BARK[ch];
+        if (c) put(bx + x, top + y, c);
+      }
+    }
+    tctx.putImageData(img, 0, 0);
   }
 
   // Brillos de las olas: 8 patrones de 64x64 que se repiten sin costura.

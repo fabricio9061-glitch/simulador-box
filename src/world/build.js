@@ -1,6 +1,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { FARM } from './farm.js';
+import { cutTree } from './trees.js';
 
 // Construcciones de una casilla: cercas, muros y puertas.
 // Un plano (plan) espera materiales; cuando los tiene, un aldeano lo construye.
@@ -58,6 +59,7 @@ export function demolish(grid, x, y) {
 
 export function finishPlan(grid, i) {
   grid.built[i] = grid.plan[i]; grid.buildVersion++;
+  cutTree(grid, i, 0);                     // la obra ocupa la casilla: el árbol se tala
   grid.plan[i] = 0; grid.planHave[i] = 0;
   const k = grid.planList.indexOf(i);
   if (k >= 0) grid.planList.splice(k, 1);
@@ -88,7 +90,8 @@ export function findResource(grid, item, x, y, tick, maxDist = 45) {
   for (let ty = Math.max(0, y - r); ty <= Math.min(grid.h - 1, y + r); ty++) {
     for (let tx = Math.max(0, x - r); tx <= Math.min(grid.w - 1, x + r); tx++) {
       const i = ty * grid.w + tx;
-      if (!res.biomes.includes(grid.map.bio[i]) || grid.usedUntil[i] > tick || grid.built[i] || grid.plan[i]) continue;
+      const ok = item === 'wood' ? grid.tree[i] : res.biomes.includes(grid.map.bio[i]);   // madera: solo donde hay un árbol en pie
+      if (!ok || grid.usedUntil[i] > tick || grid.built[i] || grid.plan[i]) continue;
       const d = Math.hypot(tx - x, ty - y);
       if (d < bd) { bd = d; best = i; }
     }

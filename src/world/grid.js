@@ -2,6 +2,7 @@ import { B } from './biomes.js';
 import { hash } from '../core/rng.js';
 import { initFarms } from './farm.js';
 import { initBuild, blocks } from './build.js';
+import { plantTrees } from './trees.js';
 
 // Costo de paso por bioma (Infinity = bloqueado). Lo leen A* y el movimiento.
 const COST = [];
@@ -33,6 +34,7 @@ export class Grid {
     this.blocked = new Uint8Array(this.w * this.h);   // casillas con construcciones (no se cultivan)
     initFarms(this);
     initBuild(this);
+    plantTrees(this);
   }
   inside(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
   // gates: si puede abrir puertas (los aldeanos sí, los animales no).

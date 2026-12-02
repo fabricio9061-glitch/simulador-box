@@ -4,6 +4,7 @@ import { tileOf } from '../senses.js';
 import { SPECIES } from '../../data/species.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { FARM, farmWork } from '../../world/farm.js';
+import { cutTree } from '../../world/trees.js';
 import { penWithRoom, penOf } from '../../world/ranch.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, regrowTicks, finishPlan } from '../../world/build.js';
@@ -83,7 +84,8 @@ const gather = item => ({
     if (!arrived(ctx, e)) return 'RUNNING';
     if (--job.left > 0) return 'RUNNING';
     put(ctx.w.get(e, 'Inventory'), item, RESOURCES[item].amount);
-    ctx.grid.usedUntil[job.tile] = ctx.tick + regrowTicks(item);
+    if (item === 'wood') { cutTree(ctx.grid, job.tile, ctx.tick); ctx.grid.usedUntil[job.tile] = 0; }   // el árbol cae y volverá a crecer
+    else ctx.grid.usedUntil[job.tile] = ctx.tick + regrowTicks(item);
     job.done = true;
     return 'DONE';
   },
@@ -301,7 +303,7 @@ export const VILLAGER_JOBS = {
       job.label = WORK_LABEL[job.work] + (arrived(ctx, e) ? '' : ' (yendo)');
       if (!arrived(ctx, e)) return 'RUNNING';
       if (--job.left > 0) return 'RUNNING';
-      if (job.work === 'till') grid.farm[i] = FARM.TILLED;
+      if (job.work === 'till') { grid.farm[i] = FARM.TILLED; if (cutTree(grid, i, ctx.tick)) put(w.get(e, 'Inventory'), 'wood', 1); }   // arar despeja el árbol
       else if (job.work === 'sow') {
         const st = w.get(e, 'Home')?.storage;
         if (st == null || !take(w.get(st, 'Inventory'), 'seeds', 1)) return 'FAIL';
