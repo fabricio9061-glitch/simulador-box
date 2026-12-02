@@ -1,5 +1,6 @@
 // Elige la tarea con mayor puntaje según el estado del animal (IA por utilidad).
 import { SPECIES } from '../data/species.js';
+import { TICKS_PER_DAY } from '../core/time.js';
 import { threatNear, carcassNear, preyNear, mateNear } from './senses.js';
 import { canBreed } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -48,8 +49,12 @@ function options(ctx, e) {
     // empieza a comer con hambre; una vez comiendo, sigue hasta llenarse
     [eatJob]: !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet === 'grass' ? 0.85 : 0.6) ? need(n.hunger) * 1.6 + 0.2 : 0,
     Sleep: n.energy < 0.12 ? 1.6 : restTime ? 0.4 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,
+    Hibernate: sp.hibernates && hibernating(ctx, e) ? 3 : 0,
   };
 }
+
+// El oso hiberna 2 de cada 14 días (cada oso en su momento), si está bien comido.
+export const hibernating = (ctx, e) => (Math.floor(ctx.tick / TICKS_PER_DAY) + e * 5) % 14 < 2 && ctx.w.get(e, 'Needs').hunger > 0.4;
 
 // Opciones que comparten todas las especies: seguir a la madre, aparearse, huir, pasear.
 function common(ctx, e, sp) {

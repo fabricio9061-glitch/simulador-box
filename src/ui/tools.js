@@ -15,6 +15,9 @@ export const TOOLS = [
   { id: 'erase', label: 'Derribar', color: '#ff6b6b', cat: 'build', erase: true },
   { id: 'cow',   label: 'Vaca',     color: '#f4f1ea', cat: 'life', spawn: 'cow' },
   { id: 'wolf',  label: 'Lobo',     color: '#8d9299', cat: 'life', spawn: 'wolf' },
+  { id: 'rabbit', label: 'Conejo',  color: '#b59a7a', cat: 'life', spawn: 'rabbit' },
+  { id: 'fox',   label: 'Zorro',    color: '#d9772b', cat: 'life', spawn: 'fox' },
+  { id: 'bear',  label: 'Oso',      color: '#6b4a2e', cat: 'life', spawn: 'bear' },
   { id: 'human', label: 'Aldeano',  color: '#c0504d', cat: 'life', spawn: 'human' },
 ];
 export const CATS = [
@@ -31,7 +34,7 @@ import { iconURL } from './icons.js';
 const art = (t, icons) => icons?.[t.spawn] ?? iconURL(t.id);
 const tile = (t, icons) => `<button class="tile" data-t="${t.id}" aria-pressed="false" title="${t.label}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { terrain: 'raise', build: 'fence', life: null, view: 'view' };
-const TAB_TITLE = { terrain: 'Terreno: moldear el mundo', build: 'Construir: granjas, chozas, cercas y muros', life: 'Vida: animales y aldeanos', view: 'Ver: mapa y leyenda' };
+const TAB_TITLE = { terrain: 'Terreno: moldear el mundo', build: 'Construir: granjas, chozas, cercas y muros', life: 'Vida: animales salvajes, ganado y aldeanos', view: 'Ver: mapa y leyenda' };
 
 // Barra inferior con pestañas: control (mover, pausa, velocidad) a la izquierda y fichas de la pestaña abierta.
 // ui = { onPick(tool), icons, brushValue(), onBrush(v), speeds, speed, onSpeed(s), viewButtons }

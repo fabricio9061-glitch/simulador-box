@@ -14,7 +14,7 @@ export const RANKS = [[0, 'Recluta'], [30, 'Soldado'], [80, 'Veterano']];
 export const rankOf = s => RANKS.filter(([x]) => s.xp >= x).pop()[1];
 export const attackOf = s => 10 + (s.weapon ? WEAPONS[s.weapon].attack : 0) + Math.min(10, Math.floor(s.xp / 10));
 export const defenseOf = s => Math.min(0.5, 0.1 + s.xp / 300);        // parte del daño que se evita
-export const HOSTILE = ['wolf'];
+export const HOSTILE = ['wolf', 'bear'];             // los zorros no atacan personas
 export const GUARD_RADIUS = 14;
 
 // Enemigos despiertos cerca de la aldea. Se calcula una vez cada 10 ticks.

@@ -48,6 +48,14 @@ export const JOBS = {
     end(ctx, e) { ctx.w.get(e, 'Brain').asleep = false; },
   },
 
+  // Hibernar (osos): duerme dos días seguidos en su lugar, gastando muy poco.
+  Hibernate: {
+    label: 'Hibernando',
+    start(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = true; b.hibernating = true; ctx.w.get(e, 'Mover').path.length = 0; },
+    step() { return 'RUNNING'; },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.hibernating = false; },
+  },
+
   Flee: {
     label: 'Huyendo',
     start(ctx, e, job) {
@@ -122,7 +130,7 @@ export const JOBS = {
         if (ctx.tick >= job.nextBite) {                         // atacar
           const sp = SPECIES[w.get(e, 'Species').id], h = w.get(t, 'Health');
           const young = lifeStage(w, e) === 'young' ? 0.4 : 1;
-          h.hp -= sp.attack * w.get(e, 'Genes').size * young; h.cause = 'depredador';
+          h.hp -= sp.attack * w.get(e, 'Genes').size * young; h.cause = sp.name.toLowerCase();   // 'lobo', 'zorro', 'oso'
           job.nextBite = ctx.tick + 10;
         }
         return 'RUNNING';
