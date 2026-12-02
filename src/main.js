@@ -15,7 +15,7 @@ import { Grid } from './world/grid.js';
 import { findPath } from './ai/pathfinding.js';
 import { SPECIES } from './data/species.js';
 import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
-import { reproductionSystem, hatchSystem, FAUNA } from './systems/reproduction.js';
+import { reproductionSystem, hatchSystem, FAUNA, popCap } from './systems/reproduction.js';
 import { drawChart } from './render/chart.js';
 import { needsSystem } from './systems/needs.js';
 import { agingSystem } from './systems/aging.js';
@@ -95,18 +95,16 @@ function populate() {
       for (let i = 0; i < n; i++) {
         let t = grid.nearbyTile(rng, c[0], c[1], 3) ?? c;
         if (!findPath(grid, c[0], c[1], t[0], t[1], { maxNodes: 200 })) t = c;   // misma orilla que la manada
-        spawnAnimal(world, rng, id, t[0], t[1], { ageFrac: 0.18 + rng() * 0.45 });
+        spawnAnimal(world, rng, id, t[0], t[1], { ageFrac: 0.18 + rng() * 0.45, sex: i % 2 ? 'F' : 'M' });   // parejas: macho y hembra
       }
     }
   };
   const scale = map.W * map.H / (160 * 120) * (params.fauna ?? 1);   // los topes de cría también escalan con esto
-  herd('cow', 4, [B.meadow, B.savanna], Math.max(1, Math.round(1 * scale)));       // pocas manadas chicas y dispersas
-  herd('wolf', 2, [B.forest, B.hills], 1);
-  herd('sheep', 2, [B.hills, B.meadow], Math.max(1, Math.round(1 * scale)));
-  herd('chicken', 2, [B.savanna, B.meadow], Math.max(1, Math.round(1 * scale)));
-  herd('rabbit', 3, [B.meadow, B.savanna, B.forest], Math.max(1, Math.round(1 * scale)));
-  herd('fox', 1, [B.forest, B.meadow], 1);
-  herd('bear', 1, [B.hills, B.mountain, B.forest], 1);
+  // Cada especie empieza con 2 parejas (2 machos y 2 hembras), en dos grupos separados; con más fauna, más grupos.
+  const g = Math.max(2, Math.round(2 * scale));
+  for (const [id, biomes] of [['cow', [B.meadow, B.savanna]], ['sheep', [B.hills, B.meadow]], ['chicken', [B.savanna, B.meadow]],
+    ['rabbit', [B.meadow, B.savanna, B.forest]], ['wolf', [B.forest, B.hills]], ['fox', [B.forest, B.meadow]], ['bear', [B.hills, B.mountain, B.forest]]])
+    herd(id, 2, biomes, ['wolf', 'fox', 'bear'].includes(id) ? 2 : g);
 }
 // Al bajar la cantidad de fauna, los que sobran se van de la isla (primero los más viejos); al subirla, crían más.
 function trimFauna() {
@@ -114,9 +112,16 @@ function trimFauna() {
   for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; if (SPECIES[id].maxPop && !world.has(e, 'Livestock')) (by[id] ??= []).push(e); }
   let gone = 0;
   for (const [id, list] of Object.entries(by)) {
-    const cap = Math.max(2, Math.round(SPECIES[id].maxPop * FAUNA.mul));
+    let extra = list.length - popCap(SPECIES[id]);
+    const left = { M: 0, F: 0 };
+    for (const e of list) left[world.get(e, 'Sex').sex]++;
     list.sort((a, b) => (world.get(b, 'Age')?.ticks ?? 0) - (world.get(a, 'Age')?.ticks ?? 0));
-    for (const e of list.slice(0, Math.max(0, list.length - cap))) { if (selected === e) selected = null; world.destroy(e); gone++; }
+    for (const e of list) {
+      if (extra <= 0) break;
+      const sx = world.get(e, 'Sex').sex;
+      if (left[sx] <= 2) continue;                                  // siempre quedan 2 parejas
+      left[sx]--; extra--; if (selected === e) selected = null; world.destroy(e); gone++;
+    }
   }
   toast(gone ? `Se fueron ${gone} animales de la isla` : 'Cambió la cantidad de fauna', 2500);
 }

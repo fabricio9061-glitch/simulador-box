@@ -72,7 +72,8 @@ function options(ctx, e) {
     // empieza a comer con hambre; una vez comiendo, sigue hasta llenarse
     [eatJob]: !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet === 'grass' ? 0.85 : 0.6) ? need(n.hunger) * 1.6 + 0.2 : 0,
     // Energía dinámica: duermen cuando se cansan, a cualquier hora. Siesta en grupo si un vecino de la manada ya duerme.
-    Sleep: n.energy < 0.1 ? 1.7 : n.energy < (sp.napAt ?? 0.3) ? 1 + ((sp.napAt ?? 0.3) - n.energy)
+    // Rendido (energía casi 0): se desploma a dormir aunque lo persigan.
+    Sleep: n.energy < 0.04 ? 3 : n.energy < 0.1 ? 1.7 : n.energy < (sp.napAt ?? 0.3) ? 1 + ((sp.napAt ?? 0.3) - n.energy)
       : w.get(e, 'Brain').job?.type === 'Sleep' ? (n.energy < 0.98 ? 0.9 : 0)
       : sp.herd && n.energy < 0.6 && herdAsleep(w, e) ? 0.8 : 0,
     Hibernate: sp.hibernates && hibernating(ctx, e) ? 3 : 0,
@@ -85,7 +86,7 @@ function drinkScore(ctx, e, t) {
   const brain = ctx.w.get(e, 'Brain'), drinking = brain.job?.type === 'Drink';
   if (t >= (drinking ? 0.98 : 0.6)) return 0;
   if (!drinking && waterFor(ctx, e) == null) return 0;               // no sabe de agua: sigue paseando (más lejos) a ver si encuentra
-  return t < 0.12 ? 1.9 : need(t) * 1.8 + 0.3;
+  return t < 0.15 ? 2.5 : need(t) * 1.8 + 0.3;                        // muerto de sed: el agua antes que la caza
 }
 // Recuerda la orilla con agua más cercana un rato (buscar en todos los lagos cuesta).
 export function waterFor(ctx, e) {
