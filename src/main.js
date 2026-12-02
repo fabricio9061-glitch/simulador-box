@@ -15,6 +15,7 @@ import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
 import { farmSystem, zoneFarm, FARM } from './world/farm.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES } from './world/build.js';
+import { ranchSystem, penOf } from './world/ranch.js';
 import { countOf } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
 import { movementSystem } from './systems/movement.js';
@@ -83,6 +84,7 @@ function simulate() {
   berrySystem(grid, tick);
   farmSystem(grid, tick);
   buildSystem(grid, tick);
+  ranchSystem(world, grid, tick);
   needsSystem(world);
   agingSystem(world);
   aiSystem(sim);
@@ -122,7 +124,7 @@ function showPanel() {
     el.hidden = false;
     if (st.kind === 'storage') {
       const inv = world.get(selected, 'Inventory');
-      el.innerHTML = `<h2>${st.name}</h2><p class="act">${countOf(inv, 'berries')} bayas · ${countOf(inv, 'wheat')} trigo · ${countOf(inv, 'seeds')} semillas</p><p>${countOf(inv, 'wood')} madera · ${countOf(inv, 'stone')} piedra</p><p>Los aldeanos traen aquí lo que recolectan, cosechan, talan y pican, y vienen a comer cuando tienen hambre.</p>`;
+      el.innerHTML = `<h2>${st.name}</h2><p class="act">${countOf(inv, 'berries')} bayas · ${countOf(inv, 'wheat')} trigo · ${countOf(inv, 'milk')} leche · ${countOf(inv, 'meat')} carne</p><p>${countOf(inv, 'seeds')} semillas · ${countOf(inv, 'wood')} madera · ${countOf(inv, 'stone')} piedra · ${countOf(inv, 'hide')} cuero · ${countOf(inv, 'bones')} huesos</p><p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>`;
     }
     else el.innerHTML = `<h2>${st.name}</h2><p class="act">${st.owners.length} habitantes · ${st.beds} camas</p><p>${st.owners.map(o => displayName(world, o)).join(', ') || 'Vacía'}</p>`;
     return;
@@ -135,7 +137,9 @@ function showPanel() {
   const stage = { young: 'cría', adult: 'adulto', old: 'viejo' }[lifeStage(world, e)];
   const pregLine = preg ? `<p class="act">Preñada · nace en ${Math.ceil((preg.dueAt - clock.tick) / TICKS_PER_DAY)} días</p>` : '';
   const inv = world.get(e, 'Inventory'), carry = inv ? `<p>Lleva ${carryText(inv)} (máx. ${inv.cap})</p>` : '';
-  el.innerHTML = `<h2>${displayName(world, e)} · ${sex}</h2>${pregLine}
+  const ls = world.get(e, 'Livestock'), milkable = ls && world.get(e, 'Sex').sex === 'F' && lifeStage(world, e) !== 'young';
+  const ranchLine = ls ? `<p class="act">${ls.led ? 'Domada · camino al corral' : 'Ganado de la aldea'}${milkable ? ` · leche ${Math.round(Math.min(1, ls.milk) * 100)}%` : ''}</p>` : '';
+  el.innerHTML = `<h2>${displayName(world, e)} · ${sex}</h2>${pregLine}${ranchLine}
     <p class="act">${world.get(e, 'Brain').label}</p>
     <dl><dt>Salud</dt><dd>${bar(h.hp / h.max, '#e05d5d')}</dd>
     <dt>Hambre</dt><dd>${bar(n.hunger, '#f2c94c')}</dd>
@@ -173,9 +177,10 @@ stage.addEventListener('pointermove', e => {
     const i = ty * map.W + tx, h = Math.round((map.elev[i] - params.sea) / (1 - params.sea) * 3200);
     const grass = grid.grassMax(i) > 0 ? ` · pasto ${Math.round(grid.grass[i] / grid.grassMax(i) * 100)}%` : '';
     const f = grid.farm[i], farm = f ? ` · ${FARM_TEXT[f]}${f === FARM.SOWN ? ' ' + Math.round(grid.growth[i] * 100) + '%' : ''}` : '';
+    const pn = grid.pen?.[i] ?? -1, pen = pn >= 0 ? ` · corral (${grid.pens[pn].cows} de ${grid.pens[pn].cap} vacas)` : '';
     const pl = grid.plan[i], k = KINDS[pl || grid.built[i]];
     const build = pl ? ` · plano de ${k.name.toLowerCase()} (${ITEM_NAMES[k.item]} ${grid.planHave[i]}/${k.need})` : k ? ` · ${k.name.toLowerCase()}` : '';
-    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong> · ${h >= 0 ? 'altura ' + h + ' m' : 'profundidad ' + -h + ' m'}${grass}${farm}${build}`;
+    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong> · ${h >= 0 ? 'altura ' + h + ' m' : 'profundidad ' + -h + ' m'}${grass}${farm}${build}${pen}`;
   }
   if (!dragging) return;
   moved += Math.abs(e.offsetX - lastPt[0]) + Math.abs(e.offsetY - lastPt[1]);
@@ -218,6 +223,7 @@ function spawnAt(sx, sy) {
   if (!grid.passable(tx, ty)) return;
   selected = spawnAnimal(world, rng, tool.spawn, tx, ty, { ageFrac: tool.spawn === 'human' ? 0.2 : 0.3 });
   if (tool.spawn === 'human' && village) assignHome(world, village, selected);   // se suma a la aldea
+  if (tool.spawn === 'cow' && penOf(grid, world.get(selected, 'Position')) >= 0) world.add(selected, 'Livestock', { milk: 0, led: false, penned: true });
 }
 function selectAt(sx, sy) {
   const [wx, wy] = worldAt(sx, sy);

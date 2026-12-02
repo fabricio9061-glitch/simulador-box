@@ -10,7 +10,7 @@ export const KINDS = {
   [BUILD.WALL]: { name: 'Muro', art: 'un', item: 'stone', need: 2, ticks: 60 },
   [BUILD.GATE]: { name: 'Puerta', art: 'una', item: 'wood', need: 2, ticks: 40 },
 };
-export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra' };
+export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos' };
 
 // Recursos naturales: madera en bosques, piedra en colinas y montañas. Se agotan unos días tras usarlos.
 export const RESOURCES = {
@@ -26,6 +26,8 @@ export function initBuild(grid) {
   grid.planList = [];
   grid.planReserved = new Map();          // casilla -> aldeano que la construye
   grid.usedUntil = new Float32Array(n);   // tick en que vuelve a haber madera o piedra
+  grid.buildVersion = 0;                  // cambia cada vez que se levanta o derriba algo (corrales)
+  grid.pens = []; grid.ranch = { hungry: [], milkable: [], cull: [], room: false };
 }
 
 // Bloquea el paso: cercas y muros siempre; puertas solo a quien no sabe abrirlas.
@@ -38,7 +40,7 @@ export function placePlan(grid, x, y, kind) {
   if (!grid.terrainPassable(x, y)) return false;
   const i = y * grid.w + x;
   if (grid.blocked[i] || grid.farm[i] !== FARM.NONE || grid.built[i] === kind || grid.plan[i] === kind) return false;
-  if (grid.built[i]) grid.built[i] = BUILD.NONE;                     // reemplazar: se derriba lo anterior
+  if (grid.built[i]) { grid.built[i] = BUILD.NONE; grid.buildVersion++; }   // reemplazar: se derriba lo anterior
   if (!grid.plan[i]) grid.planList.push(i);
   else grid.planReserved.delete(i);                                  // otro plano en su lugar
   grid.plan[i] = kind; grid.planHave[i] = 0;
@@ -49,13 +51,13 @@ export function placePlan(grid, x, y, kind) {
 export function demolish(grid, x, y) {
   if (!grid.inside(x, y)) return;
   const i = y * grid.w + x;
-  grid.built[i] = BUILD.NONE;
+  if (grid.built[i]) { grid.built[i] = BUILD.NONE; grid.buildVersion++; }
   if (grid.plan[i]) { grid.plan[i] = 0; grid.planList.splice(grid.planList.indexOf(i), 1); grid.planReserved.delete(i); }
   if (grid.farm[i]) { grid.farm[i] = FARM.NONE; grid.farmList.splice(grid.farmList.indexOf(i), 1); grid.farmReserved.delete(i); }
 }
 
 export function finishPlan(grid, i) {
-  grid.built[i] = grid.plan[i];
+  grid.built[i] = grid.plan[i]; grid.buildVersion++;
   grid.plan[i] = 0; grid.planHave[i] = 0;
   const k = grid.planList.indexOf(i);
   if (k >= 0) grid.planList.splice(k, 1);
@@ -69,7 +71,7 @@ export function buildSystem(grid, tick) {
     const i = grid.planList[k];
     if (!grid.terrainPassable(i % grid.w, (i / grid.w) | 0)) demolish(grid, i % grid.w, (i / grid.w) | 0);
   }
-  for (let i = 0; i < grid.built.length; i++) if (grid.built[i] && !grid.terrainPassable(i % grid.w, (i / grid.w) | 0)) grid.built[i] = 0;
+  for (let i = 0; i < grid.built.length; i++) if (grid.built[i] && !grid.terrainPassable(i % grid.w, (i / grid.w) | 0)) { grid.built[i] = 0; grid.buildVersion++; }
 }
 
 // Material que todavía piden los planos.

@@ -12,6 +12,7 @@ export function deathSystem(w, tick, stats) {
     if (home?.hut != null && w.has(home.hut, 'Structure')) {                  // libera su cama
       const s = w.get(home.hut, 'Structure'); s.owners = s.owners.filter(o => o !== e);
     }
+    if (h.cause === 'carneada') { w.destroy(e); continue; }              // la carne ya la llevó el aldeano
     for (const c of ['Health', 'Needs', 'Mover', 'Brain', 'Age', 'Home', 'Inventory']) w.remove(e, c);
     w.add(e, 'Carcass', { meat: sp.meat * size, rotAt: tick + 3 * TICKS_PER_DAY, cause: h.cause ?? 'otra' });
   }

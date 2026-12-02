@@ -24,7 +24,7 @@ export function threatNear(w, e) {
   return nearest(w, e, asleep ? sp.sight / 2 : sp.sight, o => alive(w, o) && !w.get(o, 'Brain').asleep && fears(w, e, o));
 }
 export const carcassNear = (w, e, r) => nearest(w, e, r, o => w.has(o, 'Carcass'));
-export const preyNear = (w, e, r) => nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o));
+export const preyNear = (w, e, r) => nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o) && !w.get(o, 'Livestock')?.penned);
 export const tileOf = p => [Math.floor(p.x), Math.floor(p.y)];
 
 // Hembra de la misma especie lista para aparearse, dentro del doble de la vista.

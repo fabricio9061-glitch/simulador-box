@@ -4,9 +4,12 @@ import { tileOf } from '../senses.js';
 import { SPECIES } from '../../data/species.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { FARM, farmWork } from '../../world/farm.js';
+import { penWithRoom, penOf } from '../../world/ranch.js';
+import { lifeStage } from '../../entities/spawn.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, regrowTicks, finishPlan } from '../../world/build.js';
 
-export const FOODS = { berries: 0.12, wheat: 0.16 };   // cuánto quita el hambre cada unidad
+export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22 };
+const EAT_ORDER = ['meat', 'milk', 'berries', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
 const WORK_TICKS = { till: 40, sow: 20, harvest: 30 };
 const WORK_LABEL = { till: 'Arando', sow: 'Sembrando', harvest: 'Cosechando' };
 
@@ -99,7 +102,137 @@ function evict(w, grid, i) {
   }
 }
 
+// Acercarse a una vaca que se mueve: recalcula el camino cada tanto. true cuando ya está al lado.
+function approach(ctx, e, job, cow) {
+  const [ax, ay] = posOf(ctx.w, e), [bx, by] = posOf(ctx.w, cow);
+  if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1) { ctx.w.get(e, 'Mover').path.length = 0; return true; }
+  if (ctx.tick >= (job.repathAt ?? 0)) { job.ok = goTo(ctx, e, bx, by, { adjacent: true, maxNodes: 3000 }); job.repathAt = ctx.tick + 15; }
+  return false;
+}
+const reserved = grid => (grid.cowReserved ??= new Set());
+const alive = (w, c) => c != null && w.has(c, 'Health');
+
+// Vaca salvaje adulta más cercana al almacén, que nadie esté domando.
+export function wildCowNear(ctx, st, maxDist = 35) {
+  const { w, grid } = ctx, [sx, sy] = posOf(w, st);
+  let best = null, bd = maxDist;
+  for (const c of w.query('Species', 'Health')) {
+    if (w.get(c, 'Species').id !== 'cow' || w.has(c, 'Livestock') || reserved(grid).has(c) || lifeStage(w, c) === 'young') continue;
+    const [x, y] = posOf(w, c), d = Math.hypot(x - sx, y - sy);
+    if (d < bd) { bd = d; best = c; }
+  }
+  return best;
+}
+// Primera vaca de la lista que esté libre.
+const pickCow = (ctx, list) => list.find(c => alive(ctx.w, c) && !reserved(ctx.grid).has(c));
+
+// Trabajo junto a una vaca del corral: dar de comer, ordeñar o carnear.
+const cowWork = ({ label, list, ticks, can, done }) => ({
+  label,
+  start(ctx, e, job) {
+    job.cow = pickCow(ctx, ctx.grid.ranch[list]);
+    if (job.cow == null || (can && !can(ctx, e, job))) { job.ok = false; return; }
+    reserved(ctx.grid).add(job.cow);
+    job.ok = true; job.left = ticks;
+  },
+  step(ctx, e, job) {
+    if (!job.ok || !alive(ctx.w, job.cow) || !ctx.w.has(job.cow, 'Livestock')) return 'FAIL';
+    if (!approach(ctx, e, job, job.cow)) return job.ok ? 'RUNNING' : 'FAIL';
+    ctx.w.get(job.cow, 'Mover').path.length = 0;                       // la vaca se queda quieta
+    if (--job.left > 0) return 'RUNNING';
+    done(ctx, e, job);
+    return 'DONE';
+  },
+  end(ctx, e, job) { if (job.cow != null) reserved(ctx.grid).delete(job.cow); },
+});
+
 export const VILLAGER_JOBS = {
+  // Domar una vaca salvaje y llevarla (con sus crías) al corral.
+  Tame: {
+    label: 'Domando una vaca',
+    start(ctx, e, job) {
+      const { w, grid } = ctx, st = w.get(e, 'Home')?.storage;
+      job.cow = st != null ? wildCowNear(ctx, st) : null;
+      const [x, y] = posOf(w, e);
+      job.pen = penWithRoom(grid, x, y);
+      if (job.cow == null || !job.pen) { job.ok = false; return; }
+      reserved(grid).add(job.cow);
+      job.pen.coming = (job.pen.coming ?? 0) + 1;
+      grid.tamers = (grid.tamers ?? 0) + 1; job.counted = true;
+      job.ok = true; job.phase = 'reach'; job.left = 40; job.giveUpAt = ctx.tick + 1800;
+    },
+    step(ctx, e, job) {
+      const { w, grid, tick } = ctx, cow = job.cow;
+      if (!job.ok || !alive(w, cow) || tick > job.giveUpAt) return 'FAIL';
+      if (job.phase === 'reach') {
+        job.label = 'Buscando una vaca para domar';
+        if (!approach(ctx, e, job, cow)) return job.ok ? 'RUNNING' : 'FAIL';
+        w.get(cow, 'Mover').path.length = 0;
+        job.label = 'Domando una vaca';
+        if (--job.left > 0) return 'RUNNING';
+        const herd = [cow];                                           // las crías vienen con su madre
+        for (const c of w.query('Family', 'Health')) if (w.get(c, 'Family').mother === cow && lifeStage(w, c) === 'young' && !w.has(c, 'Livestock')) herd.push(c);
+        for (const c of herd) { w.add(c, 'Livestock', { milk: 0, led: true, leader: e }); w.get(c, 'Brain').nextThink = tick; }
+        job.herd = herd; job.phase = 'lead'; job.repathAt = 0;
+        const t = job.pen.tiles[Math.floor(ctx.rng() * job.pen.tiles.length)];
+        job.target = [t % grid.w, (t / grid.w) | 0];
+        return 'RUNNING';
+      }
+      job.label = 'Llevando la vaca al corral';
+      const [ax, ay] = posOf(w, e), [bx, by] = posOf(w, cow), mover = w.get(e, 'Mover');
+      if (penOf(grid, w.get(cow, 'Position')) >= 0) { job.arrived = true; return 'DONE'; }
+      if (Math.hypot(ax - bx, ay - by) > 3) { mover.path.length = 0; return 'RUNNING'; }      // esperar a la vaca
+      if (!mover.path.length || tick >= job.repathAt) {
+        if (!goTo(ctx, e, job.target[0], job.target[1], { maxNodes: 4000 })) return 'FAIL';
+        job.repathAt = tick + 40;
+      }
+      return 'RUNNING';
+    },
+    end(ctx, e, job) {
+      const { w, grid } = ctx;
+      if (job.pen) job.pen.coming = Math.max(0, (job.pen.coming ?? 1) - 1);
+      if (job.counted) grid.tamers--;
+      if (job.cow != null) reserved(grid).delete(job.cow);
+      for (const c of job.herd ?? []) {
+        const ls = w.get(c, 'Livestock');
+        if (!ls) continue;
+        if (job.arrived || penOf(grid, w.get(c, 'Position')) >= 0) { ls.led = false; ls.leader = null; }
+        else w.remove(c, 'Livestock');                                   // se escapó en el camino
+      }
+    },
+  },
+
+  // Llevar trigo a una vaca del corral con hambre.
+  Feed: cowWork({
+    label: 'Dando de comer a una vaca', list: 'hungry', ticks: 20,
+    can(ctx, e, job) {
+      const { w } = ctx, st = w.get(e, 'Home')?.storage, inv = w.get(e, 'Inventory');
+      if (countOf(inv, 'wheat') >= 2) return true;
+      if (st == null) return false;
+      put(inv, 'wheat', take(w.get(st, 'Inventory'), 'wheat', 2));      // lo toma al salir del almacén
+      return countOf(inv, 'wheat') > 0;
+    },
+    done(ctx, e, job) {
+      const n = ctx.w.get(job.cow, 'Needs'), k = take(ctx.w.get(e, 'Inventory'), 'wheat', 2);
+      n.hunger = Math.min(1, n.hunger + 0.3 * k);
+    },
+  }),
+
+  Milk: cowWork({
+    label: 'Ordeñando', list: 'milkable', ticks: 40,
+    done(ctx, e, job) { const ls = ctx.w.get(job.cow, 'Livestock'); put(ctx.w.get(e, 'Inventory'), 'milk', 3); ls.milk = 0; },
+  }),
+
+  // Carnear: la vaca da carne, cuero y huesos.
+  Butcher: cowWork({
+    label: 'Carneando', list: 'cull', ticks: 50,
+    done(ctx, e, job) {
+      const { w } = ctx, inv = w.get(e, 'Inventory'), size = w.get(job.cow, 'Genes')?.size ?? 1;
+      put(inv, 'meat', Math.round(4 * size)); put(inv, 'hide', 1); put(inv, 'bones', 2);
+      const h = w.get(job.cow, 'Health'); h.hp = 0; h.cause = 'carneada';
+    },
+  }),
+
   Chop: gather('wood'),
   Mine: gather('stone'),
 
@@ -246,7 +379,7 @@ export const VILLAGER_JOBS = {
       if (ctx.tick < job.next) return 'RUNNING';
       job.next = ctx.tick + 15;
       const n = ctx.w.get(e, 'Needs');
-      const item = Object.keys(FOODS).find(f => countOf(job.from, f) > 0);
+      const item = EAT_ORDER.find(f => countOf(job.from, f) > 0);
       if (!item || !take(job.from, item, 1)) return n.hunger > 0.5 ? 'DONE' : 'FAIL';
       n.hunger = Math.min(1, n.hunger + FOODS[item]);
       return n.hunger >= 0.95 ? 'DONE' : 'RUNNING';
@@ -259,9 +392,11 @@ export const VILLAGER_JOBS = {
     start(ctx, e, job) {
       const hut = ctx.w.get(e, 'Home')?.hut;
       job.going = false;
-      if (hut != null && ctx.w.has(hut, 'Structure')) {
+      const brain = ctx.w.get(e, 'Brain');
+      if (hut != null && ctx.w.has(hut, 'Structure') && !(ctx.tick < brain.noRouteHomeUntil)) {
         const [hx, hy] = posOf(ctx.w, hut);
-        job.going = goTo(ctx, e, hx, hy, { adjacent: true, maxNodes: 4000 });
+        job.going = goTo(ctx, e, hx, hy, { adjacent: true, maxNodes: 8000 });
+        if (!job.going) brain.noRouteHomeUntil = ctx.tick + 400;      // no repetir la búsqueda enseguida
       }
     },
     step(ctx, e, job) {

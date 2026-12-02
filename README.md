@@ -2,7 +2,7 @@
 
 Juego de simulación de mundo 2D en el navegador.
 
-## Estado actual: terreno, animales, reproducción, genética, aldea, agricultura y construcción
+## Estado actual: terreno, animales, reproducción, genética, aldea, agricultura, construcción y ganadería
 
 El juego usa módulos de JavaScript, así que hay que abrirlo desde un servidor local (abrir el archivo con doble clic no carga los módulos):
 
@@ -46,6 +46,11 @@ O con Node: `npx serve`.
   - Herramientas Cerca (1 madera), Muro (2 piedras) y Puerta (2 maderas): se dibujan en línea arrastrando y quedan como planos transparentes. Derribar quita planos, obras y granjas.
   - Los aldeanos talan árboles en el bosque y pican piedra en colinas y montañas cuando los planos lo piden (y guardan una pequeña reserva), traen el material y construyen.
   - Cercas y muros bloquean el paso a todos; por las puertas pasan los aldeanos pero no las vacas ni los lobos.
+- Ganadería (fase 7):
+  - Un espacio cerrado con cercas o muros y al menos una puerta se reconoce solo como corral (una vaca cada 5 casillas).
+  - Si hay lugar, los aldeanos doman vacas salvajes cerca de la aldea y las llevan al corral con sus crías; las vacas del corral llevan cencerro y los lobos no las alcanzan.
+  - Dan trigo a las vacas con hambre, ordeñan a las vacas adultas (leche una vez al día) y carnean a las viejas y a las sobrantes cuando el corral se llena: carne, cuero y huesos.
+  - La leche y la carne son comida; los aldeanos comen primero lo que se echa a perder y dejan el trigo para el ganado.
 - Sprites animados de 16x12: caminan moviendo las patas, parpadean, se acuestan a dormir con los ojos cerrados; el toro tiene cuernos y la vaca ubre.
 
 ## Estructura
@@ -81,6 +86,7 @@ src/entities/inventory.js  inventarios (lo que lleva un aldeano, el almacén)
 src/ai/jobs/villager-jobs.js  recolectar, cultivar, llevar al almacén, comer, dormir en casa
 src/world/farm.js          casillas de granja: estados, crecimiento y granja inicial
 src/world/build.js         cercas, muros, puertas, planos, madera y piedra
+src/world/ranch.js         corrales, ganado, leche y qué vacas carnear
 ```
 
 La simulación (`core`, `world`) no toca el canvas; solo `render` y `main.js` dibujan. El diseño completo del sistema de vida está en el documento de diseño del proyecto.
