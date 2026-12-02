@@ -1,5 +1,6 @@
 import { SPECIES } from '../data/species.js';
 import { canBreed } from '../systems/reproduction.js';
+import { lifeStage } from '../entities/spawn.js';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
 export function nearest(w, from, radius, filter) {
@@ -28,7 +29,21 @@ export function threatNear(w, e) {
   return nearest(w, e, asleep ? sp.sight * (sp.alert ?? 0.5) : sp.sight, o => alive(w, o) && !w.get(o, 'Brain').asleep && fears(w, e, o));
 }
 export const carcassNear = (w, e, r) => nearest(w, e, r, o => w.has(o, 'Carcass'));
-export const preyNear = (w, e, r) => nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o) && !w.get(o, 'Livestock')?.penned);
+// En grupo se está más seguro: un lobo o un oso no se anima con un aldeano que tiene a otro adulto al lado
+// (salvo que se esté muriendo de hambre).
+export function guarded(w, prey) {
+  if (!w.has(prey, 'Person')) return false;
+  const p = w.get(prey, 'Position');
+  for (const o of w.query('Person', 'Health', 'Position')) {
+    if (o === prey || w.has(o, 'Mood') && w.get(o, 'Mood').break) continue;
+    if (lifeStage(w, o) === 'young') continue;                       // un niño no espanta a nadie
+    const q = w.get(o, 'Position');
+    if (Math.hypot(q.x - p.x, q.y - p.y) <= 3) return true;
+  }
+  return false;
+}
+export const preyNear = (w, e, r) => nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o) && !w.get(o, 'Livestock')?.penned
+  && ((w.get(e, 'Needs')?.hunger ?? 1) < 0.15 || !guarded(w, o)));
 export const tileOf = p => [Math.floor(p.x), Math.floor(p.y)];
 
 // Hembra de la misma especie lista para aparearse, dentro del doble de la vista.

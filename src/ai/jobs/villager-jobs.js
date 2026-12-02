@@ -103,6 +103,7 @@ const gather = item => ({
     job.tile = findResource(grid, item, x, y, tick);
     if (job.tile < 0) { job.ok = false; return; }
     grid.usedUntil[job.tile] = tick + 400;                       // reservada mientras trabaja
+    askEscort(ctx, e, job.tile);                                 // si es zona de lobos, pide que alguien lo acompañe
     job.ok = goTo(ctx, e, job.tile % grid.w, (job.tile / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
     job.left = RESOURCES[item].ticks;
     const tool = TOOL_FOR[item], st = w.get(e, 'Home')?.storage, mine = w.get(e, 'Tool');
@@ -130,8 +131,28 @@ const gather = item => ({
     job.done = true;
     return 'DONE';
   },
-  end(ctx, e, job) { if (job.tile >= 0 && !job.done) ctx.grid.usedUntil[job.tile] = 0; },
+  end(ctx, e, job) { if (job.tile >= 0 && !job.done) ctx.grid.usedUntil[job.tile] = 0; ctx.grid.escortReq?.delete(e); },
 });
+
+// Trabajar en grupo: quien va a un lugar donde hubo lobos pide compañía; otro adulto (o un soldado) lo acompaña
+// y se queda al lado mientras trabaja. Con alguien al lado, las fieras no se animan a atacar.
+function askEscort(ctx, e, tile) {
+  const { grid, tick } = ctx;
+  if (!ctx.w.has(e, 'Person') || dangerAt(grid, tile % grid.w, (tile / grid.w) | 0, tick) <= 0) return;
+  (grid.escortReq ??= new Map()).set(e, { tile, until: tick + 700, by: grid.escortReq.get(e)?.by ?? null });
+}
+export function openEscort(ctx, e) {
+  const req = ctx.grid.escortReq;
+  if (!req?.size) return null;
+  const p = ctx.w.get(e, 'Position');
+  let best = null, bd = 28;
+  for (const [who, r] of req) {
+    if (who === e || r.by != null || r.until <= ctx.tick || !ctx.w.has(who, 'Position')) continue;
+    const q = ctx.w.get(who, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d < bd) { bd = d; best = who; }
+  }
+  return best;
+}
 
 // Aparta a quien esté parado donde se levanta una cerca o un muro.
 function evict(w, grid, i) {
@@ -527,6 +548,7 @@ export const VILLAGER_JOBS = {
       job.bush = findBush(ctx, x, y);
       if (job.bush < 0) { job.ok = false; return; }
       ctx.grid.bushReserved.set(job.bush, e);
+      askEscort(ctx, e, job.bush);
       job.ok = goTo(ctx, e, job.bush % ctx.grid.w, (job.bush / ctx.grid.w) | 0, { maxNodes: 4000 });
       job.next = 0;
     },
@@ -544,7 +566,7 @@ export const VILLAGER_JOBS = {
       if (ctx.rng() < 0.2) put(inv, 'seeds', 1);                          // entre las matas juntan granos silvestres: las primeras semillas
       return total(inv) >= inv.cap ? 'DONE' : 'RUNNING';
     },
-    end(ctx, e, job) { if (job.bush >= 0 && ctx.grid.bushReserved?.get(job.bush) === e) ctx.grid.bushReserved.delete(job.bush); },
+    end(ctx, e, job) { if (job.bush >= 0 && ctx.grid.bushReserved?.get(job.bush) === e) ctx.grid.bushReserved.delete(job.bush); ctx.grid.escortReq?.delete(e); },
   },
 
   Haul: {
@@ -634,6 +656,28 @@ export const VILLAGER_JOBS = {
       return 'RUNNING';
     },
     end(ctx, e, job) { const m = ctx.grid.fireTaken; if (m && job.i >= 0) { const n = (m.get(job.i) ?? 1) - 1; if (n > 0) m.set(job.i, n); else m.delete(job.i); } },
+  },
+
+  Escort: {
+    label: 'Acompañando a un vecino',
+    start(ctx, e, job) {
+      const { w, grid } = ctx;
+      job.who = openEscort(ctx, e);
+      if (job.who == null) { job.ok = false; return; }
+      grid.escortReq.get(job.who).by = e;
+      job.label = `Acompañando a ${w.get(job.who, 'Person')?.name ?? 'un vecino'} (hubo lobos)`;
+      const p = w.get(e, 'Position'); floatText(p.x, p.y - 1, '¡Te acompaño!', '#9fd7ff');
+      job.ok = goTo(ctx, e, ...posOf(w, job.who), { adjacent: true, maxNodes: 3000 }); job.next = ctx.tick + 30;
+    },
+    step(ctx, e, job) {
+      const { w, grid, tick } = ctx, r = grid.escortReq?.get(job.who);
+      if (!job.ok || !r || r.by !== e || r.until <= tick || !w.has(job.who, 'Position')) return 'DONE';
+      const p = w.get(e, 'Position'), q = w.get(job.who, 'Position');
+      if (tick >= job.next && Math.hypot(p.x - q.x, p.y - q.y) > 2.2) { job.next = tick + 30; goTo(ctx, e, Math.floor(q.x), Math.floor(q.y), { adjacent: true, maxNodes: 1500 }); }
+      if (arrived(ctx, e)) p.face = Math.sign(q.x - p.x) || p.face;   // se queda mirando, de guardia
+      return 'RUNNING';
+    },
+    end(ctx, e, job) { const r = ctx.grid.escortReq?.get(job.who); if (r?.by === e) r.by = null; },
   },
 
   // Alarma: el niño corre a su casa (o al almacén) y se queda adentro un rato.
