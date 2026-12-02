@@ -3,6 +3,7 @@ import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst } from '../core/fx.js';
+import { animalFrame, hasAnimalHD, ANIMAL_H } from './hd-animals.js';
 import { HD_Z, villagerFrame, houseFrame, hallFrame, fireFrame, treeFrame, stumpFrame, saplingFrame } from './hd.js';
 import { treeKind } from '../world/trees.js';
 import { hash } from '../core/rng.js';
@@ -80,7 +81,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     const species = w.get(e, 'Species').id, sex = w.get(e, 'Sex')?.sex ?? 'F';
     const g = w.get(e, 'Genes'), carcass = w.get(e, 'Carcass'), brain = w.get(e, 'Brain'), mover = w.get(e, 'Mover');
     const young = w.has(e, 'Age') && lifeStage(w, e) === 'young';
-    const hd = species === 'human' && cam.z >= HD_Z;                          // de cerca: aldeano 32x32
+    const hd = (species === 'human' || hasAnimalHD(species)) && cam.z >= HD_Z;   // de cerca: aldeano 32x32, animales 32x24
     const scale = PIXEL * cam.z * (g?.size ?? 1) * (young ? 0.65 : 1) * (SPECIES[species].scale ?? 1) * (hd ? 0.5 : 1);
     const phase = (e * 977) % 3000;                                           // cada animal con su propio ritmo
     let pose = 'stand', blink = false, bob = 0, frame = 0;
@@ -90,11 +91,12 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       const period = mover.run ? 120 : 220;
       const f = Math.floor((timeMs + phase) / period) % 4;                    // ciclo: A, quieto, B, quieto
       pose = f === 0 ? 'stepA' : f === 2 ? 'stepB' : 'stand';
-      bob = hd ? 0 : f % 2 ? 0 : -1; frame = f === 0 ? 1 : f === 2 ? 3 : 0;
+      bob = hd && species === 'human' ? 0 : f % 2 ? 0 : -1; frame = f === 0 ? 1 : f === 2 ? 3 : 0;
     } else blink = (timeMs + phase) % 3200 < 140;                             // parpadeo
-    const img = hd ? humanHD(p, g, sex, mover, brain, pose, frame, blink, timeMs + phase, grid?.w) : spriteFrame(species, sex, g ?? { color: '#999999' }, pose, blink);
+    const img = hd && species !== 'human' ? animalFrame(species, sex, g ?? { color: '#999999' }, pose, blink)
+      : hd ? humanHD(p, g, sex, mover, brain, pose, frame, blink, timeMs + phase, grid?.w) : spriteFrame(species, sex, g ?? { color: '#999999' }, pose, blink);
     const cx = cam.x + p.x * TILE * cam.z, by = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z;
-    const dw = (hd ? 32 : SPRITE_W) * scale, dh = (hd ? 32 : SPRITE_H) * scale;
+    const dw = (hd ? 32 : SPRITE_W) * scale, dh = (hd ? (species === 'human' ? 32 : ANIMAL_H) : SPRITE_H) * scale;
     const u = hd ? scale * 2 : scale, headTop = hd ? by - dh + 3 * scale : by - dh;   // medida para casco y corona
     ctx.fillStyle = 'rgba(0,0,0,0.25)';                                       // sombra, corrida hacia el sureste
     ctx.beginPath(); ctx.ellipse(cx + scale, by + scale * 0.6, dw * 0.38, dh * 0.1, 0, 0, Math.PI * 2); ctx.fill();

@@ -154,6 +154,7 @@ function humanRows(sex, pose, blink) {
   return [...b, ...HUMAN_LEGS[pose]];
 }
 
+export const animalPalette = (species, look) => ({ wd: look.color ? mix(look.color, '#000000', 0.14) : undefined, ...palette(species, look) });
 function palette(species, look) {
   if (species === 'human') {
     return { R: look.hair, F: look.skin, E: '#1a1418', e: mix(look.skin, '#000000', 0.35), x: '#5a2020',
