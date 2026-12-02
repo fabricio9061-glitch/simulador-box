@@ -5,6 +5,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { makeBarracks } from './military.js';
 import { makeWorkshop } from './workshops.js';
+import { makeDock } from './fishing.js';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;
@@ -144,6 +145,7 @@ export function housingSystem(w, grid, village, tick) {
       const x = k % grid.w, y = (k / grid.w) | 0;
       if (kind === BUILD.HUT) makeHut(w, grid, village, x, y);
       else if (kind === BUILD.BARRACKS) makeBarracks(w, grid, village, x, y);
+      else if (kind === BUILD.DOCK) makeDock(w, grid, village, x, y);
       else makeWorkshop(w, grid, village, x, y, kind);
     }
     rehome(w, village);

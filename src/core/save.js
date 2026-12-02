@@ -15,11 +15,11 @@ function unpackArray({ $t, b64 }) {
 }
 
 // Lo que se guarda de la cuadrícula; lo demás (reservas, corrales) se recalcula al cargar.
-const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'built', 'plan', 'planHave', 'usedUntil', 'tree', 'treeCutUntil'];
+const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'built', 'plan', 'planHave', 'usedUntil', 'tree', 'treeCutUntil', 'fish'];
 const GRID_LISTS = ['bushList', 'farmList', 'planList'];
 // Datos de cada entidad que dependen de la tarea en curso: se vacían y la IA vuelve a decidir.
 const TRANSIENT = { Brain: b => ({ ...b, job: null, nextThink: 0, asleep: false, hibernating: false, label: 'Pensando' }), Mover: m => ({ path: [], run: false }),
-  Livestock: l => ({ ...l, led: false, leader: null }) };
+  Livestock: l => ({ ...l, led: false, leader: null }), Boat: b => ({ ...b, crew: null, path: [], moving: false }) };
 
 export function serialize({ params, map, grid, world, clock, stats, village }) {
   const stores = {};
@@ -30,7 +30,7 @@ export function serialize({ params, map, grid, world, clock, stats, village }) {
   return {
     v: SAVE_VERSION, savedAt: new Date().toISOString(), params, tick: clock.tick,
     map: { W: map.W, H: map.H, seed: map.seed, elev: packArray(map.elev), moist: packArray(map.moist) },
-    grid: Object.fromEntries([...GRID_ARRAYS.map(k => [k, packArray(grid[k])]), ...GRID_LISTS.map(k => [k, grid[k]])]),
+    grid: Object.fromEntries([...GRID_ARRAYS.filter(k => grid[k]).map(k => [k, packArray(grid[k])]), ...GRID_LISTS.map(k => [k, grid[k]])]),
     world: { nextId: world.nextId, stores },
     stats, village: village && { ...village },   // chozas, centro, líder, aprobación y noticias
   };
@@ -45,7 +45,7 @@ export function deserialize(save, World) {
   world.nextId = save.world.nextId;
   for (const [name, rows] of Object.entries(save.world.stores)) world.stores.set(name, new Map(rows));
   const applyGrid = grid => {
-    for (const k of GRID_ARRAYS) grid[k] = unpackArray(save.grid[k]);
+    for (const k of GRID_ARRAYS) if (save.grid[k]) grid[k] = unpackArray(save.grid[k]);   // partidas viejas: sin peces
     for (const k of GRID_LISTS) grid[k] = save.grid[k];
     grid.buildVersion = (grid.buildVersion ?? 0) + 1; grid.treeVersion = (grid.treeVersion ?? 0) + 1;
     grid.farmReserved.clear(); grid.planReserved.clear(); grid.tamers = 0;

@@ -8,6 +8,7 @@ export const TECH = {
   wall: { need: '10 de piedra en el almacén', ok: s => s.stone >= 10 },
   barracks: { need: '8 adultos en la aldea', ok: s => s.adults >= 8 },
   mill: { need: '3 viviendas y 20 de trigo guardado', ok: s => s.huts >= 3 && s.wheat >= 20 },
+  dock: { need: '2 viviendas en la aldea', ok: s => s.huts >= 2 },
   smithy: { need: '8 adultos y 15 de piedra en el almacén', ok: s => s.adults >= 8 && s.stone >= 15 },
 };
 

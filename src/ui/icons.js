@@ -44,6 +44,9 @@ const ICONS = {
   smithy: [
     '........SS..', '.aaaaaaaSSa.', 'aaaaaaaaaaaa', 'kkkkkkkkkkkk', 'khhhhhhhhhhk', 'kh.oohkkhhhk',
     'kh.oohkkhSSk', 'khhhhhkkSSSS', 'kSSSSSkkhSSk', 'kkkkkkkkkkkk', '............', '............'],
+  dock: [
+    '............', '............', '.k........k.', '.kBBBBBBBBk.', '.kBdBBdBBdk.', '.kkkkkkkkkk.',
+    '.kd..kd..kd.', 'uuduuuduuduu', 'UUdUUUdUUdUU', 'uuuuuuuuuuuu', 'UUUUUUUUUUUU', '............'],
   erase: [
     'kk........kk', 'krk......krk', '.krk....krk.', '..krk..krk..', '...krkkrk...', '....krrk....',
     '....krrk....', '...krkkrk...', '..krk..krk..', '.krk....krk.', 'krk......krk', 'kk........kk'],
