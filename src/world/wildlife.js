@@ -10,11 +10,13 @@ import { popCap } from '../systems/reproduction.js';
 // algún rincón lejos de las aldeas (como si cruzara desde el continente). Así no desaparecen los lobos, los osos
 // ni las gallinas, y los zorros siempre tienen conejos que cazar. Como mucho una llegada cada 3 días por especie.
 const WILD = {
-  wolf: { min: 2, group: 3, biomes: [B.forest, B.hills], name: 'Llegó una manada de lobos' },
+  wolf: { min: 1, group: 2, biomes: [B.forest, B.hills], name: 'Llegó una manada de lobos' },
   bear: { min: 1, group: 1, biomes: [B.hills, B.mountain, B.forest], name: 'Llegó un oso' },
-  fox: { min: 2, group: 2, biomes: [B.forest, B.meadow], name: 'Llegó una pareja de zorros' },
-  rabbit: { min: 4, group: 4, biomes: [B.meadow, B.savanna, B.forest], name: 'Llegó una camada de conejos' },
-  chicken: { min: 3, group: 3, biomes: [B.savanna, B.meadow], name: 'Llegaron gallinas salvajes' },
+  fox: { min: 1, group: 1, biomes: [B.forest, B.meadow], name: 'Llegó un zorro' },
+  cow: { min: 2, group: 2, biomes: [B.meadow, B.savanna], name: 'Llegaron vacas salvajes' },
+  sheep: { min: 1, group: 2, biomes: [B.hills, B.meadow], name: 'Llegaron ovejas salvajes' },
+  rabbit: { min: 2, group: 2, biomes: [B.meadow, B.savanna, B.forest], name: 'Llegó una camada de conejos' },
+  chicken: { min: 2, group: 2, biomes: [B.savanna, B.meadow], name: 'Llegaron gallinas salvajes' },
 };
 const EVERY = 3 * TICKS_PER_DAY;
 
