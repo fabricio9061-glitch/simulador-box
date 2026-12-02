@@ -1,0 +1,35 @@
+// Reloj del juego. Todo se mide en días de juego; la simulación avanza en ticks fijos.
+export const TICKS_PER_SECOND = 10;
+export const TICKS_PER_DAY = 2400;          // 1 día = 4 minutos reales a velocidad x1
+export const SPEEDS = [0, 1, 3, 10];
+
+export class GameClock {
+  tick = TICKS_PER_DAY * 0.25;              // empieza a las 06:00 del día 1
+  speed = 1;
+  #acc = 0;
+
+  // Devuelve cuántos ticks hay que simular para dtMs de tiempo real.
+  advance(dtMs) {
+    this.#acc += Math.min(dtMs, 250) / 1000 * TICKS_PER_SECOND * this.speed;
+    const n = Math.floor(this.#acc);
+    this.#acc -= n;
+    this.tick += n;
+    return n;
+  }
+  get day() { return Math.floor(this.tick / TICKS_PER_DAY) + 1; }
+  get dayFraction() { return (this.tick % TICKS_PER_DAY) / TICKS_PER_DAY; }   // 0 = medianoche
+  get hour() { return this.dayFraction * 24; }
+  get isNight() { const h = this.hour; return h < 6 || h >= 20; }
+  label() {
+    const h = Math.floor(this.hour), m = Math.floor((this.hour - h) * 60);
+    return `Día ${this.day} · ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+  // Oscuridad de 0 (día) a 1 (medianoche), con amanecer y atardecer suaves.
+  darkness() {
+    const h = this.hour;
+    if (h >= 7 && h < 19) return 0;
+    if (h >= 5 && h < 7) return 1 - (h - 5) / 2;
+    if (h >= 19 && h < 21) return (h - 19) / 2;
+    return 1;
+  }
+}

@@ -22,6 +22,9 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));padding-top:calc(10px + env(safe-area-inset-top,0px))}
 h1{font:700 26px/1 "Pixelify Sans",system-ui,sans-serif;margin:0;letter-spacing:.01em}
 h1 b{color:var(--acc)}
+.time{display:flex;align-items:center;gap:10px}
+#clock{font-size:16px;min-width:8.5em}
+#speed button{min-width:52px;padding:7px 8px}
 .seed{display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap}
 .seed label{color:var(--mute);font-size:14px;display:flex;gap:6px;align-items:center}
 input[type=text]{font:16px "Pixelify Sans",system-ui;width:7.5em;background:#0b1122;color:var(--ink);border:2px solid var(--edge);border-radius:6px;padding:6px 8px}
@@ -54,6 +57,7 @@ select{font:15px "Pixelify Sans",system-ui;background:var(--panel);color:var(--i
 <body>
 <header class="bar">
   <h1>Simulador<b>Box</b></h1>
+  <div class="time"><span id="clock" class="px">Día 1 · 06:00</span><div class="row" id="speed"></div></div>
   <div class="seed">
     <label for="seed">Semilla <input type="text" id="seed" inputmode="numeric" value="2026"></label>
     <button id="go">Generar</button>
@@ -73,134 +77,6 @@ select{font:15px "Pixelify Sans",system-ui;background:var(--panel);color:var(--i
   <div class="grp"><span>Tamaño</span><select id="size"><option value="0">Pequeño</option><option value="1" selected>Mediano</option><option value="2">Grande</option></select></div>
   <div class="grp"><span id="stats">Tierra 0%</span><div class="legend" id="legend"></div></div>
 </footer>
-<script>
-{
-const $=id=>document.getElementById(id);
-const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
-const T=6,SIZES=[[96,72],[160,120],[240,180]];
-// Biomas: nombre, color base
-const B=[['Océano profundo','#1b3a6b'],['Océano','#2459a0'],['Aguas bajas','#3a86c8'],['Playa','#e8d58a'],['Sabana','#b9c35b'],['Pradera','#6fb04a'],['Bosque','#3f8a34'],['Colinas','#7d8c4b'],['Montaña','#8a8178'],['Nieve','#f2f4f7']];
-const RGB=B.map(b=>[1,3,5].map(i=>parseInt(b[1].slice(i,i+2),16)));
-let W,H,elev,moist,bio,seed=2026,off,octx,img;
-let cam={x:0,y:0,z:1},tool='mover',painting=false,dirty=false,last=null;
-const S={seed:2026,sea:.45,shape:.25,size:1};
-
-// ---- ruido con semilla ----
-const hash=(x,y,s)=>{let n=(Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,982451653))|0;n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;return (n>>>0)/4294967296};
-const sm=t=>t*t*(3-2*t);
-function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),xf=sm(x-xi),yf=sm(y-yi);
-  const a=hash(xi,yi,s),b=hash(xi+1,yi,s),c=hash(xi,yi+1,s),d=hash(xi+1,yi+1,s);
-  return a+(b-a)*xf+(c-a)*yf+(a-b-c+d)*xf*yf}
-function fbm(x,y,s,o){let v=0,a=.5,f=1,n=0;for(let i=0;i<o;i++){v+=a*vnoise(x*f,y*f,s+i*1013);n+=a;a*=.5;f*=2.03}return v/n}
-
-// ---- generación ----
-function generate(){
-  [W,H]=SIZES[S.size];seed=S.seed|0;
-  elev=new Float32Array(W*H);moist=new Float32Array(W*H);bio=new Uint8Array(W*H);
-  const fr=(2.2+S.shape*5)/Math.max(W,H)*1.6,k=1.15-S.shape*.55;
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const nx=x/W*2-1,ny=y/H*2-1,d=Math.min(1.2,Math.hypot(nx,ny*W/H*.85)/1.05);
-    let e=fbm(x*fr,y*fr,seed,6);
-    e=e*1.15+.17-k*d*d-Math.max(0,d-.9)*1.5;
-    // crestas de montaña
-    const r=1-Math.abs(fbm(x*fr*1.7,y*fr*1.7,seed+77,4)*2-1);
-    e+=Math.max(0,e-.55)*r*r*.35;
-    elev[y*W+x]=Math.max(0,Math.min(1,e));
-    moist[y*W+x]=fbm(x*fr*1.3+50,y*fr*1.3,seed+999,4);
-  }
-  classify();resize();fit();draw();
-}
-function classify(){
-  const sea=S.sea;let land=0;const c=new Array(B.length).fill(0);
-  for(let i=0;i<W*H;i++){const e=elev[i],m=moist[i];let b;
-    if(e<sea-.16)b=0;else if(e<sea-.05)b=1;else if(e<sea)b=2;else{
-      const h=(e-sea)/(1-sea);
-      if(h<.05)b=3;else if(h<.4)b=m>.54?6:m<.4?4:5;else if(h<.56)b=m>.58?6:7;else if(h<.74)b=8;else b=9;}
-    bio[i]=b;c[b]++;if(b>=3)land++;}
-  const pct=n=>Math.round(n/(W*H)*100);
-  $('stats').textContent=`Tierra ${pct(land)}% · Bosque ${pct(c[6])}% · Montaña ${pct(c[8]+c[9])}%`;
-}
-const TREE=["..cc..",".cLcc.","cLcccc","cccccd",".cddc.","..tt.."];
-function render(){
-  const IW=W*T,IH=H*T;
-  if(!off||off.width!==IW||off.height!==IH){off=document.createElement('canvas');off.width=IW;off.height=IH;octx=off.getContext('2d');img=octx.createImageData(IW,IH)}
-  const p=img.data;
-  for(let ty=0;ty<H;ty++)for(let tx=0;tx<W;tx++){
-    const i=ty*W+tx,b=bio[i],e=elev[i],base=RGB[b];
-    const ul=elev[Math.max(0,ty-1)*W+Math.max(0,tx-1)];
-    let sh=b>=3?Math.max(-.28,Math.min(.22,(ul-e)*-6)):0; // sombreado de relieve (luz del noroeste)
-    let shore=false;
-    if(b===2){for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=tx+dx,Y=ty+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&bio[Y*W+X]>=3)shore=true}}
-    const tree=(b===6&&hash(tx,ty,seed+5)<.78)||(b===5&&hash(tx,ty,seed+6)<.05)||(b===7&&hash(tx,ty,seed+7)<.12);
-    const peak=b===8&&hash(tx,ty,seed+8)<.25;
-    for(let py=0;py<T;py++)for(let px=0;px<T;px++){
-      let r=base[0],g=base[1],bl=base[2];
-      const j=hash(tx*T+px,ty*T+py,seed+3);
-      let f=1+sh+(j-.5)*.07;
-      if(b<3){f=1+(j>.93&&py%3===0?.12:0)+(b===2?(e-S.sea+.05)*2:0);if(shore&&(px+py+tx)%3===0){r=g=bl=0;r=170;g=220;bl=240}}
-      if(tree){const ch=TREE[py][px];
-        if(ch==='c'){r=45;g=106;bl=42;f=1+sh*.5}else if(ch==='L'){r=86;g=160;bl=66;f=1}else if(ch==='d'){r=32;g=78;bl=34;f=1}else if(ch==='t'){r=107;g=74;bl=42;f=1}}
-      if(peak&&py<3&&Math.abs(px-2.5)<py+.5){r=240;g=242;bl=246;f=1}
-      const o=((ty*T+py)*IW+tx*T+px)*4;
-      p[o]=Math.min(255,r*f);p[o+1]=Math.min(255,g*f);p[o+2]=Math.min(255,bl*f);p[o+3]=255;}
-  }
-  octx.putImageData(img,0,0);
-}
-// ---- cámara ----
-let dpr=1;
-function resize(){dpr=window.devicePixelRatio||1;cv.width=stage.clientWidth*dpr;cv.height=stage.clientHeight*dpr}
-function fit(){const sw=stage.clientWidth,sh=stage.clientHeight;cam.z=Math.min(sw/(W*T),sh/(H*T))*.96;cam.x=(sw-W*T*cam.z)/2;cam.y=(sh-H*T*cam.z)/2}
-function blit(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#1b3a6b';ctx.fillRect(0,0,cv.width,cv.height);ctx.imageSmoothingEnabled=false;ctx.drawImage(off,cam.x,cam.y,W*T*cam.z,H*T*cam.z)}
-function draw(){render();blit()}
-function zoomAt(f,sx,sy){const nz=Math.max(.3,Math.min(12,cam.z*f));cam.x=sx-(sx-cam.x)*nz/cam.z;cam.y=sy-(sy-cam.y)*nz/cam.z;cam.z=nz;blit()}
-const toTile=(sx,sy)=>[Math.floor((sx-cam.x)/cam.z/T),Math.floor((sy-cam.y)/cam.z/T)];
-
-// ---- herramientas ----
-const TOOLS=[['mover','Mover','#9aa6c7'],['subir','Levantar','#7d8c4b'],['bajar','Hundir','#2459a0'],['lluvia','Bosque','#3f8a34'],['sequia','Sequía','#b9c35b']];
-$('tools').innerHTML=TOOLS.map(t=>`<button class="tool" data-t="${t[0]}" aria-pressed="${t[0]===tool}"><span class="sw" style="background:${t[2]}"></span>${t[1]}</button>`).join('');
-$('tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;tool=b.dataset.t;document.querySelectorAll('#tools button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
-$('legend').innerHTML=B.map(b=>`<span><i style="background:${b[1]}"></i>${b[0]}</span>`).join('');
-function paint(tx,ty){
-  const R=+$('brush').value,amt={subir:.035,bajar:-.035}[tool];
-  for(let y=ty-R;y<=ty+R;y++)for(let x=tx-R;x<=tx+R;x++){
-    if(x<0||y<0||x>=W||y>=H)continue;const d=Math.hypot(x-tx,y-ty)/R;if(d>1)continue;const w=1-d*d,i=y*W+x;
-    if(amt)elev[i]=Math.max(0,Math.min(1,elev[i]+amt*w));
-    else moist[i]=Math.max(0,Math.min(1,moist[i]+(tool==='lluvia'?.06:-.06)*w));}
-  dirty=true;
-}
-function tick(){if(dirty){dirty=false;classify();draw()}requestAnimationFrame(tick)}
-stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);painting=true;last=[e.offsetX,e.offsetY];if(tool!=='mover')paint(...toTile(e.offsetX,e.offsetY))});
-stage.addEventListener('pointermove',e=>{
-  const [tx,ty]=toTile(e.offsetX,e.offsetY);
-  if(tx>=0&&ty>=0&&tx<W&&ty<H){const i=ty*W+tx,h=Math.round((elev[i]-S.sea)/(1-S.sea)*3200);
-    $('info').innerHTML=`<strong>${B[bio[i]][0]}</strong> · ${h>=0?'altura '+h+' m':'profundidad '+(-h)+' m'}`}
-  if(!painting)return;
-  if(tool==='mover'){cam.x+=e.offsetX-last[0];cam.y+=e.offsetY-last[1];blit()}else paint(tx,ty);
-  last=[e.offsetX,e.offsetY]});
-const stop=()=>{painting=false};stage.addEventListener('pointerup',stop);stage.addEventListener('pointercancel',stop);
-stage.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY<0?1.15:1/1.15,e.offsetX,e.offsetY)},{passive:false});
-$('zin').onclick=()=>zoomAt(1.4,stage.clientWidth/2,stage.clientHeight/2);
-$('zout').onclick=()=>zoomAt(1/1.4,stage.clientWidth/2,stage.clientHeight/2);
-$('zfit').onclick=()=>{fit();blit()};
-['zin','zout','zfit'].forEach(id=>$(id).addEventListener('pointerdown',e=>e.stopPropagation()));
-
-// ---- controles ----
-const shapeName=v=>v<.34?'Isla':v<.67?'Islas':'Archipiélago';
-function syncUI(){$('seed').value=S.seed;$('sea').value=Math.round(S.sea*100);$('seav').textContent=Math.round(S.sea*100)+'%';$('shape').value=Math.round(S.shape*100);$('shapev').textContent=shapeName(S.shape);$('size').value=S.size}
-$('brush').oninput=e=>$('brushv').textContent=e.target.value;
-$('sea').oninput=e=>{S.sea=e.target.value/100;$('seav').textContent=e.target.value+'%';dirty=true};
-$('shape').oninput=e=>{S.shape=e.target.value/100;$('shapev').textContent=shapeName(S.shape)};
-$('shape').onchange=()=>generate();
-$('size').onchange=e=>{S.size=+e.target.value;generate()};
-$('go').onclick=()=>{S.seed=parseInt($('seed').value,10)||0;generate()};
-$('seed').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
-$('rnd').onclick=()=>{S.seed=Math.floor(Math.random()*99999);syncUI();generate()};
-const ro=new ResizeObserver(()=>{if(!W)return;resize();fit();blit()});ro.observe(stage);
-
-window.claude?.hot?.snapshot?.(()=>({...S}));
-function start(d){Object.assign(S,d||{});syncUI();generate();requestAnimationFrame(tick)}
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-}
-</script>
+<script type="module" src="src/main.js"></script>
 </body>
 </html>
