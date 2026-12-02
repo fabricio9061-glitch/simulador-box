@@ -4,48 +4,159 @@ import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 export const TILE = 6;   // píxeles por casilla
 const TREE = ['..cc..', '.cLcc.', 'cLcccc', 'cccccd', '.cddc.', '..tt..'];
 const TREE_RGB = { c: [45, 106, 42], L: [86, 160, 66], d: [32, 78, 34], t: [107, 74, 42] };
+// Agua de lo profundo a la orilla: #132c58 #1e4a8a #347cbe #56b0d6
+const WATER = [[19, 44, 88], [30, 74, 138], [52, 124, 190], [86, 176, 214]];
+const ROCK = [123, 127, 135], CRACK = [95, 99, 107], ROCK_LIT = [163, 167, 174], SNOW = [242, 244, 247], SNOW_SH = [214, 222, 236];
+const FOAM = [233, 246, 255];
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.5);   // tramado 4x4
+const SNOW_LINE = 0.80;     // la nieve empieza a asomar en manchas sobre esta altura (relativa al mar)
+const WAVE_FRAMES = 8, PATTERN = 64;
 
-// Dibuja el mapa completo en un canvas fuera de pantalla, píxel a píxel.
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+function ramp(t) {                       // t de 0 (profundo) a 1 (orilla)
+  const x = Math.max(0, Math.min(0.999, t)) * (WATER.length - 1), k = Math.floor(x);
+  return mix(WATER[k], WATER[k + 1], x - k);
+}
+const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+// Dibuja el mapa completo en un canvas fuera de pantalla, píxel a píxel,
+// y prepara las capas del agua animada (brillos y espuma) que se pintan encima en cada cuadro.
 export class TerrainRenderer {
   canvas = document.createElement('canvas');
   #ctx = this.canvas.getContext('2d');
   #img = null;
+  #waves = null;                  // patrones de brillos (uno por cuadro)
+  #mask = null; #foamA = null; #foamB = null;   // agua abierta y dos franjas de espuma
+  #fx = null;                     // lienzo de trabajo del tamaño de la pantalla
+  #fxKey = ''; #dirty = true;
 
   render(map, sea) {
     const { W, H, elev, bio, seed } = map, T = TILE, IW = W * T, IH = H * T;
     if (this.canvas.width !== IW || this.canvas.height !== IH || !this.#img) {
       this.canvas.width = IW; this.canvas.height = IH;
       this.#img = this.#ctx.createImageData(IW, IH);
+      this.#mask = canvasOf(IW, IH); this.#foamA = canvasOf(IW, IH); this.#foamB = canvasOf(IW, IH);
     }
-    const p = this.#img.data;
+    const p = this.#img.data, N = IW * IH;
+    const elevAt = (px, py) => {           // altura interpolada entre los centros de las casillas
+      const fx = Math.max(0, Math.min(W - 1.001, (px + 0.5) / T - 0.5)), fy = Math.max(0, Math.min(H - 1.001, (py + 0.5) / T - 0.5));
+      const x0 = fx | 0, y0 = fy | 0, ax = fx - x0, ay = fy - y0, i = y0 * W + x0;
+      return (elev[i] * (1 - ax) + elev[i + 1] * ax) * (1 - ay) + (elev[i + W] * (1 - ax) + elev[i + W + 1] * ax) * ay;
+    };
+    // Distancia en píxeles a la tierra (hasta 4) para la espuma.
+    const land = new Uint8Array(N), dist = new Uint8Array(N).fill(255), tree = new Uint8Array(N);
+    const queue = new Int32Array(N);
+    let qh = 0, qt = 0;
+    for (let o = 0; o < N; o++) {
+      const tx = ((o % IW) / T) | 0, ty = ((o / IW) / T) | 0;
+      if (bio[ty * W + tx] >= FIRST_LAND) { land[o] = 1; dist[o] = 0; queue[qt++] = o; }
+    }
+    while (qh < qt) {
+      const o = queue[qh++], d = dist[o];
+      if (d >= 4) continue;
+      const x = o % IW;
+      for (const n of [x > 0 ? o - 1 : -1, x < IW - 1 ? o + 1 : -1, o - IW, o + IW]) {
+        if (n < 0 || n >= N || dist[n] !== 255) continue;
+        dist[n] = d + 1; queue[qt++] = n;
+      }
+    }
+    const mctx = this.#mask.getContext('2d'), mImg = mctx.createImageData(IW, IH), m = mImg.data;
+    const aCtx = this.#foamA.getContext('2d'), aImg = aCtx.createImageData(IW, IH), fa = aImg.data;
+    const bCtx = this.#foamB.getContext('2d'), bImg = bCtx.createImageData(IW, IH), fb = bImg.data;
+
     for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) {
       const i = ty * W + tx, b = bio[i], e = elev[i], base = RGB[b];
       const ul = elev[Math.max(0, ty - 1) * W + Math.max(0, tx - 1)];
       const shade = b >= FIRST_LAND ? Math.max(-0.28, Math.min(0.22, (e - ul) * 6)) : 0;   // luz del noroeste
-      let shore = false;
-      if (b === B.shallow) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const X = tx + dx, Y = ty + dy;
-        if (X >= 0 && Y >= 0 && X < W && Y < H && bio[Y * W + X] >= FIRST_LAND) shore = true;
-      }
-      const tree = (b === B.forest && hash(tx, ty, seed + 5) < 0.78) || (b === B.meadow && hash(tx, ty, seed + 6) < 0.05) || (b === B.hills && hash(tx, ty, seed + 7) < 0.12);
-      const peak = b === B.mountain && hash(tx, ty, seed + 8) < 0.25;
+      const hasTree = (b === B.forest && hash(tx, ty, seed + 5) < 0.78) || (b === B.meadow && hash(tx, ty, seed + 6) < 0.05) || (b === B.hills && hash(tx, ty, seed + 7) < 0.12);
       for (let py = 0; py < T; py++) for (let px = 0; px < T; px++) {
-        let [r, g, bl] = base;
-        const j = hash(tx * T + px, ty * T + py, seed + 3);
-        let f = 1 + shade + (j - 0.5) * 0.07;
-        if (b < FIRST_LAND) {
-          f = 1 + (j > 0.93 && py % 3 === 0 ? 0.12 : 0) + (b === B.shallow ? (e - sea + 0.05) * 2 : 0);
-          if (shore && (px + py + tx) % 3 === 0) [r, g, bl] = [170, 220, 240];
-        }
-        if (tree) {
+        const X = tx * T + px, Y = ty * T + py, o = Y * IW + X, j = hash(X, Y, seed + 3);
+        let r, g, bl, f = 1;
+        if (b < FIRST_LAND) {                                      // agua: degradado por profundidad, tramado
+          const d = Math.max(0, Math.min(1, (sea - elevAt(X, Y)) / 0.22));
+          const t = Math.round((1 - d) * 9 + BAYER[(Y & 3) * 4 + (X & 3)]) / 9;
+          [r, g, bl] = ramp(t);
+          if (dist[o] === 1) [r, g, bl] = mix([r, g, bl], FOAM, 0.85);              // borde fijo de espuma
+          else if (d > 0.12) m[o * 4 + 3] = 255;                                      // aquí brillan las olas
+          if (dist[o] === 2 && hash(X, Y, seed + 11) > 0.35) { fa.set(FOAM, o * 4); fa[o * 4 + 3] = 150; }
+          if (dist[o] === 3 && hash(X, Y, seed + 12) > 0.5) { fb.set(FOAM, o * 4); fb[o * 4 + 3] = 110; }
+        } else if (b === B.mountain || b === B.snow) {              // roca gris; nieve solo en lo más alto
+          const h = (elevAt(X, Y) - sea) / (1 - sea), n = (hash(X >> 1, Y >> 1, seed + 9) - 0.5) * 0.06;
+          const snowy = b === B.snow || h + n - (shade < 0 ? 0.02 : 0) > SNOW_LINE + 0.04;
+          if (snowy) { [r, g, bl] = shade < -0.05 ? SNOW_SH : SNOW; f = 1 + (j - 0.5) * 0.03; }
+          else {
+            [r, g, bl] = j > 0.95 ? CRACK : shade > 0.06 && j > 0.75 ? ROCK_LIT : ROCK;
+            f = 1 + shade * 0.8 + (j - 0.5) * 0.04;
+          }
+        } else { [r, g, bl] = base; f = 1 + shade + (j - 0.5) * 0.07; }
+        if (hasTree) {
           const c = TREE_RGB[TREE[py][px]];
-          if (c) { [r, g, bl] = c; f = TREE[py][px] === 'c' ? 1 + shade * 0.5 : 1; }
+          if (c) { [r, g, bl] = c; f = TREE[py][px] === 'c' ? 1 + shade * 0.5 : 1; tree[o] = 1; }
         }
-        if (peak && py < 3 && Math.abs(px - 2.5) < py + 0.5) { [r, g, bl] = [240, 242, 246]; f = 1; }
-        const o = ((ty * T + py) * IW + tx * T + px) * 4;
-        p[o] = Math.min(255, r * f); p[o + 1] = Math.min(255, g * f); p[o + 2] = Math.min(255, bl * f); p[o + 3] = 255;
+        p[o * 4] = Math.min(255, r * f); p[o * 4 + 1] = Math.min(255, g * f); p[o * 4 + 2] = Math.min(255, bl * f); p[o * 4 + 3] = 255;
+      }
+    }
+    // Sombra de los árboles hacia el sureste (la luz viene del noroeste).
+    for (let o = 0; o < N; o++) {
+      if (!tree[o]) continue;
+      const x = o % IW;
+      for (const s of [o + IW + 1, o + 2 * IW + 1, o + IW + 2]) {
+        if (s >= N || (s % IW) < x || tree[s] || !land[s]) continue;
+        p[s * 4] *= 0.74; p[s * 4 + 1] *= 0.74; p[s * 4 + 2] *= 0.78;
+        tree[s] = 2;                                                 // no oscurecer dos veces
       }
     }
     this.#ctx.putImageData(this.#img, 0, 0);
+    mctx.putImageData(mImg, 0, 0); aCtx.putImageData(aImg, 0, 0); bCtx.putImageData(bImg, 0, 0);
+    this.#dirty = true;
+  }
+
+  // Brillos de las olas: 8 patrones de 64x64 que se repiten sin costura.
+  #wavePatterns(ctx) {
+    if (this.#waves) return this.#waves;
+    this.#waves = [];
+    for (let k = 0; k < WAVE_FRAMES; k++) {
+      const c = canvasOf(PATTERN, PATTERN), x = c.getContext('2d'), img = x.createImageData(PATTERN, PATTERN);
+      for (let py = 0; py < PATTERN; py++) for (let px = 0; px < PATTERN; px++) {
+        const cell = hash(px >> 3, py >> 2, 78);                     // solo algunos trozos de ola brillan
+        const n = hash(px >> 2, py, 77) * 1.5;
+        const w = Math.sin(2 * Math.PI * (px / 64 + py / 16) + k * Math.PI / 4 + n);
+        if (w > 0.9 && cell > 0.62) { const o = (py * PATTERN + px) * 4; img.data[o] = 214; img.data[o + 1] = 236; img.data[o + 2] = 255; img.data[o + 3] = 80; }
+      }
+      x.putImageData(img, 0, 0);
+      this.#waves.push(ctx.createPattern(c, 'repeat'));
+    }
+    return this.#waves;
+  }
+
+  // Pinta encima del terreno las olas que se mueven y la espuma que respira.
+  drawWater(ctx, cam, timeMs, dpr) {
+    if (!this.#mask) return;
+    const cw = ctx.canvas.width, ch = ctx.canvas.height;
+    if (!this.#fx || this.#fx.width !== cw || this.#fx.height !== ch) this.#fx = canvasOf(cw, ch);
+    const step = Math.floor(timeMs / 90), key = `${step}|${cam.x}|${cam.y}|${cam.z}|${cw}|${ch}`;
+    if (key !== this.#fxKey || this.#dirty) {                  // rehacer solo si avanzó el cuadro o se movió la cámara
+      this.#fxKey = key; this.#dirty = false;
+      this.#paintWater(cam, step * 90, dpr, cw, ch);
+    }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(this.#fx, 0, 0); ctx.restore();
+  }
+
+  #paintWater(cam, timeMs, dpr, cw, ch) {
+    const fx = this.#fx.getContext('2d'), mw = this.canvas.width, mh = this.canvas.height;
+    const k = Math.floor(timeMs / 180) % WAVE_FRAMES;
+    fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, cw, ch);
+    fx.imageSmoothingEnabled = false;
+    fx.setTransform(dpr * cam.z, 0, 0, dpr * cam.z, dpr * cam.x, dpr * cam.y);
+    fx.globalCompositeOperation = 'source-over';
+    fx.fillStyle = this.#wavePatterns(fx)[k];
+    fx.fillRect(0, 0, mw, mh);
+    fx.globalCompositeOperation = 'destination-in';          // solo sobre el agua abierta
+    fx.drawImage(this.#mask, 0, 0);
+    fx.globalCompositeOperation = 'source-over';
+    const s = Math.sin(timeMs / 700);
+    fx.globalAlpha = 0.35 + 0.65 * Math.max(0, s); fx.drawImage(this.#foamA, 0, 0);
+    fx.globalAlpha = 0.35 + 0.65 * Math.max(0, -s); fx.drawImage(this.#foamB, 0, 0);
+    fx.globalAlpha = 1;
   }
 }

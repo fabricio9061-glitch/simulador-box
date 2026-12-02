@@ -8,7 +8,7 @@ export const BIOMES = [
   { id: 'meadow',   name: 'Pradera',         color: '#6fb04a' },
   { id: 'forest',   name: 'Bosque',          color: '#3f8a34' },
   { id: 'hills',    name: 'Colinas',         color: '#7d8c4b' },
-  { id: 'mountain', name: 'Montaña',         color: '#8a8178' },
+  { id: 'mountain', name: 'Montaña',         color: '#7b7f87' },
   { id: 'snow',     name: 'Nieve',           color: '#f2f4f7' },
 ];
 export const B = Object.fromEntries(BIOMES.map((b, i) => [b.id, i]));
@@ -24,6 +24,6 @@ export function biomeAt(e, m, sea) {
   if (h < 0.05) return B.beach;
   if (h < 0.4) return m > 0.54 ? B.forest : m < 0.4 ? B.savanna : B.meadow;
   if (h < 0.56) return m > 0.58 ? B.forest : B.hills;
-  if (h < 0.74) return B.mountain;
+  if (h < 0.86) return B.mountain;          // la nieve queda solo en las cumbres
   return B.snow;
 }
