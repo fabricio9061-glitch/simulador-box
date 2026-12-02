@@ -16,6 +16,7 @@ export function treeFor(b, r, r2) {
 export const treeKind = (map, i) => treeFor(map.bio[i], hash(i % map.W, (i / map.W) | 0, map.seed + 5), hash(i % map.W, (i / map.W) | 0, map.seed + 6));
 
 export const REGROW_DAYS = 8;
+export const SAPLING_TICKS = 2 * TICKS_PER_DAY;   // los últimos 2 días el tocón ya muestra un brote
 
 // Marca los árboles según el bioma; los talados siguen talados hasta que les toque crecer.
 export function plantTrees(grid) {
@@ -37,7 +38,8 @@ export function treeSystem(grid, tick) {
   if (tick % 1200) return;
   for (let i = 0; i < grid.tree.length; i++) {
     const t = grid.treeCutUntil[i];
-    if (!t || t > tick) continue;
+    if (!t) continue;
+    if (t > tick) { if (t - tick <= SAPLING_TICKS && t - tick > SAPLING_TICKS - 1200) grid.treeVersion++; continue; }   // asoma el brote
     if (grid.farm[i] || grid.built[i] || grid.plan[i]) continue;
     grid.treeCutUntil[i] = 0;
     if (treeKind(grid.map, i)) { grid.tree[i] = 1; grid.treeVersion++; }

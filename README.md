@@ -59,6 +59,7 @@ O con Node: `npx serve`.
 - Casas que mejoran: cuando una familia ya no entra en su choza y sobra comida, la aldea la mejora a casa de madera (8 de madera, 3 camas) y, con 8 adultos o más, a casa de piedra (6 de piedra y 2 de madera, 4 camas). Una mejora cada 2 días como mucho; la ficha de la casa muestra el nivel y el avance de la obra.
 - Talleres: el Molino (12 de madera; se desbloquea con 3 viviendas y 20 de trigo) muele 3 de trigo en 2 panes, la comida que más llena. La Herrería (10 de piedra; con 8 adultos y 15 de piedra) forja hachas y picos (talar y picar casi el doble de rápido, se gastan tras 15 usos) y las espadas de los soldados. En la aldea fundada el líder los manda construir solo.
 - Pesca: los aldeanos pescan con caña desde la orilla ("¡Pez!") y el pescado es comida. El Muelle (8 de madera, en la orilla junto a aguas bajas; se desbloquea con 2 viviendas) arma balsas (6 de madera, solo aguas bajas) y botes de pesca con vela (12 de madera y 2 de lana, también mar abierto). Los barcos navegan solo por agua, dejan estela y traen más pescado; los peces de cada zona se agotan y vuelven de a poco.
+- Economía visible: al talar queda un tocón que a los 6 días echa un brote y a los 8 vuelve a ser árbol. Cada golpe de hacha o pico suelta astillas, las obras levantan polvo y la herrería chispas; lo que se junta aparece como texto flotante ("+3 madera", "+3 trigo", "¡Terminado!"). La herramienta Acopio marca zonas donde los aldeanos dejan la carga si les queda más cerca que el almacén (cuentan como parte del almacén y muestran troncos, piedras y bolsas según lo guardado); se quitan con Borrar.
 - Inicio (panel del mundo): "Desde cero" (por defecto) empieza con un campamento (fogata y provisiones: 30 bayas, 10 semillas, 14 de madera) y seis aldeanos; vos trazás chozas, granjas, cercas y cuartel, y ellos juntan el material y construyen. Algunas obras se desbloquean: Puerta con una cerca terminada, Muro con 10 de piedra, Cuartel con 8 adultos (las fichas bloqueadas muestran un candado y qué falta). "Aldea fundada" es el modo anterior: chozas y granja listas, y la aldea traza sus propias obras.
 - Ovejas y gallinas: se doman y se llevan al corral como las vacas (la aldea prefiere la especie que menos tiene). Las ovejas dan lana cada 2 días (Esquilar). Las gallinas ponen un huevo por día en su nido; los huevos fecundados (si hay gallo) eclosionan a los 3 días. La aldea decide: con menos de 8 gallinas deja empollar los fecundados y solo junta los otros; con 8 o más, junta todos para comer. Los zorros cazan gallinas sueltas.
 - Fauna salvaje: conejos (comen pasto y crían rápido), zorros (de noche cazan conejos), osos (cazan vacas y conejos; con mucha hambre atacan aldeanos; hibernan 2 de cada 14 días) y lobos (vacas y conejos). Cada especie tiene un tope de población en la isla para que no colapse, y los aldeanos huyen de lobos y osos.
@@ -89,7 +90,8 @@ src/world/military.js      soldados, cuartel, armas, rangos y amenazas
 src/world/tech.js          desbloqueos del modo Desde cero
 src/world/workshops.js     molino, herrería, recetas y herramientas
 src/world/fishing.js       peces, muelle, barcos y navegación por agua
-src/core/fx.js             textos flotantes
+src/core/fx.js             textos flotantes y partículas
+src/world/stockpile.js     zonas de acopio
 src/core/save.js           guardar y cargar la partida (JSON, arreglos en base64)
 src/core/heap.js           cola de prioridad para A*
 src/world/grid.js          costo de paso por bioma y pasto por casilla

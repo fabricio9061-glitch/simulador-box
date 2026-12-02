@@ -1,6 +1,6 @@
 import { hash } from '../core/rng.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
-import { treeKind } from '../world/trees.js';
+import { treeKind, SAPLING_TICKS } from '../world/trees.js';
 
 export const TILE = 6;   // píxeles por casilla
 // Árboles más grandes que una casilla (se dibujan encima, ordenados de arriba abajo).
@@ -145,6 +145,20 @@ export class TerrainRenderer {
         if (ch === '.') continue;
         const c = pal[ch] ?? BARK[ch];
         if (c) put(bx + x, top + y, c);
+      }
+    }
+    // Tocones de los árboles talados y, cuando falta poco para que vuelvan, un brote.
+    const now = grid.tickNow ?? 0;
+    for (let i = 0; i < W * H; i++) {
+      const until = grid.treeCutUntil[i];
+      if (!until || grid.tree[i] || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i] || !treeKind(map, i)) continue;
+      const tx = i % W, ty = (i / W) | 0, bx = tx * T + 2 + Math.round((hash(tx, ty, seed + 13) - 0.5) * 3), by = ty * T + 3;
+      if (until - now <= SAPLING_TICKS) {                       // brote: tallito con dos hojas
+        put(bx + 1, by, [99, 179, 74]); put(bx, by + 1, [63, 138, 52]); put(bx + 2, by + 1, [63, 138, 52]); put(bx + 1, by + 1, [94, 61, 34]); put(bx + 1, by + 2, [94, 61, 34]);
+      } else {                                                  // tocón: anillo claro arriba, corteza abajo
+        put(bx, by + 1, [214, 170, 110]); put(bx + 1, by + 1, [184, 140, 86]); put(bx + 2, by + 1, [214, 170, 110]);
+        put(bx, by + 2, [110, 72, 38]); put(bx + 1, by + 2, [94, 61, 34]); put(bx + 2, by + 2, [110, 72, 38]);
+        put(bx - 1, by + 3, [74, 48, 26]); put(bx + 3, by + 3, [74, 48, 26]);
       }
     }
     tctx.putImageData(img, 0, 0);

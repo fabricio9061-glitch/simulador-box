@@ -47,6 +47,9 @@ const ICONS = {
   dock: [
     '............', '............', '.k........k.', '.kBBBBBBBBk.', '.kBdBBdBBdk.', '.kkkkkkkkkk.',
     '.kd..kd..kd.', 'uuduuuduuduu', 'UUdUUUdUUdUU', 'uuuuuuuuuuuu', 'UUUUUUUUUUUU', '............'],
+  pile: [
+    '............', 'd..........d', '............', '...kkkkk....', '..kBBBBBkk..', '..kdBBBBkhk.',
+    '.kkkkkkkkhk.', '.kBBBBBkkSk.', '.kdBBBBBkhk.', '.kkkkkkkkkk.', 'd..........d', '............'],
   erase: [
     'kk........kk', 'krk......krk', '.krk....krk.', '..krk..krk..', '...krkkrk...', '....krrk....',
     '....krrk....', '...krkkrk...', '..krk..krk..', '.krk....krk.', 'krk......krk', 'kk........kk'],
