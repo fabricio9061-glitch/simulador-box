@@ -1,3 +1,4 @@
+import { goalTask } from './goals.js';
 import { skill, TASK_SKILL } from './skills.js';
 // Reparto de tareas: la aldea mira qué le hace falta (campos sin trabajar, obras, madera, comida, animales)
 // y reparte a sus adultos entre las tareas en proporción. No son oficios fijos: cada pocas horas se vuelve a
@@ -60,7 +61,9 @@ export function tasksSystem(w, grid, v, tick) {
   const food = foodIn(v.storage != null ? w.get(v.storage, 'Inventory') : null), autumn = (grid.season ?? 0) === 2;
   v.lowFood = food < people * (autumn ? 8 : 4) ? (food < people * (autumn ? 4 : 2) ? 2 : 1) : 0;   // 1: poca comida (juntar no se descuida), 2: hambre (todos a juntar)
   if (!adults.length) return;
-  const need = needs(w, grid, v), sum = Object.values(need).reduce((a, b) => a + b, 0) || 1;
+  const need = needs(w, grid, v), gt = goalTask(v);
+  if (gt && need[gt] != null) need[gt] += 1.2;                     // la meta del líder pone más gente en su paso actual
+  const sum = Object.values(need).reduce((a, b) => a + b, 0) || 1;
   const quota = Object.fromEntries(Object.entries(need).map(([k, x]) => [k, x / sum * adults.length]));
   const count = {};
   const free = [];

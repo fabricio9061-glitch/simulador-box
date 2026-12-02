@@ -1,0 +1,77 @@
+import { TICKS_PER_DAY } from '../core/time.js';
+import { countOf } from '../entities/inventory.js';
+import { BUILD } from './build.js';
+import { lifeStage } from '../entities/spawn.js';
+
+// Metas de la aldea: el líder no solo reacciona, se propone algo y lo va cumpliendo por pasos. Cada paso pone a más
+// gente en la tarea que hace falta (talar, minar, sembrar, construir, domar). Cuando un paso se cumple pasa al
+// siguiente; cuando termina la meta (o deja de tener sentido) elige otra. Se ve en el panel del líder y en el registro.
+const has = (w, e) => e != null && w.has(e, 'Structure');
+const pending = (grid, v, k) => grid.planList.some(i => grid.plan[i] === k && grid.planOwner[i] === (v.id ?? 0));
+
+function facts(w, grid, v) {
+  const st = v.storage != null ? w.get(v.storage, 'Inventory') : null;
+  let people = 0, adults = 0, beds = 0, used = 0;
+  for (const e of w.query('Person', 'Health')) { people++; if (lifeStage(w, e) !== 'young') adults++; }
+  for (const h of v.huts) if (has(w, h)) { const s = w.get(h, 'Structure'); beds += s.beds ?? 0; used += s.owners?.length ?? 0; }
+  return { st, people, adults, freeBeds: beds - used, wood: countOf(st, 'wood'), stone: countOf(st, 'stone'), wheat: countOf(st, 'wheat'),
+    livestock: grid.ranch?.count ?? 0, pens: grid.pens?.length ?? 0 };
+}
+
+export const GOALS = [
+  { id: 'houses', name: 'Casas para las familias nuevas', when: (w, g, v, f) => f.freeBeds <= 0 && f.people >= 3,
+    steps: [
+      { label: 'juntar 12 de madera', task: 'logger', done: (w, g, v, f) => f.wood >= 12 || pending(g, v, BUILD.HUT) },
+      { label: 'levantar las chozas', task: 'builder', done: (w, g, v, f) => f.freeBeds > 0 && !pending(g, v, BUILD.HUT) },
+    ] },
+  { id: 'mill', name: 'Hacer pan: un molino', when: (w, g, v, f) => !has(w, v.mill) && v.huts.length >= 3,
+    steps: [
+      { label: 'cosechar 20 de trigo', task: 'farmer', done: (w, g, v, f) => f.wheat >= 20 || pending(g, v, BUILD.MILL) },
+      { label: 'juntar 12 de madera', task: 'logger', done: (w, g, v, f) => f.wood >= 12 || pending(g, v, BUILD.MILL) },
+      { label: 'construir el molino', task: 'builder', done: (w, g, v) => has(w, v.mill) },
+    ] },
+  { id: 'herd', name: 'Criar animales en el corral', when: (w, g, v, f) => f.pens > 0 && f.livestock < 3,
+    steps: [{ label: 'domar 3 animales', task: 'herder', done: (w, g, v, f) => f.livestock >= 3 }] },
+  { id: 'smithy', name: 'Herramientas: una herrería', when: (w, g, v, f) => !has(w, v.smithy) && f.adults >= 8,
+    steps: [
+      { label: 'juntar 15 de piedra', task: 'miner', done: (w, g, v, f) => f.stone >= 15 || pending(g, v, BUILD.SMITHY) },
+      { label: 'construir la herrería', task: 'builder', done: (w, g, v) => has(w, v.smithy) },
+    ] },
+  { id: 'stonewall', name: 'Muralla de piedra', when: (w, g, v, f) => v.walled && !v.stoneWalls && f.people >= 14,
+    steps: [
+      { label: 'juntar 20 de piedra', task: 'miner', done: (w, g, v, f) => f.stone >= 20 || v.stoneWalls },
+      { label: 'cambiar la empalizada por piedra', task: 'builder', done: (w, g, v) => v.stoneWalls && !pending(g, v, BUILD.WALL) },
+    ] },
+];
+
+export function goalSystem(w, grid, v, tick) {
+  if (!v?.center || v.storage == null || tick % 600) return null;
+  const f = facts(w, grid, v), day = Math.floor(tick / TICKS_PER_DAY) + 1, log = t => (v.log ??= []).push({ day, text: t });
+  let g = v.goal && GOALS.find(x => x.id === v.goal.id);
+  if (g) {
+    const s = g.steps[v.goal.step];
+    if (s?.done(w, grid, v, f)) {
+      v.goal.step++;
+      if (v.goal.step >= g.steps.length) { log(`¡Meta cumplida: ${g.name.toLowerCase()}!`); v.goal = null; g = null; }
+      else log(`Meta "${g.name}": paso ${v.goal.step + 1} de ${g.steps.length}, ${g.steps[v.goal.step].label}`);
+    } else if (!g.when(w, grid, v, f) && v.goal.step === 0) { v.goal = null; g = null; }   // ya no hace falta
+    else if (tick - v.goal.since > 8 * TICKS_PER_DAY) { log(`El líder abandonó la meta "${g.name}"`); v.goal = null; g = null; }   // no se pudo
+  }
+  if (!g) {
+    g = GOALS.find(x => x.id !== v.lastGoal && x.when(w, grid, v, f)) ?? GOALS.find(x => x.when(w, grid, v, f));
+    if (!g) return null;
+    v.goal = { id: g.id, step: 0, since: tick }; v.lastGoal = g.id;
+    log(`El líder se propuso una meta: ${g.name.toLowerCase()} (primero, ${g.steps[0].label})`);
+  }
+  return v.goal;
+}
+
+// Para el reparto de tareas: la tarea del paso actual pesa más.
+export function goalTask(v) {
+  const g = v?.goal && GOALS.find(x => x.id === v.goal.id);
+  return g?.steps[v.goal.step]?.task ?? null;
+}
+export function goalText(v) {
+  const g = v?.goal && GOALS.find(x => x.id === v.goal.id);
+  return g ? `${g.name} · paso ${v.goal.step + 1}/${g.steps.length}: ${g.steps[v.goal.step].label}` : '';
+}
