@@ -20,6 +20,7 @@ const KINDS = {
   smoke: { colors: ['rgba(200,200,210,0.6)', 'rgba(160,160,175,0.5)'], n: 1, up: 0.5, life: 1800, g: -0.25, size: 2.2 },
   heal: { colors: ['#8fd45f', '#c8f5a8', '#ffffff'], n: 3, up: 0.8, life: 900, g: -0.3, size: 1.5 },
   spark: { colors: ['#f2c94c', '#f2a65a', '#ffffff'], n: 4, up: 2.6, life: 380 },
+  divine: { colors: ['#fff6d6', '#f5c451', '#7fe3ff', '#ffffff'], n: 14, up: 2.2, life: 1400, g: -0.5, size: 1.4 },
 };
 export const particles = [];
 export function burst(x, y, kind = 'dust', rnd = Math.random) {
@@ -31,3 +32,7 @@ export function burst(x, y, kind = 'dust', rnd = Math.random) {
     life: k.life * (0.7 + rnd() * 0.6), drift: !!k.drift, g: k.g, size: k.size ?? 1, born: now(),
   });
 }
+
+// Rayos de luz (modo Dios): una columna que baja del cielo donde aparece un aldeano invocado.
+export const beams = [];
+export function beam(x, y, big = false) { beams.push({ x, y, big, born: now() }); if (beams.length > 12) beams.shift(); }
