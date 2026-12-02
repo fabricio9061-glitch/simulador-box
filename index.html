@@ -48,7 +48,7 @@ h1 b{color:var(--acc)}
 .count.c1{color:#f4f1ea}.count.c2{color:#9fb4d8}.count.c3{color:#f2a65a}
 
 /* panel de mundo (engranaje) */
-.world{right:14px;top:70px;width:300px;max-height:calc(100% - 290px);overflow:auto;padding:14px 16px;display:grid;gap:10px}
+.world{right:14px;top:14px;width:300px;max-height:calc(100% - 290px);overflow:auto;padding:14px 16px;display:grid;gap:10px}
 .world h2,.summary h2,.panel h2{font:700 17px/1.1 var(--px);margin:0}
 .field{display:grid;gap:5px}
 .field>span{font-size:12px;color:var(--mute);display:flex;justify-content:space-between}
@@ -62,7 +62,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .note{font-size:12px;color:var(--mute);margin:0}
 
 /* Resumen */
-.summary{right:14px;top:70px;width:320px;max-height:calc(100% - 290px);overflow:auto;padding:14px 16px;display:grid;gap:12px}
+.summary{right:14px;top:14px;width:320px;max-height:calc(100% - 290px);overflow:auto;padding:14px 16px;display:grid;gap:12px}
 .summary canvas{display:block;width:288px;height:90px}
 .legend-line{display:flex;gap:12px;font-size:12px}
 .legend-line i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}
@@ -198,15 +198,15 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
   <header class="glass top">
     <h1>Simulador<b>Box</b></h1>
     <span id="clock">Día 1 · 06:00</span>
+    <button class="btn" id="sumBtn" aria-pressed="false">Resumen</button>
+    <button class="btn icon" id="worldBtn" aria-pressed="false" aria-label="Mundo" title="Mundo: semilla, tamaño y forma">⚙</button>
     <button class="btn icon" id="uiBtn" aria-pressed="false" aria-label="Interfaz mínima" title="Interfaz mínima: solo el mundo (H)">◱</button>
   </header>
 
-  <div class="glass pop" id="popbar">
+  <div class="glass pop" id="popbar" hidden>
     <span class="count c3" id="cHuman" title="Aldeanos"><img id="icHuman" alt=""><span id="nHuman">0</span><i class="lbl" id="lHuman">Aldeanos</i></span>
     <span class="count c1" title="Vacas y toros"><img id="icCow" alt=""><span id="nCow">0</span></span>
     <span class="count c2" title="Lobos"><img id="icWolf" alt=""><span id="nWolf">0</span></span>
-    <button class="btn" id="sumBtn" aria-pressed="false">Resumen</button>
-    <button class="btn icon" id="worldBtn" aria-pressed="false" aria-label="Mundo" title="Mundo: semilla, tamaño y forma">⚙</button>
   </div>
 
   <section class="glass world" id="world" hidden>
@@ -246,7 +246,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 
   <div class="tip" id="info"><strong>Explora el mapa</strong>Clic derecho para el menú rápido de herramientas</div>
 
-  <div class="invite" id="invite" hidden><b>0 aldeanos en el mundo</b>Hacé clic en el mapa para crear tu primer humano: abrí <b style="display:inline;font-size:13px">Vida → Aldeano</b>, abajo.</div>
+  <div class="invite" id="invite" hidden data-off><b>0 aldeanos en el mundo</b>Hacé clic en el mapa para crear tu primer humano: abrí <b style="display:inline;font-size:13px">Vida → Aldeano</b>, abajo.</div>
   <div class="epic" id="epic" hidden><div><h3>La vida humana ha llegado al mundo</h3><p>Tu primer aldeano abre los ojos. Necesita comida y un techo antes de que caiga la noche.</p></div></div>
   <div class="radial" id="radial" hidden></div>
   <div class="toast glass" id="toast" hidden></div>
