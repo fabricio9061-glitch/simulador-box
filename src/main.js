@@ -47,7 +47,7 @@ import { deathSystem } from './systems/death.js';
 import { TerrainRenderer, TILE } from './render/terrain-render.js';
 import { drawEntities, drawFloaters, drawParticles, drawBeams } from './render/entity-render.js';
 import { drawOres } from './render/ores.js';
-import { drawTerrainDetail } from './render/terrain-detail.js';
+import { drawTerrainDetail, drawWaterSparkles } from './render/terrain-detail.js';
 import { beam, burst } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
 import { Camera } from './render/camera.js';
@@ -325,7 +325,9 @@ function draw() {
   ctx.drawImage(renderer.canvas, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   const now = performance.now();
   renderer.drawWater(ctx, cam, now, dpr);
-  if (cam.z >= HD_Z * 0.8) drawTerrainDetail(ctx, map, params.sea, cam, vw, vh);   // de cerca: terreno a 16 píxeles por casilla, como los sprites
+  if (cam.z >= HD_Z * 0.8) {                          // de cerca: terreno y agua a 16 píxeles por casilla, como los sprites
+    drawTerrainDetail(ctx, map, params.sea, cam, vw, vh); drawWaterSparkles(ctx, map, cam, vw, vh, now);
+  }
   const snowy = snowCover(clock.tick);                 // invierno: manto de nieve sobre la tierra
   if (snowy > 0) { ctx.globalAlpha = snowy; ctx.drawImage(snowLayer(map), cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.globalAlpha = 1; }
   drawBurnt(ctx, grid, cam, TILE, vw, vh);
