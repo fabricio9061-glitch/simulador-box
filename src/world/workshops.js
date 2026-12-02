@@ -24,7 +24,7 @@ export const TOOL_SPEED = 0.55;         // con herramienta se tarda poco más de
 export function makeWorkshop(w, grid, village, x, y, buildKind) {
   const def = WORKSHOPS[buildKind], b = w.create();
   w.add(b, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 });
-  w.add(b, 'Structure', { kind: def.kind, name: def.name, owners: [], beds: 0 });
+  w.add(b, 'Structure', { kind: def.kind, name: def.name, owners: [], beds: 0, village: village?.id ?? 0 });
   grid.blocked[y * grid.w + x] = 1;
   village[def.key] = b;
   if (def.list) (village[def.list] ??= []).push(b);

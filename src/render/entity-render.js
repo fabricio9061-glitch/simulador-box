@@ -19,6 +19,7 @@ const PIXEL = TILE / 8;     // un píxel del sprite mide 1/8 de casilla: el anim
 export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   ctx.imageSmoothingEnabled = false;
   const vw = ctx.canvas.width, vh = ctx.canvas.height;
+  if (grid?.terr) drawTerritory(ctx, grid, cam, vw, vh);
   if (grid?.road) drawRoads(ctx, grid, cam, vw, vh);
   if (grid?.farmList) drawFarms(ctx, grid, cam, vw, vh);
   if (grid?.built) drawBuilds(ctx, grid, cam, vw, vh);
@@ -72,6 +73,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       ctx.moveTo(cx - 6 * s, by - 2 * s); ctx.lineTo(cx + 7 * s, by - 2 * s); ctx.lineTo(cx + 10 * s, by + 1.5 * s); ctx.lineTo(cx - 3 * s, by + 1.5 * s);
       ctx.fill();
       ctx.drawImage(img, cx - 9 * s, by - 11 * s, 18 * s, 14 * s);
+      if (st.color && (st.kind === 'storage' || st.kind === 'camp')) drawFlag(ctx, cx + 8 * s, by - 2 * s, s * 0.9, st.color, timeMs);
       if (st.kind === 'camp') drawFire(ctx, p, cx - 4.5 * s, by - 1.2 * s, s * 13 / 32, timeMs, e);
       continue;
     }
@@ -96,6 +98,11 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     const u = hd ? scale * 2 : scale, headTop = hd ? by - dh + 3 * scale : by - dh;   // medida para casco y corona
     ctx.fillStyle = 'rgba(0,0,0,0.25)';                                       // sombra, corrida hacia el sureste
     ctx.beginPath(); ctx.ellipse(cx + scale, by + scale * 0.6, dw * 0.38, dh * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+    const home = species === 'human' && !carcass && w.get(e, 'Home');
+    if (home && grid?.terrColors && cam.z > 0.9) {                          // anillo con el color de su reino a los pies
+      ctx.strokeStyle = grid.terrColors[home.village ?? 0]; ctx.lineWidth = Math.max(1, scale * (hd ? 1.2 : 0.7)); ctx.globalAlpha = 0.9;
+      ctx.beginPath(); ctx.ellipse(cx, by + scale * 0.3, dw * 0.3, dh * 0.08, 0, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+    }
     if (carcass) { ctx.fillStyle = 'rgba(122,32,26,0.55)'; ctx.beginPath(); ctx.ellipse(cx, by, dw * 0.3, dh * 0.08, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.save();
     ctx.translate(cx, by - dh + bob * scale);
@@ -300,6 +307,36 @@ export function drawFloaters(ctx, cam, now) {
     ctx.fillStyle = f.color; ctx.fillText(f.text, x, y);
   }
   ctx.globalAlpha = 1; ctx.textAlign = 'start';
+}
+
+// Territorio de cada reino: un tinte muy suave y una línea de su color en el borde.
+function drawTerritory(ctx, grid, cam, vw, vh) {
+  const t = TILE * cam.z, { terr } = grid, cols = grid.terrColors ?? [], lw = Math.max(2, t * 0.16);
+  const x0 = Math.max(0, Math.floor(-cam.x / t) - 1), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
+  const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 1), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 1);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    const i = ty * grid.w + tx, o = terr[i];
+    if (o < 0) continue;
+    const x = cam.x + tx * t, y = cam.y + ty * t, col = cols[o] ?? '#ffffff';
+    ctx.globalAlpha = 0.1; ctx.fillStyle = col; ctx.fillRect(x, y, t, t);
+    ctx.globalAlpha = 0.85;
+    const other = (dx, dy) => !grid.inside(tx + dx, ty + dy) ? false : terr[i + dy * grid.w + dx] !== o && grid.terrainPassable(tx + dx, ty + dy);
+    if (other(-1, 0)) ctx.fillRect(x, y, lw, t);
+    if (other(1, 0)) ctx.fillRect(x + t - lw, y, lw, t);
+    if (other(0, -1)) ctx.fillRect(x, y, t, lw);
+    if (other(0, 1)) ctx.fillRect(x, y + t - lw, t, lw);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Estandarte ondeando en 3 cuadros, con el color del reino.
+function drawFlag(ctx, x, y, s, color, timeMs) {
+  const f = Math.floor(timeMs / 220) % 3;
+  ctx.fillStyle = '#3a2616'; ctx.fillRect(x - 0.5 * s, y - 14 * s, s, 14 * s);
+  ctx.fillStyle = '#f2c94c'; ctx.fillRect(x - 0.8 * s, y - 15 * s, 1.6 * s, 1.2 * s);
+  const wave = [[0, 0, 0, 0], [0, 1, 1, 0], [0, 0, 1, 1]][f];
+  for (let k = 0; k < 4; k++) { ctx.fillStyle = k === 3 ? 'rgba(0,0,0,0.25)' : color; ctx.fillRect(x + 0.5 * s + k * 2 * s, y - 13.5 * s + wave[k] * s, 2 * s, 5 * s); }
+  ctx.fillStyle = color; for (let k = 0; k < 3; k++) ctx.fillRect(x + 0.5 * s + k * 2 * s, y - 13.5 * s + wave[k] * s, 2 * s, 5 * s);
 }
 
 // Caminos: sendero (pasto pisado), tierra y piedra. Cada casilla se une con sus vecinas para que el camino corra seguido.

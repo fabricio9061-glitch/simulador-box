@@ -68,7 +68,7 @@ export function hutSite(grid, center) {
 export function makeHut(w, grid, village, x, y) {
   const hut = w.create();
   w.add(hut, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 });
-  w.add(hut, 'Structure', { kind: 'hut', name: 'Choza', beds: BEDS_PER_HUT, level: 1, owners: [] });
+  w.add(hut, 'Structure', { kind: 'hut', name: 'Choza', beds: BEDS_PER_HUT, level: 1, owners: [], village: village?.id ?? 0 });
   grid.blocked[y * grid.w + x] = 1;
   village?.huts.push(hut);
   return hut;

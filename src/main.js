@@ -29,6 +29,7 @@ import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, bigKind } from './world/build.js';
 import { roadSystem, roadCounts } from './world/roads.js';
 import { townSystem } from './world/town.js';
+import { foundRivals, allVillages, scoped, territorySystem, paintFactions, FACTIONS, factionOf } from './world/kingdoms.js';
 import { ranchSystem, penOf } from './world/ranch.js';
 import { countOf } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
@@ -50,7 +51,7 @@ const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1, start: 'zero' };
 const clock = new GameClock();
 const renderer = new TerrainRenderer();
 const cam = new Camera();
-let map = null, world = null, grid = null, rng = null, stats = null, village = null, villagers = 0;
+let map = null, world = null, grid = null, rng = null, stats = null, village = null, villagers = 0, popByVillage = [];
 let treesDrawn = -1, treesAt = -1e9;
 let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null, brushSize = 3;
 
@@ -62,6 +63,7 @@ function regenerate() {
   world = new World(); grid = new Grid(map); initFish(grid); rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = foundVillage(world, grid, rng, params.start !== 'village');
+  if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
   seenLog = 0;
   if (params.start !== 'village') setTimeout(() => toast('Desde cero: una pareja y un campamento. Trazá chozas y una granja; solo nacen hijos si sobra una cama, y en Vida → Aldeano sumás gente', 7000), 600);
   tools?.refresh();
@@ -108,10 +110,18 @@ function showPopulation() {
   $('store').innerHTML = items.map(([k, n]) => `<dt>${ITEM_NAMES[k] ?? k}</dt><dd>${n}</dd>`).join('') || '<dt>Vacío</dt><dd></dd>';
   const fields = grid.farmList.length, ripe = grid.farmList.filter(i => grid.farm[i] === FARM.RIPE).length;
   const pens = grid.pens ?? [], cows = pens.reduce((a, p) => a + p.cows, 0), cap = pens.reduce((a, p) => a + p.cap, 0);
-  $('villageInfo').innerHTML = `<dt>Talleres</dt><dd>${['mill', 'smithy'].filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => k === 'mill' ? 'molino' : 'herrería').join(' y ') || 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Ánimo</dt><dd>${moodText()}</dd><dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd><dt>Aldeanos</dt><dd>${count('human')} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
+  $('villageInfo').innerHTML = kingdomsText() + `<dt>Talleres</dt><dd>${['mill', 'smithy'].filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => k === 'mill' ? 'molino' : 'herrería').join(' y ') || 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Ánimo</dt><dd>${moodText()}</dd><dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd><dt>Aldeanos</dt><dd>${villagers} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
     + `<dt>Corrales</dt><dd>${pens.length ? `${pens.length} · ${cows} de ${cap} vacas` : 'ninguno'}</dd><dt>Obras pendientes</dt><dd>${grid.planList.length}</dd>`;
 }
 
+function kingdomsText() {
+  const rows = allVillages(village).map(v => {
+    const f = factionOf(v), n = popByVillage[v.id ?? 0] ?? 0, mine = (v.id ?? 0) === 0;
+    const wall = v.stoneWalls ? 'muralla de piedra' : v.walled ? 'empalizada' : 'sin muralla';
+    return `<dt><span class="swatch" style="background:${f.color}"></span>${f.name}${mine ? ' (vos)' : ''}</dt><dd>${n} hab. · ${v.huts.length} casas · ${wall}${v.leaderName ? ` · líder ${v.leaderName}` : ''}</dd>`;
+  });
+  return rows.length > 1 ? rows.join('') : '';
+}
 function leaderText() {
   if (!village) return '';
   const l = village.leader, ap = Math.round((village.approval ?? 0.6) * 100);
@@ -150,8 +160,10 @@ const couples = () => { let n = 0; for (const e of world.query('Person', 'Health
 // ---- simulación: sistemas en orden, un tick a la vez ----
 function simulate() {
   const tick = clock.tick;
-  if (tick % 100 === 0) villagers = count('human');
-  const sim = { w: world, grid, rng, clock, tick, villagers, village };
+  if (tick % 100 === 0) { villagers = 0; popByVillage = []; for (const e of world.query('Person', 'Health')) { const k = world.get(e, 'Home')?.village ?? 0; popByVillage[k] = (popByVillage[k] ?? 0) + 1; if (!k) villagers++; } }
+  const towns = allVillages(village), byId = [];
+  for (const v of towns) byId[v.id ?? 0] = v;
+  const sim = { w: world, grid, rng, clock, tick, villagers, village, byId, pop: popByVillage };
   grid.tickNow = tick;                                           // para dibujar huevos a punto de nacer
   vegetationSystem(grid, tick);
   berrySystem(grid, tick);
@@ -159,18 +171,26 @@ function simulate() {
   treeSystem(grid, tick);
   fishSystem(grid, tick);
   buildSystem(grid, tick);
-  housingSystem(world, grid, village, tick);
-  familySystem(world, tick);
-  societySystem(world, village, tick);
-  militarySystem(world, grid, village, tick);
-  workshopSystem(world, grid, village, tick);
+  territorySystem(grid, village, tick);
+  if (tick % 600 === 0) paintFactions(world, village);
+  for (const v of towns) {                                       // cada aldea con su gente
+    const sw = scoped(world, v.id ?? 0);
+    housingSystem(sw, grid, v, tick);
+    familySystem(sw, tick);
+    societySystem(sw, v, tick);
+    militarySystem(sw, grid, v, tick);
+    workshopSystem(sw, grid, v, tick);
+  }
   for (const id of techSystem(world, grid, village, tick)) { const t = TOOLS.find(q => q.id === id); (village.log ??= []).push({ day: clock.day, text: `Desbloqueado: ${t?.label ?? id}` }); tools.refresh(); }
   ranchSystem(world, grid, tick);
-  diseaseSystem(world, village, rng, tick);
-  healerSystem(world, village, tick);
-  stressSystem(world, village, rng, tick);
+  for (const v of towns) {
+    const sw = scoped(world, v.id ?? 0);
+    diseaseSystem(sw, v, rng, tick);
+    healerSystem(sw, v, tick);
+    stressSystem(sw, v, rng, tick);
+    townSystem(sw, grid, v, tick);
+  }
   roadSystem(grid, tick);
-  townSystem(world, grid, village, tick);
   needsSystem(world);
   agingSystem(world);
   aiSystem(sim);
@@ -519,6 +539,7 @@ function loadGame(data) {
     map = s.map; classify(map, params.sea); renderer.render(map, params.sea);
     grid = new Grid(map); s.applyGrid(grid);
     world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village; selected = null; treesDrawn = -1;
+    if (village) { territorySystem(grid, village, 0, true); paintFactions(world, village); }
     if (!grid.fish) initFish(grid);
     rescueStranded(world, grid);
     rng = makeRng(params.seed * 7919 + clock.tick);

@@ -19,17 +19,17 @@ export function canBreed(w, e, tick) {
 
 // Un aldeano solo tiene hijos si vive en una choza (no en el campamento) y en la aldea sobra una cama
 // para cada persona, contando a los niños y a los bebés que vienen en camino.
-let bedCache = { tick: -1, w: null, free: 0 };
+let bedCache = { tick: -1, w: null, free: [] };
 export function roomForBaby(w, e, tick) {
-  const hut = w.get(e, 'Home')?.hut;
+  const home = w.get(e, 'Home'), hut = home?.hut;
   if (hut == null || !w.has(hut, 'Structure')) return false;
-  if (bedCache.tick !== tick || bedCache.w !== w) {
-    let beds = 0, people = 0;
-    for (const h of w.query('Structure')) { const s = w.get(h, 'Structure'); if (s.kind === 'hut') beds += s.beds ?? 0; }
-    for (const p of w.query('Person', 'Health')) { people++; if (w.has(p, 'Pregnancy')) people++; }
-    bedCache = { tick, w, free: beds - people };
+  if (bedCache.tick !== tick || bedCache.w !== w) {                // camas libres de cada aldea
+    const free = [];
+    for (const h of w.query('Structure')) { const s = w.get(h, 'Structure'); if (s.kind === 'hut') free[s.village ?? 0] = (free[s.village ?? 0] ?? 0) + (s.beds ?? 0); }
+    for (const p of w.query('Person', 'Health')) { const k = w.get(p, 'Home')?.village ?? 0; free[k] = (free[k] ?? 0) - (w.has(p, 'Pregnancy') ? 2 : 1); }
+    bedCache = { tick, w, free };
   }
-  return bedCache.free > 0;
+  return (bedCache.free[home.village ?? 0] ?? 0) > 0;
 }
 
 const sp0 = (w, e) => SPECIES[w.get(e, 'Species').id];
@@ -125,7 +125,7 @@ export function reproductionSystem(ctx, stats) {
       w.get(baby, 'Family').father = preg.fatherId ?? null;
       if (w.has(mom, 'Livestock')) w.add(baby, 'Livestock', { milk: 0, led: false });   // nace en el corral
       const home = w.get(mom, 'Home');
-      if (home) assignHome(w, { huts: [], storage: home.storage }, baby, home.hut);   // vive en la choza de su madre
+      if (home) assignHome(w, { huts: [], storage: home.storage, id: home.village ?? 0 }, baby, home.hut);   // vive en la choza de su madre
       stats.births[id] = (stats.births[id] ?? 0) + 1;
     }
     w.get(mom, 'Family').children += n;

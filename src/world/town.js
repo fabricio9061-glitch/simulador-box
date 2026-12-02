@@ -16,12 +16,13 @@ const posOf = (w, e) => { const p = w.get(e, 'Position'); return [Math.floor(p.x
 // Así la muralla sigue al pueblo en vez de ser un cuadrado, y el agua cuenta como defensa natural.
 const REACH = 26;                                             // más lejos que esto del centro no se amuralla
 const WALL_KINDS = new Set([BUILD.PALISADE, BUILD.WALL, BUILD.GATE]);
-const covered = (w, village) => {
+const covered = (w, grid, village) => {
   const [cx, cy] = village.center, out = [];
   for (const e of w.query('Structure', 'Position')) {
-    const k = w.get(e, 'Structure').kind;
+    const st = w.get(e, 'Structure'), k = st.kind;
     if (k === 'memorial' || k === 'dock' || k === 'pile') continue;
     const [x, y] = posOf(w, e);
+    if ((st.village ?? Math.max(0, grid.terr?.[y * grid.w + x] ?? 0)) !== (village.id ?? 0)) continue;   // solo lo de esta aldea
     if (Math.hypot(x - cx, y - cy) <= REACH) out.push(e);
   }
   return out;
@@ -40,8 +41,8 @@ export function townMask(w, grid, village) {
     }
   };
   disc(cx, cy, 5.5);
-  for (const e of covered(w, village)) { const [x, y] = posOf(w, e); disc(x, y, w.get(e, 'Structure').kind === 'hut' ? 4.2 : 4.6); }
-  for (const i of grid.farmList) { const x = i % W, y = (i / W) | 0; if (Math.hypot(x - cx, y - cy) <= REACH) disc(x, y, 1.6); }
+  for (const e of covered(w, grid, village)) { const [x, y] = posOf(w, e); disc(x, y, w.get(e, 'Structure').kind === 'hut' ? 4.2 : 4.6); }
+  for (const i of grid.farmList) { const x = i % W, y = (i / W) | 0; if (Math.hypot(x - cx, y - cy) <= REACH && Math.max(0, grid.terr?.[i] ?? 0) === (village.id ?? 0)) disc(x, y, 1.6); }
   // rellenar huecos: lo que no se alcanza desde afuera del recuadro queda adentro
   x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(W - 1, x1 + 1); y1 = Math.min(grid.h - 1, y1 + 1);
   const seen = new Uint8Array(W * grid.h), stack = [];
@@ -98,7 +99,7 @@ export function planWalls(w, grid, village) {
     if (placePlan(grid, i % W, (i / W) | 0, gates.has(i) ? BUILD.GATE : BUILD.PALISADE, owner)) n++;
   }
   village.wallTiles = ring;
-  village.wallFor = covered(w, village);
+  village.wallFor = covered(w, grid, village);
   return { n, removed };
 }
 
@@ -120,7 +121,7 @@ export function townSystem(w, grid, village, tick) {
   }
   if (village.walled && tick % 2400 === 0) {                  // una vez por día: ¿quedaron casas o talleres afuera?
     const inside = new Set(village.wallFor ?? []);
-    const outside = covered(w, village).filter(e => !inside.has(e));
+    const outside = covered(w, grid, village).filter(e => !inside.has(e));
     if (outside.length) {
       const r = planWalls(w, grid, village);
       if (r.n) log(village, tick, `El pueblo creció fuera de la muralla: la amplían para cubrir ${outside.length > 1 ? `${outside.length} edificios nuevos` : 'un edificio nuevo'}`);

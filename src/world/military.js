@@ -35,7 +35,7 @@ export function hostilesNear(w, village, tick = 0) {
 export function makeBarracks(w, grid, village, x, y) {
   const b = w.create();
   w.add(b, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 });
-  w.add(b, 'Structure', { kind: 'barracks', name: 'Cuartel', owners: [], beds: 0 });
+  w.add(b, 'Structure', { kind: 'barracks', name: 'Cuartel', owners: [], beds: 0, village: village?.id ?? 0 });
   grid.blocked[y * grid.w + x] = 1;
   village.barracks = b;
   return b;

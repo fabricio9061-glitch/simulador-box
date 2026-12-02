@@ -7,8 +7,13 @@ const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS };
 // Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
 export function aiSystem(ctx) {
   const { w, tick, rng } = ctx;
+  const base = ctx.village, people = ctx.villagers;
   for (const e of [...w.query('Brain')]) {
     const brain = w.get(e, 'Brain');
+    if (ctx.byId) {                                               // cada aldeano piensa con su propia aldea
+      const vid = w.get(e, 'Home')?.village ?? 0;
+      ctx.village = ctx.byId[vid] ?? base; ctx.villagers = ctx.pop?.[vid] ?? people;
+    }
     if (tick >= brain.nextThink) {
       brain.nextThink = tick + 10 + Math.floor(rng() * 10);
       const choice = think(ctx, e);
