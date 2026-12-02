@@ -14,6 +14,7 @@ import { agingSystem } from './systems/aging.js';
 import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
 import { farmSystem, zoneFarm, FARM } from './world/farm.js';
+import { treeSystem, plantTrees } from './world/trees.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES } from './world/build.js';
 import { ranchSystem, penOf } from './world/ranch.js';
 import { countOf } from './entities/inventory.js';
@@ -35,10 +36,12 @@ const clock = new GameClock();
 const renderer = new TerrainRenderer();
 const cam = new Camera();
 let map = null, world = null, grid = null, rng = null, stats = null, village = null, villagers = 0;
+let treesDrawn = -1, treesAt = -1e9;
 let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null, brushSize = 3;
 
 // ---- mundo ----
 function regenerate() {
+  treesDrawn = -1;
   map = generateTerrain(params);
   renderer.render(map, params.sea);
   world = new World(); grid = new Grid(map); rng = makeRng(params.seed * 7919 + 1);
@@ -94,6 +97,7 @@ function simulate() {
   vegetationSystem(grid, tick);
   berrySystem(grid, tick);
   farmSystem(grid, tick);
+  treeSystem(grid, tick);
   buildSystem(grid, tick);
   ranchSystem(world, grid, tick);
   needsSystem(world);
@@ -117,6 +121,8 @@ function draw() {
   ctx.drawImage(renderer.canvas, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   const now = performance.now();
   renderer.drawWater(ctx, cam, now, dpr);
+  if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
+  if (renderer.trees) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   drawEntities(ctx, world, cam, selected, now, grid);
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
@@ -166,7 +172,7 @@ let last = performance.now(), uiTimer = 0;
 function frame(now) {
   const ticks = clock.advance(now - last);
   last = now;
-  if (terrainDirty) { terrainDirty = false; classify(map, params.sea); renderer.render(map, params.sea); showStats(); }
+  if (terrainDirty) { terrainDirty = false; classify(map, params.sea); renderer.render(map, params.sea); plantTrees(grid); showStats(); }
   for (let i = 0; i < ticks; i++) simulate();
   $('clock').textContent = clock.label();
   if (now - uiTimer > 200) { uiTimer = now; showPanel(); showPopulation(); if (!$('summary').hidden) drawChart($('chart'), stats.history); }
