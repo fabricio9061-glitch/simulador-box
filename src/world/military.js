@@ -9,7 +9,7 @@ import { atWar, enemiesOf } from './diplomacy.js';
 // manda levantar un cuartel, y los soldados entrenan, se arman, patrullan y defienden.
 export const WEAPONS = {
   lanza: { name: 'lanza', attack: 8, cost: { wood: 2 } },
-  espada: { name: 'espada', attack: 14, cost: { stone: 3, wood: 1 }, xp: 40 },
+  espada: { name: 'espada', attack: 14, cost: { iron: 2, wood: 1 }, xp: 40 },
 };
 export const RANKS = [[0, 'Recluta'], [30, 'Soldado'], [80, 'Veterano']];
 export const rankOf = s => RANKS.filter(([x]) => s.xp >= x).pop()[1];

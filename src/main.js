@@ -3,6 +3,7 @@ import { weatherSystem, snowCover, SEASONS, seasonIndex } from './world/seasons.
 import { snowLayer, drawWeather, drawNightLights, drawBurnt, drawFires } from './render/weather.js';
 import { fireSystem } from './world/fire.js';
 import { wildlifeSystem } from './world/wildlife.js';
+import { initOres, ORE_NAME } from './world/ores.js';
 import { migrationSystem } from './world/migration.js';
 import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
 import { makeRng } from './core/rng.js';
@@ -45,6 +46,7 @@ import { movementSystem } from './systems/movement.js';
 import { deathSystem } from './systems/death.js';
 import { TerrainRenderer, TILE } from './render/terrain-render.js';
 import { drawEntities, drawFloaters, drawParticles, drawBeams } from './render/entity-render.js';
+import { drawOres } from './render/ores.js';
 import { beam, burst } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
 import { Camera } from './render/camera.js';
@@ -69,7 +71,7 @@ function regenerate() {
   treesDrawn = -1;
   map = generateTerrain(params);
   renderer.render(map, params.sea);
-  world = new World(); grid = new Grid(map); initFish(grid); rng = makeRng(params.seed * 7919 + 1);
+  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
@@ -324,6 +326,7 @@ function draw() {
   const snowy = snowCover(clock.tick);                 // invierno: manto de nieve sobre la tierra
   if (snowy > 0) { ctx.globalAlpha = snowy; ctx.drawImage(snowLayer(map), cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.globalAlpha = 1; }
   drawBurnt(ctx, grid, cam, TILE, vw, vh);
+  drawOres(ctx, grid, cam, now, vw, vh);
   if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
   if (renderer.trees && cam.z < HD_Z) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   drawEntities(ctx, world, cam, selected, now, grid);
@@ -514,7 +517,8 @@ stage.addEventListener('pointermove', e => {
     const pn = grid.pen?.[i] ?? -1, pen = pn >= 0 ? ` · corral (${grid.pens[pn].cows} de ${grid.pens[pn].cap} vacas)` : '';
     const pl = grid.plan[i], k = KINDS[pl || grid.built[i]];
     const build = pl ? ` · plano de ${k.name.toLowerCase()} (${ITEM_NAMES[k.item]} ${grid.planHave[i]}/${k.need})` : k ? ` · ${k.name.toLowerCase()}` : '';
-    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${farm}${build}${pen}`;
+    const ore = grid.ore?.[i] ? ` · ${ORE_NAME[grid.ore[i]].toLowerCase()} (${grid.oreLeft[i]} golpes)` : '';
+    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${farm}${build}${pen}`;
   }
   if (!dragging) return;
   moved += Math.abs(e.offsetX - lastPt[0]) + Math.abs(e.offsetY - lastPt[1]);
@@ -721,6 +725,7 @@ function loadGame(data) {
     world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village; selected = null; treesDrawn = -1;
     if (village) { territorySystem(grid, village, 0, true); paintFactions(world, village); }
     if (!grid.fish) initFish(grid);
+    if (!grid.ore) initOres(grid);
     rescueStranded(world, grid);
     rng = makeRng(params.seed * 7919 + clock.tick);
     villagers = count('human');

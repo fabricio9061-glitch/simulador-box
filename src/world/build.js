@@ -22,12 +22,14 @@ export const KINDS = {
   [BUILD.PALISADE]: { name: 'Empalizada', art: 'una', item: 'wood', need: 1, ticks: 35 },
   [BUILD.ROAD]: { name: 'Camino de piedra', art: 'un', item: 'stone', need: 1, ticks: 25 },
 };
-export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado' };
+export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado', iron: 'hierro', gold: 'oro' };
 
 // Recursos naturales: madera en bosques, piedra en colinas y montañas. Se agotan unos días tras usarlos.
 export const RESOURCES = {
   wood: { biomes: [B.forest], amount: 3, ticks: 50, regrowDays: 6, label: 'Talando árboles' },
-  stone: { biomes: [B.hills, B.mountain], amount: 2, ticks: 70, regrowDays: 4, label: 'Picando piedra' },
+  stone: { biomes: [B.hills, B.mountain], ore: 1, amount: 2, ticks: 70, regrowDays: 4, label: 'Picando piedra' },
+  iron: { biomes: [], ore: 2, amount: 2, ticks: 100, regrowDays: 0, label: 'Picando hierro' },
+  gold: { biomes: [], ore: 3, amount: 1, ticks: 120, regrowDays: 0, label: 'Buscando oro' },
 };
 
 export function initBuild(grid) {
@@ -109,9 +111,10 @@ export function findResource(grid, item, x, y, tick, maxDist = 45) {
   for (let ty = Math.max(0, y - r); ty <= Math.min(grid.h - 1, y + r); ty++) {
     for (let tx = Math.max(0, x - r); tx <= Math.min(grid.w - 1, x + r); tx++) {
       const i = ty * grid.w + tx;
-      const ok = item === 'wood' ? grid.tree[i] : res.biomes.includes(grid.map.bio[i]);   // madera: solo donde hay un árbol en pie
+      const ore = res.ore && grid.ore?.[i] === res.ore;              // yacimiento: roca suelta, hierro u oro
+      const ok = item === 'wood' ? grid.tree[i] : ore || res.biomes.includes(grid.map.bio[i]);   // madera: solo donde hay un árbol en pie
       if (!ok || grid.usedUntil[i] > tick || grid.built[i] || grid.plan[i]) continue;
-      const d = Math.hypot(tx - x, ty - y);
+      const d = Math.hypot(tx - x, ty - y) - (ore ? 6 : 0);           // las rocas sueltas quedan a mano: se prefieren
       if (d < bd) { bd = d; best = i; }
     }
   }

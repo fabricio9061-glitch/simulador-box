@@ -12,13 +12,13 @@ export const WORKSHOPS = {
 };
 export const RECIPES = {
   bread: { at: 'mill', label: 'Moliendo trigo', cost: { wheat: 3 }, out: { bread: 2 }, ticks: 120 },
-  axe: { at: 'smithy', label: 'Forjando un hacha', cost: { stone: 2, wood: 1 }, out: { axe: 1 }, ticks: 160 },
-  pick: { at: 'smithy', label: 'Forjando un pico', cost: { stone: 2, wood: 1 }, out: { pick: 1 }, ticks: 160 },
+  axe: { at: 'smithy', label: 'Forjando un hacha', cost: { iron: 1, wood: 1 }, out: { axe: 1 }, ticks: 160 },
+  pick: { at: 'smithy', label: 'Forjando un pico', cost: { iron: 1, wood: 1 }, out: { pick: 1 }, ticks: 160 },
   raft: { at: 'dock', label: 'Armando una balsa', cost: { wood: 6 }, boat: 'raft', ticks: 200 },
   boat: { at: 'dock', label: 'Construyendo un bote de pesca', cost: { wood: 12, wool: 2 }, boat: 'boat', ticks: 400 },
   cargo: { at: 'port', label: 'Construyendo un barco de carga', cost: { wood: 14 }, boat: 'cargo', ticks: 600 },
 };
-export const TOOL_FOR = { wood: 'axe', stone: 'pick' };
+export const TOOL_FOR = { wood: 'axe', stone: 'pick', iron: 'pick', gold: 'pick' };
 export const TOOL_USES = 15;            // golpes antes de romperse
 export const TOOL_SPEED = 0.55;         // con herramienta se tarda poco más de la mitad
 
