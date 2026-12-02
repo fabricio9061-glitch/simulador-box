@@ -389,6 +389,19 @@ export const VILLAGER_JOBS = {
   },
 
   // Va a su choza y duerme en su cama; sin choza, duerme donde está.
+  // Duelo: se queda quieto un rato cerca de su choza.
+  Mourn: {
+    label: 'De duelo',
+    start(ctx, e, job) {
+      const g = ctx.w.get(e, 'Grief');
+      job.label = g ? `Llorando a ${g.of}` : 'De duelo';
+      job.left = 250 + Math.floor(ctx.rng() * 200);
+      ctx.w.get(e, 'Mover').path.length = 0;
+    },
+    step(ctx, e, job) { return --job.left > 0 && ctx.w.has(e, 'Grief') ? 'RUNNING' : 'DONE'; },
+    end(ctx, e) { (ctx.w.get(e, 'Brain').cooldown ??= {}).Mourn = ctx.tick + 500; },   // vuelve a trabajar un rato
+  },
+
   Rest: {
     label: 'Yendo a dormir',
     start(ctx, e, job) {

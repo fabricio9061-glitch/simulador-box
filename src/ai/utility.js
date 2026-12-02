@@ -7,13 +7,21 @@ import { countOf, total } from '../entities/inventory.js';
 import { foodIn, findFarmWork, findPlan, wildCowNear } from './jobs/villager-jobs.js';
 import { demand } from '../world/build.js';
 
+const WORK = ['Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
 const need = v => (1 - v) ** 2;           // 0 si está lleno, 1 si está vacío
 
 function options(ctx, e) {
   const { w, clock } = ctx;
   const sp = SPECIES[w.get(e, 'Species').id], n = w.get(e, 'Needs');
   const restTime = sp.nocturnal ? !clock.isNight : clock.isNight;
-  if (sp.diet === 'village') return { ...common(ctx, e, sp), ...villagerOptions(ctx, e, sp, n, restTime) };
+  if (sp.diet === 'village') {
+    const o = { ...common(ctx, e, sp), ...villagerOptions(ctx, e, sp, n, restTime) };
+    if (w.has(e, 'Grief')) {                                    // de duelo: trabaja menos y a ratos se aparta a llorar
+      for (const k of WORK) if (o[k]) o[k] *= 0.6;
+      o.Mourn = w.get(e, 'Brain').job?.type === 'Mourn' ? 0.3 : 0.22;
+    }
+    return o;
+  }
   if (w.get(e, 'Livestock')?.led) return { Led: 5 };          // domada y en camino al corral
   const eatJob = sp.diet === 'grass' ? 'Graze' : 'Hunt';
   const eating = w.get(e, 'Brain').job?.type === eatJob;

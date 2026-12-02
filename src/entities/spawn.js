@@ -1,6 +1,7 @@
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { randomGenes } from '../systems/genetics.js';
+import { giveName } from '../world/family.js';
 export { clamp } from '../core/math.js';
 
 // Crea un animal con todos sus componentes.
@@ -20,6 +21,7 @@ export function spawnAnimal(w, rng, speciesId, x, y, { ageFrac = 0.3, genes = nu
   w.add(e, 'Mover', { path: [], run: false });
   w.add(e, 'Brain', { job: null, nextThink: Math.floor(rng() * 10), asleep: false, label: 'Pensando' });
   w.add(e, 'Family', { mother, generation: mother != null ? (w.get(mother, 'Family')?.generation ?? 0) + 1 : 0, children: 0 });
+  if (speciesId === 'human') giveName(w, e, rng);                        // los aldeanos tienen nombre propio
   return e;
 }
 
@@ -33,6 +35,8 @@ export function lifeStage(w, e) {
 
 // Nombre según sexo y edad: Toro, Vaca, Ternero, Ternera, Lobo, Loba...
 export function displayName(w, e) {
+  const person = w.get(e, 'Person');
+  if (person) return person.name;
   const sp = SPECIES[w.get(e, 'Species').id], sex = w.get(e, 'Sex')?.sex ?? 'F';
   return w.has(e, 'Age') && lifeStage(w, e) === 'young' ? sp.names['young' + sex] : sp.names[sex];
 }

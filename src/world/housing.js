@@ -1,6 +1,7 @@
 import { BUILD, placePlan } from './build.js';
 import { FARM } from './farm.js';
 import { findPath } from '../ai/pathfinding.js';
+import { lifeStage } from '../entities/spawn.js';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;
@@ -40,23 +41,43 @@ export function makeHut(w, grid, village, x, y) {
   return hut;
 }
 
-// Reparte camas: quien sobra en una choza llena (o no tiene choza) pasa a una con lugar. La familia de una madre queda junta si cabe.
-function rehome(w, village) {
+// Reparte camas. Las camas son para adultos: los niños duermen con su madre.
+// Quien sobra en una choza llena (primero los solteros, nunca separando una pareja) pasa a una con lugar.
+const isAdult = (w, e) => lifeStage(w, e) !== 'young';
+const adultsIn = (w, s) => s.owners.filter(o => isAdult(w, o)).length;
+function setHut(w, e, hut) {
+  const home = w.get(e, 'Home');
+  if (home.hut != null && w.has(home.hut, 'Structure')) { const s = w.get(home.hut, 'Structure'); s.owners = s.owners.filter(o => o !== e); }
+  home.hut = hut;
+  if (hut != null) w.get(hut, 'Structure').owners.push(e);
+}
+export function rehome(w, village) {
   const huts = village.huts.filter(h => w.has(h, 'Structure'));
   village.huts = huts;
-  const roomy = () => huts.find(h => { const s = w.get(h, 'Structure'); return s.owners.length < s.beds; });
+  const roomy = () => huts.find(h => { const s = w.get(h, 'Structure'); return adultsIn(w, s) < s.beds; });
+  for (const h of huts) { const s = w.get(h, 'Structure'); s.owners = s.owners.filter(o => w.has(o, 'Home')); }
   const homeless = [];
-  for (const e of w.query('Home')) if (w.get(e, 'Home').hut == null || !w.has(w.get(e, 'Home').hut, 'Structure')) homeless.push(e);
+  for (const e of w.query('Home')) {
+    const home = w.get(e, 'Home'), mom = w.get(e, 'Family')?.mother;
+    if (!isAdult(w, e)) {                                            // el niño sigue a su madre
+      const mh = mom != null && w.has(mom, 'Home') ? w.get(mom, 'Home').hut : home.hut;
+      if (mh !== home.hut && mh != null && w.has(mh, 'Structure')) setHut(w, e, mh);
+      continue;
+    }
+    if (home.hut == null || !w.has(home.hut, 'Structure')) { home.hut = null; homeless.push(e); }
+  }
   for (const h of huts) {
     const s = w.get(h, 'Structure');
-    s.owners = s.owners.filter(o => w.has(o, 'Home'));
-    while (s.owners.length > s.beds && roomy()) homeless.push(s.owners.pop());
+    let extra = adultsIn(w, s) - s.beds;
+    if (extra <= 0) continue;
+    const partnered = o => { const p = w.get(o, 'Family')?.partner; return p != null && s.owners.includes(p); };
+    const movable = s.owners.filter(o => isAdult(w, o)).sort((a, b) => partnered(a) - partnered(b));
+    for (const o of movable) { if (extra-- <= 0) break; homeless.push(o); }
   }
   for (const e of homeless) {
     const h = roomy();
     if (h == null) break;
-    w.get(h, 'Structure').owners.push(e);
-    w.get(e, 'Home').hut = h;
+    setHut(w, e, h);
   }
 }
 
@@ -73,7 +94,7 @@ export function housingSystem(w, grid, village, tick) {
   if (tick % 300) return;
   rehome(w, village);
   let people = 0, beds = 0;
-  for (const e of w.query('Home')) people++;
+  for (const e of w.query('Home')) if (isAdult(w, e)) people++;
   for (const h of village.huts) beds += w.get(h, 'Structure').beds;
   const pending = grid.planList.filter(i => grid.plan[i] === BUILD.HUT).length;
   if (people + 1 > beds + pending * BEDS_PER_HUT && pending < 1) {

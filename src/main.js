@@ -16,6 +16,7 @@ import { foundVillage, assignHome } from './world/village.js';
 import { farmSystem, zoneFarm, FARM } from './world/farm.js';
 import { treeSystem, plantTrees } from './world/trees.js';
 import { housingSystem, canHut } from './world/housing.js';
+import { familySystem, childrenOf, nameOf } from './world/family.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES } from './world/build.js';
 import { ranchSystem, penOf } from './world/ranch.js';
 import { countOf } from './entities/inventory.js';
@@ -87,9 +88,11 @@ function showPopulation() {
   $('store').innerHTML = items.map(([k, n]) => `<dt>${ITEM_NAMES[k] ?? k}</dt><dd>${n}</dd>`).join('') || '<dt>Vacío</dt><dd></dd>';
   const fields = grid.farmList.length, ripe = grid.farmList.filter(i => grid.farm[i] === FARM.RIPE).length;
   const pens = grid.pens ?? [], cows = pens.reduce((a, p) => a + p.cows, 0), cap = pens.reduce((a, p) => a + p.cap, 0);
-  $('villageInfo').innerHTML = `<dt>Aldeanos</dt><dd>${count('human')}</dd><dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
+  $('villageInfo').innerHTML = `<dt>Aldeanos</dt><dd>${count('human')} · ${couples()} parejas</dd><dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
     + `<dt>Corrales</dt><dd>${pens.length ? `${pens.length} · ${cows} de ${cap} vacas` : 'ninguno'}</dd><dt>Obras pendientes</dt><dd>${grid.planList.length}</dd>`;
 }
+
+const couples = () => { let n = 0; for (const e of world.query('Person', 'Health')) if (world.get(e, 'Family').partner != null) n++; return n / 2; };
 
 // ---- simulación: sistemas en orden, un tick a la vez ----
 function simulate() {
@@ -102,6 +105,7 @@ function simulate() {
   treeSystem(grid, tick);
   buildSystem(grid, tick);
   housingSystem(world, grid, village, tick);
+  familySystem(world, tick);
   ranchSystem(world, grid, tick);
   needsSystem(world);
   agingSystem(world);
@@ -136,6 +140,18 @@ const tileAt = (sx, sy) => worldAt(sx, sy).map(Math.floor);
 const carryText = inv => Object.entries(inv.items).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${ITEM_NAMES[k] ?? k}`).join(', ') || 'nada';
 const FARM_TEXT = ['', 'granja por arar', 'tierra arada', 'sembrado', 'trigo maduro'];
 
+// Familia de un aldeano para la ficha: pareja, padres, hijos y duelo.
+function familyText(e) {
+  const f = world.get(e, 'Family'), g = world.get(e, 'Grief'), name = o => nameOf(world, o) + (world.has(o, 'Health') ? '' : ' †');
+  const parts = [];
+  if (f.partner != null) parts.push(`Pareja: ${name(f.partner)}`);
+  const parents = [f.mother, f.father].filter(o => o != null && world.has(o, 'Person'));
+  if (parents.length) parts.push(`Padres: ${parents.map(name).join(' y ')}`);
+  const kids = childrenOf(world, e);
+  if (kids.length) parts.push(`Hijos: ${kids.map(name).join(', ')}`);
+  return (g ? `<p class="act">De duelo por ${g.of}</p>` : '') + (parts.length ? `<p>${parts.join(' · ')}</p>` : '<p>Sin familia en la aldea</p>');
+}
+
 // Panel del animal seleccionado.
 const bar = (v, color) => `<span class="meter"><i style="width:${Math.round(v * 100)}%;background:${color}"></i></span>`;
 function showPanel() {
@@ -153,7 +169,7 @@ function showPanel() {
   }
   const e = selected, sp = SPECIES[world.get(e, 'Species').id], carcass = world.get(e, 'Carcass');
   el.hidden = false;
-  if (carcass) { el.innerHTML = `<h2>Cadáver de ${displayName(world, e).toLowerCase()}</h2><p>Causa: ${carcass.cause}. Carne: ${Math.round(carcass.meat)}</p>`; return; }
+  if (carcass) { el.innerHTML = `<h2>Cadáver de ${world.has(e, 'Person') ? displayName(world, e) : displayName(world, e).toLowerCase()}</h2><p>Causa: ${carcass.cause}. Carne: ${Math.round(carcass.meat)}</p>`; return; }
   const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), g = world.get(e, 'Genes'), a = world.get(e, 'Age');
   const sex = world.get(e, 'Sex').sex === 'M' ? 'Macho' : 'Hembra', fam = world.get(e, 'Family'), preg = world.get(e, 'Pregnancy');
   const stage = { young: 'cría', adult: 'adulto', old: 'viejo' }[lifeStage(world, e)];
@@ -161,7 +177,9 @@ function showPanel() {
   const inv = world.get(e, 'Inventory'), carry = inv ? `<p>Lleva ${carryText(inv)} (máx. ${inv.cap})</p>` : '';
   const ls = world.get(e, 'Livestock'), milkable = ls && world.get(e, 'Sex').sex === 'F' && lifeStage(world, e) !== 'young';
   const ranchLine = ls ? `<p class="act">${ls.led ? 'Domada · camino al corral' : 'Ganado de la aldea'}${milkable ? ` · leche ${Math.round(Math.min(1, ls.milk) * 100)}%` : ''}</p>` : '';
-  el.innerHTML = `<h2>${displayName(world, e)} · ${sex}</h2>${pregLine}${ranchLine}
+  const person = world.has(e, 'Person'), who = person ? (world.get(e, 'Sex').sex === 'M' ? (stage === 'cría' ? 'Niño' : 'Hombre') : (stage === 'cría' ? 'Niña' : 'Mujer')) : sex;
+  const famLine = person ? familyText(e) : '';
+  el.innerHTML = `<h2>${displayName(world, e)} · ${who}</h2>${pregLine}${ranchLine}${famLine}
     <p class="act">${world.get(e, 'Brain').label}</p>
     <dl><dt>Salud</dt><dd>${bar(h.hp / h.max, '#e05d5d')}</dd>
     <dt>Hambre</dt><dd>${bar(n.hunger, '#f2c94c')}</dd>
@@ -176,7 +194,7 @@ function frame(now) {
   const ticks = clock.advance(now - last);
   last = now;
   if (terrainDirty) { terrainDirty = false; classify(map, params.sea); renderer.render(map, params.sea); plantTrees(grid); showStats(); }
-  for (let i = 0; i < ticks; i++) simulate();
+  for (let i = 0; i < ticks; i++) { clock.step(); simulate(); }   // cada sistema ve cada tick (los que corren cada N ticks no se saltean)
   $('clock').textContent = clock.label();
   if (now - uiTimer > 200) { uiTimer = now; showPanel(); showPopulation(); if (!$('summary').hidden) drawChart($('chart'), stats.history); }
   draw();

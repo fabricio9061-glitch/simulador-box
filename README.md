@@ -56,6 +56,7 @@ O con Node: `npx serve`.
 - Árboles de verdad: robles, abedules y árboles otoñales en el bosque, pinos en las colinas, acacias en la sabana y palmeras en la playa, más flores y matas secas. Talar para sacar madera derriba el árbol (vuelve a crecer en 8 días); arar o construir despeja la casilla.
 - Partidas (fase 8): en el engranaje del mundo, Guardar y Cargar (en este navegador), Descargar la partida como archivo .json y Abrir archivo. Se guarda sola cada 2 minutos y al cerrar la pestaña; Ctrl+S guarda.
 - Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva cerca del centro (6 de madera) y los aldeanos la levantan; al terminarla se reparten las camas. También se puede marcar una choza a mano con la herramienta Choza.
+- Familias: cada aldeano tiene nombre propio, padre y madre. Los adultos solteros forman pareja y se mudan a la misma choza; solo tienen hijos con su pareja, y los niños duermen con su madre. Cuando muere alguien, su pareja e hijos, padres y hermanos quedan 3 días de duelo: trabajan menos y a ratos se apartan a llorarlo. La ficha del aldeano muestra pareja, padres, hijos y duelo.
 - Sprites animados de 16x12: caminan moviendo las patas, parpadean, se acuestan a dormir con los ojos cerrados; el toro tiene cuernos y la vaca ubre.
 
 ## Estructura
@@ -74,6 +75,7 @@ src/render/camera.js       zoom y desplazamiento
 src/ui/tools.js            barra inferior con pestañas, menú radial
 src/ui/icons.js            iconos pixel art de las herramientas
 src/world/housing.js       chozas nuevas: dónde construirlas y reparto de camas
+src/world/family.js        nombres, parejas, hijos y duelo
 src/core/save.js           guardar y cargar la partida (JSON, arreglos en base64)
 src/core/heap.js           cola de prioridad para A*
 src/world/grid.js          costo de paso por bioma y pasto por casilla
