@@ -4,6 +4,7 @@ import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_H } from './hd-animals.js';
+import { seasonLeaves } from '../world/seasons.js';
 import { HD_Z, villagerFrame, houseFrame, hallFrame, fireFrame, treeFrame, stumpFrame, saplingFrame } from './hd.js';
 import { treeKind } from '../world/trees.js';
 import { hash } from '../core/rng.js';
@@ -193,7 +194,7 @@ function treeItems(grid, cam, vw, vh, list) {
   const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 2), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 3);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * grid.w + tx;
-    if (grid.tree[i]) { const k = treeKind(grid.map, i); if (k) list.push({ x: tx, y: ty + 0.85, k }); continue; }
+    if (grid.tree[i]) { const k = treeKind(grid.map, i); if (k) list.push({ x: tx, y: ty + 0.85, k: [k[0], seasonLeaves(k[1], grid.season ?? 0, hash(tx, ty, (grid.map.seed ?? 0) + 5))] }); continue; }
     const until = grid.treeCutUntil[i];
     if (!until || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i] || !treeKind(grid.map, i)) continue;
     list.push({ x: tx, y: ty + 0.8, stump: until - now > 2 * 2400 ? 'stump' : 'sapling' });

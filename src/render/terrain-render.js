@@ -1,4 +1,5 @@
 import { hash } from '../core/rng.js';
+import { seasonLeaves } from '../world/seasons.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { treeKind, SAPLING_TICKS } from '../world/trees.js';
 
@@ -21,6 +22,8 @@ export const LEAVES = {
   pine: { L: [72, 136, 80], c: [47, 107, 58], d: [31, 77, 43] },
   acacia: { L: [166, 189, 82], c: [127, 154, 58], d: [93, 116, 41] },
   palm: { L: [111, 196, 84], c: [79, 158, 53], d: [52, 112, 40] },
+  bare: { L: [226, 232, 240], c: [128, 106, 86], d: [94, 76, 60] },          // invierno: ramas peladas con escarcha
+  snowpine: { L: [240, 244, 250], c: [47, 107, 58], d: [31, 77, 43] },      // invierno: pino con nieve
 };
 const BARK = { t: [107, 74, 42], w: [232, 228, 218], k: [58, 53, 48], o: [24, 32, 24] };
 // Agua de lo profundo a la orilla: #132c58 #1e4a8a #347cbe #56b0d6
@@ -138,7 +141,7 @@ export class TerrainRenderer {
       }
     }
     for (const [tx, ty, [shape, leaves]] of trees) {
-      const g = TREES[shape], w = g[0].length, h = g.length, pal = LEAVES[leaves];
+      const g = TREES[shape], w = g[0].length, h = g.length, pal = LEAVES[seasonLeaves(leaves, grid.season ?? 0, hash(tx, ty, seed + 5))];
       const bx = tx * T + 3 + Math.round((hash(tx, ty, seed + 13) - 0.5) * 3) - (w >> 1), top = ty * T + 6 - h;
       for (let y = 0; y < h; y++) for (let x = 0; x < g[y].length; x++) {
         const ch = g[y][x];

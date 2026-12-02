@@ -1,4 +1,5 @@
 import { TICKS_PER_DAY } from '../core/time.js';
+import { seasonIndex } from './seasons.js';
 import { lifeStage } from '../entities/spawn.js';
 import { temperOf } from './society.js';
 import { nameOf } from './family.js';
@@ -62,7 +63,7 @@ export function stressSystem(w, village, rng, tick) {
     if (brain?.asleep) {
       const inBed = (job?.type === 'Rest' || job?.type === 'SickBed') && job.going;
       if (inBed) rate -= 0.3;
-      else if (job?.type === 'Rest') { rate += 0.45; why.push('duerme en el suelo'); }
+      else if (job?.type === 'Rest') { const cold = seasonIndex(tick) === 3; rate += cold ? 0.9 : 0.45; why.push(cold ? 'duerme a la intemperie en pleno invierno' : 'duerme en el suelo'); }
     }
     const grief = w.get(e, 'Grief');
     if (grief) { rate += grief.rel === 'pareja' || grief.rel === 'padre' ? 0.5 : 0.3; why.push(`perdió a ${grief.of}`); }
