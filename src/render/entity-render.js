@@ -15,9 +15,9 @@ const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
 
 const HUT_ART = { 1: 'hut', 2: 'house', 3: 'stonehouse' };
 const TICKS_HALF_DAY = 1200;
-const PLAN_ART = { 4: 'hut', 5: 'barracks', 6: 'mill', 7: 'smithy', 8: 'dock', 9: 'healer' };
+const PLAN_ART = { 4: 'hut', 5: 'barracks', 6: 'mill', 7: 'smithy', 8: 'dock', 9: 'healer', 12: 'storage' };
 const PIXEL = TILE / 8;
-const BUILDINGS = new Set(['barracks', 'smithy', 'mill', 'healer', 'storage']);
+const BUILDINGS = new Set(['barracks', 'smithy', 'mill', 'healer', 'storage', 'granary']);
 // Copia achicada píxel a píxel (vecino más cercano), para dibujar crías y animales chicos con el mismo tamaño de píxel.
 const shrunk = new WeakMap();
 function pixelScale(src, f) {

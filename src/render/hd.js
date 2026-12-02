@@ -258,6 +258,17 @@ export function buildingFrame(kind, color = '#d23a4a') {
       R(26, 20, 12, 8, '#efe2c4'); R(31, 21, 2, 6, '#d23a4a'); R(29, 23, 6, 2, '#d23a4a');      // cartel con cruz
       for (const hx of [2, 6, 54, 58]) { R(hx, 54, 3, 4, '#3e7a2e'); R(hx, 53, 1, 1, hx % 4 ? '#c890e0' : '#f2d27a'); R(hx + 2, 52, 1, 1, '#8fd45f'); }   // hierbas
       R(4, 58, 56, 3, '#6e5a3a');
+    } else if (kind === 'granary') {                                          // granero: casa de troncos sobre pilotes de piedra (contra la humedad y los ratones), bolsas y canastas
+      for (const px of [10, 22, 40, 52]) { R(px, 50, 4, 8, '#8e939c'); R(px - 1, 49, 6, 2, '#6e737c'); }    // pilotes con tapa
+      R(8, 28, 48, 21, '#b07a44'); for (let j = 30; j < 49; j += 3) R(8, j, 48, 1, '#8a5a2b');
+      R(8, 28, 3, 21, woodD); R(53, 28, 3, 21, woodD);
+      R(27, 34, 10, 15, ink); R(28, 35, 8, 14, '#6e4826'); R(31, 35, 2, 14, ink);
+      R(26, 49, 12, 2, woodD); R(28, 51, 8, 2, woodD); R(30, 53, 4, 2, woodD);      // escalerita
+      roofRows(R, 0, 8, 20, 10, 2.6, ['#e2c060', '#b8923a']); R(4, 27, 56, 3, '#b8923a');   // techo de paja
+      R(30, 16, 4, 4, ink);
+      R(2, 52, 7, 6, '#c9a55a'); R(3, 50, 5, 2, '#b8923a'); R(55, 52, 7, 6, '#c9a55a'); R(56, 50, 5, 2, '#b8923a');
+      R(14, 54, 6, 4, '#8a5a2b'); R(14, 53, 6, 1, '#d23a4a'); R(44, 54, 6, 4, '#8a5a2b'); R(44, 53, 6, 1, '#5a8a3c');   // canastas con bayas y verdura
+      R(4, 58, 56, 3, '#6e5a3a');
     } else if (kind === 'storage') {                                          // almacén: granero de tablas rojizas, portón en cruz, cajones y bolsas
       R(8, 30, 48, 28, '#9c4a32'); for (let i = 10; i < 56; i += 4) R(i, 30, 1, 28, '#7a3624');
       R(22, 38, 20, 20, '#efe2c4'); R(24, 40, 16, 18, '#7a3624');

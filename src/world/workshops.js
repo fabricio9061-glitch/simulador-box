@@ -1,4 +1,4 @@
-import { BUILD, placePlan, bigKind } from './build.js';
+import { BUILD, placePlan } from './build.js';
 import { hutSite } from './housing.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -9,6 +9,7 @@ export const WORKSHOPS = {
   [BUILD.MILL]: { kind: 'mill', name: 'Molino', key: 'mill' },
   [BUILD.SMITHY]: { kind: 'smithy', name: 'Herrería', key: 'smithy' },
   [BUILD.HEALER]: { kind: 'healer', name: 'Casa de sanación', key: 'healer', list: 'healers' },
+  [BUILD.GRANARY]: { kind: 'granary', name: 'Granero', key: 'granary' },
 };
 export const RECIPES = {
   bread: { at: 'mill', label: 'Moliendo trigo', cost: { wheat: 3 }, out: { bread: 2 }, ticks: 120 },
@@ -73,8 +74,28 @@ export function workshopSystem(w, grid, village, tick) {
   }
   const want = !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY
-    : !has(w, village.healer) && !pending(BUILD.HEALER) && (village.huts.length >= 4 || [...w.query('Sick')].length > 0) ? BUILD.HEALER : 0;
-  if (!want || grid.planList.some(i => bigKind(grid.plan[i]) && grid.planOwner[i] === (village.id ?? 0))) return;
+    : !has(w, village.healer) && !pending(BUILD.HEALER) && (village.huts.length >= 4 || [...w.query('Sick')].length > 0) ? BUILD.HEALER
+    : !has(w, village.granary) && !pending(BUILD.GRANARY) && village.huts.length >= 5 && (village.spoiled ?? 0) >= 10 ? BUILD.GRANARY : 0;   // granero cuando ya se perdió comida
+  if (!want || grid.planList.some(i => WORKSHOPS[grid.plan[i]] && grid.planOwner[i] === (village.id ?? 0))) return;   // un taller a la vez (las chozas pendientes no lo frenan)
   const site = hutSite(grid, village.center);
-  if (site && placePlan(grid, site[0], site[1], want, village.id ?? 0)) (village.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: `El líder ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación' }[want]}` });
+  if (site && placePlan(grid, site[0], site[1], want, village.id ?? 0)) (village.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: `El líder ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación', [BUILD.GRANARY]: 'un granero para que no se eche a perder la comida' }[want]}` });
+}
+
+// Comida que se echa a perder: una vez por día se pierde una parte de lo guardado en el almacén.
+// El pescado, la carne y la leche duran poco; las bayas y los huevos algo más; el trigo, las semillas y el pan casi nada.
+// Con granero (fresco, seco y sin ratones) se pierde mucho menos.
+export const SPOIL = { fish: 0.2, meat: 0.15, milk: 0.25, berries: 0.07, egg: 0.1, bread: 0.03 };
+const SPOIL_NAME = { fish: 'pescado', meat: 'carne', milk: 'leche', berries: 'bayas', egg: 'huevos', bread: 'pan' };
+export function spoilSystem(w, village, tick) {
+  if (!village || tick % 2400 || village.storage == null) return null;
+  const inv = w.get(village.storage, 'Inventory'); if (!inv) return null;
+  const keep = has(w, village.granary) ? 0.3 : 1, acc = (village.spoilAcc ??= {}), lost = [];
+  for (const [item, rate] of Object.entries(SPOIL)) {
+    const n = inv.items[item] ?? 0; if (!n) continue;
+    acc[item] = (acc[item] ?? 0) + n * rate * keep;
+    const k = Math.min(n, Math.floor(acc[item])); acc[item] -= k;
+    if (k > 0) { inv.items[item] = n - k; lost.push(`${k} de ${SPOIL_NAME[item]}`); village.spoiled = (village.spoiled ?? 0) + k; }
+  }
+  const total = lost.reduce((a, t) => a + parseInt(t, 10), 0);
+  return total >= 6 ? `Se echaron a perder ${lost.join(', ')} en el almacén` : null;
 }

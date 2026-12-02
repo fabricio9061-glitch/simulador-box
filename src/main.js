@@ -28,7 +28,7 @@ import { treeSystem, plantTrees } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
 import { societySystem, temperLabel } from './world/society.js';
-import { workshopSystem } from './world/workshops.js';
+import { workshopSystem, spoilSystem } from './world/workshops.js';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { memorialSystem, killedBy } from './world/memorial.js';
 import { diseaseSystem, healerSystem, sickLabel } from './world/disease.js';
@@ -302,6 +302,8 @@ function villageSystems(tick, towns) {
     societySystem(sw, v, tick);
     militarySystem(sw, grid, v, tick);
     workshopSystem(sw, grid, v, tick);
+    const spoil = spoilSystem(sw, v, tick);                       // la comida guardada se echa a perder de a poco
+    if (spoil) (v.log ??= []).push({ day: clock.day, text: spoil });
     tasksSystem(sw, grid, v, tick);
     const pen = planPens(sw, grid, v, tick, (popByVillage[v.id ?? 0] ?? 0));
     if (pen) (v.log ??= []).push({ day: clock.day, text: pen });
@@ -832,5 +834,5 @@ function start(saved) {
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 61;
+export const VERSION = 62;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
