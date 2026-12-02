@@ -2,7 +2,10 @@ import { TILE } from './terrain-render.js';
 import { KINDS } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
-import { floaters, particles } from '../core/fx.js';
+import { floaters, particles, burst } from '../core/fx.js';
+import { HD_Z, villagerFrame, houseFrame, fireFrame, treeFrame, stumpFrame, saplingFrame } from './hd.js';
+import { treeKind } from '../world/trees.js';
+import { hash } from '../core/rng.js';
 import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -37,11 +40,21 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     }
   }
   const list = [...w.query('Position', 'Species'), ...w.query('Position', 'Structure'), ...w.query('Position', 'Boat')];
-  list.sort((a, b) => w.get(a, 'Position').y - w.get(b, 'Position').y);       // los de abajo tapan a los de arriba
+  if (grid && cam.z >= HD_Z) treeItems(grid, cam, vw, vh, list);              // de cerca, los árboles se ordenan con todo lo demás
+  const yOf = e => (typeof e === 'object' ? e.y : w.get(e, 'Position').y);
+  list.sort((a, b) => yOf(a) - yOf(b));                                       // los de abajo tapan a los de arriba
   for (const e of list) {
+    if (typeof e === 'object') { drawTree(ctx, cam, e); continue; }
     const p = w.get(e, 'Position'), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected); continue; }
     if (st?.kind === 'pile') { drawPile(ctx, cam, p, storeOf(w), e === selected); continue; }
+    if (st?.kind === 'hut' && cam.z >= HD_Z) {                               // casa grande 64x64
+      const S = 3.6 * TILE * cam.z / 64, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.9) * TILE * cam.z;
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath(); ctx.moveTo(cx - 26 * S, by - 4 * S); ctx.lineTo(cx + 28 * S, by - 4 * S); ctx.lineTo(cx + 36 * S, by + 4 * S); ctx.lineTo(cx - 18 * S, by + 4 * S); ctx.fill();
+      ctx.drawImage(outlined(houseFrame(st.level ?? 1), e === selected ? PICK : INK), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
+      continue;
+    }
     if (st) {                                                                 // choza o almacén
       const s = PIXEL * cam.z * (st.kind === 'dock' ? 1.1 : st.kind === 'memorial' ? 1.2 : 1.6), img = outlined(structureFrame(st.kind === 'hut' ? HUT_ART[st.level ?? 1] : st.kind), e === selected ? PICK : INK);
       const cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
@@ -50,25 +63,28 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       ctx.moveTo(cx - 6 * s, by - 2 * s); ctx.lineTo(cx + 7 * s, by - 2 * s); ctx.lineTo(cx + 10 * s, by + 1.5 * s); ctx.lineTo(cx - 3 * s, by + 1.5 * s);
       ctx.fill();
       ctx.drawImage(img, cx - 9 * s, by - 11 * s, 18 * s, 14 * s);
+      if (st.kind === 'camp') drawFire(ctx, p, cx - 4.5 * s, by - 1.2 * s, s * 13 / 32, timeMs, e);
       continue;
     }
     const species = w.get(e, 'Species').id, sex = w.get(e, 'Sex')?.sex ?? 'F';
     const g = w.get(e, 'Genes'), carcass = w.get(e, 'Carcass'), brain = w.get(e, 'Brain'), mover = w.get(e, 'Mover');
     const young = w.has(e, 'Age') && lifeStage(w, e) === 'young';
-    const scale = PIXEL * cam.z * (g?.size ?? 1) * (young ? 0.65 : 1) * (SPECIES[species].scale ?? 1);
+    const hd = species === 'human' && cam.z >= HD_Z;                          // de cerca: aldeano 32x32
+    const scale = PIXEL * cam.z * (g?.size ?? 1) * (young ? 0.65 : 1) * (SPECIES[species].scale ?? 1) * (hd ? 0.5 : 1);
     const phase = (e * 977) % 3000;                                           // cada animal con su propio ritmo
-    let pose = 'stand', blink = false, bob = 0;
+    let pose = 'stand', blink = false, bob = 0, frame = 0;
     if (carcass) pose = 'dead';
     else if (brain?.asleep) pose = 'lie';
     else if (mover?.path.length) {
       const period = mover.run ? 120 : 220;
       const f = Math.floor((timeMs + phase) / period) % 4;                    // ciclo: A, quieto, B, quieto
       pose = f === 0 ? 'stepA' : f === 2 ? 'stepB' : 'stand';
-      bob = f % 2 ? 0 : -1;
+      bob = hd ? 0 : f % 2 ? 0 : -1; frame = f === 0 ? 1 : f === 2 ? 3 : 0;
     } else blink = (timeMs + phase) % 3200 < 140;                             // parpadeo
-    const img = spriteFrame(species, sex, g ?? { color: '#999999' }, pose, blink);
+    const img = hd ? humanHD(p, g, sex, mover, brain, pose, frame, blink, timeMs + phase, grid?.w) : spriteFrame(species, sex, g ?? { color: '#999999' }, pose, blink);
     const cx = cam.x + p.x * TILE * cam.z, by = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z;
-    const dw = SPRITE_W * scale, dh = SPRITE_H * scale;
+    const dw = (hd ? 32 : SPRITE_W) * scale, dh = (hd ? 32 : SPRITE_H) * scale;
+    const u = hd ? scale * 2 : scale, headTop = hd ? by - dh + 3 * scale : by - dh;   // medida para casco y corona
     ctx.fillStyle = 'rgba(0,0,0,0.25)';                                       // sombra, corrida hacia el sureste
     ctx.beginPath(); ctx.ellipse(cx + scale, by + scale * 0.6, dw * 0.38, dh * 0.1, 0, 0, Math.PI * 2); ctx.fill();
     if (carcass) { ctx.fillStyle = 'rgba(122,32,26,0.55)'; ctx.beginPath(); ctx.ellipse(cx, by, dw * 0.3, dh * 0.08, 0, 0, Math.PI * 2); ctx.fill(); }
@@ -87,9 +103,9 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     }
     const sol = w.get(e, 'Soldier');
     if (sol && !carcass && pose !== 'lie') {                                // soldado: casco y arma al costado
-      const f = p.face < 0 ? -1 : 1, hx = cx - 3 * scale, hy = by - dh - 0.6 * scale + bob * scale;
-      ctx.fillStyle = INK; ctx.fillRect(hx - 0.5 * scale, hy - 0.5 * scale, 7 * scale, 2.5 * scale);
-      ctx.fillStyle = '#9ea3ad'; ctx.fillRect(hx, hy, 6 * scale, 1.5 * scale);
+      const f = p.face < 0 ? -1 : 1, hx = cx - (hd ? 3.5 : 3) * u, hy = headTop - 0.6 * u + bob * scale, hw = hd ? 7 : 6;
+      ctx.fillStyle = INK; ctx.fillRect(hx - 0.5 * u, hy - 0.5 * u, (hw + 1) * u, 2.5 * u);
+      ctx.fillStyle = '#9ea3ad'; ctx.fillRect(hx, hy, hw * u, 1.5 * u);
       if (sol.weapon) {
         const wx = cx + f * dw * 0.38, top = by - dh * (sol.weapon === 'lanza' ? 1.15 : 0.8);
         ctx.fillStyle = sol.weapon === 'lanza' ? '#7a5230' : '#c4c8cf'; ctx.fillRect(wx, top, scale, by - top - dh * 0.25);
@@ -99,10 +115,10 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       }
     }
     if (w.has(e, 'Leader') && !carcass) {                                    // corona del líder
-      const kx = cx - 2 * scale, ky = by - dh - (pose === 'lie' ? -dh * 0.4 : 2.6 * scale) + bob * scale;
-      ctx.fillStyle = INK; ctx.fillRect(kx - scale * 0.5, ky - scale * 0.5, scale * 5, scale * 2.5);
-      ctx.fillStyle = '#f2c94c'; ctx.fillRect(kx, ky + scale, scale * 4, scale);
-      ctx.fillRect(kx, ky, scale, scale); ctx.fillRect(kx + 1.5 * scale, ky, scale, scale); ctx.fillRect(kx + 3 * scale, ky, scale, scale);
+      const kx = cx - 2 * u, ky = headTop - (pose === 'lie' ? -dh * 0.4 : 2.6 * u) + bob * scale;
+      ctx.fillStyle = INK; ctx.fillRect(kx - u * 0.5, ky - u * 0.5, u * 5, u * 2.5);
+      ctx.fillStyle = '#f2c94c'; ctx.fillRect(kx, ky + u, u * 4, u);
+      ctx.fillRect(kx, ky, u, u); ctx.fillRect(kx + 1.5 * u, ky, u, u); ctx.fillRect(kx + 3 * u, ky, u, u);
     }
     if (brain?.asleep && cam.z > 1) {                                         // Zz flotando
       const t = ((timeMs + phase) % 2000) / 2000;
@@ -114,6 +130,56 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   }
 }
 
+// Fogata animada: llamas de 4 cuadros, chispas y humo.
+const fireAt = new Map();
+function drawFire(ctx, p, x, bottom, S, t, e) {
+  const f = Math.floor(t / 140) % 4;
+  ctx.drawImage(outlined(fireFrame(f), '#3a1a10'), x - 17 * S, bottom - 32 * S, 34 * S, 34 * S);
+  if (t - (fireAt.get(e) ?? 0) > 260) { fireAt.set(e, t); burst(p.x - 0.55, p.y - 0.6, Math.random() < 0.6 ? 'ember' : 'smoke'); }
+}
+// Árboles visibles (más una franja, porque son altos), tocones y brotes, como elementos a ordenar por altura.
+function treeItems(grid, cam, vw, vh, list) {
+  const t = TILE * cam.z, now = grid.tickNow ?? 0;
+  const x0 = Math.max(0, Math.floor(-cam.x / t) - 2), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
+  const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 2), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 3);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    const i = ty * grid.w + tx;
+    if (grid.tree[i]) { const k = treeKind(grid.map, i); if (k) list.push({ x: tx, y: ty + 0.85, k }); continue; }
+    const until = grid.treeCutUntil[i];
+    if (!until || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i] || !treeKind(grid.map, i)) continue;
+    list.push({ x: tx, y: ty + 0.8, stump: until - now > 2 * 2400 ? 'stump' : 'sapling' });
+  }
+}
+function drawTree(ctx, cam, it) {
+  const S = TILE * cam.z / 16, jit = (hash(it.x, it.y | 0, 77) - 0.5) * 5 * S;
+  const cx = cam.x + (it.x + 0.5) * TILE * cam.z + jit, bottom = cam.y + (it.y + 0.15) * TILE * cam.z;
+  if (it.stump) {
+    const img = outlined(it.stump === 'stump' ? stumpFrame() : saplingFrame(), INK);
+    ctx.drawImage(img, cx - 17 * S, bottom - 16 * S, 34 * S, 18 * S); return;
+  }
+  const [shape, leaves] = it.k, wide = shape === 'acacia' ? 1.2 : 1;
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath(); ctx.ellipse(cx + 3 * S, bottom - 1.5 * S, 11 * S * wide, 3.5 * S, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.drawImage(outlined(treeFrame(shape, leaves), INK), cx - 17 * S * wide, bottom - 48 * S, 34 * S * wide, 50 * S);
+}
+// Aldeano 32x32: mira hacia donde camina (4 direcciones) y anima el trabajo (talar, picar, martillar).
+const ACT = { Chop: 'chop', Mine: 'pick', Build: 'hammer', Upgrade: 'hammer', Craft: 'hammer' };
+function humanHD(p, g, sex, mover, brain, pose, frame, blink, t, W) {
+  const look = g ?? { color: '#4f8a3c' };
+  if (pose === 'lie' || pose === 'dead') return villagerFrame(look, sex, 'side', 0, null, 0, pose);
+  const next = mover?.path[0];
+  if (next) {
+    const dx = next[0] + 0.5 - p.x, dy = next[1] + 0.5 - p.y;
+    if (Math.abs(dx) > 0.02 || Math.abs(dy) > 0.02) p.dir = Math.abs(dy) > Math.abs(dx) * 1.2 ? (dy > 0 ? 'down' : 'up') : 'side';
+  }
+  const job = brain?.job, act = !next && job ? ACT[job.type] : null;
+  if (act) {                                                     // trabajando: de costado, mirando a la obra
+    if (job.tile >= 0 && W) p.face = Math.sign((job.tile % W) + 0.5 - p.x) || p.face;
+    const ph = [0, 1, 2, 1][Math.floor(t / 170) % 4];
+    return villagerFrame(look, sex, 'side', 0, act, ph);
+  }
+  return villagerFrame(look, sex, p.dir ?? 'down', frame, null, 0, 'stand', blink);
+}
 // Inventario del almacén de la aldea (las zonas de acopio muestran lo que hay guardado).
 function storeOf(w) {
   for (const e of w.query('Structure', 'Inventory')) { const k = w.get(e, 'Structure').kind; if (k === 'storage' || k === 'camp') return w.get(e, 'Inventory'); }
@@ -180,10 +246,10 @@ export function drawParticles(ctx, cam, now) {
   for (let k = particles.length - 1; k >= 0; k--) {
     const q = particles[k], age = now - q.born;
     if (age >= q.life) { particles.splice(k, 1); continue; }
-    const s = age / 1000, g = q.drift ? 0.6 : 5;
-    const x = cam.x + (q.x + q.vx * s * (q.drift ? 0.5 : 1)) * t, y = cam.y + (q.y + q.vy * s + g * s * s) * t;
+    const s = age / 1000, g = q.g ?? (q.drift ? 0.6 : 5), slow = q.drift || q.g != null ? 0.4 : 1;
+    const x = cam.x + (q.x + q.vx * s * slow) * t, y = cam.y + (q.y + q.vy * s + g * s * s) * t, sz = px * (q.size ?? 1) * (q.g < 0 ? 1 + s : 1);
     ctx.globalAlpha = 1 - age / q.life;
-    ctx.fillStyle = q.color; ctx.fillRect(x, y, px, px);
+    ctx.fillStyle = q.color; ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
   }
   ctx.globalAlpha = 1;
 }
