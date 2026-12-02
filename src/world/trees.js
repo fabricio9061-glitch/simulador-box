@@ -23,6 +23,7 @@ export const treeKind = (map, i) => wildTreeKind(map, i);
 
 export const REGROW_DAYS = 8;
 export const SAPLING_TICKS = 2 * TICKS_PER_DAY;   // los últimos 2 días el tocón ya muestra un brote
+export const ROT_TICKS = (REGROW_DAYS - 3) * TICKS_PER_DAY;   // a los 3 días el tocón se pudre y queda tierra hasta que brota
 
 // Marca los árboles según el bioma; los talados siguen talados hasta que les toque crecer.
 export function plantTrees(grid) {
@@ -46,7 +47,7 @@ export function treeSystem(grid, tick) {
   for (let i = 0; i < grid.tree.length; i++) {
     const t = grid.treeCutUntil[i];
     if (!t) continue;
-    if (t > tick) { if (t - tick <= SAPLING_TICKS && t - tick > SAPLING_TICKS - 1200) grid.treeVersion++; continue; }   // asoma el brote
+    if (t > tick) { const r = t - tick; if ((r <= SAPLING_TICKS && r > SAPLING_TICKS - 1200) || (r <= ROT_TICKS && r > ROT_TICKS - 1200)) grid.treeVersion++; continue; }   // asoma el brote / se pudre el tocón
     if (grid.farm[i] || grid.built[i] || grid.plan[i]) continue;
     if (grid.pen?.[i] >= 0) { grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; continue; }   // dentro de un corral no vuelve a crecer
     grid.treeCutUntil[i] = 0;
@@ -67,7 +68,7 @@ export function stumpsIn(grid, v, tick) {
   for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(grid.h - 1, Math.ceil(cy + R)); y++)
     for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(W - 1, Math.ceil(cx + R)); x++) {
       const i = y * W + x;
-      if (grid.treeCutUntil[i] > tick && !grid.tree[i] && Math.hypot(x - cx, y - cy) <= R && !grid.built[i] && treeAt(grid, i)) out.push(i);
+      if (grid.treeCutUntil[i] - tick > ROT_TICKS && !grid.tree[i] && Math.hypot(x - cx, y - cy) <= R && !grid.built[i] && treeAt(grid, i)) out.push(i);
     }
   return out;
 }

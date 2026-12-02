@@ -20,7 +20,7 @@ export function initFarms(grid) {
 export function zoneFarm(grid, x, y) {
   if (!grid.passable(x, y)) return false;
   const i = y * grid.w + x;
-  if (grid.farm[i] !== FARM.NONE || grid.blocked?.[i]) return false;
+  if (grid.farm[i] !== FARM.NONE || grid.blocked?.[i] || grid.bush?.[i] || grid.tree?.[i]) return false;   // no sobre arbustos ni árboles
   grid.farm[i] = FARM.ZONED; grid.farmList.push(i);
   return true;
 }

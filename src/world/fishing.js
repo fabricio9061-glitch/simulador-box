@@ -17,10 +17,26 @@ export function initFish(grid) {
   grid.fish = new Uint8Array(n);
   for (let i = 0; i < n; i++) grid.fish[i] = FISH_MAX[grid.map.bio[i]] ?? 0;
 }
-// Cada medio día vuelve un pez a cada casilla de agua que no esté llena.
+// Mar: cada día vuelve un pez a cada casilla que no esté llena (el mar es enorme, se repone solo).
+// Lagos y estanques: tienen su propia población de peces (ver lakes.js), que se agota si se pesca de más.
 export function fishSystem(grid, tick) {
-  if (tick % 1200 || !grid.fish) return;
-  for (let i = 0; i < grid.fish.length; i++) { const m = FISH_MAX[grid.map.bio[i]] ?? 0; if (grid.fish[i] < m) grid.fish[i]++; else if (grid.fish[i] > m) grid.fish[i] = m; }
+  if (tick % 2400 || !grid.fish) return;
+  for (let i = 0; i < grid.fish.length; i++) {
+    const L = lakeAt(grid, i); if (L && !L.sea) continue;
+    const m = FISH_MAX[grid.map.bio[i]] ?? 0; if (grid.fish[i] < m) grid.fish[i]++; else if (grid.fish[i] > m) grid.fish[i] = m;
+  }
+}
+// ¿Cuántos peces se pueden sacar de esta casilla? En un lago, los que le queden al lago (y que haya agua ahí).
+export function fishAt(grid, i) {
+  const L = lakeAt(grid, i);
+  if (L && !L.sea) return grid.lakeWet?.[i] ? Math.min(4, L.fish ?? 0) : 0;
+  return grid.fish[i];
+}
+// Saca hasta k peces; devuelve cuántos sacó.
+export function takeFish(grid, i, k) {
+  const L = lakeAt(grid, i);
+  if (L && !L.sea) { const n = Math.min(k, Math.floor(L.fish ?? 0)); L.fish -= n; return n; }
+  const n = Math.min(k, grid.fish[i]); grid.fish[i] -= n; return n;
 }
 
 const isWater = (grid, x, y, kinds) => grid.inside(x, y) && kinds.includes(grid.map.bio[y * grid.w + x]);
@@ -35,7 +51,7 @@ export function shoreSpot(grid, x, y, r = 22) {
   let best = null, bd = Infinity;
   for (let ty = Math.max(1, y - r); ty <= Math.min(grid.h - 2, y + r); ty++) for (let tx = Math.max(1, x - r); tx <= Math.min(grid.w - 2, x + r); tx++) {
     const i = ty * grid.w + tx;
-    if (grid.map.bio[i] !== B.shallow || grid.fish[i] < 1) continue;
+    if (grid.map.bio[i] !== B.shallow || fishAt(grid, i) < 1) continue;
     const d = Math.hypot(tx - x, ty - y);
     if (d >= bd) continue;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (grid.passable(tx + dx, ty + dy)) { best = { water: [tx, ty], land: [tx + dx, ty + dy] }; bd = d; break; }
@@ -101,7 +117,7 @@ export function seaSpot(grid, boat, rng) {
   for (let k = 0; k < 30; k++) {
     const a = rng() * Math.PI * 2, r = def.range * (0.4 + rng() * 0.6);
     const x = Math.round(hx + Math.cos(a) * r), y = Math.round(hy + Math.sin(a) * r);
-    if (!isWater(grid, x, y, def.water) || grid.fish[y * grid.w + x] < 2) continue;
+    if (!isWater(grid, x, y, def.water) || fishAt(grid, y * grid.w + x) < 2) continue;
     const path = findPath(nav, hx, hy, x, y, { maxNodes: 5000 });
     if (path) return { at: [x, y], path };
   }
@@ -128,12 +144,22 @@ export function seaRoute(grid, from, to, kind = 'cargo') {
 }
 
 // Lugar para un muelle cerca del centro de la aldea (para la aldea que construye sola).
+// ¿Hay casas, talleres o campos a menos de 2 casillas? El muelle necesita la orilla despejada.
+function crowded(grid, x, y) {
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    if (!grid.inside(x + dx, y + dy)) continue;
+    const i = (y + dy) * grid.w + x + dx;
+    if (grid.blocked[i] || (grid.built[i] && grid.built[i] !== 10) || grid.farm[i]) return true;
+  }
+  return false;
+}
 export function dockSite(grid, [cx, cy], r = 26, sea = false) {
   let best = null, bd = Infinity;
   for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
     if (!grid.inside(x, y) || !canDock(grid, x, y) || (sea && !onSea(grid, x, y))) continue;
     const d = Math.hypot(x - cx, y - cy);
-    if (d < bd && findPath(grid, cx, cy, x, y, { adjacent: true, maxNodes: 3000 })) { bd = d; best = [x, y]; }
+    if (d < 7 || d >= bd || crowded(grid, x, y)) continue;                // no pegado al castillo ni a las casas
+    if (findPath(grid, cx, cy, x, y, { adjacent: true, maxNodes: 3000 })) { bd = d; best = [x, y]; }
   }
   return best;
 }

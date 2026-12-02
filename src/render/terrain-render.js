@@ -1,7 +1,7 @@
 import { hash } from '../core/rng.js';
 import { seasonLeaves } from '../world/seasons.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
-import { treeAt, SAPLING_TICKS } from '../world/trees.js';
+import { treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
 
 export const TILE = 6;   // píxeles por casilla
 // Árboles más grandes que una casilla (se dibujan encima, ordenados de arriba abajo).
@@ -171,6 +171,7 @@ export class TerrainRenderer {
       const until = grid.treeCutUntil[i];
       if (!until || grid.tree[i] || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i] || !treeAt(grid, i)) continue;
       const tx = i % W, ty = (i / W) | 0, bx = tx * T + 2 + Math.round((hash(tx, ty, seed + 13) - 0.5) * 3), by = ty * T + 3;
+      if (until - now > SAPLING_TICKS && until - now <= ROT_TICKS) continue;   // tocón podrido: tierra
       if (until - now <= SAPLING_TICKS) {                       // brote: tallito con dos hojas
         put(bx + 1, by, [99, 179, 74]); put(bx, by + 1, [63, 138, 52]); put(bx + 2, by + 1, [63, 138, 52]); put(bx + 1, by + 1, [94, 61, 34]); put(bx + 1, by + 2, [94, 61, 34]);
       } else {                                                  // tocón: anillo claro arriba, corteza abajo

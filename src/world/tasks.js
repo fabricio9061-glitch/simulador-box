@@ -55,7 +55,8 @@ export function tasksSystem(w, grid, v, tick) {
     adults.push(e);
   }
   const people = [...w.query('Person')].length;
-  v.lowFood = foodIn(v.storage != null ? w.get(v.storage, 'Inventory') : null) < people * ((grid.season ?? 0) === 2 ? 14 : 6);   // poca comida: todos ayudan a juntar
+  const food = foodIn(v.storage != null ? w.get(v.storage, 'Inventory') : null), autumn = (grid.season ?? 0) === 2;
+  v.lowFood = food < people * (autumn ? 8 : 4) ? (food < people * (autumn ? 4 : 2) ? 2 : 1) : 0;   // 1: poca comida (juntar no se descuida), 2: hambre (todos a juntar)
   if (!adults.length) return;
   const need = needs(w, grid, v), sum = Object.values(need).reduce((a, b) => a + b, 0) || 1;
   const quota = Object.fromEntries(Object.entries(need).map(([k, x]) => [k, x / sum * adults.length]));
@@ -77,7 +78,7 @@ export function tasksSystem(w, grid, v, tick) {
 const FOOD_JOBS = new Set(['Forage', 'HuntGame', 'FishShore', 'FishBoat', 'Farm']);
 export function applyTask(o, task, lowFood = false) {
   const t = TASKS[task];
-  if (lowFood && !(t?.jobs ?? []).some(k => FOOD_JOBS.has(k))) {   // falta comida: constructores, leñadores y demás dejan lo suyo y salen a juntar
+  if (lowFood === 2 && !(t?.jobs ?? []).some(k => FOOD_JOBS.has(k))) {   // hambre: constructores, leñadores y demás dejan lo suyo y salen a juntar
     for (const k of FOOD_JOBS) if (o[k] && o[k] < 0.9) o[k] = o[k] * 1.3 + 0.06;
     return;
   }

@@ -49,7 +49,7 @@ function spacious(grid, x, y) {
   for (let dy = -SPREAD; dy <= SPREAD; dy++) for (let dx = -SPREAD; dx <= SPREAD; dx++) {
     if (!grid.inside(x + dx, y + dy)) continue;
     const i = (y + dy) * grid.w + x + dx;
-    if (grid.blocked[i] || bigKind(grid.plan[i])) return false;
+    if (grid.blocked[i] || bigKind(grid.plan[i]) || (grid.pen?.[i] ?? -1) >= 0 || grid.plan[i] === BUILD.FENCE || grid.built[i] === BUILD.FENCE) return false;   // tampoco dentro de un corral
   }
   return true;
 }
