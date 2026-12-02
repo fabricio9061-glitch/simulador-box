@@ -8,14 +8,14 @@ export class GameClock {
   speed = 1;
   #acc = 0;
 
-  // Devuelve cuántos ticks hay que simular para dtMs de tiempo real.
+  // Devuelve cuántos ticks hay que simular para dtMs de tiempo real. El reloj avanza de a uno con step().
   advance(dtMs) {
     this.#acc += Math.min(dtMs, 250) / 1000 * TICKS_PER_SECOND * this.speed;
     const n = Math.floor(this.#acc);
     this.#acc -= n;
-    this.tick += n;
     return n;
   }
+  step() { this.tick++; }
   get day() { return Math.floor(this.tick / TICKS_PER_DAY) + 1; }
   get dayFraction() { return (this.tick % TICKS_PER_DAY) / TICKS_PER_DAY; }   // 0 = medianoche
   get hour() { return this.dayFraction * 24; }
