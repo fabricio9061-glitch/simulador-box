@@ -4,7 +4,7 @@ import { tileOf } from '../senses.js';
 import { SPECIES } from '../../data/species.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { FARM, farmWork } from '../../world/farm.js';
-import { cutTree } from '../../world/trees.js';
+import { cutTree, plantSpot, plantTree, uprootStump } from '../../world/trees.js';
 import { penWithRoom, penOf } from '../../world/ranch.js';
 import { lifeStage, displayName } from '../../entities/spawn.js';
 import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
@@ -350,6 +350,44 @@ export const VILLAGER_JOBS = {
   }),
 
   Chop: gather('wood'),
+  // Arrancar un tocón dentro del pueblo y plantar un árbol nuevo afuera, donde no estorba.
+  Uproot: {
+    label: 'Arrancando un tocón',
+    start(ctx, e, job) {
+      const { w, grid, village } = ctx, [x, y] = posOf(w, e), res = (grid.stumpReserved ??= new Set());
+      let best = -1, bd = Infinity;
+      for (const i of village?.stumps ?? []) {
+        if (res.has(i) || !(grid.treeCutUntil[i] > ctx.tick) || grid.tree[i]) continue;
+        const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y);
+        if (d < bd) { bd = d; best = i; }
+      }
+      job.tile = best;
+      if (best < 0) { job.ok = false; return; }
+      res.add(best); job.phase = 'dig'; job.left = 45;
+      job.ok = goTo(ctx, e, best % grid.w, (best / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
+    },
+    step(ctx, e, job) {
+      const { grid } = ctx;
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const [mx, my] = tileMid(grid, job.tile);
+      if (job.phase === 'dig') {
+        if (job.left % 15 === 0) burst(mx, my, 'wood', ctx.rng);
+        if (--job.left > 0) return 'RUNNING';
+        uprootStump(grid, job.tile); grid.stumpReserved?.delete(job.tile);
+        put(ctx.w.get(e, 'Inventory'), 'wood', 1); plus(mx, my - 0.5, 1, 'wood');
+        const spot = ctx.village?.center ? plantSpot(grid, ctx.village, ctx.rng) : -1;
+        if (spot < 0) return 'DONE';
+        job.phase = 'plant'; job.tile = spot; job.left = 25; job.label = 'Plantando un árbol fuera del pueblo';
+        job.ok = goTo(ctx, e, spot % grid.w, (spot / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
+        return job.ok ? 'RUNNING' : 'DONE';
+      }
+      if (--job.left > 0) return 'RUNNING';
+      if (!grid.tree[job.tile] && !grid.treeCutUntil[job.tile] && !grid.built[job.tile] && !grid.plan[job.tile] && !grid.farm[job.tile]) { plantTree(grid, job.tile, ctx.tick, ctx.rng); burst(mx, my, 'leaf', ctx.rng); }
+      return 'DONE';
+    },
+    end(ctx, e, job) { if (job.phase === 'dig' && job.tile >= 0) ctx.grid.stumpReserved?.delete(job.tile); },
+  },
   Mine: gather('stone'),
   MineIron: gather('iron'),
   MineGold: gather('gold'),

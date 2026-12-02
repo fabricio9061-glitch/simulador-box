@@ -6,12 +6,13 @@ import { demand } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
+import { coreRadius, stumpsIn } from './trees.js';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm'] },
   herder: { name: 'Pastor', nameF: 'Pastora', jobs: ['Tame', 'Feed', 'Milk', 'Shear', 'CollectEgg', 'Butcher'] },
   builder: { name: 'Constructor', nameF: 'Constructora', jobs: ['Build', 'Upgrade'] },
-  logger: { name: 'Leñador', nameF: 'Leñadora', jobs: ['Chop'] },
+  logger: { name: 'Leñador', nameF: 'Leñadora', jobs: ['Chop', 'Uproot'] },
   miner: { name: 'Minero', nameF: 'Minera', jobs: ['Mine', 'MineIron', 'MineGold'] },
   fisher: { name: 'Pescador', nameF: 'Pescadora', jobs: ['FishShore', 'FishBoat'] },
   gatherer: { name: 'Recolector', nameF: 'Recolectora', jobs: ['Forage', 'HuntGame'] },
@@ -46,6 +47,7 @@ function needs(w, grid, v) {
 
 export function tasksSystem(w, grid, v, tick) {
   if (tick % 200 || !v.center) return;
+  v.coreR = coreRadius(w, v); v.stumps = stumpsIn(grid, v, tick);   // tocones dentro del pueblo
   const adults = [];
   for (const e of w.query('Person', 'Brain')) {
     const b = w.get(e, 'Brain');
