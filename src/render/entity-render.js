@@ -411,7 +411,7 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
     } else if (kind === 11) {                                 // empalizada: troncos parados con punta y atalayas de madera
       const L = at(-1, 0), Rt = at(1, 0), U = at(0, -1), D = at(0, 1), n = L + Rt + U + D;
       const horiz = L || Rt, vert = U || D;
-      const tower = (horiz && vert) || n <= 1 || (horiz && !vert && tx % 6 === 0) || (vert && !horiz && ty % 6 === 0);
+      const tower = n <= 1 || (tx * 7 + ty * 13) % 9 === 0;          // atalayas salteadas (la muralla puede ser escalonada)
       if (vert && !horiz) {                                   // tramo norte-sur: se ven las puntas desde arriba
         const top = U ? -2 * u : 0;
         ctx.fillStyle = '#4a3020'; ctx.fillRect(x + 1.4 * u, y + top, 3.2 * u, t - top);
@@ -435,7 +435,7 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
     } else if (kind === 2) {                                  // muro: revoque crema, techo rojo y torres en esquinas y cada tanto
       const L = at(-1, 0), Rt = at(1, 0), U = at(0, -1), D = at(0, 1), n = L + Rt + U + D;
       const horiz = L || Rt, vert = U || D;
-      const tower = (horiz && vert) || n <= 1 || (horiz && !vert && tx % 5 === 0) || (vert && !horiz && ty % 5 === 0);
+      const tower = n <= 1 || (tx * 7 + ty * 13) % 7 === 0;          // torres salteadas a lo largo de la muralla
       if (vert && !horiz) {                                   // tramo norte-sur: se ve el techo rojo desde arriba
         const top = U ? -3 * u : -u;
         ctx.fillStyle = '#efe2c4'; ctx.fillRect(x + 0.8 * u, y + top, 4.4 * u, t - top + (D ? 0 : -0.4 * u));
