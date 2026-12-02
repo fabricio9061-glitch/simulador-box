@@ -7,6 +7,7 @@ import { FARM, farmWork } from '../../world/farm.js';
 import { cutTree } from '../../world/trees.js';
 import { penWithRoom, penOf } from '../../world/ranch.js';
 import { lifeStage } from '../../entities/spawn.js';
+import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, regrowTicks, finishPlan } from '../../world/build.js';
 
 export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22 };
@@ -281,6 +282,42 @@ export const VILLAGER_JOBS = {
       return 'DONE';
     },
     end(ctx, e, job) { if (job.tile >= 0 && ctx.grid.planReserved.get(job.tile) === e) ctx.grid.planReserved.delete(job.tile); },
+  },
+
+  // Mejorar una vivienda: traer del almacén lo que falta, entregarlo y trabajar en la obra.
+  Upgrade: {
+    label: 'Mejorando una casa',
+    start(ctx, e, job) {
+      const { w, grid } = ctx;
+      job.hut = grid.upgrading; job.st = w.get(e, 'Home')?.storage;
+      if (job.hut == null || !w.has(job.hut, 'Structure') || (grid.upgradeBy != null && grid.upgradeBy !== e)) { job.ok = false; return; }
+      grid.upgradeBy = e;
+      const missing = upgradeMissing(w.get(job.hut, 'Structure')), inv = w.get(e, 'Inventory');
+      job.phase = Object.entries(missing).some(([k, n]) => countOf(inv, k) < n) && job.st != null ? 'fetch' : 'go';
+      job.ok = goTo(ctx, e, ...posOf(w, job.phase === 'fetch' ? job.st : job.hut), { adjacent: true, maxNodes: 4000 });
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      const { w, grid } = ctx, st = w.get(job.hut, 'Structure');
+      if (!st?.upgrade) return 'DONE';
+      const lv = LEVELS[st.upgrade.to];
+      job.label = job.phase === 'fetch' ? `Buscando material para la ${lv.name.toLowerCase()}` : `Construyendo una ${lv.name.toLowerCase()}`;
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const inv = w.get(e, 'Inventory');
+      if (job.phase === 'fetch') {
+        for (const [k, n] of Object.entries(upgradeMissing(st))) put(inv, k, take(w.get(job.st, 'Inventory'), k, Math.max(0, n - countOf(inv, k))));
+        job.phase = 'go';
+        job.ok = goTo(ctx, e, ...posOf(w, job.hut), { adjacent: true, maxNodes: 4000 });
+        return 'RUNNING';
+      }
+      for (const [k, n] of Object.entries(upgradeMissing(st))) st.upgrade.have[k] = (st.upgrade.have[k] ?? 0) + take(inv, k, n);
+      grid.upgradeNeed = upgradeMissing(st);
+      if (Object.keys(grid.upgradeNeed).length) return 'FAIL';          // faltó material: que junten más
+      if (++st.upgrade.work < lv.ticks) return 'RUNNING';
+      finishUpgrade(w, grid, job.hut);
+      return 'DONE';
+    },
+    end(ctx, e) { if (ctx.grid.upgradeBy === e) ctx.grid.upgradeBy = null; },
   },
 
   // Arar, sembrar o cosechar una casilla de granja.

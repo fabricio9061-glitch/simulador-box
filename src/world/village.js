@@ -26,7 +26,7 @@ export function foundVillage(w, grid, rng) {
     if (!grid.passable(x, y) || !findPath(grid, cx, cy, x, y, { maxNodes: 300 })) continue;
     const hut = w.create();
     w.add(hut, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 });
-    w.add(hut, 'Structure', { kind: 'hut', name: 'Choza', beds: 2, owners: [] });
+    w.add(hut, 'Structure', { kind: 'hut', name: 'Choza', beds: 2, level: 1, owners: [] });
     huts.push(hut);
     grid.blocked[y * grid.w + x] = 1;
   }

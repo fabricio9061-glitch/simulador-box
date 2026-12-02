@@ -15,7 +15,7 @@ import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
 import { farmSystem, zoneFarm, FARM } from './world/farm.js';
 import { treeSystem, plantTrees } from './world/trees.js';
-import { housingSystem, canHut } from './world/housing.js';
+import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES } from './world/build.js';
 import { ranchSystem, penOf } from './world/ranch.js';
@@ -164,7 +164,11 @@ function showPanel() {
       const inv = world.get(selected, 'Inventory');
       el.innerHTML = `<h2>${st.name}</h2><p class="act">${countOf(inv, 'berries')} bayas · ${countOf(inv, 'wheat')} trigo · ${countOf(inv, 'milk')} leche · ${countOf(inv, 'meat')} carne</p><p>${countOf(inv, 'seeds')} semillas · ${countOf(inv, 'wood')} madera · ${countOf(inv, 'stone')} piedra · ${countOf(inv, 'hide')} cuero · ${countOf(inv, 'bones')} huesos</p><p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>`;
     }
-    else el.innerHTML = `<h2>${st.name}</h2><p class="act">${st.owners.length} habitantes · ${st.beds} camas</p><p>${st.owners.map(o => displayName(world, o)).join(', ') || 'Vacía'}</p>`;
+    else {
+      const up = st.upgrade, lv = up && LEVELS[up.to];
+      const upLine = up ? `<p class="act">Mejorando a ${lv.name.toLowerCase()} · ${Object.entries(lv.cost).map(([k, n]) => `${up.have[k] ?? 0}/${n} ${ITEM_NAMES[k]}`).join(', ')} · obra ${Math.round(up.work / lv.ticks * 100)}%</p>` : '';
+      el.innerHTML = `<h2>${st.name}</h2>${upLine}<p class="act">Nivel ${st.level ?? 1} · ${st.owners.length} habitantes · ${st.beds} camas de adulto</p><p>${st.owners.map(o => displayName(world, o)).join(', ') || 'Vacía'}</p>`;
+    }
     return;
   }
   const e = selected, sp = SPECIES[world.get(e, 'Species').id], carcass = world.get(e, 'Carcass');
