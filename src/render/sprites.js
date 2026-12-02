@@ -65,6 +65,37 @@ const BEAR_LEGS = {
   stepA: ['.fww.....fww....', 'f..ww...f..ww...', 'f..ww...f..ww...', 'K..KK...K..KK...'],
   stepB: ['.wwf.....wwf....', '.ww..f...ww..f..', '.ww..f...ww..f..', '.KK..K...KK..K..'],
 };
+// Oveja: L lana, W cara oscura. Gallina: H cresta, D pico, T cola.
+const SHEEP_BODY = [
+  '................',
+  '..........AWA...',
+  '...LLLLLLLWWWW..',
+  '.LLLLLLLLLWWEWN.',
+  'LLLLLLLLLLLWWWM.',
+  'LLLLLLLLLLLL....',
+  '.LLLLLLLLLLL....',
+  '..SSSSSSSSS.....',
+];
+const SHEEP_LEGS = {
+  stand: ['...fw.....fw....', '...fw.....fw....', '...fw.....fw....', '...KK.....KK....'],
+  stepA: ['...fw.....fw....', '..f..w...f..w...', '..f..w...f..w...', '..K..K...K..K...'],
+  stepB: ['...wf.....wf....', '..w..f...w..f...', '..w..f...w..f...', '..K..K...K..K...'],
+};
+const CHICKEN_BODY = [
+  '................',
+  '................',
+  '................',
+  '..........HH....',
+  '.........WWWW...',
+  '.........WEWWN..',
+  '...TT...WWWWD...',
+  '..TTWWWWWWWW....',
+];
+const CHICKEN_LEGS = {
+  stand: ['...TWWWWWWW.....', '....wwwwww......', '.....K..K.......', '....KK.KK.......'],
+  stepA: ['...TWWWWWWW.....', '....wwwwww......', '....K....K......', '...KK...KK......'],
+  stepB: ['...TWWWWWWW.....', '....wwwwww......', '......KK........', '.....KKKK.......'],
+};
 // Aldeano: R pelo, F piel, E ojo, C camisa, c camisa oscura (brazo), P pantalón, K zapato.
 const HUMAN_BODY = [
   '......RRR.......',
@@ -82,7 +113,7 @@ const HUMAN_LEGS = {
   stepB: ['......PPP.......', '......PP........', '......PP........', '......KK........'],
 };
 const SHAPES = { cow: { body: COW_BODY, legs: COW_LEGS }, wolf: { body: WOLF_BODY, legs: WOLF_LEGS }, fox: { body: WOLF_BODY, legs: WOLF_LEGS },
-  rabbit: { body: RABBIT_BODY, legs: RABBIT_LEGS }, bear: { body: BEAR_BODY, legs: BEAR_LEGS }, human: { body: HUMAN_BODY, legs: HUMAN_LEGS } };
+  rabbit: { body: RABBIT_BODY, legs: RABBIT_LEGS }, sheep: { body: SHEEP_BODY, legs: SHEEP_LEGS }, chicken: { body: CHICKEN_BODY, legs: CHICKEN_LEGS }, bear: { body: BEAR_BODY, legs: BEAR_LEGS }, human: { body: HUMAN_BODY, legs: HUMAN_LEGS } };
 
 const mix = (hex, to, t) => {
   const a = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), b = [1, 3, 5].map(i => parseInt(to.slice(i, i + 2), 16));
@@ -102,7 +133,8 @@ function rows(species, sex, pose, blink) {
   if (pose === 'dead') b = b.map(r => r.replace('E', 'x'));
   if (pose === 'lie' || pose === 'dead') {
     const ground = species === 'cow' || species === 'bear' ? '.wKwwwwwwKww....' : species === 'rabbit' ? '..wwKwwwKww.....' : '..wKwwwwwwKw....';   // patas dobladas
-    if (species === 'rabbit') return ['................', '................', '................', '................', ...b.slice(3), '..TWWWWWWWWW....', ground];
+    if (species === 'chicken') return ['................', '................', '................', '................', '................', ...b.slice(3), '...TWWWWWWW.....', '....wwwwww......'];
+    if (species === 'rabbit') return ['................', '................', '................', '................', '................', ...b.slice(3), '..TWWWWWWWWW....', ground];
     return ['................', '................', '................', ...b, ground];
   }
   let l = legs[pose].slice();
@@ -128,7 +160,9 @@ function palette(species, look) {
       C: look.color, c: mix(look.color, '#000000', 0.25), P: '#3b3b55', K: '#2a2020', w: 'rgba(0,0,0,0.18)' };
   }
   const color = look.color;
-  const cow = species === 'cow', darkEye = cow || species === 'rabbit' || species === 'bear';
+  const cow = species === 'cow', darkEye = cow || species === 'rabbit' || species === 'bear' || species === 'sheep' || species === 'chicken';
+  if (species === 'sheep') return { L: color, S: mix(color, '#000000', 0.15), W: '#3a3430', A: '#3a3430', E: '#f4f1ea', e: '#3a3430', x: '#5a2020', N: '#2a2422', M: '#4a4440', f: '#2e2a28', w: '#3a3430', K: '#1e1a18' };
+  if (species === 'chicken') return { W: color, w: mix(color, '#000000', 0.2), T: mix(color, '#000000', 0.35), H: '#d23a3a', E: '#1a1418', e: mix(color, '#000000', 0.4), x: '#5a2020', N: '#e8b23a', D: '#d23a3a', K: '#e8b23a' };
   return {
     W: color, L: mix(color, '#ffffff', 0.35), w: mix(color, '#000000', 0.28),
     S: cow ? '#4a4060' : mix(color, '#000000', 0.45), T: mix(color, '#000000', 0.2),

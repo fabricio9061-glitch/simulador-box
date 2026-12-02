@@ -13,7 +13,7 @@ export const KINDS = {
   [BUILD.HUT]: { name: 'Choza', art: 'una', item: 'wood', need: 6, ticks: 240 },
   [BUILD.BARRACKS]: { name: 'Cuartel', art: 'un', item: 'wood', need: 10, ticks: 360 },
 };
-export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos' };
+export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos' };
 
 // Recursos naturales: madera en bosques, piedra en colinas y montañas. Se agotan unos días tras usarlos.
 export const RESOURCES = {
@@ -30,7 +30,7 @@ export function initBuild(grid) {
   grid.planReserved = new Map();          // casilla -> aldeano que la construye
   grid.usedUntil = new Float32Array(n);   // tick en que vuelve a haber madera o piedra
   grid.buildVersion = 0;                  // cambia cada vez que se levanta o derriba algo (corrales)
-  grid.pens = []; grid.ranch = { hungry: [], milkable: [], cull: [], room: false };
+  grid.pens = []; grid.ranch = { hungry: [], milkable: [], shearable: [], eggs: [], chickens: 0, cull: [], room: false };
 }
 
 // Bloquea el paso: cercas y muros siempre; puertas solo a quien no sabe abrirlas.

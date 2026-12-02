@@ -61,6 +61,33 @@ export function conceive(w, mom, dad, tick) {
   w.add(mom, 'Pregnancy', { since: tick, dueAt: tick + sp.gestationDays * TICKS_PER_DAY, father: { ...w.get(dad, 'Genes') }, fatherId: dad });
 }
 
+// Huevo: entidad quieta en el nido. Fecundado, eclosiona a los hatchDays; si no, solo sirve de comida.
+export function layEgg(w, mom, tick, fertile, genes = null, father = null, k = 0) {
+  const p = w.get(mom, 'Position'), sp = SPECIES[w.get(mom, 'Species').id], egg = w.create();
+  w.add(egg, 'Position', { x: Math.floor(p.x) + 0.3 + (k % 3) * 0.2, y: Math.floor(p.y) + 0.55 + (k % 2) * 0.12, face: 1 });
+  w.add(egg, 'Egg', { fertile, laidAt: tick, hatchAt: tick + sp.hatchDays * TICKS_PER_DAY, genes, mother: mom, father, species: w.get(mom, 'Species').id,
+    penned: w.has(mom, 'Livestock') });
+  return egg;
+}
+
+// Eclosión: del huevo fecundado sale un pollito junto al nido (si estaba en el corral, ya es de la aldea).
+export function hatchSystem(ctx, stats) {
+  const { w, rng, tick } = ctx;
+  if (tick % 20) return;
+  for (const egg of [...w.query('Egg')]) {
+    const g = w.get(egg, 'Egg');
+    if (!g.fertile) { if (tick - g.laidAt > 4 * TICKS_PER_DAY) w.destroy(egg); continue; }     // se echa a perder
+    if (tick < g.hatchAt) continue;
+    const p = w.get(egg, 'Position');
+    const chick = spawnAnimal(w, rng, g.species, Math.floor(p.x), Math.floor(p.y), { ageFrac: 0, genes: g.genes, mother: w.has(g.mother, 'Health') ? g.mother : null });
+    w.get(chick, 'Family').father = g.father ?? null;
+    if (g.penned) w.add(chick, 'Livestock', { milk: 0, led: false });
+    if (w.has(g.mother, 'Family')) w.get(g.mother, 'Family').children++;
+    stats.births[g.species] = (stats.births[g.species] ?? 0) + 1;
+    w.destroy(egg);
+  }
+}
+
 // Partos: al cumplirse la gestación nacen las crías junto a la madre, con genes de ambos padres.
 export function reproductionSystem(ctx, stats) {
   const { w, rng, grid, tick } = ctx;
@@ -71,6 +98,11 @@ export function reproductionSystem(ctx, stats) {
     const id = w.get(mom, 'Species').id, sp = SPECIES[id], p = w.get(mom, 'Position');
     let n = sp.litter[0] + Math.floor(rng() * (sp.litter[1] - sp.litter[0] + 1));
     if (rng() < sp.twinChance) n++;
+    if (sp.eggs) {                                                           // las aves ponen huevos fecundados en un nido
+      for (let i = 0; i < n; i++) layEgg(w, mom, tick, true, inherit(w.get(mom, 'Genes'), preg.father, sp, rng), preg.fatherId, i);
+      w.remove(mom, 'Pregnancy'); rest(w, mom, tick, sp.gestationDays * sp.restAfterBirth);
+      continue;
+    }
     for (let i = 0; i < n; i++) {
       const x = Math.floor(p.x), y = Math.floor(p.y);                       // nace junto a la madre, nunca al otro lado del agua
       const baby = spawnAnimal(w, rng, id, x, y, { ageFrac: 0, genes: inherit(w.get(mom, 'Genes'), preg.father, sp, rng), mother: mom });
