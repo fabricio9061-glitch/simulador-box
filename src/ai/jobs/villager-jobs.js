@@ -692,7 +692,7 @@ export const VILLAGER_JOBS = {
           job.nextHit = tick + 12;
           const h = w.get(t, 'Health');
           const civil = w.has(t, 'Person') && !w.has(t, 'Soldier');
-          h.hp -= civil ? Math.min(attackOf(s), Math.max(0, h.hp - h.max * 0.3)) : attackOf(s); h.cause = 'soldados';   // a un civil lo echa, no lo mata
+          h.hp -= civil ? Math.min(attackOf(s), Math.max(0, h.hp - h.max * 0.3)) : attackOf(s) * (w.get(t, 'Brain')?.asleep ? 1.5 : 1); h.cause = 'soldados';   // un lobo dormido, sorprendido, recibe más   // a un civil lo echa, no lo mata
           if (civil && h.hp <= h.max * 0.3 + 0.01) { job.label = `Echó a ${nameOf(w, t)}`; return 'DONE'; }
           s.xp += 1;
           const foe = w.get(t, 'Soldier'), human = w.has(t, 'Person');

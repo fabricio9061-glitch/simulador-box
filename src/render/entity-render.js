@@ -171,11 +171,17 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
         else { px(2, 3.2, 1, 1.2, '#f2c94c'); px(1.4, 4.2, 1, 1, '#f2c94c'); }
       }
     }
-    if (brain?.asleep && cam.z > 1) {                                         // Zz flotando
-      const t = ((timeMs + phase) % 2000) / 2000;
-      ctx.globalAlpha = 1 - t; ctx.fillStyle = '#eef2ff';
-      ctx.font = `${Math.max(9, Math.round(5 * scale))}px "Pixelify Sans", sans-serif`;
-      ctx.fillText('z', cx + dw * 0.3 * (p.face < 0 ? -1 : 1), by - dh * 0.6 - t * 3 * scale);
+    if (brain?.asleep && cam.z > 1) {                                         // Zzz: tres letras que suben, crecen y se apagan
+      const deep = brain.hibernating || /profundo/.test(brain.job?.label ?? ''), side = p.face < 0 ? -1 : 1, period = deep ? 2800 : 2000;
+      for (let k = 0; k < 3; k++) {
+        const t = ((timeMs + phase + k * period / 3) % period) / period;
+        ctx.globalAlpha = Math.min(1, (1 - t) * 1.6);
+        const zu = TILE * cam.z / 6;                                           // tamaño según el zoom, no según el animal
+        ctx.font = `bold ${Math.max(9, Math.round((2.2 + t * 1.6) * zu * (deep ? 1.25 : 1)))}px "Pixelify Sans", sans-serif`;
+        const zx = cx + dw * 0.3 * side + side * t * 2.2 * zu + Math.sin(t * 6 + k) * zu * 0.4, zy = by - dh * 0.75 - t * 4 * zu;
+        ctx.fillStyle = '#1b1712'; ctx.fillText(deep ? 'Z' : 'z', zx + 1, zy + 1);
+        ctx.fillStyle = deep ? '#c9d7ff' : '#eef2ff'; ctx.fillText(deep ? 'Z' : 'z', zx, zy);
+      }
       ctx.globalAlpha = 1;
     }
   }
