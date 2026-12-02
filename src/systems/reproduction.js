@@ -4,6 +4,11 @@ import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { assignHome } from '../world/village.js';
 
+// Cantidad de fauna: los topes de cada especie están pensados para el mapa mediano; se multiplican por el tamaño
+// del mapa y por lo que elija el jugador (poca, normal, mucha).
+export const FAUNA = { mul: 1 };
+export const popCap = sp => sp.maxPop ? Math.max(2, Math.round(sp.maxPop * FAUNA.mul)) : Infinity;
+
 // ¿Puede este animal aparearse ahora? Adulto, sano, comido, sin embarazo ni descanso, y sin sobrepoblación.
 export function canBreed(w, e, tick) {
   if (!w.has(e, 'Health') || w.has(e, 'Pregnancy') || lifeStage(w, e) !== 'adult') return false;
@@ -11,7 +16,7 @@ export function canBreed(w, e, tick) {
   if (h.hp < h.max * 0.7 || n.hunger < 0.6 || n.energy < 0.3) return false;
   if ((w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
   if (crowded(w, e)) return false;
-  if (sp0(w, e).maxPop && population(w, w.get(e, 'Species').id, tick) >= sp0(w, e).maxPop) return false;   // tope de la isla
+  if (population(w, w.get(e, 'Species').id, tick) >= popCap(sp0(w, e))) return false;   // tope de la isla
   if (w.has(e, 'Person') && !roomForBaby(w, e, tick)) return false;      // aldeanos: sin casa ni cama libre, no hay bebé
   const sp = SPECIES[w.get(e, 'Species').id];
   return !sp.preyNeeded || preyAround(w, e, 25) >= sp.preyNeeded;   // los depredadores no crían si escasea la presa
