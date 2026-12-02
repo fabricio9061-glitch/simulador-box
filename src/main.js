@@ -20,6 +20,7 @@ import { familySystem, childrenOf, nameOf } from './world/family.js';
 import { societySystem, temperLabel } from './world/society.js';
 import { workshopSystem } from './world/workshops.js';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
+import { memorialSystem, killedBy } from './world/memorial.js';
 import { initFish, fishSystem, boatSystem, canDock, rescueStranded, BOATS } from './world/fishing.js';
 import { techSystem, isUnlocked, TECH } from './world/tech.js';
 import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
@@ -158,6 +159,7 @@ function simulate() {
   reproductionSystem(sim, stats);
   hatchSystem(sim, stats);
   deathSystem(world, tick, stats);
+  memorialSystem(world, grid, village, tick);
   if (tick % 300 === 0) stats.history.push({ cow: count('cow'), wolf: count('wolf'), human: count('human') });   // cada 3 horas de juego
   if (stats.history.length > 480) stats.history.shift();
 }
@@ -218,6 +220,7 @@ function showPanel() {
     else if (st.kind !== 'hut') {                                 // cuartel, molino, herrería
       const what = { barracks: 'Los soldados entrenan aquí y se hacen sus lanzas.', mill: 'Muele 3 de trigo y hace 2 panes: la comida que más llena.',
         smithy: 'Forja hachas y picos (talar y picar casi el doble de rápido) y las espadas de los soldados.',
+        memorial: `Aquí cayó ${st.of}, atacado por ${killedBy(st.cause)} el día ${st.day}. Su familia viene a llorarlo.`,
         pile: 'Los aldeanos dejan aquí lo que juntan si les queda más cerca que el almacén. Cuenta como parte del almacén. Se quita con Borrar.',
         dock: `Aquí se arman balsas (6 de madera) y botes de pesca (12 de madera y 2 de lana). ${boatsText()}` }[st.kind] ?? '';
       el.innerHTML = `<h2>${st.name}</h2><p>${what}</p>`;
@@ -384,6 +387,7 @@ window.addEventListener('keydown', e => {
   else if (e.key === '1') pick(1); else if (e.key === '2') pick(3); else if (e.key === '3') pick(10);
   else if (e.key === 'f' || e.key === 'F') fitView();
   else if (e.key === 'v' || e.key === 'V') focusVillage();
+  else if (e.key === 'h' || e.key === 'H') toggleMinimal();
   else if (e.key === 'Escape') { selected = null; showPanel(); }
 });
 
@@ -409,7 +413,7 @@ const tools = buildPanel($('toolbar'), {
   onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => brushSize, onBrush: v => { brushSize = v; },
   speeds: SPEEDS, speed: clock.speed, onSpeed: s => { clock.speed = s; },
   viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'view', onClick: () => fitView() }, { id: 'home', label: 'Aldea', icon: 'farm', onClick: () => focusVillage() },
-    { id: 'sum', label: 'Resumen', icon: 'speed', onClick: () => toggleSide('summary') }],
+    { id: 'sum', label: 'Resumen', icon: 'speed', onClick: () => toggleSide('summary') }, { id: 'min', label: 'Mínima', icon: 'view', onClick: () => toggleMinimal() }],
 });
 const radial = buildRadial($('radial'), { icons, onPick: id => tools.pick(id), onInspect: e => { selected = e; showPanel(); } });
 // Resumen y Mundo comparten el lado derecho: solo uno abierto a la vez.
@@ -483,7 +487,18 @@ $('go').onclick = () => { params.seed = parseInt($('seed').value, 10) || 0; rege
 $('seed').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
 $('rnd').onclick = () => { params.seed = Math.floor(Math.random() * 99999); syncUI(); regenerate(); };
 $('rnd').onpointerdown = e => e.stopPropagation();
-const ro = new ResizeObserver(() => { if (!map) return; resize(); fitView(); });
+let keepView = false;                                          // al cambiar de interfaz no se reencuadra el mapa
+const ro = new ResizeObserver(() => { if (!map) return; resize(); if (keepView) keepView = false; else fitView(); });
+// Interfaz mínima: solo el mundo, el reloj y este botón. La de gestión muestra todas las barras y paneles.
+function toggleMinimal() {
+  const on = document.body.classList.toggle('minimal');
+  keepView = true;
+  $('uiBtn').setAttribute('aria-pressed', on); $('uiBtn').textContent = on ? '▣' : '◱';
+  $('uiBtn').title = on ? 'Volver a la interfaz de gestión (H)' : 'Interfaz mínima: solo el mundo (H)';
+  try { localStorage.setItem('simuladorbox.minimal', on ? '1' : ''); } catch {}
+}
+$('uiBtn').onclick = toggleMinimal;
+try { if (localStorage.getItem('simuladorbox.minimal')) toggleMinimal(); } catch {}
 ro.observe(stage);
 
 // Conserva semilla y ajustes si la página se recarga en caliente.

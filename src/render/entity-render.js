@@ -43,7 +43,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected); continue; }
     if (st?.kind === 'pile') { drawPile(ctx, cam, p, storeOf(w), e === selected); continue; }
     if (st) {                                                                 // choza o almacén
-      const s = PIXEL * cam.z * (st.kind === 'dock' ? 1.1 : 1.6), img = outlined(structureFrame(st.kind === 'hut' ? HUT_ART[st.level ?? 1] : st.kind), e === selected ? PICK : INK);
+      const s = PIXEL * cam.z * (st.kind === 'dock' ? 1.1 : st.kind === 'memorial' ? 1.2 : 1.6), img = outlined(structureFrame(st.kind === 'hut' ? HUT_ART[st.level ?? 1] : st.kind), e === selected ? PICK : INK);
       const cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
       ctx.fillStyle = 'rgba(0,0,0,0.22)';                                     // sombra hacia el sureste
       ctx.beginPath();

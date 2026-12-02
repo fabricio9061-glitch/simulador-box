@@ -125,6 +125,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .tip{bottom:52px}
 
 /* menú radial (clic derecho) */
+.minimal .toolbar,.minimal #popbar,.minimal .zoom,.minimal .tip,.minimal #summary,.minimal #world{display:none!important}
+.minimal .top{opacity:.75}
 .toast{left:50%;top:14px;transform:translateX(-50%);padding:8px 16px;font:500 15px var(--px);color:var(--ink);animation:rise 160ms ease-out}
 #autoBtn{justify-content:center;border-color:var(--line);white-space:normal;text-align:center}
 .world .row>.btn{border-color:var(--line);min-height:32px;padding:5px 8px}
@@ -143,6 +145,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
   <header class="glass top">
     <h1>Simulador<b>Box</b></h1>
     <span id="clock">Día 1 · 06:00</span>
+    <button class="btn icon" id="uiBtn" aria-pressed="false" aria-label="Interfaz mínima" title="Interfaz mínima: solo el mundo (H)">◱</button>
   </header>
 
   <div class="glass pop" id="popbar">
