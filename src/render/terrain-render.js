@@ -13,7 +13,7 @@ const TREES = {
   palm: ['.oo...oo..', 'oLco.oLco.', '.ooLccdoo.', 'oLccccccdo', 'oco.ot.oco', '.o..ot..o.', '....ot....', '.....ot...', '.....ot...', '....ottto.'],
   bush: ['.occo.', 'oLccdo', 'occcdo', '.oddo.'],
 };
-const LEAVES = {
+export const LEAVES = {
   green: { L: [99, 179, 74], c: [63, 138, 52], d: [42, 97, 40] },
   autumn: { L: [242, 166, 90], c: [210, 120, 46], d: [156, 79, 34] },
   gold: { L: [236, 200, 92], c: [205, 160, 56], d: [150, 112, 40] },

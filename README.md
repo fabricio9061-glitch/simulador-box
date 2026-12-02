@@ -62,6 +62,7 @@ O con Node: `npx serve`.
 - Economía visible: al talar queda un tocón que a los 6 días echa un brote y a los 8 vuelve a ser árbol. Cada golpe de hacha o pico suelta astillas, las obras levantan polvo y la herrería chispas; lo que se junta aparece como texto flotante ("+3 madera", "+3 trigo", "¡Terminado!"). La herramienta Acopio marca zonas donde los aldeanos dejan la carga si les queda más cerca que el almacén (cuentan como parte del almacén y muestran troncos, piedras y bolsas según lo guardado); se quitan con Borrar.
 - Memorial: cuando un lobo, un oso o un zorro mata a un aldeano, la aldea levanta una lápida con su nombre donde cayó, y su familia va a llorarlo ahí mientras dura el duelo.
 - Interfaz mínima: el botón ◱ junto al reloj (o la tecla H, o Ver → Mínima) deja solo el mundo; se vuelve a la interfaz de gestión con el mismo botón. Se recuerda en este navegador.
+- Arte 32x32 de cerca: al acercar la cámara, los aldeanos pasan a sprites de 32x32 que miran en 4 direcciones y animan talar, picar y martillar; los árboles se vuelven grandes (roble, abedul, pino, acacia, palmera) con tocones y brotes, las casas se dibujan a 64x64 (choza, madera, piedra) y la fogata tiene llamas animadas, brasas y humo. De lejos se mantiene el arte chico, que es más liviano.
 - Inicio (panel del mundo): "Desde cero" (por defecto) empieza con un campamento (fogata y provisiones: 30 bayas, 10 semillas, 14 de madera) y seis aldeanos; vos trazás chozas, granjas, cercas y cuartel, y ellos juntan el material y construyen. Algunas obras se desbloquean: Puerta con una cerca terminada, Muro con 10 de piedra, Cuartel con 8 adultos (las fichas bloqueadas muestran un candado y qué falta). "Aldea fundada" es el modo anterior: chozas y granja listas, y la aldea traza sus propias obras.
 - Ovejas y gallinas: se doman y se llevan al corral como las vacas (la aldea prefiere la especie que menos tiene). Las ovejas dan lana cada 2 días (Esquilar). Las gallinas ponen un huevo por día en su nido; los huevos fecundados (si hay gallo) eclosionan a los 3 días. La aldea decide: con menos de 8 gallinas deja empollar los fecundados y solo junta los otros; con 8 o más, junta todos para comer. Los zorros cazan gallinas sueltas.
 - Fauna salvaje: conejos (comen pasto y crían rápido), zorros (de noche cazan conejos), osos (cazan vacas y conejos; con mucha hambre atacan aldeanos; hibernan 2 de cada 14 días) y lobos (vacas y conejos). Cada especie tiene un tope de población en la isla para que no colapse, y los aldeanos huyen de lobos y osos.
@@ -95,6 +96,7 @@ src/world/fishing.js       peces, muelle, barcos y navegación por agua
 src/core/fx.js             textos flotantes y partículas
 src/world/stockpile.js     zonas de acopio
 src/world/memorial.js      memoriales de los caídos
+src/render/hd.js           arte 32x32 (aldeanos, árboles, casas, fuego)
 src/core/save.js           guardar y cargar la partida (JSON, arreglos en base64)
 src/core/heap.js           cola de prioridad para A*
 src/world/grid.js          costo de paso por bioma y pasto por casilla

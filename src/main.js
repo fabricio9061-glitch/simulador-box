@@ -32,6 +32,7 @@ import { movementSystem } from './systems/movement.js';
 import { deathSystem } from './systems/death.js';
 import { TerrainRenderer, TILE } from './render/terrain-render.js';
 import { drawEntities, drawFloaters, drawParticles } from './render/entity-render.js';
+import { HD_Z } from './render/hd.js';
 import { Camera } from './render/camera.js';
 import { TOOLS, buildPanel, buildRadial } from './ui/tools.js';
 import { spriteFrame } from './render/sprites.js';
@@ -176,7 +177,7 @@ function draw() {
   const now = performance.now();
   renderer.drawWater(ctx, cam, now, dpr);
   if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
-  if (renderer.trees) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
+  if (renderer.trees && cam.z < HD_Z) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   drawEntities(ctx, world, cam, selected, now, grid);
   drawParticles(ctx, cam, now);
   drawFloaters(ctx, cam, now);
