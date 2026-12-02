@@ -21,6 +21,7 @@ import { societySystem, temperLabel } from './world/society.js';
 import { workshopSystem } from './world/workshops.js';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { memorialSystem, killedBy } from './world/memorial.js';
+import { diseaseSystem, healerSystem, sickLabel } from './world/disease.js';
 import { initFish, fishSystem, boatSystem, canDock, rescueStranded, BOATS } from './world/fishing.js';
 import { techSystem, isUnlocked, TECH } from './world/tech.js';
 import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
@@ -104,7 +105,7 @@ function showPopulation() {
   $('store').innerHTML = items.map(([k, n]) => `<dt>${ITEM_NAMES[k] ?? k}</dt><dd>${n}</dd>`).join('') || '<dt>Vacío</dt><dd></dd>';
   const fields = grid.farmList.length, ripe = grid.farmList.filter(i => grid.farm[i] === FARM.RIPE).length;
   const pens = grid.pens ?? [], cows = pens.reduce((a, p) => a + p.cows, 0), cap = pens.reduce((a, p) => a + p.cap, 0);
-  $('villageInfo').innerHTML = `<dt>Talleres</dt><dd>${['mill', 'smithy'].filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => k === 'mill' ? 'molino' : 'herrería').join(' y ') || 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd><dt>Aldeanos</dt><dd>${count('human')} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
+  $('villageInfo').innerHTML = `<dt>Talleres</dt><dd>${['mill', 'smithy'].filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => k === 'mill' ? 'molino' : 'herrería').join(' y ') || 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd><dt>Aldeanos</dt><dd>${count('human')} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
     + `<dt>Corrales</dt><dd>${pens.length ? `${pens.length} · ${cows} de ${cap} vacas` : 'ninguno'}</dd><dt>Obras pendientes</dt><dd>${grid.planList.length}</dd>`;
 }
 
@@ -130,6 +131,10 @@ const boatsText = () => {
   if (n.boat) out.push(`${n.boat} ${n.boat > 1 ? 'botes' : 'bote'}`);
   return out.length ? `Barcos: ${out.join(' y ')}.` : 'Todavía no hay barcos.';
 };
+const healthText = () => {
+  let sick = 0, healers = 0; for (const e of world.query('Sick', 'Health')) sick++; for (const e of world.query('Healer')) healers++;
+  return `${sick ? `${sick} ${sick > 1 ? 'enfermos' : 'enfermo'}` : 'Nadie enfermo'} · ${healers ? `${healers} ${healers > 1 ? 'sanadores' : 'sanador'}` : 'sin sanador'}`;
+};
 const eggCount = () => { let n = 0; for (const e of world.query('Egg')) n++; return n; };
 const couples = () => { let n = 0; for (const e of world.query('Person', 'Health')) if (world.get(e, 'Family').partner != null) n++; return n / 2; };
 
@@ -152,6 +157,8 @@ function simulate() {
   workshopSystem(world, grid, village, tick);
   for (const id of techSystem(world, grid, village, tick)) { const t = TOOLS.find(q => q.id === id); (village.log ??= []).push({ day: clock.day, text: `Desbloqueado: ${t?.label ?? id}` }); tools.refresh(); }
   ranchSystem(world, grid, tick);
+  diseaseSystem(world, village, rng, tick);
+  healerSystem(world, village, tick);
   needsSystem(world);
   agingSystem(world);
   aiSystem(sim);
@@ -237,7 +244,9 @@ function personPanel(el, e) {
   const young = lifeStage(world, e) === 'young', male = world.get(e, 'Sex').sex === 'M';
   const who = male ? (young ? 'Niño' : 'Hombre') : (young ? 'Niña' : 'Mujer'), sol = world.get(e, 'Soldier'), g = world.get(e, 'Grief');
   const tags = [world.has(e, 'Leader') ? '<span class="tag gold">👑 Líder</span>' : '', sol ? `<span class="tag">⚔ ${rankOf(sol)}</span>` : '',
-    `<span class="tag">${temperLabel(world, e)}</span>`, world.has(e, 'Pregnancy') ? '<span class="tag pink">Embarazada</span>' : '', g ? `<span class="tag blue">De duelo por ${g.of}</span>` : ''].join('');
+    `<span class="tag">${temperLabel(world, e)}</span>`, world.has(e, 'Pregnancy') ? '<span class="tag pink">Embarazada</span>' : '',
+    world.has(e, 'Healer') ? '<span class="tag green">⚕ Sanador' + (male ? '' : 'a') + '</span>' : '',
+    world.has(e, 'Sick') ? `<span class="tag red">Enfermo: ${sickLabel(world.get(e, 'Sick'))}${world.get(e, 'Sick').treatedUntil > clock.tick ? ' · tratado' : ''}</span>` : '', g ? `<span class="tag blue">De duelo por ${g.of}</span>` : ''].join('');
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : 'el campamento';
   const army = sol ? `<p>${sol.weapon ? WEAPONS[sol.weapon].name : 'Sin arma'} · ataque ${attackOf(sol)} · experiencia ${sol.xp} · ${sol.kills} lobos</p>` : '';
   el.innerHTML = `<div class="who"><img class="portrait" src="${portraitOf(e)}" alt=""><div><h2>${displayName(world, e)}</h2>
@@ -263,6 +272,7 @@ function showPanel() {
     else if (st.kind !== 'hut') {                                 // cuartel, molino, herrería
       const what = { barracks: 'Los soldados entrenan aquí y se hacen sus lanzas.', mill: 'Muele 3 de trigo y hace 2 panes: la comida que más llena.',
         smithy: 'Forja hachas y picos (talar y picar casi el doble de rápido) y las espadas de los soldados.',
+        healer: `Los sanadores tratan aquí a los enfermos de gripe y a los mordidos con infección; los enfermos vienen a guardar cama. ${healthText()}`,
         memorial: `Aquí cayó ${st.of}, atacado por ${killedBy(st.cause)} el día ${st.day}. Su familia viene a llorarlo.`,
         pile: 'Los aldeanos dejan aquí lo que juntan si les queda más cerca que el almacén. Cuenta como parte del almacén. Se quita con Borrar.',
         dock: `Aquí se arman balsas (6 de madera) y botes de pesca (12 de madera y 2 de lana). ${boatsText()}` }[st.kind] ?? '';

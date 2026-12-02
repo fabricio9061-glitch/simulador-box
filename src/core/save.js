@@ -19,7 +19,7 @@ const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'b
 const GRID_LISTS = ['bushList', 'farmList', 'planList'];
 // Datos de cada entidad que dependen de la tarea en curso: se vacían y la IA vuelve a decidir.
 const TRANSIENT = { Brain: b => ({ ...b, job: null, nextThink: 0, asleep: false, hibernating: false, label: 'Pensando' }), Mover: m => ({ path: [], run: false }),
-  Livestock: l => ({ ...l, led: false, leader: null }), Boat: b => ({ ...b, crew: null, path: [], moving: false }) };
+  Livestock: l => ({ ...l, led: false, leader: null }), Boat: b => ({ ...b, crew: null, path: [], moving: false }), Sick: s => ({ ...s, doctor: null }) };
 
 export function serialize({ params, map, grid, world, clock, stats, village }) {
   const stores = {};

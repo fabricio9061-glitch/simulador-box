@@ -11,7 +11,7 @@ export function movementSystem(w, grid) {
     const cost = grid.cost(nx, ny, m.gates ?? !!sp.opensGates);   // m.gates: una vaca guiada cruza la puerta
     if (cost === Infinity) { m.path.length = 0; m.blocked = true; continue; }   // alguien pintó agua en el camino
     const stage = lifeStage(w, e), ageMul = stage === 'adult' ? 1 : 0.85;   // crías y viejos son más lentos
-    const speed = (m.run ? sp.run : sp.walk) * g.speed * ageMul / Math.sqrt(cost);
+    const speed = (m.run ? sp.run : sp.walk) * g.speed * ageMul * (w.has(e, 'Sick') ? 0.5 : 1) / Math.sqrt(cost);   // enfermo: a media marcha
     const tx = nx + 0.5, ty = ny + 0.5, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
     if (dx) p.face = Math.sign(dx);
     if (d <= speed) { p.x = tx; p.y = ty; m.path.shift(); }

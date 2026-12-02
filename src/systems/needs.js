@@ -18,6 +18,6 @@ export function needsSystem(w) {
     const hp = w.get(e, 'Health');
     if (n.hunger === 0) { hp.hp -= hp.max / TICKS_PER_DAY; hp.cause = 'hambre'; }        // muere en 1 día sin comer
     else if (n.energy === 0) { hp.hp -= hp.max / (3 * TICKS_PER_DAY); hp.cause = 'agotamiento'; }
-    else if (n.hunger > 0.5 && hp.hp < hp.max) hp.hp = Math.min(hp.max, hp.hp + hp.max / (2 * TICKS_PER_DAY));  // se cura comido
+    else if (n.hunger > 0.5 && hp.hp < hp.max) hp.hp = Math.min(hp.max, hp.hp + hp.max / (2 * TICKS_PER_DAY) * (w.has(e, 'Sick') ? 0.25 : 1));  // se cura comido
   }
 }
