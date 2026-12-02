@@ -52,3 +52,21 @@ export function drawWeather(ctx, vw, vh, t, season, weather) {
     }
   }
 }
+
+// De noche: cada casa, taller y fogata echa un resplandor cálido que atraviesa el velo oscuro.
+const GLOW = { hut: 1, storage: 1.3, camp: 1.6, barracks: 1, healer: 1, smithy: 1.3, mill: 0.8, dock: 0.6 };
+export function drawNightLights(ctx, w, cam, tilePx, vw, vh, dark, t) {
+  if (dark < 0.15) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const e of w.query('Structure', 'Position')) {
+    const st = w.get(e, 'Structure'), k = st.hall ? 1.8 : GLOW[st.kind];
+    if (!k) continue;
+    const p = w.get(e, 'Position'), x = cam.x + p.x * tilePx * cam.z, y = cam.y + (p.y - 0.2) * tilePx * cam.z;
+    const r = tilePx * cam.z * 2.6 * k * (1 + Math.sin(t / 300 + e) * 0.04);                 // titila un poco
+    if (x < -r || y < -r || x > vw + r || y > vh + r) continue;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(255,176,80,${0.32 * dark})`); g.addColorStop(0.5, `rgba(255,140,50,${0.12 * dark})`); g.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  ctx.restore();
+}

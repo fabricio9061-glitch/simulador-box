@@ -1,6 +1,6 @@
 import { World } from './core/ecs.js';
 import { weatherSystem, snowCover, SEASONS, seasonIndex } from './world/seasons.js';
-import { snowLayer, drawWeather } from './render/weather.js';
+import { snowLayer, drawWeather, drawNightLights } from './render/weather.js';
 import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
 import { makeRng } from './core/rng.js';
 import { generateTerrain, classify, brush } from './world/terrain.js';
@@ -257,6 +257,7 @@ function draw() {
   drawWeather(ctx, vw, vh, now, grid.season ?? 0, grid.weather);
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
+  drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now);
 }
 const worldAt = (sx, sy) => cam.toWorld(sx, sy).map(v => v / TILE);
 const tileAt = (sx, sy) => worldAt(sx, sy).map(Math.floor);
