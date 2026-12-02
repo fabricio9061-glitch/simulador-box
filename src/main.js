@@ -1,3 +1,4 @@
+import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
 import { socialSystem, bondsText } from './world/social.js';
@@ -324,6 +325,7 @@ function villageSystems(tick, towns) {
     const coldNews = hearthSystem(sw, grid, v, tick);                // invierno: cada casa quema leña; sin leña hay frío
     if (coldNews) (v.log ??= []).push({ day: clock.day, text: coldNews });
     goalSystem(sw, grid, v, tick);                                // metas del líder, por pasos
+    dreamSystem(sw, v, tick);                                     // gustos y sueños de cada uno
     for (const t of merchantSystem(sw, v, rng, tick) ?? []) (v.log ??= []).push({ day: clock.day, text: t });   // mercaderes ambulantes y regateo
     tasksSystem(sw, grid, v, tick);
     const pen = planPens(sw, grid, v, tick, (popByVillage[v.id ?? 0] ?? 0));
@@ -485,6 +487,7 @@ function personPanel(el, e) {
     <p class="act">${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}</p>
     ${skillsText(world, e) ? `<p class="why">Sabe: ${skillsText(world, e)}</p>` : ''}
     ${bondsText(world, e, nameOf) ? `<p class="why">${bondsText(world, e, nameOf)}</p>` : ''}
+    ${dreamText(world, e) ? `<p class="why">${dreamText(world, e)}</p>` : ''}
     ${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, '#5db3e0')}${mood ? stat('Estrés', mood.stress, mood.stress > 0.75 ? '#c04ad8' : '#9a7ad0') : ''}
     ${mood && stressText(mood) ? `<p class="why">${stressText(mood)}</p>` : ''}
     ${army}${familyTree(e)}
@@ -858,5 +861,5 @@ function start(saved) {
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 72;
+export const VERSION = 73;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }

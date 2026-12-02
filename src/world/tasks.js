@@ -1,3 +1,4 @@
+import { likedTask } from './dreams.js';
 import { goalTask } from './goals.js';
 import { skill, TASK_SKILL } from './skills.js';
 // Reparto de tareas: la aldea mira qué le hace falta (campos sin trabajar, obras, madera, comida, animales)
@@ -74,7 +75,7 @@ export function tasksSystem(w, grid, v, tick) {
   }
   for (const e of free) {                                       // el resto va a donde más falta, y si hay empate, a lo que mejor sabe hacer
     let best = 'gatherer', gap = -Infinity;
-    for (const [k, q] of Object.entries(quota)) { const d = q - (count[k] ?? 0) + (TASK_SKILL[k] ? skill(w, e, TASK_SKILL[k]) * 0.9 : 0); if (q > 0 && d > gap) { gap = d; best = k; } }
+    for (const [k, q] of Object.entries(quota)) { const d = q - (count[k] ?? 0) + (TASK_SKILL[k] ? skill(w, e, TASK_SKILL[k]) * 0.9 : 0) + (likedTask(w, e) === k ? 0.5 : 0); if (q > 0 && d > gap) { gap = d; best = k; } }
     w.get(e, 'Brain').task = best; count[best] = (count[best] ?? 0) + 1;
   }
 }

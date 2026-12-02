@@ -55,10 +55,12 @@ export function merchantSystem(w, v, rng, tick) {
   let budget = 0;
   const trust = v.merchantTrust ?? 0, margin = Math.max(1.05, 1.35 - trust * 0.1);
   const leader = v.leader != null && w.has(v.leader, 'Person') ? v.leader : null, temper = leader != null ? temperOf(w, leader) : 'justo';
-  const haggle = temper === 'tirano' ? 0.7 : temper === 'generoso' ? 1 : 0.88;
+  const lesson = v.haggleLesson ?? 0;                                // si un mercader se fue ofendido, aprende a apretar menos
+  const haggle = Math.min(1, (temper === 'tirano' ? 0.7 : temper === 'generoso' ? 1 : 0.88) + lesson);
   const scarce = k => 1 + Math.max(0, 1 - countOf(inv, k) / Math.max(1, keepOf(k, people)));   // lo que escasea vale más
   const price = VALUE[item] * qty * scarce(item) * margin, ask = price * haggle;
-  if (temper === 'tirano' && rng() < 0.4) {                          // aprieta demasiado
+  if (temper === 'tirano' && rng() < Math.max(0, 0.4 - lesson * 2)) {   // aprieta demasiado
+    v.haggleLesson = Math.min(0.15, lesson + 0.08);
     v.merchantTrust = Math.max(-3, trust - 1); v.merchantNext += 3 * TICKS_PER_DAY; v.merchant.until = tick + 200; st.merchantUntil = v.merchant.until;
     lines.push(`El líder quiso pagar muy poco por ${amount(qty, item)}: el mercader se fue ofendido`);
     return lines;

@@ -24,8 +24,8 @@ export function winterPlan(w, grid, v, tick) {
   let crops = 0;
   for (const i of grid.farmList) if ((grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE) && Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) < 40) crops++;
   const left = daysToWinter(tick), winter = left === 0;
-  const foodNeed = Math.ceil(people * PER_DAY * (winter ? WINTER - ((tick / TICKS_PER_DAY) % SEASON_DAYS) : WINTER) * 1.15);   // con un margen por lo que se pudre
-  const woodNeed = homes * (winter ? Math.ceil(WINTER - ((tick / TICKS_PER_DAY) % SEASON_DAYS)) : WINTER);
+  const foodNeed = Math.ceil(people * PER_DAY * (winter ? WINTER - ((tick / TICKS_PER_DAY) % SEASON_DAYS) : WINTER) * (1.15 + (v.winterLesson ?? 0)));   // margen por lo que se pudre, y más si el invierno pasado faltó
+  const woodNeed = Math.ceil(homes * (winter ? Math.ceil(WINTER - ((tick / TICKS_PER_DAY) % SEASON_DAYS)) : WINTER) * (1 + (v.winterLesson ?? 0)));
   const food = foodIn(store), wood = countOf(store, 'wood');
   const harvest = winter ? 0 : crops * HARVEST * 0.8;
   // Lo que hay que comer hasta el invierno también cuenta: no se puede guardar lo que se come antes.
@@ -41,7 +41,7 @@ export function hearthSystem(w, grid, v, tick) {
   const plan = winterPlan(w, grid, v, tick);
   const day = Math.floor(tick / TICKS_PER_DAY) + 1, log = text => (v.log ??= []).push({ day, text });
   if (plan && plan.left === WINTER * 2 && plan.people >= 2) log(`El líder calculó que para el invierno hacen falta ${plan.foodNeed} comidas y ${plan.woodNeed} de leña (hay ${plan.food} y ${plan.wood})`);
-  if (seasonIndex(tick) !== 3) { v.cold = 0; return null; }
+  if (seasonIndex(tick) !== 3) { v.cold = 0; v.learnedThisWinter = false; return null; }
   const store = w.get(v.storage, 'Inventory');
   if (plan && (tick / TICKS_PER_DAY) % SEASON_DAYS === 0) log(`Empezó el invierno con ${plan.food} comidas (${plan.food >= plan.foodNeed ? 'alcanza' : `alcanza para ${Math.floor(plan.food / Math.max(1, plan.people * PER_DAY))} días`}) y ${plan.wood} de leña`);
   let cold = 0, roofless = 0;
@@ -63,6 +63,11 @@ export function hearthSystem(w, grid, v, tick) {
     const hp = w.get(e, 'Health'); hp.hp -= hp.max * (fire ? 0.025 : 0.06); if (hp.hp <= 0) hp.cause = 'frío'; roofless++;
   }
   v.cold = cold + roofless;
+  const food = foodIn(store);
+  if ((cold || food < plan?.people) && !v.learnedThisWinter) {   // faltó leña o comida: el próximo año se guarda más
+    v.learnedThisWinter = true; v.winterLesson = Math.min(0.8, (v.winterLesson ?? 0) + 0.25);
+    log(`El líder aprendió la lección: el próximo invierno guardarán más ${cold ? 'leña' : 'comida'}`);
+  }
   const parts = [];
   if (cold) parts.push(`${cold} ${cold === 1 ? 'persona pasa' : 'personas pasan'} frío: no hay leña para todas las casas`);
   if (roofless) parts.push(`${roofless} ${roofless === 1 ? 'persona duerme' : 'personas duermen'} sin techo en pleno invierno`);

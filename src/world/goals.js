@@ -55,10 +55,14 @@ export function goalSystem(w, grid, v, tick) {
       if (v.goal.step >= g.steps.length) { log(`¡Meta cumplida: ${g.name.toLowerCase()}!`); v.goal = null; g = null; }
       else log(`Meta "${g.name}": paso ${v.goal.step + 1} de ${g.steps.length}, ${g.steps[v.goal.step].label}`);
     } else if (!g.when(w, grid, v, f) && v.goal.step === 0) { v.goal = null; g = null; }   // ya no hace falta
-    else if (tick - v.goal.since > 8 * TICKS_PER_DAY) { log(`El líder abandonó la meta "${g.name}"`); v.goal = null; g = null; }   // no se pudo
+    else if (tick - v.goal.since > 8 * TICKS_PER_DAY) {          // no se pudo: aprende a no intentarlo enseguida
+      log(`El líder abandonó la meta "${g.name}" y la dejará para más adelante`);
+      (v.goalFail ??= {})[g.id] = tick; v.goal = null; g = null;
+    }
   }
   if (!g) {
-    g = GOALS.find(x => x.id !== v.lastGoal && x.when(w, grid, v, f)) ?? GOALS.find(x => x.when(w, grid, v, f));
+    const tried = x => tick - (v.goalFail?.[x.id] ?? -1e9) < 12 * TICKS_PER_DAY;   // lo que falló hace poco, todavía no
+    g = GOALS.find(x => x.id !== v.lastGoal && !tried(x) && x.when(w, grid, v, f)) ?? GOALS.find(x => !tried(x) && x.when(w, grid, v, f));
     if (!g) return null;
     v.goal = { id: g.id, step: 0, since: tick }; v.lastGoal = g.id;
     log(`El líder se propuso una meta: ${g.name.toLowerCase()} (primero, ${g.steps[0].label})`);

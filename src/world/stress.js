@@ -1,3 +1,4 @@
+import { likedTask } from './dreams.js';
 import { friendsOf, foesOf } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { seasonIndex } from './seasons.js';
@@ -73,6 +74,8 @@ export function stressSystem(w, village, rng, tick) {
     if (h.hp < h.max * 0.5) rate += 0.15;
     if (village && (village.approval ?? 1) < 0.35) { rate += 0.08; why.push('no le gusta el líder'); }
     if (w.get(e, 'Family')?.partner != null) rate -= 0.04;
+    const likes = likedTask(w, e), task = brain?.task;                             // hacer lo que le gusta calma; lo contrario aburre
+    if (likes && task) { if (task === likes) rate -= 0.05; else if (!brain?.asleep) { rate += 0.02; } }
     if (lifeStage(w, e) !== 'young') {                                             // amigos y rencores
       const fr = friendsOf(w, e).length;
       if (fr >= 2) rate -= 0.06; else if (fr === 0 && w.get(e, 'Family')?.partner == null && (w.get(e, 'Age')?.ticks ?? 0) > 30 * TICKS_PER_DAY) { rate += 0.04; why.push('se siente solo'); }
