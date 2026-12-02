@@ -40,6 +40,8 @@ function options(ctx, e) {
       o.ArmUp = canArm ? 0.4 : 0;
       o.Train = b != null && sol.xp < 120 ? (job === 'Train' ? 0.3 : 0.22) : 0;
       o.Patrol = job === 'Patrol' ? 0.2 : 0.15;
+      const raid = ctx.village?.raid;
+      o.Raid = raid && raid.until > ctx.tick && hp.hp >= hp.max * 0.5 && !threat ? (job === 'Raid' ? 1.3 : 1.2) : 0;   // en guerra: a saquear
     }
     const wf = workFactor(w, ctx.village);                      // ganas de trabajar: aprobación y carácter del líder
     for (const k of WORK) if (o[k]) o[k] *= wf;
@@ -51,7 +53,7 @@ function options(ctx, e) {
     if (sick) {                                                 // enfermo: trabaja poco y, si empeora, se acuesta
       for (const k of WORK) if (o[k]) o[k] *= 0.4;
       o.SickBed = cur === 'SickBed' || sick.severity > 0.3 ? 0.95 : 0;
-      if (sick.severity > 0.3) { o.Defend = 0; o.Patrol = 0; o.Train = 0; }      // un soldado enfermo no pelea
+      if (sick.severity > 0.3) { o.Defend = 0; o.Patrol = 0; o.Train = 0; o.Raid = 0; }      // un soldado enfermo no pelea
     }
     if ((w.get(e, 'Mood')?.stress ?? 0) > 0.75) for (const k of WORK) if (o[k]) o[k] *= 0.8;   // muy estresado: trabaja con menos ganas
     if (w.has(e, 'Healer')) o.TreatPatient = cur === 'TreatPatient' || patientFor(w, e, ctx.tick) != null ? 1.1 : 0;
