@@ -93,7 +93,9 @@ export function buildPanel(el, ui) {
     el.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tool.id));
     el.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-selected', b.dataset.c === tab));
   };
+  let hidden = [];
   const openTab = id => {
+    if (hidden.includes(id)) id = 'terrain';                 // pestaña oculta (Construir en Modo Dios)
     tab = id;
     const cat = CATS.find(c => c.id === id);
     if (id === 'view') {
@@ -109,6 +111,7 @@ export function buildPanel(el, ui) {
     sync();
   };
   const pick = id => {
+    if (hidden.includes(TOOLS.find(t => t.id === id)?.cat)) return;   // herramienta de una pestaña oculta
     const lock = ui.lockOf?.(id);
     if (lock) { ui.onLocked?.(TOOLS.find(t => t.id === id), lock); return; }
     tool = TOOLS.find(t => t.id === id); ui.onPick(tool); if (tool.cat && tool.cat !== tab) openTab(tool.cat); sync(); };
@@ -132,10 +135,11 @@ export function buildPanel(el, ui) {
   openTab(tab); syncSpeed();
   // Pestañas ocultas (en modo Dios no hay Construir: los aldeanos trazan y levantan todo solos).
   const hideCats = ids => {
+    hidden = ids;
     el.querySelectorAll('[data-c]').forEach(b => { b.hidden = ids.includes(b.dataset.c); });
     if (ids.includes(tab)) { openTab('terrain'); if (tool.cat && ids.includes(tool.cat)) pick('move'); }
   };
-  return { pick, setSpeed, hideCats, get speed() { return speed; }, refresh() { if (tab !== 'view') openTab(tab); } };
+  return { pick, setSpeed, hideCats, isHidden: cat => hidden.includes(cat), get speed() { return speed; }, refresh() { if (tab !== 'view') openTab(tab); } };
 }
 
 // Menú radial alrededor del cursor. Devuelve { open(x, y, target), close(), isOpen }.
@@ -145,10 +149,10 @@ export function buildRadial(el, ui) {
   const open = (x, y, entityLabel) => {
     target = entityLabel;
     el.style.left = x + 'px'; el.style.top = y + 'px';
-    const R = 78;
+    const R = 78, list = RADIAL.filter(id => !ui.hidden?.(TOOLS.find(q => q.id === id)?.cat));   // sin herramientas de pestañas ocultas
     el.innerHTML = `<div class="hub glass">${entityLabel ? `<button class="btn" data-v="inspect" style="padding:2px;font-size:11px;min-height:0">Ver ficha</button>` : 'Esc<br>cierra'}</div>`
-      + RADIAL.map((id, k) => {
-        const t = TOOLS.find(q => q.id === id), a = -Math.PI / 2 + k * 2 * Math.PI / RADIAL.length;
+      + list.map((id, k) => {
+        const t = TOOLS.find(q => q.id === id), a = -Math.PI / 2 + k * 2 * Math.PI / list.length;
         return `<button class="btn opt" data-t="${id}" style="left:${Math.cos(a) * R}px;top:${Math.sin(a) * R}px;animation-delay:${k * 18}ms"><img src="${art(t, ui.icons)}" alt="">${t.label}<kbd>${k + 1}</kbd></button>`;
       }).join('');
     el.hidden = false;
@@ -162,5 +166,5 @@ export function buildRadial(el, ui) {
     close();
   });
   el.addEventListener('contextmenu', e => e.preventDefault());
-  return { open, close, get isOpen() { return !el.hidden; }, key(n) { const id = RADIAL[n - 1]; if (id) { ui.onPick(id); close(); } } };
+  return { open, close, get isOpen() { return !el.hidden; }, key(n) { const id = RADIAL.filter(id => !ui.hidden?.(TOOLS.find(q => q.id === id)?.cat))[n - 1]; if (id) { ui.onPick(id); close(); } } };
 }

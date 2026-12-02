@@ -99,14 +99,14 @@ function populate() {
       }
     }
   };
-  const scale = map.W * map.H / (160 * 120) * (params.fauna ?? 1);
-  herd('cow', 4, [B.meadow, B.savanna], Math.max(1, Math.round(2.5 * scale)));
-  herd('wolf', 2, [B.forest, B.hills], Math.max(1, Math.round(1 * scale)));
-  herd('sheep', 3, [B.hills, B.meadow], Math.max(1, Math.round(1.5 * scale)));
-  herd('chicken', 3, [B.savanna, B.meadow], Math.max(1, Math.round(1 * scale)));
-  herd('rabbit', 3, [B.meadow, B.savanna, B.forest], Math.max(1, Math.round(2 * scale)));
-  herd('fox', 1, [B.forest, B.meadow], Math.max(1, Math.round(1.5 * scale)));
-  herd('bear', 1, [B.hills, B.mountain, B.forest], Math.max(1, Math.round(1 * scale)));
+  const scale = map.W * map.H / (160 * 120) * (params.fauna ?? 1);   // los topes de cría también escalan con esto
+  herd('cow', 4, [B.meadow, B.savanna], Math.max(1, Math.round(1 * scale)));       // pocas manadas chicas y dispersas
+  herd('wolf', 2, [B.forest, B.hills], 1);
+  herd('sheep', 2, [B.hills, B.meadow], Math.max(1, Math.round(1 * scale)));
+  herd('chicken', 2, [B.savanna, B.meadow], Math.max(1, Math.round(1 * scale)));
+  herd('rabbit', 3, [B.meadow, B.savanna, B.forest], Math.max(1, Math.round(1 * scale)));
+  herd('fox', 1, [B.forest, B.meadow], 1);
+  herd('bear', 1, [B.hills, B.mountain, B.forest], 1);
 }
 // Al bajar la cantidad de fauna, los que sobran se van de la isla (primero los más viejos); al subirla, crían más.
 function trimFauna() {
@@ -287,7 +287,7 @@ function villageSystems(tick, towns) {
   diplomacySystem(world, grid, village, rng, tick);
   tradeSystem(world, village, rng, tick, grid);
   if (tick % 100 === 0) chronicleSystem();
-  if (village.godStart == null && colonySystem(world, grid, village, rng, tick, popByVillage))   // en Modo Dios no se fundan pueblos solos { territorySystem(grid, village, tick, true); paintFactions(world, village); }
+  if (village.godStart == null && colonySystem(world, grid, village, rng, tick, popByVillage)) { territorySystem(grid, village, tick, true); paintFactions(world, village); }   // en Modo Dios no se fundan pueblos solos
   for (const v of towns) {                                       // cada aldea con su gente
     const sw = scoped(world, v.id ?? 0);
     housingSystem(sw, grid, v, tick);
@@ -723,7 +723,7 @@ const tools = buildPanel($('toolbar'), {
   viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'view', onClick: () => fitView() }, { id: 'home', label: 'Aldea', icon: 'farm', onClick: () => focusVillage() },
     { id: 'sum', label: 'Resumen', icon: 'speed', onClick: () => toggleSide('summary') }, { id: 'min', label: 'Mínima', icon: 'view', onClick: () => toggleMinimal() }],
 });
-const radial = buildRadial($('radial'), { icons, onPick: id => tools.pick(id), onInspect: e => { selected = e; showPanel(); } });
+const radial = buildRadial($('radial'), { icons, hidden: cat => tools?.isHidden(cat), onPick: id => tools.pick(id), onInspect: e => { selected = e; showPanel(); } });
 // Resumen y Mundo comparten el lado derecho: solo uno abierto a la vez.
 function toggleSide(which) {
   for (const [id, btn] of [['summary', 'sumBtn'], ['world', 'worldBtn']]) {
