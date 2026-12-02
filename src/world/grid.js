@@ -1,0 +1,42 @@
+import { B } from './biomes.js';
+
+// Costo de paso por bioma (Infinity = bloqueado). Lo leen A* y el movimiento.
+const COST = [];
+COST[B.deep] = Infinity; COST[B.ocean] = Infinity; COST[B.shallow] = Infinity;
+COST[B.beach] = 1; COST[B.savanna] = 1.2; COST[B.meadow] = 1; COST[B.forest] = 1.8;
+COST[B.hills] = 1.5; COST[B.mountain] = 3.5; COST[B.snow] = Infinity;
+
+// Pasto máximo que puede tener una casilla según su bioma.
+const GRASS_MAX = new Array(COST.length).fill(0);
+GRASS_MAX[B.beach] = 0.1; GRASS_MAX[B.savanna] = 0.6; GRASS_MAX[B.meadow] = 1;
+GRASS_MAX[B.forest] = 0.45; GRASS_MAX[B.hills] = 0.5;
+
+export class Grid {
+  constructor(map) {
+    this.map = map; this.w = map.W; this.h = map.H;
+    this.grass = new Float32Array(this.w * this.h);
+    for (let i = 0; i < this.grass.length; i++) this.grass[i] = GRASS_MAX[map.bio[i]];
+  }
+  inside(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
+  cost(x, y) { return this.inside(x, y) ? COST[this.map.bio[y * this.w + x]] : Infinity; }
+  passable(x, y) { return this.cost(x, y) !== Infinity; }
+  grassMax(i) { return GRASS_MAX[this.map.bio[i]]; }
+  // Casilla transitable al azar cuyo bioma esté en la lista (o cualquiera si no hay lista).
+  randomTile(rng, biomes = null, tries = 4000) {
+    for (let k = 0; k < tries; k++) {
+      const x = Math.floor(rng() * this.w), y = Math.floor(rng() * this.h);
+      if (!this.passable(x, y)) continue;
+      if (biomes && !biomes.includes(this.map.bio[y * this.w + x])) continue;
+      return [x, y];
+    }
+    return null;
+  }
+  // Casilla transitable cerca de (x, y) en un radio, al azar.
+  nearbyTile(rng, x, y, radius, tries = 30) {
+    for (let k = 0; k < tries; k++) {
+      const nx = Math.round(x + (rng() * 2 - 1) * radius), ny = Math.round(y + (rng() * 2 - 1) * radius);
+      if (this.passable(nx, ny)) return [nx, ny];
+    }
+    return null;
+  }
+}

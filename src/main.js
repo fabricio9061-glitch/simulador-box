@@ -1,101 +1,183 @@
 import { World } from './core/ecs.js';
-import { GameClock, SPEEDS } from './core/time.js';
+import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
+import { makeRng } from './core/rng.js';
 import { generateTerrain, classify, brush } from './world/terrain.js';
-import { BIOMES } from './world/biomes.js';
+import { BIOMES, B } from './world/biomes.js';
+import { Grid } from './world/grid.js';
+import { SPECIES } from './data/species.js';
+import { spawnAnimal } from './entities/spawn.js';
+import { needsSystem } from './systems/needs.js';
+import { agingSystem } from './systems/aging.js';
+import { vegetationSystem } from './systems/vegetation.js';
+import { aiSystem } from './systems/ai.js';
+import { movementSystem } from './systems/movement.js';
+import { deathSystem } from './systems/death.js';
 import { TerrainRenderer, TILE } from './render/terrain-render.js';
+import { drawEntities } from './render/entity-render.js';
 import { Camera } from './render/camera.js';
 import { TOOLS, buildToolbar, buildLegend, buildSpeed } from './ui/tools.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
 
-// Estado del juego. La simulación (world, clock, map) no toca el canvas.
+// Estado del juego. La simulación (world, grid, clock) no toca el canvas.
 const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1 };
-const world = new World();
 const clock = new GameClock();
 const renderer = new TerrainRenderer();
 const cam = new Camera();
-let map = null, tool = TOOLS[0], terrainDirty = false, dpr = 1;
+let map = null, world = null, grid = null, rng = null, stats = null;
+let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null;
 
-// ---- terreno ----
+// ---- mundo ----
 function regenerate() {
   map = generateTerrain(params);
   renderer.render(map, params.sea);
-  showStats();
-  fitView();
+  world = new World(); grid = new Grid(map); rng = makeRng(params.seed * 7919 + 1);
+  stats = { deaths: {} }; selected = null;
+  populate();
+  showStats(); fitView();
 }
+// Manadas de vacas en praderas y sabanas; pocas manadas de lobos en bosques y colinas.
+function populate() {
+  const herd = (id, n, biomes, groups) => {
+    for (let k = 0; k < groups; k++) {
+      const c = grid.randomTile(rng, biomes) ?? grid.randomTile(rng);
+      if (!c) return;
+      for (let i = 0; i < n; i++) {
+        const t = grid.nearbyTile(rng, c[0], c[1], 3) ?? c;
+        spawnAnimal(world, rng, id, t[0], t[1], 0.15 + rng() * 0.5);
+      }
+    }
+  };
+  const scale = map.W * map.H / (160 * 120);
+  herd('cow', 5, [B.meadow, B.savanna], Math.max(2, Math.round(6 * scale)));
+  herd('wolf', 2, [B.forest, B.hills], Math.max(1, Math.round(2 * scale)));
+}
+function count(id) { let n = 0; for (const e of world.query('Species', 'Health')) if (world.get(e, 'Species').id === id) n++; return n; }
 function showStats() {
   const s = map.stats;
   $('stats').textContent = `Tierra ${s.land}% · Bosque ${s.forest}% · Montaña ${s.mountain}%`;
+}
+function showPopulation() {
+  const d = stats.deaths, causes = Object.entries(d).map(([k, v]) => `${v} por ${k}`).join(', ');
+  $('pop').textContent = `Vacas ${count('cow')} · Lobos ${count('wolf')}` + (causes ? ` · Muertes: ${causes}` : '');
+}
+
+// ---- simulación: sistemas en orden, un tick a la vez ----
+function simulate() {
+  const tick = clock.tick, sim = { w: world, grid, rng, clock, tick };
+  vegetationSystem(grid, tick);
+  needsSystem(world);
+  agingSystem(world);
+  aiSystem(sim);
+  movementSystem(world, grid);
+  deathSystem(world, tick, stats);
 }
 
 // ---- vista ----
 function resize() { dpr = window.devicePixelRatio || 1; cv.width = stage.clientWidth * dpr; cv.height = stage.clientHeight * dpr; }
 function fitView() { cam.fit(stage.clientWidth, stage.clientHeight, map.W * TILE, map.H * TILE); }
 function draw() {
+  const vw = stage.clientWidth, vh = stage.clientHeight;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#1b3a6b';
-  ctx.fillRect(0, 0, stage.clientWidth, stage.clientHeight);
+  ctx.fillStyle = '#1b3a6b'; ctx.fillRect(0, 0, vw, vh);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(renderer.canvas, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
+  drawEntities(ctx, world, cam, selected);
   const dark = clock.darkness();                       // noche: velo azul oscuro
-  if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, stage.clientWidth, stage.clientHeight); }
+  if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
 }
-const tileAt = (sx, sy) => cam.toWorld(sx, sy).map(v => Math.floor(v / TILE));
+const worldAt = (sx, sy) => cam.toWorld(sx, sy).map(v => v / TILE);
+const tileAt = (sx, sy) => worldAt(sx, sy).map(Math.floor);
+
+// Panel del animal seleccionado.
+const bar = (v, color) => `<span class="meter"><i style="width:${Math.round(v * 100)}%;background:${color}"></i></span>`;
+function showPanel() {
+  const el = $('panel');
+  if (selected == null || !world.has(selected, 'Species')) { el.hidden = true; selected = null; return; }
+  const e = selected, sp = SPECIES[world.get(e, 'Species').id], carcass = world.get(e, 'Carcass');
+  el.hidden = false;
+  if (carcass) { el.innerHTML = `<h2>${sp.name} muerta</h2><p>Causa: ${carcass.cause}. Carne: ${Math.round(carcass.meat)}</p>`; return; }
+  const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), g = world.get(e, 'Genes'), a = world.get(e, 'Age');
+  const sex = world.get(e, 'Sex').sex === 'M' ? 'Macho' : 'Hembra';
+  el.innerHTML = `<h2>${sp.name} · ${sex}</h2>
+    <p class="act">${world.get(e, 'Brain').label}</p>
+    <dl><dt>Salud</dt><dd>${bar(h.hp / h.max, '#e05d5d')}</dd>
+    <dt>Hambre</dt><dd>${bar(n.hunger, '#f2c94c')}</dd>
+    <dt>Energía</dt><dd>${bar(n.energy, '#5db3e0')}</dd></dl>
+    <p>Edad ${Math.floor(a.ticks / TICKS_PER_DAY)} de ${Math.floor(a.max / TICKS_PER_DAY)} días · Velocidad ${g.speed.toFixed(2)} · Resistencia ${g.stamina.toFixed(2)}</p>`;
+}
 
 // ---- bucle de juego: ticks fijos de simulación, dibujo a la tasa de la pantalla ----
-let last = performance.now();
+let last = performance.now(), uiTimer = 0;
 function frame(now) {
   const ticks = clock.advance(now - last);
   last = now;
-  for (let i = 0; i < ticks; i++) simulate();
   if (terrainDirty) { terrainDirty = false; classify(map, params.sea); renderer.render(map, params.sea); showStats(); }
+  for (let i = 0; i < ticks; i++) simulate();
   $('clock').textContent = clock.label();
+  if (now - uiTimer > 200) { uiTimer = now; showPanel(); showPopulation(); }
   draw();
   requestAnimationFrame(frame);
 }
-function simulate() {
-  // Aquí correrán los sistemas en orden (necesidades, edad, IA, movimiento...). Por ahora no hay entes.
-  void world;
-}
 
 // ---- entrada ----
-let dragging = false, lastPt = null;
+let dragging = false, lastPt = null, moved = 0;
 stage.addEventListener('pointerdown', e => {
   stage.setPointerCapture(e.pointerId);
-  dragging = true; lastPt = [e.offsetX, e.offsetY];
+  dragging = true; moved = 0; lastPt = [e.offsetX, e.offsetY];
   if (tool.brush) paintAt(e.offsetX, e.offsetY);
+  if (tool.spawn) spawnAt(e.offsetX, e.offsetY);
 });
 stage.addEventListener('pointermove', e => {
   const [tx, ty] = tileAt(e.offsetX, e.offsetY);
   if (tx >= 0 && ty >= 0 && tx < map.W && ty < map.H) {
     const i = ty * map.W + tx, h = Math.round((map.elev[i] - params.sea) / (1 - params.sea) * 3200);
-    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong> · ${h >= 0 ? 'altura ' + h + ' m' : 'profundidad ' + -h + ' m'}`;
+    const grass = grid.grassMax(i) > 0 ? ` · pasto ${Math.round(grid.grass[i] / grid.grassMax(i) * 100)}%` : '';
+    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong> · ${h >= 0 ? 'altura ' + h + ' m' : 'profundidad ' + -h + ' m'}${grass}`;
   }
   if (!dragging) return;
+  moved += Math.abs(e.offsetX - lastPt[0]) + Math.abs(e.offsetY - lastPt[1]);
   if (tool.brush) paintAt(e.offsetX, e.offsetY);
-  else cam.pan(e.offsetX - lastPt[0], e.offsetY - lastPt[1]);
+  else if (!tool.spawn) cam.pan(e.offsetX - lastPt[0], e.offsetY - lastPt[1]);
   lastPt = [e.offsetX, e.offsetY];
 });
-const stop = () => { dragging = false; };
-stage.addEventListener('pointerup', stop);
-stage.addEventListener('pointercancel', stop);
+stage.addEventListener('pointerup', e => {
+  if (dragging && tool.id === 'move' && moved < 5) selectAt(e.offsetX, e.offsetY);   // clic sin arrastrar = seleccionar
+  dragging = false;
+});
+stage.addEventListener('pointercancel', () => { dragging = false; });
 stage.addEventListener('wheel', e => { e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
 function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, +$('brush').value, tool.brush); terrainDirty = true; }
+function spawnAt(sx, sy) {
+  const [tx, ty] = tileAt(sx, sy);
+  if (!grid.passable(tx, ty)) return;
+  selected = spawnAnimal(world, rng, tool.spawn, tx, ty, 0.3);
+}
+function selectAt(sx, sy) {
+  const [wx, wy] = worldAt(sx, sy);
+  let best = null, bd = 1.5;
+  for (const e of world.query('Position', 'Species')) {
+    const p = world.get(e, 'Position'), d = Math.hypot(p.x - wx, p.y - wy);
+    if (d < bd) { bd = d; best = e; }
+  }
+  selected = best; showPanel();
+}
 
 const center = () => [stage.clientWidth / 2, stage.clientHeight / 2];
 $('zin').onclick = () => cam.zoomAt(1.4, ...center());
 $('zout').onclick = () => cam.zoomAt(1 / 1.4, ...center());
 $('zfit').onclick = fitView;
-['zin', 'zout', 'zfit'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
+['zin', 'zout', 'zfit', 'panel'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
 
-// Atajos de teclado: espacio pausa, 1-3 velocidades, F centrar.
+// Atajos de teclado: espacio pausa, 1-3 velocidades, F centrar, Esc deseleccionar.
 window.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   const pick = s => $('speed').querySelector(`[data-s="${s}"]`)?.click();
   if (e.code === 'Space') { e.preventDefault(); pick(clock.speed ? 0 : 1); }
   else if (e.key === '1') pick(1); else if (e.key === '2') pick(3); else if (e.key === '3') pick(10);
   else if (e.key === 'f' || e.key === 'F') fitView();
+  else if (e.key === 'Escape') { selected = null; showPanel(); }
 });
 
 // ---- controles ----

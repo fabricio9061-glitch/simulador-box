@@ -1,0 +1,23 @@
+import { SPECIES } from '../data/species.js';
+import { TICKS_PER_DAY } from '../core/time.js';
+
+// Hambre y energía bajan con el tiempo; dormir recupera energía. Vacías, dañan la salud.
+export function needsSystem(w) {
+  for (const e of w.query('Needs', 'Species')) {
+    const n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
+    const g = w.get(e, 'Genes'), brain = w.get(e, 'Brain'), running = w.get(e, 'Mover')?.run;
+    const hungerRate = 1 / (sp.hungerDays * TICKS_PER_DAY), energyRate = 1 / (sp.energyDays * TICKS_PER_DAY * g.stamina);
+    if (brain.asleep) {
+      n.hunger -= hungerRate * 0.5;
+      n.energy = Math.min(1, n.energy + energyRate * 3);
+    } else {
+      n.hunger -= hungerRate * (running ? 1.6 : 1);
+      n.energy -= energyRate * (running ? 2.5 : 1);
+    }
+    n.hunger = Math.max(0, n.hunger); n.energy = Math.max(0, n.energy);
+    const hp = w.get(e, 'Health');
+    if (n.hunger === 0) { hp.hp -= hp.max / TICKS_PER_DAY; hp.cause = 'hambre'; }        // muere en 1 día sin comer
+    else if (n.energy === 0) { hp.hp -= hp.max / (3 * TICKS_PER_DAY); hp.cause = 'agotamiento'; }
+    else if (n.hunger > 0.5 && hp.hp < hp.max) hp.hp = Math.min(hp.max, hp.hp + hp.max / (2 * TICKS_PER_DAY));  // se cura comido
+  }
+}
