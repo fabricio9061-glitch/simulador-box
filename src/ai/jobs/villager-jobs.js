@@ -1077,10 +1077,10 @@ export const VILLAGER_JOBS = {
         if (n.energy > 0.03 && job.walk < 600) return 'RUNNING';
         job.going = false; w.get(e, 'Mover') && (w.get(e, 'Mover').path = []);
       }
-      if (!brain.asleep) { brain.asleep = true; job.label = job.going ? 'Durmiendo en su choza' : 'Durmiendo al aire libre'; }
+      if (!brain.asleep) { brain.asleep = true; brain.inside = !!job.going; job.label = job.going ? 'Durmiendo en su casa' : 'Durmiendo al aire libre'; }   // en casa, entra y no se lo ve
       const sp = SPECIES[w.get(e, 'Species').id], restTime = sp.nocturnal ? !clock.isNight : clock.isNight;
       return n.energy >= 0.98 && !restTime ? 'DONE' : n.energy >= 1 && n.hunger < 0.3 ? 'DONE' : 'RUNNING';
     },
-    end(ctx, e) { ctx.w.get(e, 'Brain').asleep = false; },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.inside = false; },
   },
 };
