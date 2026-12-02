@@ -26,7 +26,8 @@ import { stressSystem, stressText, BREAKS } from './world/stress.js';
 import { initFish, fishSystem, boatSystem, canDock, rescueStranded, BOATS } from './world/fishing.js';
 import { techSystem, isUnlocked, TECH } from './world/tech.js';
 import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
-import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES } from './world/build.js';
+import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, bigKind } from './world/build.js';
+import { roadSystem, roadCounts } from './world/roads.js';
 import { ranchSystem, penOf } from './world/ranch.js';
 import { countOf } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
@@ -167,6 +168,7 @@ function simulate() {
   diseaseSystem(world, village, rng, tick);
   healerSystem(world, village, tick);
   stressSystem(world, village, rng, tick);
+  roadSystem(grid, tick);
   needsSystem(world);
   agingSystem(world);
   aiSystem(sim);
@@ -383,7 +385,7 @@ function zoneAt(sx, sy) {
 }
 // Cercas, muros y puertas se trazan en línea casilla por casilla (sin saltos al arrastrar rápido).
 function buildAt(sx, sy) {
-  if (tool.build >= 4) {                                           // choza o cuartel: uno por clic, en un lugar con espacio
+  if (bigKind(tool.build)) {                                        // choza o cuartel: uno por clic, en un lugar con espacio
     const [hx, hy] = tileAt(sx, sy);
     const dock = tool.build === 8;
     if (!lastTile && (dock ? canDock(grid, hx, hy) : canHut(grid, hx, hy))) placePlan(grid, hx, hy, tool.build);

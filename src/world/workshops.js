@@ -1,4 +1,4 @@
-import { BUILD, placePlan } from './build.js';
+import { BUILD, placePlan, bigKind } from './build.js';
 import { hutSite } from './housing.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -63,7 +63,7 @@ export function workshopSystem(w, grid, village, tick) {
   const want = !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY
     : !has(w, village.healer) && !pending(BUILD.HEALER) && (village.huts.length >= 4 || [...w.query('Sick')].length > 0) ? BUILD.HEALER : 0;
-  if (!want || grid.planList.some(i => grid.plan[i] >= BUILD.HUT)) return;
+  if (!want || grid.planList.some(i => bigKind(grid.plan[i]))) return;
   const site = hutSite(grid, village.center);
   if (site && placePlan(grid, site[0], site[1], want)) (village.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: `El líder ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación' }[want]}` });
 }

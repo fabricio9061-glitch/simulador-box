@@ -21,7 +21,7 @@ const ONE = { axe: 'hacha', pick: 'pico', egg: 'huevo' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
-import { KINDS, ITEM_NAMES, RESOURCES, findResource, regrowTicks, finishPlan } from '../../world/build.js';
+import { KINDS, ITEM_NAMES, RESOURCES, findResource, regrowTicks, finishPlan, bigKind, BUILD } from '../../world/build.js';
 
 export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18 };
 const EAT_ORDER = ['fish', 'meat', 'milk', 'egg', 'bread', 'berries', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
@@ -335,8 +335,8 @@ export const VILLAGER_JOBS = {
       if (job.left % 30 === 0) burst(...tileMid(grid, i, 0.8), 'dust', ctx.rng);   // polvo de obra
       if (--job.left > 0) return 'RUNNING';
       finishPlan(grid, i);
-      if (job.kind >= 4) { burst(...tileMid(grid, i, 0.5), 'dust', ctx.rng); burst(...tileMid(grid, i, 0.2), 'dust', ctx.rng); floatText(...tileMid(grid, i, -0.6), '¡Terminado!', '#f2c94c'); }
-      if (job.kind !== 3) evict(w, grid, i);
+      if (bigKind(job.kind)) { burst(...tileMid(grid, i, 0.5), 'dust', ctx.rng); burst(...tileMid(grid, i, 0.2), 'dust', ctx.rng); floatText(...tileMid(grid, i, -0.6), '¡Terminado!', '#f2c94c'); }
+      if (job.kind !== 3 && job.kind !== BUILD.ROAD) evict(w, grid, i);
       return 'DONE';
     },
     end(ctx, e, job) { if (job.tile >= 0 && ctx.grid.planReserved.get(job.tile) === e) ctx.grid.planReserved.delete(job.tile); },
