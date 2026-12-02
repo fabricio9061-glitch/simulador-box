@@ -5,6 +5,7 @@ import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear } from '../senses.js';
 import { canBreed, conceive, rest } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
+import { B } from '../../world/biomes.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
@@ -37,13 +38,33 @@ export const JOBS = {
     },
   },
 
+  // Siesta: busca un refugio cerca (sombra de un árbol, maleza o bosque), se echa y duerme hasta llenar la energía.
+  // Si un peligro entra en su radio de alerta se despierta, pero tarda un momento en levantarse.
   Sleep: {
-    label: 'Durmiendo',
-    start(ctx, e) { ctx.w.get(e, 'Brain').asleep = true; ctx.w.get(e, 'Mover').path.length = 0; },
-    step(ctx, e) {
-      const n = ctx.w.get(e, 'Needs'), sp = SPECIES[ctx.w.get(e, 'Species').id];
-      const restTime = sp.nocturnal ? !ctx.clock.isNight : ctx.clock.isNight;
-      return n.energy >= 0.98 && !restTime ? 'DONE' : n.energy >= 1 && n.hunger < 0.3 ? 'DONE' : 'RUNNING';
+    label: 'Buscando dónde dormir',
+    start(ctx, e, job) {
+      const { w, grid } = ctx, sp = SPECIES[w.get(e, 'Species').id], n = w.get(e, 'Needs');
+      w.get(e, 'Mover').path.length = 0; job.t = 0;
+      if (n.energy < 0.1 || !sp.shelter) return;                          // rendido: se echa donde está
+      const [x, y] = tileOf(w.get(e, 'Position'));
+      const good = i => sp.shelter === 'tree' ? grid.tree[i] : sp.shelter === 'bush' ? grid.bush[i] || grid.tree[i] : grid.map.bio[i] === B.forest || grid.tree[i];
+      let best = null, bd = 7;
+      for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+        const tx = x + dx, ty = y + dy, d = Math.hypot(dx, dy);
+        if (d >= bd || !grid.inside(tx, ty) || !good(ty * grid.w + tx)) continue;
+        const sx = tx, sy = ty + 1;                                         // al pie del árbol o la mata, del lado de la sombra
+        if (grid.passable(sx, sy)) { best = [sx, sy]; bd = d; }
+      }
+      if (best && (best[0] !== x || best[1] !== y)) job.going = goTo(ctx, e, best[0], best[1], { maxNodes: 300 });
+    },
+    step(ctx, e, job) {
+      const { w } = ctx, brain = w.get(e, 'Brain'), n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
+      job.t++;
+      if (job.going && !arrived(ctx, e) && job.t < 240) return 'RUNNING';
+      if (!brain.asleep) { brain.asleep = true; job.label = sp.deep && n.hunger > 0.75 ? 'Durmiendo profundo (bien comido)' : 'Durmiendo una siesta'; }
+      if (job.wakeAt != null) return ctx.tick >= job.wakeAt ? 'DONE' : 'RUNNING';
+      if (threatNear(w, e)) { job.wakeAt = ctx.tick + (sp.deep ? 30 : 18); job.label = 'Despertando sobresaltado'; return 'RUNNING'; }   // tarda en levantarse
+      return n.energy >= 0.98 ? 'DONE' : 'RUNNING';
     },
     end(ctx, e) { ctx.w.get(e, 'Brain').asleep = false; },
   },
@@ -130,7 +151,7 @@ export const JOBS = {
         if (ctx.tick >= job.nextBite) {                         // atacar
           const sp = SPECIES[w.get(e, 'Species').id], h = w.get(t, 'Health');
           const young = lifeStage(w, e) === 'young' ? 0.4 : 1;
-          h.hp -= sp.attack * w.get(e, 'Genes').size * young; h.cause = sp.name.toLowerCase();   // 'lobo', 'zorro', 'oso'
+          h.hp -= sp.attack * w.get(e, 'Genes').size * young * (w.get(t, 'Brain')?.asleep ? 1.5 : 1);   // dormida, la presa es más vulnerable h.cause = sp.name.toLowerCase();   // 'lobo', 'zorro', 'oso'
           job.nextBite = ctx.tick + 10;
         }
         return 'RUNNING';

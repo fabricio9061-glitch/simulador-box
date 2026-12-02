@@ -478,7 +478,8 @@ function showPanel() {
     <p class="act">${world.get(e, 'Brain').label}</p>
     <dl><dt>Salud</dt><dd>${bar(h.hp / h.max, '#e05d5d')}</dd>
     <dt>Hambre</dt><dd>${bar(n.hunger, '#f2c94c')}</dd>
-    <dt>Energía</dt><dd>${bar(n.energy, '#5db3e0')}</dd></dl>
+    <dt>Energía</dt><dd>${bar(n.energy, n.energy < (sp.napAt ?? 0.3) ? '#9a7ad0' : '#5db3e0')}</dd></dl>
+    <p>${world.get(e, 'Brain').asleep ? `Durmiendo: se despierta con la energía llena o si se acerca un peligro (alerta a ${Math.round(sp.sight * (sp.alert ?? 0.5))} casillas)` : n.energy < (sp.napAt ?? 0.3) ? 'Cansado: va a buscar dónde echarse una siesta' : `Energía ${Math.round(n.energy * 100)}% · duerme cuando baja de ${Math.round((sp.napAt ?? 0.3) * 100)}%`}</p>
     <p>Edad ${Math.floor(a.ticks / TICKS_PER_DAY)} de ${Math.floor(a.max / TICKS_PER_DAY)} días (${stage}) · Generación ${fam.generation} · Crías ${fam.children}</p>
     ${carry}<p>Genes: velocidad ${g.speed.toFixed(2)} · resistencia ${g.stamina.toFixed(2)} · tamaño ${g.size.toFixed(2)} · fertilidad ${g.fertility.toFixed(2)}</p>`;
 }

@@ -9,7 +9,8 @@ export function needsSystem(w) {
     const hungerRate = 1 / (sp.hungerDays * TICKS_PER_DAY), energyRate = 1 / (sp.energyDays * TICKS_PER_DAY * g.stamina);
     if (brain.asleep) {
       n.hunger -= hungerRate * (brain.hibernating ? 0.1 : 0.5);
-      n.energy = Math.min(1, n.energy + energyRate * 3);
+      const deep = sp.deep && n.hunger > 0.75 ? 0.55 : 1;                // un carnívoro bien comido duerme más hondo y más largo
+      n.energy = Math.min(1, n.energy + energyRate * 3 * deep);
     } else {
       n.hunger -= hungerRate * (running ? 1.6 : 1) * (w.has(e, 'Pregnancy') ? 1.3 : 1);
       n.energy -= energyRate * (running ? 2.5 : 1);

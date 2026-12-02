@@ -17,7 +17,7 @@ export function spawnAnimal(w, rng, speciesId, x, y, { ageFrac = 0.3, genes = nu
   });
   w.add(e, 'Genes', genes ?? randomGenes(sp, rng));
   w.add(e, 'Health', { hp: sp.maxHp, max: sp.maxHp });
-  w.add(e, 'Needs', mother ? { hunger: 1, energy: 1 } : { hunger: 0.6 + rng() * 0.4, energy: 0.6 + rng() * 0.4 });
+  w.add(e, 'Needs', mother ? { hunger: 1, energy: 1 } : { hunger: 0.6 + rng() * 0.4, energy: 0.35 + rng() * 0.65 });
   w.add(e, 'Mover', { path: [], run: false });
   w.add(e, 'Brain', { job: null, nextThink: Math.floor(rng() * 10), asleep: false, label: 'Pensando' });
   w.add(e, 'Family', { mother, generation: mother != null ? (w.get(mother, 'Family')?.generation ?? 0) + 1 : 0, children: 0 });

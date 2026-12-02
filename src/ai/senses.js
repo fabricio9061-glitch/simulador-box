@@ -25,7 +25,7 @@ const fears = (w, e, o) => isPredatorOf(w, o, e) || (w.has(o, 'Soldier') && SPEC
 // Depredador despierto a la vista (dormido ve la mitad).
 export function threatNear(w, e) {
   const sp = SPECIES[w.get(e, 'Species').id], asleep = w.get(e, 'Brain').asleep;
-  return nearest(w, e, asleep ? sp.sight / 2 : sp.sight, o => alive(w, o) && !w.get(o, 'Brain').asleep && fears(w, e, o));
+  return nearest(w, e, asleep ? sp.sight * (sp.alert ?? 0.5) : sp.sight, o => alive(w, o) && !w.get(o, 'Brain').asleep && fears(w, e, o));
 }
 export const carcassNear = (w, e, r) => nearest(w, e, r, o => w.has(o, 'Carcass'));
 export const preyNear = (w, e, r) => nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o) && !w.get(o, 'Livestock')?.penned);
