@@ -260,7 +260,7 @@ function drawPile(ctx, cam, p, inv, picked) {
 }
 // Barco: balsa o bote con vela; deja una estela blanca mientras navega y se mece en el agua.
 function drawBoat(ctx, cam, p, boat, timeMs, picked) {
-  const s = PIXEL * cam.z, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.45) * TILE * cam.z;
+  const s = PIXEL * cam.z * (boat.kind === 'cargo' ? 1.7 : 1), cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.45) * TILE * cam.z;   // el barco de carga es más grande
   const rock = Math.sin(timeMs / 380 + p.x) * 0.6 * s;
   if (boat.moving) {                                                        // estela en V detrás del barco
     ctx.fillStyle = '#f4f8ff';

@@ -16,6 +16,7 @@ export const RECIPES = {
   pick: { at: 'smithy', label: 'Forjando un pico', cost: { stone: 2, wood: 1 }, out: { pick: 1 }, ticks: 160 },
   raft: { at: 'dock', label: 'Armando una balsa', cost: { wood: 6 }, boat: 'raft', ticks: 200 },
   boat: { at: 'dock', label: 'Construyendo un bote de pesca', cost: { wood: 12, wool: 2 }, boat: 'boat', ticks: 400 },
+  cargo: { at: 'port', label: 'Construyendo un barco de carga', cost: { wood: 14 }, boat: 'cargo', ticks: 600 },
 };
 export const TOOL_FOR = { wood: 'axe', stone: 'pick' };
 export const TOOL_USES = 15;            // golpes antes de romperse
@@ -38,10 +39,15 @@ export function wantedRecipe(w, village, store, adults) {
   if (!store) return null;
   if (has(w, village.mill) && countOf(store, 'wheat') >= 6 && countOf(store, 'bread') < adults * 3) return 'bread';
   if (has(w, village.dock)) {                                         // barcos: una balsa, y un bote de pesca (con vela de lana) por muelle
-    let rafts = 0, boats = 0;
-    for (const b of w.query('Boat')) if (w.get(b, 'Boat').kind === 'raft') rafts++; else boats++;
+    let rafts = 0, boats = 0, cargo = 0;
+    for (const b of w.query('Boat')) {
+      const bt = w.get(b, 'Boat');
+      if ((bt.village ?? 0) !== (village.id ?? 0)) continue;                // cada aldea cuenta sus barcos
+      if (bt.kind === 'raft') rafts++; else if (bt.kind === 'cargo') cargo++; else boats++;
+    }
     if (!rafts && countOf(store, 'wood') >= 6) return 'raft';
     if (boats < (village.docks?.length ?? 1) && countOf(store, 'wood') >= 12 && countOf(store, 'wool') >= 2) return 'boat';
+    if (!cargo && has(w, village.port) && village.seaTrade && countOf(store, 'wood') >= 18) return 'cargo';   // barco de carga si hay con quién comerciar por mar
   }
   if (has(w, village.smithy) && countOf(store, 'stone') >= 4 && countOf(store, 'wood') >= 2) {
     if (countOf(store, 'axe') < Math.ceil(adults / 3)) return 'axe';
@@ -59,6 +65,11 @@ export function workshopSystem(w, grid, village, tick) {
   if (!has(w, village.dock) && !pending(BUILD.DOCK) && village.huts.length >= 3) {      // muelle para pescar
     const s = dockSite(grid, village.center);
     if (s && placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: 'El líder ordenó construir un muelle' }); return; }
+  }
+  if (has(w, village.dock) && !has(w, village.port) && !village.noPort && !pending(BUILD.DOCK) && village.huts.length >= 4 && countOf(store, 'wood') >= 16) {   // puerto en la costa para comerciar por mar
+    const s = dockSite(grid, village.center, 34, true);
+    if (!s) village.noPort = true;                                    // tierra adentro: no hay costa cerca
+    else if (placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: 'El líder ordenó construir un puerto en la costa' }); return; }
   }
   const want = !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY

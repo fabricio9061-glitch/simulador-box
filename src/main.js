@@ -162,11 +162,12 @@ function checkNews() {                                     // aviso cuando pasa 
   seenLog = n;
 }
 const boatsText = () => {
-  const n = { raft: 0, boat: 0 }, out = [];
-  for (const b of world.query('Boat')) n[world.get(b, 'Boat').kind]++;
+  const n = { raft: 0, boat: 0, cargo: 0 }, out = [];
+  for (const b of world.query('Boat')) { const bt = world.get(b, 'Boat'); if (!(bt.village ?? 0)) n[bt.kind]++; }   // solo los de tu aldea
   if (n.raft) out.push(`${n.raft} ${n.raft > 1 ? 'balsas' : 'balsa'}`);
   if (n.boat) out.push(`${n.boat} ${n.boat > 1 ? 'botes' : 'bote'}`);
-  return out.length ? `Barcos: ${out.join(' y ')}.` : 'Todavía no hay barcos.';
+  if (n.cargo) out.push(`${n.cargo} ${n.cargo > 1 ? 'barcos de carga' : 'barco de carga'}`);
+  return out.length ? `Barcos: ${out.join(', ')}.` : 'Todavía no hay barcos.';
 };
 const healthText = () => {
   let sick = 0, healers = 0; for (const e of world.query('Sick', 'Health')) sick++; for (const e of world.query('Healer')) healers++;
@@ -198,7 +199,7 @@ function simulate() {
   territorySystem(grid, village, tick);
   if (tick % 600 === 0) paintFactions(world, village);
   diplomacySystem(world, grid, village, rng, tick);
-  tradeSystem(world, village, rng, tick);
+  tradeSystem(world, village, rng, tick, grid);
   if (colonySystem(world, grid, village, rng, tick, popByVillage)) { territorySystem(grid, village, tick, true); paintFactions(world, village); }
   for (const v of towns) {                                       // cada aldea con su gente
     const sw = scoped(world, v.id ?? 0);

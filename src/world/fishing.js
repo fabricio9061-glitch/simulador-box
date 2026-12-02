@@ -7,6 +7,7 @@ import { findPath } from '../ai/pathfinding.js';
 export const BOATS = {
   raft: { name: 'Balsa', water: [B.shallow], speed: 0.04, catch: 3, range: 14 },
   boat: { name: 'Bote de pesca', water: [B.shallow, B.ocean], speed: 0.06, catch: 6, range: 32 },
+  cargo: { name: 'Barco de carga', water: [B.shallow, B.ocean], speed: 0.08, catch: 0, range: 0, hold: 16 },   // comercio por mar
 };
 const FISH_MAX = { [B.shallow]: 2, [B.ocean]: 3, [B.deep]: 4 };
 
@@ -50,11 +51,31 @@ export function canDock(grid, x, y) {
 }
 export const dockWater = (grid, x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, y + dy]).find(([a, b]) => isWater(grid, a, b, [B.shallow]));
 
+// Mar abierto: el agua que se conecta con el borde del mapa (los lagos de adentro no cuentan). Se calcula una vez.
+export function seaMask(grid) {
+  if (grid.seaMask) return grid.seaMask;
+  const W = grid.w, H = grid.h, m = new Uint8Array(W * H), stack = [];
+  const wet = i => grid.map.bio[i] === B.deep || grid.map.bio[i] === B.ocean || grid.map.bio[i] === B.shallow;
+  for (let x = 0; x < W; x++) stack.push(x, (H - 1) * W + x);
+  for (let y = 0; y < H; y++) stack.push(y * W, y * W + W - 1);
+  while (stack.length) {
+    const i = stack.pop();
+    if (m[i] || !wet(i)) continue;
+    m[i] = 1;
+    const x = i % W, y = (i / W) | 0;
+    if (x > 0) stack.push(i - 1); if (x < W - 1) stack.push(i + 1); if (y > 0) stack.push(i - W); if (y < H - 1) stack.push(i + W);
+  }
+  return (grid.seaMask = m);
+}
+// Muelle sobre el mar (y no sobre un lago): de ahí puede salir un barco de carga a otros reinos.
+export const onSea = (grid, x, y) => { const t = dockWater(grid, x, y); return !!t && seaMask(grid)[t[1] * grid.w + t[0]] === 1; };
+
 export function makeDock(w, grid, village, x, y) {
   const d = w.create();
   w.add(d, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 });
   w.add(d, 'Structure', { kind: 'dock', name: 'Muelle', owners: [], beds: 0, village: village?.id ?? 0 });
   (village.docks ??= []).push(d); village.dock = d;
+  if (onSea(grid, x, y)) village.port = d;                                 // muelle sobre el mar: puerto
   return d;
 }
 export function makeBoat(w, grid, dock, kind) {
@@ -63,7 +84,7 @@ export function makeBoat(w, grid, dock, kind) {
   if (!wt) return null;
   const b = w.create();
   w.add(b, 'Position', { x: wt[0] + 0.5, y: wt[1] + 0.5, face: 1 });
-  w.add(b, 'Boat', { kind, dock, home: wt, crew: null, path: [] });
+  w.add(b, 'Boat', { kind, dock, home: wt, crew: null, path: [], village: w.get(dock, 'Structure')?.village ?? 0 });
   return b;
 }
 
@@ -93,11 +114,17 @@ export function boatSystem(w) {
   }
 }
 
+// Ruta por agua entre el muelle de casa y el de otra aldea (o null si no hay salida al mar entre los dos).
+export function seaRoute(grid, from, to, kind = 'cargo') {
+  const def = BOATS[kind];
+  return findPath(waterNav(grid, def.water), from[0], from[1], to[0], to[1], { maxNodes: 40000 });
+}
+
 // Lugar para un muelle cerca del centro de la aldea (para la aldea que construye sola).
-export function dockSite(grid, [cx, cy], r = 26) {
+export function dockSite(grid, [cx, cy], r = 26, sea = false) {
   let best = null, bd = Infinity;
   for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
-    if (!grid.inside(x, y) || !canDock(grid, x, y)) continue;
+    if (!grid.inside(x, y) || !canDock(grid, x, y) || (sea && !onSea(grid, x, y))) continue;
     const d = Math.hypot(x - cx, y - cy);
     if (d < bd && findPath(grid, cx, cy, x, y, { adjacent: true, maxNodes: 3000 })) { bd = d; best = [x, y]; }
   }
