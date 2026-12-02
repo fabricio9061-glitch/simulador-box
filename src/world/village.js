@@ -4,7 +4,8 @@ import { findPath } from '../ai/pathfinding.js';
 import { planStartingFarm } from './farm.js';
 
 // Funda una aldea: un almacén con bayas, tres chozas de dos camas y seis aldeanos adultos.
-export function foundVillage(w, grid, rng) {
+// fromZero: solo un campamento (fogata y provisiones) y los seis aldeanos; el jugador traza las obras.
+export function foundVillage(w, grid, rng, fromZero = false) {
   let center = null;
   for (let k = 0; k < 300 && !center; k++) {
     const c = grid.randomTile(rng, [B.meadow, B.savanna]);
@@ -17,11 +18,11 @@ export function foundVillage(w, grid, rng) {
   const [cx, cy] = center;
   const storage = w.create();
   w.add(storage, 'Position', { x: cx + 0.5, y: cy + 0.5, face: 1 });
-  w.add(storage, 'Structure', { kind: 'storage', name: 'Almacén' });
-  w.add(storage, 'Inventory', { items: { berries: 40, seeds: 12, wood: 10 }, cap: Infinity });
+  w.add(storage, 'Structure', fromZero ? { kind: 'camp', name: 'Campamento' } : { kind: 'storage', name: 'Almacén' });
+  w.add(storage, 'Inventory', { items: fromZero ? { berries: 30, seeds: 10, wood: 14 } : { berries: 40, seeds: 12, wood: 10 }, cap: Infinity });
   grid.blocked[cy * grid.w + cx] = 1;
   const huts = [];
-  for (const [dx, dy] of [[-3, -2], [3, -2], [0, 3]]) {
+  for (const [dx, dy] of fromZero ? [] : [[-3, -2], [3, -2], [0, 3]]) {
     const x = cx + dx, y = cy + dy;
     if (!grid.passable(x, y) || !findPath(grid, cx, cy, x, y, { maxNodes: 300 })) continue;
     const hut = w.create();
@@ -32,8 +33,8 @@ export function foundVillage(w, grid, rng) {
   }
   const taken = new Set();
   for (let i = 0; i < grid.blocked.length; i++) if (grid.blocked[i]) taken.add(i);
-  planStartingFarm(grid, center, taken);
-  const village = { storage, huts, center };
+  if (!fromZero) planStartingFarm(grid, center, taken);
+  const village = { storage, huts, center, auto: !fromZero, unlocked: [] };
   for (let i = 0; i < 6; i++) {
     const t = grid.nearbyTile(rng, cx, cy, 2) ?? center;
     const ok = findPath(grid, cx, cy, t[0], t[1], { maxNodes: 200 }) ? t : center;

@@ -151,7 +151,7 @@ export function housingSystem(w, grid, village, tick) {
   for (const e of w.query('Home')) if (isAdult(w, e)) people++;
   for (const h of village.huts) beds += w.get(h, 'Structure').beds;
   const pending = grid.planList.filter(i => grid.plan[i] === BUILD.HUT).length;
-  if (people + 1 > beds + pending * BEDS_PER_HUT && pending < 1) {
+  if (village.auto !== false && people + 1 > beds + pending * BEDS_PER_HUT && pending < 1) {   // desde cero, las chozas las traza el jugador
     const site = hutSite(grid, village.center);
     if (site) placePlan(grid, site[0], site[1], BUILD.HUT);
   }

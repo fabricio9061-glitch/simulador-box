@@ -57,6 +57,7 @@ O con Node: `npx serve`.
 - Partidas (fase 8): en el engranaje del mundo, Guardar y Cargar (en este navegador), Descargar la partida como archivo .json y Abrir archivo. Se guarda sola cada 2 minutos y al cerrar la pestaña; Ctrl+S guarda.
 - Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva cerca del centro (6 de madera) y los aldeanos la levantan; al terminarla se reparten las camas. También se puede marcar una choza a mano con la herramienta Choza.
 - Casas que mejoran: cuando una familia ya no entra en su choza y sobra comida, la aldea la mejora a casa de madera (8 de madera, 3 camas) y, con 8 adultos o más, a casa de piedra (6 de piedra y 2 de madera, 4 camas). Una mejora cada 2 días como mucho; la ficha de la casa muestra el nivel y el avance de la obra.
+- Inicio (panel del mundo): "Desde cero" (por defecto) empieza con un campamento (fogata y provisiones: 30 bayas, 10 semillas, 14 de madera) y seis aldeanos; vos trazás chozas, granjas, cercas y cuartel, y ellos juntan el material y construyen. Algunas obras se desbloquean: Puerta con una cerca terminada, Muro con 10 de piedra, Cuartel con 8 adultos (las fichas bloqueadas muestran un candado y qué falta). "Aldea fundada" es el modo anterior: chozas y granja listas, y la aldea traza sus propias obras.
 - Ovejas y gallinas: se doman y se llevan al corral como las vacas (la aldea prefiere la especie que menos tiene). Las ovejas dan lana cada 2 días (Esquilar). Las gallinas ponen un huevo por día en su nido; los huevos fecundados (si hay gallo) eclosionan a los 3 días. La aldea decide: con menos de 8 gallinas deja empollar los fecundados y solo junta los otros; con 8 o más, junta todos para comer. Los zorros cazan gallinas sueltas.
 - Fauna salvaje: conejos (comen pasto y crían rápido), zorros (de noche cazan conejos), osos (cazan vacas y conejos; con mucha hambre atacan aldeanos; hibernan 2 de cada 14 días) y lobos (vacas y conejos). Cada especie tiene un tope de población en la isla para que no colapse, y los aldeanos huyen de lobos y osos.
 - Soldados: con 5 adultos o más (o lobos rondando) el líder alista soldados, 1 cada 5 adultos y al menos 2 si hubo lobos en los últimos 2 días, y ordena construir un cuartel (10 de madera). Ahí entrenan (suben de Recluta a Soldado y Veterano) y se hacen una lanza (2 de madera) o, con experiencia, una espada (3 de piedra y 1 de madera). Cuando hay lobos despiertos cerca de la aldea los enfrentan en grupo; el lobo muerde de vuelta y, herido, huye. Si no hay peligro, patrullan los muros y cercas. Llevan casco y su arma a la vista.
@@ -83,6 +84,7 @@ src/world/housing.js       chozas nuevas: dónde construirlas y reparto de camas
 src/world/family.js        nombres, parejas, hijos y duelo
 src/world/society.js       líder, votación, herencia, aprobación y revueltas
 src/world/military.js      soldados, cuartel, armas, rangos y amenazas
+src/world/tech.js          desbloqueos del modo Desde cero
 src/core/save.js           guardar y cargar la partida (JSON, arreglos en base64)
 src/core/heap.js           cola de prioridad para A*
 src/world/grid.js          costo de paso por bioma y pasto por casilla

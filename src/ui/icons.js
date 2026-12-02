@@ -35,6 +35,9 @@ const ICONS = {
   hut: [
     '.....kk.....', '....kyyk....', '...kyYYyk...', '..kyYYYYyk..', '.kyYYYYYYyk.', 'kyyyyyyyyyyk',
     'kkkkkkkkkkkk', '.kBBBkkBBBk.', '.kBBBkdkBBk.', '.kbbbkdkbbk.', '.kBBBkdkBBk.', '.kkkkkkkkkk.'],
+  barracks: [
+    '.r..........', '.rr.........', '.rrr........', '.k..ssssssss', '.k.ssSsssSss', '.kSSSSSSSSSS',
+    '.kBBBBBBBBBB', '.kBbBBkkBBbB', '.kBbBBkkBBbB', '.kBbBBkkBBbB', '.kbbbbkkbbbb', 'kkkkkkkkkkkk'],
   erase: [
     'kk........kk', 'krk......krk', '.krk....krk.', '..krk..krk..', '...krkkrk...', '....krrk....',
     '....krrk....', '...krkkrk...', '..krk..krk..', '.krk....krk.', 'krk......krk', 'kk........kk'],

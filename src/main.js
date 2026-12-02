@@ -18,6 +18,7 @@ import { treeSystem, plantTrees } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
 import { societySystem, temperLabel } from './world/society.js';
+import { techSystem, isUnlocked, TECH } from './world/tech.js';
 import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES } from './world/build.js';
 import { ranchSystem, penOf } from './world/ranch.js';
@@ -36,7 +37,7 @@ const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
 
 // Estado del juego. La simulación (world, grid, clock) no toca el canvas.
-const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1 };
+const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1, start: 'zero' };
 const clock = new GameClock();
 const renderer = new TerrainRenderer();
 const cam = new Camera();
@@ -51,7 +52,10 @@ function regenerate() {
   renderer.render(map, params.sea);
   world = new World(); grid = new Grid(map); rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
-  village = foundVillage(world, grid, rng);
+  village = foundVillage(world, grid, rng, params.start !== 'village');
+  seenLog = 0;
+  if (params.start !== 'village') setTimeout(() => toast('Desde cero: elegí Construir y trazá chozas y una granja cerca del campamento'), 600);
+  tools?.refresh();
   populate();
   showStats(); fitView();
 }
@@ -132,6 +136,7 @@ function simulate() {
   familySystem(world, tick);
   societySystem(world, village, tick);
   militarySystem(world, grid, village, tick);
+  for (const id of techSystem(world, grid, village, tick)) { const t = TOOLS.find(q => q.id === id); (village.log ??= []).push({ day: clock.day, text: `Desbloqueado: ${t?.label ?? id}` }); tools.refresh(); }
   ranchSystem(world, grid, tick);
   needsSystem(world);
   agingSystem(world);
@@ -191,7 +196,7 @@ function showPanel() {
   const st = world.get(selected, 'Structure');
   if (st) {
     el.hidden = false;
-    if (st.kind === 'storage') {
+    if (st.kind === 'storage' || st.kind === 'camp') {
       const inv = world.get(selected, 'Inventory');
       el.innerHTML = `<h2>${st.name}</h2><p class="act">${countOf(inv, 'berries')} bayas · ${countOf(inv, 'wheat')} trigo · ${countOf(inv, 'milk')} leche · ${countOf(inv, 'meat')} carne</p><p>${countOf(inv, 'seeds')} semillas · ${countOf(inv, 'wood')} madera · ${countOf(inv, 'stone')} piedra · ${countOf(inv, 'hide')} cuero · ${countOf(inv, 'bones')} huesos</p><p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>`;
     }
@@ -283,9 +288,10 @@ function zoneAt(sx, sy) {
 }
 // Cercas, muros y puertas se trazan en línea casilla por casilla (sin saltos al arrastrar rápido).
 function buildAt(sx, sy) {
-  if (tool.build === 4) {                                          // choza: una por clic, en un lugar con espacio
+  if (tool.build >= 4) {                                           // choza o cuartel: uno por clic, en un lugar con espacio
     const [hx, hy] = tileAt(sx, sy);
-    if (!lastTile && canHut(grid, hx, hy)) placePlan(grid, hx, hy, 4);
+    if (!lastTile && canHut(grid, hx, hy)) placePlan(grid, hx, hy, tool.build);
+    else if (!lastTile) toast('No entra ahí: hace falta un claro de 3x3 sin agua, obras ni cultivos');
     lastTile = [hx, hy]; return;
   }
   const [tx, ty] = tileAt(sx, sy), [fx, fy] = lastTile ?? [tx, ty];
@@ -360,6 +366,7 @@ function syncUI() {
   $('sea').value = Math.round(params.sea * 100); $('seav').textContent = Math.round(params.sea * 100) + '%';
   $('shape').value = Math.round(params.shape * 100); $('shapev').textContent = shapeName(params.shape);
   $('size').value = params.size;
+  $('start').value = params.start ?? 'village';
 }
 // Iconos de las criaturas a partir de sus propios sprites.
 const icon = (sp, sex, look) => spriteFrame(sp, sex, look, 'stand').toDataURL();
@@ -369,7 +376,9 @@ const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 
   rabbit: icon('rabbit', 'F', { color: '#b59a7a' }), fox: icon('fox', 'M', { color: '#d9772b' }), bear: icon('bear', 'M', { color: '#6b4a2e' }) };
 $('icCow').src = icons.cow; $('icWolf').src = icons.wolf; $('icHuman').src = icons.human;
 const tools = buildPanel($('toolbar'), {
-  icons, onPick: t => { tool = t; }, brushValue: () => brushSize, onBrush: v => { brushSize = v; },
+  icons, onPick: t => { tool = t; },
+  lockOf: id => (isUnlocked(village, id) ? null : TECH[id].need),
+  onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => brushSize, onBrush: v => { brushSize = v; },
   speeds: SPEEDS, speed: clock.speed, onSpeed: s => { clock.speed = s; },
   viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'view', onClick: () => fitView() }, { id: 'home', label: 'Aldea', icon: 'farm', onClick: () => focusVillage() },
     { id: 'sum', label: 'Resumen', icon: 'speed', onClick: () => toggleSide('summary') }],
@@ -407,6 +416,8 @@ function loadGame(data) {
     world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village; selected = null; treesDrawn = -1;
     rng = makeRng(params.seed * 7919 + clock.tick);
     villagers = count('human');
+    params.start = village?.auto === false ? 'zero' : 'village'; syncUI();
+    seenLog = village?.log?.length ?? 0; tools.refresh();
     showStats(); fitView(); showPanel();
     toast(`Partida cargada · ${clock.label()}`);
   } catch (err) { toast('No se pudo cargar: ' + err.message); }
@@ -437,6 +448,7 @@ $('sea').oninput = e => { params.sea = e.target.value / 100; $('seav').textConte
 $('shape').oninput = e => { params.shape = e.target.value / 100; $('shapev').textContent = shapeName(params.shape); };
 $('shape').onchange = regenerate;
 $('size').onchange = e => { params.size = +e.target.value; regenerate(); };
+$('start').onchange = e => { params.start = e.target.value; regenerate(); };
 $('go').onclick = () => { params.seed = parseInt($('seed').value, 10) || 0; regenerate(); };
 $('seed').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
 $('rnd').onclick = () => { params.seed = Math.floor(Math.random() * 99999); syncUI(); regenerate(); };
