@@ -145,6 +145,13 @@ function approach(ctx, e, job, cow) {
   return false;
 }
 const reserved = grid => (grid.cowReserved ??= new Set());
+// Una casilla libre del corral, preferentemente cerca de la puerta.
+function penSpot(ctx, pen) {
+  const { grid } = ctx, free = pen.tiles.filter(i => grid.passable(i % grid.w, (i / grid.w) | 0));
+  if (!free.length) return null;
+  const t = free[Math.floor(ctx.rng() * free.length)];
+  return [t % grid.w, (t / grid.w) | 0];
+}
 const alive = (w, c) => c != null && w.has(c, 'Health');
 
 // Animal salvaje domable (vaca, oveja, gallina) adulto más cercano al almacén, que nadie esté domando.
@@ -255,8 +262,7 @@ export const VILLAGER_JOBS = {
         for (const c of w.query('Family', 'Health')) if (w.get(c, 'Family').mother === cow && lifeStage(w, c) === 'young' && !w.has(c, 'Livestock')) herd.push(c);
         for (const c of herd) { w.add(c, 'Livestock', { milk: 0, led: true, leader: e }); w.get(c, 'Brain').nextThink = tick; }
         job.herd = herd; job.phase = 'lead'; job.repathAt = 0;
-        const t = job.pen.tiles[Math.floor(ctx.rng() * job.pen.tiles.length)];
-        job.target = [t % grid.w, (t / grid.w) | 0];
+        job.target = penSpot(ctx, job.pen); job.tries = 0;
         return 'RUNNING';
       }
       job.label = `Llevando ${aName(w, cow)} al corral`;
@@ -264,7 +270,10 @@ export const VILLAGER_JOBS = {
       if (penOf(grid, w.get(cow, 'Position')) >= 0) { job.arrived = true; return 'DONE'; }
       if (Math.hypot(ax - bx, ay - by) > 3) { mover.path.length = 0; return 'RUNNING'; }      // esperar a la vaca
       if (!mover.path.length || tick >= job.repathAt) {
-        if (!goTo(ctx, e, job.target[0], job.target[1], { maxNodes: 4000 })) return 'FAIL';
+        if (!job.target || !goTo(ctx, e, job.target[0], job.target[1], { maxNodes: 8000 })) {   // casilla ocupada (un árbol que creció): probar otra
+          if (++job.tries > 4) return 'FAIL';
+          job.target = penSpot(ctx, job.pen); job.repathAt = tick + 5; return 'RUNNING';
+        }
         job.repathAt = tick + 40;
       }
       return 'RUNNING';
@@ -456,7 +465,7 @@ export const VILLAGER_JOBS = {
         grid.farm[i] = FARM.SOWN; grid.growth[i] = 0;
       } else {                                                          // cosechar: trigo y semillas
         const inv = w.get(e, 'Inventory');
-        put(inv, 'wheat', 3); put(inv, 'seeds', 2); plus(...tileMid(grid, i, 0), 3, 'wheat');
+        put(inv, 'wheat', 5); put(inv, 'seeds', 2); plus(...tileMid(grid, i, 0), 5, 'wheat');
         grid.farm[i] = FARM.TILLED; grid.growth[i] = 0;
       }
       return 'DONE';
@@ -486,6 +495,7 @@ export const VILLAGER_JOBS = {
       const n = w.get(e, 'Needs');
       if (n.hunger < 0.35) n.hunger = Math.min(1, n.hunger + BERRY_FOOD);   // con mucha hambre se la come
       else if (!put(inv, 'berries', 1)) return 'DONE';
+      if (ctx.rng() < 0.2) put(inv, 'seeds', 1);                          // entre las matas juntan granos silvestres: las primeras semillas
       return total(inv) >= inv.cap ? 'DONE' : 'RUNNING';
     },
     end(ctx, e, job) { if (job.bush >= 0 && ctx.grid.bushReserved?.get(job.bush) === e) ctx.grid.bushReserved.delete(job.bush); },

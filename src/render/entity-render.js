@@ -5,7 +5,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_H } from './hd-animals.js';
 import { seasonLeaves } from '../world/seasons.js';
-import { HD_Z, villagerFrame, houseFrame, hallFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame } from './hd.js';
+import { HD_Z, villagerFrame, houseFrame, hallFrame, buildingFrame, dockFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame } from './hd.js';
 import { treeKind } from '../world/trees.js';
 import { hash } from '../core/rng.js';
 import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
@@ -16,6 +16,7 @@ const HUT_ART = { 1: 'hut', 2: 'house', 3: 'stonehouse' };
 const TICKS_HALF_DAY = 1200;
 const PLAN_ART = { 4: 'hut', 5: 'barracks', 6: 'mill', 7: 'smithy', 8: 'dock', 9: 'healer' };
 const PIXEL = TILE / 8;
+const BUILDINGS = new Set(['barracks', 'smithy', 'mill', 'healer', 'storage']);
 // Copia achicada píxel a píxel (vecino más cercano), para dibujar crías y animales chicos con el mismo tamaño de píxel.
 const shrunk = new WeakMap();
 function pixelScale(src, f) {
@@ -81,6 +82,19 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath(); ctx.moveTo(cx - 26 * S, by - 4 * S); ctx.lineTo(cx + 28 * S, by - 4 * S); ctx.lineTo(cx + 36 * S, by + 4 * S); ctx.lineTo(cx - 18 * S, by + 4 * S); ctx.fill();
       ctx.drawImage(outlined(houseFrame(st.level ?? 1), e === selected ? PICK : INK), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
+      continue;
+    }
+    if (st && BUILDINGS.has(st.kind)) {                                      // cuartel, herrería, molino, sanación, almacén: 64x64 como las casas
+      const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.9) * TILE * cam.z;
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath(); ctx.moveTo(cx - 28 * S, by - 4 * S); ctx.lineTo(cx + 30 * S, by - 4 * S); ctx.lineTo(cx + 38 * S, by + 4 * S); ctx.lineTo(cx - 20 * S, by + 4 * S); ctx.fill();
+      ctx.drawImage(outlined(buildingFrame(st.kind, st.color ?? grid?.terrColors?.[st.village ?? 0] ?? '#d23a4a'), e === selected ? PICK : INK), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
+      if (st.color && st.kind === 'storage') drawFlag(ctx, cx + 30 * S, by - 4 * S, PIXEL * cam.z * 0.9, st.color, timeMs);
+      continue;
+    }
+    if (st?.kind === 'dock') {                                                // muelle: tablones vistos desde arriba
+      const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, cy = cam.y + p.y * TILE * cam.z;
+      ctx.drawImage(outlined(dockFrame(), e === selected ? PICK : INK), cx - 16 * S, cy - 16 * S, 32 * S, 32 * S);
       continue;
     }
     if (st) {                                                                 // choza o almacén

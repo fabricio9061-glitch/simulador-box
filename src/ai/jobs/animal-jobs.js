@@ -93,6 +93,33 @@ export const JOBS = {
     },
   },
 
+  // Comer bayas de una mata (osos).
+  EatBerries: {
+    label: 'Buscando bayas',
+    start(ctx, e, job) {
+      const { grid } = ctx, [x, y] = tileOf(ctx.w.get(e, 'Position'));
+      let best = -1, bd = 26;
+      for (const i of grid.bushList) {
+        if (grid.berries[i] < 1) continue;
+        const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y);
+        if (d < bd) { bd = d; best = i; }
+      }
+      job.bush = best; job.next = 0;
+      job.ok = best >= 0 && goTo(ctx, e, best % grid.w, (best / grid.w) | 0, { adjacent: true, maxNodes: 1500 });
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const { grid, w, tick } = ctx, n = w.get(e, 'Needs');
+      job.label = 'Comiendo bayas';
+      if (tick < job.next) return 'RUNNING';
+      job.next = tick + 15;
+      if (grid.berries[job.bush] < 1) return 'DONE';
+      grid.berries[job.bush] -= 1; n.hunger = Math.min(1, n.hunger + 0.08);
+      return n.hunger >= 0.95 ? 'DONE' : 'RUNNING';
+    },
+  },
+
   // Hibernar (osos): duerme dos días seguidos en su lugar, gastando muy poco.
   Hibernate: {
     label: 'Hibernando',
@@ -175,7 +202,8 @@ export const JOBS = {
         if (ctx.tick >= job.nextBite) {                         // atacar
           const sp = SPECIES[w.get(e, 'Species').id], h = w.get(t, 'Health');
           const young = lifeStage(w, e) === 'young' ? 0.4 : 1;
-          h.hp -= sp.attack * w.get(e, 'Genes').size * young * (w.get(t, 'Brain')?.asleep ? 1.5 : 1);   // dormida, la presa es más vulnerable h.cause = sp.name.toLowerCase();   // 'lobo', 'zorro', 'oso'
+          h.hp -= sp.attack * w.get(e, 'Genes').size * young * (w.get(t, 'Brain')?.asleep ? 1.5 : 1);   // dormida, la presa es más vulnerable
+          h.cause = sp.name.toLowerCase();   // 'lobo', 'zorro', 'oso'
           job.nextBite = ctx.tick + 10;
         }
         return 'RUNNING';

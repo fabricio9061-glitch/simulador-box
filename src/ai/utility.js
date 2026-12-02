@@ -1,3 +1,4 @@
+import { FARM } from '../world/farm.js';
 // Elige la tarea con mayor puntaje según el estado del animal (IA por utilidad).
 import { SPECIES } from '../data/species.js';
 import { nearestFire } from '../world/fire.js';
@@ -13,6 +14,7 @@ import { workFactor } from '../world/society.js';
 import { hostilesNear, WEAPONS } from '../world/military.js';
 import { wantedRecipe } from '../world/workshops.js';
 import { nearestWater } from '../world/lakes.js';
+import { applyTask } from '../world/tasks.js';
 
 const WORK = ['FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
@@ -45,6 +47,7 @@ function options(ctx, e) {
       const raid = ctx.village?.raid;
       o.Raid = raid && raid.until > ctx.tick && hp.hp >= hp.max * 0.5 && !threat ? (job === 'Raid' ? 1.3 : 1.2) : 0;   // en guerra: a saquear
     }
+    applyTask(o, w.get(e, 'Brain').task, ctx.village?.lowFood);                      // reparto de tareas de la aldea
     const wf = workFactor(w, ctx.village);                      // ganas de trabajar: aprobación y carácter del líder
     for (const k of WORK) if (o[k]) o[k] *= wf;
     if (w.has(e, 'Grief')) {                                    // de duelo: trabaja menos y a ratos se aparta a llorar
@@ -77,6 +80,8 @@ function options(ctx, e) {
       : w.get(e, 'Brain').job?.type === 'Sleep' ? (n.energy < 0.98 ? 0.9 : 0)
       : sp.herd && n.energy < 0.6 && herdAsleep(w, e) ? 0.8 : 0,
     Hibernate: sp.hibernates && hibernating(ctx, e) ? 3 : 0,
+    // El oso también come bayas: con hambre y sin presa a la vista, va a una mata con frutos.
+    EatBerries: sp.berries && n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : 0.6) && !preyNear(w, e, smell) ? need(n.hunger) * 1.6 + 0.25 : 0,
     // Sed: con sed busca la orilla con agua más cercana (el mar es salado: no sirve). Bebiendo, sigue hasta saciarse.
     Drink: !sp.thirstDays || w.get(e, 'Livestock')?.penned ? 0 : drinkScore(ctx, e, w.get(e, 'Needs').thirst ?? 1),
   };
@@ -130,8 +135,9 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const people = home?.storage != null ? (ctx.villagers ?? 6) : 1;
   const adult = lifeStage(w, e) !== 'young';
   const hungry = n.hunger < (job === 'EatStored' ? 0.95 : 0.55);
-  const lowStock = stored < people * 8;                   // reserva deseada: 8 comidas por aldeano
+  const lowStock = stored < people * ((ctx.grid.season ?? 0) === 2 ? 18 : 8);   // reserva deseada: 8 comidas por aldeano, y más en otoño para pasar el invierno
   const p = w.get(e, 'Position');
+  const ripe = adult && ctx.grid.farmList.some(i => ctx.grid.farm[i] === FARM.RIPE);
   const farmJob = adult && carriedAll < (inv?.cap ?? 8) && (job === 'Farm'
     || findFarmWork(ctx, e, Math.floor(p.x), Math.floor(p.y), countOf(store, 'seeds') > 0) >= 0);
   // Construcción: madera y piedra según lo que piden los planos, más una pequeña reserva.
@@ -149,7 +155,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const tame = job === 'Tame' || (adult && r.room && tamers < 2 && home?.storage != null && wildCowNear(ctx, home.storage) != null);
   return {
     Extinguish: adult && (job === 'Extinguish' || (ctx.grid.fireList?.length && ctx.village?.center && nearestFire(ctx.grid, ...ctx.village.center) >= 0)) ? 0.9 : 0,   // ¡fuego cerca de la aldea!
-    Tame: tame ? 0.3 : 0,
+    Tame: tame ? (ctx.grid.ranch?.count ? 0.3 : 0.5) : 0,             // el primer animal del corral es prioridad
     Feed: adult && (job === 'Feed' || (free(r.hungry) && countOf(store, 'wheat') >= 2 && room >= 2)) ? 0.37 : 0,
     Milk: adult && (job === 'Milk' || (free(r.milkable) && room >= 3)) ? 0.32 : 0,
     Craft: adult && (job === 'Craft' || (room >= 3 && ctx.village && wantedRecipe(w, ctx.village, store, ctx.villagers ?? 6))) ? 0.3 : 0,
@@ -167,7 +173,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
       && Object.entries(ctx.village?.upgradeNeed ?? {}).every(([k, n]) => countOf(store, k) + countOf(inv, k) >= n))) ? 0.32 : 0,
     EatStored: hungry && (carried > 0 || stored > 0) ? need(n.hunger) * 1.6 + 0.25 : 0,
     Forage: !adult || (inv && total(inv) >= inv.cap) ? 0 : (hungry && stored === 0 && carried === 0) ? 1.2 : lowStock ? 0.36 : 0.05,
-    Farm: farmJob ? 0.34 : 0,                             // la granja va antes que recolectar si no falta comida
+    Farm: !farmJob ? 0 : ripe && hungry && stored === 0 && carried === 0 ? 1.3 : ripe && lowStock ? 0.6 : 0.34,   // cosechar lo maduro antes que pasar hambre                             // la granja va antes que recolectar si no falta comida
     Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['Build', 'Upgrade', 'Craft', 'FishShore', 'FishBoat', 'Tame', 'Feed', 'Milk', 'Shear', 'CollectEgg', 'Butcher'].includes(job) && !busy ? 0.25 : 0,
     HuntGame: adult && !busy && (job === 'HuntGame' || (stored === 0 && carried === 0 && n.hunger < 0.45)) ? 1.15 : 0,   // hambruna: salir a cazar
     Rest: n.energy < 0.12 ? 1.6 : restTime ? 0.45 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,

@@ -48,14 +48,14 @@ export const SPECIES = {
   bear: {
     name: 'Oso', names: { M: 'Oso', F: 'Osa', youngM: 'Osezno', youngF: 'Osezna' }, diet: 'meat', walk: 0.04, run: 0.1, scale: 1.2,
     thirstDays: 3.5, hungerDays: 6, energyDays: 0.9, napAt: 0.3, alert: 0.7, shelter: 'forest', deep: true, maxHp: 220, maxAgeDays: 200, adultDays: 40,
-    nocturnal: false, sight: 10, meat: 90, attack: 30, prey: ['cow', 'rabbit', 'sheep'], hungryPrey: ['human'], hibernates: true,
+    nocturnal: false, sight: 10, meat: 90, attack: 30, prey: ['cow', 'rabbit', 'sheep'], hungryPrey: ['human'], hibernates: true, berries: true,
     gestationDays: 25, restAfterBirth: 3, litter: [1, 2], twinChance: 0, crowdRadius: 30, crowdCap: 2, maxPop: 6,
     preyNeeded: 8,
     colors: ['#6b4a2e', '#5a3c24', '#7d5a3a'], spot: '#3a2616',
   },
   human: {
     name: 'Aldeano', names: { M: 'Hombre', F: 'Mujer', youngM: 'Niño', youngF: 'Niña' }, diet: 'village', opensGates: true, walk: 0.05, run: 0.09,
-    hungerDays: 3, energyDays: 1.3, maxHp: 100, maxAgeDays: 300, adultDays: 20,
+    hungerDays: 3.5, energyDays: 1.3, maxHp: 100, maxAgeDays: 300, adultDays: 20,
     nocturnal: false, sight: 8, meat: 0, fears: ['wolf', 'bear'], carry: 8,
     gestationDays: 6, restAfterBirth: 0.5, litter: [1, 1], twinChance: 0.15, crowdRadius: 30, crowdCap: 400,
     colors: ['#c0504d', '#4f81bd', '#9bbb59', '#8064a2', '#e0a030'],          // camisa

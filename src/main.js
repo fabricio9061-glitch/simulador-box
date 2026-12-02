@@ -5,6 +5,8 @@ import { fireSystem } from './world/fire.js';
 import { wildlifeSystem } from './world/wildlife.js';
 import { initOres, ORE_NAME } from './world/ores.js';
 import { lakeSystem, lakeAt, lakeState } from './world/lakes.js';
+import { tasksSystem, taskName } from './world/tasks.js';
+import { planPens } from './world/ranch.js';
 import { drawLakebeds } from './render/lakes.js';
 import { migrationSystem } from './world/migration.js';
 import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
@@ -300,6 +302,9 @@ function villageSystems(tick, towns) {
     societySystem(sw, v, tick);
     militarySystem(sw, grid, v, tick);
     workshopSystem(sw, grid, v, tick);
+    tasksSystem(sw, grid, v, tick);
+    const pen = planPens(sw, grid, v, tick, (popByVillage[v.id ?? 0] ?? 0));
+    if (pen) (v.log ??= []).push({ day: clock.day, text: pen });
   }
   for (const id of techSystem(world, grid, village, tick)) { const t = TOOLS.find(q => q.id === id); (village.log ??= []).push({ day: clock.day, text: `Desbloqueado: ${t?.label ?? id}` }); tools.refresh(); }
   for (const v of towns) {
@@ -453,7 +458,7 @@ function personPanel(el, e) {
   el.innerHTML = `<div class="who"><img class="portrait" src="${portraitOf(e)}" alt=""><div><h2>${displayName(world, e)}</h2>
       <p>${who} · ${Math.floor(a.ticks / TICKS_PER_DAY)} días · generación ${fam.generation}</p></div></div>
     <div class="tags">${tags}</div>
-    <p class="act">${world.get(e, 'Brain').label}</p>
+    <p class="act">${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}</p>
     ${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, '#5db3e0')}${mood ? stat('Estrés', mood.stress, mood.stress > 0.75 ? '#c04ad8' : '#9a7ad0') : ''}
     ${mood && stressText(mood) ? `<p class="why">${stressText(mood)}</p>` : ''}
     ${army}${familyTree(e)}
@@ -504,7 +509,7 @@ function showPanel() {
   const person = world.has(e, 'Person'), who = person ? (world.get(e, 'Sex').sex === 'M' ? (stage === 'cría' ? 'Niño' : 'Hombre') : (stage === 'cría' ? 'Niña' : 'Mujer')) : sex;
   const famLine = person ? familyText(e) : '';
   el.innerHTML = `<h2>${displayName(world, e)} · ${who}</h2>${pregLine}${ranchLine}${famLine}
-    <p class="act">${world.get(e, 'Brain').label}</p>
+    <p class="act">${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}</p>
     <dl><dt>Salud</dt><dd>${bar(h.hp / h.max, '#e05d5d')}</dd>
     <dt>Hambre</dt><dd>${bar(n.hunger, '#f2c94c')}</dd>
     <dt>Energía</dt><dd>${bar(n.energy, n.energy < (sp.napAt ?? 0.3) ? '#9a7ad0' : '#5db3e0')}</dd></dl>
