@@ -32,7 +32,7 @@ import { movementSystem } from './systems/movement.js';
 import { deathSystem } from './systems/death.js';
 import { TerrainRenderer, TILE } from './render/terrain-render.js';
 import { drawEntities, drawFloaters, drawParticles } from './render/entity-render.js';
-import { HD_Z } from './render/hd.js';
+import { HD_Z, villagerFrame } from './render/hd.js';
 import { Camera } from './render/camera.js';
 import { TOOLS, buildPanel, buildRadial } from './ui/tools.js';
 import { spriteFrame } from './render/sprites.js';
@@ -206,6 +206,48 @@ function familyText(e) {
   return lead + army + (g ? `<p class="act">De duelo por ${g.of}</p>` : '') + (parts.length ? `<p>${parts.join(' · ')}</p>` : '<p>Sin familia en la aldea</p>');
 }
 
+// Retrato del aldeano: la cara del sprite 32x32, ampliada (se guarda por aspecto).
+const portraits = new Map();
+function portraitOf(e) {
+  const g = world.get(e, 'Genes') ?? {}, sex = world.get(e, 'Sex')?.sex ?? 'F', key = `${g.color}|${g.hair}|${g.skin}|${sex}`;
+  let url = portraits.get(key);
+  if (!url) {
+    const c = document.createElement('canvas'); c.width = 48; c.height = 48;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    x.drawImage(villagerFrame(g, sex, 'down', 0), 7, 1, 18, 18, 0, 0, 48, 48);
+    url = c.toDataURL(); portraits.set(key, url);
+  }
+  return url;
+}
+// Árbol familiar: padres arriba, la persona y su pareja al medio, hijos abajo. Cada pariente vivo se puede elegir.
+function familyTree(e) {
+  const f = world.get(e, 'Family'), chip = (o, cls = '') => {
+    if (o == null || !world.has(o, 'Person')) return '';
+    const alive = world.has(o, 'Health');
+    return `<button class="kin ${cls}${alive ? '' : ' gone'}" ${alive ? `data-id="${o}"` : 'disabled'}><img src="${portraitOf(o)}" alt="">${nameOf(world, o)}${alive ? '' : ' †'}</button>`;
+  };
+  const parents = [f.mother, f.father].map(o => chip(o)).join(''), kids = childrenOf(world, e).map(o => chip(o)).join('');
+  return `<div class="tree">${parents ? `<div class="gen"><span class="lbl">Padres</span>${parents}</div>` : ''}
+    <div class="gen me">${chip(e, 'self')}${f.partner != null ? `<span class="heart">♥</span>${chip(f.partner)}` : ''}</div>
+    ${kids ? `<div class="gen"><span class="lbl">Hijos</span>${kids}</div>` : ''}</div>`;
+}
+const stat = (label, v, color) => `<div class="stat"><span>${label}</span>${bar(v, color)}<b>${Math.round(v * 100)}%</b></div>`;
+function personPanel(el, e) {
+  const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), a = world.get(e, 'Age'), fam = world.get(e, 'Family');
+  const young = lifeStage(world, e) === 'young', male = world.get(e, 'Sex').sex === 'M';
+  const who = male ? (young ? 'Niño' : 'Hombre') : (young ? 'Niña' : 'Mujer'), sol = world.get(e, 'Soldier'), g = world.get(e, 'Grief');
+  const tags = [world.has(e, 'Leader') ? '<span class="tag gold">👑 Líder</span>' : '', sol ? `<span class="tag">⚔ ${rankOf(sol)}</span>` : '',
+    `<span class="tag">${temperLabel(world, e)}</span>`, world.has(e, 'Pregnancy') ? '<span class="tag pink">Embarazada</span>' : '', g ? `<span class="tag blue">De duelo por ${g.of}</span>` : ''].join('');
+  const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : 'el campamento';
+  const army = sol ? `<p>${sol.weapon ? WEAPONS[sol.weapon].name : 'Sin arma'} · ataque ${attackOf(sol)} · experiencia ${sol.xp} · ${sol.kills} lobos</p>` : '';
+  el.innerHTML = `<div class="who"><img class="portrait" src="${portraitOf(e)}" alt=""><div><h2>${displayName(world, e)}</h2>
+      <p>${who} · ${Math.floor(a.ticks / TICKS_PER_DAY)} días · generación ${fam.generation}</p></div></div>
+    <div class="tags">${tags}</div>
+    <p class="act">${world.get(e, 'Brain').label}</p>
+    ${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, '#5db3e0')}
+    ${army}${familyTree(e)}
+    <p>Vive en ${home} · lleva ${inv ? carryText(inv) : 'nada'}</p>`;
+}
 // Panel del animal seleccionado.
 const bar = (v, color) => `<span class="meter"><i style="width:${Math.round(v * 100)}%;background:${color}"></i></span>`;
 function showPanel() {
@@ -236,6 +278,8 @@ function showPanel() {
   const e = selected, sp = SPECIES[world.get(e, 'Species').id], carcass = world.get(e, 'Carcass');
   el.hidden = false;
   if (carcass) { el.innerHTML = `<h2>Cadáver de ${world.has(e, 'Person') ? displayName(world, e) : displayName(world, e).toLowerCase()}</h2><p>Causa: ${carcass.cause}. Carne: ${Math.round(carcass.meat)}</p>`; return; }
+  el.classList.toggle('person', world.has(e, 'Person'));
+  if (world.has(e, 'Person')) { personPanel(el, e); return; }
   const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), g = world.get(e, 'Genes'), a = world.get(e, 'Age');
   const sex = world.get(e, 'Sex').sex === 'M' ? 'Macho' : 'Hembra', fam = world.get(e, 'Family'), preg = world.get(e, 'Pregnancy');
   const stage = { young: 'cría', adult: 'adulto', old: 'viejo' }[lifeStage(world, e)];
@@ -375,6 +419,10 @@ function focusVillage() {
   cam.z = z; cam.x = stage.clientWidth / 2 - (cx + 0.5) * TILE * z; cam.y = stage.clientHeight / 2 - (cy + 0.5) * TILE * z;
 }
 $('zhome').onclick = focusVillage;
+$('panel').addEventListener('pointerdown', ev => {                 // elegir a un pariente desde el árbol familiar
+  const b = ev.target.closest('[data-id]');
+  if (b && world.has(+b.dataset.id, 'Position')) { selected = +b.dataset.id; showPanel(); }
+});
 document.querySelectorAll('.glass, .toolbar').forEach(el => el.addEventListener('pointerdown', e => e.stopPropagation()));   // los paneles no pintan el mapa
 
 // Atajos de teclado: espacio pausa, 1-3 velocidades, F ver todo, V ir a la aldea, Esc deseleccionar.
