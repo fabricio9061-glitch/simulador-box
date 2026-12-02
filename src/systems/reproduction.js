@@ -11,8 +11,21 @@ export function canBreed(w, e, tick) {
   if (h.hp < h.max * 0.7 || n.hunger < 0.6 || n.energy < 0.3) return false;
   if ((w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
   if (crowded(w, e)) return false;
+  if (sp0(w, e).maxPop && population(w, w.get(e, 'Species').id, tick) >= sp0(w, e).maxPop) return false;   // tope de la isla
   const sp = SPECIES[w.get(e, 'Species').id];
   return !sp.preyNeeded || preyAround(w, e, 25) >= sp.preyNeeded;   // los depredadores no crían si escasea la presa
+}
+
+const sp0 = (w, e) => SPECIES[w.get(e, 'Species').id];
+// Cuántos vivos hay de cada especie (se cuenta una vez por tick).
+let popCache = { tick: -1, w: null, n: {} };
+export function population(w, id, tick) {
+  if (popCache.tick !== tick || popCache.w !== w) {
+    const n = {};
+    for (const e of w.query('Species', 'Health')) { const s = w.get(e, 'Species').id; n[s] = (n[s] ?? 0) + 1; }
+    popCache = { tick, w, n };
+  }
+  return popCache.n[id] ?? 0;
 }
 
 function preyAround(w, e, r) {

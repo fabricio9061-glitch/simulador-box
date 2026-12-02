@@ -18,7 +18,7 @@ function unpackArray({ $t, b64 }) {
 const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'built', 'plan', 'planHave', 'usedUntil', 'tree', 'treeCutUntil'];
 const GRID_LISTS = ['bushList', 'farmList', 'planList'];
 // Datos de cada entidad que dependen de la tarea en curso: se vacían y la IA vuelve a decidir.
-const TRANSIENT = { Brain: b => ({ ...b, job: null, nextThink: 0, asleep: false, label: 'Pensando' }), Mover: m => ({ path: [], run: false }),
+const TRANSIENT = { Brain: b => ({ ...b, job: null, nextThink: 0, asleep: false, hibernating: false, label: 'Pensando' }), Mover: m => ({ path: [], run: false }),
   Livestock: l => ({ ...l, led: false, leader: null }) };
 
 export function serialize({ params, map, grid, world, clock, stats, village }) {

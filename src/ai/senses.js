@@ -14,7 +14,11 @@ export function nearest(w, from, radius, filter) {
 }
 
 const alive = (w, e) => w.has(e, 'Health');
-export const isPredatorOf = (w, hunter, prey) => (SPECIES[w.get(hunter, 'Species').id].prey ?? []).includes(w.get(prey, 'Species').id);
+export const isPredatorOf = (w, hunter, prey) => {
+  const sp = SPECIES[w.get(hunter, 'Species').id], id = w.get(prey, 'Species').id;
+  if ((sp.prey ?? []).includes(id)) return true;
+  return (sp.hungryPrey ?? []).includes(id) && (w.get(hunter, 'Needs')?.hunger ?? 1) < 0.3;   // el oso hambriento ataca aldeanos
+};
 // ¿Le tiene miedo? Las presas temen a sus depredadores; los aldeanos, además, a los lobos.
 const fears = (w, e, o) => isPredatorOf(w, o, e) || (w.has(o, 'Soldier') && SPECIES[w.get(e, 'Species').id].prey && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) || (SPECIES[w.get(e, 'Species').id].fears ?? []).includes(w.get(o, 'Species').id);
 

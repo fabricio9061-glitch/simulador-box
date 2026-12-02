@@ -6,7 +6,7 @@ import { countOf, put, take, total } from '../../entities/inventory.js';
 import { FARM, farmWork } from '../../world/farm.js';
 import { cutTree } from '../../world/trees.js';
 import { penWithRoom, penOf } from '../../world/ranch.js';
-import { lifeStage } from '../../entities/spawn.js';
+import { lifeStage, displayName } from '../../entities/spawn.js';
 import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, regrowTicks, finishPlan } from '../../world/build.js';
@@ -444,7 +444,7 @@ export const VILLAGER_JOBS = {
       const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), [cx, cy] = ctx.village.center;
       if (Math.hypot(q.x - cx, q.y - cy) > GUARD_RADIUS + 6) return 'DONE';     // se alejó de la aldea: no lo persigue
       if (w.get(t, 'Brain')?.job?.type === 'Flee') { job.label = 'Ahuyentó a un lobo'; return 'DONE'; }   // huye herido: misión cumplida
-      job.label = `Peleando contra ${w.get(t, 'Sex')?.sex === 'F' ? 'una loba' : 'un lobo'}`;
+      job.label = `Peleando contra ${w.get(t, 'Sex')?.sex === 'F' ? 'una' : 'un'} ${displayName(w, t).toLowerCase()}`;
       if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1) {
         mover.path.length = 0; mover.run = false;
         w.get(t, 'Mover').path.length = 0;                          // el lobo se planta a pelear
@@ -453,7 +453,7 @@ export const VILLAGER_JOBS = {
           const h = w.get(t, 'Health');
           h.hp -= attackOf(s); h.cause = 'soldados';
           s.xp += 1;
-          const bite = SPECIES.wolf.attack * (w.get(t, 'Genes')?.size ?? 1) * 0.6 * (1 - defenseOf(s));
+          const bite = SPECIES[w.get(t, 'Species').id].attack * (w.get(t, 'Genes')?.size ?? 1) * 0.6 * (1 - defenseOf(s));
           const me = w.get(e, 'Health'); me.hp -= bite; me.cause = 'lobo';
           if (h.hp <= 0) { s.kills++; s.xp += 10; return 'DONE'; }
         }

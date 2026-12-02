@@ -1,5 +1,6 @@
 import { TILE } from './terrain-render.js';
 import { KINDS } from '../world/build.js';
+import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
@@ -38,7 +39,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     const species = w.get(e, 'Species').id, sex = w.get(e, 'Sex')?.sex ?? 'F';
     const g = w.get(e, 'Genes'), carcass = w.get(e, 'Carcass'), brain = w.get(e, 'Brain'), mover = w.get(e, 'Mover');
     const young = w.has(e, 'Age') && lifeStage(w, e) === 'young';
-    const scale = PIXEL * cam.z * (g?.size ?? 1) * (young ? 0.65 : 1);
+    const scale = PIXEL * cam.z * (g?.size ?? 1) * (young ? 0.65 : 1) * (SPECIES[species].scale ?? 1);
     const phase = (e * 977) % 3000;                                           // cada animal con su propio ritmo
     let pose = 'stand', blink = false, bob = 0;
     if (carcass) pose = 'dead';
