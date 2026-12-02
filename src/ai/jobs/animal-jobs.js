@@ -184,6 +184,15 @@ export const JOBS = {
         const c = Math.cos(ang), s = Math.sin(ang), tx = Math.round(p.x + (ux * c - uy * s) * dist), ty = Math.round(p.y + (ux * s + uy * c) * dist);
         if (grid.passable(tx, ty) && fireNear(grid, tx + 0.5, ty + 0.5, 4) < 0 && !grid.tree[ty * grid.w + tx]) { target = [tx, ty]; break search; }
       }
+      if (!target) {                                             // rodeado: a la casilla libre más lejos del fuego que encuentre
+        let bd = -1;
+        for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
+          const tx = Math.round(p.x) + dx, ty = Math.round(p.y) + dy;
+          if (!grid.passable(tx, ty) || grid.fire?.[ty * grid.w + tx]) continue;
+          const f2 = fireNear(grid, tx + 0.5, ty + 0.5, 9), d = f2 < 0 ? 9 : Math.hypot(f2 % grid.w - tx, ((f2 / grid.w) | 0) - ty);
+          if (d > bd) { bd = d; target = [tx, ty]; }
+        }
+      }
       job.ok = target && goTo(ctx, e, target[0], target[1], { maxNodes: 900 });
       w.get(e, 'Mover').run = true;
     },

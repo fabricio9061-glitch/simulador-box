@@ -111,10 +111,10 @@ export const hibernating = (ctx, e) => (Math.floor(ctx.tick / TICKS_PER_DAY) + e
 function fleeFire(ctx, e, stage, hp) {
   if (!ctx.grid.fireList?.length) return 0;
   const p = ctx.w.get(e, 'Position'), job = ctx.w.get(e, 'Brain').job?.type;
-  if (job === 'FleeFire') return 2.4;
+  if (job === 'FleeFire') return 3.2;
   const weak = stage === 'young' || !ctx.w.has(e, 'Person') || (hp && hp.hp < hp.max * 0.45);
   const r = weak ? 5 : job === 'Extinguish' ? 0.9 : 1.6;
-  return fireNear(ctx.grid, p.x, p.y, r) >= 0 ? 2.4 : 0;
+  return fireNear(ctx.grid, p.x, p.y, r) >= 0 ? 3.2 : 0;                     // por encima de dormir o de cualquier otra cosa
 }
 // ¿Algún hijo mío está cerca del fuego? Lo voy a buscar.
 export function childInFire(ctx, e) {

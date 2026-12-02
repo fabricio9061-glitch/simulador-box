@@ -1,0 +1,52 @@
+import { TICKS_PER_DAY } from '../core/time.js';
+import { lifeStage } from '../entities/spawn.js';
+
+// Relaciones entre vecinos: cada aldeano tiene una opinión (-1 a 1) de cada otro. Sube de a poco por trabajar
+// o descansar cerca, y mucho cuando uno ayuda al otro (acompañarlo en zona de lobos, sacar a su hijo del fuego).
+// Baja cuando alguien le pega en una crisis. Con los días se va olvidando un poco (vuelve hacia 0).
+// Los amigos se eligen como pareja, se acompañan primero y bajan el estrés; con quien se lleva mal, la furia
+// de una crisis va contra él, y tenerlo cerca estresa. Si muere un amigo, duele.
+export const FRIEND = 0.4, FOE = -0.3;
+const bondsOf = (w, e) => { let b = w.get(e, 'Bonds'); if (!b) { b = { of: {} }; w.add(e, 'Bonds', b); } return b.of; };
+export const opinion = (w, a, b) => w.get(a, 'Bonds')?.of[b] ?? 0;
+export function bond(w, a, b, d, both = true) {
+  if (a === b || !w.has(a, 'Person') || !w.has(b, 'Person')) return;
+  const A = bondsOf(w, a); A[b] = Math.max(-1, Math.min(1, (A[b] ?? 0) + d));
+  if (both) { const B = bondsOf(w, b); B[a] = Math.max(-1, Math.min(1, (B[a] ?? 0) + d)); }
+}
+export const friendsOf = (w, e) => Object.entries(w.get(e, 'Bonds')?.of ?? {}).filter(([o, v]) => v >= FRIEND && w.has(+o, 'Health')).map(([o]) => +o);
+export const foesOf = (w, e) => Object.entries(w.get(e, 'Bonds')?.of ?? {}).filter(([o, v]) => v <= FOE && w.has(+o, 'Health')).map(([o]) => +o);
+
+export function socialSystem(w, tick) {
+  if (tick % 300) return;
+  const ppl = [...w.query('Person', 'Health', 'Position')];
+  for (let i = 0; i < ppl.length; i++) {
+    const a = ppl[i], p = w.get(a, 'Position');
+    for (let j = i + 1; j < ppl.length; j++) {
+      const b = ppl[j], q = w.get(b, 'Position');
+      if (Math.hypot(p.x - q.x, p.y - q.y) > 2.5) continue;
+      const fight = w.get(a, 'Mood')?.break?.kind === 'furia' || w.get(b, 'Mood')?.break?.kind === 'furia';
+      if (!fight) bond(w, a, b, lifeStage(w, a) === 'young' && lifeStage(w, b) === 'young' ? 0.03 : 0.02);   // los chicos se hacen amigos jugando
+    }
+  }
+  if (tick % TICKS_PER_DAY === 0) for (const e of w.query('Bonds')) {   // el olvido: todo vuelve un poco hacia 0, y se borran los muertos
+    const of = w.get(e, 'Bonds').of;
+    for (const k of Object.keys(of)) { if (!w.has(+k, 'Health')) { delete of[k]; continue; } of[k] *= 0.97; if (Math.abs(of[k]) < 0.01) delete of[k]; }
+  }
+}
+
+// Murió alguien: sus amigos lo sienten (menos que la familia, que ya hace duelo aparte).
+export function friendDied(w, dead) {
+  for (const e of w.query('Person', 'Bonds', 'Mood')) {
+    const v = w.get(e, 'Bonds').of[dead] ?? 0;
+    if (v >= FRIEND) { const m = w.get(e, 'Mood'); m.stress = Math.min(0.95, m.stress + 0.25 * v); m.lostFriend = dead; }
+  }
+}
+
+export function bondsText(w, e, nameOf) {
+  const f = friendsOf(w, e).sort((a, b) => opinion(w, e, b) - opinion(w, e, a)).slice(0, 3), x = foesOf(w, e).slice(0, 2);
+  const parts = [];
+  if (f.length) parts.push(`Amigos: ${f.map(o => nameOf(w, o)).join(', ')}`);
+  if (x.length) parts.push(`Se lleva mal con ${x.map(o => nameOf(w, o)).join(' y ')}`);
+  return parts.join(' · ');
+}

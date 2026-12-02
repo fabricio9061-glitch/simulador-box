@@ -5,7 +5,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_H } from './hd-animals.js';
 import { seasonLeaves } from '../world/seasons.js';
-import { HD_Z, villagerFrame, houseFrame, hallFrame, buildingFrame, dockFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame } from './hd.js';
+import { HD_Z, villagerFrame, houseFrame, hallFrame, buildingFrame, dockFrame, fireFrame, campFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame } from './hd.js';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { dockWater } from '../world/fishing.js';
 import { hash } from '../core/rng.js';
@@ -79,6 +79,15 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
         const [fx, fy] = fireSpot(grid, p);
         drawFire(ctx, p, cam.x + fx * TILE * cam.z, cam.y + fy * TILE * cam.z, S * 0.9, timeMs, e);
       }
+      continue;
+    }
+    if (st?.kind === 'camp' && !st.hall) {                                   // campamento: carpa, fogata y provisiones en un solo dibujo
+      const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.9) * TILE * cam.z, f = Math.floor(timeMs / 140) % 4;
+      ctx.fillStyle = 'rgba(0,0,0,0.2)';
+      ctx.beginPath(); ctx.ellipse(cx, by - 2 * S, 30 * S, 5 * S, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.drawImage(outlined(campFrame(f), e === selected ? PICK : INK), cx - 32 * S, by - 46 * S, 64 * S, 48 * S);
+      if (st.color) drawFlag(ctx, cx + 6 * S, by - 40 * S, S * 0.9, st.color, timeMs);
+      if (timeMs - (fireAt.get(e) ?? 0) > 260) { fireAt.set(e, timeMs); burst(p.x - 1.25, p.y - 1.4, Math.random() < 0.6 ? 'ember' : 'smoke'); }
       continue;
     }
     if (st?.kind === 'hut' && cam.z >= HD_Z) {                               // casa grande 64x64

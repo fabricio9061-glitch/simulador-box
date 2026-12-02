@@ -64,7 +64,7 @@ export function militarySystem(w, grid, village, tick) {
   const adults = [...w.query('Person', 'Health', 'Home')].filter(e => lifeStage(w, e) !== 'young');
   const soldiers = adults.filter(e => w.has(e, 'Soldier'));
   const war = enemiesOf(village).length > 0, alert = (village.threatUntil ?? 0) > tick || war;
-  const want = adults.length < (war ? 3 : 5) ? 0 : Math.max(alert ? 2 : 0, Math.floor(adults.length / (war ? 3 : 5)));   // en guerra se alistan más
+  const want = adults.length < (war ? 4 : 8) ? 0 : Math.max(alert ? 1 : 0, Math.floor(adults.length / (war ? 3 : 6)));   // una aldea chica no puede mantener soldados; en guerra se alistan más
   if (soldiers.length < want) {                                          // alistar al más sano, que no sea el líder ni esté embarazada
     const pick = adults.filter(e => !w.has(e, 'Soldier') && !w.has(e, 'Leader') && !w.has(e, 'Pregnancy'))
       .sort((a, b) => w.get(b, 'Health').hp - w.get(a, 'Health').hp || w.get(a, 'Age').ticks - w.get(b, 'Age').ticks)[0];
@@ -72,7 +72,7 @@ export function militarySystem(w, grid, village, tick) {
       w.add(pick, 'Soldier', { xp: 0, weapon: null, kills: 0 });
       log(village, tick, `${nameOf(w, pick)} se alistó como ${w.get(pick, 'Sex').sex === 'F' ? 'soldada' : 'soldado'}`);
     }
-  } else if (soldiers.length > want + 1 && !alert) {                     // en paz, sobra uno: vuelve a su trabajo
+  } else if (soldiers.length > want && (!alert || adults.length < 6)) {     // sobra uno (o la aldea es muy chica): vuelve a su trabajo
     const s = soldiers[soldiers.length - 1];
     w.remove(s, 'Soldier');
     log(village, tick, `${nameOf(w, s)} dejó el ejército`);

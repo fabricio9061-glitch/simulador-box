@@ -13,6 +13,7 @@ import { floatText, burst } from '../../core/fx.js';
 import { childInFire } from '../utility.js';
 import { dangerAt } from '../../world/danger.js';
 import { practice, pace } from '../../world/skills.js';
+import { opinion, bond, FOE } from '../../world/social.js';
 import { dropPoint } from '../../world/stockpile.js';
 import { memorialOf } from '../../world/memorial.js';
 import { nameOf } from '../../world/family.js';
@@ -90,7 +91,7 @@ export function findPlan(ctx, e, x, y, carry, store) {
     if (r != null && r !== e) continue;
     const k = KINDS[grid.plan[i]], missing = k.need - grid.planHave[i];
     if (missing > 0 && countOf(carry, k.item) + countOf(store, k.item) < 1) continue;
-    const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) * (grid.plan[i] === BUILD.FENCE ? 0.4 : 1);   // el corral va primero: sin él no hay animales
+    const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) * (grid.plan[i] === BUILD.HUT ? 0.35 : grid.plan[i] === BUILD.FENCE ? 0.5 : 1);   // primero las casas (sin cama no nacen chicos), después el corral
     if (d < bd) { bd = d; best = i; }
   }
   return best;
@@ -150,7 +151,8 @@ export function openEscort(ctx, e) {
   let best = null, bd = 28;
   for (const [who, r] of req) {
     if (who === e || r.by != null || r.until <= ctx.tick || !ctx.w.has(who, 'Position')) continue;
-    const q = ctx.w.get(who, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+    const q = ctx.w.get(who, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y) - opinion(ctx.w, e, who) * 15;   // primero a los amigos
+    if (opinion(ctx.w, e, who) <= FOE) continue;                       // a quien le cae mal, no lo acompaña
     if (d < bd) { bd = d; best = who; }
   }
   return best;
@@ -673,7 +675,7 @@ export const VILLAGER_JOBS = {
       grid.escortReq.get(job.who).by = e;
       job.label = `Acompañando a ${w.get(job.who, 'Person')?.name ?? 'un vecino'} (hubo lobos)`;
       const p = w.get(e, 'Position'); floatText(p.x, p.y - 1, '¡Te acompaño!', '#9fd7ff');
-      job.ok = goTo(ctx, e, ...posOf(w, job.who), { adjacent: true, maxNodes: 3000 }); job.next = ctx.tick + 30;
+      job.ok = goTo(ctx, e, ...posOf(w, job.who), { adjacent: true, maxNodes: 3000 }); job.next = ctx.tick + 30; job.since = ctx.tick;
     },
     step(ctx, e, job) {
       const { w, grid, tick } = ctx, r = grid.escortReq?.get(job.who);
@@ -683,7 +685,7 @@ export const VILLAGER_JOBS = {
       if (arrived(ctx, e)) p.face = Math.sign(q.x - p.x) || p.face;   // se queda mirando, de guardia
       return 'RUNNING';
     },
-    end(ctx, e, job) { const r = ctx.grid.escortReq?.get(job.who); if (r?.by === e) r.by = null; },
+    end(ctx, e, job) { const r = ctx.grid.escortReq?.get(job.who); if (r?.by === e) r.by = null; if (job.who != null && (job.since ?? 0) + 120 < ctx.tick) bond(ctx.w, e, job.who, 0.12); },   // lo acompañó: se hacen más amigos
   },
 
   // Alarma: el niño corre a su casa (o al almacén) y se queda adentro un rato.
@@ -725,6 +727,7 @@ export const VILLAGER_JOBS = {
         return 'RUNNING';
       }
       floatText(q.x, q.y - 0.8, '¡A salvo!', '#ffd36b');
+      bond(w, job.child, e, 0.3);
       const cb = w.get(job.child, 'Brain'); if (cb) cb.job = null;             // el niño se va con el adulto
       w.get(job.child, 'Position').x = p.x; w.get(job.child, 'Position').y = p.y;
       return 'DONE';
@@ -1043,11 +1046,12 @@ export const VILLAGER_JOBS = {
       }
       const p = w.get(e, 'Position');                                   // furia
       if (job.victim == null || !w.has(job.victim, 'Health') || job.hits >= 4) {
-        let best = null, bd = 18;
+        let best = null, bd = Infinity;
         for (const o of w.query('Person', 'Health')) {
           if (o === e || o === job.last || lifeStage(w, o) === 'young') continue;
           const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y), hh = w.get(o, 'Health');
-          if (d < bd && hh.hp > hh.max * 0.4) { bd = d; best = o; }
+          const grudge = d - Math.max(0, -opinion(w, e, o)) * 14 + Math.max(0, opinion(w, e, o)) * 8;   // la furia va contra quien le cae mal, no contra sus amigos
+          if (d < 18 && hh.hp > hh.max * 0.4 && grudge < bd) { bd = grudge; best = o; }
         }
         job.last = job.victim; job.victim = best; job.hits = 0;
         if (best == null) { job.label = 'En crisis: grita y rompe cosas'; return 'RUNNING'; }
@@ -1061,6 +1065,7 @@ export const VILLAGER_JOBS = {
           const hh = w.get(job.victim, 'Health');
           hh.hp = Math.max(hh.max * 0.3, hh.hp - hh.max * 0.08); hh.cause = 'pelea';
           const vm = moodOf(w, job.victim); vm.stress = Math.min(0.99, vm.stress + 0.06);
+          bond(w, job.victim, e, -0.15, false);                     // no se olvida de quién le pegó
           burst(q.x, q.y - 0.5, 'dust', rng); floatText(q.x, q.y - 1, '¡Pum!', '#ff8a7a');
         }
         return 'RUNNING';

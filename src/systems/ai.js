@@ -28,7 +28,7 @@ export function aiSystem(ctx) {
     const r = def.step(ctx, e, job);
     brain.label = job.label ?? def.label;
     if (r !== 'RUNNING') { def.end?.(ctx, e, job); 
-      if (r === 'FAIL') (brain.cooldown ??= {})[job.type] = tick + 60;   // no reintentar enseguida
+      if (r === 'FAIL' && job.type !== 'FleeFire') (brain.cooldown ??= {})[job.type] = tick + 60;   // no reintentar enseguida (escapar del fuego, siempre)
       brain.job = null; brain.nextThink = tick;
     }
   }

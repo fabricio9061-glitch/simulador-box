@@ -1,3 +1,4 @@
+import { friendDied } from '../world/social.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mourn } from '../world/family.js';
@@ -10,7 +11,7 @@ export function deathSystem(w, tick, stats) {
     if (h.hp > 0) continue;
     const sp = SPECIES[w.get(e, 'Species').id], size = w.get(e, 'Genes')?.size ?? 1;
     stats.deaths[h.cause ?? 'otra'] = (stats.deaths[h.cause ?? 'otra'] ?? 0) + 1;
-    mourn(w, e, tick);
+    mourn(w, e, tick); friendDied(w, e);
     noteFallen(w, e, h.cause, tick);                                     // muerto por un animal: tendrá su memorial                                                    // su familia queda de duelo
     const home = w.get(e, 'Home');
     if (home?.hut != null && w.has(home.hut, 'Structure')) {                  // libera su cama
