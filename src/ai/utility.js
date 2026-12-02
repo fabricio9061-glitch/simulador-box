@@ -3,6 +3,7 @@ import { SPECIES } from '../data/species.js';
 import { threatNear, carcassNear, preyNear, mateNear } from './senses.js';
 import { canBreed } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
+import { countOf, total } from '../entities/inventory.js';
 
 const need = v => (1 - v) ** 2;           // 0 si está lleno, 1 si está vacío
 
@@ -10,10 +11,22 @@ function options(ctx, e) {
   const { w, clock } = ctx;
   const sp = SPECIES[w.get(e, 'Species').id], n = w.get(e, 'Needs');
   const restTime = sp.nocturnal ? !clock.isNight : clock.isNight;
+  if (sp.diet === 'village') return { ...common(ctx, e, sp), ...villagerOptions(ctx, e, sp, n, restTime) };
   const eatJob = sp.diet === 'grass' ? 'Graze' : 'Hunt';
   const eating = w.get(e, 'Brain').job?.type === eatJob;
   const smell = sp.sight * (n.hunger < 0.5 ? 2.5 : 1.5);        // con hambre rastrea más lejos
   const foodVisible = sp.diet === 'grass' || carcassNear(w, e, smell) || preyNear(w, e, smell);
+  return {
+    ...common(ctx, e, sp),
+    // empieza a comer con hambre; una vez comiendo, sigue hasta llenarse
+    [eatJob]: !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet === 'grass' ? 0.85 : 0.6) ? need(n.hunger) * 1.6 + 0.2 : 0,
+    Sleep: n.energy < 0.12 ? 1.6 : restTime ? 0.4 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,
+  };
+}
+
+// Opciones que comparten todas las especies: seguir a la madre, aparearse, huir, pasear.
+function common(ctx, e, sp) {
+  const { w } = ctx;
   const stage = lifeStage(w, e), fam = w.get(e, 'Family');
   let follow = 0;
   if (stage === 'young' && fam?.mother != null && w.has(fam.mother, 'Position')) {
@@ -27,10 +40,25 @@ function options(ctx, e) {
     Follow: follow,
     Mate: mate,
     Flee: sp.prey ? 0 : threatNear(w, e) ? 2 : 0,
-    // empieza a comer con hambre; una vez comiendo, sigue hasta llenarse
-    [eatJob]: !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet === 'grass' ? 0.85 : 0.6) ? need(n.hunger) * 1.6 + 0.2 : 0,
-    Sleep: n.energy < 0.12 ? 1.6 : restTime ? 0.4 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,
     Wander: 0.08,
+  };
+}
+
+// Aldeanos: comer del almacén, recolectar si falta comida, llevar lo recolectado, dormir en casa.
+function villagerOptions(ctx, e, sp, n, restTime) {
+  const { w } = ctx, job = w.get(e, 'Brain').job?.type;
+  const inv = w.get(e, 'Inventory'), home = w.get(e, 'Home');
+  const carried = countOf(inv, 'berries');
+  const stored = home?.storage != null ? countOf(w.get(home.storage, 'Inventory'), 'berries') : 0;
+  const people = home?.storage != null ? (ctx.villagers ?? 6) : 1;
+  const adult = lifeStage(w, e) !== 'young';
+  const hungry = n.hunger < (job === 'EatStored' ? 0.95 : 0.55);
+  const lowStock = stored < people * 8;                   // reserva deseada: 8 bayas por aldeano
+  return {
+    EatStored: hungry && (carried > 0 || stored > 0) ? need(n.hunger) * 1.6 + 0.25 : 0,
+    Forage: !adult || (inv && total(inv) >= inv.cap) ? 0 : (hungry && stored === 0 && carried === 0) ? 1.2 : lowStock ? 0.3 : 0.05,
+    Haul: carried >= (inv?.cap ?? 8) ? 0.6 : carried > 0 && job !== 'Forage' ? 0.25 : 0,
+    Rest: n.energy < 0.12 ? 1.6 : restTime ? 0.45 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,
   };
 }
 
@@ -38,7 +66,7 @@ export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
   const current = brain.job?.type;
-  const INERTIA = { Sleep: 0.3, Hunt: 0.4, Flee: 0.4 };           // no abandonar una persecución a medias
+  const INERTIA = { Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { top = s; best = job; }

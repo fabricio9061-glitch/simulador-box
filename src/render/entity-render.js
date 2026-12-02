@@ -1,16 +1,32 @@
 import { TILE } from './terrain-render.js';
 import { lifeStage } from '../entities/spawn.js';
-import { spriteFrame, SPRITE_W, SPRITE_H } from './sprites.js';
+import { spriteFrame, structureFrame, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const PIXEL = TILE / 8;     // un píxel del sprite mide 1/8 de casilla: el animal ocupa unas 2 casillas
 
 // Dibuja cada animal con su animación: caminar (patas alternan), parpadeo, acostado al dormir, cadáver.
-export function drawEntities(ctx, w, cam, selected, timeMs) {
+export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   ctx.imageSmoothingEnabled = false;
-  const list = [...w.query('Position', 'Species')];
+  const vw = ctx.canvas.width, vh = ctx.canvas.height;
+  if (grid) for (const i of grid.bushList) {                                  // arbustos de bayas
+    if (grid.grassMax(i) === 0) continue;
+    const sx = cam.x + ((i % grid.w) + 0.5) * TILE * cam.z, sy = cam.y + (((i / grid.w) | 0) + 0.85) * TILE * cam.z;
+    if (sx < -40 || sy < -40 || sx > vw + 40 || sy > vh + 40) continue;
+    const s = PIXEL * cam.z, img = structureFrame('bush', Math.floor(grid.berries[i]));
+    ctx.drawImage(img, sx - 8 * s, sy - 10 * s, 16 * s, 12 * s);
+  }
+  const list = [...w.query('Position', 'Species'), ...w.query('Position', 'Structure')];
   list.sort((a, b) => w.get(a, 'Position').y - w.get(b, 'Position').y);       // los de abajo tapan a los de arriba
   for (const e of list) {
-    const p = w.get(e, 'Position'), species = w.get(e, 'Species').id, sex = w.get(e, 'Sex')?.sex ?? 'F';
+    const p = w.get(e, 'Position'), st = w.get(e, 'Structure');
+    if (st) {                                                                 // choza o almacén
+      const s = PIXEL * cam.z * 1.6, img = structureFrame(st.kind);
+      const cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
+      ctx.drawImage(img, cx - 8 * s, by - 10 * s, 16 * s, 12 * s);
+      if (e === selected) { ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 2; ctx.strokeRect(cx - 8 * s - 3, by - 10 * s - 3, 16 * s + 6, 10 * s + 6); }
+      continue;
+    }
+    const species = w.get(e, 'Species').id, sex = w.get(e, 'Sex')?.sex ?? 'F';
     const g = w.get(e, 'Genes'), carcass = w.get(e, 'Carcass'), brain = w.get(e, 'Brain'), mover = w.get(e, 'Mover');
     const young = w.has(e, 'Age') && lifeStage(w, e) === 'young';
     const scale = PIXEL * cam.z * (g?.size ?? 1) * (young ? 0.65 : 1);
@@ -24,7 +40,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs) {
       pose = f === 0 ? 'stepA' : f === 2 ? 'stepB' : 'stand';
       bob = f % 2 ? 0 : -1;
     } else blink = (timeMs + phase) % 3200 < 140;                             // parpadeo
-    const img = spriteFrame(species, sex, g?.color ?? '#999999', pose, blink);
+    const img = spriteFrame(species, sex, g ?? { color: '#999999' }, pose, blink);
     const cx = cam.x + p.x * TILE * cam.z, by = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z;
     const dw = SPRITE_W * scale, dh = SPRITE_H * scale;
     ctx.fillStyle = 'rgba(0,0,0,0.18)';                                       // sombra

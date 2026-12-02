@@ -1,4 +1,5 @@
 import { B } from './biomes.js';
+import { hash } from '../core/rng.js';
 
 // Costo de paso por bioma (Infinity = bloqueado). Lo leen A* y el movimiento.
 const COST = [];
@@ -11,11 +12,22 @@ const GRASS_MAX = new Array(COST.length).fill(0);
 GRASS_MAX[B.beach] = 0.1; GRASS_MAX[B.savanna] = 0.6; GRASS_MAX[B.meadow] = 1;
 GRASS_MAX[B.forest] = 0.45; GRASS_MAX[B.hills] = 0.5;
 
+export const BERRY_MAX = 5;
+
 export class Grid {
   constructor(map) {
     this.map = map; this.w = map.W; this.h = map.H;
     this.grass = new Float32Array(this.w * this.h);
     for (let i = 0; i < this.grass.length; i++) this.grass[i] = GRASS_MAX[map.bio[i]];
+    // Arbustos de bayas: pocos en praderas, más en bosques. berries = bayas maduras (máx. BERRY_MAX).
+    this.berries = new Float32Array(this.w * this.h);
+    this.bushList = [];
+    for (let i = 0; i < this.grass.length; i++) {
+      const b = map.bio[i], r = hash(i % this.w, (i / this.w) | 0, map.seed + 4242);
+      if ((b === B.forest && r < 0.07) || (b === B.meadow && r < 0.025)) { this.bushList.push(i); this.berries[i] = BERRY_MAX; }
+    }
+    this.bush = new Uint8Array(this.w * this.h);
+    for (const i of this.bushList) this.bush[i] = 1;
   }
   inside(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
   cost(x, y) { return this.inside(x, y) ? COST[this.map.bio[y * this.w + x]] : Infinity; }

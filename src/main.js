@@ -11,7 +11,9 @@ import { reproductionSystem } from './systems/reproduction.js';
 import { drawChart } from './render/chart.js';
 import { needsSystem } from './systems/needs.js';
 import { agingSystem } from './systems/aging.js';
-import { vegetationSystem } from './systems/vegetation.js';
+import { vegetationSystem, berrySystem } from './systems/vegetation.js';
+import { foundVillage, assignHome } from './world/village.js';
+import { countOf } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
 import { movementSystem } from './systems/movement.js';
 import { deathSystem } from './systems/death.js';
@@ -28,7 +30,7 @@ const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1 };
 const clock = new GameClock();
 const renderer = new TerrainRenderer();
 const cam = new Camera();
-let map = null, world = null, grid = null, rng = null, stats = null;
+let map = null, world = null, grid = null, rng = null, stats = null, village = null, villagers = 0;
 let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null;
 
 // ---- mundo ----
@@ -37,6 +39,7 @@ function regenerate() {
   renderer.render(map, params.sea);
   world = new World(); grid = new Grid(map); rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
+  village = foundVillage(world, grid, rng);
   populate();
   showStats(); fitView();
 }
@@ -64,22 +67,25 @@ function showStats() {
 }
 function showPopulation() {
   const births = Object.values(stats.births).reduce((a, b) => a + b, 0), deaths = Object.values(stats.deaths).reduce((a, b) => a + b, 0);
-  $('nCow').textContent = count('cow'); $('nWolf').textContent = count('wolf');
+  $('nCow').textContent = count('cow'); $('nWolf').textContent = count('wolf'); $('nHuman').textContent = count('human');
   $('pop').textContent = `Nacimientos ${births} · Muertes ${deaths}`;
   $('pop').title = Object.entries(stats.deaths).map(([k, v]) => `${v} por ${k}`).join(', ');
 }
 
 // ---- simulación: sistemas en orden, un tick a la vez ----
 function simulate() {
-  const tick = clock.tick, sim = { w: world, grid, rng, clock, tick };
+  const tick = clock.tick;
+  if (tick % 100 === 0) villagers = count('human');
+  const sim = { w: world, grid, rng, clock, tick, villagers };
   vegetationSystem(grid, tick);
+  berrySystem(grid, tick);
   needsSystem(world);
   agingSystem(world);
   aiSystem(sim);
   movementSystem(world, grid);
   reproductionSystem(sim, stats);
   deathSystem(world, tick, stats);
-  if (tick % 300 === 0) stats.history.push({ cow: count('cow'), wolf: count('wolf') });   // cada 3 horas de juego
+  if (tick % 300 === 0) stats.history.push({ cow: count('cow'), wolf: count('wolf'), human: count('human') });   // cada 3 horas de juego
   if (stats.history.length > 480) stats.history.shift();
 }
 
@@ -92,7 +98,7 @@ function draw() {
   ctx.fillStyle = '#1b3a6b'; ctx.fillRect(0, 0, vw, vh);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(renderer.canvas, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
-  drawEntities(ctx, world, cam, selected, performance.now());
+  drawEntities(ctx, world, cam, selected, performance.now(), grid);
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
 }
@@ -103,7 +109,14 @@ const tileAt = (sx, sy) => worldAt(sx, sy).map(Math.floor);
 const bar = (v, color) => `<span class="meter"><i style="width:${Math.round(v * 100)}%;background:${color}"></i></span>`;
 function showPanel() {
   const el = $('panel');
-  if (selected == null || !world.has(selected, 'Species')) { el.hidden = true; selected = null; return; }
+  if (selected == null || !world.has(selected, 'Position')) { el.hidden = true; selected = null; return; }
+  const st = world.get(selected, 'Structure');
+  if (st) {
+    el.hidden = false;
+    if (st.kind === 'storage') el.innerHTML = `<h2>${st.name}</h2><p class="act">${countOf(world.get(selected, 'Inventory'), 'berries')} bayas guardadas</p><p>Los aldeanos traen aquí lo que recolectan y vienen a comer cuando tienen hambre.</p>`;
+    else el.innerHTML = `<h2>${st.name}</h2><p class="act">${st.owners.length} habitantes · ${st.beds} camas</p><p>${st.owners.map(o => displayName(world, o)).join(', ') || 'Vacía'}</p>`;
+    return;
+  }
   const e = selected, sp = SPECIES[world.get(e, 'Species').id], carcass = world.get(e, 'Carcass');
   el.hidden = false;
   if (carcass) { el.innerHTML = `<h2>Cadáver de ${displayName(world, e).toLowerCase()}</h2><p>Causa: ${carcass.cause}. Carne: ${Math.round(carcass.meat)}</p>`; return; }
@@ -111,13 +124,14 @@ function showPanel() {
   const sex = world.get(e, 'Sex').sex === 'M' ? 'Macho' : 'Hembra', fam = world.get(e, 'Family'), preg = world.get(e, 'Pregnancy');
   const stage = { young: 'cría', adult: 'adulto', old: 'viejo' }[lifeStage(world, e)];
   const pregLine = preg ? `<p class="act">Preñada · nace en ${Math.ceil((preg.dueAt - clock.tick) / TICKS_PER_DAY)} días</p>` : '';
+  const inv = world.get(e, 'Inventory'), carry = inv ? `<p>Lleva ${countOf(inv, 'berries')} de ${inv.cap} bayas</p>` : '';
   el.innerHTML = `<h2>${displayName(world, e)} · ${sex}</h2>${pregLine}
     <p class="act">${world.get(e, 'Brain').label}</p>
     <dl><dt>Salud</dt><dd>${bar(h.hp / h.max, '#e05d5d')}</dd>
     <dt>Hambre</dt><dd>${bar(n.hunger, '#f2c94c')}</dd>
     <dt>Energía</dt><dd>${bar(n.energy, '#5db3e0')}</dd></dl>
     <p>Edad ${Math.floor(a.ticks / TICKS_PER_DAY)} de ${Math.floor(a.max / TICKS_PER_DAY)} días (${stage}) · Generación ${fam.generation} · Crías ${fam.children}</p>
-    <p>Genes: velocidad ${g.speed.toFixed(2)} · resistencia ${g.stamina.toFixed(2)} · tamaño ${g.size.toFixed(2)} · fertilidad ${g.fertility.toFixed(2)}</p>`;
+    ${carry}<p>Genes: velocidad ${g.speed.toFixed(2)} · resistencia ${g.stamina.toFixed(2)} · tamaño ${g.size.toFixed(2)} · fertilidad ${g.fertility.toFixed(2)}</p>`;
 }
 
 // ---- bucle de juego: ticks fijos de simulación, dibujo a la tasa de la pantalla ----
@@ -164,13 +178,14 @@ function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, +
 function spawnAt(sx, sy) {
   const [tx, ty] = tileAt(sx, sy);
   if (!grid.passable(tx, ty)) return;
-  selected = spawnAnimal(world, rng, tool.spawn, tx, ty, { ageFrac: 0.3 });
+  selected = spawnAnimal(world, rng, tool.spawn, tx, ty, { ageFrac: tool.spawn === 'human' ? 0.2 : 0.3 });
+  if (tool.spawn === 'human' && village) assignHome(world, village, selected);   // se suma a la aldea
 }
 function selectAt(sx, sy) {
   const [wx, wy] = worldAt(sx, sy);
   let best = null, bd = 1.5;
-  for (const e of world.query('Position', 'Species')) {
-    const p = world.get(e, 'Position'), d = Math.hypot(p.x - wx, p.y - wy);
+  for (const e of [...world.query('Position', 'Species'), ...world.query('Position', 'Structure')]) {
+    const p = world.get(e, 'Position'), d = Math.hypot(p.x - wx, p.y - wy + (world.has(e, 'Structure') ? 0.6 : 0.4));
     if (d < bd) { bd = d; best = e; }
   }
   selected = best; showPanel();
@@ -180,15 +195,23 @@ const center = () => [stage.clientWidth / 2, stage.clientHeight / 2];
 $('zin').onclick = () => cam.zoomAt(1.4, ...center());
 $('zout').onclick = () => cam.zoomAt(1 / 1.4, ...center());
 $('zfit').onclick = fitView;
-['zin', 'zout', 'zfit', 'panel'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
+// Acercar la cámara a la aldea.
+function focusVillage() {
+  if (!village) return;
+  fitView(); const [cx, cy] = village.center, z = cam.z * 5;
+  cam.z = z; cam.x = stage.clientWidth / 2 - (cx + 0.5) * TILE * z; cam.y = stage.clientHeight / 2 - (cy + 0.5) * TILE * z;
+}
+$('zhome').onclick = focusVillage;
+['zin', 'zout', 'zfit', 'zhome', 'panel'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
 
-// Atajos de teclado: espacio pausa, 1-3 velocidades, F centrar, Esc deseleccionar.
+// Atajos de teclado: espacio pausa, 1-3 velocidades, F ver todo, V ir a la aldea, Esc deseleccionar.
 window.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   const pick = s => $('speed').querySelector(`[data-s="${s}"]`)?.click();
   if (e.code === 'Space') { e.preventDefault(); pick(clock.speed ? 0 : 1); }
   else if (e.key === '1') pick(1); else if (e.key === '2') pick(3); else if (e.key === '3') pick(10);
   else if (e.key === 'f' || e.key === 'F') fitView();
+  else if (e.key === 'v' || e.key === 'V') focusVillage();
   else if (e.key === 'Escape') { selected = null; showPanel(); }
 });
 

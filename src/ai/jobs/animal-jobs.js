@@ -20,7 +20,12 @@ export const JOBS = {
     start(ctx, e, job) {
       const [x, y] = tileOf(ctx.w.get(e, 'Position'));
       const hungry = ctx.w.get(e, 'Needs').hunger < 0.6;      // con hambre explora más lejos
-      const t = ctx.grid.nearbyTile(ctx.rng, x, y, hungry ? 14 : 6);
+      const home = ctx.w.get(e, 'Home')?.storage;
+      let t = null;
+      if (home != null && ctx.w.has(home, 'Position')) {        // los aldeanos pasean cerca de la aldea
+        const [hx, hy] = tileOf(ctx.w.get(home, 'Position'));
+        t = ctx.grid.nearbyTile(ctx.rng, hx, hy, 6);
+      } else t = ctx.grid.nearbyTile(ctx.rng, x, y, hungry ? 14 : 6);
       job.ok = t && goTo(ctx, e, t[0], t[1], { maxNodes: 1200 });
       job.wait = 20 + Math.floor(ctx.rng() * 60);
     },

@@ -1,0 +1,48 @@
+import { B } from './biomes.js';
+import { spawnAnimal } from '../entities/spawn.js';
+import { findPath } from '../ai/pathfinding.js';
+
+// Funda una aldea: un almacén con bayas, tres chozas de dos camas y seis aldeanos adultos.
+export function foundVillage(w, grid, rng) {
+  let center = null;
+  for (let k = 0; k < 300 && !center; k++) {
+    const c = grid.randomTile(rng, [B.meadow, B.savanna]);
+    if (!c) break;
+    let free = 0;                                   // buscar un claro con espacio alrededor
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (grid.passable(c[0] + dx, c[1] + dy)) free++;
+    if (free >= 75) center = c;
+  }
+  if (!center) return null;
+  const [cx, cy] = center;
+  const storage = w.create();
+  w.add(storage, 'Position', { x: cx + 0.5, y: cy + 0.5, face: 1 });
+  w.add(storage, 'Structure', { kind: 'storage', name: 'Almacén' });
+  w.add(storage, 'Inventory', { items: { berries: 40 }, cap: Infinity });
+  const huts = [];
+  for (const [dx, dy] of [[-3, -2], [3, -2], [0, 3]]) {
+    const x = cx + dx, y = cy + dy;
+    if (!grid.passable(x, y) || !findPath(grid, cx, cy, x, y, { maxNodes: 300 })) continue;
+    const hut = w.create();
+    w.add(hut, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 });
+    w.add(hut, 'Structure', { kind: 'hut', name: 'Choza', beds: 2, owners: [] });
+    huts.push(hut);
+  }
+  const village = { storage, huts, center };
+  for (let i = 0; i < 6; i++) {
+    const t = grid.nearbyTile(rng, cx, cy, 2) ?? center;
+    const ok = findPath(grid, cx, cy, t[0], t[1], { maxNodes: 200 }) ? t : center;
+    const e = spawnAnimal(w, rng, 'human', ok[0], ok[1], { ageFrac: 0.18 + rng() * 0.12, sex: i % 2 ? 'F' : 'M' });
+    assignHome(w, village, e);
+  }
+  return village;
+}
+
+// Da al aldeano una choza con cama libre (o la menos llena) y acceso al almacén de la aldea.
+export function assignHome(w, village, e, preferHut = null) {
+  const huts = village.huts;
+  let hut = preferHut;
+  if (hut == null && huts.length) hut = huts.reduce((a, b) => (w.get(a, 'Structure').owners.length <= w.get(b, 'Structure').owners.length ? a : b));
+  if (hut != null) w.get(hut, 'Structure').owners.push(e);
+  w.add(e, 'Home', { hut, storage: village.storage });
+  w.add(e, 'Inventory', { items: {}, cap: 8 });
+}

@@ -1,5 +1,8 @@
 import { think } from '../ai/utility.js';
-import { JOBS } from '../ai/jobs/animal-jobs.js';
+import { JOBS as ANIMAL_JOBS } from '../ai/jobs/animal-jobs.js';
+import { VILLAGER_JOBS } from '../ai/jobs/villager-jobs.js';
+
+const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS };
 
 // Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
 export function aiSystem(ctx) {
