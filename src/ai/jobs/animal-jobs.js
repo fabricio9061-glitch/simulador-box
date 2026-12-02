@@ -8,7 +8,7 @@ import { lifeStage } from '../../entities/spawn.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
-  const gates = !!SPECIES[ctx.w.get(e, 'Species').id].opensGates;
+  const gates = ctx.w.get(e, 'Mover').gates ?? !!SPECIES[ctx.w.get(e, 'Species').id].opensGates;
   const path = findPath(ctx.grid, x, y, tx, ty, { gates, ...opts });
   ctx.w.get(e, 'Mover').path = path ?? [];
   return path != null;
@@ -107,7 +107,7 @@ export const JOBS = {
     },
     step(ctx, e, job) {
       const { w } = ctx, t = job.target;
-      if (t == null || !w.has(t, 'Position')) return 'FAIL';
+      if (t == null || !w.has(t, 'Position') || w.get(t, 'Livestock')?.penned) return 'FAIL';
       const p = w.get(e, 'Position'), q = w.get(t, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
       const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), touching = Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1;
       const mover = w.get(e, 'Mover'), carcass = w.get(t, 'Carcass');
@@ -168,6 +168,21 @@ export const JOBS = {
       }
       return 'RUNNING';
     },
+  },
+
+  // Vaca domada: sigue al aldeano que la lleva al corral (puede cruzar la puerta mientras la guían).
+  Led: {
+    label: 'Siguiendo al aldeano',
+    start(ctx, e, job) { ctx.w.get(e, 'Mover').gates = true; job.repathAt = 0; },
+    step(ctx, e, job) {
+      const { w } = ctx, ls = w.get(e, 'Livestock');
+      if (!ls?.led || ls.leader == null || !w.has(ls.leader, 'Health')) { if (ls) ls.led = false; return 'DONE'; }
+      const [ax, ay] = tileOf(w.get(e, 'Position')), [bx, by] = tileOf(w.get(ls.leader, 'Position'));
+      if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1) { w.get(e, 'Mover').path.length = 0; return 'RUNNING'; }
+      if (ctx.tick >= job.repathAt) { goTo(ctx, e, bx, by, { adjacent: true, maxNodes: 1500 }); job.repathAt = ctx.tick + 12; }
+      return 'RUNNING';
+    },
+    end(ctx, e) { delete ctx.w.get(e, 'Mover').gates; },
   },
 
   // Las crías siguen a su madre.

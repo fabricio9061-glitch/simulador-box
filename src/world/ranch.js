@@ -1,0 +1,89 @@
+import { TICKS_PER_DAY } from '../core/time.js';
+import { BUILD } from './build.js';
+import { lifeStage } from '../entities/spawn.js';
+
+// Ganadería: corrales detectados solos (zonas cerradas por cercas o muros con al menos una puerta),
+// vacas domadas (componente Livestock), leche que se repone y elección de qué vaca carnear.
+const MAX_PEN = 300;              // más grande que esto no es un corral, es el campo abierto
+export const TILES_PER_COW = 5;   // espacio que necesita cada vaca
+
+// Encuentra los corrales: desde cada puerta, rellena hacia los lados sin cruzar cercas, muros ni puertas.
+export function detectPens(grid) {
+  const W = grid.w, n = W * grid.h;
+  grid.pen = new Int16Array(n).fill(-1);
+  grid.pens = [];
+  const wallish = i => grid.built[i] === BUILD.FENCE || grid.built[i] === BUILD.WALL || grid.built[i] === BUILD.GATE;
+  const seen = new Uint8Array(n);
+  for (let g = 0; g < n; g++) {
+    if (grid.built[g] !== BUILD.GATE) continue;
+    const gx = g % W, gy = (g / W) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const sx = gx + dx, sy = gy + dy, s = sy * W + sx;
+      if (!grid.inside(sx, sy) || seen[s] || wallish(s) || !grid.terrainPassable(sx, sy)) continue;
+      const tiles = [s], stack = [s];
+      seen[s] = 1;
+      let open = false;
+      while (stack.length) {
+        const c = stack.pop(), cx = c % W, cy = (c / W) | 0;
+        for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const x = cx + ex, y = cy + ey;
+          if (!grid.inside(x, y)) { open = true; continue; }
+          const i = y * W + x;
+          if (seen[i] || wallish(i) || !grid.terrainPassable(x, y)) continue;
+          seen[i] = 1; tiles.push(i); stack.push(i);
+        }
+        if (tiles.length > MAX_PEN) { open = true; break; }
+      }
+      if (open) continue;
+      const id = grid.pens.length;
+      for (const i of tiles) grid.pen[i] = id;
+      grid.pens.push({ id, tiles, gate: g, cap: Math.max(1, Math.floor(tiles.length / TILES_PER_COW)), cows: 0 });
+    }
+  }
+}
+
+export const penOf = (grid, p) => grid.pen?.[Math.floor(p.y) * grid.w + Math.floor(p.x)] ?? -1;
+
+// Cada medio día de juego: corrales al día, leche, y listas de trabajo para los aldeanos.
+export function ranchSystem(w, grid, tick) {
+  if (tick % 50) return;
+  if (grid.pensVersion !== grid.buildVersion) { detectPens(grid); grid.pensVersion = grid.buildVersion; }
+  for (const pen of grid.pens) pen.cows = 0;
+  const hungry = [], milkable = [], byPen = new Map();
+  for (const e of [...w.query('Livestock', 'Health')]) {
+    const ls = w.get(e, 'Livestock'), p = w.get(e, 'Position'), pen = penOf(grid, p);
+    if (ls.led) continue;
+    if (pen < 0) { w.remove(e, 'Livestock'); continue; }               // quedó fuera: vuelve a ser salvaje
+    ls.penned = true;                                                  // a salvo de los lobos
+    grid.pens[pen].cows++;
+    (byPen.get(pen) ?? byPen.set(pen, []).get(pen)).push(e);
+    const adultFemale = w.get(e, 'Sex').sex === 'F' && lifeStage(w, e) !== 'young';
+    if (adultFemale && w.get(e, 'Needs').hunger > 0.4) ls.milk = Math.min(1.5, ls.milk + 50 / TICKS_PER_DAY);
+    if (adultFemale && ls.milk >= 1) milkable.push(e);
+    if (w.get(e, 'Needs').hunger < 0.45) hungry.push(e);
+  }
+  // Carnear: los viejos, y si el corral se llena, primero los toros sobrantes y luego los mayores.
+  const cull = [];
+  for (const [pen, cows] of byPen) {
+    for (const e of cows) if (lifeStage(w, e) === 'old') cull.push(e);
+    let extra = cows.length - grid.pens[pen].cap;
+    if (extra <= 0) continue;
+    const adults = cows.filter(e => lifeStage(w, e) === 'adult' && !cull.includes(e));
+    const bulls = adults.filter(e => w.get(e, 'Sex').sex === 'M');
+    adults.sort((a, b) => (bulls.length > 1 && bulls.includes(b) ? 1 : 0) - (bulls.length > 1 && bulls.includes(a) ? 1 : 0)
+      || w.get(b, 'Age').ticks - w.get(a, 'Age').ticks);
+    for (const e of adults) { if (extra-- <= 0) break; if (!(bulls.length <= 1 && bulls.includes(e))) cull.push(e); }
+  }
+  grid.ranch = { hungry, milkable, cull, room: grid.pens.some(p => p.cows < p.cap) };
+}
+
+// Corral con lugar libre más cercano a (x, y).
+export function penWithRoom(grid, x, y) {
+  let best = null, bd = Infinity;
+  for (const pen of grid.pens) {
+    if (pen.cows + (pen.coming ?? 0) >= pen.cap) continue;
+    const d = Math.hypot((pen.gate % grid.w) - x, ((pen.gate / grid.w) | 0) - y);
+    if (d < bd) { bd = d; best = pen; }
+  }
+  return best;
+}

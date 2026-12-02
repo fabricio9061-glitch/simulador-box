@@ -61,6 +61,7 @@ export function reproductionSystem(ctx, stats) {
     for (let i = 0; i < n; i++) {
       const x = Math.floor(p.x), y = Math.floor(p.y);                       // nace junto a la madre, nunca al otro lado del agua
       const baby = spawnAnimal(w, rng, id, x, y, { ageFrac: 0, genes: inherit(w.get(mom, 'Genes'), preg.father, sp, rng), mother: mom });
+      if (w.has(mom, 'Livestock')) w.add(baby, 'Livestock', { milk: 0, led: false });   // nace en el corral
       const home = w.get(mom, 'Home');
       if (home) assignHome(w, { huts: [], storage: home.storage }, baby, home.hut);   // vive en la choza de su madre
       stats.births[id] = (stats.births[id] ?? 0) + 1;

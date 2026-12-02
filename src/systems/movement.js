@@ -8,7 +8,7 @@ export function movementSystem(w, grid) {
     if (!m.path.length) { m.run = false; continue; }
     const p = w.get(e, 'Position'), sp = SPECIES[w.get(e, 'Species').id], g = w.get(e, 'Genes');
     const [nx, ny] = m.path[0];
-    const cost = grid.cost(nx, ny, !!sp.opensGates);
+    const cost = grid.cost(nx, ny, m.gates ?? !!sp.opensGates);   // m.gates: una vaca guiada cruza la puerta
     if (cost === Infinity) { m.path.length = 0; m.blocked = true; continue; }   // alguien pintó agua en el camino
     const stage = lifeStage(w, e), ageMul = stage === 'adult' ? 1 : 0.85;   // crías y viejos son más lentos
     const speed = (m.run ? sp.run : sp.walk) * g.speed * ageMul / Math.sqrt(cost);

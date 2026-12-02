@@ -54,6 +54,11 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     ctx.globalAlpha = carcass ? 0.85 : 1;
     ctx.drawImage(img, -dw / 2, 0, dw, dh);
     ctx.restore();
+    if (w.has(e, 'Livestock') && !carcass && pose !== 'lie') {              // cencerro del ganado de la aldea
+      const bx = cx + (p.face < 0 ? -1 : 1) * dw * 0.22, byy = by - dh * 0.42;
+      ctx.fillStyle = '#5e3d22'; ctx.fillRect(bx - scale, byy - scale, scale * 2, scale * 0.8);
+      ctx.fillStyle = '#f2c94c'; ctx.fillRect(bx - scale * 0.7, byy - scale * 0.2, scale * 1.4, scale * 1.4);
+    }
     if (brain?.asleep && cam.z > 1) {                                         // Zz flotando
       const t = ((timeMs + phase) % 2000) / 2000;
       ctx.globalAlpha = 1 - t; ctx.fillStyle = '#eef2ff';
