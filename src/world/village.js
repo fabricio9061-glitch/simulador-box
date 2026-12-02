@@ -11,8 +11,8 @@ export function foundVillage(w, grid, rng, fromZero = false) {
     const c = grid.randomTile(rng, [B.meadow, B.savanna]);
     if (!c) break;
     let free = 0;                                   // buscar un claro con espacio alrededor
-    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (grid.passable(c[0] + dx, c[1] + dy)) free++;
-    if (free >= 75) center = c;
+    for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) if (grid.passable(c[0] + dx, c[1] + dy)) free++;
+    if (free >= (k < 200 ? 150 : 110)) center = c;
   }
   if (!center) return null;
   const [cx, cy] = center;
@@ -22,7 +22,7 @@ export function foundVillage(w, grid, rng, fromZero = false) {
   w.add(storage, 'Inventory', { items: fromZero ? { berries: 30, seeds: 10, wood: 14 } : { berries: 40, seeds: 12, wood: 10 }, cap: Infinity });
   grid.blocked[cy * grid.w + cx] = 1;
   const huts = [];
-  for (const [dx, dy] of fromZero ? [] : [[-3, -2], [3, -2], [0, 3]]) {
+  for (const [dx, dy] of fromZero ? [] : [[-5, -3], [5, -3], [0, 5]]) {
     const x = cx + dx, y = cy + dy;
     if (!grid.passable(x, y) || !findPath(grid, cx, cy, x, y, { maxNodes: 300 })) continue;
     const hut = w.create();

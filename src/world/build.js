@@ -6,9 +6,9 @@ import { ROAD } from './roads.js';
 
 // Construcciones de una casilla: cercas, muros y puertas.
 // Un plano (plan) espera materiales; cuando los tiene, un aldeano lo construye.
-export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3, HUT: 4, BARRACKS: 5, MILL: 6, SMITHY: 7, DOCK: 8, HEALER: 9, ROAD: 10 };
+export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3, HUT: 4, BARRACKS: 5, MILL: 6, SMITHY: 7, DOCK: 8, HEALER: 9, ROAD: 10, PALISADE: 11 };
 // Obras grandes (3x3 o muelle) que pasan a ser edificios; el camino de piedra no.
-export const bigKind = k => k >= BUILD.HUT && k !== BUILD.ROAD;
+export const bigKind = k => k >= BUILD.HUT && k <= BUILD.HEALER;
 export const KINDS = {
   [BUILD.FENCE]: { name: 'Cerca', art: 'una', item: 'wood', need: 1, ticks: 30 },
   [BUILD.WALL]: { name: 'Muro', art: 'un', item: 'stone', need: 2, ticks: 60 },
@@ -19,6 +19,7 @@ export const KINDS = {
   [BUILD.SMITHY]: { name: 'Herrería', art: 'una', item: 'stone', need: 10, ticks: 450 },
   [BUILD.DOCK]: { name: 'Muelle', art: 'un', item: 'wood', need: 8, ticks: 300 },
   [BUILD.HEALER]: { name: 'Casa de sanación', art: 'una', item: 'wood', need: 10, ticks: 360 },
+  [BUILD.PALISADE]: { name: 'Empalizada', art: 'una', item: 'wood', need: 1, ticks: 35 },
   [BUILD.ROAD]: { name: 'Camino de piedra', art: 'un', item: 'stone', need: 1, ticks: 25 },
 };
 export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado' };
@@ -44,7 +45,7 @@ export function initBuild(grid) {
 // Bloquea el paso: cercas y muros siempre; puertas solo a quien no sabe abrirlas.
 export const blocks = (grid, i, gates) => {
   const b = grid.built[i];
-  return b === BUILD.FENCE || b === BUILD.WALL || (b === BUILD.GATE && !gates);
+  return b === BUILD.FENCE || b === BUILD.WALL || b === BUILD.PALISADE || (b === BUILD.GATE && !gates);
 };
 
 export function placePlan(grid, x, y, kind) {
@@ -52,7 +53,8 @@ export function placePlan(grid, x, y, kind) {
   const i = y * grid.w + x;
   if (grid.blocked[i] || grid.farm[i] !== FARM.NONE || grid.built[i] === kind || grid.plan[i] === kind) return false;
   if (kind === BUILD.ROAD && grid.road[i] === ROAD.STONE) return false;
-  if (grid.built[i]) { grid.built[i] = BUILD.NONE; grid.buildVersion++; }   // reemplazar: se derriba lo anterior
+  const upgrade = grid.built[i] === BUILD.PALISADE && kind === BUILD.WALL;    // la empalizada sigue en pie hasta que esté el muro
+  if (grid.built[i] && !upgrade) { grid.built[i] = BUILD.NONE; grid.buildVersion++; }   // reemplazar: se derriba lo anterior
   if (!grid.plan[i]) grid.planList.push(i);
   else grid.planReserved.delete(i);                                  // otro plano en su lugar
   grid.plan[i] = kind; grid.planHave[i] = 0;

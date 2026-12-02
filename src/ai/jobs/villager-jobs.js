@@ -643,7 +643,7 @@ export const VILLAGER_JOBS = {
       if (village?.center) for (let k = 0; k < 40 && walls.length < 1; k++) {
         const [cx, cy] = village.center, a = rng() * Math.PI * 2, r = 4 + rng() * 14;
         const x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
-        if (grid.inside(x, y) && (grid.built[y * grid.w + x] === 1 || grid.built[y * grid.w + x] === 2)) walls.push([x, y]);
+        if (grid.inside(x, y) && (grid.built[y * grid.w + x] === 1 || grid.built[y * grid.w + x] === 2 || grid.built[y * grid.w + x] === 11)) walls.push([x, y]);
       }
       if (walls.length) t = walls[0];
       else if (village?.center) { const [cx, cy] = village.center, a = rng() * Math.PI * 2; t = [Math.round(cx + Math.cos(a) * 10), Math.round(cy + Math.sin(a) * 10)]; }
