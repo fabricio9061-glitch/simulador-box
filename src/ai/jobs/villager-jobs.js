@@ -11,6 +11,7 @@ import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
 import { BOATS, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded } from '../../world/fishing.js';
 import { floatText, burst } from '../../core/fx.js';
 import { dropPoint } from '../../world/stockpile.js';
+import { memorialOf } from '../../world/memorial.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
 const ITEM_COLOR = { wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c' };
 const ONE = { axe: 'hacha', pick: 'pico', egg: 'huevo' };
@@ -702,8 +703,13 @@ export const VILLAGER_JOBS = {
       job.label = g ? `Llorando a ${g.of}` : 'De duelo';
       job.left = 250 + Math.floor(ctx.rng() * 200);
       ctx.w.get(e, 'Mover').path.length = 0;
+      const m = g && memorialOf(ctx.w, g.of);                          // si tiene memorial, va a llorarlo ahí
+      if (m != null && goTo(ctx, e, ...posOf(ctx.w, m), { adjacent: true, maxNodes: 4000 })) { job.label = `Llorando a ${g.of} en su memorial`; job.going = true; }
     },
-    step(ctx, e, job) { return --job.left > 0 && ctx.w.has(e, 'Grief') ? 'RUNNING' : 'DONE'; },
+    step(ctx, e, job) {
+      if (job.going && !arrived(ctx, e)) return ctx.w.has(e, 'Grief') ? 'RUNNING' : 'DONE';
+      return --job.left > 0 && ctx.w.has(e, 'Grief') ? 'RUNNING' : 'DONE';
+    },
     end(ctx, e) { (ctx.w.get(e, 'Brain').cooldown ??= {}).Mourn = ctx.tick + 500; },   // vuelve a trabajar un rato
   },
 
