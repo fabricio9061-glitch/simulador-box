@@ -1,7 +1,7 @@
 import { FARM } from '../world/farm.js';
 // Elige la tarea con mayor puntaje según el estado del animal (IA por utilidad).
 import { SPECIES } from '../data/species.js';
-import { nearestFire } from '../world/fire.js';
+import { nearestFire, fireNear } from '../world/fire.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
 import { threatNear, carcassNear, preyNear, mateNear, nearest } from './senses.js';
@@ -106,6 +106,32 @@ const herdAsleep = (w, e) => { const id = w.get(e, 'Species').id; return !!neare
 export const hibernating = (ctx, e) => (Math.floor(ctx.tick / TICKS_PER_DAY) + e * 5) % 14 < 2 && ctx.w.get(e, 'Needs').hunger > 0.4;
 
 // Opciones que comparten todas las especies: seguir a la madre, aparearse, huir, pasear.
+// Fuego: los niños y los animales huyen apenas lo ven cerca; los adultos solo si están pegados a las llamas
+// o heridos (los que lo están apagando aguantan más, pero se retiran si se queman mucho).
+function fleeFire(ctx, e, stage, hp) {
+  if (!ctx.grid.fireList?.length) return 0;
+  const p = ctx.w.get(e, 'Position'), job = ctx.w.get(e, 'Brain').job?.type;
+  if (job === 'FleeFire') return 2.4;
+  const weak = stage === 'young' || !ctx.w.has(e, 'Person') || (hp && hp.hp < hp.max * 0.45);
+  const r = weak ? 5 : job === 'Extinguish' ? 0.9 : 1.6;
+  return fireNear(ctx.grid, p.x, p.y, r) >= 0 ? 2.4 : 0;
+}
+// ¿Algún hijo mío está cerca del fuego? Lo voy a buscar.
+export function childInFire(ctx, e) {
+  const { w, grid } = ctx;
+  if (!grid.fireList?.length) return null;
+  const partnerOf = m => w.get(m, 'Family')?.partner;
+  for (const c of w.query('Person', 'Family', 'Position')) {
+    if (lifeStage(w, c) !== 'young') continue;
+    const m = w.get(c, 'Family').mother;
+    if (m !== e && (m == null || partnerOf(m) !== e)) continue;
+    const q = w.get(c, 'Position');
+    if (fireNear(grid, q.x, q.y, 4) >= 0) return c;
+  }
+  return null;
+}
+const firefighters = ctx => ctx.firefighters ??= [...ctx.w.query('Person', 'Brain')].filter(o => ctx.w.get(o, 'Brain').job?.type === 'Extinguish').length;
+
 function common(ctx, e, sp) {
   const { w } = ctx;
   const stage = lifeStage(w, e), fam = w.get(e, 'Family');
@@ -121,6 +147,7 @@ function common(ctx, e, sp) {
     Follow: follow,
     Mate: mate,
     Flee: (sp.prey && !hurt) || w.get(e, 'Livestock')?.penned ? 0 : threatNear(w, e) ? 2 : 0,   // un lobo herido huye de los soldados
+    FleeFire: fleeFire(ctx, e, stage, hp),                                   // nadie se queda parado al lado de las llamas
     Wander: 0.08,
   };
 }
@@ -154,7 +181,10 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const tamers = ctx.grid.tamers ?? 0;
   const tame = job === 'Tame' || (adult && r.room && tamers < 2 && home?.storage != null && wildCowNear(ctx, home.storage) != null);
   return {
-    Extinguish: adult && (job === 'Extinguish' || (ctx.grid.fireList?.length && ctx.village?.center && nearestFire(ctx.grid, ...ctx.village.center) >= 0)) ? 0.9 : 0,   // ¡fuego cerca de la aldea!
+    // ¡fuego cerca de la aldea! Van los necesarios (más cuanto más grande el incendio), no todo el pueblo; los demás siguen o se alejan.
+    Extinguish: adult && w.get(e, 'Health').hp > w.get(e, 'Health').max * 0.5 && (job === 'Extinguish' || (ctx.grid.fireList?.length && ctx.village?.center && nearestFire(ctx.grid, ...ctx.village.center, 26) >= 0
+      && firefighters(ctx) < Math.min(10, 3 + Math.ceil(ctx.grid.fireList.length / 3)))) ? 0.9 : 0,
+    Rescue: adult && (job === 'Rescue' || childInFire(ctx, e) != null) ? 1.9 : 0,   // a buscar a los hijos que quedaron cerca del fuego
     Tame: tame ? (ctx.grid.ranch?.count ? 0.3 : 0.5) : 0,             // el primer animal del corral es prioridad
     Feed: adult && (job === 'Feed' || (free(r.hungry) && countOf(store, 'wheat') >= 2 && room >= 2)) ? 0.37 : 0,
     Milk: adult && (job === 'Milk' || (free(r.milkable) && room >= 3)) ? 0.32 : 0,
@@ -185,7 +215,7 @@ export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
   const current = brain.job?.type;
-  const INERTIA = { Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3 };           // no abandonar una persecución a medias
+  const INERTIA = { FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { top = s; best = job; }
