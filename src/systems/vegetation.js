@@ -1,4 +1,5 @@
 import { TICKS_PER_DAY } from '../core/time.js';
+import { BERRY_MAX } from '../world/grid.js';
 
 const REGROW_DAYS = 3;
 // El pasto vuelve a crecer hasta el máximo de su bioma. Se procesa por franjas para no recorrer todo cada tick.
@@ -9,4 +10,11 @@ export function vegetationSystem(grid, tick) {
     if (grid.grass[i] < max) grid.grass[i] = Math.min(max, grid.grass[i] + step * max);
     else if (grid.grass[i] > max) grid.grass[i] = max;   // el bioma cambió al pintar
   }
+}
+
+// Las bayas maduran de nuevo: una por día y arbusto (los que quedan bajo agua al pintar no crecen).
+export function berrySystem(grid, tick) {
+  if (tick % 50) return;
+  const step = 50 / TICKS_PER_DAY;
+  for (const i of grid.bushList) if (grid.berries[i] < BERRY_MAX && grid.grassMax(i) > 0) grid.berries[i] = Math.min(BERRY_MAX, grid.berries[i] + step);
 }

@@ -35,7 +35,23 @@ const WOLF_LEGS = {
   stepA: ['...fw.....fw....', '..f..w...f..w...', '..f..w...f..w...', '..K..K...K..K...'],
   stepB: ['...wf.....wf....', '..w..f...w..f...', '..w..f...w..f...', '..K..K...K..K...'],
 };
-const SHAPES = { cow: { body: COW_BODY, legs: COW_LEGS }, wolf: { body: WOLF_BODY, legs: WOLF_LEGS } };
+// Aldeano: R pelo, F piel, E ojo, C camisa, c camisa oscura (brazo), P pantalón, K zapato.
+const HUMAN_BODY = [
+  '......RRR.......',
+  '.....RRRRR......',
+  '.....RFFEF......',
+  '.....RFFFF......',
+  '......FFF.......',
+  '.....CCCCC......',
+  '.....CcCCF......',
+  '.....CcCCF......',
+];
+const HUMAN_LEGS = {
+  stand: ['......PPP.......', '......P.P.......', '......P.P.......', '......K.K.......'],
+  stepA: ['......PPP.......', '.....P...P......', '.....P...P......', '.....K...K......'],
+  stepB: ['......PPP.......', '......PP........', '......PP........', '......KK........'],
+};
+const SHAPES = { cow: { body: COW_BODY, legs: COW_LEGS }, wolf: { body: WOLF_BODY, legs: WOLF_LEGS }, human: { body: HUMAN_BODY, legs: HUMAN_LEGS } };
 
 const mix = (hex, to, t) => {
   const a = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), b = [1, 3, 5].map(i => parseInt(to.slice(i, i + 2), 16));
@@ -49,6 +65,7 @@ function rows(species, sex, pose, blink) {
   if (species === 'cow' && sex === 'M') b = b.map(r => r.replace(/U/g, 'w'));            // el toro no tiene ubre
   if (species === 'cow' && sex === 'F') b = b.map(r => r.replace(/H/g, 'h'));            // la vaca, cuernos claros y cortos
   if (species === 'cow' && sex === 'F') b[0] = '...........h..h.';
+  if (species === 'human') return humanRows(sex, pose, blink);
   const closed = blink || pose === 'lie';
   if (closed) b = b.map(r => r.replace('E', 'e'));
   if (pose === 'dead') b = b.map(r => r.replace('E', 'x'));
@@ -61,7 +78,24 @@ function rows(species, sex, pose, blink) {
   return [...b, ...l];
 }
 
-function palette(species, color) {
+function humanRows(sex, pose, blink) {
+  let b = HUMAN_BODY.slice();
+  if (sex === 'F') { b[3] = '....RRFFFF......'; b[4] = '....RRFFF.......'; b[5] = '....RCCCCC......'; }   // pelo largo
+  if (blink) b = b.map(r => r.replace('E', 'e'));
+  if (pose === 'lie' || pose === 'dead') {                                  // acostado de lado
+    const eye = pose === 'dead' ? 'x' : 'e';
+    return ['................', '................', '................', '................', '................', '................',
+      '................', '..RRR...........', `.RRF${eye}FCCCCCPPPPK.`.slice(0, 16), '.RRFFFCCCCCPPPPK.'.slice(0, 16), '..wwwwwwwwwwwww..'.slice(0, 16), '................'];
+  }
+  return [...b, ...HUMAN_LEGS[pose]];
+}
+
+function palette(species, look) {
+  if (species === 'human') {
+    return { R: look.hair, F: look.skin, E: '#1a1418', e: mix(look.skin, '#000000', 0.35), x: '#5a2020',
+      C: look.color, c: mix(look.color, '#000000', 0.25), P: '#3b3b55', K: '#2a2020', w: 'rgba(0,0,0,0.18)' };
+  }
+  const color = look.color;
   const cow = species === 'cow';
   return {
     W: color, L: mix(color, '#ffffff', 0.35), w: mix(color, '#000000', 0.28),
@@ -73,12 +107,13 @@ function palette(species, color) {
 
 const cache = new Map();
 // Devuelve un canvas de 16x12 con el cuadro pedido (se guarda en caché).
-export function spriteFrame(species, sex, color, pose, blink = false) {
-  const key = `${species}|${sex}|${color}|${pose}|${blink}`;
+// look = genes del animal (color; y pelo y piel en los aldeanos).
+export function spriteFrame(species, sex, look, pose, blink = false) {
+  const key = `${species}|${sex}|${look.color}|${look.hair}|${look.skin}|${pose}|${blink}`;
   let c = cache.get(key);
   if (c) return c;
   c = document.createElement('canvas'); c.width = 16; c.height = 12;
-  const ctx = c.getContext('2d'), pal = palette(species, color);
+  const ctx = c.getContext('2d'), pal = palette(species, look);
   rows(species, sex, pose, blink).forEach((r, y) => {
     for (let x = 0; x < 16; x++) { const ch = r[x]; if (ch && ch !== '.') { ctx.fillStyle = pal[ch]; ctx.fillRect(x, y, 1, 1); } }
   });
@@ -86,3 +121,64 @@ export function spriteFrame(species, sex, color, pose, blink = false) {
   return c;
 }
 export const SPRITE_W = 16, SPRITE_H = 12;
+
+// Construcciones y arbustos (también 16x12). O borde, B madera, b madera oscura, Y paja, y paja oscura,
+// D puerta, G hoja, g hoja oscura, R baya.
+const STRUCT = {
+  hut: [
+    '.......YY.......',
+    '.....YYYYYY.....',
+    '...YYYYyYYYYY...',
+    '.YYYYyYYYYyYYYY.',
+    'yyyyyyyyyyyyyyyy',
+    '..BBBBBBBBBBBB..',
+    '..BbBBBDDBBBbB..',
+    '..BbBBBDDBBBbB..',
+    '..BbBBBDDBBBbB..',
+    '..bbbbbDDbbbbb..',
+    '................',
+    '................',
+  ],
+  storage: [
+    '................',
+    '................',
+    '....RRgRRR......',
+    '..RRRgRRRRRR....',
+    '.BBBBBBBBBBBBB..',
+    '.BbbbbbbbbbbbB..',
+    '.BBBBBBBBBBBBB..',
+    '.BbbbbbbbbbbbB..',
+    '.BBBBBBBBBBBBB..',
+    '.b...........b..',
+    '................',
+    '................',
+  ],
+  bush: [
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '.....gGGGg......',
+    '....gGGGGGGg....',
+    '...gGGGGGGGGg...',
+    '...ggGGGGGGgg...',
+    '....gggggggg....',
+    '................',
+    '................',
+  ],
+};
+const STRUCT_PAL = { B: '#9a6a3a', b: '#6e4826', Y: '#e2c060', y: '#b8923a', D: '#3a2616', G: '#4f9a3c', g: '#2e6a2a', R: '#d23a4a' };
+const BERRY_SPOTS = [[6, 6], [9, 6], [5, 7], [10, 7], [8, 8]];
+
+export function structureFrame(kind, berries = 0) {
+  const key = `S|${kind}|${berries}`;
+  let c = cache.get(key);
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = 16; c.height = 12;
+  const ctx = c.getContext('2d');
+  STRUCT[kind].forEach((r, y) => { for (let x = 0; x < 16; x++) if (r[x] !== '.') { ctx.fillStyle = STRUCT_PAL[r[x]]; ctx.fillRect(x, y, 1, 1); } });
+  if (kind === 'bush') { ctx.fillStyle = STRUCT_PAL.R; for (let i = 0; i < berries; i++) ctx.fillRect(BERRY_SPOTS[i][0], BERRY_SPOTS[i][1], 1, 1); }
+  cache.set(key, c);
+  return c;
+}

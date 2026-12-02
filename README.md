@@ -2,7 +2,7 @@
 
 Juego de simulación de mundo 2D en el navegador.
 
-## Estado actual: terreno, animales, reproducción y genética
+## Estado actual: terreno, animales, reproducción, genética y aldea
 
 El juego usa módulos de JavaScript, así que hay que abrirlo desde un servidor local (abrir el archivo con doble clic no carga los módulos):
 
@@ -32,6 +32,11 @@ O con Node: `npx serve`.
   - Gestación: vaca 7 días, loba 12 días. Las crías heredan velocidad, resistencia, tamaño, fertilidad y color, con mutaciones pequeñas.
   - Límites: no crían si hay demasiados de su especie cerca; los lobos solo crían si hay al menos 6 presas cerca.
   - Gráfico de población en la esquina del mapa.
+- Aldea (fase 4):
+  - Cada mundo empieza con una aldea: un almacén con bayas, tres chozas de dos camas y seis aldeanos (Hombre, Mujer; sus hijos son Niño o Niña).
+  - Los aldeanos recolectan bayas de los arbustos (más en el bosque; vuelven a madurar una por día), las llevan al almacén, comen de allí cuando tienen hambre y duermen en su choza.
+  - Huyen de los lobos, tienen hijos que viven en la choza de su madre y se ven en el gráfico de población.
+  - Clic en el almacén o en una choza para ver las bayas guardadas o quién vive ahí. Botón ⌂ o tecla V para ir a la aldea; herramienta Aldeano para sumar gente.
 - Sprites animados de 16x12: caminan moviendo las patas, parpadean, se acuestan a dormir con los ojos cerrados; el toro tiene cuernos y la vaca ubre.
 
 ## Estructura
@@ -62,6 +67,9 @@ src/render/entity-render.js  dibuja y anima a los animales
 src/render/chart.js        gráfico de población
 src/systems/genetics.js    genes al azar y herencia con mutación
 src/systems/reproduction.js  apareamiento, embarazo, partos y límites de población
+src/world/village.js       fundación de la aldea y asignación de casa
+src/entities/inventory.js  inventarios (lo que lleva un aldeano, el almacén)
+src/ai/jobs/villager-jobs.js  recolectar, llevar al almacén, comer, dormir en casa
 ```
 
 La simulación (`core`, `world`) no toca el canvas; solo `render` y `main.js` dibujan. El diseño completo del sistema de vida está en el documento de diseño del proyecto.

@@ -15,11 +15,13 @@ export function nearest(w, from, radius, filter) {
 
 const alive = (w, e) => w.has(e, 'Health');
 export const isPredatorOf = (w, hunter, prey) => (SPECIES[w.get(hunter, 'Species').id].prey ?? []).includes(w.get(prey, 'Species').id);
+// ¿Le tiene miedo? Las presas temen a sus depredadores; los aldeanos, además, a los lobos.
+const fears = (w, e, o) => isPredatorOf(w, o, e) || (SPECIES[w.get(e, 'Species').id].fears ?? []).includes(w.get(o, 'Species').id);
 
 // Depredador despierto a la vista (dormido ve la mitad).
 export function threatNear(w, e) {
   const sp = SPECIES[w.get(e, 'Species').id], asleep = w.get(e, 'Brain').asleep;
-  return nearest(w, e, asleep ? sp.sight / 2 : sp.sight, o => alive(w, o) && !w.get(o, 'Brain').asleep && isPredatorOf(w, o, e));
+  return nearest(w, e, asleep ? sp.sight / 2 : sp.sight, o => alive(w, o) && !w.get(o, 'Brain').asleep && fears(w, e, o));
 }
 export const carcassNear = (w, e, r) => nearest(w, e, r, o => w.has(o, 'Carcass'));
 export const preyNear = (w, e, r) => nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o));

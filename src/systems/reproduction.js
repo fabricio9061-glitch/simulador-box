@@ -2,6 +2,7 @@ import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
+import { assignHome } from '../world/village.js';
 
 // ¿Puede este animal aparearse ahora? Adulto, sano, comido, sin embarazo ni descanso, y sin sobrepoblación.
 export function canBreed(w, e, tick) {
@@ -59,7 +60,9 @@ export function reproductionSystem(ctx, stats) {
     if (rng() < sp.twinChance) n++;
     for (let i = 0; i < n; i++) {
       const x = Math.floor(p.x), y = Math.floor(p.y);                       // nace junto a la madre, nunca al otro lado del agua
-      spawnAnimal(w, rng, id, x, y, { ageFrac: 0, genes: inherit(w.get(mom, 'Genes'), preg.father, sp, rng), mother: mom });
+      const baby = spawnAnimal(w, rng, id, x, y, { ageFrac: 0, genes: inherit(w.get(mom, 'Genes'), preg.father, sp, rng), mother: mom });
+      const home = w.get(mom, 'Home');
+      if (home) assignHome(w, { huts: [], storage: home.storage }, baby, home.hut);   // vive en la choza de su madre
       stats.births[id] = (stats.births[id] ?? 0) + 1;
     }
     w.get(mom, 'Family').children += n;

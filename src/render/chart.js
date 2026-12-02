@@ -1,8 +1,8 @@
-// Mini gráfico de población (vacas y lobos) en la esquina del mapa.
-const COLORS = { cow: '#f4f1ea', wolf: '#9fb4d8' };
+// Mini gráfico de población (vacas, lobos y aldeanos) en la esquina del mapa.
+const COLORS = { cow: '#f4f1ea', wolf: '#9fb4d8', human: '#f2a65a' };
 
 export function drawChart(canvas, history) {
-  const dpr = window.devicePixelRatio || 1, W = 240, H = 80;
+  const dpr = window.devicePixelRatio || 1, W = 280, H = 80;
   if (canvas.width !== W * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -10,8 +10,9 @@ export function drawChart(canvas, history) {
   ctx.strokeStyle = '#2a3658'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(0, H - 0.5); ctx.lineTo(W, H - 0.5); ctx.stroke();
   if (history.length < 2) return;
-  const max = Math.max(4, ...history.map(h => Math.max(h.cow, h.wolf)));
-  for (const key of ['cow', 'wolf']) {
+  const max = Math.max(4, ...history.map(h => Math.max(h.cow, h.wolf, h.human ?? 0)));
+  for (const key of ['cow', 'wolf', 'human']) {
+    if (history.at(-1)[key] == null) continue;
     ctx.strokeStyle = COLORS[key]; ctx.lineWidth = 1.5; ctx.beginPath();
     history.forEach((h, i) => {
       const x = i / (history.length - 1) * (W - 24), y = H - 4 - h[key] / max * (H - 10);

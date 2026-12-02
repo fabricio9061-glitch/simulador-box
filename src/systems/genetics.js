@@ -7,8 +7,10 @@ export function randomGenes(sp, rng) {
     speed: clamp(vary(0.08), 0.75, 1.3), stamina: clamp(vary(0.08), 0.75, 1.3),
     size: clamp(vary(0.06), 0.8, 1.2), fertility: clamp(0.6 + rng.gauss() * 0.1, 0.3, 1),
     color: sp.colors[Math.floor(rng() * sp.colors.length)],
+    ...(sp.hair ? { hair: pick(sp.hair, rng), skin: pick(sp.skin, rng) } : {}),
   };
 }
+const pick = (list, rng) => list[Math.floor(rng() * list.length)];
 
 // La cría toma cada gen de uno de los padres, lo mezcla un poco con el otro y muta levemente.
 export function inherit(mom, dad, sp, rng) {
@@ -24,5 +26,6 @@ export function inherit(mom, dad, sp, rng) {
     size: mix(mom.size, dad.size, 0.03, 0.7, 1.35),
     fertility: mix(mom.fertility, dad.fertility, 0.03, 0.2, 1),
     color,
+    ...(mom.hair ? { hair: rng() < 0.5 ? mom.hair : dad.hair, skin: rng() < 0.5 ? mom.skin : dad.skin } : {}),
   };
 }

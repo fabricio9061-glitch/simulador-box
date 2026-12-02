@@ -8,7 +8,11 @@ export function deathSystem(w, tick, stats) {
     if (h.hp > 0) continue;
     const sp = SPECIES[w.get(e, 'Species').id], size = w.get(e, 'Genes')?.size ?? 1;
     stats.deaths[h.cause ?? 'otra'] = (stats.deaths[h.cause ?? 'otra'] ?? 0) + 1;
-    for (const c of ['Health', 'Needs', 'Mover', 'Brain', 'Age']) w.remove(e, c);
+    const home = w.get(e, 'Home');
+    if (home?.hut != null && w.has(home.hut, 'Structure')) {                  // libera su cama
+      const s = w.get(home.hut, 'Structure'); s.owners = s.owners.filter(o => o !== e);
+    }
+    for (const c of ['Health', 'Needs', 'Mover', 'Brain', 'Age', 'Home', 'Inventory']) w.remove(e, c);
     w.add(e, 'Carcass', { meat: sp.meat * size, rotAt: tick + 3 * TICKS_PER_DAY, cause: h.cause ?? 'otra' });
   }
   for (const e of [...w.query('Carcass')]) {
