@@ -23,7 +23,8 @@ import { deathSystem } from './systems/death.js';
 import { TerrainRenderer, TILE } from './render/terrain-render.js';
 import { drawEntities } from './render/entity-render.js';
 import { Camera } from './render/camera.js';
-import { TOOLS, buildToolbar, buildLegend, buildSpeed } from './ui/tools.js';
+import { TOOLS, buildPanel, buildRadial } from './ui/tools.js';
+import { spriteFrame } from './render/sprites.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
@@ -34,7 +35,7 @@ const clock = new GameClock();
 const renderer = new TerrainRenderer();
 const cam = new Camera();
 let map = null, world = null, grid = null, rng = null, stats = null, village = null, villagers = 0;
-let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null;
+let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null, brushSize = 3;
 
 // ---- mundo ----
 function regenerate() {
@@ -71,8 +72,18 @@ function showStats() {
 function showPopulation() {
   const births = Object.values(stats.births).reduce((a, b) => a + b, 0), deaths = Object.values(stats.deaths).reduce((a, b) => a + b, 0);
   $('nCow').textContent = count('cow'); $('nWolf').textContent = count('wolf'); $('nHuman').textContent = count('human');
-  $('pop').textContent = `Nacimientos ${births} · Muertes ${deaths}`;
-  $('pop').title = Object.entries(stats.deaths).map(([k, v]) => `${v} por ${k}`).join(', ');
+  if ($('summary').hidden) return;
+  const top = Math.max(1, births, deaths);
+  $('nBirth').textContent = births; $('nDeath').textContent = deaths;
+  $('barBirth').style.width = births / top * 100 + '%'; $('barDeath').style.width = deaths / top * 100 + '%';
+  $('causes').textContent = Object.entries(stats.deaths).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v} por ${k}`).join(' · ') || 'Sin muertes todavía';
+  const inv = village ? world.get(village.storage, 'Inventory') : null;
+  const items = inv ? Object.entries(inv.items).filter(([, n]) => n > 0) : [];
+  $('store').innerHTML = items.map(([k, n]) => `<dt>${ITEM_NAMES[k] ?? k}</dt><dd>${n}</dd>`).join('') || '<dt>Vacío</dt><dd></dd>';
+  const fields = grid.farmList.length, ripe = grid.farmList.filter(i => grid.farm[i] === FARM.RIPE).length;
+  const pens = grid.pens ?? [], cows = pens.reduce((a, p) => a + p.cows, 0), cap = pens.reduce((a, p) => a + p.cap, 0);
+  $('villageInfo').innerHTML = `<dt>Aldeanos</dt><dd>${count('human')}</dd><dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
+    + `<dt>Corrales</dt><dd>${pens.length ? `${pens.length} · ${cows} de ${cap} vacas` : 'ninguno'}</dd><dt>Obras pendientes</dt><dd>${grid.planList.length}</dd>`;
 }
 
 // ---- simulación: sistemas en orden, un tick a la vez ----
@@ -158,7 +169,7 @@ function frame(now) {
   if (terrainDirty) { terrainDirty = false; classify(map, params.sea); renderer.render(map, params.sea); showStats(); }
   for (let i = 0; i < ticks; i++) simulate();
   $('clock').textContent = clock.label();
-  if (now - uiTimer > 200) { uiTimer = now; showPanel(); showPopulation(); drawChart($('chart'), stats.history); }
+  if (now - uiTimer > 200) { uiTimer = now; showPanel(); showPopulation(); if (!$('summary').hidden) drawChart($('chart'), stats.history); }
   draw();
   requestAnimationFrame(frame);
 }
@@ -166,6 +177,8 @@ function frame(now) {
 // ---- entrada ----
 let dragging = false, lastPt = null, moved = 0, lastTile = null;
 stage.addEventListener('pointerdown', e => {
+  if (e.button === 2) return;                                       // clic derecho: menú radial
+  radial.close();
   stage.setPointerCapture(e.pointerId);
   dragging = true; moved = 0; lastPt = [e.offsetX, e.offsetY];
   if (tool.brush) paintAt(e.offsetX, e.offsetY);
@@ -182,7 +195,7 @@ stage.addEventListener('pointermove', e => {
     const pn = grid.pen?.[i] ?? -1, pen = pn >= 0 ? ` · corral (${grid.pens[pn].cows} de ${grid.pens[pn].cap} vacas)` : '';
     const pl = grid.plan[i], k = KINDS[pl || grid.built[i]];
     const build = pl ? ` · plano de ${k.name.toLowerCase()} (${ITEM_NAMES[k.item]} ${grid.planHave[i]}/${k.need})` : k ? ` · ${k.name.toLowerCase()}` : '';
-    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong> · ${h >= 0 ? 'altura ' + h + ' m' : 'profundidad ' + -h + ' m'}${grass}${farm}${build}${pen}`;
+    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${farm}${build}${pen}`;
   }
   if (!dragging) return;
   moved += Math.abs(e.offsetX - lastPt[0]) + Math.abs(e.offsetY - lastPt[1]);
@@ -197,11 +210,11 @@ stage.addEventListener('pointerup', e => {
   dragging = false;
 });
 stage.addEventListener('pointercancel', () => { dragging = false; });
-stage.addEventListener('wheel', e => { e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
-function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, +$('brush').value, tool.brush); terrainDirty = true; }
+stage.addEventListener('wheel', e => { if (e.target.closest('.summary, .world')) return; e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
+function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, brushSize, tool.brush); terrainDirty = true; }
 // Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
 function zoneAt(sx, sy) {
-  const [tx, ty] = tileAt(sx, sy), r = Math.max(0, +$('brush').value - 1);
+  const [tx, ty] = tileAt(sx, sy), r = Math.max(0, brushSize - 1);
   for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r) zoneFarm(grid, tx + x, ty + y);
 }
 // Cercas, muros y puertas se trazan en línea casilla por casilla (sin saltos al arrastrar rápido).
@@ -216,7 +229,7 @@ function buildAt(sx, sy) {
   }
   lastTile = [tx, ty];
   function apply(x, y) {
-    if (tool.erase) { const r = Math.max(0, +$('brush').value - 2); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) demolish(grid, x + dx, y + dy); }
+    if (tool.erase) { const r = Math.max(0, brushSize - 2); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) demolish(grid, x + dx, y + dy); }
     else placePlan(grid, x, y, tool.build);
   }
 }
@@ -227,14 +240,21 @@ function spawnAt(sx, sy) {
   if (tool.spawn === 'human' && village) assignHome(world, village, selected);   // se suma a la aldea
   if (tool.spawn === 'cow' && penOf(grid, world.get(selected, 'Position')) >= 0) world.add(selected, 'Livestock', { milk: 0, led: false, penned: true });
 }
-function selectAt(sx, sy) {
+stage.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  if (e.target !== cv) return;
+  const hit = entityAt(e.offsetX, e.offsetY);
+  radial.open(e.offsetX, e.offsetY, hit);
+});
+function selectAt(sx, sy) { selected = entityAt(sx, sy); showPanel(); }
+function entityAt(sx, sy) {
   const [wx, wy] = worldAt(sx, sy);
   let best = null, bd = 1.5;
   for (const e of [...world.query('Position', 'Species'), ...world.query('Position', 'Structure')]) {
     const p = world.get(e, 'Position'), d = Math.hypot(p.x - wx, p.y - wy + (world.has(e, 'Structure') ? 0.6 : 0.4));
     if (d < bd) { bd = d; best = e; }
   }
-  selected = best; showPanel();
+  return best;
 }
 
 const center = () => [stage.clientWidth / 2, stage.clientHeight / 2];
@@ -248,13 +268,15 @@ function focusVillage() {
   cam.z = z; cam.x = stage.clientWidth / 2 - (cx + 0.5) * TILE * z; cam.y = stage.clientHeight / 2 - (cy + 0.5) * TILE * z;
 }
 $('zhome').onclick = focusVillage;
-['zin', 'zout', 'zfit', 'zhome', 'panel'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
+document.querySelectorAll('.glass, .toolbar').forEach(el => el.addEventListener('pointerdown', e => e.stopPropagation()));   // los paneles no pintan el mapa
 
 // Atajos de teclado: espacio pausa, 1-3 velocidades, F ver todo, V ir a la aldea, Esc deseleccionar.
 window.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
-  const pick = s => $('speed').querySelector(`[data-s="${s}"]`)?.click();
-  if (e.code === 'Space') { e.preventDefault(); pick(clock.speed ? 0 : 1); }
+  if (radial.isOpen && e.key >= '1' && e.key <= '6') { radial.key(+e.key); return; }
+  if (e.key === 'Escape' && radial.isOpen) { radial.close(); return; }
+  const pick = s => tools.setSpeed(s);
+  if (e.code === 'Space') { e.preventDefault(); $('pauseBtn').click(); }
   else if (e.key === '1') pick(1); else if (e.key === '2') pick(3); else if (e.key === '3') pick(10);
   else if (e.key === 'f' || e.key === 'F') fitView();
   else if (e.key === 'v' || e.key === 'V') focusVillage();
@@ -269,10 +291,28 @@ function syncUI() {
   $('shape').value = Math.round(params.shape * 100); $('shapev').textContent = shapeName(params.shape);
   $('size').value = params.size;
 }
-buildToolbar($('tools'), t => { tool = t; });
-buildLegend($('legend'));
-buildSpeed($('speed'), SPEEDS, clock.speed, s => { clock.speed = s; });
-$('brush').oninput = e => { $('brushv').textContent = e.target.value; };
+// Iconos de las criaturas a partir de sus propios sprites.
+const icon = (sp, sex, look) => spriteFrame(sp, sex, look, 'stand').toDataURL();
+const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 'M', { color: '#8d9299' }),
+  human: icon('human', 'M', { color: '#c0504d', hair: '#5a3a22', skin: '#d9a47a' }) };
+$('icCow').src = icons.cow; $('icWolf').src = icons.wolf; $('icHuman').src = icons.human;
+const tools = buildPanel($('toolbar'), {
+  icons, onPick: t => { tool = t; }, brushValue: () => brushSize, onBrush: v => { brushSize = v; },
+  speeds: SPEEDS, speed: clock.speed, onSpeed: s => { clock.speed = s; },
+  viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'view', onClick: () => fitView() }, { id: 'home', label: 'Aldea', icon: 'farm', onClick: () => focusVillage() },
+    { id: 'sum', label: 'Resumen', icon: 'speed', onClick: () => toggleSide('summary') }],
+});
+const radial = buildRadial($('radial'), { icons, onPick: id => tools.pick(id), onInspect: e => { selected = e; showPanel(); } });
+// Resumen y Mundo comparten el lado derecho: solo uno abierto a la vez.
+function toggleSide(which) {
+  for (const [id, btn] of [['summary', 'sumBtn'], ['world', 'worldBtn']]) {
+    const show = id === which && $(id).hidden;
+    $(id).hidden = !show; $(btn).setAttribute('aria-pressed', show);
+  }
+  if (!$('summary').hidden) { showPopulation(); drawChart($('chart'), stats.history); }
+}
+$('sumBtn').onclick = () => toggleSide('summary');
+$('worldBtn').onclick = () => toggleSide('world');
 $('sea').oninput = e => { params.sea = e.target.value / 100; $('seav').textContent = e.target.value + '%'; terrainDirty = true; };
 $('shape').oninput = e => { params.shape = e.target.value / 100; $('shapev').textContent = shapeName(params.shape); };
 $('shape').onchange = regenerate;
@@ -280,6 +320,7 @@ $('size').onchange = e => { params.size = +e.target.value; regenerate(); };
 $('go').onclick = () => { params.seed = parseInt($('seed').value, 10) || 0; regenerate(); };
 $('seed').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
 $('rnd').onclick = () => { params.seed = Math.floor(Math.random() * 99999); syncUI(); regenerate(); };
+$('rnd').onpointerdown = e => e.stopPropagation();
 const ro = new ResizeObserver(() => { if (!map) return; resize(); fitView(); });
 ro.observe(stage);
 
