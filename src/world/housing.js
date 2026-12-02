@@ -1,4 +1,4 @@
-import { BUILD, placePlan } from './build.js';
+import { BUILD, placePlan, bigKind } from './build.js';
 import { FARM } from './farm.js';
 import { findPath } from '../ai/pathfinding.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -38,7 +38,7 @@ export function canHut(grid, x, y) {
     if (grid.plan[i] && (dx || dy)) return false;
   }
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++)
-    if (grid.inside(x + dx, y + dy) && grid.plan[(y + dy) * grid.w + x + dx] >= BUILD.HUT) return false;
+    if (grid.inside(x + dx, y + dy) && bigKind(grid.plan[(y + dy) * grid.w + x + dx])) return false;
   return true;
 }
 
@@ -140,7 +140,7 @@ export function housingSystem(w, grid, village, tick) {
   if (grid.newHuts?.length) {                                    // chozas terminadas: pasan a ser edificios de la aldea
     for (const k of grid.newHuts.splice(0)) {
       const kind = grid.built[k];
-      if (kind < BUILD.HUT) continue;
+      if (!bigKind(kind)) continue;
       grid.built[k] = 0; grid.buildVersion++;
       const x = k % grid.w, y = (k / grid.w) | 0;
       if (kind === BUILD.HUT) makeHut(w, grid, village, x, y);

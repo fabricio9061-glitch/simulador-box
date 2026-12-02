@@ -3,6 +3,7 @@ import { hash } from '../core/rng.js';
 import { initFarms } from './farm.js';
 import { initBuild, blocks } from './build.js';
 import { plantTrees } from './trees.js';
+import { initRoads, ROAD_MUL } from './roads.js';
 
 // Costo de paso por bioma (Infinity = bloqueado). Lo leen A* y el movimiento.
 const COST = [];
@@ -35,13 +36,14 @@ export class Grid {
     initFarms(this);
     initBuild(this);
     plantTrees(this);
+    initRoads(this);
   }
   inside(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
   // gates: si puede abrir puertas (los aldeanos sí, los animales no).
   cost(x, y, gates = true) {
     if (!this.inside(x, y)) return Infinity;
     const i = y * this.w + x;
-    return blocks(this, i, gates) ? Infinity : COST[this.map.bio[i]];
+    return blocks(this, i, gates) ? Infinity : COST[this.map.bio[i]] * ROAD_MUL[this.road[i]];   // por un camino se va más rápido
   }
   passable(x, y, gates = true) { return this.cost(x, y, gates) !== Infinity; }
   terrainPassable(x, y) { return this.inside(x, y) && COST[this.map.bio[y * this.w + x]] !== Infinity; }

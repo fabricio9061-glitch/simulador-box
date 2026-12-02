@@ -2,10 +2,13 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { FARM } from './farm.js';
 import { cutTree } from './trees.js';
+import { ROAD } from './roads.js';
 
 // Construcciones de una casilla: cercas, muros y puertas.
 // Un plano (plan) espera materiales; cuando los tiene, un aldeano lo construye.
-export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3, HUT: 4, BARRACKS: 5, MILL: 6, SMITHY: 7, DOCK: 8, HEALER: 9 };
+export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3, HUT: 4, BARRACKS: 5, MILL: 6, SMITHY: 7, DOCK: 8, HEALER: 9, ROAD: 10 };
+// Obras grandes (3x3 o muelle) que pasan a ser edificios; el camino de piedra no.
+export const bigKind = k => k >= BUILD.HUT && k !== BUILD.ROAD;
 export const KINDS = {
   [BUILD.FENCE]: { name: 'Cerca', art: 'una', item: 'wood', need: 1, ticks: 30 },
   [BUILD.WALL]: { name: 'Muro', art: 'un', item: 'stone', need: 2, ticks: 60 },
@@ -16,6 +19,7 @@ export const KINDS = {
   [BUILD.SMITHY]: { name: 'Herrería', art: 'una', item: 'stone', need: 10, ticks: 450 },
   [BUILD.DOCK]: { name: 'Muelle', art: 'un', item: 'wood', need: 8, ticks: 300 },
   [BUILD.HEALER]: { name: 'Casa de sanación', art: 'una', item: 'wood', need: 10, ticks: 360 },
+  [BUILD.ROAD]: { name: 'Camino de piedra', art: 'un', item: 'stone', need: 1, ticks: 25 },
 };
 export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado' };
 
@@ -47,6 +51,7 @@ export function placePlan(grid, x, y, kind) {
   if (!grid.terrainPassable(x, y)) return false;
   const i = y * grid.w + x;
   if (grid.blocked[i] || grid.farm[i] !== FARM.NONE || grid.built[i] === kind || grid.plan[i] === kind) return false;
+  if (kind === BUILD.ROAD && grid.road[i] === ROAD.STONE) return false;
   if (grid.built[i]) { grid.built[i] = BUILD.NONE; grid.buildVersion++; }   // reemplazar: se derriba lo anterior
   if (!grid.plan[i]) grid.planList.push(i);
   else grid.planReserved.delete(i);                                  // otro plano en su lugar
@@ -59,13 +64,17 @@ export function demolish(grid, x, y) {
   if (!grid.inside(x, y)) return;
   const i = y * grid.w + x;
   if (grid.built[i]) { grid.built[i] = BUILD.NONE; grid.buildVersion++; }
+  if (grid.road[i] === ROAD.STONE) { grid.road[i] = ROAD.NONE; grid.wear[i] = 0; }
   if (grid.plan[i]) { grid.plan[i] = 0; grid.planList.splice(grid.planList.indexOf(i), 1); grid.planReserved.delete(i); }
   if (grid.farm[i]) { grid.farm[i] = FARM.NONE; grid.farmList.splice(grid.farmList.indexOf(i), 1); grid.farmReserved.delete(i); }
 }
 
 export function finishPlan(grid, i) {
-  grid.built[i] = grid.plan[i]; grid.buildVersion++;
-  if (grid.plan[i] >= BUILD.HUT) (grid.newHuts ??= []).push(i);   // la aldea la convierte en vivienda
+  if (grid.plan[i] === BUILD.ROAD) { grid.road[i] = ROAD.STONE; grid.wear[i] = 0; grid.grass[i] = 0; }   // el camino no ocupa la casilla
+  else {
+    grid.built[i] = grid.plan[i]; grid.buildVersion++;
+    if (bigKind(grid.plan[i])) (grid.newHuts ??= []).push(i);   // la aldea la convierte en vivienda
+  }
   cutTree(grid, i, 0);                     // la obra ocupa la casilla: el árbol se tala
   grid.plan[i] = 0; grid.planHave[i] = 0;
   const k = grid.planList.indexOf(i);

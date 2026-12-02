@@ -19,6 +19,7 @@ const PIXEL = TILE / 8;     // un píxel del sprite mide 1/8 de casilla: el anim
 export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   ctx.imageSmoothingEnabled = false;
   const vw = ctx.canvas.width, vh = ctx.canvas.height;
+  if (grid?.road) drawRoads(ctx, grid, cam, vw, vh);
   if (grid?.farmList) drawFarms(ctx, grid, cam, vw, vh);
   if (grid?.built) drawBuilds(ctx, grid, cam, vw, vh);
   if (grid) for (const i of grid.bushList) {                                  // arbustos de bayas
@@ -293,6 +294,43 @@ export function drawFloaters(ctx, cam, now) {
   ctx.globalAlpha = 1; ctx.textAlign = 'start';
 }
 
+// Caminos: sendero (pasto pisado), tierra y piedra. Cada casilla se une con sus vecinas para que el camino corra seguido.
+const ROAD_COL = [null, ['rgba(176,150,92,0.38)', 'rgba(150,124,74,0.3)'], ['#b8935e', '#9c7a4a'], ['#77706a', '#a9a092']];
+function drawRoads(ctx, grid, cam, vw, vh) {
+  const t = TILE * cam.z, u = t / 6, { road } = grid;
+  const x0 = Math.max(0, Math.floor(-cam.x / t) - 1), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
+  const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 1), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 1);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    const i = ty * grid.w + tx, r = road[i];
+    if (!r) continue;
+    const x = cam.x + tx * t, y = cam.y + ty * t, [base, dark] = ROAD_COL[r], m = r === 3 ? 0 : u;
+    const nb = (dx, dy) => grid.inside(tx + dx, ty + dy) && road[i + dy * grid.w + dx] > 0;
+    ctx.fillStyle = base;
+    ctx.fillRect(x + m, y + m, t - 2 * m, t - 2 * m);
+    if (m) {                                                    // puentes hacia las vecinas: el camino no queda en cuadraditos
+      if (nb(-1, 0)) ctx.fillRect(x, y + m, m, t - 2 * m);
+      if (nb(1, 0)) ctx.fillRect(x + t - m, y + m, m, t - 2 * m);
+      if (nb(0, -1)) ctx.fillRect(x + m, y, t - 2 * m, m);
+      if (nb(0, 1)) ctx.fillRect(x + m, y + t - m, t - 2 * m, m);
+    }
+    if (cam.z < 1) continue;
+    const hsh = (i * 2654435761) >>> 0;
+    if (r === 3) {                                              // adoquines en hileras corridas
+      ctx.fillStyle = dark;
+      for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
+        const off = row % 2 ? u : 0, cx = x + off + col * 2 * u + 0.3 * u, cy = y + row * 2 * u + 0.3 * u;
+        if (cx + 1.5 * u > x + t) continue;
+        ctx.fillRect(cx, cy, 1.5 * u, 1.4 * u);
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(x + ((hsh >> 3) % 4) * u + 0.3 * u, y + ((hsh >> 6) % 3) * 2 * u + 0.3 * u, 1.5 * u, 0.4 * u);
+    } else {                                                    // piedritas y huellas
+      ctx.fillStyle = dark;
+      ctx.fillRect(x + (1 + (hsh % 4)) * u, y + (1 + ((hsh >> 4) % 4)) * u, u * 0.8, u * 0.8);
+      if (r === 2) ctx.fillRect(x + (1 + ((hsh >> 8) % 4)) * u, y + (1 + ((hsh >> 12) % 4)) * u, u * 0.6, u * 0.6);
+    }
+  }
+}
+
 // Casillas de granja: zona marcada, tierra arada con surcos, brotes que crecen y trigo dorado.
 function drawFarms(ctx, grid, cam, vw, vh) {
   const t = TILE * cam.z, u = t / 6;                   // u = un píxel del mapa ampliado
@@ -335,6 +373,12 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
     const at = (dx, dy) => { const j = i + dy * grid.w + dx; return grid.inside(tx + dx, ty + dy) && (WALLISH(grid.built[j]) || WALLISH(grid.plan[j])); };
     const x = cam.x + tx * t, y = cam.y + ty * t;
     ctx.globalAlpha = plan ? 0.45 : 1;
+    if (kind === 10) {                                        // plano de camino de piedra: adoquines transparentes y borde punteado
+      ctx.fillStyle = grid.planHave[i] ? '#a9a092' : '#77706a'; ctx.fillRect(x + u * 0.5, y + u * 0.5, t - u, t - u);
+      ctx.globalAlpha = 1; ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = Math.max(1, cam.z * 0.6); ctx.setLineDash([3, 3]);
+      ctx.strokeRect(x + 1, y + 1, t - 2, t - 2); ctx.setLineDash([]);
+      continue;
+    }
     if (kind >= 4) {                                          // choza o cuartel en obra: armazón que se llena con la madera entregada
       const dock = kind === 8, s = PIXEL * cam.z * (dock ? 1.1 : 1.6), cx = x + t / 2, by = y + t;
       const k = plan ? grid.planHave[i] / KINDS[kind].need : 1;
