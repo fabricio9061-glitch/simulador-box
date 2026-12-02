@@ -630,6 +630,7 @@ export const VILLAGER_JOBS = {
           const me = w.get(e, 'Health'); me.hp -= bite; me.cause = human ? 'guerra' : 'lobo';
           if (human) h.cause = 'guerra';
           if (h.hp <= 0) { s.kills++; s.xp += 10; return 'DONE'; }
+          if (human && me.hp < me.max * 0.25) { job.label = 'Herido, se retira de la pelea'; return 'DONE'; }   // contra gente no pelea hasta morir
         }
         return 'RUNNING';
       }

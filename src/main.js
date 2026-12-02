@@ -29,6 +29,7 @@ import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, bigKind } from './world/build.js';
 import { roadSystem, roadCounts } from './world/roads.js';
 import { townSystem } from './world/town.js';
+import { colonySystem } from './world/colonies.js';
 import { tradeSystem } from './world/trade.js';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
 import { foundRivals, allVillages, scoped, territorySystem, paintFactions, FACTIONS, factionOf } from './world/kingdoms.js';
@@ -127,7 +128,7 @@ function kingdomsText() {
       dip = `<br><span class="rel ${r.state}">${STATES[r.state]}</span> ${bar(op / 100, op >= 60 ? '#5fae3e' : op >= 35 ? '#f2c94c' : '#e05d5d')} `
         + (r.state === 'war' ? btn('peace', 'Pedir paz') : btn('gift', 'Regalo (10 comida)') + btn('war', 'Guerra'));
     }
-    return `<dt class="kd"><span class="swatch" style="background:${f.color}"></span>${f.name}${mine ? ' (vos)' : ''}</dt><dd class="kd">${n} hab. · ${v.huts.length} casas · ${wall}${v.leaderName ? ` · líder ${v.leaderName}` : ''}${dip}</dd>`;
+    return `<dt class="kd"><span class="swatch" style="background:${f.color}"></span>${f.name}${mine ? ' (vos)' : ''}${v.mother != null ? ` <small>colonia de ${factionOf(allVillages(village).find(m => (m.id ?? 0) === v.mother)).name}</small>` : ''}</dt><dd class="kd">${n} hab. · ${v.huts.length} casas · ${wall}${v.leaderName ? ` · líder ${v.leaderName}` : ''}${dip}</dd>`;
   });
   return rows.length > 1 ? rows.join('') : '';
 }
@@ -198,6 +199,7 @@ function simulate() {
   if (tick % 600 === 0) paintFactions(world, village);
   diplomacySystem(world, grid, village, rng, tick);
   tradeSystem(world, village, rng, tick);
+  if (colonySystem(world, grid, village, rng, tick, popByVillage)) { territorySystem(grid, village, tick, true); paintFactions(world, village); }
   for (const v of towns) {                                       // cada aldea con su gente
     const sw = scoped(world, v.id ?? 0);
     housingSystem(sw, grid, v, tick);
