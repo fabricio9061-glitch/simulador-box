@@ -1,3 +1,4 @@
+import { goalSystem, goalText } from './world/goals.js';
 import { socialSystem, bondsText } from './world/social.js';
 import { teachSystem, skillsText } from './world/skills.js';
 import { hearthSystem } from './world/winter.js';
@@ -201,7 +202,8 @@ function leaderText() {
   let soldiers = 0; for (const e of world.query('Soldier', 'Health')) soldiers++;
   const bk = village.barracks != null && world.has(village.barracks, 'Structure');
   const pl = village.plan, winterRow = pl ? `<dt>Invierno</dt><dd>${pl.left ? `en ${pl.left} días` : 'ahora'} · comida ${pl.food}/${pl.foodNeed} · leña ${pl.wood}/${pl.woodNeed}${village.cold ? ` · <b style="color:#e05d5d">${village.cold} con frío</b>` : ''}</dd>` : '';
-  return `${winterRow}<dt>Líder</dt><dd>${who}</dd><dt>Ejército</dt><dd>${soldiers} ${soldiers === 1 ? 'soldado' : 'soldados'} · ${bk ? 'con cuartel' : 'sin cuartel'}</dd><dt>Aprobación</dt><dd>${bar(ap / 100, ap >= 50 ? '#5fae3e' : ap >= 25 ? '#f2c94c' : '#e05d5d')} ${ap}%</dd>${news}`;
+  const goalRow = goalText(village) ? `<dt>Meta</dt><dd>${goalText(village)}</dd>` : '';
+  return `${goalRow}${winterRow}<dt>Líder</dt><dd>${who}</dd><dt>Ejército</dt><dd>${soldiers} ${soldiers === 1 ? 'soldado' : 'soldados'} · ${bk ? 'con cuartel' : 'sin cuartel'}</dd><dt>Aprobación</dt><dd>${bar(ap / 100, ap >= 50 ? '#5fae3e' : ap >= 25 ? '#f2c94c' : '#e05d5d')} ${ap}%</dd>${news}`;
 }
 let seenLog;
 function checkNews() {                                     // aviso cuando pasa algo en la aldea (el diario guarda 30: se compara la última entrada)
@@ -320,6 +322,7 @@ function villageSystems(tick, towns) {
     if (spoil) (v.log ??= []).push({ day: clock.day, text: spoil });
     const coldNews = hearthSystem(sw, grid, v, tick);                // invierno: cada casa quema leña; sin leña hay frío
     if (coldNews) (v.log ??= []).push({ day: clock.day, text: coldNews });
+    goalSystem(sw, grid, v, tick);                                // metas del líder, por pasos
     tasksSystem(sw, grid, v, tick);
     const pen = planPens(sw, grid, v, tick, (popByVillage[v.id ?? 0] ?? 0));
     if (pen) (v.log ??= []).push({ day: clock.day, text: pen });
@@ -853,5 +856,5 @@ function start(saved) {
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 70;
+export const VERSION = 71;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }

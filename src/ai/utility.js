@@ -15,6 +15,7 @@ import { hostilesNear, WEAPONS } from '../world/military.js';
 import { wantedRecipe } from '../world/workshops.js';
 import { nearestWater } from '../world/lakes.js';
 import { applyTask } from '../world/tasks.js';
+import { goalTask } from '../world/goals.js';
 
 const WORK = ['Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
@@ -172,7 +173,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const room = inv ? inv.cap - carriedAll : 0, busy = job === 'Chop' || job === 'Mine' || job === 'MineIron' || job === 'MineGold';
   const want = item => demand(ctx.grid, item, ctx.village) - countOf(store, item) - countOf(inv, item);
   const smithy = ctx.village?.smithy != null, rich = ctx.village?.huts?.length >= 4;
-  const plan = ctx.village?.plan, reserve = { wood: 10 + (plan && plan.left <= 12 ? plan.woodNeed : 0), stone: 6, iron: smithy ? 8 : 0, gold: rich ? 10 : 0 };   // hierro para la herrería, oro como tesoro
+  const plan = ctx.village?.plan, gt = goalTask(ctx.village), reserve = { wood: 10 + (plan && plan.left <= 12 ? plan.woodNeed : 0) + (gt === 'logger' ? 6 : 0), stone: 6 + (gt === 'miner' ? 20 : 0), iron: smithy ? 8 : 0, gold: rich ? 10 : 0 };   // hierro para la herrería, oro como tesoro
   const gatherScore = (item, me) => !adult || (room < 3 && job !== me) ? 0
     : want(item) > 0 ? 0.31 : countOf(store, item) < reserve[item] ? (item === 'iron' ? 0.15 : 0.1) : 0;
   const buildJob = adult && (job === 'Build' || (ctx.grid.planList.length > 0
