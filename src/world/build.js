@@ -5,11 +5,12 @@ import { cutTree } from './trees.js';
 
 // Construcciones de una casilla: cercas, muros y puertas.
 // Un plano (plan) espera materiales; cuando los tiene, un aldeano lo construye.
-export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3 };
+export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3, HUT: 4 };
 export const KINDS = {
   [BUILD.FENCE]: { name: 'Cerca', art: 'una', item: 'wood', need: 1, ticks: 30 },
   [BUILD.WALL]: { name: 'Muro', art: 'un', item: 'stone', need: 2, ticks: 60 },
   [BUILD.GATE]: { name: 'Puerta', art: 'una', item: 'wood', need: 2, ticks: 40 },
+  [BUILD.HUT]: { name: 'Choza', art: 'una', item: 'wood', need: 6, ticks: 240 },
 };
 export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos' };
 
@@ -59,6 +60,7 @@ export function demolish(grid, x, y) {
 
 export function finishPlan(grid, i) {
   grid.built[i] = grid.plan[i]; grid.buildVersion++;
+  if (grid.plan[i] === BUILD.HUT) (grid.newHuts ??= []).push(i);   // la aldea la convierte en vivienda
   cutTree(grid, i, 0);                     // la obra ocupa la casilla: el árbol se tala
   grid.plan[i] = 0; grid.planHave[i] = 0;
   const k = grid.planList.indexOf(i);

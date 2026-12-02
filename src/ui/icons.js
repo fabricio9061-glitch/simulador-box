@@ -32,6 +32,9 @@ const ICONS = {
   gate: [
     'kkkkkkkkkkkk', 'kdkkkkkkkkdk', 'kdBBBBBBBBdk', 'kdBbBBbBBBdk', 'kdBbBBbBBBdk', 'kdBBBBBBBBdk',
     'kdBbBBbByBdk', 'kdBbBBbBBBdk', 'kdBBBBBBBBdk', 'kdBbBBbBBBdk', 'kdBBBBBBBBdk', 'kkkkkkkkkkkk'],
+  hut: [
+    '.....kk.....', '....kyyk....', '...kyYYyk...', '..kyYYYYyk..', '.kyYYYYYYyk.', 'kyyyyyyyyyyk',
+    'kkkkkkkkkkkk', '.kBBBkkBBBk.', '.kBBBkdkBBk.', '.kbbbkdkbbk.', '.kBBBkdkBBk.', '.kkkkkkkkkk.'],
   erase: [
     'kk........kk', 'krk......krk', '.krk....krk.', '..krk..krk..', '...krkkrk...', '....krrk....',
     '....krrk....', '...krkkrk...', '..krk..krk..', '.krk....krk.', 'krk......krk', 'kk........kk'],
