@@ -1,3 +1,4 @@
+import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
 import { socialSystem, bondsText } from './world/social.js';
 import { teachSystem, skillsText } from './world/skills.js';
@@ -323,6 +324,7 @@ function villageSystems(tick, towns) {
     const coldNews = hearthSystem(sw, grid, v, tick);                // invierno: cada casa quema leña; sin leña hay frío
     if (coldNews) (v.log ??= []).push({ day: clock.day, text: coldNews });
     goalSystem(sw, grid, v, tick);                                // metas del líder, por pasos
+    for (const t of merchantSystem(sw, v, rng, tick) ?? []) (v.log ??= []).push({ day: clock.day, text: t });   // mercaderes ambulantes y regateo
     tasksSystem(sw, grid, v, tick);
     const pen = planPens(sw, grid, v, tick, (popByVillage[v.id ?? 0] ?? 0));
     if (pen) (v.log ??= []).push({ day: clock.day, text: pen });
@@ -856,5 +858,5 @@ function start(saved) {
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 71;
+export const VERSION = 72;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
