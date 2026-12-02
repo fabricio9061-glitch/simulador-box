@@ -4,6 +4,7 @@ import { threatNear, carcassNear, preyNear, mateNear } from './senses.js';
 import { canBreed } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, total } from '../entities/inventory.js';
+import { foodIn, findFarmWork } from './jobs/villager-jobs.js';
 
 const need = v => (1 - v) ** 2;           // 0 si está lleno, 1 si está vacío
 
@@ -48,16 +49,21 @@ function common(ctx, e, sp) {
 function villagerOptions(ctx, e, sp, n, restTime) {
   const { w } = ctx, job = w.get(e, 'Brain').job?.type;
   const inv = w.get(e, 'Inventory'), home = w.get(e, 'Home');
-  const carried = countOf(inv, 'berries');
-  const stored = home?.storage != null ? countOf(w.get(home.storage, 'Inventory'), 'berries') : 0;
+  const carried = foodIn(inv), carriedAll = inv ? total(inv) : 0;
+  const store = home?.storage != null ? w.get(home.storage, 'Inventory') : null;
+  const stored = foodIn(store);
   const people = home?.storage != null ? (ctx.villagers ?? 6) : 1;
   const adult = lifeStage(w, e) !== 'young';
   const hungry = n.hunger < (job === 'EatStored' ? 0.95 : 0.55);
-  const lowStock = stored < people * 8;                   // reserva deseada: 8 bayas por aldeano
+  const lowStock = stored < people * 8;                   // reserva deseada: 8 comidas por aldeano
+  const p = w.get(e, 'Position');
+  const farmJob = adult && carriedAll < (inv?.cap ?? 8) && (job === 'Farm'
+    || findFarmWork(ctx, e, Math.floor(p.x), Math.floor(p.y), countOf(store, 'seeds') > 0) >= 0);
   return {
     EatStored: hungry && (carried > 0 || stored > 0) ? need(n.hunger) * 1.6 + 0.25 : 0,
-    Forage: !adult || (inv && total(inv) >= inv.cap) ? 0 : (hungry && stored === 0 && carried === 0) ? 1.2 : lowStock ? 0.3 : 0.05,
-    Haul: carried >= (inv?.cap ?? 8) ? 0.6 : carried > 0 && job !== 'Forage' ? 0.25 : 0,
+    Forage: !adult || (inv && total(inv) >= inv.cap) ? 0 : (hungry && stored === 0 && carried === 0) ? 1.2 : lowStock ? 0.36 : 0.05,
+    Farm: farmJob ? 0.34 : 0,                             // la granja va antes que recolectar si no falta comida
+    Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' ? 0.25 : 0,
     Rest: n.energy < 0.12 ? 1.6 : restTime ? 0.45 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,
   };
 }
@@ -66,7 +72,7 @@ export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
   const current = brain.job?.type;
-  const INERTIA = { Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3 };           // no abandonar una persecución a medias
+  const INERTIA = { Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { top = s; best = job; }

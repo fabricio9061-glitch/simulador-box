@@ -3,6 +3,11 @@ import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { SPECIES } from '../../data/species.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
+import { FARM, farmWork } from '../../world/farm.js';
+
+export const FOODS = { berries: 0.12, wheat: 0.16 };   // cuánto quita el hambre cada unidad
+const WORK_TICKS = { till: 40, sow: 20, harvest: 30 };
+const WORK_LABEL = { till: 'Arando', sow: 'Sembrando', harvest: 'Cosechando' };
 
 const goTo = (ctx, e, tx, ty, opts) => {
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
@@ -12,7 +17,7 @@ const goTo = (ctx, e, tx, ty, opts) => {
 };
 const arrived = (ctx, e) => ctx.w.get(e, 'Mover').path.length === 0;
 const posOf = (w, e) => tileOf(w.get(e, 'Position'));
-const BERRY_FOOD = 0.12;            // cuánto quita el hambre una baya
+const BERRY_FOOD = FOODS.berries;
 
 // Arbusto con bayas más cercano a (x, y) que nadie esté cosechando.
 export function findBush(ctx, x, y, maxDist = 40) {
@@ -26,7 +31,59 @@ export function findBush(ctx, x, y, maxDist = 40) {
   return best;
 }
 
+export const foodIn = inv => (inv ? Object.keys(FOODS).reduce((a, f) => a + countOf(inv, f), 0) : 0);
+
+// Casilla de granja con trabajo pendiente más cercana que nadie tenga tomada.
+export function findFarmWork(ctx, e, x, y, seedsAvailable) {
+  const { grid } = ctx;
+  let best = -1, bd = Infinity;
+  for (const i of grid.farmList) {
+    const work = farmWork(grid, i);
+    if (!work || (work === 'sow' && !seedsAvailable)) continue;
+    const r = grid.farmReserved.get(i);
+    if (r != null && r !== e) continue;
+    const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) - (work === 'harvest' ? 6 : 0);   // cosechar primero
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+
 export const VILLAGER_JOBS = {
+  // Arar, sembrar o cosechar una casilla de granja.
+  Farm: {
+    label: 'Trabajando en la granja',
+    start(ctx, e, job) {
+      const { w, grid } = ctx, [x, y] = posOf(w, e), st = w.get(e, 'Home')?.storage;
+      const seeds = st != null ? countOf(w.get(st, 'Inventory'), 'seeds') : 0;
+      job.tile = findFarmWork(ctx, e, x, y, seeds > 0);
+      if (job.tile < 0) { job.ok = false; return; }
+      job.work = farmWork(grid, job.tile);
+      grid.farmReserved.set(job.tile, e);
+      job.ok = goTo(ctx, e, job.tile % grid.w, (job.tile / grid.w) | 0, { maxNodes: 4000 });
+      job.left = WORK_TICKS[job.work];
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      const { w, grid } = ctx, i = job.tile;
+      if (farmWork(grid, i) !== job.work) return 'FAIL';               // alguien la cambió
+      job.label = WORK_LABEL[job.work] + (arrived(ctx, e) ? '' : ' (yendo)');
+      if (!arrived(ctx, e)) return 'RUNNING';
+      if (--job.left > 0) return 'RUNNING';
+      if (job.work === 'till') grid.farm[i] = FARM.TILLED;
+      else if (job.work === 'sow') {
+        const st = w.get(e, 'Home')?.storage;
+        if (st == null || !take(w.get(st, 'Inventory'), 'seeds', 1)) return 'FAIL';
+        grid.farm[i] = FARM.SOWN; grid.growth[i] = 0;
+      } else {                                                          // cosechar: trigo y semillas
+        const inv = w.get(e, 'Inventory');
+        put(inv, 'wheat', 3); put(inv, 'seeds', 2);
+        grid.farm[i] = FARM.TILLED; grid.growth[i] = 0;
+      }
+      return 'DONE';
+    },
+    end(ctx, e, job) { if (job.tile >= 0 && ctx.grid.farmReserved.get(job.tile) === e) ctx.grid.farmReserved.delete(job.tile); },
+  },
+
   Forage: {
     label: 'Recolectando bayas',
     start(ctx, e, job) {
@@ -55,7 +112,7 @@ export const VILLAGER_JOBS = {
   },
 
   Haul: {
-    label: 'Llevando bayas al almacén',
+    label: 'Llevando cosas al almacén',
     start(ctx, e, job) {
       const st = ctx.w.get(e, 'Home')?.storage;
       if (st == null || !ctx.w.has(st, 'Inventory')) { job.ok = false; return; }
@@ -66,7 +123,7 @@ export const VILLAGER_JOBS = {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
       const { w } = ctx, inv = w.get(e, 'Inventory'), st = w.get(e, 'Home').storage;
-      put(w.get(st, 'Inventory'), 'berries', take(inv, 'berries', countOf(inv, 'berries')));
+      for (const item of Object.keys(inv.items)) put(w.get(st, 'Inventory'), item, take(inv, item, countOf(inv, item)));
       return 'DONE';
     },
   },
@@ -77,7 +134,7 @@ export const VILLAGER_JOBS = {
     start(ctx, e, job) {
       const { w } = ctx, inv = w.get(e, 'Inventory');
       job.next = 0;
-      if (countOf(inv, 'berries') > 0) { job.from = inv; job.ok = true; w.get(e, 'Mover').path.length = 0; return; }
+      if (foodIn(inv) > 0) { job.from = inv; job.ok = true; w.get(e, 'Mover').path.length = 0; return; }
       const st = w.get(e, 'Home')?.storage;
       if (st == null) { job.ok = false; return; }
       job.from = w.get(st, 'Inventory');
@@ -90,8 +147,9 @@ export const VILLAGER_JOBS = {
       if (ctx.tick < job.next) return 'RUNNING';
       job.next = ctx.tick + 15;
       const n = ctx.w.get(e, 'Needs');
-      if (!take(job.from, 'berries', 1)) return n.hunger > 0.5 ? 'DONE' : 'FAIL';
-      n.hunger = Math.min(1, n.hunger + BERRY_FOOD);
+      const item = Object.keys(FOODS).find(f => countOf(job.from, f) > 0);
+      if (!item || !take(job.from, item, 1)) return n.hunger > 0.5 ? 'DONE' : 'FAIL';
+      n.hunger = Math.min(1, n.hunger + FOODS[item]);
       return n.hunger >= 0.95 ? 'DONE' : 'RUNNING';
     },
   },

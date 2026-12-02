@@ -1,5 +1,6 @@
 import { B } from './biomes.js';
 import { hash } from '../core/rng.js';
+import { initFarms } from './farm.js';
 
 // Costo de paso por bioma (Infinity = bloqueado). Lo leen A* y el movimiento.
 const COST = [];
@@ -28,6 +29,8 @@ export class Grid {
     }
     this.bush = new Uint8Array(this.w * this.h);
     for (const i of this.bushList) this.bush[i] = 1;
+    this.blocked = new Uint8Array(this.w * this.h);   // casillas con construcciones (no se cultivan)
+    initFarms(this);
   }
   inside(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
   cost(x, y) { return this.inside(x, y) ? COST[this.map.bio[y * this.w + x]] : Infinity; }
