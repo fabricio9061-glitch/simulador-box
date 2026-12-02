@@ -55,14 +55,17 @@ export function diplomacySystem(w, grid, root, rng, tick) {
       const t = temperOf(w, v.leader);
       d += t === 'tirano' ? -0.03 : t === 'generoso' ? 0.02 : 0;
     }
+    const kin = a.mother === (b.id ?? 0) || b.mother === (a.id ?? 0);   // una colonia y su madre: lazos de sangre, nunca se pelean
+    if (kin) d += 0.04;
     const dist = Math.hypot(a.center[0] - b.center[0], a.center[1] - b.center[1]);
-    if (ra.state !== 'war' && rng() < Math.max(0.03, 0.25 - dist / 300)) {          // incidentes: robos de leña, peleas entre vecinos
+    const young = [a, b].some(v => v.founded != null && tick - v.founded < 8 * TICKS_PER_DAY);   // a un pueblo recién fundado lo dejan tranquilo
+    if (!kin && !young && ra.state !== 'war' && rng() < Math.max(0.03, 0.25 - dist / 300)) {          // incidentes: robos de leña, peleas entre vecinos
       d -= 0.12 + rng() * 0.12;
       if (rng() < 0.5) { const t = `Incidente en la frontera entre ${factionOf(a).name} y ${factionOf(b).name}`; log(a, tick, t); log(b, tick, t); }
     }
     if (ra.state === 'war') d += 0.025 + 0.01 * Math.min(4, (tick - ra.since) / TICKS_PER_DAY);   // cansancio de guerra
     if (ra.state === 'ally') d += 0.01;
-    ra.opinion = rb.opinion = Math.max(-1, Math.min(1, ra.opinion + d));
+    ra.opinion = rb.opinion = Math.max(kin ? 0.3 : -1, Math.min(1, ra.opinion + d));
     const age = tick - ra.since;
     if (ra.state === 'neutral' && ra.opinion < -0.6) setState(root, a, b, 'war', tick);
     else if (ra.state === 'war' && ra.opinion > -0.15 && age > 3 * TICKS_PER_DAY) setState(root, a, b, 'neutral', tick);

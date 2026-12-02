@@ -6,9 +6,10 @@ import { planStartingFarm } from './farm.js';
 // Funda una aldea: un almacén con bayas, tres chozas de dos camas y seis aldeanos adultos.
 // fromZero: solo un campamento (fogata y provisiones) y una pareja; el jugador traza las obras y trae más aldeanos.
 export function foundVillage(w, grid, rng, fromZero = false, opts = {}) {
-  const far = c => (opts.avoid ?? []).every(a => Math.hypot(a[0] - c[0], a[1] - c[1]) >= (opts.minDist ?? 0));
+  const far = c => (opts.avoid ?? []).every(a => Math.hypot(a[0] - c[0], a[1] - c[1]) >= (opts.minDist ?? 0))
+    && (!opts.near || Math.hypot(opts.near[0] - c[0], opts.near[1] - c[1]) <= opts.near[2]);
   let center = null;
-  for (let k = 0; k < 300 && !center; k++) {
+  for (let k = 0; k < (opts.tries ?? 300) && !center; k++) {
     const c = grid.randomTile(rng, [B.meadow, B.savanna]);
     if (!c) break;
     if (!far(c)) continue;
@@ -37,6 +38,10 @@ export function foundVillage(w, grid, rng, fromZero = false, opts = {}) {
   for (let i = 0; i < grid.blocked.length; i++) if (grid.blocked[i]) taken.add(i);
   if (!fromZero) planStartingFarm(grid, center, taken);
   const village = { id: opts.id ?? 0, storage, huts, center, auto: !fromZero, unlocked: [] };
+  if (opts.settlers) {                                           // colonos que llegan de otra aldea: se mudan, no nacen acá
+    for (const e of opts.settlers) { const inv = w.get(e, 'Inventory'); w.remove(e, 'Home'); assignHome(w, village, e); if (inv) w.add(e, 'Inventory', inv); }
+    return village;
+  }
   for (let i = 0; i < (fromZero ? 2 : 6); i++) {                 // desde cero: solo una pareja; el resto lo traés vos o nacen
     const t = grid.nearbyTile(rng, cx, cy, 2) ?? center;
     const ok = findPath(grid, cx, cy, t[0], t[1], { maxNodes: 200 }) ? t : center;

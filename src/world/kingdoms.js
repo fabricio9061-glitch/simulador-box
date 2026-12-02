@@ -11,7 +11,7 @@ export const FACTIONS = [
 export const vidOf = (w, e) => w.get(e, 'Home')?.village ?? 0;
 export const allVillages = v => (v ? [v, ...(v.rivals ?? [])] : []);
 export const villageById = (v, id) => allVillages(v).find(x => (x.id ?? 0) === id) ?? v;
-export const factionOf = v => FACTIONS[v?.id ?? 0] ?? FACTIONS[0];
+export const factionOf = v => v?.faction ?? FACTIONS[v?.id ?? 0] ?? FACTIONS[0];
 
 // Una vista del mundo en la que query() solo devuelve a la gente de una aldea (los animales y edificios pasan igual).
 const views = new WeakMap();
@@ -61,7 +61,8 @@ export function territorySystem(grid, village, tick, force = false) {
     }
   }
   grid.terrVersion = (grid.terrVersion ?? 0) + 1;
-  grid.terrColors = FACTIONS.map(f => f.color);
+  grid.terrColors = [];
+  for (const v of allVillages(village)) grid.terrColors[v.id ?? 0] = factionOf(v).color;
 }
 // Colores y estandartes: se guardan en la estructura del almacén para que el dibujo no dependa de la aldea.
 export function paintFactions(w, village) {
