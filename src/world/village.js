@@ -18,7 +18,7 @@ export function foundVillage(w, grid, rng) {
   const storage = w.create();
   w.add(storage, 'Position', { x: cx + 0.5, y: cy + 0.5, face: 1 });
   w.add(storage, 'Structure', { kind: 'storage', name: 'Almacén' });
-  w.add(storage, 'Inventory', { items: { berries: 40, seeds: 12 }, cap: Infinity });
+  w.add(storage, 'Inventory', { items: { berries: 40, seeds: 12, wood: 10 }, cap: Infinity });
   grid.blocked[cy * grid.w + cx] = 1;
   const huts = [];
   for (const [dx, dy] of [[-3, -2], [3, -2], [0, 3]]) {

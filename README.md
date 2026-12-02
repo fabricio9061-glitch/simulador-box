@@ -2,7 +2,7 @@
 
 Juego de simulación de mundo 2D en el navegador.
 
-## Estado actual: terreno, animales, reproducción, genética, aldea y agricultura
+## Estado actual: terreno, animales, reproducción, genética, aldea, agricultura y construcción
 
 El juego usa módulos de JavaScript, así que hay que abrirlo desde un servidor local (abrir el archivo con doble clic no carga los módulos):
 
@@ -42,6 +42,10 @@ O con Node: `npx serve`.
   - Herramienta Granja: pinta casillas de cultivo con el tamaño del pincel.
   - Los aldeanos aran, siembran (gastan una semilla) y cosechan; cada cosecha da 3 de trigo y 2 semillas. El trigo crece en 8 días (más rápido en pradera, lento en playa) y se pudre si queda 3 días sin cosechar.
   - El trigo alimenta más que las bayas; el almacén muestra bayas, trigo y semillas, y al pasar el cursor se ve el estado de cada casilla.
+- Construcción (fase 6):
+  - Herramientas Cerca (1 madera), Muro (2 piedras) y Puerta (2 maderas): se dibujan en línea arrastrando y quedan como planos transparentes. Derribar quita planos, obras y granjas.
+  - Los aldeanos talan árboles en el bosque y pican piedra en colinas y montañas cuando los planos lo piden (y guardan una pequeña reserva), traen el material y construyen.
+  - Cercas y muros bloquean el paso a todos; por las puertas pasan los aldeanos pero no las vacas ni los lobos.
 - Sprites animados de 16x12: caminan moviendo las patas, parpadean, se acuestan a dormir con los ojos cerrados; el toro tiene cuernos y la vaca ubre.
 
 ## Estructura
@@ -76,6 +80,7 @@ src/world/village.js       fundación de la aldea y asignación de casa
 src/entities/inventory.js  inventarios (lo que lleva un aldeano, el almacén)
 src/ai/jobs/villager-jobs.js  recolectar, cultivar, llevar al almacén, comer, dormir en casa
 src/world/farm.js          casillas de granja: estados, crecimiento y granja inicial
+src/world/build.js         cercas, muros, puertas, planos, madera y piedra
 ```
 
 La simulación (`core`, `world`) no toca el canvas; solo `render` y `main.js` dibujan. El diseño completo del sistema de vida está en el documento de diseño del proyecto.

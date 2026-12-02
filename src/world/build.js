@@ -1,0 +1,97 @@
+import { TICKS_PER_DAY } from '../core/time.js';
+import { B } from './biomes.js';
+import { FARM } from './farm.js';
+
+// Construcciones de una casilla: cercas, muros y puertas.
+// Un plano (plan) espera materiales; cuando los tiene, un aldeano lo construye.
+export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3 };
+export const KINDS = {
+  [BUILD.FENCE]: { name: 'Cerca', art: 'una', item: 'wood', need: 1, ticks: 30 },
+  [BUILD.WALL]: { name: 'Muro', art: 'un', item: 'stone', need: 2, ticks: 60 },
+  [BUILD.GATE]: { name: 'Puerta', art: 'una', item: 'wood', need: 2, ticks: 40 },
+};
+export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra' };
+
+// Recursos naturales: madera en bosques, piedra en colinas y montañas. Se agotan unos días tras usarlos.
+export const RESOURCES = {
+  wood: { biomes: [B.forest], amount: 3, ticks: 50, regrowDays: 6, label: 'Talando árboles' },
+  stone: { biomes: [B.hills, B.mountain], amount: 2, ticks: 70, regrowDays: 4, label: 'Picando piedra' },
+};
+
+export function initBuild(grid) {
+  const n = grid.w * grid.h;
+  grid.built = new Uint8Array(n);         // construcción terminada
+  grid.plan = new Uint8Array(n);          // plano pendiente
+  grid.planHave = new Uint8Array(n);      // materiales ya entregados al plano
+  grid.planList = [];
+  grid.planReserved = new Map();          // casilla -> aldeano que la construye
+  grid.usedUntil = new Float32Array(n);   // tick en que vuelve a haber madera o piedra
+}
+
+// Bloquea el paso: cercas y muros siempre; puertas solo a quien no sabe abrirlas.
+export const blocks = (grid, i, gates) => {
+  const b = grid.built[i];
+  return b === BUILD.FENCE || b === BUILD.WALL || (b === BUILD.GATE && !gates);
+};
+
+export function placePlan(grid, x, y, kind) {
+  if (!grid.terrainPassable(x, y)) return false;
+  const i = y * grid.w + x;
+  if (grid.blocked[i] || grid.farm[i] !== FARM.NONE || grid.built[i] === kind || grid.plan[i] === kind) return false;
+  if (grid.built[i]) grid.built[i] = BUILD.NONE;                     // reemplazar: se derriba lo anterior
+  if (!grid.plan[i]) grid.planList.push(i);
+  else grid.planReserved.delete(i);                                  // otro plano en su lugar
+  grid.plan[i] = kind; grid.planHave[i] = 0;
+  return true;
+}
+
+// Quita planos, construcciones y zonas de granja de una casilla.
+export function demolish(grid, x, y) {
+  if (!grid.inside(x, y)) return;
+  const i = y * grid.w + x;
+  grid.built[i] = BUILD.NONE;
+  if (grid.plan[i]) { grid.plan[i] = 0; grid.planList.splice(grid.planList.indexOf(i), 1); grid.planReserved.delete(i); }
+  if (grid.farm[i]) { grid.farm[i] = FARM.NONE; grid.farmList.splice(grid.farmList.indexOf(i), 1); grid.farmReserved.delete(i); }
+}
+
+export function finishPlan(grid, i) {
+  grid.built[i] = grid.plan[i];
+  grid.plan[i] = 0; grid.planHave[i] = 0;
+  const k = grid.planList.indexOf(i);
+  if (k >= 0) grid.planList.splice(k, 1);
+  grid.planReserved.delete(i);
+}
+
+// Planos que quedaron bajo el agua se pierden.
+export function buildSystem(grid, tick) {
+  if (tick % 50) return;
+  for (let k = grid.planList.length - 1; k >= 0; k--) {
+    const i = grid.planList[k];
+    if (!grid.terrainPassable(i % grid.w, (i / grid.w) | 0)) demolish(grid, i % grid.w, (i / grid.w) | 0);
+  }
+  for (let i = 0; i < grid.built.length; i++) if (grid.built[i] && !grid.terrainPassable(i % grid.w, (i / grid.w) | 0)) grid.built[i] = 0;
+}
+
+// Material que todavía piden los planos.
+export function demand(grid, item) {
+  let n = 0;
+  for (const i of grid.planList) { const k = KINDS[grid.plan[i]]; if (k.item === item) n += k.need - grid.planHave[i]; }
+  return n;
+}
+
+// Casilla con madera o piedra disponible más cercana.
+export function findResource(grid, item, x, y, tick, maxDist = 45) {
+  const res = RESOURCES[item], r = maxDist;
+  let best = -1, bd = Infinity;
+  for (let ty = Math.max(0, y - r); ty <= Math.min(grid.h - 1, y + r); ty++) {
+    for (let tx = Math.max(0, x - r); tx <= Math.min(grid.w - 1, x + r); tx++) {
+      const i = ty * grid.w + tx;
+      if (!res.biomes.includes(grid.map.bio[i]) || grid.usedUntil[i] > tick || grid.built[i] || grid.plan[i]) continue;
+      const d = Math.hypot(tx - x, ty - y);
+      if (d < bd) { bd = d; best = i; }
+    }
+  }
+  return best;
+}
+
+export const regrowTicks = item => RESOURCES[item].regrowDays * TICKS_PER_DAY;

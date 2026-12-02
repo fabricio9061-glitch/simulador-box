@@ -14,6 +14,7 @@ import { agingSystem } from './systems/aging.js';
 import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
 import { farmSystem, zoneFarm, FARM } from './world/farm.js';
+import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES } from './world/build.js';
 import { countOf } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
 import { movementSystem } from './systems/movement.js';
@@ -81,6 +82,7 @@ function simulate() {
   vegetationSystem(grid, tick);
   berrySystem(grid, tick);
   farmSystem(grid, tick);
+  buildSystem(grid, tick);
   needsSystem(world);
   agingSystem(world);
   aiSystem(sim);
@@ -107,7 +109,6 @@ function draw() {
 const worldAt = (sx, sy) => cam.toWorld(sx, sy).map(v => v / TILE);
 const tileAt = (sx, sy) => worldAt(sx, sy).map(Math.floor);
 
-const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas' };
 const carryText = inv => Object.entries(inv.items).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${ITEM_NAMES[k] ?? k}`).join(', ') || 'nada';
 const FARM_TEXT = ['', 'granja por arar', 'tierra arada', 'sembrado', 'trigo maduro'];
 
@@ -121,7 +122,7 @@ function showPanel() {
     el.hidden = false;
     if (st.kind === 'storage') {
       const inv = world.get(selected, 'Inventory');
-      el.innerHTML = `<h2>${st.name}</h2><p class="act">${countOf(inv, 'berries')} bayas · ${countOf(inv, 'wheat')} trigo · ${countOf(inv, 'seeds')} semillas</p><p>Los aldeanos traen aquí lo que recolectan y cosechan, y vienen a comer cuando tienen hambre.</p>`;
+      el.innerHTML = `<h2>${st.name}</h2><p class="act">${countOf(inv, 'berries')} bayas · ${countOf(inv, 'wheat')} trigo · ${countOf(inv, 'seeds')} semillas</p><p>${countOf(inv, 'wood')} madera · ${countOf(inv, 'stone')} piedra</p><p>Los aldeanos traen aquí lo que recolectan, cosechan, talan y pican, y vienen a comer cuando tienen hambre.</p>`;
     }
     else el.innerHTML = `<h2>${st.name}</h2><p class="act">${st.owners.length} habitantes · ${st.beds} camas</p><p>${st.owners.map(o => displayName(world, o)).join(', ') || 'Vacía'}</p>`;
     return;
@@ -157,12 +158,13 @@ function frame(now) {
 }
 
 // ---- entrada ----
-let dragging = false, lastPt = null, moved = 0;
+let dragging = false, lastPt = null, moved = 0, lastTile = null;
 stage.addEventListener('pointerdown', e => {
   stage.setPointerCapture(e.pointerId);
   dragging = true; moved = 0; lastPt = [e.offsetX, e.offsetY];
   if (tool.brush) paintAt(e.offsetX, e.offsetY);
   if (tool.zone) zoneAt(e.offsetX, e.offsetY);
+  if (tool.build || tool.erase) { lastTile = null; buildAt(e.offsetX, e.offsetY); }
   if (tool.spawn) spawnAt(e.offsetX, e.offsetY);
 });
 stage.addEventListener('pointermove', e => {
@@ -171,12 +173,15 @@ stage.addEventListener('pointermove', e => {
     const i = ty * map.W + tx, h = Math.round((map.elev[i] - params.sea) / (1 - params.sea) * 3200);
     const grass = grid.grassMax(i) > 0 ? ` · pasto ${Math.round(grid.grass[i] / grid.grassMax(i) * 100)}%` : '';
     const f = grid.farm[i], farm = f ? ` · ${FARM_TEXT[f]}${f === FARM.SOWN ? ' ' + Math.round(grid.growth[i] * 100) + '%' : ''}` : '';
-    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong> · ${h >= 0 ? 'altura ' + h + ' m' : 'profundidad ' + -h + ' m'}${grass}${farm}`;
+    const pl = grid.plan[i], k = KINDS[pl || grid.built[i]];
+    const build = pl ? ` · plano de ${k.name.toLowerCase()} (${ITEM_NAMES[k.item]} ${grid.planHave[i]}/${k.need})` : k ? ` · ${k.name.toLowerCase()}` : '';
+    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong> · ${h >= 0 ? 'altura ' + h + ' m' : 'profundidad ' + -h + ' m'}${grass}${farm}${build}`;
   }
   if (!dragging) return;
   moved += Math.abs(e.offsetX - lastPt[0]) + Math.abs(e.offsetY - lastPt[1]);
   if (tool.brush) paintAt(e.offsetX, e.offsetY);
   else if (tool.zone) zoneAt(e.offsetX, e.offsetY);
+  else if (tool.build || tool.erase) buildAt(e.offsetX, e.offsetY);
   else if (!tool.spawn) cam.pan(e.offsetX - lastPt[0], e.offsetY - lastPt[1]);
   lastPt = [e.offsetX, e.offsetY];
 });
@@ -191,6 +196,22 @@ function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, +
 function zoneAt(sx, sy) {
   const [tx, ty] = tileAt(sx, sy), r = Math.max(0, +$('brush').value - 1);
   for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r) zoneFarm(grid, tx + x, ty + y);
+}
+// Cercas, muros y puertas se trazan en línea casilla por casilla (sin saltos al arrastrar rápido).
+function buildAt(sx, sy) {
+  const [tx, ty] = tileAt(sx, sy), [fx, fy] = lastTile ?? [tx, ty];
+  const n = Math.max(Math.abs(tx - fx), Math.abs(ty - fy));
+  let px = fx, py = fy;
+  for (let s = 0; s <= n; s++) {
+    const x = Math.round(fx + (tx - fx) * (n ? s / n : 0)), y = Math.round(fy + (ty - fy) * (n ? s / n : 0));
+    if (x !== px && y !== py) apply(x, py);                         // sin diagonales: la cerca queda cerrada
+    apply(x, y); px = x; py = y;
+  }
+  lastTile = [tx, ty];
+  function apply(x, y) {
+    if (tool.erase) { const r = Math.max(0, +$('brush').value - 2); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) demolish(grid, x + dx, y + dy); }
+    else placePlan(grid, x, y, tool.build);
+  }
 }
 function spawnAt(sx, sy) {
   const [tx, ty] = tileAt(sx, sy);

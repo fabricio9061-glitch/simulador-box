@@ -16,7 +16,7 @@ export const SPECIES = {
     colors: ['#8d9299', '#6b7078', '#b8b2a6'], spot: '#2b2b2e',
   },
   human: {
-    name: 'Aldeano', names: { M: 'Hombre', F: 'Mujer', youngM: 'Niño', youngF: 'Niña' }, diet: 'village', walk: 0.05, run: 0.09,
+    name: 'Aldeano', names: { M: 'Hombre', F: 'Mujer', youngM: 'Niño', youngF: 'Niña' }, diet: 'village', opensGates: true, walk: 0.05, run: 0.09,
     hungerDays: 3, energyDays: 1.3, maxHp: 100, maxAgeDays: 300, adultDays: 45,
     nocturnal: false, sight: 8, meat: 0, fears: ['wolf'], carry: 8,
     gestationDays: 20, restAfterBirth: 1.5, litter: [1, 1], twinChance: 0.03, crowdRadius: 30, crowdCap: 24,
