@@ -19,7 +19,7 @@ const anglerCount = (w, tick) => {
   if (anglersAt !== tick) { anglersAt = tick; anglers = 0; for (const e of w.query('Brain')) if (w.get(e, 'Brain').job?.type === 'FishShore') anglers++; }
   return anglers;
 };
-const freeBoat = w => { for (const b of w.query('Boat')) if (w.get(b, 'Boat').crew == null) return true; return false; };
+const freeBoat = (w, vid) => { for (const b of w.query('Boat')) { const bt = w.get(b, 'Boat'); if (bt.crew == null && bt.kind !== 'cargo' && (bt.village ?? 0) === vid) return true; } return false; };
 const need = v => (1 - v) ** 2;           // 0 si está lleno, 1 si está vacío
 
 function options(ctx, e) {
@@ -56,7 +56,7 @@ function options(ctx, e) {
       if (sick.severity > 0.3) { o.Defend = 0; o.Patrol = 0; o.Train = 0; o.Raid = 0; }      // un soldado enfermo no pelea
     }
     if ((w.get(e, 'Mood')?.stress ?? 0) > 0.75) for (const k of WORK) if (o[k]) o[k] *= 0.8;   // muy estresado: trabaja con menos ganas
-    if (ctx.village?.caravan?.trader === e) o.Caravan = w.get(e, 'Brain').job?.type === 'Caravan' ? 1.3 : 1.05;   // comerciante de la caravana
+    if (ctx.village?.caravan?.trader === e) { const j = w.get(e, 'Brain').job; o.Caravan = j?.type === 'Caravan' ? (j.aboard ? 4 : 1.3) : 1.05; }   // comerciante de la caravana (en alta mar no se baja)
     if (w.has(e, 'Healer')) o.TreatPatient = cur === 'TreatPatient' || patientFor(w, e, ctx.tick) != null ? 1.1 : 0;
     return o;
   }
@@ -129,7 +129,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Milk: adult && (job === 'Milk' || (free(r.milkable) && room >= 3)) ? 0.32 : 0,
     Craft: adult && (job === 'Craft' || (room >= 3 && ctx.village && wantedRecipe(w, ctx.village, store, ctx.villagers ?? 6))) ? 0.3 : 0,
     FishShore: adult && room >= 2 && ctx.grid.fish && (job === 'FishShore' || anglerCount(w, ctx.tick) < Math.max(1, people / 4)) ? (lowStock ? 0.29 : 0.12) : 0,
-    FishBoat: adult && room >= 4 && (job === 'FishBoat' || freeBoat(w)) ? (lowStock ? 0.33 : 0.2) : 0,
+    FishBoat: adult && room >= 4 && (job === 'FishBoat' || freeBoat(w, ctx.village?.id ?? 0)) ? (lowStock ? 0.33 : 0.2) : 0,
     Shear: adult && (job === 'Shear' || (free(r.shearable ?? []) && room >= 2)) ? 0.31 : 0,
     CollectEgg: job === 'CollectEgg' || (free(r.eggs ?? []) && room >= 1) ? 0.3 : 0,   // también los niños juntan huevos
     Butcher: adult && (job === 'Butcher' || (free(r.cull) && room >= 7)) ? 0.3 : 0,

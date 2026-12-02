@@ -8,7 +8,7 @@ import { cutTree } from '../../world/trees.js';
 import { penWithRoom, penOf } from '../../world/ranch.js';
 import { lifeStage, displayName } from '../../entities/spawn.js';
 import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
-import { BOATS, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded } from '../../world/fishing.js';
+import { BOATS, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, dockWater, seaRoute } from '../../world/fishing.js';
 import { floatText, burst } from '../../core/fx.js';
 import { dropPoint } from '../../world/stockpile.js';
 import { memorialOf } from '../../world/memorial.js';
@@ -522,7 +522,7 @@ export const VILLAGER_JOBS = {
     label: 'Yendo al muelle',
     start(ctx, e, job) {
       const { w } = ctx;
-      job.boat = [...w.query('Boat')].find(b => w.get(b, 'Boat').crew == null && w.has(w.get(b, 'Boat').dock, 'Structure'));
+      job.boat = [...w.query('Boat')].find(b => { const bt = w.get(b, 'Boat'); return bt.kind !== 'cargo' && (bt.village ?? 0) === (ctx.village?.id ?? 0) && bt.crew == null && w.has(bt.dock, 'Structure'); });
       if (job.boat == null) { job.ok = false; return; }
       const bt = w.get(job.boat, 'Boat');
       bt.crew = e; job.phase = 'walk';
@@ -894,42 +894,93 @@ export const VILLAGER_JOBS = {
   },
 
   // Caravana: carga lo que sobra en su almacén, camina hasta el reino vecino, cambia y vuelve.
+  // Por mar: carga la bodega del barco de carga en el muelle, navega hasta el muelle del otro reino, cambia ahí y vuelve.
   Caravan: {
     label: 'Preparando la caravana',
     start(ctx, e, job) {
       const { w, village } = ctx, c = village?.caravan;
       job.u = c && ctx.byId?.[c.to];
       if (!job.u || job.u.storage == null || !w.has(job.u.storage, 'Position')) { job.ok = false; return; }
-      job.phase = job.phase ?? 'load';
+      if (c.sea && (!w.has(c.sea.ship, 'Boat') || !w.has(c.sea.port, 'Structure') || (w.get(c.sea.ship, 'Boat').crew ?? e) !== e)) c.sea = null;   // el barco ya no está: va a pie
+      job.phase = 'load';
       job.ok = goTo(ctx, e, ...posOf(w, village.storage), { adjacent: true, maxNodes: 6000 });
     },
     step(ctx, e, job) {
-      const { w, village, tick } = ctx, c = village?.caravan, inv = w.get(e, 'Inventory');
+      const { w, grid, village, tick } = ctx, c = village?.caravan, inv = w.get(e, 'Inventory');
       if (!job.ok || !c || c.trader !== e) return 'FAIL';
-      if (!arrived(ctx, e)) return 'RUNNING';
-      const U = factionOf(job.u).name;
+      const U = factionOf(job.u).name, ship = c.sea?.ship, bt = ship != null ? w.get(ship, 'Boat') : null;
+      const hold = bt ? (bt.hold ??= { items: {}, cap: 2 * LOAD }) : inv;
+      const deal = () => {
+        const { given, got } = closeDeal(w, village, job.u, hold, tick);
+        const p = w.get(bt ? ship : e, 'Position');
+        floatText(p.x, p.y - 1, `${given} ${ITEM_NAMES[c.give]} → ${got} ${ITEM_NAMES[c.get]}`, '#f2c94c');
+        const text = `${bt ? 'Barco de carga' : 'Caravana'} de ${factionOf(village).name} en ${U}: cambió ${given} de ${ITEM_NAMES[c.give]} por ${got} de ${ITEM_NAMES[c.get]}`;
+        for (const v of [village, job.u]) (v.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text });
+        return got;
+      };
       if (job.phase === 'load') {
+        if (!arrived(ctx, e)) return 'RUNNING';
         const st = w.get(village.storage, 'Inventory');
         for (const k of Object.keys(inv.items)) put(st, k, take(inv, k, countOf(inv, k)));   // deja lo que traía
-        put(inv, c.give, take(st, c.give, LOAD));
+        put(hold, c.give, take(st, c.give, c.load ?? LOAD));
+        if (bt) {                                                    // al muelle, a subir al barco
+          bt.crew = e; job.phase = 'dock'; job.label = `Llevando ${countOf(hold, c.give)} de ${ITEM_NAMES[c.give]} al barco de carga`;
+          job.ok = goTo(ctx, e, ...posOf(w, bt.dock), { maxNodes: 6000 });
+          return job.ok ? 'RUNNING' : 'FAIL';
+        }
         job.phase = 'go'; job.label = `En caravana hacia ${U} con ${countOf(inv, c.give)} de ${ITEM_NAMES[c.give]}`;
         job.ok = goTo(ctx, e, ...posOf(w, job.u.storage), { adjacent: true, maxNodes: 20000 });
         return job.ok ? 'RUNNING' : 'FAIL';
       }
+      if (job.phase === 'dock') {
+        if (!arrived(ctx, e)) return 'RUNNING';
+        const pp = w.get(c.sea.port, 'Position'), to = dockWater(grid, Math.floor(pp.x), Math.floor(pp.y));
+        bt.path = (to && seaRoute(grid, bt.home, to)) ?? [];
+        if (!bt.path.length) return 'FAIL';
+        job.aboard = true; job.phase = 'sail'; job.label = `Navegando hacia ${U} con ${countOf(hold, c.give)} de ${ITEM_NAMES[c.give]}`;
+        return 'RUNNING';
+      }
+      if (job.phase === 'sail') {
+        if (bt.path.length) return 'RUNNING';
+        const got = deal();
+        bt.path = seaRoute(grid, [Math.floor(w.get(ship, 'Position').x), Math.floor(w.get(ship, 'Position').y)], bt.home) ?? [];
+        job.phase = 'sailback'; job.label = `Volviendo de ${U} con ${got} de ${ITEM_NAMES[c.get]}`;
+        return 'RUNNING';
+      }
+      if (job.phase === 'sailback') {
+        if (bt.path.length) return 'RUNNING';
+        const bp = w.get(ship, 'Position'); bp.x = bt.home[0] + 0.5; bp.y = bt.home[1] + 0.5;
+        const d = w.get(bt.dock, 'Position'), p = w.get(e, 'Position'); p.x = d.x; p.y = d.y;
+        bt.crew = null; job.aboard = false;
+        for (const k of Object.keys(hold.items)) put(inv, k, take(hold, k, countOf(hold, k)));   // lo que no entra en la mano queda en la bodega
+        job.phase = 'back';
+        job.ok = goTo(ctx, e, ...posOf(w, village.storage), { adjacent: true, maxNodes: 6000 });
+        return job.ok ? 'RUNNING' : 'FAIL';
+      }
       if (job.phase === 'go') {
-        const { given, got } = closeDeal(w, village, job.u, inv, tick);
-        const p = w.get(e, 'Position');
-        floatText(p.x, p.y - 1, `${given} ${ITEM_NAMES[c.give]} → ${got} ${ITEM_NAMES[c.get]}`, '#f2c94c');
-        const text = `Caravana de ${factionOf(village).name} en ${U}: cambió ${given} de ${ITEM_NAMES[c.give]} por ${got} de ${ITEM_NAMES[c.get]}`;
-        for (const v of [village, job.u]) (v.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text });
+        if (!arrived(ctx, e)) return 'RUNNING';
+        const got = deal();
         job.phase = 'back'; job.label = `Volviendo de ${U} con ${got} de ${ITEM_NAMES[c.get]}`;
         job.ok = goTo(ctx, e, ...posOf(w, village.storage), { adjacent: true, maxNodes: 20000 });
         return job.ok ? 'RUNNING' : 'FAIL';
       }
+      if (!arrived(ctx, e)) return 'RUNNING';
       const st = w.get(village.storage, 'Inventory');
       for (const k of Object.keys(inv.items)) put(st, k, take(inv, k, countOf(inv, k)));
+      if (bt?.hold) for (const k of Object.keys(bt.hold.items)) put(st, k, take(bt.hold, k, countOf(bt.hold, k)));   // el resto de la bodega lo descargan después
       village.caravan = null;
       return 'DONE';
+    },
+    end(ctx, e, job) {
+      const { w, grid, village } = ctx, ship = village?.caravan?.sea?.ship;
+      if (ship == null || !w.has(ship, 'Boat')) return;
+      const bt = w.get(ship, 'Boat');
+      if (bt.crew === e && job.phase !== 'back') bt.crew = null;
+      if (job.aboard) {                                              // si lo interrumpen en el mar, el barco vuelve al muelle
+        bt.path = []; const bp = w.get(ship, 'Position'); bp.x = bt.home[0] + 0.5; bp.y = bt.home[1] + 0.5;
+        if (w.has(bt.dock, 'Position')) { const d = w.get(bt.dock, 'Position'), p = w.get(e, 'Position'); p.x = d.x; p.y = d.y; }
+        rescueStranded(w, grid);
+      }
     },
   },
 
