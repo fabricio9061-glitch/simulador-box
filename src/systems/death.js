@@ -1,0 +1,18 @@
+import { SPECIES } from '../data/species.js';
+import { TICKS_PER_DAY } from '../core/time.js';
+
+// Sin salud, el animal se convierte en cadáver con carne; el cadáver se pudre en 3 días.
+export function deathSystem(w, tick, stats) {
+  for (const e of [...w.query('Health')]) {
+    const h = w.get(e, 'Health');
+    if (h.hp > 0) continue;
+    const sp = SPECIES[w.get(e, 'Species').id], size = w.get(e, 'Genes')?.size ?? 1;
+    stats.deaths[h.cause ?? 'otra'] = (stats.deaths[h.cause ?? 'otra'] ?? 0) + 1;
+    for (const c of ['Health', 'Needs', 'Mover', 'Brain', 'Age']) w.remove(e, c);
+    w.add(e, 'Carcass', { meat: sp.meat * size, rotAt: tick + 3 * TICKS_PER_DAY, cause: h.cause ?? 'otra' });
+  }
+  for (const e of [...w.query('Carcass')]) {
+    const c = w.get(e, 'Carcass');
+    if (c.meat <= 0 || tick >= c.rotAt) w.destroy(e);
+  }
+}

@@ -1,0 +1,25 @@
+import { SPECIES } from '../data/species.js';
+
+// Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
+export function nearest(w, from, radius, filter) {
+  const p = w.get(from, 'Position');
+  let best = null, bd = radius;
+  for (const e of w.query('Position', 'Species')) {
+    if (e === from || !filter(e)) continue;
+    const q = w.get(e, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best == null ? null : { e: best, d: bd };
+}
+
+const alive = (w, e) => w.has(e, 'Health');
+export const isPredatorOf = (w, hunter, prey) => (SPECIES[w.get(hunter, 'Species').id].prey ?? []).includes(w.get(prey, 'Species').id);
+
+// Depredador despierto a la vista (dormido ve la mitad).
+export function threatNear(w, e) {
+  const sp = SPECIES[w.get(e, 'Species').id], asleep = w.get(e, 'Brain').asleep;
+  return nearest(w, e, asleep ? sp.sight / 2 : sp.sight, o => alive(w, o) && !w.get(o, 'Brain').asleep && isPredatorOf(w, o, e));
+}
+export const carcassNear = (w, e, r) => nearest(w, e, r, o => w.has(o, 'Carcass'));
+export const preyNear = (w, e, r) => nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o));
+export const tileOf = p => [Math.floor(p.x), Math.floor(p.y)];

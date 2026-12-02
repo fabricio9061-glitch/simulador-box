@@ -20,6 +20,7 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
 .px{font-family:"Pixelify Sans",system-ui,sans-serif}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.bar,.tray{flex:none}
 h1{font:700 26px/1 "Pixelify Sans",system-ui,sans-serif;margin:0;letter-spacing:.01em}
 h1 b{color:var(--acc)}
 .time{display:flex;align-items:center;gap:10px}
@@ -37,6 +38,15 @@ button[aria-pressed=true]{background:#24335c;border-color:var(--acc2);color:#fff
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .hud{position:absolute;left:12px;bottom:12px;background:rgba(11,17,34,.85);border:2px solid var(--edge);border-radius:8px;padding:6px 10px;font-size:14px;pointer-events:none}
 .hud strong{font-family:"Pixelify Sans",system-ui;font-weight:500}
+.panel{position:absolute;left:12px;top:12px;width:280px;background:rgba(11,17,34,.92);border:2px solid var(--edge);border-radius:10px;padding:12px 14px;font-size:14px}
+.panel h2{font:700 18px/1.1 "Pixelify Sans",system-ui,sans-serif;margin:0 0 4px}
+.panel p{margin:6px 0 0;color:var(--mute)}
+.panel .act{color:var(--acc2);font-family:"Pixelify Sans",system-ui;margin:0 0 8px}
+.panel dl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:0;align-items:center}
+.panel dt{color:var(--mute);font-size:13px}.panel dd{margin:0}
+.meter{display:block;height:10px;background:#0b1122;border:1px solid var(--edge);border-radius:3px;overflow:hidden}
+.meter i{display:block;height:100%}
+#pop{color:var(--mute);font-size:13px;max-width:22em}
 .zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
 .zoom button{min-width:44px}
 .tray{display:flex;gap:14px;align-items:stretch;overflow-x:auto;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
@@ -57,7 +67,7 @@ select{font:15px "Pixelify Sans",system-ui;background:var(--panel);color:var(--i
 <body>
 <header class="bar">
   <h1>Simulador<b>Box</b></h1>
-  <div class="time"><span id="clock" class="px">Día 1 · 06:00</span><div class="row" id="speed"></div></div>
+  <div class="time"><span id="clock" class="px">Día 1 · 06:00</span><span id="pop">Vacas 0 · Lobos 0</span><div class="row" id="speed"></div></div>
   <div class="seed">
     <label for="seed">Semilla <input type="text" id="seed" inputmode="numeric" value="2026"></label>
     <button id="go">Generar</button>
@@ -66,6 +76,7 @@ select{font:15px "Pixelify Sans",system-ui;background:var(--panel);color:var(--i
 </header>
 <main class="stage" id="stage">
   <canvas id="cv"></canvas>
+  <div class="panel" id="panel" hidden></div>
   <div class="hud" id="info"><strong>Mueve el cursor</strong> sobre el mapa</div>
   <div class="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="zfit" aria-label="Ver todo">⤢</button></div>
 </main>

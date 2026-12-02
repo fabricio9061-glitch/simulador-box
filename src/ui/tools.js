@@ -7,6 +7,8 @@ export const TOOLS = [
   { id: 'lower', label: 'Hundir',   color: '#2459a0', brush: 'lower' },
   { id: 'wet',   label: 'Bosque',   color: '#3f8a34', brush: 'wet' },
   { id: 'dry',   label: 'Sequía',   color: '#b9c35b', brush: 'dry' },
+  { id: 'cow',   label: 'Vaca',     color: '#f4f1ea', spawn: 'cow' },
+  { id: 'wolf',  label: 'Lobo',     color: '#8d9299', spawn: 'wolf' },
 ];
 
 export function buildToolbar(el, onPick) {

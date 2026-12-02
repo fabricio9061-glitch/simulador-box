@@ -1,0 +1,27 @@
+import { think } from '../ai/utility.js';
+import { JOBS } from '../ai/jobs/animal-jobs.js';
+
+// Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
+export function aiSystem(ctx) {
+  const { w, tick, rng } = ctx;
+  for (const e of [...w.query('Brain')]) {
+    const brain = w.get(e, 'Brain');
+    if (tick >= brain.nextThink) {
+      brain.nextThink = tick + 10 + Math.floor(rng() * 10);
+      const choice = think(ctx, e);
+      if (choice !== brain.job?.type) {
+        if (brain.job) JOBS[brain.job.type].end?.(ctx, e, brain.job);
+        brain.job = { type: choice };
+        JOBS[choice].start?.(ctx, e, brain.job);
+      }
+    }
+    if (!brain.job) continue;
+    const job = brain.job, def = JOBS[job.type];
+    const r = def.step(ctx, e, job);
+    brain.label = job.label ?? def.label;
+    if (r !== 'RUNNING') { def.end?.(ctx, e, job); 
+      if (r === 'FAIL') (brain.cooldown ??= {})[job.type] = tick + 60;   // no reintentar enseguida
+      brain.job = null; brain.nextThink = tick;
+    }
+  }
+}
