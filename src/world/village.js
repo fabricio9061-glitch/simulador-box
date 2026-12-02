@@ -4,7 +4,7 @@ import { findPath } from '../ai/pathfinding.js';
 import { planStartingFarm } from './farm.js';
 
 // Funda una aldea: un almacén con bayas, tres chozas de dos camas y seis aldeanos adultos.
-// fromZero: solo un campamento (fogata y provisiones) y los seis aldeanos; el jugador traza las obras.
+// fromZero: solo un campamento (fogata y provisiones) y una pareja; el jugador traza las obras y trae más aldeanos.
 export function foundVillage(w, grid, rng, fromZero = false) {
   let center = null;
   for (let k = 0; k < 300 && !center; k++) {
@@ -35,7 +35,7 @@ export function foundVillage(w, grid, rng, fromZero = false) {
   for (let i = 0; i < grid.blocked.length; i++) if (grid.blocked[i]) taken.add(i);
   if (!fromZero) planStartingFarm(grid, center, taken);
   const village = { storage, huts, center, auto: !fromZero, unlocked: [] };
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < (fromZero ? 2 : 6); i++) {                 // desde cero: solo una pareja; el resto lo traés vos o nacen
     const t = grid.nearbyTile(rng, cx, cy, 2) ?? center;
     const ok = findPath(grid, cx, cy, t[0], t[1], { maxNodes: 200 }) ? t : center;
     const e = spawnAnimal(w, rng, 'human', ok[0], ok[1], { ageFrac: 0.18 + rng() * 0.12, sex: i % 2 ? 'F' : 'M' });
