@@ -17,6 +17,7 @@ import { farmSystem, zoneFarm, FARM } from './world/farm.js';
 import { treeSystem, plantTrees } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
+import { societySystem, temperLabel } from './world/society.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES } from './world/build.js';
 import { ranchSystem, penOf } from './world/ranch.js';
 import { countOf } from './entities/inventory.js';
@@ -88,17 +89,30 @@ function showPopulation() {
   $('store').innerHTML = items.map(([k, n]) => `<dt>${ITEM_NAMES[k] ?? k}</dt><dd>${n}</dd>`).join('') || '<dt>Vacío</dt><dd></dd>';
   const fields = grid.farmList.length, ripe = grid.farmList.filter(i => grid.farm[i] === FARM.RIPE).length;
   const pens = grid.pens ?? [], cows = pens.reduce((a, p) => a + p.cows, 0), cap = pens.reduce((a, p) => a + p.cap, 0);
-  $('villageInfo').innerHTML = `<dt>Aldeanos</dt><dd>${count('human')} · ${couples()} parejas</dd><dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
+  $('villageInfo').innerHTML = `<dt>Aldeanos</dt><dd>${count('human')} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
     + `<dt>Corrales</dt><dd>${pens.length ? `${pens.length} · ${cows} de ${cap} vacas` : 'ninguno'}</dd><dt>Obras pendientes</dt><dd>${grid.planList.length}</dd>`;
 }
 
+function leaderText() {
+  if (!village) return '';
+  const l = village.leader, ap = Math.round((village.approval ?? 0.6) * 100);
+  const who = l != null && world.has(l, 'Person') ? `${nameOf(world, l)} (${temperLabel(world, l)})` : 'ninguno';
+  const news = (village.log ?? []).slice(-3).reverse().map(n => `<dt>Día ${n.day}</dt><dd>${n.text}</dd>`).join('');
+  return `<dt>Líder</dt><dd>${who}</dd><dt>Aprobación</dt><dd>${bar(ap / 100, ap >= 50 ? '#5fae3e' : ap >= 25 ? '#f2c94c' : '#e05d5d')} ${ap}%</dd>${news}`;
+}
+let seenLog = 0;
+function checkNews() {                                     // aviso cuando pasa algo en la aldea
+  const n = village?.log?.length ?? 0;
+  if (n > seenLog) toast(village.log[n - 1].text);
+  seenLog = n;
+}
 const couples = () => { let n = 0; for (const e of world.query('Person', 'Health')) if (world.get(e, 'Family').partner != null) n++; return n / 2; };
 
 // ---- simulación: sistemas en orden, un tick a la vez ----
 function simulate() {
   const tick = clock.tick;
   if (tick % 100 === 0) villagers = count('human');
-  const sim = { w: world, grid, rng, clock, tick, villagers };
+  const sim = { w: world, grid, rng, clock, tick, villagers, village };
   vegetationSystem(grid, tick);
   berrySystem(grid, tick);
   farmSystem(grid, tick);
@@ -106,6 +120,7 @@ function simulate() {
   buildSystem(grid, tick);
   housingSystem(world, grid, village, tick);
   familySystem(world, tick);
+  societySystem(world, village, tick);
   ranchSystem(world, grid, tick);
   needsSystem(world);
   agingSystem(world);
@@ -149,7 +164,9 @@ function familyText(e) {
   if (parents.length) parts.push(`Padres: ${parents.map(name).join(' y ')}`);
   const kids = childrenOf(world, e);
   if (kids.length) parts.push(`Hijos: ${kids.map(name).join(', ')}`);
-  return (g ? `<p class="act">De duelo por ${g.of}</p>` : '') + (parts.length ? `<p>${parts.join(' · ')}</p>` : '<p>Sin familia en la aldea</p>');
+  const lead = world.has(e, 'Leader') ? `<p class="act">👑 Líder de la aldea</p>` : '';
+  parts.push(`Carácter ${temperLabel(world, e)}`);
+  return lead + (g ? `<p class="act">De duelo por ${g.of}</p>` : '') + (parts.length ? `<p>${parts.join(' · ')}</p>` : '<p>Sin familia en la aldea</p>');
 }
 
 // Panel del animal seleccionado.
@@ -200,7 +217,7 @@ function frame(now) {
   if (terrainDirty) { terrainDirty = false; classify(map, params.sea); renderer.render(map, params.sea); plantTrees(grid); showStats(); }
   for (let i = 0; i < ticks; i++) { clock.step(); simulate(); }   // cada sistema ve cada tick (los que corren cada N ticks no se saltean)
   $('clock').textContent = clock.label();
-  if (now - uiTimer > 200) { uiTimer = now; showPanel(); showPopulation(); if (!$('summary').hidden) drawChart($('chart'), stats.history); }
+  if (now - uiTimer > 200) { uiTimer = now; checkNews(); showPanel(); showPopulation(); if (!$('summary').hidden) drawChart($('chart'), stats.history); }
   draw();
   requestAnimationFrame(frame);
 }

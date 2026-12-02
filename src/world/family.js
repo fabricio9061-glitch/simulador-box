@@ -10,7 +10,8 @@ export const GRIEF_DAYS = 3;
 
 export function giveName(w, e, rng) {
   const list = NAMES[w.get(e, 'Sex').sex];
-  w.add(e, 'Person', { name: list[Math.floor(rng() * list.length)] });
+  const r = rng();
+  w.add(e, 'Person', { name: list[Math.floor(rng() * list.length)], temper: r < 0.5 ? 'justo' : r < 0.8 ? 'generoso' : 'tirano' });
 }
 export const nameOf = (w, e) => w.get(e, 'Person')?.name ?? '?';
 const alive = (w, e) => e != null && w.has(e, 'Health');

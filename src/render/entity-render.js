@@ -65,6 +65,12 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       ctx.fillStyle = '#5e3d22'; ctx.fillRect(bx - scale, byy - scale, scale * 2, scale * 0.8);
       ctx.fillStyle = '#f2c94c'; ctx.fillRect(bx - scale * 0.7, byy - scale * 0.2, scale * 1.4, scale * 1.4);
     }
+    if (w.has(e, 'Leader') && !carcass) {                                    // corona del líder
+      const kx = cx - 2 * scale, ky = by - dh - (pose === 'lie' ? -dh * 0.4 : 2.6 * scale) + bob * scale;
+      ctx.fillStyle = INK; ctx.fillRect(kx - scale * 0.5, ky - scale * 0.5, scale * 5, scale * 2.5);
+      ctx.fillStyle = '#f2c94c'; ctx.fillRect(kx, ky + scale, scale * 4, scale);
+      ctx.fillRect(kx, ky, scale, scale); ctx.fillRect(kx + 1.5 * scale, ky, scale, scale); ctx.fillRect(kx + 3 * scale, ky, scale, scale);
+    }
     if (brain?.asleep && cam.z > 1) {                                         // Zz flotando
       const t = ((timeMs + phase) % 2000) / 2000;
       ctx.globalAlpha = 1 - t; ctx.fillStyle = '#eef2ff';
