@@ -21,6 +21,7 @@ export function detectPens(grid) {
   for (let g = 0; g < n; g++) {
     if (grid.built[g] !== BUILD.GATE) continue;
     const gx = g % W, gy = (g / W) | 0;
+    if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => grid.inside(gx + dx, gy + dy) && grid.built[(gy + dy) * W + gx + dx] === BUILD.FENCE)) continue;   // portón de muralla: el pueblo no es un corral
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const sx = gx + dx, sy = gy + dy, s = sy * W + sx;
       if (!grid.inside(sx, sy) || seen[s] || wallish(s) || !grid.terrainPassable(sx, sy)) continue;
@@ -122,14 +123,19 @@ export function planPens(w, grid, village, tick, adults) {
   const free = (x, y) => {
     if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) return false;
     const i = y * grid.w + x;
-    return !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === 0 && !grid.road?.[i] && !grid.tree?.[i] && !grid.treeCutUntil?.[i];   // sin árboles adentro
+    return !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === 0 && !grid.road?.[i];
   };
-  for (let r = 8; r <= 26; r += 2) for (let k = 0; k < 24; k++) {
+  const r0 = Math.max(8, Math.round((village.coreR ?? 10) + 4));              // afuera del pueblo (y de la muralla), como los campos
+  for (let r = r0; r <= r0 + 24; r += 2) for (let k = 0; k < 24; k++) {
     const a = k / 24 * Math.PI * 2 + r, ox = Math.round(cx + Math.cos(a) * r - W / 2), oy = Math.round(cy + Math.sin(a) * r - H / 2);
     let ok = true;
     for (let y = oy - 1; y <= oy + H && ok; y++) for (let x = ox - 1; x <= ox + W && ok; x++) if (!free(x, y)) ok = false;   // con una casilla de aire alrededor
     if (!ok) continue;
     const gx = cx < ox ? ox : cx > ox + W - 1 ? ox + W - 1 : ox + (W >> 1), gy = gx === ox || gx === ox + W - 1 ? oy + (H >> 1) : cy < oy ? oy : oy + H - 1;
+    for (let y = oy; y < oy + H; y++) for (let x = ox; x < ox + W; x++) {   // despejan el terreno: sin árboles ni tocones adentro
+      const j = y * grid.w + x;
+      if (grid.tree?.[j] || grid.treeCutUntil?.[j]) { grid.tree[j] = 0; grid.treeCutUntil[j] = 0; grid.cleared[j] = 1; grid.planted[j] = 0; grid.treeVersion++; }
+    }
     for (let y = oy; y < oy + H; y++) for (let x = ox; x < ox + W; x++) {
       if (x !== ox && x !== ox + W - 1 && y !== oy && y !== oy + H - 1) continue;      // solo el borde
       placePlan(grid, x, y, x === gx && y === gy ? BUILD.GATE : BUILD.FENCE, vid);

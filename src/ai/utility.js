@@ -31,7 +31,7 @@ function options(ctx, e) {
   const sp = SPECIES[w.get(e, 'Species').id], n = w.get(e, 'Needs');
   const restTime = sp.nocturnal ? !clock.isNight : clock.isNight;
   if (sp.diet === 'village') {
-    if (w.get(e, 'Mood')?.break) return n.hunger < 0.12 ? { EatStored: 1, Breakdown: 0.5 } : { Breakdown: 10 };   // en crisis no hace caso a nada
+    if (w.get(e, 'Mood')?.break) return n.hunger < 0.12 ? { EatStored: 1, Breakdown: 0.5 } : n.energy < 0.08 ? { Rest: 1, Breakdown: 0.5 } : { Breakdown: 10 };   // ni en crisis se deja morir de cansancio   // en crisis no hace caso a nada
     const o = { ...common(ctx, e, sp), ...villagerOptions(ctx, e, sp, n, restTime) };
     const sol = w.get(e, 'Soldier');
     if (sol) {                                                   // soldado: primero la defensa, después entrenar y patrullar
@@ -177,7 +177,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Farm: !farmJob ? 0 : ripe && hungry && stored === 0 && carried === 0 ? 1.3 : ripe && lowStock ? 0.6 : 0.34,   // cosechar lo maduro antes que pasar hambre                             // la granja va antes que recolectar si no falta comida
     Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['Build', 'Upgrade', 'Craft', 'FishShore', 'FishBoat', 'Tame', 'Feed', 'Milk', 'Shear', 'CollectEgg', 'Butcher'].includes(job) && !busy ? 0.25 : 0,
     HuntGame: adult && !busy && (job === 'HuntGame' || (stored === 0 && carried === 0 && n.hunger < 0.45)) ? 1.15 : 0,   // hambruna: salir a cazar
-    Rest: n.energy < 0.12 ? 1.6 : restTime ? 0.45 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,
+    Rest: n.energy < 0.05 ? 2.5 : n.energy < 0.12 ? 1.6 : restTime ? 0.45 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,
   };
 }
 

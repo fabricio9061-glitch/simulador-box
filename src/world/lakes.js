@@ -31,7 +31,8 @@ export function initLakes(grid) {
         if (j >= 0 && id[j] === -1 && bio[j] < FIRST_LAND) { id[j] = k; stack.push(j); }
     }
     const sea = border || tiles.length > N * 0.06;
-    lakes.push({ id: k, sea, tiles, size: tiles.length, level: 100, maxRank: 0, shown: -1,
+    const fishMax = sea ? 0 : Math.max(3, Math.round(tiles.length * 0.8));   // peces que caben en el lago
+    lakes.push({ id: k, sea, tiles, size: tiles.length, level: 100, maxRank: 0, shown: -1, fishMax, fish: fishMax,
       name: sea ? 'Mar' : `${tiles.length < 30 ? 'Estanque' : 'Lago'} ${NAMES[Math.floor(hash(tiles[0], tiles.length, map.seed) * NAMES.length)]}` });
   }
   // Profundidad de cada casilla de lago contada desde la orilla (1 = pegada a tierra): marca por dónde se seca primero.
@@ -51,7 +52,7 @@ export function initLakes(grid) {
   }
   if (old && oldId) for (const L of lakes) {                             // conservar el nivel de los lagos que ya estaban
     const o = old[oldId[L.tiles[0]]];
-    if (o && !o.sea && !L.sea) L.level = o.level;
+    if (o && !o.sea && !L.sea) { L.level = o.level; L.fish = Math.min(L.fishMax, o.fish ?? L.fishMax); }
   }
   // Orilla de cada lago: casillas de tierra pegadas al agua, desde donde se bebe.
   for (const L of lakes) {
@@ -133,16 +134,31 @@ export function lakeSystem(grid, tick) {
     else d -= EVAP[s] * (1 + 4 / Math.sqrt(L.size));                    // los estanques chicos se secan antes
     L.level = Math.max(0, Math.min(100, L.level + d));
     refresh(grid, L);
+    if (tick % 2400 === 0) fishGrow(L);
     if (L.size >= 12 && before > 0.5 && L.level <= 0.5) news = `Se secó el ${L.name}`;
     else if (L.size >= 12 && before <= 0.5 && L.level > 0.5) news = `Volvió el agua al ${L.name}`;
   }
   return news;
 }
 
+// Peces del lago: una vez por día se reproducen (crecen rápido si hay pocos y lento cerca del tope).
+// Con menos de 2 no hay cría: si se pescan todos, el lago queda sin peces. Si el lago baja, entran menos.
+export const fishCap = L => Math.round(L.fishMax * Math.min(1, L.level / 100 + 0.1));
+function fishGrow(L) {
+  const cap = fishCap(L);
+  if (L.fish > cap) { L.fish = cap; return; }                            // se secó: se mueren los que no caben
+  if (L.fish < 2) return;
+  L.fish = Math.min(cap, L.fish + Math.max(1, Math.round(0.35 * L.fish * (1 - L.fish / cap))));
+}
+
 // Para guardar la partida: solo los niveles (los lagos se vuelven a armar con el mapa).
-export const lakeLevels = grid => grid.lakes?.map(L => +L.level.toFixed(2)) ?? null;
+export const lakeLevels = grid => grid.lakes?.map(L => L.sea ? 0 : [+L.level.toFixed(2), L.fish]) ?? null;
 export function restoreLevels(grid, levels) {
   if (!levels) return;
   initLakes(grid);
-  grid.lakes.forEach((L, k) => { if (levels[k] != null && !L.sea) { L.level = levels[k]; refresh(grid, L, true); } });
+  grid.lakes.forEach((L, k) => {
+    const v = levels[k]; if (v == null || L.sea) return;
+    if (Array.isArray(v)) { L.level = v[0]; L.fish = Math.min(L.fishMax, v[1] ?? L.fishMax); } else L.level = v;   // partidas viejas: solo el nivel
+    refresh(grid, L, true);
+  });
 }

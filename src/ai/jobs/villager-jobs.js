@@ -8,7 +8,7 @@ import { cutTree, plantSpot, plantTree, uprootStump } from '../../world/trees.js
 import { penWithRoom, penOf } from '../../world/ranch.js';
 import { lifeStage, displayName } from '../../entities/spawn.js';
 import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
-import { BOATS, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, dockWater, seaRoute } from '../../world/fishing.js';
+import { BOATS, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, dockWater, seaRoute, takeFish } from '../../world/fishing.js';
 import { floatText, burst } from '../../core/fx.js';
 import { dropPoint } from '../../world/stockpile.js';
 import { memorialOf } from '../../world/memorial.js';
@@ -85,7 +85,7 @@ export function findPlan(ctx, e, x, y, carry, store) {
     if (r != null && r !== e) continue;
     const k = KINDS[grid.plan[i]], missing = k.need - grid.planHave[i];
     if (missing > 0 && countOf(carry, k.item) + countOf(store, k.item) < 1) continue;
-    const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y);
+    const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) * (grid.plan[i] === BUILD.FENCE ? 0.4 : 1);   // el corral va primero: sin él no hay animales
     if (d < bd) { bd = d; best = i; }
   }
   return best;
@@ -116,7 +116,11 @@ const gather = item => ({
     if (item === 'wood') burst(mx, my - 0.6, 'leaf', ctx.rng);
     const t = ctx.w.get(e, 'Tool');
     if (t?.kind === TOOL_FOR[item] && --t.uses <= 0) ctx.w.remove(e, 'Tool');          // se gastó
-    if (item === 'wood') { cutTree(ctx.grid, job.tile, ctx.tick); ctx.grid.usedUntil[job.tile] = 0; }   // el árbol cae y volverá a crecer
+    if (item === 'wood') {                                       // el árbol cae y volverá a crecer... salvo dentro del pueblo
+      cutTree(ctx.grid, job.tile, ctx.tick); ctx.grid.usedUntil[job.tile] = 0;
+      const v = ctx.village, tx = job.tile % ctx.grid.w, ty = (job.tile / ctx.grid.w) | 0;
+      if (v?.center && Math.hypot(tx - v.center[0], ty - v.center[1]) <= (v.coreR ?? 10)) uprootStump(ctx.grid, job.tile);   // en el pueblo sacan también la raíz
+    }
     else if (ctx.grid.ore?.[job.tile]) { mineOre(ctx.grid, job.tile); ctx.grid.usedUntil[job.tile] = 0; }   // el yacimiento se gasta y no vuelve
     else ctx.grid.usedUntil[job.tile] = ctx.tick + regrowTicks(item);
     job.done = true;
@@ -628,8 +632,7 @@ export const VILLAGER_JOBS = {
       const { w, grid } = ctx, p = w.get(e, 'Position');
       if (job.phase === 'go') { job.phase = 'cast'; job.label = 'Pescando'; p.face = Math.sign(job.water[0] + 0.5 - p.x) || p.face; }
       if (--job.left > 0) return 'RUNNING';
-      const i = job.water[1] * grid.w + job.water[0], k = Math.min(2, grid.fish[i]);
-      grid.fish[i] -= k;
+      const i = job.water[1] * grid.w + job.water[0], k = takeFish(grid, i, 2);
       if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.water[0] + 0.5, job.water[1] + 0.2, '¡Pez!', '#9fd7ff'); burst(job.water[0] + 0.5, job.water[1] + 0.5, 'splash', ctx.rng); }
       return 'DONE';
     },
@@ -661,8 +664,7 @@ export const VILLAGER_JOBS = {
       if (job.phase === 'sail') { if (bt.path.length) return 'RUNNING'; job.phase = 'fish'; job.left = 220; job.label = 'Pescando en el mar'; return 'RUNNING'; }
       if (job.phase === 'fish') {
         if (--job.left > 0) return 'RUNNING';
-        const i = job.spot[1] * grid.w + job.spot[0], k = Math.min(def.catch, grid.fish[i] * 2);
-        grid.fish[i] = Math.max(0, grid.fish[i] - Math.ceil(k / 2));
+        const i = job.spot[1] * grid.w + job.spot[0], k = takeFish(grid, i, def.catch);
         if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.spot[0] + 0.5, job.spot[1], `+${k} pescado`, '#9fd7ff'); burst(job.spot[0] + 0.5, job.spot[1] + 0.5, 'splash', rng); }
         bt.path = findPath(waterNav(grid, def.water), job.spot[0], job.spot[1], bt.home[0], bt.home[1], { maxNodes: 6000 }) ?? [];
         job.phase = 'return'; job.label = 'Volviendo al muelle';

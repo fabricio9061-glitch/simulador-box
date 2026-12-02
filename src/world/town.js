@@ -28,34 +28,35 @@ const covered = (w, grid, village) => {
   return out;
 };
 
-export function townMask(w, grid, village) {
-  const W = grid.w, m = new Uint8Array(W * grid.h), [cx, cy] = village.center;
-  let x0 = cx, x1 = cx, y0 = cy, y1 = cy;
-  const disc = (x, y, r) => {
-    const R = Math.ceil(r);
-    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
-      const tx = x + dx, ty = y + dy;
-      if (dx * dx + dy * dy > r * r || !grid.inside(tx, ty) || !grid.terrainPassable(tx, ty)) continue;
-      m[ty * W + tx] = 1;
-      x0 = Math.min(x0, tx); x1 = Math.max(x1, tx); y0 = Math.min(y0, ty); y1 = Math.max(y1, ty);
-    }
-  };
-  disc(cx, cy, 5.5);
-  for (const e of covered(w, grid, village)) { const [x, y] = posOf(w, e); disc(x, y, w.get(e, 'Structure').kind === 'hut' ? 4.2 : 4.6); }
-  for (const i of grid.farmList) { const x = i % W, y = (i / W) | 0; if (Math.hypot(x - cx, y - cy) <= REACH && Math.max(0, grid.terr?.[i] ?? 0) === (village.id ?? 0)) disc(x, y, 1.6); }
-  // rellenar huecos: lo que no se alcanza desde afuera del recuadro queda adentro
-  x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(W - 1, x1 + 1); y1 = Math.min(grid.h - 1, y1 + 1);
-  const seen = new Uint8Array(W * grid.h), stack = [];
-  for (let x = x0; x <= x1; x++) stack.push(y0 * W + x, y1 * W + x);
-  for (let y = y0; y <= y1; y++) stack.push(y * W + x0, y * W + x1);
-  while (stack.length) {
-    const i = stack.pop();
-    if (seen[i] || m[i]) continue;
-    seen[i] = 1;
-    const x = i % W, y = (i / W) | 0;
-    if (x > x0) stack.push(i - 1); if (x < x1) stack.push(i + 1); if (y > y0) stack.push(i - W); if (y < y1) stack.push(i + W);
+// Muralla: rodea TODO el pueblo (casas, talleres y lo que haya entre medio) con una forma redondeada y cerrada.
+// Se toma la envolvente convexa de un círculo alrededor de cada edificio; los campos de afuera quedan afuera,
+// los de adentro adentro, y el agua cuenta como defensa natural (la muralla no pasa por el agua).
+function hull(pts) {
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const p of pts) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let k = pts.length - 1; k >= 0; k--) { const p = pts[k]; while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+const insidePoly = (poly, x, y) => {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
   }
-  for (let y = y0 + 1; y < y1; y++) for (let x = x0 + 1; x < x1; x++) { const i = y * W + x; if (!m[i] && !seen[i] && grid.terrainPassable(x, y)) m[i] = 1; }
+  return c;
+};
+export function townMask(w, grid, village) {
+  const W = grid.w, m = new Uint8Array(W * grid.h), [cx, cy] = village.center, pts = [];
+  const ring = (x, y, r) => { for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; pts.push([x + 0.5 + Math.cos(a) * r, y + 0.5 + Math.sin(a) * r]); } };
+  ring(cx, cy, 6);
+  for (const e of covered(w, grid, village)) { const [x, y] = posOf(w, e), k = w.get(e, 'Structure').kind; ring(x, y, k === 'hut' ? 4 : 4.5); }
+  const poly = hull(pts);
+  let x0 = W, x1 = 0, y0 = grid.h, y1 = 0;
+  for (const [x, y] of poly) { x0 = Math.min(x0, Math.floor(x)); x1 = Math.max(x1, Math.ceil(x)); y0 = Math.min(y0, Math.floor(y)); y1 = Math.max(y1, Math.ceil(y)); }
+  x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(W - 1, x1 + 1); y1 = Math.min(grid.h - 1, y1 + 1);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (grid.terrainPassable(x, y) && insidePoly(poly, x + 0.5, y + 0.5)) m[y * W + x] = 1;
   return { m, box: [x0, y0, x1, y1] };
 }
 
@@ -93,7 +94,7 @@ export function planWalls(w, grid, village) {
   }
   let n = 0;
   for (const i of ring) {
-    if (grid.blocked[i] || grid.farm[i]) continue;
+    if (grid.blocked[i]) continue;                                            // un campo que cruza la muralla cede esa casilla
     if (grid.built[i] && !WALL_KINDS.has(grid.built[i])) continue;              // una cerca de corral queda como está
     if (WALL_KINDS.has(grid.built[i]) || WALL_KINDS.has(grid.plan[i])) continue;  // ya hay muralla
     if (placePlan(grid, i % W, (i / W) | 0, gates.has(i) ? BUILD.GATE : BUILD.PALISADE, owner)) n++;

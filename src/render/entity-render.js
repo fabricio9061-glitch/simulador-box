@@ -6,7 +6,8 @@ import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_H } from './hd-animals.js';
 import { seasonLeaves } from '../world/seasons.js';
 import { HD_Z, villagerFrame, houseFrame, hallFrame, buildingFrame, dockFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame } from './hd.js';
-import { treeAt } from '../world/trees.js';
+import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
+import { dockWater } from '../world/fishing.js';
 import { hash } from '../core/rng.js';
 import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
@@ -74,7 +75,10 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath(); ctx.moveTo(cx - 44 * S, by - 6 * S); ctx.lineTo(cx + 46 * S, by - 6 * S); ctx.lineTo(cx + 56 * S, by + 5 * S); ctx.lineTo(cx - 34 * S, by + 5 * S); ctx.fill();
       ctx.drawImage(outlined(hallFrame(st.color), e === selected ? PICK : INK), cx - 48 * S, by - 92 * S, 96 * S, 96 * S);
-      if (st.kind === 'camp') drawFire(ctx, p, cx - 70 * S, by - 4 * S, S * 0.9, timeMs, e);
+      if (st.kind === 'camp') {                                              // la fogata va al costado del castillo, en tierra firme
+        const [fx, fy] = fireSpot(grid, p);
+        drawFire(ctx, p, cam.x + fx * TILE * cam.z, cam.y + fy * TILE * cam.z, S * 0.9, timeMs, e);
+      }
       continue;
     }
     if (st?.kind === 'hut' && cam.z >= HD_Z) {                               // casa grande 64x64
@@ -93,7 +97,8 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       continue;
     }
     if (st?.kind === 'dock') {                                                // muelle: tablones vistos desde arriba
-      const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, cy = cam.y + p.y * TILE * cam.z;
+      const t = grid && dockWater(grid, Math.floor(p.x), Math.floor(p.y)), ox = t ? (t[0] - Math.floor(p.x)) * 0.6 : 0, oy = t ? (t[1] - Math.floor(p.y)) * 0.6 : 0;   // se mete en el agua
+      const S = TILE * cam.z / 16, cx = cam.x + (p.x + ox) * TILE * cam.z, cy = cam.y + (p.y + oy) * TILE * cam.z;
       ctx.drawImage(outlined(dockFrame(), e === selected ? PICK : INK), cx - 16 * S, cy - 16 * S, 32 * S, 32 * S);
       continue;
     }
@@ -221,6 +226,14 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
 
 // Fogata animada: llamas de 4 cuadros, chispas y humo.
 const fireAt = new Map();
+// Lugar de la fogata junto al castillo: el primer costado que sea tierra libre (nunca sobre el agua).
+function fireSpot(grid, p) {
+  for (const [dx, dy] of [[-4.4, 0.9], [4.4, 0.9], [-2.5, 2.6], [2.5, 2.6], [0, 3.2], [-4.4, -1], [4.4, -1]]) {
+    const x = p.x + dx, y = p.y + dy;
+    if (!grid || (grid.terrainPassable(Math.floor(x), Math.floor(y)) && !grid.blocked[Math.floor(y) * grid.w + Math.floor(x)])) return [x, y];
+  }
+  return [p.x - 4.4, p.y + 0.9];
+}
 function drawFire(ctx, p, x, bottom, S, t, e) {
   const f = Math.floor(t / 140) % 4;
   ctx.drawImage(outlined(fireFrame(f), '#3a1a10'), x - 17 * S, bottom - 32 * S, 34 * S, 34 * S);
@@ -236,7 +249,9 @@ function treeItems(grid, cam, vw, vh, list) {
     if (grid.tree[i]) { const k = treeAt(grid, i); if (k) list.push({ x: tx, y: ty + 0.85, k: [k[0], seasonLeaves(k[1], grid.season ?? 0, hash(tx, ty, (grid.map.seed ?? 0) + 5))] }); continue; }
     const until = grid.treeCutUntil[i];
     if (!until || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i] || !treeAt(grid, i)) continue;
-    list.push({ x: tx, y: ty + 0.8, stump: until - now > 2 * 2400 ? 'stump' : 'sapling' });
+    const left = until - now;
+    if (left > SAPLING_TICKS && left <= ROT_TICKS) continue;                  // el tocón ya se pudrió y todavía no brota
+    list.push({ x: tx, y: ty + 0.8, stump: left > SAPLING_TICKS ? 'stump' : 'sapling' });
   }
 }
 function drawTree(ctx, cam, it) {
