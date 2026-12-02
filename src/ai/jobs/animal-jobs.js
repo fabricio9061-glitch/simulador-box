@@ -8,7 +8,8 @@ import { lifeStage } from '../../entities/spawn.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
-  const path = findPath(ctx.grid, x, y, tx, ty, opts);
+  const gates = !!SPECIES[ctx.w.get(e, 'Species').id].opensGates;
+  const path = findPath(ctx.grid, x, y, tx, ty, { gates, ...opts });
   ctx.w.get(e, 'Mover').path = path ?? [];
   return path != null;
 };

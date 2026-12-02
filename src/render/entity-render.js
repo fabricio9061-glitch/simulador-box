@@ -9,6 +9,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   ctx.imageSmoothingEnabled = false;
   const vw = ctx.canvas.width, vh = ctx.canvas.height;
   if (grid?.farmList) drawFarms(ctx, grid, cam, vw, vh);
+  if (grid?.built) drawBuilds(ctx, grid, cam, vw, vh);
   if (grid) for (const i of grid.bushList) {                                  // arbustos de bayas
     if (grid.grassMax(i) === 0) continue;
     const sx = cam.x + ((i % grid.w) + 0.5) * TILE * cam.z, sy = cam.y + (((i / grid.w) | 0) + 0.85) * TILE * cam.z;
@@ -90,6 +91,51 @@ function drawFarms(ctx, grid, cam, vw, vh) {
       for (const k of [0.4, 2.3, 4.2]) { ctx.fillRect(x + k * u, y + u * 0.2, u * 1.2, u * 2.2); ctx.fillRect(x + k * u, y + u * 3.2, u * 1.2, u * 2.4); }
       ctx.fillStyle = '#f6dd7a';
       for (const k of [0.4, 2.3, 4.2]) { ctx.fillRect(x + k * u, y + u * 0.2, u * 1.2, u * 0.6); ctx.fillRect(x + k * u, y + u * 3.2, u * 1.2, u * 0.6); }
+    }
+  }
+}
+
+// Cercas, muros y puertas (se unen con sus vecinas) y los planos aún sin terminar, transparentes.
+const WALLISH = v => v === 1 || v === 2 || v === 3;
+function drawBuilds(ctx, grid, cam, vw, vh) {
+  const t = TILE * cam.z, u = t / 6;
+  const x0 = Math.max(0, Math.floor(-cam.x / t) - 1), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
+  const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 1), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 1);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    const i = ty * grid.w + tx, plan = grid.plan[i], kind = plan || grid.built[i];
+    if (!kind) continue;
+    const at = (dx, dy) => { const j = i + dy * grid.w + dx; return grid.inside(tx + dx, ty + dy) && (WALLISH(grid.built[j]) || WALLISH(grid.plan[j])); };
+    const x = cam.x + tx * t, y = cam.y + ty * t;
+    ctx.globalAlpha = plan ? 0.45 : 1;
+    if (kind === 1) {                                         // cerca: postes y dos travesaños hacia las vecinas
+      const rail = (x2, y2, w2, h2) => { ctx.fillStyle = '#8a5a2b'; ctx.fillRect(x2, y2, w2, h2); };
+      for (const ry of [1.2, 3]) {
+        if (at(-1, 0)) rail(x, y + ry * u, t / 2, u * 0.8);
+        if (at(1, 0)) rail(x + t / 2, y + ry * u, t / 2, u * 0.8);
+      }
+      if (at(0, -1)) rail(x + 2.4 * u, y - u, u * 0.9, t / 2 + u);
+      if (at(0, 1)) rail(x + 2.4 * u, y + t / 2, u * 0.9, t / 2);
+      ctx.fillStyle = '#6b4221'; ctx.fillRect(x + 2.2 * u, y - u, u * 1.4, u * 5.5);
+      ctx.fillStyle = '#a8743f'; ctx.fillRect(x + 2.2 * u, y - u, u * 1.4, u * 0.6);
+    } else if (kind === 2) {                                  // muro: bloques de piedra con algo de altura
+      const l = at(-1, 0) ? 0 : u * 0.6, r = at(1, 0) ? 0 : u * 0.6;
+      const top = at(0, -1) ? 0 : u * 0.6, bot = at(0, 1) ? 0 : u * 0.4;
+      ctx.fillStyle = '#6d717a'; ctx.fillRect(x + l, y - 2 * u + top, t - l - r, t + 2 * u - top - bot);
+      ctx.fillStyle = '#9ea3ad'; ctx.fillRect(x + l, y - 2 * u + top, t - l - r, u * 1.6);
+      ctx.fillStyle = '#585b63';
+      ctx.fillRect(x + l, y + u * 1.4, t - l - r, u * 0.4); ctx.fillRect(x + l, y + u * 3.6, t - l - r, u * 0.4);
+      ctx.fillRect(x + 2.8 * u, y - 0.4 * u, u * 0.4, u * 1.8); ctx.fillRect(x + 1.2 * u, y + 1.8 * u, u * 0.4, u * 1.8);
+    } else {                                                  // puerta: tablas claras con marco
+      const vertical = at(0, -1) || at(0, 1);
+      ctx.fillStyle = '#6b4221';
+      if (vertical) { ctx.fillRect(x + 1.6 * u, y - u, u * 2.8, t + u); ctx.fillStyle = '#c58b4a'; ctx.fillRect(x + 2 * u, y - 0.6 * u, u * 2, t); }
+      else { ctx.fillRect(x, y + 0.4 * u, t, u * 4.6); ctx.fillStyle = '#c58b4a'; ctx.fillRect(x + 0.4 * u, y + 0.8 * u, t - 0.8 * u, u * 3.6);
+        ctx.fillStyle = '#8a5a2b'; for (const k of [1.9, 3.9]) ctx.fillRect(x + k * u, y + 0.8 * u, u * 0.3, u * 3.6); }
+    }
+    ctx.globalAlpha = 1;
+    if (plan) {                                               // marco del plano
+      ctx.strokeStyle = 'rgba(242,201,76,0.8)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.strokeRect(x + 0.5, y + 0.5, t - 1, t - 1); ctx.setLineDash([]);
     }
   }
 }

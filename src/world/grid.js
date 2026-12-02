@@ -1,6 +1,7 @@
 import { B } from './biomes.js';
 import { hash } from '../core/rng.js';
 import { initFarms } from './farm.js';
+import { initBuild, blocks } from './build.js';
 
 // Costo de paso por bioma (Infinity = bloqueado). Lo leen A* y el movimiento.
 const COST = [];
@@ -31,10 +32,17 @@ export class Grid {
     for (const i of this.bushList) this.bush[i] = 1;
     this.blocked = new Uint8Array(this.w * this.h);   // casillas con construcciones (no se cultivan)
     initFarms(this);
+    initBuild(this);
   }
   inside(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
-  cost(x, y) { return this.inside(x, y) ? COST[this.map.bio[y * this.w + x]] : Infinity; }
-  passable(x, y) { return this.cost(x, y) !== Infinity; }
+  // gates: si puede abrir puertas (los aldeanos sí, los animales no).
+  cost(x, y, gates = true) {
+    if (!this.inside(x, y)) return Infinity;
+    const i = y * this.w + x;
+    return blocks(this, i, gates) ? Infinity : COST[this.map.bio[i]];
+  }
+  passable(x, y, gates = true) { return this.cost(x, y, gates) !== Infinity; }
+  terrainPassable(x, y) { return this.inside(x, y) && COST[this.map.bio[y * this.w + x]] !== Infinity; }
   grassMax(i) { return GRASS_MAX[this.map.bio[i]]; }
   // Casilla transitable al azar cuyo bioma esté en la lista (o cualquiera si no hay lista).
   randomTile(rng, biomes = null, tries = 4000) {

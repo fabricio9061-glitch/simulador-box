@@ -5,15 +5,15 @@ const open = new MinHeap();
 let g = null, came = null, stamp = null, gen = 0;
 
 // A* sobre la cuadrícula con 8 direcciones. Devuelve [[x,y], ...] sin la casilla de origen, o null.
-// adjacent: basta con llegar al lado del destino (para alcanzar a otro animal).
-export function findPath(grid, fx, fy, tx, ty, { adjacent = false, maxNodes = 3000 } = {}) {
+// gates: puede cruzar puertas. adjacent: basta con llegar al lado del destino (para alcanzar a otro animal).
+export function findPath(grid, fx, fy, tx, ty, { adjacent = false, maxNodes = 3000, gates = true } = {}) {
   const W = grid.w, N = grid.w * grid.h;
   if (!g || g.length !== N) { g = new Float32Array(N); came = new Int32Array(N); stamp = new Uint32Array(N); gen = 0; }
   gen++;
   const idx = (x, y) => y * W + x;
   const h = (x, y) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return dx + dy - 0.586 * Math.min(dx, dy); };
   const reached = (x, y) => (adjacent ? Math.max(Math.abs(x - tx), Math.abs(y - ty)) <= 1 : x === tx && y === ty);
-  if (!adjacent && !grid.passable(tx, ty)) return null;
+  if (!adjacent && !grid.passable(tx, ty, gates)) return null;
   open.clear();
   const s = idx(fx, fy);
   stamp[s] = gen; g[s] = 0; came[s] = -1;
@@ -24,9 +24,9 @@ export function findPath(grid, fx, fy, tx, ty, { adjacent = false, maxNodes = 30
     if (reached(cx, cy)) return rebuild(cur, s, W);
     const gc = g[cur];
     for (const [dx, dy, d] of DIRS) {
-      const nx = cx + dx, ny = cy + dy, cost = grid.cost(nx, ny);
+      const nx = cx + dx, ny = cy + dy, cost = grid.cost(nx, ny, gates);
       if (cost === Infinity) continue;
-      if (dx && dy && (!grid.passable(cx + dx, cy) || !grid.passable(cx, cy + dy))) continue;   // no cortar esquinas
+      if (dx && dy && (!grid.passable(cx + dx, cy, gates) || !grid.passable(cx, cy + dy, gates))) continue;   // no cortar esquinas
       const n = idx(nx, ny), ng = gc + d * cost;
       if (stamp[n] === gen && ng >= g[n]) continue;
       stamp[n] = gen; g[n] = ng; came[n] = cur;
