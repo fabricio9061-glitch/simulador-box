@@ -1,4 +1,5 @@
 import { TICKS_PER_DAY } from '../core/time.js';
+import { growMul } from './seasons.js';
 import { B } from './biomes.js';
 
 // Estados de una casilla de granja.
@@ -37,7 +38,7 @@ export function farmWork(grid, i) {
 // Crecimiento diario de los cultivos y pérdida de los que nadie cosecha.
 export function farmSystem(grid, tick) {
   if (tick % 20) return;
-  const step = 20 / (GROW_DAYS * TICKS_PER_DAY);
+  const step = 20 / (GROW_DAYS * TICKS_PER_DAY) * growMul(grid);   // estación y lluvia
   for (let k = grid.farmList.length - 1; k >= 0; k--) {
     const i = grid.farmList[k];
     if (!grid.passable(i % grid.w, (i / grid.w) | 0)) {             // quedó bajo el agua al pintar

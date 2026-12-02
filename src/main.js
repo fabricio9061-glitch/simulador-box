@@ -1,4 +1,6 @@
 import { World } from './core/ecs.js';
+import { weatherSystem, snowCover, SEASONS, seasonIndex } from './world/seasons.js';
+import { snowLayer, drawWeather } from './render/weather.js';
 import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
 import { makeRng } from './core/rng.js';
 import { generateTerrain, classify, brush } from './world/terrain.js';
@@ -190,6 +192,8 @@ function simulate() {
   for (const v of towns) byId[v.id ?? 0] = v;
   const sim = { w: world, grid, rng, clock, tick, villagers, village, byId, pop: popByVillage };
   grid.tickNow = tick;                                           // para dibujar huevos a punto de nacer
+  const weatherNews = weatherSystem(grid, rng, tick);
+  if (weatherNews) (village.log ??= []).push({ day: clock.day, text: weatherNews });
   vegetationSystem(grid, tick);
   berrySystem(grid, tick);
   farmSystem(grid, tick);
@@ -243,11 +247,14 @@ function draw() {
   ctx.drawImage(renderer.canvas, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   const now = performance.now();
   renderer.drawWater(ctx, cam, now, dpr);
+  const snowy = snowCover(clock.tick);                 // invierno: manto de nieve sobre la tierra
+  if (snowy > 0) { ctx.globalAlpha = snowy; ctx.drawImage(snowLayer(map), cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.globalAlpha = 1; }
   if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
   if (renderer.trees && cam.z < HD_Z) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   drawEntities(ctx, world, cam, selected, now, grid);
   drawParticles(ctx, cam, now);
   drawFloaters(ctx, cam, now);
+  drawWeather(ctx, vw, vh, now, grid.season ?? 0, grid.weather);
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
 }
@@ -377,9 +384,9 @@ let last = performance.now(), uiTimer = 0;
 function frame(now) {
   const ticks = clock.advance(now - last);
   last = now;
-  if (terrainDirty) { terrainDirty = false; classify(map, params.sea); renderer.render(map, params.sea); plantTrees(grid); showStats(); }
+  if (terrainDirty) { terrainDirty = false; classify(map, params.sea); map.version = (map.version ?? 0) + 1; renderer.render(map, params.sea); plantTrees(grid); showStats(); }
   for (let i = 0; i < ticks; i++) { clock.step(); simulate(); }   // cada sistema ve cada tick (los que corren cada N ticks no se saltean)
-  $('clock').textContent = clock.label();
+  $('clock').textContent = `${clock.label()} · ${SEASONS[seasonIndex(clock.tick)].name}${grid?.weather === 'rain' ? ' 🌧' : grid?.weather === 'snow' ? ' ❄' : ''}`;
   if (now - uiTimer > 200) { uiTimer = now; checkNews(); showPanel(); showPopulation(); if (!$('summary').hidden) drawChart($('chart'), stats.history); }
   draw();
   requestAnimationFrame(frame);
