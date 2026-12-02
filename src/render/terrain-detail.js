@@ -12,57 +12,100 @@ const cache = new Map();
 let cacheKey = '';
 const MAX = 220;
 
+// Agua por profundidad (bajas → profundas), en bandas tramadas de 2 píxeles.
+const WATER = [[86, 178, 222], [62, 146, 208], [44, 112, 182], [32, 84, 150], [26, 62, 118]];
+const FOAM = [236, 246, 252], SURF = [150, 214, 236], WET = [196, 176, 116];
+
 function paintChunk(map, sea, cx, cy) {
   const { W, H, elev, bio, seed } = map, T = DETAIL, N = CHUNK * T;
   const c = document.createElement('canvas'); c.width = N; c.height = N;
   const x = c.getContext('2d'), img = x.createImageData(N, N), p = img.data;
-  const elevAt = (fx, fy) => {                                     // en casillas
+  const lerp2 = (arr, fx, fy, f) => {                                   // interpolación bilineal entre centros de casilla
     fx = Math.max(0, Math.min(W - 1.001, fx - 0.5)); fy = Math.max(0, Math.min(H - 1.001, fy - 0.5));
     const x0 = fx | 0, y0 = fy | 0, ax = fx - x0, ay = fy - y0, i = y0 * W + x0;
-    return (elev[i] * (1 - ax) + elev[i + 1] * ax) * (1 - ay) + (elev[i + W] * (1 - ax) + elev[i + W + 1] * ax) * ay;
+    return (f(i) * (1 - ax) + f(i + 1) * ax) * (1 - ay) + (f(i + W) * (1 - ax) + f(i + W + 1) * ax) * ay;
   };
+  const elevAt = (fx, fy) => lerp2(elev, fx, fy, i => elev[i]);
+  const landAt = (fx, fy) => lerp2(bio, fx, fy, i => bio[i] >= FIRST_LAND ? 1 : 0);
   for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
     const X = cx * N + px, Y = cy * N + py, tx = (X / T) | 0, ty = (Y / T) | 0;
     if (tx >= W || ty >= H) continue;
+    const fx = (X + 0.5) / T, fy = (Y + 0.5) / T, X2 = X >> 1, Y2 = Y >> 1;
+    const d = BAYER[(Y2 & 3) * 4 + (X2 & 3)], j = hash(X2, Y2, seed + 3);
+    // Costa redondeada: la tierra es donde el promedio suave de "es tierra" supera 0.5 (con un temblor leve).
+    const wob = (hash(X >> 3, Y >> 3, seed + 60) - 0.5) * 0.16 + (hash(X2, Y2, seed + 61) - 0.5) * 0.05;
+    const L = landAt(fx, fy) + wob;
     const b = bio[ty * W + tx];
-    if (b < FIRST_LAND) continue;                                    // agua: transparente, se ve la animada
-    const fx = (X + 0.5) / T, fy = (Y + 0.5) / T, j = hash(X, Y, seed + 3), d = BAYER[(Y & 3) * 4 + (X & 3)];
-    const sl = (elevAt(fx, fy) - elevAt(fx - 0.5, fy - 0.5)) * 44, soft = Math.round(Math.max(-0.24, Math.min(0.2, sl)) / 0.06) * 0.06;
-    let col, f;
-    if (b === B.mountain || b === B.snow) {
-      const h = (elevAt(fx, fy) - sea) / (1 - sea), n = (hash(X >> 3, Y >> 3, seed + 9) - 0.5) * 0.06;
-      if (b === B.snow || h + n > 0.84) { col = soft < -0.05 ? SNOW_SH : SNOW; f = 1 + (j - 0.5) * 0.03; }
+    let col, f = 1;
+    if (L < 0.5) {                                                       // agua
+      const dep = Math.max(0, Math.min(1, (sea - elevAt(fx, fy)) / 0.2));
+      if (L > 0.44) col = FOAM;
+      else if (L > 0.34) col = SURF;
       else {
-        const crack = hash(X >> 1, Y >> 2, seed + 31) > 0.93;               // grietas cortas
-        col = crack ? CRACK : soft > 0.05 && j > 0.7 ? ROCK_LIT : ROCK;
-        f = 1 + soft * 0.9 + (hash(X >> 2, Y >> 2, seed + 32) - 0.5) * 0.1 + (j - 0.5) * 0.04;
+        const band = Math.max(0, Math.min(WATER.length - 1, Math.floor(dep * (WATER.length - 1) + 0.5 + d * 0.6)));
+        col = WATER[band];
+        const rip = hash(X >> 3, Y >> 1, seed + 62);                       // ondas quietas: trazos horizontales cortos
+        if (rip > 0.965 && ((X >> 1) & 3) !== 0) f = 1.12;
+        f += (j - 0.5) * 0.025;
       }
     } else {
-      // Borde entre biomas tramado (elige la casilla vecina según la cercanía, con un poco de ruido).
-      const gx = fx - 0.5, gy = fy - 0.5, ax = gx - Math.floor(gx), ay = gy - Math.floor(gy);
-      const wob = (hash(X >> 2, Y >> 2, seed + 40) - 0.5) * 0.5;
-      const nx = Math.min(W - 1, Math.max(0, ax + d * 0.6 + wob > 0.5 ? Math.floor(gx) + 1 : Math.floor(gx)));
-      const ny = Math.min(H - 1, Math.max(0, ay + d * 0.6 - wob > 0.5 ? Math.floor(gy) + 1 : Math.floor(gy)));
-      const nb = bio[ny * W + nx], bb = nb >= FIRST_LAND && nb !== B.mountain && nb !== B.snow ? nb : b;
-      col = RGB[bb];
-      const blot = (hash(X >> 4, Y >> 4, seed + 21) - 0.5) * 0.06 + (hash(X >> 2, Y >> 2, seed + 22) - 0.5) * 0.04;
-      f = 1 + soft + blot + (j - 0.5) * 0.03;
-      const grassy = bb === B.meadow || bb === B.forest || bb === B.savanna || bb === B.hills;
-      if (grassy) {                                                       // briznas: trazos verticales de 2 píxeles
-        const k = hash(X, Y >> 1, seed + 50);
-        if (k > 0.93) f *= 0.82; else if (k < 0.03) f *= 1.14;
+      const land = b >= FIRST_LAND ? b : B.beach;                        // borde redondeado sobre casilla de agua: arena
+      const sl = (elevAt(fx, fy) - elevAt(fx - 0.5, fy - 0.5)) * 44;
+      const shade = Math.max(-0.1, Math.min(0.08, sl)), lvl = Math.round(shade / 0.05 + d * 0.8) * 0.05;  // 3-4 tonos tramados
+      if (land === B.mountain || land === B.snow) {
+        const h = (elevAt(fx, fy) - sea) / (1 - sea), n = (hash(X >> 3, Y >> 3, seed + 9) - 0.5) * 0.06;
+        if (land === B.snow || h + n > 0.84) { col = lvl < -0.02 ? SNOW_SH : SNOW; f = 1 + (j - 0.5) * 0.02; }
+        else {
+          const crack = hash(X >> 1, Y >> 2, seed + 31) > 0.93;
+          col = crack ? CRACK : lvl > 0.03 && j > 0.6 ? ROCK_LIT : ROCK;
+          f = 1 + lvl * 1.4 + (hash(X >> 2, Y >> 2, seed + 32) - 0.5) * 0.08 + (j - 0.5) * 0.03;
+        }
+      } else {
+        // Borde entre biomas tramado en bloques de 2 píxeles.
+        const gx = fx - 0.5, gy = fy - 0.5, ax = gx - Math.floor(gx), ay = gy - Math.floor(gy);
+        const w2 = (hash(X >> 3, Y >> 3, seed + 40) - 0.5) * 0.5;
+        const nx = Math.min(W - 1, Math.max(0, ax + d * 0.6 + w2 > 0.5 ? Math.floor(gx) + 1 : Math.floor(gx)));
+        const ny = Math.min(H - 1, Math.max(0, ay + d * 0.6 - w2 > 0.5 ? Math.floor(gy) + 1 : Math.floor(gy)));
+        const nb = bio[ny * W + nx];
+        let bb = nb >= FIRST_LAND && nb !== B.mountain && nb !== B.snow ? nb : land;
+        if (L < 0.6) bb = B.beach;                                         // franja de arena junto al agua
+        col = L < 0.54 ? WET : RGB[bb];
+        f = 1 + lvl + (hash(X >> 4, Y >> 4, seed + 21) - 0.5) * 0.04 + (j - 0.5) * 0.035;
+        const grassy = bb === B.meadow || bb === B.forest || bb === B.savanna || bb === B.hills;
+        if (grassy) {                                                      // matas de pasto: trazos de 2x3 píxeles
+          const k = hash(X2, (Y / 3) | 0, seed + 50);
+          if (k > 0.95) f *= 0.86; else if (k < 0.025) f *= 1.1;
+        }
+        const r = hash(X2, Y2, seed + 52);                                 // flores, piedritas
+        if (bb === B.meadow && r > 0.997) col = r > 0.9985 ? [240, 220, 120] : [236, 150, 160], f = 1;
+        else if (bb === B.savanna && r > 0.996) col = [214, 190, 92], f = 1;
+        else if ((bb === B.hills || bb === B.beach) && r < 0.002) col = [150, 146, 136], f = 1;
       }
-      if (bb === B.beach) f += (hash(X >> 1, Y >> 1, seed + 51) - 0.5) * 0.05;
-      const r = hash(X >> 1, Y >> 1, seed + 52);                          // detalles de 2x2: flores, matas, piedritas
-      if (bb === B.meadow && r > 0.9975) col = r > 0.9988 ? [240, 220, 120] : [236, 150, 160], f = 1;
-      else if (bb === B.savanna && r > 0.996) col = [214, 190, 92], f = 1;
-      else if ((bb === B.hills || bb === B.beach) && r < 0.002) col = [150, 146, 136], f = 1;
     }
     const o = (py * N + px) * 4;
     p[o] = Math.min(255, col[0] * f); p[o + 1] = Math.min(255, col[1] * f); p[o + 2] = Math.min(255, col[2] * f); p[o + 3] = 255;
   }
   x.putImageData(img, 0, 0);
   return c;
+}
+
+// Brillos del agua de cerca: destellos cortos que aparecen y se corren, a la misma escala de píxel.
+export function drawWaterSparkles(ctx, map, cam, vw, vh, timeMs) {
+  const { W, H, bio, seed } = map, z = TILE * cam.z, u = z / DETAIL;
+  const x0 = Math.max(0, Math.floor(-cam.x / z)), y0 = Math.max(0, Math.floor(-cam.y / z));
+  const x1 = Math.min(W - 1, Math.ceil((vw - cam.x) / z)), y1 = Math.min(H - 1, Math.ceil((vh - cam.y) / z));
+  const t = timeMs / 1000;
+  ctx.fillStyle = 'rgba(220,240,255,0.75)';
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    if (bio[ty * W + tx] >= FIRST_LAND) continue;
+    const h = hash(tx, ty, seed + 70);
+    if (h > 0.22) continue;
+    const ph = (t * (0.35 + h) + h * 17) % 3;                              // vive 1 de cada 3 segundos
+    if (ph > 1) continue;
+    const len = ph < 0.25 || ph > 0.75 ? 2 : 4;
+    const sx = cam.x + tx * z + (2 + ((h * 97) % 8) + ph * 3) * u, sy = cam.y + ty * z + (3 + ((h * 53) % 10)) * u;
+    ctx.fillRect(Math.round(sx), Math.round(sy), Math.ceil(len * u), Math.ceil(u));
+  }
 }
 
 // Dibuja los trozos visibles; crea como mucho `budget` trozos nuevos por cuadro (los demás, en los siguientes).

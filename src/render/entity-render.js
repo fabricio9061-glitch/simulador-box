@@ -5,7 +5,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_H } from './hd-animals.js';
 import { seasonLeaves } from '../world/seasons.js';
-import { HD_Z, villagerFrame, houseFrame, hallFrame, fireFrame, treeFrame, stumpFrame, saplingFrame } from './hd.js';
+import { HD_Z, villagerFrame, houseFrame, hallFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame } from './hd.js';
 import { treeKind } from '../world/trees.js';
 import { hash } from '../core/rng.js';
 import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
@@ -42,7 +42,9 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     if (grid.grassMax(i) === 0) continue;
     const sx = cam.x + ((i % grid.w) + 0.5) * TILE * cam.z, sy = cam.y + (((i / grid.w) | 0) + 0.85) * TILE * cam.z;
     if (sx < -40 || sy < -40 || sx > vw + 40 || sy > vh + 40) continue;
-    const s = PIXEL * cam.z, img = structureFrame('bush', Math.floor(grid.berries[i]));
+    const n = Math.floor(grid.berries[i]);
+    if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; ctx.drawImage(berryBushFrame(n), sx - 16 * u, sy - 21 * u, 32 * u, 24 * u); continue; }
+    const s = PIXEL * cam.z, img = structureFrame('bush', n);
     ctx.drawImage(img, sx - 8 * s, sy - 10 * s, 16 * s, 12 * s);
   }
   for (const egg of w.query('Egg', 'Position')) {                            // nidos con huevos

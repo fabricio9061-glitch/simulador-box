@@ -108,6 +108,17 @@ export function treeFrame(shape, leaves) {
     return c;
   });
 }
+// Arbusto de bayas 32x24 (n = bayas maduras, 0-5).
+const BERRY_AT = [[9, 9], [20, 8], [14, 13], [24, 13], [7, 15]];
+export const berryBushFrame = n => memo(`BB|${n}`, () => {
+  const c = cv(32, 24), [x, R] = painter(c);
+  const blob = (cx, cy, r, col, sy = 1) => { x.fillStyle = col; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + (j / sy) * (j / sy) <= r * r + r * 0.6) x.fillRect(cx + i, cy + j, 1, 1); };
+  R(6, 20, 20, 2, 'rgba(0,0,0,0.18)');
+  blob(16, 14, 11, '#2b5f2a', 0.62); blob(11, 13, 6, '#3f8a38', 0.8); blob(20, 12, 7, '#3f8a38', 0.8); blob(15, 10, 6, '#4f9e40', 0.8);
+  blob(12, 9, 2, '#7cc25a'); blob(19, 8, 2, '#7cc25a');
+  for (let k = 0; k < n; k++) { const [a, b] = BERRY_AT[k]; R(a, b, 3, 3, '#c02a3c'); R(a, b, 2, 2, '#e8485a'); R(a, b, 1, 1, '#ffb0b8'); }
+  return c;
+});
 export const stumpFrame = () => memo('stump', () => {
   const c = cv(32, 16), [, R] = painter(c);
   R(11, 6, 10, 7, BARK); R(11, 6, 2, 7, BARK_L); R(9, 12, 3, 2, '#5e3d22'); R(20, 12, 3, 2, '#5e3d22');
