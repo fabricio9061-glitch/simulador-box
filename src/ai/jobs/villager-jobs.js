@@ -8,6 +8,7 @@ import { cutTree } from '../../world/trees.js';
 import { penWithRoom, penOf } from '../../world/ranch.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
+import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, regrowTicks, finishPlan } from '../../world/build.js';
 
 export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22 };
@@ -426,6 +427,113 @@ export const VILLAGER_JOBS = {
   },
 
   // Va a su choza y duerme en su cama; sin choza, duerme donde está.
+  // Soldados. Defender: va al enemigo más cercano a la aldea y lo ataca; el lobo se defiende.
+  // Varios soldados pueden ir contra el mismo lobo (lo rodean al llegar a casillas vecinas distintas).
+  Defend: {
+    label: 'Defendiendo la aldea',
+    start(ctx, e, job) {
+      const { w } = ctx, p = w.get(e, 'Position');
+      let best = null, bd = Infinity;
+      for (const h of hostilesNear(w, ctx.village, ctx.tick)) { const q = w.get(h, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = h; } }
+      job.target = best; job.repathAt = 0; job.nextHit = 0; job.giveUpAt = ctx.tick + 900;
+    },
+    step(ctx, e, job) {
+      const { w, tick } = ctx, t = job.target, s = w.get(e, 'Soldier');
+      if (!s || t == null || !w.has(t, 'Health') || tick > job.giveUpAt) return t != null && !w.has(t, 'Health') ? 'DONE' : 'FAIL';
+      const p = w.get(e, 'Position'), q = w.get(t, 'Position'), mover = w.get(e, 'Mover');
+      const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), [cx, cy] = ctx.village.center;
+      if (Math.hypot(q.x - cx, q.y - cy) > GUARD_RADIUS + 6) return 'DONE';     // se alejó de la aldea: no lo persigue
+      if (w.get(t, 'Brain')?.job?.type === 'Flee') { job.label = 'Ahuyentó a un lobo'; return 'DONE'; }   // huye herido: misión cumplida
+      job.label = `Peleando contra ${w.get(t, 'Sex')?.sex === 'F' ? 'una loba' : 'un lobo'}`;
+      if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1) {
+        mover.path.length = 0; mover.run = false;
+        w.get(t, 'Mover').path.length = 0;                          // el lobo se planta a pelear
+        if (tick >= job.nextHit) {
+          job.nextHit = tick + 12;
+          const h = w.get(t, 'Health');
+          h.hp -= attackOf(s); h.cause = 'soldados';
+          s.xp += 1;
+          const bite = SPECIES.wolf.attack * (w.get(t, 'Genes')?.size ?? 1) * 0.6 * (1 - defenseOf(s));
+          const me = w.get(e, 'Health'); me.hp -= bite; me.cause = 'lobo';
+          if (h.hp <= 0) { s.kills++; s.xp += 10; return 'DONE'; }
+        }
+        return 'RUNNING';
+      }
+      if (tick >= job.repathAt || !mover.path.length) {
+        if (!goTo(ctx, e, bx, by, { adjacent: true, maxNodes: 2000 })) return 'FAIL';
+        job.repathAt = tick + 15;
+      }
+      mover.run = true;
+      return 'RUNNING';
+    },
+    end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
+  },
+
+  // Patrullar: recorre los muros y cercas de la aldea, o un anillo alrededor del centro.
+  Patrol: {
+    label: 'Patrullando',
+    start(ctx, e, job) {
+      const { grid, rng, village } = ctx;
+      let t = null;
+      const walls = [];
+      if (village?.center) for (let k = 0; k < 40 && walls.length < 1; k++) {
+        const [cx, cy] = village.center, a = rng() * Math.PI * 2, r = 4 + rng() * 14;
+        const x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
+        if (grid.inside(x, y) && (grid.built[y * grid.w + x] === 1 || grid.built[y * grid.w + x] === 2)) walls.push([x, y]);
+      }
+      if (walls.length) t = walls[0];
+      else if (village?.center) { const [cx, cy] = village.center, a = rng() * Math.PI * 2; t = [Math.round(cx + Math.cos(a) * 10), Math.round(cy + Math.sin(a) * 10)]; }
+      job.ok = t && grid.inside(t[0], t[1]) && goTo(ctx, e, t[0], t[1], { adjacent: true, maxNodes: 2000 });
+      job.wait = 40 + Math.floor(rng() * 60);
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      return --job.wait > 0 ? 'RUNNING' : 'DONE';
+    },
+  },
+
+  // Entrenar en el cuartel: gana experiencia.
+  Train: {
+    label: 'Entrenando en el cuartel',
+    start(ctx, e, job) {
+      const b = ctx.village?.barracks;
+      job.ok = b != null && ctx.w.has(b, 'Structure') && goTo(ctx, e, ...posOf(ctx.w, b), { adjacent: true, maxNodes: 4000 });
+      job.left = 300;
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const p = ctx.w.get(e, 'Position'); if (job.left % 30 === 0) p.face = -p.face;   // golpes de práctica
+      if (--job.left > 0) return 'RUNNING';
+      const s = ctx.w.get(e, 'Soldier'); if (s) s.xp += 8;
+      (ctx.w.get(e, 'Brain').cooldown ??= {}).Train = ctx.tick + 600;
+      return 'DONE';
+    },
+  },
+
+  // Armarse: con material del almacén se hace una lanza (o una espada si ya tiene experiencia) en el cuartel.
+  ArmUp: {
+    label: 'Haciendo su arma',
+    start(ctx, e, job) {
+      const { w } = ctx, s = w.get(e, 'Soldier'), st = w.get(e, 'Home')?.storage, b = ctx.village?.barracks;
+      job.weapon = !s?.weapon ? 'lanza' : s.weapon === 'lanza' && s.xp >= WEAPONS.espada.xp ? 'espada' : null;
+      const store = st != null ? w.get(st, 'Inventory') : null;
+      job.ok = job.weapon && b != null && w.has(b, 'Structure') && store && Object.entries(WEAPONS[job.weapon].cost).every(([k, n]) => countOf(store, k) >= n);
+      if (!job.ok) return;
+      for (const [k, n] of Object.entries(WEAPONS[job.weapon].cost)) take(store, k, n);   // lo toma del almacén
+      job.ok = goTo(ctx, e, ...posOf(w, b), { adjacent: true, maxNodes: 4000 });
+      job.left = 150; job.label = `Haciendo una ${job.weapon}`;
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      if (--job.left > 0) return 'RUNNING';
+      const s = ctx.w.get(e, 'Soldier'); if (s) s.weapon = job.weapon;
+      return 'DONE';
+    },
+  },
+
   // Duelo: se queda quieto un rato cerca de su choza.
   Mourn: {
     label: 'De duelo',

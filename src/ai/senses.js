@@ -16,7 +16,7 @@ export function nearest(w, from, radius, filter) {
 const alive = (w, e) => w.has(e, 'Health');
 export const isPredatorOf = (w, hunter, prey) => (SPECIES[w.get(hunter, 'Species').id].prey ?? []).includes(w.get(prey, 'Species').id);
 // ¿Le tiene miedo? Las presas temen a sus depredadores; los aldeanos, además, a los lobos.
-const fears = (w, e, o) => isPredatorOf(w, o, e) || (SPECIES[w.get(e, 'Species').id].fears ?? []).includes(w.get(o, 'Species').id);
+const fears = (w, e, o) => isPredatorOf(w, o, e) || (w.has(o, 'Soldier') && SPECIES[w.get(e, 'Species').id].prey && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) || (SPECIES[w.get(e, 'Species').id].fears ?? []).includes(w.get(o, 'Species').id);
 
 // Depredador despierto a la vista (dormido ve la mitad).
 export function threatNear(w, e) {

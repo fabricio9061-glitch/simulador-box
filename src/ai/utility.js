@@ -7,6 +7,7 @@ import { countOf, total } from '../entities/inventory.js';
 import { foodIn, findFarmWork, findPlan, wildCowNear } from './jobs/villager-jobs.js';
 import { demand } from '../world/build.js';
 import { workFactor } from '../world/society.js';
+import { hostilesNear, WEAPONS } from '../world/military.js';
 
 const WORK = ['Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
 const need = v => (1 - v) ** 2;           // 0 si está lleno, 1 si está vacío
@@ -17,6 +18,18 @@ function options(ctx, e) {
   const restTime = sp.nocturnal ? !clock.isNight : clock.isNight;
   if (sp.diet === 'village') {
     const o = { ...common(ctx, e, sp), ...villagerOptions(ctx, e, sp, n, restTime) };
+    const sol = w.get(e, 'Soldier');
+    if (sol) {                                                   // soldado: primero la defensa, después entrenar y patrullar
+      const job = w.get(e, 'Brain').job?.type, hp = w.get(e, 'Health');
+      const threat = hostilesNear(w, ctx.village, ctx.tick).length > 0, b = ctx.village?.barracks;
+      o.Flee = hp.hp < hp.max * 0.3 ? o.Flee : 0;                 // no huye salvo muy herido
+      o.Defend = threat && hp.hp >= hp.max * 0.3 ? 1.7 : 0;
+      for (const k of WORK) if (o[k]) o[k] *= 0.3;
+      const canArm = b != null && (!sol.weapon || (sol.weapon === 'lanza' && sol.xp >= WEAPONS.espada.xp));
+      o.ArmUp = canArm ? 0.4 : 0;
+      o.Train = b != null && sol.xp < 120 ? (job === 'Train' ? 0.3 : 0.22) : 0;
+      o.Patrol = job === 'Patrol' ? 0.2 : 0.15;
+    }
     const wf = workFactor(w, ctx.village);                      // ganas de trabajar: aprobación y carácter del líder
     for (const k of WORK) if (o[k]) o[k] *= wf;
     if (w.has(e, 'Grief')) {                                    // de duelo: trabaja menos y a ratos se aparta a llorar
@@ -47,13 +60,13 @@ function common(ctx, e, sp) {
     const p = w.get(e, 'Position'), q = w.get(fam.mother, 'Position');
     follow = Math.hypot(p.x - q.x, p.y - q.y) > 3 ? 0.45 : 0;
   }
-  const male = w.get(e, 'Sex').sex === 'M';
+  const male = w.get(e, 'Sex').sex === 'M', hp = w.get(e, 'Health'), hurt = hp && hp.hp < hp.max * 0.65;
   const mate = male && w.get(e, 'Brain').job?.type !== 'Mate' ? (canBreed(w, e, ctx.tick) && mateNear(w, e, ctx.tick) ? 0.35 : 0)
     : w.get(e, 'Brain').job?.type === 'Mate' ? 0.35 : 0;
   return {
     Follow: follow,
     Mate: mate,
-    Flee: sp.prey || w.get(e, 'Livestock')?.penned ? 0 : threatNear(w, e) ? 2 : 0,
+    Flee: (sp.prey && !hurt) || w.get(e, 'Livestock')?.penned ? 0 : threatNear(w, e) ? 2 : 0,   // un lobo herido huye de los soldados
     Wander: 0.08,
   };
 }
@@ -106,7 +119,7 @@ export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
   const current = brain.job?.type;
-  const INERTIA = { Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Mine: 0.25, Tame: 0.5, Feed: 0.3, Milk: 0.3, Butcher: 0.3, Upgrade: 0.3 };           // no abandonar una persecución a medias
+  const INERTIA = { Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Mine: 0.25, Tame: 0.5, Feed: 0.3, Milk: 0.3, Butcher: 0.3, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { top = s; best = job; }

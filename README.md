@@ -57,6 +57,7 @@ O con Node: `npx serve`.
 - Partidas (fase 8): en el engranaje del mundo, Guardar y Cargar (en este navegador), Descargar la partida como archivo .json y Abrir archivo. Se guarda sola cada 2 minutos y al cerrar la pestaña; Ctrl+S guarda.
 - Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva cerca del centro (6 de madera) y los aldeanos la levantan; al terminarla se reparten las camas. También se puede marcar una choza a mano con la herramienta Choza.
 - Casas que mejoran: cuando una familia ya no entra en su choza y sobra comida, la aldea la mejora a casa de madera (8 de madera, 3 camas) y, con 8 adultos o más, a casa de piedra (6 de piedra y 2 de madera, 4 camas). Una mejora cada 2 días como mucho; la ficha de la casa muestra el nivel y el avance de la obra.
+- Soldados: con 5 adultos o más (o lobos rondando) el líder alista soldados, 1 cada 5 adultos y al menos 2 si hubo lobos en los últimos 2 días, y ordena construir un cuartel (10 de madera). Ahí entrenan (suben de Recluta a Soldado y Veterano) y se hacen una lanza (2 de madera) o, con experiencia, una espada (3 de piedra y 1 de madera). Cuando hay lobos despiertos cerca de la aldea los enfrentan en grupo; el lobo muerde de vuelta y, herido, huye. Si no hay peligro, patrullan los muros y cercas. Llevan casco y su arma a la vista.
 - Líder y aprobación: la aldea vota a su líder (gana el más respetado: edad, hijos, pareja; cada uno favorece a su familia) y lo marca una corona. Cada aldeano tiene carácter justo, generoso o tirano. La aprobación sube con comida guardada y buenas casas, y baja con hambre, falta de cama y duelos; con poca aprobación se trabaja menos, y si pasa 2 días por debajo del 25 % hay revuelta y se vota otro líder. Si el líder muere, hereda su hijo mayor si el pueblo lo aprueba; si no, se vota. Las noticias salen en el Resumen y como aviso.
 - Familias: cada aldeano tiene nombre propio, padre y madre. Los adultos solteros forman pareja y se mudan a la misma choza; solo tienen hijos con su pareja, y los niños duermen con su madre. Cuando muere alguien, su pareja e hijos, padres y hermanos quedan 3 días de duelo: trabajan menos y a ratos se apartan a llorarlo. La ficha del aldeano muestra pareja, padres, hijos y duelo.
 - Sprites animados de 16x12: caminan moviendo las patas, parpadean, se acuestan a dormir con los ojos cerrados; el toro tiene cuernos y la vaca ubre.
@@ -79,6 +80,7 @@ src/ui/icons.js            iconos pixel art de las herramientas
 src/world/housing.js       chozas nuevas: dónde construirlas y reparto de camas
 src/world/family.js        nombres, parejas, hijos y duelo
 src/world/society.js       líder, votación, herencia, aprobación y revueltas
+src/world/military.js      soldados, cuartel, armas, rangos y amenazas
 src/core/save.js           guardar y cargar la partida (JSON, arreglos en base64)
 src/core/heap.js           cola de prioridad para A*
 src/world/grid.js          costo de paso por bioma y pasto por casilla

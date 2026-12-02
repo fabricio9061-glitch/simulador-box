@@ -1,4 +1,5 @@
 import { TILE } from './terrain-render.js';
+import { KINDS } from '../world/build.js';
 import { lifeStage } from '../entities/spawn.js';
 import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
@@ -65,6 +66,19 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       ctx.fillStyle = '#5e3d22'; ctx.fillRect(bx - scale, byy - scale, scale * 2, scale * 0.8);
       ctx.fillStyle = '#f2c94c'; ctx.fillRect(bx - scale * 0.7, byy - scale * 0.2, scale * 1.4, scale * 1.4);
     }
+    const sol = w.get(e, 'Soldier');
+    if (sol && !carcass && pose !== 'lie') {                                // soldado: casco y arma al costado
+      const f = p.face < 0 ? -1 : 1, hx = cx - 3 * scale, hy = by - dh - 0.6 * scale + bob * scale;
+      ctx.fillStyle = INK; ctx.fillRect(hx - 0.5 * scale, hy - 0.5 * scale, 7 * scale, 2.5 * scale);
+      ctx.fillStyle = '#9ea3ad'; ctx.fillRect(hx, hy, 6 * scale, 1.5 * scale);
+      if (sol.weapon) {
+        const wx = cx + f * dw * 0.38, top = by - dh * (sol.weapon === 'lanza' ? 1.15 : 0.8);
+        ctx.fillStyle = sol.weapon === 'lanza' ? '#7a5230' : '#c4c8cf'; ctx.fillRect(wx, top, scale, by - top - dh * 0.25);
+        ctx.fillStyle = sol.weapon === 'lanza' ? '#c4c8cf' : '#5e3d22';
+        if (sol.weapon === 'lanza') ctx.fillRect(wx - 0.5 * scale, top - 2 * scale, 2 * scale, 2 * scale);
+        else ctx.fillRect(wx - scale, by - dh * 0.3, 3 * scale, scale);
+      }
+    }
     if (w.has(e, 'Leader') && !carcass) {                                    // corona del líder
       const kx = cx - 2 * scale, ky = by - dh - (pose === 'lie' ? -dh * 0.4 : 2.6 * scale) + bob * scale;
       ctx.fillStyle = INK; ctx.fillRect(kx - scale * 0.5, ky - scale * 0.5, scale * 5, scale * 2.5);
@@ -123,11 +137,11 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
     const at = (dx, dy) => { const j = i + dy * grid.w + dx; return grid.inside(tx + dx, ty + dy) && (WALLISH(grid.built[j]) || WALLISH(grid.plan[j])); };
     const x = cam.x + tx * t, y = cam.y + ty * t;
     ctx.globalAlpha = plan ? 0.45 : 1;
-    if (kind === 4) {                                         // choza en obra: armazón que se llena con la madera entregada
+    if (kind >= 4) {                                          // choza o cuartel en obra: armazón que se llena con la madera entregada
       const s = PIXEL * cam.z * 1.6, cx = x + t / 2, by = y + t;
-      const k = plan ? grid.planHave[i] / 6 : 1;
+      const k = plan ? grid.planHave[i] / KINDS[kind].need : 1;
       ctx.globalAlpha = 0.3 + 0.5 * k;
-      ctx.drawImage(structureFrame('hut'), cx - 9 * s, by - 11 * s, 18 * s, 14 * s);
+      ctx.drawImage(structureFrame(kind === 4 ? 'hut' : 'barracks'), cx - 9 * s, by - 11 * s, 18 * s, 14 * s);
       ctx.globalAlpha = 1;
       ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = Math.max(1, cam.z); ctx.setLineDash([4, 3]);
       ctx.strokeRect(x - t + 1, y - t + 1, 3 * t - 2, 3 * t - 2); ctx.setLineDash([]);
