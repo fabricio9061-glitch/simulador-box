@@ -3,6 +3,7 @@ import { weatherSystem, snowCover, SEASONS, seasonIndex } from './world/seasons.
 import { snowLayer, drawWeather, drawNightLights, drawBurnt, drawFires } from './render/weather.js';
 import { fireSystem } from './world/fire.js';
 import { wildlifeSystem } from './world/wildlife.js';
+import { migrationSystem } from './world/migration.js';
 import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
 import { makeRng } from './core/rng.js';
 import { generateTerrain, classify, brush } from './world/terrain.js';
@@ -75,7 +76,7 @@ function regenerate() {
   seenLog = null;
   if (params.start === 'god') setTimeout(() => toast('Un mundo salvaje, sin humanos. En Vida → Aldeano, hacé clic en el mapa para crear al primero', 7000), 600);
   else if (params.start !== 'village') setTimeout(() => toast('Desde cero: una pareja y un campamento. Trazá chozas y una granja; solo nacen hijos si sobra una cama, y en Vida → Aldeano sumás gente', 7000), 600);
-  tools?.refresh();
+  tools?.refresh(); tools?.hideCats(params.start === 'god' ? ['build'] : []);
   populate();
   showStats(); fitView();
 }
@@ -260,6 +261,7 @@ function simulate() {
 function villageSystems(tick, towns) {
   arrivals(tick);
   if (tick % 100 === 0) campfire(tick);
+  migrationSystem(world, grid, towns, rng, tick, popByVillage);
   territorySystem(grid, village, tick);
   if (tick % 600 === 0) paintFactions(world, village);
   diplomacySystem(world, grid, village, rng, tick);
@@ -724,7 +726,7 @@ function loadGame(data) {
     rng = makeRng(params.seed * 7919 + clock.tick);
     villagers = count('human');
     params.start = !village || village.godStart != null ? 'god' : village.auto === false ? 'zero' : 'village'; syncUI();
-    seenLog = village?.log?.at(-1) ?? null; tools.refresh();
+    seenLog = village?.log?.at(-1) ?? null; tools.refresh(); tools.hideCats(params.start === 'god' ? ['build'] : []);
     showStats(); fitView(); showPanel();
     toast(`Partida cargada · ${clock.label()}`);
   } catch (err) { toast('No se pudo cargar: ' + err.message); }

@@ -130,7 +130,12 @@ export function buildPanel(el, ui) {
   el.addEventListener('pointerout', e => { if (tip && !e.relatedTarget?.closest?.('[data-tip]')) tip.hidden = true; });
   el.addEventListener('pointerdown', () => { if (tip) tip.hidden = true; });
   openTab(tab); syncSpeed();
-  return { pick, setSpeed, get speed() { return speed; }, refresh() { if (tab !== 'view') openTab(tab); } };
+  // Pestañas ocultas (en modo Dios no hay Construir: los aldeanos trazan y levantan todo solos).
+  const hideCats = ids => {
+    el.querySelectorAll('[data-c]').forEach(b => { b.hidden = ids.includes(b.dataset.c); });
+    if (ids.includes(tab)) { openTab('terrain'); if (tool.cat && ids.includes(tool.cat)) pick('move'); }
+  };
+  return { pick, setSpeed, hideCats, get speed() { return speed; }, refresh() { if (tab !== 'view') openTab(tab); } };
 }
 
 // Menú radial alrededor del cursor. Devuelve { open(x, y, target), close(), isOpen }.
