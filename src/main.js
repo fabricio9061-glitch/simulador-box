@@ -22,6 +22,7 @@ import { workshopSystem } from './world/workshops.js';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { memorialSystem, killedBy } from './world/memorial.js';
 import { diseaseSystem, healerSystem, sickLabel } from './world/disease.js';
+import { stressSystem, stressText, BREAKS } from './world/stress.js';
 import { initFish, fishSystem, boatSystem, canDock, rescueStranded, BOATS } from './world/fishing.js';
 import { techSystem, isUnlocked, TECH } from './world/tech.js';
 import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
@@ -105,7 +106,7 @@ function showPopulation() {
   $('store').innerHTML = items.map(([k, n]) => `<dt>${ITEM_NAMES[k] ?? k}</dt><dd>${n}</dd>`).join('') || '<dt>Vacío</dt><dd></dd>';
   const fields = grid.farmList.length, ripe = grid.farmList.filter(i => grid.farm[i] === FARM.RIPE).length;
   const pens = grid.pens ?? [], cows = pens.reduce((a, p) => a + p.cows, 0), cap = pens.reduce((a, p) => a + p.cap, 0);
-  $('villageInfo').innerHTML = `<dt>Talleres</dt><dd>${['mill', 'smithy'].filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => k === 'mill' ? 'molino' : 'herrería').join(' y ') || 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd><dt>Aldeanos</dt><dd>${count('human')} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
+  $('villageInfo').innerHTML = `<dt>Talleres</dt><dd>${['mill', 'smithy'].filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => k === 'mill' ? 'molino' : 'herrería').join(' y ') || 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Ánimo</dt><dd>${moodText()}</dd><dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd><dt>Aldeanos</dt><dd>${count('human')} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
     + `<dt>Corrales</dt><dd>${pens.length ? `${pens.length} · ${cows} de ${cap} vacas` : 'ninguno'}</dd><dt>Obras pendientes</dt><dd>${grid.planList.length}</dd>`;
 }
 
@@ -135,6 +136,12 @@ const healthText = () => {
   let sick = 0, healers = 0; for (const e of world.query('Sick', 'Health')) sick++; for (const e of world.query('Healer')) healers++;
   return `${sick ? `${sick} ${sick > 1 ? 'enfermos' : 'enfermo'}` : 'Nadie enfermo'} · ${healers ? `${healers} ${healers > 1 ? 'sanadores' : 'sanador'}` : 'sin sanador'}`;
 };
+const moodText = () => {
+  let n = 0, sum = 0, tense = 0, crisis = 0;
+  for (const e of world.query('Mood', 'Health')) { const m = world.get(e, 'Mood'); n++; sum += m.stress; if (m.break) crisis++; else if (m.stress > 0.75) tense++; }
+  if (!n) return 'sin datos';
+  return `estrés medio ${Math.round(sum / n * 100)}%${tense ? ` · ${tense} al límite` : ''}${crisis ? ` · ${crisis} en crisis` : ''}`;
+};
 const eggCount = () => { let n = 0; for (const e of world.query('Egg')) n++; return n; };
 const couples = () => { let n = 0; for (const e of world.query('Person', 'Health')) if (world.get(e, 'Family').partner != null) n++; return n / 2; };
 
@@ -159,6 +166,7 @@ function simulate() {
   ranchSystem(world, grid, tick);
   diseaseSystem(world, village, rng, tick);
   healerSystem(world, village, tick);
+  stressSystem(world, village, rng, tick);
   needsSystem(world);
   agingSystem(world);
   aiSystem(sim);
@@ -242,18 +250,20 @@ const stat = (label, v, color) => `<div class="stat"><span>${label}</span>${bar(
 function personPanel(el, e) {
   const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), a = world.get(e, 'Age'), fam = world.get(e, 'Family');
   const young = lifeStage(world, e) === 'young', male = world.get(e, 'Sex').sex === 'M';
-  const who = male ? (young ? 'Niño' : 'Hombre') : (young ? 'Niña' : 'Mujer'), sol = world.get(e, 'Soldier'), g = world.get(e, 'Grief');
+  const who = male ? (young ? 'Niño' : 'Hombre') : (young ? 'Niña' : 'Mujer'), sol = world.get(e, 'Soldier'), g = world.get(e, 'Grief'), mood = world.get(e, 'Mood');
   const tags = [world.has(e, 'Leader') ? '<span class="tag gold">👑 Líder</span>' : '', sol ? `<span class="tag">⚔ ${rankOf(sol)}</span>` : '',
     `<span class="tag">${temperLabel(world, e)}</span>`, world.has(e, 'Pregnancy') ? '<span class="tag pink">Embarazada</span>' : '',
     world.has(e, 'Healer') ? '<span class="tag green">⚕ Sanador' + (male ? '' : 'a') + '</span>' : '',
-    world.has(e, 'Sick') ? `<span class="tag red">Enfermo: ${sickLabel(world.get(e, 'Sick'))}${world.get(e, 'Sick').treatedUntil > clock.tick ? ' · tratado' : ''}</span>` : '', g ? `<span class="tag blue">De duelo por ${g.of}</span>` : ''].join('');
+    world.has(e, 'Sick') ? `<span class="tag red">Enfermo: ${sickLabel(world.get(e, 'Sick'))}${world.get(e, 'Sick').treatedUntil > clock.tick ? ' · tratado' : ''}</span>` : '', g ? `<span class="tag blue">De duelo por ${g.of}</span>` : '',
+    mood?.break ? `<span class="tag red">☠ Crisis: ${BREAKS[mood.break.kind].name}</span>` : ''].join('');
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : 'el campamento';
   const army = sol ? `<p>${sol.weapon ? WEAPONS[sol.weapon].name : 'Sin arma'} · ataque ${attackOf(sol)} · experiencia ${sol.xp} · ${sol.kills} lobos</p>` : '';
   el.innerHTML = `<div class="who"><img class="portrait" src="${portraitOf(e)}" alt=""><div><h2>${displayName(world, e)}</h2>
       <p>${who} · ${Math.floor(a.ticks / TICKS_PER_DAY)} días · generación ${fam.generation}</p></div></div>
     <div class="tags">${tags}</div>
     <p class="act">${world.get(e, 'Brain').label}</p>
-    ${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, '#5db3e0')}
+    ${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, '#5db3e0')}${mood ? stat('Estrés', mood.stress, mood.stress > 0.75 ? '#c04ad8' : '#9a7ad0') : ''}
+    ${mood && stressText(mood) ? `<p class="why">${stressText(mood)}</p>` : ''}
     ${army}${familyTree(e)}
     <p>Vive en ${home} · lleva ${inv ? carryText(inv) : 'nada'}</p>`;
 }

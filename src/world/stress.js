@@ -1,0 +1,86 @@
+import { TICKS_PER_DAY } from '../core/time.js';
+import { lifeStage } from '../entities/spawn.js';
+import { temperOf } from './society.js';
+import { nameOf } from './family.js';
+
+// Estrés: sube si comen siempre lo mismo, duermen en el suelo, pasan hambre, están enfermos o de duelo;
+// baja durmiendo en su cama, comiendo variado y con pareja. Al llegar a 100% el adulto tiene una crisis:
+// se queda sin hacer nada (apatía), se pone violento (furia) o vaga sin rumbo. Después queda a la mitad.
+// Mood { stress 0..1, meals: últimos bocados, why: motivos, break: null | { kind, until } }
+export const BREAKS = {
+  apatia: { name: 'apatía', label: 'En crisis: no quiere hacer nada' },
+  furia: { name: 'furia', label: 'En crisis: busca pelea' },
+  vagar: { name: 'deambular', label: 'En crisis: vaga sin rumbo' },
+};
+const STEP = 20, DT = STEP / TICKS_PER_DAY, BREAK_TICKS = Math.round(0.4 * TICKS_PER_DAY);
+export const MEALS = 12;
+
+export const moodOf = (w, e) => {
+  if (!w.has(e, 'Mood')) w.add(e, 'Mood', { stress: 0.1, meals: [], why: [], break: null });
+  return w.get(e, 'Mood');
+};
+export function ate(w, e, item) {
+  const m = w.get(e, 'Mood');
+  if (!m) return;
+  m.meals.push(item);
+  if (m.meals.length > MEALS) m.meals.shift();
+}
+
+function log(village, tick, text) { if (village) (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); }
+
+function startBreak(w, e, m, rng, tick, village) {
+  const t = temperOf(w, e), r = rng();
+  const kind = r < (t === 'tirano' ? 0.55 : 0.25) ? 'furia' : r < 0.65 ? 'apatia' : 'vagar';
+  m.break = { kind, until: tick + BREAK_TICKS + Math.floor(rng() * 400) };
+  const f = w.get(e, 'Sex')?.sex === 'F';
+  const what = { furia: `se volvió ${f ? 'violenta' : 'violento'}`, apatia: 'dejó de trabajar', vagar: 'se fue a vagar sin rumbo' }[kind];
+  log(village, tick, `${nameOf(w, e)} tuvo una crisis nerviosa y ${what}${m.why.length ? ` (${m.why[0]})` : ''}`);
+  const b = w.get(e, 'Brain'); if (b) b.nextThink = tick;                           // deja lo que estaba haciendo ya mismo
+}
+
+export function stressSystem(w, village, rng, tick) {
+  if (tick % STEP) return;
+  for (const e of w.query('Person', 'Health')) {
+    const m = moodOf(w, e);
+    if (m.break) {
+      if (tick >= m.break.until) {
+        m.break = null; m.stress = 0.5;
+        log(village, tick, `${nameOf(w, e)} se calmó después de su crisis`);
+        const b = w.get(e, 'Brain'); if (b) b.nextThink = tick;
+      }
+      continue;
+    }
+    const n = w.get(e, 'Needs'), h = w.get(e, 'Health'), brain = w.get(e, 'Brain'), job = brain?.job;
+    const why = [];
+    let rate = -0.12;                                                              // se calma solo, de a poco
+    if (m.meals.length >= 6) {
+      const kinds = new Set(m.meals).size;
+      if (kinds === 1) { rate += 0.2; why.push('come siempre lo mismo'); }
+      else if (kinds === 2) rate += 0.06;
+      else if (kinds >= 4) rate -= 0.1;
+    }
+    if (brain?.asleep) {
+      const inBed = (job?.type === 'Rest' || job?.type === 'SickBed') && job.going;
+      if (inBed) rate -= 0.3;
+      else if (job?.type === 'Rest') { rate += 0.45; why.push('duerme en el suelo'); }
+    }
+    const grief = w.get(e, 'Grief');
+    if (grief) { rate += grief.rel === 'pareja' || grief.rel === 'padre' ? 0.5 : 0.3; why.push(`perdió a ${grief.of}`); }
+    if (n.hunger < 0.25) { rate += 0.4; why.push('pasa hambre'); }
+    if (w.has(e, 'Sick')) { rate += 0.12; why.push('está enfermo'); }
+    if (h.hp < h.max * 0.5) rate += 0.15;
+    if (village && (village.approval ?? 1) < 0.35) { rate += 0.08; why.push('no le gusta el líder'); }
+    if (w.get(e, 'Family')?.partner != null) rate -= 0.04;
+    m.why = why;
+    m.stress = Math.max(0, Math.min(1, m.stress + rate * DT));
+    if (m.stress >= 1 && lifeStage(w, e) !== 'young' && brain) startBreak(w, e, m, rng, tick, village);
+    else if (lifeStage(w, e) === 'young') m.stress = Math.min(m.stress, 0.95);    // los niños lloran, pero no hacen crisis
+  }
+}
+
+// Para el panel: "estresado porque come siempre lo mismo y duerme en el suelo".
+export function stressText(m) {
+  if (!m) return '';
+  if (m.break) return BREAKS[m.break.kind].label;
+  return m.why.length ? `Le estresa: ${m.why.join(', ')}` : m.stress < 0.3 ? 'Tranquilo' : '';
+}

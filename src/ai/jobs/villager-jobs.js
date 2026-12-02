@@ -14,6 +14,7 @@ import { dropPoint } from '../../world/stockpile.js';
 import { memorialOf } from '../../world/memorial.js';
 import { nameOf } from '../../world/family.js';
 import { patientFor, DISEASES } from '../../world/disease.js';
+import { BREAKS, ate, moodOf } from '../../world/stress.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
 const ITEM_COLOR = { wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c' };
 const ONE = { axe: 'hacha', pick: 'pico', egg: 'huevo' };
@@ -480,6 +481,7 @@ export const VILLAGER_JOBS = {
       const n = ctx.w.get(e, 'Needs');
       const item = EAT_ORDER.find(f => countOf(job.from, f) > 0);
       if (!item || !take(job.from, item, 1)) return n.hunger > 0.5 ? 'DONE' : 'FAIL';
+      ate(ctx.w, e, item);
       n.hunger = Math.min(1, n.hunger + FOODS[item]);
       return n.hunger >= 0.95 ? 'DONE' : 'RUNNING';
     },
@@ -764,6 +766,62 @@ export const VILLAGER_JOBS = {
       return 'DONE';
     },
     end(ctx, e, job) { const s = job.patient != null && ctx.w.get(job.patient, 'Sick'); if (s && s.doctor === e) s.doctor = null; },
+  },
+
+  // Crisis nerviosa: deja todo. Apatía: se sienta y no hace nada. Vagar: camina lejos sin rumbo.
+  // Furia: persigue a otro adulto y le pega; no mata (lo deja golpeado) y al que le pegan se le sube el estrés.
+  Breakdown: {
+    label: 'En crisis',
+    start(ctx, e, job) {
+      const { w } = ctx, m = moodOf(w, e);
+      job.kind = m.break?.kind ?? 'apatia'; job.label = BREAKS[job.kind].label;
+      w.get(e, 'Mover').path.length = 0; job.next = 0; job.hits = 0;
+    },
+    step(ctx, e, job) {
+      const { w, tick, rng, grid } = ctx, m = w.get(e, 'Mood'), mover = w.get(e, 'Mover');
+      if (!m?.break) return 'DONE';
+      if (job.kind === 'apatia') return 'RUNNING';
+      const [x, y] = posOf(w, e);
+      if (job.kind === 'vagar') {
+        if (!mover.path.length && tick >= job.next) {
+          const t = grid.nearbyTile(rng, x, y, 14);
+          if (t) goTo(ctx, e, t[0], t[1], { maxNodes: 2500 });
+          job.next = tick + 30 + Math.floor(rng() * 80);
+        }
+        return 'RUNNING';
+      }
+      const p = w.get(e, 'Position');                                   // furia
+      if (job.victim == null || !w.has(job.victim, 'Health') || job.hits >= 4) {
+        let best = null, bd = 18;
+        for (const o of w.query('Person', 'Health')) {
+          if (o === e || o === job.last || lifeStage(w, o) === 'young') continue;
+          const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y), hh = w.get(o, 'Health');
+          if (d < bd && hh.hp > hh.max * 0.4) { bd = d; best = o; }
+        }
+        job.last = job.victim; job.victim = best; job.hits = 0;
+        if (best == null) { job.label = 'En crisis: grita y rompe cosas'; return 'RUNNING'; }
+        job.label = `En crisis: busca pelea con ${nameOf(w, best)}`;
+      }
+      const q = w.get(job.victim, 'Position');
+      if (Math.hypot(q.x - p.x, q.y - p.y) <= 2.2) {
+        mover.path.length = 0; mover.run = false;
+        if (tick >= job.next) {
+          job.next = tick + 25; job.hits++;
+          const hh = w.get(job.victim, 'Health');
+          hh.hp = Math.max(hh.max * 0.3, hh.hp - hh.max * 0.08); hh.cause = 'pelea';
+          const vm = moodOf(w, job.victim); vm.stress = Math.min(0.99, vm.stress + 0.06);
+          burst(q.x, q.y - 0.5, 'dust', rng); floatText(q.x, q.y - 1, '¡Pum!', '#ff8a7a');
+        }
+        return 'RUNNING';
+      }
+      if (!mover.path.length || tick >= job.next) {
+        goTo(ctx, e, Math.floor(q.x), Math.floor(q.y), { adjacent: true, maxNodes: 2000 });
+        job.next = tick + 15;
+      }
+      mover.run = true;
+      return 'RUNNING';
+    },
+    end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
   },
 
   Rest: {
