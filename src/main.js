@@ -100,13 +100,13 @@ function populate() {
     }
   };
   const scale = map.W * map.H / (160 * 120) * (params.fauna ?? 1);
-  herd('cow', 5, [B.meadow, B.savanna], Math.max(2, Math.round(4 * scale)));
-  herd('wolf', 2, [B.forest, B.hills], Math.max(1, Math.round(2 * scale)));
-  herd('sheep', 4, [B.hills, B.meadow], Math.max(1, Math.round(3 * scale)));
-  herd('chicken', 4, [B.savanna, B.meadow], Math.max(1, Math.round(2 * scale)));
-  herd('rabbit', 4, [B.meadow, B.savanna, B.forest], Math.max(2, Math.round(4 * scale)));
-  herd('fox', 1, [B.forest, B.meadow], Math.max(1, Math.round(2 * scale)));
-  herd('bear', 1, [B.hills, B.mountain, B.forest], Math.max(1, Math.round(1.5 * scale)));
+  herd('cow', 4, [B.meadow, B.savanna], Math.max(1, Math.round(2.5 * scale)));
+  herd('wolf', 2, [B.forest, B.hills], Math.max(1, Math.round(1 * scale)));
+  herd('sheep', 3, [B.hills, B.meadow], Math.max(1, Math.round(1.5 * scale)));
+  herd('chicken', 3, [B.savanna, B.meadow], Math.max(1, Math.round(1 * scale)));
+  herd('rabbit', 3, [B.meadow, B.savanna, B.forest], Math.max(1, Math.round(2 * scale)));
+  herd('fox', 1, [B.forest, B.meadow], Math.max(1, Math.round(1.5 * scale)));
+  herd('bear', 1, [B.hills, B.mountain, B.forest], Math.max(1, Math.round(1 * scale)));
 }
 // Al bajar la cantidad de fauna, los que sobran se van de la isla (primero los más viejos); al subirla, crían más.
 function trimFauna() {

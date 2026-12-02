@@ -95,10 +95,13 @@ export function layEgg(w, mom, tick, fertile, genes = null, father = null, k = 0
 export function hatchSystem(ctx, stats) {
   const { w, rng, tick } = ctx;
   if (tick % 20) return;
+  const born = {};
   for (const egg of [...w.query('Egg')]) {
     const g = w.get(egg, 'Egg');
     if (!g.fertile) { if (tick - g.laidAt > 4 * TICKS_PER_DAY) w.destroy(egg); continue; }     // se echa a perder
     if (tick < g.hatchAt) continue;
+    if (!g.penned && population(w, g.species, tick) + (born[g.species] ?? 0) >= popCap(SPECIES[g.species])) { w.destroy(egg); continue; }   // isla llena: no nace
+    born[g.species] = (born[g.species] ?? 0) + 1;
     const p = w.get(egg, 'Position');
     const chick = spawnAnimal(w, rng, g.species, Math.floor(p.x), Math.floor(p.y), { ageFrac: 0, genes: g.genes, mother: w.has(g.mother, 'Health') ? g.mother : null });
     w.get(chick, 'Family').father = g.father ?? null;
@@ -111,7 +114,7 @@ export function hatchSystem(ctx, stats) {
 
 // Partos: al cumplirse la gestación nacen las crías junto a la madre, con genes de ambos padres.
 export function reproductionSystem(ctx, stats) {
-  const { w, rng, grid, tick } = ctx;
+  const { w, rng, grid, tick } = ctx, bornNow = {};
   for (const mom of [...w.query('Pregnancy')]) {
     const preg = w.get(mom, 'Pregnancy');
     if (!w.has(mom, 'Health')) { w.remove(mom, 'Pregnancy'); continue; }        // murió preñada
@@ -119,6 +122,8 @@ export function reproductionSystem(ctx, stats) {
     const id = w.get(mom, 'Species').id, sp = SPECIES[id], p = w.get(mom, 'Position');
     let n = sp.litter[0] + Math.floor(rng() * (sp.litter[1] - sp.litter[0] + 1));
     if (rng() < sp.twinChance) n++;
+    if (!w.has(mom, 'Livestock') && sp.maxPop) n = Math.min(n, Math.max(0, popCap(sp) - population(w, id, tick) - (bornNow[id] ?? 0)));   // sin pasarse del tope
+    bornNow[id] = (bornNow[id] ?? 0) + n;
     if (sp.eggs) {                                                           // las aves ponen huevos fecundados en un nido
       for (let i = 0; i < n; i++) layEgg(w, mom, tick, true, inherit(w.get(mom, 'Genes'), preg.father, sp, rng), preg.fatherId, i);
       w.remove(mom, 'Pregnancy'); rest(w, mom, tick, sp.gestationDays * sp.restAfterBirth);
