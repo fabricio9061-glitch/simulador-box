@@ -12,6 +12,7 @@ export const TOOLS = [
   { id: 'wall',  label: 'Muro',     color: '#8f939c', cat: 'build', build: 2 },
   { id: 'gate',  label: 'Puerta',   color: '#c58b4a', cat: 'build', build: 3 },
   { id: 'hut',   label: 'Choza',    color: '#d9a441', cat: 'build', build: 4 },
+  { id: 'barracks', label: 'Cuartel', color: '#8f939c', cat: 'build', build: 5 },
   { id: 'erase', label: 'Derribar', color: '#ff6b6b', cat: 'build', erase: true },
   { id: 'cow',   label: 'Vaca',     color: '#f4f1ea', cat: 'life', spawn: 'cow' },
   { id: 'wolf',  label: 'Lobo',     color: '#8d9299', cat: 'life', spawn: 'wolf' },
@@ -34,9 +35,9 @@ export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 import { iconURL } from './icons.js';
 
 const art = (t, icons) => icons?.[t.spawn] ?? iconURL(t.id);
-const tile = (t, icons) => `<button class="tile" data-t="${t.id}" aria-pressed="false" title="${t.label}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
+const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" title="${lock ? `${t.label}: se desbloquea con ${lock}` : t.label}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { terrain: 'raise', build: 'fence', life: null, view: 'view' };
-const TAB_TITLE = { terrain: 'Terreno: moldear el mundo', build: 'Construir: granjas, chozas, cercas y muros', life: 'Vida: animales salvajes, ganado y aldeanos', view: 'Ver: mapa y leyenda' };
+const TAB_TITLE = { terrain: 'Terreno: moldear el mundo', build: 'Construir: granjas, chozas, cercas, muros y más', life: 'Vida: animales salvajes, ganado y aldeanos', view: 'Ver: mapa y leyenda' };
 
 // Barra inferior con pestañas: control (mover, pausa, velocidad) a la izquierda y fichas de la pestaña abierta.
 // ui = { onPick(tool), icons, brushValue(), onBrush(v), speeds, speed, onSpeed(s), viewButtons }
@@ -78,7 +79,7 @@ export function buildPanel(el, ui) {
       $('#tiles').innerHTML = ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" title="${v.label}"><img src="${iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join('');
       $('#extra').innerHTML = `<div class="legend">${BIOMES.map(b => `<span><i style="background:${b.color}"></i>${b.name}</span>`).join('')}</div>`;
     } else {
-      $('#tiles').innerHTML = TOOLS.filter(t => t.cat === id).map(t => tile(t, ui.icons)).join('');
+      $('#tiles').innerHTML = TOOLS.filter(t => t.cat === id).map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('');
       $('#extra').innerHTML = cat.brush ? `<label class="slider"><span>Pincel <b id="brushv">${ui.brushValue()}</b></span><input type="range" id="brush" min="1" max="10" value="${ui.brushValue()}"></label>` : '';
       $('#brush')?.addEventListener('input', e => { ui.onBrush(+e.target.value); $('#brushv').textContent = e.target.value; });
     }
@@ -86,7 +87,10 @@ export function buildPanel(el, ui) {
     b.textContent = TAB_TITLE[id]; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
     sync();
   };
-  const pick = id => { tool = TOOLS.find(t => t.id === id); ui.onPick(tool); if (tool.cat && tool.cat !== tab) openTab(tool.cat); sync(); };
+  const pick = id => {
+    const lock = ui.lockOf?.(id);
+    if (lock) { ui.onLocked?.(TOOLS.find(t => t.id === id), lock); return; }
+    tool = TOOLS.find(t => t.id === id); ui.onPick(tool); if (tool.cat && tool.cat !== tab) openTab(tool.cat); sync(); };
   el.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -95,7 +99,7 @@ export function buildPanel(el, ui) {
     else if (b.dataset.v) ui.viewButtons.find(v => v.id === b.dataset.v).onClick();
   });
   openTab(tab); syncSpeed();
-  return { pick, setSpeed, get speed() { return speed; } };
+  return { pick, setSpeed, get speed() { return speed; }, refresh() { if (tab !== 'view') openTab(tab); } };
 }
 
 // Menú radial alrededor del cursor. Devuelve { open(x, y, target), close(), isOpen }.

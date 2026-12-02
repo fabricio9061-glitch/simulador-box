@@ -1,0 +1,32 @@
+import { lifeStage } from '../entities/spawn.js';
+import { countOf } from '../entities/inventory.js';
+
+// Progresión: en el modo "Desde cero" algunas obras se desbloquean con población, recursos o lo ya construido.
+// Una vez desbloqueada, queda para siempre. Cada requisito tiene un texto para mostrar en la ficha bloqueada.
+export const TECH = {
+  gate: { need: 'una cerca terminada', ok: s => s.fences >= 1 },
+  wall: { need: '10 de piedra en el almacén', ok: s => s.stone >= 10 },
+  barracks: { need: '8 adultos en la aldea', ok: s => s.adults >= 8 },
+  mill: { need: '3 viviendas y 20 de trigo guardado', ok: s => s.huts >= 3 && s.wheat >= 20 },
+  smithy: { need: '8 adultos y 15 de piedra en el almacén', ok: s => s.adults >= 8 && s.stone >= 15 },
+};
+
+function snapshot(w, grid, village) {
+  const inv = village.storage != null ? w.get(village.storage, 'Inventory') : null;
+  let adults = 0;
+  for (const e of w.query('Person', 'Health')) if (lifeStage(w, e) !== 'young') adults++;
+  let fences = 0;
+  for (let i = 0; i < grid.built.length; i++) if (grid.built[i] === 1) { fences = 1; break; }
+  return { adults, fences, huts: village.huts.length, stone: countOf(inv, 'stone'), wheat: countOf(inv, 'wheat') };
+}
+
+export const isUnlocked = (village, id) => !TECH[id] || !village || village.auto !== false || (village.unlocked ?? []).includes(id);
+
+// Cada medio día revisa qué se desbloqueó. Devuelve los nombres nuevos (para avisar).
+export function techSystem(w, grid, village, tick) {
+  if (!village || village.auto !== false || tick % 300) return [];
+  const s = snapshot(w, grid, village), fresh = [];
+  village.unlocked ??= [];
+  for (const [id, t] of Object.entries(TECH)) if (!village.unlocked.includes(id) && t.ok(s)) { village.unlocked.push(id); fresh.push(id); }
+  return fresh;
+}
