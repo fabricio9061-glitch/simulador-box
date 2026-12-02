@@ -205,6 +205,21 @@ export function fireFrame(f) {
   });
 }
 
+// Carreta del mercader: caja de madera con toldo a rayas, dos ruedas y bolsas y cajones a la vista.
+export function cartFrame() {
+  return memo('CART', () => {
+    const c = cv(40, 32), [, R] = painter(c), ink = '#3a2616';
+    for (let j = 0; j < 9; j++) { const w = 26 - Math.abs(4 - j) * 0; R(7, 4 + j, w, 1, j % 2 ? '#f2e6c8' : '#d23a4a'); }   // toldo
+    for (let x = 7; x < 33; x += 4) R(x, 4, 2, 9, '#b02a38');
+    R(6, 3, 28, 1, ink); R(6, 13, 28, 1, '#8a2030');
+    R(6, 14, 28, 8, '#9a6a3a'); R(6, 14, 28, 1, '#b07a44'); R(6, 18, 28, 1, '#6e4826'); R(6, 21, 28, 1, ink);
+    R(9, 10, 5, 4, '#d6c08e'); R(25, 9, 6, 5, '#a8743e');             // carga asomando
+    R(34, 18, 6, 1, '#6e4826'); R(38, 17, 2, 2, '#6e4826');              // vara
+    for (const wx of [10, 26]) { R(wx - 4, 20, 8, 8, ink); R(wx - 3, 21, 6, 6, '#8a5a2b'); R(wx - 1, 23, 2, 2, '#d6aa6e'); }   // ruedas
+    return c;
+  });
+}
+
 // Campamento: una carpa de lona atrás, una fogata con anillo de piedras adelante a la izquierda (con sus llamas),
 // un tronco para sentarse y a la derecha cajones y bolsas con las provisiones. Todo en un solo dibujo, sin encimar.
 export function campFrame(f) {
