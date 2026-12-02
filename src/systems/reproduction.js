@@ -7,7 +7,7 @@ import { assignHome } from '../world/village.js';
 // Cantidad de fauna: los topes de cada especie están pensados para el mapa mediano; se multiplican por el tamaño
 // del mapa y por lo que elija el jugador (poca, normal, mucha).
 export const FAUNA = { mul: 1 };
-export const popCap = sp => sp.maxPop ? Math.max(2, Math.round(sp.maxPop * FAUNA.mul)) : Infinity;
+export const popCap = sp => sp.maxPop ? Math.max(6, Math.round(sp.maxPop * FAUNA.mul)) : Infinity;   // siempre lugar para 2 parejas y crías
 
 // ¿Puede este animal aparearse ahora? Adulto, sano, comido, sin embarazo ni descanso, y sin sobrepoblación.
 export function canBreed(w, e, tick) {
