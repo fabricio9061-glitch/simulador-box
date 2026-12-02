@@ -163,7 +163,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const people = home?.storage != null ? (ctx.villagers ?? 6) : 1;
   const adult = lifeStage(w, e) !== 'young';
   const hungry = n.hunger < (job === 'EatStored' ? 0.95 : 0.55);
-  const lowStock = stored < people * ((ctx.grid.season ?? 0) === 2 ? 18 : 8);   // reserva deseada: 8 comidas por aldeano, y más en otoño para pasar el invierno
+  const lowStock = stored < people * ((ctx.grid.season ?? 0) === 2 ? 18 : 8) || (ctx.village?.plan?.urgency ?? 0) > 0.3;   // reserva: 8 comidas por aldeano, más en otoño, y lo que pide el plan de invierno
   const p = w.get(e, 'Position');
   const ripe = adult && ctx.grid.farmList.some(i => ctx.grid.farm[i] === FARM.RIPE);
   const farmJob = adult && carriedAll < (inv?.cap ?? 8) && (job === 'Farm'
@@ -172,7 +172,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const room = inv ? inv.cap - carriedAll : 0, busy = job === 'Chop' || job === 'Mine' || job === 'MineIron' || job === 'MineGold';
   const want = item => demand(ctx.grid, item, ctx.village) - countOf(store, item) - countOf(inv, item);
   const smithy = ctx.village?.smithy != null, rich = ctx.village?.huts?.length >= 4;
-  const reserve = { wood: 10, stone: 6, iron: smithy ? 8 : 0, gold: rich ? 10 : 0 };   // hierro para la herrería, oro como tesoro
+  const plan = ctx.village?.plan, reserve = { wood: 10 + (plan && plan.left <= 12 ? plan.woodNeed : 0), stone: 6, iron: smithy ? 8 : 0, gold: rich ? 10 : 0 };   // hierro para la herrería, oro como tesoro
   const gatherScore = (item, me) => !adult || (room < 3 && job !== me) ? 0
     : want(item) > 0 ? 0.31 : countOf(store, item) < reserve[item] ? (item === 'iron' ? 0.15 : 0.1) : 0;
   const buildJob = adult && (job === 'Build' || (ctx.grid.planList.length > 0
@@ -200,7 +200,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Mine: gatherScore('stone', 'Mine'),
     MineIron: gatherScore('iron', 'MineIron') * (ctx.grid.oreList?.length ? 1.2 : 0),
     MineGold: gatherScore('gold', 'MineGold') * (ctx.grid.oreList?.length ? 0.9 : 0),
-    Build: buildJob ? 0.33 : 0,
+    Build: !buildJob ? 0 : home && (home.hut == null || !w.has(home.hut, 'Structure')) && ctx.grid.planList.some(i => ctx.grid.plan[i] === 4) ? 0.6 : 0.33,   // sin techo: primero levantar la casa
     Upgrade: adult && (job === 'Upgrade' || (ctx.village?.upgrading != null && (ctx.village?.upgradeBy == null || ctx.village?.upgradeBy === e)
       && Object.entries(ctx.village?.upgradeNeed ?? {}).every(([k, n]) => countOf(store, k) + countOf(inv, k) >= n))) ? 0.32 : 0,
     EatStored: hungry && (carried > 0 || stored > 0) ? need(n.hunger) * 1.6 + 0.25 : 0,

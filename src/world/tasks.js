@@ -33,14 +33,15 @@ function needs(w, grid, v) {
   const want = (item, reserve) => Math.max(0, demand(grid, item, v) + reserve - countOf(store, item));
   const livestock = [...w.query('Livestock')].length, pens = grid.pens?.length ?? 0, room = grid.ranch?.room;
   const people = Math.max(1, [...w.query('Person')].length), food = foodIn(store) / ((grid.season ?? 0) === 2 ? 2.2 : 1);   // en otoño se junta para el invierno
+  const plan = v.plan, urg = plan?.urgency ?? 0, firewood = plan && plan.left <= 12 ? plan.woodGap : 0;   // plan de invierno
   return {
-    farmer: Math.min(4, fields / 5),
+    farmer: Math.min(4, fields / 5) * (1 + urg * 0.3),
     herder: pens ? Math.min(3, (room ? 1.2 : 0.4) + livestock / 5) : 0,   // corral con lugar: hay que llenarlo
     builder: Math.min(4, plans / 3),
-    logger: Math.min(3, 0.3 + want('wood', 10) / 8),
+    logger: Math.min(3.5, 0.3 + want('wood', 10 + firewood) / 8),
     miner: Math.min(2, want('stone', 6) / 8 + (v.smithy != null ? want('iron', 8) / 8 : 0)),
-    fisher: grid.fish ? (food < people * 8 ? 1.2 : 0.4) : 0,
-    gatherer: food < people * 4 ? 2 : food < people * 8 ? 1 : 0.3,
+    fisher: grid.fish ? (food < people * 8 ? 1.2 : 0.4) + urg * 0.6 : 0,
+    gatherer: (food < people * 4 ? 2 : food < people * 8 ? 1 : 0.3) + urg * 0.8,
     crafter: v.smithy != null || v.mill != null ? 0.5 : 0,
   };
 }
