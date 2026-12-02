@@ -15,6 +15,7 @@ import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
 import { farmSystem, zoneFarm, FARM } from './world/farm.js';
 import { treeSystem, plantTrees } from './world/trees.js';
+import { housingSystem, canHut } from './world/housing.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES } from './world/build.js';
 import { ranchSystem, penOf } from './world/ranch.js';
 import { countOf } from './entities/inventory.js';
@@ -100,6 +101,7 @@ function simulate() {
   farmSystem(grid, tick);
   treeSystem(grid, tick);
   buildSystem(grid, tick);
+  housingSystem(world, grid, village, tick);
   ranchSystem(world, grid, tick);
   needsSystem(world);
   agingSystem(world);
@@ -226,6 +228,11 @@ function zoneAt(sx, sy) {
 }
 // Cercas, muros y puertas se trazan en línea casilla por casilla (sin saltos al arrastrar rápido).
 function buildAt(sx, sy) {
+  if (tool.build === 4) {                                          // choza: una por clic, en un lugar con espacio
+    const [hx, hy] = tileAt(sx, sy);
+    if (!lastTile && canHut(grid, hx, hy)) placePlan(grid, hx, hy, 4);
+    lastTile = [hx, hy]; return;
+  }
   const [tx, ty] = tileAt(sx, sy), [fx, fy] = lastTile ?? [tx, ty];
   const n = Math.max(Math.abs(tx - fx), Math.abs(ty - fy));
   let px = fx, py = fy;

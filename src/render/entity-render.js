@@ -116,6 +116,16 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
     const at = (dx, dy) => { const j = i + dy * grid.w + dx; return grid.inside(tx + dx, ty + dy) && (WALLISH(grid.built[j]) || WALLISH(grid.plan[j])); };
     const x = cam.x + tx * t, y = cam.y + ty * t;
     ctx.globalAlpha = plan ? 0.45 : 1;
+    if (kind === 4) {                                         // choza en obra: armazón que se llena con la madera entregada
+      const s = PIXEL * cam.z * 1.6, cx = x + t / 2, by = y + t;
+      const k = plan ? grid.planHave[i] / 6 : 1;
+      ctx.globalAlpha = 0.3 + 0.5 * k;
+      ctx.drawImage(structureFrame('hut'), cx - 9 * s, by - 11 * s, 18 * s, 14 * s);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = Math.max(1, cam.z); ctx.setLineDash([4, 3]);
+      ctx.strokeRect(x - t + 1, y - t + 1, 3 * t - 2, 3 * t - 2); ctx.setLineDash([]);
+      continue;
+    }
     if (kind === 1) {                                         // cerca: postes y dos travesaños hacia las vecinas
       const rail = (x2, y2, w2, h2) => { ctx.fillStyle = '#8a5a2b'; ctx.fillRect(x2, y2, w2, h2); };
       for (const ry of [1.2, 3]) {

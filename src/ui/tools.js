@@ -11,6 +11,7 @@ export const TOOLS = [
   { id: 'fence', label: 'Cerca',    color: '#8a5a2b', cat: 'build', build: 1 },
   { id: 'wall',  label: 'Muro',     color: '#8f939c', cat: 'build', build: 2 },
   { id: 'gate',  label: 'Puerta',   color: '#c58b4a', cat: 'build', build: 3 },
+  { id: 'hut',   label: 'Choza',    color: '#d9a441', cat: 'build', build: 4 },
   { id: 'erase', label: 'Derribar', color: '#ff6b6b', cat: 'build', erase: true },
   { id: 'cow',   label: 'Vaca',     color: '#f4f1ea', cat: 'life', spawn: 'cow' },
   { id: 'wolf',  label: 'Lobo',     color: '#8d9299', cat: 'life', spawn: 'wolf' },
@@ -30,7 +31,7 @@ import { iconURL } from './icons.js';
 const art = (t, icons) => icons?.[t.spawn] ?? iconURL(t.id);
 const tile = (t, icons) => `<button class="tile" data-t="${t.id}" aria-pressed="false" title="${t.label}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { terrain: 'raise', build: 'fence', life: null, view: 'view' };
-const TAB_TITLE = { terrain: 'Terreno: moldear el mundo', build: 'Construir: granjas, cercas y muros', life: 'Vida: animales y aldeanos', view: 'Ver: mapa y leyenda' };
+const TAB_TITLE = { terrain: 'Terreno: moldear el mundo', build: 'Construir: granjas, chozas, cercas y muros', life: 'Vida: animales y aldeanos', view: 'Ver: mapa y leyenda' };
 
 // Barra inferior con pestañas: control (mover, pausa, velocidad) a la izquierda y fichas de la pestaña abierta.
 // ui = { onPick(tool), icons, brushValue(), onBrush(v), speeds, speed, onSpeed(s), viewButtons }
