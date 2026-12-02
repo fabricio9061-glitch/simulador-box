@@ -1,3 +1,4 @@
+import { dangerAt } from './danger.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { FARM } from './farm.js';
@@ -115,7 +116,7 @@ export function findResource(grid, item, x, y, tick, maxDist = 45) {
       const ore = res.ore && grid.ore?.[i] === res.ore;              // yacimiento: roca suelta, hierro u oro
       const ok = item === 'wood' ? grid.tree[i] : ore || res.biomes.includes(grid.map.bio[i]);   // madera: solo donde hay un árbol en pie
       if (!ok || grid.usedUntil[i] > tick || grid.built[i] || grid.plan[i]) continue;
-      const d = Math.hypot(tx - x, ty - y) - (ore ? 6 : 0);           // las rocas sueltas quedan a mano: se prefieren
+      const d = Math.hypot(tx - x, ty - y) - (ore ? 6 : 0) + dangerAt(grid, tx, ty, tick);   // las rocas sueltas quedan a mano; donde hubo lobos, mejor no
       if (d < bd) { bd = d; best = i; }
     }
   }

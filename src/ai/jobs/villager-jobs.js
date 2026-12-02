@@ -11,6 +11,7 @@ import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
 import { BOATS, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, dockWater, seaRoute, takeFish } from '../../world/fishing.js';
 import { floatText, burst } from '../../core/fx.js';
 import { childInFire } from '../utility.js';
+import { dangerAt } from '../../world/danger.js';
 import { dropPoint } from '../../world/stockpile.js';
 import { memorialOf } from '../../world/memorial.js';
 import { nameOf } from '../../world/family.js';
@@ -47,10 +48,12 @@ const BERRY_FOOD = FOODS.berries;
 // Arbusto con bayas más cercano a (x, y) que nadie esté cosechando.
 export function findBush(ctx, x, y, maxDist = 40) {
   const { grid } = ctx, reserved = grid.bushReserved ??= new Map();
-  let best = -1, bd = maxDist;
+  let best = -1, bd = Infinity;
   for (const i of grid.bushList) {
     if (grid.berries[i] < 1 || (reserved.has(i) && reserved.get(i) !== ctx.self)) continue;
-    const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y);
+    const r = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y);
+    if (r >= maxDist) continue;
+    const d = r + dangerAt(grid, i % grid.w, (i / grid.w) | 0, ctx.tick);   // evitan las matas donde vieron lobos (si hay otras)
     if (d < bd) { bd = d; best = i; }
   }
   return best;
