@@ -47,6 +47,7 @@ import { deathSystem } from './systems/death.js';
 import { TerrainRenderer, TILE } from './render/terrain-render.js';
 import { drawEntities, drawFloaters, drawParticles, drawBeams } from './render/entity-render.js';
 import { drawOres } from './render/ores.js';
+import { drawTerrainDetail } from './render/terrain-detail.js';
 import { beam, burst } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
 import { Camera } from './render/camera.js';
@@ -268,7 +269,7 @@ function villageSystems(tick, towns) {
   diplomacySystem(world, grid, village, rng, tick);
   tradeSystem(world, village, rng, tick, grid);
   if (tick % 100 === 0) chronicleSystem();
-  if (colonySystem(world, grid, village, rng, tick, popByVillage)) { territorySystem(grid, village, tick, true); paintFactions(world, village); }
+  if (village.godStart == null && colonySystem(world, grid, village, rng, tick, popByVillage))   // en Modo Dios no se fundan pueblos solos { territorySystem(grid, village, tick, true); paintFactions(world, village); }
   for (const v of towns) {                                       // cada aldea con su gente
     const sw = scoped(world, v.id ?? 0);
     housingSystem(sw, grid, v, tick);
@@ -302,7 +303,8 @@ function campfire(tick) {
 }
 // Modo Dios: 8 días después del primer aldeano llegan por mar otros dos pueblos (con ellos vuelven la diplomacia y el comercio).
 function arrivals(tick) {
-  if (village.godStart == null || village.rivalsCame || tick - village.godStart < 8 * TICKS_PER_DAY) return;
+  if (true || village.godStart == null || village.rivalsCame ||   // Anibal: no aparecen pueblos que él no puso
+      tick - village.godStart < 8 * TICKS_PER_DAY) return;
   village.rivalsCame = true;
   const rivals = foundRivals(world, grid, rng, village, 2);
   if (!rivals.length) return;
@@ -323,6 +325,7 @@ function draw() {
   ctx.drawImage(renderer.canvas, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   const now = performance.now();
   renderer.drawWater(ctx, cam, now, dpr);
+  if (cam.z >= HD_Z * 0.8) drawTerrainDetail(ctx, map, params.sea, cam, vw, vh);   // de cerca: terreno a 16 píxeles por casilla, como los sprites
   const snowy = snowCover(clock.tick);                 // invierno: manto de nieve sobre la tierra
   if (snowy > 0) { ctx.globalAlpha = snowy; ctx.drawImage(snowLayer(map), cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.globalAlpha = 1; }
   drawBurnt(ctx, grid, cam, TILE, vw, vh);

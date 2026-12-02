@@ -15,7 +15,20 @@ const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
 const HUT_ART = { 1: 'hut', 2: 'house', 3: 'stonehouse' };
 const TICKS_HALF_DAY = 1200;
 const PLAN_ART = { 4: 'hut', 5: 'barracks', 6: 'mill', 7: 'smithy', 8: 'dock', 9: 'healer' };
-const PIXEL = TILE / 8;     // un píxel del sprite mide 1/8 de casilla: el animal ocupa unas 2 casillas
+const PIXEL = TILE / 8;
+// Copia achicada píxel a píxel (vecino más cercano), para dibujar crías y animales chicos con el mismo tamaño de píxel.
+const shrunk = new WeakMap();
+function pixelScale(src, f) {
+  let byF = shrunk.get(src);
+  if (!byF) shrunk.set(src, byF = new Map());
+  let c = byF.get(f);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = Math.max(1, Math.round(src.width * f)); c.height = Math.max(1, Math.round(src.height * f));
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(src, 0, 0, c.width, c.height);
+    byF.set(f, c);
+  }
+  return c;
+}     // un píxel del sprite mide 1/8 de casilla: el animal ocupa unas 2 casillas
 
 // Dibuja cada animal con su animación: caminar (patas alternan), parpadeo, acostado al dormir, cadáver.
 export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
@@ -54,7 +67,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     if (st?.kind === 'pile') { drawPile(ctx, cam, p, storeOf(w), e === selected); continue; }
     if (st?.kind === 'stash') { drawPile(ctx, cam, p, w.get(e, 'Inventory'), e === selected); continue; }   // modo Dios: lugar de reunión antes del campamento
     if (st?.hall) {                                                           // ayuntamiento: castillo en el centro de la aldea
-      const S = 4.2 * TILE * cam.z / 96, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 1.2) * TILE * cam.z;
+      const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 1.2) * TILE * cam.z;   // misma escala de píxel que todo
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath(); ctx.moveTo(cx - 44 * S, by - 6 * S); ctx.lineTo(cx + 46 * S, by - 6 * S); ctx.lineTo(cx + 56 * S, by + 5 * S); ctx.lineTo(cx - 34 * S, by + 5 * S); ctx.fill();
       ctx.drawImage(outlined(hallFrame(st.color), e === selected ? PICK : INK), cx - 48 * S, by - 92 * S, 96 * S, 96 * S);
@@ -62,7 +75,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       continue;
     }
     if (st?.kind === 'hut' && cam.z >= HD_Z) {                               // casa grande 64x64
-      const S = 3.6 * TILE * cam.z / 64, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.9) * TILE * cam.z;
+      const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.9) * TILE * cam.z;
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath(); ctx.moveTo(cx - 26 * S, by - 4 * S); ctx.lineTo(cx + 28 * S, by - 4 * S); ctx.lineTo(cx + 36 * S, by + 4 * S); ctx.lineTo(cx - 18 * S, by + 4 * S); ctx.fill();
       ctx.drawImage(outlined(houseFrame(st.level ?? 1), e === selected ? PICK : INK), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
@@ -80,11 +93,13 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       if (st.kind === 'camp') drawFire(ctx, p, cx - 4.5 * s, by - 1.2 * s, s * 13 / 32, timeMs, e);
       continue;
     }
+    if (w.get(e, 'Brain')?.inside && e !== selected) continue;              // durmiendo dentro de su casa
     const species = w.get(e, 'Species').id, sex = w.get(e, 'Sex')?.sex ?? 'F';
     const g = w.get(e, 'Genes'), carcass = w.get(e, 'Carcass'), brain = w.get(e, 'Brain'), mover = w.get(e, 'Mover');
     const young = w.has(e, 'Age') && lifeStage(w, e) === 'young';
     const hd = (species === 'human' || hasAnimalHD(species)) && cam.z >= HD_Z;   // de cerca: aldeano 32x32, animales 32x24
-    const scale = PIXEL * cam.z * (g?.size ?? 1) * (young ? 0.65 : 1) * (SPECIES[species].scale ?? 1) * (hd ? 0.5 : 1);
+    // Un píxel del sprite mide siempre lo mismo (1/16 de casilla de cerca): crías y especies chicas se achican en el dibujo, no en el píxel.
+    const shrink = (young ? 0.65 : 1) * (SPECIES[species].scale ?? 1), scale = PIXEL * cam.z * (hd ? 0.5 : 1);
     const phase = (e * 977) % 3000;                                           // cada animal con su propio ritmo
     let pose = 'stand', blink = false, bob = 0, frame = 0;
     if (carcass) pose = 'dead';
@@ -95,10 +110,11 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       pose = f === 0 ? 'stepA' : f === 2 ? 'stepB' : 'stand';
       bob = hd && species === 'human' ? 0 : f % 2 ? 0 : -1; frame = f === 0 ? 1 : f === 2 ? 3 : 0;
     } else blink = (timeMs + phase) % 3200 < 140;                             // parpadeo
-    const img = hd && species !== 'human' ? animalFrame(species, sex, g ?? { color: '#999999' }, pose, blink)
+    const img0 = hd && species !== 'human' ? animalFrame(species, sex, g ?? { color: '#999999' }, pose, blink)
       : hd ? humanHD(p, g, sex, mover, brain, pose, frame, blink, timeMs + phase, grid?.w) : spriteFrame(species, sex, g ?? { color: '#999999' }, pose, blink);
+    const img = shrink === 1 ? img0 : pixelScale(img0, shrink);
     const cx = cam.x + p.x * TILE * cam.z, by = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z;
-    const dw = (hd ? 32 : SPRITE_W) * scale, dh = (hd ? (species === 'human' ? 32 : ANIMAL_H) : SPRITE_H) * scale;
+    const dw = img.width * scale, dh = img.height * scale;
     const u = hd ? scale * 2 : scale, headTop = hd ? by - dh + 3 * scale : by - dh;   // medida para casco y corona
     ctx.fillStyle = 'rgba(0,0,0,0.25)';                                       // sombra, corrida hacia el sureste
     ctx.beginPath(); ctx.ellipse(cx + scale, by + scale * 0.6, dw * 0.38, dh * 0.1, 0, 0, Math.PI * 2); ctx.fill();

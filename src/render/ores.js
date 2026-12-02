@@ -37,7 +37,7 @@ export function drawOres(ctx, grid, cam, now, vw, vh) {
     const tx = i % W, ty = (i / W) | 0, x = cam.x + tx * t, y = cam.y + ty * t;
     if (x < -t || y < -t || x > vw + t || y > vh + t) continue;
     const kind = grid.ore[i], v = hash(tx, ty, seed + 77) > 0.5 ? 1 : 0, ox = (hash(tx, ty, seed + 78) - 0.5) * t * 0.35, oy = (hash(tx, ty, seed + 80) - 0.5) * t * 0.25;
-    const s = base * (0.75 + hash(tx, ty, seed + 81) * 0.3) * (0.7 + 0.3 * grid.oreLeft[i] / (kind === 2 ? 5 : 3));   // se achica al picarla
+    const s = cam.z >= 2 ? TILE * cam.z / 16 : base;                    // de cerca, el mismo tamaño de píxel que los sprites
     const dx = x + t / 2 - 4 * s + ox, dy = y + t - 6.5 * s + oy;
     if (kind > 1) { const ps = s * 0.5; ctx.drawImage(sprite(kind, 1 - v), x + t * 0.08, y + t * 0.62, 8 * ps, 7 * ps); }   // piedrita de la misma veta
     ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(dx + s, dy + 6 * s, 7 * s, s);   // sombra
