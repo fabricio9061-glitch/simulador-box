@@ -29,6 +29,7 @@ import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, bigKind } from './world/build.js';
 import { roadSystem, roadCounts } from './world/roads.js';
 import { townSystem } from './world/town.js';
+import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
 import { foundRivals, allVillages, scoped, territorySystem, paintFactions, FACTIONS, factionOf } from './world/kingdoms.js';
 import { ranchSystem, penOf } from './world/ranch.js';
 import { countOf } from './entities/inventory.js';
@@ -118,10 +119,31 @@ function kingdomsText() {
   const rows = allVillages(village).map(v => {
     const f = factionOf(v), n = popByVillage[v.id ?? 0] ?? 0, mine = (v.id ?? 0) === 0;
     const wall = v.stoneWalls ? 'muralla de piedra' : v.walled ? 'empalizada' : 'sin muralla';
-    return `<dt><span class="swatch" style="background:${f.color}"></span>${f.name}${mine ? ' (vos)' : ''}</dt><dd>${n} hab. · ${v.huts.length} casas · ${wall}${v.leaderName ? ` · líder ${v.leaderName}` : ''}</dd>`;
+    let dip = '';
+    if (!mine) {                                                   // relación con tu reino y órdenes
+      const r = relation(village, v.id), op = Math.round((r.opinion + 1) * 50);
+      const btn = (o, t) => `<button class="dip" data-dip="${o}:${v.id}">${t}</button>`;
+      dip = `<br><span class="rel ${r.state}">${STATES[r.state]}</span> ${bar(op / 100, op >= 60 ? '#5fae3e' : op >= 35 ? '#f2c94c' : '#e05d5d')} `
+        + (r.state === 'war' ? btn('peace', 'Pedir paz') : btn('gift', 'Regalo (10 comida)') + btn('war', 'Guerra'));
+    }
+    return `<dt class="kd"><span class="swatch" style="background:${f.color}"></span>${f.name}${mine ? ' (vos)' : ''}</dt><dd class="kd">${n} hab. · ${v.huts.length} casas · ${wall}${v.leaderName ? ` · líder ${v.leaderName}` : ''}${dip}</dd>`;
   });
   return rows.length > 1 ? rows.join('') : '';
 }
+$('villageInfo').addEventListener('click', ev => {              // órdenes de diplomacia
+  const b = ev.target.closest('[data-dip]');
+  if (!b || !village) return;
+  const [order, id] = b.dataset.dip.split(':');
+  if (order === 'gift') {
+    const inv = world.get(village.storage, 'Inventory');
+    let need = 10;
+    for (const k of ['berries', 'wheat', 'bread', 'meat', 'fish', 'milk']) { const n = Math.min(need, countOf(inv, k)); inv.items[k] -= n; need -= n; }
+    if (need > 0) { toast('No alcanza la comida del almacén para un regalo'); return; }
+  }
+  const msg = playerOrder(village, +id, order, clock.tick);
+  if (msg) { toast(msg, 3500); (village.log ??= []).push({ day: clock.day, text: msg }); }
+  showStats();
+});
 function leaderText() {
   if (!village) return '';
   const l = village.leader, ap = Math.round((village.approval ?? 0.6) * 100);
@@ -173,6 +195,7 @@ function simulate() {
   buildSystem(grid, tick);
   territorySystem(grid, village, tick);
   if (tick % 600 === 0) paintFactions(world, village);
+  diplomacySystem(world, grid, village, rng, tick);
   for (const v of towns) {                                       // cada aldea con su gente
     const sw = scoped(world, v.id ?? 0);
     housingSystem(sw, grid, v, tick);

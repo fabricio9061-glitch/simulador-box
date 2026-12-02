@@ -1,0 +1,104 @@
+import { TICKS_PER_DAY } from '../core/time.js';
+import { allVillages, factionOf } from './kingdoms.js';
+import { temperOf } from './society.js';
+
+// Diplomacia entre reinos. Cada aldea guarda su relación con las demás: opinión de -1 a 1 y estado
+// (aliado, neutral o guerra). La opinión baja cuando los territorios se tocan y con líderes tiranos,
+// sube con líderes generosos y con el cansancio de una guerra larga. Con la opinión muy baja declaran la guerra;
+// cuando se calma, firman la paz; muy alta, se alían. El jugador también puede declarar la guerra o pedir la paz.
+export const STATES = { ally: 'aliados', neutral: 'neutrales', war: 'en guerra' };
+const STEP = TICKS_PER_DAY / 2;
+
+function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); if (v.log.length > 30) v.log.shift(); }
+export const relation = (a, bId) => ((a.relations ??= {})[bId] ??= { opinion: 0, state: 'neutral', since: 0 });
+export const atWar = (a, bId) => a && bId !== (a.id ?? 0) && a.relations?.[bId]?.state === 'war';
+export const enemiesOf = v => Object.entries(v?.relations ?? {}).filter(([, r]) => r.state === 'war').map(([k]) => +k);
+
+// Cambia el estado de los dos lados a la vez y lo anuncia en las dos aldeas.
+export function setState(root, a, b, state, tick) {
+  const ra = relation(a, b.id ?? 0), rb = relation(b, a.id ?? 0);
+  if (ra.state === state) return false;
+  const prev = ra.state;
+  ra.state = rb.state = state; ra.since = rb.since = tick;
+  const A = factionOf(a).name, B = factionOf(b).name;
+  const text = state === 'war' ? `${A} y ${B} están en guerra` : state === 'ally' ? `${A} y ${B} firmaron una alianza`
+    : prev === 'war' ? `${A} y ${B} firmaron la paz` : `${A} y ${B} rompieron su alianza`;
+  log(a, tick, text); log(b, tick, text);
+  if (state !== 'war') { a.raid = a.raid?.target === (b.id ?? 0) ? null : a.raid; b.raid = b.raid?.target === (a.id ?? 0) ? null : b.raid; }
+  return true;
+}
+
+// Cuántas casillas de borde comparten dos territorios (roces de frontera).
+function contact(grid, aId, bId) {
+  const t = grid.terr, W = grid.w;
+  if (!t) return 0;
+  let n = 0;
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] !== aId) continue;
+    const x = i % W;
+    if ((x + 1 < W && t[i + 1] === bId) || (i + W < t.length && t[i + W] === bId) || (x > 0 && t[i - 1] === bId) || (i >= W && t[i - W] === bId)) n++;
+  }
+  return n;
+}
+
+export function diplomacySystem(w, grid, root, rng, tick) {
+  if (!root || tick % STEP) return;
+  const towns = allVillages(root);
+  for (let i = 0; i < towns.length; i++) for (let j = i + 1; j < towns.length; j++) {
+    const a = towns[i], b = towns[j], ra = relation(a, b.id ?? 0), rb = relation(b, a.id ?? 0);
+    if (ra.opinion === 0 && !ra.seeded) { ra.opinion = rb.opinion = (rng() - 0.5) * 0.4; ra.seeded = rb.seeded = true; }
+    let d = -ra.opinion * 0.05 + (rng() - 0.5) * 0.06;
+    const touch = contact(grid, a.id ?? 0, b.id ?? 0);
+    if (touch) d -= 0.004 * Math.min(30, touch);
+    for (const v of [a, b]) {
+      if (v.leader == null || !w.has(v.leader, 'Person')) continue;
+      const t = temperOf(w, v.leader);
+      d += t === 'tirano' ? -0.03 : t === 'generoso' ? 0.02 : 0;
+    }
+    const dist = Math.hypot(a.center[0] - b.center[0], a.center[1] - b.center[1]);
+    if (ra.state !== 'war' && rng() < Math.max(0.03, 0.25 - dist / 300)) {          // incidentes: robos de leña, peleas entre vecinos
+      d -= 0.12 + rng() * 0.12;
+      if (rng() < 0.5) { const t = `Incidente en la frontera entre ${factionOf(a).name} y ${factionOf(b).name}`; log(a, tick, t); log(b, tick, t); }
+    }
+    if (ra.state === 'war') d += 0.025 + 0.01 * Math.min(4, (tick - ra.since) / TICKS_PER_DAY);   // cansancio de guerra
+    if (ra.state === 'ally') d += 0.01;
+    ra.opinion = rb.opinion = Math.max(-1, Math.min(1, ra.opinion + d));
+    const age = tick - ra.since;
+    if (ra.state === 'neutral' && ra.opinion < -0.6) setState(root, a, b, 'war', tick);
+    else if (ra.state === 'war' && ra.opinion > -0.15 && age > 3 * TICKS_PER_DAY) setState(root, a, b, 'neutral', tick);
+    else if (ra.state === 'neutral' && ra.opinion > 0.55) setState(root, a, b, 'ally', tick);
+    else if (ra.state === 'ally' && ra.opinion < 0.2) setState(root, a, b, 'neutral', tick);
+  }
+  // En guerra, una vez por día el líder manda a sus soldados a saquear al enemigo.
+  if (tick % TICKS_PER_DAY) return;
+  for (const v of towns) {
+    const foes = enemiesOf(v);
+    if (!foes.length || (v.raid && v.raid.until > tick)) continue;
+    let soldiers = 0;
+    for (const e of w.query('Soldier', 'Health', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (v.id ?? 0)) soldiers++;
+    if (soldiers < 2) continue;
+    const target = foes[Math.floor(rng() * foes.length)], tv = towns.find(x => (x.id ?? 0) === target);
+    if (!tv) continue;
+    v.raid = { target, until: tick + TICKS_PER_DAY };
+    log(v, tick, `El líder mandó a ${soldiers} soldados a atacar ${factionOf(tv).name}`);
+  }
+}
+
+// Ordenes del jugador desde el Resumen.
+export function playerOrder(root, otherId, order, tick) {
+  const b = allVillages(root).find(v => (v.id ?? 0) === otherId);
+  if (!b || b === root) return null;
+  const r = relation(root, otherId);
+  if (order === 'war') { setState(root, root, b, 'war', tick); r.opinion = relation(b, 0).opinion = Math.min(r.opinion, -0.6); return `Declaraste la guerra a ${factionOf(b).name}`; }
+  if (order === 'peace') {
+    if (r.state !== 'war') return null;
+    if (r.opinion < -0.45) return `${factionOf(b).name} rechazó la paz: todavía está muy enojado`;
+    r.opinion = relation(b, 0).opinion = Math.max(r.opinion, -0.1);
+    setState(root, root, b, 'neutral', tick); return `Firmaste la paz con ${factionOf(b).name}`;
+  }
+  if (order === 'gift') {                                         // regalo: 10 de comida del almacén mejora la relación
+    r.opinion = relation(b, 0).opinion = Math.min(1, r.opinion + 0.2);
+    return `Enviaste un regalo a ${factionOf(b).name}`;
+  }
+  return null;
+}

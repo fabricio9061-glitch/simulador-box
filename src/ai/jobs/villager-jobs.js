@@ -15,6 +15,7 @@ import { memorialOf } from '../../world/memorial.js';
 import { nameOf } from '../../world/family.js';
 import { patientFor, DISEASES } from '../../world/disease.js';
 import { BREAKS, ate, moodOf } from '../../world/stress.js';
+import { factionOf } from '../../world/kingdoms.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
 const ITEM_COLOR = { wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c' };
 const ONE = { axe: 'hacha', pick: 'pico', egg: 'huevo' };
@@ -612,17 +613,21 @@ export const VILLAGER_JOBS = {
       const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), [cx, cy] = ctx.village.center;
       if (Math.hypot(q.x - cx, q.y - cy) > GUARD_RADIUS + 6) return 'DONE';     // se alejó de la aldea: no lo persigue
       if (w.get(t, 'Brain')?.job?.type === 'Flee') { job.label = 'Ahuyentó a un lobo'; return 'DONE'; }   // huye herido: misión cumplida
-      job.label = `Peleando contra ${w.get(t, 'Sex')?.sex === 'F' ? 'una' : 'un'} ${displayName(w, t).toLowerCase()}`;
+      job.label = w.has(t, 'Person') ? `Peleando contra ${nameOf(w, t)}, del reino enemigo` : `Peleando contra ${w.get(t, 'Sex')?.sex === 'F' ? 'una' : 'un'} ${displayName(w, t).toLowerCase()}`;
       if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1) {
         mover.path.length = 0; mover.run = false;
         w.get(t, 'Mover').path.length = 0;                          // el lobo se planta a pelear
         if (tick >= job.nextHit) {
           job.nextHit = tick + 12;
           const h = w.get(t, 'Health');
-          h.hp -= attackOf(s); h.cause = 'soldados';
+          const civil = w.has(t, 'Person') && !w.has(t, 'Soldier');
+          h.hp -= civil ? Math.min(attackOf(s), Math.max(0, h.hp - h.max * 0.3)) : attackOf(s); h.cause = 'soldados';   // a un civil lo echa, no lo mata
+          if (civil && h.hp <= h.max * 0.3 + 0.01) { job.label = `Echó a ${nameOf(w, t)}`; return 'DONE'; }
           s.xp += 1;
-          const bite = SPECIES[w.get(t, 'Species').id].attack * (w.get(t, 'Genes')?.size ?? 1) * 0.6 * (1 - defenseOf(s));
-          const me = w.get(e, 'Health'); me.hp -= bite; me.cause = 'lobo';
+          const foe = w.get(t, 'Soldier'), human = w.has(t, 'Person');
+          const bite = (human ? (foe ? attackOf(foe) : 4) : SPECIES[w.get(t, 'Species').id].attack * (w.get(t, 'Genes')?.size ?? 1)) * 0.6 * (1 - defenseOf(s));
+          const me = w.get(e, 'Health'); me.hp -= bite; me.cause = human ? 'guerra' : 'lobo';
+          if (human) h.cause = 'guerra';
           if (h.hp <= 0) { s.kills++; s.xp += 10; return 'DONE'; }
         }
         return 'RUNNING';
@@ -824,6 +829,64 @@ export const VILLAGER_JOBS = {
       }
       mover.run = true;
       return 'RUNNING';
+    },
+    end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
+  },
+
+  // Saqueo: los soldados marchan al almacén enemigo, pelean con quien les salga al paso y vuelven con comida.
+  Raid: {
+    label: 'Marchando a la guerra',
+    start(ctx, e, job) {
+      const { w, village } = ctx, tv = ctx.byId?.[village?.raid?.target];
+      if (!tv || tv.storage == null || !w.has(tv.storage, 'Position')) { job.ok = false; return; }
+      job.tv = tv; job.phase = 'go'; job.next = 0; job.repath = 0;
+      job.label = `Marchando a atacar ${factionOf(tv).name}`;
+      job.ok = goTo(ctx, e, ...posOf(w, tv.storage), { adjacent: true, maxNodes: 12000 });
+      w.get(e, 'Mover').run = false;
+    },
+    step(ctx, e, job) {
+      const { w, tick, village } = ctx, s = w.get(e, 'Soldier'), mover = w.get(e, 'Mover');
+      if (!job.ok || !s) return 'FAIL';
+      if (!village.raid || village.raid.until < tick) return 'DONE';
+      const p = w.get(e, 'Position'), enemy = job.tv.id ?? 0;
+      let foe = null, fd = 2.2;                                    // enemigo al alcance: pelea
+      for (const o of w.query('Person', 'Health', 'Home')) {
+        if ((w.get(o, 'Home').village ?? 0) !== enemy) continue;
+        const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+        if (d < fd && (w.has(o, 'Soldier') || w.get(o, 'Health').hp > w.get(o, 'Health').max * 0.3)) { fd = d; foe = o; }
+      }
+      if (foe != null) {
+        job.label = `Peleando contra ${nameOf(w, foe)}`;
+        if (tick >= job.next) {
+          job.next = tick + 14;
+          const h = w.get(foe, 'Health'), fs = w.get(foe, 'Soldier');
+          h.hp -= fs ? attackOf(s) : Math.min(attackOf(s), Math.max(0, h.hp - h.max * 0.25)); h.cause = 'guerra';   // a los civiles los deja malheridos
+          if (fs) { const me = w.get(e, 'Health'); me.hp -= attackOf(fs) * 0.6 * (1 - defenseOf(s)); me.cause = 'guerra'; }
+          s.xp += 1;
+          if (h.hp <= 0) { s.kills++; s.xp += 10; floatText(...posF(w, foe), '¡Caído!', '#ff8a7a'); }
+          burst(p.x, p.y - 0.4, 'dust', ctx.rng);
+        }
+        if (w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.3) { village.raid = null; return 'DONE'; }   // herido: se retira
+        return 'RUNNING';
+      }
+      if (job.phase === 'go') {
+        mover.run = true;
+        if (!arrived(ctx, e)) return 'RUNNING';
+        const inv = w.get(e, 'Inventory'), st = w.get(job.tv.storage, 'Inventory');      // saqueo
+        let got = 0;
+        for (const k of ['bread', 'meat', 'fish', 'wheat', 'berries']) { const n = take(st, k, Math.min(countOf(st, k), (inv.cap ?? 8) - total(inv))); put(inv, k, n); got += n; }
+        if (got) {
+          floatText(p.x, p.y - 1, `¡Saqueo! +${got}`, '#f2c94c');
+          if (!job.tv.sackedAt || job.tv.sackedAt < tick - 600) {
+            job.tv.sackedAt = tick;
+            for (const v of [village, job.tv]) (v.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: `Soldados de ${factionOf(village).name} saquearon el almacén de ${factionOf(job.tv).name}` });
+          }
+        }
+        job.phase = 'back'; job.label = 'Volviendo con el botín';
+        job.ok = goTo(ctx, e, ...posOf(w, w.get(e, 'Home').storage), { adjacent: true, maxNodes: 12000 });
+        return 'RUNNING';
+      }
+      return arrived(ctx, e) ? 'DONE' : 'RUNNING';
     },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
   },

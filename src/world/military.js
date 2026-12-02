@@ -3,6 +3,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan } from './build.js';
 import { hutSite } from './housing.js';
 import { nameOf } from './family.js';
+import { atWar, enemiesOf } from './diplomacy.js';
 
 // Ejército de la aldea: el líder alista soldados cuando hay lobos cerca o la aldea crece,
 // manda levantar un cuartel, y los soldados entrenan, se arman, patrullan y defienden.
@@ -28,6 +29,16 @@ export function hostilesNear(w, village, tick = 0) {
     const p = w.get(e, 'Position');
     if (Math.hypot(p.x - cx, p.y - cy) < GUARD_RADIUS) list.push(e);
   }
+  if (village.relations) {                                       // en guerra: los enemigos que se meten en la aldea
+    const real = w.real ?? w;
+    for (const e of real.query('Person', 'Health', 'Position', 'Home')) {
+      if (!atWar(village, real.get(e, 'Home').village ?? 0)) continue;
+      const h = real.get(e, 'Health');
+      if (!real.has(e, 'Soldier') && h.hp < h.max * 0.35) continue;      // un civil malherido ya no es amenaza
+      const p = real.get(e, 'Position');
+      if (Math.hypot(p.x - cx, p.y - cy) < GUARD_RADIUS + 4) list.push(e);
+    }
+  }
   Object.defineProperty(village, '_hostiles', { value: { w, tick, list }, writable: true, enumerable: false, configurable: true });   // no se guarda
   return list;
 }
@@ -52,8 +63,8 @@ export function militarySystem(w, grid, village, tick) {
   if (threat) village.threatUntil = tick + 2 * TICKS_PER_DAY;          // recuerda que hubo lobos
   const adults = [...w.query('Person', 'Health', 'Home')].filter(e => lifeStage(w, e) !== 'young');
   const soldiers = adults.filter(e => w.has(e, 'Soldier'));
-  const alert = (village.threatUntil ?? 0) > tick;
-  const want = adults.length < 5 ? 0 : Math.max(alert ? 2 : 0, Math.floor(adults.length / 5));
+  const war = enemiesOf(village).length > 0, alert = (village.threatUntil ?? 0) > tick || war;
+  const want = adults.length < (war ? 3 : 5) ? 0 : Math.max(alert ? 2 : 0, Math.floor(adults.length / (war ? 3 : 5)));   // en guerra se alistan más
   if (soldiers.length < want) {                                          // alistar al más sano, que no sea el líder ni esté embarazada
     const pick = adults.filter(e => !w.has(e, 'Soldier') && !w.has(e, 'Leader') && !w.has(e, 'Pregnancy'))
       .sort((a, b) => w.get(b, 'Health').hp - w.get(a, 'Health').hp || w.get(a, 'Age').ticks - w.get(b, 'Age').ticks)[0];

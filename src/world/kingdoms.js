@@ -22,6 +22,7 @@ export function scoped(w, vid) {
   if (!s) {
     s = Object.create(w);
     s.create = () => w.create();
+    s.real = w;
     s.query = function* (...names) {
       const H = w.stores.get('Home');
       for (const e of w.query(...names)) { const h = H?.get(e); if (!h || (h.village ?? 0) === vid) yield e; }
