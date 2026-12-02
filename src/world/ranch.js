@@ -1,5 +1,5 @@
 import { TICKS_PER_DAY } from '../core/time.js';
-import { BUILD } from './build.js';
+import { BUILD, placePlan } from './build.js';
 import { lifeStage } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
 import { layEgg } from '../systems/reproduction.js';
@@ -95,7 +95,7 @@ export function ranchSystem(w, grid, tick) {
     if (penOf(grid, w.get(egg, 'Position')) < 0) continue;
     if (!g.fertile || chickens >= KEEP_CHICKENS) eggs.push(egg);
   }
-  grid.ranch = { hungry, milkable, shearable, eggs, chickens, cull, room: grid.pens.some(p => p.cows < p.cap) };
+  grid.ranch = { hungry, milkable, shearable, eggs, chickens, cull, room: grid.pens.some(p => p.cows < p.cap), count: grid.pens.reduce((a, p) => a + p.cows, 0) };
 }
 
 // Corral con lugar libre más cercano a (x, y).
@@ -107,4 +107,34 @@ export function penWithRoom(grid, x, y) {
     if (d < bd) { bd = d; best = pen; }
   }
   return best;
+}
+
+// La aldea traza sola un corral (cerca con una puerta) cuando ya tiene gente para cuidarlo, y otro más cuando se llena.
+// El sitio: un rectángulo libre de 7x6 casillas cerca del pueblo, con la puerta mirando al centro.
+export function planPens(w, grid, village, tick, adults) {
+  if (tick % 300 || village.auto === false || !village.center || adults < 4 || (village.huts?.length ?? 0) < 2) return null;
+  const vid = village.id ?? 0, [cx, cy] = village.center;
+  if (grid.planList.some(i => (grid.plan[i] === BUILD.FENCE || grid.plan[i] === BUILD.GATE) && grid.planOwner[i] === vid)) return null;   // ya hay uno en obra
+  const mine = grid.pens.filter(p => Math.hypot(p.gate % grid.w - cx, ((p.gate / grid.w) | 0) - cy) < 40);
+  const want = 1 + (adults >= 14 ? 1 : 0) + (adults >= 26 ? 1 : 0);
+  if (mine.length >= want || (mine.length && mine.some(p => p.cows < p.cap))) return null;   // el que hay todavía tiene lugar
+  const W = 7, H = 6;
+  const free = (x, y) => {
+    if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) return false;
+    const i = y * grid.w + x;
+    return !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === 0 && !grid.road?.[i];
+  };
+  for (let r = 8; r <= 26; r += 2) for (let k = 0; k < 24; k++) {
+    const a = k / 24 * Math.PI * 2 + r, ox = Math.round(cx + Math.cos(a) * r - W / 2), oy = Math.round(cy + Math.sin(a) * r - H / 2);
+    let ok = true;
+    for (let y = oy - 1; y <= oy + H && ok; y++) for (let x = ox - 1; x <= ox + W && ok; x++) if (!free(x, y)) ok = false;   // con una casilla de aire alrededor
+    if (!ok) continue;
+    const gx = cx < ox ? ox : cx > ox + W - 1 ? ox + W - 1 : ox + (W >> 1), gy = gx === ox || gx === ox + W - 1 ? oy + (H >> 1) : cy < oy ? oy : oy + H - 1;
+    for (let y = oy; y < oy + H; y++) for (let x = ox; x < ox + W; x++) {
+      if (x !== ox && x !== ox + W - 1 && y !== oy && y !== oy + H - 1) continue;      // solo el borde
+      placePlan(grid, x, y, x === gx && y === gy ? BUILD.GATE : BUILD.FENCE, vid);
+    }
+    return 'La aldea trazó un corral para criar animales';
+  }
+  return null;
 }

@@ -45,7 +45,7 @@ export function foundRivals(w, grid, rng, village, count = 2) {
 }
 
 // Territorio: cada aldea domina un radio que crece con sus viviendas; donde se pisan, gana la más cercana (relativo al radio).
-export const territoryRadius = v => Math.min(24, 10 + (v.huts?.length ?? 0) * 1.5);
+export const territoryRadius = v => Math.min(48, 10 + (v.huts?.length ?? 0) * 2);   // crece con cada vivienda
 export function territorySystem(grid, village, tick, force = false) {
   if (!force && tick % 600) return;
   const W = grid.w, n = W * grid.h;

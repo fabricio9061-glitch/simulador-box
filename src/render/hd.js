@@ -162,11 +162,11 @@ export function houseFrame(level) {
   });
 }
 
-// ---- ayuntamiento (96x96): castillo de piedra crema con dos torres de techo rojo, portón y estandarte ----
+// ---- ayuntamiento (96x96): castillo de piedra gris con dos torres de techo rojo, portón y estandarte ----
 export function hallFrame(color = '#e0843a') {
   return memo(`HALL|${color}`, () => {
     const c = cv(96, 96), [, R] = painter(c);
-    const wall = '#efe2c4', wallD = '#d8c69e', line = '#b9a57c', roof = '#ea8a3c', roofD = '#a4521f', ink = '#3a2616';
+    const wall = '#a9aeb6', wallD = '#8e939c', line = '#7c818a', roof = '#b8602a', roofD = '#7e3e18', ink = '#3a2616';   // piedra gris y tejas de barro
     R(14, 40, 68, 48, wall);                                                     // cuerpo central
     for (let j = 46; j < 88; j += 6) R(14, j, 68, 1, line);
     R(14, 80, 68, 8, '#9ea3ad'); for (let i = 14; i < 82; i += 7) R(i, 80, 1, 8, '#6e737c');
@@ -204,3 +204,79 @@ export function fireFrame(f) {
     return c;
   });
 }
+
+// ---- edificios de la aldea (64x64, misma escala que las casas): cuartel, herrería, molino, sanación, almacén ----
+const roofRows = (R, x0, y0, rows, w0, grow, cols, cx = 32) => {
+  for (let j = 0; j < rows; j++) { const w = w0 + j * grow; R(cx - w / 2, y0 + j, w, 1, j % 4 === 3 ? cols[1] : cols[0]); }
+};
+const stoneBase = (R, x, y, w, h) => {
+  R(x, y, w, h, '#8e939c');
+  for (let j = y; j < y + h; j += 3) for (let i = x + ((j - y) / 3 % 2 ? 2 : 0); i < x + w; i += 5) R(i, j, 1, 3, '#6e737c');
+  for (let j = y + 2; j < y + h; j += 3) R(x, j, w, 1, '#767b84');
+};
+export function buildingFrame(kind, color = '#d23a4a') {
+  return memo(`B|${kind}|${color}`, () => {
+    const c = cv(64, 64), [, R] = painter(c);
+    const ink = '#3a2616', wood = '#9a6a3a', woodD = '#6e4826', woodL = '#b07a44', glow = '#f2d27a';
+    if (kind === 'barracks') {                                                // cuartel: galpón largo de troncos, techo de pizarra, escudos y estandarte
+      stoneBase(R, 4, 48, 56, 10);
+      R(4, 30, 56, 18, wood); for (let j = 32; j < 48; j += 4) R(4, j, 56, 1, woodD);
+      R(4, 30, 3, 18, woodD); R(57, 30, 3, 18, woodD);
+      R(26, 38, 12, 20, ink); R(27, 39, 10, 19, '#5e3d22'); R(32, 39, 1, 19, ink);
+      for (const sx of [10, 44]) { R(sx, 35, 9, 9, ink); R(sx + 1, 36, 7, 7, color); R(sx + 3, 37, 3, 5, '#f2c94c'); R(sx + 1, 43, 7, 1, hexMix(color, '#000000', 0.4)); }
+      roofRows(R, 0, 14, 16, 30, 2, ['#5a6478', '#3e4556']); R(1, 29, 62, 3, '#3e4556');
+      R(14, 14, 36, 1, '#7a849a');
+      R(56, 4, 2, 26, '#5e3d22'); R(46, 4, 10, 7, color); R(46, 11, 10, 1, hexMix(color, '#000000', 0.35));   // banderín
+      R(62 - 2, 44, 2, 14, woodD); for (const k of [0, 1, 2]) R(58 - k * 3, 40 - k, 1, 18, '#c0c6d0');          // lanzas apoyadas
+      R(2, 58, 60, 3, '#5f636b');
+    } else if (kind === 'smithy') {                                           // herrería: piedra, frente abierto con yunque y fragua encendida
+      stoneBase(R, 6, 28, 52, 30);
+      R(6, 28, 52, 2, '#6e737c');
+      R(14, 38, 26, 20, '#2a2220');                                            // hueco del taller
+      R(15, 47, 10, 11, '#6e3a26'); R(17, 49, 6, 4, '#f2a65a'); R(18, 50, 4, 2, '#fff0a0');   // fragua con brasas
+      R(29, 50, 9, 3, '#4a4f58'); R(31, 53, 5, 5, '#3a3d44'); R(28, 50, 2, 2, '#4a4f58');  // yunque
+      R(12, 36, 30, 3, woodD);                                                 // dintel
+      R(44, 40, 9, 8, ink); R(45, 41, 7, 6, glow); R(48, 41, 1, 6, ink);
+      roofRows(R, 0, 12, 16, 28, 2.4, ['#4e5560', '#363b44']); R(2, 27, 60, 3, '#363b44');
+      R(44, 2, 8, 18, '#7a7f88'); R(44, 2, 8, 2, '#3a3d44'); R(45, 0, 2, 2, 'rgba(120,120,130,0.6)'); R(48, 0, 3, 1, 'rgba(120,120,130,0.5)');
+      R(4, 58, 56, 3, '#5f636b');
+    } else if (kind === 'mill') {                                             // molino: torre de piedra, techo cónico y cuatro aspas de lona
+      stoneBase(R, 20, 26, 24, 32); R(20, 26, 3, 32, '#a4a9b2'); R(41, 26, 3, 32, '#6e737c');
+      R(28, 44, 8, 14, ink); R(29, 45, 6, 13, '#5e3d22'); R(29, 34, 6, 6, ink); R(30, 35, 4, 4, glow);
+      roofRows(R, 0, 10, 16, 4, 1.8, ['#a85a24', '#7e3e18']); R(18, 25, 28, 2, '#7e3e18');
+      R(31, 15, 2, 2, ink);
+      const blade = (dx, dy) => { for (let k = 2; k < 20; k++) { const x = 32 + dx * k, y = 16 + dy * k; R(x, y, 1, 1, woodD); if (k > 5) R(x + (dy ? 1 : 0) * (dx === dy ? 1 : -1), y + (dx ? 1 : 0), 2, 2, '#efe2c4'); } };
+      blade(1, 1); blade(-1, -1); blade(1, -1); blade(-1, 1);
+      R(6, 52, 8, 6, '#c9a55a'); R(7, 50, 6, 2, '#b8923a'); R(50, 52, 8, 6, '#c9a55a'); R(51, 50, 6, 2, '#b8923a');   // bolsas de harina
+      R(4, 58, 56, 3, '#5f636b');
+    } else if (kind === 'healer') {                                           // casa de sanación: madera clara, techo verde musgo, huerto de hierbas y cartel
+      R(10, 32, 44, 26, '#c8a06a'); for (let j = 34; j < 58; j += 5) R(10, j, 44, 1, '#a8804e');
+      R(10, 32, 3, 26, '#a8804e'); R(51, 32, 3, 26, '#a8804e');
+      R(28, 42, 9, 16, ink); R(29, 43, 7, 15, '#5e3d22');
+      R(15, 39, 9, 8, ink); R(16, 40, 7, 6, glow); R(42, 39, 8, 8, ink); R(43, 40, 6, 6, glow);
+      roofRows(R, 0, 12, 20, 12, 2.6, ['#5e8a46', '#3e6a2e']); R(6, 31, 52, 3, '#3e6a2e');
+      R(26, 20, 12, 8, '#efe2c4'); R(31, 21, 2, 6, '#d23a4a'); R(29, 23, 6, 2, '#d23a4a');      // cartel con cruz
+      for (const hx of [2, 6, 54, 58]) { R(hx, 54, 3, 4, '#3e7a2e'); R(hx, 53, 1, 1, hx % 4 ? '#c890e0' : '#f2d27a'); R(hx + 2, 52, 1, 1, '#8fd45f'); }   // hierbas
+      R(4, 58, 56, 3, '#6e5a3a');
+    } else if (kind === 'storage') {                                          // almacén: granero de tablas rojizas, portón en cruz, cajones y bolsas
+      R(8, 30, 48, 28, '#9c4a32'); for (let i = 10; i < 56; i += 4) R(i, 30, 1, 28, '#7a3624');
+      R(22, 38, 20, 20, '#efe2c4'); R(24, 40, 16, 18, '#7a3624');
+      for (let k = 0; k < 16; k++) { R(24 + k, 40 + k, 1, 1, '#efe2c4'); R(39 - k, 40 + k, 1, 1, '#efe2c4'); }
+      roofRows(R, 0, 10, 20, 10, 2.6, ['#6b4221', '#4a3020']); R(4, 29, 56, 3, '#4a3020');
+      R(29, 18, 6, 6, '#efe2c4'); R(30, 19, 4, 4, ink);
+      R(2, 48, 9, 10, woodL); R(2, 48, 9, 1, woodD); R(2, 52, 9, 1, woodD); R(53, 50, 8, 8, '#c9a55a'); R(54, 48, 6, 2, '#b8923a');
+      R(4, 58, 56, 3, '#6e5a3a');
+    }
+    return c;
+  });
+}
+// Muelle visto desde arriba (32x32 = 2 casillas): tablones sobre pilotes.
+export const dockFrame = () => memo('DOCK', () => {
+  const c = cv(32, 32), [, R] = painter(c);
+  R(3, 2, 26, 30, 'rgba(20,40,60,0.35)');
+  for (let j = 2; j < 30; j += 4) { R(4, j, 24, 3, '#a8743f'); R(4, j + 3, 24, 1, '#6b4221'); R(4, j, 24, 1, '#c58b4a'); }
+  for (const [x, y] of [[2, 3], [27, 3], [2, 15], [27, 15], [2, 27], [27, 27]]) { R(x, y, 3, 4, '#4a3020'); R(x, y, 3, 1, '#7a5230'); }
+  R(12, 10, 2, 1, '#3a2616'); R(19, 22, 2, 1, '#3a2616');
+  R(6, 26, 4, 3, '#8a5a2b'); R(6, 25, 4, 1, '#b07a44');                     // barril
+  return c;
+});

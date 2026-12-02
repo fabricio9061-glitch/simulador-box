@@ -16,7 +16,7 @@ export function canBreed(w, e, tick) {
   if (h.hp < h.max * 0.7 || n.hunger < 0.6 || n.energy < 0.3) return false;
   if ((w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
   if (crowded(w, e)) return false;
-  if (population(w, w.get(e, 'Species').id, tick) >= popCap(sp0(w, e))) return false;   // tope de la isla
+  if (!w.has(e, 'Livestock') && wildCount(w, w.get(e, 'Species').id, tick) >= popCap(sp0(w, e))) return false;   // el ganado del corral no cuenta para el tope salvaje   // tope de la isla
   if (w.has(e, 'Person') && !roomForBaby(w, e, tick)) return false;      // aldeanos: sin casa ni cama libre, no hay bebé
   const sp = SPECIES[w.get(e, 'Species').id];
   return !sp.preyNeeded || preyAround(w, e, 25) >= sp.preyNeeded;   // los depredadores no crían si escasea la presa
@@ -40,6 +40,15 @@ export function roomForBaby(w, e, tick) {
 const sp0 = (w, e) => SPECIES[w.get(e, 'Species').id];
 // Cuántos vivos hay de cada especie (se cuenta una vez por tick).
 let popCache = { tick: -1, w: null, n: {} };
+let wildCache = { tick: -1, w: null, n: {} };
+export function wildCount(w, id, tick) {
+  if (wildCache.tick !== tick || wildCache.w !== w) {
+    const n = {};
+    for (const e of w.query('Species', 'Health')) if (!w.has(e, 'Livestock')) { const s = w.get(e, 'Species').id; n[s] = (n[s] ?? 0) + 1; }
+    wildCache = { tick, w, n };
+  }
+  return wildCache.n[id] ?? 0;
+}
 export function population(w, id, tick) {
   if (popCache.tick !== tick || popCache.w !== w) {
     const n = {};
@@ -100,7 +109,7 @@ export function hatchSystem(ctx, stats) {
     const g = w.get(egg, 'Egg');
     if (!g.fertile) { if (tick - g.laidAt > 4 * TICKS_PER_DAY) w.destroy(egg); continue; }     // se echa a perder
     if (tick < g.hatchAt) continue;
-    if (!g.penned && population(w, g.species, tick) + (born[g.species] ?? 0) >= popCap(SPECIES[g.species])) { w.destroy(egg); continue; }   // isla llena: no nace
+    if (!g.penned && wildCount(w, g.species, tick) + (born[g.species] ?? 0) >= popCap(SPECIES[g.species])) { w.destroy(egg); continue; }   // isla llena: no nace
     born[g.species] = (born[g.species] ?? 0) + 1;
     const p = w.get(egg, 'Position');
     const chick = spawnAnimal(w, rng, g.species, Math.floor(p.x), Math.floor(p.y), { ageFrac: 0, genes: g.genes, mother: w.has(g.mother, 'Health') ? g.mother : null });
@@ -122,7 +131,7 @@ export function reproductionSystem(ctx, stats) {
     const id = w.get(mom, 'Species').id, sp = SPECIES[id], p = w.get(mom, 'Position');
     let n = sp.litter[0] + Math.floor(rng() * (sp.litter[1] - sp.litter[0] + 1));
     if (rng() < sp.twinChance) n++;
-    if (!w.has(mom, 'Livestock') && sp.maxPop) n = Math.min(n, Math.max(0, popCap(sp) - population(w, id, tick) - (bornNow[id] ?? 0)));   // sin pasarse del tope
+    if (!w.has(mom, 'Livestock') && sp.maxPop) n = Math.min(n, Math.max(0, popCap(sp) - wildCount(w, id, tick) - (bornNow[id] ?? 0)));   // sin pasarse del tope
     bornNow[id] = (bornNow[id] ?? 0) + n;
     if (sp.eggs) {                                                           // las aves ponen huevos fecundados en un nido
       for (let i = 0; i < n; i++) layEgg(w, mom, tick, true, inherit(w.get(mom, 'Genes'), preg.father, sp, rng), preg.fatherId, i);

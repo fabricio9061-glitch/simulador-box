@@ -1,3 +1,4 @@
+import { lakeAt } from './lakes.js';
 import { B } from './biomes.js';
 import { FARM } from './farm.js';
 import { findPath } from '../ai/pathfinding.js';
@@ -47,9 +48,15 @@ export function canDock(grid, x, y) {
   if (!grid.terrainPassable(x, y)) return false;
   const i = y * grid.w + x;
   if (grid.blocked[i] || grid.built[i] || grid.plan[i] || grid.farm[i] !== FARM.NONE) return false;
-  return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isWater(grid, x + dx, y + dy, [B.shallow]));
+  return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isWater(grid, x + dx, y + dy, [B.shallow]) && bigWater(grid, x + dx, y + dy));
 }
-export const dockWater = (grid, x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, y + dy]).find(([a, b]) => isWater(grid, a, b, [B.shallow]));
+// Un muelle solo tiene sentido en el mar o en un lago grande (no en un estanque).
+export const BIG_LAKE = 60;
+function bigWater(grid, x, y) {
+  const L = lakeAt(grid, y * grid.w + x);
+  return !L || L.sea || L.size >= BIG_LAKE;
+}
+export const dockWater = (grid, x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, y + dy]).find(([a, b]) => isWater(grid, a, b, [B.shallow]) && bigWater(grid, a, b));
 
 // Mar abierto: el agua que se conecta con el borde del mapa (los lagos de adentro no cuentan). Se calcula una vez.
 export function seaMask(grid) {

@@ -1,0 +1,87 @@
+// Reparto de tareas: la aldea mira qué le hace falta (campos sin trabajar, obras, madera, comida, animales)
+// y reparte a sus adultos entre las tareas en proporción. No son oficios fijos: cada pocas horas se vuelve a
+// repartir, y quien no tiene nada que hacer en su tarea ayuda en lo que haya.
+import { FARM } from './farm.js';
+import { demand } from './build.js';
+import { countOf } from '../entities/inventory.js';
+import { lifeStage } from '../entities/spawn.js';
+import { foodIn } from '../ai/jobs/villager-jobs.js';
+
+export const TASKS = {
+  farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm'] },
+  herder: { name: 'Pastor', nameF: 'Pastora', jobs: ['Tame', 'Feed', 'Milk', 'Shear', 'CollectEgg', 'Butcher'] },
+  builder: { name: 'Constructor', nameF: 'Constructora', jobs: ['Build', 'Upgrade'] },
+  logger: { name: 'Leñador', nameF: 'Leñadora', jobs: ['Chop'] },
+  miner: { name: 'Minero', nameF: 'Minera', jobs: ['Mine', 'MineIron', 'MineGold'] },
+  fisher: { name: 'Pescador', nameF: 'Pescadora', jobs: ['FishShore', 'FishBoat'] },
+  gatherer: { name: 'Recolector', nameF: 'Recolectora', jobs: ['Forage', 'HuntGame'] },
+  crafter: { name: 'Artesano', nameF: 'Artesana', jobs: ['Craft'] },
+};
+export const taskName = (w, e) => { const t = TASKS[w.get(e, 'Brain')?.task]; return t ? (w.get(e, 'Sex').sex === 'F' ? t.nameF : t.name) : null; };
+
+// Cuánto hace falta cada tarea ahora (pesos relativos).
+function needs(w, grid, v) {
+  const vid = v.id ?? 0, [cx, cy] = v.center, store = v.storage != null ? w.get(v.storage, 'Inventory') : null;
+  let fields = 0;
+  for (const i of grid.farmList) {
+    if (Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) > 40) continue;
+    const f = grid.farm[i];
+    if (f === FARM.ZONED || f === FARM.RIPE || (f === FARM.TILLED && countOf(store, 'seeds') > 0)) fields++;
+  }
+  const plans = grid.planList.filter(i => grid.planOwner[i] === vid).length + (v.upgrading != null ? 3 : 0);
+  const want = (item, reserve) => Math.max(0, demand(grid, item, v) + reserve - countOf(store, item));
+  const livestock = [...w.query('Livestock')].length, pens = grid.pens?.length ?? 0, room = grid.ranch?.room;
+  const people = Math.max(1, [...w.query('Person')].length), food = foodIn(store) / ((grid.season ?? 0) === 2 ? 2.2 : 1);   // en otoño se junta para el invierno
+  return {
+    farmer: Math.min(4, fields / 5),
+    herder: pens ? Math.min(3, (room ? 1.2 : 0.4) + livestock / 5) : 0,   // corral con lugar: hay que llenarlo
+    builder: Math.min(4, plans / 3),
+    logger: Math.min(3, 0.3 + want('wood', 10) / 8),
+    miner: Math.min(2, want('stone', 6) / 8 + (v.smithy != null ? want('iron', 8) / 8 : 0)),
+    fisher: grid.fish ? (food < people * 8 ? 1.2 : 0.4) : 0,
+    gatherer: food < people * 4 ? 2 : food < people * 8 ? 1 : 0.3,
+    crafter: v.smithy != null || v.mill != null ? 0.5 : 0,
+  };
+}
+
+export function tasksSystem(w, grid, v, tick) {
+  if (tick % 200 || !v.center) return;
+  const adults = [];
+  for (const e of w.query('Person', 'Brain')) {
+    const b = w.get(e, 'Brain');
+    if (lifeStage(w, e) === 'young' || w.has(e, 'Soldier') || w.has(e, 'Healer') || v.caravan?.trader === e) { b.task = null; continue; }
+    adults.push(e);
+  }
+  const people = [...w.query('Person')].length;
+  v.lowFood = foodIn(v.storage != null ? w.get(v.storage, 'Inventory') : null) < people * ((grid.season ?? 0) === 2 ? 14 : 6);   // poca comida: todos ayudan a juntar
+  if (!adults.length) return;
+  const need = needs(w, grid, v), sum = Object.values(need).reduce((a, b) => a + b, 0) || 1;
+  const quota = Object.fromEntries(Object.entries(need).map(([k, x]) => [k, x / sum * adults.length]));
+  const count = {};
+  const free = [];
+  for (const e of adults) {                                     // quien ya tiene una tarea que sigue haciendo falta, la conserva
+    const t = w.get(e, 'Brain').task;
+    if (t && quota[t] > 0 && (count[t] ?? 0) + 0.5 < quota[t] + 0.5) count[t] = (count[t] ?? 0) + 1;
+    else free.push(e);
+  }
+  for (const e of free) {                                       // el resto va a donde más falta
+    let best = 'gatherer', gap = -Infinity;
+    for (const [k, q] of Object.entries(quota)) { const d = q - (count[k] ?? 0); if (q > 0 && d > gap) { gap = d; best = k; } }
+    w.get(e, 'Brain').task = best; count[best] = (count[best] ?? 0) + 1;
+  }
+}
+
+// En la IA: lo de su tarea pesa más, lo demás menos; si en su tarea no hay nada para hacer, ayuda en lo que haya.
+const FOOD_JOBS = new Set(['Forage', 'HuntGame', 'FishShore', 'FishBoat', 'Farm']);
+export function applyTask(o, task, lowFood = false) {
+  const t = TASKS[task];
+  if (lowFood && !(t?.jobs ?? []).some(k => FOOD_JOBS.has(k))) {   // falta comida: constructores, leñadores y demás dejan lo suyo y salen a juntar
+    for (const k of FOOD_JOBS) if (o[k] && o[k] < 0.9) o[k] = o[k] * 1.3 + 0.06;
+    return;
+  }
+  if (!t || !t.jobs.some(k => o[k] > 0)) return;
+  for (const k of Object.keys(TASKS).flatMap(x => TASKS[x].jobs)) {
+    if (!o[k] || o[k] >= 0.9) continue;                         // urgencias (hambruna) no se tocan
+    o[k] = t.jobs.includes(k) ? o[k] * 1.6 + 0.08 : lowFood && FOOD_JOBS.has(k) ? o[k] : o[k] * 0.6;
+  }
+}

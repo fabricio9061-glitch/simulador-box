@@ -6,7 +6,7 @@ import { ROAD } from './roads.js';
 // El pueblo crece: con 4 viviendas y 8 habitantes el almacén pasa a ser el ayuntamiento (un castillo en el centro),
 // y con 10 habitantes (7 adultos) la aldea traza una empalizada de madera alrededor de todo lo construido, con un portón
 // en cada lado y donde la cruzan los caminos de tierra. Con 16 habitantes y piedra guardada, la cambia por muralla de piedra.
-const HALL_PEOPLE = 8, WALL_PEOPLE = 10, STONE_PEOPLE = 16, WALL_ADULTS = 7;
+const HALL_PEOPLE = 8, WALL_PEOPLE = 14, STONE_PEOPLE = 16, WALL_ADULTS = 10;
 
 function log(village, tick, text) { (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); }
 const posOf = (w, e) => { const p = w.get(e, 'Position'); return [Math.floor(p.x), Math.floor(p.y)]; };
