@@ -1,6 +1,7 @@
+import { dangerSystem } from './world/danger.js';
 import { World } from './core/ecs.js';
 import { weatherSystem, snowCover, SEASONS, seasonIndex } from './world/seasons.js';
-import { snowLayer, drawWeather, drawNightLights, drawBurnt, drawFires } from './render/weather.js';
+import { snowLayer, drawWeather, drawNightLights, drawBurnt, drawFires, drawDangers } from './render/weather.js';
 import { fireSystem } from './world/fire.js';
 import { wildlifeSystem } from './world/wildlife.js';
 import { initOres, ORE_NAME } from './world/ores.js';
@@ -267,6 +268,7 @@ function simulate() {
     for (const e of world.query('Home')) { const h = world.get(e, 'Home'); if (h.hut != null && !world.has(h.hut, 'Structure')) h.hut = null; }
   }
   if (fire?.out) note('Se apagó el incendio');
+  dangerSystem(grid, tick);                                    // los lugares peligrosos se olvidan con los días
   const wild = wildlifeSystem(world, grid, rng, tick, village);
   if (wild) note(wild);
   vegetationSystem(grid, tick);
@@ -379,6 +381,7 @@ function draw() {
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
   drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now);
+  drawDangers(ctx, grid, cam, TILE, clock.tick);
   drawFires(ctx, grid, cam, TILE, vw, vh, now, dark);                // el fuego brilla aunque sea de noche
   drawTownLabels(vw, vh);
 }
@@ -840,5 +843,5 @@ function start(saved) {
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 65;
+export const VERSION = 66;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }

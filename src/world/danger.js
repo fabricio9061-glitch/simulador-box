@@ -7,7 +7,7 @@ const RADIUS = 7, MAX = 24;
 
 export function noteDanger(grid, x, y, kind, tick, hurt = false) {
   const list = grid.dangers ??= [];
-  const days = hurt ? 3 : 1.5;
+  const days = hurt ? 3 : 1;
   let z = list.find(d => Math.hypot(d.x - x, d.y - y) < RADIUS * 0.8);
   if (z) {                                                     // ya lo conocían: lo recuerdan por más tiempo
     z.x = (z.x * 3 + x) / 4; z.y = (z.y * 3 + y) / 4; z.n++;
@@ -27,9 +27,9 @@ export function dangerAt(grid, x, y, tick) {
   for (const d of grid.dangers ?? []) {
     if (d.until <= tick) continue;
     const r = Math.hypot(d.x - x, d.y - y);
-    if (r < RADIUS) p += (d.hurt ? 30 : 18) * (1 - r / RADIUS) + 6;
+    if (r < RADIUS) p += (d.hurt ? 14 : 6) * (1 - r / RADIUS) + 2;
   }
-  return p;
+  return Math.min(16, p);                                      // un rodeo razonable, no ir al otro lado de la isla
 }
 
 export function dangerSystem(grid, tick) {
