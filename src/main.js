@@ -258,9 +258,15 @@ function simulate() {
   const lakeNews = lakeSystem(grid, tick);                     // agua dinámica: evaporación, lluvia y deshielo
   if (lakeNews) note(lakeNews);
   if (grid.lakeFlooded) { grid.lakeFlooded = false; rescueStranded(world, grid); }   // el agua volvió: nadie queda parado adentro
-  const fire = fireSystem(grid, rng, tick);
+  const fire = fireSystem(grid, rng, tick, world);
   if (fire?.struck != null) note('¡Un rayo prendió fuego el bosque!');
-  else if (fire?.out) note('Se apagó el incendio');
+  if (fire?.hearth) note(`¡Una chispa del fogón prendió fuego ${fire.hearth.kind === 'hut' ? 'una choza' : 'un edificio'}!`);
+  for (const n of fire?.news ?? []) note(n);
+  if (fire?.destroyed) for (const v of allVillages(village)) {            // casas quemadas: fuera de la lista y sus dueños sin techo
+    v.huts = v.huts.filter(h => world.has(h, 'Structure'));
+    for (const e of world.query('Home')) { const h = world.get(e, 'Home'); if (h.hut != null && !world.has(h.hut, 'Structure')) h.hut = null; }
+  }
+  if (fire?.out) note('Se apagó el incendio');
   const wild = wildlifeSystem(world, grid, rng, tick, village);
   if (wild) note(wild);
   vegetationSystem(grid, tick);
@@ -834,5 +840,5 @@ function start(saved) {
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 63;
+export const VERSION = 64;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }

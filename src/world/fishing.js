@@ -30,12 +30,13 @@ export function fishSystem(grid, tick) {
 export function fishAt(grid, i) {
   const L = lakeAt(grid, i);
   if (L && !L.sea) return grid.lakeWet?.[i] ? Math.min(4, L.fish ?? 0) : 0;
-  return grid.fish[i];
+  return (FISH_MAX[grid.map.bio[i]] ?? 0) > 0 ? Math.max(2, grid.fish[i]) : grid.fish[i];   // el mar nunca se queda sin peces
 }
 // Saca hasta k peces; devuelve cuántos sacó.
 export function takeFish(grid, i, k) {
   const L = lakeAt(grid, i);
   if (L && !L.sea) { const n = Math.min(k, Math.floor(L.fish ?? 0)); L.fish -= n; return n; }
+  if ((FISH_MAX[grid.map.bio[i]] ?? 0) > 0) { grid.fish[i] = Math.max(2, grid.fish[i] - k); return k; }   // mar: siempre hay
   const n = Math.min(k, grid.fish[i]); grid.fish[i] -= n; return n;
 }
 

@@ -125,6 +125,7 @@ function planUpgrade(w, grid, village, tick) {
     if (village.upgradeBy != null && !w.has(village.upgradeBy, 'Brain')) village.upgradeBy = null;
     return;
   }
+  village.huts = village.huts.filter(h => w.has(h, 'Structure'));    // una casa quemada ya no cuenta
   village.upgrading = village.huts.find(h => w.get(h, 'Structure').upgrade) ?? null;   // tras cargar una partida
   if (village.upgrading != null) { village.upgradeNeed = upgradeMissing(w.get(village.upgrading, 'Structure')); return; }
   village.upgradeNeed = null;

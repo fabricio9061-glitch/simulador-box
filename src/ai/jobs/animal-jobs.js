@@ -7,6 +7,7 @@ import { canBreed, conceive, rest } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
+import { fireNear } from '../../world/fire.js';
 import { waterFor } from '../utility.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
@@ -143,6 +144,26 @@ export const JOBS = {
       }
       job.ok = target && goTo(ctx, e, target[0], target[1], { maxNodes: 600 });
       ctx.w.get(e, 'Mover').run = true;
+    },
+    step(ctx, e, job) { return !job.ok ? 'FAIL' : arrived(ctx, e) ? 'DONE' : 'RUNNING'; },
+    end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
+  },
+
+  // Huir del fuego: alejarse de las llamas, mejor hacia un lugar sin nada que arda.
+  FleeFire: {
+    label: '¡Huyendo del fuego!',
+    start(ctx, e, job) {
+      const { w, grid } = ctx, p = w.get(e, 'Position'), f = fireNear(grid, p.x, p.y, 8);
+      if (f < 0) { job.ok = false; return; }
+      const fx = f % grid.w + 0.5, fy = ((f / grid.w) | 0) + 0.5, d = Math.hypot(p.x - fx, p.y - fy) || 1;
+      const ux = (p.x - fx) / d, uy = (p.y - fy) / d;
+      let target = null;
+      search: for (const dist of [9, 6, 4]) for (const ang of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4]) {
+        const c = Math.cos(ang), s = Math.sin(ang), tx = Math.round(p.x + (ux * c - uy * s) * dist), ty = Math.round(p.y + (ux * s + uy * c) * dist);
+        if (grid.passable(tx, ty) && fireNear(grid, tx + 0.5, ty + 0.5, 4) < 0 && !grid.tree[ty * grid.w + tx]) { target = [tx, ty]; break search; }
+      }
+      job.ok = target && goTo(ctx, e, target[0], target[1], { maxNodes: 900 });
+      w.get(e, 'Mover').run = true;
     },
     step(ctx, e, job) { return !job.ok ? 'FAIL' : arrived(ctx, e) ? 'DONE' : 'RUNNING'; },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
