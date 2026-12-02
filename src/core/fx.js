@@ -1,7 +1,30 @@
-// Efectos visuales pasajeros que la simulación pide y el dibujo muestra: textos flotantes.
-// La simulación solo agrega; el render los borra cuando terminan.
+// Efectos visuales que no cambian la simulación: textos flotantes ("+3 madera") y partículas (astillas, polvo).
+// Viven en tiempo real (performance.now) y el dibujo los borra cuando terminan.
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
 export const floaters = [];
 export function floatText(x, y, text, color = '#f4f1ea') {
   if (floaters.length > 60) floaters.shift();
-  floaters.push({ x, y, text, color, born: performance.now() });
+  floaters.push({ x, y, text, color, born: now() });
+}
+
+// Partículas en coordenadas del mundo (casillas). kind elige color y movimiento.
+const KINDS = {
+  wood: { colors: ['#9a6a3a', '#c79a5e', '#5e3d22'], n: 4, up: 2.2, life: 520 },
+  leaf: { colors: ['#4f9a3c', '#8fd45f'], n: 3, up: 1.4, life: 900, drift: true },
+  stone: { colors: ['#9ea3ad', '#6e737c', '#c4c8cf'], n: 4, up: 2.4, life: 480 },
+  dust: { colors: ['#d8c49a', '#bfa77a'], n: 5, up: 0.8, life: 700, drift: true },
+  soil: { colors: ['#7a5230', '#5e3d22'], n: 3, up: 1.6, life: 450 },
+  splash: { colors: ['#e8f4ff', '#9fd7ff'], n: 5, up: 2, life: 500 },
+  spark: { colors: ['#f2c94c', '#f2a65a', '#ffffff'], n: 4, up: 2.6, life: 380 },
+};
+export const particles = [];
+export function burst(x, y, kind = 'dust', rnd = Math.random) {
+  const k = KINDS[kind];
+  if (!k) return;
+  if (particles.length > 400) particles.splice(0, k.n);
+  for (let i = 0; i < k.n; i++) particles.push({
+    x, y, vx: (rnd() - 0.5) * 1.6, vy: -(0.4 + rnd()) * k.up, color: k.colors[(rnd() * k.colors.length) | 0],
+    life: k.life * (0.7 + rnd() * 0.6), drift: !!k.drift, born: now(),
+  });
 }

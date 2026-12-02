@@ -19,6 +19,7 @@ import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
 import { societySystem, temperLabel } from './world/society.js';
 import { workshopSystem } from './world/workshops.js';
+import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { initFish, fishSystem, boatSystem, canDock, rescueStranded, BOATS } from './world/fishing.js';
 import { techSystem, isUnlocked, TECH } from './world/tech.js';
 import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
@@ -29,7 +30,7 @@ import { aiSystem } from './systems/ai.js';
 import { movementSystem } from './systems/movement.js';
 import { deathSystem } from './systems/death.js';
 import { TerrainRenderer, TILE } from './render/terrain-render.js';
-import { drawEntities, drawFloaters } from './render/entity-render.js';
+import { drawEntities, drawFloaters, drawParticles } from './render/entity-render.js';
 import { Camera } from './render/camera.js';
 import { TOOLS, buildPanel, buildRadial } from './ui/tools.js';
 import { spriteFrame } from './render/sprites.js';
@@ -175,6 +176,7 @@ function draw() {
   if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
   if (renderer.trees) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   drawEntities(ctx, world, cam, selected, now, grid);
+  drawParticles(ctx, cam, now);
   drawFloaters(ctx, cam, now);
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
@@ -216,6 +218,7 @@ function showPanel() {
     else if (st.kind !== 'hut') {                                 // cuartel, molino, herrería
       const what = { barracks: 'Los soldados entrenan aquí y se hacen sus lanzas.', mill: 'Muele 3 de trigo y hace 2 panes: la comida que más llena.',
         smithy: 'Forja hachas y picos (talar y picar casi el doble de rápido) y las espadas de los soldados.',
+        pile: 'Los aldeanos dejan aquí lo que juntan si les queda más cerca que el almacén. Cuenta como parte del almacén. Se quita con Borrar.',
         dock: `Aquí se arman balsas (6 de madera) y botes de pesca (12 de madera y 2 de lana). ${boatsText()}` }[st.kind] ?? '';
       el.innerHTML = `<h2>${st.name}</h2><p>${what}</p>`;
     }
@@ -303,6 +306,11 @@ function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, b
 // Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
 function zoneAt(sx, sy) {
   const [tx, ty] = tileAt(sx, sy), r = Math.max(0, brushSize - 1);
+  if (tool.zone === 'pile') {                                      // zona de acopio: casilla por casilla
+    if (!village) return;
+    if (canPile(grid, tx, ty)) { makePile(world, grid, village, tx, ty); if ((village.piles ?? []).length === 1) toast('Zona de acopio: los aldeanos dejarán aquí lo que junten si les queda más cerca que el almacén'); }
+    return;
+  }
   for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r) zoneFarm(grid, tx + x, ty + y);
 }
 // Cercas, muros y puertas se trazan en línea casilla por casilla (sin saltos al arrastrar rápido).
@@ -324,7 +332,7 @@ function buildAt(sx, sy) {
   }
   lastTile = [tx, ty];
   function apply(x, y) {
-    if (tool.erase) { const r = Math.max(0, brushSize - 2); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) demolish(grid, x + dx, y + dy); }
+    if (tool.erase) { const r = Math.max(0, brushSize - 2); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { demolish(grid, x + dx, y + dy); removePileAt(world, grid, village, x + dx, y + dy); } }
     else placePlan(grid, x, y, tool.build);
   }
 }

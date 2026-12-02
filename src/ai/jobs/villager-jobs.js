@@ -9,7 +9,12 @@ import { penWithRoom, penOf } from '../../world/ranch.js';
 import { lifeStage, displayName } from '../../entities/spawn.js';
 import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
 import { BOATS, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded } from '../../world/fishing.js';
-import { floatText } from '../../core/fx.js';
+import { floatText, burst } from '../../core/fx.js';
+import { dropPoint } from '../../world/stockpile.js';
+const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
+const ITEM_COLOR = { wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c' };
+const ONE = { axe: 'hacha', pick: 'pico', egg: 'huevo' };
+const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, regrowTicks, finishPlan } from '../../world/build.js';
@@ -91,8 +96,12 @@ const gather = item => ({
   step(ctx, e, job) {
     if (!job.ok) return 'FAIL';
     if (!arrived(ctx, e)) return 'RUNNING';
+    const [mx, my] = tileMid(ctx.grid, job.tile);
+    if (job.left % 24 === 0) burst(mx, my, item === 'wood' ? 'wood' : 'stone', ctx.rng);   // astillas al golpear
     if (--job.left > 0) return 'RUNNING';
     put(ctx.w.get(e, 'Inventory'), item, RESOURCES[item].amount);
+    plus(mx, my - 0.5, RESOURCES[item].amount, item);
+    if (item === 'wood') burst(mx, my - 0.6, 'leaf', ctx.rng);
     const t = ctx.w.get(e, 'Tool');
     if (t?.kind === TOOL_FOR[item] && --t.uses <= 0) ctx.w.remove(e, 'Tool');          // se gastó
     if (item === 'wood') { cutTree(ctx.grid, job.tile, ctx.tick); ctx.grid.usedUntil[job.tile] = 0; }   // el árbol cae y volverá a crecer
@@ -240,12 +249,12 @@ export const VILLAGER_JOBS = {
 
   Milk: cowWork({
     label: 'Ordeñando', list: 'milkable', ticks: 40,
-    done(ctx, e, job) { const ls = ctx.w.get(job.cow, 'Livestock'); put(ctx.w.get(e, 'Inventory'), 'milk', 3); ls.milk = 0; },
+    done(ctx, e, job) { const ls = ctx.w.get(job.cow, 'Livestock'); put(ctx.w.get(e, 'Inventory'), 'milk', 3); ls.milk = 0; const [x, y] = posF(ctx.w, e); plus(x, y - 1, 3, 'milk'); },
   }),
 
   Shear: cowWork({
     label: 'Esquilando una oveja', list: 'shearable', ticks: 45,
-    done(ctx, e, job) { const ls = ctx.w.get(job.cow, 'Livestock'); put(ctx.w.get(e, 'Inventory'), 'wool', 2); ls.wool = 0; },
+    done(ctx, e, job) { const ls = ctx.w.get(job.cow, 'Livestock'); put(ctx.w.get(e, 'Inventory'), 'wool', 2); ls.wool = 0; const [x, y] = posF(ctx.w, e); plus(x, y - 1, 2, 'wool'); },
   }),
 
   // Juntar un huevo del nido del corral.
@@ -319,8 +328,10 @@ export const VILLAGER_JOBS = {
       }
       if (grid.planHave[i] < k.need) grid.planHave[i] += take(inv, k.item, k.need - grid.planHave[i]);
       if (grid.planHave[i] < k.need) return 'FAIL';                    // faltó material
+      if (job.left % 30 === 0) burst(...tileMid(grid, i, 0.8), 'dust', ctx.rng);   // polvo de obra
       if (--job.left > 0) return 'RUNNING';
       finishPlan(grid, i);
+      if (job.kind >= 4) { burst(...tileMid(grid, i, 0.5), 'dust', ctx.rng); burst(...tileMid(grid, i, 0.2), 'dust', ctx.rng); floatText(...tileMid(grid, i, -0.6), '¡Terminado!', '#f2c94c'); }
       if (job.kind !== 3) evict(w, grid, i);
       return 'DONE';
     },
@@ -382,6 +393,7 @@ export const VILLAGER_JOBS = {
       if (farmWork(grid, i) !== job.work) return 'FAIL';               // alguien la cambió
       job.label = WORK_LABEL[job.work] + (arrived(ctx, e) ? '' : ' (yendo)');
       if (!arrived(ctx, e)) return 'RUNNING';
+      if (job.left % 20 === 0 && job.work === 'till') burst(...tileMid(grid, i, 0.7), 'soil', ctx.rng);
       if (--job.left > 0) return 'RUNNING';
       if (job.work === 'till') { grid.farm[i] = FARM.TILLED; if (cutTree(grid, i, ctx.tick)) put(w.get(e, 'Inventory'), 'wood', 1); }   // arar despeja el árbol
       else if (job.work === 'sow') {
@@ -390,7 +402,7 @@ export const VILLAGER_JOBS = {
         grid.farm[i] = FARM.SOWN; grid.growth[i] = 0;
       } else {                                                          // cosechar: trigo y semillas
         const inv = w.get(e, 'Inventory');
-        put(inv, 'wheat', 3); put(inv, 'seeds', 2);
+        put(inv, 'wheat', 3); put(inv, 'seeds', 2); plus(...tileMid(grid, i, 0), 3, 'wheat');
         grid.farm[i] = FARM.TILLED; grid.growth[i] = 0;
       }
       return 'DONE';
@@ -430,7 +442,9 @@ export const VILLAGER_JOBS = {
     start(ctx, e, job) {
       const st = ctx.w.get(e, 'Home')?.storage;
       if (st == null || !ctx.w.has(st, 'Inventory')) { job.ok = false; return; }
-      const [sx, sy] = posOf(ctx.w, st);
+      const [x, y] = posF(ctx.w, e), to = dropPoint(ctx.w, ctx.village, st, x, y);   // almacén o zona de acopio más cerca
+      if (to !== st) job.label = 'Llevando cosas a la zona de acopio';
+      const [sx, sy] = posOf(ctx.w, to);
       job.ok = goTo(ctx, e, sx, sy, { adjacent: true, maxNodes: 4000 });
     },
     step(ctx, e, job) {
@@ -487,7 +501,7 @@ export const VILLAGER_JOBS = {
       if (--job.left > 0) return 'RUNNING';
       const i = job.water[1] * grid.w + job.water[0], k = Math.min(2, grid.fish[i]);
       grid.fish[i] -= k;
-      if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.water[0] + 0.5, job.water[1] + 0.2, '¡Pez!', '#9fd7ff'); }
+      if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.water[0] + 0.5, job.water[1] + 0.2, '¡Pez!', '#9fd7ff'); burst(job.water[0] + 0.5, job.water[1] + 0.5, 'splash', ctx.rng); }
       return 'DONE';
     },
   },
@@ -520,7 +534,7 @@ export const VILLAGER_JOBS = {
         if (--job.left > 0) return 'RUNNING';
         const i = job.spot[1] * grid.w + job.spot[0], k = Math.min(def.catch, grid.fish[i] * 2);
         grid.fish[i] = Math.max(0, grid.fish[i] - Math.ceil(k / 2));
-        if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.spot[0] + 0.5, job.spot[1], `+${k} pescado`, '#9fd7ff'); }
+        if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.spot[0] + 0.5, job.spot[1], `+${k} pescado`, '#9fd7ff'); burst(job.spot[0] + 0.5, job.spot[1] + 0.5, 'splash', rng); }
         bt.path = findPath(waterNav(grid, def.water), job.spot[0], job.spot[1], bt.home[0], bt.home[1], { maxNodes: 6000 }) ?? [];
         job.phase = 'return'; job.label = 'Volviendo al muelle';
         return 'RUNNING';
@@ -559,10 +573,11 @@ export const VILLAGER_JOBS = {
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
-      if (--job.left > 0) return 'RUNNING';
       const r = RECIPES[job.recipe];
+      if (job.left % 30 === 0) burst(...posF(ctx.w, e), r.at === 'smithy' ? 'spark' : 'dust', ctx.rng);
+      if (--job.left > 0) return 'RUNNING';
       if (r.boat) { if (makeBoat(ctx.w, ctx.grid, ctx.village[r.at], r.boat)) floatText(...posF(ctx.w, e), `¡${BOATS[r.boat].name}!`, '#f2c94c'); }
-      else for (const [k, n] of Object.entries(r.out)) put(ctx.w.get(e, 'Inventory'), k, n);
+      else for (const [k, n] of Object.entries(r.out)) { put(ctx.w.get(e, 'Inventory'), k, n); const [x, y] = posF(ctx.w, e); plus(x, y - 1, n, k); }
       job.done = true;
       return 'DONE';
     },

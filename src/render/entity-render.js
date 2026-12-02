@@ -2,7 +2,7 @@ import { TILE } from './terrain-render.js';
 import { KINDS } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
-import { floaters } from '../core/fx.js';
+import { floaters, particles } from '../core/fx.js';
 import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -41,6 +41,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   for (const e of list) {
     const p = w.get(e, 'Position'), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected); continue; }
+    if (st?.kind === 'pile') { drawPile(ctx, cam, p, storeOf(w), e === selected); continue; }
     if (st) {                                                                 // choza o almacén
       const s = PIXEL * cam.z * (st.kind === 'dock' ? 1.1 : 1.6), img = outlined(structureFrame(st.kind === 'hut' ? HUT_ART[st.level ?? 1] : st.kind), e === selected ? PICK : INK);
       const cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
@@ -113,6 +114,35 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   }
 }
 
+// Inventario del almacén de la aldea (las zonas de acopio muestran lo que hay guardado).
+function storeOf(w) {
+  for (const e of w.query('Structure', 'Inventory')) { const k = w.get(e, 'Structure').kind; if (k === 'storage' || k === 'camp') return w.get(e, 'Inventory'); }
+  return null;
+}
+// Zona de acopio: tierra marcada con esquinas y pilas de troncos, piedras y bolsas según lo guardado.
+function drawPile(ctx, cam, p, inv, picked) {
+  const t = TILE * cam.z, u = t / 6, x = cam.x + (p.x - 0.5) * t, y = cam.y + (p.y - 0.5) * t;
+  const n = k => inv?.items?.[k] ?? 0;
+  ctx.fillStyle = 'rgba(120,90,50,0.35)'; ctx.fillRect(x, y, t, t);
+  ctx.fillStyle = picked ? '#f2c94c' : '#5e3d22';
+  for (const [a, b] of [[0, 0], [5, 0], [0, 5], [5, 5]]) ctx.fillRect(x + a * u, y + b * u, u, u);
+  const logs = Math.min(3, Math.ceil(n('wood') / 8)), stones = Math.min(3, Math.ceil(n('stone') / 6)), sacks = Math.min(2, Math.ceil((n('wheat') + n('seeds')) / 15));
+  for (let k = 0; k < logs; k++) {                                          // troncos apilados
+    const ly = y + (3.6 - k * 0.9) * u, lx = x + (0.8 + (k % 2) * 0.3) * u;
+    ctx.fillStyle = '#7a5230'; ctx.fillRect(lx, ly, 2.6 * u, 0.9 * u);
+    ctx.fillStyle = '#d6aa6e'; ctx.fillRect(lx + 2.6 * u, ly, 0.6 * u, 0.9 * u);
+  }
+  for (let k = 0; k < stones; k++) {                                        // piedras
+    const sx = x + (3.4 + (k % 2) * 1.1) * u, sy = y + (3.8 - (k >> 1) * 1) * u;
+    ctx.fillStyle = '#6e737c'; ctx.fillRect(sx, sy, 1.2 * u, 0.9 * u);
+    ctx.fillStyle = '#b4b8c0'; ctx.fillRect(sx, sy, 0.8 * u, 0.4 * u);
+  }
+  for (let k = 0; k < sacks; k++) {                                         // bolsas de trigo
+    const sx = x + (3.6 + k * 1.2) * u, sy = y + 1 * u;
+    ctx.fillStyle = '#d8c49a'; ctx.fillRect(sx, sy, 1.1 * u, 1.5 * u);
+    ctx.fillStyle = '#8a6a3a'; ctx.fillRect(sx + 0.3 * u, sy - 0.3 * u, 0.5 * u, 0.4 * u);
+  }
+}
 // Barco: balsa o bote con vela; deja una estela blanca mientras navega y se mece en el agua.
 function drawBoat(ctx, cam, p, boat, timeMs, picked) {
   const s = PIXEL * cam.z, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.45) * TILE * cam.z;
@@ -143,6 +173,19 @@ function drawLine(ctx, cam, hx, hy, p, [wx, wy], scale, t) {
   ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo((rx + tx) / 2, Math.max(ry, ty) + 4 * scale, tx, ty); ctx.stroke();   // hilo
   ctx.fillStyle = '#d23a4a'; ctx.fillRect(tx - scale, ty - scale, 2 * scale, 1.2 * scale);    // corcho
   ctx.fillStyle = '#f4f1ea'; ctx.fillRect(tx - scale, ty + 0.2 * scale, 2 * scale, 0.8 * scale);
+}
+// Partículas: saltan, caen con gravedad (o flotan si son hojas o polvo) y se apagan.
+export function drawParticles(ctx, cam, now) {
+  const t = TILE * cam.z, px = Math.max(1, cam.z * 0.9);
+  for (let k = particles.length - 1; k >= 0; k--) {
+    const q = particles[k], age = now - q.born;
+    if (age >= q.life) { particles.splice(k, 1); continue; }
+    const s = age / 1000, g = q.drift ? 0.6 : 5;
+    const x = cam.x + (q.x + q.vx * s * (q.drift ? 0.5 : 1)) * t, y = cam.y + (q.y + q.vy * s + g * s * s) * t;
+    ctx.globalAlpha = 1 - age / q.life;
+    ctx.fillStyle = q.color; ctx.fillRect(x, y, px, px);
+  }
+  ctx.globalAlpha = 1;
 }
 // Textos flotantes ("¡Pez!", "+3 madera"): suben y se desvanecen en 1,5 s.
 export function drawFloaters(ctx, cam, now) {
