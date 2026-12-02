@@ -2,7 +2,7 @@ import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
 // Hambre y energía bajan con el tiempo; dormir recupera energía. Vacías, dañan la salud.
-export function needsSystem(w) {
+export function needsSystem(w, rainNow = false) {
   for (const e of w.query('Needs', 'Species')) {
     const n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
     const g = w.get(e, 'Genes'), brain = w.get(e, 'Brain'), running = w.get(e, 'Mover')?.run;
@@ -15,10 +15,15 @@ export function needsSystem(w) {
       n.hunger -= hungerRate * (running ? 1.6 : 1) * (w.has(e, 'Pregnancy') ? 1.3 : 1);
       n.energy -= energyRate * (running ? 2.5 : 1);
     }
+    if (sp.thirstDays && !w.get(e, 'Livestock')?.penned) {               // sed (el ganado del corral toma del bebedero)
+      n.thirst = Math.max(0, (n.thirst ?? 1) - 1 / (sp.thirstDays * TICKS_PER_DAY) * (brain.asleep ? 0.4 : running ? 1.6 : 1));
+      if (rainNow && n.thirst < 1) n.thirst = Math.min(1, n.thirst + 0.4 / TICKS_PER_DAY);   // con lluvia lamen charcos y pasto mojado
+    } else if (n.thirst != null) n.thirst = 1;
     n.hunger = Math.max(0, n.hunger); n.energy = Math.max(0, n.energy);
     const hp = w.get(e, 'Health');
-    if (n.hunger === 0) { hp.hp -= hp.max / TICKS_PER_DAY; hp.cause = 'hambre'; }        // muere en 1 día sin comer
+    if (n.thirst === 0) { hp.hp -= hp.max / (1.5 * TICKS_PER_DAY); hp.cause = 'sed'; }
+    else if (n.hunger === 0) { hp.hp -= hp.max / TICKS_PER_DAY; hp.cause = 'hambre'; }        // muere en 1 día sin comer
     else if (n.energy === 0) { hp.hp -= hp.max / (3 * TICKS_PER_DAY); hp.cause = 'agotamiento'; }
-    else if (n.hunger > 0.5 && hp.hp < hp.max) hp.hp = Math.min(hp.max, hp.hp + hp.max / (2 * TICKS_PER_DAY) * (w.has(e, 'Sick') ? 0.25 : 1));  // se cura comido
+    else if (n.hunger > 0.5 && (n.thirst ?? 1) > 0.3 && hp.hp < hp.max) hp.hp = Math.min(hp.max, hp.hp + hp.max / (2 * TICKS_PER_DAY) * (w.has(e, 'Sick') ? 0.25 : 1));  // se cura comido
   }
 }

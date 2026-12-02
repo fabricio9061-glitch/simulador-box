@@ -1,0 +1,148 @@
+// Agua dinámica: los lagos y estanques del interior tienen agua dulce que se gasta y se repone.
+// Con un "bote de pintura" (flood fill) se juntan las casillas de agua conectadas en cuerpos de agua.
+// El que toca el borde del mapa (o es enorme) es el mar: agua salada que nadie bebe y que no cambia.
+// Los demás son lagos: su nivel (0-100 %) baja cuando beben los animales y con el sol, y sube con la lluvia
+// y el deshielo. Al bajar, el lago se achica desde la orilla hacia el centro y puede quedar seco.
+import { FIRST_LAND } from './biomes.js';
+import { seasonIndex, snowCover } from './seasons.js';
+import { hash } from '../core/rng.js';
+
+const UNITS_PER_TILE = 12;                               // tragos que guarda cada casilla de lago llena
+const EVAP = [0.08, 0.2, 0.07, 0.01];                   // % por hora en día despejado: primavera, verano, otoño, invierno
+const RAIN = 0.7, SNOW = 0.15, MELT = 0.8;              // % por hora que suma la lluvia, la nieve y el deshielo
+const NAMES = ['Claro', 'Sereno', 'Azul', 'del Ciervo', 'Hondo', 'de los Juncos', 'Espejo', 'Verde', 'de la Garza', 'Quieto', 'del Sauce', 'Escondido'];
+
+// Recorre el mapa y arma los cuerpos de agua. Si ya había lagos, el nuevo hereda el nivel del que ocupaba su lugar.
+export function initLakes(grid) {
+  const { map } = grid, { W, H, bio } = map, N = W * H;
+  const old = grid.lakes, oldId = grid.lakeId;
+  const id = new Int16Array(N).fill(-1), rank = new Uint8Array(N);
+  const lakes = [], stack = [];
+  for (let s = 0; s < N; s++) {
+    if (id[s] !== -1 || bio[s] >= FIRST_LAND) continue;
+    const k = lakes.length, tiles = [];
+    let border = false;
+    id[s] = k; stack.push(s);
+    while (stack.length) {                                                // flood fill (4 vecinos)
+      const i = stack.pop(), x = i % W, y = (i / W) | 0;
+      tiles.push(i);
+      if (x === 0 || y === 0 || x === W - 1 || y === H - 1) border = true;
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1])
+        if (j >= 0 && id[j] === -1 && bio[j] < FIRST_LAND) { id[j] = k; stack.push(j); }
+    }
+    const sea = border || tiles.length > N * 0.06;
+    lakes.push({ id: k, sea, tiles, size: tiles.length, level: 100, maxRank: 0, shown: -1,
+      name: sea ? 'Mar' : `${tiles.length < 30 ? 'Estanque' : 'Lago'} ${NAMES[Math.floor(hash(tiles[0], tiles.length, map.seed) * NAMES.length)]}` });
+  }
+  // Profundidad de cada casilla de lago contada desde la orilla (1 = pegada a tierra): marca por dónde se seca primero.
+  const q = [];
+  for (const L of lakes) {
+    if (L.sea) continue;
+    for (const i of L.tiles) {
+      const x = i % W, y = (i / W) | 0;
+      if ((x > 0 && bio[i - 1] >= FIRST_LAND) || (x < W - 1 && bio[i + 1] >= FIRST_LAND) || (y > 0 && bio[i - W] >= FIRST_LAND) || (y < H - 1 && bio[i + W] >= FIRST_LAND)) { rank[i] = 1; q.push(i); }
+    }
+  }
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h], x = i % W, y = (i / W) | 0, r = rank[i];
+    const L = lakes[id[i]]; if (r > L.maxRank) L.maxRank = r;
+    for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1])
+      if (j >= 0 && id[j] === id[i] && !rank[j]) { rank[j] = Math.min(255, r + 1); q.push(j); }
+  }
+  if (old && oldId) for (const L of lakes) {                             // conservar el nivel de los lagos que ya estaban
+    const o = old[oldId[L.tiles[0]]];
+    if (o && !o.sea && !L.sea) L.level = o.level;
+  }
+  // Orilla de cada lago: casillas de tierra pegadas al agua, desde donde se bebe.
+  for (const L of lakes) {
+    if (L.sea) continue;
+    const seen = new Set();
+    for (const i of L.tiles) {
+      if (rank[i] !== 1) continue;
+      const x = i % W, y = (i / W) | 0;
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1])
+        if (j >= 0 && bio[j] >= FIRST_LAND) seen.add(j);
+    }
+    L.shore = [...seen];
+  }
+  grid.lakes = lakes; grid.lakeId = id; grid.lakeRank = rank; grid.lakesFor = map.version ?? 0;
+  grid.lakeWet = new Uint8Array(N); grid.lakeFlooded = false;
+  for (const L of lakes) refresh(grid, L, true);
+}
+
+// ¿Cuántos anillos desde la orilla quedan al descubierto? (0 = lleno). El lago se seca de afuera hacia adentro.
+const exposed = L => L.level <= 0.5 ? 255 : Math.floor((1 - L.level / 100) * L.maxRank + 0.15);
+function refresh(grid, L, force = false) {
+  const ex = L.sea ? 0 : exposed(L);
+  if (!force && ex === L.shown) return;
+  L.shown = ex; grid.lakeVersion = (grid.lakeVersion ?? 0) + 1;
+  for (const i of L.tiles) {
+    const wet = L.sea || grid.lakeRank[i] > ex ? 1 : 0;
+    if (wet && !grid.lakeWet[i] && !force) grid.lakeFlooded = true;     // subió el agua: puede haber alguien parado en el barro
+    grid.lakeWet[i] = wet;
+  }
+}
+
+export const lakeState = L => L.sea ? 'salada' : L.level <= 0.5 ? 'seco' : 'dulce';
+export const lakeAt = (grid, i) => { const k = grid.lakeId?.[i] ?? -1; return k >= 0 ? grid.lakes[k] : null; };
+// ¿Hay agua dulce pegada a esta casilla? Devuelve el lago.
+export function drinkableNear(grid, x, y) {
+  const { W, H } = grid.map;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+    const nx = x + dx, ny = y + dy;
+    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+    const i = ny * W + nx, L = lakeAt(grid, i);
+    if (L && !L.sea && grid.lakeWet[i]) return L;
+  }
+  return null;
+}
+// Beber un trago: baja el nivel según el tamaño del lago.
+export function drink(grid, L, amount) {
+  L.level = Math.max(0, L.level - amount / (L.size * UNITS_PER_TILE) * 100);
+  refresh(grid, L);
+}
+
+// La orilla con agua más cercana (por distancia en línea recta). Devuelve [x, y] o null.
+// Si el lago bajó, la orilla es el anillo de barro que quedó pegado al agua.
+export function nearestWater(grid, x, y, maxDist = 80) {
+  let best = null, bd = maxDist * maxDist;
+  const W = grid.map.W;
+  for (const L of grid.lakes ?? []) {
+    if (L.sea || L.level <= 0.5) continue;
+    const ring = L.shown === 0 ? L.shore : L.tiles.filter(i => grid.lakeRank[i] === L.shown);
+    for (const i of ring) {
+      const sx = i % W, sy = (i / W) | 0, d = (sx - x) ** 2 + (sy - y) ** 2;
+      if (d < bd && grid.passable(sx, sy, false)) { bd = d; best = [sx, sy]; }
+    }
+  }
+  return best;
+}
+
+// Una vez por hora: evaporación según la estación, lluvia y nieve que llenan, deshielo al empezar la primavera.
+export function lakeSystem(grid, tick) {
+  if (!grid.lakes || grid.lakesFor !== (grid.map.version ?? 0)) initLakes(grid);
+  if (tick % 100) return null;
+  const s = seasonIndex(tick), melt = s === 0 && snowCover(tick) > 0 && snowCover(tick) < 1 ? MELT : 0;
+  let news = null;
+  for (const L of grid.lakes) {
+    if (L.sea) continue;
+    const before = L.level;
+    let d = melt;
+    if (grid.weather === 'rain') d += RAIN;
+    else if (grid.weather === 'snow') d += SNOW;
+    else d -= EVAP[s] * (1 + 4 / Math.sqrt(L.size));                    // los estanques chicos se secan antes
+    L.level = Math.max(0, Math.min(100, L.level + d));
+    refresh(grid, L);
+    if (L.size >= 12 && before > 0.5 && L.level <= 0.5) news = `Se secó el ${L.name}`;
+    else if (L.size >= 12 && before <= 0.5 && L.level > 0.5) news = `Volvió el agua al ${L.name}`;
+  }
+  return news;
+}
+
+// Para guardar la partida: solo los niveles (los lagos se vuelven a armar con el mapa).
+export const lakeLevels = grid => grid.lakes?.map(L => +L.level.toFixed(2)) ?? null;
+export function restoreLevels(grid, levels) {
+  if (!levels) return;
+  initLakes(grid);
+  grid.lakes.forEach((L, k) => { if (levels[k] != null && !L.sea) { L.level = levels[k]; refresh(grid, L, true); } });
+}

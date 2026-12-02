@@ -6,6 +6,8 @@ import { threatNear, carcassNear, preyNear, tileOf, mateNear } from '../senses.j
 import { canBreed, conceive, rest } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B } from '../../world/biomes.js';
+import { drinkableNear, drink } from '../../world/lakes.js';
+import { waterFor } from '../utility.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
@@ -21,13 +23,13 @@ export const JOBS = {
     label: 'Paseando',
     start(ctx, e, job) {
       const [x, y] = tileOf(ctx.w.get(e, 'Position'));
-      const hungry = ctx.w.get(e, 'Needs').hunger < 0.6;      // con hambre explora más lejos
+      const nd = ctx.w.get(e, 'Needs'), hungry = nd.hunger < 0.6 || (nd.thirst ?? 1) < 0.5;      // con hambre o sed explora más lejos
       const home = ctx.w.get(e, 'Home')?.storage;
       let t = null;
       if (home != null && ctx.w.has(home, 'Position')) {        // los aldeanos pasean cerca de la aldea
         const [hx, hy] = tileOf(ctx.w.get(home, 'Position'));
         t = ctx.grid.nearbyTile(ctx.rng, hx, hy, 6);
-      } else t = ctx.grid.nearbyTile(ctx.rng, x, y, hungry ? 14 : 6);
+      } else t = ctx.grid.nearbyTile(ctx.rng, x, y, hungry ? ((nd.thirst ?? 1) < 0.5 ? 24 : 14) : 6);
       job.ok = t && goTo(ctx, e, t[0], t[1], { maxNodes: 1200 });
       job.wait = 20 + Math.floor(ctx.rng() * 60);
     },
@@ -67,6 +69,28 @@ export const JOBS = {
       return n.energy >= 0.98 ? 'DONE' : 'RUNNING';
     },
     end(ctx, e) { ctx.w.get(e, 'Brain').asleep = false; },
+  },
+
+  // Beber: ir a la orilla con agua más cercana (aunque quede lejos: así se mueven las manadas cuando un lago se seca).
+  Drink: {
+    label: 'Yendo a tomar agua',
+    start(ctx, e, job) {
+      const t = waterFor(ctx, e), brain = ctx.w.get(e, 'Brain');
+      job.ok = t != null && goTo(ctx, e, t[0], t[1], { maxNodes: 6000 });
+      if (!job.ok && brain.water) brain.water.at = ctx.tick + 300;          // no llega: no insistir con esa orilla un rato
+      job.t = 0;
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return ++job.t > 2400 ? 'FAIL' : 'RUNNING';
+      const { w, grid } = ctx, [x, y] = tileOf(w.get(e, 'Position')), n = w.get(e, 'Needs');
+      const L = drinkableNear(grid, x, y);
+      if (!L) { w.get(e, 'Brain').water = null; return 'FAIL'; }          // el agua bajó: buscar la orilla nueva
+      job.label = `Tomando agua en el ${L.name}`;
+      const sip = 0.012;
+      n.thirst = Math.min(1, (n.thirst ?? 1) + sip); drink(grid, L, sip);
+      return n.thirst >= 0.99 ? 'DONE' : 'RUNNING';
+    },
   },
 
   // Hibernar (osos): duerme dos días seguidos en su lugar, gastando muy poco.

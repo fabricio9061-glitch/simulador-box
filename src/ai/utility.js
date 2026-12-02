@@ -12,6 +12,7 @@ import { demand } from '../world/build.js';
 import { workFactor } from '../world/society.js';
 import { hostilesNear, WEAPONS } from '../world/military.js';
 import { wantedRecipe } from '../world/workshops.js';
+import { nearestWater } from '../world/lakes.js';
 
 const WORK = ['FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
@@ -75,9 +76,23 @@ function options(ctx, e) {
       : w.get(e, 'Brain').job?.type === 'Sleep' ? (n.energy < 0.98 ? 0.9 : 0)
       : sp.herd && n.energy < 0.6 && herdAsleep(w, e) ? 0.8 : 0,
     Hibernate: sp.hibernates && hibernating(ctx, e) ? 3 : 0,
+    // Sed: con sed busca la orilla con agua más cercana (el mar es salado: no sirve). Bebiendo, sigue hasta saciarse.
+    Drink: !sp.thirstDays || w.get(e, 'Livestock')?.penned ? 0 : drinkScore(ctx, e, w.get(e, 'Needs').thirst ?? 1),
   };
 }
 
+function drinkScore(ctx, e, t) {
+  const brain = ctx.w.get(e, 'Brain'), drinking = brain.job?.type === 'Drink';
+  if (t >= (drinking ? 0.98 : 0.6)) return 0;
+  if (!drinking && waterFor(ctx, e) == null) return 0;               // no sabe de agua: sigue paseando (más lejos) a ver si encuentra
+  return t < 0.12 ? 1.9 : need(t) * 1.8 + 0.3;
+}
+// Recuerda la orilla con agua más cercana un rato (buscar en todos los lagos cuesta).
+export function waterFor(ctx, e) {
+  const brain = ctx.w.get(e, 'Brain'), p = ctx.w.get(e, 'Position');
+  if (!brain.water || ctx.tick - brain.water.at > 300) brain.water = { at: ctx.tick, t: nearestWater(ctx.grid, Math.floor(p.x), Math.floor(p.y)) };
+  return brain.water.t;
+}
 // ¿Hay alguien de su especie durmiendo a menos de 5 casillas?
 const herdAsleep = (w, e) => { const id = w.get(e, 'Species').id; return !!nearest(w, e, 5, o => w.get(o, 'Species').id === id && w.get(o, 'Brain')?.asleep && !w.has(o, 'Person')); };
 

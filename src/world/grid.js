@@ -43,10 +43,17 @@ export class Grid {
   cost(x, y, gates = true) {
     if (!this.inside(x, y)) return Infinity;
     const i = y * this.w + x;
-    return blocks(this, i, gates) ? Infinity : COST[this.map.bio[i]] * ROAD_MUL[this.road[i]];   // por un camino se va más rápido
+    if (blocks(this, i, gates)) return Infinity;
+    const c = COST[this.map.bio[i]];
+    if (c === Infinity && this.lakeWet && this.lakeId[i] >= 0 && !this.lakeWet[i]) return 2;   // lecho de lago seco: barro
+    return c * ROAD_MUL[this.road[i]];   // por un camino se va más rápido
   }
   passable(x, y, gates = true) { return this.cost(x, y, gates) !== Infinity; }
-  terrainPassable(x, y) { return this.inside(x, y) && COST[this.map.bio[y * this.w + x]] !== Infinity; }
+  terrainPassable(x, y) {
+    if (!this.inside(x, y)) return false;
+    const i = y * this.w + x;
+    return COST[this.map.bio[i]] !== Infinity || (!!this.lakeWet && this.lakeId[i] >= 0 && !this.lakeWet[i]);
+  }
   grassMax(i) { return GRASS_MAX[this.map.bio[i]]; }
   // Casilla transitable al azar cuyo bioma esté en la lista (o cualquiera si no hay lista).
   randomTile(rng, biomes = null, tries = 4000) {
