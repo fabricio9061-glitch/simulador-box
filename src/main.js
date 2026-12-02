@@ -4,6 +4,8 @@ import { snowLayer, drawWeather, drawNightLights, drawBurnt, drawFires } from '.
 import { fireSystem } from './world/fire.js';
 import { wildlifeSystem } from './world/wildlife.js';
 import { initOres, ORE_NAME } from './world/ores.js';
+import { lakeSystem, lakeAt, lakeState } from './world/lakes.js';
+import { drawLakebeds } from './render/lakes.js';
 import { migrationSystem } from './world/migration.js';
 import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
 import { makeRng } from './core/rng.js';
@@ -233,6 +235,9 @@ function simulate() {
   const note = text => (village ? (village.log ??= []).push({ day: clock.day, text }) : toast(text, 3500));   // sin aldea, el aviso sale directo
   const weatherNews = weatherSystem(grid, rng, tick);
   if (weatherNews) note(weatherNews);
+  const lakeNews = lakeSystem(grid, tick);                     // agua dinámica: evaporación, lluvia y deshielo
+  if (lakeNews) note(lakeNews);
+  if (grid.lakeFlooded) { grid.lakeFlooded = false; rescueStranded(world, grid); }   // el agua volvió: nadie queda parado adentro
   const fire = fireSystem(grid, rng, tick);
   if (fire?.struck != null) note('¡Un rayo prendió fuego el bosque!');
   else if (fire?.out) note('Se apagó el incendio');
@@ -247,7 +252,7 @@ function simulate() {
   if (village) villageSystems(tick, towns);
   ranchSystem(world, grid, tick);
   roadSystem(grid, tick);
-  needsSystem(world);
+  needsSystem(world, grid.weather === 'rain');
   agingSystem(world);
   aiSystem(sim);
   movementSystem(world, grid);
@@ -326,10 +331,11 @@ function draw() {
   const now = performance.now();
   renderer.drawWater(ctx, cam, now, dpr);
   if (cam.z >= HD_Z * 0.8) {                          // de cerca: terreno y agua a 16 píxeles por casilla, como los sprites
-    drawTerrainDetail(ctx, map, params.sea, cam, vw, vh); drawWaterSparkles(ctx, map, cam, vw, vh, now);
+    drawTerrainDetail(ctx, map, params.sea, cam, vw, vh, 3, grid); drawWaterSparkles(ctx, map, cam, vw, vh, now, grid);
   }
   const snowy = snowCover(clock.tick);                 // invierno: manto de nieve sobre la tierra
   if (snowy > 0) { ctx.globalAlpha = snowy; ctx.drawImage(snowLayer(map), cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.globalAlpha = 1; }
+  if (grid.lakes && cam.z < HD_Z * 0.8) drawLakebeds(ctx, grid, cam, vw, vh, false);   // lagos que bajaron: barro (de cerca lo pinta el terreno)
   drawBurnt(ctx, grid, cam, TILE, vw, vh);
   drawOres(ctx, grid, cam, now, vw, vh);
   if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
@@ -524,6 +530,12 @@ stage.addEventListener('pointermove', e => {
     const pl = grid.plan[i], k = KINDS[pl || grid.built[i]];
     const build = pl ? ` · plano de ${k.name.toLowerCase()} (${ITEM_NAMES[k.item]} ${grid.planHave[i]}/${k.need})` : k ? ` · ${k.name.toLowerCase()}` : '';
     const ore = grid.ore?.[i] ? ` · ${ORE_NAME[grid.ore[i]].toLowerCase()} (${grid.oreLeft[i]} golpes)` : '';
+    const lk = lakeAt(grid, i);
+    if (lk) {                                                       // lagos: nombre, tipo de agua y nivel
+      const st = lakeState(lk), dry = !grid.lakeWet[i];
+      $('info').innerHTML = lk.sea ? `<strong>Mar</strong>Agua salada · No potable` :
+        `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}`;
+    } else
     $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${farm}${build}${pen}`;
   }
   if (!dragging) return;

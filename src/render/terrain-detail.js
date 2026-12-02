@@ -14,9 +14,10 @@ const MAX = 220;
 
 // Agua por profundidad (bajas → profundas), en bandas tramadas de 2 píxeles.
 const WATER = [[86, 178, 222], [62, 146, 208], [44, 112, 182], [32, 84, 150], [26, 62, 118]];
+const MUD = [158, 126, 88], MUD_WET = [112, 88, 62], MUD_CRACK = [116, 90, 60];
 const FOAM = [236, 246, 252], SURF = [150, 214, 236], WET = [196, 176, 116];
 
-function paintChunk(map, sea, cx, cy) {
+function paintChunk(map, sea, cx, cy, lk) {
   const { W, H, elev, bio, seed } = map, T = DETAIL, N = CHUNK * T;
   const c = document.createElement('canvas'); c.width = N; c.height = N;
   const x = c.getContext('2d'), img = x.createImageData(N, N), p = img.data;
@@ -26,7 +27,11 @@ function paintChunk(map, sea, cx, cy) {
     return (f(i) * (1 - ax) + f(i + 1) * ax) * (1 - ay) + (f(i + W) * (1 - ax) + f(i + W + 1) * ax) * ay;
   };
   const elevAt = (fx, fy) => lerp2(elev, fx, fy, i => elev[i]);
-  const landAt = (fx, fy) => lerp2(bio, fx, fy, i => bio[i] >= FIRST_LAND ? 1 : 0);
+  // Un lago que bajó deja barro: cuenta como tierra para el borde redondeado.
+  const dryBed = i => lk && lk.id[i] >= 0 && !lk.wet[i];
+  const landAt = (fx, fy) => lerp2(bio, fx, fy, i => bio[i] >= FIRST_LAND || dryBed(i) ? 1 : 0);
+  let hasLake = false, hasBed = false;
+  if (lk) for (let ty = Math.max(0, cy * CHUNK - 1); ty < Math.min(H, cy * CHUNK + CHUNK + 1) && !hasBed; ty++) for (let tx = Math.max(0, cx * CHUNK - 1); tx < Math.min(W, cx * CHUNK + CHUNK + 1); tx++) if (dryBed(ty * W + tx)) { hasBed = true; break; }
   for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
     const X = cx * N + px, Y = cy * N + py, tx = (X / T) | 0, ty = (Y / T) | 0;
     if (tx >= W || ty >= H) continue;
@@ -36,6 +41,7 @@ function paintChunk(map, sea, cx, cy) {
     const wob = (hash(X >> 3, Y >> 3, seed + 60) - 0.5) * 0.16 + (hash(X2, Y2, seed + 61) - 0.5) * 0.05;
     const L = landAt(fx, fy) + wob;
     const b = bio[ty * W + tx];
+    if (lk && lk.id[ty * W + tx] >= 0) hasLake = true;
     let col, f = 1;
     if (L < 0.5) {                                                       // agua
       const dep = Math.max(0, Math.min(1, (sea - elevAt(fx, fy)) / 0.2));
@@ -48,6 +54,11 @@ function paintChunk(map, sea, cx, cy) {
         if (rip > 0.965 && ((X >> 1) & 3) !== 0) f = 1.12;
         f += (j - 0.5) * 0.025;
       }
+    } else if (lk && hasBed && lerp2(bio, fx, fy, i => dryBed(i) ? 1 : 0) + wob > 0.5) {   // lecho de lago al descubierto: barro
+      const crack = L > 0.66 && hash(X >> 1, Y >> 2, seed + 63) > 0.9;
+      col = L < 0.58 ? MUD_WET : crack ? MUD_CRACK : MUD;
+      f = 1 + (j - 0.5) * 0.08 + (hash(X >> 3, Y >> 3, seed + 64) - 0.5) * 0.06;
+      if (L < 0.58 && hash(X >> 2, Y, seed + 65) > 0.97) col = SURF;      // charquitos
     } else {
       const land = b >= FIRST_LAND ? b : B.beach;                        // borde redondeado sobre casilla de agua: arena
       const sl = (elevAt(fx, fy) - elevAt(fx - 0.5, fy - 0.5)) * 44;
@@ -86,18 +97,19 @@ function paintChunk(map, sea, cx, cy) {
     p[o] = Math.min(255, col[0] * f); p[o + 1] = Math.min(255, col[1] * f); p[o + 2] = Math.min(255, col[2] * f); p[o + 3] = 255;
   }
   x.putImageData(img, 0, 0);
+  c.hasLake = hasLake; c.lakeV = lk?.v;
   return c;
 }
 
 // Brillos del agua de cerca: destellos cortos que aparecen y se corren, a la misma escala de píxel.
-export function drawWaterSparkles(ctx, map, cam, vw, vh, timeMs) {
+export function drawWaterSparkles(ctx, map, cam, vw, vh, timeMs, grid = null) {
   const { W, H, bio, seed } = map, z = TILE * cam.z, u = z / DETAIL;
   const x0 = Math.max(0, Math.floor(-cam.x / z)), y0 = Math.max(0, Math.floor(-cam.y / z));
   const x1 = Math.min(W - 1, Math.ceil((vw - cam.x) / z)), y1 = Math.min(H - 1, Math.ceil((vh - cam.y) / z));
   const t = timeMs / 1000;
   ctx.fillStyle = 'rgba(220,240,255,0.75)';
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    if (bio[ty * W + tx] >= FIRST_LAND) continue;
+    if (bio[ty * W + tx] >= FIRST_LAND || (grid?.lakeWet && grid.lakeId[ty * W + tx] >= 0 && !grid.lakeWet[ty * W + tx])) continue;
     const h = hash(tx, ty, seed + 70);
     if (h > 0.22) continue;
     const ph = (t * (0.35 + h) + h * 17) % 3;                              // vive 1 de cada 3 segundos
@@ -109,7 +121,8 @@ export function drawWaterSparkles(ctx, map, cam, vw, vh, timeMs) {
 }
 
 // Dibuja los trozos visibles; crea como mucho `budget` trozos nuevos por cuadro (los demás, en los siguientes).
-export function drawTerrainDetail(ctx, map, sea, cam, vw, vh, budget = 3) {
+export function drawTerrainDetail(ctx, map, sea, cam, vw, vh, budget = 3, grid = null) {
+  const lk = grid?.lakeId ? { id: grid.lakeId, wet: grid.lakeWet, v: grid.lakeVersion } : null;
   const key = `${map.seed}|${map.W}|${map.H}|${map.version ?? 0}|${sea}`;
   if (key !== cacheKey) { cache.clear(); cacheKey = key; }
   const span = CHUNK * TILE * cam.z;
@@ -118,7 +131,8 @@ export function drawTerrainDetail(ctx, map, sea, cam, vw, vh, budget = 3) {
   for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
     const k = cy * 1000 + cx;
     let c = cache.get(k);
-    if (!c) { if (budget-- <= 0) continue; c = paintChunk(map, sea, cx, cy); cache.set(k, c); if (cache.size > MAX) cache.delete(cache.keys().next().value); }
+    if (c && c.hasLake && lk && c.lakeV !== lk.v && budget > 0) { budget--; c = paintChunk(map, sea, cx, cy, lk); cache.set(k, c); }   // el lago subió o bajó
+    if (!c) { if (budget-- <= 0) continue; c = paintChunk(map, sea, cx, cy, lk); cache.set(k, c); if (cache.size > MAX) cache.delete(cache.keys().next().value); }
     else { cache.delete(k); cache.set(k, c); }                       // recién usado
     ctx.drawImage(c, cam.x + cx * span, cam.y + cy * span, span, span);
   }
