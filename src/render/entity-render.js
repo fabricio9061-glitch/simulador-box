@@ -2,7 +2,7 @@ import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
-import { floaters, particles, burst } from '../core/fx.js';
+import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_H } from './hd-animals.js';
 import { seasonLeaves } from '../world/seasons.js';
 import { HD_Z, villagerFrame, houseFrame, hallFrame, fireFrame, treeFrame, stumpFrame, saplingFrame } from './hd.js';
@@ -529,5 +529,30 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
       ctx.strokeStyle = 'rgba(242,201,76,0.8)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
       ctx.strokeRect(x + 0.5, y + 0.5, t - 1, t - 1); ctx.setLineDash([]);
     }
+  }
+}
+
+// Rayo de luz del modo Dios: baja del cielo en 250 ms, brilla y se apaga en ~1,8 s; deja un anillo que se abre en el suelo.
+export function drawBeams(ctx, cam, now, vh) {
+  const t = TILE * cam.z;
+  for (let k = beams.length - 1; k >= 0; k--) {
+    const b = beams[k], age = (now - b.born) / (b.big ? 2600 : 1800);
+    if (age >= 1) { beams.splice(k, 1); continue; }
+    const x = cam.x + b.x * t, y = cam.y + b.y * t, drop = Math.min(1, age * 7), fade = age < 0.15 ? 1 : 1 - (age - 0.15) / 0.85;
+    const wd = Math.max(10, t * (b.big ? 3.2 : 2)) * (1 + 0.15 * Math.sin(now / 60));
+    const top = y - (y + 40) * drop;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createLinearGradient(x - wd / 2, 0, x + wd / 2, 0);
+    g.addColorStop(0, 'rgba(127,227,255,0)'); g.addColorStop(0.3, `rgba(245,196,81,${0.35 * fade})`);
+    g.addColorStop(0.5, `rgba(255,250,230,${0.9 * fade})`); g.addColorStop(0.7, `rgba(245,196,81,${0.35 * fade})`); g.addColorStop(1, 'rgba(127,227,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - wd / 2, top, wd, y - top);
+    const r = t * (0.6 + age * (b.big ? 6 : 3.5));                          // anillo en el suelo
+    ctx.strokeStyle = `rgba(255,236,170,${0.8 * fade})`; ctx.lineWidth = Math.max(1.5, t * 0.25);
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.45, 0, 0, Math.PI * 2); ctx.stroke();
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, wd * 1.4);
+    glow.addColorStop(0, `rgba(255,246,214,${0.7 * fade})`); glow.addColorStop(1, 'rgba(255,246,214,0)');
+    ctx.fillStyle = glow; ctx.fillRect(x - wd * 1.4, y - wd * 1.4, wd * 2.8, wd * 2.8);
+    ctx.restore();
   }
 }

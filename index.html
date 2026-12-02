@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>SimuladorBox Terreno</title>
+<title>SimuladorBox</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
 <style>
-/* Estilo "Cristal flotante": el mapa ocupa toda la pantalla y la interfaz flota encima en paneles de vidrio.
+/* Estilo "Santuario" (modo Dios), sobre la base "Cristal flotante": el mapa ocupa toda la pantalla y la interfaz flota encima en paneles de vidrio.
    Colores: vidrio #0f1730 al 62 % + desenfoque, borde blanco al 10 %, texto #eef2ff / #9aa6c7,
-   acento #7ddc5a (activo), peligro #ff6b6b, nacimientos #5fd38d.
+   acento dorado divino #f5c451 (activo), aura celeste #7fe3ff (invocar), peligro #ff6b6b, nacimientos #5fd38d.
    Letra: Pixelify Sans para título, reloj y números grandes; Inter para el resto. */
-:root{color-scheme:dark;--glass:rgba(15,23,48,.62);--glass-solid:rgba(11,17,34,.94);--line:rgba(255,255,255,.10);--ink:#eef2ff;--mute:#9aa6c7;--acc:#7ddc5a;--acc-soft:rgba(125,220,90,.18);--danger:#ff6b6b;--birth:#5fd38d;--r:14px;--px:"Pixelify Sans",system-ui,sans-serif}
+:root{color-scheme:dark;--glass:rgba(16,14,34,.62);--glass-solid:rgba(13,12,28,.95);--line:rgba(255,236,190,.13);--ink:#f6f0e0;--mute:#aaa4bf;--acc:#f5c451;--acc-soft:rgba(245,196,81,.18);--aura:#7fe3ff;--aura-soft:rgba(127,227,255,.25);--danger:#ff6b6b;--birth:#5fd38d;--r:14px;--px:"Pixelify Sans",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:#10172b;color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
+body{background:#0d0c1c;color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
 .px{font-family:var(--px)}
 .stage{position:relative;flex:1;background:#132c58;overflow:hidden;touch-action:none}
 .stage>canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
@@ -26,10 +26,10 @@ body{background:#10172b;color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-sy
 .btn{font:500 14px Inter,system-ui,sans-serif;color:var(--mute);background:transparent;border:1px solid transparent;border-radius:10px;padding:7px 12px;min-height:36px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;position:relative;transition:transform 120ms,background 120ms,color 120ms,box-shadow 120ms,border-color 120ms}
 .btn:hover{color:var(--ink);background:rgba(255,255,255,.06);transform:translateY(-1px)}
 .btn:active{transform:scale(.95);transition-duration:90ms}
-.btn[aria-pressed=true]{color:#fff;background:var(--acc-soft);border-color:var(--acc);box-shadow:0 0 12px rgba(125,220,90,.4)}
+.btn[aria-pressed=true]{color:#fff;background:var(--acc-soft);border-color:var(--acc);box-shadow:0 0 12px rgba(245,196,81,.45)}
 .btn:disabled{opacity:.4;cursor:not-allowed;transform:none;background:transparent}
-.btn.main{background:var(--acc);color:#0e1a0b;font-weight:600}
-.btn.main:hover{background:#8fe86c}
+.btn.main{background:var(--acc);color:#2a1a00;font-weight:600}
+.btn.main:hover{background:#ffd773}
 .btn.icon{min-width:36px;justify-content:center;padding:7px}
 .btn img{width:24px;height:18px;image-rendering:pixelated}
 .sw{width:12px;height:12px;border-radius:3px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
@@ -53,7 +53,7 @@ h1 b{color:var(--acc)}
 .field{display:grid;gap:5px}
 .field>span{font-size:12px;color:var(--mute);display:flex;justify-content:space-between}
 .seedbox{display:flex;align-items:center;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:2px 2px 2px 12px;transition:border-color 120ms}
-.seedbox:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px rgba(125,220,90,.15)}
+.seedbox:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px rgba(245,196,81,.15)}
 .seedbox input{flex:1;font:500 17px var(--px);letter-spacing:.08em;background:none;border:0;color:var(--ink);outline:none;padding:6px 0;width:100%}
 select{font:14px Inter,system-ui;background:rgba(0,0,0,.3);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 8px;min-height:36px}
 input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
@@ -89,7 +89,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .panel dt{color:var(--mute);font-size:12px}.panel dd{margin:0}
 .panel.person{width:330px}
 .who{display:flex;gap:12px;align-items:center}
-.portrait{width:56px;height:56px;image-rendering:pixelated;border-radius:10px;background:linear-gradient(160deg,#3a4a78,#222a48);border:2px solid #0b1022;box-shadow:inset 0 2px 0 #56639a}
+.portrait{width:56px;height:56px;image-rendering:pixelated;border-radius:10px;background:linear-gradient(160deg,#3a4a78,#222a48);border:2px solid #0a0918;box-shadow:inset 0 2px 0 #6a5fa0}
 .who p{margin:3px 0 0;font-size:12px}
 .tags{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 2px}
 .tag{font:500 11px var(--px);padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink)}
@@ -100,12 +100,12 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .gen{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .gen.me{padding:4px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
 .gen .lbl{font-size:11px;color:var(--mute);width:42px}
-.kin{display:inline-flex;align-items:center;gap:4px;padding:2px 7px 2px 2px;border-radius:999px;border:1px solid var(--line);background:#2c3554;color:var(--ink);font:500 12px var(--px);cursor:pointer;transition:background 120ms,box-shadow 120ms}
+.kin{display:inline-flex;align-items:center;gap:4px;padding:2px 7px 2px 2px;border-radius:999px;border:1px solid var(--line);background:#25223f;color:var(--ink);font:500 12px var(--px);cursor:pointer;transition:background 120ms,box-shadow 120ms}
 .kin img{width:20px;height:20px;border-radius:50%;image-rendering:pixelated;background:#222a48}
-.kin:hover{background:#3a4570;box-shadow:0 0 8px rgba(143,232,108,.45)}
+.kin:hover{background:#3b3566;box-shadow:0 0 8px rgba(245,196,81,.45)}
 .kin.self{border-color:#f2c94c;cursor:default}.kin.gone{opacity:.55;cursor:default}
 .heart{color:#f6a6c1}
-.tile:hover{box-shadow:inset 0 2px 0 #56639a,inset 0 -3px 0 #232b4c,0 0 12px rgba(143,232,108,.45)}
+.tile:hover{box-shadow:inset 0 2px 0 #6a5fa0,inset 0 -3px 0 #1e1b38,0 0 12px rgba(245,196,81,.45)}
 .tooltip{position:fixed;z-index:50;max-width:240px;padding:7px 10px;border-radius:8px;background:var(--glass-solid);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.4);font-size:12px;color:var(--mute);pointer-events:none;transform:translate(-50%,-100%);animation:rise 120ms ease-out}
 .tooltip strong{display:block;font:500 14px var(--px);color:var(--ink)}
 .meter{display:block;height:8px;background:rgba(0,0,0,.35);border-radius:4px;overflow:hidden}
@@ -120,28 +120,28 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .tip strong{display:block;font:500 15px var(--px);color:var(--ink);margin-bottom:2px}
 
 /* barra inferior con pestañas: marco de piedra azulada, fichas grandes con relieve pixel */
-.toolbar{flex:none;position:relative;background:#1d2540;border-top:3px solid #0b1022;box-shadow:inset 0 3px 0 #2f3a5e;padding:0 max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.toolbar{flex:none;position:relative;background:#17152c;border-top:3px solid #0a0918;box-shadow:inset 0 3px 0 #2c2848;padding:0 max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
 .tabs{position:absolute;left:12px;right:12px;top:-41px;display:flex;gap:4px;pointer-events:none}
-.tab{pointer-events:auto;display:flex;align-items:center;gap:7px;font:500 15px var(--px);color:var(--mute);background:#1d2540;border:3px solid #0b1022;border-bottom:0;border-radius:10px 10px 0 0;padding:6px 14px 8px;box-shadow:inset 0 3px 0 #2f3a5e;cursor:pointer;transition:transform 120ms,color 120ms}
+.tab{pointer-events:auto;display:flex;align-items:center;gap:7px;font:500 15px var(--px);color:var(--mute);background:#17152c;border:3px solid #0a0918;border-bottom:0;border-radius:10px 10px 0 0;padding:6px 14px 8px;box-shadow:inset 0 3px 0 #2c2848;cursor:pointer;transition:transform 120ms,color 120ms}
 .tab img{width:24px;height:24px;image-rendering:pixelated}
 .tab:hover{color:var(--ink);transform:translateY(-2px)}
-.tab[aria-selected=true]{color:#0e1a0b;background:var(--acc);box-shadow:inset 0 3px 0 #b6f59b,inset 0 -3px 0 #4f9e35;transform:translateY(-3px)}
-.banner{position:absolute;left:50%;top:-86px;transform:translateX(-50%);font:700 22px var(--px);color:#f2c94c;text-shadow:0 2px 0 #0b1022,0 0 12px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none;opacity:0}
+.tab[aria-selected=true]{color:#2a1a00;background:var(--acc);box-shadow:inset 0 3px 0 #ffe7a3,inset 0 -3px 0 #b5852a;transform:translateY(-3px)}
+.banner{position:absolute;left:50%;top:-185px;transform:translateX(-50%);font:700 22px var(--px);color:#f2c94c;text-shadow:0 2px 0 #0a0918,0 0 12px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none;opacity:0}
 .banner.show{animation:banner 1.8s ease-out}
 @keyframes banner{0%{opacity:0;transform:translate(-50%,6px)}12%,70%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 .body{display:flex;gap:10px;align-items:stretch;overflow-x:auto;padding-top:10px}
-.blk{display:flex;gap:6px;align-items:center;padding:6px;background:#151b31;border-radius:10px;box-shadow:inset 0 2px 0 #0b1022,inset 0 -2px 0 #2a3456;flex:none}
+.blk{display:flex;gap:6px;align-items:center;padding:6px;background:#100f22;border-radius:10px;box-shadow:inset 0 2px 0 #0a0918,inset 0 -2px 0 #28244a;flex:none}
 .tiles{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,58px);gap:6px}
 .stack{display:grid;grid-template-rows:repeat(2,58px);gap:6px}
-.tile{width:66px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:500 12px var(--px);color:var(--ink);background:#2c3554;border:2px solid #0b1022;border-radius:8px;box-shadow:inset 0 2px 0 #3e4a72,inset 0 -3px 0 #1c2340;cursor:pointer;transition:transform 120ms,background 120ms,box-shadow 120ms}
+.tile{width:66px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:500 12px var(--px);color:var(--ink);background:#25223f;border:2px solid #0a0918;border-radius:8px;box-shadow:inset 0 2px 0 #3a3560,inset 0 -3px 0 #16142b;cursor:pointer;transition:transform 120ms,background 120ms,box-shadow 120ms}
 .tile img{width:30px;height:30px;image-rendering:pixelated;object-fit:contain}
-.tile:hover{background:#36406a;transform:translateY(-2px)}
+.tile:hover{background:#322e55;transform:translateY(-2px)}
 .tile:active{transform:scale(.95)}
-.tile[aria-pressed=true]{border-color:#f2c94c;background:#3a4570;box-shadow:inset 0 2px 0 #56639a,inset 0 -3px 0 #232b4c,0 0 10px rgba(242,201,76,.45)}
+.tile[aria-pressed=true]{border-color:#f2c94c;background:#3b3566;box-shadow:inset 0 2px 0 #6a5fa0,inset 0 -3px 0 #1e1b38,0 0 10px rgba(242,201,76,.45)}
 .tile.locked{opacity:.45;filter:grayscale(.7);position:relative}
 .tile.locked::after{content:'🔒';position:absolute;top:2px;right:4px;font-size:11px}
-.tile.big{height:122px;width:78px;background:var(--acc);color:#0e1a0b;box-shadow:inset 0 3px 0 #b6f59b,inset 0 -4px 0 #4f9e35}
-.tile.big:hover{background:#8fe86c}
+.tile.big{height:122px;width:78px;background:var(--acc);color:#2a1a00;box-shadow:inset 0 3px 0 #ffe7a3,inset 0 -4px 0 #b5852a}
+.tile.big:hover{background:#ffd773}
 .tile.big[aria-pressed=true]{border-color:#f2c94c}
 .tile.big img{width:40px;height:40px}
 #speedBtn[data-fast=true] span{color:#f2c94c}
@@ -155,7 +155,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 /* menú radial (clic derecho) */
 .minimal .toolbar,.minimal #popbar,.minimal .zoom,.minimal .tip,.minimal #summary,.minimal #world{display:none!important}
 .minimal .top{opacity:.75}
-.toast{left:50%;top:14px;transform:translateX(-50%);padding:8px 16px;font:500 15px var(--px);color:var(--ink);animation:rise 160ms ease-out}
+.toast{left:50%;top:72px;transform:translateX(-50%);max-width:min(560px,calc(100% - 28px));text-align:center;z-index:4;padding:8px 16px;font:500 15px var(--px);color:var(--ink);animation:rise 160ms ease-out}
 #autoBtn{justify-content:center;border-color:var(--line);white-space:normal;text-align:center}
 .world .row>.btn{border-color:var(--line);min-height:32px;padding:5px 8px}
 .radial{position:absolute;width:0;height:0;z-index:5}
@@ -164,6 +164,48 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .radial .opt kbd{font:500 10px Inter,sans-serif;color:var(--mute)}
 @keyframes pop{from{opacity:0;transform:scale(.6)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- Modo Dios ---- */
+/* Botón Invocar aldeano: orbe dorado con aura que respira y chispas que suben; la acción principal al empezar. */
+.summon{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:10px;padding:10px 22px 10px 12px;border-radius:999px;border:2px solid #ffe7a3;
+  background:radial-gradient(120% 140% at 30% 20%,#fff3c4 0%,#f5c451 38%,#c98a1c 100%);color:#2a1a00;font:700 18px var(--px);cursor:pointer;
+  box-shadow:0 0 0 4px rgba(245,196,81,.18),0 0 28px rgba(245,196,81,.55),0 0 60px var(--aura-soft),inset 0 -4px 0 rgba(120,70,0,.35);transition:transform 140ms,box-shadow 140ms,filter 140ms}
+.summon img{width:34px;height:34px;image-rendering:pixelated;filter:drop-shadow(0 0 4px #fff6d6)}
+.summon::before{content:'';position:absolute;inset:-10px;border-radius:inherit;border:2px solid var(--aura);opacity:.0;animation:aura 2.4s ease-out infinite;pointer-events:none}
+.summon::after{content:'';position:absolute;left:18%;right:18%;top:-26px;height:30px;pointer-events:none;
+  background:radial-gradient(2px 2px at 20% 80%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 55% 60%,#ffe7a3 50%,transparent 51%),radial-gradient(2px 2px at 85% 90%,var(--aura) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 40% 40%,#fff 50%,transparent 51%);
+  animation:motes 2.2s linear infinite}
+.summon:hover{transform:translateX(-50%) translateY(-3px) scale(1.04);box-shadow:0 0 0 6px rgba(245,196,81,.25),0 0 40px rgba(245,196,81,.75),0 0 90px var(--aura-soft),inset 0 -4px 0 rgba(120,70,0,.35)}
+.summon:active{transform:translateX(-50%) scale(.94);filter:brightness(1.15);transition-duration:80ms}
+.summon[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 4px var(--aura),0 0 40px rgba(127,227,255,.7),inset 0 -4px 0 rgba(120,70,0,.35)}
+.summon small{display:block;font:500 11px Inter,sans-serif;opacity:.75;letter-spacing:.02em}
+.summon.calm::before{animation-duration:5s}
+@keyframes aura{0%{opacity:.8;transform:scale(.92)}100%{opacity:0;transform:scale(1.25)}}
+@keyframes motes{0%{transform:translateY(10px);opacity:0}30%{opacity:1}100%{transform:translateY(-14px);opacity:0}}
+.minimal .summon{display:none}
+/* Censo: los humanos primero; con 0, invita a crear el primero. Los números saltan cuando cambian. */
+.count.c3{color:var(--acc)}
+.count .lbl{font:500 12px Inter,sans-serif;color:var(--mute)}
+.count.bump span{animation:bump 420ms ease-out}
+@keyframes bump{40%{transform:scale(1.35);color:#fff;text-shadow:0 0 10px var(--acc)}}
+.count span{display:inline-block}
+.invite{position:absolute;right:14px;top:66px;max-width:260px;padding:10px 14px 10px 12px;border-radius:12px;font-size:13px;color:var(--ink);background:var(--glass-solid);border:1px solid rgba(245,196,81,.45);box-shadow:0 0 18px rgba(245,196,81,.25);animation:float 3s ease-in-out infinite}
+.invite::before{content:'';position:absolute;top:-7px;right:calc(var(--arrow,170px));width:12px;height:12px;background:var(--glass-solid);border-left:1px solid rgba(245,196,81,.45);border-top:1px solid rgba(245,196,81,.45);transform:rotate(45deg)}
+.invite b{color:var(--acc);font-family:var(--px);font-size:15px;display:block}
+@keyframes float{50%{transform:translateY(3px)}}
+/* Momento épico: destello blanco y rótulo dorado. */
+.epic{position:absolute;inset:0;z-index:20;display:grid;place-items:center;pointer-events:none;text-align:center}
+.epic::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,rgba(255,250,230,.95),rgba(245,196,81,.35) 45%,transparent 75%);opacity:0}
+.epic div{position:relative;opacity:0}
+.epic h3{margin:0;font:700 clamp(26px,4.4vw,54px)/1.05 var(--px);color:#ffe7a3;text-shadow:0 3px 0 #3a2400,0 0 24px rgba(245,196,81,.9),0 0 60px rgba(127,227,255,.6)}
+.epic p{margin:10px 0 0;font:500 16px Inter,sans-serif;color:#fff6d6;text-shadow:0 2px 6px #000}
+.epic.show::before{animation:flash 1.4s ease-out both}
+.epic.show div{animation:title 4.5s ease-out both}
+@keyframes flash{0%{opacity:0}8%{opacity:1}100%{opacity:0}}
+@keyframes title{0%{opacity:0;transform:scale(.85) translateY(10px);letter-spacing:.2em}15%{opacity:1;transform:none;letter-spacing:.02em}80%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+/* Deshabilitado: tiembla al tocarlo, para que se note que falta algo. */
+.tile.locked:active{animation:nope 260ms}
+@keyframes nope{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 </style>
 </head>
 <body>
@@ -177,9 +219,9 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
   </header>
 
   <div class="glass pop" id="popbar">
+    <span class="count c3" id="cHuman" title="Aldeanos"><img id="icHuman" alt=""><span id="nHuman">0</span><i class="lbl" id="lHuman">Aldeanos</i></span>
     <span class="count c1" title="Vacas y toros"><img id="icCow" alt=""><span id="nCow">0</span></span>
     <span class="count c2" title="Lobos"><img id="icWolf" alt=""><span id="nWolf">0</span></span>
-    <span class="count c3" title="Aldeanos"><img id="icHuman" alt=""><span id="nHuman">0</span></span>
     <button class="btn" id="sumBtn" aria-pressed="false">Resumen</button>
     <button class="btn icon" id="worldBtn" aria-pressed="false" aria-label="Mundo" title="Mundo: semilla, tamaño y forma">⚙</button>
   </div>
@@ -192,7 +234,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
     <label class="field"><span>Tamaño</span><select id="size"><option value="0">Pequeño</option><option value="1" selected>Mediano</option><option value="2">Grande</option></select></label>
     <label class="field"><span>Nivel del mar <b id="seav">45%</b></span><input type="range" id="sea" min="30" max="65" value="45"></label>
     <label class="field"><span>Forma <b id="shapev">Isla</b></span><input type="range" id="shape" min="0" max="100" value="25"></label>
-    <label class="field"><span>Inicio</span><select id="start"><option value="zero" selected>Desde cero: vos trazás las obras</option><option value="village">Aldea fundada: construyen solos</option></select></label>
+    <label class="field"><span>Inicio</span><select id="start"><option value="god" selected>Modo Dios: mundo salvaje, vos invocás a los humanos</option><option value="zero">Desde cero: una pareja y vos trazás las obras</option><option value="village">Aldea fundada: construyen solos</option></select></label>
     <div class="row"><button class="btn main" id="go">Generar mundo</button></div>
     <p class="note" id="stats">Tierra 0%</p>
     <h2>Partida</h2>
@@ -221,6 +263,9 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 
   <div class="tip" id="info"><strong>Explora el mapa</strong>Clic derecho para el menú rápido de herramientas</div>
 
+  <div class="invite" id="invite" hidden><b>0 aldeanos en el mundo</b>Hacé clic en el mapa para crear tu primer humano. Usá <b style="display:inline;font-size:13px">Invocar aldeano</b>, abajo.</div>
+  <button class="summon" id="summonBtn" aria-pressed="false" title="Invocar aldeano: clic en el mapa (I)"><img id="icSummon" alt=""><span>Invocar aldeano<small id="summonSub">Clic en un claro del mapa</small></span></button>
+  <div class="epic" id="epic" hidden><div><h3>La vida humana ha llegado al mundo</h3><p>Tu primer aldeano abre los ojos. Necesita comida y un techo antes de que caiga la noche.</p></div></div>
   <div class="radial" id="radial" hidden></div>
   <div class="toast glass" id="toast" hidden></div>
   <div class="tooltip" id="tooltip" hidden></div>
