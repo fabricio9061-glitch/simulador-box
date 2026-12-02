@@ -38,6 +38,12 @@ const ICONS = {
   barracks: [
     '.r..........', '.rr.........', '.rrr........', '.k..ssssssss', '.k.ssSsssSss', '.kSSSSSSSSSS',
     '.kBBBBBBBBBB', '.kBbBBkkBBbB', '.kBbBBkkBBbB', '.kBbBBkkBBbB', '.kbbbbkkbbbb', 'kkkkkkkkkkkk'],
+  mill: [
+    '.h...k...h..', '..h..k..h...', '...h.k.h....', 'hhhhhkhhhhh.', '...hbBbh....', '..h.BBB.h...',
+    '.h..BdB..h..', '....BdB.....', '...BBBBB....', '...BBBBB....', '..bbbbbbb...', 'kkkkkkkkkkkk'],
+  smithy: [
+    '........SS..', '.aaaaaaaSSa.', 'aaaaaaaaaaaa', 'kkkkkkkkkkkk', 'khhhhhhhhhhk', 'kh.oohkkhhhk',
+    'kh.oohkkhSSk', 'khhhhhkkSSSS', 'kSSSSSkkhSSk', 'kkkkkkkkkkkk', '............', '............'],
   erase: [
     'kk........kk', 'krk......krk', '.krk....krk.', '..krk..krk..', '...krkkrk...', '....krrk....',
     '....krrk....', '...krkkrk...', '..krk..krk..', '.krk....krk.', 'krk......krk', 'kk........kk'],
