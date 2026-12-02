@@ -27,6 +27,7 @@ function options(ctx, e) {
   const sp = SPECIES[w.get(e, 'Species').id], n = w.get(e, 'Needs');
   const restTime = sp.nocturnal ? !clock.isNight : clock.isNight;
   if (sp.diet === 'village') {
+    if (w.get(e, 'Mood')?.break) return n.hunger < 0.12 ? { EatStored: 1, Breakdown: 0.5 } : { Breakdown: 10 };   // en crisis no hace caso a nada
     const o = { ...common(ctx, e, sp), ...villagerOptions(ctx, e, sp, n, restTime) };
     const sol = w.get(e, 'Soldier');
     if (sol) {                                                   // soldado: primero la defensa, después entrenar y patrullar
@@ -52,6 +53,7 @@ function options(ctx, e) {
       o.SickBed = cur === 'SickBed' || sick.severity > 0.3 ? 0.95 : 0;
       if (sick.severity > 0.3) { o.Defend = 0; o.Patrol = 0; o.Train = 0; }      // un soldado enfermo no pelea
     }
+    if ((w.get(e, 'Mood')?.stress ?? 0) > 0.75) for (const k of WORK) if (o[k]) o[k] *= 0.8;   // muy estresado: trabaja con menos ganas
     if (w.has(e, 'Healer')) o.TreatPatient = cur === 'TreatPatient' || patientFor(w, e, ctx.tick) != null ? 1.1 : 0;
     return o;
   }

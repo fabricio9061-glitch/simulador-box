@@ -129,6 +129,22 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       if (treated) { ctx.fillRect(ix + u, iy + 0.3 * u, u, 2.4 * u); ctx.fillRect(ix + 0.3 * u, iy + u, 2.4 * u, u); }
       else { ctx.fillRect(ix + 0.5 * u, iy + 0.8 * u, 0.7 * u, 0.7 * u); ctx.fillRect(ix + 1.8 * u, iy + 0.8 * u, 0.7 * u, 0.7 * u); ctx.fillRect(ix + 0.7 * u, iy + 2 * u, 1.6 * u, 0.5 * u); }
     }
+    const mood = !carcass && w.get(e, 'Mood');
+    if (mood && cam.z > 0.8 && (mood.break || mood.stress > 0.75)) {          // estrés: nube gris con rayo; en crisis, calavera, lluvia o espiral
+      const k = mood.break?.kind, ix = cx - 7 * u, iy = headTop - 3.5 * u + Math.sin((timeMs + phase) / 260) * 0.5 * u;
+      const px = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(ix + x * u, iy + y * u, ww * u, hh * u); };
+      if (k === 'furia') {
+        px(-0.5, -0.5, 5, 5.5, INK); px(0, 0, 4, 3, '#f4f1ea'); px(0.5, 3, 3, 1.5, '#f4f1ea');
+        px(0.6, 1, 1, 1.1, '#d23a4a'); px(2.4, 1, 1, 1.1, '#d23a4a'); px(1, 3.3, 0.5, 1.2, INK); px(2.5, 3.3, 0.5, 1.2, INK);
+      } else if (k === 'vagar') {
+        px(-0.5, -0.5, 5, 5, INK); px(0, 0, 4, 4, '#b48ee8'); px(1, 1, 2, 2, '#4b2e7a'); px(2, 1.5, 1, 0.8, '#b48ee8'); px(1.5, 2, 0.8, 0.6, '#f4f1ea');
+      } else {
+        const dark = k === 'apatia', c = dark ? '#5b6a86' : '#a7aebc';
+        px(-0.5, 0.5, 6, 3.5, INK); px(0.5, -0.5, 3.5, 2, INK); px(0, 1, 5, 2.5, c); px(1, 0, 2.5, 1.5, c);
+        if (dark) { const d = ((timeMs + phase) / 120) % 3; px(0.8, 4 + d * 0.4, 0.6, 1, '#7fb8ff'); px(2.6, 4.6 + d * 0.3, 0.6, 1, '#7fb8ff'); }
+        else { px(2, 3.2, 1, 1.2, '#f2c94c'); px(1.4, 4.2, 1, 1, '#f2c94c'); }
+      }
+    }
     if (brain?.asleep && cam.z > 1) {                                         // Zz flotando
       const t = ((timeMs + phase) % 2000) / 2000;
       ctx.globalAlpha = 1 - t; ctx.fillStyle = '#eef2ff';
