@@ -2,7 +2,7 @@
 
 Juego de simulación de mundo 2D en el navegador.
 
-## Estado actual: terreno + vacas y lobos
+## Estado actual: terreno, animales, reproducción y genética
 
 El juego usa módulos de JavaScript, así que hay que abrirlo desde un servidor local (abrir el archivo con doble clic no carga los módulos):
 
@@ -25,7 +25,14 @@ O con Node: `npx serve`.
   - Lobos: duermen de día, rastrean y persiguen vacas, las atacan y comen el cadáver.
   - Caminos con A* (8 direcciones, sin cruzar agua ni nieve, más lentos en bosque y montaña).
   - Clic con Mover sobre un animal para ver su estado; herramientas Vaca y Lobo para añadir más.
-  - Aún no se reproducen (fase 3), así que con el tiempo los lobos terminan con las vacas.
+- Reproducción y genética (fase 3):
+  - Nombres según sexo y edad: Toro y Vaca, Ternero y Ternera, Lobo y Loba, Lobezno y Lobezna.
+  - Etapas de vida: cría (sigue a su madre, más pequeña y lenta), adulto y viejo.
+  - El macho busca a una hembra lista (adulta, sana, comida, sin descanso pendiente), la corteja y puede dejarla preñada según la fertilidad de ambos.
+  - Gestación: vaca 7 días, loba 12 días. Las crías heredan velocidad, resistencia, tamaño, fertilidad y color, con mutaciones pequeñas.
+  - Límites: no crían si hay demasiados de su especie cerca; los lobos solo crían si hay al menos 6 presas cerca.
+  - Gráfico de población en la esquina del mapa.
+- Sprites animados de 16x12: caminan moviendo las patas, parpadean, se acuestan a dormir con los ojos cerrados; el toro tiene cuernos y la vaca ubre.
 
 ## Estructura
 
@@ -50,7 +57,11 @@ src/ai/senses.js           qué ve cada animal (depredadores, presas, cadáveres
 src/ai/utility.js          elige la tarea por puntaje
 src/ai/jobs/animal-jobs.js tareas: pasear, dormir, huir, pastar, cazar
 src/systems/               necesidades, edad, pasto, IA, movimiento, muerte
-src/render/entity-render.js  sprites de los animales
+src/render/sprites.js      sprites pixel art y sus cuadros de animación
+src/render/entity-render.js  dibuja y anima a los animales
+src/render/chart.js        gráfico de población
+src/systems/genetics.js    genes al azar y herencia con mutación
+src/systems/reproduction.js  apareamiento, embarazo, partos y límites de población
 ```
 
 La simulación (`core`, `world`) no toca el canvas; solo `render` y `main.js` dibujan. El diseño completo del sistema de vida está en el documento de diseño del proyecto.

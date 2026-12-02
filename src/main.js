@@ -4,8 +4,11 @@ import { makeRng } from './core/rng.js';
 import { generateTerrain, classify, brush } from './world/terrain.js';
 import { BIOMES, B } from './world/biomes.js';
 import { Grid } from './world/grid.js';
+import { findPath } from './ai/pathfinding.js';
 import { SPECIES } from './data/species.js';
-import { spawnAnimal } from './entities/spawn.js';
+import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
+import { reproductionSystem } from './systems/reproduction.js';
+import { drawChart } from './render/chart.js';
 import { needsSystem } from './systems/needs.js';
 import { agingSystem } from './systems/aging.js';
 import { vegetationSystem } from './systems/vegetation.js';
@@ -33,7 +36,7 @@ function regenerate() {
   map = generateTerrain(params);
   renderer.render(map, params.sea);
   world = new World(); grid = new Grid(map); rng = makeRng(params.seed * 7919 + 1);
-  stats = { deaths: {} }; selected = null;
+  stats = { deaths: {}, births: {}, history: [] }; selected = null;
   populate();
   showStats(); fitView();
 }
@@ -44,8 +47,9 @@ function populate() {
       const c = grid.randomTile(rng, biomes) ?? grid.randomTile(rng);
       if (!c) return;
       for (let i = 0; i < n; i++) {
-        const t = grid.nearbyTile(rng, c[0], c[1], 3) ?? c;
-        spawnAnimal(world, rng, id, t[0], t[1], 0.15 + rng() * 0.5);
+        let t = grid.nearbyTile(rng, c[0], c[1], 3) ?? c;
+        if (!findPath(grid, c[0], c[1], t[0], t[1], { maxNodes: 200 })) t = c;   // misma orilla que la manada
+        spawnAnimal(world, rng, id, t[0], t[1], { ageFrac: 0.18 + rng() * 0.45 });
       }
     }
   };
@@ -59,8 +63,10 @@ function showStats() {
   $('stats').textContent = `Tierra ${s.land}% · Bosque ${s.forest}% · Montaña ${s.mountain}%`;
 }
 function showPopulation() {
-  const d = stats.deaths, causes = Object.entries(d).map(([k, v]) => `${v} por ${k}`).join(', ');
-  $('pop').textContent = `Vacas ${count('cow')} · Lobos ${count('wolf')}` + (causes ? ` · Muertes: ${causes}` : '');
+  const births = Object.values(stats.births).reduce((a, b) => a + b, 0), deaths = Object.values(stats.deaths).reduce((a, b) => a + b, 0);
+  $('nCow').textContent = count('cow'); $('nWolf').textContent = count('wolf');
+  $('pop').textContent = `Nacimientos ${births} · Muertes ${deaths}`;
+  $('pop').title = Object.entries(stats.deaths).map(([k, v]) => `${v} por ${k}`).join(', ');
 }
 
 // ---- simulación: sistemas en orden, un tick a la vez ----
@@ -71,7 +77,10 @@ function simulate() {
   agingSystem(world);
   aiSystem(sim);
   movementSystem(world, grid);
+  reproductionSystem(sim, stats);
   deathSystem(world, tick, stats);
+  if (tick % 300 === 0) stats.history.push({ cow: count('cow'), wolf: count('wolf') });   // cada 3 horas de juego
+  if (stats.history.length > 480) stats.history.shift();
 }
 
 // ---- vista ----
@@ -83,7 +92,7 @@ function draw() {
   ctx.fillStyle = '#1b3a6b'; ctx.fillRect(0, 0, vw, vh);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(renderer.canvas, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
-  drawEntities(ctx, world, cam, selected);
+  drawEntities(ctx, world, cam, selected, performance.now());
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
 }
@@ -97,15 +106,18 @@ function showPanel() {
   if (selected == null || !world.has(selected, 'Species')) { el.hidden = true; selected = null; return; }
   const e = selected, sp = SPECIES[world.get(e, 'Species').id], carcass = world.get(e, 'Carcass');
   el.hidden = false;
-  if (carcass) { el.innerHTML = `<h2>${sp.name} muerta</h2><p>Causa: ${carcass.cause}. Carne: ${Math.round(carcass.meat)}</p>`; return; }
+  if (carcass) { el.innerHTML = `<h2>Cadáver de ${displayName(world, e).toLowerCase()}</h2><p>Causa: ${carcass.cause}. Carne: ${Math.round(carcass.meat)}</p>`; return; }
   const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), g = world.get(e, 'Genes'), a = world.get(e, 'Age');
-  const sex = world.get(e, 'Sex').sex === 'M' ? 'Macho' : 'Hembra';
-  el.innerHTML = `<h2>${sp.name} · ${sex}</h2>
+  const sex = world.get(e, 'Sex').sex === 'M' ? 'Macho' : 'Hembra', fam = world.get(e, 'Family'), preg = world.get(e, 'Pregnancy');
+  const stage = { young: 'cría', adult: 'adulto', old: 'viejo' }[lifeStage(world, e)];
+  const pregLine = preg ? `<p class="act">Preñada · nace en ${Math.ceil((preg.dueAt - clock.tick) / TICKS_PER_DAY)} días</p>` : '';
+  el.innerHTML = `<h2>${displayName(world, e)} · ${sex}</h2>${pregLine}
     <p class="act">${world.get(e, 'Brain').label}</p>
     <dl><dt>Salud</dt><dd>${bar(h.hp / h.max, '#e05d5d')}</dd>
     <dt>Hambre</dt><dd>${bar(n.hunger, '#f2c94c')}</dd>
     <dt>Energía</dt><dd>${bar(n.energy, '#5db3e0')}</dd></dl>
-    <p>Edad ${Math.floor(a.ticks / TICKS_PER_DAY)} de ${Math.floor(a.max / TICKS_PER_DAY)} días · Velocidad ${g.speed.toFixed(2)} · Resistencia ${g.stamina.toFixed(2)}</p>`;
+    <p>Edad ${Math.floor(a.ticks / TICKS_PER_DAY)} de ${Math.floor(a.max / TICKS_PER_DAY)} días (${stage}) · Generación ${fam.generation} · Crías ${fam.children}</p>
+    <p>Genes: velocidad ${g.speed.toFixed(2)} · resistencia ${g.stamina.toFixed(2)} · tamaño ${g.size.toFixed(2)} · fertilidad ${g.fertility.toFixed(2)}</p>`;
 }
 
 // ---- bucle de juego: ticks fijos de simulación, dibujo a la tasa de la pantalla ----
@@ -116,7 +128,7 @@ function frame(now) {
   if (terrainDirty) { terrainDirty = false; classify(map, params.sea); renderer.render(map, params.sea); showStats(); }
   for (let i = 0; i < ticks; i++) simulate();
   $('clock').textContent = clock.label();
-  if (now - uiTimer > 200) { uiTimer = now; showPanel(); showPopulation(); }
+  if (now - uiTimer > 200) { uiTimer = now; showPanel(); showPopulation(); drawChart($('chart'), stats.history); }
   draw();
   requestAnimationFrame(frame);
 }
@@ -152,7 +164,7 @@ function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, +
 function spawnAt(sx, sy) {
   const [tx, ty] = tileAt(sx, sy);
   if (!grid.passable(tx, ty)) return;
-  selected = spawnAnimal(world, rng, tool.spawn, tx, ty, 0.3);
+  selected = spawnAnimal(world, rng, tool.spawn, tx, ty, { ageFrac: 0.3 });
 }
 function selectAt(sx, sy) {
   const [wx, wy] = worldAt(sx, sy);

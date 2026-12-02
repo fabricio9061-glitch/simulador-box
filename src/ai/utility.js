@@ -1,6 +1,8 @@
 // Elige la tarea con mayor puntaje según el estado del animal (IA por utilidad).
 import { SPECIES } from '../data/species.js';
-import { threatNear, carcassNear, preyNear } from './senses.js';
+import { threatNear, carcassNear, preyNear, mateNear } from './senses.js';
+import { canBreed } from '../systems/reproduction.js';
+import { lifeStage } from '../entities/spawn.js';
 
 const need = v => (1 - v) ** 2;           // 0 si está lleno, 1 si está vacío
 
@@ -12,7 +14,18 @@ function options(ctx, e) {
   const eating = w.get(e, 'Brain').job?.type === eatJob;
   const smell = sp.sight * (n.hunger < 0.5 ? 2.5 : 1.5);        // con hambre rastrea más lejos
   const foodVisible = sp.diet === 'grass' || carcassNear(w, e, smell) || preyNear(w, e, smell);
+  const stage = lifeStage(w, e), fam = w.get(e, 'Family');
+  let follow = 0;
+  if (stage === 'young' && fam?.mother != null && w.has(fam.mother, 'Position')) {
+    const p = w.get(e, 'Position'), q = w.get(fam.mother, 'Position');
+    follow = Math.hypot(p.x - q.x, p.y - q.y) > 3 ? 0.45 : 0;
+  }
+  const male = w.get(e, 'Sex').sex === 'M';
+  const mate = male && w.get(e, 'Brain').job?.type !== 'Mate' ? (canBreed(w, e, ctx.tick) && mateNear(w, e, ctx.tick) ? 0.35 : 0)
+    : w.get(e, 'Brain').job?.type === 'Mate' ? 0.35 : 0;
   return {
+    Follow: follow,
+    Mate: mate,
     Flee: sp.prey ? 0 : threatNear(w, e) ? 2 : 0,
     // empieza a comer con hambre; una vez comiendo, sigue hasta llenarse
     [eatJob]: !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet === 'grass' ? 0.85 : 0.6) ? need(n.hunger) * 1.6 + 0.2 : 0,

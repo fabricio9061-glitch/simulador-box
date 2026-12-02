@@ -1,36 +1,48 @@
-import { SPECIES } from '../data/species.js';
 import { TILE } from './terrain-render.js';
+import { lifeStage } from '../entities/spawn.js';
+import { spriteFrame, SPRITE_W, SPRITE_H } from './sprites.js';
 
-// Sprites de 6x4 píxeles mirando a la derecha. B = cuerpo, S = manchas/oscuro, L = patas, T = cola clara, N = nariz.
-const SPRITES = {
-  cow:  ['....BB', 'BBSBBN', 'BSBBB.', 'L..L..'],
-  wolf: ['....BB', 'BBBBBS', 'TBBBB.', '.L..L.'],
-};
-const LEG = '#3a2f28';
+const PIXEL = TILE / 8;     // un píxel del sprite mide 1/8 de casilla: el animal ocupa unas 2 casillas
 
-export function drawEntities(ctx, w, cam, selected) {
-  const px = TILE / 6 * cam.z * 1.4;                // tamaño de un píxel del sprite en pantalla
-  for (const e of w.query('Position', 'Species')) {
-    const p = w.get(e, 'Position'), sp = SPECIES[w.get(e, 'Species').id];
-    const g = w.get(e, 'Genes'), carcass = w.get(e, 'Carcass'), asleep = w.get(e, 'Brain')?.asleep;
-    const s = px * (g?.size ?? 1);
-    const cx = cam.x + p.x * TILE * cam.z, cy = cam.y + p.y * TILE * cam.z;
-    if (carcass) {                                     // cadáver: mancha y huesos
-      ctx.fillStyle = '#7a2b22'; ctx.fillRect(cx - 2.5 * s, cy - 0.5 * s, 5 * s, 2 * s);
-      ctx.fillStyle = '#efe6d6'; ctx.fillRect(cx - 1.5 * s, cy, 3 * s, s * 0.7);
-      continue;
+// Dibuja cada animal con su animación: caminar (patas alternan), parpadeo, acostado al dormir, cadáver.
+export function drawEntities(ctx, w, cam, selected, timeMs) {
+  ctx.imageSmoothingEnabled = false;
+  const list = [...w.query('Position', 'Species')];
+  list.sort((a, b) => w.get(a, 'Position').y - w.get(b, 'Position').y);       // los de abajo tapan a los de arriba
+  for (const e of list) {
+    const p = w.get(e, 'Position'), species = w.get(e, 'Species').id, sex = w.get(e, 'Sex')?.sex ?? 'F';
+    const g = w.get(e, 'Genes'), carcass = w.get(e, 'Carcass'), brain = w.get(e, 'Brain'), mover = w.get(e, 'Mover');
+    const young = w.has(e, 'Age') && lifeStage(w, e) === 'young';
+    const scale = PIXEL * cam.z * (g?.size ?? 1) * (young ? 0.65 : 1);
+    const phase = (e * 977) % 3000;                                           // cada animal con su propio ritmo
+    let pose = 'stand', blink = false, bob = 0;
+    if (carcass) pose = 'dead';
+    else if (brain?.asleep) pose = 'lie';
+    else if (mover?.path.length) {
+      const period = mover.run ? 120 : 220;
+      const f = Math.floor((timeMs + phase) / period) % 4;                    // ciclo: A, quieto, B, quieto
+      pose = f === 0 ? 'stepA' : f === 2 ? 'stepB' : 'stand';
+      bob = f % 2 ? 0 : -1;
+    } else blink = (timeMs + phase) % 3200 < 140;                             // parpadeo
+    const img = spriteFrame(species, sex, g?.color ?? '#999999', pose, blink);
+    const cx = cam.x + p.x * TILE * cam.z, by = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z;
+    const dw = SPRITE_W * scale, dh = SPRITE_H * scale;
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';                                       // sombra
+    ctx.beginPath(); ctx.ellipse(cx, by, dw * 0.38, dh * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+    if (carcass) { ctx.fillStyle = 'rgba(122,32,26,0.55)'; ctx.beginPath(); ctx.ellipse(cx, by, dw * 0.3, dh * 0.08, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.save();
+    ctx.translate(cx, by - dh + bob * scale);
+    if (p.face < 0) ctx.scale(-1, 1);
+    ctx.globalAlpha = carcass ? 0.85 : 1;
+    ctx.drawImage(img, -dw / 2, 0, dw, dh);
+    ctx.restore();
+    if (brain?.asleep && cam.z > 1) {                                         // Zz flotando
+      const t = ((timeMs + phase) % 2000) / 2000;
+      ctx.globalAlpha = 1 - t; ctx.fillStyle = '#eef2ff';
+      ctx.font = `${Math.max(9, Math.round(5 * scale))}px "Pixelify Sans", sans-serif`;
+      ctx.fillText('z', cx + dw * 0.3 * (p.face < 0 ? -1 : 1), by - dh * 0.6 - t * 3 * scale);
+      ctx.globalAlpha = 1;
     }
-    const rows = SPRITES[w.get(e, 'Species').id], flip = p.face < 0;
-    const ox = cx - 3 * s, oy = cy - (asleep ? 2 : 3) * s;
-    ctx.globalAlpha = asleep ? 0.75 : 1;
-    for (let r = 0; r < rows.length; r++) for (let c = 0; c < 6; c++) {
-      const ch = rows[r][flip ? 5 - c : c];
-      if (ch === '.' || (asleep && ch === 'L')) continue;
-      ctx.fillStyle = ch === 'B' ? g.color : ch === 'S' ? sp.spot : ch === 'L' ? LEG : ch === 'N' ? '#e8a0a0' : '#d9d5cc';
-      ctx.fillRect(ox + c * s, oy + r * s, s + 0.5, s + 0.5);
-    }
-    ctx.globalAlpha = 1;
-    if (asleep && cam.z > 1.2) { ctx.fillStyle = '#eef2ff'; ctx.font = `${Math.round(4 * s)}px "Pixelify Sans", sans-serif`; ctx.fillText('z', cx + 3 * s, oy - s); }
-    if (e === selected) { ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 2; ctx.strokeRect(ox - 2 * s, oy - 2 * s, 10 * s, 8 * s); }
+    if (e === selected) { ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 2; ctx.strokeRect(cx - dw / 2 - 3, by - dh - 3, dw + 6, dh + 6); }
   }
 }

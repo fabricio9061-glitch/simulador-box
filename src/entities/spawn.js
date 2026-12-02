@@ -1,23 +1,38 @@
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { randomGenes } from '../systems/genetics.js';
+export { clamp } from '../core/math.js';
 
-// Crea un animal con todos sus componentes. ageFrac = edad inicial como fracción de su vida.
-export function spawnAnimal(w, rng, speciesId, x, y, ageFrac = 0.3) {
+// Crea un animal con todos sus componentes.
+// opts: ageFrac (edad inicial como fracción de su vida), genes (heredados), mother (id), sex.
+export function spawnAnimal(w, rng, speciesId, x, y, { ageFrac = 0.3, genes = null, mother = null, sex = null } = {}) {
   const sp = SPECIES[speciesId], e = w.create();
-  const vary = (sd) => 1 + rng.gauss() * sd;
   w.add(e, 'Position', { x: x + 0.5, y: y + 0.5, face: rng() < 0.5 ? 1 : -1 });
   w.add(e, 'Species', { id: speciesId });
-  w.add(e, 'Sex', { sex: rng() < 0.5 ? 'M' : 'F' });
-  w.add(e, 'Age', { ticks: Math.floor(ageFrac * sp.maxAgeDays * TICKS_PER_DAY), max: Math.floor(sp.maxAgeDays * TICKS_PER_DAY * vary(0.1)) });
-  w.add(e, 'Genes', {
-    speed: clamp(vary(0.08), 0.75, 1.3), stamina: clamp(vary(0.08), 0.75, 1.3), size: clamp(vary(0.06), 0.8, 1.2),
-    color: sp.colors[Math.floor(rng() * sp.colors.length)],
+  w.add(e, 'Sex', { sex: sex ?? (rng() < 0.5 ? 'M' : 'F') });
+  w.add(e, 'Age', {
+    ticks: Math.floor(ageFrac * sp.maxAgeDays * TICKS_PER_DAY),
+    max: Math.floor(sp.maxAgeDays * TICKS_PER_DAY * (1 + rng.gauss() * 0.1)),
   });
+  w.add(e, 'Genes', genes ?? randomGenes(sp, rng));
   w.add(e, 'Health', { hp: sp.maxHp, max: sp.maxHp });
-  w.add(e, 'Needs', { hunger: 0.6 + rng() * 0.4, energy: 0.6 + rng() * 0.4 });
+  w.add(e, 'Needs', mother ? { hunger: 1, energy: 1 } : { hunger: 0.6 + rng() * 0.4, energy: 0.6 + rng() * 0.4 });
   w.add(e, 'Mover', { path: [], run: false });
   w.add(e, 'Brain', { job: null, nextThink: Math.floor(rng() * 10), asleep: false, label: 'Pensando' });
+  w.add(e, 'Family', { mother, generation: mother != null ? (w.get(mother, 'Family')?.generation ?? 0) + 1 : 0, children: 0 });
   return e;
 }
 
-export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+// Etapa de vida: 'young' | 'adult' | 'old'.
+export function lifeStage(w, e) {
+  const a = w.get(e, 'Age'), sp = SPECIES[w.get(e, 'Species').id];
+  if (!a) return 'adult';
+  if (a.ticks < sp.adultDays * TICKS_PER_DAY) return 'young';
+  return a.ticks > a.max * 0.8 ? 'old' : 'adult';
+}
+
+// Nombre según sexo y edad: Toro, Vaca, Ternero, Ternera, Lobo, Loba...
+export function displayName(w, e) {
+  const sp = SPECIES[w.get(e, 'Species').id], sex = w.get(e, 'Sex')?.sex ?? 'F';
+  return w.has(e, 'Age') && lifeStage(w, e) === 'young' ? sp.names['young' + sex] : sp.names[sex];
+}
