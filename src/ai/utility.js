@@ -1,5 +1,6 @@
 // Elige la tarea con mayor puntaje según el estado del animal (IA por utilidad).
 import { SPECIES } from '../data/species.js';
+import { nearestFire } from '../world/fire.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
 import { threatNear, carcassNear, preyNear, mateNear } from './senses.js';
@@ -124,6 +125,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const tamers = ctx.grid.tamers ?? 0;
   const tame = job === 'Tame' || (adult && r.room && tamers < 2 && home?.storage != null && wildCowNear(ctx, home.storage) != null);
   return {
+    Extinguish: adult && (job === 'Extinguish' || (ctx.grid.fireList?.length && ctx.village?.center && nearestFire(ctx.grid, ...ctx.village.center) >= 0)) ? 0.9 : 0,   // ¡fuego cerca de la aldea!
     Tame: tame ? 0.3 : 0,
     Feed: adult && (job === 'Feed' || (free(r.hungry) && countOf(store, 'wheat') >= 2 && room >= 2)) ? 0.37 : 0,
     Milk: adult && (job === 'Milk' || (free(r.milkable) && room >= 3)) ? 0.32 : 0,

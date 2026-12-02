@@ -1,6 +1,7 @@
 import { World } from './core/ecs.js';
 import { weatherSystem, snowCover, SEASONS, seasonIndex } from './world/seasons.js';
-import { snowLayer, drawWeather, drawNightLights } from './render/weather.js';
+import { snowLayer, drawWeather, drawNightLights, drawBurnt, drawFires } from './render/weather.js';
+import { fireSystem } from './world/fire.js';
 import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
 import { makeRng } from './core/rng.js';
 import { generateTerrain, classify, brush } from './world/terrain.js';
@@ -194,6 +195,9 @@ function simulate() {
   grid.tickNow = tick;                                           // para dibujar huevos a punto de nacer
   const weatherNews = weatherSystem(grid, rng, tick);
   if (weatherNews) (village.log ??= []).push({ day: clock.day, text: weatherNews });
+  const fire = fireSystem(grid, rng, tick);
+  if (fire?.struck != null) (village.log ??= []).push({ day: clock.day, text: '¡Un rayo prendió fuego el bosque!' });
+  else if (fire?.out) (village.log ??= []).push({ day: clock.day, text: 'Se apagó el incendio' });
   vegetationSystem(grid, tick);
   berrySystem(grid, tick);
   farmSystem(grid, tick);
@@ -249,6 +253,7 @@ function draw() {
   renderer.drawWater(ctx, cam, now, dpr);
   const snowy = snowCover(clock.tick);                 // invierno: manto de nieve sobre la tierra
   if (snowy > 0) { ctx.globalAlpha = snowy; ctx.drawImage(snowLayer(map), cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.globalAlpha = 1; }
+  drawBurnt(ctx, grid, cam, TILE, vw, vh);
   if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
   if (renderer.trees && cam.z < HD_Z) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   drawEntities(ctx, world, cam, selected, now, grid);
@@ -258,6 +263,7 @@ function draw() {
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
   drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now);
+  drawFires(ctx, grid, cam, TILE, vw, vh, now, dark);                // el fuego brilla aunque sea de noche
 }
 const worldAt = (sx, sy) => cam.toWorld(sx, sy).map(v => v / TILE);
 const tileAt = (sx, sy) => worldAt(sx, sy).map(Math.floor);

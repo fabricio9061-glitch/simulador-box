@@ -17,6 +17,7 @@ import { patientFor, DISEASES } from '../../world/disease.js';
 import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
+import { nearestFire } from '../../world/fire.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
 const ITEM_COLOR = { wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c' };
 const ONE = { axe: 'hacha', pick: 'pico', egg: 'huevo' };
@@ -495,6 +496,32 @@ export const VILLAGER_JOBS = {
 
   // Va a su choza y duerme en su cama; sin choza, duerme donde está.
   // Pescar desde la orilla: va junto a aguas bajas con peces, tira la línea y espera a que pique.
+  // Incendio: corre al árbol que arde más cerca del centro de su aldea y lo apaga a baldazos (el árbol se salva).
+  Extinguish: {
+    label: 'Corriendo a apagar el fuego',
+    start(ctx, e, job) {
+      const { w, grid, village } = ctx, c = village?.center;
+      job.i = c ? nearestFire(grid, c[0], c[1]) : -1;
+      if (job.i < 0) { job.ok = false; return; }
+      job.ok = goTo(ctx, e, job.i % grid.w, (job.i / grid.w) | 0, { adjacent: true, maxNodes: 5000 });
+      w.get(e, 'Mover').run = true;
+    },
+    step(ctx, e, job) {
+      const { w, grid, tick } = ctx, x = job.i % grid.w, y = (job.i / grid.w) | 0;
+      if (!job.ok) return 'FAIL';
+      if (!grid.fire?.[job.i]) return 'DONE';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      job.label = 'Apagando el fuego';
+      const p = w.get(e, 'Position'); p.face = Math.sign(x + 0.5 - p.x) || p.face;
+      if (tick % 15 === 0) {
+        grid.fire[job.i] = Math.max(0, grid.fire[job.i] - 50);
+        burst(x + 0.5, y + 0.3, 'splash', ctx.rng); burst(x + 0.5, y, 'smoke', ctx.rng);
+        if (!grid.fire[job.i]) { grid.burnt[job.i] = 25; floatText(x + 0.5, y - 0.5, '¡Apagado!', '#9fd7ff'); return 'DONE'; }
+      }
+      return 'RUNNING';
+    },
+  },
+
   FishShore: {
     label: 'Yendo a pescar',
     start(ctx, e, job) {
