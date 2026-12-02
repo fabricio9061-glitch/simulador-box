@@ -16,6 +16,7 @@ import { nameOf } from '../../world/family.js';
 import { patientFor, DISEASES } from '../../world/disease.js';
 import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
+import { closeDeal, LOAD } from '../../world/trade.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
 const ITEM_COLOR = { wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c' };
 const ONE = { axe: 'hacha', pick: 'pico', egg: 'huevo' };
@@ -889,6 +890,46 @@ export const VILLAGER_JOBS = {
       return arrived(ctx, e) ? 'DONE' : 'RUNNING';
     },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
+  },
+
+  // Caravana: carga lo que sobra en su almacén, camina hasta el reino vecino, cambia y vuelve.
+  Caravan: {
+    label: 'Preparando la caravana',
+    start(ctx, e, job) {
+      const { w, village } = ctx, c = village?.caravan;
+      job.u = c && ctx.byId?.[c.to];
+      if (!job.u || job.u.storage == null || !w.has(job.u.storage, 'Position')) { job.ok = false; return; }
+      job.phase = job.phase ?? 'load';
+      job.ok = goTo(ctx, e, ...posOf(w, village.storage), { adjacent: true, maxNodes: 6000 });
+    },
+    step(ctx, e, job) {
+      const { w, village, tick } = ctx, c = village?.caravan, inv = w.get(e, 'Inventory');
+      if (!job.ok || !c || c.trader !== e) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const U = factionOf(job.u).name;
+      if (job.phase === 'load') {
+        const st = w.get(village.storage, 'Inventory');
+        for (const k of Object.keys(inv.items)) put(st, k, take(inv, k, countOf(inv, k)));   // deja lo que traía
+        put(inv, c.give, take(st, c.give, LOAD));
+        job.phase = 'go'; job.label = `En caravana hacia ${U} con ${countOf(inv, c.give)} de ${ITEM_NAMES[c.give]}`;
+        job.ok = goTo(ctx, e, ...posOf(w, job.u.storage), { adjacent: true, maxNodes: 20000 });
+        return job.ok ? 'RUNNING' : 'FAIL';
+      }
+      if (job.phase === 'go') {
+        const { given, got } = closeDeal(w, village, job.u, inv, tick);
+        const p = w.get(e, 'Position');
+        floatText(p.x, p.y - 1, `${given} ${ITEM_NAMES[c.give]} → ${got} ${ITEM_NAMES[c.get]}`, '#f2c94c');
+        const text = `Caravana de ${factionOf(village).name} en ${U}: cambió ${given} de ${ITEM_NAMES[c.give]} por ${got} de ${ITEM_NAMES[c.get]}`;
+        for (const v of [village, job.u]) (v.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text });
+        job.phase = 'back'; job.label = `Volviendo de ${U} con ${got} de ${ITEM_NAMES[c.get]}`;
+        job.ok = goTo(ctx, e, ...posOf(w, village.storage), { adjacent: true, maxNodes: 20000 });
+        return job.ok ? 'RUNNING' : 'FAIL';
+      }
+      const st = w.get(village.storage, 'Inventory');
+      for (const k of Object.keys(inv.items)) put(st, k, take(inv, k, countOf(inv, k)));
+      village.caravan = null;
+      return 'DONE';
+    },
   },
 
   Rest: {
