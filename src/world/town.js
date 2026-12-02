@@ -105,7 +105,7 @@ export function planWalls(w, grid, village) {
 
 export function townSystem(w, grid, village, tick) {
   if (!village || tick % 600) return;
-  const st = village.storage != null && w.get(village.storage, 'Structure');
+  const st = village.storage != null && w.get(village.storage, 'Structure')?.kind !== 'stash' && w.get(village.storage, 'Structure');
   const huts = village.huts.length;
   let people = 0, adults = 0;
   for (const e of w.query('Person', 'Health')) { people++; if (lifeStage(w, e) !== 'young') adults++; }

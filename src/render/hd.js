@@ -141,7 +141,7 @@ export function houseFrame(level) {
       R(28, 42, 9, 16, '#3a2616'); R(29, 43, 7, 15, '#5e3d22'); R(34, 50, 1, 2, '#f2c94c');
       R(14, 38, 9, 8, '#3a2616'); R(15, 39, 7, 6, '#f2d27a'); R(18, 39, 1, 6, '#3a2616'); R(15, 42, 7, 1, '#3a2616');
       R(43, 38, 8, 8, '#3a2616'); R(44, 39, 6, 6, '#f2d27a'); R(46, 39, 1, 6, '#3a2616');
-      const roof = stone ? ['#b8323e', '#7e1f2a'] : ['#c4473d', '#8a2c27'];             // techos rojos
+      const roof = stone ? ['#ea8a3c', '#a4521f'] : ['#e0843a', '#a85a24'];             // techos naranjas
       for (let j = 0; j < 20; j++) { const w = 12 + j * 2.6; R(32 - w / 2, 10 + j, w, 1, j % 4 === 3 ? roof[1] : roof[0]); }
       R(4, 29, 56, 3, roof[1]);
       R(42, 8, 6, 12, stone ? '#d8c69e' : '#7e3426'); R(42, 8, 6, 2, '#3a3d44');
@@ -152,10 +152,10 @@ export function houseFrame(level) {
 }
 
 // ---- ayuntamiento (96x96): castillo de piedra crema con dos torres de techo rojo, portón y estandarte ----
-export function hallFrame(color = '#c4473d') {
+export function hallFrame(color = '#e0843a') {
   return memo(`HALL|${color}`, () => {
     const c = cv(96, 96), [, R] = painter(c);
-    const wall = '#efe2c4', wallD = '#d8c69e', line = '#b9a57c', roof = '#b8323e', roofD = '#7e1f2a', ink = '#3a2616';
+    const wall = '#efe2c4', wallD = '#d8c69e', line = '#b9a57c', roof = '#ea8a3c', roofD = '#a4521f', ink = '#3a2616';
     R(14, 40, 68, 48, wall);                                                     // cuerpo central
     for (let j = 46; j < 88; j += 6) R(14, j, 68, 1, line);
     R(14, 80, 68, 8, '#9ea3ad'); for (let i = 14; i < 82; i += 7) R(i, 80, 1, 8, '#6e737c');

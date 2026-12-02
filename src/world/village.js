@@ -22,9 +22,10 @@ export function foundVillage(w, grid, rng, fromZero = false, opts = {}) {
   const [cx, cy] = center;
   const storage = w.create();
   w.add(storage, 'Position', { x: cx + 0.5, y: cy + 0.5, face: 1 });
-  w.add(storage, 'Structure', fromZero ? { kind: 'camp', name: 'Campamento', village: opts.id ?? 0 } : { kind: 'storage', name: 'Almacén', village: opts.id ?? 0 });
-  w.add(storage, 'Inventory', { items: fromZero ? { berries: 30, seeds: 10, wood: 14 } : { berries: 40, seeds: 12, wood: 10 }, cap: Infinity });
-  grid.blocked[cy * grid.w + cx] = 1;
+  const bare = opts.bare;                                           // modo Dios: solo un lugar de reunión en el suelo, sin provisiones
+  w.add(storage, 'Structure', bare ? { kind: 'stash', name: 'Lugar de reunión', village: opts.id ?? 0 } : fromZero ? { kind: 'camp', name: 'Campamento', village: opts.id ?? 0 } : { kind: 'storage', name: 'Almacén', village: opts.id ?? 0 });
+  w.add(storage, 'Inventory', { items: bare ? {} : fromZero ? { berries: 30, seeds: 10, wood: 14 } : { berries: 40, seeds: 12, wood: 10 }, cap: Infinity });
+  if (!bare) grid.blocked[cy * grid.w + cx] = 1;
   const huts = [];
   for (const [dx, dy] of fromZero ? [] : [[-5, -3], [5, -3], [0, 5]]) {
     const x = cx + dx, y = cy + dy;
