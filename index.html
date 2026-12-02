@@ -6,92 +6,182 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>SimuladorBox Terreno</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE occasion: a toy world you hold in your hands
-   IDEA a handheld game cartridge: dark plastic housing, the world as its screen
-   PICTURE the generated pixel island, filling the whole stage
-   COLOUR fixed night palette: navy housing #10172b, ink #eef2ff, sea blues, grass green #6fb04a accent
-   TYPE Pixelify Sans for titles and buttons + system sans for small text
-   LAYOUT top bar (title, seed), stage fills the middle, tool tray at the bottom; on phone tray scrolls sideways */
-:root{color-scheme:dark;--bg:#10172b;--panel:#18213b;--edge:#2a3658;--ink:#eef2ff;--mute:#9aa6c7;--acc:#6fb04a;--acc2:#f2c94c}
+/* Estilo "Cristal flotante": el mapa ocupa toda la pantalla y la interfaz flota encima en paneles de vidrio.
+   Colores: vidrio #0f1730 al 62 % + desenfoque, borde blanco al 10 %, texto #eef2ff / #9aa6c7,
+   acento #7ddc5a (activo), peligro #ff6b6b, nacimientos #5fd38d.
+   Letra: Pixelify Sans para título, reloj y números grandes; Inter para el resto. */
+:root{color-scheme:dark;--glass:rgba(15,23,48,.62);--glass-solid:rgba(11,17,34,.94);--line:rgba(255,255,255,.10);--ink:#eef2ff;--mute:#9aa6c7;--acc:#7ddc5a;--acc-soft:rgba(125,220,90,.18);--danger:#ff6b6b;--birth:#5fd38d;--r:14px;--px:"Pixelify Sans",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
-.px{font-family:"Pixelify Sans",system-ui,sans-serif}
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));padding-top:calc(10px + env(safe-area-inset-top,0px))}
-.bar,.tray{flex:none}
-h1{font:700 26px/1 "Pixelify Sans",system-ui,sans-serif;margin:0;letter-spacing:.01em}
-h1 b{color:var(--acc)}
-.time{display:flex;align-items:center;gap:10px}
-#clock{font-size:16px;min-width:8.5em}
-#speed button{min-width:52px;padding:7px 8px}
-.seed{display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap}
-.seed label{color:var(--mute);font-size:14px;display:flex;gap:6px;align-items:center}
-input[type=text]{font:16px "Pixelify Sans",system-ui;width:7.5em;background:#0b1122;color:var(--ink);border:2px solid var(--edge);border-radius:6px;padding:6px 8px}
-button{font:500 15px "Pixelify Sans",system-ui,sans-serif;color:var(--ink);background:var(--panel);border:2px solid var(--edge);border-bottom-width:4px;border-radius:8px;padding:7px 12px;min-height:40px;cursor:pointer;white-space:nowrap}
-button:hover{border-color:#3d4d7d}
-button:active{transform:translateY(2px);border-bottom-width:2px}
-button.main{background:var(--acc);border-color:#3f7f34;color:#0e1a0b}
-button[aria-pressed=true]{background:#24335c;border-color:var(--acc2);color:#fff}
-.stage{position:relative;flex:1;min-height:200px;background:#1b3a6b;border-block:2px solid var(--edge);overflow:hidden;touch-action:none}
+body{background:#10172b;color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
+.px{font-family:var(--px)}
+.stage{position:relative;flex:1;background:#132c58;overflow:hidden;touch-action:none}
 .stage>canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
-.hud{position:absolute;left:12px;bottom:12px;background:rgba(11,17,34,.85);border:2px solid var(--edge);border-radius:8px;padding:6px 10px;font-size:14px;pointer-events:none}
-.hud strong{font-family:"Pixelify Sans",system-ui;font-weight:500}
-.panel{position:absolute;left:12px;top:12px;width:280px;background:rgba(11,17,34,.92);border:2px solid var(--edge);border-radius:10px;padding:12px 14px;font-size:14px}
-.panel h2{font:700 18px/1.1 "Pixelify Sans",system-ui,sans-serif;margin:0 0 4px}
+.glass{position:absolute;background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+[hidden]{display:none!important}
+
+/* botones: reposo, hover, clic, activo, deshabilitado */
+.btn{font:500 14px Inter,system-ui,sans-serif;color:var(--mute);background:transparent;border:1px solid transparent;border-radius:10px;padding:7px 12px;min-height:36px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;position:relative;transition:transform 120ms,background 120ms,color 120ms,box-shadow 120ms,border-color 120ms}
+.btn:hover{color:var(--ink);background:rgba(255,255,255,.06);transform:translateY(-1px)}
+.btn:active{transform:scale(.95);transition-duration:90ms}
+.btn[aria-pressed=true]{color:#fff;background:var(--acc-soft);border-color:var(--acc);box-shadow:0 0 12px rgba(125,220,90,.4)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;background:transparent}
+.btn.main{background:var(--acc);color:#0e1a0b;font-weight:600}
+.btn.main:hover{background:#8fe86c}
+.btn.icon{min-width:36px;justify-content:center;padding:7px}
+.btn img{width:24px;height:18px;image-rendering:pixelated}
+.sw{width:12px;height:12px;border-radius:3px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* barra superior izquierda: título, reloj y velocidad */
+.top{left:14px;top:14px;display:flex;align-items:center;gap:14px;padding:6px 8px 6px 16px}
+h1{font:700 22px/1 var(--px);margin:0;letter-spacing:.01em}
+h1 b{color:var(--acc)}
+#clock{font:500 16px var(--px);min-width:8.2em;color:var(--ink)}
+
+/* arriba a la derecha: población con iconos, Resumen y mundo */
+.pop{right:14px;top:14px;display:flex;align-items:center;gap:4px;padding:5px 6px 5px 12px}
+.count{display:inline-flex;align-items:center;gap:6px;margin-right:10px;font:500 17px var(--px)}
+.count img{width:24px;height:18px;image-rendering:pixelated}
+.count.c1{color:#f4f1ea}.count.c2{color:#9fb4d8}.count.c3{color:#f2a65a}
+
+/* panel de mundo (engranaje) */
+.world{right:14px;top:70px;width:300px;padding:14px 16px;display:grid;gap:12px}
+.world h2,.summary h2,.panel h2{font:700 17px/1.1 var(--px);margin:0}
+.field{display:grid;gap:5px}
+.field>span{font-size:12px;color:var(--mute);display:flex;justify-content:space-between}
+.seedbox{display:flex;align-items:center;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:2px 2px 2px 12px;transition:border-color 120ms}
+.seedbox:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px rgba(125,220,90,.15)}
+.seedbox input{flex:1;font:500 17px var(--px);letter-spacing:.08em;background:none;border:0;color:var(--ink);outline:none;padding:6px 0;width:100%}
+select{font:14px Inter,system-ui;background:rgba(0,0,0,.3);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 8px;min-height:36px}
+input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
+.row{display:flex;gap:8px}
+.row>.btn{flex:1;justify-content:center}
+.note{font-size:12px;color:var(--mute);margin:0}
+
+/* Resumen */
+.summary{right:14px;top:70px;width:320px;max-height:calc(100% - 290px);overflow:auto;padding:14px 16px;display:grid;gap:12px}
+.summary canvas{display:block;width:288px;height:90px}
+.legend-line{display:flex;gap:12px;font-size:12px}
+.legend-line i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}
+.meter2{display:grid;grid-template-columns:96px 1fr 34px;align-items:center;gap:8px;font-size:13px}
+.meter2 .track{height:8px;background:rgba(0,0,0,.35);border-radius:4px;overflow:hidden}
+.meter2 .track i{display:block;height:100%;border-radius:4px;transition:width 300ms}
+.meter2 b{font:500 15px var(--px);text-align:right}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:13px;margin:0}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-family:var(--px);font-size:15px}
+.sub{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:4px 0 -4px}
+
+/* ficha del seleccionado */
+.panel{left:14px;top:76px;width:290px;padding:14px 16px}
 .panel p{margin:6px 0 0;color:var(--mute)}
-.panel .act{color:var(--acc2);font-family:"Pixelify Sans",system-ui;margin:0 0 8px}
+.panel .act{color:#f2c94c;font-family:var(--px);margin:2px 0 8px}
 .panel dl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:0;align-items:center}
-.panel dt{color:var(--mute);font-size:13px}.panel dd{margin:0}
-.meter{display:block;height:10px;background:#0b1122;border:1px solid var(--edge);border-radius:3px;overflow:hidden}
-.meter i{display:block;height:100%}
-.chart{position:absolute;right:12px;bottom:12px;margin:0;background:rgba(11,17,34,.88);border:2px solid var(--edge);border-radius:10px;padding:8px 10px;pointer-events:none}
-.chart figcaption{font-size:12px;color:var(--mute);margin-bottom:4px}
-.chart figcaption span{margin-right:10px}.chart b{font-weight:700}.pop{margin:4px 0 0;font-size:12px;color:var(--mute)}.chart .c1{color:#f4f1ea}.chart .c2{color:#9fb4d8}.chart .c3{color:#f2a65a}
-.chart canvas{display:block;width:280px;height:80px}
-.zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
-.zoom button{min-width:44px}
-.tray{display:flex;gap:14px;align-items:stretch;overflow-x:auto;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.grp{display:flex;flex-direction:column;gap:6px;flex:none}
-.grp>span{font-size:13px;color:var(--mute)}
-.row{display:flex;gap:6px}
-.tool{display:flex;align-items:center;gap:6px}
-.sw{width:14px;height:14px;border-radius:2px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
-.sl{display:flex;flex-direction:column;gap:4px;width:150px}
-.sl label{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
-input[type=range]{width:100%;accent-color:var(--acc);height:28px}
-select{font:15px "Pixelify Sans",system-ui;background:var(--panel);color:var(--ink);border:2px solid var(--edge);border-radius:8px;padding:8px;min-height:40px}
-.legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mute);max-width:330px}
-.legend i{display:inline-block;width:10px;height:10px;margin-right:4px;border-radius:2px;vertical-align:-1px}
-@media(max-width:600px){h1{font-size:22px}.seed{margin-left:0}.legend{display:none}}
+.panel dt{color:var(--mute);font-size:12px}.panel dd{margin:0}
+.meter{display:block;height:8px;background:rgba(0,0,0,.35);border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:4px}
+
+/* zoom */
+.zoom{right:14px;bottom:52px;display:flex;flex-direction:column;gap:2px;padding:4px}
+.zoom .btn{font-size:17px}
+
+/* tooltip de la casilla */
+.tip{position:absolute;left:14px;bottom:14px;max-width:min(420px,calc(100% - 28px));background:var(--glass-solid);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--mute);pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.tip strong{display:block;font:500 15px var(--px);color:var(--ink);margin-bottom:2px}
+
+/* barra inferior con pestañas: marco de piedra azulada, fichas grandes con relieve pixel */
+.toolbar{flex:none;position:relative;background:#1d2540;border-top:3px solid #0b1022;box-shadow:inset 0 3px 0 #2f3a5e;padding:0 max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.tabs{position:absolute;left:12px;right:12px;top:-41px;display:flex;gap:4px;pointer-events:none}
+.tab{pointer-events:auto;display:flex;align-items:center;gap:7px;font:500 15px var(--px);color:var(--mute);background:#1d2540;border:3px solid #0b1022;border-bottom:0;border-radius:10px 10px 0 0;padding:6px 14px 8px;box-shadow:inset 0 3px 0 #2f3a5e;cursor:pointer;transition:transform 120ms,color 120ms}
+.tab img{width:24px;height:24px;image-rendering:pixelated}
+.tab:hover{color:var(--ink);transform:translateY(-2px)}
+.tab[aria-selected=true]{color:#0e1a0b;background:var(--acc);box-shadow:inset 0 3px 0 #b6f59b,inset 0 -3px 0 #4f9e35;transform:translateY(-3px)}
+.banner{position:absolute;left:50%;top:-86px;transform:translateX(-50%);font:700 22px var(--px);color:#f2c94c;text-shadow:0 2px 0 #0b1022,0 0 12px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none;opacity:0}
+.banner.show{animation:banner 1.8s ease-out}
+@keyframes banner{0%{opacity:0;transform:translate(-50%,6px)}12%,70%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.body{display:flex;gap:10px;align-items:stretch;overflow-x:auto;padding-top:10px}
+.blk{display:flex;gap:6px;align-items:center;padding:6px;background:#151b31;border-radius:10px;box-shadow:inset 0 2px 0 #0b1022,inset 0 -2px 0 #2a3456;flex:none}
+.tiles{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,58px);gap:6px}
+.stack{display:grid;grid-template-rows:repeat(2,58px);gap:6px}
+.tile{width:66px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:500 12px var(--px);color:var(--ink);background:#2c3554;border:2px solid #0b1022;border-radius:8px;box-shadow:inset 0 2px 0 #3e4a72,inset 0 -3px 0 #1c2340;cursor:pointer;transition:transform 120ms,background 120ms,box-shadow 120ms}
+.tile img{width:30px;height:30px;image-rendering:pixelated;object-fit:contain}
+.tile:hover{background:#36406a;transform:translateY(-2px)}
+.tile:active{transform:scale(.95)}
+.tile[aria-pressed=true]{border-color:#f2c94c;background:#3a4570;box-shadow:inset 0 2px 0 #56639a,inset 0 -3px 0 #232b4c,0 0 10px rgba(242,201,76,.45)}
+.tile.big{height:122px;width:78px;background:var(--acc);color:#0e1a0b;box-shadow:inset 0 3px 0 #b6f59b,inset 0 -4px 0 #4f9e35}
+.tile.big:hover{background:#8fe86c}
+.tile.big[aria-pressed=true]{border-color:#f2c94c}
+.tile.big img{width:40px;height:40px}
+#speedBtn[data-fast=true] span{color:#f2c94c}
+.extra .slider{display:grid;gap:4px;width:150px;padding:0 8px;font-size:12px;color:var(--mute)}
+.extra .slider span{display:flex;justify-content:space-between}
+.extra .legend{display:grid;grid-template-columns:repeat(2,auto);gap:3px 14px;font-size:12px;color:var(--mute);padding:0 8px}
+.extra .legend i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px;vertical-align:-1px}
+.extra:empty{display:none}
+.tip{bottom:52px}
+
+/* menú radial (clic derecho) */
+.radial{position:absolute;width:0;height:0;z-index:5}
+.radial .hub{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:11px;text-align:center;color:var(--mute);padding:4px}
+.radial .opt{position:absolute;width:76px;margin:-24px 0 0 -38px;flex-direction:column;gap:2px;padding:6px 4px;font-size:12px;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);animation:pop 140ms ease-out both}
+.radial .opt kbd{font:500 10px Inter,sans-serif;color:var(--mute)}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header class="bar">
-  <h1>Simulador<b>Box</b></h1>
-  <div class="time"><span id="clock" class="px">Día 1 · 06:00</span><div class="row" id="speed"></div></div>
-  <div class="seed">
-    <label for="seed">Semilla <input type="text" id="seed" inputmode="numeric" value="2026"></label>
-    <button id="go">Generar</button>
-    <button id="rnd" class="main">Nuevo mundo</button>
-  </div>
-</header>
 <main class="stage" id="stage">
   <canvas id="cv"></canvas>
-  <div class="panel" id="panel" hidden></div>
-  <figure class="chart"><figcaption><span class="c1">Vacas y toros <b id="nCow">0</b></span> <span class="c2">Lobos <b id="nWolf">0</b></span> <span class="c3">Aldeanos <b id="nHuman">0</b></span></figcaption><p id="pop" class="pop"></p><canvas id="chart" width="280" height="80"></canvas></figure>
-  <div class="hud" id="info"><strong>Mueve el cursor</strong> sobre el mapa</div>
-  <div class="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="zfit" aria-label="Ver todo">⤢</button><button id="zhome" aria-label="Ir a la aldea" title="Ir a la aldea (V)">⌂</button></div>
+
+  <header class="glass top">
+    <h1>Simulador<b>Box</b></h1>
+    <span id="clock">Día 1 · 06:00</span>
+  </header>
+
+  <div class="glass pop" id="popbar">
+    <span class="count c1" title="Vacas y toros"><img id="icCow" alt=""><span id="nCow">0</span></span>
+    <span class="count c2" title="Lobos"><img id="icWolf" alt=""><span id="nWolf">0</span></span>
+    <span class="count c3" title="Aldeanos"><img id="icHuman" alt=""><span id="nHuman">0</span></span>
+    <button class="btn" id="sumBtn" aria-pressed="false">Resumen</button>
+    <button class="btn icon" id="worldBtn" aria-pressed="false" aria-label="Mundo" title="Mundo: semilla, tamaño y forma">⚙</button>
+  </div>
+
+  <section class="glass world" id="world" hidden>
+    <h2>Mundo</h2>
+    <label class="field"><span>Semilla</span>
+      <span class="seedbox"><input type="text" id="seed" inputmode="numeric" value="2026" aria-label="Semilla"><button class="btn icon" id="rnd" title="Semilla al azar" aria-label="Semilla al azar">🎲</button></span>
+    </label>
+    <label class="field"><span>Tamaño</span><select id="size"><option value="0">Pequeño</option><option value="1" selected>Mediano</option><option value="2">Grande</option></select></label>
+    <label class="field"><span>Nivel del mar <b id="seav">45%</b></span><input type="range" id="sea" min="30" max="65" value="45"></label>
+    <label class="field"><span>Forma <b id="shapev">Isla</b></span><input type="range" id="shape" min="0" max="100" value="25"></label>
+    <div class="row"><button class="btn main" id="go">Generar mundo</button></div>
+    <p class="note" id="stats">Tierra 0%</p>
+  </section>
+
+  <aside class="glass summary" id="summary" hidden>
+    <h2>Resumen</h2>
+    <div class="legend-line"><span><i style="background:#f4f1ea"></i>Vacas</span><span><i style="background:#9fb4d8"></i>Lobos</span><span><i style="background:#f2a65a"></i>Aldeanos</span></div>
+    <canvas id="chart" width="288" height="90"></canvas>
+    <div class="meter2"><span>Nacimientos</span><span class="track"><i id="barBirth" style="background:var(--birth)"></i></span><b id="nBirth">0</b></div>
+    <div class="meter2"><span>Muertes</span><span class="track"><i id="barDeath" style="background:var(--danger)"></i></span><b id="nDeath">0</b></div>
+    <p class="note" id="causes"></p>
+    <p class="sub">Almacén</p>
+    <dl class="kv" id="store"></dl>
+    <p class="sub">Aldea</p>
+    <dl class="kv" id="villageInfo"></dl>
+  </aside>
+
+  <div class="glass panel" id="panel" hidden></div>
+
+  <div class="glass zoom"><button class="btn icon" id="zin" aria-label="Acercar" title="Acercar">+</button><button class="btn icon" id="zout" aria-label="Alejar" title="Alejar">−</button><button class="btn icon" id="zfit" aria-label="Ver todo" title="Ver todo (F)">⤢</button><button class="btn icon" id="zhome" aria-label="Ir a la aldea" title="Ir a la aldea (V)">⌂</button></div>
+
+  <div class="tip" id="info"><strong>Explora el mapa</strong>Clic derecho para el menú rápido de herramientas</div>
+
+  <div class="radial" id="radial" hidden></div>
 </main>
-<footer class="tray">
-  <div class="grp"><span>Herramienta</span><div class="row" id="tools"></div></div>
-  <div class="grp sl"><label for="brush">Pincel <b id="brushv">3</b></label><input type="range" id="brush" min="1" max="10" value="3"></div>
-  <div class="grp sl"><label for="sea">Nivel del mar <b id="seav">45%</b></label><input type="range" id="sea" min="30" max="65" value="45"></div>
-  <div class="grp sl"><label for="shape">Forma <b id="shapev">Isla</b></label><input type="range" id="shape" min="0" max="100" value="25"></div>
-  <div class="grp"><span>Tamaño</span><select id="size"><option value="0">Pequeño</option><option value="1" selected>Mediano</option><option value="2">Grande</option></select></div>
-  <div class="grp"><span id="stats">Tierra 0%</span><div class="legend" id="legend"></div></div>
-</footer>
+<footer class="toolbar" id="toolbar" aria-label="Herramientas"></footer>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

@@ -51,6 +51,8 @@ O con Node: `npx serve`.
   - Si hay lugar, los aldeanos doman vacas salvajes cerca de la aldea y las llevan al corral con sus crías; las vacas del corral llevan cencerro y los lobos no las alcanzan.
   - Dan trigo a las vacas con hambre, ordeñan a las vacas adultas (leche una vez al día) y carnean a las viejas y a las sobrantes cuando el corral se llena: carne, cuero y huesos.
   - La leche y la carne son comida; los aldeanos comen primero lo que se echa a perder y dejan el trigo para el ganado.
+- Interfaz: el mapa ocupa casi toda la pantalla. Abajo, una barra con pestañas (Terreno, Construir, Vida, Ver) y fichas grandes con iconos pixel art; a la izquierda, Mover, Pausa y Velocidad. Clic derecho en el mapa abre un menú radial con 6 herramientas (teclas 1 a 6). Arriba a la derecha, la población con iconos, el botón Resumen (gráfico, nacimientos y muertes, almacén, aldea) y el engranaje del mundo (semilla, tamaño, forma, nivel del mar).
+- Mapa: agua animada con profundidad y espuma en la costa, roca gris con nieve solo en las cumbres, sombras de árboles y edificios, contorno en los sprites.
 - Sprites animados de 16x12: caminan moviendo las patas, parpadean, se acuestan a dormir con los ojos cerrados; el toro tiene cuernos y la vaca ubre.
 
 ## Estructura
@@ -66,7 +68,8 @@ src/world/biomes.js        lista de biomas y regla altura + humedad
 src/world/terrain.js       generación del mapa, clasificación y pincel
 src/render/terrain-render.js  dibujo píxel a píxel del terreno
 src/render/camera.js       zoom y desplazamiento
-src/ui/tools.js            barra de herramientas, leyenda y velocidad
+src/ui/tools.js            barra inferior con pestañas, menú radial
+src/ui/icons.js            iconos pixel art de las herramientas
 src/core/heap.js           cola de prioridad para A*
 src/world/grid.js          costo de paso por bioma y pasto por casilla
 src/data/species.js        valores base de vaca y lobo

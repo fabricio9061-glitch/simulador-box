@@ -1,0 +1,64 @@
+// Iconos pixel art de 12x12 para la barra de herramientas, armados con letras (como los sprites).
+const PAL = {
+  k: '#1a1f2e', w: '#f4f1ea', g: '#5fae3e', G: '#3f8a34', l: '#8fd45f', b: '#7a5230', B: '#a8743f', d: '#5e3d22',
+  s: '#8f939c', S: '#5f636b', h: '#c4c8cf', y: '#f2c94c', Y: '#e8b23a', o: '#f2a65a', r: '#ff6b6b', R: '#c94040',
+  u: '#56b0d6', U: '#2a6fb0', n: '#e8d58a', a: '#9aa6c7', p: '#d8b060',
+};
+const ICONS = {
+  move: [
+    '..k.........', '..kk........', '..kwk.......', '..kwwk......', '..kwwwk.....', '..kwwwwk....',
+    '..kwwwwwk...', '..kwwwkkk...', '..kwkwk.....', '..kk.kwk....', '..k..kwk....', '......kk....'],
+  raise: [
+    '.....kk.....', '....kyyk....', '...kyyyyk...', '.....yy.....', '.....yy.....', '............',
+    '.....kk.....', '....kssk....', '...kshssk...', '..kssssSSk..', '.ksssssSSSk.', 'kkkkkkkkkkkk'],
+  lower: [
+    '.....yy.....', '.....yy.....', '...kyyyyk...', '....kyyk....', '.....kk.....', '............',
+    'kkkk....kkkk', 'nnnnk..knnnn', 'nnnnnkknnnnn', 'nnuUUUUUunnn', 'nnnuUUUUnnnn', 'kkkkkkkkkkkk'],
+  wet: [
+    '.....kk.....', '....klgk....', '...klggGk...', '...kgggGk...', '..klgggGGk..', '..kgggGGGk..',
+    '.klggGGGGGk.', '.kggGGGGGGk.', '..kkkbbkkk..', '.....bb.....', '.....bb.....', '....kkkk....'],
+  dry: [
+    '.....y......', '..y..y..y...', '...yyyyy....', '..yyYYYyy...', 'yyyYYYYYyyy.', '..yyYYYyy...',
+    '...yyyyy....', '..y..y..y...', '.....y......', '............', 'pppppppppppp', 'kpkpkkpkpkkp'],
+  farm: [
+    '.y...y...y..', 'yYy.yYy.yYy.', '.y...y...y..', '.g...g...g..', '.g...g...g..', 'gg..gg..gg..',
+    'dddddddddddd', 'bbbbbbbbbbbb', 'dddddddddddd', 'bbbbbbbbbbbb', 'dddddddddddd', 'kkkkkkkkkkkk'],
+  fence: [
+    '............', '.kk..kk..kk.', '.BB..BB..BB.', 'kbbkkbbkkbbk', 'BBBBBBBBBBBB', 'kbbkkbbkkbbk',
+    '.bb..bb..bb.', 'kbbkkbbkkbbk', 'BBBBBBBBBBBB', 'kbbkkbbkkbbk', '.bb..bb..bb.', '.kk..kk..kk.'],
+  wall: [
+    '............', 'kkkkkkkkkkkk', 'khhhhkhhhhhk', 'ksssskssssSk', 'kkkkkkkkkkkk', 'khhkhhhhhkhk',
+    'ksskssssskSk', 'kkkkkkkkkkkk', 'khhhhkhhhhhk', 'ksssskssssSk', 'kSSSSkSSSSSk', 'kkkkkkkkkkkk'],
+  gate: [
+    'kkkkkkkkkkkk', 'kdkkkkkkkkdk', 'kdBBBBBBBBdk', 'kdBbBBbBBBdk', 'kdBbBBbBBBdk', 'kdBBBBBBBBdk',
+    'kdBbBBbByBdk', 'kdBbBBbBBBdk', 'kdBBBBBBBBdk', 'kdBbBBbBBBdk', 'kdBBBBBBBBdk', 'kkkkkkkkkkkk'],
+  erase: [
+    'kk........kk', 'krk......krk', '.krk....krk.', '..krk..krk..', '...krkkrk...', '....krrk....',
+    '....krrk....', '...krkkrk...', '..krk..krk..', '.krk....krk.', 'krk......krk', 'kk........kk'],
+  pause: [
+    '............', '..kkk..kkk..', '..kuk..kuk..', '..kuk..kuk..', '..kuk..kuk..', '..kuk..kuk..',
+    '..kuk..kuk..', '..kuk..kuk..', '..kuk..kuk..', '..kuk..kuk..', '..kkk..kkk..', '............'],
+  play: [
+    '............', '..kk........', '..kgk.......', '..kggk......', '..kgggk.....', '..kggggk....',
+    '..kggggk....', '..kgggk.....', '..kggk......', '..kgk.......', '..kk........', '............'],
+  speed: [
+    '.kkkkkkkkkk.', '.kaaaaaaaak.', '..kyyyyyyk..', '...kyyyyk...', '....kyyk....', '.....kk.....',
+    '.....kk.....', '....k..k....', '...k.yy.k...', '..k.yyyy.k..', '.kaaaaaaaak.', '.kkkkkkkkkk.'],
+  view: [
+    '............', '....kkkk....', '..kkwwwwkk..', '.kwwwUUwwwk.', 'kwwwUkkUwwwk', 'kwwwUkkUwwwk',
+    '.kwwwUUwwwk.', '..kkwwwwkk..', '....kkkk....', '............', '............', '............'],
+};
+
+const cache = new Map();
+// Devuelve una URL de imagen con el icono (12x12, se escala en CSS con image-rendering: pixelated).
+export function iconURL(name) {
+  if (cache.has(name)) return cache.get(name);
+  const rows = ICONS[name];
+  if (!rows) return null;
+  const c = document.createElement('canvas'); c.width = 12; c.height = 12;
+  const x = c.getContext('2d');
+  rows.forEach((r, y) => { for (let i = 0; i < 12; i++) if (r[i] !== '.') { x.fillStyle = PAL[r[i]]; x.fillRect(i, y, 1, 1); } });
+  const url = c.toDataURL();
+  cache.set(name, url);
+  return url;
+}
