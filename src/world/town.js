@@ -28,6 +28,16 @@ const covered = (w, grid, village) => {
   return out;
 };
 
+// Campos de cultivo y corrales de la aldea: la muralla los encierra, no solo a las casas.
+const FIELD_REACH = 32;
+function fieldTiles(grid, village) {
+  const [cx, cy] = village.center, W = grid.w, out = [];
+  const near = i => Math.hypot(i % W - cx, ((i / W) | 0) - cy) <= FIELD_REACH;
+  for (const i of grid.farmList) if (near(i) && Math.max(0, grid.terr?.[i] ?? 0) === (village.id ?? 0)) out.push(i);   // solo los de esta aldea
+  for (const pen of grid.pens ?? []) if (near(pen.gate)) for (const i of pen.tiles) out.push(i), out.push(pen.gate);
+  return out;
+}
+
 // Muralla: rodea TODO el pueblo (casas, talleres y lo que haya entre medio) con una forma redondeada y cerrada.
 // Se toma la envolvente convexa de un círculo alrededor de cada edificio; los campos de afuera quedan afuera,
 // los de adentro adentro, y el agua cuenta como defensa natural (la muralla no pasa por el agua).
@@ -52,6 +62,7 @@ export function townMask(w, grid, village) {
   const ring = (x, y, r) => { for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; pts.push([x + 0.5 + Math.cos(a) * r, y + 0.5 + Math.sin(a) * r]); } };
   ring(cx, cy, 6);
   for (const e of covered(w, grid, village)) { const [x, y] = posOf(w, e), k = w.get(e, 'Structure').kind; ring(x, y, k === 'hut' ? 4 : 4.5); }
+  for (const i of fieldTiles(grid, village)) ring(i % W, (i / W) | 0, 1.8);   // campos y corrales también quedan adentro
   const poly = hull(pts);
   let x0 = W, x1 = 0, y0 = grid.h, y1 = 0;
   for (const [x, y] of poly) { x0 = Math.min(x0, Math.floor(x)); x1 = Math.max(x1, Math.ceil(x)); y0 = Math.min(y0, Math.floor(y)); y1 = Math.max(y1, Math.ceil(y)); }
@@ -123,9 +134,11 @@ export function townSystem(w, grid, village, tick) {
   if (village.walled && tick % 2400 === 0) {                  // una vez por día: ¿quedaron casas o talleres afuera?
     const inside = new Set(village.wallFor ?? []);
     const outside = covered(w, grid, village).filter(e => !inside.has(e));
-    if (outside.length) {
+    const old = new Set(village.wallTiles ?? []), grown = outline(grid, townMask(w, grid, village)).filter(i => !old.has(i)).length;
+    if (outside.length || grown > 8) {                        // casas nuevas afuera, o campos y corrales que quedaron afuera
       const r = planWalls(w, grid, village);
-      if (r.n) log(village, tick, `El pueblo creció fuera de la muralla: la amplían para cubrir ${outside.length > 1 ? `${outside.length} edificios nuevos` : 'un edificio nuevo'}`);
+      if (r.n) log(village, tick, outside.length ? `El pueblo creció fuera de la muralla: la amplían para cubrir ${outside.length > 1 ? `${outside.length} edificios nuevos` : 'un edificio nuevo'}`
+        : 'La aldea amplió la muralla para proteger los campos y el ganado');
     }
   }
   const store = village.storage != null ? w.get(village.storage, 'Inventory') : null;

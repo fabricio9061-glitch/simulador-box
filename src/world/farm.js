@@ -84,9 +84,9 @@ export function expandFarms(grid, village, people, rng) {
     }
     return true;
   };
-  const base = 8 + Math.sqrt(village.huts.length) * 4;
+  const base = 7 + Math.sqrt(village.huts.length) * 3.2;          // campos al lado de las casas, dentro de lo que se amuralla
   for (let k = 0; k < 40; k++) {
-    const a = rng() * Math.PI * 2, r = base + rng() * 8, ox = Math.round(cx + Math.cos(a) * r) - 2, oy = Math.round(cy + Math.sin(a) * r) - 2;
+    const a = rng() * Math.PI * 2, r = base + rng() * 6 + k * 0.25, ox = Math.round(cx + Math.cos(a) * r) - 2, oy = Math.round(cy + Math.sin(a) * r) - 2;
     const cells = [];
     for (let y = 0; y < 4; y++) for (let x = 0; x < 5; x++) if (free(ox + x, oy + y) && grid.farm[(oy + y) * grid.w + ox + x] === FARM.NONE) cells.push([ox + x, oy + y]);
     if (cells.length >= 18) { for (const [x, y] of cells) zoneFarm(grid, x, y); return true; }

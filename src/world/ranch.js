@@ -125,8 +125,8 @@ export function planPens(w, grid, village, tick, adults) {
     const i = y * grid.w + x;
     return !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === 0 && !grid.road?.[i];
   };
-  const r0 = Math.max(8, Math.round((village.coreR ?? 10) + 4));              // afuera del pueblo (y de la muralla), como los campos
-  for (let r = r0; r <= r0 + 24; r += 2) for (let k = 0; k < 24; k++) {
+  const r0 = Math.max(7, Math.round((village.coreR ?? 10) + 1));              // pegado al pueblo: la muralla lo va a encerrar
+  for (let r = r0; r <= r0 + 22; r += 2) for (let k = 0; k < 24; k++) {
     const a = k / 24 * Math.PI * 2 + r, ox = Math.round(cx + Math.cos(a) * r - W / 2), oy = Math.round(cy + Math.sin(a) * r - H / 2);
     let ok = true;
     for (let y = oy - 1; y <= oy + H && ok; y++) for (let x = ox - 1; x <= ox + W && ok; x++) if (!free(x, y)) ok = false;   // con una casilla de aire alrededor
