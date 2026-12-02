@@ -70,6 +70,7 @@ function targetApproval(w, village) {
   let houses = 0; for (const h of village.huts) if ((w.get(h, 'Structure')?.level ?? 1) > 1) houses++;
   t += Math.min(0.1, houses * 0.03);                                  // buenas casas
   if (village.leader != null) t += TEMPERS[temperOf(w, village.leader)].approval;
+  t += Math.min(0.1, (store?.items?.gold ?? 0) * 0.01);              // el tesoro de oro enorgullece al pueblo
   return Math.max(0, Math.min(1, t));
 }
 

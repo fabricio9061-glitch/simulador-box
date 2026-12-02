@@ -18,6 +18,7 @@ import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
 import { nearestFire } from '../../world/fire.js';
+import { mineOre } from '../../world/ores.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
 const ITEM_COLOR = { wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c' };
 const ONE = { axe: 'hacha', pick: 'pico', egg: 'huevo' };
@@ -108,7 +109,7 @@ const gather = item => ({
     if (!job.ok) return 'FAIL';
     if (!arrived(ctx, e)) return 'RUNNING';
     const [mx, my] = tileMid(ctx.grid, job.tile);
-    if (job.left % 24 === 0) burst(mx, my, item === 'wood' ? 'wood' : 'stone', ctx.rng);   // astillas al golpear
+    if (job.left % 24 === 0) burst(mx, my, item === 'wood' ? 'wood' : item === 'gold' ? 'spark' : 'stone', ctx.rng);   // astillas al golpear
     if (--job.left > 0) return 'RUNNING';
     put(ctx.w.get(e, 'Inventory'), item, RESOURCES[item].amount);
     plus(mx, my - 0.5, RESOURCES[item].amount, item);
@@ -116,6 +117,7 @@ const gather = item => ({
     const t = ctx.w.get(e, 'Tool');
     if (t?.kind === TOOL_FOR[item] && --t.uses <= 0) ctx.w.remove(e, 'Tool');          // se gastó
     if (item === 'wood') { cutTree(ctx.grid, job.tile, ctx.tick); ctx.grid.usedUntil[job.tile] = 0; }   // el árbol cae y volverá a crecer
+    else if (ctx.grid.ore?.[job.tile]) { mineOre(ctx.grid, job.tile); ctx.grid.usedUntil[job.tile] = 0; }   // el yacimiento se gasta y no vuelve
     else ctx.grid.usedUntil[job.tile] = ctx.tick + regrowTicks(item);
     job.done = true;
     return 'DONE';
@@ -340,6 +342,8 @@ export const VILLAGER_JOBS = {
 
   Chop: gather('wood'),
   Mine: gather('stone'),
+  MineIron: gather('iron'),
+  MineGold: gather('gold'),
 
   // Construir un plano: traer el material del almacén si hace falta, entregarlo y levantar la obra.
   Build: {

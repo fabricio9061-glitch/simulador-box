@@ -109,9 +109,24 @@ export class TerrainRenderer {
             [r, g, bl] = j > 0.95 ? CRACK : shade > 0.06 && j > 0.75 ? ROCK_LIT : ROCK;
             f = 1 + shade * 0.8 + (j - 0.5) * 0.04;
           }
-        } else { [r, g, bl] = base; f = 1 + shade + (j - 0.5) * 0.07; }
-        if (b === B.savanna && j > 0.985) { [r, g, bl] = [214, 190, 92]; f = 1; }   // matas secas
-        else if (b === B.meadow && j > 0.992) { [r, g, bl] = j > 0.996 ? [240, 220, 120] : [236, 150, 160]; f = 1; }   // flores
+        } else {
+          // Bordes entre biomas tramados: cada píxel toma el color de una de las 4 casillas vecinas según la cercanía (sin cortes en escalón).
+          const fx = (X + 0.5) / T - 0.5, fy = (Y + 0.5) / T - 0.5, ax = fx - Math.floor(fx), ay = fy - Math.floor(fy);
+          const nx = Math.min(W - 1, Math.max(0, ax + BAYER[(Y & 3) * 4 + (X & 3)] * 0.9 > 0.5 ? Math.floor(fx) + 1 : Math.floor(fx)));
+          const ny = Math.min(H - 1, Math.max(0, ay + BAYER[((X + 2) & 3) * 4 + ((Y + 1) & 3)] * 0.9 > 0.5 ? Math.floor(fy) + 1 : Math.floor(fy)));
+          const nb = bio[ny * W + nx], bb = nb >= FIRST_LAND && nb !== B.mountain && nb !== B.snow ? nb : b;
+          [r, g, bl] = RGB[bb];
+          // Luz suave por píxel (pendiente hacia el noroeste), en 4 escalones para que siga siendo pixel art.
+          const sl = (elevAt(X, Y) - elevAt(X - 3, Y - 3)) * 22, soft = Math.round(Math.max(-0.24, Math.min(0.2, sl)) / 0.06) * 0.06;
+          const blot = (hash(X >> 3, Y >> 3, seed + 21) - 0.5) * 0.05 + (hash(X >> 1, Y >> 1, seed + 22) - 0.5) * 0.05;   // manchones de pasto
+          f = 1 + soft + blot + (j - 0.5) * 0.04;
+          const grassy = bb === B.meadow || bb === B.forest || bb === B.savanna || bb === B.hills;
+          if (grassy && j > 0.9 && hash(X, Y - 1, seed + 3) <= 0.9) f *= 0.84;              // briznas oscuras
+          else if (grassy && j < 0.025) f *= 1.13;                                             // puntas con luz
+          if (bb === B.savanna && j > 0.985) { [r, g, bl] = [214, 190, 92]; f = 1; }           // matas secas
+          else if (bb === B.meadow && j > 0.992) { [r, g, bl] = j > 0.996 ? [240, 220, 120] : [236, 150, 160]; f = 1; }   // flores
+          else if ((bb === B.hills || bb === B.beach) && j < 0.006) { [r, g, bl] = [150, 146, 136]; f = 1; }   // piedritas
+        }
         p[o * 4] = Math.min(255, r * f); p[o * 4 + 1] = Math.min(255, g * f); p[o * 4 + 2] = Math.min(255, bl * f); p[o * 4 + 3] = 255;
       }
     }

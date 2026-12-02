@@ -15,8 +15,8 @@ function unpackArray({ $t, b64 }) {
 }
 
 // Lo que se guarda de la cuadrícula; lo demás (reservas, corrales) se recalcula al cargar.
-const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'built', 'plan', 'planHave', 'usedUntil', 'tree', 'treeCutUntil', 'fish', 'wear', 'road'];
-const GRID_LISTS = ['bushList', 'farmList', 'planList'];
+const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'built', 'plan', 'planHave', 'usedUntil', 'tree', 'treeCutUntil', 'fish', 'wear', 'road', 'ore', 'oreLeft'];
+const GRID_LISTS = ['bushList', 'farmList', 'planList', 'oreList'];
 // Datos de cada entidad que dependen de la tarea en curso: se vacían y la IA vuelve a decidir.
 const TRANSIENT = { Brain: b => ({ ...b, job: null, nextThink: 0, asleep: false, hibernating: false, label: 'Pensando' }), Mover: m => ({ path: [], run: false }),
   Livestock: l => ({ ...l, led: false, leader: null }), Boat: b => ({ ...b, crew: null, path: [], moving: false }), Sick: s => ({ ...s, doctor: null }) };
@@ -46,7 +46,7 @@ export function deserialize(save, World) {
   for (const [name, rows] of Object.entries(save.world.stores)) world.stores.set(name, new Map(rows));
   const applyGrid = grid => {
     for (const k of GRID_ARRAYS) if (save.grid[k]) grid[k] = unpackArray(save.grid[k]);   // partidas viejas: sin peces
-    for (const k of GRID_LISTS) grid[k] = save.grid[k];
+    for (const k of GRID_LISTS) if (save.grid[k]) grid[k] = save.grid[k];
     grid.buildVersion = (grid.buildVersion ?? 0) + 1; grid.treeVersion = (grid.treeVersion ?? 0) + 1;
     grid.farmReserved.clear(); grid.planReserved.clear(); grid.tamers = 0;
   };
