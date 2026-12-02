@@ -37,7 +37,7 @@ export function planWalls(w, grid, village) {
     const i = y * grid.w + x;
     if (grid.built[i] || grid.plan[i] || grid.blocked[i]) return;
     const gate = mid || grid.road[i] >= ROAD.DIRT;
-    if (placePlan(grid, x, y, gate ? BUILD.GATE : BUILD.PALISADE)) n++;
+    if (placePlan(grid, x, y, gate ? BUILD.GATE : BUILD.PALISADE, village.id ?? 0)) n++;
   };
   for (let x = x0; x <= x1; x++) { put(x, y0, x === mx); put(x, y1, x === mx); }
   for (let y = y0 + 1; y < y1; y++) { put(x0, y, y === my); put(x1, y, y === my); }
@@ -64,7 +64,7 @@ export function townSystem(w, grid, village, tick) {
   if (village.walled && !village.stoneWalls && people >= STONE_PEOPLE && (store?.items.stone ?? 0) >= 20) {   // la empalizada pasa a ser de piedra
     village.stoneWalls = true;
     let n = 0;
-    for (let i = 0; i < grid.built.length; i++) if (grid.built[i] === BUILD.PALISADE && placePlan(grid, i % grid.w, (i / grid.w) | 0, BUILD.WALL)) n++;
+    for (let i = 0; i < grid.built.length; i++) if (grid.built[i] === BUILD.PALISADE && grid.terr?.[i] === (village.id ?? 0) && placePlan(grid, i % grid.w, (i / grid.w) | 0, BUILD.WALL, village.id ?? 0)) n++;
     if (n) log(village, tick, 'La aldea empezó a cambiar la empalizada por una muralla de piedra');
   }
 }

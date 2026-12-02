@@ -22,10 +22,10 @@ export function upgradeMissing(st) {
   for (const [k, n] of Object.entries(LEVELS[up.to].cost)) if (n - (up.have[k] ?? 0) > 0) out[k] = n - (up.have[k] ?? 0);
   return out;
 }
-export function finishUpgrade(w, grid, hut) {
+export function finishUpgrade(w, village, hut) {
   const st = w.get(hut, 'Structure'), lv = LEVELS[st.upgrade.to];
   st.level = st.upgrade.to; st.beds = lv.beds; st.name = lv.name;
-  delete st.upgrade; grid.upgrading = null; grid.upgradeNeed = null; grid.upgradeBy = null;
+  delete st.upgrade; village.upgrading = null; village.upgradeNeed = null; village.upgradeBy = null;
 }
 
 // Una choza necesita su casilla y las 8 vecinas libres, y no pegarse a otra obra de choza.
@@ -117,16 +117,16 @@ export function rehome(w, village) {
 // Si sobra comida, la aldea mejora la vivienda de una familia que ya no entra (contando a los niños).
 // Una mejora cada 2 días como mucho; la casa de piedra llega cuando la aldea tiene 8 adultos.
 function planUpgrade(w, grid, village, tick) {
-  const cur = grid.upgrading;
+  const cur = village.upgrading;
   if (cur != null && w.has(cur, 'Structure') && w.get(cur, 'Structure').upgrade) {
-    grid.upgradeNeed = upgradeMissing(w.get(cur, 'Structure'));
-    if (grid.upgradeBy != null && !w.has(grid.upgradeBy, 'Brain')) grid.upgradeBy = null;
+    village.upgradeNeed = upgradeMissing(w.get(cur, 'Structure'));
+    if (village.upgradeBy != null && !w.has(village.upgradeBy, 'Brain')) village.upgradeBy = null;
     return;
   }
-  grid.upgrading = village.huts.find(h => w.get(h, 'Structure').upgrade) ?? null;   // tras cargar una partida
-  if (grid.upgrading != null) { grid.upgradeNeed = upgradeMissing(w.get(grid.upgrading, 'Structure')); return; }
-  grid.upgradeNeed = null;
-  if (grid.planList.some(i => grid.plan[i] === BUILD.HUT)) return;               // primero, lugar para todos
+  village.upgrading = village.huts.find(h => w.get(h, 'Structure').upgrade) ?? null;   // tras cargar una partida
+  if (village.upgrading != null) { village.upgradeNeed = upgradeMissing(w.get(village.upgrading, 'Structure')); return; }
+  village.upgradeNeed = null;
+  if (grid.planList.some(i => grid.plan[i] === BUILD.HUT && grid.planOwner[i] === (village.id ?? 0))) return;               // primero, lugar para todos
   const store = village.storage != null ? w.get(village.storage, 'Inventory') : null;
   let food = 0, adults = 0;
   for (const k of ['berries', 'wheat', 'milk', 'meat']) food += store?.items[k] ?? 0;
@@ -143,13 +143,15 @@ function planUpgrade(w, grid, village, tick) {
   const st = w.get(best, 'Structure');
   st.upgrade = { to: (st.level ?? 1) + 1, have: {}, work: 0 };
   grid.nextUpgradeAt = tick + 2 * TICKS_PER_DAY;
-  grid.upgrading = best; grid.upgradeNeed = upgradeMissing(st);
+  village.upgrading = best; village.upgradeNeed = upgradeMissing(st);
 }
 
 export function housingSystem(w, grid, village, tick) {
   if (!village) return;
-  if (grid.newHuts?.length) {                                    // chozas terminadas: pasan a ser edificios de la aldea
-    for (const k of grid.newHuts.splice(0)) {
+  if (grid.newHuts?.some(k => grid.planOwner[k] === (village.id ?? 0))) {                                    // chozas terminadas: pasan a ser edificios de la aldea
+    const mine = grid.newHuts.filter(k => grid.planOwner[k] === (village.id ?? 0));   // cada aldea toma solo sus obras
+    grid.newHuts = grid.newHuts.filter(k => !mine.includes(k));
+    for (const k of mine) {
       const kind = grid.built[k];
       if (!bigKind(kind)) continue;
       grid.built[k] = 0; grid.buildVersion++;
@@ -167,9 +169,9 @@ export function housingSystem(w, grid, village, tick) {
   let people = 0, beds = 0;
   for (const e of w.query('Home')) people++;                         // todos, niños incluidos: cada uno tendrá su cama
   for (const h of village.huts) beds += w.get(h, 'Structure').beds;
-  const pending = grid.planList.filter(i => grid.plan[i] === BUILD.HUT).length;
+  const pending = grid.planList.filter(i => grid.plan[i] === BUILD.HUT && grid.planOwner[i] === (village.id ?? 0)).length;
   if (village.auto !== false && people + 1 > beds + pending * BEDS_PER_HUT && pending < 1) {   // desde cero, las chozas las traza el jugador
     const site = hutSite(grid, village.center);
-    if (site) placePlan(grid, site[0], site[1], BUILD.HUT);
+    if (site) placePlan(grid, site[0], site[1], BUILD.HUT, village.id ?? 0);
   }
 }

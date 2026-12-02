@@ -57,7 +57,9 @@ export const foodIn = inv => (inv ? Object.keys(FOODS).reduce((a, f) => a + coun
 export function findFarmWork(ctx, e, x, y, seedsAvailable) {
   const { grid } = ctx;
   let best = -1, bd = Infinity;
+  const vid = ctx.village?.id ?? 0;
   for (const i of grid.farmList) {
+    if (grid.terr && (grid.terr[i] < 0 ? 0 : grid.terr[i]) !== vid) continue;   // solo los campos de su territorio
     const work = farmWork(grid, i);
     if (!work || (work === 'sow' && !seedsAvailable)) continue;
     const r = grid.farmReserved.get(i);
@@ -72,7 +74,9 @@ export function findFarmWork(ctx, e, x, y, seedsAvailable) {
 export function findPlan(ctx, e, x, y, carry, store) {
   const { grid } = ctx;
   let best = -1, bd = Infinity;
+  const vid = ctx.village?.id ?? 0;
   for (const i of grid.planList) {
+    if (grid.planOwner[i] !== vid) continue;                       // cada aldea construye sus propios planos
     const r = grid.planReserved.get(i);
     if (r != null && r !== e) continue;
     const k = KINDS[grid.plan[i]], missing = k.need - grid.planHave[i];
@@ -347,9 +351,9 @@ export const VILLAGER_JOBS = {
     label: 'Mejorando una casa',
     start(ctx, e, job) {
       const { w, grid } = ctx;
-      job.hut = grid.upgrading; job.st = w.get(e, 'Home')?.storage;
-      if (job.hut == null || !w.has(job.hut, 'Structure') || (grid.upgradeBy != null && grid.upgradeBy !== e)) { job.ok = false; return; }
-      grid.upgradeBy = e;
+      job.hut = ctx.village.upgrading; job.st = w.get(e, 'Home')?.storage;
+      if (job.hut == null || !w.has(job.hut, 'Structure') || (ctx.village.upgradeBy != null && ctx.village.upgradeBy !== e)) { job.ok = false; return; }
+      ctx.village.upgradeBy = e;
       const missing = upgradeMissing(w.get(job.hut, 'Structure')), inv = w.get(e, 'Inventory');
       job.phase = Object.entries(missing).some(([k, n]) => countOf(inv, k) < n) && job.st != null ? 'fetch' : 'go';
       job.ok = goTo(ctx, e, ...posOf(w, job.phase === 'fetch' ? job.st : job.hut), { adjacent: true, maxNodes: 4000 });
@@ -369,13 +373,13 @@ export const VILLAGER_JOBS = {
         return 'RUNNING';
       }
       for (const [k, n] of Object.entries(upgradeMissing(st))) st.upgrade.have[k] = (st.upgrade.have[k] ?? 0) + take(inv, k, n);
-      grid.upgradeNeed = upgradeMissing(st);
-      if (Object.keys(grid.upgradeNeed).length) return 'FAIL';          // faltó material: que junten más
+      ctx.village.upgradeNeed = upgradeMissing(st);
+      if (Object.keys(ctx.village.upgradeNeed).length) return 'FAIL';          // faltó material: que junten más
       if (++st.upgrade.work < lv.ticks) return 'RUNNING';
-      finishUpgrade(w, grid, job.hut);
+      finishUpgrade(w, ctx.village, job.hut);
       return 'DONE';
     },
-    end(ctx, e) { if (ctx.grid.upgradeBy === e) ctx.grid.upgradeBy = null; },
+    end(ctx, e) { if (ctx.village.upgradeBy === e) ctx.village.upgradeBy = null; },
   },
 
   // Arar, sembrar o cosechar una casilla de granja.

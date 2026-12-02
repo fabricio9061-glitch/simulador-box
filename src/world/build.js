@@ -37,6 +37,7 @@ export function initBuild(grid) {
   grid.planHave = new Uint8Array(n);      // materiales ya entregados al plano
   grid.planList = [];
   grid.planReserved = new Map();          // casilla -> aldeano que la construye
+  grid.planOwner = new Uint8Array(n);     // qué aldea trazó el plano (0 = la del jugador)
   grid.usedUntil = new Float32Array(n);   // tick en que vuelve a haber madera o piedra
   grid.buildVersion = 0;                  // cambia cada vez que se levanta o derriba algo (corrales)
   grid.pens = []; grid.ranch = { hungry: [], milkable: [], shearable: [], eggs: [], chickens: 0, cull: [], room: false };
@@ -48,7 +49,7 @@ export const blocks = (grid, i, gates) => {
   return b === BUILD.FENCE || b === BUILD.WALL || b === BUILD.PALISADE || (b === BUILD.GATE && !gates);
 };
 
-export function placePlan(grid, x, y, kind) {
+export function placePlan(grid, x, y, kind, owner = 0) {
   if (!grid.terrainPassable(x, y)) return false;
   const i = y * grid.w + x;
   if (grid.blocked[i] || grid.farm[i] !== FARM.NONE || grid.built[i] === kind || grid.plan[i] === kind) return false;
@@ -57,7 +58,7 @@ export function placePlan(grid, x, y, kind) {
   if (grid.built[i] && !upgrade) { grid.built[i] = BUILD.NONE; grid.buildVersion++; }   // reemplazar: se derriba lo anterior
   if (!grid.plan[i]) grid.planList.push(i);
   else grid.planReserved.delete(i);                                  // otro plano en su lugar
-  grid.plan[i] = kind; grid.planHave[i] = 0;
+  grid.plan[i] = kind; grid.planHave[i] = 0; grid.planOwner[i] = owner;
   return true;
 }
 
@@ -95,10 +96,10 @@ export function buildSystem(grid, tick) {
 }
 
 // Material que todavía piden los planos.
-export function demand(grid, item) {
-  let n = 0;
-  for (const i of grid.planList) { const k = KINDS[grid.plan[i]]; if (k.item === item) n += k.need - grid.planHave[i]; }
-  return n + (grid.upgradeNeed?.[item] ?? 0);                     // más lo que pide la mejora de una casa
+export function demand(grid, item, village = null) {
+  let n = 0, vid = village?.id ?? 0;
+  for (const i of grid.planList) { const k = KINDS[grid.plan[i]]; if (k.item === item && grid.planOwner[i] === vid) n += k.need - grid.planHave[i]; }
+  return n + (village?.upgradeNeed?.[item] ?? 0);                     // más lo que pide la mejora de una casa
 }
 
 // Casilla con madera o piedra disponible más cercana.

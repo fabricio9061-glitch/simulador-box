@@ -110,7 +110,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     || findFarmWork(ctx, e, Math.floor(p.x), Math.floor(p.y), countOf(store, 'seeds') > 0) >= 0);
   // Construcción: madera y piedra según lo que piden los planos, más una pequeña reserva.
   const room = inv ? inv.cap - carriedAll : 0, busy = job === 'Chop' || job === 'Mine';
-  const want = item => demand(ctx.grid, item) - countOf(store, item) - countOf(inv, item);
+  const want = item => demand(ctx.grid, item, ctx.village) - countOf(store, item) - countOf(inv, item);
   const reserve = { wood: 10, stone: 6 };
   const gatherScore = (item, me) => !adult || (room < 3 && job !== me) ? 0
     : want(item) > 0 ? 0.31 : countOf(store, item) < reserve[item] ? 0.1 : 0;
@@ -133,8 +133,8 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Chop: gatherScore('wood', 'Chop'),
     Mine: gatherScore('stone', 'Mine'),
     Build: buildJob ? 0.33 : 0,
-    Upgrade: adult && (job === 'Upgrade' || (ctx.grid.upgrading != null && (ctx.grid.upgradeBy == null || ctx.grid.upgradeBy === e)
-      && Object.entries(ctx.grid.upgradeNeed ?? {}).every(([k, n]) => countOf(store, k) + countOf(inv, k) >= n))) ? 0.32 : 0,
+    Upgrade: adult && (job === 'Upgrade' || (ctx.village?.upgrading != null && (ctx.village?.upgradeBy == null || ctx.village?.upgradeBy === e)
+      && Object.entries(ctx.village?.upgradeNeed ?? {}).every(([k, n]) => countOf(store, k) + countOf(inv, k) >= n))) ? 0.32 : 0,
     EatStored: hungry && (carried > 0 || stored > 0) ? need(n.hunger) * 1.6 + 0.25 : 0,
     Forage: !adult || (inv && total(inv) >= inv.cap) ? 0 : (hungry && stored === 0 && carried === 0) ? 1.2 : lowStock ? 0.36 : 0.05,
     Farm: farmJob ? 0.34 : 0,                             // la granja va antes que recolectar si no falta comida
