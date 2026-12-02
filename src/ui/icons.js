@@ -44,6 +44,9 @@ const ICONS = {
   smithy: [
     '........SS..', '.aaaaaaaSSa.', 'aaaaaaaaaaaa', 'kkkkkkkkkkkk', 'khhhhhhhhhhk', 'kh.oohkkhhhk',
     'kh.oohkkhSSk', 'khhhhhkkSSSS', 'kSSSSSkkhSSk', 'kkkkkkkkkkkk', '............', '............'],
+  palisade: [
+    '.k...k...k..', 'kBk.kBk.kBk.', 'kBbkkBbkkBbk', 'kBbkkBbkkBbk', 'kBbkkBbkkBbk', 'kddddddddddk',
+    'kBbkkBbkkBbk', 'kBbkkBbkkBbk', 'kBbkkBbkkBbk', 'kBbkkBbkkBbk', 'kbbkkbbkkbbk', 'kkkkkkkkkkkk'],
   road: [
     '.....kk.....', '....kssk....', '....khsk....', '...kssshk...', '...khsssk...', '..kssShssk..',
     '..khssSssk..', '.kssShsssSk.', '.khsssSshsk.', 'kssShsssSssk', 'khsssShsssSk', 'kkkkkkkkkkkk'],

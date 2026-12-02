@@ -42,14 +42,25 @@ export function canHut(grid, x, y) {
   return true;
 }
 
+// La aldea deja aire entre sus edificios: ningún otro edificio ni obra grande a menos de 4 casillas,
+// así queda lugar para caminos y el pueblo no se ve amontonado.
+const SPREAD = 4;
+function spacious(grid, x, y) {
+  for (let dy = -SPREAD; dy <= SPREAD; dy++) for (let dx = -SPREAD; dx <= SPREAD; dx++) {
+    if (!grid.inside(x + dx, y + dy)) continue;
+    const i = (y + dy) * grid.w + x + dx;
+    if (grid.blocked[i] || bigKind(grid.plan[i])) return false;
+  }
+  return true;
+}
 // Lugar para una choza: el más cercano al centro, en anillos, que se pueda alcanzar caminando.
 export function hutSite(grid, center) {
   const [cx, cy] = center;
-  for (let r = 4; r <= 15; r++) {                                  // desde 4: deja lugar al ayuntamiento
+  for (let r = 5; r <= 20; r++) {                                  // desde 4: deja lugar al ayuntamiento
     const ring = [];
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r) ring.push([cx + dx, cy + dy]);
     ring.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
-    for (const [x, y] of ring) if (canHut(grid, x, y) && findPath(grid, cx, cy, x, y, { adjacent: true, maxNodes: 1500 })) return [x, y];
+    for (const [x, y] of ring) if (canHut(grid, x, y) && spacious(grid, x, y) && findPath(grid, cx, cy, x, y, { adjacent: true, maxNodes: 3000 })) return [x, y];
   }
   return null;
 }

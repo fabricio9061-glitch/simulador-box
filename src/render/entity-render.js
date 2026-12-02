@@ -1,5 +1,5 @@
 import { TILE } from './terrain-render.js';
-import { KINDS } from '../world/build.js';
+import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst } from '../core/fx.js';
@@ -370,7 +370,7 @@ function drawFarms(ctx, grid, cam, vw, vh) {
 }
 
 // Cercas, muros y puertas (se unen con sus vecinas) y los planos aún sin terminar, transparentes.
-const WALLISH = v => v === 1 || v === 2 || v === 3;
+const WALLISH = v => v === 1 || v === 2 || v === 3 || v === 11;
 function drawBuilds(ctx, grid, cam, vw, vh) {
   const t = TILE * cam.z, u = t / 6;
   const x0 = Math.max(0, Math.floor(-cam.x / t) - 1), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
@@ -387,7 +387,7 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
       ctx.strokeRect(x + 1, y + 1, t - 2, t - 2); ctx.setLineDash([]);
       continue;
     }
-    if (kind >= 4) {                                          // choza o cuartel en obra: armazón que se llena con la madera entregada
+    if (bigKind(kind)) {                                      // choza o cuartel en obra: armazón que se llena con la madera entregada
       const dock = kind === 8, s = PIXEL * cam.z * (dock ? 1.1 : 1.6), cx = x + t / 2, by = y + t;
       const k = plan ? grid.planHave[i] / KINDS[kind].need : 1;
       ctx.globalAlpha = 0.3 + 0.5 * k;
@@ -408,6 +408,30 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
       if (at(0, 1)) rail(x + 2.4 * u, y + t / 2, u * 0.9, t / 2);
       ctx.fillStyle = '#6b4221'; ctx.fillRect(x + 2.2 * u, y - u, u * 1.4, u * 5.5);
       ctx.fillStyle = '#a8743f'; ctx.fillRect(x + 2.2 * u, y - u, u * 1.4, u * 0.6);
+    } else if (kind === 11) {                                 // empalizada: troncos parados con punta y atalayas de madera
+      const L = at(-1, 0), Rt = at(1, 0), U = at(0, -1), D = at(0, 1), n = L + Rt + U + D;
+      const horiz = L || Rt, vert = U || D;
+      const tower = (horiz && vert) || n <= 1 || (horiz && !vert && tx % 6 === 0) || (vert && !horiz && ty % 6 === 0);
+      if (vert && !horiz) {                                   // tramo norte-sur: se ven las puntas desde arriba
+        const top = U ? -2 * u : 0;
+        ctx.fillStyle = '#4a3020'; ctx.fillRect(x + 1.4 * u, y + top, 3.2 * u, t - top);
+        for (let k = 0; k < 3; k++) { ctx.fillStyle = '#8a5a2b'; ctx.fillRect(x + 1.8 * u, y + k * 2 * u + 0.2 * u, 2.4 * u, 1.6 * u); ctx.fillStyle = '#b07a44'; ctx.fillRect(x + 1.8 * u, y + k * 2 * u + 0.2 * u, 2.4 * u, 0.5 * u); }
+      } else {                                                // tramo este-oeste: tres troncos con punta
+        for (let k = 0; k < 3; k++) {
+          const sx = x + k * 2 * u, h = (k + tx) % 2 ? 0.6 * u : 0;
+          ctx.fillStyle = '#4a3020'; ctx.fillRect(sx, y - 2 * u + h, 2 * u, t + 2 * u - h);
+          ctx.fillStyle = '#8a5a2b'; ctx.fillRect(sx + 0.3 * u, y - 1.6 * u + h, 1.4 * u, t + 1.4 * u - h);
+          ctx.fillStyle = '#b07a44'; ctx.fillRect(sx + 0.3 * u, y - 1.6 * u + h, 0.5 * u, t + 1.4 * u - h);
+          ctx.fillStyle = '#4a3020'; ctx.fillRect(sx + 0.6 * u, y - 2.8 * u + h, 0.8 * u, 1.2 * u);
+        }
+        ctx.fillStyle = '#5e3d22'; ctx.fillRect(x, y + 1.2 * u, t, 0.8 * u);   // atadura
+      }
+      if (tower) {                                            // atalaya: cuatro postes, plataforma y techito de tablas
+        ctx.fillStyle = '#3a2616'; ctx.fillRect(x - 0.3 * u, y - 7 * u, 0.9 * u, t + 7 * u); ctx.fillRect(x + t - 0.6 * u, y - 7 * u, 0.9 * u, t + 7 * u);
+        ctx.fillStyle = '#6b4221'; ctx.fillRect(x - 0.8 * u, y - 5 * u, t + 1.6 * u, 1.6 * u);
+        ctx.fillStyle = '#a8743f'; ctx.fillRect(x - 0.8 * u, y - 5 * u, t + 1.6 * u, 0.5 * u);
+        for (let j = 0; j < 3; j++) { const w = (3 + j * 2.4) * u; ctx.fillStyle = j === 2 ? '#5e3d22' : '#8a5a2b'; ctx.fillRect(x + t / 2 - w / 2, y - 10 * u + j * u, w, u); }
+      }
     } else if (kind === 2) {                                  // muro: revoque crema, techo rojo y torres en esquinas y cada tanto
       const L = at(-1, 0), Rt = at(1, 0), U = at(0, -1), D = at(0, 1), n = L + Rt + U + D;
       const horiz = L || Rt, vert = U || D;
