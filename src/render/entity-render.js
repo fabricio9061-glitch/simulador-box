@@ -1,6 +1,8 @@
 import { TILE } from './terrain-render.js';
 import { lifeStage } from '../entities/spawn.js';
-import { spriteFrame, structureFrame, SPRITE_W, SPRITE_H } from './sprites.js';
+import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
+
+const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
 
 const PIXEL = TILE / 8;     // un píxel del sprite mide 1/8 de casilla: el animal ocupa unas 2 casillas
 
@@ -22,10 +24,13 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   for (const e of list) {
     const p = w.get(e, 'Position'), st = w.get(e, 'Structure');
     if (st) {                                                                 // choza o almacén
-      const s = PIXEL * cam.z * 1.6, img = structureFrame(st.kind);
+      const s = PIXEL * cam.z * 1.6, img = outlined(structureFrame(st.kind), e === selected ? PICK : INK);
       const cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
-      ctx.drawImage(img, cx - 8 * s, by - 10 * s, 16 * s, 12 * s);
-      if (e === selected) { ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 2; ctx.strokeRect(cx - 8 * s - 3, by - 10 * s - 3, 16 * s + 6, 10 * s + 6); }
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';                                     // sombra hacia el sureste
+      ctx.beginPath();
+      ctx.moveTo(cx - 6 * s, by - 2 * s); ctx.lineTo(cx + 7 * s, by - 2 * s); ctx.lineTo(cx + 10 * s, by + 1.5 * s); ctx.lineTo(cx - 3 * s, by + 1.5 * s);
+      ctx.fill();
+      ctx.drawImage(img, cx - 9 * s, by - 11 * s, 18 * s, 14 * s);
       continue;
     }
     const species = w.get(e, 'Species').id, sex = w.get(e, 'Sex')?.sex ?? 'F';
@@ -45,14 +50,14 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     const img = spriteFrame(species, sex, g ?? { color: '#999999' }, pose, blink);
     const cx = cam.x + p.x * TILE * cam.z, by = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z;
     const dw = SPRITE_W * scale, dh = SPRITE_H * scale;
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';                                       // sombra
-    ctx.beginPath(); ctx.ellipse(cx, by, dw * 0.38, dh * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';                                       // sombra, corrida hacia el sureste
+    ctx.beginPath(); ctx.ellipse(cx + scale, by + scale * 0.6, dw * 0.38, dh * 0.1, 0, 0, Math.PI * 2); ctx.fill();
     if (carcass) { ctx.fillStyle = 'rgba(122,32,26,0.55)'; ctx.beginPath(); ctx.ellipse(cx, by, dw * 0.3, dh * 0.08, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.save();
     ctx.translate(cx, by - dh + bob * scale);
     if (p.face < 0) ctx.scale(-1, 1);
     ctx.globalAlpha = carcass ? 0.85 : 1;
-    ctx.drawImage(img, -dw / 2, 0, dw, dh);
+    ctx.drawImage(outlined(img, e === selected ? PICK : INK), -dw / 2 - scale, -scale, dw + 2 * scale, dh + 2 * scale);
     ctx.restore();
     if (w.has(e, 'Livestock') && !carcass && pose !== 'lie') {              // cencerro del ganado de la aldea
       const bx = cx + (p.face < 0 ? -1 : 1) * dw * 0.22, byy = by - dh * 0.42;
@@ -66,7 +71,6 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       ctx.fillText('z', cx + dw * 0.3 * (p.face < 0 ? -1 : 1), by - dh * 0.6 - t * 3 * scale);
       ctx.globalAlpha = 1;
     }
-    if (e === selected) { ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = 2; ctx.strokeRect(cx - dw / 2 - 3, by - dh - 3, dw + 6, dh + 6); }
   }
 }
 

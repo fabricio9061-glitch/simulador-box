@@ -104,7 +104,9 @@ function draw() {
   ctx.fillStyle = '#1b3a6b'; ctx.fillRect(0, 0, vw, vh);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(renderer.canvas, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
-  drawEntities(ctx, world, cam, selected, performance.now(), grid);
+  const now = performance.now();
+  renderer.drawWater(ctx, cam, now, dpr);
+  drawEntities(ctx, world, cam, selected, now, grid);
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
 }

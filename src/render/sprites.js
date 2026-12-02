@@ -122,6 +122,24 @@ export function spriteFrame(species, sex, look, pose, blink = false) {
 }
 export const SPRITE_W = 16, SPRITE_H = 12;
 
+// Versión con contorno de 1 píxel (2 px más ancha y más alta), para que resalte sobre el pasto.
+const outlineCache = new WeakMap();
+export function outlined(src, color) {
+  let byColor = outlineCache.get(src);
+  if (!byColor) outlineCache.set(src, byColor = new Map());
+  let c = byColor.get(color);
+  if (c) return c;
+  const ink = document.createElement('canvas'); ink.width = src.width; ink.height = src.height;
+  const ix = ink.getContext('2d');
+  ix.drawImage(src, 0, 0); ix.globalCompositeOperation = 'source-in'; ix.fillStyle = color; ix.fillRect(0, 0, ink.width, ink.height);
+  c = document.createElement('canvas'); c.width = src.width + 2; c.height = src.height + 2;
+  const x = c.getContext('2d');
+  for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) x.drawImage(ink, dx, dy);
+  x.drawImage(src, 1, 1);
+  byColor.set(color, c);
+  return c;
+}
+
 // Construcciones y arbustos (también 16x12). O borde, B madera, b madera oscura, Y paja, y paja oscura,
 // D puerta, G hoja, g hoja oscura, R baya.
 const STRUCT = {
