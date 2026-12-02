@@ -74,7 +74,7 @@ export function expandFarms(grid, village, people, rng) {
   const [cx, cy] = village.center;
   let have = 0;
   for (const i of grid.farmList) if (Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) < 30) have++;
-  if (have >= Math.min(240, people * 2.5)) return false;
+  if (have >= Math.min(260, 12 + people * 4)) return false;           // campos de sobra para pasar el invierno
   const free = (x, y) => {
     if (!grid.passable(x, y)) return false;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {   // una casilla de aire alrededor de casas y obras

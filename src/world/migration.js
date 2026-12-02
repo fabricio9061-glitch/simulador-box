@@ -12,11 +12,11 @@ export function migrationSystem(w, grid, towns, rng, tick, pop) {
   for (const v of towns) {
     if (v.auto === false || v.storage == null || !w.has(v.storage, 'Inventory')) continue;
     const people = pop[v.id ?? 0] ?? 0;
-    if (people < 4) continue;
+    if (people < 2) continue;
     let beds = 0;
     for (const h of v.huts) if (w.has(h, 'Structure')) beds += w.get(h, 'Structure').beds ?? 0;
     const free = beds - people, food = foodIn(w.get(v.storage, 'Inventory'));
-    if (free < 2 || food < people * 4 || rng() > 0.6) continue;
+    if (free < 2 || food < people * 3 || rng() > 0.75) continue;
     const n = Math.min(free, 2 + (rng() < 0.4 ? 1 : 0)), [cx, cy] = v.center;
     for (let i = 0; i < n; i++) {
       const t = grid.nearbyTile(rng, cx, cy, 6) ?? v.center;
