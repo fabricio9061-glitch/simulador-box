@@ -12,6 +12,8 @@ import { BOATS, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded } from '.
 import { floatText, burst } from '../../core/fx.js';
 import { dropPoint } from '../../world/stockpile.js';
 import { memorialOf } from '../../world/memorial.js';
+import { nameOf } from '../../world/family.js';
+import { patientFor, DISEASES } from '../../world/disease.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
 const ITEM_COLOR = { wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c' };
 const ONE = { axe: 'hacha', pick: 'pico', egg: 'huevo' };
@@ -711,6 +713,57 @@ export const VILLAGER_JOBS = {
       return --job.left > 0 && ctx.w.has(e, 'Grief') ? 'RUNNING' : 'DONE';
     },
     end(ctx, e) { (ctx.w.get(e, 'Brain').cooldown ??= {}).Mourn = ctx.tick + 500; },   // vuelve a trabajar un rato
+  },
+
+  // Enfermo: va a la casa de sanación (o a su choza) y se acuesta hasta mejorar o tener hambre.
+  SickBed: {
+    label: 'Enfermo, buscando cama',
+    start(ctx, e, job) {
+      const { w, village } = ctx, hut = w.get(e, 'Home')?.hut;
+      const bed = (village?.healers ?? []).find(h => w.has(h, 'Structure')) ?? (hut != null && w.has(hut, 'Structure') ? hut : null);
+      job.going = bed != null && goTo(ctx, e, ...posOf(w, bed), { adjacent: true, maxNodes: 6000 });
+      job.place = bed != null && w.get(bed, 'Structure').kind === 'healer' ? 'en la casa de sanación' : 'en cama';
+    },
+    step(ctx, e, job) {
+      const { w } = ctx, brain = w.get(e, 'Brain'), s = w.get(e, 'Sick'), n = w.get(e, 'Needs');
+      if (job.going && !arrived(ctx, e)) return 'RUNNING';
+      if (!brain.asleep) { brain.asleep = true; job.label = `Enfermo de ${DISEASES[s?.kind ?? 'gripe'].name}, ${job.place}`; }
+      return !s || s.severity < 0.12 || n.hunger < 0.3 ? 'DONE' : 'RUNNING';
+    },
+    end(ctx, e) { ctx.w.get(e, 'Brain').asleep = false; },
+  },
+
+  // Sanador: va hasta el enfermo más grave, lo trata un rato y queda en tratamiento un día y medio.
+  TreatPatient: {
+    label: 'Yendo a atender a un enfermo',
+    start(ctx, e, job) {
+      const { w, tick } = ctx;
+      job.patient = patientFor(w, e, tick);
+      if (job.patient == null) { job.ok = false; return; }
+      w.get(job.patient, 'Sick').doctor = e;
+      job.ok = goTo(ctx, e, ...posOf(w, job.patient), { adjacent: true, maxNodes: 6000 });
+      job.left = 150;
+      job.label = `Yendo a atender a ${nameOf(w, job.patient)}`;
+    },
+    step(ctx, e, job) {
+      const { w, tick } = ctx;
+      if (!job.ok || !w.has(job.patient, 'Sick') || !w.has(job.patient, 'Health')) return 'FAIL';
+      const q = w.get(job.patient, 'Position'), p = w.get(e, 'Position');
+      if (Math.hypot(q.x - p.x, q.y - p.y) > 2.2) {                    // el paciente se movió: lo sigue
+        if (!w.get(e, 'Mover').path.length) job.ok = goTo(ctx, e, Math.floor(q.x), Math.floor(q.y), { adjacent: true, maxNodes: 6000 });
+        return 'RUNNING';
+      }
+      w.get(e, 'Mover').path.length = 0;
+      job.label = `Atendiendo a ${nameOf(w, job.patient)}`;
+      if (job.left % 30 === 0) burst(q.x, q.y - 0.6, 'heal', ctx.rng);
+      if (--job.left > 0) return 'RUNNING';
+      const s = w.get(job.patient, 'Sick');
+      s.treatedUntil = tick + Math.round(1.5 * 2400); s.severity = Math.max(0, s.severity - 0.2);
+      floatText(q.x, q.y - 1, 'Tratado', '#8fd45f');
+      job.done = true;
+      return 'DONE';
+    },
+    end(ctx, e, job) { const s = job.patient != null && ctx.w.get(job.patient, 'Sick'); if (s && s.doctor === e) s.doctor = null; },
   },
 
   Rest: {

@@ -1,6 +1,7 @@
 // Elige la tarea con mayor puntaje según el estado del animal (IA por utilidad).
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { patientFor } from '../world/disease.js';
 import { threatNear, carcassNear, preyNear, mateNear } from './senses.js';
 import { canBreed } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -45,6 +46,13 @@ function options(ctx, e) {
       for (const k of WORK) if (o[k]) o[k] *= 0.6;
       o.Mourn = w.get(e, 'Brain').job?.type === 'Mourn' ? 0.3 : 0.22;
     }
+    const sick = w.get(e, 'Sick'), cur = w.get(e, 'Brain').job?.type;
+    if (sick) {                                                 // enfermo: trabaja poco y, si empeora, se acuesta
+      for (const k of WORK) if (o[k]) o[k] *= 0.4;
+      o.SickBed = cur === 'SickBed' || sick.severity > 0.3 ? 0.95 : 0;
+      if (sick.severity > 0.3) { o.Defend = 0; o.Patrol = 0; o.Train = 0; }      // un soldado enfermo no pelea
+    }
+    if (w.has(e, 'Healer')) o.TreatPatient = cur === 'TreatPatient' || patientFor(w, e, ctx.tick) != null ? 1.1 : 0;
     return o;
   }
   if (w.get(e, 'Livestock')?.led) return { Led: 5 };          // domada y en camino al corral
@@ -137,7 +145,7 @@ export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
   const current = brain.job?.type;
-  const INERTIA = { Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Mine: 0.25, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, Craft: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3 };           // no abandonar una persecución a medias
+  const INERTIA = { Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Mine: 0.25, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { top = s; best = job; }

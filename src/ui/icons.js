@@ -44,6 +44,9 @@ const ICONS = {
   smithy: [
     '........SS..', '.aaaaaaaSSa.', 'aaaaaaaaaaaa', 'kkkkkkkkkkkk', 'khhhhhhhhhhk', 'kh.oohkkhhhk',
     'kh.oohkkhSSk', 'khhhhhkkSSSS', 'kSSSSSkkhSSk', 'kkkkkkkkkkkk', '............', '............'],
+  healer: [
+    '.....RR.....', '....RRRR....', '...RRwwRR...', 'kkkkkkkkkkkk', 'kwwwwwwwwwwk', 'kwwwRRwwwwwk',
+    'kwwRRRRwbbwk', 'kwwwRRwwbbwk', 'kwwwwwwwbbwk', 'kwwwwwwwbbwk', 'kkkkkkkkkkkk', '............'],
   dock: [
     '............', '............', '.k........k.', '.kBBBBBBBBk.', '.kBdBBdBBdk.', '.kkkkkkkkkk.',
     '.kd..kd..kd.', 'uuduuuduuduu', 'UUdUUUdUUdUU', 'uuuuuuuuuuuu', 'UUUUUUUUUUUU', '............'],

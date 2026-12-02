@@ -12,7 +12,7 @@ const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
 
 const HUT_ART = { 1: 'hut', 2: 'house', 3: 'stonehouse' };
 const TICKS_HALF_DAY = 1200;
-const PLAN_ART = { 4: 'hut', 5: 'barracks', 6: 'mill', 7: 'smithy', 8: 'dock' };
+const PLAN_ART = { 4: 'hut', 5: 'barracks', 6: 'mill', 7: 'smithy', 8: 'dock', 9: 'healer' };
 const PIXEL = TILE / 8;     // un píxel del sprite mide 1/8 de casilla: el animal ocupa unas 2 casillas
 
 // Dibuja cada animal con su animación: caminar (patas alternan), parpadeo, acostado al dormir, cadáver.
@@ -119,6 +119,15 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       ctx.fillStyle = INK; ctx.fillRect(kx - u * 0.5, ky - u * 0.5, u * 5, u * 2.5);
       ctx.fillStyle = '#f2c94c'; ctx.fillRect(kx, ky + u, u * 4, u);
       ctx.fillRect(kx, ky, u, u); ctx.fillRect(kx + 1.5 * u, ky, u, u); ctx.fillRect(kx + 3 * u, ky, u, u);
+    }
+    const sick = !carcass && w.get(e, 'Sick');
+    if (sick && cam.z > 0.8) {                                                // enfermo: burbuja verde; en tratamiento, cruz roja
+      const ix = cx + 3.5 * u, iy = headTop - 3 * u + Math.sin((timeMs + phase) / 300) * 0.4 * u, treated = sick.treatedUntil > (grid?.tickNow ?? 0);
+      ctx.fillStyle = INK; ctx.fillRect(ix - 0.5 * u, iy - 0.5 * u, 4 * u, 4 * u);
+      ctx.fillStyle = treated ? '#f4f1ea' : '#8fd45f'; ctx.fillRect(ix, iy, 3 * u, 3 * u);
+      ctx.fillStyle = treated ? '#d23a4a' : '#3f8a34';
+      if (treated) { ctx.fillRect(ix + u, iy + 0.3 * u, u, 2.4 * u); ctx.fillRect(ix + 0.3 * u, iy + u, 2.4 * u, u); }
+      else { ctx.fillRect(ix + 0.5 * u, iy + 0.8 * u, 0.7 * u, 0.7 * u); ctx.fillRect(ix + 1.8 * u, iy + 0.8 * u, 0.7 * u, 0.7 * u); ctx.fillRect(ix + 0.7 * u, iy + 2 * u, 1.6 * u, 0.5 * u); }
     }
     if (brain?.asleep && cam.z > 1) {                                         // Zz flotando
       const t = ((timeMs + phase) % 2000) / 2000;
