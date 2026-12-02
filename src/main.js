@@ -112,7 +112,6 @@ function showPopulation() {
   const humans = count('human');
   setCount('nCow', count('cow')); setCount('nWolf', count('wolf')); setCount('nHuman', humans);
   $('lHuman').textContent = humans === 1 ? 'Aldeano' : 'Aldeanos';
-  $('invite').hidden = humans > 0 || params.start !== 'god';                   // invitación a crear al primero
   if ($('summary').hidden) return;
   if (!village) { $('store').innerHTML = '<dt>Sin aldea</dt><dd></dd>'; $('villageInfo').innerHTML = `<dt>Fauna</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd>`; }
   const top = Math.max(1, births, deaths);
