@@ -128,7 +128,7 @@ export function buildPanel(el, ui) {
   const tip = document.getElementById('tooltip');            // ayuda flotante sobre la ficha
   el.addEventListener('pointerover', e => {
     const b = e.target.closest('[data-tip]');
-    if (!b || !tip) return;
+    if (!b || !tip || e.pointerType !== 'mouse') return;       // en táctil la ayuda flotante tapaba la ficha
     const r = b.getBoundingClientRect(), label = b.querySelector('span')?.textContent ?? '';
     tip.innerHTML = `<strong>${label}</strong>${b.dataset.tip}`; tip.hidden = false;
     tip.style.left = `${Math.min(window.innerWidth - 130, Math.max(130, r.left + r.width / 2))}px`; tip.style.top = `${r.top - 8}px`;
@@ -151,9 +151,11 @@ export function buildRadial(el, ui) {
   const close = () => { el.hidden = true; el.innerHTML = ''; };
   const open = (x, y, entityLabel) => {
     target = entityLabel;
+    const R = 78, W = el.parentElement.clientWidth, H = el.parentElement.clientHeight, m = R + 40;   // que el menú entre en la pantalla
+    x = W > 2 * m ? Math.min(W - m, Math.max(m, x)) : W / 2; y = H > 2 * (R + 28) ? Math.min(H - R - 28, Math.max(R + 28, y)) : H / 2;
     el.style.left = x + 'px'; el.style.top = y + 'px';
-    const R = 78, list = RADIAL.filter(id => !ui.hidden?.(TOOLS.find(q => q.id === id)?.cat));   // sin herramientas de pestañas ocultas
-    el.innerHTML = `<div class="hub glass">${entityLabel ? `<button class="btn" data-v="inspect" style="padding:2px;font-size:11px;min-height:0">Ver ficha</button>` : 'Esc<br>cierra'}</div>`
+    const list = RADIAL.filter(id => !ui.hidden?.(TOOLS.find(q => q.id === id)?.cat));   // sin herramientas de pestañas ocultas
+    el.innerHTML = `<div class="hub glass">${entityLabel ? `<button class="btn" data-v="inspect" style="padding:2px;font-size:11px;min-height:0">Ver ficha</button>` : (matchMedia('(pointer:coarse)').matches ? 'Tocá afuera para cerrar' : 'Esc<br>cierra')}</div>`
       + list.map((id, k) => {
         const t = TOOLS.find(q => q.id === id), a = -Math.PI / 2 + k * 2 * Math.PI / list.length;
         return `<button class="btn opt" data-t="${id}" style="left:${Math.cos(a) * R}px;top:${Math.sin(a) * R}px;animation-delay:${k * 18}ms"><img src="${art(t, ui.icons)}" alt="">${t.label}<kbd>${k + 1}</kbd></button>`;
