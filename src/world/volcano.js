@@ -26,19 +26,42 @@ const ART = { hut: 'una casa', mill: 'el molino', healer: 'la casa de sanación'
 
 // ---- generación ----
 // Sube el terreno en forma de cono con un cráter hundido arriba. Devuelve el volcán.
+// El cono en el mundo tiene la misma forma que el dibujo: visto un poco de costado, el cráter arriba y la cara
+// que se ve abriéndose hacia el sur hasta el pie. Así la lava que rebalsa baja por esa cara, casilla por casilla,
+// y se ve correr ladera abajo. Detrás del cráter el terreno queda alto (la lava no se va para atrás).
+export const CONE_RIM = 1.9, CONE_BASE = CONE_R * 0.95;
+export const coneHalf = dy => { const f = Math.max(0, Math.min(1, dy / CONE_BASE)); return CONE_RIM + (CONE_R - CONE_RIM) * (1 - (1 - f) ** 1.6); };
 export function raiseCone(map, sea, x, y, r = CONE_R) {
-  const { W, H, elev, moist } = map, top = sea + (1 - sea) * 0.82;
-  for (let dy = -r - 2; dy <= r + 2; dy++) for (let dx = -r - 2; dx <= r + 2; dx++) {
+  const { W, H, elev, moist } = map, top = sea + (1 - sea) * 0.82, drop = (1 - sea) * 0.5, foot = top - drop;
+  const gOff = Math.floor(hash(x, y, 4712) * 3) - 1;                                       // dónde caen las canaletas
+  for (let dy = -4; dy <= Math.ceil(CONE_BASE) + 9; dy++) for (let dx = -r - 3; dx <= r + 3; dx++) {
     const nx = x + dx, ny = y + dy;
     if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-    const d = Math.hypot(dx, dy) / r, i = ny * W + nx;
-    if (d > 1.25) continue;
-    const want = d < 0.16 ? top - 0.012 : top - (1 - sea) * 0.5 * Math.pow(Math.max(0, d - 0.16) / 0.84, 0.85);   // cráter, y la ladera
-    const back = dy < 0 ? top + 0.004 - (1 - sea) * 0.1 * d : -1;          // atrás (al norte) el cono es alto: la lava baja por la cara que se ve
-    const k = d < 1 ? 1 : (1.25 - d) / 0.25;                                // borde suave
-    const target = d < 0.9 ? Math.max(want, d >= 0.16 ? back : -1) : Math.max(elev[i], want);                 // el cono manda: ni cumbre nevada encima ni pozo
+    const i = ny * W + nx, ax = Math.abs(dx);
+    let target, k = 1;
+    if (ax <= 1 && Math.abs(dy) <= 0) target = top - 0.012;                                   // el cráter
+    else if (dy <= 0 && Math.hypot(dx, dy * 1.4) <= 3.2) target = top + 0.004 - (1 - sea) * 0.03 * Math.hypot(dx, dy);   // el borde de atrás, alto
+    else if (dy > 0 && dy <= CONE_BASE + 0.5 && ax <= coneHalf(dy) + 0.5) {                   // la cara: baja hacia el pie y un poco hacia los costados
+      const f = dy / CONE_BASE, side = ax / (coneHalf(dy) + 0.5);
+      const g = Math.pow(0.5 + 0.5 * Math.cos((dx - gOff) * Math.PI * 2 / 4.5), 3) * Math.min(1, f * 2.5);   // canaletas: la lava baja en ríos, no en sábana
+      target = top - 0.02 - drop * (0.8 * f + 0.3 * side + 0.22 * g);
+    } else if (dy > 0 && dy <= CONE_BASE + 0.5 && ax <= coneHalf(dy) + 3.5) {                // flancos de la cara: siguen bajando hacia afuera, sin escalón
+      const f = dy / CONE_BASE, side = ax / (coneHalf(dy) + 0.5);
+      k = Math.min(1, (coneHalf(dy) + 4 - ax) / 1.5);
+      target = Math.max(foot, top - 0.02 - drop * (0.8 * f + 0.3 * side));
+    } else if (dy > CONE_BASE && dy <= CONE_BASE + 9) {                                      // al pie, hacia el frente: el terreno sigue bajando (la lava se aleja, no se estanca)
+      const run = dy - CONE_BASE, wob = (hash(nx >> 1, ny >> 1, 4713) - 0.5) * 1.5, half = 4.5 - run * 0.3 + wob;
+      if (ax > half + 2) continue;
+      k = Math.min(1, (half + 2 - ax) / 2.5) * Math.min(1, (9.5 - run) / 3) * 0.9;
+      target = Math.min(elev[i], foot - (1 - sea) * (0.025 * run + 0.015 * ax));
+    } else {                                                                                 // alrededor: falda baja que se funde con el terreno
+      const e = (dx / (r + 1.6)) ** 2 + ((dy - (CONE_BASE - r * 0.35)) / (r * 0.45 + 1.2)) ** 2;
+      if (e > 1.6) continue;
+      k = e < 1 ? 0.85 : (1.6 - e) / 0.6 * 0.85;
+      target = Math.min(elev[i], foot + (1 - sea) * 0.02);
+    }
     elev[i] = Math.max(0, Math.min(1, elev[i] * (1 - k) + target * k));
-    if (d < 1.1) moist[i] = Math.min(moist[i], 0.42);                       // laderas secas: sin bosque sobre el volcán
+    moist[i] = Math.min(moist[i], 0.42);                                                    // laderas secas: sin bosque sobre el volcán
   }
 }
 
@@ -81,11 +104,14 @@ export function initVolcano(grid) {
   for (const v of grid.volcanoes) clearCone(grid, v.x, v.y);
 }
 // Sobre el cono no crecen árboles ni quedan rocas sueltas: es ceniza y escoria.
+// Suelo volcánico donde se apoya el cono: una elipse alrededor del pie (no detrás del cráter).
+export const SKIRT = { rx: CONE_R + 1.6, cy: CONE_R * 0.95 - CONE_R * 0.35, ry: CONE_R * 0.45 + 1.2 };
+const CONE_MID = (SKIRT.cy + SKIRT.ry - 1.5) / 2, CONE_HALF = (SKIRT.cy + SKIRT.ry + 1.5) / 2;   // cono + falda, de arriba del cráter al pie
 export function clearCone(grid, x, y) {
-  const rx = CONE_R + 1.6, up = 5.5, down = CONE_R * 0.95 + 1.8;            // la falda que se dibuja (render/volcano.js)
-  for (let dy = -Math.ceil(up); dy <= Math.ceil(down); dy++) for (let dx = -Math.ceil(rx); dx <= Math.ceil(rx); dx++) {
+  const { rx, cy, ry } = SKIRT;
+  for (let dy = Math.floor(cy - ry); dy <= Math.ceil(cy + ry); dy++) for (let dx = -Math.ceil(rx); dx <= Math.ceil(rx); dx++) {
     const nx = x + dx, ny = y + dy;
-    if (!grid.inside(nx, ny) || (dx / rx) ** 2 + (dy / (dy < 0 ? up : down)) ** 2 > 1.05) continue;
+    if (!grid.inside(nx, ny) || (dx / rx) ** 2 + ((dy - cy) / ry) ** 2 > 1.05) continue;
     const i = ny * grid.w + nx;
     if (grid.tree?.[i]) { grid.tree[i] = 0; grid.treeVersion = (grid.treeVersion ?? 0) + 1; }
     if (grid.cleared) grid.cleared[i] = 1;
@@ -199,7 +225,7 @@ function emitAsh(grid, v, amount) {
     const d = Math.hypot(dx, dy) / ASH_R;
     if (d >= 1) continue;
     const i = y * grid.w + x;
-    if (grid.map.bio[i] < FIRST_LAND || grid.lava[i] > 0.02 || ((x - v.x) / (CONE_R + 1.6)) ** 2 + ((y - v.y) / (y < v.y ? 5.5 : CONE_R * 0.95 + 1.8)) ** 2 < 1) continue;   // en el cono la ceniza rueda y no se queda
+    if (grid.map.bio[i] < FIRST_LAND || grid.lava[i] > 0.02 || ((x - v.x) / SKIRT.rx) ** 2 + ((y - v.y - CONE_MID) / CONE_HALF) ** 2 < 1) continue;   // en el cono la ceniza rueda y no se queda
     grid.ash[i] = Math.min(100, grid.ash[i] + Math.round(amount * (1 - d) * (0.6 + hash(x, y, grid.ash[i]) * 0.8)));
     if (grid.ash[i] > 40) grid.grass[i] *= 0.8;                              // el pasto queda tapado
   }
@@ -246,8 +272,9 @@ export function volcanoSystem(grid, rng, tick, w = null) {
   const sAt = structureMap(w, grid), touched = new Set(), news = [];
   const craters = new Map((grid.volcanoes ?? []).map(v => [v.y * W + v.x, v]));
   for (const i of grid.lavaList) {
-    const keep = 0.3 + (lavaHeat[i] / LAVA_COOL) * 0.2, vol = lava[i] + delta[i];
-    if (vol <= keep) continue;
+    let keep = 0.3 + (lavaHeat[i] / LAVA_COOL) * 0.2;
+    const vol = lava[i] + delta[i];
+    if (vol <= keep * 0.35) continue;
     const x = i % W, y = (i / W) | 0, surf = elev[i] * SCALE + lava[i];
     let sum = 0, top = 0; const lower = [];
     const crater = craters.get(i);
@@ -265,8 +292,9 @@ export function volcanoSystem(grid, rng, tick, w = null) {
       const s2 = elev[j] * SCALE + lava[j];
       if (s2 < surf) { const d = ((surf - s2) * wt) ** 2; lower.push([j, d]); sum += d; top = Math.max(top, surf - s2); }   // al cuadrado: la lava corre por la pendiente más fuerte (ríos de lava)
     }
-    if (grid.quench[i]) { lavaHeat[i] = Math.min(lavaHeat[i], 40); delta[i] -= (vol - keep) * 0.6; touched.add(i); continue; }   // al borde del agua se frena y se vuelve vidrio
-    if (!sum) continue;
+    if (grid.quench[i]) { lavaHeat[i] = Math.min(lavaHeat[i], 40); delta[i] -= Math.max(0, vol - keep) * 0.6; touched.add(i); continue; }   // al borde del agua se frena y se vuelve vidrio
+    if (top > 1.2) keep *= 0.35;                                          // en la ladera empinada la lava no se queda: corre
+    if (!sum || vol <= keep) continue;
     const move = Math.min(vol - keep, top * 0.5) * 0.6;
     for (const [j, d] of lower) { const m = move * d / sum; delta[j] += m; touched.add(j); }
     delta[i] -= move; touched.add(i);
@@ -274,7 +302,7 @@ export function volcanoSystem(grid, rng, tick, w = null) {
   for (const j of touched) {
     const was = lava[j];
     lava[j] = Math.max(0, lava[j] + delta[j]);
-    if (delta[j] > 0.04) lavaHeat[j] = LAVA_COOL;
+    if (delta[j] > 0.012) lavaHeat[j] = LAVA_COOL;                    // mientras le sigue llegando lava, sigue al rojo
     delta[j] = 0;
     if (was <= 0.02 && lava[j] > 0.02) { grid.lavaList.push(j); engulf(w, grid, j, tick, sAt, news); }
   }

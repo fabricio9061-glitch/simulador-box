@@ -893,5 +893,5 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 74;
+export const VERSION = 75;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
