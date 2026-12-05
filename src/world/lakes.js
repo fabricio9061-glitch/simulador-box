@@ -4,6 +4,7 @@
 // Los demás son lagos: su nivel (0-100 %) baja cuando beben los animales y con el sol, y sube con la lluvia
 // y el deshielo. Al bajar, el lago se achica desde la orilla hacia el centro y puede quedar seco.
 import { FIRST_LAND } from './biomes.js';
+import { TICKS_PER_DAY } from '../core/time.js';
 import { seasonIndex, snowCover } from './seasons.js';
 import { hash } from '../core/rng.js';
 
@@ -134,7 +135,7 @@ export function lakeSystem(grid, tick) {
     else d -= EVAP[s] * (1 + 4 / Math.sqrt(L.size));                    // los estanques chicos se secan antes
     L.level = Math.max(0, Math.min(100, L.level + d));
     refresh(grid, L);
-    if (tick % 2400 === 0) fishGrow(L);
+    if (tick % TICKS_PER_DAY === 0) fishGrow(L);
     if (L.size >= 12 && before > 0.5 && L.level <= 0.5) news = `Se secó el ${L.name}`;
     else if (L.size >= 12 && before <= 0.5 && L.level > 0.5) news = `Volvió el agua al ${L.name}`;
   }

@@ -332,6 +332,41 @@ function hopperStep(grid, rng, b, tick, day) {
   }
   if (--b.t <= 0) hop(grid, rng, b, null);
 }
+// Oruga: se arrastra despacio comiendo hojas y pasto; a los días se encierra en su capullo y sale mariposa
+// (en primavera y verano; si llega el frío antes, se muere).
+function caterpillarStep(grid, rng, b, tick) {
+  if (tick > b.dies) {
+    b.gone = true;
+    if ((grid.season ?? 0) <= 1 && rng() < 0.7) (grid.bugs ??= []).push({ k: 'butterfly', x: b.x, y: b.y, z: 0.12, s: 'sit', t: 40, f: -1, c: b.c ?? Math.floor(rng() * BUTTERFLIES.length), dies: tick + (2 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 });
+    return;
+  }
+  if (--b.t <= 0) {
+    const a = rng() * 6.283, tx = b.x + Math.cos(a) * 0.5, ty = b.y + Math.sin(a) * 0.35;
+    if (grid.inside(Math.floor(tx), Math.floor(ty)) && grassy(grid, Math.floor(ty) * grid.w + Math.floor(tx))) { b.tx = tx; b.ty = ty; b.face = Math.sign(tx - b.x) || 1; }
+    b.t = 60 + Math.floor(rng() * 120);
+  }
+  if (b.tx != null) { const dx = b.tx - b.x, dy = b.ty - b.y, d = Math.hypot(dx, dy); if (d > 0.004) { b.x += dx / d * 0.004; b.y += dy / d * 0.004; } else b.tx = null; }
+  const i = tileOfB(grid, b); grid.grass[i] = Math.max(0, grid.grass[i] - 0.0001);
+}
+// Los grillos cantan de noche en verano y otoño: un «cri-cri» de vez en cuando, de alguno que esté cerca de otros.
+function chirp(grid, rng, bugs, tick) {
+  const cs = bugs.filter(b => b.k === 'cricket' && b.s === 'sit');
+  if (!cs.length || rng() > 0.5) return;
+  const b = cs[Math.floor(rng() * cs.length)];
+  b.sing = tick + 30;
+  floatText(b.x, b.y - 0.5, 'cri-cri', '#d8e0a0');
+}
+// El bicho más cercano para una gallina (o un pato): saltamontes, grillo, oruga u hormiga.
+const PECKABLE = new Set(['hopper', 'cricket', 'caterpillar']);
+export function bugToPeck(grid, x, y, r) {
+  let best = null, bd = r;
+  for (const b of grid.bugs ?? []) {
+    if (b.gone || !(PECKABLE.has(b.k) || (b.k === 'ant' && b.s !== 'wing'))) continue;
+    const d = Math.hypot(b.x - x, b.y - y);
+    if (d < bd) { bd = d; best = b; }
+  }
+  return best;
+}
 // Salto a una casilla con pasto cercana; si escapa de alguien, salta lejos de él.
 function hop(grid, rng, b, from) {
   for (let k = 0; k < 6; k++) {
@@ -369,14 +404,19 @@ export function insectSystem(w, grid, rng, tick) {
     else if (b.k === 'butterfly') butterflyStep(grid, rng, b, tick, butterTime);
     else if (b.k === 'fly') flyStep(w, grid, rng, b, tick, flyTime);
     else if (b.k === 'ant') antStep(w, grid, rng, b, tick);
+    else if (b.k === 'caterpillar') caterpillarStep(grid, rng, b, tick);
+    else if (b.k === 'cricket') hopperStep(grid, rng, b, tick, !hopDay && !wet);   // el grillo come y salta de noche
     else hopperStep(grid, rng, b, tick, hopDay);
   }
+  if (!hopDay && !wet && season !== 3 && tick % 40 === 0) chirp(grid, rng, bugs, tick);
   if (tick % 10 === 0) reactions(w, grid, rng, bugs, tick);
   if (tick % 50 === 0) {
     news = hiveCare(grid, rng, tick) ?? news;
     keepBees(grid, bugs, tick);
     keepButterflies(grid, rng, bugs, tick, season);
     keepHoppers(grid, rng, bugs, tick, season);
+    keepCrickets(grid, rng, bugs, tick, season);
+    keepCaterpillars(grid, rng, bugs, tick, season);
     keepFlies(w, grid, rng, bugs, tick, flyTime);
     keepAnts(w, grid, rng, bugs, tick, season !== 3 && !wet && hour >= 6 && hour < 21);
   }
@@ -507,6 +547,26 @@ function keepHoppers(grid, rng, bugs, tick, season) {
     bugs.push({ k: 'hopper', x, y, z: 0, s: 'sit', t: Math.floor(rng() * 100), face: rng() < 0.5 ? -1 : 1, young: season === 0, dies: tick + (3 + rng() * 6) * TICKS_PER_DAY });
   }
 }
+// Grillos: en el pasto, sobre todo en verano y otoño. De día se esconden quietos; de noche cantan y comen.
+function keepCrickets(grid, rng, bugs, tick, season) {
+  const have = bugs.filter(b => b.k === 'cricket').length, want = Math.min(120, Math.round((grid.grassyCount ?? 0) / 140 * [0.25, 1, 0.8, 0][season]));
+  if (have >= want || !grid.grassSample?.length) return;
+  for (let k = 0; k < Math.min(3, want - have); k++) {
+    const i = grid.grassSample[Math.floor(rng() * grid.grassSample.length)], x = i % grid.w + rng(), y = ((i / grid.w) | 0) + rng();
+    if (!grassy(grid, Math.floor(y) * grid.w + Math.floor(x))) continue;
+    bugs.push({ k: 'cricket', x, y, z: 0, s: 'sit', t: Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, dies: tick + (4 + rng() * 6) * TICKS_PER_DAY });
+  }
+}
+// Orugas: las mariposas ponen huevos en primavera y verano; de cada tanto sale una oruga cerca de donde se posó una mariposa.
+function keepCaterpillars(grid, rng, bugs, tick, season) {
+  if (season > 1) return;
+  const flies = bugs.filter(b => b.k === 'butterfly' && b.s === 'sit'), have = bugs.filter(b => b.k === 'caterpillar').length;
+  const want = Math.min(50, Math.round(flies.length * 0.8));
+  if (have >= want || !flies.length || rng() > 0.4) return;
+  const m = flies[Math.floor(rng() * flies.length)], x = m.x + (rng() - 0.5) * 3, y = m.y + (rng() - 0.5) * 2;
+  if (!grid.inside(Math.floor(x), Math.floor(y)) || !grassy(grid, Math.floor(y) * grid.w + Math.floor(x))) return;
+  bugs.push({ k: 'caterpillar', x, y, z: 0, s: 'crawl', t: 0, c: m.c, face: rng() < 0.5 ? -1 : 1, dies: tick + (2 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 });
+}
 // Moscas: sobre los cadáveres (muchas) y, con calor, alrededor del ganado y de los animales grandes.
 function keepFlies(w, grid, rng, bugs, tick, active) {
   const flies = bugs.filter(b => b.k === 'fly' && !b.leave);
@@ -541,19 +601,19 @@ function reactions(w, grid, rng, bugs, tick) {
   const flyCount = new Map();
   for (const b of bugs) {
     if (b.k === 'fly' && b.carcass && !b.leave) flyCount.set(b.anchor, (flyCount.get(b.anchor) ?? 0) + 1);
-    if (b.k !== 'hopper' || b.gone) continue;
+    if ((b.k !== 'hopper' && b.k !== 'cricket' && b.k !== 'caterpillar') || b.gone) continue;
     const bx = b.x | 0, by = b.y | 0;
     let threat = null, td = 1.3;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const e of near.get((by + dy) * grid.w + bx + dx) ?? []) {
       const p = w.get(e, 'Position'), d = Math.hypot(p.x - b.x, p.y - b.y);
       if (d >= td) continue;
-      if (w.get(e, 'Species').id === 'chicken' && !w.get(e, 'Brain')?.asleep && d < 0.8 && b.s === 'sit' && rng() < 0.5) {   // ¡picotazo!
+      if (w.get(e, 'Species').id === 'chicken' && !w.get(e, 'Brain')?.asleep && d < 0.95 && b.s !== 'hop' && rng() < 0.55) {   // ¡picotazo!
         b.gone = true; const n = w.get(e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.05);
         threat = null; break;
       }
       td = d; threat = p;
     }
-    if (!b.gone && threat && b.s === 'sit') hop(grid, rng, b, threat);
+    if (!b.gone && threat && b.s === 'sit' && b.k !== 'caterpillar') hop(grid, rng, b, threat);   // la oruga no puede escapar
   }
   for (const [e, n] of flyCount) { const c = w.get(e, 'Carcass'); if (c) c.rotAt -= n; }   // las moscas y sus larvas aceleran la descomposición
   for (const a of grid.anthills ?? []) {                                // alguien pisó el hormiguero: salen a defenderlo y pican
@@ -596,10 +656,12 @@ export function bugInfo(grid, best) {
   if (best.k === 'ant') return best.s === 'wing' ? `<strong>Reina alada</strong>Vuelo nupcial: sale del ${best.a.name} a fundar un hormiguero nuevo`
     : `<strong>Hormiga obrera</strong>Del ${best.a.name} · ${best.s === 'swarm' ? '¡defendiendo el hormiguero!' : best.carry ? `llevando ${FOOD_OF[best.a.target?.kind] ?? 'comida'} al hormiguero` : best.a.target ? `yendo a buscar ${FOOD_OF[best.a.target.kind]}` : 'explorando'}`;
   if (best.k === 'fly') return `<strong>Mosca</strong>${best.carcass ? 'zumbando sobre un cadáver: pone huevos y lo pudre más rápido' : 'molestando al ganado'}`;
-  return `<strong>Saltamontes${best.young ? ' (ninfa)' : ''}</strong>${DOING.hopper[best.s]} · si alguien se acerca, salta lejos; las gallinas se los comen`;
+  if (best.k === 'caterpillar') return `<strong>Oruga de ${BUTTERFLIES[best.c ?? 0].name.toLowerCase()}</strong>comiendo hojas y pasto · En unos días se encierra en un capullo y sale mariposa. Las gallinas y los patos se las comen`;
+  if (best.k === 'cricket') return `<strong>Grillo</strong>${(best.sing ?? 0) > (grid.tickNow ?? 0) - 200 && best.s === 'sit' ? 'cantando: frota las alas para llamar a las hembras' : best.s === 'hop' ? 'saltando' : 'escondido en el pasto'} · De noche canta y come; lo cazan las gallinas, las ranas y los búhos`;
+  return `<strong>Saltamontes${best.young ? ' (ninfa)' : ''}</strong>${DOING.hopper[best.s]} · si alguien se acerca, salta lejos; las gallinas y las ranas se los comen`;
 }
 export function bugCounts(grid) {
-  const c = { bee: 0, butterfly: 0, fly: 0, hopper: 0, ant: 0 };
+  const c = { bee: 0, butterfly: 0, fly: 0, hopper: 0, ant: 0, cricket: 0, caterpillar: 0 };
   for (const b of grid.bugs ?? []) c[b.k]++;
   return c;
 }

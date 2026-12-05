@@ -96,6 +96,44 @@ const ART = {
     R(19, hy - 7, 2, 8, P.W); R(22, hy - 6, 2, 7, P.W); R(19, hy - 6, 1, 5, P.N); R(22, hy - 5, 1, 4, P.N);   // orejas largas
     eye(R, P, 21, hy + 2, closed, dead);
   },
+  // Ratón de campo: orejas redondas, hocico fino con nariz rosada, bigotes y cola larga.
+  mouse(R, P, sex, pose, closed, dead, low) {
+    const y = low ? 2 : 0, sw = pose === 'stepA' ? 1 : pose === 'stepB' ? -1 : 0;
+    R(1, 14 + y, 1, 2, P.N); R(2, 16 + y, 1, 1, P.N); R(3, 17 + y, 3, 1, P.N); R(6, 18 + y, 4, 1, P.N);   // cola
+    blob(R, 9, 13 + y, 14, 8, P.W); R(11, 13 + y, 9, 1, P.L); R(10, 19 + y, 12, 2, P.wd); R(15, 18 + y, 6, 2, P.M);   // cuerpo y panza clara
+    if (!low) { R(11 + sw, 21, 3, 2, P.N); R(18 - sw, 21, 3, 2, P.N); }                    // patitas
+    const hy = 12 + y;
+    blob(R, 20, hy, 8, 7, P.W); R(27, hy + 3, 2, 3, P.W); R(29, hy + 4, 1, 1, P.N); R(26, hy + 5, 2, 1, P.M);   // cabeza, hocico, nariz
+    blob(R, 19, hy - 4, 5, 5, P.W); R(20, hy - 3, 3, 3, P.N);                               // oreja redonda
+    R(28, hy + 6, 3, 1, P.L); R(28, hy + 2, 3, 1, P.L);                                     // bigotes
+    eye(R, P, 24, hy + 2, closed, dead);
+  },
+  // Serpiente: cuerpo en S pegado al suelo con rombos en el lomo, panza clara, la cabeza un poco levantada y la lengua.
+  snake(R, P, sex, pose, closed, dead, low) {
+    if (low && !dead) {                                                                     // enroscada, descansando
+      blob(R, 8, 15, 16, 7, P.w); blob(R, 10, 14, 12, 5, P.W); blob(R, 13, 15, 6, 3, P.w); R(11, 14, 10, 1, P.L);
+      for (const x of [10, 14, 18]) R(x, 16, 2, 1, P.S);
+      blob(R, 20, 11, 6, 4, P.W); R(21, 11, 4, 1, P.L); R(25, 13, 1, 1, P.D);
+      eye(R, P, 22, 12, true, false);
+      return;
+    }
+    const ph = pose === 'stepA' ? 2 : pose === 'stepB' ? -2 : 0, base = dead ? 20 : 19;
+    let prev = null;
+    for (let x = 1; x < 24; x++) {                                       // cuerpo continuo: cada columna se une con la anterior
+      const yy = base + (dead ? 0 : Math.round(Math.sin((x + ph) * 0.45) * 1.3 * Math.min(1, x / 9 + 0.35))), th = x < 4 ? 1 : x < 8 ? 2 : 3;
+      const top = prev == null ? yy : Math.min(yy, prev), bot = (prev == null ? yy : Math.max(yy, prev)) + th - 1;
+      R(x, top, 1, bot - top + 1, dead ? P.M : P.W);
+      if (th > 1) R(x, yy + th - 1, 1, 1, dead ? P.W : P.M);                                 // panza
+      if (!dead && th > 1) R(x, top, 1, 1, P.L);                                             // luz en el lomo
+      if (!dead && th === 3 && (x + ph + 8) % 5 < 2) R(x, yy, 1, 2, P.S);                    // manchas oscuras
+      prev = yy;
+    }
+    if (dead) { R(23, 19, 5, 3, P.M); eye(R, P, 25, 19, false, true); return; }
+    R(22, 16, 3, 5, P.W); R(22, 19, 3, 1, P.M);                                             // cuello que se levanta
+    blob(R, 23, 13, 7, 5, P.W); R(24, 13, 4, 1, P.L); R(29, 15, 1, 1, P.D); R(23, 16, 6, 1, P.M);   // cabeza
+    eye(R, P, 26, 14, closed, false);
+    if (!closed && pose !== 'stepB') { R(30, 16, 1, 1, '#d23a4a'); R(31, 15, 1, 1, '#d23a4a'); R(31, 17, 1, 1, '#d23a4a'); }   // lengua bífida
+  },
   deer(R, P, sex, pose, closed, dead, low) {
     const y = low ? 6 : 0;
     R(3, 9 + y, 3, 3, '#f4efe6'); R(4, 8 + y, 2, 1, P.T);                                  // colita blanca
@@ -172,4 +210,4 @@ export function animalFrame(species, sex, look, pose, blink = false, young = fal
   cache.set(key, c);
   return c;
 }
-export const hasAnimalHD = s => ['cow', 'sheep', 'chicken', 'wolf', 'fox', 'rabbit', 'bear', 'deer', 'goat', 'boar'].includes(s);
+export const hasAnimalHD = s => ['cow', 'sheep', 'chicken', 'wolf', 'fox', 'rabbit', 'bear', 'deer', 'goat', 'boar', 'mouse', 'snake'].includes(s);

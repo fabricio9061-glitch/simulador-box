@@ -125,8 +125,8 @@ function populate() {
   const g = Math.max(2, Math.round(2 * scale));
   for (const [id, biomes] of [['cow', [B.meadow, B.savanna]], ['sheep', [B.hills, B.meadow]], ['chicken', [B.savanna, B.meadow]],
     ['rabbit', [B.meadow, B.savanna, B.forest]], ['wolf', [B.forest, B.hills]], ['fox', [B.forest, B.meadow]], ['bear', [B.hills, B.mountain, B.forest]],
-    ['deer', [B.forest, B.meadow]], ['goat', [B.hills, B.mountain]], ['boar', [B.forest]]])
-    herd(id, 2, biomes, ['wolf', 'fox', 'bear'].includes(id) ? 2 : g);
+    ['deer', [B.forest, B.meadow]], ['goat', [B.hills, B.mountain]], ['boar', [B.forest]], ['mouse', [B.meadow, B.savanna, B.forest]], ['snake', [B.savanna, B.meadow, B.hills]]])
+    herd(id, id === 'mouse' ? 4 : 2, biomes, ['wolf', 'fox', 'bear', 'snake'].includes(id) ? 2 : id === 'mouse' ? g + 1 : g);
 }
 // Al bajar la cantidad de fauna, los que sobran se van de la isla (primero los más viejos); al subirla, crían más.
 function trimFauna() {
@@ -158,7 +158,7 @@ function showPopulation() {
   setCount('nCow', count('cow')); setCount('nWolf', count('wolf')); setCount('nHuman', humans);
   $('lHuman').textContent = humans === 1 ? 'Aldeano' : 'Aldeanos';
   if ($('summary').hidden) return;
-  if (!village) { $('store').innerHTML = '<dt>Sin aldea</dt><dd></dd>'; $('villageInfo').innerHTML = `<dt>Fauna</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${count('rabbit')} conejos · ${count('deer')} ciervos · ${count('goat')} cabras · ${count('boar')} jabalíes · ${count('fox')} zorros · ${count('bear')} osos</dd>${bugsText()}`; }
+  if (!village) { $('store').innerHTML = '<dt>Sin aldea</dt><dd></dd>'; $('villageInfo').innerHTML = `<dt>Fauna</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${count('rabbit')} conejos · ${count('deer')} ciervos · ${count('goat')} cabras · ${count('boar')} jabalíes · ${count('mouse')} ratones · ${count('fox')} zorros · ${count('snake')} serpientes · ${count('bear')} osos</dd>${bugsText()}`; }
   const top = Math.max(1, births, deaths);
   $('nBirth').textContent = births; $('nDeath').textContent = deaths;
   $('barBirth').style.width = births / top * 100 + '%'; $('barDeath').style.width = deaths / top * 100 + '%';
@@ -169,7 +169,7 @@ function showPopulation() {
   $('store').innerHTML = items.map(([k, n]) => `<dt>${ITEM_NAMES[k] ?? k}</dt><dd>${n}</dd>`).join('') || '<dt>Vacío</dt><dd></dd>';
   const fields = grid.farmList.length, ripe = grid.farmList.filter(i => grid.farm[i] === FARM.RIPE).length;
   const pens = grid.pens ?? [], cows = pens.reduce((a, p) => a + p.cows, 0), cap = pens.reduce((a, p) => a + p.cap, 0);
-  $('villageInfo').innerHTML = kingdomsText() + chronicleText() + `<dt>Talleres</dt><dd>${['mill', 'smithy'].filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => k === 'mill' ? 'molino' : 'herrería').join(' y ') || 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Ánimo</dt><dd>${moodText()}</dd><dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd>${bugsText()}<dt>Aldeanos</dt><dd>${villagers} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
+  $('villageInfo').innerHTML = kingdomsText() + chronicleText() + `<dt>Talleres</dt><dd>${['mill', 'smithy'].filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => k === 'mill' ? 'molino' : 'herrería').join(' y ') || 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Ánimo</dt><dd>${moodText()}</dd><dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('mouse')} ratones · ${count('fox')} zorros · ${count('snake')} serpientes · ${count('bear')} osos</dd>${bugsText()}<dt>Aldeanos</dt><dd>${villagers} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
     + `<dt>Corrales</dt><dd>${pens.length ? `${pens.length} · ${cows} de ${cap} vacas` : 'ninguno'}</dd><dt>Obras pendientes</dt><dd>${grid.planList.length}</dd>`;
 }
 
@@ -177,7 +177,7 @@ function showPopulation() {
 function bugsText() {
   const c = bugCounts(grid), hives = grid.hives ?? [], honey = Math.floor(hives.reduce((a, h) => a + h.honey, 0));
   const k = critterCounts(grid);
-  return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel) · ${(grid.anthills ?? []).length} hormigueros · ${c.butterfly} mariposas · ${c.hopper} saltamontes · ${c.fly} moscas</dd>`
+  return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel) · ${(grid.anthills ?? []).length} hormigueros · ${c.butterfly} mariposas · ${c.caterpillar} orugas · ${c.hopper} saltamontes · ${c.cricket} grillos · ${c.fly} moscas</dd>`
     + `<dt>Lagos y noche</dt><dd>${k.duck} patos${k.duckling ? ` y ${k.duckling} patitos` : ''} · ${k.frog} ranas · ${k.owl} búhos · ${k.bat} murciélagos en ${k.colonies} cuevas</dd>`;
 }
 // Contador que salta cuando sube o baja.
@@ -325,12 +325,12 @@ function simulate() {
   agingSystem(world);
   aiSystem(sim);
   movementSystem(world, grid);
-  boatSystem(world);
+  boatSystem(world, grid);
   reproductionSystem(sim, stats);
   hatchSystem(sim, stats);
   deathSystem(world, tick, stats);
   if (village) memorialSystem(world, grid, village, tick);
-  if (tick % 300 === 0) stats.history.push({ cow: count('cow'), wolf: count('wolf'), human: count('human') });   // cada 3 horas de juego
+  if (tick % (TICKS_PER_DAY / 8) === 0) stats.history.push({ cow: count('cow'), wolf: count('wolf'), human: count('human') });   // cada 3 horas de juego
   if (stats.history.length > 480) stats.history.shift();
 }
 // Lo que solo existe cuando ya hay gente: reinos, diplomacia, comercio, talleres, salud.
@@ -370,7 +370,7 @@ function villageSystems(tick, towns) {
     healerSystem(sw, v, tick);
     stressSystem(sw, v, rng, tick);
     townSystem(sw, grid, v, tick);
-    if (tick % TICKS_PER_DAY === 1200 && v.auto !== false) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0, rng);   // campos de trigo alrededor
+    if (tick % TICKS_PER_DAY === TICKS_PER_DAY / 2 && v.auto !== false) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0, rng);   // campos de trigo alrededor
   }
 }
 // Modo Dios: cuando el lugar de reunión junta 8 de madera y hay un adulto al lado, arman el campamento con fogata.
@@ -973,7 +973,8 @@ const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 
   human: icon('human', 'M', { color: '#c0504d', hair: '#5a3a22', skin: '#d9a47a' }),
   sheep: icon('sheep', 'F', { color: '#eeeae0' }), chicken: icon('chicken', 'F', { color: '#c8783a' }),
   rabbit: icon('rabbit', 'F', { color: '#b59a7a' }), fox: icon('fox', 'M', { color: '#d9772b' }), bear: icon('bear', 'M', { color: '#6b4a2e' }),
-  deer: icon('deer', 'M', { color: '#a8703f' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }) };
+  deer: icon('deer', 'M', { color: '#a8703f' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }),
+  mouse: icon('mouse', 'M', { color: '#8a7460' }), snake: icon('snake', 'F', { color: '#7a5a30' }) };
 $('icCow').src = icons.cow; $('icWolf').src = icons.wolf; $('icHuman').src = icons.human;
 const tools = buildPanel($('toolbar'), {
   icons, onPick: t => { tool = t; stage.style.cursor = t.spawn || t.bug ? 'crosshair' : ''; },
@@ -1092,7 +1093,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 89;
+export const VERSION = 90;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

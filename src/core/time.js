@@ -1,6 +1,6 @@
 // Reloj del juego. Todo se mide en días de juego; la simulación avanza en ticks fijos.
 export const TICKS_PER_SECOND = 10;
-export const TICKS_PER_DAY = 2400;          // 1 día = 4 minutos reales a velocidad x1
+export const TICKS_PER_DAY = 3600;          // 1 día = 6 minutos reales a velocidad x1 (días y noches largos)
 export const SPEEDS = [0, 1, 3, 10];
 
 export class GameClock {

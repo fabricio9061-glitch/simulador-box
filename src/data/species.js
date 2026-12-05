@@ -36,13 +36,13 @@ export const SPECIES = {
     name: 'Conejo', names: { M: 'Conejo', F: 'Coneja', youngM: 'Gazapo', youngF: 'Gazapa' }, diet: 'grass', walk: 0.04, run: 0.13, scale: 0.5,
     thirstDays: 3, hungerDays: 2, energyDays: 0.35, napAt: 0.3, alert: 0.55, shelter: 'bush', maxHp: 20, maxAgeDays: 50, adultDays: 7,
     nocturnal: false, sight: 7, meat: 8,
-    gestationDays: 4, restAfterBirth: 1, litter: [1, 3], twinChance: 0, crowdRadius: 10, crowdCap: 8, maxPop: 8,
+    gestationDays: 3, restAfterBirth: 1, litter: [2, 4], twinChance: 0, crowdRadius: 10, crowdCap: 9, maxPop: 14,
     colors: ['#b59a7a', '#9a8a78', '#e8e2d6'], spot: '#6e5a48',
   },
   fox: {
     name: 'Zorro', names: { M: 'Zorro', F: 'Zorra', youngM: 'Zorrito', youngF: 'Zorrita' }, diet: 'meat', walk: 0.05, run: 0.125, scale: 0.62,
     thirstDays: 3, hungerDays: 3, energyDays: 0.6, napAt: 0.3, alert: 0.85, shelter: 'bush', deep: true, maxHp: 40, maxAgeDays: 80, adultDays: 15,
-    nocturnal: true, sight: 12, meat: 12, attack: 10, prey: ['rabbit', 'chicken'],
+    nocturnal: true, sight: 12, meat: 12, attack: 10, prey: ['rabbit', 'chicken', 'mouse'], meal: 6, berries: true,   // bueno para aves, conejos y roedores; si escasean, come moras
     gestationDays: 8, restAfterBirth: 2, litter: [1, 2], twinChance: 0, crowdRadius: 18, crowdCap: 3, maxPop: 6,
     preyNeeded: 5,
     colors: ['#d9772b', '#c0622a', '#e08a3c'], spot: '#f4f1ea',
@@ -75,6 +75,22 @@ export const SPECIES = {
     nocturnal: false, sight: 8, meat: 50,
     gestationDays: 10, restAfterBirth: 1, litter: [2, 3], twinChance: 0, crowdRadius: 14, crowdCap: 8, maxPop: 6,
     colors: ['#5a4434', '#6b5240', '#4a382a'], spot: '#c9a878',
+  },
+  // Ratón de campo: come pasto, semillas y el trigo de los campos; cría mucho y rápido. Lo cazan el zorro, la serpiente y el búho.
+  mouse: {
+    name: 'Ratón de campo', names: { M: 'Ratón', F: 'Ratona', youngM: 'Ratoncito', youngF: 'Ratoncita' }, diet: 'grass', walk: 0.035, run: 0.11, scale: 0.32,
+    thirstDays: 3, hungerDays: 1.5, energyDays: 0.35, napAt: 0.3, alert: 0.6, shelter: 'bush', maxHp: 6, maxAgeDays: 24, adultDays: 3, bite: 0.25, seeds: true,
+    nocturnal: true, sight: 6, meat: 1,
+    gestationDays: 1.5, restAfterBirth: 0.3, litter: [3, 5], twinChance: 0, crowdRadius: 10, crowdCap: 12, maxPop: 18,
+    colors: ['#8a7460', '#9a8270', '#6e5a48', '#a89078'], spot: '#e8dccb',
+  },
+  // Serpiente: acecha quieta entre el pasto, se acerca sin que la vean y ataca de golpe (no persigue). Come poco y rara vez.
+  snake: {
+    name: 'Serpiente', names: { M: 'Serpiente', F: 'Serpiente', youngM: 'Culebrita', youngF: 'Culebrita' }, diet: 'meat', walk: 0.03, run: 0.07, scale: 0.55,
+    thirstDays: 6, hungerDays: 8, energyDays: 0.8, napAt: 0.3, alert: 0.7, shelter: 'bush', maxHp: 22, maxAgeDays: 120, adultDays: 12,
+    nocturnal: false, sight: 7, meat: 3, attack: 14, prey: ['mouse', 'rabbit', 'chicken'], stealth: 0.35, strike: 1.7, hibernates: true, meal: 2,   // con una presa se llena
+    gestationDays: 10, restAfterBirth: 2, litter: [2, 3], twinChance: 0, crowdRadius: 16, crowdCap: 3, maxPop: 5, preyNeeded: 4,
+    colors: ['#7a5a30', '#6a6a38', '#8a4a2a', '#5a5a48'], spot: '#d8c070',
   },
   human: {
     name: 'Aldeano', names: { M: 'Hombre', F: 'Mujer', youngM: 'Niño', youngF: 'Niña' }, diet: 'village', opensGates: true, walk: 0.05, run: 0.09,

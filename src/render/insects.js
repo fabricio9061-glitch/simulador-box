@@ -121,7 +121,9 @@ export function drawHivesFar(ctx, grid, cam) {
 // layer 'ground': los que van por el suelo (hormigas, saltamontes, mariposas posadas), antes que árboles y animales, que los tapan.
 // layer 'air': los que vuelan, encima de todo.
 const lastMs = { ground: 0, air: 0 };
-const onGround = b => (b.k === 'ant' && b.s !== 'wing') || b.k === 'hopper' || (b.k === 'butterfly' && b.s === 'sit');
+const onGround = b => (b.k === 'ant' && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit');
+// Orugas: de qué colores según la mariposa que van a ser (monarca, blanca de la col, azul, ...).
+const LARVA = [['#f2e8c8', '#1a1a1a', '#f2c230'], ['#8cc850', '#5a9a30', '#f2e070'], ['#7ab0a0', '#4a7a6a', '#e8f2ff'], ['#c8a060', '#8a6a3a', '#f2e8c8']];
 export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air') {
   const bugs = grid.bugs;
   if (!bugs?.length || cam.z < HD_Z * 0.8) { lastMs[layer] = timeMs; return; }
@@ -144,7 +146,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air') {
     if (sx < -20 || sx > vw + 20 || gy < -40 || gy > vh + 40) continue;
     const flying = b.rz > 0.08, ph = timeMs / 1000 * 6 + (b.ph ?? 0);
     let wx = 0, wz = 0;
-    if (flying && b.k !== 'hopper') { wx = Math.sin(ph * 1.3) * 0.08; wz = Math.cos(ph * 1.7) * 0.05; }   // vuelo zigzagueante
+    if (flying && b.k !== 'hopper' && b.k !== 'cricket') { wx = Math.sin(ph * 1.3) * 0.08; wz = Math.cos(ph * 1.7) * 0.05; }   // vuelo zigzagueante
     const x = sx + wx * t, y = gy - (b.rz + wz) * t;
     if (flying) { ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(Math.round(sx - u), Math.round(gy), 2 * u, u); }   // sombrita en el suelo
     const flap = Math.floor(timeMs / 45 + (b.ph ?? 0) * 5) % 2;
@@ -166,6 +168,21 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air') {
     } else if (b.k === 'fly') {
       R(x - 1 * S, y - 1 * S, 2 * S, 1 * S, '#1a1a1e');
       if (flying) R(x - 0.5 * S, y - (flap ? 2 : 1.6) * S, 1.5 * S, 0.8 * S, 'rgba(200,216,232,0.8)');
+    } else if (b.k === 'caterpillar') {                                   // oruga: segmentos que ondulan al arrastrarse
+      const L = LARVA[(b.c ?? 0) % LARVA.length], f = b.face ?? 1, s = S * 0.75;
+      for (let q = 0; q < 5; q++) {
+        const up = Math.sin(timeMs / 160 + q * 1.2 + (b.ph ?? 0)) > 0.6 ? s * 0.6 : 0;
+        R(x + (q - 2) * s * f - s / 2, y - s - up, s, s, q % 2 ? L[1] : L[0]);
+        if (q === 2) R(x - s / 2, y - s - up, s, s * 0.4, L[2]);
+      }
+      R(x + 2.5 * s * f - s / 2, y - 1.6 * s, s, s, L[1]);                 // cabecita
+    } else if (b.k === 'cricket') {                                       // grillo: oscuro, con antenas largas; cantando levanta las alas
+      const f = b.face ?? 1, s = S, sing = (b.sing ?? 0) > (grid.tickNow ?? 0);
+      R(x - 2 * s, y - 2 * s, 4 * s, 1 * s, '#3a2614'); R(x + (f > 0 ? 2 : -3) * s, y - 2.5 * s, 1 * s, 1.5 * s, '#24160c');
+      R(x + (f > 0 ? 3 : -5) * s, y - 4 * s, 2 * s, 0.6 * s, '#5a4030');  // antena
+      if (sing) R(x - (f > 0 ? 2 : 0) * s, y - (Math.floor(timeMs / 60) % 2 ? 3.2 : 2.8) * s, 2.5 * s, 1 * s, '#7a5a3a');
+      if (b.s === 'hop') R(x - (f > 0 ? 3 : -2) * s, y - 1 * s, 1 * s, 1 * s, '#24160c');
+      else { R(x - (f > 0 ? 1.5 : 0.5) * s, y - 3 * s, 2 * s, 1 * s, '#24160c'); R(x - (f > 0 ? 2 : -1) * s, y - 1 * s, 1 * s, 1 * s, '#24160c'); }
     } else {                                                             // saltamontes de costado
       const f = b.face ?? 1, small = b.young ? 0.7 : 1, s = S * small, col = b.young ? '#8cc850' : '#6aa83a';
       R(x - 2 * s, y - 2 * s, 4 * s, 1 * s, col); R(x + (f > 0 ? 2 : -3) * s, y - 2.5 * s, 1 * s, 1.5 * s, '#4e8a2a');   // cuerpo y cabeza

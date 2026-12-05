@@ -36,7 +36,7 @@ export function diseaseSystem(w, village, rng, tick) {
     const bad = Math.max(0, s.severity - 0.35) / 0.65;                                    // leve no daña; grave, sí
     if (bad > 0 && h.hp > 0) { h.hp -= h.max * d.damage * bad * DT; if (h.hp <= 0 || bad > 0.4) h.cause = d.name; }
   }
-  if (tick % 1200) return;                                                                  // cada medio día: contagios y gripes nuevas
+  if (tick % (TICKS_PER_DAY / 2)) return;                                                                  // cada medio día: contagios y gripes nuevas
   const coughing = people.filter(e => w.get(e, 'Sick')?.kind === 'gripe').map(e => w.get(e, 'Position'));
   let fresh = 0;
   for (const e of people) {

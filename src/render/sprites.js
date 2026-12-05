@@ -1,3 +1,4 @@
+import { animalFrame } from './hd-animals.js';
 // Sprites pixel art de 16x12 mirando a la derecha, armados con letras.
 // Cada especie tiene un cuerpo (filas 0-7) y patas (filas 8-11) que cambian por cuadro.
 // Letras: W cuerpo, L cuerpo claro, w cuerpo oscuro, S mancha, H cuerno, h cuerno claro, T cola,
@@ -208,7 +209,7 @@ function palette(species, look) {
       C: look.color, c: mix(look.color, '#000000', 0.25), P: '#3b3b55', K: '#2a2020', w: 'rgba(0,0,0,0.18)' };
   }
   const color = look.color;
-  const cow = species === 'cow', darkEye = cow || ['rabbit', 'bear', 'sheep', 'chicken', 'deer', 'goat', 'boar'].includes(species);
+  const cow = species === 'cow', darkEye = cow || ['rabbit', 'bear', 'sheep', 'chicken', 'deer', 'goat', 'boar', 'mouse'].includes(species);
   if (species === 'deer' || species === 'goat' || species === 'boar') {
     const deer = species === 'deer', goat = species === 'goat';
     return { W: color, L: mix(color, '#ffffff', 0.3), w: mix(color, '#000000', 0.28), S: mix(color, '#000000', 0.5), T: deer ? '#f4efe6' : mix(color, '#000000', 0.2),
@@ -217,12 +218,14 @@ function palette(species, look) {
       f: mix(color, '#000000', 0.45), K: '#2a2020', A: mix(color, '#000000', 0.3), D: mix(color, '#000000', 0.35) };
   }
   if (species === 'sheep') return { L: color, S: mix(color, '#000000', 0.15), W: '#3a3430', A: '#3a3430', E: '#f4f1ea', e: '#3a3430', x: '#5a2020', N: '#2a2422', M: '#4a4440', f: '#2e2a28', w: '#3a3430', K: '#1e1a18' };
+  if (species === 'snake') return { W: color, L: mix(color, '#ffffff', 0.3), w: mix(color, '#000000', 0.28), S: mix(color, '#000000', 0.5), M: mix(color, '#f0e0a0', 0.55),
+    D: '#1a1418', E: '#e8c040', e: mix(color, '#000000', 0.5), x: '#5a2020', N: '#d23a4a', T: color, K: '#2a2020', A: color, f: color, H: color, h: color, n: color, U: color };
   if (species === 'chicken') return { W: color, w: mix(color, '#000000', 0.2), T: mix(color, '#000000', 0.35), H: '#d23a3a', E: '#1a1418', e: mix(color, '#000000', 0.4), x: '#5a2020', N: '#e8b23a', D: '#d23a3a', K: '#e8b23a' };
   return {
     W: color, L: mix(color, '#ffffff', 0.35), w: mix(color, '#000000', 0.28),
     S: cow ? '#4a4060' : mix(color, '#000000', 0.45), T: mix(color, '#000000', 0.2),
     H: '#7a5230', h: '#d8c8a8', E: darkEye ? '#1a1418' : '#f2c94c', e: mix(color, '#000000', 0.5), x: '#5a2020',
-    N: species === 'rabbit' ? '#e88a9a' : '#e8907a', n: '#b8605a', M: cow ? '#f2c6b4' : species === 'fox' ? '#f4f1ea' : species === 'rabbit' ? '#f2d8cc' : species === 'bear' ? '#a8845c' : '#cfcfd4', f: mix(color, '#000000', 0.45), U: '#e58a7a', K: '#3a2a20', A: mix(color, '#000000', 0.35), D: '#222226',
+    N: species === 'rabbit' || species === 'mouse' ? '#e88a9a' : '#e8907a', n: '#b8605a', M: cow ? '#f2c6b4' : species === 'fox' ? '#f4f1ea' : species === 'rabbit' || species === 'mouse' ? '#f2d8cc' : species === 'bear' ? '#a8845c' : '#cfcfd4', f: mix(color, '#000000', 0.45), U: '#e58a7a', K: '#3a2a20', A: mix(color, '#000000', 0.35), D: '#222226',
   };
 }
 
@@ -234,6 +237,10 @@ export function spriteFrame(species, sex, look, pose, blink = false) {
   let c = cache.get(key);
   if (c) return c;
   c = document.createElement('canvas'); c.width = 16; c.height = 12;
+  if (!SHAPES[species]) {                                                // especies nuevas: su arte de cerca, reducido a la mitad
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(animalFrame(species, sex, look, pose, blink), 0, 0, 16, 12);
+    cache.set(key, c); return c;
+  }
   const ctx = c.getContext('2d'), pal = palette(species, look);
   rows(species, sex, pose, blink).forEach((r, y) => {
     for (let x = 0; x < 16; x++) { const ch = r[x]; if (ch && ch !== '.') { ctx.fillStyle = pal[ch]; ctx.fillRect(x, y, 1, 1); } }

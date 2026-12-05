@@ -1,4 +1,5 @@
 import { lakeAt } from './lakes.js';
+import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { FARM } from './farm.js';
 import { findPath } from '../ai/pathfinding.js';
@@ -20,7 +21,7 @@ export function initFish(grid) {
 // Mar: cada día vuelve un pez a cada casilla que no esté llena (el mar es enorme, se repone solo).
 // Lagos y estanques: tienen su propia población de peces (ver lakes.js), que se agota si se pesca de más.
 export function fishSystem(grid, tick) {
-  if (tick % 2400 || !grid.fish) return;
+  if (tick % TICKS_PER_DAY || !grid.fish) return;
   for (let i = 0; i < grid.fish.length; i++) {
     const L = lakeAt(grid, i); if (L && !L.sea) continue;
     const m = FISH_MAX[grid.map.bio[i]] ?? 0; if (grid.fish[i] < m) grid.fish[i]++; else if (grid.fish[i] > m) grid.fish[i] = m;
@@ -75,6 +76,33 @@ function bigWater(grid, x, y) {
 }
 export const dockWater = (grid, x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, y + dy]).find(([a, b]) => isWater(grid, a, b, [B.shallow]) && bigWater(grid, a, b));
 
+// La pasarela del muelle: hacia dónde entra al agua (E, W, N, S) y cuántas casillas cubre (1, o 2 si el agua sigue).
+export function pierOf(grid, x, y) {
+  const t = dockWater(grid, x, y);
+  if (!t) return null;
+  const dx = t[0] - x, dy = t[1] - y, len = isWater(grid, t[0] + dx, t[1] + dy, [B.shallow, B.ocean, B.deep]) ? 2 : 1;
+  return { dx, dy, len, dir: dx > 0 ? 'E' : dx < 0 ? 'W' : dy > 0 ? 'S' : 'N', tip: [x + dx * len, y + dy * len] };
+}
+// Amarre: una casilla de agua al costado de la punta del muelle (el barco no queda encima de la pasarela).
+// taken: amarres ya ocupados por otros barcos del mismo muelle.
+export function berthAt(grid, x, y, kind = 'boat', taken = []) {
+  const pr = pierOf(grid, x, y);
+  if (!pr) return null;
+  const { dx, dy, tip } = pr, water = BOATS[kind].water;
+  const sx = dx ? 0 : 1, sy = dx ? -1 : 0;                                 // de costado: detrás (al norte) de una pasarela este-oeste, al este de una norte-sur
+  const first = [x + dx, y + dy];
+  const cand = [[tip[0] + sx, tip[1] + sy], [tip[0] + dx, tip[1] + dy], [first[0] + sx, first[1] + sy], [tip[0] - sx, tip[1] - sy], [first[0] - sx, first[1] - sy]];
+  const free = cand.filter(([a, b]) => isWater(grid, a, b, water) && !taken.some(t => t[0] === a && t[1] === b));
+  return free[0] ?? cand.find(([a, b]) => isWater(grid, a, b, water)) ?? null;
+}
+const berthOf = (w, grid, dock, kind, self) => {
+  const q = w.get(dock, 'Position');
+  if (!q) return null;
+  const taken = [];
+  for (const b of w.query('Boat')) { const o = w.get(b, 'Boat'); if (b !== self && o.dock === dock && o.home) taken.push(o.home); }
+  return berthAt(grid, Math.floor(q.x), Math.floor(q.y), kind, taken);
+};
+
 // Mar abierto: el agua que se conecta con el borde del mapa (los lagos de adentro no cuentan). Se calcula una vez.
 export function seaMask(grid) {
   if (grid.seaMask) return grid.seaMask;
@@ -106,9 +134,9 @@ export function makeBoat(w, grid, dock, kind) {
   const [dx, dy] = w.get(dock, 'Position') ? [Math.floor(w.get(dock, 'Position').x), Math.floor(w.get(dock, 'Position').y)] : [0, 0];
   const wt = dockWater(grid, dx, dy);
   if (!wt) return null;
-  const b = w.create();
-  w.add(b, 'Position', { x: wt[0] + 0.5, y: wt[1] + 0.5, face: 1 });
-  w.add(b, 'Boat', { kind, dock, home: wt, crew: null, path: [], village: w.get(dock, 'Structure')?.village ?? 0 });
+  const home = berthOf(w, grid, dock, kind) ?? wt, b = w.create();
+  w.add(b, 'Position', { x: home[0] + 0.5, y: home[1] + 0.5, face: pierOf(grid, dx, dy)?.dx < 0 ? -1 : 1 });
+  w.add(b, 'Boat', { kind, dock, home, berth: true, crew: null, path: [], village: w.get(dock, 'Structure')?.village ?? 0 });
   return b;
 }
 
@@ -126,9 +154,18 @@ export function seaSpot(grid, boat, rng) {
 }
 
 // Mueve los barcos por su ruta (y a su tripulante con ellos).
-export function boatSystem(w) {
+export function boatSystem(w, grid) {
   for (const b of w.query('Boat', 'Position')) {
     const boat = w.get(b, 'Boat'), p = w.get(b, 'Position');
+    if (!boat.berth && grid) {                                              // partidas viejas: el barco estaba sobre la pasarela; pasa al amarre
+      boat.berth = true;
+      const h = berthOf(w, grid, boat.dock, boat.kind, b);
+      if (h && boat.home && (h[0] !== boat.home[0] || h[1] !== boat.home[1])) {
+        const idle = !boat.path.length && Math.floor(p.x) === boat.home[0] && Math.floor(p.y) === boat.home[1];
+        boat.home = h;
+        if (idle) { p.x = h[0] + 0.5; p.y = h[1] + 0.5; }
+      }
+    }
     if (!boat.path.length) { boat.moving = false; continue; }
     const [nx, ny] = boat.path[0], tx = nx + 0.5, ty = ny + 0.5, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), v = BOATS[boat.kind].speed;
     if (dx) p.face = Math.sign(dx);

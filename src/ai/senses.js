@@ -1,5 +1,5 @@
 import { SPECIES } from '../data/species.js';
-import { canBreed } from '../systems/reproduction.js';
+import { canBreed, wildCount, popCap } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
@@ -25,8 +25,14 @@ const fears = (w, e, o) => isPredatorOf(w, o, e) || (w.has(o, 'Soldier') && SPEC
 
 // Depredador despierto a la vista (dormido ve la mitad).
 export function threatNear(w, e) {
-  const sp = SPECIES[w.get(e, 'Species').id], asleep = w.get(e, 'Brain').asleep;
-  return nearest(w, e, asleep ? sp.sight * (sp.alert ?? 0.5) : sp.sight, o => alive(w, o) && !w.get(o, 'Brain').asleep && fears(w, e, o));
+  const sp = SPECIES[w.get(e, 'Species').id], asleep = w.get(e, 'Brain').asleep, r = asleep ? sp.sight * (sp.alert ?? 0.5) : sp.sight, p = w.get(e, 'Position');
+  return nearest(w, e, r, o => {
+    if (!alive(w, o) || w.get(o, 'Brain').asleep || !fears(w, e, o)) return false;
+    const st = SPECIES[w.get(o, 'Species').id].stealth;               // la serpiente entre el pasto se ve recién de cerca
+    if (!st) return true;
+    const q = w.get(o, 'Position');
+    return Math.hypot(q.x - p.x, q.y - p.y) <= r * st;
+  });
 }
 export const carcassNear = (w, e, r) => nearest(w, e, r, o => w.has(o, 'Carcass'));
 // En grupo se está más seguro: un lobo o un oso no se anima con un aldeano que tiene a otro adulto al lado
@@ -42,8 +48,19 @@ export function guarded(w, prey) {
   }
   return false;
 }
-export const preyNear = (w, e, r) => nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o) && !w.get(o, 'Livestock')?.penned
-  && ((w.get(e, 'Needs')?.hunger ?? 1) < 0.15 || !guarded(w, o)));
+// Cambio de presa: si de una especie salvaje quedan muy pocos en la isla, los depredadores la dejan tranquila
+// (comen otra cosa) salvo que estén muertos de hambre. Así ninguna presa se extingue por la caza.
+// Escasa = menos de ~45 % del tope de la isla (al menos 4).
+const scarce = (w, o, tick) => {
+  if (tick == null || w.has(o, 'Livestock') || w.has(o, 'Person')) return false;
+  const id = w.get(o, 'Species').id;
+  return wildCount(w, id, tick) < Math.max(4, Math.round(popCap(SPECIES[id]) * 0.45));
+};
+export const preyNear = (w, e, r, tick) => {
+  const starving = (w.get(e, 'Needs')?.hunger ?? 1) < 0.15;
+  return nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o) && !w.get(o, 'Livestock')?.penned
+    && (starving || (!guarded(w, o) && !scarce(w, o, tick))));
+};
 export const tileOf = p => [Math.floor(p.x), Math.floor(p.y)];
 
 // Hembra de la misma especie lista para aparearse, dentro del doble de la vista.

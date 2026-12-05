@@ -1,5 +1,6 @@
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
 import { findPath } from '../pathfinding.js';
+import { TICKS_PER_DAY } from '../../core/time.js';
 import { tileOf } from '../senses.js';
 import { SPECIES } from '../../data/species.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
@@ -8,7 +9,7 @@ import { cutTree, plantSpot, plantTree, uprootStump } from '../../world/trees.js
 import { penWithRoom, penOf } from '../../world/ranch.js';
 import { lifeStage, displayName } from '../../entities/spawn.js';
 import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
-import { BOATS, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, dockWater, seaRoute, takeFish } from '../../world/fishing.js';
+import { BOATS, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, dockWater, berthAt, seaRoute, takeFish } from '../../world/fishing.js';
 import { floatText, burst } from '../../core/fx.js';
 import { childInFire } from '../utility.js';
 import { dangerAt } from '../../world/danger.js';
@@ -1044,7 +1045,7 @@ export const VILLAGER_JOBS = {
       if (job.left % 30 === 0) burst(q.x, q.y - 0.6, 'heal', ctx.rng);
       if (--job.left > 0) return 'RUNNING';
       const s = w.get(job.patient, 'Sick');
-      s.treatedUntil = tick + Math.round(1.5 * 2400); s.severity = Math.max(0, s.severity - 0.2);
+      s.treatedUntil = tick + Math.round(1.5 * TICKS_PER_DAY); s.severity = Math.max(0, s.severity - 0.2);
       floatText(q.x, q.y - 1, 'Tratado', '#8fd45f');
       job.done = true;
       return 'DONE';
@@ -1156,7 +1157,7 @@ export const VILLAGER_JOBS = {
           floatText(p.x, p.y - 1, `¡Saqueo! +${got}`, '#f2c94c');
           if (!job.tv.sackedAt || job.tv.sackedAt < tick - 600) {
             job.tv.sackedAt = tick;
-            for (const v of [village, job.tv]) (v.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: `Soldados de ${factionOf(village).name} saquearon el almacén de ${factionOf(job.tv).name}` });
+            for (const v of [village, job.tv]) (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `Soldados de ${factionOf(village).name} saquearon el almacén de ${factionOf(job.tv).name}` });
           }
         }
         job.phase = 'back'; job.label = 'Volviendo con el botín';
@@ -1190,7 +1191,7 @@ export const VILLAGER_JOBS = {
         const p = w.get(bt ? ship : e, 'Position');
         floatText(p.x, p.y - 1, `${given} ${ITEM_NAMES[c.give]} → ${got} ${ITEM_NAMES[c.get]}`, '#f2c94c');
         const text = `${bt ? 'Barco de carga' : 'Caravana'} de ${factionOf(village).name} en ${U}: cambió ${given} de ${ITEM_NAMES[c.give]} por ${got} de ${ITEM_NAMES[c.get]}`;
-        for (const v of [village, job.u]) (v.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text });
+        for (const v of [village, job.u]) (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text });
         return got;
       };
       if (job.phase === 'load') {
@@ -1209,7 +1210,7 @@ export const VILLAGER_JOBS = {
       }
       if (job.phase === 'dock') {
         if (!arrived(ctx, e)) return 'RUNNING';
-        const pp = w.get(c.sea.port, 'Position'), to = dockWater(grid, Math.floor(pp.x), Math.floor(pp.y));
+        const pp = w.get(c.sea.port, 'Position'), to = berthAt(grid, Math.floor(pp.x), Math.floor(pp.y), 'cargo') ?? dockWater(grid, Math.floor(pp.x), Math.floor(pp.y));
         bt.path = (to && seaRoute(grid, bt.home, to)) ?? [];
         if (!bt.path.length) return 'FAIL';
         job.aboard = true; job.phase = 'sail'; job.label = `Navegando hacia ${U} con ${countOf(hold, c.give)} de ${ITEM_NAMES[c.give]}`;
