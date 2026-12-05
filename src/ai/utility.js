@@ -32,7 +32,7 @@ const need = v => (1 - v) ** 2;           // 0 si está lleno, 1 si está vacío
 
 // Evacuación por el volcán: nada de trabajar ni volver a casa; al refugio y quedarse ahí. Solo salen a buscar comida
 // si el hambre aprieta y no llevan nada encima (las bayas y la caza no dependen del almacén, que quedó cerca del volcán).
-const KEEP_EVAC = new Set(['FleeFire', 'Rescue', 'Flee', 'Follow']);
+const KEEP_EVAC = new Set(['FleeFire', 'Rescue', 'Flee', 'Follow', 'DrinkWater']);
 function evacuating(ctx, e, o, n) {
   const { w } = ctx, carried = foodIn(w.get(e, 'Inventory')), hungry = n.hunger < 0.35;
   const forage = o.Forage;
@@ -47,7 +47,7 @@ function options(ctx, e) {
   const sp = SPECIES[w.get(e, 'Species').id], n = w.get(e, 'Needs');
   const restTime = sp.nocturnal ? !clock.isNight : clock.isNight;
   if (sp.diet === 'village') {
-    if (w.get(e, 'Mood')?.break) return n.hunger < 0.12 ? { EatStored: 1, Breakdown: 0.5 } : n.energy < 0.08 ? { Rest: 1, Breakdown: 0.5 } : { Breakdown: 10 };   // ni en crisis se deja morir de cansancio   // en crisis no hace caso a nada
+    if (w.get(e, 'Mood')?.break) return n.hunger < 0.12 ? { EatStored: 1, Breakdown: 0.5 } : (n.thirst ?? 1) < 0.1 ? { DrinkWater: 1, Breakdown: 0.5 } : n.energy < 0.08 ? { Rest: 1, Breakdown: 0.5 } : { Breakdown: 10 };   // ni en crisis se deja morir de cansancio   // en crisis no hace caso a nada
     const o = { ...common(ctx, e, sp), ...villagerOptions(ctx, e, sp, n, restTime) };
     const sol = w.get(e, 'Soldier');
     if (sol) {                                                   // soldado: primero la defensa, después entrenar y patrullar
@@ -273,6 +273,22 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['Honey', 'Build', 'Upgrade', 'Craft', 'FishShore', 'FishBoat', 'Tame', 'Feed', 'Milk', 'Shear', 'CollectEgg', 'Butcher'].includes(job) && !busy ? 0.25 : 0,
     HuntGame: adult && !busy && (job === 'HuntGame' || (stored === 0 && carried === 0 && n.hunger < 0.45)) ? 1.15 : 0,   // hambruna: salir a cazar
     Rest: n.energy < 0.05 ? 2.5 : n.energy < 0.12 ? 1.6 : restTime ? 0.45 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,
+    ...humanNeeds(ctx, e, n, job, adult),
+  };
+}
+
+// Sed, higiene, diversión y calor (ver world/human-needs.js).
+function humanNeeds(ctx, e, n, job, adult) {
+  const { w, tick, clock, grid } = ctx, b = w.get(e, 'Brain');
+  const thirst = n.thirst ?? 1, clean = n.clean ?? 1, fun = n.fun ?? 1, warm = n.warm ?? 1, hour = clock.hour;
+  const busy = (ctx.village?.lowFood ?? 0) > 0 || (ctx.village?.plan?.urgency ?? 0) > 0.5, invited = b.chatWith != null && tick < (b.chatUntil ?? 0);
+  const evening = hour >= 17.5 && hour < 20.5;
+  return {
+    DrinkWater: thirst < (job === 'DrinkWater' ? 0.98 : 0.45) ? (thirst < 0.15 ? 2.4 : need(thirst) * 1.8 + 0.3) : 0,
+    Bathe: clean < (job === 'Bathe' ? 0.98 : 0.3) && n.hunger > 0.3 ? need(clean) * 0.9 + 0.22 : 0,
+    Leisure: job === 'Leisure' ? (fun < 0.97 ? 0.5 : 0) : invited && fun < 0.9 ? 0.55
+      : fun < 0.3 ? need(fun) * 1.2 + 0.25 : evening && fun < 0.8 ? (busy ? 0.15 : 0.62) : !adult && fun < 0.7 ? 0.32 : 0,
+    WarmUp: (grid.season ?? 0) === 3 && warm < (job === 'WarmUp' ? 0.95 : 0.35) ? need(warm) * 1.6 + 0.4 : 0,
   };
 }
 
@@ -280,7 +296,7 @@ export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
   const current = brain.job?.type;
-  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5 };           // no abandonar una persecución a medias
+  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { top = s; best = job; }

@@ -1,4 +1,5 @@
 import { drawCave } from './caves.js';
+import { wellFrame } from './well.js';
 import { drawHoneyDrip } from './insects.js';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
@@ -7,7 +8,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_H } from './hd-animals.js';
 import { seasonLeaves } from '../world/seasons.js';
-import { HD_Z, villagerFrame, houseFrame, hallFrame, buildingFrame, dockFrame, fireFrame, campFrame, cartFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame } from './hd.js';
+import { HD_Z, CHIMNEY, villagerFrame, houseFrame, hallFrame, buildingFrame, dockFrame, fireFrame, campFrame, cartFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame } from './hd.js';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { dockWater } from '../world/fishing.js';
 import { hash } from '../core/rng.js';
@@ -75,6 +76,13 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     const p = w.get(e, 'Position'), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected); continue; }
     if (st?.kind === 'pile') { drawPile(ctx, cam, p, storeOf(w), e === selected); continue; }
+    if (st?.kind === 'well') {                                                // pozo: brocal de piedra con techito
+      const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath(); ctx.ellipse(cx + 2 * S, by - 0.5 * S, 10 * S, 2.6 * S, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.drawImage(outlined(wellFrame(), e === selected ? PICK : INK), cx - 10 * S, by - 26 * S, 20 * S, 26 * S);
+      continue;
+    }
     if (st?.kind === 'stash') { drawPile(ctx, cam, p, w.get(e, 'Inventory'), e === selected); continue; }   // modo Dios: lugar de reunión antes del campamento
     if (st?.hall) {                                                           // ayuntamiento: castillo en el centro de la aldea
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 1.2) * TILE * cam.z;   // misma escala de píxel que todo
@@ -103,6 +111,11 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath(); ctx.moveTo(cx - 26 * S, by - 4 * S); ctx.lineTo(cx + 28 * S, by - 4 * S); ctx.lineTo(cx + 36 * S, by + 4 * S); ctx.lineTo(cx - 18 * S, by + 4 * S); ctx.fill();
       ctx.drawImage(outlined(houseFrame(st.level ?? 1), e === selected ? PICK : INK), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
+      const ch = CHIMNEY[st.level ?? 1], hour = ((grid?.tickNow ?? 0) % 2400) / 100;
+      if (ch && st.owners?.length && (st.lit || (hour >= 6 && hour < 7.5) || (hour >= 18 && hour < 21)) && timeMs - (fireAt.get(e) ?? 0) > 450) {   // humo: hogar prendido o cocinando
+        fireAt.set(e, timeMs);
+        burst(p.x + (-33 + ch[0] * 66 / 64) / 16, p.y + 0.9 + (-62 + ch[1] * 66 / 64) / 16, 'smoke');
+      }
       continue;
     }
     if (st && BUILDINGS.has(st.kind)) {                                      // cuartel, herrería, molino, sanación, almacén: 64x64 como las casas

@@ -42,7 +42,8 @@ export function diseaseSystem(w, village, rng, tick) {
   for (const e of people) {
     if (w.has(e, 'Sick') || (w.get(e, 'Immune')?.until ?? 0) > tick) continue;
     const n = w.get(e, 'Needs'), p = w.get(e, 'Position');
-    let chance = 0.006 + (n.hunger < 0.3 ? 0.02 : 0) + (n.energy < 0.2 ? 0.01 : 0) + (lifeStage(w, e) === 'old' ? 0.01 : 0);
+    let chance = 0.006 + (n.hunger < 0.3 ? 0.02 : 0) + (n.energy < 0.2 ? 0.01 : 0) + (lifeStage(w, e) === 'old' ? 0.01 : 0)
+      + ((n.clean ?? 1) < 0.25 ? 0.012 : 0) + ((n.warm ?? 1) < 0.25 ? 0.015 : 0);   // sucio o con frío se enferma más
     for (const q of coughing) if (Math.abs(q.x - p.x) < 3 && Math.abs(q.y - p.y) < 3) chance += 0.12;
     if (rng() < chance) { infect(w, e, 'gripe', tick, village, 0.15); fresh++; }
   }
