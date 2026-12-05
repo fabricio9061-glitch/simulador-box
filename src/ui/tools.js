@@ -85,7 +85,8 @@ export function buildPanel(el, ui) {
       </div>
       <div class="blk tiles" id="tiles"></div>
       <div class="blk extra" id="extra"></div>
-    </div>`;
+    </div>
+    <div class="more" id="more" hidden><i></i></div>`;
   const $ = s => el.querySelector(s);
   const syncSpeed = () => {
     $('#pauseBtn img').src = iconURL(speed ? 'pause' : 'play');
@@ -102,7 +103,7 @@ export function buildPanel(el, ui) {
     el.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-selected', b.dataset.c === tab));
   };
   let hidden = [];
-  const openTab = id => {
+  let openTab = id => {
     if (hidden.includes(id)) id = 'terrain';                 // pestaña oculta (Construir en Modo Dios)
     tab = id;
     const cat = CATS.find(c => c.id === id);
@@ -141,6 +142,11 @@ export function buildPanel(el, ui) {
   });
   el.addEventListener('pointerout', e => { if (tip && !e.relatedTarget?.closest?.('[data-tip]')) tip.hidden = true; });
   el.addEventListener('pointerdown', () => { if (tip) tip.hidden = true; });
+  // Flecha a la derecha mientras queden fichas por deslizar.
+  const body = $('.body'), more = $('#more');
+  const checkMore = () => { more.hidden = body.scrollLeft + body.clientWidth >= body.scrollWidth - 4; };
+  body.addEventListener('scroll', checkMore, { passive: true }); new ResizeObserver(checkMore).observe(body);
+  const open0 = openTab; openTab = id => { open0(id); body.scrollLeft = 0; requestAnimationFrame(checkMore); };
   openTab(tab); syncSpeed();
   // Pestañas ocultas (en modo Dios no hay Construir: los aldeanos trazan y levantan todo solos).
   const hideCats = ids => {

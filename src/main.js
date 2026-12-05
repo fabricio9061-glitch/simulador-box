@@ -66,6 +66,7 @@ import { drawOres } from './render/ores.js';
 import { drawTerrainDetail, drawWaterSparkles } from './render/terrain-detail.js';
 import { beam, burst } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
+import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
 import { Camera } from './render/camera.js';
 import { TOOLS, buildPanel, buildRadial } from './ui/tools.js';
 import { spriteFrame } from './render/sprites.js';
@@ -842,7 +843,17 @@ function syncUI() {
   $('start').value = params.start ?? 'god';
 }
 // Iconos de las criaturas a partir de sus propios sprites.
-const icon = (sp, sex, look) => spriteFrame(sp, sex, look, 'stand').toDataURL();
+// Iconos de las criaturas con su arte de cerca (32x24 o 32x32), recortado al dibujo y centrado en un cuadrado.
+function icon(sp, sex, look) {
+  const src = sp === 'human' ? villagerFrame(look, sex, 'down', 0) : hasAnimalHD(sp) ? animalFrame(sp, sex, look, 'stand') : spriteFrame(sp, sex, look, 'stand');
+  const d = src.getContext('2d').getImageData(0, 0, src.width, src.height).data;
+  let x0 = src.width, y0 = src.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < src.height; y++) for (let x = 0; x < src.width; x++) if (d[(y * src.width + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return src.toDataURL();
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, n = Math.max(w, h) + 2, c = document.createElement('canvas'); c.width = c.height = n;
+  c.getContext('2d').drawImage(src, x0, y0, w, h, ((n - w) / 2) | 0, n - h - 1, w, h);
+  return c.toDataURL();
+}
 const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 'M', { color: '#8d9299' }),
   human: icon('human', 'M', { color: '#c0504d', hair: '#5a3a22', skin: '#d9a47a' }),
   sheep: icon('sheep', 'F', { color: '#eeeae0' }), chicken: icon('chicken', 'F', { color: '#c8783a' }),
@@ -960,7 +971,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 81;
+export const VERSION = 82;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
