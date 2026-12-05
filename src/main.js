@@ -18,6 +18,7 @@ import { wildlifeSystem } from './world/wildlife.js';
 import { initOres, ORE_NAME } from './world/ores.js';
 import { initCaves, caveAt } from './world/caves.js';
 import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, releaseBugs, hiveAt, hiveText, anthillAt, anthillText, flowerText, bugAt, bugCounts } from './world/insects.js';
+import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { drawFlowers, drawAnthills, drawHivesFar, drawBugs } from './render/insects.js';
 import { lakeSystem, lakeAt, lakeState } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
@@ -310,6 +311,7 @@ function simulate() {
   ranchSystem(world, grid, tick);
   roadSystem(grid, tick);
   needsSystem(world, grid.weather === 'rain');
+  animalLifeSystem(world, grid, rng, tick, clock.isNight);     // compañía, grasa, crías amenazadas y aullidos
   agingSystem(world);
   aiSystem(sim);
   movementSystem(world, grid);
@@ -582,7 +584,11 @@ function showPanel() {
     <p class="act">${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}</p>
     <dl><dt>Salud</dt><dd>${bar(h.hp / h.max, '#e05d5d')}</dd>
     <dt>Hambre</dt><dd>${bar(n.hunger, '#f2c94c')}</dd>
-    <dt>Energía</dt><dd>${bar(n.energy, n.energy < (sp.napAt ?? 0.3) ? '#9a7ad0' : '#5db3e0')}</dd></dl>
+    <dt>Energía</dt><dd>${bar(n.energy, n.energy < (sp.napAt ?? 0.3) ? '#9a7ad0' : '#5db3e0')}</dd>
+    ${sp.thirstDays ? `<dt>Sed</dt><dd>${bar(n.thirst ?? 1, '#4aa0e0')}</dd>` : ''}
+    ${social(sp) ? `<dt>Compañía</dt><dd>${bar(n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a')}</dd>` : ''}
+    <dt>Reservas</dt><dd>${bar(n.fat ?? 0, '#e8c070')}</dd></dl>
+    ${lifeText(world, e, clock.tick) ? `<p class="why">${lifeText(world, e, clock.tick)}</p>` : ''}
     <p>${world.get(e, 'Brain').asleep ? `Durmiendo: se despierta con la energía llena o si se acerca un peligro (alerta a ${Math.round(sp.sight * (sp.alert ?? 0.5))} casillas)` : n.energy < (sp.napAt ?? 0.3) ? 'Cansado: va a buscar dónde echarse una siesta' : `Energía ${Math.round(n.energy * 100)}% · duerme cuando baja de ${Math.round((sp.napAt ?? 0.3) * 100)}%`}</p>
     <p>Edad ${Math.floor(a.ticks / TICKS_PER_DAY)} de ${Math.floor(a.max / TICKS_PER_DAY)} días (${stage}) · Generación ${fam.generation} · Crías ${fam.children}</p>
     ${carry}<p>Genes: velocidad ${g.speed.toFixed(2)} · resistencia ${g.stamina.toFixed(2)} · tamaño ${g.size.toFixed(2)} · fertilidad ${g.fertility.toFixed(2)}</p>`;
@@ -1022,7 +1028,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 84;
+export const VERSION = 85;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

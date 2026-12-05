@@ -14,6 +14,7 @@ import { nearestCave } from '../../world/caves.js';
 import { waterFor } from '../utility.js';
 import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
+import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNear } from '../../world/animal-life.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
@@ -54,7 +55,12 @@ export const JOBS = {
       if (home != null && ctx.w.has(home, 'Position')) {        // los aldeanos pasean cerca de la aldea
         const [hx, hy] = tileOf(ctx.w.get(home, 'Position'));
         t = ctx.grid.nearbyTile(ctx.rng, hx, hy, 6);
-      } else t = ctx.grid.nearbyTile(ctx.rng, x, y, hungry ? ((nd.thirst ?? 1) < 0.5 ? 24 : 14) : 6);
+      } else {
+        const sp = SPECIES[ctx.w.get(e, 'Species').id], c = sp.herd && !hungry && !ctx.w.has(e, 'Livestock') ? herdCenter(ctx.w, e, 12) : null;
+        t = c ? ctx.grid.nearbyTile(ctx.rng, Math.round(c[0]), Math.round(c[1]), 3)            // la manada pasea junta
+          : ctx.grid.nearbyTile(ctx.rng, x, y, hungry ? ((nd.thirst ?? 1) < 0.5 ? 24 : 14) : 6);
+        if (c) job.label = 'Paseando con la manada';
+      }
       job.ok = t && goTo(ctx, e, t[0], t[1], { maxNodes: 1200 });
       job.wait = 20 + Math.floor(ctx.rng() * 60);
     },
@@ -264,6 +270,7 @@ export const JOBS = {
       const { grid, w } = ctx, [x, y] = tileOf(w.get(e, 'Position')), i = y * grid.w + x, n = w.get(e, 'Needs');
       const bite = Math.min(grid.grass[i], 0.003);
       grid.grass[i] -= bite; n.hunger = Math.min(1, n.hunger + bite * 1.6);
+      job.label = (grid.season ?? 0) === 2 && n.hunger > 0.85 && !w.has(e, 'Livestock') ? 'Engordando para el invierno' : 'Pastando';
       grazeFlower(grid, i, ctx.rng);                                          // a veces se comen una flor con el pasto
       if (n.hunger >= 0.97) return 'DONE';
       return grid.grass[i] < 0.03 ? 'DONE' : 'RUNNING';     // se acabó aquí: volver a pensar
@@ -345,6 +352,227 @@ export const JOBS = {
       }
       return 'RUNNING';
     },
+  },
+
+  // Refugio: con lluvia o nieve, o al mediodía de verano, los que no tienen hambre se quedan bajo un árbol, una mata o en el bosque.
+  Shelter: {
+    label: 'Buscando refugio',
+    start(ctx, e, job) {
+      const { w, grid } = ctx, sp = SPECIES[w.get(e, 'Species').id], [x, y] = tileOf(w.get(e, 'Position'));
+      job.t = 0; job.max = 350 + Math.floor(ctx.rng() * 400);              // un rato bajo techo; después sale a pasear y vuelve
+      if (coverAt(grid, sp, x, y)) { job.here = true; return; }
+      let best = null, bd = 9;
+      for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
+        const tx = x + dx, ty = y + dy, d = Math.hypot(dx, dy);
+        if (d >= bd || !grid.passable(tx, ty) || !coverAt(grid, sp, tx, ty)) continue;
+        best = [tx, ty]; bd = d;
+      }
+      job.ok = !!best && goTo(ctx, e, best[0], best[1], { maxNodes: 500 });
+    },
+    step(ctx, e, job) {
+      const { w, grid, tick } = ctx, why = shelterReason(grid, ctx.clock.hour), b = w.get(e, 'Brain');
+      if (!job.here && !job.ok) { (b.cooldown ??= {}).Shelter = tick + 500; return 'DONE'; }   // no hay dónde: aguanta afuera un rato
+      if (!why) return 'DONE';
+      if (++job.t > job.max) { (b.cooldown ??= {}).Shelter = tick + 150 + Math.floor(ctx.rng() * 250); return 'DONE'; }
+      if (!job.here && !arrived(ctx, e)) return 'RUNNING';
+      const sp = SPECIES[w.get(e, 'Species').id], under = sp.shelter === 'forest' ? 'en el bosque' : sp.shelter === 'bush' ? 'bajo una mata' : 'bajo un árbol';
+      job.label = why === 'nieve' ? `Resguardándose de la nieve ${under}` : why === 'lluvia' ? `Refugiándose de la lluvia ${under}` : 'Descansando a la sombra: hace calor';
+      return 'RUNNING';
+    },
+  },
+
+  // Volver con los suyos: un animal de manada que quedó solo busca al grupo más cercano; los lobos acuden al aullido.
+  Regroup: {
+    label: 'Buscando a su manada',
+    start(ctx, e, job) {
+      const { w, tick } = ctx, b = w.get(e, 'Brain'), call = b.call && tick < b.call.until ? b.call : null;
+      const t = call ? [call.x, call.y] : nearestGroup(w, e);
+      job.t = 0;
+      if (call) job.label = 'Acude al aullido de la manada';
+      job.ok = !!t && goTo(ctx, e, t[0], t[1], { adjacent: true, maxNodes: 3000 });
+    },
+    step(ctx, e, job) {
+      const { w, tick } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
+      if (!job.ok) { (b.cooldown ??= {}).Regroup = tick + 900; return 'DONE'; }   // no hay nadie de su especie cerca
+      if ((n.social ?? 1) > 0.7 && !(b.call && tick < b.call.until)) return 'DONE';
+      return arrived(ctx, e) || ++job.t > 1500 ? 'DONE' : 'RUNNING';
+    },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.call = null; },
+  },
+
+  // Quieto un momento porque otro lo necesita: la madre que amamanta, el rival que acepta la pelea.
+  Hold: {
+    label: 'Quieto',
+    step(ctx, e, job) {
+      const { w, tick } = ctx, b = w.get(e, 'Brain'), h = b.hold;
+      if (!h || tick >= h.until) return 'DONE';
+      w.get(e, 'Mover').path.length = 0;
+      job.label = h.label;
+      if (h.face != null && w.has(h.face, 'Position')) { const p = w.get(e, 'Position'), q = w.get(h.face, 'Position'); if (q.x !== p.x) p.face = q.x > p.x ? 1 : -1; }
+      return 'RUNNING';
+    },
+    end(ctx, e) { ctx.w.get(e, 'Brain').hold = null; },
+  },
+
+  // Las crías de los mamíferos maman: van junto a la madre, que se queda quieta mientras tanto.
+  Nurse: {
+    label: 'Buscando a su madre para mamar',
+    start(ctx, e, job) { job.repathAt = 0; job.t = 0; },
+    step(ctx, e, job) {
+      const { w, tick } = ctx, mom = w.get(e, 'Family')?.mother, n = w.get(e, 'Needs');
+      if (mom == null || !w.has(mom, 'Health') || ++job.t > 600) return 'FAIL';
+      const [ax, ay] = tileOf(w.get(e, 'Position')), [bx, by] = tileOf(w.get(mom, 'Position'));
+      if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1) {
+        w.get(e, 'Mover').path.length = 0;
+        const mb = w.get(mom, 'Brain'), mn = w.get(mom, 'Needs');
+        mb.hold = { until: tick + 15, label: 'Amamantando a su cría', score: 1, face: e };
+        job.label = 'Mamando';
+        n.hunger = Math.min(1, n.hunger + 0.012); mn.hunger = Math.max(0.05, mn.hunger - 0.003);   // la leche le cuesta a la madre
+        return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';
+      }
+      if (tick >= job.repathAt) {
+        if (!goTo(ctx, e, bx, by, { adjacent: true, maxNodes: 800 })) return 'FAIL';
+        job.repathAt = tick + 20;
+      }
+      return 'RUNNING';
+    },
+  },
+
+  // Las crías juegan entre ellas: se persiguen y retozan un rato.
+  Play: {
+    label: 'Jugando',
+    start(ctx, e, job) {
+      const { w, tick, rng } = ctx, b = w.get(e, 'Brain');
+      const mate = b.playWith != null && tick < (b.playUntil ?? 0) && w.has(b.playWith, 'Health') ? b.playWith : playmateNear(w, e);
+      job.mate = mate; job.until = tick + 120 + Math.floor(rng() * 100); job.next = 0;
+      if (mate != null) { const mb = w.get(mate, 'Brain'); if (mb.job?.type !== 'Play') { mb.playWith = e; mb.playUntil = tick + 60; } }
+    },
+    step(ctx, e, job) {
+      const { w, tick, rng } = ctx, m = job.mate;
+      if (m == null || !w.has(m, 'Position') || tick > job.until) return 'DONE';
+      if (!arrived(ctx, e) && tick < job.next) return 'RUNNING';
+      const [mx, my] = tileOf(w.get(m, 'Position')), mover = w.get(e, 'Mover');
+      const tx = mx + Math.round((rng() - 0.5) * 5), ty = my + Math.round((rng() - 0.5) * 5);
+      if (ctx.grid.passable(tx, ty)) goTo(ctx, e, tx, ty, { maxNodes: 200 });
+      mover.run = rng() < 0.6;
+      job.label = mover.run ? 'Jugando a perseguirse' : 'Retozando con otra cría';
+      job.next = tick + 25 + Math.floor(rng() * 25);
+      return 'RUNNING';
+    },
+    end(ctx, e) {
+      const { w, tick, rng } = ctx, b = w.get(e, 'Brain');
+      w.get(e, 'Mover').run = false; b.playWith = null; b.playAt = tick + 500 + Math.floor(rng() * 500);
+    },
+  },
+
+  // Celo (otoño): dos machos se miden, chocan astas o cuernos unas cuantas veces y el más débil se retira vencido.
+  Rut: {
+    label: 'Desafiando a otro macho',
+    start(ctx, e, job) {
+      const { w, tick, rng } = ctx, b = w.get(e, 'Brain');
+      if (b.rutFoe && tick < b.rutFoe.until && w.has(b.rutFoe.foe, 'Health')) { job.foe = b.rutFoe.foe; job.passive = true; return; }   // lo desafiaron
+      job.foe = rivalNear(w, e, tick); job.clashes = 0; job.rounds = 4 + Math.floor(rng() * 4); job.next = 0; job.repathAt = 0; job.t = 0;
+      if (job.foe != null) w.get(job.foe, 'Brain').rutFoe = { foe: e, until: tick + 400 };
+    },
+    step(ctx, e, job) {
+      const { w, tick, rng } = ctx, f = job.foe;
+      if (f == null || !w.has(f, 'Health')) return 'FAIL';
+      const p = w.get(e, 'Position'), q = w.get(f, 'Position'), sp = SPECIES[w.get(e, 'Species').id];
+      const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), close = Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1;
+      if (q.x !== p.x) p.face = q.x > p.x ? 1 : -1;
+      if (job.passive) {                                                   // el desafiado: le hace frente y espera
+        const fj = w.get(f, 'Brain').job;
+        if (fj?.type !== 'Rut' || fj.foe !== e) return 'DONE';
+        w.get(e, 'Mover').path.length = 0;
+        job.label = `Le hace frente a otro ${sp.names.M.toLowerCase()}`;
+        return 'RUNNING';
+      }
+      if (++job.t > 700 || Math.hypot(q.x - p.x, q.y - p.y) > 16) return 'FAIL';
+      if (!close) {
+        job.label = `Desafiando a otro ${sp.names.M.toLowerCase()}`;
+        if (tick >= job.repathAt) { if (!goTo(ctx, e, bx, by, { adjacent: true, maxNodes: 600 })) return 'FAIL'; job.repathAt = tick + 15; }
+        return 'RUNNING';
+      }
+      w.get(e, 'Mover').path.length = 0;
+      job.label = sp.rut === 'astas' ? 'Chocando astas' : 'Peleando a cabezazos';
+      if (tick < job.next) return 'RUNNING';
+      job.next = tick + 18;
+      const he = w.get(e, 'Health'), hf = w.get(f, 'Health');
+      he.hp -= he.max * 0.02; hf.hp -= hf.max * 0.02; he.cause = hf.cause = 'una pelea de celo';
+      if (rng() < 0.5) floatText((p.x + q.x) / 2, Math.min(p.y, q.y) - 1.2, sp.rut === 'astas' ? '¡Clac!' : '¡Pum!', '#f4e6c8');
+      if (++job.clashes < job.rounds) return 'RUNNING';
+      const power = o => w.get(o, 'Genes').size * (w.get(o, 'Health').hp / w.get(o, 'Health').max) * (0.75 + rng() * 0.5);
+      const [win, lose] = power(e) >= power(f) ? [e, f] : [f, e];
+      const wb = w.get(win, 'Brain'), lb = w.get(lose, 'Brain'), wp = w.get(win, 'Position'), lp = w.get(lose, 'Position');
+      wb.rutUntil = tick + TICKS_PER_DAY * 0.5; wb.rutWonAt = tick;
+      lb.rutUntil = tick + TICKS_PER_DAY * 1.5; lb.beatenUntil = tick + TICKS_PER_DAY;
+      lb.retreat = { x: wp.x, y: wp.y, until: tick + 200 };
+      wb.rutFoe = lb.rutFoe = null;
+      floatText(wp.x, wp.y - 1.5, '¡Ganó!', '#f2c94c');
+      floatText(lp.x, lp.y - 1.5, 'Se retira', '#c8c8c8');
+      return 'DONE';
+    },
+    end(ctx, e, job) {
+      const b = ctx.w.get(e, 'Brain');
+      if (job.passive) b.rutFoe = null;
+      else if (job.foe != null && ctx.w.has(job.foe, 'Brain') && ctx.w.get(job.foe, 'Brain').rutFoe?.foe === e) ctx.w.get(job.foe, 'Brain').rutFoe = null;
+      b.rutUntil = Math.max(b.rutUntil ?? 0, ctx.tick + 300);
+    },
+  },
+
+  // Retirarse: el que perdió una pelea o el depredador espantado por una madre se aleja corriendo.
+  Retreat: {
+    label: 'Retirándose',
+    start(ctx, e, job) {
+      const { w, grid } = ctx, b = w.get(e, 'Brain'), p = w.get(e, 'Position'), r = b.retreat;
+      if (!r) { job.ok = false; return; }
+      const d = Math.hypot(p.x - r.x, p.y - r.y) || 1, ux = (p.x - r.x) / d, uy = (p.y - r.y) / d;
+      let target = null;
+      for (const ang of [0, 0.6, -0.6, 1.2, -1.2, 2, -2]) {
+        const c = Math.cos(ang), s = Math.sin(ang), tx = Math.round(p.x + (ux * c - uy * s) * 10), ty = Math.round(p.y + (ux * s + uy * c) * 10);
+        if (grid.passable(tx, ty)) { target = [tx, ty]; break; }
+      }
+      job.ok = !!target && goTo(ctx, e, target[0], target[1], { maxNodes: 700 });
+      w.get(e, 'Mover').run = true;
+    },
+    step(ctx, e, job) { return !job.ok ? 'FAIL' : arrived(ctx, e) ? 'DONE' : 'RUNNING'; },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); ctx.w.get(e, 'Mover').run = false; b.retreat = null; },
+  },
+
+  // Madre que defiende a su cría: embiste al depredador que la persigue hasta espantarlo (o matarlo).
+  Protect: {
+    label: '¡Defiende a su cría!',
+    start(ctx, e, job) {
+      const { w } = ctx, p = w.get(e, 'Position');
+      job.foe = w.get(e, 'Brain').protect?.foe; job.cub = w.get(e, 'Brain').protect?.cub; job.next = 0; job.repathAt = 0; job.t = 0;
+      floatText(p.x, p.y - 1.5, '¡Defiende a su cría!', '#ffb070');
+    },
+    step(ctx, e, job) {
+      const { w, tick, rng } = ctx, f = job.foe, b = w.get(e, 'Brain');
+      if (f == null || !w.has(f, 'Health') || ++job.t > 400 || (job.cub != null && !w.has(job.cub, 'Health'))) return 'DONE';   // ya no hay a quién defender
+      const p = w.get(e, 'Position'), q = w.get(f, 'Position'), mover = w.get(e, 'Mover');
+      if (Math.hypot(q.x - p.x, q.y - p.y) > 18) return 'DONE';
+      const [ax, ay] = tileOf(p), [bx, by] = tileOf(q);
+      if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) > 1) {
+        if (tick >= job.repathAt) { if (!goTo(ctx, e, bx, by, { adjacent: true, maxNodes: 800 })) return 'FAIL'; job.repathAt = tick + 12; }
+        mover.run = true;
+        return 'RUNNING';
+      }
+      mover.path.length = 0; mover.run = false;
+      if (tick < job.next) return 'RUNNING';
+      job.next = tick + 12;
+      const sp = SPECIES[w.get(e, 'Species').id], h = w.get(f, 'Health');
+      h.hp -= sp.guards * w.get(e, 'Genes').size; h.cause = `una ${sp.names.F.toLowerCase()} que defendía a su cría`;
+      if (rng() < 0.4 && h.hp > 0) {                                     // lo espanta
+        const fb = w.get(f, 'Brain');
+        fb.retreat = { x: p.x, y: p.y, until: tick + 200 }; (fb.cooldown ??= {}).Hunt = tick + 600;
+        floatText(q.x, q.y - 1.4, '¡Huye!', '#c8c8c8');
+        b.protect = null;
+        return 'DONE';
+      }
+      return 'RUNNING';
+    },
+    end(ctx, e) { ctx.w.get(e, 'Mover').run = false; ctx.w.get(e, 'Brain').protect = null; },
   },
 
   // Vaca domada: sigue al aldeano que la lleva al corral (puede cruzar la puerta mientras la guían).

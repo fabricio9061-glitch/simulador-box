@@ -18,6 +18,7 @@ import { nearestWater } from '../world/lakes.js';
 import { applyTask } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
+import { social, suckling, shelterReason, rivalNear, playmateNear } from '../world/animal-life.js';
 
 const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
@@ -84,12 +85,15 @@ function options(ctx, e) {
   if (w.get(e, 'Livestock')?.led) return { Led: 5 };          // domada y en camino al corral
   const eatJob = sp.diet === 'grass' ? 'Graze' : 'Hunt';
   const eating = w.get(e, 'Brain').job?.type === eatJob;
+  const fatten = (ctx.grid.season ?? 0) === 2 && !w.has(e, 'Livestock');   // otoño: comen de más para juntar grasa
+  const milk = suckling(w, e);                                  // cría que todavía mama: los cachorros no cazan
   const smell = sp.sight * (n.hunger < 0.5 ? 2.5 : 1.5);        // con hambre rastrea más lejos
-  const foodVisible = sp.diet === 'grass' || carcassNear(w, e, smell) || preyNear(w, e, smell);
+  const foodVisible = sp.diet === 'grass' || (!milk && (carcassNear(w, e, smell) || preyNear(w, e, smell)));
   return {
     ...common(ctx, e, sp),
+    ...animalLife(ctx, e, sp, n, restTime, milk),
     // empieza a comer con hambre; una vez comiendo, sigue hasta llenarse
-    [eatJob]: !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet === 'grass' ? 0.85 : 0.6) ? need(n.hunger) * 1.6 + 0.2 : 0,
+    [eatJob]: !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet === 'grass' ? (fatten ? 0.93 : 0.85) : (fatten ? 0.75 : 0.6)) ? need(n.hunger) * 1.6 + 0.2 : 0,
     // Energía dinámica: duermen cuando se cansan, a cualquier hora. Siesta en grupo si un vecino de la manada ya duerme.
     // Rendido (energía casi 0): se desploma a dormir aunque lo persigan.
     Sleep: n.energy < 0.04 ? 3 : n.energy < 0.1 ? 1.7 : n.energy < (sp.napAt ?? 0.3) ? 1 + ((sp.napAt ?? 0.3) - n.energy)
@@ -99,7 +103,7 @@ function options(ctx, e) {
     // El oso también come bayas: con hambre y sin presa a la vista, va a una mata con frutos.
     // Miel (osos): con hambre va al panal que conoce más cerca y se la come aunque lo piquen.
     RaidHive: sp.honey && lifeStage(w, e) !== 'young' && n.hunger < (w.get(e, 'Brain').job?.type === 'RaidHive' ? 0.95 : 0.75) && (w.get(e, 'Brain').job?.type === 'RaidHive' || hiveNear(ctx.grid, w.get(e, 'Position').x, w.get(e, 'Position').y, 30, 3)) ? need(n.hunger) * 1.6 + 0.35 : 0,
-    EatBerries: sp.berries && n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : 0.6) && !preyNear(w, e, smell) ? need(n.hunger) * 1.6 + 0.25 : 0,
+    EatBerries: sp.berries && n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : fatten ? 0.85 : 0.6) && !preyNear(w, e, smell) ? need(n.hunger) * 1.6 + 0.25 : 0,
     // Sed: con sed busca la orilla con agua más cercana (el mar es salado: no sirve). Bebiendo, sigue hasta saciarse.
     Drink: !sp.thirstDays || w.get(e, 'Livestock')?.penned ? 0 : drinkScore(ctx, e, w.get(e, 'Needs').thirst ?? 1),
   };
@@ -117,11 +121,48 @@ export function waterFor(ctx, e) {
   if (!brain.water || ctx.tick - brain.water.at > 300) brain.water = { at: ctx.tick, t: nearestWater(ctx.grid, Math.floor(p.x), Math.floor(p.y)) };
   return brain.water.t;
 }
+// Necesidades y conductas de la vida animal (ver world/animal-life.js): compañía, refugio, mamar, jugar, celo, defender crías.
+function animalLife(ctx, e, sp, n, restTime, milk) {
+  const { w, tick, grid } = ctx, b = w.get(e, 'Brain'), job = b.job?.type, stage = lifeStage(w, e);
+  const ls = w.get(e, 'Livestock'), wild = !ls, hp = w.get(e, 'Health');
+  const o = {};
+  // Una madre quieta para su cría, o el desafiado que le hace frente al rival.
+  o.Hold = b.hold && tick < b.hold.until ? b.hold.score : 0;
+  // Retirarse vencido o espantado.
+  o.Retreat = b.retreat && tick < b.retreat.until ? 2.4 : 0;
+  // Defender a la cría de un depredador (por encima de huir).
+  o.Protect = sp.guards && b.protect && tick < b.protect.until && w.has(b.protect.foe, 'Health') && hp.hp > hp.max * 0.35 ? 2.6 : 0;
+  // Mamar: la cría va con su madre cuando tiene hambre.
+  o.Nurse = milk && n.hunger < (job === 'Nurse' ? 0.97 : 0.75) ? need(n.hunger) * 1.8 + 0.35 : 0;
+  // Compañía: solo, sale a buscar a los suyos; el lobo acude al aullido.
+  if (social(sp) && !ls?.penned) {
+    const call = b.call && tick < b.call.until;
+    o.Regroup = call && n.hunger > 0.3 ? 0.55 : (n.social ?? 1) < 0.45 ? need(n.social ?? 1) * 1.3 + 0.15 : 0;
+  }
+  // Refugio de la lluvia, la nieve o el calor, si no tiene hambre ni sed.
+  const why = sp.shelter && wild ? shelterReason(grid, ctx.clock.hour) : null;
+  o.Shelter = why && n.hunger > 0.55 && (n.thirst ?? 1) > 0.5 && n.energy > 0.15 && (why !== 'calor' || sp.diet === 'grass') ? (job === 'Shelter' ? 0.42 : 0.32) : 0;
+  // Las crías juegan entre ellas cuando están comidas y descansadas.
+  o.Play = stage === 'young' && !restTime && n.energy > 0.45 && n.hunger > 0.5 && tick >= (b.playAt ?? 0)
+    ? (b.playWith != null && tick < (b.playUntil ?? 0) ? 0.5 : job === 'Play' || playmateNear(w, e) != null ? 0.22 : 0) : 0;
+  // Celo en otoño: los machos adultos se desafían.
+  if (sp.rut && wild) {
+    const challenged = b.rutFoe && tick < b.rutFoe.until && w.has(b.rutFoe.foe, 'Health');
+    const ready = (grid.season ?? 0) === 2 && w.get(e, 'Sex').sex === 'M' && stage === 'adult' && hp.hp > hp.max * 0.6 && n.energy > 0.3 && n.hunger > 0.4 && tick >= (b.rutUntil ?? 0);
+    o.Rut = challenged ? 1.6 : job === 'Rut' ? 0.5 : ready && rivalNear(w, e, tick) != null ? 0.45 : 0;
+  }
+  return o;
+}
+
 // ¿Hay alguien de su especie durmiendo a menos de 5 casillas?
 const herdAsleep = (w, e) => { const id = w.get(e, 'Species').id; return !!nearest(w, e, 5, o => w.get(o, 'Species').id === id && w.get(o, 'Brain')?.asleep && !w.has(o, 'Person')); };
 
-// El oso hiberna 2 de cada 14 días (cada oso en su momento), si está bien comido.
-export const hibernating = (ctx, e) => (Math.floor(ctx.tick / TICKS_PER_DAY) + e * 5) % 14 < 2 && ctx.w.get(e, 'Needs').hunger > 0.4;
+// El oso hiberna en invierno si juntó grasa en otoño (o está bien comido); si se queda sin reservas, despierta a buscar comida.
+export const hibernating = (ctx, e) => {
+  if ((ctx.grid.season ?? 0) !== 3) return false;
+  const n = ctx.w.get(e, 'Needs'), fat = n.fat ?? 0;
+  return ctx.w.get(e, 'Brain').hibernating ? n.hunger > 0.15 || fat > 0.02 : n.hunger > 0.5 || fat > 0.25;
+};
 
 // Opciones que comparten todas las especies: seguir a la madre, aparearse, huir, pasear.
 // Fuego: los niños y los animales huyen apenas lo ven cerca; los adultos solo si están pegados a las llamas
@@ -159,7 +200,8 @@ function common(ctx, e, sp) {
     follow = Math.hypot(p.x - q.x, p.y - q.y) > 3 ? 0.45 : 0;
   }
   const male = w.get(e, 'Sex').sex === 'M', hp = w.get(e, 'Health'), hurt = hp && hp.hp < hp.max * 0.65;
-  const mate = male && w.get(e, 'Brain').job?.type !== 'Mate' ? (canBreed(w, e, ctx.tick) && mateNear(w, e, ctx.tick) ? 0.35 : 0)
+  const beaten = (w.get(e, 'Brain').beatenUntil ?? 0) > ctx.tick;        // perdió la pelea de celo: no se aparea por un día
+  const mate = male && w.get(e, 'Brain').job?.type !== 'Mate' ? (!beaten && canBreed(w, e, ctx.tick) && mateNear(w, e, ctx.tick) ? 0.35 : 0)
     : w.get(e, 'Brain').job?.type === 'Mate' ? 0.35 : 0;
   return {
     Follow: follow,
@@ -238,7 +280,7 @@ export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
   const current = brain.job?.type;
-  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3 };           // no abandonar una persecución a medias
+  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { top = s; best = job; }
