@@ -1,4 +1,5 @@
 import { drawCave } from './caves.js';
+import { drawFarmGround, cropItems, drawCrop } from './farms.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { wellFrame } from './well.js';
 import { drawHoneyDrip } from './insects.js';
@@ -44,7 +45,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   const vw = ctx.canvas.width, vh = ctx.canvas.height;
   if (grid?.terr) drawTerritory(ctx, grid, cam, vw, vh);
   if (grid?.road) drawRoads(ctx, grid, cam, vw, vh);
-  if (grid?.farmList) drawFarms(ctx, grid, cam, vw, vh);
+  if (grid?.farmList) drawFarmGround(ctx, grid, cam, vw, vh, cam.z >= HD_Z, timeMs);
   if (grid?.built) drawBuilds(ctx, grid, cam, vw, vh);
   for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'dock') drawPier(ctx, cam, grid, w.get(e, 'Position'), e === selected, vw, vh);   // muelles: al ras del agua, debajo de todo
   if (grid) for (const i of grid.bushList) {                                  // arbustos de bayas
@@ -72,14 +73,14 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     }
   }
   const list = [...w.query('Position', 'Species'), ...w.query('Position', 'Structure'), ...w.query('Position', 'Boat')];
-  if (grid && cam.z >= HD_Z) treeItems(grid, cam, vw, vh, list);
+  if (grid && cam.z >= HD_Z) { treeItems(grid, cam, vw, vh, list); if (grid.farmList) cropItems(grid, cam, vw, vh, list); }   // de cerca, árboles y trigo se ordenan con todo lo demás
   const denSleepers = new Map();                                              // osos adentro de cada cueva (no se dibujan)
   for (const e of w.query('Brain')) { const b = w.get(e, 'Brain'); if (b.inDen && b.den != null) denSleepers.set(b.den, (denSleepers.get(b.den) ?? 0) + 1); }
   (grid?.caves ?? []).forEach((c, k) => list.push({ cave: k, x: c.x, y: c.y + 0.95 }));              // de cerca, los árboles se ordenan con todo lo demás
   const yOf = e => (typeof e === 'object' ? e.y : w.get(e, 'Position').y);
   list.sort((a, b) => yOf(a) - yOf(b));                                       // los de abajo tapan a los de arriba
   for (const e of list) {
-    if (typeof e === 'object') { if (e.cave != null) drawCave(ctx, cam, grid, e, denSleepers.get(e.cave) ?? 0, timeMs); else drawTree(ctx, cam, e, timeMs); continue; }
+    if (typeof e === 'object') { if (e.cave != null) drawCave(ctx, cam, grid, e, denSleepers.get(e.cave) ?? 0, timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs, outlined, INK); else drawTree(ctx, cam, e, timeMs); continue; }
     if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la cueva
     const p = w.get(e, 'Position'), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); continue; }
@@ -503,35 +504,6 @@ function drawRoads(ctx, grid, cam, vw, vh) {
 }
 
 // Casillas de granja: zona marcada, tierra arada con surcos, brotes que crecen y trigo dorado.
-function drawFarms(ctx, grid, cam, vw, vh) {
-  const t = TILE * cam.z, u = t / 6;                   // u = un píxel del mapa ampliado
-  for (const i of grid.farmList) {
-    const x = cam.x + (i % grid.w) * t, y = cam.y + ((i / grid.w) | 0) * t;
-    if (x < -t || y < -t || x > vw || y > vh) continue;
-    const st = grid.farm[i];
-    if (st === 1) {                                     // zona: marco punteado
-      ctx.fillStyle = 'rgba(160,112,60,0.28)'; ctx.fillRect(x, y, t, t);
-      ctx.fillStyle = 'rgba(90,60,30,0.6)';
-      ctx.fillRect(x, y, u, u); ctx.fillRect(x + t - u, y, u, u); ctx.fillRect(x, y + t - u, u, u); ctx.fillRect(x + t - u, y + t - u, u, u);
-      continue;
-    }
-    ctx.fillStyle = '#7a5230'; ctx.fillRect(x, y, t, t);   // tierra
-    ctx.fillStyle = '#5e3d22';                              // surcos
-    ctx.fillRect(x, y + u, t, u * 0.8); ctx.fillRect(x, y + u * 4, t, u * 0.8);
-    if (st === 3) {                                         // brotes según crecimiento
-      const g = grid.growth[i], hgt = Math.max(1, Math.round(1 + g * 3)) * u * 0.8;
-      ctx.fillStyle = g < 0.6 ? '#7cc251' : '#9cbf3a';
-      for (const k of [0.7, 2.6, 4.5]) { ctx.fillRect(x + k * u, y + u * 1.8 - hgt * 0.5, u * 0.8, hgt * 0.5); ctx.fillRect(x + k * u, y + u * 4.8 - hgt, u * 0.8, hgt); }
-    } else if (st === 4) {                                  // trigo maduro (se oscurece si se pudre)
-      const rot = Math.min(1, grid.growth[i] / 3);
-      ctx.fillStyle = rot > 0.6 ? '#b8923c' : '#e8c34f';
-      for (const k of [0.4, 2.3, 4.2]) { ctx.fillRect(x + k * u, y + u * 0.2, u * 1.2, u * 2.2); ctx.fillRect(x + k * u, y + u * 3.2, u * 1.2, u * 2.4); }
-      ctx.fillStyle = '#f6dd7a';
-      for (const k of [0.4, 2.3, 4.2]) { ctx.fillRect(x + k * u, y + u * 0.2, u * 1.2, u * 0.6); ctx.fillRect(x + k * u, y + u * 3.2, u * 1.2, u * 0.6); }
-    }
-  }
-}
-
 // Cercas, muros y puertas (se unen con sus vecinas) y los planos aún sin terminar, transparentes.
 const WALLISH = v => v === 1 || v === 2 || v === 3 || v === 11;
 function drawBuilds(ctx, grid, cam, vw, vh) {
