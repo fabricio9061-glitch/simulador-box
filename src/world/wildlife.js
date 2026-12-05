@@ -16,6 +16,9 @@ const WILD = {
   chicken: { biomes: [B.savanna, B.meadow], name: 'gallinas salvajes' },
   cow: { biomes: [B.meadow, B.savanna], name: 'vacas salvajes' },
   sheep: { biomes: [B.hills, B.meadow], name: 'ovejas salvajes' },
+  deer: { biomes: [B.forest, B.meadow], name: 'ciervos' },
+  goat: { biomes: [B.hills, B.mountain], name: 'cabras monteses' },
+  boar: { biomes: [B.forest], name: 'jabalíes' },
 };
 export const PAIRS = 2;                                  // cada especie necesita al menos 2 machos y 2 hembras para criar
 const EVERY = 3 * TICKS_PER_DAY;

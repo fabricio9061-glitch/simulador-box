@@ -65,7 +65,7 @@ export function ranchSystem(w, grid, tick) {
     (byPen.get(pen) ?? byPen.set(pen, []).get(pen)).push(e);
     const id = w.get(e, 'Species').id, adult = lifeStage(w, e) !== 'young', adultFemale = w.get(e, 'Sex').sex === 'F' && adult;
     const fed = w.get(e, 'Needs').hunger > 0.4;
-    if (id === 'cow') {                                                // leche
+    if (id === 'cow' || id === 'goat') {                               // leche (vacas y cabras)
       if (adultFemale && fed) ls.milk = Math.min(1.5, ls.milk + 50 / TICKS_PER_DAY);
       if (adultFemale && ls.milk >= 1) milkable.push(e);
     } else if (id === 'sheep') {                                       // lana: crece en 2 días

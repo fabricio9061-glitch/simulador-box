@@ -97,6 +97,51 @@ const CHICKEN_LEGS = {
   stepB: ['...TWWWWWWW.....', '....wwwwww......', '......KK........', '.....KKKK.......'],
 };
 // Aldeano: R pelo, F piel, E ojo, C camisa, c camisa oscura (brazo), P pantalón, K zapato.
+const DEER_BODY = [
+  '..........H..H..',
+  '..........HHHH..',
+  '..........AWWA..',
+  '...........WEWM.',
+  '..........WWWMMN',
+  '.TLLLLLLLWWW....',
+  '.TWWWWWWWWWW....',
+  '..wwMMMMwww.....',
+];
+const DEER_LEGS = {
+  stand: ['..f.w....f.w....', '..f.w....f.w....', '..f.w....f.w....', '..K.K....K.K....'],
+  stepA: ['..f.w....f.w....', '.f...w..f...w...', '.f...w..f...w...', '.K...K..K...K...'],
+  stepB: ['..w.f....w.f....', '.w...f..w...f...', '.w...f..w...f...', '.K...K..K...K...'],
+};
+const GOAT_BODY = [
+  '................',
+  '...........hh...',
+  '..........h.....',
+  '..........AWWW..',
+  '...........WEWM.',
+  '.TLLLLLLLLWWWMN.',
+  '.TWWWWWWWWWWD...',
+  '..wwwwwwwwwwD...',
+];
+const GOAT_LEGS = {
+  stand: ['...fw.....fw....', '...fw.....fw....', '...fw.....fw....', '...KK.....KK....'],
+  stepA: ['...fw.....fw....', '..f..w...f..w...', '..f..w...f..w...', '..K..K...K..K...'],
+  stepB: ['...wf.....wf....', '..w..f...w..f...', '..w..f...w..f...', '..K..K...K..K...'],
+};
+const BOAR_BODY = [
+  '................',
+  '................',
+  '...SSSSSSSS.A...',
+  '..SWWWWWWWWWWA..',
+  '.TWWWWWWWWWWEW..',
+  'TWWWWWWWWWWWWMMN',
+  '.WWWWWWWWWWWWhM.',
+  '.wwwwwwwwwwww...',
+];
+const BOAR_LEGS = {
+  stand: ['..fw......fw....', '..fw......fw....', '..fw......fw....', '..KK......KK....'],
+  stepA: ['..fw......fw....', '.f..w....f..w...', '.f..w....f..w...', '.K..K....K..K...'],
+  stepB: ['..wf......wf....', '.w..f....w..f...', '.w..f....w..f...', '.K..K....K..K...'],
+};
 const HUMAN_BODY = [
   '......RRR.......',
   '.....RRRRR......',
@@ -113,7 +158,8 @@ const HUMAN_LEGS = {
   stepB: ['......PPP.......', '......PP........', '......PP........', '......KK........'],
 };
 const SHAPES = { cow: { body: COW_BODY, legs: COW_LEGS }, wolf: { body: WOLF_BODY, legs: WOLF_LEGS }, fox: { body: WOLF_BODY, legs: WOLF_LEGS },
-  rabbit: { body: RABBIT_BODY, legs: RABBIT_LEGS }, sheep: { body: SHEEP_BODY, legs: SHEEP_LEGS }, chicken: { body: CHICKEN_BODY, legs: CHICKEN_LEGS }, bear: { body: BEAR_BODY, legs: BEAR_LEGS }, human: { body: HUMAN_BODY, legs: HUMAN_LEGS } };
+  rabbit: { body: RABBIT_BODY, legs: RABBIT_LEGS }, sheep: { body: SHEEP_BODY, legs: SHEEP_LEGS }, chicken: { body: CHICKEN_BODY, legs: CHICKEN_LEGS }, bear: { body: BEAR_BODY, legs: BEAR_LEGS },
+  deer: { body: DEER_BODY, legs: DEER_LEGS }, goat: { body: GOAT_BODY, legs: GOAT_LEGS }, boar: { body: BOAR_BODY, legs: BOAR_LEGS }, human: { body: HUMAN_BODY, legs: HUMAN_LEGS } };
 
 const mix = (hex, to, t) => {
   const a = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), b = [1, 3, 5].map(i => parseInt(to.slice(i, i + 2), 16));
@@ -128,6 +174,7 @@ function rows(species, sex, pose, blink) {
   if (species === 'cow' && sex === 'F') b = b.map(r => r.replace(/H/g, 'h'));            // la vaca, cuernos claros y cortos
   if (species === 'cow' && sex === 'F') b[0] = '...........h..h.';
   if (species === 'human') return humanRows(sex, pose, blink);
+  if (species === 'deer' && sex === 'F') b = b.map((r, i) => i < 2 ? '................' : r);   // la cierva no tiene astas
   const closed = blink || pose === 'lie';
   if (closed) b = b.map(r => r.replace('E', 'e'));
   if (pose === 'dead') b = b.map(r => r.replace('E', 'x'));
@@ -161,7 +208,14 @@ function palette(species, look) {
       C: look.color, c: mix(look.color, '#000000', 0.25), P: '#3b3b55', K: '#2a2020', w: 'rgba(0,0,0,0.18)' };
   }
   const color = look.color;
-  const cow = species === 'cow', darkEye = cow || species === 'rabbit' || species === 'bear' || species === 'sheep' || species === 'chicken';
+  const cow = species === 'cow', darkEye = cow || ['rabbit', 'bear', 'sheep', 'chicken', 'deer', 'goat', 'boar'].includes(species);
+  if (species === 'deer' || species === 'goat' || species === 'boar') {
+    const deer = species === 'deer', goat = species === 'goat';
+    return { W: color, L: mix(color, '#ffffff', 0.3), w: mix(color, '#000000', 0.28), S: mix(color, '#000000', 0.5), T: deer ? '#f4efe6' : mix(color, '#000000', 0.2),
+      H: deer ? '#8a6a48' : '#6e6258', h: goat ? '#9a8e80' : '#f2ead8', E: '#1a1418', e: mix(color, '#000000', 0.5), x: '#5a2020',
+      N: deer || goat ? '#2a2422' : '#c98a7a', n: '#2a2422', M: deer ? '#f4efe6' : goat ? mix(color, '#ffffff', 0.2) : '#8a6a5a',
+      f: mix(color, '#000000', 0.45), K: '#2a2020', A: mix(color, '#000000', 0.3), D: mix(color, '#000000', 0.35) };
+  }
   if (species === 'sheep') return { L: color, S: mix(color, '#000000', 0.15), W: '#3a3430', A: '#3a3430', E: '#f4f1ea', e: '#3a3430', x: '#5a2020', N: '#2a2422', M: '#4a4440', f: '#2e2a28', w: '#3a3430', K: '#1e1a18' };
   if (species === 'chicken') return { W: color, w: mix(color, '#000000', 0.2), T: mix(color, '#000000', 0.35), H: '#d23a3a', E: '#1a1418', e: mix(color, '#000000', 0.4), x: '#5a2020', N: '#e8b23a', D: '#d23a3a', K: '#e8b23a' };
   return {
