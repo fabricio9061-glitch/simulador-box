@@ -1,3 +1,4 @@
+import { drawClouds } from './render/clouds.js';
 import { iconURL } from './ui/icons.js';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
@@ -23,7 +24,7 @@ import { migrationSystem } from './world/migration.js';
 import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
 import { makeRng } from './core/rng.js';
 import { generateTerrain, classify, brush } from './world/terrain.js';
-import { BIOMES, B } from './world/biomes.js';
+import { BIOMES, B, FIRST_LAND } from './world/biomes.js';
 import { Grid } from './world/grid.js';
 import { findPath } from './ai/pathfinding.js';
 import { SPECIES } from './data/species.js';
@@ -378,14 +379,24 @@ function arrivals(tick) {
 
 // ---- vista ----
 function resize() { dpr = window.devicePixelRatio || 1; cv.width = stage.clientWidth * dpr; cv.height = stage.clientHeight * dpr; }
-function fitView() { cam.fit(stage.clientWidth, stage.clientHeight, map.W * TILE, map.H * TILE); }
+// Ver todo: encuadra la tierra (con un margen de mar), no el rectángulo entero; el mar sigue más allá del mapa.
+function fitView() {
+  let x0 = map.W, y0 = map.H, x1 = -1, y1 = -1;
+  for (let y = 0; y < map.H; y++) for (let x = 0; x < map.W; x++) if (map.bio[y * map.W + x] >= FIRST_LAND) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) { cam.fit(stage.clientWidth, stage.clientHeight, map.W * TILE, map.H * TILE); return; }
+  const m = 6; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(map.W - 1, x1 + m); y1 = Math.min(map.H - 1, y1 + m);
+  const top = 50, bottom = 8;                                         // lugar para el reloj arriba
+  const vw = stage.clientWidth, vh = stage.clientHeight - top - bottom, w = (x1 - x0 + 1) * TILE, h = (y1 - y0 + 1) * TILE;
+  cam.z = Math.min(vw / w, vh / h);
+  cam.x = (vw - w * cam.z) / 2 - x0 * TILE * cam.z; cam.y = top + (vh - h * cam.z) / 2 - y0 * TILE * cam.z;
+}
 function draw() {
   const vw = stage.clientWidth, vh = stage.clientHeight;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#1b3a6b'; ctx.fillRect(0, 0, vw, vh);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(renderer.canvas, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   const now = performance.now();
+  renderer.drawOpenSea(ctx, cam, now, vw, vh);
+  ctx.drawImage(renderer.canvas, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   renderer.drawWater(ctx, cam, now, dpr);
   if (cam.z >= HD_Z * 0.8) {                          // de cerca: terreno y agua a 16 píxeles por casilla, como los sprites
     drawTerrainDetail(ctx, map, params.sea, cam, vw, vh, 3, grid); drawWaterSparkles(ctx, map, cam, vw, vh, now, grid);
@@ -404,6 +415,7 @@ function draw() {
   drawParticles(ctx, cam, now);
   drawBeams(ctx, cam, now, vh);
   drawFloaters(ctx, cam, now);
+  drawClouds(ctx, cam, now, map.W * TILE, map.H * TILE, map.seed ?? 0, vw, vh);
   drawWeather(ctx, vw, vh, now, grid.season ?? 0, grid.weather);
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
@@ -946,7 +958,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 79;
+export const VERSION = 80;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
