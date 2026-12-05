@@ -1,0 +1,187 @@
+// Vida de los animales más allá de comer y dormir: compañía de la manada, reservas de grasa para el invierno,
+// refugio de la lluvia, la nieve y el calor, crías que maman y juegan, peleas de machos en celo (otoño),
+// aullidos de los lobos y madres que defienden a sus crías.
+import { SPECIES } from '../data/species.js';
+import { TICKS_PER_DAY } from '../core/time.js';
+import { lifeStage } from '../entities/spawn.js';
+import { floatText } from '../core/fx.js';
+import { B } from './biomes.js';
+
+// Especies que viven en grupo: les hace falta la compañía de los suyos. Los lobos, de su manada.
+export const social = sp => !!(sp.herd || sp.pack);
+const SOCIAL_R = sp => sp.pack ? 9 : 5;                       // a qué distancia sienten que están con los suyos
+const isWild = (w, e) => !w.has(e, 'Person');
+
+// Cada 20 ticks: compañía, grasa, defensa de las crías y aullidos.
+export function animalLifeSystem(w, grid, rng, tick, isNight) {
+  if (tick % 20) return;
+  const autumn = (grid.season ?? 0) === 2, winter = (grid.season ?? 0) === 3, groups = new Map();
+  for (const e of w.query('Needs', 'Species', 'Position')) {
+    if (!isWild(w, e) || !w.has(e, 'Health')) continue;
+    const id = w.get(e, 'Species').id;
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(e);
+  }
+  for (const [id, list] of groups) {
+    const sp = SPECIES[id], R = SOCIAL_R(sp);
+    for (const e of list) {
+      const n = w.get(e, 'Needs'), p = w.get(e, 'Position'), penned = w.get(e, 'Livestock')?.penned;
+      if (social(sp)) {                                         // compañía: se llena junto a los suyos y baja de a poco estando solo
+        let near = 0;
+        if (penned) near = 2;                                   // en el corral siempre hay alguien
+        else for (const o of list) {
+          if (o === e) continue;
+          const q = w.get(o, 'Position');
+          if (Math.abs(q.x - p.x) <= R && Math.abs(q.y - p.y) <= R && Math.hypot(q.x - p.x, q.y - p.y) <= R && ++near >= 3) break;
+        }
+        n.social = near ? Math.min(1, (n.social ?? 1) + 0.02 * near) : Math.max(0, (n.social ?? 1) - 20 / (TICKS_PER_DAY * 0.9));
+      }
+      // Grasa: bien comido la va guardando (en otoño mucho más rápido, y le cuesta comer más); con hambre la gasta.
+      let fat = n.fat ?? 0.3;
+      if (n.hunger >= 0.9 && fat < 1) {
+        const add = Math.min(1 - fat, autumn ? 0.012 : 0.0006);
+        fat += add; n.hunger -= add * 0.5;
+      } else if (n.hunger < 0.45 && fat > 0.01) {
+        const use = Math.min(fat, 0.008);
+        fat -= use; n.hunger = Math.min(1, n.hunger + use * 0.8);
+      }
+      if (winter && !penned) {                                  // el frío quema grasa (al que hiberna, mucho menos); sin grasa, el hambre aprieta
+        const b = w.get(e, 'Brain'), cold = b?.hibernating ? 0.0004 : 0.00125;
+        if (fat > cold) fat -= cold; else { fat = 0; n.hunger = Math.max(0, n.hunger - 0.0008); }
+      }
+      n.fat = fat;
+    }
+  }
+  guardYoung(w, tick);
+  if (isNight) howls(w, groups.get('wolf') ?? [], rng, tick);
+}
+
+// Un depredador va a por una cría: si la madre es de las que defienden (vacas, jabalíes, osas) y está cerca, se le tira encima.
+function guardYoung(w, tick) {
+  for (const e of w.query('Brain', 'Species', 'Position')) {
+    const job = w.get(e, 'Brain').job;
+    if (job?.type !== 'Hunt' || job.target == null || !w.has(job.target, 'Health') || w.has(job.target, 'Carcass')) continue;
+    const t = job.target, mom = w.get(t, 'Family')?.mother;
+    if (mom == null || !w.has(mom, 'Health') || lifeStage(w, t) !== 'young' || !SPECIES[w.get(mom, 'Species').id].guards) continue;
+    const mb = w.get(mom, 'Brain'), mp = w.get(mom, 'Position'), q = w.get(t, 'Position'), mh = w.get(mom, 'Health');
+    if (!mb || mb.hibernating || mh.hp < mh.max * 0.35 || Math.hypot(mp.x - q.x, mp.y - q.y) > 14) continue;   // dormida también despierta
+    if (!mb.protect || mb.protect.foe !== e) mb.nextThink = tick;          // reacciona enseguida
+    mb.protect = { foe: e, cub: t, until: tick + 200 };
+  }
+}
+
+// Los lobos aúllan de noche: llaman a la manada y los demás contestan y se juntan.
+function howls(w, wolves, rng, tick) {
+  for (const e of wolves) {
+    const b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
+    if (b.asleep || lifeStage(w, e) === 'young' || tick < (b.howlAt ?? 0) || rng() > ((n.social ?? 1) < 0.6 ? 0.03 : 0.008)) continue;
+    const p = w.get(e, 'Position');
+    floatText(p.x, p.y - 1.4, '¡Auuu!', '#cfd8ff');
+    b.howlAt = tick + 700 + Math.floor(rng() * 500); b.howled = tick;
+    let answered = 0;
+    for (const o of wolves) {
+      if (o === e) continue;
+      const ob = w.get(o, 'Brain'), q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+      if (ob.asleep || d > 40) continue;
+      if (d > SOCIAL_R(SPECIES.wolf)) ob.call = { x: Math.floor(p.x), y: Math.floor(p.y), until: tick + 500 };   // se acercan al que llama
+      if (answered < 2 && rng() < 0.6) { answered++; floatText(q.x, q.y - 1.4, '¡Auuu!', '#cfd8ff'); ob.howlAt = tick + 600; }
+    }
+  }
+}
+
+// ---- consultas para la IA ----
+
+// Centro de los suyos que tiene alrededor (radio r), sin contarse: [x, y, cuántos] o null.
+export function herdCenter(w, e, r) {
+  const id = w.get(e, 'Species').id, p = w.get(e, 'Position');
+  let sx = 0, sy = 0, k = 0;
+  for (const o of w.query('Species', 'Position', 'Health')) {
+    if (o === e || w.get(o, 'Species').id !== id || w.get(o, 'Livestock')?.penned) continue;
+    const q = w.get(o, 'Position');
+    if (Math.abs(q.x - p.x) > r || Math.abs(q.y - p.y) > r) continue;
+    sx += q.x; sy += q.y; k++;
+  }
+  return k ? [sx / k, sy / k, k] : null;
+}
+
+// El grupo de su especie más cercano (hasta 45 casillas): el miembro con más compañeros alrededor, pesando la distancia.
+export function nearestGroup(w, e) {
+  const id = w.get(e, 'Species').id, p = w.get(e, 'Position'), mates = [];
+  for (const o of w.query('Species', 'Position', 'Health')) {
+    if (o === e || w.get(o, 'Species').id !== id || w.get(o, 'Livestock')?.penned) continue;
+    const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d < 45) mates.push([q.x, q.y, d]);
+  }
+  let best = null, bs = -Infinity;
+  for (const [x, y, d] of mates) {
+    let k = 0;
+    for (const [x2, y2] of mates) if (Math.abs(x2 - x) <= 5 && Math.abs(y2 - y) <= 5) k++;
+    const s = k * 6 - d;
+    if (s > bs) { bs = s; best = [Math.floor(x), Math.floor(y)]; }
+  }
+  return best;
+}
+
+// ¿Hay algo que lo cubra en esta casilla? Copa de un árbol encima, una mata, o el bosque (según la especie).
+export function coverAt(grid, sp, x, y) {
+  if (!grid.inside(x, y)) return false;
+  const i = y * grid.w + x, up = y > 0 ? i - grid.w : i;
+  if (grid.tree[i] || grid.tree[up]) return true;
+  if (sp.shelter === 'bush') return !!(grid.bush[i] || grid.bush[up]);
+  if (sp.shelter === 'forest') return grid.map.bio[i] === B.forest;
+  return false;
+}
+
+// Motivo para buscar refugio ahora: 'nieve', 'lluvia', 'calor' (mediodía de verano) o null.
+export function shelterReason(grid, hour) {
+  if (grid.weather === 'snow') return 'nieve';
+  if (grid.weather === 'rain') return 'lluvia';
+  if ((grid.season ?? 0) === 1 && hour >= 11.5 && hour < 16) return 'calor';
+  return null;
+}
+
+// Rival para el celo: otro macho adulto de su especie, sano y suelto, a menos de 10 casillas.
+export function rivalNear(w, e, tick) {
+  const id = w.get(e, 'Species').id, p = w.get(e, 'Position');
+  let best = null, bd = 10;
+  for (const o of w.query('Species', 'Position', 'Health', 'Sex')) {
+    if (o === e || w.get(o, 'Species').id !== id || w.get(o, 'Sex').sex !== 'M' || w.has(o, 'Livestock')) continue;
+    const ob = w.get(o, 'Brain'), h = w.get(o, 'Health');
+    if (!ob || ob.asleep || lifeStage(w, o) !== 'adult' || h.hp < h.max * 0.6 || tick < (ob.rutUntil ?? 0) || ob.job?.type === 'Rut') continue;
+    const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
+
+// Otra cría de su especie para jugar, a menos de 7 casillas.
+export function playmateNear(w, e) {
+  const id = w.get(e, 'Species').id, p = w.get(e, 'Position');
+  let best = null, bd = 7;
+  for (const o of w.query('Species', 'Position', 'Health', 'Age')) {
+    if (o === e || w.get(o, 'Species').id !== id || lifeStage(w, o) !== 'young' || w.get(o, 'Brain')?.asleep) continue;
+    const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
+
+// ¿Todavía mama? Las crías de mamíferos maman la primera mitad de su infancia (los carnívoros un poco más).
+export function suckling(w, e) {
+  const sp = SPECIES[w.get(e, 'Species').id], a = w.get(e, 'Age');
+  if (sp.eggs || !a || w.has(e, 'Person')) return false;
+  const mom = w.get(e, 'Family')?.mother;
+  return mom != null && w.has(mom, 'Health') && a.ticks < sp.adultDays * TICKS_PER_DAY * (sp.diet === 'meat' ? 0.6 : 0.45);
+}
+
+// Texto de las necesidades nuevas para la ficha del animal.
+export function lifeText(w, e, tick) {
+  const sp = SPECIES[w.get(e, 'Species').id], n = w.get(e, 'Needs'), b = w.get(e, 'Brain'), tips = [];
+  if (social(sp) && (n.social ?? 1) < 0.45) tips.push(sp.pack ? 'Se siente solo: busca a su manada' : 'Se siente solo: busca a los suyos');
+  if ((n.fat ?? 0) > 0.8) tips.push('Bien gordo para el invierno');
+  else if ((n.fat ?? 0) < 0.05 && n.hunger < 0.45) tips.push('Sin reservas de grasa');
+  if (suckling(w, e)) tips.push('Todavía mama de su madre');
+  if ((b.beatenUntil ?? 0) > tick) tips.push('Perdió una pelea de celo: no se aparea por un tiempo');
+  if ((b.rutWonAt ?? -1e9) > tick - TICKS_PER_DAY) tips.push('Ganó una pelea de celo');
+  return tips.join(' · ');
+}

@@ -1,15 +1,17 @@
 // Valores base por especie. Tiempos en días de juego; velocidades en casillas por tick.
+// herd / pack: viven en grupo y necesitan compañía. guards: la madre defiende a sus crías (daño por golpe).
+// rut: los machos pelean en otoño (astas o cuernos); el que pierde no se aparea por un día.
 export const SPECIES = {
   cow: {
     name: 'Vaca', names: { M: 'Toro', F: 'Vaca', youngM: 'Ternero', youngF: 'Ternera' }, diet: 'grass', walk: 0.045, run: 0.085, tameable: true, product: 'milk',
-    thirstDays: 2.5, hungerDays: 2, energyDays: 0.45, napAt: 0.3, alert: 0.45, shelter: 'tree', herd: true, maxHp: 100, maxAgeDays: 120, adultDays: 20,
+    thirstDays: 2.5, hungerDays: 2, energyDays: 0.45, napAt: 0.3, alert: 0.45, shelter: 'tree', herd: true, guards: 7, maxHp: 100, maxAgeDays: 120, adultDays: 20,
     nocturnal: false, sight: 7, meat: 60,
     gestationDays: 7, restAfterBirth: 0.5, litter: [1, 1], twinChance: 0.15, crowdRadius: 12, crowdCap: 14, maxPop: 8,
     colors: ['#f4f1ea', '#c98b5a', '#8a5634'], spot: '#2e2620',
   },
   wolf: {
     name: 'Lobo', names: { M: 'Lobo', F: 'Loba', youngM: 'Lobezno', youngF: 'Lobezna' }, diet: 'meat', walk: 0.05, run: 0.12,
-    thirstDays: 3, hungerDays: 5, energyDays: 0.7, napAt: 0.3, alert: 0.85, shelter: 'forest', deep: true, maxHp: 80, maxAgeDays: 100, adultDays: 25,
+    thirstDays: 3, hungerDays: 5, energyDays: 0.7, napAt: 0.3, alert: 0.85, shelter: 'forest', deep: true, pack: true, maxHp: 80, maxAgeDays: 100, adultDays: 25,
     nocturnal: true, sight: 14, meat: 35, attack: 16,
     gestationDays: 12, restAfterBirth: 2, litter: [1, 2], twinChance: 0, crowdRadius: 20, crowdCap: 4, maxPop: 6,
     prey: ['cow', 'rabbit', 'sheep', 'deer', 'goat'],
@@ -48,28 +50,28 @@ export const SPECIES = {
   bear: {
     name: 'Oso', names: { M: 'Oso', F: 'Osa', youngM: 'Osezno', youngF: 'Osezna' }, diet: 'meat', walk: 0.04, run: 0.1, scale: 1.2,
     thirstDays: 3.5, hungerDays: 6, energyDays: 0.9, napAt: 0.3, alert: 0.7, shelter: 'forest', deep: true, maxHp: 220, maxAgeDays: 200, adultDays: 40,
-    nocturnal: false, sight: 10, meat: 90, attack: 30, prey: ['cow', 'rabbit', 'sheep', 'deer', 'boar'], hungryPrey: ['human'], hibernates: true, berries: true, den: true, honey: true,
+    nocturnal: false, sight: 10, meat: 90, attack: 30, prey: ['cow', 'rabbit', 'sheep', 'deer', 'boar'], hungryPrey: ['human'], hibernates: true, berries: true, den: true, honey: true, guards: 30,
     gestationDays: 25, restAfterBirth: 3, litter: [1, 2], twinChance: 0, crowdRadius: 30, crowdCap: 2, maxPop: 6,
     preyNeeded: 8,
     colors: ['#6b4a2e', '#5a3c24', '#7d5a3a'], spot: '#3a2616',
   },
   deer: {
     name: 'Ciervo', names: { M: 'Ciervo', F: 'Cierva', youngM: 'Cervato', youngF: 'Cervata' }, diet: 'grass', walk: 0.05, run: 0.14, scale: 1.05,
-    thirstDays: 2.5, hungerDays: 2, energyDays: 0.45, napAt: 0.3, alert: 0.4, shelter: 'forest', herd: true, maxHp: 70, maxAgeDays: 110, adultDays: 18,
+    thirstDays: 2.5, hungerDays: 2, energyDays: 0.45, napAt: 0.3, alert: 0.4, shelter: 'forest', herd: true, rut: 'astas', maxHp: 70, maxAgeDays: 110, adultDays: 18,
     nocturnal: false, sight: 10, meat: 45,
     gestationDays: 9, restAfterBirth: 1, litter: [1, 1], twinChance: 0.1, crowdRadius: 14, crowdCap: 10, maxPop: 7,
     colors: ['#a8703f', '#b98250', '#8e5c34'], spot: '#f4efe6',
   },
   goat: {
     name: 'Cabra', names: { M: 'Chivo', F: 'Cabra', youngM: 'Cabrito', youngF: 'Cabrita' }, diet: 'grass', walk: 0.045, run: 0.11, scale: 0.8, tameable: true, product: 'milk',
-    thirstDays: 3, hungerDays: 2.2, energyDays: 0.45, napAt: 0.3, alert: 0.45, shelter: 'tree', herd: true, maxHp: 50, maxAgeDays: 100, adultDays: 14,
+    thirstDays: 3, hungerDays: 2.2, energyDays: 0.45, napAt: 0.3, alert: 0.45, shelter: 'tree', herd: true, rut: 'cuernos', maxHp: 50, maxAgeDays: 100, adultDays: 14,
     nocturnal: false, sight: 9, meat: 30,
     gestationDays: 7, restAfterBirth: 0.5, litter: [1, 2], twinChance: 0, crowdRadius: 12, crowdCap: 10, maxPop: 6,
     colors: ['#e8e2d6', '#8a6a4a', '#4a4038', '#c9b08a'], spot: '#2e2620',
   },
   boar: {
     name: 'Jabalí', names: { M: 'Jabalí', F: 'Jabalina', youngM: 'Jabato', youngF: 'Jabata' }, diet: 'grass', walk: 0.04, run: 0.11, scale: 0.9, berries: true,
-    thirstDays: 3, hungerDays: 2.5, energyDays: 0.5, napAt: 0.3, alert: 0.6, shelter: 'forest', deep: true, herd: true, maxHp: 90, maxAgeDays: 110, adultDays: 16,
+    thirstDays: 3, hungerDays: 2.5, energyDays: 0.5, napAt: 0.3, alert: 0.6, shelter: 'forest', deep: true, herd: true, guards: 10, maxHp: 90, maxAgeDays: 110, adultDays: 16,
     nocturnal: false, sight: 8, meat: 50,
     gestationDays: 10, restAfterBirth: 1, litter: [2, 3], twinChance: 0, crowdRadius: 14, crowdCap: 8, maxPop: 6,
     colors: ['#5a4434', '#6b5240', '#4a382a'], spot: '#c9a878',
