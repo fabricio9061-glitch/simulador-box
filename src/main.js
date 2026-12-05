@@ -17,11 +17,12 @@ import { drawVolcanoes, drawLava, drawCraters } from './render/volcano.js';
 import { wildlifeSystem } from './world/wildlife.js';
 import { initOres, ORE_NAME } from './world/ores.js';
 import { initCaves, caveAt } from './world/caves.js';
+import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, releaseBugs, hiveAt, hiveText, anthillAt, anthillText, flowerText, bugAt, bugCounts } from './world/insects.js';
+import { drawFlowers, drawAnthills, drawHivesFar, drawBugs } from './render/insects.js';
 import { lakeSystem, lakeAt, lakeState } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
 import { planPens } from './world/ranch.js';
 import { drawLakebeds } from './render/lakes.js';
-import { migrationSystem } from './world/migration.js';
 import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
 import { makeRng } from './core/rng.js';
 import { generateTerrain, classify, brush } from './world/terrain.js';
@@ -91,7 +92,7 @@ function regenerate() {
   treesDrawn = -1;
   map = generateTerrain(params); setFauna();
   renderer.render(map, params.sea);
-  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); rng = makeRng(params.seed * 7919 + 1);
+  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); initFlowers(grid); initHives(grid); initAnthills(grid); rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
@@ -153,7 +154,7 @@ function showPopulation() {
   setCount('nCow', count('cow')); setCount('nWolf', count('wolf')); setCount('nHuman', humans);
   $('lHuman').textContent = humans === 1 ? 'Aldeano' : 'Aldeanos';
   if ($('summary').hidden) return;
-  if (!village) { $('store').innerHTML = '<dt>Sin aldea</dt><dd></dd>'; $('villageInfo').innerHTML = `<dt>Fauna</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${count('rabbit')} conejos · ${count('deer')} ciervos · ${count('goat')} cabras · ${count('boar')} jabalíes · ${count('fox')} zorros · ${count('bear')} osos</dd>`; }
+  if (!village) { $('store').innerHTML = '<dt>Sin aldea</dt><dd></dd>'; $('villageInfo').innerHTML = `<dt>Fauna</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${count('rabbit')} conejos · ${count('deer')} ciervos · ${count('goat')} cabras · ${count('boar')} jabalíes · ${count('fox')} zorros · ${count('bear')} osos</dd>${bugsText()}`; }
   const top = Math.max(1, births, deaths);
   $('nBirth').textContent = births; $('nDeath').textContent = deaths;
   $('barBirth').style.width = births / top * 100 + '%'; $('barDeath').style.width = deaths / top * 100 + '%';
@@ -164,10 +165,15 @@ function showPopulation() {
   $('store').innerHTML = items.map(([k, n]) => `<dt>${ITEM_NAMES[k] ?? k}</dt><dd>${n}</dd>`).join('') || '<dt>Vacío</dt><dd></dd>';
   const fields = grid.farmList.length, ripe = grid.farmList.filter(i => grid.farm[i] === FARM.RIPE).length;
   const pens = grid.pens ?? [], cows = pens.reduce((a, p) => a + p.cows, 0), cap = pens.reduce((a, p) => a + p.cap, 0);
-  $('villageInfo').innerHTML = kingdomsText() + chronicleText() + `<dt>Talleres</dt><dd>${['mill', 'smithy'].filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => k === 'mill' ? 'molino' : 'herrería').join(' y ') || 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Ánimo</dt><dd>${moodText()}</dd><dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd><dt>Aldeanos</dt><dd>${villagers} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
+  $('villageInfo').innerHTML = kingdomsText() + chronicleText() + `<dt>Talleres</dt><dd>${['mill', 'smithy'].filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => k === 'mill' ? 'molino' : 'herrería').join(' y ') || 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Ánimo</dt><dd>${moodText()}</dd><dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('fox')} zorros · ${count('bear')} osos</dd>${bugsText()}<dt>Aldeanos</dt><dd>${villagers} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
     + `<dt>Corrales</dt><dd>${pens.length ? `${pens.length} · ${cows} de ${cap} vacas` : 'ninguno'}</dd><dt>Obras pendientes</dt><dd>${grid.planList.length}</dd>`;
 }
 
+// Flores e insectos del mundo, para el resumen.
+function bugsText() {
+  const c = bugCounts(grid), hives = grid.hives ?? [], honey = Math.floor(hives.reduce((a, h) => a + h.honey, 0));
+  return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel) · ${(grid.anthills ?? []).length} hormigueros · ${c.butterfly} mariposas · ${c.hopper} saltamontes · ${c.fly} moscas</dd>`;
+}
 // Contador que salta cuando sube o baja.
 function setCount(id, n) {
   const el = $(id);
@@ -293,6 +299,8 @@ function simulate() {
   const wild = wildlifeSystem(world, grid, rng, tick, village);
   if (wild) note(wild);
   vegetationSystem(grid, tick);
+  const bugNews = insectSystem(world, grid, rng, tick);         // flores, panales, mariposas, moscas y saltamontes
+  if (bugNews) note(bugNews);
   berrySystem(grid, tick);
   farmSystem(grid, tick);
   treeSystem(grid, tick);
@@ -317,7 +325,6 @@ function simulate() {
 function villageSystems(tick, towns) {
   arrivals(tick);
   if (tick % 100 === 0) campfire(tick);
-  migrationSystem(world, grid, towns, rng, tick, popByVillage);
   territorySystem(grid, village, tick);
   if (tick % 600 === 0) paintFactions(world, village);
   diplomacySystem(world, grid, village, rng, tick);
@@ -412,10 +419,15 @@ function draw() {
   drawLava(ctx, grid, cam, now, vw, vh);
   drawCraters(ctx, grid, cam, now, vw, vh, clock.darkness());
   drawOres(ctx, grid, cam, now, vw, vh);
+  drawFlowers(ctx, grid, cam, vw, vh, snowy);
+  drawAnthills(ctx, grid, cam, vw, vh, snowy);
+  drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground');   // hormigas, saltamontes y mariposas posadas: a ras del suelo
   if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
   if (renderer.trees && cam.z < HD_Z) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
+  drawHivesFar(ctx, grid, cam);
   drawEntities(ctx, world, cam, selected, now, grid);
   drawParticles(ctx, cam, now);
+  drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air');
   drawBeams(ctx, cam, now, vh);
   drawFloaters(ctx, cam, now);
   drawClouds(ctx, cam, now, map.W * TILE, map.H * TILE, map.seed ?? 0, vw, vh);
@@ -628,6 +640,7 @@ stage.addEventListener('pointerdown', e => {
   if (tool.zone) zoneAt(e.offsetX, e.offsetY);
   if (tool.build || tool.erase) { lastTile = null; buildAt(e.offsetX, e.offsetY); }
   if (tool.spawn) spawnAt(e.offsetX, e.offsetY);
+  if (tool.bug) bugTool(e.offsetX, e.offsetY, true);
   if (tool.god) godAt(e.offsetX, e.offsetY);
 });
 // Modo Dios: levantar un volcán o hacer que el más cercano entre en erupción.
@@ -659,7 +672,8 @@ stage.addEventListener('pointermove', e => {
   if (tool.brush) paintAt(e.offsetX, e.offsetY);
   else if (tool.zone) zoneAt(e.offsetX, e.offsetY);
   else if (tool.build || tool.erase) buildAt(e.offsetX, e.offsetY);
-  else if (!tool.spawn) cam.pan(e.offsetX - lastPt[0], e.offsetY - lastPt[1]);
+  else if (tool.bug === 'flowers') bugTool(e.offsetX, e.offsetY, false);
+  else if (!tool.spawn && !tool.bug) cam.pan(e.offsetX - lastPt[0], e.offsetY - lastPt[1]);
   lastPt = [e.offsetX, e.offsetY];
 });
 // Texto de la casilla bajo el puntero (bioma, altura, lago, volcán, granja, obra...).
@@ -675,6 +689,9 @@ function showInfo(sx, sy) {
     const ore = grid.ore?.[i] ? ` · ${ORE_NAME[grid.ore[i]].toLowerCase()} (${grid.oreLeft[i]} golpes)` : '';
     const ck = caveAt(grid, tx, ty), inside = ck < 0 ? 0 : [...world.query('Brain')].filter(o => { const b = world.get(o, 'Brain'); return b.inDen && b.den === ck; }).length;
     const cave = ck < 0 ? '' : ` · <b>${grid.caves[ck].name}</b> (${inside ? `${inside} ${inside === 1 ? 'oso durmiendo' : 'osos durmiendo'} adentro` : 'vacía'})`;
+    const hv = hiveAt(grid, tx, ty), ah = anthillAt(grid, tx, ty), bees = (hv ? ` · ${hiveText(hv)}` : '') + (ah ? ` · ${anthillText(ah)}` : '') + flowerText(grid, i);
+    const bug = cam.z >= HD_Z * 0.8 ? bugAt(grid, ...worldAt(sx, sy)) : null;     // de cerca: el insecto que tocaste
+    if (bug) { $('info').innerHTML = bug; flashInfo(); return; }
     const vn = nearestVolcano(grid, tx, ty, CONE_R), VST = { dormant: 'dormido', rumbling: 'retumba', erupting: '¡en erupción!' };
     const volcText = (vn ? ` · ${vn.name} (${VST[vn.state]})` : '') + (lavaAt(grid, i) ? ' · <b style="color:#ff8c1a">lava ardiente</b>' : grid.basalt?.[i] ? ' · roca volcánica' : '')
       + (grid.ash?.[i] ? ` · ceniza ${grid.ash[i]}%` : grid.fertile?.[i] ? ' · tierra fértil (ceniza)' : '');
@@ -684,7 +701,7 @@ function showInfo(sx, sy) {
       $('info').innerHTML = lk.sea ? `<strong>Mar</strong>Agua salada · No potable` :
         `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable · ${lk.fish > 0 ? `${Math.floor(lk.fish)} peces` : 'sin peces'}`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}`;
     } else
-    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${cave}${volcText}${farm}${build}${pen}`;
+    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${cave}${bees}${volcText}${farm}${build}${pen}`;
     flashInfo();
   }
 }
@@ -734,6 +751,31 @@ function buildAt(sx, sy) {
     if (tool.erase) { const r = Math.max(0, brushSize - 2); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { demolish(grid, x + dx, y + dy); removePileAt(world, grid, village, x + dx, y + dy); } }
     else placePlan(grid, x, y, tool.build);
   }
+}
+// Vida → Flores, Panal, Mariposas y Saltamontes.
+function bugTool(sx, sy, first) {
+  const [tx, ty] = tileAt(sx, sy);
+  if (!grid.inside(tx, ty)) return;
+  if (tool.bug === 'flowers') {
+    const n = plantFlowers(grid, tx, ty, 2);
+    if (first && !n && !grid.flower[ty * grid.w + tx]) toast('Ahí no crecen flores: van en praderas, sabanas, colinas y claros del bosque, lejos de caminos, campos y casas');
+    else if (first && (grid.season ?? 0) === 3) toast('Flores plantadas: florecen cuando llegue la primavera');
+    return;
+  }
+  if (!first) return;
+  if (tool.bug === 'anthill') {
+    const a = placeAnthill(grid, tx, ty);
+    toast(a ? `Nuevo hormiguero: el ${a.name}. Sus hormigas hacen filas hasta la comida que encuentran` : 'El hormiguero va en tierra con pasto, lejos de otro hormiguero, de árboles, caminos, campos y casas');
+    return;
+  }
+  if (tool.bug === 'hive') {
+    const h = placeHive(grid, tx, ty);
+    toast(h ? `Nuevo panal: el ${h.name}. De día sus abejas salen a buscar flores` : 'Los panales cuelgan de árboles de hoja (robles, abedules, acacias): tocá cerca de uno que no tenga panal');
+    return;
+  }
+  if ((grid.season ?? 0) === 3) { toast(`En invierno no hay ${tool.bug === 'butterfly' ? 'mariposas' : 'saltamontes'}: vuelven en primavera`); return; }
+  if (map.bio[ty * map.W + tx] < FIRST_LAND) { toast('Mejor en tierra firme'); return; }
+  releaseBugs(grid, tool.bug, tx, ty, clock.tick);
 }
 function spawnAt(sx, sy) {
   const [tx, ty] = tileAt(sx, sy);
@@ -864,7 +906,7 @@ const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 
   deer: icon('deer', 'M', { color: '#a8703f' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }) };
 $('icCow').src = icons.cow; $('icWolf').src = icons.wolf; $('icHuman').src = icons.human;
 const tools = buildPanel($('toolbar'), {
-  icons, onPick: t => { tool = t; stage.style.cursor = t.spawn ? 'crosshair' : ''; },
+  icons, onPick: t => { tool = t; stage.style.cursor = t.spawn || t.bug ? 'crosshair' : ''; },
   lockOf: id => (!village && TOOLS.find(t => t.id === id)?.cat === 'build' ? 'tu primer aldeano' : isUnlocked(village, id) ? null : TECH[id].need),
   onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => brushSize, onBrush: v => { brushSize = v; },
   speeds: SPEEDS, speed: clock.speed, onSpeed: s => { clock.speed = s; },
@@ -908,6 +950,11 @@ function loadGame(data) {
     if (!grid.fish) initFish(grid);
     if (!grid.ore) initOres(grid);
     if (!grid.caves) initCaves(grid);                                 // partidas de antes de las cuevas
+    if (!grid.flower) initFlowers(grid);                              // y de antes de las flores y los panales
+    if (!grid.hives) initHives(grid);
+    for (const h of grid.hives) { h.taker = null; h.raider = null; h.angry = 0; }   // nadie quedó a mitad de una cosecha
+    if (!grid.anthills) initAnthills(grid);
+    for (const a of grid.anthills) { a.target = null; a.alarm = 0; a.retarget = 0; }
     rescueStranded(world, grid);
     rng = makeRng(params.seed * 7919 + clock.tick);
     villagers = count('human');
@@ -975,7 +1022,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 83;
+export const VERSION = 84;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

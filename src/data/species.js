@@ -48,7 +48,7 @@ export const SPECIES = {
   bear: {
     name: 'Oso', names: { M: 'Oso', F: 'Osa', youngM: 'Osezno', youngF: 'Osezna' }, diet: 'meat', walk: 0.04, run: 0.1, scale: 1.2,
     thirstDays: 3.5, hungerDays: 6, energyDays: 0.9, napAt: 0.3, alert: 0.7, shelter: 'forest', deep: true, maxHp: 220, maxAgeDays: 200, adultDays: 40,
-    nocturnal: false, sight: 10, meat: 90, attack: 30, prey: ['cow', 'rabbit', 'sheep', 'deer', 'boar'], hungryPrey: ['human'], hibernates: true, berries: true, den: true,
+    nocturnal: false, sight: 10, meat: 90, attack: 30, prey: ['cow', 'rabbit', 'sheep', 'deer', 'boar'], hungryPrey: ['human'], hibernates: true, berries: true, den: true, honey: true,
     gestationDays: 25, restAfterBirth: 3, litter: [1, 2], twinChance: 0, crowdRadius: 30, crowdCap: 2, maxPop: 6,
     preyNeeded: 8,
     colors: ['#6b4a2e', '#5a3c24', '#7d5a3a'], spot: '#3a2616',

@@ -2,7 +2,7 @@
 const PAL = {
   k: '#1a1f2e', w: '#f4f1ea', g: '#5fae3e', G: '#3f8a34', l: '#8fd45f', b: '#7a5230', B: '#a8743f', d: '#5e3d22',
   s: '#8f939c', S: '#5f636b', h: '#c4c8cf', y: '#f2c94c', Y: '#e8b23a', o: '#f2a65a', r: '#ff6b6b', R: '#c94040',
-  u: '#56b0d6', U: '#2a6fb0', n: '#e8d58a', a: '#9aa6c7', p: '#d8b060',
+  u: '#56b0d6', U: '#2a6fb0', n: '#e8d58a', a: '#9aa6c7', p: '#d8b060', v: '#9a6ad0', m: '#d050a8',
 };
 const ICONS = {
   volcano: [
@@ -98,6 +98,21 @@ const ICONS = {
   snow: [
     '.....w......', '...w.w.w....', '....www.....', '.w..www..w..', '..w..w..w...', 'wwwwwwwwwww.',
     '..w..w..w...', '.w..www..w..', '....www.....', '...w.w.w....', '.....w......', '............'],
+  flowers: [
+    '.....w......', '....wyw...v.', '.rr..w....v.', 'rkrr.g...vv.', '.rr..g....v.', '..g..g..g.g.',
+    '..g.lg..lgg.', '.lg..gl..g..', '..g..g...g..', '.lggggggggl.', 'GGGGGGGGGGGG', 'kkkkkkkkkkkk'],
+  hive: [
+    'bbbbbbbbbbbb', '.....dd.....', '....kyyk....', '...kYYYYk...', '..kyyyyyyk..', '..kYYYYYYk..',
+    '.kyyyyyyyyk.', '.kYYYkkYYYk.', '..kyykkyyk..', '..kYYYYYYk..', '...kyyyyk...', '....kkkk....'],
+  butterfly: [
+    '...k....k...', '....k..k....', '.kkk.kk.kkk.', 'kooookkooook', 'kowookkoowok', 'kooookkooook',
+    '.kkookkookk.', '..koykkyok..', '..kookkook..', '...kk..kk...', '............', '............'],
+  hopper: [
+    '...........k', '..........k.', '..kk.....k..', '.kGGk..kkkk.', 'kGlGGkklllgk', 'kggggggggkgk',
+    '.kGGGGGGGGk.', '..kGk.kGk...', '.kGk..kGk...', 'kGk....kGk..', 'kk......kk..', '............'],
+  anthill: [
+    '............', '.....kk.....', '....kddk....', '...kBddBk...', '..kBBnBBBk..', '..kBnBBBdk..',
+    '.kBBBBnBBdk.', '.kBnBBBBBdk.', 'kBBBBBnBBBdk', 'kkkkkkkkkkkk', '.k.k...k.k..', '............'],
   lock: [
     '....kkkk....', '...khhhhk...', '..khk..khk..', '..kh....hk..', '..kh....hk..', '.kkkkkkkkkk.',
     '.kyyyyyyyyk.', '.kyYYkkYYyk.', '.kyYYkkYYyk.', '.kyYYYYYYyk.', '.kYYYYYYYYk.', '.kkkkkkkkkk.'],

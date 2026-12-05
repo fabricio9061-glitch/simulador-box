@@ -18,7 +18,7 @@ export const TASKS = {
   logger: { name: 'Leñador', nameF: 'Leñadora', jobs: ['Chop', 'Uproot'] },
   miner: { name: 'Minero', nameF: 'Minera', jobs: ['Mine', 'MineIron', 'MineGold', 'MineObsidian'] },
   fisher: { name: 'Pescador', nameF: 'Pescadora', jobs: ['FishShore', 'FishBoat'] },
-  gatherer: { name: 'Recolector', nameF: 'Recolectora', jobs: ['Forage', 'HuntGame'] },
+  gatherer: { name: 'Recolector', nameF: 'Recolectora', jobs: ['Forage', 'HuntGame', 'Honey'] },
   crafter: { name: 'Artesano', nameF: 'Artesana', jobs: ['Craft'] },
 };
 export const taskName = (w, e) => { const t = TASKS[w.get(e, 'Brain')?.task]; return t ? (w.get(e, 'Sex').sex === 'F' ? t.nameF : t.name) : null; };
@@ -81,7 +81,7 @@ export function tasksSystem(w, grid, v, tick) {
 }
 
 // En la IA: lo de su tarea pesa más, lo demás menos; si en su tarea no hay nada para hacer, ayuda en lo que haya.
-const FOOD_JOBS = new Set(['Forage', 'HuntGame', 'FishShore', 'FishBoat', 'Farm']);
+const FOOD_JOBS = new Set(['Forage', 'HuntGame', 'FishShore', 'FishBoat', 'Farm', 'Honey']);
 export function applyTask(o, task, lowFood = false) {
   const t = TASKS[task];
   if (lowFood === 2 && !(t?.jobs ?? []).some(k => FOOD_JOBS.has(k))) {   // hambre: constructores, leñadores y demás dejan lo suyo y salen a juntar

@@ -34,6 +34,11 @@ export const TOOLS = [
   { id: 'goat',  label: 'Cabra',    color: '#e8e2d6', cat: 'life', spawn: 'goat' },
   { id: 'boar',  label: 'Jabalí',   color: '#5a4434', cat: 'life', spawn: 'boar' },
   { id: 'human', label: 'Aldeano',  color: '#c0504d', cat: 'life', spawn: 'human' },
+  { id: 'flowers', label: 'Flores', color: '#e070b8', cat: 'life', bug: 'flowers' },
+  { id: 'hive', label: 'Panal', color: '#d9a03a', cat: 'life', bug: 'hive' },
+  { id: 'butterfly', label: 'Mariposas', color: '#f08a24', cat: 'life', bug: 'butterfly' },
+  { id: 'hopper', label: 'Saltamontes', color: '#6aa83a', cat: 'life', bug: 'hopper' },
+  { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', bug: 'anthill' },
 ];
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -63,10 +68,15 @@ const TIPS = {
   rabbit: 'Conejos: se reproducen rápido', fox: 'Zorros: cazan conejos y gallinas', bear: 'Osos: fuertes, hibernan en invierno', human: 'Aldeano: se suma a la aldea',
   deer: 'Ciervos: andan en manada por el bosque y huyen rápido; los cazan lobos, osos y aldeanos', goat: 'Cabras: trepan colinas y montañas; se doman y dan leche',
   boar: 'Jabalíes: hozan en el bosque y comen bayas; las crías tienen rayas',
+  flowers: 'Flores silvestres: florecen según la estación y dan néctar a las abejas y las mariposas, que las polinizan',
+  hive: 'Panal en un árbol de hoja: sus abejas juntan néctar y hacen miel. Los osos la roban y los aldeanos la cosechan',
+  butterfly: 'Mariposas: revolotean de flor en flor tomando néctar',
+  hopper: 'Saltamontes: comen pasto y saltan si alguien se acerca. Las gallinas se los comen',
+  anthill: 'Hormiguero: las hormigas hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican',
 };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { terrain: 'raise', build: 'fence', life: null, view: 'view' };
-const TAB_TITLE = { terrain: 'Terreno: moldear el mundo', build: 'Construir: granjas, chozas, cercas, muros y más', life: 'Vida: animales salvajes, ganado y aldeanos', view: 'Ver: mapa y leyenda' };
+const TAB_TITLE = { terrain: 'Terreno: moldear el mundo', build: 'Construir: granjas, chozas, cercas, muros y más', life: 'Vida: animales, aldeanos, flores e insectos', view: 'Ver: mapa y leyenda' };
 
 // Barra inferior con pestañas: control (mover, pausa, velocidad) a la izquierda y fichas de la pestaña abierta.
 // ui = { onPick(tool), icons, brushValue(), onBrush(v), speeds, speed, onSpeed(s), viewButtons }
