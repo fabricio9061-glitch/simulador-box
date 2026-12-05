@@ -78,6 +78,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 /* ficha del seleccionado */
 .panel{left:14px;top:76px;width:290px;padding:14px 16px}
 .panel p{margin:6px 0 0;color:var(--mute)}
+.pclose{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--mute);font:500 20px/1 Inter,sans-serif;cursor:pointer;touch-action:manipulation}.pclose:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+.panel>h2{padding-right:30px}
 .panel .act{color:#f2c94c;font-family:var(--px);margin:2px 0 8px}
 .panel .why{color:#c9b3f0;font-size:12px;margin:2px 0 6px}
 .swatch{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
@@ -164,6 +166,67 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .radial .opt{position:absolute;width:76px;margin:-24px 0 0 -38px;flex-direction:column;gap:2px;padding:6px 4px;font-size:12px;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);animation:pop 140ms ease-out both}
 .radial .opt kbd{font:500 10px Inter,sans-serif;color:var(--mute)}
 @keyframes pop{from{opacity:0;transform:scale(.6)}}
+/* ---- Celulares ---- */
+body{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+input,select{-webkit-user-select:auto;user-select:auto}
+button,select,input{touch-action:manipulation}
+@supports (height:100dvh){body{height:100dvh}}
+/* Táctil: no hay "pasar el mouse", así que la ficha de la casilla aparece al tocar y se esconde sola. */
+@media (pointer:coarse){
+  .tip{opacity:0;transition:opacity 250ms}
+  .tip.on{opacity:1}
+  .zoom{display:none!important}                                   /* se acerca con dos dedos; Ver todo y Aldea están en la pestaña Ver */
+  .btn{min-height:40px}.btn.icon{min-width:40px}
+  select{font-size:16px}
+}
+/* Pantalla chica (celular en vertical u horizontal): barras más finas y una sola fila de fichas. */
+@media (max-width:700px),(max-height:520px){
+  .top{left:max(8px,env(safe-area-inset-left,0px));top:max(8px,env(safe-area-inset-top,0px));gap:4px;padding:3px 3px 3px 10px}
+  h1{display:none}
+  #clock{font-size:13px;min-width:0;line-height:1.15}
+  #sumBtn{padding:6px 8px;font-size:13px}
+  .pop{right:max(8px,env(safe-area-inset-right,0px));top:max(8px,env(safe-area-inset-top,0px));padding:3px 4px 3px 8px}
+  .count{font-size:15px;margin-right:6px;gap:4px}.count .lbl{display:none}
+  .toast{top:58px;max-width:calc(100% - 16px);font-size:13px;padding:7px 12px}
+  .invite{right:8px;top:58px;max-width:calc(100% - 16px)}
+  .zoom{right:max(8px,env(safe-area-inset-right,0px));bottom:8px}
+  .tip{left:8px;bottom:44px;max-width:calc(100% - 16px);padding:7px 10px;font-size:12px}
+  .tip strong{font-size:14px}
+  .toolbar{padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+  .tabs{top:-35px;left:max(8px,env(safe-area-inset-left,0px))}
+  .tab{font-size:13px;padding:4px 10px 6px;gap:5px}
+  .tab img{width:20px;height:20px}
+  .banner{top:-110px;font-size:18px}
+  .body{padding-top:6px;gap:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .body::-webkit-scrollbar{display:none}
+  .blk{padding:4px;gap:4px}
+  .tiles,.stack{grid-template-rows:50px;gap:4px}
+  .stack{grid-auto-flow:column}
+  .tile{width:56px;height:50px;font-size:11px;gap:2px}
+  .tile img{width:24px;height:24px}
+  .tile.big{width:60px;height:50px}
+  .tile.big img{width:26px;height:26px}
+  .extra .slider{width:120px}
+  .extra .legend{grid-template-columns:none;grid-auto-flow:column;grid-template-rows:repeat(3,auto);font-size:11px;gap:1px 10px}
+  .radial .opt{width:70px;margin:-24px 0 0 -35px;font-size:11px}
+  .world,.summary,.panel{z-index:3}
+}
+/* Vertical: el reloj y los botones arriba, el censo debajo; las fichas abiertas como hojas que suben desde abajo. */
+@media (max-width:700px) and (min-height:521px){
+  .pop{left:max(8px,env(safe-area-inset-left,0px));right:auto;top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px)}
+  .toast,.invite{top:110px}
+  .world,.summary{left:8px;right:8px;width:auto;top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);max-height:calc(100% - 104px)}
+
+  .panel,.panel.person{left:8px;right:8px;width:auto;top:auto;bottom:44px;max-height:52%;overflow:auto;z-index:3}
+}
+/* Horizontal: poca altura, así que las fichas van en columnas a los costados. */
+@media (max-height:520px){
+  .world,.summary{top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);bottom:8px;max-height:none;width:min(320px,48%);right:max(8px,env(safe-area-inset-right,0px))}
+
+  .panel,.panel.person{left:max(8px,env(safe-area-inset-left,0px));top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);bottom:44px;width:min(330px,48%);overflow:auto}
+  .zoom{flex-direction:row;bottom:8px}
+  .toast{top:56px}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ---- Modo Dios ---- */
@@ -255,6 +318,6 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
   <div class="tooltip" id="tooltip" hidden></div>
 </main>
 <footer class="toolbar" id="toolbar" aria-label="Herramientas"></footer>
-<script type="module" src="src/main.js?v=76"></script>
+<script type="module" src="src/main.js?v=77"></script>
 </body>
 </html>

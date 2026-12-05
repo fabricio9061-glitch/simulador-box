@@ -92,7 +92,7 @@ function regenerate() {
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
   seenLog = null;
-  if (params.start === 'god') setTimeout(() => toast('Un mundo salvaje, sin humanos. En Vida → Aldeano, hacé clic en el mapa para crear al primero', 7000), 600);
+  if (params.start === 'god') setTimeout(() => toast(`Un mundo salvaje, sin humanos. En Vida → Aldeano, ${matchMedia('(pointer:coarse)').matches ? 'tocá' : 'hacé clic en'} el mapa para crear al primero`, 7000), 600);
   else if (params.start !== 'village') setTimeout(() => toast('Desde cero: una pareja y un campamento. Trazá chozas y una granja; solo nacen hijos si sobra una cama, y en Vida → Aldeano sumás gente', 7000), 600);
   tools?.refresh(); tools?.hideCats(params.start === 'god' ? ['build'] : []);
   populate();
@@ -493,7 +493,7 @@ function personPanel(el, e) {
     mood?.break ? `<span class="tag red">☠ Crisis: ${BREAKS[mood.break.kind].name}</span>` : ''].join('');
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
   const army = sol ? `<p>${sol.weapon ? WEAPONS[sol.weapon].name : 'Sin arma'} · ataque ${attackOf(sol)} · experiencia ${sol.xp} · ${sol.kills} lobos</p>` : '';
-  el.innerHTML = `<div class="who"><img class="portrait" src="${portraitOf(e)}" alt=""><div><h2>${displayName(world, e)}</h2>
+  el.innerHTML = CLOSE_BTN + `<div class="who"><img class="portrait" src="${portraitOf(e)}" alt=""><div><h2>${displayName(world, e)}</h2>
       <p>${who} · ${Math.floor(a.ticks / TICKS_PER_DAY)} días · generación ${fam.generation}</p></div></div>
     <div class="tags">${tags}</div>
     <p class="act">${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}</p>
@@ -507,6 +507,7 @@ function personPanel(el, e) {
 }
 // Panel del animal seleccionado.
 const bar = (v, color) => `<span class="meter"><i style="width:${Math.round(v * 100)}%;background:${color}"></i></span>`;
+const CLOSE_BTN = '<button class="pclose" data-close aria-label="Cerrar ficha" title="Cerrar (Esc)">×</button>';
 function showPanel() {
   const el = $('panel');
   if (selected == null || !world.has(selected, 'Position')) { el.hidden = true; selected = null; return; }
@@ -515,7 +516,7 @@ function showPanel() {
     el.hidden = false;
     if (st.kind === 'storage' || st.kind === 'camp') {
       const inv = world.get(selected, 'Inventory');
-      el.innerHTML = `<h2>${st.name}</h2><p class="act">${countOf(inv, 'berries')} bayas · ${countOf(inv, 'wheat')} trigo · ${countOf(inv, 'milk')} leche · ${countOf(inv, 'meat')} carne</p><p>${countOf(inv, 'seeds')} semillas · ${countOf(inv, 'wood')} madera · ${countOf(inv, 'stone')} piedra · ${countOf(inv, 'hide')} cuero · ${countOf(inv, 'bones')} huesos</p><p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>`;
+      el.innerHTML = CLOSE_BTN + `<h2>${st.name}</h2><p class="act">${countOf(inv, 'berries')} bayas · ${countOf(inv, 'wheat')} trigo · ${countOf(inv, 'milk')} leche · ${countOf(inv, 'meat')} carne</p><p>${countOf(inv, 'seeds')} semillas · ${countOf(inv, 'wood')} madera · ${countOf(inv, 'stone')} piedra · ${countOf(inv, 'hide')} cuero · ${countOf(inv, 'bones')} huesos</p><p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>`;
     }
     else if (st.kind !== 'hut') {                                 // cuartel, molino, herrería
       const what = { barracks: 'Los soldados entrenan aquí y se hacen sus lanzas.', mill: 'Muele 3 de trigo y hace 2 panes: la comida que más llena.',
@@ -524,18 +525,18 @@ function showPanel() {
         memorial: `Aquí cayó ${st.of}, atacado por ${killedBy(st.cause)} el día ${st.day}. Su familia viene a llorarlo.`,
         pile: 'Los aldeanos dejan aquí lo que juntan si les queda más cerca que el almacén. Cuenta como parte del almacén. Se quita con Borrar.',
         dock: `Aquí se arman balsas (6 de madera) y botes de pesca (12 de madera y 2 de lana). ${boatsText()}` }[st.kind] ?? '';
-      el.innerHTML = `<h2>${st.name}</h2><p>${what}</p>`;
+      el.innerHTML = CLOSE_BTN + `<h2>${st.name}</h2><p>${what}</p>`;
     }
     else {
       const up = st.upgrade, lv = up && LEVELS[up.to];
       const upLine = up ? `<p class="act">Mejorando a ${lv.name.toLowerCase()} · ${Object.entries(lv.cost).map(([k, n]) => `${up.have[k] ?? 0}/${n} ${ITEM_NAMES[k]}`).join(', ')} · obra ${Math.round(up.work / lv.ticks * 100)}%</p>` : '';
-      el.innerHTML = `<h2>${st.name}</h2>${upLine}<p class="act">Nivel ${st.level ?? 1} · ${st.owners.length} habitantes · ${st.beds} camas de adulto</p><p>${st.owners.map(o => displayName(world, o)).join(', ') || 'Vacía'}</p>`;
+      el.innerHTML = CLOSE_BTN + `<h2>${st.name}</h2>${upLine}<p class="act">Nivel ${st.level ?? 1} · ${st.owners.length} habitantes · ${st.beds} camas de adulto</p><p>${st.owners.map(o => displayName(world, o)).join(', ') || 'Vacía'}</p>`;
     }
     return;
   }
   const e = selected, sp = SPECIES[world.get(e, 'Species').id], carcass = world.get(e, 'Carcass');
   el.hidden = false;
-  if (carcass) { el.innerHTML = `<h2>Cadáver de ${world.has(e, 'Person') ? displayName(world, e) : displayName(world, e).toLowerCase()}</h2><p>Causa: ${carcass.cause}. Carne: ${Math.round(carcass.meat)}</p>`; return; }
+  if (carcass) { el.innerHTML = CLOSE_BTN + `<h2>Cadáver de ${world.has(e, 'Person') ? displayName(world, e) : displayName(world, e).toLowerCase()}</h2><p>Causa: ${carcass.cause}. Carne: ${Math.round(carcass.meat)}</p>`; return; }
   el.classList.toggle('person', world.has(e, 'Person'));
   if (world.has(e, 'Person')) { personPanel(el, e); return; }
   const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), g = world.get(e, 'Genes'), a = world.get(e, 'Age');
@@ -549,7 +550,7 @@ function showPanel() {
   const ranchLine = ls ? `<p class="act">${ls.led ? 'Domada · camino al corral' : 'Ganado de la aldea'}${product}</p>` : '';
   const person = world.has(e, 'Person'), who = person ? (world.get(e, 'Sex').sex === 'M' ? (stage === 'cría' ? 'Niño' : 'Hombre') : (stage === 'cría' ? 'Niña' : 'Mujer')) : sex;
   const famLine = person ? familyText(e) : '';
-  el.innerHTML = `<h2>${displayName(world, e)} · ${who}</h2>${pregLine}${ranchLine}${famLine}
+  el.innerHTML = CLOSE_BTN + `<h2>${displayName(world, e)} · ${who}</h2>${pregLine}${ranchLine}${famLine}
     <p class="act">${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}</p>
     <dl><dt>Salud</dt><dd>${bar(h.hp / h.max, '#e05d5d')}</dd>
     <dt>Hambre</dt><dd>${bar(n.hunger, '#f2c94c')}</dd>
@@ -574,11 +575,37 @@ function frame(now) {
 
 // ---- entrada ----
 let dragging = false, lastPt = null, moved = 0, lastTile = null;
+// Táctil: dos dedos acercan y mueven el mapa (pellizco); mantener apretado abre el menú rápido; tocar muestra la casilla.
+const touchPts = new Map();
+let pinch = null, pressTimer = 0, tipTimer = 0, swallowClick = false;
+// Al soltar el dedo tras mantener apretado, el navegador manda un clic que caería sobre una opción del menú recién abierto.
+window.addEventListener('click', e => { if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
+window.addEventListener('pointerdown', () => { swallowClick = false; }, true);
+const pinchOf = () => { const [a, b] = [...touchPts.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; };
+// Safari en iPhone: que el pellizco mueva el mapa del juego y no agrande la página entera.
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+stage.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+function flashInfo() { $('info').classList.add('on'); clearTimeout(tipTimer); tipTimer = setTimeout(() => $('info').classList.remove('on'), 3500); }
 stage.addEventListener('pointerdown', e => {
   if (e.button === 2) return;                                       // clic derecho: menú radial
+  if (e.pointerType !== 'mouse') {
+    touchPts.set(e.pointerId, [e.offsetX, e.offsetY]);
+    if (touchPts.size >= 2) {                                       // segundo dedo: deja de pintar y pasa a pellizco
+      clearTimeout(pressTimer); dragging = false;
+      if (touchPts.size === 2) { stage.setPointerCapture(e.pointerId); pinch = pinchOf(); }
+      return;
+    }
+  }
   radial.close();
   stage.setPointerCapture(e.pointerId);
   dragging = true; moved = 0; lastPt = [e.offsetX, e.offsetY];
+  if (e.pointerType !== 'mouse') {
+    showInfo(e.offsetX, e.offsetY);
+    if (tool.id === 'move') {
+      const [sx, sy] = lastPt;
+      pressTimer = setTimeout(() => { if (dragging && moved < 10) { dragging = false; swallowClick = true; radial.open(sx, sy, entityAt(sx, sy)); } }, 550);
+    }
+  }
   if (tool.brush) paintAt(e.offsetX, e.offsetY);
   if (tool.zone) zoneAt(e.offsetX, e.offsetY);
   if (tool.build || tool.erase) { lastTile = null; buildAt(e.offsetX, e.offsetY); }
@@ -600,7 +627,26 @@ function godAt(sx, sy) {
   }
 }
 stage.addEventListener('pointermove', e => {
-  const [tx, ty] = tileAt(e.offsetX, e.offsetY);
+  if (touchPts.has(e.pointerId)) {
+    touchPts.set(e.pointerId, [e.offsetX, e.offsetY]);
+    if (pinch && touchPts.size === 2) {
+      const p = pinchOf();
+      cam.pan(p.c[0] - pinch.c[0], p.c[1] - pinch.c[1]); cam.zoomAt(p.d / pinch.d, ...p.c);
+      pinch = p; return;
+    }
+  }
+  if (e.pointerType === 'mouse' || dragging) showInfo(e.offsetX, e.offsetY);
+  if (!dragging) return;
+  moved += Math.abs(e.offsetX - lastPt[0]) + Math.abs(e.offsetY - lastPt[1]);
+  if (tool.brush) paintAt(e.offsetX, e.offsetY);
+  else if (tool.zone) zoneAt(e.offsetX, e.offsetY);
+  else if (tool.build || tool.erase) buildAt(e.offsetX, e.offsetY);
+  else if (!tool.spawn) cam.pan(e.offsetX - lastPt[0], e.offsetY - lastPt[1]);
+  lastPt = [e.offsetX, e.offsetY];
+});
+// Texto de la casilla bajo el puntero (bioma, altura, lago, volcán, granja, obra...).
+function showInfo(sx, sy) {
+  const [tx, ty] = tileAt(sx, sy);
   if (tx >= 0 && ty >= 0 && tx < map.W && ty < map.H) {
     const i = ty * map.W + tx, h = Math.round((map.elev[i] - params.sea) / (1 - params.sea) * 3200);
     const grass = grid.grassMax(i) > 0 ? ` · pasto ${Math.round(grid.grass[i] / grid.grassMax(i) * 100)}%` : '';
@@ -619,20 +665,21 @@ stage.addEventListener('pointermove', e => {
         `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable · ${lk.fish > 0 ? `${Math.floor(lk.fish)} peces` : 'sin peces'}`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}`;
     } else
     $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${volcText}${farm}${build}${pen}`;
+    flashInfo();
   }
-  if (!dragging) return;
-  moved += Math.abs(e.offsetX - lastPt[0]) + Math.abs(e.offsetY - lastPt[1]);
-  if (tool.brush) paintAt(e.offsetX, e.offsetY);
-  else if (tool.zone) zoneAt(e.offsetX, e.offsetY);
-  else if (tool.build || tool.erase) buildAt(e.offsetX, e.offsetY);
-  else if (!tool.spawn) cam.pan(e.offsetX - lastPt[0], e.offsetY - lastPt[1]);
-  lastPt = [e.offsetX, e.offsetY];
-});
+}
+function endTouch(e) {
+  clearTimeout(pressTimer);
+  if (!touchPts.delete(e.pointerId)) return false;
+  if (pinch) { if (touchPts.size < 2) pinch = null; return true; }   // fin de un pellizco: no selecciona
+  return false;
+}
 stage.addEventListener('pointerup', e => {
-  if (dragging && tool.id === 'move' && moved < 5) selectAt(e.offsetX, e.offsetY);   // clic sin arrastrar = seleccionar
+  const wasPinch = endTouch(e);
+  if (!wasPinch && dragging && tool.id === 'move' && moved < (e.pointerType === 'mouse' ? 5 : 12)) selectAt(e.offsetX, e.offsetY);   // clic sin arrastrar = seleccionar
   dragging = false;
 });
-stage.addEventListener('pointercancel', () => { dragging = false; });
+stage.addEventListener('pointercancel', e => { endTouch(e); dragging = false; });
 stage.addEventListener('wheel', e => { if (e.target.closest('.summary, .world')) return; e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
 function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, brushSize, tool.brush); terrainDirty = true; }
 // Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
@@ -748,6 +795,7 @@ function focusVillage() {
 }
 $('zhome').onclick = focusVillage;
 $('panel').addEventListener('pointerdown', ev => {                 // elegir a un pariente desde el árbol familiar
+  if (ev.target.closest('[data-close]')) { selected = null; showPanel(); return; }
   const b = ev.target.closest('[data-id]');
   if (b && world.has(+b.dataset.id, 'Position')) { selected = +b.dataset.id; showPanel(); }
 });
@@ -893,5 +941,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 76;
+export const VERSION = 77;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
+if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
+  $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
