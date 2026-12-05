@@ -7,8 +7,11 @@ import { hearthSystem } from './world/winter.js';
 import { dangerSystem } from './world/danger.js';
 import { World } from './core/ecs.js';
 import { weatherSystem, snowCover, SEASONS, seasonIndex } from './world/seasons.js';
-import { snowLayer, drawWeather, drawNightLights, drawBurnt, drawFires, drawDangers } from './render/weather.js';
+import { snowLayer, drawWeather, drawNightLights, drawDangers } from './render/weather.js';
+import { drawBurnt, drawFires } from './render/fire.js';
 import { fireSystem } from './world/fire.js';
+import { clearCone, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
+import { drawVolcanoes, drawLava, drawCraters } from './render/volcano.js';
 import { wildlifeSystem } from './world/wildlife.js';
 import { initOres, ORE_NAME } from './world/ores.js';
 import { lakeSystem, lakeAt, lakeState } from './world/lakes.js';
@@ -84,7 +87,7 @@ function regenerate() {
   treesDrawn = -1;
   map = generateTerrain(params); setFauna();
   renderer.render(map, params.sea);
-  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); rng = makeRng(params.seed * 7919 + 1);
+  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
@@ -215,7 +218,7 @@ function checkNews() {                                     // aviso cuando pasa 
 }
 // Crónica de los reinos: los hechos grandes de todas las aldeas (guerras, paces, alianzas, colonias, líderes, incendios),
 // guardados para siempre (hasta 200) en la aldea del jugador.
-const EPIC = /guerra|paz|alianza|colonia|líder|lider|incendio|rayo|ayuntamiento|muralla|empalizada|murió|puerto|barco de carga/i, NOISE = /mandó|ordenó|saquearon|zarpó|salió en caravana/;
+const EPIC = /volc|erupción|lava|guerra|paz|alianza|colonia|líder|lider|incendio|rayo|ayuntamiento|muralla|empalizada|murió|puerto|barco de carga/i, NOISE = /mandó|ordenó|saquearon|zarpó|salió en caravana/;
 function chronicleSystem() {
   const out = (village.chronicle ??= []);
   for (const v of allVillages(village)) for (const n of v.log ?? []) {
@@ -271,7 +274,10 @@ function simulate() {
   if (fire?.struck != null) note('¡Un rayo prendió fuego el bosque!');
   if (fire?.hearth) note(`¡Una chispa del fogón prendió fuego ${fire.hearth.kind === 'hut' ? 'una choza' : 'un edificio'}!`);
   for (const n of fire?.news ?? []) note(n);
-  if (fire?.destroyed) for (const v of allVillages(village)) {            // casas quemadas: fuera de la lista y sus dueños sin techo
+  const volc = volcanoSystem(grid, rng, tick, world);            // volcanes: retumbos, erupciones y lava
+  for (const n of volc?.news ?? []) note(n);
+  ashSystem(grid, tick);
+  if (fire?.destroyed || volc?.destroyed) for (const v of allVillages(village)) {            // casas quemadas: fuera de la lista y sus dueños sin techo
     v.huts = v.huts.filter(h => world.has(h, 'Structure'));
     for (const e of world.query('Home')) { const h = world.get(e, 'Home'); if (h.hut != null && !world.has(h.hut, 'Structure')) h.hut = null; }
   }
@@ -322,6 +328,8 @@ function villageSystems(tick, towns) {
     workshopSystem(sw, grid, v, tick);
     const spoil = spoilSystem(sw, v, tick);                       // la comida guardada se echa a perder de a poco
     if (spoil) (v.log ??= []).push({ day: clock.day, text: spoil });
+    const evac = evacSystem(sw, grid, v, tick);                    // volcán cerca: evacuar y volver
+    if (evac) (v.log ??= []).push({ day: clock.day, text: evac });
     const coldNews = hearthSystem(sw, grid, v, tick);                // invierno: cada casa quema leña; sin leña hay frío
     if (coldNews) (v.log ??= []).push({ day: clock.day, text: coldNews });
     goalSystem(sw, grid, v, tick);                                // metas del líder, por pasos
@@ -385,6 +393,9 @@ function draw() {
   if (snowy > 0) { ctx.globalAlpha = snowy; ctx.drawImage(snowLayer(map), cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.globalAlpha = 1; }
   if (grid.lakes && cam.z < HD_Z * 0.8) drawLakebeds(ctx, grid, cam, vw, vh, false);   // lagos que bajaron: barro (de cerca lo pinta el terreno)
   drawBurnt(ctx, grid, cam, TILE, vw, vh);
+  drawVolcanoes(ctx, grid, cam, now, vw, vh, clock.darkness());     // conos, roca volcánica y ceniza
+  drawLava(ctx, grid, cam, now, vw, vh);
+  drawCraters(ctx, grid, cam, now, vw, vh, clock.darkness());
   drawOres(ctx, grid, cam, now, vw, vh);
   if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
   if (renderer.trees && cam.z < HD_Z) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
@@ -396,6 +407,7 @@ function draw() {
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
   drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now);
+  if (dark > 0.1) drawLava(ctx, grid, cam, now, vw, vh, dark);       // la lava brilla en la oscuridad
   drawDangers(ctx, grid, cam, TILE, clock.tick);
   drawFires(ctx, grid, cam, TILE, vw, vh, now, dark);                // el fuego brilla aunque sea de noche
   drawTownLabels(vw, vh);
@@ -571,7 +583,22 @@ stage.addEventListener('pointerdown', e => {
   if (tool.zone) zoneAt(e.offsetX, e.offsetY);
   if (tool.build || tool.erase) { lastTile = null; buildAt(e.offsetX, e.offsetY); }
   if (tool.spawn) spawnAt(e.offsetX, e.offsetY);
+  if (tool.god) godAt(e.offsetX, e.offsetY);
 });
+// Modo Dios: levantar un volcán o hacer que el más cercano entre en erupción.
+function godAt(sx, sy) {
+  const [tx, ty] = tileAt(sx, sy);
+  if (tool.god === 'volcano') {
+    const v = addVolcano(grid, map, params.sea, tx, ty);
+    if (!v) { toast('Ahí no entra un volcán: muy cerca del borde o de otro volcán'); return; }
+    terrainDirty = true; burst(tx + 0.5, ty, 'bigsmoke');
+    toast(`Se levantó el ${v.name}: un volcán dormido. Con Erupción lo despertás`, 3500);
+  } else {
+    const v = nearestVolcano(grid, tx, ty, 30);
+    if (!v) { toast('No hay ningún volcán cerca: levantá uno con la herramienta Volcán'); return; }
+    if (!triggerEruption(v, clock.tick)) toast(`El ${v.name} ya está en erupción`);
+  }
+}
 stage.addEventListener('pointermove', e => {
   const [tx, ty] = tileAt(e.offsetX, e.offsetY);
   if (tx >= 0 && ty >= 0 && tx < map.W && ty < map.H) {
@@ -582,13 +609,16 @@ stage.addEventListener('pointermove', e => {
     const pl = grid.plan[i], k = KINDS[pl || grid.built[i]];
     const build = pl ? ` · plano de ${k.name.toLowerCase()} (${ITEM_NAMES[k.item]} ${grid.planHave[i]}/${k.need})` : k ? ` · ${k.name.toLowerCase()}` : '';
     const ore = grid.ore?.[i] ? ` · ${ORE_NAME[grid.ore[i]].toLowerCase()} (${grid.oreLeft[i]} golpes)` : '';
+    const vn = nearestVolcano(grid, tx, ty, CONE_R), VST = { dormant: 'dormido', rumbling: 'retumba', erupting: '¡en erupción!' };
+    const volcText = (vn ? ` · ${vn.name} (${VST[vn.state]})` : '') + (lavaAt(grid, i) ? ' · <b style="color:#ff8c1a">lava ardiente</b>' : grid.basalt?.[i] ? ' · roca volcánica' : '')
+      + (grid.ash?.[i] ? ` · ceniza ${grid.ash[i]}%` : grid.fertile?.[i] ? ' · tierra fértil (ceniza)' : '');
     const lk = lakeAt(grid, i);
     if (lk) {                                                       // lagos: nombre, tipo de agua y nivel
       const st = lakeState(lk), dry = !grid.lakeWet[i];
       $('info').innerHTML = lk.sea ? `<strong>Mar</strong>Agua salada · No potable` :
         `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable · ${lk.fish > 0 ? `${Math.floor(lk.fish)} peces` : 'sin peces'}`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}`;
     } else
-    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${farm}${build}${pen}`;
+    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${volcText}${farm}${build}${pen}`;
   }
   if (!dragging) return;
   moved += Math.abs(e.offsetX - lastPt[0]) + Math.abs(e.offsetY - lastPt[1]);
@@ -858,8 +888,10 @@ function start(saved) {
   syncUI(); resize(); regenerate();
   requestAnimationFrame(t => { last = t; frame(t); });
 }
+// Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
+window.__sb = { get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 73;
+export const VERSION = 74;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }

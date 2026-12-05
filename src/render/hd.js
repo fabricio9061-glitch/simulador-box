@@ -250,32 +250,6 @@ export function campFrame(f) {
   });
 }
 
-// Incendio: no es una fogata (sin leños), son lenguas de fuego irregulares que envuelven la copa del árbol o el techo,
-// con brasas en la base y puntas oscuras de humo. v elige una variante para que las casillas vecinas no se vean iguales.
-export function wildfireFrame(f, v = 0) {
-  return memo(`WF|${f}|${v}`, () => {
-    const c = cv(40, 48), [, R] = painter(c);
-    let seed = (v * 9301 + 49297) % 233280;
-    const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-    const tongues = [];
-    for (let k = 0; k < 7; k++) tongues.push({ x: 6 + rnd() * 28, w: 5 + rnd() * 7, h: 18 + rnd() * 22, ph: rnd() * 4 });
-    const flame = (t, scale, col) => {
-      const h = Math.round(t.h * scale * (0.85 + 0.15 * Math.sin((f + t.ph) * 1.6))), base = 44;
-      for (let j = 0; j < h; j++) {
-        const k = j / h, ww = Math.max(1, Math.round(t.w * scale * (1 - k * k)));
-        const sway = Math.round(Math.sin(f * 1.7 + t.ph + j * 0.35) * 2 * k);
-        R(Math.round(t.x - ww / 2 + sway), base - j, ww, 1, col);
-      }
-    };
-    for (const t of tongues) flame(t, 1, '#a8242e');
-    for (const t of tongues) flame(t, 0.78, '#e8562a');
-    for (const t of tongues) flame(t, 0.55, '#f6a33a');
-    for (const t of tongues) flame(t, 0.3, '#ffe27a');
-    R(4, 43, 32, 3, '#3a1a10'); for (let x = 6; x < 34; x += 3) R(x + (f % 2), 42, 2, 2, (x + f) % 4 ? '#ff7a2a' : '#ffd36b');   // brasas
-    return c;
-  });
-}
-
 // ---- edificios de la aldea (64x64, misma escala que las casas): cuartel, herrería, molino, sanación, almacén ----
 const roofRows = (R, x0, y0, rows, w0, grow, cols, cx = 32) => {
   for (let j = 0; j < rows; j++) { const w = w0 + j * grow; R(cx - w / 2, y0 + j, w, 1, j % 4 === 3 ? cols[1] : cols[0]); }

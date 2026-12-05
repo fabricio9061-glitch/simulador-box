@@ -3,7 +3,6 @@
 import { TILE } from './terrain-render.js';
 import { FIRST_LAND } from '../world/biomes.js';
 import { hash } from '../core/rng.js';
-import { wildfireFrame } from './hd.js';
 import { outlined } from './sprites.js';
 import { burst } from '../core/fx.js';
 
@@ -72,37 +71,6 @@ export function drawNightLights(ctx, w, cam, tilePx, vw, vh, dark, t) {
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
   ctx.restore();
-}
-
-// Suelo quemado: casillas oscuras que se van aclarando con los días.
-export function drawBurnt(ctx, grid, cam, tilePx, vw, vh) {
-  if (!grid.burnt) return;
-  const t = tilePx * cam.z, x0 = Math.max(0, Math.floor(-cam.x / t)), y0 = Math.max(0, Math.floor(-cam.y / t));
-  const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t)), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t));
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const b = grid.burnt[y * grid.w + x];
-    if (!b) continue;
-    ctx.fillStyle = `rgba(34,24,18,${Math.min(0.6, b / 60 * 0.6)})`; ctx.fillRect(cam.x + x * t, cam.y + y * t, t + 0.5, t + 0.5);
-  }
-}
-// Llamas sobre cada árbol que arde, con brasas y humo.
-let lastPuff = 0;
-export function drawFires(ctx, grid, cam, tilePx, vw, vh, now, dark = 0) {
-  const list = grid.fireList;
-  if (!list?.length) return;
-  const t = tilePx * cam.z, puff = now - lastPuff > 120;
-  if (puff) lastPuff = now;
-  for (const i of list) {
-    const x = i % grid.w, y = (i / grid.w) | 0, sx = cam.x + (x + 0.5) * t, sy = cam.y + (y + 0.6) * t;
-    if (sx < -2 * t || sy < -2 * t || sx > vw + 2 * t || sy > vh + 2 * t) continue;
-    const S = t / 16, f = Math.floor((now / 90 + i) % 4), big = grid.blocked[i] && !grid.tree[i];   // casa en llamas: fuego más grande
-    const r = t * 2.2, g = ctx.createRadialGradient(sx, sy - t * 0.6, 0, sx, sy - t * 0.6, r);   // resplandor
-    g.addColorStop(0, `rgba(255,150,50,${0.18 + 0.25 * dark})`); g.addColorStop(1, 'rgba(255,110,30,0)');
-    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(sx - r, sy - t * 0.6 - r, 2 * r, 2 * r); ctx.globalCompositeOperation = 'source-over';
-    const k = big ? 1.9 : 1, img = wildfireFrame(f, i % 5);
-    ctx.globalAlpha = 0.92; ctx.drawImage(img, sx - 20 * S * k, sy + 6 * S - 48 * S * k, 40 * S * k, 48 * S * k); ctx.globalAlpha = 1;
-    if (puff && hash(i, Math.floor(now / 120), 3) < 0.6) burst(x + 0.5, y - 1.2 * k, hash(i, 1, Math.floor(now / 120)) < 0.7 ? 'smoke' : 'ember');   // columna de humo
-  }
 }
 
 // Lugares peligrosos que la aldea recuerda: un círculo rojo tenue con un signo de alerta.

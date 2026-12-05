@@ -1,6 +1,7 @@
 import { fbm } from './noise.js';
 import { hash } from '../core/rng.js';
 import { BIOMES, B, FIRST_LAND, biomeAt } from './biomes.js';
+import { placeVolcanoes } from './volcano.js';
 
 export const SIZES = [[96, 72], [160, 120], [240, 180]];
 
@@ -21,6 +22,7 @@ export function generateTerrain({ seed, sea, shape, size }) {
     moist[y * W + x] = fbm(x * fr * 1.3 + 50, y * fr * 1.3, seed + 999, 4);
   }
   const map = { W, H, seed, elev, moist, bio, stats: null };
+  placeVolcanoes(map, sea);                                            // volcanes: raros, en lo alto
   carveLakes(map, sea);
   classify(map, sea);
   return map;
@@ -71,6 +73,7 @@ export function carveLakes(map, sea) {
     if (h < 0.08 || h > 0.42) continue;                              // ni playa ni montaña
     const big = placed.length % 3 !== 2, r = big ? 2.6 + R(t, 3) * 2.6 : 1.4 + R(t, 4) * 0.8;
     if (!coastFar(x, y, r + 5) || placed.some(([px, py]) => Math.hypot(px - x, py - y) < 16)) continue;
+    if ((map.volcanoes ?? []).some(v => Math.hypot(v.x - x, v.y - y) < r * 2 + 11)) continue;   // al pie del volcán no hay lagos
     placed.push([x, y]);
     const ph = R(t, 5) * 6.28, ph2 = R(t, 6) * 6.28, sx = 1 + (R(t, 7) - 0.5) * 0.6;
     for (let dy = -Math.ceil(r * 2); dy <= Math.ceil(r * 2); dy++) for (let dx = -Math.ceil(r * 2); dx <= Math.ceil(r * 2); dx++) {

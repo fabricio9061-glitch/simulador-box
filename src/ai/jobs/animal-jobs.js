@@ -7,7 +7,7 @@ import { canBreed, conceive, rest } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
-import { fireNear } from '../../world/fire.js';
+import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { noteDanger } from '../../world/danger.js';
 import { floatText } from '../../core/fx.js';
 import { waterFor } from '../utility.js';

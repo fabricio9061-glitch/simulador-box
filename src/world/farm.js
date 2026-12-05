@@ -1,6 +1,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { growMul } from './seasons.js';
 import { B } from './biomes.js';
+import { ashMul } from './volcano.js';
 
 // Estados de una casilla de granja.
 export const FARM = { NONE: 0, ZONED: 1, TILLED: 2, SOWN: 3, RIPE: 4 };
@@ -45,7 +46,7 @@ export function farmSystem(grid, tick) {
       grid.farm[i] = FARM.NONE; grid.farmList.splice(k, 1); continue;
     }
     if (grid.farm[i] === FARM.SOWN) {
-      grid.growth[i] += step * (GROW_SPEED[grid.map.bio[i]] ?? 1);
+      grid.growth[i] += step * (GROW_SPEED[grid.map.bio[i]] ?? 1) * ashMul(grid, i);   // ceniza: casi no crece; después, tierra fértil
       if (grid.growth[i] >= 1) { grid.farm[i] = FARM.RIPE; grid.growth[i] = 0; }
     } else if (grid.farm[i] === FARM.RIPE) {
       grid.growth[i] += 20 / TICKS_PER_DAY;

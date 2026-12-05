@@ -24,7 +24,7 @@ export const KINDS = {
   [BUILD.GRANARY]: { name: 'Granero', art: 'un', item: 'wood', need: 14, ticks: 380 },
   [BUILD.ROAD]: { name: 'Camino de piedra', art: 'un', item: 'stone', need: 1, ticks: 25 },
 };
-export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado', iron: 'hierro', gold: 'oro' };
+export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana' };
 
 // Recursos naturales: madera en bosques, piedra en colinas y montañas. Se agotan unos días tras usarlos.
 export const RESOURCES = {
@@ -32,6 +32,7 @@ export const RESOURCES = {
   stone: { biomes: [B.hills, B.mountain], ore: 1, amount: 2, ticks: 70, regrowDays: 4, label: 'Picando piedra' },
   iron: { biomes: [], ore: 2, amount: 2, ticks: 100, regrowDays: 0, label: 'Picando hierro' },
   gold: { biomes: [], ore: 3, amount: 1, ticks: 120, regrowDays: 0, label: 'Buscando oro' },
+  obsidian: { biomes: [], ore: 4, amount: 1, ticks: 90, regrowDays: 0, label: 'Picando obsidiana' },
 };
 
 export function initBuild(grid) {

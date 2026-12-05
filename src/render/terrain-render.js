@@ -24,6 +24,8 @@ export const LEAVES = {
   palm: { L: [111, 196, 84], c: [79, 158, 53], d: [52, 112, 40] },
   bare: { L: [226, 232, 240], c: [128, 106, 86], d: [94, 76, 60] },          // invierno: ramas peladas con escarcha
   snowpine: { L: [240, 244, 250], c: [47, 107, 58], d: [31, 77, 43] },      // invierno: pino con nieve
+  scorch: { L: [176, 104, 44], c: [110, 64, 34], d: [64, 40, 28] },         // árbol que arde: hojas tostadas
+  char: { L: [84, 70, 62], c: [52, 42, 38], d: [30, 25, 24] },              // árbol que arde: casi carbón
 };
 const BARK = { t: [107, 74, 42], w: [232, 228, 218], k: [58, 53, 48], o: [24, 32, 24] };
 // Agua de lo profundo a la orilla: #132c58 #1e4a8a #347cbe #56b0d6
