@@ -8,7 +8,7 @@ import { teachSystem, skillsText } from './world/skills.js';
 import { hearthSystem } from './world/winter.js';
 import { dangerSystem } from './world/danger.js';
 import { World } from './core/ecs.js';
-import { weatherSystem, snowCover, SEASONS, seasonIndex } from './world/seasons.js';
+import { weatherSystem, snowCover, SEASONS, seasonIndex, growMul } from './world/seasons.js';
 import { snowLayer, drawWeather, drawNightLights, drawDangers } from './render/weather.js';
 import { drawBurnt, drawFires } from './render/fire.js';
 import { fireSystem } from './world/fire.js';
@@ -41,7 +41,7 @@ import { needsSystem } from './systems/needs.js';
 import { agingSystem } from './systems/aging.js';
 import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
-import { farmSystem, zoneFarm, FARM, expandFarms } from './world/farm.js';
+import { farmSystem, zoneFarm, FARM, expandFarms, GROW_DAYS, ROT_DAYS } from './world/farm.js';
 import { treeSystem, plantTrees } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
@@ -524,49 +524,77 @@ function familyTree(e) {
     <div class="gen me">${chip(e, 'self')}${f.partner != null ? `<span class="heart">♥</span>${chip(f.partner)}` : ''}</div>
     ${kids ? `<div class="gen"><span class="lbl">Hijos</span>${kids}</div>` : ''}</div>`;
 }
+// Ficha del seleccionado: un encabezado siempre a la vista (retrato, nombre, qué hace y barras chicas) y el detalle,
+// que en el celular queda plegado para no tapar el mapa y se abre con «Más» (se recuerda la elección).
+let panelOpen = false;
+try { panelOpen = localStorage.getItem('simuladorbox.panelOpen') === '1'; } catch {}
+const CLOSE_BTN = '<button class="pclose" data-close aria-label="Cerrar ficha" title="Cerrar (Esc)">×</button>';
+const MORE_BTN = () => `<button class="pmore" data-more aria-expanded="${panelOpen}">${panelOpen ? 'Menos ▴' : 'Más ▾'}</button>`;
+const bar = (v, color) => `<span class="meter"><i style="width:${Math.round(v * 100)}%;background:${color}"></i></span>`;
 const stat = (label, v, color) => `<div class="stat"><span>${label}</span>${bar(v, color)}<b>${Math.round(v * 100)}%</b></div>`;
+const mini = list => `<div class="mini">${list.map(([l, v, c]) => `<span><i>${l}</i><b><u style="width:${Math.round(Math.max(0, Math.min(1, v)) * 100)}%;background:${c}"></u></b></span>`).join('')}</div>`;
+function setPanel(el, { img, title, sub, head = '', act, minis, body, wide = false }) {
+  el.hidden = false;
+  el.classList.toggle('person', wide);
+  el.classList.toggle('open', panelOpen);
+  el.classList.toggle('has-more', !!body);
+  const html = CLOSE_BTN + (body ? MORE_BTN() : '')
+    + `<div class="ph">${img ? `<img class="pic" src="${img}" alt="">` : ''}<div class="pt"><h2>${title}</h2>${sub ? `<p class="psub">${sub}</p>` : ''}</div></div>`
+    + head + (act ? `<p class="act">${act}</p>` : '') + (minis ? mini(minis) : '') + (body ? `<div class="pd">${body}</div>` : '');
+  if (el._html !== html) { el._html = html; el.innerHTML = html; }   // sin cambios no se toca: el dedo puede desplazar la ficha tranquilo
+}
+// Retrato chico de un animal (su propio arte, recortado), por especie, sexo y color.
+const animalPics = new Map();
+function animalPic(e) {
+  const id = world.get(e, 'Species').id, sex = world.get(e, 'Sex')?.sex ?? 'F', g = world.get(e, 'Genes') ?? {}, key = `${id}|${sex}|${g.color}`;
+  if (!animalPics.has(key)) { try { animalPics.set(key, icon(id, sex, { color: g.color ?? SPECIES[id].colors?.[0] ?? '#a08060' })); } catch { animalPics.set(key, icons[id] ?? null); } }
+  return animalPics.get(key);
+}
 function personPanel(el, e) {
   const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), a = world.get(e, 'Age'), fam = world.get(e, 'Family');
   const young = lifeStage(world, e) === 'young', male = world.get(e, 'Sex').sex === 'M';
   const who = male ? (young ? 'Niño' : 'Hombre') : (young ? 'Niña' : 'Mujer'), sol = world.get(e, 'Soldier'), g = world.get(e, 'Grief'), mood = world.get(e, 'Mood');
   const tags = [world.has(e, 'Leader') ? '<span class="tag gold">👑 Líder</span>' : '', sol ? `<span class="tag">⚔ ${rankOf(sol)}</span>` : '',
-    `<span class="tag">${temperLabel(world, e)}</span>`, world.has(e, 'Pregnancy') ? '<span class="tag pink">Embarazada</span>' : '',
+    world.has(e, 'Pregnancy') ? '<span class="tag pink">Embarazada</span>' : '',
     world.has(e, 'Healer') ? '<span class="tag green">⚕ Sanador' + (male ? '' : 'a') + '</span>' : '',
     world.has(e, 'Sick') ? `<span class="tag red">Enfermo: ${sickLabel(world.get(e, 'Sick'))}${world.get(e, 'Sick').treatedUntil > clock.tick ? ' · tratado' : ''}</span>` : '', g ? `<span class="tag blue">De duelo por ${g.of}</span>` : '',
     mood?.break ? `<span class="tag red">☠ Crisis: ${BREAKS[mood.break.kind].name}</span>` : ''].join('');
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
   const army = sol ? `<p>${sol.weapon ? WEAPONS[sol.weapon].name : 'Sin arma'} · ataque ${attackOf(sol)} · experiencia ${sol.xp} · ${sol.kills} lobos</p>` : '';
-  el.innerHTML = CLOSE_BTN + `<div class="who"><img class="portrait" src="${portraitOf(e)}" alt=""><div><h2>${displayName(world, e)}</h2>
-      <p>${who} · ${Math.floor(a.ticks / TICKS_PER_DAY)} días · generación ${fam.generation}</p></div></div>
-    <div class="tags">${tags}</div>
-    <p class="act">${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}</p>
+  const winter = (grid.season ?? 0) === 3;
+  setPanel(el, {
+    wide: true, img: portraitOf(e), title: displayName(world, e), sub: `${who} · ${Math.floor(a.ticks / TICKS_PER_DAY)} días · generación ${fam.generation}`,
+    head: tags ? `<div class="tags">${tags}</div>` : '',
+    act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}`,
+    minis: [['Salud', h.hp / h.max, '#e05d5d'], ['Hambre', n.hunger, '#f2c94c'], ['Energía', n.energy, '#5db3e0'], ['Sed', n.thirst ?? 1, '#4aa0e0']],
+    body: `<div class="tags"><span class="tag">${temperLabel(world, e)}</span></div>
     ${skillsText(world, e) ? `<p class="why">Sabe: ${skillsText(world, e)}</p>` : ''}
     ${bondsText(world, e, nameOf) ? `<p class="why">${bondsText(world, e, nameOf)}</p>` : ''}
     ${dreamText(world, e) ? `<p class="why">${dreamText(world, e)}</p>` : ''}
     ${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, '#5db3e0')}${stat('Sed', n.thirst ?? 1, '#4aa0e0')}
-    ${stat('Higiene', n.clean ?? 1, '#8ad0c8')}${stat('Diversión', n.fun ?? 1, '#f29ac0')}${(grid.season ?? 0) === 3 ? stat('Calor', n.warm ?? 1, (n.warm ?? 1) < 0.35 ? '#7ab0ff' : '#f2a65a') : ''}${mood ? stat('Estrés', mood.stress, mood.stress > 0.75 ? '#c04ad8' : '#9a7ad0') : ''}
-    ${needsText(n, (grid.season ?? 0) === 3, !male) ? `<p class="why">${needsText(n, (grid.season ?? 0) === 3, !male)}</p>` : ''}
+    ${stat('Higiene', n.clean ?? 1, '#8ad0c8')}${stat('Diversión', n.fun ?? 1, '#f29ac0')}${winter ? stat('Calor', n.warm ?? 1, (n.warm ?? 1) < 0.35 ? '#7ab0ff' : '#f2a65a') : ''}${mood ? stat('Estrés', mood.stress, mood.stress > 0.75 ? '#c04ad8' : '#9a7ad0') : ''}
+    ${needsText(n, winter, !male) ? `<p class="why">${needsText(n, winter, !male)}</p>` : ''}
     ${mood && stressText(mood) ? `<p class="why">${stressText(mood)}</p>` : ''}
     ${army}${familyTree(e)}
-    <p>Vive en ${home} · lleva ${inv ? carryText(inv) : 'nada'}</p>`;
+    <p>Vive en ${home} · lleva ${inv ? carryText(inv) : 'nada'}</p>`,
+  });
 }
-// Panel del animal seleccionado.
-const bar = (v, color) => `<span class="meter"><i style="width:${Math.round(v * 100)}%;background:${color}"></i></span>`;
-const CLOSE_BTN = '<button class="pclose" data-close aria-label="Cerrar ficha" title="Cerrar (Esc)">×</button>';
+const STRUCT_ICON = { storage: 'pile', camp: 'hut', granary: 'mill', well: 'pile', memorial: 'pile', stash: 'pile' };
 function showPanel() {
   const el = $('panel');
   if (selected == null && thing) {                                  // algo que no es entidad: un bicho, un panal, una cueva, un volcán
-    const html = thingHTML(thing);
-    if (html) { el.hidden = false; el.classList.remove('person'); el.innerHTML = CLOSE_BTN + html; return; }
+    const card = thingCard(thing);
+    if (card) { setPanel(el, card); return; }
     thing = null;
   }
-  if (selected == null || !world.has(selected, 'Position')) { el.hidden = true; selected = null; return; }
+  if (selected == null || !world.has(selected, 'Position')) { el.hidden = true; el._html = null; selected = null; return; }
   const st = world.get(selected, 'Structure');
   if (st) {
-    el.hidden = false;
+    const img = iconURL(STRUCT_ICON[st.kind] ?? st.kind) ?? null;
     if (st.kind === 'storage' || st.kind === 'camp') {
       const inv = world.get(selected, 'Inventory');
-      el.innerHTML = CLOSE_BTN + `<h2>${st.name}</h2><p class="act">${countOf(inv, 'berries')} bayas · ${countOf(inv, 'wheat')} trigo · ${countOf(inv, 'milk')} leche · ${countOf(inv, 'meat')} carne</p><p>${countOf(inv, 'seeds')} semillas · ${countOf(inv, 'wood')} madera · ${countOf(inv, 'stone')} piedra · ${countOf(inv, 'hide')} cuero · ${countOf(inv, 'bones')} huesos</p><p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>`;
+      setPanel(el, { img, title: st.name, act: `${countOf(inv, 'berries')} bayas · ${countOf(inv, 'wheat')} trigo · ${countOf(inv, 'milk')} leche · ${countOf(inv, 'meat')} carne`,
+        body: `<p>${countOf(inv, 'seeds')} semillas · ${countOf(inv, 'wood')} madera · ${countOf(inv, 'stone')} piedra · ${countOf(inv, 'hide')} cuero · ${countOf(inv, 'bones')} huesos</p><p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>` });
     }
     else if (st.kind !== 'hut') {                                 // cuartel, molino, herrería
       const what = { barracks: 'Los soldados entrenan aquí y se hacen sus lanzas.', mill: 'Muele 3 de trigo y hace 2 panes: la comida que más llena.',
@@ -576,34 +604,36 @@ function showPanel() {
         pile: 'Los aldeanos dejan aquí lo que juntan si les queda más cerca que el almacén. Cuenta como parte del almacén. Se quita con Borrar.',
         well: 'El pozo de la aldea: aquí vienen a tomar agua y a lavarse. En primavera y verano, si hay un lago cerca, prefieren bañarse ahí.',
         dock: `Aquí se arman balsas (6 de madera) y botes de pesca (12 de madera y 2 de lana). ${boatsText()}` }[st.kind] ?? '';
-      el.innerHTML = CLOSE_BTN + `<h2>${st.name}</h2><p>${what}</p>`;
+      const first = what.indexOf('. ');                              // la primera frase a la vista; el resto, en el detalle
+      setPanel(el, { img, title: st.name, act: null, head: `<p class="lead">${first > 0 ? what.slice(0, first + 1) : what}</p>`, body: first > 0 ? `<p>${what.slice(first + 2)}</p>` : null });
     }
     else {
       const up = st.upgrade, lv = up && LEVELS[up.to];
-      const upLine = up ? `<p class="act">Mejorando a ${lv.name.toLowerCase()} · ${Object.entries(lv.cost).map(([k, n]) => `${up.have[k] ?? 0}/${n} ${ITEM_NAMES[k]}`).join(', ')} · obra ${Math.round(up.work / lv.ticks * 100)}%</p>` : '';
-      el.innerHTML = CLOSE_BTN + `<h2>${st.name}</h2>${upLine}<p class="act">Nivel ${st.level ?? 1} · ${st.owners.length} habitantes · ${st.beds} camas de adulto</p><p>${st.owners.map(o => displayName(world, o)).join(', ') || 'Vacía'}</p>`;
+      setPanel(el, { img: iconURL('hut'), title: st.name, act: `Nivel ${st.level ?? 1} · ${st.owners.length} habitantes · ${st.beds} camas de adulto`,
+        head: up ? `<p class="lead">Mejorando a ${lv.name.toLowerCase()} · ${Object.entries(lv.cost).map(([k, n]) => `${up.have[k] ?? 0}/${n} ${ITEM_NAMES[k]}`).join(', ')} · obra ${Math.round(up.work / lv.ticks * 100)}%</p>` : '',
+        body: `<p>${st.owners.map(o => displayName(world, o)).join(', ') || 'Vacía'}</p>` });
     }
     return;
   }
   const e = selected, sp = SPECIES[world.get(e, 'Species').id], carcass = world.get(e, 'Carcass');
-  el.hidden = false;
-  if (carcass) { el.innerHTML = CLOSE_BTN + `<h2>Cadáver de ${world.has(e, 'Person') ? displayName(world, e) : displayName(world, e).toLowerCase()}</h2><p>Causa: ${carcass.cause}. Carne: ${Math.round(carcass.meat)}</p>`; return; }
-  el.classList.toggle('person', world.has(e, 'Person'));
+  if (carcass) { setPanel(el, { title: `Cadáver de ${world.has(e, 'Person') ? displayName(world, e) : displayName(world, e).toLowerCase()}`, act: `Causa: ${carcass.cause} · carne: ${Math.round(carcass.meat)}` }); return; }
   if (world.has(e, 'Person')) { personPanel(el, e); return; }
   const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), g = world.get(e, 'Genes'), a = world.get(e, 'Age');
   const sex = world.get(e, 'Sex').sex === 'M' ? 'Macho' : 'Hembra', fam = world.get(e, 'Family'), preg = world.get(e, 'Pregnancy');
   const stage = { young: 'cría', adult: 'adulto', old: 'viejo' }[lifeStage(world, e)];
-  const pregLine = preg ? `<p class="act">Preñada · nace en ${Math.ceil((preg.dueAt - clock.tick) / TICKS_PER_DAY)} días</p>` : '';
+  const pregLine = preg ? `<p class="lead pink">Preñada · nace en ${Math.ceil((preg.dueAt - clock.tick) / TICKS_PER_DAY)} días</p>` : '';
   const inv = world.get(e, 'Inventory'), carry = inv ? `<p>Lleva ${carryText(inv)} (máx. ${inv.cap})</p>` : '';
   const ls = world.get(e, 'Livestock'), spId = world.get(e, 'Species').id, grown = lifeStage(world, e) !== 'young', female = world.get(e, 'Sex').sex === 'F';
   const product = !ls || !grown ? '' : spId === 'cow' && female ? ` · leche ${Math.round(Math.min(1, ls.milk) * 100)}%`
     : spId === 'sheep' ? ` · lana ${Math.round(Math.min(1, ls.wool ?? 0) * 100)}%` : spId === 'chicken' && female ? ' · pone un huevo por día' : '';
-  const ranchLine = ls ? `<p class="act">${ls.led ? 'Domada · camino al corral' : 'Ganado de la aldea'}${product}</p>` : '';
-  const person = world.has(e, 'Person'), who = person ? (world.get(e, 'Sex').sex === 'M' ? (stage === 'cría' ? 'Niño' : 'Hombre') : (stage === 'cría' ? 'Niña' : 'Mujer')) : sex;
-  const famLine = person ? familyText(e) : '';
-  el.innerHTML = CLOSE_BTN + `<h2>${displayName(world, e)} · ${who}</h2>${pregLine}${ranchLine}${famLine}
-    <p class="act">${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}</p>
-    <dl><dt>Salud</dt><dd>${bar(h.hp / h.max, '#e05d5d')}</dd>
+  const ranchLine = ls ? `<p class="lead">${ls.led ? 'Domada · camino al corral' : 'Ganado de la aldea'}${product}</p>` : '';
+  const last = sp.thirstDays ? ['Sed', n.thirst ?? 1, '#4aa0e0'] : ['Reservas', n.fat ?? 0, '#e8c070'];
+  setPanel(el, {
+    img: animalPic(e), title: displayName(world, e), sub: `${sex} · ${stage} · ${Math.floor(a.ticks / TICKS_PER_DAY)} días`,
+    head: pregLine + ranchLine,
+    act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}`,
+    minis: [['Salud', h.hp / h.max, '#e05d5d'], ['Hambre', n.hunger, '#f2c94c'], ['Energía', n.energy, n.energy < (sp.napAt ?? 0.3) ? '#9a7ad0' : '#5db3e0'], last],
+    body: `<dl><dt>Salud</dt><dd>${bar(h.hp / h.max, '#e05d5d')}</dd>
     <dt>Hambre</dt><dd>${bar(n.hunger, '#f2c94c')}</dd>
     <dt>Energía</dt><dd>${bar(n.energy, n.energy < (sp.napAt ?? 0.3) ? '#9a7ad0' : '#5db3e0')}</dd>
     ${sp.thirstDays ? `<dt>Sed</dt><dd>${bar(n.thirst ?? 1, '#4aa0e0')}</dd>` : ''}
@@ -612,7 +642,8 @@ function showPanel() {
     ${lifeText(world, e, clock.tick) ? `<p class="why">${lifeText(world, e, clock.tick)}</p>` : ''}
     <p>${world.get(e, 'Brain').asleep ? `Durmiendo: se despierta con la energía llena o si se acerca un peligro (alerta a ${Math.round(sp.sight * (sp.alert ?? 0.5))} casillas)` : n.energy < (sp.napAt ?? 0.3) ? 'Cansado: va a buscar dónde echarse una siesta' : `Energía ${Math.round(n.energy * 100)}% · duerme cuando baja de ${Math.round((sp.napAt ?? 0.3) * 100)}%`}</p>
     <p>Edad ${Math.floor(a.ticks / TICKS_PER_DAY)} de ${Math.floor(a.max / TICKS_PER_DAY)} días (${stage}) · Generación ${fam.generation} · Crías ${fam.children}</p>
-    ${carry}<p>Genes: velocidad ${g.speed.toFixed(2)} · resistencia ${g.stamina.toFixed(2)} · tamaño ${g.size.toFixed(2)} · fertilidad ${g.fertility.toFixed(2)}</p>`;
+    ${carry}<p>Genes: velocidad ${g.speed.toFixed(2)} · resistencia ${g.stamina.toFixed(2)} · tamaño ${g.size.toFixed(2)} · fertilidad ${g.fertility.toFixed(2)}</p>`,
+  });
 }
 
 // ---- bucle de juego: ticks fijos de simulación, dibujo a la tasa de la pantalla ----
@@ -881,26 +912,46 @@ function thingAt(sx, sy) {
   const ah = (grid.anthills ?? []).find(a => near(a.x + 0.5, a.y + 0.55, 0.8)); if (ah) return { k: 'anthill', o: ah, d: Math.hypot(ah.x + 0.5 - wx, ah.y + 0.55 - wy) };
   const ck = (grid.caves ?? []).findIndex(c => near(c.x + 0.5, c.y + 0.2, 1.4)); if (ck >= 0) return { k: 'cave', o: grid.caves[ck], i: ck };
   const vn = nearestVolcano(grid, wx, wy, CONE_R * 0.75); if (vn) return { k: 'volcano', o: vn };
+  const fx = Math.floor(wx), fy = Math.floor(wy);                   // un campo de trigo (si no hay nada más cerca)
+  if (grid.inside(fx, fy) && grid.farm?.[fy * grid.w + fx]) return { k: 'farm', i: fy * grid.w + fx };
   return null;
 }
-// Ficha de lo tocado (o null si ya no está: el pato se fue, la mariposa murió...).
-function thingHTML(t) {
-  const card = (html, more = '') => {
-    const m = /^<strong>(.*?)<\/strong>(.*)$/s.exec(html) ?? [null, '', html], parts = m[2].split(' · ');
-    return `<h2>${m[1]}</h2><p class="act">${parts[0]}</p>${parts.length > 1 || more ? `<p>${[...parts.slice(1), more].filter(Boolean).join(' · ')}</p>` : ''}`;
+// Ficha de un campo: en qué etapa está la casilla tocada, cuánto falta y de qué tamaño es el campo.
+function farmCard(i) {
+  const st = grid.farm[i], g = grid.growth[i];
+  if (!st) return null;
+  let n = 0; const seen = new Set([i]), q = [i];                     // casillas del mismo campo (vecinas)
+  while (q.length && n < 500) { const k = q.pop(); n++; for (const d of [1, -1, grid.w, -grid.w]) { const j = k + d; if (!seen.has(j) && j >= 0 && j < grid.farm.length && grid.farm[j] && Math.abs((j % grid.w) - (k % grid.w)) <= 1) { seen.add(j); q.push(j); } } }
+  const mul = growMul(grid), days = d => d < 1 ? 'menos de un día' : `unos ${Math.round(d)} días`;
+  const act = st === FARM.ZONED ? 'Marcado: falta ararlo' : st === FARM.TILLED ? 'Arado: falta sembrarlo'
+    : st === FARM.SOWN ? `${g < 0.1 ? 'Recién sembrado' : g < 0.3 ? 'Brotando' : g < 0.55 ? 'Matas chicas' : g < 0.8 ? 'Trigo verde' : 'Espigando'} · ${Math.round(g * 100)}% · ${mul > 0 ? `cosecha en ${days((1 - g) * GROW_DAYS / mul)}` : 'en invierno no crece'}`
+    : g > ROT_DAYS * 0.6 ? `¡Se está pasando! Se pierde en ${days(ROT_DAYS - g)}` : 'Maduro: listo para cosechar';
+  return { img: iconURL('farm'), title: 'Campo de trigo', act, sub: n === 1 ? 'Una casilla' : `${n} casillas en este campo`,
+    body: `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 5 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido en primavera, con lluvia y en la pradera; en invierno se detiene. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. De noche, los ratones de campo se comen el trigo.</p>` };
+}
+// Ficha de lo tocado (o null si ya no está: el pato se fue, la mariposa murió...): nombre, qué hace y, en el detalle, qué es.
+function thingCard(t) {
+  const pic = k => iconURL(k) ?? null;
+  const card = (html, img) => {
+    const m = /^<strong>(.*?)<\/strong>(.*)$/s.exec(html) ?? [null, '', html], parts = m[2].split(' · ').filter(Boolean);
+    const three = parts.length > 2, rest = parts.slice(three ? 2 : 1);   // dónde está (debajo del nombre), qué hace y, en el detalle, qué es
+    return { img, title: m[1], sub: three ? parts[0] : null, act: three ? parts[1] : parts[0], body: rest.length ? `<p>${rest.join(' · ')}</p>` : null };
   };
   const o = t.o;
-  if (t.k === 'critter') return o.gone || !grid.critters?.includes(o) ? null : card(critterInfo(grid, o));
-  if (t.k === 'bug') return o.gone || !grid.bugs?.includes(o) ? null : card(bugInfo(grid, o));
-  if (t.k === 'hive') return o.dead || !grid.hives?.includes(o) ? null : `<h2>${o.name}</h2><p class="act">${hiveText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1')}</p><p>Panal silvestre colgado de un árbol de hoja: las abejas juntan néctar de las flores y hacen miel. Los osos la roban y los aldeanos la cosechan.</p>`;
-  if (t.k === 'anthill') return !grid.anthills?.includes(o) ? null : `<h2>${o.name}</h2><p class="act">${anthillText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1')}</p><p>Las obreras hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican. En verano, si están fuertes, sale una reina alada a fundar otro hormiguero.</p>`;
+  if (t.k === 'critter') return o.gone || !grid.critters?.includes(o) ? null : card(critterInfo(grid, o), pic(o.k));
+  if (t.k === 'bug') return o.gone || !grid.bugs?.includes(o) ? null : card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k));
+  if (t.k === 'hive') return o.dead || !grid.hives?.includes(o) ? null : { img: pic('hive'), title: o.name, act: hiveText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1'), body: '<p>Panal silvestre colgado de un árbol de hoja: las abejas juntan néctar de las flores y hacen miel. Los osos la roban y los aldeanos la cosechan.</p>' };
+  if (t.k === 'anthill') return !grid.anthills?.includes(o) ? null : { img: pic('anthill'), title: o.name, act: anthillText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1'), body: '<p>Las obreras hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican. En verano, si están fuertes, sale una reina alada a fundar otro hormiguero.</p>' };
   if (t.k === 'cave') {
     const inside = [...world.query('Brain')].filter(e => { const b = world.get(e, 'Brain'); return b.inDen && b.den === t.i; }).length, bats = caveBats(grid, t.i);
-    return `<h2>${o.name}</h2><p class="act">${inside ? `${inside} ${inside === 1 ? 'oso durmiendo' : 'osos durmiendo'} adentro` : 'Vacía: no hay osos adentro'}</p><p>Cueva al pie de la roca: los osos duermen la siesta y pasan el invierno adentro. ${(grid.season ?? 0) === 3 ? `Unos ${bats} murciélagos hibernan colgados del techo.` : `Al anochecer salen unos ${bats} murciélagos a cazar insectos y vuelven antes del alba.`}</p>`;
+    return { title: o.name, act: inside ? `${inside} ${inside === 1 ? 'oso durmiendo' : 'osos durmiendo'} adentro` : 'Vacía: no hay osos adentro',
+      body: `<p>Cueva al pie de la roca: los osos duermen la siesta y pasan el invierno adentro. ${(grid.season ?? 0) === 3 ? `Unos ${bats} murciélagos hibernan colgados del techo.` : `Al anochecer salen unos ${bats} murciélagos a cazar insectos y vuelven antes del alba.`}</p>` };
   }
+  if (t.k === 'farm') return farmCard(t.i);
   if (t.k === 'volcano') {
     const st = { dormant: 'Dormido', rumbling: 'Retumba: se viene una erupción', erupting: '¡En erupción!' }[o.state] ?? '';
-    return `<h2>${o.name}</h2><p class="act">${st} · ${o.eruptions ? `${o.eruptions} ${o.eruptions === 1 ? 'erupción' : 'erupciones'}` : 'todavía no hizo erupción'}</p><p>Cuando retumba y echa más humo, se viene una erupción: la lava baja por la ladera, quema lo que toca y se enfría en roca volcánica. La ceniza deja la tierra fértil.</p>`;
+    return { img: pic('volcano'), title: o.name, act: `${st} · ${o.eruptions ? `${o.eruptions} ${o.eruptions === 1 ? 'erupción' : 'erupciones'}` : 'todavía no hizo erupción'}`,
+      body: '<p>Cuando retumba y echa más humo, se viene una erupción: la lava baja por la ladera, quema lo que toca y se enfría en roca volcánica. La ceniza deja la tierra fértil.</p>' };
   }
   return null;
 }
@@ -928,6 +979,10 @@ function focusVillage() {
 $('zhome').onclick = focusVillage;
 $('panel').addEventListener('pointerdown', ev => {                 // elegir a un pariente desde el árbol familiar
   if (ev.target.closest('[data-close]')) { selected = null; thing = null; showPanel(); return; }
+  if (ev.target.closest('[data-more]')) {                          // abrir o plegar el detalle (se recuerda)
+    panelOpen = !panelOpen; try { localStorage.setItem('simuladorbox.panelOpen', panelOpen ? '1' : ''); } catch {}
+    showPanel(); return;
+  }
   const b = ev.target.closest('[data-id]');
   if (b && world.has(+b.dataset.id, 'Position')) { selected = +b.dataset.id; showPanel(); }
 });
@@ -1093,7 +1148,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 90;
+export const VERSION = 91;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
