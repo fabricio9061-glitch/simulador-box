@@ -13,6 +13,7 @@ import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { treeJitter, bugToPeck } from './insects.js';
+import { fed } from './vitals.js';
 import { treeAt } from './trees.js';
 import { nearestWater } from './lakes.js';
 import { FIRST_LAND } from './biomes.js';
@@ -750,7 +751,7 @@ function reactions(w, grid, rng, list, tick, env) {
     for (let dy = -1; dy <= 1 && tick >= (f.ate ?? 0); dy++) for (let dx = -1; dx <= 1; dx++) {
       const b = (prey.get((fy + dy) * grid.w + fx + dx) ?? []).find(b => !b.gone && Math.hypot(b.x - f.x, b.y - f.y) < 1.1);
       if (!b) continue;
-      b.gone = true; f.ate = tick + 60 + Math.floor(rng() * 80);
+      b.gone = true; f.ate = tick + 60 + Math.floor(rng() * 80); fed(f);
       f.lick = { x: b.x, y: b.y - (b.z ?? 0), until: tick + 4 }; f.face = b.x >= f.x ? 1 : -1;
       break;
     }

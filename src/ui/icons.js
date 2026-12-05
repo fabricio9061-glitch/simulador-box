@@ -128,6 +128,24 @@ const ICONS = {
   anthill: [
     '............', '.....kk.....', '....kddk....', '...kBddBk...', '..kBBnBBBk..', '..kBnBBBdk..',
     '.kBBBBnBBdk.', '.kBnBBBBBdk.', 'kBBBBBnBBBdk', 'kkkkkkkkkkkk', '.k.k...k.k..', '............'],
+  bat: [
+    '............', '............', '....k..k....', 'k...kkkk...k', 'kk.kSkkSk.kk', 'kSkkkrkrkkSk',
+    'kSSkkkkkkSSk', '.kSSkkkkSSk.', '.k.kSkkSk.k.', '....kkkk....', '.....kk.....', '............'],
+  owl: [
+    '............', '..k......k..', '..kbk..kbk..', '..kbbbbbbk..', '.kbwwbbwwbk.', '.kbwkybwkbk.',
+    '.kbbbyybbbk.', '.kbnbbbbnbk.', '.kbbnbbnbbk.', '..kbbbbbbk..', '...kykkyk...', '............'],
+  fish: [
+    '............', '............', '............', '.....kkkk...', 'k..khhhhhk..', 'kkkhaahhwkk.',
+    'khkaaaahkhhk', 'kkkhaaaaahk.', 'k..khhhhhk..', '.....kkkk...', '............', '............'],
+  cricket: [
+    'k...........', '.k..........', '..k.........', '...kkkkk....', '..kdbbbbkk..', '.kdbbbbbbdk.',
+    'kkkdddddddk.', '..kdk.kdk...', '.kdk..kdk...', 'kdk....kdk..', 'kk......kk..', '............'],
+  caterpillar: [
+    '............', '............', '............', '.........kk.', '..kk.kk.kgGk', '.kgGkgGkkggk',
+    'kggggggggggk', 'kgyggyggyggk', '.kkkkkkkkkk.', '..k.k.k.k...', '............', '............'],
+  fly: [
+    '............', '............', '..kk...kk...', '.kwwk.kwwk..', '.kwwwkwwwk..', '..kkkkkkk...',
+    '.kRkkkkkkk..', '.kkkSkSkk...', '..kkkkkkk...', '..k.k.k.k...', '............', '............'],
   lock: [
     '....kkkk....', '...khhhhk...', '..khk..khk..', '..kh....hk..', '..kh....hk..', '.kkkkkkkkkk.',
     '.kyyyyyyyyk.', '.kyYYkkYYyk.', '.kyYYkkYYyk.', '.kyYYYYYYyk.', '.kYYYYYYYYk.', '.kkkkkkkkkk.'],

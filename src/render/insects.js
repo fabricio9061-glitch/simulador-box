@@ -128,13 +128,13 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air') {
   const bugs = grid.bugs;
   if (!bugs?.length || cam.z < HD_Z * 0.8) { lastMs[layer] = timeMs; return; }
   const dt = Math.min(200, timeMs - lastMs[layer]); lastMs[layer] = timeMs;
-  const k = 1 - Math.exp(-dt / 70), t = TILE * cam.z, S = t / 16 * 1.5, u = Math.max(1, Math.round(S));   // un poco más grandes que en la realidad, para verlos
+  const k = 1 - Math.exp(-dt / 70), t = TILE * cam.z, S = t / 16 * 0.62, u = Math.max(1, Math.round(S));   // chiquitos: más chicos que un pato o una rana
   const R = (a, b, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(a), Math.round(b), Math.ceil(w), Math.ceil(h)); };
   for (const b of bugs) {
     if (b.k === 'bee' && b.s === 'in') { b.rx = null; continue; }
     if (onGround(b) !== (layer === 'ground')) continue;
     if (b.k === 'ant' && b.s !== 'wing') {                                // hormiga: dos puntitos oscuros (sin sombra ni suavizado: van pegadas al suelo)
-      const x = cam.x + b.x * t, y = cam.y + b.y * t, s = S * 0.8;
+      const x = cam.x + b.x * t, y = cam.y + b.y * t, s = S * 0.9;
       if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue;
       R(x - s, y - s * 0.5, 2 * s, s, '#2a1610'); R(x + (b.dir > 0 ? s : -1.6 * s), y - s * 0.6, 0.8 * s, 0.8 * s, '#3a2418');
       if (b.carry) R(x - 0.5 * s, y - 1.4 * s, s, s, CRUMB[b.a.target?.kind] ?? '#e0c890');

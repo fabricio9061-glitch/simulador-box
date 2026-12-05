@@ -130,5 +130,7 @@ export function needsText(n, winter, female = false) {
   if ((n.clean ?? 1) < 0.25) t.push('necesita lavarse');
   if ((n.fun ?? 1) < 0.25) t.push(`está ${female ? 'aburrida' : 'aburrido'} de tanto trabajar`);
   if (winter && (n.warm ?? 1) < 0.3) t.push('tiene frío');
-  return t.length ? `Le pasa que ${t.join(', ')}` : '';
+  if (!t.length) return '';
+  const txt = t.join(', ');
+  return txt[0].toUpperCase() + txt.slice(1) + '.';
 }
