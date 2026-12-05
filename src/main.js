@@ -16,6 +16,7 @@ import { clearCone, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVol
 import { drawVolcanoes, drawLava, drawCraters } from './render/volcano.js';
 import { wildlifeSystem } from './world/wildlife.js';
 import { initOres, ORE_NAME } from './world/ores.js';
+import { initCaves, caveAt } from './world/caves.js';
 import { lakeSystem, lakeAt, lakeState } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
 import { planPens } from './world/ranch.js';
@@ -90,7 +91,7 @@ function regenerate() {
   treesDrawn = -1;
   map = generateTerrain(params); setFauna();
   renderer.render(map, params.sea);
-  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); rng = makeRng(params.seed * 7919 + 1);
+  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
@@ -672,6 +673,8 @@ function showInfo(sx, sy) {
     const pl = grid.plan[i], k = KINDS[pl || grid.built[i]];
     const build = pl ? ` · plano de ${k.name.toLowerCase()} (${ITEM_NAMES[k.item]} ${grid.planHave[i]}/${k.need})` : k ? ` · ${k.name.toLowerCase()}` : '';
     const ore = grid.ore?.[i] ? ` · ${ORE_NAME[grid.ore[i]].toLowerCase()} (${grid.oreLeft[i]} golpes)` : '';
+    const ck = caveAt(grid, tx, ty), inside = ck < 0 ? 0 : [...world.query('Brain')].filter(o => { const b = world.get(o, 'Brain'); return b.inDen && b.den === ck; }).length;
+    const cave = ck < 0 ? '' : ` · <b>${grid.caves[ck].name}</b> (${inside ? `${inside} ${inside === 1 ? 'oso durmiendo' : 'osos durmiendo'} adentro` : 'vacía'})`;
     const vn = nearestVolcano(grid, tx, ty, CONE_R), VST = { dormant: 'dormido', rumbling: 'retumba', erupting: '¡en erupción!' };
     const volcText = (vn ? ` · ${vn.name} (${VST[vn.state]})` : '') + (lavaAt(grid, i) ? ' · <b style="color:#ff8c1a">lava ardiente</b>' : grid.basalt?.[i] ? ' · roca volcánica' : '')
       + (grid.ash?.[i] ? ` · ceniza ${grid.ash[i]}%` : grid.fertile?.[i] ? ' · tierra fértil (ceniza)' : '');
@@ -681,7 +684,7 @@ function showInfo(sx, sy) {
       $('info').innerHTML = lk.sea ? `<strong>Mar</strong>Agua salada · No potable` :
         `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable · ${lk.fish > 0 ? `${Math.floor(lk.fish)} peces` : 'sin peces'}`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}`;
     } else
-    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${volcText}${farm}${build}${pen}`;
+    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${cave}${volcText}${farm}${build}${pen}`;
     flashInfo();
   }
 }
@@ -904,6 +907,7 @@ function loadGame(data) {
     if (village) { territorySystem(grid, village, 0, true); paintFactions(world, village); }
     if (!grid.fish) initFish(grid);
     if (!grid.ore) initOres(grid);
+    if (!grid.caves) initCaves(grid);                                 // partidas de antes de las cuevas
     rescueStranded(world, grid);
     rng = makeRng(params.seed * 7919 + clock.tick);
     villagers = count('human');
@@ -971,7 +975,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 82;
+export const VERSION = 83;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
