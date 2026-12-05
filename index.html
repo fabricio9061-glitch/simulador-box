@@ -114,6 +114,10 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .tag.gold{color:#f2c94c;border-color:rgba(242,201,76,.5)}.tag.red{color:#ff8a80;border-color:rgba(255,107,107,.5)}.tag.green{color:#8fd45f}.tag.pink{color:#f6a6c1}.tag.blue{color:#9fd7ff}
 .stat{display:grid;grid-template-columns:58px 1fr 36px;gap:8px;align-items:center;font-size:12px;color:var(--mute);margin:5px 0}
 .stat b{font:500 12px var(--px);color:var(--ink);text-align:right}
+.panel .sec{font:500 11px var(--px);color:#9d97c4;letter-spacing:.06em;text-transform:uppercase;margin:12px 0 4px;padding-top:8px;border-top:1px solid var(--line)}
+.kvs{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12px;color:var(--mute)}
+.kvs span{display:flex;justify-content:space-between;gap:6px;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.05)}
+.kvs b{font:500 12px var(--px);color:var(--ink);text-align:right}
 .tree{margin:10px 0 2px;padding:8px;border-radius:10px;background:rgba(0,0,0,.22);display:flex;flex-direction:column;gap:6px}
 .gen{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .gen.me{padding:4px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
@@ -285,6 +289,7 @@ button,select,input{touch-action:manipulation}
   .panel:not(.open) .pd{display:none}
   .panel:not(.open) .mini{display:grid}
   .panel:not(.open) .tags{margin:6px 0 0}
+  body:has(#panel:not([hidden])) .tip{display:none}   /* el cartel del terreno no tapa la ficha */
 }
 /* Horizontal: poca altura, así que las fichas van en columnas a los costados. */
 @media (max-height:520px){
@@ -384,6 +389,6 @@ button,select,input{touch-action:manipulation}
   <div class="tooltip" id="tooltip" hidden></div>
 </main>
 <footer class="toolbar" id="toolbar" aria-label="Herramientas"></footer>
-<script type="module" src="src/main.js?v=92"></script>
+<script type="module" src="src/main.js?v=93"></script>
 </body>
 </html>
