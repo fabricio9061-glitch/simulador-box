@@ -47,6 +47,7 @@ export class Grid {
     const i = y * this.w + x;
     if (blocks(this, i, gates)) return Infinity;
     if (this.lava && this.lava[i] > 0.02) return Infinity;            // lava fundida: nadie la cruza
+    if (this.cone?.[i] === 1) return Infinity;                        // el cono del volcán: se lo rodea
     const c = COST[this.map.bio[i]];
     if (c === Infinity && this.lakeWet && this.lakeId[i] >= 0 && !this.lakeWet[i]) return 2;   // lecho de lago seco: barro
     return c * ROAD_MUL[this.road[i]];   // por un camino se va más rápido
@@ -55,7 +56,7 @@ export class Grid {
   terrainPassable(x, y) {
     if (!this.inside(x, y)) return false;
     const i = y * this.w + x;
-    if (this.lava && this.lava[i] > 0.02) return false;
+    if ((this.lava && this.lava[i] > 0.02) || this.cone?.[i] === 1) return false;
     return COST[this.map.bio[i]] !== Infinity || (!!this.lakeWet && this.lakeId[i] >= 0 && !this.lakeWet[i]);
   }
   grassMax(i) { return this.basalt?.[i] ? GRASS_MAX[this.map.bio[i]] * basaltGrass(this, i) : GRASS_MAX[this.map.bio[i]]; }

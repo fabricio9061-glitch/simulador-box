@@ -48,7 +48,7 @@ export function bloomOf(grid, kind) {
 export function canFlower(grid, i, kind) {
   if (!FLOWERS[kind]?.biomes.includes(grid.map.bio[i])) return false;
   return !grid.tree[i] && !grid.bush[i] && !grid.farm[i] && !grid.built[i] && !grid.plan[i] && !grid.road?.[i] && !grid.blocked[i]
-    && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !(grid.lakeId?.[i] >= 0) && !grid.fire?.[i];
+    && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !(grid.lakeId?.[i] >= 0) && !grid.fire?.[i] && !grid.cone?.[i] && !(grid.burnt?.[i] > 30);
 }
 const kindFor = (grid, x, y) => {
   const c = BY_BIOME[grid.map.bio[y * grid.w + x]];
@@ -207,7 +207,7 @@ const fly = (b, tx, ty, tz, v) => {
   b.x += dx / d * v; b.y += dy / d * v; b.z += dz / d * v; return false;
 };
 const tileOfB = (grid, b) => Math.min(grid.h - 1, Math.max(0, Math.floor(b.y))) * grid.w + Math.min(grid.w - 1, Math.max(0, Math.floor(b.x)));
-const grassy = (grid, i) => grid.map.bio[i] >= FIRST_LAND && grid.grass[i] > 0.25 && !grid.tree[i] && !grid.built[i] && !(grid.lakeId?.[i] >= 0) && !(grid.lava?.[i] > 0.02);
+const grassy = (grid, i) => grid.map.bio[i] >= FIRST_LAND && grid.grass[i] > 0.25 && !grid.tree[i] && !grid.built[i] && !(grid.lakeId?.[i] >= 0) && !(grid.lava?.[i] > 0.02) && !grid.cone?.[i];
 
 // Flor con néctar cerca de (x, y) para una abeja o mariposa: al azar entre las mejores.
 function flowerNear(grid, rng, x, y, r, minNectar) {
@@ -615,7 +615,7 @@ const ANT_BIOMES = new Set([B.meadow, B.savanna, B.hills, B.forest]);
 const FOOD_OF = { carcass: 'carne de un cadáver', berries: 'bayas', nectar: 'néctar', seeds: 'semillas' };
 export const ANTS_MAX = 40;
 const canAnthill = (grid, i) => ANT_BIOMES.has(grid.map.bio[i]) && !grid.tree[i] && !grid.bush[i] && !grid.farm[i] && !grid.built[i] && !grid.plan[i]
-  && !grid.road?.[i] && !grid.blocked[i] && !(grid.lakeId?.[i] >= 0) && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i];
+  && !grid.road?.[i] && !grid.blocked[i] && !(grid.lakeId?.[i] >= 0) && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !grid.cone?.[i];
 // En un claro: sin árboles justo adelante (que las copas no lo tapen).
 const clearing = (grid, x, y) => { for (let dy = 1; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy) && grid.tree[(y + dy) * grid.w + x + dx]) return false; return true; };
 export const anthillAt = (grid, x, y) => (grid.anthills ?? []).find(a => a.x === x && a.y === y) ?? null;

@@ -1,0 +1,201 @@
+// Dibujo de patos, ranas, búhos, murciélagos, peces que saltan y ondas en el agua, a la misma escala de píxel que el resto
+// del arte (16 píxeles por casilla). De cerca se ven enteros; de media distancia, los patos son puntitos sobre el lago.
+// layer 'ground': lo que está en el agua o en la orilla (antes que árboles y animales, que lo tapan).
+// layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
+import { TILE } from './terrain-render.js';
+import { HD_Z } from './hd.js';
+import { outlined } from './sprites.js';
+
+const INK = 'rgba(11,17,34,0.8)';
+const PAL = {
+  G: '#2f7a46', H: '#1f5a32', k: '#141414', Y: '#e8c030', W: '#f4f1ea', C: '#8a4a2a', c: '#6e3820', s: '#c4c0b6', S: '#9c988e', T: '#2a2a2a', b: '#3a5fd0',
+  h: '#8a6440', m: '#a8825a', n: '#6e5034', O: '#d08a30', o: '#e88a30',
+  y: '#f2d860', u: '#c9a838', r: '#8a6a30',
+  f: '#5a9e3c', F: '#2f6a28', e: '#e8c040', w: '#dcdca8',
+  q: '#7a5a3a', B: '#4e3826', L: '#e6d0a8', l: '#9a7a54', Q: '#f0c020', t: '#3a3020',
+  a: '#2a2030', A: '#4a3a4a',
+  v: '#d0dce4', V: '#8a9aa8',
+};
+// Pato macho (ánade real): cabeza verde, collar blanco, pecho castaño, cuerpo gris, espejo azul en el ala.
+const DUCK = {
+  swim: ['........GGG...', '.......GGHGG..', '.......GGGkGYY', 'T.......WWW...', 'TTSssssssCCC..', '.TSsssbbsCCCc.', '..SSSSSSScccc.'],
+  rest: ['......GGG...', 'T....GGHGs..', 'TTSssssssCC.', '.TSsssbbsCCc', '..SSSSSSccc.'],
+  dabble: ['T......', 'TT.....', 'SsS....', '.Sssb..', '..SsssC', '...SSCc'],
+  up: ['.....Ss........', '.....sbS.......', '......ssS...GG.', 'TTSsssssssGGkYY', '.TSSsssCCCW....'],
+  down: ['............GG.', 'TTSsssssssGGkYY', '.TSSssSCCCW....', '......ssS......', '......sbS......', '.......S.......'],
+};
+DUCK.walk = [...DUCK.swim, '...SSSSSSccc..', '....o...o.....'];
+const BODY_ROW = { up: 3, down: 1 };                                     // fila del cuerpo en cada cuadro del vuelo
+// La pata es parda y moteada: el mismo dibujo con otros colores.
+const FEM = { G: 'h', H: 'n', Y: 'O', W: 'h', C: 'm', c: 'n', T: 'n', S: 'n' };
+const female = rows => rows.map((r, y) => [...r].map((ch, x) => ch === 's' ? ((x * 3 + y * 5) % 4 === 0 ? 'n' : 'm') : FEM[ch] ?? ch).join(''));
+const DUCKLING = {
+  swim: ['....yyy.', '....ykyo', 'r..yyyy.', 'rrryyyy.', '.uuuuu..'],
+  rest: ['....yyy.', '....yuyo', 'r..yyyy.', 'rrryyyy.', '.uuuuu..'],
+  dabble: ['r....', 'ry...', '.yyy.', '..uyy'],
+};
+DUCKLING.walk = [...DUCKLING.swim, '..o..o..'];
+const FROG = {
+  sit: ['......ek.', '...ffFfff', '.fFfffffw', 'fFFffffww', 'fFFf.fw..', 'ff.ff.ff.'],
+  hop: ['........ek.', '...ffFfffff', 'ffFFffffww.', 'f..........'],
+};
+const OWL = {
+  perch: ['B.....B', 'BqqqqqB', 'qQkqkQq', 'qqqOqqq', 'qLlLlLq', 'qLLlLLq', 'BlLLLlB', '.qqqqq.', '..t.t..'],
+  blink: ['B.....B', 'BqqqqqB', 'qBBqBBq', 'qqqOqqq', 'qLlLlLq', 'qLLlLLq', 'BlLLLlB', '.qqqqq.', '..t.t..'],
+  up: ['Bq.........qB', '.Bqq.....qqB.', '..qqqqqqqqq..', '....qLlLq....', '.....qqq.....'],
+  down: ['....qqqqq....', '...qqLlLqq...', '..qqqqqqqqq..', '.Bq.......qB.', 'Bq.........qB'],
+};
+const BAT = {
+  up: ['a.......a', 'Aa.aaa.aA', '.AAaaaAA.', '....a....'],
+  down: ['...aaa...', '.AAaaaAA.', 'Aa..a..aA', 'a.......a'],
+};
+const FISH = ['V..vvv.', '.Vvvvkv', 'V..VVV.'];
+
+const memo = new Map();
+// Sprite (con contorno) mirando a la derecha (face 1) o a la izquierda (-1).
+function sprite(key, rows, face = 1) {
+  const id = `${key}:${face}`;
+  let c = memo.get(id);
+  if (c) return c;
+  const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+  const src = document.createElement('canvas'); src.width = w; src.height = h;
+  const x = src.getContext('2d');
+  rows.forEach((r, j) => [...r].forEach((ch, i) => { if (PAL[ch]) { x.fillStyle = PAL[ch]; x.fillRect(face > 0 ? i : w - 1 - i, j, 1, 1); } }));
+  c = outlined(src, INK);
+  memo.set(id, c);
+  return c;
+}
+// Dibuja el sprite con el centro abajo en (x, y). cut: filas de abajo que no se ven (bajo el agua).
+function put(ctx, img, x, y, S, cut = 0) {
+  const w = img.width, h = img.height - cut;
+  ctx.drawImage(img, 0, 0, w, h, Math.round(x - w * S / 2), Math.round(y - (img.height - 1) * S), Math.ceil(w * S), Math.ceil(h * S));
+}
+const shadow = (ctx, x, y, rx, ry, a = 0.2) => { ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); };
+
+const isAir = c => c.k === 'owl' || c.k === 'bat' || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
+const last = { ground: 0, air: 0 };
+export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'ground') {
+  const list = grid.critters;
+  const dt = Math.min(200, timeMs - last[layer]); last[layer] = timeMs;
+  if (!list?.length) return;
+  const t = TILE * cam.z, S = t / 16;
+  if (cam.z < HD_Z * 0.8) { if (cam.z >= HD_Z * 0.35) drawFar(ctx, list, cam, t, vw, vh, layer); return; }
+  const k = 1 - Math.exp(-dt / 70);
+  ctx.imageSmoothingEnabled = false;
+  if (layer === 'ground') for (const c of list) if (c.k === 'ring') drawRing(ctx, c, cam, t, S, timeMs);
+  for (const c of list) {
+    if (c.k === 'ring' || c.gone || isAir(c) !== (layer === 'air')) continue;
+    if ((c.k === 'owl' && c.s === 'roost') || (c.k === 'frog' && c.s === 'under')) { c.rx = null; continue; }
+    if (c.rx == null || Math.abs(c.rx - c.x) > 3 || Math.abs(c.ry - c.y) > 3) { c.rx = c.x; c.ry = c.y; c.rz = c.z; }
+    else { c.rx += (c.x - c.rx) * k; c.ry += (c.y - c.ry) * k; c.rz += (c.z - c.rz) * k; }
+    const x = cam.x + c.rx * t, gy = cam.y + c.ry * t, y = gy - c.rz * t;
+    if (x < -40 || x > vw + 40 || y < -40 || gy > vh + 40) continue;
+    if (c.k === 'duck') drawDuck(ctx, c, x, gy, y, S, t, timeMs);
+    else if (c.k === 'frog') drawFrog(ctx, c, grid, cam, x, gy, y, S, t, timeMs);
+    else if (c.k === 'owl') drawOwl(ctx, c, x, gy, y, S, t, timeMs);
+    else if (c.k === 'bat') {
+      shadow(ctx, x, gy, 3 * S, S, 0.12);
+      put(ctx, sprite('bat-' + (Math.floor(timeMs / 70 + c.ph * 3) % 2 ? 'up' : 'down'), BAT[Math.floor(timeMs / 70 + c.ph * 3) % 2 ? 'up' : 'down']), x, y, S * 1.1);
+    } else if (c.k === 'fish') {
+      ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate((c.p - 0.5) * 1.6 * c.dir);
+      put(ctx, sprite('fish', FISH, c.dir), 0, 1.5 * S, S); ctx.restore();
+    }
+  }
+}
+
+function drawDuck(ctx, c, x, gy, y, S, t, timeMs) {
+  const F = c.sex === 'F', young = c.young, face = c.face ?? 1;
+  const flying = c.flock || c.s === 'fly' || c.rz > 0.12;
+  if (flying) {
+    const fr = Math.floor(timeMs / 110 + c.ph * 2) % 2 ? 'up' : 'down';
+    shadow(ctx, x, gy, 5 * S, 1.5 * S, Math.max(0.06, 0.2 - c.rz * 0.04));
+    const img = sprite(`d${F ? 'f' : 'm'}-${fr}`, F ? female(DUCK[fr]) : DUCK[fr], face);
+    put(ctx, img, x, y + (img.height - 3 - BODY_ROW[fr]) * S, S);      // el cuerpo a la misma altura en los dos cuadros
+    return;
+  }
+  const pose = c.s === 'dabble' ? 'dabble' : c.s === 'sleep' || c.s === 'rest' ? 'rest' : c.land ? 'walk' : 'swim';
+  const rows = young ? DUCKLING[pose] : F ? female(DUCK[pose]) : DUCK[pose];
+  const img = sprite(`d${young ? 'y' : F ? 'f' : 'm'}-${pose}`, rows, face);
+  if (c.land) { shadow(ctx, x, gy, (young ? 3 : 6) * S, 1.6 * S); put(ctx, img, x, gy, S); return; }
+  const bob = pose === 'dabble' ? Math.round(Math.sin(timeMs / 180 + c.ph) * 0.6) * S : 0;
+  const moving = Math.hypot(c.x - c.rx, c.y - c.ry) > 0.004 || c.s === 'swim';
+  if (moving) {                                                       // estela en V detrás
+    const hx = -(c.hx ?? face), hy = -(c.hy ?? 0), len = (young ? 0.4 : 0.7) * t;
+    ctx.strokeStyle = 'rgba(225,242,255,0.5)'; ctx.lineWidth = Math.max(1, S * 0.7);
+    ctx.beginPath();
+    ctx.moveTo(x + hx * 3 * S, gy); ctx.lineTo(x + hx * len - hy * len * 0.4, gy + hx * len * 0.25 + hy * len * 0.3);
+    ctx.moveTo(x + hx * 3 * S, gy); ctx.lineTo(x + hx * len + hy * len * 0.4, gy - hx * len * 0.25 + hy * len * 0.3);
+    ctx.stroke();
+  }
+  put(ctx, img, x, gy + S + bob, S, 2);                                // la panza bajo el agua
+  ctx.fillStyle = 'rgba(225,242,255,0.6)';                            // línea de agua alrededor
+  const half = (img.width / 2 - 1) * S, wob = Math.round(Math.sin(timeMs / 300 + c.ph) * 0.6) * S;
+  ctx.fillRect(Math.round(x - half - wob), Math.round(gy), Math.ceil(half * 2 + 2 * wob), Math.max(1, Math.round(S)));
+}
+
+function drawFrog(ctx, c, grid, cam, x, gy, y, S, t, timeMs) {
+  const face = c.face ?? 1, air = (c.s === 'hop' || c.s === 'dive') && c.rz > 0.03;
+  if (air) shadow(ctx, x, gy, 3 * S, S, 0.15);
+  else shadow(ctx, x, gy, 3.5 * S, 1.1 * S, 0.18);
+  put(ctx, sprite(air ? 'frog-hop' : 'frog', air ? FROG.hop : FROG.sit, face), x, y, S);
+  if (!air && c.sing && Math.floor(timeMs / 380 + c.ph) % 3 !== 0) {    // buche inflado al croar
+    const big = Math.floor(timeMs / 380 + c.ph) % 3 === 1 ? 1 : 0.6;
+    ctx.fillStyle = '#eef0c8';
+    ctx.beginPath(); ctx.ellipse(x + face * 3.5 * S, y - 2 * S, (1.2 + big) * S, (1 + big * 0.8) * S, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  if (c.lick && (grid.tickNow ?? 0) <= c.lick.until) {                 // ¡lengüetazo!
+    ctx.strokeStyle = '#e0607a'; ctx.lineWidth = Math.max(1, S * 0.8);
+    ctx.beginPath(); ctx.moveTo(x + face * 4 * S, y - 3 * S); ctx.lineTo(cam.x + c.lick.x * t, cam.y + c.lick.y * t); ctx.stroke();
+  }
+}
+
+function drawOwl(ctx, c, x, gy, y, S, t, timeMs) {
+  const face = c.face ?? 1;
+  if (c.s === 'perch' || c.s === 'eat') {
+    if (c.s === 'eat') shadow(ctx, x, gy, 3 * S, S, 0.18);
+    const blink = Math.floor(timeMs / 140 + c.ph * 7) % 26 === 0;
+    put(ctx, sprite(blink ? 'owl-blink' : 'owl', blink ? OWL.blink : OWL.perch, face), x, y, S);
+    c.eyes = blink ? null : [x, y];
+    return;
+  }
+  c.eyes = null;
+  const fr = c.s === 'swoop' ? 'up' : Math.floor(timeMs / 160 + c.ph) % 2 ? 'up' : 'down';
+  shadow(ctx, x, gy, 4 * S, 1.3 * S, 0.14);
+  put(ctx, sprite('owl-' + fr, OWL[fr], face), x, y, S);
+}
+
+function drawRing(ctx, c, cam, t, S, timeMs) {
+  c.ms ??= timeMs;
+  const q = (timeMs - c.ms) / (c.life * 100);
+  if (q >= 1) return;
+  const r = (0.12 + (c.big ? 0.7 : 0.45) * q) * t, x = cam.x + c.x * t, y = cam.y + c.y * t;
+  ctx.strokeStyle = `rgba(230,244,255,${(0.6 * (1 - q)).toFixed(3)})`; ctx.lineWidth = Math.max(1, S * 0.7);
+  ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.45, 0, 0, Math.PI * 2); ctx.stroke();
+}
+
+// De media distancia: patos como puntitos (blancos los machos, pardos las hembras, amarillos los patitos); en vuelo, oscuros.
+function drawFar(ctx, list, cam, t, vw, vh, layer) {
+  const u = Math.max(1, Math.round(t * 0.22));
+  for (const c of list) {
+    if (c.k !== 'duck' || isAir(c) !== (layer === 'air')) continue;
+    const x = Math.round(cam.x + c.x * t), y = Math.round(cam.y + (c.y - c.z) * t);
+    if (x < -5 || y < -5 || x > vw + 5 || y > vh + 5) continue;
+    ctx.fillStyle = layer === 'air' ? '#2a2a30' : c.young ? '#f2d860' : c.sex === 'F' ? '#9a7650' : '#eceae2';
+    const s = c.young ? Math.max(1, u - 1) : u;
+    ctx.fillRect(x, y, s + (layer === 'air' ? s : 0), s);
+    if (layer === 'ground' && !c.young && c.sex !== 'F') { ctx.fillStyle = '#2f7a46'; ctx.fillRect(x + (c.face > 0 ? s : -1), y - 1, Math.max(1, s >> 1), Math.max(1, s >> 1)); }
+  }
+}
+
+// Después del velo de la noche: los ojos de los búhos brillan un poco en la oscuridad.
+export function drawCritterGlow(ctx, grid, cam, dark) {
+  if (dark < 0.3 || cam.z < HD_Z * 0.8 || !grid.critters) return;
+  const S = TILE * cam.z / 16;
+  ctx.fillStyle = `rgba(255,214,90,${Math.min(0.9, dark).toFixed(2)})`;
+  for (const c of grid.critters) {
+    if (c.k !== 'owl' || !c.eyes || c.s !== 'perch') continue;
+    const [x, y] = c.eyes, x0 = x - 4.5 * S, y0 = y - 10 * S;   // el sprite con contorno mide 9x11
+    ctx.fillRect(Math.round(x0 + 2 * S), Math.round(y0 + 3 * S), Math.ceil(S), Math.ceil(S));
+    ctx.fillRect(Math.round(x0 + 6 * S), Math.round(y0 + 3 * S), Math.ceil(S), Math.ceil(S));
+  }
+}

@@ -19,5 +19,5 @@ export function berrySystem(grid, tick) {
   if (tick % 50) return;
   const step = 50 / TICKS_PER_DAY * berryMul(grid);                 // en invierno no maduran
   if (!step) return;
-  for (const i of grid.bushList) if (grid.berries[i] < BERRY_MAX && grid.grassMax(i) > 0 && !(grid.ash?.[i] > 25)) grid.berries[i] = Math.min(BERRY_MAX, grid.berries[i] + step);
+  for (const i of grid.bushList) if (grid.berries[i] < BERRY_MAX && grid.grassMax(i) > 0 && !(grid.ash?.[i] > 25) && !(grid.burnt?.[i] > 30)) grid.berries[i] = Math.min(BERRY_MAX, grid.berries[i] + step);
 }

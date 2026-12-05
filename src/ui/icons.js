@@ -110,6 +110,12 @@ const ICONS = {
   hopper: [
     '...........k', '..........k.', '..kk.....k..', '.kGGk..kkkk.', 'kGlGGkklllgk', 'kggggggggkgk',
     '.kGGGGGGGGk.', '..kGk.kGk...', '.kGk..kGk...', 'kGk....kGk..', 'kk......kk..', '............'],
+  duck: [
+    '............', '.......GGG..', '......GGkGyy', '......GGG...', '.......ww...', 'k...BBBBBB..',
+    'kkBBBBBBBBB.', '.kbBBuuBBBB.', '..bbbbbbbb..', 'u.uuuuuuuu.u', '.u.u..u..u..', '............'],
+  frog: [
+    '............', '............', '...kyk..kyk.', '...kgk..kgk.', '..kggggggggk', '.kgGggggGggk',
+    '.kggggggggk.', 'kGGkgnnnngk.', 'kGgk.knnk.k.', 'kGk...kk....', '.kk.........', '............'],
   anthill: [
     '............', '.....kk.....', '....kddk....', '...kBddBk...', '..kBBnBBBk..', '..kBnBBBdk..',
     '.kBBBBnBBdk.', '.kBnBBBBBdk.', 'kBBBBBnBBBdk', 'kkkkkkkkkkkk', '.k.k...k.k..', '............'],

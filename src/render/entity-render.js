@@ -8,9 +8,10 @@ import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_H } from './hd-animals.js';
 import { seasonLeaves } from '../world/seasons.js';
-import { HD_Z, CHIMNEY, villagerFrame, houseFrame, hallFrame, buildingFrame, dockFrame, fireFrame, campFrame, cartFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame } from './hd.js';
+import { HD_Z, CHIMNEY, villagerFrame, houseFrame, hallFrame, buildingFrame, dockFrame, fireFrame, campFrame, cartFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame, burntBushFrame } from './hd.js';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { dockWater } from '../world/fishing.js';
+import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
 import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
@@ -47,7 +48,11 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     if (grid.grassMax(i) === 0) continue;
     const sx = cam.x + ((i % grid.w) + 0.5) * TILE * cam.z, sy = cam.y + (((i / grid.w) | 0) + 0.85) * TILE * cam.z;
     if (sx < -40 || sy < -40 || sx > vw + 40 || sy > vh + 40) continue;
-    const n = Math.floor(grid.berries[i]);
+    const n = Math.floor(grid.berries[i]), burnt = grid.burnt?.[i] ?? 0;
+    if (burnt > BUSH_CHAR) {                                                  // quemado: ramitas negras (rebrota a la semana)
+      if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; ctx.drawImage(burntBushFrame(burnt <= BUSH_SPROUT), sx - 16 * u, sy - 21 * u, 32 * u, 24 * u); continue; }
+      const s = PIXEL * cam.z; ctx.fillStyle = '#2a2220'; ctx.fillRect(sx - 3 * s, sy - 5 * s, 6 * s, 5 * s); continue;
+    }
     if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; ctx.drawImage(berryBushFrame(n), sx - 16 * u, sy - 21 * u, 32 * u, 24 * u); continue; }
     const s = PIXEL * cam.z, img = structureFrame('bush', n);
     ctx.drawImage(img, sx - 8 * s, sy - 10 * s, 16 * s, 12 * s);

@@ -39,6 +39,8 @@ export const TOOLS = [
   { id: 'butterfly', label: 'Mariposas', color: '#f08a24', cat: 'life', bug: 'butterfly' },
   { id: 'hopper', label: 'Saltamontes', color: '#6aa83a', cat: 'life', bug: 'hopper' },
   { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', bug: 'anthill' },
+  { id: 'duck', label: 'Patos', color: '#2f7a46', cat: 'life', bug: 'duck' },
+  { id: 'frog', label: 'Ranas', color: '#5a9e3c', cat: 'life', bug: 'frog' },
 ];
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
