@@ -134,6 +134,15 @@ const ICONS = {
   owl: [
     '............', '..k......k..', '..kbk..kbk..', '..kbbbbbbk..', '.kbwwbbwwbk.', '.kbwkybwkbk.',
     '.kbbbyybbbk.', '.kbnbbbbnbk.', '.kbbnbbnbbk.', '..kbbbbbbk..', '...kykkyk...', '............'],
+  eagle: [
+    '............', '....kkk.....', '...kwwwk....', '..kwkwwYk...', '..kwwwwkY...', '.kbbwwwbk...',
+    'kbbbbbbbbk..', 'kbdbbbbdbbk.', '.kbbdbbbbk..', '..kbbbbbk...', '...kYkYk....', '............'],
+  swallow: [
+    '............', 'k..........k', 'kk........kk', '.kUk....kUk.', '..kUUkkUUk..', '...kUrrUk...',
+    '...kUwwUk...', '....kUUk....', '....kUUk....', '...kUkkUk...', '..kk....kk..', '............'],
+  shark: [
+    '............', '.....k......', '....kSk.....', '...kSSk.....', '..kSSSSk....', '.kkkkkkkkkk.',
+    'uuuuuuuuuuuu', 'UuuUuuuUuuuU', 'UUUUUUUUUUUU', '............', '............', '............'],
   fish: [
     '............', '............', '............', '.....kkkk...', 'k..khhhhhk..', 'kkkhaahhwkk.',
     'khkaaaahkhhk', 'kkkhaaaaahk.', 'k..khhhhhk..', '.....kkkk...', '............', '............'],

@@ -4,15 +4,19 @@ import { lifeStage } from '../entities/spawn.js';
 
 // Familias de la aldea: nombres, parejas, padres e hijos, duelo.
 const NAMES = {
-  M: ['Tomás', 'Mateo', 'Bruno', 'Iván', 'Joaquín', 'Lucas', 'Santi', 'Nico', 'Emilio', 'Gael', 'Ramiro', 'Ciro', 'Dante', 'Hugo', 'León', 'Marcos', 'Pablo', 'Rafael', 'Simón', 'Teo', 'Abel', 'Félix', 'Gonzalo', 'Julián'],
-  F: ['Lucía', 'Ana', 'Rosa', 'Mía', 'Elena', 'Clara', 'Julia', 'Sofía', 'Inés', 'Paula', 'Marta', 'Vera', 'Alma', 'Lola', 'Nora', 'Olivia', 'Rocío', 'Sara', 'Abril', 'Carmen', 'Delia', 'Emma', 'Flor', 'Irene'],
+  M: ['Tomás', 'Mateo', 'Bruno', 'Iván', 'Joaquín', 'Lucas', 'Santi', 'Nico', 'Emilio', 'Gael', 'Ramiro', 'Ciro', 'Dante', 'Hugo', 'León', 'Marcos', 'Pablo', 'Rafael', 'Simón', 'Teo', 'Abel', 'Félix', 'Gonzalo', 'Julián', 'Andrés', 'Bautista', 'Darío', 'Elías', 'Fermín', 'Germán', 'Lautaro', 'Martín', 'Óscar', 'Quique', 'Renzo', 'Valentín'],
+  F: ['Lucía', 'Ana', 'Rosa', 'Mía', 'Elena', 'Clara', 'Julia', 'Sofía', 'Inés', 'Paula', 'Marta', 'Vera', 'Alma', 'Lola', 'Nora', 'Olivia', 'Rocío', 'Sara', 'Abril', 'Carmen', 'Delia', 'Emma', 'Flor', 'Irene', 'Bianca', 'Celia', 'Dalia', 'Eva', 'Gala', 'Luna', 'Malena', 'Nina', 'Pilar', 'Renata', 'Tania', 'Zoe'],
 };
 export const GRIEF_DAYS = 3;
 
 export function giveName(w, e, rng) {
   const list = NAMES[w.get(e, 'Sex').sex];
-  const r = rng();
-  w.add(e, 'Person', { name: list[Math.floor(rng() * list.length)], temper: r < 0.5 ? 'justo' : r < 0.8 ? 'generoso' : 'tirano' });
+  const r = rng(), used = new Set();
+  for (const o of w.query('Person')) used.add(w.get(o, 'Person').name);      // en la isla no hay dos con el mismo nombre
+  const free = list.filter(n => !used.has(n));
+  let name = free.length ? free[Math.floor(rng() * free.length)] : null;
+  for (let k = 2; !name; k++) { const n = `${list[Math.floor(rng() * list.length)]} ${['II', 'III', 'IV', 'V', 'VI'][k - 2] ?? k}`; if (!used.has(n)) name = n; }   // si se agotan, «Dante II»
+  w.add(e, 'Person', { name, temper: r < 0.5 ? 'justo' : r < 0.8 ? 'generoso' : 'tirano' });
 }
 export const nameOf = (w, e) => w.get(e, 'Person')?.name ?? '?';
 const alive = (w, e) => e != null && w.has(e, 'Health');
