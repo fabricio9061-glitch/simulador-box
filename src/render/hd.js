@@ -1,6 +1,7 @@
 // Arte 32x32 para cuando la cámara está cerca: aldeanos en 4 direcciones con animaciones de trabajo,
 // árboles grandes, tocones, brotes, casas y fuego. Todo se dibuja con rectángulos y se guarda en caché.
 import { LEAVES } from './terrain-render.js';
+import { HIVE_AT } from '../world/insects.js';
 
 export const HD_Z = 2.5;                                   // desde este zoom se usa este arte
 const cache = new Map();
@@ -136,8 +137,24 @@ function limb(R, x0, y0, x1, y1, w, col) {                   // rama recta de (x
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0;
   for (let k = 0; k <= n; k++) { const t = k / Math.max(1, n); R(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t), w, w, col); }
 }
-export function treeFrame(shape, leaves, variant = 0) {
-  return memo(`T|${shape}|${leaves}|${variant}`, () => {
+// Panal silvestre colgado de una rama (ax, ay = de dónde cuelga): capas de cera, luz a la izquierda y la boca abajo.
+function hiveOn(R, ax, ay) {
+  R(ax, ay, 1, 1, '#5a3a14');
+  const rows = [3, 5, 7, 9, 9, 9, 7, 5, 3];
+  rows.forEach((w, k) => {
+    const y = ay + 1 + k, l = ax - (w >> 1);
+    for (let i = 0; i < w; i++) {
+      const u = i / (w - 1), band = k % 2;
+      let c = band ? '#c48a2c' : '#e4aa44';
+      if (u < 0.3) c = band ? '#e4aa44' : '#f6d27a'; else if (u > 0.72) c = band ? '#94601e' : '#b07626';
+      if (i === 0 || i === w - 1 || k === rows.length - 1) c = '#6a4218';
+      R(l + i, y, 1, 1, c);
+    }
+  });
+  R(ax - 1, ay + 7, 3, 1, '#3a2010'); R(ax, ay + 7, 1, 2, '#1e1008');          // la boca, abajo
+}
+export function treeFrame(shape, leaves, variant = 0, hive = false) {
+  return memo(`T|${shape}|${leaves}|${variant}|${hive ? 1 : 0}`, () => {
     const c = cv(32, 48), [, R] = painter(c), L = LEAVES[leaves] ?? LEAVES.green, T = tones(L);
     const rnd = seeded([...(shape + leaves)].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7) + variant * 977);
     const j = () => Math.round((rnd() - 0.5) * 3);
@@ -181,6 +198,7 @@ export function treeFrame(shape, leaves, variant = 0) {
     } else if (shape === 'acacia') {
       trunk(R, rnd, 15, 22, 46, 3, 5, false);
       limb(R, 15, 26, 7 + j(), 16, 2, BK[2]); limb(R, 16, 25, 25 + j(), 14, 2, BK[1]); limb(R, 15, 24, 14, 13, 1, BK[3]);
+      if (hive) { limb(R, 16, 23, 24, 19, 1, BK[1]); hiveOn(R, ...HIVE_AT.acacia); }   // las hojas de arriba le tapan la punta
       if (bare) { for (const [x0, y0] of [[7, 16], [25, 14], [14, 13]]) for (let k = 0; k < 3; k++) limb(R, x0, y0, x0 + (rnd() - 0.5) * 10, y0 - 3 - rnd() * 4, 1, k ? BK[1] : T[4]); }
       else canopy(R, [[16, 15, 14, 0.36], [7 + j(), 15, 7, 0.55], [25 + j(), 14, 7, 0.55], [12, 12, 7, 0.5], [21, 11, 6, 0.5], [16, 9, 5, 0.5]], T, rnd, 5, 20);
     } else if (shape === 'bush') {
@@ -190,6 +208,7 @@ export function treeFrame(shape, leaves, variant = 0) {
       trunk(R, rnd, 16, 28, 46, birch ? 3 : 4, birch ? 4 : 7, birch);
       const bc = birch ? '#d8d2c6' : BK[2];
       limb(R, 15, 32, 8 + j(), 22, birch ? 1 : 2, bc); limb(R, 17, 31, 24 + j(), 20, birch ? 1 : 2, bc); limb(R, 16, 30, 16 + j(), 14, 1, bc);
+      if (hive) { limb(R, 18, 33, 27, 29, birch ? 1 : 2, bc); R(18, 34, 2, 1, BK[1]); hiveOn(R, ...HIVE_AT[shape]); }   // rama baja con el panal
       if (bare) {                                                                // invierno: ramas peladas con escarcha
         for (const [x0, y0] of [[8, 22], [24, 20], [16, 14]]) for (let k = 0; k < 3; k++) {
           const x1 = x0 + (rnd() - 0.5) * 12, y1 = y0 - 4 - rnd() * 6; limb(R, x0, y0, x1, y1, 1, bc); R(Math.round(x1), Math.round(y1), 1, 1, T[4]);

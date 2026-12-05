@@ -17,8 +17,9 @@ import { wantedRecipe } from '../world/workshops.js';
 import { nearestWater } from '../world/lakes.js';
 import { applyTask } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
+import { hiveNear, hiveForHarvest } from '../world/insects.js';
 
-const WORK = ['Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
+const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
 let anglersAt = -1, anglers = 0;
 const anglerCount = (w, tick) => {
@@ -96,6 +97,8 @@ function options(ctx, e) {
       : sp.herd && n.energy < 0.6 && herdAsleep(w, e) ? 0.8 : 0,
     Hibernate: sp.hibernates && hibernating(ctx, e) ? 3 : 0,
     // El oso también come bayas: con hambre y sin presa a la vista, va a una mata con frutos.
+    // Miel (osos): con hambre va al panal que conoce más cerca y se la come aunque lo piquen.
+    RaidHive: sp.honey && lifeStage(w, e) !== 'young' && n.hunger < (w.get(e, 'Brain').job?.type === 'RaidHive' ? 0.95 : 0.75) && (w.get(e, 'Brain').job?.type === 'RaidHive' || hiveNear(ctx.grid, w.get(e, 'Position').x, w.get(e, 'Position').y, 30, 3)) ? need(n.hunger) * 1.6 + 0.35 : 0,
     EatBerries: sp.berries && n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : 0.6) && !preyNear(w, e, smell) ? need(n.hunger) * 1.6 + 0.25 : 0,
     // Sed: con sed busca la orilla con agua más cercana (el mar es salado: no sirve). Bebiendo, sigue hasta saciarse.
     Drink: !sp.thirstDays || w.get(e, 'Livestock')?.penned ? 0 : drinkScore(ctx, e, w.get(e, 'Needs').thirst ?? 1),
@@ -223,7 +226,9 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     EatStored: hungry && (carried > 0 || stored > 0) ? need(n.hunger) * 1.6 + 0.25 : 0,
     Forage: !adult || (inv && total(inv) >= inv.cap) ? 0 : (hungry && stored === 0 && carried === 0) ? 1.2 : lowStock ? 0.36 : 0.05,
     Farm: !farmJob ? 0 : ripe && hungry && stored === 0 && carried === 0 ? 1.3 : ripe && lowStock ? 0.6 : 0.34,   // cosechar lo maduro antes que pasar hambre                             // la granja va antes que recolectar si no falta comida
-    Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['Build', 'Upgrade', 'Craft', 'FishShore', 'FishBoat', 'Tame', 'Feed', 'Milk', 'Shear', 'CollectEgg', 'Butcher'].includes(job) && !busy ? 0.25 : 0,
+    // Miel de un panal silvestre: se ahúma y se saca lo que sobra (en otoño se les deja para el invierno).
+    Honey: adult && room >= 3 && (job === 'Honey' || (ctx.grid.hives?.length && hiveForHarvest(ctx.grid, p.x, p.y, 30, ctx.tick, e))) ? (lowStock ? 0.3 : 0.17) : 0,
+    Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['Honey', 'Build', 'Upgrade', 'Craft', 'FishShore', 'FishBoat', 'Tame', 'Feed', 'Milk', 'Shear', 'CollectEgg', 'Butcher'].includes(job) && !busy ? 0.25 : 0,
     HuntGame: adult && !busy && (job === 'HuntGame' || (stored === 0 && carried === 0 && n.hunger < 0.45)) ? 1.15 : 0,   // hambruna: salir a cazar
     Rest: n.energy < 0.05 ? 2.5 : n.energy < 0.12 ? 1.6 : restTime ? 0.45 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,
   };
@@ -233,7 +238,7 @@ export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
   const current = brain.job?.type;
-  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3 };           // no abandonar una persecución a medias
+  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { top = s; best = job; }

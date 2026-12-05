@@ -12,6 +12,8 @@ import { noteDanger } from '../../world/danger.js';
 import { floatText } from '../../core/fx.js';
 import { nearestCave } from '../../world/caves.js';
 import { waterFor } from '../utility.js';
+import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
+import { TICKS_PER_DAY } from '../../core/time.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
@@ -144,6 +146,35 @@ export const JOBS = {
     },
   },
 
+  // Asaltar un panal (osos): va al árbol, lo sacude y se come la miel mientras las abejas lo pican. Si lo pican mucho, se va.
+  RaidHive: {
+    label: 'Yendo a un panal',
+    start(ctx, e, job) {
+      const p = ctx.w.get(e, 'Position');
+      job.hv = hiveNear(ctx.grid, p.x, p.y, 30, 3); job.next = 0;
+      job.ok = !!job.hv && goTo(ctx, e, job.hv.x, job.hv.y, { adjacent: true, maxNodes: 2500 });
+    },
+    step(ctx, e, job) {
+      if (!job.ok || job.hv.dead) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const { w, tick, rng } = ctx, n = w.get(e, 'Needs'), hp = w.get(e, 'Health'), p = w.get(e, 'Position'), h = job.hv;
+      job.label = `Comiendo miel del ${h.name}`;
+      stirHive(h, e, tick, 200); h.raider = e;
+      if (tick < job.next) return 'RUNNING';
+      job.next = tick + 20;
+      if (h.honey < 1) return 'DONE';
+      h.honey -= 1; h.bees = Math.max(1, h.bees - 0.25); n.hunger = Math.min(1, n.hunger + 0.1);
+      hp.hp -= hp.max * 0.012; hp.cause = 'picaduras';                         // las abejas pican, pero el pelo grueso lo protege
+      if (rng() < 0.3) floatText(p.x, p.y - 1.6, '¡Bzzz!', '#f2c94c');
+      if (hp.hp < hp.max * 0.6) { floatText(p.x, p.y - 1.6, '¡Demasiadas picaduras!', '#ff8a7a'); return 'DONE'; }
+      return n.hunger >= 0.95 ? 'DONE' : 'RUNNING';
+    },
+    end(ctx, e, job) {
+      if (job.hv?.raider === e) job.hv.raider = null;
+      const b = ctx.w.get(e, 'Brain'); (b.cooldown ??= {}).RaidHive = ctx.tick + TICKS_PER_DAY * 0.6;   // por un rato no vuelve
+    },
+  },
+
   // Hibernar (osos): camina hasta su cueva y duerme adentro dos días seguidos, gastando muy poco. Sin cueva, donde está.
   Hibernate: {
     label: 'Yendo a su cueva a hibernar',
@@ -233,6 +264,7 @@ export const JOBS = {
       const { grid, w } = ctx, [x, y] = tileOf(w.get(e, 'Position')), i = y * grid.w + x, n = w.get(e, 'Needs');
       const bite = Math.min(grid.grass[i], 0.003);
       grid.grass[i] -= bite; n.hunger = Math.min(1, n.hunger + bite * 1.6);
+      grazeFlower(grid, i, ctx.rng);                                          // a veces se comen una flor con el pasto
       if (n.hunger >= 0.97) return 'DONE';
       return grid.grass[i] < 0.03 ? 'DONE' : 'RUNNING';     // se acabó aquí: volver a pensar
     },

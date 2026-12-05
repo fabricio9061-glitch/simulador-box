@@ -23,16 +23,17 @@ import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
+import { hiveForHarvest, honeyToTake, stirHive } from '../../world/insects.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
-const ITEM_COLOR = { wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c' };
+const ITEM_COLOR = { honey: '#f2b632', wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c' };
 const ONE = { axe: 'hacha', pick: 'pico', egg: 'huevo' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, regrowTicks, finishPlan, bigKind, BUILD } from '../../world/build.js';
 
-export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18 };
-const EAT_ORDER = ['fish', 'meat', 'milk', 'egg', 'bread', 'berries', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
+export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2 };
+const EAT_ORDER = ['fish', 'meat', 'milk', 'egg', 'bread', 'berries', 'honey', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
 const WORK_TICKS = { till: 40, sow: 20, harvest: 30 };
 const WORK_LABEL = { till: 'Arando', sow: 'Sembrando', harvest: 'Cosechando' };
 
@@ -576,6 +577,34 @@ export const VILLAGER_JOBS = {
       return total(inv) >= inv.cap ? 'DONE' : 'RUNNING';
     },
     end(ctx, e, job) { if (job.bush >= 0 && ctx.grid.bushReserved?.get(job.bush) === e) ctx.grid.bushReserved.delete(job.bush); ctx.grid.escortReq?.delete(e); },
+  },
+
+  // Miel de un panal silvestre: va, lo ahúma para calmar a las abejas y saca solo lo que sobra. Alguna picadura cae igual.
+  Honey: {
+    label: 'Yendo a buscar miel',
+    start(ctx, e, job) {
+      const p = ctx.w.get(e, 'Position');
+      job.hv = hiveForHarvest(ctx.grid, p.x, p.y, 30, ctx.tick, e); job.t = 0;
+      if (!job.hv) { job.ok = false; return; }
+      job.hv.taker = e; job.hv.takenAt = ctx.tick;
+      job.ok = goTo(ctx, e, job.hv.x, job.hv.y, { adjacent: true, maxNodes: 4000 });
+    },
+    step(ctx, e, job) {
+      if (!job.ok || job.hv.dead) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const { w, tick, rng } = ctx, p = w.get(e, 'Position'), h = job.hv;
+      job.t++;
+      job.label = job.t < 50 ? `Ahumando el ${h.name}` : `Sacando miel del ${h.name}`;
+      if (job.t % 12 === 1) burst(h.x + 0.8, h.y + 0.4, 'smoke');
+      if (job.t < 80) return 'RUNNING';
+      const n = put(w.get(e, 'Inventory'), 'honey', honeyToTake(ctx.grid, h));
+      h.honey -= n; h.harvestedAt = tick;
+      stirHive(h, e, tick, 90);                                                 // las abejas salen igual, pero ahumadas pican poco
+      if (rng() < 0.35) { const hp = w.get(e, 'Health'); hp.hp -= 4; hp.cause = 'picaduras'; floatText(p.x, p.y - 1.4, '¡Ay, una picadura!', '#ff8a7a'); }
+      if (n) { plus(p.x, p.y - 1, n, 'honey'); practice(ctx, e, 'gather', 0.02); }
+      return n ? 'DONE' : 'FAIL';
+    },
+    end(ctx, e, job) { if (job.hv?.taker === e) job.hv.taker = null; },
   },
 
   Haul: {

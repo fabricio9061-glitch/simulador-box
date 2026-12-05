@@ -24,7 +24,7 @@ export const KINDS = {
   [BUILD.GRANARY]: { name: 'Granero', art: 'un', item: 'wood', need: 14, ticks: 380 },
   [BUILD.ROAD]: { name: 'Camino de piedra', art: 'un', item: 'stone', need: 1, ticks: 25 },
 };
-export const ITEM_NAMES = { berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana' };
+export const ITEM_NAMES = { honey: 'miel', berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana' };
 
 // Recursos naturales: madera en bosques, piedra en colinas y montañas. Se agotan unos días tras usarlos.
 export const RESOURCES = {
@@ -118,6 +118,7 @@ function nearHouse(grid, x, y) {
 }
 export function findResource(grid, item, x, y, tick, maxDist = 45) {
   const res = RESOURCES[item], r = maxDist;
+  const hives = item === 'wood' && grid.hives?.length ? new Set(grid.hives.map(h => h.y * grid.w + h.x)) : null;   // los árboles con panal, mejor no
   let best = -1, bd = Infinity;
   for (let ty = Math.max(0, y - r); ty <= Math.min(grid.h - 1, y + r); ty++) {
     for (let tx = Math.max(0, x - r); tx <= Math.min(grid.w - 1, x + r); tx++) {
@@ -127,6 +128,7 @@ export function findResource(grid, item, x, y, tick, maxDist = 45) {
       if (!ok || grid.usedUntil[i] > tick || grid.built[i] || grid.plan[i]) continue;
       let d = Math.hypot(tx - x, ty - y) - (ore ? 6 : 0) + dangerAt(grid, tx, ty, tick);   // las rocas sueltas quedan a mano; donde hubo lobos, mejor no
       if (item === 'wood' && nearHouse(grid, tx, ty)) d -= 8;          // cortafuegos: primero los árboles pegados a las casas
+      if (hives?.has(i)) d += 30;
       if (d < bd) { bd = d; best = i; }
     }
   }

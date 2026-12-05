@@ -1,4 +1,5 @@
 import { drawCave } from './caves.js';
+import { drawHoneyDrip } from './insects.js';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
@@ -69,7 +70,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   const yOf = e => (typeof e === 'object' ? e.y : w.get(e, 'Position').y);
   list.sort((a, b) => yOf(a) - yOf(b));                                       // los de abajo tapan a los de arriba
   for (const e of list) {
-    if (typeof e === 'object') { if (e.cave != null) drawCave(ctx, cam, grid, e, denSleepers.get(e.cave) ?? 0, timeMs); else drawTree(ctx, cam, e); continue; }
+    if (typeof e === 'object') { if (e.cave != null) drawCave(ctx, cam, grid, e, denSleepers.get(e.cave) ?? 0, timeMs); else drawTree(ctx, cam, e, timeMs); continue; }
     if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la cueva
     const p = w.get(e, 'Position'), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected); continue; }
@@ -258,12 +259,12 @@ function drawFire(ctx, p, x, bottom, S, t, e) {
 }
 // Árboles visibles (más una franja, porque son altos), tocones y brotes, como elementos a ordenar por altura.
 function treeItems(grid, cam, vw, vh, list) {
-  const t = TILE * cam.z, now = grid.tickNow ?? 0;
+  const t = TILE * cam.z, now = grid.tickNow ?? 0, hives = new Map((grid.hives ?? []).map(h => [h.y * grid.w + h.x, h]));
   const x0 = Math.max(0, Math.floor(-cam.x / t) - 2), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
   const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 2), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 3);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * grid.w + tx;
-    if (grid.tree[i]) { const k = treeAt(grid, i), burn = grid.fire?.[i]; if (k) list.push({ x: tx, y: ty + 0.85, k: [k[0], burn ? (burn > 200 ? 'scorch' : 'char') : seasonLeaves(k[1], grid.season ?? 0, hash(tx, ty, (grid.map.seed ?? 0) + 5))] }); continue; }   // el que arde se tuesta y se ennegrece
+    if (grid.tree[i]) { const k = treeAt(grid, i), burn = grid.fire?.[i]; if (k) list.push({ x: tx, y: ty + 0.85, hv: hives.get(i), k: [k[0], burn ? (burn > 200 ? 'scorch' : 'char') : seasonLeaves(k[1], grid.season ?? 0, hash(tx, ty, (grid.map.seed ?? 0) + 5))] }); continue; }   // hv: panal colgado   // el que arde se tuesta y se ennegrece
     const until = grid.treeCutUntil[i];
     if (!until || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i] || !treeAt(grid, i)) continue;
     const left = until - now;
@@ -271,7 +272,7 @@ function treeItems(grid, cam, vw, vh, list) {
     list.push({ x: tx, y: ty + 0.8, stump: left > SAPLING_TICKS ? 'stump' : 'sapling' });
   }
 }
-function drawTree(ctx, cam, it) {
+function drawTree(ctx, cam, it, timeMs) {
   const S = TILE * cam.z / 16, jit = (hash(it.x, it.y | 0, 77) - 0.5) * 5 * S;
   const cx = cam.x + (it.x + 0.5) * TILE * cam.z + jit, bottom = cam.y + (it.y + 0.15) * TILE * cam.z;
   if (it.stump) {
@@ -281,7 +282,8 @@ function drawTree(ctx, cam, it) {
   const [shape, leaves] = it.k, wide = shape === 'acacia' ? 1.2 : 1;
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.beginPath(); ctx.ellipse(cx + 3 * S, bottom - 1.5 * S, 11 * S * wide, 3.5 * S, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.drawImage(outlined(treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * 3)), INK), cx - 17 * S * wide, bottom - 48 * S, 34 * S * wide, 50 * S);
+  ctx.drawImage(outlined(treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * 3), !!it.hv), INK), cx - 17 * S * wide, bottom - 48 * S, 34 * S * wide, 50 * S);
+  if (it.hv) drawHoneyDrip(ctx, it.hv, shape, cx - 17 * S * wide, bottom - 48 * S, S * wide * 34 / 32, S * 50 / 48, timeMs);
 }
 // Aldeano 32x32: mira hacia donde camina (4 direcciones) y anima el trabajo (talar, picar, martillar).
 const ACT = { Chop: 'chop', Mine: 'pick', Build: 'hammer', Upgrade: 'hammer', Craft: 'hammer' };
