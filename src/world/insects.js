@@ -27,6 +27,9 @@ const BY_BIOME = {};
 FLOWERS.forEach((f, k) => { if (f) for (const b of f.biomes) (BY_BIOME[b] ??= []).push(k); });
 const DENSITY = { [B.meadow]: 0.5, [B.savanna]: 0.58, [B.hills]: 0.6, [B.forest]: 0.6 };   // umbral del ruido: más bajo, más flores
 export const HONEY_MAX = 15, BEES_MAX = 30;
+// Artículo según el nombre: «la Colmena…», «del Panal…», «a la Colmena…».
+const the = (name, pre = '') => { const f = name.startsWith('Colmena'); return `${pre === 'de' ? (f ? 'de la' : 'del') : pre === 'a' ? (f ? 'a la' : 'al') : f ? 'la' : 'el'} ${name}`; };
+const cap = t => t[0].toUpperCase() + t.slice(1);
 const HIVE_NAMES = ['Panal del Roble', 'Panal Dorado', 'Colmena del Claro', 'Panal Zumbón', 'Colmena Vieja', 'Panal de la Loma', 'Colmena del Abedul',
   'Panal Escondido', 'Colmena Alta', 'Panal del Arroyo', 'Panal de la Acacia', 'Colmena Mielera', 'Panal del Sol', 'Colmena del Prado'];
 export const BUTTERFLIES = [
@@ -107,6 +110,8 @@ export const treeJitter = (x, y) => (hash(x, y, 77) - 0.5) * 5 / 16;
 // Dónde cuelga el panal dentro del dibujo del árbol (32x48): punto de la rama de la que cuelga. La boca queda 8 píxeles abajo.
 export const HIVE_AT = { oak: [24, 32], birch: [24, 31], acacia: [21, 19] };
 // Boca del panal en casillas: el árbol se dibuja en 34x50 (x1.2 de ancho la acacia), centrado en la casilla con su corrimiento.
+// Dónde se ve el panal en el mapa (x, y en casillas, ya levantado a la altura de la rama).
+export const hiveSeen = (grid, h) => { const [x, y, z] = entrance(grid, h); return [x, y - z]; };
 function entrance(grid, h) {
   const shape = treeAt(grid, h.y * grid.w + h.x)?.[0], [a, b] = HIVE_AT[shape] ?? HIVE_AT.oak, wide = shape === 'acacia' ? 1.2 : 1;
   return [h.x + 0.5 + treeJitter(h.x, h.y) + (-17 * wide + (a + 0.5) * 34 * wide / 32) / 16, h.y + 1, (48 - (b + 8) * 50 / 48) / 16];
@@ -413,10 +418,10 @@ function hiveCare(grid, rng, tick) {
     const i = h.y * grid.w + h.x;
     if (grid.tree[i] && !grid.fire?.[i]) continue;
     h.dead = true;
-    if (grid.fire?.[i]) { news = `El fuego quemó el ${h.name}`; continue; }
+    if (grid.fire?.[i]) { news = `El fuego quemó ${the(h.name)}`; continue; }
     const to = hiveSpot(grid, rng, h.x, h.y, 2, 16);                 // talaron su árbol: la colonia se muda a otro
-    if (to && h.bees >= 4) { const n = newHive(grid, to[0], to[1], rng, Math.round(h.bees * 0.7), 0); n.name = h.name; news = `Talaron el árbol del ${h.name}: las abejas se mudaron a otro árbol`; }
-    else news = `Talaron el árbol del ${h.name} y las abejas se dispersaron`;
+    if (to && h.bees >= 4) { const n = newHive(grid, to[0], to[1], rng, Math.round(h.bees * 0.7), 0); n.name = h.name; news = `Talaron el árbol ${the(h.name, 'de')}: las abejas se mudaron a otro árbol`; }
+    else news = `Talaron el árbol ${the(h.name, 'de')} y las abejas se dispersaron`;
   }
   if (grid.hives.some(h => h.dead)) grid.hives = grid.hives.filter(h => !h.dead);
   if (tick % 500 === 0 && (grid.season ?? 0) < 3) for (const i of grid.bloomSample ?? []) {   // semillas que se lleva el viento (más los dientes de león)
@@ -442,14 +447,14 @@ function colonyDay(grid, rng, tick, season) {
       if (h.honey >= 1) h.bees = Math.min(BEES_MAX, h.bees + (season === 0 ? 2 : 1));
       else h.bees -= 1;
     }
-    if (h.bees <= 0) { h.dead = true; news = season === 3 ? `Al ${h.name} no le alcanzó la miel para el invierno: la colonia murió` : `Se apagó la colonia del ${h.name}`; continue; }
+    if (h.bees <= 0) { h.dead = true; news = season === 3 ? `${cap(the(h.name, 'a'))} no le alcanzó la miel para el invierno: la colonia murió` : `Se apagó la colonia ${the(h.name, 'de')}`; continue; }
     if (season < 2 && h.bees >= 26 && h.honey >= 8 && rng() < 0.15 && grid.hives.length < Math.round(grid.w * grid.h / 1500)) {    // enjambre: la mitad se va con la reina vieja a otro árbol
       const to = hiveSpot(grid, rng, h.x, h.y, 8, 24);
       if (to) {
         const n = newHive(grid, to[0], to[1], rng, Math.floor(h.bees / 2), 1);
         h.bees -= n.bees; h.honey -= 1;
         for (let k = 0; k < 14; k++) (grid.bugs ??= []).push({ k: 'bee', hv: n, s: 'back', x: h.x + 0.8 + rng() * 0.4, y: h.y + 1, z: 0.8, extra: true, ph: rng() * 6 });
-        news = `Un enjambre dejó el ${h.name} y armó el ${n.name}`;
+        news = `Un enjambre dejó ${the(h.name)} y armó ${the(n.name)}`;
       }
     }
   }
@@ -575,16 +580,19 @@ const DOING = {
   butterfly: { sit: 'tomando néctar', fly: 'revoloteando de flor en flor' },
   hopper: { sit: 'comiendo pasto', hop: 'saltando' },
 };
-export function bugAt(grid, x, y, r = 0.7) {
+export const bugAt = (grid, x, y, r = 0.7) => { const b = bugNear(grid, x, y, r); return b && bugInfo(grid, b); };
+export function bugNear(grid, x, y, r = 0.7) {
   let best = null, bd = r;
   for (const b of grid.bugs ?? []) {
-    if (b.k === 'bee' && b.s === 'in') continue;
+    if (b.gone || (b.k === 'bee' && b.s === 'in')) continue;
     const d = Math.hypot(b.x - x, b.y - b.z - y);
     if (d < bd) { bd = d; best = b; }
   }
-  if (!best) return null;
-  if (best.k === 'bee') return `<strong>Abeja obrera</strong>Del ${best.hv.name} · ${DOING.bee[best.s] ?? ''}`;
-  if (best.k === 'butterfly') return `<strong>${BUTTERFLIES[best.c].name}</strong>${DOING.butterfly[best.s]}${best.s === 'sit' && best.f >= 0 && grid.flower[best.f] ? ` en las ${FLOWERS[grid.flower[best.f]].name}` : ''}`;
+  return best;
+}
+export function bugInfo(grid, best) {
+  if (best.k === 'bee') return `<strong>Abeja obrera</strong>${DOING.bee[best.s] ?? ''} · Vive en ${the(best.hv.name)}: junta néctar de las flores para hacer miel; si molestan el panal, pica`;
+  if (best.k === 'butterfly') return `<strong>${BUTTERFLIES[best.c].name}</strong>${DOING.butterfly[best.s]}${best.s === 'sit' && best.f >= 0 && grid.flower[best.f] ? ` en ${/^(dientes|girasoles|brezos)/.test(FLOWERS[grid.flower[best.f]].name) ? 'los' : 'las'} ${FLOWERS[grid.flower[best.f]].name}` : ''} · Toma néctar y de paso poliniza las flores. Vive pocos días; las ranas la cazan con la lengua`;
   if (best.k === 'ant') return best.s === 'wing' ? `<strong>Reina alada</strong>Vuelo nupcial: sale del ${best.a.name} a fundar un hormiguero nuevo`
     : `<strong>Hormiga obrera</strong>Del ${best.a.name} · ${best.s === 'swarm' ? '¡defendiendo el hormiguero!' : best.carry ? `llevando ${FOOD_OF[best.a.target?.kind] ?? 'comida'} al hormiguero` : best.a.target ? `yendo a buscar ${FOOD_OF[best.a.target.kind]}` : 'explorando'}`;
   if (best.k === 'fly') return `<strong>Mosca</strong>${best.carcass ? 'zumbando sobre un cadáver: pone huevos y lo pudre más rápido' : 'molestando al ganado'}`;

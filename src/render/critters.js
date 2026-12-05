@@ -3,8 +3,10 @@
 // layer 'ground': lo que está en el agua o en la orilla (antes que árboles y animales, que lo tapan).
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
 import { TILE } from './terrain-render.js';
-import { HD_Z } from './hd.js';
+import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
+import { hash } from '../core/rng.js';
+import { B } from '../world/biomes.js';
 
 const INK = 'rgba(11,17,34,0.8)';
 const PAL = {
@@ -50,6 +52,7 @@ const BAT = {
   down: ['...aaa...', '.AAaaaAA.', 'Aa..a..aA', 'a.......a'],
 };
 const FISH = ['V..vvv.', '.Vvvvkv', 'V..VVV.'];
+const SEA_FISH = ['b...bbb.', '.bbvvvkb', 'b..VVVV.'];
 
 const memo = new Map();
 // Sprite (con contorno) mirando a la derecha (face 1) o a la izquierda (-1).
@@ -78,10 +81,11 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   const list = grid.critters;
   const dt = Math.min(200, timeMs - last[layer]); last[layer] = timeMs;
   if (!list?.length) return;
-  const t = TILE * cam.z, S = t / 16;
+  const t = TILE * cam.z, S = t / 16 * BODY;                         // mismo tamaño de píxel que aldeanos y animales
   if (cam.z < HD_Z * 0.8) { if (cam.z >= HD_Z * 0.35) drawFar(ctx, list, cam, t, vw, vh, layer); return; }
   const k = 1 - Math.exp(-dt / 70);
   ctx.imageSmoothingEnabled = false;
+  if (layer === 'ground') drawSchools(ctx, grid, cam, t, vw, vh, timeMs, dark);
   if (layer === 'ground') for (const c of list) if (c.k === 'ring') drawRing(ctx, c, cam, t, S, timeMs);
   for (const c of list) {
     if (c.k === 'ring' || c.gone || isAir(c) !== (layer === 'air')) continue;
@@ -98,7 +102,49 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       put(ctx, sprite('bat-' + (Math.floor(timeMs / 70 + c.ph * 3) % 2 ? 'up' : 'down'), BAT[Math.floor(timeMs / 70 + c.ph * 3) % 2 ? 'up' : 'down']), x, y, S * 1.1);
     } else if (c.k === 'fish') {
       ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate((c.p - 0.5) * 1.6 * c.dir);
-      put(ctx, sprite('fish', FISH, c.dir), 0, 1.5 * S, S); ctx.restore();
+      put(ctx, sprite(c.sea ? 'fish-sea' : 'fish', c.sea ? SEA_FISH : FISH, c.dir), 0, 1.5 * S, S * 1.8); ctx.restore();
+    }
+  }
+}
+
+// Peces bajo el agua: sombras que nadan en círculos lentos (en los lagos, según cuántos peces queden; en el mar, cardúmenes
+// de tres o cuatro en las aguas bajas). De vez en cuando uno se ladea y brilla con el sol.
+function drawSchools(ctx, grid, cam, t, vw, vh, timeMs, dark) {
+  if (!grid.lakes || !grid.lakeWet) return;
+  const W = grid.w, bio = grid.map.bio, u = t / 16;
+  const x0 = Math.max(0, Math.floor(-cam.x / t) - 1), x1 = Math.min(W - 1, Math.ceil((vw - cam.x) / t) + 1);
+  const y0 = Math.max(0, Math.floor(-cam.y / t) - 1), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 1);
+  if ((x1 - x0) * (y1 - y0) > 9000) return;
+  const a = 0.34 * (1 - (dark ?? 0) * 0.7);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    const i = ty * W + tx;
+    if (!grid.lakeWet[i]) continue;
+    const L = grid.lakes[grid.lakeId[i]];
+    if (!L) continue;
+    const h = hash(tx, ty, 61);
+    let n = 0;
+    if (L.sea) n = (bio[i] === B.shallow ? h < 0.06 : bio[i] === B.ocean && h < 0.025) ? 3 + Math.floor(hash(tx, ty, 62) * 2) : 0;
+    else n = grid.lakeRank[i] >= 2 && L.level >= 15 && h < 0.2 * Math.min(1, (L.fish ?? 0) / Math.max(1, L.fishMax)) ? 1 : 0;
+    for (let k = 0; k < n; k++) {
+      const h2 = hash(tx + k * 7, ty, 63), dir = h2 < 0.5 ? 1 : -1, sp = (0.00022 + h2 * 0.00018) * dir;
+      const ang = timeMs * sp + h * 60 - k * 0.5, rx = 0.55 + k * 0.08, ry = 0.3 + k * 0.05;
+      const fx = tx + 0.5 + Math.cos(ang) * rx, fy = ty + 0.5 + Math.sin(ang) * ry;
+      const j = Math.floor(fy) * W + Math.floor(fx);
+      if (!grid.lakeWet[j]) continue;                                 // se metió bajo la orilla: no se ve
+      const hx = -Math.sin(ang) * rx * dir, hy = Math.cos(ang) * ry * dir, len = (L.sea ? 4.6 : 6) * u;
+      ctx.save(); ctx.translate(cam.x + fx * t, cam.y + fy * t); ctx.rotate(Math.atan2(hy, hx));
+      const wag = Math.sin(timeMs / 140 + h * 30 + k) * len * 0.08;   // la cola se mueve
+      ctx.fillStyle = `rgba(6,20,34,${a})`;                           // sombra en el fondo, un poco corrida
+      ctx.beginPath(); ctx.ellipse(len * 0.06, len * 0.16, len / 2, len * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = L.sea ? `rgba(160,205,215,${a * 1.5})` : `rgba(150,185,150,${a * 1.5})`;   // el pez: plateado en el mar, verdoso en el lago
+      ctx.beginPath(); ctx.ellipse(0, 0, len / 2, len * 0.19, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-len * 0.42, 0); ctx.lineTo(-len * 0.72, -len * 0.2 + wag); ctx.lineTo(-len * 0.72, len * 0.2 + wag); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = `rgba(20,45,60,${a * 1.4})`;                    // el lomo, más oscuro
+      ctx.fillRect(-len * 0.38, -len * 0.05, len * 0.72, Math.max(1, len * 0.09));
+      if (Math.sin(timeMs / 900 + h * 50 + k * 2) > 0.96 && (dark ?? 0) < 0.3) {   // destello: se ladea y refleja el sol
+        ctx.fillStyle = 'rgba(230,245,255,0.55)'; ctx.fillRect(-len * 0.2, -len * 0.08, len * 0.4, Math.max(1, len * 0.1));
+      }
+      ctx.restore();
     }
   }
 }
@@ -190,7 +236,7 @@ function drawFar(ctx, list, cam, t, vw, vh, layer) {
 // Después del velo de la noche: los ojos de los búhos brillan un poco en la oscuridad.
 export function drawCritterGlow(ctx, grid, cam, dark) {
   if (dark < 0.3 || cam.z < HD_Z * 0.8 || !grid.critters) return;
-  const S = TILE * cam.z / 16;
+  const S = TILE * cam.z / 16 * BODY;
   ctx.fillStyle = `rgba(255,214,90,${Math.min(0.9, dark).toFixed(2)})`;
   for (const c of grid.critters) {
     if (c.k !== 'owl' || !c.eyes || c.s !== 'perch') continue;

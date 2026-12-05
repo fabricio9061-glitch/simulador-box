@@ -17,11 +17,11 @@ import { drawVolcanoes, drawLava, drawCraters } from './render/volcano.js';
 import { wildlifeSystem } from './world/wildlife.js';
 import { initOres, ORE_NAME } from './world/ores.js';
 import { initCaves, caveAt } from './world/caves.js';
-import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, releaseBugs, hiveAt, hiveText, anthillAt, anthillText, flowerText, bugAt, bugCounts } from './world/insects.js';
+import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, releaseBugs, hiveAt, hiveText, hiveSeen, anthillAt, anthillText, flowerText, bugAt, bugNear, bugInfo, bugCounts } from './world/insects.js';
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { drawFlowers, drawAnthills, drawHivesFar, drawBugs } from './render/insects.js';
-import { critterSystem, critterAt, critterCounts, releaseCritters } from './world/critters.js';
+import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters } from './world/critters.js';
 import { drawCritters, drawCritterGlow } from './render/critters.js';
 import { lakeSystem, lakeAt, lakeState } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
@@ -89,7 +89,7 @@ const renderer = new TerrainRenderer();
 const cam = new Camera();
 let map = null, world = null, grid = null, rng = null, stats = null, village = null, villagers = 0, popByVillage = [];
 let treesDrawn = -1, treesAt = -1e9;
-let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null, brushSize = 3;
+let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null, thing = null, brushSize = 3;
 
 // ---- mundo ----
 function regenerate() {
@@ -383,7 +383,7 @@ function campfire(tick) {
   for (const e of world.query('Person', 'Position')) { const p = world.get(e, 'Position'); if (Math.hypot(p.x - cx - 0.5, p.y - cy - 0.5) < 2.5 && lifeStage(world, e) !== 'young') near = true; }
   if (!near) return;
   inv.items.wood -= 8; st.kind = 'camp'; st.name = 'Campamento';
-  beam(cx + 0.5, cy + 0.5); burst(cx + 0.5, cy + 0.3, 'spark');
+  burst(cx + 0.5, cy + 0.3, 'spark'); burst(cx + 0.5, cy, 'smoke');
   (village.log ??= []).push({ day: clock.day, text: 'Los aldeanos armaron su campamento y encendieron la primera fogata' });
 }
 // Modo Dios: 8 días después del primer aldeano llegan por mar otros dos pueblos (con ellos vuelven la diplomacia y el comercio).
@@ -555,6 +555,11 @@ const bar = (v, color) => `<span class="meter"><i style="width:${Math.round(v * 
 const CLOSE_BTN = '<button class="pclose" data-close aria-label="Cerrar ficha" title="Cerrar (Esc)">×</button>';
 function showPanel() {
   const el = $('panel');
+  if (selected == null && thing) {                                  // algo que no es entidad: un bicho, un panal, una cueva, un volcán
+    const html = thingHTML(thing);
+    if (html) { el.hidden = false; el.classList.remove('person'); el.innerHTML = CLOSE_BTN + html; return; }
+    thing = null;
+  }
   if (selected == null || !world.has(selected, 'Position')) { el.hidden = true; selected = null; return; }
   const st = world.get(selected, 'Structure');
   if (st) {
@@ -712,7 +717,7 @@ function showInfo(sx, sy) {
     const ck = caveAt(grid, tx, ty), inside = ck < 0 ? 0 : [...world.query('Brain')].filter(o => { const b = world.get(o, 'Brain'); return b.inDen && b.den === ck; }).length;
     const cave = ck < 0 ? '' : ` · <b>${grid.caves[ck].name}</b> (${inside ? `${inside} ${inside === 1 ? 'oso durmiendo' : 'osos durmiendo'} adentro` : 'vacía'})`;
     const hv = hiveAt(grid, tx, ty), ah = anthillAt(grid, tx, ty), bees = (hv ? ` · ${hiveText(hv)}` : '') + (ah ? ` · ${anthillText(ah)}` : '') + flowerText(grid, i);
-    const bug = cam.z >= HD_Z * 0.8 ? critterAt(grid, ...worldAt(sx, sy)) ?? bugAt(grid, ...worldAt(sx, sy)) : null;     // de cerca: el bicho que tocaste
+    const bug = cam.z >= HD_Z * 0.5 ? critterAt(grid, ...worldAt(sx, sy), touchR()) ?? bugAt(grid, ...worldAt(sx, sy), touchR(0.7)) : null;     // de cerca: el bicho que tocaste
     if (bug) { $('info').innerHTML = bug; flashInfo(); return; }
     const vn = nearestVolcano(grid, tx, ty, CONE_R), VST = { dormant: 'dormido', rumbling: 'retumba', erupting: '¡en erupción!' };
     const volcText = (vn ? ` · ${vn.name} (${VST[vn.state]})` : '') + (lavaAt(grid, i) ? ' · <b style="color:#ff8c1a">lava ardiente</b>' : grid.basalt?.[i] ? ' · roca volcánica' : '')
@@ -807,7 +812,7 @@ function spawnAt(sx, sy) {
   selected = spawnAnimal(world, rng, tool.spawn, tx, ty, { ageFrac: 0.3 });
   if (SPECIES[tool.spawn].tameable && penOf(grid, world.get(selected, 'Position')) >= 0) world.add(selected, 'Livestock', { milk: 0, led: false, penned: true });
 }
-// Invocar un aldeano: baja un rayo de luz y aparece. El primero funda el campamento justo ahí (el momento épico).
+// Invocar un aldeano: aparece con una nubecita de polvo (sin rayos de luz). El primero funda el lugar de reunión.
 // Llega con 3 bayas en la mano y nada más: el lugar donde aparece es solo un punto de reunión en el suelo.
 // Con 8 de madera juntada, los aldeanos arman ahí el campamento con su fogata. Se alternan hombre y mujer.
 function summonVillager(tx, ty) {
@@ -825,10 +830,9 @@ function summonVillager(tx, ty) {
   assignHome(world, village, e);
   put(world.get(e, 'Inventory'), 'berries', 3);
   paintFactions(world, village);
-  beam(spot[0] + 0.5, spot[1] + 0.5, first);
-  for (let i = 0; i < (first ? 3 : 1); i++) burst(spot[0] + 0.5, spot[1] + 0.2, 'divine');
+  burst(spot[0] + 0.5, spot[1] + 0.3, 'dust');
   chime(first);
-  if (first) { epic(); tools.refresh(); (village.log ??= []).push({ day: clock.day, text: `La vida humana llegó al mundo: ${nameOf(world, e)}` }); seenLog = village.log.at(-1); }
+  if (first) { toast('Llegó tu primer aldeano: necesita comida y juntar madera para armar el campamento', 4500); tools.refresh(); (village.log ??= []).push({ day: clock.day, text: `La vida humana llegó al mundo: ${nameOf(world, e)}` }); seenLog = village.log.at(-1); }
   villagers = count('human'); showPopulation();
   return e;
 }
@@ -857,14 +861,57 @@ stage.addEventListener('contextmenu', e => {
   const hit = entityAt(e.offsetX, e.offsetY);
   radial.open(e.offsetX, e.offsetY, hit);
 });
-function selectAt(sx, sy) { selected = entityAt(sx, sy); showPanel(); }
-function entityAt(sx, sy) {
+function selectAt(sx, sy) {
+  const hit = {}, e = entityAt(sx, sy, hit), t = thingAt(sx, sy);
+  const small = t && t.d != null && (e == null || t.d < hit.d);     // lo chico gana si el dedo está más cerca de él que del animal
+  selected = small ? null : e; thing = selected == null ? t : null; showPanel();
+}
+// Radio de toque: al menos 26 píxeles de pantalla (un dedo), aunque lo tocado sea chiquito.
+const touchR = (min = 0.8) => Math.max(min, 26 / (TILE * cam.z));
+// Lo que se puede tocar sin ser una entidad: patos, ranas, búhos, murciélagos, peces, mariposas, abejas, hormigas,
+// saltamontes, panales, hormigueros, cuevas y volcanes.
+function thingAt(sx, sy) {
+  const [wx, wy] = worldAt(sx, sy), r = touchR();
+  if (cam.z >= HD_Z * 0.5) {
+    const c = critterNear(grid, wx, wy, r); if (c) return { k: 'critter', o: c, d: Math.hypot(c.x - wx, c.y - c.z - 0.2 - wy) };
+    const b = bugNear(grid, wx, wy, r); if (b) return { k: 'bug', o: b, d: Math.hypot(b.x - wx, b.y - b.z - wy) };
+  }
+  const near = (x, y, rr) => Math.hypot(x - wx, y - wy) < Math.max(rr, r);
+  const hv = (grid.hives ?? []).find(h => !h.dead && near(...hiveSeen(grid, h), 0.8)); if (hv) { const [hx, hy] = hiveSeen(grid, hv); return { k: 'hive', o: hv, d: Math.hypot(hx - wx, hy - wy) }; }
+  const ah = (grid.anthills ?? []).find(a => near(a.x + 0.5, a.y + 0.55, 0.8)); if (ah) return { k: 'anthill', o: ah, d: Math.hypot(ah.x + 0.5 - wx, ah.y + 0.55 - wy) };
+  const ck = (grid.caves ?? []).findIndex(c => near(c.x + 0.5, c.y + 0.2, 1.4)); if (ck >= 0) return { k: 'cave', o: grid.caves[ck], i: ck };
+  const vn = nearestVolcano(grid, wx, wy, CONE_R * 0.75); if (vn) return { k: 'volcano', o: vn };
+  return null;
+}
+// Ficha de lo tocado (o null si ya no está: el pato se fue, la mariposa murió...).
+function thingHTML(t) {
+  const card = (html, more = '') => {
+    const m = /^<strong>(.*?)<\/strong>(.*)$/s.exec(html) ?? [null, '', html], parts = m[2].split(' · ');
+    return `<h2>${m[1]}</h2><p class="act">${parts[0]}</p>${parts.length > 1 || more ? `<p>${[...parts.slice(1), more].filter(Boolean).join(' · ')}</p>` : ''}`;
+  };
+  const o = t.o;
+  if (t.k === 'critter') return o.gone || !grid.critters?.includes(o) ? null : card(critterInfo(grid, o));
+  if (t.k === 'bug') return o.gone || !grid.bugs?.includes(o) ? null : card(bugInfo(grid, o));
+  if (t.k === 'hive') return o.dead || !grid.hives?.includes(o) ? null : `<h2>${o.name}</h2><p class="act">${hiveText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1')}</p><p>Panal silvestre colgado de un árbol de hoja: las abejas juntan néctar de las flores y hacen miel. Los osos la roban y los aldeanos la cosechan.</p>`;
+  if (t.k === 'anthill') return !grid.anthills?.includes(o) ? null : `<h2>${o.name}</h2><p class="act">${anthillText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1')}</p><p>Las obreras hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican. En verano, si están fuertes, sale una reina alada a fundar otro hormiguero.</p>`;
+  if (t.k === 'cave') {
+    const inside = [...world.query('Brain')].filter(e => { const b = world.get(e, 'Brain'); return b.inDen && b.den === t.i; }).length, bats = caveBats(grid, t.i);
+    return `<h2>${o.name}</h2><p class="act">${inside ? `${inside} ${inside === 1 ? 'oso durmiendo' : 'osos durmiendo'} adentro` : 'Vacía: no hay osos adentro'}</p><p>Cueva al pie de la roca: los osos duermen la siesta y pasan el invierno adentro. ${(grid.season ?? 0) === 3 ? `Unos ${bats} murciélagos hibernan colgados del techo.` : `Al anochecer salen unos ${bats} murciélagos a cazar insectos y vuelven antes del alba.`}</p>`;
+  }
+  if (t.k === 'volcano') {
+    const st = { dormant: 'Dormido', rumbling: 'Retumba: se viene una erupción', erupting: '¡En erupción!' }[o.state] ?? '';
+    return `<h2>${o.name}</h2><p class="act">${st} · ${o.eruptions ? `${o.eruptions} ${o.eruptions === 1 ? 'erupción' : 'erupciones'}` : 'todavía no hizo erupción'}</p><p>Cuando retumba y echa más humo, se viene una erupción: la lava baja por la ladera, quema lo que toca y se enfría en roca volcánica. La ceniza deja la tierra fértil.</p>`;
+  }
+  return null;
+}
+function entityAt(sx, sy, hit) {
   const [wx, wy] = worldAt(sx, sy);
   let best = null, bd = 1.5;
   for (const e of [...world.query('Position', 'Species'), ...world.query('Position', 'Structure')]) {
     const p = world.get(e, 'Position'), d = Math.hypot(p.x - wx, p.y - wy + (world.has(e, 'Structure') ? 0.6 : 0.4));
     if (d < bd) { bd = d; best = e; }
   }
+  if (hit) hit.d = bd;
   return best;
 }
 
@@ -880,7 +927,7 @@ function focusVillage() {
 }
 $('zhome').onclick = focusVillage;
 $('panel').addEventListener('pointerdown', ev => {                 // elegir a un pariente desde el árbol familiar
-  if (ev.target.closest('[data-close]')) { selected = null; showPanel(); return; }
+  if (ev.target.closest('[data-close]')) { selected = null; thing = null; showPanel(); return; }
   const b = ev.target.closest('[data-id]');
   if (b && world.has(+b.dataset.id, 'Position')) { selected = +b.dataset.id; showPanel(); }
 });
@@ -898,7 +945,7 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'f' || e.key === 'F') fitView();
   else if (e.key === 'v' || e.key === 'V') focusVillage();
   else if (e.key === 'h' || e.key === 'H') toggleMinimal();
-  else if (e.key === 'Escape') { selected = null; showPanel(); }
+  else if (e.key === 'Escape') { selected = null; thing = null; showPanel(); }
 });
 
 // ---- controles ----
@@ -939,7 +986,7 @@ const tools = buildPanel($('toolbar'), {
 // Iconos pixel de los botones (en vez de emojis) y el candado de las fichas bloqueadas.
 document.querySelectorAll('img[data-icon]').forEach(img => { img.src = iconURL(img.dataset.icon); });
 document.documentElement.style.setProperty('--lock', `url(${iconURL('lock')})`);
-const radial = buildRadial($('radial'), { icons, hidden: cat => tools?.isHidden(cat), onPick: id => tools.pick(id), onInspect: e => { selected = e; showPanel(); } });
+const radial = buildRadial($('radial'), { icons, hidden: cat => tools?.isHidden(cat), onPick: id => tools.pick(id), onInspect: e => { selected = e; thing = null; showPanel(); } });
 // Resumen y Mundo comparten el lado derecho: solo uno abierto a la vez.
 function toggleSide(which) {
   for (const [id, btn] of [['summary', null], ['world', 'worldBtn']]) {
@@ -1045,7 +1092,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 88;
+export const VERSION = 89;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

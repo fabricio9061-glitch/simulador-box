@@ -19,7 +19,7 @@ export const SPECIES = {
     colors: ['#8d9299', '#6b7078', '#b8b2a6'], spot: '#2b2b2e',
   },
   sheep: {
-    name: 'Oveja', names: { M: 'Carnero', F: 'Oveja', youngM: 'Cordero', youngF: 'Cordera' }, diet: 'grass', walk: 0.04, run: 0.09, scale: 0.85,
+    name: 'Oveja', names: { M: 'Carnero', F: 'Oveja', youngM: 'Cordero', youngF: 'Cordera' }, diet: 'grass', walk: 0.04, run: 0.09, scale: 0.75,
     thirstDays: 2.5, hungerDays: 2, energyDays: 0.45, napAt: 0.3, alert: 0.45, shelter: 'tree', herd: true, maxHp: 60, maxAgeDays: 100, adultDays: 15, tameable: true, product: 'wool',
     nocturnal: false, sight: 7, meat: 40,
     gestationDays: 7, restAfterBirth: 0.5, litter: [1, 2], twinChance: 0, crowdRadius: 12, crowdCap: 12, maxPop: 6,
@@ -33,14 +33,14 @@ export const SPECIES = {
     colors: ['#f4f1ea', '#c8783a', '#8a5634'], spot: '#d23a3a',
   },
   rabbit: {
-    name: 'Conejo', names: { M: 'Conejo', F: 'Coneja', youngM: 'Gazapo', youngF: 'Gazapa' }, diet: 'grass', walk: 0.04, run: 0.13, scale: 0.7,
+    name: 'Conejo', names: { M: 'Conejo', F: 'Coneja', youngM: 'Gazapo', youngF: 'Gazapa' }, diet: 'grass', walk: 0.04, run: 0.13, scale: 0.5,
     thirstDays: 3, hungerDays: 2, energyDays: 0.35, napAt: 0.3, alert: 0.55, shelter: 'bush', maxHp: 20, maxAgeDays: 50, adultDays: 7,
     nocturnal: false, sight: 7, meat: 8,
     gestationDays: 4, restAfterBirth: 1, litter: [1, 3], twinChance: 0, crowdRadius: 10, crowdCap: 8, maxPop: 8,
     colors: ['#b59a7a', '#9a8a78', '#e8e2d6'], spot: '#6e5a48',
   },
   fox: {
-    name: 'Zorro', names: { M: 'Zorro', F: 'Zorra', youngM: 'Zorrito', youngF: 'Zorrita' }, diet: 'meat', walk: 0.05, run: 0.125, scale: 0.75,
+    name: 'Zorro', names: { M: 'Zorro', F: 'Zorra', youngM: 'Zorrito', youngF: 'Zorrita' }, diet: 'meat', walk: 0.05, run: 0.125, scale: 0.62,
     thirstDays: 3, hungerDays: 3, energyDays: 0.6, napAt: 0.3, alert: 0.85, shelter: 'bush', deep: true, maxHp: 40, maxAgeDays: 80, adultDays: 15,
     nocturnal: true, sight: 12, meat: 12, attack: 10, prey: ['rabbit', 'chicken'],
     gestationDays: 8, restAfterBirth: 2, litter: [1, 2], twinChance: 0, crowdRadius: 18, crowdCap: 3, maxPop: 6,
@@ -63,14 +63,14 @@ export const SPECIES = {
     colors: ['#a8703f', '#b98250', '#8e5c34'], spot: '#f4efe6',
   },
   goat: {
-    name: 'Cabra', names: { M: 'Chivo', F: 'Cabra', youngM: 'Cabrito', youngF: 'Cabrita' }, diet: 'grass', walk: 0.045, run: 0.11, scale: 0.8, tameable: true, product: 'milk',
+    name: 'Cabra', names: { M: 'Chivo', F: 'Cabra', youngM: 'Cabrito', youngF: 'Cabrita' }, diet: 'grass', walk: 0.045, run: 0.11, scale: 0.7, tameable: true, product: 'milk',
     thirstDays: 3, hungerDays: 2.2, energyDays: 0.45, napAt: 0.3, alert: 0.45, shelter: 'tree', herd: true, rut: 'cuernos', maxHp: 50, maxAgeDays: 100, adultDays: 14,
     nocturnal: false, sight: 9, meat: 30,
     gestationDays: 7, restAfterBirth: 0.5, litter: [1, 2], twinChance: 0, crowdRadius: 12, crowdCap: 10, maxPop: 6,
     colors: ['#e8e2d6', '#8a6a4a', '#4a4038', '#c9b08a'], spot: '#2e2620',
   },
   boar: {
-    name: 'Jabalí', names: { M: 'Jabalí', F: 'Jabalina', youngM: 'Jabato', youngF: 'Jabata' }, diet: 'grass', walk: 0.04, run: 0.11, scale: 0.9, berries: true,
+    name: 'Jabalí', names: { M: 'Jabalí', F: 'Jabalina', youngM: 'Jabato', youngF: 'Jabata' }, diet: 'grass', walk: 0.04, run: 0.11, scale: 0.8, berries: true,
     thirstDays: 3, hungerDays: 2.5, energyDays: 0.5, napAt: 0.3, alert: 0.6, shelter: 'forest', deep: true, herd: true, guards: 10, maxHp: 90, maxAgeDays: 110, adultDays: 16,
     nocturnal: false, sight: 8, meat: 50,
     gestationDays: 10, restAfterBirth: 1, litter: [2, 3], twinChance: 0, crowdRadius: 14, crowdCap: 8, maxPop: 6,

@@ -4,6 +4,7 @@ import { LEAVES } from './terrain-render.js';
 import { HIVE_AT } from '../world/insects.js';
 
 export const HD_Z = 2.5;                                   // desde este zoom se usa este arte
+export const BODY = 0.5, BODY_FAR = 0.7;                   // tamaño de los seres respecto del arte de los edificios (de cerca y de lejos)
 const cache = new Map();
 export function cv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 const rgb = a => `rgb(${a[0] | 0},${a[1] | 0},${a[2] | 0})`;

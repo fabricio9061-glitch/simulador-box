@@ -74,6 +74,8 @@ const TIPS = {
   hive: 'Panal en un árbol de hoja: sus abejas juntan néctar y hacen miel. Los osos la roban y los aldeanos la cosechan',
   butterfly: 'Mariposas: revolotean de flor en flor tomando néctar',
   hopper: 'Saltamontes: comen pasto y saltan si alguien se acerca. Las gallinas se los comen',
+  duck: 'Patos: nadan en lagos, estanques y en el mar cerca de la costa; crían en agua dulce y en otoño migran al sur',
+  frog: 'Ranas: en la orilla de lagos y estanques; cazan moscas con la lengua y croan de noche',
   anthill: 'Hormiguero: las hormigas hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican',
 };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;

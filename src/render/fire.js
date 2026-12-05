@@ -128,7 +128,7 @@ function flameFrame(f, v) {
 
 // Cuánto fuego hay en la casilla: crece al prender, ruge, y al final quedan llamitas y brasas.
 function strength(grid, i, big) {
-  const left = grid.fire[i], full = big ? FUEL.house : grid.tree[i] ? FUEL.tree : FUEL.stump;
+  const left = grid.fire[i], full = grid.fireMax?.[i] || (big ? FUEL.house : grid.tree[i] ? FUEL.tree : FUEL.stump);
   const done = 1 - left / full;
   if (done < 0.12) return Math.max(0.45, 0.45 + done / 0.12 * 0.55);    // (si arde algo con más combustible del que se supone, que no quede negativo)
   if (left < 70) return Math.max(0.25, left / 70);
@@ -147,7 +147,7 @@ export function drawFires(ctx, grid, cam, tilePx, vw, vh, now, dark = 0) {
   for (const i of list) {
     const x = i % grid.w, y = (i / grid.w) | 0, sx = cam.x + (x + 0.5) * t, sy = cam.y + (y + 0.75) * t;
     if (sx < -3 * t || sy < -3 * t || sx > vw + 3 * t || sy > vh + 4 * t) continue;
-    const big = grid.blocked[i] && !grid.tree[i];
+    const m = grid.fireMax?.[i], big = m ? m >= FUEL.stone : grid.blocked[i] && !grid.tree[i];   // edificios: llamaradas grandes
     vis.push([i, x, y, sx, sy, big, strength(grid, i, big)]);
   }
   // 1) resplandor y brasas en el suelo, sumando luz

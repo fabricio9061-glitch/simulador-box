@@ -173,7 +173,8 @@ export function housingSystem(w, grid, village, tick) {
   for (const e of w.query('Home')) people++;                         // todos, niños incluidos: cada uno tendrá su cama
   for (const h of village.huts) beds += w.get(h, 'Structure').beds;
   const pending = grid.planList.filter(i => grid.plan[i] === BUILD.HUT && grid.planOwner[i] === (village.id ?? 0)).length;
-  if (village.auto !== false && people + 2 > beds + pending * BEDS_PER_HUT && pending < 1 + Math.floor(people / 12)) {   // un pueblo grande levanta varias a la vez; desde cero las traza el jugador
+  const camped = w.get(village.storage, 'Structure')?.kind !== 'stash';    // modo Dios: primero el campamento, después las chozas
+  if (camped && village.auto !== false && people + 2 > beds + pending * BEDS_PER_HUT && pending < 1 + Math.floor(people / 12)) {   // un pueblo grande levanta varias a la vez; desde cero las traza el jugador
     const site = hutSite(grid, village.center);
     if (site) placePlan(grid, site[0], site[1], BUILD.HUT, village.id ?? 0);
   }
