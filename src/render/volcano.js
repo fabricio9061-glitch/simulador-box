@@ -61,7 +61,7 @@ function buildLayer(grid) {
 // Luz de arriba a la izquierda, lomos y canaletas suaves que bajan del borde, contorno oscuro como los demás sprites.
 const TOP = 1.4, BASE = CONE_R * 0.95, PAD = 3;
 const LIT = [168, 138, 114], MID = [126, 102, 88], SHADE = [86, 66, 60], DEEP = [60, 45, 44], OUTLINE = [36, 27, 29], RIM = [182, 156, 134];
-const SOIL = [[92, 80, 72], [104, 91, 80], [80, 70, 64]], PEBBLE = [62, 54, 52];
+const SOIL = [[118, 98, 84], [134, 112, 94], [100, 84, 74]], PEBBLE = [70, 58, 54];       // grava y ceniza del mismo tono que la ladera
 export { SKIRT };
 const TOPM = 1.6;                                                   // margen arriba del cráter
 const cones = new Map();
@@ -74,32 +74,36 @@ function coneImage(grid, v) {
   const x = c.getContext('2d'), img = x.createImageData(c.width, c.height), d = img.data, seed = (grid.map.seed ?? 1) + v.x * 13 + v.y;
   const cx = c.width / 2, cy = TOPM * TX + TX / 2, RIM_X = 1.9, RIM_Y = 0.8;
   const half = dy => { const f = Math.max(0, dy) / BASE; return RIM_X + (R - RIM_X) * (1 - (1 - f) ** 1.6) + (vnoise(dy * 1.2, 0, seed) - 0.5) * 0.5 * f; };   // falda cóncava
-  const inCone = (dx, dy) => (dx / RIM_X) ** 2 + (dy / RIM_Y) ** 2 <= 1 || (dy >= 0 && dy <= BASE && Math.abs(dx) <= half(dy));
+  const FLARE = 1.3, half2 = dy => (dy <= BASE ? half(dy) : R + (dy - BASE) * 1.6);   // el pie se abre un poco antes de tocar el suelo
+  const inCone = (dx, dy) => (dx / RIM_X) ** 2 + (dy / RIM_Y) ** 2 <= 1 || (dy >= 0 && dy <= BASE + FLARE && Math.abs(dx) <= half2(dy));
   for (let py = 0; py < c.height; py++) for (let px = 0; px < c.width; px++) {
     const dx = (px + 0.5 - cx) / TX, dy = (py + 0.5 - cy) / TX, o = (py * c.width + px) * 4, dd = bayer(px, py);
     let col = null;
-    // falda de suelo volcánico
-    const es = (dx / SKIRT.rx) ** 2 + ((dy - SKIRT.cy) / SKIRT.ry) ** 2 + (vnoise(px / 9, py / 9, seed + 3) - 0.5) * 0.25;
-    if (es < 1 && (es < 0.7 || (1 - es) / 0.3 + dd * 0.9 > 0.5)) {
-      const n = vnoise(px / 6, py / 6, seed + 4) + dd * 0.3;
-      col = SOIL[n < 0.4 ? 2 : n < 0.75 ? 0 : 1];
-      if (hash(px >> 1, py >> 1, seed + 5) < 0.015) col = PEBBLE;
+    // al pie: manchones de grava y ceniza sobre el pasto, más ralos cuanto más lejos (no una mancha pareja)
+    const es = (dx / SKIRT.rx) ** 2 + ((dy - SKIRT.cy) / SKIRT.ry) ** 2;
+    if (es < 1) {
+      const n = vnoise(px / 7, py / 5, seed + 3) * 0.7 + vnoise(px / 3, py / 3, seed + 8) * 0.3;
+      if (n + (1 - es) * 0.55 + dd * 0.35 > 0.92) {
+        const t = vnoise(px / 4, py / 4, seed + 4) + dd * 0.3;
+        col = SOIL[t < 0.4 ? 2 : t < 0.75 ? 0 : 1];
+        if (hash(px >> 1, py >> 1, seed + 5) < 0.04) col = PEBBLE;
+      }
     }
+    const ground = col;
     if (inCone(dx, dy)) {
       const rim = (dx / RIM_X) ** 2 + (dy / RIM_Y) ** 2, f = Math.max(0, dy) / BASE;
       if (rim <= 0.5) col = rim < 0.3 ? [20, 14, 18] : [34, 24, 28];                                 // el pozo
       else if (rim <= 1) col = dx < 0 && dy < 0.2 ? RIM : rim > 0.8 ? MID : LIT;                       // el borde del cráter
       else {
-        const hw = half(dy), u = dx / hw;                                                             // -1 izquierda .. 1 derecha
+        const hw = half2(dy), u = dx / hw, fb = dy / (BASE + FLARE);                                // fb: 0 arriba .. 1 en el suelo
         const ridge = Math.cos(u * Math.PI * 3.5 + vnoise(u * 3, f * 2, seed) * 1.4);                 // lomos y canaletas
         const k = 0.64 - u * 0.44 + ridge * 0.11 - f * 0.08 + dd * 0.16;
         col = k > 0.84 ? LIT : k > 0.54 ? MID : k > 0.32 ? SHADE : DEEP;
-        const fEnd = 1.02 - 0.09 * vnoise(px / 5, 0, seed + 6);                                     // el pie, desparejo
-        if (f > fEnd - 0.14) {                                                                        // la ladera se va mezclando con la tierra, sin línea
-          const m = (f - (fEnd - 0.14)) / 0.14 + (vnoise(px / 3, py / 3, seed + 7) - 0.5) * 0.5 + dd * 0.6;
-          if (m > 0.55) col = SOIL[vnoise(px / 6, py / 6, seed + 4) + dd * 0.3 < 0.45 ? 2 : 0];
-          else if (m > 0.25 && col === LIT) col = MID;
-        } else if (Math.abs(dx) > hw - 1.1 / TX) col = OUTLINE;                                         // contorno
+        // el pie se deshace en grava: se mezcla con lo que hay en el suelo, con borde desparejo
+        const m = (fb - 0.78) / 0.22 + (vnoise(px / 4, py / 3, seed + 7) - 0.5) * 0.7 + dd * 0.5 + (Math.abs(u) > 0.85 ? (Math.abs(u) - 0.85) * 2 : 0);
+        if (m > 0.75) col = ground;
+        else if (m > 0.45) col = SOIL[vnoise(px / 4, py / 4, seed + 4) + dd * 0.3 < 0.45 ? 2 : 0];
+        else if (fb < 0.8 && Math.abs(dx) > hw - 1.1 / TX) col = OUTLINE;                             // contorno solo arriba
       }
     }
     if (!col) continue;
