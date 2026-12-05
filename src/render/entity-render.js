@@ -276,7 +276,7 @@ function drawTree(ctx, cam, it) {
   const [shape, leaves] = it.k, wide = shape === 'acacia' ? 1.2 : 1;
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.beginPath(); ctx.ellipse(cx + 3 * S, bottom - 1.5 * S, 11 * S * wide, 3.5 * S, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.drawImage(outlined(treeFrame(shape, leaves), INK), cx - 17 * S * wide, bottom - 48 * S, 34 * S * wide, 50 * S);
+  ctx.drawImage(outlined(treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * 3)), INK), cx - 17 * S * wide, bottom - 48 * S, 34 * S * wide, 50 * S);
 }
 // Aldeano 32x32: mira hacia donde camina (4 direcciones) y anima el trabajo (talar, picar, martillar).
 const ACT = { Chop: 'chop', Mine: 'pick', Build: 'hammer', Upgrade: 'hammer', Craft: 'hammer' };
