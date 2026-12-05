@@ -14,6 +14,7 @@ python3 -m http.server 8000
 O con Node: `npx serve`.
 
 - Genera islas pixeladas a partir de una **semilla** (misma semilla, mismo mundo).
+- Fauna nueva (v81): ciervos en manada por el bosque (los machos con astas; los cazan lobos, osos y aldeanos), cabras en colinas y montañas (se doman y dan leche) y jabalíes en el bosque (comen bayas; las crías tienen rayas). Cada uno con su dibujo de lejos y de cerca y su ficha en Vida.
 - Mundos tipo continente (v80): costas irregulares con penínsulas y bahías, canales de mar que parten la tierra en varias islas grandes (más con Archipiélago), montañas en cordones con poca nieve. El mar sigue más allá del mapa, pasan nubes con su sombra (de lejos) y Ver todo encuadra la tierra.
 - Barra limpia en celulares (v80): pestañas e iconos grandes sin texto; al elegir una herramienta su nombre aparece un momento. El reloj flota sobre el mapa.
 - Biomas según altura y humedad: océano profundo, océano, aguas bajas, playa, sabana, pradera, bosque, colinas, montaña y nieve.

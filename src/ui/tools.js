@@ -30,6 +30,9 @@ export const TOOLS = [
   { id: 'rabbit', label: 'Conejo',  color: '#b59a7a', cat: 'life', spawn: 'rabbit' },
   { id: 'fox',   label: 'Zorro',    color: '#d9772b', cat: 'life', spawn: 'fox' },
   { id: 'bear',  label: 'Oso',      color: '#6b4a2e', cat: 'life', spawn: 'bear' },
+  { id: 'deer',  label: 'Ciervo',   color: '#a8703f', cat: 'life', spawn: 'deer' },
+  { id: 'goat',  label: 'Cabra',    color: '#e8e2d6', cat: 'life', spawn: 'goat' },
+  { id: 'boar',  label: 'Jabalí',   color: '#5a4434', cat: 'life', spawn: 'boar' },
   { id: 'human', label: 'Aldeano',  color: '#c0504d', cat: 'life', spawn: 'human' },
 ];
 export const CATS = [
@@ -58,6 +61,8 @@ const TIPS = {
   dock: 'Muelle en la orilla: arma balsas y botes de pesca', pile: 'Zona de acopio: dejan ahí la carga si les queda más cerca', erase: 'Borra obras, campos y zonas de acopio',
   cow: 'Vacas y toros: se doman, dan leche', wolf: 'Lobos: cazan vacas, ovejas y conejos', sheep: 'Ovejas: dan lana', chicken: 'Gallinas: ponen huevos',
   rabbit: 'Conejos: se reproducen rápido', fox: 'Zorros: cazan conejos y gallinas', bear: 'Osos: fuertes, hibernan en invierno', human: 'Aldeano: se suma a la aldea',
+  deer: 'Ciervos: andan en manada por el bosque y huyen rápido; los cazan lobos, osos y aldeanos', goat: 'Cabras: trepan colinas y montañas; se doman y dan leche',
+  boar: 'Jabalíes: hozan en el bosque y comen bayas; las crías tienen rayas',
 };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { terrain: 'raise', build: 'fence', life: null, view: 'view' };

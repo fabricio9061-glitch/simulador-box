@@ -96,6 +96,54 @@ const ART = {
     R(19, hy - 7, 2, 8, P.W); R(22, hy - 6, 2, 7, P.W); R(19, hy - 6, 1, 5, P.N); R(22, hy - 5, 1, 4, P.N);   // orejas largas
     eye(R, P, 21, hy + 2, closed, dead);
   },
+  deer(R, P, sex, pose, closed, dead, low) {
+    const y = low ? 6 : 0;
+    R(3, 9 + y, 3, 3, '#f4efe6'); R(4, 8 + y, 2, 1, P.T);                                  // colita blanca
+    if (!low) legs(R, P, [[6, 2], [8, 2], [18, 2], [20, 2]], 14, pose);
+    blob(R, 4, 8 + y, 20, 8, P.W);
+    R(6, 8 + y, 16, 1, P.L); R(6, 14 + y, 16, 2, P.M);                                    // lomo con luz, panza clara
+    for (const [a, b] of [[9, 10], [13, 11], [16, 10], [11, 12]]) if (sex !== 'M') R(a, b + y, 1, 1, '#f4efe6');   // pintas claras
+    const hy = 6 + y;
+    R(20, hy + 3, 4, 6, P.W); R(19, hy + 4, 1, 4, P.w);                                    // cuello largo
+    blob(R, 21, hy + 1, 6, 6, P.W); R(26, hy + 3, 4, 3, P.W); R(29, hy + 3, 1, 1, P.N); R(26, hy + 5, 3, 1, P.M);   // cabeza y hocico
+    R(20, hy, 2, 3, P.A); R(25, hy, 2, 2, P.A);                                             // orejas
+    if (sex === 'M') {                                                                      // astas ramificadas
+      R(22, hy - 5, 1, 5, P.H); R(20, hy - 5, 2, 1, P.H); R(19, hy - 6, 1, 1, P.H); R(23, hy - 3, 2, 1, P.H);
+      R(25, hy - 4, 1, 4, P.H); R(26, hy - 6, 1, 2, P.H); R(27, hy - 3, 2, 1, P.H); R(22, hy - 6, 1, 1, P.h); R(26, hy - 6, 1, 1, P.h);
+    }
+    eye(R, P, 24, hy + 2, closed, dead);
+    if (low) { R(7, 20, 4, 2, P.K); R(18, 20, 4, 2, P.K); }
+  },
+  goat(R, P, sex, pose, closed, dead, low) {
+    const y = low ? 5 : 0;
+    R(3, 7 + y, 2, 3, P.T);                                                                  // colita parada
+    if (!low) legs(R, P, [[6, 2], [8, 2], [18, 2], [20, 2]], 15, pose);
+    blob(R, 4, 8 + y, 19, 8, P.W);
+    R(6, 8 + y, 15, 1, P.L); R(5, 14 + y, 17, 2, P.wd);
+    const hy = 4 + y;
+    blob(R, 20, hy + 1, 7, 7, P.W); R(25, hy + 4, 4, 3, P.M); R(28, hy + 4, 1, 1, P.N);    // cabeza y hocico
+    R(24, hy + 8, 2, 3, P.D); R(25, hy + 11, 1, 1, P.D);                                    // barba
+    R(19, hy + 3, 3, 2, P.A);                                                                // oreja de costado
+    const hl = sex === 'M' ? 5 : 3;                                                          // cuernos hacia atrás (el chivo, más largos)
+    for (let k = 0; k < hl; k++) R(22 - Math.floor(k / 2), hy - k, 2, 1, k % 2 ? P.h : P.H);
+    eye(R, P, 23, hy + 2, closed, dead);
+    if (low) { R(7, 20, 3, 2, P.K); R(18, 20, 3, 2, P.K); }
+  },
+  boar(R, P, sex, pose, closed, dead, low, young) {
+    const y = low ? 4 : 0;
+    R(2, 10 + y, 2, 1, P.T); R(1, 11 + y, 1, 2, P.T);                                      // cola fina
+    if (!low) legs(R, P, [[6, 3], [9, 3], [18, 3], [21, 3]], 17, pose);
+    blob(R, 3, 8 + y, 22, 10, P.W);
+    for (let x = 6; x < 22; x += 2) R(x, 7 + y - ((x >> 2) & 1), 1, 2, P.S);              // cerdas del lomo
+    R(4, 15 + y, 20, 3, P.wd);
+    if (young) for (const a of [7, 11, 15, 19]) R(a, 10 + y, 2, 5, P.L);                   // rayas del jabato
+    const hy = 8 + y;
+    blob(R, 21, hy, 7, 8, P.W); R(27, hy + 3, 3, 4, P.M); R(29, hy + 4, 2, 2, P.N);        // cabeza con jeta
+    R(22, hy - 2, 2, 3, P.A);                                                                // oreja
+    if (sex === 'M') { R(26, hy + 6, 1, 2, P.h); R(27, hy + 5, 1, 1, P.h); }               // colmillos
+    eye(R, P, 24, hy + 2, closed, dead);
+    if (low) { R(6, 20, 4, 2, P.K); R(18, 20, 4, 2, P.K); }
+  },
   bear(R, P, sex, pose, closed, dead, low) {
     const y = low ? 5 : 0;
     if (!low) legs(R, P, [[4, 4], [7, 4], [18, 4], [21, 4]], 16, pose);
@@ -110,18 +158,18 @@ const ART = {
 };
 
 // pose: stand | stepA | stepB | lie | dead.
-export function animalFrame(species, sex, look, pose, blink = false) {
-  const key = `${species}|${sex}|${look.color}|${pose}|${blink}`;
+export function animalFrame(species, sex, look, pose, blink = false, young = false) {
+  const key = `${species}|${sex}|${look.color}|${pose}|${blink}|${young && species === 'boar'}`;
   let c = cache.get(key);
   if (c) return c;
   c = canvas();
   const x = c.getContext('2d'), P = animalPalette(species, look), R = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
   P.wd = P.wd ?? P.w;
   const low = pose === 'lie' || pose === 'dead', closed = blink || pose === 'lie', dead = pose === 'dead';
-  const art = species === 'wolf' || species === 'fox' ? (...a) => ART.canine(...a, species === 'fox') : ART[species];
-  art(R, P, sex, pose, closed, dead, low);
+  const art = species === 'wolf' || species === 'fox' ? (...a) => ART.canine(...a.slice(0, 7), species === 'fox') : ART[species];
+  art(R, P, sex, pose, closed, dead, low, young);
   if (dead) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(60,60,80,0.35)'; x.fillRect(0, 0, ANIMAL_W, ANIMAL_H); }
   cache.set(key, c);
   return c;
 }
-export const hasAnimalHD = s => s === 'cow' || s === 'sheep' || s === 'chicken' || s === 'wolf' || s === 'fox' || s === 'rabbit' || s === 'bear';
+export const hasAnimalHD = s => ['cow', 'sheep', 'chicken', 'wolf', 'fox', 'rabbit', 'bear', 'deer', 'goat', 'boar'].includes(s);

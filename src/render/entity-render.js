@@ -143,7 +143,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       pose = f === 0 ? 'stepA' : f === 2 ? 'stepB' : 'stand';
       bob = hd && species === 'human' ? 0 : f % 2 ? 0 : -1; frame = f === 0 ? 1 : f === 2 ? 3 : 0;
     } else blink = (timeMs + phase) % 3200 < 140;                             // parpadeo
-    const img0 = hd && species !== 'human' ? animalFrame(species, sex, g ?? { color: '#999999' }, pose, blink)
+    const img0 = hd && species !== 'human' ? animalFrame(species, sex, g ?? { color: '#999999' }, pose, blink, young)
       : hd ? humanHD(p, g, sex, mover, brain, pose, frame, blink, timeMs + phase, grid?.w) : spriteFrame(species, sex, g ?? { color: '#999999' }, pose, blink);
     const img = shrink === 1 ? img0 : pixelScale(img0, shrink);
     const cx = cam.x + p.x * TILE * cam.z, by = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z;
