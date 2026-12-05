@@ -19,6 +19,7 @@ import { initOres, ORE_NAME } from './world/ores.js';
 import { initCaves, caveAt } from './world/caves.js';
 import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, releaseBugs, hiveAt, hiveText, anthillAt, anthillText, flowerText, bugAt, bugCounts } from './world/insects.js';
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
+import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { drawFlowers, drawAnthills, drawHivesFar, drawBugs } from './render/insects.js';
 import { lakeSystem, lakeAt, lakeState } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
@@ -312,6 +313,8 @@ function simulate() {
   roadSystem(grid, tick);
   needsSystem(world, grid.weather === 'rain');
   animalLifeSystem(world, grid, rng, tick, clock.isNight);     // compañía, grasa, crías amenazadas y aullidos
+  humanNeedsSystem(world, grid, towns, tick);                   // aldeanos: higiene, diversión y calor en invierno
+  wellSystem(world, grid, towns, tick);                         // cada aldea cava su pozo
   agingSystem(world);
   aiSystem(sim);
   movementSystem(world, grid);
@@ -530,7 +533,9 @@ function personPanel(el, e) {
     ${skillsText(world, e) ? `<p class="why">Sabe: ${skillsText(world, e)}</p>` : ''}
     ${bondsText(world, e, nameOf) ? `<p class="why">${bondsText(world, e, nameOf)}</p>` : ''}
     ${dreamText(world, e) ? `<p class="why">${dreamText(world, e)}</p>` : ''}
-    ${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, '#5db3e0')}${mood ? stat('Estrés', mood.stress, mood.stress > 0.75 ? '#c04ad8' : '#9a7ad0') : ''}
+    ${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, '#5db3e0')}${stat('Sed', n.thirst ?? 1, '#4aa0e0')}
+    ${stat('Higiene', n.clean ?? 1, '#8ad0c8')}${stat('Diversión', n.fun ?? 1, '#f29ac0')}${(grid.season ?? 0) === 3 ? stat('Calor', n.warm ?? 1, (n.warm ?? 1) < 0.35 ? '#7ab0ff' : '#f2a65a') : ''}${mood ? stat('Estrés', mood.stress, mood.stress > 0.75 ? '#c04ad8' : '#9a7ad0') : ''}
+    ${needsText(n, (grid.season ?? 0) === 3, !male) ? `<p class="why">${needsText(n, (grid.season ?? 0) === 3, !male)}</p>` : ''}
     ${mood && stressText(mood) ? `<p class="why">${stressText(mood)}</p>` : ''}
     ${army}${familyTree(e)}
     <p>Vive en ${home} · lleva ${inv ? carryText(inv) : 'nada'}</p>`;
@@ -554,6 +559,7 @@ function showPanel() {
         healer: `Los sanadores tratan aquí a los enfermos de gripe y a los mordidos con infección; los enfermos vienen a guardar cama. ${healthText()}`,
         memorial: `Aquí cayó ${st.of}, atacado por ${killedBy(st.cause)} el día ${st.day}. Su familia viene a llorarlo.`,
         pile: 'Los aldeanos dejan aquí lo que juntan si les queda más cerca que el almacén. Cuenta como parte del almacén. Se quita con Borrar.',
+        well: 'El pozo de la aldea: aquí vienen a tomar agua y a lavarse. En primavera y verano, si hay un lago cerca, prefieren bañarse ahí.',
         dock: `Aquí se arman balsas (6 de madera) y botes de pesca (12 de madera y 2 de lana). ${boatsText()}` }[st.kind] ?? '';
       el.innerHTML = CLOSE_BTN + `<h2>${st.name}</h2><p>${what}</p>`;
     }
@@ -1028,7 +1034,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 85;
+export const VERSION = 86;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

@@ -70,6 +70,10 @@ export function stressSystem(w, village, rng, tick) {
     const grief = w.get(e, 'Grief');
     if (grief) { rate += grief.rel === 'pareja' || grief.rel === 'padre' ? 0.5 : 0.3; why.push(`perdió a ${grief.of}`); }
     if (n.hunger < 0.25) { rate += 0.4; why.push('pasa hambre'); }
+    if ((n.thirst ?? 1) < 0.2) { rate += 0.35; why.push('tiene sed'); }                     // sed, suciedad, aburrimiento y frío
+    if ((n.clean ?? 1) < 0.12) { rate += 0.06; why.push('está sucio'); }
+    if ((n.fun ?? 1) < 0.2) { rate += 0.12; why.push('no tiene un rato para divertirse'); } else if ((n.fun ?? 1) > 0.8) rate -= 0.04;
+    if ((n.warm ?? 1) < 0.15) { rate += 0.2; why.push('pasa frío'); }
     if (w.has(e, 'Sick')) { rate += 0.12; why.push('está enfermo'); }
     if (h.hp < h.max * 0.5) rate += 0.15;
     if (village && (village.approval ?? 1) < 0.35) { rate += 0.08; why.push('no le gusta el líder'); }

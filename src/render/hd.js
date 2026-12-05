@@ -250,30 +250,130 @@ export const saplingFrame = () => memo('sapling', () => {
 });
 
 // ---- casas (64x64): 1 choza, 2 casa de madera, 3 casa de piedra ----
+// Casas en vista de tres cuartos: frente iluminado, costado y hastial en sombra, techo con volumen y alero.
+// 1 choza: barro encalado con postes, techo de paja gruesa, ventanuco con postigo y leña apilada.
+// 2 casa de madera: troncos con las puntas a la vista, techo de tejuelas, ventanas con postigos verdes, maceta y chimenea.
+// 3 casa de piedra: piedra en la planta baja, entramado blanco arriba, tejas de barro, puerta en arco y chimenea de piedra.
+const nz = (x, y, k = 0) => { let n = Math.imul(x * 374761393 + y * 668265263 + k * 69069, 1274126177); n ^= n >>> 15; return ((n >>> 0) % 1000) / 1000; };
+function fillPoly(R, pts, col) {
+  const ys = pts.map(p => p[1]), y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys));
+  for (let y = y0; y < y1; y++) {
+    const yc = y + 0.5, xs = [];
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
+      if ((ay <= yc && by > yc) || (by <= yc && ay > yc)) xs.push(ax + (yc - ay) / (by - ay) * (bx - ax));
+    }
+    xs.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.round(xs[k]); x < Math.round(xs[k + 1]); x++) { const c = typeof col === 'function' ? col(x, y) : col; if (c) R(x, y, 1, 1, c); }
+  }
+}
+export const CHIMNEY = { 2: [36, 9], 3: [35, 7] };                             // boca de la chimenea en el dibujo (para el humo)
 export function houseFrame(level) {
   return memo(`H|${level}`, () => {
-    const c = cv(64, 64), [, R] = painter(c);
-    if (level === 1) {                                                         // choza: paredes de barro y techo de paja hasta el suelo
-      R(14, 36, 36, 22, '#b08a5a'); for (let j = 38; j < 58; j += 4) R(14, j, 36, 1, '#94703f');
-      R(28, 44, 8, 14, '#3a2616'); R(29, 45, 6, 13, '#5e3d22');
-      for (let j = 0; j < 26; j++) { const w = 8 + j * 1.9; R(32 - w / 2, 12 + j, w, 1, j % 4 === 3 ? '#b8923a' : '#e2c060'); }
-      R(10, 37, 44, 2, '#b8923a'); R(30, 9, 4, 4, '#8a6a2a');
-      R(12, 58, 40, 2, '#6e5a3a');
-    } else {
-      const stone = level === 3;
-      R(8, 30, 48, 28, stone ? '#efe2c4' : '#9a6a3a');
-      if (stone) { R(8, 50, 48, 8, '#9ea3ad'); for (let i = 8; i < 56; i += 6) R(i, 50, 1, 8, '#6e737c'); R(8, 49, 48, 1, '#6e4826'); R(8, 30, 48, 2, '#6e4826'); }   // revoque crema con zócalo de piedra
-      else for (let j = 32; j < 58; j += 5) R(8, j, 48, 1, '#7a5230');
-      R(8, 30, 3, 28, stone ? '#d8c69e' : '#6e4826'); R(53, 30, 3, 28, stone ? '#d8c69e' : '#6e4826');
-      R(28, 42, 9, 16, '#3a2616'); R(29, 43, 7, 15, '#5e3d22'); R(34, 50, 1, 2, '#f2c94c');
-      R(14, 38, 9, 8, '#3a2616'); R(15, 39, 7, 6, '#f2d27a'); R(18, 39, 1, 6, '#3a2616'); R(15, 42, 7, 1, '#3a2616');
-      R(43, 38, 8, 8, '#3a2616'); R(44, 39, 6, 6, '#f2d27a'); R(46, 39, 1, 6, '#3a2616');
-      const roof = stone ? ['#ea8a3c', '#a4521f'] : ['#e0843a', '#a85a24'];             // techos naranjas
-      for (let j = 0; j < 20; j++) { const w = 12 + j * 2.6; R(32 - w / 2, 10 + j, w, 1, j % 4 === 3 ? roof[1] : roof[0]); }
-      R(4, 29, 56, 3, roof[1]);
-      R(42, 8, 6, 12, stone ? '#d8c69e' : '#7e3426'); R(42, 8, 6, 2, '#3a3d44');
-      R(4, 58, 56, 3, '#5f636b');
+    const c = cv(64, 64), [, R] = painter(c), ink = '#3a2616';
+    // Geometría: frente x 7..43, paredes de y 37 a 58; profundidad hacia la derecha y arriba (12, -5); cumbrera a media profundidad.
+    const fx0 = 7, fx1 = 43, top = level === 3 ? 33 : 37, base = 58, dx = 12, dy = -5, H = level === 1 ? 21 : 18;
+    const ridgeY = top + dy / 2 - H, ov = level === 1 ? 4 : 3;
+    const eaveY = top + (level === 1 ? 3 : 1);
+    const roofPts = [[fx0 - ov, eaveY], [fx1 + ov, eaveY], [fx1 + dx / 2 + ov, ridgeY], [fx0 + dx / 2 - ov, ridgeY]];
+    const sideTop = [fx1 + dx, top + dy], sideBase = [fx1 + dx, base + dy];
+    // --- paredes ---
+    const M = {
+      1: { front: '#dcc8a0', frontD: '#cbb488', side: '#b29c74', sideD: '#a08a64', post: '#6e4826', postD: '#5a3a20' },
+      2: { front: '#b07a44', frontD: '#8a5a30', side: '#8a5a32', sideD: '#6e4422', post: '#6e4826', postD: '#5a3a20' },
+      3: { front: '#b4b2aa', frontD: '#8e8c84', side: '#8e8c84', sideD: '#74726b', post: '#5a3a22', postD: '#46301c' },
+    }[level];
+    const wallTex = (side) => (x, y) => {
+      if (level === 1) return nz(x >> 1, y >> 1, 3) < 0.18 ? (side ? M.sideD : M.frontD) : side ? M.side : M.front;
+      if (level === 2) { const r = (y - top) % 4; return r === 3 ? (side ? '#5a3a1e' : '#6e4826') : r === 0 ? (side ? '#9a6a3c' : '#c08a52') : nz(x, y, 5) < 0.06 ? '#7a5230' : side ? M.side : M.front; }
+      const upper = y < top + 11;                                              // piedra abajo, entramado blanco arriba
+      if (upper) return side ? '#cfc6b0' : '#efe6d0';
+      const row = Math.floor((y - top - 11) / 3), off = row % 2 ? 2 : 0;
+      if ((y - top - 11) % 3 === 2 || (x + off) % 5 === 0) return side ? '#5f5d57' : '#6e6c66';
+      const t = nz((x + off) / 5 | 0, row, 7);
+      return side ? (t < 0.5 ? '#8e8c84' : '#7e7c75') : (t < 0.33 ? '#b4b2aa' : t < 0.66 ? '#a3a199' : '#c2c0b8');
+    };
+    fillPoly(R, [[fx1, top], sideTop, sideBase, [fx1, base]], wallTex(true));          // costado en sombra
+    fillPoly(R, [[fx1, top], [fx1 + dx / 2, ridgeY + 1], sideTop], level === 2 ? '#7a4e2a' : level === 3 ? '#cfc6b0' : '#a8916a');   // hastial
+    fillPoly(R, [[fx0, top], [fx1, top], [fx1, base], [fx0, base]], wallTex(false));   // frente
+    if (level === 1) {                                                         // postes y vigas de la choza
+      R(fx0, top, 2, base - top, M.post); R(fx1 - 2, top, 2, base - top, M.post); R(fx0, top, fx1 - fx0, 2, M.postD);
+      R(fx0, base - 4, fx1 - fx0, 1, M.postD);
+      for (let y = top; y < base; y++) { const x = fx1 + dx - 1, yy = Math.round(y + dy); R(x, yy, 1, 1, M.postD); }
     }
+    if (level === 2) {                                                         // puntas de los troncos en las esquinas
+      for (let y = top + 1; y < base - 1; y += 4) { R(fx0 - 2, y, 3, 3, '#c99a62'); R(fx0 - 1, y + 1, 1, 1, '#8a6038'); R(fx1 - 1, y, 3, 3, '#a87a48'); R(fx1, y + 1, 1, 1, '#7a5230'); }
+    }
+    if (level === 3) {                                                         // entramado de vigas arriba y cornisa
+      const by = top + 10;
+      R(fx0, top, fx1 - fx0, 2, M.post); R(fx0, by, fx1 - fx0, 2, M.post);
+      for (const x of [fx0, 16, 25, 34, fx1 - 2]) R(x, top, 2, 11, M.post);
+      for (const [a, b] of [[9, 16], [36, 41]]) for (let k = 0; k < 8; k++) R(a + Math.round(k * (b - a) / 8), top + 2 + k, 1, 1, M.postD);   // riostras
+      for (let y = top; y < by + 2; y++) { const yy = Math.round(y + dy * 0); R(fx1 + 2, yy - 1, 1, 1, '#46301c'); }
+      for (let k = 0; k <= dx; k++) R(fx1 + k, Math.round(by + 1 + dy * k / dx), 1, 1, M.postD);
+    }
+    // sombra del alero sobre el frente
+    for (let x = fx0; x < fx1; x++) R(x, eaveY, 1, 2, 'rgba(40,24,12,0.35)');
+    // --- techo ---
+    const roofTex = {
+      1: (x, y) => { const r = y - ridgeY, band = r % 5 === 4; const n = nz(x, y >> 1, 1); return band ? '#a8823a' : n < 0.12 ? '#e9cc78' : n > 0.9 ? '#b8923f' : x < 20 ? '#ddbb62' : '#d0aa52'; },
+      2: (x, y) => { const r = y - Math.floor(ridgeY), row = Math.floor(r / 3), sub = r % 3, off = row % 2 ? 2 : 0; return sub === 2 ? '#6a3a22' : (x + off) % 5 === 0 ? '#7a4428' : sub === 0 ? '#b8744a' : nz((x + off) / 5 | 0, row, 2) < 0.3 ? '#94583a' : '#a4623c'; },
+      3: (x, y) => { const r = y - Math.floor(ridgeY), sub = r % 3; return sub === 2 ? '#8e3626' : x % 3 === 0 ? '#dc7452' : x % 3 === 2 ? '#a8442e' : '#c4583a'; },
+    }[level];
+    fillPoly(R, roofPts, roofTex);
+    // borde del techo sobre el hastial (grosor del techo) y cumbrera
+    const [ex, ey] = [fx1 + ov, eaveY], [rx, ry] = [fx1 + dx / 2 + ov, ridgeY], [bx, by2] = [fx1 + dx + 1, top + dy - 1];
+    const edge = level === 1 ? '#8a6a2c' : level === 2 ? '#5a3220' : '#7e2e1e', edgeL = level === 1 ? '#c8a24a' : level === 2 ? '#8a5030' : '#b04a32';
+    const line = (a, b, col, t = 2) => { const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); for (let k = 0; k <= n; k++) R(Math.round(a[0] + (b[0] - a[0]) * k / n), Math.round(a[1] + (b[1] - a[1]) * k / n), t, 1, col); };
+    fillPoly(R, [[ex, ey], [rx, ry], [bx, by2], [bx - 2, by2 + 1], [rx - 1, ry + 3], [ex - 1, ey + 1]], edge);   // canto del techo
+    line([ex - 1, ey], [rx - 1, ry], edgeL, 2);
+    if (level === 1) { for (let x = fx0 - ov; x < fx1 + ov; x++) if (nz(x, 3, 9) < 0.6) R(x, eaveY, 1, 1 + (nz(x, 4, 9) < 0.4 ? 1 : 0), '#8a6a2c'); }   // flecos de paja
+    R(roofPts[3][0], Math.floor(ridgeY) - 1, roofPts[2][0] - roofPts[3][0] + 1, 2, level === 1 ? '#a8823a' : level === 2 ? '#5a3220' : '#8e3626');   // cumbrera
+    if (level === 1) for (let x = roofPts[3][0] + 2; x < roofPts[2][0]; x += 6) R(x, Math.floor(ridgeY) - 1, 1, 2, '#6e5020');   // ataduras
+    else for (let x = fx0 - ov; x < fx1 + ov; x++) R(x, eaveY - 1, 1, 1, level === 2 ? '#5a3220' : '#8e3626');   // canto del alero
+    // chimenea
+    if (CHIMNEY[level]) {
+      const [cx, cy] = CHIMNEY[level], stone = level === 3;
+      R(cx - 2, cy, 5, 12, stone ? '#9a988f' : '#8a4a32'); R(cx - 2, cy, 1, 12, stone ? '#b4b2aa' : '#a85a3c'); R(cx + 2, cy, 1, 12, stone ? '#6e6c66' : '#5e2e1e');
+      for (let y = cy + 2; y < cy + 12; y += 3) R(cx - 2, y, 5, 1, stone ? '#6e6c66' : '#6a3424');
+      R(cx - 3, cy - 1, 7, 2, stone ? '#6e6c66' : '#5a2a1a'); R(cx - 1, cy - 1, 3, 1, '#2a1a12');
+    }
+    // --- puerta ---
+    const dX = level === 3 ? 19 : 18, dW = level === 3 ? 9 : 8, dTop = level === 1 ? 45 : 44;
+    R(dX - 1, dTop - 1, dW + 2, base - dTop + 1, ink);
+    for (let x = dX; x < dX + dW; x++) R(x, dTop, 1, base - dTop, (x - dX) % 3 === 2 ? '#5a3a20' : level === 3 ? '#8a5a30' : '#7a5230');
+    if (level === 3) { R(dX, dTop - 2, dW, 2, ink); R(dX + 1, dTop - 3, dW - 2, 1, ink); R(dX - 2, dTop - 3, 1, base - dTop + 3, '#9a988f'); R(dX + dW + 1, dTop - 3, 1, base - dTop + 3, '#9a988f'); }   // arco de piedra
+    R(dX + dW - 2, dTop + 7, 1, 2, '#e0b860');                                   // manija
+    R(dX - 1, base, dW + 2, 2, '#9a988f'); R(dX - 1, base, dW + 2, 1, '#b4b2aa');  // escalón
+    // --- ventanas ---
+    const win = (x, y, w, h, shutters) => {
+      R(x - 1, y - 1, w + 2, h + 2, ink); R(x, y, w, h, '#f2d27a'); R(x, y, w, 1, '#f8e6a8');
+      R(x + (w >> 1), y, 1, h, '#5a3a20'); R(x, y + (h >> 1), w, 1, '#5a3a20');
+      if (shutters) { R(x - 3, y - 1, 2, h + 2, shutters); R(x + w + 1, y - 1, 2, h + 2, shutters); R(x - 3, y + (h >> 1), 2, 1, hexMix(shutters, '#000000', 0.3)); R(x + w + 1, y + (h >> 1), 2, 1, hexMix(shutters, '#000000', 0.3)); }
+      R(x - 1, y + h + 1, w + 2, 1, '#8a6a4a');                                   // alféizar
+    };
+    if (level === 1) { win(31, 44, 6, 5, null); R(37, 43, 3, 7, '#7a5230'); R(38, 43, 1, 7, '#5a3a20'); }   // ventanuco con postigo abierto
+    if (level === 2) {
+      win(31, 43, 7, 6, '#4f7a4a');
+      R(30, 51, 9, 2, '#6e4826'); for (const [x, col] of [[31, '#d23a4a'], [33, '#f2c94c'], [35, '#d23a4a'], [37, '#e080b0']]) { R(x, 50, 1, 1, col); R(x, 50 + 1, 1, 1, '#4f9a3c'); }   // maceta con flores
+      R(10, 43, 5, 6, ink); R(11, 44, 3, 4, '#f2d27a');
+    }
+    if (level === 3) {
+      win(10, 37, 5, 5, null); win(28, 37, 5, 5, null); win(37, 37, 3, 5, null);   // arriba
+      win(31, 47, 7, 6, '#3f6a8a'); win(9, 48, 5, 5, null);                        // abajo
+      R(30, 55, 9, 2, '#6e6c66'); for (const [x, col] of [[31, '#d23a4a'], [34, '#f2f1ea'], [37, '#d23a4a']]) R(x, 54, 1, 1, col);
+    }
+    // ventana del costado (sesgada como la pared)
+    if (level >= 2) for (let k = 0; k < 5; k++) {
+      const x = fx1 + 4 + k, y0 = Math.round((level === 3 ? 38 : 43) + dy * (4 + k) / dx);
+      R(x, y0 - 1, 1, 7, ink); if (k > 0 && k < 4) R(x, y0, 1, 5, k === 2 ? '#5a3a20' : '#d8b860');
+    }
+    // cimiento de piedra (frente y costado)
+    for (let x = fx0 - 1; x <= fx1; x++) { R(x, base, 1, 2, (x + (x % 7 === 0 ? 1 : 0)) % 6 === 0 ? '#6e6c66' : nz(x >> 2, 1, 4) < 0.5 ? '#a8a69e' : '#94928a'); }
+    for (let k = 0; k <= dx; k++) R(fx1 + k, Math.round(base + dy * k / dx), 1, 2, '#7e7c75');
+    // leña apilada al costado de la choza; barril junto a la casa de madera
+    if (level === 1) for (let r = 0; r < 3; r++) for (let k = 0; k < 4 - r; k++) { const x = fx1 + 2 + k * 3 + r, y = 53 - r * 3 + Math.round(dy * (k * 3 + r) / dx); R(x, y, 3, 3, '#8a5a2b'); R(x + 1, y + 1, 1, 1, '#d6aa6e'); }
+    if (level === 2) { R(47, 47, 6, 8, '#7a5230'); R(47, 49, 6, 1, '#4a4a4a'); R(47, 53, 6, 1, '#4a4a4a'); R(47, 47, 6, 1, '#9a6a3a'); R(47, 47, 1, 8, '#9a6a3a'); }
     return c;
   });
 }
