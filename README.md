@@ -14,6 +14,8 @@ python3 -m http.server 8000
 O con Node: `npx serve`.
 
 - Genera islas pixeladas a partir de una **semilla** (misma semilla, mismo mundo).
+- Mundos tipo continente (v80): costas irregulares con penínsulas y bahías, canales de mar que parten la tierra en varias islas grandes (más con Archipiélago), montañas en cordones con poca nieve. El mar sigue más allá del mapa, pasan nubes con su sombra (de lejos) y Ver todo encuadra la tierra.
+- Barra limpia en celulares (v80): pestañas e iconos grandes sin texto; al elegir una herramienta su nombre aparece un momento. El reloj flota sobre el mapa.
 - Biomas según altura y humedad: océano profundo, océano, aguas bajas, playa, sabana, pradera, bosque, colinas, montaña y nieve.
 - Controles: nivel del mar, forma (isla, islas, archipiélago) y tamaño del mapa.
 - Herramientas para pintar: levantar tierra, hundir, bosque (más humedad) y sequía.

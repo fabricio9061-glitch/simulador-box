@@ -68,7 +68,7 @@ const TAB_TITLE = { terrain: 'Terreno: moldear el mundo', build: 'Construir: gra
 export function buildPanel(el, ui) {
   let tab = 'terrain', tool = TOOLS[0], speed = ui.speed, lastSpeed = speed || 1;
   el.innerHTML = `<div class="tabs" role="tablist">${CATS.map(c => `<button class="tab" role="tab" data-c="${c.id}" title="${c.label}"><img src="${
-    TAB_ICON[c.id] ? iconURL(TAB_ICON[c.id]) : ui.icons.cow}" alt="">${c.label}</button>`).join('')}</div>
+    TAB_ICON[c.id] ? iconURL(TAB_ICON[c.id]) : ui.icons.cow}" alt=""><span>${c.label}</span></button>`).join('')}</div>
     <div class="banner" id="banner"></div>
     <div class="body">
       <div class="blk ctl">
@@ -117,7 +117,8 @@ export function buildPanel(el, ui) {
     if (hidden.includes(TOOLS.find(t => t.id === id)?.cat)) return;   // herramienta de una pestaña oculta
     const lock = ui.lockOf?.(id);
     if (lock) { ui.onLocked?.(TOOLS.find(t => t.id === id), lock); return; }
-    tool = TOOLS.find(t => t.id === id); ui.onPick(tool); if (tool.cat && tool.cat !== tab) openTab(tool.cat); sync(); };
+    tool = TOOLS.find(t => t.id === id); ui.onPick(tool); if (tool.cat && tool.cat !== tab) openTab(tool.cat); sync();
+    const b = $('#banner'); b.textContent = tool.label; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); };   // con fichas sin texto, el nombre aparece al elegir
   el.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;

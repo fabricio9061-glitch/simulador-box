@@ -10,16 +10,22 @@ export const SIZES = [[96, 72], [160, 120], [240, 180]];
 export function generateTerrain({ seed, sea, shape, size }) {
   const [W, H] = SIZES[size];
   const elev = new Float32Array(W * H), moist = new Float32Array(W * H), bio = new Uint8Array(W * H);
-  const fr = (2.2 + shape * 5) / Math.max(W, H) * 1.6, falloff = 1.15 - shape * 0.55;
+  // Tierra tipo continente: coordenadas deformadas por ruido (costas con penínsulas y bahías), canales de mar serpenteantes
+  // que la parten en varias islas grandes (más con la forma Archipiélago) y montañas en cordones, no en una sola mancha.
+  const S = 160 / Math.max(W, H), fr = 0.022 * S, fw = 0.018 * S, warp = 26 / S;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const nx = x / W * 2 - 1, ny = y / H * 2 - 1;
-    const d = Math.min(1.2, Math.hypot(nx, ny * W / H * 0.85) / 1.05);
-    let e = fbm(x * fr, y * fr, seed, 6);
-    e = e * 1.15 + 0.17 - falloff * d * d - Math.max(0, d - 0.9) * 1.5;   // caída hacia los bordes
-    const ridge = 1 - Math.abs(fbm(x * fr * 1.7, y * fr * 1.7, seed + 77, 4) * 2 - 1);
-    e += Math.max(0, e - 0.55) * ridge * ridge * 0.35;                    // crestas de montaña
+    const wx = x + (fbm(x * fw, y * fw, seed + 11, 4) - 0.5) * warp * 2, wy = y + (fbm(x * fw + 40, y * fw, seed + 23, 4) - 0.5) * warp * 2;
+    const nx = wx / W * 2 - 1, ny = wy / H * 2 - 1, d = Math.min(1.4, Math.max(Math.abs(nx) ** 3 + Math.abs(ny) ** 3, 0) ** (1 / 3) * 0.8 + Math.hypot(nx, ny) * 0.25);
+    let e = fbm(wx * fr, wy * fr, seed, 6) * 1.25 - 0.045 - Math.max(0, d - 0.55) ** 2 * (2.2 + (1 - shape) * 0.6);
+    const ch = 1 - Math.abs(fbm(wx * fr * 0.75, wy * fr * 0.75, seed + 33, 3) * 2 - 1);   // canales: cerca de 1 sobre las "líneas" del ruido
+    e -= ch ** (8 - shape * 4) * (0.16 + shape * 0.3);
+    if (e > 0.6) e = 0.6 + (e - 0.6) * 0.45;                                    // tierras altas más suaves: poca nieve
+    const ridge = 1 - Math.abs(fbm(wx * fr * 1.6, wy * fr * 1.6, seed + 77, 4) * 2 - 1);
+    e += Math.max(0, e - 0.52) * ridge ** 5 * 1.3;                              // cordones de montaña
+    const edge = Math.max(Math.abs(x / W * 2 - 1), Math.abs(y / H * 2 - 1));
+    e -= Math.max(0, d - 0.95) * 2 + Math.max(0, edge - 0.84) * 3.5;            // el borde del mapa siempre es mar
     elev[y * W + x] = Math.max(0, Math.min(1, e));
-    moist[y * W + x] = fbm(x * fr * 1.3 + 50, y * fr * 1.3, seed + 999, 4);
+    moist[y * W + x] = fbm(wx * fr * 1.3 + 50, wy * fr * 1.3, seed + 999, 4) + 0.04;
   }
   const map = { W, H, seed, elev, moist, bio, stats: null };
   placeVolcanoes(map, sea);                                            // volcanes: raros, en lo alto

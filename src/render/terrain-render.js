@@ -197,6 +197,19 @@ export class TerrainRenderer {
     return this.#waves;
   }
 
+  // Mar abierto alrededor del mapa: mismo azul hondo y mismas olas, para que el mundo no parezca un rectángulo flotando.
+  drawOpenSea(ctx, cam, timeMs, vw, vh) {
+    if (!this.canvas.width) return;
+    const mw = this.canvas.width * cam.z, mh = this.canvas.height * cam.z;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, vw, vh); ctx.rect(cam.x, cam.y, mw, mh); ctx.clip('evenodd');
+    ctx.fillStyle = 'rgb(19,44,88)'; ctx.fillRect(0, 0, vw, vh);
+    const pat = this.#wavePatterns(ctx)[Math.floor(timeMs / 180) % WAVE_FRAMES];
+    pat.setTransform?.(new DOMMatrix([cam.z, 0, 0, cam.z, cam.x, cam.y]));
+    ctx.fillStyle = pat; ctx.fillRect(0, 0, vw, vh);
+    ctx.restore();
+  }
+
   // Pinta encima del terreno las olas que se mueven y la espuma que respira.
   drawWater(ctx, cam, timeMs, dpr) {
     if (!this.#mask) return;
