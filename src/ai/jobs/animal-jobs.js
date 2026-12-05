@@ -10,6 +10,7 @@ import { drinkableNear, drink } from '../../world/lakes.js';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { noteDanger } from '../../world/danger.js';
 import { floatText } from '../../core/fx.js';
+import { nearestCave } from '../../world/caves.js';
 import { waterFor } from '../utility.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
@@ -71,6 +72,7 @@ export const JOBS = {
       w.get(e, 'Mover').path.length = 0; job.t = 0;
       if (n.energy < 0.1 || !sp.shelter) return;                          // rendido: se echa donde está
       const [x, y] = tileOf(w.get(e, 'Position'));
+      if (sp.den && goToDen(ctx, e, job, x, y)) return;                   // osos: a dormir a su cueva
       const good = i => sp.shelter === 'tree' ? grid.tree[i] : sp.shelter === 'bush' ? grid.bush[i] || grid.tree[i] : grid.map.bio[i] === B.forest || grid.tree[i];
       let best = null, bd = 7;
       for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
@@ -84,13 +86,13 @@ export const JOBS = {
     step(ctx, e, job) {
       const { w } = ctx, brain = w.get(e, 'Brain'), n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
       job.t++;
-      if (job.going && !arrived(ctx, e) && job.t < 240) return 'RUNNING';
-      if (!brain.asleep) { brain.asleep = true; job.label = sp.deep && n.hunger > 0.75 ? 'Durmiendo profundo (bien comido)' : 'Durmiendo una siesta'; }
+      if (job.going && !arrived(ctx, e) && job.t < (job.den != null ? 1500 : 240)) return 'RUNNING';
+      if (!brain.asleep) { brain.asleep = true; job.label = sp.deep && n.hunger > 0.75 ? 'Durmiendo profundo (bien comido)' : 'Durmiendo una siesta'; enterDen(ctx, e, job); }
       if (job.wakeAt != null) return ctx.tick >= job.wakeAt ? 'DONE' : 'RUNNING';
       if (threatNear(w, e)) { job.wakeAt = ctx.tick + (sp.deep ? 30 : 18); job.label = 'Despertando sobresaltado'; return 'RUNNING'; }   // tarda en levantarse
       return n.energy >= 0.98 ? 'DONE' : 'RUNNING';
     },
-    end(ctx, e) { ctx.w.get(e, 'Brain').asleep = false; },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.inDen = false; },
   },
 
   // Beber: ir a la orilla con agua más cercana (aunque quede lejos: así se mueven las manadas cuando un lago se seca).
@@ -142,12 +144,21 @@ export const JOBS = {
     },
   },
 
-  // Hibernar (osos): duerme dos días seguidos en su lugar, gastando muy poco.
+  // Hibernar (osos): camina hasta su cueva y duerme adentro dos días seguidos, gastando muy poco. Sin cueva, donde está.
   Hibernate: {
-    label: 'Hibernando',
-    start(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = true; b.hibernating = true; ctx.w.get(e, 'Mover').path.length = 0; },
-    step() { return 'RUNNING'; },
-    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.hibernating = false; },
+    label: 'Yendo a su cueva a hibernar',
+    start(ctx, e, job) {
+      ctx.w.get(e, 'Mover').path.length = 0; job.t = 0;
+      const [x, y] = tileOf(ctx.w.get(e, 'Position'));
+      if (!goToDen(ctx, e, job, x, y)) job.going = false;
+    },
+    step(ctx, e, job) {
+      const b = ctx.w.get(e, 'Brain');
+      if (job.going && !arrived(ctx, e) && ++job.t < 1500) return 'RUNNING';
+      if (!b.hibernating) { b.asleep = true; b.hibernating = true; job.label = 'Hibernando'; enterDen(ctx, e, job); }
+      return 'RUNNING';
+    },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.hibernating = false; b.inDen = false; },
   },
 
   Flee: {
@@ -336,3 +347,23 @@ export const JOBS = {
     },
   },
 };
+
+// Cuevas (osos): ir a la cueva más cercana (la suya si ya tiene) y, al llegar, entrar: deja de verse hasta despertar.
+function goToDen(ctx, e, job, x, y) {
+  const { w, grid } = ctx, b = w.get(e, 'Brain');
+  let k = b.den != null && grid.caves?.[b.den] && Math.hypot(grid.caves[b.den].x - x, grid.caves[b.den].y - y) < 60 ? b.den : nearestCave(grid, x, y);
+  if (k < 0) return false;
+  const c = grid.caves[k];
+  if (c.x === x && c.y === y) { job.den = k; b.den = k; return true; }
+  if (!goTo(ctx, e, c.x, c.y, { maxNodes: 5000 })) return false;
+  job.den = k; job.going = true; b.den = k;
+  job.label = `Yendo a ${c.name}`;
+  return true;
+}
+function enterDen(ctx, e, job) {
+  if (job.den == null) return;
+  const { w, grid } = ctx, c = grid.caves?.[job.den], [x, y] = tileOf(w.get(e, 'Position'));
+  if (!c || Math.hypot(c.x - x, c.y - y) > 1.5) return;                  // no llegó: duerme afuera
+  w.get(e, 'Brain').inDen = true;
+  job.label = `${w.get(e, 'Brain').hibernating ? 'Hibernando' : 'Durmiendo'} en ${c.name}`;
+}

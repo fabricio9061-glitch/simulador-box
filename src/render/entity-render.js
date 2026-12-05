@@ -1,3 +1,4 @@
+import { drawCave } from './caves.js';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
@@ -61,11 +62,15 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     }
   }
   const list = [...w.query('Position', 'Species'), ...w.query('Position', 'Structure'), ...w.query('Position', 'Boat')];
-  if (grid && cam.z >= HD_Z) treeItems(grid, cam, vw, vh, list);              // de cerca, los árboles se ordenan con todo lo demás
+  if (grid && cam.z >= HD_Z) treeItems(grid, cam, vw, vh, list);
+  const denSleepers = new Map();                                              // osos adentro de cada cueva (no se dibujan)
+  for (const e of w.query('Brain')) { const b = w.get(e, 'Brain'); if (b.inDen && b.den != null) denSleepers.set(b.den, (denSleepers.get(b.den) ?? 0) + 1); }
+  (grid?.caves ?? []).forEach((c, k) => list.push({ cave: k, x: c.x, y: c.y + 0.95 }));              // de cerca, los árboles se ordenan con todo lo demás
   const yOf = e => (typeof e === 'object' ? e.y : w.get(e, 'Position').y);
   list.sort((a, b) => yOf(a) - yOf(b));                                       // los de abajo tapan a los de arriba
   for (const e of list) {
-    if (typeof e === 'object') { drawTree(ctx, cam, e); continue; }
+    if (typeof e === 'object') { if (e.cave != null) drawCave(ctx, cam, grid, e, denSleepers.get(e.cave) ?? 0, timeMs); else drawTree(ctx, cam, e); continue; }
+    if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la cueva
     const p = w.get(e, 'Position'), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected); continue; }
     if (st?.kind === 'pile') { drawPile(ctx, cam, p, storeOf(w), e === selected); continue; }

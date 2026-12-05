@@ -14,6 +14,7 @@ python3 -m http.server 8000
 O con Node: `npx serve`.
 
 - Genera islas pixeladas a partir de una **semilla** (misma semilla, mismo mundo).
+- Cuevas de osos (v83): unas 6 por mapa mediano, al pie de las colinas y montañas, con un claro al frente. Los osos caminan hasta la cueva más cercana para dormir la siesta e hibernar; adentro no se ven y de la boca salen "z". Al tocar la casilla se ve el nombre de la cueva y cuántos osos duermen adentro.
 - Fauna nueva (v81): ciervos en manada por el bosque (los machos con astas; los cazan lobos, osos y aldeanos), cabras en colinas y montañas (se doman y dan leche) y jabalíes en el bosque (comen bayas; las crías tienen rayas). Cada uno con su dibujo de lejos y de cerca y su ficha en Vida.
 - Mundos tipo continente (v80): costas irregulares con penínsulas y bahías, canales de mar que parten la tierra en varias islas grandes (más con Archipiélago), montañas en cordones con poca nieve. El mar sigue más allá del mapa, pasan nubes con su sombra (de lejos) y Ver todo encuadra la tierra.
 - Barra de herramientas en el celular vertical (v82): dos filas de casilleros grandes, criaturas con su dibujo de cerca, Pausa y velocidad en su columna, secciones separadas y una flecha cuando hay más fichas para deslizar.
