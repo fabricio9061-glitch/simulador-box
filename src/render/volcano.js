@@ -94,9 +94,12 @@ function coneImage(grid, v) {
         const ridge = Math.cos(u * Math.PI * 3.5 + vnoise(u * 3, f * 2, seed) * 1.4);                 // lomos y canaletas
         const k = 0.64 - u * 0.44 + ridge * 0.11 - f * 0.08 + dd * 0.16;
         col = k > 0.84 ? LIT : k > 0.54 ? MID : k > 0.32 ? SHADE : DEEP;
-        if (f > 0.965) col = OUTLINE;                                                                 // el pie del cono: contorno, apoyado sobre el suelo
-        else if (f > 0.86 && k + (f - 0.86) * 2 < 0.9) col = k > 0.54 ? SHADE : DEEP;                // sombra suave abajo (sigue siendo cono, no suelo)
-        else if (Math.abs(dx) > hw - 1.1 / TX) col = OUTLINE;                                         // contorno
+        const fEnd = 1.02 - 0.09 * vnoise(px / 5, 0, seed + 6);                                     // el pie, desparejo
+        if (f > fEnd - 0.14) {                                                                        // la ladera se va mezclando con la tierra, sin línea
+          const m = (f - (fEnd - 0.14)) / 0.14 + (vnoise(px / 3, py / 3, seed + 7) - 0.5) * 0.5 + dd * 0.6;
+          if (m > 0.55) col = SOIL[vnoise(px / 6, py / 6, seed + 4) + dd * 0.3 < 0.45 ? 2 : 0];
+          else if (m > 0.25 && col === LIT) col = MID;
+        } else if (Math.abs(dx) > hw - 1.1 / TX) col = OUTLINE;                                         // contorno
       }
     }
     if (!col) continue;
