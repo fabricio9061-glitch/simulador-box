@@ -33,9 +33,10 @@ export function raiseCone(map, sea, x, y, r = CONE_R) {
     if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
     const d = Math.hypot(dx, dy) / r, i = ny * W + nx;
     if (d > 1.25) continue;
-    const want = d < 0.16 ? top - 0.035 : top - (1 - sea) * 0.5 * Math.pow(Math.max(0, d - 0.16) / 0.84, 0.85);   // cráter, y la ladera
+    const want = d < 0.16 ? top - 0.012 : top - (1 - sea) * 0.5 * Math.pow(Math.max(0, d - 0.16) / 0.84, 0.85);   // cráter, y la ladera
+    const back = dy < 0 ? top + 0.004 - (1 - sea) * 0.1 * d : -1;          // atrás (al norte) el cono es alto: la lava baja por la cara que se ve
     const k = d < 1 ? 1 : (1.25 - d) / 0.25;                                // borde suave
-    const target = d < 0.9 ? want : Math.max(elev[i], want);                 // el cono manda: ni cumbre nevada encima ni pozo
+    const target = d < 0.9 ? Math.max(want, d >= 0.16 ? back : -1) : Math.max(elev[i], want);                 // el cono manda: ni cumbre nevada encima ni pozo
     elev[i] = Math.max(0, Math.min(1, elev[i] * (1 - k) + target * k));
     if (d < 1.1) moist[i] = Math.min(moist[i], 0.42);                       // laderas secas: sin bosque sobre el volcán
   }
@@ -81,13 +82,15 @@ export function initVolcano(grid) {
 }
 // Sobre el cono no crecen árboles ni quedan rocas sueltas: es ceniza y escoria.
 export function clearCone(grid, x, y) {
-  for (let dy = -2; dy <= CONE_R; dy++) for (let dx = -CONE_R; dx <= CONE_R; dx++) {
+  const rx = CONE_R + 1.6, up = 5.5, down = CONE_R * 0.95 + 1.8;            // la falda que se dibuja (render/volcano.js)
+  for (let dy = -Math.ceil(up); dy <= Math.ceil(down); dy++) for (let dx = -Math.ceil(rx); dx <= Math.ceil(rx); dx++) {
     const nx = x + dx, ny = y + dy;
-    if (!grid.inside(nx, ny) || Math.abs(dx) > 2 + (CONE_R - 2) * Math.max(0, dy) / CONE_R) continue;
+    if (!grid.inside(nx, ny) || (dx / rx) ** 2 + (dy / (dy < 0 ? up : down)) ** 2 > 1.05) continue;
     const i = ny * grid.w + nx;
     if (grid.tree?.[i]) { grid.tree[i] = 0; grid.treeVersion = (grid.treeVersion ?? 0) + 1; }
     if (grid.cleared) grid.cleared[i] = 1;
     if (grid.bush?.[i]) { grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1); }
+    if (grid.ore?.[i]) { grid.ore[i] = 0; const k = grid.oreList.indexOf(i); if (k >= 0) grid.oreList.splice(k, 1); }
   }
 }
 
@@ -196,7 +199,7 @@ function emitAsh(grid, v, amount) {
     const d = Math.hypot(dx, dy) / ASH_R;
     if (d >= 1) continue;
     const i = y * grid.w + x;
-    if (grid.map.bio[i] < FIRST_LAND || grid.lava[i] > 0.02 || Math.hypot(x - v.x, y - v.y) < CONE_R * 0.75) continue;   // en el cono la ceniza rueda y no se queda
+    if (grid.map.bio[i] < FIRST_LAND || grid.lava[i] > 0.02 || ((x - v.x) / (CONE_R + 1.6)) ** 2 + ((y - v.y) / (y < v.y ? 5.5 : CONE_R * 0.95 + 1.8)) ** 2 < 1) continue;   // en el cono la ceniza rueda y no se queda
     grid.ash[i] = Math.min(100, grid.ash[i] + Math.round(amount * (1 - d) * (0.6 + hash(x, y, grid.ash[i]) * 0.8)));
     if (grid.ash[i] > 40) grid.grass[i] *= 0.8;                              // el pasto queda tapado
   }

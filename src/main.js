@@ -9,8 +9,8 @@ import { World } from './core/ecs.js';
 import { weatherSystem, snowCover, SEASONS, seasonIndex } from './world/seasons.js';
 import { snowLayer, drawWeather, drawNightLights, drawBurnt, drawFires, drawDangers } from './render/weather.js';
 import { fireSystem } from './world/fire.js';
-import { volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
-import { drawVolcanoes, drawLava } from './render/volcano.js';
+import { clearCone, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
+import { drawVolcanoes, drawLava, drawCraters } from './render/volcano.js';
 import { wildlifeSystem } from './world/wildlife.js';
 import { initOres, ORE_NAME } from './world/ores.js';
 import { lakeSystem, lakeAt, lakeState } from './world/lakes.js';
@@ -86,7 +86,7 @@ function regenerate() {
   treesDrawn = -1;
   map = generateTerrain(params); setFauna();
   renderer.render(map, params.sea);
-  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); rng = makeRng(params.seed * 7919 + 1);
+  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
@@ -394,6 +394,7 @@ function draw() {
   drawBurnt(ctx, grid, cam, TILE, vw, vh);
   drawVolcanoes(ctx, grid, cam, now, vw, vh, clock.darkness());     // conos, roca volcánica y ceniza
   drawLava(ctx, grid, cam, now, vw, vh);
+  drawCraters(ctx, grid, cam, now, vw, vh, clock.darkness());
   drawOres(ctx, grid, cam, now, vw, vh);
   if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
   if (renderer.trees && cam.z < HD_Z) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
