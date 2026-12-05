@@ -390,7 +390,7 @@ const PECKABLE = new Set(['hopper', 'cricket', 'caterpillar']);
 export function bugToPeck(grid, x, y, r) {
   let best = null, bd = r;
   for (const b of grid.bugs ?? []) {
-    if (b.gone || !(PECKABLE.has(b.k) || (b.k === 'ant' && b.s !== 'wing'))) continue;
+    if (b.gone || !(PECKABLE.has(b.k) || (b.k === 'ant' && b.s !== 'wing') || (b.k === 'butterfly' && b.s === 'sit'))) continue;   // la mariposa, solo posada
     const d = Math.hypot(b.x - x, b.y - y);
     if (d < bd) { bd = d; best = b; }
   }
@@ -638,19 +638,21 @@ function reactions(w, grid, rng, bugs, tick) {
   const flyCount = new Map();
   for (const b of bugs) {
     if (b.k === 'fly' && b.carcass && !b.leave) flyCount.set(b.anchor, (flyCount.get(b.anchor) ?? 0) + 1);
-    if ((b.k !== 'hopper' && b.k !== 'cricket' && b.k !== 'caterpillar') || b.gone) continue;
+    const fly = b.k === 'butterfly';
+    if ((b.k !== 'hopper' && b.k !== 'cricket' && b.k !== 'caterpillar' && !(fly && b.s === 'sit')) || b.gone) continue;
     const bx = b.x | 0, by = b.y | 0;
     let threat = null, td = 1.3;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const e of near.get((by + dy) * grid.w + bx + dx) ?? []) {
       const p = w.get(e, 'Position'), d = Math.hypot(p.x - b.x, p.y - b.y);
       if (d >= td) continue;
-      if (w.get(e, 'Species').id === 'chicken' && !w.get(e, 'Brain')?.asleep && d < 0.95 && b.s !== 'hop' && rng() < 0.55) {   // ¡picotazo!
+      if (w.get(e, 'Species').id === 'chicken' && !w.get(e, 'Brain')?.asleep && d < 0.95 && b.s !== 'hop' && rng() < (fly ? 0.3 : 0.55)) {   // ¡picotazo! (la mariposa a veces se escapa)
         b.gone = true; const n = w.get(e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.05);
         threat = null; break;
       }
       td = d; threat = p;
     }
-    if (!b.gone && threat && b.s === 'sit' && b.k !== 'caterpillar') hop(grid, rng, b, threat);   // la oruga no puede escapar
+    if (!b.gone && threat && fly) { b.s = 'fly'; b.alt = 0.9; b.tx = b.x + (b.x - threat.x) * 4; b.ty = b.y + (b.y - threat.y) * 4; b.f = -1; }   // la mariposa levanta vuelo
+    else if (!b.gone && threat && b.s === 'sit' && b.k !== 'caterpillar') hop(grid, rng, b, threat);   // la oruga no puede escapar
   }
   for (const [e, n] of flyCount) { const c = w.get(e, 'Carcass'); if (c) c.rotAt -= n; }   // las moscas y sus larvas aceleran la descomposición
   for (const a of grid.anthills ?? []) {                                // alguien pisó el hormiguero: salen a defenderlo y pican
@@ -689,7 +691,7 @@ export function bugNear(grid, x, y, r = 0.7) {
 }
 export function bugInfo(grid, best) {
   if (best.k === 'bee') return `<strong>Abeja obrera</strong>${DOING.bee[best.s] ?? ''} · Vive en ${the(best.hv.name)}: junta néctar de las flores para hacer miel; si molestan el panal, pica`;
-  if (best.k === 'butterfly') return `<strong>${BUTTERFLIES[best.c].name}</strong>${DOING.butterfly[best.s]}${best.s === 'sit' && best.f >= 0 && grid.flower[best.f] ? ` en ${/^(dientes|girasoles|brezos)/.test(FLOWERS[grid.flower[best.f]].name) ? 'los' : 'las'} ${FLOWERS[grid.flower[best.f]].name}` : ''} · Toma néctar y de paso poliniza las flores. Vive pocos días; las ranas la cazan con la lengua`;
+  if (best.k === 'butterfly') return `<strong>${BUTTERFLIES[best.c].name}</strong>${DOING.butterfly[best.s]}${best.s === 'sit' && best.f >= 0 && grid.flower[best.f] ? ` en ${/^(dientes|girasoles|brezos)/.test(FLOWERS[grid.flower[best.f]].name) ? 'los' : 'las'} ${FLOWERS[grid.flower[best.f]].name}` : ''} · Toma néctar y de paso poliniza las flores. Vive pocos días; posada, la cazan las ranas, los patos, las gallinas y las golondrinas`;
   if (best.k === 'ant') return best.s === 'wing' ? `<strong>Reina alada</strong>Vuelo nupcial: sale del ${best.a.name} a fundar un hormiguero nuevo`
     : `<strong>Hormiga obrera</strong>Del ${best.a.name} · ${best.s === 'swarm' ? '¡defendiendo el hormiguero!' : best.carry ? `llevando ${FOOD_OF[best.a.target?.kind] ?? 'comida'} al hormiguero` : best.a.target ? `yendo a buscar ${FOOD_OF[best.a.target.kind]}` : 'explorando'}`;
   if (best.k === 'fly') return `<strong>Mosca</strong>${best.carcass ? 'zumbando sobre un cadáver: pone huevos y lo pudre más rápido' : 'molestando al ganado'}`;

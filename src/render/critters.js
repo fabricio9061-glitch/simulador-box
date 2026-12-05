@@ -17,6 +17,7 @@ const PAL = {
   q: '#7a5a3a', B: '#4e3826', L: '#e6d0a8', l: '#9a7a54', Q: '#f0c020', t: '#3a3020',
   a: '#2a2030', A: '#4a3a4a',
   v: '#d0dce4', V: '#8a9aa8',
+  E: '#5a3a1e', d: '#7a5230', x: '#f4f1ea', X: '#e8b23a', z: '#1e2a44', Z: '#c8503a', g: '#5f6a78', I: '#8a96a4', i: '#dfe6ec',
 };
 // Pato macho (ánade real): cabeza verde, collar blanco, pecho castaño, cuerpo gris, espejo azul en el ala.
 const DUCK = {
@@ -51,6 +52,17 @@ const BAT = {
   up: ['a.......a', 'Aa.aaa.aA', '.AAaaaAA.', '....a....'],
   down: ['...aaa...', '.AAaaaAA.', 'Aa..a..aA', 'a.......a'],
 };
+// Águila: parda con cabeza blanca y pico amarillo; planeando, las alas bien abiertas con las puntas separadas.
+const EAGLE = {
+  perch: ['..xxx..', '.xxkxX.', '..xxx..', '.EEEEE.', 'EEdEEdE', 'EEEdEEE', '.EEEEE.', '..E.E..', '..X.X..'],
+  soar: ['E.E...........E.E', '.EEE....x....EEE.', '..EEEEExkXEEEEE..', '....EEEEEEEEE....', '.......EdE.......', '......EE.EE......'],
+  flap: ['......xkX......', '...EEEEEEEEE...', '.EEEEEdEdEEEEE.', 'EE.....E.....EE', '.......E.......'],
+};
+// Golondrina: azul oscuro con la garganta roja y la cola en tijera.
+const SWALLOW = {
+  up: ['z.......z', '.zz...zz.', '..zzZzz..', '....zi...', '...z.z...'],
+  down: ['....Z....', '..zzzzz..', '.zz.i.zz.', 'z..z.z..z'],
+};
 const FISH = ['V..vvv.', '.Vvvvkv', 'V..VVV.'];
 const SEA_FISH = ['b...bbb.', '.bbvvvkb', 'b..VVVV.'];
 
@@ -75,7 +87,7 @@ function put(ctx, img, x, y, S, cut = 0) {
 }
 const shadow = (ctx, x, y, rx, ry, a = 0.2) => { ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); };
 
-const isAir = c => c.k === 'owl' || c.k === 'bat' || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
+const isAir = c => c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
 const last = { ground: 0, air: 0 };
 export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'ground') {
   const list = grid.critters;
@@ -97,6 +109,12 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     if (c.k === 'duck') drawDuck(ctx, c, x, gy, y, S, t, timeMs);
     else if (c.k === 'frog') drawFrog(ctx, c, grid, cam, x, gy, y, S, t, timeMs);
     else if (c.k === 'owl') drawOwl(ctx, c, x, gy, y, S, t, timeMs);
+    else if (c.k === 'eagle') drawEagle(ctx, c, x, gy, y, S, timeMs);
+    else if (c.k === 'swallow') {
+      const fr = Math.floor(timeMs / 55 + c.ph * 3) % 2 ? 'up' : 'down';
+      shadow(ctx, x, gy, 2 * S, 0.7 * S, 0.1);
+      put(ctx, sprite('swallow-' + fr, SWALLOW[fr], c.face ?? 1), x, y, S * 0.9);
+    } else if (c.k === 'shark') drawShark(ctx, c, x, y, S, timeMs);
     else if (c.k === 'bat') {
       shadow(ctx, x, gy, 3 * S, S, 0.12);
       put(ctx, sprite('bat-' + (Math.floor(timeMs / 70 + c.ph * 3) % 2 ? 'up' : 'down'), BAT[Math.floor(timeMs / 70 + c.ph * 3) % 2 ? 'up' : 'down']), x, y, S * 1.1);
@@ -193,6 +211,25 @@ function drawFrog(ctx, c, grid, cam, x, gy, y, S, t, timeMs) {
     ctx.strokeStyle = '#e0607a'; ctx.lineWidth = Math.max(1, S * 0.8);
     ctx.beginPath(); ctx.moveTo(x + face * 4 * S, y - 3 * S); ctx.lineTo(cam.x + c.lick.x * t, cam.y + c.lick.y * t); ctx.stroke();
   }
+}
+
+function drawEagle(ctx, c, x, gy, y, S, timeMs) {
+  const face = c.face ?? 1;
+  if (c.s === 'nest' || c.s === 'eat') { if (c.s === 'eat') shadow(ctx, x, gy, 3 * S, S, 0.2); put(ctx, sprite('eagle-perch', EAGLE.perch, face), x, y, S); return; }
+  const fr = c.s === 'dive' ? 'flap' : c.s === 'climb' || c.s === 'home' ? (Math.floor(timeMs / 200 + c.ph) % 2 ? 'flap' : 'soar') : 'soar';
+  shadow(ctx, x, gy, 6 * S, 1.6 * S, 0.12);                           // la sombra del águila pasa por el suelo
+  put(ctx, sprite('eagle-' + fr, EAGLE[fr], face), x, y, S * 1.4);
+}
+// Tiburón: la aleta gris que corta el agua, con una estela de espuma; cuando ataca, va más rápido y salpica.
+function drawShark(ctx, c, x, y, S, timeMs) {
+  const f = c.hx ?? 1, wob = Math.sin(timeMs / 300 + c.ph) * 0.4 * S, hunt = c.s === 'hunt';
+  ctx.fillStyle = 'rgba(30,50,80,0.28)'; ctx.beginPath(); ctx.ellipse(x - f * 3 * S, y + S, 7 * S, 2 * S, 0, 0, Math.PI * 2); ctx.fill();   // el cuerpo bajo el agua
+  ctx.strokeStyle = 'rgba(240,248,255,0.75)'; ctx.lineWidth = Math.max(1, S * 0.6); ctx.beginPath();
+  for (const k of [1, 2]) { const d = (hunt ? 5 : 3.5) * k * S; ctx.moveTo(x - f * 1 * S, y + 0.5 * S); ctx.lineTo(x - f * d, y + (0.4 + k * 0.9) * S + wob); ctx.moveTo(x - f * 1 * S, y + 0.5 * S); ctx.lineTo(x - f * d, y - (k * 0.5) * S + wob); }
+  ctx.stroke();
+  ctx.fillStyle = '#5f6a78'; ctx.beginPath(); ctx.moveTo(x - f * 2.2 * S, y + 0.6 * S); ctx.lineTo(x + f * 0.8 * S, y - 4.2 * S); ctx.lineTo(x + f * 1.6 * S, y + 0.6 * S); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#8a96a4'; ctx.beginPath(); ctx.moveTo(x - f * 0.6 * S, y + 0.6 * S); ctx.lineTo(x + f * 0.8 * S, y - 4.2 * S); ctx.lineTo(x + f * 0.4 * S, y + 0.6 * S); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(11,17,34,0.8)'; ctx.fillRect(Math.round(x - f * 2.2 * S - S * 0.2), Math.round(y + 0.4 * S), Math.ceil(3.8 * S), Math.max(1, Math.round(S * 0.4)));
 }
 
 function drawOwl(ctx, c, x, gy, y, S, t, timeMs) {
