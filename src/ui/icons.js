@@ -80,6 +80,27 @@ const ICONS = {
   view: [
     '............', '....kkkk....', '..kkwwwwkk..', '.kwwwUUwwwk.', 'kwwwUkkUwwwk', 'kwwwUkkUwwwk',
     '.kwwwUUwwwk.', '..kkwwwwkk..', '....kkkk....', '............', '............', '............'],
+  gear: [
+    '....kkkk....', '..k.khhk.k..', '.khkkhhkkhk.', '..khhhhhhk..', 'kkhhkkkkhhkk', 'khhhk..khhhk',
+    'khhhk..khhhk', 'kkhhkkkkhhkk', '..khhhhhhk..', '.khkkhhkkhk.', '..k.khhk.k..', '....kkkk....'],
+  minimal: [
+    'kkkk....kkkk', 'kwwk....kwwk', 'kwk......kwk', 'kk........kk', '....kkkk....', '....kglk....',
+    '....kggk....', '....kkkk....', 'kk........kk', 'kwk......kwk', 'kwwk....kwwk', 'kkkk....kkkk'],
+  full: [
+    '............', '.kkkkkkkkkk.', '.kwwwwwwwwk.', '.kkkkkkkkkk.', '.kglgggggGk.', '.kggggggGGk.',
+    '.kgggggGGGk.', '.kggggGGGGk.', '.kkkkkkkkkk.', '.kwwwwwwwwk.', '.kkkkkkkkkk.', '............'],
+  dice: [
+    '.kkkkkkkkkk.', 'kwwwwwwwwwwk', 'kwRRwwwwRRwk', 'kwRRwwwwRRwk', 'kwwwwwwwwwwk', 'kwwwwRRwwwwk',
+    'kwwwwRRwwwwk', 'kwwwwwwwwwwk', 'kwRRwwwwRRwk', 'kwRRwwwwRRwk', 'khhhhhhhhhhk', '.kkkkkkkkkk.'],
+  rain: [
+    '....kkk.....', '..kkhhhkk...', '.khhhhhhhkk.', 'khhhhhhhhhhk', 'kaaaaaaaaaak', '.kkkkkkkkkk.',
+    '..u...u...u.', '.u...u...u..', '...u...u....', '..u...u.....', '............', '............'],
+  snow: [
+    '.....w......', '...w.w.w....', '....www.....', '.w..www..w..', '..w..w..w...', 'wwwwwwwwwww.',
+    '..w..w..w...', '.w..www..w..', '....www.....', '...w.w.w....', '.....w......', '............'],
+  lock: [
+    '....kkkk....', '...khhhhk...', '..khk..khk..', '..kh....hk..', '..kh....hk..', '.kkkkkkkkkk.',
+    '.kyyyyyyyyk.', '.kyYYkkYYyk.', '.kyYYkkYYyk.', '.kyYYYYYYyk.', '.kYYYYYYYYk.', '.kkkkkkkkkk.'],
 };
 
 const cache = new Map();

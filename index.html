@@ -33,6 +33,9 @@ body{background:#0d0c1c;color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-sy
 .btn.main:hover{background:#ffd773}
 .btn.icon{min-width:36px;justify-content:center;padding:7px}
 .btn img{width:24px;height:18px;image-rendering:pixelated}
+.btn.icon img,#rnd img{width:20px;height:20px}
+#clock{display:inline-flex;align-items:center;gap:6px}#wx{width:18px;height:18px;image-rendering:pixelated}
+.ctl{position:sticky;left:0;z-index:2;box-shadow:inset 0 2px 0 #0a0918,inset 0 -2px 0 #28244a,6px 0 10px rgba(10,9,24,.85)}
 .sw{width:12px;height:12px;border-radius:3px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
@@ -142,7 +145,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .tile:active{transform:scale(.95)}
 .tile[aria-pressed=true]{border-color:#f2c94c;background:#3b3566;box-shadow:inset 0 2px 0 #6a5fa0,inset 0 -3px 0 #1e1b38,0 0 10px rgba(242,201,76,.45)}
 .tile.locked{opacity:.45;filter:grayscale(.7);position:relative}
-.tile.locked::after{content:'🔒';position:absolute;top:2px;right:4px;font-size:11px}
+.tile.locked::after{content:'';position:absolute;top:3px;right:3px;width:12px;height:12px;background:var(--lock) center/contain no-repeat;image-rendering:pixelated}
 .tile.big{height:122px;width:78px;background:var(--acc);color:#2a1a00;box-shadow:inset 0 3px 0 #ffe7a3,inset 0 -4px 0 #b5852a}
 .tile.big:hover{background:#ffd773}
 .tile.big[aria-pressed=true]{border-color:#f2c94c}
@@ -184,7 +187,6 @@ button,select,input{touch-action:manipulation}
   .top{left:max(8px,env(safe-area-inset-left,0px));top:max(8px,env(safe-area-inset-top,0px));gap:4px;padding:3px 3px 3px 10px}
   h1{display:none}
   #clock{font-size:13px;min-width:0;line-height:1.15}
-  #sumBtn{padding:6px 8px;font-size:13px}
   .pop{right:max(8px,env(safe-area-inset-right,0px));top:max(8px,env(safe-area-inset-top,0px));padding:3px 4px 3px 8px}
   .count{font-size:15px;margin-right:6px;gap:4px}.count .lbl{display:none}
   .toast{top:58px;max-width:calc(100% - 16px);font-size:13px;padding:7px 12px}
@@ -261,10 +263,9 @@ button,select,input{touch-action:manipulation}
 
   <header class="glass top">
     <h1>Simulador<b>Box</b> <small id="ver" style="font-size:11px;opacity:.6;font-weight:500"></small></h1>
-    <span id="clock">Día 1 · 06:00</span>
-    <button class="btn" id="sumBtn" aria-pressed="false">Resumen</button>
-    <button class="btn icon" id="worldBtn" aria-pressed="false" aria-label="Mundo" title="Mundo: semilla, tamaño y forma">⚙</button>
-    <button class="btn icon" id="uiBtn" aria-pressed="false" aria-label="Interfaz mínima" title="Interfaz mínima: solo el mundo (H)">◱</button>
+    <span id="clock"><span id="clockTxt">Día 1 · 06:00</span><img id="wx" alt="" hidden></span>
+    <button class="btn icon" id="worldBtn" aria-pressed="false" aria-label="Mundo" title="Mundo: semilla, tamaño y forma"><img alt="" data-icon="gear"></button>
+    <button class="btn icon" id="uiBtn" aria-pressed="false" aria-label="Interfaz mínima" title="Interfaz mínima: solo el mundo (H)"><img alt="" data-icon="minimal"></button>
   </header>
 
   <div class="glass pop" id="popbar" hidden>
@@ -276,7 +277,7 @@ button,select,input{touch-action:manipulation}
   <section class="glass world" id="world" hidden>
     <h2>Mundo</h2>
     <label class="field"><span>Semilla</span>
-      <span class="seedbox"><input type="text" id="seed" inputmode="numeric" value="2026" aria-label="Semilla"><button class="btn icon" id="rnd" title="Semilla al azar" aria-label="Semilla al azar">🎲</button></span>
+      <span class="seedbox"><input type="text" id="seed" inputmode="numeric" value="2026" aria-label="Semilla"><button class="btn icon" id="rnd" title="Semilla al azar" aria-label="Semilla al azar"><img alt="" data-icon="dice"></button></span>
     </label>
     <label class="field"><span>Tamaño</span><select id="size"><option value="0">Pequeño</option><option value="1" selected>Mediano</option><option value="2">Grande</option></select></label>
     <label class="field"><span>Fauna</span><select id="fauna"><option value="0.4">Poca</option><option value="1" selected>Normal</option><option value="2">Mucha</option></select></label>
@@ -318,6 +319,6 @@ button,select,input{touch-action:manipulation}
   <div class="tooltip" id="tooltip" hidden></div>
 </main>
 <footer class="toolbar" id="toolbar" aria-label="Herramientas"></footer>
-<script type="module" src="src/main.js?v=77"></script>
+<script type="module" src="src/main.js?v=78"></script>
 </body>
 </html>

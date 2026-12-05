@@ -121,7 +121,7 @@ export function buildPanel(el, ui) {
   el.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.t) pick(b.dataset.t);
+    if (b.dataset.t) pick(b.dataset.t === tool.id && tool.id !== 'move' ? 'move' : b.dataset.t);   // tocar de nuevo la herramienta activa la suelta
     else if (b.dataset.c) openTab(b.dataset.c);
     else if (b.dataset.v) ui.viewButtons.find(v => v.id === b.dataset.v).onClick();
   });
