@@ -105,13 +105,14 @@ export function initVolcano(grid) {
 }
 // Sobre el cono no crecen árboles ni quedan rocas sueltas: es ceniza y escoria.
 // Suelo volcánico donde se apoya el cono: una elipse alrededor del pie (no detrás del cráter).
-export const SKIRT = { rx: CONE_R + 1.6, cy: CONE_R * 0.95 - CONE_R * 0.35, ry: CONE_R * 0.45 + 1.2 };
+export const SKIRT = { rx: CONE_R + 1.8, cy: CONE_R * 0.95 + 0.2, ry: 2.6 };          // solo alrededor del pie
 const CONE_MID = (SKIRT.cy + SKIRT.ry - 1.5) / 2, CONE_HALF = (SKIRT.cy + SKIRT.ry + 1.5) / 2;   // cono + falda, de arriba del cráter al pie
 export function clearCone(grid, x, y) {
   const { rx, cy, ry } = SKIRT;
-  for (let dy = Math.floor(cy - ry); dy <= Math.ceil(cy + ry); dy++) for (let dx = -Math.ceil(rx); dx <= Math.ceil(rx); dx++) {
+  for (let dy = -1; dy <= Math.ceil(cy + ry); dy++) for (let dx = -Math.ceil(rx); dx <= Math.ceil(rx); dx++) {
     const nx = x + dx, ny = y + dy;
-    if (!grid.inside(nx, ny) || (dx / rx) ** 2 + ((dy - cy) / ry) ** 2 > 1.05) continue;
+    const onCone = dy >= -1 && dy <= CONE_BASE && Math.abs(dx) <= coneHalf(dy) + 1;          // el cono mismo
+    if (!grid.inside(nx, ny) || (!onCone && (dx / rx) ** 2 + ((dy - cy) / ry) ** 2 > 1.05)) continue;
     const i = ny * grid.w + nx;
     if (grid.tree?.[i]) { grid.tree[i] = 0; grid.treeVersion = (grid.treeVersion ?? 0) + 1; }
     if (grid.cleared) grid.cleared[i] = 1;
