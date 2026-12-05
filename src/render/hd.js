@@ -81,29 +81,126 @@ function lying(look, sex, pose) {                                              /
 
 // ---- árboles, tocones y brotes (32x48) ----
 const BARK = '#6e4826', BARK_L = '#8a5a2b';
-export function treeFrame(shape, leaves) {
-  return memo(`T|${shape}|${leaves}`, () => {
-    const c = cv(32, 48), [x, R] = painter(c), L = LEAVES[leaves] ?? LEAVES.green, lit = rgb(L.L), mid = rgb(L.c), dark = rgb(L.d);
-    const blob = (cx, cy, r, col, sy = 1) => { x.fillStyle = col; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + (j / sy) * (j / sy) <= r * r + r * 0.6) x.fillRect(cx + i, cy + j, 1, 1); };
+// Árbol 32x48. La copa se arma con grupos de hojas: luz desde arriba a la izquierda, sombra donde un grupo tapa a otro,
+// tramado pixel para la textura de las hojas y borde irregular. variant (0-2) cambia la forma para que el bosque no se repita.
+const BAYER = [0, 2, 3, 1];
+const mixA = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+function seeded(n) { let t = n >>> 0; return () => { t = (t + 0x6D2B79F5) >>> 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
+function tones(L) {                                         // 5 tonos: sombra honda, oscuro, medio, luz, brillo
+  return [rgb(mixA(L.d, [8, 14, 20], 0.38)), rgb(L.d), rgb(L.c), rgb(L.L), rgb(mixA(L.L, [255, 250, 205], 0.42))];
+}
+const toneOf = (v, px, py) => { const t = v + (BAYER[(px & 1) + 2 * (py & 1)] - 1.5) * 0.07; return t < -0.42 ? 0 : t < -0.08 ? 1 : t < 0.27 ? 2 : t < 0.6 ? 3 : 4; };
+const leafNoise = (blk, x, y) => blk[((y >> 1) * 17 + ((x + ((y >> 1) & 1)) >> 1)) % blk.length];
+// clusters: [cx, cy, r, sy] de atrás hacia adelante (los de arriba al final: se superponen a los de abajo).
+function canopy(R, clusters, T, rnd, top, bottom) {
+  const W = 32, H = 48, own = new Int8Array(W * H).fill(-1), shape = clusters.map(() => [rnd() * 6, 0.1 + rnd() * 0.08, 5 + Math.floor(rnd() * 4)]);
+  clusters.forEach(([cx, cy, r, sy = 1], k) => {
+    const [ph, amp, lobes] = shape[k];
+    for (let y = Math.max(0, Math.floor(cy - r * sy - 2)); y <= Math.min(H - 1, cy + r * sy + 2); y++)
+      for (let x = Math.max(0, Math.floor(cx - r - 2)); x <= Math.min(W - 1, cx + r + 2); x++) {
+        const dx = x - cx, dy = (y - cy) / sy, d = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+        const rr = r * (1 + amp * Math.sin(ang * lobes + ph)) + (rnd() - 0.5) * 0.9;   // borde con lóbulos de hojas
+        if (d <= rr) own[y * W + x] = k;
+      }
+  });
+  const blk = Array.from({ length: 26 * 17 }, () => rnd() - 0.5);              // ruido en bloques de 2x2: matas de hojas, no puntos sueltos
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = own[y * W + x]; if (k < 0) continue;
+    const [cx, cy, r, sy = 1] = clusters[k], nx = (x - cx) / r, ny = (y - cy) / (r * sy);
+    let v = -(nx * 0.55 + ny * 0.85) * 0.62 + 0.2 - ((y - top) / (bottom - top)) * 0.38 + leafNoise(blk, x, y) * 0.42 + (rnd() - 0.5) * 0.08;
+    for (const [ax, ay] of [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1]]) {        // pegado al borde de un grupo que está adelante: sombra
+      const q = own[(y + ay) * W + x + ax];
+      if (y + ay >= 0 && y + ay < H && x + ax >= 0 && x + ax < W && q > k && ay >= 0) { v -= 0.5; break; }
+    }
+    let t = toneOf(v, x, y);
+    if (t >= 2 && rnd() < 0.04) t = Math.min(4, t + 1);                       // destellos sueltos de hojas
+    else if (t <= 2 && rnd() < 0.035) t = 0;                                   // huecos oscuros entre hojas
+    R(x, y, 1, 1, T[t]);
+  }
+}
+const BK = ['#3d2615', '#5a3a20', '#6e4826', '#8a5a2b', '#a7744a'];
+function trunk(R, rnd, x0, y0, y1, wTop, wBot, birch) {     // tronco que se ensancha abajo, con vetas o manchas de abedul
+  for (let y = y0; y <= y1; y++) {
+    const f = (y - y0) / Math.max(1, y1 - y0), w = Math.round(wTop + (wBot - wTop) * f * f) + (y >= y1 - 1 ? 2 : 0), l = Math.round(x0 - w / 2);
+    for (let i = 0; i < w; i++) {
+      const u = i / Math.max(1, w - 1);
+      let c = birch ? (u < 0.25 ? '#ffffff' : u < 0.7 ? '#e6e1d6' : '#b9b2a5') : (u < 0.2 ? BK[4] : u < 0.45 ? BK[3] : u < 0.8 ? BK[2] : BK[1]);
+      if (y < y0 + 3) c = birch ? '#a39c90' : BK[1];                         // sombra de la copa sobre el tronco
+      R(l + i, y, 1, 1, c);
+    }
+    if (!birch && rnd() < 0.5) R(l + 1 + Math.floor(rnd() * (w - 2)), y, 1, 1 + (rnd() < 0.5 ? 1 : 0), BK[0]);   // vetas de la corteza
+    if (birch && y > y0 + 2 && rnd() < 0.3) R(l + Math.floor(rnd() * (w - 1)), y, 1 + Math.floor(rnd() * 2), 1, '#2e2a26');
+  }
+}
+function limb(R, x0, y0, x1, y1, w, col) {                   // rama recta de (x0, y0) a (x1, y1)
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0;
+  for (let k = 0; k <= n; k++) { const t = k / Math.max(1, n); R(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t), w, w, col); }
+}
+export function treeFrame(shape, leaves, variant = 0) {
+  return memo(`T|${shape}|${leaves}|${variant}`, () => {
+    const c = cv(32, 48), [, R] = painter(c), L = LEAVES[leaves] ?? LEAVES.green, T = tones(L);
+    const rnd = seeded([...(shape + leaves)].reduce((h, ch) => h * 31 + ch.charCodeAt(0), 7) + variant * 977);
+    const j = () => Math.round((rnd() - 0.5) * 3);
+    const bare = leaves === 'bare';
     if (shape === 'pine') {
-      R(14, 38, 4, 8, BARK); R(14, 38, 1, 8, BARK_L);
-      for (let k = 0; k < 4; k++) { const top = 4 + k * 8, w = 6 + k * 5; for (let j = 0; j < 12; j++) { const ww = Math.round(w * j / 11) + 2; R(16 - ww / 2, top + j, ww, 1, j > 8 ? dark : mid); } R(15, top + 1, 2, 4, lit); }
+      trunk(R, rnd, 16, 36, 46, 4, 5, false);
+      const tiers = 4 + (variant === 2 ? 1 : 0), snow = leaves === 'snowpine', blk = Array.from({ length: 26 * 17 }, () => rnd() - 0.5);
+      for (let k = tiers - 1; k >= 0; k--) {                                    // de abajo hacia arriba: cada piso tapa la base del de abajo
+        const top = 2 + k * (34 / tiers), h = 12 + (k > 1 ? 2 : 0), w = 5 + k * (variant === 1 ? 3.4 : 3);
+        for (let y = Math.floor(top); y <= top + h && y < 44; y++) {
+          const f = (y - top) / h, half = w * f + 1.2;
+          for (let x = Math.floor(16 - half); x <= 16 + half; x++) {
+            if (y > top + h - 2 && rnd() < 0.45) continue;                     // borde de abajo dentado
+            if (Math.abs(x - 16) > half - 0.6 && rnd() < 0.35) continue;
+            const edge = half - Math.abs(x - 16);
+            if (snow && edge < 2 && f < 0.85) { R(x, y, 1, 1, x <= 16 ? (edge < 1 ? '#ffffff' : '#e6eef8') : '#c3d2e6'); continue; }   // nieve sobre las ramas
+            const v = -((x - 16) / (w + 1)) * 0.7 + (1 - f) * 0.25 - f * 0.2 + leafNoise(blk, x, y) * 0.4 + (rnd() - 0.5) * 0.08 - (f > 0.9 ? 0.3 : 0);
+            R(x, y, 1, 1, T[Math.min(3, toneOf(v, x, y))]);
+          }
+        }
+      }
     } else if (shape === 'palm') {
-      for (let j = 0; j < 30; j++) R(15 + Math.round(Math.sin(j / 9) * 3), 16 + j, 3, 1, j % 4 ? '#9a6a3a' : '#6e4826');
-      for (const [dx, dy] of [[-1, 0], [1, 0], [-0.7, 0.6], [0.7, 0.6], [0, -0.8]]) for (let k = 0; k < 11; k++) R(16 + dx * k, 15 + dy * k + (k * k) / 30, 3, 2, k > 7 ? dark : k > 3 ? mid : lit);
-      R(14, 15, 5, 3, '#7a5230');
+      const lean = variant === 1 ? -1 : 1;
+      for (let y = 16; y <= 46; y++) {                                          // tronco curvo con anillos
+        const x = 15 + Math.round(Math.sin((46 - y) / 11) * 3 * lean), ring = (y % 3) === 0;
+        R(x, y, 1, 1, ring ? BK[1] : '#b07c48'); R(x + 1, y, 1, 1, ring ? BK[2] : '#9a6a3a'); R(x + 2, y, 1, 1, ring ? BK[0] : BK[2]);
+      }
+      const cx = 16 + Math.round(Math.sin(30 / 11) * 3 * lean), cy = 15;
+      for (const [ang, len] of [[-2.95, 15], [-0.2, 15], [-2.35, 13], [-0.8, 13], [-1.75, 9], [-1.3, 9], [2.65, 11], [0.5, 11]]) {   // hojas en forma de pluma
+        const dx = Math.cos(ang), dy = Math.sin(ang);
+        for (let t = 0; t <= len; t++) {
+          const px = cx + dx * t, py = cy + dy * t + t * t * 0.075, lf = Math.max(1, Math.round(4.2 * Math.sin(Math.PI * (t + 1) / (len + 2))));
+          for (let q = 1; q <= lf; q++) {                                       // folíolos que cuelgan a los dos lados
+            R(Math.round(px - dy * q * 0.3), Math.round(py + q), 1, 1, T[q >= lf - 1 ? 1 : 2]);
+            R(Math.round(px + dy * q * 0.3), Math.round(py - q * 0.5), 1, 1, T[q === 1 ? 4 : 3]);
+          }
+          R(Math.round(px), Math.round(py), 1, 1, T[t < 4 ? 4 : 3]);
+        }
+      }
+      for (const [a, b] of [[-2, 1], [1, 2], [-1, 3]]) { R(cx + a, cy + b, 2, 2, '#6b4a24'); R(cx + a, cy + b, 1, 1, '#a07a3e'); }   // cocos
     } else if (shape === 'acacia') {
-      R(14, 26, 4, 20, BARK); R(14, 26, 1, 20, BARK_L); R(9, 24, 6, 2, BARK); R(18, 22, 7, 2, BARK);
-      blob(16, 18, 14, dark, 0.35); blob(15, 16, 12, mid, 0.35); blob(12, 14, 6, lit, 0.4);
+      trunk(R, rnd, 15, 22, 46, 3, 5, false);
+      limb(R, 15, 26, 7 + j(), 16, 2, BK[2]); limb(R, 16, 25, 25 + j(), 14, 2, BK[1]); limb(R, 15, 24, 14, 13, 1, BK[3]);
+      if (bare) { for (const [x0, y0] of [[7, 16], [25, 14], [14, 13]]) for (let k = 0; k < 3; k++) limb(R, x0, y0, x0 + (rnd() - 0.5) * 10, y0 - 3 - rnd() * 4, 1, k ? BK[1] : T[4]); }
+      else canopy(R, [[16, 15, 14, 0.36], [7 + j(), 15, 7, 0.55], [25 + j(), 14, 7, 0.55], [12, 12, 7, 0.5], [21, 11, 6, 0.5], [16, 9, 5, 0.5]], T, rnd, 5, 20);
     } else if (shape === 'bush') {
-      blob(16, 38, 9, dark, 0.7); blob(15, 36, 7, mid, 0.7); blob(12, 34, 3, lit);
-    } else {                                                                   // roble o abedul
-      const birch = shape === 'birch', tw = birch ? 4 : 6;
-      R(16 - tw / 2, 30, tw, 16, birch ? '#e8e4da' : BARK); R(16 - tw / 2, 30, 1, 16, birch ? '#ffffff' : BARK_L);
-      if (birch) for (const j of [33, 37, 41]) R(15, j, 2, 1, '#3a3530');
-      R(16 - tw / 2 - 2, 44, tw + 4, 3, birch ? '#b8b2a6' : '#5e3d22');
-      const r = birch ? 10 : 13;
-      blob(16, 20, r, dark); blob(birch ? 11 : 9, 23, r - 5, mid); blob(birch ? 21 : 23, 21, r - 5, mid); blob(15, 14, r - 3, mid); blob(12, 10, r - 8, lit); blob(21, 17, 3, lit);
+      canopy(R, [[16, 40, 10, 0.65], [10, 39, 6, 0.8], [22, 39, 6, 0.8], [15, 35, 6, 0.85]], T, rnd, 30, 45);
+    } else {                                                                     // roble o abedul
+      const birch = shape === 'birch';
+      trunk(R, rnd, 16, 28, 46, birch ? 3 : 4, birch ? 4 : 7, birch);
+      const bc = birch ? '#d8d2c6' : BK[2];
+      limb(R, 15, 32, 8 + j(), 22, birch ? 1 : 2, bc); limb(R, 17, 31, 24 + j(), 20, birch ? 1 : 2, bc); limb(R, 16, 30, 16 + j(), 14, 1, bc);
+      if (bare) {                                                                // invierno: ramas peladas con escarcha
+        for (const [x0, y0] of [[8, 22], [24, 20], [16, 14]]) for (let k = 0; k < 3; k++) {
+          const x1 = x0 + (rnd() - 0.5) * 12, y1 = y0 - 4 - rnd() * 6; limb(R, x0, y0, x1, y1, 1, bc); R(Math.round(x1), Math.round(y1), 1, 1, T[4]);
+        }
+      } else {
+        const r = birch ? 0.8 : 1, v = variant;
+        const cl = v === 0 ? [[16, 25, 10], [8, 24, 7], [24, 23, 7], [12, 16, 8], [21, 15, 8], [16, 8, 7]]
+          : v === 1 ? [[16, 26, 9], [9, 22, 7], [23, 24, 7], [17, 17, 9], [10, 13, 6], [22, 11, 6], [15, 7, 5]]
+          : [[15, 24, 11], [7, 21, 6], [25, 21, 6], [16, 14, 9], [11, 9, 5], [20, 8, 6]];
+        canopy(R, cl.map(([x, y, rr]) => [x + j() * (birch ? 0.5 : 1), y + (birch ? 2 : 0), Math.max(4, Math.round(rr * r)), birch ? 1.15 : 1]), T, rnd, 2, 34);
+      }
     }
     return c;
   });
