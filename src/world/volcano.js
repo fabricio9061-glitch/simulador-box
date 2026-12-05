@@ -102,6 +102,35 @@ export function initVolcano(grid) {
   grid.volcanoes ??= (grid.map.volcanoes ?? []).map(v => ({ ...v }));
   grid.lavaDelta = new Float32Array(n);
   for (const v of grid.volcanoes) clearCone(grid, v.x, v.y);
+  markCones(grid);
+}
+// Casillas que tapa el dibujo del cono. 1 = el cono mismo: no se camina (el dibujo está en perspectiva y quien anduviera
+// por ahí se vería flotando sobre la ladera o "saltando" a la cima). 2 = la falda de grava al pie: se camina, pero no
+// crecen flores ni hay hormigueros.
+export function markCones(grid) {
+  const m = grid.cone = new Uint8Array(grid.w * grid.h), { rx, cy, ry } = SKIRT;
+  for (const v of grid.volcanoes ?? []) {
+    for (let dy = -2; dy <= Math.ceil(cy + ry); dy++) for (let dx = -Math.ceil(rx); dx <= Math.ceil(rx); dx++) {
+      const x = v.x + dx, y = v.y + dy;
+      if (!grid.inside(x, y)) continue;
+      const i = y * grid.w + x, ax = Math.abs(dx);
+      if (dy <= 0 ? ax <= 2 : dy <= 5 && ax <= coneHalf(dy) + 0.4) m[i] = 1;
+      else if (!m[i] && ((dy > 0 && dy <= CONE_BASE + 1 && ax <= coneHalf(dy) + 1.5) || (dx / rx) ** 2 + ((dy - cy) / ry) ** 2 <= 1)) m[i] = 2;
+    }
+  }
+  grid.coneDirty = true;
+}
+// Quien haya quedado parado sobre un cono (un volcán nuevo, o una partida de antes) baja a la casilla libre más cercana.
+export function clearConeOfBeings(w, grid) {
+  for (const e of w.query('Mover', 'Position')) {
+    const p = w.get(e, 'Position'), x0 = Math.floor(p.x), y0 = Math.floor(p.y);
+    if (!grid.inside(x0, y0) || grid.cone?.[y0 * grid.w + x0] !== 1) continue;
+    let done = false;
+    for (let r = 1; r < 20 && !done; r++) for (let dy = -r; dy <= r && !done; dy++) for (let dx = -r; dx <= r && !done; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !grid.passable(x0 + dx, y0 + dy)) continue;
+      p.x = x0 + dx + 0.5; p.y = y0 + dy + 0.5; w.get(e, 'Mover').path.length = 0; done = true;
+    }
+  }
 }
 // Sobre el cono no crecen árboles ni quedan rocas sueltas: es ceniza y escoria.
 // Suelo volcánico donde se apoya el cono: una elipse alrededor del pie (no detrás del cráter).
@@ -159,6 +188,7 @@ export function addVolcano(grid, map, sea, x, y) {
   v.next = (grid.tickNow ?? 0) + 6 * TICKS_PER_DAY;
   grid.volcanoes.push(v); map.volcanoes = grid.volcanoes;
   clearCone(grid, x, y);                                                    // lo que había en el cono queda enterrado
+  markCones(grid);
   return v;
 }
 export function nearestVolcano(grid, x, y, r = 30) {

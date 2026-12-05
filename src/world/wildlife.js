@@ -9,16 +9,16 @@ import { SPECIES } from '../data/species.js';
 // algún rincón lejos de las aldeas (como si cruzara desde el continente). Así no desaparecen los lobos, los osos
 // ni las gallinas, y los zorros siempre tienen conejos que cazar. Como mucho una llegada cada 3 días por especie.
 const WILD = {
-  wolf: { biomes: [B.forest, B.hills], name: 'lobos' },
-  bear: { biomes: [B.hills, B.mountain, B.forest], name: 'osos' },
-  fox: { biomes: [B.forest, B.meadow], name: 'zorros' },
-  rabbit: { biomes: [B.meadow, B.savanna, B.forest], name: 'conejos' },
-  chicken: { biomes: [B.savanna, B.meadow], name: 'gallinas salvajes' },
-  cow: { biomes: [B.meadow, B.savanna], name: 'vacas salvajes' },
-  sheep: { biomes: [B.hills, B.meadow], name: 'ovejas salvajes' },
-  deer: { biomes: [B.forest, B.meadow], name: 'ciervos' },
-  goat: { biomes: [B.hills, B.mountain], name: 'cabras monteses' },
-  boar: { biomes: [B.forest], name: 'jabalíes' },
+  wolf: { biomes: [B.forest, B.hills], name: 'lobos', one: 'Llegó un lobo' },
+  bear: { biomes: [B.hills, B.mountain, B.forest], name: 'osos', one: 'Llegó un oso' },
+  fox: { biomes: [B.forest, B.meadow], name: 'zorros', one: 'Llegó un zorro' },
+  rabbit: { biomes: [B.meadow, B.savanna, B.forest], name: 'conejos', one: 'Llegó un conejo' },
+  chicken: { biomes: [B.savanna, B.meadow], name: 'gallinas salvajes', one: 'Llegó una gallina salvaje' },
+  cow: { biomes: [B.meadow, B.savanna], name: 'vacas salvajes', one: 'Llegó una vaca salvaje' },
+  sheep: { biomes: [B.hills, B.meadow], name: 'ovejas salvajes', one: 'Llegó una oveja salvaje' },
+  deer: { biomes: [B.forest, B.meadow], name: 'ciervos', one: 'Llegó un ciervo' },
+  goat: { biomes: [B.hills, B.mountain], name: 'cabras monteses', one: 'Llegó una cabra montés' },
+  boar: { biomes: [B.forest], name: 'jabalíes', one: 'Llegó un jabalí' },
 };
 export const PAIRS = 2;                                  // cada especie necesita al menos 2 machos y 2 hembras para criar
 const EVERY = 3 * TICKS_PER_DAY;
@@ -48,7 +48,7 @@ export function wildlifeSystem(w, grid, rng, tick, root) {
       if (!findPath(grid, c[0], c[1], t[0], t[1], { maxNodes: 200 })) t = c;
       spawnAnimal(w, rng, id, t[0], t[1], { ageFrac: 0.25 + rng() * 0.3, sex: sx });
     }
-    return `Llegaron ${list.length} ${s.name} a la isla`;               // una noticia por día
+    return list.length === 1 ? `${s.one} a la isla` : `Llegaron ${list.length} ${s.name} a la isla`;               // una noticia por día
   }
   return null;
 }

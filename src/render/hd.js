@@ -235,6 +235,17 @@ export const berryBushFrame = n => memo(`BB|${n}`, () => {
   for (let k = 0; k < n; k++) { const [a, b] = BERRY_AT[k]; R(a, b, 3, 3, '#c02a3c'); R(a, b, 2, 2, '#e8485a'); R(a, b, 1, 1, '#ffb0b8'); }
   return c;
 });
+// Arbusto quemado 32x24: ramitas negras sobre ceniza; cuando rebrota, unas hojitas verdes en la base.
+export const burntBushFrame = sprout => memo(`BBX|${sprout ? 1 : 0}`, () => {
+  const c = cv(32, 24), [, R] = painter(c);
+  const line = (x0, y0, x1, y1, col) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let k = 0; k <= n; k++) R(Math.round(x0 + (x1 - x0) * k / n), Math.round(y0 + (y1 - y0) * k / n), 1, 1, col); };
+  R(6, 20, 20, 2, 'rgba(0,0,0,0.18)'); R(8, 19, 16, 2, '#5c5652'); R(10, 18, 11, 1, '#7c7570'); R(12, 20, 2, 1, '#8e8781');
+  for (const [a, b, d, e] of [[16, 19, 15, 11], [15, 13, 10, 8], [15, 12, 20, 6], [16, 15, 23, 11], [15, 16, 8, 13], [20, 9, 22, 7], [11, 10, 9, 9]]) line(a, b, d, e, '#241c1a');
+  for (const [a, b, d, e] of [[17, 19, 16, 13], [16, 14, 21, 8]]) line(a, b, d, e, '#3c302a');
+  R(21, 6, 1, 1, '#4a3a32'); R(10, 8, 1, 1, '#4a3a32'); R(23, 11, 1, 1, '#4a3a32');
+  if (sprout) { R(11, 17, 2, 2, '#4f9e40'); R(12, 16, 1, 1, '#7cc25a'); R(18, 16, 2, 3, '#3f8a38'); R(19, 15, 1, 1, '#7cc25a'); R(14, 17, 2, 2, '#5fae3e'); }
+  return c;
+});
 export const stumpFrame = () => memo('stump', () => {
   const c = cv(32, 16), [, R] = painter(c);
   R(11, 6, 10, 7, BARK); R(11, 6, 2, 7, BARK_L); R(9, 12, 3, 2, '#5e3d22'); R(20, 12, 3, 2, '#5e3d22');

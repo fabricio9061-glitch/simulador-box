@@ -13,10 +13,13 @@ const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const NEAR = [];
 for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if ((dx || dy) && Math.abs(dx) + Math.abs(dy) <= 3) NEAR.push([dx, dy]);
 
-// Qué arde y cuánto dura: árboles, tocones frescos, cultivos con plantas, cercas y empalizadas de madera, y edificios
-// de madera. Las casas de piedra, el ayuntamiento, la herrería y el muro de piedra no se queman.
-export const FUEL = { tree: FIRE_LIFE, stump: 140, crop: 90, wood: 240, house: 640 };
-const CATCH = { tree: 1, stump: 0.7, crop: 1.6, wood: 0.8, house: 0.4 };    // qué tan fácil se prende
+// Qué arde y cuánto dura: árboles, arbustos de bayas, tocones frescos, cultivos con plantas, cercas y empalizadas de
+// madera, y edificios de madera. Las casas de piedra, el ayuntamiento, la herrería y el muro de piedra no se queman.
+export const FUEL = { tree: FIRE_LIFE, bush: 150, stump: 140, crop: 90, wood: 240, house: 640 };
+const CATCH = { tree: 1, bush: 1.2, stump: 0.7, crop: 1.6, wood: 0.8, house: 0.4 };    // qué tan fácil se prende
+// Arbusto quemado: queda en ramitas negras (sin bayas) mientras el suelo sigue muy quemado; rebrota en una semana.
+export const BUSH_CHAR = 30, BUSH_SPROUT = 40;
+export const charredBush = (grid, i) => (grid.burnt?.[i] ?? 0) > BUSH_CHAR;
 const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
 const FIREPROOF = new Set(['storage', 'smithy', 'memorial', 'stash', 'pile', 'camp', 'well']);
 const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS };
@@ -35,6 +38,7 @@ function structures(w, grid) {
 }
 export function fuelAt(grid, i, tick, structAt) {
   if (grid.tree[i]) return 'tree';
+  if (grid.bush?.[i] && !charredBush(grid, i)) return 'bush';
   const s = structAt?.get(i);
   if (s) return s.fireproof ? null : 'house';
   if (WOODEN.has(grid.built[i])) return 'wood';
@@ -74,7 +78,13 @@ function hearth(w, grid, rng, tick) {
 // y la casa se derrumba (sus dueños quedan sin techo y la aldea la vuelve a trazar para levantarla de nuevo).
 function consume(w, grid, i, tick, s, news) {
   const x = i % grid.w, y = (i / grid.w) | 0, owner = Math.max(0, grid.terr?.[i] ?? 0);
-  if (grid.tree[i]) { cutTree(grid, i, tick, 12); grid.burnt[i] = 60; return; }       // tocón y suelo negro (unos 15 días)
+  if (grid.flower) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {    // las flores de alrededor se queman con el pasto
+    if (!grid.inside(x + dx, y + dy)) continue;
+    const j = (y + dy) * grid.w + x + dx;
+    if (grid.flower[j]) { grid.flower[j] = 0; grid.nectar[j] = 0; }
+  }
+  if (grid.tree[i]) { cutTree(grid, i, tick, 12); grid.burnt[i] = 60; if (grid.bush?.[i]) grid.berries[i] = 0; return; }   // tocón y suelo negro (unos 15 días)
+  if (grid.bush?.[i]) { grid.berries[i] = 0; grid.burnt[i] = 60; return; }            // el arbusto se quema hasta las ramas
   grid.burnt[i] = 50;
   if (s && !s.fireproof && w.has(s.e, 'Structure')) {
     const kind = s.st.kind, who = s.st.owners?.length;
@@ -104,7 +114,7 @@ function burnBeings(w, grid, burning) {
 }
 
 export function fireSystem(grid, rng, tick, w = null) {
-  if (!grid.fire) { grid.fire = new Uint16Array(grid.w * grid.h); grid.burnt = new Uint8Array(grid.w * grid.h); grid.fireList = []; }
+  if (!grid.fire) { grid.fire = new Uint16Array(grid.w * grid.h); grid.burnt ??= new Uint8Array(grid.w * grid.h); grid.fireList = []; }
   const struck = lightning(grid, rng, tick), home = hearth(w, grid, rng, tick);
   const out = struck != null ? { struck } : home ? { hearth: home } : null;
   if (tick % STEP) return out;

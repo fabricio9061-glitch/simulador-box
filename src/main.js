@@ -12,7 +12,7 @@ import { weatherSystem, snowCover, SEASONS, seasonIndex } from './world/seasons.
 import { snowLayer, drawWeather, drawNightLights, drawDangers } from './render/weather.js';
 import { drawBurnt, drawFires } from './render/fire.js';
 import { fireSystem } from './world/fire.js';
-import { clearCone, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
+import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
 import { drawVolcanoes, drawLava, drawCraters } from './render/volcano.js';
 import { wildlifeSystem } from './world/wildlife.js';
 import { initOres, ORE_NAME } from './world/ores.js';
@@ -21,6 +21,8 @@ import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, place
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { drawFlowers, drawAnthills, drawHivesFar, drawBugs } from './render/insects.js';
+import { critterSystem, critterAt, critterCounts, releaseCritters } from './world/critters.js';
+import { drawCritters, drawCritterGlow } from './render/critters.js';
 import { lakeSystem, lakeAt, lakeState } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
 import { planPens } from './world/ranch.js';
@@ -174,7 +176,9 @@ function showPopulation() {
 // Flores e insectos del mundo, para el resumen.
 function bugsText() {
   const c = bugCounts(grid), hives = grid.hives ?? [], honey = Math.floor(hives.reduce((a, h) => a + h.honey, 0));
-  return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel) · ${(grid.anthills ?? []).length} hormigueros · ${c.butterfly} mariposas · ${c.hopper} saltamontes · ${c.fly} moscas</dd>`;
+  const k = critterCounts(grid);
+  return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel) · ${(grid.anthills ?? []).length} hormigueros · ${c.butterfly} mariposas · ${c.hopper} saltamontes · ${c.fly} moscas</dd>`
+    + `<dt>Lagos y noche</dt><dd>${k.duck} patos${k.duckling ? ` y ${k.duckling} patitos` : ''} · ${k.frog} ranas · ${k.owl} búhos · ${k.bat} murciélagos en ${k.colonies} cuevas</dd>`;
 }
 // Contador que salta cuando sube o baja.
 function setCount(id, n) {
@@ -282,7 +286,8 @@ function simulate() {
   if (weatherNews) note(weatherNews);
   const lakeNews = lakeSystem(grid, tick);                     // agua dinámica: evaporación, lluvia y deshielo
   if (lakeNews) note(lakeNews);
-  if (grid.lakeFlooded) { grid.lakeFlooded = false; rescueStranded(world, grid); }   // el agua volvió: nadie queda parado adentro
+  if (grid.lakeFlooded) { grid.lakeFlooded = false; rescueStranded(world, grid); }
+  if (grid.coneDirty) { grid.coneDirty = false; clearConeOfBeings(world, grid); }   // nadie queda parado sobre el cono de un volcán   // el agua volvió: nadie queda parado adentro
   const fire = fireSystem(grid, rng, tick, world);
   if (fire?.struck != null) note('¡Un rayo prendió fuego el bosque!');
   if (fire?.hearth) note(`¡Una chispa del fogón prendió fuego ${fire.hearth.kind === 'hut' ? 'una choza' : 'un edificio'}!`);
@@ -303,6 +308,8 @@ function simulate() {
   vegetationSystem(grid, tick);
   const bugNews = insectSystem(world, grid, rng, tick);         // flores, panales, mariposas, moscas y saltamontes
   if (bugNews) note(bugNews);
+  const critterNews = critterSystem(world, grid, rng, tick);     // patos, ranas, búhos, murciélagos y peces que saltan
+  if (critterNews) note(critterNews);
   berrySystem(grid, tick);
   farmSystem(grid, tick);
   treeSystem(grid, tick);
@@ -427,12 +434,14 @@ function draw() {
   drawFlowers(ctx, grid, cam, vw, vh, snowy);
   drawAnthills(ctx, grid, cam, vw, vh, snowy);
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground');   // hormigas, saltamontes y mariposas posadas: a ras del suelo
+  drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground');   // patos en el agua, ranas en la orilla, peces y ondas
   if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
   if (renderer.trees && cam.z < HD_Z) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   drawHivesFar(ctx, grid, cam);
   drawEntities(ctx, world, cam, selected, now, grid);
   drawParticles(ctx, cam, now);
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air');
+  drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air');      // patos en vuelo, búhos y murciélagos
   drawBeams(ctx, cam, now, vh);
   drawFloaters(ctx, cam, now);
   drawClouds(ctx, cam, now, map.W * TILE, map.H * TILE, map.seed ?? 0, vw, vh);
@@ -440,6 +449,7 @@ function draw() {
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
   drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now);
+  drawCritterGlow(ctx, grid, cam, dark);                             // ojos de búho en la oscuridad
   if (dark > 0.1) drawLava(ctx, grid, cam, now, vw, vh, dark);       // la lava brilla en la oscuridad
   drawDangers(ctx, grid, cam, TILE, clock.tick);
   drawFires(ctx, grid, cam, TILE, vw, vh, now, dark);                // el fuego brilla aunque sea de noche
@@ -702,7 +712,7 @@ function showInfo(sx, sy) {
     const ck = caveAt(grid, tx, ty), inside = ck < 0 ? 0 : [...world.query('Brain')].filter(o => { const b = world.get(o, 'Brain'); return b.inDen && b.den === ck; }).length;
     const cave = ck < 0 ? '' : ` · <b>${grid.caves[ck].name}</b> (${inside ? `${inside} ${inside === 1 ? 'oso durmiendo' : 'osos durmiendo'} adentro` : 'vacía'})`;
     const hv = hiveAt(grid, tx, ty), ah = anthillAt(grid, tx, ty), bees = (hv ? ` · ${hiveText(hv)}` : '') + (ah ? ` · ${anthillText(ah)}` : '') + flowerText(grid, i);
-    const bug = cam.z >= HD_Z * 0.8 ? bugAt(grid, ...worldAt(sx, sy)) : null;     // de cerca: el insecto que tocaste
+    const bug = cam.z >= HD_Z * 0.8 ? critterAt(grid, ...worldAt(sx, sy)) ?? bugAt(grid, ...worldAt(sx, sy)) : null;     // de cerca: el bicho que tocaste
     if (bug) { $('info').innerHTML = bug; flashInfo(); return; }
     const vn = nearestVolcano(grid, tx, ty, CONE_R), VST = { dormant: 'dormido', rumbling: 'retumba', erupting: '¡en erupción!' };
     const volcText = (vn ? ` · ${vn.name} (${VST[vn.state]})` : '') + (lavaAt(grid, i) ? ' · <b style="color:#ff8c1a">lava ardiente</b>' : grid.basalt?.[i] ? ' · roca volcánica' : '')
@@ -764,7 +774,7 @@ function buildAt(sx, sy) {
     else placePlan(grid, x, y, tool.build);
   }
 }
-// Vida → Flores, Panal, Mariposas y Saltamontes.
+// Vida → Flores, Panal, Mariposas, Saltamontes, Hormiguero, Patos y Ranas.
 function bugTool(sx, sy, first) {
   const [tx, ty] = tileAt(sx, sy);
   if (!grid.inside(tx, ty)) return;
@@ -780,6 +790,7 @@ function bugTool(sx, sy, first) {
     toast(a ? `Nuevo hormiguero: el ${a.name}. Sus hormigas hacen filas hasta la comida que encuentran` : 'El hormiguero va en tierra con pasto, lejos de otro hormiguero, de árboles, caminos, campos y casas');
     return;
   }
+  if (tool.bug === 'duck' || tool.bug === 'frog') { toast(releaseCritters(grid, tool.bug, tx, ty)); return; }
   if (tool.bug === 'hive') {
     const h = placeHive(grid, tx, ty);
     toast(h ? `Nuevo panal: el ${h.name}. De día sus abejas salen a buscar flores` : 'Los panales cuelgan de árboles de hoja (robles, abedules, acacias): tocá cerca de uno que no tenga panal');
@@ -1034,7 +1045,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 86;
+export const VERSION = 87;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
