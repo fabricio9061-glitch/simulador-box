@@ -20,7 +20,7 @@ O con Node: `npx serve`.
 - Zoom con la rueda del ratón o los botones, y arrastre con la herramienta Mover.
 - Reloj de juego con día y noche (1 día = 4 minutos a x1) y velocidades Pausa, x1, x3, x10.
 - Atajos: Espacio pausa, 1/2/3 cambian la velocidad, F centra el mapa, Esc deselecciona.
-- Celulares y tabletas (v76): dos dedos para mover y acercar el mapa (pellizco), mantener apretado con Mover abre el menú rápido, tocar una casilla muestra su información unos segundos. En pantallas chicas la interfaz se compacta: una sola fila de fichas, reloj y botones arriba, y las fichas abiertas suben desde abajo en vertical o van a los costados en horizontal; la ficha tiene un botón × para cerrarla.
+- Celulares y tabletas (v76): dos dedos para mover y acercar el mapa (pellizco; sin botones de zoom, Ver todo y Aldea quedan en la pestaña Ver), mantener apretado con Mover abre el menú rápido, tocar una casilla muestra su información unos segundos. En pantallas chicas la interfaz se compacta: una sola fila de fichas, reloj y botones arriba, y las fichas abiertas suben desde abajo en vertical o van a los costados en horizontal; la ficha tiene un botón × para cerrarla.
 - Animales (fase 2): vacas y lobos con hambre, energía, salud, edad y genes (velocidad, resistencia, tamaño, color).
   - Vacas: pastan (el pasto se agota y vuelve a crecer en 3 días), duermen de noche y huyen de los lobos.
   - Lobos: duermen de día, rastrean y persiguen vacas, las atacan y comen el cadáver.

@@ -174,7 +174,7 @@ button,select,input{touch-action:manipulation}
 @media (pointer:coarse){
   .tip{opacity:0;transition:opacity 250ms}
   .tip.on{opacity:1}
-  #zin,#zout{display:none}
+  .zoom{display:none!important}                                   /* se acerca con dos dedos; Ver todo y Aldea están en la pestaña Ver */
   .btn{min-height:40px}.btn.icon{min-width:40px}
   select{font-size:16px}
 }
@@ -189,7 +189,7 @@ button,select,input{touch-action:manipulation}
   .toast{top:58px;max-width:calc(100% - 16px);font-size:13px;padding:7px 12px}
   .invite{right:8px;top:58px;max-width:calc(100% - 16px)}
   .zoom{right:max(8px,env(safe-area-inset-right,0px));bottom:8px}
-  .tip{left:8px;bottom:44px;max-width:calc(100% - 72px);padding:7px 10px;font-size:12px}
+  .tip{left:8px;bottom:44px;max-width:calc(100% - 16px);padding:7px 10px;font-size:12px}
   .tip strong{font-size:14px}
   .toolbar{padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
   .tabs{top:-35px;left:max(8px,env(safe-area-inset-left,0px))}
@@ -224,7 +224,6 @@ button,select,input{touch-action:manipulation}
 
   .panel,.panel.person{left:max(8px,env(safe-area-inset-left,0px));top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);bottom:44px;width:min(330px,48%);overflow:auto}
   .zoom{flex-direction:row;bottom:8px}
-  .tip{max-width:calc(100% - 140px)}
   .toast{top:56px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

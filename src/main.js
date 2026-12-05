@@ -582,6 +582,9 @@ let pinch = null, pressTimer = 0, tipTimer = 0, swallowClick = false;
 window.addEventListener('click', e => { if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
 window.addEventListener('pointerdown', () => { swallowClick = false; }, true);
 const pinchOf = () => { const [a, b] = [...touchPts.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; };
+// Safari en iPhone: que el pellizco mueva el mapa del juego y no agrande la página entera.
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+stage.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 function flashInfo() { $('info').classList.add('on'); clearTimeout(tipTimer); tipTimer = setTimeout(() => $('info').classList.remove('on'), 3500); }
 stage.addEventListener('pointerdown', e => {
   if (e.button === 2) return;                                       // clic derecho: menú radial
