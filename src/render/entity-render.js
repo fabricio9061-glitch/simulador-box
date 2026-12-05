@@ -226,7 +226,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
         const t = ((timeMs + phase + k * period / 3) % period) / period;
         ctx.globalAlpha = Math.min(1, (1 - t) * 1.6);
         const zu = TILE * cam.z / 6;                                           // tamaño según el zoom, no según el animal
-        ctx.font = `bold ${Math.max(9, Math.round((2.2 + t * 1.6) * zu * (deep ? 1.25 : 1)))}px "Pixelify Sans", sans-serif`;
+        ctx.font = `bold ${Math.max(9, Math.round((2.2 + t * 1.6) * zu * (deep ? 1.25 : 1)))}px "Tiny5", sans-serif`;
         const zx = cx + dw * 0.3 * side + side * t * 2.2 * zu + Math.sin(t * 6 + k) * zu * 0.4, zy = by - dh * 0.75 - t * 4 * zu;
         ctx.fillStyle = '#1b1712'; ctx.fillText(deep ? 'Z' : 'z', zx + 1, zy + 1);
         ctx.fillStyle = deep ? '#c9d7ff' : '#eef2ff'; ctx.fillText(deep ? 'Z' : 'z', zx, zy);
@@ -372,7 +372,7 @@ export function drawParticles(ctx, cam, now) {
 // Textos flotantes ("¡Pez!", "+3 madera"): suben y se desvanecen en 1,5 s.
 export function drawFloaters(ctx, cam, now) {
   ctx.textAlign = 'center';
-  ctx.font = `bold ${Math.max(11, Math.round(5 * cam.z))}px "Pixelify Sans", sans-serif`;
+  ctx.font = `bold ${Math.max(11, Math.round(5 * cam.z))}px "Tiny5", sans-serif`;
   for (let k = floaters.length - 1; k >= 0; k--) {
     const f = floaters[k], age = (now - f.born) / 1500;
     if (age >= 1) { floaters.splice(k, 1); continue; }
