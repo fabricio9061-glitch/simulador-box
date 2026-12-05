@@ -6,13 +6,14 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>SimuladorBox</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Estilo "Santuario" (modo Dios), sobre la base "Cristal flotante": el mapa ocupa toda la pantalla y la interfaz flota encima en paneles de vidrio.
    Colores: vidrio #0f1730 al 62 % + desenfoque, borde blanco al 10 %, texto #eef2ff / #9aa6c7,
    acento dorado divino #f5c451 (activo), aura celeste #7fe3ff (invocar), peligro #ff6b6b, nacimientos #5fd38d.
-   Letra: Pixelify Sans para título, reloj y números grandes; Inter para el resto. */
-:root{color-scheme:dark;--glass:rgba(16,14,34,.62);--glass-solid:rgba(13,12,28,.95);--line:rgba(255,236,190,.13);--ink:#f6f0e0;--mute:#aaa4bf;--acc:#f5c451;--acc-soft:rgba(245,196,81,.18);--aura:#7fe3ff;--aura-soft:rgba(127,227,255,.25);--danger:#ff6b6b;--birth:#5fd38d;--r:14px;--px:"Pixelify Sans",system-ui,sans-serif}
+   Letra: Tiny5 (pixel, propia en assets/fonts) para título, reloj y números grandes; Inter para el resto. */
+:root{color-scheme:dark;--glass:rgba(16,14,34,.62);--glass-solid:rgba(13,12,28,.95);--line:rgba(255,236,190,.13);--ink:#f6f0e0;--mute:#aaa4bf;--acc:#f5c451;--acc-soft:rgba(245,196,81,.18);--aura:#7fe3ff;--aura-soft:rgba(127,227,255,.25);--danger:#ff6b6b;--birth:#5fd38d;--r:14px;--px:"Tiny5",system-ui,sans-serif}
+@font-face{font-family:"Tiny5";src:url(assets/fonts/Tiny5.woff2) format("woff2");font-display:swap}   /* letra pixel con números claros (el 5 de la anterior parecía 8); licencia OFL */
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:#0d0c1c;color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
@@ -254,6 +255,6 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
   <div class="tooltip" id="tooltip" hidden></div>
 </main>
 <footer class="toolbar" id="toolbar" aria-label="Herramientas"></footer>
-<script type="module" src="src/main.js?v=75"></script>
+<script type="module" src="src/main.js?v=76"></script>
 </body>
 </html>

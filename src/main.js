@@ -416,7 +416,7 @@ function draw() {
 function drawTownLabels(vw, vh) {
   if (document.body.classList.contains('minimal')) return;
   const t = TILE * cam.z;
-  ctx.font = '600 13px "Pixelify Sans", sans-serif'; ctx.textBaseline = 'middle';
+  ctx.font = '600 13px "Tiny5", sans-serif'; ctx.textBaseline = 'middle';
   for (const v of allVillages(village)) {
     if (!v.center) continue;
     const f = factionOf(v), mine = (v.id ?? 0) === 0, n = popByVillage[v.id ?? 0] ?? (mine ? villagers : 0);
@@ -893,5 +893,5 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 75;
+export const VERSION = 76;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
