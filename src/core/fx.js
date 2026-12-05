@@ -24,6 +24,7 @@ const KINDS = {
   lavabomb: { colors: ['#ffd447', '#ff8c1a', '#ff5a1f', '#c93a12'], n: 4, up: 4.6, life: 1200, size: 2.2 },
   bigsmoke: { colors: ['rgba(90,84,86,0.6)', 'rgba(120,114,116,0.55)', 'rgba(70,64,66,0.65)'], n: 2, up: 1.1, life: 5200, g: -0.35, size: 5.5 },
   ashfall: { colors: ['rgba(150,146,142,0.85)', 'rgba(120,116,112,0.8)'], n: 1, up: -0.3, life: 2600, drift: true, size: 0.8 },
+  foam: { colors: ['#f6e7b8', '#f2c94c', '#fff8e0'], n: 3, up: 0.6, life: 800, g: -0.3, size: 1.3 },   // burbujas de hidromiel y cerveza
   divine: { colors: ['#fff6d6', '#f5c451', '#7fe3ff', '#ffffff'], n: 14, up: 2.2, life: 1400, g: -0.5, size: 1.4 },
 };
 export const particles = [];

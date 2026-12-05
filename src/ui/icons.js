@@ -59,6 +59,15 @@ const ICONS = {
   healer: [
     '.....RR.....', '....RRRR....', '...RRwwRR...', 'kkkkkkkkkkkk', 'kwwwwwwwwwwk', 'kwwwRRwwwwwk',
     'kwwRRRRwbbwk', 'kwwwRRwwbbwk', 'kwwwwwwwbbwk', 'kwwwwwwwbbwk', 'kkkkkkkkkkkk', '............'],
+  apiary: [
+    '.........y.y', '..........k.', '....kkkk....', '...kyyyyk...', '..kYYYYYYk..', '..kyyyyyyk..',
+    '.kYYYYYYYYk.', '.kyyyyyyyyk.', '.kYYYkkYYYk.', '.kyyykkyyyk.', 'kkkkkkkkkkkk', 'kBBBBBBBBBBk'],
+  plaza: [
+    '...hhhhhh...', '.hhsshhsshh.', '.hshh..hhsh.', 'hsh..r...hsh', 'hh..roy...hh', 'hs.rooyr..sh',
+    'hs.royyo..sh', 'hh.kbbbbk.hh', 'hsh.ssss.hsh', '.hshhsshhsh.', '.hhsshhsshh.', '...hhhhhh...'],
+  tavern: [
+    '..wwwwww....', '.wwwwwwww...', '.kwwwwwwk...', '.kyyyyyykkk.', '.kyYyyyyk.k.', '.kyYyyyyk.k.',
+    '.kyYyyyyk.k.', '.kyYyyyykkk.', '.kyYyyyyk...', '.kyyyyyyk...', '.kkkkkkkk...', '............'],
   dock: [
     '............', '............', '.k........k.', '.kBBBBBBBBk.', '.kBdBBdBBdk.', '.kkkkkkkkkk.',
     '.kd..kd..kd.', 'uuduuuduuduu', 'UUdUUUdUUdUU', 'uuuuuuuuuuuu', 'UUUUUUUUUUUU', '............'],

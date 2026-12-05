@@ -257,7 +257,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     CollectEgg: job === 'CollectEgg' || (free(r.eggs ?? []) && room >= 1) ? 0.3 : 0,   // también los niños juntan huevos
     Butcher: adult && (job === 'Butcher' || (free(r.cull) && room >= 7)) ? 0.3 : 0,
     Chop: gatherScore('wood', 'Chop'),
-    Uproot: adult && room >= 1 && (job === 'Uproot' || (ctx.village?.stumps?.length && (ctx.village.huts?.length ?? 0) >= 3)) ? Math.min(0.42, 0.16 + (ctx.village?.stumps?.length ?? 0) * 0.012) : 0,   // tocones en el pueblo: se arrancan
+    Uproot: adult && room >= 1 && (job === 'Uproot' || (ctx.village?.stumps?.length && ((ctx.village.huts?.length ?? 0) >= 3 || ctx.village.clutterBlock))) ? (ctx.village?.clutterBlock ? 0.45 : Math.min(0.42, 0.16 + (ctx.village?.stumps?.length ?? 0) * 0.012)) : 0,   // despejar: lo que frena una obra o un campo va primero
     Mine: gatherScore('stone', 'Mine'),
     MineIron: gatherScore('iron', 'MineIron') * (ctx.grid.oreList?.length ? 1.2 : 0),
     MineGold: gatherScore('gold', 'MineGold') * (ctx.grid.oreList?.length ? 0.9 : 0),
@@ -282,12 +282,13 @@ function humanNeeds(ctx, e, n, job, adult) {
   const { w, tick, clock, grid } = ctx, b = w.get(e, 'Brain');
   const thirst = n.thirst ?? 1, clean = n.clean ?? 1, fun = n.fun ?? 1, warm = n.warm ?? 1, hour = clock.hour;
   const busy = (ctx.village?.lowFood ?? 0) > 0 || (ctx.village?.plan?.urgency ?? 0) > 0.5, invited = b.chatWith != null && tick < (b.chatUntil ?? 0);
-  const evening = hour >= 17.5 && hour < 20.5;
+  const evening = hour >= 17.5 && hour < (ctx.village?.plaza != null || ctx.village?.tavern != null ? 21.5 : 20.5);   // con plaza o taberna, la noche se estira
+  const lit = ctx.village?.plaza != null && w.get(ctx.village.plaza, 'Structure')?.lit;   // el fogón prendido llama a la ronda
   return {
     DrinkWater: thirst < (job === 'DrinkWater' ? 0.98 : 0.45) ? (thirst < 0.15 ? 2.4 : need(thirst) * 1.8 + 0.3) : 0,
     Bathe: clean < (job === 'Bathe' ? 0.98 : 0.3) && n.hunger > 0.3 ? need(clean) * 0.9 + 0.22 : 0,
     Leisure: job === 'Leisure' ? (fun < 0.97 ? 0.5 : 0) : invited && fun < 0.9 ? 0.55
-      : fun < 0.3 ? need(fun) * 1.2 + 0.25 : evening && fun < 0.8 ? (busy ? 0.15 : 0.62) : !adult && fun < 0.7 ? 0.32 : 0,
+      : fun < 0.3 ? need(fun) * 1.2 + 0.25 : evening && fun < (lit ? 0.95 : 0.8) ? (busy ? 0.15 : 0.62) : !adult && fun < 0.7 ? 0.32 : 0,
     WarmUp: (grid.season ?? 0) === 3 && warm < (job === 'WarmUp' ? 0.95 : 0.35) ? need(warm) * 1.6 + 0.4 : 0,
   };
 }

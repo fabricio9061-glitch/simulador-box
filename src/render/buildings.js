@@ -2,6 +2,7 @@
 // que se va hacia atrás y arriba, techos con volumen y alero que da sombra, cimiento de piedra y utilería alrededor.
 // Almacén, granero, cuartel, herrería, sanación, molino (con aspas que giran), castillo, campamento, carreta y muelle.
 import { cv, memo, painter, hexMix, nz, fillPoly, BARK, BARK_L } from './hd.js';
+import { SKEP_MOUTHS } from '../world/commons.js';
 
 const INK = '#3a2616', GLOW = '#f2d27a', SHADE = 'rgba(40,24,12,0.35)';
 
@@ -168,6 +169,41 @@ export function buildingFrame(kind, color = '#d23a4a', f = 0) {
   });
 }
 export const SMITHY_CHIMNEY = [38, 11];                                        // boca de la chimenea de la herrería (para el humo)
+export const TAVERN_CHIMNEY = [37, 10];                                        // y la de la taberna
+// Canasto de paja (colmena): domo de rollos de paja cosidos, de 9 de ancho, apoyado con su base en by; boca abajo al frente.
+function skep(R, mx, by) {
+  const rows = [3, 5, 7, 7, 9, 9, 9, 9, 9, 9, 9];
+  rows.forEach((w, j) => {
+    const y = by - rows.length + j, x0 = mx - (w >> 1), band = j % 2 === 1;
+    for (let i = 0; i < w; i++) {
+      const u = (i + 0.5) / w, s = u < 0.34 ? 0 : u < 0.72 ? 1 : 2;
+      R(x0 + i, y, 1, 1, band ? ['#d8ac50', '#c29242', '#9a7030'][s] : ['#f6d888', '#e6bb5c', '#c2923e'][s]);
+    }
+  });
+  R(mx - 1, by - 12, 3, 1, '#a87a30');                                          // la manija de arriba
+  R(mx - 1, by - 2, 3, 2, '#3a2616'); R(mx, by - 3, 1, 1, '#3a2616');          // boca
+  R(mx - 4, by - 1, 1, 1, '#9a7030'); R(mx + 4, by - 1, 1, 1, '#9a7030');
+}
+// Tarro de barro con miel (6x7) y ahumador de lata con fuelle (5x6).
+function jar(R, x, y) {
+  [[1, 4], [0, 6], [0, 6], [0, 6], [0, 6], [1, 4]].forEach(([o, w], j) => { for (let i = 0; i < w; i++) R(x + o + i, y + 1 + j, 1, 1, i === 0 && o === 0 ? '#d08a50' : i >= w - 2 ? '#8e4a26' : '#b8683a'); });
+  R(x + 1, y, 4, 1, '#f2b632'); R(x + 2, y + 1, 1, 2, '#f2b632');              // miel que chorrea por el borde
+}
+function smoker(R, x, y) {
+  R(x, y + 1, 4, 5, '#8a909a'); R(x, y + 1, 1, 5, '#b4bac4'); R(x + 3, y + 1, 1, 5, '#5a5e66'); R(x, y + 3, 4, 1, '#6a6e76');
+  R(x + 1, y, 2, 1, '#5a5e66'); R(x + 2, y - 1, 1, 1, '#5a5e66');               // pico
+  R(x + 4, y + 2, 2, 3, '#7a5230'); R(x + 4, y + 2, 2, 1, '#9a6a3a');           // fuelle
+}
+// Cantero de flores con cerco de varas (para el colmenar).
+function flowerBed(R) {
+  fillPoly(R, [[47, 58], [59, 53], [63, 56], [51, 61]], '#6e5a3a');
+  const cols = ['#a070c8', '#f2d27a', '#f2f1ea', '#e07090', '#a070c8', '#f2a65a'];
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) {
+    const x = 49 + i * 3 + j * 2, y = 56 - Math.round(i * 1.2) + j * 2;
+    R(x, y - 1, 2, 2, '#3e7a2e'); R(x, y - 1, 1, 1, '#6aae48'); R(x + 1, y - 2, 1, 1, cols[(i + j * 2) % cols.length]); R(x, y - 3, 1, 1, cols[(i + j + 3) % cols.length]);
+  }
+  for (let k = 0; k < 15; k++) { const x = 47 + k, y = 61 - Math.round(k * 5 / 14); R(x, y, 1, 1, '#a8824a'); if (k % 3 === 0) R(x, y - 2, 1, 3, '#6e4826'); }
+}
 const DRAW = {
   // Almacén: granero rojo con el hastial al frente, portón doble con cruces blancas, altillo con heno y polea.
   storage(R) {
@@ -303,6 +339,58 @@ const DRAW = {
     fillPoly(R, [[45, 58], [58, 53], [62, 56], [49, 61]], '#7a5a3a');
     for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) { const x = 47 + i * 3 + j * 2, y = 56 - Math.round(i * 1.2) + j * 2; R(x, y - 1, 2, 2, '#3e7a2e'); R(x, y - 1, 1, 1, '#6aae48'); R(x + 1, y - 2, 1, 1, ['#c890e0', '#f2d27a', '#f2f1ea', '#e07090'][(i + j) % 4]); }
     for (let k = 0; k < 14; k++) { const x = 48 + k, y = 61 - Math.round(k * 5 / 13); R(x, y, 1, 1, '#a8824a'); if (k % 4 === 0) R(x, y - 2, 1, 3, '#6e4826'); }
+  },
+  // Colmenar: alero de tablas abierto al frente, con un estante y tres canastos de paja (las abejas entran por la boca
+  // de abajo). Debajo, un tarro de miel y el ahumador; al costado, el tocón con el sombrero del apicultor y un cantero.
+  apiary(R) {
+    const inner = boardTex(['#4e3420', '#46301c', '#36241a']), side = boardTex(['#946436', '#8a5a30', '#6e4422']);
+    const g = eaveHouse(R, { fx0: 8, fx1: 46, top: 31, base: 58, dx: 11, dy: -5, H: 11, ov: 3, eave: 1, wall: (u, v, s) => (s ? side : inner)(u, v), gable: () => '#7a5230' });
+    R(10, 54, 33, 4, '#3e2a1c');                                                  // piso de tierra, en sombra
+    for (const x of [8, 43]) { R(x, 31, 3, 27, '#8a5a2b'); R(x, 31, 1, 27, '#a8743f'); R(x + 2, 31, 1, 27, '#6e4826'); }   // postes
+    R(10, 47, 33, 3, '#a8743f'); R(10, 47, 33, 1, '#c58b4a'); R(10, 49, 33, 1, '#7a5230');   // estante
+    for (const x of [14, 38]) { R(x, 50, 2, 8, '#6e4826'); R(x, 50, 1, 8, '#8a5a2b'); }
+    jar(R, 19, 51); smoker(R, 29, 52);
+    for (const [mx] of SKEP_MOUTHS) skep(R, mx, 47);
+    eaveRoof(R, g, courses({ hi: '#b07a44', mid: '#946436', lo: '#7e5430', joint: '#6e4626', gap: '#56361c' }), { edge: '#56361c', edgeL: '#b98a52', ridge: '#6e4626', eave: '#56361c' });
+    plinth(R, g, 1);
+    // tocón con el sombrero de paja del apicultor
+    R(0, 52, 7, 6, BARK); R(0, 52, 7, 1, BARK_L); R(1, 52, 5, 1, '#c9a070'); R(6, 53, 1, 5, '#5a3a20');
+    R(0, 50, 8, 2, '#e8c46a'); R(0, 51, 8, 1, '#b8923f'); R(2, 47, 4, 3, '#e0b452'); R(2, 47, 4, 1, '#f2d27a'); R(2, 49, 4, 1, '#8a6a2c');
+    flowerBed(R);
+  },
+  // Taberna: planta baja de piedra y alta de entramado con revoque blanco, techo de tejas con chimenea, puerta con farol,
+  // ventanas encendidas con macetas, el cartel con un jarro colgado de un brazo de hierro y barricas al costado.
+  tavern(R) {
+    const UP = 13, stoneF = stoneTex(['#b4b2aa', '#a3a199', '#c2c0b8', '#6e6c66']), stoneS = stoneTex(['#8e8c84', '#7e7c75', '#86847c', '#5f5d57']);
+    const plaster = (u, v, s) => { const n = nz(Math.floor(u / 2), Math.floor(v / 2), 9) < 0.12; return s ? (n ? '#cfc4ac' : '#d9cfb8') : (n ? '#e6dcc6' : '#f0e8d6'); };
+    const wall = (u, v, s) => (v < UP ? plaster(u, v, s) : (s ? stoneS : stoneF)(u, v));
+    const g = eaveHouse(R, { fx0: 6, fx1: 44, top: 30, base: 58, dx: 12, dy: -5, H: 17, ov: 3, wall, gable: (u, v) => plaster(u, v, true) });
+    const beam = '#5a3a20', beamL = '#6e4826';
+    R(6, 30, 38, 2, beamL); R(6, 30 + UP - 1, 38, 2, beam);                       // entramado del frente
+    for (const x of [6, 18, 30, 42]) R(x, 30, 2, UP, x === 42 ? beam : beamL);
+    for (let k = 0; k < 10; k++) { R(20 + k, 32 + k, 1, 1, beam); R(29 - k, 32 + k, 1, 1, beam); }   // cruz de San Andrés en el paño del medio
+    for (let k = 0; k <= 12; k++) { R(44 + k, Math.round(30 + 1 - 5 * k / 12), 1, 1, beamL); R(44 + k, Math.round(30 + UP - 1 - 5 * k / 12), 1, 2, beam); }   // y del costado
+    seg(R, [50, 28], [50, 39], beam);
+    win(R, 10, 34, 5, 5); win(R, 34, 34, 5, 5);
+    sideWin(R, g, 3, 31, 4, 5);
+    // planta baja: puerta con farol y dos ventanas con macetas de geranios
+    door(R, 21, 46, 58, 8, '#8a4a2a', '#6a3418');
+    R(30, 44, 3, 1, '#3a3d44'); R(30, 45, 3, 4, '#2a2220'); R(31, 46, 1, 2, '#f2d27a');
+    for (const x of [10, 35]) { win(R, x, 47, 6, 5, null, null); R(x - 1, 53, 8, 2, '#8a5a30'); for (let i = 0; i < 8; i += 2) R(x - 1 + i, 52, 1, 1, i % 4 ? '#3e7a2e' : '#d23a4a'); }
+    sideWin(R, g, 5, 46, 4, 5);
+    eaveRoof(R, g, courses({ hi: '#d06a46', mid: '#b8562e', lo: '#a4492a', joint: '#8e3c22', gap: '#7a321c' }), { edge: '#5e2416', edgeL: '#e08a5a', ridge: '#7a321c', eave: '#5e2416' });
+    // chimenea de piedra
+    const [cx, cy] = TAVERN_CHIMNEY;
+    for (let y = cy; y < cy + 13; y++) for (let x = cx - 2; x < cx + 3; x++) R(x, y, 1, 1, x === cx - 2 ? '#b4b2aa' : x === cx + 2 ? '#6e6c66' : (y - cy) % 3 === 2 ? '#7e7c75' : '#9a988f');
+    R(cx - 3, cy - 1, 7, 2, '#6e6c66'); R(cx - 1, cy - 1, 3, 1, '#2a1a12');
+    plinth(R, g);
+    // cartel con el jarro, colgado del brazo de hierro
+    R(0, 35, 8, 1, '#3a3d44'); R(6, 34, 1, 3, '#3a3d44'); R(1, 36, 1, 2, '#5a5e66'); R(5, 36, 1, 2, '#5a5e66');
+    R(0, 38, 7, 9, '#5a3a20'); R(1, 39, 5, 7, '#a8743f');
+    R(2, 41, 3, 4, '#f2c94c'); R(2, 41, 1, 4, '#f8e08a'); R(2, 40, 3, 1, '#fff6e0'); R(5, 42, 1, 2, '#c9a03a');
+    // barricas al costado, con un jarro encima
+    barrel(R, 47, 49, 6, 9); barrel(R, 54, 51, 6, 8);
+    R(49, 47, 2, 2, '#f2c94c'); R(49, 47, 2, 1, '#fff6e0');
   },
   // Molino: torre redonda de piedra encalada, capota de tejuelas y cuatro aspas de lona con su enrejado (giran).
   mill(R, color, f) {
@@ -450,6 +538,66 @@ export function campFrame(f) {
     return c;
   });
 }
+
+// ---- plaza (80x80, 5x5 casillas): empedrado redondo de anillos de adoquines alrededor del fogón, cordón de piedras
+// grandes en el borde, pasto en las juntas de afuera y cuatro bancos de troncos. Va al ras del suelo, debajo de todo. ----
+function logH(R, x, y, n = 14) {                                               // tronco acostado, visto desde arriba
+  for (let i = 0; i < n; i++) { R(x + i, y, 1, 1, nz(x + i, y, 61) < 0.2 ? '#6e4826' : '#a7744a'); R(x + i, y + 1, 1, 1, '#8a5a2b'); R(x + i, y + 2, 1, 1, BARK); R(x + i, y + 3, 1, 1, '#4a3020'); }
+  R(x + n - 1, y, 1, 4, '#c9a070'); R(x + n - 1, y + 1, 1, 2, '#a07850');
+}
+function logV(R, x, y, n = 14) {
+  for (let j = 0; j < n; j++) { R(x, y + j, 1, 1, nz(x, y + j, 62) < 0.2 ? '#6e4826' : '#a7744a'); R(x + 1, y + j, 1, 1, '#8a5a2b'); R(x + 2, y + j, 1, 1, BARK); R(x + 3, y + j, 1, 1, '#4a3020'); }
+  R(x, y + n - 1, 4, 1, '#c9a070'); R(x + 1, y + n - 1, 2, 1, '#a07850');
+}
+export const plazaFrame = () => memo('PLAZA', () => {
+  const c = cv(80, 80), [, R] = painter(c), C = 40;
+  const COB = ['#c9bfac', '#bdb29d', '#b1a690', '#d2c8b5'];
+  for (let y = 0; y < 80; y++) for (let x = 0; x < 80; x++) {
+    const dx = x + 0.5 - C, dy = y + 0.5 - C, d = Math.hypot(dx, dy);
+    if (d > 38.5) continue;
+    const a = Math.atan2(dy, dx) + Math.PI;
+    if (d > 37.4) { R(x, y, 1, 1, '#6e6a62'); continue; }                        // canto de afuera
+    if (d > 33.2) {                                                             // cordón de piedras grandes
+      const s = a * 35.3, k = Math.floor(s / 7.4), j = s - k * 7.4;
+      if (j < 1 || d < 34.2) { R(x, y, 1, 1, '#7e7a70'); continue; }
+      const t = nz(k, 3, 41);
+      R(x, y, 1, 1, dy < -4 && d < 36 ? (t < 0.5 ? '#c6c4bc' : '#bab8b0') : t < 0.33 ? '#a8a69e' : t < 0.66 ? '#9e9c94' : '#b0aea6');
+      continue;
+    }
+    if (d < 8.5) { R(x, y, 1, 1, nz(x, y, 43) < 0.2 ? '#6a645a' : '#7a7468'); continue; }   // losas gastadas bajo el fogón
+    const rr = (d - 8.5) / 4.9, ring = Math.floor(rr), t = rr - ring;
+    const s = a * d / 5.6 + (ring & 1 ? 0.5 : 0), k = Math.floor(s), j = s - k;
+    if (t < 0.2 || j < 0.17) { R(x, y, 1, 1, nz(x, y, 44) < 0.14 && d > 22 ? '#6f8a40' : '#8a8070'); continue; }   // junta (con pasto hacia el borde)
+    let col = COB[Math.floor(nz(k + ring * 97, ring, 45) * 4)];
+    if (t > 0.8 || j > 0.88) col = hexMix(col, '#000000', 0.12);               // el canto en sombra
+    else if (t < 0.42 && j < 0.5) col = hexMix(col, '#ffffff', 0.12);           // y la luz
+    R(x, y, 1, 1, col);
+  }
+  logH(R, 33, 10); logH(R, 33, 66); logV(R, 10, 33); logV(R, 66, 33);
+  return c;
+});
+// ---- fogón de la plaza (32x32): anillo de piedras, leños cruzados sobre brasas y, prendido, llamas de 4 cuadros.
+// El centro del anillo va en (16, 24): ahí está el centro de la casilla. ----
+export const firePitFrame = (lit, f = 0) => memo(`PIT|${lit ? f : 'x'}`, () => {
+  const c = cv(32, 32), [, R] = painter(c);
+  const stone = (x, y, hi) => { R(x, y, 5, 3, '#8e939c'); R(x, y, 5, 1, hi ? '#b4b8bf' : '#a9aeb6'); R(x, y + 2, 5, 1, '#6a6f78'); R(x + 4, y, 1, 3, '#7c818a'); };
+  const ring = Array.from({ length: 12 }, (_, k) => { const a = k / 12 * Math.PI * 2; return [Math.round(16 + Math.cos(a) * 11 - 2.5), Math.round(24 + Math.sin(a) * 4.5 - 1.5), Math.sin(a)]; });
+  for (const [x, y, s] of ring) if (s <= 0) stone(x, y, true);                   // las de atrás
+  for (let y = 20; y <= 28; y++) for (let x = 5; x <= 27; x++) {                // brasas o ceniza
+    const e = ((x + 0.5 - 16) / 9.5) ** 2 + ((y + 0.5 - 24) / 3.4) ** 2;
+    if (e <= 1) R(x, y, 1, 1, lit ? (nz(x, y, 51) < 0.25 ? '#d23a4a' : nz(x, y, 52) < 0.3 ? '#f2a65a' : '#3a1a10') : (nz(x, y, 53) < 0.3 ? '#8a8480' : '#5a5450'));
+  }
+  R(8, 22, 16, 2, lit ? BARK : '#3a2a22'); R(8, 22, 16, 1, lit ? '#a7744a' : '#4a3a32');                 // leños
+  seg(R, [11, 26], [22, 20], lit ? BARK_L : '#4a3a32', 2);
+  if (!lit) { R(12, 23, 2, 1, '#2a2220'); R(18, 22, 3, 1, '#2a2220'); }
+  for (const [x, y, s] of ring) if (s > 0) stone(x, y, false);                   // las de adelante
+  if (lit) {
+    const sway = [0, 1, 0, -1][f], hgt = [0, 2, 1, 3][f];
+    const flame = (cx, w, h, col) => { for (let j = 0; j < h; j++) { const ww = Math.max(1, Math.round(w * (1 - j / h))); R(cx - (ww >> 1) + Math.round(sway * j / h), 23 - j, ww, 1, col); } };
+    flame(16, 12, 16 + hgt, '#d23a4a'); flame(16, 9, 12 + hgt, '#f2a65a'); flame(16, 5, 8 + hgt, '#f2d27a'); flame(16, 2, 4, '#ffffff');
+  }
+  return c;
+});
 
 // ---- muelle: pasarela de tablones sobre pilotes que entra al agua desde la orilla ----
 // dir: hacia dónde está el agua (E, W, N, S); len: casillas de agua que cubre. Escala: 16 píxeles por casilla.

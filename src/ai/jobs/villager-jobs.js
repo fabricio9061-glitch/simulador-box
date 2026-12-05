@@ -6,6 +6,7 @@ import { SPECIES } from '../../data/species.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { FARM, farmWork } from '../../world/farm.js';
 import { cutTree, plantSpot, plantTree, uprootStump } from '../../world/trees.js';
+import { dirty, planClear } from '../../world/clearing.js';
 import { penWithRoom, penOf } from '../../world/ranch.js';
 import { lifeStage, displayName } from '../../entities/spawn.js';
 import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
@@ -26,7 +27,7 @@ import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
 import { hiveForHarvest, honeyToTake, stirHive } from '../../world/insects.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
-const ITEM_COLOR = { honey: '#f2b632', wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c' };
+const ITEM_COLOR = { mead: '#f2b632', beer: '#e8c070', honey: '#f2b632', wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c' };
 const ONE = { axe: 'hacha', pick: 'pico', egg: 'huevo' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
@@ -91,6 +92,7 @@ export function findPlan(ctx, e, x, y, carry, store) {
     if (grid.planOwner[i] !== vid) continue;                       // cada aldea construye sus propios planos
     const r = grid.planReserved.get(i);
     if (r != null && r !== e) continue;
+    if (!planClear(grid, i)) continue;                              // primero hay que despejar el lugar
     const k = KINDS[grid.plan[i]], missing = k.need - grid.planHave[i];
     if (missing > 0 && countOf(carry, k.item) + countOf(store, k.item) < 1) continue;
     const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) * (grid.plan[i] === BUILD.HUT ? 0.35 : grid.plan[i] === BUILD.FENCE ? 0.5 : 1);   // primero las casas (sin cama no nacen chicos), después el corral
@@ -386,34 +388,51 @@ export const VILLAGER_JOBS = {
   }),
 
   Chop: gather('wood'),
-  // Arrancar un tocón dentro del pueblo y plantar un árbol nuevo afuera, donde no estorba.
+  // Despejar el terreno: talar el árbol, arrancar el tocón o el brote, o sacar el arbusto donde va una obra, un campo
+  // o dentro del pueblo. Lo que era árbol se vuelve a plantar afuera, donde no estorba.
   Uproot: {
-    label: 'Arrancando un tocón',
+    label: 'Despejando el terreno',
     start(ctx, e, job) {
-      const { w, grid, village } = ctx, [x, y] = posOf(w, e), res = (grid.stumpReserved ??= new Set());
+      const { w, grid, village } = ctx, [x, y] = posOf(w, e), res = (grid.stumpReserved ??= new Set()), list = village?.stumps ?? [], nb = village?.clutterBlock ?? 0;
       let best = -1, bd = Infinity;
-      for (const i of village?.stumps ?? []) {
-        if (res.has(i) || !(grid.treeCutUntil[i] > ctx.tick) || grid.tree[i]) continue;
-        const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y);
+      for (let k = 0; k < list.length; k++) {
+        const i = list[k];
+        if (res.has(i) || !dirty(grid, i) || (grid.tree[i] && grid.usedUntil[i] > ctx.tick)) continue;
+        const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y) * (k < nb ? 0.5 : 1);   // lo que frena una obra, primero
         if (d < bd) { bd = d; best = i; }
       }
       job.tile = best;
       if (best < 0) { job.ok = false; return; }
-      res.add(best); job.phase = 'dig'; job.left = 45;
+      res.add(best);
+      job.what = grid.tree[best] ? 'tree' : grid.bush?.[best] ? 'bush' : 'stump';
+      job.phase = 'dig';
+      job.left = job.what === 'tree' ? Math.round(90 * pace(w, e, 'wood') * (w.get(e, 'Tool')?.kind === 'axe' ? TOOL_SPEED : 1)) : job.what === 'bush' ? 35 : 45;
+      job.label = job.what === 'tree' ? 'Talando un árbol para despejar el terreno' : job.what === 'bush' ? 'Sacando un arbusto para despejar el terreno' : 'Arrancando un tocón';
       job.ok = goTo(ctx, e, best % grid.w, (best / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
     },
     step(ctx, e, job) {
       const { grid } = ctx;
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
-      const [mx, my] = tileMid(grid, job.tile);
+      const [mx, my] = tileMid(grid, job.tile), inv = ctx.w.get(e, 'Inventory');
       if (job.phase === 'dig') {
-        if (job.left % 15 === 0) burst(mx, my, 'wood', ctx.rng);
+        if (job.left % 15 === 0) burst(mx, my, job.what === 'bush' ? 'leaf' : 'wood', ctx.rng);
         if (--job.left > 0) return 'RUNNING';
-        uprootStump(grid, job.tile); grid.stumpReserved?.delete(job.tile);
-        put(ctx.w.get(e, 'Inventory'), 'wood', 1); plus(mx, my - 0.5, 1, 'wood');
+        const i = job.tile;
+        grid.stumpReserved?.delete(i);
+        if (job.what === 'bush') {
+          const b = Math.floor(grid.berries[i] ?? 0);
+          grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1);
+          grid.treeVersion++;
+          if (b > 0) { put(inv, 'berries', b); plus(mx, my - 0.5, b, 'berries'); }
+          return 'DONE';
+        }
+        const wood = job.what === 'tree' ? 3 : 1;
+        if (grid.tree[i]) { cutTree(grid, i, ctx.tick); burst(mx, my - 0.6, 'leaf', ctx.rng); practice(ctx, e, 'wood'); }
+        uprootStump(grid, i);
+        put(inv, 'wood', wood); plus(mx, my - 0.5, wood, 'wood');
         const spot = ctx.village?.center ? plantSpot(grid, ctx.village, ctx.rng) : -1;
-        if (spot < 0) return 'DONE';
+        if (spot < 0 || ctx.rng() < 0.5) return 'DONE';                // a veces lo replanta afuera
         job.phase = 'plant'; job.tile = spot; job.left = 25; job.label = 'Plantando un árbol fuera del pueblo';
         job.ok = goTo(ctx, e, spot % grid.w, (spot / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
         return job.ok ? 'RUNNING' : 'DONE';
@@ -595,13 +614,14 @@ export const VILLAGER_JOBS = {
       if (!arrived(ctx, e)) return 'RUNNING';
       const { w, tick, rng } = ctx, p = w.get(e, 'Position'), h = job.hv;
       job.t++;
-      job.label = job.t < 50 ? `Ahumando el ${h.name}` : `Sacando miel del ${h.name}`;
-      if (job.t % 12 === 1) burst(h.x + 0.8, h.y + 0.4, 'smoke');
+      const fem = h.name.startsWith('Colmena'), where = h.kept ? ' del colmenar' : '';
+      job.label = job.t < 50 ? `Ahumando ${fem ? 'la' : 'el'} ${h.name}${where}` : `Sacando miel ${fem ? 'de la' : 'del'} ${h.name}${where}`;
+      if (job.t % 12 === 1) burst(h.kept ? h.ex : h.x + 0.8, h.kept ? h.ey - h.ez : h.y + 0.4, 'smoke');
       if (job.t < 80) return 'RUNNING';
       const n = put(w.get(e, 'Inventory'), 'honey', honeyToTake(ctx.grid, h));
       h.honey -= n; h.harvestedAt = tick;
-      stirHive(h, e, tick, 90);                                                 // las abejas salen igual, pero ahumadas pican poco
-      if (rng() < 0.35) { const hp = w.get(e, 'Health'); hp.hp -= 4; hp.cause = 'picaduras'; floatText(p.x, p.y - 1.4, '¡Ay, una picadura!', '#ff8a7a'); }
+      stirHive(h, e, tick, h.kept ? 40 : 90);                                   // las abejas salen igual, pero ahumadas pican poco (y las del colmenar están mansas)
+      if (rng() < (h.kept ? 0.12 : 0.35)) { const hp = w.get(e, 'Health'); hp.hp -= 4; hp.cause = 'picaduras'; floatText(p.x, p.y - 1.4, '¡Ay, una picadura!', '#ff8a7a'); }
       if (n) { plus(p.x, p.y - 1, n, 'honey'); practice(ctx, e, 'gather', 0.02); }
       return n ? 'DONE' : 'FAIL';
     },
@@ -855,10 +875,13 @@ export const VILLAGER_JOBS = {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
       const r = RECIPES[job.recipe];
-      if (job.left % 30 === 0) burst(...posF(ctx.w, e), r.at === 'smithy' ? 'spark' : 'dust', ctx.rng);
+      if (job.left % 30 === 0) burst(...posF(ctx.w, e), r.at === 'smithy' ? 'spark' : r.at === 'tavern' ? 'foam' : 'dust', ctx.rng);
       if (--job.left > 0) return 'RUNNING';
       if (r.boat) { if (makeBoat(ctx.w, ctx.grid, ctx.village[r.at], r.boat)) floatText(...posF(ctx.w, e), `¡${BOATS[r.boat].name}!`, '#f2c94c'); }
-      else for (const [k, n] of Object.entries(r.out)) { put(ctx.w.get(e, 'Inventory'), k, n); const [x, y] = posF(ctx.w, e); plus(x, y - 1, n, k); }
+      else for (const [k, n] of Object.entries(r.out)) {
+        const at = ctx.village?.[r.at], into = r.into && at != null && ctx.w.has(at, 'Inventory') ? ctx.w.get(at, 'Inventory') : ctx.w.get(e, 'Inventory');   // la bebida queda en las barricas de la taberna
+        put(into, k, n); const [x, y] = posF(ctx.w, e); plus(x, y - 1, n, k);
+      }
       job.done = true;
       return 'DONE';
     },

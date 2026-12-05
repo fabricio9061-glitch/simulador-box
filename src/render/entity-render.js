@@ -11,7 +11,7 @@ import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_H } from './hd-animals.js';
 import { seasonLeaves } from '../world/seasons.js';
 import { HD_Z, BODY, BODY_FAR, CHIMNEY, villagerFrame, houseFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame, burntBushFrame } from './hd.js';
-import { hallFrame, buildingFrame, pierFrame, boatArt, campFrame, cartFrame, SMITHY_CHIMNEY } from './buildings.js';
+import { hallFrame, buildingFrame, pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './buildings.js';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
@@ -22,9 +22,11 @@ const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
 
 const HUT_ART = { 1: 'hut', 2: 'house', 3: 'stonehouse' };
 const TICKS_HALF_DAY = TICKS_PER_DAY / 2;
-const PLAN_ART = { 4: 'hut', 5: 'barracks', 6: 'mill', 7: 'smithy', 8: 'dock', 9: 'healer', 12: 'storage' };
+const PLAN_ART = { 4: 'hut', 5: 'barracks', 6: 'mill', 7: 'smithy', 8: 'dock', 9: 'healer', 12: 'storage', 13: 'hut', 14: 'camp', 15: 'house' };
+// De cerca, el plano se ve como el edificio terminado, transparente (el muelle y la plaza tienen su propio dibujo).
+const PLAN_HD = { 5: 'barracks', 6: 'mill', 7: 'smithy', 9: 'healer', 12: 'granary', 13: 'apiary', 15: 'tavern' };
 const PIXEL = TILE / 8;
-const BUILDINGS = new Set(['barracks', 'smithy', 'mill', 'healer', 'storage', 'granary']);
+const BUILDINGS = new Set(['barracks', 'smithy', 'mill', 'healer', 'storage', 'granary', 'apiary', 'tavern']);
 // Copia achicada píxel a píxel (vecino más cercano), para dibujar crías y animales chicos con el mismo tamaño de píxel.
 const shrunk = new WeakMap();
 function pixelScale(src, f) {
@@ -46,6 +48,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   if (grid?.terr) drawTerritory(ctx, grid, cam, vw, vh);
   if (grid?.road) drawRoads(ctx, grid, cam, vw, vh);
   if (grid?.farmList) drawFarmGround(ctx, grid, cam, vw, vh, cam.z >= HD_Z, timeMs);
+  for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'plaza') drawPlaza(ctx, cam, w.get(e, 'Position'), e === selected, vw, vh);   // plazas: empedrado al ras del suelo
   if (grid?.built) drawBuilds(ctx, grid, cam, vw, vh);
   for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'dock') drawPier(ctx, cam, grid, w.get(e, 'Position'), e === selected, vw, vh);   // muelles: al ras del agua, debajo de todo
   if (grid) for (const i of grid.bushList) {                                  // arbustos de bayas
@@ -85,6 +88,12 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     const p = w.get(e, 'Position'), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); continue; }
     if (st?.kind === 'pile') { drawPile(ctx, cam, p, storeOf(w), e === selected); continue; }
+    if (st?.kind === 'plaza') {                                               // el fogón en el medio de la plaza
+      const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, cy = cam.y + p.y * TILE * cam.z, f = Math.floor(timeMs / 140) % 4;
+      ctx.drawImage(outlined(firePitFrame(!!st.lit, f), e === selected ? PICK : INK), cx - 17 * S, cy - 25 * S, 34 * S, 34 * S);
+      if (st.lit && timeMs - (fireAt.get(e) ?? 0) > 240) { fireAt.set(e, timeMs); burst(p.x, p.y - 0.9, Math.random() < 0.55 ? 'ember' : 'smoke'); }
+      continue;
+    }
     if (st?.kind === 'well') {                                                // pozo: brocal de piedra con techito
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
@@ -136,6 +145,10 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       if (st.kind === 'smithy' && timeMs - (fireAt.get(e) ?? 0) > 520) {       // humo de la fragua
         const hour = ((grid?.tickNow ?? 0) % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
         if (hour >= 7 && hour < 19) { fireAt.set(e, timeMs); burst(p.x + (-33 + SMITHY_CHIMNEY[0] * 66 / 64) / 16, p.y + 0.9 + (-62 + SMITHY_CHIMNEY[1] * 66 / 64) / 16, 'smoke'); }
+      }
+      if (st.kind === 'tavern' && timeMs - (fireAt.get(e) ?? 0) > 480) {       // la chimenea de la taberna: de noche y en invierno
+        const hour = ((grid?.tickNow ?? 0) % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
+        if (hour >= 17 || hour < 1 || (grid?.season ?? 0) === 3) { fireAt.set(e, timeMs); burst(p.x + (-33 + TAVERN_CHIMNEY[0] * 66 / 64) / 16, p.y + 0.9 + (-62 + TAVERN_CHIMNEY[1] * 66 / 64) / 16, 'smoke'); }
       }
       if (st.color && st.kind === 'storage') drawFlag(ctx, cx + 30 * S, by - 4 * S, PIXEL * cam.z * 0.9, st.color, timeMs);
       if (st.kind === 'storage' && st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(outlined(cartFrame(), INK), cx + 34 * S, by - 30 * S, 40 * S, 32 * S);
@@ -273,6 +286,13 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   }
 }
 
+// Plaza: el empedrado redondo (5x5 casillas) al ras del suelo; elegida, con un borde dorado.
+function drawPlaza(ctx, cam, p, picked, vw, vh) {
+  const t = TILE * cam.z, x = cam.x + (Math.floor(p.x) - 2) * t, y = cam.y + (Math.floor(p.y) - 2) * t;
+  if (x > vw || y > vh || x + 5 * t < 0 || y + 5 * t < 0) return;
+  ctx.drawImage(plazaFrame(), x, y, 5 * t, 5 * t);
+  if (picked) { ctx.strokeStyle = PICK; ctx.lineWidth = Math.max(1, cam.z * 0.8); ctx.beginPath(); ctx.arc(x + 2.5 * t, y + 2.5 * t, 2.42 * t, 0, Math.PI * 2); ctx.stroke(); }
+}
 // Fogata animada: llamas de 4 cuadros, chispas y humo.
 const fireAt = new Map();
 // Lugar de la fogata junto al castillo: el primer costado que sea tierra libre (nunca sobre el agua).
@@ -512,7 +532,7 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
   const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 1), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 1);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * grid.w + tx, plan = grid.plan[i], kind = plan || grid.built[i];
-    if (!kind) continue;
+    if (!kind || (!plan && kind === 14)) continue;                           // el empedrado de la plaza ya se dibujó
     const at = (dx, dy) => { const j = i + dy * grid.w + dx; return grid.inside(tx + dx, ty + dy) && (WALLISH(grid.built[j]) || WALLISH(grid.plan[j])); };
     const x = cam.x + tx * t, y = cam.y + ty * t;
     ctx.globalAlpha = plan ? 0.45 : 1;
@@ -526,11 +546,17 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
       const dock = kind === 8, s = PIXEL * cam.z * (dock ? 1.1 : 1.6), cx = x + t / 2, by = y + t;
       const k = plan ? grid.planHave[i] / KINDS[kind].need : 1;
       ctx.globalAlpha = 0.3 + 0.5 * k;
-      if (dock) { const pr = pierOf(grid, tx, ty), art = pierFrame(pr?.dir ?? 'S', pr?.len ?? 1), S = t / 16; ctx.drawImage(art.c, x + t / 2 - art.ax * S, y + t / 2 - art.ay * S, art.c.width * S, art.c.height * S); }   // la pasarela, a medio hacer
+      const S = t / 16, hd = cam.z >= HD_Z;
+      if (dock) { const pr = pierOf(grid, tx, ty), art = pierFrame(pr?.dir ?? 'S', pr?.len ?? 1); ctx.drawImage(art.c, x + t / 2 - art.ax * S, y + t / 2 - art.ay * S, art.c.width * S, art.c.height * S); }   // la pasarela, a medio hacer
+      else if (kind === 14) { ctx.drawImage(plazaFrame(), x - 2 * t, y - 2 * t, 5 * t, 5 * t); ctx.drawImage(firePitFrame(false), x + t / 2 - 17 * S, y + t / 2 - 25 * S, 34 * S, 34 * S); }   // plaza: el empedrado y el fogón
+      else if (hd && kind === 4) ctx.drawImage(houseFrame(1), cx - 33 * S, y + 0.9 * t + t / 2 - 62 * S, 66 * S, 66 * S);
+      else if (hd && PLAN_HD[kind]) ctx.drawImage(buildingFrame(PLAN_HD[kind], grid.terrColors?.[grid.planOwner[i]] ?? '#d23a4a'), cx - 33 * S, y + 0.9 * t + t / 2 - 62 * S, 66 * S, 66 * S);
       else ctx.drawImage(structureFrame(PLAN_ART[kind]), cx - 9 * s, by - 11 * s, 18 * s, 14 * s);
       ctx.globalAlpha = 1;
       ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = Math.max(1, cam.z); ctx.setLineDash([4, 3]);
-      if (dock) ctx.strokeRect(x + 1, y + 1, t - 2, t - 2); else ctx.strokeRect(x - t + 1, y - t + 1, 3 * t - 2, 3 * t - 2);
+      if (dock) ctx.strokeRect(x + 1, y + 1, t - 2, t - 2);
+      else if (kind === 14) { ctx.beginPath(); ctx.arc(x + t / 2, y + t / 2, 2.4 * t, 0, Math.PI * 2); ctx.stroke(); }
+      else ctx.strokeRect(x - t + 1, y - t + 1, 3 * t - 2, 3 * t - 2);
       ctx.setLineDash([]);
       continue;
     }

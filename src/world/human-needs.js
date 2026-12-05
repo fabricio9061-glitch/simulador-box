@@ -7,6 +7,7 @@ import { countOf } from '../entities/inventory.js';
 import { canPile } from './stockpile.js';
 import { drinkableNear } from './lakes.js';
 import { bigKind } from './build.js';
+import { plazaFire } from './commons.js';
 
 // Trabajos que ensucian más.
 const DIRTY = new Set(['Mine', 'MineIron', 'MineGold', 'MineObsidian', 'Butcher', 'Farm', 'Chop', 'Uproot', 'Build', 'Upgrade', 'HuntGame', 'Extinguish', 'Tame']);
@@ -50,14 +51,17 @@ function nearWater(w, grid, e, v) {
 export function heatAt(w, e, v) {
   const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), hut = w.get(e, 'Home')?.hut;
   const st = hut != null && w.has(hut, 'Structure') ? w.get(hut, 'Structure') : null;
+  if (b?.inTavern) return 1;                                              // en la taberna arde la chimenea
   if (b?.inside) return st?.lit ? 1 : 0.3;                                // adentro de casa, aunque esté fría, no hay viento
   if (st?.lit) { const q = w.get(hut, 'Position'); if (Math.hypot(q.x - p.x, q.y - p.y) < 2) return 0.7; }
   const f = v && fireOf(w, v);
   if (f && Math.hypot(f[0] - p.x, f[1] - p.y) < 3.5) return 1;
   return 0;
 }
-// El fuego de la aldea: la fogata del campamento, o el del almacén si queda leña. [x, y] o null.
+// El fuego de la aldea: el fogón de la plaza si está prendido, la fogata del campamento, o el del almacén si queda leña. [x, y] o null.
 export function fireOf(w, v) {
+  const plaza = plazaFire(w, v);
+  if (plaza) return plaza;
   if (v?.storage == null || !w.has(v.storage, 'Structure')) return null;
   const st = w.get(v.storage, 'Structure'), p = w.get(v.storage, 'Position');
   if (st.kind === 'camp' || (st.kind === 'storage' && countOf(w.get(v.storage, 'Inventory'), 'wood') > 0)) return [p.x, p.y];

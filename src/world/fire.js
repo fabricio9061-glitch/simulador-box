@@ -23,11 +23,11 @@ export const charredBush = (grid, i) => (grid.burnt?.[i] ?? 0) > BUSH_CHAR;
 const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
 // No arden: el pozo, las tumbas, los montones y el castillo. La herrería y las casas de piedra arden poco (el techo y las vigas).
 // El almacén y el campamento se queman pero no se pierden: arde parte de lo guardado.
-const FIREPROOF = new Set(['memorial', 'stash', 'pile', 'well']);
+const FIREPROOF = new Set(['memorial', 'stash', 'pile', 'well', 'plaza']);
 const STONE = new Set(['smithy']), STORE = new Set(['storage', 'camp']);
-const SMALL = new Set(['dock', 'pile', 'stash', 'memorial', 'well']);
-const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS };
-const ART = { hut: 'la choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', dock: 'el muelle' };
+const SMALL = new Set(['dock', 'pile', 'stash', 'memorial', 'well', 'plaza']);
+const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN };
+const ART = { hut: 'la choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', dock: 'el muelle', apiary: 'el colmenar', tavern: 'la taberna' };
 
 // Casilla → edificio (solo se arma mientras hay fuego). Los edificios grandes ocupan en el dibujo unas 3 casillas de ancho
 // y 3 de alto sobre su casilla: el fuego que llega a cualquiera de ellas los prende.
@@ -109,6 +109,7 @@ function consume(w, grid, i, tick, s, news) {
     }
     const kind = s.st.kind, who = s.st.owners?.length;
     for (const o of s.st.owners ?? []) if (w.get(o, 'Brain')?.inside) w.get(o, 'Brain').inside = false;   // los de adentro salen corriendo
+    if (kind === 'tavern') for (const o of w.query('Person', 'Brain')) { const b = w.get(o, 'Brain'); if (b.inTavern && b.job?.tav === s.e) { b.inside = false; b.inTavern = false; } }
     w.destroy(s.e); grid.blocked[s.ay * grid.w + s.ax] = 0; grid.buildVersion++; news.destroyed = true;
     news.push(`El fuego destruyó ${ART[kind] ?? (kind === 'smithy' ? 'la herrería' : 'un edificio')}${who ? ` (${who === 1 ? 'su familia quedó' : `${who} personas quedaron`} sin techo)` : ''}`);
     const again = kind === 'hut' ? BUILD.HUT : REBUILD[kind] ?? (kind === 'smithy' ? BUILD.SMITHY : null);

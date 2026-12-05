@@ -27,6 +27,8 @@ const BY_BIOME = {};
 FLOWERS.forEach((f, k) => { if (f) for (const b of f.biomes) (BY_BIOME[b] ??= []).push(k); });
 const DENSITY = { [B.meadow]: 0.5, [B.savanna]: 0.58, [B.hills]: 0.6, [B.forest]: 0.6 };   // umbral del ruido: más bajo, más flores
 export const HONEY_MAX = 15, BEES_MAX = 30;
+// Colmenas del colmenar de la aldea: en canastos de paja, cuidadas; guardan más miel y se cosechan más seguido.
+export const KEPT_MAX = 24, KEPT_SLOTS = 3;
 // Artículo según el nombre: «la Colmena…», «del Panal…», «a la Colmena…».
 const the = (name, pre = '') => { const f = name.startsWith('Colmena'); return `${pre === 'de' ? (f ? 'de la' : 'del') : pre === 'a' ? (f ? 'a la' : 'al') : f ? 'la' : 'el'} ${name}`; };
 const cap = t => t[0].toUpperCase() + t.slice(1);
@@ -113,10 +115,11 @@ export const HIVE_AT = { oak: [24, 32], birch: [24, 31], acacia: [21, 19] };
 // Dónde se ve el panal en el mapa (x, y en casillas, ya levantado a la altura de la rama).
 export const hiveSeen = (grid, h) => { const [x, y, z] = entrance(grid, h); return [x, y - z]; };
 function entrance(grid, h) {
+  if (h.kept) return [h.ex, h.ey, h.ez];                               // colmena del colmenar: la boca del canasto
   const shape = treeAt(grid, h.y * grid.w + h.x)?.[0], [a, b] = HIVE_AT[shape] ?? HIVE_AT.oak, wide = shape === 'acacia' ? 1.2 : 1;
   return [h.x + 0.5 + treeJitter(h.x, h.y) + (-17 * wide + (a + 0.5) * 34 * wide / 32) / 16, h.y + 1, (48 - (b + 8) * 50 / 48) / 16];
 }
-function flowersAround(grid, x, y, r) {
+export function flowersAround(grid, x, y, r) {
   let n = 0;
   for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (grid.inside(x + dx, y + dy) && grid.flower[(y + dy) * grid.w + x + dx]) n++;
   return n;
@@ -178,14 +181,14 @@ export function honeyToTake(grid, h) {
   const s = grid.season ?? 0;
   if (s === 3) return 0;
   const keep = s === 2 ? 9 : 3;
-  return Math.max(0, Math.min(5, Math.floor(h.honey - keep)));
+  return Math.max(0, Math.min(h.kept ? 8 : 5, Math.floor(h.honey - keep)));
 }
 // Panal para cosechar (aldeanos): con miel de sobra, que nadie esté cosechando y que no se haya cosechado hace poco.
 export function hiveForHarvest(grid, x, y, maxDist, tick, self) {
   let best = null, bd = maxDist;
   for (const h of grid.hives ?? []) {
-    if (h.dead || honeyToTake(grid, h) < 3 || (h.taker != null && h.taker !== self && tick - (h.takenAt ?? 0) < 1500) || tick - (h.harvestedAt ?? -1e9) < 2 * TICKS_PER_DAY || h.angry > tick) continue;
-    const d = Math.hypot(h.x - x, h.y - y);
+    if (h.dead || honeyToTake(grid, h) < 3 || (h.taker != null && h.taker !== self && tick - (h.takenAt ?? 0) < 1500) || tick - (h.harvestedAt ?? -1e9) < (h.kept ? 1 : 2) * TICKS_PER_DAY || h.angry > tick) continue;
+    const d = Math.hypot(h.x - x, h.y - y) - (h.kept ? 12 : 0);         // las del colmenar primero: están a mano y pican menos
     if (d < bd) { bd = d; best = h; }
   }
   return best;
@@ -194,7 +197,33 @@ export function hiveForHarvest(grid, x, y, maxDist, tick, self) {
 export function stirHive(h, who, tick, len = 160) { h.angry = Math.max(h.angry ?? 0, tick + len); h.target = who; }
 const strength = h => (h.bees >= 20 ? 'fuerte' : h.bees >= 10 ? 'mediana' : 'débil');
 export function hiveText(h) {
-  return `<b>${h.name}</b> (panal de abejas · colonia ${strength(h)}, unas ${(Math.round(h.bees * 2) * 1000).toLocaleString('es')} abejas · miel ${Math.floor(h.honey)}/${HONEY_MAX})`;
+  return `<b>${h.name}</b> (${h.kept ? 'colmena de paja' : 'panal de abejas'} · colonia ${strength(h)}, unas ${(Math.round(h.bees * 2) * 1000).toLocaleString('es')} abejas · miel ${Math.floor(h.honey)}/${h.kept ? KEPT_MAX : HONEY_MAX})`;
+}
+// ---- colmenar ----
+// grid.apiaries: [{ e, x, y, slots }] con la boca de cada canasto (la arma commons.js cada tanto; no se guarda).
+// Colonia nueva en el canasto libre de un colmenar.
+export function keepColony(grid, ap, bees, honey) {
+  const used = new Set(grid.hives.filter(h => h.kept && h.apiary === ap.e).map(h => h.slot));
+  const slot = [...Array(KEPT_SLOTS).keys()].find(k => !used.has(k)) ?? 0, [ex, ey, ez] = ap.slots[slot];
+  const h = { x: ap.x, y: ap.y, name: `Colmena ${slot + 1}`, bees, honey, angry: 0, raider: null, taker: null, harvestedAt: -1e9, born: grid.tickNow ?? 0, kept: true, apiary: ap.e, village: ap.v ?? 0, slot, ex, ey, ez };
+  grid.hives.push(h);
+  return h;
+}
+// Colmenar con un canasto vacío a menos de r casillas (o null).
+function emptySkep(grid, x, y, r) {
+  for (const ap of grid.apiaries ?? []) {
+    if (Math.hypot(ap.x - x, ap.y - y) > r) continue;
+    if (grid.hives.filter(h => h.kept && !h.dead && h.apiary === ap.e).length < KEPT_SLOTS) return ap;
+  }
+  return null;
+}
+// Se perdió el colmenar (fuego, lava, derribo): las abejas que quedan se van a un árbol del bosque, o se dispersan.
+export function releaseKept(grid, h, rng = Math.random) {
+  const to = hiveSpot(grid, rng, h.x, h.y, 3, 18);
+  h.dead = true;
+  if (!to || h.bees < 4) return false;
+  const n = newHive(grid, to[0], to[1], rng, Math.round(h.bees * 0.7), 0);
+  return n;
 }
 export function flowerText(grid, i) {
   const k = grid.flower?.[i];
@@ -271,7 +300,7 @@ function beeStep(grid, rng, b, tick, active) {
     return;
   }
   if (b.s === 'back' && fly(b, ex, ey, ez, 0.12)) {                    // de vuelta: el néctar se hace miel
-    h.honey = Math.min(HONEY_MAX, h.honey + (b.load ?? 0) * 0.045 * (h.bees / 15 + 0.4)); b.load = 0;
+    h.honey = Math.min(h.kept ? KEPT_MAX : HONEY_MAX, h.honey + (b.load ?? 0) * 0.045 * (h.bees / 15 + 0.4)); b.load = 0;
     b.s = 'in'; b.t = 40 + Math.floor(rng() * 90);
     if (b.extra) b.gone = true;
   }
@@ -454,7 +483,7 @@ export function grazeFlower(grid, i, rng) { if (grid.flower?.[i] && rng() < 0.00
 function hiveCare(grid, rng, tick) {
   let news = null;
   for (const h of grid.hives) {
-    if (h.dead) continue;
+    if (h.dead || h.kept) continue;                                    // las del colmenar las cuida la aldea (ver releaseKept)
     const i = h.y * grid.w + h.x;
     if (grid.tree[i] && !grid.fire?.[i]) continue;
     h.dead = true;
@@ -489,6 +518,14 @@ function colonyDay(grid, rng, tick, season) {
     }
     if (h.bees <= 0) { h.dead = true; news = season === 3 ? `${cap(the(h.name, 'a'))} no le alcanzó la miel para el invierno: la colonia murió` : `Se apagó la colonia ${the(h.name, 'de')}`; continue; }
     if (season < 2 && h.bees >= 26 && h.honey >= 8 && rng() < 0.15 && grid.hives.length < Math.round(grid.w * grid.h / 1500)) {    // enjambre: la mitad se va con la reina vieja a otro árbol
+      const ap = emptySkep(grid, h.x, h.y, h.kept ? 2 : 22);             // el apicultor lo junta en un canasto vacío del colmenar
+      if (ap) {
+        const n = keepColony(grid, ap, Math.floor(h.bees / 2), 1), [sx, sy, sz] = entrance(grid, h);
+        h.bees -= n.bees; h.honey -= 1;
+        for (let k = 0; k < 12; k++) (grid.bugs ??= []).push({ k: 'bee', hv: n, s: 'back', x: sx + rng() * 0.6 - 0.3, y: sy + rng() * 0.4, z: sz + 0.4, extra: true, ph: rng() * 6 });   // la nube del enjambre
+        news = h.kept ? `Las abejas del colmenar enjambraron y el apicultor las guardó en ${the(n.name)}` : `El apicultor atrapó un enjambre ${the(h.name, 'de')} y lo llevó al colmenar`;
+        continue;
+      }
       const to = hiveSpot(grid, rng, h.x, h.y, 8, 24);
       if (to) {
         const n = newHive(grid, to[0], to[1], rng, Math.floor(h.bees / 2), 1);
@@ -500,7 +537,7 @@ function colonyDay(grid, rng, tick, season) {
   }
   grid.hives = grid.hives.filter(h => !h.dead);
   const min = Math.max(2, Math.round(grid.w * grid.h / 8000));
-  if (season === 0 && grid.hives.length < min) {                        // en primavera llega un enjambre silvestre de otro lado
+  if (season === 0 && grid.hives.filter(h => !h.kept).length < min) {                        // en primavera llega un enjambre silvestre de otro lado
     const c = grid.bloomSample?.[Math.floor(rng() * (grid.bloomSample?.length ?? 0))];
     const to = c != null && hiveSpot(grid, rng, c % grid.w, (c / grid.w) | 0, 1, 12);
     if (to) { const n = newHive(grid, to[0], to[1], rng, 8, 1); news = `Llegó un enjambre silvestre y armó el ${n.name}`; }

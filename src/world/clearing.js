@@ -1,0 +1,49 @@
+// Despejar el terreno: antes de levantar una casa, sembrar un campo o empedrar la plaza, los aldeanos talan los
+// árboles, arrancan los tocones y los brotes y sacan los arbustos que hay en el lugar. Dentro del pueblo también
+// sacan las raíces de lo talado, así el bosque no vuelve a crecer entre las casas.
+import { BUILD, bigKind } from './build.js';
+import { treeAt } from './trees.js';
+
+// ¿Hay algo que sacar? Un árbol, un arbusto, o un tocón / brote que va a volver a ser árbol.
+export const dirty = (grid, i) => !!(grid.tree[i] || grid.bush?.[i] || (grid.treeCutUntil[i] && treeAt(grid, i)));
+
+// Lo que tapa el dibujo de cada cosa (en casillas alrededor de su pie): [x0, x1, y0, y1].
+const BOX = { big: [-2, 2, -2, 1], hall: [-3, 3, -3, 1], plaza: [-2, 2, -2, 2], one: [0, 0, 0, 0] };
+const SMALL = new Set(['pile', 'memorial', 'stash', 'well', 'dock', 'camp']);
+export const planBox = kind => kind === BUILD.PLAZA ? BOX.plaza : bigKind(kind) ? BOX.big : BOX.one;
+const structBox = st => st.hall ? BOX.hall : st.kind === 'plaza' ? BOX.plaza : SMALL.has(st.kind) ? BOX.one : BOX.big;
+
+function eachIn(grid, i, box, f) {
+  const x = i % grid.w, y = (i / grid.w) | 0;
+  for (let dy = box[2]; dy <= box[3]; dy++) for (let dx = box[0]; dx <= box[1]; dx++)
+    if (grid.inside(x + dx, y + dy) && grid.terrainPassable(x + dx, y + dy)) f((y + dy) * grid.w + x + dx);
+}
+// ¿Está limpio el lugar de una obra? (si no, todavía no se puede construir)
+export function planClear(grid, i) {
+  let ok = true;
+  eachIn(grid, i, planBox(grid.plan[i]), j => { if (ok && dirty(grid, j)) ok = false; });
+  return ok;
+}
+
+// Lo que hay que despejar en una aldea: primero lo que frena obras y campos (block), después lo que crece
+// encima de las casas y los tocones dentro del pueblo. Devuelve [lista, cuántas frenan algo].
+export function clutterIn(w, grid, v) {
+  const vid = v.id ?? 0, [cx, cy] = v.center, R = v.coreR ?? 10, block = new Set(), rest = new Set();
+  for (const i of grid.planList) if (grid.planOwner[i] === vid) eachIn(grid, i, planBox(grid.plan[i]), j => { if (dirty(grid, j)) block.add(j); });
+  for (const i of grid.farmList) {
+    if (grid.farm[i] !== 1 || !dirty(grid, i)) continue;                         // campo marcado y sin arar
+    if (Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) < R + 16) block.add(i);
+  }
+  for (const e of w.query('Structure', 'Position')) {
+    const st = w.get(e, 'Structure');
+    if ((st.village ?? 0) !== vid) continue;
+    const p = w.get(e, 'Position'), i = Math.floor(p.y) * grid.w + Math.floor(p.x);
+    eachIn(grid, i, structBox(st), j => { if (!block.has(j) && dirty(grid, j)) rest.add(j); });
+  }
+  for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(grid.h - 1, Math.ceil(cy + R)); y++)   // tocones y brotes en el pueblo
+    for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(grid.w - 1, Math.ceil(cx + R)); x++) {
+      const i = y * grid.w + x;
+      if (!grid.tree[i] && grid.treeCutUntil[i] && !block.has(i) && Math.hypot(x - cx, y - cy) <= R && treeAt(grid, i)) rest.add(i);
+    }
+  return [[...block, ...rest], block.size];
+}

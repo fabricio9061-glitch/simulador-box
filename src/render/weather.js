@@ -57,12 +57,12 @@ export function drawWeather(ctx, vw, vh, t, season, weather) {
 }
 
 // De noche: cada casa, taller y fogata echa un resplandor cálido que atraviesa el velo oscuro.
-const GLOW = { hut: 1, storage: 1.3, camp: 1.6, barracks: 1, healer: 1, smithy: 1.3, mill: 0.8, dock: 0.6 };
+const GLOW = { hut: 1, storage: 1.3, camp: 1.6, barracks: 1, healer: 1, smithy: 1.3, mill: 0.8, dock: 0.6, tavern: 1.4 };
 export function drawNightLights(ctx, w, cam, tilePx, vw, vh, dark, t) {
   if (dark < 0.15) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const e of w.query('Structure', 'Position')) {
-    const st = w.get(e, 'Structure'), k = st.hall ? 1.8 : GLOW[st.kind];
+    const st = w.get(e, 'Structure'), k = st.hall ? 1.8 : st.kind === 'plaza' ? (st.lit ? 2 : 0) : GLOW[st.kind];   // el fogón, solo prendido
     if (!k) continue;
     const p = w.get(e, 'Position'), x = cam.x + p.x * tilePx * cam.z, y = cam.y + (p.y - 0.2) * tilePx * cam.z;
     const r = tilePx * cam.z * 2.6 * k * (1 + Math.sin(t / 300 + e) * 0.04);                 // titila un poco

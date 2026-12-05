@@ -2,6 +2,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { growMul } from './seasons.js';
 import { B } from './biomes.js';
 import { ashMul } from './volcano.js';
+import { treeAt } from './trees.js';
 
 // Estados de una casilla de granja.
 export const FARM = { NONE: 0, ZONED: 1, TILLED: 2, SOWN: 3, RIPE: 4 };
@@ -21,7 +22,7 @@ export function initFarms(grid) {
 export function zoneFarm(grid, x, y) {
   if (!grid.passable(x, y)) return false;
   const i = y * grid.w + x;
-  if (grid.farm[i] !== FARM.NONE || grid.blocked?.[i] || grid.bush?.[i] || grid.tree?.[i]) return false;   // no sobre arbustos ni árboles
+  if (grid.farm[i] !== FARM.NONE || grid.blocked?.[i]) return false;   // si hay árboles o arbustos, los aldeanos despejan antes de arar
   grid.farm[i] = FARM.ZONED; grid.farmList.push(i);
   return true;
 }
@@ -29,7 +30,7 @@ export function zoneFarm(grid, x, y) {
 // El trabajo que pide una casilla, o null.
 export function farmWork(grid, i) {
   switch (grid.farm[i]) {
-    case FARM.ZONED: return 'till';
+    case FARM.ZONED: return grid.tree?.[i] || grid.bush?.[i] || (grid.treeCutUntil?.[i] && treeAt(grid, i)) ? null : 'till';   // primero despejar
     case FARM.TILLED: return 'sow';
     case FARM.RIPE: return 'harvest';
     default: return null;

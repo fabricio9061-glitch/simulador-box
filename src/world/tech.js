@@ -11,6 +11,9 @@ export const TECH = {
   healer: { need: '4 viviendas o un aldeano enfermo', ok: s => s.huts >= 4 || s.sick > 0 },
   dock: { need: '2 viviendas en la aldea', ok: s => s.huts >= 2 },
   smithy: { need: '8 adultos y 15 de piedra en el almacén', ok: s => s.adults >= 8 && s.stone >= 15 },
+  plaza: { need: '3 viviendas y 8 de piedra en el almacén', ok: s => s.huts >= 3 && s.stone >= 8 },
+  apiary: { need: '4 viviendas en la aldea', ok: s => s.huts >= 4 },
+  tavern: { need: '6 viviendas y 8 adultos', ok: s => s.huts >= 6 && s.adults >= 8 },
 };
 
 function snapshot(w, grid, village) {
