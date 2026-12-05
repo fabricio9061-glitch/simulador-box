@@ -258,7 +258,7 @@ function treeItems(grid, cam, vw, vh, list) {
   const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 2), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 3);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * grid.w + tx;
-    if (grid.tree[i]) { const k = treeAt(grid, i); if (k) list.push({ x: tx, y: ty + 0.85, k: [k[0], seasonLeaves(k[1], grid.season ?? 0, hash(tx, ty, (grid.map.seed ?? 0) + 5))] }); continue; }
+    if (grid.tree[i]) { const k = treeAt(grid, i), burn = grid.fire?.[i]; if (k) list.push({ x: tx, y: ty + 0.85, k: [k[0], burn ? (burn > 200 ? 'scorch' : 'char') : seasonLeaves(k[1], grid.season ?? 0, hash(tx, ty, (grid.map.seed ?? 0) + 5))] }); continue; }   // el que arde se tuesta y se ennegrece
     const until = grid.treeCutUntil[i];
     if (!until || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i] || !treeAt(grid, i)) continue;
     const left = until - now;

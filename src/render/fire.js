@@ -1,0 +1,183 @@
+// Incendios con el mismo grano que el terreno de cerca y la lava:
+// llamas hechas de un campo de calor que sube y ondula (no rectángulos apilados), con núcleo blanco, amarillo,
+// naranja y puntas rojas que se cortan; el fuego crece al prender, ruge y se apaga dejando brasas.
+// El suelo quemado es una mancha de carbón y ceniza de bordes redondeados y tramados, con un anillo de pasto
+// chamuscado, que se achica de a poco mientras el pasto vuelve a crecer.
+import { TILE } from './terrain-render.js';
+import { hash } from '../core/rng.js';
+import { burst } from '../core/fx.js';
+import { vnoise, bilerp, bayer } from './volcano.js';
+import { FUEL } from '../world/fire.js';
+import { FIRST_LAND } from '../world/biomes.js';
+
+const TX = 8;                                                   // puntos por casilla (como la lava y la roca)
+
+// ---- suelo quemado ----
+const CHAR = [[30, 26, 25], [42, 36, 33], [56, 49, 44]], ASH = [[96, 90, 86], [124, 118, 112]], SCORCH = [[104, 86, 50], [82, 70, 42]];
+let layer = null, layerSum = -1, layerAt = 0, layerGrid = null;
+function burntSum(grid) {
+  let s = 0;
+  for (let i = 0; i < grid.burnt.length; i++) s += grid.burnt[i];
+  for (const i of grid.fireList ?? []) s += 7 + (i % 97);
+  return s;
+}
+const burntAt = grid => i => {
+  const b = grid.burnt[i], f = grid.fire[i];
+  return f ? 0.75 : b ? Math.min(1, b / 55) : 0;                // lo que arde ya se va ennegreciendo
+};
+function buildLayer(grid) {
+  const W = grid.w * TX, H = grid.h * TX;
+  if (!layer || layer.width !== W || layer.height !== H) { layer = document.createElement('canvas'); layer.width = W; layer.height = H; }
+  const c = layer.getContext('2d');
+  c.clearRect(0, 0, W, H);
+  let x0 = grid.w, y0 = grid.h, x1 = -1, y1 = -1;
+  for (let i = 0; i < grid.burnt.length; i++) if (grid.burnt[i] || grid.fire[i]) { const x = i % grid.w, y = (i / grid.w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return;
+  x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(grid.w - 1, x1 + 1); y1 = Math.min(grid.h - 1, y1 + 1);
+  const bw = (x1 - x0 + 1) * TX, bh = (y1 - y0 + 1) * TX, img = c.createImageData(bw, bh), d = img.data, seed = (grid.map.seed ?? 1) + 401;
+  // el pasto entre los árboles también se quema: cada casilla toma algo del vecino más quemado (rellena los huecos de una casilla)
+  const raw = burntAt(grid), G = grid.w, dil = new Float32Array(grid.w * grid.h);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const i = y * G + x; let m = raw(i), nb = 0, cnt = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= G || Y >= grid.h) continue; const r = raw(Y * G + X); if (r > 0.05) { nb = Math.max(nb, r); cnt++; } }
+    if (cnt >= 2) m = Math.max(m, nb * 0.8); else if (cnt) m = Math.max(m, nb * 0.45);
+    if (grid.map.bio[i] < FIRST_LAND) m = 0;                     // nada de carbón sobre el agua
+    dil[i] = m;
+  }
+  const val = i => dil[i];
+  for (let py = 0; py < bh; py++) for (let px = 0; px < bw; px++) {
+    const X = x0 * TX + px, Y = y0 * TX + py;
+    const v = bilerp(grid, (X + 0.5) / TX, (Y + 0.5) / TX, val);
+    if (v < 0.04) continue;
+    const dd = bayer(X, Y), n = vnoise(X / 6, Y / 6, seed), s = v + (n - 0.5) * 0.35 + dd * 0.16;
+    if (s < 0.18) continue;
+    let col, al = 1;
+    if (s < 0.3) { col = SCORCH[vnoise(X / 3, Y / 3, seed + 1) + dd * 0.4 < 0.5 ? 0 : 1]; al = 0.75; }   // pasto chamuscado del borde
+    else {
+      const m = vnoise(X / 4, Y / 4, seed + 2) + dd * 0.35;
+      col = s > 0.62 ? CHAR[m < 0.45 ? 0 : 1] : CHAR[m < 0.4 ? 1 : 2];
+      if (hash(X >> 1, Y >> 1, seed + 3) < 0.05 + (1 - v) * 0.1) col = ASH[hash(X, Y, seed + 4) < 0.5 ? 0 : 1];   // motas de ceniza
+      al = Math.min(1, 0.55 + v * 0.6);
+    }
+    const o = (py * bw + px) * 4;
+    d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = al * 255;
+  }
+  c.putImageData(img, x0 * TX, y0 * TX);
+}
+export function drawBurnt(ctx, grid, cam, tilePx, vw, vh) {
+  if (!grid.burnt || !grid.fire) return;
+  const now = performance.now();
+  if (layerGrid !== grid || now - layerAt > 600) {
+    const s = burntSum(grid);
+    if (s !== layerSum || layerGrid !== grid) { buildLayer(grid); layerSum = s; layerGrid = grid; }
+    layerAt = now;
+  }
+  if (!layerSum) return;
+  const prev = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(layer, cam.x, cam.y, grid.w * tilePx * cam.z, grid.h * tilePx * cam.z);
+  ctx.imageSmoothingEnabled = prev;
+}
+
+// ---- las llamas ----
+// Un cuadro de 40x56 puntos: varias lenguas (un campo de calor con forma de gota que se afina hacia arriba)
+// más un ruido que sube; el ruido se mezcla entre dos posiciones para que los 8 cuadros den una vuelta sin saltos.
+const FW = 40, FH = 56, BASE = 50, FRAMES = 8, VARIANTS = 6;
+const BANDS = [[0.92, [255, 250, 214]], [0.72, [255, 214, 92]], [0.5, [250, 150, 44]], [0.3, [226, 80, 36]], [0.2, [178, 44, 36]]];
+const frames = new Map();
+function flameFrame(f, v) {
+  const key = f * 16 + v;
+  let c = frames.get(key);
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = FW; c.height = FH;
+  const x = c.getContext('2d'), img = x.createImageData(FW, FH), d = img.data;
+  const tongues = [];
+  for (let k = 0; k < 6; k++) {
+    const cx = 20 + (hash(k, v, 31) - 0.5) * (k === 0 ? 4 : 24);
+    tongues.push({ cx, w: 6 + hash(k, v, 32) * 5 - Math.abs(cx - 20) * 0.08, h: (k === 0 ? 40 : 20 + hash(k, v, 33) * 18) - Math.abs(cx - 20) * 0.4, ph: hash(k, v, 34) * 6.28 });
+  }
+  const a = f / FRAMES, SPEED = 5;
+  for (let py = 0; py < FH; py++) for (let px = 0; px < FW; px++) {
+    let heat = 0;
+    for (const t of tongues) {
+      const h = t.h * (0.88 + 0.12 * Math.sin(a * 6.283 + t.ph));
+      const up = BASE - py, k = up / h;                                  // 0 en la base, 1 en la punta
+      if (k < -0.25 || k > 1.15) continue;
+      const sway = Math.sin(a * 6.283 * 2 + t.ph + k * 2.4) * 2.2 * k;
+      const half = k < 0 ? t.w * Math.sqrt(Math.max(0, 1 - (k / 0.25) ** 2)) : t.w * (1 - k) ** 0.8 * (1 + 0.25 * Math.sin(k * 3.14));
+      if (half <= 0) continue;
+      const dx = Math.abs(px + 0.5 - t.cx - sway) / half;
+      if (dx >= 1) continue;
+      const hv = (1 - dx * dx) * (k < 0 ? 0.9 : 1 - k * 0.75);
+      if (hv > heat) heat = hv;
+    }
+    if (heat <= 0) continue;
+    // el ruido sube con el tiempo: dos muestras que se cruzan para que el ciclo cierre
+    const n = vnoise(px / 4.5, (py + a * FRAMES * SPEED) / 5, v * 7 + 3) * (1 - a) + vnoise(px / 4.5, (py + (a - 1) * FRAMES * SPEED) / 5, v * 7 + 3) * a;
+    const tip = Math.max(0, Math.min(1, (BASE - py) / 40));
+    const val = heat + (n - 0.5) * (0.35 + tip * 0.45) + bayer(px, py) * 0.08;
+    let col = null;
+    for (const [th, cc] of BANDS) if (val > th) { col = cc; break; }
+    if (!col) continue;
+    const o = (py * FW + px) * 4;
+    d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  frames.set(key, c);
+  return c;
+}
+
+// Cuánto fuego hay en la casilla: crece al prender, ruge, y al final quedan llamitas y brasas.
+function strength(grid, i, big) {
+  const left = grid.fire[i], full = big ? FUEL.house : grid.tree[i] ? FUEL.tree : FUEL.stump;
+  const done = 1 - left / full;
+  if (done < 0.12) return 0.45 + done / 0.12 * 0.55;
+  if (left < 70) return Math.max(0.25, left / 70);
+  return 1;
+}
+
+let lastPuff = 0;
+export function drawFires(ctx, grid, cam, tilePx, vw, vh, now, dark = 0) {
+  const list = grid.fireList;
+  if (!list?.length) return;
+  const t = tilePx * cam.z, puff = now - lastPuff > 140;
+  if (puff) lastPuff = now;
+  const S = t / 16, prev = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+  const vis = [];
+  for (const i of list) {
+    const x = i % grid.w, y = (i / grid.w) | 0, sx = cam.x + (x + 0.5) * t, sy = cam.y + (y + 0.75) * t;
+    if (sx < -3 * t || sy < -3 * t || sx > vw + 3 * t || sy > vh + 4 * t) continue;
+    const big = grid.blocked[i] && !grid.tree[i];
+    vis.push([i, x, y, sx, sy, big, strength(grid, i, big)]);
+  }
+  // 1) resplandor y brasas en el suelo, sumando luz
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [i, , , sx, sy, big, k] of vis) {
+    const fl = 0.85 + 0.15 * Math.sin(now / 70 + i * 1.7), r = t * (big ? 3.2 : 2.1) * (0.6 + 0.4 * k);
+    const g = ctx.createRadialGradient(sx, sy - t * 0.5, 0, sx, sy - t * 0.5, r);
+    g.addColorStop(0, `rgba(255,150,60,${(0.2 + 0.35 * dark) * fl * k})`); g.addColorStop(0.5, `rgba(255,100,30,${(0.06 + 0.14 * dark) * fl * k})`); g.addColorStop(1, 'rgba(255,80,20,0)');
+    ctx.fillStyle = g; ctx.fillRect(sx - r, sy - t * 0.5 - r, 2 * r, 2 * r);
+    for (let e = 0; e < 5; e++) {                                         // brasas que laten
+      const ex = sx + (hash(i, e, 41) - 0.5) * t * 0.9, ey = sy - t * 0.1 + (hash(i, e, 42) - 0.5) * t * 0.35;
+      const p = 0.5 + 0.5 * Math.sin(now / (160 + 90 * hash(i, e, 43)) + e * 2);
+      ctx.fillStyle = `rgba(255,${120 + (p * 90) | 0},40,${0.35 + 0.5 * p})`;
+      const s = Math.max(1, Math.round(S * 1.5)); ctx.fillRect(Math.round(ex), Math.round(ey), s, s);
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  // 2) las llamas, de atrás hacia adelante
+  vis.sort((a, b) => a[2] - b[2]);
+  for (const [i, x, y, sx, sy, big, k] of vis) {
+    const f = Math.floor(now / 85 + hash(i, 0, 44) * FRAMES) % FRAMES, img = flameFrame(f, i % VARIANTS);
+    const m = (big ? 1.8 : 1) * (0.45 + 0.55 * k), w = FW * S * m, h = FH * S * m;
+    const jx = (hash(i, 2, 45) - 0.5) * t * 0.5, jh = 0.8 + hash(i, 3, 46) * 0.4;
+    ctx.globalAlpha = 0.95; ctx.drawImage(img, sx + jx - w / 2, sy - (BASE / FH) * h * jh, w, h * jh);
+    if (big) { const img2 = flameFrame((f + 3) % FRAMES, (i + 1) % VARIANTS); ctx.drawImage(img2, sx - w * 0.85, sy - (BASE / FH) * h * 0.75, w * 0.7, h * 0.75); ctx.drawImage(img2, sx + w * 0.15, sy - (BASE / FH) * h * 0.7, w * 0.7, h * 0.7); }
+    ctx.globalAlpha = 1;
+    if (puff && hash(i, Math.floor(now / 140), 3) < 0.55) {
+      const r = hash(i, 1, Math.floor(now / 140));
+      burst(x + 0.5, y - (big ? 2.2 : 1.4) * m, big && r < 0.5 ? 'bigsmoke' : r < 0.72 ? 'smoke' : 'ember');
+    }
+  }
+  ctx.imageSmoothingEnabled = prev;
+}
