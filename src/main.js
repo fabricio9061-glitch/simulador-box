@@ -1,3 +1,4 @@
+import { iconURL } from './ui/icons.js';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
@@ -567,7 +568,9 @@ function frame(now) {
   last = now;
   if (terrainDirty) { terrainDirty = false; classify(map, params.sea); map.version = (map.version ?? 0) + 1; renderer.render(map, params.sea); plantTrees(grid); showStats(); }
   for (let i = 0; i < ticks; i++) { clock.step(); simulate(); }   // cada sistema ve cada tick (los que corren cada N ticks no se saltean)
-  $('clock').textContent = `${clock.label()} · ${SEASONS[seasonIndex(clock.tick)].name}${grid?.weather === 'rain' ? ' 🌧' : grid?.weather === 'snow' ? ' ❄' : ''}`;
+  $('clockTxt').textContent = `${clock.label()} · ${SEASONS[seasonIndex(clock.tick)].name}`;
+  const wx = grid?.weather === 'rain' || grid?.weather === 'snow' ? grid.weather : '';   // lluvia o nieve: icono pixel junto al reloj
+  if ($('wx').dataset.w !== wx) { $('wx').dataset.w = wx; $('wx').hidden = !wx; if (wx) { $('wx').src = iconURL(wx); $('wx').title = wx === 'rain' ? 'Lluvia' : 'Nieve'; } }
   if (now - uiTimer > 200) { uiTimer = now; checkNews(); showPanel(); showPopulation(); if (!$('summary').hidden) drawChart($('chart'), stats.history); }
   draw();
   requestAnimationFrame(frame);
@@ -838,18 +841,20 @@ const tools = buildPanel($('toolbar'), {
   onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => brushSize, onBrush: v => { brushSize = v; },
   speeds: SPEEDS, speed: clock.speed, onSpeed: s => { clock.speed = s; },
   viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'view', onClick: () => fitView() }, { id: 'home', label: 'Aldea', icon: 'farm', onClick: () => focusVillage() },
-    { id: 'sum', label: 'Resumen', icon: 'speed', onClick: () => toggleSide('summary') }, { id: 'min', label: 'Mínima', icon: 'view', onClick: () => toggleMinimal() }],
+    { id: 'sum', label: 'Resumen', icon: 'speed', onClick: () => toggleSide('summary') }, { id: 'min', label: 'Mínima', icon: 'minimal', onClick: () => toggleMinimal() }],
 });
+// Iconos pixel de los botones (en vez de emojis) y el candado de las fichas bloqueadas.
+document.querySelectorAll('img[data-icon]').forEach(img => { img.src = iconURL(img.dataset.icon); });
+document.documentElement.style.setProperty('--lock', `url(${iconURL('lock')})`);
 const radial = buildRadial($('radial'), { icons, hidden: cat => tools?.isHidden(cat), onPick: id => tools.pick(id), onInspect: e => { selected = e; showPanel(); } });
 // Resumen y Mundo comparten el lado derecho: solo uno abierto a la vez.
 function toggleSide(which) {
-  for (const [id, btn] of [['summary', 'sumBtn'], ['world', 'worldBtn']]) {
+  for (const [id, btn] of [['summary', null], ['world', 'worldBtn']]) {
     const show = id === which && $(id).hidden;
-    $(id).hidden = !show; $(btn).setAttribute('aria-pressed', show);
+    $(id).hidden = !show; if (btn) $(btn).setAttribute('aria-pressed', show);
   }
   if (!$('summary').hidden) { showPopulation(); drawChart($('chart'), stats.history); }
 }
-$('sumBtn').onclick = () => toggleSide('summary');
 $('worldBtn').onclick = () => { toggleSide('world'); showAutoSave(); };
 
 // ---- guardar y cargar ----
@@ -921,7 +926,7 @@ const ro = new ResizeObserver(() => { if (!map) return; resize(); if (keepView) 
 function toggleMinimal() {
   const on = document.body.classList.toggle('minimal');
   keepView = true;
-  $('uiBtn').setAttribute('aria-pressed', on); $('uiBtn').textContent = on ? '▣' : '◱';
+  $('uiBtn').setAttribute('aria-pressed', on); $('uiBtn').querySelector('img').src = iconURL(on ? 'full' : 'minimal');
   $('uiBtn').title = on ? 'Volver a la interfaz de gestión (H)' : 'Interfaz mínima: solo el mundo (H)';
   try { localStorage.setItem('simuladorbox.minimal', on ? '1' : ''); } catch {}
 }
@@ -941,7 +946,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 77;
+export const VERSION = 78;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
