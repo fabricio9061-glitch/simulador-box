@@ -1,4 +1,5 @@
 import { BUILD, placePlan } from './build.js';
+import { TICKS_PER_DAY } from '../core/time.js';
 import { hutSite } from './housing.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -71,12 +72,12 @@ export function workshopSystem(w, grid, village, tick) {
   const pending = k => grid.planList.some(i => grid.plan[i] === k && grid.planOwner[i] === (village.id ?? 0));
   if (!has(w, village.dock) && !pending(BUILD.DOCK) && village.huts.length >= 3) {      // muelle para pescar
     const s = dockSite(grid, village.center);
-    if (s && placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: 'El líder ordenó construir un muelle' }); return; }
+    if (s && placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: 'El líder ordenó construir un muelle' }); return; }
   }
   if (has(w, village.dock) && !has(w, village.port) && !village.noPort && !pending(BUILD.DOCK) && village.huts.length >= 4 && countOf(store, 'wood') >= 16) {   // puerto en la costa para comerciar por mar
     const s = dockSite(grid, village.center, 34, true);
     if (!s) village.noPort = true;                                    // tierra adentro: no hay costa cerca
-    else if (placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: 'El líder ordenó construir un puerto en la costa' }); return; }
+    else if (placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: 'El líder ordenó construir un puerto en la costa' }); return; }
   }
   const want = !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY
@@ -84,7 +85,7 @@ export function workshopSystem(w, grid, village, tick) {
     : !has(w, village.granary) && !pending(BUILD.GRANARY) && village.huts.length >= 5 && (village.spoiled ?? 0) >= 10 ? BUILD.GRANARY : 0;   // granero cuando ya se perdió comida
   if (!want || grid.planList.some(i => WORKSHOPS[grid.plan[i]] && grid.planOwner[i] === (village.id ?? 0))) return;   // un taller a la vez (las chozas pendientes no lo frenan)
   const site = hutSite(grid, village.center);
-  if (site && placePlan(grid, site[0], site[1], want, village.id ?? 0)) (village.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: `El líder ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación', [BUILD.GRANARY]: 'un granero para que no se eche a perder la comida' }[want]}` });
+  if (site && placePlan(grid, site[0], site[1], want, village.id ?? 0)) (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `El líder ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación', [BUILD.GRANARY]: 'un granero para que no se eche a perder la comida' }[want]}` });
 }
 
 // Comida que se echa a perder: una vez por día se pierde una parte de lo guardado en el almacén.
@@ -93,7 +94,7 @@ export function workshopSystem(w, grid, village, tick) {
 export const SPOIL = { fish: 0.2, meat: 0.15, milk: 0.25, berries: 0.07, egg: 0.1, bread: 0.03 };
 const SPOIL_NAME = { fish: 'pescado', meat: 'carne', milk: 'leche', berries: 'bayas', egg: 'huevos', bread: 'pan' };
 export function spoilSystem(w, village, tick) {
-  if (!village || tick % 2400 || village.storage == null) return null;
+  if (!village || tick % TICKS_PER_DAY || village.storage == null) return null;
   const inv = w.get(village.storage, 'Inventory'); if (!inv) return null;
   const keep = has(w, village.granary) ? 0.3 : 1, acc = (village.spoilAcc ??= {}), lost = [];
   for (const [item, rate] of Object.entries(SPOIL)) {

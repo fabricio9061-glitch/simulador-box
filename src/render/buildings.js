@@ -451,18 +451,154 @@ export function campFrame(f) {
   });
 }
 
-// ---- muelle (32x32 = 2 casillas) visto desde arriba: tablones gastados sobre pilotes, con su canto ----
-export const dockFrame = () => memo('DOCK', () => {
-  const c = cv(32, 32), [, R] = painter(c);
-  R(3, 4, 27, 28, 'rgba(20,40,60,0.35)');
-  for (let j = 2; j < 28; j += 4) for (let x = 4; x < 28; x++) {
-    const n = nz(x >> 2, j, 8), base = n < 0.3 ? '#9a6a38' : n < 0.7 ? '#a8743f' : '#b4804a';
-    R(x, j, 1, 3, base); R(x, j, 1, 1, n < 0.3 ? '#b07a44' : '#c58b4a'); R(x, j + 3, 1, 1, '#5a3a20');
+// ---- muelle: pasarela de tablones sobre pilotes que entra al agua desde la orilla ----
+// dir: hacia dónde está el agua (E, W, N, S); len: casillas de agua que cubre. Escala: 16 píxeles por casilla.
+// Devuelve { c, ax, ay }: el dibujo y el punto que va sobre el centro de la casilla de tierra.
+const PW = { hi: '#c58b4a', mid: '#a8743f', lo: '#9a6a38', dark: '#7a5230', gap: '#5a3a20', beam: '#6e4826', beamHi: '#8a5a2b', post: '#4a3020', postHi: '#6e4826', nail: '#3e2816' };
+const WET = 'rgba(12,32,52,0.32)', FOAM = 'rgba(225,240,250,0.75)';
+function plank(R, x, y, w, h, k) {                                             // una tabla con su luz y su sombra
+  const n = nz(k, 7, 31), base = n < 0.3 ? PW.lo : n < 0.75 ? PW.mid : PW.hi;
+  R(x, y, w, h, base);
+}
+function post(R, x, y, h, wet) {                                               // pilote: madera oscura, mojado abajo
+  R(x, y, 2, h, PW.post); R(x, y, 1, h, PW.postHi);
+  if (wet) { R(x, y + h - 2, 2, 2, '#33231a'); R(x - 1, y + h - 1, 4, 1, FOAM); }
+}
+function bollard(R, x, y) { R(x, y, 2, 4, PW.post); R(x, y, 2, 1, PW.beamHi); R(x + 1, y + 1, 1, 3, PW.gap); }
+function coil(R, x, y) {                                                       // soga enrollada sobre las tablas
+  for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const d = Math.hypot(u, v); if (d <= 2.3) R(x + u, y + v, 1, 1, d > 1.5 ? (u + v < 0 ? '#e8d6a8' : '#b8a070') : d > 0.7 ? '#c9b484' : '#7a6a4a'); }
+}
+// Lo sólido va al dibujo (que lleva contorno) y las sombras y la espuma, a una capa aparte sin contorno.
+function split(c, u) { const [, R0] = painter(c), [, RU] = painter(u); return (x, y, w, h, col) => (col.startsWith('rgba') ? RU : R0)(x, y, w, h, col); }
+function pierE(len) {                                                          // pasarela hacia el este (la del oeste es su espejo)
+  const A = 2, L = 8 + len * 16 - 3, D = L - A, WD = 10, H = 3, P = 6, mx = 1, ty = 4;
+  const c = cv(D + 4, ty + WD + H + P + 2), u = cv(c.width, c.height), R = split(c, u), x1 = mx + D - 1, wx = mx + 8 - A;
+  for (let x = wx; x <= x1 + 1; x++) R(x, ty + WD + H, 1, P - 1, WET);                       // sombra de la pasarela sobre el agua
+  for (let x = mx, k = 0; x <= x1; x += 3, k++) {                                           // tablas de través
+    const w = Math.min(2, x1 - x + 1);
+    plank(R, x, ty, w, WD, k);
+    R(x, ty, w, 1, PW.hi); R(x, ty + WD - 1, w, 1, PW.dark);
+    if (x + 2 <= x1) R(x + 2, ty, 1, WD, PW.gap);
+    if (k % 2 === 0) { R(x, ty + 1, 1, 1, PW.nail); R(x, ty + WD - 2, 1, 1, PW.nail); }
   }
-  for (let j = 2; j < 28; j += 4) { R(7, j + 1, 1, 1, '#4a3020'); R(24, j + 1, 1, 1, '#4a3020'); }   // clavos
-  R(4, 28, 24, 2, '#6e4826'); R(4, 28, 24, 1, '#8a5a2b');                                         // canto de los tablones
-  for (const [x, y] of [[2, 2], [27, 2], [2, 14], [27, 14], [2, 26], [27, 26]]) { R(x, y, 3, 5, '#4a3020'); R(x, y, 3, 2, '#7a5230'); R(x, y, 1, 5, '#5e3d22'); }
-  for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const d = Math.hypot(x, y); if (d <= 3.2) R(10 + x, 21 + y, 1, 1, d > 2.2 ? (x + y < 0 ? '#e8d6a8' : '#b8a070') : d > 1.2 ? '#c9b484' : '#7a6a4a'); }   // soga enrollada
-  for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const d = Math.hypot(x, y); if (d <= 3.3) R(22 + x, 8 + y, 1, 1, d > 2.5 ? '#4a4a4a' : (x + 3) % 2 ? '#8a5a2b' : '#a8743e'); }   // barril, visto de arriba
-  return c;
+  R(mx, ty + WD, D, H, PW.beam); R(mx, ty + WD, D, 1, PW.beamHi);                            // canto de la viga
+  for (let x = x1 - 1; x >= wx + 1; x -= 7) post(R, x, ty + WD + H - 1, P, true);             // pilotes en el agua
+  R(mx, ty + WD + H, Math.max(0, wx - mx), 1, 'rgba(60,40,20,0.3)');                           // la viga apoya en la arena
+  bollard(R, x1 - 1, ty - 3); bollard(R, x1 - 1, ty + WD - 4);
+  coil(R, x1 - 6, ty + 3);
+  return { c, u, ax: mx - A, ay: ty + WD / 2 + H };
+}
+function pierNS(len, south) {                                                  // pasarela hacia el sur o el norte
+  const A = 2, L = 8 + len * 16 - 3, D = L - A, WD = 10, H = 3, P = 6, mx = 3, ty = 5;
+  const c = cv(WD + 7, ty + D + H + P + 2), u = cv(c.width, c.height), R = split(c, u), y1 = ty + D - 1;
+  const wet = south ? y => y >= ty - A + 8 : y => y < ty + L - 8;                           // filas sobre el agua
+  for (let y = ty + 2; y <= y1 + H; y++) if (wet(y)) R(mx + WD, y, 2, 1, WET);              // sombra al costado
+  for (let y = ty, k = 0; y <= y1; y += 3, k++) {                                           // tablas de través
+    const h = Math.min(2, y1 - y + 1);
+    plank(R, mx, y, WD, h, k);
+    R(mx, y, 1, h, PW.hi); R(mx + WD - 1, y, 1, h, PW.dark);
+    if (y + 2 <= y1) R(mx, y + 2, WD, 1, PW.gap);
+    if (k % 2 === 0) { R(mx + 1, y, 1, 1, PW.nail); R(mx + WD - 2, y, 1, 1, PW.nail); }
+  }
+  for (let y = south ? y1 - 4 : ty + 3; south ? y >= ty : y <= y1; y += south ? -7 : 7) if (wet(y)) { post(R, mx - 2, y, H + 3, true); post(R, mx + WD, y, H + 3, true); }   // pilotes a los costados
+  R(mx, y1 + 1, WD, H, PW.beam); R(mx, y1 + 1, WD, 1, PW.beamHi);                            // canto del frente
+  if (south) { R(mx, y1 + 1 + H, WD + 1, P - 1, WET); post(R, mx, y1 + H, P, true); post(R, mx + WD - 2, y1 + H, P, true); bollard(R, mx, y1 - 4); bollard(R, mx + WD - 2, y1 - 4); coil(R, mx + 5, y1 - 7); }
+  else { R(mx, y1 + 1 + H, WD, 1, 'rgba(60,40,20,0.3)'); bollard(R, mx, ty - 2); bollard(R, mx + WD - 2, ty - 2); coil(R, mx + 5, ty + 5); }
+  return { c, u, ax: mx + WD / 2, ay: south ? ty - A + H : ty + L + H };
+}
+export const pierFrame = (dir, len) => memo(`PIER|${dir}|${len}`, () => {
+  if (dir === 'N' || dir === 'S') return pierNS(len, dir === 'S');
+  const e = pierE(len);
+  if (dir === 'E') return e;
+  const flip = src => { const c = cv(src.width, src.height), x = c.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(src, 0, 0); return c; };
+  return { c: flip(e.c), u: flip(e.u), ax: e.c.width - e.ax, ay: e.ay };
 });
+// El muelle de antes (cuadrado), para el plano de obra.
+export const dockFrame = () => pierFrame('S', 1).c;
+
+// ---- barcos en tres cuartos, con la proa a la derecha: balsa, bote de pesca y barco de carga ----
+// Devuelven { c, ax, ay }: el dibujo y el punto de la línea de flotación que va sobre la posición del barco.
+const HULL = { cap: '#c58b4a', a: '#8a5a2b', b: '#7a4e26', seam: '#5a3a20', wet: '#4a3020', in: '#5e3d22', inLo: '#4a3020', thwart: '#a8743f' };
+const SAIL = { hi: '#f4ecd8', mid: '#e6dcc2', lo: '#cdbf9e', rope: '#6e4826' };
+function hull(R, { xs, xb, wl, g, b, depth, color, band = 2 }) {
+  for (let x = xs; x <= xb; x++) {
+    const gy = Math.round(g(x)), by = Math.round(b(x)), f = Math.round(gy - depth(x));
+    for (let y = f; y < gy; y++) R(x, y, 1, 1, y === f ? HULL.thwart : y >= gy - 1 ? HULL.inLo : HULL.in);   // el interior, visto desde arriba
+    for (let y = gy; y < by; y++) {
+      const t = y - gy;
+      R(x, y, 1, 1, t === 0 ? HULL.cap : t <= band ? hexMix(color, '#2a1a10', t === band ? 0.35 : 0.15) : y >= wl - 1 ? HULL.wet : (t - band) % 3 === 0 ? HULL.seam : nz(x >> 2, t, 3) < 0.4 ? HULL.b : HULL.a);
+    }
+  }
+}
+function sailTri(R, ax, ay, bx, by, cx2, cy2, color) {                        // vela latina con una franja del color de la aldea
+  fillPoly(R, [[ax, ay], [bx, by], [cx2, cy2]], (x, y) => {
+    const tt = (y - ay) / Math.max(1, by - ay);
+    return Math.abs(tt - 0.55) < 0.09 ? color : x > (ax + cx2) / 2 + 2 ? SAIL.lo : x < ax + 2 ? SAIL.hi : SAIL.mid;
+  });
+}
+function sailSq(R, x0, y0, w, h, color) {                                      // vela cuadra hinchada, con dos franjas
+  for (let y = y0; y < y0 + h; y++) {
+    const bulge = Math.round(Math.sin((y - y0) / (h - 1) * Math.PI) * 1.5);
+    for (let x = x0 - bulge; x < x0 + w + bulge; x++) {
+      const t = (y - y0) / h, edge = x < x0 - bulge + 1 ? SAIL.hi : x >= x0 + w + bulge - 2 ? SAIL.lo : SAIL.mid;
+      R(x, y, 1, 1, (t > 0.3 && t < 0.42) || (t > 0.62 && t < 0.74) ? hexMix(color, '#000000', x >= x0 + w + bulge - 2 ? 0.25 : 0) : edge);
+    }
+  }
+  R(x0 - 1, y0 - 1, w + 2, 1, SAIL.rope);                                     // verga
+}
+export const boatArt = (kind, color = '#d23a4a') => memo(`BOAT|${kind}|${color}`, () => {
+  if (kind === 'raft') {                                                       // balsa: troncos atados, un remo y un banderín
+    const c = cv(26, 20), [, R] = painter(c), wl = 17;
+    for (let k = 0; k < 4; k++) {                                              // troncos vistos desde arriba, de atrás hacia adelante
+      const y = 8 + k * 2;
+      R(3, y, 20, 2, k === 3 ? '#6e4826' : '#9a6a38'); R(3, y, 20, 1, k === 3 ? '#8a5a2b' : '#b4804a');
+      R(2, y, 1, 2, '#c9a46a'); R(23, y, 1, 2, '#c9a46a'); R(2, y + 1, 1, 1, '#8a6a3a'); R(23, y + 1, 1, 1, '#8a6a3a');   // las puntas cortadas
+      for (let x = 5; x < 21; x += 5) if (nz(x, k, 9) < 0.4) R(x, y + 1, 1, 1, '#5e3d22');   // nudos de la corteza
+    }
+    R(3, 16, 20, 1, '#4a3020');                                                // el tronco del frente, mojado
+    for (const x of [6, 18]) for (let y = 8; y <= 16; y++) R(x, y, 1, 1, y % 2 ? '#e8d6a8' : '#b8a070');   // amarras de soga
+    R(13, 0, 1, 12, '#5e3d22'); R(12, 0, 1, 12, '#7a5230');                     // palo con una vela cuadrada chica
+    sailSq(R, 9, 2, 8, 7, color);
+    R(14, 0, 3, 1, color); R(14, 1, 2, 1, hexMix(color, '#000000', 0.25));    // banderín
+    for (let k = 0; k < 7; k++) R(5 + k, 9 + (k >> 1), 1, 1, '#c58b4a');                         // el remo
+    R(11, 12, 2, 2, '#c58b4a');
+    return { c, ax: 13, ay: wl };
+  }
+  if (kind === 'cargo') {                                                      // barco de carga: casco grande, castillo de popa, dos palos con velas cuadras
+    const c = cv(52, 42), [, R] = painter(c), wl = 38;
+    const g = x => x >= 22 ? 30 - 5 * ((x - 22) / 25) ** 2 : 30 - 2 * ((22 - x) / 20) ** 2;
+    const b = x => x > 38 ? wl - ((x - 38) / 9) ** 2 * 13 : x < 7 ? wl - ((7 - x) / 5) ** 2 * 8 : wl;
+    const depth = x => Math.max(0, 6 * Math.sin(Math.PI * (x - 2) / 45));
+    hull(R, { xs: 2, xb: 47, wl, g, b, depth, color, band: 3 });
+    for (const x of [16, 24, 32]) { R(x, 36 - 3, 2, 2, '#2a1a10'); R(x, 36 - 4, 2, 1, HULL.cap); }   // portas
+    for (const [x, w] of [[22, 5], [28, 4]]) {                                // cajas y un barril en cubierta
+      R(x, 21, w, 5, '#b4804a'); R(x, 21, w, 1, '#d8a868'); R(x + w - 1, 21, 1, 5, '#8a5a2b'); R(x, 23, w, 1, '#8a5a2b');
+    }
+    R(34, 21, 3, 5, '#7a5230'); R(34, 22, 3, 1, '#4a4a4a'); R(34, 24, 3, 1, '#4a4a4a'); R(34, 21, 1, 5, '#9a6a38');
+    // castillo de popa: un cuarto con su ventana encendida
+    R(3, 20, 11, 9, '#8a5a2b'); for (let x = 3; x < 14; x += 3) R(x, 20, 1, 9, '#6e4826');
+    R(2, 18, 13, 2, '#6e4826'); R(2, 18, 13, 1, '#a8743f'); R(7, 23, 3, 3, '#3a2616'); R(8, 24, 1, 1, GLOW); R(7, 23, 3, 1, '#5a3a20');
+    for (let x = 2; x <= 14; x += 3) R(x, 16, 1, 2, '#6e4826'); R(2, 16, 13, 1, '#8a5a2b');   // baranda
+    R(46, 25, 1, 1, '#5e3d22'); R(47, 24, 1, 1, '#5e3d22'); R(48, 23, 1, 1, '#5e3d22'); R(49, 22, 1, 1, '#5e3d22');   // bauprés
+    for (const [mxx, top, sx, sy, sw, sh] of [[20, 3, 14, 6, 13, 12], [35, 1, 29, 4, 13, 13]]) {
+      R(mxx, top, 2, 29 - top, '#5e3d22'); R(mxx, top, 1, 29 - top, '#7a5230');
+      sailSq(R, sx, sy, sw, sh, color);
+    }
+    R(37, 1, 5, 1, color); R(37, 2, 4, 1, color); R(37, 3, 2, 1, hexMix(color, '#000000', 0.25));   // gallardete
+    return { c, ax: 25, ay: wl };
+  }
+  // bote de pesca: casco de tablas con una franja pintada, dos bancos, vela latina y una red en la popa
+  const c = cv(32, 30), [, R] = painter(c), wl = 27;
+  const g = x => x >= 14 ? 21 - 4 * ((x - 14) / 14) ** 2 : 21 - 1.5 * ((14 - x) / 11) ** 2;
+  const b = x => x > 22 ? wl - ((x - 22) / 6) ** 2 * 10 : x < 6 ? wl - ((6 - x) / 3.5) ** 2 * 6 : wl;
+  const depth = x => Math.max(0, 4.2 * Math.sin(Math.PI * (x - 2) / 26));
+  hull(R, { xs: 2, xb: 28, wl, g, b, depth, color });
+  for (const x of [9, 18]) for (let y = Math.round(g(x) - depth(x)) + 1; y < Math.round(g(x)); y++) R(x, y, 2, 1, HULL.thwart);   // bancos
+  for (let k = 0; k < 6; k++) R(4 + (k % 3), 18 + (k >> 1) % 2, 1, 1, k % 2 ? '#8a8a6a' : '#a8a888');   // la red, amontonada en la popa
+  R(14, 3, 1, 16, '#5e3d22'); R(13, 3, 1, 16, '#7a5230');                     // el palo
+  sailTri(R, 15, 3, 15, 16, 25, 15, color);
+  for (let k = 0; k <= 10; k++) R(15 + k, 16 - Math.round(k / 10), 1, 1, SAIL.rope);   // botavara
+  R(13, 1, 3, 2, color);                                                       // banderín
+  return { c, ax: 15, ay: wl };
+});
+

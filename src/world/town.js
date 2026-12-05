@@ -131,7 +131,7 @@ export function townSystem(w, grid, village, tick) {
     if (planWalls(w, grid, village).n) log(village, tick, 'La aldea trazó una empalizada de madera siguiendo la forma del pueblo');
     return;
   }
-  if (village.walled && tick % 2400 === 0) {                  // una vez por día: ¿quedaron casas o talleres afuera?
+  if (village.walled && tick % TICKS_PER_DAY === 0) {                  // una vez por día: ¿quedaron casas o talleres afuera?
     const inside = new Set(village.wallFor ?? []);
     const outside = covered(w, grid, village).filter(e => !inside.has(e));
     const old = new Set(village.wallTiles ?? []), grown = outline(grid, townMask(w, grid, village)).filter(i => !old.has(i)).length;

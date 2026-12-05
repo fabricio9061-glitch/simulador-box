@@ -88,7 +88,7 @@ function options(ctx, e) {
   const fatten = (ctx.grid.season ?? 0) === 2 && !w.has(e, 'Livestock');   // otoño: comen de más para juntar grasa
   const milk = suckling(w, e);                                  // cría que todavía mama: los cachorros no cazan
   const smell = sp.sight * (n.hunger < 0.5 ? 2.5 : 1.5);        // con hambre rastrea más lejos
-  const foodVisible = sp.diet === 'grass' || (!milk && (carcassNear(w, e, smell) || preyNear(w, e, smell)));
+  const foodVisible = sp.diet === 'grass' || (!milk && (carcassNear(w, e, smell) || preyNear(w, e, smell, ctx.tick)));
   return {
     ...common(ctx, e, sp),
     ...animalLife(ctx, e, sp, n, restTime, milk),
@@ -103,7 +103,7 @@ function options(ctx, e) {
     // El oso también come bayas: con hambre y sin presa a la vista, va a una mata con frutos.
     // Miel (osos): con hambre va al panal que conoce más cerca y se la come aunque lo piquen.
     RaidHive: sp.honey && lifeStage(w, e) !== 'young' && n.hunger < (w.get(e, 'Brain').job?.type === 'RaidHive' ? 0.95 : 0.75) && (w.get(e, 'Brain').job?.type === 'RaidHive' || hiveNear(ctx.grid, w.get(e, 'Position').x, w.get(e, 'Position').y, 30, 3)) ? need(n.hunger) * 1.6 + 0.35 : 0,
-    EatBerries: sp.berries && n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : fatten ? 0.85 : 0.6) && !preyNear(w, e, smell) ? need(n.hunger) * 1.6 + 0.25 : 0,
+    EatBerries: sp.berries && n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : fatten ? 0.85 : 0.6) && !preyNear(w, e, smell, ctx.tick) ? need(n.hunger) * 1.6 + 0.25 : 0,
     // Sed: con sed busca la orilla con agua más cercana (el mar es salado: no sirve). Bebiendo, sigue hasta saciarse.
     Drink: !sp.thirstDays || w.get(e, 'Livestock')?.penned ? 0 : drinkScore(ctx, e, w.get(e, 'Needs').thirst ?? 1),
   };

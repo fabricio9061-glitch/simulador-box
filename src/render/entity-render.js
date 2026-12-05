@@ -1,4 +1,5 @@
 import { drawCave } from './caves.js';
+import { TICKS_PER_DAY } from '../core/time.js';
 import { wellFrame } from './well.js';
 import { drawHoneyDrip } from './insects.js';
 import { TILE } from './terrain-render.js';
@@ -9,9 +10,9 @@ import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_H } from './hd-animals.js';
 import { seasonLeaves } from '../world/seasons.js';
 import { HD_Z, BODY, BODY_FAR, CHIMNEY, villagerFrame, houseFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame, burntBushFrame } from './hd.js';
-import { hallFrame, buildingFrame, dockFrame, campFrame, cartFrame, SMITHY_CHIMNEY } from './buildings.js';
+import { hallFrame, buildingFrame, pierFrame, boatArt, campFrame, cartFrame, SMITHY_CHIMNEY } from './buildings.js';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
-import { dockWater } from '../world/fishing.js';
+import { pierOf } from '../world/fishing.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
 import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
@@ -19,7 +20,7 @@ import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './spr
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
 
 const HUT_ART = { 1: 'hut', 2: 'house', 3: 'stonehouse' };
-const TICKS_HALF_DAY = 1200;
+const TICKS_HALF_DAY = TICKS_PER_DAY / 2;
 const PLAN_ART = { 4: 'hut', 5: 'barracks', 6: 'mill', 7: 'smithy', 8: 'dock', 9: 'healer', 12: 'storage' };
 const PIXEL = TILE / 8;
 const BUILDINGS = new Set(['barracks', 'smithy', 'mill', 'healer', 'storage', 'granary']);
@@ -45,6 +46,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   if (grid?.road) drawRoads(ctx, grid, cam, vw, vh);
   if (grid?.farmList) drawFarms(ctx, grid, cam, vw, vh);
   if (grid?.built) drawBuilds(ctx, grid, cam, vw, vh);
+  for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'dock') drawPier(ctx, cam, grid, w.get(e, 'Position'), e === selected, vw, vh);   // muelles: al ras del agua, debajo de todo
   if (grid) for (const i of grid.bushList) {                                  // arbustos de bayas
     if (grid.grassMax(i) === 0) continue;
     const sx = cam.x + ((i % grid.w) + 0.5) * TILE * cam.z, sy = cam.y + (((i / grid.w) | 0) + 0.85) * TILE * cam.z;
@@ -80,7 +82,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     if (typeof e === 'object') { if (e.cave != null) drawCave(ctx, cam, grid, e, denSleepers.get(e.cave) ?? 0, timeMs); else drawTree(ctx, cam, e, timeMs); continue; }
     if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la cueva
     const p = w.get(e, 'Position'), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
-    if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected); continue; }
+    if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); continue; }
     if (st?.kind === 'pile') { drawPile(ctx, cam, p, storeOf(w), e === selected); continue; }
     if (st?.kind === 'well') {                                                // pozo: brocal de piedra con techito
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
@@ -117,7 +119,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath(); ctx.moveTo(cx - 26 * S, by - 4 * S); ctx.lineTo(cx + 28 * S, by - 4 * S); ctx.lineTo(cx + 36 * S, by + 4 * S); ctx.lineTo(cx - 18 * S, by + 4 * S); ctx.fill();
       ctx.drawImage(outlined(houseFrame(st.level ?? 1), e === selected ? PICK : INK), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
-      const ch = CHIMNEY[st.level ?? 1], hour = ((grid?.tickNow ?? 0) % 2400) / 100;
+      const ch = CHIMNEY[st.level ?? 1], hour = ((grid?.tickNow ?? 0) % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
       if (ch && st.owners?.length && (st.lit || (hour >= 6 && hour < 7.5) || (hour >= 18 && hour < 21)) && timeMs - (fireAt.get(e) ?? 0) > 450) {   // humo: hogar prendido o cocinando
         fireAt.set(e, timeMs);
         burst(p.x + (-33 + ch[0] * 66 / 64) / 16, p.y + 0.9 + (-62 + ch[1] * 66 / 64) / 16, 'smoke');
@@ -131,19 +133,14 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       const spin = st.kind === 'mill' ? Math.floor(timeMs / 180) % 4 : 0;   // las aspas del molino giran con el viento
       ctx.drawImage(outlined(buildingFrame(st.kind, st.color ?? grid?.terrColors?.[st.village ?? 0] ?? '#d23a4a', spin), e === selected ? PICK : INK), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
       if (st.kind === 'smithy' && timeMs - (fireAt.get(e) ?? 0) > 520) {       // humo de la fragua
-        const hour = ((grid?.tickNow ?? 0) % 2400) / 100;
+        const hour = ((grid?.tickNow ?? 0) % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
         if (hour >= 7 && hour < 19) { fireAt.set(e, timeMs); burst(p.x + (-33 + SMITHY_CHIMNEY[0] * 66 / 64) / 16, p.y + 0.9 + (-62 + SMITHY_CHIMNEY[1] * 66 / 64) / 16, 'smoke'); }
       }
       if (st.color && st.kind === 'storage') drawFlag(ctx, cx + 30 * S, by - 4 * S, PIXEL * cam.z * 0.9, st.color, timeMs);
       if (st.kind === 'storage' && st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(outlined(cartFrame(), INK), cx + 34 * S, by - 30 * S, 40 * S, 32 * S);
       continue;
     }
-    if (st?.kind === 'dock') {                                                // muelle: tablones vistos desde arriba
-      const t = grid && dockWater(grid, Math.floor(p.x), Math.floor(p.y)), ox = t ? (t[0] - Math.floor(p.x)) * 0.6 : 0, oy = t ? (t[1] - Math.floor(p.y)) * 0.6 : 0;   // se mete en el agua
-      const S = TILE * cam.z / 16, cx = cam.x + (p.x + ox) * TILE * cam.z, cy = cam.y + (p.y + oy) * TILE * cam.z;
-      ctx.drawImage(outlined(dockFrame(), e === selected ? PICK : INK), cx - 16 * S, cy - 16 * S, 32 * S, 32 * S);
-      continue;
-    }
+    if (st?.kind === 'dock') continue;                                       // el muelle ya se dibujó al ras del agua
     if (st) {                                                                 // choza o almacén
       const s = PIXEL * cam.z * (st.kind === 'dock' ? 1.1 : st.kind === 'memorial' ? 1.2 : 1.6), img = outlined(structureFrame(st.kind === 'hut' ? HUT_ART[st.level ?? 1] : st.kind), e === selected ? PICK : INK);
       const cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
@@ -365,24 +362,38 @@ function drawPile(ctx, cam, p, inv, picked) {
     ctx.fillStyle = '#8a6a3a'; ctx.fillRect(sx + 0.3 * u, sy - 0.3 * u, 0.5 * u, 0.4 * u);
   }
 }
-// Barco: balsa o bote con vela; deja una estela blanca mientras navega y se mece en el agua.
-function drawBoat(ctx, cam, p, boat, timeMs, picked) {
-  const s = PIXEL * cam.z * (boat.kind === 'cargo' ? 1.7 : 1), cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.45) * TILE * cam.z;   // el barco de carga es más grande
-  const rock = Math.sin(timeMs / 380 + p.x) * 0.6 * s;
-  if (boat.moving) {                                                        // estela en V detrás del barco
+// Muelle: la pasarela entra al agua hacia donde está el mar (o el lago), con sus pilotes y su sombra.
+function drawPier(ctx, cam, grid, p, picked, vw, vh) {
+  const x = Math.floor(p.x), y = Math.floor(p.y), pr = grid && pierOf(grid, x, y);
+  const art = pierFrame(pr?.dir ?? 'S', pr?.len ?? 1), S = TILE * cam.z / 16;
+  const cx = cam.x + (x + 0.5) * TILE * cam.z, cy = cam.y + (y + 0.5) * TILE * cam.z, ox = cx - art.ax * S, oy = cy - art.ay * S;
+  if (ox > vw || oy > vh || ox + art.c.width * S < 0 || oy + art.c.height * S < 0) return;
+  ctx.drawImage(art.u, ox, oy, art.c.width * S, art.c.height * S);                        // sombra sobre el agua y espuma en los pilotes
+  ctx.drawImage(outlined(art.c, picked ? PICK : INK), ox - S, oy - S, (art.c.width + 2) * S, (art.c.height + 2) * S);
+}
+// Barco: balsa, bote de pesca o barco de carga; se mece, deja una estela mientras navega y lleva el color de su aldea.
+function drawBoat(ctx, cam, p, boat, timeMs, picked, color) {
+  const S = TILE * cam.z / 16, art = boatArt(boat.kind, color), cx = cam.x + p.x * TILE * cam.z, wy = cam.y + (p.y + 0.3) * TILE * cam.z;
+  const rock = Math.round(Math.sin(timeMs / 420 + p.x * 3) * 0.6) * S, len = art.c.width;
+  ctx.fillStyle = 'rgba(10,28,46,0.3)';                                          // sombra del casco en el agua
+  ctx.beginPath(); ctx.ellipse(cx, wy + 1.5 * S, len * 0.4 * S, 2.2 * S, 0, 0, Math.PI * 2); ctx.fill();
+  if (boat.moving) {                                                             // estela en V detrás del barco
     ctx.fillStyle = '#f4f8ff';
-    const wl = by - 2.5 * s, back = -p.face;
+    const back = -p.face, tail = cx + back * art.ax * 0.85 * S;
     for (let k = 0; k < 5; k++) {
-      const d = 7 + k * 2.2 + ((timeMs / 120) % 2.2), spread = 0.8 + k * 0.9;
-      ctx.globalAlpha = 0.85 - k * 0.16;
-      ctx.fillRect(cx + back * d * s - s, wl - spread * s, 2 * s, s);
-      ctx.fillRect(cx + back * d * s - s, wl + spread * s, 2 * s, s);
+      const d = k * 2.6 + ((timeMs / 120) % 2.6), spread = 0.8 + k * 0.9;
+      ctx.globalAlpha = 0.8 - k * 0.15;
+      ctx.fillRect(tail + back * d * S - S, wy - spread * S, 2 * S, S);
+      ctx.fillRect(tail + back * d * S - S, wy + spread * S, 2 * S, S);
     }
     ctx.globalAlpha = 1;
   }
-  ctx.save(); ctx.translate(cx, by - 12 * s + rock);
+  ctx.save(); ctx.translate(Math.round(cx), Math.round(wy + rock));
   if (p.face < 0) ctx.scale(-1, 1);
-  ctx.drawImage(outlined(structureFrame(boat.kind), picked ? PICK : INK), -9 * s, -s, 18 * s, 14 * s);
+  ctx.drawImage(outlined(art.c, picked ? PICK : INK), (-art.ax - 1) * S, (-art.ay - 1) * S, (art.c.width + 2) * S, (art.c.height + 2) * S);
+  ctx.fillStyle = 'rgba(230,242,252,0.7)';                                       // la línea de flotación, con espuma que va y viene
+  const ph = Math.floor(timeMs / 300) % 3;
+  for (let k = -art.ax + 3 + ph; k < len - art.ax - 4; k += 3) ctx.fillRect(k * S, -0.5 * S, 2 * S, S);
   ctx.restore();
 }
 // Caña de pescar: línea desde el aldeano hasta el agua, con un corcho que sube y baja.
@@ -543,7 +554,8 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
       const dock = kind === 8, s = PIXEL * cam.z * (dock ? 1.1 : 1.6), cx = x + t / 2, by = y + t;
       const k = plan ? grid.planHave[i] / KINDS[kind].need : 1;
       ctx.globalAlpha = 0.3 + 0.5 * k;
-      ctx.drawImage(structureFrame(PLAN_ART[kind]), cx - 9 * s, by - 11 * s, 18 * s, 14 * s);
+      if (dock) { const pr = pierOf(grid, tx, ty), art = pierFrame(pr?.dir ?? 'S', pr?.len ?? 1), S = t / 16; ctx.drawImage(art.c, x + t / 2 - art.ax * S, y + t / 2 - art.ay * S, art.c.width * S, art.c.height * S); }   // la pasarela, a medio hacer
+      else ctx.drawImage(structureFrame(PLAN_ART[kind]), cx - 9 * s, by - 11 * s, 18 * s, 14 * s);
       ctx.globalAlpha = 1;
       ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = Math.max(1, cam.z); ctx.setLineDash([4, 3]);
       if (dock) ctx.strokeRect(x + 1, y + 1, t - 2, t - 2); else ctx.strokeRect(x - t + 1, y - t + 1, 3 * t - 2, 3 * t - 2);

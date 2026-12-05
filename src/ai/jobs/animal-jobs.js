@@ -14,6 +14,8 @@ import { nearestCave } from '../../world/caves.js';
 import { waterFor } from '../utility.js';
 import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
+import { FARM } from '../../world/farm.js';
+import { bugToPeck } from '../../world/insects.js';
 import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNear } from '../../world/animal-life.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
@@ -24,6 +26,7 @@ const goTo = (ctx, e, tx, ty, opts) => {
   return path != null;
 };
 const arrived = (ctx, e) => ctx.w.get(e, 'Mover').path.length === 0;
+const rng01 = ctx => (ctx.rng ?? Math.random)();
 
 // Aviso de peligro: quien ve o sufre un ataque grita; la aldea recuerda el lugar unos días y los niños cercanos
 // corren a esconderse en casa. Un lugar nuevo queda anotado en el registro de la aldea.
@@ -40,7 +43,7 @@ export function warn(ctx, e, predator, q, hurt) {
   }
   if (z && hurt && ctx.village && w.has(e, 'Person')) {                   // al registro solo los ataques; los avisos se ven en el mapa
     const name = w.get(e, 'Person').name;
-    (ctx.village.log ??= []).push({ day: Math.floor(tick / 2400) + 1, text: hurt ? `Atacaron a ${name}: la aldea evitará ese lugar unos días` : `${name} vio ${id === 'bear' ? 'un oso' : id === 'fox' ? 'un zorro' : 'un lobo'} y avisó a los demás` });
+    (ctx.village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: hurt ? `Atacaron a ${name}: la aldea evitará ese lugar unos días` : `${name} vio ${id === 'bear' ? 'un oso' : id === 'fox' ? 'un zorro' : 'un lobo'} y avisó a los demás` });
   }
 }
 
@@ -114,7 +117,7 @@ export const JOBS = {
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
-      if (!arrived(ctx, e)) return ++job.t > 2400 ? 'FAIL' : 'RUNNING';
+      if (!arrived(ctx, e)) return ++job.t > TICKS_PER_DAY ? 'FAIL' : 'RUNNING';
       const { w, grid } = ctx, [x, y] = tileOf(w.get(e, 'Position')), n = w.get(e, 'Needs');
       const L = drinkableNear(grid, x, y);
       if (!L) { w.get(e, 'Brain').water = null; return 'FAIL'; }          // el agua bajó: buscar la orilla nueva
@@ -187,7 +190,8 @@ export const JOBS = {
     start(ctx, e, job) {
       ctx.w.get(e, 'Mover').path.length = 0; job.t = 0;
       const [x, y] = tileOf(ctx.w.get(e, 'Position'));
-      if (!goToDen(ctx, e, job, x, y)) job.going = false;
+      if (!SPECIES[ctx.w.get(e, 'Species').id].den || !goToDen(ctx, e, job, x, y)) job.going = false;   // la serpiente hiberna donde está, bajo tierra
+      if (!SPECIES[ctx.w.get(e, 'Species').id].den) job.label = 'Hibernando bajo tierra';
     },
     step(ctx, e, job) {
       const b = ctx.w.get(e, 'Brain');
@@ -248,13 +252,29 @@ export const JOBS = {
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
   },
 
-  // Vacas: buscar la mejor casilla con pasto cerca, ir y comer.
+  // Vacas: buscar la mejor casilla con pasto cerca, ir y comer. Las gallinas van primero a picotear bichos;
+  // los ratones de campo, al trigo de los campos (y si no, a las semillas del pasto).
   Graze: {
     label: 'Pastando',
     start(ctx, e, job) {
-      const { grid, rng } = ctx, [x, y] = tileOf(ctx.w.get(e, 'Position'));
+      const { grid, rng, w } = ctx, [x, y] = tileOf(w.get(e, 'Position')), sp = SPECIES[w.get(e, 'Species').id];
       let best = null, bs = 0.2;
       const here = y * grid.w + x;
+      job.bug = null; job.crop = false;
+      if (w.get(e, 'Species').id === 'chicken' && !w.get(e, 'Livestock')?.penned) {
+        const b = bugToPeck(grid, x + 0.5, y + 0.5, 6);
+        if (b) { job.bug = b; job.label = 'Picoteando bichos'; job.ok = goTo(ctx, e, Math.floor(b.x), Math.floor(b.y), { maxNodes: 300 }); if (job.ok) return; job.bug = null; }
+      }
+      if (sp.seeds) {                                                   // ratón: un campo sembrado o maduro cerca
+        for (let k = 0; k < 40 && !job.crop; k++) {
+          const tx = x + Math.round((rng() - 0.5) * 16), ty = y + Math.round((rng() - 0.5) * 16);
+          if (!grid.inside(tx, ty)) continue;
+          const f = grid.farm[ty * grid.w + tx];
+          if ((f === FARM.SOWN || f === FARM.RIPE) && grid.passable(tx, ty)) { best = [tx, ty]; job.crop = true; }
+        }
+        if (job.crop) { job.label = 'Comiendo trigo del campo'; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); if (job.ok) return; best = null; job.crop = false; }
+      }
+      job.label = sp.seeds ? 'Comiendo semillas del pasto' : 'Pastando';
       if (grid.grass[here] > 0.3) best = [x, y];
       else for (let k = 0; k < 50; k++) {
         const r = 1 + rng() * 9, a = rng() * 6.283, tx = Math.round(x + Math.cos(a) * r), ty = Math.round(y + Math.sin(a) * r);
@@ -267,10 +287,15 @@ export const JOBS = {
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
-      const { grid, w } = ctx, [x, y] = tileOf(w.get(e, 'Position')), i = y * grid.w + x, n = w.get(e, 'Needs');
-      const bite = Math.min(grid.grass[i], 0.003);
-      grid.grass[i] -= bite; n.hunger = Math.min(1, n.hunger + bite * 1.6);
-      job.label = (grid.season ?? 0) === 2 && n.hunger > 0.85 && !w.has(e, 'Livestock') ? 'Engordando para el invierno' : 'Pastando';
+      const { grid, w } = ctx, [x, y] = tileOf(w.get(e, 'Position')), i = y * grid.w + x, n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
+      if (job.bug) return 'DONE';                                       // llegó a donde estaba el bicho: el picotazo lo resuelven los insectos
+      if (job.crop && (grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE)) {   // el ratón roe las espigas
+        grid.growth[i] = Math.max(0, grid.growth[i] - 0.0006); n.hunger = Math.min(1, n.hunger + 0.004);
+        return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';
+      }
+      const k = sp.bite ?? 1, bite = Math.min(grid.grass[i], 0.003 * k);   // los chicos comen poco pasto y se llenan igual
+      grid.grass[i] -= bite; n.hunger = Math.min(1, n.hunger + bite * 1.6 / k);
+      job.label = (grid.season ?? 0) === 2 && n.hunger > 0.85 && !w.has(e, 'Livestock') ? 'Engordando para el invierno' : sp.seeds ? 'Comiendo semillas del pasto' : 'Pastando';
       grazeFlower(grid, i, ctx.rng);                                          // a veces se comen una flor con el pasto
       if (n.hunger >= 0.97) return 'DONE';
       return grid.grass[i] < 0.03 ? 'DONE' : 'RUNNING';     // se acabó aquí: volver a pensar
@@ -284,7 +309,7 @@ export const JOBS = {
       const sp = SPECIES[ctx.w.get(e, 'Species').id];
       const smell = sp.sight * (ctx.w.get(e, 'Needs').hunger < 0.5 ? 2.5 : 1.5);
       const c = carcassNear(ctx.w, e, smell);
-      job.target = c ? c.e : preyNear(ctx.w, e, smell)?.e;
+      job.target = c ? c.e : preyNear(ctx.w, e, smell, ctx.tick)?.e;
       job.repathAt = 0; job.giveUpAt = ctx.tick + 350; job.nextBite = 0;
     },
     step(ctx, e, job) {
@@ -294,18 +319,29 @@ export const JOBS = {
       const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), touching = Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1;
       const mover = w.get(e, 'Mover'), carcass = w.get(t, 'Carcass');
       job.label = carcass ? 'Comiendo' : 'Cazando';
+      const sp0 = SPECIES[w.get(e, 'Species').id];
+      if (!touching && !carcass && sp0.strike && d <= sp0.strike && ctx.tick >= job.nextBite) {   // la serpiente ataca de golpe desde donde está
+        const l = Math.max(0.3, d - 0.5);
+        p.x += (q.x - p.x) / d * l; p.y += (q.y - p.y) / d * l; p.face = q.x >= p.x ? 1 : -1;   // se estira hasta la presa
+        mover.path.length = 0;
+        const h = w.get(t, 'Health');
+        h.hp -= sp0.attack * w.get(e, 'Genes').size * (w.get(t, 'Brain')?.asleep ? 1.5 : 1); h.cause = 'serpiente';
+        job.nextBite = ctx.tick + 25; job.label = '¡Atacando!';
+        if (rng01(ctx) < 0.4) floatText(p.x, p.y - 0.8, '¡Sss!', '#c8e07a');
+        return 'RUNNING';
+      }
       if (touching) {                                         // casilla vecina (también en diagonal)
         mover.path.length = 0; mover.run = false;
         if (carcass) {                                          // comer
           const n = w.get(e, 'Needs'), bite = Math.min(carcass.meat, 0.08);
-          carcass.meat -= bite; n.hunger = Math.min(1, n.hunger + bite / 12);
+          carcass.meat -= bite; n.hunger = Math.min(1, n.hunger + bite / (sp0.meal ?? 12));   // la serpiente y el zorro se llenan con presas chicas
           return n.hunger >= 0.97 || carcass.meat <= 0 ? 'DONE' : 'RUNNING';
         }
         if (ctx.tick >= job.nextBite) {                         // atacar
           const sp = SPECIES[w.get(e, 'Species').id], h = w.get(t, 'Health');
           const young = lifeStage(w, e) === 'young' ? 0.4 : 1;
           h.hp -= sp.attack * w.get(e, 'Genes').size * young * (w.get(t, 'Brain')?.asleep ? 1.5 : 1);   // dormida, la presa es más vulnerable
-          h.cause = sp.name.toLowerCase();   // 'lobo', 'zorro', 'oso'
+          h.cause = sp.name.toLowerCase();   // 'lobo', 'zorro', 'oso', 'serpiente'
           if (w.has(t, 'Person') && ctx.tick >= (job.warned ?? 0)) { warn(ctx, t, e, q, true); job.warned = ctx.tick + 200; }
           job.nextBite = ctx.tick + 10;
         }
@@ -317,7 +353,8 @@ export const JOBS = {
         if (!goTo(ctx, e, tx, ty, { adjacent: true, maxNodes: 1500 })) return 'FAIL';
         job.repathAt = ctx.tick + 15;
       }
-      mover.run = !carcass && d < 9;
+      mover.run = !carcass && d < (sp0.stealth ? 2.5 : 9);                 // la serpiente se acerca despacio, sin que la vean
+      job.label = carcass ? 'Comiendo' : sp0.stealth ? 'Acechando' : 'Cazando';
       return 'RUNNING';
     },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },

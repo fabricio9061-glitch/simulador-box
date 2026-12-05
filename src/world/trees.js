@@ -22,6 +22,7 @@ export const treeAt = (grid, i) => grid.planted?.[i] ? PLANTED[grid.planted[i]] 
 export const treeKind = (map, i) => wildTreeKind(map, i);
 
 export const REGROW_DAYS = 8;
+const HALF_DAY = TICKS_PER_DAY / 2;
 export const SAPLING_TICKS = 2 * TICKS_PER_DAY;   // los últimos 2 días el tocón ya muestra un brote
 export const ROT_TICKS = (REGROW_DAYS - 3) * TICKS_PER_DAY;   // a los 3 días el tocón se pudre y queda tierra hasta que brota
 
@@ -43,11 +44,11 @@ export function cutTree(grid, i, tick, days = REGROW_DAYS) {
 
 // Cada medio día: los árboles talados vuelven a crecer si la casilla sigue libre.
 export function treeSystem(grid, tick) {
-  if (tick % 1200) return;
+  if (tick % HALF_DAY) return;
   for (let i = 0; i < grid.tree.length; i++) {
     const t = grid.treeCutUntil[i];
     if (!t) continue;
-    if (t > tick) { const r = t - tick; if ((r <= SAPLING_TICKS && r > SAPLING_TICKS - 1200) || (r <= ROT_TICKS && r > ROT_TICKS - 1200)) grid.treeVersion++; continue; }   // asoma el brote / se pudre el tocón
+    if (t > tick) { const r = t - tick; if ((r <= SAPLING_TICKS && r > SAPLING_TICKS - HALF_DAY) || (r <= ROT_TICKS && r > ROT_TICKS - HALF_DAY)) grid.treeVersion++; continue; }   // asoma el brote / se pudre el tocón
     if (grid.farm[i] || grid.built[i] || grid.plan[i]) continue;
     if (grid.pen?.[i] >= 0) { grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; continue; }   // dentro de un corral no vuelve a crecer
     grid.treeCutUntil[i] = 0;
