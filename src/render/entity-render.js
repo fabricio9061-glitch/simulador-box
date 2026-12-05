@@ -8,7 +8,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_H } from './hd-animals.js';
 import { seasonLeaves } from '../world/seasons.js';
-import { HD_Z, CHIMNEY, villagerFrame, houseFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame, burntBushFrame } from './hd.js';
+import { HD_Z, BODY, BODY_FAR, CHIMNEY, villagerFrame, houseFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame, burntBushFrame } from './hd.js';
 import { hallFrame, buildingFrame, dockFrame, campFrame, cartFrame, SMITHY_CHIMNEY } from './buildings.js';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { dockWater } from '../world/fishing.js';
@@ -161,8 +161,9 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     const g = w.get(e, 'Genes'), carcass = w.get(e, 'Carcass'), brain = w.get(e, 'Brain'), mover = w.get(e, 'Mover');
     const young = w.has(e, 'Age') && lifeStage(w, e) === 'young';
     const hd = (species === 'human' || hasAnimalHD(species)) && cam.z >= HD_Z;   // de cerca: aldeano 32x32, animales 32x24
-    // Un píxel del sprite mide siempre lo mismo (1/16 de casilla de cerca): crías y especies chicas se achican en el dibujo, no en el píxel.
-    const shrink = (young ? 0.65 : 1) * (SPECIES[species].scale ?? 1), scale = PIXEL * cam.z * (hd ? 0.5 : 1);
+    // Un píxel del sprite mide siempre lo mismo: medio píxel del arte de los edificios (así un aldeano tiene el alto de una puerta
+    // y una vaca el largo de un cuarto de casa). Crías y especies chicas se achican en el dibujo, no en el píxel.
+    const shrink = (young ? 0.65 : 1) * (SPECIES[species].scale ?? 1), scale = PIXEL * cam.z * (hd ? 0.5 * BODY : BODY_FAR);
     const phase = (e * 977) % 3000;                                           // cada animal con su propio ritmo
     let pose = 'stand', blink = false, bob = 0, frame = 0;
     if (carcass) pose = 'dead';
@@ -193,6 +194,14 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     ctx.globalAlpha = carcass ? 0.85 : 1;
     ctx.drawImage(outlined(img, e === selected ? PICK : INK), -dw / 2 - scale, -scale, dw + 2 * scale, dh + 2 * scale);
     ctx.restore();
+    if (w.has(e, 'OnFire') && !carcass) {                                  // prendido fuego: llamitas sobre el cuerpo y humo
+      const fu = Math.max(1, scale * 2), fl = Math.floor((timeMs + phase) / 90) % 3;
+      for (const [k, col] of [[0, '#d23a4a'], [1, '#f2a65a'], [2, '#f2d27a']]) {
+        const wd = (3 - k) * fu * 1.4, ht = (2.2 + fl * 0.6 - k * 0.5) * fu;
+        ctx.fillStyle = col; ctx.fillRect(cx - wd / 2 + ((fl + k) % 2 ? fu * 0.4 : -fu * 0.4), by - dh * 0.55 - ht - k * fu, wd, ht);
+      }
+      if (timeMs - (fireAt.get(e) ?? 0) > 260) { fireAt.set(e, timeMs); burst(p.x, p.y - 0.4, 'smoke'); }
+    }
     const fishAt = brain?.job && (brain.job.type === 'FishShore' && brain.job.phase === 'cast' ? brain.job.water : brain.job.type === 'FishBoat' && brain.job.phase === 'fish' ? brain.job.spot : null);
     if (fishAt && !carcass) drawLine(ctx, cam, cx, by - dh * 0.7, p, fishAt, scale, timeMs + phase);
     if (w.has(e, 'Livestock') && !carcass && pose !== 'lie') {              // cencerro del ganado de la aldea

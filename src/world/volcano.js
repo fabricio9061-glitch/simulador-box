@@ -8,7 +8,7 @@ import { hash } from '../core/rng.js';
 import { FIRST_LAND } from './biomes.js';
 import { FARM } from './farm.js';
 import { BUILD } from './build.js';
-import { ignite, fuelAt, fireNear } from './fire.js';
+import { ignite, fuelAt, fireNear, structures } from './fire.js';
 import { ORE, ORE_HITS } from './ores.js';
 import { findPath } from '../ai/pathfinding.js';
 import { burst } from '../core/fx.js';
@@ -339,14 +339,14 @@ export function volcanoSystem(grid, rng, tick, w = null) {
   }
   // Enfriamiento, y lo que la lava prende fuego al lado.
   const next = [];
-  let obsidian = 0;
+  let obsidian = 0, fuelMap = null;
   for (const i of new Set(grid.lavaList)) {
     lavaHeat[i] = Math.max(0, lavaHeat[i] - STEP * (rain ? 2 : 1));
     if (!lavaHeat[i] || lava[i] <= 0.02) { if (solidify(grid, i, rng, rain)) obsidian++; continue; }
     next.push(i);
     if (rng() < 0.25) {
       const [dx, dy] = N8[(rng() * 8) | 0], x = i % W + dx, y = ((i / W) | 0) + dy, j = y * W + x;
-      if (grid.inside(x, y) && !lava[j] && grid.fire) { const f = fuelAt(grid, j, tick, null); if (f) ignite(grid, j, tick, f); }
+      if (grid.inside(x, y) && !lava[j] && grid.fire) { const f = fuelAt(grid, j, tick, fuelMap ??= structures(w, grid)); if (f) ignite(grid, j, tick, f); }
     }
   }
   grid.lavaList = next;
