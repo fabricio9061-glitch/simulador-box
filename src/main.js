@@ -416,7 +416,7 @@ function draw() {
 function drawTownLabels(vw, vh) {
   if (document.body.classList.contains('minimal')) return;
   const t = TILE * cam.z;
-  ctx.font = '600 13px "Pixelify Sans", sans-serif'; ctx.textBaseline = 'middle';
+  ctx.font = '600 13px "Tiny5", sans-serif'; ctx.textBaseline = 'middle';
   for (const v of allVillages(village)) {
     if (!v.center) continue;
     const f = factionOf(v), mine = (v.id ?? 0) === 0, n = popByVillage[v.id ?? 0] ?? (mine ? villagers : 0);
