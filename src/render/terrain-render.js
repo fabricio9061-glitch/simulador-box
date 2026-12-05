@@ -1,6 +1,7 @@
 import { hash } from '../core/rng.js';
 import { seasonLeaves } from '../world/seasons.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
+import { rockAt, nearRock, footBiome, isRock } from './mountain.js';
 import { treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
 
 export const TILE = 6;   // píxeles por casilla
@@ -30,10 +31,8 @@ export const LEAVES = {
 const BARK = { t: [107, 74, 42], w: [232, 228, 218], k: [58, 53, 48], o: [24, 32, 24] };
 // Agua de lo profundo a la orilla: #132c58 #1e4a8a #347cbe #56b0d6
 const WATER = [[19, 44, 88], [30, 74, 138], [52, 124, 190], [86, 176, 214]];
-const ROCK = [84, 88, 98], CRACK = [58, 61, 70], ROCK_LIT = [118, 122, 132], SNOW = [242, 244, 247], SNOW_SH = [214, 222, 236];
 const FOAM = [233, 246, 255];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.5);   // tramado 4x4
-const SNOW_LINE = 0.80;     // la nieve empieza a asomar en manchas sobre esta altura (relativa al mar)
 const WAVE_FRAMES = 8, PATTERN = 64;
 
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -88,6 +87,7 @@ export class TerrainRenderer {
     const aCtx = this.#foamA.getContext('2d'), aImg = aCtx.createImageData(IW, IH), fa = aImg.data;
     const bCtx = this.#foamB.getContext('2d'), bImg = bCtx.createImageData(IW, IH), fb = bImg.data;
 
+    const rk = { mf: 0 }; let rc;
     for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) {
       const i = ty * W + tx, b = bio[i], e = elev[i], base = RGB[b];
       const ul = elev[Math.max(0, ty - 1) * W + Math.max(0, tx - 1)];
@@ -103,20 +103,14 @@ export class TerrainRenderer {
           else if (d > 0.12) m[o * 4 + 3] = 255;                                      // aquí brillan las olas
           if (dist[o] === 2 && hash(X, Y, seed + 11) > 0.35) { fa.set(FOAM, o * 4); fa[o * 4 + 3] = 150; }
           if (dist[o] === 3 && hash(X, Y, seed + 12) > 0.5) { fb.set(FOAM, o * 4); fb[o * 4 + 3] = 110; }
-        } else if (b === B.mountain || b === B.snow) {              // roca gris; nieve solo en lo más alto
-          const h = (elevAt(X, Y) - sea) / (1 - sea), n = (hash(X >> 1, Y >> 1, seed + 9) - 0.5) * 0.06;
-          const snowy = b === B.snow || h + n - (shade < 0 ? 0.02 : 0) > SNOW_LINE + 0.04;
-          if (snowy) { [r, g, bl] = shade < -0.05 ? SNOW_SH : SNOW; f = 1 + (j - 0.5) * 0.03; }
-          else {
-            [r, g, bl] = j > 0.95 ? CRACK : shade > 0.06 && j > 0.75 ? ROCK_LIT : ROCK;
-            f = 1 + shade * 0.8 + (j - 0.5) * 0.04;
-          }
+        } else if (nearRock(map, tx, ty) && (rc = rockAt(map, sea, (X + 0.5) / T, (Y + 0.5) / T, BAYER[(Y & 3) * 4 + (X & 3)], 1 / T, rk))) {   // sierra con relieve
+          [r, g, bl] = rc; f = 1 + (j - 0.5) * 0.04;
         } else {
           // Bordes entre biomas tramados: cada píxel toma el color de una de las 4 casillas vecinas según la cercanía (sin cortes en escalón).
           const fx = (X + 0.5) / T - 0.5, fy = (Y + 0.5) / T - 0.5, ax = fx - Math.floor(fx), ay = fy - Math.floor(fy);
           const nx = Math.min(W - 1, Math.max(0, ax + BAYER[(Y & 3) * 4 + (X & 3)] * 0.9 > 0.5 ? Math.floor(fx) + 1 : Math.floor(fx)));
           const ny = Math.min(H - 1, Math.max(0, ay + BAYER[((X + 2) & 3) * 4 + ((Y + 1) & 3)] * 0.9 > 0.5 ? Math.floor(fy) + 1 : Math.floor(fy)));
-          const nb = bio[ny * W + nx], bb = nb >= FIRST_LAND && nb !== B.mountain && nb !== B.snow ? nb : b;
+          const nb = bio[ny * W + nx], bb0 = nb >= FIRST_LAND && !isRock(nb) ? nb : b, bb = isRock(bb0) ? footBiome(map, i) : bb0;
           [r, g, bl] = RGB[bb];
           // Luz suave por píxel (pendiente hacia el noroeste), en 4 escalones para que siga siendo pixel art.
           const sl = (elevAt(X, Y) - elevAt(X - 3, Y - 3)) * 22, soft = Math.round(Math.max(-0.24, Math.min(0.2, sl)) / 0.06) * 0.06;

@@ -130,7 +130,7 @@ function flameFrame(f, v) {
 function strength(grid, i, big) {
   const left = grid.fire[i], full = big ? FUEL.house : grid.tree[i] ? FUEL.tree : FUEL.stump;
   const done = 1 - left / full;
-  if (done < 0.12) return 0.45 + done / 0.12 * 0.55;
+  if (done < 0.12) return Math.max(0.45, 0.45 + done / 0.12 * 0.55);    // (si arde algo con más combustible del que se supone, que no quede negativo)
   if (left < 70) return Math.max(0.25, left / 70);
   return 1;
 }

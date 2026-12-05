@@ -4,9 +4,9 @@
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
+import { rockAt, nearRock, footBiome, isRock, PEBBLE } from './mountain.js';
 
 export const DETAIL = 16, CHUNK = 16;                     // píxeles por casilla y casillas por trozo
-const ROCK = [84, 88, 98], CRACK = [58, 61, 70], ROCK_LIT = [118, 122, 132], SNOW = [242, 244, 247], SNOW_SH = [214, 222, 236];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.5);
 const cache = new Map();
 let cacheKey = '';
@@ -63,14 +63,8 @@ function paintChunk(map, sea, cx, cy, lk) {
       const land = b >= FIRST_LAND ? b : B.beach;                        // borde redondeado sobre casilla de agua: arena
       const sl = (elevAt(fx, fy) - elevAt(fx - 0.5, fy - 0.5)) * 44;
       const shade = Math.max(-0.1, Math.min(0.08, sl)), lvl = Math.round(shade / 0.05 + d * 0.8) * 0.05;  // 3-4 tonos tramados
-      if (land === B.mountain || land === B.snow) {
-        const h = (elevAt(fx, fy) - sea) / (1 - sea), n = (hash(X >> 3, Y >> 3, seed + 9) - 0.5) * 0.06;
-        if (land === B.snow || h + n > 0.84) { col = lvl < -0.02 ? SNOW_SH : SNOW; f = 1 + (j - 0.5) * 0.02; }
-        else {
-          const crack = hash(X >> 1, Y >> 2, seed + 31) > 0.93;
-          col = crack ? CRACK : lvl > 0.03 && j > 0.6 ? ROCK_LIT : ROCK;
-          f = 1 + lvl * 1.4 + (hash(X >> 2, Y >> 2, seed + 32) - 0.5) * 0.08 + (j - 0.5) * 0.03;
-        }
+      const rk = { mf: 0 }, rc = nearRock(map, tx, ty) ? rockAt(map, sea, (X2 * 2 + 1) / T, (Y2 * 2 + 1) / T, d, 1 / T, rk) : null;
+      if (rc) { col = rc; f = 1 + (j - 0.5) * 0.03;                     // sierra con relieve (ver mountain.js)
       } else {
         // Borde entre biomas tramado en bloques de 2 píxeles.
         const gx = fx - 0.5, gy = fy - 0.5, ax = gx - Math.floor(gx), ay = gy - Math.floor(gy);
@@ -78,7 +72,8 @@ function paintChunk(map, sea, cx, cy, lk) {
         const nx = Math.min(W - 1, Math.max(0, ax + d * 0.6 + w2 > 0.5 ? Math.floor(gx) + 1 : Math.floor(gx)));
         const ny = Math.min(H - 1, Math.max(0, ay + d * 0.6 - w2 > 0.5 ? Math.floor(gy) + 1 : Math.floor(gy)));
         const nb = bio[ny * W + nx];
-        let bb = nb >= FIRST_LAND && nb !== B.mountain && nb !== B.snow ? nb : land;
+        let bb = nb >= FIRST_LAND && !isRock(nb) ? nb : land;
+        if (isRock(bb)) bb = footBiome(map, ty * W + tx);                // pie de la sierra: el pasto de alrededor
         if (L < 0.6) bb = B.beach;                                         // franja de arena junto al agua
         col = L < 0.54 ? WET : RGB[bb];
         f = 1 + lvl + (hash(X >> 4, Y >> 4, seed + 21) - 0.5) * 0.04 + (j - 0.5) * 0.035;
@@ -91,6 +86,13 @@ function paintChunk(map, sea, cx, cy, lk) {
         if (bb === B.meadow && r > 0.997) col = r > 0.9985 ? [240, 220, 120] : [236, 150, 160], f = 1;
         else if (bb === B.savanna && r > 0.996) col = [214, 190, 92], f = 1;
         else if ((bb === B.hills || bb === B.beach) && r < 0.002) col = [150, 146, 136], f = 1;
+        if (rk.mf > 0.3) {                                                 // piedras sueltas al pie de la montaña: 4x3 puntos con luz y sombra
+          const bx = X >> 2, by = Math.floor(Y / 3), q = hash(bx, by, seed + 66);
+          if (rk.mf > 0.38) f *= 0.92;                                       // sombra del pie de la sierra sobre el pasto
+          if (q < (rk.mf - 0.3) * 0.7) { const ox = X & 3, oy = Y - by * 3; col = oy === 2 ? PEBBLE[1] : ox === 0 && oy === 0 ? PEBBLE[2] : PEBBLE[0]; f = 1; if ((ox === 3 && oy === 0)) col = null; }
+          else if (hash(X2, Y2, seed + 67) < (rk.mf - 0.3) * 0.4) { col = PEBBLE[1]; f = 1; }
+        }
+        if (!col) { col = RGB[bb]; f = 1 + lvl; }
       }
     }
     const o = (py * N + px) * 4;
