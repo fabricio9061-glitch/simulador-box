@@ -7,9 +7,10 @@ import { ROAD } from './roads.js';
 
 // Construcciones de una casilla: cercas, muros y puertas.
 // Un plano (plan) espera materiales; cuando los tiene, un aldeano lo construye.
-export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3, HUT: 4, BARRACKS: 5, MILL: 6, SMITHY: 7, DOCK: 8, HEALER: 9, ROAD: 10, PALISADE: 11, GRANARY: 12 };
-// Obras grandes (3x3 o muelle) que pasan a ser edificios; el camino de piedra no.
-export const bigKind = k => (k >= BUILD.HUT && k <= BUILD.HEALER) || k === BUILD.GRANARY;
+export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3, HUT: 4, BARRACKS: 5, MILL: 6, SMITHY: 7, DOCK: 8, HEALER: 9, ROAD: 10, PALISADE: 11, GRANARY: 12, APIARY: 13, PLAZA: 14, TAVERN: 15 };
+// Obras grandes (3x3, la plaza o el muelle) que pasan a ser edificios; el camino de piedra no.
+// Las casillas empedradas de una plaza terminada quedan marcadas con PLAZA en built (se camina por encima).
+export const bigKind = k => (k >= BUILD.HUT && k <= BUILD.HEALER) || (k >= BUILD.GRANARY && k <= BUILD.TAVERN);
 export const KINDS = {
   [BUILD.FENCE]: { name: 'Cerca', art: 'una', item: 'wood', need: 1, ticks: 30 },
   [BUILD.WALL]: { name: 'Muro', art: 'un', item: 'stone', need: 2, ticks: 60 },
@@ -23,8 +24,11 @@ export const KINDS = {
   [BUILD.PALISADE]: { name: 'Empalizada', art: 'una', item: 'wood', need: 1, ticks: 35 },
   [BUILD.GRANARY]: { name: 'Granero', art: 'un', item: 'wood', need: 14, ticks: 380 },
   [BUILD.ROAD]: { name: 'Camino de piedra', art: 'un', item: 'stone', need: 1, ticks: 25 },
+  [BUILD.APIARY]: { name: 'Colmenar', art: 'un', item: 'wood', need: 6, ticks: 260 },
+  [BUILD.PLAZA]: { name: 'Plaza con fogón', art: 'una', item: 'stone', need: 8, ticks: 320 },
+  [BUILD.TAVERN]: { name: 'Taberna', art: 'una', item: 'wood', need: 14, ticks: 420 },
 };
-export const ITEM_NAMES = { honey: 'miel', berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana' };
+export const ITEM_NAMES = { honey: 'miel', berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', mead: 'hidromiel', beer: 'cerveza' };
 
 // Recursos naturales: madera en bosques, piedra en colinas y montañas. Se agotan unos días tras usarlos.
 export const RESOURCES = {

@@ -6,6 +6,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { makeBarracks } from './military.js';
 import { makeWorkshop } from './workshops.js';
 import { makeDock } from './fishing.js';
+import { makeApiary, makePlaza, makeTavern } from './commons.js';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;
@@ -45,7 +46,7 @@ export function canHut(grid, x, y) {
 // La aldea deja aire entre sus edificios: ningún otro edificio ni obra grande a menos de 4 casillas,
 // así queda lugar para caminos y el pueblo no se ve amontonado.
 const SPREAD = 4;
-function spacious(grid, x, y) {
+export function spacious(grid, x, y) {
   for (let dy = -SPREAD; dy <= SPREAD; dy++) for (let dx = -SPREAD; dx <= SPREAD; dx++) {
     if (!grid.inside(x + dx, y + dy)) continue;
     const i = (y + dy) * grid.w + x + dx;
@@ -162,6 +163,9 @@ export function housingSystem(w, grid, village, tick) {
       if (kind === BUILD.HUT) makeHut(w, grid, village, x, y);
       else if (kind === BUILD.BARRACKS) makeBarracks(w, grid, village, x, y);
       else if (kind === BUILD.DOCK) makeDock(w, grid, village, x, y);
+      else if (kind === BUILD.APIARY) makeApiary(w, grid, village, x, y);
+      else if (kind === BUILD.PLAZA) makePlaza(w, grid, village, x, y);
+      else if (kind === BUILD.TAVERN) makeTavern(w, grid, village, x, y);
       else makeWorkshop(w, grid, village, x, y, kind);
     }
     rehome(w, village);

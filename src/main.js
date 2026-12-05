@@ -20,6 +20,7 @@ import { initCaves, caveAt } from './world/caves.js';
 import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, releaseBugs, hiveAt, hiveText, hiveSeen, anthillAt, anthillText, flowerText, bugAt, bugNear, bugInfo, bugCounts } from './world/insects.js';
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
+import { commonsSystem, canPlaza } from './world/commons.js';
 import { drawFlowers, drawAnthills, drawHivesFar, drawBugs } from './render/insects.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters } from './world/critters.js';
 import { drawCritters, drawCritterGlow } from './render/critters.js';
@@ -54,13 +55,13 @@ import { stressSystem, stressText, BREAKS } from './world/stress.js';
 import { initFish, fishSystem, boatSystem, canDock, rescueStranded, BOATS } from './world/fishing.js';
 import { techSystem, isUnlocked, TECH } from './world/tech.js';
 import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
-import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, bigKind } from './world/build.js';
+import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, bigKind, BUILD } from './world/build.js';
 import { roadSystem, roadCounts } from './world/roads.js';
 import { townSystem } from './world/town.js';
 import { colonySystem } from './world/colonies.js';
 import { tradeSystem } from './world/trade.js';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
-import { foundRivals, allVillages, scoped, territorySystem, paintFactions, FACTIONS, factionOf } from './world/kingdoms.js';
+import { foundRivals, allVillages, scoped, territorySystem, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';
 import { ranchSystem, penOf } from './world/ranch.js';
 import { countOf, put } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
@@ -169,15 +170,16 @@ function showPopulation() {
   $('store').innerHTML = items.map(([k, n]) => `<dt>${ITEM_NAMES[k] ?? k}</dt><dd>${n}</dd>`).join('') || '<dt>Vacío</dt><dd></dd>';
   const fields = grid.farmList.length, ripe = grid.farmList.filter(i => grid.farm[i] === FARM.RIPE).length;
   const pens = grid.pens ?? [], cows = pens.reduce((a, p) => a + p.cows, 0), cap = pens.reduce((a, p) => a + p.cap, 0);
-  $('villageInfo').innerHTML = kingdomsText() + chronicleText() + `<dt>Talleres</dt><dd>${['mill', 'smithy'].filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => k === 'mill' ? 'molino' : 'herrería').join(' y ') || 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Ánimo</dt><dd>${moodText()}</dd><dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('mouse')} ratones · ${count('fox')} zorros · ${count('snake')} serpientes · ${count('bear')} osos</dd>${bugsText()}<dt>Aldeanos</dt><dd>${villagers} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
+  const SHOP = { mill: 'molino', smithy: 'herrería', apiary: 'colmenar', tavern: 'taberna', plaza: 'plaza con fogón' }, shops = Object.keys(SHOP).filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => SHOP[k]);
+  $('villageInfo').innerHTML = kingdomsText() + chronicleText() + `<dt>Talleres y lugares</dt><dd>${shops.length ? shops.join(', ').replace(/, ([^,]*)$/, ' y $1') : 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Ánimo</dt><dd>${moodText()}</dd><dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('mouse')} ratones · ${count('fox')} zorros · ${count('snake')} serpientes · ${count('bear')} osos</dd>${bugsText()}<dt>Aldeanos</dt><dd>${villagers} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
     + `<dt>Corrales</dt><dd>${pens.length ? `${pens.length} · ${cows} de ${cap} vacas` : 'ninguno'}</dd><dt>Obras pendientes</dt><dd>${grid.planList.length}</dd>`;
 }
 
 // Flores e insectos del mundo, para el resumen.
 function bugsText() {
-  const c = bugCounts(grid), hives = grid.hives ?? [], honey = Math.floor(hives.reduce((a, h) => a + h.honey, 0));
+  const c = bugCounts(grid), hives = (grid.hives ?? []).filter(h => !h.kept), kept = (grid.hives ?? []).length - hives.length, honey = Math.floor(hives.reduce((a, h) => a + h.honey, 0));
   const k = critterCounts(grid);
-  return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel) · ${(grid.anthills ?? []).length} hormigueros · ${c.butterfly} mariposas · ${c.caterpillar} orugas · ${c.hopper} saltamontes · ${c.cricket} grillos · ${c.fly} moscas</dd>`
+  return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel)${kept ? ` · ${kept} ${kept === 1 ? 'colmena' : 'colmenas'} en colmenares` : ''} · ${(grid.anthills ?? []).length} hormigueros · ${c.butterfly} mariposas · ${c.caterpillar} orugas · ${c.hopper} saltamontes · ${c.cricket} grillos · ${c.fly} moscas</dd>`
     + `<dt>Lagos y noche</dt><dd>${k.duck} patos${k.duckling ? ` y ${k.duckling} patitos` : ''} · ${k.frog} ranas · ${k.owl} búhos · ${k.bat} murciélagos en ${k.colonies} cuevas</dd>`;
 }
 // Contador que salta cuando sube o baja.
@@ -322,6 +324,7 @@ function simulate() {
   animalLifeSystem(world, grid, rng, tick, clock.isNight);     // compañía, grasa, crías amenazadas y aullidos
   humanNeedsSystem(world, grid, towns, tick);                   // aldeanos: higiene, diversión y calor en invierno
   wellSystem(world, grid, towns, tick);                         // cada aldea cava su pozo
+  commonsSystem(world, grid, towns, tick, rng);                 // el fogón de la plaza, las colmenas del colmenar
   agingSystem(world);
   aiSystem(sim);
   movementSystem(world, grid);
@@ -580,6 +583,30 @@ function personPanel(el, e) {
   });
 }
 const STRUCT_ICON = { storage: 'pile', camp: 'hut', granary: 'mill', well: 'pile', memorial: 'pile', stash: 'pile' };
+// Colmenar: sus colmenas, la miel y las abejas. Plaza: el fogón y quién está alrededor. Taberna: lo que hay para tomar y quién está adentro.
+function apiaryCard(e, st, img) {
+  const cols = (grid.hives ?? []).filter(h => h.kept && !h.dead && h.apiary === e);
+  const honey = Math.floor(cols.reduce((a, h) => a + h.honey, 0)), bees = cols.reduce((a, h) => a + h.bees, 0);
+  return { img, title: st.name, sub: cols.length ? `${cols.length} de 3 canastos con abejas` : 'Canastos vacíos: espera un enjambre',
+    act: cols.length ? `${honey} de miel en las colmenas · unas ${(Math.round(bees * 2) * 1000).toLocaleString('es')} abejas` : 'Sin abejas por ahora',
+    body: `${cols.map(h => `<p>${hiveText(h)}</p>`).join('')}<p>Las abejas juntan néctar de las flores de alrededor y lo hacen miel. El apicultor ahúma los canastos (así pican poco) y saca lo que sobra: en otoño les deja casi todo para el invierno, y en invierno no se toca. Si una colmena se pone fuerte, enjambra y el apicultor guarda el enjambre en un canasto vacío. Los osos vienen por la miel.</p>` };
+}
+function plazaCard(e, st, img) {
+  const q = world.get(e, 'Position'), v = villageById(village, st.village ?? 0), wood = v?.storage != null ? countOf(world.get(v.storage, 'Inventory'), 'wood') : 0;
+  let around = 0;
+  for (const o of world.query('Person', 'Position')) { const p = world.get(o, 'Position'); if (Math.abs(p.x - q.x) < 3 && Math.abs(p.y - q.y) < 3) around++; }
+  return { img, title: st.name, sub: 'Empedrada, con el fogón en el medio',
+    act: st.lit ? `Fogón prendido · ${around ? `${around} ${around === 1 ? 'persona' : 'personas'} alrededor` : 'todavía no llegó nadie'}` : grid.weather === 'rain' ? 'Fogón apagado por la lluvia' : 'Fogón apagado · lo prenden al atardecer',
+    body: `<p>Al atardecer prenden el fogón con leña del almacén (un leño cada tres horas; quedan ${wood}) y la gente se junta a charlar, contar historias, cantar y bailar en ronda. En invierno también lo prenden de día para calentarse. La lluvia lo apaga: entonces van a la taberna, si hay.</p>` };
+}
+function tavernCard(e, st, img) {
+  const inv = world.get(e, 'Inventory');
+  let inside = 0;
+  for (const o of world.query('Person', 'Brain')) { const b = world.get(o, 'Brain'); if (b.inTavern && b.job?.tav === e) inside++; }
+  return { img, title: st.name, sub: inside ? `${inside} ${inside === 1 ? 'persona adentro' : 'personas adentro'}` : 'Vacía por ahora',
+    act: `${countOf(inv, 'mead')} de hidromiel · ${countOf(inv, 'beer')} de cerveza`,
+    body: `<p>De noche los aldeanos vienen a tomar algo, charlar y cantar: es donde más se divierten y se hacen amigos. En la taberna hacen hidromiel con 3 de miel (salen 4) y cerveza con 6 de trigo (salen 4). Adentro arde la chimenea: en invierno es un buen lugar para calentarse, y cuando llueve vienen todos acá.</p>` };
+}
 function showPanel() {
   const el = $('panel');
   if (selected == null && thing) {                                  // algo que no es entidad: un bicho, un panal, una cueva, un volcán
@@ -596,6 +623,9 @@ function showPanel() {
       setPanel(el, { img, title: st.name, act: `${countOf(inv, 'berries')} bayas · ${countOf(inv, 'wheat')} trigo · ${countOf(inv, 'milk')} leche · ${countOf(inv, 'meat')} carne`,
         body: `<p>${countOf(inv, 'seeds')} semillas · ${countOf(inv, 'wood')} madera · ${countOf(inv, 'stone')} piedra · ${countOf(inv, 'hide')} cuero · ${countOf(inv, 'bones')} huesos</p><p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>` });
     }
+    else if (st.kind === 'apiary') setPanel(el, apiaryCard(selected, st, img));
+    else if (st.kind === 'plaza') setPanel(el, plazaCard(selected, st, img));
+    else if (st.kind === 'tavern') setPanel(el, tavernCard(selected, st, img));
     else if (st.kind !== 'hut') {                                 // cuartel, molino, herrería
       const what = { barracks: 'Los soldados entrenan aquí y se hacen sus lanzas.', mill: 'Muele 3 de trigo y hace 2 panes: la comida que más llena.',
         smithy: 'Forja hachas y picos (talar y picar casi el doble de rápido) y las espadas de los soldados.',
@@ -791,9 +821,9 @@ function zoneAt(sx, sy) {
 function buildAt(sx, sy) {
   if (bigKind(tool.build)) {                                        // choza o cuartel: uno por clic, en un lugar con espacio
     const [hx, hy] = tileAt(sx, sy);
-    const dock = tool.build === 8;
-    if (!lastTile && (dock ? canDock(grid, hx, hy) : canHut(grid, hx, hy))) placePlan(grid, hx, hy, tool.build);
-    else if (!lastTile) toast(dock ? 'El muelle va en la orilla: tierra libre junto a aguas bajas' : 'No entra ahí: hace falta un claro de 3x3 sin agua, obras ni cultivos');
+    const dock = tool.build === 8, plaza = tool.build === BUILD.PLAZA;
+    if (!lastTile && (dock ? canDock(grid, hx, hy) : plaza ? canPlaza(grid, hx, hy) : canHut(grid, hx, hy))) placePlan(grid, hx, hy, tool.build);
+    else if (!lastTile) toast(dock ? 'El muelle va en la orilla: tierra libre junto a aguas bajas' : plaza ? 'La plaza no entra ahí: hace falta un claro de 5x5 sin agua, árboles, obras ni cultivos' : 'No entra ahí: hace falta un claro de 3x3 sin agua, obras ni cultivos');
     lastTile = [hx, hy]; return;
   }
   const [tx, ty] = tileAt(sx, sy), [fx, fy] = lastTile ?? [tx, ty];
@@ -908,7 +938,7 @@ function thingAt(sx, sy) {
     const b = bugNear(grid, wx, wy, r); if (b) return { k: 'bug', o: b, d: Math.hypot(b.x - wx, b.y - b.z - wy) };
   }
   const near = (x, y, rr) => Math.hypot(x - wx, y - wy) < Math.max(rr, r);
-  const hv = (grid.hives ?? []).find(h => !h.dead && near(...hiveSeen(grid, h), 0.8)); if (hv) { const [hx, hy] = hiveSeen(grid, hv); return { k: 'hive', o: hv, d: Math.hypot(hx - wx, hy - wy) }; }
+  const hv = (grid.hives ?? []).find(h => !h.dead && !h.kept && near(...hiveSeen(grid, h), 0.8));   // las del colmenar: se toca el colmenar if (hv) { const [hx, hy] = hiveSeen(grid, hv); return { k: 'hive', o: hv, d: Math.hypot(hx - wx, hy - wy) }; }
   const ah = (grid.anthills ?? []).find(a => near(a.x + 0.5, a.y + 0.55, 0.8)); if (ah) return { k: 'anthill', o: ah, d: Math.hypot(ah.x + 0.5 - wx, ah.y + 0.55 - wy) };
   const ck = (grid.caves ?? []).findIndex(c => near(c.x + 0.5, c.y + 0.2, 1.4)); if (ck >= 0) return { k: 'cave', o: grid.caves[ck], i: ck };
   const vn = nearestVolcano(grid, wx, wy, CONE_R * 0.75); if (vn) return { k: 'volcano', o: vn };
@@ -961,6 +991,11 @@ function entityAt(sx, sy, hit) {
   for (const e of [...world.query('Position', 'Species'), ...world.query('Position', 'Structure')]) {
     const p = world.get(e, 'Position'), d = Math.hypot(p.x - wx, p.y - wy + (world.has(e, 'Structure') ? 0.6 : 0.4));
     if (d < bd) { bd = d; best = e; }
+  }
+  const tx = Math.floor(wx), ty = Math.floor(wy);
+  if (best == null && grid.inside(tx, ty) && grid.built[ty * grid.w + tx] === BUILD.PLAZA) for (const e of world.query('Position', 'Structure')) {   // la plaza: en cualquier parte del empedrado
+    const p = world.get(e, 'Position');
+    if (world.get(e, 'Structure').kind === 'plaza' && Math.abs(p.x - wx) < 3 && Math.abs(p.y - wy) < 3) { best = e; bd = 1.4; break; }
   }
   if (hit) hit.d = bd;
   return best;
@@ -1148,7 +1183,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 91;
+export const VERSION = 92;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

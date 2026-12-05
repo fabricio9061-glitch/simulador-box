@@ -114,7 +114,7 @@ export function drawHivesFar(ctx, grid, cam) {
   if (!grid.hives || cam.z < 1.3 || cam.z >= HD_Z) return;
   const t = TILE * cam.z, u = Math.max(1, t * 0.18);
   ctx.fillStyle = '#e0a030';
-  for (const h of grid.hives) ctx.fillRect(Math.round(cam.x + (h.x + 0.62) * t), Math.round(cam.y + (h.y + 0.5) * t), Math.ceil(u), Math.ceil(u * 1.4));
+  for (const h of grid.hives) if (!h.kept) ctx.fillRect(Math.round(cam.x + (h.x + 0.62) * t), Math.round(cam.y + (h.y + 0.5) * t), Math.ceil(u), Math.ceil(u * 1.4));
 }
 
 // Insectos: de cerca. Se mueven de a ticks; el dibujo los suaviza para que el vuelo no salte.

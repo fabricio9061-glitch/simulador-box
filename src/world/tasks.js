@@ -9,12 +9,13 @@ import { demand } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
-import { coreRadius, stumpsIn } from './trees.js';
+import { coreRadius } from './trees.js';
+import { clutterIn } from './clearing.js';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm'] },
   herder: { name: 'Pastor', nameF: 'Pastora', jobs: ['Tame', 'Feed', 'Milk', 'Shear', 'CollectEgg', 'Butcher'] },
-  builder: { name: 'Constructor', nameF: 'Constructora', jobs: ['Build', 'Upgrade'] },
+  builder: { name: 'Constructor', nameF: 'Constructora', jobs: ['Build', 'Upgrade', 'Uproot'] },
   logger: { name: 'Leñador', nameF: 'Leñadora', jobs: ['Chop', 'Uproot'] },
   miner: { name: 'Minero', nameF: 'Minera', jobs: ['Mine', 'MineIron', 'MineGold', 'MineObsidian'] },
   fisher: { name: 'Pescador', nameF: 'Pescadora', jobs: ['FishShore', 'FishBoat'] },
@@ -40,7 +41,7 @@ function needs(w, grid, v) {
   return {
     farmer: Math.min(4, fields / 5) * (1 + urg * 0.3),
     herder: pens ? Math.min(3, (room ? 1.2 : 0.4) + livestock / 5) : 0,   // corral con lugar: hay que llenarlo
-    builder: Math.min(4, plans / 3),
+    builder: Math.min(4, plans / 3 + (v.clutterBlock ?? 0) / 6),
     logger: Math.min(3.5, 0.3 + want('wood', 10 + firewood) / 8),
     miner: Math.min(2, want('stone', 6) / 8 + (v.smithy != null ? want('iron', 8) / 8 : 0)),
     fisher: grid.fish ? (food < people * 8 ? 1.2 : 0.4) + urg * 0.6 : 0,
@@ -51,7 +52,7 @@ function needs(w, grid, v) {
 
 export function tasksSystem(w, grid, v, tick) {
   if (tick % 200 || !v.center) return;
-  v.coreR = coreRadius(w, v); v.stumps = stumpsIn(grid, v, tick);   // tocones dentro del pueblo
+  v.coreR = coreRadius(w, v); [v.stumps, v.clutterBlock] = clutterIn(w, grid, v);   // lo que hay que despejar (árboles, tocones, arbustos)
   const adults = [];
   for (const e of w.query('Person', 'Brain')) {
     const b = w.get(e, 'Brain');
