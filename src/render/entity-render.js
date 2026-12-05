@@ -8,7 +8,8 @@ import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_H } from './hd-animals.js';
 import { seasonLeaves } from '../world/seasons.js';
-import { HD_Z, CHIMNEY, villagerFrame, houseFrame, hallFrame, buildingFrame, dockFrame, fireFrame, campFrame, cartFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame, burntBushFrame } from './hd.js';
+import { HD_Z, CHIMNEY, villagerFrame, houseFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame, burntBushFrame } from './hd.js';
+import { hallFrame, buildingFrame, dockFrame, campFrame, cartFrame, SMITHY_CHIMNEY } from './buildings.js';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { dockWater } from '../world/fishing.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
@@ -127,7 +128,12 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.9) * TILE * cam.z;
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath(); ctx.moveTo(cx - 28 * S, by - 4 * S); ctx.lineTo(cx + 30 * S, by - 4 * S); ctx.lineTo(cx + 38 * S, by + 4 * S); ctx.lineTo(cx - 20 * S, by + 4 * S); ctx.fill();
-      ctx.drawImage(outlined(buildingFrame(st.kind, st.color ?? grid?.terrColors?.[st.village ?? 0] ?? '#d23a4a'), e === selected ? PICK : INK), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
+      const spin = st.kind === 'mill' ? Math.floor(timeMs / 180) % 4 : 0;   // las aspas del molino giran con el viento
+      ctx.drawImage(outlined(buildingFrame(st.kind, st.color ?? grid?.terrColors?.[st.village ?? 0] ?? '#d23a4a', spin), e === selected ? PICK : INK), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
+      if (st.kind === 'smithy' && timeMs - (fireAt.get(e) ?? 0) > 520) {       // humo de la fragua
+        const hour = ((grid?.tickNow ?? 0) % 2400) / 100;
+        if (hour >= 7 && hour < 19) { fireAt.set(e, timeMs); burst(p.x + (-33 + SMITHY_CHIMNEY[0] * 66 / 64) / 16, p.y + 0.9 + (-62 + SMITHY_CHIMNEY[1] * 66 / 64) / 16, 'smoke'); }
+      }
       if (st.color && st.kind === 'storage') drawFlag(ctx, cx + 30 * S, by - 4 * S, PIXEL * cam.z * 0.9, st.color, timeMs);
       if (st.kind === 'storage' && st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(outlined(cartFrame(), INK), cx + 34 * S, by - 30 * S, 40 * S, 32 * S);
       continue;
