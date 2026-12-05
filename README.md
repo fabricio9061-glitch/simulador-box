@@ -139,3 +139,11 @@ La simulación (`core`, `world`) no toca el canvas; solo `render` y `main.js` di
 ## Cómo funciona
 
 Ruido de valor con semilla y fBm (varias capas de ruido sumadas) para la altura, con una caída hacia los bordes para que el mapa quede rodeado de mar. Un segundo mapa de ruido da la humedad. Cada casilla se dibuja como un bloque de 6×6 píxeles con sombreado de relieve.
+- Volcanes (v74): en cada mundo mediano aparece un volcán (a veces ninguno en uno chico, hasta dos en uno grande), un cono de roca en la zona de montaña.
+  - Duerme casi siempre (una fumarola de humo). Unos días después retumba un día entero y entra en erupción: la lava sale del cráter por una brecha y baja por la pendiente.
+  - La lava arrasa árboles, campos, cercas y casas (el almacén de piedra aguanta), prende fuego lo que tiene al lado y mata a quien la pisa. Nadie camina sobre lava fundida.
+  - Al enfriarse queda roca volcánica (sin pasto por mucho tiempo), a veces con rocas sueltas. Si toca agua se templa de golpe con una nube de vapor y se vuelve obsidiana; con lluvia también aparece más.
+  - Ceniza: cae alrededor según el viento, tapa el pasto y frena los cultivos y las bayas unos días; cuando se va, la tierra queda fértil (cultivos y pasto crecen un 35% más rápido) por 40 días.
+  - Los animales huyen de la erupción y de la lava. Si la aldea está al pie del volcán y retumba, o la erupción la alcanza, el líder ordena evacuar: cada uno se lleva provisiones, se refugian lejos del cráter (duermen al aire libre, comen lo que llevan o salen a buscar) y vuelven cuando la lava se enfrió.
+  - Obsidiana: los aldeanos la pican (oficio de minero) y en el almacén tallan hachas y picos de obsidiana, sin necesitar herrería ni hierro. Los mercaderes la pagan bien.
+  - Modo Dios, pestaña Terreno: Volcán levanta un volcán dormido donde hagas clic; Erupción despierta al volcán más cercano.

@@ -15,11 +15,13 @@ export const RECIPES = {
   bread: { at: 'mill', label: 'Moliendo trigo', cost: { wheat: 3 }, out: { bread: 2 }, ticks: 120 },
   axe: { at: 'smithy', label: 'Forjando un hacha', cost: { iron: 1, wood: 1 }, out: { axe: 1 }, ticks: 160 },
   pick: { at: 'smithy', label: 'Forjando un pico', cost: { iron: 1, wood: 1 }, out: { pick: 1 }, ticks: 160 },
+  oaxe: { at: 'storage', label: 'Tallando un hacha de obsidiana', cost: { obsidian: 1, wood: 1 }, out: { axe: 1 }, ticks: 140 },   // sin herrería: filo de vidrio volcánico
+  opick: { at: 'storage', label: 'Tallando un pico de obsidiana', cost: { obsidian: 1, wood: 1 }, out: { pick: 1 }, ticks: 140 },
   raft: { at: 'dock', label: 'Armando una balsa', cost: { wood: 6 }, boat: 'raft', ticks: 200 },
   boat: { at: 'dock', label: 'Construyendo un bote de pesca', cost: { wood: 12, wool: 2 }, boat: 'boat', ticks: 400 },
   cargo: { at: 'port', label: 'Construyendo un barco de carga', cost: { wood: 14 }, boat: 'cargo', ticks: 600 },
 };
-export const TOOL_FOR = { wood: 'axe', stone: 'pick', iron: 'pick', gold: 'pick' };
+export const TOOL_FOR = { wood: 'axe', stone: 'pick', iron: 'pick', gold: 'pick', obsidian: 'pick' };
 export const TOOL_USES = 15;            // golpes antes de romperse
 export const TOOL_SPEED = 0.55;         // con herramienta se tarda poco más de la mitad
 
@@ -50,9 +52,13 @@ export function wantedRecipe(w, village, store, adults) {
     if (boats < (village.docks?.length ?? 1) && countOf(store, 'wood') >= 12 && countOf(store, 'wool') >= 2) return 'boat';
     if (!cargo && has(w, village.port) && village.seaTrade && countOf(store, 'wood') >= 18) return 'cargo';   // barco de carga si hay con quién comerciar por mar
   }
-  if (has(w, village.smithy) && countOf(store, 'stone') >= 4 && countOf(store, 'wood') >= 2) {
+  if (has(w, village.smithy) && countOf(store, 'iron') >= 1 && countOf(store, 'wood') >= 2) {   // sin hierro no se forja (antes pedía piedra y el taller quedaba trabado)
     if (countOf(store, 'axe') < Math.ceil(adults / 3)) return 'axe';
     if (countOf(store, 'pick') < Math.ceil(adults / 4)) return 'pick';
+  }
+  if (countOf(store, 'obsidian') >= 1 && countOf(store, 'wood') >= 2) {          // obsidiana: hachas y picos tallados, sin herrería
+    if (countOf(store, 'axe') < Math.ceil(adults / 3)) return 'oaxe';
+    if (countOf(store, 'pick') < Math.ceil(adults / 4)) return 'opick';
   }
   return null;
 }

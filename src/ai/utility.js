@@ -2,6 +2,7 @@ import { FARM } from '../world/farm.js';
 // Elige la tarea con mayor puntaje según el estado del animal (IA por utilidad).
 import { SPECIES } from '../data/species.js';
 import { nearestFire, fireNear } from '../world/fire.js';
+import { hazardNear, volcanoActive } from '../world/volcano.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
 import { threatNear, carcassNear, preyNear, mateNear, nearest } from './senses.js';
@@ -26,6 +27,18 @@ const anglerCount = (w, tick) => {
 };
 const freeBoat = (w, vid) => { for (const b of w.query('Boat')) { const bt = w.get(b, 'Boat'); if (bt.crew == null && bt.kind !== 'cargo' && (bt.village ?? 0) === vid) return true; } return false; };
 const need = v => (1 - v) ** 2;           // 0 si está lleno, 1 si está vacío
+
+// Evacuación por el volcán: nada de trabajar ni volver a casa; al refugio y quedarse ahí. Solo salen a buscar comida
+// si el hambre aprieta y no llevan nada encima (las bayas y la caza no dependen del almacén, que quedó cerca del volcán).
+const KEEP_EVAC = new Set(['FleeFire', 'Rescue', 'Flee', 'Follow']);
+function evacuating(ctx, e, o, n) {
+  const { w } = ctx, carried = foodIn(w.get(e, 'Inventory')), hungry = n.hunger < 0.35;
+  const forage = o.Forage;
+  for (const k of Object.keys(o)) if (!KEEP_EVAC.has(k)) o[k] = 0;
+  if (hungry && carried > 0) o.EatStored = 2.6;                    // come lo que lleva (antes que quedarse mirando)
+  else if (hungry) { o.Forage = forage != null && w.get(e, 'Inventory') ? 1.2 : 0; o.HuntGame = lifeStage(w, e) !== 'young' ? 1.15 : 0; }   // sin provisiones: a buscar bayas o cazar cerca del refugio
+  o.Evacuate = hungry && !carried ? 1 : 2.4;
+}
 
 function options(ctx, e) {
   const { w, clock } = ctx;
@@ -64,6 +77,7 @@ function options(ctx, e) {
     if ((w.get(e, 'Mood')?.stress ?? 0) > 0.75) for (const k of WORK) if (o[k]) o[k] *= 0.8;   // muy estresado: trabaja con menos ganas
     if (ctx.village?.caravan?.trader === e) { const j = w.get(e, 'Brain').job; o.Caravan = j?.type === 'Caravan' ? (j.aboard ? 4 : 1.3) : 1.05; }   // comerciante de la caravana (en alta mar no se baja)
     if (w.has(e, 'Healer')) o.TreatPatient = cur === 'TreatPatient' || patientFor(w, e, ctx.tick) != null ? 1.1 : 0;
+    if (ctx.village?.evac) evacuating(ctx, e, o, n);                // volcán: todos al refugio
     return o;
   }
   if (w.get(e, 'Livestock')?.led) return { Led: 5 };          // domada y en camino al corral
@@ -110,12 +124,12 @@ export const hibernating = (ctx, e) => (Math.floor(ctx.tick / TICKS_PER_DAY) + e
 // Fuego: los niños y los animales huyen apenas lo ven cerca; los adultos solo si están pegados a las llamas
 // o heridos (los que lo están apagando aguantan más, pero se retiran si se queman mucho).
 function fleeFire(ctx, e, stage, hp) {
-  if (!ctx.grid.fireList?.length) return 0;
+  if (!ctx.grid.fireList?.length && !volcanoActive(ctx.grid)) return 0;
   const p = ctx.w.get(e, 'Position'), job = ctx.w.get(e, 'Brain').job?.type;
   if (job === 'FleeFire') return 3.2;
   const weak = stage === 'young' || !ctx.w.has(e, 'Person') || (hp && hp.hp < hp.max * 0.45);
   const r = weak ? 5 : job === 'Extinguish' ? 0.9 : 1.6;
-  return fireNear(ctx.grid, p.x, p.y, r) >= 0 ? 3.2 : 0;                     // por encima de dormir o de cualquier otra cosa
+  return hazardNear(ctx.grid, p.x, p.y, r) >= 0 ? 3.2 : 0;   // fuego, lava o un volcán en erupción                     // por encima de dormir o de cualquier otra cosa
 }
 // ¿Algún hijo mío está cerca del fuego? Lo voy a buscar.
 export function childInFire(ctx, e) {
@@ -170,12 +184,12 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const farmJob = adult && carriedAll < (inv?.cap ?? 8) && (job === 'Farm'
     || findFarmWork(ctx, e, Math.floor(p.x), Math.floor(p.y), countOf(store, 'seeds') > 0) >= 0);
   // Construcción: madera y piedra según lo que piden los planos, más una pequeña reserva.
-  const room = inv ? inv.cap - carriedAll : 0, busy = job === 'Chop' || job === 'Mine' || job === 'MineIron' || job === 'MineGold';
+  const room = inv ? inv.cap - carriedAll : 0, busy = job === 'Chop' || job === 'Mine' || job === 'MineIron' || job === 'MineGold' || job === 'MineObsidian';
   const want = item => demand(ctx.grid, item, ctx.village) - countOf(store, item) - countOf(inv, item);
   const smithy = ctx.village?.smithy != null, rich = ctx.village?.huts?.length >= 4;
-  const plan = ctx.village?.plan, gt = goalTask(ctx.village), reserve = { wood: 10 + (plan && plan.left <= 12 ? plan.woodNeed : 0) + (gt === 'logger' ? 6 : 0), stone: 6 + (gt === 'miner' ? 20 : 0), iron: smithy ? 8 : 0, gold: rich ? 10 : 0 };   // hierro para la herrería, oro como tesoro
+  const plan = ctx.village?.plan, gt = goalTask(ctx.village), reserve = { wood: 10 + (plan && plan.left <= 12 ? plan.woodNeed : 0) + (gt === 'logger' ? 6 : 0), stone: 6 + (gt === 'miner' ? 20 : 0), iron: smithy ? 8 : 0, gold: rich ? 10 : 0, obsidian: 6 };   // obsidiana para tallar hachas y picos   // hierro para la herrería, oro como tesoro
   const gatherScore = (item, me) => !adult || (room < 3 && job !== me) ? 0
-    : want(item) > 0 ? 0.31 : countOf(store, item) < reserve[item] ? (item === 'iron' ? 0.15 : 0.1) : 0;
+    : want(item) > 0 ? 0.31 : countOf(store, item) < reserve[item] ? (item === 'iron' || item === 'obsidian' ? 0.15 : 0.1) : 0;
   const buildJob = adult && (job === 'Build' || (ctx.grid.planList.length > 0
     && findPlan(ctx, e, Math.floor(p.x), Math.floor(p.y), inv, store) >= 0));
   // Ganadería: domar si hay lugar en un corral, dar de comer, ordeñar y carnear.
@@ -202,6 +216,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Mine: gatherScore('stone', 'Mine'),
     MineIron: gatherScore('iron', 'MineIron') * (ctx.grid.oreList?.length ? 1.2 : 0),
     MineGold: gatherScore('gold', 'MineGold') * (ctx.grid.oreList?.length ? 0.9 : 0),
+    MineObsidian: (ctx.grid.obsidianCount ?? 0) > 0 ? gatherScore('obsidian', 'MineObsidian') : 0,   // obsidiana: solo donde se enfrió la lava
     Build: !buildJob ? 0 : home && (home.hut == null || !w.has(home.hut, 'Structure')) && ctx.grid.planList.some(i => ctx.grid.plan[i] === 4) ? 0.6 : 0.33,   // sin techo: primero levantar la casa
     Upgrade: adult && (job === 'Upgrade' || (ctx.village?.upgrading != null && (ctx.village?.upgradeBy == null || ctx.village?.upgradeBy === e)
       && Object.entries(ctx.village?.upgradeNeed ?? {}).every(([k, n]) => countOf(store, k) + countOf(inv, k) >= n))) ? 0.32 : 0,
@@ -218,7 +233,7 @@ export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
   const current = brain.job?.type;
-  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3 };           // no abandonar una persecución a medias
+  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { top = s; best = job; }

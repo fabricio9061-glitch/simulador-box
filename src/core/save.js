@@ -2,7 +2,7 @@ import { lakeLevels, restoreLevels } from '../world/lakes.js';
 // Guardar y cargar partida: todo el estado en un objeto JSON (los arreglos numéricos van en base64).
 export const SAVE_VERSION = 1;
 
-const TYPES = { Float32Array, Uint8Array, Int16Array, Int32Array, Uint32Array };
+const TYPES = { Float32Array, Uint8Array, Uint16Array, Int16Array, Int32Array, Uint32Array };
 function packArray(a) {
   const bytes = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
   let s = '';
@@ -16,8 +16,8 @@ function unpackArray({ $t, b64 }) {
 }
 
 // Lo que se guarda de la cuadrícula; lo demás (reservas, corrales) se recalcula al cargar.
-const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'built', 'plan', 'planHave', 'usedUntil', 'tree', 'treeCutUntil', 'cleared', 'planted', 'fish', 'wear', 'road', 'ore', 'oreLeft'];
-const GRID_LISTS = ['bushList', 'farmList', 'planList', 'oreList'];
+const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'built', 'plan', 'planHave', 'usedUntil', 'tree', 'treeCutUntil', 'cleared', 'planted', 'fish', 'wear', 'road', 'ore', 'oreLeft', 'lava', 'lavaHeat', 'basalt', 'ash', 'fertile', 'quench'];
+const GRID_LISTS = ['bushList', 'farmList', 'planList', 'oreList', 'lavaList', 'volcanoes'];
 // Datos de cada entidad que dependen de la tarea en curso: se vacían y la IA vuelve a decidir.
 const TRANSIENT = { Brain: b => ({ ...b, job: null, nextThink: 0, asleep: false, hibernating: false, label: 'Pensando' }), Mover: m => ({ path: [], run: false }),
   Livestock: l => ({ ...l, led: false, leader: null }), Boat: b => ({ ...b, crew: null, path: [], moving: false }), Sick: s => ({ ...s, doctor: null }) };
@@ -30,7 +30,7 @@ export function serialize({ params, map, grid, world, clock, stats, village }) {
   }
   return {
     v: SAVE_VERSION, savedAt: new Date().toISOString(), params, tick: clock.tick,
-    map: { W: map.W, H: map.H, seed: map.seed, elev: packArray(map.elev), moist: packArray(map.moist) },
+    map: { W: map.W, H: map.H, seed: map.seed, elev: packArray(map.elev), moist: packArray(map.moist), volcanoes: grid.volcanoes ?? map.volcanoes ?? [] },
     grid: Object.fromEntries([...GRID_ARRAYS.filter(k => grid[k]).map(k => [k, packArray(grid[k])]), ...GRID_LISTS.map(k => [k, grid[k]])]),
     world: { nextId: world.nextId, stores }, lakes: lakeLevels(grid),
     stats, village: village && { ...village },   // chozas, centro, líder, aprobación y noticias
@@ -40,7 +40,7 @@ export function serialize({ params, map, grid, world, clock, stats, village }) {
 // Devuelve las piezas para que main.js arme el juego: map (sin clasificar), un aplicador para la cuadrícula y el mundo.
 export function deserialize(save, World) {
   if (save?.v !== SAVE_VERSION) throw new Error('Archivo de partida no válido o de otra versión');
-  const map = { W: save.map.W, H: save.map.H, seed: save.map.seed, elev: unpackArray(save.map.elev), moist: unpackArray(save.map.moist),
+  const map = { W: save.map.W, H: save.map.H, seed: save.map.seed, elev: unpackArray(save.map.elev), moist: unpackArray(save.map.moist), volcanoes: save.map.volcanoes ?? [],
     bio: new Uint8Array(save.map.W * save.map.H), stats: null };
   const world = new World();
   world.nextId = save.world.nextId;

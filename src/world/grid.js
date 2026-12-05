@@ -4,6 +4,7 @@ import { initFarms } from './farm.js';
 import { initBuild, blocks } from './build.js';
 import { plantTrees } from './trees.js';
 import { initRoads, ROAD_MUL } from './roads.js';
+import { initVolcano, basaltGrass } from './volcano.js';
 
 // Costo de paso por bioma (Infinity = bloqueado). Lo leen A* y el movimiento.
 const COST = [];
@@ -37,6 +38,7 @@ export class Grid {
     initBuild(this);
     plantTrees(this);
     initRoads(this);
+    initVolcano(this);
   }
   inside(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
   // gates: si puede abrir puertas (los aldeanos sí, los animales no).
@@ -44,6 +46,7 @@ export class Grid {
     if (!this.inside(x, y)) return Infinity;
     const i = y * this.w + x;
     if (blocks(this, i, gates)) return Infinity;
+    if (this.lava && this.lava[i] > 0.02) return Infinity;            // lava fundida: nadie la cruza
     const c = COST[this.map.bio[i]];
     if (c === Infinity && this.lakeWet && this.lakeId[i] >= 0 && !this.lakeWet[i]) return 2;   // lecho de lago seco: barro
     return c * ROAD_MUL[this.road[i]];   // por un camino se va más rápido
@@ -52,9 +55,10 @@ export class Grid {
   terrainPassable(x, y) {
     if (!this.inside(x, y)) return false;
     const i = y * this.w + x;
+    if (this.lava && this.lava[i] > 0.02) return false;
     return COST[this.map.bio[i]] !== Infinity || (!!this.lakeWet && this.lakeId[i] >= 0 && !this.lakeWet[i]);
   }
-  grassMax(i) { return GRASS_MAX[this.map.bio[i]]; }
+  grassMax(i) { return this.basalt?.[i] ? GRASS_MAX[this.map.bio[i]] * basaltGrass(this, i) : GRASS_MAX[this.map.bio[i]]; }
   // Casilla transitable al azar cuyo bioma esté en la lista (o cualquiera si no hay lista).
   randomTile(rng, biomes = null, tries = 4000) {
     for (let k = 0; k < tries; k++) {

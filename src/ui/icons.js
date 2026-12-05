@@ -5,6 +5,12 @@ const PAL = {
   u: '#56b0d6', U: '#2a6fb0', n: '#e8d58a', a: '#9aa6c7', p: '#d8b060',
 };
 const ICONS = {
+  volcano: [
+    '...hh..h....', '..h..hh.....', '.....h......', '....kRRk....', '...kSrrSk...', '...kSSSsk...',
+    '..kSSsSssk..', '..kSSSsSsk..', '.kSSsSSSssk.', '.kSSSSsSssk.', 'kSSSSSSSsssk', 'kkkkkkkkkkkk'],
+  erupt: [
+    '.y..o..y..o.', '..o.yy.o.y..', '.o..yoy..o..', '....kyyk....', '...kSoySk...', '...kSoSsk...',
+    '..kSSoSssk..', '..kSoSSsok..', '.kSSoSSsosk.', '.kSoSSSssok.', 'kSoSSSSSsook', 'kkkkkkkkkkkk'],
   move: [
     '..k.........', '..kk........', '..kwk.......', '..kwwk......', '..kwwwk.....', '..kwwwwk....',
     '..kwwwwwk...', '..kwwwkkk...', '..kwkwk.....', '..kk.kwk....', '..k..kwk....', '......kk....'],

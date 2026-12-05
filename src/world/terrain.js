@@ -1,6 +1,7 @@
 import { fbm } from './noise.js';
 import { hash } from '../core/rng.js';
 import { BIOMES, B, FIRST_LAND, biomeAt } from './biomes.js';
+import { placeVolcanoes } from './volcano.js';
 
 export const SIZES = [[96, 72], [160, 120], [240, 180]];
 
@@ -21,6 +22,7 @@ export function generateTerrain({ seed, sea, shape, size }) {
     moist[y * W + x] = fbm(x * fr * 1.3 + 50, y * fr * 1.3, seed + 999, 4);
   }
   const map = { W, H, seed, elev, moist, bio, stats: null };
+  placeVolcanoes(map, sea);                                            // volcanes: raros, en lo alto
   carveLakes(map, sea);
   classify(map, sea);
   return map;

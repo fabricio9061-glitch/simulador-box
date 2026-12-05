@@ -425,6 +425,7 @@ export const VILLAGER_JOBS = {
   Mine: gather('stone'),
   MineIron: gather('iron'),
   MineGold: gather('gold'),
+  MineObsidian: gather('obsidian'),
 
   // Construir un plano: traer el material del almacén si hace falta, entregarlo y levantar la obra.
   Build: {
@@ -1227,6 +1228,48 @@ export const VILLAGER_JOBS = {
         rescueStranded(w, grid);
       }
     },
+  },
+
+  // Volcán: la aldea evacuó. Se van caminando rápido al refugio, lejos del cráter, y esperan ahí (duermen al aire libre)
+  // hasta que el líder dice que se puede volver.
+  Evacuate: {
+    label: 'Evacuando: lejos del volcán',
+    start(ctx, e, job) {
+      const ev = ctx.village?.evac;
+      if (!ev) { job.ok = false; return; }
+      const brain = ctx.w.get(e, 'Brain'), st = ctx.w.get(e, 'Home')?.storage, inv = ctx.w.get(e, 'Inventory');
+      if (brain.packed !== ev.since && st != null && inv && ctx.w.has(st, 'Inventory')) {   // al salir, cada uno se lleva provisiones del almacén
+        brain.packed = ev.since;
+        const store = ctx.w.get(st, 'Inventory'), p = ctx.w.get(e, 'Position'), q = ctx.w.get(st, 'Position');
+        if (Math.hypot(p.x - q.x, p.y - q.y) < 25)
+          for (const f of ['bread', 'wheat', 'berries', 'meat', 'fish', 'egg', 'milk']) {
+            const n = Math.min(countOf(store, f), Math.max(0, Math.floor(inv.cap / 2) - foodIn(inv)));
+            if (n > 0 && take(store, f, n)) put(inv, f, n);
+          }
+      }
+      const t = ctx.grid.nearbyTile(ctx.rng, ev.to[0], ev.to[1], 2) ?? ev.to;
+      job.ok = goTo(ctx, e, t[0], t[1], { maxNodes: 9000 }) || goTo(ctx, e, ev.to[0], ev.to[1], { maxNodes: 9000 });
+      ctx.w.get(e, 'Mover').run = true;
+      job.idle = 0;
+    },
+    step(ctx, e, job) {
+      const { w } = ctx, ev = ctx.village?.evac, brain = w.get(e, 'Brain'), n = w.get(e, 'Needs');
+      if (!ev) return 'DONE';
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      w.get(e, 'Mover').run = false;
+      if (brain.asleep || n.energy < 0.25) {                       // dormir a la intemperie, lejos del peligro
+        brain.asleep = n.energy < 0.95; job.label = brain.asleep ? 'Refugiado: durmiendo al aire libre' : 'Refugiado';
+        return 'RUNNING';
+      }
+      job.label = 'Refugiado: mirando el volcán desde lejos';
+      if (++job.idle % 90 === 0) {                                 // da unos pasos sin alejarse del grupo
+        const t = ctx.grid.nearbyTile(ctx.rng, ev.to[0], ev.to[1], 3);
+        if (t) goTo(ctx, e, t[0], t[1], { maxNodes: 300 });
+      }
+      return 'RUNNING';
+    },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; ctx.w.get(e, 'Mover').run = false; },
   },
 
   Rest: {

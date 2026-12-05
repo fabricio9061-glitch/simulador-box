@@ -7,6 +7,8 @@ export const TOOLS = [
   { id: 'lower', label: 'Hundir',   color: '#2459a0', cat: 'terrain', brush: 'lower' },
   { id: 'wet',   label: 'Bosque',   color: '#3f8a34', cat: 'terrain', brush: 'wet' },
   { id: 'dry',   label: 'Sequía',   color: '#b9c35b', cat: 'terrain', brush: 'dry' },
+  { id: 'volcano', label: 'Volcán', color: '#5a4a44', cat: 'terrain', god: 'volcano' },
+  { id: 'erupt', label: 'Erupción', color: '#ff8c1a', cat: 'terrain', god: 'erupt' },
   { id: 'farm',  label: 'Granja',   color: '#a0703c', cat: 'build', zone: 'farm' },
   { id: 'fence', label: 'Cerca',    color: '#8a5a2b', cat: 'build', build: 1 },
   { id: 'palisade', label: 'Empalizada', color: '#8a5a2b', cat: 'build', build: 11 },
@@ -46,6 +48,7 @@ const art = (t, icons) => icons?.[t.spawn] ?? iconURL(t.id);
 const TIPS = {
   move: 'Mover la cámara y elegir aldeanos, animales o edificios', raise: 'Levanta el terreno: del agua a la playa y de la llanura a la colina',
   lower: 'Hunde el terreno para hacer lagos y mar', wet: 'Más humedad: crecen pasto y bosque', dry: 'Seca el suelo: sabana y desierto',
+  volcano: 'Levanta un volcán dormido donde hagas clic. Despierta solo, cada tantos días', erupt: 'Hace entrar en erupción al volcán más cercano al clic: la lava baja por la ladera',
   farm: 'Marca campos: los aldeanos aran, siembran y cosechan trigo', fence: 'Cerca de madera: encierra al ganado',
   wall: 'Muro de piedra: frena a los lobos', gate: 'Puerta: los aldeanos pasan y los animales no', hut: 'Choza con 2 camas. Sin camas libres no nacen hijos',
   barracks: 'Cuartel: entrena soldados contra lobos y osos', mill: 'Molino: hace pan con trigo', smithy: 'Herrería: hachas, picos y espadas',
