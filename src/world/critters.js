@@ -1087,23 +1087,32 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     list.push(newJaguar(rng, x + 0.5, y + 0.6, { born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 3 }));
     return 'Un yaguareté: de día descansa en una rama y al atardecer sale a cazar monos, ciervos, jabalíes y conejos';
   }
-  if (kind === 'monkey') {                                              // una tropa chica en los árboles más cercanos
-    if (!grid.inside(x, y)) return '';
-    const cs = grid.critterState;
+  if (kind === 'monkey') {                                              // un mono: aparece en el piso y camina hasta los árboles
+    if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) return 'El mono aparece en tierra firme: tocá el suelo, cerca de un bosque';
+    const cs = grid.critterState, mk = list.filter(c => c.k === 'monkey' && !c.gone);
+    let T = null, td = 26;                                              // se une a la tropa más cercana, si hay una
+    for (const q of cs.troops ?? []) { const d = Math.hypot(q.x - x, q.y - y); if (d < td && mk.filter(c => c.troop === q.id).length < 16) { td = d; T = q; } }
     let home = -1, bd = 31;
+    const cx = T ? Math.floor(T.x) : x, cy = T ? Math.floor(T.y) : y;
     for (let dy = -30; dy <= 30; dy++) for (let dx = -30; dx <= 30; dx++) {
-      const tx = x + dx, ty = y + dy, i = ty * grid.w + tx, d = Math.hypot(dx, dy);
+      const tx = cx + dx, ty = cy + dy, i = ty * grid.w + tx, d = Math.hypot(dx, dy);
       if (ty >= 3 && grid.inside(tx, ty) && d < bd && owlTree(grid, i)) { bd = d; home = i; }
     }
     if (home < 0) return 'Los monos viven en los árboles: tocá cerca de un bosque';
-    const id = (cs.troopNext ??= 1); cs.troopNext++;
-    const T = { id, name: ['del Río', 'del Barranco', 'de la Higuera', 'del Claro', 'de las Lianas'][id % 5], x: home % grid.w + 0.5, y: ((home / grid.w) | 0) + 0.5, t: 0, sleep: null };
-    T.hx = T.x; T.hy = T.y; (cs.troops ??= []).push(T);
-    for (let k = 0; k < 5; k++) {
-      const [px, py, pz] = perchOf(grid, home, k % 2 === 1);
-      list.push(newMonkey(rng, id, px + (rng() - 0.5) * 0.6, py, pz * 0.7, { sex: k % 2 ? 'F' : 'M', born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 3 }));
+    let fresh = false;
+    if (!T) {
+      const id = (cs.troopNext ??= 1); cs.troopNext++; fresh = true;
+      T = { id, name: ['del Río', 'del Barranco', 'de la Higuera', 'del Claro', 'de las Lianas'][id % 5], x: home % grid.w + 0.5, y: ((home / grid.w) | 0) + 0.5, t: 0, sleep: null };
+      T.hx = T.x; T.hy = T.y; (cs.troops ??= []).push(T);
     }
-    return `Llegó la Tropa ${T.name}: cinco monos que viven en los árboles y bajan a comer bayas`;
+    const mates = mk.filter(c => c.troop === T.id && !c.young), males = mates.filter(c => c.sex === 'M').length;
+    const sex = mates.length ? (males <= mates.length - males ? 'M' : 'F') : (rng() < 0.5 ? 'M' : 'F');   // equilibra la tropa
+    const m = newMonkey(rng, T.id, x + 0.5, y + 0.6, 0, { sex, born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 3 });
+    m.s = 'walk'; m.goal = home; m.tx = home % grid.w + 0.5; m.ty = ((home / grid.w) | 0) + 0.7; m.tz = 0; m.face = m.tx >= m.x ? 1 : -1;
+    list.push(m);
+    const who = sex === 'F' ? 'Una mona' : 'Un mono';
+    return fresh ? `${who} de la nueva Tropa ${T.name}: camina hasta los árboles. Con más monos (machos y hembras) la tropa crece`
+      : `${who} se une a la Tropa ${T.name}: camina hasta sus árboles`;
   }
   return '';
 }

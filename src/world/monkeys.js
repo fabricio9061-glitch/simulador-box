@@ -113,7 +113,7 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
   if (!T) { o.troop = (cs.troops ??= [])[0]?.id ?? -1; if (o.troop < 0) o.gone = true; return; }
   if (env.night) {                                                       // a dormir todos juntos
     if (T.sleep == null || T.sleep < 0) return;
-    if (o.s === 'walk') { move3(o, o.tx, o.ty, 0, 0.04); return; }      // de viaje: sigue caminando
+    if (o.s === 'walk') { if (move3(o, o.tx, o.ty, 0, 0.04)) { o.s = 'bed'; [o.tx, o.ty, o.tz] = branch(grid, T.sleep, o); } return; }   // de viaje: llega y sube a dormir con la tropa
     if (o.s !== 'sleep') { if (o.s !== 'bed') { o.s = 'bed'; [o.tx, o.ty, o.tz] = branch(grid, T.sleep, o); } if (move3(o, o.tx, o.ty, o.tz, 0.05)) o.s = 'sleep'; }
     return;
   }

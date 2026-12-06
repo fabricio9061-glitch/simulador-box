@@ -106,7 +106,7 @@ const TIPS = {
   turtle: 'Tortugas marinas: viven en el mar; en verano, de noche, las hembras salen a la playa a enterrar sus huevos',
   crab: 'Cangrejos: cavan su cueva en la playa; salen al atardecer y de noche a comer lo que deja el mar',
   jaguar: 'Yaguareté: el gran felino del bosque; vive solo, descansa en las ramas y al atardecer caza monos, ciervos, jabalíes y conejos',
-  monkey: 'Monos: una tropa que vive en los árboles del bosque; comen frutas, bayas e insectos y dan la alarma si ven un cazador',
+  monkey: 'Mono: aparece donde tocás y camina hasta los árboles; se une a la tropa más cercana. Comen frutas, bayas e insectos y dan la alarma si ven un cazador',
   anthill: 'Hormiguero: las hormigas hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican',
 };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
