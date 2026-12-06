@@ -1,3 +1,4 @@
+import { TICKS_PER_DAY } from '../core/time.js';
 // Salud, hambre y energía de las criaturas chicas (patos, ranas, búhos, murciélagos y bichos), para que su ficha
 // muestre barras como la de los animales grandes. Se llevan con lo que cada una está haciendo: come cuando picotea,
 // toma néctar o caza; descansa cuando duerme o está quieta. Si pasa mucha hambre, pierde salud y se muere (todas, hasta las hormigas y las abejas).
@@ -25,6 +26,14 @@ const MODES = {
   monkey: o => [o.s === 'eat', o.s === 'sleep' || o.s === 'tree'],
   jaguar: o => [o.s === 'eat', o.s === 'rest'],
 };
+// Sed: cuántos días aguanta sin tomar agua. Las que viven en el agua o en la orilla la tienen siempre a mano (AQUA);
+// los bichos toman el rocío de la mañana y el jugo de lo que comen; el resto va a buscarla (drinking.js).
+const DRY = { monkey: 1.3, jaguar: 2, anteater: 1.6, owl: 3, eagle: 3, vulture: 3.5, swallow: 1.2, bat: 1, duck: 1, frog: 1, turtle: 2, crab: 2, shark: 9 };
+const AQUA = {
+  duck: o => !o.land || o.s === 'dabble', frog: () => true, crab: () => true, shark: () => true,
+  turtle: o => !(o.young && o.s === 'run'),
+};
+const BUGS = new Set(['bee', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'ant', 'fly']);
 // Cuánto aguanta sin comer (en pasos de 20 ticks) y cuánto le rinde comer.
 const BURN = { owl: 0.0015, bat: 0.004, duck: 0.0022, frog: 0.0012, eagle: 0.0011, vulture: 0.0005, shark: 0.0015, swallow: 0.0015, anteater: 0.0014, crab: 0.0006, turtle: 0.0005, monkey: 0.0011, jaguar: 0.0008 };
 
@@ -37,11 +46,28 @@ function step(o, tick, grid) {
   const [eat, rest] = mode(o), burn = BURN[o.k] ?? 0.005;
   o.vf = Math.max(0, Math.min(1, o.vf + (eat ? (o.k === 'bat' ? 0.012 : 0.03) : -burn)));
   o.ve = Math.max(0, Math.min(1, o.ve + (rest ? 0.012 : -0.004)));
-  o.vh = Math.max(0, Math.min(1, o.vh + (o.vf < 0.1 ? -0.006 : 0.004)));
-  if (o.vh <= 0 && grid && !o.gone) {               // se murió de hambre
-    o.gone = true; o.starved = true;
-    grid.starved = grid.starved ?? {}; grid.starved[o.k] = (grid.starved[o.k] ?? 0) + 1;
+  thirst(o, tick, grid, eat);
+  const dry = (o.vw ?? 1) < 0.03;
+  o.vh = Math.max(0, Math.min(1, o.vh + (o.vf < 0.1 || dry ? -0.006 : 0.004)));
+  if (o.vh <= 0 && grid && !o.gone) {               // se murió de hambre (o de sed)
+    o.gone = true;
+    if (dry && o.vf >= 0.1) { o.dried = true; grid.dried = grid.dried ?? {}; grid.dried[o.k] = (grid.dried[o.k] ?? 0) + 1; }
+    else { o.starved = true; grid.starved = grid.starved ?? {}; grid.starved[o.k] = (grid.starved[o.k] ?? 0) + 1; }
   }
+}
+function thirst(o, tick, grid, eat) {
+  o.vw ??= 1;
+  if (o.young && o.mom) { o.vw = o.mom.vw ?? 1; return; }               // la cría toma con la madre (y la leche)
+  if (o.young && (o.inNest || o.s === 'nest' || o.s === 'roost')) { o.vw = 1; return; }   // a los pichones los padres les traen comida jugosa
+  if (AQUA[o.k]?.(o)) { o.vw = 1; return; }
+  const hour = (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24, rain = grid?.weather === 'rain';
+  if (BUGS.has(o.k)) {                                                   // gotas de rocío al amanecer, néctar y hojas
+    o.vw = Math.max(0, Math.min(1, o.vw + (eat || rain || (hour >= 4.5 && hour < 7.5) ? 0.02 : -STEP / (3 * TICKS_PER_DAY))));
+    return;
+  }
+  if (o.s === 'hib') return;
+  const days = DRY[o.k] ?? 2, sleeping = o.s === 'sleep' || o.s === 'roost' || o.s === 'home';
+  o.vw = Math.max(0, Math.min(1, o.vw - STEP / (days * TICKS_PER_DAY) * (sleeping ? 0.5 : 1) + (rain ? 0.012 : 0)));   // con lluvia toman de los charcos y las hojas
 }
 export function vitalsSystem(grid, tick) {
   if (tick % STEP) return;
@@ -56,7 +82,7 @@ export const fed = (o, n = 0.25) => { o.vf = Math.min(1, (o.vf ?? 0.6) + n); };
 export function vitalsOf(o, tick) {
   if (!MODES[o.k]) return null;
   if (o.vf == null) step(o, tick);                                      // recién salida: arranca con lo suyo
-  const out = [['Salud', o.vh, '#e05d5d'], ['Hambre', o.vf, '#f2c94c'], ['Energía', o.ve, '#5db3e0']];
+  const out = [['Salud', o.vh, '#e05d5d'], ['Hambre', o.vf, '#f2c94c'], ['Energía', o.ve, '#5db3e0'], ['Sed', o.vw ?? 1, '#4aa0e0']];
   if (o.dies) out.push(['Vida', Math.max(0, Math.min(1, (o.dies - tick) / Math.max(1, o.dies - o.vb))), '#8fd45f']);
   return out;
 }
