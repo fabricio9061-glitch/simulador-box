@@ -189,6 +189,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       if (c.young && c.mom) { put(ctx, sprite2('monkey-baby', MONKEY2.baby, face), x, y, S); continue; }
       const s2 = c.young ? S * 0.75 : S;
       if (c.z < 0.25) shadow(ctx, x, gy, 4 * s2, 1.2 * s2, 0.2); else shadow(ctx, x, gy, 3 * s2, s2, 0.08);
+      if (c.climb) { const fr = Math.floor(timeMs / 150 + c.ph * 3) % 2 ? 'climbB' : 'climbA'; put(ctx, sprite2('monkey-' + fr, MONKEY2[fr], face), x - face * 4 * s2, y, s2); continue; }   // abrazado al tronco
       const going = c.s === 'walk' || c.s === 'jump' || c.s === 'flee' || c.s === 'bed' || c.s === 'up' || c.s === 'down';
       if (going) { const fr = Math.floor(timeMs / 120 + c.ph * 3) % 2 ? 'b' : 'a'; put(ctx, sprite2('monkey-' + fr, MONKEY2[fr], face), x, y, s2); }
       else { const bob = c.s === 'eat' && Math.floor(timeMs / 260 + c.ph * 5) % 2 ? s2 : 0; put(ctx, sprite2('monkey-sit', MONKEY2.sit, face), x, y + bob, s2); }

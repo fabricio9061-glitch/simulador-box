@@ -12,6 +12,7 @@ import { fed } from './vitals.js';
 import { B } from './biomes.js';
 import { clamp, perchOf } from './critters.js';
 import { treeAt } from './trees.js';
+import { treeJitter } from './insects.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const TROOP_MAX = 14;
@@ -56,10 +57,44 @@ function treeFar(grid, rng, x, y) {
   return -1;
 }
 // Ir a un árbol: si está cerca, saltando de rama en rama; si está lejos, bajan y van caminando (y después trepan).
+// Por el tronco: para bajar, va por la rama hasta el tronco y baja pegado a él; para subir, camina hasta la base y trepa.
+// o.via: los puntos del camino (x, y, z) antes del destino final (tx, ty, tz). o.climb: está subiendo o bajando por el tronco.
+function trunkAt(grid, i) { const x = i % grid.w, y = (i / grid.w) | 0; return [x + 0.5 + treeJitter(x, y), y + 0.95]; }
+function trunkUnder(grid, o) {                                           // el tronco del árbol donde está el mono
+  const ty = Math.floor(o.y - 0.5); let best = null, bd = 1.2;
+  for (const dy of [0, 1]) for (let dx = -1; dx <= 1; dx++) {
+    const tx = Math.floor(o.x) + dx, y = ty + dy; if (!grid.inside(tx, y) || !grid.tree[y * grid.w + tx]) continue;
+    const t = trunkAt(grid, y * grid.w + tx), d = Math.hypot(t[0] - o.x, t[1] - o.y);
+    if (d < bd) { bd = d; best = t; }
+  }
+  return best;
+}
+function climbDown(grid, o) {
+  const t = o.z > 0.3 ? trunkUnder(grid, o) : null;
+  o.via = t ? [[t[0], t[1], o.z], [t[0], t[1], 0]] : null;
+}
+function climbUp(grid, o, i, bz) {
+  const t = trunkAt(grid, i);
+  o.via = o.z < 0.3 ? [[t[0], t[1] + 0.04, 0], [t[0], t[1], bz]] : null;
+}
+// Avanza por el camino: devuelve true al llegar al destino final.
+function trek(o, v) {
+  o.climb = false;
+  if (o.via?.length) {
+    const [x, y, z] = o.via[0], vertical = Math.hypot(x - o.x, y - o.y) < 0.05 && Math.abs(z - o.z) > 0.05;
+    if (vertical) { o.climb = true; o.climbSide = o.climbSide ?? (o.face ?? 1); }
+    if (move3(o, x, y, z, vertical ? v * 0.6 : v)) o.via.shift();
+    if (vertical) o.face = o.climbSide;
+    return false;
+  }
+  o.climbSide = null;
+  return move3(o, o.tx, o.ty, o.tz, v);
+}
 function goTree(grid, o, t) {
   const [bx, by, bz] = branch(grid, t, o);
-  if (Math.hypot(bx - o.x, by - o.y) < 8) { o.s = 'jump'; o.tx = bx; o.ty = by; o.tz = bz; return; }
-  o.s = 'walk'; o.goal = t; o.tx = bx; o.ty = by + 0.3; o.tz = 0;
+  if (o.z > 0.3 && Math.hypot(bx - o.x, by - o.y) < 8) { o.s = 'jump'; o.via = null; o.tx = bx; o.ty = by; o.tz = bz; return; }   // de rama en rama, por el aire
+  if (o.z < 0.3 && Math.hypot(bx - o.x, by - o.y) < 8) { o.s = 'up'; o.tx = bx; o.ty = by; o.tz = bz; climbUp(grid, o, t, bz); return; }
+  o.s = 'walk'; o.goal = t; climbDown(grid, o); o.tx = bx; o.ty = by + 0.3; o.tz = 0;
 }
 // Una rama del árbol i (cada mono en un lugar un poco distinto).
 function branch(grid, i, o) {
@@ -113,22 +148,22 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
   if (!T) { o.troop = (cs.troops ??= [])[0]?.id ?? -1; if (o.troop < 0) o.gone = true; return; }
   if (env.night) {                                                       // a dormir todos juntos
     if (T.sleep == null || T.sleep < 0) return;
-    if (o.s === 'walk') { if (move3(o, o.tx, o.ty, 0, 0.04)) { o.s = 'bed'; [o.tx, o.ty, o.tz] = branch(grid, T.sleep, o); } return; }   // de viaje: llega y sube a dormir con la tropa
-    if (o.s !== 'sleep') { if (o.s !== 'bed') { o.s = 'bed'; [o.tx, o.ty, o.tz] = branch(grid, T.sleep, o); } if (move3(o, o.tx, o.ty, o.tz, 0.05)) o.s = 'sleep'; }
+    if (o.s === 'walk') { if (trek(o, 0.04)) { o.s = 'bed'; [o.tx, o.ty, o.tz] = branch(grid, T.sleep, o); climbUp(grid, o, T.sleep, o.tz); } return; }   // de viaje: llega y sube a dormir con la tropa
+    if (o.s !== 'sleep') { if (o.s !== 'bed') { o.s = 'bed'; [o.tx, o.ty, o.tz] = branch(grid, T.sleep, o); if (o.z < 0.3) climbUp(grid, o, T.sleep, o.tz); else o.via = null; } if (trek(o, 0.05)) o.s = 'sleep'; }
     return;
   }
-  if (o.s === 'sleep' || o.s === 'bed') { o.s = 'tree'; o.t = Math.floor(rng() * 80); }
+  if (o.s === 'sleep' || o.s === 'bed') { o.s = o.z < 0.3 ? 'forage' : 'tree'; o.t = Math.floor(rng() * 80); o.via = null; o.climb = false; }
   if (o.z > 0.3 && (o.s === 'tree' || o.s === 'eat') && grid.fire?.[Math.floor(o.y - 0.9) * grid.w + Math.floor(o.x)]) { const t = treeFar(grid, rng, o.x, o.y); if (t >= 0) { goTree(grid, o, t); if (o.s === 'walk') o.tz = 0; } }   // ¡se prende fuego su árbol!
-  if (o.s === 'flee') { if (move3(o, o.tx, o.ty, o.tz, 0.07)) { o.s = rng() < EAT_TREE[env.season] ? 'eat' : 'tree'; o.t = 150 + Math.floor(rng() * 150); } return; }   // ya a salvo arriba, siguen comiendo
+  if (o.s === 'flee') { if (trek(o, 0.07)) { o.s = rng() < EAT_TREE[env.season] ? 'eat' : 'tree'; o.t = 150 + Math.floor(rng() * 150); } return; }   // ya a salvo arriba, siguen comiendo
   if (o.s === 'walk') {                                                 // caminando por el suelo hasta un bosque lejos
-    if (!move3(o, o.tx, o.ty, 0, o.z > 0.05 ? 0.05 : 0.04)) return;
+    if (!trek(o, o.z > 0.05 ? 0.05 : 0.04)) return;
     const t = o.goal != null && monkeyTree(grid, o.goal) ? o.goal : treeNear(grid, rng, o.x, o.y, 4);
-    if (t >= 0) { o.s = 'up'; [o.tx, o.ty, o.tz] = branch(grid, t, o); } else { o.goal = treeFar(grid, rng, o.x, o.y); if (o.goal >= 0) goTree(grid, o, o.goal); }
+    if (t >= 0) { o.s = 'up'; [o.tx, o.ty, o.tz] = branch(grid, t, o); climbUp(grid, o, t, o.tz); } else { o.goal = treeFar(grid, rng, o.x, o.y); if (o.goal >= 0) goTree(grid, o, o.goal); }
     return;
   }
   if (o.s === 'jump' || o.s === 'down' || o.s === 'up') {                 // en camino
     const v = o.s === 'down' || o.s === 'up' ? 0.04 : 0.045;
-    if (!move3(o, o.tx, o.ty, o.tz, v)) return;
+    if (!trek(o, v)) return;
     if (o.s === 'down') { o.s = 'forage'; o.t = 120 + Math.floor(rng() * 160); return; }
     o.s = rng() < EAT_TREE[env.season] + ((o.vf ?? 1) < 0.4 ? 0.3 : 0) ? 'eat' : 'tree';   // con hambre buscan hasta la corteza y los brotes o.t = 100 + Math.floor(rng() * 200);
     return;
@@ -141,7 +176,7 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
     }
     if (--o.t <= 0 || Math.hypot(o.x - T.x, o.y - T.y) > 10) {
       let t = treeNear(grid, rng, o.x, o.y, 3);
-      if (t >= 0) { o.s = 'up'; [o.tx, o.ty, o.tz] = branch(grid, t, o); }
+      if (t >= 0) { o.s = 'up'; [o.tx, o.ty, o.tz] = branch(grid, t, o); climbUp(grid, o, t, o.tz); }
       else { t = treeNear(grid, rng, T.x, T.y, 3); if (t < 0) { t = treeFar(grid, rng, o.x, o.y); if (t >= 0) { T.x = t % grid.w + 0.5; T.y = ((t / grid.w) | 0) + 0.5; } } if (t >= 0) goTree(grid, o, t); else o.t = 40; }
     }
     return;
@@ -150,7 +185,7 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
   if (o.s === 'eat' && tick % 20 === 0) fed(o, 0.03);
   if (--o.t > 0) return;
   const starving = (o.vf ?? 1) < 0.4, bush = (env.season <= 2 || starving) && rng() < (starving ? 0.8 : 0.35) ? bushNear(grid, o.x, o.y, starving ? 7 : 4) : -1;
-  if (bush >= 0) { o.s = 'down'; o.tx = bush % grid.w + 0.3 + rng() * 0.4; o.ty = ((bush / grid.w) | 0) + 0.7; o.tz = 0; return; }
+  if (bush >= 0) { o.s = 'down'; climbDown(grid, o); o.tx = bush % grid.w + 0.3 + rng() * 0.4; o.ty = ((bush / grid.w) | 0) + 0.7; o.tz = 0; return; }
   let t = treeNear(grid, rng, T.x, T.y, 3);
   if (t < 0) { t = treeFar(grid, rng, o.x, o.y); if (t >= 0) { T.x = t % grid.w + 0.5; T.y = ((t / grid.w) | 0) + 0.5; T.hx = T.x; T.hy = T.y; } }   // se quemó o talaron su bosque: la tropa se muda
   if (t >= 0) goTree(grid, o, t); else o.t = 60;
@@ -187,7 +222,7 @@ export function monkeyReact(w, grid, rng, list, tick, env, closest) {
     for (const c of list) {
       if (c.k !== 'monkey' || c.gone || c.troop !== T.id || c.mom || Math.hypot(c.x - hit.x, c.y - hit.y) > 14) continue;
       const t = treeNear(grid, rng, c.x - Math.sign(hit.x - c.x) * 2, c.y - Math.sign(hit.y - c.y) * 2, 3);
-      if (t >= 0) { c.s = 'flee'; [c.tx, c.ty, c.tz] = branch(grid, t, c); c.tz = Math.max(c.tz, 1.3); }
+      if (t >= 0) { c.s = 'flee'; [c.tx, c.ty, c.tz] = branch(grid, t, c); c.tz = Math.max(c.tz, 1.3); if (c.z < 0.3) climbUp(grid, c, t, c.tz); else c.via = null; }   // desde el suelo, trepan por el tronco
     }
     say(grid, 'monkalarm' + T.id, tick, 500, hit.x, hit.y - 1.2, '¡Uh-uh-ah-ah! Los monos dan la alarma y suben a los árboles', '#f6e0a0');
   }
