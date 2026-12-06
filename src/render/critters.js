@@ -178,8 +178,8 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       if (dig && Math.floor(timeMs / 120) % 3 === 0) { ctx.fillStyle = '#e07a8a'; ctx.fillRect(Math.round(face > 0 ? x + 14 * S : x - 16 * S), Math.round(y - 3 * S), Math.max(1, Math.round(2 * S)), Math.max(1, Math.round(S * 0.6))); }   // la lengua
     }
     else if (c.k === 'crab') {
-      const s2 = S * (c.young ? 0.5 : 0.75), moving = c.s === 'walk' || c.s === 'home' || c.s === 'chase';
-      shadow(ctx, x, gy, 4.5 * s2, 1.3 * s2, 0.2);
+      const s2 = S * (c.young ? 0.6 : 1), moving = c.s === 'walk' || c.s === 'home' || c.s === 'chase';
+      shadow(ctx, x, gy, 7 * s2, 1.6 * s2, 0.2);
       const fr = moving ? (Math.floor(timeMs / 90 + c.ph * 3) % 2 ? 'b' : 'a') : (c.s === 'pick' && Math.floor(timeMs / 300 + c.ph * 4) % 3 === 0 ? 'b' : 'a');
       put(ctx, sprite2('crab-' + fr, CRAB2[fr]), x, y, s2);
     } else if (c.k === 'turtle') drawTurtle(ctx, c, grid, x, gy, y, S, timeMs);
@@ -193,9 +193,9 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       else { const bob = c.s === 'eat' && Math.floor(timeMs / 260 + c.ph * 5) % 2 ? s2 : 0; put(ctx, sprite2('monkey-sit', MONKEY2.sit, face), x, y + bob, s2); }
     }
     else if (c.k === 'jaguar') {
-      const face = c.face ?? 1, s2 = S * (c.young ? 0.9 : 1.5);
-      if (c.z < 0.25) shadow(ctx, x, gy, 6 * s2, 1.4 * s2, 0.22); else shadow(ctx, x, gy, 4 * s2, s2, 0.08);
-      if (c.young) { put(ctx, sprite2('jaguar-cub', JAGUAR2.cub, face), x, y, s2); continue; }
+      const face = c.face ?? 1, s2 = S;
+      if (c.z < 0.25) shadow(ctx, x, gy, (c.young ? 7 : 12) * s2, 1.8 * s2, 0.22); else shadow(ctx, x, gy, 6 * s2, s2, 0.08);
+      if (c.young) { const fr = c.s === 'walk' && Math.floor(timeMs / 140 + c.ph * 3) % 2 ? 'cubB' : 'cub'; put(ctx, sprite2('jaguar-' + fr, JAGUAR2[fr], face), x, y, s2); continue; }
       if (c.s === 'rest' || c.s === 'eat' || c.s === 'stalk') put(ctx, sprite2('jaguar-rest', JAGUAR2.rest, face), x, y + (c.s === 'eat' && Math.floor(timeMs / 300 + c.ph * 5) % 2 ? s2 : 0), s2);
       else { const fr = Math.floor(timeMs / (c.s === 'pounce' ? 60 : 140) + c.ph * 3) % 2 ? 'b' : 'a'; put(ctx, sprite2('jaguar-' + fr, JAGUAR2[fr], face), x, y, s2); }
     }
@@ -358,17 +358,17 @@ function drawShark(ctx, c, x, y, S, timeMs) {
 // Tortuga marina: en el agua se ve el caparazón (y la cabeza cuando sube a respirar); en la playa se arrastra con las aletas.
 function drawTurtle(ctx, c, grid, x, gy, y, S, timeMs) {
   const face = c.face ?? 1;
-  if (c.young) { shadow(ctx, x, gy, 2.5 * S, 0.8 * S, 0.2); put(ctx, sprite2('turtle-baby', TURTLE2.baby, face), x, y, S * 0.7); return; }
+  if (c.young) { shadow(ctx, x, gy, 4 * S, 0.9 * S, 0.2); const fb = Math.floor(timeMs / 160 + c.ph * 3) % 2 ? 'babyB' : 'baby'; put(ctx, sprite2('turtle-' + fb, TURTLE2[fb], face), x, y, S); return; }
   const i = Math.floor(c.y) * grid.w + Math.floor(c.x), wet = grid.lakeWet?.[i] && grid.lakes?.[grid.lakeId[i]]?.sea;
-  const s2 = S * 1.1;
+  const s2 = S;
   if (wet) {
     ctx.globalAlpha = 0.85;
     const bob = Math.round(Math.sin(timeMs / 500 + c.ph) * 0.6) * s2;
-    put(ctx, sprite2('turtle-a', TURTLE2.a, face), x, y + 2 * s2 + bob, s2, 2);   // las aletas quedan bajo el agua
+    put(ctx, sprite2('turtle-a', TURTLE2.a, face), x, y + 3 * s2 + bob, s2, 4);   // las aletas quedan bajo el agua
     ctx.globalAlpha = 1;
     return;
   }
-  shadow(ctx, x, gy, 9 * s2, 1.8 * s2, 0.22);
+  shadow(ctx, x, gy, 12 * s2, 1.8 * s2, 0.22);
   const moving = c.s === 'crawl' || c.s === 'back' || c.s === 'out';
   const fr = moving ? (Math.floor(timeMs / 420 + c.ph) % 2 ? 'b' : 'a') : c.s === 'dig' ? (Math.floor(timeMs / 250) % 2 ? 'b' : 'a') : 'a';
   put(ctx, sprite2('turtle-' + fr, TURTLE2[fr], face), x, y, s2);

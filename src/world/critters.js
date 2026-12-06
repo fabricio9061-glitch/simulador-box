@@ -1058,11 +1058,14 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     if (!bt.length) return 'Los cangrejos viven en las playas junto al mar: en este mapa no hay playa';
     let best = -1, bd = Infinity;
     for (const i of bt) { const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y); if (d < bd) { bd = d; best = i; } }
+    const land = bd >= 1.5 && grid.inside(x, y) && grid.terrainPassable(x, y);   // en tierra: aparecen ahí y caminan hasta la playa
     for (let k = 0; k < 4; k++) {
       const j = bt.filter(i => Math.hypot(i % grid.w - best % grid.w, ((i / grid.w) | 0) - ((best / grid.w) | 0)) < 4);
-      list.push(newCrab(grid, j[Math.floor(rng() * j.length)] ?? best, rng, { s: 'pick', t: 30, sex: k % 2 ? 'F' : 'M', born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 }));
+      const c = newCrab(grid, j[Math.floor(rng() * j.length)] ?? best, rng, { s: 'pick', t: 30, sex: k % 2 ? 'F' : 'M', born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 });
+      if (land) { c.x = x + 0.2 + rng() * 0.6; c.y = y + 0.3 + rng() * 0.6; c.s = 'home'; c.v = 0.05; }
+      list.push(c);
     }
-    return bd < 3 ? 'Cuatro cangrejos cavaron sus cuevas en la playa: salen al atardecer y de noche' : 'Cuatro cangrejos en la playa más cercana: salen al atardecer y de noche';
+    return land ? 'Cuatro cangrejos: caminan de costado hasta la playa más cercana para cavar sus cuevas en la arena' : 'Cuatro cangrejos cavaron sus cuevas en la playa: salen al atardecer y de noche';
   }
   if (kind === 'turtle') {
     const sea = grid.lakes?.find(L => L.sea);
@@ -1070,7 +1073,13 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     const set = coastOf(grid, sea).set; let at = -1;
     for (let r = 0; r <= 40 && at < 0; r++) for (let dy = -r; dy <= r && at < 0; dy++) for (let dx = -r; dx <= r; dx++) { const i = tileI(grid, x + dx + 0.5, y + dy + 0.5); if (set.has(i)) { at = i; break; } }
     if (at < 0) return 'Las tortugas marinas nadan en el mar, cerca de la costa';
-    for (const sex of ['F', 'M']) list.push(newTurtle(grid, at % grid.w + 0.5 + (sex === 'M' ? 0.8 : 0), ((at / grid.w) | 0) + 0.5, sex, rng, { born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 6, lastNest: -9 }));
+    const land = grid.inside(x, y) && grid.terrainPassable(x, y);       // en tierra: aparecen ahí y se arrastran hasta el mar
+    for (const sex of ['F', 'M']) {
+      const t = newTurtle(grid, at % grid.w + 0.5 + (sex === 'M' ? 0.8 : 0), ((at / grid.w) | 0) + 0.5, sex, rng, { born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 6, lastNest: -9 });
+      if (land) { t.tx = t.x; t.ty = t.y; t.x = x + 0.5 + (sex === 'M' ? 0.9 : 0); t.y = y + 0.6; t.face = t.tx >= t.x ? 1 : -1; t.s = 'back'; t.v = 0.012; }
+      list.push(t);
+    }
+    if (land) return 'Una pareja de tortugas marinas: se arrastran hasta el mar. En verano, de noche, la hembra vuelve a la playa a poner sus huevos';
     return beachOf(grid).tiles.length ? 'Una pareja de tortugas marinas: en verano, de noche, la hembra sale a la playa a poner sus huevos' : 'Una pareja de tortugas marinas... pero no hay playa de arena donde poner los huevos';
   }
   if (kind === 'jaguar') {

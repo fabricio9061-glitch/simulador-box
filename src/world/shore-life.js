@@ -91,6 +91,15 @@ function crabTarget(grid, rng, o) {
   if (i < 0) { o.tx = hx + 0.5; o.ty = hy + 0.6; return; }
   const [x, y] = tileXY(grid, i); o.tx = x + 0.2 + rng() * 0.6; o.ty = y + 0.3 + rng() * 0.6;
 }
+// El cangrejo camina por la arena y no cruza el agua: si el próximo paso cae al agua, no lo da ('wall').
+function crabMove(grid, c, tx, ty, v) {
+  const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
+  if (d > v) {
+    const nx = c.x + dx / d * v, ny = c.y + dy / d * v;
+    if (!grid.terrainPassable(Math.floor(nx), Math.floor(ny)) && grid.terrainPassable(Math.floor(c.x), Math.floor(c.y))) return 'wall';
+  }
+  return move(c, tx, ty, v);
+}
 export function crabStep(w, grid, rng, o, tick, env) {
   const b = beachOf(grid);
   if (!b.set.has(o.home)) {                                              // le taparon la cueva (o el mar se la llevó): cava otra
@@ -102,12 +111,14 @@ export function crabStep(w, grid, rng, o, tick, env) {
   const [hx0, hy0] = tileXY(grid, o.home), hx = hx0 + 0.5, hy = hy0 + 0.6;
   if (env.season === 3) {                                                // invierno: enterrado en su cueva
     if (o.s === 'hib') return;
-    if (o.s === 'hole' || move(o, hx, hy, 0.04)) { o.s = 'hib'; o.x = hx; o.y = hy; }
+    const r = o.s === 'hole' || crabMove(grid, o, hx, hy, 0.04);
+    if (r === 'wall') { const i = beachNear(grid, rng, o.x, o.y, 4); if (i >= 0) o.home = i; }
+    else if (r) { o.s = 'hib'; o.x = hx; o.y = hy; }
     return;
   }
   if (o.s === 'hib') { o.s = 'hole'; o.t = 60 + Math.floor(rng() * 200); }
   if (o.s === 'hole') { if (crabActive(env) && --o.t <= 0) { o.s = 'pick'; o.t = 40; } return; }
-  if (o.s === 'home') { if (move(o, hx, hy, o.v ?? 0.035)) { o.s = 'hole'; o.v = null; o.t = 120 + Math.floor(rng() * 300); } return; }
+  if (o.s === 'home') { const r = crabMove(grid, o, hx, hy, o.v ?? 0.035); if (r === 'wall') { const i = beachNear(grid, rng, o.x, o.y, 4); if (i >= 0) o.home = i; return; } if (r) { o.s = 'hole'; o.v = null; o.t = 120 + Math.floor(rng() * 300); } return; }
   if (!crabActive(env)) { o.s = 'home'; return; }
   if (o.s === 'eat') {                                                   // comiendo carroña
     if (--o.t > 0) return;
@@ -117,7 +128,9 @@ export function crabStep(w, grid, rng, o, tick, env) {
   if (o.s === 'chase') {                                                 // tras una tortuguita
     const h = o.prey;
     if (!h || h.gone || h.s !== 'run') { o.prey = null; o.s = 'walk'; crabTarget(grid, rng, o); return; }
-    if (move(o, h.x, h.y, 0.032)) {
+    const r = crabMove(grid, o, h.x, h.y, 0.032);
+    if (r === 'wall') { o.prey = null; o.s = 'walk'; crabTarget(grid, rng, o); }
+    else if (r) {
       if (rng() < 0.55) { hatchlingLost(grid, h); fed(o, 0.6); say(grid, 'crabhatch', tick, 600, o.x, o.y - 0.6, 'Un cangrejo atrapó una tortuguita', '#f4d8b0'); }
       o.prey = null; o.s = 'pick'; o.t = 80;
     } else if (--o.t <= 0) { o.prey = null; o.s = 'walk'; crabTarget(grid, rng, o); }
@@ -132,7 +145,9 @@ export function crabStep(w, grid, rng, o, tick, env) {
     }
   }
   if (o.s === 'pick') { if (--o.t <= 0) { fed(o, 0.08); o.s = 'walk'; crabTarget(grid, rng, o); } return; }
-  if (move(o, o.tx, o.ty, 0.028)) {
+  const r = crabMove(grid, o, o.tx, o.ty, 0.028);
+  if (r === 'wall') { o.toMeal = false; crabTarget(grid, rng, o); return; }
+  if (r) {
     if (o.toMeal && o.meal != null) { o.toMeal = false; o.s = 'eat'; o.t = 120 + Math.floor(rng() * 120); return; }
     o.toMeal = false; o.s = 'pick'; o.t = 40 + Math.floor(rng() * 140);   // escarba la arena mojada buscando restos
   }
@@ -203,7 +218,7 @@ export function turtleStep(w, grid, rng, o, tick, env) {
         const p = seaNear(grid, o.x, o.y, 8); o.s = 'back'; o.tx = p?.[0] ?? o.x; o.ty = p?.[1] ?? o.y + 2;
       }
       return;
-    case 'back': if (move(o, o.tx, o.ty, 0.006)) { o.s = 'swim'; o.t = 0; burst(o.x, o.y, 'splash'); } return;
+    case 'back': if (move(o, o.tx, o.ty, o.v ?? 0.006)) { o.s = 'swim'; o.v = null; o.t = 0; burst(o.x, o.y, 'splash'); } return;
     default: o.s = 'swim';
   }
 }
