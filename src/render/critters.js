@@ -17,6 +17,7 @@ const PAL = {
   q: '#7a5a3a', B: '#4e3826', L: '#e6d0a8', l: '#9a7a54', Q: '#f0c020', t: '#3a3020',
   a: '#2a2030', A: '#4a3a4a',
   v: '#d0dce4', V: '#8a9aa8',
+  J: '#7e6e5c', j: '#a89a86', K: '#1e1a18', M: '#ece6da', N: '#4a3e34',
   E: '#5a3a1e', d: '#7a5230', x: '#f4f1ea', X: '#e8b23a', z: '#1e2a44', Z: '#c8503a', g: '#5f6a78', I: '#8a96a4', i: '#dfe6ec',
 };
 // Pato macho (ánade real): cabeza verde, collar blanco, pecho castaño, cuerpo gris, espejo azul en el ala.
@@ -57,6 +58,15 @@ const EAGLE = {
   perch: ['..xxx..', '.xxkxX.', '..xxx..', '.EEEEE.', 'EEdEEdE', 'EEEdEEE', '.EEEEE.', '..E.E..', '..X.X..'],
   soar: ['E.E...........E.E', '.EEE....x....EEE.', '..EEEEExkXEEEEE..', '....EEEEEEEEE....', '.......EdE.......', '......EE.EE......'],
   flap: ['......xkX......', '...EEEEEEEEE...', '.EEEEEdEdEEEEE.', 'EE.....E.....EE', '.......E.......'],
+};
+// Oso hormiguero: gris pardo con la banda negra y blanca en diagonal, cola de plumero y el hocico largo como un tubo.
+const ANTEATER = {
+  body: ['jj.......................', 'jJj......................', 'jJJj.....jjjjjj..........', '.jJJjjjjjJJJJJJjj........', '..jJJJJJJJJMMKKJJjj......',
+    '..JJJJJJJJMKKKJJJJJJk....', '...JJJJJJJKKJJJJJJJJJjjjk', '....JJJJJJJJJJJJJJJ......'],
+  a: ['....NN..N.......NN..N....', '....N...N........N..N....'],
+  b: ['.....NN.N......N.NN.....', '.....N...N.....N...N.....'],
+  dig: ['....NN..N.......NN.NN....', '....N...N........N..N....'],
+  sleep: ['...jjjjj...', '.jjJJJJJjj.', 'jJJJJMKKJJj', 'JJJJJJKKJJJ', 'JJJJJJJJJJk', '.NJJJJJJJN.'],
 };
 // Golondrina: azul oscuro con la garganta roja y la cola en tijera.
 const SWALLOW = {
@@ -115,6 +125,15 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       shadow(ctx, x, gy, 2 * S, 0.7 * S, 0.1);
       put(ctx, sprite('swallow-' + fr, SWALLOW[fr], c.face ?? 1), x, y, S * 0.9);
     } else if (c.k === 'shark') drawShark(ctx, c, x, y, S, timeMs);
+    else if (c.k === 'anteater') {
+      const face = c.face ?? 1;
+      shadow(ctx, x, gy, 7 * S, 1.6 * S, 0.22);
+      if (c.s === 'sleep') { put(ctx, sprite('anteater-sleep', ANTEATER.sleep, face), x, y, S); continue; }
+      const legs = c.s === 'dig' ? (Math.floor(timeMs / 140 + c.ph) % 2 ? ANTEATER.dig : ANTEATER.a) : Math.floor(timeMs / 180 + c.ph) % 2 ? ANTEATER.a : ANTEATER.b;
+      const rows = [...ANTEATER.body, ...legs].map(r => r.padEnd(25, '.'));
+      put(ctx, sprite('anteater-' + (legs === ANTEATER.a ? 'a' : legs === ANTEATER.b ? 'b' : 'd'), rows, face), x, y, S);
+      if (c.s === 'dig' && Math.floor(timeMs / 120) % 3 === 0) { ctx.fillStyle = '#e07a8a'; ctx.fillRect(Math.round(x + face * 12.5 * S), Math.round(y - 3 * S), Math.max(1, Math.round(2 * S * face)), Math.max(1, Math.round(S * 0.6))); }   // la lengua
+    }
     else if (c.k === 'bat') {
       shadow(ctx, x, gy, 3 * S, S, 0.12);
       put(ctx, sprite('bat-' + (Math.floor(timeMs / 70 + c.ph * 3) % 2 ? 'up' : 'down'), BAT[Math.floor(timeMs / 70 + c.ph * 3) % 2 ? 'up' : 'down']), x, y, S * 1.1);

@@ -134,6 +134,12 @@ const ICONS = {
   owl: [
     '............', '..k......k..', '..kbk..kbk..', '..kbbbbbbk..', '.kbwwbbwwbk.', '.kbwkybwkbk.',
     '.kbbbyybbbk.', '.kbnbbbbnbk.', '.kbbnbbnbbk.', '..kbbbbbbk..', '...kykkyk...', '............'],
+  anteater: [
+    '............', '............', 'kk..........', 'khk..kkkk...', 'khhkkssssk..', 'kshksskwsskk',
+    '.ksskwksssSk', '..ksssssssk.', '...ksk.ksk..', '...kk...kk..', '............', '............'],
+  burrow: [
+    '............', '............', '............', '....kkkk....', '...kBBBBk...', '..kBdkkdBk..', '.kBdkkkkdBk.',
+    '.kbkkkkkkbk.', 'kbbkkkkkkbbk', 'kbbbbbbbbbbk', '.kkkkkkkkkk.', '............'],
   eagle: [
     '............', '....kkk.....', '...kwwwk....', '..kwkwwYk...', '..kwwwwkY...', '.kbbwwwbk...',
     'kbbbbbbbbk..', 'kbdbbbbdbbk.', '.kbbdbbbbk..', '..kbbbbbk...', '...kYkYk....', '............'],

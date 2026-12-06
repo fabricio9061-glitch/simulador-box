@@ -4,6 +4,7 @@
 // de flor en flor; las moscas zumban sobre los cadáveres (que se pudren antes) y el ganado; los saltamontes comen pasto,
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades): no se guardan, se rehacen solos. Flores y panales sí se guardan.
+import { nibbleCrop } from './farm.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { hash } from '../core/rng.js';
 import { valueNoise } from './noise.js';
@@ -398,11 +399,23 @@ export function bugToPeck(grid, x, y, r) {
 }
 // Salto a una casilla con pasto cercana; si escapa de alguien, salta lejos de él.
 function hop(grid, rng, b, from) {
+  if (!from && b.k === 'hopper' && grid.farm && rng() < 0.5) {         // si hay trigo cerca, va para ahí
+    const x0 = Math.floor(b.x), y0 = Math.floor(b.y);
+    for (let k = 0; k < 6; k++) {
+      const x = x0 + Math.round((rng() - 0.5) * 4), y = y0 + Math.round((rng() - 0.5) * 4), j = y * grid.w + x;
+      if (!grid.inside(x, y) || (grid.farm[j] !== FARM.SOWN && grid.farm[j] !== FARM.RIPE)) continue;
+      const tx = x + 0.2 + rng() * 0.6, ty = y + 0.3 + rng() * 0.5, r = Math.hypot(tx - b.x, ty - b.y);
+      b.s = 'hop'; b.p = 0; b.fx = b.x; b.fy = b.y; b.tx = tx; b.ty = ty; b.dur = 6 + Math.floor(r * 3); b.hz = 0.25 + r * 0.15; b.face = Math.sign(tx - b.x) || 1;
+      return;
+    }
+  }
   for (let k = 0; k < 6; k++) {
     let a = rng() * 6.283;
     if (from) a = Math.atan2(b.y - from.y, b.x - from.x) + (rng() - 0.5) * 1.4;
     const r = (from ? 1.4 : 0.6) + rng() * (from ? 1.2 : 1.2), tx = b.x + Math.cos(a) * r, ty = b.y + Math.sin(a) * r;
-    if (!grid.inside(Math.floor(tx), Math.floor(ty)) || !grassy(grid, Math.floor(ty) * grid.w + Math.floor(tx))) continue;
+    if (!grid.inside(Math.floor(tx), Math.floor(ty))) continue;
+    const j = Math.floor(ty) * grid.w + Math.floor(tx), crop = grid.farm?.[j] === FARM.SOWN || grid.farm?.[j] === FARM.RIPE;
+    if (!grassy(grid, j) && !(crop && b.k === 'hopper')) continue;     // el saltamontes también se mete en los sembrados
     b.s = 'hop'; b.p = 0; b.fx = b.x; b.fy = b.y; b.tx = tx; b.ty = ty; b.dur = 6 + Math.floor(r * 3); b.hz = 0.25 + r * 0.15; b.face = Math.sign(tx - b.x) || 1;
     return;
   }
@@ -448,6 +461,10 @@ export function insectSystem(w, grid, rng, tick) {
     keepCaterpillars(grid, rng, bugs, tick, season);
     keepFlies(w, grid, rng, bugs, tick, flyTime);
     keepAnts(w, grid, rng, bugs, tick, season !== 3 && !wet && hour >= 6 && hour < 21);
+  }
+  if (tick % 20 === 7 && grid.farm) for (const b of bugs) {                    // saltamontes y orugas se comen los cultivos
+    if (b.gone || (b.k !== 'hopper' && b.k !== 'caterpillar') || b.s === 'hop') continue;
+    nibbleCrop(grid, Math.floor(b.y) * grid.w + Math.floor(b.x), b.k === 'hopper' ? 0.01 : 0.008);
   }
   if (tick % TICKS_PER_DAY === 2) news = colonyDay(grid, rng, tick, season) ?? news;
   if (tick % TICKS_PER_DAY === 3) news = antDay(grid, rng, tick, season) ?? news;
@@ -668,7 +685,7 @@ function reactions(w, grid, rng, bugs, tick) {
     for (const e of near.get((b.y | 0) * grid.w + (b.x | 0)) ?? []) {
       if (w.get(e, 'Species').id !== 'chicken' || w.get(e, 'Brain')?.asleep || rng() > 0.3) continue;
       const p = w.get(e, 'Position');
-      if (Math.hypot(p.x - b.x, p.y - b.y) < 0.6) { b.gone = true; const n = w.get(e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.01); break; }
+      if (Math.hypot(p.x - b.x, p.y - b.y) < 0.6) { b.gone = true; if (b.a) antEaten(b.a, 0.12); const n = w.get(e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.01); break; }
     }
   }
 }
@@ -841,6 +858,13 @@ function keepAnts(w, grid, rng, bugs, tick, active) {
     if (a.alarm > tick && !bugs.some(b => b.a === a && b.s === 'swarm')) for (let k = 0; k < 10; k++) { const [mx, my] = mound(a); bugs.push({ k: 'ant', s: 'swarm', a, x: mx, y: my, z: 0, t: 0 }); }
   }
   for (const b of bugs) if (b.k === 'ant' && b.s === 'walk' && !b.a.target && b.p <= 0) b.gone = true;   // las que llegaron al nido entran
+}
+// Se comieron hormigas de este hormiguero (gallinas, el oso hormiguero): si no queda ninguna, el hormiguero se muere.
+export function antEaten(a, n) {
+  if (a.dead) return true;
+  a.ants -= n;
+  if (a.ants <= 0) { a.ants = 0; a.dead = true; a.eaten = true; return true; }
+  return false;
 }
 // Una vez por día: comen de lo guardado, crecen, mueren de hambre, y en verano sale el vuelo nupcial.
 function antDay(grid, rng, tick, season) {

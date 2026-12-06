@@ -37,6 +37,18 @@ export function farmWork(grid, i) {
   }
 }
 
+// Plagas: ratones, conejos, gallinas sueltas, saltamontes y orugas comen del campo. El daño se acumula por casilla;
+// cuando llega a 1, esa casilla se perdió (queda arada, hay que volver a sembrar). Devuelve true si se perdió.
+export function nibbleCrop(grid, i, amt) {
+  const f = grid.farm[i];
+  if (f !== FARM.SOWN && f !== FARM.RIPE) return false;
+  const m = grid.cropHurt ??= new Map(), v = (m.get(i) ?? 0) + amt;
+  if (f === FARM.SOWN) grid.growth[i] = Math.max(0, grid.growth[i] - amt * 0.3);   // los brotes mordidos se atrasan
+  if (v >= 1) { m.delete(i); grid.farm[i] = FARM.TILLED; grid.growth[i] = 0; grid.cropLost = (grid.cropLost ?? 0) + 1; return true; }
+  m.set(i, v);
+  return false;
+}
+export const cropHurt = (grid, i) => grid.cropHurt?.get(i) ?? 0;
 // Crecimiento diario de los cultivos y pérdida de los que nadie cosecha.
 export function farmSystem(grid, tick) {
   if (tick % 20) return;
@@ -46,6 +58,7 @@ export function farmSystem(grid, tick) {
     if (!grid.passable(i % grid.w, (i / grid.w) | 0)) {             // quedó bajo el agua al pintar
       grid.farm[i] = FARM.NONE; grid.farmList.splice(k, 1); continue;
     }
+    if (grid.cropHurt?.has(i) && grid.farm[i] !== FARM.SOWN && grid.farm[i] !== FARM.RIPE) grid.cropHurt.delete(i);   // cosechado o perdido: arranca de cero
     if (grid.farm[i] === FARM.SOWN) {
       grid.growth[i] += step * (GROW_SPEED[grid.map.bio[i]] ?? 1) * ashMul(grid, i);   // ceniza: casi no crece; después, tierra fértil
       if (grid.growth[i] >= 1) { grid.farm[i] = FARM.RIPE; grid.growth[i] = 0; }

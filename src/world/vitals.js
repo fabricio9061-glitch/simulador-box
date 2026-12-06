@@ -1,6 +1,6 @@
 // Salud, hambre y energía de las criaturas chicas (patos, ranas, búhos, murciélagos y bichos), para que su ficha
 // muestre barras como la de los animales grandes. Se llevan con lo que cada una está haciendo: come cuando picotea,
-// toma néctar o caza; descansa cuando duerme o está quieta. Si pasa mucha hambre, se le nota en la salud.
+// toma néctar o caza; descansa cuando duerme o está quieta. Si pasa mucha hambre, pierde salud y se muere (todas, hasta las hormigas y las abejas).
 const STEP = 20;
 // [come, descansa] según el estado de cada criatura.
 const MODES = {
@@ -8,21 +8,20 @@ const MODES = {
   frog: o => [false, o.s === 'sit' || o.s === 'under'],
   owl: o => [o.s === 'eat', o.s === 'roost' || o.s === 'perch'],
   bat: o => [o.s === 'out', false],
-  bee: o => [o.s === 'sip' || o.s === 'in', o.s === 'in'],
+  bee: o => [o.s === 'sip' || (o.hv?.honey ?? 0) >= 1, o.s === 'in'],          // comen de la miel del panal mientras haya
   butterfly: o => [o.s === 'sit', o.s === 'sit'],
   hopper: o => [o.s === 'sit', o.s === 'sit'],
   cricket: o => [o.s === 'sit', o.s === 'sit'],
   caterpillar: () => [true, true],
-  ant: o => [!!o.carry, false],
+  ant: o => [!!o.carry || (o.a?.food ?? 0) > 0.3, o.s === 'walk' && !o.carry && (o.p ?? 1) < 0.05],   // comen de lo que guarda el hormiguero
   fly: o => [!!o.carcass, false],
   eagle: o => [o.s === 'eat', o.s === 'nest'],
   swallow: () => [false, false],
   shark: o => [false, o.s === 'swim'],
+  anteater: o => [false, o.s === 'sleep'],
 };
 // Cuánto aguanta sin comer (en pasos de 20 ticks) y cuánto le rinde comer.
-const BURN = { owl: 0.002, bat: 0.004, duck: 0.0022, frog: 0.0016, eagle: 0.0011, shark: 0.0015, swallow: 0.003 };
-// Las que se mueren si pasan demasiada hambre (los bichos chicos viven poco igual).
-const STARVE = new Set(['duck', 'frog', 'owl', 'bat', 'eagle', 'swallow', 'shark', 'butterfly', 'hopper', 'cricket']);
+const BURN = { owl: 0.002, bat: 0.004, duck: 0.0022, frog: 0.0016, eagle: 0.0011, shark: 0.0015, swallow: 0.003, anteater: 0.0025 };
 
 function step(o, tick, grid) {
   const mode = MODES[o.k];
@@ -32,10 +31,10 @@ function step(o, tick, grid) {
   o.vf = Math.max(0, Math.min(1, o.vf + (eat ? (o.k === 'bat' ? 0.012 : 0.03) : -burn)));
   o.ve = Math.max(0, Math.min(1, o.ve + (rest ? 0.012 : -0.004)));
   o.vh = Math.max(0, Math.min(1, o.vh + (o.vf < 0.1 ? -0.006 : 0.004)));
-  if (o.vh <= 0 && grid && STARVE.has(o.k) && !o.gone) {               // se murió de hambre
+  if (o.vh <= 0 && grid && !o.gone) {               // se murió de hambre
     o.gone = true; o.starved = true;
     grid.starved = grid.starved ?? {}; grid.starved[o.k] = (grid.starved[o.k] ?? 0) + 1;
-  } else if (o.vh <= 0) o.vh = 0.02;
+  }
 }
 export function vitalsSystem(grid, tick) {
   if (tick % STEP) return;
