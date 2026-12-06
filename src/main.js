@@ -1029,7 +1029,7 @@ function fishCard(f) {
   const L = f.L, sea = !!L.sea, cs = grid.critterState, hour = (clock.tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
   const [name, eats] = (sea ? SEA_FISH_KINDS : LAKE_FISH)[Math.floor(hash(f.tx, f.ty, sea ? 64 : L.id + 65) * 3)];
   const sex = hash(f.tx + f.k, f.ty, 66) < 0.5 ? 'Macho' : 'Hembra', season = grid.season ?? 0;
-  const act = hour < 5 || hour > 21 ? 'Quieto cerca del fondo: de noche descansa' : (hour < 8 || hour > 17) ? 'Comiendo: al amanecer y al atardecer comen más, cerca de la superficie' : f.n > 1 ? 'Nada con su cardumen' : 'Nada despacio entre las plantas del fondo';
+  const act = f.jump ? 'Saltó fuera del agua: a la mañana temprano y al atardecer saltan para atrapar bichos que vuelan bajo' : hour < 5 || hour > 21 ? 'Quieto cerca del fondo: de noche descansa' : (hour < 8 || hour > 17) ? 'Comiendo: al amanecer y al atardecer comen más, cerca de la superficie' : f.n > 1 ? 'Nada con su cardumen' : 'Nada despacio entre las plantas del fondo';
   if (sea) {
     const pct = Math.round((cs?.seaFish ?? 0.85) * 100);
     return withBars({ img: iconHD('fish') ?? iconURL('fish') ?? null, title: `${name} (pez de mar)`, sub: `${sex} · cerca de la costa`, act,
@@ -1058,6 +1058,7 @@ function thingCard(t) {
     const s = `${sx === 'M' ? 'Macho' : 'Hembra'}${kid != null ? ` · ${o.young ? kid : 'adulto'}` : ''}${age != null && kid != null ? ` · ${age} ${age === 1 ? 'día' : 'días'}` : ''}`;
     c.sub = c.sub ? `${s} · ${c.sub}` : s; return c;
   };
+  if (t.k === 'critter' && o.k === 'fish' && grid.lakes?.[o.L]) return fishCard({ L: grid.lakes[o.L], tx: Math.floor(o.x), ty: Math.floor(o.y), k: 0, n: 1, jump: true });   // el que salta es uno de los peces del lago (o del mar)
   if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) return withSex(withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick)), o.sex, o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' ? 'pichón' : o.k === 'frog' ? 'ranita' : 'cría');
   if (t.k === 'bug' && !o.gone && grid.bugs?.includes(o)) return withSex(withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick)), o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null));
   if (t.k === 'critter') return o.gone || !grid.critters?.includes(o) ? null : withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick));
@@ -1300,7 +1301,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 111;
+export const VERSION = 112;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
