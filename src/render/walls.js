@@ -112,65 +112,81 @@ function palisade(mask, v, tower) {
   });
 }
 
-// ---- muralla: revoque crema sobre zócalo de piedra, techito de tejas rojas y torres con techo cónico ----
-const PL = ['#efe2c4', '#e8d9b8', '#f4ead2'], TILE_R = ['#ea8a3c', '#d9733a'], TILE_D = '#a4521f', BASE = ['#9ea3ad', '#8c919b', '#aeb3bc'];
+// ---- muralla de piedra: bloques con luz y sombra, camino de ronda arriba con almenas, torres y portón ----
+const ST = ['#a9a59b', '#9c988e', '#b5b1a7', '#8f8b81'], MORT = '#6a665e', TOP = ['#c3bfb4', '#b6b2a7'], FACE_D = '#5e5a53';
+const hexLight = (c, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * (1 + k)))).toString(16).padStart(2, '0')).join('');
+function stones(R, x0, y0, x1, y1, v, dark = 0) {             // bloques de 5x3 trabados, con canto de luz arriba y sombra al costado
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const row = Math.floor((y + 30) / 3), yy = (y + 30) % 3, sh = row % 2 ? 2 : 0, col = Math.floor((x + 10 + sh) / 5), xx = (x + 10 + sh) % 5;
+    if (yy === 2 || xx === 4) { R(x, y, 1, 1, MORT); continue; }
+    let c = ST[Math.floor(nz(col + v * 7, row, 77) * 4)];
+    if (yy === 0) c = hexLight(c, 0.1); else if (xx === 3) c = hexLight(c, -0.08);
+    if (dark) c = hexLight(c, -dark);
+    R(x, y, 1, 1, c);
+  }
+}
+function merlons(R, x0, x1, y) {                                // almenas: dientes de 3 con hueco de 2
+  for (let x = x0; x < x1; x++) {
+    const k = ((x % 5) + 5) % 5;
+    if (k > 2) continue;
+    R(x, y - 3, 1, 3, k === 0 ? TOP[0] : k === 2 ? '#8a867c' : TOP[1]);
+    R(x, y - 4, 1, 1, INK);
+    if (k === 0 && x > x0) R(x - 1, y - 3, 1, 3, INK);
+    if (k === 2 && x < x1 - 1) R(x + 1, y - 3, 1, 3, INK);
+  }
+}
 function wall(mask, v, tower) {
-  return art(`W|${mask}|${v}|${tower ? 1 : 0}`, R => {
+  return art(`W2|${mask}|${v}|${tower ? 1 : 0}`, R => {
     const n = mask & 1, e = mask & 2, s = mask & 4, w = mask & 8, g = 13, horiz = w || e || !(n || s);
-    const plaster = (x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) R(x, y, 1, 1, PL[nz(x + v * 16, y, 73) < 0.12 ? 1 : nz(x, y + v, 74) < 0.06 ? 2 : 0]); };
-    const base = (x0, x1, y0) => { for (let y = y0; y < g; y++) for (let x = x0; x < x1; x++) { const row = y - y0, jx = (x + (row % 2) * 2) % 5 === 0; R(x, y, 1, 1, jx || row === 2 ? '#7c818a' : BASE[nz(x, y, 75) < 0.3 ? 1 : 0]); } };
-    if (n || s) {                                                       // tramo norte-sur: desde arriba se ve el techo
-      const y0 = n ? -18 : -9, y1 = s ? 18 : 6;
+    if (n || s) {                                                       // tramo norte-sur: desde arriba, el camino de ronda
+      const y0 = n ? -18 : -10, y1 = s ? 18 : 5;
       R(2, y0, 1, y1 - y0, INK); R(13, y0, 1, y1 - y0, INK);
-      for (let y = y0; y < y1; y++) {
-        const sc = (y - y0) % 3 === 2;
-        R(3, y, 5, 1, sc ? TILE_R[1] : TILE_R[0]); R(8, y, 5, 1, sc ? TILE_D : TILE_R[1]);
-        R(7, y, 2, 1, TILE_D);
+      for (let y = y0; y < y1; y++) for (let x = 3; x < 13; x++) {
+        const edge = x === 3 || x === 4 || x === 11 || x === 12;
+        R(x, y, 1, 1, edge ? (((y + 40) % 5) < 3 ? (x < 8 ? TOP[0] : '#8a867c') : MORT) : ((y + 40) % 4 === 0 ? MORT : TOP[(x + y) & 1 ? 1 : 0]));
       }
       R(14, y0 + 6, 2, y1 - y0 - 6, SHADOW);
       if (!n) R(3, y0 - 1, 10, 1, INK);
-      if (!s) { plaster(3, 6, 13, g - 3); R(3, 6, 10, 1, '#cdbf9e'); base(3, 13, g - 3); R(2, 6, 1, g - 6, INK); R(13, 6, 1, g - 6, INK); R(3, g, 10, 1, INK); }
+      if (!s) { stones(R, 3, 5, 13, g, v); R(2, 5, 1, g - 5, INK); R(13, 5, 1, g - 5, INK); R(3, g, 10, 1, INK); R(4, g + 1, 10, 2, SHADOW); }
     }
-    if (horiz) {                                                        // tramo este-oeste: frente con zócalo y tejas
+    if (horiz) {                                                        // tramo este-oeste: frente de piedra, ronda y almenas
       const x0 = w ? 0 : 1, x1 = e ? 16 : 15;
-      plaster(x0, -4, x1, g - 3); R(x0, -4, x1 - x0, 1, '#cdbf9e');
-      base(x0, x1, g - 3);
-      if (v % 3 === 0) { R(7, 1, 2, 4, '#3a2616'); R(7, 1, 2, 1, '#2a1a10'); }   // tronera
-      for (let y = -9; y < -4; y++) for (let x = x0; x < x1; x++) {
-        const row = y + 9, sc = (x + (row % 2) * 2) % 4 === 0;
-        R(x, y, 1, 1, row === 0 ? TILE_D : sc ? TILE_D : TILE_R[row % 2]);
-      }
-      R(x0, -10, x1 - x0, 1, INK); R(x0, g, x1 - x0, 1, INK);
-      if (!w) R(0, -9, 1, g + 9, INK);
-      if (!e) R(15, -9, 1, g + 9, INK);
+      for (let y = -8; y < -5; y++) for (let x = x0; x < x1; x++) R(x, y, 1, 1, y === -6 ? '#8a867c' : TOP[(x + y) & 1]);
+      merlons(R, x0, x1, -8);
+      stones(R, x0, -5, x1, g, v);
+      R(x0, -5, x1 - x0, 1, FACE_D);
+      if (v % 3 === 0) { R(7, 0, 2, 5, '#2a2622'); R(7, 0, 1, 1, '#3c3732'); }   // tronera
+      R(x0, g, x1 - x0, 1, INK);
+      if (!w) R(0, -12, 1, g + 12, INK);
+      if (!e) R(15, -12, 1, g + 12, INK);
       R(x0 + 1, g + 1, x1 - x0, 2, SHADOW);
     }
-    if (tower) {                                                        // torre: más alta y ancha, con ventanas y techo cónico
-      R(-2, -16, 1, g + 16, INK); R(17, -16, 1, g + 16, INK);
-      plaster(-1, -16, 17, g - 3); R(14, -16, 3, g + 13, '#d8c69e');
-      base(-1, 17, g - 3);
-      R(6, -10, 3, 4, '#3a2616'); R(6, -10, 3, 1, '#56b0d6'); R(6, 0, 3, 4, '#3a2616');
-      for (let j = 0; j < 12; j++) {
-        const wd = 2 + j * 1.7 | 0, x = 8 - (wd >> 1);
-        R(x - 1, -29 + j, wd + 2, 1, INK);
-        for (let k = 0; k < wd; k++) R(x + k, -29 + j, 1, 1, j === 11 ? TILE_D : k > wd * 0.65 ? TILE_D : (k + j) % 3 === 0 ? TILE_R[1] : TILE_R[0]);
-      }
-      R(-2, -17, 20, 1, INK); R(-1, g, 18, 1, INK); R(16, g + 1, 3, 2, SHADOW);
+    if (tower) {                                                        // torre: más alta y ancha, con troneras y almenas
+      R(-2, -19, 1, g + 19, INK); R(17, -19, 1, g + 19, INK);
+      for (let y = -22; y < -19; y++) for (let x = -1; x < 17; x++) R(x, y, 1, 1, y === -20 ? '#8a867c' : TOP[(x + y) & 1]);
+      merlons(R, -1, 17, -22);
+      stones(R, -1, -19, 14, g, v + 3); stones(R, 14, -19, 17, g, v + 3, 0.18);
+      R(-1, -19, 18, 1, FACE_D);
+      R(7, -14, 2, 5, '#2a2622'); R(7, -1, 2, 5, '#2a2622');
+      R(-1, g, 18, 1, INK); R(16, g + 1, 4, 2, SHADOW);
     }
   });
 }
-
-// ---- portón de muralla: arco crema, puerta de madera y frontón de tejas ----
 function wallGate() {
-  return art('WG', R => {
+  return art('WG2', R => {
     const g = 13;
-    for (let y = -6; y < g; y++) for (let x = 0; x < 16; x++) R(x, y, 1, 1, PL[nz(x, y, 76) < 0.1 ? 1 : 0]);
-    R(2, -1, 12, g + 1, INK);
-    for (let y = 0; y < g; y++) for (let x = 3; x < 13; x++) R(x, y, 1, 1, (x - 3) % 3 === 2 ? WOOD.dk : x === 3 ? WOOD.hi : WOOD.lt);
-    R(3, 0, 10, 1, WOOD.md); R(3, 5, 10, 1, WOOD.md); R(10, 6, 2, 2, '#e0c070');
-    for (let j = 0; j < 5; j++) { const wd = 4 + j * 3, x = 8 - wd / 2; R(x - 1, -12 + j, wd + 2, 1, INK); R(x, -12 + j, wd, 1, j === 4 ? TILE_D : TILE_R[j % 2]); }
-    R(7, -10, 2, 2, '#56b0d6');
-    R(0, -7, 16, 1, INK); R(0, g, 16, 1, INK); R(1, g + 1, 15, 2, SHADOW);
+    for (let y = -11; y < -8; y++) for (let x = 0; x < 16; x++) R(x, y, 1, 1, y === -9 ? '#8a867c' : TOP[(x + y) & 1]);
+    merlons(R, 0, 16, -11);
+    stones(R, 0, -8, 16, g, 5);
+    R(0, -8, 16, 1, FACE_D);
+    for (let y = -3; y < g; y++) for (let x = 3; x < 13; x++) {          // arco con la puerta de tablas
+      const dy = y + 3, r = Math.hypot(x + 0.5 - 8, Math.max(0, 5 - dy));
+      if (dy < 5 && r > 5) continue;
+      const edge = (dy < 5 && r > 4.1) || x === 3 || x === 12;
+      R(x, y, 1, 1, edge ? '#3a2616' : (x - 3) % 3 === 2 ? WOOD.dk : x === 4 ? WOOD.hi : WOOD.lt);
+    }
+    R(4, 5, 8, 1, WOOD.md); R(10, 7, 1, 2, '#e0c070');
+    R(0, -15, 16, 1, INK); R(0, g, 16, 1, INK); R(1, g + 1, 15, 2, SHADOW);
   });
 }
 
