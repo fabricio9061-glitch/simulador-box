@@ -12,7 +12,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_H } from './hd-animals.js';
 import { seasonLeaves } from '../world/seasons.js';
-import { HD_Z, BODY, BODY_FAR, CHIMNEY, villagerFrame, houseFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame } from './hd.js';
+import { pxOval, HD_Z, BODY, BODY_FAR, CHIMNEY, villagerFrame, houseFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame } from './hd.js';
 import { hallFrame, buildingFrame, pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './buildings.js';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
@@ -95,7 +95,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     if (st?.kind === 'well') {                                                // pozo: brocal de piedra con techito
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
-      ctx.beginPath(); ctx.ellipse(cx + 2 * S, by - 0.5 * S, 10 * S, 2.6 * S, 0, 0, Math.PI * 2); ctx.fill();
+      pxOval(ctx, cx + 2 * S, by - 0.5 * S, 10 * S, 2.6 * S, S);
       ctx.drawImage(outlined(wellFrame(), e === selected ? PICK : INK), cx - 10 * S, by - 26 * S, 20 * S, 26 * S);
       continue;
     }
@@ -115,7 +115,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     if (st?.kind === 'camp' && !st.hall) {                                   // campamento: carpa, fogata y provisiones en un solo dibujo
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.9) * TILE * cam.z, f = Math.floor(timeMs / 140) % 4;
       ctx.fillStyle = 'rgba(0,0,0,0.2)';
-      ctx.beginPath(); ctx.ellipse(cx, by - 2 * S, 30 * S, 5 * S, 0, 0, Math.PI * 2); ctx.fill();
+      pxOval(ctx, cx, by - 2 * S, 30 * S, 5 * S, S);
       ctx.drawImage(outlined(campFrame(f), e === selected ? PICK : INK), cx - 32 * S, by - 46 * S, 64 * S, 48 * S);
       if (st.color) drawFlag(ctx, cx + 6 * S, by - 40 * S, S * 0.9, st.color, timeMs);
       if (st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(outlined(cartFrame(), INK), cx + 30 * S, by - 30 * S, 40 * S, 32 * S);   // mercader de visita
@@ -190,13 +190,13 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     const dw = img.width * scale, dh = img.height * scale;
     const u = hd ? scale * 2 : scale, headTop = hd ? by - dh + 3 * scale : by - dh;   // medida para casco y corona
     ctx.fillStyle = 'rgba(0,0,0,0.25)';                                       // sombra, corrida hacia el sureste
-    ctx.beginPath(); ctx.ellipse(cx + scale, by + scale * 0.6, dw * 0.38, dh * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+    pxOval(ctx, cx + scale, by + scale * 0.6, dw * 0.38, dh * 0.1, scale);
     const home = species === 'human' && !carcass && w.get(e, 'Home');
     if (home && grid?.terrColors && cam.z > 0.9) {                          // anillo con el color de su reino a los pies
-      ctx.strokeStyle = grid.terrColors[home.village ?? 0]; ctx.lineWidth = Math.max(1, scale * (hd ? 1.2 : 0.7)); ctx.globalAlpha = 0.9;
-      ctx.beginPath(); ctx.ellipse(cx, by + scale * 0.3, dw * 0.3, dh * 0.08, 0, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.fillStyle = grid.terrColors[home.village ?? 0]; ctx.globalAlpha = 0.9;
+      pxOval(ctx, cx, by + scale * 0.3, dw * 0.3, dh * 0.08, hd ? scale * 2 : scale, false); ctx.globalAlpha = 1;
     }
-    if (carcass) { ctx.fillStyle = 'rgba(122,32,26,0.55)'; ctx.beginPath(); ctx.ellipse(cx, by, dw * 0.3, dh * 0.08, 0, 0, Math.PI * 2); ctx.fill(); }
+    if (carcass) { ctx.fillStyle = 'rgba(122,32,26,0.55)'; pxOval(ctx, cx, by, dw * 0.3, dh * 0.08, scale); }
     ctx.save();
     ctx.translate(cx, by - dh + bob * scale);
     if (p.face < 0) ctx.scale(-1, 1);
@@ -363,7 +363,7 @@ function drawTree(ctx, cam, it, timeMs) {
   }
   const [shape, leaves] = it.k, wide = shape === 'acacia' ? 1.2 : 1;
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  ctx.beginPath(); ctx.ellipse(cx + 3 * S, bottom - 1.5 * S, 11 * S * wide, 3.5 * S, 0, 0, Math.PI * 2); ctx.fill();
+  pxOval(ctx, cx + 3 * S, bottom - 1.5 * S, 11 * S * wide, 3.5 * S, S);
   ctx.drawImage(outlined(treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * 3), !!it.hv), INK), cx - 17 * S * wide, bottom - 48 * S, 34 * S * wide, 50 * S);
   if (it.hv) drawHoneyDrip(ctx, it.hv, shape, cx - 17 * S * wide, bottom - 48 * S, S * wide * 34 / 32, S * 50 / 48, timeMs);
 }
@@ -428,7 +428,7 @@ function drawBoat(ctx, cam, p, boat, timeMs, picked, color) {
   const S = TILE * cam.z / 16, art = boatArt(boat.kind, color), cx = cam.x + p.x * TILE * cam.z, wy = cam.y + (p.y + 0.3) * TILE * cam.z;
   const rock = Math.round(Math.sin(timeMs / 420 + p.x * 3) * 0.6) * S, len = art.c.width;
   ctx.fillStyle = 'rgba(10,28,46,0.3)';                                          // sombra del casco en el agua
-  ctx.beginPath(); ctx.ellipse(cx, wy + 1.5 * S, len * 0.4 * S, 2.2 * S, 0, 0, Math.PI * 2); ctx.fill();
+  pxOval(ctx, cx, wy + 1.5 * S, len * 0.4 * S, 2.2 * S, S);
   if (boat.moving) {                                                             // estela en V detrás del barco
     ctx.fillStyle = '#f4f8ff';
     const back = -p.face, tail = cx + back * art.ax * 0.85 * S;

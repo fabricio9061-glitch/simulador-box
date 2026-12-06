@@ -13,6 +13,19 @@ export function hexMix(a, b, t) {
   return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 export function memo(key, make) { let c = cache.get(key); if (!c) { c = make(); cache.set(key, c); } return c; }
+// Óvalo de píxeles de lado P (lleno, o solo el borde): sombras y anillos con el mismo pixel art que los sprites.
+export function pxOval(ctx, x, y, rx, ry, P, fill = true) {
+  P = Math.max(1, P);
+  const n = Math.max(1, Math.round(ry / P)), cx = Math.round(x / P) * P, cy = Math.round(y / P) * P;
+  let prev = -1;
+  for (let j = -n; j <= n; j++) {
+    const q = j / (n + 0.5), hw = Math.round(rx / P * Math.sqrt(Math.max(0, 1 - q * q)));
+    if (fill || j === -n || j === n) { ctx.fillRect(cx - hw * P, cy + j * P, (2 * hw + 1) * P, P); prev = hw; continue; }
+    const k = Math.max(1, Math.abs(hw - prev));
+    ctx.fillRect(cx - hw * P, cy + j * P, k * P, P); ctx.fillRect(cx + (hw - k + 1) * P, cy + j * P, k * P, P);
+    prev = hw;
+  }
+}
 export function painter(c) { const x = c.getContext('2d'); return [x, (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); }]; }
 
 // ---- aldeanos ----

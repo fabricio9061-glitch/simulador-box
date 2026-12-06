@@ -98,7 +98,26 @@ function put(ctx, img, x, y, S, cut = 0) {
   const w = img.width, h = img.height - cut;
   ctx.drawImage(img, 0, 0, w, h, Math.round(x - w * S / 2), Math.round(y - (img.height - 1) * S), Math.ceil(w * S), Math.ceil(h * S));
 }
-const shadow = (ctx, x, y, rx, ry, a = 0.2) => { ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); };
+// Todo en píxeles del mismo tamaño que los sprites (P = un píxel en pantalla): nada de óvalos ni líneas lisas.
+let PX = 1;
+const snap = v => Math.round(v / PX) * PX;
+function pxOval(ctx, x, y, rx, ry, fill = true) {                       // óvalo de píxeles (lleno o solo el borde)
+  const P = PX, n = Math.max(1, Math.round(ry / P)), cx = snap(x), cy = snap(y);
+  let prev = -1;
+  for (let j = -n; j <= n; j++) {
+    const q = j / (n + 0.5), hw = Math.round(rx / P * Math.sqrt(Math.max(0, 1 - q * q)));
+    if (fill) { ctx.fillRect(cx - hw * P, cy + j * P, (2 * hw + 1) * P, P); continue; }
+    const k = Math.max(1, Math.abs(hw - (prev < 0 ? hw : prev)));
+    ctx.fillRect(cx - hw * P, cy + j * P, k * P, P); ctx.fillRect(cx + (hw - k + 1) * P, cy + j * P, k * P, P);
+    if (j === -n || j === n) ctx.fillRect(cx - hw * P, cy + j * P, (2 * hw + 1) * P, P);
+    prev = hw;
+  }
+}
+function pxLine(ctx, x0, y0, x1, y1) {                                  // línea de píxeles
+  const P = PX, n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / P));
+  for (let k = 0; k <= n; k++) ctx.fillRect(snap(x0 + (x1 - x0) * k / n), snap(y0 + (y1 - y0) * k / n), P, P);
+}
+const shadow = (ctx, x, y, rx, ry, a = 0.2) => { ctx.fillStyle = `rgba(0,0,0,${a})`; pxOval(ctx, x, y, rx, ry); };
 
 const isAir = c => c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
 const last = { ground: 0, air: 0 };
@@ -107,6 +126,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   const dt = Math.min(200, timeMs - last[layer]); last[layer] = timeMs;
   if (!list?.length) return;
   const t = TILE * cam.z, S = t / 16 * BODY;                         // mismo tamaño de píxel que aldeanos y animales
+  PX = Math.max(1, S);
   if (cam.z < HD_Z * 0.8) { if (cam.z >= HD_Z * 0.35) drawFar(ctx, list, cam, t, vw, vh, layer); return; }
   const k = 1 - Math.exp(-dt / 70);
   ctx.imageSmoothingEnabled = false;
@@ -126,7 +146,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     else if (c.k === 'swallow') {
       const fr = Math.floor(timeMs / 55 + c.ph * 3) % 2 ? 'up' : 'down';
       shadow(ctx, x, gy, 3 * S, 0.9 * S, 0.14);
-      put(ctx, sprite('swallow-' + fr, SWALLOW[fr], c.face ?? 1), x, y, S * 1.6);
+      put(ctx, sprite('swallow-' + fr, SWALLOW[fr], c.face ?? 1), x, y, S * 2);
     } else if (c.k === 'shark') drawShark(ctx, c, x, y, S, timeMs);
     else if (c.k === 'anteater') {
       const face = c.face ?? 1, dig = c.s === 'dig';
@@ -138,10 +158,10 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     }
     else if (c.k === 'bat') {
       shadow(ctx, x, gy, 3 * S, S, 0.12);
-      put(ctx, sprite('bat-' + (Math.floor(timeMs / 70 + c.ph * 3) % 2 ? 'up' : 'down'), BAT[Math.floor(timeMs / 70 + c.ph * 3) % 2 ? 'up' : 'down']), x, y, S * 1.1);
+      put(ctx, sprite('bat-' + (Math.floor(timeMs / 70 + c.ph * 3) % 2 ? 'up' : 'down'), BAT[Math.floor(timeMs / 70 + c.ph * 3) % 2 ? 'up' : 'down']), x, y, S);
     } else if (c.k === 'fish') {
       ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate((c.p - 0.5) * 1.6 * c.dir);
-      put(ctx, sprite(c.sea ? 'fish-sea' : 'fish', c.sea ? SEA_FISH : FISH, c.dir), 0, 1.5 * S, S * 1.8); ctx.restore();
+      put(ctx, sprite(c.sea ? 'fish-sea' : 'fish', c.sea ? SEA_FISH : FISH, c.dir), 0, 1.5 * S, S * 2); ctx.restore();
     }
   }
 }
@@ -171,19 +191,14 @@ function drawSchools(ctx, grid, cam, t, vw, vh, timeMs, dark) {
       const j = Math.floor(fy) * W + Math.floor(fx);
       if (!grid.lakeWet[j]) continue;                                 // se metió bajo la orilla: no se ve
       const hx = -Math.sin(ang) * rx * dir, hy = Math.cos(ang) * ry * dir, len = (L.sea ? 4.6 : 6) * u;
-      ctx.save(); ctx.translate(cam.x + fx * t, cam.y + fy * t); ctx.rotate(Math.atan2(hy, hx));
-      const wag = Math.sin(timeMs / 140 + h * 30 + k) * len * 0.08;   // la cola se mueve
-      ctx.fillStyle = `rgba(6,20,34,${a})`;                           // sombra en el fondo, un poco corrida
-      ctx.beginPath(); ctx.ellipse(len * 0.06, len * 0.16, len / 2, len * 0.17, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = L.sea ? `rgba(160,205,215,${a * 1.5})` : `rgba(150,185,150,${a * 1.5})`;   // el pez: plateado en el mar, verdoso en el lago
-      ctx.beginPath(); ctx.ellipse(0, 0, len / 2, len * 0.19, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(-len * 0.42, 0); ctx.lineTo(-len * 0.72, -len * 0.2 + wag); ctx.lineTo(-len * 0.72, len * 0.2 + wag); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = `rgba(20,45,60,${a * 1.4})`;                    // el lomo, más oscuro
-      ctx.fillRect(-len * 0.38, -len * 0.05, len * 0.72, Math.max(1, len * 0.09));
-      if (Math.sin(timeMs / 900 + h * 50 + k * 2) > 0.96 && (dark ?? 0) < 0.3) {   // destello: se ladea y refleja el sol
-        ctx.fillStyle = 'rgba(230,245,255,0.55)'; ctx.fillRect(-len * 0.2, -len * 0.08, len * 0.4, Math.max(1, len * 0.1));
-      }
-      ctx.restore();
+      const P = Math.max(1, t / 32), f = hx >= 0 ? 1 : -1, sx = Math.round((cam.x + fx * t) / P) * P, sy = Math.round((cam.y + fy * t) / P) * P;
+      const big = L.sea ? 0 : 1, wagP = Math.sin(timeMs / 140 + h * 30 + k) > 0 ? 1 : 0;
+      const body = L.sea ? `rgba(160,205,215,${a * 1.6})` : `rgba(150,185,150,${a * 1.6})`, back = `rgba(20,45,60,${a * 1.5})`;
+      const px = (dx, dy, w, col) => { ctx.fillStyle = col; ctx.fillRect(f > 0 ? sx + dx * P : sx - (dx + w) * P, sy + dy * P, w * P, P); };
+      px(-3, 2, 6 + big, `rgba(6,20,34,${a})`);                           // sombra en el fondo
+      px(-2, 0, 5 + big, back); px(-3, 1, 6 + big, body); px(-2, 2, 4 + big, body);   // lomo oscuro y cuerpo
+      px(-5, wagP, 2, body); px(-5, 2 - wagP, 1, body);                    // la cola se mueve
+      if (Math.sin(timeMs / 900 + h * 50 + k * 2) > 0.96 && (dark ?? 0) < 0.3) px(-1, 1, 2, 'rgba(230,245,255,0.6)');   // destello
     }
   }
 }
@@ -206,11 +221,9 @@ function drawDuck(ctx, c, x, gy, y, S, t, timeMs) {
   const moving = Math.hypot(c.x - c.rx, c.y - c.ry) > 0.004 || c.s === 'swim';
   if (moving) {                                                       // estela en V detrás
     const hx = -(c.hx ?? face), hy = -(c.hy ?? 0), len = (young ? 0.4 : 0.7) * t;
-    ctx.strokeStyle = 'rgba(225,242,255,0.5)'; ctx.lineWidth = Math.max(1, S * 0.7);
-    ctx.beginPath();
-    ctx.moveTo(x + hx * 3 * S, gy); ctx.lineTo(x + hx * len - hy * len * 0.4, gy + hx * len * 0.25 + hy * len * 0.3);
-    ctx.moveTo(x + hx * 3 * S, gy); ctx.lineTo(x + hx * len + hy * len * 0.4, gy - hx * len * 0.25 + hy * len * 0.3);
-    ctx.stroke();
+    ctx.fillStyle = 'rgba(225,242,255,0.5)';
+    pxLine(ctx, x + hx * 3 * S, gy, x + hx * len - hy * len * 0.4, gy + hx * len * 0.25 + hy * len * 0.3);
+    pxLine(ctx, x + hx * 3 * S, gy, x + hx * len + hy * len * 0.4, gy - hx * len * 0.25 + hy * len * 0.3);
   }
   put(ctx, img, x, gy + S + bob, S, 2);                                // la panza bajo el agua
   ctx.fillStyle = 'rgba(225,242,255,0.6)';                            // línea de agua alrededor
@@ -226,11 +239,10 @@ function drawFrog(ctx, c, grid, cam, x, gy, y, S, t, timeMs) {
   if (!air && c.sing && Math.floor(timeMs / 380 + c.ph) % 3 !== 0) {    // buche inflado al croar
     const big = Math.floor(timeMs / 380 + c.ph) % 3 === 1 ? 1 : 0.6;
     ctx.fillStyle = '#eef0c8';
-    ctx.beginPath(); ctx.ellipse(x + face * 3.5 * S, y - 2 * S, (1.2 + big) * S, (1 + big * 0.8) * S, 0, 0, Math.PI * 2); ctx.fill();
+    pxOval(ctx, x + face * 3.5 * S, y - 2 * S, (1.2 + big) * S, (1 + big * 0.8) * S);
   }
   if (c.lick && (grid.tickNow ?? 0) <= c.lick.until) {                 // ¡lengüetazo!
-    ctx.strokeStyle = '#e0607a'; ctx.lineWidth = Math.max(1, S * 0.8);
-    ctx.beginPath(); ctx.moveTo(x + face * 4 * S, y - 3 * S); ctx.lineTo(cam.x + c.lick.x * t, cam.y + c.lick.y * t); ctx.stroke();
+    ctx.fillStyle = '#e0607a'; pxLine(ctx, x + face * 4 * S, y - 3 * S, cam.x + c.lick.x * t, cam.y + c.lick.y * t);
   }
 }
 
@@ -239,7 +251,7 @@ function drawEagle(ctx, c, x, gy, y, S, timeMs) {
   if (c.s === 'nest' || c.s === 'eat') { if (c.s === 'eat') shadow(ctx, x, gy, 3 * S, S, 0.2); put(ctx, sprite('eagle-perch', EAGLE.perch, face), x, y, S); return; }
   const fr = c.s === 'dive' ? 'flap' : c.s === 'climb' || c.s === 'home' ? (Math.floor(timeMs / 200 + c.ph) % 2 ? 'flap' : 'soar') : 'soar';
   shadow(ctx, x, gy, 6 * S, 1.6 * S, 0.12);                           // la sombra del águila pasa por el suelo
-  put(ctx, sprite('eagle-' + fr, EAGLE[fr], face), x, y, S * 1.4);
+  put(ctx, sprite('eagle-' + fr, EAGLE[fr], face), x, y, S * 2);
 }
 // Tiburón: de perfil bajo el agua se ve el cuerpo (oscuro, como una sombra azulada) y arriba asoma la aleta, que corta
 // el agua con espuma; cuando ataca, nada más rápido y salpica.
@@ -265,7 +277,7 @@ const rawSprite = (key, rows, face) => {
   return c;
 };
 function drawShark(ctx, c, x, y, S, timeMs) {
-  const f = (c.hx ?? 1) >= 0 ? 1 : -1, hunt = c.s === 'hunt', k = c.young ? 0.6 : 1, P = S * 2.2 * k;   // un tiburón es más largo que una persona
+  const f = (c.hx ?? 1) >= 0 ? 1 : -1, hunt = c.s === 'hunt', k = c.young ? 0.6 : 1, P = S * (c.young ? 1 : 2);   // un tiburón es más largo que una persona
   const bob = Math.round(Math.sin(timeMs / 420 + c.ph) * 0.6) * P;
   ctx.globalAlpha = 0.6;                                                 // el cuerpo, bajo el agua
   put(ctx, rawSprite('shark-body', SHARK_BODY, f), x - f * 2 * P, y + 4 * P + bob, P);
@@ -300,8 +312,7 @@ function drawRing(ctx, c, cam, t, S, timeMs) {
   const q = (timeMs - c.ms) / (c.life * 100);
   if (q >= 1) return;
   const r = (0.12 + (c.big ? 0.7 : 0.45) * q) * t, x = cam.x + c.x * t, y = cam.y + c.y * t;
-  ctx.strokeStyle = `rgba(230,244,255,${(0.6 * (1 - q)).toFixed(3)})`; ctx.lineWidth = Math.max(1, S * 0.7);
-  ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.45, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = `rgba(230,244,255,${(0.6 * (1 - q)).toFixed(3)})`; pxOval(ctx, x, y, r, r * 0.45, false);
 }
 
 // De media distancia: patos como puntitos (blancos los machos, pardos las hembras, amarillos los patitos); en vuelo, oscuros.
