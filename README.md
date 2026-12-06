@@ -14,6 +14,7 @@ python3 -m http.server 8000
 O con Node: `npx serve`.
 
 - Genera islas pixeladas a partir de una **semilla** (misma semilla, mismo mundo).
+- Todos toman agua (v121): las criaturas chicas también tienen **barra de Sed**. El mono baja del árbol por el tronco y camina hasta la orilla, el yaguareté y el oso hormiguero van caminando al agua, el búho, el águila y el buitre bajan a la orilla y la golondrina y el murciélago toman al ras, en vuelo; después vuelven a lo suyo. Patos, ranas, tortugas, cangrejos y tiburones la tienen siempre a mano y los bichos toman el rocío y el néctar. Con lluvia toman de los charcos; si no encuentran agua, se mueren de sed.
 - Dibujos al mismo tamaño (v120): el **oso hormiguero**, el **murciélago**, los **patitos**, el **pichón y el nido de golondrina**, el **pez que salta** y el **tiburón** (cuerpo y aleta) se redibujaron con la paleta sombreada y el mismo tamaño de píxel que la vaca y los aldeanos; antes eran dibujos chicos y planos agrandados.
 - Monos por el tronco (v119): los monos ya no saltan en diagonal del suelo a la copa: caminan hasta el tronco, suben y bajan abrazados a él (con su dibujo de trepar) y recién ahí se mueven por las copas o el suelo; también al escapar del yaguareté y al irse a dormir.
 - Barra de Vida ordenada (v118): los animales se agrupan en **Granja, Pradera, Bosque, Selva, Agua, Aves y Bichos**; cada grupo entra entero sin deslizar y cada ficha muestra su nombre debajo del dibujo.

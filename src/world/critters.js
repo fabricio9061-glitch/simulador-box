@@ -27,6 +27,8 @@ import { hidden } from '../ai/senses.js';
 import { crabStep, turtleStep, shoreDay, shoreTick, initShore, shoreReact, shoreInfo, crabOut, newCrab, newTurtle, beachOf } from './shore-life.js';
 import { jaguarStep, jaguarDay, initJaguars, jaguarInfo, newJaguar } from './jaguars.js';
 import { monkeyStep, monkeyDay, monkeyReact, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
+import { drinkStep, drinkText } from './drinking.js';
+const DRINK_NAME = { monkey: 'Mono', jaguar: 'Yaguareté', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -171,6 +173,7 @@ export function critterSystem(w, grid, rng, tick) {
   if (cs.flocks.some(f => f.done)) cs.flocks = cs.flocks.filter(f => !f.done);
   for (const c of list) {
     if (c.gone) continue;
+    if (drinkStep(grid, rng, c, tick, env)) continue;                  // yendo a tomar agua (o tomando)
     if (c.k === 'duck') duckStep(grid, rng, c, tick, env);
     else if (c.k === 'frog') frogStep(grid, rng, c, tick, env);
     else if (c.k === 'owl') owlStep(grid, rng, c, tick, env);
@@ -889,6 +892,8 @@ export function critterNear(grid, x, y, r = 0.8) {
   return best;
 }
 export function critterInfo(grid, best) {
+  const dt = drinkText(best);
+  if (dt) return `<strong>${DRINK_NAME[best.k] ?? 'Animal'}</strong>${dt} · Todos los animales toman agua: cuando tienen sed van hasta un lago o un río; si no encuentran, se mueren de sed`;
   if (best.k === 'stranded') {
     const shark = best.what === 'shark', name = shark ? 'Tiburón' : 'Pez';
     if (best.dead) return `<strong>${name} muerto</strong>${best.fresh ? 'Se ahogó en el agua dulce: necesita agua salada' : 'Se murió fuera del agua'} · Sin agua ${shark ? 'el tiburón' : 'el pez'} no puede respirar: sus branquias sacan el aire del agua`;

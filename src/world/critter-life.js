@@ -5,6 +5,7 @@
 // oso hormiguero carga la suya en el lomo, las golondrinas crían en los aleros y cada cueva tiene su colonia de
 // murciélagos, que crece en verano, pasa hambre si faltan insectos y pierde algunos en el invierno. También mueren de viejos.
 // Este módulo también guarda y carga las criaturas con la partida (packCritters / unpackCritters).
+import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
 import { hash } from '../core/rng.js';
@@ -394,6 +395,7 @@ export function packCritters(grid) {
     if (c.flock) { o.s = 'idle'; o.x = c.flock.tx + (c.slot ?? 0) * 0.3; o.y = c.flock.ty; o.z = 0; o.L = c.flock.L; o.t = 30; }   // ya se posaron
     if (c.k === 'anteater' && c.s === 'dig') { o.s = 'walk'; o.t = 0; }
     if (c.k === 'shark' && c.s === 'hunt') o.s = 'swim';
+    packDrink(c, o);
     return o;
   });
   const keepCs = ['year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'troops', 'troopNext', 'jaguarInit'];

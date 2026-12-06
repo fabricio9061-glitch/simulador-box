@@ -184,6 +184,10 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
   // en un árbol: come o descansa; después salta a otro árbol cerca de la tropa, o baja a un arbusto con bayas
   if (o.s === 'eat' && tick % 20 === 0) fed(o, 0.03);
   if (--o.t > 0) return;
+  if ((o.vw ?? 1) < 0.42 && o.z > 0.3 && (o.dkNo ?? 0) < tick) {       // con sed: baja por el tronco para ir al agua
+    o.s = 'down'; climbDown(grid, o); const b = o.via?.[1] ?? [o.x, o.y + 0.3];
+    o.tx = b[0] + (rng() - 0.5) * 0.6; o.ty = b[1] + 0.25; o.tz = 0; return;
+  }
   const starving = (o.vf ?? 1) < 0.4, bush = (env.season <= 2 || starving) && rng() < (starving ? 0.8 : 0.35) ? bushNear(grid, o.x, o.y, starving ? 7 : 4) : -1;
   if (bush >= 0) { o.s = 'down'; climbDown(grid, o); o.tx = bush % grid.w + 0.3 + rng() * 0.4; o.ty = ((bush / grid.w) | 0) + 0.7; o.tz = 0; return; }
   let t = treeNear(grid, rng, T.x, T.y, 3);
