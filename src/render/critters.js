@@ -5,7 +5,7 @@
 import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
-import { HDPAL, DUCK2, DUCK2_ROW, female2, FROG2, OWL2, OWL2_EYES, EAGLE2, SWALLOW2, VULTURE2, CRAB2, TURTLE2, MONKEY2 } from './critter-art.js';
+import { HDPAL, DUCK2, DUCK2_ROW, female2, FROG2, OWL2, OWL2_EYES, EAGLE2, SWALLOW2, VULTURE2, CRAB2, TURTLE2, MONKEY2, JAGUAR2 } from './critter-art.js';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 
@@ -103,7 +103,7 @@ function pxLine(ctx, x0, y0, x1, y1) {                                  // líne
 }
 const shadow = (ctx, x, y, rx, ry, a = 0.2) => { ctx.fillStyle = `rgba(0,0,0,${a})`; pxOval(ctx, x, y, rx, ry); };
 
-const isAir = c => (c.k === 'monkey' && c.z > 0.3) || c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
+const isAir = c => ((c.k === 'monkey' || c.k === 'jaguar') && c.z > 0.3) || c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
 const last = { ground: 0, air: 0 };
 export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'ground') {
   const list = grid.critters;
@@ -188,9 +188,16 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       if (c.young && c.mom) { put(ctx, sprite2('monkey-baby', MONKEY2.baby, face), x, y, S); continue; }
       const s2 = c.young ? S * 0.75 : S;
       if (c.z < 0.25) shadow(ctx, x, gy, 4 * s2, 1.2 * s2, 0.2); else shadow(ctx, x, gy, 3 * s2, s2, 0.08);
-      const going = c.s === 'jump' || c.s === 'flee' || c.s === 'bed' || c.s === 'up' || c.s === 'down';
+      const going = c.s === 'walk' || c.s === 'jump' || c.s === 'flee' || c.s === 'bed' || c.s === 'up' || c.s === 'down';
       if (going) { const fr = Math.floor(timeMs / 120 + c.ph * 3) % 2 ? 'b' : 'a'; put(ctx, sprite2('monkey-' + fr, MONKEY2[fr], face), x, y, s2); }
       else { const bob = c.s === 'eat' && Math.floor(timeMs / 260 + c.ph * 5) % 2 ? s2 : 0; put(ctx, sprite2('monkey-sit', MONKEY2.sit, face), x, y + bob, s2); }
+    }
+    else if (c.k === 'jaguar') {
+      const face = c.face ?? 1, s2 = S * (c.young ? 0.55 : 0.8);
+      if (c.z < 0.25) shadow(ctx, x, gy, 6 * s2, 1.4 * s2, 0.22); else shadow(ctx, x, gy, 4 * s2, s2, 0.08);
+      if (c.young) { put(ctx, sprite2('jaguar-cub', JAGUAR2.cub, face), x, y, s2); continue; }
+      if (c.s === 'rest' || c.s === 'eat' || c.s === 'stalk') put(ctx, sprite2('jaguar-rest', JAGUAR2.rest, face), x, y + (c.s === 'eat' && Math.floor(timeMs / 300 + c.ph * 5) % 2 ? s2 : 0), s2);
+      else { const fr = Math.floor(timeMs / (c.s === 'pounce' ? 60 : 140) + c.ph * 3) % 2 ? 'b' : 'a'; put(ctx, sprite2('jaguar-' + fr, JAGUAR2[fr], face), x, y, s2); }
     }
     else if (c.k === 'bat') {
       shadow(ctx, x, gy, 3 * S, S, 0.12);

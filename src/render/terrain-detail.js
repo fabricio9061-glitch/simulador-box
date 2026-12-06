@@ -139,3 +139,41 @@ export function drawTerrainDetail(ctx, map, sea, cam, vw, vh, budget = 3, grid =
     ctx.drawImage(c, cam.x + cx * span, cam.y + cy * span, span, span);
   }
 }
+
+// Mar abierto alrededor del mapa visto de cerca: el mismo azul hondo, las mismas ondas quietas y los mismos brillos que
+// el mar del mapa a 16 píxeles por casilla, para que no se note dónde termina el mapa.
+let openPat = null, openSeed = null;
+export function drawOpenSeaDetail(ctx, map, cam, vw, vh, timeMs) {
+  const { W, H, seed } = map, z = TILE * cam.z, u = z / DETAIL, N = 256;
+  if (!openPat || openSeed !== seed) {
+    const c = document.createElement('canvas'); c.width = N; c.height = N;
+    const x = c.getContext('2d'), img = x.createImageData(N, N), p = img.data, col = WATER[WATER.length - 1];
+    for (let Y = 0; Y < N; Y++) for (let X = 0; X < N; X++) {
+      const X2 = X >> 1, Y2 = Y >> 1, j = hash(X2, Y2, seed + 3);
+      let f = 1;
+      if (hash(X >> 3, Y >> 1, seed + 62) > 0.965 && ((X >> 1) & 3) !== 0) f = 1.12;   // ondas quietas
+      f += (j - 0.5) * 0.025;
+      const o = (Y * N + X) * 4; p[o] = Math.min(255, col[0] * f); p[o + 1] = Math.min(255, col[1] * f); p[o + 2] = Math.min(255, col[2] * f); p[o + 3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+    openPat = ctx.createPattern(c, 'repeat'); openSeed = seed;
+  }
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, vw, vh); ctx.rect(cam.x, cam.y, W * z, H * z); ctx.clip('evenodd');
+  openPat.setTransform?.(new DOMMatrix([u, 0, 0, u, cam.x, cam.y]));
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = openPat; ctx.fillRect(0, 0, vw, vh);
+  const t = timeMs / 1000;                                               // brillos que aparecen y se van (como en el mapa)
+  ctx.fillStyle = 'rgba(220,240,255,0.75)';
+  const x0 = Math.floor(-cam.x / z) - 1, y0 = Math.floor(-cam.y / z) - 1, x1 = Math.ceil((vw - cam.x) / z), y1 = Math.ceil((vh - cam.y) / z);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    if (tx >= 0 && ty >= 0 && tx < W && ty < H) continue;
+    const h = hash(tx, ty, seed + 70);
+    if (h > 0.22) continue;
+    const ph = (t * (0.35 + h) + h * 17) % 3;
+    if (ph > 1) continue;
+    const len = ph < 0.25 || ph > 0.75 ? 2 : 4;
+    ctx.fillRect(Math.round(cam.x + tx * z + (2 + ((h * 97) % 8) + ph * 3) * u), Math.round(cam.y + ty * z + (3 + ((h * 53) % 10)) * u), Math.ceil(len * u), Math.ceil(u));
+  }
+  ctx.restore();
+}

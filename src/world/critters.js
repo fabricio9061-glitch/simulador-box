@@ -25,6 +25,7 @@ import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, fee
 import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js';
 import { hidden } from '../ai/senses.js';
 import { crabStep, turtleStep, shoreDay, shoreTick, initShore, shoreReact, shoreInfo, crabOut, newCrab, newTurtle, beachOf } from './shore-life.js';
+import { jaguarStep, jaguarDay, initJaguars, jaguarInfo, newJaguar } from './jaguars.js';
 import { monkeyStep, monkeyDay, monkeyReact, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
@@ -164,6 +165,7 @@ export function critterSystem(w, grid, rng, tick) {
   countTrees(grid, tick, cs);
   if (!cs.init) { initCritters(grid, rng, list, tick, env, cs); cs.init = true; }   // el mundo arranca con algunas; después, solo nacen
   if (!cs.shoreInit) { initShore(grid, rng, list, tick, env, cs); initMonkeys(grid, rng, list, tick, env, cs); cs.shoreInit = true; }   // cangrejos, tortugas y monos (también en partidas viejas)
+  if (!cs.jaguarInit) { initJaguars(grid, rng, list, tick, env, cs); cs.jaguarInit = true; }
   troopsTick(grid, rng, tick, env);
   for (const f of cs.flocks) flockStep(grid, rng, f);
   if (cs.flocks.some(f => f.done)) cs.flocks = cs.flocks.filter(f => !f.done);
@@ -182,6 +184,7 @@ export function critterSystem(w, grid, rng, tick) {
     else if (c.k === 'crab') crabStep(w, grid, rng, c, tick, env);
     else if (c.k === 'turtle') turtleStep(w, grid, rng, c, tick, env);
     else if (c.k === 'monkey') monkeyStep(w, grid, rng, c, tick, env);
+    else if (c.k === 'jaguar') jaguarStep(w, grid, rng, c, tick, env);
     else if (c.k === 'ring' && ++c.t >= c.life) c.gone = true;
   }
   if (tick % 10 === 0) { reactions(w, grid, rng, list, tick, env); fishJumps(grid, rng, env); croaks(grid, rng, list, tick, env); news = shoreTick(w, grid, rng, tick, env, cs) ?? news; }
@@ -195,7 +198,8 @@ export function critterSystem(w, grid, rng, tick) {
   if (tick % TICKS_PER_DAY === 950) news = lifeDay(w, grid, rng, list, tick, env, cs) ?? news;   // crías, pichones, renacuajos, territorios, vejez
   if (tick % TICKS_PER_DAY === 1000) news = batDay(grid, rng, env, cs) ?? news;
   if (tick % TICKS_PER_DAY === 1050) news = shoreDay(w, grid, rng, list, tick, env, cs) ?? news;   // cangrejitos, tortugas que vuelven
-  if (tick % TICKS_PER_DAY === 1060) news = monkeyDay(w, grid, rng, list, tick, env, cs) ?? news;   // monitos, tropas que se parten                  // las colonias de murciélagos al amanecer
+  if (tick % TICKS_PER_DAY === 1060) news = monkeyDay(w, grid, rng, list, tick, env, cs) ?? news;   // monitos, tropas que se parten
+  if (tick % TICKS_PER_DAY === 1070) news = jaguarDay(w, grid, rng, list, tick, env, cs) ?? news;   // cachorros de yaguareté                  // las colonias de murciélagos al amanecer
   if (tick % TICKS_PER_DAY === 1100 && (grid.cropLost ?? 0) - (cs.lostSeen ?? 0) >= 2) {   // aviso de plagas en los campos, una vez por día
     const n = grid.cropLost - (cs.lostSeen ?? 0); cs.lostSeen = grid.cropLost;
     news = `Las plagas (ratones, conejos, gallinas sueltas, saltamontes y orugas) arruinaron ${n} casillas de trigo: hay que volver a sembrarlas`;
@@ -918,6 +922,7 @@ export function critterInfo(grid, best) {
   if (best.k === 'swallow') return swallowText(grid, best);
   if (best.k === 'crab' || best.k === 'turtle') return shoreInfo(grid, best);
   if (best.k === 'monkey') return monkeyInfo(grid, best);
+  if (best.k === 'jaguar') return jaguarInfo(grid, best);
   if (best.k === 'vulture') return `<strong>${best.young ? 'Pichón de buitre' : 'Buitre'}</strong>${best.young && best.nest ? 'en el nido del risco, esperando que los padres traigan comida' : VULTURE_DOING[best.s] ?? 'planeando'} · Come carroña: limpia los cadáveres antes de que se pudran y se llenen de moscas. Vive en colonia en los riscos`;
   if (best.k === 'shark') return `<strong>Tiburón</strong>${best.s === 'hunt' ? '¡persiguiendo un pato!' : 'nadando cerca de la costa'} · Come peces y algún pato del mar cuando hay muchos; así no se llena la costa de patos`;
   if (best.k === 'fish') return best.sea ? `<strong>Pez de mar</strong>Saltó cerca de la costa · Los cardúmenes andan por las aguas bajas; a la mañana temprano y al atardecer saltan más`
@@ -926,7 +931,7 @@ export function critterInfo(grid, best) {
 }
 export const caveBats = (grid, k) => { const c = grid.caves?.[k]; return c ? batsOf(c, k) : 0; };
 export function critterCounts(grid) {
-  const c = { duck: 0, duckling: 0, frog: 0, owl: 0, bat: 0, colonies: 0, eagle: 0, vulture: 0, swallow: 0, shark: 0, anteater: 0, crab: 0, turtle: 0, hatchling: 0, monkey: 0, young: 0 };
+  const c = { duck: 0, duckling: 0, frog: 0, owl: 0, bat: 0, colonies: 0, eagle: 0, vulture: 0, swallow: 0, shark: 0, anteater: 0, crab: 0, turtle: 0, hatchling: 0, monkey: 0, jaguar: 0, young: 0 };
   for (const x of grid.critters ?? []) {
     if (x.gone) continue;
     if (x.k === 'duck') x.young ? c.duckling++ : c.duck++;
@@ -1067,6 +1072,11 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     if (at < 0) return 'Las tortugas marinas nadan en el mar, cerca de la costa';
     for (const sex of ['F', 'M']) list.push(newTurtle(grid, at % grid.w + 0.5 + (sex === 'M' ? 0.8 : 0), ((at / grid.w) | 0) + 0.5, sex, rng, { born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 6, lastNest: -9 }));
     return beachOf(grid).tiles.length ? 'Una pareja de tortugas marinas: en verano, de noche, la hembra sale a la playa a poner sus huevos' : 'Una pareja de tortugas marinas... pero no hay playa de arena donde poner los huevos';
+  }
+  if (kind === 'jaguar') {
+    if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) return 'El yaguareté camina por tierra firme: tocá el bosque';
+    list.push(newJaguar(rng, x + 0.5, y + 0.6, { born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 3 }));
+    return 'Un yaguareté: de día descansa en una rama y al atardecer sale a cazar monos, ciervos, jabalíes y conejos';
   }
   if (kind === 'monkey') {                                              // una tropa chica en los árboles más cercanos
     if (!grid.inside(x, y)) return '';
