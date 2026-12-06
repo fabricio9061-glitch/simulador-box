@@ -17,6 +17,7 @@ import { fed, hungry } from './vitals.js';
 import { treeAt } from './trees.js';
 import { nearestWater } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
+import { keepSwallows, swallowStep, releaseSwallows, swallowText } from './swallows.js';
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -136,7 +137,7 @@ export function critterSystem(w, grid, rng, tick) {
   const year = Math.floor(day / (SEASON_DAYS * 4)), wet = grid.weather === 'rain' || grid.weather === 'snow';
   if (cs.year !== year) { cs.year = year; cs.arrived = {}; cs.departed = {}; cs.bred = {}; cs.told = {}; }
   const env = {
-    hour, season, sd, wet,
+    hour, season, sd, wet, year, tick,
     night: hour >= 20.5 || hour < 5.5,
     owlNight: hour >= 19.3 || hour < 5.7,
     batTime: season !== 3 && !wet && (hour >= 19.6 || hour < 5.2),
@@ -157,7 +158,7 @@ export function critterSystem(w, grid, rng, tick) {
     else if (c.k === 'bat') batStep(grid, rng, c, env);
     else if (c.k === 'fish') fishStep(grid, c);
     else if (c.k === 'eagle') eagleStep(grid, rng, c, tick, env);
-    else if (c.k === 'swallow') swallowStep(grid, rng, c);
+    else if (c.k === 'swallow') swallowStep(grid, rng, c, env, cs);
     else if (c.k === 'shark') sharkStep(grid, rng, c, tick);
     else if (c.k === 'anteater') news = anteaterStep(grid, rng, c, tick, env) ?? news;
     else if (c.k === 'ring' && ++c.t >= c.life) c.gone = true;
@@ -170,7 +171,7 @@ export function critterSystem(w, grid, rng, tick) {
     news = keepFrogs(grid, rng, list, env, cs) ?? news;
     keepOwls(grid, rng, list, tick, env, cs);
     keepEagles(grid, rng, list, cs);
-    keepSwallows(grid, rng, list, env);
+    news = keepSwallows(grid, w, rng, list, env, cs) ?? news;
     keepSharks(grid, rng, list);
     keepAnteaters(grid, rng, list, tick, cs);
     cs.init = true;
@@ -878,7 +879,7 @@ export function critterInfo(grid, best) {
     const doing = best.s === 'dig' ? `escarbando el ${best.hill?.name ?? 'hormiguero'} y lamiendo hormigas` : best.s === 'sleep' ? 'durmiendo hecho un ovillo, tapado con la cola' : best.hill ? `yendo al ${best.hill.name}` : 'paseando con la nariz pegada al suelo';
     return `<strong>Oso hormiguero</strong>${doing} · Come hormigas con su lengua larga y pegajosa; si se come todas, el hormiguero se muere. Duerme de noche`;
   }
-  if (best.k === 'swallow') return `<strong>Golondrina</strong>${best.ate ? `atrapó ${best.ate} bichos al vuelo` : 'volando bajo y rápido'} · Caza mariposas, moscas y saltamontes en el aire; llega en primavera y se va en otoño`;
+  if (best.k === 'swallow') return swallowText(grid, best);
   if (best.k === 'shark') return `<strong>Tiburón</strong>${best.s === 'hunt' ? '¡persiguiendo un pato!' : 'nadando cerca de la costa'} · Come peces y algún pato del mar cuando hay muchos; así no se llena la costa de patos`;
   if (best.k === 'fish') return best.sea ? `<strong>Pez de mar</strong>Saltó cerca de la costa · Los cardúmenes andan por las aguas bajas; a la mañana temprano y al atardecer saltan más`
     : `<strong>Pez</strong>Saltó en el ${lake} · A la mañana temprano y al atardecer saltan más. Los pescadores y las garzas viven de ellos`;
@@ -961,7 +962,7 @@ function anteaterStep(grid, rng, o, tick, env) {
 }
 
 // Herramientas: soltar un águila, un búho, golondrinas o un tiburón donde toca el jugador. Devuelve el texto del aviso.
-export function releaseHunter(grid, kind, x, y, rng = Math.random) {
+export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
   const list = grid.critters ??= [];
   grid.critterState ??= { init: false, year: -1, said: {}, batOut: {}, trees: 0, treesAt: -1e9, flocks: [] };
   if (kind === 'eagle' || kind === 'owl') {
@@ -980,8 +981,8 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random) {
   if (kind === 'swallow') {
     if ((grid.season ?? 0) >= 2) return 'Las golondrinas pasan el otoño y el invierno en el sur: vuelven en primavera';
     if (!grid.terrainPassable(x, y)) return 'Las golondrinas vuelan sobre tierra: tocá un prado o un claro';
-    for (let k = 0; k < 4; k++) list.push({ k: 'swallow', x: x + 0.5 + (rng() - 0.5) * 3, y: y + 0.5 + (rng() - 0.5) * 3, z: 1.5 + rng(), s: 'fly', t: 0, face: 1, ph: rng() * 6, tx: x + 0.5, ty: y + 0.5, tz: 1.2 });
-    return 'Llegaron golondrinas: cazan mariposas, moscas y saltamontes al vuelo. Al anochecer se van a dormir';
+    if (!releaseSwallows(grid, w, rng, list, x, y)) return 'Las golondrinas no encontraron dónde hacer el nido';
+    return 'Llegó una pareja de golondrinas: hace su nido de barro bajo un alero (o en las rocas) y caza bichos al vuelo';
   }
   if (kind === 'anteater') {
     if (!grid.inside(x, y) || !grid.passable(x, y)) return 'El oso hormiguero camina por tierra firme';
@@ -1120,46 +1121,7 @@ function eagleStep(grid, rng, o, tick, env) {
   else if (Math.hypot(o.cx - (o.home % grid.w), o.cy - ((o.home / grid.w) | 0)) > 30) [o.cx, o.cy] = perchOf(grid, o.home);
 }
 
-// ---- golondrinas ----
-// En primavera y verano, de día, bandaditas que vuelan rápido y bajo cazando mariposas, moscas y saltamontes en el aire.
-// Hay más cuantos más bichos voladores haya; al atardecer se van a dormir a los aleros.
-function keepSwallows(grid, rng, list, env) {
-  const birds = list.filter(c => c.k === 'swallow' && !c.gone);
-  const season = env.season, day = env.hour >= 7 && env.hour < 18.8 && !env.wet && season <= 1;
-  if (!day) { for (const b of birds) if (b.s !== 'leave') { b.s = 'leave'; b.tx = b.x + (rng() - 0.5) * 30; b.ty = b.y - 25; } return; }
-  let flying = 0;
-  for (const b of grid.bugs ?? []) if ((b.k === 'butterfly' || b.k === 'fly') && !b.gone) flying++;
-  const want = clamp(Math.round(flying / 10), 0, 14);
-  if (birds.length >= want) return;
-  const pick = (grid.bugs ?? []).filter(b => b.k === 'butterfly' && !b.gone);
-  if (!pick.length) return;
-  const b0 = pick[Math.floor(rng() * pick.length)];
-  for (let k = 0; k < 3 && birds.length + k < want; k++)
-    list.push({ k: 'swallow', x: b0.x + (rng() - 0.5) * 20, y: b0.y - 12 - rng() * 6, z: 2, s: 'fly', t: 0, face: 1, ph: rng() * 6, tx: b0.x, ty: b0.y, tz: 1.2 });
-}
-function swallowStep(grid, rng, o) {
-  if (o.s === 'leave') { if (fly3(o, o.tx, o.ty, 4, 0.2) || !grid.inside(Math.floor(o.x), Math.floor(o.y))) o.gone = true; return; }
-  if (o.prey && (o.prey.gone || o.prey.s === 'sit' && o.prey.k !== 'butterfly')) o.prey = null;
-  if (o.prey) {
-    const p = o.prey;
-    if (fly3(o, p.x, p.y, Math.max(0.15, p.z ?? 0.3), 0.19)) {
-      if (rng() < 0.55) { p.gone = true; fed(o, 0.3); o.ate = (o.ate ?? 0) + 1; }
-      o.prey = null; o.t = 25 + Math.floor(rng() * 40);
-      o.tx = o.x + (rng() - 0.5) * 10; o.ty = o.y + (rng() - 0.5) * 8; o.tz = 1 + rng() * 1.5;
-    }
-    return;
-  }
-  if (fly3(o, o.tx, o.ty, o.tz, 0.17) || --o.t <= 0) {                // vuelo en curvas rápidas
-    o.tx = o.x + (rng() - 0.5) * 9; o.ty = o.y + (rng() - 0.5) * 7; o.tz = 0.6 + rng() * 1.8; o.t = 30 + Math.floor(rng() * 40);
-    if (!grid.inside(Math.floor(o.tx), Math.floor(o.ty))) { o.tx = grid.w / 2; o.ty = grid.h / 2; }
-    let bd = 6;
-    for (const b of grid.bugs ?? []) {
-      if (b.gone || !(b.k === 'butterfly' || b.k === 'fly' || (b.k === 'hopper' && b.s === 'hop'))) continue;
-      const d = Math.hypot(b.x - o.x, b.y - o.y);
-      if (d < bd && rng() < 0.6) { bd = d; o.prey = b; }
-    }
-  }
-}
+// ---- golondrinas: en swallows.js ----
 
 // ---- tiburones ----
 // Nadan cerca de la costa (se ve la aleta). Comen peces y, si hay muchos patos de mar, alguno que nada distraído.

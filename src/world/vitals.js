@@ -16,12 +16,12 @@ const MODES = {
   ant: o => [!!o.carry || (o.a?.food ?? 0) > 0.3, o.s === 'walk' && !o.carry && (o.p ?? 1) < 0.05],   // comen de lo que guarda el hormiguero
   fly: o => [!!o.carcass, false],
   eagle: o => [o.s === 'eat', o.s === 'nest'],
-  swallow: () => [false, false],
+  swallow: o => [false, o.s === 'roost'],
   shark: o => [false, o.s === 'swim'],
   anteater: o => [false, o.s === 'sleep'],
 };
 // Cuánto aguanta sin comer (en pasos de 20 ticks) y cuánto le rinde comer.
-const BURN = { owl: 0.002, bat: 0.004, duck: 0.0022, frog: 0.0012, eagle: 0.0011, shark: 0.0015, swallow: 0.003, anteater: 0.0025 };
+const BURN = { owl: 0.002, bat: 0.004, duck: 0.0022, frog: 0.0012, eagle: 0.0011, shark: 0.0015, swallow: 0.0018, anteater: 0.0025 };
 
 function step(o, tick, grid) {
   const mode = MODES[o.k];
