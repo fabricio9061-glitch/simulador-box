@@ -11,7 +11,8 @@ import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
-import { animalFrame, hasAnimalHD, ANIMAL_H } from './hd-animals.js';
+import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
+import { animalRig, walkPhase, rigSweep } from './rig.js';
 import { seasonLeaves } from '../world/seasons.js';
 import { pxOval, HD_Z, BODY, BODY_FAR, CHIMNEY, villagerFrame, houseFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame } from './hd.js';
 import { hallFrame, buildingFrame, pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './buildings.js';
@@ -46,9 +47,26 @@ function pixelScale(src, f) {
   return c;
 }     // un píxel del sprite mide 1/8 de casilla: el animal ocupa unas 2 casillas
 
+// El corrimiento de los quietos (spread.js) se aplica de a poco: el que se acuesta junto a otros se acomoda a su lado y el
+// que se levanta y camina vuelve a su lugar sin saltar.
+const settled = new Map();
+let settleSweep = 0;
+function settle(e, off, tMs) {
+  const [du, dv] = off ?? [0, 0];
+  let s = settled.get(e);
+  if (!s) { if (!du && !dv) return [0, 0]; settled.set(e, s = [du, dv, tMs]); return [du, dv]; }
+  const k = Math.min(1, Math.max(0, tMs - s[2]) / 1000 * 5);
+  s[2] = tMs; s[0] += (du - s[0]) * k; s[1] += (dv - s[1]) * k;
+  if (!du && !dv && Math.abs(s[0]) + Math.abs(s[1]) < 0.01) { settled.delete(e); return [0, 0]; }
+  if (tMs > settleSweep) { settleSweep = tMs + 3000; for (const [k2, v] of settled) if (tMs - v[2] > 3000) settled.delete(k2); }
+  return [s[0], s[1]];
+}
+
 // Dibuja cada animal con su animación: caminar (patas alternan), parpadeo, acostado al dormir, cadáver.
-export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
+// alpha: cuánto pasó del tick actual al siguiente (0..1), para dibujar a cada uno entre donde estaba y donde está.
+export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   ctx.imageSmoothingEnabled = false;
+  rigSweep(timeMs);
   const vw = ctx.canvas.width, vh = ctx.canvas.height;
   if (grid?.terr) drawTerritory(ctx, grid, cam, vw, vh);
   if (grid?.road) { if (cam.z >= HD_Z * 0.8) drawRoadsHD(ctx, grid, cam, vw, vh); else drawRoads(ctx, grid, cam, vw, vh); }
@@ -89,16 +107,24 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     if (w.get(e, 'Mover')?.path.length) continue;
     still.push(e);
   }
-  const shifted = new Map();
   const bodyW = e => { const id = w.get(e, 'Species').id, young = w.has(e, 'Age') && lifeStage(w, e) === 'young'; return id === 'human' ? 0.42 : Math.max(0.3, 0.62 * (young ? 0.65 : 1) * (SPECIES[id]?.scale ?? 1)); };
-  for (const [e, [du, dv]] of spreadOut(still, e => { const q = w.get(e, 'Position'); return [q.x, q.y]; }, e => { const k = bodyW(e); return [k, Math.max(0.22, k * 0.45)]; }, e => e)) {
-    const q = w.get(e, 'Position');
-    shifted.set(e, { ...q, x: q.x + du, y: q.y + dv });
+  const shifted = spreadOut(still, e => { const q = w.get(e, 'Position'); return [q.x, q.y]; }, e => { const k = bodyW(e); return [k, Math.max(0.22, k * 0.45)]; }, e => e);
+  // Dónde se dibuja cada uno: entre su lugar del tick anterior y el de ahora (el mundo avanza 10 veces por segundo y la pantalla
+  // 60: así se mueven parejo, sin saltitos), más el corrimiento de los que están quietos juntos, que se acomodan de a poco.
+  const drawPos = new Map();
+  for (const e of list) {
+    if (typeof e === 'object' || !w.has(e, 'Species')) continue;
+    const q = w.get(e, 'Position'), m = w.get(e, 'Mover');
+    let x = q.x, y = q.y;
+    if (m?.lx != null && alpha < 1) { const dx = q.x - m.lx, dy = q.y - m.ly; if (dx * dx + dy * dy < 2) { x = m.lx + dx * alpha; y = m.ly + dy * alpha; } }
+    const [du, dv] = settle(e, shifted.get(e), timeMs);
+    drawPos.set(e, { ...q, x: x + du, y: y + dv, rx: x, ry: y });
   }
-  drawnAt = shifted;
-  const posOf = e => shifted.get(e) ?? w.get(e, 'Position');
+  drawnAt = drawPos;
+  const posOf = e => drawPos.get(e) ?? w.get(e, 'Position');
   const yOf = e => (typeof e === 'object' ? e.y : posOf(e).y);
   list.sort((a, b) => yOf(a) - yOf(b));                                       // los de abajo tapan a los de arriba
+  const dpr = ctx.getTransform().a || 1, cssW = vw / dpr, cssH = vh / dpr;
   for (const e of list) {
     if (typeof e === 'object') { if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t); continue; } if (e.cave != null) drawCave(ctx, cam, grid, e, denSleepers.get(e.cave) ?? 0, timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs, outlined, INK); else drawTree(ctx, cam, e, timeMs); continue; }
     if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la cueva
@@ -193,20 +219,31 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     // y una vaca el largo de un cuarto de casa). Crías y especies chicas se achican en el dibujo, no en el píxel.
     const shrink = (young ? 0.65 : 1) * (SPECIES[species].scale ?? 1), scale = PIXEL * cam.z * (hd ? 0.5 * BODY : BODY_FAR);
     const phase = (e * 977) % 3000;                                           // cada animal con su propio ritmo
+    const cx = cam.x + p.x * TILE * cam.z, by = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z;
+    if (cx < -100 || cx > cssW + 100 || by < -60 || by > cssH + 160) continue;   // fuera de la pantalla: no se dibuja (ni se anima)
+    const p0 = w.get(e, 'Position'), rx = p.rx ?? p.x, ry = p.ry ?? p.y, look = g ?? { color: '#999999' };
+    const rigged = hd && species !== 'human' && !carcass;                    // de cerca, los animales vivos tienen cuerpo procedural (rig.js)
     let pose = 'stand', blink = false, bob = 0, frame = 0;
     if (carcass) pose = 'dead';
     else if (brain?.asleep) pose = 'lie';
-    else if (mover?.path.length) {
-      const period = mover.run ? 120 : 220;
-      const f = Math.floor((timeMs + phase) / period) % 4;                    // ciclo: A, quieto, B, quieto
+    else if (mover?.path.length && !rigged) {
+      const f = Math.floor(walkPhase(e, rx, ry, timeMs, shrink, species === 'human' ? 16 : 12) * 4) % 4;   // ciclo: A, quieto, B, quieto (según lo que avanzó: los pies no resbalan)
       pose = f === 0 ? 'stepA' : f === 2 ? 'stepB' : 'stand';
       bob = hd && species === 'human' ? 0 : f % 2 ? 0 : -1; frame = f === 0 ? 1 : f === 2 ? 3 : 0;
     } else blink = (timeMs + phase) % 3200 < 140;                             // parpadeo
-    const img0 = hd && species !== 'human' ? animalFrame(species, sex, g ?? { color: '#999999' }, pose, blink, young)
-      : hd ? humanHD(p, g, sex, mover, brain, pose, frame, blink, timeMs + phase, grid?.w) : spriteFrame(species, sex, g ?? { color: '#999999' }, pose, blink);
-    const img = shrink === 1 ? img0 : pixelScale(img0, shrink);
-    const cx = cam.x + p.x * TILE * cam.z, by = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z;
-    const dw = img.width * scale, dh = img.height * scale;
+    let img, dw, dh, iw, ih;                                                  // dw, dh: medida del animal; iw, ih: del lienzo que se dibuja
+    if (rigged) {
+      img = animalRig(e, { species, sex, look, young, shrink, x: rx, y: ry, run: !!mover?.run, brain, mover, t: timeMs, ink: e === selected ? PICK : INK });
+      dw = Math.round(ANIMAL_W * shrink) * scale; dh = Math.round(ANIMAL_H * shrink) * scale;
+      iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;            // con margen para la cabeza estirada y la cola
+    } else {
+      const img0 = hd && species !== 'human' ? animalFrame(species, sex, look, pose, blink, young)
+        : hd ? humanHD(p0, g, sex, mover, brain, pose, frame, blink, timeMs + phase, grid?.w) : spriteFrame(species, sex, look, pose, blink);
+      const im = shrink === 1 ? img0 : pixelScale(img0, shrink);
+      dw = iw = im.width * scale; dh = ih = im.height * scale;
+      img = outlined(im, e === selected ? PICK : INK);
+    }
+    p.face = p0.face;
     const u = hd ? scale * 2 : scale, headTop = hd ? by - dh + 3 * scale : by - dh;   // medida para casco y corona
     ctx.fillStyle = 'rgba(0,0,0,0.25)';                                       // sombra, corrida hacia el sureste
     pxOval(ctx, cx + scale, by + scale * 0.6, dw * 0.38, dh * 0.1, scale);
@@ -217,10 +254,10 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     }
     if (carcass) { ctx.fillStyle = 'rgba(122,32,26,0.55)'; pxOval(ctx, cx, by, dw * 0.3, dh * 0.08, scale); }
     ctx.save();
-    ctx.translate(cx, by - dh + bob * scale);
+    ctx.translate(cx, by - ih + bob * scale);
     if (p.face < 0) ctx.scale(-1, 1);
     ctx.globalAlpha = carcass ? 0.85 : 1;
-    ctx.drawImage(outlined(img, e === selected ? PICK : INK), -dw / 2 - scale, -scale, dw + 2 * scale, dh + 2 * scale);
+    ctx.drawImage(img, -iw / 2 - scale, -scale, iw + 2 * scale, ih + 2 * scale);
     ctx.restore();
     if (w.has(e, 'OnFire') && !carcass) {                                  // prendido fuego: llamitas sobre el cuerpo y humo
       const fu = Math.max(1, scale * 2), fl = Math.floor((timeMs + phase) / 90) % 3;

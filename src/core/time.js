@@ -16,6 +16,7 @@ export class GameClock {
     return n;
   }
   step() { this.tick++; }
+  get alpha() { return this.#acc; }          // cuánto del próximo tick ya pasó (para dibujar entre un tick y el siguiente)
   get day() { return Math.floor(this.tick / TICKS_PER_DAY) + 1; }
   get dayFraction() { return (this.tick % TICKS_PER_DAY) / TICKS_PER_DAY; }   // 0 = medianoche
   get hour() { return this.dayFraction * 24; }

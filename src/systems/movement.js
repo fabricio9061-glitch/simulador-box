@@ -20,6 +20,7 @@ export function movementSystem(w, grid, tick = 0) {
   }
   for (const e of w.query('Mover', 'Position')) {
     const m = w.get(e, 'Mover'), p = w.get(e, 'Position');
+    m.lx = p.x; m.ly = p.y;                                           // dónde estaba antes de este tick (para dibujarlo en el medio)
     if (!m.path.length) {                                             // sin camino: frena (no queda deslizándose)
       m.run = false;
       if (m.vx || m.vy) { m.vx *= 0.5; m.vy *= 0.5; if (Math.abs(m.vx) + Math.abs(m.vy) < 0.002) m.vx = m.vy = 0; }
