@@ -185,7 +185,8 @@ function bugsText() {
   const k = critterCounts(grid);
   return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel)${kept ? ` · ${kept} ${kept === 1 ? 'colmena' : 'colmenas'} en colmenares` : ''} · ${(grid.anthills ?? []).length} hormigueros · ${c.butterfly} mariposas · ${c.caterpillar} orugas · ${c.hopper} saltamontes · ${c.cricket} grillos · ${c.fly} moscas</dd>`
     + `<dt>Lagos y noche</dt><dd>${k.duck} patos${k.duckling ? ` y ${k.duckling} patitos` : ''} · ${k.frog} ranas · ${k.owl} búhos · ${k.bat} murciélagos en ${k.colonies} cuevas</dd>`
-    + `<dt>Cazadores</dt><dd>${k.eagle} águilas · ${k.vulture} buitres · ${k.shark} tiburones · ${k.swallow} golondrinas · ${k.anteater} osos hormigueros · ${grid.burrows?.length ?? 0} madrigueras</dd>`;
+    + `<dt>Cazadores</dt><dd>${k.eagle} águilas · ${k.vulture} buitres · ${k.shark} tiburones · ${k.swallow} golondrinas · ${k.anteater} osos hormigueros · ${grid.burrows?.length ?? 0} madrigueras</dd>`
+    + `<dt>Costa y bosque</dt><dd>${k.turtle} tortugas marinas${k.hatchling ? ` (y ${k.hatchling} tortuguitas corriendo al mar)` : ''} · ${(grid.critterState?.turtleNests ?? []).length} nidos · ${k.crab} cangrejos · ${k.monkey} monos en ${(grid.critterState?.troops ?? []).length} tropas</dd>`;
 }
 // Contador que salta cuando sube o baja.
 function setCount(id, n) {
@@ -350,6 +351,7 @@ function popSample(tick) {
   return { d: Math.floor(tick / TICKS_PER_DAY), s: grid.season ?? 0, ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, shark: k.shark, swallow: k.swallow,
     bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: Math.round(grid.bugLife?.flies ?? b.fly),
     hives: (grid.hives ?? []).length, anthills: (grid.anthills ?? []).length,
+    turtle: k.turtle, crab: k.crab, monkey: k.monkey,
     fish: Math.round((grid.lakes ?? []).reduce((t, L) => t + (L.sea ? 0 : L.fish ?? 0), 0)), seafish: Math.round((grid.critterState?.seaFish ?? 0.85) * 100) };
 }
 // El resumen: pestañas por grupo, una leyenda que prende y apaga cada línea, y la lectura al tocar el gráfico.
@@ -876,7 +878,7 @@ function bugTool(sx, sy, first) {
     return;
   }
   if (tool.bug === 'duck' || tool.bug === 'frog') { toast(releaseCritters(grid, tool.bug, tx, ty)); return; }
-  if (['owl', 'eagle', 'vulture', 'swallow', 'shark', 'anteater'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
+  if (['owl', 'eagle', 'vulture', 'swallow', 'shark', 'anteater', 'turtle', 'crab', 'monkey'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
   if (tool.bug === 'hive') {
     const h = placeHive(grid, tx, ty);
     toast(h ? `Nuevo panal: el ${h.name}. De día sus abejas salen a buscar flores` : 'Los panales cuelgan de árboles de hoja (robles, abedules, acacias): tocá cerca de uno que no tenga panal');
@@ -1059,7 +1061,7 @@ function thingCard(t) {
     c.sub = c.sub ? `${s} · ${c.sub}` : s; return c;
   };
   if (t.k === 'critter' && o.k === 'fish' && grid.lakes?.[o.L]) return fishCard({ L: grid.lakes[o.L], tx: Math.floor(o.x), ty: Math.floor(o.y), k: 0, n: 1, jump: true });   // el que salta es uno de los peces del lago (o del mar)
-  if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) return withSex(withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick)), o.sex, o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' ? 'pichón' : o.k === 'frog' ? 'ranita' : 'cría');
+  if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) return withSex(withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick)), o.sex, o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' ? 'pichón' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'monkey' ? 'monito' : 'cría');
   if (t.k === 'bug' && !o.gone && grid.bugs?.includes(o)) return withSex(withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick)), o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null));
   if (t.k === 'critter') return o.gone || !grid.critters?.includes(o) ? null : withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick));
   if (t.k === 'bug') return o.gone || !grid.bugs?.includes(o) ? null : withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick));

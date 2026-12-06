@@ -5,7 +5,7 @@
 import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
-import { HDPAL, DUCK2, DUCK2_ROW, female2, FROG2, OWL2, OWL2_EYES, EAGLE2, SWALLOW2, VULTURE2 } from './critter-art.js';
+import { HDPAL, DUCK2, DUCK2_ROW, female2, FROG2, OWL2, OWL2_EYES, EAGLE2, SWALLOW2, VULTURE2, CRAB2, TURTLE2, MONKEY2 } from './critter-art.js';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 
@@ -103,7 +103,7 @@ function pxLine(ctx, x0, y0, x1, y1) {                                  // líne
 }
 const shadow = (ctx, x, y, rx, ry, a = 0.2) => { ctx.fillStyle = `rgba(0,0,0,${a})`; pxOval(ctx, x, y, rx, ry); };
 
-const isAir = c => c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
+const isAir = c => (c.k === 'monkey' && c.z > 0.3) || c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
 const last = { ground: 0, air: 0 };
 export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'ground') {
   const list = grid.critters;
@@ -122,8 +122,10 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
     put(ctx, sprite('sw-nest', SW_NEST), x, y + 3 * S * 2, S * 2);
   }
+  if (layer === 'ground') drawShoreMarks(ctx, grid, cam, t, S, vw, vh);   // cuevas de cangrejo y nidos de tortuga
   for (const c of list) {
     if (c.k === 'ring' || c.gone || isAir(c) !== (layer === 'air')) continue;
+    if (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) { c.rx = null; continue; }
     if ((c.k === 'owl' && c.s === 'roost') || (c.k === 'frog' && (c.s === 'under' || c.s === 'hib'))) { c.rx = null; continue; }
     if (c.rx == null || Math.abs(c.rx - c.x) > 3 || Math.abs(c.ry - c.y) > 3) { c.rx = c.x; c.ry = c.y; c.rz = c.z; }
     else { c.rx += (c.x - c.rx) * k; c.ry += (c.y - c.ry) * k; c.rz += (c.z - c.rz) * k; }
@@ -159,6 +161,21 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       const step = dig ? Math.floor(timeMs / 160 + c.ph) % 2 : Math.floor(timeMs / 200 + c.ph) % 2, fr = (dig ? 'd' : 'w') + step;
       put(ctx, sprite('anteater-' + fr, [...(dig ? ANTEATER.dig : ANTEATER.body), ...(step ? ANTEATER.b : ANTEATER.a)], face), x, y, S);
       if (dig && Math.floor(timeMs / 120) % 3 === 0) { ctx.fillStyle = '#e07a8a'; ctx.fillRect(Math.round(face > 0 ? x + 14 * S : x - 16 * S), Math.round(y - 3 * S), Math.max(1, Math.round(2 * S)), Math.max(1, Math.round(S * 0.6))); }   // la lengua
+    }
+    else if (c.k === 'crab') {
+      const s2 = S * (c.young ? 0.5 : 0.75), moving = c.s === 'walk' || c.s === 'home' || c.s === 'chase';
+      shadow(ctx, x, gy, 4.5 * s2, 1.3 * s2, 0.2);
+      const fr = moving ? (Math.floor(timeMs / 90 + c.ph * 3) % 2 ? 'b' : 'a') : (c.s === 'pick' && Math.floor(timeMs / 300 + c.ph * 4) % 3 === 0 ? 'b' : 'a');
+      put(ctx, sprite2('crab-' + fr, CRAB2[fr]), x, y, s2);
+    } else if (c.k === 'turtle') drawTurtle(ctx, c, grid, x, gy, y, S, timeMs);
+    else if (c.k === 'monkey') {
+      const face = c.face ?? 1;
+      if (c.young && c.mom) { put(ctx, sprite2('monkey-baby', MONKEY2.baby, face), x, y, S); continue; }
+      const s2 = c.young ? S * 0.75 : S;
+      if (c.z < 0.25) shadow(ctx, x, gy, 4 * s2, 1.2 * s2, 0.2); else shadow(ctx, x, gy, 3 * s2, s2, 0.08);
+      const going = c.s === 'jump' || c.s === 'flee' || c.s === 'bed' || c.s === 'up' || c.s === 'down';
+      if (going) { const fr = Math.floor(timeMs / 120 + c.ph * 3) % 2 ? 'b' : 'a'; put(ctx, sprite2('monkey-' + fr, MONKEY2[fr], face), x, y, s2); }
+      else { const bob = c.s === 'eat' && Math.floor(timeMs / 260 + c.ph * 5) % 2 ? s2 : 0; put(ctx, sprite2('monkey-sit', MONKEY2.sit, face), x, y + bob, s2); }
     }
     else if (c.k === 'bat') {
       shadow(ctx, x, gy, 3 * S, S, 0.12);
@@ -314,6 +331,43 @@ function drawShark(ctx, c, x, y, S, timeMs) {
   px(-4, 0, 9); px(4, -1, 2);
   for (let q = 0; q < (hunt ? 5 : 3); q++) { const d = 6 + q * 3 + ((ph + q) % 3); px(-d, (q % 2 ? 1 : -1) * (0.5 + q * 0.6), 2); }
   if (hunt) { px(6, -2, 2); px(7, 1, 1); px(-2, -2, 1); }
+}
+
+// Tortuga marina: en el agua se ve el caparazón (y la cabeza cuando sube a respirar); en la playa se arrastra con las aletas.
+function drawTurtle(ctx, c, grid, x, gy, y, S, timeMs) {
+  const face = c.face ?? 1;
+  if (c.young) { shadow(ctx, x, gy, 2.5 * S, 0.8 * S, 0.2); put(ctx, sprite2('turtle-baby', TURTLE2.baby, face), x, y, S * 0.7); return; }
+  const i = Math.floor(c.y) * grid.w + Math.floor(c.x), wet = grid.lakeWet?.[i] && grid.lakes?.[grid.lakeId[i]]?.sea;
+  const s2 = S * 1.1;
+  if (wet) {
+    ctx.globalAlpha = 0.85;
+    const bob = Math.round(Math.sin(timeMs / 500 + c.ph) * 0.6) * s2;
+    put(ctx, sprite2('turtle-a', TURTLE2.a, face), x, y + 2 * s2 + bob, s2, 2);   // las aletas quedan bajo el agua
+    ctx.globalAlpha = 1;
+    return;
+  }
+  shadow(ctx, x, gy, 9 * s2, 1.8 * s2, 0.22);
+  const moving = c.s === 'crawl' || c.s === 'back' || c.s === 'out';
+  const fr = moving ? (Math.floor(timeMs / 420 + c.ph) % 2 ? 'b' : 'a') : c.s === 'dig' ? (Math.floor(timeMs / 250) % 2 ? 'b' : 'a') : 'a';
+  put(ctx, sprite2('turtle-' + fr, TURTLE2[fr], face), x, y, s2);
+}
+// En la arena: la boca de la cueva de cada cangrejo y los nidos de tortuga (un montículo con las huellas).
+function drawShoreMarks(ctx, grid, cam, t, S, vw, vh) {
+  const P = Math.max(1, Math.round(S));
+  for (const c of grid.critters) {
+    if (c.k !== 'crab' || c.gone || c.home == null) continue;
+    const x = Math.round(cam.x + (c.home % grid.w + 0.5) * t), y = Math.round(cam.y + (((c.home / grid.w) | 0) + 0.6) * t);
+    if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue;
+    ctx.fillStyle = 'rgba(120,96,60,0.55)'; ctx.fillRect(x - 3 * P, y - P, 6 * P, 2 * P);
+    ctx.fillStyle = 'rgba(40,28,18,0.85)'; ctx.fillRect(x - 2 * P, y - P, 4 * P, P); ctx.fillRect(x - P, y, 2 * P, P);
+  }
+  for (const n of grid.critterState?.turtleNests ?? []) {
+    const x = Math.round(cam.x + n.x * t), y = Math.round(cam.y + n.y * t);
+    if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) continue;
+    ctx.fillStyle = 'rgba(150,120,70,0.5)'; ctx.fillRect(x - 5 * P, y - P, 10 * P, 2 * P); ctx.fillRect(x - 3 * P, y - 2 * P, 6 * P, P);
+    ctx.fillStyle = 'rgba(110,85,50,0.45)';
+    for (let k = 1; k <= 4; k++) { ctx.fillRect(x - 2 * P, y + (k * 2 + 1) * P, P, P); ctx.fillRect(x + 2 * P, y + (k * 2) * P, P, P); }   // las huellas de las aletas hacia el mar
+  }
 }
 
 function drawOwl(ctx, c, x, gy, y, S, t, timeMs) {

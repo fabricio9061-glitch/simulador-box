@@ -6,6 +6,7 @@ export const GROUPS = [
   { id: 'hunt', label: 'Cazadores', series: [['wolf', 'Lobos', '#9fb4d8'], ['fox', 'Zorros', '#f08a3a'], ['bear', 'Osos', '#b07a50'], ['snake', 'Serpientes', '#8ac060'], ['owl', 'Búhos', '#d0b088'], ['eagle', 'Águilas', '#f0f0e0'], ['vulture', 'Buitres', '#e07a8a'], ['shark', 'Tiburones', '#6a90c0']] },
   { id: 'birds', label: 'Aves y lago', series: [['duck', 'Patos', '#5cbf6a'], ['frog', 'Ranas', '#a8d84a'], ['swallow', 'Golondrinas', '#5a7ae0'], ['bat', 'Murciélagos', '#b08ad0'], ['anteater', 'Osos hormigueros', '#c8a070']] },
   { id: 'water', label: 'Agua', series: [['fish', 'Peces de lagos', '#6ab0e0'], ['seafish', 'Peces del mar (%)', '#3a70c0'], ['shark', 'Tiburones', '#6a90c0'], ['duck', 'Patos', '#5cbf6a'], ['frog', 'Ranas', '#a8d84a']] },
+  { id: 'coast', label: 'Costa y bosque', series: [['turtle', 'Tortugas marinas', '#3a8048'], ['crab', 'Cangrejos', '#d04a3a'], ['monkey', 'Monos', '#c08a50']] },
   { id: 'bugs', label: 'Insectos', series: [['hopper', 'Saltamontes', '#9ad040'], ['cricket', 'Grillos', '#c0a040'], ['butterfly', 'Mariposas', '#f08ad0'], ['caterpillar', 'Orugas', '#70c070'], ['fly', 'Moscas', '#9098a8'], ['hives', 'Panales', '#f2b830'], ['anthills', 'Hormigueros', '#d06a40']] },
   { id: 'town', label: 'Aldea', series: [['human', 'Aldeanos', '#f2a65a'], ['cow', 'Vacas', '#f4f1ea'], ['wolf', 'Lobos', '#9fb4d8']] },
 ];
