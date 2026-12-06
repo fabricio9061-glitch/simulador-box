@@ -151,7 +151,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air') {
   const bugs = grid.bugs;
   if (!bugs?.length || cam.z < HD_Z * 0.8) { lastMs[layer] = timeMs; return; }
   const dt = Math.min(200, timeMs - lastMs[layer]); lastMs[layer] = timeMs;
-  const k = 1 - Math.exp(-dt / 70), t = TILE * cam.z, S = t / 16 * 0.62, u = Math.max(1, Math.round(S));   // chiquitos: más chicos que un pato o una rana
+  const k = 1 - Math.exp(-dt / 70), t = TILE * cam.z, S = t / 32, u = Math.max(1, Math.round(S));   // el mismo tamaño de píxel que los demás animales
   const R = (a, b, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(a), Math.round(b), Math.ceil(w), Math.ceil(h)); };
   for (const b of bugs) {
     if (b.k === 'bee' && b.s === 'in') { b.rx = null; continue; }
