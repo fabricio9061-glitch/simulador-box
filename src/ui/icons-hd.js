@@ -255,7 +255,46 @@ export const JAGUAR2 = {
     '.....v.....v.....',
   ],
 };
+// Tiburón y peces fuera del agua (varados en tierra).
+export const SHARK2 = {
+  a: [
+    '.AA.........................................',
+    '.AAA..................A.....................',
+    '..AAA...............AAAA....................',
+    '...AAA....AAAAAAAAAAAAAAAAAAAAA.............',
+    '....AAAAAAAAaaaaaaaaaaaaaaaaaaaAAAAA........',
+    '.....Aaaxxxxxxxxxxxxxxxxxxxxxxxxxxxxkaa.....',
+    '......aaaaaaaaaaaaaaaaaaaaaaaaAaAaAaaaaaaa..',
+    '....aaaaaaaaaaaaaaaaaaaaaaaaaaAaAaAaaaaaaaa.',
+    '...aaaapppppppppppppppppppppppppppppAAAAA...',
+    '..aaa....ppppppppppppppppppppppppppppp......',
+    '..aa.........xxxxxxxxxxxxAAAAAxxxx..........',
+    '........................AAAA................',
+    '.......................AAA..................',
+  ],
+};
+export const FISH2 = {
+  lake: [
+    '.....888.....',
+    '8...888888...',
+    '8877777787k7.',
+    '8877777787778',
+    '889999998999.',
+    '8...999999...',
+    '......8......',
+  ],
+  sea: [
+    '.....bbb.....',
+    'b...bbbbbb...',
+    'bbUUUUUUbUkU.',
+    'bbUUUUUUbUUUb',
+    'bbuuuuuubuuu.',
+    'b...uuuuuu...',
+    '......b......',
+  ],
+};
 const ART = {
+  fish: FISH2.lake,
   jaguar: JAGUAR2.a,
   crab: CRAB2.a,
   turtle: TURTLE2.a,
