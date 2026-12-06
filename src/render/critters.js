@@ -193,7 +193,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       else { const bob = c.s === 'eat' && Math.floor(timeMs / 260 + c.ph * 5) % 2 ? s2 : 0; put(ctx, sprite2('monkey-sit', MONKEY2.sit, face), x, y + bob, s2); }
     }
     else if (c.k === 'jaguar') {
-      const face = c.face ?? 1, s2 = S * (c.young ? 0.55 : 0.8);
+      const face = c.face ?? 1, s2 = S * (c.young ? 0.9 : 1.5);
       if (c.z < 0.25) shadow(ctx, x, gy, 6 * s2, 1.4 * s2, 0.22); else shadow(ctx, x, gy, 4 * s2, s2, 0.08);
       if (c.young) { put(ctx, sprite2('jaguar-cub', JAGUAR2.cub, face), x, y, s2); continue; }
       if (c.s === 'rest' || c.s === 'eat' || c.s === 'stalk') put(ctx, sprite2('jaguar-rest', JAGUAR2.rest, face), x, y + (c.s === 'eat' && Math.floor(timeMs / 300 + c.ph * 5) % 2 ? s2 : 0), s2);
