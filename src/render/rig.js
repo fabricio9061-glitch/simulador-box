@@ -59,6 +59,9 @@ function activity(species, brain, mover) {
   if (ty === 'EatBerries' || ty === 'RaidHive') return 'eat';
   if (ty === 'Rut') return 'butt';
   if (ty === 'Hold' || ty === 'Protect') return 'alert';
+  if (ty === 'Alert') return 'stare';
+  if (ty === 'Loaf') return 'lie';
+  if (ty === 'Investigate') return 'sniff';
   return 'idle';
 }
 
@@ -97,7 +100,7 @@ export function walkPhase(e, x, y, tMs, shrink = 1, cycle = 14) {
 }
 
 // El cuadro del animal en este momento, ya con su borde (un lienzo propio que se vuelve a dibujar solo si cambió algo).
-// o: { species, sex, look, young, shrink, x, y, run, brain, mover, t (ms), ink (color del borde) }
+// o: { species, sex, look, young, shrink, x, y, run, brain, mover, mind (carácter), t (ms), ink (color del borde) }
 export function animalRig(e, o) {
   const t = o.t / 1000, sp = o.species, P = SP[sp] ?? SP.cow;
   let s = ST.get(e);
@@ -109,8 +112,8 @@ export function animalRig(e, o) {
   s.run += ((moving && o.run ? 1 : 0) - s.run) * Math.min(1, dt * 6);
   s.ex = clamp(s.ex + (s.run > 0.5 ? dt * 0.25 : -dt * 0.035), 0, 1);     // agitado después de correr
   const K = restPose();
-  K.sex = o.sex; K.young = o.young; K.low = asleep; K.legs = [];
-  const fast = s.run > 0.5, nerv = P.nerv;
+  K.sex = o.sex; K.young = o.young; K.low = asleep || act === 'lie'; K.legs = [];
+  const fast = s.run > 0.5, nerv = clamp(P.nerv + ((o.mind?.nervous ?? 0.5) - 0.5) * 0.7, 0, 1);   // su carácter: el nervioso mira más seguido
 
   // ---- patas, saltos u ondulación ----
   let by = 0, gait = null;
@@ -154,6 +157,12 @@ export function animalRig(e, o) {
     case 'sleep': ty = sp === 'snake' ? 0 : 1; break;
     case 'idle': lookAround(1, false); break;
     case 'alert': lookAround(2.5, true); break;
+    case 'stare': tx = 1; ty = -1; if (P.ears) { K.ex = 0; K.ey = -1; } break;   // mira fijo hacia el peligro, orejas paradas
+    case 'sniff': tx = 1; ty = Math.round(down[1] * 0.3); ts = down[2] * 0.3; break;   // estira el cuello para olfatear
+    case 'lie':                                                             // echado: rumia (la boca sube y baja) o mira tranquilo
+      lookAround(0.4, false); ty = Math.max(0, ty);
+      if (sp === 'cow' || sp === 'sheep' || sp === 'goat' || sp === 'deer') ty += Math.sin(t * 6 + s.bph) > 0.3 ? 1 : 0;
+      break;
     case 'walk':
       if (Math.random() < dt * 0.15) s.lookAt = t;                       // caminando mira menos, pero a veces mira
       lookAround(0.5, false);
@@ -166,7 +175,9 @@ export function animalRig(e, o) {
     case 'flee': tx = 1; ty = sp === 'deer' || sp === 'goat' ? -1 : 1; break;
     case 'stalk': tx = 1; ty = Math.round(down[1] * 0.35); ts = down[2] * 0.3; break;
     case 'graze': case 'root': case 'drink': {
-      if (act !== 'drink' && t >= s.vigAt) {                             // levanta la cabeza para vigilar de a ratos
+      const scan = o.brain?.job?.scan;                                     // la IA decide cuándo vigila (ai/mind.js): la cabeza la sigue
+      if (scan != null && act !== 'drink') { if (scan && !s.vig) s.lookAt = t; s.vig = scan; }
+      else if (act !== 'drink' && t >= s.vigAt) {                        // levanta la cabeza para vigilar de a ratos
         s.vig = !s.vig;
         s.vigAt = t + (s.vig ? rnd(0.7, 2.2) : rnd(2.5, 7.5) * (1.35 - nerv));
         if (s.vig) s.lookAt = t;
@@ -202,7 +213,7 @@ export function animalRig(e, o) {
   if (sp === 'snake') {                                                   // serpiente: saca la lengua, más cuando acecha
     if (t >= s.tongueAt) { s.tongueUntil = t + rnd(0.3, 0.6); s.tongueAt = t + rnd(1, 4) / (act === 'stalk' || act === 'chase' || act === 'bite' ? 3 : 1); }
     K.tongue = !asleep && t < s.tongueUntil && Math.sin(t * 45) > -0.3;
-    if (act === 'idle' || act === 'alert') { tx = 0; ty = Math.min(0, ty); }
+    if (act === 'idle' || act === 'alert' || act === 'stare' || act === 'lie') { tx = 0; ty = Math.min(0, ty); }
   }
   const st = rate * dt;
   s.hx += clamp(tx - s.hx, -st, st); s.hy += clamp(ty - s.hy, -st, st); s.hs += clamp(ts - s.hs, -st * 0.06, st * 0.06);
@@ -213,7 +224,7 @@ export function animalRig(e, o) {
     s.earUntil = t + rnd(0.1, 0.22); s.earAt = t + rnd(1.5, 7) / (0.35 + nerv) * (asleep ? 3 : 1);
     s.earDir = Math.random() < 0.6 ? [0, -1] : [1, 0];
   }
-  if (t < s.earUntil) [K.ex, K.ey] = s.earDir;
+  if (t < s.earUntil && act !== 'stare') [K.ex, K.ey] = s.earDir;
   if (P.ears && (act === 'run' || act === 'flee' || act === 'chase')) { K.ex = -1; K.ey = 1; }   // al correr, orejas atrás
   if (asleep) K.closed = true;
   else {

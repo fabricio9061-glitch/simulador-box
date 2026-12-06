@@ -91,6 +91,7 @@ export function movementSystem(w, grid, tick = 0) {
     }
     p.x = px; p.y = py;
     if (Math.abs(m.vx) > 0.004) p.face = Math.sign(m.vx);
+    if (v > 0.006) m.hd = Math.atan2(m.vy, m.vx);                      // hacia dónde mira (para la vista)
     stepped(w, grid, e, m, p);
   }
 }

@@ -18,6 +18,7 @@ import { TICKS_PER_DAY } from '../../core/time.js';
 import { FARM, nibbleCrop } from '../../world/farm.js';
 import { bugToPeck } from '../../world/insects.js';
 import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNear } from '../../world/animal-life.js';
+import { mindOf, raiseAlarm, alarmFresh, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance } from '../mind.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
@@ -59,14 +60,9 @@ export const JOBS = {
       if (home != null && ctx.w.has(home, 'Position')) {        // los aldeanos pasean cerca de la aldea
         const [hx, hy] = tileOf(ctx.w.get(home, 'Position'));
         t = ctx.grid.nearbyTile(ctx.rng, hx, hy, 6);
-      } else {
-        const sp = SPECIES[ctx.w.get(e, 'Species').id], c = sp.herd && !hungry && !ctx.w.has(e, 'Livestock') ? herdCenter(ctx.w, e, 12) : null;
-        t = c ? ctx.grid.nearbyTile(ctx.rng, Math.round(c[0]), Math.round(c[1]), 3)            // la manada pasea junta
-          : ctx.grid.nearbyTile(ctx.rng, x, y, hungry ? ((nd.thirst ?? 1) < 0.5 ? 24 : 14) : 6);
-        if (c) job.label = 'Paseando con la manada';
-      }
+      } else t = wanderSpot(ctx, e, job, x, y, nd, hungry);
       job.ok = t && goTo(ctx, e, t[0], t[1], { maxNodes: 1200 });
-      job.wait = 20 + Math.floor(ctx.rng() * 60);
+      job.wait = Math.round((20 + ctx.rng() * 60) * (home != null ? 1 : 1.4 - 0.8 * mindOf(ctx.w, e).active));   // el inquieto no se queda quieto mucho
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
@@ -100,7 +96,7 @@ export const JOBS = {
         if (d >= 7 || !grid.inside(tx, ty) || !good(ty * grid.w + tx)) continue;
         const sx = tx, sy = ty + 1;                                         // al pie del árbol o la mata, del lado de la sombra
         if (!grid.inside(sx, sy) || !grid.passable(sx, sy)) continue;
-        const score = d + 3 * (taken.get(sy * grid.w + sx) ?? 0);
+        const score = d + 3 * (taken.get(sy * grid.w + sx) ?? 0) + dangerAt(w.get(e, 'Brain'), sx, sy) * 4;   // no se echa donde lo asustaron
         if (score < bd) { best = [sx, sy]; bd = score; }
       }
       if (best) job.spot = best;
@@ -113,6 +109,7 @@ export const JOBS = {
       if (!brain.asleep) { brain.asleep = true; job.label = sp.deep && n.hunger > 0.75 ? 'Durmiendo profundo (bien comido)' : 'Durmiendo una siesta'; enterDen(ctx, e, job); enterBurrow(ctx, e, job); }
       if (job.wakeAt != null) return ctx.tick >= job.wakeAt ? 'DONE' : 'RUNNING';
       if (threatNear(w, e)) { job.wakeAt = ctx.tick + (sp.deep ? 30 : 18); job.label = 'Despertando sobresaltado'; return 'RUNNING'; }   // tarda en levantarse
+      if (alarmFresh(brain, ctx.tick, 15)) { job.wakeAt = ctx.tick + (sp.deep ? 24 : 12); job.label = 'Lo despertó una alarma'; return 'RUNNING'; }
       return n.energy >= 0.98 ? 'DONE' : 'RUNNING';
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.inDen = false; b.burrow = null; },
@@ -132,8 +129,9 @@ export const JOBS = {
       if (!arrived(ctx, e)) return ++job.t > TICKS_PER_DAY ? 'FAIL' : 'RUNNING';
       const { w, grid } = ctx, [x, y] = tileOf(w.get(e, 'Position')), n = w.get(e, 'Needs');
       const L = drinkableNear(grid, x, y);
-      if (!L) { w.get(e, 'Brain').water = null; return 'FAIL'; }          // el agua bajó: buscar la orilla nueva
+      if (!L) { const b = w.get(e, 'Brain'); b.water = null; forget(b, 'water', x, y); return 'FAIL'; }   // el agua bajó: buscar la orilla nueva
       job.label = `Tomando agua en el ${L.name}`;
+      if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'water', x, y, ctx.tick, 1); }   // su aguada
       const sip = 0.012;
       n.thirst = Math.min(1, (n.thirst ?? 1) + sip); drink(grid, L, sip);
       return n.thirst >= 0.99 ? 'DONE' : 'RUNNING';
@@ -159,6 +157,7 @@ export const JOBS = {
       if (!arrived(ctx, e)) return 'RUNNING';
       const { grid, w, tick } = ctx, n = w.get(e, 'Needs');
       job.label = 'Comiendo bayas';
+      if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', job.bush % grid.w, (job.bush / grid.w) | 0, tick, 0.8, 'bayas'); }
       if (tick < job.next) return 'RUNNING';
       job.next = tick + 15;
       if (grid.berries[job.bush] < 1) return 'DONE';
@@ -180,6 +179,7 @@ export const JOBS = {
       if (!arrived(ctx, e)) return 'RUNNING';
       const { w, tick, rng } = ctx, n = w.get(e, 'Needs'), hp = w.get(e, 'Health'), p = w.get(e, 'Position'), h = job.hv;
       job.label = `Comiendo miel del ${h.name}`;
+      if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', h.x, h.y, tick, 0.8, 'miel'); }
       stirHive(h, e, tick, 200); h.raider = e;
       if (tick < job.next) return 'RUNNING';
       job.next = tick + 20;
@@ -217,10 +217,17 @@ export const JOBS = {
   Flee: {
     label: 'Huyendo',
     start(ctx, e, job) {
-      const t = threatNear(ctx.w, e);
-      if (!t) { job.ok = false; return; }
-      const p = ctx.w.get(e, 'Position'), q = ctx.w.get(t.e, 'Position');
-      if (ctx.w.has(e, 'Person')) warn(ctx, e, t.e, q, false);       // el aldeano grita y la aldea recuerda el lugar
+      const { w } = ctx, t = threatNear(w, e), person = w.has(e, 'Person'), b = w.get(e, 'Brain');
+      let q = t ? w.get(t.e, 'Position') : null;
+      if (!q && !person) {                                             // no lo vio: huye de donde vino la alarma
+        const al = alarmFresh(b, ctx.tick);
+        if (al) { q = { x: al.x, y: al.y }; job.label = 'Huyendo: oyó la alarma'; }
+      }
+      if (!q) { job.ok = false; return; }
+      const p = w.get(e, 'Position');
+      if (person) warn(ctx, e, t.e, q, false);                         // el aldeano grita y la aldea recuerda el lugar
+      else raiseAlarm(ctx, e, q.x, q.y, t ? w.get(t.e, 'Species').id : b.alarm?.k);   // y el animal avisa a los que estén cerca
+      const far = person ? 8 : Math.round(6 + 6 * (1 - mindOf(w, e).bold));   // el miedoso corre más lejos
       const d = Math.hypot(p.x - q.x, p.y - q.y) || 1, ux = (p.x - q.x) / d, uy = (p.y - q.y) / d;
       ctx.w.get(e, 'Mover').run = true;
       if (SPECIES[ctx.w.get(e, 'Species').id].burrow) {                // el conejo corre a la madriguera si la tiene cerca (y no queda del lado del zorro)
@@ -232,7 +239,7 @@ export const JOBS = {
       let target = null;
       for (const ang of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {     // probar direcciones cerca de "lejos del lobo"
         const c = Math.cos(ang), s = Math.sin(ang);
-        const tx = Math.round(p.x + (ux * c - uy * s) * 8), ty = Math.round(p.y + (ux * s + uy * c) * 8);
+        const tx = Math.round(p.x + (ux * c - uy * s) * far), ty = Math.round(p.y + (ux * s + uy * c) * far);
         if (ctx.grid.passable(tx, ty)) { target = [tx, ty]; break; }
       }
       job.ok = target && goTo(ctx, e, target[0], target[1], { maxNodes: 600 });
@@ -308,24 +315,51 @@ export const JOBS = {
         if (job.crop) { job.label = sp.seeds ? 'Comiendo trigo del campo' : w.get(e, 'Species').id === 'chicken' ? 'Picoteando el trigo del campo' : 'Comiendo los brotes del huerto'; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); if (job.ok) return; best = null; job.crop = false; }
       }
       job.label = sp.seeds ? 'Comiendo semillas del pasto' : 'Pastando';
-      if (grid.grass[here] > 0.3) best = [x, y];
+      const b = w.get(e, 'Brain'), fear = 1.3 - mindOf(w, e).bold;     // el miedoso evita más los lugares donde se asustó
+      if (grid.grass[here] > 0.3 && dangerAt(b, x, y) * fear < 0.4) best = [x, y];
       else for (let k = 0; k < 50; k++) {
         const r = 1 + rng() * 9, a = rng() * 6.283, tx = Math.round(x + Math.cos(a) * r), ty = Math.round(y + Math.sin(a) * r);
         if (!grid.passable(tx, ty)) continue;
-        const s = grid.grass[ty * grid.w + tx] - r * 0.03;
+        const s = grid.grass[ty * grid.w + tx] - r * 0.03 - dangerAt(b, tx, ty) * 0.25 * fear;
         if (s > bs) { bs = s; best = [tx, ty]; }
       }
-      job.ok = best && goTo(ctx, e, best[0], best[1], { maxNodes: 800 });
+      job.far = false;
+      if (!best) {                                                      // nada cerca: al pastizal que recuerda
+        const m = bestMemory(b, 'food', x, y, 35);
+        if (m && (m.k === 'pasto' || m.k === 'campo') && Math.hypot(m.x - x, m.y - y) > 3) { best = [m.x, m.y]; job.far = true; job.label = 'Va al pastizal que recuerda'; }
+      }
+      job.ok = best && goTo(ctx, e, best[0], best[1], { maxNodes: job.far ? 2500 : 800 });
+      let herd = 0;                                                     // cuántos de los suyos pastan al lado (muchos ojos: cada uno vigila menos)
+      for (const o of w.query('Brain', 'Position', 'Species')) {
+        if (o === e || w.get(o, 'Species').id !== w.get(e, 'Species').id) continue;
+        const q = w.get(o, 'Position');
+        if (Math.abs(q.x - x) <= 6 && Math.abs(q.y - y) <= 6 && ++herd >= 6) break;
+      }
+      job.herd = herd; job.scan = false; job.scanAt = null;
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
       const { grid, w } = ctx, [x, y] = tileOf(w.get(e, 'Position')), i = y * grid.w + x, n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
       if (job.bug) return 'DONE';                                       // llegó a donde estaba el bicho: el picotazo lo resuelven los insectos
+      const b = w.get(e, 'Brain');
+      // Vigila: cada tanto levanta la cabeza y mira alrededor (con la cabeza arriba no come, pero ve lejos). El nervioso,
+      // el que está solo y el que recuerda un susto en ese lugar levantan la cabeza más seguido.
+      if (job.scanAt == null) job.scanAt = ctx.tick + 8 + Math.floor(ctx.rng() * 30);
+      if (ctx.tick >= job.scanAt) {
+        job.scan = !job.scan;
+        job.scanAt = ctx.tick + Math.round(job.scan ? 6 + ctx.rng() * 12
+          : (25 + ctx.rng() * 55) * (1.35 - 0.7 * vigilance(w, e)) * (1 + Math.min(job.herd ?? 0, 6) * 0.12) / (1 + dangerAt(b, x, y) * 2));
+      }
+      if (job.scan) { job.label = 'Levanta la cabeza y vigila'; return 'RUNNING'; }
+      if (job.far && !job.crop && grid.grass[i] < 0.15) { forget(b, 'food', x, y); return 'DONE'; }   // ya no hay pasto donde recordaba
       if (job.crop && (grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE)) {   // el ratón roe las espigas
+        if (!job.noted) { job.noted = true; remember(b, 'food', x, y, ctx.tick, 0.6, 'campo'); }
+        job.label = sp.seeds ? 'Comiendo trigo del campo' : w.get(e, 'Species').id === 'chicken' ? 'Picoteando el trigo del campo' : 'Comiendo los brotes del huerto';
         nibbleCrop(grid, i, sp.seeds ? 0.002 : 0.003); n.hunger = Math.min(1, n.hunger + 0.004);
         return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';
       }
+      if (!job.noted && grid.grass[i] > 0.5) { job.noted = true; remember(b, 'food', x, y, ctx.tick, 0.4, 'pasto'); }   // buen pasto: se acuerda
       const k = sp.bite ?? 1, bite = Math.min(grid.grass[i], 0.003 * k);   // los chicos comen poco pasto y se llenan igual
       grid.grass[i] -= bite; n.hunger = Math.min(1, n.hunger + bite * 1.6 / k);
       job.label = (grid.season ?? 0) === 2 && n.hunger > 0.85 && !w.has(e, 'Livestock') ? 'Engordando para el invierno' : sp.seeds ? 'Comiendo semillas del pasto' : 'Pastando';
@@ -343,7 +377,7 @@ export const JOBS = {
       const smell = sp.sight * (ctx.w.get(e, 'Needs').hunger < 0.5 ? 2.5 : 1.5);
       const c = carcassNear(ctx.w, e, smell);
       job.target = c ? c.e : preyNear(ctx.w, e, smell, ctx.tick)?.e;
-      job.repathAt = 0; job.giveUpAt = ctx.tick + 350; job.nextBite = 0; job.egg = null;
+      job.repathAt = 0; job.giveUpAt = ctx.tick + Math.round(250 + 200 * mindOf(ctx.w, e).bold); job.nextBite = 0; job.egg = null;   // el valiente insiste más
       const egg = !c && sp.eatsEggs ? eggNear(ctx.w, e, smell) : null;  // un nido con huevos: presa fácil
       if (egg && (job.target == null || rng01(ctx) < 0.5)) { job.egg = egg.e; job.target = null; job.label = 'Buscando huevos'; }
     },
@@ -362,6 +396,7 @@ export const JOBS = {
         mover.path.length = 0;
         const h = w.get(t, 'Health');
         h.hp -= sp0.attack * w.get(e, 'Genes').size * (w.get(t, 'Brain')?.asleep ? 1.5 : 1); h.cause = 'serpiente';
+        bitten(ctx, t, e, p);
         job.nextBite = ctx.tick + 25; job.label = '¡Atacando!';
         if (rng01(ctx) < 0.4) floatText(p.x, p.y - 0.8, '¡Sss!', '#c8e07a');
         return 'RUNNING';
@@ -369,6 +404,7 @@ export const JOBS = {
       if (touching) {                                         // casilla vecina (también en diagonal)
         mover.path.length = 0; mover.run = false;
         if (carcass) {                                          // comer
+          if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', q.x, q.y, ctx.tick, 1, w.get(t, 'Species').id); }   // buen lugar de caza
           const n = w.get(e, 'Needs'), bite = Math.min(carcass.meat, 0.08);
           carcass.meat -= bite; n.hunger = Math.min(1, n.hunger + bite / (sp0.meal ?? 12));   // la serpiente y el zorro se llenan con presas chicas
           return n.hunger >= 0.97 || carcass.meat <= 0 ? 'DONE' : 'RUNNING';
@@ -378,7 +414,8 @@ export const JOBS = {
           const young = lifeStage(w, e) === 'young' ? 0.4 : 1;
           h.hp -= sp.attack * w.get(e, 'Genes').size * young * (w.get(t, 'Brain')?.asleep ? 1.5 : 1);   // dormida, la presa es más vulnerable
           h.cause = sp.name.toLowerCase();   // 'lobo', 'zorro', 'oso', 'serpiente'
-          if (w.has(t, 'Person') && ctx.tick >= (job.warned ?? 0)) { warn(ctx, t, e, q, true); job.warned = ctx.tick + 200; }
+          if (w.has(t, 'Person')) { if (ctx.tick >= (job.warned ?? 0)) { warn(ctx, t, e, q, true); job.warned = ctx.tick + 200; } }
+          else bitten(ctx, t, e, p);
           job.nextBite = ctx.tick + 10;
         }
         return 'RUNNING';
@@ -389,7 +426,7 @@ export const JOBS = {
         if (!goTo(ctx, e, tx, ty, { adjacent: true, maxNodes: 1500 })) return 'FAIL';
         job.repathAt = ctx.tick + 15;
       }
-      mover.run = !carcass && d < (sp0.stealth ? 2.5 : 9);                 // la serpiente se acerca despacio, sin que la vean
+      mover.run = !carcass && d < (sp0.stealth ? 2.5 : 7 + 4 * mindOf(w, e).bold);   // acecha despacio y se lanza (el valiente, de más lejos); la serpiente, casi encima
       job.label = carcass ? 'Comiendo' : sp0.stealth ? 'Acechando' : 'Cazando';
       return 'RUNNING';
     },
@@ -663,6 +700,70 @@ export const JOBS = {
     end(ctx, e) { delete ctx.w.get(e, 'Mover').gates; },
   },
 
+  // Alerta: algo lo asustó (un peligro que todavía está lejos o el aviso de otro): se queda quieto mirando hacia ahí,
+  // con la cabeza en alto, listo para salir corriendo.
+  Alert: {
+    label: 'Alerta',
+    start(ctx, e, job) { ctx.w.get(e, 'Mover').path.length = 0; job.t = 0; },
+    step(ctx, e, job) {
+      const { w, tick } = ctx, b = w.get(e, 'Brain'), p = w.get(e, 'Position'), m = w.get(e, 'Mover');
+      const t = threatNear(w, e), al = alarmFresh(b, tick);
+      let fx, fy;
+      if (t) { const q = w.get(t.e, 'Position'); fx = q.x; fy = q.y; job.label = `Vigilando a ${aName(w.get(t.e, 'Species').id)} (a ${Math.round(t.d)} casillas)`; }
+      else if (al) { fx = al.x; fy = al.y; job.label = `Alerta: oyó el aviso de ${aName(al.by)}`; }
+      else return 'DONE';
+      m.path.length = 0;
+      if (Math.abs(fx - p.x) > 0.3) p.face = fx > p.x ? 1 : -1;
+      m.hd = Math.atan2(fy - p.y, fx - p.x);
+      return ++job.t > 150 ? 'DONE' : 'RUNNING';
+    },
+  },
+
+  // Echado un rato sin dormir (los rumiantes rumian): gasta poco y descansa algo.
+  Loaf: {
+    label: 'Descansando',
+    start(ctx, e, job) {
+      const { w, tick, rng } = ctx, id = w.get(e, 'Species').id;
+      w.get(e, 'Mover').path.length = 0;
+      job.until = tick + 200 + Math.floor(rng() * 300);
+      job.label = RUMINANT.has(id) ? 'Rumiando' : id === 'snake' ? (ctx.clock?.isNight ? 'Enroscada, quieta' : 'Enroscada al sol') : 'Descansando';
+      w.get(e, 'Brain').resting = true;
+    },
+    step(ctx, e, job) { return ctx.tick >= job.until ? 'DONE' : 'RUNNING'; },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.resting = false; b.loafAt = ctx.tick + 500 + Math.floor(ctx.rng() * 700); },
+  },
+
+  // Curiosidad: se acerca a mirar a otro bicho o a un aldeano y se queda mirándolo (el miedoso, de más lejos).
+  Investigate: {
+    label: 'Curioseando',
+    start(ctx, e, job) {
+      const { w, grid } = ctx, b = w.get(e, 'Brain'), t = b.curio;
+      b.curio = null; job.target = t; job.t = 0; job.look = 0;
+      if (t == null || !w.has(t, 'Position')) { job.ok = false; return; }
+      const p = w.get(e, 'Position'), q = w.get(t, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+      const keep = 2.2 + (1 - mindOf(w, e).bold) * 1.8;
+      const tx = Math.floor(q.x + (p.x - q.x) / d * keep), ty = Math.floor(q.y + (p.y - q.y) / d * keep);
+      job.ok = grid.passable(tx, ty) && goTo(ctx, e, tx, ty, { maxNodes: 500 });
+      job.label = `Se acerca a curiosear`;
+    },
+    step(ctx, e, job) {
+      const { w } = ctx, t = job.target;
+      if (!job.ok || t == null || !w.has(t, 'Position') || ++job.t > 400) return 'DONE';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const p = w.get(e, 'Position'), q = w.get(t, 'Position');
+      if (Math.hypot(q.x - p.x, q.y - p.y) > 7) return 'DONE';                  // se fue
+      if (Math.abs(q.x - p.x) > 0.3) p.face = q.x > p.x ? 1 : -1;
+      w.get(e, 'Mover').hd = Math.atan2(q.y - p.y, q.x - p.x);
+      job.label = `Mira con curiosidad a ${w.get(t, 'Person')?.name ?? aName(w.get(t, 'Species').id)}`;
+      return ++job.look > 50 + (t % 50) ? 'DONE' : 'RUNNING';
+    },
+    end(ctx, e, job) {
+      const { w, tick } = ctx, b = w.get(e, 'Brain');
+      b.curioAt = tick + Math.round((700 + ctx.rng() * 900) * (1.5 - mindOf(w, e).curious));
+      if (job.look > 10 && w.has(job.target, 'Species')) (b.known ??= {})[w.get(job.target, 'Species').id] = tick;   // ya lo conoce
+    },
+  },
+
   // Las crías siguen a su madre.
   Follow: {
     label: 'Siguiendo a su madre',
@@ -745,4 +846,49 @@ function enterDen(ctx, e, job) {
   if (!c || Math.hypot(c.x - x, c.y - y) > 1.5) return;                  // no llegó: duerme afuera
   w.get(e, 'Brain').inDen = true;
   job.label = `${w.get(e, 'Brain').hibernating ? 'Hibernando' : 'Durmiendo'} en ${c.name}`;
+}
+
+// Lo mordieron: se acuerda del lugar y de quién fue, y grita (los de cerca se enteran). Si cae, los suyos que lo vieron
+// también se acuerdan.
+function bitten(ctx, t, hunterE, at) {
+  const { w, tick } = ctx, tb = w.get(t, 'Brain'), kind = w.get(hunterE, 'Species').id;
+  if (!tb) return;
+  remember(tb, 'danger', at.x, at.y, tick, 1.5, kind);
+  raiseAlarm(ctx, t, at.x, at.y, kind);
+  if (w.get(t, 'Health').hp > 0) return;
+  const id = w.get(t, 'Species').id;
+  for (const o of w.query('Brain', 'Position', 'Species')) {
+    if (o === t || w.get(o, 'Species').id !== id) continue;
+    const q = w.get(o, 'Position');
+    if (Math.hypot(q.x - at.x, q.y - at.y) <= 9) remember(w.get(o, 'Brain'), 'danger', at.x, at.y, tick, 1, kind);
+  }
+}
+
+// Adónde pasea un animal. Con hambre y nada a la vista, va a donde recuerda que había comida; si no, elige entre varios
+// lugares: evita los que recuerda peligrosos y no se aleja mucho de su querencia (el curioso explora más lejos). La manada
+// pasea junta.
+function wanderSpot(ctx, e, job, x, y, nd, hungry) {
+  const { w, grid, rng } = ctx, b = w.get(e, 'Brain'), sp = SPECIES[w.get(e, 'Species').id], mind = mindOf(w, e);
+  b.home ??= [x, y];
+  if (nd.hunger < 0.55) {
+    const old = bestMemory(b, 'food', x, y, 45);
+    if (old?.k === 'pasto' && grid.grass[old.y * grid.w + old.x] < 0.15) forget(b, 'food', old.x, old.y);   // ese pasto ya se lo comieron
+    const m = bestMemory(b, 'food', x, y, 45);
+    if (m && Math.hypot(m.x - x, m.y - y) > 5) { job.label = 'Va a donde recuerda que había comida'; return [m.x, m.y]; }
+  }
+  const c = sp.herd && !hungry && !w.has(e, 'Livestock') ? herdCenter(w, e, 12) : null;
+  if (c) job.label = 'Paseando con la manada';
+  const [bx, by] = c ? [Math.round(c[0]), Math.round(c[1])] : [x, y];
+  const R = c ? 3 : (hungry ? ((nd.thirst ?? 1) < 0.5 ? 24 : 14) : 6) * (0.7 + 0.9 * mind.curious);
+  const range = 18 + 24 * mind.curious, fear = 1.3 - mind.bold;
+  let best = null, bs = -Infinity;
+  for (let k = 0; k < 5; k++) {
+    const t = grid.nearbyTile(rng, bx, by, R);
+    if (!t) continue;
+    let s = rng() * 0.6 - dangerAt(b, t[0], t[1]) * fear;
+    const hd = Math.hypot(t[0] - b.home[0], t[1] - b.home[1]);
+    if (!hungry && !c && hd > range) s -= (hd - range) * 0.06;                  // la querencia
+    if (s > bs) { bs = s; best = t; }
+  }
+  return best;
 }

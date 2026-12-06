@@ -1,0 +1,238 @@
+// Mente propia de cada animal: nadie es igual a otro ni hace siempre lo mismo.
+// · Carácter heredable (genes): valiente o miedoso, curioso u hogareño, nervioso o tranquilo, sociable o solitario,
+//   inquieto o perezoso. Cambia cuándo huye, cuánto se aleja, cada cuánto levanta la cabeza a vigilar...
+// · Sentidos: ve hacia donde mira (las presas casi todo alrededor, los cazadores al frente); pastando con la cabeza gacha
+//   ve poco, salvo cuando la levanta a vigilar; de noche, los que viven de día ven menos. Oye lo que hace ruido: correr o
+//   pelear se oye de lejos; el que acecha pisando despacio, recién de cerca. Lo que ya vio lo sigue teniendo presente un
+//   rato aunque se le pierda de vista.
+// · Alarmas: el que descubre un peligro grita o golpea el suelo; lo oyen los de cualquier especie, que se ponen alerta y
+//   miran hacia ahí (los de su manada que están al lado salen corriendo con él: así arranca una estampida).
+// · Memoria: recuerda dónde vio un peligro o lo atacaron, dónde comió bien y dónde tomó agua. Con los días se le borra.
+//   Las crías aprenden de la madre (nacen sabiendo lo que ella sabe, un poco más borroso).
+// · Caprichos: unas ganas propias que cambian de a poco (hoy pasea más, mañana se echa a rumiar).
+import { SPECIES } from '../data/species.js';
+import { TICKS_PER_DAY } from '../core/time.js';
+import { hash } from '../core/rng.js';
+import { clamp } from '../core/math.js';
+import { floatText } from '../core/fx.js';
+import { TRAITS } from '../systems/genetics.js';
+import { lifeStage } from '../entities/spawn.js';
+
+// El tick y si es de noche, para los sentidos (los pone la IA al empezar cada tick).
+let now = 0, night = false;
+export const setNow = (tick, isNight) => { now = tick; night = !!isNight; };
+export const tickNow = () => now;
+
+// ---- carácter ----
+const NEUTRAL = { bold: 0.5, curious: 0.5, nervous: 0.5, social: 0.5, active: 0.5 };
+// El carácter de un animal (los de partidas viejas reciben uno fijo, sacado de su número).
+export function mindOf(w, e) {
+  const g = w.get(e, 'Genes');
+  if (!g) return NEUTRAL;
+  if (!g.mind) {
+    const m = {};
+    TRAITS.forEach((k, i) => { m[k] = Math.round(clamp(0.5 + (hash(e, i, 4242) + hash(e, i, 4243) + hash(e, i, 4244) - 1.5) * 0.36, 0.03, 0.97) * 100) / 100; });
+    g.mind = m;
+  }
+  return g.mind;
+}
+const WORDS = {
+  bold: [['miedoso', 'miedosa'], ['valiente', 'valiente']],
+  curious: [['hogareño', 'hogareña'], ['curioso', 'curiosa']],
+  nervous: [['tranquilo', 'tranquila'], ['nervioso', 'nerviosa']],
+  social: [['solitario', 'solitaria'], ['sociable', 'sociable']],
+  active: [['perezoso', 'perezosa'], ['inquieto', 'inquieta']],
+};
+// Los rasgos que más se le notan, en palabras ("muy valiente", "curiosa"...).
+export function traitWords(mind, female, max = 3) {
+  return TRAITS.map(k => [k, (mind[k] ?? 0.5) - 0.5]).filter(([, d]) => Math.abs(d) >= 0.12)
+    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, max)
+    .map(([k, d]) => (Math.abs(d) >= 0.28 ? 'muy ' : '') + WORDS[k][d > 0 ? 1 : 0][female ? 1 : 0]);
+}
+
+// Qué tan atento vive cada especie (la gallina, el conejo y el ciervo levantan la cabeza mucho más que la vaca o el oso);
+// el carácter lo mueve para un lado o para el otro.
+const VIGIL = { cow: 0.25, sheep: 0.5, chicken: 0.8, wolf: 0.4, fox: 0.7, rabbit: 1, mouse: 1, snake: 0.3, deer: 0.9, goat: 0.6, boar: 0.5, bear: 0.2 };
+export const vigilance = (w, e) => clamp((VIGIL[w.get(e, 'Species').id] ?? 0.5) + (mindOf(w, e).nervous - 0.5) * 0.6, 0, 1);
+
+// ---- sentidos ----
+const PREY_FOV = 2.6, HUNTER_FOV = 1.75;                     // medio ángulo de vista: ~300° las presas, ~200° los cazadores
+export const hunter = sp => !!sp.prey;
+export const fovOf = (sp, job) => (sp.fov ?? (hunter(sp) ? HUNTER_FOV : PREY_FOV)) + (job?.scan || job?.type === 'Alert' ? 0.45 : 0);
+// Hacia dónde mira: hacia donde camina; quieto, hacia el lado que muestra el dibujo.
+export function heading(w, e) {
+  const m = w.get(e, 'Mover'), f = w.get(e, 'Position').face ?? 1;
+  const a = m?.hd;
+  return a == null || Math.cos(a) * f < -0.2 ? (f > 0 ? 0 : Math.PI) : a;
+}
+// Qué tan lejos se oye a alguien (en casillas): correr y pelear se oye de lejos; acechar o estar quieto, casi nada.
+export function noiseOf(w, o) {
+  const sp = SPECIES[w.get(o, 'Species').id], m = w.get(o, 'Mover'), b = w.get(o, 'Brain');
+  if (b?.asleep) return 0.3;
+  const job = b?.job, moving = m?.path.length > 0;
+  let r = moving ? (m.run ? 7 : 2.4) : 0.6;
+  if (job?.type === 'Rut' || job?.type === 'Protect' || job?.label === '¡Atacando!') r = 8;   // una pelea
+  if (sp.stealth) r *= 0.35;
+  else if (job?.type === 'Hunt' && !m?.run) r *= 0.5;                  // acecha: pisa despacio
+  return r * (0.55 + 0.45 * Math.min(1.4, sp.scale ?? 1));
+}
+// Hasta dónde oye un ruido (por defecto, un animal mediano corriendo). Dormido, mucho menos.
+export function hearRange(w, e, noise = 7, mind = mindOf(w, e)) {
+  const sp = SPECIES[w.get(e, 'Species').id], hear = (sp.hearing ?? 1) * (0.85 + 0.3 * mind.nervous);
+  return w.get(e, 'Brain').asleep ? Math.max(noise, 1.2) * hear * (sp.alert ?? 0.5) * 1.4 : noise * hear;
+}
+// Qué tan lejos ve ahora (casillas), según lo que está haciendo, la hora y su carácter.
+export function sightOf(w, e, mind = mindOf(w, e)) {
+  const sp = SPECIES[w.get(e, 'Species').id], job = w.get(e, 'Brain').job, m = w.get(e, 'Mover');
+  let r = sp.sight * (0.85 + 0.3 * mind.nervous);
+  if (job?.type === 'Graze' || job?.type === 'Drink' || job?.type === 'EatBerries') r *= job.scan ? 1.1 : job.ok && !m?.path.length ? 0.55 : 0.9;   // con la cabeza gacha
+  else if (job?.type === 'Alert') r *= 1.15;
+  else if (m?.path.length) r *= 0.9;
+  if (night && !sp.nocturnal) r *= 0.7;
+  return r;
+}
+// ¿e se da cuenta de o (a distancia d)? 0: no; 1: lo ve; 2: lo oye.
+export function perceives(w, e, o, d, q = w.get(o, 'Position')) {
+  const sp = SPECIES[w.get(e, 'Species').id], b = w.get(e, 'Brain'), mind = mindOf(w, e);
+  if (b.asleep) return d <= hearRange(w, e, noiseOf(w, o), mind) ? 2 : 0;   // dormido: solo oye, y de cerca
+  if (d <= hearRange(w, e, noiseOf(w, o), mind)) return 2;
+  const osp = SPECIES[w.get(o, 'Species').id], oj = w.get(o, 'Brain')?.job;
+  // la serpiente entre el pasto se ve recién de cerca (pero con la cabeza gacha, mirando el suelo, se la ve igual)
+  let r = osp.stealth ? sp.sight * (0.85 + 0.3 * mind.nervous) * osp.stealth * (night && !sp.nocturnal ? 0.7 : 1) : sightOf(w, e, mind);
+  if (!osp.stealth && oj?.type === 'Hunt' && !w.get(o, 'Mover')?.run) r *= 0.8;   // agazapado
+  if (d > r) return 0;
+  if (d < 1.3) return 1;                                                // pegado: se da cuenta igual
+  const p = w.get(e, 'Position');
+  let diff = Math.abs(Math.atan2(q.y - p.y, q.x - p.x) - heading(w, e)) % (2 * Math.PI);
+  if (diff > Math.PI) diff = 2 * Math.PI - diff;
+  return diff <= fovOf(sp, b.job) ? 1 : 0;
+}
+
+// A qué distancia sale corriendo de un peligro que ve: el valiente lo deja acercarse más (lo mira, listo para huir).
+export function fleeDistance(w, e) {
+  const sp = SPECIES[w.get(e, 'Species').id], mind = mindOf(w, e), hp = w.get(e, 'Health');
+  const young = w.has(e, 'Age') && lifeStage(w, e) === 'young';
+  return Math.max(2.5, sp.sight * (0.5 + 0.45 * (1 - mind.bold)) * (young ? 1.2 : 1) * (hp && hp.hp < hp.max * 0.6 ? 1.25 : 1));
+}
+// ¿Viene a la carrera? (un cazador lanzado o cualquiera que corre hacia él)
+export function charging(w, o, e) {
+  const m = w.get(o, 'Mover');
+  if (!m?.run || !m.path.length) return false;
+  const p = w.get(e, 'Position'), q = w.get(o, 'Position');
+  return (m.vx ?? 0) * (p.x - q.x) + (m.vy ?? 0) * (p.y - q.y) > 0;
+}
+
+// ---- alarmas ----
+const CALL = {
+  chicken: ['¡Coo-co-co-có!', 9], deer: ['¡Fff! (bufido)', 9], goat: ['¡Beee!', 8], sheep: ['¡Beee!', 7], cow: ['¡Muuu!', 8],
+  rabbit: ['¡Pum, pum! (golpea el suelo)', 4.5], boar: ['¡Grrr-oinc!', 7], mouse: ['¡Iii!', 3],
+};
+export const alarmFresh = (b, tick, max = 80) => b?.alarm && tick - b.alarm.at < max ? b.alarm : null;
+// ¿Ese cazador es peligroso para esa especie? (si no se sabe quién era, por las dudas sí)
+const dangerFor = (kind, id) => !kind || !!(SPECIES[kind]?.prey?.includes(id) || SPECIES[kind]?.hungryPrey?.includes(id) || SPECIES[id]?.fears?.includes(kind));
+// e descubrió un peligro en (sx, sy): avisa. Lo oyen los animales de cualquier especie (no los cazadores).
+export function raiseAlarm(ctx, e, sx, sy, kind) {
+  const { w, tick } = ctx, id = w.get(e, 'Species').id, c = CALL[id];
+  if (!c) return;
+  const b = w.get(e, 'Brain'), p = w.get(e, 'Position');
+  if (tick < (b.alarmAt ?? 0)) return;
+  b.alarmAt = tick + 30;
+  if (tick >= (b.callAt ?? 0)) { floatText(p.x, p.y - 1.1, c[0], '#ffd98a'); b.callAt = tick + 260; }
+  const R = c[1] * (w.has(e, 'Age') && lifeStage(w, e) === 'young' ? 0.6 : 1);
+  for (const o of w.query('Brain', 'Position', 'Species')) {
+    if (o === e || w.has(o, 'Person') || !w.has(o, 'Health')) continue;
+    const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d > R) continue;
+    const ob = w.get(o, 'Brain'), oid = w.get(o, 'Species').id, osp = SPECIES[oid];
+    if (hunter(osp) || !dangerFor(kind, oid) || (ob.asleep && d > R * 0.6) || alarmFresh(ob, tick, 20)) continue;   // a la oveja no le importa el zorro
+    const same = oid === id;
+    ob.alarm = { x: Math.round(sx * 10) / 10, y: Math.round(sy * 10) / 10, at: tick, k: kind, by: id, panic: same && d <= 5 };
+    ob.nextThink = Math.min(ob.nextThink ?? tick, tick + 2 + Math.floor((1 - mindOf(w, o).nervous) * 8));   // reacciona enseguida (el nervioso antes)
+    remember(ob, 'danger', sx, sy, tick, same ? 0.3 : 0.2, kind);
+  }
+}
+
+// ---- memoria ----
+const KEEP = { danger: 4, food: 5, water: 3 }, FADE = { danger: 3 * TICKS_PER_DAY, food: 4 * TICKS_PER_DAY, water: 10 * TICKS_PER_DAY };
+export const strength = (m, kind, t = now) => m.w * Math.exp(-(t - m.at) / FADE[kind]);
+// Anota un lugar (si ya tenía uno al lado, lo refresca y lo refuerza).
+export function remember(b, kind, x, y, at, w = 1, k = null) {
+  const list = ((b.mem ??= {})[kind] ??= []), xi = Math.round(x), yi = Math.round(y);
+  const old = list.find(m => Math.abs(m.x - xi) <= 3 && Math.abs(m.y - yi) <= 3);
+  if (old) { old.w = Math.round(Math.min(3, strength(old, kind, at) + w) * 100) / 100; old.at = at; old.x = xi; old.y = yi; if (k) old.k = k; return; }
+  list.push({ x: xi, y: yi, at, w: Math.round(w * 100) / 100, ...(k ? { k } : {}) });
+  if (list.length > KEEP[kind]) { let wi = 0; list.forEach((m, i) => { if (strength(m, kind, at) < strength(list[wi], kind, at)) wi = i; }); list.splice(wi, 1); }
+}
+export function forget(b, kind, x, y) {
+  const list = b.mem?.[kind];
+  if (list) b.mem[kind] = list.filter(m => Math.abs(m.x - x) > 3 || Math.abs(m.y - y) > 3);
+}
+// Borra lo que ya casi no recuerda.
+export function tidyMemory(b, t = now) {
+  for (const kind of Object.keys(b.mem ?? {})) b.mem[kind] = b.mem[kind].filter(m => strength(m, kind, t) > 0.06);
+}
+// Cuánto miedo le da un lugar (lo que recuerda de peligros cerca).
+export function dangerAt(b, x, y, t = now) {
+  let s = 0;
+  for (const m of b.mem?.danger ?? []) {
+    const d = Math.hypot(m.x - x, m.y - y);
+    if (d < 7) s += strength(m, 'danger', t) * (1 - d / 7);
+  }
+  return s;
+}
+// El lugar de ese tipo que mejor recuerda (más fresco y más cerca), a menos de maxD casillas.
+export function bestMemory(b, kind, x, y, maxD = 40, t = now) {
+  let best = null, bs = 0.08;
+  for (const m of b.mem?.[kind] ?? []) {
+    const d = Math.hypot(m.x - x, m.y - y);
+    if (d > maxD) continue;
+    const s = strength(m, kind, t) / (1 + d / 15) - (kind === 'danger' ? 0 : dangerAt(b, m.x, m.y, t) * 0.25);
+    if (s > bs) { bs = s; best = m; }
+  }
+  return best;
+}
+// La cría nace sabiendo lo que sabe la madre (un poco más borroso).
+export function teachYoung(mb, cb, tick) {
+  if (!mb?.mem) return;
+  cb.mem = {};
+  for (const kind of ['water', 'food', 'danger'])
+    for (const m of mb.mem[kind] ?? []) { const s = strength(m, kind, tick) * (kind === 'danger' ? 0.5 : 0.7); if (s > 0.1) remember(cb, kind, m.x, m.y, tick, s, m.k); }
+  if (mb.home) cb.home = [...mb.home];
+}
+// Resumen para la ficha.
+export function memorySummary(b, t = now) {
+  const n = kind => (b.mem?.[kind] ?? []).filter(m => strength(m, kind, t) > 0.1);
+  const d = n('danger'), f = n('food'), wa = n('water'), out = [];
+  if (d.length) {
+    const who = [...new Set(d.map(m => m.k).filter(Boolean))].map(k => SPECIES[k]?.name.toLowerCase() ?? k).slice(0, 3);
+    out.push(`${d.length} ${d.length === 1 ? 'lugar peligroso' : 'lugares peligrosos'}${who.length ? ` (${who.join(', ')})` : ''}`);
+  }
+  if (f.length) out.push(`${f.length} con comida`);
+  if (wa.length) out.push(`${wa.length} ${wa.length === 1 ? 'aguada' : 'aguadas'}`);
+  return out;
+}
+
+// ---- caprichos ----
+// Ganas propias que cambian de a poco (en medio día, más o menos). Valor de -1 a 1, siempre igual para el mismo
+// animal en el mismo momento (al cargar la partida sigue igual).
+const KEYS = new Map();
+const keyOf = s => { let h = KEYS.get(s); if (h == null) { h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; KEYS.set(s, h); } return h; };
+export function whim(e, job, tick) {
+  const k = keyOf(job), T = 1200 + Math.floor(hash(e, k, 5) * 1800);
+  const u = tick / T + hash(e, k, 9) * 7, i = Math.floor(u), f = u - i, s = f * f * (3 - 2 * f);
+  return (hash(e, i, k) * (1 - s) + hash(e, i + 1, k) * s) * 2 - 1;
+}
+// Mueve un poco los puntajes de lo que tiene ganas de hacer: lo urgente casi nada, lo demás bastante.
+export function applyWhims(scores, e, tick, rng) {
+  for (const k of Object.keys(scores)) {
+    const s = scores[k];
+    if (!(s > 0)) continue;
+    const amp = s >= 1.5 ? 0.03 : 0.22;
+    scores[k] = s * (1 + amp * whim(e, k, tick) + (rng() - 0.5) * 0.06);
+  }
+}
+
+// Artículo y nombre de una especie ("un lobo", "una serpiente").
+const FEM = new Set(['snake', 'cow', 'sheep', 'chicken', 'goat']);   // vaca, oveja, gallina, cabra, serpiente
+export const aName = id => id === 'human' ? 'un aldeano' : `${FEM.has(id) ? 'una' : 'un'} ${SPECIES[id]?.name.toLowerCase() ?? 'animal'}`;
+export const RUMINANT = new Set(['cow', 'sheep', 'goat', 'deer']);

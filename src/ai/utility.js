@@ -5,7 +5,8 @@ import { nearestFire, fireNear } from '../world/fire.js';
 import { hazardNear, volcanoActive } from '../world/volcano.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
-import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear } from './senses.js';
+import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf } from './senses.js';
+import { mindOf, fleeDistance, charging, alarmFresh, applyWhims, tidyMemory, hunter, RUMINANT, bestMemory } from './mind.js';
 import { canBreed } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, total } from '../entities/inventory.js';
@@ -14,7 +15,7 @@ import { demand } from '../world/build.js';
 import { workFactor } from '../world/society.js';
 import { hostilesNear, WEAPONS } from '../world/military.js';
 import { wantedRecipe } from '../world/workshops.js';
-import { nearestWater } from '../world/lakes.js';
+import { nearestWater, drinkableNear } from '../world/lakes.js';
 import { applyTask } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
@@ -89,6 +90,7 @@ function options(ctx, e) {
   const milk = suckling(w, e);                                  // cría que todavía mama: los cachorros no cazan
   const smell = sp.sight * (n.hunger < 0.5 ? 2.5 : 1.5);        // con hambre rastrea más lejos
   const foodVisible = sp.diet === 'grass' || (!milk && (carcassNear(w, e, smell) || preyNear(w, e, smell, ctx.tick) || (sp.eatsEggs && eggNear(w, e, smell))));
+  const napAt = (sp.napAt ?? 0.3) + (0.5 - mindOf(w, e).active) * 0.1;   // el perezoso se echa a dormir antes
   return {
     ...common(ctx, e, sp),
     ...animalLife(ctx, e, sp, n, restTime, milk),
@@ -96,7 +98,7 @@ function options(ctx, e) {
     [eatJob]: !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet === 'grass' ? (fatten ? 0.93 : 0.85) : (fatten ? 0.75 : 0.6)) ? need(n.hunger) * 1.6 + 0.2 : 0,
     // Energía dinámica: duermen cuando se cansan, a cualquier hora. Siesta en grupo si un vecino de la manada ya duerme.
     // Rendido (energía casi 0): se desploma a dormir aunque lo persigan.
-    Sleep: n.energy < 0.04 ? 3 : n.energy < 0.1 ? 1.7 : n.energy < (sp.napAt ?? 0.3) ? 1 + ((sp.napAt ?? 0.3) - n.energy)
+    Sleep: n.energy < 0.04 ? 3 : n.energy < 0.1 ? 1.7 : n.energy < napAt ? 1 + (napAt - n.energy)
       : w.get(e, 'Brain').job?.type === 'Sleep' ? (n.energy < 0.98 ? 0.9 : 0)
       : sp.herd && n.energy < 0.6 && herdAsleep(w, e) ? 0.8 : 0,
     Hibernate: sp.hibernates && hibernating(ctx, e) ? 3 : 0,
@@ -116,42 +118,66 @@ function drinkScore(ctx, e, t) {
   return t < 0.15 ? 2.5 : need(t) * 1.8 + 0.3;                        // muerto de sed: el agua antes que la caza
 }
 // Recuerda la orilla con agua más cercana un rato (buscar en todos los lagos cuesta).
+// Prefiere su aguada de siempre si no le queda mucho más lejos (así cada manada tiene su lugar para tomar).
 export function waterFor(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), p = ctx.w.get(e, 'Position');
-  if (!brain.water || ctx.tick - brain.water.at > 300) brain.water = { at: ctx.tick, t: nearestWater(ctx.grid, Math.floor(p.x), Math.floor(p.y)) };
+  if (!brain.water || ctx.tick - brain.water.at > 300) {
+    let t = nearestWater(ctx.grid, Math.floor(p.x), Math.floor(p.y));
+    const m = !ctx.w.has(e, 'Person') && bestMemory(brain, 'water', p.x, p.y, 80);
+    if (m && drinkableNear(ctx.grid, m.x, m.y) && (!t || Math.hypot(m.x - p.x, m.y - p.y) <= Math.hypot(t[0] - p.x, t[1] - p.y) * 1.5 + 3)) t = [m.x, m.y];
+    brain.water = { at: ctx.tick, t };
+  }
   return brain.water.t;
 }
 // Necesidades y conductas de la vida animal (ver world/animal-life.js): compañía, refugio, mamar, jugar, celo, defender crías.
 function animalLife(ctx, e, sp, n, restTime, milk) {
   const { w, tick, grid } = ctx, b = w.get(e, 'Brain'), job = b.job?.type, stage = lifeStage(w, e);
-  const ls = w.get(e, 'Livestock'), wild = !ls, hp = w.get(e, 'Health');
+  const ls = w.get(e, 'Livestock'), wild = !ls, hp = w.get(e, 'Health'), mind = mindOf(w, e);
   const o = {};
   // Una madre quieta para su cría, o el desafiado que le hace frente al rival.
   o.Hold = b.hold && tick < b.hold.until ? b.hold.score : 0;
   // Retirarse vencido o espantado.
   o.Retreat = b.retreat && tick < b.retreat.until ? 2.4 : 0;
   // Defender a la cría de un depredador (por encima de huir).
-  o.Protect = sp.guards && b.protect && tick < b.protect.until && w.has(b.protect.foe, 'Health') && hp.hp > hp.max * 0.35 ? 2.6 : 0;
+  o.Protect = sp.guards && b.protect && tick < b.protect.until && w.has(b.protect.foe, 'Health') && hp.hp > hp.max * (0.5 - 0.3 * mind.bold) ? 2.6 : 0;   // la valiente defiende aunque esté herida
   // Mamar: la cría va con su madre cuando tiene hambre.
   o.Nurse = milk && n.hunger < (job === 'Nurse' ? 0.97 : 0.75) ? need(n.hunger) * 1.8 + 0.35 : 0;
   // Compañía: solo, sale a buscar a los suyos; el lobo acude al aullido.
   if (social(sp) && !ls?.penned) {
     const call = b.call && tick < b.call.until;
-    o.Regroup = call && n.hunger > 0.3 ? 0.55 : (n.social ?? 1) < 0.45 ? need(n.social ?? 1) * 1.3 + 0.15 : 0;
+    const lonely = 0.3 + 0.3 * mind.social;                    // el sociable extraña antes a los suyos
+    o.Regroup = call && n.hunger > 0.3 ? 0.55 : (n.social ?? 1) < lonely ? need(n.social ?? 1) * 1.3 + 0.15 : 0;
   }
   // Refugio de la lluvia, la nieve o el calor, si no tiene hambre ni sed.
   const why = sp.shelter && wild ? shelterReason(grid, ctx.clock.hour) : null;
   o.Shelter = why && n.hunger > 0.55 && (n.thirst ?? 1) > 0.5 && n.energy > 0.15 && (why !== 'calor' || sp.diet === 'grass') ? (job === 'Shelter' ? 0.42 : 0.32) : 0;
   // Las crías juegan entre ellas cuando están comidas y descansadas.
   o.Play = stage === 'young' && !restTime && n.energy > 0.45 && n.hunger > 0.5 && tick >= (b.playAt ?? 0)
-    ? (b.playWith != null && tick < (b.playUntil ?? 0) ? 0.5 : job === 'Play' || playmateNear(w, e) != null ? 0.22 : 0) : 0;
+    ? (b.playWith != null && tick < (b.playUntil ?? 0) ? 0.5 : job === 'Play' || playmateNear(w, e) != null ? 0.22 * (0.6 + 0.8 * mind.active) : 0) : 0;
   // Celo en otoño: los machos adultos se desafían.
   if (sp.rut && wild) {
     const challenged = b.rutFoe && tick < b.rutFoe.until && w.has(b.rutFoe.foe, 'Health');
     const ready = (grid.season ?? 0) === 2 && w.get(e, 'Sex').sex === 'M' && stage === 'adult' && hp.hp > hp.max * 0.6 && n.energy > 0.3 && n.hunger > 0.4 && tick >= (b.rutUntil ?? 0);
-    o.Rut = challenged ? 1.6 : job === 'Rut' ? 0.5 : ready && rivalNear(w, e, tick) != null ? 0.45 : 0;
+    o.Rut = challenged ? 1.6 : job === 'Rut' ? 0.5 : ready && rivalNear(w, e, tick) != null ? 0.45 * (0.6 + 0.8 * mind.bold) : 0;
   }
+  // Tranquilo y comido: se echa un rato (los rumiantes, a rumiar). El perezoso, más seguido.
+  const calm = !b.aware && !alarmFresh(b, tick) && !milk;
+  o.Loaf = calm && tick >= (b.loafAt ?? 0) && n.hunger > 0.72 && (n.thirst ?? 1) > 0.55 && n.energy < 0.93 && n.energy > (sp.napAt ?? 0.3) + 0.05
+    ? 0.1 + 0.2 * (1 - mind.active) + (RUMINANT.has(w.get(e, 'Species').id) && n.hunger > 0.85 ? 0.08 : 0) : 0;
+  // Curiosidad: se acerca a mirar a otro bicho (que no sea ni su cazador ni su presa).
+  o.Investigate = !calm || ls?.penned ? 0 : job === 'Investigate' ? 0.3 : curioScore(ctx, e, sp, n, mind);
   return o;
+}
+function curioScore(ctx, e, sp, n, mind) {
+  const { w, tick } = ctx, b = w.get(e, 'Brain');
+  if (tick < (b.curioAt ?? 0) || mind.curious < 0.3 || n.hunger < 0.6 || (n.thirst ?? 1) < 0.5 || n.energy < 0.35) return 0;
+  const id = w.get(e, 'Species').id, known = b.known ?? {};             // lo que ya conoce (miró hace poco) no le llama la atención
+  const c = nearest(w, e, sp.sight * 0.9, o => { const oid = w.get(o, 'Species').id;
+    return oid !== id && !(tick - (known[oid] ?? -1e9) < 2 * TICKS_PER_DAY) && w.has(o, 'Health') && !w.has(o, 'Carcass')
+      && !isPredatorOf(w, o, e) && !isPredatorOf(w, e, o) && !(hunter(sp) && w.has(o, 'Person')) && !w.get(o, 'Brain')?.inside; });
+  if (!c) { b.curioAt = tick + 300; return 0; }                    // nada nuevo cerca: no vuelve a fijarse enseguida
+  b.curio = c.e;
+  return 0.05 + 0.32 * mind.curious;
 }
 
 // ¿Hay alguien de su especie durmiendo a menos de 5 casillas?
@@ -203,10 +229,28 @@ function common(ctx, e, sp) {
   const beaten = (w.get(e, 'Brain').beatenUntil ?? 0) > ctx.tick;        // perdió la pelea de celo: no se aparea por un día
   const mate = male && w.get(e, 'Brain').job?.type !== 'Mate' ? (!beaten && canBreed(w, e, ctx.tick) && mateNear(w, e, ctx.tick) ? 0.35 : 0)
     : w.get(e, 'Brain').job?.type === 'Mate' ? 0.35 : 0;
+  // Peligro: los aldeanos huyen apenas lo ven. Los animales lo miran (alerta) y salen corriendo si se acerca más de lo
+  // que su carácter aguanta o si viene a la carrera. Una alarma de otro bicho los pone alerta; a los nerviosos y a los de su
+  // manada que estaban al lado, los hace huir sin haber visto nada.
+  let flee = 0, alert = 0;
+  const person = w.has(e, 'Person');
+  if (!((sp.prey && !hurt) || w.get(e, 'Livestock')?.penned)) {     // un lobo herido huye de los soldados
+    const t = threatNear(w, e);
+    if (person) flee = t ? 2 : 0;
+    else if (t) { if (t.d <= fleeDistance(w, e) || (t.seen && charging(w, t.e, e))) flee = 2; else alert = 1.3; }
+    else {
+      const b = w.get(e, 'Brain'), al = alarmFresh(b, ctx.tick), p = w.get(e, 'Position');
+      if (al && Math.hypot(al.x - p.x, al.y - p.y) < 12) {
+        const m = mindOf(w, e);
+        if (al.panic || m.nervous * 0.6 + (1 - m.bold) * 0.4 > 0.6) flee = 1.9; else alert = 1.2;
+      }
+    }
+  }
   return {
     Follow: follow,
     Mate: mate,
-    Flee: (sp.prey && !hurt) || w.get(e, 'Livestock')?.penned ? 0 : threatNear(w, e) ? 2 : 0,   // un lobo herido huye de los soldados
+    Flee: flee,
+    ...(person ? {} : { Alert: alert }),
     FleeFire: fleeFire(ctx, e, stage, hp),
     Hide: stage === 'young' && w.has(e, 'Person') && (w.get(e, 'Brain').job?.type === 'Hide' || (w.get(e, 'Brain').alertUntil ?? 0) > ctx.tick) ? 1.7 : 0,   // un grito de alarma: los chicos corren a casa                                   // nadie se queda parado al lado de las llamas
     Wander: 0.08,
@@ -296,8 +340,12 @@ function humanNeeds(ctx, e, n, job, adult) {
 export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
+  if (!ctx.w.has(e, 'Person')) {                                  // cada animal con sus ganas del momento (ver ai/mind.js)
+    applyWhims(scores, e, ctx.tick, ctx.rng);
+    if (brain.mem && (ctx.tick + e) % 5 === 0) tidyMemory(brain, ctx.tick);
+  }
   const current = brain.job?.type;
-  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4 };           // no abandonar una persecución a medias
+  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { top = s; best = job; }

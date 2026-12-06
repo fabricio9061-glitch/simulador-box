@@ -2,6 +2,7 @@ import { think } from '../ai/utility.js';
 import { JOBS as ANIMAL_JOBS } from '../ai/jobs/animal-jobs.js';
 import { VILLAGER_JOBS } from '../ai/jobs/villager-jobs.js';
 import { HUMAN_JOBS } from '../ai/jobs/human-jobs.js';
+import { setNow } from '../ai/mind.js';
 
 const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS };
 
@@ -9,6 +10,7 @@ const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS };
 export function aiSystem(ctx) {
   const { w, tick, rng } = ctx;
   const base = ctx.village, people = ctx.villagers;
+  setNow(tick, ctx.clock?.isNight);                              // los sentidos necesitan la hora
   for (const e of [...w.query('Brain')]) {
     const brain = w.get(e, 'Brain');
     if (ctx.byId) {                                               // cada aldeano piensa con su propia aldea
