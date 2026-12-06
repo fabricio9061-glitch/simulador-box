@@ -1039,7 +1039,7 @@ function fishCard(f) {
   const cap = Math.max(1, fishCap(L)), n = Math.floor(L.fish ?? 0);
   const when = season === 0 ? 'Es primavera: época de desove' : season === 3 ? (L.level < 35 ? 'Invierno con el lago bajo: el hielo los asfixia' : 'Invierno: comen poco y esperan') : season === 1 ? 'Verano: los alevines crecen' : 'Otoño: engordan antes del frío';
   return withBars({ img: iconHD('fish') ?? iconURL('fish') ?? null, title: name, sub: `${sex} · ${L.name} · ${n} ${n === 1 ? 'pez' : 'peces'}`, act: `${act} · ${when}`,
-    body: `<p>Come ${eats}. Los peces de este lago nacen de los que hay: desovan una vez al año, en primavera, y nacen más si hay renacuajos para comer y lugar en el lago. Se los comen las águilas y los pescan los aldeanos; si el lago se seca o se pescan todos, queda vacío y no vuelven solos.</p>` },
+    body: `<p>Come ${eats}. Los peces de este lago nacen de los que hay: desovan una vez al año, en primavera, y nacen más si hay renacuajos para comer y lugar en el lago. Se los comen las águilas y los pescan los aldeanos; si el lago se seca, mueren todos; si se pescan todos, queda vacío para siempre.</p>` },
     [['Peces en el lago', Math.min(1, n / cap), n < cap * 0.3 ? '#e07a5a' : '#6ab0e0'], ['Agua', L.level / 100, '#5a9ad8']]);
 }
 // Ficha de lo tocado (o null si ya no está: el pato se fue, la mariposa murió...): nombre, qué hace y, en el detalle, qué es.
@@ -1300,7 +1300,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 110;
+export const VERSION = 111;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
