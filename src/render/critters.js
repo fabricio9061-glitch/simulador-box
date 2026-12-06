@@ -126,7 +126,22 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   for (const c of list) {
     if (c.k === 'ring' || c.gone || isAir(c) !== (layer === 'air')) continue;
     if (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) { c.rx = null; continue; }
-    if ((c.k === 'owl' && c.s === 'roost') || (c.k === 'frog' && (c.s === 'under' || c.s === 'hib'))) { c.rx = null; continue; }
+    if ((c.k === 'owl' && c.s === 'roost') || (c.k === 'frog' && (c.s === 'under' || c.s === 'hib'))) {   // escondidos: se ven apenas
+      c.rx = null;
+      const x = cam.x + c.x * t, y = cam.y + (c.y - c.z) * t;
+      if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
+      if (c.k === 'owl') { ctx.globalAlpha = 0.8; put(ctx, sprite2('owl-blink', OWL2.blink, c.face ?? 1), x, y, S); ctx.globalAlpha = 1; continue; }   // dormido entre las hojas
+      const hib = c.s === 'hib';
+      ctx.globalAlpha = hib ? 0.22 : 0.38;                               // en el fondo del agua (o enterrada en el barro, más tapada)
+      put(ctx, sprite2('frog', FROG2.sit, c.face ?? 1), x, y + S, S, hib ? 2 : 0);
+      ctx.globalAlpha = 1;
+      if (!hib && Math.floor(timeMs / 700 + c.ph * 7) % 5 === 0) {       // burbujitas que suben
+        const P = Math.max(1, Math.round(S)), k = (timeMs / 120 + c.ph * 9) % 6;
+        ctx.fillStyle = 'rgba(230,245,255,0.75)'; ctx.fillRect(Math.round(x + 2 * P), Math.round(y - (4 + k) * P), P, P);
+        if (k > 3) ctx.fillRect(Math.round(x - P), Math.round(y - (2 + k) * P), P, P);
+      }
+      continue;
+    }
     if (c.rx == null || Math.abs(c.rx - c.x) > 3 || Math.abs(c.ry - c.y) > 3) { c.rx = c.x; c.ry = c.y; c.rz = c.z; }
     else { c.rx += (c.x - c.rx) * k; c.ry += (c.y - c.ry) * k; c.rz += (c.z - c.rz) * k; }
     const x = cam.x + c.rx * t, gy = cam.y + c.ry * t, y = gy - c.rz * t;
@@ -360,6 +375,10 @@ function drawShoreMarks(ctx, grid, cam, t, S, vw, vh) {
     if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue;
     ctx.fillStyle = 'rgba(120,96,60,0.55)'; ctx.fillRect(x - 3 * P, y - P, 6 * P, 2 * P);
     ctx.fillStyle = 'rgba(40,28,18,0.85)'; ctx.fillRect(x - 2 * P, y - P, 4 * P, P); ctx.fillRect(x - P, y, 2 * P, P);
+    if (c.s === 'hole' && Math.floor((grid.tickNow ?? 0) / 90 + c.ph * 7) % 4 !== 0) {   // asoma los ojitos desde la cueva
+      ctx.fillStyle = '#d04a3a'; ctx.fillRect(x - 2 * P, y - 3 * P, P, 2 * P); ctx.fillRect(x + P, y - 3 * P, P, 2 * P);
+      ctx.fillStyle = '#141018'; ctx.fillRect(x - 2 * P, y - 4 * P, P, P); ctx.fillRect(x + P, y - 4 * P, P, P);
+    }
   }
   for (const n of grid.critterState?.turtleNests ?? []) {
     const x = Math.round(cam.x + n.x * t), y = Math.round(cam.y + n.y * t);

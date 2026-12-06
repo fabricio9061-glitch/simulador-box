@@ -877,7 +877,7 @@ export const critterAt = (grid, x, y, r = 0.8) => { const c = critterNear(grid, 
 export function critterNear(grid, x, y, r = 0.8) {
   let best = null, bd = r;
   for (const c of grid.critters ?? []) {
-    if (c.k === 'ring' || c.gone || (c.k === 'owl' && c.s === 'roost') || (c.k === 'frog' && (c.s === 'under' || c.s === 'hib')) || (c.k === 'crab' && !crabOut(c))) continue;
+    if (c.k === 'ring' || c.gone || (c.k === 'crab' && c.s === 'hib')) continue;   // los escondidos también se pueden tocar (menos el cangrejo enterrado en invierno)
     const d = Math.hypot(c.x - x, c.y - c.z - (c.k === 'owl' || c.k === 'eagle' ? 0.3 : c.k === 'duck' ? 0.2 : 0.1) - y) * (c.k === 'eagle' && c.s !== 'nest' ? 0.6 : 1);
     if (d < bd) { bd = d; best = c; }
   }
@@ -894,12 +894,12 @@ export function critterInfo(grid, best) {
   }
   if (best.k === 'frog') {
     const away = !waterBeside(grid, best.x, best.y);
-    const doing = best.s === 'sit' ? (best.sing ? 'croando para llamar a las hembras' : away ? 'lejos del agua, buscando bichos para comer' : 'quieta en la orilla, acechando insectos')
+    const doing = best.s === 'under' ? 'en el fondo del agua, quieta entre las plantas: espera que se vaya el peligro' : best.s === 'hib' ? 'hibernando enterrada en el barro del fondo: despierta en primavera' : best.s === 'sit' ? (best.sing ? 'croando para llamar a las hembras' : away ? 'lejos del agua, buscando bichos para comer' : 'quieta en la orilla, acechando insectos')
       : best.s === 'hop' ? (hungry(best) ? 'saltando tras un bicho: tiene hambre' : 'saltando por la orilla') : '¡saltando al agua!';
     return `<strong>Rana</strong>Orilla del ${lake} · ${doing} · Caza moscas, mariposas, grillos y saltamontes con la lengua; si alguien se acerca, se tira al agua. En invierno hiberna en el barro`;
   }
   if (best.k === 'owl') {
-    const doing = { perch: 'posado en una rama, mirando y escuchando', swoop: 'bajando en picada sobre una presa', eat: 'comiendo lo que cazó', fly: 'volando sin hacer ruido', home: 'volviendo a su árbol' }[best.s] ?? '';
+    const doing = { roost: 'durmiendo escondido entre las hojas de su árbol', perch: 'posado en una rama, mirando y escuchando', swoop: 'bajando en picada sobre una presa', eat: 'comiendo lo que cazó', fly: 'volando sin hacer ruido', home: 'volviendo a su árbol' }[best.s] ?? '';
     const ATE = { mouse: 'un ratón', rabbit: 'un conejo', bat: 'un murciélago', hopper: 'un saltamontes', cricket: 'un grillo' };
     return `<strong>Búho</strong>${best.s === 'eat' && best.ate ? `comiéndose ${ATE[best.ate] ?? 'lo que cazó'}` : doing}${best.fed ? ` · cazó ${best.fed} esta noche` : ''} · Caza ratones, conejos, murciélagos e insectos de noche; de día duerme escondido en su árbol`;
   }
