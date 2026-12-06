@@ -854,7 +854,7 @@ function bugTool(sx, sy, first) {
     return;
   }
   if (tool.bug === 'duck' || tool.bug === 'frog') { toast(releaseCritters(grid, tool.bug, tx, ty)); return; }
-  if (['owl', 'eagle', 'swallow', 'shark', 'anteater'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty)); return; }
+  if (['owl', 'eagle', 'swallow', 'shark', 'anteater'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
   if (tool.bug === 'hive') {
     const h = placeHive(grid, tx, ty);
     toast(h ? `Nuevo panal: el ${h.name}. De día sus abejas salen a buscar flores` : 'Los panales cuelgan de árboles de hoja (robles, abedules, acacias): tocá cerca de uno que no tenga panal');
@@ -1236,7 +1236,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 103;
+export const VERSION = 104;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

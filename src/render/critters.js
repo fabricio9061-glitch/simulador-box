@@ -19,6 +19,7 @@ const PAL = {
   v: '#d0dce4', V: '#8a9aa8',
   J: '#8c7b68', j: '#b3a38c', K: '#1e1a18', M: '#ece6da', N: '#3e342c', D: '#5e5044', P: '#d8cdb8',
   E: '#5a3a1e', d: '#7a5230', x: '#f4f1ea', X: '#e8b23a', z: '#1e2a44', Z: '#c8503a', g: '#5f6a78', I: '#8a96a4', i: '#dfe6ec', 1: '#22394f', 2: '#33506b', 3: '#56738c',
+  4: '#7a5a3c', 5: '#57402a', 6: '#9c7a52', 7: '#3c3c48', 8: '#f4d03a',
 };
 // Pato macho (ánade real): cabeza verde, collar blanco, pecho castaño, cuerpo gris, espejo azul en el ala.
 const DUCK = {
@@ -76,6 +77,10 @@ const SWALLOW = {
   up: ['z.......z', '.zz...zz.', '..zzZzz..', '....zi...', '...z.z...'],
   down: ['....Z....', '..zzzzz..', '.zz.i.zz.', 'z..z.z..z'],
 };
+// Golondrina posada (en el borde del nido), pichón asomando con el pico abierto y el nido de barro.
+const SWALLOW_PERCH = ['.....zz..', 'zz..zzzzZ', '.zzzzzzi.', '...ziii..', '....t.t..'];
+const SWALLOW_CHICK = { a: ['.77.', '7778', '.88.'], b: ['.77.', '7777', '..8.'] };
+const SW_NEST = ['6464646464', '4545454545', '.54545454.', '..554455..', '....55....'];
 const FISH = ['V..vvv.', '.Vvvvkv', 'V..VVV.'];
 const SEA_FISH = ['b...bbb.', '.bbvvvkb', 'b..VVVV.'];
 
@@ -132,6 +137,12 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   ctx.imageSmoothingEnabled = false;
   if (layer === 'ground') drawSchools(ctx, grid, cam, t, vw, vh, timeMs, dark);
   if (layer === 'ground') for (const c of list) if (c.k === 'ring') drawRing(ctx, c, cam, t, S, timeMs);
+  if (layer === 'air') for (const n of grid.swallowNests ?? []) {          // nidos de barro de las golondrinas (antes que los pájaros)
+    if (!n.built || n.gone) continue;
+    const x = cam.x + n.x * t, y = cam.y + (n.y - n.z) * t;
+    if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
+    put(ctx, sprite('sw-nest', SW_NEST), x, y + 3 * S * 2, S * 2);
+  }
   for (const c of list) {
     if (c.k === 'ring' || c.gone || isAir(c) !== (layer === 'air')) continue;
     if ((c.k === 'owl' && c.s === 'roost') || (c.k === 'frog' && c.s === 'under')) { c.rx = null; continue; }
@@ -144,6 +155,11 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     else if (c.k === 'owl') drawOwl(ctx, c, x, gy, y, S, t, timeMs);
     else if (c.k === 'eagle') drawEagle(ctx, c, x, gy, y, S, timeMs);
     else if (c.k === 'swallow') {
+      if (c.s === 'roost') {
+        if (c.young && c.inNest) { const fr = Math.floor(timeMs / 180 + c.ph * 5) % 2 ? 'a' : 'b'; put(ctx, sprite('swchick-' + fr, SWALLOW_CHICK[fr], c.face ?? 1), x, y, S * 2); }
+        else put(ctx, sprite('swallow-perch', SWALLOW_PERCH, c.face ?? 1), x, y, S * 2);
+        continue;
+      }
       const fr = Math.floor(timeMs / 55 + c.ph * 3) % 2 ? 'up' : 'down';
       shadow(ctx, x, gy, 3 * S, 0.9 * S, 0.14);
       put(ctx, sprite('swallow-' + fr, SWALLOW[fr], c.face ?? 1), x, y, S * 2);

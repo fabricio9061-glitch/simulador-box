@@ -14,6 +14,7 @@ python3 -m http.server 8000
 O con Node: `npx serve`.
 
 - Genera islas pixeladas a partir de una **semilla** (misma semilla, mismo mundo).
+- Golondrinas con nido (v104): cada pareja hace su nido de barro bajo el alero de una casa (o en las rocas o en un árbol), duerme ahí, a principio del verano cría de 1 a 4 pichones que asoman el pico y los padres les llevan bichos; en otoño se van al sur y en primavera vuelven las que sobrevivieron al mismo nido. Los nidos se guardan con la partida.
 - Tiburón rehecho (v103): bajo el agua se ve su silueta oscura y azulada, con hocico en punta, cola en media luna, aletas pectorales y ojo; arriba asoma la aleta dorsal con espuma y estela.
 - Todo en el mismo pixel art (v102): los peces bajo el agua, las sombras de animales y árboles, las estelas de los patos, las ondas del agua, el buche y la lengua de la rana y el anillo de los aldeanos ahora se dibujan con píxeles en vez de óvalos y líneas lisas; águila, golondrina, murciélago, tiburón e insectos usan el mismo tamaño de píxel que los demás animales.
 - Muralla de piedra (v101): la muralla ahora es de piedra de verdad (se construye con piedra): bloques trabados con luz y sombra, camino de ronda con almenas, troneras, torres más altas y un portón de madera con arco. Tiburón nuevo: de perfil se ve el cuerpo bajo el agua (más largo que una persona) y arriba la aleta, que corta el agua con espuma y deja estela; las crías son más chicas.
