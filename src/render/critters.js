@@ -5,6 +5,7 @@
 import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
+import { HDPAL, DUCK2, DUCK2_ROW, female2, FROG2, OWL2, OWL2_EYES, EAGLE2, SWALLOW2 } from './critter-art.js';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 
@@ -21,44 +22,15 @@ const PAL = {
   E: '#5a3a1e', d: '#7a5230', x: '#f4f1ea', X: '#e8b23a', z: '#1e2a44', Z: '#c8503a', g: '#5f6a78', I: '#8a96a4', i: '#dfe6ec', 1: '#22394f', 2: '#33506b', 3: '#56738c',
   4: '#7a5a3c', 5: '#57402a', 6: '#9c7a52', 7: '#3c3c48', 8: '#f4d03a',
 };
-// Pato macho (ánade real): cabeza verde, collar blanco, pecho castaño, cuerpo gris, espejo azul en el ala.
-const DUCK = {
-  swim: ['........GGG...', '.......GGHGG..', '.......GGGkGYY', 'T.......WWW...', 'TTSssssssCCC..', '.TSsssbbsCCCc.', '..SSSSSSScccc.'],
-  rest: ['......GGG...', 'T....GGHGs..', 'TTSssssssCC.', '.TSsssbbsCCc', '..SSSSSSccc.'],
-  dabble: ['T......', 'TT.....', 'SsS....', '.Sssb..', '..SsssC', '...SSCc'],
-  up: ['.....Ss........', '.....sbS.......', '......ssS...GG.', 'TTSsssssssGGkYY', '.TSSsssCCCW....'],
-  down: ['............GG.', 'TTSsssssssGGkYY', '.TSSssSCCCW....', '......ssS......', '......sbS......', '.......S.......'],
-};
-DUCK.walk = [...DUCK.swim, '...SSSSSSccc..', '....o...o.....'];
-const BODY_ROW = { up: 3, down: 1 };                                     // fila del cuerpo en cada cuadro del vuelo
-// La pata es parda y moteada: el mismo dibujo con otros colores.
-const FEM = { G: 'h', H: 'n', Y: 'O', W: 'h', C: 'm', c: 'n', T: 'n', S: 'n' };
-const female = rows => rows.map((r, y) => [...r].map((ch, x) => ch === 's' ? ((x * 3 + y * 5) % 4 === 0 ? 'n' : 'm') : FEM[ch] ?? ch).join(''));
 const DUCKLING = {
   swim: ['....yyy.', '....ykyo', 'r..yyyy.', 'rrryyyy.', '.uuuuu..'],
   rest: ['....yyy.', '....yuyo', 'r..yyyy.', 'rrryyyy.', '.uuuuu..'],
   dabble: ['r....', 'ry...', '.yyy.', '..uyy'],
 };
 DUCKLING.walk = [...DUCKLING.swim, '..o..o..'];
-const FROG = {
-  sit: ['......ek.', '...ffFfff', '.fFfffffw', 'fFFffffww', 'fFFf.fw..', 'ff.ff.ff.'],
-  hop: ['........ek.', '...ffFfffff', 'ffFFffffww.', 'f..........'],
-};
-const OWL = {
-  perch: ['B.....B', 'BqqqqqB', 'qQkqkQq', 'qqqOqqq', 'qLlLlLq', 'qLLlLLq', 'BlLLLlB', '.qqqqq.', '..t.t..'],
-  blink: ['B.....B', 'BqqqqqB', 'qBBqBBq', 'qqqOqqq', 'qLlLlLq', 'qLLlLLq', 'BlLLLlB', '.qqqqq.', '..t.t..'],
-  up: ['Bq.........qB', '.Bqq.....qqB.', '..qqqqqqqqq..', '....qLlLq....', '.....qqq.....'],
-  down: ['....qqqqq....', '...qqLlLqq...', '..qqqqqqqqq..', '.Bq.......qB.', 'Bq.........qB'],
-};
 const BAT = {
   up: ['a.......a', 'Aa.aaa.aA', '.AAaaaAA.', '....a....'],
   down: ['...aaa...', '.AAaaaAA.', 'Aa..a..aA', 'a.......a'],
-};
-// Águila: parda con cabeza blanca y pico amarillo; planeando, las alas bien abiertas con las puntas separadas.
-const EAGLE = {
-  perch: ['..xxx..', '.xxkxX.', '..xxx..', '.EEEEE.', 'EEdEEdE', 'EEEdEEE', '.EEEEE.', '..E.E..', '..X.X..'],
-  soar: ['E.E...........E.E', '.EEE....x....EEE.', '..EEEEExkXEEEEE..', '....EEEEEEEEE....', '.......EdE.......', '......EE.EE......'],
-  flap: ['......xkX......', '...EEEEEEEEE...', '.EEEEEdEdEEEEE.', 'EE.....E.....EE', '.......E.......'],
 };
 // Oso hormiguero: gris pardo con la banda negra y blanca en diagonal, cola de plumero y el hocico largo como un tubo.
 const ANTEATER = {
@@ -72,13 +44,7 @@ const ANTEATER = {
   b: ['.DDDDDDDNN...PP..PP.........', '..D.D.D.NN...PK...PK........', '.D.D..D..kk.KK.....KK.......'],
   sleep: ['...DDDDDD....', '.DDjjjjjjDD..', 'DjjJJJJJJjjD.', 'DjJJJMKKJJJjD', 'DJJJJJKKJJJJD', '.DDJJJJJJJJkk', '..NN.DDDD.NN.'],
 };
-// Golondrina: azul oscuro con la garganta roja y la cola en tijera.
-const SWALLOW = {
-  up: ['z.......z', '.zz...zz.', '..zzZzz..', '....zi...', '...z.z...'],
-  down: ['....Z....', '..zzzzz..', '.zz.i.zz.', 'z..z.z..z'],
-};
 // Golondrina posada (en el borde del nido), pichón asomando con el pico abierto y el nido de barro.
-const SWALLOW_PERCH = ['.....zz..', 'zz..zzzzZ', '.zzzzzzi.', '...ziii..', '....t.t..'];
 const SWALLOW_CHICK = { a: ['.77.', '7778', '.88.'], b: ['.77.', '7777', '..8.'] };
 const SW_NEST = ['6464646464', '4545454545', '.54545454.', '..554455..', '....55....'];
 const FISH = ['V..vvv.', '.Vvvvkv', 'V..VVV.'];
@@ -95,6 +61,19 @@ function sprite(key, rows, face = 1) {
   const x = src.getContext('2d');
   rows.forEach((r, j) => [...r].forEach((ch, i) => { if (PAL[ch]) { x.fillStyle = PAL[ch]; x.fillRect(face > 0 ? i : w - 1 - i, j, 1, 1); } }));
   c = outlined(src, INK);
+  memo.set(id, c);
+  return c;
+}
+// Lo mismo con la paleta sombreada de los iconos (pato, rana, búho, águila y golondrina).
+function sprite2(key, rows, face = 1) {
+  const id = `hd-${key}:${face}`;
+  let c = memo.get(id);
+  if (c) return c;
+  const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+  const src = document.createElement('canvas'); src.width = w; src.height = h;
+  const x = src.getContext('2d');
+  rows.forEach((r, j) => [...r].forEach((ch, i) => { if (HDPAL[ch]) { x.fillStyle = HDPAL[ch]; x.fillRect(face > 0 ? i : w - 1 - i, j, 1, 1); } }));
+  c = outlined(src, '#20161a');
   memo.set(id, c);
   return c;
 }
@@ -157,12 +136,12 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     else if (c.k === 'swallow') {
       if (c.s === 'roost') {
         if (c.young && c.inNest) { const fr = Math.floor(timeMs / 180 + c.ph * 5) % 2 ? 'a' : 'b'; put(ctx, sprite('swchick-' + fr, SWALLOW_CHICK[fr], c.face ?? 1), x, y, S * 2); }
-        else put(ctx, sprite('swallow-perch', SWALLOW_PERCH, c.face ?? 1), x, y, S * 2);
+        else put(ctx, sprite2('swallow-perch', SWALLOW2.perch, c.face ?? 1), x, y, S);
         continue;
       }
       const fr = Math.floor(timeMs / 55 + c.ph * 3) % 2 ? 'up' : 'down';
-      shadow(ctx, x, gy, 3 * S, 0.9 * S, 0.14);
-      put(ctx, sprite('swallow-' + fr, SWALLOW[fr], c.face ?? 1), x, y, S * 2);
+      shadow(ctx, x, gy, 4 * S, 1.2 * S, 0.14);
+      put(ctx, sprite2('swallow-' + fr, SWALLOW2[fr], c.face ?? 1), x, y, S);
     } else if (c.k === 'shark') drawShark(ctx, c, x, y, S, timeMs);
     else if (c.k === 'anteater') {
       const face = c.face ?? 1, dig = c.s === 'dig';
@@ -225,13 +204,12 @@ function drawDuck(ctx, c, x, gy, y, S, t, timeMs) {
   if (flying) {
     const fr = Math.floor(timeMs / 110 + c.ph * 2) % 2 ? 'up' : 'down';
     shadow(ctx, x, gy, 5 * S, 1.5 * S, Math.max(0.06, 0.2 - c.rz * 0.04));
-    const img = sprite(`d${F ? 'f' : 'm'}-${fr}`, F ? female(DUCK[fr]) : DUCK[fr], face);
-    put(ctx, img, x, y + (img.height - 3 - BODY_ROW[fr]) * S, S);      // el cuerpo a la misma altura en los dos cuadros
+    const img = sprite2(`d${F ? 'f' : 'm'}-${fr}`, F ? female2(DUCK2[fr]) : DUCK2[fr], face);
+    put(ctx, img, x, y + (img.height - 3 - DUCK2_ROW[fr]) * S, S);      // el cuerpo a la misma altura en los dos cuadros
     return;
   }
   const pose = c.s === 'dabble' ? 'dabble' : c.s === 'sleep' || c.s === 'rest' ? 'rest' : c.land ? 'walk' : 'swim';
-  const rows = young ? DUCKLING[pose] : F ? female(DUCK[pose]) : DUCK[pose];
-  const img = sprite(`d${young ? 'y' : F ? 'f' : 'm'}-${pose}`, rows, face);
+  const img = young ? sprite(`dy-${pose}`, DUCKLING[pose], face) : sprite2(`d${F ? 'f' : 'm'}-${pose}`, F ? female2(DUCK2[pose]) : DUCK2[pose], face);
   if (c.land) { shadow(ctx, x, gy, (young ? 3 : 6) * S, 1.6 * S); put(ctx, img, x, gy, S); return; }
   const bob = pose === 'dabble' ? Math.round(Math.sin(timeMs / 180 + c.ph) * 0.6) * S : 0;
   const moving = Math.hypot(c.x - c.rx, c.y - c.ry) > 0.004 || c.s === 'swim';
@@ -251,23 +229,23 @@ function drawFrog(ctx, c, grid, cam, x, gy, y, S, t, timeMs) {
   const face = c.face ?? 1, air = (c.s === 'hop' || c.s === 'dive') && c.rz > 0.03;
   if (air) shadow(ctx, x, gy, 3 * S, S, 0.15);
   else shadow(ctx, x, gy, 3.5 * S, 1.1 * S, 0.18);
-  put(ctx, sprite(air ? 'frog-hop' : 'frog', air ? FROG.hop : FROG.sit, face), x, y, S);
+  put(ctx, sprite2(air ? 'frog-hop' : 'frog', air ? FROG2.hop : FROG2.sit, face), x, y, S);
   if (!air && c.sing && Math.floor(timeMs / 380 + c.ph) % 3 !== 0) {    // buche inflado al croar
     const big = Math.floor(timeMs / 380 + c.ph) % 3 === 1 ? 1 : 0.6;
     ctx.fillStyle = '#eef0c8';
-    pxOval(ctx, x + face * 3.5 * S, y - 2 * S, (1.2 + big) * S, (1 + big * 0.8) * S);
+    pxOval(ctx, x + face * 4.5 * S, y - 3 * S, (1.2 + big) * S, (1 + big * 0.8) * S);
   }
   if (c.lick && (grid.tickNow ?? 0) <= c.lick.until) {                 // ¡lengüetazo!
-    ctx.fillStyle = '#e0607a'; pxLine(ctx, x + face * 4 * S, y - 3 * S, cam.x + c.lick.x * t, cam.y + c.lick.y * t);
+    ctx.fillStyle = '#e0607a'; pxLine(ctx, x + face * 6 * S, y - 5 * S, cam.x + c.lick.x * t, cam.y + c.lick.y * t);
   }
 }
 
 function drawEagle(ctx, c, x, gy, y, S, timeMs) {
   const face = c.face ?? 1;
-  if (c.s === 'nest' || c.s === 'eat') { if (c.s === 'eat') shadow(ctx, x, gy, 3 * S, S, 0.2); put(ctx, sprite('eagle-perch', EAGLE.perch, face), x, y, S); return; }
+  if (c.s === 'nest' || c.s === 'eat') { if (c.s === 'eat') shadow(ctx, x, gy, 3 * S, S, 0.2); put(ctx, sprite2('eagle-perch', EAGLE2.perch, face), x, y, S); return; }
   const fr = c.s === 'dive' ? 'flap' : c.s === 'climb' || c.s === 'home' ? (Math.floor(timeMs / 200 + c.ph) % 2 ? 'flap' : 'soar') : 'soar';
-  shadow(ctx, x, gy, 6 * S, 1.6 * S, 0.12);                           // la sombra del águila pasa por el suelo
-  put(ctx, sprite('eagle-' + fr, EAGLE[fr], face), x, y, S * 2);
+  shadow(ctx, x, gy, 7 * S, 1.8 * S, 0.12);                           // la sombra del águila pasa por el suelo
+  put(ctx, sprite2('eagle-' + fr, EAGLE2[fr], face), x, y, S);
 }
 // Tiburón: de perfil bajo el agua se ve el cuerpo (oscuro, como una sombra azulada) y arriba asoma la aleta, que corta
 // el agua con espuma; cuando ataca, nada más rápido y salpica.
@@ -315,14 +293,14 @@ function drawOwl(ctx, c, x, gy, y, S, t, timeMs) {
   if (c.s === 'perch' || c.s === 'eat') {
     if (c.s === 'eat') shadow(ctx, x, gy, 3 * S, S, 0.18);
     const blink = Math.floor(timeMs / 140 + c.ph * 7) % 26 === 0;
-    put(ctx, sprite(blink ? 'owl-blink' : 'owl', blink ? OWL.blink : OWL.perch, face), x, y, S);
+    put(ctx, sprite2(blink ? 'owl-blink' : 'owl', blink ? OWL2.blink : OWL2.perch, face), x, y, S);
     c.eyes = blink ? null : [x, y];
     return;
   }
   c.eyes = null;
   const fr = c.s === 'swoop' ? 'up' : Math.floor(timeMs / 160 + c.ph) % 2 ? 'up' : 'down';
   shadow(ctx, x, gy, 4 * S, 1.3 * S, 0.14);
-  put(ctx, sprite('owl-' + fr, OWL[fr], face), x, y, S);
+  put(ctx, sprite2('owl-' + fr, OWL2[fr], face), x, y, S);
 }
 
 function drawRing(ctx, c, cam, t, S, timeMs) {
@@ -354,8 +332,7 @@ export function drawCritterGlow(ctx, grid, cam, dark) {
   ctx.fillStyle = `rgba(255,214,90,${Math.min(0.9, dark).toFixed(2)})`;
   for (const c of grid.critters) {
     if (c.k !== 'owl' || !c.eyes || c.s !== 'perch') continue;
-    const [x, y] = c.eyes, x0 = x - 4.5 * S, y0 = y - 10 * S;   // el sprite con contorno mide 9x11
-    ctx.fillRect(Math.round(x0 + 2 * S), Math.round(y0 + 3 * S), Math.ceil(S), Math.ceil(S));
-    ctx.fillRect(Math.round(x0 + 6 * S), Math.round(y0 + 3 * S), Math.ceil(S), Math.ceil(S));
+    const [x, y] = c.eyes, x0 = x - 6.5 * S, y0 = y - 13 * S;   // el sprite con contorno mide 13x14
+    for (const [ex, ey] of OWL2_EYES) ctx.fillRect(Math.round(x0 + (ex + 1) * S), Math.round(y0 + (ey + 1) * S), Math.ceil(S), Math.ceil(S));
   }
 }

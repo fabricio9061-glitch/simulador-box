@@ -967,8 +967,8 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
   grid.critterState ??= { init: false, year: -1, said: {}, batOut: {}, trees: 0, treesAt: -1e9, flocks: [] };
   if (kind === 'eagle' || kind === 'owl') {
     const taken = new Set(list.filter(c => c.k === kind && !c.gone).map(c => c.home));
-    let home = -1, bd = 7;
-    for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+    let home = -1, bd = 26;
+    for (let dy = -25; dy <= 25; dy++) for (let dx = -25; dx <= 25; dx++) {
       const tx = x + dx, ty = y + dy, i = ty * grid.w + tx, d = Math.hypot(dx, dy);
       if (grid.inside(tx, ty) && d < bd && owlTree(grid, i) && !taken.has(i)) { bd = d; home = i; }
     }
@@ -994,7 +994,7 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     if (!sea) return 'Los tiburones viven en el mar: en este mapa no hay mar';
     const set = coastOf(grid, sea).set;
     let at = -1;
-    for (let r = 0; r <= 3 && at < 0; r++) for (let dy = -r; dy <= r && at < 0; dy++) for (let dx = -r; dx <= r; dx++) { const i = tileI(grid, x + dx + 0.5, y + dy + 0.5); if (set.has(i)) { at = i; break; } }
+    for (let r = 0; r <= 10 && at < 0; r++) for (let dy = -r; dy <= r && at < 0; dy++) for (let dx = -r; dx <= r; dx++) { const i = tileI(grid, x + dx + 0.5, y + dy + 0.5); if (set.has(i)) { at = i; break; } }
     if (at < 0) return 'El tiburón va en el mar, cerca de la costa';
     const sx = at % grid.w + 0.5, sy = ((at / grid.w) | 0) + 0.5;
     list.push({ k: 'shark', L: sea.id, x: sx, y: sy, z: 0, s: 'swim', t: 0, face: 1, ph: rng() * 6, tx: sx, ty: sy, hx: 1, hy: 0, fedAt: -1e9 });
@@ -1007,9 +1007,9 @@ export function releaseCritters(grid, kind, x, y, rng = Math.random) {
   const list = grid.critters ??= [];
   grid.critterState ??= { init: false, year: -1, said: {}, batOut: {}, trees: 0, treesAt: -1e9, flocks: [] };
   let L = null, at = null;
-  for (let r = 0; r <= 2 && !L; r++) for (let dy = -r; dy <= r && !L; dy++) for (let dx = -r; dx <= r && !L; dx++) {
+  for (let r = 0; r <= 8 && !L; r++) for (let dy = -r; dy <= r && !L; dy++) for (let dx = -r; dx <= r && !L; dx++) {   // el agua más cercana a donde se tocó
     const i = tileI(grid, x + dx + 0.5, y + dy + 0.5), k = i >= 0 ? grid.lakeId?.[i] ?? -1 : -1;
-    if (k >= 0 && grid.lakeWet[i]) { L = grid.lakes[k]; at = [x + dx + 0.5, y + dy + 0.5]; }
+    if (k >= 0 && grid.lakeWet[i] && !(kind === 'frog' && grid.lakes[k].sea) && !(grid.lakes[k].sea && !coastOf(grid, grid.lakes[k]).set.has(i))) { L = grid.lakes[k]; at = [x + dx + 0.5, y + dy + 0.5]; }
   }
   if (!L) return kind === 'duck' ? 'Los patos van en el agua: tocá un lago, un estanque o el mar cerca de la costa' : 'Las ranas viven en la orilla de un lago o un estanque: tocá cerca del agua';
   if (L.sea && kind !== 'duck') return 'Las ranas no soportan el agua salada: tocá un lago o un estanque';
@@ -1019,7 +1019,7 @@ export function releaseCritters(grid, kind, x, y, rng = Math.random) {
     for (const sex of ['M', 'F']) { const p = waterNear(grid, L, at[0], at[1], 2, rng); if (p) list.push(newDuck(L, p[0], p[1], sex, rng)); }
     return `Una pareja de patos ${L.sea ? 'en la costa del mar' : `en el ${L.name}`}. Si los asustan, levantan vuelo`;
   }
-  const ring = ringOf(grid, L).tiles.filter(i => Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y) < 4);
+  const near = r => ringOf(grid, L).tiles.filter(i => Math.hypot(i % grid.w - at[0], ((i / grid.w) | 0) - at[1]) < r), ring = near(3).length ? near(3) : near(10);
   if (!ring.length) return 'Las ranas van en la orilla, en tierra pegada al agua';
   for (let k = 0; k < 3; k++) {
     const [fx, fy] = pointIn(grid, ring[Math.floor(rng() * ring.length)], rng), w = waterBeside(grid, fx, fy);

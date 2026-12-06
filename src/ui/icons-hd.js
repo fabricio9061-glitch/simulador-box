@@ -1,6 +1,6 @@
 // Iconos de 24x24 de las criaturas chicas (patos, ranas, búho, águila...), con el mismo detalle que los de los animales
 // grandes: sombreados y con contorno oscuro. Se recortan al dibujo y se centran en un cuadrado, igual que los otros.
-const PAL = {
+export const PAL = {
   k: '#141018', w: '#f4f1ea', W: '#cfd2d6', i: '#b8bcc4',
   G: '#24563a', g: '#3a8048', h: '#6cbf6a', Y: '#e8a83a', y: '#f2d060', o: '#e8883a',
   c: '#8a4a2a', C: '#b0663a', s: '#c8c2b4', S: '#958f84', t: '#3a3a40', u: '#6cc0e0', U: '#3a86c0', b: '#3a5ab0',
