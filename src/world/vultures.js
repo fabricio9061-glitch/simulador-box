@@ -1,0 +1,108 @@
+// Buitres: los carroñeros de la isla. Viven en colonia en los riscos de la montaña; de día planean muy alto en círculos
+// lentos buscando cadáveres (o siguen a otro buitre que bajó) y se los comen hasta dejar los huesos, así no se pudren
+// ni se llenan de moscas. Si un lobo, un oso o un zorro está comiendo, esperan a un costado. Al atardecer vuelven al
+// risco. Crían un solo pichón por año y pueden pasar varios días sin comer, pero sin cadáveres se mueren de hambre.
+import { B } from './biomes.js';
+import { fed } from './vitals.js';
+import { clamp, fly3 } from './critters.js';
+import { feedYoung } from './critter-life.js';
+
+// Un risco para anidar: montaña (o colinas, si no hay), sin árboles ni lava ni casas cerca.
+export function cliffHome(grid, rng, near = null) {
+  for (let k = 0; k < 220; k++) {
+    const x = near && k < 120 ? Math.floor(near[0] + (rng() - 0.5) * 30) : Math.floor(rng() * grid.w);
+    const y = near && k < 120 ? Math.floor(near[1] + (rng() - 0.5) * 30) : 3 + Math.floor(rng() * (grid.h - 3));
+    if (!grid.inside(x, y)) continue;
+    const i = y * grid.w + x, bio = grid.map.bio[i];
+    if (bio !== B.mountain && !(bio === B.hills && k >= 160)) continue;
+    if (grid.tree[i] || grid.built[i] || (grid.lava?.[i] ?? 0) > 0.02 || grid.cone?.[i]) continue;
+    let built = false;
+    for (let dy = -5; dy <= 5 && !built; dy++) for (let dx = -5; dx <= 5; dx++) if (grid.inside(x + dx, y + dy) && grid.built[(y + dy) * grid.w + x + dx]) { built = true; break; }
+    if (!built) return i;
+  }
+  return -1;
+}
+// Dónde se posa en su risco (la pareja, uno al lado del otro).
+export const cliffPerch = (grid, i, alt = false) => [i % grid.w + 0.5 + (alt ? 0.34 : -0.3), ((i / grid.w) | 0) + 0.72, 0.32];
+
+export function vultureStep(grid, rng, o, tick, env) {
+  const w = env.w;
+  if (o.young && o.nest) { [o.x, o.y, o.z] = cliffPerch(grid, o.home); o.x += 0.05; o.s = 'nest'; return; }   // el pichón no sale del nido
+  if (grid.map.bio[o.home] !== B.mountain && grid.map.bio[o.home] !== B.hills || (grid.lava?.[o.home] ?? 0) > 0.02) {   // la lava tapó el risco
+    const h = cliffHome(grid, rng, [o.home % grid.w, (o.home / grid.w) | 0]);
+    if (h < 0) { o.gone = true; return; }
+    o.home = h;
+  }
+  const day = env.hour >= 8.5 && env.hour < 17.8 && !env.wet;
+  if (o.s === 'nest') {
+    if (day && (o.vf ?? 0.5) < 0.92 && rng() < 0.006) { o.s = 'climb'; o.cx = o.x; o.cy = o.y; o.t = 150 + Math.floor(rng() * 200); }
+    return;
+  }
+  if (!day && o.s !== 'home') { o.s = 'home'; [o.tx, o.ty, o.tz] = cliffPerch(grid, o.home, o.sex === 'F'); o.carc = null; }
+  switch (o.s) {
+    case 'home': if (fly3(o, o.tx, o.ty, o.tz, 0.09)) { o.s = 'nest'; o.face = o.sex === 'F' ? -1 : 1; } return;
+    case 'climb': if (fly3(o, o.x, o.y, 4.6, 0.05)) { o.s = 'soar'; o.cx = o.x; o.cy = o.y; o.t = 100; } return;
+    case 'down': {
+      const c = carcassOf(w, o.carc);
+      if (!c) { o.s = 'climb'; o.carc = null; return; }
+      if (fly3(o, c.x + o.side * 0.9, c.y + 0.12, 0, 0.1)) { o.s = 'eat'; o.face = c.x >= o.x ? 1 : -1; }
+      return;
+    }
+    case 'eat': case 'wait': {
+      const c = carcassOf(w, o.carc);
+      if (!c || c.car.meat <= 0.3) { o.s = 'climb'; o.carc = null; return; }
+      if (tick % 20) return;
+      if (hunterAt(w, c.x, c.y, 1.8)) {                                  // un lobo o un oso comiendo: esperan a un costado
+        if (o.s === 'eat') { o.s = 'wait'; o.x = c.x + o.side * 2.2; o.y = c.y + 0.4; }
+        return;
+      }
+      if (o.s === 'wait') { o.s = 'eat'; o.x = c.x + o.side * 0.9; o.y = c.y + 0.12; o.face = c.x >= o.x ? 1 : -1; }
+      c.car.meat = Math.max(0, c.car.meat - 0.25); fed(o, 0.07); feedYoung(grid, o, 0.05);
+      if ((o.vf ?? 0) >= 0.97) { o.s = 'climb'; o.carc = null; }
+      return;
+    }
+  }
+  // planeando: círculos grandes y lentos, muy alto, que se corren de a poco
+  o.a = (o.a ?? 0) + 0.008;
+  o.cx = clamp((o.cx ?? o.x) + Math.cos(o.a * 0.11) * 0.012, 4, grid.w - 4); o.cy = clamp((o.cy ?? o.y) + Math.sin(o.a * 0.09) * 0.01, 4, grid.h - 4);
+  fly3(o, o.cx + Math.cos(o.a) * 7, o.cy + Math.sin(o.a) * 5, 4.6, 0.06);
+  o.face = Math.cos(o.a + 1.57) > 0 ? 1 : -1;
+  if (--o.t > 0) return;
+  o.t = 90 + Math.floor(rng() * 60);
+  if ((o.vf ?? 0.5) > 0.9) { if (rng() < 0.3) { o.s = 'home'; [o.tx, o.ty, o.tz] = cliffPerch(grid, o.home, o.sex === 'F'); } return; }   // lleno: vuelve al risco
+  const c = findCarcass(w, grid, o);
+  if (c != null) { o.carc = c; o.s = 'down'; o.side = rng() < 0.5 ? -1 : 1; return; }
+  const hx = o.home % grid.w, hy = (o.home / grid.w) | 0;
+  if (Math.hypot(o.cx - hx, o.cy - hy) > 50) { o.cx += (hx - o.cx) * 0.2; o.cy += (hy - o.cy) * 0.2; }   // no se aleja demasiado de su risco
+}
+function carcassOf(w, e) {
+  if (e == null || !w?.has(e, 'Carcass')) return null;
+  const p = w.get(e, 'Position');
+  return { x: p.x, y: p.y, car: w.get(e, 'Carcass') };
+}
+// El cadáver más cercano con carne (desde arriba ven muy lejos), o el de otro buitre que está bajando a comer.
+function findCarcass(w, grid, o) {
+  if (!w) return null;
+  let best = null, bd = 90;                                            // desde tan alto ven muy lejos
+  for (const e of w.query('Carcass', 'Position')) {
+    if (w.get(e, 'Carcass').meat < 1.5) continue;
+    const p = w.get(e, 'Position'), d = Math.hypot(p.x - o.x, p.y - o.y);
+    if (d < bd) { bd = d; best = e; }
+  }
+  if (best != null) return best;
+  for (const v of grid.critters) if (v.k === 'vulture' && v !== o && (v.s === 'eat' || v.s === 'down' || v.s === 'wait') && v.carc != null && Math.hypot(v.x - o.x, v.y - o.y) < 70) return v.carc;
+  return null;
+}
+function hunterAt(w, x, y, r) {
+  for (const e of w.query('Species', 'Position', 'Health')) {
+    const id = w.get(e, 'Species').id;
+    if (id !== 'wolf' && id !== 'bear' && id !== 'fox') continue;
+    const p = w.get(e, 'Position');
+    if (Math.hypot(p.x - x, p.y - y) < r && !w.get(e, 'Brain')?.asleep) return e;
+  }
+  return null;
+}
+export const VULTURE_DOING = {
+  nest: 'posado en su risco', soar: 'planeando muy alto en círculos, buscando cadáveres', climb: 'subiendo en círculos', home: 'volviendo al risco',
+  down: '¡bajando a un cadáver!', eat: 'comiendo carroña', wait: 'esperando a un costado que el lobo termine de comer',
+};

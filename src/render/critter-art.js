@@ -155,3 +155,40 @@ export const SWALLOW2 = {
   ],
   perch: ['.....zzz..', 'zz..zzzkzY', '.zzzzzrrr.', '..zzqqqq..', '....k.k...'],
 };
+
+// Buitre: casi negro, con la cabeza pelada rosada y el collar blanco; planeando, las alas anchas con las puntas abiertas.
+export const VULTURE2 = {
+  perch: [
+    '........QQ..',
+    '.......QkQi.',
+    '.......QQQii',
+    '......PPPP..',
+    '....JPPPPJ..',
+    '..JJKJJJJKK.',
+    '.JKKJjJJKKJ.',
+    'JKKjJJjJKKJ.',
+    'JKJJjJJJKJ..',
+    '.KKJJJJKKK..',
+    '..KKKKKKK...',
+    '..KK..Q.Q...',
+  ],
+  eat: [
+    '............',
+    '....JJJJ....',
+    '..JKKJJJJJ..',
+    '.JKKjJJjJJP.',
+    'JKKJJjJJJPPQ',
+    'JKJJJJJJKJQQk',
+    '.KKKJJJKKK.Qi',
+    '..KK..Q.Q...',
+  ],
+  soar: [
+    'K.K.K.................K.K.K',
+    '.KKKKJ......QQ......JKKKK.',
+    '...KKKJJJ..PQkQ..JJJKKK...',
+    '.....KKJJJJPPPPJJJJKK.....',
+    '........KKJJJJJJJKK.......',
+    '...........KJJJK..........',
+    '...........KKKKK..........',
+  ],
+};

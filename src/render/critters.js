@@ -5,7 +5,7 @@
 import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
-import { HDPAL, DUCK2, DUCK2_ROW, female2, FROG2, OWL2, OWL2_EYES, EAGLE2, SWALLOW2 } from './critter-art.js';
+import { HDPAL, DUCK2, DUCK2_ROW, female2, FROG2, OWL2, OWL2_EYES, EAGLE2, SWALLOW2, VULTURE2 } from './critter-art.js';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 
@@ -103,7 +103,7 @@ function pxLine(ctx, x0, y0, x1, y1) {                                  // líne
 }
 const shadow = (ctx, x, y, rx, ry, a = 0.2) => { ctx.fillStyle = `rgba(0,0,0,${a})`; pxOval(ctx, x, y, rx, ry); };
 
-const isAir = c => c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
+const isAir = c => c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
 const last = { ground: 0, air: 0 };
 export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'ground') {
   const list = grid.critters;
@@ -124,7 +124,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   }
   for (const c of list) {
     if (c.k === 'ring' || c.gone || isAir(c) !== (layer === 'air')) continue;
-    if ((c.k === 'owl' && c.s === 'roost') || (c.k === 'frog' && c.s === 'under')) { c.rx = null; continue; }
+    if ((c.k === 'owl' && c.s === 'roost') || (c.k === 'frog' && (c.s === 'under' || c.s === 'hib'))) { c.rx = null; continue; }
     if (c.rx == null || Math.abs(c.rx - c.x) > 3 || Math.abs(c.ry - c.y) > 3) { c.rx = c.x; c.ry = c.y; c.rz = c.z; }
     else { c.rx += (c.x - c.rx) * k; c.ry += (c.y - c.ry) * k; c.rz += (c.z - c.rz) * k; }
     const x = cam.x + c.rx * t, gy = cam.y + c.ry * t, y = gy - c.rz * t;
@@ -133,6 +133,15 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     else if (c.k === 'frog') drawFrog(ctx, c, grid, cam, x, gy, y, S, t, timeMs);
     else if (c.k === 'owl') drawOwl(ctx, c, x, gy, y, S, t, timeMs);
     else if (c.k === 'eagle') drawEagle(ctx, c, x, gy, y, S, timeMs);
+    else if (c.k === 'vulture') {
+      const face = c.face ?? 1;
+      if (c.s === 'soar' || c.s === 'climb' || (c.s === 'home' && c.rz > 0.5) || (c.s === 'down' && c.rz > 0.5)) { shadow(ctx, x, gy, 8 * S, 2 * S, 0.1); put(ctx, sprite2('vulture-soar', VULTURE2.soar, face), x, y, S); }
+      else {
+        const pecking = c.s === 'eat' && Math.floor(timeMs / 260 + c.ph * 3) % 3 !== 0;
+        if (c.rz < 0.2) shadow(ctx, x, gy, 5 * S, 1.4 * S, 0.2);
+        put(ctx, sprite2(pecking ? 'vulture-eat' : 'vulture', pecking ? VULTURE2.eat : VULTURE2.perch, face), x, y, S);
+      }
+    }
     else if (c.k === 'swallow') {
       if (c.s === 'roost') {
         if (c.young && c.inNest) { const fr = Math.floor(timeMs / 180 + c.ph * 5) % 2 ? 'a' : 'b'; put(ctx, sprite('swchick-' + fr, SWALLOW_CHICK[fr], c.face ?? 1), x, y, S * 2); }
@@ -145,8 +154,8 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     } else if (c.k === 'shark') drawShark(ctx, c, x, y, S, timeMs);
     else if (c.k === 'anteater') {
       const face = c.face ?? 1, dig = c.s === 'dig';
-      shadow(ctx, x, gy, 8 * S, 1.8 * S, 0.22);
-      if (c.s === 'sleep') { put(ctx, sprite('anteater-sleep', ANTEATER.sleep, face), x, y, S); continue; }
+      if (!c.young) shadow(ctx, x, gy, 8 * S, 1.8 * S, 0.22);
+      if (c.s === 'sleep' || c.young) { put(ctx, sprite('anteater-sleep', ANTEATER.sleep, face), x, y, S); continue; }   // la cría, hecha un ovillo en el lomo de la madre
       const step = dig ? Math.floor(timeMs / 160 + c.ph) % 2 : Math.floor(timeMs / 200 + c.ph) % 2, fr = (dig ? 'd' : 'w') + step;
       put(ctx, sprite('anteater-' + fr, [...(dig ? ANTEATER.dig : ANTEATER.body), ...(step ? ANTEATER.b : ANTEATER.a)], face), x, y, S);
       if (dig && Math.floor(timeMs / 120) % 3 === 0) { ctx.fillStyle = '#e07a8a'; ctx.fillRect(Math.round(face > 0 ? x + 14 * S : x - 16 * S), Math.round(y - 3 * S), Math.max(1, Math.round(2 * S)), Math.max(1, Math.round(S * 0.6))); }   // la lengua

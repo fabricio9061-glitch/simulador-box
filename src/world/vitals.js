@@ -16,17 +16,19 @@ const MODES = {
   ant: o => [!!o.carry || (o.a?.food ?? 0) > 0.3, o.s === 'walk' && !o.carry && (o.p ?? 1) < 0.05],   // comen de lo que guarda el hormiguero
   fly: o => [!!o.carcass, false],
   eagle: o => [o.s === 'eat', o.s === 'nest'],
+  vulture: o => [false, o.s === 'nest' || o.s === 'wait'],
   swallow: o => [false, o.s === 'roost'],
   shark: o => [false, o.s === 'swim'],
   anteater: o => [false, o.s === 'sleep'],
 };
 // Cuánto aguanta sin comer (en pasos de 20 ticks) y cuánto le rinde comer.
-const BURN = { owl: 0.002, bat: 0.004, duck: 0.0022, frog: 0.0012, eagle: 0.0011, shark: 0.0015, swallow: 0.0018, anteater: 0.0025 };
+const BURN = { owl: 0.0015, bat: 0.004, duck: 0.0022, frog: 0.0012, eagle: 0.0011, vulture: 0.0005, shark: 0.0015, swallow: 0.0015, anteater: 0.0014 };
 
 function step(o, tick, grid) {
   const mode = MODES[o.k];
   if (!mode) return;
   if (o.vf == null) { o.vf = 0.65 + ((o.ph ?? 0.5) % 1) * 0.3; o.ve = 0.8; o.vh = 1; o.vb = tick; }
+  if (o.s === 'hib') return;                       // hibernando (la rana en el barro) casi no gasta
   const [eat, rest] = mode(o), burn = BURN[o.k] ?? 0.005;
   o.vf = Math.max(0, Math.min(1, o.vf + (eat ? (o.k === 'bat' ? 0.012 : 0.03) : -burn)));
   o.ve = Math.max(0, Math.min(1, o.ve + (rest ? 0.012 : -0.004)));
