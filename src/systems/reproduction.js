@@ -2,6 +2,7 @@ import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
+import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 
 // Cantidad de fauna: los topes de cada especie están pensados para el mapa mediano; se multiplican por el tamaño
@@ -113,6 +114,7 @@ export function hatchSystem(ctx, stats) {
     born[g.species] = (born[g.species] ?? 0) + 1;
     const p = w.get(egg, 'Position');
     const chick = spawnAnimal(w, rng, g.species, Math.floor(p.x), Math.floor(p.y), { ageFrac: 0, genes: g.genes, mother: w.has(g.mother, 'Health') ? g.mother : null });
+    if (w.has(g.mother, 'Brain')) teachYoung(w.get(g.mother, 'Brain'), w.get(chick, 'Brain'), tick);
     w.get(chick, 'Family').father = g.father ?? null;
     if (g.penned) w.add(chick, 'Livestock', { milk: 0, led: false });
     if (w.has(g.mother, 'Family')) w.get(g.mother, 'Family').children++;
@@ -141,6 +143,7 @@ export function reproductionSystem(ctx, stats) {
     for (let i = 0; i < n; i++) {
       const x = Math.floor(p.x), y = Math.floor(p.y);                       // nace junto a la madre, nunca al otro lado del agua
       const baby = spawnAnimal(w, rng, id, x, y, { ageFrac: 0, genes: inherit(w.get(mom, 'Genes'), preg.father, sp, rng), mother: mom });
+      if (id !== 'human') teachYoung(w.get(mom, 'Brain'), w.get(baby, 'Brain'), tick);   // nace sabiendo lo que sabe la madre
       w.get(baby, 'Family').father = preg.fatherId ?? null;
       if (w.has(mom, 'Livestock')) w.add(baby, 'Livestock', { milk: 0, led: false });   // nace en el corral
       const home = w.get(mom, 'Home');

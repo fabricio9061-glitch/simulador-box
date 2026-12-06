@@ -3,6 +3,7 @@ import { canBreed, wildCount, popCap } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { perceives, tickNow, remember } from './mind.js';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
 export function nearest(w, from, radius, filter) {
@@ -23,10 +24,13 @@ export const isPredatorOf = (w, hunter, prey) => {
   return (sp.hungryPrey ?? []).includes(id) && (w.get(hunter, 'Needs')?.hunger ?? 1) < 0.3;   // el oso hambriento ataca aldeanos (si no encuentra bayas)
 };
 // ¿Le tiene miedo? Las presas temen a sus depredadores; los aldeanos, además, a los lobos.
-const fears = (w, e, o) => isPredatorOf(w, o, e) || (w.has(o, 'Soldier') && SPECIES[w.get(e, 'Species').id].prey && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) || (SPECIES[w.get(e, 'Species').id].fears ?? []).includes(w.get(o, 'Species').id);
+export const fears = (w, e, o) => isPredatorOf(w, o, e) || (w.has(o, 'Soldier') && SPECIES[w.get(e, 'Species').id].prey && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) || (SPECIES[w.get(e, 'Species').id].fears ?? []).includes(w.get(o, 'Species').id);
 
-// Depredador despierto a la vista (dormido ve la mitad).
+// Peligro cerca. Los aldeanos ven todo alrededor (dormidos, la mitad). Los animales usan sus sentidos (ai/mind.js):
+// lo ven si está a la vista y hacia donde miran, o lo oyen; y lo que ya vieron lo siguen teniendo presente un rato
+// aunque se les pierda de vista. Devuelve { e, d, seen } o null.
 export function threatNear(w, e) {
+  if (!w.has(e, 'Person')) return animalThreat(w, e);
   const sp = SPECIES[w.get(e, 'Species').id], asleep = w.get(e, 'Brain').asleep, r = asleep ? sp.sight * (sp.alert ?? 0.5) : sp.sight, p = w.get(e, 'Position');
   return nearest(w, e, r, o => {
     if (!alive(w, o) || w.get(o, 'Brain').asleep || !fears(w, e, o)) return false;
@@ -35,6 +39,33 @@ export function threatNear(w, e) {
     const q = w.get(o, 'Position');
     return Math.hypot(q.x - p.x, q.y - p.y) <= r * st;
   });
+}
+function animalThreat(w, e) {
+  const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), sp = SPECIES[w.get(e, 'Species').id], now = tickNow();
+  const a = b.aware;
+  if (a && now < a.until && alive(w, a.e) && w.has(a.e, 'Position') && !w.get(a.e, 'Brain')?.asleep) {   // ya lo tenía visto
+    const q = w.get(a.e, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d <= sp.sight * 1.3 && !b.asleep) {
+      const how = perceives(w, e, a.e, d, q);
+      if (how) { a.until = now + 40; a.x = q.x; a.y = q.y; }
+      return { e: a.e, d, seen: !!how };
+    }
+  }
+  const R = Math.max(sp.sight * 1.2, 12);
+  let best = null, bd = Infinity;
+  for (const o of w.query('Position', 'Species')) {
+    if (o === e) continue;
+    const q = w.get(o, 'Position'), dx = q.x - p.x, dy = q.y - p.y;
+    if (Math.abs(dx) > R || Math.abs(dy) > R) continue;
+    const d = Math.hypot(dx, dy);
+    if (d >= bd || d > R || !alive(w, o) || w.get(o, 'Brain')?.asleep || !fears(w, e, o)) continue;
+    if (perceives(w, e, o, d, q)) { best = o; bd = d; }
+  }
+  if (best == null) { if (a && now >= a.until) b.aware = null; return null; }
+  const q = w.get(best, 'Position'), kind = w.get(best, 'Species').id;
+  if (a?.e !== best) remember(b, 'danger', q.x, q.y, now, 0.5, kind);   // un peligro nuevo: se acuerda del lugar
+  b.aware = { e: best, x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10, until: now + 40, k: kind };
+  return { e: best, d: bd, seen: true };
 }
 export const carcassNear = (w, e, r) => nearest(w, e, r, o => w.has(o, 'Carcass'));
 // En grupo se está más seguro: un lobo o un oso no se anima con un aldeano que tiene a otro adulto al lado

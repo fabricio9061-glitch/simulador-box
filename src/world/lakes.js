@@ -98,10 +98,30 @@ export function drinkableNear(grid, x, y) {
   }
   return null;
 }
+// Lagos y estanques tienen vertientes: en verano bajan y se ve la orilla de barro, pero nunca se secan del todo
+// (el anillo más hondo siempre tiene agua).
+export const springMin = L => L.sea ? 0 : 2 + 16 / Math.max(1, L.maxRank);
 // Beber un trago: baja el nivel según el tamaño del lago.
 export function drink(grid, L, amount) {
-  L.level = Math.max(0, L.level - amount / (L.size * UNITS_PER_TILE) * 100);
+  L.level = Math.max(springMin(L), L.level - amount / (L.size * UNITS_PER_TILE) * 100);
   refresh(grid, L);
+}
+
+// Tierra desde donde se llega caminando a agua dulce (los animales salvajes empiezan ahí, no en una isla sin agua).
+export function wateredLand(grid) {
+  if (!grid.lakes) initLakes(grid);
+  const W = grid.w, H = grid.h, N = W * H, keep = grid.lakes.filter(L => !L.sea);
+  const ok = new Uint8Array(N), q = [];
+  for (const L of keep) for (const i of L.shore) if (!ok[i] && grid.passable(i % W, (i / W) | 0, false)) { ok[i] = 1; q.push(i); }
+  for (let h = 0; h < q.length; h++) {                                  // todo lo que se une caminando con esas orillas
+    const i = q[h], x = i % W, y = (i / W) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy, j = ny * W + nx;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H || ok[j] || !grid.passable(nx, ny, false)) continue;
+      ok[j] = 1; q.push(j);
+    }
+  }
+  return q.length ? ok : null;
 }
 
 // La orilla con agua más cercana (por distancia en línea recta). Devuelve [x, y] o null.
@@ -133,7 +153,7 @@ export function lakeSystem(grid, tick) {
     if (grid.weather === 'rain') d += RAIN;
     else if (grid.weather === 'snow') d += SNOW;
     else d -= EVAP[s] * (1 + 4 / Math.sqrt(L.size));                    // los estanques chicos se secan antes
-    L.level = Math.max(0, Math.min(100, L.level + d));
+    L.level = Math.max(springMin(L), Math.min(100, L.level + d));
     refresh(grid, L);
     if (tick % TICKS_PER_DAY === 0) news = fishGrow(grid, L, tick) ?? news;
     if (L.size >= 12 && before > 0.5 && L.level <= 0.5) news = `Se secó el ${L.name}`;

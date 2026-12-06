@@ -27,10 +27,12 @@ import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCo
 import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
 import { foodIn } from './ai/jobs/villager-jobs.js';
-import { lakeSystem, lakeAt, lakeState, fishCap } from './world/lakes.js';
+import { lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
 import { planPens } from './world/ranch.js';
 import { drawLakebeds } from './render/lakes.js';
+import { drawMind } from './render/mind-overlay.js';
+import { mindOf, traitWords, memorySummary, sightOf, hearRange, hunter } from './ai/mind.js';
 import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
 import { makeRng, hash } from './core/rng.js';
 import { generateTerrain, classify, brush } from './world/terrain.js';
@@ -112,10 +114,17 @@ function regenerate() {
   showStats(); fitView();
 }
 // Manadas de vacas en praderas y sabanas; pocas manadas de lobos en bosques y colinas.
+// Cada manada empieza donde puede llegar caminando a agua dulce (no en una isla sin agua).
 function populate() {
+  const wet = wateredLand(grid);
+  const spot = biomes => {
+    let c = null;
+    for (let k = 0; k < 12; k++) { c = grid.randomTile(rng, biomes) ?? grid.randomTile(rng); if (!c || !wet || wet[c[1] * grid.w + c[0]]) break; }
+    return c;
+  };
   const herd = (id, n, biomes, groups) => {
     for (let k = 0; k < groups; k++) {
-      const c = grid.randomTile(rng, biomes) ?? grid.randomTile(rng);
+      const c = spot(biomes);
       if (!c) return;
       for (let i = 0; i < n; i++) {
         let t = grid.nearbyTile(rng, c[0], c[1], 3) ?? c;
@@ -475,6 +484,7 @@ function draw() {
   if (renderer.trees && cam.z < HD_Z) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   drawHivesFar(ctx, grid, cam);
   drawEntities(ctx, world, cam, selected, now, grid, clock.alpha);
+  if (typeof selected === 'number') drawMind(ctx, world, cam, selected, clock.alpha, clock.tick);   // lo que ve, oye y recuerda el animal elegido (encima de los árboles)
   drawParticles(ctx, cam, now);
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air');
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air');      // patos en vuelo, búhos y murciélagos
@@ -681,9 +691,12 @@ function showPanel() {
     : spId === 'sheep' ? ` · lana ${Math.round(Math.min(1, ls.wool ?? 0) * 100)}%` : spId === 'chicken' && female ? ' · pone un huevo por día' : '';
   const ranchLine = ls ? `<p class="lead">${ls.led ? 'Domada · camino al corral' : 'Ganado de la aldea'}${product}</p>` : '';
   const last = sp.thirstDays ? ['Sed', n.thirst ?? 1, '#4aa0e0'] : ['Reservas', n.fat ?? 0, '#e8c070'];
+  const mind = mindOf(world, e), words = traitWords(mind, female), brain = world.get(e, 'Brain'), mem = memorySummary(brain, clock.tick);
+  const tags = `<div class="tags">${(words.length ? words : [female ? 'tranquila y pareja' : 'tranquilo y parejo']).map(t => `<span class="tag">${t}</span>`).join('')}</div>`;
+  const senses = `Ve ${Math.round(sightOf(world, e, mind))} casillas ${hunter(sp) ? 'hacia adelante' : 'casi todo alrededor'}${clock.isNight && !sp.nocturnal ? ' (de noche ve menos)' : ''} y oye correr a ${Math.round(hearRange(world, e, 7, mind))}.`;
   setPanel(el, {
     img: animalPic(e), title: displayName(world, e), sub: `${sex} · ${stage} · ${Math.floor(a.ticks / TICKS_PER_DAY)} días`,
-    head: pregLine + ranchLine,
+    head: pregLine + ranchLine + tags,
     act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}`,
     minis: [['Salud', h.hp / h.max, '#e05d5d'], ['Hambre', n.hunger, '#f2c94c'], ['Energía', n.energy, n.energy < (sp.napAt ?? 0.3) ? '#9a7ad0' : '#5db3e0'], last],
     body: `<dl><dt>Salud</dt><dd>${bar(h.hp / h.max, '#e05d5d')}</dd>
@@ -693,7 +706,11 @@ function showPanel() {
     ${social(sp) ? `<dt>Compañía</dt><dd>${bar(n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a')}</dd>` : ''}
     <dt>Reservas</dt><dd>${bar(n.fat ?? 0, '#e8c070')}</dd></dl>
     ${lifeText(world, e, clock.tick) ? `<p class="why">${lifeText(world, e, clock.tick)}</p>` : ''}
-    <p>${world.get(e, 'Brain').asleep ? `Durmiendo: se despierta con la energía llena o si se acerca un peligro (alerta a ${Math.round(sp.sight * (sp.alert ?? 0.5))} casillas)` : n.energy < (sp.napAt ?? 0.3) ? 'Cansado: va a buscar dónde echarse una siesta' : `Energía ${Math.round(n.energy * 100)}% · duerme cuando baja de ${Math.round((sp.napAt ?? 0.3) * 100)}%`}</p>
+    <p>${brain.asleep ? `Durmiendo: se despierta con la energía llena, si oye una alarma o si oye venir un peligro (a la carrera, a ${Math.round(hearRange(world, e, 7, mind))} casillas)` : n.energy < (sp.napAt ?? 0.3) ? 'Cansado: va a buscar dónde echarse una siesta' : `Energía ${Math.round(n.energy * 100)}% · duerme cuando baja de ${Math.round((sp.napAt ?? 0.3) * 100)}%`}</p>
+    <h3 class="sec">Cómo es</h3>
+    ${stat('Valentía', mind.bold, '#e8a45a')}${stat('Curiosidad', mind.curious, '#8fd45f')}${stat('Nervios', mind.nervous, '#c08ae0')}${stat('Sociable', mind.social, '#7ac0d0')}${stat('Inquietud', mind.active, '#f2c94c')}
+    <p class="why">${senses} ${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar.'}</p>
+    <p class="why">En el mapa: el cono es lo que ve, el círculo hasta dónde oye y los rombos lo que recuerda (rojo: peligro · verde: comida · azul: agua).</p>
     <p>Edad ${Math.floor(a.ticks / TICKS_PER_DAY)} de ${Math.floor(a.max / TICKS_PER_DAY)} días (${stage}) · Generación ${fam.generation} · Crías ${fam.children}</p>
     ${carry}<p>Genes: velocidad ${g.speed.toFixed(2)} · resistencia ${g.stamina.toFixed(2)} · tamaño ${g.size.toFixed(2)} · fertilidad ${g.fertility.toFixed(2)}</p>`,
   });
@@ -810,7 +827,7 @@ function showInfo(sx, sy) {
     if (lk) {                                                       // lagos: nombre, tipo de agua y nivel
       const st = lakeState(lk), dry = !grid.lakeWet[i];
       $('info').innerHTML = lk.sea ? `<strong>Mar</strong>Agua salada · No potable` :
-        `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable · ${lk.fish > 0 ? `${Math.floor(lk.fish)} peces` : 'sin peces'}`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}`;
+        `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable · ${lk.fish > 0 ? `${Math.floor(lk.fish)} peces` : 'sin peces'}`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}${lk.level < 30 ? ' · lo alimentan vertientes: no se seca del todo' : ''}`;
     } else
     $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${cave}${bees}${volcText}${farm}${build}${pen}`;
     flashInfo();
@@ -1306,7 +1323,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 123;
+export const VERSION = 124;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

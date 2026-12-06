@@ -9,7 +9,8 @@
 // · las orejas se mueven solas y van para atrás al correr; parpadea a su ritmo.
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
-import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY } from './hd-animals.js';
+import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
+import { paintSmall, hasSmall } from './small-animals.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -59,6 +60,9 @@ function activity(species, brain, mover) {
   if (ty === 'EatBerries' || ty === 'RaidHive') return 'eat';
   if (ty === 'Rut') return 'butt';
   if (ty === 'Hold' || ty === 'Protect') return 'alert';
+  if (ty === 'Alert') return 'stare';
+  if (ty === 'Loaf') return 'lie';
+  if (ty === 'Investigate') return 'sniff';
   return 'idle';
 }
 
@@ -97,7 +101,7 @@ export function walkPhase(e, x, y, tMs, shrink = 1, cycle = 14) {
 }
 
 // El cuadro del animal en este momento, ya con su borde (un lienzo propio que se vuelve a dibujar solo si cambió algo).
-// o: { species, sex, look, young, shrink, x, y, run, brain, mover, t (ms), ink (color del borde) }
+// o: { species, sex, look, young, shrink, x, y, run, brain, mover, mind (carácter), t (ms), ink (color del borde) }
 export function animalRig(e, o) {
   const t = o.t / 1000, sp = o.species, P = SP[sp] ?? SP.cow;
   let s = ST.get(e);
@@ -109,8 +113,8 @@ export function animalRig(e, o) {
   s.run += ((moving && o.run ? 1 : 0) - s.run) * Math.min(1, dt * 6);
   s.ex = clamp(s.ex + (s.run > 0.5 ? dt * 0.25 : -dt * 0.035), 0, 1);     // agitado después de correr
   const K = restPose();
-  K.sex = o.sex; K.young = o.young; K.low = asleep; K.legs = [];
-  const fast = s.run > 0.5, nerv = P.nerv;
+  K.sex = o.sex; K.young = o.young; K.low = asleep || act === 'lie'; K.legs = [];
+  const fast = s.run > 0.5, nerv = clamp(P.nerv + ((o.mind?.nervous ?? 0.5) - 0.5) * 0.7, 0, 1);   // su carácter: el nervioso mira más seguido
 
   // ---- patas, saltos u ondulación ----
   let by = 0, gait = null;
@@ -154,6 +158,12 @@ export function animalRig(e, o) {
     case 'sleep': ty = sp === 'snake' ? 0 : 1; break;
     case 'idle': lookAround(1, false); break;
     case 'alert': lookAround(2.5, true); break;
+    case 'stare': tx = 1; ty = -1; if (P.ears) { K.ex = 0; K.ey = -1; } break;   // mira fijo hacia el peligro, orejas paradas
+    case 'sniff': tx = 1; ty = Math.round(down[1] * 0.3); ts = down[2] * 0.3; break;   // estira el cuello para olfatear
+    case 'lie':                                                             // echado: rumia (la boca sube y baja) o mira tranquilo
+      lookAround(0.4, false); ty = Math.max(0, ty);
+      if (sp === 'cow' || sp === 'sheep' || sp === 'goat' || sp === 'deer') ty += Math.sin(t * 6 + s.bph) > 0.3 ? 1 : 0;
+      break;
     case 'walk':
       if (Math.random() < dt * 0.15) s.lookAt = t;                       // caminando mira menos, pero a veces mira
       lookAround(0.5, false);
@@ -166,7 +176,9 @@ export function animalRig(e, o) {
     case 'flee': tx = 1; ty = sp === 'deer' || sp === 'goat' ? -1 : 1; break;
     case 'stalk': tx = 1; ty = Math.round(down[1] * 0.35); ts = down[2] * 0.3; break;
     case 'graze': case 'root': case 'drink': {
-      if (act !== 'drink' && t >= s.vigAt) {                             // levanta la cabeza para vigilar de a ratos
+      const scan = o.brain?.job?.scan;                                     // la IA decide cuándo vigila (ai/mind.js): la cabeza la sigue
+      if (scan != null && act !== 'drink') { if (scan && !s.vig) s.lookAt = t; s.vig = scan; }
+      else if (act !== 'drink' && t >= s.vigAt) {                        // levanta la cabeza para vigilar de a ratos
         s.vig = !s.vig;
         s.vigAt = t + (s.vig ? rnd(0.7, 2.2) : rnd(2.5, 7.5) * (1.35 - nerv));
         if (s.vig) s.lookAt = t;
@@ -195,14 +207,14 @@ export function animalRig(e, o) {
     case 'peck': break;
   }
   if (sp === 'chicken' && !asleep) {                                      // gallina: picotea seguido (más si está comiendo) y cabecea al caminar
-    if (t >= s.peckAt) { s.peckUntil = t + 0.16; s.peckAt = t + (act === 'peck' ? rnd(0.3, 1.1) : rnd(2, 7)); }
+    if (t >= s.peckAt && act !== 'stare' && act !== 'alert') { s.peckUntil = t + 0.16; s.peckAt = t + (act === 'peck' ? rnd(0.3, 1.1) : rnd(2, 7)); }
     if (t < s.peckUntil && !moving) { [tx, ty, ts] = down; rate = 120; }
     if (s.amp > 0.3) tx += Math.round((1 - 2 * frac(2 * s.ph)) * s.amp);
   }
   if (sp === 'snake') {                                                   // serpiente: saca la lengua, más cuando acecha
     if (t >= s.tongueAt) { s.tongueUntil = t + rnd(0.3, 0.6); s.tongueAt = t + rnd(1, 4) / (act === 'stalk' || act === 'chase' || act === 'bite' ? 3 : 1); }
     K.tongue = !asleep && t < s.tongueUntil && Math.sin(t * 45) > -0.3;
-    if (act === 'idle' || act === 'alert') { tx = 0; ty = Math.min(0, ty); }
+    if (act === 'idle' || act === 'alert' || act === 'stare' || act === 'lie') { tx = 0; ty = Math.min(0, ty); }
   }
   const st = rate * dt;
   s.hx += clamp(tx - s.hx, -st, st); s.hy += clamp(ty - s.hy, -st, st); s.hs += clamp(ts - s.hs, -st * 0.06, st * 0.06);
@@ -213,7 +225,7 @@ export function animalRig(e, o) {
     s.earUntil = t + rnd(0.1, 0.22); s.earAt = t + rnd(1.5, 7) / (0.35 + nerv) * (asleep ? 3 : 1);
     s.earDir = Math.random() < 0.6 ? [0, -1] : [1, 0];
   }
-  if (t < s.earUntil) [K.ex, K.ey] = s.earDir;
+  if (t < s.earUntil && act !== 'stare') [K.ex, K.ey] = s.earDir;
   if (P.ears && (act === 'run' || act === 'flee' || act === 'chase')) { K.ex = -1; K.ey = 1; }   // al correr, orejas atrás
   if (asleep) K.closed = true;
   else {
@@ -251,9 +263,20 @@ export function animalRig(e, o) {
     if (t < s.flickUntil && !asleep) K.tdx = Math.sin(t * 40) > 0 ? 1 : 0;
   }
   if (sp === 'chicken' && s.amp > 0.3 && frac(2 * s.ph) < 0.5) K.tdy = -1;   // la cola sube y baja al caminar
+  // Poses de los que se dibujan a su tamaño (small-animals.js): la gallina aletea al huir; el ratón corre estirándose y
+  // encogiéndose, se para en dos patas para vigilar, come sentado y duerme hecho un bollo.
+  K.fast = fast;
+  if (sp === 'chicken' && act === 'flee' && moving) K.var = Math.sin(t * 50 + s.bph * 9) > 0 ? 'f1' : 'f0';
+  else if (sp === 'mouse') {
+    const feeding = act === 'graze' || act === 'eat';
+    if (K.low) K.var = 'ball';
+    else if (moving && fast) K.var = frac(s.ph) < 0.5 ? 'b0' : 'b1';
+    else if (!moving && (act === 'stare' || act === 'alert' || (feeding && s.vig))) K.var = 'up';
+    else if (!moving && feeding) K.var = 'sit';
+  }
 
   // ---- dibujo (solo si cambió algo) ----
-  const key = `${K.closed ? 1 : 0}${K.low ? 1 : 0}${K.by}|${K.legs.join(';')}|${K.hx},${K.hy},${K.hs}|${K.ex},${K.ey}|${K.tail ?? ''}|${K.tdx},${K.tdy}|${K.wave}|${K.tongue ? 1 : 0}${K.mouth ? 1 : 0}|${K.reach},${K.nose},${K.wh}|${o.ink}|${o.shrink}|${o.look.color}`;
+  const key = `${K.closed ? 1 : 0}${K.low ? 1 : 0}${K.by}|${K.legs.join(';')}|${K.hx},${K.hy},${K.hs}|${K.ex},${K.ey}|${K.tail ?? ''}|${K.tdx},${K.tdy}|${K.wave}|${K.tongue ? 1 : 0}${K.mouth ? 1 : 0}|${K.reach},${K.nose},${K.wh}|${K.var ?? ''}${fast ? 1 : 0}|${o.ink}|${o.shrink}|${o.look.color}`;
   if (s.key !== key) { s.key = key; render(s, o, K); }
   return s.out;
 }
@@ -281,9 +304,26 @@ function rgba(c) {                                                         // co
   COL.set(c, v);
   return v;
 }
-const fillBase = (x, y, w, h, c) => {
+// Achicado, el ojo no se pinta con el resto: se anota (centro, color, área) y después se pone un solo píxel oscuro donde cae
+// su centro, así no se pierde ni toma el brillo blanco al achicar.
+let small = false;
+const eyes = [];
+const fillBase = (x, y, w, h, c, k) => {
   x = (x | 0) + RIG_OX; y = (y | 0) + RIG_OY;
+  if (k && small) {
+    if (k !== GLINT) eyes.push(x + w / 2, k === SHUT ? y : y + h / 2, rgba(c), w * h);   // cerrado: la línea va en la mitad del ojo abierto
+    return;
+  }
   const x0 = x < 0 ? 0 : x, x1 = x + w > W ? W : x + w, y0 = y < 0 ? 0 : y, y1 = y + h > H ? H : y + h;
+  if (x0 >= x1 || y0 >= y1) return;
+  const v = rgba(c);
+  for (let r = y0; r < y1; r++) base.fill(v, r * W + x0, r * W + x1);
+};
+// Los que se dibujan a su tamaño pintan directo en el lienzo chico (CW x CH, en la esquina de base).
+let CW = W, CH = H;
+const fillSmall = (x, y, w, h, c) => {
+  x |= 0; y |= 0;
+  const x0 = x < 0 ? 0 : x, x1 = x + w > CW ? CW : x + w, y0 = y < 0 ? 0 : y, y1 = y + h > CH ? CH : y + h;
   if (x0 >= x1 || y0 >= y1) return;
   const v = rgba(c);
   for (let r = y0; r < y1; r++) base.fill(v, r * W + x0, r * W + x1);
@@ -298,10 +338,22 @@ function inks(c) {
   INKS.set(c, k);
   return k;
 }
+// El píxel achicado (de n) cuya muestra del dibujo grande (de N) cae más cerca de c: ahí se ve lo que está en c.
+function near(c, n, N) {
+  let best = 0, bd = Infinity;
+  for (let i = Math.max(0, Math.floor(c * n / N) - 1), e = Math.min(n - 1, i + 2); i <= e; i++) {
+    const d = Math.abs(Math.min(N - 1, Math.floor((i + 0.5) * N / n)) + 0.5 - c);
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
 function render(s, o, K) {
   base.fill(0);
-  paintRig(fillBase, o.species, o.sex, o.look, K);
   const sh = o.shrink, ws = sh === 1 ? W : Math.max(1, Math.round(W * sh)), hs = sh === 1 ? H : Math.max(1, Math.round(H * sh));
+  const own = sh < 1 && hasSmall(o.species);                               // gallina y ratón: dibujo propio a su medida
+  eyes.length = 0;
+  if (own) { CW = ws; CH = hs; paintSmall(fillSmall, o.species, o.sex, o.look, K, ws, hs); }
+  else { small = sh < 1; paintRig(fillBase, o.species, o.sex, o.look, K); small = false; }
   const ow = ws + 2, oh = hs + 2;
   if (s.out?.width !== ow || s.out?.height !== oh) {
     s.out = document.createElement('canvas'); s.out.width = ow; s.out.height = oh;
@@ -309,12 +361,19 @@ function render(s, o, K) {
   }
   const px = s.px, mask = s.mask, ink = inks(o.ink);
   px.fill(0); mask.fill(0);
+  const same = sh === 1 || own;
   for (let j = 0; j < hs; j++) {                                           // la figura (achicada al vecino más cercano), corrida 1 px
-    const sy = sh === 1 ? j : Math.min(H - 1, Math.floor((j + 0.5) * H / hs)), row = (j + 1) * ow + 1;
+    const sy = same ? j : Math.min(H - 1, Math.floor((j + 0.5) * H / hs)), row = (j + 1) * ow + 1;
     for (let i = 0; i < ws; i++) {
-      const v = base[sy * W + (sh === 1 ? i : Math.min(W - 1, Math.floor((i + 0.5) * W / ws)))];
+      const v = base[sy * W + (same ? i : Math.min(W - 1, Math.floor((i + 0.5) * W / ws)))];
       if (v) { px[row + i] = v; mask[row + i] = 1; }
     }
+  }
+  if (eyes.length) {                                                       // el ojo: un píxel, el que tomaría el centro del ojo al achicar
+    let cx = 0, cy = 0, a = 0, col = 0;
+    for (let k = 0; k < eyes.length; k += 4) { cx += eyes[k] * eyes[k + 3]; cy += eyes[k + 1] * eyes[k + 3]; a += eyes[k + 3]; col = eyes[k + 2]; }
+    const k = (near(cy / a, hs, H) + 1) * ow + near(cx / a, ws, W) + 1;
+    px[k] = col; mask[k] = 1;
   }
   for (let j = 0; j < oh; j++) for (let i = 0; i < ow; i++) {               // el borde alrededor
     const k = j * ow + i;

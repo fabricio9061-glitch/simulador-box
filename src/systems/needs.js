@@ -11,12 +11,15 @@ export function needsSystem(w, rainNow = false) {
       n.hunger -= hungerRate * (brain.hibernating ? 0.1 : 0.5);
       const deep = sp.deep && n.hunger > 0.75 ? 0.55 : 1;                // un carnívoro bien comido duerme más hondo y más largo
       n.energy = Math.min(1, n.energy + energyRate * 3 * deep);
+    } else if (brain.resting) {                                          // echado sin dormir: gasta poco y descansa algo
+      n.hunger -= hungerRate * 0.8 * (w.has(e, 'Pregnancy') ? 1.3 : 1);
+      n.energy = Math.min(1, n.energy + energyRate * 0.5);
     } else {
       n.hunger -= hungerRate * (running ? 1.6 : 1) * (w.has(e, 'Pregnancy') ? 1.3 : 1);
       n.energy -= energyRate * (running ? 2.5 : 1);
     }
     if (sp.thirstDays && !w.get(e, 'Livestock')?.penned) {               // sed (el ganado del corral toma del bebedero)
-      n.thirst = Math.max(0, (n.thirst ?? 1) - 1 / (sp.thirstDays * TICKS_PER_DAY) * (brain.asleep ? 0.4 : running ? 1.6 : 1));
+      n.thirst = Math.max(0, (n.thirst ?? 1) - 1 / (sp.thirstDays * TICKS_PER_DAY) * (brain.hibernating ? 0.1 : brain.asleep ? 0.4 : running ? 1.6 : 1));   // hibernando casi no pierde agua (la saca de la grasa)
       if (rainNow && n.thirst < 1) n.thirst = Math.min(1, n.thirst + 0.4 / TICKS_PER_DAY);   // con lluvia lamen charcos y pasto mojado
     } else if (n.thirst != null) n.thirst = 1;
     n.hunger = Math.max(0, n.hunger); n.energy = Math.max(0, n.energy);
