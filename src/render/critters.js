@@ -2,6 +2,7 @@
 // del arte (16 píxeles por casilla). De cerca se ven enteros; de media distancia, los patos son puntitos sobre el lago.
 // layer 'ground': lo que está en el agua o en la orilla (antes que árboles y animales, que lo tapan).
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
+import { spreadOut } from './spread.js';
 import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
@@ -75,6 +76,24 @@ function pxLine(ctx, x0, y0, x1, y1) {                                  // líne
 }
 const shadow = (ctx, x, y, rx, ry, a = 0.2) => { ctx.fillStyle = `rgba(0,0,0,${a})`; pxOval(ctx, x, y, rx, ry); };
 
+// Cuánto ocupa cada una a lo ancho (en casillas), para acomodar a las que están quietas en el mismo lugar.
+const WIDE = { monkey: 0.34, owl: 0.32, eagle: 0.42, vulture: 0.4, duck: 0.46, frog: 0.36, swallow: 0.28, crab: 0.42, turtle: 0.62, jaguar: 0.85, anteater: 0.95, stranded: 0.5, bat: 0.4 };
+const TALL = { monkey: 0.42, owl: 0.4, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.24, swallow: 0.2, crab: 0.22, turtle: 0.26, jaguar: 0.45, anteater: 0.42, stranded: 0.2, bat: 0.26 };
+function spreadStill(list, timeMs) {
+  const still = [];
+  for (const c of list) {
+    const z = c.z ?? 0;
+    if (c._lx == null || Math.abs(c.x - c._lx) + Math.abs(c.y - c._ly) + Math.abs(z - c._lz) > 0.002) c._mt = timeMs;   // se movió
+    c._lx = c.x; c._ly = c.y; c._lz = z; c.ox = c.oy = c.oz = 0;
+    if (c.gone || c.k === 'ring' || c.k === 'fish' || ((c.k === 'monkey' || c.k === 'anteater') && c.mom) || (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib'))) continue;
+    if (timeMs - c._mt > 400) still.push(c);                              // quieta hace un rato
+  }
+  const size = c => [(WIDE[c.k] ?? 0.35) * (c.young ? 0.7 : 1), (TALL[c.k] ?? 0.25) * (c.young ? 0.7 : 1)];
+  for (const [c, [du, dv]] of spreadOut(still, c => [c.x, c.y - (c.z ?? 0)], size, c => c.ph ?? 0)) {
+    c.ox = du;
+    if ((c.z ?? 0) > 0.3) c.oz = -dv; else c.oy = dv;                     // en un árbol: unas más arriba, otras más abajo
+  }
+}
 const isAir = c => ((c.k === 'monkey' || c.k === 'jaguar') && c.z > 0.3) || c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
 const last = { ground: 0, air: 0 };
 export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'ground') {
@@ -86,6 +105,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   if (cam.z < HD_Z * 0.8) { if (cam.z >= HD_Z * 0.35) drawFar(ctx, list, cam, t, vw, vh, layer); return; }
   const k = 1 - Math.exp(-dt / 70);
   ctx.imageSmoothingEnabled = false;
+  if (layer === 'ground') spreadStill(list, timeMs);                     // los que duermen o descansan juntos, uno al lado del otro
   if (layer === 'ground') drawSchools(ctx, grid, cam, t, vw, vh, timeMs, dark);
   if (layer === 'ground') for (const c of list) if (c.k === 'ring') drawRing(ctx, c, cam, t, S, timeMs);
   if (layer === 'air') for (const n of grid.swallowNests ?? []) {          // nidos de barro de las golondrinas (antes que los pájaros)
@@ -100,7 +120,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     if (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) { c.rx = null; continue; }
     if ((c.k === 'owl' && c.s === 'roost') || (c.k === 'frog' && (c.s === 'under' || c.s === 'hib'))) {   // escondidos: se ven apenas
       c.rx = null;
-      const x = cam.x + c.x * t, y = cam.y + (c.y - c.z) * t;
+      const x = cam.x + (c.x + (c.ox ?? 0)) * t, y = cam.y + (c.y + (c.oy ?? 0) - c.z - (c.oz ?? 0)) * t;
       if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
       if (c.k === 'owl') { ctx.globalAlpha = 0.8; put(ctx, sprite2('owl-blink', OWL2.blink, c.face ?? 1), x, y, S); ctx.globalAlpha = 1; continue; }   // dormido entre las hojas
       const hib = c.s === 'hib';
@@ -114,8 +134,9 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       }
       continue;
     }
-    if (c.rx == null || Math.abs(c.rx - c.x) > 3 || Math.abs(c.ry - c.y) > 3) { c.rx = c.x; c.ry = c.y; c.rz = c.z; }
-    else { c.rx += (c.x - c.rx) * k; c.ry += (c.y - c.ry) * k; c.rz += (c.z - c.rz) * k; }
+    const cx = c.x + (c.ox ?? 0), cy = c.y + (c.oy ?? 0), cz = c.z + (c.oz ?? 0);   // corrido si comparte lugar con otro
+    if (c.rx == null || Math.abs(c.rx - cx) > 3 || Math.abs(c.ry - cy) > 3) { c.rx = cx; c.ry = cy; c.rz = cz; }
+    else { c.rx += (cx - c.rx) * k; c.ry += (cy - c.ry) * k; c.rz += (cz - c.rz) * k; }
     const x = cam.x + c.rx * t, gy = cam.y + c.ry * t, y = gy - c.rz * t;
     if (x < -40 || x > vw + 40 || y < -40 || gy > vh + 40) continue;
     if (c.k === 'duck') drawDuck(ctx, c, x, gy, y, S, t, timeMs);
@@ -253,7 +274,7 @@ function drawDuck(ctx, c, x, gy, y, S, t, timeMs) {
   const img = young ? sprite2(`dy-${pose}`, DUCKLING2[pose], face) : sprite2(`d${F ? 'f' : 'm'}-${pose}`, F ? female2(DUCK2[pose]) : DUCK2[pose], face);
   if (c.land) { shadow(ctx, x, gy, (young ? 3 : 6) * S, 1.6 * S); put(ctx, img, x, gy, S); return; }
   const bob = pose === 'dabble' ? Math.round(Math.sin(timeMs / 180 + c.ph) * 0.6) * S : 0;
-  const moving = Math.hypot(c.x - c.rx, c.y - c.ry) > 0.004 || c.s === 'swim';
+  const moving = Math.hypot(c.x + (c.ox ?? 0) - c.rx, c.y + (c.oy ?? 0) - c.ry) > 0.004 || c.s === 'swim';
   if (moving) {                                                       // estela en V detrás
     const hx = -(c.hx ?? face), hy = -(c.hy ?? 0), len = (young ? 0.4 : 0.7) * t;
     ctx.fillStyle = 'rgba(225,242,255,0.5)';

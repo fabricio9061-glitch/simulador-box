@@ -87,13 +87,23 @@ export const JOBS = {
       if (sp.den && goToDen(ctx, e, job, x, y)) return;                   // osos: a dormir a su cueva
       if (sp.burrow && goToBurrow(ctx, e, job, x, y, true)) return;      // conejos: a su madriguera (si no hay, cavan una)
       const good = i => sp.shelter === 'tree' ? grid.tree[i] : sp.shelter === 'bush' ? grid.bush[i] || grid.tree[i] : grid.map.bio[i] === B.forest || grid.tree[i];
-      let best = null, bd = 7;
+      // Cada uno busca su lugar: si al pie de ese árbol ya duerme (o va a dormir) otro, prefiere el de al lado.
+      const taken = new Map();
+      for (const o of w.query('Brain', 'Position')) {
+        if (o === e) continue;
+        const b = w.get(o, 'Brain'), t = b.job?.type === 'Sleep' && b.job.spot ? b.job.spot : b.asleep ? tileOf(w.get(o, 'Position')) : null;
+        if (t) taken.set(t[1] * grid.w + t[0], (taken.get(t[1] * grid.w + t[0]) ?? 0) + 1);
+      }
+      let best = null, bd = 1e9;
       for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
         const tx = x + dx, ty = y + dy, d = Math.hypot(dx, dy);
-        if (d >= bd || !grid.inside(tx, ty) || !good(ty * grid.w + tx)) continue;
+        if (d >= 7 || !grid.inside(tx, ty) || !good(ty * grid.w + tx)) continue;
         const sx = tx, sy = ty + 1;                                         // al pie del árbol o la mata, del lado de la sombra
-        if (grid.passable(sx, sy)) { best = [sx, sy]; bd = d; }
+        if (!grid.inside(sx, sy) || !grid.passable(sx, sy)) continue;
+        const score = d + 3 * (taken.get(sy * grid.w + sx) ?? 0);
+        if (score < bd) { best = [sx, sy]; bd = score; }
       }
+      if (best) job.spot = best;
       if (best && (best[0] !== x || best[1] !== y)) job.going = goTo(ctx, e, best[0], best[1], { maxNodes: 300 });
     },
     step(ctx, e, job) {
