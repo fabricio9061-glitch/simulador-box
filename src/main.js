@@ -333,7 +333,7 @@ function simulate() {
   commonsSystem(world, grid, towns, tick, rng);                 // el fogón de la plaza, las colmenas del colmenar
   agingSystem(world);
   aiSystem(sim);
-  movementSystem(world, grid);
+  movementSystem(world, grid, tick);
   boatSystem(world, grid);
   reproductionSystem(sim, stats);
   hatchSystem(sim, stats);

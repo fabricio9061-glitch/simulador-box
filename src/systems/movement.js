@@ -3,26 +3,104 @@ import { lifeStage } from '../entities/spawn.js';
 import { stepOn, ROAD } from '../world/roads.js';
 import { burst } from '../core/fx.js';
 
-// Avanza por el camino calculado. La velocidad depende de especie, genes, si corre y del terreno.
-export function movementSystem(w, grid) {
+// Locomoción. Cada ser tiene rumbo y velocidad propios (Mover.vx, vy): no salta de centro en centro de casilla, sino que
+// dobla de a poco, acelera y frena, corta las esquinas del camino cuando puede, se abre de los que tiene al lado y camina
+// con un vaivén propio (nadie camina igual). Al llegar se detiene en su lugar dentro de la casilla, no todos en el centro.
+// Nunca pisa una casilla por donde no se pasa: si el atajo lo mete en una, vuelve a la línea del camino.
+const hashE = (e, k) => { const s = Math.sin(e * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+// Dónde se para cada uno dentro de la casilla (siempre el mismo lugar para el mismo ser).
+export const restSpot = e => [0.5 + (hashE(e, 1) - 0.5) * 0.42, 0.5 + (hashE(e, 2) - 0.5) * 0.36];
+
+export function movementSystem(w, grid, tick = 0) {
+  // quiénes andan en cada casilla (para abrirse de los vecinos)
+  const cells = new Map();
   for (const e of w.query('Mover', 'Position')) {
-    const m = w.get(e, 'Mover');
-    if (!m.path.length) { m.run = false; continue; }
-    const p = w.get(e, 'Position'), sp = SPECIES[w.get(e, 'Species').id], g = w.get(e, 'Genes');
-    const [nx, ny] = m.path[0];
-    const cost = grid.cost(nx, ny, m.gates ?? !!sp.opensGates);   // m.gates: una vaca guiada cruza la puerta
-    if (cost === Infinity) { m.path.length = 0; m.blocked = true; continue; }   // alguien pintó agua en el camino
+    const p = w.get(e, 'Position'), k = Math.floor(p.y) * grid.w + Math.floor(p.x);
+    let c = cells.get(k); if (!c) cells.set(k, c = []); c.push(e);
+  }
+  for (const e of w.query('Mover', 'Position')) {
+    const m = w.get(e, 'Mover'), p = w.get(e, 'Position');
+    if (!m.path.length) {                                             // sin camino: frena (no queda deslizándose)
+      m.run = false;
+      if (m.vx || m.vy) { m.vx *= 0.5; m.vy *= 0.5; if (Math.abs(m.vx) + Math.abs(m.vy) < 0.002) m.vx = m.vy = 0; }
+      continue;
+    }
+    const sp = SPECIES[w.get(e, 'Species').id], g = w.get(e, 'Genes'), gates = m.gates ?? !!sp.opensGates;
+    let [nx, ny] = m.path[0];
+    const cost = grid.cost(nx, ny, gates);
+    if (cost === Infinity) { m.path.length = 0; m.blocked = true; m.vx = m.vy = 0; continue; }   // alguien pintó agua en el camino
     const stage = lifeStage(w, e), ageMul = stage === 'adult' ? 1 : 0.85;   // crías y viejos son más lentos
-    const speed = (m.run ? sp.run : sp.walk) * g.speed * ageMul * (w.has(e, 'Sick') ? 0.5 : 1) / Math.sqrt(cost);   // enfermo: a media marcha
-    const tx = nx + 0.5, ty = ny + 0.5, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
-    if (dx) p.face = Math.sign(dx);
-    if (d <= speed) {
-      p.x = tx; p.y = ty; m.path.shift();
-      if (grid.road && w.has(e, 'Person')) {                     // los aldeanos gastan el pasto y forman caminos
-        const r = stepOn(grid, ny * grid.w + nx);
-        if (r === ROAD.DIRT && Math.random() < (m.run ? 0.5 : 0.15)) burst(tx, ty + 0.3, 'dust');
+    const speed = (m.run ? sp.run : sp.walk) * (g?.speed ?? 1) * ageMul * (w.has(e, 'Sick') ? 0.5 : 1) / Math.sqrt(cost);   // enfermo: a media marcha
+    // la casilla que sigue: si ya está cerca y hay otra después, la da por pasada (así redondea las esquinas)
+    let last = m.path.length === 1;
+    let tx = nx + 0.5, ty = ny + 0.5;
+    if (last) { const [ox, oy] = restSpot(e); tx = nx + ox; ty = ny + oy; }
+    if (!last && Math.hypot(tx - p.x, ty - p.y) < 0.5) {
+      m.path.shift();
+      [nx, ny] = m.path[0]; last = m.path.length === 1;
+      tx = nx + 0.5; ty = ny + 0.5;
+      if (last) { const [ox, oy] = restSpot(e); tx = nx + ox; ty = ny + oy; }
+      if (grid.cost(nx, ny, gates) === Infinity) { m.path.length = 0; m.blocked = true; m.vx = m.vy = 0; continue; }
+    }
+    let dx = tx - p.x, dy = ty - p.y;
+    const d = Math.hypot(dx, dy);
+    if (last && d <= Math.max(speed, 0.02)) {                         // llegó: se para en su lugar
+      p.x = tx; p.y = ty; m.path.shift(); m.vx *= 0.3; m.vy *= 0.3;
+      stepped(w, grid, e, m, p);
+      continue;
+    }
+    // apunta un poco hacia la casilla siguiente (curva suave en vez de quiebre)
+    if (!last && m.path.length > 1) {
+      const [ax, ay] = m.path[1], k = Math.max(0, Math.min(0.45, 0.9 - d));
+      dx += (ax + 0.5 - tx) * k; dy += (ay + 0.5 - ty) * k;
+    }
+    let dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+    // vaivén propio al caminar (no al correr ni en el último tramo)
+    if (!m.run && !last) {
+      const a = Math.sin(tick * (0.05 + hashE(e, 3) * 0.04) + e * 1.7) * (0.12 + hashE(e, 4) * 0.16), c = Math.cos(a), s = Math.sin(a);
+      [dx, dy] = [dx * c - dy * s, dx * s + dy * c];
+    }
+    // se abre de los que tiene al lado
+    let sx = 0, sy = 0;
+    const cx = Math.floor(p.x), cy = Math.floor(p.y);
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      for (const o of cells.get((cy + oy) * grid.w + cx + ox) ?? []) {
+        if (o === e) continue;
+        const q = w.get(o, 'Position'), rx = p.x - q.x, ry = p.y - q.y, rd = Math.hypot(rx, ry);
+        if (rd > 0.0001 && rd < 0.42) { const f = (0.42 - rd) / 0.42; sx += rx / rd * f; sy += ry / rd * f; }
+        else if (rd <= 0.0001) { sx += hashE(e, 5) - 0.5; sy += hashE(e, 6) - 0.5; }
       }
     }
-    else { p.x += dx / d * speed; p.y += dy / d * speed; }
+    if (sx || sy) { dx += sx * 0.6; dy += sy * 0.6; dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl; }
+    // acelera hacia donde quiere ir (gira de a poco)
+    const want = last ? Math.min(speed, d * 0.5 + speed * 0.25) : speed;   // frena al llegar
+    const acc = m.run ? 0.45 : 0.3;
+    m.vx = (m.vx ?? 0) + (dx * want - (m.vx ?? 0)) * acc;
+    m.vy = (m.vy ?? 0) + (dy * want - (m.vy ?? 0)) * acc;
+    const v = Math.hypot(m.vx, m.vy);
+    if (v > speed * 1.05) { m.vx *= speed * 1.05 / v; m.vy *= speed * 1.05 / v; }
+    let px = p.x + m.vx, py = p.y + m.vy;
+    if (grid.cost(Math.floor(px), Math.floor(py), gates) === Infinity) {   // el atajo pisa algo que no se pasa
+      if (grid.cost(Math.floor(px), Math.floor(p.y), gates) !== Infinity) py = p.y;
+      else if (grid.cost(Math.floor(p.x), Math.floor(py), gates) !== Infinity) px = p.x;
+      else {                                                         // vuelve derecho a la casilla del camino
+        const bx = nx + 0.5 - p.x, by = ny + 0.5 - p.y, bd = Math.hypot(bx, by) || 1, st = Math.min(speed, bd);
+        px = p.x + bx / bd * st; py = p.y + by / bd * st; m.vx = bx / bd * st; m.vy = by / bd * st;
+      }
+    }
+    p.x = px; p.y = py;
+    if (Math.abs(m.vx) > 0.004) p.face = Math.sign(m.vx);
+    stepped(w, grid, e, m, p);
+  }
+}
+
+// Al pisar una casilla nueva: los aldeanos gastan el pasto y forman caminos (y levantan polvo).
+function stepped(w, grid, e, m, p) {
+  const i = Math.floor(p.y) * grid.w + Math.floor(p.x);
+  if (m.tile === i) return;
+  m.tile = i;
+  if (grid.road && w.has(e, 'Person')) {
+    const r = stepOn(grid, i);
+    if (r === ROAD.DIRT && Math.random() < (m.run ? 0.5 : 0.15)) burst(p.x, p.y + 0.3, 'dust');
   }
 }
