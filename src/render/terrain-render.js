@@ -170,6 +170,9 @@ export class TerrainRenderer {
       if (until - now > SAPLING_TICKS && until - now <= ROT_TICKS) continue;   // tocón podrido: tierra
       if (until - now <= SAPLING_TICKS) {                       // brote: tallito con dos hojas
         put(bx + 1, by, [99, 179, 74]); put(bx, by + 1, [63, 138, 52]); put(bx + 2, by + 1, [63, 138, 52]); put(bx + 1, by + 1, [94, 61, 34]); put(bx + 1, by + 2, [94, 61, 34]);
+      } else if (grid.snag?.[i]) {                              // árbol quemado: tronco negro en pie
+        for (let k = 0; k < 4; k++) put(bx + 1, by - 1 + k, k === 0 ? [64, 50, 44] : [34, 26, 23]);
+        put(bx, by + 1, [34, 26, 23]); put(bx + 2, by, [47, 36, 32]); put(bx - 1, by + 3, [74, 66, 62]); put(bx + 3, by + 3, [74, 66, 62]);
       } else {                                                  // tocón: anillo claro arriba, corteza abajo
         put(bx, by + 1, [214, 170, 110]); put(bx + 1, by + 1, [184, 140, 86]); put(bx + 2, by + 1, [214, 170, 110]);
         put(bx, by + 2, [110, 72, 38]); put(bx + 1, by + 2, [94, 61, 34]); put(bx + 2, by + 2, [110, 72, 38]);

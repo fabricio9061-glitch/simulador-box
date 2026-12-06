@@ -39,6 +39,7 @@ export function plantTrees(grid) {
 export function cutTree(grid, i, tick, days = REGROW_DAYS) {
   if (!grid.tree[i]) return false;
   grid.tree[i] = 0; grid.treeCutUntil[i] = tick + days * TICKS_PER_DAY; grid.treeVersion++;
+  if (grid.snag) grid.snag[i] = 0;                                     // si el fuego lo voltea, fire.js lo marca como quemado
   return true;
 }
 
@@ -51,7 +52,7 @@ export function treeSystem(grid, tick) {
     if (t > tick) { const r = t - tick; if ((r <= SAPLING_TICKS && r > SAPLING_TICKS - HALF_DAY) || (r <= ROT_TICKS && r > ROT_TICKS - HALF_DAY)) grid.treeVersion++; continue; }   // asoma el brote / se pudre el tocón
     if (grid.farm[i] || grid.built[i] || grid.plan[i]) continue;
     if (grid.pen?.[i] >= 0) { grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; continue; }   // dentro de un corral no vuelve a crecer
-    grid.treeCutUntil[i] = 0;
+    grid.treeCutUntil[i] = 0; if (grid.snag) grid.snag[i] = 0;
     if (treeAt(grid, i)) { grid.tree[i] = 1; grid.treeVersion++; }
   }
 }
@@ -93,4 +94,5 @@ export function plantTree(grid, i, tick, rng) {
 }
 export function uprootStump(grid, i) {
   grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; grid.treeVersion++;
+  if (grid.snag) grid.snag[i] = 0;
 }
