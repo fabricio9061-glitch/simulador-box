@@ -15,7 +15,6 @@ import { drawBurnt, drawFires } from './render/fire.js';
 import { fireSystem } from './world/fire.js';
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
 import { drawVolcanoes, drawLava, drawCraters } from './render/volcano.js';
-import { wildlifeSystem } from './world/wildlife.js';
 import { initOres, ORE_NAME } from './world/ores.js';
 import { initCaves, caveAt } from './world/caves.js';
 import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, releaseBugs, hiveAt, hiveText, hiveSeen, anthillAt, anthillText, HONEY_MAX, BEES_MAX, ANTS_MAX, KEPT_MAX, flowerText, bugAt, bugNear, bugInfo, bugCounts } from './world/insects.js';
@@ -41,7 +40,7 @@ import { findPath } from './ai/pathfinding.js';
 import { SPECIES } from './data/species.js';
 import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
 import { reproductionSystem, hatchSystem, FAUNA, popCap } from './systems/reproduction.js';
-import { drawChart } from './render/chart.js';
+import { drawChart, chartIndex, GROUPS } from './render/chart.js';
 import { needsSystem } from './systems/needs.js';
 import { agingSystem } from './systems/aging.js';
 import { vegetationSystem, berrySystem } from './systems/vegetation.js';
@@ -126,12 +125,13 @@ function populate() {
     }
   };
   const scale = map.W * map.H / (160 * 120) * (params.fauna ?? 1);   // los topes de cría también escalan con esto
-  // Cada especie empieza con 2 parejas (2 machos y 2 hembras), en dos grupos separados; con más fauna, más grupos.
+  // Los cazadores empiezan con 2 parejas; las presas, con varias manadas de 2 parejas cada una (tiene que haber muchas
+  // más presas que cazadores para que se mantengan sin que lleguen animales de afuera). Con más fauna, más grupos.
   const g = Math.max(2, Math.round(2 * scale));
   for (const [id, biomes] of [['cow', [B.meadow, B.savanna]], ['sheep', [B.hills, B.meadow]], ['chicken', [B.savanna, B.meadow]],
     ['rabbit', [B.meadow, B.savanna, B.forest]], ['wolf', [B.forest, B.hills]], ['fox', [B.forest, B.meadow]], ['bear', [B.hills, B.mountain, B.forest]],
     ['deer', [B.forest, B.meadow]], ['goat', [B.hills, B.mountain]], ['boar', [B.forest]], ['mouse', [B.meadow, B.savanna, B.forest]], ['snake', [B.savanna, B.meadow, B.hills]]])
-    herd(id, id === 'mouse' ? 4 : 2, biomes, ['wolf', 'fox', 'bear', 'snake'].includes(id) ? 2 : id === 'mouse' ? g + 1 : g);
+    herd(id, ['wolf', 'fox', 'bear', 'snake'].includes(id) ? 2 : id === 'mouse' ? 6 : 4, biomes, ['wolf', 'fox', 'bear', 'snake'].includes(id) ? 2 : id === 'mouse' ? g + 1 : g);   // presas: manadas de 2 parejas
 }
 // Al bajar la cantidad de fauna, los que sobran se van de la isla (primero los más viejos); al subirla, crían más.
 function trimFauna() {
@@ -310,8 +310,6 @@ function simulate() {
   dangerSystem(grid, tick);
   teachSystem(world, tick);
   socialSystem(world, tick);                                   // amistades y rencores entre vecinos                                    // los chicos aprenden el oficio de sus padres                                    // los lugares peligrosos se olvidan con los días
-  const wild = wildlifeSystem(world, grid, rng, tick, village);
-  if (wild) note(wild);
   vegetationSystem(grid, tick);
   const bugNews = insectSystem(world, grid, rng, tick);         // flores, panales, mariposas, moscas y saltamontes
   if (bugNews) note(bugNews);
@@ -340,8 +338,28 @@ function simulate() {
   hatchSystem(sim, stats);
   deathSystem(world, tick, stats);
   if (village) memorialSystem(world, grid, village, tick);
-  if (tick % (TICKS_PER_DAY / 8) === 0) stats.history.push({ cow: count('cow'), wolf: count('wolf'), human: count('human') });   // cada 3 horas de juego
+  if (tick % (TICKS_PER_DAY / 4) === 0) stats.history.push(popSample(tick));   // cada 6 horas de juego (480 puntos: 4 meses)
   if (stats.history.length > 480) stats.history.shift();
+}
+// Cuántos hay de cada especie ahora, para el gráfico de poblaciones.
+const ANIMALS = ['cow', 'wolf', 'sheep', 'chicken', 'rabbit', 'fox', 'bear', 'deer', 'goat', 'boar', 'mouse', 'snake', 'human'];
+function popSample(tick) {
+  const n = Object.fromEntries(ANIMALS.map(k => [k, 0]));
+  for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; if (id in n) n[id]++; }
+  const k = critterCounts(grid), b = bugCounts(grid);
+  return { d: Math.floor(tick / TICKS_PER_DAY), s: grid.season ?? 0, ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, shark: k.shark, swallow: k.swallow,
+    bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: Math.round(grid.bugLife?.flies ?? b.fly),
+    hives: (grid.hives ?? []).length, anthills: (grid.anthills ?? []).length };
+}
+// El resumen: pestañas por grupo, una leyenda que prende y apaga cada línea, y la lectura al tocar el gráfico.
+const chartState = { group: 'prey', hide: new Set(), at: null };
+function drawPop() {
+  const h = stats.history, g = GROUPS.find(x => x.id === chartState.group), i = chartState.at ?? h.length - 1, row = h[i] ?? {};
+  const put = (id, html) => { const el = $(id); if (el._h !== html) { el._h = html; el.innerHTML = html; } };   // sin rehacer los botones si no cambió nada
+  put('chartTabs', GROUPS.map(x => `<button class="chip${x.id === chartState.group ? ' on' : ''}" data-g="${x.id}">${x.label}</button>`).join(''));
+  put('chartLegend', g.series.map(([k, name, col]) => `<button class="leg${chartState.hide.has(k) ? ' off' : ''}" data-k="${k}"><i style="background:${col}"></i>${name} <b>${row[k] ?? '–'}</b></button>`).join(''));
+  $('chartWhen').textContent = chartState.at != null && row.d != null ? `Día ${row.d + 1} · ${['primavera', 'verano', 'otoño', 'invierno'][row.s ?? 0]}` : 'Ahora';
+  drawChart($('chart'), h, chartState);
 }
 // Lo que solo existe cuando ya hay gente: reinos, diplomacia, comercio, talleres, salud.
 function villageSystems(tick, towns) {
@@ -684,7 +702,7 @@ function frame(now) {
   $('clockTxt').textContent = `${clock.label()} · ${SEASONS[seasonIndex(clock.tick)].name}`;
   const wx = grid?.weather === 'rain' || grid?.weather === 'snow' ? grid.weather : '';   // lluvia o nieve: icono pixel junto al reloj
   if ($('wx').dataset.w !== wx) { $('wx').dataset.w = wx; $('wx').hidden = !wx; if (wx) { $('wx').src = iconURL(wx); $('wx').title = wx === 'rain' ? 'Lluvia' : 'Nieve'; } }
-  if (now - uiTimer > 200) { uiTimer = now; checkNews(); showPanel(); showPopulation(); if (!$('summary').hidden) drawChart($('chart'), stats.history); }
+  if (now - uiTimer > 200) { uiTimer = now; checkNews(); showPanel(); showPopulation(); if (!$('summary').hidden) drawPop(); }
   draw();
   requestAnimationFrame(frame);
 }
@@ -1008,6 +1026,15 @@ function thingCard(t) {
     return { img, title: m[1], sub: three ? parts[0] : null, act: three ? parts[1] : parts[0], body: rest.length ? `<p>${rest.join(' · ')}</p>` : null };
   };
   const o = t.o;
+  // Sexo y edad, como en la ficha de los animales grandes (las abejas y hormigas que salen son obreras: todas hembras).
+  const withSex = (c, sx, kid) => {
+    if (!c || !sx) return c;
+    const age = o.born != null ? Math.max(0, Math.floor((clock.tick - o.born) / TICKS_PER_DAY)) : null;
+    const s = `${sx === 'M' ? 'Macho' : 'Hembra'}${kid != null ? ` · ${o.young ? kid : 'adulto'}` : ''}${age != null && kid != null ? ` · ${age} ${age === 1 ? 'día' : 'días'}` : ''}`;
+    c.sub = c.sub ? `${s} · ${c.sub}` : s; return c;
+  };
+  if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) return withSex(withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick)), o.sex, o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' ? 'pichón' : o.k === 'frog' ? 'ranita' : 'cría');
+  if (t.k === 'bug' && !o.gone && grid.bugs?.includes(o)) return withSex(withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick)), o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null));
   if (t.k === 'critter') return o.gone || !grid.critters?.includes(o) ? null : withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick));
   if (t.k === 'bug') return o.gone || !grid.bugs?.includes(o) ? null : withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick));
   if (t.k === 'hive') return o.dead || !grid.hives?.includes(o) ? null : withBars({ img: pic('hive'), title: o.name, act: hiveText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1'), body: '<p>Panal silvestre colgado de un árbol de hoja: las abejas juntan néctar de las flores y hacen miel. Los osos la roban y los aldeanos la cosechan.</p>' }, [['Abejas', o.bees / BEES_MAX, '#f2c94c'], ['Miel', o.honey / HONEY_MAX, '#e8a33a'], ['Calma', (o.angry ?? 0) > clock.tick ? 0.12 : 1, '#8fd45f']]);
@@ -1138,9 +1165,19 @@ function toggleSide(which) {
     const show = id === which && $(id).hidden;
     $(id).hidden = !show; if (btn) $(btn).setAttribute('aria-pressed', show);
   }
-  if (!$('summary').hidden) { showPopulation(); drawChart($('chart'), stats.history); }
+  if (!$('summary').hidden) { showPopulation(); drawPop(); }
 }
 $('worldBtn').onclick = () => { toggleSide('world'); showAutoSave(); };
+$('popbar').onclick = () => toggleSide('summary');                    // tocar los contadores abre el resumen con el gráfico
+$('chartTabs').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; chartState.group = b.dataset.g; chartState.at = null; drawPop(); };
+$('chartLegend').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; chartState.hide.has(k) ? chartState.hide.delete(k) : chartState.hide.add(k); drawPop(); };
+{
+  const cv = $('chart'), read = e => { chartState.at = chartIndex(cv, stats.history, e.clientX); drawPop(); };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); read(e); });
+  cv.addEventListener('pointermove', e => { if (cv.hasPointerCapture(e.pointerId) || e.pointerType === 'mouse') read(e); });
+  cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { chartState.at = null; drawPop(); } });
+  cv.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') setTimeout(() => { chartState.at = null; drawPop(); }, 2500); });
+}
 
 // ---- guardar y cargar ----
 let toastTimer = 0;
@@ -1237,7 +1274,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 108;
+export const VERSION = 109;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

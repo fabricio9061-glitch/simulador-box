@@ -3,7 +3,8 @@
 // cuando está fuerte y pasa el invierno comiendo lo guardado (si no le alcanza, se debilita o muere). Las mariposas van
 // de flor en flor; las moscas zumban sobre los cadáveres (que se pudren antes) y el ganado; los saltamontes comen pasto,
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
-// Los insectos son livianos (no son entidades): no se guardan, se rehacen solos. Flores y panales sí se guardan.
+// Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
+// guardan con la partida, igual que flores, panales y hormigueros.
 import { nibbleCrop } from './farm.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { hash } from '../core/rng.js';
@@ -13,6 +14,7 @@ import { SEASON_DAYS } from './seasons.js';
 import { treeAt } from './trees.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
+import { bugLifeStep, fliesDay, flyEaten } from './insect-life.js';
 
 // bloom: cuánto florece en primavera, verano, otoño, invierno.
 export const FLOWERS = [null,
@@ -332,7 +334,8 @@ function butterflyStep(grid, rng, b, tick, active) {
 
 function flyStep(w, grid, rng, b, tick, active) {
   const a = b.anchor != null && w.has(b.anchor, 'Position') ? w.get(b.anchor, 'Position') : null;
-  if (!a || !active || b.leave) {                                       // se va volando y desaparece
+  if (!a || !active || b.leave) {                                       // se va volando y desaparece (no se la comieron)
+    b.leave = true;
     b.z += 0.03; b.x += b.vx ?? 0.05; b.y -= 0.02;
     if (--b.t <= -60) b.gone = true;
     return;
@@ -367,7 +370,7 @@ function hopperStep(grid, rng, b, tick, day) {
 function caterpillarStep(grid, rng, b, tick) {
   if (tick > b.dies) {
     b.gone = true;
-    if ((grid.season ?? 0) <= 1 && rng() < 0.7) (grid.bugs ??= []).push({ k: 'butterfly', x: b.x, y: b.y, z: 0.12, s: 'sit', t: 40, f: -1, c: b.c ?? Math.floor(rng() * BUTTERFLIES.length), dies: tick + (2 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 });
+    if ((grid.season ?? 0) <= 2 && rng() < 0.7) (grid.bugs ??= []).push(MAKE.butterfly(b.x, b.y, b.c, tick, rng));   // sale del capullo
     return;
   }
   if (--b.t <= 0) {
@@ -423,6 +426,15 @@ function hop(grid, rng, b, from) {
 }
 
 const GRAZERS = new Set(['cow', 'sheep', 'goat', 'deer', 'boar']);
+// Cómo nace cada bicho (de un huevo, o la mariposa del capullo), con su sexo: las hembras después ponen huevos.
+const sexOf = rng => rng() < 0.5 ? 'M' : 'F';
+const MAKE = {
+  kinds: BUTTERFLIES.length,
+  hopper: (x, y, c, tick, rng) => ({ k: 'hopper', x, y, z: 0, s: 'sit', t: Math.floor(rng() * 100), face: rng() < 0.5 ? -1 : 1, sex: sexOf(rng), young: true, born: tick, dies: tick + (12 + rng() * 10) * TICKS_PER_DAY }),
+  cricket: (x, y, c, tick, rng) => ({ k: 'cricket', x, y, z: 0, s: 'sit', t: Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, sex: sexOf(rng), young: true, born: tick, dies: tick + (12 + rng() * 10) * TICKS_PER_DAY }),
+  caterpillar: (x, y, c, tick, rng) => ({ k: 'caterpillar', x, y, z: 0, s: 'crawl', t: 0, c: c ?? Math.floor(rng() * BUTTERFLIES.length), face: rng() < 0.5 ? -1 : 1, sex: sexOf(rng), born: tick, dies: tick + (2 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 }),
+  butterfly: (x, y, c, tick, rng) => ({ k: 'butterfly', x, y, z: 0.12, s: 'sit', t: 40, f: -1, c: c ?? Math.floor(rng() * BUTTERFLIES.length), sex: sexOf(rng), born: tick, dies: tick + (3 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 }),
+};
 // Lo que corre cada tick. Devuelve una noticia (enjambres, colonias que mueren) o null.
 export function insectSystem(w, grid, rng, tick) {
   if (!grid.flower) initFlowers(grid);
@@ -455,10 +467,7 @@ export function insectSystem(w, grid, rng, tick) {
   if (tick % 50 === 0) {
     news = hiveCare(grid, rng, tick) ?? news;
     keepBees(grid, bugs, tick);
-    keepButterflies(grid, rng, bugs, tick, season);
-    keepHoppers(grid, rng, bugs, tick, season);
-    keepCrickets(grid, rng, bugs, tick, season);
-    keepCaterpillars(grid, rng, bugs, tick, season);
+    bugLifeStep(grid, rng, tick, MAKE);
     keepFlies(w, grid, rng, bugs, tick, flyTime);
     keepAnts(w, grid, rng, bugs, tick, season !== 3 && !wet && hour >= 6 && hour < 21);
   }
@@ -468,7 +477,16 @@ export function insectSystem(w, grid, rng, tick) {
   }
   if (tick % TICKS_PER_DAY === 2) news = colonyDay(grid, rng, tick, season) ?? news;
   if (tick % TICKS_PER_DAY === 3) news = antDay(grid, rng, tick, season) ?? news;
-  if (bugs.some(b => b.gone)) grid.bugs = bugs.filter(b => !b.gone);
+  if (tick % TICKS_PER_DAY === 4) {
+    let carc = 0, graze = 0;
+    for (const e of w.query('Carcass')) carc++;
+    for (const e of w.query('Species', 'Health')) if (GRAZERS.has(w.get(e, 'Species').id)) graze++;
+    fliesDay(grid, rng, season, carc, graze);
+  }
+  if (bugs.some(b => b.gone)) {
+    for (const b of bugs) if (b.gone && b.k === 'fly' && !b.leave) flyEaten(grid);   // se la comieron: una mosca menos en la isla
+    grid.bugs = bugs.filter(b => !b.gone);
+  }
   return news;
 }
 
@@ -553,12 +571,6 @@ function colonyDay(grid, rng, tick, season) {
     }
   }
   grid.hives = grid.hives.filter(h => !h.dead);
-  const min = Math.max(2, Math.round(grid.w * grid.h / 8000));
-  if (season === 0 && grid.hives.filter(h => !h.kept).length < min) {                        // en primavera llega un enjambre silvestre de otro lado
-    const c = grid.bloomSample?.[Math.floor(rng() * (grid.bloomSample?.length ?? 0))];
-    const to = c != null && hiveSpot(grid, rng, c % grid.w, (c / grid.w) | 0, 1, 12);
-    if (to) { const n = newHive(grid, to[0], to[1], rng, 8, 1); news = `Llegó un enjambre silvestre y armó el ${n.name}`; }
-  }
   return news;
 }
 
@@ -576,57 +588,12 @@ function keepBees(grid, bugs, tick) {
     }
   }
 }
-function keepButterflies(grid, rng, bugs, tick, season) {
-  const have = bugs.filter(b => b.k === 'butterfly').length;
-  const want = Math.min(70, Math.round((grid.blooming ?? 0) / 16 * [0.8, 1, 0.4, 0][season]));
-  const hour = hourOf(tick);
-  if (have >= want || !grid.bloomSample?.length || hour < 7 || hour > 17) return;
-  for (let k = 0; k < Math.min(3, want - have); k++) {
-    const f = grid.bloomSample[Math.floor(rng() * grid.bloomSample.length)];
-    if (!grid.flower[f]) continue;
-    const [x, y] = flowerPoint(grid, f, rng);
-    bugs.push({ k: 'butterfly', x, y, z: 0.12, s: 'sit', t: 20 + Math.floor(rng() * 60), f, c: Math.floor(rng() * BUTTERFLIES.length), dies: tick + (2 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 });
-  }
-}
-function keepHoppers(grid, rng, bugs, tick, season) {
-  const list = bugs.filter(b => b.k === 'hopper'), have = list.length;
-  const want = Math.min(240, Math.round((grid.grassyCount ?? 0) / 70 * [0.5, 1, 0.75, 0][season]));
-  if (have >= want || !grid.grassSample?.length) return;
-  for (let k = 0; k < Math.min(4, want - have); k++) {                  // nacen cerca de otros (los huevos se ponen juntos)
-    let x, y;
-    const near = list.length && rng() < 0.6 ? list[Math.floor(rng() * list.length)] : null;
-    if (near) { x = near.x + (rng() - 0.5) * 4; y = near.y + (rng() - 0.5) * 4; }
-    else { const i = grid.grassSample[Math.floor(rng() * grid.grassSample.length)]; x = i % grid.w + rng(); y = ((i / grid.w) | 0) + rng(); }
-    if (!grid.inside(Math.floor(x), Math.floor(y)) || !grassy(grid, Math.floor(y) * grid.w + Math.floor(x))) continue;
-    bugs.push({ k: 'hopper', x, y, z: 0, s: 'sit', t: Math.floor(rng() * 100), face: rng() < 0.5 ? -1 : 1, young: season === 0, dies: tick + (3 + rng() * 6) * TICKS_PER_DAY });
-  }
-}
-// Grillos: en el pasto, sobre todo en verano y otoño. De día se esconden quietos; de noche cantan y comen.
-function keepCrickets(grid, rng, bugs, tick, season) {
-  const have = bugs.filter(b => b.k === 'cricket').length, want = Math.min(120, Math.round((grid.grassyCount ?? 0) / 140 * [0.25, 1, 0.8, 0][season]));
-  if (have >= want || !grid.grassSample?.length) return;
-  for (let k = 0; k < Math.min(3, want - have); k++) {
-    const i = grid.grassSample[Math.floor(rng() * grid.grassSample.length)], x = i % grid.w + rng(), y = ((i / grid.w) | 0) + rng();
-    if (!grassy(grid, Math.floor(y) * grid.w + Math.floor(x))) continue;
-    bugs.push({ k: 'cricket', x, y, z: 0, s: 'sit', t: Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, dies: tick + (4 + rng() * 6) * TICKS_PER_DAY });
-  }
-}
-// Orugas: las mariposas ponen huevos en primavera y verano; de cada tanto sale una oruga cerca de donde se posó una mariposa.
-function keepCaterpillars(grid, rng, bugs, tick, season) {
-  if (season > 1) return;
-  const flies = bugs.filter(b => b.k === 'butterfly' && b.s === 'sit'), have = bugs.filter(b => b.k === 'caterpillar').length;
-  const want = Math.min(50, Math.round(flies.length * 0.8));
-  if (have >= want || !flies.length || rng() > 0.4) return;
-  const m = flies[Math.floor(rng() * flies.length)], x = m.x + (rng() - 0.5) * 3, y = m.y + (rng() - 0.5) * 2;
-  if (!grid.inside(Math.floor(x), Math.floor(y)) || !grassy(grid, Math.floor(y) * grid.w + Math.floor(x))) return;
-  bugs.push({ k: 'caterpillar', x, y, z: 0, s: 'crawl', t: 0, c: m.c, face: rng() < 0.5 ? -1 : 1, dies: tick + (2 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 });
-}
 // Moscas: sobre los cadáveres (muchas) y, con calor, alrededor del ganado y de los animales grandes.
 function keepFlies(w, grid, rng, bugs, tick, active) {
   const flies = bugs.filter(b => b.k === 'fly' && !b.leave);
   if (!active) { for (const b of flies) { b.leave = true; b.t = 0; } return; }
   const want = new Map(), hot = (grid.season ?? 0) === 1 ? 2 : 1, day = Math.floor(tick / TICKS_PER_DAY);
-  let budget = 150;
+  let budget = Math.min(150, Math.round(grid.bugLife?.flies ?? 0));   // no más moscas que las que hay en la isla
   for (const e of w.query('Carcass', 'Position')) { if (budget <= 0) break; const n = w.get(e, 'Carcass').meat > 10 ? 6 : 3; want.set(e, n); budget -= n; }
   for (const e of w.query('Species', 'Position')) {
     if (budget <= 0) break;
@@ -726,8 +693,8 @@ export function releaseBugs(grid, kind, x, y, tick, rng = Math.random) {
   const bugs = grid.bugs ??= [];
   for (let k = 0; k < (kind === 'butterfly' ? 3 : 5); k++) {
     const bx = x + 0.5 + (rng() - 0.5) * 2, by = y + 0.5 + (rng() - 0.5) * 2;
-    if (kind === 'butterfly') bugs.push({ k: 'butterfly', x: bx, y: by, z: 0.5, s: 'fly', tx: bx + (rng() - 0.5) * 4, ty: by + (rng() - 0.5) * 4, alt: 0.6, f: -1, c: Math.floor(rng() * BUTTERFLIES.length), dies: tick + (2 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 });
-    else bugs.push({ k: 'hopper', x: bx, y: by, z: 0, s: 'sit', t: 10 + Math.floor(rng() * 60), face: rng() < 0.5 ? -1 : 1, dies: tick + (3 + rng() * 6) * TICKS_PER_DAY });
+    if (kind === 'butterfly') bugs.push({ ...MAKE.butterfly(bx, by, null, tick, rng), z: 0.5, s: 'fly', tx: bx + (rng() - 0.5) * 4, ty: by + (rng() - 0.5) * 4, alt: 0.6 });
+    else bugs.push({ ...MAKE.hopper(bx, by, null, tick, rng), young: false });
   }
 }
 
@@ -875,7 +842,7 @@ function antDay(grid, rng, tick, season) {
     a.food -= a.ants * (season === 3 ? 0.004 : 0.012);
     if (a.food < 0) { a.food = 0; a.ants -= 3; } else if (season !== 3 && a.food >= 0.5 + a.ants * 0.05) a.ants = Math.min(ANTS_MAX, a.ants + 2);
     if (a.ants <= 0) { a.dead = true; continue; }
-    if (season === 1 && a.ants >= 30 && a.food >= 4 && rng() < 0.2 && grid.anthills.length < Math.round(grid.w * grid.h / 900)) {
+    if (season === 1 && a.ants >= 24 && a.food >= 3 && rng() < 0.4 && grid.anthills.length < Math.round(grid.w * grid.h / 900)) {
       for (let k = 0; k < 6; k++) {
         const ang = rng() * 6.283, r = 4 + rng() * 10, x = Math.round(a.x + Math.cos(ang) * r), y = Math.round(a.y + Math.sin(ang) * r);
         if (!grid.inside(x, y) || !canAnthill(grid, y * grid.w + x) || !clearing(grid, x, y) || grid.anthills.some(o => Math.hypot(o.x - x, o.y - y) < 5)) continue;
@@ -887,9 +854,5 @@ function antDay(grid, rng, tick, season) {
     }
   }
   grid.anthills = grid.anthills.filter(a => !a.dead);
-  if (season === 0 && grid.anthills.length < Math.max(3, Math.round(grid.w * grid.h / 2800)) && grid.grassSample?.length) {   // llega una reina de otro lado
-    const i = grid.grassSample[Math.floor(rng() * grid.grassSample.length)];
-    if (canAnthill(grid, i) && clearing(grid, i % grid.w, (i / grid.w) | 0) && !grid.anthills.some(o => Math.hypot(o.x - i % grid.w, o.y - ((i / grid.w) | 0)) < 6)) newAnthill(grid, i % grid.w, (i / grid.w) | 0, 6, 1);
-  }
   return news;
 }

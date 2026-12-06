@@ -23,6 +23,7 @@ import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText } from './swallows.js';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, newFrog, newShark, freeHome, raptor } from './critter-life.js';
 import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js';
+import { hidden } from '../ai/senses.js';
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -150,7 +151,7 @@ export function critterSystem(w, grid, rng, tick) {
     centers: cs.centers ?? new Map(),
   };
   env.w = w;
-  if (env.owlNight && (tick % 10 === 0 || !cs.small)) cs.small = smallPrey(w);
+  if (env.owlNight && (tick % 10 === 0 || !cs.small)) cs.small = smallPrey(w, tick);
   env.small = cs.small ?? [];
   if (tick % 50 === 0 || cs.owlFood == null) {                         // los ratones de campo se reparten entre los búhos: si hay muchos búhos y pocos ratones, pasan hambre
     let owls = 0; for (const c of list) if (c.k === 'owl' && !c.gone && !c.young) owls++;
@@ -314,7 +315,7 @@ function duckling(grid, d) {
 function launchFlock(grid, rng, members, mode, tx, ty, L) {
   const f = { members, mode, tx, ty, L: L?.id ?? -1, from: members[0]?.L ?? -1 };
   members.forEach((m, k) => {
-    if (m.young) { m.young = false; m.sex = rng() < 0.5 ? 'M' : 'F'; }   // el patito ya vuela con los grandes
+    if (m.young) { m.young = false; m.sex ??= rng() < 0.5 ? 'M' : 'F'; }   // el patito ya vuela con los grandes
     m.home ??= m.L; m.flock = f; m.s = 'flock'; m.slot = k; m.mom = m.lead = null;
   });
   grid.critterState.flocks.push(f);
@@ -388,7 +389,7 @@ function keepDucks(grid, rng, list, tick, env, cs) {
   }
   cs.centers = centers;
   if (season === 0 && cs.south?.length) news = ducksBack(grid, rng, list, env, cs) ?? news;
-  for (const d of list) if (d.k === 'duck' && d.young && season >= 2) { d.young = false; d.mom = d.lead = null; d.sex = rng() < 0.5 ? 'M' : 'F'; d.home = d.L; }   // los patitos ya crecieron
+  for (const d of list) if (d.k === 'duck' && d.young && season >= 2) { d.young = false; d.mom = d.lead = null; d.sex ??= rng() < 0.5 ? 'M' : 'F'; d.home = d.L; }   // los patitos ya crecieron
   return news;
 }
 // Primavera: vuelven del sur, escalonados, los que se fueron (~1 de cada 5 no aguanta el viaje: cazadores, tormentas,
@@ -463,7 +464,7 @@ function duckDay(grid, rng, list, env, cs) {
       if (rng() > 0.7 * crowd) continue;
       let lead = m;
       for (let k = 0, n = 3 + Math.floor(rng() * 3); k < n; k++) {
-        const c = newDuck(L, m.x - (m.hx ?? 1) * 0.5 * (k + 1), m.y - (m.hy ?? 0) * 0.5 * (k + 1), 'M', rng, { young: true, mom: m, lead });
+        const c = newDuck(L, m.x - (m.hx ?? 1) * 0.5 * (k + 1), m.y - (m.hy ?? 0) * 0.5 * (k + 1), rng() < 0.5 ? 'M' : 'F', rng, { young: true, mom: m, lead });
         list.push(c); lead = c; born++;
       }
     }
@@ -686,12 +687,12 @@ function owlStep(grid, rng, o, tick, env) {
   o.s = 'swoop'; o.tx = tx; o.ty = ty; o.prey = prey;
 }
 // Ratones y conejos al alcance de los búhos (los que están afuera, no en una cueva ni en un corral).
-function smallPrey(w) {
+function smallPrey(w, tick) {
   const out = [];
   if (!w) return out;
   for (const e of w.query('Species', 'Position', 'Health')) {
     const id = w.get(e, 'Species').id;
-    if ((id !== 'mouse' && id !== 'rabbit') || w.has(e, 'Livestock') || w.get(e, 'Brain')?.inDen) continue;
+    if ((id !== 'mouse' && id !== 'rabbit') || w.has(e, 'Livestock') || w.get(e, 'Brain')?.inDen || hidden(w, e, tick)) continue;
     const p = w.get(e, 'Position'); out.push({ e, id, x: p.x, y: p.y });
   }
   return out;
@@ -718,7 +719,7 @@ function emergeBats(grid, rng, list, tick, cs) {
     const wtr = rng() < 0.6 ? nearestWater(grid, c.x, c.y, 16) : null;   // les gusta cazar sobre el agua
     if (wtr) { cx = wtr[0] + 0.5; cy = wtr[1] + 0.5; }
     else { const a = rng() * 6.283, r = 4 + rng() * 6; cx = clamp(c.x + Math.cos(a) * r, 1, grid.w - 1); cy = clamp(c.y + 1 + Math.sin(a) * r, 1, grid.h - 1); }
-    list.push({ k: 'bat', cave: k, x: c.x + 0.5, y: c.y + 0.55, z: 0.5, zt: 1.5, s: 'out', t: 0, vx: 0, vy: 0, cx, cy, face: 1, ph: rng() * 6 });
+    list.push({ k: 'bat', sex: rng() < 0.5 ? 'M' : 'F', cave: k, x: c.x + 0.5, y: c.y + 0.55, z: 0.5, zt: 1.5, s: 'out', t: 0, vx: 0, vy: 0, cx, cy, face: 1, ph: rng() * 6 });
   });
 }
 function batStep(grid, rng, b, env) {
@@ -947,6 +948,7 @@ function anteaterStep(grid, rng, o, tick, env) {
     if (tick % 20 === 0) {
       fed(o, 0.04); feedYoung(grid, o, 0.04); o.ate++;
       for (const b of grid.bugs ?? []) if (b.k === 'ant' && b.a === a && !b.gone && Math.hypot(b.x - o.x, b.y - o.y) < 1.6 && rng() < 0.5) b.gone = true;
+      if (a.ants < 8 && !a.dead) { o.s = 'walk'; o.hill = null; o.last = a; o.t = 0; return null; }   // las soldado lo pican: se va y deja la colonia para otro día
       if (antEaten(a, 1.2)) {
         o.s = 'walk'; o.hill = null; o.last = a; o.t = 0;
         return `El oso hormiguero se comió todas las hormigas del ${a.name}: el hormiguero quedó vacío`;
@@ -1091,9 +1093,10 @@ function eaglePrey(grid, env, e) {
     const id = w.get(q, 'Species').id;
     if (many[id] == null || id === 'duck' || w.has(q, 'Livestock') || w.get(q, 'Brain')?.inDen) continue;
     many[id]++;
+    if (hidden(w, q, env.tick)) continue;                                // pocos y ariscos: hoy no se deja ver
     const p = w.get(q, 'Position'); out.push({ q, id, x: p.x, y: p.y });
   }
-  const MIN = { duck: 6, mouse: 7, rabbit: 6, chicken: 4, snake: 3 };
+  const MIN = { duck: 6, mouse: 0, rabbit: 0, chicken: 0, snake: 0 };     // a los patos los ve desde lejos; los de tierra se esconden solos (hidden)
   const hungry = (e.vf ?? 1) < 0.5;
   let best = null, bd = hungry ? 32 : 22;
   for (const p of out) {

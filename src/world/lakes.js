@@ -114,7 +114,7 @@ export function nearestWater(grid, x, y, maxDist = 80) {
     const ring = L.shown === 0 ? L.shore : L.tiles.filter(i => grid.lakeRank[i] === L.shown);
     for (const i of ring) {
       const sx = i % W, sy = (i / W) | 0, d = (sx - x) ** 2 + (sy - y) ** 2;
-      if (d < bd && grid.passable(sx, sy, false)) { bd = d; best = [sx, sy]; }
+      if (d < bd && grid.passable(sx, sy, false) && drinkableNear(grid, sx, sy)) { bd = d; best = [sx, sy]; }   // que de verdad se pueda tomar ahí (un charco casi seco no)
     }
   }
   return best;

@@ -1,6 +1,8 @@
 import { SPECIES } from '../data/species.js';
 import { canBreed, wildCount, popCap } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
+import { hash } from '../core/rng.js';
+import { TICKS_PER_DAY } from '../core/time.js';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
 export function nearest(w, from, radius, filter) {
@@ -48,18 +50,22 @@ export function guarded(w, prey) {
   }
   return false;
 }
-// Cambio de presa: si de una especie salvaje quedan muy pocos en la isla, los depredadores la dejan tranquila
-// (comen otra cosa) salvo que estén muertos de hambre. Así ninguna presa se extingue por la caza.
-// Escasa = menos de ~45 % del tope de la isla (al menos 4).
-const scarce = (w, o, tick) => {
+// Presas escasas, más escondidas: cuando de una especie salvaje quedan pocos (menos del 60 % de lo que cabe en la isla), los que sobreviven son los más ariscos y
+// pasan buena parte del día metidos en la madriguera o el monte. Cada día una parte de ellos (más cuantos menos quedan)
+// no se deja ver por los cazadores. No es un escudo: el que sale igual puede caer, y un cazador muerto de hambre busca
+// mejor. Así las presas bajan mucho pero suelen quedar unas pocas para volver a crecer, y los cazadores pasan hambre.
+export const hidden = (w, o, tick) => {
   if (tick == null || w.has(o, 'Livestock') || w.has(o, 'Person')) return false;
-  const id = w.get(o, 'Species').id;
-  return wildCount(w, id, tick) < Math.max(4, Math.round(popCap(SPECIES[id]) * 0.45));
+  const id = w.get(o, 'Species').id, low = Math.max(4, Math.round(popCap(SPECIES[id]) * 0.6)), n = wildCount(w, id, tick);
+  if (n >= low) return false;
+  return hash(o, Math.floor(tick / TICKS_PER_DAY), 77) < 0.25 + 0.6 * (1 - n / low);
 };
+// Las gallinas duermen trepadas a una rama: de noche ni el zorro ni la serpiente las alcanzan.
+const roosting = (w, o) => w.get(o, 'Brain')?.asleep && SPECIES[w.get(o, 'Species').id].roosts && !w.has(o, 'Livestock');
 export const preyNear = (w, e, r, tick) => {
   const starving = (w.get(e, 'Needs')?.hunger ?? 1) < 0.15;
-  return nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o) && !w.get(o, 'Livestock')?.penned && !w.get(o, 'Brain')?.inDen
-    && (starving || (!guarded(w, o) && !scarce(w, o, tick))));
+  return nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o) && !w.get(o, 'Livestock')?.penned && !w.get(o, 'Brain')?.inDen && !roosting(w, o)
+    && (starving ? hash(o, e, Math.floor((tick ?? 0) / 600)) < 0.35 || !hidden(w, o, tick) : !guarded(w, o) && !hidden(w, o, tick)));
 };
 export const tileOf = p => [Math.floor(p.x), Math.floor(p.y)];
 

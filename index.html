@@ -46,7 +46,7 @@ h1 b{color:var(--acc)}
 #clock{font:500 16px var(--px);min-width:8.2em;color:var(--ink)}
 
 /* arriba a la derecha: población con iconos, Resumen y mundo */
-.pop{right:14px;top:14px;display:flex;align-items:center;gap:4px;padding:5px 6px 5px 12px}
+.pop{cursor:pointer;right:14px;top:14px;display:flex;align-items:center;gap:4px;padding:5px 6px 5px 12px}
 .count{display:inline-flex;align-items:center;gap:6px;margin-right:10px;font:500 17px var(--px)}
 .count img{width:24px;height:18px;image-rendering:pixelated}
 .count.c1{color:#f4f1ea}.count.c2{color:#9fb4d8}.count.c3{color:#f2a65a}
@@ -67,7 +67,17 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 
 /* Resumen */
 .summary{right:14px;top:14px;width:320px;max-height:calc(100% - 290px);overflow:auto;padding:14px 16px;display:grid;gap:12px}
-.summary canvas{display:block;width:288px;height:90px}
+.summary canvas{display:block;width:100%;height:130px;touch-action:none;cursor:crosshair}
+.chart-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.chart-tabs .chip{font:600 12px var(--px);padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer}
+.chart-tabs .chip.on{background:var(--ink);color:#141a2e;border-color:var(--ink)}
+.chart-box{position:relative}
+.chart-when{position:absolute;left:6px;top:4px;font-size:11px;color:var(--mute);pointer-events:none}
+.chart-legend{display:flex;flex-wrap:wrap;gap:4px 10px}
+.chart-legend .leg{font-size:12px;background:none;border:0;color:var(--ink);padding:2px 0;cursor:pointer;display:flex;align-items:center;gap:4px}
+.chart-legend .leg i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.chart-legend .leg.off{opacity:.35}
+.chart-legend .leg b{font-weight:700;color:var(--mute)}
 .legend-line{display:flex;gap:12px;font-size:12px}
 .legend-line i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}
 .meter2{display:grid;grid-template-columns:96px 1fr 34px;align-items:center;gap:8px;font-size:13px}
@@ -380,8 +390,9 @@ button,select,input{touch-action:manipulation}
 
   <aside class="glass summary" id="summary" hidden>
     <h2>Resumen</h2>
-    <div class="legend-line"><span><i style="background:#f4f1ea"></i>Vacas</span><span><i style="background:#9fb4d8"></i>Lobos</span><span><i style="background:#f2a65a"></i>Aldeanos</span></div>
-    <canvas id="chart" width="288" height="90"></canvas>
+    <div class="chart-tabs" id="chartTabs"></div>
+    <div class="chart-box"><canvas id="chart"></canvas><span class="chart-when" id="chartWhen">Ahora</span></div>
+    <div class="chart-legend" id="chartLegend"></div>
     <div class="meter2"><span>Nacimientos</span><span class="track"><i id="barBirth" style="background:var(--birth)"></i></span><b id="nBirth">0</b></div>
     <div class="meter2"><span>Muertes</span><span class="track"><i id="barDeath" style="background:var(--danger)"></i></span><b id="nDeath">0</b></div>
     <p class="note" id="causes"></p>
@@ -404,6 +415,6 @@ button,select,input{touch-action:manipulation}
   <div class="tooltip" id="tooltip" hidden></div>
 </main>
 <footer class="toolbar" id="toolbar" aria-label="Herramientas"></footer>
-<script type="module" src="src/main.js?v=108"></script>
+<script type="module" src="src/main.js?v=109"></script>
 </body>
 </html>
