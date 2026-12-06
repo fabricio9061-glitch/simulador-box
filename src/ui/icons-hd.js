@@ -10,9 +10,26 @@ export const PAL = {
   a: '#8a96a4', A: '#5f6a78', x: '#b8c4d0', p: '#eef0f2',
   j: '#8c7b68', J: '#5e5044', K: '#262020', P: '#ece6da',
   B: '#9a6a3a', D: '#6a4a2a', T: '#c08a50', v: '#d8b878',
-  O: '#f08a24', H: '#ffcf4a', I: '#e070b8',
+  O: '#f08a24', H: '#ffcf4a', I: '#e070b8', Q: '#d8968a',
 };
 const ART = {
+  vulture: [
+    '...........QQQ.........',
+    '..........QQkQQ........',
+    '..........QQQQii.......',
+    '..........QQQ.iii......',
+    '.........PPPPP.........',
+    '.......JPPPPPPJ........',
+    '.....JJKJJJJJJKK.......',
+    '....JKKJjJJjJJKKJ......',
+    '...JKKjJJjJJjJKKJ......',
+    '...JKJJjJJjJJJKJ.......',
+    '...JKKJJjJJJJKKJ.......',
+    '....KKJJJJJJKKK........',
+    '.....KKKKKKKKK.........',
+    '.....KKK...Q..Q........',
+    '....KKK...QQ.QQ........',
+  ],
   duck: [
     '..............GGGG......',
     '.............GgggGG.....',

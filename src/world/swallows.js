@@ -56,7 +56,7 @@ function nestStands(grid, w, n) {
 }
 const newBird = (grid, rng, nest, sex, extra = {}) => {
   const n = swNests(grid)[nest];
-  return { k: 'swallow', nest, sex, x: n.x + (rng() - 0.5) * 30, y: grid.h + 3, z: 3, s: 'come', t: 0, face: 1, ph: rng() * 6, tx: n.x, ty: n.y, tz: 1.2, ...extra };
+  return { k: 'swallow', nest, sex, born: (grid.tickNow ?? 0) - Math.floor(rng() * 3 * 86400), x: n.x + (rng() - 0.5) * 30, y: grid.h + 3, z: 3, s: 'come', t: 0, face: 1, ph: rng() * 6, tx: n.x, ty: n.y, tz: 1.2, ...extra };
 };
 // Una pareja que llega a la isla: busca un nido libre (el de otros años) o hace uno nuevo.
 function settlePair(grid, w, rng, list, at = null, here = null) {

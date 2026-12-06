@@ -50,6 +50,7 @@ export const TOOLS = [
   { id: 'eagle', label: 'Águila', color: '#5a3a1e', cat: 'life', bug: 'eagle' },
   { id: 'swallow', label: 'Golondrinas', color: '#2a6fb0', cat: 'life', bug: 'swallow' },
   { id: 'anteater', label: 'Oso hormiguero', color: '#7e6e5c', cat: 'life', bug: 'anteater' },
+  { id: 'vulture', label: 'Buitre', color: '#3a3030', cat: 'life', bug: 'vulture' },
   { id: 'shark', label: 'Tiburón', color: '#5f636b', cat: 'life', bug: 'shark' },
 ];
 export const CATS = [
@@ -96,6 +97,7 @@ const TIPS = {
   eagle: 'Águila: anida en árboles altos, mejor en cerros; caza patos, conejos, ratones, serpientes y gallinas sueltas',
   swallow: 'Golondrinas: en primavera y verano cazan mariposas, moscas y saltamontes al vuelo',
   anteater: 'Oso hormiguero: va de hormiguero en hormiguero comiéndose las hormigas; si se las come todas, el hormiguero se muere',
+  vulture: 'Buitre: anida en los riscos de la montaña y planea buscando cadáveres; limpia la carroña antes de que se pudra',
   shark: 'Tiburón: nada cerca de la costa del mar; come peces y algún pato cuando hay muchos',
   anthill: 'Hormiguero: las hormigas hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican',
 };

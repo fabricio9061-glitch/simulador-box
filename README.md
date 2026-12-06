@@ -14,6 +14,7 @@ python3 -m http.server 8000
 O con Node: `npx serve`.
 
 - Genera islas pixeladas a partir de una **semilla** (misma semilla, mismo mundo).
+- Ciclos de vida reales (v108): todos los bichos nacen de padres y se guardan con la partida; buitres carroñeros que anidan en los riscos y limpian cadáveres; ranas que hibernan, patos y golondrinas que migran en otoño y vuelven en primavera, búhos y águilas que crían pichones en el nido, colonias de murciélagos que crecen o se apagan, y depredadores que compiten por la comida.
 - Soltar criaturas donde se toca (v107): patos, ranas, búhos, águilas y golondrinas aparecen justo en el lugar tocado y van solos a su lugar: los patos vuelan al agua más cercana, las ranas van a los saltos hasta el lago, búhos y águilas vuelan a un árbol. El tiburón aparece donde se toca si es mar (y si se toca tierra, en el mar más cercano).
 - Criaturas chicas con detalle en el mapa (v106): pato, pata, rana, búho, águila y golondrina redibujados con más píxeles y la paleta sombreada de sus iconos, al mismo tamaño de píxel que vacas y lobos. Las golondrinas soltadas aparecen donde se toca (antes llegaban desde el borde del mapa) y patos, ranas, búhos, águilas y tiburones buscan agua, orilla o árbol en un radio más grande alrededor del toque.
 - Iconos de Vida con más detalle (v105): pato, rana, búho, águila, golondrina, tiburón, oso hormiguero, saltamontes, mariposa, hormiguero, panal y flores redibujados a 24x24 con sombreado y contorno, igual que los de vacas, lobos y demás animales.
