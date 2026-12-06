@@ -148,7 +148,11 @@ export function lakeSystem(grid, tick) {
 export const fishCap = L => Math.round(L.fishMax * Math.min(1, L.level / 100 + 0.1));
 function fishGrow(grid, L, tick) {
   const cap = fishCap(L), day = Math.floor(tick / TICKS_PER_DAY), s = seasonIndex(tick), sd = day % SEASON_DAYS;
-  if (L.fish > cap) { L.fish = cap; return null; }                       // se secó: se mueren los que no caben
+  if (L.level <= 0.5) {                                                  // se secó del todo: mueren todos, y no vuelven
+    const had = L.fish; L.fish = 0;
+    return had >= 3 && L.size >= 12 ? `Se secó el ${L.name}: murieron todos sus peces` : null;
+  }
+  if (L.fish > cap) { L.fish = cap; return null; }                       // bajó el agua: se mueren los que no caben
   if (s === 3) L.fish *= L.level < 35 ? 0.9 : 0.985;                     // invierno: en los lagos bajos el hielo los asfixia
   else L.fish *= 0.99;                                                   // los viejos y enfermos
   if (s === 0 && sd === 1 && L.fish >= 2) {                              // el desove
@@ -156,11 +160,6 @@ function fishGrow(grid, L, tick) {
     const born = Math.round(L.fish * 1.2 * food * Math.max(0, 1 - L.fish / cap));
     L.fish = Math.min(cap, L.fish + born);
     if (born >= 3 && L.size >= 12) return `Los peces del ${L.name} desovaron: nacieron ${born} alevines`;
-  }
-  if (s === 0 && sd === 2 && L.fish < 2 && L.level > 40 && hash(L.id, Math.floor(day / (SEASON_DAYS * 4)), 97) < 0.3
-      && grid.critters?.some(c => c.k === 'duck' && !c.gone)) {   // huevos de pez que llegan pegados a las patas de los patos
-    L.fish = Math.min(cap, 3);
-    if (L.size >= 12) return `Los patos trajeron huevos de pez pegados a las patas: vuelve a haber peces en el ${L.name}`;
   }
   if (s === 1 && L.fish >= 2) L.fish = Math.min(cap, L.fish + 0.08 * L.fish * Math.max(0, 1 - L.fish / cap));   // los alevines del año crecen
   if (L.fish < 1) L.fish = 0;
