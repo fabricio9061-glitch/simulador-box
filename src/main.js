@@ -24,15 +24,15 @@ import { commonsSystem, canPlaza } from './world/commons.js';
 import { drawFlowers, drawAnthills, drawBurrows, drawHivesFar, drawBugs } from './render/insects.js';
 import { burrowSystem, burrowAt } from './world/burrows.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter } from './world/critters.js';
-import { drawCritters, drawCritterGlow } from './render/critters.js';
+import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
 import { foodIn } from './ai/jobs/villager-jobs.js';
-import { lakeSystem, lakeAt, lakeState } from './world/lakes.js';
+import { lakeSystem, lakeAt, lakeState, fishCap } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
 import { planPens } from './world/ranch.js';
 import { drawLakebeds } from './render/lakes.js';
 import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
-import { makeRng } from './core/rng.js';
+import { makeRng, hash } from './core/rng.js';
 import { generateTerrain, classify, brush } from './world/terrain.js';
 import { BIOMES, B, FIRST_LAND } from './world/biomes.js';
 import { Grid } from './world/grid.js';
@@ -349,7 +349,8 @@ function popSample(tick) {
   const k = critterCounts(grid), b = bugCounts(grid);
   return { d: Math.floor(tick / TICKS_PER_DAY), s: grid.season ?? 0, ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, shark: k.shark, swallow: k.swallow,
     bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: Math.round(grid.bugLife?.flies ?? b.fly),
-    hives: (grid.hives ?? []).length, anthills: (grid.anthills ?? []).length };
+    hives: (grid.hives ?? []).length, anthills: (grid.anthills ?? []).length,
+    fish: Math.round((grid.lakes ?? []).reduce((t, L) => t + (L.sea ? 0 : L.fish ?? 0), 0)), seafish: Math.round((grid.critterState?.seaFish ?? 0.85) * 100) };
 }
 // El resumen: pestañas por grupo, una leyenda que prende y apaga cada línea, y la lectura al tocar el gráfico.
 const chartState = { group: 'prey', hide: new Set(), at: null };
@@ -447,7 +448,9 @@ function draw() {
   ctx.imageSmoothingEnabled = false;
   const now = performance.now();
   renderer.drawOpenSea(ctx, cam, now, vw, vh);
+  ctx.imageSmoothingEnabled = cam.z < 1; ctx.imageSmoothingQuality = 'high';   // de lejos, achicado suave: el mar se ve liso y no granulado
   ctx.drawImage(renderer.canvas, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
+  ctx.imageSmoothingEnabled = false;
   renderer.drawWater(ctx, cam, now, dpr);
   if (cam.z >= HD_Z * 0.8) {                          // de cerca: terreno y agua a 16 píxeles por casilla, como los sprites
     drawTerrainDetail(ctx, map, params.sea, cam, vw, vh, 3, grid); drawWaterSparkles(ctx, map, cam, vw, vh, now, grid);
@@ -987,6 +990,7 @@ function thingAt(sx, sy) {
   if (cam.z >= HD_Z * 0.5) {
     const c = critterNear(grid, wx, wy, r); if (c) return { k: 'critter', o: c, d: Math.hypot(c.x - wx, c.y - c.z - 0.2 - wy) };
     const b = bugNear(grid, wx, wy, r); if (b) return { k: 'bug', o: b, d: Math.hypot(b.x - wx, b.y - b.z - wy) };
+    const f = swimFishNear(grid, wx, wy, Math.max(0.6, r * 0.8), performance.now()); if (f) return { k: 'swimfish', o: f, d: f.d };   // un pez bajo el agua
   }
   const near = (x, y, rr) => Math.hypot(x - wx, y - wy) < Math.max(rr, r);
   const hv = (grid.hives ?? []).find(h => !h.dead && !h.kept && near(...hiveSeen(grid, h), 0.8));   // las del colmenar: se toca el colmenar
@@ -1017,6 +1021,27 @@ function farmCard(i) {
   return { img: iconURL('farm'), title: 'Campo de trigo', act: act + pests, sub: n === 1 ? 'Una casilla' : `${n} casillas en este campo`,
     body: `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 5 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido en primavera, con lluvia y en la pradera; en invierno se detiene. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla.</p>` };
 }
+// Ficha de un pez que nada bajo el agua. Cada pez es parte de la población de su lago (o del mar): la ficha dice cuántos
+// quedan, de qué viven y quién se los come.
+const LAKE_FISH = [['Trucha', 'insectos que caen al agua, larvas y renacuajos'], ['Perca', 'renacuajos, larvas y pececitos'], ['Carpa', 'algas, semillas, larvas y renacuajos']];
+const SEA_FISH_KINDS = [['Sardina', 'plancton (bichitos diminutos del agua)'], ['Jurel', 'sardinas chicas y plancton'], ['Lisa', 'algas y restos del fondo']];
+function fishCard(f) {
+  const L = f.L, sea = !!L.sea, cs = grid.critterState, hour = (clock.tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
+  const [name, eats] = (sea ? SEA_FISH_KINDS : LAKE_FISH)[Math.floor(hash(f.tx, f.ty, sea ? 64 : L.id + 65) * 3)];
+  const sex = hash(f.tx + f.k, f.ty, 66) < 0.5 ? 'Macho' : 'Hembra', season = grid.season ?? 0;
+  const act = hour < 5 || hour > 21 ? 'Quieto cerca del fondo: de noche descansa' : (hour < 8 || hour > 17) ? 'Comiendo: al amanecer y al atardecer comen más, cerca de la superficie' : f.n > 1 ? 'Nada con su cardumen' : 'Nada despacio entre las plantas del fondo';
+  if (sea) {
+    const pct = Math.round((cs?.seaFish ?? 0.85) * 100);
+    return withBars({ img: iconHD('fish') ?? iconURL('fish') ?? null, title: `${name} (pez de mar)`, sub: `${sex} · cerca de la costa`, act,
+      body: `<p>Come ${eats}. Los peces de la costa son una población: se los comen los tiburones y las águilas, y los pescan los aldeanos con sus botes. El mar abierto trae cardúmenes nuevos de a poco, pero si se pesca más de lo que se repone, escasean, los tiburones pasan hambre y se ven menos peces.</p>` },
+      [['Peces en la costa', pct / 100, pct < 30 ? '#e07a5a' : '#6ab0e0']]);
+  }
+  const cap = Math.max(1, fishCap(L)), n = Math.floor(L.fish ?? 0);
+  const when = season === 0 ? 'Es primavera: época de desove' : season === 3 ? (L.level < 35 ? 'Invierno con el lago bajo: el hielo los asfixia' : 'Invierno: comen poco y esperan') : season === 1 ? 'Verano: los alevines crecen' : 'Otoño: engordan antes del frío';
+  return withBars({ img: iconHD('fish') ?? iconURL('fish') ?? null, title: name, sub: `${sex} · ${L.name} · ${n} ${n === 1 ? 'pez' : 'peces'}`, act: `${act} · ${when}`,
+    body: `<p>Come ${eats}. Los peces de este lago nacen de los que hay: desovan una vez al año, en primavera, y nacen más si hay renacuajos para comer y lugar en el lago. Se los comen las águilas y los pescan los aldeanos; si el lago se seca o se pescan todos, queda vacío y no vuelven solos.</p>` },
+    [['Peces en el lago', Math.min(1, n / cap), n < cap * 0.3 ? '#e07a5a' : '#6ab0e0'], ['Agua', L.level / 100, '#5a9ad8']]);
+}
 // Ficha de lo tocado (o null si ya no está: el pato se fue, la mariposa murió...): nombre, qué hace y, en el detalle, qué es.
 function thingCard(t) {
   const pic = k => iconHD(k) ?? iconURL(k) ?? null;
@@ -1038,6 +1063,7 @@ function thingCard(t) {
   if (t.k === 'critter') return o.gone || !grid.critters?.includes(o) ? null : withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick));
   if (t.k === 'bug') return o.gone || !grid.bugs?.includes(o) ? null : withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick));
   if (t.k === 'hive') return o.dead || !grid.hives?.includes(o) ? null : withBars({ img: pic('hive'), title: o.name, act: hiveText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1'), body: '<p>Panal silvestre colgado de un árbol de hoja: las abejas juntan néctar de las flores y hacen miel. Los osos la roban y los aldeanos la cosechan.</p>' }, [['Abejas', o.bees / BEES_MAX, '#f2c94c'], ['Miel', o.honey / HONEY_MAX, '#e8a33a'], ['Calma', (o.angry ?? 0) > clock.tick ? 0.12 : 1, '#8fd45f']]);
+  if (t.k === 'swimfish') return fishCard(o);
   if (t.k === 'egg') {
     if (!world.has(t.e, 'Egg')) return null;
     const g = world.get(t.e, 'Egg'), left = g.hatchAt - clock.tick, wild = !g.penned;
@@ -1274,7 +1300,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 109;
+export const VERSION = 110;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

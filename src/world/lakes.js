@@ -5,7 +5,7 @@
 // y el deshielo. Al bajar, el lago se achica desde la orilla hacia el centro y puede quedar seco.
 import { FIRST_LAND } from './biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { seasonIndex, snowCover } from './seasons.js';
+import { seasonIndex, snowCover, SEASON_DAYS } from './seasons.js';
 import { hash } from '../core/rng.js';
 
 const UNITS_PER_TILE = 12;                               // tragos que guarda cada casilla de lago llena
@@ -135,21 +135,36 @@ export function lakeSystem(grid, tick) {
     else d -= EVAP[s] * (1 + 4 / Math.sqrt(L.size));                    // los estanques chicos se secan antes
     L.level = Math.max(0, Math.min(100, L.level + d));
     refresh(grid, L);
-    if (tick % TICKS_PER_DAY === 0) fishGrow(L);
+    if (tick % TICKS_PER_DAY === 0) news = fishGrow(grid, L, tick) ?? news;
     if (L.size >= 12 && before > 0.5 && L.level <= 0.5) news = `Se secó el ${L.name}`;
     else if (L.size >= 12 && before <= 0.5 && L.level > 0.5) news = `Volvió el agua al ${L.name}`;
   }
   return news;
 }
 
-// Peces del lago: una vez por día se reproducen (crecen rápido si hay pocos y lento cerca del tope).
-// Con menos de 2 no hay cría: si se pescan todos, el lago queda sin peces. Si el lago baja, entran menos.
+// Peces del lago: una población de verdad. Desovan una vez al año, en primavera (más alevines si hay lugar y renacuajos
+// para comer); el resto del año mueren algunos de viejos o comidos, y en invierno, si el lago es bajito y se congela casi
+// entero, muere una parte. Si el lago baja, entran menos. Con menos de 2 no hay cría: si se pescan todos, queda vacío.
 export const fishCap = L => Math.round(L.fishMax * Math.min(1, L.level / 100 + 0.1));
-function fishGrow(L) {
-  const cap = fishCap(L);
-  if (L.fish > cap) { L.fish = cap; return; }                            // se secó: se mueren los que no caben
-  if (L.fish < 2) return;
-  L.fish = Math.min(cap, L.fish + Math.max(1, Math.round(0.35 * L.fish * (1 - L.fish / cap))));
+function fishGrow(grid, L, tick) {
+  const cap = fishCap(L), day = Math.floor(tick / TICKS_PER_DAY), s = seasonIndex(tick), sd = day % SEASON_DAYS;
+  if (L.fish > cap) { L.fish = cap; return null; }                       // se secó: se mueren los que no caben
+  if (s === 3) L.fish *= L.level < 35 ? 0.9 : 0.985;                     // invierno: en los lagos bajos el hielo los asfixia
+  else L.fish *= 0.99;                                                   // los viejos y enfermos
+  if (s === 0 && sd === 1 && L.fish >= 2) {                              // el desove
+    const tad = grid.critterState?.tad?.[L.id] ?? 0, food = 0.7 + 0.3 * Math.min(1, tad / Math.max(4, L.size * 0.2));
+    const born = Math.round(L.fish * 1.2 * food * Math.max(0, 1 - L.fish / cap));
+    L.fish = Math.min(cap, L.fish + born);
+    if (born >= 3 && L.size >= 12) return `Los peces del ${L.name} desovaron: nacieron ${born} alevines`;
+  }
+  if (s === 0 && sd === 2 && L.fish < 2 && L.level > 40 && hash(L.id, Math.floor(day / (SEASON_DAYS * 4)), 97) < 0.3
+      && grid.critters?.some(c => c.k === 'duck' && !c.gone)) {   // huevos de pez que llegan pegados a las patas de los patos
+    L.fish = Math.min(cap, 3);
+    if (L.size >= 12) return `Los patos trajeron huevos de pez pegados a las patas: vuelve a haber peces en el ${L.name}`;
+  }
+  if (s === 1 && L.fish >= 2) L.fish = Math.min(cap, L.fish + 0.08 * L.fish * Math.max(0, 1 - L.fish / cap));   // los alevines del año crecen
+  if (L.fish < 1) L.fish = 0;
+  return null;
 }
 
 // Para guardar la partida: solo los niveles (los lagos se vuelven a armar con el mapa).

@@ -29,11 +29,14 @@ export const LEAVES = {
   char: { L: [84, 70, 62], c: [52, 42, 38], d: [30, 25, 24] },              // árbol que arde: casi carbón
 };
 const BARK = { t: [107, 74, 42], w: [232, 228, 218], k: [58, 53, 48], o: [24, 32, 24] };
-// Agua de lo profundo a la orilla: #132c58 #1e4a8a #347cbe #56b0d6
-const WATER = [[19, 44, 88], [30, 74, 138], [52, 124, 190], [86, 176, 214]];
+// Agua de lo profundo a la orilla: #1c4686 #2662a6 #3a8ccc #5cbae0
+const WATER = [[28, 70, 134], [38, 98, 166], [58, 140, 204], [92, 186, 224]];   // de lo hondo a la orilla
 const FOAM = [233, 246, 255];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.5);   // tramado 4x4
 const WAVE_FRAMES = 8, PATTERN = 64;
+// Las olas se ven de cerca; de lejos se apagan y el mar queda liso.
+const waveAlpha = cam => Math.max(0, Math.min(1, (cam.z - 1) / 1.5));
+
 
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 function ramp(t) {                       // t de 0 (profundo) a 1 (orilla)
@@ -127,6 +130,10 @@ export class TerrainRenderer {
       }
     }
     this.#ctx.putImageData(this.#img, 0, 0);
+    { let r = 0, g = 0, bl = 0, n = 0;                            // el mar abierto toma el color promedio del borde del mapa: sin costura
+      for (let X = 0; X < IW; X += 3) for (const Y of [0, IH - 1]) { const o = (Y * IW + X) * 4; r += p[o]; g += p[o + 1]; bl += p[o + 2]; n++; }
+      for (let Y = 0; Y < IH; Y += 3) for (const X of [0, IW - 1]) { const o = (Y * IW + X) * 4; r += p[o]; g += p[o + 1]; bl += p[o + 2]; n++; }
+      this.seaRGB = `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(bl / n)})`; }
     mctx.putImageData(mImg, 0, 0); aCtx.putImageData(aImg, 0, 0); bCtx.putImageData(bImg, 0, 0);
     this.#dirty = true;
   }
@@ -206,7 +213,10 @@ export class TerrainRenderer {
     const mw = this.canvas.width * cam.z, mh = this.canvas.height * cam.z;
     ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, vw, vh); ctx.rect(cam.x, cam.y, mw, mh); ctx.clip('evenodd');
-    ctx.fillStyle = 'rgb(19,44,88)'; ctx.fillRect(0, 0, vw, vh);
+    ctx.fillStyle = this.seaRGB ?? `rgb(${WATER[0].join(',')})`; ctx.fillRect(0, 0, vw, vh);
+    const wa = waveAlpha(cam);
+    if (!wa) { ctx.restore(); return; }
+    ctx.globalAlpha = wa;
     const pat = this.#wavePatterns(ctx)[Math.floor(timeMs / 180) % WAVE_FRAMES];
     pat.setTransform?.(new DOMMatrix([cam.z, 0, 0, cam.z, cam.x, cam.y]));
     ctx.fillStyle = pat; ctx.fillRect(0, 0, vw, vh);
@@ -234,7 +244,9 @@ export class TerrainRenderer {
     fx.setTransform(dpr * cam.z, 0, 0, dpr * cam.z, dpr * cam.x, dpr * cam.y);
     fx.globalCompositeOperation = 'source-over';
     fx.fillStyle = this.#wavePatterns(fx)[k];
+    fx.globalAlpha = waveAlpha(cam);
     fx.fillRect(0, 0, mw, mh);
+    fx.globalAlpha = 1;
     fx.globalCompositeOperation = 'destination-in';          // solo sobre el agua abierta
     fx.drawImage(this.#mask, 0, 0);
     fx.globalCompositeOperation = 'source-over';

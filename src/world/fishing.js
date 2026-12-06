@@ -18,27 +18,34 @@ export function initFish(grid) {
   grid.fish = new Uint8Array(n);
   for (let i = 0; i < n; i++) grid.fish[i] = FISH_MAX[grid.map.bio[i]] ?? 0;
 }
-// Mar: cada día vuelve un pez a cada casilla que no esté llena (el mar es enorme, se repone solo).
+// Mar: los peces de la costa son una sola población (critterState.seaFish, de 0 a 1) que crece sola, porque el mar
+// abierto trae cardúmenes, pero que baja si los tiburones, las águilas y los pescadores sacan más de lo que nace.
+// Cada casilla tiene peces para pescar (0-4) que se reponen según cuánto pez haya en el mar.
 // Lagos y estanques: tienen su propia población de peces (ver lakes.js), que se agota si se pesca de más.
+const seaFish = grid => grid.critterState?.seaFish ?? 0.85;
 export function fishSystem(grid, tick) {
   if (tick % TICKS_PER_DAY || !grid.fish) return;
+  const f = seaFish(grid);
   for (let i = 0; i < grid.fish.length; i++) {
     const L = lakeAt(grid, i); if (L && !L.sea) continue;
-    const m = FISH_MAX[grid.map.bio[i]] ?? 0; if (grid.fish[i] < m) grid.fish[i]++; else if (grid.fish[i] > m) grid.fish[i] = m;
+    const m = FISH_MAX[grid.map.bio[i]] ?? 0;
+    if (grid.fish[i] < m && hash01(i, tick) < f) grid.fish[i]++; else if (grid.fish[i] > m) grid.fish[i] = m;
   }
 }
+const hash01 = (i, tick) => ((i * 2654435761 + Math.floor(tick / TICKS_PER_DAY) * 40503) >>> 0) / 4294967296;
 // ¿Cuántos peces se pueden sacar de esta casilla? En un lago, los que le queden al lago (y que haya agua ahí).
 export function fishAt(grid, i) {
   const L = lakeAt(grid, i);
-  if (L && !L.sea) return grid.lakeWet?.[i] ? Math.min(4, L.fish ?? 0) : 0;
-  return (FISH_MAX[grid.map.bio[i]] ?? 0) > 0 ? Math.max(2, grid.fish[i]) : grid.fish[i];   // el mar nunca se queda sin peces
+  if (L && !L.sea) return grid.lakeWet?.[i] ? Math.min(4, Math.floor(L.fish ?? 0)) : 0;
+  return grid.fish[i];
 }
-// Saca hasta k peces; devuelve cuántos sacó.
+// Saca hasta k peces; devuelve cuántos sacó. Lo que se pesca en el mar baja la población de la costa.
 export function takeFish(grid, i, k) {
   const L = lakeAt(grid, i);
   if (L && !L.sea) { const n = Math.min(k, Math.floor(L.fish ?? 0)); L.fish -= n; return n; }
-  if ((FISH_MAX[grid.map.bio[i]] ?? 0) > 0) { grid.fish[i] = Math.max(2, grid.fish[i] - k); return k; }   // mar: siempre hay
-  const n = Math.min(k, grid.fish[i]); grid.fish[i] -= n; return n;
+  const n = Math.min(k, grid.fish[i]); grid.fish[i] -= n;
+  if (n && grid.critterState && (FISH_MAX[grid.map.bio[i]] ?? 0) > 0) grid.critterState.seaFish = Math.max(0, seaFish(grid) - n * 0.0008);
+  return n;
 }
 
 const isWater = (grid, x, y, kinds) => grid.inside(x, y) && kinds.includes(grid.map.bio[y * grid.w + x]);
