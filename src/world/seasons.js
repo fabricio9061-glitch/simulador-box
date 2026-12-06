@@ -50,7 +50,19 @@ export function weatherSystem(grid, rng, tick) {
   if (tick % TICKS_PER_DAY === TICKS_PER_DAY / 4 || grid.weather == null) {
     const S = SEASONS[s], r = rng(), prev = grid.weather;
     grid.weather = r < S.snow ? 'snow' : r < S.snow + S.rain ? 'rain' : 'clear';
+    grid.dryDays = grid.weather === 'clear' ? (grid.dryDays ?? 0) + 1 : 0;   // días seguidos sin lluvia: el bosque se va secando
     if (!news && grid.weather !== prev && grid.weather !== 'clear') news = grid.weather === 'rain' ? 'Empezó a llover' : 'Está nevando';
+    // Verano: algunas tardes calurosas se arma una tormenta eléctrica (de las 15 a las 19 más o menos).
+    if (s === 1 && grid.weather === 'clear' && rng() < 0.15) {
+      const from = tick + Math.round(TICKS_PER_DAY * (8.5 + rng() * 2) / 24);
+      grid.storm = { from, until: from + Math.round(TICKS_PER_DAY * (2.5 + rng() * 2) / 24), rain: rng() < 0.55, told: false };
+    }
+  }
+  const st = grid.storm;
+  if (st && tick >= st.from && !st.told) { st.told = true; news = grid.dryDays >= 4 ? 'Se armó una tormenta eléctrica sobre el bosque seco' : 'Se armó una tormenta eléctrica'; }
+  if (st && tick >= st.until) {                                         // pasa la tormenta: a veces termina en lluvia
+    grid.storm = null;
+    if (st.rain) { grid.weather = 'rain'; grid.dryDays = 0; news = 'La tormenta terminó en lluvia'; }
   }
   return news;
 }

@@ -56,6 +56,28 @@ export function drawWeather(ctx, vw, vh, t, season, weather) {
   }
 }
 
+// Tormenta eléctrica: cielo oscuro, relámpagos a lo lejos y, cuando cae un rayo, el rayo en zigzag y un fogonazo.
+export function drawStorm(ctx, grid, cam, tile, vw, vh, t, tick) {
+  const st = grid.storm, on = st && tick >= st.from && tick < st.until;
+  const b = grid.bolt;
+  if (b && b.t == null) b.t = t;
+  if (on) {
+    ctx.fillStyle = 'rgba(18,20,40,0.28)'; ctx.fillRect(0, 0, vw, vh);
+    const k = Math.floor(t / 1300), ph = t % 1300;
+    if (hash(k, 7, 3) < 0.35 && ph < 120) { ctx.fillStyle = `rgba(220,225,255,${0.18 * (1 - ph / 120)})`; ctx.fillRect(0, 0, vw, vh); }   // relámpago lejano
+  }
+  if (!b || b.t == null) return;
+  const age = t - b.t;
+  if (age > 420) { grid.bolt = null; return; }
+  const a = 1 - age / 420, s = tile * cam.z, x = cam.x + (b.i % grid.w + 0.5) * s, y = cam.y + (((b.i / grid.w) | 0) + 0.3) * s;
+  ctx.fillStyle = `rgba(235,240,255,${0.35 * a})`; ctx.fillRect(0, 0, vw, vh);                  // fogonazo
+  ctx.strokeStyle = `rgba(255,255,240,${a})`; ctx.lineWidth = Math.max(2, s * 0.18); ctx.beginPath();
+  let px = x + (hash(b.i, 1, 4) - 0.5) * 60, py = -10; ctx.moveTo(px, py);
+  const n = 9;
+  for (let q = 1; q <= n; q++) { py = -10 + (y + 10) * q / n; px = q === n ? x : px + (hash(b.i, q, 5) - 0.5) * 40 + (x - px) / (n - q + 1); ctx.lineTo(px, py); }
+  ctx.stroke();
+}
+
 // De noche: cada casa, taller y fogata echa un resplandor cálido que atraviesa el velo oscuro.
 const GLOW = { hut: 1, storage: 1.3, camp: 1.6, barracks: 1, healer: 1, smithy: 1.3, mill: 0.8, dock: 0.6, tavern: 1.4 };
 export function drawNightLights(ctx, w, cam, tilePx, vw, vh, dark, t) {
