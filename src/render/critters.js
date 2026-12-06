@@ -122,8 +122,8 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     else if (c.k === 'eagle') drawEagle(ctx, c, x, gy, y, S, timeMs);
     else if (c.k === 'swallow') {
       const fr = Math.floor(timeMs / 55 + c.ph * 3) % 2 ? 'up' : 'down';
-      shadow(ctx, x, gy, 2 * S, 0.7 * S, 0.1);
-      put(ctx, sprite('swallow-' + fr, SWALLOW[fr], c.face ?? 1), x, y, S * 0.9);
+      shadow(ctx, x, gy, 3 * S, 0.9 * S, 0.14);
+      put(ctx, sprite('swallow-' + fr, SWALLOW[fr], c.face ?? 1), x, y, S * 1.6);
     } else if (c.k === 'shark') drawShark(ctx, c, x, y, S, timeMs);
     else if (c.k === 'anteater') {
       const face = c.face ?? 1;

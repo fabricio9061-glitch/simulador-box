@@ -3,14 +3,14 @@
 import { nearestBurrow, digBurrow } from '../../world/burrows.js';
 import { findPath } from '../pathfinding.js';
 import { SPECIES } from '../../data/species.js';
-import { threatNear, carcassNear, preyNear, tileOf, mateNear } from '../senses.js';
+import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear } from '../senses.js';
 import { canBreed, conceive, rest } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { noteDanger } from '../../world/danger.js';
-import { floatText } from '../../core/fx.js';
+import { floatText, burst } from '../../core/fx.js';
 import { nearestCave } from '../../world/caves.js';
 import { waterFor } from '../utility.js';
 import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
@@ -333,9 +333,12 @@ export const JOBS = {
       const smell = sp.sight * (ctx.w.get(e, 'Needs').hunger < 0.5 ? 2.5 : 1.5);
       const c = carcassNear(ctx.w, e, smell);
       job.target = c ? c.e : preyNear(ctx.w, e, smell, ctx.tick)?.e;
-      job.repathAt = 0; job.giveUpAt = ctx.tick + 350; job.nextBite = 0;
+      job.repathAt = 0; job.giveUpAt = ctx.tick + 350; job.nextBite = 0; job.egg = null;
+      const egg = !c && sp.eatsEggs ? eggNear(ctx.w, e, smell) : null;  // un nido con huevos: presa fácil
+      if (egg && (job.target == null || rng01(ctx) < 0.5)) { job.egg = egg.e; job.target = null; job.label = 'Buscando huevos'; }
     },
     step(ctx, e, job) {
+      if (job.egg != null) return eatEgg(ctx, e, job);
       const { w } = ctx, t = job.target;
       if (t == null || !w.has(t, 'Position') || w.get(t, 'Livestock')?.penned || w.get(t, 'Brain')?.inDen) return 'FAIL';   // se metió en la madriguera
       const p = w.get(e, 'Position'), q = w.get(t, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
@@ -679,6 +682,28 @@ function goToDen(ctx, e, job, x, y) {
   job.den = k; job.going = true; b.den = k;
   job.label = `Yendo a ${c.name}`;
   return true;
+}
+// Zorros y serpientes: ir al nido y comerse el huevo (se ve la cáscara rota).
+function eatEgg(ctx, e, job) {
+  const { w } = ctx, g = job.egg;
+  if (!w.has(g, 'Egg')) return 'FAIL';                                   // ya lo juntaron o nació el pollito
+  const p = w.get(e, 'Position'), q = w.get(g, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+  if (d < 1.2) {
+    w.get(e, 'Mover').path.length = 0;
+    const n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
+    n.hunger = Math.min(1, n.hunger + 2.5 / (sp.meal ?? 6));
+    w.destroy(g);
+    floatText(q.x, q.y - 0.6, sp.name === 'Serpiente' ? '¡Se tragó un huevo!' : '¡Se comió un huevo!', '#f2e8c8');
+    burst(q.x, q.y, 'dust');
+    return 'DONE';
+  }
+  if (ctx.tick > job.giveUpAt) return 'FAIL';
+  if (ctx.tick >= job.repathAt || !w.get(e, 'Mover').path.length) {
+    if (!goTo(ctx, e, Math.floor(q.x), Math.floor(q.y), { maxNodes: 1500 })) return 'FAIL';
+    job.repathAt = ctx.tick + 30;
+  }
+  job.label = 'Yendo a comerse unos huevos';
+  return 'RUNNING';
 }
 // Madrigueras (conejos): ir a la más cercana; si no hay ninguna a mano, cavar una donde está.
 function goToBurrow(ctx, e, job, x, y, dig) {

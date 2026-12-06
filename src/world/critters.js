@@ -464,6 +464,7 @@ function frogStep(grid, rng, f, tick, env) {
   if (f.s === 'under') {                                                // abajo del agua (o hibernando en el barro)
     if (--f.t > 0) return;
     if (f.leave || env.season === 3) { f.gone = true; return; }
+    if (rng() < 0.5) fed(f, 0.1);                                      // abajo del agua también caza: larvas, caracoles, renacuajos
     const ring = ringOf(grid, L).tiles;
     let at = -1;
     for (let k = 0; k < 12 && ring.length; k++) { const i = ring[Math.floor(rng() * ring.length)]; if (Math.hypot(i % grid.w - f.x, ((i / grid.w) | 0) - f.y) < 6) { at = i; break; } }
@@ -922,9 +923,9 @@ function anteaterStep(grid, rng, o, tick, env) {
     if (!a || a.dead) { o.s = 'walk'; o.hill = null; o.t = 0; return null; }
     a.alarm = tick + 120;                                               // salen todas a defender el nido
     if (tick % 20 === 0) {
-      fed(o, 0.05); o.ate++;
+      fed(o, 0.04); o.ate++;
       for (const b of grid.bugs ?? []) if (b.k === 'ant' && b.a === a && !b.gone && Math.hypot(b.x - o.x, b.y - o.y) < 1.6 && rng() < 0.5) b.gone = true;
-      if (antEaten(a, 0.6)) {
+      if (antEaten(a, 1.2)) {
         o.s = 'walk'; o.hill = null; o.last = a; o.t = 0;
         return `El oso hormiguero se comió todas las hormigas del ${a.name}: el hormiguero quedó vacío`;
       }

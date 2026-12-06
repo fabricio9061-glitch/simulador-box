@@ -42,7 +42,7 @@ export const SPECIES = {
   fox: {
     name: 'Zorro', names: { M: 'Zorro', F: 'Zorra', youngM: 'Zorrito', youngF: 'Zorrita' }, diet: 'meat', walk: 0.05, run: 0.125, scale: 0.62,
     thirstDays: 3, hungerDays: 3, energyDays: 0.6, napAt: 0.3, alert: 0.85, shelter: 'bush', deep: true, maxHp: 40, maxAgeDays: 80, adultDays: 15,
-    nocturnal: true, sight: 12, meat: 12, attack: 10, prey: ['rabbit', 'chicken', 'mouse'], meal: 6, berries: true,   // bueno para aves, conejos y roedores; si escasean, come moras
+    nocturnal: true, sight: 12, meat: 12, attack: 10, prey: ['rabbit', 'chicken', 'mouse'], meal: 6, berries: true, eatsEggs: true,   // bueno para aves, conejos y roedores; si escasean, come moras
     gestationDays: 8, restAfterBirth: 2, litter: [1, 2], twinChance: 0, crowdRadius: 18, crowdCap: 3, maxPop: 6,
     preyNeeded: 5,
     colors: ['#d9772b', '#c0622a', '#e08a3c'], spot: '#f4f1ea',
@@ -88,7 +88,7 @@ export const SPECIES = {
   snake: {
     name: 'Serpiente', names: { M: 'Serpiente', F: 'Serpiente', youngM: 'Culebrita', youngF: 'Culebrita' }, diet: 'meat', walk: 0.03, run: 0.07, scale: 0.55,
     thirstDays: 6, hungerDays: 8, energyDays: 0.8, napAt: 0.3, alert: 0.7, shelter: 'bush', maxHp: 22, maxAgeDays: 120, adultDays: 12,
-    nocturnal: false, sight: 7, meat: 3, attack: 14, prey: ['mouse', 'rabbit', 'chicken'], stealth: 0.35, strike: 1.7, hibernates: true, meal: 2,   // con una presa se llena
+    nocturnal: false, sight: 7, meat: 3, attack: 14, prey: ['mouse', 'rabbit', 'chicken'], eatsEggs: true, stealth: 0.35, strike: 1.7, hibernates: true, meal: 2,   // con una presa se llena
     gestationDays: 10, restAfterBirth: 2, litter: [2, 3], twinChance: 0, crowdRadius: 16, crowdCap: 3, maxPop: 5, preyNeeded: 4,
     colors: ['#7a5a30', '#6a6a38', '#8a4a2a', '#5a5a48'], spot: '#d8c070',
   },

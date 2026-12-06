@@ -69,3 +69,15 @@ export function mateNear(w, e, tick) {
   return nearest(w, e, sp.sight * 2, o => w.get(o, 'Species').id === id && w.get(o, 'Sex')?.sex === 'F' && canBreed(w, o, tick)
     && (id !== 'human' || w.get(e, 'Family')?.partner === o));        // los aldeanos, solo con su pareja
 }
+
+// Huevos sueltos al alcance (zorros y serpientes se los comen). Los del gallinero cercado quedan a salvo.
+export function eggNear(w, e, r) {
+  const p = w.get(e, 'Position');
+  let best = null, bd = r;
+  for (const g of w.query('Egg', 'Position')) {
+    if (w.get(g, 'Egg').penned) continue;
+    const q = w.get(g, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d < bd) { bd = d; best = g; }
+  }
+  return best == null ? null : { e: best, d: bd };
+}
