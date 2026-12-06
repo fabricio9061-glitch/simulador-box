@@ -1,6 +1,6 @@
 // Sprites del mapa de pato, rana, búho, águila y golondrina, con el mismo detalle y la misma paleta sombreada que sus
 // iconos (y que vacas, lobos y demás animales). Se dibujan al mismo tamaño de píxel que los animales.
-export { PAL as HDPAL, CRAB2, TURTLE2, MONKEY2, JAGUAR2 } from '../ui/icons-hd.js';
+export { PAL as HDPAL, CRAB2, TURTLE2, MONKEY2, JAGUAR2, SHARK2, FISH2 } from '../ui/icons-hd.js';
 
 export const DUCK2 = {
   swim: [

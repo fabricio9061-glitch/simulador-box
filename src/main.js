@@ -23,7 +23,7 @@ import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js'
 import { commonsSystem, canPlaza } from './world/commons.js';
 import { drawFlowers, drawAnthills, drawBurrows, drawHivesFar, drawBugs } from './render/insects.js';
 import { burrowSystem, burrowAt } from './world/burrows.js';
-import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter } from './world/critters.js';
+import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish } from './world/critters.js';
 import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
 import { foodIn } from './ai/jobs/villager-jobs.js';
@@ -879,6 +879,7 @@ function bugTool(sx, sy, first) {
     toast(a ? `Nuevo hormiguero: el ${a.name}. Sus hormigas hacen filas hasta la comida que encuentran` : 'El hormiguero va en tierra con pasto, lejos de otro hormiguero, de árboles, caminos, campos y casas');
     return;
   }
+  if (tool.bug === 'fish') { toast(releaseFish(grid, tx, ty)); return; }
   if (tool.bug === 'duck' || tool.bug === 'frog') { toast(releaseCritters(grid, tool.bug, tx, ty)); return; }
   if (['owl', 'eagle', 'vulture', 'swallow', 'shark', 'anteater', 'turtle', 'crab', 'monkey', 'jaguar'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
   if (tool.bug === 'hive') {
@@ -1305,7 +1306,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 116;
+export const VERSION = 117;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

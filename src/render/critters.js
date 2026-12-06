@@ -5,7 +5,7 @@
 import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
-import { HDPAL, DUCK2, DUCK2_ROW, female2, FROG2, OWL2, OWL2_EYES, EAGLE2, SWALLOW2, VULTURE2, CRAB2, TURTLE2, MONKEY2, JAGUAR2 } from './critter-art.js';
+import { HDPAL, DUCK2, DUCK2_ROW, female2, FROG2, OWL2, OWL2_EYES, EAGLE2, SWALLOW2, VULTURE2, CRAB2, TURTLE2, MONKEY2, JAGUAR2, SHARK2, FISH2 } from './critter-art.js';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 
@@ -169,6 +169,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       shadow(ctx, x, gy, 4 * S, 1.2 * S, 0.14);
       put(ctx, sprite2('swallow-' + fr, SWALLOW2[fr], c.face ?? 1), x, y, S);
     } else if (c.k === 'shark') drawShark(ctx, c, x, y, S, timeMs);
+    else if (c.k === 'stranded') drawStranded(ctx, c, x, gy, S, timeMs);
     else if (c.k === 'anteater') {
       const face = c.face ?? 1, dig = c.s === 'dig';
       if (!c.young) shadow(ctx, x, gy, 8 * S, 1.8 * S, 0.22);
@@ -339,6 +340,20 @@ const rawSprite = (key, rows, face) => {
   memo.set(id, c);
   return c;
 };
+// Tiburón o pez fuera del agua: vivo, coletea y salta; muerto, queda quieto panza arriba. En agua dulce, medio hundido.
+function drawStranded(ctx, c, x, gy, S, timeMs) {
+  const shark = c.what === 'shark', img = sprite2(shark ? 'shark-out' : 'fish-out', shark ? SHARK2.a : FISH2.lake, c.face ?? 1);
+  const w = img.width * S, h = img.height * S;
+  if (!c.fresh) shadow(ctx, x, gy, w * 0.42, 1.6 * S, 0.22);
+  const k = Math.floor(timeMs / (shark ? 260 : 180) + c.ph * 3) % 4, hop = !c.dead && k === 1 ? (shark ? 2 : 3) * S : 0;
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(gy - h / 2 - hop));
+  if (c.dead) { ctx.scale(1, -1); ctx.globalAlpha = 0.85; }
+  else ctx.rotate((k === 0 ? -1 : k === 2 ? 1 : 0) * (shark ? 0.12 : 0.3));
+  if (c.fresh) ctx.globalAlpha *= 0.75;
+  ctx.drawImage(img, -Math.round(w / 2), -Math.round(h / 2), Math.ceil(w), Math.ceil(h));
+  ctx.restore();
+}
 function drawShark(ctx, c, x, y, S, timeMs) {
   const f = (c.hx ?? 1) >= 0 ? 1 : -1, hunt = c.s === 'hunt', k = c.young ? 0.6 : 1, P = S * (c.young ? 1 : 2);   // un tiburón es más largo que una persona
   const bob = Math.round(Math.sin(timeMs / 420 + c.ph) * 0.6) * P;

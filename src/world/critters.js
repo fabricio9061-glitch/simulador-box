@@ -18,7 +18,7 @@ import { hash } from '../core/rng.js';
 import { treeJitter, bugToPeck, antEaten } from './insects.js';
 import { fed, hungry } from './vitals.js';
 import { treeAt } from './trees.js';
-import { nearestWater, drinkableNear } from './lakes.js';
+import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText } from './swallows.js';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, newFrog, newShark, freeHome, raptor } from './critter-life.js';
@@ -185,6 +185,7 @@ export function critterSystem(w, grid, rng, tick) {
     else if (c.k === 'turtle') turtleStep(w, grid, rng, c, tick, env);
     else if (c.k === 'monkey') monkeyStep(w, grid, rng, c, tick, env);
     else if (c.k === 'jaguar') jaguarStep(w, grid, rng, c, tick, env);
+    else if (c.k === 'stranded') strandedStep(grid, c, tick);
     else if (c.k === 'ring' && ++c.t >= c.life) c.gone = true;
   }
   if (tick % 10 === 0) { reactions(w, grid, rng, list, tick, env); fishJumps(grid, rng, env); croaks(grid, rng, list, tick, env); news = shoreTick(w, grid, rng, tick, env, cs) ?? news; }
@@ -888,6 +889,11 @@ export function critterNear(grid, x, y, r = 0.8) {
   return best;
 }
 export function critterInfo(grid, best) {
+  if (best.k === 'stranded') {
+    const shark = best.what === 'shark', name = shark ? 'Tiburón' : 'Pez';
+    if (best.dead) return `<strong>${name} muerto</strong>${best.fresh ? 'Se ahogó en el agua dulce: necesita agua salada' : 'Se murió fuera del agua'} · Sin agua ${shark ? 'el tiburón' : 'el pez'} no puede respirar: sus branquias sacan el aire del agua`;
+    return `<strong>${name} ${best.fresh ? 'en agua dulce' : 'varado'}</strong>${best.fresh ? '¡se está ahogando: los tiburones necesitan agua salada!' : '¡coletea en la tierra, se está ahogando!'} · Las branquias solo sacan el aire del agua: ${best.fresh ? 'en el lago' : 'fuera del agua'} se muere en poco tiempo`;
+  }
   const L = grid.lakes?.[best.L], lake = L ? (L.sea ? 'mar' : L.name) : 'lago';
   if (best.k === 'duck') {
     const name = best.young ? 'Patito' : best.sex === 'F' ? 'Pata' : 'Pato';
@@ -1018,8 +1024,8 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     const [px, py, pz] = perchOf(grid, home), sx = x + 0.5, sy = y + 0.5, near = Math.hypot(px - sx, py - sy) < 1.5;
     const fly = { x: sx, y: sy, z: 0.3, s: 'home', tx: px, ty: py, tz: pz, face: px >= sx ? 1 : -1 };   // aparece donde se tocó y vuela a su árbol
     const sex = rng() < 0.5 ? 'M' : 'F';
-    if (kind === 'eagle') { list.push({ k: 'eagle', home, sex, x: px, y: py, z: pz, s: 'nest', t: 0, face: 1, ph: rng() * 6, cx: px, cy: py, a: 0, fed: 0, day: -1, born: grid.tickNow ?? 0, ...(near ? {} : fly) }); return 'Un águila hizo su nido: de día sale a planear y caza patos, conejos, ratones, serpientes y gallinas sueltas'; }
-    list.push({ k: 'owl', home, sex, x: px, y: py, z: pz, s: 'roost', t: 0, face: rng() < 0.5 ? -1 : 1, lag: rng() * 0.6, hootAt: 0, ph: rng() * 6, born: grid.tickNow ?? 0, ...(near ? {} : fly) });
+    if (kind === 'eagle') { list.push({ k: 'eagle', home, sex, x: px, y: py, z: pz, s: 'nest', t: 0, face: 1, ph: rng() * 6, cx: px, cy: py, a: 0, fed: 0, day: -1, born: grid.tickNow ?? 0, ...fly }); return 'Un águila hizo su nido: de día sale a planear y caza patos, conejos, ratones, serpientes y gallinas sueltas'; }
+    list.push({ k: 'owl', home, sex, x: px, y: py, z: pz, s: 'roost', t: 0, face: rng() < 0.5 ? -1 : 1, lag: rng() * 0.6, hootAt: 0, ph: rng() * 6, born: grid.tickNow ?? 0, ...fly });
     return 'Un búho se instaló en el árbol: de día duerme y de noche caza ratones, conejos, murciélagos e insectos';
   }
   if (kind === 'vulture') {
@@ -1045,7 +1051,13 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     if (!sea) return 'Los tiburones viven en el mar: en este mapa no hay mar';
     const set = coastOf(grid, sea).set;
     let at = -1;
-    const here = tileI(grid, x + 0.5, y + 0.5);
+    const here = tileI(grid, x + 0.5, y + 0.5), hk = here >= 0 ? grid.lakeId?.[here] ?? -1 : -1;
+    if (here < 0) return '';
+    if (hk < 0 || !grid.lakeWet[here]) {                               // en tierra: queda varado y se muere
+      list.push(newStranded(rng, 'shark', x, y));
+      return '¡Un tiburón en tierra firme! Sin agua no puede respirar: coletea un rato y se muere';
+    }
+    if (!grid.lakes[hk].sea) { list.push(newStranded(rng, 'shark', x, y, { fresh: true, t: 900 })); return `Los tiburones son del mar: en el agua dulce del ${grid.lakes[hk].name} se ahogan`; }
     if (here >= 0 && grid.lakeId?.[here] === sea.id && grid.lakeWet[here]) at = here;                 // en el mar: justo donde se tocó
     for (let r = 0; r <= 40 && at < 0; r++) for (let dy = -r; dy <= r && at < 0; dy++) for (let dx = -r; dx <= r; dx++) { const i = tileI(grid, x + dx + 0.5, y + dy + 0.5); if (set.has(i)) { at = i; break; } }
     if (at < 0) return 'El tiburón va en el mar, cerca de la costa';
@@ -1115,6 +1127,38 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
       : `${who} se une a la Tropa ${T.name}: camina hasta sus árboles`;
   }
   return '';
+}
+// Peces: en un lago se suman a sus peces (hasta lo que el lago puede alimentar); en el mar, al cardumen de la costa.
+// En tierra (o en el barro de un lago seco) quedan varados y se mueren por falta de agua, igual que un tiburón.
+export function newStranded(rng, what, x, y, extra = {}) {
+  return { k: 'stranded', what, x: x + 0.3 + rng() * 0.4, y: y + 0.4 + rng() * 0.4, z: 0, t: what === 'shark' ? 420 : 160 + Math.floor(rng() * 80), dead: false, face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, ...extra };
+}
+function strandedStep(grid, o, tick) {
+  if (--o.t > 0) return;
+  if (o.dead) { o.gone = true; return; }
+  o.dead = true; o.t = o.what === 'shark' ? 3600 : 900;                 // queda ahí un rato
+  if (o.what === 'shark') say(grid, 'stranded', tick, 200, o.x, o.y - 1, o.fresh ? 'El tiburón se ahogó en el agua dulce' : 'El tiburón se murió fuera del agua', '#d8e0ea');
+}
+export function releaseFish(grid, x, y, rng = Math.random) {
+  const list = grid.critters ??= [];
+  grid.critterState ??= newCritterState();
+  const i = tileI(grid, x + 0.5, y + 0.5);
+  if (i < 0) return '';
+  const k = grid.lakeId?.[i] ?? -1;
+  if (k >= 0 && grid.lakeWet[i]) {
+    const L = grid.lakes[k], cs = grid.critterState;
+    if (L.sea) {
+      if ((cs.seaFish ?? 0.85) >= 1) return 'La costa ya tiene todos los peces que puede alimentar';
+      cs.seaFish = Math.min(1, (cs.seaFish ?? 0.85) + 0.05);
+      return 'Un cardumen de peces en el mar: alimenta a los tiburones, los patos y los pescadores';
+    }
+    const cap = fishCap(L);
+    if (L.fish >= cap) return `El ${L.name} ya tiene todos los peces que puede alimentar (${Math.floor(L.fish)})`;
+    const n = Math.min(6, Math.ceil(cap - L.fish)); L.fish = Math.min(cap, L.fish + n);
+    return `${n === 1 ? 'Un pez nuevo' : `${n} peces nuevos`} en el ${L.name}: en primavera ponen huevos y la población crece`;
+  }
+  for (let q = 0; q < 3; q++) list.push(newStranded(rng, 'fish', x, y, { sea: false }));
+  return 'Peces en tierra firme: sin agua no pueden respirar y se mueren enseguida';
 }
 // Herramientas: soltar una pareja de patos en un lago, o ranas en una orilla. Devuelve el texto para el aviso.
 // Patos y ranas soltados con la herramienta: aparecen justo donde se tocó. Si ahí no hay agua, van solos al lago más cercano
