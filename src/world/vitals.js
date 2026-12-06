@@ -20,9 +20,12 @@ const MODES = {
   swallow: o => [false, o.s === 'roost'],
   shark: o => [false, o.s === 'swim'],
   anteater: o => [false, o.s === 'sleep'],
+  crab: o => [o.s === 'eat', o.s === 'hole'],
+  turtle: o => [o.s === 'swim' && !o.young, o.s === 'swim'],
+  monkey: o => [o.s === 'eat', o.s === 'sleep' || o.s === 'tree'],
 };
 // Cuánto aguanta sin comer (en pasos de 20 ticks) y cuánto le rinde comer.
-const BURN = { owl: 0.0015, bat: 0.004, duck: 0.0022, frog: 0.0012, eagle: 0.0011, vulture: 0.0005, shark: 0.0015, swallow: 0.0015, anteater: 0.0014 };
+const BURN = { owl: 0.0015, bat: 0.004, duck: 0.0022, frog: 0.0012, eagle: 0.0011, vulture: 0.0005, shark: 0.0015, swallow: 0.0015, anteater: 0.0014, crab: 0.0006, turtle: 0.0005, monkey: 0.0011 };
 
 function step(o, tick, grid) {
   const mode = MODES[o.k];

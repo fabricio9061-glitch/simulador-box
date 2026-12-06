@@ -1,0 +1,236 @@
+// Monos: viven en tropas en el bosque. De día la tropa recorre los árboles comiendo frutas, hojas y brotes, y baja al
+// suelo a buscar bayas de los arbustos e insectos (compiten con los osos y los aldeanos por las bayas). De noche duermen
+// todos juntos en un árbol. Si ven un zorro, un lobo, una serpiente o un oso, dan la alarma a los gritos y la tropa entera
+// sube a los árboles; a las crías y a los que están en el suelo los caza el águila. Cada hembra bien comida tiene una cría
+// por año, en primavera, que viaja colgada del lomo de la madre hasta la primavera siguiente. En invierno hay poca comida:
+// los flacos pasan hambre. Si la tropa crece mucho, en otoño algunos jóvenes se van a formar otra en otro bosque.
+import { TICKS_PER_DAY } from '../core/time.js';
+import { SEASON_DAYS } from './seasons.js';
+import { hash } from '../core/rng.js';
+import { floatText, burst } from '../core/fx.js';
+import { fed } from './vitals.js';
+import { B } from './biomes.js';
+import { clamp, perchOf } from './critters.js';
+import { treeAt } from './trees.js';
+
+const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
+const TROOP_MAX = 14;
+const NAMES = ['del Río', 'del Barranco', 'de la Higuera', 'del Claro', 'de las Lianas', 'del Cerro', 'Grande', 'del Sauce', 'Vieja', 'del Arroyo'];
+const EAT_TREE = [0.75, 0.85, 0.65, 0.3];                                // en cada estación: cuánta fruta y brote hay en los árboles
+const DANGER = new Set(['fox', 'wolf', 'snake', 'bear']);
+
+function move(c, tx, ty, v) {
+  const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
+  if (d <= v) { c.x = tx; c.y = ty; return true; }
+  c.x += dx / d * v; c.y += dy / d * v;
+  if (Math.abs(dx) > d * 0.2) c.face = dx > 0 ? 1 : -1;
+  return false;
+}
+function move3(c, tx, ty, tz, v) {                                       // salta de rama en rama (o baja al suelo)
+  const dx = tx - c.x, dy = ty - c.y, dz = tz - c.z, d = Math.hypot(dx, dy, dz);
+  if (d <= v) { c.x = tx; c.y = ty; c.z = tz; return true; }
+  c.x += dx / d * v; c.y += dy / d * v; c.z += dz / d * v;
+  if (Math.abs(dx) > 0.01) c.face = dx > 0 ? 1 : -1;
+  return false;
+}
+function say(grid, key, tick, wait, x, y, text, color = '#f2e0b8') {
+  const cs = grid.critterState, at = cs.said[key] ?? -1e9;
+  if (tick < at) return;
+  cs.said[key] = tick + wait;
+  floatText(x, y, text, color);
+}
+const monkeyTree = (grid, i) => !!grid.tree[i] && !grid.fire?.[i] && treeAt(grid, i)?.[0] !== 'palm';
+// Un árbol cerca de (x, y) (radio r), o -1.
+function treeNear(grid, rng, x, y, r) {
+  for (let k = 0; k < 30; k++) {
+    const tx = Math.floor(x + (rng() - 0.5) * 2 * r), ty = Math.floor(y + (rng() - 0.5) * 2 * r);
+    if (ty >= 3 && grid.inside(tx, ty) && monkeyTree(grid, ty * grid.w + tx)) return ty * grid.w + tx;
+  }
+  return -1;
+}
+// Una rama del árbol i (cada mono en un lugar un poco distinto).
+function branch(grid, i, o) {
+  const [x, y, z] = perchOf(grid, i, hash(Math.floor(o.ph * 100), i, 3) < 0.5);
+  const h = hash(Math.floor(o.ph * 1000), i, 4);
+  return [x + (h - 0.5) * 0.5, y + 0.02, z * (0.62 + h * 0.25)];
+}
+// Bosque para monos: casillas de bosque con árbol (cuántas hay, y un punto al azar).
+function forestSample(grid, rng, n = 400) {
+  const out = []; const { bio } = grid.map;
+  for (let k = 0; k < n; k++) { const i = Math.floor(rng() * bio.length); if (bio[i] === B.forest && monkeyTree(grid, i)) out.push(i); }
+  return out;
+}
+export const monkeyRoom = grid => { let n = 0; const { bio } = grid.map; for (let i = 0; i < bio.length; i += 7) if (bio[i] === B.forest && grid.tree[i]) n++; return clamp(Math.round(n * 7 / 70), 0, 40); };
+
+export function newMonkey(rng, troop, x, y, z, extra = {}) {
+  return { k: 'monkey', troop, x, y, z, s: 'tree', t: Math.floor(rng() * 100), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x, ty: y, tz: z, ...extra };
+}
+const troopOf = (cs, id) => (cs.troops ??= []).find(t => t.id === id);
+
+// La tropa: un punto que se mueve por el bosque (los monos lo siguen) y el árbol donde duermen.
+export function troopsTick(grid, rng, tick, env) {
+  for (const T of grid.critterState.troops ?? []) troopStep(grid, rng, T, tick, env);
+}
+function troopStep(grid, rng, T, tick, env) {
+  if (env.night) { if (T.sleep == null || !monkeyTree(grid, T.sleep)) T.sleep = treeNear(grid, rng, T.x, T.y, 4); return; }
+  T.sleep = null;
+  if (--T.t > 0) return;
+  T.t = 300 + Math.floor(rng() * 400);
+  // va hacia donde hay bayas (si hay) o a otro árbol del bosque, sin alejarse demasiado de su zona
+  let best = -1, bs = -1;
+  for (let k = 0; k < 14; k++) {
+    const i = treeNear(grid, rng, T.x, T.y, 9); if (i < 0) continue;
+    const x = i % grid.w, y = (i / grid.w) | 0;
+    let food = 0;
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (grid.inside(x + dx, y + dy)) food += grid.berries[(y + dy) * grid.w + x + dx] ?? 0;
+    const s = food + rng() * 2 - Math.hypot(x - T.hx, y - T.hy) * 0.15;
+    if (s > bs) { bs = s; best = i; }
+  }
+  if (best >= 0) { T.x = best % grid.w + 0.5; T.y = ((best / grid.w) | 0) + 0.5; }
+}
+
+export function monkeyStep(w, grid, rng, o, tick, env) {
+  const cs = grid.critterState, T = troopOf(cs, o.troop);
+  if (o.young && o.mom) {                                                // la cría va colgada del lomo de la madre
+    const m = o.mom;
+    if (m.gone) { o.mom = null; o.young = tick - (o.born ?? tick) < YEAR * 0.5; if (o.young) { o.gone = true; return; } }   // huérfana muy chica: no sobrevive
+    else { o.face = m.face; o.x = m.x - (m.face ?? 1) * 0.1; o.y = m.y + 0.01; o.z = m.z + 0.28; o.s = m.s === 'sleep' ? 'sleep' : 'ride'; fed(o, 0.002); return; }
+  }
+  if (!T) { o.troop = (cs.troops ??= [])[0]?.id ?? -1; if (o.troop < 0) o.gone = true; return; }
+  if (env.night) {                                                       // a dormir todos juntos
+    if (T.sleep == null || T.sleep < 0) return;
+    if (o.s !== 'sleep') { if (o.s !== 'bed') { o.s = 'bed'; [o.tx, o.ty, o.tz] = branch(grid, T.sleep, o); } if (move3(o, o.tx, o.ty, o.tz, 0.05)) o.s = 'sleep'; }
+    return;
+  }
+  if (o.s === 'sleep' || o.s === 'bed') { o.s = 'tree'; o.t = Math.floor(rng() * 80); }
+  if (o.s === 'flee') { if (move3(o, o.tx, o.ty, o.tz, 0.07)) { o.s = 'tree'; o.t = 150 + Math.floor(rng() * 150); } return; }
+  if (o.s === 'jump' || o.s === 'down' || o.s === 'up') {                 // en camino
+    const v = o.s === 'down' || o.s === 'up' ? 0.04 : 0.045;
+    if (!move3(o, o.tx, o.ty, o.tz, v)) return;
+    if (o.s === 'down') { o.s = 'forage'; o.t = 120 + Math.floor(rng() * 160); return; }
+    o.s = rng() < EAT_TREE[env.season] ? 'eat' : 'tree'; o.t = 100 + Math.floor(rng() * 200);
+    return;
+  }
+  if (o.s === 'forage') {                                                // en el suelo: bayas e insectos
+    const i = Math.floor(o.y) * grid.w + Math.floor(o.x);
+    if (tick % 20 === 0) {
+      if ((grid.berries[i] ?? 0) >= 0.3) { grid.berries[i] -= 0.3; fed(o, 0.07); }
+      for (const b of grid.bugs ?? []) if (!b.gone && (b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar') && Math.abs(b.x - o.x) < 1.2 && Math.abs(b.y - o.y) < 1.2 && rng() < 0.3) { b.gone = true; fed(o, 0.06); break; }
+    }
+    if (--o.t <= 0 || Math.hypot(o.x - T.x, o.y - T.y) > 10) {
+      const t = treeNear(grid, rng, o.x, o.y, 3) ;
+      if (t >= 0) { o.s = 'up'; [o.tx, o.ty, o.tz] = branch(grid, t, o); } else o.t = 40;
+    }
+    return;
+  }
+  // en un árbol: come o descansa; después salta a otro árbol cerca de la tropa, o baja a un arbusto con bayas
+  if (o.s === 'eat' && tick % 20 === 0) fed(o, 0.03);
+  if (--o.t > 0) return;
+  const bush = (env.season <= 2 && rng() < 0.35) ? bushNear(grid, o.x, o.y, 4) : -1;
+  if (bush >= 0) { o.s = 'down'; o.tx = bush % grid.w + 0.3 + rng() * 0.4; o.ty = ((bush / grid.w) | 0) + 0.7; o.tz = 0; return; }
+  const t = treeNear(grid, rng, T.x, T.y, 3);
+  if (t >= 0) { o.s = 'jump'; [o.tx, o.ty, o.tz] = branch(grid, t, o); } else o.t = 60;
+}
+function bushNear(grid, x, y, r) {
+  const cx = Math.floor(x), cy = Math.floor(y);
+  let best = -1, bd = r + 1;
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    const tx = cx + dx, ty = cy + dy; if (!grid.inside(tx, ty)) continue;
+    const i = ty * grid.w + tx;
+    if ((grid.berries[i] ?? 0) >= 1 && grid.terrainPassable(tx, ty)) { const d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = i; } }
+  }
+  return best;
+}
+
+// Cada 10 ticks (desde critters.js): alarma cuando aparece un cazador cerca de la tropa.
+export function monkeyReact(w, grid, rng, list, tick, env, closest) {
+  if (env.night) return;
+  const cs = grid.critterState;
+  for (const T of cs.troops ?? []) {
+    if ((T.alarm ?? 0) > tick) continue;
+    let hit = null;
+    for (const c of list) {
+      if (c.k !== 'monkey' || c.gone || c.troop !== T.id || c.mom) continue;
+      const t = closest(c.x, c.y, c.z < 0.3 ? 4 : 2.5, o => o.kind === 'hunter' && !o.asleep && DANGER.has(o.id));
+      if (t) { hit = t.o; break; }
+    }
+    if (!hit) continue;
+    T.alarm = tick + 300;
+    for (const c of list) {
+      if (c.k !== 'monkey' || c.gone || c.troop !== T.id || c.mom || Math.hypot(c.x - hit.x, c.y - hit.y) > 14) continue;
+      const t = treeNear(grid, rng, c.x - Math.sign(hit.x - c.x) * 2, c.y - Math.sign(hit.y - c.y) * 2, 3);
+      if (t >= 0) { c.s = 'flee'; [c.tx, c.ty, c.tz] = branch(grid, t, c); c.tz = Math.max(c.tz, 1.3); }
+    }
+    say(grid, 'monkalarm' + T.id, tick, 500, hit.x, hit.y - 1.2, '¡Uh-uh-ah-ah! Los monos dan la alarma y suben a los árboles', '#f6e0a0');
+  }
+}
+
+// Una vez por día: crías, destete, tropas que se parten, vejez.
+export function monkeyDay(w, grid, rng, list, tick, env, cs) {
+  const all = list.filter(c => c.k === 'monkey' && !c.gone);
+  cs.troops = (cs.troops ?? []).filter(T => all.some(c => c.troop === T.id));   // tropas que se quedaron sin monos
+  if (!all.length) return null;
+  const { season, sd } = env;
+  let news = null;
+  if (season === 0 && sd === 0) for (const c of all) if (c.young && c.mom && tick - (c.born ?? tick) > YEAR * 0.8) {   // ya grandes: se bajan del lomo
+    c.mom = null; c.young = false; c.s = 'tree'; c.t = 0; news ??= 'Las crías de los monos del año pasado ya se largan solas por los árboles';
+  }
+  const room = monkeyRoom(grid);
+  if (season === 0 && sd === 2) for (const f of all) {                  // nacimientos
+    if (f.sex !== 'F' || f.young || f.bredYear === env.year || tick - (f.born ?? 0) < YEAR * 2) continue;
+    f.bredYear = env.year;
+    const mates = all.some(m => m.sex === 'M' && !m.young && m.troop === f.troop), troop = all.filter(c => c.troop === f.troop).length;
+    if (!mates || (f.vf ?? 0.6) < 0.5 || all.some(c => c.mom === f) || rng() > 0.8 * Math.max(0, 1 - all.length / Math.max(1, room))) continue;
+    if (troop >= TROOP_MAX + 2) continue;
+    list.push(newMonkey(rng, f.troop, f.x, f.y, f.z + 0.28, { young: true, mom: f, born: tick, vf: 0.8, s: 'ride' }));
+    news ??= 'Nació un monito: viaja colgado del lomo de su madre';
+  }
+  if (season === 2 && sd === 2) for (const T of cs.troops ?? []) {      // la tropa se parte: unos jóvenes se van a otro bosque
+    const mem = all.filter(c => c.troop === T.id && !c.mom);
+    if (mem.length <= TROOP_MAX) continue;
+    const spot = forestSample(grid, rng, 600).find(i => (cs.troops ?? []).every(o => Math.hypot(i % grid.w - o.hx, ((i / grid.w) | 0) - o.hy) > 25));
+    if (spot == null) continue;
+    const nt = newTroop(cs, spot % grid.w + 0.5, ((spot / grid.w) | 0) + 0.5, rng);
+    const go = mem.filter(c => tick - (c.born ?? 0) < YEAR * 4).slice(0, 5);
+    if (go.length < 3 || !go.some(c => c.sex === 'F') || !go.some(c => c.sex === 'M')) { cs.troops.pop(); continue; }
+    for (const c of go) { c.troop = nt.id; for (const b of all) if (b.mom === c) b.troop = nt.id; }
+    news = `Unos monos jóvenes dejaron la Tropa ${T.name} y formaron la Tropa ${nt.name} en otro bosque`;
+  }
+  for (const c of all) if (!c.young && c.born != null && tick - c.born > YEAR * (9 + hash(Math.floor(c.ph * 1000), 5, 9) * 3)) { c.gone = true; c.old = true; news ??= 'Murió de viejo un mono'; }
+  return news;
+}
+function newTroop(cs, x, y, rng) {
+  const id = (cs.troopNext ??= 1); cs.troopNext++;
+  const used = new Set((cs.troops ?? []).map(t => t.name));
+  const name = NAMES.find(n => !used.has(n)) ?? `${id}`;
+  const T = { id, name, x, y, hx: x, hy: y, t: 0, sleep: null };
+  (cs.troops ??= []).push(T);
+  return T;
+}
+
+// El mundo arranca con una tropa por cada bosque grande (también en partidas viejas).
+export function initMonkeys(grid, rng, list, tick, env, cs) {
+  const room = monkeyRoom(grid);
+  if (room < 6) return;
+  const nTroops = clamp(Math.floor(room / 14), 1, 3);
+  const pts = forestSample(grid, rng, 2000);
+  for (let k = 0; k < nTroops && pts.length; k++) {
+    const i = pts.find(p => (cs.troops ?? []).every(o => Math.hypot(p % grid.w - o.hx, ((p / grid.w) | 0) - o.hy) > 25));
+    if (i == null) break;
+    const T = newTroop(cs, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, rng);
+    const n = 5 + Math.floor(rng() * 4);
+    for (let q = 0; q < n; q++) {
+      const t = treeNear(grid, rng, T.x, T.y, 3); if (t < 0) continue;
+      const m = newMonkey(rng, T.id, 0, 0, 0, { sex: q % 2 ? 'F' : 'M', born: tick - Math.floor((2 + rng() * 5) * YEAR) });
+      [m.x, m.y, m.z] = branch(grid, t, m); m.tx = m.x; m.ty = m.y; m.tz = m.z;
+      list.push(m);
+    }
+  }
+}
+
+export const MONKEY_DOING = { tree: 'sentado en una rama, mirando alrededor', eat: 'comiendo frutas y brotes en lo alto del árbol', jump: 'saltando de rama en rama', down: 'bajando del árbol', up: 'trepando a un árbol', forage: 'en el suelo, buscando bayas e insectos', flee: '¡subiendo a los árboles a los gritos!', sleep: 'durmiendo abrazado a los otros en una rama', bed: 'yendo a dormir con la tropa', ride: 'colgado del lomo de su madre' };
+export function monkeyInfo(grid, c) {
+  const T = troopOf(grid.critterState ?? {}, c.troop), n = (grid.critters ?? []).filter(m => m.k === 'monkey' && !m.gone && m.troop === c.troop).length;
+  const name = c.young ? 'Monito' : c.sex === 'F' ? 'Mona' : 'Mono';
+  return `<strong>${name}</strong>${T ? `Tropa ${T.name} · ${n} monos` : 'En el bosque'} · ${MONKEY_DOING[c.s] ?? 'en los árboles'} · Viven en tropa en el bosque: comen frutas, brotes, bayas e insectos. Si ven un zorro, un lobo, una serpiente o un oso, gritan y suben todos a los árboles. Las águilas cazan a los chicos. Cada mona tiene una cría por año, que lleva en el lomo`;
+}

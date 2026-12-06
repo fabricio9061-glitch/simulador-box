@@ -12,7 +12,90 @@ export const PAL = {
   B: '#9a6a3a', D: '#6a4a2a', T: '#c08a50', v: '#d8b878',
   O: '#f08a24', H: '#ffcf4a', I: '#e070b8', Q: '#d8968a',
 };
+// Cangrejo, tortuga marina y mono: sirven de icono y de sprite en el mapa (render/critters.js).
+export const CRAB2 = {
+  a: [
+    '..k.......k..',
+    '..k.......k..',
+    'rr.r.....r.rr',
+    'rOr.rrrrr.rOr',
+    '.rrrOOrOOrrr.',
+    '..rrrrrrrrr..',
+    '...ccccccc...',
+    '.c.c.c.c.c.c.',
+  ],
+  b: [
+    '..k.......k..',
+    '..k.......k..',
+    'rr.r.....r.rr',
+    'rOr.rrrrr.rOr',
+    '.rrrOOrOOrrr.',
+    '..rrrrrrrrr..',
+    '...ccccccc...',
+    'c.c.c...c.c.c',
+  ],
+};
+export const TURTLE2 = {
+  a: [
+    '.......RRRRR........',
+    '.....RRGgGgGRR......',
+    '....RGgGRGgGRGR.....',
+    '...RGGRgGGRgGGRRhhh.',
+    '..REEEEEEEEEEEERhhkh',
+    '.hhh.......hhh..hh..',
+  ],
+  b: [
+    '.......RRRRR........',
+    '.....RRGgGgGRR......',
+    '....RGgGRGgGRGR.....',
+    '...RGGRgGGRgGGRRhhh.',
+    '..REEEEEEEEEEEERhhkh',
+    '...hh.....hh....hh..',
+  ],
+  baby: ['.RRR..', 'RgGgRhk', '.h.h..'],
+};
+export const MONKEY2 = {
+  sit: [
+    '...dddd...',
+    '..deeeed..',
+    '.eekeekee.',
+    '..eeeeee..',
+    '..eeQQee..',
+    '...mmmm...',
+    '..mmmmmm..',
+    '.dmmeemmd.',
+    '.d.mmmm.d.',
+    '.d.mmmm.dd',
+    '..mm..mm.d',
+    '.dd....dd.d',
+    '.........d',
+  ],
+  a: [
+    '..........ddd.',
+    'd........deeed',
+    'd........ekeke',
+    '.d..mmmmmmeeQ.',
+    '..dmmmmmmmmm..',
+    '...mmmmmmmmm..',
+    '...dd....dd...',
+    '...d.....d....',
+  ],
+  b: [
+    '..........ddd.',
+    'd........deeed',
+    'd........ekeke',
+    '.d..mmmmmmeeQ.',
+    '..dmmmmmmmmm..',
+    '...mmmmmmmmm..',
+    '....dd..dd....',
+    '.....d...d....',
+  ],
+  baby: ['.dd.', 'deed', '.mm.', 'd..d'],
+};
 const ART = {
+  crab: CRAB2.a,
+  turtle: TURTLE2.a,
+  monkey: MONKEY2.sit,
   vulture: [
     '...........QQQ.........',
     '..........QQkQQ........',
