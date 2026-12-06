@@ -9,7 +9,8 @@
 // · las orejas se mueven solas y van para atrás al correr; parpadea a su ritmo.
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
-import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY } from './hd-animals.js';
+import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
+import { paintSmall, hasSmall } from './small-animals.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -206,7 +207,7 @@ export function animalRig(e, o) {
     case 'peck': break;
   }
   if (sp === 'chicken' && !asleep) {                                      // gallina: picotea seguido (más si está comiendo) y cabecea al caminar
-    if (t >= s.peckAt) { s.peckUntil = t + 0.16; s.peckAt = t + (act === 'peck' ? rnd(0.3, 1.1) : rnd(2, 7)); }
+    if (t >= s.peckAt && act !== 'stare' && act !== 'alert') { s.peckUntil = t + 0.16; s.peckAt = t + (act === 'peck' ? rnd(0.3, 1.1) : rnd(2, 7)); }
     if (t < s.peckUntil && !moving) { [tx, ty, ts] = down; rate = 120; }
     if (s.amp > 0.3) tx += Math.round((1 - 2 * frac(2 * s.ph)) * s.amp);
   }
@@ -262,9 +263,20 @@ export function animalRig(e, o) {
     if (t < s.flickUntil && !asleep) K.tdx = Math.sin(t * 40) > 0 ? 1 : 0;
   }
   if (sp === 'chicken' && s.amp > 0.3 && frac(2 * s.ph) < 0.5) K.tdy = -1;   // la cola sube y baja al caminar
+  // Poses de los que se dibujan a su tamaño (small-animals.js): la gallina aletea al huir; el ratón corre estirándose y
+  // encogiéndose, se para en dos patas para vigilar, come sentado y duerme hecho un bollo.
+  K.fast = fast;
+  if (sp === 'chicken' && act === 'flee' && moving) K.var = Math.sin(t * 50 + s.bph * 9) > 0 ? 'f1' : 'f0';
+  else if (sp === 'mouse') {
+    const feeding = act === 'graze' || act === 'eat';
+    if (K.low) K.var = 'ball';
+    else if (moving && fast) K.var = frac(s.ph) < 0.5 ? 'b0' : 'b1';
+    else if (!moving && (act === 'stare' || act === 'alert' || (feeding && s.vig))) K.var = 'up';
+    else if (!moving && feeding) K.var = 'sit';
+  }
 
   // ---- dibujo (solo si cambió algo) ----
-  const key = `${K.closed ? 1 : 0}${K.low ? 1 : 0}${K.by}|${K.legs.join(';')}|${K.hx},${K.hy},${K.hs}|${K.ex},${K.ey}|${K.tail ?? ''}|${K.tdx},${K.tdy}|${K.wave}|${K.tongue ? 1 : 0}${K.mouth ? 1 : 0}|${K.reach},${K.nose},${K.wh}|${o.ink}|${o.shrink}|${o.look.color}`;
+  const key = `${K.closed ? 1 : 0}${K.low ? 1 : 0}${K.by}|${K.legs.join(';')}|${K.hx},${K.hy},${K.hs}|${K.ex},${K.ey}|${K.tail ?? ''}|${K.tdx},${K.tdy}|${K.wave}|${K.tongue ? 1 : 0}${K.mouth ? 1 : 0}|${K.reach},${K.nose},${K.wh}|${K.var ?? ''}${fast ? 1 : 0}|${o.ink}|${o.shrink}|${o.look.color}`;
   if (s.key !== key) { s.key = key; render(s, o, K); }
   return s.out;
 }
@@ -292,9 +304,26 @@ function rgba(c) {                                                         // co
   COL.set(c, v);
   return v;
 }
-const fillBase = (x, y, w, h, c) => {
+// Achicado, el ojo no se pinta con el resto: se anota (centro, color, área) y después se pone un solo píxel oscuro donde cae
+// su centro, así no se pierde ni toma el brillo blanco al achicar.
+let small = false;
+const eyes = [];
+const fillBase = (x, y, w, h, c, k) => {
   x = (x | 0) + RIG_OX; y = (y | 0) + RIG_OY;
+  if (k && small) {
+    if (k !== GLINT) eyes.push(x + w / 2, k === SHUT ? y : y + h / 2, rgba(c), w * h);   // cerrado: la línea va en la mitad del ojo abierto
+    return;
+  }
   const x0 = x < 0 ? 0 : x, x1 = x + w > W ? W : x + w, y0 = y < 0 ? 0 : y, y1 = y + h > H ? H : y + h;
+  if (x0 >= x1 || y0 >= y1) return;
+  const v = rgba(c);
+  for (let r = y0; r < y1; r++) base.fill(v, r * W + x0, r * W + x1);
+};
+// Los que se dibujan a su tamaño pintan directo en el lienzo chico (CW x CH, en la esquina de base).
+let CW = W, CH = H;
+const fillSmall = (x, y, w, h, c) => {
+  x |= 0; y |= 0;
+  const x0 = x < 0 ? 0 : x, x1 = x + w > CW ? CW : x + w, y0 = y < 0 ? 0 : y, y1 = y + h > CH ? CH : y + h;
   if (x0 >= x1 || y0 >= y1) return;
   const v = rgba(c);
   for (let r = y0; r < y1; r++) base.fill(v, r * W + x0, r * W + x1);
@@ -309,10 +338,22 @@ function inks(c) {
   INKS.set(c, k);
   return k;
 }
+// El píxel achicado (de n) cuya muestra del dibujo grande (de N) cae más cerca de c: ahí se ve lo que está en c.
+function near(c, n, N) {
+  let best = 0, bd = Infinity;
+  for (let i = Math.max(0, Math.floor(c * n / N) - 1), e = Math.min(n - 1, i + 2); i <= e; i++) {
+    const d = Math.abs(Math.min(N - 1, Math.floor((i + 0.5) * N / n)) + 0.5 - c);
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
 function render(s, o, K) {
   base.fill(0);
-  paintRig(fillBase, o.species, o.sex, o.look, K);
   const sh = o.shrink, ws = sh === 1 ? W : Math.max(1, Math.round(W * sh)), hs = sh === 1 ? H : Math.max(1, Math.round(H * sh));
+  const own = sh < 1 && hasSmall(o.species);                               // gallina y ratón: dibujo propio a su medida
+  eyes.length = 0;
+  if (own) { CW = ws; CH = hs; paintSmall(fillSmall, o.species, o.sex, o.look, K, ws, hs); }
+  else { small = sh < 1; paintRig(fillBase, o.species, o.sex, o.look, K); small = false; }
   const ow = ws + 2, oh = hs + 2;
   if (s.out?.width !== ow || s.out?.height !== oh) {
     s.out = document.createElement('canvas'); s.out.width = ow; s.out.height = oh;
@@ -320,12 +361,19 @@ function render(s, o, K) {
   }
   const px = s.px, mask = s.mask, ink = inks(o.ink);
   px.fill(0); mask.fill(0);
+  const same = sh === 1 || own;
   for (let j = 0; j < hs; j++) {                                           // la figura (achicada al vecino más cercano), corrida 1 px
-    const sy = sh === 1 ? j : Math.min(H - 1, Math.floor((j + 0.5) * H / hs)), row = (j + 1) * ow + 1;
+    const sy = same ? j : Math.min(H - 1, Math.floor((j + 0.5) * H / hs)), row = (j + 1) * ow + 1;
     for (let i = 0; i < ws; i++) {
-      const v = base[sy * W + (sh === 1 ? i : Math.min(W - 1, Math.floor((i + 0.5) * W / ws)))];
+      const v = base[sy * W + (same ? i : Math.min(W - 1, Math.floor((i + 0.5) * W / ws)))];
       if (v) { px[row + i] = v; mask[row + i] = 1; }
     }
+  }
+  if (eyes.length) {                                                       // el ojo: un píxel, el que tomaría el centro del ojo al achicar
+    let cx = 0, cy = 0, a = 0, col = 0;
+    for (let k = 0; k < eyes.length; k += 4) { cx += eyes[k] * eyes[k + 3]; cy += eyes[k + 1] * eyes[k + 3]; a += eyes[k + 3]; col = eyes[k + 2]; }
+    const k = (near(cy / a, hs, H) + 1) * ow + near(cx / a, ws, W) + 1;
+    px[k] = col; mask[k] = 1;
   }
   for (let j = 0; j < oh; j++) for (let i = 0; i < ow; i++) {               // el borde alrededor
     const k = j * ow + i;

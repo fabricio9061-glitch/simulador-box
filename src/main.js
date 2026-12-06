@@ -27,7 +27,7 @@ import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCo
 import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
 import { foodIn } from './ai/jobs/villager-jobs.js';
-import { lakeSystem, lakeAt, lakeState, fishCap } from './world/lakes.js';
+import { lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
 import { planPens } from './world/ranch.js';
 import { drawLakebeds } from './render/lakes.js';
@@ -114,10 +114,17 @@ function regenerate() {
   showStats(); fitView();
 }
 // Manadas de vacas en praderas y sabanas; pocas manadas de lobos en bosques y colinas.
+// Cada manada empieza donde puede llegar caminando a agua dulce (no en una isla sin agua).
 function populate() {
+  const wet = wateredLand(grid);
+  const spot = biomes => {
+    let c = null;
+    for (let k = 0; k < 12; k++) { c = grid.randomTile(rng, biomes) ?? grid.randomTile(rng); if (!c || !wet || wet[c[1] * grid.w + c[0]]) break; }
+    return c;
+  };
   const herd = (id, n, biomes, groups) => {
     for (let k = 0; k < groups; k++) {
-      const c = grid.randomTile(rng, biomes) ?? grid.randomTile(rng);
+      const c = spot(biomes);
       if (!c) return;
       for (let i = 0; i < n; i++) {
         let t = grid.nearbyTile(rng, c[0], c[1], 3) ?? c;
@@ -820,7 +827,7 @@ function showInfo(sx, sy) {
     if (lk) {                                                       // lagos: nombre, tipo de agua y nivel
       const st = lakeState(lk), dry = !grid.lakeWet[i];
       $('info').innerHTML = lk.sea ? `<strong>Mar</strong>Agua salada · No potable` :
-        `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable · ${lk.fish > 0 ? `${Math.floor(lk.fish)} peces` : 'sin peces'}`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}`;
+        `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable · ${lk.fish > 0 ? `${Math.floor(lk.fish)} peces` : 'sin peces'}`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}${lk.level < 30 ? ' · lo alimentan vertientes: no se seca del todo' : ''}`;
     } else
     $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${cave}${bees}${volcText}${farm}${build}${pen}`;
     flashInfo();
@@ -1316,7 +1323,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 123;
+export const VERSION = 124;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

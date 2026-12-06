@@ -13,10 +13,14 @@ const cache = new Map();
 
 // Rectángulo con esquinas redondeadas (un píxel menos en cada esquina).
 function blob(R, x, y, w, h, col) { R(x + 1, y, w - 2, h, col); R(x, y + 1, w, h - 2, col); }
+// El ojo va marcado (EYE, SHUT, GLINT) para que el dibujo achicado lo ponga aparte: al achicar se toma un píxel de cada dos o
+// tres y, según cómo se movía la cabeza, a veces caía en el brillo blanco o en la piel y el ojo cambiaba de negro a blanco o
+// desaparecía. Achicado queda siempre un píxel oscuro (sin brillo) en el centro del ojo.
+export const EYE = 1, SHUT = 2, GLINT = 3;
 function eye(R, P, x, y, closed, dead) {
-  if (dead) { R(x, y, 1, 1, P.x); R(x + 1, y + 1, 1, 1, P.x); R(x + 1, y, 1, 1, P.x); R(x, y + 1, 1, 1, P.x); return; }
-  if (closed) { R(x, y + 1, 2, 1, P.e); return; }
-  R(x, y, 2, 2, P.E); R(x, y, 1, 1, '#ffffff');
+  if (dead) { R(x, y, 1, 1, P.x, EYE); R(x + 1, y + 1, 1, 1, P.x, EYE); R(x + 1, y, 1, 1, P.x, EYE); R(x, y + 1, 1, 1, P.x, EYE); return; }
+  if (closed) { R(x, y + 1, 2, 1, P.e, SHUT); return; }
+  R(x, y, 2, 2, P.E, EYE); R(x, y, 1, 1, '#ffffff', GLINT);
 }
 
 // Una pata con rodilla, de la cadera (fila top, que sube y baja con el lomo) al pie (fila 22, o más arriba si está en el aire).
@@ -38,11 +42,11 @@ function leg(R, x, wd, top, by, dx, lift, col, hoof, bend) {
 // la cabeza se movió, chain cola articulada (segmentos con ángulo propio que les da la física de rig.js).
 function kit(R, P, K, pivot) {
   const by = K.by, hx = K.hx, hy = K.hy + by, hs = K.hs, moved = hx || K.hy || hs;
-  const B = by ? (x, y, w, h, c) => R(x, y + by, w, h, c) : R;
-  const H = hs ? (x, y, w, h, c) => { for (let i = 0; i < w; i++) R(x + i + hx, y + hy + Math.round(hs * Math.max(0, x + i - pivot)), 1, h, c); }
-    : (x, y, w, h, c) => R(x + hx, y + hy, w, h, c);
-  const E = (x, y, w, h, c) => H(x + K.ex, y + K.ey, w, h, c);
-  const T = (x, y, w, h, c) => R(x + K.tdx, y + by + K.tdy, w, h, c);
+  const B = by ? (x, y, w, h, c, k) => R(x, y + by, w, h, c, k) : R;            // k: marca del ojo (se pasa de largo)
+  const H = hs ? (x, y, w, h, c, k) => { for (let i = 0; i < w; i++) R(x + i + hx, y + hy + Math.round(hs * Math.max(0, x + i - pivot)), 1, h, c, k); }
+    : (x, y, w, h, c, k) => R(x + hx, y + hy, w, h, c, k);
+  const E = (x, y, w, h, c, k) => H(x + K.ex, y + K.ey, w, h, c, k);
+  const T = (x, y, w, h, c, k) => R(x + K.tdx, y + by + K.tdy, w, h, c, k);
   const legs = (list, top, hoof = P.K, far = P.f, near = P.w) => {
     if (!K.legs) {                                                       // cuadro fijo: paso A o B
       const sw = K.pose === 'stepA' ? 1 : K.pose === 'stepB' ? -1 : 0;
