@@ -18,7 +18,7 @@ import { hash } from '../core/rng.js';
 import { treeJitter, bugToPeck, antEaten } from './insects.js';
 import { fed, hungry } from './vitals.js';
 import { treeAt } from './trees.js';
-import { nearestWater } from './lakes.js';
+import { nearestWater, drinkableNear } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText } from './swallows.js';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, newFrog, newShark, freeHome, raptor } from './critter-life.js';
@@ -745,7 +745,7 @@ function fishJumps(grid, rng, env) {
   for (const L of grid.lakes) {
     if (L.sea) {                                                       // en el mar: peces que saltan cerca de la costa, a lo largo de toda la isla
       const c = coastOf(grid, L).tiles;
-      for (let n = c.length * 0.0005 * mul; n > 0; n--) if (rng() < n) {
+      for (let n = c.length * 0.0005 * mul * (grid.critterState?.seaFish ?? 0.85) / 0.85; n > 0; n--) if (rng() < n) {
         const i = c[Math.floor(rng() * c.length)], [x, y] = pointIn(grid, i, rng), dir = rng() < 0.5 ? -1 : 1;
         grid.critters.push({ k: 'fish', L: L.id, x, y, z: 0, p: 0, dir, face: dir, sea: true }); addRing(grid, x, y);
       }
@@ -1105,8 +1105,13 @@ function eaglePrey(grid, env, e) {
     if (d < bd) { bd = d; best = p; }
   }
   if (!best && hungry) {                                                // si no, baja a pescar a un lago o al mar
-    const wt = nearestWater(grid, Math.floor(e.x), Math.floor(e.y), 30);
-    if (wt) best = { id: 'fish', x: wt[0] + 0.5, y: wt[1] + 0.5 };
+    const wt = nearestWater(grid, Math.floor(e.x), Math.floor(e.y), 30), L = wt && drinkableNear(grid, wt[0], wt[1]);
+    if (L && L.fish >= 2) best = { id: 'fish', x: wt[0] + 0.5, y: wt[1] + 0.5, L: L.id };   // solo si al lago le quedan peces
+    else if ((grid.critterState?.seaFish ?? 0) > 0.15) {                // si no, al mar, cerca de la costa
+      const c = coastOf(grid, grid.lakes.find(l => l.sea) ?? {}).tiles ?? [];
+      let bd2 = 30 * 30;
+      for (let n = 0; n < 40 && c.length; n++) { const i = c[Math.floor(hash(n, env.tick, 91) * c.length)], x = i % grid.w, y = (i / grid.w) | 0, d = (x - e.x) ** 2 + (y - e.y) ** 2; if (d < bd2) { bd2 = d; best = { id: 'fish', x: x + 0.5, y: y + 0.5, sea: true }; } }
+    }
   }
   return best;
 }
@@ -1142,7 +1147,11 @@ function eagleStep(grid, rng, o, tick, env) {
       if (p && rng() < odds) {
         o.fed++; o.ate = p.id; o.s = 'eat'; o.t = 80 + Math.floor(rng() * 60); fed(o, 0.6); feedYoung(grid, o, 0.5);
         if (p.c) { p.c.gone = true; burst(o.x, o.y, 'feather'); }
-        else if (p.id === 'fish') burst(o.x, o.y, 'splash');
+        else if (p.id === 'fish') {                                    // un pez menos en el lago (o en el mar)
+          burst(o.x, o.y, 'splash');
+          const L = p.L != null ? grid.lakes?.[p.L] : null, cs = grid.critterState;
+          if (L && !L.sea) L.fish = Math.max(0, L.fish - 1); else if (cs) cs.seaFish = Math.max(0, (cs.seaFish ?? 0.85) - 0.0015);
+        }
         else { const h = w.get(p.q, 'Health'); h.hp = 0; h.cause = 'águila'; o.meal = p.q; }
         say(grid, 'eagle', tick, 900, o.x, o.y - 1.2, `¡El águila cazó ${EAGLE_ATE[p.id]}!`, '#ffe0a0');
       } else { o.s = 'climb'; if (p?.c) { p.c.s = 'fly'; } }                // se le escapó

@@ -13,7 +13,7 @@ let cacheKey = '';
 const MAX = 220;
 
 // Agua por profundidad (bajas → profundas), en bandas tramadas de 2 píxeles.
-const WATER = [[86, 178, 222], [62, 146, 208], [44, 112, 182], [32, 84, 150], [26, 62, 118]];
+const WATER = [[86, 178, 222], [62, 146, 208], [48, 120, 190], [38, 98, 166], [28, 70, 134]];
 const MUD = [158, 126, 88], MUD_WET = [112, 88, 62], MUD_CRACK = [116, 90, 60];
 const FOAM = [236, 246, 252], SURF = [150, 214, 236], WET = [196, 176, 116];
 

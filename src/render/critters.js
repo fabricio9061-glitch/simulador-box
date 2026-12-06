@@ -172,29 +172,48 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
 
 // Peces bajo el agua: sombras que nadan en círculos lentos (en los lagos, según cuántos peces queden; en el mar, cardúmenes
 // de tres o cuatro en las aguas bajas). De vez en cuando uno se ladea y brilla con el sol.
+// Los peces que nadan bajo el agua de una casilla en este momento (siempre los mismos: salen de la casilla y la hora).
+function schoolAt(grid, tx, ty, timeMs) {
+  const W = grid.w, i = ty * W + tx, bio = grid.map.bio;
+  if (!grid.lakeWet[i]) return [];
+  const L = grid.lakes[grid.lakeId[i]];
+  if (!L) return [];
+  const h = hash(tx, ty, 61);
+  let n = 0;
+  const sf = grid.critterState?.seaFish ?? 0.85;                          // en el mar: tantos cardúmenes como peces queden
+  if (L.sea) n = (bio[i] === B.shallow ? h < 0.07 * sf : bio[i] === B.ocean && h < 0.03 * sf) ? 2 + Math.floor(hash(tx, ty, 62) * (1 + 2 * sf)) : 0;
+  else n = grid.lakeRank[i] >= 2 && L.level >= 15 && h < 0.2 * Math.min(1, (L.fish ?? 0) / Math.max(1, L.fishMax)) ? 1 : 0;
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const h2 = hash(tx + k * 7, ty, 63), dir = h2 < 0.5 ? 1 : -1, sp = (0.00022 + h2 * 0.00018) * dir;
+    const ang = timeMs * sp + h * 60 - k * 0.5, rx = 0.55 + k * 0.08, ry = 0.3 + k * 0.05;
+    const fx = tx + 0.5 + Math.cos(ang) * rx, fy = ty + 0.5 + Math.sin(ang) * ry;
+    if (!grid.lakeWet[Math.floor(fy) * W + Math.floor(fx)]) continue;  // se metió bajo la orilla: no se ve
+    out.push({ x: fx, y: fy, hx: -Math.sin(ang) * rx * dir, h, k, L, sea: !!L.sea, tx, ty, n });
+  }
+  return out;
+}
+// El pez que nada más cerca de donde se tocó (para abrir su ficha).
+export function swimFishNear(grid, wx, wy, r, timeMs) {
+  if (!grid.lakes || !grid.lakeWet) return null;
+  let best = null, bd = r;
+  for (let ty = Math.floor(wy - r - 1); ty <= Math.ceil(wy + r + 1); ty++) for (let tx = Math.floor(wx - r - 1); tx <= Math.ceil(wx + r + 1); tx++) {
+    if (tx < 0 || ty < 0 || tx >= grid.w || ty >= grid.h) continue;
+    for (const f of schoolAt(grid, tx, ty, timeMs)) { const d = Math.hypot(f.x - wx, f.y - wy); if (d < bd) { bd = d; best = f; } }
+  }
+  return best && { ...best, d: bd };
+}
+
 function drawSchools(ctx, grid, cam, t, vw, vh, timeMs, dark) {
   if (!grid.lakes || !grid.lakeWet) return;
-  const W = grid.w, bio = grid.map.bio, u = t / 16;
+  const W = grid.w, u = t / 16;
   const x0 = Math.max(0, Math.floor(-cam.x / t) - 1), x1 = Math.min(W - 1, Math.ceil((vw - cam.x) / t) + 1);
   const y0 = Math.max(0, Math.floor(-cam.y / t) - 1), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 1);
   if ((x1 - x0) * (y1 - y0) > 9000) return;
   const a = 0.34 * (1 - (dark ?? 0) * 0.7);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    const i = ty * W + tx;
-    if (!grid.lakeWet[i]) continue;
-    const L = grid.lakes[grid.lakeId[i]];
-    if (!L) continue;
-    const h = hash(tx, ty, 61);
-    let n = 0;
-    if (L.sea) n = (bio[i] === B.shallow ? h < 0.06 : bio[i] === B.ocean && h < 0.025) ? 3 + Math.floor(hash(tx, ty, 62) * 2) : 0;
-    else n = grid.lakeRank[i] >= 2 && L.level >= 15 && h < 0.2 * Math.min(1, (L.fish ?? 0) / Math.max(1, L.fishMax)) ? 1 : 0;
-    for (let k = 0; k < n; k++) {
-      const h2 = hash(tx + k * 7, ty, 63), dir = h2 < 0.5 ? 1 : -1, sp = (0.00022 + h2 * 0.00018) * dir;
-      const ang = timeMs * sp + h * 60 - k * 0.5, rx = 0.55 + k * 0.08, ry = 0.3 + k * 0.05;
-      const fx = tx + 0.5 + Math.cos(ang) * rx, fy = ty + 0.5 + Math.sin(ang) * ry;
-      const j = Math.floor(fy) * W + Math.floor(fx);
-      if (!grid.lakeWet[j]) continue;                                 // se metió bajo la orilla: no se ve
-      const hx = -Math.sin(ang) * rx * dir, hy = Math.cos(ang) * ry * dir, len = (L.sea ? 4.6 : 6) * u;
+    if (!grid.lakeWet[ty * W + tx]) continue;
+    for (const { x: fx, y: fy, hx, h, k, L } of schoolAt(grid, tx, ty, timeMs)) {
       const P = Math.max(1, t / 32), f = hx >= 0 ? 1 : -1, sx = Math.round((cam.x + fx * t) / P) * P, sy = Math.round((cam.y + fy * t) / P) * P;
       const big = L.sea ? 0 : 1, wagP = Math.sin(timeMs / 140 + h * 30 + k) > 0 ? 1 : 0;
       const body = L.sea ? `rgba(160,205,215,${a * 1.6})` : `rgba(150,185,150,${a * 1.6})`, back = `rgba(20,45,60,${a * 1.5})`;
