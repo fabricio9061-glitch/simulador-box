@@ -1,4 +1,6 @@
 import { drawCave } from './caves.js';
+import { drawRoadsHD } from './roads.js';
+import { drawWallPiece, GROUND } from './walls.js';
 import { drawFarmGround, cropItems, drawCrop } from './farms.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { wellFrame } from './well.js';
@@ -46,7 +48,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   ctx.imageSmoothingEnabled = false;
   const vw = ctx.canvas.width, vh = ctx.canvas.height;
   if (grid?.terr) drawTerritory(ctx, grid, cam, vw, vh);
-  if (grid?.road) drawRoads(ctx, grid, cam, vw, vh);
+  if (grid?.road) { if (cam.z >= HD_Z * 0.8) drawRoadsHD(ctx, grid, cam, vw, vh); else drawRoads(ctx, grid, cam, vw, vh); }
   if (grid?.farmList) drawFarmGround(ctx, grid, cam, vw, vh, cam.z >= HD_Z, timeMs);
   for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'plaza') drawPlaza(ctx, cam, w.get(e, 'Position'), e === selected, vw, vh);   // plazas: empedrado al ras del suelo
   if (grid?.built) drawBuilds(ctx, grid, cam, vw, vh);
@@ -72,14 +74,14 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     ctx.drawImage(eggSprite(cracked), Math.round(sx - 3.5 * S), Math.round(sy - 3 * S), Math.ceil(7 * S), Math.ceil(5 * S));
   }
   const list = [...w.query('Position', 'Species'), ...w.query('Position', 'Structure'), ...w.query('Position', 'Boat')];
-  if (grid && cam.z >= HD_Z) { treeItems(grid, cam, vw, vh, list); if (grid.farmList) cropItems(grid, cam, vw, vh, list); }   // de cerca, árboles y trigo se ordenan con todo lo demás
+  if (grid && cam.z >= HD_Z) { treeItems(grid, cam, vw, vh, list); wallItems(grid, cam, vw, vh, list); if (grid.farmList) cropItems(grid, cam, vw, vh, list); }   // de cerca, árboles y trigo se ordenan con todo lo demás
   const denSleepers = new Map();                                              // osos adentro de cada cueva (no se dibujan)
   for (const e of w.query('Brain')) { const b = w.get(e, 'Brain'); if (b.inDen && b.den != null) denSleepers.set(b.den, (denSleepers.get(b.den) ?? 0) + 1); }
   (grid?.caves ?? []).forEach((c, k) => list.push({ cave: k, x: c.x, y: c.y + 0.95 }));              // de cerca, los árboles se ordenan con todo lo demás
   const yOf = e => (typeof e === 'object' ? e.y : w.get(e, 'Position').y);
   list.sort((a, b) => yOf(a) - yOf(b));                                       // los de abajo tapan a los de arriba
   for (const e of list) {
-    if (typeof e === 'object') { if (e.cave != null) drawCave(ctx, cam, grid, e, denSleepers.get(e.cave) ?? 0, timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs, outlined, INK); else drawTree(ctx, cam, e, timeMs); continue; }
+    if (typeof e === 'object') { if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t); continue; } if (e.cave != null) drawCave(ctx, cam, grid, e, denSleepers.get(e.cave) ?? 0, timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs, outlined, INK); else drawTree(ctx, cam, e, timeMs); continue; }
     if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la cueva
     const p = w.get(e, 'Position'), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); continue; }
@@ -316,6 +318,16 @@ function eggSprite(cracked) {
   return c;
 }
 // Árboles visibles (más una franja, porque son altos), tocones y brotes, como elementos a ordenar por altura.
+// De cerca, cercas, puertas, empalizadas y murallas terminadas se ordenan con todo lo demás.
+function wallItems(grid, cam, vw, vh, list) {
+  const t = TILE * cam.z;
+  const x0 = Math.max(0, Math.floor(-cam.x / t) - 1), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
+  const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 1), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 3);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    const i = ty * grid.w + tx, k = grid.built[i];
+    if (!grid.plan[i] && GROUND[k]) list.push({ wall: i, kind: k, x: tx, y: ty + GROUND[k] / 16 });
+  }
+}
 function treeItems(grid, cam, vw, vh, list) {
   const t = TILE * cam.z, now = grid.tickNow ?? 0, hives = new Map((grid.hives ?? []).map(h => [h.y * grid.w + h.x, h]));
   const x0 = Math.max(0, Math.floor(-cam.x / t) - 2), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
@@ -554,6 +566,12 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
     if (!kind || (!plan && kind === 14)) continue;                           // el empedrado de la plaza ya se dibujó
     const at = (dx, dy) => { const j = i + dy * grid.w + dx; return grid.inside(tx + dx, ty + dy) && (WALLISH(grid.built[j]) || WALLISH(grid.plan[j])); };
     const x = cam.x + tx * t, y = cam.y + ty * t;
+    if (GROUND[kind] && cam.z >= HD_Z * 0.8) {                  // de cerca: el arte nuevo (las terminadas se ordenan con los demás)
+      if (!plan && cam.z >= HD_Z) continue;
+      ctx.globalAlpha = plan ? 0.45 : 1; drawWallPiece(ctx, grid, i, kind, x, y, t); ctx.globalAlpha = 1;
+      if (plan) { ctx.strokeStyle = 'rgba(242,201,76,0.8)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.strokeRect(x + 0.5, y + 0.5, t - 1, t - 1); ctx.setLineDash([]); }
+      continue;
+    }
     ctx.globalAlpha = plan ? 0.45 : 1;
     if (kind === 10) {                                        // plano de camino de piedra: adoquines transparentes y borde punteado
       ctx.fillStyle = grid.planHave[i] ? '#a9a092' : '#77706a'; ctx.fillRect(x + u * 0.5, y + u * 0.5, t - u, t - u);
