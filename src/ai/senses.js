@@ -58,7 +58,7 @@ const scarce = (w, o, tick) => {
 };
 export const preyNear = (w, e, r, tick) => {
   const starving = (w.get(e, 'Needs')?.hunger ?? 1) < 0.15;
-  return nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o) && !w.get(o, 'Livestock')?.penned
+  return nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o) && !w.get(o, 'Livestock')?.penned && !w.get(o, 'Brain')?.inDen
     && (starving || (!guarded(w, o) && !scarce(w, o, tick))));
 };
 export const tileOf = p => [Math.floor(p.x), Math.floor(p.y)];

@@ -1,0 +1,43 @@
+// Madrigueras de conejos: un montículo de tierra con la boca de un túnel. Los conejos cavan una cuando no tienen
+// ninguna cerca, duermen adentro y, si los persigue un zorro, un lobo o una serpiente, corren a meterse ahí;
+// adentro nadie los alcanza. Se guardan con la partida (grid.burrows).
+import { B } from './biomes.js';
+
+const NAMES = ['del Trébol', 'del Sauce', 'de la Loma', 'del Claro', 'de las Piedras', 'del Pasto Alto', 'Vieja', 'Escondida', 'del Arroyo', 'de la Zarza', 'Honda', 'del Roble'];
+const GOOD = new Set([B.meadow, B.savanna, B.hills, B.forest]);
+
+export const burrowList = grid => (grid.burrows ??= []);
+// La madriguera más cercana a (x, y) dentro de r casillas: índice o -1.
+export function nearestBurrow(grid, x, y, r = 12) {
+  let best = -1, bd = r;
+  burrowList(grid).forEach((b, k) => { const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = k; } });
+  return best;
+}
+// ¿Se puede cavar acá? Tierra blanda con pasto, sin obras, campos, caminos ni otra madriguera al lado.
+export function canDig(grid, x, y) {
+  if (!grid.inside(x, y) || !grid.passable(x, y)) return false;
+  const i = y * grid.w + x;
+  if (!GOOD.has(grid.map.bio[i]) || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i]) return false;
+  return nearestBurrow(grid, x, y, 5) < 0 && !(grid.anthills ?? []).some(a => Math.hypot(a.x - x, a.y - y) < 2);
+}
+export function digBurrow(grid, x, y, tick = 0) {
+  if (!canDig(grid, x, y)) return -1;
+  const l = burrowList(grid);
+  l.push({ x, y, name: NAMES[l.length % NAMES.length] + (l.length >= NAMES.length ? ` ${Math.floor(l.length / NAMES.length) + 1}` : ''), dug: tick });
+  return l.length - 1;
+}
+// Se derrumba si construyen encima, la tapa el agua o la cubre un campo.
+export function burrowSystem(grid, tick) {
+  if (tick % 200) return;
+  const l = grid.burrows;
+  if (!l?.length) return;
+  for (let k = l.length - 1; k >= 0; k--) {
+    const b = l[k], i = b.y * grid.w + b.x;
+    if (!grid.passable(b.x, b.y) || grid.built[i] || grid.farm?.[i] || grid.road?.[i]) l.splice(k, 1);
+  }
+}
+export function burrowAt(grid, x, y, r = 0.8) {
+  let best = null, bd = r;
+  for (const b of grid.burrows ?? []) { const d = Math.hypot(b.x + 0.5 - x, b.y + 0.6 - y); if (d < bd) { bd = d; best = b; } }
+  return best;
+}

@@ -101,10 +101,33 @@ export function drawAnthills(ctx, grid, cam, vw, vh, snowy) {
   if (!grid.anthills?.length || cam.z < 1.3) return;
   const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8;
   for (const a of grid.anthills) {
+    if (a.dead) continue;
     const sx = cam.x + a.x * t, sy = cam.y + a.y * t;
     if (sx < -t || sy < -t || sx > vw + t || sy > vh + t) continue;
     if (hd) ctx.drawImage(moundSprite(snowy > 0.5), sx, sy + 5 * S, 16 * S, 9 * S);
     else { ctx.fillStyle = snowy > 0.5 ? '#e8eef4' : '#9a7448'; ctx.fillRect(Math.round(sx + t * 0.25), Math.round(sy + t * 0.45), Math.ceil(t * 0.5), Math.ceil(t * 0.3)); }
+  }
+}
+// Madriguera de conejos: tierra removida en media luna con la boca oscura del túnel (12x7). Con nieve, blanca arriba.
+const burrowMemo = new Map();
+function burrowSprite(snow) {
+  if (burrowMemo.has(snow)) return burrowMemo.get(snow);
+  const c = canvas(12, 7), x = c.getContext('2d'), R = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+  R(3, 0, 6, 1, snow ? '#ffffff' : '#b08a5a'); R(2, 1, 8, 1, snow ? '#e8eef4' : '#9a7448'); R(1, 2, 10, 4, '#8a6a42');
+  R(0, 4, 12, 2, '#7a5a38'); R(1, 6, 10, 1, '#5e4228');
+  R(4, 2, 4, 1, '#3a2614'); R(3, 3, 6, 2, '#1e140a'); R(4, 5, 4, 1, '#2a1a10');      // la boca del túnel
+  R(0, 3, 1, 1, '#a88456'); R(11, 3, 1, 1, '#a88456'); R(2, 6, 1, 1, '#c8a878'); R(9, 6, 1, 1, '#c8a878');   // tierra que sacaron
+  burrowMemo.set(snow, c);
+  return c;
+}
+export function drawBurrows(ctx, grid, cam, vw, vh, snowy) {
+  if (!grid.burrows?.length || cam.z < 1.3) return;
+  const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8;
+  for (const b of grid.burrows) {
+    const sx = cam.x + b.x * t, sy = cam.y + b.y * t;
+    if (sx < -t || sy < -t || sx > vw + t || sy > vh + t) continue;
+    if (hd) ctx.drawImage(burrowSprite(snowy > 0.5), sx + 2 * S, sy + 7 * S, 12 * S, 7 * S);
+    else { ctx.fillStyle = '#3a2614'; ctx.fillRect(Math.round(sx + t * 0.35), Math.round(sy + t * 0.55), Math.ceil(t * 0.3), Math.ceil(t * 0.2)); }
   }
 }
 const CRUMB = { carcass: '#c04a3a', berries: '#e0405a', nectar: '#f6dc80', seeds: '#e0c890' };

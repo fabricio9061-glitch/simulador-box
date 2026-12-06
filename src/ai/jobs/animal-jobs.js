@@ -1,5 +1,6 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
+import { nearestBurrow, digBurrow } from '../../world/burrows.js';
 import { findPath } from '../pathfinding.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear } from '../senses.js';
@@ -14,7 +15,7 @@ import { nearestCave } from '../../world/caves.js';
 import { waterFor } from '../utility.js';
 import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
-import { FARM } from '../../world/farm.js';
+import { FARM, nibbleCrop } from '../../world/farm.js';
 import { bugToPeck } from '../../world/insects.js';
 import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNear } from '../../world/animal-life.js';
 
@@ -84,6 +85,7 @@ export const JOBS = {
       if (n.energy < 0.1 || !sp.shelter) return;                          // rendido: se echa donde está
       const [x, y] = tileOf(w.get(e, 'Position'));
       if (sp.den && goToDen(ctx, e, job, x, y)) return;                   // osos: a dormir a su cueva
+      if (sp.burrow && goToBurrow(ctx, e, job, x, y, true)) return;      // conejos: a su madriguera (si no hay, cavan una)
       const good = i => sp.shelter === 'tree' ? grid.tree[i] : sp.shelter === 'bush' ? grid.bush[i] || grid.tree[i] : grid.map.bio[i] === B.forest || grid.tree[i];
       let best = null, bd = 7;
       for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
@@ -98,12 +100,12 @@ export const JOBS = {
       const { w } = ctx, brain = w.get(e, 'Brain'), n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
       job.t++;
       if (job.going && !arrived(ctx, e) && job.t < (job.den != null ? 1500 : 240)) return 'RUNNING';
-      if (!brain.asleep) { brain.asleep = true; job.label = sp.deep && n.hunger > 0.75 ? 'Durmiendo profundo (bien comido)' : 'Durmiendo una siesta'; enterDen(ctx, e, job); }
+      if (!brain.asleep) { brain.asleep = true; job.label = sp.deep && n.hunger > 0.75 ? 'Durmiendo profundo (bien comido)' : 'Durmiendo una siesta'; enterDen(ctx, e, job); enterBurrow(ctx, e, job); }
       if (job.wakeAt != null) return ctx.tick >= job.wakeAt ? 'DONE' : 'RUNNING';
       if (threatNear(w, e)) { job.wakeAt = ctx.tick + (sp.deep ? 30 : 18); job.label = 'Despertando sobresaltado'; return 'RUNNING'; }   // tarda en levantarse
       return n.energy >= 0.98 ? 'DONE' : 'RUNNING';
     },
-    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.inDen = false; },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.inDen = false; b.burrow = null; },
   },
 
   // Beber: ir a la orilla con agua más cercana (aunque quede lejos: así se mueven las manadas cuando un lago se seca).
@@ -210,6 +212,13 @@ export const JOBS = {
       const p = ctx.w.get(e, 'Position'), q = ctx.w.get(t.e, 'Position');
       if (ctx.w.has(e, 'Person')) warn(ctx, e, t.e, q, false);       // el aldeano grita y la aldea recuerda el lugar
       const d = Math.hypot(p.x - q.x, p.y - q.y) || 1, ux = (p.x - q.x) / d, uy = (p.y - q.y) / d;
+      ctx.w.get(e, 'Mover').run = true;
+      if (SPECIES[ctx.w.get(e, 'Species').id].burrow) {                // el conejo corre a la madriguera si la tiene cerca (y no queda del lado del zorro)
+        const k = nearestBurrow(ctx.grid, p.x, p.y, 9), bw = ctx.grid.burrows?.[k];
+        if (bw && Math.hypot(bw.x - q.x, bw.y - q.y) > Math.hypot(bw.x - p.x, bw.y - p.y) * 0.8 && goTo(ctx, e, bw.x, bw.y, { maxNodes: 400 })) {
+          job.ok = true; job.burrow = k; job.label = 'Corriendo a la madriguera'; return;
+        }
+      }
       let target = null;
       for (const ang of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {     // probar direcciones cerca de "lejos del lobo"
         const c = Math.cos(ang), s = Math.sin(ang);
@@ -219,8 +228,21 @@ export const JOBS = {
       job.ok = target && goTo(ctx, e, target[0], target[1], { maxNodes: 600 });
       ctx.w.get(e, 'Mover').run = true;
     },
-    step(ctx, e, job) { return !job.ok ? 'FAIL' : arrived(ctx, e) ? 'DONE' : 'RUNNING'; },
-    end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      if (job.burrow == null) return 'DONE';
+      const b = ctx.w.get(e, 'Brain');
+      if (job.hideUntil == null) {                                      // adentro: nadie lo alcanza; espera un rato y se asoma
+        if (!enterBurrow(ctx, e, job)) return 'DONE';
+        job.hideUntil = ctx.tick + 150 + Math.floor(rng01(ctx) * 150); ctx.w.get(e, 'Mover').run = false;
+        job.label = 'Escondido en la madriguera';
+      }
+      if (ctx.tick < job.hideUntil) return 'RUNNING';
+      b.inDen = false;
+      return threatNear(ctx.w, e) ? (job.hideUntil = ctx.tick + 120, b.inDen = true, 'RUNNING') : 'DONE';
+    },
+    end(ctx, e) { ctx.w.get(e, 'Mover').run = false; const b = ctx.w.get(e, 'Brain'); if (b.burrow != null) { b.inDen = false; b.burrow = null; } },
   },
 
   // Huir del fuego: alejarse de las llamas, mejor hacia un lugar sin nada que arda.
@@ -265,14 +287,15 @@ export const JOBS = {
         const b = bugToPeck(grid, x + 0.5, y + 0.5, 6);
         if (b) { job.bug = b; job.label = 'Picoteando bichos'; job.ok = goTo(ctx, e, Math.floor(b.x), Math.floor(b.y), { maxNodes: 300 }); if (job.ok) return; job.bug = null; }
       }
-      if (sp.seeds) {                                                   // ratón: un campo sembrado o maduro cerca
+      const pest = sp.seeds || ((sp.crops || w.get(e, 'Species').id === 'chicken') && !w.has(e, 'Livestock') && rng() < 0.6);   // ratones, conejos y gallinas sueltas
+      if (pest) {                                                       // un campo sembrado o maduro cerca
         for (let k = 0; k < 40 && !job.crop; k++) {
           const tx = x + Math.round((rng() - 0.5) * 16), ty = y + Math.round((rng() - 0.5) * 16);
           if (!grid.inside(tx, ty)) continue;
           const f = grid.farm[ty * grid.w + tx];
           if ((f === FARM.SOWN || f === FARM.RIPE) && grid.passable(tx, ty)) { best = [tx, ty]; job.crop = true; }
         }
-        if (job.crop) { job.label = 'Comiendo trigo del campo'; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); if (job.ok) return; best = null; job.crop = false; }
+        if (job.crop) { job.label = sp.seeds ? 'Comiendo trigo del campo' : w.get(e, 'Species').id === 'chicken' ? 'Picoteando el trigo del campo' : 'Comiendo los brotes del huerto'; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); if (job.ok) return; best = null; job.crop = false; }
       }
       job.label = sp.seeds ? 'Comiendo semillas del pasto' : 'Pastando';
       if (grid.grass[here] > 0.3) best = [x, y];
@@ -290,7 +313,7 @@ export const JOBS = {
       const { grid, w } = ctx, [x, y] = tileOf(w.get(e, 'Position')), i = y * grid.w + x, n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
       if (job.bug) return 'DONE';                                       // llegó a donde estaba el bicho: el picotazo lo resuelven los insectos
       if (job.crop && (grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE)) {   // el ratón roe las espigas
-        grid.growth[i] = Math.max(0, grid.growth[i] - 0.0006); n.hunger = Math.min(1, n.hunger + 0.004);
+        nibbleCrop(grid, i, sp.seeds ? 0.002 : 0.003); n.hunger = Math.min(1, n.hunger + 0.004);
         return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';
       }
       const k = sp.bite ?? 1, bite = Math.min(grid.grass[i], 0.003 * k);   // los chicos comen poco pasto y se llenan igual
@@ -314,7 +337,7 @@ export const JOBS = {
     },
     step(ctx, e, job) {
       const { w } = ctx, t = job.target;
-      if (t == null || !w.has(t, 'Position') || w.get(t, 'Livestock')?.penned) return 'FAIL';
+      if (t == null || !w.has(t, 'Position') || w.get(t, 'Livestock')?.penned || w.get(t, 'Brain')?.inDen) return 'FAIL';   // se metió en la madriguera
       const p = w.get(e, 'Position'), q = w.get(t, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
       const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), touching = Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1;
       const mover = w.get(e, 'Mover'), carcass = w.get(t, 'Carcass');
@@ -655,6 +678,30 @@ function goToDen(ctx, e, job, x, y) {
   if (!goTo(ctx, e, c.x, c.y, { maxNodes: 5000 })) return false;
   job.den = k; job.going = true; b.den = k;
   job.label = `Yendo a ${c.name}`;
+  return true;
+}
+// Madrigueras (conejos): ir a la más cercana; si no hay ninguna a mano, cavar una donde está.
+function goToBurrow(ctx, e, job, x, y, dig) {
+  const { grid } = ctx;
+  let k = nearestBurrow(grid, x, y, 14);
+  if (k < 0 && dig) {
+    k = digBurrow(grid, x, y, ctx.tick);
+    if (k >= 0) { job.burrow = k; job.label = 'Cavando una madriguera'; return true; }
+    return false;
+  }
+  if (k < 0) return false;
+  const b = grid.burrows[k];
+  if (b.x === x && b.y === y) { job.burrow = k; return true; }
+  if (!goTo(ctx, e, b.x, b.y, { maxNodes: 800 })) return false;
+  job.burrow = k; job.going = true; job.label = 'Yendo a la madriguera';
+  return true;
+}
+function enterBurrow(ctx, e, job) {
+  if (job.burrow == null) return false;
+  const { w, grid } = ctx, b = grid.burrows?.[job.burrow], [x, y] = tileOf(w.get(e, 'Position'));
+  if (!b || Math.hypot(b.x - x, b.y - y) > 1.5) return false;           // no llegó (o se derrumbó)
+  const br = w.get(e, 'Brain'); br.inDen = true; br.burrow = job.burrow;
+  if (w.get(e, 'Brain').asleep) job.label = 'Durmiendo en la madriguera';
   return true;
 }
 function enterDen(ctx, e, job) {

@@ -21,8 +21,9 @@ import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, place
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { commonsSystem, canPlaza } from './world/commons.js';
-import { drawFlowers, drawAnthills, drawHivesFar, drawBugs } from './render/insects.js';
-import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters } from './world/critters.js';
+import { drawFlowers, drawAnthills, drawBurrows, drawHivesFar, drawBugs } from './render/insects.js';
+import { burrowSystem, burrowAt } from './world/burrows.js';
+import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter } from './world/critters.js';
 import { drawCritters, drawCritterGlow } from './render/critters.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
 import { foodIn } from './ai/jobs/villager-jobs.js';
@@ -44,7 +45,7 @@ import { needsSystem } from './systems/needs.js';
 import { agingSystem } from './systems/aging.js';
 import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
-import { farmSystem, zoneFarm, FARM, expandFarms, GROW_DAYS, ROT_DAYS } from './world/farm.js';
+import { farmSystem, zoneFarm, FARM, expandFarms, GROW_DAYS, ROT_DAYS, cropHurt } from './world/farm.js';
 import { treeSystem, plantTrees } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
@@ -183,7 +184,7 @@ function bugsText() {
   const k = critterCounts(grid);
   return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel)${kept ? ` · ${kept} ${kept === 1 ? 'colmena' : 'colmenas'} en colmenares` : ''} · ${(grid.anthills ?? []).length} hormigueros · ${c.butterfly} mariposas · ${c.caterpillar} orugas · ${c.hopper} saltamontes · ${c.cricket} grillos · ${c.fly} moscas</dd>`
     + `<dt>Lagos y noche</dt><dd>${k.duck} patos${k.duckling ? ` y ${k.duckling} patitos` : ''} · ${k.frog} ranas · ${k.owl} búhos · ${k.bat} murciélagos en ${k.colonies} cuevas</dd>`
-    + `<dt>Cazadores</dt><dd>${k.eagle} águilas · ${k.shark} tiburones · ${k.swallow} golondrinas</dd>`;
+    + `<dt>Cazadores</dt><dd>${k.eagle} águilas · ${k.shark} tiburones · ${k.swallow} golondrinas · ${k.anteater} osos hormigueros · ${grid.burrows?.length ?? 0} madrigueras</dd>`;
 }
 // Contador que salta cuando sube o baja.
 function setCount(id, n) {
@@ -318,6 +319,7 @@ function simulate() {
   if (critterNews) note(critterNews);
   berrySystem(grid, tick);
   farmSystem(grid, tick);
+  burrowSystem(grid, tick);
   treeSystem(grid, tick);
   fishSystem(grid, tick);
   buildSystem(grid, tick);
@@ -440,6 +442,7 @@ function draw() {
   drawOres(ctx, grid, cam, now, vw, vh);
   drawFlowers(ctx, grid, cam, vw, vh, snowy);
   drawAnthills(ctx, grid, cam, vw, vh, snowy);
+  drawBurrows(ctx, grid, cam, vw, vh, snowy);
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground');   // hormigas, saltamontes y mariposas posadas: a ras del suelo
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground');   // patos en el agua, ranas en la orilla, peces y ondas
   if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
@@ -833,7 +836,7 @@ function buildAt(sx, sy) {
     else placePlan(grid, x, y, tool.build);
   }
 }
-// Vida → Flores, Panal, Mariposas, Saltamontes, Hormiguero, Patos y Ranas.
+// Vida → Flores, Panal, Mariposas, Saltamontes, Hormiguero, Patos, Ranas, Búho, Águila, Golondrinas y Tiburón.
 function bugTool(sx, sy, first) {
   const [tx, ty] = tileAt(sx, sy);
   if (!grid.inside(tx, ty)) return;
@@ -850,6 +853,7 @@ function bugTool(sx, sy, first) {
     return;
   }
   if (tool.bug === 'duck' || tool.bug === 'frog') { toast(releaseCritters(grid, tool.bug, tx, ty)); return; }
+  if (['owl', 'eagle', 'swallow', 'shark', 'anteater'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty)); return; }
   if (tool.bug === 'hive') {
     const h = placeHive(grid, tx, ty);
     toast(h ? `Nuevo panal: el ${h.name}. De día sus abejas salen a buscar flores` : 'Los panales cuelgan de árboles de hoja (robles, abedules, acacias): tocá cerca de uno que no tenga panal');
@@ -931,8 +935,10 @@ function thingAt(sx, sy) {
     const b = bugNear(grid, wx, wy, r); if (b) return { k: 'bug', o: b, d: Math.hypot(b.x - wx, b.y - b.z - wy) };
   }
   const near = (x, y, rr) => Math.hypot(x - wx, y - wy) < Math.max(rr, r);
-  const hv = (grid.hives ?? []).find(h => !h.dead && !h.kept && near(...hiveSeen(grid, h), 0.8));   // las del colmenar: se toca el colmenar if (hv) { const [hx, hy] = hiveSeen(grid, hv); return { k: 'hive', o: hv, d: Math.hypot(hx - wx, hy - wy) }; }
-  const ah = (grid.anthills ?? []).find(a => near(a.x + 0.5, a.y + 0.55, 0.8)); if (ah) return { k: 'anthill', o: ah, d: Math.hypot(ah.x + 0.5 - wx, ah.y + 0.55 - wy) };
+  const hv = (grid.hives ?? []).find(h => !h.dead && !h.kept && near(...hiveSeen(grid, h), 0.8));   // las del colmenar: se toca el colmenar
+  if (hv) { const [hx, hy] = hiveSeen(grid, hv); return { k: 'hive', o: hv, d: Math.hypot(hx - wx, hy - wy) }; }
+  const ah = (grid.anthills ?? []).find(a => !a.dead && near(a.x + 0.5, a.y + 0.55, 0.8)); if (ah) return { k: 'anthill', o: ah, d: Math.hypot(ah.x + 0.5 - wx, ah.y + 0.55 - wy) };
+  const bw = burrowAt(grid, wx, wy, Math.max(0.7, r)); if (bw) return { k: 'burrow', o: bw };
   const ck = (grid.caves ?? []).findIndex(c => near(c.x + 0.5, c.y + 0.2, 1.4)); if (ck >= 0) return { k: 'cave', o: grid.caves[ck], i: ck };
   const vn = nearestVolcano(grid, wx, wy, CONE_R * 0.75); if (vn) return { k: 'volcano', o: vn };
   const fx = Math.floor(wx), fy = Math.floor(wy);                   // un campo de trigo (si no hay nada más cerca)
@@ -949,8 +955,10 @@ function farmCard(i) {
   const act = st === FARM.ZONED ? 'Marcado: falta ararlo' : st === FARM.TILLED ? 'Arado: falta sembrarlo'
     : st === FARM.SOWN ? `${g < 0.1 ? 'Recién sembrado' : g < 0.3 ? 'Brotando' : g < 0.55 ? 'Matas chicas' : g < 0.8 ? 'Trigo verde' : 'Espigando'} · ${Math.round(g * 100)}% · ${mul > 0 ? `cosecha en ${days((1 - g) * GROW_DAYS / mul)}` : 'en invierno no crece'}`
     : g > ROT_DAYS * 0.6 ? `¡Se está pasando! Se pierde en ${days(ROT_DAYS - g)}` : 'Maduro: listo para cosechar';
-  return { img: iconURL('farm'), title: 'Campo de trigo', act, sub: n === 1 ? 'Una casilla' : `${n} casillas en este campo`,
-    body: `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 5 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido en primavera, con lluvia y en la pradera; en invierno se detiene. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. De noche, los ratones de campo se comen el trigo.</p>` };
+  let hurt = 0; for (const j of seen) hurt += cropHurt(grid, j);
+  const pests = hurt / Math.max(1, n) > 0.02 ? ` · comido por plagas ${Math.round(cropHurt(grid, i) * 100)}%` : '';
+  return { img: iconURL('farm'), title: 'Campo de trigo', act: act + pests, sub: n === 1 ? 'Una casilla' : `${n} casillas en este campo`,
+    body: `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 5 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido en primavera, con lluvia y en la pradera; en invierno se detiene. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla.</p>` };
 }
 // Ficha de lo tocado (o null si ya no está: el pato se fue, la mariposa murió...): nombre, qué hace y, en el detalle, qué es.
 function thingCard(t) {
@@ -964,6 +972,12 @@ function thingCard(t) {
   if (t.k === 'critter') return o.gone || !grid.critters?.includes(o) ? null : withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick));
   if (t.k === 'bug') return o.gone || !grid.bugs?.includes(o) ? null : withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick));
   if (t.k === 'hive') return o.dead || !grid.hives?.includes(o) ? null : withBars({ img: pic('hive'), title: o.name, act: hiveText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1'), body: '<p>Panal silvestre colgado de un árbol de hoja: las abejas juntan néctar de las flores y hacen miel. Los osos la roban y los aldeanos la cosechan.</p>' }, [['Abejas', o.bees / BEES_MAX, '#f2c94c'], ['Miel', o.honey / HONEY_MAX, '#e8a33a'], ['Calma', (o.angry ?? 0) > clock.tick ? 0.12 : 1, '#8fd45f']]);
+  if (t.k === 'burrow') {
+    if (!grid.burrows?.includes(o)) return null;
+    const k = grid.burrows.indexOf(o), inside = [...world.query('Brain')].filter(e => { const b = world.get(e, 'Brain'); return b.inDen && b.burrow === k; }).length;
+    return { img: pic('burrow'), title: `Madriguera ${o.name}`, act: inside ? `${inside} ${inside === 1 ? 'conejo adentro' : 'conejos adentro'}` : 'vacía ahora: los conejos andan afuera',
+      body: '<p>Un túnel que cavaron los conejos. Duermen adentro y, si los persigue un zorro, un lobo o una serpiente, corren a meterse: adentro nadie los alcanza. Se derrumba si construyen o siembran encima.</p>' };
+  }
   if (t.k === 'anthill') return !grid.anthills?.includes(o) ? null : withBars({ img: pic('anthill'), title: o.name, act: anthillText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1'), body: '<p>Las obreras hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican. En verano, si están fuertes, sale una reina alada a fundar otro hormiguero.</p>' }, [['Hormigas', o.ants / ANTS_MAX, '#c0703a'], ['Comida', o.food / 30, '#f2c94c']]);
   if (t.k === 'cave') {
     const inside = [...world.query('Brain')].filter(e => { const b = world.get(e, 'Brain'); return b.inDen && b.den === t.i; }).length, bats = caveBats(grid, t.i);
@@ -1176,7 +1190,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 94;
+export const VERSION = 95;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

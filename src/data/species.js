@@ -34,7 +34,7 @@ export const SPECIES = {
   },
   rabbit: {
     name: 'Conejo', names: { M: 'Conejo', F: 'Coneja', youngM: 'Gazapo', youngF: 'Gazapa' }, diet: 'grass', walk: 0.04, run: 0.13, scale: 0.5,
-    thirstDays: 3, hungerDays: 2, energyDays: 0.35, napAt: 0.3, alert: 0.55, shelter: 'bush', maxHp: 20, maxAgeDays: 50, adultDays: 7,
+    thirstDays: 3, hungerDays: 2, energyDays: 0.35, napAt: 0.3, alert: 0.55, shelter: 'bush', burrow: true, crops: true, maxHp: 20, maxAgeDays: 50, adultDays: 7,
     nocturnal: false, sight: 7, meat: 8,
     gestationDays: 3, restAfterBirth: 1, litter: [2, 4], twinChance: 0, crowdRadius: 10, crowdCap: 9, maxPop: 14,
     colors: ['#b59a7a', '#9a8a78', '#e8e2d6'], spot: '#6e5a48',

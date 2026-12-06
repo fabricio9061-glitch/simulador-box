@@ -12,7 +12,7 @@ import { SEASON_DAYS } from './seasons.js';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
-import { treeJitter, bugToPeck } from './insects.js';
+import { treeJitter, bugToPeck, antEaten } from './insects.js';
 import { fed, hungry } from './vitals.js';
 import { treeAt } from './trees.js';
 import { nearestWater } from './lakes.js';
@@ -159,6 +159,7 @@ export function critterSystem(w, grid, rng, tick) {
     else if (c.k === 'eagle') eagleStep(grid, rng, c, tick, env);
     else if (c.k === 'swallow') swallowStep(grid, rng, c);
     else if (c.k === 'shark') sharkStep(grid, rng, c, tick);
+    else if (c.k === 'anteater') news = anteaterStep(grid, rng, c, tick, env) ?? news;
     else if (c.k === 'ring' && ++c.t >= c.life) c.gone = true;
   }
   if (tick % 10 === 0) { reactions(w, grid, rng, list, tick, env); fishJumps(grid, rng, env); croaks(grid, rng, list, tick, env); }
@@ -171,9 +172,14 @@ export function critterSystem(w, grid, rng, tick) {
     keepEagles(grid, rng, list, cs);
     keepSwallows(grid, rng, list, env);
     keepSharks(grid, rng, list);
+    keepAnteaters(grid, rng, list, tick, cs);
     cs.init = true;
   }
   if (tick % TICKS_PER_DAY === 900) news = duckDay(grid, rng, list, env, cs) ?? news;
+  if (tick % TICKS_PER_DAY === 1100 && (grid.cropLost ?? 0) - (cs.lostSeen ?? 0) >= 2) {   // aviso de plagas en los campos, una vez por día
+    const n = grid.cropLost - (cs.lostSeen ?? 0); cs.lostSeen = grid.cropLost;
+    news = `Las plagas (ratones, conejos, gallinas sueltas, saltamontes y orugas) arruinaron ${n} casillas de trigo: hay que volver a sembrarlas`;
+  }
   if (list.some(c => c.gone)) grid.critters = list.filter(c => !c.gone);
   return news;
 }
@@ -867,6 +873,10 @@ export function critterInfo(grid, best) {
     const doing = { nest: 'en su nido, en lo alto de las rocas', soar: 'planeando en círculos, mirando el suelo', dive: '¡bajando en picada sobre una presa!', eat: 'comiendo lo que cazó', climb: 'subiendo con la presa', home: 'volviendo al nido' }[best.s] ?? 'planeando';
     return `<strong>Águila</strong>${doing}${best.fed ? ` · cazó ${best.fed} hoy` : ''} · Caza patos, conejos, ratones, serpientes y gallinas sueltas; anida en los cerros y las montañas`;
   }
+  if (best.k === 'anteater') {
+    const doing = best.s === 'dig' ? `escarbando el ${best.hill?.name ?? 'hormiguero'} y lamiendo hormigas` : best.s === 'sleep' ? 'durmiendo hecho un ovillo, tapado con la cola' : best.hill ? `yendo al ${best.hill.name}` : 'paseando con la nariz pegada al suelo';
+    return `<strong>Oso hormiguero</strong>${doing} · Come hormigas con su lengua larga y pegajosa; si se come todas, el hormiguero se muere. Duerme de noche`;
+  }
   if (best.k === 'swallow') return `<strong>Golondrina</strong>${best.ate ? `atrapó ${best.ate} bichos al vuelo` : 'volando bajo y rápido'} · Caza mariposas, moscas y saltamontes en el aire; llega en primavera y se va en otoño`;
   if (best.k === 'shark') return `<strong>Tiburón</strong>${best.s === 'hunt' ? '¡persiguiendo un pato!' : 'nadando cerca de la costa'} · Come peces y algún pato del mar cuando hay muchos; así no se llena la costa de patos`;
   if (best.k === 'fish') return best.sea ? `<strong>Pez de mar</strong>Saltó cerca de la costa · Los cardúmenes andan por las aguas bajas; a la mañana temprano y al atardecer saltan más`
@@ -875,7 +885,7 @@ export function critterInfo(grid, best) {
 }
 export const caveBats = (grid, k) => { const c = grid.caves?.[k]; return c ? colony(c, k) : 0; };
 export function critterCounts(grid) {
-  const c = { duck: 0, duckling: 0, frog: 0, owl: 0, bat: 0, colonies: 0, eagle: 0, swallow: 0, shark: 0 };
+  const c = { duck: 0, duckling: 0, frog: 0, owl: 0, bat: 0, colonies: 0, eagle: 0, swallow: 0, shark: 0, anteater: 0 };
   for (const x of grid.critters ?? []) {
     if (x.k === 'duck') x.young ? c.duckling++ : c.duck++;
     else if (x.k === 'frog') c.frog++;
@@ -884,6 +894,111 @@ export function critterCounts(grid) {
   }
   (grid.caves ?? []).forEach((cv, k) => { c.bat += colony(cv, k); c.colonies++; });
   return c;
+}
+// ---- oso hormiguero ----
+// Va caminando de hormiguero en hormiguero, escarba con las garras y lame las hormigas con la lengua larga.
+// Si se las come todas, el hormiguero se muere. De noche duerme hecho un ovillo, tapado con la cola.
+const liveHills = grid => (grid.anthills ?? []).filter(a => !a.dead);
+function newAnteater(grid, rng, x, y) {
+  return { k: 'anteater', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, tx: x, ty: y, hill: null, last: null, ate: 0 };
+}
+function keepAnteaters(grid, rng, list, tick, cs) {
+  const hills = liveHills(grid), have = list.filter(c => c.k === 'anteater' && !c.gone).length;
+  const want = hills.length >= 6 ? clamp(Math.round(hills.length / 12), 1, 2) : 0;
+  if (have >= want || tick < (cs.anteaterAt ?? 0)) return;
+  cs.anteaterAt = tick + TICKS_PER_DAY;                                // llega de a uno, como mucho uno por día
+  const a = hills[Math.floor(rng() * hills.length)];
+  for (let k = 0; k < 20; k++) {
+    const x = a.x + Math.round((rng() - 0.5) * 16), y = a.y + Math.round((rng() - 0.5) * 16);
+    if (grid.inside(x, y) && grid.passable(x, y) && !grid.built[y * grid.w + x]) { list.push(newAnteater(grid, rng, x + 0.5, y + 0.6)); return; }
+  }
+}
+function anteaterStep(grid, rng, o, tick, env) {
+  const night = env.night;
+  if (o.s === 'sleep') { if (!night && --o.t <= 0) { o.s = 'walk'; o.t = 0; } return null; }
+  if (night && o.s !== 'dig') { if (o.s !== 'sleep') { o.s = 'sleep'; o.t = 60; } return null; }
+  if (o.s === 'dig') {
+    const a = o.hill;
+    if (!a || a.dead) { o.s = 'walk'; o.hill = null; o.t = 0; return null; }
+    a.alarm = tick + 120;                                               // salen todas a defender el nido
+    if (tick % 20 === 0) {
+      fed(o, 0.05); o.ate++;
+      for (const b of grid.bugs ?? []) if (b.k === 'ant' && b.a === a && !b.gone && Math.hypot(b.x - o.x, b.y - o.y) < 1.6 && rng() < 0.5) b.gone = true;
+      if (antEaten(a, 0.6)) {
+        o.s = 'walk'; o.hill = null; o.last = a; o.t = 0;
+        return `El oso hormiguero se comió todas las hormigas del ${a.name}: el hormiguero quedó vacío`;
+      }
+      if (tick % 60 === 0) burst(a.x + 0.5, a.y + 0.6, 'dust');
+    }
+    if (--o.t <= 0 || (o.vf ?? 0) >= 0.97) { o.s = 'walk'; o.last = a; o.hill = null; o.t = 0; }
+    return null;
+  }
+  // caminando: con hambre, al hormiguero más cercano (no el último que visitó); si no, pasea despacio
+  if (!o.hill && (o.vf ?? 0.5) < 0.75) {
+    let best = null, bd = 80;
+    for (const a of liveHills(grid)) { const d = Math.hypot(a.x - o.x, a.y - o.y) + (a === o.last ? 30 : 0) + (o.skip?.has(a) ? 200 : 0); if (d < bd) { bd = d; best = a; } }
+    if (best) { o.hill = best; o.tx = best.x + 0.5 + (best.x + 0.5 > o.x ? -0.7 : 0.7); o.ty = best.y + 0.7; }
+  }
+  const v = o.hill ? 0.022 : 0.012;
+  const dd = Math.hypot(o.tx - o.x, o.ty - o.y) || 1, nx = o.x + (o.tx - o.x) / dd * 0.5, ny = o.y + (o.ty - o.y) / dd * 0.5;   // mira medio paso adelante
+  if (!grid.terrainPassable(Math.floor(nx), Math.floor(ny))) {           // agua en el camino: rodea o prueba otro hormiguero
+    if (o.hill) (o.skip ??= new Set()).add(o.hill);
+    o.hill = null; o.t = 0; o.tx = o.x; o.ty = o.y;
+  }
+  if (move(o, o.tx, o.ty, v)) {
+    if (o.hill) { o.s = 'dig'; o.t = 250 + Math.floor(rng() * 200); o.face = o.hill.x + 0.5 >= o.x ? 1 : -1; return null; }
+    if (--o.t <= 0) {
+      for (let k = 0; k < 8; k++) {
+        const x = Math.floor(o.x + (rng() - 0.5) * 10), y = Math.floor(o.y + (rng() - 0.5) * 10);
+        if (grid.inside(x, y) && grid.terrainPassable(x, y)) { o.tx = x + 0.5; o.ty = y + 0.6; break; }
+      }
+      o.t = 40 + Math.floor(rng() * 80);
+      if (rng() < 0.1) o.skip = null;                                    // con el tiempo vuelve a probar
+    }
+  }
+  return null;
+}
+
+// Herramientas: soltar un águila, un búho, golondrinas o un tiburón donde toca el jugador. Devuelve el texto del aviso.
+export function releaseHunter(grid, kind, x, y, rng = Math.random) {
+  const list = grid.critters ??= [];
+  grid.critterState ??= { init: false, year: -1, said: {}, batOut: {}, trees: 0, treesAt: -1e9, flocks: [] };
+  if (kind === 'eagle' || kind === 'owl') {
+    const taken = new Set(list.filter(c => c.k === kind && !c.gone).map(c => c.home));
+    let home = -1, bd = 7;
+    for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+      const tx = x + dx, ty = y + dy, i = ty * grid.w + tx, d = Math.hypot(dx, dy);
+      if (grid.inside(tx, ty) && d < bd && owlTree(grid, i) && !taken.has(i)) { bd = d; home = i; }
+    }
+    if (home < 0) return kind === 'eagle' ? 'El águila anida en un árbol alto: tocá cerca de árboles (mejor en cerros o montañas)' : 'El búho vive en un árbol del bosque: tocá cerca de árboles';
+    const [px, py, pz] = perchOf(grid, home);
+    if (kind === 'eagle') { list.push({ k: 'eagle', home, x: px, y: py, z: pz, s: 'nest', t: 0, face: 1, ph: rng() * 6, cx: px, cy: py, a: 0, fed: 0, day: -1 }); return 'Un águila hizo su nido: de día sale a planear y caza patos, conejos, ratones, serpientes y gallinas sueltas'; }
+    list.push({ k: 'owl', home, x: px, y: py, z: pz, s: 'roost', t: 0, face: rng() < 0.5 ? -1 : 1, lag: rng() * 0.6, hootAt: 0, ph: rng() * 6 });
+    return 'Un búho se instaló en el árbol: de día duerme y de noche caza ratones, conejos, murciélagos e insectos';
+  }
+  if (kind === 'swallow') {
+    if ((grid.season ?? 0) >= 2) return 'Las golondrinas pasan el otoño y el invierno en el sur: vuelven en primavera';
+    if (!grid.terrainPassable(x, y)) return 'Las golondrinas vuelan sobre tierra: tocá un prado o un claro';
+    for (let k = 0; k < 4; k++) list.push({ k: 'swallow', x: x + 0.5 + (rng() - 0.5) * 3, y: y + 0.5 + (rng() - 0.5) * 3, z: 1.5 + rng(), s: 'fly', t: 0, face: 1, ph: rng() * 6, tx: x + 0.5, ty: y + 0.5, tz: 1.2 });
+    return 'Llegaron golondrinas: cazan mariposas, moscas y saltamontes al vuelo. Al anochecer se van a dormir';
+  }
+  if (kind === 'anteater') {
+    if (!grid.inside(x, y) || !grid.passable(x, y)) return 'El oso hormiguero camina por tierra firme';
+    list.push(newAnteater(grid, rng, x + 0.5, y + 0.6));
+    return liveHills(grid).length ? 'Un oso hormiguero: va de hormiguero en hormiguero comiéndose las hormigas' : 'Un oso hormiguero... pero no hay hormigueros: si no encuentra hormigas, se va a morir de hambre';
+  }
+  if (kind === 'shark') {
+    const sea = grid.lakes?.find(L => L.sea);
+    if (!sea) return 'Los tiburones viven en el mar: en este mapa no hay mar';
+    const set = coastOf(grid, sea).set;
+    let at = -1;
+    for (let r = 0; r <= 3 && at < 0; r++) for (let dy = -r; dy <= r && at < 0; dy++) for (let dx = -r; dx <= r; dx++) { const i = tileI(grid, x + dx + 0.5, y + dy + 0.5); if (set.has(i)) { at = i; break; } }
+    if (at < 0) return 'El tiburón va en el mar, cerca de la costa';
+    const sx = at % grid.w + 0.5, sy = ((at / grid.w) | 0) + 0.5;
+    list.push({ k: 'shark', L: sea.id, x: sx, y: sy, z: 0, s: 'swim', t: 0, face: 1, ph: rng() * 6, tx: sx, ty: sy, hx: 1, hy: 0, fedAt: -1e9 });
+    return 'Un tiburón en la costa: come peces y algún pato del mar cuando hay muchos';
+  }
+  return '';
 }
 // Herramientas: soltar una pareja de patos en un lago, o ranas en una orilla. Devuelve el texto para el aviso.
 export function releaseCritters(grid, kind, x, y, rng = Math.random) {

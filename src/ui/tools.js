@@ -46,6 +46,11 @@ export const TOOLS = [
   { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', bug: 'anthill' },
   { id: 'duck', label: 'Patos', color: '#2f7a46', cat: 'life', bug: 'duck' },
   { id: 'frog', label: 'Ranas', color: '#5a9e3c', cat: 'life', bug: 'frog' },
+  { id: 'owl', label: 'Búho', color: '#7a5230', cat: 'life', bug: 'owl' },
+  { id: 'eagle', label: 'Águila', color: '#5a3a1e', cat: 'life', bug: 'eagle' },
+  { id: 'swallow', label: 'Golondrinas', color: '#2a6fb0', cat: 'life', bug: 'swallow' },
+  { id: 'anteater', label: 'Oso hormiguero', color: '#7e6e5c', cat: 'life', bug: 'anteater' },
+  { id: 'shark', label: 'Tiburón', color: '#5f636b', cat: 'life', bug: 'shark' },
 ];
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -86,6 +91,11 @@ const TIPS = {
   hopper: 'Saltamontes: comen pasto y saltan si alguien se acerca. Las gallinas y las ranas se los comen',
   duck: 'Patos: nadan en lagos, estanques y en el mar cerca de la costa; crían en agua dulce y en otoño migran al sur',
   frog: 'Ranas: en la orilla de lagos y estanques; cazan moscas con la lengua y croan de noche',
+  owl: 'Búho: vive en un árbol del bosque; de noche caza ratones, conejos, murciélagos e insectos',
+  eagle: 'Águila: anida en árboles altos, mejor en cerros; caza patos, conejos, ratones, serpientes y gallinas sueltas',
+  swallow: 'Golondrinas: en primavera y verano cazan mariposas, moscas y saltamontes al vuelo',
+  anteater: 'Oso hormiguero: va de hormiguero en hormiguero comiéndose las hormigas; si se las come todas, el hormiguero se muere',
+  shark: 'Tiburón: nada cerca de la costa del mar; come peces y algún pato cuando hay muchos',
   anthill: 'Hormiguero: las hormigas hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican',
 };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
