@@ -10,7 +10,7 @@ import { hearthSystem } from './world/winter.js';
 import { dangerSystem } from './world/danger.js';
 import { World } from './core/ecs.js';
 import { weatherSystem, snowCover, SEASONS, seasonIndex, growMul } from './world/seasons.js';
-import { snowLayer, drawWeather, drawNightLights, drawDangers } from './render/weather.js';
+import { snowLayer, drawWeather, drawStorm, drawNightLights, drawDangers } from './render/weather.js';
 import { drawBurnt, drawFires } from './render/fire.js';
 import { fireSystem } from './world/fire.js';
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
@@ -297,7 +297,7 @@ function simulate() {
   if (grid.lakeFlooded) { grid.lakeFlooded = false; rescueStranded(world, grid); }
   if (grid.coneDirty) { grid.coneDirty = false; clearConeOfBeings(world, grid); }   // nadie queda parado sobre el cono de un volcán   // el agua volvió: nadie queda parado adentro
   const fire = fireSystem(grid, rng, tick, world);
-  if (fire?.struck != null) note('¡Un rayo prendió fuego el bosque!');
+  if (fire?.struck != null) note('¡Un rayo de la tormenta prendió fuego el bosque seco!');
   if (fire?.hearth) note(`¡Una chispa del fogón prendió fuego ${fire.hearth.kind === 'hut' ? 'una choza' : 'un edificio'}!`);
   for (const n of fire?.news ?? []) note(n);
   const volc = volcanoSystem(grid, rng, tick, world);            // volcanes: retumbos, erupciones y lava
@@ -482,6 +482,7 @@ function draw() {
   drawFloaters(ctx, cam, now);
   drawClouds(ctx, cam, now, map.W * TILE, map.H * TILE, map.seed ?? 0, vw, vh);
   drawWeather(ctx, vw, vh, now, grid.season ?? 0, grid.weather);
+  drawStorm(ctx, grid, cam, TILE, vw, vh, now, clock.tick);
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
   drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now);
@@ -1304,7 +1305,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 114;
+export const VERSION = 115;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

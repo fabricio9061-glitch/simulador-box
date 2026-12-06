@@ -4,7 +4,7 @@ import { seasonIndex } from './seasons.js';
 import { FARM } from './farm.js';
 import { BUILD, placePlan } from './build.js';
 
-// Incendios: en verano, un día despejado, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
+// Incendios: en verano, durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
 // salta a los árboles vecinos y, al apagarse, deja un tocón y el suelo quemado. La lluvia y la nieve lo apagan
 // y los aldeanos de la aldea más cercana van a apagarlo si está a menos de 22 casillas de su centro.
 export const FIRE_LIFE = 320;                 // ticks que arde un árbol
@@ -64,15 +64,21 @@ export function ignite(grid, i, tick, kind = 'tree') {
   return true;
 }
 
-// Rayo: una vez por día, a la siesta, en verano y sin lluvia, con un 30% de probabilidad.
+// Rayos: solo durante una tormenta eléctrica (se ve venir: cielo oscuro y relámpagos). Caen sobre todo en los árboles;
+// el rayo solo prende fuego si el bosque está seco, después de varios días sin lluvia. Con el bosque húmedo, nada.
 function lightning(grid, rng, tick) {
-  if (tick % TICKS_PER_DAY !== Math.floor(TICKS_PER_DAY * 0.6) || seasonIndex(tick) !== 1 || grid.weather !== 'clear' || rng() > 0.3) return null;
+  const st = grid.storm;
+  if (!st || tick < st.from || tick >= st.until || tick % 40 || rng() > 0.3) return null;
   for (let k = 0; k < 60; k++) {
     const i = Math.floor(rng() * grid.tree.length);
     if (!grid.tree[i]) continue;
-    let trees = 0;                                           // que caiga en un bosque, no en un árbol suelto
+    grid.bolt = { i, t: null };                              // se dibuja el rayo
+    const dry = grid.dryDays ?? 0;
+    if (dry < 4 || rng() > Math.min(0.5, (dry - 3) * 0.12)) return null;   // el bosque húmedo no se prende
+    let trees = 0;                                           // que prenda en un bosque, no en un árbol suelto
     for (const [dx, dy] of N4) if (grid.tree[i + dy * grid.w + dx]) trees++;
     if (trees >= 2 && ignite(grid, i, tick)) return i;
+    return null;
   }
   return null;
 }
