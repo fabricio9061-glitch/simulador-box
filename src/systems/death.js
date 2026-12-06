@@ -11,6 +11,7 @@ export function deathSystem(w, tick, stats) {
     if (h.hp > 0) continue;
     const sp = SPECIES[w.get(e, 'Species').id], size = w.get(e, 'Genes')?.size ?? 1;
     stats.deaths[h.cause ?? 'otra'] = (stats.deaths[h.cause ?? 'otra'] ?? 0) + 1;
+    const dk = ((stats.deathsOf ??= {})[w.get(e, 'Species').id] ??= {}); dk[h.cause ?? 'otra'] = (dk[h.cause ?? 'otra'] ?? 0) + 1;   // de qué muere cada especie
     mourn(w, e, tick); friendDied(w, e);
     noteFallen(w, e, h.cause, tick);                                     // muerto por un animal: tendrá su memorial                                                    // su familia queda de duelo
     const home = w.get(e, 'Home');

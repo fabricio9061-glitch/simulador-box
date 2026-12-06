@@ -183,7 +183,7 @@ function frogDay(grid, rng, list, tick, env, cs) {
           if (w) { list.push(newFrog(near, x, y, rng() < 0.5 ? 'M' : 'F', rng, { young: true, face: w[0] >= x ? 1 : -1, vf: 0.6 })); moved++; }
         }
       }
-      if (placed || moved) news ??= `Salieron ${placed + moved} ranitas del ${L.name}${moved ? ` (${moved} se fueron saltando al ${near.name})` : ''}`;
+      if (placed || moved) news ??= `${placed + moved === 1 ? 'Salió 1 ranita' : `Salieron ${placed + moved} ranitas`} del ${L.name}${moved ? ` (${moved} se fueron saltando al ${near.name})` : ''}`;
       tad = 0;
     }
     cs.tad[L.id] = Math.max(0, tad);
@@ -403,6 +403,7 @@ export function unpackCritters(grid, data) {
   if (!data?.list) return;
   const list = data.list.map(o => ({ ...o }));
   for (const c of list) for (const k of REFS) if (typeof c[k] === 'number') c[k] = list[c[k]] ?? null;
+  for (const c of list) if (!c.sex && c.k !== 'ring' && c.k !== 'fish') c.sex = Math.random() < 0.5 ? 'M' : 'F';   // partidas viejas: todos con sexo
   grid.critters = list;
   grid.critterState = { ...newCritterState(), ...data.cs, init: true, treesAt: -1e9, said: {}, batOut: {}, flocks: [] };
 }

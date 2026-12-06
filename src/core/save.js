@@ -1,5 +1,6 @@
 import { lakeLevels, restoreLevels } from '../world/lakes.js';
 import { packCritters, unpackCritters } from '../world/critter-life.js';
+import { packBugs, unpackBugs } from '../world/insect-life.js';
 // Guardar y cargar partida: todo el estado en un objeto JSON (los arreglos numéricos van en base64).
 export const SAVE_VERSION = 1;
 
@@ -33,7 +34,7 @@ export function serialize({ params, map, grid, world, clock, stats, village }) {
     v: SAVE_VERSION, savedAt: new Date().toISOString(), params, tick: clock.tick,
     map: { W: map.W, H: map.H, seed: map.seed, elev: packArray(map.elev), moist: packArray(map.moist), volcanoes: grid.volcanoes ?? map.volcanoes ?? [] },
     grid: Object.fromEntries([...GRID_ARRAYS.filter(k => grid[k]).map(k => [k, packArray(grid[k])]), ...GRID_LISTS.map(k => [k, grid[k]])]),
-    world: { nextId: world.nextId, stores }, lakes: lakeLevels(grid), critters: packCritters(grid),   // patos, ranas, búhos... con sus parejas y crías
+    world: { nextId: world.nextId, stores }, lakes: lakeLevels(grid), critters: packCritters(grid), bugs: packBugs(grid),   // patos, ranas, búhos... con sus parejas y crías
     stats, village: village && { ...village },   // chozas, centro, líder, aprobación y noticias
   };
 }
@@ -52,6 +53,7 @@ export function deserialize(save, World) {
     grid.buildVersion = (grid.buildVersion ?? 0) + 1; grid.treeVersion = (grid.treeVersion ?? 0) + 1;
     restoreLevels(grid, save.lakes);
     if (save.critters) unpackCritters(grid, save.critters);            // partidas viejas: el mundo vuelve a arrancar con algunas
+    if (save.bugs) unpackBugs(grid, save.bugs);                        // saltamontes, mariposas, huevos y moscas
     grid.farmReserved.clear(); grid.planReserved.clear(); grid.tamers = 0;
   };
   return { params: save.params, tick: save.tick, map, world, applyGrid, stats: save.stats, village: save.village };

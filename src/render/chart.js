@@ -1,26 +1,54 @@
-// Mini gráfico de población (vacas, lobos y aldeanos) en la esquina del mapa.
-const COLORS = { cow: '#f4f1ea', wolf: '#9fb4d8', human: '#f2a65a' };
+// Gráfico de poblaciones del resumen: una línea por especie a lo largo del tiempo, con las estaciones de fondo, para
+// ver los ciclos (suben los conejos, después los zorros; bajan los conejos, después los zorros). Se elige el grupo con
+// las pestañas; tocando o arrastrando sobre el gráfico se leen las cantidades de ese momento. Se adapta al ancho.
+export const GROUPS = [
+  { id: 'prey', label: 'Presas', series: [['rabbit', 'Conejos', '#e8d8b8'], ['mouse', 'Ratones', '#a89880'], ['deer', 'Ciervos', '#c8884a'], ['cow', 'Vacas', '#f4f1ea'], ['sheep', 'Ovejas', '#d8d0f0'], ['goat', 'Cabras', '#9ad0c0'], ['boar', 'Jabalíes', '#8a6a58'], ['chicken', 'Gallinas', '#f2d060']] },
+  { id: 'hunt', label: 'Cazadores', series: [['wolf', 'Lobos', '#9fb4d8'], ['fox', 'Zorros', '#f08a3a'], ['bear', 'Osos', '#b07a50'], ['snake', 'Serpientes', '#8ac060'], ['owl', 'Búhos', '#d0b088'], ['eagle', 'Águilas', '#f0f0e0'], ['vulture', 'Buitres', '#e07a8a'], ['shark', 'Tiburones', '#6a90c0']] },
+  { id: 'birds', label: 'Aves y lago', series: [['duck', 'Patos', '#5cbf6a'], ['frog', 'Ranas', '#a8d84a'], ['swallow', 'Golondrinas', '#5a7ae0'], ['bat', 'Murciélagos', '#b08ad0'], ['anteater', 'Osos hormigueros', '#c8a070']] },
+  { id: 'bugs', label: 'Insectos', series: [['hopper', 'Saltamontes', '#9ad040'], ['cricket', 'Grillos', '#c0a040'], ['butterfly', 'Mariposas', '#f08ad0'], ['caterpillar', 'Orugas', '#70c070'], ['fly', 'Moscas', '#9098a8'], ['hives', 'Panales', '#f2b830'], ['anthills', 'Hormigueros', '#d06a40']] },
+  { id: 'town', label: 'Aldea', series: [['human', 'Aldeanos', '#f2a65a'], ['cow', 'Vacas', '#f4f1ea'], ['wolf', 'Lobos', '#9fb4d8']] },
+];
+const SEASON_BG = ['rgba(120,200,110,.10)', 'rgba(240,200,80,.10)', 'rgba(220,120,60,.10)', 'rgba(170,200,240,.12)'];
 
-export function drawChart(canvas, history) {
-  const dpr = window.devicePixelRatio || 1, W = 280, H = 80;
-  if (canvas.width !== W * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
+// state: { group, hide: Set de especies apagadas, at: índice que se está leyendo (o null) }
+export function drawChart(canvas, history, state = {}) {
+  const dpr = window.devicePixelRatio || 1, W = Math.max(200, Math.round(canvas.clientWidth || 288)), H = Math.round(canvas.clientHeight || 120);
+  if (canvas.width !== W * dpr || canvas.height !== H * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  ctx.strokeStyle = '#2a3658'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(0, H - 0.5); ctx.lineTo(W, H - 0.5); ctx.stroke();
-  if (history.length < 2) return;
-  const max = Math.max(4, ...history.map(h => Math.max(h.cow, h.wolf, h.human ?? 0)));
-  for (const key of ['cow', 'wolf', 'human']) {
-    if (history.at(-1)[key] == null) continue;
-    ctx.strokeStyle = COLORS[key]; ctx.lineWidth = 1.5; ctx.beginPath();
-    history.forEach((h, i) => {
-      const x = i / (history.length - 1) * (W - 24), y = H - 4 - h[key] / max * (H - 10);
-      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-    });
-    ctx.stroke();
-    const lastV = history.at(-1)[key];
-    ctx.fillStyle = COLORS[key]; ctx.font = '11px system-ui, sans-serif';
-    ctx.fillText(String(lastV), W - 20, H - 4 - lastV / max * (H - 10) + 4);
+  const g = GROUPS.find(x => x.id === state.group) ?? GROUPS[0], hide = state.hide ?? new Set();
+  const on = g.series.filter(([k]) => !hide.has(k) && history.some(h => h[k] != null));
+  const n = history.length, R = 26, PW = W - R, top = 6, bot = H - 14;
+  const X = i => n < 2 ? 0 : i / (n - 1) * PW;
+  // estaciones de fondo y días abajo
+  for (let i = 0; i < n; i++) {
+    const s = history[i].s; if (s == null) continue;
+    ctx.fillStyle = SEASON_BG[s]; ctx.fillRect(X(i - 0.5), top, X(i + 0.5) - X(i - 0.5) + 0.5, bot - top);
   }
+  ctx.strokeStyle = '#2a3658'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, bot + 0.5); ctx.lineTo(PW, bot + 0.5); ctx.stroke();
+  ctx.fillStyle = '#8a94b0'; ctx.font = '10px system-ui, sans-serif';
+  if (n >= 2 && history[0].d != null) { ctx.fillText(`día ${history[0].d + 1}`, 2, H - 2); const t = `día ${history.at(-1).d + 1}`; ctx.fillText(t, PW - ctx.measureText(t).width, H - 2); }
+  if (n < 2 || !on.length) { ctx.fillText(n < 2 ? 'Juntando datos…' : 'Sin datos de este grupo todavía', 8, top + 16); return; }
+  const max = Math.max(4, ...on.flatMap(([k]) => history.map(h => h[k] ?? 0)));
+  const Y = v => bot - 2 - v / max * (bot - top - 6);
+  ctx.fillText(String(max), PW + 3, top + 8); ctx.fillText('0', PW + 3, bot);
+  for (const [k, , col] of on) {
+    ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
+    let pen = false;
+    history.forEach((h, i) => { if (h[k] == null) { pen = false; return; } pen ? ctx.lineTo(X(i), Y(h[k])) : ctx.moveTo(X(i), Y(h[k])); pen = true; });
+    ctx.stroke();
+  }
+  if (state.at != null && state.at >= 0 && state.at < n) {                 // la línea de lectura
+    const x = X(state.at);
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x + 0.5, top); ctx.lineTo(x + 0.5, bot); ctx.stroke(); ctx.setLineDash([]);
+    for (const [k, , col] of on) { const v = history[state.at][k]; if (v == null) continue; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, Y(v), 2.6, 0, 6.3); ctx.fill(); }
+  }
+}
+// Qué punto del historial queda bajo el dedo.
+export function chartIndex(canvas, history, clientX) {
+  const r = canvas.getBoundingClientRect(), PW = r.width - 26;
+  if (history.length < 2) return null;
+  return Math.max(0, Math.min(history.length - 1, Math.round((clientX - r.left) / PW * (history.length - 1))));
 }
