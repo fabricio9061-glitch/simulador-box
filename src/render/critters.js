@@ -18,7 +18,7 @@ const PAL = {
   a: '#2a2030', A: '#4a3a4a',
   v: '#d0dce4', V: '#8a9aa8',
   J: '#8c7b68', j: '#b3a38c', K: '#1e1a18', M: '#ece6da', N: '#3e342c', D: '#5e5044', P: '#d8cdb8',
-  E: '#5a3a1e', d: '#7a5230', x: '#f4f1ea', X: '#e8b23a', z: '#1e2a44', Z: '#c8503a', g: '#5f6a78', I: '#8a96a4', i: '#dfe6ec',
+  E: '#5a3a1e', d: '#7a5230', x: '#f4f1ea', X: '#e8b23a', z: '#1e2a44', Z: '#c8503a', g: '#5f6a78', I: '#8a96a4', i: '#dfe6ec', 1: '#22394f', 2: '#33506b', 3: '#56738c',
 };
 // Pato macho (ánade real): cabeza verde, collar blanco, pecho castaño, cuerpo gris, espejo azul en el ala.
 const DUCK = {
@@ -256,15 +256,17 @@ function drawEagle(ctx, c, x, gy, y, S, timeMs) {
 // Tiburón: de perfil bajo el agua se ve el cuerpo (oscuro, como una sombra azulada) y arriba asoma la aleta, que corta
 // el agua con espuma; cuando ataca, nada más rápido y salpica.
 const SHARK_BODY = [
-  'g.......................',
-  'gg......gggggggggg......',
-  '.ggg.gggIIIIIIIIIIggg...',
-  '..gggIIIIIIIIIIIIIIIIgg.',
-  '..ggIIIiiiiiiiiiiiiIkIIg',
-  '.gg...iiiiiiiiiiiiiiiii.',
-  'gg.......ii.....ii......',
+  '1.............................',
+  '11............................',
+  '.111.......1111111111111......',
+  '..11111111122222222222221111..',
+  '..112222222222222222222222111.',
+  '..1133333333333333333333332k21',
+  '.11..3333333333333333333333.1.',
+  '11.......3311.....33..........',
+  '1..........11.................',
 ];
-const SHARK_FIN = ['g.....', 'gg....', '.ggg..', '.gggI.', '.ggggI', 'gggggI'];
+const SHARK_FIN = ['g......', 'gg.....', '.ggg...', '.gggI..', '..gggI.', '..ggggI', '.gggggI'];
 const rawSprite = (key, rows, face) => {
   const id = `raw:${key}:${face}`;
   let c = memo.get(id);
@@ -279,10 +281,10 @@ const rawSprite = (key, rows, face) => {
 function drawShark(ctx, c, x, y, S, timeMs) {
   const f = (c.hx ?? 1) >= 0 ? 1 : -1, hunt = c.s === 'hunt', k = c.young ? 0.6 : 1, P = S * (c.young ? 1 : 2);   // un tiburón es más largo que una persona
   const bob = Math.round(Math.sin(timeMs / 420 + c.ph) * 0.6) * P;
-  ctx.globalAlpha = 0.6;                                                 // el cuerpo, bajo el agua
-  put(ctx, rawSprite('shark-body', SHARK_BODY, f), x - f * 2 * P, y + 4 * P + bob, P);
+  ctx.globalAlpha = 0.7;                                                 // el cuerpo: la silueta oscura bajo el agua
+  put(ctx, rawSprite('shark-body', SHARK_BODY, f), x, y + 6 * P + bob, P);
   ctx.globalAlpha = 1;
-  const fx = x + f * 0.5 * P;                                            // la aleta, arriba del agua
+  const fx = x - f * 1 * P;                                            // la aleta, arriba del agua
   put(ctx, sprite('shark-fin', SHARK_FIN, f), fx, y + 0.5 * P + bob, P);
   const ph = Math.floor(timeMs / 140 + c.ph * 5) % 3;                    // espuma en la base de la aleta y la estela
   ctx.fillStyle = 'rgba(240,248,255,0.85)';
