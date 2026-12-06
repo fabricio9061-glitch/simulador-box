@@ -87,6 +87,7 @@ function troopStep(grid, rng, T, tick, env) {
     if (s > bs) { bs = s; best = i; }
   }
   if (best >= 0) { T.x = best % grid.w + 0.5; T.y = ((best / grid.w) | 0) + 0.5; }
+  else { const h = treeNear(grid, rng, T.hx, T.hy, 8); if (h >= 0) { T.x = h % grid.w + 0.5; T.y = ((h / grid.w) | 0) + 0.5; } }   // se quedó sin árboles: vuelve a su zona
 }
 
 export function monkeyStep(w, grid, rng, o, tick, env) {
@@ -108,7 +109,7 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
     const v = o.s === 'down' || o.s === 'up' ? 0.04 : 0.045;
     if (!move3(o, o.tx, o.ty, o.tz, v)) return;
     if (o.s === 'down') { o.s = 'forage'; o.t = 120 + Math.floor(rng() * 160); return; }
-    o.s = rng() < EAT_TREE[env.season] ? 'eat' : 'tree'; o.t = 100 + Math.floor(rng() * 200);
+    o.s = rng() < EAT_TREE[env.season] + ((o.vf ?? 1) < 0.4 ? 0.3 : 0) ? 'eat' : 'tree';   // con hambre buscan hasta la corteza y los brotes o.t = 100 + Math.floor(rng() * 200);
     return;
   }
   if (o.s === 'forage') {                                                // en el suelo: bayas e insectos
@@ -118,7 +119,7 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
       for (const b of grid.bugs ?? []) if (!b.gone && (b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar') && Math.abs(b.x - o.x) < 1.2 && Math.abs(b.y - o.y) < 1.2 && rng() < 0.3) { b.gone = true; fed(o, 0.06); break; }
     }
     if (--o.t <= 0 || Math.hypot(o.x - T.x, o.y - T.y) > 10) {
-      const t = treeNear(grid, rng, o.x, o.y, 3) ;
+      const t = [3, 6, 10].reduce((t, r) => t >= 0 ? t : treeNear(grid, rng, r < 6 ? o.x : T.x, r < 6 ? o.y : T.y, r), -1);
       if (t >= 0) { o.s = 'up'; [o.tx, o.ty, o.tz] = branch(grid, t, o); } else o.t = 40;
     }
     return;
@@ -126,9 +127,10 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
   // en un árbol: come o descansa; después salta a otro árbol cerca de la tropa, o baja a un arbusto con bayas
   if (o.s === 'eat' && tick % 20 === 0) fed(o, 0.03);
   if (--o.t > 0) return;
-  const bush = (env.season <= 2 && rng() < 0.35) ? bushNear(grid, o.x, o.y, 4) : -1;
+  const starving = (o.vf ?? 1) < 0.4, bush = (env.season <= 2 || starving) && rng() < (starving ? 0.8 : 0.35) ? bushNear(grid, o.x, o.y, starving ? 7 : 4) : -1;
   if (bush >= 0) { o.s = 'down'; o.tx = bush % grid.w + 0.3 + rng() * 0.4; o.ty = ((bush / grid.w) | 0) + 0.7; o.tz = 0; return; }
-  const t = treeNear(grid, rng, T.x, T.y, 3);
+  let t = treeNear(grid, rng, T.x, T.y, 3);
+  if (t < 0) { t = treeNear(grid, rng, o.x, o.y, 6); if (t >= 0) { T.x = t % grid.w + 0.5; T.y = ((t / grid.w) | 0) + 0.5; } }   // la tropa se corre a donde hay árboles
   if (t >= 0) { o.s = 'jump'; [o.tx, o.ty, o.tz] = branch(grid, t, o); } else o.t = 60;
 }
 function bushNear(grid, x, y, r) {

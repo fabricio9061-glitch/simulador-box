@@ -30,7 +30,8 @@ const BURN = { owl: 0.0015, bat: 0.004, duck: 0.0022, frog: 0.0012, eagle: 0.001
 function step(o, tick, grid) {
   const mode = MODES[o.k];
   if (!mode) return;
-  if (o.vf == null) { o.vf = 0.65 + ((o.ph ?? 0.5) % 1) * 0.3; o.ve = 0.8; o.vh = 1; o.vb = tick; }
+  if (o.vf == null) o.vf = 0.65 + ((o.ph ?? 0.5) % 1) * 0.3;
+  if (o.vh == null) { o.ve ??= 0.8; o.vh = 1; o.vb ??= tick; }               // las crías nacen con el hambre puesta pero sin lo demás
   if (o.s === 'hib') return;                       // hibernando (la rana en el barro) casi no gasta
   const [eat, rest] = mode(o), burn = BURN[o.k] ?? 0.005;
   o.vf = Math.max(0, Math.min(1, o.vf + (eat ? (o.k === 'bat' ? 0.012 : 0.03) : -burn)));

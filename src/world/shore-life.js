@@ -168,10 +168,11 @@ export function turtleStep(w, grid, rng, o, tick, env) {
       // De noche, en verano, la hembra sale a poner (no todos los años: cada dos o tres)
       if (o.sex === 'F' && env.season === 1 && turtleNight(env) && tick % 50 === 0 && o.nestYear !== env.year && env.year - (o.lastNest ?? -9) >= 2
         && (grid.critters ?? []).some(c => c.k === 'turtle' && c.sex === 'M' && !c.young && !c.gone) && rng() < 0.12) {
-        const i = beachNear(grid, rng, o.x, o.y, 10);
-        if (i >= 0 && !b.wet.has(i)) {                                    // arriba de donde moja el agua
+        let i = -1, bd = 30;                                               // la playa seca más cercana (arriba de donde moja el agua)
+        for (const j of b.tiles) { if (b.wet.has(j)) continue; const d = Math.hypot(j % grid.w + 0.5 - o.x, ((j / grid.w) | 0) + 0.5 - o.y) + rng() * 4; if (d < bd) { bd = d; i = j; } }
+        if (i >= 0) {
           const [x, y] = tileXY(grid, i);
-          const p = seaNear(grid, x + 0.5, y + 0.5, 6);
+          const p = seaNear(grid, x + 0.5, y + 0.5, 8);
           if (p) { o.s = 'out'; o.tx = p[0]; o.ty = p[1]; o.nx = x + 0.5; o.ny = y + 0.55; o.nestYear = env.year; return; }
         }
       }
@@ -310,7 +311,7 @@ export function initShore(grid, rng, list, tick, env, cs) {
     const coast = coastOf(grid, b.sea).tiles, T = Math.max(2, Math.round(turtleRoom(grid) * 0.7));
     for (let k = 0; k < T && coast.length; k++) {
       const i = coast[Math.floor(rng() * coast.length)];
-      list.push(newTurtle(grid, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, k % 2 ? 'M' : 'F', rng, { born: tick - Math.floor((4 + rng() * 6) * YEAR), lastNest: env.year - 1 - (k % 3 === 0 ? 1 : 0) }));
+      list.push(newTurtle(grid, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, k % 2 ? 'M' : 'F', rng, { born: tick - Math.floor((4 + rng() * 6) * YEAR), lastNest: env.year - (k === 2 ? 1 : 2) }));
     }
     cs.turtleYouth = [1, 2, 3].map(a => ({ y: env.year - a, n: 40 * Math.pow(0.7, a) }));   // tortugas jóvenes que andan en el mar abierto
   }
