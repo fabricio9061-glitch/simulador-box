@@ -967,15 +967,16 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
   grid.critterState ??= { init: false, year: -1, said: {}, batOut: {}, trees: 0, treesAt: -1e9, flocks: [] };
   if (kind === 'eagle' || kind === 'owl') {
     const taken = new Set(list.filter(c => c.k === kind && !c.gone).map(c => c.home));
-    let home = -1, bd = 26;
-    for (let dy = -25; dy <= 25; dy++) for (let dx = -25; dx <= 25; dx++) {
+    let home = -1, bd = 61;
+    for (let dy = -60; dy <= 60; dy++) for (let dx = -60; dx <= 60; dx++) {
       const tx = x + dx, ty = y + dy, i = ty * grid.w + tx, d = Math.hypot(dx, dy);
       if (grid.inside(tx, ty) && d < bd && owlTree(grid, i) && !taken.has(i)) { bd = d; home = i; }
     }
     if (home < 0) return kind === 'eagle' ? 'El águila anida en un árbol alto: tocá cerca de árboles (mejor en cerros o montañas)' : 'El búho vive en un árbol del bosque: tocá cerca de árboles';
-    const [px, py, pz] = perchOf(grid, home);
-    if (kind === 'eagle') { list.push({ k: 'eagle', home, x: px, y: py, z: pz, s: 'nest', t: 0, face: 1, ph: rng() * 6, cx: px, cy: py, a: 0, fed: 0, day: -1 }); return 'Un águila hizo su nido: de día sale a planear y caza patos, conejos, ratones, serpientes y gallinas sueltas'; }
-    list.push({ k: 'owl', home, x: px, y: py, z: pz, s: 'roost', t: 0, face: rng() < 0.5 ? -1 : 1, lag: rng() * 0.6, hootAt: 0, ph: rng() * 6 });
+    const [px, py, pz] = perchOf(grid, home), sx = x + 0.5, sy = y + 0.5, near = Math.hypot(px - sx, py - sy) < 1.5;
+    const fly = { x: sx, y: sy, z: 0.3, s: 'home', tx: px, ty: py, tz: pz, face: px >= sx ? 1 : -1 };   // aparece donde se tocó y vuela a su árbol
+    if (kind === 'eagle') { list.push({ k: 'eagle', home, x: px, y: py, z: pz, s: 'nest', t: 0, face: 1, ph: rng() * 6, cx: px, cy: py, a: 0, fed: 0, day: -1, ...(near ? {} : fly) }); return 'Un águila hizo su nido: de día sale a planear y caza patos, conejos, ratones, serpientes y gallinas sueltas'; }
+    list.push({ k: 'owl', home, x: px, y: py, z: pz, s: 'roost', t: 0, face: rng() < 0.5 ? -1 : 1, lag: rng() * 0.6, hootAt: 0, ph: rng() * 6, ...(near ? {} : fly) });
     return 'Un búho se instaló en el árbol: de día duerme y de noche caza ratones, conejos, murciélagos e insectos';
   }
   if (kind === 'swallow') {
@@ -994,7 +995,9 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     if (!sea) return 'Los tiburones viven en el mar: en este mapa no hay mar';
     const set = coastOf(grid, sea).set;
     let at = -1;
-    for (let r = 0; r <= 10 && at < 0; r++) for (let dy = -r; dy <= r && at < 0; dy++) for (let dx = -r; dx <= r; dx++) { const i = tileI(grid, x + dx + 0.5, y + dy + 0.5); if (set.has(i)) { at = i; break; } }
+    const here = tileI(grid, x + 0.5, y + 0.5);
+    if (here >= 0 && grid.lakeId?.[here] === sea.id && grid.lakeWet[here]) at = here;                 // en el mar: justo donde se tocó
+    for (let r = 0; r <= 40 && at < 0; r++) for (let dy = -r; dy <= r && at < 0; dy++) for (let dx = -r; dx <= r; dx++) { const i = tileI(grid, x + dx + 0.5, y + dy + 0.5); if (set.has(i)) { at = i; break; } }
     if (at < 0) return 'El tiburón va en el mar, cerca de la costa';
     const sx = at % grid.w + 0.5, sy = ((at / grid.w) | 0) + 0.5;
     list.push({ k: 'shark', L: sea.id, x: sx, y: sy, z: 0, s: 'swim', t: 0, face: 1, ph: rng() * 6, tx: sx, ty: sy, hx: 1, hy: 0, fedAt: -1e9 });
@@ -1003,29 +1006,36 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
   return '';
 }
 // Herramientas: soltar una pareja de patos en un lago, o ranas en una orilla. Devuelve el texto para el aviso.
+// Patos y ranas soltados con la herramienta: aparecen justo donde se tocó. Si ahí no hay agua, van solos al lago más cercano
+// (los patos volando, las ranas a los saltos).
 export function releaseCritters(grid, kind, x, y, rng = Math.random) {
   const list = grid.critters ??= [];
   grid.critterState ??= { init: false, year: -1, said: {}, batOut: {}, trees: 0, treesAt: -1e9, flocks: [] };
+  if ((grid.season ?? 0) === 3 && kind === 'frog') return 'En invierno las ranas hibernan en el barro: despiertan en primavera';
+  const okWater = i => { const k = grid.lakeId?.[i] ?? -1; return k >= 0 && grid.lakeWet[i] && (kind === 'duck' ? !grid.lakes[k].sea || coastOf(grid, grid.lakes[k]).set.has(i) : !grid.lakes[k].sea); };
   let L = null, at = null;
-  for (let r = 0; r <= 8 && !L; r++) for (let dy = -r; dy <= r && !L; dy++) for (let dx = -r; dx <= r && !L; dx++) {   // el agua más cercana a donde se tocó
-    const i = tileI(grid, x + dx + 0.5, y + dy + 0.5), k = i >= 0 ? grid.lakeId?.[i] ?? -1 : -1;
-    if (k >= 0 && grid.lakeWet[i] && !(kind === 'frog' && grid.lakes[k].sea) && !(grid.lakes[k].sea && !coastOf(grid, grid.lakes[k]).set.has(i))) { L = grid.lakes[k]; at = [x + dx + 0.5, y + dy + 0.5]; }
+  const R = Math.max(grid.w, grid.h);
+  for (let r = 0; r <= R && !L; r++) for (let dy = -r; dy <= r && !L; dy++) for (let dx = -r; dx <= r && !L; dx++) {   // el agua más cercana a donde se tocó
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+    const i = tileI(grid, x + dx + 0.5, y + dy + 0.5);
+    if (i >= 0 && okWater(i)) { L = grid.lakes[grid.lakeId[i]]; at = [x + dx + 0.5, y + dy + 0.5]; }
   }
-  if (!L) return kind === 'duck' ? 'Los patos van en el agua: tocá un lago, un estanque o el mar cerca de la costa' : 'Las ranas viven en la orilla de un lago o un estanque: tocá cerca del agua';
-  if (L.sea && kind !== 'duck') return 'Las ranas no soportan el agua salada: tocá un lago o un estanque';
-  if (L.sea && !coastOf(grid, L).set.has(tileI(grid, at[0], at[1]))) return 'Mar adentro no: los patos nadan en el mar cerca de la costa';
-  if ((grid.season ?? 0) === 3) return kind === 'duck' ? 'En invierno los patos están en el sur: vuelven en primavera' : 'En invierno las ranas hibernan en el barro: despiertan en primavera';
+  if (!L) return kind === 'duck' ? 'En este mapa no hay agua para los patos' : 'En este mapa no hay lagos ni estanques para las ranas';
+  const tx = x + 0.5, ty = y + 0.5, inWater = at[0] === tx && at[1] === ty;
   if (kind === 'duck') {
-    for (const sex of ['M', 'F']) { const p = waterNear(grid, L, at[0], at[1], 2, rng); if (p) list.push(newDuck(L, p[0], p[1], sex, rng)); }
-    return `Una pareja de patos ${L.sea ? 'en la costa del mar' : `en el ${L.name}`}. Si los asustan, levantan vuelo`;
+    for (const sex of ['M', 'F']) {
+      const sx = tx + (rng() - 0.5) * 0.6, sy = ty + (rng() - 0.5) * 0.4;
+      if (inWater) { list.push(newDuck(L, sx, sy, sex, rng)); continue; }
+      const p = waterNear(grid, L, at[0], at[1], 2, rng) ?? at, d = Math.hypot(p[0] - sx, p[1] - sy);
+      list.push(newDuck(L, sx, sy, sex, rng, { s: 'fly', p: 0, sx, sy, tx: p[0], ty: p[1], z: 0, z0: 0, hz: 0.6 + Math.min(1.5, d * 0.05), dur: Math.max(30, Math.round(d * 12)) }));
+    }
+    return inWater ? `Una pareja de patos ${L.sea ? 'en la costa del mar' : `en el ${L.name}`}. Si los asustan, levantan vuelo` : `Una pareja de patos: se van volando ${L.sea ? 'al mar' : `al ${L.name}`}`;
   }
-  const near = r => ringOf(grid, L).tiles.filter(i => Math.hypot(i % grid.w - at[0], ((i / grid.w) | 0) - at[1]) < r), ring = near(3).length ? near(3) : near(10);
-  if (!ring.length) return 'Las ranas van en la orilla, en tierra pegada al agua';
   for (let k = 0; k < 3; k++) {
-    const [fx, fy] = pointIn(grid, ring[Math.floor(rng() * ring.length)], rng), w = waterBeside(grid, fx, fy);
-    if (w) list.push({ k: 'frog', L: L.id, x: fx, y: fy, z: 0, s: 'sit', t: 30 + Math.floor(rng() * 100), face: w[0] >= fx ? 1 : -1, voice: true, ph: rng() * 6 });
+    const fx = tx + (rng() - 0.5) * 0.8, fy = ty + (rng() - 0.5) * 0.6;
+    list.push({ k: 'frog', L: L.id, x: fx, y: fy, z: 0, s: 'sit', t: 10 + Math.floor(rng() * 30), face: at[0] >= fx ? 1 : -1, voice: true, ph: rng() * 6 });
   }
-  return `Ranas en la orilla del ${L.name}: de noche y con lluvia croan`;
+  return Math.hypot(at[0] - tx, at[1] - ty) < 2 ? `Ranas en la orilla del ${L.name}: de noche y con lluvia croan` : `Unas ranas: van a los saltos hasta el ${L.name}`;
 }
 
 // ---- águilas ----
