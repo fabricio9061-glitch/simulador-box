@@ -272,6 +272,54 @@ export const stumpFrame = () => memo('stump', () => {
   R(5, 13, 2, 1, '#d6aa6e'); R(26, 12, 2, 1, '#c79a5e'); R(24, 15, 1, 1, '#d6aa6e'); R(8, 15, 1, 1, '#c79a5e');   // astillas
   return c;
 });
+// Árbol quemado 32x48 (mismo lugar que un árbol): el tronco carbonizado sigue en pie, sin hojas, con las ramas
+// partidas y la punta astillada. Pino: tronco recto con muñones de ramas; de hoja: se abre en dos o tres brazos
+// rotos. Recién quemado, todavía tiene brasas en las grietas.
+const CHAR = ['#141010', '#221a17', '#2f2420', '#40322c', '#574640'];
+export const snagFrame = (conifer, variant = 0, hot = false) => memo(`SNAG|${conifer ? 1 : 0}|${variant}|${hot ? 1 : 0}`, () => {
+  const c = cv(32, 48), [, R] = painter(c);
+  R(9, 45, 15, 2, 'rgba(0,0,0,0.2)'); R(11, 44, 11, 1, '#4a423e');                                   // ceniza al pie
+  const shade = (x, l, w) => { const u = (x - l) / Math.max(1, w - 1); return u < 0.25 ? CHAR[4] : u < 0.55 ? CHAR[3] : u < 0.85 ? CHAR[2] : CHAR[1]; };
+  const col = (x0, y0, y1, w0, w1) => { for (let y = y0; y <= y1; y++) { const f = (y - y0) / Math.max(1, y1 - y0), w = Math.round(w0 + (w1 - w0) * f), l = Math.round(x0 - w / 2); for (let x = l; x < l + w; x++) R(x, y, 1, 1, shade(x, l, w)); } };
+  if (conifer) {
+    const top = 6 + variant * 2;
+    col(16, top, 44, 2, 5);
+    R(15, top - 2, 1, 2, CHAR[2]); R(17, top - 1, 1, 1, CHAR[1]);                                   // punta astillada
+    for (let k = 0, y = top + 5; y < 38; y += 5 + (k % 2), k++) {                                   // muñones de ramas, hacia abajo
+      const side = k % 2 ? 1 : -1, len = 3 + ((k + variant) % 3);
+      limb(R, 16 + side, y, 16 + side * len, y + 2, 1, CHAR[1]); R(16 + side * len, y + 2, 1, 1, CHAR[3]);
+    }
+  } else {
+    col(16, 22, 44, 4, 6);
+    limb(R, 15, 23, 9 - variant, 12, 2, CHAR[2]); limb(R, 10 - variant, 13, 7 - variant, 9, 1, CHAR[1]);      // brazo izquierdo, partido
+    limb(R, 17, 22, 23, 10 + variant, 2, CHAR[3]); limb(R, 22, 12 + variant, 26, 8 + variant, 1, CHAR[2]);    // brazo derecho
+    limb(R, 16, 22, 17, 14, 1, CHAR[1]); R(17, 13, 1, 1, CHAR[3]);                                   // el del medio, cortito
+    limb(R, 11, 17, 8, 16, 1, CHAR[1]); limb(R, 21, 15, 24, 15, 1, CHAR[1]);                       // ramitas
+    R(8, 11, 1, 1, CHAR[4]); R(25, 8 + variant, 1, 1, CHAR[4]);                                      // las puntas rotas, más claras
+  }
+  for (let y = 26; y < 43; y += 4) R(conifer ? 16 : 15 + (y % 3), y, 1, 2, CHAR[0]);               // grietas
+  if (hot) { R(16, 30, 1, 2, '#e0702a'); R(15, 38, 1, 1, '#f2a040'); R(17, 41, 1, 1, '#c0501a'); }   // brasas
+  return c;
+});
+// Tronco quemado caído 32x16: lo que queda del árbol quemado cuando se viene abajo, hasta que brota uno nuevo.
+export const fallenSnagFrame = (variant = 0) => memo(`SNAGF|${variant}`, () => {
+  const c = cv(32, 16), [, R] = painter(c);
+  if (variant === 2) {                                                                               // quedó solo la base, negra y astillada
+    R(10, 14, 12, 1, 'rgba(0,0,0,0.2)'); R(11, 13, 10, 1, '#4a423e');
+    for (let x = 13; x <= 19; x++) { const top = 6 + Math.round(nz(x, 1, 33) * 4); for (let y = top; y <= 13; y++) R(x, y, 1, 1, x < 15 ? CHAR[4] : x < 17 ? CHAR[3] : CHAR[2]); }
+    R(16, 9, 1, 3, CHAR[0]); R(12, 12, 1, 2, CHAR[1]); R(20, 12, 1, 2, CHAR[1]);
+    return c;
+  }
+  const x0 = variant ? 9 : 4, x1 = variant ? 23 : 26, tilt = variant ? 1 : 0;
+  R(x0, 13, x1 - x0 + 2, 2, 'rgba(0,0,0,0.2)');
+  for (let x = x0 + 1; x <= x1; x++) { const dy = Math.round((x - x0) / (x1 - x0) * tilt); for (let y = 9; y <= 12; y++) R(x, y - dy, 1, 1, y === 9 ? CHAR[4] : y === 10 ? CHAR[3] : y === 11 ? CHAR[2] : CHAR[1]); }
+  R(x1, 8 - tilt, 2, 4, CHAR[2]); R(x1 + 1, 9 - tilt, 1, 2, CHAR[4]);                               // la punta partida
+  R(x0, 9, 2, 4, CHAR[1]); R(x0, 10, 1, 2, '#5a3a20');                                               // la base, con algo de madera
+  for (let x = x0 + 4; x < x1 - 1; x += 4) R(x, 10, 1, 2, CHAR[0]);                                  // grietas
+  limb(R, x0 + 8, 9, x0 + 6, 6, 1, CHAR[1]); if (!variant) limb(R, x0 + 15, 9, x0 + 17, 5, 1, CHAR[2]);   // muñones de ramas
+  R(x0 + 3, 13, 2, 1, '#4a423e'); R(x1 - 4, 13, 3, 1, '#4a423e');                                    // ceniza
+  return c;
+});
 // Brote 32x16: un arbolito nuevo de tallo fino con hojas sombreadas, sobre un montículo de tierra.
 export const saplingFrame = () => memo('sapling', () => {
   const c = cv(32, 16), [, R] = painter(c);

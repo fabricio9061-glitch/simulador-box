@@ -137,6 +137,9 @@ const ICONS = {
   anteater: [
     '............', '............', 'kk..........', 'khk..kkkk...', 'khhkkssssk..', 'kshksskwsskk',
     '.ksskwksssSk', '..ksssssssk.', '...ksk.ksk..', '...kk...kk..', '............', '............'],
+  egg: [
+    '............', '............', '.....kk.....', '....kwwk....', '...kwwwhk...', '...kwwwhk...',
+    '..kkwwwhkk..', '.kpkkwhkkpk.', 'kpBpkkkkpBpk', '.kpBpBpBpk..', '..kkkkkkkk..', '............'],
   burrow: [
     '............', '............', '............', '....kkkk....', '...kBBBBk...', '..kBdkkdBk..', '.kBdkkkkdBk.',
     '.kbkkkkkkbk.', 'kbbkkkkkkbbk', 'kbbbbbbbbbbk', '.kkkkkkkkkk.', '............'],

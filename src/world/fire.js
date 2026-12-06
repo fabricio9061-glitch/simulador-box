@@ -1,5 +1,5 @@
 import { TICKS_PER_DAY } from '../core/time.js';
-import { cutTree, uprootStump, ROT_TICKS } from './trees.js';
+import { cutTree, uprootStump, ROT_TICKS, treeAt } from './trees.js';
 import { seasonIndex } from './seasons.js';
 import { FARM } from './farm.js';
 import { BUILD, placePlan } from './build.js';
@@ -94,7 +94,7 @@ function consume(w, grid, i, tick, s, news) {
     const j = (y + dy) * grid.w + x + dx;
     if (grid.flower[j]) { grid.flower[j] = 0; grid.nectar[j] = 0; }
   }
-  if (grid.tree[i]) { cutTree(grid, i, tick, 12); grid.burnt[i] = 60; if (grid.bush?.[i]) grid.berries[i] = 0; return; }   // tocón y suelo negro (unos 15 días)
+  if (grid.tree[i]) { const conifer = treeAt(grid, i)?.[0] === 'pine'; cutTree(grid, i, tick, 12); (grid.snag ??= new Uint8Array(grid.w * grid.h))[i] = conifer ? 1 : 2; grid.burnt[i] = 60; if (grid.bush?.[i]) grid.berries[i] = 0; return; }   // tocón y suelo negro (unos 15 días)
   if (grid.bush?.[i]) { grid.berries[i] = 0; grid.burnt[i] = 60; return; }            // el arbusto se quema hasta las ramas
   grid.burnt[i] = 50;
   if (grid.grass) grid.grass[i] = 0;

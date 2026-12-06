@@ -68,12 +68,18 @@ export function fireOf(w, v) {
   return null;
 }
 
-// Pozo: cada aldea con almacén (o lugar de reunión) cava uno cerca. Si se pierde (lava, borrado), cava otro.
+// Pozo: cada aldea con campamento o almacén, al menos 3 habitantes y material (6 de madera y 2 de piedra, o 10 de
+// madera) cava uno cerca. Si se pierde (lava, borrado), cava otro.
 export function wellSystem(w, grid, villages, tick) {
   if (tick % 100) return;
   for (const v of villages) {
     if (v.storage == null || !w.has(v.storage, 'Position')) continue;
     if (v.well != null && w.has(v.well, 'Structure')) continue;
+    const st = w.get(v.storage, 'Structure'), inv = w.get(v.storage, 'Inventory');
+    if (st?.kind === 'stash') continue;                                 // recién llegados: primero el campamento, el pozo después
+    let people = 0;
+    for (const e of w.query('Person', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (v.id ?? 0)) people++;
+    if (people < 3 || (inv?.items?.wood ?? 0) < 6 || (inv?.items?.stone ?? 0) < 2 && (inv?.items?.wood ?? 0) < 10) continue;   // hace falta gente y material
     const [cx, cy] = v.center ?? (() => { const p = w.get(v.storage, 'Position'); return [Math.floor(p.x), Math.floor(p.y)]; })();
     const big = bigStructures(w);
     let at = null, best = Infinity;
@@ -90,6 +96,7 @@ export function wellSystem(w, grid, villages, tick) {
     w.add(e, 'Structure', { kind: 'well', name: 'Pozo', owners: [], beds: 0, village: v.id ?? 0 });
     grid.blocked[at[1] * grid.w + at[0]] = 1; grid.buildVersion = (grid.buildVersion ?? 0) + 1;
     v.well = e;
+    if ((inv.items.stone ?? 0) >= 2) { inv.items.stone -= 2; inv.items.wood -= 6; } else inv.items.wood -= 10;   // ladrillos o tablas para el brocal
     (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: 'Cavaron un pozo de agua junto al almacén' });
   }
 }

@@ -10,7 +10,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_H } from './hd-animals.js';
 import { seasonLeaves } from '../world/seasons.js';
-import { HD_Z, BODY, BODY_FAR, CHIMNEY, villagerFrame, houseFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, berryBushFrame, burntBushFrame } from './hd.js';
+import { HD_Z, BODY, BODY_FAR, CHIMNEY, villagerFrame, houseFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame } from './hd.js';
 import { hallFrame, buildingFrame, pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './buildings.js';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
@@ -64,16 +64,12 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
     const s = PIXEL * cam.z, img = structureFrame('bush', n);
     ctx.drawImage(img, sx - 8 * s, sy - 10 * s, 16 * s, 12 * s);
   }
-  for (const egg of w.query('Egg', 'Position')) {                            // nidos con huevos
+  for (const egg of w.query('Egg', 'Position')) {                            // nidos con huevos: pixel art del tamaño de las gallinas
     const p = w.get(egg, 'Position'), g = w.get(egg, 'Egg');
-    const sx = cam.x + p.x * TILE * cam.z, sy = cam.y + p.y * TILE * cam.z, u = PIXEL * cam.z * 0.6;
+    const sx = cam.x + p.x * TILE * cam.z, sy = cam.y + p.y * TILE * cam.z, S = TILE * cam.z / 16 * BODY;
     if (sx < -20 || sy < -20 || sx > vw + 20 || sy > vh + 20) continue;
-    ctx.fillStyle = '#b8923a'; ctx.fillRect(sx - 3 * u, sy + u, 6 * u, 1.5 * u);                 // paja
-    ctx.fillStyle = '#f4ecd8'; ctx.beginPath(); ctx.ellipse(sx, sy, 1.6 * u, 2 * u, 0, 0, Math.PI * 2); ctx.fill();
-    if (g.fertile && grid?.tickNow && g.hatchAt - grid.tickNow < TICKS_HALF_DAY) {   // a punto de nacer: grieta
-      ctx.strokeStyle = '#6e5a48'; ctx.lineWidth = Math.max(1, u * 0.5);
-      ctx.beginPath(); ctx.moveTo(sx - u, sy - 0.5 * u); ctx.lineTo(sx, sy + 0.3 * u); ctx.lineTo(sx + u, sy - 0.6 * u); ctx.stroke();
-    }
+    const cracked = g.fertile && grid?.tickNow && g.hatchAt - grid.tickNow < TICKS_HALF_DAY;   // a punto de nacer: grieta
+    ctx.drawImage(eggSprite(cracked), Math.round(sx - 3.5 * S), Math.round(sy - 3 * S), Math.ceil(7 * S), Math.ceil(5 * S));
   }
   const list = [...w.query('Position', 'Species'), ...w.query('Position', 'Structure'), ...w.query('Position', 'Boat')];
   if (grid && cam.z >= HD_Z) { treeItems(grid, cam, vw, vh, list); if (grid.farmList) cropItems(grid, cam, vw, vh, list); }   // de cerca, árboles y trigo se ordenan con todo lo demás
@@ -308,6 +304,17 @@ function drawFire(ctx, p, x, bottom, S, t, e) {
   ctx.drawImage(outlined(fireFrame(f), '#3a1a10'), x - 17 * S, bottom - 32 * S, 34 * S, 34 * S);
   if (t - (fireAt.get(e) ?? 0) > 260) { fireAt.set(e, t); burst(p.x - 0.55, p.y - 0.6, Math.random() < 0.6 ? 'ember' : 'smoke'); }
 }
+// Huevo en su nidito de paja (7x5): cáscara crema con sombra a la derecha y contorno oscuro, como el resto del arte.
+const eggMemo = new Map();
+function eggSprite(cracked) {
+  if (eggMemo.has(cracked)) return eggMemo.get(cracked);
+  const rows = ['..kkk..', '.kwwhk.', '.kwwhk.', 'bbkkkbb', '.BbBbB.'], C = { k: '#3a2a1a', w: '#f4ecd8', h: '#d2c4a4', b: '#d8b060', B: '#a07a30', c: '#6e5a48' };
+  if (cracked) rows[1] = '.kwchk.';
+  const c = document.createElement('canvas'); c.width = 7; c.height = 5; const x = c.getContext('2d');
+  rows.forEach((r, j) => [...r].forEach((ch, i) => { if (C[ch]) { x.fillStyle = C[ch]; x.fillRect(i, j, 1, 1); } }));
+  eggMemo.set(cracked, c);
+  return c;
+}
 // Árboles visibles (más una franja, porque son altos), tocones y brotes, como elementos a ordenar por altura.
 function treeItems(grid, cam, vw, vh, list) {
   const t = TILE * cam.z, now = grid.tickNow ?? 0, hives = new Map((grid.hives ?? []).map(h => [h.y * grid.w + h.x, h]));
@@ -319,6 +326,13 @@ function treeItems(grid, cam, vw, vh, list) {
     const until = grid.treeCutUntil[i];
     if (!until || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i] || !treeAt(grid, i)) continue;
     const left = until - now;
+    const snag = grid.snag?.[i];
+    if (snag && left > ROT_TICKS) { list.push({ x: tx, y: ty + 0.85, snag, hot: (grid.burnt?.[i] ?? 0) > 57 }); continue; }   // árbol quemado, en pie
+    if (snag && left > SAPLING_TICKS) {                                      // ya se cayó: tronco en el suelo, la base sola, o se hizo ceniza
+      const v = Math.floor(hash(tx, ty, 61) * 5);
+      if (v < 3) list.push({ x: tx, y: ty + 0.62 + hash(tx, ty, 63) * 0.3, stump: 'fallen', v, flip: hash(tx, ty, 62) < 0.5 });
+      continue;
+    }
     if (left > SAPLING_TICKS && left <= ROT_TICKS) continue;                  // el tocón ya se pudrió y todavía no brota
     list.push({ x: tx, y: ty + 0.8, stump: left > SAPLING_TICKS ? 'stump' : 'sapling' });
   }
@@ -327,8 +341,13 @@ function drawTree(ctx, cam, it, timeMs) {
   const S = TILE * cam.z / 16, jit = (hash(it.x, it.y | 0, 77) - 0.5) * 5 * S;
   const cx = cam.x + (it.x + 0.5) * TILE * cam.z + jit, bottom = cam.y + (it.y + 0.15) * TILE * cam.z;
   if (it.stump) {
-    const img = outlined(it.stump === 'stump' ? stumpFrame() : saplingFrame(), INK);
+    const img = outlined(it.stump === 'stump' ? stumpFrame() : it.stump === 'fallen' ? fallenSnagFrame(it.v) : saplingFrame(), INK);
+    if (it.flip) { ctx.save(); ctx.translate(cx, 0); ctx.scale(-1, 1); ctx.drawImage(img, -17 * S, bottom - 16 * S, 34 * S, 18 * S); ctx.restore(); return; }
     ctx.drawImage(img, cx - 17 * S, bottom - 16 * S, 34 * S, 18 * S); return;
+  }
+  if (it.snag) {
+    ctx.drawImage(outlined(snagFrame(it.snag === 1, Math.floor(hash(it.x, it.y | 0, 91) * 3), it.hot), INK), cx - 17 * S, bottom - 48 * S, 34 * S, 50 * S);
+    return;
   }
   const [shape, leaves] = it.k, wide = shape === 'acacia' ? 1.2 : 1;
   ctx.fillStyle = 'rgba(0,0,0,0.22)';

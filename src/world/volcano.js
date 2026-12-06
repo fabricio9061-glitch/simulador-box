@@ -219,7 +219,7 @@ const obstacle = (w, e) => { const st = w.get(e, 'Structure'); return OBSTACLE.h
 // La lava entra en una casilla: arrasa con lo que hay.
 function engulf(w, grid, i, tick, sAt, news) {
   if (grid.tree[i]) { grid.tree[i] = 0; grid.treeVersion++; }
-  if (grid.treeCutUntil[i]) grid.treeCutUntil[i] = 0;
+  if (grid.treeCutUntil[i]) { grid.treeCutUntil[i] = 0; if (grid.snag) grid.snag[i] = 0; }
   grid.cleared[i] = 1; grid.planted[i] = 0;
   if (grid.fire?.[i]) grid.fire[i] = 0;
   grid.grass[i] = 0;

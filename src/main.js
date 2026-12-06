@@ -64,7 +64,7 @@ import { townSystem } from './world/town.js';
 import { colonySystem } from './world/colonies.js';
 import { tradeSystem } from './world/trade.js';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
-import { foundRivals, allVillages, scoped, territorySystem, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';
+import { foundRivals, allVillages, scoped, territorySystem, territoryRadius, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';
 import { ranchSystem, penOf } from './world/ranch.js';
 import { countOf, put } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
@@ -345,7 +345,7 @@ function simulate() {
 // Lo que solo existe cuando ya hay gente: reinos, diplomacia, comercio, talleres, salud.
 function villageSystems(tick, towns) {
   arrivals(tick);
-  if (tick % 100 === 0) campfire(tick);
+  if (tick % 100 === 0) for (const v of allVillages(village)) campfire(tick, v);
   territorySystem(grid, village, tick);
   if (tick % 600 === 0) paintFactions(world, village);
   diplomacySystem(world, grid, village, rng, tick);
@@ -383,17 +383,18 @@ function villageSystems(tick, towns) {
   }
 }
 // Modo Dios: cuando el lugar de reunión junta 8 de madera y hay un adulto al lado, arman el campamento con fogata.
-function campfire(tick) {
-  const st = world.get(village.storage, 'Structure');
+function campfire(tick, v = village) {
+  if (v?.storage == null || !world.has(v.storage, 'Structure')) return;
+  const st = world.get(v.storage, 'Structure');
   if (st?.kind !== 'stash') return;
-  const inv = world.get(village.storage, 'Inventory'), [cx, cy] = village.center;
+  const inv = world.get(v.storage, 'Inventory'), [cx, cy] = v.center;
   if (countOf(inv, 'wood') < 8) return;
   let near = false;
   for (const e of world.query('Person', 'Position')) { const p = world.get(e, 'Position'); if (Math.hypot(p.x - cx - 0.5, p.y - cy - 0.5) < 2.5 && lifeStage(world, e) !== 'young') near = true; }
   if (!near) return;
   inv.items.wood -= 8; st.kind = 'camp'; st.name = 'Campamento';
   burst(cx + 0.5, cy + 0.3, 'spark'); burst(cx + 0.5, cy, 'smoke');
-  (village.log ??= []).push({ day: clock.day, text: 'Los aldeanos armaron su campamento y encendieron la primera fogata' });
+  (v.log ??= []).push({ day: clock.day, text: 'Los aldeanos armaron su campamento y encendieron la primera fogata' });
 }
 // Modo Dios: 8 días después del primer aldeano llegan por mar otros dos pueblos (con ellos vuelven la diplomacia y el comercio).
 function arrivals(tick) {
@@ -873,23 +874,57 @@ function spawnAt(sx, sy) {
 // Invocar un aldeano: aparece con una nubecita de polvo (sin rayos de luz). El primero funda el lugar de reunión.
 // Llega con 3 bayas en la mano y nada más: el lugar donde aparece es solo un punto de reunión en el suelo.
 // Con 8 de madera juntada, los aldeanos arman ahí el campamento con su fogata. Se alternan hombre y mujer.
+// Aldeas que puso el jugador lejos de las que ya hay: cada una con su nombre y color, aliadas con las demás.
+const NEW_TOWNS = ['Brisaclara', 'Sauceda', 'Altamira', 'Robledal', 'Fuentesol', 'Lomaverde', 'Villacorza', 'Peñaroja', 'Valleluz', 'Arroyuelo'];
+const TOWN_COLORS = ['#d9a03a', '#3aa88a', '#d05a9a', '#6a8ad0', '#9ab040', '#c8703a', '#5ab0c8'];
+const FAR_FROM_TOWN = 26;                                             // más lejos que esto de toda aldea: el aldeano funda otra
+function townFor(tx, ty) {
+  let best = null, bd = Infinity;
+  for (const v of allVillages(village)) { if (!v.center) continue; const d = Math.hypot(v.center[0] - tx, v.center[1] - ty) - territoryRadius(v); if (d < bd) { bd = d; best = v; } }
+  return bd <= FAR_FROM_TOWN - 10 ? best : null;
+}
+function newTown(tx, ty) {
+  const towns = allVillages(village), id = Math.max(...towns.map(t => t.id ?? 0)) + 1;
+  const v = foundVillage(world, grid, rng, true, { at: [tx, ty], settlers: [], bare: true, id });
+  if (!v) return null;
+  const used = new Set(towns.map(t => factionOf(t).name));
+  v.faction = { name: NEW_TOWNS.find(n => !used.has(n)) ?? `Aldea ${id + 1}`, color: TOWN_COLORS[(id - 1) % TOWN_COLORS.length] };
+  v.auto = true; v.founded = clock.tick; v.colonyAt = clock.tick;
+  village.rivals.push(v);
+  for (const t of towns) {                                              // los pueblos que pone el jugador empiezan en paz entre ellos
+    const a = relation(t, id), b = relation(v, t.id ?? 0);
+    a.opinion = b.opinion = 0.6; a.state = b.state = 'ally'; a.since = b.since = clock.tick; a.seeded = b.seeded = true;
+  }
+  territorySystem(grid, village, clock.tick, true);
+  (v.log ??= []).push({ day: clock.day, text: `Fundaron la aldea de ${v.faction.name}` });
+  (village.log ??= []).push({ day: clock.day, text: `Unos aldeanos fundaron una aldea nueva lejos de acá: ${v.faction.name}` });
+  return v;
+}
 function summonVillager(tx, ty) {
   const first = !village;
+  let town = first ? null : townFor(tx, ty), founded = false;
+  if (!first && !town) {                                               // lejos de todo pueblo: arman uno nuevo ahí
+    town = newTown(tx, ty);
+    if (!town) { toast('Ahí no puede vivir nadie: probá en tierra firme'); return null; }
+    founded = true;
+  }
   if (first) {
     village = foundVillage(world, grid, rng, true, { at: [tx, ty], settlers: [], bare: true });
     if (!village) { toast('Ahí no puede vivir nadie: probá en tierra firme'); return null; }
     village.rivals = []; village.godStart = clock.tick; village.auto = true;   // en modo Dios el pueblo crece solo: traza casas, granjas y talleres
     territorySystem(grid, village, clock.tick, true);
   }
+  town ??= village;
   let men = 0, women = 0;
-  for (const p of world.query('Person', 'Health')) if ((world.get(p, 'Home')?.village ?? 0) === 0 && lifeStage(world, p) !== 'young') world.get(p, 'Sex').sex === 'M' ? men++ : women++;
-  const spot = first ? (grid.nearbyTile(rng, tx, ty, 2) ?? [tx, ty]) : [tx, ty];
+  for (const p of world.query('Person', 'Health')) if ((world.get(p, 'Home')?.village ?? 0) === (town.id ?? 0) && lifeStage(world, p) !== 'young') world.get(p, 'Sex').sex === 'M' ? men++ : women++;
+  const spot = first || founded ? (grid.nearbyTile(rng, tx, ty, 2) ?? [tx, ty]) : [tx, ty];
   const e = spawnAnimal(world, rng, 'human', spot[0], spot[1], { ageFrac: 0.2, sex: men <= women ? 'M' : 'F' });
-  assignHome(world, village, e);
+  assignHome(world, town, e);
   put(world.get(e, 'Inventory'), 'berries', 3);
   paintFactions(world, village);
   burst(spot[0] + 0.5, spot[1] + 0.3, 'dust');
   chime(first);
+  if (founded) toast(`Lejos de todo pueblo, este aldeano empieza una aldea nueva: ${town.faction.name}. Poné más aldeanos cerca para que crezca`, 4500);
   if (first) { toast('Llegó tu primer aldeano: necesita comida y juntar madera para armar el campamento', 4500); tools.refresh(); (village.log ??= []).push({ day: clock.day, text: `La vida humana llegó al mundo: ${nameOf(world, e)}` }); seenLog = village.log.at(-1); }
   villagers = count('human'); showPopulation();
   return e;
@@ -938,7 +973,10 @@ function thingAt(sx, sy) {
   const hv = (grid.hives ?? []).find(h => !h.dead && !h.kept && near(...hiveSeen(grid, h), 0.8));   // las del colmenar: se toca el colmenar
   if (hv) { const [hx, hy] = hiveSeen(grid, hv); return { k: 'hive', o: hv, d: Math.hypot(hx - wx, hy - wy) }; }
   const ah = (grid.anthills ?? []).find(a => !a.dead && near(a.x + 0.5, a.y + 0.55, 0.8)); if (ah) return { k: 'anthill', o: ah, d: Math.hypot(ah.x + 0.5 - wx, ah.y + 0.55 - wy) };
-  const bw = burrowAt(grid, wx, wy, Math.max(0.7, r)); if (bw) return { k: 'burrow', o: bw };
+  let eg = null, ed = Math.max(0.5, r * 0.7);                                // huevos en el nido
+  for (const e of world.query('Egg', 'Position')) { const p = world.get(e, 'Position'), d = Math.hypot(p.x - wx, p.y - wy); if (d < ed) { ed = d; eg = e; } }
+  if (eg != null) return { k: 'egg', e: eg, d: ed };
+  const bw = burrowAt(grid, wx, wy, Math.max(0.7, r)); if (bw) return { k: 'burrow', o: bw, d: Math.hypot(bw.x + 0.5 - wx, bw.y + 0.6 - wy) };
   const ck = (grid.caves ?? []).findIndex(c => near(c.x + 0.5, c.y + 0.2, 1.4)); if (ck >= 0) return { k: 'cave', o: grid.caves[ck], i: ck };
   const vn = nearestVolcano(grid, wx, wy, CONE_R * 0.75); if (vn) return { k: 'volcano', o: vn };
   const fx = Math.floor(wx), fy = Math.floor(wy);                   // un campo de trigo (si no hay nada más cerca)
@@ -972,6 +1010,14 @@ function thingCard(t) {
   if (t.k === 'critter') return o.gone || !grid.critters?.includes(o) ? null : withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick));
   if (t.k === 'bug') return o.gone || !grid.bugs?.includes(o) ? null : withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick));
   if (t.k === 'hive') return o.dead || !grid.hives?.includes(o) ? null : withBars({ img: pic('hive'), title: o.name, act: hiveText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1'), body: '<p>Panal silvestre colgado de un árbol de hoja: las abejas juntan néctar de las flores y hacen miel. Los osos la roban y los aldeanos la cosechan.</p>' }, [['Abejas', o.bees / BEES_MAX, '#f2c94c'], ['Miel', o.honey / HONEY_MAX, '#e8a33a'], ['Calma', (o.angry ?? 0) > clock.tick ? 0.12 : 1, '#8fd45f']]);
+  if (t.k === 'egg') {
+    if (!world.has(t.e, 'Egg')) return null;
+    const g = world.get(t.e, 'Egg'), left = g.hatchAt - clock.tick, wild = !g.penned;
+    const act = g.fertile ? (left < TICKS_PER_DAY / 2 ? '¡Se está rompiendo: ya sale el pollito!' : `Tiene pollito adentro: nace en ${left < TICKS_PER_DAY ? 'menos de un día' : `unos ${Math.round(left / TICKS_PER_DAY)} días`}`) : 'Sin pollito: es para comer';
+    return withBars({ img: pic('egg') ?? pic('chicken'), title: wild ? 'Huevo de gallina salvaje' : 'Huevo del gallinero', act,
+      body: `<p>${wild ? 'Lo puso una gallina suelta en un nido de paja escondido en el pasto. Los zorros y las serpientes se los comen.' : 'Lo puso una gallina del corral. Los aldeanos juntan los huevos para comer; si tiene pollito, lo dejan empollar.'}</p>` },
+      g.fertile ? [['Empollado', Math.max(0, Math.min(1, (clock.tick - g.laidAt) / Math.max(1, g.hatchAt - g.laidAt))), '#f2c94c']] : []);
+  }
   if (t.k === 'burrow') {
     if (!grid.burrows?.includes(o)) return null;
     const k = grid.burrows.indexOf(o), inside = [...world.query('Brain')].filter(e => { const b = world.get(e, 'Brain'); return b.inDen && b.burrow === k; }).length;
@@ -1190,7 +1236,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 95;
+export const VERSION = 96;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
