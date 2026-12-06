@@ -124,8 +124,8 @@ export function charging(w, o, e) {
 
 // ---- alarmas ----
 const CALL = {
-  chicken: ['¡Coo-co-co-có!', 9], deer: ['¡Fff! (bufido)', 9], goat: ['¡Beee!', 8], sheep: ['¡Beee!', 7], cow: ['¡Muuu!', 8],
-  rabbit: ['¡Pum, pum! (golpea el suelo)', 4.5], boar: ['¡Grrr-oinc!', 7], mouse: ['¡Iii!', 3],
+  chicken: ['¡Coo-co-co-có!', 9], deer: ['¡Fff!', 9], goat: ['¡Beee!', 8], sheep: ['¡Beee!', 7], cow: ['¡Muuu!', 8],
+  rabbit: ['¡Pum, pum!', 4.5], boar: ['¡Grrr-oinc!', 7], mouse: ['¡Iii!', 3],                // el conejo golpea el suelo con las patas
 };
 export const alarmFresh = (b, tick, max = 80) => b?.alarm && tick - b.alarm.at < max ? b.alarm : null;
 // ¿Ese cazador es peligroso para esa especie? (si no se sabe quién era, por las dudas sí)

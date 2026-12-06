@@ -121,7 +121,10 @@ export const JOBS = {
     start(ctx, e, job) {
       const t = waterFor(ctx, e), brain = ctx.w.get(e, 'Brain');
       job.ok = t != null && goTo(ctx, e, t[0], t[1], { maxNodes: 6000 });
-      if (!job.ok && brain.water) brain.water.at = ctx.tick + 300;          // no llega: no insistir con esa orilla un rato
+      if (!job.ok && brain.water) {                                       // no llega a esa orilla: la olvida y pasea a ver si encuentra otra
+        if (brain.water.mem) forget(brain, 'water', t[0], t[1]);
+        brain.water = { at: ctx.tick, t: null };
+      }
       job.t = 0;
     },
     step(ctx, e, job) {
@@ -887,7 +890,7 @@ function wanderSpot(ctx, e, job, x, y, nd, hungry) {
     if (!t) continue;
     let s = rng() * 0.6 - dangerAt(b, t[0], t[1]) * fear;
     const hd = Math.hypot(t[0] - b.home[0], t[1] - b.home[1]);
-    if (!hungry && !c && hd > range) s -= (hd - range) * 0.06;                  // la querencia
+    if (!hungry && !c && hd > range && !w.has(e, 'Livestock')) s -= (hd - range) * 0.06;   // la querencia (el ganado vive en el corral)
     if (s > bs) { bs = s; best = t; }
   }
   return best;

@@ -19,7 +19,7 @@ export function needsSystem(w, rainNow = false) {
       n.energy -= energyRate * (running ? 2.5 : 1);
     }
     if (sp.thirstDays && !w.get(e, 'Livestock')?.penned) {               // sed (el ganado del corral toma del bebedero)
-      n.thirst = Math.max(0, (n.thirst ?? 1) - 1 / (sp.thirstDays * TICKS_PER_DAY) * (brain.asleep ? 0.4 : running ? 1.6 : 1));
+      n.thirst = Math.max(0, (n.thirst ?? 1) - 1 / (sp.thirstDays * TICKS_PER_DAY) * (brain.hibernating ? 0.1 : brain.asleep ? 0.4 : running ? 1.6 : 1));   // hibernando casi no pierde agua (la saca de la grasa)
       if (rainNow && n.thirst < 1) n.thirst = Math.min(1, n.thirst + 0.4 / TICKS_PER_DAY);   // con lluvia lamen charcos y pasto mojado
     } else if (n.thirst != null) n.thirst = 1;
     n.hunger = Math.max(0, n.hunger); n.energy = Math.max(0, n.energy);

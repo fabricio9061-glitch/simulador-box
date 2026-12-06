@@ -6,7 +6,7 @@ import { hazardNear, volcanoActive } from '../world/volcano.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
 import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf } from './senses.js';
-import { mindOf, fleeDistance, charging, alarmFresh, applyWhims, tidyMemory, hunter, RUMINANT, bestMemory } from './mind.js';
+import { mindOf, fleeDistance, charging, alarmFresh, applyWhims, tidyMemory, hunter, RUMINANT, bestMemory, forget } from './mind.js';
 import { canBreed } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, total } from '../entities/inventory.js';
@@ -119,13 +119,19 @@ function drinkScore(ctx, e, t) {
 }
 // Recuerda la orilla con agua más cercana un rato (buscar en todos los lagos cuesta).
 // Prefiere su aguada de siempre si no le queda mucho más lejos (así cada manada tiene su lugar para tomar).
+// Si el lago creció o bajó, la orilla se corrió: busca el borde nuevo de esa misma aguada (no se queda mirando el lugar inundado).
+const shoreOk = (grid, t) => grid.passable(t[0], t[1], false) && !!drinkableNear(grid, t[0], t[1]);
 export function waterFor(ctx, e) {
-  const brain = ctx.w.get(e, 'Brain'), p = ctx.w.get(e, 'Position');
-  if (!brain.water || ctx.tick - brain.water.at > 300) {
-    let t = nearestWater(ctx.grid, Math.floor(p.x), Math.floor(p.y));
-    const m = !ctx.w.has(e, 'Person') && bestMemory(brain, 'water', p.x, p.y, 80);
-    if (m && drinkableNear(ctx.grid, m.x, m.y) && (!t || Math.hypot(m.x - p.x, m.y - p.y) <= Math.hypot(t[0] - p.x, t[1] - p.y) * 1.5 + 3)) t = [m.x, m.y];
-    brain.water = { at: ctx.tick, t };
+  const { w, grid, tick } = ctx, brain = w.get(e, 'Brain'), p = w.get(e, 'Position'), c = brain.water;
+  if (!c || tick - c.at > 300 || (c.t && !shoreOk(grid, c.t))) {
+    let t = nearestWater(grid, Math.floor(p.x), Math.floor(p.y)), mem = false;
+    const m = !w.has(e, 'Person') && bestMemory(brain, 'water', p.x, p.y, 80);
+    if (m && !shoreOk(grid, [m.x, m.y])) {
+      const s = nearestWater(grid, m.x, m.y, 8);
+      if (s) { m.x = s[0]; m.y = s[1]; } else forget(brain, 'water', m.x, m.y);
+    }
+    if (m && shoreOk(grid, [m.x, m.y]) && (!t || Math.hypot(m.x - p.x, m.y - p.y) <= Math.hypot(t[0] - p.x, t[1] - p.y) * 1.5 + 3)) { t = [m.x, m.y]; mem = true; }
+    brain.water = { at: tick, t, mem };
   }
   return brain.water.t;
 }
@@ -187,7 +193,8 @@ const herdAsleep = (w, e) => { const id = w.get(e, 'Species').id; return !!neare
 export const hibernating = (ctx, e) => {
   if ((ctx.grid.season ?? 0) !== 3) return false;
   const n = ctx.w.get(e, 'Needs'), fat = n.fat ?? 0;
-  return ctx.w.get(e, 'Brain').hibernating ? n.hunger > 0.15 || fat > 0.02 : n.hunger > 0.5 || fat > 0.25;
+  const dry = n.thirst ?? 1;                                           // antes de encuevarse toma agua; si se secó del todo, sale a tomar
+  return ctx.w.get(e, 'Brain').hibernating ? (n.hunger > 0.15 || fat > 0.02) && dry > 0.05 : (n.hunger > 0.5 || fat > 0.25) && dry > 0.35;
 };
 
 // Opciones que comparten todas las especies: seguir a la madre, aparearse, huir, pasear.
