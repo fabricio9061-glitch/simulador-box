@@ -5,7 +5,7 @@ import { nearestFire, fireNear } from '../world/fire.js';
 import { hazardNear, volcanoActive } from '../world/volcano.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
-import { threatNear, carcassNear, preyNear, mateNear, nearest } from './senses.js';
+import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear } from './senses.js';
 import { canBreed } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, total } from '../entities/inventory.js';
@@ -88,7 +88,7 @@ function options(ctx, e) {
   const fatten = (ctx.grid.season ?? 0) === 2 && !w.has(e, 'Livestock');   // otoño: comen de más para juntar grasa
   const milk = suckling(w, e);                                  // cría que todavía mama: los cachorros no cazan
   const smell = sp.sight * (n.hunger < 0.5 ? 2.5 : 1.5);        // con hambre rastrea más lejos
-  const foodVisible = sp.diet === 'grass' || (!milk && (carcassNear(w, e, smell) || preyNear(w, e, smell, ctx.tick)));
+  const foodVisible = sp.diet === 'grass' || (!milk && (carcassNear(w, e, smell) || preyNear(w, e, smell, ctx.tick) || (sp.eatsEggs && eggNear(w, e, smell))));
   return {
     ...common(ctx, e, sp),
     ...animalLife(ctx, e, sp, n, restTime, milk),
