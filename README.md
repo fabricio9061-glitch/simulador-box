@@ -14,6 +14,7 @@ python3 -m http.server 8000
 O con Node: `npx serve`.
 
 - Genera islas pixeladas a partir de una **semilla** (misma semilla, mismo mundo).
+- Dibujos al mismo tamaño (v120): el **oso hormiguero**, el **murciélago**, los **patitos**, el **pichón y el nido de golondrina**, el **pez que salta** y el **tiburón** (cuerpo y aleta) se redibujaron con la paleta sombreada y el mismo tamaño de píxel que la vaca y los aldeanos; antes eran dibujos chicos y planos agrandados.
 - Monos por el tronco (v119): los monos ya no saltan en diagonal del suelo a la copa: caminan hasta el tronco, suben y bajan abrazados a él (con su dibujo de trepar) y recién ahí se mueven por las copas o el suelo; también al escapar del yaguareté y al irse a dormir.
 - Barra de Vida ordenada (v118): los animales se agrupan en **Granja, Pradera, Bosque, Selva, Agua, Aves y Bichos**; cada grupo entra entero sin deslizar y cada ficha muestra su nombre debajo del dibujo.
 - Peces y tiburones fuera del agua (v117): nuevo botón **Peces**: en un lago se suman a sus peces (hasta lo que el lago puede alimentar) y en el mar al cardumen de la costa. Sin excepciones: un pez o un tiburón puesto en tierra queda varado, coletea un rato y se muere por falta de agua (y el tiburón también se ahoga en agua dulce). El búho y el águila ahora siempre aparecen donde tocás y vuelan a su árbol.
