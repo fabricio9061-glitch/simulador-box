@@ -96,6 +96,20 @@ function goTree(grid, o, t) {
   if (o.z < 0.3 && Math.hypot(bx - o.x, by - o.y) < 8) { o.s = 'up'; o.tx = bx; o.ty = by; o.tz = bz; climbUp(grid, o, t, bz); return; }
   o.s = 'walk'; o.goal = t; climbDown(grid, o); o.tx = bx; o.ty = by + 0.3; o.tz = 0;
 }
+// La tropa duerme repartida en el árbol elegido y hasta dos vecinos (no todos amontonados en uno).
+function bedTrees(grid, i) {
+  const x = i % grid.w, y = (i / grid.w) | 0, out = [i];
+  for (let r = 1; r <= 2 && out.length < 3; r++) for (let dy = -r; dy <= r && out.length < 3; dy++) for (let dx = -r; dx <= r && out.length < 3; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !grid.inside(x + dx, y + dy)) continue;
+    const j = (y + dy) * grid.w + x + dx;
+    if (monkeyTree(grid, j)) out.push(j);
+  }
+  return out;
+}
+function bedOf(grid, T, o) {
+  const beds = (T.beds ?? []).filter(i => monkeyTree(grid, i));
+  return beds.length ? beds[Math.floor(hash(Math.floor(o.ph * 1000), 7, 3) * beds.length)] : T.sleep;
+}
 // Una rama del árbol i (cada mono en un lugar un poco distinto).
 function branch(grid, i, o) {
   const [x, y, z] = perchOf(grid, i, hash(Math.floor(o.ph * 100), i, 3) < 0.5);
@@ -120,8 +134,11 @@ export function troopsTick(grid, rng, tick, env) {
   for (const T of grid.critterState.troops ?? []) troopStep(grid, rng, T, tick, env);
 }
 function troopStep(grid, rng, T, tick, env) {
-  if (env.night) { if (T.sleep == null || !monkeyTree(grid, T.sleep)) T.sleep = treeNear(grid, rng, T.x, T.y, 4); return; }
-  T.sleep = null;
+  if (env.night) {
+    if (T.sleep == null || !monkeyTree(grid, T.sleep)) { T.sleep = treeNear(grid, rng, T.x, T.y, 4); T.beds = T.sleep >= 0 ? bedTrees(grid, T.sleep) : null; }
+    return;
+  }
+  T.sleep = null; T.beds = null;
   if (--T.t > 0) return;
   T.t = 300 + Math.floor(rng() * 400);
   // va hacia donde hay bayas (si hay) o a otro árbol del bosque, sin alejarse demasiado de su zona
@@ -148,8 +165,9 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
   if (!T) { o.troop = (cs.troops ??= [])[0]?.id ?? -1; if (o.troop < 0) o.gone = true; return; }
   if (env.night) {                                                       // a dormir todos juntos
     if (T.sleep == null || T.sleep < 0) return;
-    if (o.s === 'walk') { if (trek(o, 0.04)) { o.s = 'bed'; [o.tx, o.ty, o.tz] = branch(grid, T.sleep, o); climbUp(grid, o, T.sleep, o.tz); } return; }   // de viaje: llega y sube a dormir con la tropa
-    if (o.s !== 'sleep') { if (o.s !== 'bed') { o.s = 'bed'; [o.tx, o.ty, o.tz] = branch(grid, T.sleep, o); if (o.z < 0.3) climbUp(grid, o, T.sleep, o.tz); else o.via = null; } if (trek(o, 0.05)) o.s = 'sleep'; }
+    const bed = bedOf(grid, T, o);
+    if (o.s === 'walk') { if (trek(o, 0.04)) { o.s = 'bed'; [o.tx, o.ty, o.tz] = branch(grid, bed, o); climbUp(grid, o, bed, o.tz); } return; }   // de viaje: llega y sube a dormir con la tropa
+    if (o.s !== 'sleep') { if (o.s !== 'bed') { o.s = 'bed'; [o.tx, o.ty, o.tz] = branch(grid, bed, o); if (o.z < 0.3) climbUp(grid, o, bed, o.tz); else o.via = null; } if (trek(o, 0.05)) o.s = 'sleep'; }
     return;
   }
   if (o.s === 'sleep' || o.s === 'bed') { o.s = o.z < 0.3 ? 'forage' : 'tree'; o.t = Math.floor(rng() * 80); o.via = null; o.climb = false; }

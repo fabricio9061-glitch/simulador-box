@@ -886,7 +886,7 @@ export function critterNear(grid, x, y, r = 0.8) {
   let best = null, bd = r;
   for (const c of grid.critters ?? []) {
     if (c.k === 'ring' || c.gone || (c.k === 'crab' && c.s === 'hib')) continue;   // los escondidos también se pueden tocar (menos el cangrejo enterrado en invierno)
-    const d = Math.hypot(c.x - x, c.y - c.z - (c.k === 'owl' || c.k === 'eagle' ? 0.3 : c.k === 'duck' ? 0.2 : 0.1) - y) * (c.k === 'eagle' && c.s !== 'nest' ? 0.6 : 1);
+    const d = Math.hypot(c.x + (c.ox ?? 0) - x, c.y + (c.oy ?? 0) - c.z - (c.oz ?? 0) - (c.k === 'owl' || c.k === 'eagle' ? 0.3 : c.k === 'duck' ? 0.2 : 0.1) - y) * (c.k === 'eagle' && c.s !== 'nest' ? 0.6 : 1);
     if (d < bd) { bd = d; best = c; }
   }
   return best;

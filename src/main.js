@@ -71,7 +71,7 @@ import { aiSystem } from './systems/ai.js';
 import { movementSystem } from './systems/movement.js';
 import { deathSystem } from './systems/death.js';
 import { TerrainRenderer, TILE } from './render/terrain-render.js';
-import { drawEntities, drawFloaters, drawParticles, drawBeams } from './render/entity-render.js';
+import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt } from './render/entity-render.js';
 import { drawOres } from './render/ores.js';
 import { drawTerrainDetail, drawWaterSparkles, drawOpenSeaDetail } from './render/terrain-detail.js';
 import { beam, burst } from './core/fx.js';
@@ -1102,7 +1102,7 @@ function entityAt(sx, sy, hit) {
   const [wx, wy] = worldAt(sx, sy);
   let best = null, bd = 1.5;
   for (const e of [...world.query('Position', 'Species'), ...world.query('Position', 'Structure')]) {
-    const p = world.get(e, 'Position'), d = Math.hypot(p.x - wx, p.y - wy + (world.has(e, 'Structure') ? 0.6 : 0.4));
+    const p = drawnAt.get(e) ?? world.get(e, 'Position'), d = Math.hypot(p.x - wx, p.y - wy + (world.has(e, 'Structure') ? 0.6 : 0.4));
     if (d < bd) { bd = d; best = e; }
   }
   const tx = Math.floor(wx), ty = Math.floor(wy);
@@ -1306,7 +1306,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 121;
+export const VERSION = 122;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

@@ -1,3 +1,4 @@
+import { spreadOut } from './spread.js';
 import { drawCave } from './caves.js';
 import { drawRoadsHD } from './roads.js';
 import { drawWallPiece, GROUND } from './walls.js';
@@ -28,6 +29,8 @@ const PLAN_ART = { 4: 'hut', 5: 'barracks', 6: 'mill', 7: 'smithy', 8: 'dock', 9
 // De cerca, el plano se ve como el edificio terminado, transparente (el muelle y la plaza tienen su propio dibujo).
 const PLAN_HD = { 5: 'barracks', 6: 'mill', 7: 'smithy', 9: 'healer', 12: 'granary', 13: 'apiary', 15: 'tavern' };
 const PIXEL = TILE / 8;
+// Dónde se dibujó cada ser corrido de su casilla (para que al tocarlo se elija el que se ve).
+export let drawnAt = new Map();
 const BUILDINGS = new Set(['barracks', 'smithy', 'mill', 'healer', 'storage', 'granary', 'apiary', 'tavern']);
 // Copia achicada píxel a píxel (vecino más cercano), para dibujar crías y animales chicos con el mismo tamaño de píxel.
 const shrunk = new WeakMap();
@@ -78,12 +81,28 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid) {
   const denSleepers = new Map();                                              // osos adentro de cada cueva (no se dibujan)
   for (const e of w.query('Brain')) { const b = w.get(e, 'Brain'); if (b.inDen && b.den != null) denSleepers.set(b.den, (denSleepers.get(b.den) ?? 0) + 1); }
   (grid?.caves ?? []).forEach((c, k) => list.push({ cave: k, x: c.x, y: c.y + 0.95 }));              // de cerca, los árboles se ordenan con todo lo demás
-  const yOf = e => (typeof e === 'object' ? e.y : w.get(e, 'Position').y);
+  // Quietos en la misma casilla (una manada durmiendo, gallinas echadas juntas): uno al lado del otro, no encimados.
+  const still = [];
+  for (const e of list) {
+    if (typeof e === 'object' || !w.has(e, 'Species') || w.has(e, 'Structure')) continue;
+    const b = w.get(e, 'Brain'); if (b?.inDen || b?.inside) continue;
+    if (w.get(e, 'Mover')?.path.length) continue;
+    still.push(e);
+  }
+  const shifted = new Map();
+  const bodyW = e => { const id = w.get(e, 'Species').id, young = w.has(e, 'Age') && lifeStage(w, e) === 'young'; return id === 'human' ? 0.42 : Math.max(0.3, 0.62 * (young ? 0.65 : 1) * (SPECIES[id]?.scale ?? 1)); };
+  for (const [e, [du, dv]] of spreadOut(still, e => { const q = w.get(e, 'Position'); return [q.x, q.y]; }, e => { const k = bodyW(e); return [k, Math.max(0.22, k * 0.45)]; }, e => e)) {
+    const q = w.get(e, 'Position');
+    shifted.set(e, { ...q, x: q.x + du, y: q.y + dv });
+  }
+  drawnAt = shifted;
+  const posOf = e => shifted.get(e) ?? w.get(e, 'Position');
+  const yOf = e => (typeof e === 'object' ? e.y : posOf(e).y);
   list.sort((a, b) => yOf(a) - yOf(b));                                       // los de abajo tapan a los de arriba
   for (const e of list) {
     if (typeof e === 'object') { if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t); continue; } if (e.cave != null) drawCave(ctx, cam, grid, e, denSleepers.get(e.cave) ?? 0, timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs, outlined, INK); else drawTree(ctx, cam, e, timeMs); continue; }
     if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la cueva
-    const p = w.get(e, 'Position'), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
+    const p = posOf(e), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); continue; }
     if (st?.kind === 'pile') { drawPile(ctx, cam, p, storeOf(w), e === selected); continue; }
     if (st?.kind === 'plaza') {                                               // el fogón en el medio de la plaza
