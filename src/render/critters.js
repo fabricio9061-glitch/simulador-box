@@ -241,16 +241,43 @@ function drawEagle(ctx, c, x, gy, y, S, timeMs) {
   shadow(ctx, x, gy, 6 * S, 1.6 * S, 0.12);                           // la sombra del águila pasa por el suelo
   put(ctx, sprite('eagle-' + fr, EAGLE[fr], face), x, y, S * 1.4);
 }
-// Tiburón: la aleta gris que corta el agua, con una estela de espuma; cuando ataca, va más rápido y salpica.
+// Tiburón: de perfil bajo el agua se ve el cuerpo (oscuro, como una sombra azulada) y arriba asoma la aleta, que corta
+// el agua con espuma; cuando ataca, nada más rápido y salpica.
+const SHARK_BODY = [
+  'g.......................',
+  'gg......gggggggggg......',
+  '.ggg.gggIIIIIIIIIIggg...',
+  '..gggIIIIIIIIIIIIIIIIgg.',
+  '..ggIIIiiiiiiiiiiiiIkIIg',
+  '.gg...iiiiiiiiiiiiiiiii.',
+  'gg.......ii.....ii......',
+];
+const SHARK_FIN = ['g.....', 'gg....', '.ggg..', '.gggI.', '.ggggI', 'gggggI'];
+const rawSprite = (key, rows, face) => {
+  const id = `raw:${key}:${face}`;
+  let c = memo.get(id);
+  if (c) return c;
+  const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+  c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  rows.forEach((r, j) => [...r].forEach((ch, i) => { if (PAL[ch]) { x.fillStyle = PAL[ch]; x.fillRect(face > 0 ? i : w - 1 - i, j, 1, 1); } }));
+  memo.set(id, c);
+  return c;
+};
 function drawShark(ctx, c, x, y, S, timeMs) {
-  const f = c.hx ?? 1, wob = Math.sin(timeMs / 300 + c.ph) * 0.4 * S, hunt = c.s === 'hunt';
-  ctx.fillStyle = 'rgba(30,50,80,0.28)'; ctx.beginPath(); ctx.ellipse(x - f * 3 * S, y + S, 7 * S, 2 * S, 0, 0, Math.PI * 2); ctx.fill();   // el cuerpo bajo el agua
-  ctx.strokeStyle = 'rgba(240,248,255,0.75)'; ctx.lineWidth = Math.max(1, S * 0.6); ctx.beginPath();
-  for (const k of [1, 2]) { const d = (hunt ? 5 : 3.5) * k * S; ctx.moveTo(x - f * 1 * S, y + 0.5 * S); ctx.lineTo(x - f * d, y + (0.4 + k * 0.9) * S + wob); ctx.moveTo(x - f * 1 * S, y + 0.5 * S); ctx.lineTo(x - f * d, y - (k * 0.5) * S + wob); }
-  ctx.stroke();
-  ctx.fillStyle = '#5f6a78'; ctx.beginPath(); ctx.moveTo(x - f * 2.2 * S, y + 0.6 * S); ctx.lineTo(x + f * 0.8 * S, y - 4.2 * S); ctx.lineTo(x + f * 1.6 * S, y + 0.6 * S); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#8a96a4'; ctx.beginPath(); ctx.moveTo(x - f * 0.6 * S, y + 0.6 * S); ctx.lineTo(x + f * 0.8 * S, y - 4.2 * S); ctx.lineTo(x + f * 0.4 * S, y + 0.6 * S); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(11,17,34,0.8)'; ctx.fillRect(Math.round(x - f * 2.2 * S - S * 0.2), Math.round(y + 0.4 * S), Math.ceil(3.8 * S), Math.max(1, Math.round(S * 0.4)));
+  const f = (c.hx ?? 1) >= 0 ? 1 : -1, hunt = c.s === 'hunt', k = c.young ? 0.6 : 1, P = S * 2.2 * k;   // un tiburón es más largo que una persona
+  const bob = Math.round(Math.sin(timeMs / 420 + c.ph) * 0.6) * P;
+  ctx.globalAlpha = 0.6;                                                 // el cuerpo, bajo el agua
+  put(ctx, rawSprite('shark-body', SHARK_BODY, f), x - f * 2 * P, y + 4 * P + bob, P);
+  ctx.globalAlpha = 1;
+  const fx = x + f * 0.5 * P;                                            // la aleta, arriba del agua
+  put(ctx, sprite('shark-fin', SHARK_FIN, f), fx, y + 0.5 * P + bob, P);
+  const ph = Math.floor(timeMs / 140 + c.ph * 5) % 3;                    // espuma en la base de la aleta y la estela
+  ctx.fillStyle = 'rgba(240,248,255,0.85)';
+  const px = (dx, dy, w = 1) => ctx.fillRect(Math.round(fx + dx * f * P - (f < 0 ? w * P : 0)), Math.round(y + dy * P + bob), Math.ceil(w * P), Math.ceil(P));
+  px(-4, 0, 9); px(4, -1, 2);
+  for (let q = 0; q < (hunt ? 5 : 3); q++) { const d = 6 + q * 3 + ((ph + q) % 3); px(-d, (q % 2 ? 1 : -1) * (0.5 + q * 0.6), 2); }
+  if (hunt) { px(6, -2, 2); px(7, 1, 1); px(-2, -2, 1); }
 }
 
 function drawOwl(ctx, c, x, gy, y, S, t, timeMs) {
