@@ -14,6 +14,7 @@ python3 -m http.server 8000
 O con Node: `npx serve`.
 
 - Genera islas pixeladas a partir de una **semilla** (misma semilla, mismo mundo).
+- Criaturas chicas con detalle en el mapa (v106): pato, pata, rana, búho, águila y golondrina redibujados con más píxeles y la paleta sombreada de sus iconos, al mismo tamaño de píxel que vacas y lobos. Las golondrinas soltadas aparecen donde se toca (antes llegaban desde el borde del mapa) y patos, ranas, búhos, águilas y tiburones buscan agua, orilla o árbol en un radio más grande alrededor del toque.
 - Iconos de Vida con más detalle (v105): pato, rana, búho, águila, golondrina, tiburón, oso hormiguero, saltamontes, mariposa, hormiguero, panal y flores redibujados a 24x24 con sombreado y contorno, igual que los de vacas, lobos y demás animales.
 - Golondrinas con nido (v104): cada pareja hace su nido de barro bajo el alero de una casa (o en las rocas o en un árbol), duerme ahí, a principio del verano cría de 1 a 4 pichones que asoman el pico y los padres les llevan bichos; en otoño se van al sur y en primavera vuelven las que sobrevivieron al mismo nido. Los nidos se guardan con la partida.
 - Tiburón rehecho (v103): bajo el agua se ve su silueta oscura y azulada, con hocico en punta, cola en media luna, aletas pectorales y ojo; arriba asoma la aleta dorsal con espuma y estela.

@@ -59,13 +59,18 @@ const newBird = (grid, rng, nest, sex, extra = {}) => {
   return { k: 'swallow', nest, sex, x: n.x + (rng() - 0.5) * 30, y: grid.h + 3, z: 3, s: 'come', t: 0, face: 1, ph: rng() * 6, tx: n.x, ty: n.y, tz: 1.2, ...extra };
 };
 // Una pareja que llega a la isla: busca un nido libre (el de otros años) o hace uno nuevo.
-function settlePair(grid, w, rng, list, at = null) {
+function settlePair(grid, w, rng, list, at = null, here = null) {
   const nests = swNests(grid), used = new Set(list.filter(c => c.k === 'swallow' && !c.gone && !c.young).map(c => c.nest));
   let k = nests.findIndex((n, j) => !n.gone && !used.has(j) && (!at || Math.hypot(n.x - at.x, n.y - at.y) < 12));
   if (k < 0) {
     const spot = at ?? nestSpot(grid, w, rng);
     if (!spot) return false;
     nests.push({ ...spot, built: false }); k = nests.length - 1;
+  }
+  if (here) {                                                         // soltadas con la herramienta: aparecen donde se tocó
+    const n = nests[k];
+    for (const sex of ['M', 'F']) list.push(newBird(grid, rng, k, sex, { x: here[0] + (rng() - 0.5), y: here[1] + (rng() - 0.5), z: 1.2, s: 'home', tx: n.x, ty: n.y, tz: n.z }));
+    return true;
   }
   list.push(newBird(grid, rng, k, 'M'), newBird(grid, rng, k, 'F', { y: grid.h + 3.6 }));
   return true;
@@ -163,13 +168,13 @@ export function swallowStep(grid, rng, o, env, cs) {
 // Herramienta: soltar una pareja que hace su nido cerca de donde se tocó.
 export function releaseSwallows(grid, w, rng, list, x, y) {
   const near = nestSpot(grid, w, rng);
-  if (near && near.on === 'eave' && Math.hypot(near.x - x, near.y - y) < 12) return settlePair(grid, w, rng, list, near);
+  if (near && near.on === 'eave' && Math.hypot(near.x - x, near.y - y) < 12) return settlePair(grid, w, rng, list, near, [x + 0.5, y + 0.5]);
   let best = null, bd = 7;                                              // sin casas cerca: el árbol más cercano, o las piedras
   for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
     const tx = x + dx, ty = y + dy, d = Math.hypot(dx, dy);
     if (d < bd && grid.inside(tx, ty) && grid.tree[ty * grid.w + tx]) { bd = d; best = { x: tx + 0.5, y: ty + 0.95, z: 1.3, on: 'tree', i: ty * grid.w + tx }; }
   }
-  return settlePair(grid, w, rng, list, best ?? { x: x + 0.5, y: y + 0.6, z: 0.55, on: 'rock' });
+  return settlePair(grid, w, rng, list, best ?? { x: x + 0.5, y: y + 0.6, z: 0.55, on: 'rock' }, [x + 0.5, y + 0.5]);
 }
 export function swallowText(grid, b) {
   const n = nestOf(grid, b), where = n?.on === 'eave' ? 'bajo el alero de una casa' : n?.on === 'tree' ? 'en un árbol' : 'en las rocas';
