@@ -1,5 +1,6 @@
 import { drawClouds } from './render/clouds.js';
 import { iconURL } from './ui/icons.js';
+import { iconHD } from './ui/icons-hd.js';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
@@ -1000,7 +1001,7 @@ function farmCard(i) {
 }
 // Ficha de lo tocado (o null si ya no está: el pato se fue, la mariposa murió...): nombre, qué hace y, en el detalle, qué es.
 function thingCard(t) {
-  const pic = k => iconURL(k) ?? null;
+  const pic = k => iconHD(k) ?? iconURL(k) ?? null;
   const card = (html, img) => {
     const m = /^<strong>(.*?)<\/strong>(.*)$/s.exec(html) ?? [null, '', html], parts = m[2].split(' · ').filter(Boolean);
     const three = parts.length > 2, rest = parts.slice(three ? 2 : 1);   // dónde está (debajo del nombre), qué hace y, en el detalle, qué es
@@ -1236,7 +1237,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 104;
+export const VERSION = 105;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

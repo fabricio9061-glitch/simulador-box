@@ -62,8 +62,9 @@ export const CATS = [
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
 import { iconURL } from './icons.js';
+import { iconHD } from './icons-hd.js';
 
-const art = (t, icons) => icons?.[t.spawn] ?? iconURL(t.id);
+const art = (t, icons) => icons?.[t.spawn] ?? iconHD(t.id) ?? iconURL(t.id);
 // Ayuda que aparece al pasar el ratón por cada ficha.
 const TIPS = {
   move: 'Mover la cámara y elegir aldeanos, animales o edificios', raise: 'Levanta el terreno: del agua a la playa y de la llanura a la colina',
