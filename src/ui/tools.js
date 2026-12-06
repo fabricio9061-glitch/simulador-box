@@ -26,37 +26,47 @@ export const TOOLS = [
   { id: 'tavern', label: 'Taberna', color: '#b8562e', cat: 'build', build: 15 },
   { id: 'pile', label: 'Acopio', color: '#a0703c', cat: 'build', zone: 'pile' },
   { id: 'erase', label: 'Derribar', color: '#ff6b6b', cat: 'build', erase: true },
-  { id: 'cow',   label: 'Vaca',     color: '#f4f1ea', cat: 'life', spawn: 'cow' },
-  { id: 'wolf',  label: 'Lobo',     color: '#8d9299', cat: 'life', spawn: 'wolf' },
-  { id: 'sheep',  label: 'Oveja',   color: '#eeeae0', cat: 'life', spawn: 'sheep' },
-  { id: 'chicken', label: 'Gallina', color: '#c8783a', cat: 'life', spawn: 'chicken' },
-  { id: 'rabbit', label: 'Conejo',  color: '#b59a7a', cat: 'life', spawn: 'rabbit' },
-  { id: 'fox',   label: 'Zorro',    color: '#d9772b', cat: 'life', spawn: 'fox' },
-  { id: 'bear',  label: 'Oso',      color: '#6b4a2e', cat: 'life', spawn: 'bear' },
-  { id: 'deer',  label: 'Ciervo',   color: '#a8703f', cat: 'life', spawn: 'deer' },
-  { id: 'goat',  label: 'Cabra',    color: '#e8e2d6', cat: 'life', spawn: 'goat' },
-  { id: 'boar',  label: 'Jabalí',   color: '#5a4434', cat: 'life', spawn: 'boar' },
-  { id: 'mouse', label: 'Ratón',    color: '#8a7460', cat: 'life', spawn: 'mouse' },
-  { id: 'snake', label: 'Serpiente', color: '#7a5a30', cat: 'life', spawn: 'snake' },
-  { id: 'human', label: 'Aldeano',  color: '#c0504d', cat: 'life', spawn: 'human' },
-  { id: 'flowers', label: 'Flores', color: '#e070b8', cat: 'life', bug: 'flowers' },
-  { id: 'hive', label: 'Panal', color: '#d9a03a', cat: 'life', bug: 'hive' },
-  { id: 'butterfly', label: 'Mariposas', color: '#f08a24', cat: 'life', bug: 'butterfly' },
-  { id: 'hopper', label: 'Saltamontes', color: '#6aa83a', cat: 'life', bug: 'hopper' },
-  { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', bug: 'anthill' },
-  { id: 'duck', label: 'Patos', color: '#2f7a46', cat: 'life', bug: 'duck' },
-  { id: 'frog', label: 'Ranas', color: '#5a9e3c', cat: 'life', bug: 'frog' },
-  { id: 'owl', label: 'Búho', color: '#7a5230', cat: 'life', bug: 'owl' },
-  { id: 'eagle', label: 'Águila', color: '#5a3a1e', cat: 'life', bug: 'eagle' },
-  { id: 'swallow', label: 'Golondrinas', color: '#2a6fb0', cat: 'life', bug: 'swallow' },
-  { id: 'anteater', label: 'Oso hormiguero', color: '#7e6e5c', cat: 'life', bug: 'anteater' },
-  { id: 'vulture', label: 'Buitre', color: '#3a3030', cat: 'life', bug: 'vulture' },
-  { id: 'fish', label: 'Peces', color: '#7c8f86', cat: 'life', bug: 'fish' },
-  { id: 'shark', label: 'Tiburón', color: '#5f636b', cat: 'life', bug: 'shark' },
-  { id: 'turtle', label: 'Tortugas', color: '#3a8048', cat: 'life', bug: 'turtle' },
-  { id: 'crab', label: 'Cangrejos', color: '#d04a3a', cat: 'life', bug: 'crab' },
-  { id: 'monkey', label: 'Monos', color: '#8a5a32', cat: 'life', bug: 'monkey' },
-  { id: 'jaguar', label: 'Yaguareté', color: '#e8a83a', cat: 'life', bug: 'jaguar' },
+  { id: 'cow',   label: 'Vaca',     color: '#f4f1ea', cat: 'life', grp: 'farm', spawn: 'cow' },
+  { id: 'sheep',  label: 'Oveja',   color: '#eeeae0', cat: 'life', grp: 'farm', spawn: 'sheep' },
+  { id: 'goat',  label: 'Cabra',    color: '#e8e2d6', cat: 'life', grp: 'farm', spawn: 'goat' },
+  { id: 'chicken', label: 'Gallina', color: '#c8783a', cat: 'life', grp: 'farm', spawn: 'chicken' },
+  { id: 'human', label: 'Aldeano',  color: '#c0504d', cat: 'life', grp: 'farm', spawn: 'human' },
+  { id: 'rabbit', label: 'Conejo',  color: '#b59a7a', cat: 'life', grp: 'meadow', spawn: 'rabbit' },
+  { id: 'mouse', label: 'Ratón',    color: '#8a7460', cat: 'life', grp: 'meadow', spawn: 'mouse' },
+  { id: 'fox',   label: 'Zorro',    color: '#d9772b', cat: 'life', grp: 'meadow', spawn: 'fox' },
+  { id: 'snake', label: 'Serpiente', color: '#7a5a30', cat: 'life', grp: 'meadow', spawn: 'snake' },
+  { id: 'deer',  label: 'Ciervo',   color: '#a8703f', cat: 'life', grp: 'forest', spawn: 'deer' },
+  { id: 'boar',  label: 'Jabalí',   color: '#5a4434', cat: 'life', grp: 'forest', spawn: 'boar' },
+  { id: 'bear',  label: 'Oso',      color: '#6b4a2e', cat: 'life', grp: 'forest', spawn: 'bear' },
+  { id: 'wolf',  label: 'Lobo',     color: '#8d9299', cat: 'life', grp: 'forest', spawn: 'wolf' },
+  { id: 'monkey', label: 'Monos', color: '#8a5a32', cat: 'life', grp: 'jungle', bug: 'monkey' },
+  { id: 'jaguar', label: 'Yaguareté', color: '#e8a83a', cat: 'life', grp: 'jungle', bug: 'jaguar' },
+  { id: 'anteater', label: 'Oso hormiguero', color: '#7e6e5c', cat: 'life', grp: 'jungle', bug: 'anteater' },
+  { id: 'fish', label: 'Peces', color: '#7c8f86', cat: 'life', grp: 'water', bug: 'fish' },
+  { id: 'duck', label: 'Patos', color: '#2f7a46', cat: 'life', grp: 'water', bug: 'duck' },
+  { id: 'frog', label: 'Ranas', color: '#5a9e3c', cat: 'life', grp: 'water', bug: 'frog' },
+  { id: 'turtle', label: 'Tortugas', color: '#3a8048', cat: 'life', grp: 'water', bug: 'turtle' },
+  { id: 'crab', label: 'Cangrejos', color: '#d04a3a', cat: 'life', grp: 'water', bug: 'crab' },
+  { id: 'shark', label: 'Tiburón', color: '#5f636b', cat: 'life', grp: 'water', bug: 'shark' },
+  { id: 'owl', label: 'Búho', color: '#7a5230', cat: 'life', grp: 'birds', bug: 'owl' },
+  { id: 'eagle', label: 'Águila', color: '#5a3a1e', cat: 'life', grp: 'birds', bug: 'eagle' },
+  { id: 'vulture', label: 'Buitre', color: '#3a3030', cat: 'life', grp: 'birds', bug: 'vulture' },
+  { id: 'swallow', label: 'Golondrinas', color: '#2a6fb0', cat: 'life', grp: 'birds', bug: 'swallow' },
+  { id: 'flowers', label: 'Flores', color: '#e070b8', cat: 'life', grp: 'bugs', bug: 'flowers' },
+  { id: 'hive', label: 'Panal', color: '#d9a03a', cat: 'life', grp: 'bugs', bug: 'hive' },
+  { id: 'butterfly', label: 'Mariposas', color: '#f08a24', cat: 'life', grp: 'bugs', bug: 'butterfly' },
+  { id: 'hopper', label: 'Saltamontes', color: '#6aa83a', cat: 'life', grp: 'bugs', bug: 'hopper' },
+  { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', grp: 'bugs', bug: 'anthill' },
+];
+// Grupos de la pestaña Vida: pocas fichas en cada uno, con su nombre, para no tener que deslizar.
+export const GROUPS = [
+  { id: 'farm', label: 'Granja', icon: 'cow' },
+  { id: 'meadow', label: 'Pradera', icon: 'rabbit' },
+  { id: 'forest', label: 'Bosque', icon: 'deer' },
+  { id: 'jungle', label: 'Selva', icon: 'monkey' },
+  { id: 'water', label: 'Agua', icon: 'fish' },
+  { id: 'birds', label: 'Aves', icon: 'owl' },
+  { id: 'bugs', label: 'Bichos', icon: 'butterfly' },
 ];
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -118,10 +128,11 @@ const TAB_TITLE = { terrain: 'Terreno: moldear el mundo', build: 'Construir: gra
 // Barra inferior con pestañas: control (mover, pausa, velocidad) a la izquierda y fichas de la pestaña abierta.
 // ui = { onPick(tool), icons, brushValue(), onBrush(v), speeds, speed, onSpeed(s), viewButtons }
 export function buildPanel(el, ui) {
-  let tab = 'terrain', tool = TOOLS[0], speed = ui.speed, lastSpeed = speed || 1;
+  let tab = 'terrain', tool = TOOLS[0], speed = ui.speed, lastSpeed = speed || 1, group = 'farm';
   el.innerHTML = `<div class="tabs" role="tablist">${CATS.map(c => `<button class="tab" role="tab" data-c="${c.id}" title="${c.label}"><img src="${
     TAB_ICON[c.id] ? iconURL(TAB_ICON[c.id]) : ui.icons.cow}" alt=""><span>${c.label}</span></button>`).join('')}</div>
     <div class="banner" id="banner"></div>
+    <div class="groups" id="groups" role="tablist" hidden></div>
     <div class="body">
       <div class="blk ctl">
         <button class="tile big" data-t="move" aria-pressed="true" title="Mover y seleccionar"><img src="${iconURL('move')}" alt=""><span>Mover</span></button>
@@ -155,10 +166,13 @@ export function buildPanel(el, ui) {
     tab = id;
     const cat = CATS.find(c => c.id === id);
     if (id === 'view') {
+      $('#groups').hidden = true;
       $('#tiles').innerHTML = ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" title="${v.label}"><img src="${iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join('');
       $('#extra').innerHTML = `<div class="legend">${BIOMES.map(b => `<span><i style="background:${b.color}"></i>${b.name}</span>`).join('')}</div>`;
     } else {
-      $('#tiles').innerHTML = TOOLS.filter(t => t.cat === id).map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('');
+      const gs = $('#groups'); gs.hidden = id !== 'life';
+      if (id === 'life') gs.innerHTML = GROUPS.map(g => { const t = TOOLS.find(q => q.id === g.icon); return `<button class="grp" data-g="${g.id}" aria-selected="${g.id === group}"><img src="${art(t, ui.icons)}" alt=""><span>${g.label}</span></button>`; }).join('');
+      $('#tiles').innerHTML = TOOLS.filter(t => t.cat === id && (id !== 'life' || t.grp === group)).map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('');
       $('#extra').innerHTML = cat.brush ? `<label class="slider"><span>Pincel <b id="brushv">${ui.brushValue()}</b></span><input type="range" id="brush" min="1" max="10" value="${ui.brushValue()}"></label>` : '';
       $('#brush')?.addEventListener('input', e => { ui.onBrush(+e.target.value); $('#brushv').textContent = e.target.value; });
     }
@@ -170,13 +184,16 @@ export function buildPanel(el, ui) {
     if (hidden.includes(TOOLS.find(t => t.id === id)?.cat)) return;   // herramienta de una pestaña oculta
     const lock = ui.lockOf?.(id);
     if (lock) { ui.onLocked?.(TOOLS.find(t => t.id === id), lock); return; }
-    tool = TOOLS.find(t => t.id === id); ui.onPick(tool); if (tool.cat && tool.cat !== tab) openTab(tool.cat); sync();
+    tool = TOOLS.find(t => t.id === id); ui.onPick(tool);
+    if (tool.grp && tool.grp !== group) { group = tool.grp; openTab('life'); } else if (tool.cat && tool.cat !== tab) openTab(tool.cat);
+    sync();
     const b = $('#banner'); b.textContent = tool.label; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); };   // con fichas sin texto, el nombre aparece al elegir
   el.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.t) pick(b.dataset.t === tool.id && tool.id !== 'move' ? 'move' : b.dataset.t);   // tocar de nuevo la herramienta activa la suelta
     else if (b.dataset.c) openTab(b.dataset.c);
+    else if (b.dataset.g) { group = b.dataset.g; openTab('life'); }
     else if (b.dataset.v) ui.viewButtons.find(v => v.id === b.dataset.v).onClick();
   });
   const tip = document.getElementById('tooltip');            // ayuda flotante sobre la ficha
