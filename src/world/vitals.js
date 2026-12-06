@@ -20,14 +20,19 @@ const MODES = {
   swallow: o => [false, o.s === 'roost'],
   shark: o => [false, o.s === 'swim'],
   anteater: o => [false, o.s === 'sleep'],
+  crab: o => [o.s === 'eat', o.s === 'hole'],
+  turtle: o => [o.s === 'swim' && !o.young, o.s === 'swim'],
+  monkey: o => [o.s === 'eat', o.s === 'sleep' || o.s === 'tree'],
+  jaguar: o => [o.s === 'eat', o.s === 'rest'],
 };
 // Cuánto aguanta sin comer (en pasos de 20 ticks) y cuánto le rinde comer.
-const BURN = { owl: 0.0015, bat: 0.004, duck: 0.0022, frog: 0.0012, eagle: 0.0011, vulture: 0.0005, shark: 0.0015, swallow: 0.0015, anteater: 0.0014 };
+const BURN = { owl: 0.0015, bat: 0.004, duck: 0.0022, frog: 0.0012, eagle: 0.0011, vulture: 0.0005, shark: 0.0015, swallow: 0.0015, anteater: 0.0014, crab: 0.0006, turtle: 0.0005, monkey: 0.0011, jaguar: 0.0008 };
 
 function step(o, tick, grid) {
   const mode = MODES[o.k];
   if (!mode) return;
-  if (o.vf == null) { o.vf = 0.65 + ((o.ph ?? 0.5) % 1) * 0.3; o.ve = 0.8; o.vh = 1; o.vb = tick; }
+  if (o.vf == null) o.vf = 0.65 + ((o.ph ?? 0.5) % 1) * 0.3;
+  if (o.vh == null) { o.ve ??= 0.8; o.vh = 1; o.vb ??= tick; }               // las crías nacen con el hambre puesta pero sin lo demás
   if (o.s === 'hib') return;                       // hibernando (la rana en el barro) casi no gasta
   const [eat, rest] = mode(o), burn = BURN[o.k] ?? 0.005;
   o.vf = Math.max(0, Math.min(1, o.vf + (eat ? (o.k === 'bat' ? 0.012 : 0.03) : -burn)));

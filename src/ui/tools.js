@@ -52,6 +52,10 @@ export const TOOLS = [
   { id: 'anteater', label: 'Oso hormiguero', color: '#7e6e5c', cat: 'life', bug: 'anteater' },
   { id: 'vulture', label: 'Buitre', color: '#3a3030', cat: 'life', bug: 'vulture' },
   { id: 'shark', label: 'Tiburón', color: '#5f636b', cat: 'life', bug: 'shark' },
+  { id: 'turtle', label: 'Tortugas', color: '#3a8048', cat: 'life', bug: 'turtle' },
+  { id: 'crab', label: 'Cangrejos', color: '#d04a3a', cat: 'life', bug: 'crab' },
+  { id: 'monkey', label: 'Monos', color: '#8a5a32', cat: 'life', bug: 'monkey' },
+  { id: 'jaguar', label: 'Yaguareté', color: '#e8a83a', cat: 'life', bug: 'jaguar' },
 ];
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -99,6 +103,10 @@ const TIPS = {
   anteater: 'Oso hormiguero: va de hormiguero en hormiguero comiéndose las hormigas; si se las come todas, el hormiguero se muere',
   vulture: 'Buitre: anida en los riscos de la montaña y planea buscando cadáveres; limpia la carroña antes de que se pudra',
   shark: 'Tiburón: nada cerca de la costa del mar; come peces y algún pato cuando hay muchos',
+  turtle: 'Tortugas marinas: viven en el mar; en verano, de noche, las hembras salen a la playa a enterrar sus huevos',
+  crab: 'Cangrejos: cavan su cueva en la playa; salen al atardecer y de noche a comer lo que deja el mar',
+  jaguar: 'Yaguareté: el gran felino del bosque; vive solo, descansa en las ramas y al atardecer caza monos, ciervos, jabalíes y conejos',
+  monkey: 'Monos: una tropa que vive en los árboles del bosque; comen frutas, bayas e insectos y dan la alarma si ven un cazador',
   anthill: 'Hormiguero: las hormigas hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican',
 };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
