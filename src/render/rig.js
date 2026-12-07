@@ -294,7 +294,7 @@ export function rigSweep(tMs) {
 // una cría o una especie chica (mismo tamaño de píxel, menos píxeles), se le pone el borde de un píxel y se copia de una vez.
 const W = RIG_W, H = RIG_H, base = new Uint32Array(W * H);
 const COL = new Map();
-function rgba(c) {                                                         // color de CSS → píxel (rojo en el byte bajo)
+export function rgba(c) {                                                  // color de CSS → píxel (rojo en el byte bajo)
   let v = COL.get(c);
   if (v !== undefined) return v;
   let r = 0, g = 0, b = 0, a = 255;
