@@ -1,0 +1,196 @@
+// Herramientas de la animación procedural de las criaturas chicas (critter-rig.js): el lienzo donde se pinta cada cuadro
+// píxel a píxel, las formas para armar el cuerpo por partes (óvalos, líneas, miembros con codo, cadenas para colas y alas,
+// trozos de sprite), el borde oscuro, los relojes al azar de cada criatura y el seguimiento de cuánto se movió.
+// Todo mira a la derecha; al dibujar se da vuelta si mira a la izquierda. Una casilla son 32 píxeles del dibujo.
+import { HDPAL } from './critter-art.js';
+import { rgba } from './rig.js';
+
+export const C = HDPAL;
+export const TAU = Math.PI * 2, PI = Math.PI;
+export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+export const frac = v => v - Math.floor(v);
+export const rnd = (a, b) => a + Math.random() * (b - a);
+export const q = (v, n = 10) => Math.round(v * n) / n;                  // redondeado (para que los cuadros se repitan)
+
+// ---- el lienzo ----
+const BW = 72, BH = 56, buf = new Uint32Array(BW * BH);
+let FW = 0, FH = 0, shear = 0, sx0 = 0;
+function fill(x, y, w, h, c) {
+  const x0 = x < 0 ? 0 : x, x1 = x + w > FW ? FW : x + w, y0 = y < 0 ? 0 : y, y1 = y + h > FH ? FH : y + h;
+  if (x0 >= x1 || y0 >= y1) return;
+  const v = rgba(c);
+  for (let r = y0; r < y1; r++) buf.fill(v, r * BW + x0, r * BW + x1);
+}
+// Rectángulo (con la inclinación puesta, cada columna baja o sube según lo lejos que está de la columna sx0).
+export function R(x, y, w, h, c) {
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+  if (w <= 0 || h <= 0 || !c) return;
+  if (!shear) { fill(x, y, w, h, c); return; }
+  for (let i = 0; i < w; i++) fill(x + i, y + Math.round(shear * (x + i - sx0)), 1, h, c);
+}
+// Inclina lo que se pinte después (el cuerpo que sube o baja de adelante): k píxeles por columna, alrededor de la columna x.
+export function tilt(k, x = 0) { shear = k; sx0 = x; }
+export const px = (x, y, c) => R(x, y, 1, 1, c);
+export function blob(x, y, w, h, c) { R(x + 1, y, w - 2, h, c); R(x, y + 1, w, h - 2, c); }
+export function oval(cx, cy, rx, ry, c) {                                // óvalo lleno con centro (cx, cy)
+  for (let j = Math.floor(cy - ry); j <= Math.ceil(cy + ry); j++) {
+    const dy = (j + 0.5 - cy) / ry;
+    if (dy * dy > 1) continue;
+    const h = rx * Math.sqrt(1 - dy * dy), a = Math.round(cx - h), b = Math.round(cx + h);
+    if (b > a) R(a, j, b - a, 1, c);
+  }
+}
+export function line(x0, y0, x1, y1, c, w = 1) {
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))), o = (w - 1) / 2;
+  for (let k = 0; k <= n; k++) R(Math.round(x0 + (x1 - x0) * k / n - o), Math.round(y0 + (y1 - y0) * k / n - o), w, w, c);
+}
+// Un miembro de dos tramos (pata, brazo) de (x0, y0) a (x1, y1): si la punta queda más cerca que el largo, se dobla en el
+// medio; bend 1 dobla hacia adelante de la dirección (una pata que baja dobla la rodilla hacia adelante), -1 hacia atrás.
+export function limb(x0, y0, x1, y1, len, bend, c, w = 1, c2 = c) {
+  const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, k = d < len ? Math.sqrt(len * len - d * d) / 2 : 0;
+  const mx = (x0 + x1) / 2 + dy / d * k * bend, my = (y0 + y1) / 2 - dx / d * k * bend;
+  line(x0, y0, mx, my, c, w); line(mx, my, x1, y1, c2, w);
+  return [mx, my];
+}
+// Cadena (cola, cuello, ala): segmentos [largo, ángulo, ancho, color] uno detrás del otro. Devuelve la punta.
+export function chain(x, y, segs, c) {
+  let px0 = x, py0 = y;
+  for (const [len, a, w = 1, col = c] of segs) {
+    const nx = px0 + Math.cos(a) * len, ny = py0 + Math.sin(a) * len;
+    line(px0, py0, nx, ny, col, w);
+    px0 = nx; py0 = ny;
+  }
+  return [px0, py0];
+}
+// Un trozo de sprite (filas de letras de la paleta); map cambia letras (ojo cerrado, hembra) y flip lo da vuelta.
+export function stamp(rows, x, y, map = null, flip = false) {
+  for (let j = 0; j < rows.length; j++) {
+    const r = rows[j], n = r.length;
+    for (let i = 0; i < n; i++) {
+      let ch = r[i];
+      if (ch === '.') continue;
+      if (map && map[ch] !== undefined) ch = map[ch];
+      const col = C[ch];
+      if (col) R(x + (flip ? n - 1 - i : i), y + j, 1, 1, col);
+    }
+  }
+}
+// Triángulo lleno (un ala vista de costado: la base en el lomo y la punta que sube y baja).
+export function tri(x0, y0, x1, y1, x2, y2, c) {
+  const a = Math.floor(Math.min(x0, x1, x2)), b = Math.ceil(Math.max(x0, x1, x2)), t = Math.floor(Math.min(y0, y1, y2)), u = Math.ceil(Math.max(y0, y1, y2));
+  const e = (ax, ay, bx, by, x, y) => (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+  const area = e(x0, y0, x1, y1, x2, y2);
+  if (!area) { line(x0, y0, x1, y1, c); line(x1, y1, x2, y2, c); return; }
+  const sg = area > 0 ? 1 : -1;
+  for (let j = t; j <= u; j++) for (let i = a; i <= b; i++) {
+    const x = i + 0.5, y = j + 0.5;
+    if (e(x0, y0, x1, y1, x, y) * sg >= -0.5 && e(x1, y1, x2, y2, x, y) * sg >= -0.5 && e(x2, y2, x0, y0, x, y) * sg >= -0.5) R(i, j, 1, 1, c);
+  }
+}
+// Una parte en forma de abanico (ala): de la base (bx0, by0)-(bx1, by1) hasta la punta (tx, ty), con plumas de colores.
+export function fan(bx0, by0, bx1, by1, tx, ty, cols) {
+  const n = cols.length;
+  for (let k = 0; k < n; k++) {
+    const f = n === 1 ? 0 : k / (n - 1), x0 = bx0 + (bx1 - bx0) * f, y0 = by0 + (by1 - by0) * f;
+    line(x0, y0, tx + (x0 - bx0) * 0.25, ty + (y0 - by0) * 0.25, cols[k], 1);
+  }
+}
+
+// ---- el cuadro: se pinta solo si cambió algo (la llave), en el lienzo propio de cada criatura, con el borde ----
+// Y no más de s.fps veces por segundo (de lejos, menos: los detalles no se ven y así sobra tiempo para lo demás).
+const INK = rgba('#20161a');
+export function bake(s, key, w, h, paint) {
+  if (s.out && (s.key === key || s.t - s.bt < 1 / (s.fps ?? 30))) return s.out;
+  s.key = key; s.bt = s.t;
+  FW = w; FH = h; shear = 0;
+  for (let r = 0; r < h; r++) buf.fill(0, r * BW, r * BW + w);
+  paint();
+  shear = 0;
+  const ow = w + 2, oh = h + 2;
+  if (!s.out || s.out.width !== ow || s.out.height !== oh) {
+    s.out = document.createElement('canvas'); s.out.width = ow; s.out.height = oh;
+    s.img = new ImageData(ow, oh); s.pix = new Uint32Array(s.img.data.buffer);
+  }
+  const pix = s.pix;
+  pix.fill(0);
+  const at = (i, j) => i >= 0 && j >= 0 && i < w && j < h && buf[j * BW + i] !== 0;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = buf[j * BW + i]; if (v) pix[(j + 1) * ow + i + 1] = v; }
+  for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) {
+    if (at(i, j)) continue;
+    if (at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1)) pix[(j + 1) * ow + i + 1] = INK;
+  }
+  s.out.getContext('2d').putImageData(s.img, 0, 0);
+  return s.out;
+}
+
+// ---- cada criatura: dónde estaba, cuánto se movió y sus relojes ----
+const ST = new WeakMap();
+export function motion(c, x, y, z, t) {
+  let s = ST.get(c);
+  if (!s) ST.set(c, s = { x, y, z, t, v: 0, vx: 0, vz: 0, ax: 0, dist: 0, step: 0, dt: 0, q: Math.random(), ph: Math.random(), wing: Math.random(), tt: 0, tw: 0, tl: [0, 0, 0, 0, 0, 0], key: '', out: null });
+  const dt = clamp(t - s.t, 0, 0.1);
+  let dx = x - s.x, dy = y - s.y, dz = z - s.z;
+  if (dx * dx + dy * dy + dz * dz > 9) dx = dy = dz = 0;                 // apareció en otro lado: no cuenta como movimiento
+  s.x = x; s.y = y; s.z = z; s.t = t; s.dt = dt;
+  const d = Math.hypot(dx, dy);
+  s.step = d * 32;                                                       // lo que avanzó en este cuadro, en píxeles del dibujo
+  if (dt > 0) {
+    const k = Math.min(1, dt * 10), vx = s.vx;
+    s.v += (d / dt - s.v) * k; s.vx += (dx / dt - s.vx) * k; s.vz += (dz / dt - s.vz) * k;
+    s.ax = (s.vx - vx) / dt;
+  }
+  s.dist += d;
+  return s;
+}
+// ¿Le toca? Un reloj propio que vuelve a sonar al azar entre a y b segundos.
+export function due(s, k, t, a, b) {
+  const at = s[k];
+  if (at === undefined) { s[k] = t + rnd(0, b); return false; }
+  if (t < at) return false;
+  s[k] = t + rnd(a, b);
+  return true;
+}
+// Algo que hace de a ratos (cada a..b segundos) y le dura d segundos: devuelve cuánto lleva (0..1) o -1 si no lo está haciendo.
+export function now(s, k, t, a, b, d, ok = true) {
+  if (due(s, k, t, a, b) && ok) { s[k + 'D'] = d * rnd(0.75, 1.3); s[k + 'U'] = t + s[k + 'D']; }
+  const u = s[k + 'U'] ?? 0;
+  return t < u ? 1 - (u - t) / s[k + 'D'] : -1;
+}
+// Parpadeo: cada tanto (a veces dos seguidos).
+export function blink(s, t, a = 2, b = 6) {
+  if (t >= (s.blinkAt ??= t + rnd(0.3, b))) { s.blinkU = t + 0.12; s.blinkAt = t + (Math.random() < 0.2 ? 0.3 : rnd(a, b)); }
+  return t < (s.blinkU ?? 0);
+}
+// Cola con resorte: la base sigue al objetivo con inercia (al arrancar queda atrás) y cada segmento sigue al anterior con retraso.
+export function spring(s, target, push, stiff = 45, damp = 5.5) {
+  const dt = s.dt;
+  s.tw += (-(s.tt - target) * stiff - s.tw * damp + push) * dt;
+  s.tt = clamp(s.tt + s.tw * dt, -2.2, 2.2);
+  s.tl[0] = s.tt;
+  for (let i = 1; i < s.tl.length; i++) s.tl[i] += (s.tl[i - 1] - s.tl[i]) * Math.min(1, dt * 9);
+  return s.tl;
+}
+// Dónde va un pie en el paso: apoyado se queda atrás mientras el cuerpo avanza; en el aire se adelanta levantándose.
+export function foot(ph, off, duty, stride, lift) {
+  const u = frac(ph + off);
+  if (u < duty) return [stride / 2 - stride * u / duty, 0];
+  const k = (u - duty) / (1 - duty);
+  return [-stride / 2 + stride * k * k * (3 - 2 * k), Math.sin(PI * k) * lift];
+}
+// Avanza el paso según lo caminado (largo de un ciclo en píxeles; a toda velocidad, no más de 'max' ciclos por segundo).
+export function stepOn(s, cycle, max = 5) { s.ph += Math.min(s.step / cycle, s.dt * max); return s.ph; }
+// Un trozo de sprite doblado: cada columna i baja dy(i) píxeles (alas que suben y bajan desde el cuerpo, la punta más).
+export function warp(rows, x, y, dy, map = null, flip = false) {
+  for (let j = 0; j < rows.length; j++) {
+    const r = rows[j], n = r.length;
+    for (let i = 0; i < n; i++) {
+      let ch = r[i];
+      if (ch === '.') continue;
+      if (map && map[ch] !== undefined) ch = map[ch];
+      const col = C[ch], ii = flip ? n - 1 - i : i;
+      if (col) R(x + ii, y + j + dy(ii), 1, 1, col);
+    }
+  }
+}
+// Aleteo: la fase avanza a 'hz' ciclos por segundo; devuelve el seno (-1 ala arriba … 1 ala abajo), redondeado a 'n' pasos.
+export function flap(s, hz, n = 8) { s.wing += s.dt * hz; return Math.round(Math.sin(s.wing * TAU) * n / 2) / (n / 2); }

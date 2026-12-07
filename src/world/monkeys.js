@@ -297,11 +297,17 @@ export function monkeyReact(w, grid, rng, list, tick, env, closest) {
         if (Math.hypot(c.dk.x - hit.x, c.dk.y - hit.y) < 10) c.dkBad = { x: hit.x, y: hit.y, until: tick + 1500 };   // el peligro está en esa orilla: la próxima vez va a otra
         if ((c.vw ?? 1) < 0.42 && Math.hypot(c.x - hit.x, c.y - hit.y) > 5) continue;   // con sed sigue hacia el agua, salvo que lo tenga encima
       }
-      const t = treeNear(grid, rng, c.x - Math.sign(hit.x - c.x) * 2, c.y - Math.sign(hit.y - c.y) * 2, 3);
-      if (t >= 0 && routeBranch(grid, c, t, 1.3)) c.s = 'flee';        // desde el suelo, trepan por el tronco (y no se tiran al agua)
+      monkeyScare(grid, rng, c, hit);
     }
     say(grid, 'monkalarm' + T.id, tick, 500, hit.x, hit.y - 1.2, '¡Uh-uh-ah-ah! Los monos dan la alarma y suben a los árboles', '#f6e0a0');
   }
+}
+
+// Se escapa de un peligro: trepa al árbol más cercano que no quede para el lado del peligro.
+export function monkeyScare(grid, rng, c, from) {
+  if (c.mom) return;                                                     // la cría va con la madre
+  const t = treeNear(grid, rng, c.x - Math.sign(from.x - c.x) * 2, c.y - Math.sign(from.y - c.y) * 2, 3);
+  if (t >= 0 && routeBranch(grid, c, t, 1.3)) c.s = 'flee';             // desde el suelo, trepan por el tronco (y no se tiran al agua)
 }
 
 // Una vez por día: crías, destete, tropas que se parten, vejez.

@@ -26,7 +26,7 @@ import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js
 import { hidden } from '../ai/senses.js';
 import { crabStep, turtleStep, shoreDay, shoreTick, initShore, shoreReact, shoreInfo, crabOut, newCrab, newTurtle, beachOf } from './shore-life.js';
 import { jaguarStep, jaguarDay, initJaguars, jaguarInfo, newJaguar } from './jaguars.js';
-import { monkeyStep, monkeyDay, monkeyReact, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
+import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { drinkStep, drinkText } from './drinking.js';
 const DRINK_NAME = { monkey: 'Mono', jaguar: 'Yaguareté', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
@@ -217,6 +217,7 @@ const newDuck = (L, x, y, sex, rng, extra = {}) => ({ k: 'duck', L: L.id, x, y, 
 
 function duckStep(grid, rng, d, tick, env) {
   if (d.flock) return;                                                 // en bandada: la mueve flockStep
+  if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) { d.gone = true; return; }   // un pato perdido de una partida vieja
   const here = duckWater(grid, d.x, d.y);
   d.land = !here && d.z < 0.05;
   if (here) d.L = here.id;
@@ -225,6 +226,7 @@ function duckStep(grid, rng, d, tick, env) {
   if (!L) { d.gone = true; return; }
   switch (d.s) {
     case 'fly': {                                                      // vuelo corto: despega, cruza el lago y se posa
+      if (!(d.dur > 0) || !Number.isFinite(d.sx + d.sy + d.tx + d.ty + d.z0 + d.hz)) { d.s = 'idle'; d.z = 0; d.t = 20; return; }   // sin rumbo: se posa
       d.p += 1 / d.dur;
       const q = Math.min(1, d.p);
       d.x = d.sx + (d.tx - d.sx) * q; d.y = d.sy + (d.ty - d.sy) * q;
@@ -855,6 +857,13 @@ function reactions(w, grid, rng, list, tick, env) {
   shoreReact(w, grid, rng, list, tick, env, closest);                   // cangrejos que corren a la cueva; zorros en la playa
   monkeyReact(w, grid, rng, list, tick, env, closest);                  // la alarma de los monos
 }
+// Se le escapó a un cazador (el águila que erró la picada, el tiburón): cada uno huye a su manera.
+function escaped(grid, rng, c, from, tick) {
+  if (c.k === 'duck') { if (!c.young) flee(grid, rng, c, from, tick); }       // el patito se queda pegado a la madre
+  else if (c.k === 'crab') { c.s = 'home'; c.v = 0.06; c.prey = null; }      // corre de costado a su cueva
+  else if (c.k === 'monkey') monkeyScare(grid, rng, c, from);                // trepa al árbol más cercano
+  // la tortuguita sigue corriendo al mar
+}
 // Se espanta: si está en tierra corre al agua; si está en el agua, levanta vuelo y se posa lejos del peligro.
 function flee(grid, rng, d, from, tick) {
   const L = grid.lakes[d.L];
@@ -866,7 +875,7 @@ function flee(grid, rng, d, from, tick) {
   } else {
     const p = waterNear(grid, L, d.x + ax / al * 7, d.y + ay / al * 7, 3, rng);
     if (!p || Math.hypot(p[0] - d.x, p[1] - d.y) < 2) return;
-    d.s = 'fly'; d.sx = d.x; d.sy = d.y; d.tx = p[0]; d.ty = p[1]; d.p = 0; d.z0 = 0; d.hz = 1 + rng() * 0.6;
+    d.s = 'fly'; d.sx = d.x; d.sy = d.y; d.tx = p[0]; d.ty = p[1]; d.p = 0; d.z0 = d.z || 0; d.hz = 1 + rng() * 0.6;
     d.dur = clamp(Math.round(Math.hypot(p[0] - d.x, p[1] - d.y) / 0.1), 20, 80);
     burst(d.x, d.y, 'splash');
   }
@@ -1288,7 +1297,7 @@ function eagleStep(grid, rng, o, tick, env) {
         }
         else { const h = w.get(p.q, 'Health'); h.hp = 0; h.cause = 'águila'; o.meal = p.q; }
         say(grid, 'eagle', tick, 900, o.x, o.y - 1.2, `¡El águila cazó ${EAGLE_ATE[p.id]}!`, '#ffe0a0');
-      } else { o.s = 'climb'; if (p?.c) { p.c.s = 'fly'; } }                // se le escapó
+      } else { o.s = 'climb'; if (p?.c) escaped(grid, rng, p.c, o, tick); }   // se le escapó
       o.prey = null;
       return;
     }
@@ -1319,7 +1328,7 @@ function sharkStep(grid, rng, o, tick, cs) {
     if (!move(o, d.x, d.y, 0.06)) { if (--o.t <= 0) { o.prey = null; o.s = 'swim'; } return; }
     addRing(grid, o.x, o.y, true); burst(o.x, o.y, 'splash');
     if (rng() < 0.4) { d.gone = true; o.fedAt = tick; fed(o, 0.8); say(grid, 'shark', tick, 1200, o.x, o.y - 0.8, '¡Un tiburón se comió un pato!', '#cfe8ff'); }
-    else { d.s = 'fly'; d.z = 0.4; }                                    // el pato se escapó volando
+    else escaped(grid, rng, d, o, tick);                                // el pato se escapó volando
     o.prey = null; o.s = 'swim'; o.t = 120;
     return;
   }
