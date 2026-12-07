@@ -18,12 +18,12 @@ const DRAW = { monkey: monkeyDraw, duck: (c, s, t) => (c.young ? ducklingDraw : 
 export const rigged = c => !!DRAW[c.k];
 
 // o: lo que la criatura no sabe de sí misma y el dibujo necesita (night: es de noche; wet: la tortuga está en el agua;
-// fps: cuántos cuadros nuevos por segundo, como mucho).
+// fps: cuántos cuadros nuevos por segundo, como mucho; pick: la criatura elegida, que va con el borde amarillo).
 export function critterRig(c, x, y, z, timeMs, o) {
   const f = DRAW[c.k];
   if (!f) return null;
   const t = timeMs / 1000, s = motion(c, x, y, z, t);
-  s.fps = o?.fps ?? 30;
+  s.fps = o?.fps ?? 30; s.pick = o?.pick === c;
   return f(c, s, t, o);
 }
 

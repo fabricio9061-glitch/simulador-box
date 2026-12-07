@@ -147,31 +147,44 @@ const lastMs = { ground: 0, air: 0 };
 const onGround = b => (b.k === 'ant' && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit');
 // Orugas: de qué colores según la mariposa que van a ser (monarca, blanca de la col, azul, ...).
 const LARVA = [['#f2e8c8', '#1a1a1a', '#f2c230'], ['#8cc850', '#5a9a30', '#f2e070'], ['#7ab0a0', '#4a7a6a', '#e8f2ff'], ['#c8a060', '#8a6a3a', '#f2e8c8']];
-export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air') {
+// pick: el insecto elegido por el jugador, que se dibuja con un borde amarillo alrededor (como todas las criaturas).
+const PICK = '#f2c94c', AROUND = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pick = null) {
   const bugs = grid.bugs;
   if (!bugs?.length || cam.z < HD_Z * 0.8) { lastMs[layer] = timeMs; return; }
   const dt = Math.min(200, timeMs - lastMs[layer]); lastMs[layer] = timeMs;
   const k = 1 - Math.exp(-dt / 70), t = TILE * cam.z, S = t / 32, u = Math.max(1, Math.round(S));   // el mismo tamaño de píxel que los demás animales
-  const R = (a, b, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(a), Math.round(b), Math.ceil(w), Math.ceil(h)); };
+  let over = null, ox = 0, oy = 0;                                       // over: todo de un color (el borde amarillo), corrido ox, oy
+  const R = (a, b, w, h, col) => { ctx.fillStyle = over ?? col; ctx.fillRect(Math.round(a + ox), Math.round(b + oy), Math.ceil(w), Math.ceil(h)); };
   for (const b of bugs) {
     if (b.k === 'bee' && b.s === 'in') { b.rx = null; continue; }
     if (onGround(b) !== (layer === 'ground')) continue;
+    if (!(b.k === 'ant' && b.s !== 'wing')) {
+      if (b.rx == null || Math.abs(b.rx - b.x) > 3 || Math.abs(b.ry - b.y) > 3) { b.rx = b.x; b.ry = b.y; b.rz = b.z; }
+      else { b.rx += (b.x - b.rx) * k; b.ry += (b.y - b.ry) * k; b.rz += (b.z - b.rz) * k; }
+    }
+    if (b === pick) {                                                     // elegido: primero la silueta en amarillo, corrida un píxel a cada lado
+      over = PICK;
+      for (const [dx, dy] of AROUND) { ox = dx * u; oy = dy * u; one(b); }
+      over = null; ox = oy = 0;
+    }
+    one(b);
+  }
+  function one(b) {
     if (b.k === 'ant' && b.s !== 'wing') {                                // hormiga: dos puntitos oscuros (sin sombra ni suavizado: van pegadas al suelo)
       const x = cam.x + b.x * t, y = cam.y + b.y * t, s = S * 0.9;
-      if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue;
+      if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) return;
       R(x - s, y - s * 0.5, 2 * s, s, '#2a1610'); R(x + (b.dir > 0 ? s : -1.6 * s), y - s * 0.6, 0.8 * s, 0.8 * s, '#3a2418');
       if (b.carry) R(x - 0.5 * s, y - 1.4 * s, s, s, CRUMB[b.a.target?.kind] ?? '#e0c890');
-      continue;
+      return;
     }
-    if (b.rx == null || Math.abs(b.rx - b.x) > 3 || Math.abs(b.ry - b.y) > 3) { b.rx = b.x; b.ry = b.y; b.rz = b.z; }
-    else { b.rx += (b.x - b.rx) * k; b.ry += (b.y - b.ry) * k; b.rz += (b.z - b.rz) * k; }
     const sx = cam.x + b.rx * t, gy = cam.y + b.ry * t;
-    if (sx < -20 || sx > vw + 20 || gy < -40 || gy > vh + 40) continue;
+    if (sx < -20 || sx > vw + 20 || gy < -40 || gy > vh + 40) return;
     const flying = b.rz > 0.08, ph = timeMs / 1000 * 6 + (b.ph ?? 0);
     let wx = 0, wz = 0;
     if (flying && b.k !== 'hopper' && b.k !== 'cricket') { wx = Math.sin(ph * 1.3) * 0.08; wz = Math.cos(ph * 1.7) * 0.05; }   // vuelo zigzagueante
     const x = sx + wx * t, y = gy - (b.rz + wz) * t;
-    if (flying) { ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(Math.round(sx - u), Math.round(gy), 2 * u, u); }   // sombrita en el suelo
+    if (flying && !over) { ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(Math.round(sx - u), Math.round(gy), 2 * u, u); }   // sombrita en el suelo
     const flap = Math.floor(timeMs / 45 + (b.ph ?? 0) * 5) % 2;
     if (b.k === 'bee') {
       R(x - 1.5 * S, y - 1 * S, 3 * S, 2 * S, '#f2c230'); R(x - 0.5 * S, y - 1 * S, 1 * S, 2 * S, '#1a1208'); R(x + 1.5 * S, y - 1 * S, 1 * S, 1 * S, '#1a1208');

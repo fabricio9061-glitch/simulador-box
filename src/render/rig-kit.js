@@ -98,10 +98,13 @@ export function fan(bx0, by0, bx1, by1, tx, ty, cols) {
 
 // ---- el cuadro: se pinta solo si cambió algo (la llave), en el lienzo propio de cada criatura, con el borde ----
 // Y no más de s.fps veces por segundo (de lejos, menos: los detalles no se ven y así sobra tiempo para lo demás).
-const INK = rgba('#20161a');
+// El borde: tinta oscura, o amarillo (PICK) si es la criatura elegida; la tinta es parte de la llave del cuadro, así se
+// redibuja en el momento en que se la elige o se la suelta.
+const INK = rgba('#20161a'), PICK = rgba('#f2c94c');
 export function bake(s, key, w, h, paint) {
-  if (s.out && (s.key === key || s.t - s.bt < 1 / (s.fps ?? 30))) return s.out;
-  s.key = key; s.bt = s.t;
+  const ink = s.pick ? PICK : INK;
+  if (s.out && s.ink === ink && (s.key === key || s.t - s.bt < 1 / (s.fps ?? 30))) return s.out;
+  s.key = key; s.bt = s.t; s.ink = ink;
   FW = w; FH = h; shear = 0;
   for (let r = 0; r < h; r++) buf.fill(0, r * BW, r * BW + w);
   paint();
@@ -117,7 +120,7 @@ export function bake(s, key, w, h, paint) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = buf[j * BW + i]; if (v) pix[(j + 1) * ow + i + 1] = v; }
   for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) {
     if (at(i, j)) continue;
-    if (at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1)) pix[(j + 1) * ow + i + 1] = INK;
+    if (at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1)) pix[(j + 1) * ow + i + 1] = ink;
   }
   s.out.getContext('2d').putImageData(s.img, 0, 0);
   return s.out;
