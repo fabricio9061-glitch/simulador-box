@@ -478,16 +478,16 @@ function draw() {
   drawFlowers(ctx, grid, cam, vw, vh, snowy);
   drawAnthills(ctx, grid, cam, vw, vh, snowy);
   drawBurrows(ctx, grid, cam, vw, vh, snowy);
-  drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground');   // hormigas, saltamontes y mariposas posadas: a ras del suelo
-  drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground');   // patos en el agua, ranas en la orilla, peces y ondas
+  drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing?.k === 'bug' ? thing.o : null);   // hormigas, saltamontes y mariposas posadas: a ras del suelo
+  drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing);   // patos en el agua, ranas en la orilla, peces y ondas
   if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
   if (renderer.trees && cam.z < HD_Z) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   drawHivesFar(ctx, grid, cam);
   drawEntities(ctx, world, cam, selected, now, grid, clock.alpha);
   if (typeof selected === 'number') drawMind(ctx, world, cam, selected, clock.alpha, clock.tick);   // lo que ve, oye y recuerda el animal elegido (encima de los árboles)
   drawParticles(ctx, cam, now);
-  drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air');
-  drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air');      // patos en vuelo, búhos y murciélagos
+  drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing?.k === 'bug' ? thing.o : null);
+  drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing);      // patos en vuelo, búhos y murciélagos
   drawBeams(ctx, cam, now, vh);
   drawFloaters(ctx, cam, now);
   drawClouds(ctx, cam, now, map.W * TILE, map.H * TILE, map.seed ?? 0, vw, vh);
@@ -818,7 +818,7 @@ function showInfo(sx, sy) {
     const ck = caveAt(grid, tx, ty), inside = ck < 0 ? 0 : [...world.query('Brain')].filter(o => { const b = world.get(o, 'Brain'); return b.inDen && b.den === ck; }).length;
     const cave = ck < 0 ? '' : ` · <b>${grid.caves[ck].name}</b> (${inside ? `${inside} ${inside === 1 ? 'oso durmiendo' : 'osos durmiendo'} adentro` : 'vacía'})`;
     const hv = hiveAt(grid, tx, ty), ah = anthillAt(grid, tx, ty), bees = (hv ? ` · ${hiveText(hv)}` : '') + (ah ? ` · ${anthillText(ah)}` : '') + flowerText(grid, i);
-    const bug = cam.z >= HD_Z * 0.5 ? critterAt(grid, ...worldAt(sx, sy), touchR()) ?? bugAt(grid, ...worldAt(sx, sy), touchR(0.7)) : null;     // de cerca: el bicho que tocaste
+    const bug = critterAt(grid, ...worldAt(sx, sy), touchR()) ?? (cam.z >= HD_Z * 0.8 ? bugAt(grid, ...worldAt(sx, sy), touchR(0.7)) : null);     // la criatura que tocaste (los insectos, de cerca)
     if (bug) { $('info').innerHTML = bug; flashInfo(); return; }
     const vn = nearestVolcano(grid, tx, ty, CONE_R), VST = { dormant: 'dormido', rumbling: 'retumba', erupting: '¡en erupción!' };
     const volcText = (vn ? ` · ${vn.name} (${VST[vn.state]})` : '') + (lavaAt(grid, i) ? ' · <b style="color:#ff8c1a">lava ardiente</b>' : grid.basalt?.[i] ? ' · roca volcánica' : '')
@@ -1009,8 +1009,8 @@ const touchR = (min = 0.8) => Math.max(min, 26 / (TILE * cam.z));
 // saltamontes, panales, hormigueros, cuevas y volcanes.
 function thingAt(sx, sy) {
   const [wx, wy] = worldAt(sx, sy), r = touchR();
-  if (cam.z >= HD_Z * 0.5) {
-    const c = critterNear(grid, wx, wy, r); if (c) return { k: 'critter', o: c, d: Math.hypot(c.x - wx, c.y - c.z - 0.2 - wy) };
+  const c = critterNear(grid, wx, wy, r); if (c) return { k: 'critter', o: c, d: Math.hypot(c.x - wx, c.y - c.z - 0.2 - wy) };   // con cualquier zoom, como los animales grandes
+  if (cam.z >= HD_Z * 0.8) {                                         // insectos y peces bajo el agua: solo se ven de cerca
     const b = bugNear(grid, wx, wy, r); if (b) return { k: 'bug', o: b, d: Math.hypot(b.x - wx, b.y - b.z - wy) };
     const f = swimFishNear(grid, wx, wy, Math.max(0.6, r * 0.8), performance.now()); if (f) return { k: 'swimfish', o: f, d: f.d };   // un pez bajo el agua
   }
@@ -1323,7 +1323,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 126;
+export const VERSION = 127;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

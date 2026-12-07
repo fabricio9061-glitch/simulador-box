@@ -11,7 +11,10 @@ import { critterRig, putRig } from './critter-rig.js';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 
-const INK = 'rgba(11,17,34,0.8)';
+const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
+// La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
+let PICKED = null;
+const inkOf = c => c === PICKED ? PICK : DARK;
 const PAL = {
   G: '#2f7a46', H: '#1f5a32', k: '#141414', Y: '#e8c030', W: '#f4f1ea', C: '#8a4a2a', c: '#6e3820', s: '#c4c0b6', S: '#9c988e', T: '#2a2a2a', b: '#3a5fd0',
   h: '#8a6440', m: '#a8825a', n: '#6e5034', O: '#d08a30', o: '#e88a30',
@@ -39,15 +42,15 @@ function sprite(key, rows, face = 1) {
   return c;
 }
 // Lo mismo con la paleta sombreada de los iconos (pato, rana, búho, águila y golondrina).
-function sprite2(key, rows, face = 1) {
-  const id = `hd-${key}:${face}`;
+function sprite2(key, rows, face = 1, ink = DARK) {
+  const id = `hd-${key}:${face}:${ink}`;
   let c = memo.get(id);
   if (c) return c;
   const w = Math.max(...rows.map(r => r.length)), h = rows.length;
   const src = document.createElement('canvas'); src.width = w; src.height = h;
   const x = src.getContext('2d');
   rows.forEach((r, j) => [...r].forEach((ch, i) => { if (HDPAL[ch]) { x.fillStyle = HDPAL[ch]; x.fillRect(face > 0 ? i : w - 1 - i, j, 1, 1); } }));
-  c = outlined(src, '#20161a');
+  c = outlined(src, ink);
   memo.set(id, c);
   return c;
 }
@@ -97,27 +100,32 @@ function spreadStill(list, timeMs) {
 }
 const isAir = c => ((c.k === 'monkey' || c.k === 'jaguar') && c.z > 0.3) || c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
 const last = { ground: 0, air: 0 };
-const RIG = { fps: 30 };                                                  // cuadros nuevos por segundo de cada criatura (de lejos, menos)
-export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'ground') {
+const FAR = 1.4;                                                          // de lejos, un poco más grandes (como los animales grandes)
+const RIG = { fps: 30, pick: null };                                                  // cuadros nuevos por segundo de cada criatura (de lejos, menos)
+// pick: lo que eligió el jugador (la criatura, o el pez que nada bajo el agua), que se dibuja con el borde amarillo.
+// De lejos se dibujan igual que de cerca (el mismo cuerpo animado), un poco agrandadas como los animales grandes de lejos,
+// así todas las criaturas se ven, se pueden tocar y se resaltan con cualquier zoom.
+export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'ground', pick = null) {
   const list = grid.critters;
   const dt = Math.min(200, timeMs - last[layer]); last[layer] = timeMs;
+  PICKED = RIG.pick = pick?.k === 'critter' ? pick.o : null;
+  if (layer === 'ground' && pick?.k === 'swimfish' && cam.z >= HD_Z * 0.8) drawSchools(ctx, grid, cam, TILE * cam.z, vw, vh, timeMs, dark, pick.o);
+  else if (layer === 'ground' && cam.z >= HD_Z * 0.8) drawSchools(ctx, grid, cam, TILE * cam.z, vw, vh, timeMs, dark);
   if (!list?.length) return;
-  const t = TILE * cam.z, S = t / 16 * BODY;                         // mismo tamaño de píxel que aldeanos y animales
+  const far = cam.z < HD_Z * 0.8, t = TILE * cam.z, S = t / 16 * BODY * (far ? FAR : 1);   // mismo tamaño de píxel que aldeanos y animales
   PX = Math.max(1, S);
-  RIG.fps = S >= 1.5 ? 30 : 15;
-  if (cam.z < HD_Z * 0.8) { if (cam.z >= HD_Z * 0.35) drawFar(ctx, list, cam, t, vw, vh, layer); return; }
+  RIG.fps = far ? 8 : S >= 1.5 ? 30 : 15;
   const k = 1 - Math.exp(-dt / 70);
   ctx.imageSmoothingEnabled = false;
   if (layer === 'ground') spreadStill(list, timeMs);                     // los que duermen o descansan juntos, uno al lado del otro
-  if (layer === 'ground') drawSchools(ctx, grid, cam, t, vw, vh, timeMs, dark);
-  if (layer === 'ground') for (const c of list) if (c.k === 'ring') drawRing(ctx, c, cam, t, S, timeMs);
-  if (layer === 'air') for (const n of grid.swallowNests ?? []) {          // nidos de barro de las golondrinas (antes que los pájaros)
+  if (layer === 'ground' && !far) for (const c of list) if (c.k === 'ring') drawRing(ctx, c, cam, t, S, timeMs);
+  if (layer === 'air' && !far) for (const n of grid.swallowNests ?? []) {          // nidos de barro de las golondrinas (antes que los pájaros)
     if (!n.built || n.gone) continue;
     const x = cam.x + n.x * t, y = cam.y + (n.y - n.z) * t;
     if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
     put(ctx, sprite2('sw-nest', SWNEST2), x, y + 6 * S, S);
   }
-  if (layer === 'ground') drawShoreMarks(ctx, grid, cam, t, S, vw, vh);   // cuevas de cangrejo y nidos de tortuga
+  if (layer === 'ground' && !far) drawShoreMarks(ctx, grid, cam, t, S, vw, vh);   // cuevas de cangrejo y nidos de tortuga
   for (const c of list) {
     if (c.k === 'ring' || c.gone || isAir(c) !== (layer === 'air')) continue;
     if (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) { c.rx = null; continue; }
@@ -125,10 +133,10 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       c.rx = null;
       const x = cam.x + (c.x + (c.ox ?? 0)) * t, y = cam.y + (c.y + (c.oy ?? 0) - c.z - (c.oz ?? 0)) * t;
       if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
-      if (c.k === 'owl') { ctx.globalAlpha = 0.8; put(ctx, sprite2('owl-blink', OWL2.blink, c.face ?? 1), x, y, S); ctx.globalAlpha = 1; continue; }   // dormido entre las hojas
+      if (c.k === 'owl') { ctx.globalAlpha = 0.8; put(ctx, sprite2('owl-blink', OWL2.blink, c.face ?? 1, inkOf(c)), x, y, S); ctx.globalAlpha = 1; continue; }   // dormido entre las hojas
       const hib = c.s === 'hib';
       ctx.globalAlpha = hib ? 0.22 : 0.38;                               // en el fondo del agua (o enterrada en el barro, más tapada)
-      put(ctx, sprite2('frog', FROG2.sit, c.face ?? 1), x, y + S, S, hib ? 2 : 0);
+      put(ctx, sprite2('frog', FROG2.sit, c.face ?? 1, inkOf(c)), x, y + S, S, hib ? 2 : 0);
       ctx.globalAlpha = 1;
       if (!hib && Math.floor(timeMs / 700 + c.ph * 7) % 5 === 0) {       // burbujitas que suben
         const P = Math.max(1, Math.round(S)), k = (timeMs / 120 + c.ph * 9) % 6;
@@ -153,7 +161,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       else if (eagle ? c.s === 'eat' : c.rz < 0.2) shadow(ctx, x, gy, (eagle ? 3 : 5) * S, (eagle ? 1 : 1.4) * S, 0.2);
       putRig(ctx, r, x, y, S, face);
     } else if (c.k === 'swallow') {
-      if (c.s === 'roost' && c.young && c.inNest) { const fr = Math.floor(timeMs / 180 + c.ph * 5) % 2 ? 'a' : 'b'; put(ctx, sprite2('swchick-' + fr, SWCHICK2[fr], face), x, y, S); continue; }   // el pichón pide comida
+      if (c.s === 'roost' && c.young && c.inNest) { const fr = Math.floor(timeMs / 180 + c.ph * 5) % 2 ? 'a' : 'b'; put(ctx, sprite2('swchick-' + fr, SWCHICK2[fr], face, inkOf(c)), x, y, S); continue; }   // el pichón pide comida
       if (c.s !== 'roost') shadow(ctx, x, gy, 4 * S, 1.2 * S, 0.14);
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face);
     } else if (c.k === 'shark') drawShark(ctx, c, x, y, S, timeMs);
@@ -167,7 +175,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, s2);    // de frente: no se da vuelta
     } else if (c.k === 'turtle') drawTurtle(ctx, c, grid, x, gy, y, S, timeMs);
     else if (c.k === 'monkey') {
-      if (c.young && c.mom) { put(ctx, sprite2('monkey-baby', MONKEY2.baby, face), x, y, S); continue; }   // la cría, prendida de la madre
+      if (c.young && c.mom) { put(ctx, sprite2('monkey-baby', MONKEY2.baby, face, inkOf(c)), x, y, S); continue; }   // la cría, prendida de la madre
       const s2 = c.young ? S * 0.75 : S;
       if (c.z < 0.25) shadow(ctx, x, gy, 4 * s2, 1.2 * s2, 0.2); else shadow(ctx, x, gy, 3 * s2, s2, 0.08);
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, s2, face);
@@ -179,7 +187,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S);     // de frente
     } else if (c.k === 'fish') {
       ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate((c.p - 0.5) * 1.6 * c.dir);
-      put(ctx, sprite2(c.sea ? 'fish-sea' : 'fish-lake', c.sea ? FISH2.sea : FISH2.lake, c.dir), 0, 3 * S, S); ctx.restore();
+      put(ctx, sprite2(c.sea ? 'fish-sea' : 'fish-lake', c.sea ? FISH2.sea : FISH2.lake, c.dir, inkOf(c)), 0, 3 * S, S); ctx.restore();
     }
   }
 }
@@ -218,7 +226,7 @@ export function swimFishNear(grid, wx, wy, r, timeMs) {
   return best && { ...best, d: bd };
 }
 
-function drawSchools(ctx, grid, cam, t, vw, vh, timeMs, dark) {
+function drawSchools(ctx, grid, cam, t, vw, vh, timeMs, dark, pick = null) {
   if (!grid.lakes || !grid.lakeWet) return;
   const W = grid.w, u = t / 16;
   const x0 = Math.max(0, Math.floor(-cam.x / t) - 1), x1 = Math.min(W - 1, Math.ceil((vw - cam.x) / t) + 1);
@@ -231,6 +239,11 @@ function drawSchools(ctx, grid, cam, t, vw, vh, timeMs, dark) {
       const P = Math.max(1, t / 32), f = hx >= 0 ? 1 : -1, sx = Math.round((cam.x + fx * t) / P) * P, sy = Math.round((cam.y + fy * t) / P) * P;
       const big = L.sea ? 0 : 1, wagP = Math.sin(timeMs / 140 + h * 30 + k) > 0 ? 1 : 0;
       const body = L.sea ? `rgba(160,205,215,${a * 1.6})` : `rgba(150,185,150,${a * 1.6})`, back = `rgba(20,45,60,${a * 1.5})`;
+      if (pick && pick.tx === tx && pick.ty === ty && pick.k === k) {     // el pez elegido: el borde amarillo alrededor
+        ctx.fillStyle = PICK;
+        const ring = (dx, dy, w) => ctx.fillRect(f > 0 ? sx + dx * P : sx - (dx + w) * P, sy + dy * P, w * P, P);
+        ring(-3, -1, 5 + big); ring(-4, 0, 7 + big); ring(-6, 1, 9 + big); ring(-6, 2, 9 + big); ring(-6, 3, 7 + big);
+      }
       const px = (dx, dy, w, col) => { ctx.fillStyle = col; ctx.fillRect(f > 0 ? sx + dx * P : sx - (dx + w) * P, sy + dy * P, w * P, P); };
       px(-3, 2, 6 + big, `rgba(6,20,34,${a})`);                           // sombra en el fondo
       px(-2, 0, 5 + big, back); px(-3, 1, 6 + big, body); px(-2, 2, 4 + big, body);   // lomo oscuro y cuerpo
@@ -281,7 +294,7 @@ const rawSprite = (key, rows, face) => {
 };
 // Tiburón o pez fuera del agua: vivo, coletea y salta; muerto, queda quieto panza arriba. En agua dulce, medio hundido.
 function drawStranded(ctx, c, x, gy, S, timeMs) {
-  const shark = c.what === 'shark', img = sprite2(shark ? 'shark-out' : 'fish-out', shark ? SHARK2.a : FISH2.lake, c.face ?? 1);
+  const shark = c.what === 'shark', img = sprite2(shark ? 'shark-out' : 'fish-out', shark ? SHARK2.a : FISH2.lake, c.face ?? 1, inkOf(c));
   const w = img.width * S, h = img.height * S;
   if (!c.fresh) shadow(ctx, x, gy, w * 0.42, 1.6 * S, 0.22);
   const k = Math.floor(timeMs / (shark ? 260 : 180) + c.ph * 3) % 4, hop = !c.dead && k === 1 ? (shark ? 2 : 3) * S : 0;
@@ -297,10 +310,12 @@ function drawShark(ctx, c, x, y, S, timeMs) {
   const f = (c.hx ?? 1) >= 0 ? 1 : -1, hunt = c.s === 'hunt', k = c.young ? 0.6 : 1, P = S * (c.young ? 1 : 2);   // un tiburón es más largo que una persona
   const bob = Math.round(Math.sin(timeMs / 420 + c.ph) * 0.6) * P;
   ctx.globalAlpha = 0.7;                                                 // el cuerpo: la silueta oscura bajo el agua
-  put(ctx, rawSprite('shark-body', SHARK_BODY2, f), x, y + 6 * P + bob, P / 2);
+  const body = rawSprite('shark-body', SHARK_BODY2, f);
+  if (c === PICKED) { ctx.globalAlpha = 1; put(ctx, outlined(body, PICK), x, y + 6 * P + bob + P / 2, P / 2); ctx.globalAlpha = 0.7; }   // elegido: el borde amarillo alrededor de la silueta
+  put(ctx, body, x, y + 6 * P + bob, P / 2);
   ctx.globalAlpha = 1;
   const fx = x - f * 1 * P;                                            // la aleta, arriba del agua
-  put(ctx, sprite2('shark-fin', SHARK_FIN2, f), fx, y + 0.5 * P + bob, P / 2);
+  put(ctx, sprite2('shark-fin', SHARK_FIN2, f, inkOf(c)), fx, y + 0.5 * P + bob, P / 2);
   const ph = Math.floor(timeMs / 140 + c.ph * 5) % 3;                    // espuma en la base de la aleta y la estela
   ctx.fillStyle = 'rgba(240,248,255,0.85)';
   const px = (dx, dy, w = 1) => ctx.fillRect(Math.round(fx + dx * f * P - (f < 0 ? w * P : 0)), Math.round(y + dy * P + bob), Math.ceil(w * P), Math.ceil(P));
@@ -358,20 +373,6 @@ function drawRing(ctx, c, cam, t, S, timeMs) {
   if (q >= 1) return;
   const r = (0.12 + (c.big ? 0.7 : 0.45) * q) * t, x = cam.x + c.x * t, y = cam.y + c.y * t;
   ctx.fillStyle = `rgba(230,244,255,${(0.6 * (1 - q)).toFixed(3)})`; pxOval(ctx, x, y, r, r * 0.45, false);
-}
-
-// De media distancia: patos como puntitos (blancos los machos, pardos las hembras, amarillos los patitos); en vuelo, oscuros.
-function drawFar(ctx, list, cam, t, vw, vh, layer) {
-  const u = Math.max(1, Math.round(t * 0.22));
-  for (const c of list) {
-    if (c.k !== 'duck' || isAir(c) !== (layer === 'air')) continue;
-    const x = Math.round(cam.x + c.x * t), y = Math.round(cam.y + (c.y - c.z) * t);
-    if (x < -5 || y < -5 || x > vw + 5 || y > vh + 5) continue;
-    ctx.fillStyle = layer === 'air' ? '#2a2a30' : c.young ? '#f2d860' : c.sex === 'F' ? '#9a7650' : '#eceae2';
-    const s = c.young ? Math.max(1, u - 1) : u;
-    ctx.fillRect(x, y, s + (layer === 'air' ? s : 0), s);
-    if (layer === 'ground' && !c.young && c.sex !== 'F') { ctx.fillStyle = '#2f7a46'; ctx.fillRect(x + (c.face > 0 ? s : -1), y - 1, Math.max(1, s >> 1), Math.max(1, s >> 1)); }
-  }
 }
 
 // Después del velo de la noche: los ojos de los búhos brillan un poco en la oscuridad.
