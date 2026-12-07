@@ -126,7 +126,8 @@ export function wateredLand(grid) {
 
 // La orilla con agua más cercana (por distancia en línea recta). Devuelve [x, y] o null.
 // Si el lago bajó, la orilla es el anillo de barro que quedó pegado al agua.
-export function nearestWater(grid, x, y, maxDist = 80) {
+// avoid: { x, y } un lugar peligroso: no elige orilla a menos de 8 casillas de ahí.
+export function nearestWater(grid, x, y, maxDist = 80, avoid = null) {
   let best = null, bd = maxDist * maxDist;
   const W = grid.map.W;
   for (const L of grid.lakes ?? []) {
@@ -134,6 +135,7 @@ export function nearestWater(grid, x, y, maxDist = 80) {
     const ring = L.shown === 0 ? L.shore : L.tiles.filter(i => grid.lakeRank[i] === L.shown);
     for (const i of ring) {
       const sx = i % W, sy = (i / W) | 0, d = (sx - x) ** 2 + (sy - y) ** 2;
+      if (avoid && (sx - avoid.x) ** 2 + (sy - avoid.y) ** 2 < 64) continue;
       if (d < bd && grid.passable(sx, sy, false) && drinkableNear(grid, sx, sy)) { bd = d; best = [sx, sy]; }   // que de verdad se pueda tomar ahí (un charco casi seco no)
     }
   }

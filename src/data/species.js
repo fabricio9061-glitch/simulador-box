@@ -58,7 +58,7 @@ export const SPECIES = {
   deer: {
     name: 'Ciervo', names: { M: 'Ciervo', F: 'Cierva', youngM: 'Cervato', youngF: 'Cervata' }, diet: 'grass', walk: 0.05, run: 0.14, scale: 1.05,
     thirstDays: 2.5, hungerDays: 2, energyDays: 0.45, napAt: 0.3, alert: 0.4, shelter: 'forest', herd: true, rut: 'astas', maxHp: 70, maxAgeDays: 110, adultDays: 18,
-    nocturnal: false, sight: 10, meat: 45,
+    nocturnal: false, sight: 10, meat: 45, berries: true,                 // pasta y ramonea: también come moras y frutos de las matas
     gestationDays: 9, restAfterBirth: 1, litter: [1, 1], twinChance: 0.1, crowdRadius: 14, crowdCap: 10, maxPop: 14,
     colors: ['#a8703f', '#b98250', '#8e5c34'], spot: '#f4efe6',
   },

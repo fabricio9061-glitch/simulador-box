@@ -105,12 +105,29 @@ function options(ctx, e) {
     // El oso también come bayas: con hambre y sin presa a la vista, va a una mata con frutos.
     // Miel (osos): con hambre va al panal que conoce más cerca y se la come aunque lo piquen.
     RaidHive: sp.honey && lifeStage(w, e) !== 'young' && n.hunger < (w.get(e, 'Brain').job?.type === 'RaidHive' ? 0.95 : 0.75) && (w.get(e, 'Brain').job?.type === 'RaidHive' || hiveNear(ctx.grid, w.get(e, 'Position').x, w.get(e, 'Position').y, 30, 3)) ? need(n.hunger) * 1.6 + 0.35 : 0,
-    EatBerries: sp.berries && n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : fatten ? 0.85 : 0.6) && !preyNear(w, e, smell, ctx.tick) ? need(n.hunger) * 1.6 + 0.25 : 0,
+    EatBerries: !sp.berries ? 0 : sp.diet === 'grass'
+      ? (n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : fatten ? 0.93 : 0.85) && ripeNear(ctx, e) ? need(n.hunger) * 1.6 + 0.24 : 0)   // ciervo y jabalí: si pasan cerca de una mata con frutos, los prefieren al pasto
+      : n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : fatten ? 0.85 : 0.6) && !preyNear(w, e, smell, ctx.tick) ? need(n.hunger) * 1.6 + 0.25 : 0,
     // Sed: con sed busca la orilla con agua más cercana (el mar es salado: no sirve). Bebiendo, sigue hasta saciarse.
     Drink: !sp.thirstDays || w.get(e, 'Livestock')?.penned ? 0 : drinkScore(ctx, e, w.get(e, 'Needs').thirst ?? 1),
   };
 }
 
+// ¿Hay una mata con frutos maduros a pocos pasos? (los que pastan no van lejos a buscarlos). Se mira cada tanto.
+export const RIPE = 2, RIPE_R = 8;
+function ripeNear(ctx, e) {
+  const b = ctx.w.get(e, 'Brain');
+  if (b.job?.type === 'EatBerries') return true;
+  if (b.ripeAt != null && ctx.tick < b.ripeAt) return b.ripe;
+  const { grid } = ctx, p = ctx.w.get(e, 'Position'), cx = Math.floor(p.x), cy = Math.floor(p.y);
+  let ok = false;
+  for (let dy = -RIPE_R; dy <= RIPE_R && !ok; dy++) for (let dx = -RIPE_R; dx <= RIPE_R; dx++) {
+    const x = cx + dx, y = cy + dy;
+    if (x >= 0 && y >= 0 && x < grid.w && y < grid.h && grid.berries[y * grid.w + x] >= RIPE) { ok = true; break; }
+  }
+  b.ripe = ok; b.ripeAt = ctx.tick + 40;
+  return ok;
+}
 function drinkScore(ctx, e, t) {
   const brain = ctx.w.get(e, 'Brain'), drinking = brain.job?.type === 'Drink';
   if (t >= (drinking ? 0.98 : 0.6)) return 0;

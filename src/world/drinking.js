@@ -4,12 +4,13 @@
 // yaguareté y el oso hormiguero caminan hasta el agua, el búho, el águila y el buitre bajan a la orilla y la golondrina
 // y el murciélago toman al ras del agua, en vuelo. Si no encuentran agua, se mueren de sed (vitals.js).
 import { nearestWater, drinkableNear, drink, lakeAt } from './lakes.js';
+import { groundVia } from './ground-path.js';
 
 const THIRSTY = 0.42;
 // Cómo va a tomar agua cada una: velocidad, cuánto se aleja a buscarla, cuándo (y desde qué estado) y cómo se la ve
 // mientras va (go) y mientras toma (sip). fly: vuela y después vuelve a donde estaba; skim: toma al ras, sin posarse.
 const TRIP = {
-  monkey: { v: 0.045, r: 45, from: ['forage'], when: env => !env.night, go: 'walk', sip: 'forage', name: 'El mono' },
+  monkey: { v: 0.045, r: 45, from: ['forage'], when: env => !env.night, go: 'walk', sip: 'forage', dusk: true, name: 'El mono' },
   jaguar: { v: 0.03, r: 60, from: ['walk'], when: () => true, go: 'walk', sip: 'rest', name: 'El yaguareté' },
   anteater: { v: 0.03, r: 45, from: ['walk'], when: env => !env.night, go: 'walk', sip: 'dig', name: 'El oso hormiguero' },
   owl: { v: 0.08, r: 70, from: ['perch', 'fly'], when: env => env.owlNight, go: 'fly', sip: 'eat', fly: true, name: 'El búho' },
@@ -19,6 +20,9 @@ const TRIP = {
   bat: { v: 0.1, r: 50, from: ['out'], when: () => true, go: 'out', sip: 'out', fly: true, skim: true, name: 'El murciélago' },
 };
 export const drinksAway = k => !!TRIP[k];
+// ¿Le toca ir a tomar? Cuando tiene sed; el mono, que de noche no baja del árbol, de tarde va aunque tenga poca, así no pasa
+// la noche seco.
+export const wantsDrink = (o, env) => (o.vw ?? 1) < (TRIP[o.k]?.dusk && env.hour >= 14 ? 0.62 : THIRSTY);
 
 // Un casillero con agua dulce al lado de (x, y), para tomar al ras.
 function wetBeside(grid, x, y) {
@@ -59,13 +63,16 @@ export function drinkStep(grid, rng, o, tick, env) {
   if (!T || o.gone || o.mom || (o.young && (o.inNest || o.s === 'nest' || o.s === 'roost'))) return false;
   const d = o.dk;
   if (!d) {
-    if ((o.vw ?? 1) >= THIRSTY || !T.from.includes(o.s) || !T.when(env) || (o.dkNo ?? 0) > tick || (tick + Math.floor(o.ph * 7)) % 10) return false;
-    let p = nearestWater(grid, Math.floor(o.x), Math.floor(o.y), T.r * ((o.vw ?? 1) < 0.25 ? 2.5 : 1));   // con mucha sed busca más lejos
+    if (!wantsDrink(o, env) || !T.from.includes(o.s) || !T.when(env) || (o.dkNo ?? 0) > tick || (tick + Math.floor(o.ph * 7)) % 10) return false;
+    const bad = o.dkBad && tick < o.dkBad.until ? o.dkBad : null;        // donde la asustaron: busca otra orilla
+    let p = nearestWater(grid, Math.floor(o.x), Math.floor(o.y), T.r * ((o.vw ?? 1) < 0.25 ? 2.5 : 1), bad);   // con mucha sed busca más lejos
     let wet = p && wetBeside(grid, p[0], p[1]);
     if (wet && treeOver(grid, p[0], p[1])) { p = clearShore(grid, wet, p); wet = wetBeside(grid, p[0], p[1]); }   // que no quede tapado por un árbol de la orilla
     if (!p || !wet) { o.dkNo = tick + 250; return false; }                 // no hay agua cerca: más tarde vuelve a probar
-    const [px, py] = T.skim ? [wet[0] + 0.5, wet[1] + 0.5] : [p[0] + 0.5 + (wet[0] - p[0]) * 0.75, p[1] + (wet[1] < p[1] ? 0.08 : wet[1] > p[1] ? 1.1 : 0.6)];
-    o.dk = { x: px, y: py, wx: wet[0], wy: wet[1], ph: 'go', ss: o.s, st: o.t, sx: o.x, sy: o.y, sz: o.z ?? 0, t: 0 };
+    const [px, py] = T.skim ? [wet[0] + 0.5, wet[1] + 0.5] : [p[0] + 0.5 + (wet[0] - p[0]) * 0.42, p[1] + (wet[1] < p[1] ? 0.08 : wet[1] > p[1] ? 0.96 : 0.6)];   // en la orilla, al borde del agua (no adentro)
+    const via = T.fly ? [] : groundVia(grid, o.x, o.y, p[0] + 0.5, p[1] + 0.5);   // caminando: rodea los lagos (no cruza el agua)
+    if (!via) { o.dkNo = tick + 250; return false; }
+    o.dk = { x: px, y: py, wx: wet[0], wy: wet[1], ph: 'go', ss: o.s, st: o.t, sx: o.x, sy: o.y, sz: o.z ?? 0, t: 0, via };
     o.s = T.go; o.via = null;
     return true;
   }
@@ -73,6 +80,11 @@ export function drinkStep(grid, rng, o, tick, env) {
   d.t++;
   if (d.ph === 'go') {
     const z = T.skim ? 0.15 : 0;
+    if (!T.fly && d.via?.length) {                                       // caminando: primero los puntos del camino por tierra
+      if (move3(o, d.via[0][0], d.via[0][1], 0, T.v)) d.via.shift();
+      if (d.t > 3000) { o.dkNo = tick + 600; end(o); }
+      return true;
+    }
     if (!T.fly) {                                                        // caminando: si se cruza agua o un barranco, desiste
       const dd = Math.hypot(d.x - o.x, d.y - o.y) || 1, nx = o.x + (d.x - o.x) / dd * 0.5, ny = o.y + (d.y - o.y) / dd * 0.5;
       if (dd > 1.3 && !grid.terrainPassable(Math.floor(nx), Math.floor(ny))) { o.dkNo = tick + 600; end(o); return true; }

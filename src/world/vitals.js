@@ -66,6 +66,7 @@ function thirst(o, tick, grid, eat) {
     return;
   }
   if (o.s === 'hib') return;
+  if (o.k === 'monkey' && eat) return;                                   // la fruta y los brotes que come en el árbol le dan agua
   const days = DRY[o.k] ?? 2, sleeping = o.s === 'sleep' || o.s === 'roost' || o.s === 'home';
   o.vw = Math.max(0, Math.min(1, o.vw - STEP / (days * TICKS_PER_DAY) * (sleeping ? 0.5 : 1) + (rain ? 0.012 : 0)));   // con lluvia toman de los charcos y las hojas
 }
