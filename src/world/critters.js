@@ -678,8 +678,8 @@ function owlStep(grid, rng, o, tick, env) {
     if (other && rng() < 0.6) { other.hootAt = tick + 400; floatText(other.x, other.y - other.z - 0.6, 'uh-uuh…', '#b8c2ee'); }
   }
   if (--o.t > 0) return;
-  // Qué caza: primero ratones de campo; si no, a veces un conejo (mejor una cría); murciélagos en vuelo; grillos y saltamontes.
-  // Si escasean (pocos ratones o conejos en la isla), los deja tranquilos y come insectos: así nunca los acaba.
+  // Qué caza: ratones y conejos (mejor una cría) y murciélagos en vuelo; bichos no. Si en la isla quedan pocos ratones o
+  // conejos, los deja tranquilos y caza ratones de campo escondidos en el pasto (pasa más hambre): así nunca los acaba.
   let preyE = null, bE = 18;
   const many = { mouse: 0, rabbit: 0 };
   for (const s of env.small ?? []) many[s.id]++;
@@ -691,7 +691,6 @@ function owlStep(grid, rng, o, tick, env) {
   if (preyE != null) { const q = env.w.get(preyE, 'Position'); o.s = 'swoop'; o.tx = q.x; o.ty = q.y; o.preyE = preyE; o.prey = null; return; }
   let prey = null, bd = 7;
   for (const c of grid.critters) if (c.k === 'bat' && c.s === 'out' && !c.gone) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < 6 && d < bd && rng() < 0.5) { bd = d; prey = c; } }
-  if (!prey) for (const b of grid.bugs ?? []) if ((b.k === 'hopper' || b.k === 'cricket') && !b.gone) { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < bd) { bd = d; prey = b; } }
   let tx, ty;
   if (prey) { tx = prey.x; ty = prey.y; }
   else {                                                               // un ratón en el pasto
@@ -915,8 +914,8 @@ export function critterInfo(grid, best) {
   }
   if (best.k === 'owl') {
     const doing = { roost: 'durmiendo escondido entre las hojas de su árbol', perch: 'posado en una rama, mirando y escuchando', swoop: 'bajando en picada sobre una presa', eat: 'comiendo lo que cazó', fly: 'volando sin hacer ruido', home: 'volviendo a su árbol' }[best.s] ?? '';
-    const ATE = { mouse: 'un ratón', rabbit: 'un conejo', bat: 'un murciélago', hopper: 'un saltamontes', cricket: 'un grillo' };
-    return `<strong>Búho</strong>${best.s === 'eat' && best.ate ? `comiéndose ${ATE[best.ate] ?? 'lo que cazó'}` : doing}${best.fed ? ` · cazó ${best.fed} esta noche` : ''} · Caza ratones, conejos, murciélagos e insectos de noche; de día duerme escondido en su árbol`;
+    const ATE = { mouse: 'un ratón', rabbit: 'un conejo', bat: 'un murciélago' };
+    return `<strong>Búho</strong>${best.s === 'eat' && best.ate ? `comiéndose ${ATE[best.ate] ?? 'lo que cazó'}` : doing}${best.fed ? ` · cazó ${best.fed} esta noche` : ''} · De noche caza ratones, conejos y murciélagos: los oye en la oscuridad y baja sin hacer ruido. De día duerme escondido en su árbol`;
   }
   if (best.k === 'bat') {
     const c = grid.caves?.[best.cave];
@@ -1031,7 +1030,7 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     const sex = rng() < 0.5 ? 'M' : 'F';
     if (kind === 'eagle') { list.push({ k: 'eagle', home, sex, x: px, y: py, z: pz, s: 'nest', t: 0, face: 1, ph: rng() * 6, cx: px, cy: py, a: 0, fed: 0, day: -1, born: grid.tickNow ?? 0, ...fly }); return 'Un águila hizo su nido: de día sale a planear y caza patos, conejos, ratones, serpientes y gallinas sueltas'; }
     list.push({ k: 'owl', home, sex, x: px, y: py, z: pz, s: 'roost', t: 0, face: rng() < 0.5 ? -1 : 1, lag: rng() * 0.6, hootAt: 0, ph: rng() * 6, born: grid.tickNow ?? 0, ...fly });
-    return 'Un búho se instaló en el árbol: de día duerme y de noche caza ratones, conejos, murciélagos e insectos';
+    return 'Un búho se instaló en el árbol: de día duerme y de noche caza ratones, conejos y murciélagos';
   }
   if (kind === 'vulture') {
     const home = cliffHome(grid, rng, [x, y]);

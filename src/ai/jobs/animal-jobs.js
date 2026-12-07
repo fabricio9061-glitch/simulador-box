@@ -12,7 +12,7 @@ import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lav
 import { noteDanger } from '../../world/danger.js';
 import { floatText, burst } from '../../core/fx.js';
 import { nearestCave } from '../../world/caves.js';
-import { waterFor } from '../utility.js';
+import { waterFor, RIPE, RIPE_R } from '../utility.js';
 import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { FARM, nibbleCrop } from '../../world/farm.js';
@@ -105,8 +105,8 @@ export const JOBS = {
     step(ctx, e, job) {
       const { w } = ctx, brain = w.get(e, 'Brain'), n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
       job.t++;
-      if (job.going && !arrived(ctx, e) && job.t < (job.den != null ? 1500 : 240)) return 'RUNNING';
-      if (!brain.asleep) { brain.asleep = true; job.label = sp.deep && n.hunger > 0.75 ? 'Durmiendo profundo (bien comido)' : 'Durmiendo una siesta'; enterDen(ctx, e, job); enterBurrow(ctx, e, job); }
+      if (job.going && !arrived(ctx, e) && job.t < (job.den != null ? 1500 : 600)) return 'RUNNING';
+      if (!brain.asleep) { w.get(e, 'Mover').path.length = 0; brain.asleep = true; job.label = sp.deep && n.hunger > 0.75 ? 'Durmiendo profundo (bien comido)' : 'Durmiendo una siesta'; enterDen(ctx, e, job); enterBurrow(ctx, e, job); }
       if (job.wakeAt != null) return ctx.tick >= job.wakeAt ? 'DONE' : 'RUNNING';
       if (threatNear(w, e)) { job.wakeAt = ctx.tick + (sp.deep ? 30 : 18); job.label = 'Despertando sobresaltado'; return 'RUNNING'; }   // tarda en levantarse
       if (alarmFresh(brain, ctx.tick, 15)) { job.wakeAt = ctx.tick + (sp.deep ? 24 : 12); job.label = 'Lo despertó una alarma'; return 'RUNNING'; }
@@ -145,10 +145,10 @@ export const JOBS = {
   EatBerries: {
     label: 'Buscando bayas',
     start(ctx, e, job) {
-      const { grid } = ctx, [x, y] = tileOf(ctx.w.get(e, 'Position'));
-      let best = -1, bd = 26;
+      const { grid } = ctx, [x, y] = tileOf(ctx.w.get(e, 'Position')), browse = SPECIES[ctx.w.get(e, 'Species').id].diet === 'grass';
+      let best = -1, bd = browse ? RIPE_R * 1.5 : 26;                       // ciervo y jabalí: solo una mata cercana y bien cargada
       for (const i of grid.bushList) {
-        if (grid.berries[i] < 1) continue;
+        if (grid.berries[i] < (browse ? RIPE : 1)) continue;
         const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y);
         if (d < bd) { bd = d; best = i; }
       }
@@ -211,7 +211,7 @@ export const JOBS = {
     step(ctx, e, job) {
       const b = ctx.w.get(e, 'Brain');
       if (job.going && !arrived(ctx, e) && ++job.t < 1500) return 'RUNNING';
-      if (!b.hibernating) { b.asleep = true; b.hibernating = true; job.label = 'Hibernando'; enterDen(ctx, e, job); }
+      if (!b.hibernating) { ctx.w.get(e, 'Mover').path.length = 0; b.asleep = true; b.hibernating = true; job.label = 'Hibernando'; enterDen(ctx, e, job); }
       return 'RUNNING';
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.hibernating = false; b.inDen = false; },
