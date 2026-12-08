@@ -5,7 +5,8 @@
 import { B } from './biomes.js';
 import { fed } from './vitals.js';
 import { clamp, fly3 } from './critters.js';
-import { feedYoung } from './critter-life.js';
+import { feedYoung, hasNestlings } from './critter-life.js';
+import { decide } from '../ai/critter-brain.js';
 
 // Un risco para anidar: montaña (o colinas, si no hay), sin árboles ni lava ni casas cerca.
 export function cliffHome(grid, rng, near = null) {
@@ -69,9 +70,11 @@ export function vultureStep(grid, rng, o, tick, env) {
   o.face = Math.cos(o.a + 1.57) > 0 ? 1 : -1;
   if (--o.t > 0) return;
   o.t = 90 + Math.floor(rng() * 60);
-  if ((o.vf ?? 0.5) > 0.9) { if (rng() < 0.3) { o.s = 'home'; [o.tx, o.ty, o.tz] = cliffPerch(grid, o.home, o.sex === 'F'); } return; }   // lleno: vuelve al risco
-  const c = findCarcass(w, grid, o);
-  if (c != null) { o.carc = c; o.s = 'down'; o.side = rng() < 0.5 ? -1 : 1; return; }
+  const c = (o.vf ?? 0.5) < 0.95 ? findCarcass(w, grid, o) : null;
+  const chicks = hasNestlings(grid, o);
+  const want = decide(o, tick, rng, { can: ['Hunt', 'Explore', 'Rest'], prey: c != null ? 1 : 0, huntBelow: 0.9, extra: { ...(chicks && c != null ? { Hunt: 1.3 } : {}), ...((o.vf ?? 0.5) > 0.9 ? { Rest: 0.45 } : {}) } });   // la carroña es su "caza"
+  if (want === 'Rest') { o.s = 'home'; [o.tx, o.ty, o.tz] = cliffPerch(grid, o.home, o.sex === 'F'); return; }   // lleno o cansado: vuelve al risco
+  if (want === 'Hunt' && c != null) { o.carc = c; o.s = 'down'; o.side = rng() < 0.5 ? -1 : 1; return; }
   const hx = o.home % grid.w, hy = (o.home / grid.w) | 0;
   if (Math.hypot(o.cx - hx, o.cy - hy) > 50) { o.cx += (hx - o.cx) * 0.2; o.cy += (hy - o.cy) * 0.2; }   // no se aleja demasiado de su risco
 }

@@ -1,5 +1,5 @@
 import { drawClouds } from './render/clouds.js';
-import { iconURL } from './ui/icons.js';
+import { iconURL, iconCanvas } from './ui/icons.js';
 import { iconHD } from './ui/icons-hd.js';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
@@ -526,7 +526,7 @@ function drawTownLabels(vw, vh) {
     ctx.fillStyle = 'rgba(10,9,24,.78)'; ctx.strokeStyle = mine ? 'rgba(245,196,81,.85)' : 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.roundRect(lx, ly, w, h, 6); ctx.fill(); ctx.stroke();
     let cx = lx + pad;
-    if (mine) { ctx.fillStyle = '#f5c451'; ctx.fillText('★', cx, y + 1); cx += star; }
+    if (mine) { ctx.imageSmoothingEnabled = false; ctx.drawImage(iconCanvas('star'), cx, Math.round(y - 6), 12, 12); cx += star; }
     ctx.fillStyle = f.color; ctx.fillRect(cx, y - 4, 8, 8); cx += 12;
     ctx.fillStyle = '#f6f0e0'; ctx.fillText(name, cx, y + 1); cx += w1 + 8;
     ctx.fillStyle = '#f5c451'; ctx.fillText(num, cx, y + 1);
@@ -561,7 +561,7 @@ function familyTree(e) {
   };
   const parents = [f.mother, f.father].map(o => chip(o)).join(''), kids = childrenOf(world, e).map(o => chip(o)).join('');
   return `<div class="tree">${parents ? `<div class="gen"><span class="lbl">Padres</span>${parents}</div>` : ''}
-    <div class="gen me">${chip(e, 'self')}${f.partner != null ? `<span class="heart">♥</span>${chip(f.partner)}` : ''}</div>
+    <div class="gen me">${chip(e, 'self')}${f.partner != null ? `<span class="heart">${ico('heart')}</span>${chip(f.partner)}` : ''}</div>
     ${kids ? `<div class="gen"><span class="lbl">Hijos</span>${kids}</div>` : ''}</div>`;
 }
 // Ficha del seleccionado: un encabezado siempre a la vista (retrato, nombre, qué hace y barras chicas) y el detalle,
@@ -570,6 +570,7 @@ let panelOpen = false;
 try { panelOpen = localStorage.getItem('simuladorbox.panelOpen') === '1'; } catch {}
 const CLOSE_BTN = '<button class="pclose" data-close aria-label="Cerrar ficha" title="Cerrar (Esc)">×</button>';
 const MORE_BTN = () => `<button class="pmore" data-more aria-expanded="${panelOpen}">${panelOpen ? 'Menos ▴' : 'Más ▾'}</button>`;
+const ico = n => `<img class="ico" src="${iconURL(n)}" alt="">`;   // medallas dibujadas en pixel art (sin emojis)
 const bar = (v, color) => `<span class="meter"><i style="width:${Math.round(v * 100)}%;background:${color}"></i></span>`;
 const stat = (label, v, color) => `<div class="stat"><span>${label}</span>${bar(v, color)}<b>${Math.round(v * 100)}%</b></div>`;
 const mini = list => `<div class="mini">${list.map(([l, v, c]) => `<span><i>${l}</i><b><u style="width:${Math.round(Math.max(0, Math.min(1, v)) * 100)}%;background:${c}"></u></b></span>`).join('')}</div>`;
@@ -596,11 +597,11 @@ function personPanel(el, e) {
   const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), a = world.get(e, 'Age'), fam = world.get(e, 'Family');
   const young = lifeStage(world, e) === 'young', male = world.get(e, 'Sex').sex === 'M';
   const who = male ? (young ? 'Niño' : 'Hombre') : (young ? 'Niña' : 'Mujer'), sol = world.get(e, 'Soldier'), g = world.get(e, 'Grief'), mood = world.get(e, 'Mood');
-  const tags = [world.has(e, 'Leader') ? '<span class="tag gold">👑 Líder</span>' : '', sol ? `<span class="tag">⚔ ${rankOf(sol)}</span>` : '',
+  const tags = [world.has(e, 'Leader') ? `<span class="tag gold">${ico('crown')}Líder</span>` : '', sol ? `<span class="tag">${ico('sword')}${rankOf(sol)}</span>` : '',
     world.has(e, 'Pregnancy') ? '<span class="tag pink">Embarazada</span>' : '',
-    world.has(e, 'Healer') ? '<span class="tag green">⚕ Sanador' + (male ? '' : 'a') + '</span>' : '',
-    world.has(e, 'Sick') ? `<span class="tag red">Enfermo: ${sickLabel(world.get(e, 'Sick'))}${world.get(e, 'Sick').treatedUntil > clock.tick ? ' · tratado' : ''}</span>` : '', g ? `<span class="tag blue">De duelo por ${g.of}</span>` : '',
-    mood?.break ? `<span class="tag red">☠ Crisis: ${BREAKS[mood.break.kind].name}</span>` : ''].join('');
+    world.has(e, 'Healer') ? `<span class="tag green">${ico('heal')}Sanador${male ? '' : 'a'}</span>` : '',
+    world.has(e, 'Sick') ? `<span class="tag red">${ico('sick')}Enfermo: ${sickLabel(world.get(e, 'Sick'))}${world.get(e, 'Sick').treatedUntil > clock.tick ? ' · tratado' : ''}</span>` : '', g ? `<span class="tag blue">${ico('tear')}De duelo por ${g.of}</span>` : '',
+    mood?.break ? `<span class="tag red">${ico('skull')}Crisis: ${BREAKS[mood.break.kind].name}</span>` : ''].join('');
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
   const army = sol ? `<h3 class="sec">Soldado · ${rankOf(sol)}</h3><div class="kvs"><span>Arma<b>${sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'}</b></span><span>Ataque<b>${attackOf(sol)}</b></span><span>Experiencia<b>${sol.xp}</b></span><span>Fieras abatidas<b>${sol.kills}</b></span></div>` : '';
   const winter = (grid.season ?? 0) === 3;
@@ -1346,7 +1347,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 135;
+export const VERSION = 136;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

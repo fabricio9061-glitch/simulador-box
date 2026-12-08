@@ -39,6 +39,7 @@ export function decide(c, tick, rng, o) {
   };
   // Lo mismo bajo otro nombre según la especie: pastar del fondo o buscar en la orilla también es comer.
   for (const k of ['Graze', 'Forage']) if (o.can.includes(k)) S[k] = S.Eat * (o.share?.[k] ?? 1);
+  for (const [k, f] of Object.entries(o.scale ?? {})) if (S[k] != null) S[k] *= f;   // lo que hay para eso acá (fruta en el árbol...)
   Object.assign(S, o.extra ?? {});
   for (const k of Object.keys(S)) if (!o.can.includes(k) || !(S[k] > 0)) delete S[k];
   if (c.cd) for (const [k, until] of Object.entries(c.cd)) if (tick < until) delete S[k];

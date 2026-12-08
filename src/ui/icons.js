@@ -2,7 +2,7 @@
 const PAL = {
   k: '#1a1f2e', w: '#f4f1ea', g: '#5fae3e', G: '#3f8a34', l: '#8fd45f', b: '#7a5230', B: '#a8743f', d: '#5e3d22',
   s: '#8f939c', S: '#5f636b', h: '#c4c8cf', y: '#f2c94c', Y: '#e8b23a', o: '#f2a65a', r: '#ff6b6b', R: '#c94040',
-  u: '#56b0d6', U: '#2a6fb0', n: '#e8d58a', a: '#9aa6c7', p: '#d8b060', v: '#9a6ad0', m: '#d050a8',
+  u: '#56b0d6', U: '#2a6fb0', n: '#e8d58a', a: '#9aa6c7', p: '#d8b060', v: '#9a6ad0', m: '#d050a8', P: '#f6a6c1', M: '#c9577f',
 };
 const ICONS = {
   volcano: [
@@ -167,17 +167,50 @@ const ICONS = {
   lock: [
     '....kkkk....', '...khhhhk...', '..khk..khk..', '..kh....hk..', '..kh....hk..', '.kkkkkkkkkk.',
     '.kyyyyyyyyk.', '.kyYYkkYYyk.', '.kyYYkkYYyk.', '.kyYYYYYYyk.', '.kYYYYYYYYk.', '.kkkkkkkkkk.'],
+  // medallas de la ficha (en vez de emojis): corona, espada, cruz de sanador, calavera, termómetro, lágrima, corazón y estrella
+  crown: [
+    '............', '............', '.k...kk...k.', 'kyk.kyyk.kyk', 'kyyykyykyyyk', 'kyyyyyyyyyyk',
+    'kyRyyuuyyRyk', 'kyyyyyyyyyyk', 'kYYYYYYYYYYk', 'kkkkkkkkkkkk', '............', '............'],
+  sword: [
+    '..........kk', '.........khk', '........khk.', '.......khk..', '......khk...', '.....khk....',
+    '.kk.khk.....', '.kykhk......', '..kyk.......', '.kbkyk......', 'kbk..kk.....', 'kk..........'],
+  heal: [
+    '....kkkk....', '..kkwwwwkk..', '.kwwwwwwwwk.', '.kwwwGGwwwk.', 'kwwwwggwwwwk', 'kwwGggggGwwk',
+    'kwwGggggGwwk', 'kwwwwggwwwwk', '.kwwwGGwwwk.', '.kwwwwwwwwk.', '..kkwwwwkk..', '....kkkk....'],
+  skull: [
+    '............', '...kkkkkk...', '..kwwwwwwk..', '.kwwwwwwwwk.', '.kwkkwwkkwk.', '.kwkkwwkkwk.',
+    '.kwwwkkwwwk.', '..kwwwwwwk..', '...kwwwwk...', '...kwkkwk...', '....kkkk....', '............'],
+  sick: [
+    '.....kk.....', '....kwwk....', '....kwwk....', '....kwwk....', '....kwRk....', '....kwRk....',
+    '....kwRk....', '....kwRk....', '...kRRRRk...', '...kRrRRk...', '...kRRRRk...', '....kkkk....'],
+  tear: [
+    '.....kk.....', '....kuuk....', '....kuuk....', '...kuuuuk...', '...kuuuuk...', '..kuwuuuuk..',
+    '..kuwuuuUk..', '..kuuuuuUk..', '..kuuuuUUk..', '...kuuUUk...', '....kkkk....', '............'],
+  heart: [
+    '............', '..kk....kk..', '.kPPk..kPPk.', 'kPwPPkkPPPPk', 'kPwPPPPPPPPk', 'kPPPPPPPPPMk',
+    '.kPPPPPPPMk.', '..kPPPPPMk..', '...kPPPMk...', '....kPMk....', '.....kk.....', '............'],
+  star: [
+    '.....kk.....', '....kyyk....', '....kyyk....', 'kkkkyyyykkkk', 'kyyyyyyyyyyk', '.kyyyyyyyyk.',
+    '..kyyyyyyk..', '..kyyyyyyk..', '.kyyyYYyyyk.', '.kyYYkkYYyk.', 'kYYkk..kkYYk', 'kkk......kkk'],
 };
 
-const cache = new Map();
-// Devuelve una URL de imagen con el icono (12x12, se escala en CSS con image-rendering: pixelated).
-export function iconURL(name) {
-  if (cache.has(name)) return cache.get(name);
+const cache = new Map(), canvases = new Map();
+// El icono como lienzo de 12x12 (para dibujarlo en el mapa).
+export function iconCanvas(name) {
+  if (canvases.has(name)) return canvases.get(name);
   const rows = ICONS[name];
   if (!rows) return null;
   const c = document.createElement('canvas'); c.width = 12; c.height = 12;
   const x = c.getContext('2d');
   rows.forEach((r, y) => { for (let i = 0; i < 12; i++) if (r[i] !== '.') { x.fillStyle = PAL[r[i]]; x.fillRect(i, y, 1, 1); } });
+  canvases.set(name, c);
+  return c;
+}
+// Devuelve una URL de imagen con el icono (12x12, se escala en CSS con image-rendering: pixelated).
+export function iconURL(name) {
+  if (cache.has(name)) return cache.get(name);
+  const c = iconCanvas(name);
+  if (!c) return null;
   const url = c.toDataURL();
   cache.set(name, url);
   return url;

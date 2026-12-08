@@ -15,7 +15,8 @@ import { treeAt } from './trees.js';
 import { treeJitter } from './insects.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { wantsDrink } from './drinking.js';
-import { scared, fleeScale, notices, die } from './critter-mind.js';
+import { scared, fleeScale, notices, die, mindOfC } from './critter-mind.js';
+import { decide } from '../ai/critter-brain.js';
 import { alertAnimals } from '../ai/mind.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
@@ -255,12 +256,22 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
     if (!lineDry(grid, b[0], b[1], o.tx, o.ty)) { o.tx = b[0]; o.ty = b[1]; }   // al pie del tronco, no en el agua
     return;
   }
-  const starving = (o.vf ?? 1) < 0.4, bush = (env.season <= 2 || starving) && rng() < (starving ? 0.8 : 0.35) ? bushNear(grid, o.x, o.y, starving ? 7 : 4) : -1;
-  if (bush >= 0) {
+  // Qué hace ahora: el mismo cerebro que todos (ai/critter-brain.js). Come fruta y brotes si hay en el árbol, baja a una
+  // mata con bayas, se queda descansando o espulgándose, se acerca a la tropa, se va a mirar otros árboles; las crías juegan.
+  const starving = (o.vf ?? 1) < 0.4, bush = env.season <= 2 || starving ? bushNear(grid, o.x, o.y, starving ? 7 : 4) : -1;
+  const far = Math.hypot(o.x - T.x, o.y - T.y);
+  const want = decide(o, tick, rng, {
+    can: ['Eat', ...(bush >= 0 ? ['Forage'] : []), 'Rest', 'Groom', 'Social', 'Explore', ...(o.young ? ['Play'] : [])],
+    food: EAT_TREE[env.season], alone: Math.min(1, far / 6), scale: { Eat: 0.3 + EAT_TREE[env.season] + (starving ? 0.3 : 0), Groom: 1 + mindOfC(o).social },
+  });
+  if (want === 'Eat') { o.s = 'eat'; o.t = 100 + Math.floor(rng() * 200); return; }
+  if (want === 'Rest' || want === 'Groom') { o.s = 'tree'; o.t = 100 + Math.floor(rng() * 200); return; }
+  if (want === 'Forage' && bush >= 0) {
     const bx = bush % grid.w + 0.3 + rng() * 0.4, by = ((bush / grid.w) | 0) + 0.7;
     if (climbDown(grid, o, bx, by)) { o.s = 'down'; o.tx = bx; o.ty = by; o.tz = 0; return; }   // baja y va hasta la mata (rodeando el agua)
   }
-  let t = treeNear(grid, rng, T.x, T.y, 3);
+  let t = want === 'Explore' ? treeNear(grid, rng, o.x, o.y, 5) : want === 'Play' ? treeNear(grid, rng, o.x, o.y, 2) : treeNear(grid, rng, T.x, T.y, 3);
+  if (t < 0) t = treeNear(grid, rng, T.x, T.y, 3);
   if (t < 0) { t = treeFar(grid, rng, o.x, o.y); if (t >= 0) { T.x = t % grid.w + 0.5; T.y = ((t / grid.w) | 0) + 0.5; T.hx = T.x; T.hy = T.y; } }   // se quemó o talaron su bosque: la tropa se muda
   if (t < 0 || !goTree(grid, o, t)) o.t = 60;
 }
