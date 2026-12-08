@@ -25,6 +25,7 @@ const MODES = {
   turtle: o => [o.s === 'swim' && !o.young && (o.want ?? 'Graze') === 'Graze', o.s === 'swim' && o.want !== 'Explore'],
   monkey: o => [o.s === 'eat', o.s === 'sleep' || o.s === 'tree'],
   jaguar: o => [o.s === 'eat', o.s === 'rest'],
+  caiman: o => [o.s === 'eat' && o.meal != null, o.s === 'bask' || o.s === 'nest' || o.s === 'eat' || (o.s === 'float' && o.want !== 'Explore')],
   pfish: o => [o.s === 'eat', o.s === 'rest'],
   tadpole: o => [o.s === 'graze', o.s !== 'flee'],
 };
@@ -32,14 +33,14 @@ const MODES = {
 // los bichos toman el rocío de la mañana y el jugo de lo que comen; el resto va a buscarla (drinking.js).
 const DRY = { monkey: 1.3, jaguar: 2, anteater: 1.6, owl: 3, eagle: 3, vulture: 3.5, swallow: 1.2, bat: 1, duck: 1, frog: 1, turtle: 2, crab: 2, shark: 9 };
 const AQUA = {
-  duck: o => !o.land || o.s === 'dabble', frog: () => true, crab: () => true, shark: () => true, pfish: () => true, tadpole: () => true,
+  duck: o => !o.land || o.s === 'dabble', frog: () => true, caiman: () => true, crab: () => true, shark: () => true, pfish: () => true, tadpole: () => true,
   turtle: o => !(o.young && o.s === 'run'),
 };
 const BUGS = new Set(['bee', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'ant', 'fly']);
 // Cuánto aguanta sin comer (en pasos de 20 ticks) y cuánto le rinde comer.
-const BURN = { owl: 0.0015, bat: 0.004, duck: 0.0022, frog: 0.0012, eagle: 0.0011, vulture: 0.0005, shark: 0.0015, swallow: 0.0015, anteater: 0.0014, crab: 0.0006, turtle: 0.0005, monkey: 0.0011, jaguar: 0.0008, pfish: 0.0008, tadpole: 0.001 };
+const BURN = { owl: 0.0015, bat: 0.004, duck: 0.0022, frog: 0.0012, eagle: 0.0011, vulture: 0.0005, shark: 0.0015, swallow: 0.0015, anteater: 0.0014, crab: 0.0006, turtle: 0.0005, monkey: 0.0011, jaguar: 0.0008, caiman: 0.0004, pfish: 0.0008, tadpole: 0.001 };
 const SLOW = { pfish: o => (o.sp === 1 ? 0.6 : 1) * ((o.sz ?? 1) >= 0.75 ? 0.75 : 1) };   // la tararira caza al acecho: gasta poco; el pez grande tiene reservas
-const COLD = new Set(['pfish', 'tadpole']);                              // en el agua fría del invierno casi no gastan
+const COLD = new Set(['pfish', 'tadpole', 'caiman']);                              // en el agua fría del invierno casi no gastan
 
 function step(o, tick, grid) {
   const mode = MODES[o.k];

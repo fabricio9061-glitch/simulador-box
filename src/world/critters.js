@@ -27,6 +27,7 @@ import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js
 import { hidden } from '../ai/senses.js';
 import { crabStep, turtleStep, shoreDay, shoreTick, initShore, shoreReact, shoreInfo, crabOut, newCrab, newTurtle, beachOf } from './shore-life.js';
 import { jaguarStep, jaguarDay, initJaguars, jaguarInfo, newJaguar } from './jaguars.js';
+import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from './caimans.js';
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { drinkStep, drinkText } from './drinking.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
@@ -177,9 +178,12 @@ export function critterSystem(w, grid, rng, tick) {
   if (!cs.pondInit) { cs.pondFrom = wasInit; initPond(grid, rng, list, cs); cs.pondInit = true; }   // peces de cada lago, uno por uno (también en partidas viejas)
   if (!cs.shoreInit) { initShore(grid, rng, list, tick, env, cs); initMonkeys(grid, rng, list, tick, env, cs); cs.shoreInit = true; }   // cangrejos, tortugas y monos (también en partidas viejas)
   if (!cs.jaguarInit) { initJaguars(grid, rng, list, tick, env, cs); cs.jaguarInit = true; }
+  if (!cs.caimanInit) { initCaimans(grid, rng, list, tick); cs.caimanInit = true; }   // yacarés en los lagos grandes (también en partidas viejas)
   news = mindTick(w, list, tick) ?? news;                              // cada una: entidad con su carácter, sentidos, memoria y vida
   env.pond = pondTick(grid, list, cs); env.cs = cs;                   // quién nada en cada lago (para cazar y para huir)
   env.ring = L => ringOf(grid, L).tiles; env.frogs = L => env.pond.get(L.id)?.frogs ?? 0; env.room = L => frogRoom(grid, L);
+  env.near = (p, r) => list.filter(c => !c.gone && Math.abs(c.x - p.x) < r && Math.abs(c.y - p.y) < r);   // las criaturas cerca de un punto
+  env.splash = (x, y, big) => addRing(grid, x, y, big); env.scare = (c, x, y) => escaped(grid, rng, c, { x, y, k: 'caiman' }, tick);
   troopsTick(grid, rng, tick, env);
   for (const f of cs.flocks) flockStep(grid, rng, f);
   if (cs.flocks.some(f => f.done)) cs.flocks = cs.flocks.filter(f => !f.done);
@@ -201,6 +205,7 @@ export function critterSystem(w, grid, rng, tick) {
     else if (c.k === 'turtle') turtleStep(w, grid, rng, c, tick, env);
     else if (c.k === 'monkey') monkeyStep(w, grid, rng, c, tick, env);
     else if (c.k === 'jaguar') jaguarStep(w, grid, rng, c, tick, env);
+    else if (c.k === 'caiman') caimanStep(w, grid, rng, c, tick, env);
     else if (c.k === 'stranded') strandedStep(grid, c, tick);
     else if (c.k === 'ring' && ++c.t >= c.life) c.gone = true;
   }
@@ -217,7 +222,8 @@ export function critterSystem(w, grid, rng, tick) {
   if (tick % TICKS_PER_DAY === 1050) news = shoreDay(w, grid, rng, list, tick, env, cs) ?? news;   // cangrejitos, tortugas que vuelven
   if (tick % TICKS_PER_DAY === 1060) news = monkeyDay(w, grid, rng, list, tick, env, cs) ?? news;   // monitos, tropas que se parten
   if (tick % TICKS_PER_DAY === 1080) news = pondDay(grid, rng, list, tick, env, cs) ?? news;   // desove, alevines, renacuajos, hielo y sequía
-  if (tick % TICKS_PER_DAY === 1070) news = jaguarDay(w, grid, rng, list, tick, env, cs) ?? news;   // cachorros de yaguareté                  // las colonias de murciélagos al amanecer
+  if (tick % TICKS_PER_DAY === 1070) news = jaguarDay(w, grid, rng, list, tick, env, cs) ?? news;
+  if (tick % TICKS_PER_DAY === 1090) news = caimanDay(grid, rng, list, tick, env, cs) ?? news;   // nidos y yacarecitos   // cachorros de yaguareté                  // las colonias de murciélagos al amanecer
   if (tick % TICKS_PER_DAY === 1100 && (grid.cropLost ?? 0) - (cs.lostSeen ?? 0) >= 2) {   // aviso de plagas en los campos, una vez por día
     const n = grid.cropLost - (cs.lostSeen ?? 0); cs.lostSeen = grid.cropLost;
     news = `Las plagas (ratones, conejos, gallinas sueltas, saltamontes y orugas) arruinaron ${n} casillas de trigo: hay que volver a sembrarlas`;
@@ -1147,6 +1153,7 @@ export function critterInfo(grid, best) {
   if (best.k === 'crab' || best.k === 'turtle') return shoreInfo(grid, best);
   if (best.k === 'monkey') return monkeyInfo(grid, best);
   if (best.k === 'jaguar') return jaguarInfo(grid, best);
+  if (best.k === 'caiman') return caimanInfo(grid, best);
   if (best.k === 'vulture') return `<strong>${best.young ? 'Pichón de buitre' : 'Buitre'}</strong>${best.young && best.nest ? 'en el nido del risco, esperando que los padres traigan comida' : VULTURE_DOING[best.s] ?? 'planeando'} · Come carroña: limpia los cadáveres antes de que se pudran y se llenen de moscas. Vive en colonia en los riscos`;
   if (best.k === 'shark') return `<strong>Tiburón</strong>${best.s === 'hunt' ? '¡persiguiendo un pato!' : 'nadando cerca de la costa'} · Come peces y algún pato del mar cuando hay muchos; así no se llena la costa de patos`;
   if (best.k === 'fish') return best.sea ? `<strong>Pez de mar</strong>Saltó cerca de la costa · Los cardúmenes andan por las aguas bajas; a la mañana temprano y al atardecer saltan más`
@@ -1155,7 +1162,7 @@ export function critterInfo(grid, best) {
 }
 export const caveBats = (grid, k) => { const c = grid.caves?.[k]; return c ? batsOf(c, k) : 0; };
 export function critterCounts(grid) {
-  const c = { duck: 0, duckling: 0, frog: 0, owl: 0, bat: 0, colonies: 0, eagle: 0, vulture: 0, swallow: 0, shark: 0, anteater: 0, crab: 0, turtle: 0, hatchling: 0, monkey: 0, jaguar: 0, young: 0 };
+  const c = { duck: 0, duckling: 0, frog: 0, owl: 0, bat: 0, colonies: 0, eagle: 0, vulture: 0, swallow: 0, shark: 0, anteater: 0, crab: 0, turtle: 0, hatchling: 0, monkey: 0, jaguar: 0, caiman: 0, young: 0 };
   for (const x of grid.critters ?? []) {
     if (x.gone) continue;
     if (x.k === 'duck') x.young ? c.duckling++ : c.duck++;
@@ -1312,6 +1319,7 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     if (land) return 'Una pareja de tortugas marinas: se arrastran hasta el mar. En verano, de noche, la hembra vuelve a la playa a poner sus huevos';
     return beachOf(grid).tiles.length ? 'Una pareja de tortugas marinas: en verano, de noche, la hembra sale a la playa a poner sus huevos' : 'Una pareja de tortugas marinas... pero no hay playa de arena donde poner los huevos';
   }
+  if (kind === 'caiman') return releaseCaiman(grid, rng, list, x, y);
   if (kind === 'jaguar') {
     if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) return 'El yaguareté camina por tierra firme: tocá el bosque';
     list.push(newJaguar(rng, x + 0.5, y + 0.6, { born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 3 }));

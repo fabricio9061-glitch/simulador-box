@@ -83,8 +83,8 @@ function pxLine(ctx, x0, y0, x1, y1) {                                  // líne
 const shadow = (ctx, x, y, rx, ry, a = 0.2) => { ctx.fillStyle = `rgba(0,0,0,${a})`; pxOval(ctx, x, y, rx, ry); };
 
 // Cuánto ocupa cada una a lo ancho (en casillas), para acomodar a las que están quietas en el mismo lugar.
-const WIDE = { monkey: 0.34, owl: 0.32, eagle: 0.42, vulture: 0.4, duck: 0.46, frog: 0.36, swallow: 0.28, crab: 0.42, turtle: 0.62, jaguar: 0.85, anteater: 0.95, stranded: 0.5, bat: 0.4 };
-const TALL = { monkey: 0.42, owl: 0.4, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.24, swallow: 0.2, crab: 0.22, turtle: 0.26, jaguar: 0.45, anteater: 0.42, stranded: 0.2, bat: 0.26 };
+const WIDE = { monkey: 0.34, owl: 0.32, eagle: 0.42, vulture: 0.4, duck: 0.46, frog: 0.36, swallow: 0.28, crab: 0.42, turtle: 0.62, jaguar: 0.85, anteater: 0.95, stranded: 0.5, bat: 0.4, caiman: 1.3 };
+const TALL = { monkey: 0.42, owl: 0.4, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.24, swallow: 0.2, crab: 0.22, turtle: 0.26, jaguar: 0.45, anteater: 0.42, stranded: 0.2, bat: 0.26, caiman: 0.3 };
 function spreadStill(list, timeMs) {
   const still = [];
   for (const c of list) {
@@ -105,11 +105,11 @@ const last = { ground: 0, air: 0 };
 const FAR = 1.4;
 // Tamaño de cada especie respecto del dibujo (mismo píxel que la vaca y el zorro): un cangrejo es del largo de un ratón,
 // una rana más chica que un pato, el pato más chico que un zorro, el yaguareté más chico que una vaca.
-const SIZE = { crab: 0.5, frog: 0.65, duck: 0.8, swallow: 0.75, monkey: 0.75, jaguar: 0.85, anteater: 0.75, turtle: 0.9 };                                                          // de lejos, un poco más grandes (como los animales grandes)
+const SIZE = { crab: 0.5, frog: 0.65, duck: 0.8, swallow: 0.75, monkey: 0.75, jaguar: 0.85, anteater: 0.75, turtle: 0.9, caiman: 0.95 };                                                          // de lejos, un poco más grandes (como los animales grandes)
 const RIG = { fps: 30, pick: null, tick: 0 };
 // Inclinación del cuerpo según la pendiente del terreno hacia donde mira (solo los que van por el suelo): en la subida la
 // cabeza va más alta que la cola. Cambia de a poco, como el cuerpo que se acomoda.
-const GROUND = new Set(['monkey', 'jaguar', 'anteater', 'crab', 'turtle', 'duck', 'frog']);
+const GROUND = new Set(['monkey', 'jaguar', 'anteater', 'crab', 'turtle', 'duck', 'frog', 'caiman']);
 function lean(c, grid, face) {
   let a = 0;
   const E = grid.map?.elev;
@@ -198,6 +198,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       shadow(ctx, x, gy, 7 * s2, 1.6 * s2, 0.2);
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, s2, 1, 0, tl);    // de frente: no se da vuelta
     } else if (c.k === 'turtle') drawTurtle(ctx, c, grid, x, gy, y, S, timeMs);
+    else if (c.k === 'caiman') drawCaiman(ctx, c, grid, x, gy, y, S, timeMs, tl);
     else if (c.k === 'monkey') {
       if (c.young && c.mom) { c.look = c.mom.look; putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face); continue; }   // la cría, prendida de la madre (mira lo que ella mira)
       const s2 = c.young ? S * 0.75 : S;
@@ -385,10 +386,38 @@ function drawTurtle(ctx, c, grid, x, gy, y, S, timeMs) {
   shadow(ctx, x, gy, 12 * S, 1.8 * S, 0.22);
   putRig(ctx, r, x, y, S, face, 0, Math.round((c._tilt ?? 0) * 50) / 50);   // en la playa, se inclina con la pendiente
 }
+// Yacaré: en el agua se ve apenas (los ojos, la nariz y el lomo; el resto, una sombra bajo el agua); acechando, solo los
+// ojos; en el fondo, casi nada. En tierra, entero, con su sombra.
+function drawCaiman(ctx, c, grid, x, gy, y, S, timeMs, tl) {
+  const face = c.face ?? 1, s2 = c.young ? S * 0.42 : S;
+  const i = Math.floor(c.y) * grid.w + Math.floor(c.x), wet = !!grid.lakeWet?.[i] && c.s !== 'bask' && c.s !== 'climb' && c.s !== 'nest';
+  const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, wet });
+  if (!wet) { shadow(ctx, x, gy, 15 * s2, 2 * s2, 0.22); putRig(ctx, r, x, y, s2, face, 0, c.young ? 0 : tl); return; }
+  const yy = y + 2 * s2, bob = Math.round(Math.sin(timeMs / 900 + (c.ph ?? 0)) * 0.6) * s2;
+  ctx.globalAlpha = c === PICKED ? 0.85 : c.s === 'hib' ? 0.1 : c.s === 'stalk' ? 0.18 : 0.32;   // el cuerpo, oscuro bajo el agua
+  putRig(ctx, r, x, yy + bob, s2, face);
+  ctx.globalAlpha = 1;
+  if (c.s === 'hib') return;
+  const show = c.s === 'stalk' ? 4 : c.s === 'lunge' || c.s === 'eat' ? 8 : 5;   // cuántas filas asoman del agua
+  putRig(ctx, r, x, yy + bob, s2, face, r.img.height - show);
+  if (c.s === 'lunge' || (c.s === 'eat' && Math.floor(timeMs / 300 + c.ph * 5) % 3 === 0)) {   // el agua que salpica
+    ctx.fillStyle = 'rgba(240,248,255,0.85)';
+    for (let k = 0; k < 6; k++) { const a = k * 1.05 + timeMs / 200, d = (6 + (k % 3) * 3) * s2; ctx.fillRect(Math.round(x + Math.cos(a) * d), Math.round(yy - 4 * s2 + Math.sin(a) * d * 0.4), Math.ceil(s2), Math.ceil(s2)); }
+  }
+}
 // En la arena: la boca de la cueva de cada cangrejo y los nidos de tortuga (un montículo con las huellas).
 function drawShoreMarks(ctx, grid, cam, t, S, vw, vh) {
   const P = Math.max(1, Math.round(S));
   for (const c of grid.critters) {
+    if (c.k === 'caiman' && c.nest && !c.nest.done && !c.gone) {          // el nido del yacaré: un montículo de pasto seco
+      const x = Math.round(cam.x + c.nest.x * t), y = Math.round(cam.y + c.nest.y * t);
+      if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) continue;
+      ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(x - 6 * P, y, 12 * P, 2 * P);
+      ctx.fillStyle = '#8a7a3a'; ctx.fillRect(x - 5 * P, y - 2 * P, 10 * P, 3 * P);
+      ctx.fillStyle = '#b8a45a'; ctx.fillRect(x - 4 * P, y - 3 * P, 8 * P, 2 * P); ctx.fillRect(x - 2 * P, y - 4 * P, 4 * P, P);
+      ctx.fillStyle = '#d8c878'; ctx.fillRect(x - 3 * P, y - 3 * P, P, P); ctx.fillRect(x + P, y - 4 * P, P, P); ctx.fillRect(x + 3 * P, y - 2 * P, P, P);
+      continue;
+    }
     if (c.k !== 'crab' || c.gone || c.home == null) continue;
     const x = Math.round(cam.x + (c.home % grid.w + 0.5) * t), y = Math.round(cam.y + (((c.home / grid.w) | 0) + 0.6) * t);
     if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue;
