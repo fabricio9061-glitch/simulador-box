@@ -24,8 +24,11 @@ export function drawCritterMind(ctx, cam, c, tick, night) {
   const x = c.rx ?? c.x, y = c.ry ?? c.y;
   const last = (c.mem?.danger ?? []).reduce((a, m) => (!a || m.at > a.at ? m : a), null);   // lo último que lo asustó, si fue recién
   const focus = last && tick - last.at < 120 ? [{ x: last.x + 0.5, y: last.y + 0.5 }, '255,110,90', `Lo asustó${who(last.k)}`] : null;
+  FOOD_LABEL = c.k === 'bee' || c.k === 'butterfly' ? 'Néctar acá' : 'Comió acá';   // las abejas y mariposas recuerdan las flores
   paint(ctx, cam, x, y, c.mem, tick, dozing(c) ? 0 : sightC(c, night), headingC(c), sensesOf(c).fov, hearC(c), focus);
+  FOOD_LABEL = 'Comió acá';
 }
+let FOOD_LABEL = 'Comió acá';
 function paint(ctx, cam, x, y, mem, tick, sight, ang, fov, hear, focus) {
   const S = TILE * cam.z, cx = cam.x + x * S, cy = cam.y + y * S, u = Math.max(2, Math.round(S * 0.12));
   ctx.save();
@@ -39,7 +42,7 @@ function paint(ctx, cam, x, y, mem, tick, sight, ang, fov, hear, focus) {
     ctx.setLineDash([u * 2, u * 2]); ctx.strokeStyle = `rgba(${col},${0.12 + 0.2 * s})`;
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(mx, my); ctx.stroke();
     marker(ctx, mx, my, u * (1.6 + s), kind, col, 0.35 + 0.6 * s);
-    labels.push([mx, my + u * (2.6 + s), kind === 'danger' ? `Peligro${who(mm.k)}` : kind === 'food' ? 'Comió acá' : 'Tomó agua acá', col, 0.5 + 0.5 * s]);
+    labels.push([mx, my + u * (2.6 + s), kind === 'danger' ? `Peligro${who(mm.k)}` : kind === 'food' ? FOOD_LABEL : 'Tomó agua acá', col, 0.5 + 0.5 * s]);
   }
   ctx.setLineDash([]);
   // vista y oído
