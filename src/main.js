@@ -48,7 +48,7 @@ import { findPath } from './ai/pathfinding.js';
 import { SPECIES } from './data/species.js';
 import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
 import { reproductionSystem, hatchSystem, FAUNA, popCap } from './systems/reproduction.js';
-import { drawChart, chartIndex, GROUPS } from './render/chart.js';
+import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=148';
 import { needsSystem } from './systems/needs.js';
 import { agingSystem } from './systems/aging.js';
 import { vegetationSystem, berrySystem } from './systems/vegetation.js';
@@ -175,16 +175,17 @@ function showStats() {
 function showPopulation() {
   const births = Object.values(stats.births).reduce((a, b) => a + b, 0), deaths = Object.values(stats.deaths).reduce((a, b) => a + b, 0);
   const humans = count('human');
-  const by = {}; for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; by[id] = (by[id] ?? 0) + 1; }   // censo por lo que hacen
-  const sum = ids => ids.reduce((n, id) => n + (by[id] ?? 0), 0);
-  setCount('nCow', sum(['cow', 'sheep', 'goat', 'pig', 'chicken'])); setCount('nWild', sum(['deer', 'rabbit', 'boar', 'mouse'])); setCount('nWolf', sum(['wolf', 'fox', 'bear', 'snake'])); setCount('nHuman', humans);
-  $('lHuman').textContent = humans === 1 ? 'Aldeano' : 'Aldeanos';
+  const now = popSample(clock.tick);                               // censo de arriba: aldeanos y un total por grupo (los mismos del menú Vida)
+  const sum = g => g.series.reduce((n, [k]) => n + (k === 'human' || k === 'seafish' ? 0 : now[k] ?? 0), 0);
+  if (!$('census').childElementCount) $('census').innerHTML = CENSUS.map(c => `<span class="count${c.id === 'human' ? ' c3' : ''}" title="${c.tip}"><img src="${c.icon()}" alt=""><span id="n_${c.id}">0</span><i class="lbl">${c.label}</i></span>`).join('');
+  for (const c of CENSUS) setCount('n_' + c.id, c.id === 'human' ? humans : sum(GROUPS.find(g => g.id === c.id)));
   if ($('summary').hidden) return;
-  if (!village) { $('store').innerHTML = '<dt>Sin aldea</dt><dd></dd>'; $('villageInfo').innerHTML = `<dt>Fauna</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${count('rabbit')} conejos · ${count('deer')} ciervos · ${count('goat')} cabras · ${count('boar')} jabalíes · ${count('pig')} cerdos · ${count('mouse')} ratones · ${count('fox')} zorros · ${count('snake')} serpientes · ${count('bear')} osos</dd>${bugsText()}`; }
+  $('villageBox').hidden = !village;                              // sin aldea no hay almacén ni datos de aldea
   const top = Math.max(1, births, deaths);
   $('nBirth').textContent = births; $('nDeath').textContent = deaths;
-  $('barBirth').style.width = births / top * 100 + '%'; $('barDeath').style.width = deaths / top * 100 + '%';
-  $('causes').textContent = Object.entries(stats.deaths).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v} por ${k}`).join(' · ') || 'Sin muertes todavía';
+  void top;
+  const causes = Object.entries(stats.deaths).sort((a, b) => b[1] - a[1]);
+  $('causes').textContent = causes.length ? 'Causas de muerte: ' + causes.map(([k, v]) => `${k} ${v}`).join(' · ') : 'Sin muertes todavía';
   if (!village) return;
   const inv = world.get(village.storage, 'Inventory');
   const items = inv ? Object.entries(inv.items).filter(([, n]) => n > 0) : [];
@@ -192,7 +193,7 @@ function showPopulation() {
   const fields = grid.farmList.length, ripe = grid.farmList.filter(i => grid.farm[i] === FARM.RIPE).length;
   const pens = grid.pens ?? [], cows = pens.reduce((a, p) => a + p.cows, 0), cap = pens.reduce((a, p) => a + p.cap, 0);
   const SHOP = { mill: 'molino', smithy: 'herrería', apiary: 'colmenar', tavern: 'taberna', plaza: 'plaza con fogón' }, shops = Object.keys(SHOP).filter(k => village[k] != null && world.has(village[k], 'Structure')).map(k => SHOP[k]);
-  $('villageInfo').innerHTML = kingdomsText() + chronicleText() + `<dt>Talleres y lugares</dt><dd>${shops.length ? shops.join(', ').replace(/, ([^,]*)$/, ' y $1') : 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Ánimo</dt><dd>${moodText()}</dd><dt>Granja</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${eggCount()} huevos</dd><dt>Fauna</dt><dd>${count('rabbit')} conejos · ${count('mouse')} ratones · ${count('fox')} zorros · ${count('snake')} serpientes · ${count('bear')} osos</dd>${bugsText()}<dt>Aldeanos</dt><dd>${villagers} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
+  $('villageInfo').innerHTML = kingdomsText() + chronicleText() + `<dt>Talleres y lugares</dt><dd>${shops.length ? shops.join(', ').replace(/, ([^,]*)$/, ' y $1') : 'ninguno'}</dd>${(village.docks ?? []).some(d => world.has(d, 'Structure')) ? `<dt>Pesca</dt><dd>${boatsText()}</dd>` : ''}<dt>Salud</dt><dd>${healthText()}</dd><dt>Ánimo</dt><dd>${moodText()}</dd><dt>Huevos</dt><dd>${eggCount()}</dd><dt>Aldeanos</dt><dd>${villagers} · ${couples()} parejas</dd>${leaderText()}<dt>Campos de cultivo</dt><dd>${fields}${ripe ? ` · ${ripe} maduros` : ''}</dd>`
     + `<dt>Corrales</dt><dd>${pens.length ? `${pens.length} · ${cows} de ${cap} vacas` : 'ninguno'}</dd><dt>Obras pendientes</dt><dd>${grid.planList.length}</dd>`;
 }
 
@@ -374,19 +375,29 @@ function popSample(tick) {
   return { d: Math.floor(tick / TICKS_PER_DAY), s: grid.season ?? 0, ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, shark: k.shark, swallow: k.swallow,
     bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: Math.round(grid.bugLife?.flies ?? b.fly),
     hives: (grid.hives ?? []).length, anthills: (grid.anthills ?? []).length,
-    turtle: k.turtle, crab: k.crab, monkey: k.monkey, jaguar: k.jaguar,
+    turtle: k.turtle, crab: k.crab, monkey: k.monkey, jaguar: k.jaguar, caiman: k.caiman,
     fish: Math.round((grid.lakes ?? []).reduce((t, L) => t + (L.sea ? 0 : L.fish ?? 0), 0)), seafish: Math.round((grid.critterState?.seaFish ?? 0.85) * 100) };
 }
 // El resumen: pestañas por grupo, una leyenda que prende y apaga cada línea, y la lectura al tocar el gráfico.
-const chartState = { group: 'prey', hide: new Set(), at: null };
+const chartState = { group: 'tame', hide: new Set(), at: null };
 function drawPop() {
-  const h = stats.history, g = GROUPS.find(x => x.id === chartState.group), i = chartState.at ?? h.length - 1, row = h[i] ?? {};
+  // El historial más el momento de ahora: el gráfico tiene línea desde el primer minuto y la leyenda siempre muestra números.
+  const now = popSample(clock.tick), h = [...stats.history, now], g = GROUPS.find(x => x.id === chartState.group) ?? GROUPS[0];
+  const i = chartState.at ?? h.length - 1, row = h[i] ?? now;
   const put = (id, html) => { const el = $(id); if (el._h !== html) { el._h = html; el.innerHTML = html; } };   // sin rehacer los botones si no cambió nada
-  put('chartTabs', GROUPS.map(x => `<button class="chip${x.id === chartState.group ? ' on' : ''}" data-g="${x.id}">${x.label}</button>`).join(''));
-  put('chartLegend', g.series.map(([k, name, col]) => `<button class="leg${chartState.hide.has(k) ? ' off' : ''}" data-k="${k}"><i style="background:${col}"></i>${name} <b>${row[k] ?? '–'}</b></button>`).join(''));
-  $('chartWhen').textContent = chartState.at != null && row.d != null ? `Día ${row.d + 1} · ${['primavera', 'verano', 'otoño', 'invierno'][row.s ?? 0]}` : 'Ahora';
-  drawChart($('chart'), h, chartState);
+  put('chartGroup', GROUPS.map(x => `<option value="${x.id}"${x.id === g.id ? ' selected' : ''}>${x.label}</option>`).join(''));
+  put('chartLegend', g.series.map(([k, name, col]) => `<button class="leg${chartState.hide.has(k) ? ' off' : ''}" data-k="${k}"><i style="background:${col}"></i>${name} <b>${row[k] ?? 0}</b></button>`).join(''));
+  $('chartWhen').textContent = chartState.at != null && row.d != null ? `Día ${row.d + 1} · ${['primavera', 'verano', 'otoño', 'invierno'][row.s ?? 0]}` : '';
+  drawChart($('chart'), h.length < 2 ? [now, now] : h, chartState);
+  put('faunaNow', FAUNA_LIST.filter(([k]) => (now[k] ?? 0) > 0).map(([k, name]) => `<span title="${name}: ${now[k]}"><img src="${faunaIcon(k)}" alt=""><i>${name}</i><b>${now[k]}</b></span>`).join('') || '<p class="note">No queda ningún animal.</p>');
 }
+// El censo de arriba a la derecha: aldeanos y cuántos hay de cada grupo (al pasar el mouse dice qué incluye).
+const CENSUS = [{ id: 'human', label: 'aldeanos', icon: () => icons.human }, { id: 'tame', label: 'ganado', icon: () => icons.cow }, { id: 'wild', label: 'salvajes', icon: () => icons.deer },
+  { id: 'hunt', label: 'cazadores', icon: () => icons.wolf }, { id: 'water', label: 'agua', icon: () => lifeIcon('fish') }, { id: 'birds', label: 'aves', icon: () => lifeIcon('owl') }, { id: 'small', label: 'bichos', icon: () => lifeIcon('butterfly') }]
+  .map(c => ({ ...c, tip: c.id === 'human' ? 'Aldeanos' : GROUPS.find(g => g.id === c.id).series.filter(([k]) => k !== 'human' && k !== 'seafish').map(q => q[1].toLowerCase()).join(', ') }));
+// La fauna del Resumen: un ícono y cuántos hay, en el orden de los filtros del menú.
+const FAUNA_LIST = GROUPS.flatMap(g => g.series).filter(([k], i, all) => k !== 'seafish' && all.findIndex(q => q[0] === k) === i);
+const faunaIcon = k => icons[k] ?? lifeIcon(k === 'hives' ? 'hive' : k === 'anthills' ? 'anthill' : k) ?? iconHD(k) ?? iconURL(k) ?? '';
 // Lo que solo existe cuando ya hay gente: reinos, diplomacia, comercio, talleres, salud.
 function villageSystems(tick, towns) {
   arrivals(tick);
@@ -580,8 +591,9 @@ const ico = n => `<img class="ico" src="${iconURL(n)}" alt="">`;   // medallas d
 const bar = (v, color) => `<span class="meter"><i style="width:${Math.round(v * 100)}%;background:${color}"></i></span>`;
 const stat = (label, v, color) => `<div class="stat"><span>${label}</span>${bar(v, color)}<b>${Math.round(v * 100)}%</b></div>`;
 const mini = list => `<div class="mini">${list.map(([l, v, c]) => `<span><i>${l}</i><b><u style="width:${Math.round(Math.max(0, Math.min(1, v)) * 100)}%;background:${c}"></u></b></span>`).join('')}</div>`;
+const traitMeters = m => stat('Valentía', m.bold, '#e8a45a') + stat('Curiosidad', m.curious, '#8fd45f') + stat('Nervios', m.nervous, '#c08ae0') + stat('Sociable', m.social, '#7ac0d0') + stat('Inquietud', m.active, '#f2c94c');
 // Barras como las de los animales grandes, para bichos, panales, hormigueros y edificios: chicas en la tarjeta y en el detalle.
-const withBars = (c, bars) => { if (!c || !bars) return c; c.minis = bars.map(([l, v, col]) => [l, Math.max(0, Math.min(1, v)), col]); c.body = c.minis.map(([l, v, col]) => stat(l, v, col)).join('') + (c.body ?? ''); return c; };
+const withBars = (c, bars) => { if (!c || !bars) return c; c.minis = bars.map(([l, v, col]) => [l, Math.max(0, Math.min(1, v)), col]); c.body = `<div class="meters">${c.minis.map(([l, v, col]) => stat(l, v, col)).join('')}</div>` + (c.body ?? ''); return c; };
 function setPanel(el, { img, title, sub, head = '', act, minis, body, wide = false }) {
   el.hidden = false;
   el.classList.toggle('person', wide);
@@ -710,26 +722,26 @@ function showPanel() {
   const last = sp.thirstDays ? ['Sed', n.thirst ?? 1, '#4aa0e0'] : ['Reservas', n.fat ?? 0, '#e8c070'];
   const mind = mindOf(world, e), words = traitWords(mind, female), brain = world.get(e, 'Brain'), mem = memorySummary(brain, clock.tick);
   const tags = `<div class="tags">${(words.length ? words : [female ? 'tranquila y pareja' : 'tranquilo y parejo']).map(t => `<span class="tag">${t}</span>`).join('')}</div>`;
-  const senses = `Ve ${Math.round(sightOf(world, e, mind))} casillas ${hunter(sp) ? 'hacia adelante' : 'casi todo alrededor'}${clock.isNight && !sp.nocturnal ? ' (de noche ve menos)' : ''} y oye correr a ${Math.round(hearRange(world, e, 7, mind))}.`;
+  const days = t => Math.floor(t / TICKS_PER_DAY), pct = v => `${Math.round(v * 100)}%`;
+  const tired = n.energy < (sp.napAt ?? 0.3);
+  const stateLine = brain.asleep ? 'Durmiendo · se despierta con la energía llena o si oye peligro' : tired ? 'Cansado · busca dónde echarse a dormir' : '';
   setPanel(el, {
-    img: animalPic(e), title: displayName(world, e), sub: `${sex} · ${stage} · ${Math.floor(a.ticks / TICKS_PER_DAY)} días`,
+    img: animalPic(e), title: displayName(world, e), sub: `${sex} · ${stage} · generación ${fam.generation}`,
     head: pregLine + ranchLine + tags,
     act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}`,
-    minis: [['Salud', h.hp / h.max, '#e05d5d'], ['Hambre', n.hunger, '#f2c94c'], ['Energía', n.energy, n.energy < (sp.napAt ?? 0.3) ? '#9a7ad0' : '#5db3e0'], last],
-    body: `<dl><dt>Salud</dt><dd>${bar(h.hp / h.max, '#e05d5d')}</dd>
-    <dt>Hambre</dt><dd>${bar(n.hunger, '#f2c94c')}</dd>
-    <dt>Energía</dt><dd>${bar(n.energy, n.energy < (sp.napAt ?? 0.3) ? '#9a7ad0' : '#5db3e0')}</dd>
-    ${sp.thirstDays ? `<dt>Sed</dt><dd>${bar(n.thirst ?? 1, '#4aa0e0')}</dd>` : ''}
-    ${social(sp) ? `<dt>Compañía</dt><dd>${bar(n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a')}</dd>` : ''}
-    <dt>Reservas</dt><dd>${bar(n.fat ?? 0, '#e8c070')}</dd></dl>
+    minis: [['Salud', h.hp / h.max, '#e05d5d'], ['Hambre', n.hunger, '#f2c94c'], ['Energía', n.energy, tired ? '#9a7ad0' : '#5db3e0'], last],
+    body: `<h3 class="sec">Estado</h3>
+    <div class="meters">${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, tired ? '#9a7ad0' : '#5db3e0')}${sp.thirstDays ? stat('Sed', n.thirst ?? 1, '#4aa0e0') : ''}${social(sp) ? stat('Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a') : ''}${stat('Reservas', n.fat ?? 0, '#e8c070')}</div>
+    ${stateLine ? `<p class="state">${stateLine}</p>` : ''}
     ${lifeText(world, e, clock.tick) ? `<p class="why">${lifeText(world, e, clock.tick)}</p>` : ''}
-    <p>${brain.asleep ? `Durmiendo: se despierta con la energía llena, si oye una alarma o si oye venir un peligro (a la carrera, a ${Math.round(hearRange(world, e, 7, mind))} casillas)` : n.energy < (sp.napAt ?? 0.3) ? 'Cansado: va a buscar dónde echarse una siesta' : `Energía ${Math.round(n.energy * 100)}% · duerme cuando baja de ${Math.round((sp.napAt ?? 0.3) * 100)}%`}</p>
     <h3 class="sec">Cómo es</h3>
-    ${stat('Valentía', mind.bold, '#e8a45a')}${stat('Curiosidad', mind.curious, '#8fd45f')}${stat('Nervios', mind.nervous, '#c08ae0')}${stat('Sociable', mind.social, '#7ac0d0')}${stat('Inquietud', mind.active, '#f2c94c')}
-    <p class="why">${senses} ${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar.'}</p>
-    <p class="why">En el mapa, cada marca tiene su cartel: hasta dónde ve, hasta dónde oye y los lugares que recuerda.</p>
-    <p>Edad ${Math.floor(a.ticks / TICKS_PER_DAY)} de ${Math.floor(a.max / TICKS_PER_DAY)} días (${stage}) · Generación ${fam.generation} · Crías ${fam.children}</p>
-    ${carry}<p>Genes: velocidad ${g.speed.toFixed(2)} · resistencia ${g.stamina.toFixed(2)} · tamaño ${g.size.toFixed(2)} · fertilidad ${g.fertility.toFixed(2)}</p>`,
+    <div class="meters">${traitMeters(mind)}</div>
+    <h3 class="sec">Sentidos y memoria</h3>
+    <div class="kvs wide"><span>Vista${clock.isNight && !sp.nocturnal ? ' (de noche)' : ''}<b>${Math.round(sightOf(world, e, mind))} casillas ${hunter(sp) ? 'al frente' : 'alrededor'}</b></span><span>Oído<b>${Math.round(hearRange(world, e, 7, mind))} casillas</b></span></div>
+    <p class="why">${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar.'}</p>
+    <h3 class="sec">Vida y genes <small>(100% = promedio)</small></h3>
+    <div class="kvs"><span>Edad<b>${days(a.ticks)} / ${days(a.max)} d</b></span><span>Crías<b>${fam.children}</b></span><span>Velocidad<b>${pct(g.speed)}</b></span><span>Resistencia<b>${pct(g.stamina)}</b></span><span>Tamaño<b>${pct(g.size)}</b></span><span>Fertilidad<b>${pct(g.fertility)}</b></span></div>
+    ${carry}`,
   });
 }
 
@@ -1107,15 +1119,14 @@ function thingCard(t) {
     if (!c || !o.mi) return c;
     const m = mindOfC(o), words = traitWords(m, o.sex === 'F'), mem = memorySummary(o, clock.tick), S = sensesOf(o);
     c.head = (c.head ?? '') + `<div class="tags">${(words.length ? words : [o.sex === 'F' ? 'tranquila y pareja' : 'tranquilo y parejo']).map(t => `<span class="tag">${t}</span>`).join('')}</div>`;
-    const senses = `Ve ${Math.round(sightC(o, clock.isNight))} casillas ${S.hunter ? 'hacia adelante' : 'casi todo alrededor'}${clock.isNight && !S.noct ? ' (de noche ve menos)' : ''} y oye correr a ${Math.round(hearC(o))}.`;
-    c.body = (c.body ?? '') + `<h3 class="sec">Cómo es</h3>${stat('Valentía', m.bold, '#e8a45a')}${stat('Curiosidad', m.curious, '#8fd45f')}${stat('Nervios', m.nervous, '#c08ae0')}${stat('Sociable', m.social, '#7ac0d0')}${stat('Inquietud', m.active, '#f2c94c')}
-      ${o.age != null ? `<p>Edad ${Math.floor(o.age / TICKS_PER_DAY)} de ${Math.floor(o.agemax / TICKS_PER_DAY)} días · Generación ${o.gen ?? 0} · Crías ${o.fam?.[3] ?? 0}</p>` : ''}
-      ${o.pose && clock.tick < o.pose.until ? `<p class="why">Se le nota en el cuerpo: ${bodyText(o.pose)}.</p>` : ''}
-      ${o.why?.length ? `<p class="why">Lo que tiene ganas de hacer ahora: ${wantsText(o)}.</p>` : ''}
-      ${lessonsText(o, clock.tick) ? `<p class="why">Lo que aprendió viviendo: ${lessonsText(o, clock.tick)}.</p>` : ''}
-      ${o.k && relationsText(o, grid.critters, clock.tick) ? `<p class="why">A quién conoce: ${relationsText(o, grid.critters, clock.tick)}.</p>` : ''}
-      <p class="why">${senses} ${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar.'}</p>
-      <p class="why">En el mapa, cada marca tiene su cartel: hasta dónde ve, hasta dónde oye y los lugares que recuerda.</p>`;
+    const why = [o.pose && clock.tick < o.pose.until ? `Se le nota en el cuerpo: ${bodyText(o.pose)}.` : '', o.why?.length ? `Tiene ganas de: ${wantsText(o)}.` : '',
+      lessonsText(o, clock.tick) ? `Aprendió: ${lessonsText(o, clock.tick)}.` : '', o.k && relationsText(o, grid.critters, clock.tick) ? `Conoce a: ${relationsText(o, grid.critters, clock.tick)}.` : ''].filter(Boolean);
+    c.body = (c.body ?? '') + `${why.length ? `<h3 class="sec">Qué piensa</h3>${why.map(w => `<p class="why">${w}</p>`).join('')}` : ''}
+      <h3 class="sec">Cómo es</h3><div class="meters">${traitMeters(m)}</div>
+      <h3 class="sec">Sentidos y memoria</h3>
+      <div class="kvs wide"><span>Vista${clock.isNight && !S.noct ? ' (de noche)' : ''}<b>${Math.round(sightC(o, clock.isNight))} casillas ${S.hunter ? 'al frente' : 'alrededor'}</b></span><span>Oído<b>${Math.round(hearC(o))} casillas</b></span></div>
+      <p class="why">${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar.'}</p>
+      ${o.age != null ? `<h3 class="sec">Vida</h3><div class="kvs"><span>Edad<b>${Math.floor(o.age / TICKS_PER_DAY)} / ${Math.floor(o.agemax / TICKS_PER_DAY)} d</b></span><span>Generación<b>${o.gen ?? 0}</b></span><span>Crías<b>${o.fam?.[3] ?? 0}</b></span></div>` : ''}`;
     return c;
   };
   if (t.k === 'critter' && o.k === 'fish' && o.src && !o.src.gone) return thingCard({ ...t, o: o.src });   // el que saltó: es uno de los peces de verdad (su ficha)
@@ -1224,7 +1235,6 @@ const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 
   rabbit: icon('rabbit', 'F', { color: '#b59a7a' }), fox: icon('fox', 'M', { color: '#d9772b' }), bear: icon('bear', 'M', { color: '#6b4a2e' }),
   deer: icon('deer', 'M', { color: '#a8703f' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }), pig: icon('pig', 'F', { color: '#f0b4a4' }),
   mouse: icon('mouse', 'M', { color: '#8a7460' }), snake: icon('snake', 'F', { color: '#7a5a30' }) };
-$('icCow').src = icons.cow; $('icWolf').src = icons.wolf; $('icHuman').src = icons.human; $('icWild').src = icons.deer;
 const tools = buildPanel($('toolbar'), {
   icons, onPick: t => { tool = t; stage.style.cursor = t.spawn || t.bug ? 'crosshair' : ''; },
   lockOf: id => (!village && TOOLS.find(t => t.id === id)?.cat === 'build' ? 'tu primer aldeano' : isUnlocked(village, id) ? null : TECH[id].need),
@@ -1249,10 +1259,10 @@ function toggleSide(which) {
 }
 $('worldBtn').onclick = () => { toggleSide('world'); showAutoSave(); };
 $('popbar').onclick = () => toggleSide('summary');                    // tocar los contadores abre el resumen con el gráfico
-$('chartTabs').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; chartState.group = b.dataset.g; chartState.at = null; drawPop(); };
+$('chartGroup').onchange = e => { chartState.group = e.target.value; chartState.at = null; drawPop(); };
 $('chartLegend').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; chartState.hide.has(k) ? chartState.hide.delete(k) : chartState.hide.add(k); drawPop(); };
 {
-  const cv = $('chart'), read = e => { chartState.at = chartIndex(cv, stats.history, e.clientX); drawPop(); };
+  const cv = $('chart'), read = e => { const at = chartIndex(cv, [...stats.history, null], e.clientX); chartState.at = at != null && at < stats.history.length ? at : null; drawPop(); };
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); read(e); });
   cv.addEventListener('pointermove', e => { if (cv.hasPointerCapture(e.pointerId) || e.pointerType === 'mouse') read(e); });
   cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { chartState.at = null; drawPop(); } });
@@ -1350,7 +1360,7 @@ function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params };
+window.__sb = { get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
