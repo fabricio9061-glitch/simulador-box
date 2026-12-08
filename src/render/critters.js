@@ -83,7 +83,7 @@ function pxLine(ctx, x0, y0, x1, y1) {                                  // líne
 const shadow = (ctx, x, y, rx, ry, a = 0.2) => { ctx.fillStyle = `rgba(0,0,0,${a})`; pxOval(ctx, x, y, rx, ry); };
 
 // Cuánto ocupa cada una a lo ancho (en casillas), para acomodar a las que están quietas en el mismo lugar.
-const WIDE = { monkey: 0.34, owl: 0.32, eagle: 0.42, vulture: 0.4, duck: 0.46, frog: 0.36, swallow: 0.28, crab: 0.42, turtle: 0.62, jaguar: 0.85, anteater: 0.95, stranded: 0.5, bat: 0.4, caiman: 1.3 };
+const WIDE = { monkey: 0.34, owl: 0.32, eagle: 0.42, vulture: 0.4, duck: 0.46, frog: 0.36, swallow: 0.28, crab: 0.42, turtle: 0.62, jaguar: 0.85, anteater: 0.95, stranded: 0.5, bat: 0.4, caiman: 1.05 };
 const TALL = { monkey: 0.42, owl: 0.4, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.24, swallow: 0.2, crab: 0.22, turtle: 0.26, jaguar: 0.45, anteater: 0.42, stranded: 0.2, bat: 0.26, caiman: 0.3 };
 function spreadStill(list, timeMs) {
   const still = [];
@@ -390,16 +390,29 @@ function drawTurtle(ctx, c, grid, x, gy, y, S, timeMs) {
 // ojos; en el fondo, casi nada. En tierra, entero, con su sombra.
 function drawCaiman(ctx, c, grid, x, gy, y, S, timeMs, tl) {
   const face = c.face ?? 1, s2 = c.young ? S * 0.42 : S;
-  const i = Math.floor(c.y) * grid.w + Math.floor(c.x), wet = !!grid.lakeWet?.[i] && c.s !== 'bask' && c.s !== 'climb' && c.s !== 'nest';
+  const i = Math.floor(c.y) * grid.w + Math.floor(c.x), wet = !!grid.lakeWet?.[i] && c.s !== 'bask' && c.s !== 'nest';   // yendo a la orilla nada hundido hasta pisar tierra
   const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, wet });
-  if (!wet) { shadow(ctx, x, gy, 15 * s2, 2 * s2, 0.22); putRig(ctx, r, x, y, s2, face, 0, c.young ? 0 : tl); return; }
-  const yy = y + 2 * s2, bob = Math.round(Math.sin(timeMs / 900 + (c.ph ?? 0)) * 0.6) * s2;
-  ctx.globalAlpha = c === PICKED ? 0.85 : c.s === 'hib' ? 0.1 : c.s === 'stalk' ? 0.18 : 0.32;   // el cuerpo, oscuro bajo el agua
-  putRig(ctx, r, x, yy + bob, s2, face);
+  if (!wet) { shadow(ctx, x, gy, 13 * s2, 2 * s2, 0.22); putRig(ctx, r, x, y, s2, face, 0, c.young ? 0 : tl); return; }
+  const yy = y + s2, bob = Math.round(Math.sin(timeMs / 900 + (c.ph ?? 0)) * 0.6) * s2, P = Math.max(1, Math.round(s2));
+  ctx.globalAlpha = c === PICKED ? 0.7 : c.s === 'hib' ? 0.08 : c.s === 'stalk' ? 0.12 : 0.22;   // el cuerpo, oscuro bajo el agua
+  putRig(ctx, r, x, yy + bob + s2, s2, face);
   ctx.globalAlpha = 1;
   if (c.s === 'hib') return;
-  const show = c.s === 'stalk' ? 4 : c.s === 'lunge' || c.s === 'eat' ? 8 : 5;   // cuántas filas asoman del agua
-  putRig(ctx, r, x, yy + bob, s2, face, r.img.height - show);
+  const up = c.s === 'lunge' || c.s === 'eat';                          // atacando o comiendo: sale entero del agua
+  const show = c.s === 'stalk' ? 3 : up ? 9 : 5;                         // acechando: solo los ojos; flotando: ojos, cabeza y lomo
+  putRig(ctx, r, x, yy + bob - (up ? 3 * s2 : 0), s2, face, r.img.height - show);
+  if (!up) {                                                            // la punta del hocico con la nariz, y el agua que se abre alrededor
+    const nx = Math.round(x + (r.nose - r.ax) * s2 * face), wy = Math.round(yy + bob);
+    ctx.fillStyle = '#4a5a26'; ctx.fillRect(nx - (face > 0 ? P : P), wy - P, 2 * P, P);  // la nariz, en la punta del hocico
+    ctx.fillStyle = '#141018'; ctx.fillRect(nx - (face > 0 ? 0 : P), wy - P, P, P);
+    const moving = Math.hypot((c.x - (c._cx ?? c.x)), (c.y - (c._cy ?? c.y))) > 0.001;
+    ctx.fillStyle = 'rgba(230,245,255,0.55)';
+    const w = Math.round(14 * s2), ph = Math.floor(timeMs / 450 + (c.ph ?? 0) * 3) % 2;
+    ctx.fillRect(Math.round(x - w), wy, Math.round(2 * w), P);           // la línea del agua sobre el lomo
+    if (ph) { ctx.fillRect(nx + face * 2 * P - P, wy - P, P, P); ctx.fillRect(Math.round(x - w - P), wy - P, P, P); }
+    c._cx = c.x; c._cy = c.y;
+    if (moving) for (let k = 1; k <= 3; k++) { ctx.fillRect(nx - face * (k * 3 + 2) * P, wy + k * P, 2 * P, P); ctx.fillRect(nx - face * (k * 3 + 2) * P, wy - k * P, 2 * P, P); }   // la estela en V
+  }
   if (c.s === 'lunge' || (c.s === 'eat' && Math.floor(timeMs / 300 + c.ph * 5) % 3 === 0)) {   // el agua que salpica
     ctx.fillStyle = 'rgba(240,248,255,0.85)';
     for (let k = 0; k < 6; k++) { const a = k * 1.05 + timeMs / 200, d = (6 + (k % 3) * 3) * s2; ctx.fillRect(Math.round(x + Math.cos(a) * d), Math.round(yy - 4 * s2 + Math.sin(a) * d * 0.4), Math.ceil(s2), Math.ceil(s2)); }

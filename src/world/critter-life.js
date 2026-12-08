@@ -341,7 +341,7 @@ export function batDay(grid, rng, env, cs) {
 // Lo que apunta a otra criatura (la madre, el de adelante en la fila, la pareja) se guarda como índice; lo que apunta a
 // cosas que cambian (la presa, el hormiguero) no se guarda y la criatura vuelve a decidir. Las bandadas en vuelo
 // se guardan ya llegadas (o ya en el sur), y los murciélagos que andan afuera vuelven a su colonia.
-const DROP = new Set(['flock', 'prey', 'preyE', 'hill', 'last', 'skip', 'lick', 'rx', 'ry', 'rz', 'eyes', 'meal', 'slot', 'ox', 'oy', 'oz', '_lx', '_ly', '_lz', '_mt']);
+const DROP = new Set(['flock', 'prey', 'preyE', 'hill', 'last', 'skip', 'lick', 'rx', 'ry', 'rz', 'eyes', 'meal', 'slot', 'ox', 'oy', 'oz', '_lx', '_ly', '_lz', '_mt', '_cx', '_cy']);
 const REFS = ['mom', 'lead', 'mate'];
 export function packCritters(grid) {
   const cs = grid.critterState;
