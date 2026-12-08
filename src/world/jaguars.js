@@ -73,11 +73,72 @@ function findPrey(w, grid, o, tick, env) {
 const preyPos = (w, p) => p.c ? [p.c.x, p.c.y, p.c.z] : (() => { const q = w?.get(p.e, 'Position'); return q ? [q.x, q.y, 0] : null; })();
 const preyGone = (w, p) => p.c ? p.c.gone : p.kind === 'carrion' ? !w?.has(p.e, 'Carcass') || w.get(p.e, 'Carcass').meat <= 1 : !w?.has(p.e, 'Health') || w.has(p.e, 'Carcass');
 
+// La cría no va pegada a la madre como un carrito: tiene su propio ritmo. Se queda atrás oliendo algo, se distrae,
+// y cuando la ve lejos trota (o corre) para alcanzarla y frena al llegar. Si la madre acecha, se queda quieta y agachada
+// donde la dejó; si la madre descansa o come, juega alrededor (corretea, se agazapa, salta) y al rato se echa a su lado.
+function cubStep(grid, rng, o, m) {
+  const d = Math.hypot(m.x - o.x, m.y - o.y), side = o.side ?? (o.side = rng() < 0.5 ? 1 : -1);
+  const go = (tx, ty, tz, v) => {
+    const fx = o.x + Math.sign(tx - o.x) * 0.3, fy = o.y + Math.sign(ty - o.y) * 0.3;
+    if (tz < 0.1 && !grid.terrainPassable(Math.floor(fx), Math.floor(fy))) { o.x = tx; o.y = ty; o.z = tz; return true; }   // por donde pasó la madre
+    return move3(o, tx, ty, tz, v);
+  };
+  o.cool = Math.max(0, (o.cool ?? 0) - 1);
+  if (m.s === 'stalk' || m.s === 'pounce') {                            // la madre caza: quieta y escondida, salvo que la pierda de vista
+    if (d > 9) { go(m.x, m.y, 0, 0.03); o.s = 'walk'; } else o.s = 'hide';
+    o.goal = null; return;
+  }
+  if (m.z > 0.3) {                                                      // la madre en el árbol: trepa más abajo, en la misma rama
+    const tz = m.z * 0.55;
+    if (o.z < tz - 0.05 && Math.hypot(m.x - o.x, m.y + 0.1 - o.y) > 0.4) { go(m.x - 0.25 * side, m.y + 0.1, 0, 0.022); o.s = 'walk'; return; }
+    if (go(m.x - 0.25 * side, m.y + 0.1, tz, 0.012)) o.s = m.s === 'rest' ? 'rest' : 'play'; else o.s = o.z > 0.05 ? 'climb' : 'walk';
+    return;
+  }
+  if (o.z > 0.05) { go(o.x, o.y + 0.1, 0, 0.018); o.s = 'down'; return; }
+  const still = m.s === 'rest' || m.s === 'eat';
+  if (still) {                                                          // juega alrededor y vuelve; con sueño se echa al lado
+    if (m.s === 'eat' && d < 1.2) { o.s = 'eat'; fed(o, 0.004); return; }
+    if (m.s === 'eat') { go(m.x - 0.6 * side, m.y + 0.2, 0, 0.03); o.s = 'walk'; return; }
+    if (o.goal) {
+      if (go(o.goal[0], o.goal[1], 0, o.goal[2]) || --o.goal[3] <= 0) { o.goal = null; o.cool = 40 + Math.floor(rng() * 120); o.s = o.lie ? 'rest' : 'play'; }
+      else o.s = 'walk';
+      return;
+    }
+    if (o.cool > 0) return;
+    if ((o.ve ?? 1) < 0.5 || rng() < 0.35) { o.goal = [m.x - 0.55 * side, m.y + 0.18, 0.014, 300]; o.cool = 400 + Math.floor(rng() * 600); o.s = 'walk'; o.lie = true; return; }
+    o.lie = false;
+    const a = rng() * Math.PI * 2, r = 0.8 + rng() * 1.4;
+    const gx = m.x + Math.cos(a) * r, gy = m.y + Math.sin(a) * r * 0.7;
+    if (grid.terrainPassable(Math.floor(gx), Math.floor(gy))) o.goal = [gx, gy, rng() < 0.4 ? 0.05 : 0.02, 200];
+    return;
+  }
+  if (o.lie && o.s === 'rest' && o.cool > 0 && d < 1.5) return;          // se despereza un momento antes de seguirla
+  o.lie = false;
+  // la madre camina: un punto detrás de ella, a su lado de siempre, a una distancia que cambia sola
+  const keep = o.keep ?? (o.keep = 0.8 + rng() * 0.9);
+  if (rng() < 0.002) o.keep = 0.7 + rng() * 1.2;
+  const tx = m.x - (m.face ?? 1) * keep, ty = m.y + 0.25 * side;
+  const td = Math.hypot(tx - o.x, ty - o.y);
+  if (o.goal) {                                                         // algo le llamó la atención: va a olerlo
+    if (d > 3.2 || go(o.goal[0], o.goal[1], 0, 0.016) || --o.goal[3] <= 0) { o.goal = null; o.sniff = 40 + Math.floor(rng() * 80); }
+    o.s = 'walk'; return;
+  }
+  if (o.sniff > 0) { o.sniff--; o.s = 'play'; if (d < 3.6) return; o.sniff = 0; }
+  if (d < 2.2 && rng() < 0.0035) {                                     // se distrae: se para a oler, o se desvía a ver algo
+    if (rng() < 0.6) o.sniff = 50 + Math.floor(rng() * 110);
+    else { const a = rng() * Math.PI * 2; o.goal = [o.x + Math.cos(a) * 0.8, o.y + Math.sin(a) * 0.5, 0, 140]; }
+    return;
+  }
+  if (td < 0.35) { o.s = 'play'; if (rng() < 0.004 && d < 2) { const a = rng() * Math.PI * 2; o.goal = [o.x + Math.cos(a) * 0.9, o.y + Math.sin(a) * 0.6, 0, 120]; } return; }
+  const v = Math.min(0.07, 0.016 + Math.max(0, td - 0.6) * 0.02);       // cuanto más lejos, más rápido: camina, trota, corre
+  go(tx, ty, 0, v); o.s = 'walk';
+}
+
 export function jaguarStep(w, grid, rng, o, tick, env) {
   if (o.young && o.mom) {                                                // la cría sigue a la madre a todos lados
     const m = o.mom;
     if (m.gone) { o.mom = null; if (tick - (o.born ?? tick) < YEAR * 0.5) { die(o, 'huérfano'); return; } o.young = false; }
-    else { const k = hash(Math.floor(o.ph * 100), 1, 2) < 0.5 ? 0.7 : -0.5; move3(o, m.x - (m.face ?? 1) * k, m.y + 0.15, m.z, 0.1); o.s = m.s === 'rest' || m.s === 'eat' ? m.s : 'walk'; if (m.s === 'eat') fed(o, 0.004); return; }
+    else { cubStep(grid, rng, o, m); return; }
   }
   const active = env.hour >= 17 || env.hour < 8 || (o.vf ?? 1) < 0.3;   // con mucha hambre caza también de día
   switch (o.s) {
