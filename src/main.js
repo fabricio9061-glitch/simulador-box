@@ -78,6 +78,7 @@ import { ranchSystem, penOf } from './world/ranch.js';
 import { countOf, put } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
 import { movementSystem } from './systems/movement.js';
+import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
 import { TerrainRenderer, TILE } from './render/terrain-render.js';
 import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt } from './render/entity-render.js';
@@ -359,7 +360,7 @@ function simulate() {
   commonsSystem(world, grid, towns, tick, rng);                 // el fogón de la plaza, las colmenas del colmenar
   agingSystem(world);
   aiSystem(sim);
-  movementSystem(world, grid, tick);
+  movementSystem(world, grid, tick); ecsSwim(world, grid, tick);
   boatSystem(world, grid);
   reproductionSystem(sim, stats);
   hatchSystem(sim, stats);
@@ -753,7 +754,7 @@ let last = performance.now(), uiTimer = 0;
 function frame(now) {
   const ticks = clock.advance(now - last);
   last = now;
-  if (terrainDirty) { terrainDirty = false; classify(map, params.sea); map.version = (map.version ?? 0) + 1; renderer.render(map, params.sea); plantTrees(grid); showStats(); }
+  if (terrainDirty) { terrainDirty = false; classify(map, params.sea); map.version = (map.version ?? 0) + 1; renderer.render(map, params.sea); plantTrees(grid); terrainChanged(grid, world); hoverAgain?.(); showStats(); }
   for (let i = 0; i < ticks; i++) { clock.step(); simulate(); }   // cada sistema ve cada tick (los que corren cada N ticks no se saltean)
   $('clockTxt').textContent = clock.label(); $('seasonTxt').textContent = SEASONS[seasonIndex(clock.tick)].name;
   const wx = grid?.weather === 'rain' || grid?.weather === 'snow' ? grid.weather : '';   // lluvia o nieve: icono pixel junto al reloj
@@ -838,7 +839,10 @@ stage.addEventListener('pointermove', e => {
   lastPt = [e.offsetX, e.offsetY];
 });
 // Texto de la casilla bajo el puntero (bioma, altura, lago, volcán, granja, obra...).
+let infoAt = null;
+const hoverAgain = () => infoAt && showInfo(...infoAt);                // (el terreno cambió debajo del puntero)
 function showInfo(sx, sy) {
+  infoAt = [sx, sy];
   const [tx, ty] = tileAt(sx, sy);
   if (tx >= 0 && ty >= 0 && tx < map.W && ty < map.H) {
     const i = ty * map.W + tx, h = Math.round((map.elev[i] - params.sea) / (1 - params.sea) * 3200);
@@ -1136,8 +1140,9 @@ function thingCard(t) {
       ${o.age != null ? `<h3 class="sec">Vida</h3><div class="kvs"><span>Edad<b>${Math.floor(o.age / TICKS_PER_DAY)} / ${Math.floor(o.agemax / TICKS_PER_DAY)} d</b></span><span>Generación<b>${o.gen ?? 0}</b></span><span>Crías<b>${o.fam?.[3] ?? 0}</b></span></div>` : ''}`;
     return c;
   };
+  if (t.k === 'critter' && o.k === 'fish' && o.src && !o.src.gone) return thingCard({ ...t, o: o.src });   // el que saltó: es uno de los peces de verdad (su ficha)
   if (t.k === 'critter' && o.k === 'fish' && grid.lakes?.[o.L]) return fishCard({ L: grid.lakes[o.L], tx: Math.floor(o.x), ty: Math.floor(o.y), k: 0, n: 1, jump: true });   // el que salta es uno de los peces del lago (o del mar)
-  if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) return withMind(withSex(withBars(card(critterInfo(grid, o), pic(o.k === 'pfish' ? 'fish' : o.k === 'tadpole' ? 'frog' : o.k)), vitalsOf(o, clock.tick)), o.sex, o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' ? 'pichón' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : o.k === 'pfish' ? 'alevín' : o.k === 'tadpole' ? 'renacuajo' : 'cría'), o);
+  if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) return withMind(withSex(withBars(card(critterInfo(grid, o), pic(o.k === 'pfish' ? 'fish' : o.k === 'tadpole' ? 'frog' : o.k === 'stranded' ? o.what : o.k)), vitalsOf(o, clock.tick)), o.sex, o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' ? 'pichón' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : o.k === 'pfish' ? 'alevín' : o.k === 'tadpole' ? 'renacuajo' : 'cría'), o);
   if (t.k === 'bug' && !o.gone && grid.bugs?.includes(o)) return withMind(withSex(withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick)), o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null)), o);   // su propia mente, como cualquier criatura
   if (t.k === 'critter') return o.gone || !grid.critters?.includes(o) ? null : withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick));
   if (t.k === 'bug') return o.gone || !grid.bugs?.includes(o) ? null : withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick));
@@ -1370,11 +1375,11 @@ function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; } };
+window.__sb = { get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 149;
+export const VERSION = 150;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

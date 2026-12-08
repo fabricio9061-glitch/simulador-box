@@ -252,7 +252,7 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
 function sharkDay(grid, rng, list, tick, env, cs) {
   const f0 = cs.seaFish ?? 0.85;
   cs.seaFish = clamp(f0 + 0.15 * f0 * (1 - f0) + 0.004, 0, 1);
-  const sharks = list.filter(c => c.k === 'shark' && !c.gone);
+  const sharks = list.filter(c => c.k === 'shark' && !c.gone && c.s !== 'beached');   // el varado no está para criar
   if (!sharks.length) return null;
   if (env.season === 0 && env.sd === 0) for (const c of sharks) if (c.young && tick - (c.born ?? 0) > YEAR * 0.75) c.young = false;
   if (env.season !== 0 || env.sd !== 2 || !sharks.some(c => c.sex === 'M' && !c.young)) return null;
@@ -374,7 +374,7 @@ export function packCritters(grid) {
     packDrink(c, o);
     return o;
   });
-  const keepCs = ['year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'caimanInit'];
+  const keepCs = ['year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'caimanInit', 'seaInit'];
   return { v: 1, list, cs: { ...Object.fromEntries(keepCs.map(k => [k, cs[k]])), south, swSouth } };
 }
 export function unpackCritters(grid, data) {
