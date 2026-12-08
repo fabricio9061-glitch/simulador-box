@@ -631,7 +631,7 @@ function frogStep(grid, rng, f, tick, env) {
   // Qué hace ahora: el mismo cerebro que todos (ai/critter-brain.js). Con hambre caza (y no canta), el macho canta en
   // época de celo, la miedosa se tira al agua donde la asustaron, la inquieta recorre la orilla.
   let prey = 0;
-  if ((f.vf ?? 1) < 0.8) for (const b of grid.bugs ?? []) { if (b.gone || b.k === 'bee' || b.k === 'ant' || (b.z ?? 0) > 1) continue; const d = Math.hypot(b.x - f.x, b.y - f.y); if (d < 7) prey = Math.max(prey, 1 - d / 7); }
+  if ((f.vf ?? 1) < 0.8) for (const b of grid.bugs ?? []) { if (b.gone || b.k === 'ant' || (b.z ?? 0) > 1) continue; const d = Math.hypot(b.x - f.x, b.y - f.y); if (d < 7) prey = Math.max(prey, 1 - d / 7); }
   const out = (env.night || env.wet) && !f.young ? 1 : env.hour >= 17 || env.hour < 9 ? 0.5 : 0.15;   // salen a tierra de noche y con lluvia (de día se secan)
   const want = decide(f, tick, rng, {
     can: ['Hunt', 'Forage', ...(env.frogSing && f.voice ? ['Call'] : []), 'Hide', 'Rest', 'Explore'],
@@ -654,7 +654,7 @@ function frogStep(grid, rng, f, tick, env) {
 function frogHunt(grid, rng, f, L) {
   let best = null, bd = 7;
   for (const b of grid.bugs ?? []) {
-    if (b.gone || b.k === 'bee' || b.k === 'ant' || (b.z ?? 0) > 1) continue;
+    if (b.gone || b.k === 'ant' || (b.z ?? 0) > 1) continue;
     const d = Math.hypot(b.x - f.x, b.y - f.y);
     if (d < bd && grid.terrainPassable(Math.floor(b.x), Math.floor(b.y))) { bd = d; best = b; }
   }
@@ -674,7 +674,7 @@ function frogHunt(grid, rng, f, L) {
 function frogTripStart(grid, rng, f, L, tick) {
   let tx = null, ty = null, bd = 14;
   for (const b of grid.bugs ?? []) {
-    if (b.gone || b.k === 'bee' || b.k === 'ant' || (b.z ?? 0) > 1) continue;
+    if (b.gone || b.k === 'ant' || (b.z ?? 0) > 1) continue;
     const d = Math.hypot(b.x - f.x, b.y - f.y);
     if (d < bd && grid.terrainPassable(Math.floor(b.x), Math.floor(b.y))) { bd = d; tx = b.x; ty = b.y; }
   }
@@ -798,13 +798,13 @@ function owlStep(grid, rng, o, tick, env) {
       const w = env.w, E = o.preyE;
       if (E != null && w?.has(E, 'Position') && w.has(E, 'Health')) { const q = w.get(E, 'Position'); o.tx = q.x; o.ty = q.y; }
       else if (o.prey && !o.prey.gone) { o.tx = o.prey.x; o.ty = o.prey.y; }
-      if (!fly3(o, o.tx, o.ty, o.prey?.k === 'bat' ? o.prey.z : 0.05, o.prey?.k === 'bat' ? 0.17 : 0.15)) return;
+      if (!fly3(o, o.tx, o.ty, o.prey?.k === 'bat' || o.prey?.k === 'swallow' ? o.prey.z : 0.05, o.prey?.k === 'bat' ? 0.17 : 0.15)) return;
       if (E != null && w?.has(E, 'Health')) {                          // un ratón o un conejo de verdad
         const id = w.get(E, 'Species').id, young = (w.get(E, 'Age')?.ticks ?? 1e9) < (SPECIES[id].adultDays ?? 5) * TICKS_PER_DAY;
         const odds = (id === 'mouse' ? 0.5 : young ? 0.4 : 0.22) + (w.get(E, 'Brain')?.asleep ? 0.2 : 0);
         if (rng() < odds) { const h = w.get(E, 'Health'); h.hp = 0; h.cause = 'búho'; o.meal = E; o.fed = (o.fed ?? 0) + 1; fed(o, 0.5); feedYoung(grid, o, 0.45); o.big = true; o.s = 'eat'; o.t = 50 + Math.floor(rng() * 40); o.ate = id; learnHunt(o, id, true); }
         else { o.s = 'eat'; o.t = 8; learnHunt(o, id, false); const b = w.get(E, 'Brain'); if (b) remember(b, 'danger', Math.floor(o.x), Math.floor(o.y), tick, 0.8, 'owl'); }
-      } else if (o.prey ? !o.prey.gone && (o.prey.k === 'bat' ? rng() < 0.45 : o.prey.k === 'frog' ? o.prey.s === 'sit' && rng() < (waterBeside(grid, o.prey.x, o.prey.y) ? 0.3 : 0.55) : true) : rng() < 0.35 * (env.owlFood ?? 1) * (o.floater ? 0.6 : 1)) { if (o.prey) { die(o.prey, 'búho'); o.ate = o.prey.k; learnHunt(o, o.prey.k, true); if (o.prey.k === 'bat') { const cv = grid.caves?.[o.prey.cave]; if (cv) cv.bats = Math.max(0, (cv.bats ?? 1) - 1); } } else o.ate = 'mouse'; o.fed = (o.fed ?? 0) + 1; fed(o, 0.3); feedYoung(grid, o, 0.3); o.s = 'eat'; o.t = 30 + Math.floor(rng() * 40); }
+      } else if (o.prey ? !o.prey.gone && (o.prey.k === 'bat' ? rng() < 0.45 : o.prey.k === 'frog' ? o.prey.s === 'sit' && rng() < (waterBeside(grid, o.prey.x, o.prey.y) ? 0.3 : 0.55) : true) : rng() < 0.35 * (env.owlFood ?? 1) * (o.floater ? 0.6 : 1)) { if (o.prey) { die(o.prey, 'búho'); o.ate = o.prey.k; learnHunt(o, o.prey.k, true); if (o.prey.k === 'bat') { const cv = grid.caves?.[o.prey.cave]; if (cv) cv.bats = Math.max(0, (cv.bats ?? 1) - 1); } } else o.ate = 'mouse'; const bug = o.prey?.k === 'cricket' || o.prey?.k === 'hopper'; o.fed = (o.fed ?? 0) + (bug ? 0.3 : 1); fed(o, bug ? 0.15 : 0.3); feedYoung(grid, o, bug ? 0.1 : 0.3); o.s = 'eat'; o.t = 30 + Math.floor(rng() * 40); }
       else { o.s = 'eat'; o.t = 8; if (o.prey) { learnHunt(o, o.prey.k, false); if (!o.prey.gone) attacked(o.prey, o.x, o.y, tick, 'owl'); } }   // se le escapó (y aprende)
       o.prey = null; o.preyE = null;
       return;
@@ -829,26 +829,32 @@ function owlStep(grid, rng, o, tick, env) {
   let preyE = null, bE = 18;
   const many = { mouse: 0, rabbit: 0 };
   for (const s of env.small ?? []) many[s.id]++;
-  if (!o.big) for (const s of env.small ?? []) {                      // una presa grande por noche (un ratón o un conejo): después, bichos
-    if (many[s.id] < (s.id === 'mouse' ? 7 : 6)) continue;
+  if (!o.big || (o.vf ?? 1) < 0.5) for (const s of env.small ?? []) {   // con hambre, otro ratón más                      // una presa grande por noche (un ratón o un conejo): después, bichos
+    if (many[s.id] < (s.id === 'mouse' ? 3 : 4)) continue;
     const d = Math.hypot(s.x - o.x, s.y - o.y), lim = s.id === 'mouse' ? 18 : 10;
     if (d < Math.min(bE, lim) && (s.id === 'mouse' || rng() < 0.35)) { bE = d; preyE = s.e; }
   }
   if (preyE != null) { const q = env.w.get(preyE, 'Position'); o.s = 'swoop'; o.tx = q.x; o.ty = q.y; o.preyE = preyE; o.prey = null; return; }
   let prey = null, bd = 7;
   for (const c of grid.critters) if (c.k === 'bat' && c.s === 'out' && !c.gone) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < 6 && d < bd && rng() < 0.5) { bd = d; prey = c; } }
+  if (!prey) for (const c of grid.critters) if (c.k === 'swallow' && c.s === 'roost' && !c.young && !c.gone) {   // una golondrina dormida en su nido
+    const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < 8 && d < bd && rng() < 0.15) { bd = d; prey = c; }
+  }
   let tx, ty;
   if (!prey) for (const c of grid.critters) if (c.k === 'frog' && c.s === 'sit' && !c.gone && !c.young) {   // una rana afuera del agua, de noche
     const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < 9 && d < bd + 3 && rng() < 0.2) { bd = d; prey = c; }
   }
-  if (prey) { tx = prey.x; ty = prey.y; }
-  else {                                                               // un ratón en el pasto
-    for (let k = 0; k < 20 && tx == null; k++) {
-      const x = o.x + (rng() - 0.5) * 12, y = o.y + (rng() - 0.5) * 12, i = tileI(grid, x, y);
-      if (i >= 0 && grid.map.bio[i] >= FIRST_LAND && grid.grass[i] > 0.3 && !grid.tree[i] && !grid.built[i] && !(grid.lakeId?.[i] >= 0)) { tx = x; ty = y; }
-    }
+  if (!prey) for (const b of grid.bugs ?? []) if ((b.k === 'cricket' || b.k === 'hopper') && !b.gone && (b.z ?? 0) < 0.5) {   // si no, un grillo o un saltamontes de verdad
+    const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < 10 && d < bd + 3) { bd = d; prey = b; }
   }
-  if (tx == null) { o.t = 200; return; }
+  if (prey) { tx = prey.x; ty = prey.y; }
+  if (tx == null) {                                                    // nada a la vista: con hambre, se va a cazar a otro lado
+    if ((o.vf ?? 1) < 0.6) for (let k = 0; k < 20; k++) {
+      const i = tileI(grid, o.x + (rng() - 0.5) * 40, o.y + (rng() - 0.5) * 40);
+      if (i >= 0 && grid.tree[i]) { [o.tx, o.ty, o.tz] = perchOf(grid, i); o.s = 'fly'; return; }
+    }
+    o.t = 200; return;
+  }
   o.s = 'swoop'; o.tx = tx; o.ty = ty; o.prey = prey;
 }
 // Ratones y conejos al alcance de los búhos (los que están afuera, no en una cueva ni en un corral).
@@ -1476,6 +1482,8 @@ function eaglePrey(grid, env, e) {
     else if (c.k === 'turtle' && c.young && c.s === 'run') { many.hatchling = 99; out.push({ c, id: 'hatchling', x: c.x, y: c.y }); }
     else if (c.k === 'frog' && c.s === 'sit' && !c.young) { many.frog = (many.frog ?? 0) + 1; out.push({ c, id: 'frog', x: c.x, y: c.y }); }
     else if (c.k === 'monkey' && !c.mom) { many.monkey = (many.monkey ?? 0) + 1; if (c.young || c.z < 0.3) out.push({ c, id: 'monkey', x: c.x, y: c.y }); }   // los chicos y los que bajaron al suelo
+    else if (c.k === 'caiman' && c.young && (c.s === 'bask' || c.s === 'climb' || c.s === 'trek' || !c.mom)) { many.caiman = (many.caiman ?? 0) + 1; out.push({ c, id: 'caiman', x: c.x, y: c.y }); }   // los yacarecitos: casi todos se los comen
+    else if (c.k === 'owl' && !c.young && c.s === 'roost') { many.owl = (many.owl ?? 0) + 1; out.push({ c, id: 'owl', x: c.x, y: c.y }); }   // de día, el búho duerme en su árbol: el águila lo sorprende
   }
   const w = env.w;
   if (w) for (const q of w.query('Species', 'Position', 'Health')) {
@@ -1485,7 +1493,7 @@ function eaglePrey(grid, env, e) {
     if (hidden(w, q, env.tick)) continue;                                // pocos y ariscos: hoy no se deja ver
     const p = w.get(q, 'Position'); out.push({ q, id, x: p.x, y: p.y });
   }
-  const MIN = { duck: 6, mouse: 0, rabbit: 0, chicken: 0, snake: 0, crab: 8, hatchling: 0, monkey: 8, frog: 6 };     // a los patos los ve desde lejos; los de tierra se esconden solos (hidden)
+  const MIN = { caiman: 0, owl: 6, duck: 6, mouse: 0, rabbit: 0, chicken: 0, snake: 0, crab: 8, hatchling: 0, monkey: 8, frog: 6 };     // a los patos los ve desde lejos; los de tierra se esconden solos (hidden)
   const hungry = (e.vf ?? 1) < 0.5;
   let best = null, bd = hungry ? 32 : 22;
   for (const p of out) {
@@ -1511,7 +1519,7 @@ function eaglePrey(grid, env, e) {
   }
   return best;
 }
-const EAGLE_ATE = { frog: 'una rana', duck: 'un pato', mouse: 'un ratón', rabbit: 'un conejo', chicken: 'una gallina salvaje', snake: 'una serpiente', fish: 'un pez', crab: 'un cangrejo', hatchling: 'una tortuguita', monkey: 'un mono', carrion: 'carroña' };
+const EAGLE_ATE = { caiman: 'un yacarecito', owl: 'un búho', frog: 'una rana', duck: 'un pato', mouse: 'un ratón', rabbit: 'un conejo', chicken: 'una gallina salvaje', snake: 'una serpiente', fish: 'un pez', crab: 'un cangrejo', hatchling: 'una tortuguita', monkey: 'un mono', carrion: 'carroña' };
 function eagleStep(grid, rng, o, tick, env) {
   if (o.young && o.nest) { if (owlTree(grid, o.home)) { [o.x, o.y, o.z] = perchOf(grid, o.home); o.x += 0.05; o.s = 'nest'; } else o.gone = true; return; }   // el aguilucho no sale del nido
   if (!owlTree(grid, o.home)) {                                        // talaron o quemaron el árbol del nido

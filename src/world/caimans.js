@@ -7,6 +7,8 @@
 // no come: pasa el frío en el fondo y solo sale al mediodía a tomar sol. En verano la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los yacarecitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
+import { preyIn } from '../data/foodweb.js';
+import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
 import { floatText, burst } from '../core/fx.js';
@@ -21,7 +23,7 @@ import { learnHunt, huntSkill } from '../ai/learning.js';
 import { contest, rivalOf, bond, defend } from '../ai/relations.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
-const ECS_PREY = new Set(['rabbit', 'deer', 'pig', 'boar', 'sheep', 'goat', 'mouse', 'fox', 'chicken']);
+const ECS_PREY = new Set(preyIn('caiman', Object.keys(SPECIES)));   // de la cadena alimentaria (foodweb.js)
 const ODDS = { caiman: 0.3, duck: 0.35, frog: 0.45, pfish: 0.25, monkey: 0.3, anteater: 0.25, rabbit: 0.4, mouse: 0.5, deer: 0.3, pig: 0.35, boar: 0.2, sheep: 0.35, goat: 0.3, fox: 0.3, chicken: 0.45 };
 export const CAIMAN_ATE = { caiman: 'un yacarecito ajeno', duck: 'un pato', frog: 'una rana', pfish: 'un pez', monkey: 'un mono', anteater: 'un oso hormiguero', rabbit: 'un conejo', mouse: 'un ratón', deer: 'un ciervo', pig: 'un cerdo', boar: 'un jabalí', sheep: 'una oveja', goat: 'una cabra', fox: 'un zorro', chicken: 'una gallina', carrion: 'carroña' };
 
@@ -30,7 +32,7 @@ const wetIn = (grid, L, x, y) => { const i = tileOf(grid, x, y); return i >= 0 &
 const landAt = (grid, x, y) => { const i = tileOf(grid, x, y); return i >= 0 && !grid.lakeWet?.[i] && grid.map.bio[i] >= FIRST_LAND && grid.terrainPassable(Math.floor(x), Math.floor(y)) && !grid.built[i]; };
 // Lagos donde puede vivir: agua dulce, grande y que no se seca.
 export const caimanLake = L => !L.sea && L.size >= 45 && (L.spring || L.size >= 90) && L.level > 25;
-export const caimanRoom = L => Math.max(2, Math.min(6, Math.floor(L.size / 70)));
+export const caimanRoom = L => Math.max(2, Math.min(4, Math.floor(L.size / 90)));   // un superpredador: pocos por laguna (pirámide trófica)
 
 function move(c, tx, ty, v) {
   const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
@@ -266,7 +268,8 @@ export function caimanDay(grid, rng, list, tick, env, cs) {
     if (f.sex !== 'F' || f.young || f.nest || f.bredYear === env.year || tick - (f.born ?? 0) < YEAR * 2) continue;
     const L = grid.lakes[f.L];
     if (!L || (f.vf ?? 0.6) < 0.5 || !all.some(m => m.sex === 'M' && !m.young && m.L === f.L)) continue;
-    if (all.filter(c => c.L === f.L).length >= caimanRoom(L) + 2) continue;
+    if (all.filter(c => c.L === f.L).length >= caimanRoom(L) + 1) continue;
+    if (all.length >= 3) continue;                                      // superpredador: pocos en toda la isla (con la nidada llegan a 6-8)                                      // superpredador: pocos en toda la isla
     const b = bankSpot(grid, L, f.x, f.y, rng); if (!b) continue;
     f.bredYear = env.year; f.nest = { x: b.x, y: b.y, eggs: 3 + Math.floor(rng() * 4), hatch: tick + 4 * DAY };
     f.s = 'nest'; news ??= 'Una hembra de yacaré armó su nido de pasto en la orilla: lo va a cuidar hasta que nazcan';
