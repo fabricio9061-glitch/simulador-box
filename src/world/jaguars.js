@@ -12,15 +12,17 @@ import { B } from './biomes.js';
 import { clamp, perchOf } from './critters.js';
 import { die, attacked } from './critter-mind.js';
 import { treeAt } from './trees.js';
-import { hidden } from '../ai/senses.js';
+import { hidden, guarded } from '../ai/senses.js';
+import { noteDanger } from './danger.js';
+import { findPath } from '../ai/pathfinding.js';
 import { decide } from '../ai/critter-brain.js';
 import { learnHunt, huntSkill } from '../ai/learning.js';
 import { remember } from '../ai/mind.js';
 import { contest, rivalOf, bond } from '../ai/relations.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
-const ODDS = { monkey: 0.3, sleeping: 0.2, turtle: 0.6, deer: 0.3, boar: 0.25, pig: 0.4, rabbit: 0.5 };
-const NAME = { monkey: 'un mono', sleeping: 'un mono dormido en un árbol', turtle: 'una tortuga marina en la playa', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', rabbit: 'un conejo', carrion: 'carroña' };
+const ODDS = { person: 0.3, monkey: 0.3, sleeping: 0.2, turtle: 0.6, deer: 0.3, boar: 0.25, pig: 0.4, rabbit: 0.5 };
+const NAME = { monkey: 'un mono', sleeping: 'un mono dormido en un árbol', turtle: 'una tortuga marina en la playa', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', rabbit: 'un conejo', carrion: 'carroña', person: 'a una persona' };
 const ECS_PREY = new Set(['deer', 'boar', 'rabbit', 'pig']);
 
 function move3(c, tx, ty, tz, v) {
@@ -68,12 +70,43 @@ function findPrey(w, grid, o, tick, env) {
     const dd = d * (1.3 - huntSkill(o, id, ODDS[id]));
     if (dd < bd * 0.9) { bd = dd; best = { e, kind: id }; }                // prefiere la carne grande si está igual de cerca
   }
+  // Una persona: casi nunca. Solo con mucha hambre (más si es madre con cría), a alguien solo, lejos de las casas y mejor de
+  // noche. Si ya le fue mal con la gente (lo corrieron, lo lastimaron), aprende a no meterse.
+  const starving = (o.vf ?? 1) < (o.cubs ? 0.35 : 0.25), night = env.hour >= 19 || env.hour < 6;
+  if (w && starving && !o.young && huntSkill(o, 'person', ODDS.person) > 0.15 && hash(o.uid ?? o.e ?? 1, Math.floor(tick / TICKS_PER_DAY), 91) < (night ? 0.6 : 0.25))
+    for (const e of w.query('Person', 'Position', 'Health')) {
+      const p = w.get(e, 'Position'), d = Math.hypot(p.x - o.x, p.y - o.y);
+      if (d > 14 || grid.built?.[Math.floor(p.y) * grid.w + Math.floor(p.x)] || guarded(w, e) || nearHouses(w, p, (o.vf ?? 1) < 0.12 ? 3 : 7)) continue;   // adentro de una casa, acompañado o pegado al pueblo: no
+      const dd = d * (night ? 1 : 1.4) * (w.has(e, 'Soldier') ? 2 : 1);
+      if (dd < bd) { bd = dd; best = { e, kind: 'person' }; }
+    }
   if (w && (o.vf ?? 1) < 0.45) for (const e of w.query('Carcass', 'Position')) {   // con hambre no le hace asco a la carroña
     if (w.get(e, 'Carcass').meat <= 4) continue;
     const p = w.get(e, 'Position'), d = Math.hypot(p.x - o.x, p.y - o.y) * 0.8;
     if (d < bd) { bd = d; best = { e, kind: 'carrion' }; }
   }
   return best;
+}
+function nearHouses(w, p, r) {
+  for (const e of w.query('Structure', 'Position')) { const q = w.get(e, 'Position'); if (Math.abs(q.x - p.x) < r && Math.abs(q.y - p.y) < r) return true; }
+  return false;
+}
+// El ataque a una persona: grita, los que están cerca se alertan, la aldea recuerda el lugar. El que se salvó corre a casa.
+function cry(w, grid, e, o, tick, hurt) {
+  const p = w.get(e, 'Position');
+  noteDanger(grid, Math.floor(o.x), Math.floor(o.y), 'jaguar', tick, hurt);
+  floatText(p.x, p.y - 1, hurt ? '¡Auxilio, un yaguareté!' : '¡Un yaguareté!', '#ff8a7a');
+  for (const q of w.query('Person', 'Brain', 'Position')) {
+    const r = w.get(q, 'Position'); if (Math.hypot(r.x - p.x, r.y - p.y) > 12) continue;
+    const b = w.get(q, 'Brain'); b.alertUntil = tick + 250; b.alertAt = [Math.floor(o.x), Math.floor(o.y)];
+    remember(b, 'danger', Math.floor(o.x), Math.floor(o.y), tick, hurt ? 1 : 0.7, 'jaguar');
+  }
+}
+function runHome(w, grid, e) {
+  const st = w.get(e, 'Home')?.storage, q = st != null ? w.get(st, 'Position') : null, p = w.get(e, 'Position'), m = w.get(e, 'Mover');
+  if (!q || !m) return;
+  const path = findPath(grid, Math.floor(p.x), Math.floor(p.y), Math.floor(q.x), Math.floor(q.y), { adjacent: true, maxNodes: 2500 });
+  if (path) { m.path = path; m.run = true; }
 }
 const preyPos = (w, p) => p.c ? [p.c.x, p.c.y, p.c.z] : (() => { const q = w?.get(p.e, 'Position'); return q ? [q.x, q.y, 0] : null; })();
 const preyGone = (w, p) => p.c ? p.c.gone : p.kind === 'carrion' ? !w?.has(p.e, 'Carcass') || w.get(p.e, 'Carcass').meat <= 1 : !w?.has(p.e, 'Health') || w.has(p.e, 'Carcass');
@@ -174,6 +207,28 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       }
       if (!move3(o, pos[0], pos[1], pos[2], p.kind === 'sleeping' ? 0.06 : 0.1) && --o.t > 0) return;
       o.prey = null;
+      if (p.kind === 'person') {                                         // una persona no es una presa más: grita, pelea, la ayudan
+        const h = w.get(p.e, 'Health'), soldier = w.has(p.e, 'Soldier'), asleep = w.get(p.e, 'Brain')?.asleep;
+        const odds = ODDS.person * (asleep ? 1.5 : 1) * (soldier ? 0.3 : 1) * (guarded(w, p.e) ? 0.3 : 1);
+        if (rng() < odds) {
+          h.hp -= h.max * (asleep ? 0.9 : 0.6); h.cause = 'yaguareté'; burst(o.x, o.y, 'dust');
+          if (h.hp <= 0) {
+            o.meal = p.e; o.s = 'eat'; o.t = 450; o.z = 0; fed(o, 0.9); o.ate = 'person'; learnHunt(o, 'person', true);
+            (grid.jagKills ??= {}).person = (grid.jagKills.person ?? 0) + 1;
+            cry(w, grid, p.e, o, tick, true);
+            say(grid, 'jaguar', tick, 300, o.x, o.y - 1.2, '¡Un yaguareté mató a una persona!', '#ff8a7a');
+            return;
+          }
+          cry(w, grid, p.e, o, tick, true); runHome(w, grid, p.e);           // herido, pero se salvó: corre a casa
+        } else {
+          cry(w, grid, p.e, o, tick, false); runHome(w, grid, p.e);
+          if (soldier || rng() < 0.3) { o.vh = Math.max(0.05, (o.vh ?? 1) - 0.3); floatText(o.x, o.y - 1, soldier ? '¡El soldado lo hirió!' : '¡Le dieron con un palo!', '#ffd890'); }
+        }
+        learnHunt(o, 'person', false); learnHunt(o, 'person', false);      // le cuesta caro: aprende rápido a no meterse con la gente
+        o.s = 'walk'; o.z = 0; o.t = 200;                                  // se va lejos de ahí
+        const a = Math.atan2(o.y - pos[1], o.x - pos[0]); o.tx = o.x + Math.cos(a) * 12; o.ty = o.y + Math.sin(a) * 12;
+        return;
+      }
       if (rng() < ODDS[p.kind]) {
         if (p.c) { die(p.c, 'yaguareté'); burst(o.x, o.y, 'dust'); o.s = 'eat'; o.t = 300; }
         else { const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'yaguareté'; o.meal = p.e; o.s = 'eat'; o.t = 450; }
