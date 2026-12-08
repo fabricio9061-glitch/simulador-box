@@ -10,7 +10,7 @@ import { sightC, hearC, headingC, sensesOf, dozing } from '../world/critter-mind
 const KINDS = [['danger', '255,96,80'], ['food', '132,214,96'], ['water', '96,176,255']];
 
 export function drawMind(ctx, w, cam, e, alpha, tick) {
-  if (e == null || !w.has(e, 'Brain') || w.has(e, 'Person') || w.has(e, 'Carcass') || !w.has(e, 'Health') || !w.has(e, 'Position')) return;
+  if (e == null || !w.has(e, 'Brain') || w.has(e, 'Carcass') || !w.has(e, 'Health') || !w.has(e, 'Position')) return;
   const p = w.get(e, 'Position'), m = w.get(e, 'Mover'), b = w.get(e, 'Brain'), sp = SPECIES[w.get(e, 'Species').id];
   const near = m?.lx != null && Math.hypot(p.x - m.lx, p.y - m.ly) < 1.4;   // igual que el dibujo del animal (entre dos ticks)
   const x = near ? m.lx + (p.x - m.lx) * alpha : p.x, y = near ? m.ly + (p.y - m.ly) * alpha : p.y;
