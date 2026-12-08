@@ -262,7 +262,7 @@ function duckStep(grid, rng, d, tick, env) {
       if (d.fx != null && move(d, d.fx, d.fy, 0.008)) d.fx = null;
       if (d.t % 12 === 0) {
         const b = bugToPeck(grid, d.x, d.y, 0.9);
-        if (b && rng() < 0.5) { b.gone = true; d.ate = (d.ate ?? 0) + 1; }
+        if (b && rng() < 0.5) { die(b, 'pato'); d.ate = (d.ate ?? 0) + 1; }
         const f = grid.critters.find(c => c.k === 'frog' && c.young && c.s === 'sit' && !c.gone && Math.hypot(c.x - d.x, c.y - d.y) < 0.9);   // solo las ranitas chicas
         if (f && rng() < 0.08) { die(f, 'pato'); d.ate = (d.ate ?? 0) + 1; say(grid, `q${d.L}`, tick, 120, d.x, d.y - 0.8, '¡Cuac! (se comió una rana)', '#eaf2d0'); }
       }
@@ -862,7 +862,7 @@ function reactions(w, grid, rng, list, tick, env) {
     for (let dy = -1; dy <= 1 && tick >= (f.ate ?? 0); dy++) for (let dx = -1; dx <= 1; dx++) {
       const b = (prey.get((fy + dy) * grid.w + fx + dx) ?? []).find(b => !b.gone && Math.hypot(b.x - f.x, b.y - f.y) < 1.1);
       if (!b) continue;
-      b.gone = true; f.ate = tick + 60 + Math.floor(rng() * 80); fed(f, 0.35);
+      die(b, 'rana'); f.ate = tick + 60 + Math.floor(rng() * 80); fed(f, 0.35);
       f.lick = { x: b.x, y: b.y - (b.z ?? 0), until: tick + 4 }; f.face = b.x >= f.x ? 1 : -1; attend(f, b.x, b.y, tick, 20);
       break;
     }
@@ -872,7 +872,7 @@ function reactions(w, grid, rng, list, tick, env) {
     if (b.k !== 'bat' || b.s !== 'out') continue;
     const l = prey.get(Math.floor(b.y) * grid.w + Math.floor(b.x));
     const m = l?.find(x => x.k === 'fly' && !x.gone);
-    if (m) { m.gone = true; const cv = grid.caves?.[b.cave]; if (cv) cv.food = (cv.food ?? 0) + 1; }   // lo que comió cuenta para su colonia
+    if (m) { die(m, 'murciélago'); const cv = grid.caves?.[b.cave]; if (cv) cv.food = (cv.food ?? 0) + 1; }   // lo que comió cuenta para su colonia
   }
   const seen = (c, r, ok) => {                                          // el peligro más cercano que la criatura vio u oyó
     const t = closest(c.x, c.y, r * fleeScale(c, tick), ok);
@@ -1031,7 +1031,7 @@ function anteaterStep(grid, rng, o, tick, env) {
     a.alarm = tick + 120;                                               // salen todas a defender el nido
     if (tick % 20 === 0) {
       fed(o, 0.04); feedYoung(grid, o, 0.04); o.ate++;
-      for (const b of grid.bugs ?? []) if (b.k === 'ant' && b.a === a && !b.gone && Math.hypot(b.x - o.x, b.y - o.y) < 1.6 && rng() < 0.5) b.gone = true;
+      for (const b of grid.bugs ?? []) if (b.k === 'ant' && b.a === a && !b.gone && Math.hypot(b.x - o.x, b.y - o.y) < 1.6 && rng() < 0.5) die(b, 'oso hormiguero');
       if (a.ants < 8 && !a.dead) { o.s = 'walk'; o.hill = null; o.last = a; o.t = 0; return null; }   // las soldado lo pican: se va y deja la colonia para otro día
       if (antEaten(a, 1.2)) {
         o.s = 'walk'; o.hill = null; o.last = a; o.t = 0;

@@ -231,7 +231,7 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
     const i = Math.floor(o.y) * grid.w + Math.floor(o.x);
     if (tick % 20 === 0) {
       if ((grid.berries[i] ?? 0) >= 0.3) { grid.berries[i] -= 0.3; fed(o, 0.07); }
-      for (const b of grid.bugs ?? []) if (!b.gone && (b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar') && Math.abs(b.x - o.x) < 1.2 && Math.abs(b.y - o.y) < 1.2 && rng() < 0.3) { b.gone = true; fed(o, 0.06); break; }
+      for (const b of grid.bugs ?? []) if (!b.gone && (b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar') && Math.abs(b.x - o.x) < 1.2 && Math.abs(b.y - o.y) < 1.2 && rng() < 0.3) { die(b, 'mono'); fed(o, 0.06); break; }
     }
     if (wantsDrink(o, env) && (o.dkNo ?? 0) < tick) return;               // bajó a tomar agua: no se vuelve a subir antes de salir hacia la orilla
     if (--o.t <= 0 || Math.hypot(o.x - T.x, o.y - T.y) > 10) {

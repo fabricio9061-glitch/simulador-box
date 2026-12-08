@@ -6,6 +6,7 @@
 // viaje (más los pichones de ese año): no aparecen de la nada.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
+import { die } from './critter-mind.js';
 import { B } from './biomes.js';
 // El nido de barro necesita una pared: el alero de una casa o la cara de un peñasco (en un árbol no se sostiene).
 const rockNest = (x, y) => ({ x: x + 0.5, y: y + 0.7, z: ROCK_Z, on: 'rock' });
@@ -148,7 +149,7 @@ export function swallowStep(grid, rng, o, env, cs) {
     const p = o.prey;
     if (fly3(o, p.x, p.y, Math.max(0.15, p.z ?? 0.3), 0.19)) {
       if (rng() < 0.55) {
-        p.gone = true; fed(o, 0.3); o.ate = (o.ate ?? 0) + 1;
+        die(p, 'golondrina'); fed(o, 0.3); o.ate = (o.ate ?? 0) + 1;
         const chick = grid.critters.find(c => c.k === 'swallow' && c.young && c.inNest && c.nest === o.nest && !c.gone && (c.vf ?? 1) < 0.9);
         if (chick) { fed(chick, 0.3); o.feedAt = env.tick; }          // le lleva el bicho al pichón
       }
