@@ -53,6 +53,11 @@ body{background:#121a16;color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-sy
 #popbar:hover .count{color:var(--ink)}
 .count{display:inline-flex;align-items:center;gap:5px;margin-right:8px;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
 #census{display:flex;align-items:center}
+.fold{width:22px;height:30px;margin-left:-6px;border:0;border-radius:8px;background:transparent;color:var(--mute);font:600 18px Inter,sans-serif;cursor:pointer;line-height:1}
+.fold:hover{background:var(--soft2);color:var(--ink)}
+.count.total{display:none}
+.pop.folded .count{display:none}.pop.folded .count.c3,.pop.folded .count.total{display:inline-flex}
+@media (max-width:1500px){.pop:not(.folded) .count .lbl{display:none!important}}
 .count .lbl{display:inline!important;font:500 11px Inter,sans-serif;color:var(--mute);margin-left:-1px}
 .count img{width:22px;height:18px;image-rendering:pixelated;object-fit:contain}
 .pop .btn.icon{min-height:34px;min-width:34px;padding:6px;border-radius:10px;background:var(--soft)}
@@ -313,7 +318,8 @@ button,select,input{touch-action:manipulation}
     <button class="btn icon" id="uiBtn" aria-pressed="false" aria-label="Interfaz mínima" title="Interfaz mínima: solo el mundo (H)"><img alt="" data-icon="minimal"></button>
   </header>
 
-  <div class="glass pop">
+  <div class="glass pop" id="pop">
+    <button class="fold" id="censusFold" aria-pressed="false" title="Guardar el contador (mostrar solo el total)">›</button>
     <button id="popbar" title="Resumen: población, nacimientos y muertes">
       <span id="census"></span>
     </button>
