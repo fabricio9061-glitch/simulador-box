@@ -829,7 +829,23 @@ function batStep(grid, rng, b, env) {
     if (fly3(b, c.x + 0.5, c.y + 0.55, 0.5, 0.17)) b.gone = true;
     return;
   }
-  if (--b.t <= 0) {                                                    // vuelo a los tumbos: cambia de rumbo cada pocos ticks
+  if (b.prey) {                                                        // persigue un bicho que oyó (ecolocación)
+    const q = b.prey;
+    if (q.gone || q.s === 'sit' || --b.chase <= 0) b.prey = null;
+    else if (fly3(b, q.x, q.y, Math.max(0.4, q.z ?? 0.6), 0.2)) {
+      if (rng() < 0.5) { die(q, 'murciélago'); fed(b, 0.15); c.food = Math.min(40, (c.food ?? 0) + 1); b.ate = (b.ate ?? 0) + 1; }
+      b.prey = null; b.t = 0;
+    }
+    if (b.prey) return;
+  }
+  if (--b.t <= 0 && rng() < 0.25) {                                    // de vez en cuando decide con su propia cabeza qué hace
+    let bug = null, bd = 5;
+    for (const q of grid.bugs ?? []) if (!q.gone && q.s !== 'sit' && (q.k === 'fly' || q.k === 'butterfly' || q.k === 'hopper' || q.k === 'cricket')) { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < bd) { bd = d; bug = q; } }
+    const want = decide(b, env.tick, rng, { can: ['Hunt', 'Explore', 'Rest'], prey: bug ? 1 : 0, night: false, huntBelow: 0.95, extra: (b.vf ?? 1) > 0.9 ? { Rest: 0.35 } : {} });
+    if (want === 'Hunt' && bug) { b.prey = bug; b.chase = 60; return; }
+    if (want === 'Rest') { b.s = 'home'; return; }                     // lleno o cansado: vuelve a colgarse en la cueva
+  }
+  if (b.t <= 0) {                                                      // vuelo a los tumbos: cambia de rumbo cada pocos ticks
     const a = rng() * 6.283, r = rng() * 3.5, tx = b.cx + Math.cos(a) * r, ty = b.cy + Math.sin(a) * r;
     const dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy) || 1, v = 0.11 + rng() * 0.07;
     b.vx = dx / d * v; b.vy = dy / d * v; b.zt = 1.1 + rng() * 1.5; b.t = 4 + Math.floor(rng() * 7);
@@ -1053,7 +1069,7 @@ export function critterInfo(grid, best) {
   }
   if (best.k === 'bat') {
     const c = grid.caves?.[best.cave];
-    return `<strong>Murciélago</strong>De la ${c?.name ?? 'cueva'} · ${best.s === 'home' ? 'volviendo a la cueva' : 'cazando mosquitos y polillas al vuelo'} · Salen al anochecer; en invierno hibernan colgados en la cueva`;
+    return `<strong>Murciélago</strong>De la ${c?.name ?? 'cueva'} · ${best.s === 'home' ? 'volviendo a la cueva' : best.prey ? '¡persiguiendo un bicho que oyó!' : 'cazando mosquitos y polillas al vuelo'}${best.ate ? ` (atrapó ${best.ate} esta noche)` : ''} · Salen al anochecer; en invierno hibernan colgados en la cueva`;
   }
   if (best.k === 'eagle') {
     const doing = { nest: 'en su nido, en lo alto de las rocas', soar: 'planeando en círculos, mirando el suelo', dive: '¡bajando en picada sobre una presa!', eat: 'comiendo lo que cazó', climb: 'subiendo con la presa', home: 'volviendo al nido' }[best.s] ?? 'planeando';

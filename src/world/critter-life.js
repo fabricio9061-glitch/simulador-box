@@ -315,7 +315,8 @@ export function batDay(grid, rng, env, cs) {
     const ratio = (c.food ?? 0) / Math.max(1, Math.min(12, n)) * 0.5 + supply;
     c.fat = (c.fat ?? 0.7) * 0.75 + Math.min(1, ratio) * 0.25;
     if (ratio < 0.55) {
-      c.bats = Math.max(0, n - Math.max(1, Math.round(n * (0.55 - ratio) * 0.35)));
+      const loss = n * (0.55 - ratio) * 0.35 * (c.fat < 0.55 ? 1 : 0.25);   // con reservas de grasa aguantan unas noches flacas
+      c.bats = Math.max(0, n - Math.floor(loss + rng()));
       if (c.bats === 0) news ??= `Se murió la colonia de murciélagos de la ${c.name ?? 'cueva'}: no había insectos`;
     }
     if (season === 1 && sd >= 1 && !cs.bred['b' + k] && c.bats > 1) {
