@@ -289,6 +289,11 @@ const moodText = () => {
   return `estrés medio ${Math.round(sum / n * 100)}%${tense ? ` · ${tense} al límite` : ''}${crisis ? ` · ${crisis} en crisis` : ''}`;
 };
 const eggCount = () => { let n = 0; for (const e of world.query('Egg')) n++; return n; };
+// Lo que ve, oye y recuerda cada aldeano (su propia mente: ai/mind.js).
+function personMind(e) {
+  const b = world.get(e, 'Brain'), mem = memorySummary(b, clock.tick);
+  return `Ve ${Math.round(sightOf(world, e))} casillas hacia adelante${clock.isNight ? ' (de noche, menos)' : ''} y oye correr a ${Math.round(hearRange(world, e))}. ${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar peligroso.'} En el mapa se ve lo que ve, oye y recuerda.`;
+}
 const couples = () => { let n = 0; for (const e of world.query('Person', 'Health')) if (world.get(e, 'Family').partner != null) n++; return n / 2; };
 
 // ---- simulación: sistemas en orden, un tick a la vez ----
@@ -609,6 +614,7 @@ function personPanel(el, e) {
     ${needsText(n, winter, !male) ? `<p class="why">${needsText(n, winter, !male)}</p>` : ''}
     ${mood ? `<h3 class="sec">Ánimo</h3>${stat('Estrés', mood.stress, mood.stress > 0.75 ? '#c04ad8' : '#9a7ad0')}${stressText(mood) ? `<p class="why">${stressText(mood)}</p>` : ''}` : ''}
     <h3 class="sec">Cómo es</h3><div class="tags"><span class="tag">${temperLabel(world, e)}</span></div>
+    <p class="why">${personMind(e)}</p>
     ${skillsText(world, e) ? `<p class="why">Sabe: ${skillsText(world, e)}</p>` : ''}
     ${bondsText(world, e, nameOf) ? `<p class="why">${bondsText(world, e, nameOf)}</p>` : ''}
     ${dreamText(world, e) ? `<p class="why">${dreamText(world, e)}</p>` : ''}
@@ -1338,7 +1344,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 132;
+export const VERSION = 133;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

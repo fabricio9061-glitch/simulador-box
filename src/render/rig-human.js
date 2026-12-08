@@ -1,0 +1,156 @@
+// Cuerpo procedural de los aldeanos (como el de los animales y las criaturas chicas): no hay cuadros dibujados de antemano.
+// Cada cuadro se arma con un esqueleto simple —cadera, rodillas, tobillos, hombros, codos, manos y cabeza— a partir de:
+// · lo que caminó de verdad (el paso avanza con la distancia: los pies no patinan) y si corre (paso largo, inclinado);
+// · el terreno (en una cuesta el pie de arriba apoya más alto y el cuerpo se inclina hacia la subida);
+// · lo que hace (talar, picar, martillar: el golpe sube lento y baja rápido, con el cuerpo detrás del golpe);
+// · cómo está (respira; cansado, con los hombros caídos y la cabeza baja; asustado o tenso, más erguido y alerta);
+// · lo que le llama la atención (gira la cabeza hacia eso, aunque esté atrás) y la edad (los chicos con cabeza grande y
+//   piernas cortas; los viejos encorvados y con paso corto).
+// Todo mira a la derecha (de costado); al dibujar se da vuelta si mira a la izquierda. El dibujo es de 32x32 como antes.
+import { R, line, limb, bake, motion, blink as blinkOf, foot, stepOn, frac, clamp, PI } from './rig-kit.js';
+import { hexMix } from './hd.js';
+
+const pals = new Map();
+function pal(look) {
+  const k = `${look.color}|${look.skin}|${look.hair}`;
+  let P = pals.get(k);
+  if (P) return P;
+  const shirt = look.color ?? '#4f8a3c', skin = look.skin ?? '#e9b48a', hair = look.hair ?? '#5a3620';
+  P = { skin, skinD: hexMix(skin, '#000000', 0.18), hair, hairL: hexMix(hair, '#ffffff', 0.2), hairD: hexMix(hair, '#000000', 0.2), shirt, shirtD: hexMix(shirt, '#000000', 0.25), shirtDD: hexMix(shirt, '#000000', 0.42),
+    shirtL: hexMix(shirt, '#ffffff', 0.2), pants: '#3d4a78', pantsD: '#2c3658', shoe: '#3a2616', eye: '#1a1f2e', white: '#ffffff', mouth: '#a0523a', belt: '#7a5230', blush: '#f0a0a0' };
+  pals.set(k, P);
+  return P;
+}
+const TOOL = { wood: '#8a5a2b', steel: '#c4c8cf', steelD: '#8f939c', iron: '#6e737c' };
+
+// Medidas del cuerpo: adulto, chico, viejo. y: filas desde arriba (el suelo es la fila 31).
+function build(young, old) {
+  if (young) return { head: 10, headY: 9, sh: 20, hip: 25, ank: 29, leg: 4.4, arm: 4.5, torsoW: 8, stoop: 0 };
+  return { head: 11, headY: 4, sh: 16, hip: 23, ank: 29, leg: 6.5, arm: 6.5, torsoW: 10, stoop: old ? 2 : 0 };
+}
+
+// o: { look, sex, dir ('side'|'down'|'up'), act ('chop'|'pick'|'hammer'|null), run, young, old, tired (0..1), tense (0..1),
+//      lookAt ({ dx, dy } hacia dónde mira, en casillas; null), slope (inclinación del suelo hacia adelante), t (s), pick, seed }
+export function humanRig(key, o) {
+  const s = motion(key, o.x, o.y, 0, o.t);
+  s.pick = o.pick; s.fps = o.fps ?? 30;
+  const P = pal(o.look), B = build(o.young, o.old), long = o.sex === 'F', side = o.dir === 'side' || !!o.act;
+  const moving = s.v > 0.12, run = moving && o.run;
+  // el paso: un ciclo cada tantos píxeles caminados (los chicos y los viejos, pasos más cortos)
+  const cyc = (o.young ? 11 : o.old ? 12 : 16) * (run ? 1.5 : 1);
+  const ph = stepOn(s, cyc, run ? 3.2 : 2.2);
+  const breathe = Math.sin((o.t + (o.seed ?? 0) * 7) * (o.tense > 0.5 ? 2.6 : 1.6)) > 0.55 ? 1 : 0;   // el pecho sube al inhalar (más rápido si está tenso)
+  const bl = blinkOf(s, o.t, o.tense > 0.5 ? 1.5 : 2.5, 6);
+  // el golpe de la herramienta: sube despacio (0..0.55), baja de golpe (0.55..0.7) y se recupera
+  const work = o.act ? frac(o.t / (o.act === 'hammer' ? 0.55 : 0.9) + (o.seed ?? 0)) : 0;
+  const slope = clamp(o.slope ?? 0, -0.35, 0.35);
+  const lk = o.lookAt, behind = side && lk && lk.dx < -0.4, lookUp = lk ? clamp(-lk.dy, -1, 1) : 0;
+  const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), o.young ? 1 : 0, o.old ? 1 : 0,
+    Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2), lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.look.color, o.look.hair, o.look.skin, o.sex].join('|');
+  return bake(s, k, 32, 32, () => side ? sideView(P, B, long, { ph, moving, run, breathe, bl, work, act: o.act, tired: o.tired ?? 0, tense: o.tense ?? 0, behind, lookUp, slope })
+    : frontView(P, B, long, o.dir === 'up', { ph, moving, run, breathe, bl, tired: o.tired ?? 0, lookX: lk ? Math.sign(Math.round(lk.dx * 2)) : 0, lookUp }));
+}
+
+// ---- de costado ----
+function sideView(P, B, long, q) {
+  const { ph, moving, run, work, act } = q;
+  const strike = act && work > 0.55 && work < 0.8 ? 1 : 0;
+  // inclinación del cuerpo: al correr, al subir una cuesta, al golpear; cansado se dobla un poco; el viejo, encorvado
+  const lean = (run ? 2 : 0) + Math.round(q.slope * 4) + strike + (q.tired > 0.66 ? 1 : 0) + B.stoop;
+  const bob = moving ? (Math.abs(Math.sin(ph * 2 * PI)) > 0.7 ? -1 : 0) : 0;   // sube en el medio del paso
+  const crouch = act && strike ? 1 : 0;                                    // flexiona las rodillas al pegar
+  const hipX = 16, hipY = B.hip + bob + crouch;
+  const shY = B.sh + bob + crouch + (q.tired > 0.66 ? 1 : 0), shX = hipX + lean;
+  // piernas: el pie apoyado queda atrás mientras el cuerpo avanza; el otro se adelanta levantándose
+  const stride = run ? 10 : B.leg + 1.5, lift = run ? 3 : 1.6;
+  const legs = [0.5, 0].map(off => {
+    let [fx, fy] = moving ? foot(ph, off, run ? 0.42 : 0.6, stride, lift) : [off ? -1 : 1, 0];
+    if (act) fx = off ? -2 : 2;                                            // trabajando: bien parado, un pie adelante
+    const ax = hipX + fx, ay = B.ank - fy - Math.round(fx * q.slope);       // en la cuesta, el pie de arriba apoya más alto
+    return [ax, ay];
+  });
+  const arm = (far) => {                                                    // brazos que se balancean al revés que las piernas
+    const sw = moving ? Math.sin(ph * 2 * PI + (far ? PI : 0)) * (run ? 4 : 2.5) : 0;
+    const hx = shX + 0.5 + sw + (run ? 1 : 0), hy = shY + B.arm - (run ? 2 : 0) - Math.abs(sw) * 0.25;
+    return [hx, hy];
+  };
+  // brazo y pierna de atrás (más oscuros)
+  const [fl, nl] = [legs[0], legs[1]];
+  if (!act) { const [hx, hy] = arm(true); limb(shX, shY + 1, hx, hy, B.arm + 0.5, -1, P.shirtDD, 2); R(hx - 1, hy, 2, 2, P.skinD); }
+  leg(P, hipX - 0.5, hipY, fl[0], fl[1], B.leg, P.pantsD);
+  torso(P, B, hipX, hipY, shX, shY, q.breathe);
+  leg(P, hipX + 0.5, hipY, nl[0], nl[1], B.leg, P.pants);
+  // cabeza: sobre los hombros, adelante si está encorvado o inclinado; gacha si está cansado; mira lo que le llama la atención
+  const hx = shX - 6 + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop), hy = B.headY + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0);
+  head(P, B, long, hx, hy, q.bl, q.behind, q.lookUp - (q.tired > 0.66 ? 0.5 : 0));
+  if (act) tool(P, B, shX, shY, work, act);
+  else { const [hx2, hy2] = arm(false); limb(shX, shY + 1, hx2, hy2, B.arm + 0.5, -1, P.shirtD, 2); R(hx2 - 1, hy2, 2, 2, P.skin); }
+}
+function leg(P, x0, y0, ax, ay, len, c) {
+  limb(x0, y0, ax, ay, len, 1, c, 3);                                      // la rodilla dobla hacia adelante
+  R(ax - 1, ay, 4, 2, P.shoe);                                              // el zapato, con la punta adelante
+}
+function torso(P, B, hipX, hipY, shX, shY, breathe) {
+  const top = shY - 1 - breathe, h = hipY - top, w = B.torsoW;
+  for (let j = 0; j <= h; j++) {                                            // cada fila corrida según la inclinación
+    const f = 1 - j / Math.max(1, h), x = Math.round(hipX - w / 2 + (shX - hipX) * f), y = top + j;
+    R(x, y, w, 1, P.shirt); R(x, y, 2, 1, P.shirtD); R(x + w - 2, y, 2, 1, P.shirtD);
+    if (j < 2) R(x + 3, y, 4, 1, P.shirtL);
+    if (j === h - 1) R(x, y, w, 1, P.belt);
+  }
+}
+// La cabeza de costado (la misma cara de siempre); de espaldas al que mira: la cara para el otro lado.
+function head(P, B, long, x0, y0, bl, flip, up) {
+  const H = B.head;
+  const X = (a, w = 1) => flip ? x0 + (22 - a - w) : x0 + (a - 10);
+  const r = (a, b, w, h, c) => R(X(a, w), y0 + b, w, h, c);
+  r(10, 0, 12, H, P.skin); r(10, H - 2, 12, 2, P.skinD);
+  r(9, -1, 13, 4, P.hair); r(9, 3, 5, long ? 10 : 6, P.hair); r(12, 0, 5, 1, P.hairL);
+  const ey = 5 - Math.round(up), sc = H / 11;
+  if (bl) r(18, Math.round(7 * sc) - Math.round(up), 2, 1, P.eye);
+  else { r(18, Math.round(ey * sc), 2, 3, P.eye); r(18, Math.round(ey * sc), 1, 1, P.white); }
+  r(22, Math.round(6 * sc), 1, 2, P.skin); r(17, Math.round(8 * sc), 1, 1, P.blush); r(19, Math.round(9 * sc), 2, 1, P.mouth);
+}
+// La herramienta en las dos manos: el ángulo sigue al golpe; la cabeza (hacha, pico o martillo) en la punta.
+function tool(P, B, shX, shY, work, act) {
+  let a;
+  if (work < 0.55) { const u = work / 0.55; a = 0.4 - (u * u * (3 - 2 * u)) * 2.9; }          // levanta hasta atrás de la cabeza
+  else if (work < 0.68) { const u = (work - 0.55) / 0.13; a = -2.5 + u * u * 3.2; }           // baja de golpe (acelera)
+  else a = 0.7 - (work - 0.68) / 0.32 * 0.3;                                                    // y se queda un momento abajo
+  const reach = B.arm, gx = shX + 1 + Math.cos(a) * reach * 0.8, gy = shY + 2 + Math.sin(a) * reach * 0.8;
+  limb(shX, shY + 1, gx, gy, B.arm + 0.5, -1, P.shirtDD, 2);               // brazo de atrás
+  const L = act === 'hammer' ? 7 : 10, ex = gx + Math.cos(a) * L, ey = gy + Math.sin(a) * L, nx = -Math.sin(a), ny = Math.cos(a);
+  line(gx - Math.cos(a) * 2, gy - Math.sin(a) * 2, ex, ey, TOOL.wood, 2);   // el mango
+  if (act === 'chop') { line(ex - nx * 0.5, ey - ny * 0.5, ex - nx * 4, ey - ny * 4, TOOL.steel, 3); line(ex - nx * 3.5, ey - ny * 3.5, ex - nx * 4, ey - ny * 4, TOOL.steelD, 3); }
+  else if (act === 'pick') { line(ex + nx * 4, ey + ny * 4, ex - nx * 4, ey - ny * 4, TOOL.iron, 2); line(ex - nx * 3, ey - ny * 3, ex - nx * 4.5, ey - ny * 4.5, TOOL.steel, 1); }
+  else { line(ex + nx * 2, ey + ny * 2, ex - nx * 2.5, ey - ny * 2.5, TOOL.iron, 3); }
+  limb(shX, shY + 1, gx + Math.cos(a) * 2, gy + Math.sin(a) * 2, B.arm + 0.5, -1, P.shirtD, 2);   // brazo de adelante
+  R(gx - 1, gy - 1, 2, 2, P.skin); R(gx + Math.cos(a) * 2 - 1, gy + Math.sin(a) * 2 - 1, 2, 2, P.skin);
+}
+
+// ---- de frente o de espaldas ----
+function frontView(P, B, long, back, q) {
+  const { ph, moving, run } = q;
+  const sw = moving ? Math.sin(ph * 2 * PI) : 0, bob = moving && Math.abs(sw) < 0.4 ? -1 : 0;
+  const sway = moving ? Math.round(sw * 0.6) : 0;                          // la cadera se corre sobre el pie que apoya
+  const cx = 16 + sway, hipY = B.hip + bob, tw = B.torsoW, x0 = cx - tw / 2;
+  const liftL = moving && sw > 0.2 ? Math.round(sw * (run ? 3 : 2)) : 0, liftR = moving && sw < -0.2 ? Math.round(-sw * (run ? 3 : 2)) : 0;
+  const legH = B.ank - hipY;
+  R(x0 + 1, hipY - liftL, 3, legH, P.pants); R(x0 + tw - 4, hipY - liftR, 3, legH, P.pants); R(cx - 1, hipY, 2, 2, P.pantsD);
+  R(x0 + 1, B.ank - liftL, 3, 2, P.shoe); R(x0 + tw - 4, B.ank - liftR, 3, 2, P.shoe);
+  const top = B.sh - 1 + bob - q.breathe + (q.tired > 0.66 ? 1 : 0);
+  R(x0, top, tw, hipY - top, P.shirt); R(x0, top, 2, hipY - top, P.shirtD); R(x0 + tw - 2, top, 2, hipY - top, P.shirtD);
+  if (!back) R(cx - 2, top, 4, 2, P.shirtL);
+  R(x0, hipY - 1, tw, 1, P.belt);
+  const aL = moving ? Math.round(-sw * (run ? 2 : 1)) : 0, aH = B.arm - 0.5 - (q.tired > 0.66 ? 0 : 0);
+  R(x0 - 2, top + 1 + aL, 2, aH, P.shirtD); R(x0 + tw, top + 1 - aL, 2, aH, P.shirtD);
+  R(x0 - 2, top + 1 + aL + aH, 2, 2, P.skin); R(x0 + tw, top + 1 - aL + aH, 2, 2, P.skin);
+  const H = B.head, hx = cx - 6, hy = B.headY + bob + (q.tired > 0.66 ? 1 : 0) + B.stoop;
+  R(hx, hy, 12, H, P.skin); R(hx, hy + H - 2, 12, 2, P.skinD);
+  if (back) { R(hx - 1, hy - 1, 14, long ? H + 3 : H, P.hair); R(hx + 1, hy, 6, 1, P.hairL); if (!long) R(hx, hy + H - 2, 12, 2, P.skinD); return; }
+  R(hx - 1, hy - 1, 14, 4, P.hair); R(hx - 1, hy + 3, 2, long ? 10 : 5, P.hair); R(hx + 11, hy + 3, 2, long ? 10 : 5, P.hair); R(hx + 2, hy, 5, 1, P.hairL);
+  const ex = q.lookX, ey = Math.round(5 * H / 11) - Math.round(q.lookUp);   // los ojos miran para donde está lo que le llama la atención
+  if (q.bl) { R(hx + 3 + ex, hy + ey + 2, 2, 1, P.eye); R(hx + 8 + ex, hy + ey + 2, 2, 1, P.eye); }
+  else { R(hx + 3 + ex, hy + ey, 2, 3, P.eye); R(hx + 8 + ex, hy + ey, 2, 3, P.eye); R(hx + 3 + ex, hy + ey, 1, 1, P.white); R(hx + 8 + ex, hy + ey, 1, 1, P.white); }
+  R(hx + 1, hy + Math.round(8 * H / 11), 2, 1, P.blush); R(hx + 10, hy + Math.round(8 * H / 11), 2, 1, P.blush); R(hx + 5, hy + Math.round(8 * H / 11), 3, 1, P.mouth);
+}

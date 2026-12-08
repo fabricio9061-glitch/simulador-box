@@ -26,11 +26,16 @@ export const isPredatorOf = (w, hunter, prey) => {
 // ¿Le tiene miedo? Las presas temen a sus depredadores; los aldeanos, además, a los lobos.
 export const fears = (w, e, o) => isPredatorOf(w, o, e) || (w.has(o, 'Soldier') && SPECIES[w.get(e, 'Species').id].prey && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) || (SPECIES[w.get(e, 'Species').id].fears ?? []).includes(w.get(o, 'Species').id);
 
-// Peligro cerca. Los aldeanos ven todo alrededor (dormidos, la mitad). Los animales usan sus sentidos (ai/mind.js):
-// lo ven si está a la vista y hacia donde miran, o lo oyen; y lo que ya vieron lo siguen teniendo presente un rato
-// aunque se les pierda de vista. Devuelve { e, d, seen } o null.
+// Peligro cerca. Cada uno —aldeano o animal— usa sus propios sentidos (ai/mind.js): lo ve si está a la vista y hacia
+// donde mira, o lo oye; y lo que ya vio lo sigue teniendo presente un rato aunque se le pierda de vista (y se acuerda
+// del lugar: su propia memoria). Lo que la aldea sabe de peligros (world/danger.js) se lo cuentan los otros.
+// Devuelve { e, d, seen } o null.
 export function threatNear(w, e) {
   if (!w.has(e, 'Person')) return animalThreat(w, e);
+  if (!w.has(e, 'Genes') || !w.get(e, 'Brain')) return personThreat(w, e);
+  return animalThreat(w, e);
+}
+function personThreat(w, e) {                                           // (sin carácter: el de antes, todo alrededor)
   const sp = SPECIES[w.get(e, 'Species').id], asleep = w.get(e, 'Brain').asleep, r = asleep ? sp.sight * (sp.alert ?? 0.5) : sp.sight, p = w.get(e, 'Position');
   return nearest(w, e, r, o => {
     if (!alive(w, o) || w.get(o, 'Brain').asleep || !fears(w, e, o)) return false;

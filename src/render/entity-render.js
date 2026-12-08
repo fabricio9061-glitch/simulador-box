@@ -14,6 +14,7 @@ import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
 import { animalRig, walkPhase, rigSweep } from './rig.js';
 import { seasonLeaves } from '../world/seasons.js';
+import { humanRig } from './rig-human.js';
 import { pxOval, HD_Z, BODY, BODY_FAR, CHIMNEY, villagerFrame, houseFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame } from './hd.js';
 import { hallFrame, buildingFrame, pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './buildings.js';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
@@ -232,7 +233,10 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       bob = hd && species === 'human' ? 0 : f % 2 ? 0 : -1; frame = f === 0 ? 1 : f === 2 ? 3 : 0;
     } else blink = (timeMs + phase) % 3200 < 140;                             // parpadeo
     let img, dw, dh, iw, ih;                                                  // dw, dh: medida del animal; iw, ih: del lienzo que se dibuja
-    if (rigged) {
+    if (hd && species === 'human' && !carcass && pose !== 'lie' && pose !== 'dead') {   // aldeano de cerca: cuerpo procedural (rig-human.js)
+      img = villagerRig(w, e, p0, rx, ry, look, sex, young, mover, brain, timeMs, grid, e === selected);
+      dw = 32 * scale; dh = 32 * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
+    } else if (rigged) {
       img = animalRig(e, { species, sex, look, young, shrink, x: rx, y: ry, run: !!mover?.run, brain, mover, mind: g?.mind, t: timeMs, ink: e === selected ? PICK : INK });
       dw = Math.round(ANIMAL_W * shrink) * scale; dh = Math.round(ANIMAL_H * shrink) * scale;
       iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;            // con margen para la cabeza estirada y la cola
@@ -422,6 +426,31 @@ function drawTree(ctx, cam, it, timeMs) {
   pxOval(ctx, cx + 3 * S, bottom - 1.5 * S, 11 * S * wide, 3.5 * S, S);
   ctx.drawImage(outlined(treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * 3), !!it.hv), INK), cx - 17 * S * wide, bottom - 48 * S, 34 * S * wide, 50 * S);
   if (it.hv) drawHoneyDrip(ctx, it.hv, shape, cx - 17 * S * wide, bottom - 48 * S, S * wide * 34 / 32, S * 50 / 48, timeMs);
+}
+// Aldeano de cerca: lo que necesita su cuerpo procedural (hacia dónde va, qué hace, cómo está, qué mira, el terreno).
+function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, grid, picked) {
+  const next = mover?.path[0];
+  if (next) {
+    const dx = next[0] + 0.5 - p.x, dy = next[1] + 0.5 - p.y;
+    if (Math.abs(dx) > 0.02 || Math.abs(dy) > 0.02) { p.dir = Math.abs(dy) > Math.abs(dx) * 1.2 ? (dy > 0 ? 'down' : 'up') : 'side'; if (Math.abs(dx) > 0.02) p.face = dx > 0 ? 1 : -1; }
+  }
+  const job = brain?.job, act = !next && job ? ACT[job.type] ?? null : null, W = grid?.w;
+  if (act && job.tile >= 0 && W) p.face = Math.sign((job.tile % W) + 0.5 - p.x) || p.face;   // trabajando: de costado, mirando a la obra
+  const face = p.face ?? 1, a = brain?.aware, tick = grid?.tickNow ?? 0;
+  let lookAt = null;
+  if (a && tick < a.until) lookAt = { dx: (a.x - rx) * face, dy: a.y - ry };                // lo que le llamó la atención
+  if (lookAt && !act && p.dir === 'side' && lookAt.dx < -0.4 && !next) lookAt = { dx: lookAt.dx, dy: lookAt.dy };
+  const n = w.get(e, 'Needs'), mood = w.get(e, 'Mood');
+  const tired = n?.energy != null ? Math.max(0, Math.min(1, (0.45 - n.energy) / 0.3)) : 0;
+  const E = grid?.map?.elev;
+  let slope = 0;
+  if (E && (p.dir === 'side' || act)) {
+    const Wd = grid.w, yy = Math.min(grid.h - 1, Math.max(0, Math.floor(ry)));
+    const at = x => { x = Math.min(Wd - 1.001, Math.max(0, x - 0.5)); const i = Math.floor(x), f = x - i; return E[yy * Wd + i] * (1 - f) + E[yy * Wd + Math.min(Wd - 1, i + 1)] * f; };
+    slope = (at(rx + 0.6) - at(rx - 0.6)) / 1.2 * 5.5 * face;
+  }
+  return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: p.dir ?? 'down', act, run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
+    tired, tense: mood?.stress ?? 0, lookAt, slope, pick: picked, seed: (e * 0.6180339) % 1, fps: 30 });
 }
 // Aldeano 32x32: mira hacia donde camina (4 direcciones) y anima el trabajo (talar, picar, martillar).
 const ACT = { Chop: 'chop', Mine: 'pick', Build: 'hammer', Upgrade: 'hammer', Craft: 'hammer' };
