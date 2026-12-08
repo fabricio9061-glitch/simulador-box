@@ -89,14 +89,14 @@ const ART = {
     blob(R, 2, 8, 6, 5, r); R(2, 10, 3, 1, d); R(7, 12, 2, 2, r);                      // pinzas
     blob(R, 24, 8, 6, 5, r); R(27, 10, 3, 1, d); R(23, 12, 2, 2, r);
   },
-  caiman(R) {
-    const b = '#5e6c30', d = '#3e4a1e', l = '#c8b878';
+  caiman(R) {                                                                   // mismos colores que el yacaré del mapa (CAIMAN2)
+    const b = '#7a8a3a', d = '#4a5a26', l = '#a8b25a', n = '#e8d8a0', N = '#c8b878';
     R(0, 15, 6, 2, d); R(4, 14, 7, 3, b);                                             // cola
-    blob(R, 9, 11, 14, 7, b); R(10, 16, 12, 2, l);
-    for (let x = 4; x <= 21; x += 3) R(x, x < 10 ? 13 : 10, 1, 1, d);                 // escamas del lomo
+    blob(R, 9, 11, 14, 7, b); R(10, 11, 12, 1, l); R(10, 16, 12, 1, n); R(10, 17, 12, 1, N);
+    for (let x = 4; x <= 21; x += 2) R(x, x < 10 ? 13 : 10, 1, 1, (x >> 1) % 2 ? l : d);   // cresta del lomo
     R(11, 17, 3, 4, d); R(19, 17, 3, 4, b); R(10, 21, 4, 1, d); R(19, 21, 4, 1, b);
-    R(22, 12, 4, 5, b); R(26, 13, 6, 3, b); R(24, 16, 8, 1, d);                       // cabeza y hocico
-    R(22, 11, 4, 1, b); R(23, 11, 2, 2, '#e8c040'); R(24, 12, 1, 1, K);               // ojo amarillo
+    R(22, 12, 4, 5, b); R(26, 13, 6, 3, b); R(24, 16, 8, 1, d); R(31, 13, 1, 1, '#262020');   // cabeza, hocico y nariz
+    R(22, 11, 4, 1, b); R(23, 11, 2, 2, '#f2d060'); R(24, 12, 1, 1, '#262020');       // ojo amarillo
   },
   shark(R) {
     const g = '#6e7884', d = '#4e5864', w = '#e8ecf0';
