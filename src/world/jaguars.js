@@ -10,10 +10,12 @@ import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { B } from './biomes.js';
 import { clamp, perchOf } from './critters.js';
-import { die } from './critter-mind.js';
+import { die, attacked } from './critter-mind.js';
 import { treeAt } from './trees.js';
 import { hidden } from '../ai/senses.js';
 import { decide } from '../ai/critter-brain.js';
+import { learnHunt, huntSkill } from '../ai/learning.js';
+import { remember } from '../ai/mind.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const ODDS = { monkey: 0.3, sleeping: 0.2, turtle: 0.6, deer: 0.3, boar: 0.25, pig: 0.4, rabbit: 0.5 };
@@ -55,14 +57,15 @@ function findPrey(w, grid, o, tick, env) {
     if (c.k === 'monkey') kind = c.z < 0.3 ? 'monkey' : c.s === 'sleep' ? 'sleeping' : null;
     else if (c.k === 'turtle' && !c.young && (c.s === 'crawl' || c.s === 'dig' || c.s === 'back')) kind = 'turtle';
     if (!kind) continue;
-    const d = Math.hypot(c.x - o.x, c.y - o.y) * (c.k === 'monkey' ? 1.35 : 1);   // los monos son difíciles: prefiere otra cosa
+    const d = Math.hypot(c.x - o.x, c.y - o.y) * (1.3 - huntSkill(o, kind, ODDS[kind]));   // prefiere lo que mejor le sale (a los monos, al principio, les cuesta)
     if (d < bd) { bd = d; best = { c, kind }; }
   }
   if (w) for (const e of w.query('Species', 'Position', 'Health')) {
     const id = w.get(e, 'Species').id;
     if (!ECS_PREY.has(id) || w.has(e, 'Livestock') || w.has(e, 'Carcass') || w.get(e, 'Brain')?.inDen || hidden(w, e, tick)) continue;
     const p = w.get(e, 'Position'), d = Math.hypot(p.x - o.x, p.y - o.y);
-    if (d < bd * 0.9) { bd = d; best = { e, kind: id }; }                // prefiere la carne grande si está igual de cerca
+    const dd = d * (1.3 - huntSkill(o, id, ODDS[id]));
+    if (dd < bd * 0.9) { bd = dd; best = { e, kind: id }; }                // prefiere la carne grande si está igual de cerca
   }
   if (w && (o.vf ?? 1) < 0.45) for (const e of w.query('Carcass', 'Position')) {   // con hambre no le hace asco a la carroña
     if (w.get(e, 'Carcass').meat <= 4) continue;
@@ -176,7 +179,11 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
         (grid.jagKills ??= {})[p.kind] = (grid.jagKills[p.kind] ?? 0) + 1;
         o.z = 0; fed(o, p.kind === 'rabbit' ? 0.5 : 0.95); o.ate = p.kind;
         say(grid, 'jaguar', tick, 900, o.x, o.y - 1.2, `¡El yaguareté cazó ${NAME[p.kind]}!`, '#ffd890');
+        learnHunt(o, p.kind, true);
       } else {                                                           // se le escapó
+        learnHunt(o, p.kind, false);
+        if (p.c) attacked(p.c, o.x, o.y, tick, 'jaguar');
+        else { const b = w?.get(p.e, 'Brain'); if (b) remember(b, 'danger', Math.floor(o.x), Math.floor(o.y), tick, 0.8, 'jaguar'); }
         o.s = o.z > 0.3 ? 'down' : 'walk'; o.tx = o.x; o.ty = o.y + 0.3; o.tz = 0; o.t = 80;
       }
       return;

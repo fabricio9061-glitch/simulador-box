@@ -163,12 +163,12 @@ export function alertAnimals(w, tick, x, y, R, sx, sy, kind, id, e = null) {
 
 // ---- memoria ----
 const KEEP = { danger: 4, food: 5, water: 3 }, FADE = { danger: 3 * TICKS_PER_DAY, food: 4 * TICKS_PER_DAY, water: 10 * TICKS_PER_DAY };
-export const strength = (m, kind, t = now) => m.w * Math.exp(-(t - m.at) / FADE[kind]);
+export const strength = (m, kind, t = now) => m.w * Math.exp(-(t - m.at) / (FADE[kind] * Math.min(4, m.n ?? 1)));   // lo que le pasó varias veces en el mismo lugar no se le olvida
 // Anota un lugar (si ya tenía uno al lado, lo refresca y lo refuerza).
 export function remember(b, kind, x, y, at, w = 1, k = null) {
   const list = ((b.mem ??= {})[kind] ??= []), xi = Math.round(x), yi = Math.round(y);
   const old = list.find(m => Math.abs(m.x - xi) <= 3 && Math.abs(m.y - yi) <= 3);
-  if (old) { old.w = Math.round(Math.min(3, strength(old, kind, at) + w) * 100) / 100; old.at = at; old.x = xi; old.y = yi; if (k) old.k = k; return; }
+  if (old) { old.w = Math.round(Math.min(3, strength(old, kind, at) + w) * 100) / 100; old.at = at; old.x = xi; old.y = yi; if (k) old.k = k; if (w >= 0.3) old.n = Math.min(9, (old.n ?? 1) + 1); return; }
   list.push({ x: xi, y: yi, at, w: Math.round(w * 100) / 100, ...(k ? { k } : {}) });
   if (list.length > KEEP[kind]) { let wi = 0; list.forEach((m, i) => { if (strength(m, kind, at) < strength(list[wi], kind, at)) wi = i; }); list.splice(wi, 1); }
 }

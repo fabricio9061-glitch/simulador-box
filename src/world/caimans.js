@@ -17,6 +17,7 @@ import { hidden } from '../ai/senses.js';
 import { remember } from '../ai/mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { parSnap } from './pond-life.js';
+import { learnHunt, huntSkill } from '../ai/learning.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const ECS_PREY = new Set(['rabbit', 'deer', 'pig', 'boar', 'sheep', 'goat', 'mouse', 'fox', 'chicken']);
@@ -76,7 +77,7 @@ function findPrey(w, grid, o, L, env, tick) {
     else if (c.k === 'pfish' && c.L === L.id && (c.sz ?? 1) >= 0.6 && !c.hide) id = 'pfish';
     else if ((c.k === 'monkey' || c.k === 'anteater') && c.dk?.ph === 'sip' && !c.mom) id = c.k;   // tomando agua en la orilla
     if (!id) continue;
-    const d = Math.hypot(c.x - o.x, c.y - o.y) * (id === 'pfish' ? 2 : 1);   // los peces se le escapan: prefiere otra cosa
+    const d = Math.hypot(c.x - o.x, c.y - o.y) * (id === 'pfish' ? 1.6 : 1) * (1.3 - huntSkill(o, id, ODDS[id]));   // prefiere lo que mejor le sale (los peces se le escapan)
     if (d < bd) { bd = d; best = { c, id }; }
   }
   if (w) for (const e of w.query('Species', 'Position', 'Health')) {   // los que se agachan a tomar agua en su orilla
@@ -88,7 +89,7 @@ function findPrey(w, grid, o, L, env, tick) {
     const drinking = b?.job?.type === 'Drink';
     if (!drinking && d > 2.5) continue;                                  // los que pasan por la orilla, solo si están muy cerca
     if (hidden(w, e, tick) && !drinking) continue;
-    const dd = d * (drinking ? 0.6 : 1.2);                               // el que toma agua está distraído: es el mejor blanco
+    const dd = d * (drinking ? 0.6 : 1.2) * (1.3 - huntSkill(o, id, ODDS[id]));                               // el que toma agua está distraído: es el mejor blanco
     if (dd < bd) { bd = dd; best = { e, id }; }
   }
   return best;
@@ -152,7 +153,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
       o.prey = null;
       if (rng() < (ODDS[p.id] ?? 0.3) * ((o.vf ?? 1) < 0.25 ? 1.2 : 1)) {
         (grid.caimanKills ??= {})[p.id] = (grid.caimanKills[p.id] ?? 0) + 1;
-        o.ate = p.id; o.fedAt = tick; remember(o, 'food', o.x, o.y, tick, p.c ? 0.4 : 0.8);   // acá se come bien: vuelve a esperar
+        o.ate = p.id; o.fedAt = tick; learnHunt(o, p.id, true); remember(o, 'food', o.x, o.y, tick, p.c ? 0.4 : 0.8);   // acá se come bien: vuelve a esperar
         if (p.c) { die(p.c, 'yacaré'); fed(o, p.id === 'duck' ? 0.45 : p.id === 'frog' ? 0.15 : p.id === 'pfish' ? 0.2 : 0.5); o.s = 'eat'; o.t = p.id === 'frog' || p.id === 'pfish' ? 60 : 300; }
         else {
           const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'yacaré'; o.meal = p.e; o.s = 'eat'; o.t = 900; fed(o, 0.3);
@@ -160,7 +161,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
         }
         say(grid, 'caiman', tick, 1200, o.x, o.y - 0.8, `¡Un yacaré atrapó ${CAIMAN_ATE[p.id]}!`);
       } else {
-        warnVictim(w, p, o.x, o.y, tick, env.scare);
+        warnVictim(w, p, o.x, o.y, tick, env.scare); learnHunt(o, p.id, false);
         o.s = 'float'; o.t = 120;
         if (!wetIn(grid, L, o.x, o.y)) { const s = waterSpot(grid, L, o.x, o.y, 3, rng); if (s) { o.s = 'slide'; o.tx = s[0]; o.ty = s[1]; } }
       }

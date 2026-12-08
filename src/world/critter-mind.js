@@ -15,6 +15,7 @@
 //   vive cada especie: envejece con agingSystem y se muere de vieja) y familia (Family: madre, padre, generación y crías).
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
+import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
@@ -138,6 +139,7 @@ export function adopt(w, c, list, tick) {
   if (fresh && c.born != null) lifeLog.births.push(c.k);
   const seed = c.e * 7919 + (++seq);
   c.mi = ps ? inheritMi(ps[0].mi, ps[1].mi, seed) : randomMi(seed);
+  if (ps) teach(c, ps[0], tick);                                          // aprende de la madre sus miedos y lo que sabe cazar
   if (ps && ps[0].mem) for (const kind of ['water', 'food', 'danger'])   // nace sabiendo lo que sabe la madre (más borroso)
     for (const m of ps[0].mem[kind] ?? []) { const v = strength(m, kind, tick) * (kind === 'danger' ? 0.5 : 0.7); if (v > 0.1) remember(c, kind, m.x, m.y, tick, v, m.k); }
 }
@@ -193,7 +195,7 @@ export function notices(w, c, o, d, night) {
 // y antes todavía donde ya lo asustaron.
 export function fleeScale(c, tick) {
   const m = mindOfC(c);
-  return (0.7 + 0.6 * (1 - m.bold)) * (1 + Math.min(0.5, dangerAt(c, c.x, c.y, tick) * 0.25));
+  return (0.7 + 0.6 * (1 - m.bold)) * (1 + Math.min(0.5, dangerAt(c, c.x, c.y, tick) * 0.25)) * (1 + 0.6 * wariness(c, tick));   // y el que ya se salvó de uno, más
 }
 // Se asustó (o lo atacaron) por algo en (x, y): lo recuerda.
 export function scared(c, x, y, tick, k, w = 0.6) {
@@ -201,6 +203,13 @@ export function scared(c, x, y, tick, k, w = 0.6) {
   c.look = { x, y, until: tick + 90 };                                   // y lo mira mientras se pone a salvo
   if (c.mi) remember(c, 'danger', x, y, tick, w, k);
 }
+// Lo atacaron de verdad y se salvó: además de acordarse del lugar, aprende a tenerle miedo a ese animal.
+export function attacked(c, x, y, tick, k) {
+  scared(c, x, y, tick, k, 0.8);
+  learnFear(c, k, 0.3, tick);
+}
+// Vio cómo atacaban a uno de los suyos: aprende un poco (de lejos se aprende menos).
+export function witnessed(c, k, tick) { learnFear(c, k, 0.1, tick); }
 // Lo que le llama la atención (lo que vio u oyó cerca): lo mira un rato. El dibujo lo sigue con la cabeza (render/rig-kit.js).
 export function attend(c, x, y, tick, d = 45) {
   if (!c.look || c.look.until < tick + 10) c.look = { x, y, until: tick + d };

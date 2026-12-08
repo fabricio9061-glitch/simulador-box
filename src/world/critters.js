@@ -33,8 +33,9 @@ import { drinkStep, drinkText } from './drinking.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { bindCritters, sweepCritters } from './critter-store.js';
 import { pondTick, pondStep, pondDay, initPond, pondInfo, isPond, takePondFish, addPondFish, parSnap } from './pond-life.js';
-import { mindTick, release, notices, fleeScale, scared, hasMind, attend, dozing, sightC, die, mindOfC } from './critter-mind.js';
+import { mindTick, release, notices, fleeScale, scared, attacked, witnessed, hasMind, attend, dozing, sightC, die, mindOfC } from './critter-mind.js';
 import { alarms, alertAnimals, remember } from '../ai/mind.js';
+import { learnHunt, huntSkill } from '../ai/learning.js';
 const DRINK_NAME = { monkey: 'Mono', jaguar: 'Yaguareté', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
@@ -794,10 +795,10 @@ function owlStep(grid, rng, o, tick, env) {
       if (E != null && w?.has(E, 'Health')) {                          // un ratón o un conejo de verdad
         const id = w.get(E, 'Species').id, young = (w.get(E, 'Age')?.ticks ?? 1e9) < (SPECIES[id].adultDays ?? 5) * TICKS_PER_DAY;
         const odds = (id === 'mouse' ? 0.5 : young ? 0.4 : 0.22) + (w.get(E, 'Brain')?.asleep ? 0.2 : 0);
-        if (rng() < odds) { const h = w.get(E, 'Health'); h.hp = 0; h.cause = 'búho'; o.meal = E; o.fed = (o.fed ?? 0) + 1; fed(o, 0.5); feedYoung(grid, o, 0.45); o.big = true; o.s = 'eat'; o.t = 50 + Math.floor(rng() * 40); o.ate = id; }
-        else { o.s = 'eat'; o.t = 8; }
-      } else if (o.prey ? !o.prey.gone && (o.prey.k === 'bat' ? rng() < 0.45 : o.prey.k === 'frog' ? o.prey.s === 'sit' && rng() < (waterBeside(grid, o.prey.x, o.prey.y) ? 0.3 : 0.55) : true) : rng() < 0.35 * (env.owlFood ?? 1) * (o.floater ? 0.6 : 1)) { if (o.prey) { die(o.prey, 'búho'); o.ate = o.prey.k; if (o.prey.k === 'bat') { const cv = grid.caves?.[o.prey.cave]; if (cv) cv.bats = Math.max(0, (cv.bats ?? 1) - 1); } } else o.ate = 'mouse'; o.fed = (o.fed ?? 0) + 1; fed(o, 0.3); feedYoung(grid, o, 0.3); o.s = 'eat'; o.t = 30 + Math.floor(rng() * 40); }
-      else { o.s = 'eat'; o.t = 8; }                                    // se le escapó
+        if (rng() < odds) { const h = w.get(E, 'Health'); h.hp = 0; h.cause = 'búho'; o.meal = E; o.fed = (o.fed ?? 0) + 1; fed(o, 0.5); feedYoung(grid, o, 0.45); o.big = true; o.s = 'eat'; o.t = 50 + Math.floor(rng() * 40); o.ate = id; learnHunt(o, id, true); }
+        else { o.s = 'eat'; o.t = 8; learnHunt(o, id, false); const b = w.get(E, 'Brain'); if (b) remember(b, 'danger', Math.floor(o.x), Math.floor(o.y), tick, 0.8, 'owl'); }
+      } else if (o.prey ? !o.prey.gone && (o.prey.k === 'bat' ? rng() < 0.45 : o.prey.k === 'frog' ? o.prey.s === 'sit' && rng() < (waterBeside(grid, o.prey.x, o.prey.y) ? 0.3 : 0.55) : true) : rng() < 0.35 * (env.owlFood ?? 1) * (o.floater ? 0.6 : 1)) { if (o.prey) { die(o.prey, 'búho'); o.ate = o.prey.k; learnHunt(o, o.prey.k, true); if (o.prey.k === 'bat') { const cv = grid.caves?.[o.prey.cave]; if (cv) cv.bats = Math.max(0, (cv.bats ?? 1) - 1); } } else o.ate = 'mouse'; o.fed = (o.fed ?? 0) + 1; fed(o, 0.3); feedYoung(grid, o, 0.3); o.s = 'eat'; o.t = 30 + Math.floor(rng() * 40); }
+      else { o.s = 'eat'; o.t = 8; if (o.prey) { learnHunt(o, o.prey.k, false); if (!o.prey.gone) attacked(o.prey, o.x, o.y, tick, 'owl'); } }   // se le escapó (y aprende)
       o.prey = null; o.preyE = null;
       return;
     }
@@ -977,7 +978,7 @@ function reactions(w, grid, rng, list, tick, env) {
       if (onLand && t.o.kind === 'hunter' && t.d < 0.9 && env.night && rng() < (saw ? 0.3 : 0.55)) {   // ¡lo agarró un zorro! (más fácil si no lo vio)
         die(c, 'cazado'); burst(c.x, c.y, 'dust');
         const n = w.get(t.o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.25);
-        for (const o of list) if (o.k === 'duck' && !o.gone && o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 6) scared(o, c.x, c.y, tick, t.o.id, 0.8);   // los demás no se olvidan
+        for (const o of list) if (o.k === 'duck' && !o.gone && o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 6) { scared(o, c.x, c.y, tick, t.o.id, 0.8); witnessed(o, t.o.id, tick); }   // los demás no se olvidan (y aprenden)
         continue;
       }
       if (!saw) continue;
@@ -1017,6 +1018,7 @@ function reactions(w, grid, rng, list, tick, env) {
           say(grid, 'frogeaten', tick, 2400, f.x, f.y - 0.6, h.o.id === 'snake' ? '¡Una serpiente atrapó una rana!' : '¡Un zorro atrapó una rana!', '#ffd890');
           continue;
         }
+        if (saw || h.o.id === 'fox') attacked(f, h.o.x, h.o.y, tick, h.o.id);   // se salvó: le va a tener miedo
       }
     }
     const ft = closest(f.x, f.y, 1.5 * fleeScale(f, tick), () => true);
@@ -1068,7 +1070,7 @@ function hearAlarms(grid, rng, list, tick) {
 }
 // Se le escapó a un cazador (el águila que erró la picada, el tiburón): cada uno huye a su manera.
 function escaped(grid, rng, c, from, tick, fright = 0.6) {
-  scared(c, from.x, from.y, tick, from.k ?? null, fright);
+  if (from.k && fright >= 0.5) attacked(c, from.x, from.y, tick, from.k); else scared(c, from.x, from.y, tick, from.k ?? null, fright);   // si fue un ataque de verdad, aprende
   if (c.k === 'duck') { if (!c.young) flee(grid, rng, c, from, tick); }       // el patito se queda pegado a la madre
   else if (c.k === 'crab') { c.s = 'home'; c.v = 0.06; c.prey = null; }      // corre de costado a su cueva
   else if (c.k === 'monkey') monkeyScare(grid, rng, c, from);                // trepa al árbol más cercano
@@ -1458,7 +1460,7 @@ function eaglePrey(grid, env, e) {
   let best = null, bd = hungry ? 32 : 22;
   for (const p of out) {
     if (many[p.id] < (hungry ? Math.ceil(MIN[p.id] / 2) : MIN[p.id])) continue;   // con hambre no es tan exigente
-    const d = Math.hypot(p.x - e.x, p.y - e.y);
+    const d = Math.hypot(p.x - e.x, p.y - e.y) * (1.3 - huntSkill(e, p.id));   // prefiere lo que mejor le sale cazar
     if (d < bd) { bd = d; best = p; }
   }
   if (!best && hungry && w) for (const q of w.query('Carcass', 'Position')) {   // con hambre baja a la carroña (en invierno es lo que más come)
@@ -1520,7 +1522,8 @@ function eagleStep(grid, rng, o, tick, env) {
         else if (p.id === 'carrion') { o.meal = p.q; o.t += 80; }
         else { const h = w.get(p.q, 'Health'); h.hp = 0; h.cause = 'águila'; o.meal = p.q; }
         if (p.id !== 'carrion') say(grid, 'eagle', tick, 900, o.x, o.y - 1.2, `¡El águila cazó ${EAGLE_ATE[p.id]}!`, '#ffe0a0');
-      } else { o.s = 'climb'; if (p?.c) escaped(grid, rng, p.c, o, tick); }   // se le escapó
+      } else { o.s = 'climb'; if (p?.c) escaped(grid, rng, p.c, o, tick); else if (p?.q != null) { const b = w?.get(p.q, 'Brain'); if (b) remember(b, 'danger', Math.floor(o.tx), Math.floor(o.ty), tick, 0.8, 'eagle'); } }   // se le escapó
+      if (p && p.id !== 'carrion') learnHunt(o, p.id, o.s === 'eat');
       o.prey = null;
       return;
     }
