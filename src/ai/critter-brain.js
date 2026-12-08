@@ -1,0 +1,60 @@
+// Etapa 3: un solo cerebro. Cada criatura chica decide qué hacer con la misma forma de pensar que los animales grandes
+// (ai/utility.js): puntúa sus ganas según su cuerpo (hambre, sed, cansancio), su carácter (valiente, curioso, nervioso,
+// sociable, inquieto), lo que recuerda (dónde la asustaron, dónde comió) y la hora; le suma sus caprichos del momento
+// (las ganas que cambian solas, distintas en cada individuo), no larga a la mitad lo que está haciendo (inercia) y elige
+// la mayor. Cada especie dice qué puede hacer y cómo lo hace con su cuerpo (nadar, picotear, volar); la decisión es una sola.
+// Así dos patos con la misma hambre no hacen lo mismo: el curioso sale a explorar, el sociable se queda con los demás,
+// el nervioso se esconde donde una vez lo asustaron.
+import { applyWhims, dangerAt, bestMemory } from './mind.js';
+import { mindOfC } from '../world/critter-mind.js';
+
+const need = v => (1 - v) ** 2;                                          // 0 si está lleno, 1 si está vacío
+// Lo que puede querer una criatura, con su nombre para la ficha.
+export const WANTS = {
+  Eat: 'comer', Drink: 'tomar agua', Rest: 'descansar', Sleep: 'dormir', Hide: 'esconderse', Explore: 'explorar',
+  Social: 'estar con los suyos', Hunt: 'cazar', Graze: 'comer del fondo', Forage: 'buscar comida en la orilla',
+  Brood: 'empollar', Play: 'jugar', Groom: 'acicalarse', Call: 'cantar para las hembras',
+};
+const INERTIA = { Hunt: 0.35, Hide: 0.4, Brood: 0.6, Sleep: 0.4, Rest: 0.2, Eat: 0.25, Graze: 0.25, Forage: 0.25 };
+
+// c: la criatura. tick, rng: los del mundo. o: lo que su especie le ofrece y le permite.
+//   o.can: lista de lo que puede hacer (lo demás no se puntúa).
+//   o.food: hay comida a mano (0..1). o.prey: hay presa a la vista (0..1). o.fear: algo que da miedo a la vista (0..1).
+//   o.night: es su hora de dormir. o.alone: cuán lejos está de los suyos (0..1). o.extra: puntajes propios de la especie.
+export function decide(c, tick, rng, o) {
+  const m = mindOfC(c), hunger = c.vf ?? 1, energy = c.ve ?? 1, thirst = c.vw ?? 1;
+  const fearHere = c.mem ? Math.min(1.5, dangerAt(c, c.x, c.y, tick)) : 0;   // acá la asustaron: se siente inseguro
+  const fear = Math.max(o.fear ?? 0, fearHere * 0.4);
+  const S = {
+    Eat: hunger < 0.97 ? need(hunger) * 1.6 + 0.1 + (o.food ?? 0) * 0.25 : 0,
+    Drink: thirst < 0.6 ? need(thirst) * 1.8 + 0.2 : 0,
+    Rest: energy < 0.08 ? 2 : need(energy) * 0.9 + (o.night ? 0.3 : 0) + (1 - m.active) * 0.08,
+    Sleep: o.night ? 0.55 + need(energy) * 0.8 - m.nervous * 0.12 : 0,
+    Hide: fear > 0 ? fear * (0.5 + m.nervous * 0.9 - m.bold * 0.4) : 0,
+    Explore: 0.1 + m.curious * 0.22 + m.active * 0.12 - fearHere * 0.1,
+    Social: (o.alone ?? 0) * (0.15 + m.social * 0.5),
+    Hunt: (o.prey ?? 0) > 0 && hunger < (o.huntBelow ?? 0.75) ? need(hunger) * 1.6 + (o.prey ?? 0) * 0.2 + m.bold * 0.1 : 0,   // lleno no caza
+    Play: c.young ? 0.12 + m.active * 0.25 + m.curious * 0.1 : 0,
+    Groom: 0.06 + (1 - m.active) * 0.08,
+  };
+  // Lo mismo bajo otro nombre según la especie: pastar del fondo o buscar en la orilla también es comer.
+  for (const k of ['Graze', 'Forage']) if (o.can.includes(k)) S[k] = S.Eat * (o.share?.[k] ?? 1);
+  Object.assign(S, o.extra ?? {});
+  for (const k of Object.keys(S)) if (!o.can.includes(k) || !(S[k] > 0)) delete S[k];
+  if (c.cd) for (const [k, until] of Object.entries(c.cd)) if (tick < until) delete S[k];
+  applyWhims(S, c.e ?? 0, tick, rng);                                      // sus ganas del momento (cada uno las suyas)
+  if (c.want && S[c.want] > 0) S[c.want] += INERTIA[c.want] ?? 0.1;        // no larga a la mitad lo que estaba haciendo
+  let best = o.can[0], top = -1;
+  for (const [k, s] of Object.entries(S)) if (s > top) { top = s; best = k; }
+  c.want = best;
+  c.why = Object.entries(S).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, s]) => [k, Math.round(s * 100) / 100]);   // para la ficha
+  return best;
+}
+// Dónde recuerda que comió (para volver), o null.
+export const foodMemory = (c, tick, maxD = 12) => c.mem ? bestMemory(c, 'food', c.x, c.y, maxD, tick) : null;
+// Lo que quiere ahora, en palabras (la ficha).
+export function wantsText(c) {
+  if (!c.why?.length) return '';
+  const tot = c.why.reduce((t, [, s]) => t + Math.max(0, s), 0) || 1;
+  return c.why.map(([k, s]) => `${WANTS[k] ?? k} ${Math.round(Math.max(0, s) / tot * 100)}%`).join(' · ');
+}

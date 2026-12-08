@@ -15,6 +15,7 @@ import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { burst } from '../core/fx.js';
+import { decide } from '../ai/critter-brain.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 export const FISH_SP = [
@@ -113,30 +114,45 @@ export function pondStep(grid, rng, c, tick, env) {
     } else { c.prey = null; c.s = 'swim'; c.t = 60; }                    // se le escapó
     return;
   }
-  if (c.s === 'rest' && night) { if (rng() < 0.01) swim(grid, L, c, c.x + (rng() - 0.5) * 0.2, c.y + (rng() - 0.5) * 0.1, 0.01); return; }
-  if (night && rng() < 0.02) { c.s = 'rest'; return; }                   // de noche, quieto cerca del fondo
-  if (c.s === 'rest') c.s = 'swim';
-  const v = (big < 0.4 ? 0.02 : 0.014) * (cold ? 0.5 : 1);
-  if (!swim(grid, L, c, c.tx, c.ty, v) && --c.t > 0) return;
-  c.t = 80 + Math.floor(rng() * 160);
-  const hungry = (c.vf ?? 1) < (sp.pred ? 0.7 : 0.85);
-  if (hungry && P) {                                                       // ¿algo más chico para comer, que vea cerca?
-    let best = null, bd = sp.pred ? 3.5 : 1.6;
-    for (const o of P.tad) { if (big >= 0.45 && refuge(grid, o)) continue; const d = Math.hypot(o.x - c.x, o.y - c.y); if (d < bd) { bd = d; best = o; } }
-    for (const o of P.fish) {
-      if (o === c || len(o) * (sp.pred ? 1.6 : 2.5) > big || (big >= 0.45 && refuge(grid, o))) continue;   // solo los que le caben en la boca
-      const d = Math.hypot(o.x - c.x, o.y - c.y) * (sp.pred ? 0.9 : 1.2);
-      if (d < bd) { bd = d; best = o; }
+  if (c.s === 'rest' && --c.t > 0) { if (rng() < 0.01) swim(grid, L, c, c.x + (rng() - 0.5) * 0.2, c.y + (rng() - 0.5) * 0.1, 0.01); return; }   // quieto cerca del fondo
+  const v = (big < 0.4 ? 0.02 : 0.014) * (cold ? 0.5 : 1) * (c.want === 'Hide' ? 1.8 : 1);
+  if (c.s !== 'rest' && !swim(grid, L, c, c.tx, c.ty, v) && --c.t > 0) return;
+  c.s = 'swim'; c.t = 80 + Math.floor(rng() * 160);
+  // Qué ve: algo más chico para comer, un cazador que se acerca, los de su especie.
+  let prey = null, bd = sp.pred ? 3.5 : 1.6, threat = 0, kin = 0, kx = 0, ky = 0, kd = 9;
+  if (P) {
+    if ((c.vf ?? 1) < 0.95) {
+      for (const o of P.tad) { if (big >= 0.45 && refuge(grid, o)) continue; const d = Math.hypot(o.x - c.x, o.y - c.y); if (d < bd) { bd = d; prey = o; } }
+      for (const o of P.fish) {
+        if (o === c || len(o) * (sp.pred ? 1.6 : 2.5) > big || (big >= 0.45 && refuge(grid, o))) continue;   // solo los que le caben en la boca
+        const d = Math.hypot(o.x - c.x, o.y - c.y) * (sp.pred ? 0.9 : 1.2);
+        if (d < bd) { bd = d; prey = o; }
+      }
     }
-    if (best && (sp.pred || (c.vf ?? 1) < 0.6 || rng() < 0.25)) { c.s = 'chase'; c.prey = best; c.t = sp.pred ? 220 : 120; return; }
+    for (const o of P.fish) {
+      if (o === c) continue;
+      const d = Math.hypot(o.x - c.x, o.y - c.y);
+      if (len(o) > big * 1.6 && d < 2.5) threat = Math.max(threat, 1 - d / 2.5);   // uno grande que se lo puede comer
+      if (o.sp === c.sp && d < 4) { kin++; kx += o.x; ky += o.y; kd = Math.min(kd, d); }
+    }
   }
-  if (hungry && !sp.pred) {                                                // pica larvas y mosquitos del fondo, si quedan
-    const f = env.cs.food[L.id] ?? 0;
-    const bite = BITE * Math.max(0.3, c.sz ?? 1);                       // el alevín come poquito
-    if (f > bite) { env.cs.food[L.id] = f - bite; c.ate = null; c.s = 'eat'; c.t = 30 + Math.floor(rng() * 20); return; }
+  const food = env.cs.food[L.id] ?? 0, bite = BITE * Math.max(0.3, c.sz ?? 1);   // el alevín come poquito
+  const want = decide(c, tick, rng, {
+    can: sp.pred ? ['Hunt', 'Rest', 'Sleep', 'Explore'] : ['Graze', 'Hunt', 'Rest', 'Sleep', 'Hide', 'Social', 'Explore'],
+    night, food: food > bite ? 1 : 0, prey: prey ? 1 - bd / 4 : 0, fear: threat, huntBelow: sp.pred ? 0.7 : 0.6,
+    alone: sp.pred ? 0 : kin ? Math.min(1, kd / 3) : 0.8,                  // las mojarras andan en cardumen; la tararira, sola
+    extra: food > bite ? {} : { Graze: 0 },
+  });
+  if (want === 'Hunt' && prey) { c.s = 'chase'; c.prey = prey; c.t = sp.pred ? 220 : 120; return; }
+  if (want === 'Graze' && food > bite) { env.cs.food[L.id] = food - bite; c.ate = null; c.s = 'eat'; c.t = 30 + Math.floor(rng() * 20); return; }
+  if (want === 'Rest' || want === 'Sleep') { c.s = 'rest'; c.t = want === 'Sleep' ? 300 + Math.floor(rng() * 300) : 80 + Math.floor(rng() * 80); return; }
+  let p = null;
+  if (want === 'Hide') p = spot(grid, L, rng, c.x, c.y, 2, true);         // al agua más baja, entre las plantas
+  else if (want === 'Social' && kin) p = spot(grid, L, rng, kx / kin, ky / kin, 0.8, big < 0.4);   // con el cardumen
+  if (!p) {
+    p = spot(grid, L, rng, c.x, c.y, big < 0.4 ? 1.5 : 3, big < 0.4) ?? anyWet(grid, L, rng, big < 0.4);   // a ver qué hay (los alevines, en el agua baja)
+    if (p && big >= 0.45 && refuge(grid, { x: p[0], y: p[1] }) && L.maxRank > 1) p = spot(grid, L, rng, c.x, c.y, 3, false);   // los grandes, más afuera
   }
-  let p = spot(grid, L, rng, c.x, c.y, big < 0.4 ? 1.5 : 3, big < 0.4) ?? anyWet(grid, L, rng, big < 0.4);   // los alevines, en el agua baja
-  if (p && big >= 0.45 && refuge(grid, { x: p[0], y: p[1] }) && L.maxRank > 1) p = spot(grid, L, rng, c.x, c.y, 3, false);   // los grandes, más afuera
   if (p) { c.tx = p[0]; c.ty = p[1]; }
 }
 
@@ -151,13 +167,21 @@ function tadStep(grid, rng, c, tick, env, L, P, cold) {
   }
   if (c.s === 'flee') { if (swim(grid, L, c, c.tx, c.ty, 0.03) || --c.t <= 0) c.s = 'swim'; return; }
   if (c.s === 'graze') { if (--c.t <= 0) c.s = 'swim'; return; }
+  if (c.s === 'rest') { if (--c.t > 0) return; c.s = 'swim'; }
   if (!swim(grid, L, c, c.tx, c.ty, cold ? 0.005 : 0.01) && --c.t > 0) return;
   c.t = 40 + Math.floor(rng() * 80);
-  if ((c.vf ?? 1) < 0.85) {                                                // raspa la lama verde de las piedras y el fondo
-    const f = env.cs.food[L.id] ?? 0;
-    if (f > BITE * 0.4) { env.cs.food[L.id] = f - BITE * 0.4; c.s = 'graze'; c.t = 40 + Math.floor(rng() * 30); return; }
-  }
-  const p = spot(grid, L, rng, c.x, c.y, 1, true);                       // siempre en el agua baja de la orilla, todos cerca
+  let threat = 0, kin = 0, kx = 0, ky = 0, kd = 9;
+  for (const o of P?.fish ?? []) { const d = Math.hypot(o.x - c.x, o.y - c.y); if (len(o) > 0.3 && d < 1.6) threat = Math.max(threat, 1 - d / 1.6); }
+  for (const o of P?.tad ?? []) { if (o === c) continue; const d = Math.hypot(o.x - c.x, o.y - c.y); if (d < 3) { kin++; kx += o.x; ky += o.y; kd = Math.min(kd, d); } }
+  const food = env.cs.food[L.id] ?? 0;
+  const want = decide(c, tick, rng, {
+    can: ['Graze', 'Hide', 'Social', 'Rest', 'Explore'], night: env.hour < 5 || env.hour >= 21,
+    food: food > BITE * 0.4 ? 1 : 0, fear: refuge(grid, c) ? threat * 0.3 : threat, alone: kin ? Math.min(1, kd / 2) : 0.7,
+    extra: food > BITE * 0.4 ? {} : { Graze: 0 },
+  });
+  if (want === 'Graze') { env.cs.food[L.id] = food - BITE * 0.4; c.s = 'graze'; c.t = 40 + Math.floor(rng() * 30); return; }   // raspa la lama verde de las piedras y el fondo
+  if (want === 'Rest') { c.s = 'rest'; c.t = 60 + Math.floor(rng() * 80); return; }
+  const p = want === 'Hide' ? spot(grid, L, rng, c.x, c.y, 1.5, true) : want === 'Social' && kin ? spot(grid, L, rng, kx / kin, ky / kin, 0.5, true) : spot(grid, L, rng, c.x, c.y, 1, true);   // siempre en el agua baja de la orilla
   if (p) { c.tx = p[0]; c.ty = p[1]; }
 }
 // Ya tiene las cuatro patas y se le achicó la cola: sale a la orilla convertido en ranita.

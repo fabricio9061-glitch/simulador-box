@@ -25,6 +25,7 @@ import { drawFlowers, drawAnthills, drawBurrows, drawHivesFar, drawBugs } from '
 import { burrowSystem, burrowAt } from './world/burrows.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish } from './world/critters.js';
 import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js';
+import { wantsText } from './ai/critter-brain.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
 import { foodIn } from './ai/jobs/villager-jobs.js';
 import { lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lakes.js';
@@ -1097,6 +1098,7 @@ function thingCard(t) {
     const senses = `Ve ${Math.round(sightC(o, clock.isNight))} casillas ${S.hunter ? 'hacia adelante' : 'casi todo alrededor'}${clock.isNight && !S.noct ? ' (de noche ve menos)' : ''} y oye correr a ${Math.round(hearC(o))}.`;
     c.body = (c.body ?? '') + `<h3 class="sec">Cómo es</h3>${stat('Valentía', m.bold, '#e8a45a')}${stat('Curiosidad', m.curious, '#8fd45f')}${stat('Nervios', m.nervous, '#c08ae0')}${stat('Sociable', m.social, '#7ac0d0')}${stat('Inquietud', m.active, '#f2c94c')}
       ${o.age != null ? `<p>Edad ${Math.floor(o.age / TICKS_PER_DAY)} de ${Math.floor(o.agemax / TICKS_PER_DAY)} días · Generación ${o.gen ?? 0} · Crías ${o.fam?.[3] ?? 0}</p>` : ''}
+      ${o.why?.length ? `<p class="why">Lo que tiene ganas de hacer ahora: ${wantsText(o)}.</p>` : ''}
       <p class="why">${senses} ${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar.'}</p>
       <p class="why">En el mapa, cada marca tiene su cartel: hasta dónde ve, hasta dónde oye y los lugares que recuerda.</p>`;
     return c;
@@ -1344,7 +1346,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 134;
+export const VERSION = 135;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
