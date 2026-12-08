@@ -38,6 +38,7 @@ import { alarms, alertAnimals, remember } from '../ai/mind.js';
 import { learnHunt, huntSkill, fearOf } from '../ai/learning.js';
 import { bond } from '../ai/relations.js';
 import { bodyPause, freeze } from '../ai/body.js';
+import { critterSwim } from './flood.js';
 const DRINK_NAME = { monkey: 'Mono', jaguar: 'Yaguareté', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
@@ -193,6 +194,7 @@ export function critterSystem(w, grid, rng, tick) {
   if (cs.flocks.some(f => f.done)) cs.flocks = cs.flocks.filter(f => !f.done);
   for (const c of list) {
     if (c.gone) continue;
+    if (critterSwim(grid, c, tick)) continue;                           // le hundieron el suelo: nada hasta la orilla
     if (drinkStep(grid, rng, c, tick, env)) continue;                  // yendo a tomar agua (o tomando)
     if (bodyPause(c, tick)) continue;                                   // dudando, duro de miedo u olfateando: no avanza
     if (c.k === 'duck') duckStep(grid, rng, c, tick, env);
@@ -1608,6 +1610,8 @@ function beachedStep(grid, rng, o, tick) {
 }
 function sharkStep(grid, rng, o, tick, cs) {
   if (o.s === 'beached') return beachedStep(grid, rng, o, tick);
+  { const i = tileI(grid, o.x, o.y), k = i >= 0 ? grid.lakeId?.[i] ?? -1 : -1;   // le levantaron la tierra debajo (o quedó en agua dulce): varado
+    if (k < 0 || !grid.lakeWet[i] || !grid.lakes[k].sea) { o.s = 'beached'; o.out = 0; o.prey = null; floatText(o.x, o.y - 0.8, '¡Quedó varado!', '#d8e0ea'); return; } }
   const L = grid.lakes?.[o.L];
   if (!L?.sea) { o.gone = true; return; }
   if (o.s === 'hunt') {
