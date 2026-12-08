@@ -11,6 +11,7 @@
 // · Si el lago se seca, mueren los peces y los renacuajos; si se congela un lago bajito, muere una parte.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
+import { floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
@@ -21,7 +22,12 @@ const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 export const FISH_SP = [
   { name: 'Mojarra', len: 0.7, eats: 'larvas, mosquitos que caen al agua, huevos de peces y renacuajos', pred: false, fry: [6, 6] },
   { name: 'Tararira', len: 1.25, eats: 'mojarras, alevines y renacuajos: caza al acecho entre las plantas de la orilla', pred: true, fry: [2, 2] },
+  // los del mar (cerca de la costa): llegan siempre del mar abierto, el mar nunca se queda sin peces
+  { name: 'Sardina', len: 0.55, eats: 'plancton (bichitos diminutos del agua): anda en cardumen apretado', pred: false, fry: [0, 0], sea: true },
+  { name: 'Jurel', len: 0.95, eats: 'sardinas chicas y plancton: caza en grupo', pred: true, fry: [0, 0], sea: true },
+  { name: 'Lisa', len: 1.05, eats: 'algas y restos del fondo de la costa', pred: false, fry: [0, 0], sea: true },
 ];
+export const SEA_SP = [2, 2, 2, 4, 4, 3];                                       // de cada cardumen que llega: más sardinas, menos jureles
 const META = 5 * DAY;                                                    // días de renacuajo hasta salir rana
 export const TAD_LEGS = 3 * DAY;                                         // desde acá ya tiene patas
 const FOOD_TILE = [0.045, 0.05, 0.03, 0.01];                             // comida del fondo que da cada casilla por día (primavera..invierno)
@@ -40,12 +46,13 @@ function spot(grid, L, rng, x, y, r, shallow) {
   for (let k = 0; k < 14; k++) {
     const tx = x + (rng() - 0.5) * 2 * r, ty = y + (rng() - 0.5) * 2 * r, i = tileI(grid, tx, ty);
     if (i < 0 || !grid.lakeWet[i] || grid.lakeId[i] !== L.id) continue;
-    if (shallow && grid.lakeRank[i] > 2 && k < 10) continue;
+    if (shallow && rankOf(grid, L, i) > 2 && k < 10) continue;
     return [tx, ty];
   }
   return null;
 }
-function anyWet(grid, L, rng, shallow) {
+function anyWet(grid, L, rng, shallow, near) {
+  if (L.sea) return near ? spot(grid, L, rng, near.x, near.y, 4, shallow) : null;   // el mar es enorme: se quedan en su pedazo de costa
   for (let k = 0; k < 30; k++) {
     const i = L.tiles[Math.floor(rng() * L.tiles.length)];
     if (!grid.lakeWet[i] || (shallow && grid.lakeRank[i] > 2 && k < 20)) continue;
@@ -54,7 +61,7 @@ function anyWet(grid, L, rng, shallow) {
   return null;
 }
 // El agua más baja de la orilla, entre las plantas: ahí se esconden los renacuajos y los alevines (los grandes no entran).
-const refuge = (grid, o) => grid.lakeRank[tileI(grid, o.x, o.y)] <= 1 && (o.k === 'tadpole' || ((o.e ?? 0) + (grid.tickNow ?? 0) / 200 | 0) % 3 !== 0);   // el alevín no siempre llega a esconderse
+const refuge = (grid, o, L = grid.lakes[o.L]) => rankOf(grid, L, tileI(grid, o.x, o.y)) <= 1 && (o.k === 'tadpole' || ((o.e ?? 0) + (grid.tickNow ?? 0) / 200 | 0) % 3 !== 0);   // el alevín no siempre llega a esconderse
 // Nada hacia (tx, ty) sin salirse del agua. true si llegó (o si la orilla no lo deja seguir).
 function swim(grid, L, c, tx, ty, v) {
   const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
@@ -84,12 +91,28 @@ export function pondTick(grid, list, cs) {
 // ---- cada pez y cada renacuajo ----
 export function pondStep(grid, rng, c, tick, env) {
   const L = grid.lakes[c.L];
-  if (!L || L.sea) { die(c, 'sin agua'); return; }
-  if (!wetIn(grid, L, c.x, c.y)) {                                       // el agua bajó y quedó en el barro: busca el agua o se ahoga
-    const p = spot(grid, L, rng, c.x, c.y, 1.5, false);
-    if (p) { c.x = p[0]; c.y = p[1]; } else { c.stuck = (c.stuck ?? 0) + 1; if (c.stuck > 60) die(c, 'sequía'); }
+  if (!L) { die(c, 'sin agua'); return; }
+  if (c.s === 'jump') {                                                 // saltó fuera del agua: vuela en arco y cae donde cae
+    c.jp = (c.jp ?? 0) + 1 / 14; c.x += (c.jdx ?? 0) * 0.05; c.y += (c.jdy ?? 0) * 0.05; c.z = Math.sin(Math.min(1, c.jp) * Math.PI) * 0.7;
+    if (c.jp < 1) return;
+    c.z = 0; c.jp = 0; burst(c.x, c.y, 'splash');
+    c.s = wetIn(grid, L, c.x, c.y) ? 'swim' : 'flop'; c.t = 0;
+    if (c.s === 'flop') floatText(c.x, c.y - 0.6, '¡Cayó en la orilla!', '#d8e0ea');
     return;
   }
+  if (!wetIn(grid, L, c.x, c.y)) {                                       // en tierra (saltó a la orilla o el agua bajó): coletea hasta el agua o se ahoga
+    if (c.k === 'pfish') c.s = 'flop';
+    c.stuck = (c.stuck ?? 0) + 1;
+    if (c.stuck % 16 === 0) {                                           // un coletazo: salta un poquito, hacia el agua si la siente cerca
+      const p = spot(grid, L, rng, c.x, c.y, 1.2, false);
+      const a = p ? Math.atan2(p[1] - c.y, p[0] - c.x) : rng() * 6.28, d = 0.15 + rng() * 0.2;
+      c.x += Math.cos(a) * d; c.y += Math.sin(a) * d; c.face = Math.cos(a) >= 0 ? 1 : -1;
+    }
+    c.z = (c.stuck % 16) < 5 ? 0.12 : 0;
+    if (c.stuck > 360) die(c, L.level <= 0.5 ? 'sequía' : 'fuera del agua');
+    return;
+  }
+  if (c.s === 'flop') { c.s = 'swim'; c.z = 0; c.t = 0; burst(c.x, c.y, 'splash'); }   // ¡volvió al agua!
   c.stuck = 0;
   const P = env.pond?.get(L.id), cold = env.season === 3, night = env.hour < 5 || env.hour >= 21;
   if (c.k === 'tadpole') return tadStep(grid, rng, c, tick, env, L, P, cold);
@@ -136,7 +159,7 @@ export function pondStep(grid, rng, c, tick, env) {
       if (o.sp === c.sp && d < 4) { kin++; kx += o.x; ky += o.y; kd = Math.min(kd, d); }
     }
   }
-  const food = env.cs.food[L.id] ?? 0, bite = BITE * Math.max(0.3, c.sz ?? 1);   // el alevín come poquito
+  const food = L.sea ? 1 : env.cs.food[L.id] ?? 0, bite = BITE * Math.max(0.3, c.sz ?? 1);   // el alevín come poquito
   const want = decide(c, tick, rng, {
     can: sp.pred ? ['Hunt', 'Rest', 'Sleep', 'Explore'] : ['Graze', 'Hunt', 'Rest', 'Sleep', 'Hide', 'Social', 'Explore'],
     night, food: food > bite ? 1 : 0, prey: prey ? 1 - bd / 4 : 0, fear: threat, huntBelow: sp.pred ? 0.7 : 0.6,
@@ -144,14 +167,15 @@ export function pondStep(grid, rng, c, tick, env) {
     extra: food > bite ? {} : { Graze: 0 },
   });
   if (want === 'Hunt' && prey) { c.s = 'chase'; c.prey = prey; c.t = sp.pred ? 220 : 120; return; }
-  if (want === 'Graze' && food > bite) { env.cs.food[L.id] = food - bite; c.ate = null; c.s = 'eat'; c.t = 30 + Math.floor(rng() * 20); return; }
+  if (want === 'Graze' && food > bite) { if (!L.sea) env.cs.food[L.id] = food - bite; c.ate = null; c.s = 'eat'; c.t = 30 + Math.floor(rng() * 20); return; }
   if (want === 'Rest' || want === 'Sleep') { c.s = 'rest'; c.t = want === 'Sleep' ? 300 + Math.floor(rng() * 300) : 80 + Math.floor(rng() * 80); return; }
   let p = null;
   if (want === 'Hide') p = spot(grid, L, rng, c.x, c.y, 2, true);         // al agua más baja, entre las plantas
   else if (want === 'Social' && kin) p = spot(grid, L, rng, kx / kin, ky / kin, 0.8, big < 0.4);   // con el cardumen
   if (!p) {
-    p = spot(grid, L, rng, c.x, c.y, big < 0.4 ? 1.5 : 3, big < 0.4) ?? anyWet(grid, L, rng, big < 0.4);   // a ver qué hay (los alevines, en el agua baja)
-    if (p && big >= 0.45 && refuge(grid, { x: p[0], y: p[1] }) && L.maxRank > 1) p = spot(grid, L, rng, c.x, c.y, 3, false);   // los grandes, más afuera
+    p = spot(grid, L, rng, c.x, c.y, big < 0.4 ? 1.5 : 3, big < 0.4) ?? anyWet(grid, L, rng, big < 0.4, c);
+    if (p && L.sea && seaDist(grid, L)[tileI(grid, p[0], p[1])] > 5) p = spot(grid, L, rng, c.x, c.y, 2, true);   // en el mar no se van de la costa   // a ver qué hay (los alevines, en el agua baja)
+    if (p && big >= 0.45 && refuge(grid, { x: p[0], y: p[1] }, L) && (L.sea || L.maxRank > 1)) p = spot(grid, L, rng, c.x, c.y, 3, false);   // los grandes, más afuera
   }
   if (p) { c.tx = p[0]; c.ty = p[1]; }
 }
@@ -210,7 +234,7 @@ export function pondDay(grid, rng, list, tick, env, cs) {
   const by = new Map();
   for (const c of list) if (!c.gone && (c.k === 'pfish' || c.k === 'tadpole')) { let l = by.get(c.L); if (!l) by.set(c.L, l = []); l.push(c); }
   for (const L of grid.lakes ?? []) {
-    if (L.sea) continue;
+    if (L.sea) { news = seaDay(grid, rng, list, tick, cs, L, by.get(L.id) ?? []) ?? news; continue; }
     const here = by.get(L.id) ?? [], wet = Math.max(0, Math.round(L.size * Math.min(1, L.level / 100 + 0.1)));
     if (L.level <= 0.5) {                                                // se secó: no sobrevive nadie del agua
       const nf = here.filter(c => c.k === 'pfish').length;
@@ -281,6 +305,52 @@ export function pondDay(grid, rng, list, tick, env, cs) {
 const snap = o => o?.mi ? { e: o.e, mi: o.mi, gen: o.gen ?? 0 } : null;
 export const parSnap = snap;
 
+// El mar: los peces de la costa son individuos (con su vida, su carácter y su memoria), pero el mar abierto siempre trae
+// más: cada día llegan cardúmenes nuevos hasta llenar lo que la costa puede alimentar (menos si se pescó mucho: seaFish).
+const coastCache = new WeakMap(), distCache = new WeakMap();
+// Cuántas casillas de agua hay hasta la tierra (en el mar; 255 si está lejos de la costa).
+export function seaDist(grid, L) {
+  let d = distCache.get(L);
+  if (d) return d;
+  d = new Uint8Array(grid.w * grid.h).fill(255);
+  let q = [];
+  for (const i of L.tiles) {
+    const x = i % grid.w, y = (i / grid.w) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const j = (y + dy) * grid.w + x + dx; if (grid.inside(x + dx, y + dy) && grid.lakeId[j] !== L.id) { d[i] = 1; q.push(i); break; } }
+  }
+  for (let r = 2; r <= 8 && q.length; r++) {
+    const nq = [];
+    for (const i of q) { const x = i % grid.w, y = (i / grid.w) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const j = (y + dy) * grid.w + x + dx; if (grid.inside(x + dx, y + dy) && grid.lakeId[j] === L.id && d[j] === 255) { d[j] = r; nq.push(j); } } }
+    q = nq;
+  }
+  distCache.set(L, d);
+  return d;
+}
+const rankOf = (grid, L, i) => L.sea ? seaDist(grid, L)[i] : grid.lakeRank[i];
+function seaCoast(grid, L) {
+  let c = coastCache.get(L);
+  if (!c) { const d = seaDist(grid, L); c = L.tiles.filter(i => grid.lakeWet[i] && d[i] >= 2 && d[i] <= 4); coastCache.set(L, c); }
+  return c;
+}
+export const seaTarget = (grid, L) => Math.round(Math.min(90, seaCoast(grid, L).length * 0.05) * (grid.critterState?.seaFish ?? 0.85));
+function seaDay(grid, rng, list, tick, cs, L, here, max = 18) {
+  const coast = seaCoast(grid, L), fish = here.filter(c => c.k === 'pfish');
+  if (!coast.length) return null;
+  let miss = seaTarget(grid, L) - fish.length, n = 0;
+  while (miss > 0 && n < max) {                                         // un cardumen: de 3 a 6 de la misma especie, juntos
+    const i = coast[Math.floor(rng() * coast.length)], sp = SEA_SP[Math.floor(rng() * SEA_SP.length)], k = Math.min(miss, 3 + Math.floor(rng() * 4));
+    const x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.5;
+    for (let j = 0; j < k; j++) {
+      const p = spot(grid, L, rng, x, y, 0.8, false) ?? [x, y];
+      list.push(newPondFish(L, p[0], p[1], sp, rng() < 0.5 ? 'M' : 'F', rng, { sz: 0.75 + rng() * 0.25, born: tick - Math.floor(rng() * YEAR) }));
+    }
+    miss -= k; n += k;
+  }
+  return null;
+}
+export function initSea(grid, rng, list, cs) {
+  for (const L of grid.lakes ?? []) if (L.sea) seaDay(grid, rng, list, grid.tickNow ?? 0, cs, L, [], 200);
+}
 // Mundo nuevo (o partida vieja): los peces que ya tenía cada lago, de edades distintas.
 export function initPond(grid, rng, list, cs) {
   for (const L of grid.lakes ?? []) {
@@ -298,7 +368,7 @@ export function initPond(grid, rng, list, cs) {
 }
 // Pescar en un lago (aldeanos, águilas): se lleva a uno de los peces de verdad, el más cercano y grande.
 export function takePondFish(grid, L, x, y, cause, n = 1) {
-  const fish = (grid.critters ?? []).filter(c => c.k === 'pfish' && !c.gone && c.L === L.id && (c.sz ?? 1) >= 0.5);
+  const fish = (grid.critters ?? []).filter(c => c.k === 'pfish' && !c.gone && c.L === L.id && (c.sz ?? 1) >= 0.5 && (!L.sea || Math.hypot(c.x - x, c.y - y) < 6));   // en el mar: de los que andan cerca
   fish.sort((a, b) => Math.hypot(a.x - x, a.y - y) - (b.sz ?? 1) * 3 - (Math.hypot(b.x - x, b.y - y) - (a.sz ?? 1) * 3));
   let k = 0;
   for (const c of fish) { if (k >= n) break; die(c, cause); k++; }
@@ -324,7 +394,13 @@ export function pondInfo(grid, c) {
     const doing = c.s === 'graze' ? 'raspando la lama verde del fondo con su boquita' : c.s === 'flee' ? '¡escapando de un pez que lo persigue!' : 'nadando en el agua baja de la orilla, con los demás';
     return `<strong>Renacuajo</strong>${lake} · ${doing} · ${legs ? 'Ya le salieron las patas: en unos días sale a la orilla convertido en ranita.' : 'Salió de un huevo de rana; en unos días le saldrán las patas.'} Se lo comen los peces y los patos: de cada puesta llegan a rana unos pocos`;
   }
-  const sp = FISH_SP[c.sp ?? 0], name = (c.sz ?? 1) < 0.5 ? `Alevín de ${sp.name.toLowerCase()}` : sp.name;
+  const sp = FISH_SP[c.sp ?? 0];
+  if (sp.sea) {
+    const ATE2 = { alevín: 'una sardina', mojarra: 'una sardina' };
+    const doing = c.s === 'eat' ? (c.ate ? `tragándose ${ATE2[c.ate] ?? 'algo'}` : 'comiendo plancton') : c.s === 'chase' ? '¡persiguiendo una sardina!' : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto, descansando' : 'nadando con su cardumen';
+    return `<strong>${sp.name} (pez de mar)</strong>cerca de la costa · ${doing} · Come ${sp.eats}. Se los comen los tiburones, los jureles y las águilas, y los pescan los aldeanos. El mar abierto siempre trae cardúmenes nuevos: si se pesca mucho, por un tiempo llegan menos`;
+  }
+  const name = (c.sz ?? 1) < 0.5 ? `Alevín de ${sp.name.toLowerCase()}` : sp.name;
   const ATE = { tadpole: 'un renacuajo', alevín: 'un alevín', mojarra: 'una mojarra' };
   const doing = c.s === 'eat' ? (c.ate ? `tragándose ${ATE[c.ate] ?? 'algo'}` : 'picando larvas y mosquitos del fondo') : c.s === 'chase' ? `¡persiguiendo ${c.prey?.k === 'tadpole' ? 'un renacuajo' : 'un pez más chico'}!` : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto cerca del fondo: de noche descansa' : (c.sz ?? 1) < 0.5 ? 'nadando en el agua baja, donde los grandes no llegan' : 'nadando despacio';
   return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}. ${sp.pred ? 'Es la que mantiene a raya a las mojarras.' : 'Si hay demasiados peces, la comida del fondo no alcanza y pasan hambre.'} En primavera las hembras ponen huevos en la orilla`;

@@ -41,7 +41,7 @@ export const SENSES = {
 };
 const DEF = { sight: 5, hear: 1, fov: 2.4 };
 export const sensesOf = c => SENSES[c.k] ?? DEF;
-export const hasMind = c => !!c && c.k !== 'ring' && c.k !== 'fish' && c.k !== 'stranded';
+export const hasMind = c => !!c && c.k !== 'ring' && c.k !== 'fish' && !(c.k === 'stranded' && c.dead);   // el que saltó es un pez de verdad (src); el varado vivo también piensa
 // Durmiendo (o escondido): solo oye, y de cerca.
 const SLEEP = { bee: ['in'], duck: ['sleep', 'rest'], owl: ['roost'], crab: ['hole', 'hib'], frog: ['under', 'hib'], monkey: ['sleep'], jaguar: ['sleep'], caiman: ['hib'], swallow: ['roost'], bat: ['in'], pfish: ['rest'] };
 export const dozing = c => SLEEP[c.k]?.includes(c.s) ?? false;

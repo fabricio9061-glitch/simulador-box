@@ -45,6 +45,7 @@ export function takeFish(grid, i, k) {
   const L = lakeAt(grid, i);
   if (L && !L.sea) return takePondFish(grid, L, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, 'pescado', Math.min(k, Math.floor(L.fish ?? 0)));   // uno de los peces de verdad del lago
   const n = Math.min(k, grid.fish[i]); grid.fish[i] -= n;
+  if (n && L?.sea) takePondFish(grid, L, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, 'pescado', 1);   // si había uno de verdad cerca, es ese
   if (n && grid.critterState && (FISH_MAX[grid.map.bio[i]] ?? 0) > 0) grid.critterState.seaFish = Math.max(0, seaFish(grid) - n * 0.0008);
   return n;
 }

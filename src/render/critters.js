@@ -188,7 +188,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       if (c.s === 'roost' && c.young && c.inNest) { putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face); continue; }   // el pichón pide comida
       if (c.s !== 'roost') shadow(ctx, x, gy, 4 * S, 1.2 * S, 0.14);
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face);
-    } else if (c.k === 'shark') drawShark(ctx, c, x, y, S, timeMs);
+    } else if (c.k === 'shark') { if (c.s === 'beached' && !c.fresh) drawStranded(ctx, c, x, gy, S, timeMs); else drawShark(ctx, c, x, y, S, timeMs); }   // varado: el mismo tiburón, fuera del agua
     else if (c.k === 'stranded') drawStranded(ctx, c, x, gy, S, timeMs);
     else if (c.k === 'anteater') {
       if (!c.young) shadow(ctx, x, gy, 8 * S, 1.8 * S, 0.22);
@@ -267,8 +267,7 @@ function schoolAt(grid, tx, ty, timeMs) {
   const h = hash(tx, ty, 61);
   let n = 0;
   const sf = grid.critterState?.seaFish ?? 0.85;                          // en el mar: tantos cardúmenes como peces queden
-  if (L.sea) n = (bio[i] === B.shallow ? h < 0.07 * sf : bio[i] === B.ocean && h < 0.03 * sf) ? 2 + Math.floor(hash(tx, ty, 62) * (1 + 2 * sf)) : 0;
-  else n = 0;                                                            // en los lagos, cada pez es uno de verdad (drawSpawn)
+  n = 0;                                                                 // en los lagos y en el mar, cada pez es uno de verdad (drawSpawn)
   const out = [];
   for (let k = 0; k < n; k++) {
     const h2 = hash(tx + k * 7, ty, 63), dir = h2 < 0.5 ? 1 : -1, sp = (0.00022 + h2 * 0.00018) * dir;
@@ -290,6 +289,9 @@ export function swimFishNear(grid, wx, wy, r, timeMs) {
   return best && { ...best, d: bd };
 }
 
+// Largo y colores de cada especie de pez (mojarra, tararira, sardina, jurel, lisa): cuerpo y lomo.
+const FISH_LEN = [0.7, 1.25, 0.55, 0.95, 1.05];
+const FISH_COL = [['176,206,182', '34,62,66'], ['128,140,84', '36,44,22'], ['190,214,228', '40,70,110'], ['150,190,200', '30,80,96'], ['170,178,180', '60,70,78']].map(([b, k]) => [b, 0, 0, k]);
 function drawSchools(ctx, grid, cam, t, vw, vh, timeMs, dark, pick = null) {
   if (!grid.lakes || !grid.lakeWet) return;
   const W = grid.w, u = t / 16;
@@ -345,7 +347,7 @@ function drawFrog(ctx, c, grid, cam, x, gy, y, S, t, timeMs) {
 
 // Tiburón o pez fuera del agua: vivo, coletea y salta; muerto, queda quieto panza arriba. En agua dulce, medio hundido.
 function drawStranded(ctx, c, x, gy, S, timeMs) {
-  const shark = c.what === 'shark', img = sprite2(shark ? 'shark-out' : 'fish-out', shark ? SHARK2.a : FISH2.lake, c.face ?? 1, inkOf(c));
+  const shark = c.what === 'shark' || c.k === 'shark', img = sprite2(shark ? 'shark-out' : 'fish-out', shark ? SHARK2.a : FISH2.lake, c.face ?? 1, inkOf(c));
   const w = img.width * S, h = img.height * S;
   if (!c.fresh) shadow(ctx, x, gy, w * 0.42, 1.6 * S, 0.22);
   const k = Math.floor(timeMs / (shark ? 260 : 180) + c.ph * 3) % 4, hop = !c.dead && k === 1 ? (shark ? 2 : 3) * S : 0;
@@ -530,9 +532,10 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
     if (c.rx == null || Math.abs(c.rx - c.x) > 2 || Math.abs(c.ry - c.y) > 2) { c.rx = c.x; c.ry = c.y; }
     else { c.rx += (c.x - c.rx) * kk; c.ry += (c.y - c.ry) * kk; }
     if (c.hide > 0) continue;                                             // está en el aire (saltó)
-    const x0 = snap(cam.x + c.rx * t), y0 = snap(cam.y + c.ry * t);
+    const out = c.k === 'pfish' && (c.s === 'jump' || c.s === 'flop');    // fuera del agua: se ve entero, en el aire o coleteando en la orilla
+    const x0 = snap(cam.x + c.rx * t), gy0 = snap(cam.y + c.ry * t), y0 = out ? snap(gy0 - (c.z ?? 0) * t) : gy0;
     if (!inView(x0, y0)) continue;
-    const f = (c.hx ?? c.face ?? 1) >= 0 ? 1 : -1, picked = PICKED === c;
+    const f = (out ? c.face ?? c.hx ?? 1 : c.hx ?? c.face ?? 1) >= 0 ? 1 : -1, picked = PICKED === c;
     const px = (dx, dy, w, col) => { ctx.fillStyle = col; ctx.fillRect(f > 0 ? x0 + dx * P : x0 - (dx + w) * P, y0 + dy * P, w * P, P); };
     if (c.k === 'tadpole') {
       const legs = (c.age ?? 0) >= TAD_LEGS, wag = Math.floor(timeMs / (c.s === 'flee' ? 50 : 120) + (c.ph ?? 0) * 3) % 2;
@@ -545,16 +548,20 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
       continue;
     }
     const sp = c.sp ?? 0, L = grid.lakes?.[c.L], i = Math.floor(c.ry) * grid.w + Math.floor(c.rx), rank = grid.lakeRank?.[i] ?? 2;
-    const deep = rank <= 1 ? 1.25 : rank === 2 ? 1 : rank === 3 ? 0.8 : 0.62, a = 0.36 * deep;
-    const len = Math.max(4, Math.round(3 + 8 * (sp ? 1.25 : 0.7) * (c.sz ?? 1))), tall = len >= 10 ? 3 : 2;
-    const body = sp ? `rgba(128,140,84,${Math.min(1, a * 1.9)})` : `rgba(176,206,182,${Math.min(1, a * 1.8)})`, back = sp ? `rgba(36,44,22,${Math.min(1, a * 1.9)})` : `rgba(34,62,66,${Math.min(1, a * 1.7)})`;
+    const deep = rank <= 1 ? 1.25 : rank === 2 ? 1 : rank === 3 ? 0.8 : 0.62, a = out ? 0.6 : 0.36 * deep;
+    const len = Math.max(4, Math.round(3 + 8 * (FISH_LEN[sp] ?? 0.7) * (c.sz ?? 1))), tall = len >= 10 ? 3 : 2;
+    const [br, bg, bb, bk] = FISH_COL[sp] ?? FISH_COL[0];
+    const body = `rgba(${br},${Math.min(1, a * 1.9)})`, back = `rgba(${bk},${Math.min(1, a * 1.9)})`;
     const fast = c.s === 'chase' || c.s === 'flee', wag = Math.sin(timeMs / (fast ? 60 : 150) + (c.ph ?? 0) * 30) > 0 ? 1 : 0, h = Math.floor(len / 2);
     if (picked) { px(-h - 3, -2, len + 5, PICK); for (let r = -1; r <= tall; r++) px(-h - 3, r, len + 5, PICK); px(-h - 3, tall + 1, len + 5, PICK); }
-    px(-h, tall + 1, len, `rgba(6,20,34,${a * 0.8})`);                       // su sombra en el fondo
+    if (out) { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(x0 - h * P, gy0 + (tall + 1) * P, len * P, P); }   // la sombra en el suelo (o en el agua)
+    else px(-h, tall + 1, len, `rgba(6,20,34,${a * 0.8})`);                  // su sombra en el fondo
     px(-h + 1, 0, len - 2, back);                                            // el lomo oscuro
     for (let r = 1; r < tall; r++) px(-h, r, len, body);
     px(-h + 1, tall, len - 3, body);
-    if (sp) { px(-h + 2, 1, 1, back); px(-h + 5, 2, 1, back); if (len > 11) px(-h + 8, 1, 1, back); }   // la tararira, manchada
+    if (sp === 1) { px(-h + 2, 1, 1, back); px(-h + 5, 2, 1, back); if (len > 11) px(-h + 8, 1, 1, back); }   // la tararira, manchada
+    if (sp === 3) px(-h + 1, 1, len - 3, `rgba(232,200,90,${Math.min(1, a * 1.6)})`);   // el jurel: la raya amarilla
+    if (sp === 2 && Math.sin(timeMs / 500 + (c.ph ?? 0) * 40) > 0.9) px(-h + 1, 1, len - 2, 'rgba(235,245,255,0.55)');   // la sardina: destello plateado
     px(-h - 2, wag, 2, body); px(-h - 2, tall - wag, 1, body);              // la cola se mueve
     px(h - 2, 1, 1, `rgba(10,14,10,${Math.min(1, a * 2.4)})`);              // el ojo
     if (L && Math.sin(timeMs / 900 + (c.ph ?? 0) * 50) > 0.97) px(-1, 1, 2, 'rgba(230,245,255,0.6)');   // destello
