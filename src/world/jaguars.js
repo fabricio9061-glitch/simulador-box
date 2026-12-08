@@ -15,9 +15,9 @@ import { treeAt } from './trees.js';
 import { hidden } from '../ai/senses.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
-const ODDS = { monkey: 0.3, sleeping: 0.2, turtle: 0.6, deer: 0.3, boar: 0.25, rabbit: 0.5 };
-const NAME = { monkey: 'un mono', sleeping: 'un mono dormido en un árbol', turtle: 'una tortuga marina en la playa', deer: 'un ciervo', boar: 'un jabalí', rabbit: 'un conejo', carrion: 'carroña' };
-const ECS_PREY = new Set(['deer', 'boar', 'rabbit']);
+const ODDS = { monkey: 0.3, sleeping: 0.2, turtle: 0.6, deer: 0.3, boar: 0.25, pig: 0.4, rabbit: 0.5 };
+const NAME = { monkey: 'un mono', sleeping: 'un mono dormido en un árbol', turtle: 'una tortuga marina en la playa', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', rabbit: 'un conejo', carrion: 'carroña' };
+const ECS_PREY = new Set(['deer', 'boar', 'rabbit', 'pig']);
 
 function move3(c, tx, ty, tz, v) {
   const dx = tx - c.x, dy = ty - c.y, dz = tz - c.z, d = Math.hypot(dx, dy, dz);
@@ -181,6 +181,6 @@ export function initJaguars(grid, rng, list, tick, env, cs) {
 export function jaguarInfo(grid, c) {
   if (c.young) return `<strong>Cachorro de yaguareté</strong>${c.mom ? 'siguiendo a su madre' : 'solo'} · Aprende a cazar mirando a su madre; a la primavera siguiente se va a buscar su propia zona`;
   const doing = { rest: 'descansando estirado en una rama', climb: 'trepando a un árbol', down: 'bajando del árbol', walk: 'recorriendo su zona, en silencio', stalk: '¡acechando una presa, agachado!', pounce: '¡saltando sobre la presa!', eat: 'comiendo lo que cazó' }[c.s] ?? 'en el bosque';
-  const ATE = { monkey: 'un mono', sleeping: 'un mono', turtle: 'una tortuga', deer: 'un ciervo', boar: 'un jabalí', rabbit: 'un conejo', carrion: 'los restos de un animal muerto' };
+  const ATE = { monkey: 'un mono', sleeping: 'un mono', turtle: 'una tortuga', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', rabbit: 'un conejo', carrion: 'los restos de un animal muerto' };
   return `<strong>Yaguareté</strong>${c.s === 'eat' && c.ate ? `comiéndose ${ATE[c.ate]}` : doing} · El gran felino del bosque: vive solo y caza al atardecer y de noche. Come monos (trepa a buscarlos dormidos), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja lo aprovechan los buitres`;
 }

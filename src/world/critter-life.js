@@ -160,12 +160,18 @@ function frogDay(grid, rng, list, tick, env, cs) {
       if (moms.length && adults.some(f => f.sex === 'M')) {
         cs.bred['f' + L.id] = true;
         cs.tad[L.id] = (cs.tad[L.id] ?? 0) + moms.reduce(n => n + 25 + Math.floor(rng() * 30), 0);
+        const spots = ((cs.spawn ??= {})[L.id] = []), ring = ringOf(grid, L).tiles;   // dónde quedó cada puesta: se ve en el agua
+        for (const m of moms) {
+          let at = waterBeside(grid, m.x, m.y);
+          for (let k = 0; !at && k < 6 && ring.length; k++) { const [x, y] = pointIn(grid, ring[Math.floor(rng() * ring.length)], rng); at = waterBeside(grid, x, y); }
+          if (at) spots.push({ x: at[0] + (rng() - 0.5) * 0.4, y: at[1] + (rng() - 0.5) * 0.3, at: tick });
+        }
         news ??= `Las ranas del ${L.name} pusieron sus huevos en el agua: pronto habrá renacuajos`;
       }
     }
     let tad = cs.tad[L.id] ?? 0;
     if (tad <= 0) continue;
-    if (!frogLake(L)) { cs.tad[L.id] = 0; continue; }                   // se secó la laguna: no sobrevive ninguno
+    if (!frogLake(L)) { cs.tad[L.id] = 0; if (cs.spawn) delete cs.spawn[L.id]; continue; }                   // se secó la laguna: no sobrevive ninguno
     tad = Math.floor(tad * (0.95 - Math.min(0.1, (L.fish ?? 0) / 150)) - (ducks.get(L.id) ?? 0) * 0.15);   // peces y patos
     if (season === 1 && sd >= 2 && tad > 0) {                           // metamorfosis: salen del agua
       const here = frogs.filter(f => !f.gone).length, room = frogRoom(grid, L) - here;
@@ -188,6 +194,7 @@ function frogDay(grid, rng, list, tick, env, cs) {
       tad = 0;
     }
     cs.tad[L.id] = Math.max(0, tad);
+    if (tad <= 0 && cs.spawn) delete cs.spawn[L.id];                    // ya no quedan renacuajos
   }
   return news;
 }
@@ -388,7 +395,7 @@ export function packCritters(grid) {
     packDrink(c, o);
     return o;
   });
-  const keepCs = ['year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'troops', 'troopNext', 'jaguarInit'];
+  const keepCs = ['year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit'];
   return { v: 1, list, cs: { ...Object.fromEntries(keepCs.map(k => [k, cs[k]])), south, swSouth } };
 }
 export function unpackCritters(grid, data) {

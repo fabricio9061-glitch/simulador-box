@@ -84,10 +84,10 @@ function kit(R, P, K, pivot) {
 }
 
 // Dónde empieza la cabeza de cada uno (la columna que no baja al inclinarla).
-const PIVOT = { cow: 23, sheep: 22, chicken: 18, wolf: 21, fox: 21, rabbit: 18, mouse: 20, snake: 23, deer: 19, goat: 20, boar: 21, bear: 22 };
+const PIVOT = { cow: 23, sheep: 22, chicken: 18, wolf: 21, fox: 21, rabbit: 18, mouse: 20, snake: 23, deer: 19, goat: 20, boar: 21, pig: 21, bear: 22 };
 // Cabeza gacha para pastar, tomar agua, hozar o comer del suelo: [corrida adelante, corrida abajo, inclinación].
 export const HEAD_DOWN = { cow: [1, 6, 0.35], sheep: [1, 8, 0.3], chicken: [2, 10, 0.4], wolf: [1, 8, 0.3], fox: [1, 8, 0.3], rabbit: [1, 5, 0.3],
-  mouse: [1, 3, 0.2], snake: [0, 0, 0], deer: [1, 8, 0.3], goat: [1, 5, 0.45], boar: [1, 6, 0.3], bear: [1, 6, 0.3] };
+  mouse: [1, 3, 0.2], snake: [0, 0, 0], deer: [1, 8, 0.3], goat: [1, 5, 0.45], boar: [1, 6, 0.3], pig: [1, 6, 0.3], bear: [1, 6, 0.3] };
 const PI = Math.PI;
 
 const ART = {
@@ -273,6 +273,23 @@ const ART = {
     eye(H, P, 24, hy + 2, K.closed, K.dead);
     if (K.low) { D.R(6, 20, 4, 2, P.K); D.R(18, 20, 4, 2, P.K); }
   },
+  pig(D, P, K) {                                                          // el jabalí domesticado: rosado, sin cerdas, cola enrulada y jeta chata
+    const { B, H, E } = D, y = K.low ? 4 : 0;
+    if (K.tail) D.chain(3, 9 + y, [[1.2, PI, 1], [1.2, -PI / 2, 1], [1.2, 0, 1]], P.T);   // cola en tirabuzón
+    else { B(2, 10 + y, 2, 1, P.T); B(1, 8 + y, 1, 2, P.T); B(2, 7 + y, 2, 1, P.T); B(3, 8 + y, 1, 1, P.T); }
+    if (!K.low) D.legs([[6, 3], [9, 3], [18, 3], [21, 3]], 17, P.K, P.w, P.W);              // patas rosadas con pezuña oscura
+    blob(B, 3, 7 + y, 23, 11, P.W);                                                          // panzón
+    B(6, 7 + y, 16, 1, P.L); B(5, 8 + y, 4, 1, P.L); B(4, 16 + y, 21, 2, P.wd);              // luz en el lomo, panza en sombra
+    if (K.sex === 'F' && !K.low) for (const a of [10, 13, 16]) B(a, 18, 1, 1, P.w);           // tetillas
+    const hy = 7 + y;
+    D.neck(19, 8 + y, 16 + y, 22, hy + 1, hy + 8, P.W, P.wd);
+    blob(H, 21, hy, 8, 9, P.W); H(22, hy, 5, 1, P.L);                                        // cabeza redonda
+    H(28, hy + 4, 3, 4, P.M); H(31, hy + 4, 1, 4, P.N); H(31, hy + 5, 1, 1, P.n); H(31, hy + 7, 1, 1, P.n);   // jeta chata de disco, con las fosas
+    H(27, hy + 8, 3, 1, P.w);                                                                // la boca
+    E(21, hy - 2, 4, 2, P.w); E(23, hy, 3, 2, P.w); E(25, hy + 2, 2, 1, P.wd);               // oreja grande, caída hacia la cara
+    eye(H, P, 25, hy + 4, K.closed, K.dead);
+    if (K.low) { D.R(6, 20, 4, 2, P.w); D.R(18, 20, 4, 2, P.w); }
+  },
   bear(D, P, K) {
     const { B, H, E } = D, y = K.low ? 5 : 0;
     if (!K.low) D.legs([[4, 4], [7, 4], [18, 4], [21, 4]], 16);
@@ -319,4 +336,4 @@ export function animalFrame(species, sex, look, pose, blink = false, young = fal
 }
 // Un cuadro con la pose K (de rig.js): R(x, y, ancho, alto, color) recibe cada rectángulo en coordenadas del dibujo de 32x24.
 export const paintRig = (R, species, sex, look, K) => paint(R, species, sex, look, K);
-export const hasAnimalHD = s => ['cow', 'sheep', 'chicken', 'wolf', 'fox', 'rabbit', 'bear', 'deer', 'goat', 'boar', 'mouse', 'snake'].includes(s);
+export const hasAnimalHD = s => ['cow', 'sheep', 'chicken', 'wolf', 'fox', 'rabbit', 'bear', 'deer', 'goat', 'boar', 'pig', 'mouse', 'snake'].includes(s);

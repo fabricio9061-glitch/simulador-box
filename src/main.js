@@ -140,8 +140,8 @@ function populate() {
   const g = Math.max(2, Math.round(2 * scale));
   for (const [id, biomes] of [['cow', [B.meadow, B.savanna]], ['sheep', [B.hills, B.meadow]], ['chicken', [B.savanna, B.meadow]],
     ['rabbit', [B.meadow, B.savanna, B.forest]], ['wolf', [B.forest, B.hills]], ['fox', [B.forest, B.meadow]], ['bear', [B.hills, B.mountain, B.forest]],
-    ['deer', [B.forest, B.meadow]], ['goat', [B.hills, B.mountain]], ['boar', [B.forest]], ['mouse', [B.meadow, B.savanna, B.forest]], ['snake', [B.savanna, B.meadow, B.hills]]])
-    herd(id, ['wolf', 'fox', 'bear', 'snake'].includes(id) ? 2 : id === 'mouse' ? 6 : 4, biomes, ['wolf', 'fox', 'bear', 'snake'].includes(id) ? 2 : id === 'mouse' ? g + 1 : g);   // presas: manadas de 2 parejas
+    ['deer', [B.forest, B.meadow]], ['goat', [B.hills, B.mountain]], ['boar', [B.forest]], ['pig', [B.meadow, B.forest]], ['mouse', [B.meadow, B.savanna, B.forest]], ['snake', [B.savanna, B.meadow, B.hills]]])
+    herd(id, ['wolf', 'fox', 'bear', 'snake'].includes(id) ? 2 : id === 'mouse' ? 6 : 4, biomes, ['wolf', 'fox', 'bear', 'snake'].includes(id) ? 2 : id === 'mouse' ? g + 1 : id === 'pig' ? 1 : g);   // presas: manadas de 2 parejas (cerdos: una sola piara, son pocos)
 }
 // Al bajar la cantidad de fauna, los que sobran se van de la isla (primero los más viejos); al subirla, crían más.
 function trimFauna() {
@@ -173,7 +173,7 @@ function showPopulation() {
   setCount('nCow', count('cow')); setCount('nWolf', count('wolf')); setCount('nHuman', humans);
   $('lHuman').textContent = humans === 1 ? 'Aldeano' : 'Aldeanos';
   if ($('summary').hidden) return;
-  if (!village) { $('store').innerHTML = '<dt>Sin aldea</dt><dd></dd>'; $('villageInfo').innerHTML = `<dt>Fauna</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${count('rabbit')} conejos · ${count('deer')} ciervos · ${count('goat')} cabras · ${count('boar')} jabalíes · ${count('mouse')} ratones · ${count('fox')} zorros · ${count('snake')} serpientes · ${count('bear')} osos</dd>${bugsText()}`; }
+  if (!village) { $('store').innerHTML = '<dt>Sin aldea</dt><dd></dd>'; $('villageInfo').innerHTML = `<dt>Fauna</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${count('rabbit')} conejos · ${count('deer')} ciervos · ${count('goat')} cabras · ${count('boar')} jabalíes · ${count('pig')} cerdos · ${count('mouse')} ratones · ${count('fox')} zorros · ${count('snake')} serpientes · ${count('bear')} osos</dd>${bugsText()}`; }
   const top = Math.max(1, births, deaths);
   $('nBirth').textContent = births; $('nDeath').textContent = deaths;
   $('barBirth').style.width = births / top * 100 + '%'; $('barDeath').style.width = deaths / top * 100 + '%';
@@ -354,7 +354,7 @@ function simulate() {
   if (stats.history.length > 480) stats.history.shift();
 }
 // Cuántos hay de cada especie ahora, para el gráfico de poblaciones.
-const ANIMALS = ['cow', 'wolf', 'sheep', 'chicken', 'rabbit', 'fox', 'bear', 'deer', 'goat', 'boar', 'mouse', 'snake', 'human'];
+const ANIMALS = ['cow', 'wolf', 'sheep', 'chicken', 'rabbit', 'fox', 'bear', 'deer', 'goat', 'boar', 'pig', 'mouse', 'snake', 'human'];
 function popSample(tick) {
   const n = Object.fromEntries(ANIMALS.map(k => [k, 0]));
   for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; if (id in n) n[id]++; }
@@ -1208,7 +1208,7 @@ const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 
   human: icon('human', 'M', { color: '#c0504d', hair: '#5a3a22', skin: '#d9a47a' }),
   sheep: icon('sheep', 'F', { color: '#eeeae0' }), chicken: icon('chicken', 'F', { color: '#c8783a' }),
   rabbit: icon('rabbit', 'F', { color: '#b59a7a' }), fox: icon('fox', 'M', { color: '#d9772b' }), bear: icon('bear', 'M', { color: '#6b4a2e' }),
-  deer: icon('deer', 'M', { color: '#a8703f' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }),
+  deer: icon('deer', 'M', { color: '#a8703f' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }), pig: icon('pig', 'F', { color: '#f0b4a4' }),
   mouse: icon('mouse', 'M', { color: '#8a7460' }), snake: icon('snake', 'F', { color: '#7a5a30' }) };
 $('icCow').src = icons.cow; $('icWolf').src = icons.wolf; $('icHuman').src = icons.human;
 const tools = buildPanel($('toolbar'), {
@@ -1338,7 +1338,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 130;
+export const VERSION = 131;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

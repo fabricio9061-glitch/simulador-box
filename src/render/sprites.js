@@ -160,7 +160,7 @@ const HUMAN_LEGS = {
 };
 const SHAPES = { cow: { body: COW_BODY, legs: COW_LEGS }, wolf: { body: WOLF_BODY, legs: WOLF_LEGS }, fox: { body: WOLF_BODY, legs: WOLF_LEGS },
   rabbit: { body: RABBIT_BODY, legs: RABBIT_LEGS }, sheep: { body: SHEEP_BODY, legs: SHEEP_LEGS }, chicken: { body: CHICKEN_BODY, legs: CHICKEN_LEGS }, bear: { body: BEAR_BODY, legs: BEAR_LEGS },
-  deer: { body: DEER_BODY, legs: DEER_LEGS }, goat: { body: GOAT_BODY, legs: GOAT_LEGS }, boar: { body: BOAR_BODY, legs: BOAR_LEGS }, human: { body: HUMAN_BODY, legs: HUMAN_LEGS } };
+  deer: { body: DEER_BODY, legs: DEER_LEGS }, goat: { body: GOAT_BODY, legs: GOAT_LEGS }, boar: { body: BOAR_BODY, legs: BOAR_LEGS }, pig: { body: BOAR_BODY, legs: BOAR_LEGS }, human: { body: HUMAN_BODY, legs: HUMAN_LEGS } };
 
 const mix = (hex, to, t) => {
   const a = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), b = [1, 3, 5].map(i => parseInt(to.slice(i, i + 2), 16));
@@ -209,12 +209,12 @@ function palette(species, look) {
       C: look.color, c: mix(look.color, '#000000', 0.25), P: '#3b3b55', K: '#2a2020', w: 'rgba(0,0,0,0.18)' };
   }
   const color = look.color;
-  const cow = species === 'cow', darkEye = cow || ['rabbit', 'bear', 'sheep', 'chicken', 'deer', 'goat', 'boar', 'mouse'].includes(species);
-  if (species === 'deer' || species === 'goat' || species === 'boar') {
+  const cow = species === 'cow', darkEye = cow || ['rabbit', 'bear', 'sheep', 'chicken', 'deer', 'goat', 'boar', 'pig', 'mouse'].includes(species);
+  if (species === 'deer' || species === 'goat' || species === 'boar' || species === 'pig') {
     const deer = species === 'deer', goat = species === 'goat';
-    return { W: color, L: mix(color, '#ffffff', 0.3), w: mix(color, '#000000', 0.28), S: mix(color, '#000000', 0.5), T: deer ? '#f4efe6' : mix(color, '#000000', 0.2),
+    return { W: color, L: mix(color, '#ffffff', 0.3), w: mix(color, '#000000', 0.28), S: mix(color, '#000000', 0.5), T: deer ? '#f4efe6' : species === 'pig' ? mix(color, '#a04848', 0.3) : mix(color, '#000000', 0.2),
       H: deer ? '#8a6a48' : '#6e6258', h: goat ? '#9a8e80' : '#f2ead8', E: '#1a1418', e: mix(color, '#000000', 0.5), x: '#5a2020',
-      N: deer || goat ? '#2a2422' : '#c98a7a', n: '#2a2422', M: deer ? '#f4efe6' : goat ? mix(color, '#ffffff', 0.2) : '#8a6a5a',
+      N: deer || goat ? '#2a2422' : '#c98a7a', n: '#2a2422', M: deer ? '#f4efe6' : goat ? mix(color, '#ffffff', 0.2) : species === 'pig' ? mix(color, '#c06868', 0.25) : '#8a6a5a',
       f: mix(color, '#000000', 0.45), K: '#2a2020', A: mix(color, '#000000', 0.3), D: mix(color, '#000000', 0.35) };
   }
   if (species === 'sheep') return { L: color, S: mix(color, '#000000', 0.15), W: '#3a3430', A: '#3a3430', E: '#f4f1ea', e: '#3a3430', x: '#5a2020', N: '#2a2422', M: '#4a4440', f: '#2e2a28', w: '#3a3430', K: '#1e1a18' };
