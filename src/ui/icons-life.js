@@ -183,6 +183,46 @@ const ART = {
     R(27, 7, 1, 2, d); R(28, 5, 1, 2, d); R(29, 3, 1, 2, d);                          // antena
     R(20, 17, 1, 4, d); R(23, 16, 1, 5, d); R(16, 17, 1, 4, d);
   },
+  bat(R) {
+    const b = '#9a7c64', d = '#76604e', m = '#c0a488', f = '#4e3e34';
+    for (const m2 of [-1, 1]) {                                                        // alas abiertas en vuelo, de frente
+      const row = (y, a, wd, c) => R(m2 > 0 ? 16 + a : 16 - a - wd, y, wd, 1, c);
+      [[6, 6, 4], [7, 5, 7], [8, 4, 10], [9, 3, 12], [10, 3, 13], [11, 3, 12], [12, 3, 10], [13, 3, 8]].forEach(([y, a, wd]) => row(y, a, wd, d));
+      row(14, 5, 2, d); row(14, 10, 2, d); row(13, 13, 1, f);                          // borde festoneado
+      row(8, 6, 1, f); row(9, 9, 1, f); row(10, 12, 1, f); row(11, 8, 1, f);           // dedos
+      row(6, 9, 1, f); row(7, 11, 1, f); row(8, 13, 1, f);
+    }
+    blob(R, 13, 7, 6, 10, b); R(14, 12, 4, 4, m);                                     // cuerpo y pecho claro
+    R(13, 4, 2, 3, b); R(17, 4, 2, 3, b); R(13, 4, 1, 1, f); R(18, 4, 1, 1, f);        // orejas
+    R(14, 8, 1, 1, K); R(17, 8, 1, 1, K); R(15, 10, 2, 1, f);                         // ojitos y nariz
+    R(14, 17, 1, 2, f); R(17, 17, 1, 2, f);                                           // patitas
+  },
+  cricket(R) {
+    const b = '#7a5232', d = '#4e321e', l = '#a8744a';
+    blob(R, 8, 12, 15, 6, b); R(9, 11, 13, 3, d); R(9, 12, 12, 1, l);                  // cuerpo y alas plegadas
+    R(10, 9, 9, 3, l); R(9, 10, 2, 3, l);                                             // muslo
+    R(7, 11, 2, 8, d); R(5, 19, 5, 1, d);                                             // pata de atrás
+    R(4, 15, 4, 1, d); R(2, 16, 3, 1, d);                                             // cercos de la cola
+    blob(R, 22, 10, 6, 7, b); eye(R, 24, 11);
+    R(27, 9, 1, 1, d); R(26, 7, 1, 2, d); R(24, 5, 2, 1, d); R(21, 4, 3, 1, d); R(17, 3, 4, 1, d);   // antena larga hacia atrás
+    R(20, 18, 1, 4, d); R(24, 17, 1, 5, d); R(15, 18, 1, 4, d);
+  },
+  fly(R) {
+    const b = '#3a3a40', d = '#24242a', w = '#c8d6e4', ww = '#e4ecf4', e = '#b0443a';
+    blob(R, 6, 3, 12, 7, w); R(8, 4, 8, 2, ww); R(8, 7, 7, 1, '#a8b8c8');             // alas transparentes
+    blob(R, 8, 10, 14, 7, b); R(10, 11, 10, 2, '#4e4e56');                            // abdomen y tórax
+    for (const x of [11, 14, 17]) R(x, 10, 1, 7, d);                                  // rayas
+    blob(R, 21, 9, 7, 8, b); R(23, 10, 4, 4, e); R(24, 10, 1, 1, '#e07a6a');          // cabeza y ojo rojo grande
+    R(27, 14, 2, 2, d);
+    R(11, 17, 1, 4, d); R(15, 17, 1, 5, d); R(19, 17, 1, 4, d); R(10, 21, 2, 1, d); R(18, 21, 2, 1, d);
+  },
+  caterpillar(R) {
+    const g = '#7ab83a', d = '#4a8a2c', l = '#b8e070', y = '#f2d24a';
+    const seg = [[3, 14], [7, 12], [11, 11], [15, 11], [19, 12], [23, 11]];             // la oruga arqueada
+    seg.forEach(([x, top], i) => { blob(R, x, top, 6, 22 - top, g); R(x + 1, 21, 4, 1, d); R(x + 2, top + 2, 2, 2, i % 2 ? y : l); });
+    for (const [x] of seg.slice(0, 5)) R(x + 1, 22, 1, 1, d);                          // patitas
+    blob(R, 25, 9, 6, 8, '#8ac84a'); eye(R, 28, 11); R(26, 7, 1, 2, d); R(29, 7, 1, 2, d);
+  },
   anthill(R) {
     const b = '#b08a5a', d = '#8a6a44', l = '#c8a878';
     R(14, 9, 4, 1, b); R(12, 10, 8, 1, b); R(10, 11, 12, 2, b); R(8, 13, 16, 2, b); R(6, 15, 20, 2, b); R(4, 17, 24, 3, b); R(2, 20, 28, 2, b);
