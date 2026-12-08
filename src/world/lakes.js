@@ -32,8 +32,9 @@ export function initLakes(grid) {
         if (j >= 0 && id[j] === -1 && bio[j] < FIRST_LAND) { id[j] = k; stack.push(j); }
     }
     const sea = border || tiles.length > N * 0.06;
-    const fishMax = sea ? 0 : Math.max(3, Math.round(tiles.length * 0.8));   // peces que caben en el lago
-    lakes.push({ id: k, sea, tiles, size: tiles.length, level: 100, maxRank: 0, shown: -1, fishMax, fish: fishMax,
+    const fishMax = sea ? 0 : Math.min(30, Math.round(tiles.length * 0.2));   // peces que caben en el lago (pond-life.js: cada uno es un pez de verdad)
+    const spring = !sea && (tiles.length >= 40 || hash(tiles[0], 7, map.seed) < 0.35);   // ¿tiene vertiente? los charcos sin vertiente se secan en verano
+    lakes.push({ id: k, sea, tiles, size: tiles.length, level: 100, maxRank: 0, shown: -1, fishMax, fish: fishMax, spring,
       name: sea ? 'Mar' : `${tiles.length < 30 ? 'Estanque' : 'Lago'} ${NAMES[Math.floor(hash(tiles[0], tiles.length, map.seed) * NAMES.length)]}` });
   }
   // Profundidad de cada casilla de lago contada desde la orilla (1 = pegada a tierra): marca por dónde se seca primero.
@@ -98,9 +99,9 @@ export function drinkableNear(grid, x, y) {
   }
   return null;
 }
-// Lagos y estanques tienen vertientes: en verano bajan y se ve la orilla de barro, pero nunca se secan del todo
-// (el anillo más hondo siempre tiene agua).
-export const springMin = L => L.sea ? 0 : 2 + 16 / Math.max(1, L.maxRank);
+// Los lagos grandes (y algunos estanques) tienen vertientes: en verano bajan y se ve la orilla de barro, pero nunca se secan
+// del todo (el anillo más hondo siempre tiene agua). Los estanques sin vertiente viven de la lluvia: en una seca se secan.
+export const springMin = L => L.sea || !L.spring ? 0 : 2 + 16 / Math.max(1, L.maxRank);
 // Beber un trago: baja el nivel según el tamaño del lago.
 export function drink(grid, L, amount) {
   L.level = Math.max(springMin(L), L.level - amount / (L.size * UNITS_PER_TILE) * 100);
@@ -157,7 +158,7 @@ export function lakeSystem(grid, tick) {
     else d -= EVAP[s] * (1 + 4 / Math.sqrt(L.size));                    // los estanques chicos se secan antes
     L.level = Math.max(springMin(L), Math.min(100, L.level + d));
     refresh(grid, L);
-    if (tick % TICKS_PER_DAY === 0) news = fishGrow(grid, L, tick) ?? news;
+    if (tick % TICKS_PER_DAY === 0) news = fishGrow(grid, L) ?? news;
     if (L.size >= 12 && before > 0.5 && L.level <= 0.5) news = `Se secó el ${L.name}`;
     else if (L.size >= 12 && before <= 0.5 && L.level > 0.5) news = `Volvió el agua al ${L.name}`;
   }
@@ -168,23 +169,7 @@ export function lakeSystem(grid, tick) {
 // para comer); el resto del año mueren algunos de viejos o comidos, y en invierno, si el lago es bajito y se congela casi
 // entero, muere una parte. Si el lago baja, entran menos. Con menos de 2 no hay cría: si se pescan todos, queda vacío.
 export const fishCap = L => Math.round(L.fishMax * Math.min(1, L.level / 100 + 0.1));
-function fishGrow(grid, L, tick) {
-  const cap = fishCap(L), day = Math.floor(tick / TICKS_PER_DAY), s = seasonIndex(tick), sd = day % SEASON_DAYS;
-  if (L.level <= 0.5) {                                                  // se secó del todo: mueren todos, y no vuelven
-    const had = L.fish; L.fish = 0;
-    return had >= 3 && L.size >= 12 ? `Se secó el ${L.name}: murieron todos sus peces` : null;
-  }
-  if (L.fish > cap) { L.fish = cap; return null; }                       // bajó el agua: se mueren los que no caben
-  if (s === 3) L.fish *= L.level < 35 ? 0.9 : 0.985;                     // invierno: en los lagos bajos el hielo los asfixia
-  else L.fish *= 0.99;                                                   // los viejos y enfermos
-  if (s === 0 && sd === 1 && L.fish >= 2) {                              // el desove
-    const tad = grid.critterState?.tad?.[L.id] ?? 0, food = 0.7 + 0.3 * Math.min(1, tad / Math.max(4, L.size * 0.2));
-    const born = Math.round(L.fish * 1.2 * food * Math.max(0, 1 - L.fish / cap));
-    L.fish = Math.min(cap, L.fish + born);
-    if (born >= 3 && L.size >= 12) return `Los peces del ${L.name} desovaron: nacieron ${born} alevines`;
-  }
-  if (s === 1 && L.fish >= 2) L.fish = Math.min(cap, L.fish + 0.08 * L.fish * Math.max(0, 1 - L.fish / cap));   // los alevines del año crecen
-  if (L.fish < 1) L.fish = 0;
+function fishGrow(grid, L) {                                            // los peces, uno por uno, viven en pond-life.js
   return null;
 }
 

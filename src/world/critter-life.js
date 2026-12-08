@@ -72,7 +72,7 @@ function pairAt(grid, rng, list, kind, home, born) {
 export const newFrog = (L, x, y, sex, rng, extra = {}) => ({ k: 'frog', L: L.id, x, y, z: 0, s: 'sit', t: 30 + Math.floor(rng() * 150), face: 1, sex, voice: sex === 'M', ph: rng() * 6, ...extra });
 export const newShark = (L, x, y, sex, rng, extra = {}) => ({ k: 'shark', L: L.id, x, y, z: 0, s: 'swim', t: 0, face: 1, ph: rng() * 6, tx: x, ty: y, hx: 1, hy: 0, fedAt: -1e9, sex, ...extra });
 // Cuántas ranas caben en la orilla de un lago (las demás ranitas no prosperan o se van a otra laguna).
-const frogRoom = (grid, L) => clamp(Math.round(ringOf(grid, L).tiles.length / 6), 2, 16);
+export const frogRoom = (grid, L) => clamp(Math.round(ringOf(grid, L).tiles.length / 6), 2, 16);
 
 // ---- el mundo arranca con algunas ----
 export function initCritters(grid, rng, list, tick, env, cs) {
@@ -159,42 +159,18 @@ function frogDay(grid, rng, list, tick, env, cs) {
       const moms = adults.filter(f => f.sex === 'F' && (f.vf ?? 0.6) > 0.3);
       if (moms.length && adults.some(f => f.sex === 'M')) {
         cs.bred['f' + L.id] = true;
-        cs.tad[L.id] = (cs.tad[L.id] ?? 0) + moms.reduce(n => n + 25 + Math.floor(rng() * 30), 0);
         const spots = ((cs.spawn ??= {})[L.id] = []), ring = ringOf(grid, L).tiles;   // dónde quedó cada puesta: se ve en el agua
+        const snap = o => o?.mi ? { e: o.e, mi: o.mi, gen: o.gen ?? 0 } : null;
         for (const m of moms) {
           let at = waterBeside(grid, m.x, m.y);
           for (let k = 0; !at && k < 6 && ring.length; k++) { const [x, y] = pointIn(grid, ring[Math.floor(rng() * ring.length)], rng); at = waterBeside(grid, x, y); }
-          if (at) spots.push({ x: at[0] + (rng() - 0.5) * 0.4, y: at[1] + (rng() - 0.5) * 0.3, at: tick });
+          const dad = adults.find(f => f.sex === 'M');
+          if (at) spots.push({ x: at[0] + (rng() - 0.5) * 0.4, y: at[1] + (rng() - 0.5) * 0.3, at: tick, par: [snap(m), snap(dad) ?? snap(m)] });   // los renacuajos salen en pond-life.js
         }
-        news ??= `Las ranas del ${L.name} pusieron sus huevos en el agua: pronto habrá renacuajos`;
+        news ??= `Las ranas del ${L.name} pusieron sus huevos en el agua: en dos días salen los renacuajos`;
       }
     }
-    let tad = cs.tad[L.id] ?? 0;
-    if (tad <= 0) continue;
-    if (!frogLake(L)) { cs.tad[L.id] = 0; if (cs.spawn) delete cs.spawn[L.id]; continue; }                   // se secó la laguna: no sobrevive ninguno
-    tad = Math.floor(tad * (0.95 - Math.min(0.1, (L.fish ?? 0) / 150)) - (ducks.get(L.id) ?? 0) * 0.15);   // peces y patos
-    if (season === 1 && sd >= 2 && tad > 0) {                           // metamorfosis: salen del agua
-      const here = frogs.filter(f => !f.gone).length, room = frogRoom(grid, L) - here;
-      let n = Math.round(tad * 0.15), placed = 0, moved = 0;
-      const ring = ringOf(grid, L).tiles;
-      for (let k = 0; k < Math.min(n, Math.max(0, room)) && ring.length; k++) {
-        const [x, y] = pointIn(grid, ring[Math.floor(rng() * ring.length)], rng), w = waterBeside(grid, x, y);
-        if (w) { list.push(newFrog(L, x, y, rng() < 0.5 ? 'M' : 'F', rng, { young: true, face: w[0] >= x ? 1 : -1, vf: 0.6 })); placed++; }
-      }
-      n -= placed;
-      const near = n > 0 ? nearPond(grid, L, list) : null;              // las que sobran cruzan a una laguna con lugar
-      if (near) {
-        const r2 = ringOf(grid, near).tiles;
-        for (let k = 0; k < Math.min(3, n) && r2.length; k++) {
-          const [x, y] = pointIn(grid, r2[Math.floor(rng() * r2.length)], rng), w = waterBeside(grid, x, y);
-          if (w) { list.push(newFrog(near, x, y, rng() < 0.5 ? 'M' : 'F', rng, { young: true, face: w[0] >= x ? 1 : -1, vf: 0.6 })); moved++; }
-        }
-      }
-      if (placed || moved) news ??= `${placed + moved === 1 ? 'Salió 1 ranita' : `Salieron ${placed + moved} ranitas`} del ${L.name}${moved ? ` (${moved} se fueron saltando al ${near.name})` : ''}`;
-      tad = 0;
-    }
-    cs.tad[L.id] = Math.max(0, tad);
-    if (tad <= 0 && cs.spawn) delete cs.spawn[L.id];                    // ya no quedan renacuajos
+    if (cs.spawn?.[L.id] && !frogLake(L)) delete cs.spawn[L.id];          // se secó la laguna: los huevos no sobreviven
   }
   return news;
 }
@@ -395,7 +371,7 @@ export function packCritters(grid) {
     packDrink(c, o);
     return o;
   });
-  const keepCs = ['year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit'];
+  const keepCs = ['year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit'];
   return { v: 1, list, cs: { ...Object.fromEntries(keepCs.map(k => [k, cs[k]])), south, swSouth } };
 }
 export function unpackCritters(grid, data) {

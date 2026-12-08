@@ -34,15 +34,17 @@ export const SENSES = {
   bee: { sight: 3, hear: 0.5, fov: 3 }, butterfly: { sight: 3, hear: 0.4, fov: 3 }, fly: { sight: 2.5, hear: 0.5, fov: 3.1 },
   hopper: { sight: 2.2, hear: 0.6, fov: 2.9 }, cricket: { sight: 1.6, hear: 0.8, fov: 2.9, noct: true }, ant: { sight: 1, hear: 0.5, fov: 3 },
   caterpillar: { sight: 0.8, hear: 0.3, fov: 3 },
+  // Peces y renacuajos: ven poco en el agua turbia, pero sienten el movimiento del agua con la línea del costado.
+  pfish: { sight: 3, hear: 1.6, fov: 2.8 }, tadpole: { sight: 1.2, hear: 0.9, fov: 3 },
 };
 const DEF = { sight: 5, hear: 1, fov: 2.4 };
 export const sensesOf = c => SENSES[c.k] ?? DEF;
 export const hasMind = c => !!c && c.k !== 'ring' && c.k !== 'fish' && c.k !== 'stranded';
 // Durmiendo (o escondido): solo oye, y de cerca.
-const SLEEP = { bee: ['in'], duck: ['sleep', 'rest'], owl: ['roost'], crab: ['hole', 'hib'], frog: ['under', 'hib'], monkey: ['sleep'], jaguar: ['sleep'], swallow: ['roost'], bat: ['in'] };
+const SLEEP = { bee: ['in'], duck: ['sleep', 'rest'], owl: ['roost'], crab: ['hole', 'hib'], frog: ['under', 'hib'], monkey: ['sleep'], jaguar: ['sleep'], swallow: ['roost'], bat: ['in'], pfish: ['rest'] };
 export const dozing = c => SLEEP[c.k]?.includes(c.s) ?? false;
 // Comiendo: así recuerda dónde hay comida.
-const EAT = { bee: ['sip'], butterfly: ['sit'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], crab: ['pick', 'eat'], jaguar: ['eat'], turtle: ['eat'] };
+const EAT = { bee: ['sip'], butterfly: ['sit'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], crab: ['pick', 'eat'], jaguar: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'] };
 
 // ---- carácter ----
 // c.mi: [valiente, curioso, nervioso, sociable, inquieto] (números: se guardan con la partida tal cual).
@@ -88,7 +90,7 @@ function parentsOf(c, list) {
 const YEAR = SEASON_DAYS * 4 * TICKS_PER_DAY;
 // Cuántos años vive cada una (más o menos: cada individuo, lo suyo).
 const LIFE = { owl: [4.8, 2.4], eagle: [6.4, 3.2], vulture: [8, 4], shark: [6.4, 3.2], anteater: [4.8, 2.4], swallow: [3.2, 1.6], monkey: [9, 3], jaguar: [10, 3],
-  crab: [2.6, 0.8], turtle: [14, 4], duck: [4, 2], frog: [3, 1.5], bat: [4, 2],
+  crab: [2.6, 0.8], turtle: [14, 4], duck: [4, 2], frog: [3, 1.5], bat: [4, 2], pfish: [3, 2], tadpole: [1, 0.2],
   bee: [0.3, 0.15], ant: [0.35, 0.2], fly: [0.1, 0.05] };   // los otros insectos traen su fecha (dies) de cuando nacen
 export const lifeLog = { births: [], deaths: [] };
 const BUGS = new Set(['bee', 'ant', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar']);                       // para las estadísticas del mundo (main.js)
@@ -149,7 +151,7 @@ export function release(w, c) {
 export function lifeStats(stats) {
   for (const k of lifeLog.births) stats.births[k] = (stats.births[k] ?? 0) + 1;
   for (const [k, cause] of lifeLog.deaths) {
-    if (!BUGS.has(k)) stats.deaths[cause] = (stats.deaths[cause] ?? 0) + 1;   // los insectos, solo en lo de cada especie (si no, taparían todo)
+    if (!BUGS.has(k) && k !== 'tadpole') stats.deaths[cause] = (stats.deaths[cause] ?? 0) + 1;   // los insectos, solo en lo de cada especie (si no, taparían todo)
     const dk = ((stats.deathsOf ??= {})[k] ??= {}); dk[cause] = (dk[cause] ?? 0) + 1;
   }
   lifeLog.births.length = 0; lifeLog.deaths.length = 0;
