@@ -31,9 +31,9 @@ const MODES = {
 };
 // Sed: cuántos días aguanta sin tomar agua. Las que viven en el agua o en la orilla la tienen siempre a mano (AQUA);
 // los bichos toman el rocío de la mañana y el jugo de lo que comen; el resto va a buscarla (drinking.js).
-const DRY = { monkey: 1.3, jaguar: 2, anteater: 1.6, owl: 3, eagle: 3, vulture: 3.5, swallow: 1.2, bat: 1, duck: 1, frog: 1, turtle: 2, crab: 2, shark: 9 };
+const DRY = { monkey: 1.3, jaguar: 2, anteater: 1.6, owl: 3, eagle: 3, vulture: 3.5, swallow: 1.2, bat: 1, duck: 1, frog: 1, turtle: 2, crab: 2, shark: 9, caiman: 4 };
 const AQUA = {
-  duck: o => !o.land || o.s === 'dabble', frog: () => true, caiman: () => true, crab: () => true, shark: () => true, pfish: () => true, tadpole: () => true,
+  duck: o => !o.land || o.s === 'dabble', frog: () => true, caiman: o => o.s !== 'trek', crab: () => true, shark: () => true, pfish: () => true, tadpole: () => true,
   turtle: o => !(o.young && o.s === 'run'),
 };
 const BUGS = new Set(['bee', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'ant', 'fly']);

@@ -108,6 +108,15 @@ function warnVictim(w, p, x, y, tick, scare) {
 
 export function caimanStep(w, grid, rng, o, tick, env) {
   const L = grid.lakes[o.L];
+  if (o.s === 'trek') {                                                 // caminando por tierra hasta el agua (lo soltaron lejos)
+    if (!L) {                                                           // no hay lago: busca agua sin encontrar
+      if (move(o, o.tx, o.ty, 0.012) || --o.t <= 0) { const a = rng() * 6.28; o.tx = o.x + Math.cos(a) * 6; o.ty = o.y + Math.sin(a) * 6; o.t = 400; o.face = o.tx >= o.x ? 1 : -1; }
+      if (!grid.terrainPassable(Math.floor(o.tx), Math.floor(o.ty))) o.t = 0;
+      return;
+    }
+    if (move(o, o.tx, o.ty, 0.014) || wetIn(grid, L, o.x, o.y)) { o.s = 'float'; o.t = 30; burst(o.x, o.y, 'splash'); env.splash?.(o.x, o.y, true); }
+    return;
+  }
   if (!L || L.sea) { o.gone = true; return; }
   if (!L.tiles.some(i => grid.lakeWet[i])) { die(o, 'sequía'); return; }   // el lago se secó del todo
   if (o.young && o.mom && !o.mom.gone) { youngStep(grid, rng, o, o.mom, L, tick); return; }
@@ -293,22 +302,25 @@ export function initCaimans(grid, rng, list, tick) {
   if (big.size >= 100) { const i = big.tiles[Math.floor(rng() * big.tiles.length)]; if (grid.lakeWet[i]) list.push(newCaiman(big, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, 'M', rng, { born: tick - Math.floor(2.5 * YEAR) })); }
 }
 // Soltar uno con la herramienta (en el lago más cercano que le sirva).
+// Soltarlo donde se tocó: en el agua, ahí mismo; en tierra, aparece ahí y camina hasta el lago de agua dulce más cercano.
+// Si no hay ningún lago, anda por tierra buscando agua (y sin agua se muere).
 export function releaseCaiman(grid, rng, list, x, y) {
   let best = null, bd = 1e9;
   for (const L of grid.lakes) {
-    if (L.sea || L.size < 20) continue;
-    for (let k = 0; k < 40; k++) { const i = L.tiles[Math.floor(rng() * L.tiles.length)]; if (!grid.lakeWet[i]) continue; const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y); if (d < bd) { bd = d; best = [L, i]; } }
+    if (L.sea) continue;
+    for (const i of L.tiles) { if (!grid.lakeWet[i]) continue; const d = Math.hypot(i % grid.w + 0.5 - x - 0.5, ((i / grid.w) | 0) + 0.5 - y - 0.5); if (d < bd) { bd = d; best = [L, i]; } }
   }
-  if (!best) return 'Los yacarés necesitan un lago de agua dulce grande';
-  const [L, i] = best, cnt = list.filter(c => c.k === 'caiman' && !c.gone && c.L === L.id).length;
-  if (cnt >= caimanRoom(L) + 2) return `En el ${L.name} ya no hay lugar para más yacarés`;
-  const males = list.filter(c => c.k === 'caiman' && !c.gone && c.L === L.id && c.sex === 'M').length;
-  list.push(newCaiman(L, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, males * 2 > cnt ? 'F' : 'M', rng, { born: (grid.tickNow ?? 0) - 4 * YEAR }));
-  return `Soltaste un yacaré en el ${L.name}${L.size < 45 ? ' (es chico: va a pasar hambre)' : ''}`;
+  const sx = x + 0.5, sy = y + 0.6, born = (grid.tickNow ?? 0) - 4 * YEAR;
+  const sex = list.filter(c => c.k === 'caiman' && !c.gone && c.sex === 'M').length * 2 > list.filter(c => c.k === 'caiman' && !c.gone).length ? 'F' : 'M';
+  if (!best) { list.push(newCaiman({ id: -1 }, sx, sy, sex, rng, { born, s: 'trek', t: 0, tx: sx, ty: sy })); return 'Un yacaré en tierra... pero en este mapa no hay ningún lago de agua dulce: va a andar buscando agua'; }
+  const [L, i] = best, c = newCaiman(L, sx, sy, sex, rng, { born });
+  if (bd < 0.8) return list.push(c), `Soltaste un yacaré en el ${L.name}${L.size < 45 ? ' (es chico: va a pasar hambre)' : ''}`;
+  c.s = 'trek'; c.tx = i % grid.w + 0.5; c.ty = ((i / grid.w) | 0) + 0.5; c.face = c.tx >= sx ? 1 : -1; list.push(c);
+  return `Un yacaré en tierra: camina hasta el ${L.name} para meterse al agua`;
 }
 
 export function caimanInfo(grid, c) {
   if (c.young) return `<strong>Yacarecito</strong>${c.mom ? 'cerca de su madre' : 'solo'} · Come bichitos, caracoles, renacuajos y ranitas. Se queda cerca de la madre hasta que se las arregla solo; las garzas y las tarariras se comen a muchos`;
-  const doing = { float: 'flotando quieto, con solo los ojos afuera', stalk: '¡acechando una presa, sumergido!', lunge: '¡saliendo de golpe del agua!', eat: 'comiendo lo que cazó', bask: 'tomando sol en la orilla, con la boca abierta', climb: 'saliendo a la orilla a tomar sol', slide: 'tirándose al agua', hib: 'pasando el frío en el fondo del agua', nest: 'cuidando su nido en la orilla' }[c.s] ?? 'en el agua';
+  const doing = { float: 'flotando quieto, con solo los ojos afuera', stalk: '¡acechando una presa, sumergido!', lunge: '¡saliendo de golpe del agua!', eat: 'comiendo lo que cazó', bask: 'tomando sol en la orilla, con la boca abierta', climb: 'saliendo a la orilla a tomar sol', slide: 'tirándose al agua', hib: 'pasando el frío en el fondo del agua', nest: 'cuidando su nido en la orilla', trek: 'caminando por tierra hasta el agua' }[c.s] ?? 'en el agua';
   return `<strong>Yacaré overo</strong>${c.s === 'eat' && c.ate ? `comiéndose ${CAIMAN_ATE[c.ate]}` : doing} · El cocodrilo de los bañados. Caza al acecho: patos, ranas, peces y los animales que bajan a tomar agua. Con sol sale a calentarse a la orilla; en invierno casi no come y pasa el frío en el fondo. La hembra cuida el nido y a los yacarecitos`;
 }

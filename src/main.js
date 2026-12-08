@@ -27,7 +27,7 @@ import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js'
 import { commonsSystem, canPlaza } from './world/commons.js';
 import { drawFlowers, drawAnthills, drawBurrows, drawHivesFar, drawBugs } from './render/insects.js';
 import { burrowSystem, burrowAt } from './world/burrows.js';
-import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish } from './world/critters.js';
+import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
 import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js';
 import { wantsText } from './ai/critter-brain.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
@@ -927,8 +927,12 @@ function bugTool(sx, sy, first) {
   releaseBugs(grid, tool.bug, tx, ty, clock.tick);
 }
 function spawnAt(sx, sy) {
-  const [tx, ty] = tileAt(sx, sy);
-  if (!grid.passable(tx, ty)) return;
+  let [tx, ty] = tileAt(sx, sy);
+  if (!grid.inside(tx, ty)) return;
+  if (!grid.passable(tx, ty)) {                                        // en el agua o en la roca: aparece en el lugar libre más cercano (nadó o bajó)
+    const l = nearestLand(grid, tx, ty, (x, y) => grid.passable(x, y)); if (!l) return;
+    [tx, ty] = l; toast(`${tool.spawn === 'human' ? 'La persona' : 'El animal'} cayó donde no se puede estar y fue hasta el lugar firme más cercano`);
+  }
   if (tool.spawn === 'human') { const e = summonVillager(tx, ty); if (e != null) selected = e; return; }
   selected = spawnAnimal(world, rng, tool.spawn, tx, ty, { ageFrac: 0.3 });
   if (SPECIES[tool.spawn].tameable && penOf(grid, world.get(selected, 'Position')) >= 0) world.add(selected, 'Livestock', { milk: 0, led: false, penned: true });
@@ -1349,7 +1353,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 147;
+export const VERSION = 148;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
