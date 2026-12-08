@@ -1244,8 +1244,21 @@ function anteaterStep(grid, rng, o, tick, env) {
 }
 
 // Herramientas: soltar un águila, un búho, golondrinas o un tiburón donde toca el jugador. Devuelve el texto del aviso.
+// La orilla más cercana a (x, y) (para los animales de tierra que se sueltan en el agua: nadan hasta ahí).
+export function nearestLand(grid, x, y, ok = (tx, ty) => grid.terrainPassable(tx, ty)) {
+  for (let r = 0; r <= 30; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+    const tx = x + dx, ty = y + dy;
+    if (grid.inside(tx, ty) && ok(tx, ty)) return [tx, ty];
+  }
+  return null;
+}
 export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
   const list = grid.critters ??= [];
+  let swam = '';                                                        // soltado en el agua: aparece en la orilla más cercana
+  if ((kind === 'anteater' || kind === 'jaguar' || kind === 'monkey') && !(grid.inside(x, y) && grid.terrainPassable(x, y))) {
+    const l = nearestLand(grid, x, y); if (l) { [x, y] = l; swam = ' (cayó al agua y nadó hasta la orilla)'; }
+  }
   grid.critterState ??= newCritterState();
   if (kind === 'eagle' || kind === 'owl') {
     const taken = new Set(list.filter(c => c.k === kind && !c.gone).map(c => c.home));
@@ -1254,7 +1267,11 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
       const tx = x + dx, ty = y + dy, i = ty * grid.w + tx, d = Math.hypot(dx, dy);
       if (grid.inside(tx, ty) && d < bd && owlTree(grid, i) && !taken.has(i)) { bd = d; home = i; }
     }
-    if (home < 0) return kind === 'eagle' ? 'El águila anida en un árbol alto: tocá cerca de árboles (mejor en cerros o montañas)' : 'El búho vive en un árbol del bosque: tocá cerca de árboles';
+    if (home < 0) for (let i = 0, bd2 = Infinity; i < grid.w * grid.h; i++) {   // lejos de todo árbol: vuela hasta el más cercano del mapa
+      if (taken.has(i) || !owlTree(grid, i)) continue;
+      const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y); if (d < bd2) { bd2 = d; home = i; }
+    }
+    if (home < 0) return kind === 'eagle' ? 'El águila anida en un árbol alto: en este mapa no queda ninguno libre' : 'El búho vive en un árbol: en este mapa no queda ninguno libre';
     const [px, py, pz] = perchOf(grid, home), sx = x + 0.5, sy = y + 0.5, near = Math.hypot(px - sx, py - sy) < 1.5;
     const fly = { x: sx, y: sy, z: 0.3, s: 'home', tx: px, ty: py, tz: pz, face: px >= sx ? 1 : -1 };   // aparece donde se tocó y vuela a su árbol
     const sex = rng() < 0.5 ? 'M' : 'F';
@@ -1276,9 +1293,8 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     return 'Llegó una pareja de golondrinas: hace su nido de barro bajo un alero (o en las rocas) y caza bichos al vuelo';
   }
   if (kind === 'anteater') {
-    if (!grid.inside(x, y) || !grid.passable(x, y)) return 'El oso hormiguero camina por tierra firme';
     list.push(newAnteater(grid, rng, x + 0.5, y + 0.6));
-    return liveHills(grid).length ? 'Un oso hormiguero: va de hormiguero en hormiguero comiéndose las hormigas' : 'Un oso hormiguero... pero no hay hormigueros: si no encuentra hormigas, se va a morir de hambre';
+    return (liveHills(grid).length ? 'Un oso hormiguero: va de hormiguero en hormiguero comiéndose las hormigas' : 'Un oso hormiguero... pero no hay hormigueros: si no encuentra hormigas, se va a morir de hambre') + swam;
   }
   if (kind === 'shark') {
     const sea = grid.lakes?.find(L => L.sea);
@@ -1330,12 +1346,10 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
   }
   if (kind === 'caiman') return releaseCaiman(grid, rng, list, x, y);
   if (kind === 'jaguar') {
-    if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) return 'El yaguareté camina por tierra firme: tocá el bosque';
     list.push(newJaguar(rng, x + 0.5, y + 0.6, { born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 3 }));
-    return 'Un yaguareté: de día descansa en una rama y al atardecer sale a cazar monos, ciervos, jabalíes y conejos';
+    return 'Un yaguareté: de día descansa en una rama y al atardecer sale a cazar monos, ciervos, jabalíes y conejos' + swam;
   }
   if (kind === 'monkey') {                                              // un mono: aparece en el piso y camina hasta los árboles
-    if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) return 'El mono aparece en tierra firme: tocá el suelo, cerca de un bosque';
     const cs = grid.critterState, mk = list.filter(c => c.k === 'monkey' && !c.gone);
     let T = null, td = 26;                                              // se une a la tropa más cercana, si hay una
     for (const q of cs.troops ?? []) { const d = Math.hypot(q.x - x, q.y - y); if (d < td && mk.filter(c => c.troop === q.id).length < 16) { td = d; T = q; } }
@@ -1345,7 +1359,11 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
       const tx = cx + dx, ty = cy + dy, i = ty * grid.w + tx, d = Math.hypot(dx, dy);
       if (ty >= 3 && grid.inside(tx, ty) && d < bd && owlTree(grid, i)) { bd = d; home = i; }
     }
-    if (home < 0) return 'Los monos viven en los árboles: tocá cerca de un bosque';
+    if (home < 0) for (let i = 0, bd2 = Infinity; i < grid.w * grid.h; i++) {   // lejos de todo bosque: camina hasta el árbol más cercano del mapa
+      if (i / grid.w < 3 || !owlTree(grid, i)) continue;
+      const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y); if (d < bd2) { bd2 = d; home = i; }
+    }
+    if (home < 0) return 'Los monos viven en los árboles: en este mapa no hay ningún árbol';
     let fresh = false;
     if (!T) {
       const id = (cs.troopNext ??= 1); cs.troopNext++; fresh = true;
