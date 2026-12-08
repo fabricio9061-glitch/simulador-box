@@ -27,6 +27,7 @@ const TRANSIENT = { Brain: b => ({ ...b, job: null, nextThink: 0, asleep: false,
 export function serialize({ params, map, grid, world, clock, stats, village }) {
   const stores = {};
   for (const [name, store] of world.stores) {
+    if (name === 'Critter') continue;                                   // las criaturas chicas se guardan con su cuerpo (critters)
     const fix = TRANSIENT[name];
     stores[name] = [...store].map(([id, data]) => [id, fix ? fix(data) : data]);
   }

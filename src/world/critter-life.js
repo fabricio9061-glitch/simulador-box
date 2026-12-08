@@ -396,6 +396,7 @@ export function packCritters(grid) {
     if (c.k === 'anteater' && c.s === 'dig') { o.s = 'walk'; o.t = 0; }
     if (c.k === 'shark' && c.s === 'hunt') o.s = 'swim';
     if (c.k === 'monkey' && c.via?.length) { o.s = c.z > 0.3 ? 'tree' : 'forage'; o.t = 0; if (c.z <= 0.3) o.z = 0; }   // en camino: el camino no se guarda, lo vuelve a buscar
+    if (c.mem) o.mem = JSON.parse(JSON.stringify(c.mem));                // lo que recuerda (peligros, comida, agua)
     packDrink(c, o);
     return o;
   });

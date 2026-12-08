@@ -1,0 +1,138 @@
+// La mente de las criaturas chicas es la misma que la de los animales grandes (ai/mind.js): cada pato, rana, mono,
+// cangrejo, búho o yaguareté es una entidad del mundo (componente 'Critter') con su propio carácter, sus sentidos y su
+// memoria.
+// · Carácter: los cinco rasgos de siempre (valiente, curioso, nervioso, sociable, inquieto), heredados de los padres
+//   (los pichones del nido, de la pareja que lo cuida; las ranitas, de las ranas del lago) y con algo de azar.
+// · Sentidos: ven hacia donde miran (las presas casi todo alrededor, los cazadores al frente), de noche ven menos los
+//   que viven de día, y oyen lo que hace ruido (el que corre se oye de lejos; el que acecha, recién encima).
+//   Solo huyen de lo que vieron u oyeron: el pato dormido con la cabeza bajo el ala no ve venir al zorro.
+// · Huida: el miedoso se escapa antes y el valiente deja que se acerquen; donde ya lo asustaron, se escapa antes.
+// · Memoria: dónde lo asustaron o lo atacaron (y quién), dónde comió y dónde tomó agua; con los días se le borra.
+//   Las crías nacen sabiendo lo que sabe la madre (un poco más borroso).
+// · Alarmas: oyen los avisos de los animales grandes (el ¡Fff! del ciervo, el ¡Pum, pum! del conejo) y se ponen a salvo;
+//   y su alarma (el ¡Cuac! del pato, el grito de los monos) la oyen también los animales grandes.
+import { TRAITS } from '../systems/genetics.js';
+import { hash } from '../core/rng.js';
+import { clamp } from '../core/math.js';
+import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
+
+// Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.
+// Los cazadores miran al frente (los ojos adelante); las presas, casi todo alrededor.
+export const SENSES = {
+  duck: { sight: 6, hear: 1, fov: 2.6 }, frog: { sight: 3, hear: 1.1, fov: 2.8, noct: true }, crab: { sight: 3.5, hear: 1.2, fov: 3 },
+  turtle: { sight: 4, hear: 0.6, fov: 2.4 }, monkey: { sight: 8, hear: 1, fov: 2.2 }, swallow: { sight: 7, hear: 0.8, fov: 2.6 },
+  owl: { sight: 9, hear: 2, fov: 1.75, noct: true, hunter: true }, eagle: { sight: 14, hear: 0.8, fov: 1.75, hunter: true },
+  vulture: { sight: 12, hear: 0.7, fov: 1.9, hunter: true }, jaguar: { sight: 8, hear: 1.3, fov: 1.75, noct: true, hunter: true },
+  shark: { sight: 4, hear: 1.6, fov: 2.2, hunter: true }, bat: { sight: 2, hear: 2, fov: 3, noct: true }, anteater: { sight: 3, hear: 1.3, fov: 2.4 },
+};
+const DEF = { sight: 5, hear: 1, fov: 2.4 };
+export const sensesOf = c => SENSES[c.k] ?? DEF;
+export const hasMind = c => !!c && c.k !== 'ring' && c.k !== 'fish' && c.k !== 'stranded';
+// Durmiendo (o escondido): solo oye, y de cerca.
+const SLEEP = { duck: ['sleep', 'rest'], owl: ['roost'], crab: ['hole', 'hib'], frog: ['under', 'hib'], monkey: ['sleep'], jaguar: ['sleep'], swallow: ['roost'], bat: ['in'] };
+export const dozing = c => SLEEP[c.k]?.includes(c.s) ?? false;
+// Comiendo: así recuerda dónde hay comida.
+const EAT = { duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], crab: ['pick', 'eat'], jaguar: ['eat'], turtle: ['eat'] };
+
+// ---- carácter ----
+// c.mi: [valiente, curioso, nervioso, sociable, inquieto] (números: se guardan con la partida tal cual).
+const r2 = v => Math.round(v * 100) / 100;
+const bell = (s, i, k) => (hash(s, i, k) + hash(s, i, k + 1) + hash(s, i, k + 2) - 1.5) * 2;   // ~normal(0, 1)
+let seq = 0;
+function randomMi(seed) { return TRAITS.map((_, i) => r2(clamp(0.5 + bell(seed, i, 71) * 0.18, 0.03, 0.97))); }
+function inheritMi(a, b, seed) {
+  a ??= b; b ??= a;
+  return TRAITS.map((_, i) => {
+    const x = a[i] ?? 0.5, y = b[i] ?? 0.5, base = hash(seed, i, 81) < 0.5 ? x : y;
+    return r2(clamp(base * 0.7 + (x + y) / 2 * 0.3 + bell(seed, i, 83) * 0.07, 0.02, 0.98));
+  });
+}
+const cache = new WeakMap();
+// El carácter como objeto ({ bold, curious, ... }), igual que el de los animales grandes.
+export function mindOfC(c) {
+  if (!c.mi) return { bold: 0.5, curious: 0.5, nervous: 0.5, social: 0.5, active: 0.5 };
+  let m = cache.get(c);
+  if (!m || m._src !== c.mi) { m = Object.fromEntries(TRAITS.map((k, i) => [k, c.mi[i] ?? 0.5])); m._src = c.mi; cache.set(c, m); }
+  return m;
+}
+// Los padres de una cría: la madre (y su pareja), los que cuidan el nido, o las ranas del mismo lago.
+function parentsOf(c, list) {
+  const adult = o => o !== c && o.k === c.k && !o.gone && !o.young && o.mi;
+  if (c.mom && c.mom.mi) {
+    const dad = c.mom.mate?.mi ? c.mom.mate : list.find(o => adult(o) && o.sex === 'M' && (o.troop == null || o.troop === c.mom.troop) && Math.hypot(o.x - c.mom.x, o.y - c.mom.y) < 12);
+    return [c.mom, dad ?? c.mom];
+  }
+  let ps = [];
+  if (c.nest != null && c.k === 'swallow') ps = list.filter(o => adult(o) && o.nest === c.nest);
+  else if (c.home != null && (c.k === 'owl' || c.k === 'eagle' || c.k === 'vulture')) ps = list.filter(o => adult(o) && o.home === c.home);
+  else if (c.L != null && (c.k === 'frog' || c.k === 'shark')) ps = list.filter(o => adult(o) && o.L === c.L);
+  else ps = list.filter(o => adult(o) && Math.hypot(o.x - c.x, o.y - c.y) < 20);
+  if (!ps.length) return null;
+  const f = ps.find(o => o.sex === 'F') ?? ps[0], m = ps.find(o => o.sex === 'M' && o !== f) ?? f;
+  return [f, m];
+}
+// Cada criatura nueva (o de una partida vieja) se vuelve entidad: id propio, carácter (heredado si es cría) y memoria.
+export function adopt(w, c, list, tick) {
+  if (c.e == null || (w.get(c.e, 'Critter') !== c && w.has(c.e, 'Critter'))) c.e = w.create();   // (si el número quedó tomado, uno nuevo)
+  if (!w.has(c.e, 'Critter')) w.add(c.e, 'Critter', c);
+  if (c.mi) return;
+  const seed = c.e * 7919 + (++seq);
+  const ps = c.young && (c.born == null || tick - c.born < 2 * 3600) ? parentsOf(c, list) : null;
+  c.mi = ps ? inheritMi(ps[0].mi, ps[1].mi, seed) : randomMi(seed);
+  if (ps && ps[0].mem) for (const kind of ['water', 'food', 'danger'])   // nace sabiendo lo que sabe la madre (más borroso)
+    for (const m of ps[0].mem[kind] ?? []) { const v = strength(m, kind, tick) * (kind === 'danger' ? 0.5 : 0.7); if (v > 0.1) remember(c, kind, m.x, m.y, tick, v, m.k); }
+}
+export function release(w, c) { if (c.e != null && w.get(c.e, 'Critter') === c) w.destroy(c.e); }
+
+// ---- sentidos ----
+// Hacia dónde mira: hacia donde va; quieta, hacia el lado del dibujo.
+export function headingC(c) {
+  if (c.hx != null && Math.abs(c.hx) + Math.abs(c.hy ?? 0) > 0.01) return Math.atan2(c.hy ?? 0, c.hx);
+  return (c.face ?? 1) >= 0 ? 0 : Math.PI;
+}
+export function sightC(c, night) {
+  const S = sensesOf(c), m = mindOfC(c);
+  return S.sight * (0.85 + 0.3 * m.nervous) * (night && !S.noct ? 0.6 : 1);
+}
+// Hasta dónde oye a alguien que corre (o algo con ese ruido).
+export function hearC(c, noise = 7) {
+  const S = sensesOf(c), m = mindOfC(c);
+  return noise * S.hear * (0.85 + 0.3 * m.nervous) * (dozing(c) ? 0.35 : 1);
+}
+// Qué tan fuerte se oye lo que se acerca (o: uno de la lista de reacciones de critters.js).
+function noiseOfThing(w, o) {
+  if (o.kind === 'boat') return 4;
+  if (o.e != null && w.has(o.e, 'Species')) return noiseOf(w, o.e);
+  return o.noise ?? 2;
+}
+// ¿c se da cuenta de o (a distancia d)? 0: no; 1: lo ve; 2: lo oye.
+export function notices(w, c, o, d, night) {
+  if (d <= hearC(c, noiseOfThing(w, o))) return 2;
+  if (dozing(c)) return 0;                                               // dormida o escondida: no ve
+  if (d > sightC(c, night)) return 0;
+  if (d < 1.2) return 1;
+  let diff = Math.abs(Math.atan2(o.y - c.y, o.x - c.x) - headingC(c)) % (2 * Math.PI);
+  if (diff > Math.PI) diff = 2 * Math.PI - diff;
+  return diff <= sensesOf(c).fov ? 1 : 0;
+}
+// A qué distancia sale corriendo (por la distancia normal de su especie): el miedoso antes, el valiente después,
+// y antes todavía donde ya lo asustaron.
+export function fleeScale(c, tick) {
+  const m = mindOfC(c);
+  return (0.7 + 0.6 * (1 - m.bold)) * (1 + Math.min(0.5, dangerAt(c, c.x, c.y, tick) * 0.25));
+}
+// Se asustó (o lo atacaron) por algo en (x, y): lo recuerda.
+export function scared(c, x, y, tick, k, w = 0.6) { if (c?.mi) remember(c, 'danger', x, y, tick, w, k); }
+
+// ---- cada tick (desde critterSystem) ----
+export function mindTick(w, list, tick) {
+  for (const c of list) {
+    if (c.gone || !hasMind(c)) continue;
+    if (c.e == null || !c.mi || w.get(c.e, 'Critter') !== c) adopt(w, c, list, tick);
+    if ((tick + c.e) % 50 === 0) {
+      if (EAT[c.k]?.includes(c.s)) remember(c, 'food', c.x, c.y, tick, 0.3);   // acá comió bien
+      if (c.dk?.ph === 'sip') remember(c, 'water', c.dk.wx, c.dk.wy, tick, 0.4);   // acá tomó agua
+      if ((tick + c.e) % 1000 === 0) tidyMemory(c, tick);
+    }
+  }
+}

@@ -5,6 +5,7 @@
 import { TILE } from './terrain-render.js';
 import { SPECIES } from '../data/species.js';
 import { sightOf, fovOf, heading, strength, hearRange, alarmFresh } from '../ai/mind.js';
+import { sightC, hearC, headingC, sensesOf, dozing } from '../world/critter-mind.js';
 
 const KINDS = [['danger', '255,96,80'], ['food', '132,214,96'], ['water', '96,176,255']];
 
@@ -13,11 +14,24 @@ export function drawMind(ctx, w, cam, e, alpha, tick) {
   const p = w.get(e, 'Position'), m = w.get(e, 'Mover'), b = w.get(e, 'Brain'), sp = SPECIES[w.get(e, 'Species').id];
   const near = m?.lx != null && Math.hypot(p.x - m.lx, p.y - m.ly) < 1.4;   // igual que el dibujo del animal (entre dos ticks)
   const x = near ? m.lx + (p.x - m.lx) * alpha : p.x, y = near ? m.ly + (p.y - m.ly) * alpha : p.y;
+  const al = alarmFresh(b, tick);
+  const focus = b.aware && tick < b.aware.until && w.has(b.aware.e, 'Position') ? [w.get(b.aware.e, 'Position'), '255,110,90'] : al ? [al, '255,200,110'] : null;
+  paint(ctx, cam, x, y, b.mem, tick, b.asleep ? 0 : sightOf(w, e), heading(w, e), fovOf(sp, b.job), hearRange(w, e), focus);
+}
+// La misma mente, de una criatura chica (pato, mono, rana...): lo que ve, lo que oye y lo que recuerda.
+export function drawCritterMind(ctx, cam, c, tick, night) {
+  if (!c || c.gone || !c.mi) return;
+  const x = c.rx ?? c.x, y = c.ry ?? c.y;
+  const last = (c.mem?.danger ?? []).reduce((a, m) => (!a || m.at > a.at ? m : a), null);   // lo último que lo asustó, si fue recién
+  const focus = last && tick - last.at < 120 ? [{ x: last.x + 0.5, y: last.y + 0.5 }, '255,110,90'] : null;
+  paint(ctx, cam, x, y, c.mem, tick, dozing(c) ? 0 : sightC(c, night), headingC(c), sensesOf(c).fov, hearC(c), focus);
+}
+function paint(ctx, cam, x, y, mem, tick, sight, ang, fov, hear, focus) {
   const S = TILE * cam.z, cx = cam.x + x * S, cy = cam.y + y * S, u = Math.max(2, Math.round(S * 0.12));
   ctx.save();
   ctx.lineWidth = Math.max(1, u * 0.5);
   // recuerdos
-  for (const [kind, col] of KINDS) for (const mm of b.mem?.[kind] ?? []) {
+  for (const [kind, col] of KINDS) for (const mm of mem?.[kind] ?? []) {
     const s = Math.min(1, strength(mm, kind, tick));
     if (s < 0.08) continue;
     const mx = cam.x + (mm.x + 0.5) * S, my = cam.y + (mm.y + 0.5) * S;
@@ -27,17 +41,15 @@ export function drawMind(ctx, w, cam, e, alpha, tick) {
   }
   ctx.setLineDash([]);
   // vista y oído
-  if (!b.asleep) {
-    const r = sightOf(w, e) * S, a = heading(w, e), f = fovOf(sp, b.job);
+  if (sight > 0) {
+    const r = sight * S, a = ang, f = fov;
     ctx.fillStyle = 'rgba(255,250,215,0.13)'; ctx.strokeStyle = 'rgba(255,250,215,0.55)';
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a - f, a + f); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
   ctx.setLineDash([u, u * 2]); ctx.strokeStyle = 'rgba(200,225,255,0.5)';
-  ctx.beginPath(); ctx.arc(cx, cy, hearRange(w, e) * S, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, hear * S, 0, Math.PI * 2); ctx.stroke();
   ctx.setLineDash([]);
   // lo que lo tiene en vilo
-  const al = alarmFresh(b, tick);
-  const focus = b.aware && tick < b.aware.until && w.has(b.aware.e, 'Position') ? [w.get(b.aware.e, 'Position'), '255,110,90'] : al ? [al, '255,200,110'] : null;
   if (focus) {
     const fx = cam.x + focus[0].x * S, fy = cam.y + focus[0].y * S;
     ctx.strokeStyle = `rgba(${focus[1]},0.8)`; ctx.lineWidth = Math.max(1.5, u * 0.7);
