@@ -26,49 +26,49 @@ export const TOOLS = [
   { id: 'tavern', label: 'Taberna', color: '#b8562e', cat: 'build', build: 15 },
   { id: 'pile', label: 'Acopio', color: '#a0703c', cat: 'build', zone: 'pile' },
   { id: 'erase', label: 'Derribar', color: '#ff6b6b', cat: 'build', erase: true },
-  { id: 'cow',   label: 'Vaca',     color: '#f4f1ea', cat: 'life', grp: 'farm', spawn: 'cow' },
-  { id: 'sheep',  label: 'Oveja',   color: '#eeeae0', cat: 'life', grp: 'farm', spawn: 'sheep' },
-  { id: 'goat',  label: 'Cabra',    color: '#e8e2d6', cat: 'life', grp: 'farm', spawn: 'goat' },
-  { id: 'pig',   label: 'Cerdo',    color: '#f0b4a4', cat: 'life', grp: 'farm', spawn: 'pig' },
-  { id: 'chicken', label: 'Gallina', color: '#c8783a', cat: 'life', grp: 'farm', spawn: 'chicken' },
-  { id: 'human', label: 'Aldeano',  color: '#c0504d', cat: 'life', grp: 'farm', spawn: 'human' },
-  { id: 'rabbit', label: 'Conejo',  color: '#b59a7a', cat: 'life', grp: 'meadow', spawn: 'rabbit' },
-  { id: 'mouse', label: 'Ratón',    color: '#8a7460', cat: 'life', grp: 'meadow', spawn: 'mouse' },
-  { id: 'fox',   label: 'Zorro',    color: '#d9772b', cat: 'life', grp: 'meadow', spawn: 'fox' },
-  { id: 'snake', label: 'Serpiente', color: '#7a5a30', cat: 'life', grp: 'meadow', spawn: 'snake' },
-  { id: 'deer',  label: 'Ciervo',   color: '#a8703f', cat: 'life', grp: 'forest', spawn: 'deer' },
-  { id: 'boar',  label: 'Jabalí',   color: '#5a4434', cat: 'life', grp: 'forest', spawn: 'boar' },
-  { id: 'bear',  label: 'Oso',      color: '#6b4a2e', cat: 'life', grp: 'forest', spawn: 'bear' },
-  { id: 'wolf',  label: 'Lobo',     color: '#8d9299', cat: 'life', grp: 'forest', spawn: 'wolf' },
-  { id: 'monkey', label: 'Monos', color: '#8a5a32', cat: 'life', grp: 'jungle', bug: 'monkey' },
-  { id: 'jaguar', label: 'Yaguareté', color: '#e8a83a', cat: 'life', grp: 'jungle', bug: 'jaguar' },
-  { id: 'anteater', label: 'Oso hormiguero', color: '#7e6e5c', cat: 'life', grp: 'jungle', bug: 'anteater' },
-  { id: 'fish', label: 'Peces', color: '#7c8f86', cat: 'life', grp: 'water', bug: 'fish' },
-  { id: 'duck', label: 'Patos', color: '#2f7a46', cat: 'life', grp: 'water', bug: 'duck' },
-  { id: 'frog', label: 'Ranas', color: '#5a9e3c', cat: 'life', grp: 'water', bug: 'frog' },
-  { id: 'turtle', label: 'Tortugas', color: '#3a8048', cat: 'life', grp: 'water', bug: 'turtle' },
-  { id: 'crab', label: 'Cangrejos', color: '#d04a3a', cat: 'life', grp: 'water', bug: 'crab' },
-  { id: 'caiman', label: 'Yacaré', color: '#5a6a2a', cat: 'life', grp: 'water', bug: 'caiman' },
-  { id: 'shark', label: 'Tiburón', color: '#5f636b', cat: 'life', grp: 'water', bug: 'shark' },
-  { id: 'owl', label: 'Búho', color: '#7a5230', cat: 'life', grp: 'birds', bug: 'owl' },
-  { id: 'eagle', label: 'Águila', color: '#5a3a1e', cat: 'life', grp: 'birds', bug: 'eagle' },
-  { id: 'vulture', label: 'Buitre', color: '#3a3030', cat: 'life', grp: 'birds', bug: 'vulture' },
-  { id: 'swallow', label: 'Golondrinas', color: '#2a6fb0', cat: 'life', grp: 'birds', bug: 'swallow' },
-  { id: 'flowers', label: 'Flores', color: '#e070b8', cat: 'life', grp: 'bugs', bug: 'flowers' },
-  { id: 'hive', label: 'Panal', color: '#d9a03a', cat: 'life', grp: 'bugs', bug: 'hive' },
-  { id: 'butterfly', label: 'Mariposas', color: '#f08a24', cat: 'life', grp: 'bugs', bug: 'butterfly' },
-  { id: 'hopper', label: 'Saltamontes', color: '#6aa83a', cat: 'life', grp: 'bugs', bug: 'hopper' },
-  { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', grp: 'bugs', bug: 'anthill' },
+  { id: 'cow',   label: 'Vaca',     color: '#f4f1ea', cat: 'life', role: 'tame', spawn: 'cow' },
+  { id: 'sheep',  label: 'Oveja',   color: '#eeeae0', cat: 'life', role: 'tame', spawn: 'sheep' },
+  { id: 'goat',  label: 'Cabra',    color: '#e8e2d6', cat: 'life', role: 'tame', spawn: 'goat' },
+  { id: 'pig',   label: 'Cerdo',    color: '#f0b4a4', cat: 'life', role: 'tame', spawn: 'pig' },
+  { id: 'chicken', label: 'Gallina', color: '#c8783a', cat: 'life', role: 'tame', spawn: 'chicken' },
+  { id: 'human', label: 'Aldeano',  color: '#c0504d', cat: 'life', role: 'tame', spawn: 'human' },
+  { id: 'rabbit', label: 'Conejo',  color: '#b59a7a', cat: 'life', role: 'wild', spawn: 'rabbit' },
+  { id: 'mouse', label: 'Ratón',    color: '#8a7460', cat: 'life', role: 'wild', spawn: 'mouse' },
+  { id: 'fox',   label: 'Zorro',    color: '#d9772b', cat: 'life', role: 'hunt', spawn: 'fox' },
+  { id: 'snake', label: 'Serpiente', color: '#7a5a30', cat: 'life', role: 'hunt', spawn: 'snake' },
+  { id: 'deer',  label: 'Ciervo',   color: '#a8703f', cat: 'life', role: 'wild', spawn: 'deer' },
+  { id: 'boar',  label: 'Jabalí',   color: '#5a4434', cat: 'life', role: 'wild', spawn: 'boar' },
+  { id: 'bear',  label: 'Oso',      color: '#6b4a2e', cat: 'life', role: 'hunt', spawn: 'bear' },
+  { id: 'wolf',  label: 'Lobo',     color: '#8d9299', cat: 'life', role: 'hunt', spawn: 'wolf' },
+  { id: 'monkey', label: 'Monos', color: '#8a5a32', cat: 'life', role: 'wild', bug: 'monkey' },
+  { id: 'jaguar', label: 'Yaguareté', color: '#e8a83a', cat: 'life', role: 'hunt', bug: 'jaguar' },
+  { id: 'anteater', label: 'Oso hormiguero', color: '#7e6e5c', cat: 'life', role: 'wild', bug: 'anteater' },
+  { id: 'fish', label: 'Peces', color: '#7c8f86', cat: 'life', role: 'water', bug: 'fish' },
+  { id: 'duck', label: 'Patos', color: '#2f7a46', cat: 'life', role: 'water', bug: 'duck' },
+  { id: 'frog', label: 'Ranas', color: '#5a9e3c', cat: 'life', role: 'water', bug: 'frog' },
+  { id: 'turtle', label: 'Tortugas', color: '#3a8048', cat: 'life', role: 'water', bug: 'turtle' },
+  { id: 'crab', label: 'Cangrejos', color: '#d04a3a', cat: 'life', role: 'water', bug: 'crab' },
+  { id: 'caiman', label: 'Yacaré', color: '#5a6a2a', cat: 'life', role: 'water', bug: 'caiman' },
+  { id: 'shark', label: 'Tiburón', color: '#5f636b', cat: 'life', role: 'water', bug: 'shark' },
+  { id: 'owl', label: 'Búho', color: '#7a5230', cat: 'life', role: 'birds', bug: 'owl' },
+  { id: 'eagle', label: 'Águila', color: '#5a3a1e', cat: 'life', role: 'birds', bug: 'eagle' },
+  { id: 'vulture', label: 'Buitre', color: '#3a3030', cat: 'life', role: 'birds', bug: 'vulture' },
+  { id: 'swallow', label: 'Golondrinas', color: '#2a6fb0', cat: 'life', role: 'birds', bug: 'swallow' },
+  { id: 'flowers', label: 'Flores', color: '#e070b8', cat: 'life', role: 'small', bug: 'flowers' },
+  { id: 'hive', label: 'Panal', color: '#d9a03a', cat: 'life', role: 'small', bug: 'hive' },
+  { id: 'butterfly', label: 'Mariposas', color: '#f08a24', cat: 'life', role: 'small', bug: 'butterfly' },
+  { id: 'hopper', label: 'Saltamontes', color: '#6aa83a', cat: 'life', role: 'small', bug: 'hopper' },
+  { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', role: 'small', bug: 'anthill' },
 ];
-// Grupos de la pestaña Vida: pocas fichas en cada uno, con su nombre, para no tener que deslizar.
-export const GROUPS = [
-  { id: 'farm', label: 'Granja', icon: 'cow' },
-  { id: 'meadow', label: 'Pradera', icon: 'rabbit' },
-  { id: 'forest', label: 'Bosque', icon: 'deer' },
-  { id: 'jungle', label: 'Selva', icon: 'monkey' },
-  { id: 'water', label: 'Agua', icon: 'fish' },
-  { id: 'birds', label: 'Aves', icon: 'owl' },
-  { id: 'bugs', label: 'Bichos', icon: 'butterfly' },
+// Filtros de la pestaña Vida: por lo que hace cada especie, no por bioma (todas se ven juntas en "Todas").
+export const ROLES = [
+  { id: 'all', label: 'Todas' },
+  { id: 'tame', label: 'Gente y ganado' },
+  { id: 'wild', label: 'Salvajes' },
+  { id: 'hunt', label: 'Cazadores' },
+  { id: 'water', label: 'Agua' },
+  { id: 'birds', label: 'Aves' },
+  { id: 'small', label: 'Pequeños' },
 ];
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -125,104 +125,126 @@ const TIPS = {
   monkey: 'Mono: aparece donde tocás y camina hasta los árboles; se une a la tropa más cercana. Comen frutas, bayas e insectos y dan la alarma si ven un cazador',
   anthill: 'Hormiguero: las hormigas hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican',
 };
-const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
-const TAB_ICON = { terrain: 'raise', build: 'fence', life: null, view: 'view' };
-const TAB_TITLE = { terrain: 'Terreno: moldear el mundo', build: 'Construir: granjas, chozas, cercas, muros y más', life: 'Vida: animales, aldeanos, flores e insectos', view: 'Ver: mapa y leyenda' };
+const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t.id === 'human' ? ' key' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
+const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, view: 'view' };
+const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, humedad, sequía y volcanes',
+  build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', view: 'Cámara, resumen, interfaz mínima y leyenda del mapa' };
+const BRUSHES = [1, 3, 6, 10];
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const ROLE_ORDER = Object.fromEntries(ROLES.map((r, i) => [r.id, i]));
 
-// Barra inferior con pestañas: control (mover, pausa, velocidad) a la izquierda y fichas de la pestaña abierta.
-// ui = { onPick(tool), icons, brushValue(), onBrush(v), speeds, speed, onSpeed(s), viewButtons }
+// Interfaz de herramientas: dock chico abajo al centro (Mover, Terreno, Vida, Ver) y un cajón con las fichas
+// que sube solo cuando se abre una pestaña. La velocidad va arriba, junto al reloj (ui.speedEl).
+// ui = { onPick(tool), icons, brushValue(), onBrush(v), speeds, speed, onSpeed(s), viewButtons, speedEl, infoEl }
 export function buildPanel(el, ui) {
-  let tab = 'terrain', tool = TOOLS[0], speed = ui.speed, lastSpeed = speed || 1, group = 'farm';
-  el.innerHTML = `<div class="tabs" role="tablist">${CATS.map(c => `<button class="tab" role="tab" data-c="${c.id}" title="${c.label}"><img src="${
-    TAB_ICON[c.id] ? iconURL(TAB_ICON[c.id]) : ui.icons.cow}" alt=""><span>${c.label}</span></button>`).join('')}</div>
-    <div class="banner" id="banner"></div>
-    <div class="groups" id="groups" role="tablist" hidden></div>
-    <div class="body">
-      <div class="blk ctl">
-        <button class="tile big" data-t="move" aria-pressed="true" title="Mover y seleccionar"><img src="${iconURL('move')}" alt=""><span>Mover</span></button>
-        <div class="stack">
-          <button class="tile" id="pauseBtn" title="Pausa (espacio)"><img alt=""><span></span></button>
-          <button class="tile" id="speedBtn" title="Velocidad (1, 2, 3)"><img src="${iconURL('speed')}" alt=""><span></span></button>
-        </div>
-      </div>
-      <div class="blk tiles" id="tiles"></div>
-      <div class="blk extra" id="extra"></div>
-    </div>
-    <div class="more" id="more" hidden><i></i></div>`;
+  let tab = null, tool = TOOLS[0], speed = ui.speed, lastSpeed = speed || 1, role = 'all', query = '';
   const $ = s => el.querySelector(s);
-  const syncSpeed = () => {
-    $('#pauseBtn img').src = iconURL(speed ? 'pause' : 'play');
-    $('#pauseBtn span').textContent = speed ? 'Pausa' : 'Seguir';
-    $('#pauseBtn').setAttribute('aria-pressed', speed === 0);
-    $('#speedBtn span').textContent = `x${speed || lastSpeed}`;
-    $('#speedBtn').dataset.fast = (speed || lastSpeed) > 1;
-  };
-  const setSpeed = s => { speed = s; if (s) lastSpeed = s; ui.onSpeed(s); syncSpeed(); };
-  $('#pauseBtn').onclick = () => setSpeed(speed ? 0 : lastSpeed);
-  $('#speedBtn').onclick = () => { const i = ui.speeds.indexOf(speed || lastSpeed), next = ui.speeds.filter(v => v)[i % (ui.speeds.length - 1)]; setSpeed(next); };
-  const sync = () => {
-    el.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tool.id));
-    el.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-selected', b.dataset.c === tab));
-  };
+  el.innerHTML = `<div class="drawer" id="drawer" hidden></div><div class="dock" role="tablist"></div>`;
   let hidden = [];
-  let openTab = id => {
-    if (hidden.includes(id)) id = 'terrain';                 // pestaña oculta (Construir en Modo Dios)
-    tab = id;
-    const cat = CATS.find(c => c.id === id);
-    if (id === 'view') {
-      $('#groups').hidden = true;
-      $('#tiles').innerHTML = ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" title="${v.label}"><img src="${iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join('');
-      $('#extra').innerHTML = `<div class="legend">${BIOMES.map(b => `<span><i style="background:${b.color}"></i>${b.name}</span>`).join('')}</div>`;
-    } else {
-      const gs = $('#groups'); gs.hidden = id !== 'life';
-      if (id === 'life') gs.innerHTML = GROUPS.map(g => { const t = TOOLS.find(q => q.id === g.icon); return `<button class="grp" data-g="${g.id}" aria-selected="${g.id === group}"><img src="${art(t, ui.icons)}" alt=""><span>${g.label}</span></button>`; }).join('');
-      $('#tiles').innerHTML = TOOLS.filter(t => t.cat === id && (id !== 'life' || t.grp === group)).map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('');
-      $('#extra').innerHTML = cat.brush ? `<label class="slider"><span>Pincel <b id="brushv">${ui.brushValue()}</b></span><input type="range" id="brush" min="1" max="10" value="${ui.brushValue()}"></label>` : '';
-      $('#brush')?.addEventListener('input', e => { ui.onBrush(+e.target.value); $('#brushv').textContent = e.target.value; });
-    }
-    const b = $('#banner');                                  // título de la pestaña, se desvanece
-    b.textContent = TAB_TITLE[id]; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+  const docks = () => ['move', 'terrain', 'build', 'life', 'view'].filter(id => !hidden.includes(id));
+  const label = id => id === 'move' ? 'Mover' : CATS.find(c => c.id === id).label;
+  const drawDock = () => {
+    $('.dock').innerHTML = docks().map(id => `<button class="dk" role="tab" data-c="${id}" data-tip="${TAB_TIP[id]}" aria-label="${label(id)}"><img src="${TAB_ICON[id] ? iconURL(TAB_ICON[id]) : ui.icons.cow}" alt=""><span>${label(id)}</span></button>`).join('');
     sync();
   };
+  // Velocidad: pausa y x1 / x3 / x10, siempre a la vista junto al reloj.
+  const sp = ui.speedEl;
+  sp.innerHTML = ui.speeds.map(s => `<button class="spd" data-s="${s}" ${s ? `title="Velocidad x${s}"` : 'id="pauseBtn" title="Pausa (espacio)"'} aria-label="${s ? 'Velocidad x' + s : 'Pausa'}">${s ? 'x' + s : `<img src="${iconURL('pause')}" alt="">`}</button>`).join('');
+  const syncSpeed = () => {
+    sp.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === speed));
+    const p = sp.querySelector('#pauseBtn img'); p.src = iconURL(speed ? 'pause' : 'play'); sp.querySelector('#pauseBtn').title = speed ? 'Pausa (espacio)' : 'Seguir (espacio)';
+  };
+  const setSpeed = s => { speed = s; if (s) lastSpeed = s; ui.onSpeed(s); syncSpeed(); };
+  sp.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; const s = +b.dataset.s; setSpeed(s === 0 && !speed ? lastSpeed : s); });
+
+  const sync = () => {
+    el.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tool.id));
+    el.querySelectorAll('[data-c]').forEach(b => {
+      const c = b.dataset.c, on = c === 'move' ? tool.id === 'move' && !tab : c === tab;
+      b.setAttribute('aria-selected', on); b.classList.toggle('has', c !== 'move' && tool.cat === c);   // puntito: la herramienta elegida es de esa pestaña
+    });
+  };
+  const lifeTiles = () => {
+    const q = norm(query.trim());
+    const list = TOOLS.filter(t => t.cat === 'life' && (q ? norm(t.label).includes(q) : role === 'all' || t.role === role))
+      .sort((a, b) => (a.id === 'human' ? -1 : b.id === 'human' ? 1 : ROLE_ORDER[a.role] - ROLE_ORDER[b.role]));
+    return list.length ? list.map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('') : '';
+  };
+  const fillLife = () => {
+    const html = lifeTiles(), d = $('#drawer');
+    d.querySelector('.tiles').innerHTML = html;
+    d.querySelector('.empty').hidden = !!html;
+    d.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-selected', !query && b.dataset.r === role));
+    sync();
+  };
+  const openTab = id => {
+    if (hidden.includes(id)) id = null;
+    tab = id;
+    const d = $('#drawer');
+    if (!id) { d.hidden = true; d.innerHTML = ''; sync(); return; }
+    let body = '';
+    if (id === 'life') {
+      body = `<div class="filters"><label class="search"><svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><circle cx="5.5" cy="5.5" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 8.5l3 3" stroke="currentColor" stroke-width="1.6"/></svg><input id="find" placeholder="Buscar especie" aria-label="Buscar especie" value="${query}"></label>${
+        ROLES.map(r => `<button class="fchip" data-r="${r.id}">${r.label}</button>`).join('')}</div>
+        <div class="tiles" style="--cols:11"></div><p class="empty" hidden>No hay ninguna especie con ese nombre</p>`;
+    } else if (id === 'view') {
+      body = `<div class="tiles" style="--cols:${ui.viewButtons.length}">${ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join('')}</div>
+        <div class="legend">${BIOMES.map(b => `<span><i style="background:${b.color}"></i>${b.name}</span>`).join('')}</div>`;
+    } else {
+      const list = TOOLS.filter(t => t.cat === id);
+      body = `<div class="tiles" style="--cols:${Math.min(list.length, 9)}">${list.map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('')}</div>
+        <div class="dfoot"><span>Pincel</span>${BRUSHES.map(n => `<button class="bsz" data-b="${n}" aria-label="Pincel ${n}" title="Pincel ${n}"><i style="width:${4 + Math.round(Math.sqrt(n) * 4)}px;height:${4 + Math.round(Math.sqrt(n) * 4)}px"></i></button>`).join('')}</div>`;
+    }
+    d.innerHTML = body; d.hidden = false;
+    if (id === 'life') {
+      fillLife();
+      const f = d.querySelector('#find');
+      f.addEventListener('input', () => { query = f.value; fillLife(); });
+      f.addEventListener('keydown', e => { if (e.key === 'Escape') { query = ''; f.value = ''; fillLife(); f.blur(); } if (e.key === 'Enter') d.querySelector('.tiles [data-t]')?.click(); });
+    }
+    syncBrush(); sync();
+  };
+  const syncBrush = () => el.querySelectorAll('[data-b]').forEach(b => {
+    const v = ui.brushValue(), near = BRUSHES.reduce((a, n) => Math.abs(n - v) < Math.abs(a - v) ? n : a, BRUSHES[0]);
+    b.setAttribute('aria-pressed', +b.dataset.b === near);
+  });
   const pick = id => {
     if (hidden.includes(TOOLS.find(t => t.id === id)?.cat)) return;   // herramienta de una pestaña oculta
     const lock = ui.lockOf?.(id);
     if (lock) { ui.onLocked?.(TOOLS.find(t => t.id === id), lock); return; }
     tool = TOOLS.find(t => t.id === id); ui.onPick(tool);
-    if (tool.grp && tool.grp !== group) { group = tool.grp; openTab('life'); } else if (tool.cat && tool.cat !== tab) openTab(tool.cat);
+    if (tool.id === 'move') { if (tab) openTab(null); }
+    else if (tool.cat !== tab) { if (tool.cat === 'life' && tool.role && role !== 'all' && tool.role !== role) role = 'all'; openTab(tool.cat); }
     sync();
-    const b = $('#banner'); b.textContent = tool.label; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); };   // con fichas sin texto, el nombre aparece al elegir
+  };
   el.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.t) pick(b.dataset.t === tool.id && tool.id !== 'move' ? 'move' : b.dataset.t);   // tocar de nuevo la herramienta activa la suelta
-    else if (b.dataset.c) openTab(b.dataset.c);
-    else if (b.dataset.g) { group = b.dataset.g; openTab('life'); }
+    else if (b.dataset.c === 'move') pick('move');
+    else if (b.dataset.c) openTab(b.dataset.c === tab ? null : b.dataset.c);                     // tocar la pestaña abierta cierra el cajón
+    else if (b.dataset.r) { role = b.dataset.r; query = ''; const f = $('#find'); if (f) f.value = ''; fillLife(); }
+    else if (b.dataset.b) { ui.onBrush(+b.dataset.b); syncBrush(); }
     else if (b.dataset.v) ui.viewButtons.find(v => v.id === b.dataset.v).onClick();
   });
-  const tip = document.getElementById('tooltip');            // ayuda flotante sobre la ficha
+  // Al pasar el mouse por una ficha, su descripción sale en el cartel de abajo a la derecha (no flota encima).
+  const info = ui.infoEl; let saved = null;
   el.addEventListener('pointerover', e => {
     const b = e.target.closest('[data-tip]');
-    if (!b || !tip || e.pointerType !== 'mouse') return;       // en táctil la ayuda flotante tapaba la ficha
-    const r = b.getBoundingClientRect(), label = b.querySelector('span')?.textContent ?? '';
-    tip.innerHTML = `<strong>${label}</strong>${b.dataset.tip}`; tip.hidden = false;
-    tip.style.left = `${Math.min(window.innerWidth - 130, Math.max(130, r.left + r.width / 2))}px`; tip.style.top = `${r.top - 8}px`;
+    if (!b || !info || e.pointerType !== 'mouse') return;
+    if (saved == null) saved = info.innerHTML;
+    const name = b.getAttribute('aria-label') ?? '', kind = b.dataset.c ? 'Botón' : b.dataset.v ? 'Vista' : TOOLS.find(t => t.id === b.dataset.t)?.cat === 'life' ? 'Soltar en el mapa' : 'Herramienta';
+    info.innerHTML = `<small>${kind}</small><strong>${name}</strong>${b.dataset.tip}`; info.classList.add('on');
   });
-  el.addEventListener('pointerout', e => { if (tip && !e.relatedTarget?.closest?.('[data-tip]')) tip.hidden = true; });
-  el.addEventListener('pointerdown', () => { if (tip) tip.hidden = true; });
-  // Flecha a la derecha mientras queden fichas por deslizar.
-  const body = $('.body'), more = $('#more');
-  const checkMore = () => { more.hidden = body.scrollLeft + body.clientWidth >= body.scrollWidth - 4; };
-  body.addEventListener('scroll', checkMore, { passive: true }); new ResizeObserver(checkMore).observe(body);
-  const open0 = openTab; openTab = id => { open0(id); body.scrollLeft = 0; requestAnimationFrame(checkMore); };
-  openTab(tab); syncSpeed();
+  el.addEventListener('pointerout', e => { if (saved != null && !e.relatedTarget?.closest?.('[data-tip]')) { info.innerHTML = saved; saved = null; } });
+  drawDock(); openTab(null); syncSpeed();
   // Pestañas ocultas (en modo Dios no hay Construir: los aldeanos trazan y levantan todo solos).
   const hideCats = ids => {
-    hidden = ids;
-    el.querySelectorAll('[data-c]').forEach(b => { b.hidden = ids.includes(b.dataset.c); });
-    if (ids.includes(tab)) { openTab('terrain'); if (tool.cat && ids.includes(tool.cat)) pick('move'); }
+    hidden = ids; drawDock();
+    if (ids.includes(tab)) openTab(null);
+    if (tool.cat && ids.includes(tool.cat)) pick('move');
   };
-  return { pick, setSpeed, hideCats, isHidden: cat => hidden.includes(cat), get speed() { return speed; }, refresh() { if (tab !== 'view') openTab(tab); } };
+  return { pick, setSpeed, hideCats, isHidden: cat => hidden.includes(cat), get speed() { return speed; }, togglePause() { setSpeed(speed ? 0 : lastSpeed); }, refresh() { if (tab && tab !== 'view') openTab(tab); } };
 }
 
 // Menú radial alrededor del cursor. Devuelve { open(x, y, target), close(), isOpen }.
