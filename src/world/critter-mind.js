@@ -122,7 +122,16 @@ export function fleeScale(c, tick) {
   return (0.7 + 0.6 * (1 - m.bold)) * (1 + Math.min(0.5, dangerAt(c, c.x, c.y, tick) * 0.25));
 }
 // Se asustó (o lo atacaron) por algo en (x, y): lo recuerda.
-export function scared(c, x, y, tick, k, w = 0.6) { if (c?.mi) remember(c, 'danger', x, y, tick, w, k); }
+export function scared(c, x, y, tick, k, w = 0.6) {
+  if (!c) return;
+  c.look = { x, y, until: tick + 90 };                                   // y lo mira mientras se pone a salvo
+  if (c.mi) remember(c, 'danger', x, y, tick, w, k);
+}
+// Lo que le llama la atención (lo que vio u oyó cerca): lo mira un rato. El dibujo lo sigue con la cabeza (render/rig-kit.js).
+export function attend(c, x, y, tick, d = 45) {
+  if (!c.look || c.look.until < tick + 10) c.look = { x, y, until: tick + d };
+  if (c.k === 'duck' && c.s === 'dabble' && mindOfC(c).nervous > 0.35) { c.s = 'idle'; c.t = Math.max(c.t ?? 0, 15); }   // saca la cabeza del agua para mirar (el muy tranquilo sigue comiendo)
+}
 
 // ---- cada tick (desde critterSystem) ----
 export function mindTick(w, list, tick) {

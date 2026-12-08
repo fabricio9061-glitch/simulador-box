@@ -13,8 +13,10 @@ import { monkeyDraw } from './rig-monkey.js';
 import { duckDraw, ducklingDraw, owlDraw, raptorDraw, swallowDraw, batDraw } from './rig-birds.js';
 import { jaguarDraw, anteaterDraw } from './rig-beasts.js';
 import { frogDraw, crabDraw, turtleDraw } from './rig-shore.js';
+import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js';
 
-const DRAW = { monkey: monkeyDraw, duck: (c, s, t) => (c.young ? ducklingDraw : duckDraw)(c, s, t), owl: owlDraw, eagle: raptorDraw, vulture: raptorDraw, swallow: swallowDraw, bat: batDraw, jaguar: jaguarDraw, anteater: anteaterDraw, frog: frogDraw, crab: crabDraw, turtle: turtleDraw };
+const DRAW = { monkey: (c, s, t, o) => (c.young && c.mom ? babyDraw : monkeyDraw)(c, s, t, o), duck: (c, s, t) => (c.young ? ducklingDraw : duckDraw)(c, s, t), owl: owlDraw, eagle: raptorDraw, vulture: raptorDraw,
+  swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? chickDraw : swallowDraw)(c, s, t, o), fish: fishDraw, shark: sharkDraw, bat: batDraw, jaguar: jaguarDraw, anteater: anteaterDraw, frog: frogDraw, crab: crabDraw, turtle: turtleDraw };
 export const rigged = c => !!DRAW[c.k];
 
 // o: lo que la criatura no sabe de sí misma y el dibujo necesita (night: es de noche; wet: la tortuga está en el agua;
@@ -24,17 +26,24 @@ export function critterRig(c, x, y, z, timeMs, o) {
   if (!f) return null;
   const t = timeMs / 1000, s = motion(c, x, y, z, t);
   s.fps = o?.fps ?? 30; s.pick = o?.pick === c;
+  // en qué está su atención (lo que vio u oyó, critter-mind.js): adelante o atrás, según hacia dónde mira el dibujo
+  const L = c.look, tick = o?.tick;
+  s.att = L && tick != null && tick < L.until && Math.abs(L.x - c.x) + Math.abs(L.y - c.y) > 0.3 ? { behind: (L.x - c.x) * (c.face ?? 1) < -0.25 } : null;
   return f(c, s, t, o);
 }
 
 // Dibuja el cuadro con el punto de apoyo (ax, ay del dibujo) en (x, y) de la pantalla, dado vuelta si mira a la izquierda.
 // cut: cuántas filas de abajo no se ven (lo que queda bajo el agua).
-export function putRig(ctx, r, x, y, S, face = 1, cut = 0) {
+// tilt: cuánto se inclina el cuerpo (radianes, nariz arriba si es negativo) sobre el punto de apoyo: en una subida va con
+// la cabeza más alta que la cola; en una bajada, al revés (las patas siguen pisando el suelo).
+export function putRig(ctx, r, x, y, S, face = 1, cut = 0, tilt = 0) {
   const img = r.img, w = img.width, h = img.height - cut;
   if (h <= 0) return;
   const top = Math.round(y - (r.ay + 1) * S), dw = Math.ceil(w * S), dh = Math.ceil(h * S);
-  if (face >= 0) { ctx.drawImage(img, 0, 0, w, h, Math.round(x - (r.ax + 1) * S), top, dw, dh); return; }
-  ctx.save(); ctx.translate(Math.round(x), 0); ctx.scale(-1, 1);
-  ctx.drawImage(img, 0, 0, w, h, Math.round(-(r.ax + 1) * S), top, dw, dh);
+  if (face >= 0 && !tilt) { ctx.drawImage(img, 0, 0, w, h, Math.round(x - (r.ax + 1) * S), top, dw, dh); return; }
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y));
+  if (face < 0) ctx.scale(-1, 1);
+  if (tilt) ctx.rotate(tilt);
+  ctx.drawImage(img, 0, 0, w, h, Math.round(-(r.ax + 1) * S), Math.round(-(r.ay + 1) * S), dw, dh);
   ctx.restore();
 }

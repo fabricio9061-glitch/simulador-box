@@ -153,8 +153,20 @@ export function due(s, k, t, a, b) {
   s[k] = t + rnd(a, b);
   return true;
 }
+// Atención (s.att, la pone critter-rig.js con lo que la criatura vio u oyó, ver world/critter-mind.js): mientras algo la
+// tiene en vilo, el cuerpo hace lo que dice la mente y no lo que toca por el reloj:
+// · si está atrás, da vuelta la cabeza para mirarlo (los gestos 'back'); si está adelante, levanta la cabeza y abre bien
+//   los ojos (los gestos de mirar alrededor);
+// · deja de acicalarse, rascarse, bostezar, picotear, dormitar o escarbar.
+const ATT_BACK = new Set(['back']), ATT_UP = new Set(['look', 'up', 'lift', 'peek', 'bob']);
+const ATT_OFF = new Set(['peck', 'preen', 'scr', 'groom', 'pick', 'yawn', 'lick', 'doze', 'sniff', 'shake', 'stretch', 'wag', 'slow', 'snap', 'eyeL', 'eyeR', 'play', 'paw', 'down', 'rouse', 'fluff', 'lean']);
 // Algo que hace de a ratos (cada a..b segundos) y le dura d segundos: devuelve cuánto lleva (0..1) o -1 si no lo está haciendo.
 export function now(s, k, t, a, b, d, ok = true) {
+  if (s.att) {
+    if (ATT_BACK.has(k)) return s.att.behind ? 0.5 : -1;
+    if (ATT_UP.has(k)) return s.att.behind ? -1 : 0.5;
+    if (ATT_OFF.has(k)) return -1;
+  }
   if (due(s, k, t, a, b) && ok) { s[k + 'D'] = d * rnd(0.75, 1.3); s[k + 'U'] = t + s[k + 'D']; }
   const u = s[k + 'U'] ?? 0;
   return t < u ? 1 - (u - t) / s[k + 'D'] : -1;

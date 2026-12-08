@@ -29,7 +29,7 @@ import { crabStep, turtleStep, shoreDay, shoreTick, initShore, shoreReact, shore
 import { jaguarStep, jaguarDay, initJaguars, jaguarInfo, newJaguar } from './jaguars.js';
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { drinkStep, drinkText } from './drinking.js';
-import { mindTick, release, notices, fleeScale, scared, hasMind } from './critter-mind.js';
+import { mindTick, release, notices, fleeScale, scared, hasMind, attend, dozing, sightC } from './critter-mind.js';
 import { alarms, alertAnimals } from '../ai/mind.js';
 const DRINK_NAME = { monkey: 'Mono', jaguar: 'Yaguareté', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
@@ -840,6 +840,13 @@ function reactions(w, grid, rng, list, tick, env) {
     for (const [x, y] of quacks) if (Math.hypot(x - c.x, y - c.y) < 2.5 * fleeScale(c, tick) && rng() < 0.7) { scared(c, x, y, tick, null, 0.3); flee(grid, rng, c, { x, y }, tick); break; }
   }
   hearAlarms(grid, rng, list, tick);                                    // los avisos de los animales grandes (y de otras criaturas)
+  // Cada una mira lo que vio u oyó cerca (una persona, un animal, un bote): el cuerpo sigue a la mente, cada cual a su
+  // tiempo y según sus propios sentidos.
+  for (const c of list) {
+    if (c.gone || c.e == null || ((tick / 10 + c.e) & 1) || !hasMind(c) || dozing(c) || (c.look && c.look.until > tick + 20)) continue;
+    const t = closest(c.x, c.y, Math.min(6, sightC(c, env.night)), o => !o.asleep);
+    if (t && notices(w, c, t.o, t.d, env.night)) attend(c, t.o.x, t.o.y, tick);
+  }
   // Ranas: se tiran al agua si alguien se acerca; con la lengua atrapan moscas y saltamontes.
   const prey = new Map();
   for (const b of grid.bugs ?? []) {
@@ -856,7 +863,7 @@ function reactions(w, grid, rng, list, tick, env) {
       const b = (prey.get((fy + dy) * grid.w + fx + dx) ?? []).find(b => !b.gone && Math.hypot(b.x - f.x, b.y - f.y) < 1.1);
       if (!b) continue;
       b.gone = true; f.ate = tick + 60 + Math.floor(rng() * 80); fed(f, 0.35);
-      f.lick = { x: b.x, y: b.y - (b.z ?? 0), until: tick + 4 }; f.face = b.x >= f.x ? 1 : -1;
+      f.lick = { x: b.x, y: b.y - (b.z ?? 0), until: tick + 4 }; f.face = b.x >= f.x ? 1 : -1; attend(f, b.x, b.y, tick, 20);
       break;
     }
   }
