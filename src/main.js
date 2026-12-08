@@ -3,7 +3,8 @@ import { iconURL, iconCanvas } from './ui/icons.js';
 import { lessonsText } from './ai/learning.js';
 import { relationsText } from './ai/relations.js';
 import { bodyText } from './ai/body.js';
-import { iconHD } from './ui/icons-hd.js';
+import { iconHD, fitIcon } from './ui/icons-hd.js?v=146';
+import { lifeIcon } from './ui/icons-life.js?v=146';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
@@ -85,7 +86,7 @@ import { beam, burst } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
 import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
 import { Camera } from './render/camera.js';
-import { TOOLS, buildPanel, buildRadial } from './ui/tools.js';
+import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=146';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { spriteFrame } from './render/sprites.js';
 import { serialize, deserialize, store, fetchSaved, KEYS } from './core/save.js';
 
@@ -1071,19 +1072,19 @@ function fishCard(f) {
   const act = f.jump ? 'Saltó fuera del agua: a la mañana temprano y al atardecer saltan para atrapar bichos que vuelan bajo' : hour < 5 || hour > 21 ? 'Quieto cerca del fondo: de noche descansa' : (hour < 8 || hour > 17) ? 'Comiendo: al amanecer y al atardecer comen más, cerca de la superficie' : f.n > 1 ? 'Nada con su cardumen' : 'Nada despacio entre las plantas del fondo';
   if (sea) {
     const pct = Math.round((cs?.seaFish ?? 0.85) * 100);
-    return withBars({ img: iconHD('fish') ?? iconURL('fish') ?? null, title: `${name} (pez de mar)`, sub: `${sex} · cerca de la costa`, act,
+    return withBars({ img: lifeIcon('fish') ?? iconURL('fish') ?? null, title: `${name} (pez de mar)`, sub: `${sex} · cerca de la costa`, act,
       body: `<p>Come ${eats}. Los peces de la costa son una población: se los comen los tiburones y las águilas, y los pescan los aldeanos con sus botes. El mar abierto trae cardúmenes nuevos de a poco, pero si se pesca más de lo que se repone, escasean, los tiburones pasan hambre y se ven menos peces.</p>` },
       [['Peces en la costa', pct / 100, pct < 30 ? '#e07a5a' : '#6ab0e0']]);
   }
   const cap = Math.max(1, fishCap(L)), n = Math.floor(L.fish ?? 0);
   const when = season === 0 ? 'Es primavera: época de desove' : season === 3 ? (L.level < 35 ? 'Invierno con el lago bajo: el hielo los asfixia' : 'Invierno: comen poco y esperan') : season === 1 ? 'Verano: los alevines crecen' : 'Otoño: engordan antes del frío';
-  return withBars({ img: iconHD('fish') ?? iconURL('fish') ?? null, title: name, sub: `${sex} · ${L.name} · ${n} ${n === 1 ? 'pez' : 'peces'}`, act: `${act} · ${when}`,
+  return withBars({ img: lifeIcon('fish') ?? iconURL('fish') ?? null, title: name, sub: `${sex} · ${L.name} · ${n} ${n === 1 ? 'pez' : 'peces'}`, act: `${act} · ${when}`,
     body: `<p>Come ${eats}. Los peces de este lago nacen de los que hay: desovan una vez al año, en primavera, y nacen más si hay renacuajos para comer y lugar en el lago. Se los comen las águilas y los pescan los aldeanos; si el lago se seca, mueren todos; si se pescan todos, queda vacío para siempre.</p>` },
     [['Peces en el lago', Math.min(1, n / cap), n < cap * 0.3 ? '#e07a5a' : '#6ab0e0'], ['Agua', L.level / 100, '#5a9ad8']]);
 }
 // Ficha de lo tocado (o null si ya no está: el pato se fue, la mariposa murió...): nombre, qué hace y, en el detalle, qué es.
 function thingCard(t) {
-  const pic = k => iconHD(k) ?? iconURL(k) ?? null;
+  const pic = k => lifeIcon(k) ?? iconHD(k) ?? iconURL(k) ?? null;
   const card = (html, img) => {
     const m = /^<strong>(.*?)<\/strong>(.*)$/s.exec(html) ?? [null, '', html], parts = m[2].split(' · ').filter(Boolean);
     const three = parts.length > 2, rest = parts.slice(three ? 2 : 1);   // dónde está (debajo del nombre), qué hace y, en el detalle, qué es
@@ -1210,13 +1211,7 @@ function syncUI() {
 // Iconos de las criaturas con su arte de cerca (32x24 o 32x32), recortado al dibujo y centrado en un cuadrado.
 function icon(sp, sex, look) {
   const src = sp === 'human' ? villagerFrame(look, sex, 'down', 0) : hasAnimalHD(sp) ? animalFrame(sp, sex, look, 'stand') : spriteFrame(sp, sex, look, 'stand');
-  const d = src.getContext('2d').getImageData(0, 0, src.width, src.height).data;
-  let x0 = src.width, y0 = src.height, x1 = -1, y1 = -1;
-  for (let y = 0; y < src.height; y++) for (let x = 0; x < src.width; x++) if (d[(y * src.width + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  if (x1 < 0) return src.toDataURL();
-  const w = x1 - x0 + 1, h = y1 - y0 + 1, n = Math.max(w, h) + 2, c = document.createElement('canvas'); c.width = c.height = n;
-  c.getContext('2d').drawImage(src, x0, y0, w, h, ((n - w) / 2) | 0, n - h - 1, w, h);
-  return c.toDataURL();
+  return fitIcon(src);                                            // misma escala y encuadre que el resto de los íconos
 }
 const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 'M', { color: '#8d9299' }),
   human: icon('human', 'M', { color: '#c0504d', hair: '#5a3a22', skin: '#d9a47a' }),
@@ -1354,7 +1349,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 144;
+export const VERSION = 147;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

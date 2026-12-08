@@ -565,20 +565,47 @@ const ART = {
 };
 
 const cache = new Map();
-// Icono con contorno, recortado y centrado en un cuadrado (null si no hay arte para ese nombre).
+// Dibujo de filas (paleta PAL) con contorno oscuro de 1 píxel alrededor.
+export function rowsCanvas(rows) {
+  const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+  const solid = (x, y) => y >= 0 && y < h && x >= 0 && x < w && PAL[rows[y][x]] != null;
+  const c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#20161a';                                            // contorno: alrededor de todo lo pintado
+  for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++)
+    if (!solid(x, y) && (solid(x + 1, y) || solid(x - 1, y) || solid(x, y + 1) || solid(x, y - 1))) ctx.fillRect(x + 1, y + 1, 1, 1);
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (PAL[ch]) { ctx.fillStyle = PAL[ch]; ctx.fillRect(x + 1, y + 1, 1, 1); } }));
+  return c;
+}
+// Todos los íconos del menú con la misma regla (v146): se recorta el dibujo, los chicos (hasta 20 px) se agrandan x2
+// y los demás quedan 1:1, apoyados abajo y centrados en un cuadro de 40. Así ningún bicho sale con otra escala de píxel
+// ni estirado para llenar el cuadro (antes el yacaré salía finito y la rana o el búho con caras enormes).
+export const ICON_BOX = 40;
+export function fitIcon(src) {
+  const W = src.width, H = src.height, d = src.getContext('2d').getImageData(0, 0, W, H).data;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return src.toDataURL();
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, B = ICON_BOX, long = Math.max(w, h);
+  const s = long <= 20 ? 2 : long <= B - 2 ? 1 : (B - 2) / long;
+  const c = document.createElement('canvas'); c.width = c.height = B;
+  const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false;
+  const dw = Math.round(w * s), dh = Math.round(h * s);
+  ctx.drawImage(src, x0, y0, w, h, Math.floor((B - dw) / 2), B - 3 - dh, dw, dh);
+  return c.toDataURL();
+}
+// Ícono a partir de filas de dibujo (las del mapa: rana, búho, pato...).
+export function iconRows(key, rows) {
+  const id = 'rows:' + key;
+  if (!cache.has(id)) cache.set(id, fitIcon(rowsCanvas(rows)));
+  return cache.get(id);
+}
+// Ícono del arte propio de los íconos (null si no hay arte para ese nombre).
 export function iconHD(name) {
   if (cache.has(name)) return cache.get(name);
   const rows = ART[name];
   if (!rows) return null;
-  const w = Math.max(...rows.map(r => r.length)), h = rows.length, n = Math.max(w, h) + 2;
-  const solid = (x, y) => y >= 0 && y < h && x >= 0 && x < w && PAL[rows[y][x]] != null;
-  const c = document.createElement('canvas'); c.width = c.height = n;
-  const ctx = c.getContext('2d'), ox = ((n - w) / 2) | 0, oy = n - h - 1;
-  ctx.fillStyle = '#20161a';                                            // contorno: alrededor de todo lo pintado
-  for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++)
-    if (!solid(x, y) && (solid(x + 1, y) || solid(x - 1, y) || solid(x, y + 1) || solid(x, y - 1))) ctx.fillRect(ox + x, oy + y, 1, 1);
-  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (PAL[ch]) { ctx.fillStyle = PAL[ch]; ctx.fillRect(ox + x, oy + y, 1, 1); } }));
-  const url = c.toDataURL();
+  const url = fitIcon(rowsCanvas(rows));
   cache.set(name, url);
   return url;
 }
