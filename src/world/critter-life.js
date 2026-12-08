@@ -43,7 +43,7 @@ const homeDist = (grid, a, b) => Math.hypot(a % grid.w - b % grid.w, ((a / grid.
 
 // ---- territorios ----
 // Distancia mínima entre nidos de la misma especie: el búho y el águila defienden su zona; los buitres anidan en colonia.
-const SPACE = { owl: 22, eagle: 30, vulture: 2 };
+const SPACE = { owl: 15, eagle: 42, vulture: 2 };   // el águila necesita un territorio grande (superpredador)
 export function freeHome(grid, rng, kind, near = null) {
   const homes = (grid.critters ?? []).filter(c => c.k === kind && !c.gone && !c.floater && !c.young && c.home != null).map(c => c.home);
   for (let k = 0; k < 24; k++) {

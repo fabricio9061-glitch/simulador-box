@@ -1,0 +1,76 @@
+// La cadena alimentaria (pirámide trófica): quién come a quién. Es la única fuente de verdad: las listas de presas de
+// cada especie (lobos, zorros, osos, serpientes, yaguaretés, yacarés, águilas, búhos...) salen de acá, y el Resumen dibuja
+// la pirámide con esto. Cada especie (salvo los superpredadores) tiene al menos un depredador y come algo que existe.
+//
+// Niveles: 0 productores (plantas, algas) · 1 herbívoros (y los bichos que comen plantas) · 2 los que comen bichos o
+// presas chicas · 3 cazadores medianos · 4 superpredadores. Aparte: carroñeros y descomponedores (comen cuerpos).
+// 'carroña' = cualquier cuerpo que quedó (también el de una persona).
+
+export const PRODUCERS = {
+  pasto: 'Pasto', hojas: 'Hojas y brotes', frutos: 'Frutos de los árboles', bayas: 'Bayas', semillas: 'Semillas',
+  nectar: 'Néctar de las flores', algas: 'Algas y plancton', cultivos: 'Cultivos',
+};
+
+export const FOODWEB = {
+  // 1 · herbívoros
+  cow: { name: 'Vaca', level: 1, eats: ['pasto'] },
+  sheep: { name: 'Oveja', level: 1, eats: ['pasto'] },
+  goat: { name: 'Cabra', level: 1, eats: ['pasto', 'hojas'] },
+  deer: { name: 'Ciervo', level: 1, eats: ['pasto', 'hojas'] },
+  rabbit: { name: 'Conejo', level: 1, eats: ['pasto', 'cultivos'] },
+  mouse: { name: 'Ratón', level: 1, eats: ['semillas', 'cultivos'] },
+  pig: { name: 'Cerdo', level: 1, eats: ['pasto', 'frutos'] },
+  boar: { name: 'Jabalí', level: 1, eats: ['pasto', 'frutos', 'bayas'] },
+  turtle: { name: 'Tortuga marina', level: 1, eats: ['algas'] },
+  tadpole: { name: 'Renacuajo', level: 1, eats: ['algas'] },
+  mojarra: { name: 'Mojarra', level: 1, eats: ['algas', 'tadpole'], kind: 'pfish', sp: 0 },
+  sardina: { name: 'Sardina', level: 1, eats: ['algas'], kind: 'pfish', sp: 2 },
+  lisa: { name: 'Lisa', level: 1, eats: ['algas'], kind: 'pfish', sp: 4 },
+  bee: { name: 'Abeja', level: 1, eats: ['nectar'], bug: true },
+  butterfly: { name: 'Mariposa', level: 1, eats: ['nectar'], bug: true },
+  caterpillar: { name: 'Oruga', level: 1, eats: ['hojas'], bug: true },
+  hopper: { name: 'Saltamontes', level: 1, eats: ['pasto'], bug: true },
+  cricket: { name: 'Grillo', level: 1, eats: ['pasto'], bug: true },
+  ant: { name: 'Hormiga', level: 1, eats: ['semillas', 'carroña'], bug: true },
+  // 2 · comen bichos o presas chicas
+  chicken: { name: 'Gallina', level: 2, eats: ['semillas', 'ant', 'hopper', 'cricket', 'caterpillar'] },
+  duck: { name: 'Pato', level: 2, eats: ['algas', 'tadpole', 'mojarra', 'frog', 'ant', 'hopper', 'cricket'] },
+  frog: { name: 'Rana', level: 2, eats: ['fly', 'butterfly', 'caterpillar', 'hopper', 'cricket', 'ant', 'bee'] },
+  swallow: { name: 'Golondrina', level: 2, eats: ['fly', 'butterfly', 'bee', 'hopper'] },
+  bat: { name: 'Murciélago', level: 2, eats: ['fly', 'butterfly'] },
+  monkey: { name: 'Mono', level: 2, eats: ['frutos', 'hojas'] },
+  anteater: { name: 'Oso hormiguero', level: 2, eats: ['ant'] },
+  crab: { name: 'Cangrejo', level: 2, eats: ['algas', 'carroña'] },
+  // 3 · cazadores medianos
+  fox: { name: 'Zorro', level: 3, eats: ['rabbit', 'chicken', 'mouse', 'frog', 'bayas'] },
+  snake: { name: 'Serpiente', level: 3, eats: ['mouse', 'rabbit', 'chicken', 'frog'] },   // a una persona la muerde solo para defenderse
+  owl: { name: 'Búho', level: 3, eats: ['mouse', 'rabbit', 'frog', 'bat', 'swallow', 'cricket', 'hopper'] },
+  tararira: { name: 'Tararira', level: 3, eats: ['mojarra', 'tadpole'], kind: 'pfish', sp: 1 },
+  jurel: { name: 'Jurel', level: 3, eats: ['sardina'], kind: 'pfish', sp: 3 },
+  // 4 · superpredadores
+  wolf: { name: 'Lobo', level: 4, eats: ['cow', 'sheep', 'goat', 'deer', 'rabbit', 'boar', 'pig', 'carroña'] },
+  bear: { name: 'Oso', level: 4, eats: ['cow', 'sheep', 'deer', 'rabbit', 'boar', 'pig', 'human', 'bayas', 'frutos', 'carroña'] },
+  jaguar: { name: 'Yaguareté', level: 4, eats: ['deer', 'boar', 'rabbit', 'pig', 'fox', 'monkey', 'turtle', 'anteater', 'caiman', 'human', 'carroña'] },
+  caiman: { name: 'Yacaré', level: 4, eats: ['duck', 'frog', 'mojarra', 'tararira', 'monkey', 'caiman', 'rabbit', 'deer', 'pig', 'boar', 'sheep', 'goat', 'mouse', 'fox', 'chicken'] },
+  shark: { name: 'Tiburón', level: 4, eats: ['sardina', 'lisa', 'jurel', 'duck', 'turtle'] },
+  eagle: { name: 'Águila', level: 4, eats: ['rabbit', 'mouse', 'chicken', 'snake', 'duck', 'frog', 'crab', 'turtle', 'monkey', 'owl', 'caiman', 'mojarra', 'carroña'] },
+  human: { name: 'Persona', level: 4, eats: ['cultivos', 'bayas', 'frutos', 'cow', 'sheep', 'goat', 'pig', 'chicken', 'deer', 'boar', 'rabbit', 'mojarra', 'tararira', 'sardina', 'lisa', 'jurel', 'crab', 'duck'] },
+  // carroñeros y descomponedores
+  vulture: { name: 'Buitre', level: 4, eats: ['carroña'], scavenger: true },
+  fly: { name: 'Mosca', level: 1, eats: ['carroña'], bug: true, scavenger: true },
+};
+
+// Cómo aparece cada depredador como causa de muerte (stats.deathsOf): sirve para comprobar que la tabla se cumple.
+export const CAUSE = {
+  lobo: 'wolf', oso: 'bear', zorro: 'fox', serpiente: 'snake', yaguareté: 'jaguar', yacaré: 'caiman', tiburón: 'shark',
+  águila: 'eagle', búho: 'owl', buitre: 'vulture', golondrina: 'swallow', murciélago: 'bat', rana: 'frog', pato: 'duck',
+  gallina: 'chicken', tararira: 'tararira', mojarra: 'mojarra', jurel: 'jurel', 'oso hormiguero': 'anteater', cazado: 'human',
+  carneada: 'human', soldados: 'human', mono: 'monkey',
+};
+
+export const eats = (a, b) => !!FOODWEB[a]?.eats.includes(b);
+export const predatorsOf = b => Object.keys(FOODWEB).filter(a => eats(a, b));
+// Presas de una especie dentro de un conjunto dado (por ejemplo, las especies de la granja/monte: SPECIES).
+export const preyIn = (a, ids) => (FOODWEB[a]?.eats ?? []).filter(b => ids.includes(b));
+// El pez de cada especie (pond-life: sp 0..4).
+export const FISH_ID = ['mojarra', 'tararira', 'sardina', 'jurel', 'lisa'];

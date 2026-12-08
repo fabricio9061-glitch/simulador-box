@@ -167,7 +167,7 @@ export function swallowStep(grid, rng, o, env, cs) {
     const want = decide(o, env.tick, rng, { can: ['Hunt', 'Explore'], prey: 1, huntBelow: 0.95, extra: chick ? { Hunt: 1.3 } : {} });   // lleno y sin pichones: vuela por gusto
     let bd = want === 'Hunt' ? 6 : 0;
     for (const b of grid.bugs ?? []) {
-      if (b.gone || !(b.k === 'butterfly' || b.k === 'fly' || (b.k === 'hopper' && b.s === 'hop'))) continue;
+      if (b.gone || !(b.k === 'butterfly' || b.k === 'fly' || (b.k === 'bee' && b.s !== 'sit') || (b.k === 'hopper' && b.s === 'hop'))) continue;   // también abejas en vuelo
       const d = Math.hypot(b.x - o.x, b.y - o.y);
       if (d < bd && rng() < 0.6) { bd = d; o.prey = b; }
     }

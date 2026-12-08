@@ -131,7 +131,7 @@ export function pondStep(grid, rng, c, tick, env) {
     if (big >= 0.45 && refuge(grid, p)) { c.prey = null; c.s = 'swim'; c.t = 40; return; }   // se metió entre las plantas de la orilla: ahí el grande no entra
     if (!swim(grid, L, c, p.x, p.y, sp.pred ? 0.05 : 0.03) && Math.hypot(p.x - c.x, p.y - c.y) > 0.25) return;
     if (rng() < (sp.pred ? 0.4 : 0.5)) {                                 // lo atrapó
-      die(p, sp.pred ? 'tararira' : 'mojarra'); fed(c, p.k === 'tadpole' ? 0.2 : 0.25 + len(p) * 0.8);
+      die(p, sp.name.toLowerCase()); fed(c, p.k === 'tadpole' ? 0.2 : 0.25 + len(p) * 0.8);
       c.s = 'eat'; c.t = 40; c.prey = null; c.ate = p.k === 'tadpole' ? 'tadpole' : p.sp === 0 && (p.sz ?? 1) > 0.5 ? 'mojarra' : 'alevín';
       if (env.rings) env.rings.push([c.x, c.y]);
     } else { c.prey = null; c.s = 'swim'; c.t = 60; }                    // se le escapó

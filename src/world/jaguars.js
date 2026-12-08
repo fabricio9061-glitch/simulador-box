@@ -4,6 +4,8 @@
 // lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año en primavera, si
 // comió bien y hay un macho en la isla; las crías la siguen hasta la primavera siguiente.
 import { TICKS_PER_DAY } from '../core/time.js';
+import { SPECIES } from '../data/species.js';
+import { preyIn } from '../data/foodweb.js';
 import { SEASON_DAYS } from './seasons.js';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
@@ -21,9 +23,9 @@ import { remember } from '../ai/mind.js';
 import { contest, rivalOf, bond } from '../ai/relations.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
-const ODDS = { person: 0.3, monkey: 0.3, sleeping: 0.2, turtle: 0.6, deer: 0.3, boar: 0.25, pig: 0.4, rabbit: 0.5 };
-const NAME = { monkey: 'un mono', sleeping: 'un mono dormido en un árbol', turtle: 'una tortuga marina en la playa', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', rabbit: 'un conejo', carrion: 'carroña', person: 'a una persona' };
-const ECS_PREY = new Set(['deer', 'boar', 'rabbit', 'pig']);
+const ODDS = { anteater: 0.35, caiman: 0.3, fox: 0.35, person: 0.3, monkey: 0.3, sleeping: 0.2, turtle: 0.6, deer: 0.3, boar: 0.25, pig: 0.4, rabbit: 0.5 };
+const NAME = { monkey: 'un mono', sleeping: 'un mono dormido en un árbol', turtle: 'una tortuga marina en la playa', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', rabbit: 'un conejo', carrion: 'carroña', person: 'a una persona', anteater: 'un oso hormiguero', caiman: 'un yacaré en la orilla', fox: 'un zorro' };
+const ECS_PREY = new Set(preyIn('jaguar', Object.keys(SPECIES)).filter(b => b !== 'human'));   // de la cadena alimentaria (foodweb.js)
 
 function move3(c, tx, ty, tz, v) {
   const dx = tx - c.x, dy = ty - c.y, dz = tz - c.z, d = Math.hypot(dx, dy, dz);
@@ -59,15 +61,17 @@ function findPrey(w, grid, o, tick, env) {
     let kind = null;
     if (c.k === 'monkey') kind = c.z < 0.3 ? 'monkey' : c.s === 'sleep' ? 'sleeping' : null;
     else if (c.k === 'turtle' && !c.young && (c.s === 'crawl' || c.s === 'dig' || c.s === 'back')) kind = 'turtle';
+    else if (c.k === 'anteater' && !c.young && !c.mom && (c.z ?? 0) < 0.2) kind = 'anteater';   // se defiende con las garras: cuesta
+    else if (c.k === 'caiman' && (c.s === 'bask' || c.s === 'nest' || c.s === 'trek' || c.s === 'climb')) kind = 'caiman';   // en la orilla, tomando sol: el yaguareté lo muerde en la nuca
     if (!kind) continue;
-    const d = Math.hypot(c.x - o.x, c.y - o.y) * (1.3 - huntSkill(o, kind, ODDS[kind]));   // prefiere lo que mejor le sale (a los monos, al principio, les cuesta)
+    const d = Math.hypot(c.x - o.x, c.y - o.y) * (1.3 - huntSkill(o, kind, ODDS[kind])) * (kind === 'anteater' || kind === 'caiman' ? 1.8 : 1);   // presas peligrosas: solo si se le cruzan   // prefiere lo que mejor le sale (a los monos, al principio, les cuesta)
     if (d < bd) { bd = d; best = { c, kind }; }
   }
   if (w) for (const e of w.query('Species', 'Position', 'Health')) {
     const id = w.get(e, 'Species').id;
     if (!ECS_PREY.has(id) || w.has(e, 'Livestock') || w.has(e, 'Carcass') || w.get(e, 'Brain')?.inDen || hidden(w, e, tick)) continue;
     const p = w.get(e, 'Position'), d = Math.hypot(p.x - o.x, p.y - o.y);
-    const dd = d * (1.3 - huntSkill(o, id, ODDS[id]));
+    const dd = d * (1.3 - huntSkill(o, id, ODDS[id])) * (id === 'fox' ? 1.8 : 1);   // al zorro lo caza si se le cruza, no lo busca
     if (dd < bd * 0.9) { bd = dd; best = { e, kind: id }; }                // prefiere la carne grande si está igual de cerca
   }
   // Una persona: casi nunca. Solo con mucha hambre (más si es madre con cría), a alguien solo, lejos de las casas y mejor de

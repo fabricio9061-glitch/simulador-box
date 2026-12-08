@@ -1,3 +1,4 @@
+import { FOODWEB, preyIn, eats } from './foodweb.js';
 // Valores base por especie. Tiempos en días de juego; velocidades en casillas por tick.
 // herd / pack: viven en grupo y necesitan compañía. guards: la madre defiende a sus crías (daño por golpe).
 // rut: los machos pelean en otoño (astas o cuernos); el que pierde no se aparea por un día.
@@ -43,7 +44,7 @@ export const SPECIES = {
     name: 'Zorro', names: { M: 'Zorro', F: 'Zorra', youngM: 'Zorrito', youngF: 'Zorrita' }, diet: 'meat', walk: 0.05, run: 0.125, scale: 0.62,
     thirstDays: 3, hungerDays: 3, energyDays: 0.6, napAt: 0.3, alert: 0.85, shelter: 'bush', deep: true, maxHp: 40, maxAgeDays: 80, adultDays: 15,
     nocturnal: true, sight: 12, meat: 12, attack: 10, prey: ['rabbit', 'chicken', 'mouse'], meal: 6, berries: true, eatsEggs: true,   // bueno para aves, conejos y roedores; si escasean, come moras
-    gestationDays: 8, restAfterBirth: 2, litter: [1, 2], twinChance: 0, crowdRadius: 18, crowdCap: 3, maxPop: 6,
+    gestationDays: 8, restAfterBirth: 2, litter: [2, 4], twinChance: 0, crowdRadius: 18, crowdCap: 4, maxPop: 12,   // camadas de 2 a 4 zorritos
     preyNeeded: 5,
     colors: ['#d9772b', '#c0622a', '#e08a3c'], spot: '#f4f1ea',
   },
@@ -98,7 +99,7 @@ export const SPECIES = {
     name: 'Serpiente', names: { M: 'Serpiente', F: 'Serpiente', youngM: 'Culebrita', youngF: 'Culebrita' }, diet: 'meat', walk: 0.03, run: 0.07, scale: 0.55,
     thirstDays: 6, hungerDays: 8, energyDays: 0.8, napAt: 0.3, alert: 0.7, shelter: 'bush', maxHp: 22, maxAgeDays: 120, adultDays: 12,
     nocturnal: false, sight: 7, meat: 3, attack: 14, prey: ['mouse', 'rabbit', 'chicken'], eatsEggs: true, stealth: 0.35, strike: 1.7, hibernates: true, meal: 2,   // con una presa se llena
-    gestationDays: 10, restAfterBirth: 2, litter: [2, 3], twinChance: 0, crowdRadius: 16, crowdCap: 3, maxPop: 5, preyNeeded: 4,
+    gestationDays: 10, restAfterBirth: 2, litter: [2, 3], twinChance: 0, crowdRadius: 16, crowdCap: 5, maxPop: 10, preyNeeded: 4,
     colors: ['#7a5a30', '#6a6a38', '#8a4a2a', '#5a5a48'], spot: '#d8c070',
   },
   human: {
@@ -111,3 +112,13 @@ export const SPECIES = {
     skin: ['#f1c8a5', '#d9a47a', '#a8703f', '#6e4526'],
   },
 };
+
+// Las presas de los cazadores salen de la cadena alimentaria (foodweb.js): una sola tabla para todo el juego.
+// A una persona la atacan solo con mucha hambre (hungryPrey).
+for (const [id, sp] of Object.entries(SPECIES)) {
+  if (FOODWEB[id]?.level === 4 && id !== 'human') sp.apex = true;   // superpredador: pocos (alcanzan 2 parejas)
+  if (!FOODWEB[id] || !sp.prey) continue;
+  const ids = Object.keys(SPECIES);
+  sp.prey = preyIn(id, ids).filter(b => b !== 'human');
+  if (eats(id, 'human')) sp.hungryPrey = ['human'];
+}
