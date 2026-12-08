@@ -147,11 +147,12 @@ const CW = 24, CH = 16, COX = 3, COY = 4;
 const CUB_LEGS = [{ x: 3, near: false }, { x: 7, near: true }, { x: 9, near: false }, { x: 13, near: true }];
 const CUB_TROT = { duty: 0.5, offs: [0, 0.5, 0.5, 0], stride: 3, lift: 1.5 };
 function cubDraw(c, s, t) {
-  const moving = s.v > 0.04, P = { a: c.s === 'rest' ? 'rest' : c.s === 'eat' ? 'eat' : moving ? 'walk' : 'stand', by: 0, hy: 0, hx: 0, closed: false, legs: null, tw: 0, play: '' };
+  const moving = s.v > 0.04, P = { a: c.s === 'rest' ? 'rest' : c.s === 'eat' ? 'eat' : moving ? 'walk' : c.s === 'hide' ? 'hide' : 'stand', by: 0, hy: 0, hx: 0, closed: false, legs: null, tw: 0, play: '' };
   const a = P.a;
   if (a === 'walk') { stepOn(s, CUB_TROT.stride / CUB_TROT.duty, 4); P.legs = legsOf(CUB_TROT, s.ph); P.by = frac(s.ph * 2) < 0.5 ? 0 : -1; }
   else if (a === 'rest') { P.closed = now(s, 'peek', t, 3, 9, 1) < 0; P.by = 3; P.b = Math.sin(t * 1.6 + s.q * 5) > 0.3 ? 1 : 0; }
   else if (a === 'eat') { P.hy = 2 - (Math.sin(t * 8 + s.q) > 0.3 ? 1 : 0); P.hx = 1; }
+  else if (a === 'hide') { P.by = 2; P.hy = 1; P.tw = Math.sin(t * 7 + s.q * 3) > 0.6 ? 1 : 0; P.legs = [[0, 2], [0, 2], [0, 2], [0, 2]]; }   // agachada y quieta, mirando a la madre cazar
   else {                                                                  // juega: se agazapa, menea la cola y salta
     const pl = now(s, 'play', t, 2, 6, 1.4);
     if (pl >= 0) { P.play = pl < 0.6 ? 'crouch' : pl < 0.85 ? 'jump' : 'land'; if (P.play === 'crouch') { P.by = 1; P.hy = 1; P.tw = Math.sin(t * 20) > 0 ? 1 : 0; } else if (P.play === 'jump') { P.by = -3; P.legs = [[-2, 1], [-2, 1], [2, 2], [2, 2]]; } }

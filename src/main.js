@@ -836,7 +836,7 @@ function showInfo(sx, sy) {
     if (lk) {                                                       // lagos: nombre, tipo de agua y nivel
       const st = lakeState(lk), dry = !grid.lakeWet[i];
       $('info').innerHTML = lk.sea ? `<strong>Mar</strong>Agua salada · No potable` :
-        `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable · ${lk.fish > 0 ? `${Math.floor(lk.fish)} peces` : 'sin peces'}`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}${lk.level < 30 ? ' · lo alimentan vertientes: no se seca del todo' : ''}`;
+        `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable · ${lk.fish > 0 ? `${Math.floor(lk.fish)} peces` : 'sin peces'}`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}${lk.spring ? (lk.level < 30 ? ' · lo alimentan vertientes: no se seca del todo' : '') : ' · sin vertiente: vive de la lluvia, en una seca se seca'}`;
     } else
     $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${cave}${bees}${volcText}${farm}${build}${pen}`;
     flashInfo();
@@ -1102,7 +1102,7 @@ function thingCard(t) {
     return c;
   };
   if (t.k === 'critter' && o.k === 'fish' && grid.lakes?.[o.L]) return fishCard({ L: grid.lakes[o.L], tx: Math.floor(o.x), ty: Math.floor(o.y), k: 0, n: 1, jump: true });   // el que salta es uno de los peces del lago (o del mar)
-  if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) return withMind(withSex(withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick)), o.sex, o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' ? 'pichón' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : 'cría'), o);
+  if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) return withMind(withSex(withBars(card(critterInfo(grid, o), pic(o.k === 'pfish' ? 'fish' : o.k === 'tadpole' ? 'frog' : o.k)), vitalsOf(o, clock.tick)), o.sex, o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' ? 'pichón' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : o.k === 'pfish' ? 'alevín' : o.k === 'tadpole' ? 'renacuajo' : 'cría'), o);
   if (t.k === 'bug' && !o.gone && grid.bugs?.includes(o)) return withMind(withSex(withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick)), o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null)), o);   // su propia mente, como cualquier criatura
   if (t.k === 'critter') return o.gone || !grid.critters?.includes(o) ? null : withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick));
   if (t.k === 'bug') return o.gone || !grid.bugs?.includes(o) ? null : withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick));
@@ -1344,7 +1344,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 133;
+export const VERSION = 134;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

@@ -11,6 +11,7 @@ import { critterRig, putRig } from './critter-rig.js';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { TAD_LEGS } from '../world/pond-life.js';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -90,7 +91,7 @@ function spreadStill(list, timeMs) {
     const z = c.z ?? 0;
     if (c._lx == null || Math.abs(c.x - c._lx) + Math.abs(c.y - c._ly) + Math.abs(z - c._lz) > 0.002) c._mt = timeMs;   // se movió
     c._lx = c.x; c._ly = c.y; c._lz = z; c.ox = c.oy = c.oz = 0;
-    if (c.gone || c.k === 'ring' || c.k === 'fish' || ((c.k === 'monkey' || c.k === 'anteater') && c.mom) || (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib'))) continue;
+    if (c.gone || c.k === 'ring' || c.k === 'fish' || c.k === 'pfish' || c.k === 'tadpole' || ((c.k === 'monkey' || c.k === 'anteater') && c.mom) || (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib'))) continue;
     if (timeMs - c._mt > 400) still.push(c);                              // quieta hace un rato
   }
   const size = c => [(WIDE[c.k] ?? 0.35) * (c.young ? 0.7 : 1), (TALL[c.k] ?? 0.25) * (c.young ? 0.7 : 1)];
@@ -147,9 +148,9 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   }
   if (layer === 'air' && !far) nests(ctx, grid, cam, t, S, vw, vh, 'sw-nest', SWNEST2);   // nidos de barro (antes que los pájaros)
   if (layer === 'ground' && !far) drawShoreMarks(ctx, grid, cam, t, S, vw, vh);
-  if (layer === 'ground' && !far) drawSpawn(ctx, grid, cam, t, vw, vh, timeMs);   // huevos y renacuajos de las ranas   // cuevas de cangrejo y nidos de tortuga
+  if (layer === 'ground' && !far) drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt);   // huevos y renacuajos de las ranas   // cuevas de cangrejo y nidos de tortuga
   for (const c of list) {
-    if (c.k === 'ring' || c.gone || isAir(c) !== (layer === 'air')) continue;
+    if (c.k === 'ring' || c.gone || c.k === 'pfish' || c.k === 'tadpole' || isAir(c) !== (layer === 'air')) continue;   // los del agua, bajo el agua (drawSpawn)
     S = SB * (SIZE[c.k] ?? 1);                                            // cada especie a su tamaño de verdad, al lado de las otras
     if (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) { c.rx = null; continue; }
     if ((c.k === 'owl' && c.s === 'roost') || (c.k === 'frog' && (c.s === 'under' || c.s === 'hib'))) {   // escondidos: se ven apenas
@@ -266,7 +267,7 @@ function schoolAt(grid, tx, ty, timeMs) {
   let n = 0;
   const sf = grid.critterState?.seaFish ?? 0.85;                          // en el mar: tantos cardúmenes como peces queden
   if (L.sea) n = (bio[i] === B.shallow ? h < 0.07 * sf : bio[i] === B.ocean && h < 0.03 * sf) ? 2 + Math.floor(hash(tx, ty, 62) * (1 + 2 * sf)) : 0;
-  else n = grid.lakeRank[i] >= 2 && L.level >= 15 && h < 0.2 * Math.min(1, (L.fish ?? 0) / Math.max(1, L.fishMax)) ? 1 : 0;
+  else n = 0;                                                            // en los lagos, cada pez es uno de verdad (drawSpawn)
   const out = [];
   for (let k = 0; k < n; k++) {
     const h2 = hash(tx + k * 7, ty, 63), dir = h2 < 0.5 ? 1 : -1, sp = (0.00022 + h2 * 0.00018) * dir;
@@ -439,41 +440,81 @@ export function drawCritterGlow(ctx, grid, cam, dark) {
 // Huevos de rana (una mata de bolitas de gelatina con el punto negro) y, a los pocos días, los renacuajos que nadan
 // meneando la cola cerca de donde salieron. Se ven tantos como quedan en la laguna (peces y patos se comen muchos);
 // en verano les salen las patas y se les acorta la cola.
-function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs) {
+function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
   const cs = grid.critterState, tick = grid.tickNow ?? 0, P = PX;
-  if (!cs?.spawn) return;
-  for (const [id, spots] of Object.entries(cs.spawn)) {
-    const tad = cs.tad?.[id] ?? 0;
-    if (tad <= 0 || !spots?.length) continue;
-    const shown = Math.min(36, Math.ceil(tad / 3)), each = Math.ceil(shown / spots.length), legs = (grid.season ?? 0) === 1;
-    spots.forEach((sp, si) => {
-      const x0 = cam.x + sp.x * t, y0 = cam.y + sp.y * t;
-      if (x0 < -40 || x0 > vw + 40 || y0 < -40 || y0 > vh + 40) return;
-      const age = (tick - sp.at) / TICKS_PER_DAY;
-      if (age < 3) {                                                      // la puesta: bolitas transparentes con el embrión adentro
-        const n = Math.max(10, Math.min(20, each));
-        for (let k = 0; k < n; k++) {
-          const a = hash(si, k, 41) * 6.28, r = Math.sqrt(hash(si, k, 42)) * 4;
-          const ex = snap(x0 + Math.cos(a) * r * P * 1.6), ey = snap(y0 + Math.sin(a) * r * P);
-          ctx.fillStyle = 'rgba(236,242,226,0.85)'; ctx.fillRect(ex - P, ey - P, 2 * P, 2 * P);
-          ctx.fillStyle = age > 1.5 ? '#3a3524' : '#1c1a14'; ctx.fillRect(ex, ey, P, P);
-        }
-        return;
+  const inView = (x, y) => x > -40 && x < vw + 40 && y > -40 && y < vh + 40;
+  for (const [id, spots] of Object.entries(cs?.spawn ?? {})) spots?.forEach((sp, si) => {   // la puesta de las ranas: bolitas transparentes con el embrión adentro
+    const x0 = cam.x + sp.x * t, y0 = cam.y + sp.y * t;
+    if (!inView(x0, y0)) return;
+    const age = (tick - sp.at) / TICKS_PER_DAY;
+    for (let k = 0; k < 18; k++) {
+      const a = hash(si + id * 7, k, 41) * 6.28, r = Math.sqrt(hash(si + id * 7, k, 42)) * 4;
+      const ex = snap(x0 + Math.cos(a) * r * P * 1.6), ey = snap(y0 + Math.sin(a) * r * P);
+      ctx.fillStyle = 'rgba(236,242,226,0.85)'; ctx.fillRect(ex - P, ey - P, 2 * P, 2 * P);
+      ctx.fillStyle = age > 1.2 ? '#3a3524' : '#1c1a14'; ctx.fillRect(ex, ey, P, P);
+      if (age > 1.2) ctx.fillRect(ex + (k % 2 ? P : -P), ey, P, P);       // ya se le ve la colita
+    }
+  });
+  for (const [id, roes] of Object.entries(cs?.roe ?? {})) roes?.forEach((r, ri) => {   // huevos de peces: granitos ámbar pegados al fondo de la orilla
+    const x0 = cam.x + r.x * t, y0 = cam.y + r.y * t;
+    if (!inView(x0, y0)) return;
+    const n = Math.min(26, 6 + r.n * 3), dark = (tick - r.at) / TICKS_PER_DAY > 1.2;
+    for (let k = 0; k < n; k++) {
+      const a = hash(ri + id * 5, k, 47) * 6.28, q = Math.sqrt(hash(ri + id * 5, k, 48)) * 5;
+      const ex = snap(x0 + Math.cos(a) * q * P * 1.5), ey = snap(y0 + Math.sin(a) * q * P);
+      ctx.fillStyle = 'rgba(244,214,140,0.75)'; ctx.fillRect(ex, ey, P, P);
+      if (dark && k % 3 === 0) { ctx.fillStyle = 'rgba(40,40,30,0.8)'; ctx.fillRect(ex, ey, P, P); }   // el ojito del alevín
+    }
+  });
+  const kk = 1 - Math.exp(-dt / 90);
+  for (const c of grid.critters ?? []) {
+    if (c.gone) continue;
+    if (c.k === 'duck' && c.eggs > 0 && c.nx != null) {                  // el nido de la pata: pasto seco y plumón, con los huevos
+      const x0 = snap(cam.x + c.nx * t), y0 = snap(cam.y + c.ny * t);
+      if (!inView(x0, y0)) continue;
+      const R = (dx, dy, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x0 + dx * P, y0 + dy * P, w * P, h * P); };
+      R(-8, 0, 16, 2, 'rgba(0,0,0,0.22)');                                 // sombra
+      R(-7, -2, 14, 2, '#6a4c22'); R(-8, -3, 16, 1, '#8a6830'); R(-7, -4, 14, 1, '#b08c4c');   // el borde de pasto seco
+      R(-5, -4, 10, 1, '#4a3418');                                         // el hueco
+      for (const [dx, dy] of [[-8, -3], [7, -3], [-6, -1], [5, -1], [-3, -4], [2, -2]]) R(dx, dy, 1, 1, '#c8a660');   // pajitas sueltas
+      R(-4, -5, 2, 1, '#ece8dc'); R(3, -5, 2, 1, '#ece8dc');               // plumón
+      if (c.s !== 'brood') for (let k = 0; k < Math.min(8, c.eggs); k++) {   // los huevos, apretados en el hueco (si la pata está echada encima, no se ven)
+        const ex = -5 + (k % 4) * 2.5 + (k >= 4 ? 1 : 0), ey = k >= 4 ? -6 : -5;
+        R(Math.round(ex), ey, 2, 2, '#d8d4b4'); R(Math.round(ex), ey, 1, 1, '#f8f6ea');
       }
-      for (let k = 0; k < each; k++) {                                    // renacuajos: cada uno da sus vueltas
-        const sp0 = 0.0006 + hash(si, k, 43) * 0.0008, a = hash(si, k, 44) * 6.28 + timeMs * sp0 * (hash(si, k, 45) < 0.5 ? 1 : -1);
-        const r = (0.25 + hash(si, k, 46) * 0.55) * t, rx = Math.cos(a) * r, ry = Math.sin(a) * r * 0.6;
-        const wx = sp.x + rx / t, wy = sp.y + ry / t, i = Math.floor(wy) * grid.w + Math.floor(wx);
-        if (!grid.lakeWet?.[i]) continue;                                 // solo en el agua
-        const bx = snap(x0 + rx), by = snap(y0 + ry);
-        const dirx = -Math.sin(a) * (hash(si, k, 45) < 0.5 ? 1 : -1) >= 0 ? 1 : -1, wag = Math.floor(timeMs / 120 + k) % 2;
-        ctx.fillStyle = '#2a2a1e';
-        ctx.fillRect(bx, by, 2 * P, 2 * P);                                // la cabeza redonda
-        const tail = legs ? 1 : 3;
-        for (let q = 1; q <= tail; q++) ctx.fillRect(bx - dirx * (q + 1) * P, by + (q === tail && wag ? P : 0), P, P);
-        if (legs) { ctx.fillRect(bx - dirx * P, by + 2 * P, P, P); ctx.fillRect(bx + dirx * 2 * P, by + 2 * P, P, P); }
-        ctx.fillStyle = '#5a5a3e'; ctx.fillRect(bx + (dirx > 0 ? P : 0), by, P, P);   // brillo
-      }
-    });
+      continue;
+    }
+    if (c.k !== 'pfish' && c.k !== 'tadpole') continue;
+    if (c.rx == null || Math.abs(c.rx - c.x) > 2 || Math.abs(c.ry - c.y) > 2) { c.rx = c.x; c.ry = c.y; }
+    else { c.rx += (c.x - c.rx) * kk; c.ry += (c.y - c.ry) * kk; }
+    if (c.hide > 0) continue;                                             // está en el aire (saltó)
+    const x0 = snap(cam.x + c.rx * t), y0 = snap(cam.y + c.ry * t);
+    if (!inView(x0, y0)) continue;
+    const f = (c.hx ?? c.face ?? 1) >= 0 ? 1 : -1, picked = PICKED === c;
+    const px = (dx, dy, w, col) => { ctx.fillStyle = col; ctx.fillRect(f > 0 ? x0 + dx * P : x0 - (dx + w) * P, y0 + dy * P, w * P, P); };
+    if (c.k === 'tadpole') {
+      const legs = (c.age ?? 0) >= TAD_LEGS, wag = Math.floor(timeMs / (c.s === 'flee' ? 50 : 120) + (c.ph ?? 0) * 3) % 2;
+      if (picked) { px(-4, -1, 7, PICK); px(-4, 0, 7, PICK); px(-4, 1, 7, PICK); px(-3, 2, 5, PICK); }
+      px(0, 0, 2, '#2a2a1e'); px(0, 1, 2, '#2a2a1e');                       // la cabeza redonda
+      px(1, 0, 1, '#5a5a3e');
+      const tail = legs ? 2 : 3;
+      for (let q = 1; q <= tail; q++) px(-q, q === tail && wag ? 1 : 0, 1, '#2a2a1e');
+      if (legs) { px(-1, 2, 1, '#3a3a26'); px(1, 2, 1, '#3a3a26'); }
+      continue;
+    }
+    const sp = c.sp ?? 0, L = grid.lakes?.[c.L], i = Math.floor(c.ry) * grid.w + Math.floor(c.rx), rank = grid.lakeRank?.[i] ?? 2;
+    const deep = rank <= 1 ? 1.25 : rank === 2 ? 1 : rank === 3 ? 0.8 : 0.62, a = 0.36 * deep;
+    const len = Math.max(4, Math.round(3 + 8 * (sp ? 1.25 : 0.7) * (c.sz ?? 1))), tall = len >= 10 ? 3 : 2;
+    const body = sp ? `rgba(128,140,84,${Math.min(1, a * 1.9)})` : `rgba(176,206,182,${Math.min(1, a * 1.8)})`, back = sp ? `rgba(36,44,22,${Math.min(1, a * 1.9)})` : `rgba(34,62,66,${Math.min(1, a * 1.7)})`;
+    const fast = c.s === 'chase' || c.s === 'flee', wag = Math.sin(timeMs / (fast ? 60 : 150) + (c.ph ?? 0) * 30) > 0 ? 1 : 0, h = Math.floor(len / 2);
+    if (picked) { px(-h - 3, -2, len + 5, PICK); for (let r = -1; r <= tall; r++) px(-h - 3, r, len + 5, PICK); px(-h - 3, tall + 1, len + 5, PICK); }
+    px(-h, tall + 1, len, `rgba(6,20,34,${a * 0.8})`);                       // su sombra en el fondo
+    px(-h + 1, 0, len - 2, back);                                            // el lomo oscuro
+    for (let r = 1; r < tall; r++) px(-h, r, len, body);
+    px(-h + 1, tall, len - 3, body);
+    if (sp) { px(-h + 2, 1, 1, back); px(-h + 5, 2, 1, back); if (len > 11) px(-h + 8, 1, 1, back); }   // la tararira, manchada
+    px(-h - 2, wag, 2, body); px(-h - 2, tall - wag, 1, body);              // la cola se mueve
+    px(h - 2, 1, 1, `rgba(10,14,10,${Math.min(1, a * 2.4)})`);              // el ojo
+    if (L && Math.sin(timeMs / 900 + (c.ph ?? 0) * 50) > 0.97) px(-1, 1, 2, 'rgba(230,245,255,0.6)');   // destello
   }
 }

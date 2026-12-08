@@ -5,7 +5,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 const STEP = 20;
 // [come, descansa] según el estado de cada criatura.
 const MODES = {
-  duck: o => [o.s === 'dabble' || o.s === 'forage', o.s === 'sleep' || o.s === 'rest' || o.s === 'idle'],
+  duck: o => [(o.s === 'dabble' && (o.young || o.caught != null)) || o.s === 'forage', o.s === 'sleep' || o.s === 'rest' || o.s === 'idle' || o.s === 'brood'],
   frog: o => [false, o.s === 'sit' || o.s === 'under'],
   owl: o => [o.s === 'eat', o.s === 'roost' || o.s === 'perch'],
   bat: o => [o.s === 'out', false],
@@ -25,17 +25,21 @@ const MODES = {
   turtle: o => [o.s === 'swim' && !o.young, o.s === 'swim'],
   monkey: o => [o.s === 'eat', o.s === 'sleep' || o.s === 'tree'],
   jaguar: o => [o.s === 'eat', o.s === 'rest'],
+  pfish: o => [o.s === 'eat', o.s === 'rest'],
+  tadpole: o => [o.s === 'graze', o.s !== 'flee'],
 };
 // Sed: cuántos días aguanta sin tomar agua. Las que viven en el agua o en la orilla la tienen siempre a mano (AQUA);
 // los bichos toman el rocío de la mañana y el jugo de lo que comen; el resto va a buscarla (drinking.js).
 const DRY = { monkey: 1.3, jaguar: 2, anteater: 1.6, owl: 3, eagle: 3, vulture: 3.5, swallow: 1.2, bat: 1, duck: 1, frog: 1, turtle: 2, crab: 2, shark: 9 };
 const AQUA = {
-  duck: o => !o.land || o.s === 'dabble', frog: () => true, crab: () => true, shark: () => true,
+  duck: o => !o.land || o.s === 'dabble', frog: () => true, crab: () => true, shark: () => true, pfish: () => true, tadpole: () => true,
   turtle: o => !(o.young && o.s === 'run'),
 };
 const BUGS = new Set(['bee', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'ant', 'fly']);
 // Cuánto aguanta sin comer (en pasos de 20 ticks) y cuánto le rinde comer.
-const BURN = { owl: 0.0015, bat: 0.004, duck: 0.0022, frog: 0.0012, eagle: 0.0011, vulture: 0.0005, shark: 0.0015, swallow: 0.0015, anteater: 0.0014, crab: 0.0006, turtle: 0.0005, monkey: 0.0011, jaguar: 0.0008 };
+const BURN = { owl: 0.0015, bat: 0.004, duck: 0.0022, frog: 0.0012, eagle: 0.0011, vulture: 0.0005, shark: 0.0015, swallow: 0.0015, anteater: 0.0014, crab: 0.0006, turtle: 0.0005, monkey: 0.0011, jaguar: 0.0008, pfish: 0.0008, tadpole: 0.001 };
+const SLOW = { pfish: o => (o.sp === 1 ? 0.6 : 1) * ((o.sz ?? 1) >= 0.75 ? 0.75 : 1) };   // la tararira caza al acecho: gasta poco; el pez grande tiene reservas
+const COLD = new Set(['pfish', 'tadpole']);                              // en el agua fría del invierno casi no gastan
 
 function step(o, tick, grid) {
   const mode = MODES[o.k];
@@ -43,7 +47,7 @@ function step(o, tick, grid) {
   if (o.vf == null) o.vf = 0.65 + ((o.ph ?? 0.5) % 1) * 0.3;
   if (o.vh == null) { o.ve ??= 0.8; o.vh = 1; o.vb ??= tick; }               // las crías nacen con el hambre puesta pero sin lo demás
   if (o.s === 'hib') return;                       // hibernando (la rana en el barro) casi no gasta
-  const [eat, rest] = mode(o), burn = BURN[o.k] ?? 0.005;
+  const [eat, rest] = mode(o), burn = (BURN[o.k] ?? 0.005) * (COLD.has(o.k) && grid?.season === 3 ? 0.25 : 1) * (SLOW[o.k]?.(o) ?? 1);
   o.vf = Math.max(0, Math.min(1, o.vf + (eat ? (o.k === 'bat' ? 0.012 : 0.03) : -burn)));
   o.ve = Math.max(0, Math.min(1, o.ve + (rest ? 0.012 : -0.004)));
   thirst(o, tick, grid, eat);

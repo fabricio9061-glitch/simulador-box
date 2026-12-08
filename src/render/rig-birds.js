@@ -35,7 +35,7 @@ export function duckDraw(c, s, t) {
   const moving = s.v > 0.03, P = { a: 'swim', hx: 0, hy: 0, by: 0, head: 'f', closed: false, sx: 0, tail: 0, wing: 0, feet: 0, legs: null, w: 0 };
   if (flying) { P.a = 'fly'; P.w = flap(s, 3.4, 8); P.w2 = Math.round(Math.sin((s.wing - 0.1) * PI * 2) * 4) / 4; P.by = -Math.round(P.w * 0.8); }
   else if (c.s === 'dabble' && !s.att) { P.a = 'dab'; P.feet = Math.floor(t * 8 + s.q * 5) % 2; P.by = Math.sin(t * 6 + s.q) > 0.6 ? 1 : 0; }
-  else if (c.s === 'sleep' || c.s === 'rest') { P.a = 'rest'; P.closed = now(s, 'peek', t, 4, 12, 1.2) < 0; P.by = Math.sin(t * 1.6 + s.q * 4) > 0.75 ? -1 : 0; }
+  else if (c.s === 'sleep' || c.s === 'rest' || c.s === 'brood') { P.a = 'rest'; P.closed = c.s !== 'brood' && now(s, 'peek', t, 4, 12, 1.2) < 0; P.by = Math.sin(t * 1.6 + s.q * 4) > 0.75 ? -1 : 0; }
   else if (c.land) {
     if (moving) { P.a = 'walk'; stepOn(s, 5); P.legs = [0, 0.5].map(o => foot(s.ph, o, 0.6, 3, 1).map(Math.round)); P.sx = frac(s.ph) < 0.5 ? 1 : -1; P.by = -Math.round(0.5 - 0.5 * Math.cos(s.ph * PI * 4)); P.hx = frac(s.ph * 2) < 0.5 ? 1 : 0; }
     else { P.a = 'stand'; if (c.s === 'forage' && now(s, 'peck', t, 0.5, 1.6, 0.3) >= 0) P.a = 'peck'; }
