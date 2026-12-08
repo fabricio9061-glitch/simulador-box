@@ -36,6 +36,7 @@ import { pondTick, pondStep, pondDay, initPond, pondInfo, isPond, takePondFish, 
 import { mindTick, release, notices, fleeScale, scared, attacked, witnessed, hasMind, attend, dozing, sightC, die, mindOfC } from './critter-mind.js';
 import { alarms, alertAnimals, remember } from '../ai/mind.js';
 import { learnHunt, huntSkill } from '../ai/learning.js';
+import { bond } from '../ai/relations.js';
 const DRINK_NAME = { monkey: 'Mono', jaguar: 'Yaguareté', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
@@ -560,7 +561,8 @@ function duckDay(grid, rng, list, env, cs) {
         for (let k = 0; k < 30 && ring.length; k++) { const i = ring[Math.floor(rng() * ring.length)], x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.5, d = Math.hypot(x - m.x, y - m.y); if (d < bd) { bd = d; land = pointIn(grid, i, rng); } }
       }
       if (!land) continue;
-      const dad = here.find(o => o.sex === 'M');
+      const dad = here.includes(m.mate) ? m.mate : here.find(o => o.sex === 'M' && !(o.mate && here.includes(o.mate) && o.mate !== m)) ?? here.find(o => o.sex === 'M');   // vuelve con su pareja de antes si está
+      bond(m, dad, env.tick);
       m.nx = land[0]; m.ny = land[1]; m.eggs = 4 + Math.floor(rng() * 4); m.laid = env.tick; m.hatch = env.tick + 3 * TICKS_PER_DAY;
       m.dad = dad?.e ?? -1;
       m.s = 'go'; m.tx = m.nx; m.ty = m.ny; m.v = 0.015; m.then = 'brood';
