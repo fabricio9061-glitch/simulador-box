@@ -370,6 +370,7 @@ function humanNeeds(ctx, e, n, job, adult) {
   };
 }
 
+const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Protect', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink']);
 export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;
@@ -380,7 +381,17 @@ export function think(ctx, e) {
   const current = brain.job?.type;
   const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
-  let best = 'Wander', top = -1;
-  for (const [job, s] of Object.entries(scores)) if (s > top) { top = s; best = job; }
+  let best = 'Wander', top = -1, second = -1;
+  for (const [job, s] of Object.entries(scores)) if (s > top) { second = top; top = s; best = job; } else if (s > second) second = s;
+  // Un animal que está por cambiar de idea y las dos ganas pesan casi lo mismo: duda. Se frena y mira para los dos lados
+  // un momento (el nervioso más; el valiente casi nada) antes de cambiar. Se ve en el cuerpo (render/rig.js, 'hes').
+  if (current && best !== current && !ctx.w.has(e, 'Person') && !HURRY.has(best) && !HURRY.has(current) && ctx.tick >= (brain.hesAt ?? 0)) {
+    const m = mindOf(ctx.w, e);
+    if (top - second < 0.04 + (m?.nervous ?? 0.5) * 0.06 - (m?.bold ?? 0.5) * 0.02) {
+      const d = Math.round(25 + (m?.nervous ?? 0.5) * 50 + ctx.rng() * 20);
+      brain.hes = { until: ctx.tick + d }; brain.hesAt = ctx.tick + 600; brain.nextThink = ctx.tick + d;
+      return current;
+    }
+  }
   return best;
 }
