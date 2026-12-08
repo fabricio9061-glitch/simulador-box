@@ -4,6 +4,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { mourn } from '../world/family.js';
 import { noteFallen } from '../world/memorial.js';
 
+const HUMAN_MEAT = 40;
 // Sin salud, el animal se convierte en cadáver con carne; el cadáver se pudre en 3 días.
 export function deathSystem(w, tick, stats) {
   for (const e of [...w.query('Health')]) {
@@ -19,8 +20,9 @@ export function deathSystem(w, tick, stats) {
       const s = w.get(home.hut, 'Structure'); s.owners = s.owners.filter(o => o !== e);
     }
     if (h.cause === 'carneada') { w.destroy(e); continue; }              // la carne ya la llevó el aldeano
-    for (const c of ['Health', 'Needs', 'Mover', 'Brain', 'Age', 'Home', 'Inventory']) w.remove(e, c);
-    w.add(e, 'Carcass', { meat: sp.meat * size, rotAt: tick + 3 * TICKS_PER_DAY, cause: h.cause ?? 'otra' });
+    const human = w.has(e, 'Person');                                   // el cuerpo de una persona también es carne: lo que la mató
+    for (const c of ['Health', 'Needs', 'Mover', 'Brain', 'Age', 'Home', 'Inventory', ...(human ? ['Person', 'Soldier', 'Mood'] : [])]) w.remove(e, c);   // (o un carroñero) se lo puede comer
+    w.add(e, 'Carcass', { meat: (human ? HUMAN_MEAT : sp.meat) * size, rotAt: tick + 3 * TICKS_PER_DAY, cause: h.cause ?? 'otra', human });
   }
   for (const e of [...w.query('Carcass')]) {
     const c = w.get(e, 'Carcass');
