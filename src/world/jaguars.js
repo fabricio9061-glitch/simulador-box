@@ -16,6 +16,7 @@ import { hidden } from '../ai/senses.js';
 import { decide } from '../ai/critter-brain.js';
 import { learnHunt, huntSkill } from '../ai/learning.js';
 import { remember } from '../ai/mind.js';
+import { contest, rivalOf, bond } from '../ai/relations.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const ODDS = { monkey: 0.3, sleeping: 0.2, turtle: 0.6, deer: 0.3, boar: 0.25, pig: 0.4, rabbit: 0.5 };
@@ -195,6 +196,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
     const hungry = (o.vf ?? 1) < 0.7 && active;
     const p = hungry ? findPrey(w, grid, o, tick, env) : null;
     const t = !active ? treeNear(grid, rng, o.x, o.y, 4) : -1;
+    if (active && rivals(grid, rng, o, tick, env)) return;
     const want = decide(o, tick, rng, {
       can: ['Explore', 'Hunt', 'Sleep', 'Rest'], prey: p ? 1 : 0, night: !active, huntBelow: 0.7,
       extra: active ? { Sleep: 0, Rest: (o.ve ?? 1) < 0.15 ? 1 : 0 } : {},     // es nocturno: de día duerme en una rama
@@ -214,6 +216,29 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
   if (!grid.terrainPassable(Math.floor(nx), Math.floor(ny))) { o.tx = o.x; o.ty = o.y; o.t = 0; }
 }
 
+// Dos machos en la misma zona: se miden (gruñidos, zarpazos). El que pierde se muda lejos y después le escapa a ESE;
+// el que gana se queda con la zona. Si ya se conocen, no pelean: el que perdió se va solo.
+function rivals(grid, rng, o, tick, env) {
+  if (o.sex !== 'M' || o.young || (o.fightAt && tick - o.fightAt < TICKS_PER_DAY)) return false;
+  for (const r of env.near(o, 6)) {
+    if (r === o || r.k !== 'jaguar' || r.gone || r.sex !== 'M' || r.young || (r.z ?? 0) > 0.2 || r.s === 'eat' || r.s === 'rest') continue;
+    const known = rivalOf(o, r, tick);
+    let win, lose;
+    if (known) [win, lose] = known.won ? [o, r] : [r, o];
+    else {
+      [win, lose] = contest(o, r, tick, rng);
+      burst((o.x + r.x) / 2, (o.y + r.y) / 2, 'dust');
+      say(grid, 'jfight', tick, TICKS_PER_DAY * 3, win.x, win.y - 1, '¡Dos yaguaretés machos se pelean por la zona!');
+    }
+    o.fightAt = r.fightAt = tick;
+    const a = Math.atan2(lose.y - win.y, lose.x - win.x);
+    lose.hx = win.hx + Math.cos(a) * 45; lose.hy = win.hy + Math.sin(a) * 45; lose.prey = null; lose.s = 'walk'; lose.t = 0;
+    lose.tx = lose.x + Math.cos(a) * 8; lose.ty = lose.y + Math.sin(a) * 8;
+    return lose === o;
+  }
+  return false;
+}
+
 // Una vez por día: crías, independencia, vejez.
 export function jaguarDay(w, grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'jaguar' && !c.gone);
@@ -231,6 +256,8 @@ export function jaguarDay(w, grid, rng, list, tick, env, cs) {
     f.bredYear = env.year;
     const adults = all.filter(c => !c.young).length;
     if ((f.vf ?? 0.6) < 0.45 || all.some(c => c.mom === f) || !all.some(m => m.sex === 'M' && !m.young) || adults >= jaguarRoom(grid) + 1) continue;
+    const males = all.filter(m => m.sex === 'M' && !m.young);   // el padre: su pareja de antes, o el macho más cercano
+    bond(f, males.includes(f.mate) ? f.mate : males.sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0], tick);
     const n = rng() < 0.4 ? 2 : 1;
     for (let k = 0; k < n; k++) list.push(newJaguar(rng, f.x - 0.6, f.y + 0.2, { young: true, mom: f, born: tick, vf: 0.8, hx: f.hx, hy: f.hy }));
     news ??= n === 2 ? 'Nacieron dos cachorros de yaguareté: siguen a su madre a todos lados' : 'Nació un cachorro de yaguareté: sigue a su madre a todos lados';
