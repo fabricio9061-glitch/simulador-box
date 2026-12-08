@@ -40,6 +40,7 @@ export const TOOLS = [
   { id: 'boar',  label: 'Jabalí',   color: '#5a4434', cat: 'life', role: 'wild', spawn: 'boar' },
   { id: 'bear',  label: 'Oso',      color: '#6b4a2e', cat: 'life', role: 'hunt', spawn: 'bear' },
   { id: 'wolf',  label: 'Lobo',     color: '#8d9299', cat: 'life', role: 'hunt', spawn: 'wolf' },
+  { id: 'bat', label: 'Murciélagos', color: '#6a5446', cat: 'life', role: 'wild', bug: 'bat' },
   { id: 'monkey', label: 'Monos', color: '#8a5a32', cat: 'life', role: 'wild', bug: 'monkey' },
   { id: 'jaguar', label: 'Yaguareté', color: '#e8a83a', cat: 'life', role: 'hunt', bug: 'jaguar' },
   { id: 'anteater', label: 'Oso hormiguero', color: '#7e6e5c', cat: 'life', role: 'wild', bug: 'anteater' },
@@ -58,6 +59,9 @@ export const TOOLS = [
   { id: 'hive', label: 'Panal', color: '#d9a03a', cat: 'life', role: 'small', bug: 'hive' },
   { id: 'butterfly', label: 'Mariposas', color: '#f08a24', cat: 'life', role: 'small', bug: 'butterfly' },
   { id: 'hopper', label: 'Saltamontes', color: '#6aa83a', cat: 'life', role: 'small', bug: 'hopper' },
+  { id: 'cricket', label: 'Grillos', color: '#5a3a22', cat: 'life', role: 'small', bug: 'cricket' },
+  { id: 'fly', label: 'Moscas', color: '#3a3a40', cat: 'life', role: 'small', bug: 'fly' },
+  { id: 'caterpillar', label: 'Orugas', color: '#7ab83a', cat: 'life', role: 'small', bug: 'caterpillar' },
   { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', role: 'small', bug: 'anthill' },
 ];
 // Filtros de la pestaña Vida: por lo que hace cada especie, no por bioma (todas se ven juntas en "Todas").
@@ -81,7 +85,7 @@ export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
 import { iconURL } from './icons.js';
 import { iconHD } from './icons-hd.js?v=146';
-import { lifeIcon } from './icons-life.js?v=146';
+import { lifeIcon } from './icons-life.js?v=149';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);

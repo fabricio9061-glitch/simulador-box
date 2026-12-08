@@ -4,7 +4,7 @@ import { lessonsText } from './ai/learning.js';
 import { relationsText } from './ai/relations.js';
 import { bodyText } from './ai/body.js';
 import { iconHD, fitIcon } from './ui/icons-hd.js?v=146';
-import { lifeIcon } from './ui/icons-life.js?v=146';
+import { lifeIcon } from './ui/icons-life.js?v=149';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
@@ -28,6 +28,7 @@ import { commonsSystem, canPlaza } from './world/commons.js';
 import { drawFlowers, drawAnthills, drawBurrows, drawHivesFar, drawBugs } from './render/insects.js';
 import { burrowSystem, burrowAt } from './world/burrows.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
+import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
 import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js';
 import { wantsText } from './ai/critter-brain.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
@@ -86,7 +87,7 @@ import { beam, burst } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
 import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
 import { Camera } from './render/camera.js';
-import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=146';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=149';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { spriteFrame } from './render/sprites.js';
 import { serialize, deserialize, store, fetchSaved, KEYS } from './core/save.js';
 
@@ -177,8 +178,10 @@ function showPopulation() {
   const humans = count('human');
   const now = popSample(clock.tick);                               // censo de arriba: aldeanos y un total por grupo (los mismos del menú Vida)
   const sum = g => g.series.reduce((n, [k]) => n + (k === 'human' || k === 'seafish' ? 0 : now[k] ?? 0), 0);
-  if (!$('census').childElementCount) $('census').innerHTML = CENSUS.map(c => `<span class="count${c.id === 'human' ? ' c3' : ''}" title="${c.tip}"><img src="${c.icon()}" alt=""><span id="n_${c.id}">0</span><i class="lbl">${c.label}</i></span>`).join('');
-  for (const c of CENSUS) setCount('n_' + c.id, c.id === 'human' ? humans : sum(GROUPS.find(g => g.id === c.id)));
+  if (!$('census').childElementCount) $('census').innerHTML = CENSUS.map(c => `<span class="count${c.id === 'human' ? ' c3' : ''}" title="${c.tip}"><img src="${c.icon()}" alt=""><span id="n_${c.id}">0</span><i class="lbl">${c.label}</i></span>`).join('') + '<span class="count total" title="Todos los animales e insectos"><span id="n_total">0</span><i class="lbl">animales</i></span>';
+  let all = 0;
+  for (const c of CENSUS) { const n = c.id === 'human' ? humans : sum(GROUPS.find(g => g.id === c.id)); if (c.id !== 'human') all += n; setCount('n_' + c.id, n); }
+  setCount('n_total', all);
   if ($('summary').hidden) return;
   $('villageBox').hidden = !village;                              // sin aldea no hay almacén ni datos de aldea
   const top = Math.max(1, births, deaths);
@@ -934,9 +937,13 @@ function bugTool(sx, sy, first) {
     toast(h ? `Nuevo panal: el ${h.name}. De día sus abejas salen a buscar flores` : 'Los panales cuelgan de árboles de hoja (robles, abedules, acacias): tocá cerca de uno que no tenga panal');
     return;
   }
-  if ((grid.season ?? 0) === 3) { toast(`En invierno no hay ${tool.bug === 'butterfly' ? 'mariposas' : 'saltamontes'}: vuelven en primavera`); return; }
-  if (map.bio[ty * map.W + tx] < FIRST_LAND) { toast('Mejor en tierra firme'); return; }
-  releaseBugs(grid, tool.bug, tx, ty, clock.tick);
+  if (tool.bug === 'bat') { toast(releaseBats(grid, tx, ty)); return; }
+  const NAMES = { butterfly: 'mariposas', hopper: 'saltamontes', cricket: 'grillos', caterpillar: 'orugas', fly: 'moscas' };
+  if ((grid.season ?? 0) === 3) { toast(`En invierno no hay ${NAMES[tool.bug]}: vuelven en primavera`); return; }
+  let [bx, by] = [tx, ty];
+  if (map.bio[ty * map.W + tx] < FIRST_LAND) { const l = nearestLand(grid, tx, ty); if (!l) return; [bx, by] = l; }   // en el agua: aparecen en la orilla más cercana
+  if (tool.bug === 'cricket' || tool.bug === 'caterpillar' || tool.bug === 'fly') toast(releaseSmall(grid, tool.bug, bx, by, clock.tick));
+  else releaseBugs(grid, tool.bug, bx, by, clock.tick);
 }
 function spawnAt(sx, sy) {
   let [tx, ty] = tileAt(sx, sy);
@@ -1258,6 +1265,10 @@ function toggleSide(which) {
 }
 $('worldBtn').onclick = () => { toggleSide('world'); showAutoSave(); };
 $('popbar').onclick = () => toggleSide('summary');                    // tocar los contadores abre el resumen con el gráfico
+// El contador se puede guardar: queda solo aldeanos y el total de animales (se recuerda la elección).
+const foldCensus = on => { $('pop').classList.toggle('folded', on); $('censusFold').textContent = on ? '‹' : '›'; $('censusFold').setAttribute('aria-pressed', on); $('censusFold').title = on ? 'Mostrar el contador por grupos' : 'Guardar el contador (mostrar solo el total)'; try { localStorage.setItem('simuladorbox.censusFolded', on ? '1' : '0'); } catch {} };
+try { foldCensus(localStorage.getItem('simuladorbox.censusFolded') === '1'); } catch { foldCensus(false); }
+$('censusFold').onclick = () => foldCensus(!$('pop').classList.contains('folded'));
 $('chartGroup').onchange = e => { chartState.group = e.target.value; chartState.at = null; drawPop(); };
 $('chartLegend').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; chartState.hide.has(k) ? chartState.hide.delete(k) : chartState.hide.add(k); drawPop(); };
 {
@@ -1363,7 +1374,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 148;
+export const VERSION = 149;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
