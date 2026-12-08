@@ -10,6 +10,7 @@ import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { B } from './biomes.js';
 import { clamp, perchOf } from './critters.js';
+import { die } from './critter-mind.js';
 import { treeAt } from './trees.js';
 import { hidden } from '../ai/senses.js';
 
@@ -75,7 +76,7 @@ const preyGone = (w, p) => p.c ? p.c.gone : p.kind === 'carrion' ? !w?.has(p.e, 
 export function jaguarStep(w, grid, rng, o, tick, env) {
   if (o.young && o.mom) {                                                // la cría sigue a la madre a todos lados
     const m = o.mom;
-    if (m.gone) { o.mom = null; if (tick - (o.born ?? tick) < YEAR * 0.5) { o.gone = true; return; } o.young = false; }
+    if (m.gone) { o.mom = null; if (tick - (o.born ?? tick) < YEAR * 0.5) { die(o, 'huérfano'); return; } o.young = false; }
     else { const k = hash(Math.floor(o.ph * 100), 1, 2) < 0.5 ? 0.7 : -0.5; move3(o, m.x - (m.face ?? 1) * k, m.y + 0.15, m.z, 0.1); o.s = m.s === 'rest' || m.s === 'eat' ? m.s : 'walk'; if (m.s === 'eat') fed(o, 0.004); return; }
   }
   const active = env.hour >= 17 || env.hour < 8 || (o.vf ?? 1) < 0.3;   // con mucha hambre caza también de día
@@ -108,7 +109,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       if (!move3(o, pos[0], pos[1], pos[2], p.kind === 'sleeping' ? 0.06 : 0.1) && --o.t > 0) return;
       o.prey = null;
       if (rng() < ODDS[p.kind]) {
-        if (p.c) { p.c.gone = true; burst(o.x, o.y, 'dust'); o.s = 'eat'; o.t = 300; }
+        if (p.c) { die(p.c, 'yaguareté'); burst(o.x, o.y, 'dust'); o.s = 'eat'; o.t = 300; }
         else { const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'yaguareté'; o.meal = p.e; o.s = 'eat'; o.t = 450; }
         (grid.jagKills ??= {})[p.kind] = (grid.jagKills[p.kind] ?? 0) + 1;
         o.z = 0; fed(o, p.kind === 'rabbit' ? 0.5 : 0.95); o.ate = p.kind;
@@ -161,7 +162,6 @@ export function jaguarDay(w, grid, rng, list, tick, env, cs) {
     for (let k = 0; k < n; k++) list.push(newJaguar(rng, f.x - 0.6, f.y + 0.2, { young: true, mom: f, born: tick, vf: 0.8, hx: f.hx, hy: f.hy }));
     news ??= n === 2 ? 'Nacieron dos cachorros de yaguareté: siguen a su madre a todos lados' : 'Nació un cachorro de yaguareté: sigue a su madre a todos lados';
   }
-  for (const c of all) if (!c.young && c.born != null && tick - c.born > YEAR * (10 + hash(Math.floor(c.ph * 1000), 6, 9) * 3)) { c.gone = true; c.old = true; news ??= 'Murió de viejo un yaguareté'; }
   return news;
 }
 

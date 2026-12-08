@@ -15,6 +15,7 @@ import {
   spawnDucks, liveHills, newAnteater, colony,
 } from './critters.js';
 import { cliffHome, cliffPerch } from './vultures.js';
+import { die } from './critter-mind.js';
 
 export const YEAR = SEASON_DAYS * 4 * TICKS_PER_DAY;
 export const newCritterState = () => ({
@@ -129,7 +130,6 @@ export function lifeDay(w, grid, rng, list, tick, env, cs) {
     raptorDay(grid, rng, list, tick, env, cs, 'vulture'),
     sharkDay(grid, rng, list, tick, env, cs),
     anteaterDay(grid, rng, list, tick, env),
-    oldAge(list, tick),
   ].filter(Boolean);
   return news[0] ?? null;
 }
@@ -150,7 +150,7 @@ function frogDay(grid, rng, list, tick, env, cs) {
     if (season === 0 && sd === 0 && !cs.bred['fw' + L.id]) {
       cs.bred['fw' + L.id] = true;
       for (const f of frogs) {
-        if (f.s === 'hib' && rng() < 0.12) { f.gone = true; continue; }   // el invierno se llevó a algunas
+        if (f.s === 'hib' && rng() < 0.12) { die(f, 'frío'); continue; }   // el invierno se llevó a algunas
         if (f.young) f.young = false;                                      // las ranitas del verano pasado ya son grandes
       }
     }
@@ -259,7 +259,7 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
   if (kind === 'owl') for (const c of birds) {                          // el águila a veces se lleva un pichón de búho
     if (!c.young || !c.nest || rng() > 0.02) continue;
     if (!list.some(e => e.k === 'eagle' && !e.gone && !e.young && homeDist(grid, e.home, c.home) < 25)) continue;
-    c.gone = true; news ??= 'Un águila se llevó un pichón de búho del nido';
+    die(c, 'águila'); news ??= 'Un águila se llevó un pichón de búho del nido';
   }
   return news;
 }
@@ -305,18 +305,6 @@ function anteaterDay(grid, rng, list, tick, env) {
     news ??= 'Nació un osito hormiguero: viaja montado en el lomo de su madre';
   }
   return news;
-}
-
-// Vejez: los que viven muchos años igual se mueren algún día.
-const LIFE = { owl: 6, eagle: 8, vulture: 10, shark: 8, anteater: 6, swallow: 4 };
-const OLD = { owl: 'un búho viejo', eagle: 'un águila vieja', vulture: 'un buitre viejo', shark: 'un tiburón viejo', anteater: 'un oso hormiguero viejo', swallow: 'una golondrina vieja' };
-function oldAge(list, tick) {
-  for (const c of list) {
-    const life = LIFE[c.k];
-    if (!life || c.gone || c.born == null) continue;
-    if (tick - c.born > life * YEAR * (0.8 + hash(Math.floor((c.ph ?? 0) * 1000), 7, 3) * 0.4)) { c.gone = true; c.old = true; return `Murió de viejo ${OLD[c.k]}`; }
-  }
-  return null;
 }
 
 // ---- murciélagos: la colonia de cada cueva, al amanecer ----
