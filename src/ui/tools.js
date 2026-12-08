@@ -80,9 +80,11 @@ export const CATS = [
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
 import { iconURL } from './icons.js';
-import { iconHD } from './icons-hd.js';
+import { iconHD } from './icons-hd.js?v=146';
+import { lifeIcon } from './icons-life.js?v=146';
 
-const art = (t, icons) => icons?.[t.spawn] ?? iconHD(t.id) ?? iconURL(t.id);
+// Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
+const art = (t, icons) => icons?.[t.spawn] ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
 // Ayuda que aparece al pasar el ratón por cada ficha.
 const TIPS = {
   move: 'Mover la cámara y elegir aldeanos, animales o edificios', raise: 'Levanta el terreno: del agua a la playa y de la llanura a la colina',
