@@ -1,0 +1,62 @@
+// Lo que cada uno aprende de lo que le pasa (no lo trae de nacimiento: lo junta viviendo).
+// · Miedo aprendido: al que lo atacó o casi lo caza (un yacaré, un búho, un zorro...) le tiene más miedo cada vez: lo
+//   ve venir de más lejos y se esconde antes. Si pasan muchos días sin sustos, se le va pasando de a poco.
+// · Cazar: cada cazador lleva la cuenta de cuántas veces intentó con cada presa y cuántas le salió; con el tiempo
+//   prefiere lo que mejor le sale (un yacaré que siempre pierde a los peces se dedica a los patos).
+// · Las crías aprenden de la madre: nacen con parte de sus miedos (lo vieron en ella) y de su experiencia de caza.
+// Se guarda en c.learn (las criaturas) o en el Brain (los animales grandes), con la partida.
+import { TICKS_PER_DAY } from '../core/time.js';
+
+const FEAR_FADE = 12 * TICKS_PER_DAY;                                   // a los ~12 días sin sustos, el miedo baja a un tercio
+const L = c => (c.learn ??= { fear: {}, hunt: {} });
+
+export function fearOf(c, kind, tick) {
+  const f = c.learn?.fear?.[kind];
+  if (!f) return 0;
+  return f.v * Math.exp(-Math.max(0, tick - f.at) / FEAR_FADE);
+}
+// El miedo más grande que le quedó (para estar más alerta en general).
+export function wariness(c, tick) {
+  let m = 0;
+  for (const k in c.learn?.fear ?? {}) m = Math.max(m, fearOf(c, k, tick));
+  return m;
+}
+// Lo atacaron (o lo vio atacar a uno de los suyos): le tiene más miedo a esa clase de animal.
+export function learnFear(c, kind, amount, tick) {
+  if (!kind || !(amount > 0)) return;
+  const f = L(c).fear, v = fearOf(c, kind, tick);
+  f[kind] = { v: Math.round(Math.min(1, v + amount * (1 - v * 0.5)) * 100) / 100, at: tick, n: (f[kind]?.n ?? 0) + 1 };
+}
+// Un intento de caza: cómo le fue.
+export function learnHunt(c, id, ok) {
+  if (!id) return;
+  const h = L(c).hunt, r = (h[id] ??= [0, 0]);
+  r[0]++; if (ok) r[1]++;
+  if (r[0] > 40) { r[0] = Math.round(r[0] / 2); r[1] = Math.round(r[1] / 2); }   // lo de hace mucho pesa menos
+}
+// Qué tan bien le sale cazar eso (lo que no probó nunca: lo que le diga la especie, 'base').
+export function huntSkill(c, id, base = 0.35) {
+  const r = c.learn?.hunt?.[id];
+  return r ? (r[1] + base * 2) / (r[0] + 2) : base;
+}
+// La cría aprende de la madre: parte de sus miedos y de lo que sabe cazar.
+export function teach(child, mom, tick) {
+  if (!mom?.learn) return;
+  for (const [k, f] of Object.entries(mom.learn.fear ?? {})) { const v = fearOf(mom, k, tick) * 0.55; if (v > 0.05) L(child).fear[k] = { v: Math.round(v * 100) / 100, at: tick, n: 0 }; }
+  for (const [k, r] of Object.entries(mom.learn.hunt ?? {})) if (r[0] >= 3) L(child).hunt[k] = [Math.round(r[0] / 3), Math.round(r[1] / 3)];
+}
+const PREY = { duck: 'patos', frog: 'ranas', pfish: 'peces', fish: 'peces', monkey: 'monos', sleeping: 'monos dormidos', rabbit: 'conejos', mouse: 'ratones', deer: 'ciervos', pig: 'cerdos', boar: 'jabalíes', sheep: 'ovejas', goat: 'cabras', fox: 'zorros', chicken: 'gallinas', crab: 'cangrejos', turtle: 'tortugas', hatchling: 'tortuguitas', bat: 'murciélagos', bug: 'bichos', snake: 'serpientes', anteater: 'osos hormigueros' };
+const PL = { caiman: 'los yacarés', owl: 'los búhos', eagle: 'las águilas', fox: 'los zorros', snake: 'las serpientes', jaguar: 'los yaguaretés', wolf: 'los lobos', bear: 'los osos', shark: 'los tiburones', human: 'la gente', person: 'la gente', pfish: 'las tarariras', duck: 'los patos', frog: 'las ranas', monkey: 'los monos', vulture: 'los buitres', boat: 'los botes', boar: 'los jabalíes', dog: 'los perros' };
+const NAME = k => PL[k] ?? k;
+// Para la ficha: lo que aprendió, en palabras.
+export function lessonsText(c, tick) {
+  const out = [];
+  const fears = Object.keys(c.learn?.fear ?? {}).map(k => [k, fearOf(c, k, tick), c.learn.fear[k].n]).filter(([, v]) => v > 0.1).sort((a, b) => b[1] - a[1]);
+  for (const [k, v, n] of fears.slice(0, 2)) out.push(`le tiene ${v > 0.6 ? 'mucho ' : ''}miedo a ${NAME(k)}${n > 1 ? ` (se salvó ${n} veces)` : n === 1 ? ' (se salvó de uno)' : ' (lo aprendió de su madre)'}`);
+  const hunts = Object.entries(c.learn?.hunt ?? {}).filter(([, r]) => r[0] >= 2).sort((a, b) => b[1][0] - a[1][0]);
+  const best = hunts.slice().sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0])[0];
+  if (best && best[1][1] > 0) out.push(`sabe que cazar ${PREY[best[0]] ?? best[0]} le sale bien (${best[1][1]} de ${best[1][0]})`);
+  const worst = hunts.find(([k, r]) => r[0] >= 3 && r[1] / r[0] < 0.2 && k !== best?.[0]);
+  if (worst) out.push(`aprendió que los ${PREY[worst[0]] ?? worst[0]} se le escapan`);
+  return out.join(' · ');
+}

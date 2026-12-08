@@ -6,7 +6,7 @@ import { hazardNear, volcanoActive } from '../world/volcano.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
 import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf } from './senses.js';
-import { mindOf, fleeDistance, charging, alarmFresh, applyWhims, tidyMemory, hunter, RUMINANT, bestMemory, forget } from './mind.js';
+import { mindOf, fleeDistance, charging, alarmFresh, applyWhims, tidyMemory, hunter, RUMINANT, bestMemory, forget, dangerAt } from './mind.js';
 import { canBreed } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, total } from '../entities/inventory.js';
@@ -148,6 +148,15 @@ export function waterFor(ctx, e) {
       if (s) { m.x = s[0]; m.y = s[1]; } else forget(brain, 'water', m.x, m.y);
     }
     if (m && shoreOk(grid, [m.x, m.y]) && (!t || Math.hypot(m.x - p.x, m.y - p.y) <= Math.hypot(t[0] - p.x, t[1] - p.y) * 1.5 + 3)) { t = [m.x, m.y]; mem = true; }
+    if (t && !w.has(e, 'Person') && dangerAt(brain, t[0], t[1], tick) > 0.5) {   // ahí lo atacaron (un yacaré, un lobo): busca otra orilla
+      let bs = dangerAt(brain, t[0], t[1], tick);
+      for (const [dx, dy] of [[9, 0], [-9, 0], [0, 9], [0, -9], [7, 7], [-7, 7], [7, -7], [-7, -7]]) {
+        const s = nearestWater(grid, Math.floor(t[0] + dx), Math.floor(t[1] + dy), 7);
+        if (!s) continue;
+        const v = dangerAt(brain, s[0], s[1], tick);
+        if (v < bs - 0.2) { bs = v; t = s; mem = false; }
+      }
+    }
     brain.water = { at: tick, t, mem };
   }
   return brain.water.t;
