@@ -25,11 +25,11 @@ const TRANSIENT = { Brain: b => ({ ...b, job: null, nextThink: 0, asleep: false,
   Livestock: l => ({ ...l, led: false, leader: null }), Boat: b => ({ ...b, crew: null, path: [], moving: false }), Sick: s => ({ ...s, doctor: null }) };
 
 export function serialize({ params, map, grid, world, clock, stats, village }) {
-  const stores = {};
+  const stores = {}, critters = world.stores.get('Critter') ?? new Map();
   for (const [name, store] of world.stores) {
-    if (name === 'Critter') continue;                                   // las criaturas chicas se guardan con su cuerpo (critters)
+    if (name === 'Critter') continue;                                   // las criaturas chicas se guardan con su cuerpo (critters), con su vida y su mente
     const fix = TRANSIENT[name];
-    stores[name] = [...store].map(([id, data]) => [id, fix ? fix(data) : data]);
+    stores[name] = [...store].filter(([id]) => !critters.has(id)).map(([id, data]) => [id, fix ? fix(data) : data]);
   }
   return {
     v: SAVE_VERSION, savedAt: new Date().toISOString(), params, tick: clock.tick,

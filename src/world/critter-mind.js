@@ -11,7 +11,13 @@
 //   Las crías nacen sabiendo lo que sabe la madre (un poco más borroso).
 // · Alarmas: oyen los avisos de los animales grandes (el ¡Fff! del ciervo, el ¡Pum, pum! del conejo) y se ponen a salvo;
 //   y su alarma (el ¡Cuac! del pato, el grito de los monos) la oyen también los animales grandes.
+// · Vida (la misma de los animales grandes): salud, hambre, energía y sed (Health, Needs), edad (Age, con los años que
+//   vive cada especie: envejece con agingSystem y se muere de vieja) y familia (Family: madre, padre, generación y crías).
+//   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
+//   y cada nacimiento también.
 import { TRAITS } from '../systems/genetics.js';
+import { TICKS_PER_DAY } from '../core/time.js';
+import { SEASON_DAYS } from './seasons.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
@@ -71,18 +77,73 @@ function parentsOf(c, list) {
   const f = ps.find(o => o.sex === 'F') ?? ps[0], m = ps.find(o => o.sex === 'M' && o !== f) ?? f;
   return [f, m];
 }
-// Cada criatura nueva (o de una partida vieja) se vuelve entidad: id propio, carácter (heredado si es cría) y memoria.
+// ---- vida ----
+const YEAR = SEASON_DAYS * 4 * TICKS_PER_DAY;
+// Cuántos años vive cada una (más o menos: cada individuo, lo suyo).
+const LIFE = { owl: [4.8, 2.4], eagle: [6.4, 3.2], vulture: [8, 4], shark: [6.4, 3.2], anteater: [4.8, 2.4], swallow: [3.2, 1.6], monkey: [9, 3], jaguar: [10, 3],
+  crab: [2.6, 0.8], turtle: [14, 4], duck: [4, 2], frog: [3, 1.5], bat: [4, 2] };
+export const lifeLog = { births: [], deaths: [] };                       // para las estadísticas del mundo (main.js)
+// Los campos de siempre (vh salud, vf hambre, ve energía, vw sed, edad y familia) quedan como vistas de los componentes:
+// el código de cada especie sigue leyendo c.vf, pero el dato vive en la entidad. Se guardan con la partida igual que antes.
+function link(c, key, obj, f, def) {
+  const d = Object.getOwnPropertyDescriptor(c, key);
+  if (d?.get) return;
+  obj[f] = d && d.value != null ? d.value : obj[f] ?? def;
+  Object.defineProperty(c, key, { get: () => obj[f], set: v => { obj[f] = v; }, enumerable: true, configurable: true });
+}
+function lifeOf(w, c, tick, ps) {
+  if (c._H && w.get(c.e, 'Health') === c._H) return;
+  const H = { hp: 1, max: 1, cause: null }, N = { hunger: 0.65 + ((c.ph ?? 0.5) % 1) * 0.3, energy: 0.8, thirst: 1 };
+  const [base, spread] = LIFE[c.k] ?? [4, 2], max = Math.round((base + hash(c.e, 3, 77) * spread) * YEAR);
+  const A = { ticks: 0, max }, fam = Array.isArray(c.fam) ? c.fam : null;
+  const F = fam ? { mother: fam[0] >= 0 ? fam[0] : null, father: fam[1] >= 0 ? fam[1] : null, generation: fam[2] ?? 0, children: fam[3] ?? 0 }
+    : { mother: ps?.[0]?.e ?? null, father: ps?.[1] && ps[1] !== ps[0] ? ps[1].e : null, generation: ps ? (ps[0].gen ?? 0) + 1 : 0, children: 0 };
+  if (!fam && ps) for (const p of new Set(ps)) { const pf = w.get(p.e, 'Family'); if (pf) pf.children++; }
+  if (c.age == null) A.ticks = c.born != null ? Math.max(0, tick - c.born) : Math.round(hash(c.e, 4, 77) * max * (c.young ? 0.05 : 0.5));   // las del principio, de edades distintas
+  if (c.agemax != null) A.max = c.agemax;
+  w.add(c.e, 'Health', H); w.add(c.e, 'Needs', N); w.add(c.e, 'Age', A); w.add(c.e, 'Family', F);
+  Object.defineProperty(c, '_H', { value: H, writable: true, configurable: true, enumerable: false });
+  link(c, 'vh', H, 'hp', 1); link(c, 'vf', N, 'hunger'); link(c, 've', N, 'energy', 0.8); link(c, 'vw', N, 'thirst', 1);
+  link(c, 'age', A, 'ticks'); link(c, 'agemax', A, 'max');
+  Object.defineProperty(c, 'fam', { get: () => [F.mother ?? -1, F.father ?? -1, F.generation, F.children], set: () => {}, enumerable: true, configurable: true });
+  Object.defineProperty(c, 'gen', { get: () => F.generation, enumerable: false, configurable: true });
+}
+// Se murió (cazada, de frío...): la misma muerte que la de cualquier animal, con su causa.
+export function die(c, cause) {
+  if (!c || c.gone) return;
+  if (c._H) { c._H.hp = 0; c._H.cause = cause; }
+  c.gone = true;
+}
+// Cada criatura nueva (o de una partida vieja) se vuelve entidad: id propio, carácter (heredado si es cría), memoria y vida.
 export function adopt(w, c, list, tick) {
   if (c.e == null || (w.get(c.e, 'Critter') !== c && w.has(c.e, 'Critter'))) c.e = w.create();   // (si el número quedó tomado, uno nuevo)
   if (!w.has(c.e, 'Critter')) w.add(c.e, 'Critter', c);
+  const fresh = !c.mi && c.young && (c.born == null || tick - c.born < 2 * 3600);
+  const ps = fresh ? parentsOf(c, list) : null;
+  lifeOf(w, c, tick, ps);
   if (c.mi) return;
+  if (fresh && c.born != null) lifeLog.births.push(c.k);
   const seed = c.e * 7919 + (++seq);
-  const ps = c.young && (c.born == null || tick - c.born < 2 * 3600) ? parentsOf(c, list) : null;
   c.mi = ps ? inheritMi(ps[0].mi, ps[1].mi, seed) : randomMi(seed);
   if (ps && ps[0].mem) for (const kind of ['water', 'food', 'danger'])   // nace sabiendo lo que sabe la madre (más borroso)
     for (const m of ps[0].mem[kind] ?? []) { const v = strength(m, kind, tick) * (kind === 'danger' ? 0.5 : 0.7); if (v > 0.1) remember(c, kind, m.x, m.y, tick, v, m.k); }
 }
-export function release(w, c) { if (c.e != null && w.get(c.e, 'Critter') === c) w.destroy(c.e); }
+// Se fue del mundo: si fue una muerte (salud en cero), cuenta en las estadísticas; si se fue volando al sur o volvió a la
+// cueva, no.
+export function release(w, c) {
+  if (c.e == null || w.get(c.e, 'Critter') !== c) return;
+  if (c._H && c._H.hp <= 0) lifeLog.deaths.push([c.k, c._H.cause ?? 'otra']);
+  w.destroy(c.e);
+}
+// Las muertes y los nacimientos de las criaturas, a las estadísticas del mundo (como los de los animales grandes).
+export function lifeStats(stats) {
+  for (const k of lifeLog.births) stats.births[k] = (stats.births[k] ?? 0) + 1;
+  for (const [k, cause] of lifeLog.deaths) {
+    stats.deaths[cause] = (stats.deaths[cause] ?? 0) + 1;
+    const dk = ((stats.deathsOf ??= {})[k] ??= {}); dk[cause] = (dk[cause] ?? 0) + 1;
+  }
+  lifeLog.births.length = 0; lifeLog.deaths.length = 0;
+}
 
 // ---- sentidos ----
 // Hacia dónde mira: hacia donde va; quieta, hacia el lado del dibujo.
@@ -134,14 +195,19 @@ export function attend(c, x, y, tick, d = 45) {
 }
 
 // ---- cada tick (desde critterSystem) ----
+const OLD = { owl: 'viejo un búho', eagle: 'vieja un águila', vulture: 'viejo un buitre', shark: 'viejo un tiburón', anteater: 'viejo un oso hormiguero', swallow: 'vieja una golondrina',
+  monkey: 'viejo un mono', jaguar: 'viejo un yaguareté', turtle: 'vieja una tortuga marina' };
 export function mindTick(w, list, tick) {
+  let news = null;
   for (const c of list) {
     if (c.gone || !hasMind(c)) continue;
-    if (c.e == null || !c.mi || w.get(c.e, 'Critter') !== c) adopt(w, c, list, tick);
+    if (c.e == null || !c.mi || w.get(c.e, 'Critter') !== c || !c._H) adopt(w, c, list, tick);
+    if (c._H.hp <= 0) { c.gone = true; if (c._H.cause === 'vejez' && !c.young) news ??= `Murió de ${OLD[c.k] ?? 'viejo un animal'}`; continue; }   // de hambre, de sed o de vieja
     if ((tick + c.e) % 50 === 0) {
       if (EAT[c.k]?.includes(c.s)) remember(c, 'food', c.x, c.y, tick, 0.3);   // acá comió bien
       if (c.dk?.ph === 'sip') remember(c, 'water', c.dk.wx, c.dk.wy, tick, 0.4);   // acá tomó agua
       if ((tick + c.e) % 1000 === 0) tidyMemory(c, tick);
     }
   }
+  return news;
 }

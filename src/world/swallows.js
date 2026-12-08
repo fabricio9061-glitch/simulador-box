@@ -7,6 +7,9 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { B } from './biomes.js';
+// El nido de barro necesita una pared: el alero de una casa o la cara de un peñasco (en un árbol no se sostiene).
+const rockNest = (x, y) => ({ x: x + 0.5, y: y + 0.7, z: ROCK_Z, on: 'rock' });
+const ROCK_Z = 0.9;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function fly3(c, tx, ty, tz, v) {
@@ -19,7 +22,7 @@ function fly3(c, tx, ty, tz, v) {
 export const swNests = grid => (grid.swallowNests ??= []);
 const nestOf = (grid, o) => swNests(grid)[o.nest];
 // Dónde se posa cada uno en el nido: los padres a los costados, los pichones adentro.
-const seat = (n, o) => o.young && o.inNest ? [n.x + ((o.ph * 10 | 0) % 3 - 1) * 0.09, n.y, n.z + 0.13] : [n.x + (o.sex === 'F' ? -0.2 : 0.2), n.y, n.z + 0.24];
+const seat = (n, o) => o.young && o.inNest ? [n.x + ((o.ph * 10 | 0) % 3 - 1) * 0.09, n.y, n.z - 0.03] : [n.x + (o.sex === 'F' ? -0.2 : 0.2), n.y, n.z + 0.24];
 
 // Lugares para un nido: aleros de las casas, rocas de la sierra o árboles grandes, lejos de otros nidos.
 function nestSpot(grid, w, rng) {
@@ -35,16 +38,16 @@ function nestSpot(grid, w, rng) {
   if (ok.length) return ok[Math.floor(rng() * ok.length)];
   for (let k = 0; k < 300; k++) {                                       // sin casas: una roca de la sierra o un árbol grande
     const x = Math.floor(rng() * grid.w), y = Math.floor(rng() * grid.h), i = y * grid.w + x, bio = grid.map.bio[i];
-    if ((bio === B.mountain || bio === B.hills) && !grid.tree[i] && k < 200) {
+    if ((bio === B.mountain || bio === B.hills) && !grid.tree[i]) {
       const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => grid.inside(x + dx, y + dy) && grid.map.bio[(y + dy) * grid.w + x + dx] <= B.forest && grid.map.bio[(y + dy) * grid.w + x + dx] >= B.savanna);
-      if (near && free(x + 0.5, y + 0.7)) return { x: x + 0.5, y: y + 0.7, z: 0.55, on: 'rock' };
-    } else if (k >= 200 && grid.tree[i] && free(x + 0.5, y + 0.95)) return { x: x + 0.5, y: y + 0.95, z: 1.3, on: 'tree', i };
+      if ((near || k > 200) && free(x + 0.5, y + 0.7)) return rockNest(x, y);
+    }
   }
   return null;
 }
 // ¿El nido sigue en pie? (la casa no se quemó ni se derribó, el árbol no se taló)
 function nestStands(grid, w, n) {
-  if (n.on === 'tree') return !!grid.tree[n.i];
+  if (n.on === 'tree') return false;                                     // los de antes, en árboles, se caen y se rehacen
   if (n.on === 'rock') return true;
   if (!w) return true;
   for (const e of w.query('Position', 'Structure')) {
@@ -80,6 +83,7 @@ function settlePair(grid, w, rng, list, at = null, here = null) {
 export function keepSwallows(grid, w, rng, list, env, cs) {
   const { season, sd, hour, tick } = env, birds = list.filter(c => c.k === 'swallow' && !c.gone);
   const nests = swNests(grid);
+  for (const n of nests) if (n.on === 'rock' && n.z !== ROCK_Z) n.z = ROCK_Z;   // nidos de antes: a la altura del saliente del peñasco
   for (let j = 0; j < nests.length; j++) if (!nests[j].gone && !nestStands(grid, w, nests[j])) nests[j].gone = true;   // se cayó con la casa o el árbol
   for (const b of birds) if (nests[b.nest]?.gone && b.s !== 'leave') { const n = nestSpot(grid, w, rng); if (n) { nests.push({ ...n, built: false }); b.nest = nests.length - 1; } }
   const leaving = (season === 2 && sd >= 2) || season === 3;
@@ -169,15 +173,15 @@ export function swallowStep(grid, rng, o, env, cs) {
 export function releaseSwallows(grid, w, rng, list, x, y) {
   const near = nestSpot(grid, w, rng);
   if (near && near.on === 'eave' && Math.hypot(near.x - x, near.y - y) < 12) return settlePair(grid, w, rng, list, near, [x + 0.5, y + 0.5]);
-  let best = null, bd = 7;                                              // sin casas cerca: el árbol más cercano, o las piedras
+  let best = null, bd = 7;                                              // sin casas cerca: la roca más cercana, o un peñasco donde se tocó
   for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
-    const tx = x + dx, ty = y + dy, d = Math.hypot(dx, dy);
-    if (d < bd && grid.inside(tx, ty) && grid.tree[ty * grid.w + tx]) { bd = d; best = { x: tx + 0.5, y: ty + 0.95, z: 1.3, on: 'tree', i: ty * grid.w + tx }; }
+    const tx = x + dx, ty = y + dy, d = Math.hypot(dx, dy), i = ty * grid.w + tx;
+    if (d < bd && grid.inside(tx, ty) && !grid.tree[i] && (grid.map.bio[i] === B.mountain || grid.map.bio[i] === B.hills)) { bd = d; best = rockNest(tx, ty); }
   }
-  return settlePair(grid, w, rng, list, best ?? { x: x + 0.5, y: y + 0.6, z: 0.55, on: 'rock' }, [x + 0.5, y + 0.5]);
+  return settlePair(grid, w, rng, list, best ?? rockNest(x, y), [x + 0.5, y + 0.5]);
 }
 export function swallowText(grid, b) {
-  const n = nestOf(grid, b), where = n?.on === 'eave' ? 'bajo el alero de una casa' : n?.on === 'tree' ? 'en un árbol' : 'en las rocas';
+  const n = nestOf(grid, b), where = n?.on === 'eave' ? 'bajo el alero de una casa' : 'bajo el saliente de un peñasco';
   const doing = b.young && b.inNest ? `pichón en el nido ${where}: pide comida con el pico abierto` : b.s === 'roost' ? `durmiendo en su nido de barro ${where}` : b.s === 'home' ? 'volviendo al nido' : b.s === 'leave' ? 'migrando al sur' : b.s === 'come' ? 'llegando del sur' : b.ate ? `cazando al vuelo: atrapó ${b.ate} bichos` : 'volando bajo y rápido';
   return `<strong>${b.young ? 'Golondrina joven' : 'Golondrina'}</strong>${doing} · Caza mariposas, moscas y saltamontes en el aire; hace su nido de barro ${where}, cría en verano y en otoño migra al sur`;
 }

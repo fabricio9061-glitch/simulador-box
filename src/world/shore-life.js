@@ -16,7 +16,7 @@ import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { B } from './biomes.js';
 import { clamp, coastOf, waterNear } from './critters.js';
-import { scared } from './critter-mind.js';
+import { scared, die } from './critter-mind.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const NEST_DAYS = 8;                                                    // días que tardan los huevos en nacer
@@ -161,7 +161,7 @@ export function newTurtle(grid, x, y, sex, rng, extra = {}) {
   return { k: 'turtle', L: sea?.id ?? 0, x, y, z: 0, s: 'swim', t: 0, face: 1, ph: rng() * 6, tx: x, ty: y, hx: 1, hy: 0, sex, ...extra };
 }
 const turtleNight = env => env.hour >= 21 || env.hour < 4;
-function hatchlingLost(grid, h) { h.gone = true; }
+function hatchlingLost(grid, h) { die(h, 'cazado'); }
 export function turtleStep(w, grid, rng, o, tick, env) {
   const cs = grid.critterState, b = beachOf(grid), sea = b.sea;
   if (!sea) { o.gone = true; return; }
@@ -200,7 +200,7 @@ export function turtleStep(w, grid, rng, o, tick, env) {
       }
       // Algún tiburón grande se come una tortuga (pocas veces)
       if (tick % 100 === 0) for (const s of grid.critters) if (s.k === 'shark' && !s.gone && !s.young && (s.vf ?? 1) < 0.35 && Math.hypot(s.x - o.x, s.y - o.y) < 2 && rng() < 0.08) {
-        o.gone = true; fed(s, 0.9); burst(o.x, o.y, 'splash'); cs.turtleNews = 'Un tiburón hambriento se comió una tortuga marina'; break;
+        die(o, 'tiburón'); fed(s, 0.9); burst(o.x, o.y, 'splash'); cs.turtleNews = 'Un tiburón hambriento se comió una tortuga marina'; break;
       }
       return;
     }
@@ -285,7 +285,6 @@ export function shoreDay(w, grid, rng, list, tick, env, cs) {
     }
     if (made >= 2) news = `Salieron del mar ${made} cangrejitos: son las crías de las cangrejas de la playa`;
   }
-  for (const c of crabs) if (c.born != null && tick - c.born > YEAR * (2.6 + hash(Math.floor(c.ph * 1000), 3, 9) * 0.8)) { c.gone = true; c.old = true; }
   // tortugas: las que nacieron acá vuelven de grandes a los cuatro años
   if (season === 0 && sd === 0 && !cs.bred.turtle) {
     cs.bred.turtle = true;
@@ -306,7 +305,6 @@ export function shoreDay(w, grid, rng, list, tick, env, cs) {
     cs.turtleYouth = youth.filter(q => q.n >= 0.5);
     if (back) news = back === 1 ? 'Volvió una tortuga marina que nació en esta playa hace cuatro años' : `Volvieron ${back} tortugas marinas que nacieron en esta playa hace cuatro años`;
   }
-  for (const c of list) if (c.k === 'turtle' && !c.young && !c.gone && c.born != null && tick - c.born > YEAR * (14 + hash(Math.floor(c.ph * 1000), 4, 9) * 4)) { c.gone = true; c.old = true; news ??= 'Murió de vieja una tortuga marina'; }
   return news;
 }
 // Cada pocos ticks: nidos y avisos.
@@ -342,7 +340,7 @@ export function shoreReact(w, grid, rng, list, tick, env, closest, seen) {
       const ok = o => (o.kind === 'person' || o.kind === 'hunter' || o.kind === 'grazer') && !o.asleep;
       const t = closest(c.x, c.y, 2.4, ok);
       if (t && t.o.kind === 'hunter' && t.d < 1 && env.night && rng() < 0.35) {   // ¡lo agarró un zorro!
-        c.gone = true; burst(c.x, c.y, 'dust');
+        die(c, 'cazado'); burst(c.x, c.y, 'dust');
         const n = w.get(t.o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.12);
         continue;
       }

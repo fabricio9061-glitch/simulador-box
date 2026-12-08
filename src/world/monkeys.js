@@ -15,7 +15,7 @@ import { treeAt } from './trees.js';
 import { treeJitter } from './insects.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { wantsDrink } from './drinking.js';
-import { scared, fleeScale, notices } from './critter-mind.js';
+import { scared, fleeScale, notices, die } from './critter-mind.js';
 import { alertAnimals } from '../ai/mind.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
@@ -190,7 +190,7 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
   const cs = grid.critterState, T = troopOf(cs, o.troop);
   if (o.young && o.mom) {                                                // la cría va colgada del lomo de la madre
     const m = o.mom;
-    if (m.gone) { o.mom = null; o.young = tick - (o.born ?? tick) < YEAR * 0.5; if (o.young) { o.gone = true; return; } }   // huérfana muy chica: no sobrevive
+    if (m.gone) { o.mom = null; o.young = tick - (o.born ?? tick) < YEAR * 0.5; if (o.young) { die(o, 'huérfano'); return; } }   // huérfana muy chica: no sobrevive
     else { o.face = m.face; o.x = m.x - (m.face ?? 1) * 0.1; o.y = m.y + 0.01; o.z = m.z + 0.28; o.s = m.s === 'sleep' ? 'sleep' : 'ride'; fed(o, 0.002); return; }
   }
   if (!T) { o.troop = (cs.troops ??= [])[0]?.id ?? -1; if (o.troop < 0) o.gone = true; return; }
@@ -346,7 +346,6 @@ export function monkeyDay(w, grid, rng, list, tick, env, cs) {
     for (const c of go) { c.troop = nt.id; for (const b of all) if (b.mom === c) b.troop = nt.id; }
     news = `Unos monos jóvenes dejaron la Tropa ${T.name} y formaron la Tropa ${nt.name} en otro bosque`;
   }
-  for (const c of all) if (!c.young && c.born != null && tick - c.born > YEAR * (9 + hash(Math.floor(c.ph * 1000), 5, 9) * 3)) { c.gone = true; c.old = true; news ??= 'Murió de viejo un mono'; }
   return news;
 }
 function newTroop(cs, x, y, rng) {

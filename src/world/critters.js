@@ -29,7 +29,7 @@ import { crabStep, turtleStep, shoreDay, shoreTick, initShore, shoreReact, shore
 import { jaguarStep, jaguarDay, initJaguars, jaguarInfo, newJaguar } from './jaguars.js';
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { drinkStep, drinkText } from './drinking.js';
-import { mindTick, release, notices, fleeScale, scared, hasMind, attend, dozing, sightC } from './critter-mind.js';
+import { mindTick, release, notices, fleeScale, scared, hasMind, attend, dozing, sightC, die } from './critter-mind.js';
 import { alarms, alertAnimals } from '../ai/mind.js';
 const DRINK_NAME = { monkey: 'Mono', jaguar: 'Yaguareté', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
@@ -171,7 +171,7 @@ export function critterSystem(w, grid, rng, tick) {
   if (!cs.init) { initCritters(grid, rng, list, tick, env, cs); cs.init = true; }   // el mundo arranca con algunas; después, solo nacen
   if (!cs.shoreInit) { initShore(grid, rng, list, tick, env, cs); initMonkeys(grid, rng, list, tick, env, cs); cs.shoreInit = true; }   // cangrejos, tortugas y monos (también en partidas viejas)
   if (!cs.jaguarInit) { initJaguars(grid, rng, list, tick, env, cs); cs.jaguarInit = true; }
-  mindTick(w, list, tick);                                             // cada una, entidad con carácter, sentidos y memoria
+  news = mindTick(w, list, tick) ?? news;                              // cada una: entidad con su carácter, sentidos, memoria y vida
   troopsTick(grid, rng, tick, env);
   for (const f of cs.flocks) flockStep(grid, rng, f);
   if (cs.flocks.some(f => f.done)) cs.flocks = cs.flocks.filter(f => !f.done);
@@ -264,7 +264,7 @@ function duckStep(grid, rng, d, tick, env) {
         const b = bugToPeck(grid, d.x, d.y, 0.9);
         if (b && rng() < 0.5) { b.gone = true; d.ate = (d.ate ?? 0) + 1; }
         const f = grid.critters.find(c => c.k === 'frog' && c.young && c.s === 'sit' && !c.gone && Math.hypot(c.x - d.x, c.y - d.y) < 0.9);   // solo las ranitas chicas
-        if (f && rng() < 0.08) { f.gone = true; d.ate = (d.ate ?? 0) + 1; say(grid, `q${d.L}`, tick, 120, d.x, d.y - 0.8, '¡Cuac! (se comió una rana)', '#eaf2d0'); }
+        if (f && rng() < 0.08) { die(f, 'pato'); d.ate = (d.ate ?? 0) + 1; say(grid, `q${d.L}`, tick, 120, d.x, d.y - 0.8, '¡Cuac! (se comió una rana)', '#eaf2d0'); }
       }
       return;
     }
@@ -472,7 +472,7 @@ export function spawnDucks(grid, rng, list, L, n) {
 }
 // Una vez por día: en primavera nacen los patitos; algunos no llegan a grandes (lucios, zorros, garzas).
 function duckDay(grid, rng, list, env, cs) {
-  if (env.season <= 1) for (const d of list) if (d.k === 'duck' && d.young && rng() < 0.04) d.gone = true;
+  if (env.season <= 1) for (const d of list) if (d.k === 'duck' && d.young && rng() < 0.04) die(d, 'cazado');
   if (env.season !== 0 || env.sd < 1) return null;
   let born = 0;
   const lakes = [];
@@ -670,7 +670,7 @@ function owlStep(grid, rng, o, tick, env) {
         const odds = (id === 'mouse' ? 0.5 : young ? 0.4 : 0.22) + (w.get(E, 'Brain')?.asleep ? 0.2 : 0);
         if (rng() < odds) { const h = w.get(E, 'Health'); h.hp = 0; h.cause = 'búho'; o.meal = E; o.fed = (o.fed ?? 0) + 1; fed(o, 0.5); feedYoung(grid, o, 0.45); o.big = true; o.s = 'eat'; o.t = 50 + Math.floor(rng() * 40); o.ate = id; }
         else { o.s = 'eat'; o.t = 8; }
-      } else if (o.prey ? !o.prey.gone && (o.prey.k !== 'bat' || rng() < 0.45) : rng() < 0.35 * (env.owlFood ?? 1) * (o.floater ? 0.6 : 1)) { if (o.prey) { o.prey.gone = true; o.ate = o.prey.k; if (o.prey.k === 'bat') { const cv = grid.caves?.[o.prey.cave]; if (cv) cv.bats = Math.max(0, (cv.bats ?? 1) - 1); } } else o.ate = 'mouse'; o.fed = (o.fed ?? 0) + 1; fed(o, 0.3); feedYoung(grid, o, 0.3); o.s = 'eat'; o.t = 30 + Math.floor(rng() * 40); }
+      } else if (o.prey ? !o.prey.gone && (o.prey.k !== 'bat' || rng() < 0.45) : rng() < 0.35 * (env.owlFood ?? 1) * (o.floater ? 0.6 : 1)) { if (o.prey) { die(o.prey, 'búho'); o.ate = o.prey.k; if (o.prey.k === 'bat') { const cv = grid.caves?.[o.prey.cave]; if (cv) cv.bats = Math.max(0, (cv.bats ?? 1) - 1); } } else o.ate = 'mouse'; o.fed = (o.fed ?? 0) + 1; fed(o, 0.3); feedYoung(grid, o, 0.3); o.s = 'eat'; o.t = 30 + Math.floor(rng() * 40); }
       else { o.s = 'eat'; o.t = 8; }                                    // se le escapó
       o.prey = null; o.preyE = null;
       return;
@@ -823,7 +823,7 @@ function reactions(w, grid, rng, list, tick, env) {
       if (!t || (!onLand && t.o.kind !== 'boat' && t.d > 1.7 * fs)) continue;
       const saw = notices(w, c, t.o, t.d, env.night);
       if (onLand && t.o.kind === 'hunter' && t.d < 0.9 && env.night && rng() < (saw ? 0.3 : 0.55)) {   // ¡lo agarró un zorro! (más fácil si no lo vio)
-        c.gone = true; burst(c.x, c.y, 'dust');
+        die(c, 'cazado'); burst(c.x, c.y, 'dust');
         const n = w.get(t.o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.25);
         for (const o of list) if (o.k === 'duck' && !o.gone && o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 6) scared(o, c.x, c.y, tick, t.o.id, 0.8);   // los demás no se olvidan
         continue;
@@ -1335,7 +1335,7 @@ function eagleStep(grid, rng, o, tick, env) {
       const odds = p?.id === 'duck' ? 0.4 : p?.id === 'mouse' ? 0.5 : p?.id === 'fish' ? 0.45 : p?.id === 'monkey' ? 0.2 : p?.id === 'hatchling' ? 0.7 : 0.35;   // los monos se avisan y escapan
       if (p && rng() < odds) {
         o.fed++; o.ate = p.id; o.s = 'eat'; o.t = 80 + Math.floor(rng() * 60); fed(o, 0.6); feedYoung(grid, o, 0.5);
-        if (p.c) { p.c.gone = true; burst(o.x, o.y, 'feather'); }
+        if (p.c) { die(p.c, 'águila'); burst(o.x, o.y, 'feather'); }
         else if (p.id === 'fish') {                                    // un pez menos en el lago (o en el mar)
           burst(o.x, o.y, 'splash');
           const L = p.L != null ? grid.lakes?.[p.L] : null, cs = grid.critterState;
@@ -1373,7 +1373,7 @@ function sharkStep(grid, rng, o, tick, cs) {
     if (!d || d.gone || d.flock || d.z > 0.3 || !duckWater(grid, d.x, d.y)) { o.prey = null; o.s = 'swim'; return; }
     if (!move(o, d.x, d.y, 0.06)) { if (--o.t <= 0) { o.prey = null; o.s = 'swim'; } return; }
     addRing(grid, o.x, o.y, true); burst(o.x, o.y, 'splash');
-    if (rng() < 0.4) { d.gone = true; o.fedAt = tick; fed(o, 0.8); say(grid, 'shark', tick, 1200, o.x, o.y - 0.8, '¡Un tiburón se comió un pato!', '#cfe8ff'); }
+    if (rng() < 0.4) { die(d, 'tiburón'); o.fedAt = tick; fed(o, 0.8); say(grid, 'shark', tick, 1200, o.x, o.y - 0.8, '¡Un tiburón se comió un pato!', '#cfe8ff'); }
     else escaped(grid, rng, d, o, tick);                                // el pato se escapó volando
     o.prey = null; o.s = 'swim'; o.t = 120;
     return;

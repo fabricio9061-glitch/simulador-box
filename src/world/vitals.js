@@ -50,7 +50,7 @@ function step(o, tick, grid) {
   const dry = (o.vw ?? 1) < 0.03;
   o.vh = Math.max(0, Math.min(1, o.vh + (o.vf < 0.1 || dry ? -0.006 : 0.004)));
   if (o.vh <= 0 && grid && !o.gone) {               // se murió de hambre (o de sed)
-    o.gone = true;
+    if (o._H) o._H.cause = dry && o.vf >= 0.1 ? 'sed' : 'hambre'; else o.gone = true;   // las criaturas: su muerte la cierra critter-mind (como la de todo animal)
     if (dry && o.vf >= 0.1) { o.dried = true; grid.dried = grid.dried ?? {}; grid.dried[o.k] = (grid.dried[o.k] ?? 0) + 1; }
     else { o.starved = true; grid.starved = grid.starved ?? {}; grid.starved[o.k] = (grid.starved[o.k] ?? 0) + 1; }
   }

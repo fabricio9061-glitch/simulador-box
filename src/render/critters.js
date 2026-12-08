@@ -133,12 +133,14 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   ctx.imageSmoothingEnabled = false;
   if (layer === 'ground') spreadStill(list, timeMs);                     // los que duermen o descansan juntos, uno al lado del otro
   if (layer === 'ground' && !far) for (const c of list) if (c.k === 'ring') drawRing(ctx, c, cam, t, S, timeMs);
-  if (layer === 'air' && !far) for (const n of grid.swallowNests ?? []) {          // nidos de barro de las golondrinas (antes que los pájaros)
-    if (!n.built || n.gone) continue;
-    const x = cam.x + n.x * t, y = cam.y + (n.y - n.z) * t;
-    if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
-    put(ctx, sprite2('sw-nest', SWNEST2), x, y + 6 * S, S);
+  if (layer === 'ground' && !far) for (const n of grid.swallowNests ?? []) {       // el peñasco donde está pegado el nido de las rocas
+    if (n.on !== 'rock' || n.gone) continue;
+    const x = cam.x + n.x * t, y = cam.y + n.y * t;
+    if (x < -60 || x > vw + 60 || y < -60 || y > vh + 60) continue;
+    shadow(ctx, x + 2 * S, y, 20 * S, 3 * S, 0.22);
+    put(ctx, sprite2('sw-crag', CRAG, 1, '#2a2a30'), x, y, S);
   }
+  if (layer === 'air' && !far) nests(ctx, grid, cam, t, S, vw, vh, 'sw-nest', SWNEST2);   // nidos de barro (antes que los pájaros)
   if (layer === 'ground' && !far) drawShoreMarks(ctx, grid, cam, t, S, vw, vh);   // cuevas de cangrejo y nidos de tortuga
   for (const c of list) {
     if (c.k === 'ring' || c.gone || isAir(c) !== (layer === 'air')) continue;
@@ -203,7 +205,46 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y + 3 * S, S, c.dir ?? 1, 0, Math.round((c.p - 0.5) * 1.4 * 10) / 10);
     }
   }
+  if (layer === 'air' && !far) nests(ctx, grid, cam, t, S, vw, vh, 'sw-nest-front', NEST_FRONT);   // el borde de adelante tapa a los pichones: quedan adentro
 }
+function nests(ctx, grid, cam, t, S, vw, vh, key, rows) {
+  for (const n of grid.swallowNests ?? []) {
+    if (!n.built || n.gone) continue;
+    const x = cam.x + n.x * t, y = cam.y + (n.y - n.z) * t;
+    if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
+    put(ctx, sprite2(key, rows), x, y + 6 * S, S);
+  }
+}
+const NEST_FRONT = SWNEST2.map((r, j) => j < 3 ? '.'.repeat(r.length) : r);
+// Peñasco con un alero de piedra: las golondrinas de las rocas pegan el nido de barro debajo del saliente.
+const CRAG = (() => {
+  const W = 44, H = 46, LIP = 12, rows = [];                              // LIP: la fila de abajo del saliente (el nido va justo debajo)
+  const lump = (j, k) => (hash(j >> 2, k, 33) - 0.5) * 3;                 // escalones de roca, cada 4 filas
+  for (let j = 0; j < H; j++) {
+    let L, R;
+    if (j < LIP - 4) { const u = (LIP - 4 - j) / (LIP - 4); L = -15 + u * u * 9 + lump(j, 1); R = 14 - u * 12 + lump(j, 2); }   // lomo inclinado
+    else if (j <= LIP) { L = -17 + (j - LIP + 4) * 0.2; R = 17 - (LIP - j) * 0.3; }                                          // el saliente, más ancho que la cara
+    else { L = -15 - (j - LIP) * 0.12 + lump(j, 3); R = 13 + (j - LIP) * 0.22 + lump(j, 4); }                                  // la cara, se abre hacia el pie
+    let r = '';
+    for (let i = 0; i < W; i++) {
+      const dx = i - W / 2 + 0.5, n = hash(i, j, 31), f = hash((i + 40) >> 2, j >> 2, 35);   // f: la faceta de piedra
+      if (dx < L || dx > R) { r += '.'; continue; }
+      const lit = dx - L < (R - L) * 0.4, edgeR = R - dx < 2;
+      let ch;
+      if (j === LIP || j === LIP + 1) ch = n < 0.6 ? 't' : 'A';                // la sombra debajo del saliente
+      else if (j < LIP) ch = j < 3 && n < 0.5 ? 'W' : lit ? (n < 0.3 ? 'W' : 'i') : edgeR ? 'a' : f < 0.3 ? 'a' : 'i';
+      else if (j <= LIP + 4) ch = n < 0.35 ? 't' : 'A';
+      else ch = lit ? (f < 0.35 ? 'i' : 'a') : edgeR ? 'A' : f < 0.3 ? 'A' : f < 0.45 ? '8' : 'a';
+      if (j > LIP + 4 && hash(i >> 1, j / 5 | 0, 7) < 0.07) ch = 't';        // grietas
+      if (j < LIP - 2 && hash(i >> 2, j >> 1, 9) < 0.12) ch = n < 0.5 ? 'f' : 'F';   // musgo arriba
+      if (j >= H - 3 && (dx - L < 3 || R - dx < 3) && n < 0.7) ch = n < 0.35 ? 'g' : 'f';   // pastito al pie
+      r += ch;
+    }
+    rows.push(r);
+  }
+  return rows;
+})();
+
 
 // Peces bajo el agua: sombras que nadan en círculos lentos (en los lagos, según cuántos peces queden; en el mar, cardúmenes
 // de tres o cuatro en las aguas bajas). De vez en cuando uno se ladea y brilla con el sol.
