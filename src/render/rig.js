@@ -49,6 +49,7 @@ function activity(species, brain, mover) {
   const moving = mover?.path.length > 0;
   if (!brain) return moving ? 'walk' : 'idle';
   if (brain.asleep) return 'sleep';
+  if (brain.hes) return 'hes';                                          // dudando: frena y mira a un lado y al otro
   const job = brain.job, ty = job?.type;
   if (ty === 'Flee' || ty === 'FleeFire' || ty === 'Retreat') return moving ? 'flee' : 'alert';
   if (ty === 'Hunt') {
@@ -159,6 +160,7 @@ export function animalRig(e, o) {
     case 'sleep': ty = sp === 'snake' ? 0 : 1; break;
     case 'idle': lookAround(1, false); break;
     case 'alert': lookAround(2.5, true); break;
+    case 'hes': tx = Math.floor(t * 1.6 + s.ph * 3) % 2 ? 1 : -1; ty = -1; if (P.ears && Math.floor(t * 1.6) % 2) { K.ex = -1; K.ey = 0; } break;   // mira a un lado y al otro
     case 'stare': tx = 1; ty = -1; if (P.ears) { K.ex = 0; K.ey = -1; } break;   // mira fijo hacia el peligro, orejas paradas
     case 'sniff': tx = 1; ty = Math.round(down[1] * 0.3); ts = down[2] * 0.3; break;   // estira el cuello para olfatear
     case 'lie':                                                             // echado: rumia (la boca sube y baja) o mira tranquilo

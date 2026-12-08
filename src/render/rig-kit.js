@@ -161,7 +161,22 @@ export function due(s, k, t, a, b) {
 const ATT_BACK = new Set(['back']), ATT_UP = new Set(['look', 'up', 'lift', 'peek', 'bob']);
 const ATT_OFF = new Set(['peck', 'preen', 'scr', 'groom', 'pick', 'yawn', 'lick', 'doze', 'sniff', 'shake', 'stretch', 'wag', 'slow', 'snap', 'eyeL', 'eyeR', 'play', 'paw', 'down', 'rouse', 'fluff', 'lean']);
 // Algo que hace de a ratos (cada a..b segundos) y le dura d segundos: devuelve cuánto lleva (0..1) o -1 si no lo está haciendo.
+// Lo que muestra el cuerpo (s.mood, ai/body.js) manda sobre todo:
+// · 'hes' (duda): mira atrás y adelante, alternando, sin hacer nada más;
+// · 'sniff' (olfatea): la nariz al suelo, una y otra vez, sin mirar alrededor;
+// · 'freeze' (alerta): cabeza alta y ojos abiertos hacia el peligro (como la atención, ver arriba).
+const SNIFF = new Set(['sniff', 'peck', 'pick', 'down', 'dab']);
 export function now(s, k, t, a, b, d, ok = true) {
+  if (s.mood === 'hes') {
+    const back = Math.floor(t * 1.6 + (s.q ?? 0) * 3) % 2 === 0;
+    if (ATT_BACK.has(k)) return back ? 0.5 : -1;
+    if (ATT_UP.has(k)) return back ? -1 : 0.5;
+    if (ATT_OFF.has(k)) return -1;
+  }
+  if (s.mood === 'sniff') {
+    if (SNIFF.has(k)) return (t * 0.9) % 1;
+    if (ATT_UP.has(k) || ATT_BACK.has(k)) return -1;
+  }
   if (s.att) {
     if (ATT_BACK.has(k)) return s.att.behind ? 0.5 : -1;
     if (ATT_UP.has(k)) return s.att.behind ? -1 : 0.5;

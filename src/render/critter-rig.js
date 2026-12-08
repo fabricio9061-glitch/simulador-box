@@ -30,6 +30,9 @@ export function critterRig(c, x, y, z, timeMs, o) {
   // en qué está su atención (lo que vio u oyó, critter-mind.js): adelante o atrás, según hacia dónde mira el dibujo
   const L = c.look, tick = o?.tick;
   s.att = L && tick != null && tick < L.until && Math.abs(L.x - c.x) + Math.abs(L.y - c.y) > 0.3 ? { behind: (L.x - c.x) * (c.face ?? 1) < -0.25 } : null;
+  // lo que muestra el cuerpo (ai/body.js): dudando, duro de miedo u olfateando
+  s.mood = c.pose && (tick == null || tick < c.pose.until) ? c.pose.k : null;
+  if (s.mood === 'freeze') s.att = { behind: false };                     // de frente a lo que lo asusta
   return f(c, s, t, o);
 }
 

@@ -22,7 +22,9 @@ export function movementSystem(w, grid, tick = 0) {
     const m = w.get(e, 'Mover'), p = w.get(e, 'Position');
     m.lx = p.x; m.ly = p.y;                                           // dónde estaba antes de este tick (para dibujarlo en el medio)
     if (m.path.length && w.get(e, 'Brain')?.asleep) m.path.length = 0;  // dormido no camina (ni lo siguen sus crías)
-    if (!m.path.length) {                                             // sin camino: frena (no queda deslizándose)
+    const br = w.get(e, 'Brain');
+    if (br?.hes && tick >= br.hes.until) br.hes = null;
+    if (!m.path.length || br?.hes) {                                  // (el que duda se frena un momento: ai/utility.js)                                             // sin camino: frena (no queda deslizándose)
       m.run = false;
       if (m.vx || m.vy) { m.vx *= 0.5; m.vy *= 0.5; if (Math.abs(m.vx) + Math.abs(m.vy) < 0.002) m.vx = m.vy = 0; }
       continue;

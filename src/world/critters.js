@@ -35,8 +35,9 @@ import { bindCritters, sweepCritters } from './critter-store.js';
 import { pondTick, pondStep, pondDay, initPond, pondInfo, isPond, takePondFish, addPondFish, parSnap } from './pond-life.js';
 import { mindTick, release, notices, fleeScale, scared, attacked, witnessed, hasMind, attend, dozing, sightC, die, mindOfC } from './critter-mind.js';
 import { alarms, alertAnimals, remember } from '../ai/mind.js';
-import { learnHunt, huntSkill } from '../ai/learning.js';
+import { learnHunt, huntSkill, fearOf } from '../ai/learning.js';
 import { bond } from '../ai/relations.js';
+import { bodyPause, freeze } from '../ai/body.js';
 const DRINK_NAME = { monkey: 'Mono', jaguar: 'Yaguareté', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
@@ -192,6 +193,7 @@ export function critterSystem(w, grid, rng, tick) {
   for (const c of list) {
     if (c.gone) continue;
     if (drinkStep(grid, rng, c, tick, env)) continue;                  // yendo a tomar agua (o tomando)
+    if (bodyPause(c, tick)) continue;                                   // dudando, duro de miedo u olfateando: no avanza
     if (c.k === 'duck') duckStep(grid, rng, c, tick, env);
     else if (c.k === 'frog') frogStep(grid, rng, c, tick, env);
     else if (c.k === 'owl') owlStep(grid, rng, c, tick, env);
@@ -1000,7 +1002,10 @@ function reactions(w, grid, rng, list, tick, env) {
   for (const c of list) {
     if (c.gone || c.e == null || ((tick / 10 + c.e) & 1) || !hasMind(c) || dozing(c) || (c.look && c.look.until > tick + 20)) continue;
     const t = closest(c.x, c.y, Math.min(6, sightC(c, env.night)), o => !o.asleep);
-    if (t && notices(w, c, t.o, t.d, env.night)) attend(c, t.o.x, t.o.y, tick);
+    if (t && notices(w, c, t.o, t.d, env.night)) {
+      attend(c, t.o.x, t.o.y, tick);
+      if (t.o.kind === 'person' || t.o.kind === 'hunter' || fearOf(c, sp(t.o), tick) > 0.15) freeze(c, t.o.x, t.o.y, tick);   // algo que no le gusta: se queda duro mirándolo
+    }
   }
   // Ranas: se tiran al agua si alguien se acerca; con la lengua atrapan moscas y saltamontes.
   const prey = new Map();

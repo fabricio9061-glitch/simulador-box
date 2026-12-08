@@ -7,6 +7,7 @@
 // el nervioso se esconde donde una vez lo asustaron.
 import { applyWhims, dangerAt, bestMemory } from './mind.js';
 import { mindOfC } from '../world/critter-mind.js';
+import { hesitate, sniff } from './body.js';
 
 const need = v => (1 - v) ** 2;                                          // 0 si está lleno, 1 si está vacío
 // Lo que puede querer una criatura, con su nombre para la ficha.
@@ -47,8 +48,11 @@ export function decide(c, tick, rng, o) {
   if (c.want && S[c.want] > 0) S[c.want] += INERTIA[c.want] ?? 0.1;        // no larga a la mitad lo que estaba haciendo
   let best = o.can[0], top = -1;
   for (const [k, s] of Object.entries(S)) if (s > top) { top = s; best = k; }
+  const prev = c.want, order = Object.entries(S).sort((a, b) => b[1] - a[1]);
   c.want = best;
-  c.why = Object.entries(S).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, s]) => [k, Math.round(s * 100) / 100]);   // para la ficha
+  c.why = order.slice(0, 3).map(([k, s]) => [k, Math.round(s * 100) / 100]);   // para la ficha
+  if (prev && prev !== best && order[1]) hesitate(c, tick, best, order[1][0], order[0][1] - order[1][1], rng);   // casi lo mismo: duda (se ve)
+  if ((best === 'Eat' || best === 'Forage' || best === 'Explore' || best === 'Hunt') && !(o.food > 0) && !(o.prey > 0) && rng() < 0.3) sniff(c, tick, rng);   // nada a la vista: busca el rastro
   return best;
 }
 // Dónde recuerda que comió (para volver), o null.
