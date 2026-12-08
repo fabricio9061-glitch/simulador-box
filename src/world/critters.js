@@ -1,7 +1,7 @@
 // Criaturas chicas del paisaje: patos en los lagos, ranas en las orillas, búhos y águilas en los árboles, buitres en los
 // riscos, golondrinas, tiburones, osos hormigueros, murciélagos de las cuevas y peces que saltan. Cada una es una entidad
 // del mundo (componente 'Critter') con la misma mente que los animales grandes (critter-mind.js); su cuerpo y lo que
-// hace viven en grid.critters y se guardan con la partida. Ninguna aparece de la nada: el mundo arranca con algunas y
+// hace viven en el mundo (critter-store.js; grid.critters es una vista) y se guardan con la partida. Ninguna aparece de la nada: el mundo arranca con algunas y
 // después todas nacen de sus padres (los nacimientos, la cría y los territorios están en critter-life.js).
 // Patos: en otoño se van al sur en bandada en V y en primavera vuelven los que aguantaron el viaje (con los patitos ya
 //   grandes); crían patitos que los siguen en fila, comen con la cola para arriba, duermen en el agua o en la orilla
@@ -30,6 +30,7 @@ import { jaguarStep, jaguarDay, initJaguars, jaguarInfo, newJaguar } from './jag
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { drinkStep, drinkText } from './drinking.js';
 import { decide } from '../ai/critter-brain.js';
+import { bindCritters, sweepCritters } from './critter-store.js';
 import { pondTick, pondStep, pondDay, initPond, pondInfo, isPond, takePondFish, addPondFish, parSnap } from './pond-life.js';
 import { mindTick, release, notices, fleeScale, scared, hasMind, attend, dozing, sightC, die, mindOfC } from './critter-mind.js';
 import { alarms, alertAnimals } from '../ai/mind.js';
@@ -147,7 +148,8 @@ function say(grid, key, tick, wait, x, y, text, color) {           // textos que
 // ---- el sistema ----
 export function critterSystem(w, grid, rng, tick) {
   if (!grid.lakes) return null;
-  const list = grid.critters ??= [];
+  bindCritters(grid, w);                                                 // las criaturas viven en el mundo, como los animales grandes
+  const list = grid.critters;
   const cs = grid.critterState ??= newCritterState();
   const season = grid.season ?? 0, hour = hourOf(tick), day = Math.floor(tick / TICKS_PER_DAY), sd = day % SEASON_DAYS;
   const year = Math.floor(day / (SEASON_DAYS * 4)), wet = grid.weather === 'rain' || grid.weather === 'snow';
@@ -220,7 +222,7 @@ export function critterSystem(w, grid, rng, tick) {
     const n = grid.cropLost - (cs.lostSeen ?? 0); cs.lostSeen = grid.cropLost;
     news = `Las plagas (ratones, conejos, gallinas sueltas, saltamontes y orugas) arruinaron ${n} casillas de trigo: hay que volver a sembrarlas`;
   }
-  if (list.some(c => c.gone)) { for (const c of list) if (c.gone) release(w, c); grid.critters = list.filter(c => !c.gone); }
+  sweepCritters(c => release(w, c));
   return news;
 }
 
