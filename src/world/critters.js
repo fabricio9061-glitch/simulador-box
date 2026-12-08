@@ -22,7 +22,7 @@ import { treeAt } from './trees.js';
 import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText } from './swallows.js';
-import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
+import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hasNestlings, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js';
 import { hidden } from '../ai/senses.js';
 import { crabStep, turtleStep, shoreDay, shoreTick, initShore, shoreReact, shoreInfo, crabOut, newCrab, newTurtle, beachOf } from './shore-life.js';
@@ -755,6 +755,12 @@ function owlStep(grid, rng, o, tick, env) {
     if (other && rng() < 0.6) { other.hootAt = tick + 400; floatText(other.x, other.y - other.z - 0.6, 'uh-uuh…', '#b8c2ee'); }
   }
   if (--o.t > 0) return;
+  {                                                                    // posado, decide con su propia cabeza: cazar, seguir quieto o cambiar de rama
+    const chicks = hasNestlings(grid, o);
+    const want = decide(o, tick, rng, { can: ['Hunt', 'Rest', 'Explore'], prey: 1, huntBelow: 0.97, extra: chicks ? { Hunt: 1.3 } : {} });   // con pichones caza aunque esté lleno
+    if (want === 'Rest') { o.t = 80 + Math.floor(rng() * 120); return; }
+    if (want === 'Explore') { toPerch(grid, rng, o); return; }
+  }
   // Qué caza: ratones y conejos (mejor una cría) y murciélagos en vuelo; bichos no. Si en la isla quedan pocos ratones o
   // conejos, los deja tranquilos y caza ratones de campo escondidos en el pasto (pasa más hambre): así nunca los acaba.
   let preyE = null, bE = 18;
@@ -1437,9 +1443,12 @@ function eagleStep(grid, rng, o, tick, env) {
   fly3(o, tx, ty, 3.6, 0.07);
   if (--o.t > 0) return;
   o.t = 300 + Math.floor(rng() * 400);
-  if (o.fed >= 2 && (o.vf ?? 1) > 0.5) return;                                              // dos presas por día le alcanzan
+  const chicks = hasNestlings(grid, o);
+  if (o.fed >= 2 && (o.vf ?? 1) > 0.5 && !chicks) return;                                   // dos presas por día le alcanzan
   const p = eaglePrey(grid, env, o);
-  if (p) { o.s = 'dive'; o.prey = p; o.tx = p.x; o.ty = p.y; floatText(o.x, o.y - o.z - 0.6, '¡Kiii!', '#f4e6c8'); }
+  const want = decide(o, tick, rng, { can: ['Hunt', 'Explore', 'Rest'], prey: p ? 1 : 0, huntBelow: 0.85, extra: chicks && p ? { Hunt: 1.3 } : {} });
+  if (want === 'Rest') { o.s = 'home'; [o.tx, o.ty, o.tz] = perchOf(grid, o.home, o.sex === 'F'); return; }   // cansada: al nido
+  if (want === 'Hunt' && p) { o.s = 'dive'; o.prey = p; o.tx = p.x; o.ty = p.y; floatText(o.x, o.y - o.z - 0.6, '¡Kiii!', '#f4e6c8'); }
   else if (Math.hypot(o.cx - (o.home % grid.w), o.cy - ((o.home / grid.w) | 0)) > 30) [o.cx, o.cy] = perchOf(grid, o.home, o.sex === 'F');
 }
 

@@ -17,6 +17,7 @@ import { fed } from './vitals.js';
 import { B } from './biomes.js';
 import { clamp, coastOf, waterNear } from './critters.js';
 import { scared, die } from './critter-mind.js';
+import { decide } from '../ai/critter-brain.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const NEST_DAYS = 8;                                                    // días que tardan los huevos en nacer
@@ -124,7 +125,7 @@ export function crabStep(w, grid, rng, o, tick, env) {
   if (o.s === 'eat') {                                                   // comiendo carroña
     if (--o.t > 0) return;
     if (o.meal != null) { const c = env.w?.get(o.meal, 'Carcass'); if (c) c.meat = Math.max(0, c.meat - 0.5); }
-    fed(o, 0.5); o.meal = null; o.s = 'walk'; crabTarget(grid, rng, o); return;
+    fed(o, 0.5); o.meal = null; o.s = 'walk'; crabThink(grid, rng, o, tick, env); return;
   }
   if (o.s === 'chase') {                                                 // tras una tortuguita
     const h = o.prey;
@@ -137,21 +138,40 @@ export function crabStep(w, grid, rng, o, tick, env) {
     } else if (--o.t <= 0) { o.prey = null; o.s = 'walk'; crabTarget(grid, rng, o); }
     return;
   }
-  if ((tick + Math.floor(o.ph * 10)) % 40 === 0 && (o.vf ?? 0.7) < 0.9) {   // cada tanto mira si hay algo mejor que comer
-    for (const c of grid.critters) if (c.k === 'turtle' && c.s === 'run' && !c.gone && Math.hypot(c.x - o.x, c.y - o.y) < 3.5) { o.s = 'chase'; o.prey = c; o.t = 160; return; }
-    const w2 = env.w;
-    if (w2) for (const e of w2.query('Carcass', 'Position')) {
-      const p = w2.get(e, 'Position'), car = w2.get(e, 'Carcass');
-      if (car.meat > 0.5 && Math.hypot(p.x - o.x, p.y - o.y) < 6) { o.meal = e; o.tx = p.x + (rng() - 0.5) * 0.6; o.ty = p.y + (rng() - 0.5) * 0.4; o.s = 'walk'; o.toMeal = true; break; }
-    }
+  if ((tick + Math.floor(o.ph * 10)) % 40 === 0 && (o.vf ?? 0.7) < 0.9 && !o.toMeal) {   // cada tanto mira si hay algo mejor que comer
+    const k = crabThink(grid, rng, o, tick, env, true);
+    if (k) return;
   }
-  if (o.s === 'pick') { if (--o.t <= 0) { fed(o, 0.08); o.s = 'walk'; crabTarget(grid, rng, o); } return; }
+  if (o.s === 'pick') { if (--o.t <= 0) { fed(o, 0.08); o.s = 'walk'; crabThink(grid, rng, o, tick, env); } return; }
   const r = crabMove(grid, o, o.tx, o.ty, 0.028);
   if (r === 'wall') { o.toMeal = false; crabTarget(grid, rng, o); return; }
   if (r) {
     if (o.toMeal && o.meal != null) { o.toMeal = false; o.s = 'eat'; o.t = 120 + Math.floor(rng() * 120); return; }
-    o.toMeal = false; o.s = 'pick'; o.t = 40 + Math.floor(rng() * 140);   // escarba la arena mojada buscando restos
+    o.toMeal = false; crabThink(grid, rng, o, tick, env);
   }
+}
+// Qué hace ahora, con el mismo cerebro que todos (ai/critter-brain.js): una tortuguita que corre al mar, un pescado
+// muerto, escarbar la arena mojada, ir a ver otra parte de la playa o volver a la cueva. opp: solo si aparece algo mejor.
+function crabThink(grid, rng, o, tick, env, opp = false) {
+  let hatch = null, hd = 3.5, meal = null, md = 6, mx = 0, my = 0;
+  for (const c of grid.critters) if (c.k === 'turtle' && c.s === 'run' && !c.gone) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < hd) { hd = d; hatch = c; } }
+  const w2 = env.w;
+  if (w2) for (const e of w2.query('Carcass', 'Position')) {
+    const p = w2.get(e, 'Position'), car = w2.get(e, 'Carcass'), d = Math.hypot(p.x - o.x, p.y - o.y);
+    if (car.meat > 0.5 && d < md) { md = d; meal = e; mx = p.x; my = p.y; }
+  }
+  if (opp && !hatch && meal == null) return false;
+  const want = decide(o, tick, rng, {
+    can: [...(hatch ? ['Hunt'] : []), ...(meal != null ? ['Eat'] : []), 'Forage', 'Explore', 'Hide', 'Rest'],
+    prey: hatch ? 1 - hd / 3.5 : 0, huntBelow: 0.9, food: meal != null ? 1 : 0, share: { Forage: 0.7 },
+    extra: meal != null ? {} : { Eat: 0 },
+  });
+  if (want === 'Hunt') { o.s = 'chase'; o.prey = hatch; o.t = 160; return true; }
+  if (want === 'Eat') { o.meal = meal; o.tx = mx + (rng() - 0.5) * 0.6; o.ty = my + (rng() - 0.5) * 0.4; o.s = 'walk'; o.toMeal = true; return true; }
+  if (opp) return false;
+  if (want === 'Forage') { o.s = 'pick'; o.t = 40 + Math.floor(rng() * 140); return true; }   // escarba la arena mojada buscando restos
+  if (want === 'Hide' || want === 'Rest') { o.s = 'home'; return true; }   // a la cueva un rato
+  o.s = 'walk'; crabTarget(grid, rng, o); return true;
 }
 
 // ---- tortugas marinas ----
@@ -192,11 +212,12 @@ export function turtleStep(w, grid, rng, o, tick, env) {
           if (p) { o.s = 'out'; o.tx = p[0]; o.ty = p[1]; o.nx = x + 0.5; o.ny = y + 0.55; o.nestYear = env.year; return; }
         }
       }
-      if (move(o, o.tx, o.ty, 0.01) || --o.t <= 0) {
-        const p = waterNear(grid, sea, o.x, o.y, 6, rng);
+      if (move(o, o.tx, o.ty, o.want === 'Graze' ? 0.006 : 0.01) || --o.t <= 0) {   // qué hace ahora: el mismo cerebro que todos
+        const want = decide(o, tick, rng, { can: ['Graze', 'Rest', 'Explore'], food: 1 });   // pastos marinos y medusas cerca de la costa
+        const p = waterNear(grid, sea, o.x, o.y, want === 'Explore' ? 10 : want === 'Graze' ? 2 : 0.5, rng);
         if (p) { o.tx = p[0]; o.ty = p[1]; }
         o.t = 200 + Math.floor(rng() * 300);
-        if (rng() < 0.3) o.up = tick + 60;                                // sube a respirar
+        if (want === 'Rest' || rng() < 0.2) o.up = tick + (want === 'Rest' ? 240 : 60);   // sube a respirar (y a descansar flotando)
       }
       // Algún tiburón grande se come una tortuga (pocas veces)
       if (tick % 100 === 0) for (const s of grid.critters) if (s.k === 'shark' && !s.gone && !s.young && (s.vf ?? 1) < 0.35 && Math.hypot(s.x - o.x, s.y - o.y) < 2 && rng() < 0.08) {

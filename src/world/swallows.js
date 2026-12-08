@@ -7,6 +7,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
+import { decide } from '../ai/critter-brain.js';
 import { B } from './biomes.js';
 // El nido de barro necesita una pared: el alero de una casa o la cara de un peñasco (en un árbol no se sostiene).
 const rockNest = (x, y) => ({ x: x + 0.5, y: y + 0.7, z: ROCK_Z, on: 'rock' });
@@ -162,7 +163,9 @@ export function swallowStep(grid, rng, o, env, cs) {
     o.tx = o.x + (rng() - 0.5) * 9; o.ty = o.y + (rng() - 0.5) * 7; o.tz = 0.6 + rng() * 1.8; o.t = 30 + Math.floor(rng() * 40);
     if (Math.hypot(o.tx - n.x, o.ty - n.y) > 14) { o.tx = n.x + (rng() - 0.5) * 10; o.ty = n.y + 1 + (rng() - 0.5) * 8; }
     if (!grid.inside(Math.floor(o.tx), Math.floor(o.ty))) { o.tx = n.x; o.ty = n.y + 1; }
-    let bd = 6;
+    const chick = grid.critters.some(c => c.k === 'swallow' && c.young && c.inNest && c.nest === o.nest && !c.gone);
+    const want = decide(o, env.tick, rng, { can: ['Hunt', 'Explore'], prey: 1, huntBelow: 0.95, extra: chick ? { Hunt: 1.3 } : {} });   // lleno y sin pichones: vuela por gusto
+    let bd = want === 'Hunt' ? 6 : 0;
     for (const b of grid.bugs ?? []) {
       if (b.gone || !(b.k === 'butterfly' || b.k === 'fly' || (b.k === 'hopper' && b.s === 'hop'))) continue;
       const d = Math.hypot(b.x - o.x, b.y - o.y);

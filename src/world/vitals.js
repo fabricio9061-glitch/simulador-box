@@ -22,7 +22,7 @@ const MODES = {
   shark: o => [false, o.s === 'swim'],
   anteater: o => [false, o.s === 'sleep'],
   crab: o => [o.s === 'eat', o.s === 'hole'],
-  turtle: o => [o.s === 'swim' && !o.young, o.s === 'swim'],
+  turtle: o => [o.s === 'swim' && !o.young && (o.want ?? 'Graze') === 'Graze', o.s === 'swim' && o.want !== 'Explore'],
   monkey: o => [o.s === 'eat', o.s === 'sleep' || o.s === 'tree'],
   jaguar: o => [o.s === 'eat', o.s === 'rest'],
   pfish: o => [o.s === 'eat', o.s === 'rest'],

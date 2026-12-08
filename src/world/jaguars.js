@@ -13,6 +13,7 @@ import { clamp, perchOf } from './critters.js';
 import { die } from './critter-mind.js';
 import { treeAt } from './trees.js';
 import { hidden } from '../ai/senses.js';
+import { decide } from '../ai/critter-brain.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const ODDS = { monkey: 0.3, sleeping: 0.2, turtle: 0.6, deer: 0.3, boar: 0.25, pig: 0.4, rabbit: 0.5 };
@@ -181,22 +182,26 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       return;
     }
   }
-  // caminando por su zona
-  if (!active) {                                                         // de día, a una rama a descansar
-    const t = treeNear(grid, rng, o.x, o.y, 4);
-    if (t >= 0) { const [x, y, z] = perchOf(grid, t); o.s = 'climb'; o.tx = x; o.ty = y; o.tz = z * 0.55; return; }
-  }
-  if ((o.vf ?? 1) < 0.7 && active && (tick + Math.floor(o.ph * 10)) % 30 === 0) {
-    const p = findPrey(w, grid, o, tick, env);
-    if (p) { o.prey = p; o.s = 'stalk'; o.t = 900; return; }
-  }
-  if (move3(o, o.tx, o.ty, 0, 0.02) || --o.t <= 0) {
-    for (let k = 0; k < 10; k++) {                                       // recorre su zona (no se aleja de su centro)
-      const far = (o.vf ?? 1) < 0.35, r = far ? 90 : 30;                 // con hambre se muda a buscar otra zona con presas
-      const x = Math.floor(o.hx + (rng() - 0.5) * r), y = Math.floor(o.hy + (rng() - 0.5) * r);
-      if (grid.inside(x, y) && grid.terrainPassable(x, y)) { o.tx = x + 0.5; o.ty = y + 0.6; if (far) { o.hx = o.tx; o.hy = o.ty; } break; }
+  // caminando por su zona: decide con su propia cabeza qué hace ahora (mismo cerebro de utilidad que el resto)
+  const arrived = move3(o, o.tx, o.ty, 0, 0.02) || --o.t <= 0;
+  if (arrived || (tick + Math.floor(o.ph * 10)) % 30 === 0) {
+    const hungry = (o.vf ?? 1) < 0.7 && active;
+    const p = hungry ? findPrey(w, grid, o, tick, env) : null;
+    const t = !active ? treeNear(grid, rng, o.x, o.y, 4) : -1;
+    const want = decide(o, tick, rng, {
+      can: ['Explore', 'Hunt', 'Sleep', 'Rest'], prey: p ? 1 : 0, night: !active, huntBelow: 0.7,
+      extra: active ? { Sleep: 0, Rest: (o.ve ?? 1) < 0.15 ? 1 : 0 } : {},     // es nocturno: de día duerme en una rama
+    });
+    if (want === 'Hunt' && p) { o.prey = p; o.s = 'stalk'; o.t = 900; return; }
+    if ((want === 'Sleep' || want === 'Rest') && t >= 0) { const [x, y, z] = perchOf(grid, t); o.s = 'climb'; o.tx = x; o.ty = y; o.tz = z * 0.55; return; }
+    if (arrived) {
+      for (let k = 0; k < 10; k++) {                                     // recorre su zona (no se aleja de su centro)
+        const far = (o.vf ?? 1) < 0.35, r = far ? 90 : 30;               // con hambre se muda a buscar otra zona con presas
+        const x = Math.floor(o.hx + (rng() - 0.5) * r), y = Math.floor(o.hy + (rng() - 0.5) * r);
+        if (grid.inside(x, y) && grid.terrainPassable(x, y)) { o.tx = x + 0.5; o.ty = y + 0.6; if (far) { o.hx = o.tx; o.hy = o.ty; } break; }
+      }
+      o.t = 300 + Math.floor(rng() * 300);
     }
-    o.t = 300 + Math.floor(rng() * 300);
   }
   const nx = o.x + Math.sign(o.tx - o.x) * 0.6, ny = o.y + Math.sign(o.ty - o.y) * 0.6;
   if (!grid.terrainPassable(Math.floor(nx), Math.floor(ny))) { o.tx = o.x; o.ty = o.y; o.t = 0; }
