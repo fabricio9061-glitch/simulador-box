@@ -174,7 +174,9 @@ function showStats() {
 function showPopulation() {
   const births = Object.values(stats.births).reduce((a, b) => a + b, 0), deaths = Object.values(stats.deaths).reduce((a, b) => a + b, 0);
   const humans = count('human');
-  setCount('nCow', count('cow')); setCount('nWolf', count('wolf')); setCount('nHuman', humans);
+  const by = {}; for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; by[id] = (by[id] ?? 0) + 1; }   // censo por lo que hacen
+  const sum = ids => ids.reduce((n, id) => n + (by[id] ?? 0), 0);
+  setCount('nCow', sum(['cow', 'sheep', 'goat', 'pig', 'chicken'])); setCount('nWild', sum(['deer', 'rabbit', 'boar', 'mouse'])); setCount('nWolf', sum(['wolf', 'fox', 'bear', 'snake'])); setCount('nHuman', humans);
   $('lHuman').textContent = humans === 1 ? 'Aldeano' : 'Aldeanos';
   if ($('summary').hidden) return;
   if (!village) { $('store').innerHTML = '<dt>Sin aldea</dt><dd></dd>'; $('villageInfo').innerHTML = `<dt>Fauna</dt><dd>${count('sheep')} ovejas · ${count('chicken')} gallinas · ${count('rabbit')} conejos · ${count('deer')} ciervos · ${count('goat')} cabras · ${count('boar')} jabalíes · ${count('pig')} cerdos · ${count('mouse')} ratones · ${count('fox')} zorros · ${count('snake')} serpientes · ${count('bear')} osos</dd>${bugsText()}`; }
@@ -737,7 +739,7 @@ function frame(now) {
   last = now;
   if (terrainDirty) { terrainDirty = false; classify(map, params.sea); map.version = (map.version ?? 0) + 1; renderer.render(map, params.sea); plantTrees(grid); showStats(); }
   for (let i = 0; i < ticks; i++) { clock.step(); simulate(); }   // cada sistema ve cada tick (los que corren cada N ticks no se saltean)
-  $('clockTxt').textContent = `${clock.label()} · ${SEASONS[seasonIndex(clock.tick)].name}`;
+  $('clockTxt').textContent = clock.label(); $('seasonTxt').textContent = SEASONS[seasonIndex(clock.tick)].name;
   const wx = grid?.weather === 'rain' || grid?.weather === 'snow' ? grid.weather : '';   // lluvia o nieve: icono pixel junto al reloj
   if ($('wx').dataset.w !== wx) { $('wx').dataset.w = wx; $('wx').hidden = !wx; if (wx) { $('wx').src = iconURL(wx); $('wx').title = wx === 'rain' ? 'Lluvia' : 'Nieve'; } }
   if (now - uiTimer > 200) { uiTimer = now; checkNews(); showPanel(); showPopulation(); if (!$('summary').hidden) drawPop(); }
@@ -800,6 +802,7 @@ function godAt(sx, sy) {
   }
 }
 stage.addEventListener('pointermove', e => {
+  if (e.target !== cv && e.target.closest?.('.glass, .toolbar, .radial')) return;   // sobre los paneles y el dock no se lee el mapa (el cartel muestra la ficha)
   if (touchPts.has(e.pointerId)) {
     touchPts.set(e.pointerId, [e.offsetX, e.offsetY]);
     if (pinch && touchPts.size === 2) {
@@ -859,7 +862,7 @@ stage.addEventListener('pointerup', e => {
   dragging = false;
 });
 stage.addEventListener('pointercancel', e => { endTouch(e); dragging = false; });
-stage.addEventListener('wheel', e => { if (e.target.closest('.summary, .world')) return; e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
+stage.addEventListener('wheel', e => { if (e.target.closest('.summary, .world, .toolbar, .panel')) return; e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
 function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, brushSize, tool.brush); terrainDirty = true; }
 // Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
 function zoneAt(sx, sy) {
@@ -1162,16 +1165,12 @@ function entityAt(sx, sy, hit) {
 }
 
 const center = () => [stage.clientWidth / 2, stage.clientHeight / 2];
-$('zin').onclick = () => cam.zoomAt(1.4, ...center());
-$('zout').onclick = () => cam.zoomAt(1 / 1.4, ...center());
-$('zfit').onclick = fitView;
 // Acercar la cámara a la aldea.
 function focusVillage() {
   if (!village) return;
   fitView(); const [cx, cy] = village.center, z = cam.z * 5;
   cam.z = z; cam.x = stage.clientWidth / 2 - (cx + 0.5) * TILE * z; cam.y = stage.clientHeight / 2 - (cy + 0.5) * TILE * z;
 }
-$('zhome').onclick = focusVillage;
 $('panel').addEventListener('pointerdown', ev => {                 // elegir a un pariente desde el árbol familiar
   if (ev.target.closest('[data-close]')) { selected = null; thing = null; showPanel(); return; }
   if (ev.target.closest('[data-more]')) {                          // abrir o plegar el detalle (se recuerda)
@@ -1190,7 +1189,7 @@ window.addEventListener('keydown', e => {
   if (radial.isOpen && e.key >= '1' && e.key <= '6') { radial.key(+e.key); return; }
   if (e.key === 'Escape' && radial.isOpen) { radial.close(); return; }
   const pick = s => tools.setSpeed(s);
-  if (e.code === 'Space') { e.preventDefault(); $('pauseBtn').click(); }
+  if (e.code === 'Space') { e.preventDefault(); tools.togglePause(); }
   else if (e.key === '1') pick(1); else if (e.key === '2') pick(3); else if (e.key === '3') pick(10);
   else if (e.key === 'f' || e.key === 'F') fitView();
   else if (e.key === 'v' || e.key === 'V') focusVillage();
@@ -1225,14 +1224,16 @@ const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 
   rabbit: icon('rabbit', 'F', { color: '#b59a7a' }), fox: icon('fox', 'M', { color: '#d9772b' }), bear: icon('bear', 'M', { color: '#6b4a2e' }),
   deer: icon('deer', 'M', { color: '#a8703f' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }), pig: icon('pig', 'F', { color: '#f0b4a4' }),
   mouse: icon('mouse', 'M', { color: '#8a7460' }), snake: icon('snake', 'F', { color: '#7a5a30' }) };
-$('icCow').src = icons.cow; $('icWolf').src = icons.wolf; $('icHuman').src = icons.human;
+$('icCow').src = icons.cow; $('icWolf').src = icons.wolf; $('icHuman').src = icons.human; $('icWild').src = icons.deer;
 const tools = buildPanel($('toolbar'), {
   icons, onPick: t => { tool = t; stage.style.cursor = t.spawn || t.bug ? 'crosshair' : ''; },
   lockOf: id => (!village && TOOLS.find(t => t.id === id)?.cat === 'build' ? 'tu primer aldeano' : isUnlocked(village, id) ? null : TECH[id].need),
   onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => brushSize, onBrush: v => { brushSize = v; },
-  speeds: SPEEDS, speed: clock.speed, onSpeed: s => { clock.speed = s; },
-  viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'view', onClick: () => fitView() }, { id: 'home', label: 'Aldea', icon: 'farm', onClick: () => focusVillage() },
-    { id: 'sum', label: 'Resumen', icon: 'speed', onClick: () => toggleSide('summary') }, { id: 'min', label: 'Mínima', icon: 'minimal', onClick: () => toggleMinimal() }],
+  speeds: SPEEDS, speed: clock.speed, onSpeed: s => { clock.speed = s; }, speedEl: $('speed'), infoEl: $('info'),
+  viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'view', tip: 'Aleja la cámara hasta ver el mundo entero (F)', onClick: () => fitView() },
+    { id: 'home', label: 'Ir a la aldea', icon: 'farm', tip: 'Centra la cámara en la aldea (V)', onClick: () => focusVillage() },
+    { id: 'sum', label: 'Resumen', icon: 'speed', tip: 'Gráficos de población, nacimientos, muertes y almacén', onClick: () => toggleSide('summary') },
+    { id: 'min', label: 'Solo el mundo', icon: 'minimal', tip: 'Esconde toda la interfaz (H)', onClick: () => toggleMinimal() }],
 });
 // Iconos pixel de los botones (en vez de emojis) y el candado de las fichas bloqueadas.
 document.querySelectorAll('img[data-icon]').forEach(img => { img.src = iconURL(img.dataset.icon); });
@@ -1353,7 +1354,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 143;
+export const VERSION = 144;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
-  $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
+  $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
