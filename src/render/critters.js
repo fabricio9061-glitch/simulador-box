@@ -478,7 +478,7 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
       R(-5, -4, 10, 1, '#4a3418');                                         // el hueco
       for (const [dx, dy] of [[-8, -3], [7, -3], [-6, -1], [5, -1], [-3, -4], [2, -2]]) R(dx, dy, 1, 1, '#c8a660');   // pajitas sueltas
       R(-4, -5, 2, 1, '#ece8dc'); R(3, -5, 2, 1, '#ece8dc');               // plumón
-      for (let k = 0; k < Math.min(8, c.eggs); k++) {                      // los huevos, apretados en el hueco
+      if (c.s !== 'brood') for (let k = 0; k < Math.min(8, c.eggs); k++) {   // los huevos, apretados en el hueco (si la pata está echada encima, no se ven)
         const ex = -5 + (k % 4) * 2.5 + (k >= 4 ? 1 : 0), ey = k >= 4 ? -6 : -5;
         R(Math.round(ex), ey, 2, 2, '#d8d4b4'); R(Math.round(ex), ey, 1, 1, '#f8f6ea');
       }
