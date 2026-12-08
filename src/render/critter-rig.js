@@ -14,9 +14,10 @@ import { duckDraw, ducklingDraw, owlDraw, raptorDraw, swallowDraw, batDraw } fro
 import { jaguarDraw, anteaterDraw } from './rig-beasts.js';
 import { frogDraw, crabDraw, turtleDraw } from './rig-shore.js';
 import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js';
+import { caimanDraw } from './rig-caiman.js';
 
 const DRAW = { monkey: (c, s, t, o) => (c.young && c.mom ? babyDraw : monkeyDraw)(c, s, t, o), duck: (c, s, t) => (c.young ? ducklingDraw : duckDraw)(c, s, t), owl: owlDraw, eagle: raptorDraw, vulture: raptorDraw,
-  swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? chickDraw : swallowDraw)(c, s, t, o), fish: fishDraw, shark: sharkDraw, bat: batDraw, jaguar: jaguarDraw, anteater: anteaterDraw, frog: frogDraw, crab: crabDraw, turtle: turtleDraw };
+  swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? chickDraw : swallowDraw)(c, s, t, o), fish: fishDraw, shark: sharkDraw, bat: batDraw, jaguar: jaguarDraw, anteater: anteaterDraw, frog: frogDraw, crab: crabDraw, turtle: turtleDraw, caiman: caimanDraw };
 export const rigged = c => !!DRAW[c.k];
 
 // o: lo que la criatura no sabe de sí misma y el dibujo necesita (night: es de noche; wet: la tortuga está en el agua;

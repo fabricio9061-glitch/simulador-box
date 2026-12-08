@@ -333,7 +333,13 @@ export const FISH2 = {
     '......b......',
   ],
 };
+// Yacaré overo, de costado (la cola a la izquierda): echado (a) y con la boca abierta tomando sol (g).
+export const CAIMAN2 = {
+  a: ["........................................", "..................k.k.k.k.k.............", "..........k.k.k.kk4k4k4k4k4kk...kkk.....", "....kkk.kk4k4k44444444444444kkkk4ykk....", ".kkk444k4444444455555555554444444444kkk.", "k44555555555555565656565655555555555555k", ".kk666666666666666666666666666666wKwKwKk", "...kkkkkkkkkkkNNNNNNNNNNNNNNNNNNNNNNNNk.", "..............kkkkkkkkkkkkkkkkkkkkkkkk.."],
+  g: ["..................................kkkk..", "..................k.k.k.k.k.....kk4455k.", "..........k.k.k.kk4k4k4k4k4kk.kk445555k.", "....kkk.kk4k4k44444444444444kk4y55wkwk..", ".kkk444k4444444455555555554444455k3333k.", "k44555555555555565656565655555555k22222k", ".kk666666666666666666666666666666kwkwkwk", "...kkkkkkkkkkkNNNNNNNNNNNNNNNNNNNN6666k.", "..............kkkkkkkkkkkkkkkkkkkkkkkk.."],
+};
 const ART = {
+  caiman: CAIMAN2.a,
   fish: FISH2.lake,
   jaguar: JAGUAR2.a,
   crab: CRAB2.a,

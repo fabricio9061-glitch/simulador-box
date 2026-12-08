@@ -1,0 +1,276 @@
+// Yacaré overo: el cocodrilo de nuestros bañados y lagunas. Vive en los lagos de agua dulce grandes, los que no se secan.
+// Pasa casi todo el día flotando quieto, con solo los ojos y la nariz afuera. Caza al acecho: se acerca sin hacer ruido,
+// sumergido, a los patos que nadan, a las ranas de la orilla y a los peces, y espera en la orilla donde los animales
+// bajan a tomar agua (conejos, ciervos, cerdos, chanchos de monte, ovejas y cabras sueltas, monos): cuando uno se agacha a
+// tomar, sale de golpe y lo arrastra al agua. Lo que caza lo come de a poco. Con sol, sale a tierra a calentarse: se
+// queda echado en la orilla con la boca abierta (así se refresca) y al menor peligro se tira al agua. En invierno casi
+// no come: pasa el frío en el fondo y solo sale al mediodía a tomar sol. En verano la hembra hace un nido de pasto en la
+// orilla, lo cuida y a los días nacen los yacarecitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
+// (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
+import { TICKS_PER_DAY } from '../core/time.js';
+import { SEASON_DAYS } from './seasons.js';
+import { floatText, burst } from '../core/fx.js';
+import { fed } from './vitals.js';
+import { FIRST_LAND } from './biomes.js';
+import { die, mindOfC } from './critter-mind.js';
+import { hidden } from '../ai/senses.js';
+import { remember } from '../ai/mind.js';
+import { decide } from '../ai/critter-brain.js';
+import { parSnap } from './pond-life.js';
+
+const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
+const ECS_PREY = new Set(['rabbit', 'deer', 'pig', 'boar', 'sheep', 'goat', 'mouse', 'fox', 'chicken']);
+const ODDS = { duck: 0.35, frog: 0.45, pfish: 0.25, monkey: 0.3, anteater: 0.25, rabbit: 0.4, mouse: 0.5, deer: 0.3, pig: 0.35, boar: 0.2, sheep: 0.35, goat: 0.3, fox: 0.3, chicken: 0.45 };
+export const CAIMAN_ATE = { duck: 'un pato', frog: 'una rana', pfish: 'un pez', monkey: 'un mono', anteater: 'un oso hormiguero', rabbit: 'un conejo', mouse: 'un ratón', deer: 'un ciervo', pig: 'un cerdo', boar: 'un jabalí', sheep: 'una oveja', goat: 'una cabra', fox: 'un zorro', chicken: 'una gallina', carrion: 'carroña' };
+
+const tileOf = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return grid.inside(tx, ty) ? ty * grid.w + tx : -1; };
+const wetIn = (grid, L, x, y) => { const i = tileOf(grid, x, y); return i >= 0 && !!grid.lakeWet?.[i] && grid.lakeId[i] === L.id; };
+const landAt = (grid, x, y) => { const i = tileOf(grid, x, y); return i >= 0 && !grid.lakeWet?.[i] && grid.map.bio[i] >= FIRST_LAND && grid.terrainPassable(Math.floor(x), Math.floor(y)) && !grid.built[i]; };
+// Lagos donde puede vivir: agua dulce, grande y que no se seca.
+export const caimanLake = L => !L.sea && L.size >= 45 && (L.spring || L.size >= 90) && L.level > 25;
+export const caimanRoom = L => Math.max(2, Math.min(6, Math.floor(L.size / 70)));
+
+function move(c, tx, ty, v) {
+  const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
+  if (d <= v) { c.x = tx; c.y = ty; return true; }
+  c.x += dx / d * v; c.y += dy / d * v;
+  if (Math.abs(dx) > d * 0.25) c.face = dx > 0 ? 1 : -1;
+  return false;
+}
+function say(grid, key, tick, wait, x, y, text, color = '#d8f0b0') {
+  const cs = grid.critterState, at = cs.said[key] ?? -1e9;
+  if (tick < at) return;
+  cs.said[key] = tick + wait;
+  floatText(x, y, text, color);
+}
+// Un punto de agua del lago cerca, sin cruzar tierra (se busca por tanteo).
+function waterSpot(grid, L, x, y, r, rng) {
+  for (let k = 0; k < 24; k++) {
+    const a = rng() * 6.283, d = 1 + rng() * r, tx = x + Math.cos(a) * d, ty = y + Math.sin(a) * d;
+    if (wetIn(grid, L, tx, ty) && wetIn(grid, L, (x + tx) / 2, (y + ty) / 2)) return [tx, ty];
+  }
+  return null;
+}
+// La orilla: un lugar de tierra pegado al agua del lago, al sol (sin árbol), para salir a calentarse.
+function bankSpot(grid, L, x, y, rng) {
+  for (let k = 0; k < 40; k++) {
+    const tx = x + (rng() - 0.5) * 12, ty = y + (rng() - 0.5) * 12;
+    if (!landAt(grid, tx, ty) || grid.tree[tileOf(grid, tx, ty)]) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (wetIn(grid, L, tx + dx, ty + dy)) return { x: Math.floor(tx) + 0.5, y: Math.floor(ty) + 0.55, wx: Math.floor(tx + dx) + 0.5, wy: Math.floor(ty + dy) + 0.5 };
+  }
+  return null;
+}
+export function newCaiman(L, x, y, sex, rng, extra = {}) {
+  return { k: 'caiman', L: L.id, x, y, z: 0, s: 'float', t: 60 + Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex, tx: x, ty: y, ...extra };
+}
+
+// Lo que tiene a tiro desde el agua: patos que nadan, ranas en la orilla, peces del lago, y los que bajan a tomar agua.
+function findPrey(w, grid, o, L, env, tick) {
+  const R = (o.vf ?? 1) < 0.35 ? 10 : 7;
+  let best = null, bd = R;
+  for (const c of env.near(o, R)) {
+    if (c.gone || c === o || c.mom === o) continue;
+    let id = null;
+    if (c.k === 'duck' && !c.flock && (c.z ?? 0) < 0.3 && c.L === L.id && !c.land) id = 'duck';
+    else if (c.k === 'frog' && c.s === 'sit' && c.L === L.id) id = 'frog';
+    else if (c.k === 'pfish' && c.L === L.id && (c.sz ?? 1) >= 0.6 && !c.hide) id = 'pfish';
+    else if ((c.k === 'monkey' || c.k === 'anteater') && c.dk?.ph === 'sip' && !c.mom) id = c.k;   // tomando agua en la orilla
+    if (!id) continue;
+    const d = Math.hypot(c.x - o.x, c.y - o.y) * (id === 'pfish' ? 2 : 1);   // los peces se le escapan: prefiere otra cosa
+    if (d < bd) { bd = d; best = { c, id }; }
+  }
+  if (w) for (const e of w.query('Species', 'Position', 'Health')) {   // los que se agachan a tomar agua en su orilla
+    const id = w.get(e, 'Species').id;
+    if (!ECS_PREY.has(id) || w.has(e, 'Carcass') || w.has(e, 'Livestock') && w.get(e, 'Livestock').penned) continue;
+    const b = w.get(e, 'Brain'), p = w.get(e, 'Position');
+    const d = Math.hypot(p.x - o.x, p.y - o.y);
+    if (d > R) continue;
+    const drinking = b?.job?.type === 'Drink';
+    if (!drinking && d > 2.5) continue;                                  // los que pasan por la orilla, solo si están muy cerca
+    if (hidden(w, e, tick) && !drinking) continue;
+    const dd = d * (drinking ? 0.6 : 1.2);                               // el que toma agua está distraído: es el mejor blanco
+    if (dd < bd) { bd = dd; best = { e, id }; }
+  }
+  return best;
+}
+const preyPos = (w, p) => p.c ? [p.c.x, p.c.y] : (() => { const q = w?.get(p.e, 'Position'); return q ? [q.x, q.y] : null; })();
+const preyGone = (w, p) => p.c ? p.c.gone || (p.id === 'duck' && (p.c.flock || (p.c.z ?? 0) > 0.3)) || (p.id === 'frog' && p.c.s !== 'sit' && p.c.s !== 'hop') : !w?.has(p.e, 'Health') || w.has(p.e, 'Carcass');
+
+// El que se le escapó se acuerda: ese lugar de la orilla es peligroso (no vuelve a tomar agua ahí por un tiempo).
+function warnVictim(w, p, x, y, tick, scare) {
+  if (p.c) { scare?.(p.c, x, y); return; }
+  const b = w?.get(p.e, 'Brain');
+  if (b) remember(b, 'danger', Math.floor(x), Math.floor(y), tick, 1, 'yacaré');
+}
+
+export function caimanStep(w, grid, rng, o, tick, env) {
+  const L = grid.lakes[o.L];
+  if (!L || L.sea) { o.gone = true; return; }
+  if (!L.tiles.some(i => grid.lakeWet[i])) { die(o, 'sequía'); return; }   // el lago se secó del todo
+  if (o.young && o.mom && !o.mom.gone) { youngStep(grid, rng, o, o.mom, L, tick); return; }
+  if (o.young && o.mom?.gone) o.mom = null;
+  const wet = wetIn(grid, L, o.x, o.y), winter = env.season === 3, sunny = !env.wet && env.hour >= (winter ? 11 : 9) && env.hour < (winter ? 15 : 16.5);
+  switch (o.s) {
+    case 'nest': {                                                       // la hembra cuida el nido en la orilla
+      if (!o.nest || tick > o.nest.hatch + DAY) { o.s = 'float'; o.t = 0; o.nest = null; return; }
+      if ((o.vf ?? 1) < 0.3 && rng() < 0.01) { o.s = 'float'; o.t = 0; return; }   // con mucha hambre lo deja un rato
+      if (Math.hypot(o.x - o.nest.x, o.y - o.nest.y) > 0.8) { move(o, o.nest.x + 0.6, o.nest.y + 0.2, 0.02); return; }
+      return;
+    }
+    case 'bask':                                                        // echado al sol en la orilla
+      if (--o.t > 0 && sunny && !o.fright) return;
+      o.fright = false; o.s = 'slide'; o.tx = o.wx ?? o.x; o.ty = o.wy ?? o.y; return;
+    case 'climb':                                                       // sale del agua a la orilla
+      if (move(o, o.tx, o.ty, 0.018)) { o.s = 'bask'; o.t = 600 + Math.floor(rng() * 1400); }
+      return;
+    case 'slide':                                                       // se tira al agua
+      if (move(o, o.tx, o.ty, 0.05) || wetIn(grid, L, o.x, o.y)) { o.s = 'float'; o.t = 20; burst(o.x, o.y, 'splash'); env.splash?.(o.x, o.y, true); }
+      return;
+    case 'eat':                                                         // lo come de a poco (y lo sacude en el agua)
+      if (o.meal != null && tick % 40 === 0) { const c = w?.get(o.meal, 'Carcass'); if (c) { c.meat = Math.max(0, c.meat - 1.5); fed(o, 0.06); if (c.meat <= 0) o.meal = null; } }
+      if (tick % 90 === 0 && wet) env.splash?.(o.x, o.y);
+      if (--o.t > 0) return;
+      o.meal = null; o.s = 'float'; o.t = 100; return;
+    case 'stalk': case 'lunge': {
+      const p = o.prey;
+      if (!p || preyGone(w, p)) { o.prey = null; o.s = 'float'; o.t = 30; return; }
+      const pos = preyPos(w, p); if (!pos) { o.prey = null; o.s = 'float'; return; }
+      const d = Math.hypot(pos[0] - o.x, pos[1] - o.y);
+      if (o.s === 'stalk') {
+        if (d > 12 || --o.t <= 0) { o.prey = null; o.s = 'float'; o.t = 60; return; }
+        if (d < 1.4) { o.s = 'lunge'; o.t = 25; o.lx = pos[0]; o.ly = pos[1]; return; }
+        const step = 0.012 + ((o.vf ?? 1) < 0.3 ? 0.004 : 0);             // se acerca sumergido, muy despacio
+        const nx = o.x + (pos[0] - o.x) / d * 0.6, ny = o.y + (pos[1] - o.y) / d * 0.6;
+        if (wetIn(grid, L, nx, ny)) move(o, pos[0], pos[1], step);
+        else if (d > 1.6) { o.prey = null; o.s = 'float'; o.t = 40; return; }   // no llega por agua
+        else { o.s = 'lunge'; o.t = 25; o.lx = pos[0]; o.ly = pos[1]; }
+        return;
+      }
+      // el ataque: sale de golpe del agua
+      if (!move(o, pos[0], pos[1], 0.11) && --o.t > 0) return;
+      burst(o.x, o.y, 'splash'); env.splash?.(o.x, o.y, true);
+      o.prey = null;
+      if (rng() < (ODDS[p.id] ?? 0.3) * ((o.vf ?? 1) < 0.25 ? 1.2 : 1)) {
+        (grid.caimanKills ??= {})[p.id] = (grid.caimanKills[p.id] ?? 0) + 1;
+        o.ate = p.id; o.fedAt = tick; remember(o, 'food', o.x, o.y, tick, p.c ? 0.4 : 0.8);   // acá se come bien: vuelve a esperar
+        if (p.c) { die(p.c, 'yacaré'); fed(o, p.id === 'duck' ? 0.45 : p.id === 'frog' ? 0.15 : p.id === 'pfish' ? 0.2 : 0.5); o.s = 'eat'; o.t = p.id === 'frog' || p.id === 'pfish' ? 60 : 300; }
+        else {
+          const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'yacaré'; o.meal = p.e; o.s = 'eat'; o.t = 900; fed(o, 0.3);
+          const q = w.get(p.e, 'Position'); if (q && wet) { q.x = o.x; q.y = o.y; }   // lo arrastró al agua
+        }
+        say(grid, 'caiman', tick, 1200, o.x, o.y - 0.8, `¡Un yacaré atrapó ${CAIMAN_ATE[p.id]}!`);
+      } else {
+        warnVictim(w, p, o.x, o.y, tick, env.scare);
+        o.s = 'float'; o.t = 120;
+        if (!wetIn(grid, L, o.x, o.y)) { const s = waterSpot(grid, L, o.x, o.y, 3, rng); if (s) { o.s = 'slide'; o.tx = s[0]; o.ty = s[1]; } }
+      }
+      return;
+    }
+  }
+  // flotando: solo los ojos y la nariz afuera
+  if (!wet) {                                                           // quedó en tierra: vuelve al agua
+    const s = waterSpot(grid, L, o.x, o.y, 4, rng);
+    if (s) { o.s = 'slide'; o.tx = s[0]; o.ty = s[1]; return; }
+  }
+  if (o.s === 'hib' && !(winter && !(sunny && rng() < 0.002))) { if (!winter) o.s = 'float'; return; }   // en el fondo, pasando el frío
+  if (o.s === 'hib') o.s = 'float';
+  const arrived = move(o, o.tx, o.ty, 0.008);
+  if (!arrived && --o.t > 0 && (tick + Math.floor(o.ph * 10)) % 40) return;
+  if (winter && !sunny) { o.s = 'hib'; return; }
+  const hungry = (o.vf ?? 1) < 0.65 && !winter;
+  const p = hungry ? findPrey(w, grid, o, L, env, tick) : null;
+  const want = decide(o, tick, rng, {
+    can: ['Hunt', 'Rest', 'Sleep', 'Explore'], prey: p ? 1 : 0, huntBelow: 0.65, night: !sunny && (env.hour >= 21 || env.hour < 5),
+    extra: { Rest: sunny ? 0.35 + (1 - mindOfC(o).active) * 0.2 : 0.08 },   // con sol, salir a calentarse
+  });
+  if (want === 'Hunt' && p) { o.prey = p; o.s = 'stalk'; o.t = 600; return; }
+  if (want === 'Rest' && sunny && !o.young) {
+    const b = bankSpot(grid, L, o.x, o.y, rng);
+    if (b && !scaryBank(w, b, env)) { o.s = 'climb'; o.tx = b.x; o.ty = b.y; o.wx = b.wx; o.wy = b.wy; return; }
+  }
+  // flota a la deriva o se va a esperar a una orilla donde suelen tomar agua
+  const goal = want === 'Explore' && (o.vf ?? 1) < 0.85 ? drinkSpot(w, grid, L, o, rng) : null;
+  const s = goal ?? waterSpot(grid, L, o.x, o.y, want === 'Explore' ? 7 : 2.5, rng);
+  if (s) { o.tx = s[0]; o.ty = s[1]; }
+  o.t = 300 + Math.floor(rng() * 500);
+}
+// La orilla donde los animales bajan a tomar agua (la recuerda: ahí comió otras veces), o una al azar.
+function drinkSpot(w, grid, L, o, rng) {
+  const m = o.mem?.food?.filter(f => grid.lakeId?.[f.y * grid.w + f.x] === L.id || Math.abs(f.x - o.x) + Math.abs(f.y - o.y) < 20);
+  if (!m?.length || rng() > 0.6) return null;
+  const f = m[Math.floor(rng() * m.length)], tx = f.x + 0.5, ty = f.y + 0.5;
+  for (const k of [0.2, 0.4, 0.6, 0.8, 1]) if (!wetIn(grid, L, o.x + (tx - o.x) * k, o.y + (ty - o.y) * k)) return null;   // por agua, sin cruzar tierra
+  return [tx, ty];
+}
+function scaryBank(w, b, env) {                                         // gente o fieras cerca: no sale
+  return env.near(b, 4).some(c => c.k === 'jaguar') || (w && [...w.query('Person', 'Position')].some(e => { const p = w.get(e, 'Position'); return Math.hypot(p.x - b.x, p.y - b.y) < 5; }));
+}
+// Los yacarecitos se quedan cerca de la madre: flotan a su lado, se suben a la orilla con ella, cazan bichitos y ranitas.
+function youngStep(grid, rng, o, m, L, tick) {
+  if (tick - (o.born ?? tick) > YEAR * 0.75) { o.mom = null; return; }  // ya se las arregla solo
+  const side = o.side ?? (o.side = (rng() - 0.5) * 2.4), tx = m.x + side, ty = m.y + 0.5 + Math.abs(side) * 0.2;
+  const d = Math.hypot(tx - o.x, ty - o.y);
+  o.s = m.s === 'bask' || m.s === 'nest' ? 'bask' : wetIn(grid, L, o.x, o.y) ? 'float' : 'walk';
+  if (d > 0.2) move(o, tx, ty, d > 3 ? 0.04 : 0.012);
+  if (rng() < 0.002) fed(o, 0.2);                                       // bichitos, renacuajos, caracoles
+}
+
+// Una vez por día: nidos en verano, nacimientos, crecer.
+export function caimanDay(grid, rng, list, tick, env, cs) {
+  const all = list.filter(c => c.k === 'caiman' && !c.gone);
+  let news = null;
+  for (const c of all) if (c.young && !c.mom && tick - (c.born ?? tick) > YEAR * 1.5) c.young = false;   // a los dos años ya es grande
+  if (env.season === 1 && env.sd === 1) for (const f of all) {        // a principios del verano: la hembra hace el nido
+    if (f.sex !== 'F' || f.young || f.nest || f.bredYear === env.year || tick - (f.born ?? 0) < YEAR * 2) continue;
+    const L = grid.lakes[f.L];
+    if (!L || (f.vf ?? 0.6) < 0.5 || !all.some(m => m.sex === 'M' && !m.young && m.L === f.L)) continue;
+    if (all.filter(c => c.L === f.L).length >= caimanRoom(L) + 2) continue;
+    const b = bankSpot(grid, L, f.x, f.y, rng); if (!b) continue;
+    f.bredYear = env.year; f.nest = { x: b.x, y: b.y, eggs: 3 + Math.floor(rng() * 4), hatch: tick + 4 * DAY };
+    f.s = 'nest'; news ??= 'Una hembra de yacaré armó su nido de pasto en la orilla: lo va a cuidar hasta que nazcan';
+  }
+  for (const f of all) if (f.nest && tick >= f.nest.hatch && !f.nest.done) {
+    f.nest.done = true;
+    const L = grid.lakes[f.L]; if (!L) continue;
+    const n = Math.max(1, Math.round(f.nest.eggs * ((f.vf ?? 0.6) > 0.5 ? 0.7 : 0.4)));
+    const dad = all.find(m => m.sex === 'M' && !m.young && m.L === f.L), par = [parSnap(f), parSnap(dad) ?? parSnap(f)];   // hijos de los dos: heredan su carácter
+    for (let k = 0; k < n; k++) list.push(newCaiman(L, f.nest.x + (rng() - 0.5), f.nest.y + 0.3, rng() < 0.5 ? 'M' : 'F', rng, { young: true, mom: f, born: tick, vf: 0.8, par }));
+    news ??= `Nacieron ${n} yacarecitos en la orilla del ${L.name}: se quedan cerca de su madre`;
+  }
+  return news;
+}
+
+// Al empezar: una pareja en cada lago donde pueden vivir (y al menos dos parejas en la isla, si hay lugar).
+export function initCaimans(grid, rng, list, tick) {
+  const lakes = grid.lakes.filter(caimanLake).sort((a, b) => b.size - a.size);
+  if (!lakes.length) return;
+  const pairs = lakes.length === 1 ? (caimanRoom(lakes[0]) >= 4 ? 2 : 1) : Math.min(lakes.length, 3);
+  for (let k = 0; k < Math.max(pairs, Math.min(2, lakes.length)); k++) {
+    const L = lakes[k % lakes.length];
+    for (const sex of ['M', 'F']) {
+      const i = L.tiles[Math.floor(rng() * L.tiles.length)];
+      if (!grid.lakeWet[i]) continue;
+      list.push(newCaiman(L, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, sex, rng, { born: tick - Math.floor((3 + rng() * 8) * YEAR) }));
+    }
+  }
+}
+// Soltar uno con la herramienta (en el lago más cercano que le sirva).
+export function releaseCaiman(grid, rng, list, x, y) {
+  let best = null, bd = 1e9;
+  for (const L of grid.lakes) {
+    if (L.sea || L.size < 20) continue;
+    for (let k = 0; k < 40; k++) { const i = L.tiles[Math.floor(rng() * L.tiles.length)]; if (!grid.lakeWet[i]) continue; const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y); if (d < bd) { bd = d; best = [L, i]; } }
+  }
+  if (!best) return 'Los yacarés necesitan un lago de agua dulce grande';
+  const [L, i] = best, cnt = list.filter(c => c.k === 'caiman' && !c.gone && c.L === L.id).length;
+  if (cnt >= caimanRoom(L) + 2) return `En el ${L.name} ya no hay lugar para más yacarés`;
+  const males = list.filter(c => c.k === 'caiman' && !c.gone && c.L === L.id && c.sex === 'M').length;
+  list.push(newCaiman(L, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, males * 2 > cnt ? 'F' : 'M', rng, { born: (grid.tickNow ?? 0) - 4 * YEAR }));
+  return `Soltaste un yacaré en el ${L.name}${L.size < 45 ? ' (es chico: va a pasar hambre)' : ''}`;
+}
+
+export function caimanInfo(grid, c) {
+  if (c.young) return `<strong>Yacarecito</strong>${c.mom ? 'cerca de su madre' : 'solo'} · Come bichitos, caracoles, renacuajos y ranitas. Se queda cerca de la madre hasta que se las arregla solo; las garzas y las tarariras se comen a muchos`;
+  const doing = { float: 'flotando quieto, con solo los ojos afuera', stalk: '¡acechando una presa, sumergido!', lunge: '¡saliendo de golpe del agua!', eat: 'comiendo lo que cazó', bask: 'tomando sol en la orilla, con la boca abierta', climb: 'saliendo a la orilla a tomar sol', slide: 'tirándose al agua', hib: 'pasando el frío en el fondo del agua', nest: 'cuidando su nido en la orilla' }[c.s] ?? 'en el agua';
+  return `<strong>Yacaré overo</strong>${c.s === 'eat' && c.ate ? `comiéndose ${CAIMAN_ATE[c.ate]}` : doing} · El cocodrilo de los bañados. Caza al acecho: patos, ranas, peces y los animales que bajan a tomar agua. Con sol sale a calentarse a la orilla; en invierno casi no come y pasa el frío en el fondo. La hembra cuida el nido y a los yacarecitos`;
+}
