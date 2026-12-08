@@ -65,14 +65,15 @@ function nearestLake(grid, x, y) {
 // Animales de tierra en el agua (el jugador hundió el suelo donde estaban): nadan hasta la orilla más cercana, cansándose.
 // Si la orilla está lejos, se ahogan. Devuelve true si este tick lo pasó nadando.
 const DROWN = 900;
+const inWater = (grid, i) => i >= 0 && (grid.lakeId?.[i] ?? -1) >= 0 && !!grid.lakeWet?.[i];   // agua de verdad (el fondo de un lago seco se camina)
 function shoreDir(grid, x, y) {
-  const w = grid.w, bio = grid.map.bio;
+  const w = grid.w;
   for (let r = 1; r <= 24; r++) {
     let best = null, bd = 1e9;
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
       const tx = Math.floor(x) + dx, ty = Math.floor(y) + dy;
-      if (!grid.inside(tx, ty) || bio[ty * w + tx] < FIRST_LAND || !grid.terrainPassable(tx, ty)) continue;
+      if (!grid.inside(tx, ty) || inWater(grid, ty * w + tx) || !grid.terrainPassable(tx, ty)) continue;
       const d = Math.hypot(tx + 0.5 - x, ty + 0.5 - y); if (d < bd) { bd = d; best = [tx + 0.5, ty + 0.5]; }
     }
     if (best) return best;
@@ -82,7 +83,7 @@ function shoreDir(grid, x, y) {
 export function critterSwim(grid, c, tick) {
   if (!LAND.has(c.k) || (c.z ?? 0) > 0.3 || c.mom) return false;
   const i = Math.floor(c.y) * grid.w + Math.floor(c.x);
-  if (grid.map.bio[i] >= FIRST_LAND) { if (c.swim) { c.swim = 0; burst(c.x, c.y, 'splash'); } return false; }
+  if (!inWater(grid, i)) { if (c.swim) { c.swim = 0; burst(c.x, c.y, 'splash'); } return false; }
   if (c.k === 'crab' && c.s === 'hib') return false;
   if (!c.swim) { c.swim = 1; floatText(c.x, c.y - 0.6, '¡Al agua! Nada hasta la orilla', '#cfe8ff'); }
   c.swim++;
@@ -90,7 +91,7 @@ export function critterSwim(grid, c, tick) {
   const p = c.shore;
   if (p) { const dx = p[0] - c.x, dy = p[1] - c.y, d = Math.hypot(dx, dy) || 1, v = 0.025; c.x += dx / d * v; c.y += dy / d * v; c.face = dx >= 0 ? 1 : -1; c.tx = p[0]; c.ty = p[1]; }
   c.ve = Math.max(0, (c.ve ?? 0.8) - 0.0015);
-  if (c.swim > DROWN || c.ve <= 0) { die(c, 'ahogado'); return true; }
+  if (c.swim > DROWN) { die(c, 'ahogado'); return true; }
   return true;
 }
 export function ecsSwim(w, grid, tick) {
@@ -100,7 +101,7 @@ export function ecsSwim(w, grid, tick) {
     const p = w.get(e, 'Position'), i = Math.floor(p.y) * grid.w + Math.floor(p.x);
     if (i < 0 || i >= bio.length) continue;
     if (!m.swim) continue;                                              // (solo los que el agua agarró en tierra: los botes navegan solos)
-    if (bio[i] >= FIRST_LAND) { m.swim = 0; burst(p.x, p.y, 'splash'); continue; }
+    if (!inWater(grid, i)) { m.swim = 0; burst(p.x, p.y, 'splash'); continue; }
     if (m.swim === 1) floatText(p.x, p.y - 0.6, '¡Al agua! Nada hasta la orilla', '#cfe8ff');
     m.swim++; m.path.length = 0; m.vx = m.vy = 0;
     if (m.swim % 30 === 1) m.shore = shoreDir(grid, p.x, p.y);
