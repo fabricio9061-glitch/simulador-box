@@ -334,9 +334,10 @@ export const FISH2 = {
   ],
 };
 // Yacaré overo, de costado (la cola a la izquierda): echado (a) y con la boca abierta tomando sol (g).
+// Yacaré overo: mismo sombreado que la tortuga y el yaguareté (sin borde negro), lomo con escudos, panza clara.
 export const CAIMAN2 = {
-  a: ["........................................", "..................k.k.k.k.k.............", "..........k.k.k.kk4k4k4k4k4kk...kkk.....", "....kkk.kk4k4k44444444444444kkkk4ykk....", ".kkk444k4444444455555555554444444444kkk.", "k44555555555555565656565655555555555555k", ".kk666666666666666666666666666666wKwKwKk", "...kkkkkkkkkkkNNNNNNNNNNNNNNNNNNNNNNNNk.", "..............kkkkkkkkkkkkkkkkkkkkkkkk.."],
-  g: ["..................................kkkk..", "..................k.k.k.k.k.....kk4455k.", "..........k.k.k.kk4k4k4k4k4kk.kk445555k.", "....kkk.kk4k4k44444444444444kk4y55wkwk..", ".kkk444k4444444455555555554444455k3333k.", "k44555555555555565656565655555555k22222k", ".kk666666666666666666666666666666kwkwkwk", "...kkkkkkkkkkkNNNNNNNNNNNNNNNNNNNN6666k.", "..............kkkkkkkkkkkkkkkkkkkkkkkk.."],
+  a: ["...........................44...", "..........56565656565....4466y4.", ".........4566666666665..45666K6.", "......45566666666666666566666665", "..4455555565556555655555555555K5", "445555455545554555455555555nnnw.", "4.44555555555555555555555nnnN...", "....44NNnnnnnnnnnnnnnnnNNN......", "......4444NNNNNNNNNNNN44........"],
+  g: ["..........................44....", "..........56565656565...4466y455", ".........4566666666665.456666K45", "......455666666666666665666665w.", "..4455555565556555655555552222..", "445555455545554555455555553333w.", "4.44555555555555555555555nnnN55.", "....44NNnnnnnnnnnnnnnnnNNN......", "......4444NNNNNNNNNNNN44........"],
 };
 const ART = {
   caiman: CAIMAN2.a,
