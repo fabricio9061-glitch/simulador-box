@@ -52,7 +52,7 @@ export function traitWords(mind, female, max = 3) {
 
 // Qué tan atento vive cada especie (la gallina, el conejo y el ciervo levantan la cabeza mucho más que la vaca o el oso);
 // el carácter lo mueve para un lado o para el otro.
-const VIGIL = { cow: 0.25, sheep: 0.5, chicken: 0.8, wolf: 0.4, fox: 0.7, rabbit: 1, mouse: 1, snake: 0.3, deer: 0.9, goat: 0.6, boar: 0.5, bear: 0.2 };
+const VIGIL = { cow: 0.25, sheep: 0.5, chicken: 0.8, wolf: 0.4, fox: 0.7, rabbit: 1, mouse: 1, snake: 0.3, deer: 0.9, goat: 0.6, boar: 0.5, pig: 0.3, bear: 0.2 };
 export const vigilance = (w, e) => clamp((VIGIL[w.get(e, 'Species').id] ?? 0.5) + (mindOf(w, e).nervous - 0.5) * 0.6, 0, 1);
 
 // ---- sentidos ----
@@ -125,7 +125,7 @@ export function charging(w, o, e) {
 // ---- alarmas ----
 const CALL = {
   chicken: ['¡Coo-co-co-có!', 9], deer: ['¡Fff!', 9], goat: ['¡Beee!', 8], sheep: ['¡Beee!', 7], cow: ['¡Muuu!', 8],
-  rabbit: ['¡Pum, pum!', 4.5], boar: ['¡Grrr-oinc!', 7], mouse: ['¡Iii!', 3],                // el conejo golpea el suelo con las patas
+  rabbit: ['¡Pum, pum!', 4.5], boar: ['¡Grrr-oinc!', 7], pig: ['¡Oinc, oinc!', 6], mouse: ['¡Iii!', 3],                // el conejo golpea el suelo con las patas
 };
 export const alarmFresh = (b, tick, max = 80) => b?.alarm && tick - b.alarm.at < max ? b.alarm : null;
 // ¿Ese cazador es peligroso para esa especie? (si no se sabe quién era, por las dudas sí)

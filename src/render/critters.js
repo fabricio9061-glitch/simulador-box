@@ -10,6 +10,7 @@ import { HDPAL, FROG2, OWL2, SHARK2, FISH2, SWNEST2 } from './critter-art.js';
 import { critterRig, putRig } from './critter-rig.js';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
+import { TICKS_PER_DAY } from '../core/time.js';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -100,7 +101,10 @@ function spreadStill(list, timeMs) {
 }
 const isAir = c => ((c.k === 'monkey' || c.k === 'jaguar') && c.z > 0.3) || c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
 const last = { ground: 0, air: 0 };
-const FAR = 1.4;                                                          // de lejos, un poco más grandes (como los animales grandes)
+const FAR = 1.4;
+// Tamaño de cada especie respecto del dibujo (mismo píxel que la vaca y el zorro): un cangrejo es del largo de un ratón,
+// una rana más chica que un pato, el pato más chico que un zorro, el yaguareté más chico que una vaca.
+const SIZE = { crab: 0.5, frog: 0.65, duck: 0.8, swallow: 0.75, monkey: 0.75, jaguar: 0.85, anteater: 0.75, turtle: 0.9 };                                                          // de lejos, un poco más grandes (como los animales grandes)
 const RIG = { fps: 30, pick: null, tick: 0 };
 // Inclinación del cuerpo según la pendiente del terreno hacia donde mira (solo los que van por el suelo): en la subida la
 // cabeza va más alta que la cola. Cambia de a poco, como el cuerpo que se acomoda.
@@ -126,7 +130,8 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   if (layer === 'ground' && pick?.k === 'swimfish' && cam.z >= HD_Z * 0.8) drawSchools(ctx, grid, cam, TILE * cam.z, vw, vh, timeMs, dark, pick.o);
   else if (layer === 'ground' && cam.z >= HD_Z * 0.8) drawSchools(ctx, grid, cam, TILE * cam.z, vw, vh, timeMs, dark);
   if (!list?.length) return;
-  const far = cam.z < HD_Z * 0.8, t = TILE * cam.z, S = t / 16 * BODY * (far ? FAR : 1);   // mismo tamaño de píxel que aldeanos y animales
+  const far = cam.z < HD_Z * 0.8, t = TILE * cam.z, SB = t / 16 * BODY * (far ? FAR : 1);
+  let S = SB;   // mismo tamaño de píxel que aldeanos y animales
   PX = Math.max(1, S);
   RIG.fps = far ? 8 : S >= 1.5 ? 30 : 15; RIG.tick = grid.tickNow ?? 0;
   const k = 1 - Math.exp(-dt / 70);
@@ -141,9 +146,11 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     put(ctx, sprite2('sw-crag', CRAG, 1, '#2a2a30'), x, y, S);
   }
   if (layer === 'air' && !far) nests(ctx, grid, cam, t, S, vw, vh, 'sw-nest', SWNEST2);   // nidos de barro (antes que los pájaros)
-  if (layer === 'ground' && !far) drawShoreMarks(ctx, grid, cam, t, S, vw, vh);   // cuevas de cangrejo y nidos de tortuga
+  if (layer === 'ground' && !far) drawShoreMarks(ctx, grid, cam, t, S, vw, vh);
+  if (layer === 'ground' && !far) drawSpawn(ctx, grid, cam, t, vw, vh, timeMs);   // huevos y renacuajos de las ranas   // cuevas de cangrejo y nidos de tortuga
   for (const c of list) {
     if (c.k === 'ring' || c.gone || isAir(c) !== (layer === 'air')) continue;
+    S = SB * (SIZE[c.k] ?? 1);                                            // cada especie a su tamaño de verdad, al lado de las otras
     if (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) { c.rx = null; continue; }
     if ((c.k === 'owl' && c.s === 'roost') || (c.k === 'frog' && (c.s === 'under' || c.s === 'hib'))) {   // escondidos: se ven apenas
       c.rx = null;
@@ -205,6 +212,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y + 3 * S, S, c.dir ?? 1, 0, Math.round((c.p - 0.5) * 1.4 * 10) / 10);
     }
   }
+  S = SB;
   if (layer === 'air' && !far) nests(ctx, grid, cam, t, S, vw, vh, 'sw-nest-front', NEST_FRONT);   // el borde de adelante tapa a los pichones: quedan adentro
 }
 function nests(ctx, grid, cam, t, S, vw, vh, key, rows) {
@@ -425,5 +433,47 @@ export function drawCritterGlow(ctx, grid, cam, dark) {
   for (const c of grid.critters) {
     if (c.k !== 'owl' || !c.eyes || c.s !== 'perch') continue;
     for (const [ex, ey] of c.eyes) ctx.fillRect(Math.round(ex), Math.round(ey), Math.ceil(S), Math.ceil(S));
+  }
+}
+
+// Huevos de rana (una mata de bolitas de gelatina con el punto negro) y, a los pocos días, los renacuajos que nadan
+// meneando la cola cerca de donde salieron. Se ven tantos como quedan en la laguna (peces y patos se comen muchos);
+// en verano les salen las patas y se les acorta la cola.
+function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs) {
+  const cs = grid.critterState, tick = grid.tickNow ?? 0, P = PX;
+  if (!cs?.spawn) return;
+  for (const [id, spots] of Object.entries(cs.spawn)) {
+    const tad = cs.tad?.[id] ?? 0;
+    if (tad <= 0 || !spots?.length) continue;
+    const shown = Math.min(36, Math.ceil(tad / 3)), each = Math.ceil(shown / spots.length), legs = (grid.season ?? 0) === 1;
+    spots.forEach((sp, si) => {
+      const x0 = cam.x + sp.x * t, y0 = cam.y + sp.y * t;
+      if (x0 < -40 || x0 > vw + 40 || y0 < -40 || y0 > vh + 40) return;
+      const age = (tick - sp.at) / TICKS_PER_DAY;
+      if (age < 3) {                                                      // la puesta: bolitas transparentes con el embrión adentro
+        const n = Math.max(10, Math.min(20, each));
+        for (let k = 0; k < n; k++) {
+          const a = hash(si, k, 41) * 6.28, r = Math.sqrt(hash(si, k, 42)) * 4;
+          const ex = snap(x0 + Math.cos(a) * r * P * 1.6), ey = snap(y0 + Math.sin(a) * r * P);
+          ctx.fillStyle = 'rgba(236,242,226,0.85)'; ctx.fillRect(ex - P, ey - P, 2 * P, 2 * P);
+          ctx.fillStyle = age > 1.5 ? '#3a3524' : '#1c1a14'; ctx.fillRect(ex, ey, P, P);
+        }
+        return;
+      }
+      for (let k = 0; k < each; k++) {                                    // renacuajos: cada uno da sus vueltas
+        const sp0 = 0.0006 + hash(si, k, 43) * 0.0008, a = hash(si, k, 44) * 6.28 + timeMs * sp0 * (hash(si, k, 45) < 0.5 ? 1 : -1);
+        const r = (0.25 + hash(si, k, 46) * 0.55) * t, rx = Math.cos(a) * r, ry = Math.sin(a) * r * 0.6;
+        const wx = sp.x + rx / t, wy = sp.y + ry / t, i = Math.floor(wy) * grid.w + Math.floor(wx);
+        if (!grid.lakeWet?.[i]) continue;                                 // solo en el agua
+        const bx = snap(x0 + rx), by = snap(y0 + ry);
+        const dirx = -Math.sin(a) * (hash(si, k, 45) < 0.5 ? 1 : -1) >= 0 ? 1 : -1, wag = Math.floor(timeMs / 120 + k) % 2;
+        ctx.fillStyle = '#2a2a1e';
+        ctx.fillRect(bx, by, 2 * P, 2 * P);                                // la cabeza redonda
+        const tail = legs ? 1 : 3;
+        for (let q = 1; q <= tail; q++) ctx.fillRect(bx - dirx * (q + 1) * P, by + (q === tail && wag ? P : 0), P, P);
+        if (legs) { ctx.fillRect(bx - dirx * P, by + 2 * P, P, P); ctx.fillRect(bx + dirx * 2 * P, by + 2 * P, P, P); }
+        ctx.fillStyle = '#5a5a3e'; ctx.fillRect(bx + (dirx > 0 ? P : 0), by, P, P);   // brillo
+      }
+    });
   }
 }

@@ -234,7 +234,7 @@ const cowWork = ({ label, list, ticks, can, done }) => ({
 });
 
 // Presa salvaje (no del corral) más cercana, para cazar cuando falta comida.
-const GAME = new Set(['rabbit', 'chicken', 'sheep', 'cow', 'deer', 'boar', 'goat']);
+const GAME = new Set(['rabbit', 'chicken', 'sheep', 'cow', 'deer', 'boar', 'goat', 'pig']);
 export function preyNear(ctx, e, maxDist = 30) {
   const { w, grid } = ctx, [sx, sy] = posOf(w, e);
   const wild = {};                                                  // no cazar una especie hasta dejarla sin manada

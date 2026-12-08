@@ -40,6 +40,7 @@ const SP = {
   deer: { walk: [WALK, 6, 1], run: [GALLOP, 9, 3], breath: 2.4, nerv: 0.9, tail: 'flag', ears: true },
   goat: { walk: [WALK, 4, 1], run: [TROT, 6, 2], breath: 2.4, nerv: 0.6, tail: 'wag', ears: true },
   boar: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.6, nerv: 0.5, tail: 'chain', a0: Math.PI, wiggle: true },
+  pig: { walk: [TROT, 4, 1], run: [GALLOP, 5, 2], breath: 2.8, nerv: 0.3, tail: 'chain', a0: Math.PI, wiggle: true },
   bear: { walk: [AMBLE, 5, 1], run: [GALLOP, 7, 2], breath: 3.6, nerv: 0.2 },
 };
 
@@ -55,7 +56,7 @@ function activity(species, brain, mover) {
     return job.label === 'Comiendo' ? 'tear' : 'bite';
   }
   if (moving) return mover.run ? 'run' : 'walk';
-  if (ty === 'Graze') return species === 'chicken' ? 'peck' : species === 'boar' ? 'root' : 'graze';
+  if (ty === 'Graze') return species === 'chicken' ? 'peck' : species === 'boar' || species === 'pig' ? 'root' : 'graze';
   if (ty === 'Drink') return 'drink';
   if (ty === 'EatBerries' || ty === 'RaidHive') return 'eat';
   if (ty === 'Rut') return 'butt';
@@ -167,7 +168,7 @@ export function animalRig(e, o) {
     case 'walk':
       if (Math.random() < dt * 0.15) s.lookAt = t;                       // caminando mira menos, pero a veces mira
       lookAround(0.5, false);
-      if (sp === 'wolf' || sp === 'fox' || sp === 'bear' || sp === 'boar') {   // olfatea el suelo de a ratos
+      if (sp === 'wolf' || sp === 'fox' || sp === 'bear' || sp === 'boar' || sp === 'pig') {   // olfatea el suelo de a ratos
         if (t >= s.sniffAt) { s.sniffUntil = t + rnd(0.6, 1.6); s.sniffAt = t + rnd(2, 7); }
         if (t < s.sniffUntil) { tx = 1; ty = Math.round(down[1] * 0.5); ts = down[2] * 0.5; }
       }

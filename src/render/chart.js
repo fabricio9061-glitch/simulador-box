@@ -2,7 +2,7 @@
 // ver los ciclos (suben los conejos, después los zorros; bajan los conejos, después los zorros). Se elige el grupo con
 // las pestañas; tocando o arrastrando sobre el gráfico se leen las cantidades de ese momento. Se adapta al ancho.
 export const GROUPS = [
-  { id: 'prey', label: 'Presas', series: [['rabbit', 'Conejos', '#e8d8b8'], ['mouse', 'Ratones', '#a89880'], ['deer', 'Ciervos', '#c8884a'], ['cow', 'Vacas', '#f4f1ea'], ['sheep', 'Ovejas', '#d8d0f0'], ['goat', 'Cabras', '#9ad0c0'], ['boar', 'Jabalíes', '#8a6a58'], ['chicken', 'Gallinas', '#f2d060']] },
+  { id: 'prey', label: 'Presas', series: [['rabbit', 'Conejos', '#e8d8b8'], ['mouse', 'Ratones', '#a89880'], ['deer', 'Ciervos', '#c8884a'], ['cow', 'Vacas', '#f4f1ea'], ['sheep', 'Ovejas', '#d8d0f0'], ['goat', 'Cabras', '#9ad0c0'], ['boar', 'Jabalíes', '#8a6a58'], ['pig', 'Cerdos', '#f0b4a4'], ['chicken', 'Gallinas', '#f2d060']] },
   { id: 'hunt', label: 'Cazadores', series: [['wolf', 'Lobos', '#9fb4d8'], ['fox', 'Zorros', '#f08a3a'], ['bear', 'Osos', '#b07a50'], ['snake', 'Serpientes', '#8ac060'], ['owl', 'Búhos', '#d0b088'], ['eagle', 'Águilas', '#f0f0e0'], ['vulture', 'Buitres', '#e07a8a'], ['shark', 'Tiburones', '#6a90c0']] },
   { id: 'birds', label: 'Aves y lago', series: [['duck', 'Patos', '#5cbf6a'], ['frog', 'Ranas', '#a8d84a'], ['swallow', 'Golondrinas', '#5a7ae0'], ['bat', 'Murciélagos', '#b08ad0'], ['anteater', 'Osos hormigueros', '#c8a070']] },
   { id: 'water', label: 'Agua', series: [['fish', 'Peces de lagos', '#6ab0e0'], ['seafish', 'Peces del mar (%)', '#3a70c0'], ['shark', 'Tiburones', '#6a90c0'], ['duck', 'Patos', '#5cbf6a'], ['frog', 'Ranas', '#a8d84a']] },
