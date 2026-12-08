@@ -5,6 +5,7 @@
 // y el murciélago toman al ras del agua, en vuelo. Si no encuentran agua, se mueren de sed (vitals.js).
 import { nearestWater, drinkableNear, drink, lakeAt } from './lakes.js';
 import { groundVia } from './ground-path.js';
+import { bestMemory, dangerAt } from '../ai/mind.js';
 
 const THIRSTY = 0.42;
 // Cómo va a tomar agua cada una: velocidad, cuánto se aleja a buscarla, cuándo (y desde qué estado) y cómo se la ve
@@ -64,8 +65,14 @@ export function drinkStep(grid, rng, o, tick, env) {
   const d = o.dk;
   if (!d) {
     if (!wantsDrink(o, env) || !T.from.includes(o.s) || !T.when(env) || (o.dkNo ?? 0) > tick || (tick + Math.floor(o.ph * 7)) % 10) return false;
-    const bad = o.dkBad && tick < o.dkBad.until ? o.dkBad : null;        // donde la asustaron: busca otra orilla
-    let p = nearestWater(grid, Math.floor(o.x), Math.floor(o.y), T.r * ((o.vw ?? 1) < 0.25 ? 2.5 : 1), bad);   // con mucha sed busca más lejos
+    // Va a la orilla más cercana, menos donde la asustaron (salvo que tenga mucha sed: ahí el miedo pasa a segundo plano).
+    // Si no encuentra ninguna cerca, va a la aguada que recuerda, aunque quede lejos.
+    const desperate = (o.vw ?? 1) < 0.25, r = T.r * (desperate ? 2.5 : 1);
+    const fear = (o.vw ?? 1) > 0.35 ? (o.mem?.danger ?? []).find(m => dangerAt(o, m.x, m.y, tick) > 0.8) : null;
+    const bad = o.dkBad && tick < o.dkBad.until ? o.dkBad : fear ?? null;
+    let p = nearestWater(grid, Math.floor(o.x), Math.floor(o.y), r, bad);   // con mucha sed busca más lejos
+    const known = !p && bestMemory(o, 'water', o.x, o.y, r * 2.5, tick);
+    if (known) p = nearestWater(grid, known.x, known.y, 4);
     let wet = p && wetBeside(grid, p[0], p[1]);
     if (wet && treeOver(grid, p[0], p[1])) { p = clearShore(grid, wet, p); wet = wetBeside(grid, p[0], p[1]); }   // que no quede tapado por un árbol de la orilla
     if (!p || !wet) { o.dkNo = tick + 250; return false; }                 // no hay agua cerca: más tarde vuelve a probar

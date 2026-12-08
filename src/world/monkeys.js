@@ -15,6 +15,8 @@ import { treeAt } from './trees.js';
 import { treeJitter } from './insects.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { wantsDrink } from './drinking.js';
+import { scared, fleeScale, notices } from './critter-mind.js';
+import { alertAnimals } from '../ai/mind.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const TROOP_MAX = 14;
@@ -274,7 +276,7 @@ function bushNear(grid, x, y, r) {
 }
 
 // Cada 10 ticks (desde critters.js): alarma cuando aparece un cazador cerca de la tropa.
-export function monkeyReact(w, grid, rng, list, tick, env, closest) {
+export function monkeyReact(w, grid, rng, list, tick, env, closest, seen) {
   if (env.night) return;
   const cs = grid.critterState;
   for (const T of cs.troops ?? []) {
@@ -282,21 +284,24 @@ export function monkeyReact(w, grid, rng, list, tick, env, closest) {
     let hit = null;
     for (const c of list) {
       if (c.k !== 'monkey' || c.gone || c.troop !== T.id || c.mom) continue;
-      const t = closest(c.x, c.y, c.z < 0.3 ? 4 : 2.5, o => o.kind === 'hunter' && !o.asleep && DANGER.has(o.id));
+      const t = seen(c, c.z < 0.3 ? 4 : 2.5, o => o.kind === 'hunter' && !o.asleep && DANGER.has(o.id));   // el que lo vio (u oyó) avisa
       if (t) { hit = t.o; break; }
     }
     if (!hit) for (const j of list) {                                    // ¡un yaguareté!
       if (j.k !== 'jaguar' || j.gone || j.young || j.s === 'rest' || j.s === 'eat') continue;
-      if (list.some(c => c.k === 'monkey' && !c.gone && c.troop === T.id && Math.hypot(c.x - j.x, c.y - j.y) < (c.z < 0.3 ? 5 : 2.5))) { hit = j; break; }
+      if (list.some(c => c.k === 'monkey' && !c.gone && c.troop === T.id && Math.hypot(c.x - j.x, c.y - j.y) < (c.z < 0.3 ? 5 : 2.5) * fleeScale(c, tick) && notices(w, c, { x: j.x, y: j.y, noise: j.s === 'stalk' ? 0.8 : 2.5 }, Math.hypot(c.x - j.x, c.y - j.y), env.night))) { hit = j; break; }
     }
     if (!hit) continue;
     T.alarm = tick + 300;
+    const hk = hit.id ?? hit.k ?? null;
+    alertAnimals(w, tick, hit.x, hit.y, 10, hit.x, hit.y, hk, 'monkey');   // los gritos los oyen todos los animales del bosque
     for (const c of list) {
       if (c.k !== 'monkey' || c.gone || c.troop !== T.id || c.mom || Math.hypot(c.x - hit.x, c.y - hit.y) > 14) continue;
       if (c.dk) {                                                        // iba a tomar agua
         if (Math.hypot(c.dk.x - hit.x, c.dk.y - hit.y) < 10) c.dkBad = { x: hit.x, y: hit.y, until: tick + 1500 };   // el peligro está en esa orilla: la próxima vez va a otra
         if ((c.vw ?? 1) < 0.42 && Math.hypot(c.x - hit.x, c.y - hit.y) > 5) continue;   // con sed sigue hacia el agua, salvo que lo tenga encima
       }
+      scared(c, hit.x, hit.y, tick, hk, 0.5);
       monkeyScare(grid, rng, c, hit);
     }
     say(grid, 'monkalarm' + T.id, tick, 500, hit.x, hit.y - 1.2, '¡Uh-uh-ah-ah! Los monos dan la alarma y suben a los árboles', '#f6e0a0');

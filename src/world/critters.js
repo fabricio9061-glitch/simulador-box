@@ -1,6 +1,7 @@
 // Criaturas chicas del paisaje: patos en los lagos, ranas en las orillas, búhos y águilas en los árboles, buitres en los
-// riscos, golondrinas, tiburones, osos hormigueros, murciélagos de las cuevas y peces que saltan. No son entidades:
-// viven en grid.critters y se guardan con la partida. Ninguna aparece de la nada: el mundo arranca con algunas y
+// riscos, golondrinas, tiburones, osos hormigueros, murciélagos de las cuevas y peces que saltan. Cada una es una entidad
+// del mundo (componente 'Critter') con la misma mente que los animales grandes (critter-mind.js); su cuerpo y lo que
+// hace viven en grid.critters y se guardan con la partida. Ninguna aparece de la nada: el mundo arranca con algunas y
 // después todas nacen de sus padres (los nacimientos, la cría y los territorios están en critter-life.js).
 // Patos: en otoño se van al sur en bandada en V y en primavera vuelven los que aguantaron el viaje (con los patitos ya
 //   grandes); crían patitos que los siguen en fila, comen con la cola para arriba, duermen en el agua o en la orilla
@@ -28,6 +29,8 @@ import { crabStep, turtleStep, shoreDay, shoreTick, initShore, shoreReact, shore
 import { jaguarStep, jaguarDay, initJaguars, jaguarInfo, newJaguar } from './jaguars.js';
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { drinkStep, drinkText } from './drinking.js';
+import { mindTick, release, notices, fleeScale, scared, hasMind } from './critter-mind.js';
+import { alarms, alertAnimals } from '../ai/mind.js';
 const DRINK_NAME = { monkey: 'Mono', jaguar: 'Yaguareté', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
@@ -168,6 +171,7 @@ export function critterSystem(w, grid, rng, tick) {
   if (!cs.init) { initCritters(grid, rng, list, tick, env, cs); cs.init = true; }   // el mundo arranca con algunas; después, solo nacen
   if (!cs.shoreInit) { initShore(grid, rng, list, tick, env, cs); initMonkeys(grid, rng, list, tick, env, cs); cs.shoreInit = true; }   // cangrejos, tortugas y monos (también en partidas viejas)
   if (!cs.jaguarInit) { initJaguars(grid, rng, list, tick, env, cs); cs.jaguarInit = true; }
+  mindTick(w, list, tick);                                             // cada una, entidad con carácter, sentidos y memoria
   troopsTick(grid, rng, tick, env);
   for (const f of cs.flocks) flockStep(grid, rng, f);
   if (cs.flocks.some(f => f.done)) cs.flocks = cs.flocks.filter(f => !f.done);
@@ -208,7 +212,7 @@ export function critterSystem(w, grid, rng, tick) {
     const n = grid.cropLost - (cs.lostSeen ?? 0); cs.lostSeen = grid.cropLost;
     news = `Las plagas (ratones, conejos, gallinas sueltas, saltamontes y orugas) arruinaron ${n} casillas de trigo: hay que volver a sembrarlas`;
   }
-  if (list.some(c => c.gone)) grid.critters = list.filter(c => !c.gone);
+  if (list.some(c => c.gone)) { for (const c of list) if (c.gone) release(w, c); grid.critters = list.filter(c => !c.gone); }
   return news;
 }
 
@@ -808,26 +812,34 @@ function reactions(w, grid, rng, list, tick, env) {
     }
     return best && { o: best, d: bd };
   };
-  const alarms = [];
+  const quacks = [];
+  const sp = o => o.kind === 'boat' ? 'boat' : o.id;
   for (const c of list) {
     if (c.gone) continue;
     if (c.k === 'duck' && !c.young && !c.flock && c.s !== 'fly') {
-      const onLand = c.land || c.s === 'rest' || (c.s === 'go' && c.then === 'rest');
-      const t = closest(c.x, c.y, onLand ? 2.6 : 2.5, o => o.kind === 'boat' || ((o.kind === 'person' || o.kind === 'hunter') && !o.asleep));
-      if (!t || (!onLand && t.o.kind !== 'boat' && t.d > 1.7)) continue;
-      if (onLand && t.o.kind === 'hunter' && t.d < 0.9 && env.night && rng() < 0.4) {   // ¡lo agarró un zorro!
+      // Solo se escapa de lo que vio u oyó (critter-mind.js): el pato dormido no ve venir al zorro; el miedoso se va antes.
+      const onLand = c.land || c.s === 'rest' || (c.s === 'go' && c.then === 'rest'), fs = fleeScale(c, tick);
+      const t = closest(c.x, c.y, (onLand ? 2.6 : 2.5) * fs, o => o.kind === 'boat' || ((o.kind === 'person' || o.kind === 'hunter') && !o.asleep));
+      if (!t || (!onLand && t.o.kind !== 'boat' && t.d > 1.7 * fs)) continue;
+      const saw = notices(w, c, t.o, t.d, env.night);
+      if (onLand && t.o.kind === 'hunter' && t.d < 0.9 && env.night && rng() < (saw ? 0.3 : 0.55)) {   // ¡lo agarró un zorro! (más fácil si no lo vio)
         c.gone = true; burst(c.x, c.y, 'dust');
         const n = w.get(t.o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.25);
+        for (const o of list) if (o.k === 'duck' && !o.gone && o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 6) scared(o, c.x, c.y, tick, t.o.id, 0.8);   // los demás no se olvidan
         continue;
       }
-      alarms.push([c.x, c.y]);
+      if (!saw) continue;
+      quacks.push([c.x, c.y]);
+      scared(c, t.o.x, t.o.y, tick, sp(t.o));
       flee(grid, rng, c, t.o, tick);
+      alertAnimals(w, tick, c.x, c.y, 6, t.o.x, t.o.y, sp(t.o), 'duck');   // el ¡Cuac! también lo oyen los animales grandes
     }
   }
   for (const c of list) {                                               // los de al lado se espantan con el que salió volando
     if (c.k !== 'duck' || c.gone || c.young || c.flock || c.s === 'fly' || c.land || c.s === 'rest') continue;
-    for (const [x, y] of alarms) if (Math.hypot(x - c.x, y - c.y) < 2.5 && rng() < 0.7) { flee(grid, rng, c, { x, y }, tick); break; }
+    for (const [x, y] of quacks) if (Math.hypot(x - c.x, y - c.y) < 2.5 * fleeScale(c, tick) && rng() < 0.7) { scared(c, x, y, tick, null, 0.3); flee(grid, rng, c, { x, y }, tick); break; }
   }
+  hearAlarms(grid, rng, list, tick);                                    // los avisos de los animales grandes (y de otras criaturas)
   // Ranas: se tiran al agua si alguien se acerca; con la lengua atrapan moscas y saltamontes.
   const prey = new Map();
   for (const b of grid.bugs ?? []) {
@@ -836,7 +848,8 @@ function reactions(w, grid, rng, list, tick, env) {
   }
   for (const f of list) {
     if (f.k !== 'frog' || f.gone || f.s !== 'sit') continue;
-    if (closest(f.x, f.y, 1.5, () => true)) { if (waterBeside(grid, f.x, f.y)) dive(grid, rng, f); else frogBack(grid, f, grid.lakes[f.L]); continue; }
+    const ft = closest(f.x, f.y, 1.5 * fleeScale(f, tick), () => true);
+    if (ft && notices(w, f, ft.o, ft.d, env.night)) { scared(f, ft.o.x, ft.o.y, tick, sp(ft.o), 0.4); if (waterBeside(grid, f.x, f.y)) dive(grid, rng, f); else frogBack(grid, f, grid.lakes[f.L]); continue; }
     if (tick < (f.ate ?? 0)) continue;
     const fx = Math.floor(f.x), fy = Math.floor(f.y);
     for (let dy = -1; dy <= 1 && tick >= (f.ate ?? 0); dy++) for (let dx = -1; dx <= 1; dx++) {
@@ -854,11 +867,37 @@ function reactions(w, grid, rng, list, tick, env) {
     const m = l?.find(x => x.k === 'fly' && !x.gone);
     if (m) { m.gone = true; const cv = grid.caves?.[b.cave]; if (cv) cv.food = (cv.food ?? 0) + 1; }   // lo que comió cuenta para su colonia
   }
-  shoreReact(w, grid, rng, list, tick, env, closest);                   // cangrejos que corren a la cueva; zorros en la playa
-  monkeyReact(w, grid, rng, list, tick, env, closest);                  // la alarma de los monos
+  const seen = (c, r, ok) => {                                          // el peligro más cercano que la criatura vio u oyó
+    const t = closest(c.x, c.y, r * fleeScale(c, tick), ok);
+    return t && notices(w, c, t.o, t.d, env.night) ? t : null;
+  };
+  shoreReact(w, grid, rng, list, tick, env, closest, seen);             // cangrejos que corren a la cueva; zorros en la playa
+  monkeyReact(w, grid, rng, list, tick, env, closest, seen);            // la alarma de los monos
+}
+// Las alarmas que sonaron (el ¡Fff! del ciervo, el ¡Pum, pum! del conejo, el ¡Cuac! de otro pato, el grito de los monos):
+// las que están cerca y despiertas se ponen a salvo y anotan el lugar del peligro.
+function hearAlarms(grid, rng, list, tick) {
+  const fresh = alarms.filter(a => tick - a.at >= 0 && tick - a.at < 10);
+  if (!fresh.length) return;
+  for (const c of list) {
+    if (c.gone || !hasMind(c) || (c.k !== 'duck' && c.k !== 'frog' && c.k !== 'crab' && c.k !== 'monkey') || c.young) continue;
+    for (const a of fresh) {
+      if (a.by === c.k && c.k === 'duck') continue;                      // a los suyos ya los oyó (arriba)
+      const d = Math.hypot(a.x - c.x, a.y - c.y);
+      if (d > a.R * (c.mi ? 0.7 + 0.6 * c.mi[2] : 1) || (c.k === 'frog' && c.s !== 'sit')) continue;   // el nervioso lo oye de más lejos
+      if ((c.k === 'duck' && (c.flock || c.s === 'fly' || c.s === 'sleep')) || (c.k === 'crab' && (!crabOut(c) || c.s === 'home'))) continue;
+      // el mono: la alarma de su tropa ya la atendió; del ¡cuac! de un pato no se preocupa (está en los árboles), y con
+      // mucha sed sigue hacia el agua salvo que el peligro esté al lado
+      if (c.k === 'monkey' && (a.by === 'monkey' || a.by === 'duck' || a.by === 'frog' || (c.dk && (c.vw ?? 1) < 0.42 && Math.hypot(c.x - a.sx, c.y - a.sy) > 5))) continue;
+      if (c.k === 'frog') { scared(c, a.sx, a.sy, tick, a.k, 0.2); if (waterBeside(grid, c.x, c.y)) dive(grid, rng, c); }
+      else escaped(grid, rng, c, { x: a.sx, y: a.sy, k: a.k }, tick, 0.2);
+      break;
+    }
+  }
 }
 // Se le escapó a un cazador (el águila que erró la picada, el tiburón): cada uno huye a su manera.
-function escaped(grid, rng, c, from, tick) {
+function escaped(grid, rng, c, from, tick, fright = 0.6) {
+  scared(c, from.x, from.y, tick, from.k ?? null, fright);
   if (c.k === 'duck') { if (!c.young) flee(grid, rng, c, from, tick); }       // el patito se queda pegado a la madre
   else if (c.k === 'crab') { c.s = 'home'; c.v = 0.06; c.prey = null; }      // corre de costado a su cueva
   else if (c.k === 'monkey') monkeyScare(grid, rng, c, from);                // trepa al árbol más cercano

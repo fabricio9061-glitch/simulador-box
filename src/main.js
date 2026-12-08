@@ -31,7 +31,8 @@ import { lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lak
 import { tasksSystem, taskName } from './world/tasks.js';
 import { planPens } from './world/ranch.js';
 import { drawLakebeds } from './render/lakes.js';
-import { drawMind } from './render/mind-overlay.js';
+import { drawMind, drawCritterMind } from './render/mind-overlay.js';
+import { mindOfC, sightC, hearC, sensesOf } from './world/critter-mind.js';
 import { mindOf, traitWords, memorySummary, sightOf, hearRange, hunter } from './ai/mind.js';
 import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
 import { makeRng, hash } from './core/rng.js';
@@ -485,6 +486,7 @@ function draw() {
   drawHivesFar(ctx, grid, cam);
   drawEntities(ctx, world, cam, selected, now, grid, clock.alpha);
   if (typeof selected === 'number') drawMind(ctx, world, cam, selected, clock.alpha, clock.tick);   // lo que ve, oye y recuerda el animal elegido (encima de los árboles)
+  else if (thing?.k === 'critter') drawCritterMind(ctx, cam, thing.o, clock.tick, clock.isNight);   // lo mismo, de una criatura chica
   drawParticles(ctx, cam, now);
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing?.k === 'bug' ? thing.o : null);
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing);      // patos en vuelo, búhos y murciélagos
@@ -1080,8 +1082,19 @@ function thingCard(t) {
     const s = `${sx === 'M' ? 'Macho' : 'Hembra'}${kid != null ? ` · ${o.young ? kid : 'adulto'}` : ''}${age != null && kid != null ? ` · ${age} ${age === 1 ? 'día' : 'días'}` : ''}`;
     c.sub = c.sub ? `${s} · ${c.sub}` : s; return c;
   };
+  // La mente, igual que en la ficha de los animales grandes: cómo es, qué ve y oye, y qué recuerda.
+  const withMind = (c, o) => {
+    if (!c || !o.mi) return c;
+    const m = mindOfC(o), words = traitWords(m, o.sex === 'F'), mem = memorySummary(o, clock.tick), S = sensesOf(o);
+    c.head = (c.head ?? '') + `<div class="tags">${(words.length ? words : [o.sex === 'F' ? 'tranquila y pareja' : 'tranquilo y parejo']).map(t => `<span class="tag">${t}</span>`).join('')}</div>`;
+    const senses = `Ve ${Math.round(sightC(o, clock.isNight))} casillas ${S.hunter ? 'hacia adelante' : 'casi todo alrededor'}${clock.isNight && !S.noct ? ' (de noche ve menos)' : ''} y oye correr a ${Math.round(hearC(o))}.`;
+    c.body = (c.body ?? '') + `<h3 class="sec">Cómo es</h3>${stat('Valentía', m.bold, '#e8a45a')}${stat('Curiosidad', m.curious, '#8fd45f')}${stat('Nervios', m.nervous, '#c08ae0')}${stat('Sociable', m.social, '#7ac0d0')}${stat('Inquietud', m.active, '#f2c94c')}
+      <p class="why">${senses} ${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar.'}</p>
+      <p class="why">En el mapa: el cono es lo que ve, el círculo hasta dónde oye y los rombos lo que recuerda (rojo: peligro · verde: comida · azul: agua).</p>`;
+    return c;
+  };
   if (t.k === 'critter' && o.k === 'fish' && grid.lakes?.[o.L]) return fishCard({ L: grid.lakes[o.L], tx: Math.floor(o.x), ty: Math.floor(o.y), k: 0, n: 1, jump: true });   // el que salta es uno de los peces del lago (o del mar)
-  if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) return withSex(withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick)), o.sex, o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' ? 'pichón' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : 'cría');
+  if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) return withMind(withSex(withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick)), o.sex, o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' ? 'pichón' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : 'cría'), o);
   if (t.k === 'bug' && !o.gone && grid.bugs?.includes(o)) return withSex(withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick)), o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null));
   if (t.k === 'critter') return o.gone || !grid.critters?.includes(o) ? null : withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick));
   if (t.k === 'bug') return o.gone || !grid.bugs?.includes(o) ? null : withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick));
@@ -1323,7 +1336,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 127;
+export const VERSION = 128;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<strong>Explora el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

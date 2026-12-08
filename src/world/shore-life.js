@@ -16,6 +16,7 @@ import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { B } from './biomes.js';
 import { clamp, coastOf, waterNear } from './critters.js';
+import { scared } from './critter-mind.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const NEST_DAYS = 8;                                                    // días que tardan los huevos en nacer
@@ -334,17 +335,20 @@ export function initShore(grid, rng, list, tick, env, cs) {
 
 // Reacciones (cada 10 ticks, desde critters.js): los cangrejos corren a la cueva si alguien se acerca; los zorros los
 // cazan de noche. Las tortuguitas que corren por la arena también son presa de los zorros.
-export function shoreReact(w, grid, rng, list, tick, env, closest) {
+export function shoreReact(w, grid, rng, list, tick, env, closest, seen) {
   for (const c of list) {
     if (c.gone) continue;
     if (c.k === 'crab' && crabOut(c) && c.s !== 'home') {
-      const t = closest(c.x, c.y, 2.4, o => (o.kind === 'person' || o.kind === 'hunter' || o.kind === 'grazer') && !o.asleep);
-      if (!t) continue;
-      if (t.o.kind === 'hunter' && t.d < 1 && env.night && rng() < 0.35) {   // ¡lo agarró un zorro!
+      const ok = o => (o.kind === 'person' || o.kind === 'hunter' || o.kind === 'grazer') && !o.asleep;
+      const t = closest(c.x, c.y, 2.4, ok);
+      if (t && t.o.kind === 'hunter' && t.d < 1 && env.night && rng() < 0.35) {   // ¡lo agarró un zorro!
         c.gone = true; burst(c.x, c.y, 'dust');
         const n = w.get(t.o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.12);
         continue;
       }
+      const s = seen(c, 2.4, ok);                                         // solo corre de lo que vio u oyó (el miedoso, antes)
+      if (!s) continue;
+      scared(c, s.o.x, s.o.y, tick, s.o.id, 0.5);
       c.s = 'home'; c.v = 0.06; c.prey = null;
       say(grid, 'crabrun', tick, 400, c.x, c.y - 0.6, 'Los cangrejos corren de costado a sus cuevas', '#f4d8b0');
     } else if (c.k === 'turtle' && c.young && c.s === 'run') {

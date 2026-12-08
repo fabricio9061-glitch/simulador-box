@@ -129,7 +129,7 @@ const CALL = {
 };
 export const alarmFresh = (b, tick, max = 80) => b?.alarm && tick - b.alarm.at < max ? b.alarm : null;
 // ¿Ese cazador es peligroso para esa especie? (si no se sabe quién era, por las dudas sí)
-const dangerFor = (kind, id) => !kind || !!(SPECIES[kind]?.prey?.includes(id) || SPECIES[kind]?.hungryPrey?.includes(id) || SPECIES[id]?.fears?.includes(kind));
+const dangerFor = (kind, id) => !kind || !SPECIES[kind] || !!(SPECIES[kind]?.prey?.includes(id) || SPECIES[kind]?.hungryPrey?.includes(id) || SPECIES[id]?.fears?.includes(kind));
 // e descubrió un peligro en (sx, sy): avisa. Lo oyen los animales de cualquier especie (no los cazadores).
 export function raiseAlarm(ctx, e, sx, sy, kind) {
   const { w, tick } = ctx, id = w.get(e, 'Species').id, c = CALL[id];
@@ -139,9 +139,18 @@ export function raiseAlarm(ctx, e, sx, sy, kind) {
   b.alarmAt = tick + 30;
   if (tick >= (b.callAt ?? 0)) { floatText(p.x, p.y - 1.1, c[0], '#ffd98a'); b.callAt = tick + 260; }
   const R = c[1] * (w.has(e, 'Age') && lifeStage(w, e) === 'young' ? 0.6 : 1);
+  alertAnimals(w, tick, p.x, p.y, R, sx, sy, kind, id, e);
+}
+// Las alarmas que sonaron hace poco (de animales grandes y de criaturas chicas): las oyen todos los que están cerca.
+export const alarms = [];
+// Una alarma en (x, y) que se oye a R casillas, por un peligro en (sx, sy) (kind: quién era); by: la especie que avisó.
+// La oyen los animales grandes (no los cazadores) y queda anotada para las criaturas chicas.
+export function alertAnimals(w, tick, x, y, R, sx, sy, kind, id, e = null) {
+  alarms.push({ x, y, R, sx, sy, k: kind, by: id, at: tick });
+  while (alarms.length && (tick - alarms[0].at > 20 || alarms[0].at > tick)) alarms.shift();
   for (const o of w.query('Brain', 'Position', 'Species')) {
     if (o === e || w.has(o, 'Person') || !w.has(o, 'Health')) continue;
-    const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+    const q = w.get(o, 'Position'), d = Math.hypot(q.x - x, q.y - y);
     if (d > R) continue;
     const ob = w.get(o, 'Brain'), oid = w.get(o, 'Species').id, osp = SPECIES[oid];
     if (hunter(osp) || !dangerFor(kind, oid) || (ob.asleep && d > R * 0.6) || alarmFresh(ob, tick, 20)) continue;   // a la oveja no le importa el zorro
@@ -204,7 +213,7 @@ export function memorySummary(b, t = now) {
   const n = kind => (b.mem?.[kind] ?? []).filter(m => strength(m, kind, t) > 0.1);
   const d = n('danger'), f = n('food'), wa = n('water'), out = [];
   if (d.length) {
-    const who = [...new Set(d.map(m => m.k).filter(Boolean))].map(k => SPECIES[k]?.name.toLowerCase() ?? k).slice(0, 3);
+    const who = [...new Set(d.map(m => m.k).filter(Boolean))].map(k => SPECIES[k]?.name.toLowerCase() ?? OTHER[k] ?? k).slice(0, 3);
     out.push(`${d.length} ${d.length === 1 ? 'lugar peligroso' : 'lugares peligrosos'}${who.length ? ` (${who.join(', ')})` : ''}`);
   }
   if (f.length) out.push(`${f.length} con comida`);
@@ -233,6 +242,8 @@ export function applyWhims(scores, e, tick, rng) {
 }
 
 // Artículo y nombre de una especie ("un lobo", "una serpiente").
-const FEM = new Set(['snake', 'cow', 'sheep', 'chicken', 'goat']);   // vaca, oveja, gallina, cabra, serpiente
-export const aName = id => id === 'human' ? 'un aldeano' : `${FEM.has(id) ? 'una' : 'un'} ${SPECIES[id]?.name.toLowerCase() ?? 'animal'}`;
+const FEM = new Set(['snake', 'cow', 'sheep', 'chicken', 'goat', 'frog', 'turtle', 'swallow']);   // vaca, oveja, gallina, cabra, serpiente, rana...
+// Las criaturas chicas (patos, monos, ranas...) no están en SPECIES: sus nombres.
+export const OTHER = { duck: 'pato', frog: 'rana', crab: 'cangrejo', turtle: 'tortuga', monkey: 'mono', swallow: 'golondrina', owl: 'búho', eagle: 'águila', vulture: 'buitre', jaguar: 'yaguareté', shark: 'tiburón', bat: 'murciélago', anteater: 'oso hormiguero', boat: 'bote' };
+export const aName = id => id === 'human' ? 'un aldeano' : `${FEM.has(id) ? 'una' : 'un'} ${SPECIES[id]?.name.toLowerCase() ?? OTHER[id] ?? 'animal'}`;
 export const RUMINANT = new Set(['cow', 'sheep', 'goat', 'deer']);
