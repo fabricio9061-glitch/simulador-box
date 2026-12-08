@@ -1,14 +1,14 @@
 // Gráfico de poblaciones del resumen: una línea por especie a lo largo del tiempo, con las estaciones de fondo, para
 // ver los ciclos (suben los conejos, después los zorros; bajan los conejos, después los zorros). Se elige el grupo con
 // las pestañas; tocando o arrastrando sobre el gráfico se leen las cantidades de ese momento. Se adapta al ancho.
+// Los mismos grupos que los filtros del menú Vida (por lo que hace cada especie, no por bioma).
 export const GROUPS = [
-  { id: 'prey', label: 'Presas', series: [['rabbit', 'Conejos', '#e8d8b8'], ['mouse', 'Ratones', '#a89880'], ['deer', 'Ciervos', '#c8884a'], ['cow', 'Vacas', '#f4f1ea'], ['sheep', 'Ovejas', '#d8d0f0'], ['goat', 'Cabras', '#9ad0c0'], ['boar', 'Jabalíes', '#8a6a58'], ['pig', 'Cerdos', '#f0b4a4'], ['chicken', 'Gallinas', '#f2d060']] },
-  { id: 'hunt', label: 'Cazadores', series: [['wolf', 'Lobos', '#9fb4d8'], ['fox', 'Zorros', '#f08a3a'], ['bear', 'Osos', '#b07a50'], ['snake', 'Serpientes', '#8ac060'], ['owl', 'Búhos', '#d0b088'], ['eagle', 'Águilas', '#f0f0e0'], ['vulture', 'Buitres', '#e07a8a'], ['shark', 'Tiburones', '#6a90c0']] },
-  { id: 'birds', label: 'Aves y lago', series: [['duck', 'Patos', '#5cbf6a'], ['frog', 'Ranas', '#a8d84a'], ['swallow', 'Golondrinas', '#5a7ae0'], ['bat', 'Murciélagos', '#b08ad0'], ['anteater', 'Osos hormigueros', '#c8a070']] },
-  { id: 'water', label: 'Agua', series: [['fish', 'Peces de lagos', '#6ab0e0'], ['seafish', 'Peces del mar (%)', '#3a70c0'], ['shark', 'Tiburones', '#6a90c0'], ['duck', 'Patos', '#5cbf6a'], ['frog', 'Ranas', '#a8d84a']] },
-  { id: 'coast', label: 'Costa y bosque', series: [['turtle', 'Tortugas marinas', '#3a8048'], ['crab', 'Cangrejos', '#d04a3a'], ['monkey', 'Monos', '#c08a50'], ['jaguar', 'Yaguaretés', '#f2d060']] },
-  { id: 'bugs', label: 'Insectos', series: [['hopper', 'Saltamontes', '#9ad040'], ['cricket', 'Grillos', '#c0a040'], ['butterfly', 'Mariposas', '#f08ad0'], ['caterpillar', 'Orugas', '#70c070'], ['fly', 'Moscas', '#9098a8'], ['hives', 'Panales', '#f2b830'], ['anthills', 'Hormigueros', '#d06a40']] },
-  { id: 'town', label: 'Aldea', series: [['human', 'Aldeanos', '#f2a65a'], ['cow', 'Vacas', '#f4f1ea'], ['wolf', 'Lobos', '#9fb4d8']] },
+  { id: 'tame', label: 'Gente y ganado', series: [['human', 'Aldeanos', '#f2a65a'], ['cow', 'Vacas', '#f4f1ea'], ['sheep', 'Ovejas', '#d8d0f0'], ['goat', 'Cabras', '#9ad0c0'], ['pig', 'Cerdos', '#f0b4a4'], ['chicken', 'Gallinas', '#f2d060']] },
+  { id: 'wild', label: 'Salvajes', series: [['rabbit', 'Conejos', '#e8d8b8'], ['mouse', 'Ratones', '#a89880'], ['deer', 'Ciervos', '#c8884a'], ['boar', 'Jabalíes', '#8a6a58'], ['monkey', 'Monos', '#c08a50'], ['anteater', 'Osos hormigueros', '#c8a070'], ['bat', 'Murciélagos', '#b08ad0']] },
+  { id: 'hunt', label: 'Cazadores', series: [['wolf', 'Lobos', '#9fb4d8'], ['fox', 'Zorros', '#f08a3a'], ['bear', 'Osos', '#b07a50'], ['snake', 'Serpientes', '#8ac060'], ['jaguar', 'Yaguaretés', '#f2d060']] },
+  { id: 'water', label: 'Agua', series: [['fish', 'Peces de lagos', '#6ab0e0'], ['seafish', 'Peces del mar (%)', '#3a70c0'], ['duck', 'Patos', '#5cbf6a'], ['frog', 'Ranas', '#a8d84a'], ['turtle', 'Tortugas', '#3a8048'], ['crab', 'Cangrejos', '#d04a3a'], ['caiman', 'Yacarés', '#8a9a3a'], ['shark', 'Tiburones', '#6a90c0']] },
+  { id: 'birds', label: 'Aves', series: [['owl', 'Búhos', '#d0b088'], ['eagle', 'Águilas', '#f0f0e0'], ['vulture', 'Buitres', '#e07a8a'], ['swallow', 'Golondrinas', '#5a7ae0']] },
+  { id: 'small', label: 'Pequeños', series: [['hopper', 'Saltamontes', '#9ad040'], ['cricket', 'Grillos', '#c0a040'], ['butterfly', 'Mariposas', '#f08ad0'], ['caterpillar', 'Orugas', '#70c070'], ['fly', 'Moscas', '#9098a8'], ['hives', 'Panales', '#f2b830'], ['anthills', 'Hormigueros', '#d06a40']] },
 ];
 const SEASON_BG = ['rgba(120,200,110,.10)', 'rgba(240,200,80,.10)', 'rgba(220,120,60,.10)', 'rgba(170,200,240,.12)'];
 
@@ -28,11 +28,11 @@ export function drawChart(canvas, history, state = {}) {
     const s = history[i].s; if (s == null) continue;
     ctx.fillStyle = SEASON_BG[s]; ctx.fillRect(X(i - 0.5), top, X(i + 0.5) - X(i - 0.5) + 0.5, bot - top);
   }
-  ctx.strokeStyle = '#2a3658'; ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(214,232,196,.18)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(0, bot + 0.5); ctx.lineTo(PW, bot + 0.5); ctx.stroke();
-  ctx.fillStyle = '#8a94b0'; ctx.font = '10px system-ui, sans-serif';
+  ctx.fillStyle = '#a9b79e'; ctx.font = '10px system-ui, sans-serif';
   if (n >= 2 && history[0].d != null) { ctx.fillText(`día ${history[0].d + 1}`, 2, H - 2); const t = `día ${history.at(-1).d + 1}`; ctx.fillText(t, PW - ctx.measureText(t).width, H - 2); }
-  if (n < 2 || !on.length) { ctx.fillText(n < 2 ? 'Juntando datos…' : 'Sin datos de este grupo todavía', 8, top + 16); return; }
+  if (!on.length) { ctx.fillText('Todavía no hay ninguno de este grupo', 8, top + 16); return; }
   const max = Math.max(4, ...on.flatMap(([k]) => history.map(h => h[k] ?? 0)));
   const Y = v => bot - 2 - v / max * (bot - top - 6);
   ctx.fillText(String(max), PW + 3, top + 8); ctx.fillText('0', PW + 3, bot);
