@@ -115,8 +115,10 @@ export const tileOf = p => [Math.floor(p.x), Math.floor(p.y)];
 // Hembra de la misma especie lista para aparearse, dentro del doble de la vista.
 export function mateNear(w, e, tick) {
   const id = w.get(e, 'Species').id, sp = SPECIES[id];
-  return nearest(w, e, sp.sight * 2, o => w.get(o, 'Species').id === id && w.get(o, 'Sex')?.sex === 'F' && canBreed(w, o, tick)
-    && (id !== 'human' || w.get(e, 'Family')?.partner === o));        // los aldeanos, solo con su pareja
+  const ok = o => w.get(o, 'Species').id === id && w.get(o, 'Sex')?.sex === 'F' && canBreed(w, o, tick)
+    && (id !== 'human' || w.get(e, 'Family')?.partner === o);         // los aldeanos, solo con su pareja
+  return nearest(w, e, sp.sight * 2, ok)
+    ?? (id === 'human' || w.has(e, 'Livestock') ? null : nearest(w, e, sp.sight * 6, ok));   // si no la ve cerca, la busca siguiendo su olor (más lejos)
 }
 
 // Huevos sueltos al alcance (zorros y serpientes se los comen). Los del gallinero cercado quedan a salvo.

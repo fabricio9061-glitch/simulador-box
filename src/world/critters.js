@@ -889,14 +889,16 @@ function owlStep(grid, rng, o, tick, env) {
   }
   // Qué caza: ratones y conejos (mejor una cría) y murciélagos en vuelo; bichos no. Si en la isla quedan pocos ratones o
   // conejos, los deja tranquilos y caza ratones de campo escondidos en el pasto (pasa más hambre): así nunca los acaba.
-  let preyE = null, bE = 18;
+  let preyE = null, bE = 18, far = null, fd = 36;
   const many = { mouse: 0, rabbit: 0 };
   for (const s of env.small ?? []) many[s.id]++;
   if (!o.big || (o.vf ?? 1) < 0.5) for (const s of env.small ?? []) {   // con hambre, otro ratón más                      // una presa grande por noche (un ratón o un conejo): después, bichos
     if (many[s.id] < ((o.vf ?? 1) < 0.35 ? 1 : s.id === 'mouse' ? 3 : 4)) continue;   // con mucha hambre caza aunque queden pocos
     const d = Math.hypot(s.x - o.x, s.y - o.y), lim = s.id === 'mouse' ? 18 : 10;
     if (d < Math.min(bE, lim) && (s.id === 'mouse' || rng() < 0.35)) { bE = d; preyE = s.e; }
+    else if (d < fd) { fd = d; far = s; }                               // lo oye lejos (un chillido, el pasto que se mueve): sabe para dónde ir
   }
+  if (preyE == null && far && (o.vf ?? 1) < 0.6 && flyNear(grid, rng, o, far.x, far.y)) { o.ground = [Math.round(far.x), Math.round(far.y)]; return; }   // con hambre se acerca a donde oyó ratones
   if (preyE != null) { const q = env.w.get(preyE, 'Position'); o.s = 'swoop'; o.tx = q.x; o.ty = q.y; o.preyE = preyE; o.prey = null; return; }
   let prey = null, bd = 7;
   for (const c of grid.critters) if (c.k === 'bat' && c.s === 'out' && !c.gone) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < 6 && d < bd && rng() < 0.5) { bd = d; prey = c; } }
@@ -912,9 +914,12 @@ function owlStep(grid, rng, o, tick, env) {
   }
   if (prey) { tx = prey.x; ty = prey.y; }
   if (tx == null) {                                                    // nada a la vista: con hambre, se va a cazar a otro lado
-    if ((o.vf ?? 1) < 0.6) for (let k = 0; k < 20; k++) {
-      const i = tileI(grid, o.x + (rng() - 0.5) * 40, o.y + (rng() - 0.5) * 40);
-      if (i >= 0 && grid.tree[i]) { [o.tx, o.ty, o.tz] = perchOf(grid, i); o.s = 'fly'; return; }
+    if ((o.vf ?? 1) < 0.6) {
+      if (o.ground && Math.hypot(o.ground[0] - o.x, o.ground[1] - o.y) > 8 && flyNear(grid, rng, o, o.ground[0], o.ground[1])) return;   // a donde cazó la última vez
+      for (let k = 0; k < 20; k++) {
+        const i = tileI(grid, o.x + (rng() - 0.5) * 40, o.y + (rng() - 0.5) * 40);
+        if (i >= 0 && grid.tree[i]) { [o.tx, o.ty, o.tz] = perchOf(grid, i); o.s = 'fly'; return; }
+      }
     }
     o.t = 200; return;
   }
@@ -930,6 +935,14 @@ function smallPrey(w, tick) {
     const p = w.get(e, 'Position'); out.push({ e, id, x: p.x, y: p.y });
   }
   return out;
+}
+// Vuela a un árbol cerca de (x, y) (primero bien cerca; si ahí no hay árboles, un poco más lejos). true si encontró.
+function flyNear(grid, rng, o, x, y) {
+  for (let k = 0; k < 30; k++) {
+    const r = k < 15 ? 8 : 18, i = tileI(grid, x + (rng() - 0.5) * r, y + (rng() - 0.5) * r);
+    if (i >= 0 && grid.tree[i]) { [o.tx, o.ty, o.tz] = perchOf(grid, i); o.s = 'fly'; return true; }
+  }
+  return false;
 }
 function toPerch(grid, rng, o) {
   const hungry = (o.vf ?? 1) < 0.7, g = hungry && o.ground && Math.hypot(o.ground[0] - o.x, o.ground[1] - o.y) > 8 ? o.ground : null;   // con hambre vuelve a donde cazó la última vez

@@ -516,6 +516,10 @@ export const JOBS = {
     start(ctx, e, job) {
       job.target = mateNear(ctx.w, e, ctx.tick)?.e;
       job.together = 0; job.repathAt = 0; job.giveUpAt = ctx.tick + 600;
+      if (job.target != null) {                                         // si la hembra está lejos (la encontró por el olor), el viaje es más largo
+        const p = ctx.w.get(e, 'Position'), q = ctx.w.get(job.target, 'Position'), sp = SPECIES[ctx.w.get(e, 'Species').id], d = Math.hypot(q.x - p.x, q.y - p.y);
+        if (d > sp.sight * 2) { job.giveUpAt += Math.round(d * 1.5 / (sp.walk ?? 0.05)); job.label = 'Sigue el olor de una hembra'; }
+      }
     },
     step(ctx, e, job) {
       const { w, tick, rng } = ctx, f = job.target;
