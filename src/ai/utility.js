@@ -109,7 +109,7 @@ function options(ctx, e) {
       ? (n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : fatten ? 0.93 : 0.85) && ripeNear(ctx, e) ? need(n.hunger) * 1.6 + 0.24 : 0)   // ciervo y jabalí: si pasan cerca de una mata con frutos, los prefieren al pasto
       : n.hunger < (w.get(e, 'Brain').job?.type === 'EatBerries' ? 0.95 : fatten ? 0.85 : 0.6) && !preyNear(w, e, smell, ctx.tick) ? need(n.hunger) * 1.6 + 0.25 : 0,
     // Omnívoros (cerdo, jabalí): con hambre, si ven huevos, un nido de pato o un animal muerto, van; un bicho del suelo, casi nunca.
-    Root: !sp.omni || milk || w.has(e, 'Livestock') && w.get(e, 'Livestock').penned ? 0 : n.hunger < (w.get(e, 'Brain').job?.type === 'Root' ? 0.95 : 0.7) && rootNear(ctx, e) ? need(n.hunger) * 1.6 + 0.32 : 0,
+    Root: !(sp.omni || sp.eatsEggs) || milk || w.has(e, 'Livestock') && w.get(e, 'Livestock').penned ? 0 : n.hunger < (w.get(e, 'Brain').job?.type === 'Root' ? 0.95 : 0.7) && rootNear(ctx, e) ? need(n.hunger) * 1.6 + 0.32 : 0,
     // Sed: con sed busca la orilla con agua más cercana (el mar es salado: no sirve). Bebiendo, sigue hasta saciarse.
     Drink: !sp.thirstDays || w.get(e, 'Livestock')?.penned ? 0 : drinkScore(ctx, e, w.get(e, 'Needs').thirst ?? 1),
   };
@@ -403,10 +403,11 @@ export function rootNear(ctx, e, full = false) {
   const { w, grid } = ctx, b = w.get(e, 'Brain'), p = w.get(e, 'Position'), r = (SPECIES[w.get(e, 'Species').id].sight ?? 8) * 1.5;
   if (!full && b.rootAt != null && ctx.tick < b.rootAt) return b.root;
   let best = null, bd = r;
+  const omni = SPECIES[w.get(e, 'Species').id].omni;
   const egg = eggNear(w, e, r); if (egg && egg.d < bd) { bd = egg.d; best = { kind: 'egg', e: egg.e }; }
-  for (const d of grid.critters ?? []) if (d.k === 'duck' && d.eggs > 0 && d.nx != null && !d.gone) { const q = Math.hypot(d.nx - p.x, d.ny - p.y); if (q < bd) { bd = q; best = { kind: 'nest', d }; } }
-  const c = carcassNear(w, e, Math.min(bd, r)); if (c && c.d < bd) best = { kind: 'carc', e: c.e };
-  if (!best && ctx.rng && ctx.rng() < 0.03) for (const g of grid.bugs ?? []) {   // muy de vez en cuando, una oruga o un grillo que pasa por el suelo
+  for (const d of grid.critters ?? []) if (d.k === 'duck' && d.eggs > 0 && d.nx != null && !d.gone) { const q = Math.hypot(d.nx - p.x, d.ny - p.y) * (omni ? 1 : 0.7); if (q < bd) { bd = q; best = { kind: 'nest', d }; } }   // el zorro y la serpiente huelen el nido de la pata entre el pasto
+  const c = omni ? carcassNear(w, e, Math.min(bd, r)) : null; if (c && c.d < bd) best = { kind: 'carc', e: c.e };
+  if (!best && omni && ctx.rng && ctx.rng() < 0.03) for (const g of grid.bugs ?? []) {   // muy de vez en cuando, una oruga o un grillo que pasa por el suelo
     if (g.gone || (g.z ?? 0) > 0.2 || !(g.k === 'caterpillar' || g.k === 'cricket' || g.k === 'hopper')) continue;
     if (Math.hypot(g.x - p.x, g.y - p.y) < 2.5) { best = { kind: 'bug', b: g }; break; }
   }

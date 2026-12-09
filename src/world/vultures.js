@@ -15,21 +15,25 @@ export function cliffHome(grid, rng, near = null) {
     const y = near && k < 120 ? Math.floor(near[1] + (rng() - 0.5) * 30) : 3 + Math.floor(rng() * (grid.h - 3));
     if (!grid.inside(x, y)) continue;
     const i = y * grid.w + x, bio = grid.map.bio[i];
-    if (bio !== B.mountain && !(bio === B.hills && k >= 160)) continue;
+    if (bio !== B.mountain) continue;                                    // un risco de verdad: roca pelada, sin árboles alrededor
     if (grid.tree[i] || grid.built[i] || (grid.lava?.[i] ?? 0) > 0.02 || grid.cone?.[i]) continue;
+    let rock = 0, wood = false;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = (y + dy) * grid.w + x + dx; if (!grid.inside(x + dx, y + dy)) continue; if (grid.map.bio[j] === B.mountain) rock++; if (grid.tree[j]) wood = true; }
+    if (rock < 6 || wood) continue;
     let built = false;
     for (let dy = -5; dy <= 5 && !built; dy++) for (let dx = -5; dx <= 5; dx++) if (grid.inside(x + dx, y + dy) && grid.built[(y + dy) * grid.w + x + dx]) { built = true; break; }
     if (!built) return i;
   }
   return -1;
 }
+const goodCliff = (grid, i) => { const x = i % grid.w, y = (i / grid.w) | 0; let rock = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = (y + dy) * grid.w + x + dx; if (!grid.inside(x + dx, y + dy)) continue; if (grid.tree[j]) return false; if (grid.map.bio[j] === B.mountain) rock++; } return rock >= 6; };
 // Dónde se posa en su risco (la pareja, uno al lado del otro).
 export const cliffPerch = (grid, i, alt = false) => [i % grid.w + 0.5 + (alt ? 0.34 : -0.3), ((i / grid.w) | 0) + 0.72, 0.32];
 
 export function vultureStep(grid, rng, o, tick, env) {
   const w = env.w;
   if (o.young && o.nest) { [o.x, o.y, o.z] = cliffPerch(grid, o.home); o.x += 0.05; o.s = 'nest'; return; }   // el pichón no sale del nido
-  if (grid.map.bio[o.home] !== B.mountain && grid.map.bio[o.home] !== B.hills || (grid.lava?.[o.home] ?? 0) > 0.02) {   // la lava tapó el risco
+  if (grid.map.bio[o.home] !== B.mountain || grid.tree[o.home] || grid.cone?.[o.home] || (grid.lava?.[o.home] ?? 0) > 0.02 || (tick % 600 === 0 && !goodCliff(grid, o.home))) {   // la lava tapó el risco (o no era un risco de verdad)
     const h = cliffHome(grid, rng, [o.home % grid.w, (o.home / grid.w) | 0]);
     if (h < 0) { o.gone = true; return; }
     o.home = h;

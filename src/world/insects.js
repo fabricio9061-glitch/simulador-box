@@ -5,6 +5,7 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
+import { bindColony, transfer, leave, enter, disband } from './colony-members.js';
 import { nibbleCrop } from './farm.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { hash } from '../core/rng.js';
@@ -14,7 +15,8 @@ import { SEASON_DAYS } from './seasons.js';
 import { treeAt } from './trees.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
-import { bugLifeStep, fliesDay, flyEaten } from './insect-life.js';
+import { bugLifeStep } from './insect-life.js';
+import { flyStep, flyLife } from './flies.js';
 import { mindTick, release, die, notices, fleeScale, scared, mindOfC } from './critter-mind.js';
 import { remember, bestMemory, dangerAt } from '../ai/mind.js';
 
@@ -202,7 +204,7 @@ export function hiveForHarvest(grid, x, y, maxDist, tick, self) {
 export function stirHive(h, who, tick, len = 160) { h.angry = Math.max(h.angry ?? 0, tick + len); h.target = who; }
 const strength = h => (h.bees >= 20 ? 'fuerte' : h.bees >= 10 ? 'mediana' : 'débil');
 export function hiveText(h) {
-  return `<b>${h.name}</b> (${h.kept ? 'colmena de paja' : 'panal de abejas'} · colonia ${strength(h)}, unas ${(Math.round(h.bees * 2) * 1000).toLocaleString('es')} abejas · miel ${Math.floor(h.honey)}/${h.kept ? KEPT_MAX : HONEY_MAX})`;
+  return `<b>${h.name}</b> (${h.kept ? 'colmena de paja' : 'panal de abejas'} · colonia ${strength(h)}, ${h.bees} abejas (cada una con su vida) · miel ${Math.floor(h.honey)}/${h.kept ? KEPT_MAX : HONEY_MAX})`;
 }
 // ---- colmenar ----
 // grid.apiaries: [{ e, x, y, slots }] con la boca de cada canasto (la arma commons.js cada tanto; no se guarda).
@@ -227,7 +229,8 @@ export function releaseKept(grid, h, rng = Math.random) {
   const to = hiveSpot(grid, rng, h.x, h.y, 3, 18);
   h.dead = true;
   if (!to || h.bees < 4) return false;
-  const n = newHive(grid, to[0], to[1], rng, Math.round(h.bees * 0.7), 0);
+  const n = newHive(grid, to[0], to[1], rng, 0, 0);
+  bindHive(grid, h); bindHive(grid, n); transfer(grid, h, n, Math.round(h.bees * 0.7));   // las mismas abejas
   return n;
 }
 export function flowerText(grid, i) {
@@ -283,7 +286,7 @@ function visit(grid, rng, i, sip, pollinate) {
 
 function beeStep(grid, rng, b, tick, active) {
   const h = b.hv;
-  if (h.dead) { b.gone = true; return; }
+  if (h.dead) { die(b, 'sin colmena'); return; }
   const [ex, ey, ez] = entrance(grid, h);
   if (b.s === 'in') {                                                  // adentro del panal: no se ve
     if (h.angry > tick) { b.s = 'angry'; b.t = 0; b.x = ex; b.y = ey; b.z = ez; return; }   // salen todas a defenderlo
@@ -318,7 +321,7 @@ function beeStep(grid, rng, b, tick, active) {
   if (b.s === 'back' && fly(b, ex, ey, ez, 0.12)) {                    // de vuelta: el néctar se hace miel
     h.honey = Math.min(h.kept ? KEPT_MAX : HONEY_MAX, h.honey + (b.load ?? 0) * 0.045 * (h.bees / 15 + 0.4)); b.load = 0;
     b.s = 'in'; b.t = 40 + Math.floor(rng() * 90);
-    if (b.extra) stash(h, b);
+    if (b.extra) enter(h, b);                                            // las que salieron de más (defender, enjambre) vuelven a entrar
   }
 }
 
@@ -343,22 +346,6 @@ function butterflyStep(grid, rng, b, tick, active) {
     b.s = 'sit'; b.z = 0.12; b.t = 50 + Math.floor(rng() * 90);
     if (b.f >= 0 && visit(grid, rng, b.f, 8, 0.04) > 3) remember(b, 'food', b.f % grid.w + 0.4, ((b.f / grid.w) | 0) + 0.4, tick, 0.2);
   } else if (!grid.inside(Math.floor(b.x), Math.floor(b.y))) { b.tx = grid.w / 2; b.ty = grid.h / 2; }
-}
-
-function flyStep(w, grid, rng, b, tick, active) {
-  const a = b.anchor != null && w.has(b.anchor, 'Position') ? w.get(b.anchor, 'Position') : null;
-  if (!a || !active || b.leave) {                                       // se va volando y desaparece (no se la comieron)
-    b.leave = true;
-    b.z += 0.03; b.x += b.vx ?? 0.05; b.y -= 0.02;
-    if (--b.t <= -60) b.gone = true;
-    return;
-  }
-  if (--b.t <= 0) {                                                    // cambia de rumbo cada tanto; sobre un cadáver se posa a ratos
-    const land = b.carcass && rng() < 0.35;
-    b.ox = (rng() - 0.5) * (b.carcass ? 1.1 : 1.4); b.oy = (rng() - 0.5) * 0.8 - (b.carcass ? 0 : 0.3); b.oz = land ? 0.05 : 0.2 + rng() * (b.carcass ? 0.5 : 0.9);
-    b.t = land ? 30 + Math.floor(rng() * 50) : 3 + Math.floor(rng() * 12);
-  }
-  fly(b, a.x + b.ox, a.y + b.oy, b.oz, 0.16);
 }
 
 function hopperStep(grid, rng, b, tick, day) {
@@ -462,7 +449,7 @@ export function insectSystem(w, grid, rng, tick) {
   const season = grid.season ?? 0, hour = hourOf(tick), wet = grid.weather === 'rain' || grid.weather === 'snow';
   const beeTime = season !== 3 && !wet && hour >= 7 && hour < 19.5;
   const butterTime = season !== 3 && !wet && hour >= 8 && hour < 18.5;
-  const flyTime = season !== 3 && !wet && hour >= 6.5 && hour < 21;
+  const flyEnv = { season, hour, wet };
   const hopDay = hour >= 6 && hour < 20 && !wet;
   let news = null;
   if (tick % 25 === 0) flowerPass(grid, rng, tick);
@@ -476,7 +463,7 @@ export function insectSystem(w, grid, rng, tick) {
     if (b.gone) continue;
     if (b.k === 'bee') beeStep(grid, rng, b, tick, beeTime);
     else if (b.k === 'butterfly') butterflyStep(grid, rng, b, tick, butterTime);
-    else if (b.k === 'fly') flyStep(w, grid, rng, b, tick, flyTime);
+    else if (b.k === 'fly') flyStep(w, grid, rng, b, tick, flyEnv);
     else if (b.k === 'ant') antStep(w, grid, rng, b, tick);
     else if (b.k === 'caterpillar') caterpillarStep(grid, rng, b, tick);
     else if (b.k === 'cricket') hopperStep(grid, rng, b, tick, !hopDay && !wet);   // el grillo come y salta de noche
@@ -488,7 +475,7 @@ export function insectSystem(w, grid, rng, tick) {
     news = hiveCare(grid, rng, tick) ?? news;
     keepBees(grid, bugs, tick);
     bugLifeStep(grid, rng, tick, MAKE);
-    keepFlies(w, grid, rng, bugs, tick, flyTime);
+    flyLife(w, grid, rng, tick, flyEnv);
     keepAnts(w, grid, rng, bugs, tick, season !== 3 && !wet && hour >= 6 && hour < 21);
   }
   if (tick % 20 === 7 && grid.farm) for (const b of bugs) {                    // saltamontes y orugas se comen los cultivos
@@ -497,14 +484,7 @@ export function insectSystem(w, grid, rng, tick) {
   }
   if (tick % TICKS_PER_DAY === 2) news = colonyDay(grid, rng, tick, season) ?? news;
   if (tick % TICKS_PER_DAY === 3) news = antDay(grid, rng, tick, season) ?? news;
-  if (tick % TICKS_PER_DAY === 4) {
-    let carc = 0, graze = 0;
-    for (const e of w.query('Carcass')) carc++;
-    for (const e of w.query('Species', 'Health')) if (GRAZERS.has(w.get(e, 'Species').id)) graze++;
-    fliesDay(grid, rng, season, carc, graze);
-  }
   if (bugs.some(b => b.gone)) {
-    for (const b of bugs) if (b.gone && b.k === 'fly' && !b.leave) flyEaten(grid);   // se la comieron: una mosca menos en la isla
     for (const b of bugs) if (b.gone && !b.pooled) release(w, b);
     grid.bugs = bugs.filter(b => !b.gone);
   }
@@ -545,7 +525,7 @@ function hiveCare(grid, rng, tick) {
     h.dead = true;
     if (grid.fire?.[i]) { news = `El fuego quemó ${the(h.name)}`; continue; }
     const to = hiveSpot(grid, rng, h.x, h.y, 2, 16);                 // talaron su árbol: la colonia se muda a otro
-    if (to && h.bees >= 4) { const n = newHive(grid, to[0], to[1], rng, Math.round(h.bees * 0.7), 0); n.name = h.name; news = `Talaron el árbol ${the(h.name, 'de')}: las abejas se mudaron a otro árbol`; }
+    if (to && h.bees >= 4) { const n = newHive(grid, to[0], to[1], rng, 0, 0); n.name = h.name; bindHive(grid, h); bindHive(grid, n); transfer(grid, h, n, Math.round(h.bees * 0.7)); news = `Talaron el árbol ${the(h.name, 'de')}: las abejas se mudaron a otro árbol`; }
     else news = `Talaron el árbol ${the(h.name, 'de')} y las abejas se dispersaron`;
   }
   if (grid.hives.some(h => h.dead)) grid.hives = grid.hives.filter(h => !h.dead);
@@ -564,6 +544,7 @@ function colonyDay(grid, rng, tick, season) {
     grid.flowerSeason = season;
   }
   for (const h of [...grid.hives]) {
+    bindHive(grid, h); h._cause = season === 3 ? 'frío' : 'hambre';
     if (season === 3) {
       h.honey -= 0.07 * h.bees;
       if (h.honey < 0) { h.honey = 0; h.bees -= 3; }
@@ -576,17 +557,17 @@ function colonyDay(grid, rng, tick, season) {
     if (season < 2 && h.bees >= 26 && h.honey >= 8 && rng() < 0.15 && grid.hives.length < Math.round(grid.w * grid.h / 1500)) {    // enjambre: la mitad se va con la reina vieja a otro árbol
       const ap = emptySkep(grid, h.x, h.y, h.kept ? 2 : 22);             // el apicultor lo junta en un canasto vacío del colmenar
       if (ap) {
-        const n = keepColony(grid, ap, Math.floor(h.bees / 2), 1), [sx, sy, sz] = entrance(grid, h);
-        h.bees -= n.bees; h.honey -= 1;
-        for (let k = 0; k < 12; k++) (grid.bugs ??= []).push({ k: 'bee', hv: n, s: 'back', x: sx + rng() * 0.6 - 0.3, y: sy + rng() * 0.4, z: sz + 0.4, extra: true, ph: rng() * 6 });   // la nube del enjambre
+        const n = keepColony(grid, ap, 0, 1), [sx, sy, sz] = entrance(grid, h);
+        bindHive(grid, n); transfer(grid, h, n, Math.floor(h.bees / 2)); h.honey -= 1;   // las mismas abejas se van con la reina vieja
+        for (let k = 0; k < 12; k++) if (!leave(n, grid.bugs ??= [], () => ({ s: 'back', x: sx + rng() * 0.6 - 0.3, y: sy + rng() * 0.4, z: sz + 0.4, extra: true }))) break;   // la nube del enjambre
         news = h.kept ? `Las abejas del colmenar enjambraron y el apicultor las guardó en ${the(n.name)}` : `El apicultor atrapó un enjambre ${the(h.name, 'de')} y lo llevó al colmenar`;
         continue;
       }
       const to = hiveSpot(grid, rng, h.x, h.y, 8, 24);
       if (to) {
-        const n = newHive(grid, to[0], to[1], rng, Math.floor(h.bees / 2), 1);
-        h.bees -= n.bees; h.honey -= 1;
-        for (let k = 0; k < 14; k++) (grid.bugs ??= []).push({ k: 'bee', hv: n, s: 'back', x: h.x + 0.8 + rng() * 0.4, y: h.y + 1, z: 0.8, extra: true, ph: rng() * 6 });
+        const n = newHive(grid, to[0], to[1], rng, 0, 1);
+        bindHive(grid, n); transfer(grid, h, n, Math.floor(h.bees / 2)); h.honey -= 1;
+        for (let k = 0; k < 14; k++) if (!leave(n, grid.bugs ??= [], () => ({ s: 'back', x: h.x + 0.8 + rng() * 0.4, y: h.y + 1, z: 0.8, extra: true }))) break;
         news = `Un enjambre dejó ${the(h.name)} y armó ${the(n.name)}`;
       }
     }
@@ -598,54 +579,25 @@ function colonyDay(grid, rng, tick, season) {
 // Abejas que salen de cada panal: una por cada ~5 "miles" de la colonia (hasta 6), más las que defienden si lo atacan.
 // Las abejas y hormigas que entran al panal o al hormiguero no desaparecen: esperan adentro (pool) y la próxima que
 // sale es una de ellas, con su carácter y lo que recuerda. Si se murió de vieja adentro, sale su muerte.
-function stash(home, b) { b.gone = true; if ((home.pool ??= []).length >= 25) return; b.pooled = true; home.pool.push(b); }
-function unstash(home, bugs, make) {
-  while (home.pool?.length) {
-    const b = home.pool.pop();
-    b.pooled = false;
-    if (b._H && b._H.hp <= 0) { b.gone = true; bugs.push(b); continue; }  // se murió adentro: cuenta como muerte
-    b.gone = false; Object.assign(b, make()); bugs.push(b); return;
-  }
-  bugs.push(make());
-}
-function flushPool(home, bugs) { for (const b of home.pool ?? []) { b.pooled = false; b.gone = true; bugs.push(b); } home.pool = []; }
+const BEE = h => ({ k: 'bee', sex: 'F', hv: h, s: 'in', t: Math.floor(Math.random() * 200), x: h.x, y: h.y, z: 0, ph: Math.random() * 6, extra: false });
+const ANT = a => ({ k: 'ant', sex: 'F', s: 'walk', a, p: Math.random(), dir: Math.random() < 0.5 ? 1 : -1, off: (Math.random() - 0.5) * 0.1, carry: false, x: a.x + 0.5, y: a.y + 0.5, z: 0 });
+export const bindHive = (grid, h) => bindColony(grid, h, 'bees', 'bee', 'hv', BEE);
+export const bindAnthill = (grid, a) => bindColony(grid, a, 'ants', 'ant', 'a', ANT);
 function keepBees(grid, bugs, tick) {
   const by = new Map();
   for (const b of bugs) if (b.k === 'bee' && !b.extra && !b.gone) { const l = by.get(b.hv) ?? []; l.push(b); by.set(b.hv, l); }
   for (const h of grid.hives) {
+    if (h.dead) { disband(grid, h, 'sin colmena'); continue; }
+    bindHive(grid, h);
     const l = by.get(h) ?? [], want = Math.max(1, Math.min(6, Math.round(h.bees / 5)));
-    if (h.dead) { flushPool(h, bugs); continue; }
-    for (let k = l.length; k < want; k++) unstash(h, bugs, () => ({ k: 'bee', sex: 'F', hv: h, s: 'in', t: Math.floor(Math.random() * 200), x: h.x, y: h.y, z: 0, ph: Math.random() * 6, extra: false }));
-    for (let k = want; k < l.length; k++) if (l[k].s === 'in') stash(h, l[k]);
+    for (let k = l.length; k < want; k++) if (!leave(h, bugs, () => ({ s: 'in', t: Math.floor(Math.random() * 200), x: h.x, y: h.y, z: 0, extra: false }))) break;   // sale una de las de adentro
+    for (let k = want; k < l.length; k++) if (l[k].s === 'in') enter(h, l[k]);
     if (h.angry > tick) {
       const guards = bugs.filter(b => b.hv === h && b.s === 'angry').length;
-      for (let k = guards; k < Math.min(10, 3 + Math.round(h.bees / 4)); k++) { const [ex, ey, ez] = entrance(grid, h); bugs.push({ k: 'bee', sex: 'F', hv: h, s: 'angry', extra: true, t: 0, x: ex, y: ey, z: ez, ph: Math.random() * 6 }); }
+      for (let k = guards; k < Math.min(10, 3 + Math.round(h.bees / 4)); k++) { const [ex, ey, ez] = entrance(grid, h); if (!leave(h, bugs, () => ({ s: 'angry', extra: true, t: 0, x: ex, y: ey, z: ez }))) break; }   // las guardianas, de las de adentro
     }
   }
 }
-// Moscas: sobre los cadáveres (muchas) y, con calor, alrededor del ganado y de los animales grandes.
-function keepFlies(w, grid, rng, bugs, tick, active) {
-  const flies = bugs.filter(b => b.k === 'fly' && !b.leave);
-  if (!active) { for (const b of flies) { b.leave = true; b.t = 0; } return; }
-  const want = new Map(), hot = (grid.season ?? 0) === 1 ? 2 : 1, day = Math.floor(tick / TICKS_PER_DAY);
-  let budget = Math.min(150, Math.round(grid.bugLife?.flies ?? 0));   // no más moscas que las que hay en la isla
-  for (const e of w.query('Carcass', 'Position')) { if (budget <= 0) break; const n = w.get(e, 'Carcass').meat > 10 ? 6 : 3; want.set(e, n); budget -= n; }
-  for (const e of w.query('Species', 'Position')) {
-    if (budget <= 0) break;
-    if (!GRAZERS.has(w.get(e, 'Species').id) || w.has(e, 'Carcass')) continue;
-    if (hash(e, day, 99) < 0.3 * hot) { want.set(e, hot); budget -= hot; }
-  }
-  const have = new Map();
-  for (const b of flies) {
-    const n = (have.get(b.anchor) ?? 0) + 1; have.set(b.anchor, n);
-    if (n > (want.get(b.anchor) ?? 0)) { b.leave = true; b.t = 0; b.vx = (rng() - 0.5) * 0.1; }
-  }
-  for (const [e, n] of want) {
-    const p = w.get(e, 'Position'), carcass = w.has(e, 'Carcass');
-    for (let k = have.get(e) ?? 0; k < n; k++) bugs.push({ k: 'fly', anchor: e, carcass, x: p.x + (rng() - 0.5) * 3, y: p.y - 1 - rng(), z: 1, t: 0, ph: rng() * 6 });
-  }
-}
-
 // Reacciones cada 10 ticks: los saltamontes escapan de quien se acerca y las gallinas los atrapan; las moscas pudren antes los cadáveres.
 function reactions(w, grid, rng, bugs, tick) {
   const near = new Map(), hour = hourOf(tick), night = hour < 6 || hour >= 20;
@@ -656,7 +608,7 @@ function reactions(w, grid, rng, bugs, tick) {
   }
   const flyCount = new Map();
   for (const b of bugs) {
-    if (b.k === 'fly' && b.carcass && !b.leave) flyCount.set(b.anchor, (flyCount.get(b.anchor) ?? 0) + 1);
+    if (b.k === 'fly' && b.home?.t === 'carcass' && !b.gone) flyCount.set(b.home.e, (flyCount.get(b.home.e) ?? 0) + 1);
     const fly = b.k === 'butterfly';
     if ((b.k !== 'hopper' && b.k !== 'cricket' && b.k !== 'caterpillar' && !(fly && b.s === 'sit')) || b.gone) continue;
     const bx = b.x | 0, by = b.y | 0;
@@ -690,7 +642,7 @@ function reactions(w, grid, rng, bugs, tick) {
     for (const e of near.get((b.y | 0) * grid.w + (b.x | 0)) ?? []) {
       if (w.get(e, 'Species').id !== 'chicken' || w.get(e, 'Brain')?.asleep || rng() > 0.3) continue;
       const p = w.get(e, 'Position');
-      if (Math.hypot(p.x - b.x, p.y - b.y) < 0.6) { die(b, 'gallina'); if (b.a) antEaten(b.a, 0.12); const n = w.get(e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.01); break; }
+      if (Math.hypot(p.x - b.x, p.y - b.y) < 0.6) { die(b, 'gallina'); const n = w.get(e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.01); break; }
     }
   }
 }
@@ -716,7 +668,7 @@ export function bugInfo(grid, best) {
   if (best.k === 'butterfly') return `<strong>${BUTTERFLIES[best.c].name}</strong>${DOING.butterfly[best.s]}${best.s === 'sit' && best.f >= 0 && grid.flower[best.f] ? ` en ${/^(dientes|girasoles|brezos)/.test(FLOWERS[grid.flower[best.f]].name) ? 'los' : 'las'} ${FLOWERS[grid.flower[best.f]].name}` : ''} · Toma néctar y de paso poliniza las flores. Vive pocos días; posada, la cazan las ranas, los patos, las gallinas y las golondrinas`;
   if (best.k === 'ant') return best.s === 'wing' ? `<strong>Reina alada</strong>Vuelo nupcial: sale del ${best.a.name} a fundar un hormiguero nuevo`
     : `<strong>Hormiga obrera</strong>Del ${best.a.name} · ${best.s === 'swarm' ? '¡defendiendo el hormiguero!' : best.carry ? `llevando ${FOOD_OF[best.a.target?.kind] ?? 'comida'} al hormiguero` : best.a.target ? `yendo a buscar ${FOOD_OF[best.a.target.kind]}` : 'explorando'}`;
-  if (best.k === 'fly') return `<strong>Mosca</strong>${best.carcass ? 'zumbando sobre un cadáver: pone huevos y lo pudre más rápido' : 'molestando al ganado'}`;
+  if (best.k === 'fly') return `<strong>Mosca</strong>${best.s === 'rest' ? 'posada, quieta' : best.home?.t === 'carcass' ? 'sobre un cadáver: come la carne y pone ahí sus huevos' : best.home?.t === 'herd' ? 'alrededor del ganado: le chupa el sudor y la sangre' : best.home?.t === 'shore' ? 'en la nubecita de la orilla: sus larvas crecen en el agua comiendo algas' : 'buscando dónde comer'} · Vive pocos días. La cazan las ranas, las golondrinas y los murciélagos`;
   if (best.k === 'caterpillar') return `<strong>Oruga de ${BUTTERFLIES[best.c ?? 0].name.toLowerCase()}</strong>comiendo hojas y pasto · En unos días se encierra en un capullo y sale mariposa. Las gallinas y los patos se las comen`;
   if (best.k === 'cricket') return `<strong>Grillo</strong>${(best.sing ?? 0) > (grid.tickNow ?? 0) - 200 && best.s === 'sit' ? 'cantando: frota las alas para llamar a las hembras' : best.s === 'hop' ? 'saltando' : 'escondido en el pasto'} · De noche canta y come; lo cazan las gallinas y las ranas`;
   return `<strong>Saltamontes${best.young ? ' (ninfa)' : ''}</strong>${DOING.hopper[best.s]} · si alguien se acerca, salta lejos; las gallinas y las ranas se los comen`;
@@ -784,7 +736,7 @@ export function placeAnthill(grid, x, y) {
 }
 export function anthillText(a) {
   const doing = a.target ? `llevando ${FOOD_OF[a.target.kind]} al nido` : 'adentro, sin salir';
-  return `<b>${a.name}</b> (unas ${(Math.round(a.ants) * 500).toLocaleString('es')} hormigas · ${doing} · comida guardada ${Math.floor(a.food)})`;
+  return `<b>${a.name}</b> (${Math.round(a.ants)} hormigas · ${doing} · comida guardada ${Math.floor(a.food)})`;
 }
 // Adónde va la fila: lo más rico que haya cerca.
 function antTarget(w, grid, rng, a) {
@@ -820,11 +772,11 @@ function targetAlive(w, grid, t) {
 }
 function antStep(w, grid, rng, b, tick) {
   const a = b.a;
-  if (a.dead) { b.gone = true; return; }
+  if (a.dead) { die(b, 'sin hormiguero'); return; }
   const [mx, my] = mound(a);
-  if (b.s === 'wing') { b.z += 0.03; b.x += b.vx; b.y -= 0.01; if (--b.t <= 0) b.gone = true; return; }
+  if (b.s === 'wing') { b.z += 0.03; b.x += b.vx; b.y -= 0.01; if (--b.t <= 0) die(b, 'vuelo nupcial'); return; }
   if (b.s === 'swarm') {                                                 // defensa: corren en todas direcciones alrededor del nido
-    if (a.alarm <= tick) { stash(a, b); return; }                       // vuelven a entrar
+    if (a.alarm <= tick) { enter(a, b); return; }                       // vuelven a entrar
     if (--b.t <= 0) { b.t = 3 + Math.floor(rng() * 6); b.tx = mx + (rng() - 0.5) * 1.6; b.ty = my + (rng() - 0.5) * 1.1; }
     fly(b, b.tx ?? mx, b.ty ?? my, 0, 0.04);
     return;
@@ -853,22 +805,23 @@ function keepAnts(w, grid, rng, bugs, tick, active) {
   const by = new Map();
   for (const b of bugs) if (b.k === 'ant' && b.s === 'walk' && !b.gone) { const l = by.get(b.a) ?? []; l.push(b); by.set(b.a, l); }
   for (const a of grid.anthills) {
-    if (a.dead) { flushPool(a, bugs); continue; }
+    if (a.dead) { disband(grid, a, a.flooded ? 'inundación' : 'sin hormiguero'); continue; }
+    bindAnthill(grid, a);
     const l = by.get(a) ?? [];
     if (!active) { a.target = null; continue; }                          // se meten (las que están afuera vuelven solas)
     if (!targetAlive(w, grid, a.target) || tick >= a.retarget) { a.target = antTarget(w, grid, rng, a); a.retarget = tick + 600 + Math.floor(rng() * 600); }
     const want = Math.max(4, Math.min(18, Math.round(a.ants / 2)));
-    for (let k = l.length; k < want; k++) unstash(a, bugs, () => ({ k: 'ant', sex: 'F', s: 'walk', a, p: rng(), dir: rng() < 0.5 ? 1 : -1, off: (rng() - 0.5) * 0.1, carry: false, x: a.x + 0.5, y: a.y + 0.5, z: 0 }));
-    for (let k = want; k < l.length; k++) stash(a, l[k]);
-    if (a.alarm > tick && !bugs.some(b => b.a === a && b.s === 'swarm')) for (let k = 0; k < 10; k++) { const [mx, my] = mound(a); bugs.push({ k: 'ant', sex: 'F', s: 'swarm', a, x: mx, y: my, z: 0, t: 0 }); }
+    for (let k = l.length; k < want; k++) if (!leave(a, bugs, () => ({ s: 'walk', p: rng(), dir: rng() < 0.5 ? 1 : -1, off: (rng() - 0.5) * 0.1, carry: false, x: a.x + 0.5, y: a.y + 0.5, z: 0 }))) break;
+    for (let k = want; k < l.length; k++) enter(a, l[k]);
+    if (a.alarm > tick && !bugs.some(b => b.a === a && b.s === 'swarm')) for (let k = 0; k < 10; k++) { const [mx, my] = mound(a); if (!leave(a, bugs, () => ({ s: 'swarm', x: mx, y: my, z: 0, t: 0 }))) break; }   // salen a defender las de adentro
   }
-  for (const b of bugs) if (b.k === 'ant' && b.s === 'walk' && !b.gone && !b.a.target && b.p <= 0) stash(b.a, b);   // las que llegaron al nido entran
+  for (const b of bugs) if (b.k === 'ant' && b.s === 'walk' && !b.gone && !b.a.target && b.p <= 0) enter(b.a, b);   // las que llegaron al nido entran
 }
 // Se comieron hormigas de este hormiguero (gallinas, el oso hormiguero): si no queda ninguna, el hormiguero se muere.
-export function antEaten(a, n) {
+export function antEaten(a, n, cause = 'oso hormiguero') {
   if (a.dead) return true;
-  a.ants -= n;
-  if (a.ants <= 0) { a.ants = 0; a.dead = true; a.eaten = true; return true; }
+  if (n >= 1 && a._m) { a._cause = cause; a.ants = a.ants - Math.round(n); a._cause = null; }   // las de adentro que alcanzó con la lengua
+  if (a.ants <= 0) { a.dead = true; a.eaten = true; return true; }
   return false;
 }
 // Una vez por día: comen de lo guardado, crecen, mueren de hambre, y en verano sale el vuelo nupcial.
@@ -877,6 +830,7 @@ function antDay(grid, rng, tick, season) {
   for (const a of grid.anthills) {
     const i = a.y * grid.w + a.x;
     if (!canAnthill(grid, i)) { a.dead = true; continue; }   // le construyeron, araron o inundaron encima
+    bindAnthill(grid, a); a._cause = season === 3 ? 'frío' : 'hambre';
     a.food -= a.ants * (season === 3 ? 0.004 : 0.012);
     if (a.food < 0) { a.food = 0; a.ants -= 3; } else if (season !== 3 && a.food >= 0.5 + a.ants * 0.05) a.ants = Math.min(ANTS_MAX, a.ants + 2);
     if (a.ants <= 0) { a.dead = true; continue; }
@@ -884,14 +838,14 @@ function antDay(grid, rng, tick, season) {
       for (let k = 0; k < 6; k++) {
         const ang = rng() * 6.283, r = 4 + rng() * 10, x = Math.round(a.x + Math.cos(ang) * r), y = Math.round(a.y + Math.sin(ang) * r);
         if (!grid.inside(x, y) || !canAnthill(grid, y * grid.w + x) || !clearing(grid, x, y) || grid.anthills.some(o => Math.hypot(o.x - x, o.y - y) < 5)) continue;
-        const n = newAnthill(grid, x, y, 6, 1); a.ants -= 6; a.food -= 2;
-        for (let q = 0; q < 8; q++) (grid.bugs ??= []).push({ k: 'ant', s: 'wing', a, x: a.x + 0.3 + rng() * 0.4, y: a.y + 0.5, z: 0.1, vx: (rng() - 0.5) * 0.04, t: 80 + Math.floor(rng() * 60) });
+        const n = newAnthill(grid, x, y, 0, 1); bindAnthill(grid, n); transfer(grid, a, n, 6); a.food -= 2;   // la reina nueva y sus primeras obreras (de las de acá)
+        for (let q = 0; q < 8; q++) if (!leave(a, grid.bugs ??= [], () => ({ s: 'wing', x: a.x + 0.3 + rng() * 0.4, y: a.y + 0.5, z: 0.1, vx: (rng() - 0.5) * 0.04, t: 80 + Math.floor(rng() * 60) }))) break;   // machos y reinas aladas del vuelo
         news = `Vuelo nupcial: una reina alada del ${a.name} fundó el ${n.name}`;
         break;
       }
     }
   }
-  for (const a of grid.anthills) if (a.dead) flushPool(a, grid.bugs ??= []);
+  for (const a of grid.anthills) if (a.dead) disband(grid, a, a.flooded ? 'inundación' : 'sin hormiguero');
   grid.anthills = grid.anthills.filter(a => !a.dead);
   return news;
 }

@@ -23,6 +23,18 @@ const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const TROOP_MAX = 14;
 const NAMES = ['del Río', 'del Barranco', 'de la Higuera', 'del Claro', 'de las Lianas', 'del Cerro', 'Grande', 'del Sauce', 'Vieja', 'del Arroyo'];
 const EAT_TREE = [0.75, 0.85, 0.65, 0.3];                                // en cada estación: cuánta fruta y brote hay en los árboles
+// Come frutos, hojas y brotes del árbol donde está: cada árbol tiene lo suyo por día (según la estación) y se gasta.
+// Si la tropa lo dejó pelado, ese día ya no da más.
+function browse(grid, o, tick, season) {
+  const day = Math.floor(tick / TICKS_PER_DAY), B = grid.browse?.day === day ? grid.browse : (grid.browse = { day, m: new Map() });
+  let t = -1;
+  for (let dy = -1; dy <= 1 && t < 0; dy++) for (let dx = -1; dx <= 1; dx++) { const x = Math.floor(o.x) + dx, y = Math.floor(o.y + 0.6) + dy, i = y * grid.w + x; if (grid.inside(x, y) && grid.tree[i]) { t = i; break; } }
+  if (t < 0) return false;
+  const used = B.m.get(t) ?? 0;
+  if (used >= EAT_TREE[season] * 0.6) return false;
+  B.m.set(t, used + 0.03);
+  return true;
+}
 const DANGER = new Set(['fox', 'wolf', 'snake', 'bear']);
 
 function move(c, tx, ty, v) {
@@ -246,7 +258,7 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
     return;
   }
   // en un árbol: come o descansa; después salta a otro árbol cerca de la tropa, o baja a un arbusto con bayas
-  if (o.s === 'eat' && tick % 20 === 0) fed(o, 0.03);
+  if (o.s === 'eat' && tick % 20 === 0) { if (browse(grid, o, tick, env.season)) fed(o, 0.03); else if (o.t > 1) o.t = 1; }   // si este árbol ya no tiene, se va a otro
   const dry = wantsDrink(o, env) && (o.dkNo ?? 0) < tick;
   if (dry && o.t > 40 && o.z > 0.3) o.t = 40;                            // con sed no se queda mucho arriba: enseguida vuelve a bajar a tomar
   if (--o.t > 0) return;

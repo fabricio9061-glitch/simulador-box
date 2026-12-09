@@ -279,7 +279,18 @@ function youngStep(grid, rng, o, m, L, tick) {
   const d = Math.hypot(tx - o.x, ty - o.y);
   o.s = m.s === 'bask' || m.s === 'nest' ? 'bask' : wetIn(grid, L, o.x, o.y) ? 'float' : 'walk';
   if (d > 0.2) move(o, tx, ty, d > 3 ? 0.04 : 0.012);
-  if (rng() < 0.002) fed(o, 0.2);                                       // bichitos, renacuajos, caracoles
+  if (tick % 30 === 0 && (o.vf ?? 1) < 0.9) {                           // caza de verdad lo que tiene al lado: renacuajos, alevines, ranitas, bichos
+    let best = null, bd = 1.3;
+    for (const c of grid.critters) {
+      if (c.gone || !((c.k === 'tadpole') || (c.k === 'pfish' && (c.sz ?? 1) < 0.45) || (c.k === 'frog' && c.young))) continue;
+      const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < bd) { bd = d; best = c; }
+    }
+    if (!best) for (const b of grid.bugs ?? []) { if (b.gone || (b.z ?? 0) > 0.6 || b.k === 'bee') continue; const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < bd) { bd = d; best = b; } }
+    if (best && rng() < 0.4) { die(best, 'yacaré'); fed(o, best.k === 'frog' ? 0.25 : best.k === 'pfish' ? 0.2 : best.k === 'tadpole' ? 0.12 : 0.06); }
+    else if (m.meal != null && m.s === 'eat') {                          // o come de la presa de la madre
+      const c = grid._w?.get(m.meal, 'Carcass'); if (c && c.meat > 0.3) { c.meat -= 0.3; fed(o, 0.08); }
+    }
+  }
 }
 
 // Una vez por día: nidos en verano, nacimientos, crecer.

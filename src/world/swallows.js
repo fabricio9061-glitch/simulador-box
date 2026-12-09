@@ -12,6 +12,10 @@ import { B } from './biomes.js';
 // El nido de barro necesita una pared: el alero de una casa o la cara de un peñasco (en un árbol no se sostiene).
 const rockNest = (x, y) => ({ x: x + 0.5, y: y + 0.7, z: ROCK_Z, on: 'rock' });
 const ROCK_Z = 0.9;
+const TREE_Z = 1.55;
+const treeNest = (x, y) => ({ x: x + 0.5, y: y + 0.55, z: TREE_Z, on: 'tree2', ti: y * 100000 + x });   // en la horqueta de un árbol grande
+// Nunca en el volcán (ni en su ladera: es ceniza caliente y se derrumba).
+const volcanic = (grid, x, y) => !!grid.cone?.[y * grid.w + x] || (grid.volcanoes ?? []).some(v => Math.hypot(v.x - x, v.y - y) < 9) || (grid.lava?.[y * grid.w + x] ?? 0) > 0.02;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function fly3(c, tx, ty, tz, v) {
@@ -40,6 +44,8 @@ function nestSpot(grid, w, rng) {
   if (ok.length) return ok[Math.floor(rng() * ok.length)];
   for (let k = 0; k < 300; k++) {                                       // sin casas: una roca de la sierra o un árbol grande
     const x = Math.floor(rng() * grid.w), y = Math.floor(rng() * grid.h), i = y * grid.w + x, bio = grid.map.bio[i];
+    if (volcanic(grid, x, y)) continue;
+    if (grid.tree[i] && rng() < 0.5 && free(x + 0.5, y + 0.55)) return treeNest(x, y);
     if ((bio === B.mountain || bio === B.hills) && !grid.tree[i]) {
       const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => grid.inside(x + dx, y + dy) && grid.map.bio[(y + dy) * grid.w + x + dx] <= B.forest && grid.map.bio[(y + dy) * grid.w + x + dx] >= B.savanna);
       if ((near || k > 200) && free(x + 0.5, y + 0.7)) return rockNest(x, y);
@@ -50,7 +56,8 @@ function nestSpot(grid, w, rng) {
 // ¿El nido sigue en pie? (la casa no se quemó ni se derribó, el árbol no se taló)
 function nestStands(grid, w, n) {
   if (n.on === 'tree') return false;                                     // los de antes, en árboles, se caen y se rehacen
-  if (n.on === 'rock') return true;
+  if (n.on === 'tree2') { const x = Math.floor(n.x), y = Math.floor(n.y); return !!grid.tree[y * grid.w + x] && !grid.fire?.[y * grid.w + x]; }   // mientras el árbol esté en pie
+  if (n.on === 'rock') return !volcanic(grid, Math.floor(n.x), Math.floor(n.y));
   if (!w) return true;
   for (const e of w.query('Position', 'Structure')) {
     if (w.get(e, 'Structure').kind !== 'hut') continue;
@@ -64,7 +71,7 @@ const newBird = (grid, rng, nest, sex, extra = {}) => {
   return { k: 'swallow', nest, sex, born: (grid.tickNow ?? 0) - Math.floor(rng() * 3 * 86400), x: n.x + (rng() - 0.5) * 30, y: grid.h + 3, z: 3, s: 'come', t: 0, face: 1, ph: rng() * 6, tx: n.x, ty: n.y, tz: 1.2, ...extra };
 };
 // Una pareja que llega a la isla: busca un nido libre (el de otros años) o hace uno nuevo.
-function settlePair(grid, w, rng, list, at = null, here = null) {
+export function settlePair(grid, w, rng, list, at = null, here = null, pair = null) {
   const nests = swNests(grid), used = new Set(list.filter(c => c.k === 'swallow' && !c.gone && !c.young).map(c => c.nest));
   let k = nests.findIndex((n, j) => !n.gone && !used.has(j) && (!at || Math.hypot(n.x - at.x, n.y - at.y) < 12));
   if (k < 0) {
@@ -77,13 +84,22 @@ function settlePair(grid, w, rng, list, at = null, here = null) {
     for (const sex of ['M', 'F']) list.push(newBird(grid, rng, k, sex, { x: here[0] + (rng() - 0.5), y: here[1] + (rng() - 0.5), z: 1.2, s: 'home', tx: n.x, ty: n.y, tz: n.z }));
     return true;
   }
+  if (pair) {                                                          // vuelven del sur las mismas golondrinas (si falta una, llega otra de afuera)
+    const n = nests[k];
+    for (const [i, sex] of ['M', 'F'].entries()) {
+      const b = pair.find(o => o.sex === sex);
+      if (b) Object.assign(b, { away: false, nest: k, x: n.x + (rng() - 0.5) * 30, y: grid.h + 3 + i * 0.6, z: 3, s: 'come', t: 0, tx: n.x, ty: n.y, tz: 1.2 });
+      else list.push(newBird(grid, rng, k, sex, { y: grid.h + 3 + i * 0.6 }));
+    }
+    return true;
+  }
   list.push(newBird(grid, rng, k, 'M'), newBird(grid, rng, k, 'F', { y: grid.h + 3.6 }));
   return true;
 }
 
 // Cada 50 ticks: llegan en primavera, duermen en el nido, crían a principio del verano y se van en otoño.
 export function keepSwallows(grid, w, rng, list, env, cs) {
-  const { season, sd, hour, tick } = env, birds = list.filter(c => c.k === 'swallow' && !c.gone);
+  const { season, sd, hour, tick } = env, birds = list.filter(c => c.k === 'swallow' && !c.gone && !c.away);
   const nests = swNests(grid);
   for (const n of nests) if (n.on === 'rock' && n.z !== ROCK_Z) n.z = ROCK_Z;   // nidos de antes: a la altura del saliente del peñasco
   for (let j = 0; j < nests.length; j++) if (!nests[j].gone && !nestStands(grid, w, nests[j])) nests[j].gone = true;   // se cayó con la casa o el árbol
@@ -101,13 +117,20 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
     return news;
   }
   // primavera: llegan del sur las que aguantaron el viaje, de a parejas
-  if ((season === 0 && sd >= 1 || season === 1) && cs.swSouth > 0 && hour >= 9 && hour < 16) {
-    const n = cs.swSouth;
+  const away = list.filter(c => c.k === 'swallow' && c.away && !c.gone);
+  if ((season === 0 && sd >= 1 || season === 1) && (cs.swSouth > 0 || away.length) && hour >= 9 && hour < 16) {
+    const n = cs.swSouth ?? 0;
     cs.swSouth = 0;
     let back = 0;
     for (let k = 0; k < n; k++) if (rng() < 0.85) back++;
     let pairs = 0;
-    for (let k = 0; k + 1 < back; k += 2) if (settlePair(grid, w, rng, list)) pairs++;
+    for (let k = 0; k + 1 < back; k += 2) if (settlePair(grid, w, rng, list)) pairs++;   // (las que llegan por primera vez)
+    const alive = away.filter(b => { if (rng() < 0.85) return true; die(b, 'viaje al sur'); return false; });   // las que aguantaron el viaje
+    const ms = alive.filter(b => b.sex === 'M'), fs = alive.filter(b => b.sex !== 'M');
+    while (ms.length || fs.length) {                                    // de a parejas (las de antes, si pueden)
+      const pair = [ms.shift(), fs.shift()].filter(Boolean);
+      if (settlePair(grid, w, rng, list, null, null, pair)) pairs++; else { for (const b of pair) b.away = true; break; }
+    }
     if (pairs) news = `Volvieron ${pairs * 2} golondrinas del sur: arreglan sus nidos de barro bajo los aleros`;
   }
   const day = hour >= 6.5 && hour < 19 && !env.wet;
@@ -137,7 +160,7 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
 export function swallowStep(grid, rng, o, env, cs) {
   const n = nestOf(grid, o);
   if (o.s === 'leave') {
-    if (fly3(o, o.tx, o.ty, 4, 0.2) || o.y > grid.h + 6) { o.gone = true; cs.swSouth = (cs.swSouth ?? 0) + 1; }
+    if (fly3(o, o.tx, o.ty, 4, 0.2) || o.y > grid.h + 6) { o.away = true; o.s = 'south'; o.x = -60; o.y = -60; o.z = 0; o.prey = null; o.inNest = false; }   // la misma golondrina pasa el invierno en el sur
     return;
   }
   if (!n) { o.gone = true; return; }
@@ -171,6 +194,11 @@ export function swallowStep(grid, rng, o, env, cs) {
       const d = Math.hypot(b.x - o.x, b.y - o.y);
       if (d < bd && rng() < 0.6) { bd = d; o.prey = b; }
     }
+    if (!o.prey && want === 'Hunt' && (o.vf ?? 1) < 0.65) {             // acá no hay: se va a cazar sobre el agua o el ganado, donde zumban las moscas
+      let fd = 35, fx = null, fy = null;
+      for (const b of grid.bugs ?? []) if (!b.gone && b.k === 'fly' && b.s !== 'rest') { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < fd) { fd = d; fx = b.x; fy = b.y; } }
+      if (fx != null) { o.tx = fx; o.ty = fy; o.tz = 0.8; o.t = 60; }
+    }
   }
 }
 // Herramienta: soltar una pareja que hace su nido cerca de donde se tocó.
@@ -180,12 +208,12 @@ export function releaseSwallows(grid, w, rng, list, x, y) {
   let best = null, bd = 7;                                              // sin casas cerca: la roca más cercana, o un peñasco donde se tocó
   for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
     const tx = x + dx, ty = y + dy, d = Math.hypot(dx, dy), i = ty * grid.w + tx;
-    if (d < bd && grid.inside(tx, ty) && !grid.tree[i] && (grid.map.bio[i] === B.mountain || grid.map.bio[i] === B.hills)) { bd = d; best = rockNest(tx, ty); }
+    if (d < bd && grid.inside(tx, ty) && !volcanic(grid, tx, ty) && (grid.tree[i] || grid.map.bio[i] === B.mountain || grid.map.bio[i] === B.hills)) { bd = d; best = grid.tree[i] ? treeNest(tx, ty) : rockNest(tx, ty); }
   }
   return settlePair(grid, w, rng, list, best ?? rockNest(x, y), [x + 0.5, y + 0.5]);
 }
 export function swallowText(grid, b) {
-  const n = nestOf(grid, b), where = n?.on === 'eave' ? 'bajo el alero de una casa' : 'bajo el saliente de un peñasco';
+  const n = nestOf(grid, b), where = n?.on === 'eave' ? 'bajo el alero de una casa' : n?.on === 'tree2' ? 'en la horqueta de un árbol' : 'bajo el saliente de un peñasco';
   const doing = b.young && b.inNest ? `pichón en el nido ${where}: pide comida con el pico abierto` : b.s === 'roost' ? `durmiendo en su nido de barro ${where}` : b.s === 'home' ? 'volviendo al nido' : b.s === 'leave' ? 'migrando al sur' : b.s === 'come' ? 'llegando del sur' : b.ate ? `cazando al vuelo: atrapó ${b.ate} bichos` : 'volando bajo y rápido';
   return `<strong>${b.young ? 'Golondrina joven' : 'Golondrina'}</strong>${doing} · Caza mariposas, moscas y saltamontes en el aire; hace su nido de barro ${where}, cría en verano y en otoño migra al sur`;
 }
