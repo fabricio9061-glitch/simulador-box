@@ -39,6 +39,8 @@ import { learnHunt, huntSkill, fearOf } from '../ai/learning.js';
 import { bond } from '../ai/relations.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
+import { taste, ate, mealFrac, idOf } from '../ai/diet.js';
+import { armedOf, strikeBack } from './armed.js';
 const DRINK_NAME = { monkey: 'Mono', jaguar: 'Yaguareté', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
@@ -154,6 +156,7 @@ function say(grid, key, tick, wait, x, y, text, color) {           // textos que
 export function critterSystem(w, grid, rng, tick) {
   if (!grid.lakes) return null;
   bindCritters(grid, w);                                                 // las criaturas viven en el mundo, como los animales grandes
+  if (grid._w !== w) Object.defineProperty(grid, '_w', { value: w, writable: true, configurable: true, enumerable: false });
   const list = grid.critters;
   const cs = grid.critterState ??= newCritterState();
   const season = grid.season ?? 0, hour = hourOf(tick), day = Math.floor(tick / TICKS_PER_DAY), sd = day % SEASON_DAYS;
@@ -397,15 +400,38 @@ function hatchDucks(grid, rng, m, L, tick) {
   if (p) { m.s = 'go'; m.tx = p[0]; m.ty = p[1]; m.v = 0.01; m.then = 'idle'; } else { m.s = 'idle'; m.t = 30; }
 }
 // Patito: va en fila detrás de su madre (o del hermano de adelante) y hace lo mismo que ella.
+// El patito tiene su propia cabeza: va detrás de la madre (o del hermano de adelante), pero el curioso se aparta a
+// picotear algo, el valiente se aleja un poco más, y cuando se ve lejos o se asusta vuelve apurado piando. Aprende
+// mirando: hace lo que hace la madre (si ella come, él prueba lo mismo; si duerme, se echa) pero a su ritmo.
 function duckling(grid, d) {
   const lead = d.lead && !d.lead.gone ? d.lead : d.mom && !d.mom.gone ? d.mom : null;
   if (!lead) { d.s = 'idle'; return; }
   if (lead.flock) return;
+  const mom = d.mom && !d.mom.gone ? d.mom : lead, mi = d.mi ?? [], bold = mi[0] ?? 0.5, curious = mi[1] ?? 0.5, nervous = mi[2] ?? 0.5;
+  const far = Math.hypot(mom.x - d.x, mom.y - d.y), tick = grid.tickNow ?? 0, scared = (d.look?.until ?? 0) > tick + 30 || (mom.look?.until ?? 0) > tick + 30 || mom.s === 'flee' || mom.s === 'fly';   // algo lo asustó (o a la madre)
+  if (d.own) {                                                          // anda por su cuenta: picotea, mira, y vuelve
+    const lim = 0.9 + bold * 1.4 - nervous * 0.5;
+    if (scared || far > lim || --d.own.t <= 0) {                        // se vio lejos (o se asustó): vuelve apurado
+      if (far > lim || scared) { d.peep = tick; if (far > lim * 1.3) floatText(d.x, d.y - 0.4, '¡pío pío!', '#fff3b0'); }
+      d.own = null;
+    } else {
+      if (move(d, d.own.x, d.own.y, 0.02)) { d.s = 'dabble'; if (tick % 30 === 0 && Math.random() < 0.5) { fed(d, 0.03); if (typeof mom.caught === 'string') ate(d, { pfish: 'mojarra', roe: 'mojarra', larva: 'algas', sea: 'algas' }[mom.caught] ?? mom.caught, true, 0.1); } }
+      else d.s = 'swim';
+      return;
+    }
+  }
+  if (!scared && far < 0.8 && Math.random() < 0.002 + curious * 0.004) {   // algo le llama la atención: se aparta a mirar
+    const a = Math.random() * 6.28, r = 0.4 + Math.random() * (0.4 + bold);
+    const x = d.x + Math.cos(a) * r, y = d.y + Math.sin(a) * r;
+    if (duckWater(grid, x, y)) { d.own = { x, y, t: 60 + Math.floor(Math.random() * (80 + curious * 160)) }; return; }
+  }
   const gap = lead.young ? 0.38 : 0.5, hx = lead.hx ?? 1, hy = lead.hy ?? 0;
   const tx = lead.x - hx * gap, ty = lead.y - hy * gap, dist = Math.hypot(tx - d.x, ty - d.y);
-  if (dist > 0.04) move(d, tx, ty, Math.min(0.045, 0.012 + dist * 0.25));
+  const hurry = scared || (d.peep ?? -1e9) > tick - 80 ? 1.6 : 1;
+  if (dist > 0.04) move(d, tx, ty, Math.min(0.045 * hurry, (0.012 + dist * 0.25) * (0.8 + bold * 0.4)));
   const ls = lead.s;
   d.s = dist < 0.35 && (ls === 'rest' || ls === 'sleep' || ls === 'idle') ? ls : dist < 0.35 && ls === 'dabble' ? 'dabble' : 'swim';
+  if (d.s === 'dabble' && tick % 40 === 0) { fed(d, 0.02); if (typeof mom.caught === 'string') ate(d, { pfish: 'mojarra', roe: 'mojarra', larva: 'algas', sea: 'algas' }[mom.caught] ?? mom.caught, true, 0.1); }   // come lo mismo que la madre: así aprende
 }
 
 // Bandada en V: el primero marca el rumbo y los demás van detrás, en dos alas.
@@ -1130,8 +1156,8 @@ export function critterInfo(grid, best) {
   if (best.k === 'duck') {
     const name = best.young ? 'Patito' : best.sex === 'F' ? 'Pata' : 'Pato';
     const doing = best.flock ? (best.flock.mode === 'out' ? 'migrando al sur en bandada' : `llegando en bandada al ${lake}`)
-      : best.s === 'go' ? (best.then === 'brood' ? 'volviendo al nido a empollar' : best.then === 'rest' ? 'yendo a dormir a la orilla' : best.then === 'forage' ? 'saliendo a comer a la orilla' : 'volviendo al agua') : best.young ? `nadando en fila detrás de su madre` : DUCK_DOING[best.s] ?? 'nadando';
-    const tip = best.young ? 'Va siempre detrás de su madre; en otoño ya vuela con los grandes' : 'Come renacuajos, pececitos, huevos de peces, caracoles, lombrices, insectos y ranitas. En primavera la pata hace el nido en tierra, cerca del agua, y empolla sus huevos. Se asusta si alguien se acerca; en otoño migra al sur';
+      : best.s === 'go' ? (best.then === 'brood' ? 'volviendo al nido a empollar' : best.then === 'rest' ? 'yendo a dormir a la orilla' : best.then === 'forage' ? 'saliendo a comer a la orilla' : 'volviendo al agua') : best.young ? (best.own ? 'se apartó a picotear algo por su cuenta' : best.peep > (grid.tickNow ?? 0) - 80 ? '¡vuelve apurado con su madre, piando!' : 'nadando cerca de su madre') : DUCK_DOING[best.s] ?? 'nadando';
+    const tip = best.young ? 'Sigue a su madre y aprende mirándola qué comer, pero tiene su carácter: el curioso se aparta a picotear, el valiente se aleja más y, cuando se ve lejos o se asusta, vuelve piando. En otoño ya vuela con los grandes' : 'Come renacuajos, pececitos, huevos de peces, caracoles, lombrices, insectos y ranitas. En primavera la pata hace el nido en tierra, cerca del agua, y empolla sus huevos. Se asusta si alguien se acerca; en otoño migra al sur';
     return `<strong>${name}${best.young ? '' : L?.sea ? ' de mar' : ' silvestre'}</strong>${best.flock ? doing : `${L?.sea ? 'En la costa' : `En el ${lake}`} · ${doing}`} · ${tip}`;
   }
   if (best.k === 'frog') {
@@ -1164,7 +1190,7 @@ export function critterInfo(grid, best) {
   if (best.k === 'caiman') return caimanInfo(grid, best);
   if (best.k === 'vulture') return `<strong>${best.young ? 'Pichón de buitre' : 'Buitre'}</strong>${best.young && best.nest ? 'en el nido del risco, esperando que los padres traigan comida' : VULTURE_DOING[best.s] ?? 'planeando'} · Come carroña: limpia los cadáveres antes de que se pudran y se llenen de moscas. Vive en colonia en los riscos`;
   if (best.k === 'shark' && best.s === 'beached') return `<strong>Tiburón ${best.fresh ? 'en agua dulce' : 'varado'}</strong>${best.fresh ? '¡se está ahogando: necesita agua salada, busca el mar!' : '¡coletea en la tierra buscando el mar!'} · Es el mismo tiburón de siempre, fuera de su agua: las branquias solo sacan el aire del agua salada. Si llega al mar sigue su vida; si no, se muere en poco tiempo`;
-  if (best.k === 'shark') return `<strong>Tiburón</strong>${best.s === 'hunt' ? '¡persiguiendo un pato!' : 'nadando cerca de la costa'} · Come peces y algún pato del mar cuando hay muchos; así no se llena la costa de patos`;
+  if (best.k === 'shark') return `<strong>Tiburón</strong>${best.s === 'hunt' ? `¡persiguiendo ${SHARK_ATE[best.prey?.id] ?? 'algo que entró al agua'}!` : best._fish ? '¡persiguiendo un pez!' : 'nadando cerca de la costa'} · Come peces, patos, tortugas y todo lo que entra al mar: un animal que nada, o una persona. Al que está armado le tiene más respeto`;
   if (best.k === 'fish') return best.sea ? `<strong>Pez de mar</strong>Saltó cerca de la costa · Los cardúmenes andan por las aguas bajas; a la mañana temprano y al atardecer saltan más`
     : `<strong>Pez</strong>Saltó en el ${lake} · A la mañana temprano y al atardecer saltan más. Los pescadores y las garzas viven de ellos`;
   return null;
@@ -1498,7 +1524,8 @@ function eaglePrey(grid, env, e) {
   let best = null, bd = hungry ? 32 : 22;
   for (const p of out) {
     if (many[p.id] < (hungry ? Math.ceil(MIN[p.id] / 2) : MIN[p.id])) continue;   // con hambre no es tan exigente
-    const d = Math.hypot(p.x - e.x, p.y - e.y) * (1.3 - huntSkill(e, p.id));   // prefiere lo que mejor le sale cazar
+    const tid = p.id === 'hatchling' ? 'turtle' : p.id, like = taste(e, tid); if (like <= 0) continue;
+    const d = Math.hypot(p.x - e.x, p.y - e.y) * (1.3 - huntSkill(e, p.id)) / like;   // lo que mejor le sale cazar y lo que más le gusta
     if (d < bd) { bd = d; best = p; }
   }
   if (!best && hungry && w) for (const q of w.query('Carcass', 'Position')) {   // con hambre baja a la carroña (en invierno es lo que más come)
@@ -1511,10 +1538,9 @@ function eaglePrey(grid, env, e) {
     let f = null, fd = 6;                                               // un pez de verdad, que nade en el agua baja (de lo hondo no lo ve)
     if (L) for (const c of grid.critters) if (c.k === 'pfish' && !c.gone && c.L === L.id && (c.sz ?? 1) >= 0.4 && !c.hide && grid.lakeRank[Math.floor(c.y) * grid.w + Math.floor(c.x)] <= 2) { const d = Math.hypot(c.x - wt[0], c.y - wt[1]); if (d < fd) { fd = d; f = c; } }
     if (f) best = { c: f, id: 'fish', x: f.x, y: f.y };
-    else if ((grid.critterState?.seaFish ?? 0) > 0.15) {                // si no, al mar, cerca de la costa
-      const c = coastOf(grid, grid.lakes.find(l => l.sea) ?? {}).tiles ?? [];
-      let bd2 = 30 * 30;
-      for (let n = 0; n < 40 && c.length; n++) { const i = c[Math.floor(hash(n, env.tick, 91) * c.length)], x = i % grid.w, y = (i / grid.w) | 0, d = (x - e.x) ** 2 + (y - e.y) ** 2; if (d < bd2) { bd2 = d; best = { id: 'fish', x: x + 0.5, y: y + 0.5, sea: true }; } }
+    else {                                                              // si no, un pez de verdad del mar, cerca de la costa
+      const sea = grid.lakes.find(l => l.sea); let bd2 = 30;
+      if (sea) for (const c of grid.critters) if (c.k === 'pfish' && !c.gone && c.L === sea.id && !c.hide) { const d = Math.hypot(c.x - e.x, c.y - e.y); if (d < bd2) { bd2 = d; best = { c, id: 'fish', x: c.x, y: c.y }; } }
     }
   }
   return best;
@@ -1550,7 +1576,10 @@ function eagleStep(grid, rng, o, tick, env) {
       if (!fly3(o, o.tx, o.ty, 0.1, 0.2)) return;
       const odds = p?.id === 'carrion' ? 1 : p?.id === 'duck' ? 0.4 : p?.id === 'mouse' ? 0.5 : p?.id === 'fish' ? 0.45 : p?.id === 'monkey' ? 0.2 : p?.id === 'frog' ? 0.3 : p?.id === 'hatchling' ? 0.7 : 0.35;   // los monos se avisan y escapan
       if (p && rng() < odds) {
-        o.fed++; o.ate = p.id; o.s = 'eat'; o.t = 80 + Math.floor(rng() * 60); fed(o, 0.6); feedYoung(grid, o, 0.5);
+        const tid = p.id === 'fish' ? (p.c ? idOf(p.c) : 'mojarra') : p.id === 'hatchling' ? 'turtle' : p.id === 'carrion' ? null : p.id;
+        const mf = tid ? Math.max(0.15, mealFrac('eagle', tid, p.id === 'hatchling' ? 0.01 : p.c?.sz ?? 1)) : 0.6;   // un ratón no la llena como un conejo
+        if (tid) ate(o, tid, true, mf);
+        o.fed++; o.ate = p.id; o.s = 'eat'; o.t = 80 + Math.floor(rng() * 60); fed(o, mf); feedYoung(grid, o, Math.min(0.5, mf));
         if (p.c) { die(p.c, 'águila'); burst(o.x, o.y, p.id === 'fish' ? 'splash' : 'feather'); }
         else if (p.id === 'fish') {                                    // un pez menos en el lago (o en el mar)
           burst(o.x, o.y, 'splash');
@@ -1622,33 +1651,78 @@ function sharkStep(grid, rng, o, tick, cs) {
     if (k < 0 || !grid.lakeWet[i] || !grid.lakes[k].sea) { o.s = 'beached'; o.out = 0; o.prey = null; floatText(o.x, o.y - 0.8, '¡Quedó varado!', '#d8e0ea'); return; } }
   const L = grid.lakes?.[o.L];
   if (!L?.sea) { o.gone = true; return; }
+  const w = grid._w;                                                    // (el mundo, para los que entran al mar: personas y animales grandes)
   if (o.s === 'hunt') {
-    const d = o.prey;
-    if (!d || d.gone || d.flock || d.z > 0.3 || !duckWater(grid, d.x, d.y)) { o.prey = null; o.s = 'swim'; return; }
-    if (!move(o, d.x, d.y, 0.06)) { if (--o.t <= 0) { o.prey = null; o.s = 'swim'; } return; }
+    const P = o.prey, c = P?.c, e = P?.e;
+    const pos = c ? (!c.gone && !c.flock && (c.z ?? 0) <= 0.3 && seaWet(grid, c.x, c.y) ? [c.x, c.y] : null)
+      : (w?.has(e, 'Health') && !w.has(e, 'Carcass') ? (q => seaWet(grid, q.x, q.y) ? [q.x, q.y] : null)(w.get(e, 'Position')) : null);
+    if (!pos) { o.prey = null; o.s = 'swim'; return; }
+    if (!move(o, pos[0], pos[1], 0.06)) { if (--o.t <= 0) { o.prey = null; o.s = 'swim'; } return; }
     addRing(grid, o.x, o.y, true); burst(o.x, o.y, 'splash');
-    if (rng() < 0.4) { die(d, 'tiburón'); o.fedAt = tick; fed(o, 0.8); say(grid, 'shark', tick, 1200, o.x, o.y - 0.8, '¡Un tiburón se comió un pato!', '#cfe8ff'); }
-    else escaped(grid, rng, d, o, tick);                                // el pato se escapó volando
+    const arm = e != null ? armedOf(w, e) : 0;
+    if (rng() < (SHARK_ODDS[P.id] ?? 0.5) / (1 + arm * 2)) {
+      const mf = Math.max(0.05, mealFrac('shark', P.id, c?.sz ?? 1));
+      if (c) die(c, 'tiburón'); else { const h = w.get(e, 'Health'); h.hp = 0; h.cause = 'tiburón'; }
+      o.fedAt = tick; fed(o, mf); ate(o, P.id, true, mf); o.ate = P.id;
+      say(grid, 'shark', tick, 1200, o.x, o.y - 0.8, `¡Un tiburón se comió ${SHARK_ATE[P.id] ?? 'algo que entró al agua'}!`, '#cfe8ff');
+    } else {
+      ate(o, P.id, false);
+      if (c?.k === 'duck') escaped(grid, rng, c, o, tick);              // el pato se escapó volando
+      else if (arm > 0) { o.vh = Math.max(0.05, (o.vh ?? 1) - strikeBack(arm)); floatText(o.x, o.y - 1, '¡Le pegaron en la nariz!', '#ffd890'); }
+    }
     o.prey = null; o.s = 'swim'; o.t = 120;
     return;
   }
-  if (move(o, o.tx, o.ty, 0.025) || --o.t <= 0 || !duckWater(grid, o.x + o.hx * 0.6, o.y + o.hy * 0.6)) {
-    const p = waterNear(grid, L, o.x, o.y, 8, rng);
-    if (p && swimClear(grid, o.x, o.y, p[0], p[1])) { o.tx = p[0]; o.ty = p[1]; }
-    o.t = 150 + Math.floor(rng() * 200);
-    if (rng() < 0.1 * (cs?.seaFish ?? 0.85)) {                         // un pez de verdad, de los que nadan cerca (o del mar abierto)
-      const p = (grid.critters ?? []).find(c => c.k === 'pfish' && !c.gone && c.L === o.L && Math.hypot(c.x - o.x, c.y - o.y) < 5);
-      if (p) { die(p, 'tiburón'); burst(p.x, p.y, 'splash'); }
-      fed(o, 0.15); if (cs) cs.seaFish = Math.max(0, cs.seaFish - 0.003);
+  if (o._fish) {                                                         // persiguiendo un pez: lo alcanza o se le escapa
+    const f = o._fish;
+    if (f.gone || f.L !== o.L) o._fish = null;
+    else { o.tx = f.x; o.ty = f.y;
+      if (Math.hypot(f.x - o.x, f.y - o.y) < 0.9) {
+        o._fish = null;
+        if (rng() < ((o.vf ?? 1) < 0.4 ? 0.75 : 0.55)) {                // de un mordiscón (con hambre se juega todo) al cardumen se traga varios
+          let n = 0;
+          for (const g of [f, ...grid.critters.filter(g => g !== f && g.k === 'pfish' && !g.gone && g.L === o.L && Math.hypot(g.x - f.x, g.y - f.y) < 1.6)]) {
+            if (n >= 3) break; n++;
+            const mf = Math.min(1, Math.max(0.12, mealFrac('shark', idOf(g), g.sz ?? 1)) * (o.young ? 3 : 1)); die(g, 'tiburón'); fed(o, mf); ate(o, idOf(g), true, mf);
+          }
+          burst(f.x, f.y, 'splash'); o.fedAt = tick;
+        }
+        else { ate(o, idOf(f), false); f.s = 'flee'; }
+      }
     }
   }
-  if (tick - o.fedAt < TICKS_PER_DAY * 0.8) return;                    // con un pato por día le basta
-  let n = 0, best = null, bd = 9;
-  for (const c of grid.critters) {
-    if (c.k !== 'duck' || c.gone || c.flock || c.z > 0.3 || c.L !== o.L) continue;
-    n++;
-    const d = Math.hypot(c.x - o.x, c.y - o.y);
-    if (d < bd && swimClear(grid, o.x, o.y, c.x, c.y)) { bd = d; best = c; }
+  if (move(o, o.tx, o.ty, o._fish ? 0.05 : 0.025) || --o.t <= 0 || !duckWater(grid, o.x + o.hx * 0.6, o.y + o.hy * 0.6)) {
+    if (o._fish && o.t > 0 && duckWater(grid, o.x + o.hx * 0.6, o.y + o.hy * 0.6)) { /* sigue al pez */ } else {
+    const p = waterNear(grid, L, o.x, o.y, (o.vf ?? 1) < 0.5 ? 22 : 8, rng);   // con hambre se va lejos a buscar otro lugar
+    if (p && swimClear(grid, o.x, o.y, p[0], p[1])) { o.tx = p[0]; o.ty = p[1]; }
+    o._fish = null; o.t = 150 + Math.floor(rng() * 200);
+    if ((o.vf ?? 1) < (o.young ? 0.92 : 0.85)) {                       // con hambre (la cría come seguido), va por los peces de verdad: los busca y se lanza
+      let f = null, fd = (o.vf ?? 1) < 0.5 ? 1e9 : 16;   // muerto de hambre sigue el rastro del cardumen por todo el mar
+      for (const c of grid.critters) if (c.k === 'pfish' && !c.gone && c.L === o.L) { const d = Math.hypot(c.x - o.x, c.y - o.y) / Math.max(0.05, taste(o, idOf(c))); if (d < fd) { fd = d; f = c; } }
+      if (f && swimClear(grid, o.x, o.y, f.x, f.y)) { o.tx = f.x; o.ty = f.y; o._fish = f; o.t = 260; }
+      else if (f) for (let k = 0; k < 6; k++) {                          // hay tierra en el medio: rodea, nadando hacia donde están los peces
+        const q = waterNear(grid, L, o.x + (f.x - o.x) * 0.4, o.y + (f.y - o.y) * 0.4, 6, rng);
+        if (q && swimClear(grid, o.x, o.y, q[0], q[1])) { o.tx = q[0]; o.ty = q[1]; break; }
+      }
+    }
+    }
   }
-  if (best && n >= 4 && rng() < 0.02) { o.s = 'hunt'; o.prey = best; o.t = 200; }
+  if (tick - o.fedAt < TICKS_PER_DAY * 0.8 && (o.vf ?? 1) > 0.5) return;   // lleno: no caza
+  // Todo lo que entra al mar: patos, tortugas, y cualquiera que nade (una persona, un ciervo, un mono que cayó al agua).
+  let ducks = 0, best = null, bd = 9;
+  const pick = (P, x, y) => { const like = taste(o, P.id); if (like <= 0) return; const d = Math.hypot(x - o.x, y - o.y) / like; if (d < bd && swimClear(grid, o.x, o.y, x, y)) { bd = d; best = P; } };
+  for (const c of grid.critters) {
+    if (c.gone || c === o || (c.z ?? 0) > 0.3) continue;
+    if (c.k === 'duck' && !c.flock && c.L === o.L) { ducks++; if (ducks >= 4 || (o.vf ?? 1) < 0.3) pick({ c, id: 'duck' }, c.x, c.y); }
+    else if (c.k === 'turtle' && !c.young && seaWet(grid, c.x, c.y)) pick({ c, id: 'turtle' }, c.x, c.y);
+    else if (c.swim && seaWet(grid, c.x, c.y)) pick({ c, id: c.k }, c.x, c.y);
+  }
+  if (w) for (const e of w.query('Position', 'Health', 'Species')) {
+    const q = w.get(e, 'Position'); if (Math.abs(q.x - o.x) > 9 || Math.abs(q.y - o.y) > 9 || w.has(e, 'Carcass') || !seaWet(grid, q.x, q.y)) continue;
+    pick({ e, id: w.get(e, 'Species').id }, q.x, q.y);
+  }
+  if (best && rng() < ((o.vf ?? 1) < 0.4 ? 0.08 : 0.02)) { o.s = 'hunt'; o.prey = best; o.t = 200; }
 }
+const SHARK_ODDS = { duck: 0.4, turtle: 0.3, human: 0.5, deer: 0.6, cow: 0.6, monkey: 0.6, jaguar: 0.4 };
+const SHARK_ATE = { duck: 'un pato', turtle: 'una tortuga', human: 'a una persona que nadaba', deer: 'un ciervo que nadaba', cow: 'una vaca', sheep: 'una oveja', monkey: 'un mono', jaguar: 'un yaguareté que nadaba', anteater: 'un oso hormiguero' };
+function seaWet(grid, x, y) { const i = tileI(grid, x, y), k = i >= 0 ? grid.lakeId?.[i] ?? -1 : -1; return k >= 0 && !!grid.lakeWet[i] && !!grid.lakes[k].sea; }

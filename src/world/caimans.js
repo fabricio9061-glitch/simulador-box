@@ -7,7 +7,9 @@
 // no come: pasa el frío en el fondo y solo sale al mediodía a tomar sol. En verano la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los yacarecitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
-import { preyIn } from '../data/foodweb.js';
+import { preyIn, FISH_ID } from '../data/foodweb.js';
+import { taste, ate, mealFrac } from '../ai/diet.js';
+import { armedOf, strikeBack } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
@@ -15,7 +17,7 @@ import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC } from './critter-mind.js';
-import { hidden } from '../ai/senses.js';
+import { hidden, guarded } from '../ai/senses.js';
 import { remember } from '../ai/mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { parSnap } from './pond-life.js';
@@ -23,9 +25,9 @@ import { learnHunt, huntSkill } from '../ai/learning.js';
 import { contest, rivalOf, bond, defend } from '../ai/relations.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
-const ECS_PREY = new Set(preyIn('caiman', Object.keys(SPECIES)));   // de la cadena alimentaria (foodweb.js)
-const ODDS = { caiman: 0.3, duck: 0.35, frog: 0.45, pfish: 0.25, monkey: 0.3, anteater: 0.25, rabbit: 0.4, mouse: 0.5, deer: 0.3, pig: 0.35, boar: 0.2, sheep: 0.35, goat: 0.3, fox: 0.3, chicken: 0.45 };
-export const CAIMAN_ATE = { caiman: 'un yacarecito ajeno', duck: 'un pato', frog: 'una rana', pfish: 'un pez', monkey: 'un mono', anteater: 'un oso hormiguero', rabbit: 'un conejo', mouse: 'un ratón', deer: 'un ciervo', pig: 'un cerdo', boar: 'un jabalí', sheep: 'una oveja', goat: 'una cabra', fox: 'un zorro', chicken: 'una gallina', carrion: 'carroña' };
+const ECS_PREY = new Set(preyIn('caiman', Object.keys(SPECIES)).filter(b => b !== 'human'));   // (a una persona, aparte: más abajo)   // de la cadena alimentaria (foodweb.js)
+const ODDS = { human: 0.4, caiman: 0.3, duck: 0.35, frog: 0.45, pfish: 0.25, monkey: 0.3, anteater: 0.25, rabbit: 0.4, mouse: 0.5, deer: 0.3, pig: 0.35, boar: 0.2, sheep: 0.35, goat: 0.3, fox: 0.3, chicken: 0.45 };
+export const CAIMAN_ATE = { human: 'a una persona', caiman: 'un yacarecito ajeno', duck: 'un pato', frog: 'una rana', pfish: 'un pez', monkey: 'un mono', anteater: 'un oso hormiguero', rabbit: 'un conejo', mouse: 'un ratón', deer: 'un ciervo', pig: 'un cerdo', boar: 'un jabalí', sheep: 'una oveja', goat: 'una cabra', fox: 'un zorro', chicken: 'una gallina', carrion: 'carroña' };
 
 const tileOf = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return grid.inside(tx, ty) ? ty * grid.w + tx : -1; };
 const wetIn = (grid, L, x, y) => { const i = tileOf(grid, x, y); return i >= 0 && !!grid.lakeWet?.[i] && grid.lakeId[i] === L.id; };
@@ -81,7 +83,8 @@ function findPrey(w, grid, o, L, env, tick) {
     else if ((c.k === 'monkey' || c.k === 'anteater') && c.dk?.ph === 'sip' && !c.mom) id = c.k;   // tomando agua en la orilla
     else if (c.k === 'caiman' && c.young && c.L === L.id && (o.vf ?? 1) < 0.35 && !o.young && c.mom !== o.mate && c.mom !== o) id = 'caiman';   // con hambre, a las crías ajenas (no a las de su pareja)
     if (!id) continue;
-    const d = Math.hypot(c.x - o.x, c.y - o.y) * (id === 'pfish' ? 1.6 : 1) * (1.3 - huntSkill(o, id, ODDS[id]));   // prefiere lo que mejor le sale (los peces se le escapan)
+    const tid = id === 'pfish' ? FISH_ID[c.sp ?? 0] : id, like = taste(o, tid); if (like <= 0) continue;
+    const d = Math.hypot(c.x - o.x, c.y - o.y) * (id === 'pfish' ? 1.6 : 1) * (1.3 - huntSkill(o, id, ODDS[id])) / like;   // lo que mejor le sale y lo que más le gusta (cada uno el suyo)
     if (d < bd) { bd = d; best = { c, id }; }
   }
   if (w) for (const e of w.query('Species', 'Position', 'Health')) {   // los que se agachan a tomar agua en su orilla
@@ -93,8 +96,20 @@ function findPrey(w, grid, o, L, env, tick) {
     const drinking = b?.job?.type === 'Drink';
     if (!drinking && d > 2.5) continue;                                  // los que pasan por la orilla, solo si están muy cerca
     if (hidden(w, e, tick) && !drinking) continue;
-    const dd = d * (drinking ? 0.6 : 1.2) * (1.3 - huntSkill(o, id, ODDS[id]));                               // el que toma agua está distraído: es el mejor blanco
+    const dd = d * (drinking ? 0.6 : 1.2) * (1.3 - huntSkill(o, id, ODDS[id])) / Math.max(0.05, taste(o, id));   // el que toma agua está distraído: es el mejor blanco
     if (dd < bd) { bd = dd; best = { e, id }; }
+  }
+  // Una persona en la orilla: si la ve durmiendo, tomando agua o pescando, y es grande y se anima (con hambre, o valiente
+  // y curioso: se le ocurre a él, no a todos), la intenta agarrar. A alguien armado o acompañado casi nunca.
+  if (w && !o.young && (o.vf ?? 1) < 0.6) for (const e of w.query('Person', 'Position', 'Health')) {
+    const p = w.get(e, 'Position'), d = Math.hypot(p.x - o.x, p.y - o.y);
+    if (d > R || w.has(e, 'Carcass') || grid.built?.[Math.floor(p.y) * grid.w + Math.floor(p.x)]) continue;
+    const b = w.get(e, 'Brain'), job = b?.job?.type, shore = b?.asleep || job === 'Drink' || job === 'DrinkWater' || job === 'FishShore' || job === 'Bathe';
+    if (!shore && d > 2) continue;
+    const like = taste(o, 'human'), arm = armedOf(w, e);
+    if (like <= 0 || (arm >= 1 && (o.vf ?? 1) > 0.15) || guarded(w, e)) continue;
+    const dd = d * (b?.asleep ? 0.5 : 1) * (1.3 - huntSkill(o, 'human', ODDS.human)) / like;
+    if (dd < bd) { bd = dd; best = { e, id: 'human' }; }
   }
   return best;
 }
@@ -171,17 +186,25 @@ export function caimanStep(w, grid, rng, o, tick, env) {
         if (!wetIn(grid, L, o.x, o.y)) { const s = waterSpot(grid, L, o.x, o.y, 3, rng); if (s) { o.s = 'slide'; o.tx = s[0]; o.ty = s[1]; } }
         return;
       }
-      if (rng() < (ODDS[p.id] ?? 0.3) * ((o.vf ?? 1) < 0.25 ? 1.2 : 1)) {
+      const arm = p.id === 'human' ? armedOf(w, p.e) : 0, asleep = p.id === 'human' && w.get(p.e, 'Brain')?.asleep;
+      if (rng() < (ODDS[p.id] ?? 0.3) * ((o.vf ?? 1) < 0.25 ? 1.2 : 1) * (asleep ? 1.6 : 1) / (1 + arm * 2)) {
         (grid.caimanKills ??= {})[p.id] = (grid.caimanKills[p.id] ?? 0) + 1;
         o.ate = p.id; o.fedAt = tick; learnHunt(o, p.id, true); remember(o, 'food', o.x, o.y, tick, p.c ? 0.4 : 0.8);   // acá se come bien: vuelve a esperar
-        if (p.c) { die(p.c, 'yacaré'); fed(o, p.id === 'duck' || p.id === 'caiman' ? 0.45 : p.id === 'frog' ? 0.15 : p.id === 'pfish' ? 0.2 : 0.5); o.s = 'eat'; o.t = p.id === 'frog' || p.id === 'pfish' ? 60 : 300; }
+        const tid = p.id === 'pfish' ? FISH_ID[p.c?.sp ?? 0] : p.id, mf = mealFrac('caiman', tid, p.c?.sz ?? 1);   // un pato no lo llena como un ciervo
+        ate(o, tid, true, mf);
+        if (p.c) { die(p.c, 'yacaré'); fed(o, mf); o.s = 'eat'; o.t = p.id === 'frog' || p.id === 'pfish' ? 60 : 300; }
         else {
-          const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'yacaré'; o.meal = p.e; o.s = 'eat'; o.t = 900; fed(o, 0.3);
+          const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'yacaré'; o.meal = p.e; o.s = 'eat'; o.t = 900; fed(o, Math.min(0.5, mf));   // el resto lo va comiendo de a poco
           const q = w.get(p.e, 'Position'); if (q && wet) { q.x = o.x; q.y = o.y; }   // lo arrastró al agua
         }
         say(grid, 'caiman', tick, 1200, o.x, o.y - 0.8, `¡Un yacaré atrapó ${CAIMAN_ATE[p.id]}!`);
       } else {
-        warnVictim(w, p, o.x, o.y, tick, env.scare); learnHunt(o, p.id, false);
+        warnVictim(w, p, o.x, o.y, tick, env.scare); learnHunt(o, p.id, false); ate(o, p.id === 'pfish' ? FISH_ID[p.c?.sp ?? 0] : p.id, false);
+        if (p.id === 'human' && !asleep) {                              // la persona se defiende (armada, lo lastima en serio)
+          o.vh = Math.max(0, (o.vh ?? 1) - strikeBack(arm) * 2);
+          floatText(o.x, o.y - 1, arm >= 1 ? '¡Le dieron con la lanza!' : '¡Se soltó a los golpes!', '#ffd890');
+          if (o.vh <= 0.05 && arm >= 1) { die(o, arm >= 1 ? 'soldados' : 'cazado'); return; }
+        }
         o.s = 'float'; o.t = 120;
         if (!wetIn(grid, L, o.x, o.y)) { const s = waterSpot(grid, L, o.x, o.y, 3, rng); if (s) { o.s = 'slide'; o.tx = s[0]; o.ty = s[1]; } }
       }

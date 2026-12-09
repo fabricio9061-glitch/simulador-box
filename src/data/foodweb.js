@@ -3,7 +3,7 @@
 // la pirámide con esto. Cada especie (salvo los superpredadores) tiene al menos un depredador y come algo que existe.
 //
 // Niveles: 0 productores (plantas, algas) · 1 herbívoros (y los bichos que comen plantas) · 2 los que comen bichos o
-// presas chicas · 3 cazadores medianos · 4 superpredadores. Aparte: carroñeros y descomponedores (comen cuerpos).
+// presas chicas · 3 cazadores medianos · 4 superpredadores · 5 las personas: armadas, le ganan a cualquiera. Aparte: carroñeros y descomponedores (comen cuerpos).
 // 'carroña' = cualquier cuerpo que quedó (también el de una persona).
 
 export const PRODUCERS = {
@@ -51,10 +51,10 @@ export const FOODWEB = {
   wolf: { name: 'Lobo', level: 4, eats: ['cow', 'sheep', 'goat', 'deer', 'rabbit', 'boar', 'pig', 'carroña'] },
   bear: { name: 'Oso', level: 4, eats: ['cow', 'sheep', 'deer', 'rabbit', 'boar', 'pig', 'human', 'bayas', 'frutos', 'carroña'] },
   jaguar: { name: 'Yaguareté', level: 4, eats: ['deer', 'boar', 'rabbit', 'pig', 'fox', 'monkey', 'turtle', 'anteater', 'caiman', 'human', 'carroña'] },
-  caiman: { name: 'Yacaré', level: 4, eats: ['duck', 'frog', 'mojarra', 'tararira', 'monkey', 'caiman', 'rabbit', 'deer', 'pig', 'boar', 'sheep', 'goat', 'mouse', 'fox', 'chicken'] },
-  shark: { name: 'Tiburón', level: 4, eats: ['sardina', 'lisa', 'jurel', 'duck', 'turtle'] },
+  caiman: { name: 'Yacaré', level: 4, eats: ['duck', 'frog', 'mojarra', 'tararira', 'monkey', 'caiman', 'human', 'rabbit', 'deer', 'pig', 'boar', 'sheep', 'goat', 'mouse', 'fox', 'chicken'] },
+  shark: { name: 'Tiburón', level: 4, eats: ['sardina', 'lisa', 'jurel', 'duck', 'turtle', 'human', 'deer', 'cow', 'sheep', 'goat', 'pig', 'boar', 'rabbit', 'fox', 'monkey', 'jaguar', 'anteater', 'wolf', 'bear'] },   // todo lo que entra al mar
   eagle: { name: 'Águila', level: 4, eats: ['rabbit', 'mouse', 'chicken', 'snake', 'duck', 'frog', 'crab', 'turtle', 'monkey', 'owl', 'caiman', 'mojarra', 'carroña'] },
-  human: { name: 'Persona', level: 4, eats: ['cultivos', 'bayas', 'frutos', 'cow', 'sheep', 'goat', 'pig', 'chicken', 'deer', 'boar', 'rabbit', 'mojarra', 'tararira', 'sardina', 'lisa', 'jurel', 'crab', 'duck'] },
+  human: { name: 'Persona', level: 5, eats: ['cultivos', 'bayas', 'frutos', 'cow', 'sheep', 'goat', 'pig', 'chicken', 'deer', 'boar', 'rabbit', 'mojarra', 'tararira', 'sardina', 'lisa', 'jurel', 'crab', 'duck'] },
   // carroñeros y descomponedores
   vulture: { name: 'Buitre', level: 4, eats: ['carroña'], scavenger: true },
   fly: { name: 'Mosca', level: 1, eats: ['carroña'], bug: true, scavenger: true },

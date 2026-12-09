@@ -57,6 +57,6 @@ export function lessonsText(c, tick) {
   const best = hunts.slice().sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0])[0];
   if (best && best[1][1] > 0) out.push(`sabe que cazar ${PREY[best[0]] ?? best[0]} le sale bien (${best[1][1]} de ${best[1][0]})`);
   const worst = hunts.find(([k, r]) => r[0] >= 3 && r[1] / r[0] < 0.2 && k !== best?.[0]);
-  if (worst) out.push(`aprendió que los ${PREY[worst[0]] ?? worst[0]} se le escapan`);
+  if (worst) { const n = PREY[worst[0]] ?? worst[0]; out.push(`aprendió que ${/as$/.test(n) ? 'las' : 'los'} ${n} se le escapan`); };
   return out.join(' · ');
 }
