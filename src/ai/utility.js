@@ -22,6 +22,7 @@ import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
 import { alarmReaction, planScores, planChose, dangerNear } from './inner.js';
 import { social, suckling, shelterReason, rivalNear, playmateNear } from '../world/animal-life.js';
+import { warrenOptions } from '../world/warren.js';
 
 const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
@@ -94,7 +95,7 @@ function options(ctx, e) {
   const smell = sp.sight * (n.hunger < 0.5 ? 2.5 : 1.5);        // con hambre rastrea más lejos
   const foodVisible = sp.diet === 'grass' || (!milk && (carcassNear(w, e, smell) || preyNear(w, e, smell, ctx.tick) || (sp.eatsEggs && eggNear(w, e, smell))));
   const napAt = (sp.napAt ?? 0.3) + (0.5 - mindOf(w, e).active) * 0.1;   // el perezoso se echa a dormir antes
-  return {
+  const o = {
     ...common(ctx, e, sp),
     ...animalLife(ctx, e, sp, n, restTime, milk),
     // empieza a comer con hambre; una vez comiendo, sigue hasta llenarse
@@ -116,6 +117,8 @@ function options(ctx, e) {
     // Sed: con sed busca la orilla con agua más cercana (el mar es salado: no sirve). Bebiendo, sigue hasta saciarse.
     Drink: !sp.thirstDays || w.get(e, 'Livestock')?.penned ? 0 : drinkScore(ctx, e, w.get(e, 'Needs').thirst ?? 1),
   };
+  warrenOptions(ctx, e, sp, n, restTime, milk, o);              // madriguera y despensa (conejos, ratones) y quien las asalta (world/warren.js)
+  return o;
 }
 
 // ¿Hay una mata con frutos maduros a pocos pasos? (los que pastan no van lejos a buscarlos). Se mira cada tanto.
@@ -393,7 +396,7 @@ export function think(ctx, e) {
   }
   planScores(ctx, e, scores);                                     // su plan de varios pasos (ai/inner.js)
   const current = brain.job?.type;
-  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4 };           // no abandonar una persecución a medias
+  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, HoleUp: 0.2, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1, second = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { second = top; top = s; best = job; } else if (s > second) second = s;

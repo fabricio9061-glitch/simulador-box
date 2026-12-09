@@ -1,6 +1,5 @@
-// Madrigueras de conejos: un montículo de tierra con la boca de un túnel. Los conejos cavan una cuando no tienen
-// ninguna cerca, duermen adentro y, si los persigue un zorro, un lobo o una serpiente, corren a meterse ahí;
-// adentro nadie los alcanza. Se guardan con la partida (grid.burrows).
+// Madrigueras de conejos y ratones (grid.burrows, se guardan con la partida). Cómo se cavan, la despensa, las crías y
+// los asaltos están en world/warren.js; acá, buscar una cerca.
 import { B } from './biomes.js';
 
 const NAMES = ['del Trébol', 'del Sauce', 'de la Loma', 'del Claro', 'de las Piedras', 'del Pasto Alto', 'Vieja', 'Escondida', 'del Arroyo', 'de la Zarza', 'Honda', 'del Roble'];
@@ -10,7 +9,11 @@ export const burrowList = grid => (grid.burrows ??= []);
 // La madriguera más cercana a (x, y) dentro de r casillas: índice o -1.
 export function nearestBurrow(grid, x, y, r = 12) {
   let best = -1, bd = r;
-  burrowList(grid).forEach((b, k) => { const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = k; } });
+  const now = grid.tickNow ?? 0;
+  burrowList(grid).forEach((b, k) => {
+    if ((b.prog ?? 1) < 1 || (b.raid?.until ?? 0) > now) return;         // a medio cavar o con un zorro en la puerta: no sirve
+    const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = k; }
+  });
   return best;
 }
 // ¿Se puede cavar acá? Tierra blanda con pasto, sin obras, campos, caminos ni otra madriguera al lado.

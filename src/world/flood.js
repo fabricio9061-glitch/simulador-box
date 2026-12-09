@@ -30,7 +30,7 @@ export function terrainChanged(grid, world, tick = grid.tickNow ?? 0) {
     floatText(a.x + 0.5, a.y - 0.4, `Se inundó el ${a.name}`, '#cfe8ff'); burst(a.x + 0.5, a.y + 0.5, 'splash');
   }
   for (const b of grid.bugs ?? []) if (!b.gone && b.k === 'ant' && b.a?.dead) die(b, 'ahogada');
-  if (grid.burrows) grid.burrows = grid.burrows.filter(b => !wet(b.y * w + b.x));
+  // las madrigueras inundadas las resuelve world/warren.js (echa a los de adentro, se ahogan las crías, se pierde la despensa)
   for (const hv of grid.hives ?? []) if (!hv.dead && !hv.kept && wet(Math.floor(hv.y) * w + Math.floor(hv.x))) { hv.dead = true; hv.flooded = true; }
   // cada animal del agua pasa a ser del agua donde quedó
   const remap = new Map();

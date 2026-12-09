@@ -20,6 +20,7 @@ import { mindOfC } from '../world/critter-mind.js';
 import { JOBS as ANIMAL_JOBS } from './jobs/animal-jobs.js';
 import { waterFor } from './utility.js';
 import { eats } from '../data/foodweb.js';
+import { warrenPlan, warrenThought, warrenMapLine, STEP_WORDS } from '../world/warren.js';
 
 const hourOf = tick => ((tick % TICKS_PER_DAY) / TICKS_PER_DAY) * 24;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -119,6 +120,8 @@ function makePlan(ctx, e, S) {
     return null;
   }
   if (b.asleep || w.get(e, 'Livestock')?.penned) return null;
+  const wp = warrenPlan(ctx, e, S, mk);                                   // conejos y ratones: cavar, llenar la despensa, el nido
+  if (wp) return wp;
   const eat = EAT.find(k => k in S), social = !!(sp.herd || sp.pack), hunter = !!sp.prey;
   if (social && b.fledAt != null && tick - b.fledAt < 400 && 'Alert' in S)
     return mk(['Alert', 'Regroup', !hunter && eat], hunter ? 'Mirar bien qué pasó y volver con la manada' : 'Quedarse atento, juntarse con los suyos y volver a comer', 0.15);
@@ -170,7 +173,7 @@ export function planChose(b, best) {
 // El plan, en palabras ("tomar agua ✓ → comer → volver a la querencia").
 export function planText(b, tick) {
   const P = b?.plan;
-  if (P) return `${P.text}: ${P.steps.map((s, i) => `${(P.p && s === 'Rest' ? 'irse a dormir a casa' : STEP[s]) ?? s}${i < P.i ? ' ✓' : i === P.i ? ' (ahora)' : ''}`).join(' → ')}.`;
+  if (P) return `${P.text}: ${P.steps.map((s, i) => `${(P.p && s === 'Rest' ? 'irse a dormir a casa' : STEP[s] ?? STEP_WORDS[s]) ?? s}${i < P.i ? ' ✓' : i === P.i ? ' (ahora)' : ''}`).join(' → ')}.`;
   if (b?.planDone && tick - b.planDone.at < 400) return `Cumplió su plan: ${b.planDone.text.toLowerCase()}.`;
   return '';
 }
@@ -221,8 +224,9 @@ export function dangerNear(b, x, y, t, R = 7) {
 }
 // Lo que tiene en su mapa, en frases cortas.
 export function mapText(b, x, y, t, self = null) {
-  if (!b?.mem) return [];
-  const out = [], f = bestMemory(b, 'food', x, y, 120, t);
+  const home = warrenMapLine(b, x, y);
+  if (!b?.mem) return home ? [home] : [];
+  const out = home ? [home] : [], f = bestMemory(b, 'food', x, y, 120, t);
   if (f) out.push(`${foodName(f.k)} ${dirTo(x, y, f)}${fading(f, 'food', t)}`);
   const waters = (b.mem.water ?? []).filter(m => strength(m, 'water', t) > 0.1).sort((a, c) => Math.hypot(a.x - x, a.y - y) - Math.hypot(c.x - x, c.y - y)).slice(0, 2);
   for (const m of waters) {
@@ -318,6 +322,8 @@ export function thoughtE(w, e, tick) {
   if (!b) return '';
   const fem = w.get(e, 'Sex')?.sex === 'F', cur = b.job?.type, n = w.get(e, 'Needs') ?? {}, al = alarmFresh(b, tick, 200);
   if (b.hibernating) return 'Duermo todo el invierno en mi cueva. Zzz...';
+  const wt = cur !== 'Flee' && cur !== 'FleeFire' ? warrenThought(w, e, tick) : '';   // madriguera, despensa, nido (world/warren.js)
+  if (wt) return wt;
   if (b.asleep) return n.energy < 0.3 ? `Zzz... estoy ${g(fem, 'rendido', 'rendida')}.` : 'Zzz... (con una oreja atenta).';
   if (cur === 'Flee') {
     if (b.job?.label?.includes('oyó') && al) {
