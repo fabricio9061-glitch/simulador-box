@@ -8,7 +8,7 @@
 //   que se estiran, se apoyan en la arena y tiran del cuerpo (las dos a la vez, como las de verdad), que se levanta un poco
 //   con cada brazada; las de atrás empujan; cavando el nido tiran arena; en el agua las aletas reman.
 import { newBody, stepBody, paintBody, bodyKey, mix, shade, px, R, line, oval } from './body.js';
-import { bake, now, blink, frac } from './rig-kit.js';
+import { bake, now, blink, frac, clamp } from './rig-kit.js';
 import { lookOf } from './bodies.js';
 
 // ---------------------------------------------------------------- rana
@@ -121,4 +121,75 @@ export function turtleBody(c, s, t, o) {
     if (sand) { px(ox - 11, oy - 5, '#e8d8a0'); px(ox - 12, oy - 7, '#e8d8a0'); px(ox - 10, oy - 8, '#c8b478'); }   // la arena que vuela
   } }), T_COL.rim);
   return wet ? { img, ax: ox, ay: oy - 3, water: true } : { img, ax: ox, ay: oy };
+}
+
+// ---------------------------------------------------------------- cangrejo (de frente)
+// Ocho patas de verdad, cuatro por lado, cada una con dos tramos y la rodilla arriba y afuera (cinemática inversa). Camina de
+// costado: cada pie queda clavado en la arena donde pisó y, cuando el cuerpo lo dejó atrás, se levanta y busca dónde pisar
+// del otro lado; van de a cuatro alternadas (1 y 3 de un lado con 2 y 4 del otro), así nunca se cae. El caparazón baja un
+// poquito cuando las patas que pisan cargan el peso. Las pinzas son brazos: escarbando, una baja a la arena y sube a la
+// boca, y después la otra; persiguiendo, las dos arriba abriendo y cerrando. Los ojos, en sus palitos, cada uno por su lado.
+const K_COL = { shell: '#c8502e', shellD: '#9a3a22', shellL: '#e8845a', leg: '#b8462a', legD: '#8a3220', claw: '#d0603a', eye: '#141018', rim: '#5a2414' };
+const K_HIP = [[2.6, -3.4], [3.2, -3.1], [3.6, -2.7], [3.8, -2.2]], K_REST = [6, 8, 9.8, 11.2], K_GROUP = [0, 1, 0, 1];
+function ik2(x0, y0, x1, y1, a, b, side) {                                // rodilla arriba y hacia afuera
+  let dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 0.001;
+  if (d > a + b - 0.01) { const k = (a + b - 0.01) / d; dx *= k; dy *= k; d = a + b - 0.01; }
+  const ca = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), ang = Math.atan2(dy, dx) + side * Math.acos(ca);
+  return [x0 + Math.cos(ang) * a, y0 + Math.sin(ang) * a, x0 + dx, y0 + dy];
+}
+export function crabBody(c, s, t) {
+  const dt = clamp(s.dt, 0, 0.05), pick = c.s === 'pick' || c.s === 'eat', chase = c.s === 'chase';
+  const dir = Math.abs(s.vx ?? 0) > 0.01 ? Math.sign(s.vx) : (s.lastDir ?? 1); s.lastDir = dir;
+  s.trk = (s.trk ?? 0) + (s.step ?? 0) * 0.5 * dir;                       // lo que caminó de costado, en píxeles del dibujo
+  if (!s.feet) s.feet = [-1, 1].flatMap(sd => K_REST.map((r, i) => ({ sd, i, plant: s.trk + sd * r, air: false, x: sd * r, lift: 0, t: 0, from: 0 })));
+  const anyAir = g => s.feet.some(F => F.air && (K_GROUP[F.i] ^ (F.sd > 0 ? 1 : 0)) === g);
+  let carry = 0;
+  for (const F of s.feet) {
+    const want = s.trk + F.sd * K_REST[F.i], g = K_GROUP[F.i] ^ (F.sd > 0 ? 1 : 0);
+    if (F.air) {
+      F.t += dt / 0.13; const k = Math.min(1, F.t);
+      const to = want + dir * 1.2;                                      // pisa un poco adelante de donde le tocaría
+      F.x = F.from + (to - F.from) * k * k * (3 - 2 * k) - s.trk; F.lift = Math.sin(Math.PI * k) * 1.6;
+      if (k >= 1) { F.air = false; F.plant = F.x + s.trk; F.lift = 0; }
+    } else {
+      F.x = F.plant - s.trk;
+      if (Math.abs(F.plant - want) > 1.3 && !anyAir(1 - g)) { F.air = true; F.t = 0; F.from = F.plant; }
+      else carry++;
+    }
+  }
+  const sink = carry < 8 ? 0.6 : 0;                                       // cuando la mitad está en el aire, el cuerpo baja un poco
+  s.by = (s.by ?? 0) + (sink - (s.by ?? 0)) * Math.min(1, dt * 12);
+  // las pinzas: adónde va cada mano
+  const claw = [[-6.5, -2.4], [6.5, -2.4]], open = [0, 0];
+  if (pick) { const u = frac(t / 0.9 + s.q * 3), sd = u < 0.5 ? 0 : 1, k = (u % 0.5) / 0.5; claw[sd] = k < 0.5 ? [(sd ? 4 : -4), -0.6] : [(sd ? 1.2 : -1.2), -3.6]; }
+  else if (chase) { claw[0] = [-5, -8.5]; claw[1] = [5, -8.5]; open[0] = open[1] = Math.sin(t * 14) > 0 ? 1 : 0; }
+  else if (now(s, 'snap', t, 3, 8, 0.5) >= 0) open[0] = open[1] = Math.sin(t * 20) > 0 ? 1 : 0;
+  s.cl = s.cl ?? claw.map(p => [...p]);
+  for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) s.cl[k][j] += (claw[k][j] - s.cl[k][j]) * Math.min(1, dt * 16);   // con resorte
+  const eye = [now(s, 'eyeL', t, 2, 6, 0.6) >= 0 ? 1 : 0, now(s, 'eyeR', t, 2, 6, 0.6) >= 0 ? 1 : 0];
+  const W = 34, H = 18, ox = 17, oy = 15, by = Math.round(s.by * 2) / 2;
+  const key = s.feet.map(F => Math.round(F.x) + ',' + Math.round(F.lift)).join(';') + '|' + s.cl.map(p => p.map(Math.round).join(',')).join(';') + open + eye + by;
+  const img = bake(s, key, W, H, () => {
+    for (const F of s.feet) {                                           // las patas (atrás las de más afuera)
+      const [hx, hy] = K_HIP[F.i], x0 = ox + F.sd * hx, y0 = oy + hy + by, fx = ox + F.x, fy = oy - 0.5 - F.lift;
+      const [kx, ky, ex, ey] = ik2(x0, y0, fx, fy, 3 + F.i * 0.4, 3.4 + F.i * 0.4, F.sd > 0 ? -1 : 1);
+      line(x0, y0, kx, ky, K_COL.leg, 1); line(kx, ky, ex, ey, K_COL.legD, 1);
+    }
+    for (const [k, e] of [[-1, eye[0]], [1, eye[1]]]) {                 // los ojos en sus palitos
+      const x = Math.round(ox + k * 1.4), y = Math.round(oy - 8 + by + e);
+      line(x, y + 1, x, oy - 5 + by, K_COL.legD, 1); px(x, y, K_COL.eye);
+    }
+    oval(ox, oy - 3.6 + by, 4.6, 2.5, K_COL.shell);                      // el caparazón
+    R(ox - 3, Math.round(oy - 5.5 + by), 6, 1, K_COL.shellL);
+    R(ox - 4, Math.round(oy - 2 + by), 8, 1, K_COL.shellD);
+    for (let k = 0; k < 2; k++) {                                       // los brazos y las pinzas
+      const sd = k ? 1 : -1, x0 = ox + sd * 3.6, y0 = oy - 3.4 + by, [cx, cy] = s.cl[k], tx = ox + cx, ty = oy + cy + by * 0.5;
+      const [kx, ky] = ik2(x0, y0, tx, ty, 2.4, 2.6, sd > 0 ? 1 : -1);
+      line(x0, y0, kx, ky, K_COL.leg, 1); line(kx, ky, tx, ty, K_COL.leg, 1);
+      oval(tx, ty, 1.8, 1.3, K_COL.claw);
+      px(Math.round(tx + sd * 0.8), Math.round(ty - 1.2 - open[k]), K_COL.claw);   // el dedo de arriba (se abre)
+      px(Math.round(tx + sd * 1.2), Math.round(ty - 0.2), K_COL.shellD);
+    }
+  }, K_COL.rim);
+  return { img, ax: ox, ay: oy };
 }

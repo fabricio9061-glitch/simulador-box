@@ -386,7 +386,7 @@ function drawShark(ctx, c, x, y, S, timeMs) {
   ctx.globalAlpha = c === PICKED ? 0.95 : 0.7;                          // el cuerpo: la silueta oscura bajo el agua
   putRig(ctx, r, x + f * P / 4, y + 2.5 * P + bob, P / 2, f);
   ctx.globalAlpha = 1;
-  const fx = x - f * 1 * P;                                            // la aleta, arriba del agua
+  const fx = x + f * 2.5 * P;                                          // la aleta, arriba del agua (sobre el lomo, más cerca de la cabeza que de la cola)
   putRig(ctx, r.fin, fx, y + 0.5 * P + bob, P / 2, f);
   const ph = Math.floor(timeMs / 140 + c.ph * 5) % 3;                    // espuma en la base de la aleta y la estela
   ctx.fillStyle = 'rgba(240,248,255,0.85)';
