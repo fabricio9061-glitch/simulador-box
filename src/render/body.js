@@ -103,7 +103,7 @@ export function stepBody(B, P, D, dt) {
   B.hv[0] += ((tx - B.head[0]) * stiff - B.hv[0] * damp) * dt; B.hv[1] += ((ty - B.head[1]) * stiff - B.hv[1] * damp) * dt;
   B.head[0] += B.hv[0] * dt; B.head[1] += B.hv[1] * dt;
   B.nb = nb;
-  B.ha = clamp((pose.snout ?? 0) + (look[2] ?? 0), -0.9, 1.6);           // hacia dónde apunta el hocico (0 adelante, + abajo)
+  B.ha = clamp((pose.snout ?? 0) + (look[2] ?? 0), -0.9, 3.2);           // hacia dónde apunta el hocico (0 adelante, + abajo)
   B.gape += ((D.gape ?? 0) - B.gape) * Math.min(1, dt * 14);
   // ---- cola (cadena con física) ----
   const root = [hipX + P.tail.root[0], hipY + P.tail.root[1]], n = P.tail.n, len = P.tail.len;
