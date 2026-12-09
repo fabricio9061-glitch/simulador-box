@@ -208,7 +208,8 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       if (c.young && c.mom) { c.look = c.mom.look; putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face); continue; }   // la cría, prendida de la madre (mira lo que ella mira)
       const s2 = c.young ? S * 0.75 : S;
       if (c.z < 0.25) shadow(ctx, x, gy, 4 * s2, 1.2 * s2, 0.2); else shadow(ctx, x, gy, 3 * s2, s2, 0.08);
-      putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, s2, face, 0, tl);
+      const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG);
+      putRig(ctx, r, x, y, s2, face, 0, r.tilt ?? (c.z < 0.25 ? tl : 0));   // trepando: parado contra el tronco
     } else if (c.k === 'jaguar') {
       if (c.z < 0.25) shadow(ctx, x, gy, (c.young ? 7 : 12) * S, 1.8 * S, 0.22); else shadow(ctx, x, gy, 6 * S, S, 0.08);
       RIG.slope = Math.tan(tl); const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); RIG.slope = 0;   // el cuerpo pisa la cuesta (body.js)
