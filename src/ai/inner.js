@@ -373,7 +373,7 @@ export function thoughtP(w, e, tick) {
     case 'Leisure': return 'Ya trabajé bastante: un rato con los demás.';
     case 'WarmUp': return 'Tengo frío: me acerco al fuego.';
     case 'Bathe': return 'Me voy a lavar.';
-    case 'Forage': return n.hunger < 0.4 ? 'No hay comida guardada: salgo a juntar algo.' : 'Junto frutas y raíces para el almacén.';
+    case 'Forage': return n.hunger < 0.4 ? 'No hay comida guardada: salgo a juntar algo.' : 'Junto bayas para el almacén.';
     case 'HuntGame': return 'Salgo a cazar para la aldea.';
     case 'Extinguish': return '¡Fuego! Hay que apagarlo.';
     case 'Rescue': return '¡Hay un chico en el fuego! Lo saco.';
@@ -392,6 +392,7 @@ const CW = {
 };
 export function thoughtC(c, tick, top) {
   const fem = c.sex === 'F';
+  if (c.tired) return `Estoy ${g(fem, 'rendido', 'rendida')}: me poso en el suelo hasta recuperarme.`;
   const recent = (c.mem?.danger ?? []).find(m => tick - m.at < 120);
   if (recent && (top === 'Hide' || c.pose?.k === 'freeze' || c.look?.until > tick)) return `¡Algo me asustó${recent.k ? `: ${aName(recent.k)}` : ''}! Me pongo a salvo.`;
   if (top === 'Drink' && c.dk) { const dn = dangerNear(c, c.dk.x ?? c.x, c.dk.y ?? c.y, tick, 6); if (dn) return `Tengo sed, pero vi ${dn.k ? aName(dn.k) : 'peligro'} en esa orilla: voy con cuidado.`; }

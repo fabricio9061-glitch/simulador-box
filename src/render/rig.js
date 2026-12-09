@@ -44,6 +44,7 @@ const SP = {
   bear: { walk: [AMBLE, 5, 1], run: [GALLOP, 7, 2], breath: 3.6, nerv: 0.2 },
 };
 
+const AIR_OK = new Set(['Wander', 'Graze', 'Alert', 'Loaf', 'Investigate', 'Drink', 'EatBerries', 'Track', 'Hold', 'Regroup', 'Follow']);
 // Qué está haciendo, según su tarea (lo que se ve: no es lo mismo pastar que huir).
 export function activity(species, brain, mover) {
   const moving = mover?.path.length > 0;
@@ -51,6 +52,8 @@ export function activity(species, brain, mover) {
   if (brain.asleep) return 'sleep';
   if (brain.hes) return 'hes';                                          // dudando: frena y mira a un lado y al otro
   const job = brain.job, ty = job?.type;
+  if (brain.air && !moving && AIR_OK.has(ty ?? 'Wander')) return 'air';  // le llegó un olor: el hocico en alto, oliendo el viento
+  if (ty === 'Track') return moving ? 'track' : 'sniff';                // siguiendo un rastro: la nariz al suelo
   if (ty === 'Flee' || ty === 'FleeFire' || ty === 'Retreat') return moving ? 'flee' : 'alert';
   if (ty === 'Hunt') {
     if (moving) return mover.run ? 'chase' : 'stalk';
@@ -162,7 +165,8 @@ export function animalRig(e, o) {
     case 'alert': lookAround(2.5, true); break;
     case 'hes': tx = Math.floor(t * 1.6 + s.ph * 3) % 2 ? 1 : -1; ty = -1; if (P.ears && Math.floor(t * 1.6) % 2) { K.ex = -1; K.ey = 0; } break;   // mira a un lado y al otro
     case 'stare': tx = 1; ty = -1; if (P.ears) { K.ex = 0; K.ey = -1; } break;   // mira fijo hacia el peligro, orejas paradas
-    case 'sniff': tx = 1; ty = Math.round(down[1] * 0.3); ts = down[2] * 0.3; break;   // estira el cuello para olfatear
+    case 'sniff': case 'track': tx = 1; ty = Math.round(down[1] * 0.3); ts = down[2] * 0.3; break;   // estira el cuello para olfatear
+    case 'air': tx = 1; ty = -2 + (Math.sin(t * 22) > 0.4 ? 1 : 0); if (P.ears) { K.ex = 0; K.ey = -1; } break;   // el hocico en alto, oliendo a golpecitos
     case 'lie':                                                             // echado: rumia (la boca sube y baja) o mira tranquilo
       lookAround(0.4, false); ty = Math.max(0, ty);
       if (sp === 'cow' || sp === 'sheep' || sp === 'goat' || sp === 'deer') ty += Math.sin(t * 6 + s.bph) > 0.3 ? 1 : 0;

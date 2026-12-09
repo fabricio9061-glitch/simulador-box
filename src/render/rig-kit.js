@@ -167,7 +167,8 @@ const ATT_OFF = new Set(['peck', 'preen', 'scr', 'groom', 'pick', 'yawn', 'lick'
 // Lo que muestra el cuerpo (s.mood, ai/body.js) manda sobre todo:
 // · 'hes' (duda): mira atrás y adelante, alternando, sin hacer nada más;
 // · 'sniff' (olfatea): la nariz al suelo, una y otra vez, sin mirar alrededor;
-// · 'freeze' (alerta): cabeza alta y ojos abiertos hacia el peligro (como la atención, ver arriba).
+// · 'freeze' (alerta): cabeza alta y ojos abiertos hacia el peligro (como la atención, ver arriba);
+// · 'air' (le llegó un olor): la cabeza alta hacia el viento, olfateando a golpecitos.
 const SNIFF = new Set(['sniff', 'peck', 'pick', 'down', 'dab']);
 export function now(s, k, t, a, b, d, ok = true) {
   if (s.mood === 'hes') {
@@ -175,6 +176,10 @@ export function now(s, k, t, a, b, d, ok = true) {
     if (ATT_BACK.has(k)) return back ? 0.5 : -1;
     if (ATT_UP.has(k)) return back ? -1 : 0.5;
     if (ATT_OFF.has(k)) return -1;
+  }
+  if (s.mood === 'air') {                                               // oliendo el viento: cabeza alta, nada de acicalarse
+    if (ATT_UP.has(k)) return (t * 1.3) % 1;
+    if (ATT_BACK.has(k) || ATT_OFF.has(k)) return -1;
   }
   if (s.mood === 'sniff') {
     if (SNIFF.has(k)) return (t * 0.9) % 1;

@@ -21,12 +21,12 @@ import { algaeOf, eatAlgae, algaeDay } from './algae.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 export const FISH_SP = [
-  { name: 'Mojarra', len: 0.7, eats: 'larvas, mosquitos que caen al agua, huevos de peces y renacuajos', pred: false, fry: [6, 6] },
-  { name: 'Tararira', len: 1.25, eats: 'mojarras, alevines y renacuajos: caza al acecho entre las plantas de la orilla', pred: true, fry: [2, 2] },
+  { name: 'Mojarra', len: 0.7, eats: 'algas del fondo y renacuajos', pred: false, fry: [6, 6] },
+  { name: 'Tararira', len: 1.25, eats: 'mojarras, alevines, renacuajos y ranas: caza al acecho entre las plantas de la orilla', pred: true, fry: [2, 2] },
   // los del mar (cerca de la costa): llegan siempre del mar abierto, el mar nunca se queda sin peces
-  { name: 'Sardina', len: 0.55, eats: 'plancton (bichitos diminutos del agua): anda en cardumen apretado', pred: false, fry: [0, 0], sea: true },
-  { name: 'Jurel', len: 0.95, eats: 'sardinas chicas y plancton: caza en grupo', pred: true, fry: [0, 0], sea: true },
-  { name: 'Lisa', len: 1.05, eats: 'algas y restos del fondo de la costa', pred: false, fry: [0, 0], sea: true },
+  { name: 'Sardina', len: 0.55, eats: 'algas: anda en cardumen apretado', pred: false, fry: [0, 0], sea: true },
+  { name: 'Jurel', len: 0.95, eats: 'sardinas: caza en grupo', pred: true, fry: [0, 0], sea: true },
+  { name: 'Lisa', len: 1.05, eats: 'algas del fondo de la costa', pred: false, fry: [0, 0], sea: true },
 ];
 export const SEA_SP = [2, 2, 2, 4, 4, 3];                                       // de cada cardumen que llega: más sardinas, menos jureles
 const META = 5 * DAY;                                                    // días de renacuajo hasta salir rana
@@ -399,11 +399,11 @@ export function pondInfo(grid, c) {
   const sp = FISH_SP[c.sp ?? 0];
   if (sp.sea) {
     const ATE2 = { alevín: 'una sardina', mojarra: 'una sardina' };
-    const doing = c.s === 'eat' ? (c.ate ? `tragándose ${ATE2[c.ate] ?? 'algo'}` : 'comiendo plancton') : c.s === 'chase' ? '¡persiguiendo una sardina!' : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto, descansando' : 'nadando con su cardumen';
+    const doing = c.s === 'eat' ? (c.ate ? `tragándose ${ATE2[c.ate] ?? 'algo'}` : 'comiendo algas') : c.s === 'chase' ? '¡persiguiendo una sardina!' : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto, descansando' : 'nadando con su cardumen';
     return `<strong>${sp.name} (pez de mar)</strong>cerca de la costa · ${doing} · Come ${sp.eats}. Se los comen los tiburones, los jureles y las águilas, y los pescan los aldeanos. El mar abierto siempre trae cardúmenes nuevos: si se pesca mucho, por un tiempo llegan menos`;
   }
   const name = (c.sz ?? 1) < 0.5 ? `Alevín de ${sp.name.toLowerCase()}` : sp.name;
   const ATE = { tadpole: 'un renacuajo', alevín: 'un alevín', mojarra: 'una mojarra' };
-  const doing = c.s === 'eat' ? (c.ate ? `tragándose ${ATE[c.ate] ?? 'algo'}` : 'picando larvas y mosquitos del fondo') : c.s === 'chase' ? `¡persiguiendo ${c.prey?.k === 'tadpole' ? 'un renacuajo' : 'un pez más chico'}!` : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto cerca del fondo: de noche descansa' : (c.sz ?? 1) < 0.5 ? 'nadando en el agua baja, donde los grandes no llegan' : 'nadando despacio';
+  const doing = c.s === 'eat' ? (c.ate ? `tragándose ${ATE[c.ate] ?? 'algo'}` : 'picando algas del fondo') : c.s === 'chase' ? `¡persiguiendo ${c.prey?.k === 'tadpole' ? 'un renacuajo' : 'un pez más chico'}!` : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto cerca del fondo: de noche descansa' : (c.sz ?? 1) < 0.5 ? 'nadando en el agua baja, donde los grandes no llegan' : 'nadando despacio';
   return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}. ${sp.pred ? 'Es la que mantiene a raya a las mojarras.' : 'Si hay demasiados peces, la comida del fondo no alcanza y pasan hambre.'} En primavera las hembras ponen huevos en la orilla`;
 }

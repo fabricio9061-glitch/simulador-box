@@ -35,13 +35,21 @@ export function sniff(c, tick, rng) {
   c.pose = { k: 'sniff', until: tick + 25 + Math.floor(rng() * 30) };
   c.snfAt = tick + 250 + Math.floor(rng() * 300);
 }
+// Le llegó un olor (un cazador, una presa): se frena, levanta el hocico hacia el viento y olfatea el aire.
+export function smellAir(c, x, y, tick) {
+  if (!posable(c) || c.pose || tick < (c.airAt ?? 0)) return;
+  const m = mindOfC(c);
+  c.pose = { k: 'air', until: tick + Math.round(18 + m.nervous * 25), x, y };
+  c.face = x >= c.x ? 1 : -1;
+  c.airAt = tick + 160;
+}
 // Cada tick, antes de moverse: si está dudando, quieto o olfateando, no avanza (y el que duda se da vuelta y vuelve).
 export function bodyPause(c, tick) {
   const p = c.pose;
   if (!p) return false;
   if (tick >= p.until || !CALM.has(c.s) || c.gone) { if (p.k === 'hes') c.face = p.f; c.pose = null; return false; }
   if (p.k === 'hes') c.face = ((p.until - tick) >> 3) % 3 === 1 ? -p.f : p.f;   // mira atrás, vuelve, mira atrás
-  if (p.k === 'freeze' && p.x != null) c.face = p.x >= c.x ? 1 : -1;
+  if ((p.k === 'freeze' || p.k === 'air') && p.x != null) c.face = p.x >= c.x ? 1 : -1;
   return true;
 }
 const WORD = { Eat: 'comer', Forage: 'buscar comida', Graze: 'comer', Explore: 'irse a explorar', Social: 'volver con los suyos', Rest: 'descansar', Drink: 'tomar agua', Play: 'jugar', Groom: 'acicalarse', Call: 'cantar', Hunt: 'cazar' };
@@ -50,5 +58,6 @@ export function bodyText(p) {
   if (!p) return '';
   if (p.k === 'hes') return `dudando entre ${WORD[p.a] ?? 'una cosa'} y ${WORD[p.b] ?? 'otra'}`;
   if (p.k === 'freeze') return 'quieto, mirando fijo algo que no le gusta';
+  if (p.k === 'air') return 'con el hocico en alto, oliendo el viento';
   return 'olfateando el suelo, buscando un rastro';
 }

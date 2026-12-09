@@ -277,7 +277,7 @@ function duckStep(grid, rng, d, tick, env) {
         if (p) { d.s = 'go'; d.tx = p[0]; d.ty = p[1]; d.v = 0.015; d.then = 'idle'; } else d.s = 'idle';
       } else d.s = 'idle';
       return;
-    case 'forage': {                                                   // en la orilla: lombrices, caracoles, bichos y alguna rana
+    case 'forage': {                                                   // en la orilla: hormigas, grillos, saltamontes, orugas y alguna ranita
       if (env.night || --d.t <= 0) {
         const p = waterNear(grid, L, d.x, d.y, 3, rng);
         if (p) { d.s = 'go'; d.tx = p[0]; d.ty = p[1]; d.v = 0.015; d.then = 'idle'; } else d.s = 'idle';
@@ -1197,9 +1197,9 @@ function flee(grid, rng, d, from, tick) {
 
 // ---- consultas ----
 const DUCK_DOING = {
-  swim: 'nadando', idle: 'flotando y acicalándose las plumas', dabble: 'con la cola para arriba, buscando renacuajos, pececitos y caracoles en el fondo',
+  swim: 'nadando', idle: 'flotando y acicalándose las plumas', dabble: 'con la cola para arriba, buscando algas, renacuajos y mojarritas en el fondo',
   sleep: 'durmiendo en el agua con la cabeza bajo el ala', rest: 'durmiendo en la orilla', fly: '¡levantó vuelo!',
-  forage: 'en la orilla, buscando lombrices, caracoles e insectos', brood: 'empollando sus huevos en el nido, entre el pasto de la orilla',
+  forage: 'en la orilla, picoteando hormigas, grillos, saltamontes y orugas', brood: 'empollando sus huevos en el nido, entre el pasto de la orilla',
 };
 // La criatura más cercana a (x, y) y qué está haciendo (para la ficha al tocar el mapa). HTML o null.
 export const critterAt = (grid, x, y, r = 0.8) => { const c = critterNear(grid, x, y, r); return c && critterInfo(grid, c); };
@@ -1226,7 +1226,7 @@ export function critterInfo(grid, best) {
     const name = best.young ? 'Patito' : best.sex === 'F' ? 'Pata' : 'Pato';
     const doing = best.flock ? (best.flock.mode === 'out' ? 'migrando al sur en bandada' : `llegando en bandada al ${lake}`)
       : best.s === 'go' ? (best.then === 'brood' ? 'volviendo al nido a empollar' : best.then === 'rest' ? 'yendo a dormir a la orilla' : best.then === 'forage' ? 'saliendo a comer a la orilla' : 'volviendo al agua') : best.young ? (best.own ? 'se apartó a picotear algo por su cuenta' : best.peep > (grid.tickNow ?? 0) - 80 ? '¡vuelve apurado con su madre, piando!' : 'nadando cerca de su madre') : DUCK_DOING[best.s] ?? 'nadando';
-    const tip = best.young ? 'Sigue a su madre y aprende mirándola qué comer, pero tiene su carácter: el curioso se aparta a picotear, el valiente se aleja más y, cuando se ve lejos o se asusta, vuelve piando. En otoño ya vuela con los grandes' : 'Come renacuajos, pececitos, huevos de peces, caracoles, lombrices, insectos y ranitas. En primavera la pata hace el nido en tierra, cerca del agua, y empolla sus huevos. Se asusta si alguien se acerca; en otoño migra al sur';
+    const tip = best.young ? 'Sigue a su madre y aprende mirándola qué comer, pero tiene su carácter: el curioso se aparta a picotear, el valiente se aleja más y, cuando se ve lejos o se asusta, vuelve piando. En otoño ya vuela con los grandes' : 'Come algas, renacuajos, mojarritas, huevos de peces, ranitas y bichos del suelo (hormigas, grillos, saltamontes y orugas). En primavera la pata hace el nido en tierra, cerca del agua, y empolla sus huevos. Se asusta si alguien se acerca; en otoño migra al sur';
     return `<strong>${name}${best.young ? '' : L?.sea ? ' de mar' : ' silvestre'}</strong>${best.flock ? doing : `${L?.sea ? 'En la costa' : `En el ${lake}`} · ${doing}`} · ${tip}`;
   }
   if (best.k === 'frog') {
@@ -1242,7 +1242,7 @@ export function critterInfo(grid, best) {
   }
   if (best.k === 'bat') {
     const c = grid.caves?.[best.cave];
-    return `<strong>Murciélago</strong>De la ${c?.name ?? 'cueva'} · ${best.s === 'home' ? 'volviendo a la cueva' : best.prey ? '¡persiguiendo un bicho que oyó!' : 'cazando mosquitos y polillas al vuelo'}${best.ate ? ` (atrapó ${best.ate} esta noche)` : ''} · Salen al anochecer; en invierno hibernan colgados en la cueva`;
+    return `<strong>Murciélago</strong>De la ${c?.name ?? 'cueva'} · ${best.s === 'home' ? 'volviendo a la cueva' : best.prey ? '¡persiguiendo un bicho que oyó!' : 'volando en la oscuridad: oye el eco de sus chillidos para encontrar moscas, mariposas, grillos y saltamontes'}${best.ate ? ` (atrapó ${best.ate} esta noche)` : ''} · Salen al anochecer; en invierno hibernan colgados en la cueva`;
   }
   if (best.k === 'eagle') {
     const doing = { nest: 'en su nido, en lo alto de las rocas', soar: 'planeando en círculos, mirando el suelo', dive: '¡bajando en picada sobre una presa!', eat: 'comiendo lo que cazó', climb: 'subiendo con la presa', home: 'volviendo al nido' }[best.s] ?? 'planeando';
@@ -1314,10 +1314,19 @@ function anteaterStep(grid, rng, o, tick, env) {
     return null;
   }
   // caminando: con hambre, al hormiguero más cercano (no el último que visitó); si no, pasea despacio
+  // (solo los que conoce: los que ve, los que huele —el hormiguero huele a hormiga desde lejos, más con el viento a favor—
+  // y los que recuerda de haber comido ahí)
   if (!o.hill && (o.vf ?? 0.5) < 0.75) {
     let best = null, bd = 80;
-    for (const a of liveHills(grid)) { const d = Math.hypot(a.x - o.x, a.y - o.y) + (a === o.last ? 30 : 0) + (o.skip?.has(a) ? 200 : 0); if (d < bd) { bd = d; best = a; } }
+    const sc = o.scent?.k === 'ant' && tick - o.scent.seen < 200 ? o.scent : null, mem = o.mem?.food ?? [];
+    for (const a of liveHills(grid)) {
+      const raw = Math.hypot(a.x - o.x, a.y - o.y);
+      const known = raw < 9 || (sc && Math.hypot(sc.x - a.x, sc.y - a.y) < 3) || mem.some(m => Math.abs(m.x - a.x) <= 2 && Math.abs(m.y - a.y) <= 2);
+      if (!known) continue;
+      const d = raw + (a === o.last ? 30 : 0) + (o.skip?.has(a) ? 200 : 0); if (d < bd) { bd = d; best = a; }
+    }
     if (best) { o.hill = best; o.tx = best.x + 0.5 + (best.x + 0.5 > o.x ? -0.7 : 0.7); o.ty = best.y + 0.7; }
+    else if (sc && Math.hypot(o.tx - sc.x, o.ty - sc.y) > 2) { o.tx = sc.x; o.ty = sc.y; o.t = 120; }   // el olor viene de allá
   }
   const v = o.hill ? 0.022 : 0.012;
   const dd = Math.hypot(o.tx - o.x, o.ty - o.y) || 1, nx = o.x + (o.tx - o.x) / dd * 0.5, ny = o.y + (o.ty - o.y) / dd * 0.5;   // mira medio paso adelante
@@ -1328,8 +1337,9 @@ function anteaterStep(grid, rng, o, tick, env) {
   if (move(o, o.tx, o.ty, v)) {
     if (o.hill) { o.s = 'dig'; o.t = 250 + Math.floor(rng() * 200); o.face = o.hill.x + 0.5 >= o.x ? 1 : -1; return null; }
     if (--o.t <= 0) {
+      const far = (o.vf ?? 0.5) < 0.6 ? 26 : 10;                         // con hambre recorre más, buscando el olor
       for (let k = 0; k < 8; k++) {
-        const x = Math.floor(o.x + (rng() - 0.5) * 10), y = Math.floor(o.y + (rng() - 0.5) * 10);
+        const x = Math.floor(o.x + (rng() - 0.5) * far), y = Math.floor(o.y + (rng() - 0.5) * far);
         if (grid.inside(x, y) && grid.terrainPassable(x, y)) { o.tx = x + 0.5; o.ty = y + 0.6; break; }
       }
       o.t = 40 + Math.floor(rng() * 80);
@@ -1387,7 +1397,7 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     if ((grid.season ?? 0) >= 2) return 'Las golondrinas pasan el otoño y el invierno en el sur: vuelven en primavera';
     if (!grid.terrainPassable(x, y)) return 'Las golondrinas vuelan sobre tierra: tocá un prado o un claro';
     if (!releaseSwallows(grid, w, rng, list, x, y)) return 'Las golondrinas no encontraron dónde hacer el nido';
-    return 'Llegó una pareja de golondrinas: hace su nido de barro bajo un alero (o en las rocas) y caza bichos al vuelo';
+    return 'Llegó una pareja de golondrinas: hace su nido de barro bajo un alero (o en las rocas) y caza moscas, mariposas, abejas y saltamontes al vuelo';
   }
   if (kind === 'anteater') {
     list.push(newAnteater(grid, rng, x + 0.5, y + 0.6));

@@ -14,7 +14,7 @@ export function releaseBats(grid, x, y, rng = Math.random) {
   const c = caves[k];
   for (let i = 0; i < 4; i++) grid.critters.push({ k: 'bat', sex: i % 2 ? 'M' : 'F', cave: k, x: x + 0.5 + (rng() - 0.5) * 1.5, y: y + 0.5 + (rng() - 0.5) * 1.5, z: 0.8, zt: 1.5, s: 'home', t: 0, vx: 0, vy: 0, cx: c.x + 0.5, cy: c.y + 0.5, face: 1, ph: rng() * 6 });
   c.bats = caveBats(grid, k);
-  return `Cuatro murciélagos vuelan a la ${c.name ?? 'cueva'}: de día duermen colgados y al anochecer salen a cazar insectos`;
+  return `Cuatro murciélagos vuelan a la ${c.name ?? 'cueva'}: de día duermen colgados y al anochecer salen a cazar moscas, mariposas, grillos y saltamontes`;
 }
 const sexOf = rng => rng() < 0.5 ? 'M' : 'F';
 // Grillos y orugas sueltos (4), o un enjambre de moscas que se suma a la cuenta de la isla.
