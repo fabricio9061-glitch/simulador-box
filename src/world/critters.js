@@ -865,7 +865,7 @@ function owlStep(grid, rng, o, tick, env) {
       if (E != null && w?.has(E, 'Health')) {                          // un ratón o un conejo de verdad
         const id = w.get(E, 'Species').id, young = (w.get(E, 'Age')?.ticks ?? 1e9) < (SPECIES[id].adultDays ?? 5) * TICKS_PER_DAY;
         const odds = (id === 'mouse' ? 0.5 : young ? 0.4 : 0.22) + (w.get(E, 'Brain')?.asleep ? 0.2 : 0);
-        if (rng() < odds) { const h = w.get(E, 'Health'); h.hp = 0; h.cause = 'búho'; o.meal = E; o.fed = (o.fed ?? 0) + 1; o.caught = (o.caught ?? 0) + 1; const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) fed(kid, 0.75); else fed(o, 0.5); o.big = true; o.s = 'eat'; o.t = 50 + Math.floor(rng() * 40); o.ate = id; learnHunt(o, id, true); }
+        if (rng() < odds) { const h = w.get(E, 'Health'); h.hp = 0; h.cause = 'búho'; o.meal = E; o.fed = (o.fed ?? 0) + 1; o.caught = (o.caught ?? 0) + 1; o.ground = [Math.round(o.x), Math.round(o.y)]; const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) fed(kid, 0.75); else fed(o, 0.5); o.big = true; o.s = 'eat'; o.t = 50 + Math.floor(rng() * 40); o.ate = id; learnHunt(o, id, true); }
         else { o.s = 'eat'; o.t = 8; learnHunt(o, id, false); const b = w.get(E, 'Brain'); if (b) remember(b, 'danger', Math.floor(o.x), Math.floor(o.y), tick, 0.8, 'owl'); }
       } else if (o.prey ? !o.prey.gone && (o.prey.k === 'bat' ? rng() < 0.45 : o.prey.k === 'frog' ? o.prey.s === 'sit' && rng() < (waterBeside(grid, o.prey.x, o.prey.y) ? 0.3 : 0.55) : true) : false) { die(o.prey, 'búho'); o.ate = o.prey.k; learnHunt(o, o.prey.k, true); const bug = o.prey?.k === 'cricket' || o.prey?.k === 'hopper'; o.fed = (o.fed ?? 0) + (bug ? 0.3 : 1); o.caught = (o.caught ?? 0) + (bug ? 0.1 : 0.5); { const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) fed(kid, bug ? 0.22 : 0.45); else fed(o, bug ? 0.15 : 0.3); } o.s = 'eat'; o.t = 30 + Math.floor(rng() * 40); }
       else { o.s = 'eat'; o.t = 8; if (o.prey) { learnHunt(o, o.prey.k, false); if (!o.prey.gone) attacked(o.prey, o.x, o.y, tick, 'owl'); } }   // se le escapó (y aprende)
@@ -932,8 +932,10 @@ function smallPrey(w, tick) {
   return out;
 }
 function toPerch(grid, rng, o) {
+  const hungry = (o.vf ?? 1) < 0.7, g = hungry && o.ground && Math.hypot(o.ground[0] - o.x, o.ground[1] - o.y) > 8 ? o.ground : null;   // con hambre vuelve a donde cazó la última vez
+  const cx = g ? g[0] : o.x, cy = g ? g[1] : o.y, span = g ? 10 : hungry ? 20 : 12;   // (si no recuerda un lugar, busca más lejos)
   for (let k = 0; k < 20; k++) {
-    const x = Math.floor(o.x + (rng() - 0.5) * 12), y = Math.floor(o.y + (rng() - 0.5) * 12);
+    const x = Math.floor(cx + (rng() - 0.5) * span), y = Math.floor(cy + (rng() - 0.5) * span);
     if (!grid.inside(x, y) || !owlTree(grid, y * grid.w + x)) continue;
     [o.tx, o.ty, o.tz] = perchOf(grid, y * grid.w + x); o.s = 'fly'; return;
   }

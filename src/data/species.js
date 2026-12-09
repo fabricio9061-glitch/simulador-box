@@ -37,7 +37,7 @@ export const SPECIES = {
     name: 'Conejo', names: { M: 'Conejo', F: 'Coneja', youngM: 'Gazapo', youngF: 'Gazapa' }, diet: 'grass', walk: 0.04, run: 0.13, scale: 0.5,
     thirstDays: 3, hungerDays: 2, energyDays: 0.35, napAt: 0.3, alert: 0.55, shelter: 'bush', burrow: true, crops: true, maxHp: 20, maxAgeDays: 50, adultDays: 7,
     nocturnal: false, sight: 7, meat: 8,
-    gestationDays: 3, restAfterBirth: 1, litter: [2, 4], twinChance: 0, crowdRadius: 10, crowdCap: 9, maxPop: 30,
+    gestationDays: 3, restAfterBirth: 0.4, litter: [2, 4], twinChance: 0, crowdRadius: 10, crowdCap: 9, maxPop: 30,   // la coneja vuelve a quedar preñada enseguida (descansa 0,4 de una preñez)
     breedFed: 0.42, rut: 0.6, greenWater: 0.6,   // como el ratón: cría aunque no esté lleno, el macho busca a la hembra con ganas y casi toda el agua la saca del pasto
     colors: ['#b59a7a', '#9a8a78', '#e8e2d6'], spot: '#6e5a48',
   },
@@ -45,7 +45,7 @@ export const SPECIES = {
     name: 'Zorro', names: { M: 'Zorro', F: 'Zorra', youngM: 'Zorrito', youngF: 'Zorrita' }, diet: 'meat', walk: 0.05, run: 0.125, scale: 0.62,
     thirstDays: 3, hungerDays: 3, energyDays: 0.6, napAt: 0.3, alert: 0.85, shelter: 'bush', deep: true, maxHp: 40, maxAgeDays: 80, adultDays: 15,
     nocturnal: true, sight: 12, meat: 12, attack: 10, prey: ['rabbit', 'chicken', 'mouse'], meal: 6, berries: true, eatsEggs: true,   // bueno para aves, conejos y roedores; si escasean, come moras
-    gestationDays: 8, restAfterBirth: 14, litter: [2, 4], twinChance: 0, crowdRadius: 18, crowdCap: 4, maxPop: 12,   // camadas de 2 a 4 zorritos, una por año
+    gestationDays: 8, restAfterBirth: 2, litter: [2, 4], twinChance: 0, crowdRadius: 18, crowdCap: 4, maxPop: 12,   // camadas de 2 a 4 zorritos, una por año (descansa 2 preñeces)
     preyNeeded: 5, mateSeasons: [3],   // se aparean en invierno (según cómo venga el invierno) y los zorritos nacen en primavera
     colors: ['#d9772b', '#c0622a', '#e08a3c'], spot: '#f4f1ea',
   },
@@ -101,7 +101,7 @@ export const SPECIES = {
     name: 'Serpiente', names: { M: 'Serpiente', F: 'Serpiente', youngM: 'Culebrita', youngF: 'Culebrita' }, diet: 'meat', walk: 0.03, run: 0.07, scale: 0.55,
     thirstDays: 6, hungerDays: 8, energyDays: 0.8, napAt: 0.3, alert: 0.7, shelter: 'bush', maxHp: 22, maxAgeDays: 120, adultDays: 12,
     nocturnal: false, sight: 7, meat: 3, attack: 14, prey: ['mouse', 'rabbit', 'chicken'], eatsEggs: true, stealth: 0.35, strike: 1.7, hibernates: true, meal: 2,   // con una presa se llena
-    gestationDays: 10, restAfterBirth: 12, litter: [2, 3], twinChance: 0, crowdRadius: 16, crowdCap: 5, maxPop: 10, preyNeeded: 4,   // una puesta por año
+    gestationDays: 10, restAfterBirth: 1.4, litter: [2, 3], twinChance: 0, crowdRadius: 16, crowdCap: 5, maxPop: 10, preyNeeded: 4,   // una puesta por año (10 días de huevos + 14 de descanso)
     colors: ['#7a5a30', '#6a6a38', '#8a4a2a', '#5a5a48'], spot: '#d8c070',
   },
   human: {
