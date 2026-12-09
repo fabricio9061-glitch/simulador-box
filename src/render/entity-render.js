@@ -170,7 +170,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.fillStyle = 'rgba(0,0,0,0.2)';
       pxOval(ctx, cx, by - 2 * S, 30 * S, 5 * S, S);
       ctx.drawImage(outlined(campFrame(f), e === selected ? PICK : INK), cx - 32 * S, by - 46 * S, 64 * S, 48 * S);
-      if (st.color) drawFlag(ctx, cx + 6 * S, by - 40 * S, S * 0.9, st.color, timeMs);
+      if (st.color) drawPennant(ctx, cx + 6 * S, by - 40 * S, S * 0.9, st.color, timeMs);
       if (st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(outlined(cartFrame(), INK), cx + 30 * S, by - 30 * S, 40 * S, 32 * S);   // mercader de visita
       if (timeMs - (fireAt.get(e) ?? 0) > 260) { fireAt.set(e, timeMs); burst(p.x - 1.25, p.y - 1.4, Math.random() < 0.6 ? 'ember' : 'smoke'); }
       continue;
@@ -201,7 +201,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
         const hour = ((grid?.tickNow ?? 0) % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
         if (hour >= 17 || hour < 1 || (grid?.season ?? 0) === 3) { fireAt.set(e, timeMs); burst(p.x + (-33 + TAVERN_CHIMNEY[0] * 66 / 64) / 16, p.y + 0.9 + (-62 + TAVERN_CHIMNEY[1] * 66 / 64) / 16, 'smoke'); }
       }
-      if (st.color && st.kind === 'storage') drawFlag(ctx, cx + 30 * S, by - 4 * S, PIXEL * cam.z * 0.9, st.color, timeMs);
+      if (st.color && st.kind === 'storage') drawPennant(ctx, cx + 30 * S, by - 4 * S, PIXEL * cam.z * 0.9, st.color, timeMs);
       if (st.kind === 'storage' && st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(outlined(cartFrame(), INK), cx + 34 * S, by - 30 * S, 40 * S, 32 * S);
       continue;
     }
@@ -214,7 +214,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.moveTo(cx - 6 * s, by - 2 * s); ctx.lineTo(cx + 7 * s, by - 2 * s); ctx.lineTo(cx + 10 * s, by + 1.5 * s); ctx.lineTo(cx - 3 * s, by + 1.5 * s);
       ctx.fill();
       ctx.drawImage(img, cx - 9 * s, by - 11 * s, 18 * s, 14 * s);
-      if (st.color && (st.kind === 'storage' || st.kind === 'camp')) drawFlag(ctx, cx + 8 * s, by - 2 * s, s * 0.9, st.color, timeMs);
+      if (st.color && (st.kind === 'storage' || st.kind === 'camp')) drawPennant(ctx, cx + 8 * s, by - 2 * s, s * 0.9, st.color, timeMs);
       if (st.kind === 'camp') drawFire(ctx, p, cx - 4.5 * s, by - 1.2 * s, s * 13 / 32, timeMs, e);
       continue;
     }
@@ -686,7 +686,7 @@ function drawTerritory(ctx, grid, cam, vw, vh) {
 }
 
 // Estandarte ondeando en 3 cuadros, con el color del reino.
-function drawFlag(ctx, x, y, s, color, timeMs) {
+function drawPennant(ctx, x, y, s, color, timeMs) {
   const f = Math.floor(timeMs / 220) % 3;
   ctx.fillStyle = '#3a2616'; ctx.fillRect(x - 0.5 * s, y - 14 * s, s, 14 * s);
   ctx.fillStyle = '#f2c94c'; ctx.fillRect(x - 0.8 * s, y - 15 * s, 1.6 * s, 1.2 * s);
