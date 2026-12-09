@@ -209,7 +209,8 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, s2, face, 0, tl);
     } else if (c.k === 'jaguar') {
       if (c.z < 0.25) shadow(ctx, x, gy, (c.young ? 7 : 12) * S, 1.8 * S, 0.22); else shadow(ctx, x, gy, 6 * S, S, 0.08);
-      putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face, 0, tl);
+      RIG.slope = Math.tan(tl); const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); RIG.slope = 0;   // el cuerpo pisa la cuesta (body.js)
+      putRig(ctx, r, x, y, S, face, 0, r.tilt ?? 0);
     } else if (c.k === 'bat') {
       shadow(ctx, x, gy, 3 * S, S, 0.12);
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S);     // de frente
@@ -397,7 +398,7 @@ function drawTurtle(ctx, c, grid, x, gy, y, S, timeMs) {
   const face = c.face ?? 1;
   if (c.young) { shadow(ctx, x, gy, 4 * S, 0.9 * S, 0.2); putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face); return; }
   const i = Math.floor(c.y) * grid.w + Math.floor(c.x), wet = !!(grid.lakeWet?.[i] && grid.lakes?.[grid.lakeId[i]]?.sea);
-  const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, wet });
+  const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, wet, slope: wet ? 0 : Math.tan(tl) });
   if (wet) { ctx.globalAlpha = 0.85; putRig(ctx, r, x, y, S, face, r.img.height - (r.ay + 1)); ctx.globalAlpha = 1; return; }   // las aletas quedan bajo el agua
   shadow(ctx, x, gy, 12 * S, 1.8 * S, 0.22);
   putRig(ctx, r, x, y, S, face, 0, Math.round((c._tilt ?? 0) * 50) / 50);   // en la playa, se inclina con la pendiente
@@ -407,8 +408,8 @@ function drawTurtle(ctx, c, grid, x, gy, y, S, timeMs) {
 function drawCaiman(ctx, c, grid, x, gy, y, S, timeMs, tl) {
   const face = c.face ?? 1, s2 = c.young ? S * 0.42 : S;
   const i = Math.floor(c.y) * grid.w + Math.floor(c.x), wet = !!grid.lakeWet?.[i] && c.s !== 'bask' && c.s !== 'nest';   // yendo a la orilla nada hundido hasta pisar tierra
-  const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, wet });
-  if (!wet) { shadow(ctx, x, gy, 15 * s2, 2 * s2, 0.22); putRig(ctx, r, x, y, s2, face); return; }   // derecho (inclinado no se entiende)
+  const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, wet, slope: wet ? 0 : Math.tan(tl) });
+  if (!wet) { shadow(ctx, x, gy, 15 * s2, 2 * s2, 0.22); putRig(ctx, r, x, y, s2, face); return; }   // la cuesta la pisan las patas   // derecho (inclinado no se entiende)
   const yy = y + s2, bob = Math.round(Math.sin(timeMs / 900 + (c.ph ?? 0)) * 0.6) * s2, P = Math.max(1, Math.round(s2));
   ctx.globalAlpha = c === PICKED ? 0.8 : c.s === 'hib' ? 0.1 : c.s === 'stalk' ? 0.35 : 0.6;   // el cuerpo bajo el agua: se ve, pero apagado
   putRig(ctx, r, x, yy + bob, s2, face);
