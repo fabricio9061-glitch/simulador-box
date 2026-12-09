@@ -21,6 +21,7 @@ import { TICKS_PER_DAY } from '../../core/time.js';
 import { FARM, nibbleCrop } from '../../world/farm.js';
 import { bugToPeck } from '../../world/insects.js';
 import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNear } from '../../world/animal-life.js';
+import { fleeLabel, survivedE, huntedWellE } from '../inner.js';
 import { mindOf, raiseAlarm, alarmFresh, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance } from '../mind.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
@@ -263,10 +264,11 @@ export const JOBS = {
       let q = t ? w.get(t.e, 'Position') : null;
       if (!q && !person) {                                             // no lo vio: huye de donde vino la alarma
         const al = alarmFresh(b, ctx.tick);
-        if (al) { q = { x: al.x, y: al.y }; job.label = 'Huyendo: oyó la alarma'; }
+        if (al) { q = { x: al.x, y: al.y }; job.label = fleeLabel(al); }
       }
       if (!q) { job.ok = false; return; }
       const p = w.get(e, 'Position');
+      b.fledAt = ctx.tick;                                             // después del susto llama a los suyos (ai/inner.js)
       if (person) warn(ctx, e, t.e, q, false);                         // el aldeano grita y la aldea recuerda el lugar
       else raiseAlarm(ctx, e, q.x, q.y, t ? w.get(t.e, 'Species').id : b.alarm?.k);   // y el animal avisa a los que estén cerca
       const far = person ? 8 : Math.round(6 + 6 * (1 - mindOf(w, e).bold));   // el miedoso corre más lejos
@@ -450,7 +452,7 @@ export const JOBS = {
       if (touching) {                                         // casilla vecina (también en diagonal)
         mover.path.length = 0; mover.run = false;
         if (carcass) {                                          // comer
-          if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', q.x, q.y, ctx.tick, 1, w.get(t, 'Species').id); }   // buen lugar de caza
+          if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', q.x, q.y, ctx.tick, 1, w.get(t, 'Species').id); huntedWellE(w, e, ctx.tick); }   // buen lugar de caza (y más coraje)
           const n = w.get(e, 'Needs'), bite = Math.min(carcass.meat, 0.08);
           carcass.meat -= bite; n.hunger = Math.min(1, n.hunger + bite / (sp0.meal ?? 12));   // la serpiente y el zorro se llenan con presas chicas
           return n.hunger >= 0.97 || carcass.meat <= 0 ? 'DONE' : 'RUNNING';
@@ -545,6 +547,19 @@ export const JOBS = {
     },
   },
 
+  // Volver a la querencia (el último paso de un plan: "...y vuelvo antes de que oscurezca").
+  GoHome: {
+    label: 'Volviendo a su querencia antes de que oscurezca',
+    start(ctx, e, job) {
+      const b = ctx.w.get(e, 'Brain'); job.t = 0;
+      job.ok = !!b.home && goTo(ctx, e, b.home[0], b.home[1], { maxNodes: 2500 });
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      return arrived(ctx, e) || ++job.t > 1200 ? 'DONE' : 'RUNNING';
+    },
+  },
+
   // Volver con los suyos: un animal de manada que quedó solo busca al grupo más cercano; los lobos acuden al aullido.
   Regroup: {
     label: 'Buscando a su manada',
@@ -552,7 +567,7 @@ export const JOBS = {
       const { w, tick } = ctx, b = w.get(e, 'Brain'), call = b.call && tick < b.call.until ? b.call : null;
       const t = call ? [call.x, call.y] : nearestGroup(w, e);
       job.t = 0;
-      if (call) job.label = 'Acude al aullido de la manada';
+      if (call) job.label = call.by && call.by !== 'wolf' ? (call.why === 'susto' ? 'Acude al llamado de los suyos después del susto' : 'Acude al llamado de los suyos') : 'Acude al aullido de la manada';
       job.ok = !!t && goTo(ctx, e, t[0], t[1], { adjacent: true, maxNodes: 3000 });
     },
     step(ctx, e, job) {
@@ -765,6 +780,7 @@ export const JOBS = {
       let fx, fy;
       if (t) { const q = w.get(t.e, 'Position'); fx = q.x; fy = q.y; job.label = `Vigilando a ${aName(w.get(t.e, 'Species').id)} (a ${Math.round(t.d)} casillas)`; }
       else if (al) { fx = al.x; fy = al.y; job.label = al.smell ? `Alerta: huele ${al.k === 'fuego' ? 'humo' : aName(al.k)} en el viento` : `Alerta: oyó el aviso de ${aName(al.by)}`; }
+      else if (b.plan?.steps[b.plan.i] === 'Alert' && job.t < 45) { job.t++; m.path.length = 0; job.label = 'Mira bien alrededor después del susto'; if (job.t % 15 === 0) p.face = -(p.face ?? 1); return 'RUNNING'; }   // su plan: quedarse atento un momento
       else return 'DONE';
       m.path.length = 0;
       if (Math.abs(fx - p.x) > 0.3) p.face = fx > p.x ? 1 : -1;
@@ -956,7 +972,7 @@ function bitten(ctx, t, hunterE, at) {
   if (!tb) return;
   remember(tb, 'danger', at.x, at.y, tick, 1.5, kind);
   raiseAlarm(ctx, t, at.x, at.y, kind);
-  if (w.get(t, 'Health').hp > 0) return;
+  if (w.get(t, 'Health').hp > 0) { if (tick >= (tb.survAt ?? 0)) { tb.survAt = tick + 200; survivedE(w, t, tick); } return; }   // salió vivo: más desconfiado
   const id = w.get(t, 'Species').id;
   for (const o of w.query('Brain', 'Position', 'Species')) {
     if (o === t || w.get(o, 'Species').id !== id) continue;

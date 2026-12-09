@@ -2,6 +2,7 @@
 // árboles grandes, tocones, brotes, casas y fuego. Todo se dibuja con rectángulos y se guarda en caché.
 import { LEAVES } from './terrain-render.js';
 import { HIVE_AT } from '../world/insects.js';
+import { vnoise } from './noise.js';
 
 export const HD_Z = 2.5;                                   // desde este zoom se usa este arte
 export const BODY = 0.5, BODY_FAR = 0.7;                   // tamaño de los seres respecto del arte de los edificios (de cerca y de lejos)
@@ -12,7 +13,66 @@ export function hexMix(a, b, t) {
   const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), x = p(a), y = p(b);
   return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
-export function memo(key, make) { let c = cache.get(key); if (!c) { c = make(); cache.set(key, c); } return c; }
+export function memo(key, make) {
+  let c = cache.get(key);
+  if (!c) { c = make(); if (INKED.test(key)) { deInk(c?.c ?? c); if (LIT.test(key)) relight(c?.c ?? c, key); } cache.set(key, c); }
+  return c;
+}
+// Las construcciones (casas, talleres, ayuntamiento, campamento, fogón, cercas, murallas, muelles, botes, carro,
+// espantapájaros) se dibujaron con líneas de tinta casi negra. Como los animales y el ambiente, ahora cada línea toma
+// el tono oscuro de lo que tiene al lado (la madera, marrón oscuro; la piedra, gris oscuro; el techo, rojo oscuro).
+const INKED = /^(H\||B\||HALL\||CART|CAMP\||PIT\||PIER\||BOAT\||WALL\||SCARECROW|WELL)/;
+const INKS = ['#3a2616', '#2b1d13', '#3a3631', '#20161a', '#2a1a10', '#1e1008', '#241c1a', '#1a1210', '#2a2220'].map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+// Volumen para las construcciones (como la cueva y los árboles): luz que baja desde arriba a la izquierda, el pie de
+// cada pared más oscuro donde toca el suelo (oclusión), manchas suaves de uso y humedad (no rayas), y un brillo en los
+// cantos de arriba. Se aplica una vez, cuando se arma el dibujo.
+const LIT = /^(H\||B\||HALL\||CAMP\||CART|WELL)/;
+export function relight(c, key = '') {
+  if (!c?.getContext) return;
+  const w = c.width, h = c.height, x = c.getContext('2d'), img = x.getImageData(0, 0, w, h), d = img.data, seed = [...key].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7);
+  const foot = new Int16Array(w).fill(-1);                                  // el pie de cada columna (la fila opaca más baja)
+  for (let X = 0; X < w; X++) for (let y = h - 1; y >= 0; y--) if (d[(y * w + X) * 4 + 3] > 200) { foot[X] = y; break; }
+  for (let y = 0; y < h; y++) for (let X = 0; X < w; X++) {
+    const o = (y * w + X) * 4; if (d[o + 3] < 200) continue;
+    let k = 1 + 0.07 * (0.5 - X / w) + 0.05 * (0.5 - y / h);               // luz de arriba a la izquierda
+    const up = foot[X] - y; if (up >= 0 && up < 6) k *= 0.8 + up * 0.033; // oclusión al pie
+    k *= 1 + (vnoise(X / 5, y / 5, seed) - 0.5) * 0.14 + (vnoise(X / 2.2, y / 2.2, seed + 1) - 0.5) * 0.05;   // manchas de uso
+    const above = y > 0 ? d[((y - 1) * w + X) * 4 + 3] : 0;
+    if (above < 100) k *= 1.1;                                              // canto de arriba, con luz
+    d[o] = Math.min(255, d[o] * k); d[o + 1] = Math.min(255, d[o + 1] * k); d[o + 2] = Math.min(255, d[o + 2] * k * 0.98);
+  }
+  x.putImageData(img, 0, 0);
+}
+export function deInk(c) {
+  if (!c?.getContext) return;
+  const w = c.width, h = c.height, x = c.getContext('2d'), img = x.getImageData(0, 0, w, h), d = img.data;
+  const inky = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    if (d[i * 4 + 3] < 200) continue;
+    const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+    if (INKS.some(([R, G, B]) => Math.abs(r - R) + Math.abs(g - G) + Math.abs(b - B) < 18)) inky[i] = 1;
+  }
+  for (let pass = 0; pass < 4; pass++) {
+    let left = 0;
+    const set = [];
+    for (let y = 0; y < h; y++) for (let X = 0; X < w; X++) {
+      const i = y * w + X; if (inky[i] !== 1) continue;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = X + dx, yy = y + dy; if ((!dx && !dy) || xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        const j = yy * w + xx; if (inky[j] === 1 || d[j * 4 + 3] < 200) continue;
+        const k = inky[j] === 2 ? 1 / 0.55 : 1;                       // vecino ya recoloreado: volver a su tono
+        r += d[j * 4] * k; g += d[j * 4 + 1] * k; b += d[j * 4 + 2] * k; n++;
+      }
+      if (!n) { left++; continue; }
+      r /= n; g /= n; b /= n; const m = (r + g + b) / 3;
+      set.push([i, Math.max(0, m + (r - m) * 1.3) * 0.55, Math.max(0, m + (g - m) * 1.3) * 0.55, Math.max(0, m + (b - m) * 1.3) * 0.55]);
+    }
+    for (const [i, r, g, b] of set) { d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; inky[i] = 2; }
+    if (!left) break;
+  }
+  x.putImageData(img, 0, 0);
+}
 // Óvalo de píxeles de lado P (lleno, o solo el borde): sombras y anillos con el mismo pixel art que los sprites.
 export function pxOval(ctx, x, y, rx, ry, P, fill = true) {
   P = Math.max(1, P);
@@ -428,15 +488,25 @@ export function houseFrame(level) {
       2: { front: '#b07a44', frontD: '#8a5a30', side: '#8a5a32', sideD: '#6e4422', post: '#6e4826', postD: '#5a3a20' },
       3: { front: '#b4b2aa', frontD: '#8e8c84', side: '#8e8c84', sideD: '#74726b', post: '#5a3a22', postD: '#46301c' },
     }[level];
+    // Texturas con volumen: cada pieza (mata de paja, tejuela, teja, tronco, piedra) con su luz arriba a la izquierda y su
+    // sombra abajo, un tono propio, la pared del costado más oscura y manchas suaves de humedad y uso (no rayas).
+    const pick = (P, v) => P[Math.max(0, Math.min(P.length - 1, Math.round(v)))];
+    const PL = ['#9a8a6c', '#b8a682', '#d0bc94', '#e2d0a8', '#efe2c0'], PLW = ['#a8a090', '#c8c0ae', '#e0d8c6', '#eee7d6', '#f8f2e6'];
+    const LG = ['#4e321a', '#6e4826', '#8e6034', '#ae7a46', '#c8945a'], ST = ['#66645e', '#84827a', '#a09e96', '#b8b6ae', '#cecbc2'];
     const wallTex = (side) => (x, y) => {
-      if (level === 1) return nz(x >> 1, y >> 1, 3) < 0.18 ? (side ? M.sideD : M.frontD) : side ? M.side : M.front;
-      if (level === 2) { const r = (y - top) % 4; return r === 3 ? (side ? '#5a3a1e' : '#6e4826') : r === 0 ? (side ? '#9a6a3c' : '#c08a52') : nz(x, y, 5) < 0.06 ? '#7a5230' : side ? M.side : M.front; }
-      const upper = y < top + 11;                                              // piedra abajo, entramado blanco arriba
-      if (upper) return side ? '#cfc6b0' : '#efe6d0';
-      const row = Math.floor((y - top - 11) / 3), off = row % 2 ? 2 : 0;
-      if ((y - top - 11) % 3 === 2 || (x + off) % 5 === 0) return side ? '#5f5d57' : '#6e6c66';
-      const t = nz((x + off) / 5 | 0, row, 7);
-      return side ? (t < 0.5 ? '#8e8c84' : '#7e7c75') : (t < 0.33 ? '#b4b2aa' : t < 0.66 ? '#a3a199' : '#c2c0b8');
+      const sd = side ? -1 : 0, low = y > base - 4 ? -(y - base + 4) * 0.25 : 0, blot = (vnoise(x / 4, y / 4, level * 7) - 0.5) * 1.1;
+      if (level === 1) {
+        if (vnoise(x / 3, y / 2.5, 19) > 0.8) return pick(['#6e5030', '#8a6a44', '#a08058'], 1 + sd + (nz(x, y, 2) < 0.5 ? 0 : 1));   // el revoque caído deja ver el entramado
+        return pick(PL, 2.6 + sd + blot + low + (0.5 - x / 64) * 0.6);
+      }
+      if (level === 2) {
+        const r = y - top, ty = r % 4, log = Math.floor(r / 4), knot = nz(x >> 2, log, 6) < 0.05 && ty === 1;
+        return pick(LG, 2.4 + [0.9, 0.3, -0.2, -1.3][ty] + (nz(log, side ? 1 : 0, 4) - 0.5) * 0.8 + sd + low * 0.6 + blot * 0.4 - (knot ? 1.4 : 0));
+      }
+      if (y < top + 11) return pick(PLW, 2.8 + sd + blot * 0.6);           // arriba, revoque blanco entre las vigas
+      const r = y - top - 11, row = Math.floor(r / 4), ty = r % 4, off = row % 2 ? 3 : 0, tx = (x + off) % 6, sid = nz((x + off) / 6 | 0, row, 7);
+      if (ty === 3 || tx === 0) return pick(ST, 0.4 + sd * 0.4);           // la junta
+      return pick(ST, 2.3 - (tx - 3) * 0.18 - (ty - 1) * 0.45 + (sid - 0.5) * 1.1 + sd + low * 0.5);
     };
     fillPoly(R, [[fx1, top], sideTop, sideBase, [fx1, base]], wallTex(true));          // costado en sombra
     fillPoly(R, [[fx1, top], [fx1 + dx / 2, ridgeY + 1], sideTop], level === 2 ? '#7a4e2a' : level === 3 ? '#cfc6b0' : '#a8916a');   // hastial
@@ -460,11 +530,23 @@ export function houseFrame(level) {
     // sombra del alero sobre el frente
     for (let x = fx0; x < fx1; x++) R(x, eaveY, 1, 2, 'rgba(40,24,12,0.35)');
     // --- techo ---
-    const roofTex = {
-      1: (x, y) => { const r = y - ridgeY, band = r % 5 === 4; const n = nz(x, y >> 1, 1); return band ? '#a8823a' : n < 0.12 ? '#e9cc78' : n > 0.9 ? '#b8923f' : x < 20 ? '#ddbb62' : '#d0aa52'; },
-      2: (x, y) => { const r = y - Math.floor(ridgeY), row = Math.floor(r / 3), sub = r % 3, off = row % 2 ? 2 : 0; return sub === 2 ? '#6a3a22' : (x + off) % 5 === 0 ? '#7a4428' : sub === 0 ? '#b8744a' : nz((x + off) / 5 | 0, row, 2) < 0.3 ? '#94583a' : '#a4623c'; },
-      3: (x, y) => { const r = y - Math.floor(ridgeY), sub = r % 3; return sub === 2 ? '#8e3626' : x % 3 === 0 ? '#dc7452' : x % 3 === 2 ? '#a8442e' : '#c4583a'; },
-    }[level];
+    const TH = ['#7a5a22', '#a07a34', '#c49a48', '#dcb862', '#eed488'], SG = ['#5a3020', '#7a4428', '#94583a', '#b0703e', '#c88a52'], TL = ['#7e2e1e', '#a8442e', '#c4583a', '#dc7452', '#ec9070'];
+    const roofTex = (x, y) => {
+      const r = y - Math.floor(ridgeY), eave = y > eaveY - 3 ? -(y - eaveY + 3) * 0.35 : 0, lightX = (0.5 - x / 64) * 0.7;
+      if (level === 1) {                                                 // paja en matas redondeadas, con musgo viejo
+        const row = Math.floor(r / 3), off = row % 2 ? 2 : 0, tx = (x + off) % 4, ty = r % 3, id = nz((x + off) >> 2, row, 1);
+        if (vnoise(x / 3, y / 2, 31) > 0.86 && ty < 2) return pick(['#6a7a34', '#869442', '#a2aa52'], 1.4 - (ty - 1) * 0.6 + lightX);   // musgo, poquito
+        return pick(TH, 2.5 - (tx - 1.5) * 0.35 - (ty - 1) * 0.6 + (id - 0.5) * 0.9 + eave + lightX);
+      }
+      if (level === 2) {                                                 // tejuelas de madera, cada una con su canto de luz
+        const row = Math.floor(r / 3), off = row % 2 ? 2 : 0, tx = (x + off) % 5, ty = r % 3, id = nz((x + off) / 5 | 0, row, 2);
+        if (vnoise(x / 3, y / 2, 41) > 0.9 && ty === 1) return '#6a7a3a';
+        return pick(SG, 2.2 + (ty === 0 ? 1.1 : ty === 2 ? -1.5 : 0) + (tx === 0 ? -0.9 : 0) + (id - 0.5) * 0.7 + eave + lightX);
+      }
+      const ty = r % 3, tx = x % 3, id = nz(x / 3 | 0, Math.floor(r / 3), 3);   // tejas de barro: canales redondos en hileras
+      if (ty === 2) return pick(TL, 0.6 + (tx === 0 ? 0.4 : 0));
+      return pick(TL, 2.4 + (tx === 0 ? 1 : tx === 2 ? -1 : 0) + (ty === 0 ? 0.3 : 0) + (id - 0.5) * 0.5 + eave * 0.6 + lightX * 0.5);
+    };
     fillPoly(R, roofPts, roofTex);
     // borde del techo sobre el hastial (grosor del techo) y cumbrera
     const [ex, ey] = [fx1 + ov, eaveY], [rx, ry] = [fx1 + dx / 2 + ov, ridgeY], [bx, by2] = [fx1 + dx + 1, top + dy - 1];

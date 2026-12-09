@@ -209,11 +209,19 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     } else if (c.k === 'turtle') drawTurtle(ctx, c, grid, x, gy, y, S, timeMs);
     else if (c.k === 'caiman') drawCaiman(ctx, c, grid, x, gy, y, S, timeMs, tl);
     else if (c.k === 'monkey') {
-      if (c.young && c.mom) { c.look = c.mom.look; putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face); continue; }   // la cría, prendida de la madre (mira lo que ella mira)
+      if (c.young && c.mom) { if (!c.mom.carry || c.mom.gone) { c.look = c.mom.look; putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face); } continue; }   // la cría la dibuja la madre, sobre su lomo
       const s2 = c.young ? S * 0.75 : S;
       if (c.z < 0.25) shadow(ctx, x, gy, 4 * s2, 1.2 * s2, 0.2); else shadow(ctx, x, gy, 3 * s2, s2, 0.08);
-      const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG);
-      putRig(ctx, r, x, y, s2, face, 0, r.tilt ?? (c.z < 0.25 ? tl : 0));   // trepando: parado contra el tronco
+      const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), tt = r.tilt ?? (c.z < 0.25 ? tl : 0);
+      putRig(ctx, r, x, y, s2, face, 0, tt);   // trepando: parado contra el tronco
+      for (const b of list) if (b.mom === c && b.young && !b.gone && c.carry) {   // la cría prendida del lomo: se mueve, se gira y se acomoda con ella
+        b.look = c.look;
+        const br = critterRig(b, c.rx, c.ry, c.rz, timeMs, RIG), k = c.carry;
+        ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1); if (tt) ctx.rotate(tt);
+        ctx.translate((k.x - 1) * s2, (k.y - 1) * s2); ctx.rotate(k.a);
+        const bs = s2 * 0.85; ctx.drawImage(br.img, Math.round(-(br.ax + 1) * bs), Math.round(-(br.ay + 1) * bs), Math.ceil(br.img.width * bs), Math.ceil(br.img.height * bs));
+        ctx.restore();
+      }
     } else if (c.k === 'jaguar') {
       if (c.z < 0.25) shadow(ctx, x, gy, (c.young ? 7 : 12) * S, 1.8 * S, 0.22); else shadow(ctx, x, gy, 6 * S, S, 0.08);
       RIG.slope = Math.tan(tl); const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); RIG.slope = 0;   // el cuerpo pisa la cuesta (body.js)
@@ -226,6 +234,17 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     }
   }
   S = SB;
+  const now = grid.tickNow ?? 0;                                         // las que se están quemando: llamitas sobre el lomo y humo
+  if (layer === 'ground') for (const c of list) {
+    if (c.gone || !(c.scorch > now)) continue;
+    const x = cam.x + c.x * t, y = cam.y + (c.y - (c.z ?? 0)) * t, u = Math.max(1, SB * (SIZE[c.k] ?? 1)), fl = Math.floor((timeMs + (c.ph ?? 0) * 900) / 90) % 3;
+    if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
+    for (const [k, col] of [[0, '#d23a4a'], [1, '#f2a65a'], [2, '#f8dc8a']]) {
+      const wd = (3 - k) * u * 1.2, ht = (2.4 + fl * 0.7 - k * 0.6) * u;
+      ctx.fillStyle = col; ctx.fillRect(Math.round(x - wd / 2 + ((fl + k) % 2 ? u * 0.4 : -u * 0.4)), Math.round(y - 4 * u - ht - k * u), Math.round(wd), Math.round(ht));
+    }
+    ctx.fillStyle = 'rgba(70,64,60,0.35)'; ctx.fillRect(Math.round(x - u + fl * u * 0.5), Math.round(y - 10 * u - fl * 2 * u), Math.round(2 * u), Math.round(2 * u));
+  }
   if (layer === 'air' && !far) nests(ctx, grid, cam, t, S, vw, vh, true);   // el borde de adelante tapa a los pichones: quedan adentro
 }
 function nests(ctx, grid, cam, t, S, vw, vh, front) {

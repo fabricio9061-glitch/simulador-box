@@ -17,35 +17,67 @@ function onPlane(o, U, V, f) {
   return (x, y) => { const px = x + 0.5 - o[0], py = y + 0.5 - o[1]; return f((px * V[1] - py * V[0]) / det * lu, (U[0] * py - U[1] * px) / det * lv, x, y); };
 }
 const fl = (a, m) => a - Math.floor(a / m) * m;
+// Mezcla de colores con memoria (se usa píxel por píxel al armar los dibujos).
+const mixM = new Map();
+const mx = (a, b, t) => { const k = a + b + t; let c = mixM.get(k); if (!c) mixM.set(k, c = hexMix(a, b, t)); return c; };
+const lit = (c, t = 0.22) => mx(c, '#fff4dc', t), dim = (c, t = 0.3) => mx(c, '#1a120c', t);
 // Hileras de tejas, tejuelas o pizarras: v baja por el faldón, u corre a lo largo. P = { hi, mid, lo, joint, gap }.
+// Cada pieza con volumen: el canto de arriba con luz, se oscurece hacia abajo donde la tapa la de la hilera siguiente,
+// el costado izquierdo con un brillo y alguna con musgo.
 const courses = (P, rowH = 3, bw = 5, k = 2) => (u, v) => {
-  const row = Math.floor(v / rowH), sub = v - row * rowH, uu = u + (row & 1 ? bw / 2 : 0);
+  const row = Math.floor(v / rowH), sub = v - row * rowH, uu = u + (row & 1 ? bw / 2 : 0), id = nz(Math.floor(uu / bw) + 64, row + 64, k);
   if (sub >= rowH - 1) return P.gap;
   if (fl(uu, bw) < 1) return P.joint;
-  if (sub < 1) return P.hi;
-  return nz(Math.floor(uu / bw) + 64, row + 64, k) < 0.3 ? P.lo : P.mid;
+  const base = id < 0.3 ? P.lo : P.mid;
+  if (id > 0.965 && sub >= 1) return mx(base, '#6a7a3a', 0.6);                // musgo
+  if (sub < 1) return fl(uu, bw) < 2 ? lit(P.hi, 0.15) : P.hi;
+  if (sub >= rowH - 2 && rowH > 2) return mx(base, P.gap, 0.45);
+  return fl(uu, bw) < 2 ? lit(base, 0.1) : base;
 };
-// Paja en manojos (como la choza): bandas atadas y briznas sueltas.
+// Paja en manojos (como la choza): matas redondeadas con luz arriba a la izquierda y bandas atadas.
 const thatch = (P, k = 1) => (u, v) => {
   if (fl(v, 5) >= 4) return P.band;
-  const n = nz(Math.floor(u), Math.floor(v / 2), k); return n < 0.12 ? P.hi : n > 0.9 ? P.lo : P.mid;
+  const row = Math.floor(v / 5), tu = fl(u + (row & 1 ? 2 : 0), 4), tv = fl(v, 5), n = nz(Math.floor((u + (row & 1 ? 2 : 0)) / 4), row, k);
+  const s = 1.4 - (tu - 1.5) * 0.3 - (tv - 1.5) * 0.45 + (n - 0.5) * 0.8;
+  return s > 2 ? lit(P.hi, 0.1) : s > 1.3 ? P.hi : s > 0.6 ? P.mid : P.lo;
 };
-// Piedra trabada (P = 3 tonos y la junta).
+// Piedra trabada (P = 3 tonos y la junta): cada piedra con el canto de arriba a la izquierda claro y el de abajo a la
+// derecha oscuro (relieve), y algún toque de musgo cerca del suelo.
 const stoneTex = (P, rh = 3, bw = 5, k = 7) => (u, v) => {
-  const row = Math.floor(v / rh), uu = u + (row & 1 ? Math.floor(bw / 2) : 0);
-  if (v - row * rh >= rh - 1 || fl(uu, bw) < 1) return P[3];
-  const t = nz(Math.floor(uu / bw) + 64, row + 64, k); return P[t < 0.33 ? 0 : t < 0.66 ? 1 : 2];
+  const row = Math.floor(v / rh), uu = u + (row & 1 ? Math.floor(bw / 2) : 0), fu = fl(uu, bw), fv = v - row * rh;
+  if (fv >= rh - 1 || fu < 1) return P[3];
+  const t = nz(Math.floor(uu / bw) + 64, row + 64, k), c = P[t < 0.33 ? 0 : t < 0.66 ? 1 : 2];
+  if (fv < 1 || fu < 2) return lit(c, 0.18);
+  if (fv >= rh - 2 && fu >= bw - 1) return mx(c, P[3], 0.5);
+  return c;
 };
-// Tablas verticales con tapajuntas (P = tabla, tabla gastada, tapajuntas).
-const boardTex = (P, bw = 3, k = 5) => (u, v) => { const c = Math.floor(u / bw); return fl(u, bw) < 1 ? P[2] : nz(c + 64, Math.floor(v / 6) + 64, k) < 0.22 ? P[1] : P[0]; };
-// Troncos horizontales (P = tronco, luz de arriba, juntura, nudo).
-const logTex = (P, rh = 4) => (u, v) => { const r = Math.floor(fl(v, rh)); return r === rh - 1 ? P[2] : r === 0 ? P[1] : nz(Math.floor(u), Math.floor(v), 5) < 0.06 ? P[3] : P[0]; };
+// Tablas verticales con tapajuntas (P = tabla, tabla gastada, tapajuntas): cada tabla con su veta, luz a la izquierda.
+const boardTex = (P, bw = 3, k = 5) => (u, v) => {
+  const c = Math.floor(u / bw), fu = fl(u, bw);
+  if (fu < 1) return P[2];
+  const base = nz(c + 64, Math.floor(v / 6) + 64, k) < 0.22 ? P[1] : P[0];
+  if (nz(c, Math.floor(v), k + 3) < 0.07) return mx(base, P[2], 0.6);       // veta
+  return fu < 2 ? lit(base, 0.12) : fu >= bw - 1 ? mx(base, P[2], 0.3) : base;
+};
+// Troncos horizontales (P = tronco, luz de arriba, juntura, nudo): redondos, con luz arriba y sombra abajo.
+const logTex = (P, rh = 4) => (u, v) => {
+  const r = Math.floor(fl(v, rh));
+  if (r === rh - 1) return P[2];
+  if (r === 0) return P[1];
+  if (nz(Math.floor(u), Math.floor(v), 5) < 0.06) return P[3];
+  return r === rh - 2 ? mx(P[0], P[2], 0.35) : P[0];
+};
 
 // Volumen de paredes: costado (u hacia atrás, v hacia abajo) y frente. wall(u, v, side, x, y) da el color.
+// La pared se oscurece arriba (la sombra del alero) y al pie (la tierra y la humedad); el costado, hacia atrás.
+const wallVol = (c, v, H, back = 0) => typeof c !== 'string' || c[0] !== '#' ? c : v < 3 ? dim(c, 0.3 - v * 0.09) : H - v < 2 ? dim(c, 0.14) : back > 0.6 ? dim(c, (back - 0.6) * 0.25) : c;
 function prism(R, { fx0, fx1, top, base, dx, dy }, wall) {
-  fillPoly(R, [[fx1, top], [fx1 + dx, top + dy], [fx1 + dx, base + dy], [fx1, base]], onPlane([fx1, top], [dx, dy], [0, 1], (u, v, x, y) => wall(u, v, true, x, y)));
-  fillPoly(R, [[fx0, top], [fx1, top], [fx1, base], [fx0, base]], (x, y) => wall(x - fx0, y - top, false, x, y));
+  const H = base - top;
+  fillPoly(R, [[fx1, top], [fx1 + dx, top + dy], [fx1 + dx, base + dy], [fx1, base]], onPlane([fx1, top], [dx, dy], [0, 1], (u, v, x, y) => wallVol(wall(u, v, true, x, y), v, H, u / Math.max(1, Math.hypot(dx, dy)))));
+  fillPoly(R, [[fx0, top], [fx1, top], [fx1, base], [fx0, base]], (x, y) => wallVol(wall(x - fx0, y - top, false, x, y), y - top, H));
 }
+// El faldón: más luz cerca de la cumbrera, más sombra hacia el alero (t = 0 arriba, 1 abajo).
+const roofVol = (c, t) => typeof c !== 'string' || c[0] !== '#' ? c : t < 0.18 ? lit(c, 0.14) : t > 0.82 ? dim(c, 0.16) : c;
 // Casa a dos aguas con el alero al frente (como las casas): devuelve la geometría para los detalles.
 function eaveHouse(R, o) {
   const g = { dx: 12, dy: -5, H: 18, ov: 3, eave: 1, ...o };
@@ -58,7 +90,7 @@ function eaveHouse(R, o) {
 }
 function eaveRoof(R, g, tex, c) {
   for (let x = g.fx0; x < g.fx1; x++) R(x, g.eaveY, 1, 2, SHADE);              // sombra del alero sobre el frente
-  fillPoly(R, g.roofPts, (x, y) => tex(x, y - g.ridgeY, x, y));
+  fillPoly(R, g.roofPts, (x, y) => roofVol(tex(x, y - g.ridgeY, x, y), (y - g.ridgeY) / (g.eaveY - g.ridgeY)));
   const [ex, ey] = [g.fx1 + g.ov, g.eaveY], [rx, ry] = [g.fx1 + g.dx / 2 + g.ov, g.ridgeY], [bx, by] = [g.fx1 + g.dx + 1, g.top + g.dy - 1];
   fillPoly(R, [[ex, ey], [rx, ry], [bx, by], [bx - 2, by + 1], [rx - 1, ry + 3], [ex - 1, ey + 1]], c.edge);   // canto del techo sobre el hastial
   seg(R, [ex - 1, ey], [rx - 1, ry], c.edgeL, 2);
@@ -77,7 +109,8 @@ function gableFront(R, o) {
 function gableRoof(R, g, tex, c) {
   const { peak: p, eR, dx, dy } = g, V = [eR[0] - p[0], eR[1] - p[1]];
   if (g.base > g.top) seg(R, [eR[0], eR[1] + 1], [eR[0] + dx, eR[1] + 1 + dy], SHADE, 1, 2);   // sombra del alero sobre el costado
-  fillPoly(R, [p, [p[0] + dx, p[1] + dy], [eR[0] + dx, eR[1] + dy], eR], onPlane(p, [dx, dy], V, tex));
+  const VL = Math.hypot(V[0], V[1]);
+  fillPoly(R, [p, [p[0] + dx, p[1] + dy], [eR[0] + dx, eR[1] + dy], eR], onPlane(p, [dx, dy], V, (u, v, x, y) => roofVol(tex(u, v, x, y), v / VL)));
   seg(R, eR, [eR[0] + dx, eR[1] + dy], c.edge, 1, 2);                          // canto del alero
   seg(R, p, [p[0] + dx, p[1] + dy], c.ridge, 1, 2);                            // cumbrera
   seg(R, g.eL, p, c.trim, 2); seg(R, p, eR, c.trimD, 2);                        // tapacantos del frente
@@ -139,7 +172,8 @@ function round(R, cx, top, base, rt, rb, e, tex) {
 const roundStone = (T, rh = 3, aw = 0.5, k = 11) => (a, v, u, da) => {
   const row = Math.floor(v / rh), col = (a + (row & 1 ? aw / 2 : 0)) / aw, s = u < -0.55 ? 0 : u < -0.1 ? 1 : u < 0.45 ? 2 : 3;
   if (v - row * rh >= rh - 1 || fl(col, 1) * aw < da) return T.joint[s];
-  return (nz(Math.floor(col) + 64, row + 64, k) < 0.3 ? T.lo : T.st)[s];
+  const c = (nz(Math.floor(col) + 64, row + 64, k) < 0.3 ? T.lo : T.st)[s];
+  return v - row * rh < 1 ? lit(c, 0.15) : v - row * rh >= rh - 2 && rh > 2 ? mx(c, T.joint[s], 0.4) : c;   // canto con luz, abajo en sombra
 };
 // Techo cónico (o abovedado con p < 1): punta (cx, tip), alero a la altura base con radio r y curvatura e. P = tonos por luz.
 function cone(R, cx, tip, base, r, e, P, p = 1, rowH = 3) {
@@ -435,7 +469,7 @@ export function hallFrame(color = '#e0843a') {
     for (let x = 32; x < 62; x += 5) { R(x, 21, 3, 5, '#c4c8cf'); R(x, 21, 3, 1, '#dcdfe4'); }   // almenas del homenaje
     R(32, 24, 30, 2, '#b8bcc4');
     for (let k = 1; k < 10; k += 3) { const x = 62 + k, y = Math.round(26 - 4 * k / 10); R(x, y - 5, 2, 5, '#979ca5'); }
-    R(51, 0, 1, 9, '#5e3d22'); R(52, 1, 9, 6, color); R(52, 6, 9, 1, D); R(52, 1, 9, 1, Lc); R(55, 3, 3, 2, '#f2c94c');   // bandera
+    R(51, 0, 1, 9, '#5e3d22'); R(51, 0, 1, 1, '#c9a050');                        // mástil (la bandera flamea aparte: flags.js)
     for (const x of [37, 53]) { R(x - 1, 31, 6, 9, INK); R(x, 32, 4, 7, GLOW); R(x, 31, 4, 1, INK); R(x + 2, 32, 1, 7, '#5a3a20'); }   // ventanas en arco
     R(45, 30, 4, 16, color); R(45, 30, 1, 16, Lc); R(48, 30, 1, 16, D); R(45, 46, 2, 1, color); R(46, 34, 2, 3, '#f2c94c');   // estandarte colgado
     // muralla: frente con camino de ronda y almenas
@@ -465,7 +499,7 @@ export function hallFrame(color = '#e0843a') {
       round(R, tx, 44, 88, 9, 9, 2.5, roundStone(STONE_ROUND, 4, 0.55));
       R(tx - 1, 54, 3, 4, INK); R(tx, 55, 1, 2, GLOW); R(tx, 66, 1, 6, INK);
       cone(R, tx, 20, 44, 11, 3, TILE_RED, 1, 3);
-      R(tx, 15, 1, 6, '#5e3d22'); R(tx + 1, 15, 4, 3, color); R(tx + 1, 17, 4, 1, D);
+      R(tx, 15, 1, 6, '#5e3d22');                                               // mástil del banderín (flamea aparte)
       for (let x = tx - 9; x <= tx + 9; x++) { const u = (x + 0.5 - tx) / 9; if (Math.abs(u) <= 1) R(x, Math.round(88 + Math.sqrt(1 - u * u) * 2.5), 1, 2, u < -0.3 ? '#8e939c' : u < 0.4 ? '#7c818a' : '#646870'); }
     }
     return c;
@@ -507,6 +541,34 @@ export function cartFrame() {
   });
 }
 
+// Piedra redonda del anillo del fuego (w x h): esquinas comidas, luz arriba a la izquierda, sombra abajo a la derecha,
+// alguna con un poco de musgo. Llama en gota: ancha abajo, angosta y ondulada arriba, que se mueve por cuadro.
+function boulder(R, x, y, w = 5, h = 3, k = 0, warm = 0) {
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const u = (i + 0.5) / w * 2 - 1, v = (j + 0.5) / h * 2 - 1; if (u * u + v * v > 1.25) continue;
+    const s = -u * 0.5 - v * 0.8 + (nz(x + i, y + j, 70 + k) - 0.5) * 0.5;
+    let c = s > 0.55 ? '#bfc3c9' : s > 0 ? '#9ea3ab' : s > -0.6 ? '#848991' : '#686c74';
+    if (v < 0 && nz(x + i, y, 77) < 0.12) c = '#7a8a52';
+    if (warm && v < 0.2 && u > -0.4) c = hexMix(c, '#f2a65a', warm);           // reflejo del fuego en la cara de adentro
+    R(x + i, y + j, 1, 1, c);
+  }
+}
+function flameDrop(R, cx, by, w, h, f, P, seed = 0) {
+  for (let j = 0; j < h; j++) {
+    const t = j / h, half = w / 2 * (t < 0.22 ? 0.75 + t * 1.1 : Math.pow((1 - t) / 0.78, 1.25));
+    const wob = Math.sin(t * 5.5 + f * 1.7 + seed) * t * 1.6;
+    const x0 = Math.round(cx - half + wob), x1 = Math.round(cx + half + wob);
+    for (let x = x0; x < x1; x++) { const e = Math.abs(x + 0.5 - cx - wob) / Math.max(0.5, half); R(x, by - j, 1, 1, e > 0.72 ? P[0] : e > 0.4 ? P[1] : P[2]); }
+  }
+}
+const FIRE = [['#c8323e', '#e0603e', '#f2a65a'], ['#f2a65a', '#f6c46a', '#f8dc8a'], ['#f8dc8a', '#fff0b8', '#ffffff']];
+function blaze(R, cx, by, W, H, f) {
+  const hg = [0, 2, 1, 3][f];
+  flameDrop(R, cx - 3, by, W * 0.5, H * 0.55 + hg, f, FIRE[0], 2);  flameDrop(R, cx + 3, by, W * 0.5, H * 0.5 + (3 - hg), f, FIRE[0], 4);
+  flameDrop(R, cx, by, W, H + hg, f, FIRE[0]); flameDrop(R, cx, by, W * 0.65, H * 0.72 + hg, f, FIRE[1], 1); flameDrop(R, cx, by, W * 0.32, H * 0.42 + hg, f, FIRE[2], 3);
+  const sp = [[-3, 1.05], [2, 1.12], [0, 1.2], [4, 0.95]][f]; R(Math.round(cx + sp[0]), Math.round(by - H * sp[1] - hg), 1, 1, '#f6c46a');   // chispa
+}
+
 // ---- campamento (64x48): carpa de lona, fogata con anillo de piedras, tronco para sentarse y provisiones ----
 export function campFrame(f) {
   return memo(`CAMP|${f}`, () => {
@@ -526,15 +588,13 @@ export function campFrame(f) {
     for (let x = 22; x < 35; x++) { R(x, 38, 1, 1, BARK_L); R(x, 39, 1, 2, nz(x, 1, 3) < 0.3 ? '#5a3a20' : BARK); R(x, 41, 1, 1, '#4a3020'); }
     R(35, 38, 2, 4, '#c9a070'); R(36, 39, 1, 2, '#a07850'); R(34, 38, 1, 4, '#8a6038');
     // fogata: piedras de atrás, brasas y leños, piedras de adelante y las llamas
-    const stone = (x, y) => { R(x, y, 4, 3, '#8e939c'); R(x, y, 4, 1, '#a9aeb6'); R(x, y + 2, 4, 1, '#6a6f78'); };
+    const stone = (x, y, s) => boulder(R, x, y, 4, 3, x, s <= 0 ? 0.3 : 0);
     const ring = Array.from({ length: 10 }, (_, k) => { const a = k / 10 * Math.PI * 2; return [Math.round(12 + Math.cos(a) * 9 - 2), Math.round(40 + Math.sin(a) * 3.2 - 1), Math.sin(a)]; });
-    for (const [x, y, s] of ring) if (s <= 0) stone(x, y);
+    for (const [x, y, s] of ring) if (s <= 0) stone(x, y, s);
     R(6, 39, 13, 3, '#3a1a10'); R(8, 40, 3, 1, '#d23a4a'); R(14, 40, 2, 1, '#f2a65a');
     R(5, 38, 8, 2, BARK); R(12, 38, 8, 2, BARK_L); R(5, 38, 8, 1, '#a7744a');
-    for (const [x, y, s] of ring) if (s > 0) stone(x, y);
-    const sway = [0, 1, 0, -1][f], hgt = [0, 2, 1, 3][f];
-    const flame = (cx, w, h, col) => { for (let j = 0; j < h; j++) { const ww = Math.max(1, Math.round(w * (1 - j / h))); R(cx - (ww >> 1) + Math.round(sway * j / h), 38 - j, ww, 1, col); } };
-    flame(12, 10, 13 + hgt, '#d23a4a'); flame(12, 7, 10 + hgt, '#f2a65a'); flame(12, 4, 6 + hgt, '#f2d27a'); flame(12, 2, 3, '#ffffff');
+    for (const [x, y, s] of ring) if (s > 0) stone(x, y, s);
+    blaze(R, 12, 38, 10, 15, f);
     return c;
   });
 }
@@ -580,7 +640,7 @@ export const plazaFrame = () => memo('PLAZA', () => {
 // El centro del anillo va en (16, 24): ahí está el centro de la casilla. ----
 export const firePitFrame = (lit, f = 0) => memo(`PIT|${lit ? f : 'x'}`, () => {
   const c = cv(32, 32), [, R] = painter(c);
-  const stone = (x, y, hi) => { R(x, y, 5, 3, '#8e939c'); R(x, y, 5, 1, hi ? '#b4b8bf' : '#a9aeb6'); R(x, y + 2, 5, 1, '#6a6f78'); R(x + 4, y, 1, 3, '#7c818a'); };
+  const stone = (x, y, back) => boulder(R, x, y, 5, 3, x, back && lit ? 0.32 : 0);
   const ring = Array.from({ length: 12 }, (_, k) => { const a = k / 12 * Math.PI * 2; return [Math.round(16 + Math.cos(a) * 11 - 2.5), Math.round(24 + Math.sin(a) * 4.5 - 1.5), Math.sin(a)]; });
   for (const [x, y, s] of ring) if (s <= 0) stone(x, y, true);                   // las de atrás
   for (let y = 20; y <= 28; y++) for (let x = 5; x <= 27; x++) {                // brasas o ceniza
@@ -592,9 +652,7 @@ export const firePitFrame = (lit, f = 0) => memo(`PIT|${lit ? f : 'x'}`, () => {
   if (!lit) { R(12, 23, 2, 1, '#2a2220'); R(18, 22, 3, 1, '#2a2220'); }
   for (const [x, y, s] of ring) if (s > 0) stone(x, y, false);                   // las de adelante
   if (lit) {
-    const sway = [0, 1, 0, -1][f], hgt = [0, 2, 1, 3][f];
-    const flame = (cx, w, h, col) => { for (let j = 0; j < h; j++) { const ww = Math.max(1, Math.round(w * (1 - j / h))); R(cx - (ww >> 1) + Math.round(sway * j / h), 23 - j, ww, 1, col); } };
-    flame(16, 12, 16 + hgt, '#d23a4a'); flame(16, 9, 12 + hgt, '#f2a65a'); flame(16, 5, 8 + hgt, '#f2d27a'); flame(16, 2, 4, '#ffffff');
+    blaze(R, 16, 23, 12, 18, f);
   }
   return c;
 });
@@ -605,12 +663,15 @@ export const firePitFrame = (lit, f = 0) => memo(`PIT|${lit ? f : 'x'}`, () => {
 const PW = { hi: '#c58b4a', mid: '#a8743f', lo: '#9a6a38', dark: '#7a5230', gap: '#5a3a20', beam: '#6e4826', beamHi: '#8a5a2b', post: '#4a3020', postHi: '#6e4826', nail: '#3e2816' };
 const WET = 'rgba(12,32,52,0.32)', FOAM = 'rgba(225,240,250,0.75)';
 function plank(R, x, y, w, h, k) {                                             // una tabla con su luz y su sombra
-  const n = nz(k, 7, 31), base = n < 0.3 ? PW.lo : n < 0.75 ? PW.mid : PW.hi;
-  R(x, y, w, h, base);
+  const n = nz(k, 7, 31), base = n < 0.3 ? PW.lo : n < 0.75 ? PW.mid : PW.hi, long = Math.max(w, h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {                    // veta, y gastada (más clara) por donde se camina
+    const a = w > h ? i : j, worn = Math.abs(a + 0.5 - long / 2) < long * 0.22, g = nz(x * 3 + i + k, y * 3 + j, 32);
+    R(x + i, y + j, 1, 1, g < 0.09 ? PW.dark : g > 0.94 ? '#d6a060' : worn ? hexMix(base, '#e8c890', 0.16) : base);
+  }
 }
 function post(R, x, y, h, wet) {                                               // pilote: madera oscura, mojado abajo
   R(x, y, 2, h, PW.post); R(x, y, 1, h, PW.postHi);
-  if (wet) { R(x, y + h - 2, 2, 2, '#33231a'); R(x - 1, y + h - 1, 4, 1, FOAM); }
+  if (wet) { R(x, y + h - 3, 2, 1, '#4e6a3a'); R(x, y + h - 2, 2, 2, '#33231a'); R(x - 1, y + h - 1, 4, 1, FOAM); }   // algas en la línea del agua
 }
 function bollard(R, x, y) { R(x, y, 2, 4, PW.post); R(x, y, 2, 1, PW.beamHi); R(x + 1, y + 1, 1, 3, PW.gap); }
 function coil(R, x, y) {                                                       // soga enrollada sobre las tablas
@@ -674,22 +735,32 @@ function hull(R, { xs, xb, wl, g, b, depth, color, band = 2 }) {
     for (let y = f; y < gy; y++) R(x, y, 1, 1, y === f ? HULL.thwart : y >= gy - 1 ? HULL.inLo : HULL.in);   // el interior, visto desde arriba
     for (let y = gy; y < by; y++) {
       const t = y - gy;
-      R(x, y, 1, 1, t === 0 ? HULL.cap : t <= band ? hexMix(color, '#2a1a10', t === band ? 0.35 : 0.15) : y >= wl - 1 ? HULL.wet : (t - band) % 3 === 0 ? HULL.seam : nz(x >> 2, t, 3) < 0.4 ? HULL.b : HULL.a);
+      let col = t === 0 ? HULL.cap : t <= band ? hexMix(color, t === 1 ? '#fff0d8' : '#2a1a10', t === 1 ? 0.12 : t === band ? 0.35 : 0.15) : y >= wl - 1 ? HULL.wet : (t - band) % 3 === 0 ? HULL.seam : nz(x >> 2, t, 3) < 0.4 ? HULL.b : HULL.a;
+      if (t > band && y < wl - 1) {                                            // el casco es curvo: luz arriba, sombra hacia el agua
+        const f = (y - gy - band) / Math.max(1, wl - gy - band);
+        col = (t - band) % 3 === 1 ? hexMix(col, '#f0c890', 0.18 * (1 - f)) : hexMix(col, '#20140c', f * 0.3);
+        if (y >= wl - 3 && nz(x, y, 34) < 0.25) col = '#4e6a3a';               // verdín cerca del agua
+      }
+      R(x, y, 1, 1, col);
     }
   }
 }
 function sailTri(R, ax, ay, bx, by, cx2, cy2, color) {                        // vela latina con una franja del color de la aldea
   fillPoly(R, [[ax, ay], [bx, by], [cx2, cy2]], (x, y) => {
     const tt = (y - ay) / Math.max(1, by - ay);
-    return Math.abs(tt - 0.55) < 0.09 ? color : x > (ax + cx2) / 2 + 2 ? SAIL.lo : x < ax + 2 ? SAIL.hi : SAIL.mid;
+    const u = (x - ax) / Math.max(1, cx2 - ax), sh = u > 0.5 ? hexMix(SAIL.mid, SAIL.lo, Math.min(1, (u - 0.5) * 2)) : x < ax + 2 ? SAIL.hi : hexMix(SAIL.mid, SAIL.hi, 0.4 * (1 - u * 2));
+    return Math.abs(tt - 0.55) < 0.09 ? (u > 0.6 ? hexMix(color, '#000000', 0.15) : color) : sh;
   });
 }
 function sailSq(R, x0, y0, w, h, color) {                                      // vela cuadra hinchada, con dos franjas
   for (let y = y0; y < y0 + h; y++) {
     const bulge = Math.round(Math.sin((y - y0) / (h - 1) * Math.PI) * 1.5);
     for (let x = x0 - bulge; x < x0 + w + bulge; x++) {
-      const t = (y - y0) / h, edge = x < x0 - bulge + 1 ? SAIL.hi : x >= x0 + w + bulge - 2 ? SAIL.lo : SAIL.mid;
-      R(x, y, 1, 1, (t > 0.3 && t < 0.42) || (t > 0.62 && t < 0.74) ? hexMix(color, '#000000', x >= x0 + w + bulge - 2 ? 0.25 : 0) : edge);
+      const t = (y - y0) / h, u = (x - x0 + bulge) / (w + 2 * bulge);
+      let edge = x < x0 - bulge + 1 ? SAIL.hi : x >= x0 + w + bulge - 2 ? SAIL.lo : u < 0.4 ? hexMix(SAIL.mid, SAIL.hi, 0.5) : SAIL.mid;
+      if (t < 0.12) edge = hexMix(edge, SAIL.lo, 0.6);                        // la sombra de la verga
+      else if (u > 0.55) edge = hexMix(edge, SAIL.lo, (u - 0.55) * 0.9);      // la tela hinchada: el lado de la derecha en sombra
+      R(x, y, 1, 1, (t > 0.3 && t < 0.42) || (t > 0.62 && t < 0.74) ? hexMix(color, '#000000', x >= x0 + w + bulge - 2 ? 0.25 : u > 0.55 ? 0.12 : 0) : edge);
     }
   }
   R(x0 - 1, y0 - 1, w + 2, 1, SAIL.rope);                                     // verga
@@ -718,7 +789,7 @@ export const boatArt = (kind, color = '#d23a4a') => memo(`BOAT|${kind}|${color}`
     const b = x => x > 38 ? wl - ((x - 38) / 9) ** 2 * 13 : x < 7 ? wl - ((7 - x) / 5) ** 2 * 8 : wl;
     const depth = x => Math.max(0, 6 * Math.sin(Math.PI * (x - 2) / 45));
     hull(R, { xs: 2, xb: 47, wl, g, b, depth, color, band: 3 });
-    for (const x of [16, 24, 32]) { R(x, 36 - 3, 2, 2, '#2a1a10'); R(x, 36 - 4, 2, 1, HULL.cap); }   // portas
+    for (const x of [16, 24, 32]) { R(x, 36 - 3, 2, 2, '#2e2a30'); R(x, 36 - 4, 2, 1, HULL.cap); }   // portas
     for (const [x, w] of [[22, 5], [28, 4]]) {                                // cajas y un barril en cubierta
       R(x, 21, w, 5, '#b4804a'); R(x, 21, w, 1, '#d8a868'); R(x + w - 1, 21, 1, 5, '#8a5a2b'); R(x, 23, w, 1, '#8a5a2b');
     }

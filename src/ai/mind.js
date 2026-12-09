@@ -17,6 +17,7 @@ import { clamp } from '../core/math.js';
 import { floatText } from '../core/fx.js';
 import { TRAITS } from '../systems/genetics.js';
 import { lifeStage } from '../entities/spawn.js';
+import { alarmClass, callFor } from './inner.js';
 
 // El tick y si es de noche, para los sentidos (los pone la IA al empezar cada tick).
 let now = 0, night = false;
@@ -134,7 +135,7 @@ export const alarmFresh = (b, tick, max = 80) => b?.alarm && tick - b.alarm.at <
 const dangerFor = (kind, id) => !kind || !SPECIES[kind] || !!(SPECIES[kind]?.prey?.includes(id) || SPECIES[kind]?.hungryPrey?.includes(id) || SPECIES[id]?.fears?.includes(kind));
 // e descubrió un peligro en (sx, sy): avisa. Lo oyen los animales de cualquier especie (no los cazadores).
 export function raiseAlarm(ctx, e, sx, sy, kind) {
-  const { w, tick } = ctx, id = w.get(e, 'Species').id, c = CALL[id];
+  const { w, tick } = ctx, id = w.get(e, 'Species').id, cls = alarmClass(kind), c = callFor(id, cls) ?? CALL[id];   // un grito distinto según quién viene
   if (!c) return;
   const b = w.get(e, 'Brain'), p = w.get(e, 'Position');
   if (tick < (b.alarmAt ?? 0)) return;
@@ -148,7 +149,8 @@ export const alarms = [];
 // Una alarma en (x, y) que se oye a R casillas, por un peligro en (sx, sy) (kind: quién era); by: la especie que avisó.
 // La oyen los animales grandes (no los cazadores) y queda anotada para las criaturas chicas.
 export function alertAnimals(w, tick, x, y, R, sx, sy, kind, id, e = null) {
-  alarms.push({ x, y, R, sx, sy, k: kind, by: id, at: tick });
+  const cls = alarmClass(kind);
+  alarms.push({ x, y, R, sx, sy, k: kind, by: id, at: tick, cls });
   while (alarms.length && (tick - alarms[0].at > 20 || alarms[0].at > tick)) alarms.shift();
   for (const o of w.query('Brain', 'Position', 'Species')) {
     if (o === e || w.has(o, 'Person') || !w.has(o, 'Health')) continue;
@@ -157,7 +159,7 @@ export function alertAnimals(w, tick, x, y, R, sx, sy, kind, id, e = null) {
     const ob = w.get(o, 'Brain'), oid = w.get(o, 'Species').id, osp = SPECIES[oid];
     if (hunter(osp) || !dangerFor(kind, oid) || (ob.asleep && d > R * 0.6) || alarmFresh(ob, tick, 20)) continue;   // a la oveja no le importa el zorro
     const same = oid === id;
-    ob.alarm = { x: Math.round(sx * 10) / 10, y: Math.round(sy * 10) / 10, at: tick, k: kind, by: id, panic: same && d <= 5 };
+    ob.alarm = { x: Math.round(sx * 10) / 10, y: Math.round(sy * 10) / 10, at: tick, k: kind, by: id, cls, panic: same && d <= 5 };
     ob.nextThink = Math.min(ob.nextThink ?? tick, tick + 2 + Math.floor((1 - mindOf(w, o).nervous) * 8));   // reacciona enseguida (el nervioso antes)
     remember(ob, 'danger', sx, sy, tick, same ? 0.3 : 0.2, kind);
   }

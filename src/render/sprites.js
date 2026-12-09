@@ -504,7 +504,7 @@ export function structureFrame(kind, berries = 0) {
 
 // Borde de 1 píxel con el tono oscuro del pedazo de al lado (sin negro): cada píxel transparente que toca uno pintado toma
 // su color, oscurecido. Así el contorno se lee sobre el pasto pero sigue el color de cada parte.
-export function toneOutlined(src, k = 0.27) {
+export function toneOutlined(src, k0 = 0.27) {
   const w = src.width, h = src.height, c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2;
   const x = c.getContext('2d'); x.drawImage(src, 1, 1);
   const img = x.getImageData(0, 0, w + 2, h + 2), d = img.data, W = w + 2, out = new Uint8ClampedArray(d);
@@ -519,7 +519,7 @@ export function toneOutlined(src, k = 0.27) {
       if (d[q + 3] > ba) { ba = d[q + 3]; best = q; }
     }
     if (best < 0 || ba < 120) continue;
-    const r = d[best], g = d[best + 1], bl = d[best + 2], m = (r + g + bl) / 3;      // más saturado al oscurecer: se separa del vecino
+    const r = d[best], g = d[best + 1], bl = d[best + 2], m = (r + g + bl) / 3, k = m < 80 ? 0.78 : k0;   // si el borde ya es oscuro, apenas más (no se vuelve negro)      // más saturado al oscurecer: se separa del vecino
     out[o] = Math.max(0, m + (r - m) * 1.35) * k; out[o + 1] = Math.max(0, m + (g - m) * 1.35) * k; out[o + 2] = Math.max(0, m + (bl - m) * 1.35) * k * 1.05; out[o + 3] = 240;
   }
   x.putImageData(new ImageData(out, W, h + 2), 0, 0);
