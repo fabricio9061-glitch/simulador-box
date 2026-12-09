@@ -209,11 +209,19 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     } else if (c.k === 'turtle') drawTurtle(ctx, c, grid, x, gy, y, S, timeMs);
     else if (c.k === 'caiman') drawCaiman(ctx, c, grid, x, gy, y, S, timeMs, tl);
     else if (c.k === 'monkey') {
-      if (c.young && c.mom) { c.look = c.mom.look; putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face); continue; }   // la cría, prendida de la madre (mira lo que ella mira)
+      if (c.young && c.mom) { if (!c.mom.carry || c.mom.gone) { c.look = c.mom.look; putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face); } continue; }   // la cría la dibuja la madre, sobre su lomo
       const s2 = c.young ? S * 0.75 : S;
       if (c.z < 0.25) shadow(ctx, x, gy, 4 * s2, 1.2 * s2, 0.2); else shadow(ctx, x, gy, 3 * s2, s2, 0.08);
-      const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG);
-      putRig(ctx, r, x, y, s2, face, 0, r.tilt ?? (c.z < 0.25 ? tl : 0));   // trepando: parado contra el tronco
+      const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), tt = r.tilt ?? (c.z < 0.25 ? tl : 0);
+      putRig(ctx, r, x, y, s2, face, 0, tt);   // trepando: parado contra el tronco
+      for (const b of list) if (b.mom === c && b.young && !b.gone && c.carry) {   // la cría prendida del lomo: se mueve, se gira y se acomoda con ella
+        b.look = c.look;
+        const br = critterRig(b, c.rx, c.ry, c.rz, timeMs, RIG), k = c.carry;
+        ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1); if (tt) ctx.rotate(tt);
+        ctx.translate((k.x - 1) * s2, (k.y - 1) * s2); ctx.rotate(k.a);
+        const bs = s2 * 0.85; ctx.drawImage(br.img, Math.round(-(br.ax + 1) * bs), Math.round(-(br.ay + 1) * bs), Math.ceil(br.img.width * bs), Math.ceil(br.img.height * bs));
+        ctx.restore();
+      }
     } else if (c.k === 'jaguar') {
       if (c.z < 0.25) shadow(ctx, x, gy, (c.young ? 7 : 12) * S, 1.8 * S, 0.22); else shadow(ctx, x, gy, 6 * S, S, 0.08);
       RIG.slope = Math.tan(tl); const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); RIG.slope = 0;   // el cuerpo pisa la cuesta (body.js)

@@ -86,6 +86,12 @@ export function monkeyBody(c, s, t) {
   const look = mode === 'sit' || mode === 'perch' || mode === 'walk' ? lookOf(s, t, 'stand') : [0, 0, 0];
   stepBody(B, P, { mode, step, v, run: mode === 'run', look, gape, reach, perch: !ground && mode !== 'climb' }, s.dt);
   B.shut = mode === 'sleep' || blink(s, t, 1.5, 5);
+  // dónde va la cría: sobre el lomo, entre la cruz y el anca, con el ángulo de la columna (sentada, trepando o
+  // durmiendo, la cría se acomoda a cómo está la madre). En puntos del dibujo, desde el ancla.
+  if (B.spine) {
+    const [a0, a1] = [B.spine[1], B.spine[2]], dx = a1[0] - a0[0], dy = a1[1] - a0[1], L = Math.hypot(dx, dy) || 1, r = P.r[1] - 0.8;
+    c.carry = { x: (a0[0] + a1[0]) / 2 + dy / L * r, y: (a0[1] + a1[1]) / 2 - dx / L * r, a: Math.atan2(dy, dx), sleep: mode === 'sleep', run: mode === 'run' || mode === 'leap' };
+  }
   const W = 36, H = 40, ox = 18, oy = 28;
   const fruit = s.fruit && reach ? reach[3] : null;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + mode + (fruit ? 'f' + Math.round(fruit[0]) + ',' + Math.round(fruit[1]) : '');
@@ -94,3 +100,4 @@ export function monkeyBody(c, s, t) {
   } }), M_COL.rim);
   return { img, ax: ox, ay: oy, tilt };
 }
+
