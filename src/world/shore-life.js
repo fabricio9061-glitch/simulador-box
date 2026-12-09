@@ -392,13 +392,13 @@ export function shoreReact(w, grid, rng, list, tick, env, closest, seen) {
   }
 }
 
-export const CRAB_DOING = { hole: 'escondido en su cueva de la arena', hib: 'enterrado en su cueva: pasa el invierno dormido', home: 'corriendo de costado a su cueva', pick: 'escarbando la arena mojada: come restos que deja el mar', walk: 'caminando de costado por la orilla', eat: 'comiendo carroña', chase: '¡persiguiendo una tortuguita!' };
+export const CRAB_DOING = { hole: 'escondido en su cueva de la arena', hib: 'enterrado en su cueva: pasa el invierno dormido', home: 'corriendo de costado a su cueva', pick: 'escarbando la arena mojada: come las algas que trae el mar', walk: 'caminando de costado por la orilla', eat: 'comiendo carroña', chase: '¡persiguiendo una tortuguita!' };
 export function shoreInfo(grid, c) {
-  if (c.k === 'crab') return `<strong>${c.young ? 'Cangrejito' : 'Cangrejo'}</strong>En la playa · ${CRAB_DOING[c.s] ?? 'en la playa'} · Sale al atardecer y de noche; al mediodía se esconde del sol. Come restos del mar, carroña y alguna tortuguita. Lo cazan los zorros y las águilas. En verano las hembras sueltan sus huevos en el mar`;
+  if (c.k === 'crab') return `<strong>${c.young ? 'Cangrejito' : 'Cangrejo'}</strong>En la playa · ${CRAB_DOING[c.s] ?? 'en la playa'} · Sale al atardecer y de noche; al mediodía se esconde del sol. Come algas que trae el mar, carroña y alguna tortuguita. Lo cazan los zorros y las águilas. En verano las hembras sueltan sus huevos en el mar`;
   if (c.k === 'turtle' && c.young) return `<strong>Tortuguita</strong>Recién nacida · ¡corriendo hacia el mar! · Nacen de noche y van hacia el brillo del agua. Los cangrejos, los zorros y las águilas se comen muchas; las que llegan pasan años en el mar abierto y pocas vuelven, ya grandes, a esta misma playa`;
   if (c.k === 'turtle') {
     const doing = { swim: (c.up ?? 0) > (grid.tickNow ?? 0) ? 'asomando la cabeza para respirar' : 'nadando despacio cerca de la costa', out: 'nadando hacia la playa para poner sus huevos', crawl: 'arrastrándose por la arena, buscando dónde cavar', dig: 'cavando el nido con las aletas de atrás y poniendo los huevos', back: 'volviendo al mar después de poner' }[c.s] ?? 'nadando';
-    return `<strong>Tortuga marina</strong>En el mar · ${doing} · Come medusas y pastos marinos; vive muchos años. En verano, de noche, las hembras salen a enterrar unos 100 huevos en la playa (no todos los años). Los tiburones grandes a veces las cazan`;
+    return `<strong>Tortuga marina</strong>En el mar · ${doing} · Come algas y peces chicos (sardinas y lisas); vive muchos años. En verano, de noche, las hembras salen a enterrar unos 100 huevos en la playa (no todos los años). Los tiburones grandes a veces las cazan`;
   }
   return null;
 }
