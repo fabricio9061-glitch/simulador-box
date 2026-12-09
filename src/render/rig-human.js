@@ -45,11 +45,88 @@ export function humanRig(key, o) {
   const work = o.act ? frac(o.t / (o.act === 'hammer' ? 0.55 : o.act === 'thrust' ? 1.4 : o.act === 'knife' ? 0.6 : 0.9) + (o.seed ?? 0)) : 0;
   const slope = clamp(o.slope ?? 0, -0.35, 0.35);
   const lk = o.lookAt, behind = side && lk && lk.dx < -0.4, lookUp = lk ? clamp(-lk.dy, -1, 1) : 0;
+  const ph2 = side ? physics(s, B, o, { moving, run, act: o.act, sneak: o.sneak && !o.act, long, tired: o.tired ?? 0, slope }) : null;
+  const k2 = ph2 ? ph2.key : '';
   const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), o.young ? 1 : 0, o.old ? 1 : 0,
-    Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2), lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.look.color, o.look.hair, o.look.skin, o.sex, o.spear ? 1 : 0, o.sneak ? 1 : 0].join('|');
+    Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2), lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.look.color, o.look.hair, o.look.skin, o.sex, o.spear ? 1 : 0, o.sneak ? 1 : 0].join('|') + k2;
   const big = !!o.spear || o.act === 'thrust';                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
-  return bake(s, k, big ? 48 : 32, big ? 40 : 32, () => (big && origin(8, 8), side) ? sideView(P, B, long, { ph, moving, run, breathe, bl, work, act: o.act, tired: o.tired ?? 0, tense: o.tense ?? 0, behind, lookUp, slope, spear: o.spear, sneak: o.sneak && !o.act })
+  return bake(s, k, big ? 48 : 32, big ? 40 : 32, () => (big && origin(8, 8), side) ? sideView(P, B, long, { ph, moving, run, breathe, bl, work, act: o.act, tired: o.tired ?? 0, tense: o.tense ?? 0, behind, lookUp, slope, spear: o.spear, sneak: o.sneak && !o.act, phys: ph2 })
     : frontView(P, B, long, o.dir === 'up', { ph, moving, run, breathe, bl, tired: o.tired ?? 0, lookX: lk ? Math.sign(Math.round(lk.dx * 2)) : 0, lookUp, spear: o.spear }));
+}
+
+// ---- el cuerpo físico (de costado) ----
+// Como los animales (body.js): cada pie queda clavado en el suelo donde pisó mientras el cuerpo avanza, y cuando quedó
+// atrás se levanta y pisa adelante, calculando dónde va a estar el cuerpo; al frenar acomoda los pies de a uno. La
+// inclinación y el agacharse van con resorte (no de golpe); la cabeza sigue a los hombros con un poquito de atraso (al
+// arrancar queda atrás, al frenar se va adelante); los brazos son péndulos que siguen balanceándose un poco al parar; el
+// pelo largo es una cadena con inercia y peso que flamea al correr y se acomoda solo.
+const smooth = k => k * k * (3 - 2 * k);
+function physics(s, B, o, q) {
+  const dt = clamp(s.dt ?? 0, 0, 0.05);
+  const stride = q.run ? 10 : q.sneak ? B.leg - 1 : B.leg + 1.5, duty = q.run ? 0.42 : 0.6, lift = q.run ? 3 : q.sneak ? 1 : 1.6, cyc = stride / duty;
+  const dtrk = Math.min(s.step ?? 0, dt * stride * 4.5 / duty);
+  s.trk = (s.trk ?? 0) + dtrk;
+  if (!s.ft) s.ft = [{ plant: s.trk - 1, air: false, x: -1, lift: 0 }, { plant: s.trk + 1, air: false, x: 1, lift: 0 }];
+  if (q.moving && !q.act) {
+    s.gph = (s.gph ?? 0) + dtrk / cyc;
+    s.ft.forEach((F, i) => {
+      const u = frac(s.gph + (i ? 0 : 0.5));
+      if (u >= duty) {
+        const k = (u - duty) / (1 - duty);
+        if (!F.air || F.timed) { F.from = F.air ? F.x + s.trk : F.plant; F.air = true; F.timed = false; }
+        const land = s.trk + (1 - k) * (1 - duty) * cyc + stride / 2;
+        F.x = F.from + (land - F.from) * smooth(k) - s.trk; F.lift = Math.sin(PI * k) * lift;
+      } else { if (F.air) { F.air = false; F.plant = F.x + s.trk; } F.x = F.plant - s.trk; F.lift = 0; }
+    });
+  } else {                                                                 // quieto: los pies que quedaron mal se acomodan, de a uno
+    const rest = q.act ? [-2, 2] : [-1, 1];
+    let busy = s.ft.some(F => F.air);
+    s.ft.forEach((F, i) => {
+      if (F.air && !F.timed) { F.timed = true; F.from = F.x + s.trk; F.t = 0; }
+      if (F.air) {
+        F.t += dt / 0.16; const k = Math.min(1, F.t);
+        F.x = F.from + (s.trk + rest[i] - F.from) * smooth(k) - s.trk; F.lift = Math.sin(PI * k) * 1.2;
+        if (k >= 1) { F.air = false; F.timed = false; F.plant = F.x + s.trk; F.lift = 0; }
+      } else { F.x = F.plant - s.trk; if (Math.abs(F.x - rest[i]) > 1.4 && !busy) { F.air = true; F.timed = true; F.from = F.plant; F.t = 0; busy = true; } }
+    });
+  }
+  // el cuerpo sube en el medio del paso (cuando un pie va por el aire) y baja al apoyar
+  const up = Math.max(s.ft[0].lift, s.ft[1].lift) / Math.max(lift, 1);
+  const bob = q.moving && !q.act ? -Math.round(up) : 0;
+  // inclinación y agachada, con resorte
+  const lean = (q.run ? 2 : 0) + q.slope * 4 + (q.tired > 0.66 ? 1 : 0) + (q.sneak ? 2 : 0) + (q.act === 'knife' ? 2 : 0);
+  s.ln = (s.ln ?? lean) + (lean - (s.ln ?? lean)) * Math.min(1, dt * 7);
+  // la cabeza sigue a los hombros con atraso (resorte)
+  const shX = 16 + s.ln, shY = B.sh + bob;
+  if (s.hsx == null) { s.hsx = shX; s.hsy = shY; s.hvx = 0; s.hvy = 0; }
+  s.hvx += ((shX - s.hsx) * 260 - s.hvx * 20) * dt; s.hvy += ((shY - s.hsy) * 260 - s.hvy * 20) * dt;
+  s.hsx += s.hvx * dt; s.hsy += s.hvy * dt;
+  const lag = [clamp(s.hsx - shX, -1.5, 1.5), clamp(s.hsy - shY, -1, 1)];
+  // los brazos: péndulos que van hacia el balanceo del paso
+  const swT = q.moving && !q.act ? Math.sin((s.gph ?? 0) * 2 * PI) * (q.run ? 4 : 2.5) : 0;
+  s.sw = s.sw ?? 0; s.swv = s.swv ?? 0;
+  s.swv += ((swT - s.sw) * 90 - s.swv * (q.moving ? 14 : 3.5)) * dt; s.sw += s.swv * dt;
+  // el pelo largo: una cadena que cuelga de la nuca
+  let hair = null;
+  if (q.long) {
+    const nx = 16 + s.ln - 6 - 0.5 + lag[0], ny = B.headY + 3 + bob + lag[1];
+    if (!s.hair) s.hair = [0, 1, 2, 3].map(i => ({ x: nx - i * 0.3, y: ny + i * 2.6, px: nx - i * 0.3, py: ny + i * 2.6 }));
+    const H = s.hair, g = 22 * dt * dt * 60;
+    H[0].x = nx; H[0].y = ny;
+    for (let i = 1; i < H.length; i++) {
+      const p = H[i], vx = (p.x - p.px) * 0.86, vy = (p.y - p.py) * 0.86;
+      p.px = p.x - dtrk; p.py = p.y; p.x += vx - dtrk; p.y += vy + g;
+    }
+    for (let it = 0; it < 3; it++) for (let i = 1; i < H.length; i++) {
+      const a = H[i - 1], b = H[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, k = (d - 2.6) / d;
+      if (i === 1) { b.x -= dx * k; b.y -= dy * k; } else { a.x += dx * k / 2; a.y += dy * k / 2; b.x -= dx * k / 2; b.y -= dy * k / 2; }
+      if (b.x > nx + 1) b.x = nx + 1;                                      // no le tapa la cara: queda detrás de la cabeza
+    }
+    hair = H.map(p => [p.x, p.y]);
+  }
+  const feet = s.ft.map(F => [F.x, F.lift]);
+  const key = '|' + feet.map(([x, l]) => Math.round(x) + ',' + Math.round(l)).join(';') + '|' + Math.round(s.ln * 2) + '|' + lag.map(Math.round).join(',') + '|' + Math.round(s.sw) + (hair ? '|' + hair.map(([x, y]) => Math.round(x) + ',' + Math.round(y)).join(';') : '');
+  return { feet, bob, lean: s.ln, lag, sw: s.sw, hair, key };
 }
 
 // ---- de costado ----
@@ -58,21 +135,19 @@ function sideView(P, B, long, q) {
   const strike = act && work > 0.55 && work < 0.8 ? 1 : 0;
   // inclinación del cuerpo: al correr, al subir una cuesta, al golpear; cansado se dobla un poco; el viejo, encorvado
   const sneak = q.sneak ? 1 : 0, kneel = act === 'knife' ? 1 : 0;           // acechando: agachado; carneando: en cuclillas
-  const lean = (run ? 2 : 0) + Math.round(q.slope * 4) + strike + (q.tired > 0.66 ? 1 : 0) + B.stoop + sneak * 2 + kneel * 2;
-  const bob = moving ? (Math.abs(Math.sin(ph * 2 * PI)) > 0.7 ? -1 : 0) : 0;   // sube en el medio del paso
+  const Ph = q.phys;
+  const lean = Math.round(Ph.lean) + strike + B.stoop;
+  const bob = Ph.bob;                                                       // sube en el medio del paso
   const crouch = (act && strike ? 1 : 0) + sneak * 3 + kneel * 5;          // flexiona las rodillas al pegar, al acechar y al carnear
   const hipX = 16, hipY = B.hip + bob + crouch;
   const shY = B.sh + bob + crouch + (q.tired > 0.66 ? 1 : 0), shX = hipX + lean;
   // piernas: el pie apoyado queda atrás mientras el cuerpo avanza; el otro se adelanta levantándose
-  const stride = run ? 10 : sneak ? B.leg - 1 : B.leg + 1.5, lift = run ? 3 : sneak ? 1 : 1.6;
-  const legs = [0.5, 0].map(off => {
-    let [fx, fy] = moving ? foot(ph, off, run ? 0.42 : 0.6, stride, lift) : [off ? -1 : 1, 0];
-    if (act) fx = off ? -2 : 2;                                            // trabajando: bien parado, un pie adelante
+  const legs = Ph.feet.map(([fx, fy]) => {                                  // cada pie donde quedó clavado (o en el aire, pisando adelante)
     const ax = hipX + fx, ay = B.ank - fy - Math.round(fx * q.slope);       // en la cuesta, el pie de arriba apoya más alto
     return [ax, ay];
   });
-  const arm = (far) => {                                                    // brazos que se balancean al revés que las piernas
-    const sw = moving ? Math.sin(ph * 2 * PI + (far ? PI : 0)) * (run ? 4 : 2.5) : 0;
+  const arm = (far) => {                                                    // brazos (péndulos) que se balancean al revés que las piernas
+    const sw = (far ? -1 : 1) * Ph.sw;
     const hx = shX + 0.5 + sw + (run ? 1 : 0), hy = shY + B.arm - (run ? 2 : 0) - Math.abs(sw) * 0.25;
     return [hx, hy];
   };
@@ -83,8 +158,9 @@ function sideView(P, B, long, q) {
   torso(P, B, hipX, hipY, shX, shY, q.breathe);
   leg(P, hipX + 0.5, hipY, nl[0], nl[1], B.leg, P.pants);
   // cabeza: sobre los hombros, adelante si está encorvado o inclinado; gacha si está cansado; mira lo que le llama la atención
-  const hx = shX - 6 + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop), hy = B.headY + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0);
-  head(P, B, long, hx, hy, q.bl, q.behind, q.lookUp - (q.tired > 0.66 ? 0.5 : 0));
+  const hx = shX - 6 + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop) + Math.round(Ph.lag[0]), hy = B.headY + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0) + Math.round(Ph.lag[1]);
+  if (Ph.hair) for (let i = 1; i < Ph.hair.length; i++) { const [x0, y0] = Ph.hair[i - 1], [x1, y1] = Ph.hair[i]; line(x0, y0 + crouch, x1, y1 + crouch, i === Ph.hair.length - 1 ? P.hairD : P.hair, 3); }   // el pelo largo, detrás
+  head(P, B, long && !Ph.hair, hx, hy, q.bl, q.behind, q.lookUp - (q.tired > 0.66 ? 0.5 : 0));
   if (act === 'thrust') thrust(P, B, shX, shY, work);
   else if (act === 'knife') knife(P, B, shX, shY, work);
   else if (act) tool(P, B, shX, shY, work, act);
