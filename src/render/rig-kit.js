@@ -14,8 +14,11 @@ export const q = (v, n = 10) => Math.round(v * n) / n;                  // redon
 
 // ---- el lienzo ----
 const BW = 72, BH = 56, buf = new Uint32Array(BW * BH);
-let FW = 0, FH = 0, shear = 0, sx0 = 0;
+let FW = 0, FH = 0, shear = 0, sx0 = 0, OX = 0, OY = 0;
+// Origen del dibujo: para lienzos más grandes que el cuerpo (una lanza larga), el cuerpo se dibuja corrido (x, y).
+export function origin(x = 0, y = 0) { OX = x; OY = y; }
 function fill(x, y, w, h, c) {
+  x += OX; y += OY;
   const x0 = x < 0 ? 0 : x, x1 = x + w > FW ? FW : x + w, y0 = y < 0 ? 0 : y, y1 = y + h > FH ? FH : y + h;
   if (x0 >= x1 || y0 >= y1) return;
   const v = rgba(c);
@@ -105,10 +108,10 @@ export function bake(s, key, w, h, paint) {
   const ink = s.pick ? PICK : INK;
   if (s.out && s.ink === ink && (s.key === key || s.t - s.bt < 1 / (s.fps ?? 30))) return s.out;
   s.key = key; s.bt = s.t; s.ink = ink;
-  FW = w; FH = h; shear = 0;
+  FW = w; FH = h; shear = 0; OX = OY = 0;
   for (let r = 0; r < h; r++) buf.fill(0, r * BW, r * BW + w);
   paint();
-  shear = 0;
+  shear = 0; OX = OY = 0;
   const ow = w + 2, oh = h + 2;
   if (!s.out || s.out.width !== ow || s.out.height !== oh) {
     s.out = document.createElement('canvas'); s.out.width = ow; s.out.height = oh;

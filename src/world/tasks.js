@@ -19,7 +19,8 @@ export const TASKS = {
   logger: { name: 'Leñador', nameF: 'Leñadora', jobs: ['Chop', 'Uproot'] },
   miner: { name: 'Minero', nameF: 'Minera', jobs: ['Mine', 'MineIron', 'MineGold', 'MineObsidian'] },
   fisher: { name: 'Pescador', nameF: 'Pescadora', jobs: ['FishShore', 'FishBoat'] },
-  gatherer: { name: 'Recolector', nameF: 'Recolectora', jobs: ['Forage', 'HuntGame', 'Honey'] },
+  gatherer: { name: 'Recolector', nameF: 'Recolectora', jobs: ['Forage', 'Honey'] },
+  hunter: { name: 'Cazador', nameF: 'Cazadora', jobs: ['HuntGame', 'Craft'] },   // el cazador talla sus lanzas
   crafter: { name: 'Artesano', nameF: 'Artesana', jobs: ['Craft'] },
 };
 export const taskName = (w, e) => { const t = TASKS[w.get(e, 'Brain')?.task]; return t ? (w.get(e, 'Sex').sex === 'F' ? t.nameF : t.name) : null; };
@@ -46,6 +47,7 @@ function needs(w, grid, v) {
     miner: Math.min(2, want('stone', 6) / 8 + (v.smithy != null ? want('iron', 8) / 8 : 0)),
     fisher: grid.fish ? (food < people * 8 ? 1.2 : 0.4) + urg * 0.6 : 0,
     gatherer: (food < people * 4 ? 2 : food < people * 8 ? 1 : 0.3) + urg * 0.8,
+    hunter: (v.game?.g1 || v.game?.g0) ? (food < people * 4 ? 1.2 : food < people * 8 ? 0.6 : 0.2) + ((grid.season ?? 0) === 2 ? 0.4 : 0) + urg * 0.4 : 0,   // solo si hay presas que se puedan cazar
     crafter: v.smithy != null || v.mill != null ? 0.5 : 0,
   };
 }

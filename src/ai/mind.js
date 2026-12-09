@@ -74,6 +74,7 @@ export function noiseOf(w, o) {
   if (job?.type === 'Rut' || job?.type === 'Protect' || job?.label === '¡Atacando!') r = 8;   // una pelea
   if (sp.stealth) r *= 0.35;
   else if (job?.type === 'Hunt' && !m?.run) r *= 0.5;                  // acecha: pisa despacio
+  else if (m?.sneak && !m.run) r *= 0.4;                               // el cazador agachado, pisando con cuidado
   return r * (0.55 + 0.45 * Math.min(1.4, sp.scale ?? 1));
 }
 // Hasta dónde oye un ruido (por defecto, un animal mediano corriendo). Dormido, mucho menos.
@@ -100,6 +101,7 @@ export function perceives(w, e, o, d, q = w.get(o, 'Position')) {
   // la serpiente entre el pasto se ve recién de cerca (pero con la cabeza gacha, mirando el suelo, se la ve igual)
   let r = osp.stealth ? sp.sight * (0.85 + 0.3 * mind.nervous) * osp.stealth * (night && !sp.nocturnal ? 0.7 : 1) : sightOf(w, e, mind);
   if (!osp.stealth && oj?.type === 'Hunt' && !w.get(o, 'Mover')?.run) r *= 0.8;   // agazapado
+  else if (w.get(o, 'Mover')?.sneak && !w.get(o, 'Mover').run) r *= 0.7 - 0.2 * (w.get(o, 'Skills')?.hunt ?? 0);   // cazador agachado entre el pasto (el que sabe, se ve menos)
   if (d > r) return 0;
   if (d < 1.3) return 1;                                                // pegado: se da cuenta igual
   const p = w.get(e, 'Position');

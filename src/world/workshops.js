@@ -23,6 +23,8 @@ export const RECIPES = {
   pick: { at: 'smithy', label: 'Forjando un pico', cost: { iron: 1, wood: 1 }, out: { pick: 1 }, ticks: 160 },
   oaxe: { at: 'storage', label: 'Tallando un hacha de obsidiana', cost: { obsidian: 1, wood: 1 }, out: { axe: 1 }, ticks: 140 },   // sin herrería: filo de vidrio volcánico
   opick: { at: 'storage', label: 'Tallando un pico de obsidiana', cost: { obsidian: 1, wood: 1 }, out: { pick: 1 }, ticks: 140 },
+  spear: { at: 'storage', label: 'Tallando una lanza con punta de piedra', cost: { wood: 1, stone: 1 }, out: { spear: 1 }, ticks: 110 },   // para cazar
+  wspear: { at: 'storage', label: 'Haciendo una lanza de madera endurecida al fuego', cost: { wood: 2 }, out: { spear: 1 }, ticks: 90 },
   raft: { at: 'dock', label: 'Armando una balsa', cost: { wood: 6 }, boat: 'raft', ticks: 200 },
   boat: { at: 'dock', label: 'Construyendo un bote de pesca', cost: { wood: 12, wool: 2 }, boat: 'boat', ticks: 400 },
   cargo: { at: 'port', label: 'Construyendo un barco de carga', cost: { wood: 14 }, boat: 'cargo', ticks: 600 },
@@ -65,6 +67,17 @@ export function wantedRecipe(w, village, store, adults) {
     if (!rafts && countOf(store, 'wood') >= 6) return 'raft';
     if (boats < (village.docks?.length ?? 1) && countOf(store, 'wood') >= 12 && countOf(store, 'wool') >= 2) return 'boat';
     if (!cargo && has(w, village.port) && village.seaTrade && countOf(store, 'wood') >= 18) return 'cargo';   // barco de carga si hay con quién comerciar por mar
+  }
+  let spears = countOf(store, 'spear');                                  // lanzas de caza: una cada cuatro adultos
+  for (const e of w.query('Person', 'Home')) {                          // las que tienen en la mano, las que llevan y las que están tallando
+    if ((w.get(e, 'Home').village ?? 0) !== (village.id ?? 0)) continue;
+    if (w.has(e, 'Spear')) spears++;
+    spears += countOf(w.get(e, 'Inventory'), 'spear');
+    const j = w.get(e, 'Brain')?.job; if (j?.type === 'Craft' && (j.recipe === 'spear' || j.recipe === 'wspear')) spears++;
+  }
+  if (spears < Math.max(1, Math.ceil(adults / 4))) {
+    if (countOf(store, 'stone') >= 2 && countOf(store, 'wood') >= 2) return 'spear';
+    if (countOf(store, 'wood') >= 6) return 'wspear';
   }
   if (has(w, village.smithy) && countOf(store, 'iron') >= 1 && countOf(store, 'wood') >= 2) {   // sin hierro no se forja (antes pedía piedra y el taller quedaba trabado)
     if (countOf(store, 'axe') < Math.ceil(adults / 3)) return 'axe';

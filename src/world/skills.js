@@ -12,8 +12,9 @@ export const SKILLS = {
   gather: { name: 'recolección', title: ['Recolector', 'Recolectora'] },
   herd: { name: 'ganadería', title: ['Pastor', 'Pastora'] },
   mine: { name: 'minería', title: ['Minero', 'Minera'] },
+  hunt: { name: 'caza', title: ['Cazador', 'Cazadora'] },
 };
-export const TASK_SKILL = { farmer: 'farm', logger: 'wood', builder: 'build', fisher: 'fish', gatherer: 'gather', herder: 'herd', miner: 'mine' };
+export const TASK_SKILL = { farmer: 'farm', logger: 'wood', builder: 'build', fisher: 'fish', gatherer: 'gather', herder: 'herd', miner: 'mine', hunter: 'hunt' };
 
 export const skill = (w, e, k) => w.get(e, 'Skills')?.[k] ?? 0;
 // Tiempo que lleva un trabajo: 1 sin práctica, 0.55 con mucha.
