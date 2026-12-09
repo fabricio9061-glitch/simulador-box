@@ -22,6 +22,7 @@ import { SEASON_DAYS } from './seasons.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
+import { survivedC } from '../ai/inner.js';
 
 // Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.
 // Los cazadores miran al frente (los ojos adelante); las presas, casi todo alrededor.
@@ -208,6 +209,7 @@ export function scared(c, x, y, tick, k, w = 0.6) {
 export function attacked(c, x, y, tick, k) {
   scared(c, x, y, tick, k, 0.8);
   learnFear(c, k, 0.3, tick);
+  if (c.mi && tick >= (c.survAt ?? 0)) { c.survAt = tick + 200; survivedC(c, tick); }   // salió vivo: más desconfiado
 }
 // Vio cómo atacaban a uno de los suyos: aprende un poco (de lejos se aprende menos).
 export function witnessed(c, k, tick) { learnFear(c, k, 0.1, tick); }

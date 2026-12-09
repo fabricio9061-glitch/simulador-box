@@ -36,6 +36,7 @@ import { bindCritters, sweepCritters } from './critter-store.js';
 import { pondTick, pondStep, pondDay, initPond, initSea, pondInfo, isPond, takePondFish, addPondFish, parSnap, newPondFish, SEA_SP } from './pond-life.js';
 import { mindTick, release, notices, fleeScale, scared, attacked, witnessed, hasMind, attend, dozing, sightC, die, mindOfC } from './critter-mind.js';
 import { alarms, alertAnimals, remember } from '../ai/mind.js';
+import { shout } from '../ai/inner.js';
 import { learnHunt, huntSkill, fearOf } from '../ai/learning.js';
 import { bond } from '../ai/relations.js';
 import { bodyPause, freeze } from '../ai/body.js';
@@ -189,7 +190,7 @@ export function critterSystem(w, grid, rng, tick) {
   env.pond = pondTick(grid, list, cs); env.cs = cs;                   // quién nada en cada lago (para cazar y para huir)
   env.ring = L => ringOf(grid, L).tiles; env.frogs = L => env.pond.get(L.id)?.frogs ?? 0; env.room = L => frogRoom(grid, L);
   env.near = (p, r) => list.filter(c => !c.gone && Math.abs(c.x - p.x) < r && Math.abs(c.y - p.y) < r);   // las criaturas cerca de un punto
-  env.dive = f => dive(grid, rng, f); env.splash = (x, y, big) => addRing(grid, x, y, big); env.scare = (c, x, y) => escaped(grid, rng, c, { x, y, k: 'caiman' }, tick);
+  env.dive = f => dive(grid, rng, f); env.splash = (x, y, big) => addRing(grid, x, y, big); env.scare = (c, x, y) => { escaped(grid, rng, c, { x, y, k: 'caiman' }, tick); if (c.k === 'duck' || c.k === 'monkey') shout(w, tick, c.x, c.y, c.k, 'caiman', 7); };   // ¡un yacaré! (aviso de peligro en el agua)
   troopsTick(grid, rng, tick, env);
   for (const f of cs.flocks) flockStep(grid, rng, f);
   if (cs.flocks.some(f => f.done)) cs.flocks = cs.flocks.filter(f => !f.done);
@@ -1153,8 +1154,14 @@ function hearAlarms(grid, rng, list, tick) {
       if ((c.k === 'duck' && (c.flock || c.s === 'fly' || c.s === 'sleep')) || (c.k === 'crab' && (!crabOut(c) || c.s === 'home'))) continue;
       // el mono: la alarma de su tropa ya la atendió; del ¡cuac! de un pato no se preocupa (está en los árboles), y con
       // mucha sed sigue hacia el agua salvo que el peligro esté al lado
-      if (c.k === 'monkey' && (a.by === 'monkey' || a.by === 'duck' || a.by === 'frog' || (c.dk && (c.vw ?? 1) < 0.42 && Math.hypot(c.x - a.sx, c.y - a.sy) > 5))) continue;
-      if (c.k === 'frog') { scared(c, a.sx, a.sy, tick, a.k, 0.2); if (waterBeside(grid, c.x, c.y)) dive(grid, rng, c); }
+      // (pero si el pato avisa de un yacaré y el mono iba a tomar agua, le hace caso)
+      const cls = a.cls ?? 'ground';
+      if (c.k === 'monkey' && (a.by === 'monkey' || ((a.by === 'duck' || a.by === 'frog') && !(cls === 'water' && c.dk)) || (c.dk && (c.vw ?? 1) < 0.42 && Math.hypot(c.x - a.sx, c.y - a.sy) > 5))) continue;
+      // Cada aviso pide otra cosa: del zorro o del águila la rana se tira al agua; del yacaré, no (el peligro está adentro).
+      // El pato en la orilla no se mete al agua si el aviso es de un yacaré; el mono no baja a esa orilla.
+      if (c.k === 'frog') { scared(c, a.sx, a.sy, tick, a.k, 0.2); if (cls !== 'water' && waterBeside(grid, c.x, c.y)) dive(grid, rng, c); }
+      else if (c.k === 'duck' && cls === 'water' && c.land) scared(c, a.sx, a.sy, tick, a.k, 0.3);
+      else if (c.k === 'monkey' && cls === 'water') { scared(c, a.sx, a.sy, tick, a.k, 0.3); if (c.dk) c.dkBad = { x: a.sx, y: a.sy, until: tick + 1500 }; }
       else escaped(grid, rng, c, { x: a.sx, y: a.sy, k: a.k }, tick, 0.2);
       break;
     }
@@ -1651,7 +1658,7 @@ function eagleStep(grid, rng, o, tick, env) {
         else if (p.id === 'carrion') { o.meal = p.q; o.t += 80; }
         else { const h = w.get(p.q, 'Health'); h.hp = 0; h.cause = 'águila'; o.meal = p.q; }
         if (p.id !== 'carrion') say(grid, 'eagle', tick, 900, o.x, o.y - 1.2, `¡El águila cazó ${EAGLE_ATE[p.id]}!`, '#ffe0a0');
-      } else { o.s = 'climb'; if (p?.c) escaped(grid, rng, p.c, o, tick); else if (p?.q != null) { const b = w?.get(p.q, 'Brain'); if (b) remember(b, 'danger', Math.floor(o.tx), Math.floor(o.ty), tick, 0.8, 'eagle'); } }   // se le escapó
+      } else { o.s = 'climb'; if (p?.c) { escaped(grid, rng, p.c, o, tick); if (w && (p.c.k === 'duck' || p.c.k === 'monkey')) shout(w, tick, p.c.x, p.c.y, p.c.k, 'eagle', 8); } else if (p?.q != null) { const b = w?.get(p.q, 'Brain'); if (b) { remember(b, 'danger', Math.floor(o.tx), Math.floor(o.ty), tick, 0.8, 'eagle'); const q = w.get(p.q, 'Position'); if (q) shout(w, tick, q.x, q.y, w.get(p.q, 'Species').id, 'eagle', 9); } } }   // se le escapó: grita el aviso de ave de presa
       if (p && p.id !== 'carrion') learnHunt(o, p.id, o.s === 'eat');
       o.prey = null;
       return;

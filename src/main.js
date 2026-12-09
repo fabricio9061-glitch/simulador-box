@@ -31,7 +31,8 @@ import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCo
 import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
 import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js';
 import { drawAlgae } from './render/algae.js';
-import { brainWants, critterWants } from './ai/wants.js';
+import { brainWants, critterWants, feelings } from './ai/wants.js';
+import { thoughtE, thoughtP, thoughtC, planText, mapText, driftText } from './ai/inner.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
 import { foodIn } from './ai/jobs/villager-jobs.js';
 import { lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lakes.js';
@@ -306,6 +307,11 @@ const moodText = () => {
 };
 const eggCount = () => { let n = 0; for (const e of world.query('Egg')) n++; return n; };
 // Lo que ve, oye y recuerda cada aldeano (su propia mente: ai/mind.js).
+// Su mapa mental: los lugares que recuerda y qué pasó ahí (se borran si no vuelve).
+function mapList(b, p, self) {
+  const list = p ? mapText(b, p.x, p.y, clock.tick, self) : [];
+  return list.length ? `<p class="why">Su mapa: ${list.join('; ')}.</p>` : '';
+}
 function personMind(e) {
   const b = world.get(e, 'Brain'), mem = memorySummary(b, clock.tick);
   return `Ve ${Math.round(sightOf(world, e))} casillas hacia adelante${clock.isNight ? ' (de noche, menos)' : ''} y oye correr a ${Math.round(hearRange(world, e))}. ${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar peligroso.'} En el mapa se ve lo que ve, oye y recuerda.`;
@@ -649,7 +655,9 @@ function personPanel(el, e) {
     ${mood ? `<h3 class="sec">Ánimo</h3>${stat('Estrés', mood.stress, mood.stress > 0.75 ? '#c04ad8' : '#9a7ad0')}${stressText(mood) ? `<p class="why">${stressText(mood)}</p>` : ''}` : ''}
     <h3 class="sec">Cómo es</h3><div class="tags"><span class="tag">${temperLabel(world, e)}</span></div>
     <p class="why">${personMind(e)}</p>
-    ${brainWants(world.get(e, 'Brain')) ? `<h3 class="sec">Qué piensa</h3><p class="why">Sus ganas ahora: ${brainWants(world.get(e, 'Brain'))}.</p>` : ''}
+    ${mapList(world.get(e, 'Brain'), world.get(e, 'Position'), 'human')}
+    <h3 class="sec">Qué piensa</h3>${thoughtP(world, e, clock.tick) ? `<p class="say">«${thoughtP(world, e, clock.tick)}»</p>` : ''}${planText(world.get(e, 'Brain'), clock.tick) ? `<p class="why">Su plan: ${planText(world.get(e, 'Brain'), clock.tick)}</p>` : ''}${brainWants(world.get(e, 'Brain')) ? `<p class="why">Sus ganas ahora: ${brainWants(world.get(e, 'Brain'))}.</p>` : ''}
+    ${driftText(world.get(e, 'Brain'), !male) ? `<p class="why">Cambió con la vida: ${driftText(world.get(e, 'Brain'), !male)}.</p>` : ''}
     ${skillsText(world, e) ? `<p class="why">Sabe: ${skillsText(world, e)}</p>` : ''}
     ${humanTasteText(world.get(e, 'Brain')) ? `<p class="why">${humanTasteText(world.get(e, 'Brain'))}</p>` : ''}
     ${lessonsText(world.get(e, 'Brain'), clock.tick) ? `<p class="why">Aprendió: ${lessonsText(world.get(e, 'Brain'), clock.tick)}.</p>` : ''}
@@ -751,14 +759,16 @@ function showPanel() {
     <div class="meters">${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, tired ? '#9a7ad0' : '#5db3e0')}${sp.thirstDays ? stat('Sed', n.thirst ?? 1, '#4aa0e0') : ''}${social(sp) ? stat('Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a') : ''}${stat('Reservas', n.fat ?? 0, '#e8c070')}</div>
     ${stateLine ? `<p class="state">${stateLine}</p>` : ''}
     ${lifeText(world, e, clock.tick) ? `<p class="why">${lifeText(world, e, clock.tick)}</p>` : ''}
-    <h3 class="sec">Qué piensa</h3>${brain.hes && clock.tick < brain.hes.until ? '<p class="why">Se le nota en el cuerpo: duda entre dos cosas.</p>' : ''}${brainWants(brain) ? `<p class="why">Sus ganas ahora: ${brainWants(brain)}.</p>` : '<p class="why">Está por decidir qué hacer.</p>'}
+    <h3 class="sec">Qué piensa</h3>${thoughtE(world, e, clock.tick) ? `<p class="say">«${thoughtE(world, e, clock.tick)}»</p>` : ''}${planText(brain, clock.tick) ? `<p class="why">Su plan: ${planText(brain, clock.tick)}</p>` : ''}${brain.hes && clock.tick < brain.hes.until ? '<p class="why">Se le nota en el cuerpo: duda entre dos cosas.</p>' : ''}${brainWants(brain) ? `<p class="why">Sus ganas ahora: ${brainWants(brain)}.</p>` : '<p class="why">Está por decidir qué hacer.</p>'}
     ${dietText(world.get(e, 'Brain'), world.get(e, 'Species').id) ? `<h3 class="sec">Qué come</h3><p class="why">${dietText(world.get(e, 'Brain'), world.get(e, 'Species').id)}</p>` : ''}
     ${lessonsText(brain, clock.tick) ? `<p class="why">Aprendió: ${lessonsText(brain, clock.tick)}.</p>` : ''}
     <h3 class="sec">Cómo es</h3>
     <div class="meters">${traitMeters(mind)}</div>
+    ${driftText(brain, female) ? `<p class="why">Cambió con la vida: ${driftText(brain, female)}.</p>` : ''}
     <h3 class="sec">Sentidos y memoria</h3>
     <div class="kvs wide"><span>Vista${clock.isNight && !sp.nocturnal ? ' (de noche)' : ''}<b>${Math.round(sightOf(world, e, mind))} casillas ${hunter(sp) ? 'al frente' : 'alrededor'}</b></span><span>Oído<b>${Math.round(hearRange(world, e, 7, mind))} casillas</b></span></div>
     <p class="why">${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar.'}</p>
+    ${mapList(brain, world.get(e, 'Position'), world.get(e, 'Species').id)}
     <h3 class="sec">Vida y genes <small>(100% = promedio)</small></h3>
     <div class="kvs"><span>Edad<b>${days(a.ticks)} / ${days(a.max)} d</b></span><span>Crías<b>${fam.children}</b></span><span>Velocidad<b>${pct(g.speed)}</b></span><span>Resistencia<b>${pct(g.stamina)}</b></span><span>Tamaño<b>${pct(g.size)}</b></span><span>Fertilidad<b>${pct(g.fertility)}</b></span></div>
     ${carry}`,
@@ -1222,14 +1232,17 @@ function thingCard(t) {
     if (!c || !o.mi) return c;
     const m = mindOfC(o), words = traitWords(m, o.sex === 'F'), mem = memorySummary(o, clock.tick), S = sensesOf(o);
     c.head = (c.head ?? '') + `<div class="tags">${(words.length ? words : [o.sex === 'F' ? 'tranquila y pareja' : 'tranquilo y parejo']).map(t => `<span class="tag">${t}</span>`).join('')}</div>`;
-    const why = [o.pose && clock.tick < o.pose.until ? `Se le nota en el cuerpo: ${bodyText(o.pose)}.` : '', critterWants(o, clock.tick, clock.isNight) ? `Tiene ganas de: ${critterWants(o, clock.tick, clock.isNight)}.` : '',
+    const top = o.why?.[0]?.[0] ?? feelings(o, clock.tick, clock.isNight)[0]?.[0], say = thoughtC(o, clock.tick, top);
+    const why = [planText(o, clock.tick) ? `Su plan: ${planText(o, clock.tick)}` : '', o.pose && clock.tick < o.pose.until ? `Se le nota en el cuerpo: ${bodyText(o.pose)}.` : '', critterWants(o, clock.tick, clock.isNight) ? `Tiene ganas de: ${critterWants(o, clock.tick, clock.isNight)}.` : '',
       lessonsText(o, clock.tick) ? `Aprendió: ${lessonsText(o, clock.tick)}.` : '', o.k && relationsText(o, grid.critters, clock.tick) ? `Conoce a: ${relationsText(o, grid.critters, clock.tick)}.` : ''].filter(Boolean);
-    c.body = (c.body ?? '') + `${why.length ? `<h3 class="sec">Qué piensa</h3>${why.map(w => `<p class="why">${w}</p>`).join('')}` : ''}
+    if (driftText(o, o.sex === 'F')) why.push(`Cambió con la vida: ${driftText(o, o.sex === 'F')}.`);
+    c.body = (c.body ?? '') + `${why.length || say ? `<h3 class="sec">Qué piensa</h3>${say ? `<p class="say">«${say}»</p>` : ''}${why.map(w => `<p class="why">${w}</p>`).join('')}` : ''}
       ${dietText(o) ? `<h3 class="sec">Qué come</h3><p class="why">${dietText(o)}</p>` : ''}
       <h3 class="sec">Cómo es</h3><div class="meters">${traitMeters(m)}</div>
       <h3 class="sec">Sentidos y memoria</h3>
       <div class="kvs wide"><span>Vista${clock.isNight && !S.noct ? ' (de noche)' : ''}<b>${Math.round(sightC(o, clock.isNight))} casillas ${S.hunter ? 'al frente' : 'alrededor'}</b></span><span>Oído<b>${Math.round(hearC(o))} casillas</b></span></div>
       <p class="why">${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar.'}</p>
+      ${mapList(o, o, o.k)}
       ${o.age != null ? `<h3 class="sec">Vida</h3><div class="kvs"><span>Edad<b>${Math.floor(o.age / TICKS_PER_DAY)} / ${Math.floor(o.agemax / TICKS_PER_DAY)} d</b></span><span>Generación<b>${o.gen ?? 0}</b></span><span>Crías<b>${o.fam?.[3] ?? 0}</b></span></div>` : ''}`;
     return c;
   };
