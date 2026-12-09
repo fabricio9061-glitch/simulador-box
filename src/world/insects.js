@@ -17,6 +17,7 @@ import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
 import { bugLifeStep } from './insect-life.js';
 import { flyStep, flyLife } from './flies.js';
+import { tiredRest } from './tired.js';
 import { mindTick, release, die, notices, fleeScale, scared, mindOfC } from './critter-mind.js';
 import { remember, bestMemory, dangerAt } from '../ai/mind.js';
 
@@ -395,10 +396,12 @@ function chirp(grid, rng, bugs, tick) {
 }
 // El bicho más cercano para una gallina (o un pato): saltamontes, grillo, oruga u hormiga.
 const PECKABLE = new Set(['hopper', 'cricket', 'caterpillar']);
+// Posada en el suelo (descansando o rendida), al alcance de un pico.
+const grounded = b => (b.s === 'sit' || b.s === 'rest' || b.tired) && (b.z ?? 0) < 0.15;
 export function bugToPeck(grid, x, y, r) {
   let best = null, bd = r;
   for (const b of grid.bugs ?? []) {
-    if (b.gone || !(PECKABLE.has(b.k) || (b.k === 'ant' && b.s !== 'wing') || (b.k === 'butterfly' && b.s === 'sit'))) continue;   // la mariposa, solo posada
+    if (b.gone || !(PECKABLE.has(b.k) || (b.k === 'ant' && b.s !== 'wing') || ((b.k === 'butterfly' || b.k === 'fly') && grounded(b)))) continue;   // la mariposa y la mosca, solo posadas en el suelo
     const d = Math.hypot(b.x - x, b.y - y);
     if (d < bd) { bd = d; best = b; }
   }
@@ -461,6 +464,7 @@ export function insectSystem(w, grid, rng, tick) {
   news = mindTick(w, bugs, tick) ?? news;                               // cada uno con su propia mente y su propia vida (critter-mind.js)
   for (const b of bugs) {
     if (b.gone) continue;
+    if (tiredRest(b, grid)) continue;                                   // sin energía: posado en el suelo, descansando (tired.js)
     if (b.k === 'bee') beeStep(grid, rng, b, tick, beeTime);
     else if (b.k === 'butterfly') butterflyStep(grid, rng, b, tick, butterTime);
     else if (b.k === 'fly') flyStep(w, grid, rng, b, tick, flyEnv);
@@ -609,15 +613,16 @@ function reactions(w, grid, rng, bugs, tick) {
   const flyCount = new Map();
   for (const b of bugs) {
     if (b.k === 'fly' && b.home?.t === 'carcass' && !b.gone) flyCount.set(b.home.e, (flyCount.get(b.home.e) ?? 0) + 1);
-    const fly = b.k === 'butterfly';
-    if ((b.k !== 'hopper' && b.k !== 'cricket' && b.k !== 'caterpillar' && !(fly && b.s === 'sit')) || b.gone) continue;
+    const fly = b.k === 'butterfly' || b.k === 'fly';
+    if ((b.k !== 'hopper' && b.k !== 'cricket' && b.k !== 'caterpillar' && !(fly && grounded(b))) || b.gone) continue;
     const bx = b.x | 0, by = b.y | 0;
     let threat = null, who = null, td = 1.3 * (b.mi ? fleeScale(b, tick) : 1);   // el miedoso salta antes; el valiente deja que se acerquen
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const e of near.get((by + dy) * grid.w + bx + dx) ?? []) {
       const p = w.get(e, 'Position'), d = Math.hypot(p.x - b.x, p.y - b.y);
       if (d >= td) continue;
       const saw = b.mi ? notices(w, b, { x: p.x, y: p.y, e }, d, night) : 1;   // solo escapa de lo que vio o sintió venir
-      if (w.get(e, 'Species').id === 'chicken' && !w.get(e, 'Brain')?.asleep && d < 0.95 && b.s !== 'hop' && rng() < (fly ? 0.3 : 0.55) * (saw ? 0.6 : 1.4)) {   // ¡picotazo! (la mariposa a veces se escapa)
+      if (w.get(e, 'Species').id === 'chicken' && !w.get(e, 'Brain')?.asleep && d < 0.95 && b.s !== 'hop' && rng() < (b.tired ? 0.85 : (fly ? 0.3 : 0.55) * (saw ? 0.6 : 1.4))) {   // rendido no puede escapar
+   // ¡picotazo! (la mariposa a veces se escapa)
         die(b, 'gallina'); const n = w.get(e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.05);
         threat = null; break;
       }
@@ -625,7 +630,9 @@ function reactions(w, grid, rng, bugs, tick) {
       td = d; threat = p; who = w.get(e, 'Species').id;
     }
     if (!b.gone && threat) scared(b, threat.x, threat.y, tick, who, 0.4);
-    if (!b.gone && threat && fly) { b.s = 'fly'; b.alt = 0.9; b.tx = b.x + (b.x - threat.x) * 4; b.ty = b.y + (b.y - threat.y) * 4; b.f = -1; }   // la mariposa levanta vuelo
+    if (!b.gone && threat && b.tired) { /* rendido: no le dan las alas ni las patas para escapar */ }
+    else if (!b.gone && threat && b.k === 'fly') { b.s = 'buzz'; b.t = 0; }   // la mosca posada levanta vuelo
+    else if (!b.gone && threat && fly) { b.s = 'fly'; b.alt = 0.9; b.tx = b.x + (b.x - threat.x) * 4; b.ty = b.y + (b.y - threat.y) * 4; b.f = -1; }   // la mariposa levanta vuelo
     else if (!b.gone && threat && b.s === 'sit' && b.k !== 'caterpillar') hop(grid, rng, b, threat);   // la oruga no puede escapar
   }
   for (const [e, n] of flyCount) { const c = w.get(e, 'Carcass'); if (c) c.rotAt -= n; }   // las moscas y sus larvas aceleran la descomposición

@@ -32,8 +32,8 @@ export const FOODWEB = {
   cricket: { name: 'Grillo', level: 1, eats: ['pasto'], bug: true },
   ant: { name: 'Hormiga', level: 1, eats: ['semillas', 'carroña'], bug: true },
   // 2 · comen bichos o presas chicas
-  chicken: { name: 'Gallina', level: 2, eats: ['semillas', 'cultivos', 'butterfly', 'ant', 'hopper', 'cricket', 'caterpillar'] },
-  duck: { name: 'Pato', level: 2, eats: ['algas', 'tadpole', 'mojarra', 'frog', 'ant', 'hopper', 'cricket', 'caterpillar'] },
+  chicken: { name: 'Gallina', level: 2, eats: ['semillas', 'cultivos', 'butterfly', 'fly', 'ant', 'hopper', 'cricket', 'caterpillar'] },   // la mosca, cuando está posada
+  duck: { name: 'Pato', level: 2, eats: ['algas', 'tadpole', 'mojarra', 'frog', 'fly', 'ant', 'hopper', 'cricket', 'caterpillar'] },
   frog: { name: 'Rana', level: 2, eats: ['fly', 'butterfly', 'caterpillar', 'hopper', 'cricket', 'ant', 'bee'] },
   swallow: { name: 'Golondrina', level: 2, eats: ['fly', 'butterfly', 'bee', 'hopper'] },
   bat: { name: 'Murciélago', level: 2, eats: ['fly', 'butterfly', 'hopper', 'cricket'] },
