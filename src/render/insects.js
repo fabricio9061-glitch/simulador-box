@@ -77,23 +77,28 @@ export function drawHoneyDrip(ctx, h, shape, x0, y0, sx, sy, timeMs) {
   ctx.fillStyle = '#f2b632';
   ctx.fillRect(x0 + (a + 0.25) * sx, y0 + (b + 9 + ph * 3) * sy, Math.max(1, sx * 0.6), Math.max(1, sy * (0.6 + ph)));
 }
-// Hormiguero: montículo de tierra suelta con la boca arriba y granitos alrededor (16x9). Con nieve, blanco arriba.
+// Hormiguero: montículo de tierra suelta redondeado, con luz arriba a la izquierda, granitos, ramitas y la boca que se
+// hunde arriba (20x11). Con nieve, blanco arriba. Sin contorno: el borde es tierra más oscura que se funde en el pasto.
 const moundMemo = new Map();
+const SOIL = [[74, 52, 34], [100, 74, 46], [132, 100, 64], [164, 130, 86], [196, 164, 116]];
 function moundSprite(snow) {
   if (moundMemo.has(snow)) return moundMemo.get(snow);
-  const c = canvas(16, 9), x = c.getContext('2d'), R = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
-  const rows = [[6, 4], [4, 8], [3, 10], [2, 12], [1, 14], [1, 14]];
-  rows.forEach(([a, w], k) => {
-    for (let i = 0; i < w; i++) {
-      const u = i / (w - 1), g = hash(a + i, k, 851);
-      let col = u < 0.35 ? '#cfae7a' : u < 0.7 ? '#b08a5a' : '#8a6a42';
-      if (g > 0.82) col = '#6e5234'; else if (g < 0.1) col = '#e0c494';     // granitos de tierra
-      if (snow && k < 2 + (u < 0.6 ? 1 : 0)) col = u < 0.5 ? '#ffffff' : '#dfe8f2';
-      R(a + i, k + 2, 1, 1, col);
-    }
-  });
-  R(7, 2, 2, 1, '#2a1a10'); R(7, 1, 2, 1, '#5e3d22');                     // la boca
-  R(0, 7, 1, 1, '#a88456'); R(15, 6, 1, 1, '#a88456'); R(3, 8, 1, 1, '#8a6a42'); R(12, 8, 2, 1, '#8a6a42');   // tierra que sacaron
+  const W = 20, H = 11, c = canvas(W, H), x = c.getContext('2d'), img = x.createImageData(W, H), d = img.data;
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+    const nx = (px + 0.5 - 10) / 9, ny = (py + 0.5 - 10.2) / 8.6, r = nx * nx + ny * ny + (hash(px, py, 855) - 0.5) * 0.12;
+    if (r > 1 || ny > 0.05) continue;
+    const nz = Math.sqrt(Math.max(0, 1 - r)), L = -nx * 0.5 - ny * 0.4 + nz * 0.6, g = hash(px, py, 851);
+    let v = L * 3.4 + 0.2 + (g - 0.5) * 1.7 - (r > 0.8 ? 0.8 : 0);
+    let col = SOIL[Math.max(0, Math.min(4, Math.round(v)))];
+    if (snow && ny < -0.45 + nx * 0.1 + (g - 0.5) * 0.2) col = L > 0.6 ? [255, 255, 255] : [222, 232, 242];
+    const o = (py * W + px) * 4, a = r > 0.85 ? 200 : 255;
+    d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = a;
+  }
+  x.putImageData(img, 0, 0);
+  const R = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+  R(9, 2, 2, 1, '#6a4a2c'); R(8, 3, 4, 1, '#4a3220'); R(9, 3, 2, 1, '#32221a'); R(8, 4, 4, 1, '#a07a4c');   // la boca con su labio
+  if (!snow) { R(5, 5, 3, 1, '#7a5a34'); R(13, 4, 1, 2, '#6e5232'); R(15, 7, 2, 1, '#86643c'); }       // ramitas y agujas
+  R(0, 9, 1, 1, '#a88456'); R(19, 8, 1, 1, '#a88456'); R(2, 10, 1, 1, '#8a6a42'); R(17, 10, 2, 1, '#8a6a42');   // tierra que sacaron
   moundMemo.set(snow, c);
   return c;
 }
@@ -104,7 +109,7 @@ export function drawAnthills(ctx, grid, cam, vw, vh, snowy) {
     if (a.dead) continue;
     const sx = cam.x + a.x * t, sy = cam.y + a.y * t;
     if (sx < -t || sy < -t || sx > vw + t || sy > vh + t) continue;
-    if (hd) ctx.drawImage(moundSprite(snowy > 0.5), sx, sy + 5 * S, 16 * S, 9 * S);
+    if (hd) ctx.drawImage(moundSprite(snowy > 0.5), sx - 2 * S, sy + 4 * S, 20 * S, 11 * S);
     else { ctx.fillStyle = snowy > 0.5 ? '#e8eef4' : '#9a7448'; ctx.fillRect(Math.round(sx + t * 0.25), Math.round(sy + t * 0.45), Math.ceil(t * 0.5), Math.ceil(t * 0.3)); }
   }
 }

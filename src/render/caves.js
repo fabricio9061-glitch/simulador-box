@@ -2,29 +2,54 @@
 // 40x28 píxeles a la misma escala que el resto del arte (16 píxeles por casilla). Si hay osos adentro, salen "z".
 import { TILE } from './terrain-render.js';
 
+import { vnoise, bayer } from './noise.js';
+
+// Rocas grandes apiladas (cada una con su luz desde arriba a la izquierda y su sombra), la boca en arco que se hunde
+// en penumbra cálida (no negro), el labio de abajo iluminado, musgo donde la piedra mira al cielo y matas al pie.
+// Sin contorno negro: el borde es el tono más oscuro de la misma piedra.
 let sprite = null;
+const STONE = [[70, 68, 66], [98, 95, 90], [128, 125, 117], [158, 155, 146], [186, 183, 172]];
+const MOSS = [[70, 104, 46], [96, 136, 58], [126, 166, 76]];
+const mixc = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 function caveSprite() {
   if (sprite) return sprite;
   const W = 40, H = 28, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d'), R = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
-  const rnd = (a, b) => { let n = Math.imul(a * 374761393 + b * 668265263, 1274126177); n ^= n >>> 15; return ((n >>> 0) % 1000) / 1000; };
-  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {           // montículo: media elipse con borde irregular
-    const dx = (px - 19.5) / 19.5, dy = (H - 1 - py) / (H - 2), r = dx * dx + dy * dy * 1.05 + (rnd(px >> 1, py >> 1) - 0.5) * 0.08;
-    if (r > 1) continue;
-    const light = -dx * 0.5 + dy * 0.6 + (rnd(px >> 1, (py >> 1) + 9) - 0.5) * 0.35;   // luz desde arriba a la izquierda, en bloques
-    R(px, py, 1, 1, light > 0.55 ? '#b8b6ae' : light > 0.2 ? '#97958d' : light > -0.15 ? '#77756f' : '#57554f');
+  const x = c.getContext('2d'), img = x.createImageData(W, H), d = img.data;
+  // las rocas: [cx, cy, rx, ry] (de atrás hacia adelante)
+  const ROCKS = [[20, 12, 13, 10], [9, 17, 9, 9], [31, 16, 9, 9], [14, 8, 7, 6], [27, 8, 7, 6], [4, 23, 5, 5], [36, 23, 4.5, 5], [20, 5, 6, 4.5]];
+  const MOUTH = (px, py) => { const dx = (px - 20) / 8, dy = (py - 27.5) / 16; return dx * dx + dy * dy; };
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+    const o = (py * W + px) * 4, dd = bayer(px, py);
+    let col = null, top = -1;
+    for (let k = ROCKS.length - 1; k >= 0; k--) {                     // la roca de más adelante que cubre este punto
+      const [cx, cy, rx, ry] = ROCKS[k], nx = (px + 0.5 - cx) / rx, ny = (py + 0.5 - cy) / ry, r = nx * nx + ny * ny + (vnoise(px / 2.5, py / 2.5, 40 + k) - 0.5) * 0.25;
+      if (r > 1) continue;
+      top = k;
+      const nz = Math.sqrt(Math.max(0, 1 - Math.min(1, r))), L = -nx * 0.45 - ny * 0.55 + nz * 0.7;   // luz arriba-izquierda
+      const v = L * 2.2 + 1.4 + (vnoise(px / 3, py / 3, 50 + k) - 0.5) * 0.9 + dd * 0.6 - (r > 0.8 ? 1.3 : 0);   // el borde, su propio tono oscuro
+      col = STONE[Math.max(0, Math.min(4, Math.round(v)))];
+      if (ny < -0.15 && nz > 0.3 && vnoise(px / 3, py / 2, 60 + k) + dd * 0.35 - ny * 0.35 > 0.88) col = MOSS[Math.max(0, Math.min(2, Math.round(L * 2 + 1 + dd)))];
+      if (hash3(px, py, k) < 0.04 && r < 0.7) col = mixc(col, STONE[0], 0.5);                       // poros
+      break;
+    }
+    if (top < 0) continue;
+    const m = MOUTH(px, py);
+    if (m < 1) {                                                       // la boca: penumbra cálida que se oscurece hacia adentro
+      const deep = Math.min(1, (1 - m) * 3 + 0.25);
+      col = mixc([62, 52, 44], [20, 16, 15], Math.min(1, deep + dd * 0.2));
+      if (m > 0.8 && py < 26) col = mixc(col, [54, 48, 44], 0.6);                                    // el filo de la roca alrededor
+    } else if (m < 1.25 && py > 21) col = mixc(col, STONE[4], 0.35);                                  // el labio con luz
+    d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
   }
-  for (const [a, b, w] of [[9, 3, 6], [22, 2, 8], [14, 1, 5], [27, 5, 4], [5, 7, 3]]) { R(a, b, w, 2, '#5f8f3c'); R(a + 1, b, w - 2, 1, '#7cb04e'); }   // musgo
-  for (const [a, b] of [[8, 12], [30, 10], [12, 18], [27, 17], [17, 8]]) { R(a, b, 3, 1, '#4a4843'); R(a, b - 1, 2, 1, '#cfcdc5'); }   // grietas con luz
-  for (let py = 12; py < H; py++) {                                          // boca en arco, más oscura adentro
-    const half = Math.round(Math.sqrt(Math.max(0, 1 - ((py - H) / 16) ** 2)) * 8);
-    if (half <= 0) continue;
-    R(20 - half, py, half * 2, 1, py < 15 ? '#2a2622' : '#14110f');
-    R(20 - half, py, 1, 1, '#3a3631'); R(20 + half - 1, py, 1, 1, '#3a3631');
+  // piedritas y matas al pie
+  for (const [a, b, w, k] of [[11, 26, 2, 2], [27, 26, 3, 3], [8, 27, 2, 1], [30, 27, 2, 1]]) for (let i = 0; i < w; i++) {
+    const o = (b * W + a + i) * 4; const col = STONE[k]; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
   }
-  R(12, H - 2, 2, 2, '#8a8880'); R(26, H - 2, 3, 2, '#8a8880'); R(9, H - 1, 2, 1, '#6a6862'); R(29, H - 1, 2, 1, '#6a6862');   // piedritas al frente
+  x.putImageData(img, 0, 0);
+  for (const [a, b] of [[2, 26], [6, 25], [33, 25], [37, 26], [13, 24]]) { x.fillStyle = '#4e7a32'; x.fillRect(a, b, 1, 2); x.fillRect(a + 1, b + 1, 1, 1); x.fillStyle = '#7aa84a'; x.fillRect(a, b - 1, 1, 1); }
   return (sprite = c);
 }
+function hash3(a, b, k) { let n = Math.imul(a * 374761393 + b * 668265263 + k * 1013, 1274126177); n ^= n >>> 15; return ((n >>> 0) % 1000) / 1000; }
 
 // it = { cave: índice, y } ; sleepers = cantidad de osos adentro.
 export function drawCave(ctx, cam, grid, it, sleepers, timeMs) {

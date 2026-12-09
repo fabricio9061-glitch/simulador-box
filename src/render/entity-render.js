@@ -85,7 +85,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; ctx.drawImage(burntBushFrame(burnt <= BUSH_SPROUT), sx - 16 * u, sy - 21 * u, 32 * u, 24 * u); continue; }
       const s = PIXEL * cam.z; ctx.fillStyle = '#2a2220'; ctx.fillRect(sx - 3 * s, sy - 5 * s, 6 * s, 5 * s); continue;
     }
-    if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; ctx.drawImage(berryBushFrame(n), sx - 16 * u, sy - 21 * u, 32 * u, 24 * u); continue; }
+    if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; swayDraw(ctx, outlined(berryBushFrame(n), INK), sx - 17 * u, sy - 22 * u, 34 * u, 26 * u, u, { x: i % grid.w, y: (i / grid.w) | 0 }, timeMs, 0.45); continue; }
     const s = PIXEL * cam.z, img = structureFrame('bush', n);
     ctx.drawImage(img, sx - 8 * s, sy - 10 * s, 16 * s, 12 * s);
   }
@@ -424,6 +424,34 @@ function treeItems(grid, cam, vw, vh, list) {
     list.push({ x: tx, y: ty + 0.8, stump: left > SAPLING_TICKS ? 'stump' : 'sapling' });
   }
 }
+// Viento: la copa se mece en franjas (arriba más, el tronco quieto), cada árbol con su propio ritmo; las ráfagas
+// pasan como una ola por el bosque (la fase depende de la posición). De lejos se dibuja entero, no se nota.
+export function swayDraw(ctx, img, x, y, w, h, S, it, timeMs, stiff = 1) {
+  const t = (timeMs ?? 0) / 1000, hx = hash(it.x, it.y | 0, 41);
+  const gust = 0.55 + 0.45 * Math.sin(t * 0.37 + it.x * 0.21 + it.y * 0.07);
+  const sway = Math.sin(t * (1.3 + hx * 0.5) + hx * 6.28 + it.x * 0.35);
+  const k = S < 1.2 ? 0 : Math.max(-2, Math.min(2, Math.round(sway * gust * stiff * (0.9 + hx * 0.6) * 1.7)));
+  if (!k) { ctx.drawImage(img, x, y, w, h); return; }
+  const f = swayFrame(img, k), u = w / img.width;                   // la copa corrida k texeles arriba, nada en el tronco
+  ctx.drawImage(f, x - 2 * u, y, w + 4 * u, h);
+}
+// Cuadro ya corrido (se arma una vez por árbol y desplazamiento): cada fila se corre según su altura, en texeles enteros.
+const swayCache = new WeakMap();
+function swayFrame(img, k) {
+  let m = swayCache.get(img);
+  if (!m) swayCache.set(img, m = new Map());
+  let c = m.get(k);
+  if (c) return c;
+  const W = img.width, H = img.height;
+  c = document.createElement('canvas'); c.width = W + 4; c.height = H;
+  const x = c.getContext('2d');
+  for (let r = 0; r < H; r++) {
+    const lift = Math.pow(Math.max(0, 1 - (r + 0.5) / H / 0.78), 1.4);
+    x.drawImage(img, 0, r, W, 1, 2 + Math.round(k * lift), r, W, 1);
+  }
+  m.set(k, c);
+  return c;
+}
 function drawTree(ctx, cam, it, timeMs) {
   const S = TILE * cam.z / 16, jit = (hash(it.x, it.y | 0, 77) - 0.5) * 5 * S;
   const cx = cam.x + (it.x + 0.5) * TILE * cam.z + jit, bottom = cam.y + (it.y + 0.15) * TILE * cam.z;
@@ -439,7 +467,8 @@ function drawTree(ctx, cam, it, timeMs) {
   const [shape, leaves] = it.k, wide = shape === 'acacia' ? 1.2 : 1;
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   pxOval(ctx, cx + 3 * S, bottom - 1.5 * S, 11 * S * wide, 3.5 * S, S);
-  ctx.drawImage(outlined(treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * 3), !!it.hv), INK), cx - 17 * S * wide, bottom - 48 * S, 34 * S * wide, 50 * S);
+  const img = outlined(treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * 3), !!it.hv), INK);
+  swayDraw(ctx, img, cx - 17 * S * wide, bottom - 48 * S, 34 * S * wide, 50 * S, S, it, timeMs, shape === 'pine' ? 0.6 : 1);
   if (it.hv) drawHoneyDrip(ctx, it.hv, shape, cx - 17 * S * wide, bottom - 48 * S, S * wide * 34 / 32, S * 50 / 48, timeMs);
 }
 // Aldeano de cerca: lo que necesita su cuerpo procedural (hacia dónde va, qué hace, cómo está, qué mira, el terreno).

@@ -153,19 +153,19 @@ function limb(R, x0, y0, x1, y1, w, col) {                   // rama recta de (x
 }
 // Panal silvestre colgado de una rama (ax, ay = de dónde cuelga): capas de cera, luz a la izquierda y la boca abajo.
 function hiveOn(R, ax, ay) {
-  R(ax, ay, 1, 1, '#5a3a14');
-  const rows = [3, 5, 7, 9, 9, 9, 7, 5, 3];
-  rows.forEach((w, k) => {
-    const y = ay + 1 + k, l = ax - (w >> 1);
-    for (let i = 0; i < w; i++) {
-      const u = i / (w - 1), band = k % 2;
-      let c = band ? '#c48a2c' : '#e4aa44';
-      if (u < 0.3) c = band ? '#e4aa44' : '#f6d27a'; else if (u > 0.72) c = band ? '#94601e' : '#b07626';
-      if (i === 0 || i === w - 1 || k === rows.length - 1) c = '#6a4218';
-      R(l + i, y, 1, 1, c);
-    }
-  });
-  R(ax - 1, ay + 7, 3, 1, '#3a2010'); R(ax, ay + 7, 1, 2, '#1e1008');          // la boca, abajo
+  // Gota de cera redondeada: luz arriba a la izquierda, las capas siguen la curva, borde con su propio marrón (sin negro).
+  const HV = ['#7a4e1c', '#a06a24', '#c48a2c', '#e0a840', '#f4cc70', '#fbe4a0'];
+  R(ax, ay, 1, 1, '#6a4a22'); R(ax, ay + 1, 1, 1, '#8a5e26');
+  for (let k = 0; k < 10; k++) for (let i = -5; i <= 5; i++) {
+    const ny = (k - 4.6) / 5, wid = 4.6 * Math.sqrt(Math.max(0, 1 - ny * ny * 0.85)) * (k < 2 ? 0.55 + k * 0.22 : 1), nx = i / Math.max(0.5, wid);
+    if (Math.abs(i) > wid) continue;
+    const nz = Math.sqrt(Math.max(0, 1 - Math.min(1, nx * nx * 0.8 + ny * ny * 0.6)));
+    const band = Math.round(k + nx * nx * 1.2) % 2;                     // las capas se curvan con la forma
+    let v = 2.4 - nx * 1.3 - ny * 0.7 + nz * 0.9 - band * 0.8;
+    if (Math.abs(i) >= Math.floor(wid) || k === 9) v -= 1.4;            // el borde, más oscuro del mismo color
+    R(ax + i, ay + 1 + k, 1, 1, HV[Math.max(0, Math.min(5, Math.round(v)))]);
+  }
+  R(ax - 1, ay + 7, 3, 1, '#5a3412'); R(ax - 1, ay + 8, 3, 1, '#3a220e'); R(ax - 1, ay + 9, 3, 1, '#b07626');   // la boca, con su labio de cera
 }
 export function treeFrame(shape, leaves, variant = 0, hive = false) {
   return memo(`T|${shape}|${leaves}|${variant}|${hive ? 1 : 0}`, () => {

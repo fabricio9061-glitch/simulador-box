@@ -60,7 +60,7 @@ function buildLayer(grid) {
 // Debajo, una "falda" de suelo volcánico que tapa las casillas de roca del cono y se funde tramada con el pasto.
 // Luz de arriba a la izquierda, lomos y canaletas suaves que bajan del borde, contorno oscuro como los demás sprites.
 const TOP = 1.4, BASE = CONE_R * 0.95, PAD = 3;
-const LIT = [168, 138, 114], MID = [126, 102, 88], SHADE = [86, 66, 60], DEEP = [60, 45, 44], OUTLINE = [36, 27, 29], RIM = [182, 156, 134];
+const LIT = [168, 138, 114], MID = [126, 102, 88], SHADE = [86, 66, 60], DEEP = [60, 45, 44], RIM = [182, 156, 134];
 const SOIL = [[118, 98, 84], [134, 112, 94], [100, 84, 74]], PEBBLE = [70, 58, 54];       // grava y ceniza del mismo tono que la ladera
 export { SKIRT };
 const TOPM = 1.6;                                                   // margen arriba del cráter
@@ -92,18 +92,29 @@ function coneImage(grid, v) {
     const ground = col;
     if (inCone(dx, dy)) {
       const rim = (dx / RIM_X) ** 2 + (dy / RIM_Y) ** 2, f = Math.max(0, dy) / BASE;
-      if (rim <= 0.5) col = rim < 0.3 ? [20, 14, 18] : [34, 24, 28];                                 // el pozo
+      if (rim <= 0.5) {                                                                              // el pozo: se ve la pared del fondo
+        const wall = Math.max(0, Math.min(1, 0.5 - dy / RIM_Y * 0.9 + (dd - 0.5) * 0.25));            // la pared norte, con luz
+        col = mix([40, 27, 28], [96, 72, 62], wall * (rim / 0.5) ** 0.6);
+      }
       else if (rim <= 1) col = dx < 0 && dy < 0.2 ? RIM : rim > 0.8 ? MID : LIT;                       // el borde del cráter
       else {
         const hw = half2(dy), u = dx / hw, fb = dy / (BASE + FLARE);                                // fb: 0 arriba .. 1 en el suelo
         const ridge = Math.cos(u * Math.PI * 3.5 + vnoise(u * 3, f * 2, seed) * 1.4);                 // lomos y canaletas
         const k = 0.64 - u * 0.44 + ridge * 0.11 - f * 0.08 + dd * 0.16;
         col = k > 0.84 ? LIT : k > 0.54 ? MID : k > 0.32 ? SHADE : DEEP;
+        // piedras sueltas en la ladera: cada una con luz arriba y su sombrita abajo (del mismo tono, no negro)
+        const bx = Math.floor(px / 6), by = Math.floor(py / 4), hb = hash(bx, by, seed + 9), lx = px - bx * 6 - 2, ly = py - by * 4 - 1;
+        if (hb < 0.08 && fb > 0.15) {
+          if (ly === 0 && lx >= 0 && lx <= 1) col = mix(col, LIT, 0.55);
+          else if (ly === 1 && lx >= -1 && lx <= 2) col = mix(col, DEEP, lx === -1 || lx === 2 ? 0.25 : 0.45);
+        }
+        // matas que trepan desde el pasto por el pie (la ladera vieja ya tiene algo de verde)
+        if (fb > 0.55 && vnoise(px / 5, py / 4, seed + 21) + dd * 0.3 + (fb - 0.55) * 0.9 > 1.02) col = mix([88, 112, 56], col, 0.25 + dd * 0.2);
         // el pie se deshace en grava: se mezcla con lo que hay en el suelo, con borde desparejo
         const m = (fb - 0.78) / 0.22 + (vnoise(px / 4, py / 3, seed + 7) - 0.5) * 0.7 + dd * 0.5 + (Math.abs(u) > 0.85 ? (Math.abs(u) - 0.85) * 2 : 0);
         if (m > 0.75) col = ground;
         else if (m > 0.45) col = SOIL[vnoise(px / 4, py / 4, seed + 4) + dd * 0.3 < 0.45 ? 2 : 0];
-        else if (fb < 0.8 && Math.abs(dx) > hw - 1.1 / TX) col = OUTLINE;                             // contorno solo arriba
+        else if (fb < 0.8 && Math.abs(dx) > hw - 1.1 / TX) col = col.map(c => c * 0.58);             // contorno solo arriba: el mismo tono de la ladera, oscurecido
       }
     }
     if (!col) continue;
