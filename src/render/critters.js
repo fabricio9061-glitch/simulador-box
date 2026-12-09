@@ -6,7 +6,7 @@ import { spreadOut } from './spread.js';
 import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
-import { HDPAL, FROG2, OWL2, SHARK2, FISH2, SWNEST2 } from './critter-art.js';
+import { HDPAL, FROG2, OWL2, SHARK2, FISH2 } from './critter-art.js';
 import { critterRig, putRig } from './critter-rig.js';
 import { swimChain, paintSwimmer } from './swimmers.js';
 import { hash } from '../core/rng.js';
@@ -149,7 +149,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     shadow(ctx, x + 2 * S, y, 20 * S, 3 * S, 0.22);
     put(ctx, cragSprite(), x, y, S);
   }
-  if (layer === 'air' && !far) nests(ctx, grid, cam, t, S, vw, vh, 'sw-nest', SWNEST2);   // nidos de barro (antes que los pájaros)
+  if (layer === 'air' && !far) nests(ctx, grid, cam, t, S, vw, vh, false);   // nidos de barro (antes que los pájaros)
   if (layer === 'ground' && !far) drawShoreMarks(ctx, grid, cam, t, S, vw, vh);
   if (layer === 'ground' && !far) drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt);   // huevos y renacuajos de las ranas   // cuevas de cangrejo y nidos de tortuga
   for (const c of list) {
@@ -226,17 +226,41 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     }
   }
   S = SB;
-  if (layer === 'air' && !far) nests(ctx, grid, cam, t, S, vw, vh, 'sw-nest-front', NEST_FRONT);   // el borde de adelante tapa a los pichones: quedan adentro
+  if (layer === 'air' && !far) nests(ctx, grid, cam, t, S, vw, vh, true);   // el borde de adelante tapa a los pichones: quedan adentro
 }
-function nests(ctx, grid, cam, t, S, vw, vh, key, rows) {
+function nests(ctx, grid, cam, t, S, vw, vh, front) {
   for (const n of grid.swallowNests ?? []) {
     if (!n.built || n.gone) continue;
     const x = cam.x + n.x * t, y = cam.y + (n.y - n.z) * t;
     if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
-    put(ctx, sprite2(key, rows), x, y + 6 * S, S);
+    put(ctx, nestSprite(front), x, y + 6 * S, S);
   }
 }
-const NEST_FRONT = SWNEST2.map((r, j) => j < 3 ? '.'.repeat(r.length) : r);
+// Nido de barro de golondrina (20x9): una copa hecha de bolitas de barro pegadas en hileras, cada bolita con su luz
+// arriba a la izquierda; la boca de arriba, oscura por dentro, con el borde de bolitas y alguna pluma o pajita.
+// front: solo la parte de adelante (tapa a los pichones, que quedan adentro). Borde con el tono oscuro del barro.
+const MUD = [[70, 52, 36], [96, 74, 50], [124, 97, 68], [152, 122, 88], [176, 148, 110]];
+const nestMemo = {};
+function nestSprite(front) {
+  if (nestMemo[front]) return nestMemo[front];
+  const W = 20, H = 9, HALF = [9.6, 10, 9.6, 9, 8.3, 7, 5.2, 3.4, 1.6], c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), img = x.createImageData(W, H), d = img.data;
+  for (let j = front ? 3 : 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const dx = i - W / 2 + 0.5; if (Math.abs(dx) > HALF[j]) continue;
+    let col;
+    if (j === 1 && Math.abs(dx) < HALF[j] - 1.5) col = Math.abs(dx) < 4 ? [40, 30, 24] : [56, 42, 32];   // adentro, oscuro
+    else {
+      const row = j < 3 ? j : 3 + ((j - 3) >> 1), sh = (row & 1) * 2, pi = Math.floor((i + sh) / 3), lx = (i + sh) % 3, ly = j < 3 ? 0 : (j - 3) & 1;   // bolitas de 3x2, trabadas
+      let v = 2.2 - (dx / 10) * 1.2 - j * 0.1 + (lx === 0 && ly === 0 ? 0.55 : lx === 2 && ly === 1 ? -0.55 : 0) + (j === 0 || j === 2 ? 0.4 : 0) + (hash(pi, row, 81) - 0.5) * 0.7;
+      if (Math.abs(dx) > HALF[j] - 1) v -= 0.6;
+      col = MUD[Math.max(0, Math.min(4, Math.round(v)))];
+    }
+    const o = (j * W + i) * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  if (!front) { x.fillStyle = '#e8e0d0'; x.fillRect(3, 0, 1, 1); x.fillStyle = '#c8b070'; x.fillRect(15, 0, 2, 1); }   // una pluma y una pajita en el borde
+  return (nestMemo[front] = outlined(c, 'rgba(11,17,34,0.8)'));
+}
 // Peñasco con un alero de piedra: las golondrinas de las rocas pegan el nido de barro debajo del saliente.
 // Pintado como la cueva: bloques de roca redondeados, cada uno con luz arriba a la izquierda y su sombra, el alero
 // con la sombra honda debajo, musgo arriba y pasto al pie. Borde con el tono oscuro de la piedra (sin negro).
