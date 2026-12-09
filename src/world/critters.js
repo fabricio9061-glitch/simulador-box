@@ -39,6 +39,7 @@ import { learnHunt, huntSkill, fearOf } from '../ai/learning.js';
 import { bond } from '../ai/relations.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
+import { eatAlgae } from './algae.js';
 import { taste, ate, mealFrac, idOf } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 const DRINK_NAME = { monkey: 'Mono', jaguar: 'Yaguareté', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
@@ -346,7 +347,7 @@ function duckStep(grid, rng, d, tick, env) {
 // Con la cabeza bajo el agua atrapa lo que ve cerca: un renacuajo, un alevín o un bocado de huevos de peces; si no hay
 // nada de eso, caracolitos y larvas del fondo (de los que viven también los peces: la misma comida del lago).
 function dabbleCatch(grid, rng, d, tick, env, L) {
-  if (L.sea) { d.caught = 'sea'; return; }                              // en el mar: cangrejitos, almejas y bichos de la orilla
+  if (L.sea) { d.caught = eatAlgae(grid, L, 0.05) ? 'sea' : null; return; }   // en el mar: algas, almejitas y bichos de la orilla
   const P = env.pond?.get(L.id);
   let best = null, bd = 1.1;
   for (const o of P?.tad ?? []) { const q = Math.hypot(o.x - d.x, o.y - d.y); if (q < bd) { bd = q; best = o; } }
@@ -360,7 +361,7 @@ function dabbleCatch(grid, rng, d, tick, env, L) {
   if (roe && roe.n > 0 && rng() < 0.5) { roe.n--; fed(d, 0.1); d.caught = 'roe'; return; }
   d.caught = null;
   const f = env.cs?.food?.[L.id] ?? 0;
-  if (f > 0.05) { env.cs.food[L.id] = f - 0.05; d.caught = 'larva'; }
+  if (f > 0.05) { env.cs.food[L.id] = f - 0.05; d.caught = 'algas'; }   // algas y bichitos del fondo
 }
 // Tierra pegada al agua cerca del pato (para salir a comer a la orilla), o null.
 function landBeside(grid, x, y, rng) {
@@ -415,7 +416,7 @@ function duckling(grid, d) {
       if (far > lim || scared) { d.peep = tick; if (far > lim * 1.3) floatText(d.x, d.y - 0.4, '¡pío pío!', '#fff3b0'); }
       d.own = null;
     } else {
-      if (move(d, d.own.x, d.own.y, 0.02)) { d.s = 'dabble'; if (tick % 30 === 0 && Math.random() < 0.5) { fed(d, 0.03); if (typeof mom.caught === 'string') ate(d, { pfish: 'mojarra', roe: 'mojarra', larva: 'algas', sea: 'algas' }[mom.caught] ?? mom.caught, true, 0.1); } }
+      if (move(d, d.own.x, d.own.y, 0.02)) { d.s = 'dabble'; if (tick % 30 === 0 && Math.random() < 0.5) { fed(d, 0.03); if (typeof mom.caught === 'string') ate(d, { pfish: 'mojarra', roe: 'mojarra', sea: 'algas' }[mom.caught] ?? mom.caught, true, 0.1); } }
       else d.s = 'swim';
       return;
     }
@@ -431,7 +432,7 @@ function duckling(grid, d) {
   if (dist > 0.04) move(d, tx, ty, Math.min(0.045 * hurry, (0.012 + dist * 0.25) * (0.8 + bold * 0.4)));
   const ls = lead.s;
   d.s = dist < 0.35 && (ls === 'rest' || ls === 'sleep' || ls === 'idle') ? ls : dist < 0.35 && ls === 'dabble' ? 'dabble' : 'swim';
-  if (d.s === 'dabble' && tick % 40 === 0) { fed(d, 0.02); if (typeof mom.caught === 'string') ate(d, { pfish: 'mojarra', roe: 'mojarra', larva: 'algas', sea: 'algas' }[mom.caught] ?? mom.caught, true, 0.1); }   // come lo mismo que la madre: así aprende
+  if (d.s === 'dabble' && tick % 40 === 0) { fed(d, 0.02); if (typeof mom.caught === 'string') ate(d, { pfish: 'mojarra', roe: 'mojarra', sea: 'algas' }[mom.caught] ?? mom.caught, true, 0.1); }   // come lo mismo que la madre: así aprende
 }
 
 // Bandada en V: el primero marca el rumbo y los demás van detrás, en dos alas.
@@ -571,8 +572,8 @@ export function spawnDucks(grid, rng, list, L, n) {
   }
 }
 // Una vez por día: en primavera nacen los patitos; algunos no llegan a grandes (lucios, zorros, garzas).
+export const hunterName = (w, e) => ({ fox: 'zorro', wolf: 'lobo', bear: 'oso', snake: 'serpiente' })[w?.get(e, 'Species')?.id] ?? 'cazado';   // quién lo cazó (para la cadena alimentaria)
 function duckDay(grid, rng, list, env, cs) {
-  if (env.season <= 1) for (const d of list) if (d.k === 'duck' && d.young && rng() < 0.04) die(d, 'cazado');
   if (env.season !== 0 || env.sd < 1) return null;
   let born = 0;
   const lakes = [];
@@ -646,6 +647,8 @@ function frogStep(grid, rng, f, tick, env) {
     f.x = f.fx + (f.tx - f.fx) * q; f.y = f.fy + (f.ty - f.fy) * q; f.z = Math.sin(q * Math.PI) * f.hz;
     if (q < 1) return;
     f.z = 0;
+    const wetHere = (i => i >= 0 && !!grid.lakeWet?.[i] && grid.lakeId[i] >= 0)(tileI(grid, f.x, f.y));
+    if (f.s === 'dive' && !wetHere) { f.s = 'sit'; f.t = 40 + Math.floor(rng() * 60); return; }   // cayó en la orilla (el agua bajó): se agacha entre el pasto
     if (f.s === 'dive') { f.s = 'under'; f.t = 100 + Math.floor(rng() * 250); addRing(grid, f.x, f.y); burst(f.x, f.y, 'splash'); }
     else { f.s = 'sit'; f.t = hungry(f) ? 15 + Math.floor(rng() * 25) : 60 + Math.floor(rng() * 180); }
     return;
@@ -1005,7 +1008,7 @@ function reactions(w, grid, rng, list, tick, env) {
       if (!t || (!onLand && t.o.kind !== 'boat' && t.d > 1.7 * fs)) continue;
       const saw = notices(w, c, t.o, t.d, env.night);
       if (onLand && t.o.kind === 'hunter' && t.d < 0.9 && env.night && rng() < (saw ? 0.3 : 0.55)) {   // ¡lo agarró un zorro! (más fácil si no lo vio)
-        die(c, 'cazado'); burst(c.x, c.y, 'dust');
+        die(c, hunterName(w, t.o.e)); burst(c.x, c.y, 'dust');
         const n = w.get(t.o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.25);
         for (const o of list) if (o.k === 'duck' && !o.gone && o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 6) { scared(o, c.x, c.y, tick, t.o.id, 0.8); witnessed(o, t.o.id, tick); }   // los demás no se olvidan (y aprenden)
         continue;
@@ -1714,7 +1717,7 @@ function sharkStep(grid, rng, o, tick, cs) {
   for (const c of grid.critters) {
     if (c.gone || c === o || (c.z ?? 0) > 0.3) continue;
     if (c.k === 'duck' && !c.flock && c.L === o.L) { ducks++; if (ducks >= 4 || (o.vf ?? 1) < 0.3) pick({ c, id: 'duck' }, c.x, c.y); }
-    else if (c.k === 'turtle' && !c.young && seaWet(grid, c.x, c.y)) pick({ c, id: 'turtle' }, c.x, c.y);
+    else if (c.k === 'turtle' && !c.young && (o.vf ?? 1) < 0.35 && seaWet(grid, c.x, c.y)) pick({ c, id: 'turtle' }, c.x, c.y);   // el caparazón es duro: solo con mucha hambre
     else if (c.swim && seaWet(grid, c.x, c.y)) pick({ c, id: c.k }, c.x, c.y);
   }
   if (w) for (const e of w.query('Position', 'Health', 'Species')) {
@@ -1723,6 +1726,6 @@ function sharkStep(grid, rng, o, tick, cs) {
   }
   if (best && rng() < ((o.vf ?? 1) < 0.4 ? 0.08 : 0.02)) { o.s = 'hunt'; o.prey = best; o.t = 200; }
 }
-const SHARK_ODDS = { duck: 0.4, turtle: 0.3, human: 0.5, deer: 0.6, cow: 0.6, monkey: 0.6, jaguar: 0.4 };
+const SHARK_ODDS = { duck: 0.4, turtle: 0.12, human: 0.5, deer: 0.6, cow: 0.6, monkey: 0.6, jaguar: 0.4 };
 const SHARK_ATE = { duck: 'un pato', turtle: 'una tortuga', human: 'a una persona que nadaba', deer: 'un ciervo que nadaba', cow: 'una vaca', sheep: 'una oveja', monkey: 'un mono', jaguar: 'un yaguareté que nadaba', anteater: 'un oso hormiguero' };
 function seaWet(grid, x, y) { const i = tileI(grid, x, y), k = i >= 0 ? grid.lakeId?.[i] ?? -1 : -1; return k >= 0 && !!grid.lakeWet[i] && !!grid.lakes[k].sea; }

@@ -17,6 +17,7 @@ import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { burst } from '../core/fx.js';
 import { decide } from '../ai/critter-brain.js';
+import { algaeOf, eatAlgae, algaeDay } from './algae.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 export const FISH_SP = [
@@ -159,7 +160,7 @@ export function pondStep(grid, rng, c, tick, env) {
       if (o.sp === c.sp && d < 4) { kin++; kx += o.x; ky += o.y; kd = Math.min(kd, d); }
     }
   }
-  const food = L.sea ? 1 : env.cs.food[L.id] ?? 0, bite = BITE * Math.max(0.3, c.sz ?? 1);   // el alevín come poquito
+  const food = L.sea ? (algaeOf(grid, L) > 0.05 ? 1 : 0) : env.cs.food[L.id] ?? 0, bite = BITE * Math.max(0.3, c.sz ?? 1);   // las algas del fondo (el alevín come poquito)
   const want = decide(c, tick, rng, {
     can: sp.pred ? ['Hunt', 'Rest', 'Sleep', 'Explore'] : ['Graze', 'Hunt', 'Rest', 'Sleep', 'Hide', 'Social', 'Explore'],
     night, food: food > bite ? 1 : 0, prey: prey ? 1 - bd / 4 : 0, fear: threat, huntBelow: sp.pred ? 0.7 : 0.6,
@@ -167,7 +168,7 @@ export function pondStep(grid, rng, c, tick, env) {
     extra: food > bite ? {} : { Graze: 0 },
   });
   if (want === 'Hunt' && prey) { c.s = 'chase'; c.prey = prey; c.t = sp.pred ? 220 : 120; return; }
-  if (want === 'Graze' && food > bite) { if (!L.sea) env.cs.food[L.id] = food - bite; c.ate = null; c.s = 'eat'; c.t = 30 + Math.floor(rng() * 20); return; }
+  if (want === 'Graze' && food > bite) { eatAlgae(grid, L, bite); c.ate = null; c.s = 'eat'; c.t = 30 + Math.floor(rng() * 20); return; }
   if (want === 'Rest' || want === 'Sleep') { c.s = 'rest'; c.t = want === 'Sleep' ? 300 + Math.floor(rng() * 300) : 80 + Math.floor(rng() * 80); return; }
   let p = null;
   if (want === 'Hide') p = spot(grid, L, rng, c.x, c.y, 2, true);         // al agua más baja, entre las plantas
@@ -229,6 +230,7 @@ function metamorph(grid, rng, c, L, env) {
 // ---- una vez por día: comida del fondo, crecer, desovar, nacer, hielo y sequía ----
 export function pondDay(grid, rng, list, tick, env, cs) {
   const season = env.season, sd = env.sd, food = (cs.food ??= {}), roe = (cs.roe ??= {});
+  algaeDay(cs, season);                                                  // el mar recupera sus algas
   let news = null;
   if (cs.metaToday) { news = `${cs.metaToday === 1 ? 'Un renacuajo salió del agua convertido en ranita' : `${cs.metaToday} renacuajos salieron del agua convertidos en ranitas`}${cs.metaLake ? ` (${cs.metaLake})` : ''}`; cs.metaToday = 0; }
   const by = new Map();

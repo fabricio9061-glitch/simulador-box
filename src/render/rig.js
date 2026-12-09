@@ -59,7 +59,7 @@ function activity(species, brain, mover) {
   if (moving) return mover.run ? 'run' : 'walk';
   if (ty === 'Graze') return species === 'chicken' ? 'peck' : species === 'boar' || species === 'pig' ? 'root' : 'graze';
   if (ty === 'Drink') return 'drink';
-  if (ty === 'EatBerries' || ty === 'RaidHive') return 'eat';
+  if (ty === 'EatBerries' || ty === 'RaidHive' || ty === 'Root') return 'eat';
   if (ty === 'Rut') return 'butt';
   if (ty === 'Hold' || ty === 'Protect') return 'alert';
   if (ty === 'Alert') return 'stare';

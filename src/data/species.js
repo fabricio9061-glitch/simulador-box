@@ -71,7 +71,7 @@ export const SPECIES = {
     colors: ['#e8e2d6', '#8a6a4a', '#4a4038', '#c9b08a'], spot: '#2e2620',
   },
   boar: {
-    name: 'Jabalí', names: { M: 'Jabalí', F: 'Jabalina', youngM: 'Jabato', youngF: 'Jabata' }, diet: 'grass', walk: 0.04, run: 0.11, scale: 0.8, berries: true,
+    name: 'Jabalí', names: { M: 'Jabalí', F: 'Jabalina', youngM: 'Jabato', youngF: 'Jabata' }, diet: 'grass', walk: 0.04, run: 0.11, scale: 0.8, berries: true, omni: true, eatsEggs: true, crops: true,
     thirstDays: 3, hungerDays: 2.5, energyDays: 0.5, napAt: 0.3, alert: 0.6, shelter: 'forest', deep: true, herd: true, guards: 10, maxHp: 90, maxAgeDays: 110, adultDays: 16,
     nocturnal: false, sight: 8, meat: 50,
     gestationDays: 10, restAfterBirth: 1, litter: [2, 3], twinChance: 0, crowdRadius: 14, crowdCap: 8, maxPop: 12,
@@ -80,7 +80,7 @@ export const SPECIES = {
   // Cerdo: el jabalí domesticado. Come de todo (pasto, raíces, bayas, bellotas, huevos), hoza la tierra y se revuelca en el
   // barro. Se doma y vive en el corral de la aldea; da carne. Lo cazan lobos, osos y yaguaretés.
   pig: {
-    name: 'Cerdo', names: { M: 'Cerdo', F: 'Chancha', youngM: 'Lechón', youngF: 'Lechona' }, diet: 'grass', walk: 0.035, run: 0.09, scale: 0.8, berries: true, eatsEggs: true, tameable: true, product: 'meat',
+    name: 'Cerdo', names: { M: 'Cerdo', F: 'Chancha', youngM: 'Lechón', youngF: 'Lechona' }, diet: 'grass', walk: 0.035, run: 0.09, scale: 0.8, berries: true, eatsEggs: true, omni: true, tameable: true, product: 'meat',
     thirstDays: 2, hungerDays: 2, energyDays: 0.45, napAt: 0.35, alert: 0.4, shelter: 'tree', herd: true, guards: 6, maxHp: 80, maxAgeDays: 110, adultDays: 16,
     nocturnal: false, sight: 6, meat: 55,
     gestationDays: 8, restAfterBirth: 1, litter: [2, 4], twinChance: 0, crowdRadius: 12, crowdCap: 8, maxPop: 4,
