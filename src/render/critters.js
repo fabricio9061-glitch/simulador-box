@@ -147,7 +147,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     const x = cam.x + n.x * t, y = cam.y + n.y * t;
     if (x < -60 || x > vw + 60 || y < -60 || y > vh + 60) continue;
     shadow(ctx, x + 2 * S, y, 20 * S, 3 * S, 0.22);
-    put(ctx, sprite2('sw-crag', CRAG, 1, '#2a2a30'), x, y, S);
+    put(ctx, cragSprite(), x, y, S);
   }
   if (layer === 'air' && !far) nests(ctx, grid, cam, t, S, vw, vh, 'sw-nest', SWNEST2);   // nidos de barro (antes que los pájaros)
   if (layer === 'ground' && !far) drawShoreMarks(ctx, grid, cam, t, S, vw, vh);
@@ -238,33 +238,43 @@ function nests(ctx, grid, cam, t, S, vw, vh, key, rows) {
 }
 const NEST_FRONT = SWNEST2.map((r, j) => j < 3 ? '.'.repeat(r.length) : r);
 // Peñasco con un alero de piedra: las golondrinas de las rocas pegan el nido de barro debajo del saliente.
-const CRAG = (() => {
-  const W = 44, H = 46, LIP = 12, rows = [];                              // LIP: la fila de abajo del saliente (el nido va justo debajo)
-  const lump = (j, k) => (hash(j >> 2, k, 33) - 0.5) * 3;                 // escalones de roca, cada 4 filas
-  for (let j = 0; j < H; j++) {
-    let L, R;
-    if (j < LIP - 4) { const u = (LIP - 4 - j) / (LIP - 4); L = -15 + u * u * 9 + lump(j, 1); R = 14 - u * 12 + lump(j, 2); }   // lomo inclinado
-    else if (j <= LIP) { L = -17 + (j - LIP + 4) * 0.2; R = 17 - (LIP - j) * 0.3; }                                          // el saliente, más ancho que la cara
-    else { L = -15 - (j - LIP) * 0.12 + lump(j, 3); R = 13 + (j - LIP) * 0.22 + lump(j, 4); }                                  // la cara, se abre hacia el pie
-    let r = '';
-    for (let i = 0; i < W; i++) {
-      const dx = i - W / 2 + 0.5, n = hash(i, j, 31), f = hash((i + 40) >> 2, j >> 2, 35);   // f: la faceta de piedra
-      if (dx < L || dx > R) { r += '.'; continue; }
-      const lit = dx - L < (R - L) * 0.4, edgeR = R - dx < 2;
-      let ch;
-      if (j === LIP || j === LIP + 1) ch = n < 0.6 ? 't' : 'A';                // la sombra debajo del saliente
-      else if (j < LIP) ch = j < 3 && n < 0.5 ? 'W' : lit ? (n < 0.3 ? 'W' : 'i') : edgeR ? 'a' : f < 0.3 ? 'a' : 'i';
-      else if (j <= LIP + 4) ch = n < 0.35 ? 't' : 'A';
-      else ch = lit ? (f < 0.35 ? 'i' : 'a') : edgeR ? 'A' : f < 0.3 ? 'A' : f < 0.45 ? '8' : 'a';
-      if (j > LIP + 4 && hash(i >> 1, j / 5 | 0, 7) < 0.07) ch = 't';        // grietas
-      if (j < LIP - 2 && hash(i >> 2, j >> 1, 9) < 0.12) ch = n < 0.5 ? 'f' : 'F';   // musgo arriba
-      if (j >= H - 3 && (dx - L < 3 || R - dx < 3) && n < 0.7) ch = n < 0.35 ? 'g' : 'f';   // pastito al pie
-      r += ch;
+// Pintado como la cueva: bloques de roca redondeados, cada uno con luz arriba a la izquierda y su sombra, el alero
+// con la sombra honda debajo, musgo arriba y pasto al pie. Borde con el tono oscuro de la piedra (sin negro).
+const CRAG_STONE = [[66, 64, 64], [92, 90, 86], [122, 119, 112], [152, 149, 140], [182, 179, 168]];
+const CRAG_MOSS = [[70, 104, 46], [96, 136, 58], [126, 166, 76]];
+let cragImg = null;
+function cragSprite() {
+  if (cragImg) return cragImg;
+  const W = 44, H = 46, LIP = 12, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), img = x.createImageData(W, H), d = img.data;
+  // rocas grandes (de atrás hacia adelante): el pie ancho, el cuerpo, y arriba la losa del alero que sobresale
+  const ROCKS = [[22, 41, 18, 6], [11, 36, 9, 9], [33, 35, 9, 10], [21, 31, 11, 11], [14, 22, 8, 10], [29, 21, 9, 10], [22, 7, 19, 6.5], [15, 4, 8, 4]];
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    let col = null;
+    for (let k = ROCKS.length - 1; k >= 0; k--) {
+      const [cx, cy, rx, ry] = ROCKS[k], nx = (i + 0.5 - cx) / rx, ny = (j + 0.5 - cy) / ry, r = nx * nx + ny * ny + (vn(i / 2.5, j / 2.5, 40 + k) - 0.5) * 0.25;
+      if (r > 1 || (k === 0 && j > 44)) continue;
+      const nz = Math.sqrt(Math.max(0, 1 - Math.min(1, r))), Lt = -nx * 0.45 - ny * 0.55 + nz * 0.7;
+      let v = Lt * 2.2 + 1.4 + (vn(i / 3, j / 3, 50 + k) - 0.5) * 0.9 - (r > 0.8 ? 1.3 : 0);
+      if (k < 6 && j >= LIP && j <= LIP + 5) v -= (LIP + 6 - j) * 0.35;                       // la sombra debajo del alero
+      if (k >= 6 && j >= LIP - 1) v = Math.min(v, 0.8);                                         // el canto de abajo de la losa
+      col = CRAG_STONE[Math.max(0, Math.min(4, Math.round(v)))];
+      if (ny < -0.15 && nz > 0.3 && vn(i / 3, j / 2, 60 + k) - ny * 0.35 > 0.86) col = CRAG_MOSS[Math.max(0, Math.min(2, Math.round(Lt * 2 + 1)))];
+      if (hash(i, j, 70 + k) < 0.04 && r < 0.7) col = CRAG_STONE[Math.max(0, Math.round(v) - 1)];   // poros
+      break;
     }
-    rows.push(r);
+    if (!col) continue;
+    const o = (j * W + i) * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
   }
-  return rows;
-})();
+  x.putImageData(img, 0, 0);
+  for (const [a, b] of [[4, 43], [8, 44], [36, 43], [40, 44], [20, 45]]) { x.fillStyle = '#4e7a32'; x.fillRect(a, b - 1, 1, 2); x.fillStyle = '#7aa84a'; x.fillRect(a + 1, b - 2, 1, 1); }   // pastito al pie
+  return (cragImg = outlined(c, 'rgba(11,17,34,0.8)'));                 // el borde: tono oscuro de la misma piedra
+}
+function vn(x, y, s) {                                                   // ruido suave
+  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, u = fx * fx * (3 - 2 * fx), w = fy * fy * (3 - 2 * fy);
+  const a = hash(x0, y0, s), b = hash(x0 + 1, y0, s), c = hash(x0, y0 + 1, s), e = hash(x0 + 1, y0 + 1, s);
+  return (a * (1 - u) + b * u) * (1 - w) + (c * (1 - u) + e * u) * w;
+}
 
 
 // Peces bajo el agua: sombras que nadan en círculos lentos (en los lagos, según cuántos peces queden; en el mar, cardúmenes
