@@ -156,12 +156,12 @@ export function crabStep(w, grid, rng, o, tick, env) {
 // Qué hace ahora, con el mismo cerebro que todos (ai/critter-brain.js): una tortuguita que corre al mar, un pescado
 // muerto, escarbar la arena mojada, ir a ver otra parte de la playa o volver a la cueva. opp: solo si aparece algo mejor.
 function crabThink(grid, rng, o, tick, env, opp = false) {
-  let hatch = null, hd = 3.5, meal = null, md = 6, mx = 0, my = 0;
+  let hatch = null, hd = 3.5, meal = null, md = 99, mx = 0, my = 0;
   for (const c of grid.critters) if (c.k === 'turtle' && c.s === 'run' && !c.gone) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < hd) { hd = d; hatch = c; } }
   const w2 = env.w;
   if (w2) for (const e of w2.query('Carcass', 'Position')) {
     const p = w2.get(e, 'Position'), car = w2.get(e, 'Carcass'), d = Math.hypot(p.x - o.x, p.y - o.y);
-    if (car.meat > 0.5 && d < md) { md = d; meal = e; mx = p.x; my = p.y; }
+    if (car.meat > 0.5 && d < md && d < 6 + Math.min(20, Math.sqrt(car.meat))) { md = d; meal = e; mx = p.x; my = p.y; }   // el olor de una ballena varada llega lejos por la playa
   }
   if (opp && !hatch && meal == null) return false;
   const want = decide(o, tick, rng, {

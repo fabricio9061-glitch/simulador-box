@@ -10,7 +10,7 @@
 // · Las crías nacen adentro, en un nido de pasto, y se quedan escondidas hasta que pueden salir; la madre entra a
 //   amamantarlas.
 // · El zorro escarba la entrada (los de adentro escapan por otra boca; a las crías no les da el tiempo) y la serpiente
-//   se mete por el túnel. El agua inunda la madriguera; el fuego quema el pasto guardado cerca de la boca.
+//   se mete por el túnel. El jabalí y el cerdo suelto huelen la despensa bajo tierra: hozan hasta abrirla y se la comen. El agua inunda la madriguera; el fuego quema el pasto guardado cerca de la boca.
 // · Lo que cada uno aprende: si pasó hambre en invierno con la despensa vacía, al año siguiente guarda más; las crías
 //   salen con la costumbre de la madre. Si se la asaltaron, puede mudarse a otra parte.
 import { SPECIES } from '../data/species.js';
@@ -215,6 +215,15 @@ export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
     }
     return;
   }
+  // Saqueadores de despensas: el jabalí y el cerdo suelto huelen lo guardado bajo tierra y hozan hasta llegar.
+  if ((id === 'boar' || id === 'pig') && !milk && lifeStage(w, e) !== 'young' && !w.get(e, 'Livestock')) {
+    const job = b.job?.type;
+    if (job === 'RaidBurrow') { o.RaidBurrow = 0.9; return; }
+    if (n.hunger > 0.6 || tick < (b.raidAt ?? 0)) { o.RaidBurrow = 0; return; }
+    const t = raidTarget(ctx, e);
+    o.RaidBurrow = t ? need(n.hunger) * 1.5 + 0.25 : 0;
+    return;
+  }
   // Cazadores de madriguera: el zorro escarba, la serpiente se mete. Solo con hambre y si no ve otra presa.
   if ((id === 'fox' || id === 'snake') && !milk && lifeStage(w, e) !== 'young' && !w.get(e, 'Livestock')) {
     const job = b.job?.type;
@@ -234,9 +243,16 @@ function raidTarget(ctx, e) {
   b.raidLookAt = tick + 120; b.raidLook = null;
   const p = w.get(e, 'Position'), sp = SPECIES[w.get(e, 'Species').id], r = sp.sight * 2.2;
   let best = null, bs = 0;
-  const me = w.get(e, 'Species').id;
+  const me = w.get(e, 'Species').id, rooter = me === 'boar' || me === 'pig';
   for (const o of list(grid)) {
     if (!done(o) && (o.prog ?? 1) < 0.5) continue;
+    if (rooter) {                                                       // el jabalí: lo que huele es la comida guardada
+      const food = larderTotal(o), d = Math.hypot(o.x - p.x, o.y - p.y), mem = bestMemory(b, 'food', o.x, o.y, 3);
+      if (food < 4 || (o.raid?.until ?? 0) > tick || (d > r && !(mem && d < 50))) continue;
+      const s = food / 6 - d * 0.05 + (mem ? 1 : 0);
+      if (s > bs) { bs = s; best = o; }
+      continue;
+    }
     if (me === 'fox' && o.sp === 'mouse') continue;                      // por una ratonera no vale la pena escarbar: el zorro busca gazapos
     const d = Math.hypot(o.x - p.x, o.y - p.y);
     const mem = bestMemory(b, 'food', o.x, o.y, 3);
@@ -276,7 +292,7 @@ export function warrenThought(w, e, tick) {
     case 'VisitKits': return 'Voy a amamantar a mis crías a la madriguera.';
     case 'StayIn': return 'Espero a mamá en el nido.';
     case 'HoleUp': { const y = b.job?.why; return y === 'frío' ? 'Afuera hiela: me quedo abajo, calentito.' : y === 'susto' ? 'Todavía tengo el susto: mejor me quedo adentro un rato.' : 'Que pare de caer agua: acá abajo estoy seco.'; }
-    case 'RaidBurrow': return w.get(e, 'Species').id === 'snake' ? 'Huelo ratones en ese agujero: me meto por el túnel.' : 'Ahí abajo hay conejos: escarbo la entrada.';
+    case 'RaidBurrow': { const me = w.get(e, 'Species').id; return me === 'snake' ? 'Huelo ratones en ese agujero: me meto por el túnel.' : me === 'boar' || me === 'pig' ? 'Huelo comida guardada ahí abajo: hozo hasta encontrarla.' : 'Ahí abajo hay conejos: escarbo la entrada.'; }
   }
   if (cur === 'Sleep' && b.inDen) return `Zzz... ${fem ? 'segura' : 'seguro'} en mi madriguera.`;
   return '';
@@ -579,9 +595,10 @@ export const WARREN_JOBS = {
     label: 'Va a una madriguera',
     start(ctx, e, job) {
       const t = raidTarget(ctx, e);
-      job.id = t?.id; job.ok = !!t && goTo(ctx, e, t.x, t.y, { adjacent: ctx.w.get(e, 'Species').id === 'fox', maxNodes: 1500 });
-      job.snake = ctx.w.get(e, 'Species').id === 'snake'; job.t = 0;
-      if (t) job.label = job.snake ? 'Se acerca a una cueva de ratones' : 'Olfatea una madriguera';
+      job.id = t?.id; job.ok = !!t && goTo(ctx, e, t.x, t.y, { adjacent: ['fox', 'boar', 'pig'].includes(ctx.w.get(e, 'Species').id), maxNodes: 1500 });
+      const me = ctx.w.get(e, 'Species').id;
+      job.snake = me === 'snake'; job.rooter = me === 'boar' || me === 'pig'; job.t = 0;
+      if (t) job.label = job.snake ? 'Se acerca a una cueva de ratones' : job.rooter ? 'Huele una despensa bajo tierra' : 'Olfatea una madriguera';
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
@@ -590,6 +607,7 @@ export const WARREN_JOBS = {
       if (!arrived(ctx, e)) return ++job.t > 900 ? 'FAIL' : 'RUNNING';
       if (!near(ctx, e, o, 1.8)) return 'FAIL';
       job.t++;
+      if (job.rooter) return rootLarder(ctx, e, job, o, b, me);
       const sp = SPECIES[me], R = residents(w, o.id, tick), inside = R.inside.filter(x => x !== e && w.has(x, 'Health') && (sp.prey ?? []).includes(w.get(x, 'Species').id));
       if (!job.started) {
         job.started = true; o.raid = { by: me, until: tick + 400 };
@@ -658,6 +676,40 @@ function bolt(ctx, v, o, hunter) {
   floatText(p.x, p.y - 0.6, '¡Escapó por otra boca!', '#f0e0b0');
 }
 // Lo que se cae de la despensa cuando le rompen la entrada.
+// El jabalí (o el cerdo suelto) en la madriguera: hoza la entrada con el hocico hasta abrir la cámara (los de adentro
+// escapan por otra boca), y se come lo guardado bocado a bocado. Para él es poco: un puñado de semillas o de pasto.
+function rootLarder(ctx, e, job, o, b, me) {
+  const { w, tick, rng } = ctx, n = w.get(e, 'Needs'), who = me === 'pig' ? 'Un cerdo' : 'Un jabalí';
+  if (!job.started) {
+    job.started = true; o.raid = { by: me, until: tick + 400 };
+    note(o, tick, `${who} hoza la entrada: huele la despensa`);
+    for (const v of residents(w, o.id, tick).inside) if (v !== e && w.has(v, 'Brain')) remember(w.get(v, 'Brain'), 'danger', o.x, o.y, tick, 1.2, me);
+  }
+  o.raid = { by: me, until: Math.max(o.raid?.until ?? 0, tick + 100) };
+  if ((o.dmg ?? 0) < 1) {                                               // hozando: la tierra vuela
+    o.dmg = Math.min(1.2, (o.dmg ?? 0) + 1 / 300);
+    job.label = 'Hozando la madriguera';
+    if (job.t % 10 === 0) burst(o.x + 0.5, o.y + 0.6, 'soil', rng);
+    if (job.t === 30 || job.t === 150) for (const v of residents(w, o.id, tick).inside) {   // los de adentro salen corriendo por otra boca
+      const vb = w.get(v, 'Brain');
+      if (v === e || vb?.kit || !w.has(v, 'Health') || !vb?.inDen) continue;
+      if (rng() < 0.8) bolt(ctx, v, o, e);
+    }
+    return job.t > 700 ? 'FAIL' : 'RUNNING';
+  }
+  if (!job.ate) { job.ate = true; floatText(o.x + 0.5, o.y - 0.2, '¡Encontró la despensa!', '#e8d8a0'); }
+  job.label = `Se come la despensa de los ${KIND[o.sp]?.who ?? 'roedores'}`;
+  if (job.t % 6) return 'RUNNING';
+  const k = ['seeds', 'wheat', 'berries', 'grass'].find(k => (o.larder?.[k] ?? 0) >= 1);
+  if (k) { o.larder[k] -= 1; n.hunger = Math.min(1, n.hunger + FOOD[k].v * (o.sp === 'mouse' ? 0.1 : 0.14)); if (job.t % 30 === 0) burst(o.x + 0.5, o.y + 0.6, 'soil', rng); }
+  if (!k || n.hunger >= 0.97) {
+    o.prog = Math.min(o.prog ?? 1, 0.6); o.dmg = 0.5;                  // la deja revuelta, medio derrumbada
+    note(o, tick, k ? `${who} se comió parte de la despensa y la dejó revuelta` : `${who} se comió toda la despensa y la dejó revuelta`);
+    remember(b, 'food', o.x, o.y, tick, 0.6, 'despensa');
+    b.raidAt = tick + 2400; return 'DONE';
+  }
+  return 'RUNNING';
+}
 function spill(o, frac) { for (const k of Object.keys(o.larder ?? {})) o.larder[k] *= 1 - frac; }
 
 // Dónde juntar comida para guardar, según lo que come cada uno, lo cerca y lo seguro.

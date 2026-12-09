@@ -281,8 +281,9 @@ function common(ctx, e, sp) {
   }
   const male = w.get(e, 'Sex').sex === 'M', hp = w.get(e, 'Health'), hurt = hp && hp.hp < hp.max * 0.65;
   const beaten = (w.get(e, 'Brain').beatenUntil ?? 0) > ctx.tick;        // perdió la pelea de celo: no se aparea por un día
-  const mate = male && w.get(e, 'Brain').job?.type !== 'Mate' ? (!beaten && canBreed(w, e, ctx.tick) && mateNear(w, e, ctx.tick) ? 0.35 : 0)
-    : w.get(e, 'Brain').job?.type === 'Mate' ? 0.35 : 0;
+  const rut = sp.rut ?? 0.35;                                             // el ratón y el conejo en celo insisten más
+  const mate = male && w.get(e, 'Brain').job?.type !== 'Mate' ? (!beaten && canBreed(w, e, ctx.tick) && mateNear(w, e, ctx.tick) ? rut : 0)
+    : w.get(e, 'Brain').job?.type === 'Mate' ? rut : 0;
   // Peligro: los aldeanos huyen apenas lo ven. Los animales lo miran (alerta) y salen corriendo si se acerca más de lo
   // que su carácter aguanta o si viene a la carrera. Una alarma de otro bicho los pone alerta; a los nerviosos y a los de su
   // manada que estaban al lado, los hace huir sin haber visto nada.

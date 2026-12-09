@@ -14,7 +14,7 @@ export const popCap = sp => sp.maxPop ? Math.max(sp.apex ? 4 : 6, Math.round(sp.
 export function canBreed(w, e, tick) {
   if (!w.has(e, 'Health') || w.has(e, 'Pregnancy') || lifeStage(w, e) !== 'adult') return false;
   const h = w.get(e, 'Health'), n = w.get(e, 'Needs');
-  if (h.hp < h.max * 0.7 || n.hunger < 0.6 || n.energy < 0.3) return false;
+  if (h.hp < h.max * 0.7 || n.hunger < (SPECIES[w.get(e, 'Species').id].breedFed ?? 0.6) || n.energy < 0.3) return false;   // ratones y conejos crían sin estar llenos
   if ((w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
   if (crowded(w, e)) return false;
   if (!w.has(e, 'Livestock') && wildCount(w, w.get(e, 'Species').id, tick) >= popCap(sp0(w, e))) return false;   // el ganado del corral no cuenta para el tope salvaje   // tope de la isla

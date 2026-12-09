@@ -90,11 +90,14 @@ function carcassOf(w, e) {
 // El cadáver más cercano con carne (desde arriba ven muy lejos), o el de otro buitre que está bajando a comer.
 function findCarcass(w, grid, o) {
   if (!w) return null;
-  let best = null, bd = 90;                                            // desde tan alto ven muy lejos
+  let best = null, bs = Infinity;                                      // desde tan alto ven muy lejos
   for (const e of w.query('Carcass', 'Position')) {
-    if (w.get(e, 'Carcass').meat < 1.5) continue;
-    const p = w.get(e, 'Position'), d = Math.hypot(p.x - o.x, p.y - o.y);
-    if (d < bd) { bd = d; best = e; }
+    const meat = w.get(e, 'Carcass').meat;
+    if (meat < 1.5) continue;
+    const p = w.get(e, 'Position'), d = Math.hypot(p.x - o.x, p.y - o.y), big = Math.sqrt(Math.min(meat, 400) / 8);   // un animal grande (una ballena) se ve y se huele de mucho más lejos
+    if (d > 90 * Math.max(1, big * 0.35)) continue;
+    const s = d / Math.max(1, big);                                    // y vale el viaje: va al grande aunque haya uno chico más cerca
+    if (s < bs) { bs = s; best = e; }
   }
   if (best != null) return best;
   for (const v of grid.critters) if (v.k === 'vulture' && v !== o && (v.s === 'eat' || v.s === 'down' || v.s === 'wait') && v.carc != null && Math.hypot(v.x - o.x, v.y - o.y) < 70) return v.carc;
