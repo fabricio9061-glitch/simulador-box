@@ -229,6 +229,15 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     } else if (c.k === 'bat') {
       shadow(ctx, x, gy, 3 * S, S, 0.12);
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S);     // de frente
+      if (c.young) continue;
+      if ((c._pupAt ?? -1) !== (grid.tickNow ?? 0) >> 6) { c._pupAt = (grid.tickNow ?? 0) >> 6; c._pup = list.some(b => b.k === 'bat' && b.young && b.mom === c && !b.gone); }
+      if (c._pup) {                                                       // la madre sale con la cría prendida de la panza
+        const u = Math.max(1, Math.round(S * 0.8)), px0 = Math.round(x - u * 1.5), py0 = Math.round(y + S * 1.5);
+        ctx.fillStyle = '#3a2c26'; ctx.fillRect(px0 - u, py0, 5 * u, 3 * u);
+        ctx.fillStyle = '#5a463c'; ctx.fillRect(px0, py0, 3 * u, 2 * u);
+        ctx.fillStyle = '#6a5048'; ctx.fillRect(px0 + u, py0 + 2 * u, u, u);            // la carita, mirando para abajo
+        ctx.fillStyle = '#c8908a'; ctx.fillRect(px0, py0 - u, u, u); ctx.fillRect(px0 + 2 * u, py0 - u, u, u);   // las orejitas rosadas
+      }
     } else if (c.k === 'fish') {                                           // la cabeza apunta hacia donde va (sube, se da vuelta arriba y cae)
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y + 3 * S, S, c.dir ?? 1, 0, Math.round((c.p - 0.5) * 1.4 * 10) / 10);
     }
@@ -456,7 +465,7 @@ function drawShark(ctx, c, x, y, S, timeMs) {
 // Tortuga marina: en el agua se ve el caparazón (y la cabeza cuando sube a respirar); en la playa se arrastra con las aletas.
 function drawTurtle(ctx, c, grid, x, gy, y, S, timeMs) {
   const face = c.face ?? 1;
-  if (c.young) { shadow(ctx, x, gy, 4 * S, 0.9 * S, 0.2); putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face); return; }
+  if (c.young) { shadow(ctx, x, gy, 4 * S, 0.9 * S, 0.2); putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S * 0.45, face); return; }
   const i = Math.floor(c.y) * grid.w + Math.floor(c.x), wet = !!(grid.lakeWet?.[i] && grid.lakes?.[grid.lakeId[i]]?.sea);
   const tl = wet ? 0 : lean(c, grid, face);                              // (la cuesta de la playa)
   const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, wet, slope: wet ? 0 : Math.tan(tl) });

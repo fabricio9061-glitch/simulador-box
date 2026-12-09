@@ -62,16 +62,18 @@ export function frogBody(c, s, t) {
   B.shut = mode === 'hib' || (!air && blink(s, t, 2, 7));
   const W = 22, H = 16, ox = 11, oy = 14;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + B.throat + B.sac;
-  const img = bake(s, key, W, H, () => paintBody(B, s.P, ox, oy, null), F_COL.rim);
+  const stub = c.young && (c.born == null || (c.age ?? 0) < 3 * 3600);    // la ranita recién salida del agua: con el muñón de la cola
+  const img = bake(s, key + (stub ? 't' : ''), W, H, () => paintBody(B, s.P, ox, oy, stub ? { over: () => { const [hx, hy] = B.spine[0]; R(Math.round(hx - 3), Math.round(hy), 3, 1, F_COL.base); px(Math.round(hx - 4), Math.round(hy), F_COL.back); } } : null), F_COL.rim);
   return { img, ax: ox, ay: oy };
 }
 
 // ---------------------------------------------------------------- tortuga marina
 const T_COL = { base: '#7c8f86', back: '#5e6e66', belly: '#c8d0b8', far: '#4e5e58', near: '#7c8f86', paw: '#6a7c74', farPaw: '#4e5e58',
   shell: '#7a5a32', shellD: '#5a4024', shellL: '#8e7244', scute: '#4a3420', rim: '#3a3022' };
+const T_YOUNG = { ...T_COL, base: '#4e5a54', back: '#3a4440', near: '#4e5a54', paw: '#46524c', shell: '#4a3a26', shellD: '#34281a', shellL: '#5e4a30', scute: '#2a2016', rim: '#22201a' };
 function turtleHead(B, P, x, y, a) {
-  const c = P.col;
-  oval(x, y, 1.9, 1.5, c.base);
+  const c = P.col, h = P.hs ?? 1;
+  oval(x, y, 1.9 * h, 1.5 * h, c.base);
   R(Math.round(x - 1), Math.round(y - 1.4), 2, 1, c.back);                // las escamas de arriba de la cabeza
   oval(x + 1.6 + Math.cos(a) * 0.4, y + 0.3 + Math.sin(a) * 0.4, 1, 0.9, c.base);   // el pico
   px(Math.round(x + 2.2), Math.round(y + 0.6), c.far);
@@ -109,7 +111,7 @@ const TURTLE = {
 };
 export function turtleBody(c, s, t, o) {
   const wet = !!o?.wet, B = (s.body ??= newBody(TURTLE));
-  if (!s.P) s.P = { ...TURTLE, col: T_COL };
+  if (!s.P) s.P = c.young ? { ...TURTLE, col: T_YOUNG, hs: 1.4 } : { ...TURTLE, col: T_COL };   // la tortuguita: oscura y cabezona
   let mode = wet ? (now(s, 'breath', t, 3, 9, 1.5) >= 0 ? 'breath' : 'swim') : c.s === 'dig' ? 'dig' : s.v > 0.02 ? 'walk' : now(s, 'look', t, 2, 6, 1.2) >= 0 ? 'look' : 'stand';
   stepBody(B, s.P, { mode, step: s.step * 0.55, v: wet ? 0 : s.v * 18, slope: wet ? 0 : o?.slope ?? 0, wet }, s.dt);
   B.shut = blink(s, t, 2.5, 7);

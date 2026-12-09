@@ -5,6 +5,7 @@
 import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval } from './body.js';
 import { WOLF, W_TAIL, WOLF_MODE, wolfPal, wolfHead, scaled, lookOf } from './bodies.js';
 import { motion, bake, now, blink } from './rig-kit.js';
+import { babyScaled, chickPal } from './young.js';
 import { activity } from './rig.js';
 import { SPECIES } from '../data/species.js';
 
@@ -246,7 +247,7 @@ export function beastBody(e, o) {
   if (!h) HOLD.set(e, h = { id: e });
   h.seen = t;
   if (t > sweepAt) { sweepAt = t + 3; for (const [id, v] of HOLD) if (t - v.seen > 5) HOLD.delete(id); }
-  const s = motion(h, o.x, o.y, 0, t), P = scaled(D0, k, sp);
+  const baby = !!o.young && k < 0.9, s = motion(h, o.x, o.y, 0, t), P = baby ? babyScaled(D0, k, sp) : scaled(D0, k, sp);   // las crías con proporciones de bebé
   if (!s.body || s.k !== k || s.sp !== sp) { s.body = newBody(P); s.k = k; s.sp = sp; s.Pc = null; }
   s.pick = !!o.pick; s.fps = o.fps ?? 30;
   const Bd = s.body, act = activity(sp, o.brain, o.mover);
@@ -282,7 +283,8 @@ export function beastBody(e, o) {
   const key = bodyKey(Bd) + (Bd.shut ? 1 : 0) + (Bd.earF ? 1 : 0) + (o.color ?? '') + (o.sex ?? '');
   if (!s.Pc || s.Pc.src !== P || s.colOf !== o.color || s.Pc.sex !== o.sex) {
     s.colOf = o.color;
-    const col = D0.pal(o.color ?? '#8a8a8c', SPECIES[sp]?.spot ?? '#2e2620'), spots = D0.spotsOf?.(s.q, o.sex, o.young);
+    let col = D0.pal(o.color ?? '#8a8a8c', SPECIES[sp]?.spot ?? '#2e2620'); if (baby && sp === 'chicken') col = chickPal(col);   // el pollito, amarillo
+    const spots = D0.spotsOf?.(s.q, o.sex, o.young);
     s.Pc = { ...P, col, sex: o.sex, spots: spots ? spots.map(([u, v, r, c]) => [u * k, v, r * k * k, c]) : null, src: P };
   }
   const Pc = s.Pc;
