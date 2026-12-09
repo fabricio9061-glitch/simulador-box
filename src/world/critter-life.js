@@ -285,7 +285,10 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
   }
   for (const b of birds) if (b.floater && !b.mate && !b.young) {        // los errantes siguen buscando un lugar libre
     const h = freeHome(grid, rng, kind, homeXY(grid, b.home));
-    if (h >= 0) { b.home = h; b.floater = false; }
+    if (h >= 0) { b.home = h; b.floater = false; delete b.seek; }
+    else if (kind === 'owl' && (b.seek = (b.seek ?? 0) + 1) >= 3) {   // el búho joven: tres días buscando y donde va le contesta un dueño (la isla ya tiene sus búhos): se va lejos
+      b.gone = true; b.left = true; news ??= 'Un búho joven buscó tres días un árbol libre; en todos lados le contestaba un dueño, así que se fue volando a buscar territorio lejos';
+    }
   }
   if (season === 0 && sd === R.lay) for (const f of birds) {
     if (f.sex !== 'F' || f.young || !f.mate || f.floater || f.bredYear === env.year) continue;
@@ -306,8 +309,7 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
     c.young = false;
     const h = freeHome(grid, rng, kind, homeXY(grid, c.home));
     if (h >= 0) c.home = h;
-    else if (kind === 'owl') { c.gone = true; c.left = true; news ??= 'Un búho joven no encontró un árbol libre en la isla y se fue volando a buscar territorio lejos'; continue; }   // la isla ya tiene sus búhos: se va
-    else c.floater = true;                                              // sin lugar libre: anda errante
+    else { c.floater = true; c.seek = 0; }                              // sin lugar libre: anda errante, buscando
     news ??= YOUNG_LEAVE[kind];
   }
   if (kind === 'owl') for (const c of birds) {                          // el águila a veces se lleva un pichón de búho

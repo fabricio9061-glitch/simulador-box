@@ -4,14 +4,15 @@
 // Se pinta sobre un lienzo chico (2 píxeles por casilla) que se rehace 4 veces por segundo y se estira suave sobre el mapa.
 import { TILE } from './terrain-render.js';
 import { FOODWEB } from '../data/foodweb.js';
-import { eachScent, windText, MARK, CARRION, SMOKE, NEST } from '../world/scent.js';
+import { eachScent, windText, MARK, CARRION, SMOKE, NEST, HEAT } from '../world/scent.js';
 
 const PX = 2;
 let cv = null, img = null, acc = null, at = -1e9;
-const COL = { pred: [255, 104, 82], plant: [128, 220, 110], human: [110, 170, 255], carr: [190, 116, 230], mark: [246, 184, 70], nest: [250, 232, 120], smoke: [205, 205, 210] };
+const COL = { heat: [255, 140, 205], pred: [255, 104, 82], plant: [128, 220, 110], human: [110, 170, 255], carr: [190, 116, 230], mark: [246, 184, 70], nest: [250, 232, 120], smoke: [205, 205, 210] };
 const CLS = new Map();
 function colorOf(k, t) {
   if (t === SMOKE) return COL.smoke;
+  if (t === HEAT) return COL.heat;                                     // una hembra en celo
   if (t === CARRION) return COL.carr;
   if (t === NEST || k === 'ant' && t === MARK) return COL.nest;
   if (t === MARK) return COL.mark;

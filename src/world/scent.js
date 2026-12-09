@@ -11,8 +11,8 @@ import { hash } from '../core/rng.js';
 import { B } from './biomes.js';
 
 // Tipos de olor y cuánto dura cada uno (en ticks, hasta bajar a un tercio).
-export const BODY = 0, MARK = 1, CARRION = 2, SMOKE = 3, NEST = 4;
-const LIFE = [1100, 4200, 700, 260, 2600];
+export const BODY = 0, MARK = 1, CARRION = 2, SMOKE = 3, NEST = 4, HEAT = 5;   // HEAT: el olor de una hembra en celo
+const LIFE = [1100, 4200, 700, 260, 2600, 1500];
 const CELL = 4;                                                          // zonas de 4x4 casillas
 
 class Ring {
@@ -83,7 +83,7 @@ export function windText(wd) {
 // pegado (se quedó quieto), se refresca en vez de dejar otro: así uno echado no llena el mapa.
 export function deposit(grid, x, y, s, tick, id, k, t = BODY) {
   if (!trails || x < 0 || y < 0 || x >= W || y >= H) return;
-  const ring = t === BODY ? trails : marks, key = id * 8 + t;
+  const ring = t === BODY || t === HEAT ? trails : marks, key = id * 8 + t;
   const li = LAST.get(key);
   if (li != null && ring.ID[li] === id && ring.T[li] === t && Math.abs(ring.X[li] - x) + Math.abs(ring.Y[li] - y) < 0.8) {
     ring.AT[li] = tick; ring.S[li] = Math.max(ring.S[li], s); ring.R[li] = rainT; return;

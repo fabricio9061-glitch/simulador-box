@@ -846,7 +846,7 @@ function owlStep(grid, rng, o, tick, env) {
   }
   const night = env.owlNight && (env.hour < 12 || env.hour >= 19.3 + o.lag);
   if (o.s === 'roost') {                                               // de día, escondido en el árbol
-    if (night) { [o.x, o.y, o.z] = perchOf(grid, o.home, o.sex === 'F'); o.s = 'perch'; o.fed = 0; o.big = rng() < 0.55; o.t = 80 + Math.floor(rng() * 200); }   // no todas las noches sale por un ratón
+    if (night) { [o.x, o.y, o.z] = perchOf(grid, o.home, o.sex === 'F'); o.s = 'perch'; o.fed = 0; o.t = 80 + Math.floor(rng() * 200); }
     return;
   }
   if (!night && o.s !== 'home') { o.s = 'home'; [o.tx, o.ty, o.tz] = perchOf(grid, o.home, o.sex === 'F'); o.prey = null; }
@@ -871,7 +871,7 @@ function owlStep(grid, rng, o, tick, env) {
         // Lo vio venir: si llegó a meterse en una cueva, el búho no tiene qué agarrar; si se quedó duro, el búho (que caza
         // de oído) lo pierde casi siempre; si corre por el campo, algo le cuesta más.
         const odds = b?.inDen ? 0 : ((id === 'mouse' ? 0.5 : young ? 0.4 : 0.22) + (b?.asleep ? 0.2 : 0)) * (still ? 0.35 : seen ? 0.75 : 1);
-        if (rng() < odds) { const h = w.get(E, 'Health'); h.hp = 0; h.cause = 'búho'; o.meal = E; o.fed = (o.fed ?? 0) + 1; o.caught = (o.caught ?? 0) + 1; o.ground = [Math.round(o.x), Math.round(o.y)]; const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) fed(kid, 0.75); else fed(o, 0.5); o.big = true; o.s = 'eat'; o.t = 50 + Math.floor(rng() * 40); o.ate = id; learnHunt(o, id, true); }
+        if (rng() < odds) { const h = w.get(E, 'Health'); h.hp = 0; h.cause = 'búho'; o.meal = E; o.fed = (o.fed ?? 0) + 1; o.caught = (o.caught ?? 0) + 1; o.ground = [Math.round(o.x), Math.round(o.y)]; const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) fed(kid, 0.75); else fed(o, 0.5); o.s = 'eat'; o.t = 50 + Math.floor(rng() * 40); o.ate = id; learnHunt(o, id, true); }
         else { o.s = 'eat'; o.t = 8; learnHunt(o, id, false); if (b && !b.inDen) { remember(b, 'danger', Math.floor(o.x), Math.floor(o.y), tick, 0.8, 'owl'); sensedRaptor(w, E, o.x, o.y, tick, 'owl', 'loom', 0); } }   // se salvó: no se olvida (y sale disparado)
       } else if (o.prey ? !o.prey.gone && (o.prey.k === 'bat' ? rng() < 0.45 : o.prey.k === 'frog' ? o.prey.s === 'sit' && rng() < (waterBeside(grid, o.prey.x, o.prey.y) ? 0.3 : 0.55) : true) : false) { die(o.prey, 'búho'); o.ate = o.prey.k; learnHunt(o, o.prey.k, true); const bug = o.prey?.k === 'cricket' || o.prey?.k === 'hopper'; o.fed = (o.fed ?? 0) + (bug ? 0.3 : 1); o.caught = (o.caught ?? 0) + (bug ? 0.1 : 0.5); { const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) fed(kid, bug ? 0.22 : 0.45); else fed(o, bug ? 0.15 : 0.3); } o.s = 'eat'; o.t = 30 + Math.floor(rng() * 40); }
       else { o.s = 'eat'; o.t = 8; if (o.prey) { learnHunt(o, o.prey.k, false); if (!o.prey.gone) attacked(o.prey, o.x, o.y, tick, 'owl'); } }   // se le escapó (y aprende)
@@ -894,19 +894,18 @@ function owlStep(grid, rng, o, tick, env) {
     if (want === 'Rest') { o.t = 80 + Math.floor(rng() * 120); return; }
     if (want === 'Explore') { toPerch(grid, rng, o); return; }
   }
-  // Qué caza: ratones y conejos (mejor una cría) y murciélagos en vuelo; bichos no. Si en la isla quedan pocos ratones o
-  // conejos, los deja tranquilos y caza ratones de campo escondidos en el pasto (pasa más hambre): así nunca los acaba.
-  let preyE = null, bE = 18, far = null, fd = 36;
-  const many = { mouse: 0, rabbit: 0 };
-  for (const s of env.small ?? []) many[s.id]++;
-  if (!o.big || (o.vf ?? 1) < 0.5) for (const s of env.small ?? []) {   // con hambre, otro ratón más                      // una presa grande por noche (un ratón o un conejo): después, bichos
-    if (many[s.id] < ((o.vf ?? 1) < 0.35 ? 1 : s.id === 'mouse' ? 3 : 4)) continue;   // con mucha hambre caza aunque queden pocos
-    const d = Math.hypot(s.x - o.x, s.y - o.y), lim = s.id === 'mouse' ? 18 : 10;
+  // Qué caza: lo que oye o ve desde la rama. No sabe cuántos ratones hay en la isla: sabe lo que oye y lo que le viene
+  // pasando. Con hambre (o con pichones que alimentar) se larga por un ratón o un conejo; lleno, apenas algún bicho al
+  // pasar. Si últimamente se le escapan (los ratones de su zona andan atentos y se esconden), prueba con otra cosa.
+  const vf = o.vf ?? 1, keen = vf < 0.8 || hasNestlings(grid, o);
+  let preyE = null, bE = 18;
+  if (keen) for (const s of env.small ?? []) {
+    const d = Math.hypot(s.x - o.x, s.y - o.y), lim = s.id === 'mouse' ? 18 : 10;   // al ratón lo oye de lejos; al conejo lo ve más cerca
+    if (d >= Math.min(bE, lim) || !inTerritory(grid, o, s.x, s.y)) continue;
     if (d > 5 && frozen(env.w, s.e, tick)) continue;                   // quieto, no hace ruido: de lejos no lo oye
-    if (d < Math.min(bE, lim) && (s.id === 'mouse' || rng() < 0.35)) { bE = d; preyE = s.e; }
-    else if (d < fd && inTerritory(grid, o, s.x, s.y)) { fd = d; far = s; }   // lo oye lejos (un chillido, el pasto que se mueve): sabe para dónde ir (dentro de su territorio)
+    if (rng() > 0.2 + huntSkill(o, s.id, s.id === 'mouse' ? 0.5 : 0.3) * (vf < 0.4 ? 1.7 : 1.1)) continue;   // ¿vale la pena? según cómo le viene yendo con esa presa (con mucha hambre, se arriesga)
+    bE = d; preyE = s.e;
   }
-  if (preyE == null && far && (o.vf ?? 1) < 0.6 && flyNear(grid, rng, o, far.x, far.y)) { o.ground = [Math.round(far.x), Math.round(far.y)]; return; }   // con hambre se acerca a donde oyó ratones
   if (preyE != null) { const q = env.w.get(preyE, 'Position'); o.s = 'swoop'; o.tx = q.x; o.ty = q.y; o.preyE = preyE; o.prey = null; o.loomed = false; return; }
   let prey = null, bd = 7;
   for (const c of grid.critters) if (c.k === 'bat' && c.s === 'out' && !c.gone) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < 6 && d < bd && rng() < 0.5) { bd = d; prey = c; } }

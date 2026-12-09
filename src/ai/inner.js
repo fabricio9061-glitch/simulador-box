@@ -24,6 +24,8 @@ import { JOBS as ANIMAL_JOBS } from './jobs/animal-jobs.js';
 import { waterFor } from './utility.js';
 import { eats } from '../data/foodweb.js';
 import { warrenPlan, warrenThought, warrenMapLine, STEP_WORDS } from '../world/warren.js';
+import { inHeat, wellFed } from '../systems/reproduction.js';
+import { seasonIndex } from '../world/seasons.js';
 
 const hourOf = tick => ((tick % TICKS_PER_DAY) / TICKS_PER_DAY) * 24;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -354,15 +356,23 @@ export function thoughtE(w, e, tick) {
     case 'Shelter': { const l = b.job?.label ?? ''; return l.includes('nieve') ? 'Nieva: me resguardo.' : l.includes('lluvia') ? 'Llueve: me refugio.' : l.includes('calor') ? 'Hace calor: me quedo a la sombra.' : 'Busco reparo.'; }
     case 'Nurse': return 'Tengo hambre: voy con mamá a mamar.';
     case 'Play': return '¡Quiero jugar!';
-    case 'Mate': return 'Busco pareja.';
+    case 'Mate': return b.job?.trail ? 'Me llega el olor de una hembra en celo: lo sigo.' : 'Busco pareja.';
     case 'Rut': return '¡Este es mi lugar! Que venga el que se anime.';
     case 'Alert': return 'Algo me llamó la atención: miro bien antes de seguir.';
     case 'Hibernate': return 'Hace frío: me voy a mi cueva a dormir el invierno.';
-    case 'Loaf': case 'Rest': return 'Estoy bien: descanso un rato.';
+    case 'Loaf': case 'Rest': return breedThought(w, e, tick, fem) ?? 'Estoy bien: descanso un rato.';
   }
   if ((n.thirst ?? 1) < 0.4) return 'Tengo sed y no sé bien dónde hay agua: busco.';
   if (n.hunger < 0.4) return 'Tengo hambre: busco qué comer.';
-  return `Paseo ${g(fem, 'tranquilo', 'tranquila')} por mi zona.`;
+  return breedThought(w, e, tick, fem) ?? `Paseo ${g(fem, 'tranquilo', 'tranquila')} por mi zona.`;
+}
+// Lo que siente de la cría según su cuerpo y la época (systems/reproduction.js): en celo, o con pocas fuerzas para criar.
+function breedThought(w, e, tick, fem) {
+  const id = w.get(e, 'Species').id, sp = SPECIES[id];
+  if (id === 'human' || w.has(e, 'Livestock') || lifeStage(w, e) !== 'adult' || w.has(e, 'Pregnancy')) return null;
+  if (fem && inHeat(w, e, tick)) return 'Estoy en celo: dejo mi olor para que me encuentre un macho.';
+  if (sp?.condNeeded && (!sp.mateSeasons || sp.mateSeasons.includes(seasonIndex(tick))) && !wellFed(w.get(e, 'Needs'), sp)) return 'Es época de criar, pero vengo comiendo poco: así no tengo fuerzas para una cría.';
+  return null;
 }
 // Aldeano.
 export function thoughtP(w, e, tick) {

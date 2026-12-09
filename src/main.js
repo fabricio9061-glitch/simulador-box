@@ -1384,7 +1384,7 @@ const tools = buildPanel($('toolbar'), {
   viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'view', tip: 'Aleja la cámara hasta ver el mundo entero (F)', onClick: () => fitView() },
     { id: 'home', label: 'Ir a la aldea', icon: 'farm', tip: 'Centra la cámara en la aldea (V)', onClick: () => focusVillage() },
     { id: 'sum', label: 'Resumen', icon: 'speed', tip: 'Gráficos de población, nacimientos, muertes y almacén', onClick: () => toggleSide('summary') },
-    { id: 'smell', label: 'Olores', icon: 'nose', tip: 'Muestra los olores como una bruma que el viento corre: rojo cazadores, verde los que comen plantas, azul la gente, violeta carroña, ámbar marcas de territorio, amarillo nidos y hormigueros, gris humo (O)', onClick: () => toggleScent() },
+    { id: 'smell', label: 'Olores', icon: 'nose', tip: 'Muestra los olores como una bruma que el viento corre: rojo cazadores, verde los que comen plantas, azul la gente, violeta carroña, ámbar marcas de territorio, amarillo nidos y hormigueros, rosa hembras en celo, gris humo (O)', onClick: () => toggleScent() },
     { id: 'min', label: 'Solo el mundo', icon: 'minimal', tip: 'Esconde toda la interfaz (H)', onClick: () => toggleMinimal() }],
 });
 // Iconos pixel de los botones (en vez de emojis) y el candado de las fichas bloqueadas.
@@ -1490,7 +1490,7 @@ const ro = new ResizeObserver(() => { if (!map) return; resize(); if (keepView) 
 let showScent = false;
 function toggleScent() {
   showScent = !showScent;
-  if (showScent) toast('Olores: rojo cazadores · verde los que comen plantas · azul la gente · violeta carroña · ámbar marcas · amarillo nidos y hormigueros · gris humo. El viento los corre.', 5000);
+  if (showScent) toast('Olores: rojo cazadores · verde los que comen plantas · azul la gente · violeta carroña · ámbar marcas · amarillo nidos y hormigueros · rosa hembras en celo · gris humo. El viento los corre.', 5000);
 }
 function toggleMinimal() {
   const on = document.body.classList.toggle('minimal');

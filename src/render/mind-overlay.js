@@ -81,6 +81,7 @@ function smellLook(mm) {
   if (mm.s === 'carr' || mm.k === 'carroña') return 'Olor a carroña';
   if (mm.s === 'kin') return `Olor de su ${mm.r ?? 'familia'}`;
   if (mm.s === 'rival') return `Marca de un rival`;
+  if (mm.s === 'mate') return 'Olor de una hembra en celo';
   if (mm.k === 'huevos') return 'Olor a nido con huevos';
   if (mm.k === 'ant') return 'Olor a hormiguero';
   if (mm.s === 'prey') return `Rastro${who(mm.k)}`;

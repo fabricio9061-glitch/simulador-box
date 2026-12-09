@@ -515,17 +515,32 @@ export const JOBS = {
   Mate: {
     label: 'Cortejando',
     start(ctx, e, job) {
-      job.target = mateNear(ctx.w, e, ctx.tick)?.e;
+      const m = mateNear(ctx.w, e, ctx.tick);
+      job.target = m?.e;
       job.together = 0; job.repathAt = 0; job.giveUpAt = ctx.tick + 600;
-      if (job.target != null) {                                         // si la hembra está lejos (la encontró por el olor), el viaje es más largo
-        const p = ctx.w.get(e, 'Position'), q = ctx.w.get(job.target, 'Position'), sp = SPECIES[ctx.w.get(e, 'Species').id], d = Math.hypot(q.x - p.x, q.y - p.y);
-        if (d > sp.sight * 2) { job.giveUpAt += Math.round(d * 1.5 / (sp.walk ?? 0.05)); job.label = 'Sigue el olor de una hembra'; }
+      if (m?.scent) {                                                   // no la ve: le llegó su olor. Lo sigue (de lo viejo a lo fresco) hasta tenerla a la vista
+        const sp = SPECIES[ctx.w.get(e, 'Species').id];
+        job.trail = { x: m.scent.x, y: m.scent.y, dep: m.scent.dep ?? m.scent.at };
+        job.giveUpAt += Math.round(m.d * 1.5 / (sp.walk ?? 0.05)); job.label = 'Sigue el olor de una hembra en celo';
       }
     },
     step(ctx, e, job) {
       const { w, tick, rng } = ctx, f = job.target;
       if (f == null || !canBreed(w, f, tick) || !canBreed(w, e, tick) || tick > job.giveUpAt) return 'FAIL';
       const p = w.get(e, 'Position'), q = w.get(f, 'Position');
+      if (job.trail) {
+        if (Math.hypot(q.x - p.x, q.y - p.y) < SPECIES[w.get(e, 'Species').id].sight) { job.trail = null; job.label = 'Cortejando'; }   // ya la ve
+        else {
+          const h = w.get(e, 'Brain').heat;
+          if (h && h.id === f && (h.dep ?? h.at) > job.trail.dep) job.trail = { x: h.x, y: h.y, dep: h.dep ?? h.at };   // un olor más fresco: va por ahí
+          if (tick >= job.repathAt) {
+            job.repathAt = tick + 20;
+            if (Math.hypot(job.trail.x - p.x, job.trail.y - p.y) < 1.5) { if (tick - (h?.at ?? 0) > 300) return 'FAIL'; }   // llegó a donde olía y ya no le llega nada: perdió el rastro
+            else if (!goTo(ctx, e, Math.round(job.trail.x), Math.round(job.trail.y), { maxNodes: 1500 })) return 'FAIL';
+          }
+          return 'RUNNING';
+        }
+      }
       const [ax, ay] = tileOf(p), [bx, by] = tileOf(q);
       if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1) {
         w.get(e, 'Mover').path.length = 0;

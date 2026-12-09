@@ -23,7 +23,7 @@ export function canBreed(w, e, tick) {
   if (!w.has(e, 'Livestock') && wildCount(w, w.get(e, 'Species').id, tick) >= popCap(sp0(w, e))) return false;   // el ganado del corral no cuenta para el tope salvaje   // tope de la isla
   if (w.has(e, 'Person') && !roomForBaby(w, e, tick)) return false;      // aldeanos: sin casa ni cama libre, no hay bebé
   const sp = SPECIES[w.get(e, 'Species').id];
-  return !sp.preyNeeded || preyAround(w, e, 25) >= sp.preyNeeded;   // los depredadores no crían si escasea la presa
+  return !sp.condNeeded || wellFed(n, sp);                             // los cazadores crían si vienen comiendo bien (si escasea la presa, no)
 }
 
 // Un aldeano solo tiene hijos si vive en una choza (no en el campamento) y en la aldea sobra una cama
@@ -62,18 +62,17 @@ export function population(w, id, tick) {
   return popCache.n[id] ?? 0;
 }
 
-function preyAround(w, e, r) {
-  const prey = SPECIES[w.get(e, 'Species').id].prey ?? [], p = w.get(e, 'Position');
-  let n = 0;
-  for (const o of w.query('Species', 'Health')) {
-    if (!prey.includes(w.get(o, 'Species').id)) continue;
-    const q = w.get(o, 'Position');
-    if (Math.abs(q.x - p.x) < r && Math.abs(q.y - p.y) < r) n++;
-  }
-  return n;
-}
 
 // Capacidad de carga: demasiados de la misma especie cerca = no se reproducen.
+// ¿Viene comiendo bien estos días? (su cuerpo lo sabe: no cuenta presas, siente si está fuerte para criar)
+export const wellFed = (n, sp) => (n?.cond ?? n?.hunger ?? 1) >= (sp?.condNeeded ?? 0);
+// En celo: hembra adulta, sana, comida y descansada, en su época (lo que dice su olor; ai/smell.js).
+export function inHeat(w, e, tick) {
+  if (w.get(e, 'Sex')?.sex !== 'F' || w.has(e, 'Pregnancy') || !w.has(e, 'Health') || lifeStage(w, e) !== 'adult') return false;
+  const sp = SPECIES[w.get(e, 'Species').id], h = w.get(e, 'Health'), n = w.get(e, 'Needs');
+  if (h.hp < h.max * 0.7 || n.hunger < (sp.breedFed ?? 0.6) || n.energy < 0.3 || (w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
+  return (!sp.mateSeasons || sp.mateSeasons.includes(seasonIndex(tick))) && (!sp.condNeeded || wellFed(n, sp));
+}
 export function crowded(w, e, tick = 0) {
   const id = w.get(e, 'Species').id, sp = SPECIES[id], p = w.get(e, 'Position');
   const home = WARREN[id] ? w.get(e, 'Brain')?.warren : null;             // conejos y ratones: lo que cuenta es si en su madriguera hay lugar para la cría

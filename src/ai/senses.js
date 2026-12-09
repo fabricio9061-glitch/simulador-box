@@ -118,7 +118,14 @@ export function mateNear(w, e, tick) {
   const ok = o => w.get(o, 'Species').id === id && w.get(o, 'Sex')?.sex === 'F' && canBreed(w, o, tick)
     && (id !== 'human' || w.get(e, 'Family')?.partner === o);         // los aldeanos, solo con su pareja
   return nearest(w, e, sp.sight * 2, ok)
-    ?? (id === 'human' || w.has(e, 'Livestock') ? null : nearest(w, e, sp.sight * 6, ok));   // si no la ve cerca, la busca siguiendo su olor (más lejos)
+    ?? (id === 'human' || w.has(e, 'Livestock') ? null : scentedMate(w, e, tick, ok));   // si no la ve: la que le trajo el viento (el olor de su celo)
+}
+// La hembra en celo que olió hace poco (ai/smell.js), si sigue en celo: lo que sabe es hacia dónde le llegó el olor.
+function scentedMate(w, e, tick, ok) {
+  const h = w.get(e, 'Brain')?.heat;
+  if (!h || tick - h.at > 600 || !w.has(h.id, 'Position') || !ok(h.id)) return null;
+  const p = w.get(e, 'Position');
+  return { e: h.id, d: Math.hypot(h.x - p.x, h.y - p.y), scent: h };
 }
 
 // Huevos sueltos al alcance (zorros y serpientes se los comen). Los del gallinero cercado quedan a salvo.

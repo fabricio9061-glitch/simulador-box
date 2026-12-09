@@ -16,7 +16,7 @@ export const SPECIES = {
     nocturnal: true, sight: 14, meat: 35, attack: 16,
     gestationDays: 12, restAfterBirth: 2, litter: [1, 2], twinChance: 0, crowdRadius: 20, crowdCap: 4, maxPop: 6,
     prey: ['cow', 'rabbit', 'sheep', 'deer', 'goat', 'boar', 'pig'],   // el jabalí también: los lobos cazan en manada presas que se defienden
-    preyNeeded: 6, // solo crían si hay al menos 6 presas en 25 casillas
+    condNeeded: 0.6, // crían si vienen comiendo bien (si escasea la presa, no)
     colors: ['#8d9299', '#6b7078', '#b8b2a6'], spot: '#2b2b2e',
   },
   sheep: {
@@ -46,7 +46,7 @@ export const SPECIES = {
     thirstDays: 3, hungerDays: 3, energyDays: 0.6, napAt: 0.3, alert: 0.85, shelter: 'bush', deep: true, maxHp: 40, maxAgeDays: 80, adultDays: 15,
     nocturnal: true, sight: 12, meat: 12, attack: 10, prey: ['rabbit', 'chicken', 'mouse'], meal: 6, berries: true, eatsEggs: true,   // bueno para aves, conejos y roedores; si escasean, come moras
     gestationDays: 8, restAfterBirth: 2, litter: [2, 4], twinChance: 0, crowdRadius: 18, crowdCap: 4, maxPop: 12,   // camadas de 2 a 4 zorritos, una por año (descansa 2 preñeces)
-    preyNeeded: 5, mateSeasons: [3], breedFed: 0.45,   // se aparean en invierno (aunque no estén llenos: es invierno) y los zorritos nacen en primavera
+    condNeeded: 0.6, mateSeasons: [3], breedFed: 0.45,   // se aparean en invierno si vienen comiendo bien (aunque esa noche no estén llenos) y los zorritos nacen en primavera
     colors: ['#d9772b', '#c0622a', '#e08a3c'], spot: '#f4f1ea',
   },
   bear: {
@@ -54,7 +54,7 @@ export const SPECIES = {
     thirstDays: 3.5, hungerDays: 6, energyDays: 0.9, napAt: 0.3, alert: 0.7, shelter: 'forest', deep: true, maxHp: 220, maxAgeDays: 200, adultDays: 40,
     nocturnal: false, sight: 10, meat: 90, attack: 30, prey: ['cow', 'rabbit', 'sheep', 'deer', 'boar', 'pig'], hungryPrey: ['human'], hibernates: true, berries: true, den: true, honey: true, guards: 30,
     gestationDays: 25, restAfterBirth: 3, litter: [1, 2], twinChance: 0, crowdRadius: 30, crowdCap: 2, maxPop: 6,
-    preyNeeded: 8,
+    condNeeded: 0.6,
     colors: ['#6b4a2e', '#5a3c24', '#7d5a3a'], spot: '#3a2616',
   },
   deer: {
@@ -101,7 +101,7 @@ export const SPECIES = {
     name: 'Serpiente', names: { M: 'Serpiente', F: 'Serpiente', youngM: 'Culebrita', youngF: 'Culebrita' }, diet: 'meat', walk: 0.03, run: 0.07, scale: 0.55,
     thirstDays: 6, hungerDays: 8, energyDays: 0.8, napAt: 0.3, alert: 0.7, shelter: 'bush', maxHp: 22, maxAgeDays: 120, adultDays: 12,
     nocturnal: false, sight: 7, meat: 3, attack: 14, prey: ['mouse', 'rabbit', 'chicken'], eatsEggs: true, stealth: 0.35, strike: 1.7, hibernates: true, meal: 2,   // con una presa se llena
-    gestationDays: 10, restAfterBirth: 1.4, litter: [2, 3], twinChance: 0, crowdRadius: 16, crowdCap: 5, maxPop: 10, preyNeeded: 4,   // una puesta por año (10 días de huevos + 14 de descanso)
+    gestationDays: 10, restAfterBirth: 1.4, litter: [2, 3], twinChance: 0, crowdRadius: 16, crowdCap: 5, maxPop: 10, condNeeded: 0.55,   // una puesta por año, si viene comiendo bien (10 días de huevos + 14 de descanso)
     colors: ['#7a5a30', '#6a6a38', '#8a4a2a', '#5a5a48'], spot: '#d8c070',
   },
   human: {

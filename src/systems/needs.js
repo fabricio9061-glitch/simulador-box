@@ -23,6 +23,7 @@ export function needsSystem(w, rainNow = false) {
       if (rainNow && n.thirst < 1) n.thirst = Math.min(1, n.thirst + 0.4 / TICKS_PER_DAY);   // con lluvia lamen charcos y pasto mojado
     } else if (n.thirst != null) n.thirst = 1;
     n.hunger = Math.max(0, n.hunger); n.energy = Math.max(0, n.energy);
+    n.cond = (n.cond ?? n.hunger) + (n.hunger - (n.cond ?? n.hunger)) / (3 * TICKS_PER_DAY);   // cómo viene comiendo estos días (la reserva del cuerpo)
     const hp = w.get(e, 'Health');
     if (n.thirst === 0) { hp.hp -= hp.max / (1.5 * TICKS_PER_DAY); hp.cause = 'sed'; }
     else if (n.hunger === 0) { hp.hp -= hp.max / TICKS_PER_DAY; hp.cause = 'hambre'; }        // muere en 1 día sin comer
