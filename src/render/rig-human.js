@@ -7,7 +7,7 @@
 // · lo que le llama la atención (gira la cabeza hacia eso, aunque esté atrás) y la edad (los chicos con cabeza grande y
 //   piernas cortas; los viejos encorvados y con paso corto).
 // Todo mira a la derecha (de costado); al dibujar se da vuelta si mira a la izquierda. El dibujo es de 32x32 como antes.
-import { R, line, limb, bake, motion, blink as blinkOf, foot, stepOn, frac, clamp, PI } from './rig-kit.js';
+import { R, line, limb, bake, motion, blink as blinkOf, foot, stepOn, frac, clamp, PI, origin } from './rig-kit.js';
 import { hexMix } from './hd.js';
 
 const pals = new Map();
@@ -21,7 +21,7 @@ function pal(look) {
   pals.set(k, P);
   return P;
 }
-const TOOL = { wood: '#8a5a2b', steel: '#c4c8cf', steelD: '#8f939c', iron: '#6e737c' };
+const TOOL = { wood: '#8a5a2b', steel: '#c4c8cf', steelD: '#8f939c', iron: '#6e737c', shaft: '#9a6a36', flint: '#7d7f86', flintL: '#b4b7bd' };
 
 // Medidas del cuerpo: adulto, chico, viejo. y: filas desde arriba (el suelo es la fila 31).
 function build(young, old) {
@@ -42,13 +42,14 @@ export function humanRig(key, o) {
   const breathe = Math.sin((o.t + (o.seed ?? 0) * 7) * (o.tense > 0.5 ? 2.6 : 1.6)) > 0.55 ? 1 : 0;   // el pecho sube al inhalar (más rápido si está tenso)
   const bl = blinkOf(s, o.t, o.tense > 0.5 ? 1.5 : 2.5, 6);
   // el golpe de la herramienta: sube despacio (0..0.55), baja de golpe (0.55..0.7) y se recupera
-  const work = o.act ? frac(o.t / (o.act === 'hammer' ? 0.55 : 0.9) + (o.seed ?? 0)) : 0;
+  const work = o.act ? frac(o.t / (o.act === 'hammer' ? 0.55 : o.act === 'thrust' ? 1.4 : o.act === 'knife' ? 0.6 : 0.9) + (o.seed ?? 0)) : 0;
   const slope = clamp(o.slope ?? 0, -0.35, 0.35);
   const lk = o.lookAt, behind = side && lk && lk.dx < -0.4, lookUp = lk ? clamp(-lk.dy, -1, 1) : 0;
   const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), o.young ? 1 : 0, o.old ? 1 : 0,
-    Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2), lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.look.color, o.look.hair, o.look.skin, o.sex].join('|');
-  return bake(s, k, 32, 32, () => side ? sideView(P, B, long, { ph, moving, run, breathe, bl, work, act: o.act, tired: o.tired ?? 0, tense: o.tense ?? 0, behind, lookUp, slope })
-    : frontView(P, B, long, o.dir === 'up', { ph, moving, run, breathe, bl, tired: o.tired ?? 0, lookX: lk ? Math.sign(Math.round(lk.dx * 2)) : 0, lookUp }));
+    Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2), lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.look.color, o.look.hair, o.look.skin, o.sex, o.spear ? 1 : 0, o.sneak ? 1 : 0].join('|');
+  const big = !!o.spear || o.act === 'thrust';                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
+  return bake(s, k, big ? 48 : 32, big ? 40 : 32, () => (big && origin(8, 8), side) ? sideView(P, B, long, { ph, moving, run, breathe, bl, work, act: o.act, tired: o.tired ?? 0, tense: o.tense ?? 0, behind, lookUp, slope, spear: o.spear, sneak: o.sneak && !o.act })
+    : frontView(P, B, long, o.dir === 'up', { ph, moving, run, breathe, bl, tired: o.tired ?? 0, lookX: lk ? Math.sign(Math.round(lk.dx * 2)) : 0, lookUp, spear: o.spear }));
 }
 
 // ---- de costado ----
@@ -56,13 +57,14 @@ function sideView(P, B, long, q) {
   const { ph, moving, run, work, act } = q;
   const strike = act && work > 0.55 && work < 0.8 ? 1 : 0;
   // inclinación del cuerpo: al correr, al subir una cuesta, al golpear; cansado se dobla un poco; el viejo, encorvado
-  const lean = (run ? 2 : 0) + Math.round(q.slope * 4) + strike + (q.tired > 0.66 ? 1 : 0) + B.stoop;
+  const sneak = q.sneak ? 1 : 0, kneel = act === 'knife' ? 1 : 0;           // acechando: agachado; carneando: en cuclillas
+  const lean = (run ? 2 : 0) + Math.round(q.slope * 4) + strike + (q.tired > 0.66 ? 1 : 0) + B.stoop + sneak * 2 + kneel * 2;
   const bob = moving ? (Math.abs(Math.sin(ph * 2 * PI)) > 0.7 ? -1 : 0) : 0;   // sube en el medio del paso
-  const crouch = act && strike ? 1 : 0;                                    // flexiona las rodillas al pegar
+  const crouch = (act && strike ? 1 : 0) + sneak * 3 + kneel * 5;          // flexiona las rodillas al pegar, al acechar y al carnear
   const hipX = 16, hipY = B.hip + bob + crouch;
   const shY = B.sh + bob + crouch + (q.tired > 0.66 ? 1 : 0), shX = hipX + lean;
   // piernas: el pie apoyado queda atrás mientras el cuerpo avanza; el otro se adelanta levantándose
-  const stride = run ? 10 : B.leg + 1.5, lift = run ? 3 : 1.6;
+  const stride = run ? 10 : sneak ? B.leg - 1 : B.leg + 1.5, lift = run ? 3 : sneak ? 1 : 1.6;
   const legs = [0.5, 0].map(off => {
     let [fx, fy] = moving ? foot(ph, off, run ? 0.42 : 0.6, stride, lift) : [off ? -1 : 1, 0];
     if (act) fx = off ? -2 : 2;                                            // trabajando: bien parado, un pie adelante
@@ -83,7 +85,10 @@ function sideView(P, B, long, q) {
   // cabeza: sobre los hombros, adelante si está encorvado o inclinado; gacha si está cansado; mira lo que le llama la atención
   const hx = shX - 6 + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop), hy = B.headY + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0);
   head(P, B, long, hx, hy, q.bl, q.behind, q.lookUp - (q.tired > 0.66 ? 0.5 : 0));
-  if (act) tool(P, B, shX, shY, work, act);
+  if (act === 'thrust') thrust(P, B, shX, shY, work);
+  else if (act === 'knife') knife(P, B, shX, shY, work);
+  else if (act) tool(P, B, shX, shY, work, act);
+  else if (q.spear) { const [hx2, hy2] = arm(false), sx = sneak ? hx2 + 1 : hx2, sy = sneak ? shY + 3 : hy2; limb(shX, shY + 1, sx, sy, B.arm + 0.5, -1, P.shirtD, 2); spearAt(sx, sy, sneak ? 0.12 : -0.85, sneak ? 11 : 13, sneak ? 7 : 6); R(sx - 1, sy - 1, 2, 2, P.skin); }
   else { const [hx2, hy2] = arm(false); limb(shX, shY + 1, hx2, hy2, B.arm + 0.5, -1, P.shirtD, 2); R(hx2 - 1, hy2, 2, 2, P.skin); }
 }
 function leg(P, x0, y0, ax, ay, len, c) {
@@ -128,6 +133,29 @@ function tool(P, B, shX, shY, work, act) {
   R(gx - 1, gy - 1, 2, 2, P.skin); R(gx + Math.cos(a) * 2 - 1, gy + Math.sin(a) * 2 - 1, 2, 2, P.skin);
 }
 
+// Lanza: un palo largo con punta de piedra. (x, y) es la mano; a: ángulo; fwd/back: largo hacia adelante y hacia atrás.
+function spearAt(x, y, a, fwd, back) {
+  const c = Math.cos(a), s = Math.sin(a), tx = x + c * fwd, ty = y + s * fwd;
+  line(x - c * back, y - s * back, tx, ty, TOOL.shaft, 1);
+  line(tx, ty, tx + c * 3, ty + s * 3, TOOL.flint, 2); R(Math.round(tx + c * 3), Math.round(ty + s * 3), 1, 1, TOOL.flintL);
+}
+// Lanzazo: lleva la lanza atrás a la altura del hombro (despacio) y la clava hacia adelante de golpe.
+function thrust(P, B, shX, shY, work) {
+  const u = work < 0.6 ? -(work / 0.6) * 3 : work < 0.72 ? -3 + ((work - 0.6) / 0.12) * 9 : 6 - (work - 0.72) / 0.28 * 6;
+  const hx = shX + 3 + u, hy = shY + 2;
+  limb(shX, shY + 1, hx - 4, hy + 1, B.arm + 0.5, -1, P.shirtDD, 2);      // brazo de atrás, sosteniendo
+  spearAt(hx, hy, 0.08, 11, 9);
+  limb(shX, shY + 1, hx, hy, B.arm + 0.5, -1, P.shirtD, 2);
+  R(hx - 1, hy - 1, 2, 2, P.skin); R(hx - 5, hy, 2, 2, P.skin);
+}
+// Carnear: en cuclillas, el cuchillo de piedra va y viene cerca del suelo.
+function knife(P, B, shX, shY, work) {
+  const k = Math.sin(work * 2 * PI) * 2, hx = shX + 4, hy = shY + B.arm + 1 + k;
+  limb(shX, shY + 1, hx - 2, hy + 1, B.arm + 0.5, -1, P.shirtDD, 2); R(hx - 3, hy, 2, 2, P.skinD);
+  limb(shX, shY + 1, hx, hy, B.arm + 0.5, -1, P.shirtD, 2);
+  line(hx + 1, hy + 1, hx + 4, hy + 2, TOOL.flint, 1); R(hx - 1, hy - 1, 2, 2, P.skin);
+}
+
 // ---- de frente o de espaldas ----
 function frontView(P, B, long, back, q) {
   const { ph, moving, run } = q;
@@ -145,6 +173,7 @@ function frontView(P, B, long, back, q) {
   const aL = moving ? Math.round(-sw * (run ? 2 : 1)) : 0, aH = B.arm - 0.5 - (q.tired > 0.66 ? 0 : 0);
   R(x0 - 2, top + 1 + aL, 2, aH, P.shirtD); R(x0 + tw, top + 1 - aL, 2, aH, P.shirtD);
   R(x0 - 2, top + 1 + aL + aH, 2, 2, P.skin); R(x0 + tw, top + 1 - aL + aH, 2, 2, P.skin);
+  if (q.spear) { const sx = x0 + tw + 1, sy = top + 1 - aL + aH; line(sx, sy + 4, sx, sy - 22, TOOL.shaft, 1); R(sx - 1, sy - 25, 2, 3, TOOL.flint); R(sx, sy - 25, 1, 1, TOOL.flintL); }
   const H = B.head, hx = cx - 6, hy = B.headY + bob + (q.tired > 0.66 ? 1 : 0) + B.stoop;
   R(hx, hy, 12, H, P.skin); R(hx, hy + H - 2, 12, 2, P.skinD);
   if (back) { R(hx - 1, hy - 1, 14, long ? H + 3 : H, P.hair); R(hx + 1, hy, 6, 1, P.hairL); if (!long) R(hx, hy + H - 2, 12, 2, P.skinD); return; }
