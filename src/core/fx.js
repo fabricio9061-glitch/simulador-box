@@ -4,8 +4,11 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 
 export const floaters = [];
 export function floatText(x, y, text, color = '#f4f1ea') {
+  const t = now();
+  // sin amontonar: no repite el mismo grito cerca mientras el anterior sigue en pantalla, ni tapa otro texto que está justo ahí
+  if (floaters.some(f => t - f.born < 1400 && Math.abs(f.x - x) < (f.text === text ? 6 : 1.2) && Math.abs(f.y - y) < (f.text === text ? 4 : 0.8))) return;
   if (floaters.length > 60) floaters.shift();
-  floaters.push({ x, y, text, color, born: now() });
+  floaters.push({ x, y, text, color, born: t });
 }
 
 // Partículas en coordenadas del mundo (casillas). kind elige color y movimiento.

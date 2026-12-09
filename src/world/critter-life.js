@@ -360,10 +360,6 @@ export function batDay(grid, rng, env, cs) {
   const caves = grid.caves ?? [];
   if (!caves.length) return null;
   const { season, sd } = env;
-  let bugs = 0;
-  for (const b of grid.bugs ?? []) if (b.k === 'cricket' || b.k === 'hopper' || b.k === 'fly' || b.k === 'butterfly') bugs++;
-  bugs += (grid.bugState?.flies ?? 0) * 0.5;
-  cs.batSupply = season === 3 ? 0 : Math.min(1.3, bugs / Math.max(30, grid.w * grid.h / 160));   // cuántas polillas y mosquitos hay de noche
   let news = null;
   const bats = (grid.critters ?? []).filter(b => b.k === 'bat' && !b.gone);
   for (const b of bats) if (b.young && season >= 2) { b.young = false; b.mom = null; }   // en otoño la cría ya vuela sola
