@@ -30,7 +30,7 @@ const anglerCount = (w, tick) => {
   return anglers;
 };
 const freeBoat = (w, vid) => { for (const b of w.query('Boat')) { const bt = w.get(b, 'Boat'); if (bt.crew == null && bt.kind !== 'cargo' && (bt.village ?? 0) === vid) return true; } return false; };
-const craftScore = r => !r ? 0 : r === 'spear' || r === 'wspear' ? 0.4 : 0.3;   // sin lanzas no se caza: tallarlas va primero
+const craftScore = r => !r ? 0 : /spear$/.test(r) ? 0.4 : /coat$/.test(r) ? 0.34 : 0.3;   // abrigos: antes de que llegue el frío   // sin lanzas no se caza: tallarlas va primero
 const need = v => (1 - v) ** 2;           // 0 si está lleno, 1 si está vacío
 
 // Evacuación por el volcán: nada de trabajar ni volver a casa; al refugio y quedarse ahí. Solo salen a buscar comida

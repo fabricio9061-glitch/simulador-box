@@ -8,6 +8,7 @@ import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, FROG2, OWL2, SHARK2, FISH2, SWNEST2 } from './critter-art.js';
 import { critterRig, putRig } from './critter-rig.js';
+import { swimChain, paintSwimmer } from './swimmers.js';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -160,7 +161,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       c.rx = null;
       const x = cam.x + (c.x + (c.ox ?? 0)) * t, y = cam.y + (c.y + (c.oy ?? 0) - c.z - (c.oz ?? 0)) * t;
       if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
-      if (c.k === 'owl') { ctx.globalAlpha = 0.8; put(ctx, sprite2('owl-blink', OWL2.blink, c.face ?? 1, inkOf(c)), x, y, S); ctx.globalAlpha = 1; continue; }   // dormido entre las hojas
+      if (c.k === 'owl') { ctx.globalAlpha = 0.8; putRig(ctx, critterRig(c, c.x, c.y, c.z, timeMs, RIG), x, y + 4 * S, S, c.face ?? 1); ctx.globalAlpha = 1; continue; }   // dormido entre las hojas, esponjado
       const hib = c.s === 'hib';
       ctx.globalAlpha = hib ? 0.22 : 0.38;                               // en el fondo del agua (o enterrada en el barro, más tapada)
       put(ctx, sprite2('frog', FROG2.sit, c.face ?? 1, inkOf(c)), x, y + S, S, hib ? 2 : 0);
@@ -211,7 +212,8 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       if (c.young && c.mom) { c.look = c.mom.look; putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face); continue; }   // la cría, prendida de la madre (mira lo que ella mira)
       const s2 = c.young ? S * 0.75 : S;
       if (c.z < 0.25) shadow(ctx, x, gy, 4 * s2, 1.2 * s2, 0.2); else shadow(ctx, x, gy, 3 * s2, s2, 0.08);
-      putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, s2, face, 0, tl);
+      const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG);
+      putRig(ctx, r, x, y, s2, face, 0, r.tilt ?? (c.z < 0.25 ? tl : 0));   // trepando: parado contra el tronco
     } else if (c.k === 'jaguar') {
       if (c.z < 0.25) shadow(ctx, x, gy, (c.young ? 7 : 12) * S, 1.8 * S, 0.22); else shadow(ctx, x, gy, 6 * S, S, 0.08);
       RIG.slope = Math.tan(tl); const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); RIG.slope = 0;   // el cuerpo pisa la cuesta (body.js)
@@ -388,7 +390,7 @@ function drawShark(ctx, c, x, y, S, timeMs) {
   ctx.globalAlpha = c === PICKED ? 0.95 : 0.7;                          // el cuerpo: la silueta oscura bajo el agua
   putRig(ctx, r, x + f * P / 4, y + 2.5 * P + bob, P / 2, f);
   ctx.globalAlpha = 1;
-  const fx = x - f * 1 * P;                                            // la aleta, arriba del agua
+  const fx = x + f * 2.5 * P;                                          // la aleta, arriba del agua (sobre el lomo, más cerca de la cabeza que de la cola)
   putRig(ctx, r.fin, fx, y + 0.5 * P + bob, P / 2, f);
   const ph = Math.floor(timeMs / 140 + c.ph * 5) % 3;                    // espuma en la base de la aleta y la estela
   ctx.fillStyle = 'rgba(240,248,255,0.85)';
@@ -424,17 +426,28 @@ function drawCaiman(ctx, c, grid, x, gy, y, S, timeMs, tl) {
   const up = c.s === 'lunge' || c.s === 'eat';                          // atacando o comiendo: sale entero del agua
   const show = c.s === 'stalk' ? 3 : up ? 12 : 5;                        // acechando: solo los ojos; flotando: cabeza, ojos y lomo
   putRig(ctx, r, x, yy + bob - (up ? 3 * s2 : 0), s2, face, r.img.height - show);
-  if (!up) {                                                            // la punta del hocico con la nariz, y el agua que se abre alrededor
+  if (!up) {                                                            // el agua que se abre alrededor (el hocico ya lo dibuja el cuerpo)
     const nx = Math.round(x + (r.nose - r.ax) * s2 * face), wy = Math.round(yy + bob);
-    ctx.fillStyle = '#4a5a26'; ctx.fillRect(nx - (face > 0 ? P : P), wy - P, 2 * P, P);  // la nariz, en la punta del hocico
-    ctx.fillStyle = '#141018'; ctx.fillRect(nx - (face > 0 ? 0 : P), wy - P, P, P);
     const moving = Math.hypot((c.x - (c._cx ?? c.x)), (c.y - (c._cy ?? c.y))) > 0.001;
-    ctx.fillStyle = 'rgba(230,245,255,0.55)';
-    const w = Math.round(18 * s2), ph = Math.floor(timeMs / 450 + (c.ph ?? 0) * 3) % 2;
-    ctx.fillRect(Math.round(x - w), wy, Math.round(2 * w), P);           // la línea del agua sobre el lomo
-    if (ph) { ctx.fillRect(nx + face * 2 * P - P, wy - P, P, P); ctx.fillRect(Math.round(x - w - P), wy - P, P, P); }
+    // el agua alrededor: anillos suaves que se abren despacio desde el cuerpo y se apagan (no una raya dura sobre el lomo)
+    const half = 13 * s2, cxm = x - face * 3 * s2;
+    for (let k = 0; k < 2; k++) {
+      const q = ((timeMs / 2600 + (c.ph ?? 0) + k * 0.5) % 1);
+      ctx.fillStyle = `rgba(225,240,250,${(0.32 * (1 - q)).toFixed(3)})`;
+      const rx = half * (0.85 + q * 0.5), ry = (2 + q * 3) * s2, N = Math.max(12, Math.round(rx / P * 1.6));
+      for (let j = 0; j < N; j++) {                                    // un anillo cortado (pedacitos de onda, como el agua de verdad)
+        if ((j + k * 2) % 4 === 3) continue;
+        const a = j / N * Math.PI * 2;
+        ctx.fillRect(snap(cxm + Math.cos(a) * rx), snap(wy + 0.5 * P + Math.sin(a) * ry), P, P);
+      }
+    }
+    ctx.fillStyle = 'rgba(225,240,250,0.3)';                             // donde asoma el hocico, el agua se abre un poquito
+    ctx.fillRect(nx - P, wy, 2 * P, P);
     c._cx = c.x; c._cy = c.y;
-    if (moving) for (let k = 1; k <= 3; k++) { ctx.fillRect(nx - face * (k * 3 + 2) * P, wy + k * P, 2 * P, P); ctx.fillRect(nx - face * (k * 3 + 2) * P, wy - k * P, 2 * P, P); }   // la estela en V
+    if (moving) for (let k = 1; k <= 3; k++) {                           // la estela en V, que se apaga hacia atrás
+      ctx.fillStyle = `rgba(225,240,250,${(0.38 - k * 0.09).toFixed(3)})`;
+      ctx.fillRect(nx - face * (k * 3 + 2) * P, wy + k * P, 2 * P, P); ctx.fillRect(nx - face * (k * 3 + 2) * P, wy - k * P, 2 * P, P);
+    }
   }
   if (c.s === 'lunge' || (c.s === 'eat' && Math.floor(timeMs / 300 + c.ph * 5) % 3 === 0)) {   // el agua que salpica
     ctx.fillStyle = 'rgba(240,248,255,0.85)';
@@ -561,10 +574,9 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
     if (c.k === 'tadpole') {
       const legs = (c.age ?? 0) >= TAD_LEGS, wag = Math.floor(timeMs / (c.s === 'flee' ? 50 : 120) + (c.ph ?? 0) * 3) % 2;
       if (picked) { px(-4, -1, 7, PICK); px(-4, 0, 7, PICK); px(-4, 1, 7, PICK); px(-3, 2, 5, PICK); }
-      px(0, 0, 2, '#2a2a1e'); px(0, 1, 2, '#2a2a1e');                       // la cabeza redonda
+      const tail = legs ? 3 : 4, pts = swimChain(c, c.rx, c.ry, tail + 1, P / t * 1.2, dt, c.s === 'flee', f);   // la colita sigue el camino de la cabeza, ondulando
+      paintSwimmer(ctx, pts, [2, 1, 1, 1, 1].slice(0, tail + 1), cam, t, P, '#2a2a1e', null, 0);
       px(1, 0, 1, '#5a5a3e');
-      const tail = legs ? 2 : 3;
-      for (let q = 1; q <= tail; q++) px(-q, q === tail && wag ? 1 : 0, 1, '#2a2a1e');
       if (legs) { px(-1, 2, 1, '#3a3a26'); px(1, 2, 1, '#3a3a26'); }
       continue;
     }
@@ -574,9 +586,17 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
     const [br, bg, bb, bk] = FISH_COL[sp] ?? FISH_COL[0];
     const body = `rgba(${br},${Math.min(1, a * 1.9)})`, back = `rgba(${bk},${Math.min(1, a * 1.9)})`;
     const fast = c.s === 'chase' || c.s === 'flee', wag = Math.sin(timeMs / (fast ? 60 : 150) + (c.ph ?? 0) * 30) > 0 ? 1 : 0, h = Math.floor(len / 2);
-    if (picked) { px(-h - 3, -2, len + 5, PICK); for (let r = -1; r <= tall; r++) px(-h - 3, r, len + 5, PICK); px(-h - 3, tall + 1, len + 5, PICK); }
+    if (picked && out) { px(-h - 3, -2, len + 5, PICK); for (let r = -1; r <= tall; r++) px(-h - 3, r, len + 5, PICK); px(-h - 3, tall + 1, len + 5, PICK); }
     if (out) { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(x0 - h * P, gy0 + (tall + 1) * P, len * P, P); }   // la sombra en el suelo (o en el agua)
     else px(-h, tall + 1, len, `rgba(6,20,34,${a * 0.8})`);                  // su sombra en el fondo
+    if (!out) {                                                              // bajo el agua: el cuerpo sigue el camino de la cabeza y colea (swimmers.js)
+      const n = Math.max(4, Math.round(len / 2)), seg = (len / (n - 1)) * P / t, pts = swimChain(c, c.rx + f * h * P / t, c.ry + P / t, n, seg, dt, fast, f);
+      const wd = Array.from({ length: n }, (_, i) => Math.max(1, Math.round((tall + 0.5) * Math.sin(Math.PI * (0.25 + 0.75 * (1 - i / (n - 1)))) )));
+      if (picked) paintSwimmer(ctx, pts, wd.map(w => w + 2), cam, t, P, PICK, null, 3);
+      paintSwimmer(ctx, pts, wd, cam, t, P, body, back, 2);
+      const [ex, ey] = pts[0]; ctx.fillStyle = `rgba(10,14,10,${Math.min(1, a * 2.4)})`; ctx.fillRect(snap(cam.x + ex * t), snap(cam.y + ey * t - P), P, P);   // el ojo
+      continue;
+    }
     px(-h + 1, 0, len - 2, back);                                            // el lomo oscuro
     for (let r = 1; r < tall; r++) px(-h, r, len, body);
     px(-h + 1, tall, len - 3, body);

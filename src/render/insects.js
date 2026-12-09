@@ -149,6 +149,19 @@ const onGround = b => (b.k === 'ant' && b.s !== 'wing') || b.k === 'hopper' || b
 const LARVA = [['#f2e8c8', '#1a1a1a', '#f2c230'], ['#8cc850', '#5a9a30', '#f2e070'], ['#7ab0a0', '#4a7a6a', '#e8f2ff'], ['#c8a060', '#8a6a3a', '#f2e8c8']];
 // pick: el insecto elegido por el jugador, que se dibuja con un borde amarillo alrededor (como todas las criaturas).
 const PICK = '#f2c94c', AROUND = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+const frac = v => v - Math.floor(v), clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+// Lo que el cuerpo necesita saber de cómo se movió de verdad: lo que caminó (las patas pisan según eso), cómo sube o baja
+// (para inclinar el cuerpo en el salto) y si las patas están estiradas (en el aire) o recogidas (con un resorte al caer).
+function gait(b, dt) {
+  const x = b.rx ?? b.x, y = b.ry ?? b.y, z = b.rz ?? b.z ?? 0;
+  if (b._px == null) { b._px = x; b._py = y; b._pz = z; b._d = 0; }
+  const d = Math.hypot(x - b._px, y - b._py);
+  if (d < 2) b._d += d;
+  b._vz = dt > 0 ? (z - b._pz) / (dt / 1000) * 0.1 : 0;
+  const air = z > 0.02;
+  b._ext = air ? 1 : Math.max(0, (b._ext ?? 0) - dt / 300);
+  b._px = x; b._py = y; b._pz = z;
+}
 export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pick = null) {
   const bugs = grid.bugs;
   if (!bugs?.length || cam.z < HD_Z * 0.8) { lastMs[layer] = timeMs; return; }
@@ -163,6 +176,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
       if (b.rx == null || Math.abs(b.rx - b.x) > 3 || Math.abs(b.ry - b.y) > 3) { b.rx = b.x; b.ry = b.y; b.rz = b.z; }
       else { b.rx += (b.x - b.rx) * k; b.ry += (b.y - b.ry) * k; b.rz += (b.z - b.rz) * k; }
     }
+    gait(b, dt);
     if (b === pick) {                                                     // elegido: primero la silueta en amarillo, corrida un píxel a cada lado
       over = PICK;
       for (const [dx, dy] of AROUND) { ox = dx * u; oy = dy * u; one(b); }
@@ -174,7 +188,14 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     if (b.k === 'ant' && b.s !== 'wing') {                                // hormiga: dos puntitos oscuros (sin sombra ni suavizado: van pegadas al suelo)
       const x = cam.x + b.x * t, y = cam.y + b.y * t, s = S * 0.9;
       if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) return;
-      R(x - s, y - s * 0.5, 2 * s, s, '#2a1610'); R(x + (b.dir > 0 ? s : -1.6 * s), y - s * 0.6, 0.8 * s, 0.8 * s, '#3a2418');
+      // seis patas de a tres (trípode): unas pisan y quedan quietas mientras las otras se adelantan, según lo que caminó
+      const f = b.dir > 0 ? 1 : -1, st = frac(b._d / 0.09), A = st < 0.5;
+      for (let i = -1; i <= 1; i++) for (const sd of [-1, 1]) {
+        const up = (i === 0 ? sd < 0 : sd > 0) === A, k = A ? st * 2 : st * 2 - 1;
+        const dx = up ? (k - 0.5) * 1.4 : (0.5 - k) * 1.4;              // la que pisa va quedando atrás; la que se levanta, adelante
+        R(x + (i * 0.9 + dx * 0.5) * s * f, y + (sd < 0 ? -1 : 0.4) * s * (up ? 0.7 : 1), 0.6 * s, 0.6 * s, '#3a2418');
+      }
+      R(x - s, y - s * 0.5, 2 * s, s, '#2a1610'); R(x + (f > 0 ? s : -1.6 * s), y - s * 0.6, 0.8 * s, 0.8 * s, '#3a2418');
       if (b.carry) R(x - 0.5 * s, y - 1.4 * s, s, s, CRUMB[b.a.target?.kind] ?? '#e0c890');
       return;
     }
@@ -183,7 +204,8 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     const flying = b.rz > 0.08, ph = timeMs / 1000 * 6 + (b.ph ?? 0);
     let wx = 0, wz = 0;
     if (flying && b.k !== 'hopper' && b.k !== 'cricket') { wx = Math.sin(ph * 1.3) * 0.08; wz = Math.cos(ph * 1.7) * 0.05; }   // vuelo zigzagueante
-    const x = sx + wx * t, y = gy - (b.rz + wz) * t;
+    const x = sx + wx * t;
+    let y = gy - (b.rz + wz) * t;
     if (flying && !over) { ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(Math.round(sx - u), Math.round(gy), 2 * u, u); }   // sombrita en el suelo
     const flap = Math.floor(timeMs / 45 + (b.ph ?? 0) * 5) % 2;
     if (b.k === 'bee') {
@@ -191,7 +213,14 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
       R(x - 1 * S, y - (flap ? 3 : 2) * S, 2 * S, 1 * S, 'rgba(232,244,255,0.9)');
     } else if (b.k === 'butterfly') {
       const B = BUTTERFLIES[b.c], sit = b.s === 'sit';
-      const open = sit ? (dark > 0.4 || (Math.floor(timeMs / 900 + (b.ph ?? 0)) % 3 === 0) ? 0 : 2) : [3, 2, 1, 2][Math.floor(timeMs / 70 + (b.ph ?? 0) * 3) % 4];
+      // las alas tienen bisagra: el ángulo va y viene de verdad (en vuelo, rápido; posada, las abre y cierra despacio al sol,
+      // cerradas de noche) y el cuerpo sube con cada aletazo hacia abajo
+      let want;
+      if (sit) want = dark > 0.4 ? 0 : (Math.sin(timeMs / 1400 + (b.ph ?? 0) * 3) > -0.2 ? 1 : 0.15);
+      else { b._fl = (b._fl ?? 0) + dt / 1000 * (b.s === 'flee' ? 11 : 7); want = 0.5 + 0.5 * Math.sin(b._fl * Math.PI * 2); }
+      b._wa = (b._wa ?? want) + (want - (b._wa ?? want)) * Math.min(1, dt / (sit ? 220 : 25));
+      const open = Math.round(b._wa * 3), lift = sit ? 0 : Math.max(0, -Math.cos(b._fl * Math.PI * 2)) * 0.8;
+      y -= lift * S;
       R(x - 0.5 * S, y - 3 * S, 1 * S, 4 * S, '#2a1c14');                 // cuerpo
       if (open === 0) { R(x - 0.5 * S, y - 5 * S, 2 * S, 3 * S, B.wing); R(x - 0.5 * S, y - 5 * S, 1 * S, 1 * S, B.edge); }   // alas cerradas, hacia arriba
       else {
@@ -206,8 +235,8 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
       if (flying) R(x - 0.5 * S, y - (flap ? 2 : 1.6) * S, 1.5 * S, 0.8 * S, 'rgba(200,216,232,0.8)');
     } else if (b.k === 'caterpillar') {                                   // oruga: segmentos que ondulan al arrastrarse
       const L = LARVA[(b.c ?? 0) % LARVA.length], f = b.face ?? 1, s = S * 0.75;
-      for (let q = 0; q < 5; q++) {
-        const up = Math.sin(timeMs / 160 + q * 1.2 + (b.ph ?? 0)) > 0.6 ? s * 0.6 : 0;
+      for (let q = 0; q < 5; q++) {                                       // la onda corre de la cola a la cabeza, según lo que avanzó
+        const up = Math.sin(b._d / 0.05 * Math.PI * 2 - (q - 2) * f * 1.3) > 0.55 ? s * 0.6 : 0;
         R(x + (q - 2) * s * f - s / 2, y - s - up, s, s, q % 2 ? L[1] : L[0]);
         if (q === 2) R(x - s / 2, y - s - up, s, s * 0.4, L[2]);
       }
@@ -217,13 +246,19 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
       R(x - 2 * s, y - 2 * s, 4 * s, 1 * s, '#3a2614'); R(x + (f > 0 ? 2 : -3) * s, y - 2.5 * s, 1 * s, 1.5 * s, '#24160c');
       R(x + (f > 0 ? 3 : -5) * s, y - 4 * s, 2 * s, 0.6 * s, '#5a4030');  // antena
       if (sing) R(x - (f > 0 ? 2 : 0) * s, y - (Math.floor(timeMs / 60) % 2 ? 3.2 : 2.8) * s, 2.5 * s, 1 * s, '#7a5a3a');
-      if (b.s === 'hop') R(x - (f > 0 ? 3 : -2) * s, y - 1 * s, 1 * s, 1 * s, '#24160c');
+      if ((b._ext ?? 0) > 0.5) R(x - (f > 0 ? 3 : -2) * s, y - 1 * s, 1 * s, 1 * s, '#24160c');
       else { R(x - (f > 0 ? 1.5 : 0.5) * s, y - 3 * s, 2 * s, 1 * s, '#24160c'); R(x - (f > 0 ? 2 : -1) * s, y - 1 * s, 1 * s, 1 * s, '#24160c'); }
     } else {                                                             // saltamontes de costado
-      const f = b.face ?? 1, small = b.young ? 0.7 : 1, s = S * small, col = b.young ? '#8cc850' : '#6aa83a';
-      R(x - 2 * s, y - 2 * s, 4 * s, 1 * s, col); R(x + (f > 0 ? 2 : -3) * s, y - 2.5 * s, 1 * s, 1.5 * s, '#4e8a2a');   // cuerpo y cabeza
-      if (b.s === 'hop') { R(x - (f > 0 ? 3 : -2) * s, y - 1 * s, 1 * s, 1 * s, '#4e8a2a'); }   // patas estiradas
-      else { R(x - (f > 0 ? 1.5 : 0.5) * s, y - 3 * s, 2 * s, 1 * s, '#4e8a2a'); R(x - (f > 0 ? 2 : -1) * s, y - 1 * s, 1 * s, 1 * s, '#4e8a2a'); }   // la pata grande doblada
+      const f = b.face ?? 1, small = b.young ? 0.7 : 1, s = S * small, col = b.young ? '#8cc850' : '#6aa83a', dk = '#4e8a2a';
+      // en el aire el cuerpo sigue la curva del salto (la cabeza arriba al subir, abajo al caer) y las patas van estiradas;
+      // al caer las recoge de a poco (resorte) hasta tenerlas dobladas, listas para el próximo salto
+      const tl = Math.round(clamp(-(b._vz ?? 0) * 6, -1, 1));
+      const ext = b._ext ?? 0;
+      for (let q = -2; q < 2; q++) R(x + q * s, y - (2 + (q + 0.5) * f * tl * 0.5) * s, s, s, col);   // el cuerpo, inclinado
+      R(x + (f > 0 ? 2 : -3) * s, y - (2.5 + 2 * f * tl * 0.5) * s, 1 * s, 1.5 * s, dk);              // la cabeza
+      if (ext > 0.5) { R(x - (f > 0 ? 3 : -2) * s, y - (1 - tl * 0.5) * s, 1 * s, 1 * s, dk); R(x - (f > 0 ? 4 : -3) * s, y - (0.5 - tl * 0.5) * s, 1 * s, 1 * s, dk); }   // patas estiradas atrás
+      else { R(x - (f > 0 ? 1.5 : 0.5) * s, y - (ext > 0.2 ? 2.5 : 3) * s, 2 * s, 1 * s, dk); R(x - (f > 0 ? 2 : -1) * s, y - 1 * s, 1 * s, 1 * s, dk); }   // la pata grande doblada
+      R(x + (f > 0 ? 1 : -2) * s, y - 1 * s, 1 * s, 1 * s, dk);           // la manito
     }
   }
 }

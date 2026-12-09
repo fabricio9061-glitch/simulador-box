@@ -9,16 +9,17 @@
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
 import { motion } from './rig-kit.js';
-import { monkeyDraw } from './rig-monkey.js';
-import { duckDraw, ducklingDraw, owlDraw, raptorDraw, swallowDraw, batDraw } from './rig-birds.js';
+import { monkeyBody } from './primate.js';
 import { anteaterDraw } from './rig-beasts.js';
-import { frogDraw, crabDraw, turtleDraw } from './rig-shore.js';
+import { turtleDraw } from './rig-shore.js';
+import { frogBody, turtleBody, crabBody } from './shore-bodies.js';
 import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js';
 import { jaguarBody, caimanBody, anteaterBody } from './bodies.js';
 import { heronDraw } from './rig-heron.js';
+import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js';
 
-const DRAW = { monkey: (c, s, t, o) => (c.young && c.mom ? babyDraw : monkeyDraw)(c, s, t, o), duck: (c, s, t) => (c.young ? ducklingDraw : duckDraw)(c, s, t), owl: owlDraw, eagle: raptorDraw, vulture: raptorDraw, heron: heronDraw,
-  swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? chickDraw : swallowDraw)(c, s, t, o), fish: fishDraw, shark: sharkDraw, bat: batDraw, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young || c.mom ? anteaterDraw : anteaterBody)(c, s, t, o), frog: frogDraw, crab: crabDraw, turtle: turtleDraw, caiman: caimanBody };
+const DRAW = { monkey: (c, s, t, o) => (c.young && c.mom ? babyDraw : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: raptorBody, vulture: raptorBody, heron: heronDraw,
+  swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? chickDraw : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young || c.mom ? anteaterDraw : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabBody, turtle: (c, s, t, o) => (c.young ? turtleDraw : turtleBody)(c, s, t, o), caiman: caimanBody };
 export const rigged = c => !!DRAW[c.k];
 
 // o: lo que la criatura no sabe de sí misma y el dibujo necesita (night: es de noche; wet: la tortuga está en el agua;

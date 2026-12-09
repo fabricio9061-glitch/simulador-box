@@ -87,7 +87,8 @@ export function stepBody(B, P, D, dt) {
   // ---- columna ----
   const breathe = walking ? 0 : Math.sin(B.br) * (D.mode === 'sleep' ? 0.45 : 0.3);
   const air2 = D.z ?? 0;
-  const hipX = P.hipX + B.flex, shX = P.shX - B.flex;
+  B.dh = (B.dh ?? 0) + ((pose.dx?.[0] ?? 0) - (B.dh ?? 0)) * ease; B.ds = (B.ds ?? 0) + ((pose.dx?.[1] ?? 0) - (B.ds ?? 0)) * ease;   // erguido: la cruz se corre sobre el anca
+  const hipX = P.hipX + B.flex + B.dh, shX = P.shX - B.flex + B.ds;
   const rk = B.rock ?? 0, hipY = g(hipX) * 0.7 - P.hipH * B.hgt + B.bob - air2 - rk, shY = g(shX) * 0.7 - P.shH * B.fh + B.bob * 0.8 - air2 + rk;
   const mid = (k, s) => [hipX + (shX - hipX) * k, hipY + (shY - hipY) * k + s];
   B.spine = [[hipX, hipY], mid(0.36, B.sag), mid(0.7, B.sag * 0.7), [shX, shY]];
@@ -103,7 +104,7 @@ export function stepBody(B, P, D, dt) {
   B.hv[0] += ((tx - B.head[0]) * stiff - B.hv[0] * damp) * dt; B.hv[1] += ((ty - B.head[1]) * stiff - B.hv[1] * damp) * dt;
   B.head[0] += B.hv[0] * dt; B.head[1] += B.hv[1] * dt;
   B.nb = nb;
-  B.ha = clamp((pose.snout ?? 0) + (look[2] ?? 0), -0.9, 1.6);           // hacia dónde apunta el hocico (0 adelante, + abajo)
+  B.ha = clamp((pose.snout ?? 0) + (look[2] ?? 0), -0.9, 3.2);           // hacia dónde apunta el hocico (0 adelante, + abajo)
   B.gape += ((D.gape ?? 0) - B.gape) * Math.min(1, dt * 14);
   // ---- cola (cadena con física) ----
   const root = [hipX + P.tail.root[0], hipY + P.tail.root[1]], n = P.tail.n, len = P.tail.len;
@@ -122,7 +123,7 @@ export function stepBody(B, P, D, dt) {
   for (let it = 0; it < 3; it++) for (let i = 1; i <= n; i++) {
     const a = T[i - 1], b = T[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, k = (d - len) / d;
     if (i === 1) { b.x -= dx * k; b.y -= dy * k; } else { a.x += dx * k * 0.5; a.y += dy * k * 0.5; b.x -= dx * k * 0.5; b.y -= dy * k * 0.5; }
-    if (!D.wet && pose.legs !== 'hang') { const gy = g(b.x) - 0.5; if (b.y > gy) b.y = gy; }   // la cola no atraviesa el suelo: se apoya
+    if (!D.wet && !D.perch && pose.legs !== 'hang') { const gy = g(b.x) - 0.5; if (b.y > gy) b.y = gy; }   // la cola no atraviesa el suelo: se apoya
   }
   if (B.swish) B.swish *= Math.max(0, 1 - dt * 4);
   // ---- dónde pisa cada pie (y la pata, con cinemática inversa) ----
@@ -133,6 +134,8 @@ export function stepBody(B, P, D, dt) {
     else if (pose.legs === 'hang') { fx = top[0] + (J.front ? 1 : -1); fy = top[1] + J.a + J.b + J.c - 0.5 + Math.sin(B.br * 0.7 + i) * 0.4; }   // colgando de la rama
     else if (pose.legs === 'paddle') { fy = top[1] + (J.a + J.b) * 0.9 + Math.cos(B.br * 2.2 + i * 1.7) * 1.2; }
     else if (pose.legs === 'leap') { fx = top[0] + (J.front ? 4 : -5); fy = top[1] + (J.a + J.b) * 0.7; }   // en el aire: las manos adelante, las patas atrás
+    const rc = D.reach?.[i];
+    if (rc) { fx = rc[0]; fy = rc[1]; }                                  // la mano va a algo (la boca, la cabeza, el suelo adelante)
     L.fx = fx; L.fy = fy; L.top = top;
   });
 }

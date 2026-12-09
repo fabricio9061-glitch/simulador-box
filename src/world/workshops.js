@@ -24,6 +24,11 @@ export const RECIPES = {
   oaxe: { at: 'storage', label: 'Tallando un hacha de obsidiana', cost: { obsidian: 1, wood: 1 }, out: { axe: 1 }, ticks: 140 },   // sin herrería: filo de vidrio volcánico
   opick: { at: 'storage', label: 'Tallando un pico de obsidiana', cost: { obsidian: 1, wood: 1 }, out: { pick: 1 }, ticks: 140 },
   spear: { at: 'storage', label: 'Tallando una lanza con punta de piedra', cost: { wood: 1, stone: 1 }, out: { spear: 1 }, ticks: 110 },   // para cazar
+  bspear: { at: 'storage', label: 'Tallando una lanza con punta de hueso', cost: { wood: 1, bones: 1 }, out: { spear: 1 }, ticks: 100 },
+  // Abrigos para el invierno: se cosen con aguja de hueso. El de plumón (cuero relleno de plumas) es el más caliente.
+  coat: { at: 'storage', label: 'Cosiendo un abrigo de cuero con aguja de hueso', cost: { hide: 2, bones: 1 }, out: { coat: 1 }, ticks: 160 },
+  dcoat: { at: 'storage', label: 'Cosiendo un abrigo de plumón (cuero y plumas)', cost: { hide: 1, feather: 4, bones: 1 }, out: { coat: 1 }, ticks: 180 },
+  wcoat: { at: 'storage', label: 'Tejiendo un abrigo de lana', cost: { wool: 3, bones: 1 }, out: { coat: 1 }, ticks: 180 },
   wspear: { at: 'storage', label: 'Haciendo una lanza de madera endurecida al fuego', cost: { wood: 2 }, out: { spear: 1 }, ticks: 90 },
   raft: { at: 'dock', label: 'Armando una balsa', cost: { wood: 6 }, boat: 'raft', ticks: 200 },
   boat: { at: 'dock', label: 'Construyendo un bote de pesca', cost: { wood: 12, wool: 2 }, boat: 'boat', ticks: 400 },
@@ -76,8 +81,20 @@ export function wantedRecipe(w, village, store, adults) {
     const j = w.get(e, 'Brain')?.job; if (j?.type === 'Craft' && (j.recipe === 'spear' || j.recipe === 'wspear')) spears++;
   }
   if (spears < Math.max(1, Math.ceil(adults / 4))) {
+    if (countOf(store, 'bones') >= 1 && countOf(store, 'wood') >= 2) return 'bspear';
     if (countOf(store, 'stone') >= 2 && countOf(store, 'wood') >= 2) return 'spear';
     if (countOf(store, 'wood') >= 6) return 'wspear';
+  }
+  let coats = countOf(store, 'coat');                                    // un abrigo por persona para el invierno
+  for (const e of w.query('Person', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (village.id ?? 0)) {
+    if (w.has(e, 'Coat')) coats++;
+    coats += countOf(w.get(e, 'Inventory'), 'coat');
+    const j = w.get(e, 'Brain')?.job; if (j?.type === 'Craft' && /coat$/.test(j.recipe ?? '')) coats++;
+  }
+  if (coats < adults + 2 && countOf(store, 'bones') >= 1) {
+    if (countOf(store, 'hide') >= 1 && countOf(store, 'feather') >= 4) return 'dcoat';
+    if (countOf(store, 'hide') >= 2) return 'coat';
+    if (countOf(store, 'wool') >= 5) return 'wcoat';                    // (la lana también hace falta para las velas)
   }
   if (has(w, village.smithy) && countOf(store, 'iron') >= 1 && countOf(store, 'wood') >= 2) {   // sin hierro no se forja (antes pedía piedra y el taller quedaba trabado)
     if (countOf(store, 'axe') < Math.ceil(adults / 3)) return 'axe';
