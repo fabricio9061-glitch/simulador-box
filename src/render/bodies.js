@@ -248,3 +248,56 @@ export function caimanBody(c, s, t, o) {
   // en el agua: la línea del agua pasa a la altura del lomo (afuera quedan los ojos, la nariz y los escudos)
   return wet ? { img, ax: ox, ay: oy - 4, water: true, nose: ox + Math.round(tip) } : { img, ax: ox, ay: oy };
 }
+
+// ---------------------------------------------------------------- oso hormiguero
+// Bajo y largo, con el hocico en tubo, la cola enorme y peluda que barre atrás, y la franja negra con borde blanco que le
+// cruza el hombro. Camina sobre los nudillos (las manos dobladas, para no gastar las garras), barriendo el suelo con el
+// hocico; en el hormiguero rasca con una mano una y otra vez y mete el hocico sacando la lengua; duerme tapado con la cola.
+const A_TAIL = { rest: [2.75, 2.85, 2.95, 3.05, 3.1, 3.15], run: [2.9, 2.95, 3.0, 3.05, 3.1, 3.1], curl: [2.3, 1.6, 0.8, 0.3, 0.0, -0.2] };
+const A_COL = { base: '#8a7a68', back: '#6e6252', belly: '#a89884', far: '#6e6252', near: '#d8cfbf', paw: '#3a3028', farPaw: '#2e2620', muzzle: '#5a5046', dark: '#2a2420', rim: '#3e352c', fur: '#4a4038' };
+function antHead(B, P, x, y, a) {
+  const c = P.col;
+  oval(x - 0.8, y - 1.8, 0.9, 0.9, c.back);                                // la orejita
+  oval(x, y, 2, 1.8, c.base);
+  const tip = snout(x + 1.2, y + 0.2, a, 6.5, 1.8, 1.1, c.muzzle);         // el hocico en tubo
+  px(Math.round(tip[0]), Math.round(tip[1]), c.dark);
+  if (B.tongue) line(tip[0], tip[1] + 0.5, tip[0] + Math.cos(a) * 2.5, tip[1] + 0.5 + Math.sin(a) * 2.5, '#d86a7a', 1);
+  if (B.shut) px(Math.round(x + 0.3), Math.round(y - 0.4), c.back); else px(Math.round(x + 0.3), Math.round(y - 0.4), '#1a1410');
+}
+const ANT = {
+  hipX: -7, shX: 6, hipH: 6.4, shH: 7, r: [3.4, 3.3, 3.5, 3.6], neck: [2, -1], neckR: 2.2, headR: 1.9,
+  legs: [{ x: -7, front: false, near: false, dx: 0.5, dy: 1.5, a: 2.4, b: 2.4, c: 1.6, w: 2, w2: 2 }, { x: -7.5, front: false, near: true, dx: -0.5, dy: 1.5, a: 2.4, b: 2.4, c: 1.6, w: 2, w2: 2 },
+    { x: 6.5, front: true, near: false, dx: 0.5, dy: 1.5, a: 2.5, b: 2.5, c: 1.4, w: 2, w2: 2, paw: 2 }, { x: 6, front: true, near: true, dx: -0.5, dy: 1.5, a: 2.5, b: 2.5, c: 1.4, w: 3, w2: 2, paw: 2 }],
+  gaits: { walk: { duty: 0.7, offs: [0, 0.5, 0.25, 0.75], stride: 3.6, lift: 1, bob: 0.3 }, run: { duty: 0.5, offs: [0, 0.5, 0.5, 0], stride: 6, lift: 1.5, bob: 0.6 } },
+  tail: { root: [-3, -2], n: 6, len: 1.9, w: [4, 5, 6, 6, 5, 3], rest: A_TAIL.rest, k: 5, grav: 25, col: () => A_COL.fur },
+  pose: {
+    stand: { h: 1, f: 1, head: [2, 1], snout: 0.35 },
+    walk: { h: 1, f: 0.96, head: [3, 2.5], snout: 0.55 },                  // barre el suelo con el hocico
+    run: { h: 0.95, f: 0.9, head: [3, 1], snout: 0.3, tail: A_TAIL.run, fast: true },
+    dig: { h: 1.05, f: 0.82, fx: [0, 1], head: [3, 8], snout: 1.0, ground: true },
+    sleep: { h: 0.3, f: 0.32, legs: 'fold', fx: [2, 3], head: [1, 3], snout: 0.9, sag: -1.2, tail: A_TAIL.curl, tailFront: true },
+  },
+  head: antHead,
+};
+function antStripe(B, P) {                                                // la franja negra (con borde blanco) del hombro
+  const [x0, y0] = B.spine[3], [x1, y1] = B.spine[2], r = P.r[3];
+  line(x0 - 0.5, y0 - r + 1, x1 - 2, y1 + 1, P.col.near, 2);
+  line(x0 - 1.5, y0 - r + 1.5, x1 - 3, y1 + 1.5, P.col.dark, 2);
+}
+export function anteaterBody(c, s, t, o) {
+  const P = ANT, B = s.body ??= newBody(P), moving = s.v > 0.03;
+  s.P ??= { ...P, col: A_COL };
+  let mode = c.s === 'sleep' ? 'sleep' : c.s === 'dig' ? 'dig' : moving ? (s.v > 1.2 ? 'run' : 'walk') : 'stand';
+  if ((s.mood === 'freeze' || s.att) && mode === 'stand') mode = 'stand';
+  const face = c.face ?? 1;
+  if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
+  B.tongue = mode === 'dig' && Math.sin(t * 14 + s.q * 5) > 0;
+  const tear = mode === 'dig' ? Math.max(0, Math.sin(t * 5 + s.q * 3)) * 0.6 : 0;
+  stepBody(B, s.P, { mode, step: s.step, v: s.v * 32, run: mode === 'run', slope: o?.slope ?? 0, look: [0, 0, 0], tear }, s.dt);
+  if (mode === 'dig') { const L = B.legs[3], u = (t * 3 + s.q) % 1; L.fx += 1 + (u < 0.5 ? u * 4 : (1 - u) * 4); L.fy -= u < 0.5 ? 2 * u * 2 : 2 * (1 - u) * 2; }   // rasca con la mano
+  B.shut = mode === 'sleep' || blink(s, t, 2, 7);
+  const W = 50, H = 22, ox = 25, oy = 21;
+  const key = bodyKey(B) + (B.shut ? 1 : 0) + (B.tongue ? 1 : 0) + mode;
+  const img = bake(s, key, W, H, () => paintBody(B, s.P, ox, oy, { over: () => antStripe(B, s.P) }), A_COL.rim);
+  return { img, ax: ox, ay: oy };
+}
