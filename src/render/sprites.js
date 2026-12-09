@@ -252,11 +252,15 @@ export const SPRITE_W = 16, SPRITE_H = 12;
 
 // Versión con contorno de 1 píxel (2 px más ancha y más alta), para que resalte sobre el pasto.
 const outlineCache = new WeakMap();
+// La tinta oscura de siempre (casi negra) ya no se usa: como los animales, el borde es un tono oscuro del color de cada
+// pedazo (la copa del árbol, verde oscuro; el tronco, marrón oscuro; la piedra, gris oscuro). El amarillo de elegido queda.
+const BLACK_INKS = new Set(['rgba(11,17,34,0.8)', '#20161a', '#3a2616', '#2b1d13']);
 export function outlined(src, color) {
   let byColor = outlineCache.get(src);
   if (!byColor) outlineCache.set(src, byColor = new Map());
   let c = byColor.get(color);
   if (c) return c;
+  if (BLACK_INKS.has(color)) { c = toneOutlined(src); byColor.set(color, c); return c; }
   const ink = document.createElement('canvas'); ink.width = src.width; ink.height = src.height;
   const ix = ink.getContext('2d');
   ix.drawImage(src, 0, 0); ix.globalCompositeOperation = 'source-in'; ix.fillStyle = color; ix.fillRect(0, 0, ink.width, ink.height);
@@ -495,5 +499,29 @@ export function structureFrame(kind, berries = 0) {
   STRUCT[kind].forEach((r, y) => { for (let x = 0; x < 16; x++) if (r[x] !== '.') { ctx.fillStyle = STRUCT_PAL[r[x]]; ctx.fillRect(x, y, 1, 1); } });
   if (kind === 'bush') { ctx.fillStyle = STRUCT_PAL.R; for (let i = 0; i < berries; i++) ctx.fillRect(BERRY_SPOTS[i][0], BERRY_SPOTS[i][1], 1, 1); }
   cache.set(key, c);
+  return c;
+}
+
+// Borde de 1 píxel con el tono oscuro del pedazo de al lado (sin negro): cada píxel transparente que toca uno pintado toma
+// su color, oscurecido. Así el contorno se lee sobre el pasto pero sigue el color de cada parte.
+export function toneOutlined(src, k = 0.27) {
+  const w = src.width, h = src.height, c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2;
+  const x = c.getContext('2d'); x.drawImage(src, 1, 1);
+  const img = x.getImageData(0, 0, w + 2, h + 2), d = img.data, W = w + 2, out = new Uint8ClampedArray(d);
+  for (let y = 0; y < h + 2; y++) for (let i = 0; i < W; i++) {
+    const o = (y * W + i) * 4;
+    if (d[o + 3] > 40) continue;
+    let best = -1, ba = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const X = i + dx, Y = y + dy;
+      if (X < 0 || Y < 0 || X >= W || Y >= h + 2) continue;
+      const q = (Y * W + X) * 4;
+      if (d[q + 3] > ba) { ba = d[q + 3]; best = q; }
+    }
+    if (best < 0 || ba < 120) continue;
+    const r = d[best], g = d[best + 1], bl = d[best + 2], m = (r + g + bl) / 3;      // más saturado al oscurecer: se separa del vecino
+    out[o] = Math.max(0, m + (r - m) * 1.35) * k; out[o + 1] = Math.max(0, m + (g - m) * 1.35) * k; out[o + 2] = Math.max(0, m + (bl - m) * 1.35) * k * 1.05; out[o + 3] = 240;
+  }
+  x.putImageData(new ImageData(out, W, h + 2), 0, 0);
   return c;
 }

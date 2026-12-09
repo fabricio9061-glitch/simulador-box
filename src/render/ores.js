@@ -13,10 +13,10 @@ const SHARD = [
   ['....oo..', '...oLro.', '..oLlrdo', '.olrrddo', 'oLlrrddo', 'olrdddo.', '.oooooo.'],
 ];
 const PAL = {
-  1: { o: '#2d2f36', L: '#c4c8cf', l: '#9ea3ad', r: '#80858f', d: '#5f636b', x: null },
-  2: { o: '#2d2a28', L: '#b8b0a6', l: '#8f8780', r: '#a0582e', d: '#5e4a40', x: '#c9733a' },
-  4: { o: '#120d18', L: '#b9b0f0', l: '#3b2f52', r: '#241a33', d: '#160f1f', x: '#7a6ac0' },   // obsidiana: vidrio negro con brillo violeta
-  3: { o: '#3a2e14', L: '#d8d2c0', l: '#a59c88', r: '#e3b33a', d: '#6e6248', x: '#ffe27a' },
+  1: { o: '#4b4e57', L: '#c4c8cf', l: '#9ea3ad', r: '#80858f', d: '#5f636b', x: null },
+  2: { o: '#4a3a32', L: '#b8b0a6', l: '#8f8780', r: '#a0582e', d: '#5e4a40', x: '#c9733a' },
+  4: { o: '#2a1e3c', L: '#b9b0f0', l: '#3b2f52', r: '#241a33', d: '#160f1f', x: '#7a6ac0' },   // obsidiana: vidrio negro con brillo violeta
+  3: { o: '#5c4b26', L: '#d8d2c0', l: '#a59c88', r: '#e3b33a', d: '#6e6248', x: '#ffe27a' },
 };
 const cache = new Map();
 function sprite(kind, v) {
