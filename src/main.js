@@ -189,7 +189,7 @@ function showPopulation() {
   const births = Object.values(stats.births).reduce((a, b) => a + b, 0), deaths = Object.values(stats.deaths).reduce((a, b) => a + b, 0);
   const humans = count('human');
   const now = popSample(clock.tick);                               // censo de arriba: aldeanos y un total por grupo (los mismos del menú Vida)
-  const sum = g => g.series.reduce((n, [k]) => n + (k === 'human' || k === 'seafish' || k === 'plankton' ? 0 : now[k] ?? 0), 0);
+  const sum = g => g.series.reduce((n, [k]) => n + (k === 'human' || k === 'seafish' || k === 'plankton' || k === 'krill' ? 0 : now[k] ?? 0), 0);   // (el krill va en toneladas: no se suma a los animales)
   if (!$('census').childElementCount) $('census').innerHTML = CENSUS.map(c => `<span class="count${c.id === 'human' ? ' c3' : ''}" title="${c.tip}"><img src="${c.icon()}" alt=""><span id="n_${c.id}">0</span><i class="lbl">${c.label}</i></span>`).join('') + '<span class="count total" title="Todos los animales e insectos"><span id="n_total">0</span><i class="lbl">animales</i></span>';
   let all = 0;
   for (const c of CENSUS) { const n = c.id === 'human' ? humans : sum(GROUPS.find(g => g.id === c.id)); if (c.id !== 'human') all += n; setCount('n_' + c.id, n); }

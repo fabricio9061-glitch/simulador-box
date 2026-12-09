@@ -22,7 +22,7 @@ export function drawMind(ctx, w, cam, e, alpha, tick) {
   const al = alarmFresh(b, tick);
   const focus = b.aware && tick < b.aware.until && w.has(b.aware.e, 'Position') ? [w.get(b.aware.e, 'Position'), '255,110,90', `Lo vigila${who(w.get(b.aware.e, 'Species')?.id)}`, 'watch']
     : al?.smell ? [al, SMELL_COL, `Huele${al.k === 'fuego' ? ' humo' : who(al.k)} en el viento`, 'nose'] : al ? [al, '255,200,110', `Oyó una alarma${al.by ? ` de ${nameOf(al.by)}` : ''}`, 'alarm'] : null;
-  EATER = w.get(e, 'Species').id;
+  EATER = w.get(e, 'Species').id; WORDS_NOW = senseWords(EATER);
   NOSE_NOW = [(NOSE[EATER] ?? 0) * (b.asleep ? 0.5 : 1), scentTrail(b, tick), b.job?.type === 'Track'];
   paint(ctx, cam, x, y, b.mem, tick, b.asleep ? 0 : sightOf(w, e), heading(w, e), fovOf(sp, b.job), hearRange(w, e), focus);
   NOSE_NOW = null;
@@ -35,12 +35,23 @@ export function drawCritterMind(ctx, cam, c, tick, night) {
   const last = (c.mem?.danger ?? []).reduce((a, m) => (!a || m.at > a.at ? m : a), null);   // lo último que lo asustó, si fue recién
   const focus = last && tick - last.at < 120 ? [{ x: last.x + 0.5, y: last.y + 0.5 }, '255,110,90', `Lo asustó${who(last.k)}`, 'danger'] : null;
   EATER = c.k === 'pfish' ? FISH_ID[c.sp] : c.k;                                                           // sin saber qué comió: se adivina por lo que come su especie
-  NOSE_NOW = [(NOSE[c.k] ?? 0) * (dozing(c) ? 0.5 : 1), scentTrail(c, tick), !!c.trk];
+  WORDS_NOW = senseWords(c.k);
+  const nose = c.k === 'whale' ? ((c.dp ?? 0) < 0.1 && c.s !== 'beached' ? 3 : 0) : NOSE[c.k] ?? 0;   // (la ballena huele solo arriba, cuando respira)
+  NOSE_NOW = [nose * (dozing(c) ? 0.5 : 1), scentTrail(c, tick), !!c.trk];
   paint(ctx, cam, x, y, c.mem, tick, dozing(c) ? 0 : sightC(c, night), headingC(c), sensesOf(c).fov, hearC(c), focus);
   NOSE_NOW = null;
   EATER = null;
 }
-let EATER = null, NOSE_NOW = null, WIND = null;
+let EATER = null, NOSE_NOW = null, WIND = null, WORDS_NOW = null;
+// No todos sienten igual. La ballena oye lejísimos (bajo el agua el sonido viaja muy bien) y huele poco: tiene olfato, pero
+// solo puede oler el aire cuando sube a respirar. Los peces sienten el agua que se mueve y la huelen; el krill siente el
+// agua. El murciélago se guía por su eco. La víbora huele con la lengua, siente el suelo temblar y oye poco (por la
+// mandíbula). De las aves de la isla, la que usa el olfato es el buitre (huele la carroña); las demás se guían por la vista y el oído.
+const HEAR_TXT = { whale: 'Oye hasta acá (bajo el agua el sonido llega lejos)', pfish: 'Siente y huele el agua hasta acá', shark: 'Siente y huele el agua hasta acá',
+  tadpole: 'Siente el agua moverse hasta acá', krill: 'Siente el agua moverse hasta acá', bat: 'Su eco le llega hasta acá', snake: 'Siente el suelo temblar hasta acá (oye poco)' };
+const NOSE_TXT = { snake: 'Huele con la lengua hasta acá', vulture: 'Huele la carroña hasta acá', whale: 'Huele el aire hasta acá (al respirar)' };
+const senseWords = k => [HEAR_TXT[k] ?? 'Oye hasta acá', NOSE_TXT[k] ?? 'Huele hasta acá'];
+const NOSE_MIN = 1.6;                                                    // menos que esto casi no huele: no se dibuja
 // El viento de ahora (lo pone main.js): para dibujar hasta dónde le llega el olor.
 export const setWind = wd => { WIND = wd; };
 
@@ -51,6 +62,8 @@ const BUG = new Set(['bee', 'butterfly', 'ant', 'fly', 'cricket', 'caterpillar',
 const BUGS = { has: k => BUG.has(k) || !!FOODWEB[k]?.bug };
 // (un pez: lo que pescó un pato, una garza, un yacaré...)
 function foodLook(k) {
+  if (EATER === 'whale') return ['fish', 'Comió krill acá'];               // (lo cuela: no lo caza)
+  if (EATER === 'krill') return ['leaf', 'Comió plancton acá'];
   if (k && PLANT[k]) return PLANT[k];
   if (k) return BUGS.has(k) ? ['bug', `Cazó${who(k)}`] : ['meat', `Cazó acá${who(k)}`];
   const eats = FOODWEB[EATER]?.eats ?? [];
@@ -98,14 +111,14 @@ function paint(ctx, cam, x, y, mem, tick, sight, ang, fov, hear, focus) {
     pins.push({ x: cx + Math.cos(a) * r * 0.82, y: cy + Math.sin(a) * r * 0.82, icon: 'see', text: 'Ve hasta acá', col: '255,250,215', a: 0.9, flat: true });
   }
   // olfato: hasta dónde le llega el olor (lejos hacia donde viene el viento, cerca en contra) y el rastro que sigue
-  if (NOSE_NOW?.[0] > 0 && WIND) {
+  if (NOSE_NOW?.[0] >= NOSE_MIN && WIND) {
     const R = NOSE_NOW[0], N = 40;
     ctx.setLineDash([u * 0.6, u * 1.6]); ctx.strokeStyle = `rgba(${SMELL_COL},0.55)`; ctx.fillStyle = `rgba(${SMELL_COL},0.06)`;
     ctx.beginPath();
     let far = 0, fa = 0;
     for (let k = 0; k <= N; k++) { const a = k / N * Math.PI * 2, r = reachAt(R, WIND, a) * S; if (r > far) { far = r; fa = a; } k ? ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
     ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
-    pins.push({ x: cx + Math.cos(fa) * far * 0.85, y: cy + Math.sin(fa) * far * 0.85, icon: 'nose', text: 'Huele hasta acá', col: SMELL_COL, a: 0.9, flat: true });
+    pins.push({ x: cx + Math.cos(fa) * far * 0.85, y: cy + Math.sin(fa) * far * 0.85, icon: 'nose', text: WORDS_NOW?.[1] ?? 'Huele hasta acá', col: SMELL_COL, a: 0.9, flat: true });
     const tr = NOSE_NOW[1];
     if (tr) {
       const tx = cam.x + tr.x * S, ty = cam.y + tr.y * S;
@@ -117,7 +130,7 @@ function paint(ctx, cam, x, y, mem, tick, sight, ang, fov, hear, focus) {
   ctx.setLineDash([u, u * 2]); ctx.strokeStyle = 'rgba(200,225,255,0.45)';
   ctx.beginPath(); ctx.arc(cx, cy, hear * S, 0, Math.PI * 2); ctx.stroke();
   ctx.setLineDash([]);
-  pins.push({ x: cx, y: cy - hear * S, icon: 'hear', text: 'Oye hasta acá', col: '200,225,255', a: 0.9, flat: true });
+  pins.push({ x: cx, y: cy - hear * S, icon: 'hear', text: WORDS_NOW?.[0] ?? 'Oye hasta acá', col: '200,225,255', a: 0.9, flat: true });
   // lo que lo tiene en vilo
   if (focus) {
     const fx = cam.x + focus[0].x * S, fy = cam.y + focus[0].y * S;

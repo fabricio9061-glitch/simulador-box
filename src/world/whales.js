@@ -24,7 +24,7 @@ import { die, attacked } from './critter-mind.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { ate } from '../ai/diet.js';
 import { remember } from '../ai/mind.js';
-import { seaOf, farAt, planktonAt, eatPlankton, richerNear, planktonTick } from './plankton.js';
+import { seaOf, farAt, planktonAt, eatPlankton, richerNear, planktonTick, CELL } from './plankton.js';
 import { parSnap } from './pond-life.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
@@ -33,9 +33,11 @@ const W_V = 0.02, W_FEED = 0.011, K_V = 0.012;                          // veloc
 // No se puede seguir uno por uno a los millones de krill que come una ballena; la nube sí: se dibuja con su tamaño (más
 // kilos, más grande y más tupida), come plancton y engorda, suelta nubes de larvas y se achica cuando la comen.
 const KRILL_BITE = 0.0012, KRILL_MAX = 500;                              // plancton que cuela por bocado una nube de 100 kg; (tope de nubes)
+const DEEP = 6;                                                          // el krill vive mar adentro: a esta distancia de la costa (o más)
 const KG_PLANK = 110;                                                    // kilos de krill que hace cada «uno» de plancton que comen
 const KG_NEW = [120, 320], KG_LAY = 40, KG_SPLIT = 600, KG_TOP = 2500;   // kilos de una nube nueva; para soltar larvas; tan grande que se parte; (tope)
-const PER_KG = 1 / 1000, FAT_KG = 1 / 6000, GULP = 6;                   // la panza llena de una ballena: una tonelada; lo de más, grasa; kilos por bocanada
+const PER_KG = 1 / 1000, FAT_KG = 1 / 6000, GULP = 6;
+const roomKg = o => Math.max(0, 0.97 - (o.vf ?? 1)) / PER_KG + Math.max(0, 1 - (o.fat ?? 0)) / FAT_KG;   // lo que le entra: lo que le falta a la panza y a la grasa                   // la panza llena de una ballena: una tonelada; lo de más, grasa; kilos por bocanada
 const tileI = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return grid.inside(tx, ty) ? ty * grid.w + tx : -1; };
 export function seaWetAt(grid, x, y) { const s = seaOf(grid), i = tileI(grid, x, y); return !!s && i >= 0 && grid.lakeId[i] === s.L.id && !!grid.lakeWet[i]; }
 const r2 = v => Math.round(v * 100) / 100, r1 = v => Math.round(v * 10) / 10;
@@ -76,7 +78,7 @@ function openSpot(grid, rng, minFar = 7, near = null, r = 12) {
 // El borde del mapa por donde llega (o se va) algo de mar afuera: la casilla de mar del borde más cercana.
 function edgeOf(grid, x, y) {
   let best = null, bd = 1e9;
-  const W = grid.w, H = grid.h, test = (tx, ty) => { if (seaWetAt(grid, tx + 0.5, ty + 0.5)) { const d = Math.hypot(tx - x, ty - y); if (d < bd) { bd = d; best = [tx + 0.5, ty + 0.5]; } } };
+  const W = grid.w, H = grid.h, test = (tx, ty) => { if (seaWetAt(grid, tx + 0.5, ty + 0.5)) { const d = Math.hypot(tx - x, ty - y) + (farAt(grid, tx + 0.5, ty + 0.5) < DEEP ? 400 : 0); if (d < bd) { bd = d; best = [tx + 0.5, ty + 0.5]; } } };   // (mejor por agua honda)
   for (let t = 0; t < W; t += 2) { test(t, 0); test(t, H - 1); }
   for (let t = 0; t < H; t += 2) { test(0, t); test(W - 1, t); }
   return best;
@@ -105,11 +107,13 @@ function krillStep(grid, rng, c, tick, env, bySw) {
   c.d += (wantD - c.d) * 0.004;
   if (c.s === 'flee') { if (--c.t <= 0) c.s = 'swim'; else { c.x += c.fx * 0.05; c.y += c.fy * 0.05; if (!seaWetAt(grid, c.x, c.y)) { c.x -= c.fx * 0.05; c.y -= c.fy * 0.05; } return; } }
   if ((tick + (c.e ?? 0)) % 90 === 0) { const a = rng() * 6.28, r = Math.sqrt(rng()) * (1 + Math.min(2.4, Math.sqrt((S.kg ?? 1000) / 900))); c.ox = Math.cos(a) * r; c.oy = Math.sin(a) * r * 0.6; }   // se acomoda en otro lugar del enjambre
-  const tx = S.x + c.ox, ty = S.y + c.oy, dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
+  let tx = S.x + c.ox, ty = S.y + c.oy;
+  if (farAt(grid, tx, ty) < 3) { tx = S.x + c.ox * 0.3; ty = S.y + c.oy * 0.3; }   // su lugar quedaba muy cerca de la costa: se arrima al centro
+  const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
   const v = K_V * (c.young ? 0.6 : 1) * (d > 3 ? 1.8 : 1);
   if (d > v) {
     const nx = c.x + dx / d * v + Math.sin(tick * 0.05 + c.ph * 7) * 0.004, ny = c.y + dy / d * v;
-    if (seaWetAt(grid, nx, ny)) { c.x = nx; c.y = ny; }
+    if (seaWetAt(grid, nx, ny) && (farAt(grid, nx, ny) >= 3 || farAt(grid, nx, ny) >= farAt(grid, c.x, c.y))) { c.x = nx; c.y = ny; }
     c.hx = dx / d; c.hy = dy / d; if (Math.abs(dx) > d * 0.3) c.face = dx > 0 ? 1 : -1;
   }
   if ((tick + (c.e ?? 0)) % 30 === 0) {                                  // cuela plancton (si hay): lo que come se gasta del mar y la hace crecer
@@ -133,13 +137,13 @@ function swarmTick(grid, rng, list, tick, env) {
     const cx = s.sx / s.n, cy = s.sy / s.n;
     if (Math.hypot(cx - s.x, cy - s.y) > 4) { s.x = cx; s.y = cy; }   // el centro es donde están (no un punto mágico)
     if (--s.t <= 0) {                                                    // ¿quedarse o correrse? según el plancton de acá y el de al lado
-      const here = planktonAt(grid, s.x, s.y), r = richerNear(grid, s.x, s.y, 2);
-      if (r && r[2] > here + 0.05) { s.tx = r[0] + (rng() - 0.5) * 2; s.ty = r[1] + (rng() - 0.5) * 2; }
-      else { const p = openSpot(grid, rng, 4, [s.x, s.y], 3); if (p) { s.tx = p[0]; s.ty = p[1]; } }
+      const here = planktonAt(grid, s.x, s.y), r = richerNear(grid, s.x, s.y, 2), shallow = farAt(grid, s.x, s.y) < DEEP;
+      if (!shallow && r && r[2] > here + 0.05 && farAt(grid, r[0], r[1]) >= DEEP) { s.tx = r[0] + (rng() - 0.5) * 2; s.ty = r[1] + (rng() - 0.5) * 2; }
+      else { const p = openSpot(grid, rng, DEEP + 2, [s.x, s.y], shallow ? 10 : 3); if (p) { s.tx = p[0]; s.ty = p[1]; } }   // (cerca de la costa: se va mar adentro)
       s.t = 150 + Math.floor(rng() * 200);
     }
     const dx = s.tx - s.x, dy = s.ty - s.y, d = Math.hypot(dx, dy), v = 0.008;
-    if (d > v) { const nx = s.x + dx / d * v, ny = s.y + dy / d * v; if (seaWetAt(grid, nx, ny) && farAt(grid, nx, ny) >= 4) { s.x = nx; s.y = ny; } else s.t = 0; }
+    if (d > v) { const nx = s.x + dx / d * v, ny = s.y + dy / d * v, f = farAt(grid, nx, ny); if (seaWetAt(grid, nx, ny) && (f >= DEEP || f > farAt(grid, s.x, s.y))) { s.x = nx; s.y = ny; } else s.t = 0; }
   }
   if (tick % 200 === 0) {                                                // muy grande: se parte; dos que se cruzan: se juntan
     for (const s of [...K.sw]) if (s.n > 40) {
@@ -186,14 +190,75 @@ const head = o => [o.x + (o.hx ?? o.face ?? 1) * 1.7 * (o.sz ?? 1), o.y + (o.hy 
 const fits = (grid, x, y, young) => seaWetAt(grid, x, y) && farAt(grid, x, y) >= (young ? 2 : 3);
 function swimTo(grid, o, tx, ty, v) {
   const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
+  o.blocked = false;
   if (d <= v) return true;
   const ux = dx / d, uy = dy / d;
   o.hx += (ux - o.hx) * 0.05; o.hy += (uy - o.hy) * 0.05;                // gira de a poco: es enorme
   const m = Math.hypot(o.hx, o.hy) || 1; o.hx /= m; o.hy /= m;
-  const nx = o.x + o.hx * v, ny = o.y + o.hy * v;
-  if (!fits(grid, nx, ny, o.young)) { o.hx = -o.hx * 0.3 + ux * 0.7; o.hy = -o.hy * 0.3 + uy * 0.7; return true; }   // la costa: se da vuelta
-  o.x = nx; o.y = ny; if (Math.abs(o.hx) > 0.2) o.face = o.hx > 0 ? 1 : -1;
-  return false;
+  const here = farAt(grid, o.x, o.y);
+  for (const da of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) {                   // la costa adelante: se desliza a lo largo (prueba de costado)
+    const cs = Math.cos(da), sn = Math.sin(da), hx = o.hx * cs - o.hy * sn, hy = o.hx * sn + o.hy * cs, nx = o.x + hx * v, ny = o.y + hy * v;
+    if (!fits(grid, nx, ny, o.young) && !(seaWetAt(grid, nx, ny) && farAt(grid, nx, ny) > here)) continue;   // (en lo bajito, hacia lo hondo siempre puede)
+    if (da) { o.hx += (hx - o.hx) * 0.3; o.hy += (hy - o.hy) * 0.3; const m2 = Math.hypot(o.hx, o.hy) || 1; o.hx /= m2; o.hy /= m2; }
+    o.x = nx; o.y = ny; if (Math.abs(o.hx) > 0.2) o.face = o.hx > 0 ? 1 : -1;
+    return false;
+  }
+  o.hx = -o.hx * 0.3 + ux * 0.7; o.hy = -o.hy * 0.3 + uy * 0.7; o.blocked = true;   // no hay por dónde: se da vuelta
+  return true;
+}
+// El camino por el agua: si en línea recta hay tierra en el medio (una punta, una isla, la boca de una bahía), nada
+// hacia la celda vecina que queda más cerca del destino por mar (un mapa de distancias por celdas de 4x4 casillas).
+const fields = new Map();
+function distField(grid, tx, ty, tick) {
+  const s = seaOf(grid); if (!s) return null;
+  const cw = s.cw, ch = s.ch, cx = Math.floor(tx / CELL), cy = Math.floor(ty / CELL);
+  if (cx < 0 || cy < 0 || cx >= cw || cy >= ch) return null;
+  const key = cy * cw + cx, old = fields.get(key);
+  if (old && old.s === s && tick - old.at < 1200 && tick >= old.at) return old;
+  const ok = new Uint8Array(cw * ch);
+  for (let k = 0; k < ok.length; k++) if (s.cells[k]) { const x = (k % cw) * CELL + 2, y = ((k / cw) | 0) * CELL + 2; ok[k] = seaWetAt(grid, x, y) && farAt(grid, x, y) >= 3 ? 1 : 0; }
+  const dist = new Int16Array(cw * ch).fill(-1), q = [key]; dist[key] = 0;
+  for (let h = 0; h < q.length; h++) {
+    const k = q[h], x = k % cw, y = (k / cw) | 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx, ny = y + dy; if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= cw || ny >= ch) continue;
+      const j = ny * cw + nx; if (dist[j] >= 0 || !ok[j]) continue;
+      dist[j] = dist[k] + 1; q.push(j);
+    }
+  }
+  const f = { s, at: tick, dist, cw, ch }; fields.set(key, f);
+  if (fields.size > 64) fields.delete(fields.keys().next().value);
+  return f;
+}
+function clearLine(grid, x0, y0, x1, y1, young) {
+  const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 1.5);
+  for (let k = 1; k < n; k++) if (!fits(grid, x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, young)) return false;
+  return true;
+}
+function steer(grid, o, tx, ty, tick) {
+  if (tick - (o.wpAt ?? -1e9) < 30 && o.wpT === Math.round(tx) * 10007 + Math.round(ty)) return [o.wpx, o.wpy];
+  o.wpAt = tick; o.wpT = Math.round(tx) * 10007 + Math.round(ty);
+  let p = [tx, ty];
+  if (!clearLine(grid, o.x, o.y, tx, ty, o.young)) {
+    const f = distField(grid, tx, ty, tick);
+    if (f) {
+      const cx = Math.floor(o.x / CELL), cy = Math.floor(o.y / CELL);
+      let bd = 1e9;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= f.cw || ny >= f.ch) continue;
+        const v = f.dist[ny * f.cw + nx]; if (v >= 0 && v < bd) { bd = v; p = [(nx + 0.5) * CELL, (ny + 0.5) * CELL]; }
+      }
+    }
+  }
+  o.wpx = p[0]; o.wpy = p[1];
+  return p;
+}
+// Nada hacia (tx, ty) por el agua; true cuando llegó (o la costa no la deja seguir).
+function swimVia(grid, o, tx, ty, v, tick) {
+  const [wx, wy] = steer(grid, o, tx, ty, tick);
+  const r = swimTo(grid, o, wx, wy, v);
+  if (r && !o.blocked && (wx !== tx || wy !== ty) && Math.hypot(tx - o.x, ty - o.y) > 2) { o.wpAt = -1e9; return false; }   // llegó a una parte del camino: sigue
+  return r;
 }
 // El enjambre que siente (las ballenas oyen y huelen las manchas de krill desde lejos), el que más rinde: muchos kilos y cerca.
 function swarmFor(grid, env, o, tick, r = 90) {
@@ -224,7 +289,7 @@ export function whaleStep(grid, rng, o, tick, env) {
   if (o.s === 'south') return;
   if (mom) return calfStep(grid, rng, o, mom, tick, env);
   if (o.s === 'leave') {                                                 // se va a pasar el invierno lejos: al borde del mapa y afuera
-    if (swimTo(grid, o, o.tx, o.ty, W_V * 1.4) || Math.hypot(o.tx - o.x, o.ty - o.y) < 1.5) { o.away = true; o.s = 'south'; o.x = -60; o.y = -60; o.prey = null; env.news?.('Una ballena se fue a pasar el invierno a aguas lejanas'); }
+    if (swimVia(grid, o, o.tx, o.ty, W_V * 1.4, tick) || Math.hypot(o.tx - o.x, o.ty - o.y) < 1.5) { o.away = true; o.s = 'south'; o.x = -60; o.y = -60; o.prey = null; env.news?.('Una ballena se fue a pasar el invierno a aguas lejanas'); }
     o.dp += (0.15 - o.dp) * 0.02;
     return;
   }
@@ -241,7 +306,7 @@ export function whaleStep(grid, rng, o, tick, env) {
   }
   // nadando hacia algún lado (a la profundidad que eligió)
   o.dp += ((o.wantDp ?? 0.35) - o.dp) * 0.01;
-  const arrived = swimTo(grid, o, o.tx, o.ty, W_V * (o.want === 'Migrate' || o.want === 'Calve' ? 1.3 : 1));
+  const arrived = swimVia(grid, o, o.tx, o.ty, W_V * (o.want === 'Migrate' || o.want === 'Calve' ? 1.3 : 1), tick);
   if (o.court && !o.court.gone && o.want === 'Court') { o.tx = o.court.x - (o.court.hx ?? 1) * 1.5; o.ty = o.court.y - (o.court.hy ?? 0) * 1.5; courtship(grid, rng, o, o.court, tick, env); }
   if (!arrived && --o.t > 0 && o.air > 0.22) return;
   think(grid, rng, o, tick, env);
@@ -268,7 +333,7 @@ function think(grid, rng, o, tick, env) {
   const can = ['Eat', 'Rest', 'Explore', 'Social', 'Play', ...WANT_EXTRA];
   const want = decide(o, tick, rng, {
     can, food: sw ? Math.min(1, sw.kg / 1500) : 0, night: false, alone: near > 12 ? Math.min(1, near / 40) : 0, extra,
-    scale: { Eat: (season === 2 ? 1.25 : 1) * ((o.fat ?? 0.5) < 0.4 ? 1.3 : 1) * (season !== 3 && (o.fat ?? 0.5) < 0.75 ? 1.25 : 1) * (sw ? 1 : 0.6), Rest: o.preg || mother ? 1.2 : 1 },
+    scale: { Eat: (roomKg(o) < 40 ? 0 : 1) * (season === 2 ? 1.25 : 1) * ((o.fat ?? 0.5) < 0.4 ? 1.3 : 1) * (season !== 3 && (o.fat ?? 0.5) < 0.75 ? 1.25 : 1) * (sw ? 1 : 0.6), Rest: o.preg || mother ? 1.2 : 1 },
   });
   o.court = null; o.wantDp = 0.35; o.t = 160 + Math.floor(rng() * 160);
   if (want === 'Breathe') { o.wantDp = 0; o.s = 'blow'; o.n = 3 + Math.floor(rng() * 4); o.t = 30; return; }
@@ -331,11 +396,11 @@ function calmBay(grid, rng, o) {
 function feed(grid, rng, o, tick, env) {
   const S = (env.cs.krill?.sw ?? []).find(s => s.id === o.sw);
   o.dp += ((o.wantDp ?? 0.3) - o.dp) * 0.02;
-  if (!S || !S.n || --o.t <= 0 || o.air < 0.22 || ((o.vf ?? 1) > 0.97 && (o.fat ?? 0) > 0.95)) { o.s = 'swim'; o.t = 0; o.mouth = 0; return; }
+  if (!S || !S.n || --o.t <= 0 || o.air < 0.22 || roomKg(o) < 8) { o.s = 'swim'; o.t = 0; o.mouth = 0; return; }
   if (o.ptx == null || Math.hypot(S.x - o.ptx, S.y - o.pty) > 6) passThrough(grid, o, S, rng, false);   // atraviesa el enjambre de punta a punta
   const far = Math.hypot(S.x - o.x, S.y - o.y) > 5;
-  if (swimTo(grid, o, o.ptx, o.pty, far ? W_V * 1.6 : W_FEED)) {
-    if (Math.hypot(o.ptx - o.x, o.pty - o.y) > 0.5) {                     // la costa en el medio: prueba por otro lado y, si no hay forma, busca otro
+  if (far ? swimVia(grid, o, o.ptx, o.pty, W_V * 1.6, tick) : swimTo(grid, o, o.ptx, o.pty, W_FEED)) {
+    if (o.blocked) {                                                      // la costa en el medio: prueba por otro lado y, si no hay forma, busca otro
       if (++o.stuck > 40) { o.badSw = S.id; o.badUntil = tick + 2400; o.stuck = 0; o.s = 'swim'; o.t = 0; o.mouth = 0; return; }
       passThrough(grid, o, S, rng, true);
     } else { o.stuck = 0; o.ptx = null; }                                // del otro lado: da la vuelta y vuelve a pasar
@@ -346,12 +411,13 @@ function feed(grid, rng, o, tick, env) {
   if (far) { o.mouth = 0; return; }
   const [hx, hy] = head(o);
   let got = 0;
+  const can = Math.min(GULP, roomKg(o));                                  // llena: ya no traga más de lo que le entra
   for (const k of krillNear(grid, hx, hy, 2.3)) {
     if (Math.hypot(k.x - hx, k.y - hy) > 1.2 + Math.min(1.1, 0.16 + 0.09 * Math.sqrt(kgOf(k) / 100))) continue;   // la boca abierta alcanza la nube (y la nube grande es ancha)
     if (Math.abs((k.d ?? 0.5) - o.dp) > 0.45) continue;                   // a otra altura: le pasa por arriba o por abajo
     if (rng() < 0.12 + (k.young ? 0.1 : 0)) { scatter(k, { x: hx, y: hy }, rng); continue; }   // ¡la nube se abrió de un salto!
-    got += biteOf(k, Math.min(GULP - got, kgOf(k) * (0.3 + rng() * 0.4) + 0.5), 'ballena');
-    if (got >= GULP - 0.01) break;
+    got += biteOf(k, Math.min(can - got, kgOf(k) * (0.3 + rng() * 0.4) + 0.5), 'ballena');
+    if (got >= can - 0.01) break;
   }
   o.mouth = got ? 1 : Math.max(0, (o.mouth ?? 0) - 0.25);
   if (got) {
@@ -554,7 +620,7 @@ export function seaLifeDay(grid, rng, list, tick, env) {
 // El mundo arranca con dos parejas de ballenas y unos enjambres de krill en el mar abierto (también en partidas viejas).
 export function initSeaLife(grid, rng, list, tick, cs) {
   if (!seaOf(grid)) return;
-  for (let k = 0; k < 10; k++) { const p = openSpot(grid, rng, 9); if (p) seedSwarm(grid, rng, list, cs, p[0], p[1], 10 + Math.floor(rng() * 5), tick); }
+  for (let k = 0; k < 10; k++) { const p = openSpot(grid, rng, DEEP + 3); if (p) seedSwarm(grid, rng, list, cs, p[0], p[1], 10 + Math.floor(rng() * 5), tick); }
   for (let k = 0; k < 4; k++) {
     const p = openSpot(grid, rng, 10); if (!p) continue;
     const w = newWhale(k % 2 ? 'F' : 'M', p[0], p[1], rng, { born: tick - Math.floor((5 + rng() * 25) * YEAR), fat: 0.5 + rng() * 0.3, dp: rng() * 0.4 });
