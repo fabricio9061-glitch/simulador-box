@@ -411,6 +411,13 @@ export function thoughtC(c, tick, top) {
   if (c.tired) return `Estoy ${g(fem, 'rendido', 'rendida')}: me poso en el suelo hasta recuperarme.`;
   const recent = (c.mem?.danger ?? []).find(m => tick - m.at < 120);
   if (recent && (top === 'Hide' || c.pose?.k === 'freeze' || c.look?.until > tick)) return `¡Algo me asustó${recent.k ? `: ${aName(recent.k)}` : ''}! Me pongo a salvo.`;
+  if (c.k === 'butterfly' && top !== 'Hide') {                          // la mariposa: lo que de verdad está haciendo
+    if (c.s === 'sit' && c.idle) return 'No es hora de volar: espero con las alas cerradas.';
+    if (top !== 'Sleep' && top !== 'Rest') {
+      if (c.f >= 0) return c.s === 'sit' ? 'Esta flor tiene néctar: tomo un poco.' : 'Vi una flor: voy a tomar su néctar.';
+      if (c.srch) return c.s === 'sit' ? 'Por acá no hay flores: descanso al sol y después sigo buscando.' : 'Por acá no hay flores: busco más lejos.';
+    }
+  }
   if (top === 'Drink' && c.dk) { const dn = dangerNear(c, c.dk.x ?? c.x, c.dk.y ?? c.y, tick, 6); if (dn) return `Tengo sed, pero vi ${dn.k ? aName(dn.k) : 'peligro'} en esa orilla: voy con cuidado.`; }
   if ((top === 'Eat' || top === 'Forage' || top === 'Graze') && bestMemory(c, 'food', c.x, c.y, 12, tick)) return `${CW[top]} donde comí la otra vez.`;
   const s = CW[top];

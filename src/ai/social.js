@@ -113,7 +113,8 @@ export function humanTasteText(b) {
 // ---- qué está comiendo ahora cada uno ----
 const firstFood = id => { const d = FOODWEB[id]?.eats ?? []; return d.find(b => !FOODWEB[b] && b !== 'carroña' && b !== 'sangre') ?? d[0]; };
 const FLY = { carcass: 'carroña', herd: 'sangre', shore: 'pasto', flower: 'nectar' };
-function critterMeal(c) {
+function critterMeal(c, grid) {
+  if (c.k === 'butterfly' && !(c.f >= 0 && grid?.flower?.[c.f])) return null;   // posada en el pasto (o volando) no está comiendo: solo en una flor
   if (c.k === 'fly') return c.s === 'buzz' && c.z < 0.3 ? FLY[c.home?.t] ?? null : null;   // posada en lo que come
   if (!EAT[c.k]?.includes(c.s)) return null;
   if (c.s === 'eat' && c.ate) return norm(c.ate) ?? firstFood(idOf(c));
@@ -152,7 +153,7 @@ export function socialTick(w, grid, tick) {
     const many = list.length > 60;
     for (const v of list) {
       if (!v.crit || (many && (v.e + tick / EVERY) % 8)) continue;         // de los enjambres, una muestra
-      const m = critterMeal(v.o);
+      const m = critterMeal(v.o, grid);
       if (m && (tick + (v.e ?? 0)) % (EVERY * 3) < EVERY) sawMeal(v.o, k, m, v.x, v.y, v.e);
     }
   }

@@ -273,6 +273,34 @@ function favorite(grid, rng, b, x, y, r, minNectar, tick, skip = -1) {
   if (i === skip || !grid.flower[i] || grid.nectar[i] < minNectar || bloomOf(grid, grid.flower[i]) <= 0.15) return null;
   return i;
 }
+// Dónde se puede posar una mariposa: en tierra firme (pasto, hojas, piedras, el barro de un lago bajo); nunca sobre el
+// agua de un lago o del mar, ni en la lava o en el fuego.
+const perchable = (grid, x, y) => {
+  x = Math.floor(x); y = Math.floor(y);
+  if (!grid.inside(x, y)) return false;
+  const i = y * grid.w + x;
+  return grid.map.bio[i] >= FIRST_LAND && !grid.lakeWet?.[i] && !grid.fire?.[i] && grid.terrainPassable(x, y);
+};
+// La tierra firme más cercana a (x, y), en anillos.
+function landNear(grid, x, y, R) {
+  for (let r = 1; r <= R; r++) for (let k = 0, n = 8 * r; k < n; k++) {
+    const a = k / n * Math.PI * 2, tx = x + Math.cos(a) * r, ty = y + Math.sin(a) * r;
+    if (perchable(grid, tx, ty)) return [Math.floor(tx) + 0.5, Math.floor(ty) + 0.5];
+  }
+  return null;
+}
+// No ve ninguna flor con néctar: sigue buscando más allá, más o menos para el mismo lado (la curiosa va más lejos), y
+// se posa a descansar en tierra firme. Si del otro lado hay agua, dobla.
+function searchPoint(grid, rng, b) {
+  const far = 3 + rng() * 3 + (b.mi ? mindOfC(b).curious * 5 : 2);
+  const h = (b.hd ?? rng() * Math.PI * 2) + (rng() - 0.5) * 1.4;
+  for (let k = 0; k < 10; k++) {
+    const a = h + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.6, d = k < 6 ? far : far * 0.5;
+    const tx = b.x + Math.cos(a) * d, ty = b.y + Math.sin(a) * d;
+    if (perchable(grid, tx, ty)) { b.hd = Math.round(a * 100) / 100; return [tx, ty]; }
+  }
+  return landNear(grid, b.x, b.y, 14) ?? [grid.w / 2, grid.h / 2];
+}
 const flowerPoint = (grid, i, rng) => [i % grid.w + 0.2 + rng() * 0.6, ((i / grid.w) | 0) + 0.3 + rng() * 0.6];
 
 // Visita a una flor: toma néctar y, a veces, la poliniza (brota otra flor de la misma especie al lado).
@@ -329,24 +357,31 @@ function beeStep(grid, rng, b, tick, active) {
 function butterflyStep(grid, rng, b, tick, active) {
   if (tick > b.dies) { die(b, 'vejez'); return; }
   if (b.s === 'sit') {
-    if (!active) { b.t = Math.max(b.t, 30); return; }                    // de noche o con lluvia, quieta con las alas cerradas
+    if (!perchable(grid, b.x, b.y)) {                                    // quedó sobre el agua (subió el lago): vuela a la orilla
+      b.f = -1; [b.tx, b.ty] = landNear(grid, b.x, b.y, 14) ?? [grid.w / 2, grid.h / 2]; b.s = 'fly'; b.alt = 0.5; return;
+    }
+    if (!active) { b.t = Math.max(b.t, 30); b.idle = 1; return; }       // de noche, con frío o con lluvia, quieta con las alas cerradas
+    if (b.idle) b.idle = 0;
     if (b.f >= 0 && rng() < 0.05) visit(grid, rng, b.f, 2, 0.01);
     if (--b.t > 0) return;
     const f = favorite(grid, rng, b, b.x, b.y, 6, 5, tick, b.f) ?? flowerNear(grid, rng, b.x, b.y, 5, 5);
-    if (f >= 0 && f !== b.f) { b.f = f; [b.tx, b.ty] = flowerPoint(grid, f, rng); }
-    else { b.f = -1; b.tx = b.x + (rng() - 0.5) * 6; b.ty = b.y + (rng() - 0.5) * 6; }
+    if (f >= 0 && f !== b.f) { b.f = f; [b.tx, b.ty] = flowerPoint(grid, f, rng); b.srch = 0; }
+    else { b.f = -1; [b.tx, b.ty] = searchPoint(grid, rng, b); b.srch = Math.min(9, (b.srch ?? 0) + 1); }   // no ve flores: busca más allá
     b.s = 'fly'; b.alt = 0.5 + rng() * 0.6;
     return;
   }
   // vuelo a los tumbos: sube y baja, y se desvía de a poco
-  const far = Math.hypot(b.tx - b.x, b.ty - b.y);
+  let far = Math.hypot(b.tx - b.x, b.ty - b.y);
+  if (far < 0.9 && !perchable(grid, b.tx, b.ty)) {                     // iba a bajar sobre el agua (escapando, o la soltaron ahí): sigue hasta tierra
+    b.f = -1; [b.tx, b.ty] = landNear(grid, b.tx, b.ty, 14) ?? [grid.w / 2, grid.h / 2]; far = Math.hypot(b.tx - b.x, b.ty - b.y);
+  }
   b.ph = (b.ph ?? 0) + 0.3;
   const tz = far > 0.8 ? b.alt + Math.sin(b.ph) * 0.18 : 0.12;
   b.x += Math.sin(b.ph * 0.37) * 0.012; b.y += Math.cos(b.ph * 0.29) * 0.01;
   if (fly(b, b.tx, b.ty, tz, 0.055) || (!active && far < 0.3)) {
     b.s = 'sit'; b.z = 0.12; b.t = 50 + Math.floor(rng() * 90);
     if (b.f >= 0 && visit(grid, rng, b.f, 8, 0.04) > 3) remember(b, 'food', b.f % grid.w + 0.4, ((b.f / grid.w) | 0) + 0.4, tick, 0.2);
-  } else if (!grid.inside(Math.floor(b.x), Math.floor(b.y))) { b.tx = grid.w / 2; b.ty = grid.h / 2; }
+  } else if (!grid.inside(Math.floor(b.x), Math.floor(b.y))) [b.tx, b.ty] = landNear(grid, Math.min(grid.w - 1, Math.max(0, b.x)), Math.min(grid.h - 1, Math.max(0, b.y)), 20) ?? [grid.w / 2, grid.h / 2];
 }
 
 function hopperStep(grid, rng, b, tick, day) {
@@ -657,7 +692,6 @@ function reactions(w, grid, rng, bugs, tick) {
 // El insecto más cercano a (x, y) y qué está haciendo (para la ficha al tocar el mapa).
 const DOING = {
   bee: { in: 'adentro del panal', go: 'volando a una flor', sip: 'juntando néctar', back: 'volviendo al panal con néctar', angry: '¡defendiendo el panal!' },
-  butterfly: { sit: 'tomando néctar', fly: 'revoloteando de flor en flor' },
   hopper: { sit: 'comiendo pasto', hop: 'saltando' },
 };
 export const bugAt = (grid, x, y, r = 0.7) => { const b = bugNear(grid, x, y, r); return b && bugInfo(grid, b); };
@@ -670,9 +704,19 @@ export function bugNear(grid, x, y, r = 0.7) {
   }
   return best;
 }
+// Qué hace la mariposa, tal cual: solo «tomando néctar» si está posada en una flor y es su hora de volar.
+function butterflyDoing(grid, b) {
+  const k = b.f >= 0 ? grid.flower[b.f] : 0, fl = k ? `${/^(dientes|girasoles|brezos)/.test(FLOWERS[k].name) ? 'los' : 'las'} ${FLOWERS[k].name}` : '';
+  const h = hourOf(grid.tickNow ?? 0), wet = grid.weather === 'rain' || grid.weather === 'snow';
+  const why = (grid.season ?? 0) === 3 ? 'con este frío no vuela' : wet ? 'con la lluvia no vuela' : h >= 18.5 || h < 5 ? 'de noche no vuela'
+    : h < 8 ? 'espera que el sol la caliente para volar' : '';
+  if (b.tired) return 'rendida: descansa en el suelo hasta recuperarse';
+  if (b.s === 'sit') return why ? `posada${fl ? ` en ${fl}` : ''} con las alas cerradas: ${why}` : fl ? `tomando néctar en ${fl}` : b.srch ? 'descansando al sol: por acá no encontró flores' : 'posada, tomando sol';
+  return fl ? `volando a ${fl}` : b.srch ? 'buscando flores' : 'revoloteando';
+}
 export function bugInfo(grid, best) {
   if (best.k === 'bee') return `<strong>Abeja obrera</strong>${DOING.bee[best.s] ?? ''} · Vive en ${the(best.hv.name)}: junta néctar de las flores para hacer miel; si molestan el panal, pica`;
-  if (best.k === 'butterfly') return `<strong>${BUTTERFLIES[best.c].name}</strong>${DOING.butterfly[best.s]}${best.s === 'sit' && best.f >= 0 && grid.flower[best.f] ? ` en ${/^(dientes|girasoles|brezos)/.test(FLOWERS[grid.flower[best.f]].name) ? 'los' : 'las'} ${FLOWERS[grid.flower[best.f]].name}` : ''} · Toma néctar y de paso poliniza las flores. Vive pocos días; posada, la cazan las ranas, los patos, las gallinas y las golondrinas`;
+  if (best.k === 'butterfly') return `<strong>${BUTTERFLIES[best.c].name}</strong>${butterflyDoing(grid, best)} · Toma néctar y de paso poliniza las flores. Vive pocos días; posada, la cazan las ranas, los patos, las gallinas y las golondrinas`;
   if (best.k === 'ant') return best.s === 'wing' ? `<strong>Reina alada</strong>Vuelo nupcial: sale del ${best.a.name} a fundar un hormiguero nuevo`
     : `<strong>Hormiga obrera</strong>Del ${best.a.name} · ${best.s === 'swarm' ? '¡defendiendo el hormiguero!' : best.carry ? `llevando ${FOOD_OF[best.a.target?.kind] ?? 'comida'} al hormiguero` : best.a.target ? `yendo a buscar ${FOOD_OF[best.a.target.kind]}` : 'explorando'}`;
   if (best.k === 'fly') return `<strong>Mosca</strong>${best.s === 'rest' ? 'posada, quieta' : best.home?.t === 'carcass' ? 'sobre un cadáver: come la carne y pone ahí sus huevos' : best.home?.t === 'herd' ? 'alrededor del ganado: le chupa el sudor y la sangre' : best.home?.t === 'shore' ? 'en la nubecita de la orilla: sus larvas crecen en el agua comiendo algas' : 'buscando dónde comer'} · Vive pocos días. La cazan las ranas, las golondrinas y los murciélagos`;
