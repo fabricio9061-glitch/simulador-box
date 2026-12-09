@@ -1,0 +1,72 @@
+// El fuego y las criaturas chicas (patos, ranas, monos, yaguaretés, yacarés, cangrejos, tortugas, oso hormiguero, aves en
+// el suelo o en un árbol) y los insectos. Antes el incendio solo quemaba a los animales grandes y a la gente.
+// - fireRun: la criatura que ve llamas cerca (a 4 casillas) deja lo que hacía y se aleja, mirando el fuego. Las que
+//   nadan se meten al agua; las demás buscan tierra que no arda.
+// - burnCritters: la que queda en una casilla en llamas (o en el árbol que arde) se quema; al lado, un poco. Se muere
+//   si se le acaba la salud, con causa "fuego", como cualquier otra muerte. Los insectos que caminan se queman; los que
+//   vuelan se van volando.
+import { die } from './critter-mind.js';
+
+const WATER_OK = new Set(['duck', 'frog', 'caiman', 'turtle', 'heron', 'crab']);   // escapan metiéndose al agua
+const SWIMMERS = new Set(['pfish', 'tadpole', 'fish', 'shark', 'ring', 'stranded']); // viven en el agua: no les llega
+const SPD = { jaguar: 0.13, monkey: 0.11, anteater: 0.07, frog: 0.08, crab: 0.05, turtle: 0.03, caiman: 0.06, duck: 0.08, heron: 0.08 };
+const DIRS = Array.from({ length: 12 }, (_, k) => [Math.cos(k / 12 * Math.PI * 2), Math.sin(k / 12 * Math.PI * 2)]);
+
+function nearestFlame(grid, x, y, r) {
+  let best = -1, bd = r;
+  for (const i of grid.fireList) { const d = Math.hypot(i % grid.w + 0.5 - x, ((i / grid.w) | 0) + 0.5 - y); if (d < bd) { bd = d; best = i; } }
+  return [best, bd];
+}
+const wet = (grid, x, y) => !grid.passable(Math.floor(x), Math.floor(y));
+const flying = c => (c.z ?? 0) > 1.2 && !c.perch && !/tree|perch|roost|nest|brood|sleep/.test(c.s ?? '');
+
+// Devuelve true si la criatura está escapando del fuego (y entonces no hace lo de siempre en este paso).
+export function fireRun(grid, c, tick) {
+  if (!grid.fireList?.length || SWIMMERS.has(c.k) || c.k === 'bat' || flying(c)) return false;
+  if (wet(grid, c.x, c.y)) return false;                                 // ya está en el agua: a salvo
+  const [f, d] = nearestFlame(grid, c.x, c.y, c.fireRun > tick ? 6.5 : 4);
+  if (f < 0) return false;
+  const fx = f % grid.w + 0.5, fy = ((f / grid.w) | 0) + 0.5, spd = (SPD[c.k] ?? 0.08) * (d < 1.5 ? 1.4 : 1);
+  let best = null, bs = -Infinity;
+  for (const [dx, dy] of DIRS) {                                         // el paso que más lo aleja de las llamas
+    const nx = c.x + dx * spd, ny = c.y + dy * spd, tx = Math.floor(c.x + dx * 0.9), ty = Math.floor(c.y + dy * 0.9);
+    if (!grid.inside(tx, ty) || grid.fire?.[ty * grid.w + tx]) continue;
+    const water = wet(grid, tx + 0.5, ty + 0.5);
+    if (water && !WATER_OK.has(c.k)) continue;
+    const s = Math.hypot(nx - fx, ny - fy) + (water ? 1.5 : 0);
+    if (s > bs) { bs = s; best = [nx, ny, dx]; }
+  }
+  c.fireRun = tick + 60;
+  if (!c.look || c.look.until < tick + 10) c.look = { x: fx, y: fy, until: tick + 40 };   // lo mira mientras escapa
+  if (!best) return true;                                                // rodeado: se queda duro
+  c.x = best[0]; c.y = best[1]; if (Math.abs(best[2]) > 0.2) c.face = best[2] > 0 ? 1 : -1;
+  if ((c.z ?? 0) > 0.3 && !flying(c)) c.z = Math.max(0, c.z - 0.15);   // baja del árbol que se prende
+  c.tx = c.x; c.ty = c.y;
+  return true;
+}
+
+// Quemaduras de las criaturas y los insectos. burning = casillas en llamas en este paso. Devuelve cuántas murieron.
+export function burnCritters(grid, burning, tick) {
+  let dead = 0;
+  const hit = (x, y) => {
+    const i = Math.floor(y) * grid.w + Math.floor(x);
+    if (burning.has(i) || burning.has(i - grid.w)) return 0.07;          // en la casilla o en el árbol que arde encima
+    for (const j of [i + 1, i - 1, i + grid.w]) if (burning.has(j)) return 0.012;
+    return 0;
+  };
+  for (const c of grid.critters ?? []) {
+    if (c.gone || c.away || SWIMMERS.has(c.k) || flying(c) || wet(grid, c.x, c.y)) continue;
+    let dmg = hit(c.x, c.y);
+    if (c.eggs && burning.has(Math.floor(c.ny ?? c.y) * grid.w + Math.floor(c.nx ?? c.x))) c.eggs = 0;   // el nido con huevos se quema
+    if (!dmg) continue;
+    if (c.young) dmg *= 1.6;
+    c.vh = Math.max(0, (c.vh ?? 1) - dmg); c.scorch = tick + 40;          // se le prende el pelo o las plumas (se ve)
+    if (c.vh <= 0) { die(c, 'fuego'); dead++; }
+  }
+  for (const b of grid.bugs ?? []) {
+    if (b.gone || (b.z ?? 0) > 0.8) continue;                            // los que vuelan se van volando
+    const i = Math.floor(b.y) * grid.w + Math.floor(b.x);
+    if (burning.has(i)) { die(b, 'fuego'); dead++; }
+  }
+  return dead;
+}

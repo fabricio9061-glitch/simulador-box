@@ -135,6 +135,11 @@ function strength(grid, i, big) {
   return 1;
 }
 
+// Cada cosa arde a su manera: el pasto y el trigo con llamitas bajas en hilera; el árbol, en la copa (y algo al pie);
+// arbustos y tocones, a media altura; las casas, llamaradas grandes. s = tamaño, w = ancho, up = cuánto más arriba nace.
+const KIND = new Map(Object.entries(FUEL).map(([k, v]) => [v, k]));
+const LOOK = { grass: { s: 0.42, w: 1.1, up: 0, twin: true }, crop: { s: 0.5, w: 1.1, up: 0, twin: true }, bush: { s: 0.62, w: 1, up: 0 }, stump: { s: 0.55, w: 0.9, up: 0 },
+  tree: { s: 0.9, w: 0.95, up: 0.45 }, wood: { s: 1, w: 1, up: 0 }, house: { s: 1.8, w: 1, up: 0 }, stone: { s: 1.8, w: 1, up: 0 }, big: { s: 1.8, w: 1, up: 0 } };
 let lastPuff = 0;
 export function drawFires(ctx, grid, cam, tilePx, vw, vh, now, dark = 0) {
   const list = grid.fireList;
@@ -148,7 +153,7 @@ export function drawFires(ctx, grid, cam, tilePx, vw, vh, now, dark = 0) {
     const x = i % grid.w, y = (i / grid.w) | 0, sx = cam.x + (x + 0.5) * t, sy = cam.y + (y + 0.75) * t;
     if (sx < -3 * t || sy < -3 * t || sx > vw + 3 * t || sy > vh + 4 * t) continue;
     const m = grid.fireMax?.[i], big = m ? m >= FUEL.stone : grid.blocked[i] && !grid.tree[i];   // edificios: llamaradas grandes
-    vis.push([i, x, y, sx, sy, big, strength(grid, i, big)]);
+    vis.push([i, x, y, sx, sy, big, strength(grid, i, big), big ? 'big' : KIND.get(m) ?? (grid.tree[i] ? 'tree' : 'stump')]);
   }
   // 1) resplandor y brasas en el suelo, sumando luz
   ctx.globalCompositeOperation = 'lighter';
@@ -167,16 +172,21 @@ export function drawFires(ctx, grid, cam, tilePx, vw, vh, now, dark = 0) {
   ctx.globalCompositeOperation = 'source-over';
   // 2) las llamas, de atrás hacia adelante
   vis.sort((a, b) => a[2] - b[2]);
-  for (const [i, x, y, sx, sy, big, k] of vis) {
+  for (const [i, x, y, sx, sy, big, k, kind] of vis) {
     const f = Math.floor(now / 85 + hash(i, 0, 44) * FRAMES) % FRAMES, img = flameFrame(f, i % VARIANTS);
-    const m = (big ? 1.8 : 1) * (0.45 + 0.55 * k), w = FW * S * m, h = FH * S * m;
-    const jx = (hash(i, 2, 45) - 0.5) * t * 0.5, jh = 0.8 + hash(i, 3, 46) * 0.4;
-    ctx.globalAlpha = 0.95; ctx.drawImage(img, sx + jx - w / 2, sy - (BASE / FH) * h * jh, w, h * jh);
+    const L = LOOK[kind] ?? LOOK.stump, m = L.s * (0.45 + 0.55 * k), w = FW * S * m * L.w, h = FH * S * m;
+    const jx = (hash(i, 2, 45) - 0.5) * t * 0.5, jh = 0.8 + hash(i, 3, 46) * 0.4, ay = sy - L.up * t;
+    ctx.globalAlpha = 0.92; ctx.drawImage(img, sx + jx - w / 2, ay - (BASE / FH) * h * jh, w, h * jh);
+    if (L.twin) {                                                         // pasto y sembrados: dos llamitas bajas, la línea del frente
+      const img2 = flameFrame((f + 4) % FRAMES, (i + 2) % VARIANTS), jx2 = -jx * 0.8 + (hash(i, 5, 47) - 0.5) * t * 0.4;
+      ctx.drawImage(img2, sx + jx2 - w * 0.4, sy + t * 0.12 - (BASE / FH) * h * 0.75, w * 0.8, h * 0.75);
+    }
+    if (kind === 'tree') { const img2 = flameFrame((f + 2) % FRAMES, (i + 3) % VARIANTS); ctx.drawImage(img2, sx - jx - w * 0.3, sy - (BASE / FH) * h * 0.45, w * 0.6, h * 0.45); }   // y el pie del tronco
     if (big) { const img2 = flameFrame((f + 3) % FRAMES, (i + 1) % VARIANTS); ctx.drawImage(img2, sx - w * 0.85, sy - (BASE / FH) * h * 0.75, w * 0.7, h * 0.75); ctx.drawImage(img2, sx + w * 0.15, sy - (BASE / FH) * h * 0.7, w * 0.7, h * 0.7); }
     ctx.globalAlpha = 1;
-    if (puff && hash(i, Math.floor(now / 140), 3) < 0.55) {
+    if (puff && hash(i, Math.floor(now / 140), 3) < (L.twin ? 0.3 : 0.55)) {
       const r = hash(i, 1, Math.floor(now / 140));
-      burst(x + 0.5, y - (big ? 2.2 : 1.4) * m, big && r < 0.5 ? 'bigsmoke' : r < 0.72 ? 'smoke' : 'ember');
+      burst(x + 0.5, y - L.up - (big ? 2.2 : 1.4) * m, big && r < 0.5 ? 'bigsmoke' : r < 0.72 ? 'smoke' : 'ember');
     }
   }
   ctx.imageSmoothingEnabled = prev;

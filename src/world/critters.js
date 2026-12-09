@@ -11,6 +11,7 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
+import { fireRun } from './fire-life.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
 import { SPECIES } from '../data/species.js';
@@ -197,6 +198,7 @@ export function critterSystem(w, grid, rng, tick) {
   for (const c of list) {
     if (c.gone || c.away) continue;                                     // (los que migraron están lejos, en el sur)
     if (critterSwim(grid, c, tick)) continue;                           // le hundieron el suelo: nada hasta la orilla
+    if (fireRun(grid, c, tick)) continue;                               // ¡fuego! deja todo y se aleja de las llamas
     if (drinkStep(grid, rng, c, tick, env)) continue;                  // yendo a tomar agua (o tomando)
     if (bodyPause(c, tick)) continue;                                   // dudando, duro de miedo u olfateando: no avanza
     if (c.k === 'duck') duckStep(grid, rng, c, tick, env);

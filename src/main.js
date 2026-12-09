@@ -344,7 +344,8 @@ function simulate() {
     v.huts = v.huts.filter(h => world.has(h, 'Structure'));
     for (const e of world.query('Home')) { const h = world.get(e, 'Home'); if (h.hut != null && !world.has(h.hut, 'Structure')) h.hut = null; }
   }
-  if (fire?.out) note('Se apagó el incendio');
+  if (fire?.burned) grid.fireKills = (grid.fireKills ?? 0) + fire.burned;
+  if (fire?.out) { note(grid.fireKills ? `Se apagó el incendio: murieron quemados ${grid.fireKills} animales e insectos` : 'Se apagó el incendio'); grid.fireKills = 0; }
   dangerSystem(grid, tick);
   teachSystem(world, tick);
   socialSystem(world, tick);                                   // amistades y rencores entre vecinos                                    // los chicos aprenden el oficio de sus padres                                    // los lugares peligrosos se olvidan con los días
@@ -1489,7 +1490,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 190;
+export const VERSION = 191;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
