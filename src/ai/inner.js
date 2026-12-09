@@ -1,0 +1,395 @@
+// La vida interior de cada uno (animales grandes, criaturas chicas y aldeanos), lo que hace que cada individuo piense
+// por su cuenta y no sea una máquina de reflejos:
+// · Planes de varios pasos: "bajo a tomar agua, como algo y vuelvo a la querencia antes de que oscurezca". El plan le da
+//   ganas extra al paso que toca; si algo urgente lo interrumpe (un lobo), lo retoma después; si ya no hace falta, lo salta.
+// · Su mapa mental: los lugares que recuerda (el mejor pasto, el agua segura y la que no, dónde casi lo cazan) con lo que
+//   pasó ahí y hace cuánto. Si no vuelve, se le borra (ai/mind.js: strength).
+// · Un carácter que cambia con la vida: el que sobrevive a muchos ataques se vuelve desconfiado; el que se cría entre
+//   aldeanos, manso; el que pasa tiempo sin sustos se va calmando; al cazador que le va bien, se le sube el coraje.
+// · Comunicación: la alarma depende de quién viene (ave de presa, cazador de a pie, algo en el agua) y cada uno reacciona
+//   distinto según el aviso, aunque lo dé otra especie. Los de manada se llaman para juntarse.
+// · Una frase en primera persona con lo que piensa ahora, para la ficha.
+import { SPECIES } from '../data/species.js';
+import { TICKS_PER_DAY } from '../core/time.js';
+import { TRAITS } from '../systems/genetics.js';
+import { clamp } from '../core/math.js';
+import { floatText } from '../core/fx.js';
+import { lifeStage } from '../entities/spawn.js';
+import { strength, dangerAt, bestMemory, alarmFresh, mindOf, aName, alertAnimals } from './mind.js';
+import { mindOfC } from '../world/critter-mind.js';
+import { JOBS as ANIMAL_JOBS } from './jobs/animal-jobs.js';
+import { waterFor } from './utility.js';
+import { eats } from '../data/foodweb.js';
+
+const hourOf = tick => ((tick % TICKS_PER_DAY) / TICKS_PER_DAY) * 24;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const days = t => Math.floor(t / TICKS_PER_DAY);
+const agoText = t => days(t) <= 0 ? 'hoy' : days(t) === 1 ? 'ayer' : `hace ${days(t)} días`;
+const name = k => aName(k).replace(/^una? /, '');
+
+// ---------------- alarmas según quién viene ----------------
+const AIR = new Set(['eagle', 'owl', 'heron', 'vulture', 'hawk']);
+const WATER = new Set(['caiman', 'shark', 'tararira']);
+// 'air': ave de presa (hay que esconderse bajo algo); 'water': algo en el agua (hay que salir y alejarse de la orilla);
+// 'ground': cazador de a pie (correr, trepar, meterse en la cueva).
+export const alarmClass = k => !k ? 'ground' : AIR.has(k) ? 'air' : WATER.has(k) ? 'water' : 'ground';
+// El grito de cada especie según el peligro (como las gallinas de verdad: un ¡kiii! agudo para el halcón, un cacareo para
+// el zorro). [texto, alcance en casillas].
+const CALLS = {
+  chicken: { air: ['¡Kiii! ¡Kiii!', 9], ground: ['¡Coo-co-co-có!', 9], water: ['¡Co-có!', 7] },
+  rabbit: { air: ['¡Pum!', 4.5], ground: ['¡Pum, pum!', 4.5], water: ['¡Pum!', 4] },
+  mouse: { air: ['¡Ii!', 3], ground: ['¡Iii!', 3], water: ['¡Ii!', 3] },
+  deer: { air: ['¡Fff!', 8], ground: ['¡Fff! ¡Fff!', 9], water: ['¡Fff-uuh!', 9] },
+  goat: { air: ['¡Meé!', 7], ground: ['¡Beee!', 8], water: ['¡Me-eé!', 8] },
+  sheep: { air: ['¡Bé!', 6], ground: ['¡Beee!', 7], water: ['¡Be-eé!', 7] },
+  cow: { air: ['¡Mu!', 6], ground: ['¡Muuu!', 8], water: ['¡Muu-uu!', 8] },
+  boar: { ground: ['¡Grrr-oinc!', 7], water: ['¡Groinc!', 7], air: ['¡Oinc!', 5] },
+  pig: { ground: ['¡Oinc, oinc!', 6], water: ['¡Oinc!', 6], air: ['¡Oinc!', 5] },
+};
+export const callFor = (id, cls) => CALLS[id]?.[cls] ?? CALLS[id]?.ground ?? null;
+const CLS_WORD = { air: 'de ave de presa', water: 'de peligro en el agua', ground: 'de cazador' };
+export const alarmWord = cls => CLS_WORD[cls] ?? CLS_WORD.ground;
+// Qué hace un animal grande que oyó una alarma (ver ai/utility.js): 'flee' (huye o se esconde), 'alert' o null (no le importa).
+const SMALL = new Set(['chicken', 'rabbit', 'mouse']);
+export function alarmReaction(w, e, al, job) {
+  const cls = al.cls ?? alarmClass(al.k), id = w.get(e, 'Species').id;
+  if (cls === 'air') return SMALL.has(id) || (w.has(e, 'Age') && lifeStage(w, e) === 'young' && (SPECIES[id]?.scale ?? 1) < 0.8) ? 'ground' : null;   // a la vaca el águila no le hace nada (el chico se esconde según su carácter)
+  if (cls === 'water') return job === 'Drink' ? 'flee' : 'alert';     // estaba tomando agua: sale de la orilla
+  return 'ground';                                                     // la reacción de siempre (según el carácter)
+}
+export const fleeLabel = al => {
+  const cls = al.cls ?? alarmClass(al.k);
+  return cls === 'air' ? 'Se esconde: oyó la alarma de ave de presa' : cls === 'water' ? 'Se aleja del agua: oyó la alarma' : 'Huyendo: oyó la alarma';
+};
+
+// Una criatura o un animal que se salvó de un ataque grita según quién lo atacó; lo oyen todos los de alrededor.
+const SHOUT = { duck: { water: '¡Cuac-cuac-cuac!', air: '¡Cuac!', ground: '¡Cuac! ¡Cuac!' }, monkey: { air: '¡Kek-kek-kek!', ground: '¡Uh-uh-ah-ah!', water: '¡Uh-uh!' } };
+export function shout(w, tick, x, y, by, kind, R = 8) {
+  const cls = alarmClass(kind), txt = SHOUT[by]?.[cls] ?? callFor(by, cls)?.[0];
+  if (txt) floatText(x, y - 1.1, txt, '#ffd98a');
+  alertAnimals(w, tick, x, y, R, x, y, kind, by);
+}
+
+// ---------------- llamados para juntarse ----------------
+const RALLY = { cow: '¡Muuu-uu!', sheep: '¡Beee-ee!', goat: '¡Meee!', deer: '¡Mmh-mmh!', chicken: '¡Cloc, cloc!', pig: '¡Oinc-oinc!', boar: '¡Groinc!', rabbit: null };
+// Cada 40 ticks: el que quedó solo, o el que acaba de pasar un susto, llama a los suyos; los que lo oyen se acercan.
+export function rallyTick(ctx) {
+  const { w, tick, rng } = ctx;
+  for (const e of w.query('Brain', 'Species', 'Position', 'Needs')) {
+    const id = w.get(e, 'Species').id, txt = RALLY[id], sp = SPECIES[id];
+    if (!txt || !(sp?.herd || sp?.pack) || w.has(e, 'Person')) continue;
+    const b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
+    if (b.asleep || tick < (b.rallyAt ?? 0) || w.get(e, 'Livestock')?.penned || b.job?.type === 'Flee') continue;
+    const fright = b.fledAt != null && tick - b.fledAt > 60 && tick - b.fledAt < 500;
+    const lonely = (n.social ?? 1) < 0.4 && rng() < 0.25;
+    if (!fright && !lonely) continue;
+    const p = w.get(e, 'Position');
+    b.rallyAt = tick + 700 + Math.floor(rng() * 400); b.fledAt = null;
+    let heard = 0;
+    for (const o of w.query('Brain', 'Species', 'Position')) {
+      if (o === e || w.get(o, 'Species').id !== id || w.get(o, 'Livestock')?.penned) continue;
+      const ob = w.get(o, 'Brain'), q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+      if (ob.asleep || d > 35 || d < 5) continue;
+      ob.call = { x: Math.floor(p.x), y: Math.floor(p.y), until: tick + 450, by: id, why: fright ? 'susto' : 'solo' };
+      heard++;
+    }
+    if (heard) floatText(p.x, p.y - 1.1, txt, '#e8f0c8');
+    b.called = { at: tick, why: fright ? 'susto' : 'solo' };
+  }
+}
+
+// ---------------- planes de varios pasos ----------------
+const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Protect', 'Defend', 'Rescue', 'Evacuate', 'Hold']);
+const STEP = {
+  Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer bayas', Root: 'hozar algo', EatStored: 'comer algo',
+  GoHome: 'volver a la querencia', Rest: 'descansar', Sleep: 'dormir', Regroup: 'juntarse con los suyos', Alert: 'quedarse atento',
+  Hunt: 'salir a cazar', Eat: 'comer', Forage: 'buscar comida', Social: 'volver con los suyos', Explore: 'explorar',
+};
+const EAT = ['Graze', 'EatBerries', 'Root'];
+function makePlan(ctx, e, S) {
+  const { w, tick } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), h = ctx.clock?.hour ?? hourOf(tick);
+  if (tick < (b.planAt ?? 0)) return null;
+  b.planAt = tick + 300;
+  const sp = SPECIES[w.get(e, 'Species').id], thirst = n.thirst ?? 1, hunger = n.hunger ?? 1;
+  const mk = (steps, text, life = 0.3) => (steps = steps.filter(Boolean)).length >= 2 ? { steps, i: 0, on: false, text, at: tick, until: tick + Math.round(life * TICKS_PER_DAY), ...(w.has(e, 'Person') ? { p: 1 } : {}) } : null;
+  if (w.has(e, 'Person')) {
+    if (lifeStage(w, e) === 'young') return null;
+    if (h >= 18.5 && h < 21) return mk([thirst < 0.85 && 'DrinkWater', hunger < 0.85 && 'EatStored', 'Rest'], 'Antes de dormir: tomar agua, comer algo y volver a casa');
+    if (h >= 6 && h < 7.5) return mk([thirst < 0.85 && 'DrinkWater', hunger < 0.85 && 'EatStored'], 'A la mañana: tomar agua y desayunar antes de salir a trabajar', 0.1);
+    return null;
+  }
+  if (b.asleep || w.get(e, 'Livestock')?.penned) return null;
+  const eat = EAT.find(k => k in S), social = !!(sp.herd || sp.pack), hunter = !!sp.prey;
+  if (social && b.fledAt != null && tick - b.fledAt < 400 && 'Alert' in S)
+    return mk(['Alert', 'Regroup', !hunter && eat], hunter ? 'Mirar bien qué pasó y volver con la manada' : 'Quedarse atento, juntarse con los suyos y volver a comer', 0.15);
+  if (hunter) {
+    if ((sp.nocturnal || sp.pack) && h >= 17 && h < 20 && hunger < 0.7 && sp.thirstDays) return mk([thirst < 0.85 && 'Drink', 'Hunt'], 'Tomar agua y salir a cazar cuando oscurezca', 0.2);
+    return null;
+  }
+  if (!sp.nocturnal && sp.thirstDays && h >= 15.5 && h < 18 && thirst < 0.85 && n.energy > 0.3 && b.home && ANIMAL_JOBS.GoHome)
+    return mk(['Drink', hunger < 0.85 && eat, 'GoHome'], 'Bajar a tomar agua, comer algo y volver a la querencia antes de que oscurezca', 0.15);
+  if (social && (n.social ?? 1) < 0.5 && hunger < 0.75 && eat) return mk(['Regroup', eat], 'Volver con su manada y comer junto a los suyos', 0.2);
+  return null;
+}
+// ¿Ese paso todavía hace falta? (si no, lo salta) y ganas mínimas para hacerlo aunque todavía no apriete la necesidad.
+function stepFloor(ctx, e, st, S) {
+  const { w } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), p = w.get(e, 'Position');
+  if (!(st in S) && st !== 'GoHome') return false;
+  switch (st) {
+    case 'Drink': if ((n.thirst ?? 1) >= 0.9) return false; if (!(S.Drink > 0) && !b.waitWhy && waterFor(ctx, e)) S.Drink = 0.45; return S.Drink > 0;
+    case 'DrinkWater': if ((n.thirst ?? 1) >= 0.9) return false; S.DrinkWater = Math.max(S.DrinkWater, 0.45); return true;
+    case 'EatStored': if (n.hunger >= 0.9) return false; S.EatStored = Math.max(S.EatStored, 0.45); return true;
+    case 'GoHome': return !!b.home && Math.hypot(b.home[0] - p.x, b.home[1] - p.y) > 6 && (S.GoHome = Math.max(S.GoHome ?? 0, 0.5)) > 0;
+    case 'Regroup': if ((n.social ?? 1) > 0.85 && !b.call) return false; S.Regroup = Math.max(S.Regroup, 0.42); return true;
+    case 'Alert': S.Alert = Math.max(S.Alert, 0.5); return true;
+    case 'Rest': return true;                                            // espera a que sea la hora
+    default: return S[st] > 0;
+  }
+}
+// Desde think() (ai/utility.js), con los puntajes ya hechos: arma o sigue su plan y le suma ganas al paso que toca.
+export function planScores(ctx, e, S) {
+  const b = ctx.w.get(e, 'Brain'), cur = b.job?.type;
+  let P = b.plan;
+  if (P && P.on && cur !== P.steps[P.i]) { P.i++; P.on = false; }        // terminó ese paso
+  if (P && (ctx.tick > P.until || P.i >= P.steps.length)) { if (P.i >= P.steps.length) b.planDone = { text: P.text, at: ctx.tick }; P = b.plan = null; }
+  if (!P) P = b.plan = makePlan(ctx, e, S);
+  if (!P) return;
+  while (P.i < P.steps.length && !stepFloor(ctx, e, P.steps[P.i], S)) P.i++;   // ya no hace falta (o no se puede): sigue con el próximo
+  if (P.i >= P.steps.length) { b.planDone = { text: P.text, at: ctx.tick }; b.plan = null; return; }
+  const st = P.steps[P.i];
+  if (S[st] > 0) S[st] += 0.4;
+}
+// Desde think(), con lo que eligió: si es el paso del plan, lo está haciendo; si lo dejó por algo urgente, lo retoma después.
+export function planChose(b, best) {
+  const P = b.plan;
+  if (!P) return;
+  const st = P.steps[P.i];
+  if (best === st) P.on = true;
+  else if (P.on) { P.on = false; if (!HURRY.has(best)) P.i++; }
+}
+// El plan, en palabras ("tomar agua ✓ → comer → volver a la querencia").
+export function planText(b, tick) {
+  const P = b?.plan;
+  if (P) return `${P.text}: ${P.steps.map((s, i) => `${(P.p && s === 'Rest' ? 'irse a dormir a casa' : STEP[s]) ?? s}${i < P.i ? ' ✓' : i === P.i ? ' (ahora)' : ''}`).join(' → ')}.`;
+  if (b?.planDone && tick - b.planDone.at < 400) return `Cumplió su plan: ${b.planDone.text.toLowerCase()}.`;
+  return '';
+}
+
+// Criaturas chicas (ai/critter-brain.js decide): el mismo tipo de plan con sus ganas.
+const DONE_IF_GONE = new Set(['Eat', 'Graze', 'Forage', 'Drink', 'Social', 'Hunt']);
+export function critterPlan(c, tick, S, o) {
+  let P = c.plan;
+  if (P && (tick > P.until || P.i >= P.steps.length)) { if (P.i >= P.steps.length) c.planDone = { text: P.text, at: tick }; P = c.plan = null; }
+  if (!P && tick >= (c.planAt ?? 0)) {
+    c.planAt = tick + 300;
+    const h = hourOf(tick), eat = ['Graze', 'Forage', 'Eat', 'Hunt'].find(k => o.can.includes(k) && S[k] > 0), sleep = o.can.includes('Sleep') ? 'Sleep' : o.can.includes('Rest') ? 'Rest' : null;
+    const mk = (steps, text, life = 0.25) => (steps = steps.filter(Boolean)).length >= 2 ? (c.plan = { steps, i: 0, on: false, text, until: tick + Math.round(life * TICKS_PER_DAY) }) : null;
+    const dayTime = !o.night && h >= 6 && h < 20, nightOwl = o.night && (h >= 6 && h < 20);   // o.night: es su hora de dormir
+    if (dayTime && h >= 16.5 && eat && sleep && (c.vf ?? 1) < 0.85) P = mk([eat, sleep], 'Comer bien antes de que oscurezca y después dormir');
+    else if (nightOwl && h >= 4 && h < 6.5 && eat && sleep) P = mk([eat, sleep], 'Comer algo antes de que aclare y volver a dormir');
+    else if ((o.alone ?? 0) > 0.5 && o.can.includes('Social') && eat) P = mk(['Social', eat], 'Volver con los suyos y después buscar comida', 0.15);
+  }
+  if (!P) return;
+  while (P.i < P.steps.length && (!o.can.includes(P.steps[P.i]) || (DONE_IF_GONE.has(P.steps[P.i]) && !(S[P.steps[P.i]] > 0)))) P.i++;
+  if (P.i >= P.steps.length) { c.planDone = { text: P.text, at: tick }; c.plan = null; return; }
+  const st = P.steps[P.i];
+  if (S[st] > 0) S[st] += 0.4;
+}
+export function critterPlanChose(c, best) {
+  const P = c.plan;
+  if (!P) return;
+  if (best === P.steps[P.i]) P.on = true;
+  else if (P.on) { P.on = false; if (best !== 'Hide') P.i++; }
+}
+
+// ---------------- mapa mental ----------------
+const DIRS = ['al este', 'al sureste', 'al sur', 'al suroeste', 'al oeste', 'al noroeste', 'al norte', 'al noreste'];
+const dirTo = (x, y, m) => Math.hypot(m.x - x, m.y - y) < 2.5 ? 'acá mismo' : `a ${Math.round(Math.hypot(m.x - x, m.y - y))} casillas ${DIRS[(Math.round(Math.atan2(m.y - y, m.x - x) / (Math.PI / 4)) + 8) % 8]}`;
+const FOOD = { pasto: 'el mejor pasto', bayas: 'una mata de bayas', miel: 'un panal con miel', campo: 'un campo sembrado' };
+const foodName = k => !k ? 'un lugar con comida' : FOOD[k] ?? (k.length > 1 ? `buena caza (${name(k)})` : 'un lugar con comida');
+const fading = (m, kind, t) => strength(m, kind, t) < 0.25 ? ' (ya se le está borrando)' : '';
+// El peor recuerdo de peligro cerca de (x, y): para saber de quién se acuerda.
+export function dangerNear(b, x, y, t, R = 7) {
+  let best = null, bs = 0.15;
+  for (const m of b?.mem?.danger ?? []) {
+    const d = Math.hypot(m.x - x, m.y - y);
+    if (d > R) continue;
+    const s = strength(m, 'danger', t) * (1 - d / (R + 1));
+    if (s > bs) { bs = s; best = m; }
+  }
+  return best;
+}
+// Lo que tiene en su mapa, en frases cortas.
+export function mapText(b, x, y, t, self = null) {
+  if (!b?.mem) return [];
+  const out = [], f = bestMemory(b, 'food', x, y, 120, t);
+  if (f) out.push(`${foodName(f.k)} ${dirTo(x, y, f)}${fading(f, 'food', t)}`);
+  const waters = (b.mem.water ?? []).filter(m => strength(m, 'water', t) > 0.1).sort((a, c) => Math.hypot(a.x - x, a.y - y) - Math.hypot(c.x - x, c.y - y)).slice(0, 2);
+  for (const m of waters) {
+    const dn = dangerNear(b, m.x, m.y, t, 6);
+    out.push(dn ? `agua peligrosa ${dirTo(x, y, m)}${dn.k ? ` (${aName(dn.k)})` : ''}` : `agua segura ${dirTo(x, y, m)}${fading(m, 'water', t)}`);
+  }
+  const ds = (b.mem.danger ?? []).filter(m => strength(m, 'danger', t) > 0.15).sort((a, c) => strength(c, 'danger', t) - strength(a, 'danger', t)).slice(0, 2);
+  for (const m of ds) out.push(`${m.k && self && eats(m.k, self) && (m.w >= 0.8 || (m.n ?? 1) > 2) ? 'casi lo cazan' : m.w >= 0.8 ? 'se llevó un susto' : 'vio peligro'} ${dirTo(x, y, m)}${m.k ? ` (${aName(m.k)})` : ''}, ${agoText(t - m.at)}${fading(m, 'danger', t)}`);
+  return out;
+}
+
+// ---------------- carácter que cambia con la vida ----------------
+const MAXD = 0.3;
+// Mueve un rasgo y anota por qué. log: dónde se anota (el cerebro o la criatura). Devuelve cuánto se movió.
+function shift(mind, log, trait, d, why, tick) {
+  const L = (log.drift ??= {}), r = (L[trait] ??= { d: 0, n: 0, why });
+  const room = d > 0 ? MAXD - r.d : -MAXD - r.d, dd = d > 0 ? Math.min(d, room) : Math.max(d, room);
+  const v = clamp((mind[trait] ?? 0.5) + dd, 0.03, 0.97), real = v - (mind[trait] ?? 0.5);
+  if (Math.abs(real) < 1e-4) return 0;
+  r.d = Math.round((r.d + real) * 1000) / 1000;
+  if (why) { if (r.why !== why) r.n = 0; r.why = why; r.n++; r.at = tick; }
+  if (Math.abs(r.d) < 0.01) delete L[trait];
+  return real;
+}
+// Animal grande o aldeano (el carácter vive en Genes.mind).
+export function driftE(w, e, trait, d, why, tick) {
+  const b = w.get(e, 'Brain'), g = w.get(e, 'Genes');
+  if (!b || !g) return;
+  const m = mindOf(w, e), real = shift(m, b, trait, d, why, tick);
+  if (real) m[trait] = Math.round(clamp(m[trait] + real, 0.03, 0.97) * 1000) / 1000;
+}
+// Criatura chica (el carácter vive en c.mi; se cambia el arreglo entero para que mindOfC lo vuelva a leer).
+export function driftC(c, trait, d, why, tick) {
+  if (!c?.mi) return;
+  const i = TRAITS.indexOf(trait), m = mindOfC(c), real = shift(m, c, trait, d, why, tick);
+  if (!real || i < 0) return;
+  const mi = [...c.mi]; mi[i] = Math.round(clamp((mi[i] ?? 0.5) + real, 0.03, 0.97) * 1000) / 1000; c.mi = mi;
+}
+const MORE = { bold: ['más valiente', 'más miedoso', 'más miedosa'], curious: ['más curioso', 'más curiosa', 'más hogareño', 'más hogareña'], nervous: ['más desconfiado', 'más desconfiada', 'más manso', 'más mansa'], social: ['más sociable', 'más sociable', 'más solitario', 'más solitaria'], active: ['más inquieto', 'más inquieta', 'más tranquilo', 'más tranquila'] };
+const word = (k, up, fem) => {
+  const L = MORE[k];
+  if (k === 'bold') return up ? 'más valiente' : fem ? L[2] : L[1];
+  return up ? L[fem ? 1 : 0] : L[fem ? 3 : 2];
+};
+// "Cambió con la vida: más desconfiado (lo atacaron y sobrevivió, 3 veces); más mansa (se crió entre aldeanos)".
+export function driftText(log, female) {
+  const L = log?.drift;
+  if (!L) return '';
+  return Object.entries(L).filter(([, r]) => Math.abs(r.d) >= 0.02).sort((a, b) => Math.abs(b[1].d) - Math.abs(a[1].d)).slice(0, 3)
+    .map(([k, r]) => `${word(k, r.d > 0, female)}${r.why ? ` (${r.why}${r.n > 1 ? `, ${r.n} veces` : ''})` : ''}`).join('; ');
+}
+// Cada 300 ticks (desde systems/ai.js): lo que la vida diaria le va cambiando. Los cambios son chicos (12 por día).
+export function driftTick(ctx) {
+  const { w, tick, grid } = ctx, k = 1 / 12;
+  const people = [];
+  for (const e of w.query('Person', 'Position')) people.push(w.get(e, 'Position'));
+  const nearPeople = (x, y, R = 8) => people.some(q => Math.abs(q.x - x) < R && Math.abs(q.y - y) < R);
+  for (const e of w.query('Brain', 'Species', 'Position', 'Genes')) {
+    if (w.has(e, 'Person')) { calm(w, e, null, tick, k); continue; }
+    const p = w.get(e, 'Position'), young = w.has(e, 'Age') && lifeStage(w, e) === 'young', ls = w.get(e, 'Livestock');
+    if (ls || nearPeople(p.x, p.y, 6)) {
+      const b = w.get(e, 'Brain');
+      if (!dangerNear(b, p.x, p.y, tick, 10) || ls)                    // la gente no le hizo nada: se acostumbra
+        driftE(w, e, 'nervous', -(young ? 0.03 : ls ? 0.015 : 0.006) * k, young ? 'se crió entre aldeanos' : ls ? 'vive entre la gente' : 'se acostumbró a la gente', tick);
+    }
+    calm(w, e, null, tick, k);
+  }
+  for (const c of grid?.critters ?? []) {
+    if (!c.mi || c.gone) continue;
+    if (people.length && nearPeople(c.x, c.y, 7) && !dangerNear(c, c.x, c.y, tick, 8))
+      driftC(c, 'nervous', -(c.young ? 0.03 : 0.006) * k, c.young ? 'se crió cerca de los aldeanos' : 'se acostumbró a la gente', tick);
+    calm(null, null, c, tick, k);
+  }
+}
+// Mucho tiempo sin sustos: lo desconfiado se le va pasando de a poco (nunca del todo).
+function calm(w, e, c, tick, k) {
+  const log = c ?? w.get(e, 'Brain'), r = log?.drift?.nervous;
+  if (!r || r.d <= 0.04 || tick - (r.at ?? 0) < 3 * TICKS_PER_DAY) return;
+  const amt = -0.01 * k;
+  if (c) driftC(c, 'nervous', amt, null, tick); else driftE(w, e, 'nervous', amt, null, tick);
+}
+// Sobrevivió a un ataque: más desconfiado y un poco más miedoso.
+export function survivedE(w, e, tick) { driftE(w, e, 'nervous', 0.04, 'lo atacaron y sobrevivió', tick); driftE(w, e, 'bold', -0.02, 'lo atacaron y sobrevivió', tick); }
+export function survivedC(c, tick) { driftC(c, 'nervous', 0.04, 'lo atacaron y sobrevivió', tick); driftC(c, 'bold', -0.02, 'lo atacaron y sobrevivió', tick); }
+export function huntedWellE(w, e, tick) { driftE(w, e, 'bold', 0.01, 'le fue bien cazando', tick); }
+
+// ---------------- lo que piensa, en primera persona ----------------
+const lc = s => s ? s[0].toLowerCase() + s.slice(1) : '';
+const g = (fem, m, f) => fem ? f : m;
+// Animal grande. ctx: { w, tick }.
+export function thoughtE(w, e, tick) {
+  const b = w.get(e, 'Brain');
+  if (!b) return '';
+  const fem = w.get(e, 'Sex')?.sex === 'F', cur = b.job?.type, n = w.get(e, 'Needs') ?? {}, al = alarmFresh(b, tick, 200);
+  if (b.hibernating) return 'Duermo todo el invierno en mi cueva. Zzz...';
+  if (b.asleep) return n.energy < 0.3 ? `Zzz... estoy ${g(fem, 'rendido', 'rendida')}.` : 'Zzz... (con una oreja atenta).';
+  if (cur === 'Flee') {
+    if (b.job?.label?.includes('oyó') && al) {
+      const cls = al.cls ?? alarmClass(al.k);
+      return `¡Oí la alarma ${alarmWord(cls)}${al.by ? ` de ${aName(al.by)}` : ''}${al.k ? `: viene ${aName(al.k)}` : ''}! ${cls === 'air' ? 'Me escondo.' : cls === 'water' ? 'Me alejo del agua.' : 'Me voy de acá.'}`;
+    }
+    return `¡Vi ${al?.k ? aName(al.k) : 'a un cazador'} muy cerca! ¡Corro!`;
+  }
+  if (cur === 'FleeFire') return '¡Fuego! Me alejo de las llamas.';
+  if (cur === 'Protect') return '¡Nadie toca a mi cría!';
+  if (cur === 'Retreat') return 'Perdí. Mejor me voy.';
+  if (b.waitWhy && tick - b.waitWhy.at < 120 && cur !== 'Drink') return `Tengo sed, pero vi ${b.waitWhy.k ? aName(b.waitWhy.k) : 'peligro'} en el agua y espero.`;
+  if (al && cur === 'Alert') return `Oí una alarma${al.by ? ` de ${aName(al.by)}` : ''}. Miro bien antes de seguir.`;
+  switch (cur) {
+    case 'Drink': return b.water?.mem ? 'Tengo sed: voy a la aguada que conozco.' : 'Tengo sed: voy a la orilla más cercana.';
+    case 'Graze': { const m = bestMemory(b, 'food', w.get(e, 'Position').x, w.get(e, 'Position').y, 40, tick); return n.hunger < 0.5 ? `Tengo mucha hambre: como${m?.k === 'pasto' ? ' donde recuerdo buen pasto' : ''}.` : 'Como pasto tranquilo.'; }
+    case 'EatBerries': return '¡Bayas maduras! Me las como.';
+    case 'Root': return 'Huelo algo rico: hozo a ver qué hay.';
+    case 'Hunt': return n.hunger < 0.4 ? 'Tengo mucha hambre: acecho a mi presa.' : 'Vi una presa: la acecho despacio.';
+    case 'Sleep': return `Estoy ${g(fem, 'cansado', 'cansada')}: me echo a dormir.`;
+    case 'Regroup': return b.call && tick < b.call.until ? (b.call.why === 'susto' ? 'Los míos me llaman después del susto: voy con ellos.' : 'Oigo a los míos llamar: voy con ellos.') : `Me quedé ${g(fem, 'solo', 'sola')}: busco a mi manada.`;
+    case 'GoHome': return 'Se está haciendo tarde: vuelvo a mi querencia.';
+    case 'Shelter': { const l = b.job?.label ?? ''; return l.includes('nieve') ? 'Nieva: me resguardo.' : l.includes('lluvia') ? 'Llueve: me refugio.' : l.includes('calor') ? 'Hace calor: me quedo a la sombra.' : 'Busco reparo.'; }
+    case 'Nurse': return 'Tengo hambre: voy con mamá a mamar.';
+    case 'Play': return '¡Quiero jugar!';
+    case 'Mate': return 'Busco pareja.';
+    case 'Rut': return '¡Este es mi lugar! Que venga el que se anime.';
+    case 'Alert': return 'Algo me llamó la atención: miro bien antes de seguir.';
+    case 'Hibernate': return 'Hace frío: me voy a mi cueva a dormir el invierno.';
+    case 'Loaf': case 'Rest': return 'Estoy bien: descanso un rato.';
+  }
+  if ((n.thirst ?? 1) < 0.4) return 'Tengo sed y no sé bien dónde hay agua: busco.';
+  if (n.hunger < 0.4) return 'Tengo hambre: busco qué comer.';
+  return `Paseo ${g(fem, 'tranquilo', 'tranquila')} por mi zona.`;
+}
+// Aldeano.
+export function thoughtP(w, e, tick) {
+  const b = w.get(e, 'Brain');
+  if (!b) return '';
+  const fem = w.get(e, 'Sex')?.sex === 'F', cur = b.job?.type, n = w.get(e, 'Needs') ?? {};
+  if (b.asleep) return 'Zzz...';
+  switch (cur) {
+    case 'DrinkWater': return 'Tengo sed: voy a buscar agua.';
+    case 'EatStored': return 'Tengo hambre: voy a comer algo de lo que guardamos.';
+    case 'Rest': return n.energy < 0.3 ? `Estoy ${g(fem, 'agotado', 'agotada')}: me voy a dormir.` : 'Ya es hora: me voy a dormir a casa.';
+    case 'Hide': return '¡Peligro! Corro a casa.';
+    case 'Leisure': return 'Ya trabajé bastante: un rato con los demás.';
+    case 'WarmUp': return 'Tengo frío: me acerco al fuego.';
+    case 'Bathe': return 'Me voy a lavar.';
+    case 'Forage': return n.hunger < 0.4 ? 'No hay comida guardada: salgo a juntar algo.' : 'Junto frutas y raíces para el almacén.';
+    case 'HuntGame': return 'Salgo a cazar para la aldea.';
+    case 'Extinguish': return '¡Fuego! Hay que apagarlo.';
+    case 'Rescue': return '¡Hay un chico en el fuego! Lo saco.';
+    case 'Defend': return '¡A defender la aldea!';
+    case 'Mourn': return 'Extraño a quien se fue...';
+  }
+  const label = b.label ? lc(b.label) : '';
+  return label ? `Me toca: ${label}.` : 'Pienso qué hacer.';
+}
+// Criatura chica.
+const CW = {
+  Eat: 'Tengo hambre: busco comida', Graze: 'Tengo hambre: busco en el fondo', Forage: 'Tengo hambre: busco en la orilla', Hunt: 'Tengo hambre: busco qué cazar',
+  Drink: 'Tengo sed: voy a tomar agua', Rest: 'Estoy %cansado%: descanso un rato', Sleep: 'Tengo sueño: me voy a dormir', Hide: 'Acá me asustaron una vez: mejor me escondo',
+  Explore: 'Tengo curiosidad: salgo a ver qué hay', Social: 'Quiero estar con los míos', Brood: 'Cuido mis huevos', Play: '¡A jugar!',
+  Groom: 'Me arreglo un poco', Call: 'Canto para que me oigan las hembras',
+};
+export function thoughtC(c, tick, top) {
+  const fem = c.sex === 'F';
+  const recent = (c.mem?.danger ?? []).find(m => tick - m.at < 120);
+  if (recent && (top === 'Hide' || c.pose?.k === 'freeze' || c.look?.until > tick)) return `¡Algo me asustó${recent.k ? `: ${aName(recent.k)}` : ''}! Me pongo a salvo.`;
+  if (top === 'Drink' && c.dk) { const dn = dangerNear(c, c.dk.x ?? c.x, c.dk.y ?? c.y, tick, 6); if (dn) return `Tengo sed, pero vi ${dn.k ? aName(dn.k) : 'peligro'} en esa orilla: voy con cuidado.`; }
+  if ((top === 'Eat' || top === 'Forage' || top === 'Graze') && bestMemory(c, 'food', c.x, c.y, 12, tick)) return `${CW[top]} donde comí la otra vez.`;
+  const s = CW[top];
+  return s ? `${s.replace('%cansado%', g(fem, 'cansado', 'cansada'))}.` : '';
+}

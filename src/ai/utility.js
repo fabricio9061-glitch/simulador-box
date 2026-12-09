@@ -20,6 +20,7 @@ import { nearestWater, drinkableNear } from '../world/lakes.js';
 import { applyTask } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
+import { alarmReaction, planScores, planChose, dangerNear } from './inner.js';
 import { social, suckling, shelterReason, rivalNear, playmateNear } from '../world/animal-life.js';
 
 const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
@@ -135,7 +136,13 @@ function ripeNear(ctx, e) {
 function drinkScore(ctx, e, t) {
   const brain = ctx.w.get(e, 'Brain'), drinking = brain.job?.type === 'Drink';
   if (t >= (drinking ? 0.98 : 0.6)) return 0;
-  if (!drinking && waterFor(ctx, e) == null) return 0;               // no sabe de agua: sigue paseando (más lejos) a ver si encuentra
+  const wt = drinking ? null : waterFor(ctx, e);
+  if (!drinking && wt == null) return 0;                               // no sabe de agua: sigue paseando (más lejos) a ver si encuentra
+  if (wt && t >= 0.22 && !ctx.w.has(e, 'Person')) {                    // ahí vio un yacaré (o un lobo): con sed, pero espera
+    const dn = dangerNear(brain, wt[0], wt[1], ctx.tick, 6);
+    if (dn && dangerAt(brain, wt[0], wt[1], ctx.tick) > 0.5) { brain.waitWhy = { k: dn.k ?? null, at: ctx.tick }; return (need(t) * 1.8 + 0.3) * 0.3; }
+  }
+  if (brain.waitWhy && !drinking) brain.waitWhy = null;
   return t < 0.15 ? 2.5 : need(t) * 1.8 + 0.3;                        // muerto de sed: el agua antes que la caza
 }
 // Recuerda la orilla con agua más cercana un rato (buscar en todos los lagos cuesta).
@@ -278,8 +285,10 @@ function common(ctx, e, sp) {
     else {
       const b = w.get(e, 'Brain'), al = alarmFresh(b, ctx.tick), p = w.get(e, 'Position');
       if (al && Math.hypot(al.x - p.x, al.y - p.y) < 12) {
-        const m = mindOf(w, e);
-        if (al.panic || m.nervous * 0.6 + (1 - m.bold) * 0.4 > 0.6) flee = 1.9; else alert = 1.2;
+        const m = mindOf(w, e), r = alarmReaction(w, e, al, b.job?.type);   // cada aviso pide otra cosa: esconderse del águila, salir del agua...
+        if (r === 'flee') flee = 1.9;
+        else if (r === 'alert') alert = 1.2;
+        else if (r === 'ground') { if (al.panic || m.nervous * 0.6 + (1 - m.bold) * 0.4 > 0.6) flee = 1.9; else alert = 1.2; }
       }
     }
   }
@@ -382,6 +391,7 @@ export function think(ctx, e) {
     applyWhims(scores, e, ctx.tick, ctx.rng);
     if (brain.mem && (ctx.tick + e) % 5 === 0) tidyMemory(brain, ctx.tick);
   }
+  planScores(ctx, e, scores);                                     // su plan de varios pasos (ai/inner.js)
   const current = brain.job?.type;
   const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
@@ -398,6 +408,7 @@ export function think(ctx, e) {
       return current;
     }
   }
+  planChose(brain, best);
   return best;
 }
 
