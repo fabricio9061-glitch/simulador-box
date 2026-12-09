@@ -17,7 +17,7 @@ function pal(look) {
   if (P) return P;
   const shirt = look.color ?? '#4f8a3c', skin = look.skin ?? '#e9b48a', hair = look.hair ?? '#5a3620';
   P = { skin, skinD: hexMix(skin, '#000000', 0.18), hair, hairL: hexMix(hair, '#ffffff', 0.2), hairD: hexMix(hair, '#000000', 0.2), shirt, shirtD: hexMix(shirt, '#000000', 0.25), shirtDD: hexMix(shirt, '#000000', 0.42),
-    shirtL: hexMix(shirt, '#ffffff', 0.2), pants: '#3d4a78', pantsD: '#2c3658', shoe: '#3a2616', eye: '#1a1f2e', white: '#ffffff', mouth: '#a0523a', belt: '#7a5230', blush: '#f0a0a0' };
+    shirtL: hexMix(shirt, '#ffffff', 0.2), pants: '#3d4a78', pantsD: '#2c3658', shoe: '#3a2616', rim: hexMix(hair, '#1a1210', 0.55), shirtB: hexMix(shirt, '#000000', 0.12), eye: '#1a1f2e', white: '#ffffff', mouth: '#a0523a', belt: '#7a5230', blush: '#f0a0a0' };
   pals.set(k, P);
   return P;
 }
@@ -25,8 +25,8 @@ const TOOL = { wood: '#8a5a2b', steel: '#c4c8cf', steelD: '#8f939c', iron: '#6e7
 
 // Medidas del cuerpo: adulto, chico, viejo. y: filas desde arriba (el suelo es la fila 31).
 function build(young, old) {
-  if (young) return { head: 10, headY: 9, sh: 20, hip: 25, ank: 29, leg: 4.4, arm: 4.5, torsoW: 8, stoop: 0 };
-  return { head: 11, headY: 4, sh: 16, hip: 23, ank: 29, leg: 6.5, arm: 6.5, torsoW: 10, stoop: old ? 2 : 0 };
+  if (young) return { head: 7, headY: 13, sh: 20, hip: 25, ank: 29, leg: 4.4, arm: 4.5, torsoW: 6, stoop: 0 };
+  return { head: 8, headY: 8, sh: 16, hip: 23, ank: 29, leg: 6.5, arm: 6.5, torsoW: 8, stoop: old ? 2 : 0 };
 }
 
 // o: { look, sex, dir ('side'|'down'|'up'), act ('chop'|'pick'|'hammer'|null), run, young, old, tired (0..1), tense (0..1),
@@ -51,7 +51,7 @@ export function humanRig(key, o) {
     Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2), lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.look.color, o.look.hair, o.look.skin, o.sex, o.spear ? 1 : 0, o.sneak ? 1 : 0].join('|') + k2;
   const big = !!o.spear || o.act === 'thrust';                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
   return bake(s, k, big ? 48 : 32, big ? 40 : 32, () => (big && origin(8, 8), side) ? sideView(P, B, long, { ph, moving, run, breathe, bl, work, act: o.act, tired: o.tired ?? 0, tense: o.tense ?? 0, behind, lookUp, slope, spear: o.spear, sneak: o.sneak && !o.act, phys: ph2 })
-    : frontView(P, B, long, o.dir === 'up', { ph, moving, run, breathe, bl, tired: o.tired ?? 0, lookX: lk ? Math.sign(Math.round(lk.dx * 2)) : 0, lookUp, spear: o.spear }));
+    : frontView(P, B, long, o.dir === 'up', { ph, moving, run, breathe, bl, tired: o.tired ?? 0, lookX: lk ? Math.sign(Math.round(lk.dx * 2)) : 0, lookUp, spear: o.spear }), P.rim);   // el borde: un tono oscuro propio, sin negro (como los animales)
 }
 
 // ---- el cuerpo físico (de costado) ----
@@ -109,7 +109,7 @@ function physics(s, B, o, q) {
   // el pelo largo: una cadena que cuelga de la nuca
   let hair = null;
   if (q.long) {
-    const nx = 16 + s.ln - 6 - 0.5 + lag[0], ny = B.headY + 3 + bob + lag[1];
+    const nx = 16 + s.ln - (B.head + 1) / 2 + 0.5 + lag[0], ny = B.headY + 2 + bob + lag[1];
     if (!s.hair) s.hair = [0, 1, 2, 3].map(i => ({ x: nx - i * 0.3, y: ny + i * 2.6, px: nx - i * 0.3, py: ny + i * 2.6 }));
     const H = s.hair, g = 22 * dt * dt * 60;
     H[0].x = nx; H[0].y = ny;
@@ -158,7 +158,7 @@ function sideView(P, B, long, q) {
   torso(P, B, hipX, hipY, shX, shY, q.breathe);
   leg(P, hipX + 0.5, hipY, nl[0], nl[1], B.leg, P.pants);
   // cabeza: sobre los hombros, adelante si está encorvado o inclinado; gacha si está cansado; mira lo que le llama la atención
-  const hx = shX - 6 + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop) + Math.round(Ph.lag[0]), hy = B.headY + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0) + Math.round(Ph.lag[1]);
+  const hx = shX - Math.floor((B.head + 1) / 2) + 1 + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop) + Math.round(Ph.lag[0]), hy = B.headY + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0) + Math.round(Ph.lag[1]);
   if (Ph.hair) for (let i = 1; i < Ph.hair.length; i++) { const [x0, y0] = Ph.hair[i - 1], [x1, y1] = Ph.hair[i]; line(x0, y0 + crouch, x1, y1 + crouch, i === Ph.hair.length - 1 ? P.hairD : P.hair, 3); }   // el pelo largo, detrás
   head(P, B, long && !Ph.hair, hx, hy, q.bl, q.behind, q.lookUp - (q.tired > 0.66 ? 0.5 : 0));
   if (act === 'thrust') thrust(P, B, shX, shY, work);
@@ -175,22 +175,26 @@ function torso(P, B, hipX, hipY, shX, shY, breathe) {
   const top = shY - 1 - breathe, h = hipY - top, w = B.torsoW;
   for (let j = 0; j <= h; j++) {                                            // cada fila corrida según la inclinación
     const f = 1 - j / Math.max(1, h), x = Math.round(hipX - w / 2 + (shX - hipX) * f), y = top + j;
-    R(x, y, w, 1, P.shirt); R(x, y, 2, 1, P.shirtD); R(x + w - 2, y, 2, 1, P.shirtD);
-    if (j < 2) R(x + 3, y, 4, 1, P.shirtL);
+    R(x, y, w, 1, j > h * 0.6 ? P.shirtB : P.shirt); R(x, y, 2, 1, P.shirtD); R(x + w - 1, y, 1, 1, P.shirtD);   // la espalda en sombra
+    if (j < 2) R(x + 2, y, w - 4, 1, P.shirtL);                                      // los hombros, con luz
     if (j === h - 1) R(x, y, w, 1, P.belt);
   }
 }
 // La cabeza de costado (la misma cara de siempre); de espaldas al que mira: la cara para el otro lado.
 function head(P, B, long, x0, y0, bl, flip, up) {
-  const H = B.head;
-  const X = (a, w = 1) => flip ? x0 + (22 - a - w) : x0 + (a - 10);
+  const H = B.head, W = H + 1;                                              // cabeza de proporción real (no cabezona)
+  const X = (a, w = 1) => flip ? x0 + (W - a - w) : x0 + a;
   const r = (a, b, w, h, c) => R(X(a, w), y0 + b, w, h, c);
-  r(10, 0, 12, H, P.skin); r(10, H - 2, 12, 2, P.skinD);
-  r(9, -1, 13, 4, P.hair); r(9, 3, 5, long ? 10 : 6, P.hair); r(12, 0, 5, 1, P.hairL);
-  const ey = 5 - Math.round(up), sc = H / 11;
-  if (bl) r(18, Math.round(7 * sc) - Math.round(up), 2, 1, P.eye);
-  else { r(18, Math.round(ey * sc), 2, 3, P.eye); r(18, Math.round(ey * sc), 1, 1, P.white); }
-  r(22, Math.round(6 * sc), 1, 2, P.skin); r(17, Math.round(8 * sc), 1, 1, P.blush); r(19, Math.round(9 * sc), 2, 1, P.mouth);
+  r(1, 0, W - 2, H, P.skin); r(0, 1, W, H - 2, P.skin);                     // el cráneo, con las esquinas redondeadas
+  r(1, H - 1, W - 3, 1, P.skinD); r(W - 1, H - 3, 1, 1, P.skinD);           // la sombra de la mandíbula
+  r(W, Math.round(H * 0.5), 1, 2, P.skin);                                  // la nariz
+  r(0, -1, W - 1, 3, P.hair); r(1, -1, W - 4, 1, P.hairL);                  // el pelo de arriba
+  r(0, 2, 3, long ? H + 3 : H - 3, P.hair); r(0, 2, 1, long ? H + 3 : H - 3, P.hairD);   // la nuca (y el pelo largo)
+  r(3, Math.round(H * 0.35), 1, 2, P.skinD);                                // la oreja
+  const ey = Math.round(H * 0.42) - Math.round(up);
+  if (bl) r(W - 3, ey + 1, 2, 1, P.eye);
+  else { r(W - 3, ey, 1, 2, P.eye); r(W - 2, ey, 1, 1, P.white); }
+  r(W - 4, Math.round(H * 0.68), 1, 1, P.blush); r(W - 2, Math.round(H * 0.8), 2, 1, P.mouth);
 }
 // La herramienta en las dos manos: el ángulo sigue al golpe; la cabeza (hacha, pico o martillo) en la punta.
 function tool(P, B, shX, shY, work, act) {
@@ -250,12 +254,14 @@ function frontView(P, B, long, back, q) {
   R(x0 - 2, top + 1 + aL, 2, aH, P.shirtD); R(x0 + tw, top + 1 - aL, 2, aH, P.shirtD);
   R(x0 - 2, top + 1 + aL + aH, 2, 2, P.skin); R(x0 + tw, top + 1 - aL + aH, 2, 2, P.skin);
   if (q.spear) { const sx = x0 + tw + 1, sy = top + 1 - aL + aH; line(sx, sy + 4, sx, sy - 22, TOOL.shaft, 1); R(sx - 1, sy - 25, 2, 3, TOOL.flint); R(sx, sy - 25, 1, 1, TOOL.flintL); }
-  const H = B.head, hx = cx - 6, hy = B.headY + bob + (q.tired > 0.66 ? 1 : 0) + B.stoop;
-  R(hx, hy, 12, H, P.skin); R(hx, hy + H - 2, 12, 2, P.skinD);
-  if (back) { R(hx - 1, hy - 1, 14, long ? H + 3 : H, P.hair); R(hx + 1, hy, 6, 1, P.hairL); if (!long) R(hx, hy + H - 2, 12, 2, P.skinD); return; }
-  R(hx - 1, hy - 1, 14, 4, P.hair); R(hx - 1, hy + 3, 2, long ? 10 : 5, P.hair); R(hx + 11, hy + 3, 2, long ? 10 : 5, P.hair); R(hx + 2, hy, 5, 1, P.hairL);
-  const ex = q.lookX, ey = Math.round(5 * H / 11) - Math.round(q.lookUp);   // los ojos miran para donde está lo que le llama la atención
-  if (q.bl) { R(hx + 3 + ex, hy + ey + 2, 2, 1, P.eye); R(hx + 8 + ex, hy + ey + 2, 2, 1, P.eye); }
-  else { R(hx + 3 + ex, hy + ey, 2, 3, P.eye); R(hx + 8 + ex, hy + ey, 2, 3, P.eye); R(hx + 3 + ex, hy + ey, 1, 1, P.white); R(hx + 8 + ex, hy + ey, 1, 1, P.white); }
-  R(hx + 1, hy + Math.round(8 * H / 11), 2, 1, P.blush); R(hx + 10, hy + Math.round(8 * H / 11), 2, 1, P.blush); R(hx + 5, hy + Math.round(8 * H / 11), 3, 1, P.mouth);
+  const H = B.head, W = H, hx = Math.round(cx - W / 2), hy = B.headY + bob + (q.tired > 0.66 ? 1 : 0) + B.stoop;
+  R(hx + 1, hy, W - 2, H, P.skin); R(hx, hy + 1, W, H - 2, P.skin); R(hx + 1, hy + H - 1, W - 2, 1, P.skinD);
+  if (back) { R(hx, hy - 1, W, long ? H + 3 : H - 1, P.hair); R(hx + 1, hy - 1, W - 3, 1, P.hairL); R(hx, hy, 1, long ? H + 2 : H - 2, P.hairD); return; }
+  R(hx, hy - 1, W, 3, P.hair); R(hx + 1, hy - 1, W - 3, 1, P.hairL);
+  R(hx - 1, hy + 1, 1, long ? H + 2 : 3, P.hair); R(hx + W, hy + 1, 1, long ? H + 2 : 3, P.hair);   // a los costados (largo, sobre los hombros)
+  const ex = q.lookX, ey = Math.round(H * 0.45) - Math.round(q.lookUp);   // los ojos miran para donde está lo que le llama la atención
+  const e1 = hx + Math.round(W * 0.25) + ex, e2 = hx + W - 1 - Math.round(W * 0.25) - 1 + ex;
+  if (q.bl) { R(e1, hy + ey + 1, 2, 1, P.eye); R(e2, hy + ey + 1, 2, 1, P.eye); }
+  else { R(e1, hy + ey, 1, 2, P.eye); R(e2 + 1, hy + ey, 1, 2, P.eye); R(e1 + 1, hy + ey, 1, 1, P.white); R(e2, hy + ey, 1, 1, P.white); }
+  R(hx, hy + Math.round(H * 0.68), 1, 1, P.blush); R(hx + W - 1, hy + Math.round(H * 0.68), 1, 1, P.blush); R(hx + Math.round(W / 2) - 1, hy + Math.round(H * 0.8), 2, 1, P.mouth);
 }
