@@ -22,6 +22,7 @@ import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
 import { alarmReaction, planScores, planChose, dangerNear } from './inner.js';
 import { social, suckling, shelterReason, rivalNear, playmateNear } from '../world/animal-life.js';
+import { scentTrail } from './smell.js';
 
 const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
@@ -91,7 +92,7 @@ function options(ctx, e) {
   const eating = w.get(e, 'Brain').job?.type === eatJob;
   const fatten = (ctx.grid.season ?? 0) === 2 && !w.has(e, 'Livestock');   // otoño: comen de más para juntar grasa
   const milk = suckling(w, e);                                  // cría que todavía mama: los cachorros no cazan
-  const smell = sp.sight * (n.hunger < 0.5 ? 2.5 : 1.5);        // con hambre rastrea más lejos
+  const smell = nearRange(sp, n);                               // lo que tiene a la vista; más lejos, solo si lo huele (Track)
   const foodVisible = sp.diet === 'grass' || (!milk && (carcassNear(w, e, smell) || preyNear(w, e, smell, ctx.tick) || (sp.eatsEggs && eggNear(w, e, smell))));
   const napAt = (sp.napAt ?? 0.3) + (0.5 - mindOf(w, e).active) * 0.1;   // el perezoso se echa a dormir antes
   return {
@@ -105,6 +106,9 @@ function options(ctx, e) {
       : w.get(e, 'Brain').job?.type === 'Sleep' ? (n.energy < 0.98 ? 0.9 : 0)
       : sp.herd && n.energy < 0.6 && herdAsleep(w, e) ? 0.8 : 0,
     Hibernate: sp.hibernates && hibernating(ctx, e) ? 3 : 0,
+    // Huele una presa (o carroña) que no ve: sigue el rastro con la nariz al suelo (ai/smell.js)
+    Track: sp.diet !== 'meat' || milk || foodVisible || !scentTrail(w.get(e, 'Brain'), ctx.tick) ? 0
+      : n.hunger < (w.get(e, 'Brain').job?.type === 'Track' ? 0.85 : 0.6) ? need(n.hunger) * 1.55 + 0.22 : 0,   // rastrea cuando el hambre ya aprieta
     // El oso también come bayas: con hambre y sin presa a la vista, va a una mata con frutos.
     // Miel (osos): con hambre va al panal que conoce más cerca y se la come aunque lo piquen.
     RaidHive: sp.honey && lifeStage(w, e) !== 'young' && n.hunger < (w.get(e, 'Brain').job?.type === 'RaidHive' ? 0.95 : 0.75) && (w.get(e, 'Brain').job?.type === 'RaidHive' || hiveNear(ctx.grid, w.get(e, 'Position').x, w.get(e, 'Position').y, 30, 3)) ? need(n.hunger) * 1.6 + 0.35 : 0,
@@ -261,6 +265,9 @@ export function childInFire(ctx, e) {
 }
 const firefighters = ctx => ctx.firefighters ??= [...ctx.w.query('Person', 'Brain')].filter(o => ctx.w.get(o, 'Brain').job?.type === 'Extinguish').length;
 
+// Hasta dónde encuentra comida sin olerla: lo que ve alrededor (con hambre mira más lejos). Más allá, la encuentra solo
+// si le llega el olor (ai/smell.js) y sigue el rastro.
+export const nearRange = (sp, n) => sp.sight * (n.hunger < 0.5 ? 1.5 : 1.2);
 function common(ctx, e, sp) {
   const { w } = ctx;
   const stage = lifeStage(w, e), fam = w.get(e, 'Family');
@@ -393,7 +400,7 @@ export function think(ctx, e) {
   }
   planScores(ctx, e, scores);                                     // su plan de varios pasos (ai/inner.js)
   const current = brain.job?.type;
-  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4 };           // no abandonar una persecución a medias
+  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1, second = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { second = top; top = s; best = job; } else if (s > second) second = s;

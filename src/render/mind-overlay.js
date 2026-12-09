@@ -8,8 +8,11 @@ import { sightOf, fovOf, heading, strength, hearRange, alarmFresh, OTHER } from 
 import { FOODWEB, PRODUCERS, FISH_ID } from '../data/foodweb.js';
 import { mindIcon } from './mind-icons.js';
 import { sightC, hearC, headingC, sensesOf, dozing } from '../world/critter-mind.js';
+import { NOSE, scentTrail } from '../ai/smell.js';
+import { reachAt } from '../world/scent.js';
 
-const KINDS = [['danger', '255,96,80'], ['food', '132,214,96'], ['water', '96,176,255']];
+const KINDS = [['danger', '255,96,80'], ['food', '132,214,96'], ['water', '96,176,255'], ['smell', '206,170,246']];
+const SMELL_COL = '206,170,246';
 
 export function drawMind(ctx, w, cam, e, alpha, tick) {
   if (e == null || !w.has(e, 'Brain') || w.has(e, 'Carcass') || !w.has(e, 'Health') || !w.has(e, 'Position')) return;
@@ -17,9 +20,12 @@ export function drawMind(ctx, w, cam, e, alpha, tick) {
   const near = m?.lx != null && Math.hypot(p.x - m.lx, p.y - m.ly) < 1.4;   // igual que el dibujo del animal (entre dos ticks)
   const x = near ? m.lx + (p.x - m.lx) * alpha : p.x, y = near ? m.ly + (p.y - m.ly) * alpha : p.y;
   const al = alarmFresh(b, tick);
-  const focus = b.aware && tick < b.aware.until && w.has(b.aware.e, 'Position') ? [w.get(b.aware.e, 'Position'), '255,110,90', `Lo vigila${who(w.get(b.aware.e, 'Species')?.id)}`, 'watch'] : al ? [al, '255,200,110', `Oyó una alarma${al.by ? ` de ${nameOf(al.by)}` : ''}`, 'alarm'] : null;
+  const focus = b.aware && tick < b.aware.until && w.has(b.aware.e, 'Position') ? [w.get(b.aware.e, 'Position'), '255,110,90', `Lo vigila${who(w.get(b.aware.e, 'Species')?.id)}`, 'watch']
+    : al?.smell ? [al, SMELL_COL, `Huele${al.k === 'fuego' ? ' humo' : who(al.k)} en el viento`, 'nose'] : al ? [al, '255,200,110', `Oyó una alarma${al.by ? ` de ${nameOf(al.by)}` : ''}`, 'alarm'] : null;
   EATER = w.get(e, 'Species').id;
+  NOSE_NOW = [(NOSE[EATER] ?? 0) * (b.asleep ? 0.5 : 1), scentTrail(b, tick), b.job?.type === 'Track'];
   paint(ctx, cam, x, y, b.mem, tick, b.asleep ? 0 : sightOf(w, e), heading(w, e), fovOf(sp, b.job), hearRange(w, e), focus);
+  NOSE_NOW = null;
   EATER = null;
 }
 // La misma mente, de una criatura chica (pato, mono, rana...): lo que ve, lo que oye y lo que recuerda.
@@ -29,10 +35,14 @@ export function drawCritterMind(ctx, cam, c, tick, night) {
   const last = (c.mem?.danger ?? []).reduce((a, m) => (!a || m.at > a.at ? m : a), null);   // lo último que lo asustó, si fue recién
   const focus = last && tick - last.at < 120 ? [{ x: last.x + 0.5, y: last.y + 0.5 }, '255,110,90', `Lo asustó${who(last.k)}`, 'danger'] : null;
   EATER = c.k === 'pfish' ? FISH_ID[c.sp] : c.k;                                                           // sin saber qué comió: se adivina por lo que come su especie
+  NOSE_NOW = [(NOSE[c.k] ?? 0) * (dozing(c) ? 0.5 : 1), scentTrail(c, tick), !!c.trk];
   paint(ctx, cam, x, y, c.mem, tick, dozing(c) ? 0 : sightC(c, night), headingC(c), sensesOf(c).fov, hearC(c), focus);
+  NOSE_NOW = null;
   EATER = null;
 }
-let EATER = null;
+let EATER = null, NOSE_NOW = null, WIND = null;
+// El viento de ahora (lo pone main.js): para dibujar hasta dónde le llega el olor.
+export const setWind = wd => { WIND = wd; };
 
 // Qué ícono y qué cartel lleva cada recuerdo de comida: según lo que comió ahí (o lo que suele comer su especie).
 const PLANT = { pasto: ['grass', 'Buen pasto acá'], bayas: ['berry', 'Comió bayas acá'], miel: ['honey', 'Miel acá'], campo: ['wheat', 'Comió del campo acá'],
@@ -52,6 +62,17 @@ function foodLook(k) {
   return top === 'fish' ? ['fish', 'Pescó acá'] : top === 'bug' ? ['bug', 'Cazó bichos acá'] : top === 'meat' ? ['meat', 'Cazó acá'] : ['leaf', 'Comió acá'];
 }
 
+// Cartel de un recuerdo de olor: qué olió (mm.s: pred, prey, carr, smoke, kin, rival).
+function smellLook(mm) {
+  if (mm.s === 'smoke' || mm.k === 'fuego') return 'Olor a humo';
+  if (mm.s === 'carr' || mm.k === 'carroña') return 'Olor a carroña';
+  if (mm.s === 'kin') return `Olor de su ${mm.r ?? 'familia'}`;
+  if (mm.s === 'rival') return `Marca de un rival`;
+  if (mm.k === 'huevos') return 'Olor a nido con huevos';
+  if (mm.k === 'ant') return 'Olor a hormiguero';
+  if (mm.s === 'prey') return `Rastro${who(mm.k)}`;
+  return `Olió${who(mm.k)}`;
+}
 function paint(ctx, cam, x, y, mem, tick, sight, ang, fov, hear, focus) {
   const S = TILE * cam.z, cx = cam.x + x * S, cy = cam.y + y * S, u = Math.max(2, Math.round(S * 0.12));
   const px = Math.max(2, Math.min(4, Math.round(S / 9)));                   // tamaño del píxel de los íconos: se leen de lejos y de cerca
@@ -65,7 +86,7 @@ function paint(ctx, cam, x, y, mem, tick, sight, ang, fov, hear, focus) {
     const mx = cam.x + (mm.x + 0.5) * S, my = cam.y + (mm.y + 0.5) * S;
     ctx.setLineDash([u * 2, u * 2]); ctx.strokeStyle = `rgba(${col},${0.1 + 0.18 * s})`;
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(mx, my); ctx.stroke();
-    const [icon, text] = kind === 'danger' ? ['danger', `Peligro${who(mm.k)}`] : kind === 'food' ? foodLook(mm.k) : ['water', 'Tomó agua acá'];
+    const [icon, text] = kind === 'danger' ? ['danger', mm.k === 'fuego' ? 'Peligro: fuego' : `Peligro${who(mm.k)}`] : kind === 'food' ? foodLook(mm.k) : kind === 'smell' ? ['nose', smellLook(mm)] : ['water', 'Tomó agua acá'];
     pins.push({ x: mx, y: my, icon, text, col, a: 0.72 + 0.28 * s });   // el cartel siempre se lee; lo viejo se nota en la línea
   }
   ctx.setLineDash([]);
@@ -75,6 +96,23 @@ function paint(ctx, cam, x, y, mem, tick, sight, ang, fov, hear, focus) {
     ctx.fillStyle = 'rgba(255,250,215,0.11)'; ctx.strokeStyle = 'rgba(255,250,215,0.45)';
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a - f, a + f); ctx.closePath(); ctx.fill(); ctx.stroke();
     pins.push({ x: cx + Math.cos(a) * r * 0.82, y: cy + Math.sin(a) * r * 0.82, icon: 'see', text: 'Ve hasta acá', col: '255,250,215', a: 0.9, flat: true });
+  }
+  // olfato: hasta dónde le llega el olor (lejos hacia donde viene el viento, cerca en contra) y el rastro que sigue
+  if (NOSE_NOW?.[0] > 0 && WIND) {
+    const R = NOSE_NOW[0], N = 40;
+    ctx.setLineDash([u * 0.6, u * 1.6]); ctx.strokeStyle = `rgba(${SMELL_COL},0.55)`; ctx.fillStyle = `rgba(${SMELL_COL},0.06)`;
+    ctx.beginPath();
+    let far = 0, fa = 0;
+    for (let k = 0; k <= N; k++) { const a = k / N * Math.PI * 2, r = reachAt(R, WIND, a) * S; if (r > far) { far = r; fa = a; } k ? ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+    pins.push({ x: cx + Math.cos(fa) * far * 0.85, y: cy + Math.sin(fa) * far * 0.85, icon: 'nose', text: 'Huele hasta acá', col: SMELL_COL, a: 0.9, flat: true });
+    const tr = NOSE_NOW[1];
+    if (tr) {
+      const tx = cam.x + tr.x * S, ty = cam.y + tr.y * S;
+      ctx.strokeStyle = `rgba(${SMELL_COL},0.8)`; ctx.lineWidth = Math.max(1.5, u * 0.6); ctx.setLineDash([u, u]);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = Math.max(1, u * 0.5);
+      pins.push({ x: tx, y: ty, icon: 'nose', text: NOSE_NOW[2] ? (tr.carr ? 'Sigue el olor a carroña' : `Sigue el rastro${who(tr.k)}`) : (tr.carr ? 'Huele carroña' : `Huele${who(tr.k)}`), col: SMELL_COL, a: 1, big: true });
+    }
   }
   ctx.setLineDash([u, u * 2]); ctx.strokeStyle = 'rgba(200,225,255,0.45)';
   ctx.beginPath(); ctx.arc(cx, cy, hear * S, 0, Math.PI * 2); ctx.stroke();

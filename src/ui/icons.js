@@ -89,6 +89,9 @@ const ICONS = {
   view: [
     '............', '....kkkk....', '..kkwwwwkk..', '.kwwwUUwwwk.', 'kwwwUkkUwwwk', 'kwwwUkkUwwwk',
     '.kwwwUUwwwk.', '..kkwwwwkk..', '....kkkk....', '............', '............', '............'],
+  nose: [
+    'v..v........', '.v..v..v....', 'v..v..v.....', '.......v....', '.....kkkkk..', '...kkBBBBBk.',
+    '..kBBBBBBBBk', '.kBBBBBBBkkk', 'kBBBBBBBkkkk', 'kBBbbBBBBkk.', '.kbbbbbkk...', '..kkkkk.....'],
   gear: [
     '....kkkk....', '..k.khhk.k..', '.khkkhhkkhk.', '..khhhhhhk..', 'kkhhkkkkhhkk', 'khhhk..khhhk',
     'khhhk..khhhk', 'kkhhkkkkhhkk', '..khhhhhhk..', '.khkkhhkkhk.', '..k.khhk.k..', '....kkkk....'],
