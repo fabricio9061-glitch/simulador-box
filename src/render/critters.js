@@ -338,6 +338,17 @@ function drawDuck(ctx, c, x, gy, y, S, t, timeMs) {
 
 function drawFrog(ctx, c, grid, cam, x, gy, y, S, t, timeMs) {
   const air = (c.s === 'hop' || c.s === 'dive') && c.rz > 0.03;
+  const i = Math.floor(c.ry ?? c.y) * grid.w + Math.floor(c.rx ?? c.x), wet = !air && (grid.lakeId?.[i] ?? -1) >= 0 && !!grid.lakeWet?.[i];
+  if (wet) {                                                           // en el agua: nada con el cuerpo hundido, asoman los ojos y el lomo
+    const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), cut = Math.ceil(r.img.height * 0.55);
+    const yy = gy - (r.img.height - cut) * S + (r.ay + 1) * S;            // la línea del agua corta el cuerpo por la mitad
+    ctx.globalAlpha = 0.4; putRig(ctx, r, x, yy, S, c.face ?? 1); ctx.globalAlpha = 1;   // las patas, apagadas bajo el agua
+    putRig(ctx, r, x, yy, S, c.face ?? 1, cut);
+    ctx.fillStyle = 'rgba(225,242,255,0.55)';
+    const half = 4 * S, wob = Math.round(Math.sin(timeMs / 300 + (c.ph ?? 0)) * 0.6) * S;
+    ctx.fillRect(Math.round(x - half - wob), Math.round(gy), Math.ceil(half * 2 + 2 * wob), Math.max(1, Math.round(S)));
+    return;
+  }
   shadow(ctx, x, gy, (air ? 3 : 3.5) * S, (air ? 1 : 1.1) * S, air ? 0.15 : 0.18);
   putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, c.face ?? 1, 0, air ? 0 : Math.round((c._tilt ?? 0) * 50) / 50);   // el buche al croar también es parte del dibujo
   if (c.lick && (grid.tickNow ?? 0) <= c.lick.until) {                 // ¡lengüetazo!

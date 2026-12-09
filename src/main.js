@@ -78,6 +78,7 @@ import { ranchSystem, penOf } from './world/ranch.js';
 import { countOf, put } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
 import { movementSystem } from './systems/movement.js';
+import { dietText } from './ai/diet.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
 import { TerrainRenderer, TILE } from './render/terrain-render.js';
@@ -738,6 +739,7 @@ function showPanel() {
     <div class="meters">${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, tired ? '#9a7ad0' : '#5db3e0')}${sp.thirstDays ? stat('Sed', n.thirst ?? 1, '#4aa0e0') : ''}${social(sp) ? stat('Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a') : ''}${stat('Reservas', n.fat ?? 0, '#e8c070')}</div>
     ${stateLine ? `<p class="state">${stateLine}</p>` : ''}
     ${lifeText(world, e, clock.tick) ? `<p class="why">${lifeText(world, e, clock.tick)}</p>` : ''}
+    ${dietText(world.get(e, 'Brain'), world.get(e, 'Species').id) ? `<h3 class="sec">Qué come</h3><p class="why">${dietText(world.get(e, 'Brain'), world.get(e, 'Species').id)}</p>` : ''}
     <h3 class="sec">Cómo es</h3>
     <div class="meters">${traitMeters(mind)}</div>
     <h3 class="sec">Sentidos y memoria</h3>
@@ -1133,6 +1135,7 @@ function thingCard(t) {
     const why = [o.pose && clock.tick < o.pose.until ? `Se le nota en el cuerpo: ${bodyText(o.pose)}.` : '', o.why?.length ? `Tiene ganas de: ${wantsText(o)}.` : '',
       lessonsText(o, clock.tick) ? `Aprendió: ${lessonsText(o, clock.tick)}.` : '', o.k && relationsText(o, grid.critters, clock.tick) ? `Conoce a: ${relationsText(o, grid.critters, clock.tick)}.` : ''].filter(Boolean);
     c.body = (c.body ?? '') + `${why.length ? `<h3 class="sec">Qué piensa</h3>${why.map(w => `<p class="why">${w}</p>`).join('')}` : ''}
+      ${dietText(o) ? `<h3 class="sec">Qué come</h3><p class="why">${dietText(o)}</p>` : ''}
       <h3 class="sec">Cómo es</h3><div class="meters">${traitMeters(m)}</div>
       <h3 class="sec">Sentidos y memoria</h3>
       <div class="kvs wide"><span>Vista${clock.isNight && !S.noct ? ' (de noche)' : ''}<b>${Math.round(sightC(o, clock.isNight))} casillas ${S.hunter ? 'al frente' : 'alrededor'}</b></span><span>Oído<b>${Math.round(hearC(o))} casillas</b></span></div>
@@ -1379,7 +1382,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 152;
+export const VERSION = 153;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

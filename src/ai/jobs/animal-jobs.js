@@ -2,6 +2,7 @@
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { nearestBurrow, digBurrow } from '../../world/burrows.js';
 import { findPath } from '../pathfinding.js';
+import { armedOf, strikeBack } from '../../world/armed.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear } from '../senses.js';
 import { canBreed, conceive, rest } from '../../systems/reproduction.js';
@@ -415,9 +416,17 @@ export const JOBS = {
         if (ctx.tick >= job.nextBite) {                         // atacar
           const sp = SPECIES[w.get(e, 'Species').id], h = w.get(t, 'Health');
           const young = lifeStage(w, e) === 'young' ? 0.4 : 1;
-          h.hp -= sp.attack * w.get(e, 'Genes').size * young * (w.get(t, 'Brain')?.asleep ? 1.5 : 1);   // dormida, la presa es más vulnerable
+          h.hp -= sp.attack * w.get(e, 'Genes').size * young * (w.get(t, 'Brain')?.asleep ? 1.5 : 1) / (1 + armedOf(w, t));   // dormida, la presa es más vulnerable; armada, se cubre
           h.cause = sp.name.toLowerCase();   // 'lobo', 'zorro', 'oso', 'serpiente'
-          if (w.has(t, 'Person')) { if (ctx.tick >= (job.warned ?? 0)) { warn(ctx, t, e, q, true); job.warned = ctx.tick + 200; } }
+          if (w.has(t, 'Person')) {
+            if (ctx.tick >= (job.warned ?? 0)) { warn(ctx, t, e, q, true); job.warned = ctx.tick + 200; }
+            const a = armedOf(w, t), me = w.get(e, 'Health');                // la persona se defiende: armada, casi siempre gana
+            if (!w.get(t, 'Brain')?.asleep && me) {
+              me.hp -= me.max * strikeBack(a) * 0.5;
+              if (me.hp <= 0) { me.cause = a >= 1 ? 'soldados' : 'cazado'; floatText(q.x, q.y - 1, `¡Mataron al ${sp.name.toLowerCase()}!`, '#ffd890'); return 'DONE'; }
+              if (a >= 1 && me.hp < me.max * 0.6) { floatText(p.x, p.y - 0.8, '¡Huye herido!', '#ffd890'); remember(w.get(e, 'Brain'), 'danger', Math.floor(q.x), Math.floor(q.y), ctx.tick, 1, 'human'); return 'FAIL'; }
+            }
+          }
           else bitten(ctx, t, e, p);
           job.nextBite = ctx.tick + 10;
         }
