@@ -4,6 +4,7 @@ import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
+import { KIND as WARREN, residents } from '../world/warren.js';
 
 // Cantidad de fauna: los topes de cada especie están pensados para el mapa mediano; se multiplican por el tamaño
 // del mapa y por lo que elija el jugador (poca, normal, mucha).
@@ -16,7 +17,7 @@ export function canBreed(w, e, tick) {
   const h = w.get(e, 'Health'), n = w.get(e, 'Needs');
   if (h.hp < h.max * 0.7 || n.hunger < (SPECIES[w.get(e, 'Species').id].breedFed ?? 0.6) || n.energy < 0.3) return false;   // ratones y conejos crían sin estar llenos
   if ((w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
-  if (crowded(w, e)) return false;
+  if (crowded(w, e, tick)) return false;
   if (!w.has(e, 'Livestock') && wildCount(w, w.get(e, 'Species').id, tick) >= popCap(sp0(w, e))) return false;   // el ganado del corral no cuenta para el tope salvaje   // tope de la isla
   if (w.has(e, 'Person') && !roomForBaby(w, e, tick)) return false;      // aldeanos: sin casa ni cama libre, no hay bebé
   const sp = SPECIES[w.get(e, 'Species').id];
@@ -71,8 +72,10 @@ function preyAround(w, e, r) {
 }
 
 // Capacidad de carga: demasiados de la misma especie cerca = no se reproducen.
-export function crowded(w, e) {
+export function crowded(w, e, tick = 0) {
   const id = w.get(e, 'Species').id, sp = SPECIES[id], p = w.get(e, 'Position');
+  const home = WARREN[id] ? w.get(e, 'Brain')?.warren : null;             // conejos y ratones: lo que cuenta es si en su madriguera hay lugar para la cría
+  if (home != null) return residents(w, home, tick).home.length > WARREN[id].crowd + 1;   // (si no da abasto, primero se cava otra)
   let n = 0;
   for (const o of w.query('Species', 'Health')) {
     if (w.get(o, 'Species').id !== id) continue;

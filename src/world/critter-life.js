@@ -44,13 +44,6 @@ export function hungriestChick(grid, p, below = 0.85) {
   for (const c of grid.critters ?? []) if (c.young && c.nest && !c.gone && c.k === p.k && c.home === p.home && (c.vf ?? 1) < below && (!best || (c.vf ?? 1) < (best.vf ?? 1))) best = c;
   return best;
 }
-// Cuántas presas tiene el búho en la isla: ratones y conejos vivos, y algo de murciélagos.
-function owlPrey(env, list) {
-  let n = 0;
-  const w = env.w;
-  if (w) for (const e of w.query('Species', 'Health')) { const id = w.get(e, 'Species').id; if ((id === 'mouse' || id === 'rabbit') && !w.has(e, 'Carcass')) n++; }
-  return n + list.filter(c => c.k === 'bat' && !c.gone).length * 0.5;
-}
 export const hasNestlings = (grid, p) => (grid.critters ?? []).some(c => c.young && c.nest && !c.gone && c.k === p.k && c.home === p.home);
 const homeXY = (grid, i) => [i % grid.w, (i / grid.w) | 0];
 const homeDist = (grid, a, b) => Math.hypot(a % grid.w - b % grid.w, ((a / grid.w) | 0) - ((b / grid.w) | 0));
@@ -278,6 +271,7 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
   const R = RAPTOR[kind], { season, sd } = env, birds = list.filter(c => c.k === kind && !c.gone);
   if (!birds.length) return null;
   let news = null;
+  if (kind === 'owl') for (const b of birds) if (!b.young) b.caught = Math.round((b.caught ?? 2) * 0.75 * 100) / 100;   // lo que cazó estos días (lo de antes se le va olvidando; el recién llegado trae su costumbre)
   for (const b of birds) if (b.mate && (b.mate.gone || b.mate.mate !== b)) b.mate = null;
   const singles = birds.filter(b => !b.young && !b.mate);                // los solos buscan pareja del otro sexo
   for (const a of singles) {
@@ -293,16 +287,17 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
     const h = freeHome(grid, rng, kind, homeXY(grid, b.home));
     if (h >= 0) { b.home = h; b.floater = false; }
   }
-  // El búho pone según los ratones que haya (como la lechuza de verdad): en un año de pocos, uno o ningún huevo.
-  const perPair = kind === 'owl' && season === 0 && sd === R.lay ? owlPrey(env, list) / Math.max(1, birds.filter(b => b.sex === 'F' && !b.young && b.mate && !b.floater).length) : null;
   if (season === 0 && sd === R.lay) for (const f of birds) {
     if (f.sex !== 'F' || f.young || !f.mate || f.floater || f.bredYear === env.year) continue;
     f.bredYear = env.year;
     const food = ((f.vf ?? 0.6) + (f.mate.vf ?? 0.6)) / 2;
     if (food < R.minFood) continue;                                     // con hambre, este año no crían
     let n = Math.max(1, Math.min(R.max, 1 + (food > 0.65 ? 1 : 0) + (food > 0.85 && rng() < 0.5 ? 1 : 0)));
-    if (perPair != null) n = Math.min(n, perPair < 7 ? 0 : perPair < 13 ? 1 : perPair < 20 ? 2 : 3);
-    if (!n) { news ??= 'Los búhos no pusieron huevos este año: hay pocos ratones y conejos en la isla'; continue; }
+    if (kind === 'owl') {                                                // el búho pone según cómo le viene yendo de caza a la pareja (como la lechuza de verdad):
+      const got = (f.caught ?? 0) + (f.mate.caught ?? 0);                // si casi no encuentran ratones, ponen uno o ninguno
+      n = Math.min(n, got < 1.5 ? 0 : got < 3 ? 1 : got < 4.5 ? 2 : 3);
+    }
+    if (!n) { news ??= 'Una pareja de búhos no puso huevos este año: casi no encuentran ratones para cazar'; continue; }
     for (let k = 0; k < n; k++) list.push(raptor(kind, f.home, rng() < 0.5 ? 'M' : 'F', grid, rng, tick, { young: true, nest: true, vf: 0.85 }));
     news ??= CHICKS[kind](n);
   }
