@@ -272,6 +272,14 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
   if (!birds.length) return null;
   let news = null;
   if (kind === 'owl') for (const b of birds) if (!b.young) b.caught = Math.round((b.caught ?? 2) * 0.75 * 100) / 100;   // lo que cazó estos días (lo de antes se le va olvidando; el recién llegado trae su costumbre)
+  if (kind === 'owl') for (const b of birds) if (!b.young && !b.gone) {
+    b.lean = (b.vf ?? 1) < 0.45 ? (b.lean ?? 0) + 1 : Math.max(0, (b.lean ?? 0) - 1);   // días seguidos con hambre
+    if (!b.lean) b.found = null;                                         // en su zona come bien: no piensa en irse
+    else if (b.found?.[2] >= 2 && !hasNestlings(grid, b)) {             // en su zona pasa hambre y lejos cazó varias veces: se muda cerca de ahí (con su pareja)
+      const h = freeHome(grid, rng, 'owl', [b.found[0], b.found[1]]);
+      if (h >= 0) { b.home = h; if (b.mate && !b.mate.gone) b.mate.home = h; b.found = null; b.lean = 0; news ??= 'Un búho pasaba hambre cerca de su árbol: se mudó a donde encontró ratones'; }
+    }
+  }
   for (const b of birds) if (b.mate && (b.mate.gone || b.mate.mate !== b)) b.mate = null;
   const singles = birds.filter(b => !b.young && !b.mate);                // los solos buscan pareja del otro sexo
   for (const a of singles) {

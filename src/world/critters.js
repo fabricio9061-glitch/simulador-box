@@ -871,7 +871,7 @@ function owlStep(grid, rng, o, tick, env) {
         // Lo vio venir: si llegó a meterse en una cueva, el búho no tiene qué agarrar; si se quedó duro, el búho (que caza
         // de oído) lo pierde casi siempre; si corre por el campo, algo le cuesta más.
         const odds = b?.inDen ? 0 : ((id === 'mouse' ? 0.5 : young ? 0.4 : 0.22) + (b?.asleep ? 0.2 : 0)) * (still ? 0.35 : seen ? 0.75 : 1);
-        if (rng() < odds) { const h = w.get(E, 'Health'); h.hp = 0; h.cause = 'búho'; o.meal = E; o.fed = (o.fed ?? 0) + 1; o.caught = (o.caught ?? 0) + 1; o.ground = [Math.round(o.x), Math.round(o.y)]; const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) fed(kid, 0.75); else fed(o, 0.5); o.s = 'eat'; o.t = 50 + Math.floor(rng() * 40); o.ate = id; learnHunt(o, id, true); }
+        if (rng() < odds) { const h = w.get(E, 'Health'); h.hp = 0; h.cause = 'búho'; o.meal = E; o.fed = (o.fed ?? 0) + 1; o.caught = (o.caught ?? 0) + 1; o.ground = [Math.round(o.x), Math.round(o.y)]; farCatch(grid, o); const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) fed(kid, 0.75); else fed(o, 0.5); o.s = 'eat'; o.t = 50 + Math.floor(rng() * 40); o.ate = id; learnHunt(o, id, true); }
         else { o.s = 'eat'; o.t = 8; learnHunt(o, id, false); if (b && !b.inDen) { remember(b, 'danger', Math.floor(o.x), Math.floor(o.y), tick, 0.8, 'owl'); sensedRaptor(w, E, o.x, o.y, tick, 'owl', 'loom', 0); } }   // se salvó: no se olvida (y sale disparado)
       } else if (o.prey ? !o.prey.gone && (o.prey.k === 'bat' ? rng() < 0.45 : o.prey.k === 'frog' ? o.prey.s === 'sit' && rng() < (waterBeside(grid, o.prey.x, o.prey.y) ? 0.3 : 0.55) : true) : false) { die(o.prey, 'búho'); o.ate = o.prey.k; learnHunt(o, o.prey.k, true); const bug = o.prey?.k === 'cricket' || o.prey?.k === 'hopper'; o.fed = (o.fed ?? 0) + (bug ? 0.3 : 1); o.caught = (o.caught ?? 0) + (bug ? 0.1 : 0.5); { const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) fed(kid, bug ? 0.22 : 0.45); else fed(o, bug ? 0.15 : 0.3); } o.s = 'eat'; o.t = 30 + Math.floor(rng() * 40); }
       else { o.s = 'eat'; o.t = 8; if (o.prey) { learnHunt(o, o.prey.k, false); if (!o.prey.gone) attacked(o.prey, o.x, o.y, tick, 'owl'); } }   // se le escapó (y aprende)
@@ -953,9 +953,17 @@ function smallPrey(w, tick) {
 }
 // El territorio del búho: lo que queda cerca de su árbol (ahí caza; más allá están los de otros, o nada).
 const OWL_RANGE = 24;
+// Con hambre de varios días (o.lean) se aventura más lejos de su árbol, buscando dónde hay ratones.
+const homeOff = (grid, o, x, y) => Math.hypot(x - (o.home % grid.w + 0.5), y - (((o.home / grid.w) | 0) + 0.5));
 function inTerritory(grid, o, x, y) {
   if (o.home == null) return true;
-  return Math.hypot(x - (o.home % grid.w + 0.5), y - (((o.home / grid.w) | 0) + 0.5)) < OWL_RANGE;
+  return homeOff(grid, o, x, y) < OWL_RANGE * ((o.lean ?? 0) >= 2 ? 1.8 : 1);
+}
+// Cazó lejos de su árbol: se acuerda de ese lugar (si vuelve a cazar ahí, lo anota; ver la mudanza en critter-life.js).
+function farCatch(grid, o) {
+  if (o.home == null || homeOff(grid, o, o.x, o.y) < OWL_RANGE) return;
+  const f = o.found, x = Math.round(o.x), y = Math.round(o.y);
+  o.found = f && Math.hypot(f[0] - x, f[1] - y) < 12 ? [Math.round((f[0] + x) / 2), Math.round((f[1] + y) / 2), f[2] + 1] : [x, y, 1];
 }
 // Vuela a un árbol cerca de (x, y) (primero bien cerca; si ahí no hay árboles, un poco más lejos), sin salirse de su territorio. true si encontró.
 function flyNear(grid, rng, o, x, y) {
@@ -1293,7 +1301,7 @@ export function critterInfo(grid, best) {
   if (best.k === 'owl') {
     const doing = { roost: 'durmiendo escondido entre las hojas de su árbol', perch: 'posado en una rama, mirando y escuchando', swoop: 'bajando en picada sobre una presa', eat: 'comiendo lo que cazó', fly: 'volando sin hacer ruido', home: 'volviendo a su árbol' }[best.s] ?? '';
     const ATE = { mouse: 'un ratón', rabbit: 'un conejo', bat: 'un murciélago', frog: 'una rana' };
-    return `<strong>Búho</strong>${best.s === 'eat' && best.ate ? `comiéndose ${ATE[best.ate] ?? 'lo que cazó'}` : doing}${best.fed ? ` · cazó ${best.fed} esta noche` : ''} · De noche caza ratones, conejos, ranas y murciélagos: los oye en la oscuridad y baja sin hacer ruido. De día duerme escondido en su árbol`;
+    return `<strong>Búho</strong>${best.s === 'eat' && best.ate ? `comiéndose ${ATE[best.ate] ?? 'lo que cazó'}` : doing}${best.fed ? ` · cazó ${best.fed} esta noche` : ''}${(best.lean ?? 0) >= 2 ? ' · hace días que pasa hambre: caza más lejos de su árbol' : ''}${best.found?.[2] >= 2 ? ' · encontró ratones en otra parte' : ''} · De noche caza ratones, conejos, ranas y murciélagos: los oye en la oscuridad y baja sin hacer ruido. De día duerme escondido en su árbol`;
   }
   if (best.k === 'bat') {
     const c = grid.caves?.[best.cave];
