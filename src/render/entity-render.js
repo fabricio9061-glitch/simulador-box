@@ -16,6 +16,7 @@ import { animalRig, walkPhase, rigSweep } from './rig.js';
 import { beastBody, hasBody } from './beasts.js';
 import { seasonLeaves } from '../world/seasons.js';
 import { humanRig } from './rig-human.js';
+import { drawFlag } from './flags.js';
 import { pxOval, HD_Z, BODY, BODY_FAR, CHIMNEY, villagerFrame, houseFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame } from './hd.js';
 import { hallFrame, buildingFrame, pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './buildings.js';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
@@ -154,6 +155,9 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath(); ctx.moveTo(cx - 44 * S, by - 6 * S); ctx.lineTo(cx + 46 * S, by - 6 * S); ctx.lineTo(cx + 56 * S, by + 5 * S); ctx.lineTo(cx - 34 * S, by + 5 * S); ctx.fill();
       ctx.drawImage(outlined(hallFrame(st.color), e === selected ? PICK : INK), cx - 48 * S, by - 92 * S, 96 * S, 96 * S);
+      { const x0 = cx - 48 * S, y0 = by - 92 * S, tt = timeMs / 1000;           // las banderas flamean
+        drawFlag(ctx, x0 + 53 * S, y0 + 2 * S, S, st.color ?? '#e0843a', tt, 9, 6, e % 7);
+        for (const [tx, k] of [[14, 1], [82, 2]]) drawFlag(ctx, x0 + (tx + 2) * S, y0 + 16 * S, S, st.color ?? '#e0843a', tt, 5, 3, e % 7 + k, null); }
       if (st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(outlined(cartFrame(), INK), cx + 44 * S, by - 30 * S, 40 * S, 32 * S);   // mercader de visita
       if (st.kind === 'camp') {                                              // la fogata va al costado del castillo, en tierra firme
         const [fx, fy] = fireSpot(grid, p);
