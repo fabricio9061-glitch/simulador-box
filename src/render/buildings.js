@@ -663,12 +663,15 @@ export const firePitFrame = (lit, f = 0) => memo(`PIT|${lit ? f : 'x'}`, () => {
 const PW = { hi: '#c58b4a', mid: '#a8743f', lo: '#9a6a38', dark: '#7a5230', gap: '#5a3a20', beam: '#6e4826', beamHi: '#8a5a2b', post: '#4a3020', postHi: '#6e4826', nail: '#3e2816' };
 const WET = 'rgba(12,32,52,0.32)', FOAM = 'rgba(225,240,250,0.75)';
 function plank(R, x, y, w, h, k) {                                             // una tabla con su luz y su sombra
-  const n = nz(k, 7, 31), base = n < 0.3 ? PW.lo : n < 0.75 ? PW.mid : PW.hi;
-  R(x, y, w, h, base);
+  const n = nz(k, 7, 31), base = n < 0.3 ? PW.lo : n < 0.75 ? PW.mid : PW.hi, long = Math.max(w, h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {                    // veta, y gastada (más clara) por donde se camina
+    const a = w > h ? i : j, worn = Math.abs(a + 0.5 - long / 2) < long * 0.22, g = nz(x * 3 + i + k, y * 3 + j, 32);
+    R(x + i, y + j, 1, 1, g < 0.09 ? PW.dark : g > 0.94 ? '#d6a060' : worn ? hexMix(base, '#e8c890', 0.16) : base);
+  }
 }
 function post(R, x, y, h, wet) {                                               // pilote: madera oscura, mojado abajo
   R(x, y, 2, h, PW.post); R(x, y, 1, h, PW.postHi);
-  if (wet) { R(x, y + h - 2, 2, 2, '#33231a'); R(x - 1, y + h - 1, 4, 1, FOAM); }
+  if (wet) { R(x, y + h - 3, 2, 1, '#4e6a3a'); R(x, y + h - 2, 2, 2, '#33231a'); R(x - 1, y + h - 1, 4, 1, FOAM); }   // algas en la línea del agua
 }
 function bollard(R, x, y) { R(x, y, 2, 4, PW.post); R(x, y, 2, 1, PW.beamHi); R(x + 1, y + 1, 1, 3, PW.gap); }
 function coil(R, x, y) {                                                       // soga enrollada sobre las tablas
@@ -732,22 +735,32 @@ function hull(R, { xs, xb, wl, g, b, depth, color, band = 2 }) {
     for (let y = f; y < gy; y++) R(x, y, 1, 1, y === f ? HULL.thwart : y >= gy - 1 ? HULL.inLo : HULL.in);   // el interior, visto desde arriba
     for (let y = gy; y < by; y++) {
       const t = y - gy;
-      R(x, y, 1, 1, t === 0 ? HULL.cap : t <= band ? hexMix(color, '#2a1a10', t === band ? 0.35 : 0.15) : y >= wl - 1 ? HULL.wet : (t - band) % 3 === 0 ? HULL.seam : nz(x >> 2, t, 3) < 0.4 ? HULL.b : HULL.a);
+      let col = t === 0 ? HULL.cap : t <= band ? hexMix(color, t === 1 ? '#fff0d8' : '#2a1a10', t === 1 ? 0.12 : t === band ? 0.35 : 0.15) : y >= wl - 1 ? HULL.wet : (t - band) % 3 === 0 ? HULL.seam : nz(x >> 2, t, 3) < 0.4 ? HULL.b : HULL.a;
+      if (t > band && y < wl - 1) {                                            // el casco es curvo: luz arriba, sombra hacia el agua
+        const f = (y - gy - band) / Math.max(1, wl - gy - band);
+        col = (t - band) % 3 === 1 ? hexMix(col, '#f0c890', 0.18 * (1 - f)) : hexMix(col, '#20140c', f * 0.3);
+        if (y >= wl - 3 && nz(x, y, 34) < 0.25) col = '#4e6a3a';               // verdín cerca del agua
+      }
+      R(x, y, 1, 1, col);
     }
   }
 }
 function sailTri(R, ax, ay, bx, by, cx2, cy2, color) {                        // vela latina con una franja del color de la aldea
   fillPoly(R, [[ax, ay], [bx, by], [cx2, cy2]], (x, y) => {
     const tt = (y - ay) / Math.max(1, by - ay);
-    return Math.abs(tt - 0.55) < 0.09 ? color : x > (ax + cx2) / 2 + 2 ? SAIL.lo : x < ax + 2 ? SAIL.hi : SAIL.mid;
+    const u = (x - ax) / Math.max(1, cx2 - ax), sh = u > 0.5 ? hexMix(SAIL.mid, SAIL.lo, Math.min(1, (u - 0.5) * 2)) : x < ax + 2 ? SAIL.hi : hexMix(SAIL.mid, SAIL.hi, 0.4 * (1 - u * 2));
+    return Math.abs(tt - 0.55) < 0.09 ? (u > 0.6 ? hexMix(color, '#000000', 0.15) : color) : sh;
   });
 }
 function sailSq(R, x0, y0, w, h, color) {                                      // vela cuadra hinchada, con dos franjas
   for (let y = y0; y < y0 + h; y++) {
     const bulge = Math.round(Math.sin((y - y0) / (h - 1) * Math.PI) * 1.5);
     for (let x = x0 - bulge; x < x0 + w + bulge; x++) {
-      const t = (y - y0) / h, edge = x < x0 - bulge + 1 ? SAIL.hi : x >= x0 + w + bulge - 2 ? SAIL.lo : SAIL.mid;
-      R(x, y, 1, 1, (t > 0.3 && t < 0.42) || (t > 0.62 && t < 0.74) ? hexMix(color, '#000000', x >= x0 + w + bulge - 2 ? 0.25 : 0) : edge);
+      const t = (y - y0) / h, u = (x - x0 + bulge) / (w + 2 * bulge);
+      let edge = x < x0 - bulge + 1 ? SAIL.hi : x >= x0 + w + bulge - 2 ? SAIL.lo : u < 0.4 ? hexMix(SAIL.mid, SAIL.hi, 0.5) : SAIL.mid;
+      if (t < 0.12) edge = hexMix(edge, SAIL.lo, 0.6);                        // la sombra de la verga
+      else if (u > 0.55) edge = hexMix(edge, SAIL.lo, (u - 0.55) * 0.9);      // la tela hinchada: el lado de la derecha en sombra
+      R(x, y, 1, 1, (t > 0.3 && t < 0.42) || (t > 0.62 && t < 0.74) ? hexMix(color, '#000000', x >= x0 + w + bulge - 2 ? 0.25 : u > 0.55 ? 0.12 : 0) : edge);
     }
   }
   R(x0 - 1, y0 - 1, w + 2, 1, SAIL.rope);                                     // verga
@@ -776,7 +789,7 @@ export const boatArt = (kind, color = '#d23a4a') => memo(`BOAT|${kind}|${color}`
     const b = x => x > 38 ? wl - ((x - 38) / 9) ** 2 * 13 : x < 7 ? wl - ((7 - x) / 5) ** 2 * 8 : wl;
     const depth = x => Math.max(0, 6 * Math.sin(Math.PI * (x - 2) / 45));
     hull(R, { xs: 2, xb: 47, wl, g, b, depth, color, band: 3 });
-    for (const x of [16, 24, 32]) { R(x, 36 - 3, 2, 2, '#2a1a10'); R(x, 36 - 4, 2, 1, HULL.cap); }   // portas
+    for (const x of [16, 24, 32]) { R(x, 36 - 3, 2, 2, '#2e2a30'); R(x, 36 - 4, 2, 1, HULL.cap); }   // portas
     for (const [x, w] of [[22, 5], [28, 4]]) {                                // cajas y un barril en cubierta
       R(x, 21, w, 5, '#b4804a'); R(x, 21, w, 1, '#d8a868'); R(x + w - 1, 21, 1, 5, '#8a5a2b'); R(x, 23, w, 1, '#8a5a2b');
     }
