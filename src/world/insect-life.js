@@ -7,6 +7,7 @@
 // Si a una especie se la comen toda (o el pasto y las flores no alcanzan), desaparece de la isla.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
+import { packFlyHome } from './flies.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const sexOf = rng => rng() < 0.5 ? 'M' : 'F';
@@ -60,10 +61,13 @@ export function bugLifeStep(grid, rng, tick, h) {
   // poner huevos (una vez en la vida cada hembra adulta)
   for (const b of bugs) {
     if (b.gone || b.sex !== 'F' || b.young || (b.laid ?? 0) >= 2 || tick < (b.layAt ?? 0)) continue;   // cada hembra pone dos veces
-    if (b.k === 'hopper' && (season === 2 || (season === 1 && sd >= 1)) && rng() < 0.05) {
-      b.laid = (b.laid ?? 0) + 1; b.layAt = tick + DAY; bl.eggs.push({ k: 'hopper', x: b.x, y: b.y, n: 8 + Math.floor(rng() * 6), at: nextSpring(tick, rng), par: parents(b, bugs) });
-    } else if (b.k === 'cricket' && (season === 2 || (season === 1 && sd >= 2)) && rng() < 0.05) {
-      b.laid = (b.laid ?? 0) + 1; b.layAt = tick + DAY; bl.eggs.push({ k: 'cricket', x: b.x, y: b.y, n: 7 + Math.floor(rng() * 5), at: nextSpring(tick, rng, 1.5), par: parents(b, bugs) });
+    // saltamontes y grillos: en primavera y comienzo del verano ponen huevos que nacen en unos días (otra generación);
+    // desde fines del verano, los huevos quedan bajo tierra hasta la primavera
+    const early = season === 0 || (season === 1 && sd < 3);
+    if (b.k === 'hopper' && !b.young && season <= 2 && rng() < 0.05) {
+      b.laid = (b.laid ?? 0) + 1; b.layAt = tick + DAY; bl.eggs.push({ k: 'hopper', x: b.x, y: b.y, n: 10 + Math.floor(rng() * 8), at: early ? tick + Math.floor((1.5 + rng()) * DAY) : nextSpring(tick, rng), par: parents(b, bugs) });
+    } else if (b.k === 'cricket' && !b.young && season <= 2 && rng() < 0.05) {
+      b.laid = (b.laid ?? 0) + 1; b.layAt = tick + DAY; bl.eggs.push({ k: 'cricket', x: b.x, y: b.y, n: 9 + Math.floor(rng() * 6), at: early ? tick + Math.floor((2 + rng()) * DAY) : nextSpring(tick, rng, 1.5), par: parents(b, bugs) });
     } else if (b.k === 'butterfly' && b.s === 'sit' && b.f >= 0 && season <= 2 && hour > 9 && hour < 17 && rng() < 0.06) {
       b.laid = (b.laid ?? 0) + 1; b.layAt = tick + DAY; bl.eggs.push({ k: 'butterfly', x: b.x, y: b.y, n: 6 + Math.floor(rng() * 5), c: b.c, at: season === 2 ? nextSpring(tick, rng) : tick + DAY, par: parents(b, bugs) });
     }
@@ -83,8 +87,20 @@ export function bugLifeStep(grid, rng, tick, h) {
     }
   }
   if (bl.eggs.some(e => e.done)) bl.eggs = bl.eggs.filter(e => !e.done);
+  // Si una especie se terminó en la isla (y no quedan huevos), en primavera o verano llegan unos pocos de los campos de
+  // alrededor (el viento trae mariposas, los saltamontes y grillos llegan saltando desde el borde): nunca se extingue sola.
+  if (season <= 1) for (const k of ['hopper', 'cricket', 'butterfly']) {
+    if (have[k] > 0 || bl.eggs.some(e => e.k === k || (k === 'butterfly' && e.k === 'butterfly')) || (k === 'butterfly' && have.caterpillar > 0)) continue;
+    const A = bl.came ??= {};
+    if (tick - (A[k] ?? -1e9) < 3 * DAY) continue;
+    const pool = k === 'butterfly' ? grid.bloomSample : grid.grassSample;
+    if (!pool?.length) continue;
+    A[k] = tick;
+    const i = pool[Math.floor(rng() * pool.length)];
+    for (let q = 0; q < 6; q++) { const b = h[k](i % grid.w + rng() * 2, ((i / grid.w) | 0) + rng() * 2, null, tick, rng); b.young = false; b.sex = q % 2 ? 'M' : 'F'; bugs.push(b); }
+  }
   // las ninfas crecen en unos días
-  for (const b of bugs) if (b.young && (b.k === 'hopper' || b.k === 'cricket') && tick - (b.born ?? tick) > 3 * DAY) b.young = false;
+  for (const b of bugs) if (b.young && (b.k === 'hopper' || b.k === 'cricket') && tick - (b.born ?? tick) > 2 * DAY) b.young = false;
 }
 
 // Una vez por día: las moscas. Crían donde hay cadáveres y ganado (estiércol); las que no tienen dónde, se mueren.
@@ -102,17 +118,17 @@ export function fliesDay(grid, rng, season, carcasses, grazers) {
 export const flyEaten = grid => { if (grid.bugLife) grid.bugLife.flies = Math.max(0, grid.bugLife.flies - 0.3); };
 
 // Para guardar la partida: los insectos sueltos que viven varios días, los huevos y las moscas.
-const KEEP = new Set(['hopper', 'cricket', 'butterfly', 'caterpillar']);
+const KEEP = new Set(['hopper', 'cricket', 'butterfly', 'caterpillar', 'fly']);
 export function packBugs(grid) {
   const r = v => Math.round(v * 100) / 100;
   return {
-    life: grid.bugLife ? { ...grid.bugLife, eggs: grid.bugLife.eggs.map(e => ({ ...e, x: r(e.x), y: r(e.y) })) } : null,
+    life: grid.bugLife ? { ...grid.bugLife, eggs: grid.bugLife.eggs.map(e => ({ ...e, x: r(e.x), y: r(e.y) })), flyEggs: (grid.bugLife.flyEggs ?? []).map(e => ({ ...e, x: r(e.x), y: r(e.y), home: e.home.t === 'shore' ? e.home : { t: 'carcass', e: -1 } })) } : null,
     list: (grid.bugs ?? []).filter(b => KEEP.has(b.k) && !b.gone).map(b => ({ k: b.k, x: r(b.x), y: r(b.y), sex: b.sex, young: b.young || undefined, born: b.born, dies: b.dies, c: b.c, laid: b.laid || undefined, layAt: b.layAt,
-      mi: b.mi, mem: b.mem && JSON.parse(JSON.stringify(b.mem)), age: b.age, agemax: b.agemax, vf: b.vf, vh: b.vh })),   // su carácter, lo que recuerda y su edad
+      mi: b.mi, mem: b.mem && JSON.parse(JSON.stringify(b.mem)), age: b.age, agemax: b.agemax, vf: b.vf, vh: b.vh, home: b.k === 'fly' ? packFlyHome(b.home) : undefined })),   // su carácter, lo que recuerda y su edad
   };
 }
 export function unpackBugs(grid, data) {
   if (!data) return;
   grid.bugLife = data.life ? { ...newBugLife(), ...data.life } : null;
-  grid.bugs = (data.list ?? []).map(b => ({ ...b, z: b.k === 'butterfly' ? 0.12 : 0, s: b.k === 'caterpillar' ? 'crawl' : 'sit', t: 20, f: -1, face: 1, ph: Math.random() * 6 }));
+  grid.bugs = (data.list ?? []).map(b => ({ ...b, z: b.k === 'butterfly' ? 0.12 : b.k === 'fly' ? 0.4 : 0, s: b.k === 'caterpillar' ? 'crawl' : b.k === 'fly' ? 'buzz' : 'sit', t: 20, f: -1, face: 1, ph: Math.random() * 6 }));
 }

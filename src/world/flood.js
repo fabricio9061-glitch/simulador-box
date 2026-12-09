@@ -26,12 +26,12 @@ export function terrainChanged(grid, world, tick = grid.tickNow ?? 0) {
   }
   if (rocks && grid.oreList) { grid.oreList = grid.oreList.filter(i => grid.ore[i]); grid.oreVersion = (grid.oreVersion ?? 0) + 1; }
   for (const a of grid.anthills ?? []) if (!a.dead && wet(a.y * w + a.x)) {
-    a.dead = true; a.ants = 0; a.flooded = true;
+    a.dead = true; a.flooded = true;
     floatText(a.x + 0.5, a.y - 0.4, `Se inundó el ${a.name}`, '#cfe8ff'); burst(a.x + 0.5, a.y + 0.5, 'splash');
   }
   for (const b of grid.bugs ?? []) if (!b.gone && b.k === 'ant' && b.a?.dead) die(b, 'ahogada');
   if (grid.burrows) grid.burrows = grid.burrows.filter(b => !wet(b.y * w + b.x));
-  for (const hv of grid.hives ?? []) if (!hv.dead && !hv.kept && wet(Math.floor(hv.y) * w + Math.floor(hv.x))) { hv.dead = true; hv.bees = 0; }
+  for (const hv of grid.hives ?? []) if (!hv.dead && !hv.kept && wet(Math.floor(hv.y) * w + Math.floor(hv.x))) { hv.dead = true; hv.flooded = true; }
   // cada animal del agua pasa a ser del agua donde quedó
   const remap = new Map();
   if (oldLakes && oldId) for (const L of oldLakes) {
@@ -85,7 +85,8 @@ export function critterSwim(grid, c, tick) {
   const i = Math.floor(c.y) * grid.w + Math.floor(c.x);
   if (!inWater(grid, i)) { if (c.swim) { c.swim = 0; burst(c.x, c.y, 'splash'); } return false; }
   if (c.k === 'crab' && c.s === 'hib') return false;
-  if (!c.swim) { c.swim = 1; floatText(c.x, c.y - 0.6, '¡Al agua! Nada hasta la orilla', '#cfe8ff'); }
+  if (!c.swim) c.swim = 1;
+  if (c.swim === 25 && tick - (c.swimSaid ?? -1e9) > 2400) { c.swimSaid = tick; floatText(c.x, c.y - 0.6, '¡Al agua! Nada hasta la orilla', '#cfe8ff'); }   // solo si de verdad quedó nadando (no al mojarse las patas tomando agua), y no a cada rato
   c.swim++;
   if (c.swim % 30 === 1) c.shore = shoreDir(grid, c.x, c.y);
   const p = c.shore;
@@ -102,7 +103,7 @@ export function ecsSwim(w, grid, tick) {
     if (i < 0 || i >= bio.length) continue;
     if (!m.swim) continue;                                              // (solo los que el agua agarró en tierra: los botes navegan solos)
     if (!inWater(grid, i)) { m.swim = 0; burst(p.x, p.y, 'splash'); continue; }
-    if (m.swim === 1) floatText(p.x, p.y - 0.6, '¡Al agua! Nada hasta la orilla', '#cfe8ff');
+    if (m.swim === 25 && tick - (m.swimSaid ?? -1e9) > 2400) { m.swimSaid = tick; floatText(p.x, p.y - 0.6, '¡Al agua! Nada hasta la orilla', '#cfe8ff'); }
     m.swim++; m.path.length = 0; m.vx = m.vy = 0;
     if (m.swim % 30 === 1) m.shore = shoreDir(grid, p.x, p.y);
     const s = m.shore;

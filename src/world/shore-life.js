@@ -122,7 +122,7 @@ export function crabStep(w, grid, rng, o, tick, env) {
     return;
   }
   if (o.s === 'hib') { o.s = 'hole'; o.t = 60 + Math.floor(rng() * 200); }
-  if (o.s === 'hole') { if (crabActive(env) && --o.t <= 0) { o.s = 'pick'; o.t = 40; } return; }
+  if (o.s === 'hole') { if (crabActive(env) && --o.t <= 0) { o.s = 'walk'; crabThink(grid, rng, o, tick, env); } return; }
   if (o.s === 'home') { const r = crabMove(grid, o, hx, hy, o.v ?? 0.035); if (r === 'wall') { const i = beachNear(grid, rng, o.x, o.y, 4); if (i >= 0) o.home = i; return; } if (r) { o.s = 'hole'; o.v = null; o.t = 120 + Math.floor(rng() * 300); } return; }
   if (!crabActive(env)) { o.s = 'home'; return; }
   if (o.s === 'eat') {                                                   // comiendo carroña
@@ -145,7 +145,7 @@ export function crabStep(w, grid, rng, o, tick, env) {
     const k = crabThink(grid, rng, o, tick, env, true);
     if (k) return;
   }
-  if (o.s === 'pick') { if (--o.t <= 0) { fed(o, 0.08); o.s = 'walk'; crabThink(grid, rng, o, tick, env); } return; }
+  if (o.s === 'pick') { if (--o.t <= 0) { o.s = 'walk'; crabThink(grid, rng, o, tick, env); } return; }   // ya comió lo que encontró (algas, al escarbar)
   const r = crabMove(grid, o, o.tx, o.ty, 0.028);
   if (r === 'wall') { o.toMeal = false; crabTarget(grid, rng, o); return; }
   if (r) {
@@ -215,7 +215,7 @@ export function turtleStep(w, grid, rng, o, tick, env) {
           if (p) { o.s = 'out'; o.tx = p[0]; o.ty = p[1]; o.nx = x + 0.5; o.ny = y + 0.55; o.nestYear = env.year; return; }
         }
       }
-      if (o.want === 'Graze' && tick % 60 === 0 && !eatAlgae(grid, sea, 0.05)) o.t = 0;   // ramonea las algas de la costa; si no quedan, busca otra cosa
+      if (o.want === 'Graze' && tick % 60 === 0) { if (eatAlgae(grid, sea, 0.05)) fed(o, 0.09); else o.t = 0; }   // ramonea las algas de la costa; si no quedan, busca otra cosa
       if (o.want === 'Hunt' && o.fish) {                                   // persigue una sardina (o una lisa) que pasó cerca
         const f = o.fish;
         if (f.gone) { o.fish = null; o.t = 0; }

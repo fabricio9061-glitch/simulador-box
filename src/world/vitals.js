@@ -1,32 +1,48 @@
 import { TICKS_PER_DAY } from '../core/time.js';
+import { FARM } from './farm.js';
+const cropAt = (g, i) => g.farm[i] === FARM.SOWN || g.farm[i] === FARM.RIPE;
 // Salud, hambre y energía de las criaturas chicas (patos, ranas, búhos, murciélagos y bichos), para que su ficha
 // muestre barras como la de los animales grandes. Se llevan con lo que cada una está haciendo: come cuando picotea,
 // toma néctar o caza; descansa cuando duerme o está quieta. Si pasa mucha hambre, pierde salud y se muere (todas, hasta las hormigas y las abejas).
 const STEP = 20;
-// [come, descansa] según el estado de cada criatura.
+// [come, descansa] según el estado de cada criatura. Solo cuenta como comer si se come algo que existe y se gasta:
+// el pasto de su casilla, el néctar de la flor donde está posada, las algas que ya se descontaron del lago. Los que
+// cazan se llenan en el momento en que atrapan la presa (no por estar «comiendo»).
+const graze = (o, g, amt) => {
+  const i = g ? Math.floor(o.y) * g.w + Math.floor(o.x) : -1;
+  if (i < 0 || !g.grass) return false;
+  if ((g.grass[i] ?? 0) > amt) { g.grass[i] -= amt; return true; }
+  if (g.farm?.[i] && cropAt(g, i)) return true;                          // en el sembrado (el daño lo lleva farm.js)
+  return false;
+};
+const sip = (o, g) => {
+  const i = (o.f ?? -1) >= 0 ? o.f : g ? Math.floor(o.y) * g.w + Math.floor(o.x) : -1;   // la flor donde se posó
+  if (!g?.nectar || i < 0 || !g.flower?.[i] || g.nectar[i] < 1) return false;
+  g.nectar[i] -= 1; return true;
+};
 const MODES = {
-  duck: o => [(o.s === 'dabble' && (o.young || o.caught != null)) || o.s === 'forage', o.s === 'sleep' || o.s === 'rest' || o.s === 'idle' || o.s === 'brood'],
+  duck: o => [o.s === 'dabble' && !o.young && o.caught != null, o.s === 'sleep' || o.s === 'rest' || o.s === 'idle' || o.s === 'brood'],
   frog: o => [false, o.s === 'sit' || o.s === 'under'],
-  owl: o => [o.s === 'eat', o.s === 'roost' || o.s === 'perch'],
-  bat: o => [o.s === 'out', false],
+  owl: o => [false, o.s === 'roost' || o.s === 'perch'],
+  bat: o => [false, o.s === 'roost' || o.s === 'home'],   // comen lo que cazan al vuelo (critters.js); colgados descansan
   bee: o => [o.s === 'sip' || (o.hv?.honey ?? 0) >= 1, o.s === 'in'],          // comen de la miel del panal mientras haya
-  butterfly: o => [o.s === 'sit', o.s === 'sit'],
-  hopper: o => [o.s === 'sit', o.s === 'sit'],
-  cricket: o => [o.s === 'sit', o.s === 'sit'],
-  caterpillar: () => [true, true],
+  butterfly: (o, g) => [o.s === 'sit' && sip(o, g), o.s === 'sit'],
+  hopper: (o, g) => [o.s === 'sit' && graze(o, g, 0.004), o.s === 'sit'],
+  cricket: (o, g) => [o.s === 'sit' && graze(o, g, 0.003), o.s === 'sit'],
+  caterpillar: (o, g) => [graze(o, g, 0.004), true],
   ant: o => [!!o.carry || (o.a?.food ?? 0) > 0.3, o.s === 'walk' && !o.carry && (o.p ?? 1) < 0.05],   // comen de lo que guarda el hormiguero
-  fly: o => [!!o.carcass, false],
-  eagle: o => [o.s === 'eat', o.s === 'nest'],
+  fly: o => [false, o.s === 'rest'],                    // come de verdad en flies.js (carroña y néctar)
+  eagle: o => [false, o.s === 'nest'],
   vulture: o => [false, o.s === 'nest' || o.s === 'wait'],
   swallow: o => [false, o.s === 'roost'],
   shark: o => [false, o.s === 'swim'],
   anteater: o => [false, o.s === 'sleep'],
-  crab: o => [o.s === 'eat', o.s === 'hole'],
-  turtle: o => [o.s === 'swim' && !o.young && (o.want ?? 'Graze') === 'Graze', o.s === 'swim' && o.want !== 'Explore'],
-  monkey: o => [o.s === 'eat', o.s === 'sleep' || o.s === 'tree'],
-  jaguar: o => [o.s === 'eat', o.s === 'rest'],
-  caiman: o => [o.s === 'eat' && o.meal != null, o.s === 'bask' || o.s === 'nest' || o.s === 'eat' || (o.s === 'float' && o.want !== 'Explore')],
-  pfish: o => [o.s === 'eat', o.s === 'rest'],
+  crab: o => [false, o.s === 'hole'],
+  turtle: o => [false, o.s === 'swim' && o.want !== 'Explore'],
+  monkey: o => [false, o.s === 'sleep' || o.s === 'tree'],
+  jaguar: o => [false, o.s === 'rest'],
+  caiman: o => [false, o.s === 'bask' || o.s === 'nest' || o.s === 'eat' || (o.s === 'float' && o.want !== 'Explore')],
+  pfish: o => [o.s === 'eat' && o.ate == null, o.s === 'rest'],
   tadpole: o => [o.s === 'graze', o.s !== 'flee'],
 };
 // Sed: cuántos días aguanta sin tomar agua. Las que viven en el agua o en la orilla la tienen siempre a mano (AQUA);
@@ -38,8 +54,8 @@ const AQUA = {
 };
 const BUGS = new Set(['bee', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'ant', 'fly']);
 // Cuánto aguanta sin comer (en pasos de 20 ticks) y cuánto le rinde comer.
-const BURN = { owl: 0.001, bat: 0.004, duck: 0.0022, frog: 0.0012, eagle: 0.0009, vulture: 0.0005, shark: 0.0007, swallow: 0.0015, anteater: 0.0014, crab: 0.0006, turtle: 0.0005, monkey: 0.0011, jaguar: 0.0008, caiman: 0.0004, pfish: 0.0008, tadpole: 0.001 };
-const SLOW = { pfish: o => (o.sp === 1 ? 0.6 : 1) * ((o.sz ?? 1) >= 0.75 ? 0.75 : 1) };   // la tararira caza al acecho: gasta poco; el pez grande tiene reservas
+const BURN = { fly: 0.0015, owl: 0.001, bat: 0.002, duck: 0.0022, frog: 0.0007, eagle: 0.0009, vulture: 0.0005, shark: 0.0007, swallow: 0.0015, anteater: 0.001, crab: 0.0006, turtle: 0.0005, monkey: 0.0011, jaguar: 0.0008, caiman: 0.0004, pfish: 0.0008, tadpole: 0.001 };
+const SLOW = { bat: o => (o.s === 'roost' ? 0.2 : 1), pfish: o => (o.sp === 1 ? 0.6 : 1) * ((o.sz ?? 1) >= 0.75 ? 0.75 : 1) };   // la tararira caza al acecho: gasta poco; el pez grande tiene reservas
 const COLD = new Set(['pfish', 'tadpole', 'caiman']);                              // en el agua fría del invierno casi no gastan
 
 function step(o, tick, grid) {
@@ -47,8 +63,9 @@ function step(o, tick, grid) {
   if (!mode) return;
   if (o.vf == null) o.vf = 0.65 + ((o.ph ?? 0.5) % 1) * 0.3;
   if (o.vh == null) { o.ve ??= 0.8; o.vh = 1; o.vb ??= tick; }               // las crías nacen con el hambre puesta pero sin lo demás
+  if (o.away) { o.vf = Math.max(o.vf ?? 1, 0.8); o.vw = 1; return; }   // migró: come y toma en el sur
   if (o.s === 'hib') return;                       // hibernando (la rana en el barro) casi no gasta
-  const [eat, rest] = mode(o), burn = (BURN[o.k] ?? 0.005) * (COLD.has(o.k) && grid?.season === 3 ? 0.25 : 1) * (SLOW[o.k]?.(o) ?? 1);
+  const [eat, rest] = mode(o, grid), burn = (BURN[o.k] ?? 0.005) * (COLD.has(o.k) && grid?.season === 3 ? 0.25 : 1) * (SLOW[o.k]?.(o) ?? 1);
   o.vf = Math.max(0, Math.min(1, o.vf + (eat ? (o.k === 'bat' ? 0.012 : 0.03) : -burn)));
   o.ve = Math.max(0, Math.min(1, o.ve + (rest ? 0.012 : -0.004)));
   thirst(o, tick, grid, eat);

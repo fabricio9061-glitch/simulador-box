@@ -91,7 +91,7 @@ function spreadStill(list, timeMs) {
     const z = c.z ?? 0;
     if (c._lx == null || Math.abs(c.x - c._lx) + Math.abs(c.y - c._ly) + Math.abs(z - c._lz) > 0.002) c._mt = timeMs;   // se movió
     c._lx = c.x; c._ly = c.y; c._lz = z; c.ox = c.oy = c.oz = 0;
-    if (c.gone || c.k === 'ring' || c.k === 'fish' || c.k === 'pfish' || c.k === 'tadpole' || ((c.k === 'monkey' || c.k === 'anteater') && c.mom) || (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib'))) continue;
+    if (c.gone || (c.k === 'bat' && (c.s === 'roost' || c.s === 'hib')) || c.k === 'ring' || c.k === 'fish' || c.k === 'pfish' || c.k === 'tadpole' || ((c.k === 'monkey' || c.k === 'anteater') && c.mom) || (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib'))) continue;
     if (timeMs - c._mt > 400) still.push(c);                              // quieta hace un rato
   }
   const size = c => [(WIDE[c.k] ?? 0.35) * (c.young ? 0.7 : 1), (TALL[c.k] ?? 0.25) * (c.young ? 0.7 : 1)];
@@ -152,7 +152,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   if (layer === 'ground' && !far) drawShoreMarks(ctx, grid, cam, t, S, vw, vh);
   if (layer === 'ground' && !far) drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt);   // huevos y renacuajos de las ranas   // cuevas de cangrejo y nidos de tortuga
   for (const c of list) {
-    if (c.k === 'ring' || c.gone || c.k === 'pfish' || c.k === 'tadpole' || isAir(c) !== (layer === 'air')) continue;   // los del agua, bajo el agua (drawSpawn)
+    if (c.k === 'ring' || c.gone || c.k === 'pfish' || c.k === 'tadpole' || (c.k === 'bat' && (c.s === 'roost' || c.s === 'hib')) || isAir(c) !== (layer === 'air')) continue;   // los del agua, bajo el agua (drawSpawn)
     if (layer !== 'air' && (layer === 'farm') !== onCrop(grid, c)) continue;   // en el huerto: se dibuja después del trigo (encima de las plantas)
     S = SB * (SIZE[c.k] ?? 1);                                            // cada especie a su tamaño de verdad, al lado de las otras
     if (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) { c.rx = null; continue; }

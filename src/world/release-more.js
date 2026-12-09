@@ -1,3 +1,4 @@
+import { releaseFlies } from './flies.js';
 // Vida → Murciélagos, Grillos, Orugas y Moscas: soltarlos donde se toca, como a los demás.
 // (Módulo aparte para que una versión vieja guardada en caché de critters.js o insects.js no rompa el juego.)
 import { caveBats } from './critters.js';
@@ -10,14 +11,15 @@ export function releaseBats(grid, x, y, rng = Math.random) {
   const caves = grid.caves ?? [];
   if (!caves.length) return 'Los murciélagos duermen en cuevas: en este mapa no hay ninguna';
   let k = 0; caves.forEach((c, i) => { if (Math.hypot(c.x - x, c.y - y) < Math.hypot(caves[k].x - x, caves[k].y - y)) k = i; });
-  const c = caves[k]; c.bats = caveBats(grid, k) + 4;
+  const c = caves[k];
   for (let i = 0; i < 4; i++) grid.critters.push({ k: 'bat', sex: i % 2 ? 'M' : 'F', cave: k, x: x + 0.5 + (rng() - 0.5) * 1.5, y: y + 0.5 + (rng() - 0.5) * 1.5, z: 0.8, zt: 1.5, s: 'home', t: 0, vx: 0, vy: 0, cx: c.x + 0.5, cy: c.y + 0.5, face: 1, ph: rng() * 6 });
+  c.bats = caveBats(grid, k);
   return `Cuatro murciélagos vuelan a la ${c.name ?? 'cueva'}: de día duermen colgados y al anochecer salen a cazar insectos`;
 }
 const sexOf = rng => rng() < 0.5 ? 'M' : 'F';
 // Grillos y orugas sueltos (4), o un enjambre de moscas que se suma a la cuenta de la isla.
 export function releaseSmall(grid, kind, x, y, tick, rng = Math.random) {
-  if (kind === 'fly') { (grid.bugLife ??= newBugLife()).flies += 25; return 'Soltaste un enjambre de moscas: se juntan donde hay cadáveres, bosta y ganado'; }
+  if (kind === 'fly') { grid.bugs ??= []; return releaseFlies(grid, x, y, tick, rng); }
   const bugs = grid.bugs ??= [];
   for (let k = 0; k < 4; k++) {
     const bx = x + 0.5 + (rng() - 0.5) * 2, by = y + 0.5 + (rng() - 0.5) * 2, face = rng() < 0.5 ? -1 : 1;

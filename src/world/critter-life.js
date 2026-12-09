@@ -12,9 +12,10 @@ import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import {
   clamp, coastOf, duckLake, frogLake, duckCap, waterNear, ringOf, waterBeside, pointIn, perchOf, owlHome, eagleHome,
-  spawnDucks, liveHills, newAnteater, colony,
+  spawnDucks, liveHills, newAnteater, colony, newBat,
 } from './critters.js';
 import { cliffHome, cliffPerch } from './vultures.js';
+import { settlePair } from './swallows.js';
 import { die } from './critter-mind.js';
 
 export const YEAR = SEASON_DAYS * 4 * TICKS_PER_DAY;
@@ -130,8 +131,59 @@ export function lifeDay(w, grid, rng, list, tick, env, cs) {
     raptorDay(grid, rng, list, tick, env, cs, 'vulture'),
     sharkDay(grid, rng, list, tick, env, cs),
     anteaterDay(grid, rng, list, tick, env),
+    arrivals(grid, rng, list, tick, env, cs),
   ].filter(Boolean);
   return news[0] ?? null;
+}
+
+// Llegan de afuera: si de una especie quedan menos de dos parejas y la isla todavía le sirve (árboles para el búho,
+// hormigueros para el oso hormiguero), cada tanto llega uno nuevo del sexo que falta (volando o caminando desde el monte).
+// No aparece de la nada: es un animal de otra zona que viene a ocupar el lugar libre.
+function arrivals(grid, rng, list, tick, env, cs) {
+  if (env.season === 3) return null;
+  const A = cs.arrived2 ??= {};
+  for (const kind of ['owl', 'eagle', 'anteater']) {
+    const adults = list.filter(c => c.k === kind && !c.gone && !c.young);
+    if (adults.length >= (kind === 'eagle' ? 2 : 4) || tick - (A[kind] ?? -1e9) < 5 * TICKS_PER_DAY) continue;
+    const males = adults.filter(c => c.sex === 'M').length, sex = males * 2 < adults.length ? 'M' : males * 2 > adults.length ? 'F' : rng() < 0.5 ? 'M' : 'F';
+    if (kind === 'owl' || kind === 'eagle') {
+      if ((cs.trees ?? 0) < (kind === 'owl' ? 60 : 80)) continue;
+      const lone = adults.find(c => !c.mate), h = lone && kind === 'eagle' ? lone.home : freeHome(grid, rng, kind); if (h < 0 || h == null) continue;
+      list.push(raptor(kind, h, sex, grid, rng, tick - 30 * TICKS_PER_DAY, { vf: 0.7 }));
+      A[kind] = tick; return kind === 'owl' ? `Llegó ${sex === 'M' ? 'un búho' : 'una lechuza hembra'} de otra zona: encontró un árbol libre en la isla` : `Llegó ${sex === 'M' ? 'un águila macho' : 'un águila hembra'} desde las sierras a ocupar el territorio libre`;
+    }
+    const hills = (grid.anthills ?? []).filter(a => !a.dead);
+    if (hills.length < 3) continue;
+    const a = hills[Math.floor(rng() * hills.length)];
+    for (let k = 0; k < 20; k++) {
+      const r = 6 + rng() * 10, t = rng() * 6.283, x = Math.floor(a.x + Math.cos(t) * r), y = Math.floor(a.y + Math.sin(t) * r);
+      if (!grid.inside(x, y) || !grid.terrainPassable(x, y) || grid.lakeId?.[y * grid.w + x] >= 0) continue;
+      list.push(newAnteater(grid, rng, x + 0.5, y + 0.5, { sex, born: tick - 30 * TICKS_PER_DAY, vf: 0.7 }));
+      A[kind] = tick; return `Llegó ${sex === 'M' ? 'un oso hormiguero' : 'una osa hormiguera'} desde el monte: viene por los hormigueros`;
+    }
+  }
+  // golondrinas: si no queda ninguna (ni en el sur), en primavera llega una pareja nueva a hacer su nido
+  if (env.season === 0 && !list.some(c => c.k === 'swallow' && !c.gone) && tick - (A.swallow ?? -1e9) >= 5 * TICKS_PER_DAY && grid._w) {
+    A.swallow = tick;
+    if (settlePair(grid, grid._w, rng, list)) return 'Llegó una pareja de golondrinas desde el norte: busca dónde hacer su nido de barro';
+  }
+  // murciélagos: si no queda ninguno en la isla, en primavera o verano llega una colonia chica a una cueva vacía
+  if ((grid.caves ?? []).length && !list.some(c => c.k === 'bat' && !c.gone) && tick - (A.bat ?? -1e9) >= 5 * TICKS_PER_DAY) {
+    const k = Math.floor(rng() * grid.caves.length), cv = grid.caves[k];
+    A.bat = tick; (cs.batInit ??= {})[k] = true;
+    for (let q = 0; q < 4; q++) list.push(newBat(grid, k, rng, { sex: q % 2 ? 'M' : 'F', vf: 0.7 }));
+    cv.bats = 4;
+    return `Llegaron cuatro murciélagos de otra zona y se instalaron en ${cv.name ?? 'una cueva'}`;
+  }
+  // ranas: una laguna buena sin ranas (ni huevos) recibe una pareja que llega saltando de otro bañado
+  if (env.season <= 1 && tick - (A.frog ?? -1e9) >= 4 * TICKS_PER_DAY) for (const L of grid.lakes ?? []) {
+    if (L.sea || !frogLake(L) || list.some(c => (c.k === 'frog' || c.k === 'tadpole') && !c.gone && c.L === L.id) || cs.spawn?.[L.id]?.length) continue;
+    const ring = ringOf(grid, L).tiles; if (!ring.length) continue;
+    A.frog = tick;
+    for (let q = 0; q < 2; q++) { const [x, y] = pointIn(grid, ring[Math.floor(rng() * ring.length)], rng); list.push(newFrog(L, x, y, q ? 'F' : 'M', rng, { vf: 0.7 })); }
+    return `Llegaron dos ranas saltando de otro bañado a la orilla del ${L.name}`;
+  }
+  return null;
 }
 
 // Ranas: despiertan en primavera (algunas no sobreviven al invierno), ponen huevos en el agua, los renacuajos crecen
@@ -253,12 +305,13 @@ function sharkDay(grid, rng, list, tick, env, cs) {
   const f0 = cs.seaFish ?? 0.85;
   cs.seaFish = clamp(f0 + 0.15 * f0 * (1 - f0) + 0.004, 0, 1);
   const sharks = list.filter(c => c.k === 'shark' && !c.gone && c.s !== 'beached');   // el varado no está para criar
-  if (sharks.length < 2 && env.season <= 1 && (cs.sharkIn ?? -1e9) < tick - 8 * TICKS_PER_DAY && (cs.seaAlgae ?? 0.8) > 0.2) {   // el mar es abierto: si quedan pocos, llega uno de afuera siguiendo los cardúmenes
+  const grown = sharks.filter(c => !c.young), noM = !grown.some(c => c.sex === 'M'), noF = !grown.some(c => c.sex === 'F');
+  if ((sharks.length < 2 || ((noM || noF) && grown.length < 4)) && env.season <= 1 && (cs.sharkIn ?? -1e9) < tick - 6 * TICKS_PER_DAY && (cs.seaAlgae ?? 0.8) > 0.2) {   // el mar es abierto: si quedan pocos (o falta macho o hembra), llega uno de afuera siguiendo los cardúmenes
     const L = (grid.lakes ?? []).find(l => l.sea), coast = L ? coastOf(grid, L).tiles : null;
     if (coast?.length) {
       cs.sharkIn = tick;
       const i = coast[Math.floor(rng() * coast.length)], p = waterNear(grid, L, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, 6, rng);
-      if (p) { list.push(newShark(L, p[0], p[1], sharks[0]?.sex === 'M' ? 'F' : rng() < 0.5 ? 'M' : 'F', rng, { vf: 0.7 })); return 'Un tiburón llegó desde mar abierto siguiendo a los cardúmenes'; }
+      if (p) { list.push(newShark(L, p[0], p[1], noF ? 'F' : noM ? 'M' : rng() < 0.5 ? 'M' : 'F', rng, { vf: 0.7 })); return 'Un tiburón llegó desde mar abierto siguiendo a los cardúmenes'; }
     }
   }
   if (!sharks.length) return null;
@@ -268,7 +321,7 @@ function sharkDay(grid, rng, list, tick, env, cs) {
   for (const f of sharks) {
     if (f.sex !== 'F' || f.young || f.bredYear === env.year) continue;
     f.bredYear = env.year;
-    if ((f.vf ?? 0.6) < 0.55 || rng() < 0.5) continue;                 // los tiburones crían despacio: no todos los años
+    if ((f.vf ?? 0.6) < 0.5 || rng() < (tick - (f.met ?? -1e9) < 3 * TICKS_PER_DAY ? 0.2 : 0.6)) continue;   // crían despacio: más si se encontraron con el macho estos días
     const L = grid.lakes[f.L];
     for (let k = 0, n = 1 + (rng() < 0.5 ? 1 : 0); k < n && L; k++) {
       const p = waterNear(grid, L, f.x, f.y, 3, rng) ?? [f.x, f.y];
@@ -302,6 +355,7 @@ function anteaterDay(grid, rng, list, tick, env) {
 // Comen lo que atraparon a la vista y los insectos nocturnos que hay (polillas, mosquitos: se estiman con los grillos,
 // saltamontes y moscas del mapa). Si faltan, algunos se mueren; en verano nace una cría por hembra; en invierno hibernan
 // sin comer y al despertar faltan algunos (más si llegaron flacos).
+const snapP = o => ({ e: o.e, mi: o.mi, gen: o.gen ?? 0 });
 export function batDay(grid, rng, env, cs) {
   const caves = grid.caves ?? [];
   if (!caves.length) return null;
@@ -309,37 +363,31 @@ export function batDay(grid, rng, env, cs) {
   let bugs = 0;
   for (const b of grid.bugs ?? []) if (b.k === 'cricket' || b.k === 'hopper' || b.k === 'fly' || b.k === 'butterfly') bugs++;
   bugs += (grid.bugState?.flies ?? 0) * 0.5;
-  const supply = season === 3 ? 0 : Math.min(1.3, bugs / Math.max(30, grid.w * grid.h / 160));
+  cs.batSupply = season === 3 ? 0 : Math.min(1.3, bugs / Math.max(30, grid.w * grid.h / 160));   // cuántas polillas y mosquitos hay de noche
   let news = null;
+  const bats = (grid.critters ?? []).filter(b => b.k === 'bat' && !b.gone);
+  for (const b of bats) if (b.young && season >= 2) { b.young = false; b.mom = null; }   // en otoño la cría ya vuela sola
   caves.forEach((c, k) => {
-    let n = batsOf(c, k);
-    if (season === 0 && !cs.bred['bw' + k]) {
-      cs.bred['bw' + k] = true;
-      const lost = Math.min(n, Math.round(n * (0.06 + 0.3 * (1 - (c.fat ?? 0.7)))));
-      n = c.bats = n - lost;
-      if (lost >= 2) news ??= `En la ${c.name ?? 'cueva'} murieron ${lost} murciélagos durante el invierno`;
-    }
-    if (n <= 0 || season === 3) { c.food = 0; return; }
-    const ratio = (c.food ?? 0) / Math.max(1, Math.min(12, n)) * 0.5 + supply;
-    c.fat = (c.fat ?? 0.7) * 0.75 + Math.min(1, ratio) * 0.25;
-    if (ratio < 0.55) {
-      const loss = n * (0.55 - ratio) * 0.35 * (c.fat < 0.55 ? 1 : 0.25);   // con reservas de grasa aguantan unas noches flacas
-      c.bats = Math.max(0, n - Math.floor(loss + rng()));
-      if (c.bats === 0) news ??= `Se murió la colonia de murciélagos de la ${c.name ?? 'cueva'}: no había insectos`;
-    }
-    if (season === 1 && sd >= 1 && !cs.bred['b' + k] && c.bats > 1) {
+    const here = bats.filter(b => b.cave === k);
+    if (season === 1 && sd >= 1 && !cs.bred['b' + k]) {                   // en verano cada hembra bien comida tiene una cría
       cs.bred['b' + k] = true;
-      const pups = Math.max(0, Math.min(Math.round(c.bats / 2 * (0.3 + 0.6 * c.fat)), BAT_MAX - c.bats));
-      c.bats += pups;
+      const dads = here.filter(b => b.sex === 'M' && !b.young);
+      let pups = 0;
+      for (const m of here) {
+        if (m.sex !== 'F' || m.young || (m.vf ?? 0) < 0.5 || here.length + pups >= BAT_MAX || !dads.length) continue;
+        const dad = dads[Math.floor(rng() * dads.length)];
+        grid.critters.push(newBat(grid, k, rng, { young: true, mom: m, born: env.tick, par: [snapP(m), snapP(dad)], vf: 0.9 })); pups++;
+      }
       if (pups >= 2) news ??= `Nacieron ${pups} murcielaguitos en la ${c.name ?? 'cueva'}`;
     }
-    c.food = 0;
   });
-  if (season === 1 && !cs.bred.bmove) {                                  // de una cueva llena se mudan algunos a una vacía
-    const full = caves.find(c => (c.bats ?? 0) >= 18), empty = caves.find(c => (c.bats ?? 0) === 0);
-    if (full && empty && Math.hypot(full.x - empty.x, full.y - empty.y) < 70) {
-      cs.bred.bmove = true; full.bats -= 4; empty.bats = 4; empty.fat = full.fat;
-      news ??= `Unos murciélagos de la ${full.name ?? 'cueva'} se mudaron a la ${empty.name ?? 'cueva vacía'}`;
+  if (season === 1 && !cs.bred.bmove) {                                  // de una cueva llena se mudan algunos a una vacía (los mismos)
+    const count = k => bats.filter(b => b.cave === k).length;
+    const fi = caves.findIndex((c, k) => count(k) >= 18), ei = caves.findIndex((c, k) => count(k) === 0);
+    if (fi >= 0 && ei >= 0 && Math.hypot(caves[fi].x - caves[ei].x, caves[fi].y - caves[ei].y) < 70) {
+      cs.bred.bmove = true;
+      bats.filter(b => b.cave === fi && !b.young).slice(0, 4).forEach(b => { b.cave = ei; if (b.s === 'roost') b.s = 'home'; });
+      news ??= `Unos murciélagos de la ${caves[fi].name ?? 'cueva'} se mudaron a la ${caves[ei].name ?? 'cueva vacía'}`;
     }
   }
   return news;
@@ -359,7 +407,8 @@ export function packCritters(grid) {
   let swSouth = cs.swSouth ?? 0;
   const keep = [];
   for (const c of all) {
-    if (c.k === 'ring' || c.k === 'fish' || c.k === 'bat') continue;
+    if (c.k === 'ring' || c.k === 'fish') continue;
+    if (c.k === 'bat' && c.s !== 'roost' && c.s !== 'hib') { keep.push(c); continue; }   // (los que estaban afuera vuelven a la cueva al cargar: s se corrige abajo)
     if (c.k === 'duck' && c.flock?.mode === 'out') { south.push({ sex: c.sex ?? 'F', L: c.home ?? c.L }); continue; }
     if (c.k === 'swallow' && c.s === 'leave') { swSouth++; continue; }
     keep.push(c);
@@ -375,6 +424,8 @@ export function packCritters(grid) {
     if (c.flock) { o.s = 'idle'; o.x = c.flock.tx + (c.slot ?? 0) * 0.3; o.y = c.flock.ty; o.z = 0; o.L = c.flock.L; o.t = 30; }   // ya se posaron
     if (c.k === 'anteater' && c.s === 'dig') { o.s = 'walk'; o.t = 0; }
     if (c.k === 'shark' && c.s === 'hunt') o.s = 'swim';
+    if (o.away && o.s !== 'south') delete o.away;                      // (partidas viejas: «away» solo es para los que migraron)
+    if (c.k === 'bat' && o.s !== 'hib') { o.s = 'roost'; o.prey = undefined; }
     if (c.k === 'monkey' && c.via?.length) { o.s = c.z > 0.3 ? 'tree' : 'forage'; o.t = 0; if (c.z <= 0.3) o.z = 0; }   // en camino: el camino no se guarda, lo vuelve a buscar
     if (c.mem) o.mem = JSON.parse(JSON.stringify(c.mem));
     if (c.rel) o.rel = JSON.parse(JSON.stringify(c.rel));               // a quién conoce (pareja, rivales)
@@ -382,7 +433,7 @@ export function packCritters(grid) {
     packDrink(c, o);
     return o;
   });
-  const keepCs = ['year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'caimanInit', 'seaInit', 'seaAlgae', 'sharkIn'];
+  const keepCs = ['year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'caimanInit', 'seaInit', 'seaAlgae', 'sharkIn', 'batInit', 'batSupply', 'arrived2'];
   return { v: 1, list, cs: { ...Object.fromEntries(keepCs.map(k => [k, cs[k]])), south, swSouth } };
 }
 export function unpackCritters(grid, data) {

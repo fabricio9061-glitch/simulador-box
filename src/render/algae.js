@@ -4,7 +4,9 @@ import { TILE } from './terrain-render.js';
 import { algaeOf } from '../world/algae.js';
 
 const h01 = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
-const COLS = ['rgba(58,118,62,0.55)', 'rgba(82,140,66,0.5)', 'rgba(46,100,74,0.55)'];
+// Bajo el agua: verdes apagados y azulados, medio transparentes (el agua de encima les quita color y brillo), y la punta
+// se pierde en el agua.
+const COLS = [[56, 112, 92], [72, 126, 88], [48, 100, 100]];
 const SEASON = [1, 1, 0.75, 0.35];                                       // en invierno casi no hay
 
 export function drawAlgae(ctx, grid, cam, vw, vh, timeMs) {
@@ -31,11 +33,13 @@ export function drawAlgae(ctx, grid, cam, vw, vh, timeMs) {
     for (let s = 0; s < n; s++) {
       const sx = bx + (0.15 + h01(i, 3 + s) * 0.7) * t, sy = by + (0.35 + h01(i, 7 + s) * 0.55) * t;
       const len = (3 + h01(i, 11 + s) * 4) * px, sway = Math.sin(timeMs / 900 + i * 0.7 + s) * 1.2 * px;
-      ctx.fillStyle = COLS[(i + s) % 3];
+      const [r, g, b] = COLS[(i + s) % 3];
       for (let q = 0; q < len; q += px) {                                // un tallo que ondula, de abajo hacia arriba
         const f = q / len;
+        ctx.fillStyle = `rgba(${r},${g},${b},${(0.34 * (1 - f * 0.7)).toFixed(3)})`;
         ctx.fillRect(Math.round(sx + sway * f * f + Math.sin(f * 4 + s) * px * 0.6), Math.round(sy - q), px, px);
       }
+      ctx.fillStyle = `rgba(${r},${g},${b},0.22)`;
       ctx.fillRect(Math.round(sx - px), Math.round(sy), px * 3, px);      // la base, pegada al fondo
     }
   }

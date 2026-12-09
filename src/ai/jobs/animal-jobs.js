@@ -225,7 +225,7 @@ export const JOBS = {
       if (tick < job.next) return 'RUNNING';
       job.next = tick + 20;
       if (h.honey < 1) return 'DONE';
-      h.honey -= 1; h.bees = Math.max(1, h.bees - 0.25); n.hunger = Math.min(1, n.hunger + 0.1);
+      h.honey -= 1; if (rng01(ctx) < 0.25 && h.bees > 1) { h._cause = 'oso'; h.bees = h.bees - 1; h._cause = null; }   // alguna abeja muere aplastada n.hunger = Math.min(1, n.hunger + 0.1);
       hp.hp -= hp.max * 0.012; hp.cause = 'picaduras';                         // las abejas pican, pero el pelo grueso lo protege
       if (rng() < 0.3) floatText(p.x, p.y - 1.6, '¡Bzzz!', '#f2c94c');
       if (hp.hp < hp.max * 0.6) { floatText(p.x, p.y - 1.6, '¡Demasiadas picaduras!', '#ff8a7a'); return 'DONE'; }
