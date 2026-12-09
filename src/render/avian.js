@@ -262,3 +262,62 @@ export function swallowBody(c, s, t, o) {
   return flyBody(c, s, t, 'swallow', { hz: glide ? 0 : 6, amp: 0.9, turn: turning(s), glide: 0.6 });
 }
 export function batBody(c, s, t) { return flyBody(c, s, t, 'bat', { hz: 7 + s.q * 2, amp: 1, turn: turning(s) + Math.sin(t * 5 + s.q * 9) * 0.8 }); }   // a los tumbos
+
+// ------------------------------------------------------------- búho posado (de frente)
+// El búho posado mira de frente, como los de verdad. Nada está dibujado en cuadros: la cabeza va con un resorte hacia
+// donde la manda la mente (gira rápido, se pasa un poquito y vuelve; puede girar hasta mirar atrás, y entonces se le ve la
+// nuca), se ladea curiosa, de noche cabecea de costado para medir la distancia a la presa; el cuerpo respira, se esponja
+// y se sacude; comiendo se inclina sobre la presa que tiene entre las garras y tira de ella con la cabeza.
+const OWL = { body: '#8a5a32', back: '#6a4224', dark: '#4a2e18', belly: '#e8d0a0', bellyD: '#c8a878', disc: '#e8d8b8', eye: '#f2c040', beak: '#c8a878', foot: '#e8a83a', rim: '#3a2414' };
+function spring(s, k, target, stiff, damp, dt) {
+  const v = (s[k + 'v'] ?? 0) + ((target - (s[k] ?? target)) * stiff - (s[k + 'v'] ?? 0) * damp) * dt;
+  s[k + 'v'] = v; s[k] = (s[k] ?? target) + v * dt; return s[k];
+}
+export function owlPerch(c, s, t, o) {
+  const dt = clamp(s.dt, 0, 0.05), eat = c.s === 'eat', sleep = c.s === 'roost', night = !!o?.night;
+  // adónde quiere mirar: de a ratos gira la cabeza; si algo le llamó la atención, lo mira; comiendo, abajo
+  if (t >= (s.turnAt ??= t + 1)) { const r = Math.random(); s.turnTo = r < 0.12 ? (Math.random() < 0.5 ? -4.2 : 4.2) : (Math.random() * 2 - 1) * 2.2; s.turnAt = t + (Math.abs(s.turnTo) > 3 ? 1.2 : 1.5 + Math.random() * 4); }
+  let turn = eat || sleep ? 0 : s.turnTo ?? 0;
+  if (s.att) turn = s.att.behind ? 4.2 * (s.q < 0.5 ? 1 : -1) : 0;
+  const bob = night && !eat && !sleep && now(s, 'bob', t, 4, 10, 0.9) >= 0 ? Math.sin(t * 16) * 1.4 : 0;   // cabecea de costado
+  const lean = !eat && !sleep && now(s, 'lean', t, 5, 14, 1.5) >= 0 ? (s.q < 0.5 ? 1 : -1) : 0;          // ladea la cabeza, curiosa
+  const tear = eat ? Math.max(0, Math.sin(t * 6 + s.q * 4)) : 0;
+  const fluff = sleep ? 1 : now(s, 'fluff', t, 12, 26, 0.8) >= 0 ? 1 : 0;
+  const hx = spring(s, 'hx', turn + bob + lean * 0.6, 420, 20, dt);       // rápido, con un poquito de rebote
+  const hy = spring(s, 'hy', (eat ? 5 - tear * 2.5 : sleep ? 1.2 : 0) + Math.abs(bob) * 0.3, 260, 18, dt);
+  const fl = spring(s, 'fl', fluff, 60, 9, dt);
+  const breathe = Math.sin(t * (sleep ? 1.3 : 2.4) + s.q * 6) * 0.3;
+  const slow = !eat && now(s, 'slow', t, 3, 8, 0.45) >= 0;
+  const shut = sleep || (slow && frac(t * 2.2) < 0.5) || blink(s, t, 2.5, 7);
+  const back = Math.abs(hx) > 3;                                          // giró tanto que se le ve la nuca
+  const key = [Math.round(hx * 2), Math.round(hy * 2), Math.round(fl * 3), Math.round(breathe * 4), shut ? 1 : 0, lean, eat ? Math.round(tear * 2) : 9].join(',');
+  const W = 26, H = 24, cx = 12, gy = 18;
+  const img = bake(s, key, W, H, () => {
+    const by = gy - 5 + (eat ? 1 : 0), rx = 3.8 + fl * 0.9 + breathe * 0.3, ry = 4.6 + fl * 0.5 + breathe * 0.3;
+    R(cx - 1, gy, 3, 2, OWL.back); px(cx, gy + 1, OWL.dark);              // la cola, que asoma abajo
+    oval(cx, by, rx, ry, OWL.body);                                       // el cuerpo
+    oval(cx, by + 1, rx - 1.6, ry - 1.4, OWL.belly);                      // el pecho claro, con pintas
+    for (const [dx, dy] of [[-1, 0], [1, 1], [-1, 2], [1, 3], [0, -1]]) px(cx + dx, Math.round(by + dy), OWL.bellyD);
+    for (const sd of [-1, 1]) {                                           // las alas plegadas a los costados (se abren un poco al esponjarse)
+      oval(cx + sd * (rx - 0.8 + fl * 0.4), by + 0.5, 1.4, ry - 0.6, OWL.back);
+      px(Math.round(cx + sd * (rx - 0.6)), Math.round(by + ry - 1.5), OWL.dark);
+    }
+    if (eat) { R(cx - 3, gy - 1, 6, 2, '#958f84'); px(cx + 2, gy - 1, '#c8c2b4'); px(cx - 3, gy, '#6a5a50'); }   // la presa entre las garras
+    for (const fx of [cx - 2, cx + 1]) { R(fx, gy, 2, 1, OWL.foot); px(fx - 1, gy, OWL.foot); }   // las garras agarradas
+    const X = cx + hx, Y = by - ry - 1.6 + hy;                            // la cabeza
+    oval(X, Y, 3.4 + fl * 0.3, 2.9, OWL.body);
+    if (back) { px(Math.round(X - 1), Math.round(Y - 1), OWL.dark); px(Math.round(X + 1), Math.round(Y), OWL.dark); px(Math.round(X), Math.round(Y + 1), OWL.dark); return; }
+    const lx = Math.round(X - 3 + lean), rx2 = Math.round(X + 2 + lean), ty = Math.round(Y - 3);
+    px(lx, ty, OWL.back); px(rx2, ty, OWL.back);                          // los penachos
+    const ey = Math.round(Y - 0.3 + lean * 0.4);
+    for (const sd of [-1, 1]) {
+      const ex = Math.round(X + sd * 1.5 + (sd < 0 ? -0.5 : 0));
+      oval(ex + 0.5, ey + 0.5, 1.3, 1.2, OWL.disc);                       // el disco de la cara
+      if (shut) R(ex, ey, 2, 1, OWL.back);
+      else { px(ex, ey, OWL.eye); px(ex + (sd < 0 ? 1 : 0), ey, '#141018'); px(ex + (sd < 0 ? 0 : 1), ey, OWL.eye); }
+    }
+    px(Math.round(X), ey + 1, OWL.beak); if (eat && tear > 0.5) px(Math.round(X), ey + 2, '#6a2a2a');
+  }, OWL.rim);
+  const ex = cx + hx, ey = gy - 5 - 4.6 - 1.6 + hy - 0.3;
+  return { img, ax: cx, ay: gy, eyes: !shut && !back ? [[Math.round(ex - 2), Math.round(ey)], [Math.round(ex + 2), Math.round(ey)]] : null };
+}

@@ -10,15 +10,14 @@
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
 import { motion } from './rig-kit.js';
 import { monkeyDraw } from './rig-monkey.js';
-import { owlDraw } from './rig-birds.js';
 import { anteaterDraw } from './rig-beasts.js';
 import { crabDraw, turtleDraw } from './rig-shore.js';
 import { frogBody, turtleBody } from './shore-bodies.js';
 import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js';
 import { jaguarBody, caimanBody, anteaterBody } from './bodies.js';
-import { duckBody, raptorBody, owlFly, swallowBody, batBody } from './avian.js';
+import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js';
 
-const DRAW = { monkey: (c, s, t, o) => (c.young && c.mom ? babyDraw : monkeyDraw)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => (c.s === 'perch' || c.s === 'eat' ? owlDraw(c, s, t, o) : owlFly(c, s, t)), eagle: raptorBody, vulture: raptorBody,
+const DRAW = { monkey: (c, s, t, o) => (c.young && c.mom ? babyDraw : monkeyDraw)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: raptorBody, vulture: raptorBody,
   swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? chickDraw : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young || c.mom ? anteaterDraw : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabDraw, turtle: (c, s, t, o) => (c.young ? turtleDraw : turtleBody)(c, s, t, o), caiman: caimanBody };
 export const rigged = c => !!DRAW[c.k];
 
