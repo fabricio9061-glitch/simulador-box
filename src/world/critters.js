@@ -171,14 +171,9 @@ export function critterSystem(w, grid, rng, tick) {
     frogSing: (season <= 1 || (season === 2 && sd < 2)) && (hour >= 19.5 || hour < 5 || grid.weather === 'rain'),
     centers: cs.centers ?? new Map(),
   };
-  env.w = w; env.batSupply = cs.batSupply ?? 1;
+  env.w = w;
   if (env.owlNight && (tick % 10 === 0 || !cs.small)) cs.small = smallPrey(w, tick);
   env.small = cs.small ?? [];
-  if (tick % 50 === 0 || cs.owlFood == null) {                         // los ratones de campo se reparten entre los búhos: si hay muchos búhos y pocos ratones, pasan hambre
-    let owls = 0; for (const c of list) if (c.k === 'owl' && !c.gone && !c.young) owls++;
-    cs.owlFood = clamp((env.small.length * 0.5 + 8) / (owls * 2 + 1), 0.08, 1);
-  }
-  env.owlFood = cs.owlFood;
   let news = null;
   countTrees(grid, tick, cs);
   const wasInit = !!cs.init;
@@ -934,7 +929,9 @@ function toPerch(grid, rng, o) {
 }
 
 // ---- murciélagos ----
-export const colony = (c, k) => 4 + Math.floor(hash(c.x, c.y, 31 + k) * 7);
+// No todas las cuevas tienen murciélagos: al empezar hay unos 8 en total (dos parejas en cada una de las
+// dos primeras cuevas); después cada uno vive, caza, cría o se muere de hambre por su cuenta.
+export const colony = (c, k) => (k < 2 ? 4 : 0);
 // Cada cueva tiene su colonia: murciélagos de verdad, cada uno con su vida, que de día duermen colgados adentro (roost),
 // en invierno hibernan (hib) y al anochecer salen a cazar. Al principio (o en partidas viejas) se crean los que dice la cueva.
 function seedCaves(grid, rng, list, tick, cs) {
