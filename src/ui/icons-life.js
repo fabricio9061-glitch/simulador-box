@@ -107,6 +107,23 @@ const ART = {
     R(18, 17, 4, 2, d); R(21, 12, 1, 3, d); R(22, 12, 1, 3, d);
     eye(R, 24, 12);
   },
+  whale(R) {
+    const k = '#2e3842', d = '#20272f', l = '#6a7682', c = '#d6d0bc';
+    R(0, 8, 3, 2, d); R(0, 14, 3, 2, d); R(2, 10, 3, 4, d);                           // la cola
+    R(4, 11, 4, 3, k); blob(R, 7, 8, 14, 9, k); blob(R, 19, 6, 12, 11, k);           // el cuerpo y la cabeza grande
+    R(10, 15, 10, 2, l); R(15, 17, 6, 2, d);                                          // la panza clara y la aleta del pecho
+    R(20, 12, 10, 1, '#151a20'); R(21, 13, 8, 1, '#a08c6a');                          // la boca arqueada y las barbas
+    R(24, 6, 2, 1, c); R(27, 7, 2, 1, c); R(29, 9, 2, 1, c); R(26, 15, 2, 1, c);    // callosidades
+    R(19, 11, 1, 1, '#0c0f12');
+    R(22, 2, 1, 3, '#e8f0f6'); R(25, 2, 1, 3, '#e8f0f6'); R(21, 1, 1, 1, '#e8f0f6'); R(26, 1, 1, 1, '#e8f0f6');   // el soplido en V
+  },
+  krill(R) {
+    const p = '#e88a7a', d = '#c0605a', e = '#1c1612';
+    for (let i = 0; i < 6; i++) R(6 + i * 3, 11 + Math.round(Math.sin(i * 0.6) * 1), 3, 4, i % 2 ? d : p);   // segmentos
+    R(24, 10, 4, 4, p); R(27, 10, 1, 1, e); R(28, 8, 4, 1, d); R(28, 13, 4, 1, d);    // cabeza, ojo y antenas
+    for (let i = 0; i < 5; i++) R(9 + i * 3, 15, 1, 3, d);                            // patitas
+    R(3, 10, 3, 2, d); R(3, 14, 3, 2, d);                                             // la colita
+  },
   owl(R) {
     const b = '#8a6038', d = '#5a3c20', l = '#d8bc8c', y = '#e8b840';
     R(4, 20, 24, 2, '#6e4826');                                                       // rama
