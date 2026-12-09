@@ -1,47 +1,14 @@
-// La rana, el cangrejo y la tortuga marina, armados por partes y movidos por lo que hacen (ver critter-rig.js):
-// · la rana respira con la garganta (rapidito), parpadea hundiendo los ojos, infla el buche al croar; al saltar se
-//   empuja con las patas de atrás, vuela estirada y cae con las manos adelante;
+// El cangrejo y las tortuguitas (la rana y la tortuga grande tienen cuerpo físico: shore-bodies.js), armados por partes y movidos por lo que hacen (ver critter-rig.js):
 // · el cangrejo camina de costado moviendo las patas de a tres (unas apoyadas y otras en el aire), sube y baja los ojos
 //   cada uno por su cuenta, escarba la arena llevándose la comida a la boca con una pinza y después con la otra, y
 //   persiguiendo levanta las pinzas abiertas;
 // · la tortuga se arrastra por la arena: la aleta de adelante se estira, se apoya y tira del cuerpo, que se levanta un
 //   poco con cada brazada, y la cabeza va y viene; cavando el nido tira arena con las aletas de atrás; en el mar asoma
 //   la cabeza para respirar y la aleta corta el agua; las tortuguitas corren al mar aleteando como locas.
-import { FROG2, CRAB2, TURTLE2 } from './critter-art.js';
+import { CRAB2, TURTLE2 } from './critter-art.js';
 import { C, PI, clamp, frac, q, R, px, line, oval, stamp, tilt, bake, now, blink, foot, stepOn } from './rig-kit.js';
 
 const sub = (rows, x0, x1, y0, y1) => rows.slice(y0, y1 + 1).map(r => r.slice(x0, x1 + 1));
-
-// ---- rana ----
-const FW = 20, FH = 14, FOX = 3, FOY = 4;                                 // como el dibujo de antes: 8 filas, con el borde en el piso
-export function frogDraw(c, s, t) {
-  const air = (c.s === 'hop' || c.s === 'dive') && s.z > 0.015, p = c.p ?? 0.5;
-  const P = { a: air ? (p < 0.22 ? 'push' : p > 0.72 ? 'land' : 'fly') : 'sit', shut: false, th: 0, sac: 0 };
-  if (!air) {
-    P.th = Math.sin(t * 17 + s.q * 7) > 0.3 ? 1 : 0;                      // respira con la garganta
-    if (c.sing) { const k = frac(t / 1.15 + s.q); P.sac = k < 0.6 ? (k < 0.1 ? 1 : k < 0.45 ? 3 : 2) : 0; P.th = 0; }   // croa: el buche se infla y se desinfla
-    P.shut = blink(s, t, 2, 7);
-  }
-  const key = `${P.a}${P.shut ? 1 : 0}${P.th}${P.sac}`;
-  const img = bake(s, key, FW, FH, () => {
-    const ox = FOX, oy = FOY;
-    if (P.a === 'fly') { stamp(FROG2.hop, ox, oy + 2); return; }          // estirada en el aire
-    if (P.a === 'push') {                                                 // se empuja: la nariz para arriba y las patas que se estiran
-      tilt(-0.18, ox + 8); stamp(FROG2.hop, ox, oy + 2); tilt(0);
-      line(ox + 2, oy + 5, ox - 1, oy + 8, C.F); line(ox + 3, oy + 5, ox + 1, oy + 8, C.f);
-      return;
-    }
-    if (P.a === 'land') {                                                 // cae: la nariz para abajo, las manos adelante
-      tilt(0.12, ox + 6); stamp(FROG2.sit, ox, oy); tilt(0);
-      px(ox + 11, oy + 7, C.F); px(ox + 12, oy + 7, C.F);
-      return;
-    }
-    stamp(FROG2.sit, ox, oy, P.shut ? { k: 'f', y: 'f' } : null);
-    if (P.th) px(ox + 12, oy + 5, C.n);                                   // la garganta que sube y baja
-    if (P.sac) { const r = [0, 1.3, 2.4, 3][P.sac]; oval(ox + 12, oy + 5.5, r, r * 0.8, C.P); px(ox + 12, oy + 5, C.w); }   // el buche inflado
-  });
-  return { img, ax: FOX + 6, ay: FOY + 8 };
-}
 
 // ---- cangrejo (de frente) ----
 const CR = CRAB2.a;
