@@ -19,6 +19,8 @@ const PAL = {
   p: '#f6a6c8', P: '#d0679a', k: '#f2c94c',
   // ojo y oído
   s: '#eef3e4', S: '#b9c6ae', i: '#3a5a46', I: '#2a3f33', v: '#e7b35a', V: '#b7852f', x: '#fff2c8',
+  // olfato: hocico y el olor que llega
+  t: '#d8bdf6', T: '#a585d8', K: '#c49466', J: '#8e6440', Q: '#3e2a22',
 };
 const ICONS = {
   danger: [          // "!" en una gota de alerta roja
@@ -49,6 +51,8 @@ const ICONS = {
     '....u....', '....u....', '...cuu...', '..cuuuu..', '.cuuuuuU.', '.cuuuuUU.', '.uuuuUUU.', '..uUUUU..', '...UUU...'],
   see: [             // ojo chico (lo que ve)
     '.........', '.........', '..sssss..', '.sSiiISs.', 'ssiixIIss', '.sSiIISs.', '..sssss..', '.........', '.........'],
+  nose: [            // un hocico olfateando y el olor que le llega
+    't..t.....', '.T..t....', 't..T.....', '....KKK..', '...KKKKQQ', '..KKKKKQQ', '.KKKJJJJ.', 'KKJJJ....', 'KJJ......'],
   hear: [            // una oreja (lo que oye)
     '...SSS...', '..SsssS..', '.Ss..ssS.', '.Ss.S.sS.', '.Ss.Ss.S.', '..S..sS..', '.....Ss..', '...SsS...', '...SS....'],
 };

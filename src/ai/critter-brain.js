@@ -8,6 +8,7 @@
 import { applyWhims, dangerAt, bestMemory } from './mind.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { hesitate, sniff } from './body.js';
+import { smellFear } from './smell.js';
 
 const need = v => (1 - v) ** 2;                                          // 0 si está lleno, 1 si está vacío
 // Lo que puede querer una criatura, con su nombre para la ficha.
@@ -25,7 +26,7 @@ const INERTIA = { Hunt: 0.35, Hide: 0.4, Brood: 0.6, Sleep: 0.4, Rest: 0.2, Eat:
 export function decide(c, tick, rng, o) {
   const m = mindOfC(c), hunger = c.vf ?? 1, energy = c.ve ?? 1, thirst = c.vw ?? 1;
   const fearHere = c.mem ? Math.min(1.5, dangerAt(c, c.x, c.y, tick)) : 0;   // acá la asustaron: se siente inseguro
-  const fear = Math.max(o.fear ?? 0, fearHere * 0.4);
+  const fear = Math.max(o.fear ?? 0, fearHere * 0.4, smellFear(c, tick) * 0.8);   // (o huele a su cazador: ai/smell.js)
   const S = {
     Eat: hunger < 0.97 ? need(hunger) * 1.6 + 0.1 + (o.food ?? 0) * 0.25 : 0,
     Drink: thirst < 0.6 ? need(thirst) * 1.8 + 0.2 : 0,

@@ -23,6 +23,7 @@ import { decide } from '../ai/critter-brain.js';
 import { learnHunt, huntSkill } from '../ai/learning.js';
 import { remember } from '../ai/mind.js';
 import { contest, rivalOf, bond } from '../ai/relations.js';
+import { scentTrail, nextScent, NOSE } from '../ai/smell.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const ODDS = { anteater: 0.35, caiman: 0.3, fox: 0.35, person: 0.3, monkey: 0.3, sleeping: 0.2, turtle: 0.6, deer: 0.3, boar: 0.25, pig: 0.4, rabbit: 0.5 };
@@ -271,6 +272,14 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
     });
     if (want === 'Hunt' && p) { o.prey = p; o.s = 'stalk'; o.t = 900; return; }
     if ((want === 'Sleep' || want === 'Rest') && t >= 0) { const [x, y, z] = perchOf(grid, t); o.s = 'climb'; o.tx = x; o.ty = y; o.tz = z * 0.55; return; }
+    const tr = hungry && !p && want !== 'Sleep' && want !== 'Rest' ? scentTrail(o, tick) : null;   // huele una presa que no ve: sigue el rastro
+    if (tr && (arrived || !o.trk)) {
+      const nx = nextScent(grid, o.x, o.y, tr, NOSE.jaguar, tick, grid.wind ?? { x: 0, y: 0, s: 0 }), g = nx ?? tr, side = (o.zig = -(o.zig ?? 1));
+      if (nx) { tr.x = nx.x; tr.y = nx.y; tr.at = Math.max(tr.at, nx.at); tr.seen = tick; }
+      const a = Math.atan2(g.y - o.y, g.x - o.x), tx = g.x - Math.sin(a) * side * 0.7, ty = g.y + Math.cos(a) * side * 0.7;   // zigzagueando
+      if (grid.inside(Math.floor(tx), Math.floor(ty)) && grid.terrainPassable(Math.floor(tx), Math.floor(ty))) { o.tx = tx; o.ty = ty; o.t = 220; o.trk = true; return; }
+    }
+    if (!tr) o.trk = false;
     if (arrived) {
       for (let k = 0; k < 10; k++) {                                     // recorre su zona (no se aleja de su centro)
         const far = (o.vf ?? 1) < 0.35, r = far ? 90 : 30;               // con hambre se muda a buscar otra zona con presas

@@ -164,7 +164,7 @@ export function alertAnimals(w, tick, x, y, R, sx, sy, kind, id, e = null) {
 }
 
 // ---- memoria ----
-const KEEP = { danger: 4, food: 5, water: 3 }, FADE = { danger: 3 * TICKS_PER_DAY, food: 4 * TICKS_PER_DAY, water: 10 * TICKS_PER_DAY };
+const KEEP = { danger: 4, food: 5, water: 3, smell: 4 }, FADE = { danger: 3 * TICKS_PER_DAY, food: 4 * TICKS_PER_DAY, water: 10 * TICKS_PER_DAY, smell: TICKS_PER_DAY };   // smell: lo que olió (ai/smell.js)
 export const strength = (m, kind, t = now) => m.w * Math.exp(-(t - m.at) / (FADE[kind] * Math.min(4, m.n ?? 1)));   // lo que le pasó varias veces en el mismo lugar no se le olvida
 // Anota un lugar (si ya tenía uno al lado, lo refresca y lo refuerza).
 export function remember(b, kind, x, y, at, w = 1, k = null) {
@@ -220,6 +220,8 @@ export function memorySummary(b, t = now) {
   }
   if (f.length) out.push(`${f.length} con comida`);
   if (wa.length) out.push(`${wa.length} ${wa.length === 1 ? 'aguada' : 'aguadas'}`);
+  const sm = n('smell');
+  if (sm.length) out.push(`${sm.length} ${sm.length === 1 ? 'olor' : 'olores'}`);
   return out;
 }
 

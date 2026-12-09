@@ -38,7 +38,10 @@ import { lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lak
 import { tasksSystem, taskName } from './world/tasks.js';
 import { planPens } from './world/ranch.js';
 import { drawLakebeds } from './render/lakes.js';
-import { drawMind, drawCritterMind, drawMindPins } from './render/mind-overlay.js?v=183';
+import { drawMind, drawCritterMind, drawMindPins, setWind } from './render/mind-overlay.js?v=184';
+import { smellSystem, smellText, NOSE, noseWord } from './ai/smell.js';
+import { drawScentLayer, drawWindBadge } from './render/scent-layer.js';
+import { windAt, windText } from './world/scent.js';
 import { mindOfC, sightC, hearC, sensesOf, lifeStats } from './world/critter-mind.js';
 import { mindOf, traitWords, memorySummary, sightOf, hearRange, hunter } from './ai/mind.js';
 import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
@@ -307,8 +310,14 @@ const moodText = () => {
 const eggCount = () => { let n = 0; for (const e of world.query('Egg')) n++; return n; };
 // Lo que ve, oye y recuerda cada aldeano (su propia mente: ai/mind.js).
 function personMind(e) {
-  const b = world.get(e, 'Brain'), mem = memorySummary(b, clock.tick);
-  return `Ve ${Math.round(sightOf(world, e))} casillas hacia adelante${clock.isNight ? ' (de noche, menos)' : ''} y oye correr a ${Math.round(hearRange(world, e))}. ${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar peligroso.'} En el mapa se ve lo que ve, oye y recuerda.`;
+  const b = world.get(e, 'Brain'), mem = memorySummary(b, clock.tick), p = world.get(e, 'Position'), sm = smellText(b, p.x, p.y, clock.tick);
+  return `Ve ${Math.round(sightOf(world, e))} casillas hacia adelante${clock.isNight ? ' (de noche, menos)' : ''}, oye correr a ${Math.round(hearRange(world, e))} y ${noseWord(NOSE.human)} (el humo, la carroña, una fiera muy cerca)${sm ? `; ahora huele ${sm}` : ''}. ${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar peligroso.'} En el mapa se ve lo que ve, oye, huele y recuerda.`;
+}
+// Lo que huele ahora y el viento (para las fichas). m: su mente (Brain o la criatura), k: especie, p: dónde está.
+function noseLine(m, k, p) {
+  if (!NOSE[k]) return k === 'pfish' || k === 'shark' || k === 'tadpole' ? '<p class="why">Bajo el agua no le llega el olor de la tierra: siente el agua que se mueve.</p>' : '';
+  const sm = smellText(m, p.x, p.y, clock.tick), wd = grid.wind ?? windAt(grid, clock.tick);
+  return `<p class="why">${sm ? `Huele ${sm}.` : 'Ahora no le llega ningún olor que le importe.'} Sopla ${windText(wd)}: huele lejos lo que está de donde viene el viento, y casi nada de lo que está del otro lado.</p>`;
 }
 const couples = () => { let n = 0; for (const e of world.query('Person', 'Health')) if (world.get(e, 'Family').partner != null) n++; return n / 2; };
 
@@ -346,6 +355,7 @@ function simulate() {
   const bugNews = insectSystem(world, grid, rng, tick);         // flores, panales, mariposas, moscas y saltamontes
   if (bugNews) note(bugNews);
   socialTick(world, grid, tick);                                // aprenden unos de otros (lo que comen, a quién temerle)
+  smellSystem(world, grid, tick);                               // olores: cada uno deja su rastro y huele lo que le trae el viento
   vitalsSystem(grid, tick);                                     // salud, hambre y energía de los bichos y las criaturas chicas
   const critterNews = critterSystem(world, grid, rng, tick);     // patos, ranas, búhos, murciélagos y peces que saltan
   if (critterNews) note(critterNews);
@@ -519,9 +529,11 @@ function draw() {
   if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
   if (renderer.trees && cam.z < HD_Z) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   drawHivesFar(ctx, grid, cam);
+  if (showScent) drawScentLayer(ctx, cam, map.W, map.H, clock.tick, grid.wind ?? windAt(grid, clock.tick), now);   // la bruma de olores (debajo de los animales)
   setPicked(thing);
   drawEntities(ctx, world, cam, selected, now, grid, clock.alpha);
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'farm', thing);     // las ranas o bichos que andan por el huerto, sobre las plantas
+  setWind(grid.wind ?? windAt(grid, clock.tick));
   if (typeof selected === 'number') drawMind(ctx, world, cam, selected, clock.alpha, clock.tick);   // lo que ve, oye y recuerda el animal elegido (encima de los árboles)
   else if (thing?.k === 'critter' || (thing?.k === 'bug' && thing.o.mi)) drawCritterMind(ctx, cam, thing.o, clock.tick, clock.isNight);   // lo mismo, de una criatura chica
   drawParticles(ctx, cam, now);
@@ -540,6 +552,7 @@ function draw() {
   drawDangers(ctx, grid, cam, TILE, clock.tick);
   drawFires(ctx, grid, cam, TILE, vw, vh, now, dark);                // el fuego brilla aunque sea de noche
   drawMindPins(ctx);                                                 // los carteles de la mente del elegido: siempre claros, de día o de noche
+  if (showScent) { const tb = $('pop')?.getBoundingClientRect(); drawWindBadge(ctx, grid.wind ?? windAt(grid, clock.tick), tb?.width ? tb.right : vw - 12, tb?.height ? tb.bottom + 8 : 60); }   // el viento, debajo del contador
   drawTownLabels(vw, vh);
 }
 // Cartel de cada pueblo sobre su centro: estrella (el tuyo), color del reino, nombre y habitantes.
@@ -752,13 +765,14 @@ function showPanel() {
     <div class="meters">${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, tired ? '#9a7ad0' : '#5db3e0')}${sp.thirstDays ? stat('Sed', n.thirst ?? 1, '#4aa0e0') : ''}${social(sp) ? stat('Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a') : ''}${stat('Reservas', n.fat ?? 0, '#e8c070')}</div>
     ${stateLine ? `<p class="state">${stateLine}</p>` : ''}
     ${lifeText(world, e, clock.tick) ? `<p class="why">${lifeText(world, e, clock.tick)}</p>` : ''}
-    <h3 class="sec">Qué piensa</h3>${brain.hes && clock.tick < brain.hes.until ? '<p class="why">Se le nota en el cuerpo: duda entre dos cosas.</p>' : ''}${brainWants(brain) ? `<p class="why">Sus ganas ahora: ${brainWants(brain)}.</p>` : '<p class="why">Está por decidir qué hacer.</p>'}
+    <h3 class="sec">Qué piensa</h3>${brain.hes && clock.tick < brain.hes.until ? '<p class="why">Se le nota en el cuerpo: duda entre dos cosas.</p>' : brain.air ? '<p class="why">Se le nota en el cuerpo: levanta el hocico y huele el viento.</p>' : brain.job?.type === 'Track' ? '<p class="why">Se le nota en el cuerpo: va con la nariz al suelo, siguiendo el rastro.</p>' : ''}${brainWants(brain) ? `<p class="why">Sus ganas ahora: ${brainWants(brain)}.</p>` : '<p class="why">Está por decidir qué hacer.</p>'}
     ${dietText(world.get(e, 'Brain'), world.get(e, 'Species').id) ? `<h3 class="sec">Qué come</h3><p class="why">${dietText(world.get(e, 'Brain'), world.get(e, 'Species').id)}</p>` : ''}
     ${lessonsText(brain, clock.tick) ? `<p class="why">Aprendió: ${lessonsText(brain, clock.tick)}.</p>` : ''}
     <h3 class="sec">Cómo es</h3>
     <div class="meters">${traitMeters(mind)}</div>
     <h3 class="sec">Sentidos y memoria</h3>
-    <div class="kvs wide"><span>Vista${clock.isNight && !sp.nocturnal ? ' (de noche)' : ''}<b>${Math.round(sightOf(world, e, mind))} casillas ${hunter(sp) ? 'al frente' : 'alrededor'}</b></span><span>Oído<b>${Math.round(hearRange(world, e, 7, mind))} casillas</b></span></div>
+    <div class="kvs wide"><span>Vista${clock.isNight && !sp.nocturnal ? ' (de noche)' : ''}<b>${Math.round(sightOf(world, e, mind))} casillas ${hunter(sp) ? 'al frente' : 'alrededor'}</b></span><span>Oído<b>${Math.round(hearRange(world, e, 7, mind))} casillas</b></span>${NOSE[spId] ? `<span>Olfato<b>${noseWord(NOSE[spId])}</b></span>` : ''}</div>
+    ${noseLine(brain, spId, world.get(e, 'Position'))}
     <p class="why">${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar.'}</p>
     <h3 class="sec">Vida y genes <small>(100% = promedio)</small></h3>
     <div class="kvs"><span>Edad<b>${days(a.ticks)} / ${days(a.max)} d</b></span><span>Crías<b>${fam.children}</b></span><span>Velocidad<b>${pct(g.speed)}</b></span><span>Resistencia<b>${pct(g.stamina)}</b></span><span>Tamaño<b>${pct(g.size)}</b></span><span>Fertilidad<b>${pct(g.fertility)}</b></span></div>
@@ -1229,7 +1243,8 @@ function thingCard(t) {
       ${dietText(o) ? `<h3 class="sec">Qué come</h3><p class="why">${dietText(o)}</p>` : ''}
       <h3 class="sec">Cómo es</h3><div class="meters">${traitMeters(m)}</div>
       <h3 class="sec">Sentidos y memoria</h3>
-      <div class="kvs wide"><span>Vista${clock.isNight && !S.noct ? ' (de noche)' : ''}<b>${Math.round(sightC(o, clock.isNight))} casillas ${S.hunter ? 'al frente' : 'alrededor'}</b></span><span>Oído<b>${Math.round(hearC(o))} casillas</b></span></div>
+      <div class="kvs wide"><span>Vista${clock.isNight && !S.noct ? ' (de noche)' : ''}<b>${Math.round(sightC(o, clock.isNight))} casillas ${S.hunter ? 'al frente' : 'alrededor'}</b></span><span>Oído<b>${Math.round(hearC(o))} casillas</b></span>${NOSE[o.k] ? `<span>Olfato<b>${noseWord(NOSE[o.k])}</b></span>` : ''}</div>
+      ${noseLine(o, o.k, o)}
       <p class="why">${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar.'}</p>
       ${o.age != null ? `<h3 class="sec">Vida</h3><div class="kvs"><span>Edad<b>${Math.floor(o.age / TICKS_PER_DAY)} / ${Math.floor(o.agemax / TICKS_PER_DAY)} d</b></span><span>Generación<b>${o.gen ?? 0}</b></span><span>Crías<b>${o.fam?.[3] ?? 0}</b></span></div>` : ''}`;
     return c;
@@ -1319,6 +1334,7 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'f' || e.key === 'F') fitView();
   else if (e.key === 'v' || e.key === 'V') focusVillage();
   else if (e.key === 'h' || e.key === 'H') toggleMinimal();
+  else if (e.key === 'o' || e.key === 'O') toggleScent();
   else if (e.key === 'Escape') { selected = null; thing = null; showPanel(); }
 });
 
@@ -1351,6 +1367,7 @@ const tools = buildPanel($('toolbar'), {
   viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'view', tip: 'Aleja la cámara hasta ver el mundo entero (F)', onClick: () => fitView() },
     { id: 'home', label: 'Ir a la aldea', icon: 'farm', tip: 'Centra la cámara en la aldea (V)', onClick: () => focusVillage() },
     { id: 'sum', label: 'Resumen', icon: 'speed', tip: 'Gráficos de población, nacimientos, muertes y almacén', onClick: () => toggleSide('summary') },
+    { id: 'smell', label: 'Olores', icon: 'nose', tip: 'Muestra los olores como una bruma que el viento corre: rojo cazadores, verde los que comen plantas, azul la gente, violeta carroña, ámbar marcas de territorio, amarillo nidos y hormigueros, gris humo (O)', onClick: () => toggleScent() },
     { id: 'min', label: 'Solo el mundo', icon: 'minimal', tip: 'Esconde toda la interfaz (H)', onClick: () => toggleMinimal() }],
 });
 // Iconos pixel de los botones (en vez de emojis) y el candado de las fichas bloqueadas.
@@ -1453,6 +1470,11 @@ $('rnd').onpointerdown = e => e.stopPropagation();
 let keepView = false;                                          // al cambiar de interfaz no se reencuadra el mapa
 const ro = new ResizeObserver(() => { if (!map) return; resize(); if (keepView) keepView = false; else fitView(); });
 // Interfaz mínima: solo el mundo, el reloj y este botón. La de gestión muestra todas las barras y paneles.
+let showScent = false;
+function toggleScent() {
+  showScent = !showScent;
+  if (showScent) toast('Olores: rojo cazadores · verde los que comen plantas · azul la gente · violeta carroña · ámbar marcas · amarillo nidos y hormigueros · gris humo. El viento los corre.', 5000);
+}
 function toggleMinimal() {
   const on = document.body.classList.toggle('minimal');
   keepView = true;
@@ -1476,7 +1498,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 182;
+export const VERSION = 184;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
