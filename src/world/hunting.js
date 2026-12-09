@@ -1,0 +1,110 @@
+// Caza: los aldeanos salen a cazar animales salvajes para comer, según lo que le falte a la aldea (no es un oficio fijo).
+// Con lanza (de madera endurecida al fuego o con punta de piedra) se animan con ciervos, jabalíes, cabras, ovejas,
+// cerdos y vacas salvajes; sin lanza, solo conejos y gallinas. Acechan despacio y en silencio, la presa puede darse
+// cuenta y escapar, a veces erran, un jabalí herido puede embestir. Con la presa muerta la carnean ahí mismo, traen
+// la carne y el cuero al almacén y lo que queda es carroña (o lo vuelve a buscar otro). Nunca dejan una especie sin
+// parejas: no cazan crías, preñadas ni madres con cría, y si quedan pocos de una especie no la tocan.
+import { SPECIES } from '../data/species.js';
+import { lifeStage } from '../entities/spawn.js';
+import { popCap } from '../systems/reproduction.js';
+import { countOf } from '../entities/inventory.js';
+
+export const GAME = new Set(['rabbit', 'chicken', 'sheep', 'cow', 'deer', 'boar', 'goat', 'pig']);
+export const SMALL_GAME = new Set(['rabbit', 'chicken']);           // se cazan sin lanza (a pedradas o con lazo)
+// Qué tan fácil es darle (acercarse y acertar): el conejo es chico y rápido; la vaca, grande y lenta.
+const HIT = { rabbit: 0.32, chicken: 0.5, deer: 0.42, boar: 0.45, goat: 0.45, sheep: 0.6, pig: 0.6, cow: 0.55 };
+export const FIGHTS_BACK = { boar: 14, cow: 10, deer: 5, pig: 6 };   // herido, puede embestir (daño al cazador)
+export const SPEAR_USES = 18;
+export const THROW = { spear: 4.2, hands: 1.4 };                   // alcance: la lanza se arroja; con las manos, encima
+export const meatUnits = (w, c, sp) => Math.max(1, Math.round(sp.meat * (w.get(c, 'Genes')?.size ?? 1) / 3));   // carne útil que se lleva (en raciones)
+export const hasSpear = (w, e) => (w.get(e, 'Spear')?.uses ?? 0) > 0;
+export const huntingNow = (w, o) => w.has(o, 'Person') && w.get(o, 'Brain')?.job?.type === 'HuntGame' && w.get(o, 'Brain').job.phase !== 'home';
+
+// Censo de lo cazable (se calcula una vez cada tanto): adultos salvajes por especie y sexo, y las madres con crías.
+let census = { tick: -1, w: null };
+function censusOf(w, tick) {
+  if (census.w === w && tick - census.tick < 150) return census;
+  const adults = {}, total = {}, mothers = new Set();
+  for (const c of w.query('Species', 'Health')) {
+    const id = w.get(c, 'Species').id;
+    if (!GAME.has(id) || w.has(c, 'Livestock')) continue;
+    total[id] = (total[id] ?? 0) + 1;
+    if (lifeStage(w, c) === 'young') { const m = w.get(c, 'Family')?.mother; if (m != null) mothers.add(m); continue; }
+    const s = w.get(c, 'Sex')?.sex ?? 'F';
+    (adults[id] ??= { M: 0, F: 0 })[s]++;
+  }
+  census = { tick, w, adults, total, mothers };
+  return census;
+}
+// ¿Se puede cazar esta especie sin ponerla en peligro? Que queden al menos 2 machos y 2 hembras adultos después,
+// y que haya bastantes (si la especie está escasa, se la deja crecer).
+function sustainable(cs, id, sex) {
+  const a = cs.adults[id] ?? { M: 0, F: 0 }, n = cs.total[id] ?? 0;
+  const low = Math.max(6, Math.round(popCap(SPECIES[id]) * 0.4));
+  if (n < low) return false;
+  return sex === 'M' ? a.M > 2 && a.F >= 2 : a.F > 3 && a.M >= 2;   // las hembras se cuidan más (de ellas salen las crías)
+}
+// Presa individual que le conviene: cerca, que valga la pena y que se pueda cazar con lo que tiene.
+export function pickPrey(w, tick, from, center, armed, taken, maxDist = 42) {
+  const cs = censusOf(w, tick);
+  let best = null, bs = -Infinity;
+  for (const c of w.query('Species', 'Health', 'Position')) {
+    const id = w.get(c, 'Species').id;
+    if (!GAME.has(id) || w.has(c, 'Livestock') || taken.has(c)) continue;
+    if (!armed && !SMALL_GAME.has(id)) continue;
+    if (lifeStage(w, c) === 'young' || w.has(c, 'Pregnancy') || cs.mothers.has(c)) continue;   // crías, preñadas y madres con cría, no
+    const b = w.get(c, 'Brain'); if (b?.inDen || b?.inside) continue;
+    const sex = w.get(c, 'Sex')?.sex ?? 'F';
+    if (!sustainable(cs, id, sex)) continue;
+    const p = w.get(c, 'Position'), d = Math.hypot(p.x - from[0], p.y - from[1]);
+    if (d > maxDist || (center && Math.hypot(p.x - center[0], p.y - center[1]) > maxDist + 8)) continue;
+    const sp = SPECIES[id], hp = w.get(c, 'Health');
+    // vale más la presa grande, cercana, débil (vieja o herida) y el macho (así la manada sigue criando)
+    const s = Math.log(1 + sp.meat) * 2 - d * 0.12 + (hp.hp < hp.max * 0.7 ? 1 : 0) + (lifeStage(w, c) === 'old' ? 0.8 : 0) + (sex === 'M' ? 0.6 : 0);
+    if (s > bs) { bs = s; best = c; }
+  }
+  return best;
+}
+export function gameAround(w, tick, center, armed) {
+  if (!center) return false;
+  return pickPrey(w, tick, center, center, armed, new Set(), 45) != null;
+}
+// Probabilidad de acertar un golpe o un lanzazo.
+export function hitChance(w, prey, d, skillHunt, spear, fleeing) {
+  const id = w.get(prey, 'Species').id;
+  let p = (HIT[id] ?? 0.4) * (0.7 + 0.6 * skillHunt) * (spear ? 1 : 0.75);
+  p *= fleeing ? 0.6 : 1.2;                                          // quieto (no lo vio venir) es mucho más fácil
+  p *= 1 - Math.max(0, d - 2) * 0.08;                                 // de lejos se erra más
+  const hp = w.get(prey, 'Health'); if (hp.hp < hp.max * 0.6) p *= 1.25;   // herido, más lento
+  return Math.max(0.05, Math.min(0.9, p));
+}
+export const spearDamage = (spear, stone) => spear ? (stone ? 62 : 48) : 14;
+
+// Comida en el almacén y cuántos están cazando (para no mandar a todo el pueblo).
+export function huntersOut(w, vid) {
+  let n = 0;
+  for (const e of w.query('Person', 'Brain')) if (w.get(e, 'Brain').job?.type === 'HuntGame' && (w.get(e, 'Home')?.village ?? 0) === vid) n++;
+  return n;
+}
+export const meatIn = inv => countOf(inv, 'meat');
+
+// Ganas de salir a cazar (IA del aldeano): pesa más cuanto menos comida hay; con hambruna, mucho. De día, sin
+// mandar a más de uno cada cinco aldeanos (salvo hambruna), y solo si hay presas que se puedan cazar sin dañar a la especie.
+export function huntScore(ctx, e, o) {
+  const { w, tick, clock } = ctx, v = ctx.village;
+  if (!o.adult || o.busy) return 0;
+  if (o.job === 'HuntGame') return 0.62;                            // no larga una cacería a medias
+  const famine = o.stored === 0 && o.carried === 0 && o.hunger < 0.45;
+  const hour = clock?.hour ?? 12;
+  if (!famine && (hour < 6 || hour > 17 || o.room < 4)) return 0;  // de día, y con lugar para traer la carne
+  const armed = hasSpear(w, e) || countOf(o.store, 'spear') > 0 || w.has(e, 'Soldier'), k = armed ? 1 : 0;
+  const c = v ? (v.game ??= {}) : {};
+  if (tick - (c['t' + k] ?? -1e9) > 300) {
+    c['t' + k] = tick;
+    c['g' + k] = gameAround(w, tick, v?.center ?? [w.get(e, 'Position').x, w.get(e, 'Position').y], armed) || !!v?.kills?.some(x => w.get(x, 'Carcass')?.meat > 6);
+  }
+  if (!c['g' + k]) return 0;
+  if (!famine && huntersOut(w, v?.id ?? 0) >= Math.max(1, Math.ceil(o.people / 5))) return 0;
+  const meat = countOf(o.store, 'meat'), low = v?.lowFood ?? 0, autumn = (ctx.grid.season ?? 0) === 2;
+  return famine ? 1.15 : low >= 2 ? 0.5 : low >= 1 || o.lowStock ? 0.33 : autumn && meat < o.people * 3 ? 0.26 : meat === 0 ? 0.14 : meat < o.people ? 0.08 : 0.02;
+}

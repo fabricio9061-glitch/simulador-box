@@ -11,6 +11,7 @@ import { canBreed } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, total } from '../entities/inventory.js';
 import { foodIn, findFarmWork, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
+import { huntScore } from '../world/hunting.js';
 import { demand } from '../world/build.js';
 import { workFactor } from '../world/society.js';
 import { hostilesNear, WEAPONS } from '../world/military.js';
@@ -29,6 +30,7 @@ const anglerCount = (w, tick) => {
   return anglers;
 };
 const freeBoat = (w, vid) => { for (const b of w.query('Boat')) { const bt = w.get(b, 'Boat'); if (bt.crew == null && bt.kind !== 'cargo' && (bt.village ?? 0) === vid) return true; } return false; };
+const craftScore = r => !r ? 0 : r === 'spear' || r === 'wspear' ? 0.4 : 0.3;   // sin lanzas no se caza: tallarlas va primero
 const need = v => (1 - v) ** 2;           // 0 si está lleno, 1 si está vacío
 
 // Evacuación por el volcán: nada de trabajar ni volver a casa; al refugio y quedarse ahí. Solo salen a buscar comida
@@ -329,7 +331,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Tame: tame ? (ctx.grid.ranch?.count ? 0.3 : 0.5) : 0,             // el primer animal del corral es prioridad
     Feed: adult && (job === 'Feed' || (free(r.hungry) && countOf(store, 'wheat') >= 2 && room >= 2)) ? 0.37 : 0,
     Milk: adult && (job === 'Milk' || (free(r.milkable) && room >= 3)) ? 0.32 : 0,
-    Craft: adult && (job === 'Craft' || (room >= 3 && ctx.village && wantedRecipe(w, ctx.village, store, ctx.villagers ?? 6))) ? 0.3 : 0,
+    Craft: !adult ? 0 : job === 'Craft' ? 0.3 : !(room >= 3 && ctx.village) ? 0 : craftScore(wantedRecipe(w, ctx.village, store, ctx.villagers ?? 6)),
     FishShore: adult && room >= 2 && ctx.grid.fish && (job === 'FishShore' || anglerCount(w, ctx.tick) < Math.max(1, people / 4)) ? (lowStock ? 0.29 : 0.12) : 0,
     FishBoat: adult && room >= 4 && (job === 'FishBoat' || freeBoat(w, ctx.village?.id ?? 0)) ? (lowStock ? 0.33 : 0.2) : 0,
     Shear: adult && (job === 'Shear' || (free(r.shearable ?? []) && room >= 2)) ? 0.31 : 0,
@@ -349,8 +351,8 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Farm: !farmJob ? 0 : ripe && hungry && stored === 0 && carried === 0 ? 1.3 : ripe && lowStock ? 0.6 : 0.34,   // cosechar lo maduro antes que pasar hambre                             // la granja va antes que recolectar si no falta comida
     // Miel de un panal silvestre: se ahúma y se saca lo que sobra (en otoño se les deja para el invierno).
     Honey: adult && room >= 3 && (job === 'Honey' || (ctx.grid.hives?.length && hiveForHarvest(ctx.grid, p.x, p.y, 30, ctx.tick, e))) ? (lowStock ? 0.3 : 0.17) : 0,
-    Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['Honey', 'Build', 'Upgrade', 'Craft', 'FishShore', 'FishBoat', 'Tame', 'Feed', 'Milk', 'Shear', 'CollectEgg', 'Butcher'].includes(job) && !busy ? 0.25 : 0,
-    HuntGame: adult && !busy && (job === 'HuntGame' || (stored === 0 && carried === 0 && n.hunger < 0.45)) ? 1.15 : 0,   // hambruna: salir a cazar
+    Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['Honey', 'Build', 'Upgrade', 'Craft', 'FishShore', 'FishBoat', 'Tame', 'Feed', 'Milk', 'Shear', 'CollectEgg', 'Butcher', 'HuntGame'].includes(job) && !busy ? 0.25 : 0,
+    HuntGame: huntScore(ctx, e, { adult, busy, job, stored, carried, hunger: n.hunger, lowStock, people, store, room }),   // cazar: más cuanto menos comida hay (world/hunting.js)
     Rest: n.energy < 0.05 ? 2.5 : n.energy < 0.12 ? 1.6 : restTime ? 0.45 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,
     ...humanNeeds(ctx, e, n, job, adult),
   };
