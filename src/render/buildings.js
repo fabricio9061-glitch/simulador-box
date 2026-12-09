@@ -17,35 +17,67 @@ function onPlane(o, U, V, f) {
   return (x, y) => { const px = x + 0.5 - o[0], py = y + 0.5 - o[1]; return f((px * V[1] - py * V[0]) / det * lu, (U[0] * py - U[1] * px) / det * lv, x, y); };
 }
 const fl = (a, m) => a - Math.floor(a / m) * m;
+// Mezcla de colores con memoria (se usa píxel por píxel al armar los dibujos).
+const mixM = new Map();
+const mx = (a, b, t) => { const k = a + b + t; let c = mixM.get(k); if (!c) mixM.set(k, c = hexMix(a, b, t)); return c; };
+const lit = (c, t = 0.22) => mx(c, '#fff4dc', t), dim = (c, t = 0.3) => mx(c, '#1a120c', t);
 // Hileras de tejas, tejuelas o pizarras: v baja por el faldón, u corre a lo largo. P = { hi, mid, lo, joint, gap }.
+// Cada pieza con volumen: el canto de arriba con luz, se oscurece hacia abajo donde la tapa la de la hilera siguiente,
+// el costado izquierdo con un brillo y alguna con musgo.
 const courses = (P, rowH = 3, bw = 5, k = 2) => (u, v) => {
-  const row = Math.floor(v / rowH), sub = v - row * rowH, uu = u + (row & 1 ? bw / 2 : 0);
+  const row = Math.floor(v / rowH), sub = v - row * rowH, uu = u + (row & 1 ? bw / 2 : 0), id = nz(Math.floor(uu / bw) + 64, row + 64, k);
   if (sub >= rowH - 1) return P.gap;
   if (fl(uu, bw) < 1) return P.joint;
-  if (sub < 1) return P.hi;
-  return nz(Math.floor(uu / bw) + 64, row + 64, k) < 0.3 ? P.lo : P.mid;
+  const base = id < 0.3 ? P.lo : P.mid;
+  if (id > 0.965 && sub >= 1) return mx(base, '#6a7a3a', 0.6);                // musgo
+  if (sub < 1) return fl(uu, bw) < 2 ? lit(P.hi, 0.15) : P.hi;
+  if (sub >= rowH - 2 && rowH > 2) return mx(base, P.gap, 0.45);
+  return fl(uu, bw) < 2 ? lit(base, 0.1) : base;
 };
-// Paja en manojos (como la choza): bandas atadas y briznas sueltas.
+// Paja en manojos (como la choza): matas redondeadas con luz arriba a la izquierda y bandas atadas.
 const thatch = (P, k = 1) => (u, v) => {
   if (fl(v, 5) >= 4) return P.band;
-  const n = nz(Math.floor(u), Math.floor(v / 2), k); return n < 0.12 ? P.hi : n > 0.9 ? P.lo : P.mid;
+  const row = Math.floor(v / 5), tu = fl(u + (row & 1 ? 2 : 0), 4), tv = fl(v, 5), n = nz(Math.floor((u + (row & 1 ? 2 : 0)) / 4), row, k);
+  const s = 1.4 - (tu - 1.5) * 0.3 - (tv - 1.5) * 0.45 + (n - 0.5) * 0.8;
+  return s > 2 ? lit(P.hi, 0.1) : s > 1.3 ? P.hi : s > 0.6 ? P.mid : P.lo;
 };
-// Piedra trabada (P = 3 tonos y la junta).
+// Piedra trabada (P = 3 tonos y la junta): cada piedra con el canto de arriba a la izquierda claro y el de abajo a la
+// derecha oscuro (relieve), y algún toque de musgo cerca del suelo.
 const stoneTex = (P, rh = 3, bw = 5, k = 7) => (u, v) => {
-  const row = Math.floor(v / rh), uu = u + (row & 1 ? Math.floor(bw / 2) : 0);
-  if (v - row * rh >= rh - 1 || fl(uu, bw) < 1) return P[3];
-  const t = nz(Math.floor(uu / bw) + 64, row + 64, k); return P[t < 0.33 ? 0 : t < 0.66 ? 1 : 2];
+  const row = Math.floor(v / rh), uu = u + (row & 1 ? Math.floor(bw / 2) : 0), fu = fl(uu, bw), fv = v - row * rh;
+  if (fv >= rh - 1 || fu < 1) return P[3];
+  const t = nz(Math.floor(uu / bw) + 64, row + 64, k), c = P[t < 0.33 ? 0 : t < 0.66 ? 1 : 2];
+  if (fv < 1 || fu < 2) return lit(c, 0.18);
+  if (fv >= rh - 2 && fu >= bw - 1) return mx(c, P[3], 0.5);
+  return c;
 };
-// Tablas verticales con tapajuntas (P = tabla, tabla gastada, tapajuntas).
-const boardTex = (P, bw = 3, k = 5) => (u, v) => { const c = Math.floor(u / bw); return fl(u, bw) < 1 ? P[2] : nz(c + 64, Math.floor(v / 6) + 64, k) < 0.22 ? P[1] : P[0]; };
-// Troncos horizontales (P = tronco, luz de arriba, juntura, nudo).
-const logTex = (P, rh = 4) => (u, v) => { const r = Math.floor(fl(v, rh)); return r === rh - 1 ? P[2] : r === 0 ? P[1] : nz(Math.floor(u), Math.floor(v), 5) < 0.06 ? P[3] : P[0]; };
+// Tablas verticales con tapajuntas (P = tabla, tabla gastada, tapajuntas): cada tabla con su veta, luz a la izquierda.
+const boardTex = (P, bw = 3, k = 5) => (u, v) => {
+  const c = Math.floor(u / bw), fu = fl(u, bw);
+  if (fu < 1) return P[2];
+  const base = nz(c + 64, Math.floor(v / 6) + 64, k) < 0.22 ? P[1] : P[0];
+  if (nz(c, Math.floor(v), k + 3) < 0.07) return mx(base, P[2], 0.6);       // veta
+  return fu < 2 ? lit(base, 0.12) : fu >= bw - 1 ? mx(base, P[2], 0.3) : base;
+};
+// Troncos horizontales (P = tronco, luz de arriba, juntura, nudo): redondos, con luz arriba y sombra abajo.
+const logTex = (P, rh = 4) => (u, v) => {
+  const r = Math.floor(fl(v, rh));
+  if (r === rh - 1) return P[2];
+  if (r === 0) return P[1];
+  if (nz(Math.floor(u), Math.floor(v), 5) < 0.06) return P[3];
+  return r === rh - 2 ? mx(P[0], P[2], 0.35) : P[0];
+};
 
 // Volumen de paredes: costado (u hacia atrás, v hacia abajo) y frente. wall(u, v, side, x, y) da el color.
+// La pared se oscurece arriba (la sombra del alero) y al pie (la tierra y la humedad); el costado, hacia atrás.
+const wallVol = (c, v, H, back = 0) => typeof c !== 'string' || c[0] !== '#' ? c : v < 3 ? dim(c, 0.3 - v * 0.09) : H - v < 2 ? dim(c, 0.14) : back > 0.6 ? dim(c, (back - 0.6) * 0.25) : c;
 function prism(R, { fx0, fx1, top, base, dx, dy }, wall) {
-  fillPoly(R, [[fx1, top], [fx1 + dx, top + dy], [fx1 + dx, base + dy], [fx1, base]], onPlane([fx1, top], [dx, dy], [0, 1], (u, v, x, y) => wall(u, v, true, x, y)));
-  fillPoly(R, [[fx0, top], [fx1, top], [fx1, base], [fx0, base]], (x, y) => wall(x - fx0, y - top, false, x, y));
+  const H = base - top;
+  fillPoly(R, [[fx1, top], [fx1 + dx, top + dy], [fx1 + dx, base + dy], [fx1, base]], onPlane([fx1, top], [dx, dy], [0, 1], (u, v, x, y) => wallVol(wall(u, v, true, x, y), v, H, u / Math.max(1, Math.hypot(dx, dy)))));
+  fillPoly(R, [[fx0, top], [fx1, top], [fx1, base], [fx0, base]], (x, y) => wallVol(wall(x - fx0, y - top, false, x, y), y - top, H));
 }
+// El faldón: más luz cerca de la cumbrera, más sombra hacia el alero (t = 0 arriba, 1 abajo).
+const roofVol = (c, t) => typeof c !== 'string' || c[0] !== '#' ? c : t < 0.18 ? lit(c, 0.14) : t > 0.82 ? dim(c, 0.16) : c;
 // Casa a dos aguas con el alero al frente (como las casas): devuelve la geometría para los detalles.
 function eaveHouse(R, o) {
   const g = { dx: 12, dy: -5, H: 18, ov: 3, eave: 1, ...o };
@@ -58,7 +90,7 @@ function eaveHouse(R, o) {
 }
 function eaveRoof(R, g, tex, c) {
   for (let x = g.fx0; x < g.fx1; x++) R(x, g.eaveY, 1, 2, SHADE);              // sombra del alero sobre el frente
-  fillPoly(R, g.roofPts, (x, y) => tex(x, y - g.ridgeY, x, y));
+  fillPoly(R, g.roofPts, (x, y) => roofVol(tex(x, y - g.ridgeY, x, y), (y - g.ridgeY) / (g.eaveY - g.ridgeY)));
   const [ex, ey] = [g.fx1 + g.ov, g.eaveY], [rx, ry] = [g.fx1 + g.dx / 2 + g.ov, g.ridgeY], [bx, by] = [g.fx1 + g.dx + 1, g.top + g.dy - 1];
   fillPoly(R, [[ex, ey], [rx, ry], [bx, by], [bx - 2, by + 1], [rx - 1, ry + 3], [ex - 1, ey + 1]], c.edge);   // canto del techo sobre el hastial
   seg(R, [ex - 1, ey], [rx - 1, ry], c.edgeL, 2);
@@ -77,7 +109,8 @@ function gableFront(R, o) {
 function gableRoof(R, g, tex, c) {
   const { peak: p, eR, dx, dy } = g, V = [eR[0] - p[0], eR[1] - p[1]];
   if (g.base > g.top) seg(R, [eR[0], eR[1] + 1], [eR[0] + dx, eR[1] + 1 + dy], SHADE, 1, 2);   // sombra del alero sobre el costado
-  fillPoly(R, [p, [p[0] + dx, p[1] + dy], [eR[0] + dx, eR[1] + dy], eR], onPlane(p, [dx, dy], V, tex));
+  const VL = Math.hypot(V[0], V[1]);
+  fillPoly(R, [p, [p[0] + dx, p[1] + dy], [eR[0] + dx, eR[1] + dy], eR], onPlane(p, [dx, dy], V, (u, v, x, y) => roofVol(tex(u, v, x, y), v / VL)));
   seg(R, eR, [eR[0] + dx, eR[1] + dy], c.edge, 1, 2);                          // canto del alero
   seg(R, p, [p[0] + dx, p[1] + dy], c.ridge, 1, 2);                            // cumbrera
   seg(R, g.eL, p, c.trim, 2); seg(R, p, eR, c.trimD, 2);                        // tapacantos del frente
@@ -139,7 +172,8 @@ function round(R, cx, top, base, rt, rb, e, tex) {
 const roundStone = (T, rh = 3, aw = 0.5, k = 11) => (a, v, u, da) => {
   const row = Math.floor(v / rh), col = (a + (row & 1 ? aw / 2 : 0)) / aw, s = u < -0.55 ? 0 : u < -0.1 ? 1 : u < 0.45 ? 2 : 3;
   if (v - row * rh >= rh - 1 || fl(col, 1) * aw < da) return T.joint[s];
-  return (nz(Math.floor(col) + 64, row + 64, k) < 0.3 ? T.lo : T.st)[s];
+  const c = (nz(Math.floor(col) + 64, row + 64, k) < 0.3 ? T.lo : T.st)[s];
+  return v - row * rh < 1 ? lit(c, 0.15) : v - row * rh >= rh - 2 && rh > 2 ? mx(c, T.joint[s], 0.4) : c;   // canto con luz, abajo en sombra
 };
 // Techo cónico (o abovedado con p < 1): punta (cx, tip), alero a la altura base con radio r y curvatura e. P = tonos por luz.
 function cone(R, cx, tip, base, r, e, P, p = 1, rowH = 3) {
