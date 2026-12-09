@@ -6,6 +6,7 @@ import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { CONE_R, LAVA_COOL, SKIRT, CONE_BASE, coneHalf } from '../world/volcano.js';
 import { burst } from '../core/fx.js';
+import { outlined } from './sprites.js';
 
 const TX = 8;                                  // puntos por casilla (como el terreno de cerca)
 import { bayer, vnoise, bilerp } from './noise.js';
@@ -157,7 +158,7 @@ function drawCrater(ctx, v, cx, cy, S, now) {
 }
 
 let lastPuff = 0;
-export function drawVolcanoes(ctx, grid, cam, now, vw, vh, dark = 0) {
+export function drawVolcanoes(ctx, grid, cam, now, vw, vh, dark = 0, pick = null) {
   if (!grid.volcanoes?.length && !grid.basalt) return;
   const t = TILE * cam.z;
   if (grid.basalt && (layerGrid !== grid || (layerVer !== grid.volcVersion && now - layerAt > 500))) { buildLayer(grid); layerVer = grid.volcVersion; layerGrid = grid; layerAt = now; }
@@ -165,7 +166,8 @@ export function drawVolcanoes(ctx, grid, cam, now, vw, vh, dark = 0) {
   for (const v of grid.volcanoes ?? []) {                     // conos (encima, la roca de las coladas ya frías)
     const img = coneImage(grid, v), x = cam.x + (v.x + 0.5 - img.ox) * t, y = cam.y + (v.y + 0.5 - img.oy) * t, sw = img.width / TX * t, sh = img.height / TX * t;
     if (x > vw || y > vh || x + sw < 0 || y + sh < 0) continue;
-    ctx.drawImage(img, x, y, sw, sh);
+    if (pick === v) { const u = t / TX; ctx.drawImage(outlined(img, '#f2c94c'), x - u, y - u, sw + 2 * u, sh + 2 * u); }   // elegido: borde amarillo
+    else ctx.drawImage(img, x, y, sw, sh);
   }
   if (layer) ctx.drawImage(layer, cam.x, cam.y, grid.w * t, grid.h * t);
 }

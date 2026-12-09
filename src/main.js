@@ -56,7 +56,7 @@ import { agingSystem } from './systems/aging.js';
 import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
 import { farmSystem, zoneFarm, FARM, expandFarms, GROW_DAYS, ROT_DAYS, cropHurt } from './world/farm.js';
-import { treeSystem, plantTrees } from './world/trees.js';
+import { treeSystem, plantTrees, treeAt, SAPLING_TICKS, ROT_TICKS } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
 import { societySystem, temperLabel } from './world/society.js';
@@ -84,7 +84,7 @@ import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
 import { TerrainRenderer, TILE } from './render/terrain-render.js';
-import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt } from './render/entity-render.js';
+import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js';
 import { drawOres } from './render/ores.js';
 import { drawTerrainDetail, drawWaterSparkles, drawOpenSeaDetail } from './render/terrain-detail.js';
 import { drawGrass } from './render/grass.js';
@@ -506,19 +506,20 @@ function draw() {
   if (snowy > 0) { ctx.globalAlpha = snowy; ctx.drawImage(snowLayer(map), cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.globalAlpha = 1; }
   if (grid.lakes && cam.z < HD_Z * 0.8) drawLakebeds(ctx, grid, cam, vw, vh, false);   // lagos que bajaron: barro (de cerca lo pinta el terreno)
   drawBurnt(ctx, grid, cam, TILE, vw, vh);
-  drawVolcanoes(ctx, grid, cam, now, vw, vh, clock.darkness());     // conos, roca volcánica y ceniza
+  drawVolcanoes(ctx, grid, cam, now, vw, vh, clock.darkness(), thing?.k === 'volcano' ? thing.o : null);     // conos, roca volcánica y ceniza
   drawLava(ctx, grid, cam, now, vw, vh);
   drawCraters(ctx, grid, cam, now, vw, vh, clock.darkness());
   drawOres(ctx, grid, cam, now, vw, vh);
   drawFlowers(ctx, grid, cam, vw, vh, snowy);
-  drawAnthills(ctx, grid, cam, vw, vh, snowy);
-  drawBurrows(ctx, grid, cam, vw, vh, snowy);
+  drawAnthills(ctx, grid, cam, vw, vh, snowy, thing?.k === 'anthill' ? thing.o : null);
+  drawBurrows(ctx, grid, cam, vw, vh, snowy, thing?.k === 'burrow' ? thing.o : null);
   drawAlgae(ctx, grid, cam, vw, vh, now);                                   // algas en el agua bajita de la orilla
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing?.k === 'bug' ? thing.o : null);   // hormigas, saltamontes y mariposas posadas: a ras del suelo
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing);   // patos en el agua, ranas en la orilla, peces y ondas
   if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
   if (renderer.trees && cam.z < HD_Z) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   drawHivesFar(ctx, grid, cam);
+  setPicked(thing);
   drawEntities(ctx, world, cam, selected, now, grid, clock.alpha);
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'farm', thing);     // las ranas o bichos que andan por el huerto, sobre las plantas
   if (typeof selected === 'number') drawMind(ctx, world, cam, selected, clock.alpha, clock.tick);   // lo que ve, oye y recuerda el animal elegido (encima de los árboles)
@@ -1125,9 +1126,44 @@ function thingAt(sx, sy) {
   const bw = burrowAt(grid, wx, wy, Math.max(0.7, r)); if (bw) return { k: 'burrow', o: bw, d: Math.hypot(bw.x + 0.5 - wx, bw.y + 0.6 - wy) };
   const ck = (grid.caves ?? []).findIndex(c => near(c.x + 0.5, c.y + 0.2, 1.4)); if (ck >= 0) return { k: 'cave', o: grid.caves[ck], i: ck };
   const vn = nearestVolcano(grid, wx, wy, CONE_R * 0.75); if (vn) return { k: 'volcano', o: vn };
+  { const tr = treeHit(wx, wy); if (tr) return tr; }                  // árboles, tocones, brotes, quemados y arbustos de bayas
   const fx = Math.floor(wx), fy = Math.floor(wy);                   // un campo de trigo (si no hay nada más cerca)
   if (grid.inside(fx, fy) && grid.farm?.[fy * grid.w + fx]) return { k: 'farm', i: fy * grid.w + fx };
   return null;
+}
+// El árbol (o lo que queda de él) tocado: la copa ocupa unas 2,5 casillas arriba del pie; el más de adelante gana.
+function treeHit(wx, wy) {
+  let best = null;
+  const now = grid.tickNow ?? clock.tick;
+  for (let ty = Math.floor(wy) + 3; ty >= Math.floor(wy) - 1; ty--) for (let tx = Math.floor(wx) - 1; tx <= Math.floor(wx) + 1; tx++) {
+    if (!grid.inside(tx, ty)) continue;
+    const i = ty * grid.w + tx, kind = treeAt(grid, i);
+    if (grid.bush?.[i] && grid.grassMax?.(i) !== 0 && Math.abs(wx - tx - 0.5) < 0.6 && wy > ty - 0.6 && wy < ty + 1) return { k: 'bush', i, d: Math.hypot(wx - tx - 0.5, wy - ty - 0.4) };
+    if (!kind) continue;
+    const standing = grid.tree[i] || (grid.snag?.[i] && (grid.treeCutUntil[i] ?? 0) - now > ROT_TICKS);
+    const left = (grid.treeCutUntil[i] ?? 0) - now, low = !standing && left > 0 && !grid.built[i] && !grid.farm[i] && !(left > SAPLING_TICKS && left <= ROT_TICKS && !grid.snag?.[i]);   // el tocón podrido no se ve
+    const top = standing ? ty - 1.9 : ty + 0.2, half = standing ? 0.95 : 0.6;
+    if ((standing || low) && Math.abs(wx - tx - 0.5) < half && wy > top && wy < ty + 1.05) {
+      const d = 0.6 + Math.abs(wx - tx - 0.5) + Math.abs(wy - ty - 0.6) * 0.3;   // un animal cerca del dedo gana
+      if (!best || ty > best.ty || (ty === best.ty && d < best.d)) best = { k: 'tree', i, ty, d };
+    }
+  }
+  return best;
+}
+const TREE_NAME = { oak: 'Roble', birch: 'Abedul', pine: 'Pino', acacia: 'Acacia', palm: 'Palmera', bush: 'Arbusto' };
+function treeCard(i) {
+  const kind = treeAt(grid, i); if (!kind) return null;
+  const name = TREE_NAME[kind[0]] ?? 'Árbol', now = grid.tickNow ?? clock.tick, left = (grid.treeCutUntil[i] ?? 0) - now, days = n => `${Math.max(1, Math.round(n / TICKS_PER_DAY))} ${Math.round(n / TICKS_PER_DAY) === 1 ? 'día' : 'días'}`;
+  const hive = (grid.hives ?? []).find(h => !h.dead && h.y * grid.w + h.x === i);
+  if (grid.tree[i]) {
+    const fire = grid.fire?.[i];
+    return { title: name, act: fire ? '¡Se está quemando!' : grid.planted?.[i] ? 'Lo plantaron los aldeanos' : 'Silvestre',
+      body: `<p>${{ oak: 'Árbol de hoja ancha que cambia de color en otoño y pierde las hojas en invierno.', birch: 'Tronco blanco y hojas finas que tiemblan con el viento.', pine: 'Siempre verde: aguanta el frío y la nieve de las lomas.', acacia: 'Copa ancha y plana que da sombra en la sabana seca.', palm: 'Crece en la arena, cerca del mar.' }[kind[0]] ?? ''} Talado da 4 de madera; el tocón rebrota solo si no lo arrancan.${hive ? ` Tiene un panal colgado (${hive.name}).` : ''} Los pájaros se posan en él, los monos trepan y los animales buscan su sombra.</p>` };
+  }
+  if (grid.snag?.[i] && left > ROT_TICKS) return { title: `${name} quemado`, act: 'Carbonizado, todavía en pie', body: `<p>El fuego le quemó las hojas y la corteza. Va a caerse y pudrirse; en unos ${days(left)} brota uno nuevo de la tierra quemada, que queda fértil.</p>` };
+  if (grid.snag?.[i]) return { title: `Tronco quemado de ${name.toLowerCase()}`, act: `Brota uno nuevo en ${days(left - SAPLING_TICKS)}`, body: '<p>Lo que quedó del árbol quemado, tirado en la ceniza. Se va deshaciendo hasta que brota un arbolito.</p>' };
+  if (left > SAPLING_TICKS) return { title: `Tocón de ${name.toLowerCase()}`, act: `Rebrota en ${days(left - SAPLING_TICKS)}`, body: '<p>Lo talaron los aldeanos por la madera. Si nadie lo arranca, del tocón vuelve a crecer el árbol.</p>' };
+  return { title: `Brote de ${name.toLowerCase()}`, act: `Árbol grande en ${days(left)}`, body: '<p>Un arbolito nuevo. Si no lo pisan ni lo comen, en pocos días es un árbol.</p>' };
 }
 // Ficha de un campo: en qué etapa está la casilla tocada, cuánto falta y de qué tamaño es el campo.
 function farmCard(i) {
@@ -1227,6 +1263,8 @@ function thingCard(t) {
       body: `<p>Cueva al pie de la roca: los osos duermen la siesta y pasan el invierno adentro. ${(grid.season ?? 0) === 3 ? `Unos ${bats} murciélagos hibernan colgados del techo.` : `Al anochecer salen unos ${bats} murciélagos a cazar insectos y vuelven antes del alba.`}</p>` };
   }
   if (t.k === 'farm') return farmCard(t.i);
+  if (t.k === 'tree') return treeCard(t.i);
+  if (t.k === 'bush') { const n = Math.floor(grid.berries[t.i] ?? 0); return { title: 'Arbusto de bayas', act: n ? `${n} ${n === 1 ? 'racimo maduro' : 'racimos maduros'}` : 'Sin bayas ahora: vuelven a madurar', body: '<p>Las bayas las comen los aldeanos, los osos, los zorros, los pájaros y las hormigas. Se vuelven a llenar de a poco.</p>' }; }
   if (t.k === 'volcano') {
     const st = { dormant: 'Dormido', rumbling: 'Retumba: se viene una erupción', erupting: '¡En erupción!' }[o.state] ?? '';
     return { img: pic('volcano'), title: o.name, act: `${st} · ${o.eruptions ? `${o.eruptions} ${o.eruptions === 1 ? 'erupción' : 'erupciones'}` : 'todavía no hizo erupción'}`,
@@ -1437,7 +1475,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 177;
+export const VERSION = 178;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
