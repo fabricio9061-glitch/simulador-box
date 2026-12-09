@@ -4,6 +4,7 @@
 // distintas en cada uno.
 import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval } from './body.js';
 import { motion, bake, now, blink, clamp } from './rig-kit.js';
+import { babyScaled } from './young.js';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo
@@ -140,7 +141,7 @@ const JAG = {
   head: jagHead,
 };
 export function jaguarBody(c, s, t, o) {
-  const k = c.young ? 0.55 : 1, P0 = scaled(JAG, k, 'jag');
+  const k = c.young ? 0.55 : 1, P0 = c.young ? babyScaled(JAG, k, 'jag') : JAG;   // el cachorro: cabezón, patón y corto
   if (!s.body || s.k !== k) { s.body = newBody(P0); s.k = k; s.spots = jagSpots(s.q); }
   if (!s.P || s.P.src !== P0) s.P = { ...P0, col: J_COL, spots: s.spots.map(([u, v, r, cc]) => [u * k, v, r * k, cc]), src: P0 };
   const P = s.P, B = s.body, st = c.s, moving = s.v > 0.04 || Math.abs(s.vz) > 0.04, z = s.z;
@@ -288,9 +289,9 @@ function antStripe(B, P) {                                                // la 
   line(x0 - 1.5, y0 - r + 1.5, x1 - 3, y1 + 1.5, P.col.dark, 2);
 }
 export function anteaterBody(c, s, t, o) {
-  const P = ANT, B = s.body ??= newBody(P), moving = s.v > 0.03;
+  const P = c.young ? babyScaled(ANT, 0.8, 'ant') : ANT, B = s.body ??= newBody(P), moving = s.v > 0.03;   // la cría: hocico corto, cabeza grande
   s.P ??= { ...P, col: A_COL };
-  let mode = c.s === 'sleep' ? 'sleep' : c.s === 'dig' ? 'dig' : moving ? (s.v > 1.2 ? 'run' : 'walk') : 'stand';
+  let mode = c.s === 'sleep' || (c.young && c.mom) ? 'sleep' : c.s === 'dig' ? 'dig' : moving ? (s.v > 1.2 ? 'run' : 'walk') : 'stand';
   if ((s.mood === 'freeze' || s.att) && mode === 'stand') mode = 'stand';
   const face = c.face ?? 1;
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
