@@ -67,7 +67,7 @@ function anyWet(grid, L, rng, shallow, near) {
 const refuge = (grid, o, L = grid.lakes[o.L]) => rankOf(grid, L, tileI(grid, o.x, o.y)) <= 1 && (o.k === 'tadpole' || ((o.e ?? 0) + (grid.tickNow ?? 0) / 200 | 0) % 3 !== 0);   // el alevín no siempre llega a esconderse
 // Nada hacia (tx, ty) sin salirse del agua. true si llegó (o si la orilla no lo deja seguir).
 function swim(grid, L, c, tx, ty, v) {
-  const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
+  const dx = tx - c.x, dy = ty - c.y, d = Math.sqrt(dx * dx + dy * dy);
   if (d <= v) { if (wetIn(grid, L, tx, ty)) { c.x = tx; c.y = ty; } return true; }
   const nx = c.x + dx / d * v, ny = c.y + dy / d * v;
   c.hx = dx / d; c.hy = dy / d; if (Math.abs(dx) > d * 0.2) c.face = dx > 0 ? 1 : -1;
@@ -86,6 +86,7 @@ export function pondTick(grid, list, cs) {
       if (c.k === 'frog') p.frogs++; else (c.k === 'pfish' ? p.fish : c.k === 'tadpole' ? p.tad : p.ducks).push(c);
     }
   }
+  for (const p of by.values()) { p.hunted = new Map(); for (const o of p.fish) if (o.prey && !p.hunted.has(o.prey)) p.hunted.set(o.prey, o); }   // a quién persigue cada cazador (para que la presa lo note sin mirar a todos)
   for (const L of grid.lakes ?? []) if (!L.sea) L.fish = by.get(L.id)?.fish.length ?? 0;   // la cuenta del lago: los que nadan
   cs.food ??= {};
   return by;
@@ -122,10 +123,8 @@ export function pondStep(grid, rng, c, tick, env) {
   const sp = FISH_SP[c.sp ?? 0], big = len(c);
   if (c.s === 'eat') { if (--c.t <= 0) c.s = 'swim'; return; }
   // los chicos le escapan al grande que se les acerca (si lo ven: de frente o por la vibración del agua)
-  if (P && big < 0.6 && c.s !== 'flee') for (const o of P.fish) {
-    if (o === c || o.s !== 'chase' || o.prey !== c) continue;
-    if (Math.hypot(o.x - c.x, o.y - c.y) < 1.2 && rng() < 0.5) { const a = Math.atan2(c.y - o.y, c.x - o.x) + (rng() - 0.5); c.s = 'flee'; c.tx = c.x + Math.cos(a) * 1.5; c.ty = c.y + Math.sin(a) * 1.5; c.t = 40; }
-    break;
+  if (P && big < 0.6 && c.s !== 'flee') { const o = P.hunted?.get(c);    // (el que lo viene persiguiendo, si hay)
+    if (o && o !== c && o.s === 'chase' && o.prey === c && Math.hypot(o.x - c.x, o.y - c.y) < 1.2 && rng() < 0.5) { const a = Math.atan2(c.y - o.y, c.x - o.x) + (rng() - 0.5); c.s = 'flee'; c.tx = c.x + Math.cos(a) * 1.5; c.ty = c.y + Math.sin(a) * 1.5; c.t = 40; }
   }
   if (c.s === 'flee') { if (swim(grid, L, c, c.tx, c.ty, 0.05) || --c.t <= 0) c.s = 'swim'; return; }
   if (c.s === 'chase') {
@@ -190,7 +189,7 @@ function tadStep(grid, rng, c, tick, env, L, P, cold) {
   if (age >= META && !cold) { metamorph(grid, rng, c, L, env); return; }
   if (P && c.s !== 'flee') {                                              // un pez que lo persigue o un pato que mete la cabeza cerca
     let fear = null;
-    for (const o of P.fish) if (o.prey === c && Math.hypot(o.x - c.x, o.y - c.y) < 1) { fear = o; break; }
+    { const o = P.hunted?.get(c); if (o && o.prey === c && Math.hypot(o.x - c.x, o.y - c.y) < 1) fear = o; }
     if (!fear) for (const o of P.ducks) if (o.s === 'dabble' && Math.hypot(o.x - c.x, o.y - c.y) < 0.8) { fear = o; break; }
     if (fear && rng() < 0.4) { const a = Math.atan2(c.y - fear.y, c.x - fear.x) + (rng() - 0.5); c.s = 'flee'; c.tx = c.x + Math.cos(a); c.ty = c.y + Math.sin(a); c.t = 30; }
   }

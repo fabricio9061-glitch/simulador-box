@@ -109,7 +109,7 @@ function krillStep(grid, rng, c, tick, env, bySw) {
   if ((tick + (c.e ?? 0)) % 90 === 0) { const a = rng() * 6.28, r = Math.sqrt(rng()) * (1 + Math.min(2.4, Math.sqrt((S.kg ?? 1000) / 900))); c.ox = Math.cos(a) * r; c.oy = Math.sin(a) * r * 0.6; }   // se acomoda en otro lugar del enjambre
   let tx = S.x + c.ox, ty = S.y + c.oy;
   if (farAt(grid, tx, ty) < 3) { tx = S.x + c.ox * 0.3; ty = S.y + c.oy * 0.3; }   // su lugar quedaba muy cerca de la costa: se arrima al centro
-  const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
+  const dx = tx - c.x, dy = ty - c.y, d = Math.sqrt(dx * dx + dy * dy);
   const v = K_V * (c.young ? 0.6 : 1) * (d > 3 ? 1.8 : 1);
   if (d > v) {
     const nx = c.x + dx / d * v + Math.sin(tick * 0.05 + c.ph * 7) * 0.004, ny = c.y + dy / d * v;
@@ -127,10 +127,10 @@ function krillStep(grid, rng, c, tick, env, bySw) {
   }
 }
 // Una vez por tick: cada enjambre se mueve hacia donde hay más plancton (lo que sienten sus krill), con los que tiene.
-function swarmTick(grid, rng, list, tick, env) {
+function swarmTick(grid, rng, list, tick, env) {                        // (list: solo los krill)
   const K = swarms(env.cs), by = new Map();
   for (const s of K.sw) { s.n = 0; s.kg = 0; s.sx = 0; s.sy = 0; s.hungry = 0; by.set(s.id, s); }
-  for (const c of list) if (c.k === 'krill' && !c.gone) { const s = by.get(c.sw); if (s) { s.n++; s.kg += kgOf(c); s.sx += c.x; s.sy += c.y; if ((c.vf ?? 1) < 0.7) s.hungry++; } }
+  for (const c of list) { const s = by.get(c.sw); if (s) { s.n++; s.kg += kgOf(c); s.sx += c.x; s.sy += c.y; if ((c.vf ?? 1) < 0.7) s.hungry++; } }
   K.sw = K.sw.filter(s => s.n > 0 || tick - (s.made ?? 0) < 5);
   for (const s of K.sw) {
     if (!s.n) continue;
@@ -148,11 +148,11 @@ function swarmTick(grid, rng, list, tick, env) {
   if (tick % 200 === 0) {                                                // muy grande: se parte; dos que se cruzan: se juntan
     for (const s of [...K.sw]) if (s.n > 40) {
       const t = newSwarm(env.cs, s.x + 1, s.y); t.made = tick; t.n = 0; t.kg = 0; by.set(t.id, t); let k = 0;   // (en el mapa de este tick: sus krill lo encuentran)
-      for (const c of list) if (c.k === 'krill' && !c.gone && c.sw === s.id && (k++ & 1)) { c.sw = t.id; t.n++; s.n--; t.kg += kgOf(c); s.kg -= kgOf(c); }
+      for (const c of list) if (!c.gone && c.sw === s.id && (k++ & 1)) { c.sw = t.id; t.n++; s.n--; t.kg += kgOf(c); s.kg -= kgOf(c); }
       const p = openSpot(grid, rng, 3, [s.x, s.y], 8); if (p) { t.tx = p[0]; t.ty = p[1]; }
     }
     for (const a of K.sw) for (const b of K.sw) if (a !== b && a.n && b.n && a.n + b.n < 30 && Math.hypot(a.x - b.x, a.y - b.y) < 2.5) {
-      for (const c of list) if (c.k === 'krill' && c.sw === b.id) c.sw = a.id;
+      for (const c of list) if (c.sw === b.id) c.sw = a.id;
       a.n += b.n; a.kg += b.kg; b.n = 0; b.kg = 0;
     }
   }
@@ -550,13 +550,18 @@ export function biteSpot(grid, b) {
 export function seaTick(grid, rng, list, tick, env) {
   if (!seaOf(grid)) return;
   planktonTick(grid, tick);
-  const by = swarmTick(grid, rng, list, tick, env);
-  for (const c of list) {
-    if (c.gone) { if (c.k === 'whale' && !c.bodied && !c.away && c._H?.cause !== 'tiburón') leaveBody(grid, c, seaWetAt(grid, c.x, c.y)); continue; }   // murió en el mar: el cuerpo flota
-    if (c.away) continue;
-    if (c.k === 'krill') krillStep(grid, rng, c, tick, env, by);
-    else if (c.k === 'whale') whaleStep(grid, rng, c, tick, env);
+  const krill = [], whales = [];
+  for (const c of list) {                                                // (una sola pasada por todas las criaturas)
+    const k = c.k;
+    if (k === 'krill') { if (!c.gone && !c.away) krill.push(c); }
+    else if (k === 'whale') {
+      if (c.gone) { if (!c.bodied && !c.away && c._H?.cause !== 'tiburón') leaveBody(grid, c, seaWetAt(grid, c.x, c.y)); }   // murió en el mar: el cuerpo flota
+      else if (!c.away) whales.push(c);
+    }
   }
+  const by = swarmTick(grid, rng, krill, tick, env);
+  for (const c of krill) if (!c.gone) krillStep(grid, rng, c, tick, env, by);
+  for (const c of whales) if (!c.gone) whaleStep(grid, rng, c, tick, env);
 }
 // Una vez por día: el krill pone larvas y crece, nacen las ballenitas, los que se fueron vuelven, y llega lo que falta.
 export function seaLifeDay(grid, rng, list, tick, env) {

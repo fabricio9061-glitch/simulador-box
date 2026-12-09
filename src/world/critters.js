@@ -1856,6 +1856,7 @@ function sharkStep(grid, rng, o, tick, cs) {
     }
   }
   if (tick - o.fedAt < TICKS_PER_DAY * 0.8 && (o.vf ?? 1) > 0.5) return;   // lleno: no caza
+  if (rng() >= ((o.vf ?? 1) < 0.4 ? 0.08 : 0.02)) return;               // ¿se larga a atacar ahora? (las mismas chances de siempre); recién ahí elige a quién
   // Todo lo que entra al mar: patos, tortugas, y cualquiera que nade (una persona, un ciervo, un mono que cayó al agua).
   let ducks = 0, best = null, bd = 9;
   const pick = (P, x, y) => { const like = taste(o, P.id); if (like <= 0) return; const d = Math.hypot(x - o.x, y - o.y) / like; if (d < bd && swimClear(grid, o.x, o.y, x, y)) { bd = d; best = P; } };
@@ -1870,7 +1871,7 @@ function sharkStep(grid, rng, o, tick, cs) {
     const q = w.get(e, 'Position'); if (Math.abs(q.x - o.x) > 9 || Math.abs(q.y - o.y) > 9 || w.has(e, 'Carcass') || !seaWet(grid, q.x, q.y)) continue;
     pick({ e, id: w.get(e, 'Species').id }, q.x, q.y);
   }
-  if (best && rng() < ((o.vf ?? 1) < 0.4 ? 0.08 : 0.02)) { o.s = 'hunt'; o.prey = best; o.t = 200; }
+  if (best) { o.s = 'hunt'; o.prey = best; o.t = 200; }
 }
 const SHARK_ODDS = { whale: 0.3, duck: 0.4, turtle: 0.12, human: 0.5, deer: 0.6, cow: 0.6, monkey: 0.6, jaguar: 0.4 };
 const SHARK_ATE = { whale: 'una ballenita', duck: 'un pato', turtle: 'una tortuga', human: 'a una persona que nadaba', deer: 'un ciervo que nadaba', cow: 'una vaca', sheep: 'una oveja', monkey: 'un mono', jaguar: 'un yaguareté que nadaba', anteater: 'un oso hormiguero' };
