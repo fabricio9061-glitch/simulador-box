@@ -138,6 +138,7 @@ const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, v
 const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, humedad, sequía y volcanes',
   build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', view: 'Cámara, resumen, interfaz mínima y leyenda del mapa' };
 const BRUSHES = [1, 3, 6, 10];
+const PHONE = matchMedia('(max-width:700px),(max-height:520px)');   // celular (vertical u horizontal)
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const ROLE_ORDER = Object.fromEntries(ROLES.map((r, i) => [r.id, i]));
 
@@ -234,6 +235,7 @@ export function buildPanel(el, ui) {
     else if (b.dataset.r) { role = b.dataset.r; query = ''; const f = $('#find'); if (f) f.value = ''; fillLife(); }
     else if (b.dataset.b) { ui.onBrush(+b.dataset.b); syncBrush(); }
     else if (b.dataset.v) ui.viewButtons.find(v => v.id === b.dataset.v).onClick();
+    if ((b.dataset.t || b.dataset.v) && tab && PHONE.matches && (b.dataset.v || tool.id !== 'move')) openTab(null);   // celular: al elegir algo del cajón, se cierra y queda el mapa libre (el puntito del dock dice de qué pestaña es)
   });
   // Al pasar el mouse por una ficha, su descripción sale en el cartel de abajo a la derecha (no flota encima).
   const info = ui.infoEl; let saved = null;
