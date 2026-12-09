@@ -4,18 +4,17 @@
 // distintas en cada uno.
 import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval } from './body.js';
 import { motion, bake, now, blink, clamp } from './rig-kit.js';
-import { activity } from './rig.js';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo
-const W_TAIL = { rest: [2.25, 2.0, 1.85, 1.8, 1.8], run: [2.75, 2.75, 2.7, 2.6, 2.5], stalk: [2.75, 2.7, 2.6, 2.55, 2.5], tuck: [1.9, 1.45, 1.1, 0.9, 0.8],
+export const W_TAIL = { rest: [2.25, 2.0, 1.85, 1.8, 1.8], run: [2.75, 2.75, 2.7, 2.6, 2.5], stalk: [2.75, 2.7, 2.6, 2.55, 2.5], tuck: [1.9, 1.45, 1.1, 0.9, 0.8],
   lie: [2.6, 2.9, 3.1, 3.2, 3.3], curl: [2.2, 1.4, 0.5, 0.1, 0.0], up: [2.5, 2.35, 2.25, 2.2, 2.2] };
-function wolfPal(color) {
+export function wolfPal(color) {
   const base = color ?? '#8a8a8c';
   return { base, back: shade(base, 0.72), belly: mix(base, '#e8e0cf', 0.55), under: mix(base, '#e8e0cf', 0.35), far: shade(base, 0.78), near: mix(base, '#e8e0cf', 0.18),
     paw: mix(base, '#e8e0cf', 0.4), farPaw: shade(base, 0.7), muzzle: mix(base, '#efe7d6', 0.6), dark: shade(base, 0.42), rim: shade(base, 0.38) };
 }
-function wolfHead(B, P, x, y, a) {
+export function wolfHead(B, P, x, y, a) {
   const c = P.col, g = B.gape;
   const [ex, ey] = rot(a * 0.5, -1.2, -1.6);
   const ea = B.mode === 'run' || B.mode === 'flee' || B.mode === 'bite' ? -2.75 : B.earA ?? -1.95;   // orejas atrás al correr
@@ -32,7 +31,7 @@ function wolfHead(B, P, x, y, a) {
   if (B.shut) R(Math.round(x + ix - 0.5), Math.round(y + iy), 2, 1, c.back);
   else { px(Math.round(x + ix), Math.round(y + iy), '#1d1712'); px(Math.round(x + ix - 1), Math.round(y + iy), mix(c.base, '#d9b24a', 0.5)); }
 }
-const WOLF = {
+export const WOLF = {
   hipX: -6, shX: 6, hipH: 8.6, shH: 9.2, r: [3.3, 3.2, 3.7, 4.2], neck: [2, -3], neckR: 2.4, headR: 2.6,
   legs: [{ x: -6, front: false, near: false, dx: 0.5, dy: 1, a: 3.7, b: 3.7, c: 2.4 }, { x: -6.5, front: false, near: true, dx: -0.5, dy: 1, a: 3.7, b: 3.7, c: 2.4 },
     { x: 6.5, front: true, near: false, dx: 0.5, dy: 1.5, a: 3.8, b: 3.8, c: 1.8 }, { x: 6, front: true, near: true, dx: -0.5, dy: 1.5, a: 3.8, b: 3.8, c: 1.8 }],
@@ -56,12 +55,12 @@ const WOLF = {
   },
   head: wolfHead,
 };
-const WOLF_MODE = { sleep: 'sleep', lie: 'lie', hes: 'alert', flee: 'flee', alert: 'alert', stare: 'alert', chase: 'run', stalk: 'stalk', tear: 'eat', bite: 'bite',
+export const WOLF_MODE = { sleep: 'sleep', lie: 'lie', hes: 'alert', flee: 'flee', alert: 'alert', stare: 'alert', chase: 'run', stalk: 'stalk', tear: 'eat', bite: 'bite',
   walk: 'walk', run: 'run', drink: 'drink', graze: 'sniff', root: 'sniff', sniff: 'sniff', idle: 'stand', eat: 'eat', butt: 'bite', peck: 'stand' };
 
 // medidas de una cría (más chica, con la cabeza grande para su cuerpo)
 const SCALED = new Map();
-function scaled(P, k, key) {
+export function scaled(P, k, key) {
   if (k === 1) return P;
   const id = key + k;
   let Q = SCALED.get(id);
@@ -77,7 +76,7 @@ function scaled(P, k, key) {
 }
 
 // Lo que mira: de a ratos a un lado, arriba o abajo (el nervioso más seguido); si algo lo alarmó, la cabeza alta hacia eso.
-function lookOf(s, t, mode, nerv = 0.5) {
+export function lookOf(s, t, mode, nerv = 0.5) {
   if (mode === 'alert') return [0, -1, -0.15];
   if (mode !== 'stand' && mode !== 'walk' && mode !== 'lie') return [0, 0, 0];
   if (t >= (s.lookAt ?? 0)) {
@@ -86,40 +85,6 @@ function lookOf(s, t, mode, nerv = 0.5) {
     s.lookAt = t + (1 + Math.random() * 3.5) / (0.45 + nerv);
   }
   return s.look ?? [0, 0, 0];
-}
-
-// El lobo (de cerca). Devuelve el cuadro (con su borde) centrado en el animal, con el suelo en la última fila.
-const HOLD = new Map();
-let sweepAt = 0;
-const WW = 44, WH = 26;
-export function wolfBody(e, o) {
-  const t = o.t / 1000, k = o.young ? 0.65 : 1;
-  let h = HOLD.get(e);
-  if (!h) HOLD.set(e, h = { id: e });
-  h.seen = t;
-  if (t > sweepAt) { sweepAt = t + 3; for (const [id, v] of HOLD) if (t - v.seen > 5) HOLD.delete(id); }
-  const s = motion(h, o.x, o.y, 0, t), P = scaled(WOLF, k, 'wolf');
-  if (!s.body || s.k !== k) { s.body = newBody(P); s.k = k; }
-  s.pick = !!o.pick; s.fps = o.fps ?? 30;
-  const B = s.body, act = activity('wolf', o.brain, o.mover);
-  let mode = WOLF_MODE[act] ?? 'stand';
-  if (o.wet && act !== 'drink') mode = 'swim';
-  const face = o.face ?? 1;
-  if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }   // se dio vuelta: pisa de nuevo
-  let gape = 0, tear = 0;
-  if (mode === 'bite') { if (t >= (s.lungeAt ?? 0)) { s.lungeU = t + 0.18; s.lungeAt = t + 0.35 + Math.random() * 0.6; } gape = t < s.lungeU ? 1 : 0.2; }
-  if (mode === 'eat') { tear = Math.max(0, Math.sin(t * 5 + s.q * 6)); gape = tear > 0.5 ? 0.6 : 0.2; }
-  if (mode === 'drink') tear = Math.sin(t * 9) > 0.6 ? 0.3 : 0;
-  if (mode === 'run' || mode === 'flee') gape = 0.35;                     // jadea
-  const look = lookOf(s, t, mode, o.mind?.nervous);
-  if (P.pose.stand && (mode === 'stand' || mode === 'walk') && t >= (s.swishAt ?? 0)) { B.swish = (Math.random() - 0.5) * 1.2; s.swishAt = t + 2 + Math.random() * 6; }
-  stepBody(B, P, { mode, step: s.step / k, v: s.v * 32, run: !!o.run || mode === 'run' || mode === 'flee', slope: o.slope ?? 0, look: look.map(v => v * k), gape, tear, wet: mode === 'swim' }, s.dt);
-  B.shut = mode === 'sleep' || blink(s, t, 2, 6);
-  B.earA = now(s, 'ear', t, 2, 7, 0.25) >= 0 ? -1.4 : -1.95;
-  const key = bodyKey(B) + (B.shut ? 1 : 0) + B.earA + (o.color ?? '');
-  const col = s.col && s.colOf === o.color ? s.col : (s.colOf = o.color, s.col = wolfPal(o.color));
-  const Pc = P.col === col ? P : (s.Pc && s.Pc.col === col && s.Pc.src === P ? s.Pc : (s.Pc = { ...P, col, src: P }));
-  return bake(s, key, WW, WH, () => paintBody(B, Pc, WW / 2, WH), col.rim);
 }
 
 // ---------------------------------------------------------------- yaguareté
