@@ -106,6 +106,6 @@ export function vitalsOf(o, tick) {
   if (!MODES[o.k]) return null;
   if (o.vf == null) step(o, tick);                                      // recién salida: arranca con lo suyo
   const out = [['Salud', o.vh, '#e05d5d'], ['Hambre', o.vf, '#f2c94c'], ['Energía', o.ve, '#5db3e0'], ['Sed', o.vw ?? 1, '#4aa0e0']];
-  if (o.dies) out.push(['Vida', Math.max(0, Math.min(1, (o.dies - tick) / Math.max(1, o.dies - o.vb))), '#8fd45f']);
+  if (o.dies) out.push(['Vida', Math.max(0, Math.min(1, (o.dies - tick) / Math.max(1, o.dies - (o.vb ?? o.born ?? tick)))), '#8fd45f']);
   return out;
 }
