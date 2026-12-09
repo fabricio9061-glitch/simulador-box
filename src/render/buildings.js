@@ -541,6 +541,34 @@ export function cartFrame() {
   });
 }
 
+// Piedra redonda del anillo del fuego (w x h): esquinas comidas, luz arriba a la izquierda, sombra abajo a la derecha,
+// alguna con un poco de musgo. Llama en gota: ancha abajo, angosta y ondulada arriba, que se mueve por cuadro.
+function boulder(R, x, y, w = 5, h = 3, k = 0, warm = 0) {
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const u = (i + 0.5) / w * 2 - 1, v = (j + 0.5) / h * 2 - 1; if (u * u + v * v > 1.25) continue;
+    const s = -u * 0.5 - v * 0.8 + (nz(x + i, y + j, 70 + k) - 0.5) * 0.5;
+    let c = s > 0.55 ? '#bfc3c9' : s > 0 ? '#9ea3ab' : s > -0.6 ? '#848991' : '#686c74';
+    if (v < 0 && nz(x + i, y, 77) < 0.12) c = '#7a8a52';
+    if (warm && v < 0.2 && u > -0.4) c = hexMix(c, '#f2a65a', warm);           // reflejo del fuego en la cara de adentro
+    R(x + i, y + j, 1, 1, c);
+  }
+}
+function flameDrop(R, cx, by, w, h, f, P, seed = 0) {
+  for (let j = 0; j < h; j++) {
+    const t = j / h, half = w / 2 * (t < 0.22 ? 0.75 + t * 1.1 : Math.pow((1 - t) / 0.78, 1.25));
+    const wob = Math.sin(t * 5.5 + f * 1.7 + seed) * t * 1.6;
+    const x0 = Math.round(cx - half + wob), x1 = Math.round(cx + half + wob);
+    for (let x = x0; x < x1; x++) { const e = Math.abs(x + 0.5 - cx - wob) / Math.max(0.5, half); R(x, by - j, 1, 1, e > 0.72 ? P[0] : e > 0.4 ? P[1] : P[2]); }
+  }
+}
+const FIRE = [['#c8323e', '#e0603e', '#f2a65a'], ['#f2a65a', '#f6c46a', '#f8dc8a'], ['#f8dc8a', '#fff0b8', '#ffffff']];
+function blaze(R, cx, by, W, H, f) {
+  const hg = [0, 2, 1, 3][f];
+  flameDrop(R, cx - 3, by, W * 0.5, H * 0.55 + hg, f, FIRE[0], 2);  flameDrop(R, cx + 3, by, W * 0.5, H * 0.5 + (3 - hg), f, FIRE[0], 4);
+  flameDrop(R, cx, by, W, H + hg, f, FIRE[0]); flameDrop(R, cx, by, W * 0.65, H * 0.72 + hg, f, FIRE[1], 1); flameDrop(R, cx, by, W * 0.32, H * 0.42 + hg, f, FIRE[2], 3);
+  const sp = [[-3, 1.05], [2, 1.12], [0, 1.2], [4, 0.95]][f]; R(Math.round(cx + sp[0]), Math.round(by - H * sp[1] - hg), 1, 1, '#f6c46a');   // chispa
+}
+
 // ---- campamento (64x48): carpa de lona, fogata con anillo de piedras, tronco para sentarse y provisiones ----
 export function campFrame(f) {
   return memo(`CAMP|${f}`, () => {
@@ -560,15 +588,13 @@ export function campFrame(f) {
     for (let x = 22; x < 35; x++) { R(x, 38, 1, 1, BARK_L); R(x, 39, 1, 2, nz(x, 1, 3) < 0.3 ? '#5a3a20' : BARK); R(x, 41, 1, 1, '#4a3020'); }
     R(35, 38, 2, 4, '#c9a070'); R(36, 39, 1, 2, '#a07850'); R(34, 38, 1, 4, '#8a6038');
     // fogata: piedras de atrás, brasas y leños, piedras de adelante y las llamas
-    const stone = (x, y) => { R(x, y, 4, 3, '#8e939c'); R(x, y, 4, 1, '#a9aeb6'); R(x, y + 2, 4, 1, '#6a6f78'); };
+    const stone = (x, y, s) => boulder(R, x, y, 4, 3, x, s <= 0 ? 0.3 : 0);
     const ring = Array.from({ length: 10 }, (_, k) => { const a = k / 10 * Math.PI * 2; return [Math.round(12 + Math.cos(a) * 9 - 2), Math.round(40 + Math.sin(a) * 3.2 - 1), Math.sin(a)]; });
-    for (const [x, y, s] of ring) if (s <= 0) stone(x, y);
+    for (const [x, y, s] of ring) if (s <= 0) stone(x, y, s);
     R(6, 39, 13, 3, '#3a1a10'); R(8, 40, 3, 1, '#d23a4a'); R(14, 40, 2, 1, '#f2a65a');
     R(5, 38, 8, 2, BARK); R(12, 38, 8, 2, BARK_L); R(5, 38, 8, 1, '#a7744a');
-    for (const [x, y, s] of ring) if (s > 0) stone(x, y);
-    const sway = [0, 1, 0, -1][f], hgt = [0, 2, 1, 3][f];
-    const flame = (cx, w, h, col) => { for (let j = 0; j < h; j++) { const ww = Math.max(1, Math.round(w * (1 - j / h))); R(cx - (ww >> 1) + Math.round(sway * j / h), 38 - j, ww, 1, col); } };
-    flame(12, 10, 13 + hgt, '#d23a4a'); flame(12, 7, 10 + hgt, '#f2a65a'); flame(12, 4, 6 + hgt, '#f2d27a'); flame(12, 2, 3, '#ffffff');
+    for (const [x, y, s] of ring) if (s > 0) stone(x, y, s);
+    blaze(R, 12, 38, 10, 15, f);
     return c;
   });
 }
@@ -614,7 +640,7 @@ export const plazaFrame = () => memo('PLAZA', () => {
 // El centro del anillo va en (16, 24): ahí está el centro de la casilla. ----
 export const firePitFrame = (lit, f = 0) => memo(`PIT|${lit ? f : 'x'}`, () => {
   const c = cv(32, 32), [, R] = painter(c);
-  const stone = (x, y, hi) => { R(x, y, 5, 3, '#8e939c'); R(x, y, 5, 1, hi ? '#b4b8bf' : '#a9aeb6'); R(x, y + 2, 5, 1, '#6a6f78'); R(x + 4, y, 1, 3, '#7c818a'); };
+  const stone = (x, y, back) => boulder(R, x, y, 5, 3, x, back && lit ? 0.32 : 0);
   const ring = Array.from({ length: 12 }, (_, k) => { const a = k / 12 * Math.PI * 2; return [Math.round(16 + Math.cos(a) * 11 - 2.5), Math.round(24 + Math.sin(a) * 4.5 - 1.5), Math.sin(a)]; });
   for (const [x, y, s] of ring) if (s <= 0) stone(x, y, true);                   // las de atrás
   for (let y = 20; y <= 28; y++) for (let x = 5; x <= 27; x++) {                // brasas o ceniza
@@ -626,9 +652,7 @@ export const firePitFrame = (lit, f = 0) => memo(`PIT|${lit ? f : 'x'}`, () => {
   if (!lit) { R(12, 23, 2, 1, '#2a2220'); R(18, 22, 3, 1, '#2a2220'); }
   for (const [x, y, s] of ring) if (s > 0) stone(x, y, false);                   // las de adelante
   if (lit) {
-    const sway = [0, 1, 0, -1][f], hgt = [0, 2, 1, 3][f];
-    const flame = (cx, w, h, col) => { for (let j = 0; j < h; j++) { const ww = Math.max(1, Math.round(w * (1 - j / h))); R(cx - (ww >> 1) + Math.round(sway * j / h), 23 - j, ww, 1, col); } };
-    flame(16, 12, 16 + hgt, '#d23a4a'); flame(16, 9, 12 + hgt, '#f2a65a'); flame(16, 5, 8 + hgt, '#f2d27a'); flame(16, 2, 4, '#ffffff');
+    blaze(R, 16, 23, 12, 18, f);
   }
   return c;
 });
