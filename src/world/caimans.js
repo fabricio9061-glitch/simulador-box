@@ -279,7 +279,7 @@ function youngStep(grid, rng, o, m, L, tick) {
   const d = Math.hypot(tx - o.x, ty - o.y);
   o.s = m.s === 'bask' || m.s === 'nest' ? 'bask' : wetIn(grid, L, o.x, o.y) ? 'float' : 'walk';
   if (d > 0.2) move(o, tx, ty, d > 3 ? 0.04 : 0.012);
-  if (tick % 30 === 0 && (o.vf ?? 1) < 0.9) {                           // caza de verdad lo que tiene al lado: renacuajos, alevines, ranitas, bichos
+  if (tick % 30 === 0 && (o.vf ?? 1) < 0.9) {                           // caza de verdad lo que tiene al lado: renacuajos, alevines, ranitas, bichos del suelo
     let best = null, bd = 1.3;
     for (const c of grid.critters) {
       if (c.gone || !((c.k === 'tadpole') || (c.k === 'pfish' && (c.sz ?? 1) < 0.45) || (c.k === 'frog' && c.young))) continue;
@@ -357,7 +357,7 @@ export function releaseCaiman(grid, rng, list, x, y) {
 }
 
 export function caimanInfo(grid, c) {
-  if (c.young) return `<strong>Yacarecito</strong>${c.mom ? 'cerca de su madre' : 'solo'} · Come bichitos, caracoles, renacuajos y ranitas. Se queda cerca de la madre hasta que se las arregla solo; las garzas y las tarariras se comen a muchos`;
+  if (c.young) return `<strong>Yacarecito</strong>${c.mom ? 'cerca de su madre' : 'solo'} · Come renacuajos, mojarritas, ranitas y bichos que pasan cerca (grillos, saltamontes, moscas). Se queda cerca de la madre hasta que se las arregla solo; las garzas y las tarariras se comen a muchos`;
   const doing = { float: 'flotando quieto, con solo los ojos afuera', stalk: '¡acechando una presa, sumergido!', lunge: '¡saliendo de golpe del agua!', eat: 'comiendo lo que cazó', bask: 'tomando sol en la orilla, con la boca abierta', climb: 'saliendo a la orilla a tomar sol', slide: 'tirándose al agua', hib: 'pasando el frío en el fondo del agua', nest: 'cuidando su nido en la orilla', trek: 'caminando por tierra hasta el agua' }[c.s] ?? 'en el agua';
   return `<strong>Yacaré overo</strong>${c.s === 'eat' && c.ate ? `comiéndose ${CAIMAN_ATE[c.ate]}` : doing} · El cocodrilo de los bañados. Caza al acecho: patos, ranas, peces y los animales que bajan a tomar agua. Con sol sale a calentarse a la orilla; en invierno casi no come y pasa el frío en el fondo. La hembra cuida el nido y a los yacarecitos`;
 }
