@@ -15,7 +15,7 @@ export const SMALL_GAME = new Set(['rabbit', 'chicken']);           // se cazan 
 const HIT = { rabbit: 0.32, chicken: 0.5, deer: 0.42, boar: 0.45, goat: 0.45, sheep: 0.6, pig: 0.6, cow: 0.55 };
 export const FIGHTS_BACK = { boar: 14, cow: 10, deer: 5, pig: 6 };   // herido, puede embestir (daño al cazador)
 export const SPEAR_USES = 18;
-export const THROW = { spear: 4.2, hands: 1.4 };                   // alcance: la lanza se arroja; con las manos, encima
+export const THROW = { spear: 2.6, hands: 1.4 };                   // alcance: la lanza se arroja; con las manos, encima
 export const meatUnits = (w, c, sp) => Math.max(1, Math.round(sp.meat * (w.get(c, 'Genes')?.size ?? 1) / 3));   // carne útil que se lleva (en raciones)
 export const hasSpear = (w, e) => (w.get(e, 'Spear')?.uses ?? 0) > 0;
 export const huntingNow = (w, o) => w.has(o, 'Person') && w.get(o, 'Brain')?.job?.type === 'HuntGame' && w.get(o, 'Brain').job.phase !== 'home';
