@@ -435,7 +435,7 @@ export function hallFrame(color = '#e0843a') {
     for (let x = 32; x < 62; x += 5) { R(x, 21, 3, 5, '#c4c8cf'); R(x, 21, 3, 1, '#dcdfe4'); }   // almenas del homenaje
     R(32, 24, 30, 2, '#b8bcc4');
     for (let k = 1; k < 10; k += 3) { const x = 62 + k, y = Math.round(26 - 4 * k / 10); R(x, y - 5, 2, 5, '#979ca5'); }
-    R(51, 0, 1, 9, '#5e3d22'); R(52, 1, 9, 6, color); R(52, 6, 9, 1, D); R(52, 1, 9, 1, Lc); R(55, 3, 3, 2, '#f2c94c');   // bandera
+    R(51, 0, 1, 9, '#5e3d22'); R(51, 0, 1, 1, '#c9a050');                        // mástil (la bandera flamea aparte: flags.js)
     for (const x of [37, 53]) { R(x - 1, 31, 6, 9, INK); R(x, 32, 4, 7, GLOW); R(x, 31, 4, 1, INK); R(x + 2, 32, 1, 7, '#5a3a20'); }   // ventanas en arco
     R(45, 30, 4, 16, color); R(45, 30, 1, 16, Lc); R(48, 30, 1, 16, D); R(45, 46, 2, 1, color); R(46, 34, 2, 3, '#f2c94c');   // estandarte colgado
     // muralla: frente con camino de ronda y almenas
@@ -465,7 +465,7 @@ export function hallFrame(color = '#e0843a') {
       round(R, tx, 44, 88, 9, 9, 2.5, roundStone(STONE_ROUND, 4, 0.55));
       R(tx - 1, 54, 3, 4, INK); R(tx, 55, 1, 2, GLOW); R(tx, 66, 1, 6, INK);
       cone(R, tx, 20, 44, 11, 3, TILE_RED, 1, 3);
-      R(tx, 15, 1, 6, '#5e3d22'); R(tx + 1, 15, 4, 3, color); R(tx + 1, 17, 4, 1, D);
+      R(tx, 15, 1, 6, '#5e3d22');                                               // mástil del banderín (flamea aparte)
       for (let x = tx - 9; x <= tx + 9; x++) { const u = (x + 0.5 - tx) / 9; if (Math.abs(u) <= 1) R(x, Math.round(88 + Math.sqrt(1 - u * u) * 2.5), 1, 2, u < -0.3 ? '#8e939c' : u < 0.4 ? '#7c818a' : '#646870'); }
     }
     return c;
