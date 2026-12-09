@@ -195,7 +195,8 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     else if (c.k === 'stranded') drawStranded(ctx, c, x, gy, S, timeMs);
     else if (c.k === 'anteater') {
       if (!c.young) shadow(ctx, x, gy, 8 * S, 1.8 * S, 0.22);
-      putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, c.young ? S * 0.7 : S, face, 0, c.mom ? 0 : tl);   // la cría, hecha un ovillo en el lomo de la madre
+      RIG.slope = c.young ? 0 : Math.tan(tl); const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); RIG.slope = 0;
+      putRig(ctx, r, x, y, c.young ? S * 0.7 : S, face, 0, c.mom || !c.young ? 0 : tl);   // el adulto pisa la cuesta con las patas (body.js)   // la cría, hecha un ovillo en el lomo de la madre
     } else if (c.k === 'crab') {
       const s2 = S * (c.young ? 0.6 : 1);
       shadow(ctx, x, gy, 7 * s2, 1.6 * s2, 0.2);
