@@ -101,10 +101,38 @@ export function huntScore(ctx, e, o) {
   const c = v ? (v.game ??= {}) : {};
   if (tick - (c['t' + k] ?? -1e9) > 300) {
     c['t' + k] = tick;
-    c['g' + k] = gameAround(w, tick, v?.center ?? [w.get(e, 'Position').x, w.get(e, 'Position').y], armed) || !!v?.kills?.some(x => w.get(x, 'Carcass')?.meat > 6);
+    c['g' + k] = gameAround(w, tick, v?.center ?? [w.get(e, 'Position').x, w.get(e, 'Position').y], armed) || !!v?.kills?.some(x => leftOn(w, x));
   }
   if (!c['g' + k]) return 0;
   if (!famine && huntersOut(w, v?.id ?? 0) >= Math.max(1, Math.ceil(o.people / 5))) return 0;
   const meat = countOf(o.store, 'meat'), low = v?.lowFood ?? 0, autumn = (ctx.grid.season ?? 0) === 2;
   return famine ? 1.15 : low >= 2 ? 0.5 : low >= 1 || o.lowStock ? 0.33 : autumn && meat < o.people * 3 ? 0.26 : meat === 0 ? 0.14 : meat < o.people ? 0.08 : 0.02;
 }
+
+// Lo que da cada animal al carnearlo, además de la carne (y para qué sirve en la aldea):
+//  cuero: abrigos para el invierno · huesos: agujas para coser los abrigos y puntas de lanza · grasa: comida que no se
+//  echa a perder · plumas: relleno de abrigos de plumón (los más calientes) · lana: abrigos de lana y velas de los botes.
+//  Las astas del ciervo y los cuernos del toro y el chivo cuentan como huesos.
+export const YIELD = {
+  cow: { hide: 2, bones: 3, fat: 2, horn: 1 },
+  deer: { hide: 2, bones: 2, fat: 1, horn: 2 },
+  boar: { hide: 1, bones: 2, fat: 3 },
+  pig: { hide: 1, bones: 2, fat: 3 },
+  sheep: { hide: 1, bones: 1, fat: 1, wool: 2, horn: 1 },
+  goat: { hide: 1, bones: 1, fat: 1, horn: 1 },
+  rabbit: { hide: 1, bones: 1 },
+  chicken: { feather: 4, bones: 1 },
+};
+// Subproductos de un animal (los cuernos y astas, solo los machos, van como huesos).
+export function partsOf(w, c) {
+  const id = w.get(c, 'Species').id, y = YIELD[id]; if (!y) return {};
+  const male = w.get(c, 'Sex')?.sex === 'M', out = {};
+  for (const [k, n] of Object.entries(y)) {
+    if (k === 'horn') { if (male) out.bones = (out.bones ?? 0) + n; continue; }
+    out[k] = (out[k] ?? 0) + n;
+  }
+  return out;
+}
+export const PART_ORDER = ['hide', 'fat', 'wool', 'feather', 'bones'];
+// ¿Quedó algo para ir a buscar en una presa ya cazada? (carne o cuero, huesos, grasa...)
+export const leftOn = (w, k) => { const c = w.get(k, 'Carcass'); return !!c && (c.meat > 6 || Object.values(c.parts ?? {}).some(n => n > 0)); };

@@ -3,7 +3,7 @@
 // Cada aldea cava un pozo junto al almacén: ahí se toma agua y se lava la gente (en verano prefieren bañarse en un lago).
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
-import { countOf } from '../entities/inventory.js';
+import { countOf, take } from '../entities/inventory.js';
 import { canPile } from './stockpile.js';
 import { drinkableNear } from './lakes.js';
 import { bigKind } from './build.js';
@@ -29,11 +29,25 @@ export function humanNeedsSystem(w, grid, villages, tick) {
     if (awake && !RESTFUL.has(job)) n.fun = Math.max(0, (n.fun ?? 1) - K / (young ? 1.1 : 1.7));
     // Calor: solo en invierno. Afuera se enfría (más con nieve); junto al fuego o en una casa con el hogar prendido, se calienta.
     if (!winter) { n.warm = 1; continue; }
+    const coat = wearCoat(w, e, byId[w.get(e, 'Home')?.village ?? 0], tick);   // abrigo de cuero, plumón o lana (de lo que dan los animales)
     const heat = heatAt(w, e, byId[w.get(e, 'Home')?.village ?? 0]);
     if (heat) n.warm = Math.min(1, (n.warm ?? 1) + 0.06 * heat);
-    else n.warm = Math.max(0, (n.warm ?? 1) - (snow ? 0.014 : 0.009) * (young ? 1.3 : 1));
+    else n.warm = Math.max(0, (n.warm ?? 1) - (snow ? 0.014 : 0.009) * (young ? 1.3 : 1) * (coat ? 0.4 : 1));
     if (n.warm === 0) { const hp = w.get(e, 'Health'); hp.hp -= hp.max * 0.0015; if (hp.hp <= 0) hp.cause = 'frío'; }
   }
+}
+
+// En invierno, el que no tiene abrigo se pone uno del almacén al pasar (dura unos dos inviernos).
+const COAT_DAYS = 50;                    // (un año son 24 días)
+function wearCoat(w, e, v, tick) {
+  const c = w.get(e, 'Coat');
+  if (c) { if (tick < c.until) return true; w.remove(e, 'Coat'); }
+  const st = v?.storage, p = w.get(e, 'Position'), q = st != null && w.get(st, 'Position');
+  if (!q || Math.hypot(q.x - p.x, q.y - p.y) > 3) return false;
+  const inv = w.get(st, 'Inventory');
+  if (!inv || !take(inv, 'coat', 1)) return false;
+  w.add(e, 'Coat', { until: tick + COAT_DAYS * TICKS_PER_DAY });
+  return true;
 }
 
 // ¿Tiene agua a mano? Pozo o almacén a menos de 2,5 casillas, o un lago de agua dulce al lado.

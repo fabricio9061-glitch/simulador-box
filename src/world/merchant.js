@@ -10,7 +10,7 @@ import { ITEM_NAMES } from './build.js';
 // Cada cosa tiene un valor que sube si escasea. El mercader pide un margen; el líder regatea según su carácter:
 // el justo pide un precio razonable, el generoso paga lo que le piden, el tirano aprieta (y a veces el mercader se va
 // ofendido y tarda más en volver). Cada trato bueno mejora la confianza y el margen baja la próxima vez.
-const VALUE = { honey: 2.2, wood: 1, stone: 1.2, berries: 0.6, wheat: 0.8, bread: 1.6, fish: 1, meat: 1.5, wool: 2, milk: 1, egg: 0.8, hide: 2, iron: 4, gold: 6, obsidian: 3.5, axe: 9, pick: 9, seeds: 0.5 };
+const VALUE = { honey: 2.2, wood: 1, stone: 1.2, berries: 0.6, wheat: 0.8, bread: 1.6, fish: 1, meat: 1.5, wool: 2, milk: 1, egg: 0.8, hide: 2, fat: 1.2, feather: 0.4, bones: 0.5, coat: 7, iron: 4, gold: 6, obsidian: 3.5, axe: 9, pick: 9, seeds: 0.5 };
 const WARES = ['iron', 'axe', 'pick', 'seeds', 'wheat', 'fish', 'stone', 'wool'];
 const FOOD = ['bread', 'wheat', 'berries', 'fish', 'meat', 'milk', 'egg', 'honey'];
 const keepOf = (k, people) => (FOOD.includes(k) ? people * 4 : k === 'wood' || k === 'stone' ? 20 : 6);

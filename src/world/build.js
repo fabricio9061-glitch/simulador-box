@@ -28,7 +28,7 @@ export const KINDS = {
   [BUILD.PLAZA]: { name: 'Plaza con fogón', art: 'una', item: 'stone', need: 8, ticks: 320 },
   [BUILD.TAVERN]: { name: 'Taberna', art: 'una', item: 'wood', need: 14, ticks: 420 },
 };
-export const ITEM_NAMES = { honey: 'miel', berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', mead: 'hidromiel', beer: 'cerveza', spear: 'lanzas' };
+export const ITEM_NAMES = { honey: 'miel', berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', mead: 'hidromiel', beer: 'cerveza', spear: 'lanzas', fat: 'grasa', feather: 'plumas', coat: 'abrigos' };
 
 // Recursos naturales: madera en bosques, piedra en colinas y montañas. Se agotan unos días tras usarlos.
 export const RESOURCES = {
