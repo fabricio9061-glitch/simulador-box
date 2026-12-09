@@ -371,6 +371,7 @@ function breedThought(w, e, tick, fem) {
   const id = w.get(e, 'Species').id, sp = SPECIES[id];
   if (id === 'human' || w.has(e, 'Livestock') || lifeStage(w, e) !== 'adult' || w.has(e, 'Pregnancy')) return null;
   if (fem && inHeat(w, e, tick)) return 'Estoy en celo: dejo mi olor para que me encuentre un macho.';
+  if (!fem && w.get(e, 'Brain')?.job?.rut) return w.get(e, 'Brain').job.label?.startsWith('Va a') ? 'Ando en celo: voy a donde olí una hembra.' : 'Ando en celo: recorro la zona buscando el olor de una hembra.';
   if (sp?.condNeeded && (!sp.mateSeasons || sp.mateSeasons.includes(seasonIndex(tick))) && !wellFed(w.get(e, 'Needs'), sp)) return 'Es época de criar, pero vengo comiendo poco: así no tengo fuerzas para una cría.';
   return null;
 }

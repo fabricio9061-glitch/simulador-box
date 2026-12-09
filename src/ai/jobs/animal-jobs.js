@@ -9,7 +9,7 @@ import { armedOf, strikeBack } from '../../world/armed.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear } from '../senses.js';
-import { canBreed, conceive, rest } from '../../systems/reproduction.js';
+import { canBreed, conceive, rest, rutting } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
@@ -25,7 +25,7 @@ import { FARM, nibbleCrop } from '../../world/farm.js';
 import { bugToPeck } from '../../world/insects.js';
 import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNear } from '../../world/animal-life.js';
 import { fleeLabel, survivedE, huntedWellE, alarmClass } from '../inner.js';
-import { mindOf, raiseAlarm, alarmFresh, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText } from '../mind.js';
+import { mindOf, raiseAlarm, alarmFresh, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
@@ -1028,6 +1028,15 @@ function wanderSpot(ctx, e, job, x, y, nd, hungry) {
     if (old?.k === 'pasto' && grid.grass[old.y * grid.w + old.x] < 0.15) forget(b, 'food', old.x, old.y);   // ese pasto ya se lo comieron
     const m = bestMemory(b, 'food', x, y, 45);
     if (m && Math.hypot(m.x - x, m.y - y) > 5) { job.label = 'Va a donde recuerda que había comida'; return [m.x, m.y]; }
+  }
+  // En celo y sin hembra a la vista: va a donde olió una hembra en celo (lo recuerda) o recorre más lejos que de costumbre
+  // buscando ese olor (como los machos de verdad en su época).
+  if (!hungry && !w.has(e, 'Livestock') && !w.has(e, 'Person') && w.get(e, 'Species').id !== 'human' && rutting(w, e, ctx.tick)) {
+    let m = null, ms = 0.15;
+    for (const q of b.mem?.smell ?? []) if (q.s === 'mate' && Math.hypot(q.x - x, q.y - y) > 4) { const s = strength(q, 'smell', ctx.tick); if (s > ms) { ms = s; m = q; } }
+    if (m) { job.rut = true; job.label = 'Va a donde olió una hembra en celo'; return [m.x, m.y]; }
+    const t = grid.nearbyTile(rng, x, y, 14 + 12 * mind.curious);
+    if (t && dangerAt(b, t[0], t[1]) < 0.5) { job.rut = true; job.label = 'Recorre la zona buscando el olor de una hembra'; return t; }
   }
   const c = sp.herd && !hungry && !w.has(e, 'Livestock') ? herdCenter(w, e, 12) : null;
   if (c) job.label = 'Paseando con la manada';
