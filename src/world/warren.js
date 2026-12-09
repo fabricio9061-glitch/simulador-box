@@ -45,6 +45,17 @@ const need = v => (1 - v) ** 2;
 const TPD = TICKS_PER_DAY;
 
 export const isBurrower = id => !!KIND[id];
+// ¿Está a salvo bajo tierra? (adentro de una madriguera terminada que nadie está asaltando): lo de afuera no lo despierta ni lo hace huir.
+export const safeInside = (grid, b, tick) => { if (!b?.inDen || b.burrow == null) return false; const o = list(grid).find(x => x.id === b.burrow); return !!o && (o.prog ?? 1) >= 0.5 && !((o.raid?.until ?? 0) > tick); };
+// Escondido en la madriguera con hambre: come de la despensa (si hay). Devuelve si comió.
+export function snack(grid, b, n, tick) {
+  const o = burrowById(grid, b.burrow);
+  if (!o || n.hunger > 0.6 || tick % 15) return false;
+  const k = EAT_ORDER.find(k => (o.larder?.[k] ?? 0) >= 1);
+  if (!k) return false;
+  o.larder[k] -= 1; o.eaten = (o.eaten ?? 0) + 1; n.hunger = Math.min(1, n.hunger + FOOD[k].v);
+  return true;
+}
 let G = null;                                                     // la grilla de la partida (para textos y el mapa mental)
 const list = grid => (grid.burrows ??= []);
 export const burrowById = (grid, id) => id == null ? null : list(grid).find(b => b.id === id) ?? null;
@@ -157,15 +168,16 @@ export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
     const f = foresight(w, e), adult = true, fright = b.fledAt != null && tick - b.fledAt < 600;
     // Cavar: no tiene dónde vivir, la suya quedó a medio hacer o rota, se muda, o hay que agrandarla.
     let dig = 0;
-    if (job === 'Dig') dig = 0.55;
-    else if (own && (!done(own) || own.dmg > 0.3)) dig = 0.32 + 0.25 * f + (fright ? 0.1 : 0);
+    if (job === 'Dig') dig = 0.42;
+    else if (own && (!done(own) || own.dmg > 0.3)) dig = 0.26 + 0.2 * f + (fright ? 0.1 : 0);
     else if (!own || b.moveOut) {
       const crowd = !own ? false : residents(w, own.id, tick).home.length > K.crowd;
-      dig = 0.2 + 0.3 * f + (w.has(e, 'Pregnancy') ? 0.35 : 0) + (fright ? 0.12 : 0) + (s === 2 ? 0.1 : 0) - (crowd ? 0 : 0);
+      dig = 0.16 + 0.24 * f + (w.has(e, 'Pregnancy') ? 0.35 : 0) + (fright ? 0.12 : 0) + (s === 2 ? 0.1 : 0) - (crowd ? 0 : 0);
     } else if (residents(w, own.id, tick).home.length > K.crowd && own.owner !== e) dig = 0.15 + 0.2 * f;   // la cueva de la madre ya no da abasto: se independiza
     else if (done(own) && (own.rooms ?? 0) < 2 && larderTotal(own) > capOf(own) * 0.85 && s !== 3) dig = 0.12 + 0.2 * f;   // la despensa no da abasto: otra cámara
     if (s === 3) dig *= 0.6;                                             // tierra helada
-    o.Dig = n.energy > 0.2 && n.hunger > 0.3 ? dig : 0;
+    if (restTime && job !== 'Dig') dig *= 0.3;                           // a su hora de dormir casi no cava
+    o.Dig = n.energy > 0.25 && n.hunger > 0.4 ? dig : 0;
     // Guardar comida: lleva lo que tiene en la boca, o sale a juntar si la despensa está más vacía de lo que quiere.
     let hoard = 0;
     if (own && done(own)) {
@@ -222,8 +234,10 @@ function raidTarget(ctx, e) {
   b.raidLookAt = tick + 120; b.raidLook = null;
   const p = w.get(e, 'Position'), sp = SPECIES[w.get(e, 'Species').id], r = sp.sight * 2.2;
   let best = null, bs = 0;
+  const me = w.get(e, 'Species').id;
   for (const o of list(grid)) {
     if (!done(o) && (o.prog ?? 1) < 0.5) continue;
+    if (me === 'fox' && o.sp === 'mouse') continue;                      // por una ratonera no vale la pena escarbar: el zorro busca gazapos
     const d = Math.hypot(o.x - p.x, o.y - p.y);
     const mem = bestMemory(b, 'food', o.x, o.y, 3);
     if (d > r && !(mem && d < 60)) continue;                          // la huele cerca o recuerda que ahí cazó
@@ -352,6 +366,7 @@ export const WARREN_JOBS = {
       w.get(e, 'Needs').energy = Math.max(0, w.get(e, 'Needs').energy - 0.00006);   // cavar cansa
       if (job.t % 14 === 0) burst(o.x + 0.5 + (rng() - 0.5) * 0.4, o.y + 0.75, 'soil', rng);
       o.used = tick;
+      if (o.prog >= 0.5) { b.inDen = true; b.burrow = o.id; } else if (b.burrow === o.id) { b.inDen = false; b.burrow = null; }   // ya cava metido en su túnel
       if (!done(o)) {
         o.prog = Math.min(1, o.prog + speed);
         job.label = `Cavando su ${K.name.toLowerCase()} (${Math.round(o.prog * 100)}%)`;
@@ -365,6 +380,7 @@ export const WARREN_JOBS = {
       }
       return job.t > 260 + rng() * 200 ? 'DONE' : 'RUNNING';            // cava de a ratos: después come, toma agua, mira
     },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); if (b.burrow != null) { b.inDen = false; b.burrow = null; } },
   },
 
   // Juntar comida y llevarla a la despensa: sale, junta un bocado tras otro (se gasta del mundo), vuelve y lo guarda.
@@ -580,30 +596,31 @@ export const WARREN_JOBS = {
         note(o, tick, me === 'snake' ? 'Una serpiente se metió por el túnel' : 'Un zorro escarbó la entrada');
         for (const v of inside) remember(w.get(v, 'Brain'), 'danger', o.x, o.y, tick, 1.5, me);
       }
+      o.raid = { by: me, until: Math.max(o.raid?.until ?? 0, tick + 100) };   // mientras dure el asalto
       if (job.snake) { b.inDen = true; b.burrow = o.id; job.label = 'Adentro del túnel'; }
       else {
         job.label = 'Escarbando la madriguera';
-        o.dmg = Math.min(1.2, (o.dmg ?? 0) + 1 / 160);
+        o.dmg = Math.min(1.2, (o.dmg ?? 0) + 1 / 420);                     // la tierra es dura: escarbar hasta la cámara lleva un buen rato
         if (job.t % 12 === 0) burst(o.x + 0.5, o.y + 0.6, 'soil', rng);
       }
-      if (job.t === 25) {                                                  // los grandes de adentro escapan por otra boca
+      if (job.t === 25 || job.t === 160) {                                 // los grandes de adentro escapan por otra boca (el ruido despierta al que dormía)
         for (const v of inside) {
           const vb = w.get(v, 'Brain');
-          if (vb.kit || (vb.asleep && rng() < 0.4)) continue;              // la cría no puede; el que duerme a veces no se despierta
+          if (vb.kit || !w.has(v, 'Health') || !vb.inDen || (vb.asleep && job.t === 25 && rng() < 0.5)) continue;   // la cría no puede
           const m = mindOf(w, v);
-          if (rng() < 0.55 + 0.3 * m.nervous) bolt(ctx, v, o, e);
+          if (rng() < (job.snake ? 0.5 : 0.7) + 0.3 * m.nervous) bolt(ctx, v, o, e);
         }
       }
       const ready = job.snake ? job.t > 70 + (job.wait ??= Math.floor(rng() * 80)) : o.dmg >= 1;
       if (!ready) return job.t > 700 ? 'FAIL' : 'RUNNING';
       if (job.prey == null) {
         const left = inside.filter(v => w.has(v, 'Health') && w.get(v, 'Brain').inDen && w.get(v, 'Brain').burrow === o.id);
-        const v = left.find(v => w.get(v, 'Brain').kit) ?? left.find(v => w.get(v, 'Brain').asleep) ?? (job.snake ? left[0] : null);
+        const v = left.find(v => w.get(v, 'Brain').kit) ?? (rng() < (job.snake ? 0.6 : 0.3) ? left.find(v => w.get(v, 'Brain').asleep) ?? (job.snake ? left[0] : null) : null);   // en el túnel el adulto casi siempre se defiende o se escurre
         if (!v) {                                                           // se escaparon todos: no queda nada
-          o.raid.until = tick + 60;
+          o.raid = { by: me, until: tick + 60 };
           if (!job.snake && o.dmg >= 1) { o.prog = 0.6; o.dmg = 0.5; spill(o, 0.3); note(o, tick, 'El zorro la dejó medio derrumbada y no atrapó a nadie'); }
           else note(o, tick, `${me === 'snake' ? 'La serpiente' : 'El zorro'} se fue sin nada`);
-          b.raidAt = tick + 900; return 'DONE';
+          b.raidAt = tick + 1500; return 'DONE';
         }
         const h = w.get(v, 'Health'); h.hp = 0; h.cause = sp.name.toLowerCase();
         w.get(v, 'Brain').inDen = false;                                   // el cuerpo queda en la boca (para comérselo)
@@ -619,7 +636,7 @@ export const WARREN_JOBS = {
       const n = w.get(e, 'Needs'), bite = Math.min(c.meat, 0.1);
       c.meat -= bite; n.hunger = Math.min(1, n.hunger + bite / (sp.meal ?? 6));
       job.label = job.snake ? 'Tragándose la presa en el túnel' : 'Comiendo';
-      if (c.meat <= 0 || n.hunger >= 0.97) { b.raidAt = tick + 600; return 'DONE'; }
+      if (c.meat <= 0 || n.hunger >= 0.97) { b.raidAt = tick + 1500; return 'DONE'; }
       return 'RUNNING';
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); if (b.burrow != null) { b.inDen = false; b.burrow = null; } },

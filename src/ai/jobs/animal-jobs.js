@@ -1,7 +1,7 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { nearestBurrow } from '../../world/burrows.js';
-import { WARREN_JOBS, burrowById, done as burrowDone, isBurrower } from '../../world/warren.js';
+import { WARREN_JOBS, burrowById, done as burrowDone, isBurrower, safeInside, snack } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
 import { findPath } from '../pathfinding.js';
@@ -123,8 +123,9 @@ export const JOBS = {
       if (job.going && !arrived(ctx, e) && job.t < (job.den != null ? 1500 : 600)) return 'RUNNING';
       if (!brain.asleep) { w.get(e, 'Mover').path.length = 0; brain.asleep = true; job.label = sp.deep && n.hunger > 0.75 ? 'Durmiendo profundo (bien comido)' : 'Durmiendo una siesta'; enterDen(ctx, e, job); enterBurrow(ctx, e, job); }
       if (job.wakeAt != null) return ctx.tick >= job.wakeAt ? 'DONE' : 'RUNNING';
-      if (threatNear(w, e)) { job.wakeAt = ctx.tick + (sp.deep ? 30 : 18); job.label = 'Despertando sobresaltado'; return 'RUNNING'; }   // tarda en levantarse
-      if (alarmFresh(brain, ctx.tick, 15)) { job.wakeAt = ctx.tick + (sp.deep ? 24 : 12); job.label = 'Lo despertó una alarma'; return 'RUNNING'; }
+      const under = safeInside(ctx.grid, brain, ctx.tick);                // bajo tierra no le llegan los ruidos de afuera
+      if (!under && threatNear(w, e)) { job.wakeAt = ctx.tick + (sp.deep ? 30 : 18); job.label = 'Despertando sobresaltado'; return 'RUNNING'; }   // tarda en levantarse
+      if (!under && alarmFresh(brain, ctx.tick, 15)) { job.wakeAt = ctx.tick + (sp.deep ? 24 : 12); job.label = 'Lo despertó una alarma'; return 'RUNNING'; }
       return n.energy >= 0.98 ? 'DONE' : 'RUNNING';
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.inDen = false; b.burrow = null; },
@@ -311,11 +312,17 @@ export const JOBS = {
         job.hideUntil = ctx.tick + 150 + Math.floor(rng01(ctx) * 150); ctx.w.get(e, 'Mover').run = false;
         job.label = 'Escondido en la madriguera';
       }
+      const n = ctx.w.get(e, 'Needs');
+      b.asleep = n.energy < 0.5;                                        // escondido y cansado: se echa a descansar abajo
+      if (snack(ctx.grid, b, n, ctx.tick)) job.label = 'Escondido, come de la despensa';
       if (ctx.tick < job.hideUntil) return 'RUNNING';
-      b.inDen = false;
+      b.inDen = false; b.asleep = false;
+      if (n.hunger < 0.3 && !burrowById(ctx.grid, job.burrow)?.larder) return 'DONE';
+      const empty = !Object.values(burrowById(ctx.grid, job.burrow)?.larder ?? {}).some(v => v >= 1);
+      if (n.hunger < 0.3 && empty) return 'DONE';                        // con hambre y sin despensa: sale igual, con cuidado
       return threatNear(ctx.w, e) ? (job.hideUntil = ctx.tick + 120, b.inDen = true, 'RUNNING') : 'DONE';
     },
-    end(ctx, e) { ctx.w.get(e, 'Mover').run = false; const b = ctx.w.get(e, 'Brain'); if (b.burrow != null) { b.inDen = false; b.burrow = null; } },
+    end(ctx, e) { ctx.w.get(e, 'Mover').run = false; const b = ctx.w.get(e, 'Brain'); if (b.burrow != null) { b.inDen = false; b.burrow = null; b.asleep = false; } },
   },
 
   // Huir del fuego: alejarse de las llamas, mejor hacia un lugar sin nada que arda.
