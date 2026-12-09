@@ -87,6 +87,17 @@ export function drinkStep(grid, rng, o, tick, env) {
   d.t++;
   if (d.ph === 'go') {
     const z = T.skim ? 0.15 : 0;
+    if (!T.fly) {
+      // Rendido (nadó, caminó mucho): primero descansa; el agua, después (salvo que se esté muriendo de sed).
+      if ((o.ve ?? 1) < 0.06 && (o.vw ?? 1) > 0.2) { o.dkNo = tick + 400; end(o); return true; }
+      // Ya está en tierra al lado del agua (llegó por otro lado, o el lago creció y lo corrió): toma acá mismo.
+      const fx = Math.floor(o.x), fy = Math.floor(o.y), L = grid.terrainPassable(fx, fy) && !lakeAt(grid, fy * grid.w + fx) ? drinkableNear(grid, fx, fy) : null;
+      if (L && (!d.via?.length || Math.hypot(d.x - o.x, d.y - o.y) < 6)) { d.ph = 'sip'; d.t = 0; o.s = T.sip; d.via = null; const wt = wetBeside(grid, fx, fy); if (wt) { d.wx = wt[0]; d.wy = wt[1]; o.face = wt[0] + 0.5 >= o.x ? 1 : -1; } return true; }
+      // No avanza (el agua le tapó el camino, va y viene): deja esa orilla y prueba otra más tarde.
+      const left = Math.hypot(d.x - o.x, d.y - o.y) + (d.via?.length ?? 0) * 3;
+      if (d.best == null || left < d.best - 0.5) { d.best = left; d.bestAt = d.t; }
+      else if (d.t - d.bestAt > 400) { o.dkBad = { x: d.wx, y: d.wy, until: tick + 2400 }; o.dkNo = tick + 200; end(o); return true; }
+    }
     if (!T.fly && d.via?.length) {                                       // caminando: primero los puntos del camino por tierra
       if (move3(o, d.via[0][0], d.via[0][1], 0, T.v)) d.via.shift();
       if (d.t > 3000) { o.dkNo = tick + 600; end(o); }

@@ -45,6 +45,7 @@ export const FOODWEB = {
   fox: { name: 'Zorro', level: 3, eats: ['rabbit', 'chicken', 'mouse', 'frog', 'duck', 'crab', 'turtle', 'huevos', 'bayas'] },
   snake: { name: 'Serpiente', level: 3, eats: ['mouse', 'rabbit', 'chicken', 'frog', 'duck', 'crab', 'huevos'] },   // a una persona la muerde solo para defenderse
   owl: { name: 'Búho', level: 3, eats: ['mouse', 'rabbit', 'frog', 'bat', 'swallow', 'cricket', 'hopper'] },
+  heron: { name: 'Garza', level: 3, eats: ['frog', 'tadpole', 'mojarra', 'tararira'] },   // la cazadora de ranas: las prefiere; si no hay, un pez de la orilla
   tararira: { name: 'Tararira', level: 3, eats: ['mojarra', 'tadpole', 'frog'], kind: 'pfish', sp: 1 },
   jurel: { name: 'Jurel', level: 3, eats: ['sardina'], kind: 'pfish', sp: 3 },
   // 4 · superpredadores
@@ -63,7 +64,7 @@ export const FOODWEB = {
 // Cómo aparece cada depredador como causa de muerte (stats.deathsOf): sirve para comprobar que la tabla se cumple.
 export const CAUSE = {
   lobo: 'wolf', oso: 'bear', zorro: 'fox', serpiente: 'snake', yaguareté: 'jaguar', yacaré: 'caiman', tiburón: 'shark',
-  águila: 'eagle', búho: 'owl', buitre: 'vulture', golondrina: 'swallow', murciélago: 'bat', rana: 'frog', pato: 'duck',
+  águila: 'eagle', búho: 'owl', buitre: 'vulture', garza: 'heron', golondrina: 'swallow', murciélago: 'bat', rana: 'frog', pato: 'duck',
   gallina: 'chicken', tararira: 'tararira', mojarra: 'mojarra', jurel: 'jurel', tortuga: 'turtle', 'oso hormiguero': 'anteater', cazado: 'human',
   carneada: 'human', soldados: 'human', mono: 'monkey', cangrejo: 'crab', jabalí: 'boar', cerdo: 'pig',
 };

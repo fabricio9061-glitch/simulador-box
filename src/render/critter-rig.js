@@ -15,9 +15,10 @@ import { turtleDraw } from './rig-shore.js';
 import { frogBody, turtleBody, crabBody } from './shore-bodies.js';
 import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js';
 import { jaguarBody, caimanBody, anteaterBody } from './bodies.js';
+import { heronDraw } from './rig-heron.js';
 import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js';
 
-const DRAW = { monkey: (c, s, t, o) => (c.young && c.mom ? babyDraw : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: raptorBody, vulture: raptorBody,
+const DRAW = { monkey: (c, s, t, o) => (c.young && c.mom ? babyDraw : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: raptorBody, vulture: raptorBody, heron: heronDraw,
   swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? chickDraw : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young || c.mom ? anteaterDraw : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabBody, turtle: (c, s, t, o) => (c.young ? turtleDraw : turtleBody)(c, s, t, o), caiman: caimanBody };
 export const rigged = c => !!DRAW[c.k];
 

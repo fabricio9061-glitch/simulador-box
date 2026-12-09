@@ -355,7 +355,7 @@ export function initShore(grid, rng, list, tick, env, cs) {
   const b = beachOf(grid);
   if (!b.sea || b.tiles.length < 12) return;
   const adult = () => tick - Math.floor((0.7 + rng() * 1.5) * YEAR);
-  const n = Math.round(crabRoom(grid) * 0.6);
+  const n = Math.min(8, Math.round(crabRoom(grid) * 0.6));               // unos 8 al empezar (Anibal): después crecen o no según lo que vivan
   for (let k = 0; k < n; k++) list.push(newCrab(grid, b.tiles[Math.floor(rng() * b.tiles.length)], rng, { born: adult() }));
   if (b.tiles.length >= 30) {
     const coast = coastOf(grid, b.sea).tiles, T = Math.max(2, Math.round(turtleRoom(grid) * 0.7));

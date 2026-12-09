@@ -24,6 +24,7 @@ import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText } from './swallows.js';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hasNestlings, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js';
+import { heronStep, heronDay, initHerons, releaseHeron, HERON_DOING } from './herons.js';
 import { hidden } from '../ai/senses.js';
 import { crabStep, turtleStep, shoreDay, shoreTick, initShore, shoreReact, shoreInfo, crabOut, newCrab, newTurtle, beachOf } from './shore-life.js';
 import { jaguarStep, jaguarDay, initJaguars, jaguarInfo, newJaguar } from './jaguars.js';
@@ -182,12 +183,13 @@ export function critterSystem(w, grid, rng, tick) {
   if (!cs.seaInit) { initSea(grid, rng, list, cs); cs.seaInit = true; }   // peces del mar, uno por uno (el mar siempre trae más)   // peces de cada lago, uno por uno (también en partidas viejas)
   if (!cs.shoreInit) { initShore(grid, rng, list, tick, env, cs); initMonkeys(grid, rng, list, tick, env, cs); cs.shoreInit = true; }   // cangrejos, tortugas y monos (también en partidas viejas)
   if (!cs.jaguarInit) { initJaguars(grid, rng, list, tick, env, cs); cs.jaguarInit = true; }
-  if (!cs.caimanInit) { initCaimans(grid, rng, list, tick); cs.caimanInit = true; }   // yacarés en los lagos grandes (también en partidas viejas)
+  if (!cs.caimanInit) { initCaimans(grid, rng, list, tick); cs.caimanInit = true; }
+  if (!cs.heronInit) { initHerons(grid, rng, list, tick); cs.heronInit = true; }   // garzas moras en las lagunas con ranas (también en partidas viejas)   // yacarés en los lagos grandes (también en partidas viejas)
   news = mindTick(w, list, tick) ?? news;                              // cada una: entidad con su carácter, sentidos, memoria y vida
   env.pond = pondTick(grid, list, cs); env.cs = cs;                   // quién nada en cada lago (para cazar y para huir)
   env.ring = L => ringOf(grid, L).tiles; env.frogs = L => env.pond.get(L.id)?.frogs ?? 0; env.room = L => frogRoom(grid, L);
   env.near = (p, r) => list.filter(c => !c.gone && Math.abs(c.x - p.x) < r && Math.abs(c.y - p.y) < r);   // las criaturas cerca de un punto
-  env.splash = (x, y, big) => addRing(grid, x, y, big); env.scare = (c, x, y) => escaped(grid, rng, c, { x, y, k: 'caiman' }, tick);
+  env.dive = f => dive(grid, rng, f); env.splash = (x, y, big) => addRing(grid, x, y, big); env.scare = (c, x, y) => escaped(grid, rng, c, { x, y, k: 'caiman' }, tick);
   troopsTick(grid, rng, tick, env);
   for (const f of cs.flocks) flockStep(grid, rng, f);
   if (cs.flocks.some(f => f.done)) cs.flocks = cs.flocks.filter(f => !f.done);
@@ -204,6 +206,7 @@ export function critterSystem(w, grid, rng, tick) {
     else if (c.k === 'pfish' || c.k === 'tadpole') { if (c.hide > 0) c.hide--; pondStep(grid, rng, c, tick, env); }
     else if (c.k === 'eagle') eagleStep(grid, rng, c, tick, env);
     else if (c.k === 'vulture') vultureStep(grid, rng, c, tick, env);
+    else if (c.k === 'heron') heronStep(grid, rng, c, tick, env);
     else if (c.k === 'swallow') swallowStep(grid, rng, c, env, cs);
     else if (c.k === 'shark') sharkStep(grid, rng, c, tick, cs);
     else if (c.k === 'anteater') news = anteaterStep(grid, rng, c, tick, env) ?? news;
@@ -228,6 +231,7 @@ export function critterSystem(w, grid, rng, tick) {
   if (tick % TICKS_PER_DAY === 1060) news = monkeyDay(w, grid, rng, list, tick, env, cs) ?? news;   // monitos, tropas que se parten
   if (tick % TICKS_PER_DAY === 1080) news = pondDay(grid, rng, list, tick, env, cs) ?? news;   // desove, alevines, renacuajos, hielo y sequía
   if (tick % TICKS_PER_DAY === 1070) news = jaguarDay(w, grid, rng, list, tick, env, cs) ?? news;
+  if (tick % TICKS_PER_DAY === 1095) news = heronDay(grid, rng, list, tick, env, cs) ?? news;   // nidos de garza, pichones, llegadas
   if (tick % TICKS_PER_DAY === 1090) news = caimanDay(grid, rng, list, tick, env, cs) ?? news;   // nidos y yacarecitos   // cachorros de yaguareté                  // las colonias de murciélagos al amanecer
   if (tick % TICKS_PER_DAY === 1100 && (grid.cropLost ?? 0) - (cs.lostSeen ?? 0) >= 2) {   // aviso de plagas en los campos, una vez por día
     const n = grid.cropLost - (cs.lostSeen ?? 0); cs.lostSeen = grid.cropLost;
@@ -1244,6 +1248,7 @@ export function critterInfo(grid, best) {
   if (best.k === 'monkey') return monkeyInfo(grid, best);
   if (best.k === 'jaguar') return jaguarInfo(grid, best);
   if (best.k === 'caiman') return caimanInfo(grid, best);
+  if (best.k === 'heron') return `<strong>${best.young ? (best.nest ? 'Pichón de garza' : 'Garza joven') : 'Garza mora'}</strong>${best.young && best.nest ? 'en el nido arriba del árbol, esperando que los padres traigan ranitas' : HERON_DOING[best.s] ?? 'en la orilla'} · Caza ranas y renacuajos en la orilla de las lagunas (y alguna mojarra chica si no hay ranas). Duerme y anida arriba de un árbol cerca del agua`;
   if (best.k === 'vulture') return `<strong>${best.young ? 'Pichón de buitre' : 'Buitre'}</strong>${best.young && best.nest ? 'en el nido del risco, esperando que los padres traigan comida' : VULTURE_DOING[best.s] ?? 'planeando'} · Come carroña: limpia los cadáveres antes de que se pudran y se llenen de moscas. Vive en colonia en los riscos`;
   if (best.k === 'shark' && best.s === 'beached') return `<strong>Tiburón ${best.fresh ? 'en agua dulce' : 'varado'}</strong>${best.fresh ? '¡se está ahogando: necesita agua salada, busca el mar!' : '¡coletea en la tierra buscando el mar!'} · Es el mismo tiburón de siempre, fuera de su agua: las branquias solo sacan el aire del agua salada. Si llega al mar sigue su vida; si no, se muere en poco tiempo`;
   if (best.k === 'shark') return `<strong>Tiburón</strong>${best.s === 'hunt' ? `¡persiguiendo ${SHARK_ATE[best.prey?.id] ?? 'algo que entró al agua'}!` : best._fish ? '¡persiguiendo un pez!' : 'nadando cerca de la costa'} · Come peces, patos, tortugas y todo lo que entra al mar: un animal que nada, o una persona. Al que está armado le tiene más respeto`;
@@ -1253,7 +1258,7 @@ export function critterInfo(grid, best) {
 }
 export const caveBats = (grid, k) => { const c = grid.caves?.[k]; if (!c) return 0; if (!grid.critterState?.batInit?.[k]) return batsOf(c, k); let n = 0; for (const b of grid.critters ?? []) if (b.k === 'bat' && !b.gone && b.cave === k) n++; return n; };   // los que viven ahí, uno por uno
 export function critterCounts(grid) {
-  const c = { duck: 0, duckling: 0, frog: 0, owl: 0, bat: 0, colonies: 0, eagle: 0, vulture: 0, swallow: 0, shark: 0, anteater: 0, crab: 0, turtle: 0, hatchling: 0, monkey: 0, jaguar: 0, caiman: 0, young: 0 };
+  const c = { duck: 0, duckling: 0, frog: 0, owl: 0, bat: 0, colonies: 0, eagle: 0, vulture: 0, heron: 0, swallow: 0, shark: 0, anteater: 0, crab: 0, turtle: 0, hatchling: 0, monkey: 0, jaguar: 0, caiman: 0, young: 0 };
   for (const x of grid.critters ?? []) {
     if (x.gone) continue;
     if (x.k === 'duck') x.young ? c.duckling++ : c.duck++;
@@ -1337,6 +1342,7 @@ export function nearestLand(grid, x, y, ok = (tx, ty) => grid.terrainPassable(tx
 }
 export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
   const list = grid.critters ??= [];
+  if (kind === 'heron') return releaseHeron(grid, list, x, y, rng, grid.tickNow ?? 0);
   let swam = '';                                                        // soltado en el agua: aparece en la orilla más cercana
   if ((kind === 'anteater' || kind === 'jaguar' || kind === 'monkey') && !(grid.inside(x, y) && grid.terrainPassable(x, y))) {
     const l = nearestLand(grid, x, y); if (l) { [x, y] = l; swam = ' (cayó al agua y nadó hasta la orilla)'; }

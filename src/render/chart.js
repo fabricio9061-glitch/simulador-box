@@ -7,7 +7,7 @@ export const GROUPS = [
   { id: 'wild', label: 'Salvajes', series: [['rabbit', 'Conejos', '#e8d8b8'], ['mouse', 'Ratones', '#a89880'], ['deer', 'Ciervos', '#c8884a'], ['boar', 'Jabalíes', '#8a6a58'], ['monkey', 'Monos', '#c08a50'], ['anteater', 'Osos hormigueros', '#c8a070'], ['bat', 'Murciélagos', '#b08ad0']] },
   { id: 'hunt', label: 'Cazadores', series: [['wolf', 'Lobos', '#9fb4d8'], ['fox', 'Zorros', '#f08a3a'], ['bear', 'Osos', '#b07a50'], ['snake', 'Serpientes', '#8ac060'], ['jaguar', 'Yaguaretés', '#f2d060']] },
   { id: 'water', label: 'Agua', series: [['fish', 'Peces de lagos', '#6ab0e0'], ['seafish', 'Peces del mar (%)', '#3a70c0'], ['duck', 'Patos', '#5cbf6a'], ['frog', 'Ranas', '#a8d84a'], ['turtle', 'Tortugas', '#3a8048'], ['crab', 'Cangrejos', '#d04a3a'], ['caiman', 'Yacarés', '#8a9a3a'], ['shark', 'Tiburones', '#6a90c0']] },
-  { id: 'birds', label: 'Aves', series: [['owl', 'Búhos', '#d0b088'], ['eagle', 'Águilas', '#f0f0e0'], ['vulture', 'Buitres', '#e07a8a'], ['swallow', 'Golondrinas', '#5a7ae0']] },
+  { id: 'birds', label: 'Aves', series: [['owl', 'Búhos', '#d0b088'], ['eagle', 'Águilas', '#f0f0e0'], ['vulture', 'Buitres', '#e07a8a'], ['heron', 'Garzas', '#a8b4c4'], ['swallow', 'Golondrinas', '#5a7ae0']] },
   { id: 'small', label: 'Pequeños', series: [['hopper', 'Saltamontes', '#9ad040'], ['cricket', 'Grillos', '#c0a040'], ['butterfly', 'Mariposas', '#f08ad0'], ['caterpillar', 'Orugas', '#70c070'], ['fly', 'Moscas', '#9098a8'], ['hives', 'Panales', '#f2b830'], ['anthills', 'Hormigueros', '#d06a40']] },
 ];
 const SEASON_BG = ['rgba(120,200,110,.10)', 'rgba(240,200,80,.10)', 'rgba(220,120,60,.10)', 'rgba(170,200,240,.12)'];
