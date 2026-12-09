@@ -20,16 +20,19 @@ export function mealFrac(pred, prey, sz = 1) {
 export const idOf = c => c.k === 'pfish' ? FISH_ID[c.sp ?? 0] : c.k;
 export const dietOf = id => FOODWEB[id]?.eats ?? [];
 const NAMES = id => FOODWEB[id]?.name?.toLowerCase() ?? PRODUCERS[id]?.toLowerCase() ?? id;
-const PLURAL = { pez: 'peces', ratón: 'ratones', cangrejo: 'cangrejos', 'tortuga marina': 'tortugas marinas', persona: 'personas', 'oso hormiguero': 'osos hormigueros', yaguareté: 'yaguaretés', yacaré: 'yacarés', búho: 'búhos', tiburón: 'tiburones', jabalí: 'jabalíes' };
+const PLURAL = { pez: 'peces', saltamontes: 'saltamontes', semillas: 'semillas', bayas: 'bayas', hojas: 'hojas', ratón: 'ratones', cangrejo: 'cangrejos', 'tortuga marina': 'tortugas marinas', persona: 'personas', 'oso hormiguero': 'osos hormigueros', yaguareté: 'yaguaretés', yacaré: 'yacarés', búho: 'búhos', tiburón: 'tiburones', jabalí: 'jabalíes' };
 const plural = n => PLURAL[n] ?? (/[aeiouáéó]$/.test(n) ? n + 's' : n + 'es');
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
-// Los gustos de este individuo (se arman la primera vez: la favorita de la madre, o una al azar entre las presas).
+// La gente come lo que hay en el depósito: cada uno tiene sus comidas preferidas (las aprende en la casa y mirando a los demás).
+const HUMAN_FOODS = { fish: 'pescado', meat: 'carne', milk: 'leche', egg: 'huevos', bread: 'pan', berries: 'bayas', honey: 'miel' };
+// Los gustos de este individuo (se arman la primera vez al azar entre lo que come su especie; la cría después copia los de la
+// madre: ai/social.js).
 function tastes(c, id = idOf(c)) {
   if (c.taste) return c.taste;
-  const prey = dietOf(id).filter(b => FOODWEB[b] || b === 'carroña');
+  const prey = id === 'human' ? Object.keys(HUMAN_FOODS) : dietOf(id).filter(b => FOODWEB[b] || b === 'carroña' || PRODUCERS[b]);
   const seed = c.uid ?? c.e ?? Math.floor(Math.random() * 1e6);
-  const main = prey.filter(b => b !== 'carroña').slice(0, 4);                // la favorita sale de lo que más come su especie
+  const main = prey.filter(b => b !== 'carroña' && b !== 'sangre').slice(0, 4);                // la favorita sale de lo que más come su especie
   const fav = main[Math.floor(hash(seed, 3) * main.length)] ?? null;
   const like = {};
   for (const b of prey) like[b] = Math.round((0.8 + hash(seed, b.length * 7 + b.charCodeAt(0)) * 0.4) * 100) / 100;
@@ -45,11 +48,15 @@ export function taste(c, prey, id) {
 }
 // Comió (o lo intentó): los gustos cambian con la experiencia.
 export function ate(c, prey, ok = true, frac = 0.5, id = idOf(c)) {
-  if (typeof prey !== 'string' || !(FOODWEB[prey] || PRODUCERS[prey] || KG[prey] || prey === 'carroña')) return;   // (bocados sueltos sin especie: no cuentan como gusto)
+  if (typeof prey !== 'string' || !(FOODWEB[prey] || PRODUCERS[prey] || KG[prey] || prey === 'carroña' || (id === 'human' && HUMAN_FOODS[prey]))) return;   // (bocados sueltos sin especie: no cuentan como gusto)
   const t = tastes(c, id);
   const v = t.like[prey] ?? (ok ? 0.6 : 0);
   t.like[prey] = Math.round(Math.max(0.3, Math.min(2, v + (ok ? 0.06 + frac * 0.12 : -0.05))) * 100) / 100;
   if (ok && !dietOf(id).includes(prey)) t.tried[prey] = (t.tried[prey] ?? 0) + 1;   // algo nuevo que ahora sabe comer
+  newFav(t);
+  if (ok) globalThis.__sbMeal?.(c, id, prey);                                       // los de su especie que están cerca lo ven comer (ai/social.js)
+}
+function newFav(t) {
   const best = Object.entries(t.like).sort((a, b) => b[1] - a[1])[0];
   if (best && best[1] > (t.like[t.fav] ?? 0) + 0.15) t.fav = best[0];   // cambió de comida favorita
 }
@@ -60,5 +67,12 @@ export function dietText(c, id = idOf(c)) {
   const list = eats.map(b => NAMES(b)).join(', ');
   const t = c ? tastes(c, id) : null, fav = t?.fav ? NAMES(t.fav) : null;
   const tried = t ? Object.keys(t.tried ?? {}).map(NAMES) : [];
-  return `Come: ${list}.${fav ? ` Su favorita: ${FOODWEB[t.fav] ? plural(fav) : fav}.` : ''}${tried.length ? ` Aprendió a comer: ${tried.join(', ')}.` : ''}`;
+  return `Come: ${list}.${fav ? ` Su favorita: ${FOODWEB[t.fav] ? plural(fav) : fav}.` : ''}${tried.length ? ` Aprendió a comer: ${tried.join(', ')}.` : ''}${copiedText(t, NAMES)}`;
+}
+// Lo que copió: de la madre, y de mirar a los demás.
+function copiedText(t, nm) {
+  if (!t) return '';
+  const top = (o, n) => Object.entries(o ?? {}).filter(([, v]) => v >= n).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([b]) => { const x = nm(b); return FOODWEB[b] ? plural(x) : x; });
+  const mom = top(t.mom, 1), seen = top(t.seen, 3).filter(x => !mom.includes(x));
+  return `${mom.length ? ` Lo aprendió de su madre: ${mom.join(', ')}.` : ''}${seen.length ? ` Lo copió mirando a otros: ${seen.join(', ')}.` : ''}`;
 }

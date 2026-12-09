@@ -5,15 +5,18 @@ import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { perceives, tickNow, remember } from './mind.js';
+import { taste } from './diet.js';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
-export function nearest(w, from, radius, filter) {
+export function nearest(w, from, radius, filter, like = null) {
   const p = w.get(from, 'Position');
-  let best = null, bd = radius;
+  let best = null, bd = radius, bs = Infinity;
   for (const e of w.query('Position', 'Species')) {
-    if (e === from || !filter(e)) continue;
+    if (e === from) continue;
     const q = w.get(e, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
-    if (d < bd) { bd = d; best = e; }
+    if (d >= radius || !filter(e)) continue;
+    const s = like ? d / like(e) : d;                                   // (con gustos: lo que le gusta, aunque esté más lejos)
+    if (s < bs) { bs = s; bd = d; best = e; }
   }
   return best == null ? null : { e: best, d: bd };
 }
@@ -99,10 +102,13 @@ export const hidden = (w, o, tick) => {
 };
 // Las gallinas duermen trepadas a una rama: de noche ni el zorro ni la serpiente las alcanzan.
 const roosting = (w, o) => w.get(o, 'Brain')?.asleep && SPECIES[w.get(o, 'Species').id].roosts && !w.has(o, 'Livestock');
+// Cada cazador elige con sus gustos (los suyos, los que copió de la madre y de los de su manada): la presa que le gusta
+// la busca aunque esté un poco más lejos.
 export const preyNear = (w, e, r, tick) => {
-  const starving = (w.get(e, 'Needs')?.hunger ?? 1) < 0.15;
+  const starving = (w.get(e, 'Needs')?.hunger ?? 1) < 0.15, b = w.get(e, 'Brain'), me = w.get(e, 'Species').id;
+  const like = b && !w.has(e, 'Person') ? o => Math.max(0.4, Math.min(1.8, taste(b, w.get(o, 'Species').id, me) || 0.4)) : null;
   return nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o) && !w.get(o, 'Livestock')?.penned && !w.get(o, 'Brain')?.inDen && !roosting(w, o)
-    && (starving ? hash(o, e, Math.floor((tick ?? 0) / 600)) < 0.35 || !hidden(w, o, tick) : !guarded(w, o) && !hidden(w, o, tick)));
+    && (starving ? hash(o, e, Math.floor((tick ?? 0) / 600)) < 0.35 || !hidden(w, o, tick) : !guarded(w, o) && !hidden(w, o, tick)), like);
 };
 export const tileOf = p => [Math.floor(p.x), Math.floor(p.y)];
 

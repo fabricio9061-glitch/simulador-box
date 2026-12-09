@@ -1116,7 +1116,7 @@ function reactions(w, grid, rng, list, tick, env) {
     for (let dy = -1; dy <= 1 && tick >= (f.ate ?? 0); dy++) for (let dx = -1; dx <= 1; dx++) {
       const b = (prey.get((fy + dy) * grid.w + fx + dx) ?? []).find(b => !b.gone && Math.hypot(b.x - f.x, b.y - f.y) < 1.1);
       if (!b) continue;
-      die(b, 'rana'); f.ate = tick + 6 + Math.floor(rng() * 10); fed(f, FROG_BITE[b.k] ?? 0.05); f.caught = (f.caught ?? 0) + 1;
+      die(b, 'rana'); f.ate = tick + 6 + Math.floor(rng() * 10); fed(f, FROG_BITE[b.k] ?? 0.05); ate(f, b.k, true, 0.1); f.caught = (f.caught ?? 0) + 1;
       f.lick = { x: b.x, y: b.y - (b.z ?? 0), until: tick + 4 }; f.face = b.x >= f.x ? 1 : -1; attend(f, b.x, b.y, tick, 20);
       break;
     }

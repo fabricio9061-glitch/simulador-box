@@ -80,6 +80,7 @@ import { countOf, put } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
 import { movementSystem } from './systems/movement.js';
 import { dietText } from './ai/diet.js';
+import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
 import { TerrainRenderer, TILE } from './render/terrain-render.js';
@@ -344,6 +345,7 @@ function simulate() {
   vegetationSystem(grid, tick);
   const bugNews = insectSystem(world, grid, rng, tick);         // flores, panales, mariposas, moscas y saltamontes
   if (bugNews) note(bugNews);
+  socialTick(world, grid, tick);                                // aprenden unos de otros (lo que comen, a quién temerle)
   vitalsSystem(grid, tick);                                     // salud, hambre y energía de los bichos y las criaturas chicas
   const critterNews = critterSystem(world, grid, rng, tick);     // patos, ranas, búhos, murciélagos y peces que saltan
   if (critterNews) note(critterNews);
@@ -647,6 +649,8 @@ function personPanel(el, e) {
     <h3 class="sec">Cómo es</h3><div class="tags"><span class="tag">${temperLabel(world, e)}</span></div>
     <p class="why">${personMind(e)}</p>
     ${skillsText(world, e) ? `<p class="why">Sabe: ${skillsText(world, e)}</p>` : ''}
+    ${humanTasteText(world.get(e, 'Brain')) ? `<p class="why">${humanTasteText(world.get(e, 'Brain'))}</p>` : ''}
+    ${lessonsText(world.get(e, 'Brain'), clock.tick) ? `<p class="why">Aprendió: ${lessonsText(world.get(e, 'Brain'), clock.tick)}.</p>` : ''}
     ${bondsText(world, e, nameOf) ? `<p class="why">${bondsText(world, e, nameOf)}</p>` : ''}
     ${dreamText(world, e) ? `<p class="why">${dreamText(world, e)}</p>` : ''}
     ${army}<h3 class="sec">Familia</h3>${familyTree(e)}
@@ -746,6 +750,7 @@ function showPanel() {
     ${stateLine ? `<p class="state">${stateLine}</p>` : ''}
     ${lifeText(world, e, clock.tick) ? `<p class="why">${lifeText(world, e, clock.tick)}</p>` : ''}
     ${dietText(world.get(e, 'Brain'), world.get(e, 'Species').id) ? `<h3 class="sec">Qué come</h3><p class="why">${dietText(world.get(e, 'Brain'), world.get(e, 'Species').id)}</p>` : ''}
+    ${lessonsText(brain, clock.tick) ? `<p class="why">Aprendió: ${lessonsText(brain, clock.tick)}.</p>` : ''}
     <h3 class="sec">Cómo es</h3>
     <div class="meters">${traitMeters(mind)}</div>
     <h3 class="sec">Sentidos y memoria</h3>
