@@ -76,18 +76,11 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'plaza') drawPlaza(ctx, cam, w.get(e, 'Position'), e === selected, vw, vh);   // plazas: empedrado al ras del suelo
   if (grid?.built) drawBuilds(ctx, grid, cam, vw, vh);
   for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'dock') drawPier(ctx, cam, grid, w.get(e, 'Position'), e === selected, vw, vh);   // muelles: al ras del agua, debajo de todo
+  const sortBush = grid && cam.z >= HD_Z, bushItems = [];                                     // de cerca, los arbustos se ordenan con los árboles (no quedan debajo)
   if (grid) for (const i of grid.bushList) {                                  // arbustos de bayas
     if (grid.grassMax(i) === 0) continue;
-    const sx = cam.x + ((i % grid.w) + 0.5) * TILE * cam.z, sy = cam.y + (((i / grid.w) | 0) + 0.85) * TILE * cam.z;
-    if (sx < -40 || sy < -40 || sx > vw + 40 || sy > vh + 40) continue;
-    const n = Math.floor(grid.berries[i]), burnt = grid.burnt?.[i] ?? 0;
-    if (burnt > BUSH_CHAR) {                                                  // quemado: ramitas negras (rebrota a la semana)
-      if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; ctx.drawImage(burntBushFrame(burnt <= BUSH_SPROUT), sx - 16 * u, sy - 21 * u, 32 * u, 24 * u); continue; }
-      const s = PIXEL * cam.z; ctx.fillStyle = '#2a2220'; ctx.fillRect(sx - 3 * s, sy - 5 * s, 6 * s, 5 * s); continue;
-    }
-    if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; swayDraw(ctx, outlined(berryBushFrame(n), picked?.k === 'bush' && picked.i === i ? PICK : INK), sx - 17 * u, sy - 22 * u, 34 * u, 26 * u, u, { x: i % grid.w, y: (i / grid.w) | 0 }, timeMs, 0.45); continue; }
-    const s = PIXEL * cam.z, img = structureFrame('bush', n);
-    ctx.drawImage(img, sx - 8 * s, sy - 10 * s, 16 * s, 12 * s);
+    if (sortBush) { bushItems.push({ bush: i, x: i % grid.w, y: ((i / grid.w) | 0) + 0.9 }); continue; }
+    drawBush(ctx, cam, grid, i, timeMs, vw, vh);
   }
   for (const egg of w.query('Egg', 'Position')) {                            // nidos con huevos: pixel art del tamaño de las gallinas
     const p = w.get(egg, 'Position'), g = w.get(egg, 'Egg');
@@ -97,6 +90,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     ctx.drawImage(eggSprite(cracked), Math.round(sx - 3.5 * S), Math.round(sy - 3 * S), Math.ceil(7 * S), Math.ceil(5 * S));
   }
   const list = [...w.query('Position', 'Species'), ...w.query('Position', 'Structure'), ...w.query('Position', 'Boat')];
+  list.push(...bushItems);
   if (grid && cam.z >= HD_Z) { treeItems(grid, cam, vw, vh, list); wallItems(grid, cam, vw, vh, list); if (grid.farmList) cropItems(grid, cam, vw, vh, list); }   // de cerca, árboles y trigo se ordenan con todo lo demás
   const denSleepers = new Map();                                              // osos adentro de cada cueva (no se dibujan)
   for (const e of w.query('Brain')) { const b = w.get(e, 'Brain'); if (b.inDen && b.den != null) denSleepers.set(b.den, (denSleepers.get(b.den) ?? 0) + 1); }
@@ -131,11 +125,12 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   if (grid && cam.z >= HD_Z) {
     const addH = (x, y) => { const k = Math.floor(x) + Math.floor(y) * 4096; let a = hidden.get(k); if (!a) hidden.set(k, a = []); a.push(x, y); };
     for (const e of list) if (typeof e !== 'object' && w.has(e, 'Species') && !w.has(e, 'Structure') && !w.get(e, 'Brain')?.inDen) { const q = posOf(e); addH(q.x, q.y); }
+    for (const e of list) if (typeof e === 'object' && e.bush != null) addH(e.x + 0.5, e.y - 0.3);   // los arbustos también se ven
     for (const c of grid.critters ?? []) if (!c.gone && (c.z ?? 0) < 0.6 && c.k !== 'ring' && c.k !== 'pfish' && c.k !== 'tadpole') addH(c.x, c.y);
   }
   const dpr = ctx.getTransform().a || 1, cssW = vw / dpr, cssH = vh / dpr;
   for (const e of list) {
-    if (typeof e === 'object') { if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t); continue; } if (e.cave != null) drawCave(ctx, cam, grid, e, denSleepers.get(e.cave) ?? 0, timeMs, picked?.k === 'cave' && picked.i === e.cave); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs, outlined, INK); else drawTree(ctx, cam, e, timeMs, grid); continue; }
+    if (typeof e === 'object') { if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t); continue; } if (e.cave != null) drawCave(ctx, cam, grid, e, denSleepers.get(e.cave) ?? 0, timeMs, picked?.k === 'cave' && picked.i === e.cave); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs, outlined, INK); else drawTree(ctx, cam, e, timeMs, grid); continue; }
     if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la cueva
     const p = posOf(e), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); continue; }
@@ -479,6 +474,19 @@ function canopyAlpha(it, cx, timeMs) {                            // se aclara y
   f.a += (want - f.a) * k; f.t = timeMs;
   if (want === 1 && f.a > 0.98) { fades.delete(key); return 1; }
   return f.a;
+}
+function drawBush(ctx, cam, grid, i, timeMs, vw, vh) {
+    if (grid.grassMax(i) === 0) return;
+    const sx = cam.x + ((i % grid.w) + 0.5) * TILE * cam.z, sy = cam.y + (((i / grid.w) | 0) + 0.85) * TILE * cam.z;
+    if (sx < -40 || sy < -40 || sx > vw + 40 || sy > vh + 40) return;
+    const n = Math.floor(grid.berries[i]), burnt = grid.burnt?.[i] ?? 0;
+    if (burnt > BUSH_CHAR) {                                                  // quemado: ramitas negras (rebrota a la semana)
+      if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; ctx.drawImage(burntBushFrame(burnt <= BUSH_SPROUT), sx - 16 * u, sy - 21 * u, 32 * u, 24 * u); return; }
+      const s = PIXEL * cam.z; ctx.fillStyle = '#2a2220'; ctx.fillRect(sx - 3 * s, sy - 5 * s, 6 * s, 5 * s); return;
+    }
+    if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; swayDraw(ctx, outlined(berryBushFrame(n), picked?.k === 'bush' && picked.i === i ? PICK : INK), sx - 17 * u, sy - 22 * u, 34 * u, 26 * u, u, { x: i % grid.w, y: (i / grid.w) | 0 }, timeMs, 0.45); return; }
+    const s = PIXEL * cam.z, img = structureFrame('bush', n);
+    ctx.drawImage(img, sx - 8 * s, sy - 10 * s, 16 * s, 12 * s);
 }
 function drawTree(ctx, cam, it, timeMs, grid) {
   const ink = grid && treePicked(grid, it) ? PICK : INK;

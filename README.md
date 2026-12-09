@@ -14,6 +14,7 @@ python3 -m http.server 8000
 O con Node: `npx serve`.
 
 - Genera islas pixeladas a partir de una **semilla** (misma semilla, mismo mundo).
+- **v181 Arbustos de bayas en su lugar:** de cerca, los arbustos se ordenan con los árboles y los animales (el que está adelante tapa al de atrás) en vez de quedar siempre debajo; si una copa tapa un arbusto, se vuelve medio transparente como con los animales.
 - **v180 Nido de golondrina de barro:** el nido es una copa de bolitas de barro trabadas, cada una con su luz, la boca oscura por dentro con una pluma y una pajita en el borde; sin borde negro, como el peñasco.
 - **v179 Peñasco de las golondrinas:** la roca donde las golondrinas pegan el nido ahora son rocas grandes apiladas con luz, musgo y la losa del alero, como la cueva, sin borde negro.
 - **v178 Tocones, quemados y brotes nuevos; todo se puede elegir:** el tocón, el árbol quemado (carbón partido en cuadritos, punta astillada, anillo de ceniza, brasas), el tronco caído y el brote están redibujados con volumen y sin borde negro. Si un animal queda detrás de una copa, el árbol se vuelve medio transparente para que se lo vea. Los árboles, tocones, brotes, árboles quemados y arbustos de bayas se pueden elegir y tienen ficha; al elegir un árbol, cueva, hormiguero, madriguera, volcán o panal se pone con borde amarillo, como los animales.
