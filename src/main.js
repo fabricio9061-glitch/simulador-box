@@ -1194,13 +1194,13 @@ function farmCard(i) {
 }
 // Ficha de un pez que nada bajo el agua. Cada pez es parte de la población de su lago (o del mar): la ficha dice cuántos
 // quedan, de qué viven y quién se los come.
-const LAKE_FISH = [['Trucha', 'insectos que caen al agua, larvas y renacuajos'], ['Perca', 'renacuajos, larvas y pececitos'], ['Carpa', 'algas, semillas, larvas y renacuajos']];
-const SEA_FISH_KINDS = [['Sardina', 'plancton (bichitos diminutos del agua)'], ['Jurel', 'sardinas chicas y plancton'], ['Lisa', 'algas y restos del fondo']];
+const LAKE_FISH = [['Mojarra', 'algas del fondo y renacuajos'], ['Tararira', 'mojarras, alevines, renacuajos y ranas'], ['Mojarra', 'algas del fondo y renacuajos']];
+const SEA_FISH_KINDS = [['Sardina', 'algas'], ['Jurel', 'sardinas'], ['Lisa', 'algas del fondo de la costa']];
 function fishCard(f) {
   const L = f.L, sea = !!L.sea, cs = grid.critterState, hour = (clock.tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
   const [name, eats] = (sea ? SEA_FISH_KINDS : LAKE_FISH)[Math.floor(hash(f.tx, f.ty, sea ? 64 : L.id + 65) * 3)];
   const sex = hash(f.tx + f.k, f.ty, 66) < 0.5 ? 'Macho' : 'Hembra', season = grid.season ?? 0;
-  const act = f.jump ? 'Saltó fuera del agua: a la mañana temprano y al atardecer saltan para atrapar bichos que vuelan bajo' : hour < 5 || hour > 21 ? 'Quieto cerca del fondo: de noche descansa' : (hour < 8 || hour > 17) ? 'Comiendo: al amanecer y al atardecer comen más, cerca de la superficie' : f.n > 1 ? 'Nada con su cardumen' : 'Nada despacio entre las plantas del fondo';
+  const act = f.jump ? 'Saltó fuera del agua y vuelve a caer: a la mañana temprano y al atardecer se los ve saltar' : hour < 5 || hour > 21 ? 'Quieto cerca del fondo: de noche descansa' : (hour < 8 || hour > 17) ? 'Comiendo: al amanecer y al atardecer comen más, cerca de la superficie' : f.n > 1 ? 'Nada con su cardumen' : 'Nada despacio entre las plantas del fondo';
   if (sea) {
     const pct = Math.round((cs?.seaFish ?? 0.85) * 100);
     return withBars({ img: lifeIcon('fish') ?? iconURL('fish') ?? null, title: `${name} (pez de mar)`, sub: `${sex} · cerca de la costa`, act,
@@ -1275,7 +1275,7 @@ function thingCard(t) {
   if (t.k === 'cave') {
     const inside = [...world.query('Brain')].filter(e => { const b = world.get(e, 'Brain'); return b.inDen && b.den === t.i; }).length, bats = caveBats(grid, t.i);
     return { title: o.name, act: inside ? `${inside} ${inside === 1 ? 'oso durmiendo' : 'osos durmiendo'} adentro` : 'Vacía: no hay osos adentro',
-      body: `<p>Cueva al pie de la roca: los osos duermen la siesta y pasan el invierno adentro. ${(grid.season ?? 0) === 3 ? `Unos ${bats} murciélagos hibernan colgados del techo.` : `Al anochecer salen unos ${bats} murciélagos a cazar insectos y vuelven antes del alba.`}</p>` };
+      body: `<p>Cueva al pie de la roca: los osos duermen la siesta y pasan el invierno adentro. ${(grid.season ?? 0) === 3 ? `Unos ${bats} murciélagos hibernan colgados del techo.` : `Al anochecer salen unos ${bats} murciélagos a cazar moscas, mariposas, grillos y saltamontes, y vuelven antes del alba.`}</p>` };
   }
   if (t.k === 'farm') return farmCard(t.i);
   if (t.k === 'tree') return treeCard(t.i);
@@ -1490,7 +1490,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 192;
+export const VERSION = 193;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

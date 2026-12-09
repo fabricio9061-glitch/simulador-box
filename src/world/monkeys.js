@@ -404,5 +404,5 @@ export const MONKEY_DOING = { walk: 'caminando por el suelo hacia otro bosque', 
 export function monkeyInfo(grid, c) {
   const T = troopOf(grid.critterState ?? {}, c.troop), n = (grid.critters ?? []).filter(m => m.k === 'monkey' && !m.gone && m.troop === c.troop).length;
   const name = c.young ? 'Monito' : c.sex === 'F' ? 'Mona' : 'Mono';
-  return `<strong>${name}</strong>${T ? `Tropa ${T.name} · ${n} monos` : 'En el bosque'} · ${MONKEY_DOING[c.s] ?? 'en los árboles'} · Viven en tropa en el bosque: comen frutas, brotes, bayas e insectos. Si ven un zorro, un lobo, una serpiente o un oso, gritan y suben todos a los árboles. Las águilas cazan a los chicos. Cada mona tiene una cría por año, que lleva en el lomo`;
+  return `<strong>${name}</strong>${T ? `Tropa ${T.name} · ${n} monos` : 'En el bosque'} · ${MONKEY_DOING[c.s] ?? 'en los árboles'} · Viven en tropa en el bosque: comen frutas, brotes y bayas, y en el suelo grillos, saltamontes y orugas. Si ven un zorro, un lobo, una serpiente o un oso, gritan y suben todos a los árboles. Las águilas cazan a los chicos. Cada mona tiene una cría por año, que lleva en el lomo`;
 }
