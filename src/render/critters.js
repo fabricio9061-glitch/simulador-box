@@ -226,6 +226,17 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     }
   }
   S = SB;
+  const now = grid.tickNow ?? 0;                                         // las que se están quemando: llamitas sobre el lomo y humo
+  if (layer === 'ground') for (const c of list) {
+    if (c.gone || !(c.scorch > now)) continue;
+    const x = cam.x + c.x * t, y = cam.y + (c.y - (c.z ?? 0)) * t, u = Math.max(1, SB * (SIZE[c.k] ?? 1)), fl = Math.floor((timeMs + (c.ph ?? 0) * 900) / 90) % 3;
+    if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
+    for (const [k, col] of [[0, '#d23a4a'], [1, '#f2a65a'], [2, '#f8dc8a']]) {
+      const wd = (3 - k) * u * 1.2, ht = (2.4 + fl * 0.7 - k * 0.6) * u;
+      ctx.fillStyle = col; ctx.fillRect(Math.round(x - wd / 2 + ((fl + k) % 2 ? u * 0.4 : -u * 0.4)), Math.round(y - 4 * u - ht - k * u), Math.round(wd), Math.round(ht));
+    }
+    ctx.fillStyle = 'rgba(70,64,60,0.35)'; ctx.fillRect(Math.round(x - u + fl * u * 0.5), Math.round(y - 10 * u - fl * 2 * u), Math.round(2 * u), Math.round(2 * u));
+  }
   if (layer === 'air' && !far) nests(ctx, grid, cam, t, S, vw, vh, true);   // el borde de adelante tapa a los pichones: quedan adentro
 }
 function nests(ctx, grid, cam, t, S, vw, vh, front) {

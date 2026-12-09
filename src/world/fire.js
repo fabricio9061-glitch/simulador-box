@@ -3,6 +3,7 @@ import { cutTree, uprootStump, ROT_TICKS, treeAt } from './trees.js';
 import { seasonIndex } from './seasons.js';
 import { FARM } from './farm.js';
 import { BUILD, placePlan } from './build.js';
+import { burnCritters } from './fire-life.js';
 
 // Incendios: en verano, durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
 // salta a los árboles vecinos y, al apagarse, deja un tocón y el suelo quemado. La lluvia y la nieve lo apagan
@@ -174,6 +175,7 @@ export function fireSystem(grid, rng, tick, w = null) {
   grid.fireList = next;
   const res = out ?? {};
   if (w && (next.length || w.stores.get('OnFire')?.size)) res.hurt = burnBeings(w, grid, new Set(next), tick);
+  if (next.length) { const n = burnCritters(grid, new Set(next), tick); if (n) res.burned = (res.burned ?? 0) + n; }   // patos, ranas, monos, insectos...
   if (news.length) res.news = news;
   if (news.lost) res.lost = news.lost;
   if (news.destroyed) res.destroyed = true;
