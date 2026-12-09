@@ -1701,8 +1701,16 @@ function eagleStep(grid, rng, o, tick, env) {
 function beachedStep(grid, rng, o, tick) {
   const i = tileI(grid, o.x, o.y), k = i >= 0 ? grid.lakeId?.[i] ?? -1 : -1;
   if (k >= 0 && grid.lakeWet[i] && grid.lakes[k].sea) {                // ¡volvió al mar!
-    o.s = 'swim'; o.L = k; o.out = 0; o.fresh = false; o.z = 0; o.tx = o.x; o.ty = o.y; o.t = 0;
-    burst(o.x, o.y, 'splash'); addRing(grid, o.x, o.y, true); floatText(o.x, o.y - 0.8, '¡Volvió al mar!', '#cfe8ff');
+    o.s = 'swim'; o.L = k; o.out = 0; o.fresh = false; o.z = 0; o.t = 0;
+    // nada hacia adentro, a un lugar con mar alrededor (si se queda en el borde, vuelve a quedar varado una y otra vez)
+    let deep = null, dd = 1e9;
+    for (let r = 2; r <= 6 && !deep; r++) for (let a = 0; a < 16; a++) {
+      const tx = o.x + Math.cos(a * Math.PI / 8) * r, ty = o.y + Math.sin(a * Math.PI / 8) * r;
+      if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => seaWet(grid, tx + dx, ty + dy))) { const d = Math.hypot(tx - o.x, ty - o.y); if (d < dd) { dd = d; deep = [tx, ty]; } }
+    }
+    [o.tx, o.ty] = deep ?? [o.x, o.y]; o.backUntil = tick + 150;
+    burst(o.x, o.y, 'splash'); addRing(grid, o.x, o.y, true);
+    if (tick >= (o.backSaid ?? 0)) { floatText(o.x, o.y - 0.8, '¡Volvió al mar!', '#cfe8ff'); o.backSaid = tick + 600; }
     return;
   }
   o.fresh = k >= 0 && !!grid.lakeWet[i];
@@ -1728,8 +1736,14 @@ function beachedStep(grid, rng, o, tick) {
 }
 function sharkStep(grid, rng, o, tick, cs) {
   if (o.s === 'beached') return beachedStep(grid, rng, o, tick);
+  if (tick < (o.backUntil ?? 0)) { if (move(o, o.tx, o.ty, 0.05)) o.backUntil = 0; else { o.face = o.tx >= o.x ? 1 : -1; return; } }   // recién vuelto: nada mar adentro
   { const i = tileI(grid, o.x, o.y), k = i >= 0 ? grid.lakeId?.[i] ?? -1 : -1;   // le levantaron la tierra debajo (o quedó en agua dulce): varado
-    if (k < 0 || !grid.lakeWet[i] || !grid.lakes[k].sea) { o.s = 'beached'; o.out = 0; o.prey = null; floatText(o.x, o.y - 0.8, '¡Quedó varado!', '#d8e0ea'); return; } }
+    if (k < 0 || !grid.lakeWet[i] || !grid.lakes[k].sea) {
+      // solo se pasó del borde nadando (o la marea se corrió): vuelve al agua de al lado, no queda varado
+      const back = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([dx, dy]) => [Math.floor(o.x) + dx + 0.5, Math.floor(o.y) + dy + 0.5]).filter(([x, y]) => seaWet(grid, x, y))
+        .sort((a, b) => Math.hypot(a[0] - o.x, a[1] - o.y) - Math.hypot(b[0] - o.x, b[1] - o.y))[0];
+      if (back && !o.landed) { move(o, back[0], back[1], 0.08); o.tx = back[0]; o.ty = back[1]; o.prey = null; if (o.s === 'hunt') o.s = 'swim'; return; }
+      o.landed = false; o.s = 'beached'; o.out = 0; o.prey = null; floatText(o.x, o.y - 0.8, '¡Quedó varado!', '#d8e0ea'); return; } }
   const L = grid.lakes?.[o.L];
   if (!L?.sea) { o.gone = true; return; }
   const w = grid._w;                                                    // (el mundo, para los que entran al mar: personas y animales grandes)
