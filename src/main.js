@@ -38,7 +38,7 @@ import { lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lak
 import { tasksSystem, taskName } from './world/tasks.js';
 import { planPens } from './world/ranch.js';
 import { drawLakebeds } from './render/lakes.js';
-import { drawMind, drawCritterMind } from './render/mind-overlay.js';
+import { drawMind, drawCritterMind, drawMindPins } from './render/mind-overlay.js?v=183';
 import { mindOfC, sightC, hearC, sensesOf, lifeStats } from './world/critter-mind.js';
 import { mindOf, traitWords, memorySummary, sightOf, hearRange, hunter } from './ai/mind.js';
 import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
@@ -539,6 +539,7 @@ function draw() {
   if (dark > 0.1) drawLava(ctx, grid, cam, now, vw, vh, dark);       // la lava brilla en la oscuridad
   drawDangers(ctx, grid, cam, TILE, clock.tick);
   drawFires(ctx, grid, cam, TILE, vw, vh, now, dark);                // el fuego brilla aunque sea de noche
+  drawMindPins(ctx);                                                 // los carteles de la mente del elegido: siempre claros, de día o de noche
   drawTownLabels(vw, vh);
 }
 // Cartel de cada pueblo sobre su centro: estrella (el tuyo), color del reino, nombre y habitantes.
