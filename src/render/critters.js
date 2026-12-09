@@ -420,17 +420,28 @@ function drawCaiman(ctx, c, grid, x, gy, y, S, timeMs, tl) {
   const up = c.s === 'lunge' || c.s === 'eat';                          // atacando o comiendo: sale entero del agua
   const show = c.s === 'stalk' ? 3 : up ? 12 : 5;                        // acechando: solo los ojos; flotando: cabeza, ojos y lomo
   putRig(ctx, r, x, yy + bob - (up ? 3 * s2 : 0), s2, face, r.img.height - show);
-  if (!up) {                                                            // la punta del hocico con la nariz, y el agua que se abre alrededor
+  if (!up) {                                                            // el agua que se abre alrededor (el hocico ya lo dibuja el cuerpo)
     const nx = Math.round(x + (r.nose - r.ax) * s2 * face), wy = Math.round(yy + bob);
-    ctx.fillStyle = '#4a5a26'; ctx.fillRect(nx - (face > 0 ? P : P), wy - P, 2 * P, P);  // la nariz, en la punta del hocico
-    ctx.fillStyle = '#141018'; ctx.fillRect(nx - (face > 0 ? 0 : P), wy - P, P, P);
     const moving = Math.hypot((c.x - (c._cx ?? c.x)), (c.y - (c._cy ?? c.y))) > 0.001;
-    ctx.fillStyle = 'rgba(230,245,255,0.55)';
-    const w = Math.round(18 * s2), ph = Math.floor(timeMs / 450 + (c.ph ?? 0) * 3) % 2;
-    ctx.fillRect(Math.round(x - w), wy, Math.round(2 * w), P);           // la línea del agua sobre el lomo
-    if (ph) { ctx.fillRect(nx + face * 2 * P - P, wy - P, P, P); ctx.fillRect(Math.round(x - w - P), wy - P, P, P); }
+    // el agua alrededor: anillos suaves que se abren despacio desde el cuerpo y se apagan (no una raya dura sobre el lomo)
+    const half = 13 * s2, cxm = x - face * 3 * s2;
+    for (let k = 0; k < 2; k++) {
+      const q = ((timeMs / 2600 + (c.ph ?? 0) + k * 0.5) % 1);
+      ctx.fillStyle = `rgba(225,240,250,${(0.32 * (1 - q)).toFixed(3)})`;
+      const rx = half * (0.85 + q * 0.5), ry = (2 + q * 3) * s2, N = Math.max(12, Math.round(rx / P * 1.6));
+      for (let j = 0; j < N; j++) {                                    // un anillo cortado (pedacitos de onda, como el agua de verdad)
+        if ((j + k * 2) % 4 === 3) continue;
+        const a = j / N * Math.PI * 2;
+        ctx.fillRect(snap(cxm + Math.cos(a) * rx), snap(wy + 0.5 * P + Math.sin(a) * ry), P, P);
+      }
+    }
+    ctx.fillStyle = 'rgba(225,240,250,0.3)';                             // donde asoma el hocico, el agua se abre un poquito
+    ctx.fillRect(nx - P, wy, 2 * P, P);
     c._cx = c.x; c._cy = c.y;
-    if (moving) for (let k = 1; k <= 3; k++) { ctx.fillRect(nx - face * (k * 3 + 2) * P, wy + k * P, 2 * P, P); ctx.fillRect(nx - face * (k * 3 + 2) * P, wy - k * P, 2 * P, P); }   // la estela en V
+    if (moving) for (let k = 1; k <= 3; k++) {                           // la estela en V, que se apaga hacia atrás
+      ctx.fillStyle = `rgba(225,240,250,${(0.38 - k * 0.09).toFixed(3)})`;
+      ctx.fillRect(nx - face * (k * 3 + 2) * P, wy + k * P, 2 * P, P); ctx.fillRect(nx - face * (k * 3 + 2) * P, wy - k * P, 2 * P, P);
+    }
   }
   if (c.s === 'lunge' || (c.s === 'eat' && Math.floor(timeMs / 300 + c.ph * 5) % 3 === 0)) {   // el agua que salpica
     ctx.fillStyle = 'rgba(240,248,255,0.85)';

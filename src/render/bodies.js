@@ -178,18 +178,18 @@ function prey(B, ox, oy) {                                                // lo 
 // ---------------------------------------------------------------- yacaré
 const C_TAIL = { rest: [3.14, 3.14, 3.14, 3.14, 3.14, 3.14, 3.14, 3.14], swim: [3.1, 3.12, 3.14, 3.16, 3.14, 3.12, 3.14, 3.16], curl: [3.0, 2.8, 2.5, 2.2, 2.0, 1.8, 1.7, 1.6] };
 const C_COL = { base: '#5f6b3a', back: '#48532b', belly: '#8f9660', far: '#46502b', near: '#6a7642', paw: '#4b5530', farPaw: '#3d4626',
-  muzzle: '#5f6b3a', jaw: '#bdb682', scute: '#3a4322', eye: '#d8c23a', rim: '#2c3320', bellyAt: 0.8 };
+  muzzle: '#5f6b3a', jaw: '#bdb682', jawWet: '#6f7a48', scute: '#3a4322', eye: '#d8c23a', rim: '#2c3320', bellyAt: 0.8 };
 function caimanHead(B, P, x, y, a) {
-  const c = P.col, g = B.gape;
+  const c = P.col, g = B.gape, jaw = B.wet && g < 0.2 ? c.jawWet : c.jaw;   // en el agua, con la boca cerrada, la mandíbula clara casi no se ve
   oval(x, y, 2.8, 2, c.base);
-  const lo = snout(x + 0.5, y + 1.1, a + g * 0.35, 7, 1.8, 1.2, c.jaw);   // la mandíbula
+  const lo = snout(x + 0.5, y + 1.1, a + g * 0.35, 7, 1.8, 1.2, jaw);   // la mandíbula
   if (g > 0.2) {                                                          // la boca abierta: rosada adentro, con los dientes
     snout(x + 1, y + 0.4, a + g * 0.1, 5.2, 1, 0.8, '#c98a7a');
     for (let k = 2; k <= 6; k += 2) { const p = rot(a + g * 0.3, k, 0); px(Math.round(x + 0.5 + p[0]), Math.round(y + 0.2 + p[1]), '#f2efe0'); }
   }
   const up = snout(x + 0.8, y - 0.1, a - g * 0.45, 7.5, 2.6, 1.7, c.base);   // el hocico largo y chato
   px(Math.round(up[0] - 0.5), Math.round(up[1] - 1), c.back);             // la nariz, arriba en la punta
-  px(Math.round(lo[0]), Math.round(lo[1]), c.jaw);
+  px(Math.round(lo[0]), Math.round(lo[1]), jaw);
   oval(x + 0.3, y - 1.5, 1.2, 0.9, c.back);                               // el ojo, en una loma arriba de la cabeza
   if (B.shut) px(Math.round(x + 0.3), Math.round(y - 2), c.back);
   else { px(Math.round(x + 0.3), Math.round(y - 2), c.eye); px(Math.round(x + 1.3), Math.round(y - 2), '#1a160e'); }
@@ -240,7 +240,7 @@ export function caimanBody(c, s, t, o) {
   else if (st === 'eat') { gape = Math.sin(t * 5 + s.q * 3) > 0.2 ? 0.8 : 0.1; tear = Math.sin(t * 5 + s.q * 3); }
   const look = mode === 'eat' ? [0, 0, tear * 0.25] : [0, 0, 0];         // comiendo: sacude la cabeza
   stepBody(B, P, { mode, step: s.step, v: s.v * 32, run: mode === 'run', slope: wet ? 0 : o?.slope ?? 0, look, gape, wet }, s.dt);
-  B.shut = blink(s, t, 3, 10);
+  B.shut = blink(s, t, 3, 10); B.wet = wet;
   const W = 64, H = 15, ox = 34, oy = 13;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + (wet ? 'w' : '');
   const img = bake(s, key, W, H, () => paintBody(B, P, ox, oy, { over: () => scutes(B, P) }), C_COL.rim);
