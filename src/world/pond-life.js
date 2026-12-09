@@ -402,7 +402,7 @@ export function pondInfo(grid, c) {
   }
   const sp = FISH_SP[c.sp ?? 0];
   if (sp.sea) {
-    const ATE2 = { alevín: 'una sardina', mojarra: 'una sardina', krill: 'un krill' };
+    const ATE2 = { alevín: 'una sardina', mojarra: 'una sardina', krill: 'un bocado de krill' };
     const doing = c.s === 'eat' ? (c.ate ? `tragándose ${ATE2[c.ate] ?? 'algo'}` : 'comiendo algas') : c.s === 'chase' ? '¡persiguiendo una sardina!' : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto, descansando' : 'nadando con su cardumen';
     return `<strong>${sp.name} (pez de mar)</strong>cerca de la costa · ${doing} · Come ${sp.eats}. Se los comen los tiburones, los jureles y las águilas, y los pescan los aldeanos. El mar abierto siempre trae cardúmenes nuevos: si se pesca mucho, por un tiempo llegan menos`;
   }

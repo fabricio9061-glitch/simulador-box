@@ -45,7 +45,7 @@ import { critterSwim } from './flood.js';
 import { eatAlgae } from './algae.js';
 import { taste, ate, mealFrac, idOf } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
-import { seaTick, seaLifeDay, initSeaLife, seaInfo, releaseSea } from './whales.js';
+import { seaTick, seaLifeDay, initSeaLife, seaInfo, releaseSea, whaleBody, biteSpot } from './whales.js';
 const DRINK_NAME = { monkey: 'Mono', jaguar: 'Yaguareté', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
@@ -1228,7 +1228,12 @@ export function critterInfo(grid, best) {
   const dt = drinkText(best);
   if (dt) return `<strong>${DRINK_NAME[best.k] ?? 'Animal'}</strong>${dt} · Todos los animales toman agua: cuando tienen sed van hasta un lago o un río; si no encuentran, se mueren de sed`;
   if (best.k === 'stranded') {
-    if (best.what === 'whale') return `<strong>Ballena muerta</strong>${best.fresh ? 'Quedó varada en el agua dulce' : 'Quedó varada en la costa'} · Fuera del mar una ballena no aguanta: su propio peso le aplasta los pulmones y se recalienta`;
+    if (best.what === 'whale') {
+      if (best.bones) return `<strong>Huesos de ballena</strong>Lo que quedó de una ballena muerta · La columna, las costillas y el cráneo enorme (la cabeza es casi un tercio de la ballena). Con el tiempo la arena y el mar los deshacen`;
+      const left = best.meat0 ? Math.round(best.meat / best.meat0 * 100) : 100;
+      const where = best.afloat ? 'Murió en el mar: flota y la corriente la va acercando a la costa' : best.fresh ? 'Quedó varada en el agua dulce' : 'Quedó varada en la costa';
+      return `<strong>${best.young ? 'Ballenita muerta' : 'Ballena muerta'}</strong>${where} · Le queda ${left}% de su carne. Es un festín para muchos: los tiburones la muerden desde el agua; en la playa la comen los buitres, las águilas, los cangrejos y las moscas. Lo que nadie come se pudre y al final quedan los huesos${best.afloat ? '' : ' · Fuera del mar una ballena no aguanta: su propio peso le aplasta los pulmones'}`;
+    }
     const shark = best.what === 'shark', name = shark ? 'Tiburón' : 'Pez';
     if (best.dead) return `<strong>${name} muerto</strong>${best.fresh ? 'Se ahogó en el agua dulce: necesita agua salada' : 'Se murió fuera del agua'} · Sin agua ${shark ? 'el tiburón' : 'el pez'} no puede respirar: sus branquias sacan el aire del agua`;
     return `<strong>${name} ${best.fresh ? 'en agua dulce' : 'varado'}</strong>${best.fresh ? '¡se está ahogando: los tiburones necesitan agua salada!' : '¡coletea en la tierra, se está ahogando!'} · Las branquias solo sacan el aire del agua: ${best.fresh ? 'en el lago' : 'fuera del agua'} se muere en poco tiempo`;
@@ -1287,6 +1292,7 @@ export function critterCounts(grid) {
     if (x.k === 'duck') x.young ? c.duckling++ : c.duck++;
     else if (x.k === 'turtle' && x.young) c.hatchling++;
     else if (x.k === 'whale') { if (x.young) c.calf++; c.whale++; }
+    else if (x.k === 'krill') c.krill += (x.kg ?? (x.young ? 8 : 60)) / 1000;   // (en toneladas: lo que pesan las nubes)
     else if (x.k in c) { c[x.k]++; if (x.young) c.young++; }
   }
   for (const b of grid.critterState?.south ?? []) c.duck++;             // (partidas viejas) los que están en el sur también cuentan
@@ -1515,6 +1521,7 @@ function strandedStep(grid, o, tick) {
     const sea = grid.lakes?.find(L => L.sea);
     if (sea) { Object.assign(o, { k: 'shark', L: sea.id, s: 'beached', out: Math.max(0, (o.t0 ?? 420) - o.t), fedAt: -1e9, hx: o.face ?? 1, hy: 0, tx: o.x, ty: o.y }); delete o.what; return; }
   }
+  if (o.dead && o.what === 'whale') whaleBody(grid, o, tick);           // la ballena muerta: carne para los carroñeros (whales.js)
   o.t0 ??= o.t;
   if (!o.dead) { o.vh = Math.max(0, o.t / o.t0); o.vw = o.fresh ? 1 : o.vh; o.ve = Math.max(0, o.vh - 0.1); if (tick % 20 === 0) o.look = { x: o.x + (Math.random() - 0.5) * 3, y: o.y + (Math.random() - 0.5) * 2, until: tick + 20 }; }   // se le va la vida; mira para todos lados buscando el agua
   if (--o.t > 0) return;
@@ -1790,6 +1797,20 @@ function sharkStep(grid, rng, o, tick, cs) {
     o.prey = null; o.s = 'swim'; o.t = 120;
     return;
   }
+  if (o.s === 'scav') {                                                  // comiendo de una ballena muerta, desde el agua
+    const b = o._body;
+    if (!b || b.gone || b.bones || (b.meat ?? 0) <= 1 || (o.vf ?? 1) > 0.97) { o._body = null; o.s = 'swim'; o.t = 0; }
+    else {
+      if (tick % 30 === 0) o._at = biteSpot(grid, b);                    // (flotando se corre)
+      const at = o._at ?? biteSpot(grid, b);
+      if (!at) { o._body = null; o.s = 'swim'; o.t = 0; return; }
+      if (move(o, at[0], at[1], 0.05)) {
+        o.face = b.x >= o.x ? 1 : -1;
+        if (tick % 30 === 0) { b.meat = Math.max(0, b.meat - 3); fed(o, 0.15); ate(o, 'whale', true, 0.15); o.fedAt = tick; addRing(grid, o.x, o.y, false); burst(o.x, o.y, 'splash'); say(grid, 'sharkbody', tick, 2400, o.x, o.y - 0.8, 'Un tiburón come de la ballena muerta', '#cfe8ff'); }
+      } else if (--o.t <= 0) { o._body = null; o.s = 'swim'; }
+      return;
+    }
+  }
   if (o._fish) {                                                         // persiguiendo un pez: lo alcanza o se le escapa
     const f = o._fish;
     if (f.gone || f.L !== o.L) o._fish = null;
@@ -1820,6 +1841,9 @@ function sharkStep(grid, rng, o, tick, cs) {
       if (q) { o.tx = q[0]; o.ty = q[1]; o.t = 120; o.court = mate.uid ?? true; }
       else if (Math.hypot(mate.x - o.x, mate.y - o.y) <= 2.5) { o.met = tick; if (o.sex === 'M') say(grid, 'sharkmate', tick, 2400, o.x, o.y - 0.8, 'Dos tiburones nadan juntos: es la época de cría', '#cfe8ff'); }
     } else if ((o.vf ?? 1) < (o.young ? 0.92 : 0.85)) {                       // con hambre (la cría come seguido), va por los peces de verdad: los busca y se lanza
+      const body = grid.critters.find(b => b.k === 'stranded' && b.what === 'whale' && b.dead && !b.gone && !b.bones && (b.meat ?? 0) > 3 && Math.hypot(b.x - o.x, b.y - o.y) < 80);   // (la sangre en el agua se huele de lejísimos)
+      const at = body ? biteSpot(grid, body) : null;
+      if (at && swimClear(grid, o.x, o.y, at[0], at[1])) { o.s = 'scav'; o._body = body; o._at = at; o.t = 900; o.tx = at[0]; o.ty = at[1]; return; }
       let f = null, fd = (o.vf ?? 1) < 0.5 ? 1e9 : 16;   // muerto de hambre sigue el rastro del cardumen por todo el mar
       for (const c of grid.critters) if (c.k === 'pfish' && !c.gone && c.L === o.L) { const d = Math.hypot(c.x - o.x, c.y - o.y) / Math.max(0.05, taste(o, idOf(c))); if (d < fd) { fd = d; f = c; } }
       if (f && swimClear(grid, o.x, o.y, f.x, f.y)) { o.tx = f.x; o.ty = f.y; o._fish = f; o.t = 260; }

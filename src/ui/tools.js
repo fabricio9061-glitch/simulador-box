@@ -128,7 +128,7 @@ const TIPS = {
   vulture: 'Buitre: anida en los riscos de la montaña y planea buscando cadáveres; limpia la carroña antes de que se pudra',
   fish: 'Peces: tocá un lago o el mar y se suman a sus peces. En tierra no pueden respirar y se mueren',
   whale: 'Ballena franca: vive en el mar abierto, sube a soplar, cuela krill con las barbas; en invierno se va lejos y las madres tienen la cría cerca de la costa',
-  krill: 'Krill: enjambres de crustáceos chiquitos que comen plancton; de día bajan a lo hondo y de noche suben. Los comen ballenas, sardinas y jureles',
+  krill: 'Krill: un enjambre de nubes de crustáceos chiquitos (decenas de miles cada una) que comen plancton y crecen; de día bajan a lo hondo y de noche suben. Los comen ballenas, sardinas y jureles',
   shark: 'Tiburón: va en el mar, cerca de la costa; come peces y algún pato. Fuera del agua salada se muere',
   turtle: 'Tortugas marinas: viven en el mar; en verano, de noche, las hembras salen a la playa a enterrar sus huevos',
   crab: 'Cangrejos: cavan su cueva en la playa; salen al atardecer y de noche a comer lo que deja el mar',

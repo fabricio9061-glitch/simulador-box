@@ -104,6 +104,7 @@ function paint(m, wave, amp, open, tint, pick, roll) {
 
 // La ballena en pantalla. x, y: dónde está (píxeles de pantalla); S: tamaño del píxel del dibujo.
 export function drawWhale(ctx, c, x, y, S, timeMs, picked, dark) {
+  if (c.k === 'stranded' && c.bones) return drawBones(ctx, c, x, y, S * (c.sz ?? 1), picked);
   const m = canvasFor(c), sz = c.sz ?? 1, P = S * sz;
   // la onda avanza con lo que nadó de verdad (y despacio aunque esté quieta: aletea suave para mantenerse)
   const t = timeMs / 1000, dt = m.t < 0 ? 0 : Math.min(0.1, t - m.t); m.t = t;
@@ -112,7 +113,7 @@ export function drawWhale(ctx, c, x, y, S, timeMs, picked, dark) {
   const amp = 1.2 + Math.min(3.2, moved * 60) + (c.s === 'breach' ? 1.5 : 0);
   const want = c.s === 'feed' && (c.mouth ?? 0) > 0 ? 1 : c.s === 'feed' ? 0.6 : 0;
   m.open += (want - m.open) * Math.min(1, dt * 3);
-  const air = c.s === 'breach' || c.s === 'beached' || c.k === 'stranded';
+  const air = c.s === 'breach' || c.s === 'beached' || (c.k === 'stranded' && !c.afloat);
   const depth = air ? 0 : Math.max(0, c.dp ?? 0), tint = air ? 0 : Math.min(0.78, 0.32 + depth * 0.6);
   const roll = c.s === 'rest' ? 0.3 : 0;
   const key = `${Math.round(m.sw * 6)},${Math.round(amp * 2)},${Math.round(m.open * 4)},${Math.round(tint * 8)},${picked ? 1 : 0}`;
@@ -138,6 +139,10 @@ export function drawWhale(ctx, c, x, y, S, timeMs, picked, dark) {
     for (let k = 0; k < 7; k++) { const ph = (timeMs / 260 + k * 1.7 + c.ph * 3) % 6; ctx.fillRect(Math.round((-PADX - L * 0.45 + 14 + k * 13 + ph) * P), wl - Math.ceil(P), Math.ceil((3 + (k % 3)) * P), Math.ceil(P)); }
   }
   ctx.restore();
+  if (c.k === 'stranded' && c.meat0 && c.meat < c.meat0) {               // lo que ya le comieron: la carne roja a la vista
+    const n = Math.round((1 - c.meat / c.meat0) * 9), sd = (c.bid ?? 1) % 997;
+    for (let k = 0; k < n; k++) { ctx.fillStyle = k % 2 ? '#9c3b3f' : '#c25a58'; ctx.fillRect(Math.round(x + (hash(k, 7, sd) - 0.5) * L * 0.7 * P), Math.round(y - (3 + hash(k, 8, sd) * 6) * P), Math.ceil((3 + hash(k, 9, sd) * 4) * P), Math.ceil(2 * P)); }
+  }
   if (c.spout != null && c.k === 'whale') spoutOf(ctx, c, m, x, y, P, face, ax, ay, timeMs);
   if (c.s === 'breach' && (c.jp ?? 0) > 0.85) { ctx.fillStyle = 'rgba(235,246,255,0.8)'; for (let k = 0; k < 14; k++) ctx.fillRect(Math.round(x + (hash(k, 1, 3) - 0.5) * 60 * P), Math.round(y - hash(k, 2, 3) * 14 * P), Math.ceil(2 * P), Math.ceil(2 * P)); }
   if (c.s === 'slap') {                                                   // la cola golpea el agua: salpica
@@ -145,6 +150,23 @@ export function drawWhale(ctx, c, x, y, S, timeMs, picked, dark) {
     ctx.fillStyle = 'rgba(235,246,255,0.75)';
     for (let k = 0; k < 8; k++) ctx.fillRect(Math.round(sx + (k - 4) * 3 * P), Math.round(y - (ph * 2 + (k % 3) * 2) * P), Math.ceil(2 * P), Math.ceil(2 * P));
   }
+}
+// Los huesos de la ballena en la playa: la columna, las costillas y el cráneo enorme (un tercio de la ballena).
+function drawBones(ctx, c, x, y, P, picked) {
+  const face = (c.hx ?? c.face ?? 1) >= 0 ? 1 : -1, len = L * 0.9, X = v => Math.round(v * P), W = v => Math.max(1, Math.ceil(v * P));
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1);
+  if (picked) { ctx.fillStyle = '#f2c94c'; ctx.fillRect(X(-len * 0.5) - 2, X(-10) - 2, W(len) + 4, W(18) + 4); }
+  ctx.fillStyle = 'rgba(40,32,28,0.35)'; ctx.fillRect(X(-len * 0.5), X(5), W(len), W(3));   // la sombra
+  ctx.fillStyle = '#5a5046';                                             // el borde
+  ctx.fillRect(X(-len * 0.5) - 1, X(-1) - 1, W(len) + 2, W(2) + 2);
+  for (let k = 0; k < 11; k++) { const u = k / 10, h = 3 + Math.sin(u * Math.PI) * 6; ctx.fillRect(X(-len * 0.3 + u * len * 0.55) - 1, X(-h) - 1, W(1) + 2, W(h * 2) + 2); }
+  ctx.fillRect(X(len * 0.3) - 1, X(-4) - 1, W(len * 0.2) + 2, W(6) + 2);
+  ctx.fillStyle = '#e8e0cc';
+  ctx.fillRect(X(-len * 0.5), X(-1), W(len), W(2));                      // la columna
+  for (let k = 0; k < 11; k++) { const u = k / 10, h = 3 + Math.sin(u * Math.PI) * 6; ctx.fillRect(X(-len * 0.3 + u * len * 0.55), X(-h), W(1), W(h * 2)); }   // las costillas
+  ctx.fillRect(X(len * 0.3), X(-4), W(len * 0.2), W(6));                 // el cráneo
+  ctx.fillStyle = '#c9bea4'; ctx.fillRect(X(len * 0.33), X(1), W(len * 0.15), W(1));   // la mandíbula
+  ctx.restore();
 }
 const TILE_PX = S => S * 32;                                              // una casilla en píxeles de pantalla (BODY = 0,5: 32 del dibujo)
 // La parte de arriba sin agua encima (la que asoma): el mismo cuerpo, sin teñir.
@@ -175,21 +197,35 @@ function spoutOf(ctx, c, m, x, y, P, face, ax, ay, timeMs) {
 }
 
 // ---- krill ----
+// Cada nube de krill: una bola rosada de muchos krill (más kilos, más grande y más tupida). De lejos, una manchita; de
+// cerca, los krill de a uno moviéndose adentro de su halo. De día bajan a lo hondo (se ven más apagadas) y de noche suben.
 export function drawKrill(ctx, grid, cam, vw, vh, picked, dark, timeMs) {
-  const t = TILE * cam.z, P = Math.max(1, Math.round(t / 32));
-  const night = 1 - (dark ?? 0) * 0.5;
+  const t = TILE * cam.z, P = Math.max(1, Math.round(t / 24));
+  const night = 1 - (dark ?? 0) * 0.45, tt = timeMs / 700;
   for (const c of grid.critters ?? []) {
     if (c.k !== 'krill' || c.gone) continue;
+    const kg = c.kg ?? (c.young ? 8 : 60), R = Math.min(1.1, 0.16 + 0.09 * Math.sqrt(kg / 100)) * t;
     const x = cam.x + c.x * t, y = cam.y + (c.y - (c.z ?? 0)) * t;
-    if (x < -8 || y < -8 || x > vw + 8 || y > vh + 8) continue;
-    const up = 1 - (c.d ?? 0.5), a = (0.28 + up * 0.62) * night, big = (c.sz ?? 1) > 0.7 && t >= 24;
-    if (c === picked) { ctx.fillStyle = '#f2c94c'; ctx.fillRect(Math.round(x - 2 * P), Math.round(y - 2 * P), 5 * P, 4 * P); }
-    ctx.fillStyle = `rgba(238,${120 + Math.round(up * 30)},${110 + Math.round(up * 20)},${a.toFixed(2)})`;
-    const wig = Math.sin(timeMs / 90 + c.ph * 9) > 0 ? P : 0;
-    if (big) { const f = (c.face ?? 1) >= 0 ? 1 : -1; ctx.fillRect(Math.round(x - P), Math.round(y), 3 * P, P); ctx.fillRect(Math.round(x + (f > 0 ? 2 * P : -2 * P)), Math.round(y - wig), P, P); }
-    else ctx.fillRect(Math.round(x), Math.round(y), P, P);
+    if (x < -R - 8 || y < -R - 8 || x > vw + R + 8 || y > vh + R + 8) continue;
+    const up = 1 - (c.d ?? 0.5), a = (0.45 + up * 0.5) * night, g = 118 + Math.round(up * 34), b = 108 + Math.round(up * 26);
+    if (c === picked) { ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = Math.max(1, P); ctx.beginPath(); ctx.ellipse(x, y, R + 2 * P, (R + 2 * P) * 0.7, 0, 0, 6.283); ctx.stroke(); }
+    if (R < 3) {                                                          // de lejos: una manchita del tamaño de la nube
+      const q = Math.max(1, Math.round(R * 1.6));
+      ctx.fillStyle = `rgba(240,${g},${b},${a.toFixed(2)})`; ctx.fillRect(Math.round(x - q / 2), Math.round(y - q / 2), q, q);
+      continue;
+    }
+    ctx.fillStyle = `rgba(240,${g},${b},${(a * 0.3).toFixed(2)})`;       // el halo: el agua teñida de rosado
+    ctx.beginPath(); ctx.ellipse(x, y, R, R * 0.7, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = `rgba(248,${g + 12},${b + 10},${a.toFixed(2)})`;
+    const n = Math.min(60, Math.round(6 + Math.sqrt(kg) * (t >= 24 ? 2.2 : 1.1))), w = !c.young && t >= 30 ? 2 * P : P, ph = c.ph ?? 0;
+    for (let i = 0; i < n; i++) {                                         // los krill: cada uno en su lugarcito, nadando
+      const u = frac(Math.sin(i * 12.9898 + ph * 78.233) * 43758.5453), v = frac(Math.sin(i * 39.346 + ph * 11.135) * 24634.634);
+      const ang = v * 6.283 + Math.sin(tt + i) * 0.3, rr = Math.sqrt(u) * R;
+      ctx.fillRect(Math.round(x + Math.cos(ang) * rr), Math.round(y + Math.sin(ang) * rr * 0.7), w, P);
+    }
   }
 }
+const frac = v => v - Math.floor(v);
 export function krillNearPick(grid, wx, wy, r) {
   let best = null, bd = r;
   for (const c of grid.critters ?? []) if (c.k === 'krill' && !c.gone) { const d = Math.hypot(c.x - wx, c.y - wy); if (d < bd) { bd = d; best = c; } }
@@ -211,7 +247,7 @@ export function drawPlankton(ctx, grid, cam, timeMs, dark) {
   ctx.globalAlpha = 1 - (dark ?? 0) * 0.4;
   ctx.drawImage(layer, cam.x, cam.y, grid.w * t, grid.h * t);
   ctx.restore();
-  if (t >= 24) motes(ctx, grid, cam, t, timeMs, dark);
+  if (t >= 18) motes(ctx, grid, cam, t, timeMs, dark);
 }
 function build(grid, s) {
   if (!layer) layer = document.createElement('canvas');
@@ -224,9 +260,9 @@ function build(grid, s) {
     const v = bil(grid, fx, fy), edge = Math.min(1, Math.max(0, (s.far[i] - 1.5) / 3));
     const n = 0.75 + hash(tx >> 1, ty >> 1, 31) * 0.5;                   // manchitas
     const border = Math.min(1, Math.min(tx, ty, grid.w - 1 - tx, grid.h - 1 - ty) / 10);   // se pierde hacia el borde del mapa (sin costura)
-    const a = Math.max(0, v - 0.12) * edge * n * border;
+    const a = Math.max(0, v - 0.08) * edge * n * border;
     if (a <= 0) continue;
-    const o = i * 4; d[o] = 70; d[o + 1] = 168; d[o + 2] = 120; d[o + 3] = Math.min(150, Math.round(a * 190));
+    const o = i * 4; d[o] = 58; d[o + 1] = 178; d[o + 2] = 108; d[o + 3] = Math.min(185, Math.round(a * 245));
   }
   x.putImageData(img, 0, 0);
 }
@@ -249,7 +285,7 @@ function motes(ctx, grid, cam, t, timeMs, dark) {
       const h = hash(i, k, 77), ph = timeMs / (2600 + h * 2000) + h * 10;
       const px = cam.x + (tx + hash(i, k, 78)) * t + Math.sin(ph) * P * 2, py = cam.y + (ty + hash(i, k, 79)) * t + Math.cos(ph * 0.7) * P * 2;
       const glow = (dark ?? 0) > 0.4 && Math.sin(ph * 3 + h * 20) > 0.92;
-      ctx.fillStyle = glow ? 'rgba(150,230,255,0.85)' : 'rgba(150,220,170,0.35)';
+      ctx.fillStyle = glow ? 'rgba(150,230,255,0.85)' : 'rgba(150,226,166,0.5)';
       ctx.fillRect(Math.round(px), Math.round(py), P, P);
     }
   }
