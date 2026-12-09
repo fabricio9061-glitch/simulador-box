@@ -56,7 +56,7 @@ export const WOLF = {
   head: wolfHead,
 };
 export const WOLF_MODE = { sleep: 'sleep', lie: 'lie', hes: 'alert', flee: 'flee', alert: 'alert', stare: 'alert', chase: 'run', stalk: 'stalk', tear: 'eat', bite: 'bite',
-  walk: 'walk', run: 'run', drink: 'drink', graze: 'sniff', root: 'sniff', sniff: 'sniff', idle: 'stand', eat: 'eat', butt: 'bite', peck: 'stand' };
+  walk: 'walk', run: 'run', drink: 'drink', graze: 'sniff', root: 'sniff', sniff: 'sniff', track: 'sniff', air: 'alert', idle: 'stand', eat: 'eat', butt: 'bite', peck: 'stand' };
 
 // medidas de una cría (más chica, con la cabeza grande para su cuerpo)
 const SCALED = new Map();
@@ -126,6 +126,7 @@ const JAG = {
   pose: {
     stand: { h: 1, f: 1, head: [2, -1], snout: 0.15 },
     walk: { h: 0.97, f: 0.95, head: [3, 0], snout: 0.2 },                  // camina con la cabeza más baja que la cruz
+    track: { h: 0.94, f: 0.88, head: [4, 5], snout: 0.85 },                // siguiendo un rastro: la nariz cerca del suelo
     run: { h: 0.8, f: 0.78, head: [4, 1], snout: 0.1, tail: J_TAIL.run, fast: true },
     stalk: { h: 0.6, f: 0.68, head: [4, 1.5], snout: 0.05, sag: 0.8, tail: J_TAIL.stalk },   // agachado, la cruz arriba, la cabeza en línea
     alert: { h: 1, f: 1.05, head: [1, -3], snout: 0, tail: J_TAIL.rest },
@@ -152,6 +153,8 @@ export function jaguarBody(c, s, t, o) {
   else if (moving) mode = s.v > 2.2 ? 'run' : 'walk';
   if (s.mood === 'freeze' || s.mood === 'hes' || (s.att && mode === 'stand')) mode = mode === 'stand' || mode === 'walk' ? 'alert' : mode;
   if (s.mood === 'sniff' && mode === 'stand') mode = 'eat';
+  if (s.mood === 'air' && (mode === 'stand' || mode === 'walk')) mode = 'alert';   // oliendo el viento: la cabeza en alto
+  if (c.trk && mode === 'walk' && P.pose.track) mode = 'track';
   const face = c.face ?? 1;
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
   let gape = 0, tear = 0;

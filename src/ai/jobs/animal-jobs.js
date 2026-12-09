@@ -14,7 +14,8 @@ import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lav
 import { noteDanger } from '../../world/danger.js';
 import { floatText, burst } from '../../core/fx.js';
 import { nearestCave } from '../../world/caves.js';
-import { waterFor, RIPE, RIPE_R, rootNear } from '../utility.js';
+import { waterFor, RIPE, RIPE_R, rootNear, nearRange } from '../utility.js';
+import { scentTrail, nextScent, NOSE } from '../smell.js';
 import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { FARM, nibbleCrop } from '../../world/farm.js';
@@ -421,7 +422,7 @@ export const JOBS = {
     label: 'Cazando',
     start(ctx, e, job) {
       const sp = SPECIES[ctx.w.get(e, 'Species').id];
-      const smell = sp.sight * (ctx.w.get(e, 'Needs').hunger < 0.5 ? 2.5 : 1.5);
+      const smell = nearRange(sp, ctx.w.get(e, 'Needs'));
       const c = carcassNear(ctx.w, e, smell);
       job.target = c ? c.e : preyNear(ctx.w, e, smell, ctx.tick)?.e;
       job.repathAt = 0; job.giveUpAt = ctx.tick + Math.round(250 + 200 * mindOf(ctx.w, e).bold); job.nextBite = 0; job.egg = null;   // el valiente insiste más
@@ -778,7 +779,7 @@ export const JOBS = {
       const t = threatNear(w, e), al = alarmFresh(b, tick);
       let fx, fy;
       if (t) { const q = w.get(t.e, 'Position'); fx = q.x; fy = q.y; job.label = `Vigilando a ${aName(w.get(t.e, 'Species').id)} (a ${Math.round(t.d)} casillas)`; }
-      else if (al) { fx = al.x; fy = al.y; job.label = `Alerta: oyó el aviso de ${aName(al.by)}`; }
+      else if (al) { fx = al.x; fy = al.y; job.label = al.smell ? `Alerta: huele ${al.k === 'fuego' ? 'humo' : aName(al.k)} en el viento` : `Alerta: oyó el aviso de ${aName(al.by)}`; }
       else if (b.plan?.steps[b.plan.i] === 'Alert' && job.t < 45) { job.t++; m.path.length = 0; job.label = 'Mira bien alrededor después del susto'; if (job.t % 15 === 0) p.face = -(p.face ?? 1); return 'RUNNING'; }   // su plan: quedarse atento un momento
       else return 'DONE';
       m.path.length = 0;
@@ -833,6 +834,43 @@ export const JOBS = {
     },
   },
 
+  // Le llegó el olor de una presa (o de carroña) que no ve: va hasta donde huele y, ahí, busca con la nariz al suelo la
+  // gotita de olor más fresca del mismo animal, y así de a una (de lo viejo a lo nuevo), zigzagueando, hasta tenerla a la
+  // vista (entonces caza). Si pierde el rastro, da unas vueltas olfateando y, si no lo encuentra, lo deja.
+  Track: {
+    label: 'Siguiendo un rastro',
+    start(ctx, e, job) {
+      const { w, tick } = ctx, b = w.get(e, 'Brain'), tr = scentTrail(b, tick);
+      if (!tr) { job.ok = false; return; }
+      job.tr = { ...tr }; job.lost = 0; job.side = e % 2 ? 1 : -1; job.until = tick + 550; job.hops = 0;
+      job.label = tr.carr ? 'Siguiendo el olor a carroña' : tr.k === 'huevos' ? 'Siguiendo el olor de un nido' : `Siguiendo el rastro de ${aName(tr.k)}`;
+      job.ok = trackTo(ctx, e, job, tr.x, tr.y);
+    },
+    step(ctx, e, job) {
+      const { w, tick, grid } = ctx;
+      if (!job.ok || tick > job.until) return 'FAIL';
+      const sp = SPECIES[w.get(e, 'Species').id], n = w.get(e, 'Needs');
+      if ((tick + e) % 8 === 0) {                                   // ¿ya la ve? entonces se pone a cazar
+        const r = nearRange(sp, n);
+        if (carcassNear(w, e, r) || preyNear(w, e, r, tick) || (sp.eatsEggs && eggNear(w, e, r))) { w.get(e, 'Brain').nextThink = tick; return 'DONE'; }
+      }
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const p = w.get(e, 'Position'), nx = nextScent(grid, p.x, p.y, job.tr, NOSE[w.get(e, 'Species').id] ?? 6, tick, grid.wind ?? { x: 0, y: 0, s: 0 });
+      if (nx && (nx.at > job.tr.at || Math.hypot(nx.x - p.x, nx.y - p.y) > 1.5)) {   // la gotita siguiente, más fresca
+        job.tr.x = nx.x; job.tr.y = nx.y; job.tr.at = Math.max(job.tr.at, nx.at); job.lost = 0; job.hops++;
+        const b = w.get(e, 'Brain'); if (b.scent) { b.scent.x = nx.x; b.scent.y = nx.y; b.scent.at = job.tr.at; b.scent.seen = tick; }
+        job.ok = trackTo(ctx, e, job, nx.x, nx.y);
+        return 'RUNNING';
+      }
+      if (++job.lost > 3) return 'FAIL';                            // se le perdió: da unas vueltas olfateando
+      job.side = -job.side;
+      const a = Math.atan2(job.tr.y - p.y, job.tr.x - p.x) + job.side * (0.9 + ctx.rng() * 0.8), r = 2 + job.lost;
+      job.ok = trackTo(ctx, e, job, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r);
+      job.label = 'Perdió el rastro: olfatea alrededor';
+      return 'RUNNING';
+    },
+  },
+
   // Las crías siguen a su madre.
   Follow: {
     label: 'Siguiendo a su madre',
@@ -851,6 +889,16 @@ export const JOBS = {
   },
 };
 
+// Hacia una gotita de olor, un poco corrido a un lado y al otro cada vez (el zigzag del que rastrea).
+function trackTo(ctx, e, job, x, y) {
+  const p = ctx.w.get(e, 'Position'), a = Math.atan2(y - p.y, x - p.x), z = job.side * (0.6 + ctx.rng() * 0.8);
+  job.side = -job.side;
+  for (const k of [z, 0]) {
+    const tx = Math.floor(x - Math.sin(a) * k), ty = Math.floor(y + Math.cos(a) * k);
+    if (ctx.grid.passable(tx, ty, false) && goTo(ctx, e, tx, ty, { maxNodes: 900 })) return true;
+  }
+  return false;
+}
 // Cuevas (osos): ir a la cueva más cercana (la suya si ya tiene) y, al llegar, entrar: deja de verse hasta despertar.
 function goToDen(ctx, e, job, x, y) {
   const { w, grid } = ctx, b = w.get(e, 'Brain');

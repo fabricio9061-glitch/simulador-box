@@ -271,7 +271,7 @@ export function beastBody(e, o) {
     if (act === 'peck' || (mode === 'stand' && now(s, 'peck', t, 2, 7, 0.25) >= 0)) mode = now(s, 'pk', t, 0.3, 1.1, 0.22) >= 0 || act !== 'peck' ? 'peck' : 'stand';
     Bd.flap = mode === 'flee' && s.v > 0.3 ? Math.sin(t * 40) : 0;
   }
-  const look = lookOf(s, t, mode, o.mind?.nervous);
+  const look = act === 'air' ? [0.5, -1.4 + (Math.sin(t * 22 + s.q * 5) > 0.35 ? -0.7 : 0), -0.4] : lookOf(s, t, mode, o.mind?.nervous);   // olfatea el aire: hocico arriba, a golpecitos
   if (sp === 'chicken' && s.v > 0.2 && mode !== 'peck') look[0] = (look[0] ?? 0) - ((Bd.ph * 2) % 1) * 3 + 1.5;   // la cabeza quieta en el aire, y después adelante de golpe
   if ((mode === 'stand' || mode === 'walk' || mode === 'graze') && t >= (s.swishAt ?? 0)) { Bd.swish = (Math.random() - 0.5) * (sp === 'cow' ? 2 : 1.2); s.swishAt = t + 2 + Math.random() * 6; }
   if (sp === 'pig' && Math.sin(t * 13 + s.q * 9) > 0.3) Bd.swish = 0.4;  // el cerdo no para de mover la colita
@@ -302,7 +302,7 @@ function snakeBody(e, o) {
   s.pick = !!o.pick; s.fps = o.fps ?? 30;
   const act = activity('snake', o.brain, o.mover), asleep = act === 'sleep' || act === 'lie';
   s.trk = (s.trk ?? 0) + Math.min(s.step / k, s.dt * 60);
-  const raise = act === 'stalk' || act === 'bite' || act === 'alert' || act === 'stare' || act === 'hes' ? 1 : 0;
+  const raise = act === 'stalk' || act === 'bite' || act === 'alert' || act === 'stare' || act === 'hes' || act === 'air' ? 1 : 0;   // (oliendo: la lengua más seguido)
   s.rs = (s.rs ?? 0) + (raise - (s.rs ?? 0)) * Math.min(1, s.dt * 6);
   if (act === 'bite' && t >= (s.lungeAt ?? 0)) { s.lungeU = t + 0.15; s.lungeAt = t + 0.4 + Math.random() * 0.8; }
   const lunge = t < (s.lungeU ?? 0) ? 1 : 0;

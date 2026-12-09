@@ -1314,10 +1314,19 @@ function anteaterStep(grid, rng, o, tick, env) {
     return null;
   }
   // caminando: con hambre, al hormiguero más cercano (no el último que visitó); si no, pasea despacio
+  // (solo los que conoce: los que ve, los que huele —el hormiguero huele a hormiga desde lejos, más con el viento a favor—
+  // y los que recuerda de haber comido ahí)
   if (!o.hill && (o.vf ?? 0.5) < 0.75) {
     let best = null, bd = 80;
-    for (const a of liveHills(grid)) { const d = Math.hypot(a.x - o.x, a.y - o.y) + (a === o.last ? 30 : 0) + (o.skip?.has(a) ? 200 : 0); if (d < bd) { bd = d; best = a; } }
+    const sc = o.scent?.k === 'ant' && tick - o.scent.seen < 200 ? o.scent : null, mem = o.mem?.food ?? [];
+    for (const a of liveHills(grid)) {
+      const raw = Math.hypot(a.x - o.x, a.y - o.y);
+      const known = raw < 9 || (sc && Math.hypot(sc.x - a.x, sc.y - a.y) < 3) || mem.some(m => Math.abs(m.x - a.x) <= 2 && Math.abs(m.y - a.y) <= 2);
+      if (!known) continue;
+      const d = raw + (a === o.last ? 30 : 0) + (o.skip?.has(a) ? 200 : 0); if (d < bd) { bd = d; best = a; }
+    }
     if (best) { o.hill = best; o.tx = best.x + 0.5 + (best.x + 0.5 > o.x ? -0.7 : 0.7); o.ty = best.y + 0.7; }
+    else if (sc && Math.hypot(o.tx - sc.x, o.ty - sc.y) > 2) { o.tx = sc.x; o.ty = sc.y; o.t = 120; }   // el olor viene de allá
   }
   const v = o.hill ? 0.022 : 0.012;
   const dd = Math.hypot(o.tx - o.x, o.ty - o.y) || 1, nx = o.x + (o.tx - o.x) / dd * 0.5, ny = o.y + (o.ty - o.y) / dd * 0.5;   // mira medio paso adelante
@@ -1328,8 +1337,9 @@ function anteaterStep(grid, rng, o, tick, env) {
   if (move(o, o.tx, o.ty, v)) {
     if (o.hill) { o.s = 'dig'; o.t = 250 + Math.floor(rng() * 200); o.face = o.hill.x + 0.5 >= o.x ? 1 : -1; return null; }
     if (--o.t <= 0) {
+      const far = (o.vf ?? 0.5) < 0.6 ? 26 : 10;                         // con hambre recorre más, buscando el olor
       for (let k = 0; k < 8; k++) {
-        const x = Math.floor(o.x + (rng() - 0.5) * 10), y = Math.floor(o.y + (rng() - 0.5) * 10);
+        const x = Math.floor(o.x + (rng() - 0.5) * far), y = Math.floor(o.y + (rng() - 0.5) * far);
         if (grid.inside(x, y) && grid.terrainPassable(x, y)) { o.tx = x + 0.5; o.ty = y + 0.6; break; }
       }
       o.t = 40 + Math.floor(rng() * 80);
