@@ -642,6 +642,7 @@ function personPanel(el, e) {
     ${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, '#5db3e0')}${stat('Sed', n.thirst ?? 1, '#4aa0e0')}
     ${stat('Higiene', n.clean ?? 1, '#8ad0c8')}${stat('Diversión', n.fun ?? 1, '#f29ac0')}${winter ? stat('Calor', n.warm ?? 1, (n.warm ?? 1) < 0.35 ? '#7ab0ff' : '#f2a65a') : ''}
     ${needsText(n, winter, !male) ? `<p class="why">${needsText(n, winter, !male)}</p>` : ''}
+    ${world.has(e, 'Coat') || world.has(e, 'Spear') ? `<p class="why">${[world.has(e, 'Coat') ? 'Lleva un abrigo hecho con cuero, plumas o lana de los animales' : '', world.has(e, 'Spear') ? `Tiene una lanza de caza (${world.get(e, 'Spear').uses} usos)` : ''].filter(Boolean).join('. ')}.</p>` : ''}
     ${mood ? `<h3 class="sec">Ánimo</h3>${stat('Estrés', mood.stress, mood.stress > 0.75 ? '#c04ad8' : '#9a7ad0')}${stressText(mood) ? `<p class="why">${stressText(mood)}</p>` : ''}` : ''}
     <h3 class="sec">Cómo es</h3><div class="tags"><span class="tag">${temperLabel(world, e)}</span></div>
     <p class="why">${personMind(e)}</p>
@@ -692,7 +693,7 @@ function showPanel() {
       const inv = world.get(selected, 'Inventory');
       const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers;
       setPanel(el, withBars({ img, title: st.name, act: `${countOf(inv, 'berries')} bayas · ${countOf(inv, 'wheat')} trigo · ${countOf(inv, 'milk')} leche · ${countOf(inv, 'meat')} carne`,
-        body: `<p>${countOf(inv, 'seeds')} semillas · ${countOf(inv, 'wood')} madera · ${countOf(inv, 'stone')} piedra · ${countOf(inv, 'hide')} cuero · ${countOf(inv, 'bones')} huesos</p><p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>` }, [['Comida', foodIn(inv) / Math.max(8, (people || 1) * 8), '#f2c94c'], ['Madera', countOf(inv, 'wood') / 40, '#b07a45'], ['Piedra', countOf(inv, 'stone') / 30, '#9aa0a8']]));
+        body: `<p>${countOf(inv, 'seeds')} semillas · ${countOf(inv, 'wood')} madera · ${countOf(inv, 'stone')} piedra</p><p>De los animales: ${['meat', 'fat', 'hide', 'bones', 'feather', 'wool', 'egg', 'milk', 'coat', 'spear'].map(k => `${countOf(inv, k)} ${ITEM_NAMES[k]}`).join(' · ')}</p>${village?.huntStats?.kills ? `<p>Caza: ${village.huntStats.kills} ${village.huntStats.kills === 1 ? 'presa' : 'presas'}, ${village.huntStats.meat} de carne traída${Object.entries(village.huntStats.parts).map(([k, n]) => `, ${n} ${k}`).join('')}. La carne se come primero (se echa a perder); el cuero, las plumas y la lana se cosen en abrigos con agujas de hueso, los huesos también hacen puntas de lanza y la grasa se guarda como comida.</p>` : ''}<p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>` }, [['Comida', foodIn(inv) / Math.max(8, (people || 1) * 8), '#f2c94c'], ['Madera', countOf(inv, 'wood') / 40, '#b07a45'], ['Piedra', countOf(inv, 'stone') / 30, '#9aa0a8']]));
       void v;
     }
     else if (st.kind === 'apiary') { const cols = (grid.hives ?? []).filter(h => h.kept && !h.dead && h.apiary === selected); setPanel(el, withBars(apiaryCard(selected, st, img), [['Colmenas', cols.length / 3, '#e0b452'], ['Miel', cols.reduce((a, h) => a + h.honey, 0) / (KEPT_MAX * 3), '#e8a33a'], ['Abejas', cols.reduce((a, h) => a + h.bees, 0) / (BEES_MAX * 3), '#f2c94c']])); }
@@ -1429,7 +1430,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 163;
+export const VERSION = 164;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

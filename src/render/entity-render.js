@@ -300,6 +300,18 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.fillStyle = '#c9a06a'; ctx.fillRect(sx, sy, 3.5 * u, 3.5 * u);
       ctx.fillStyle = '#8a6239'; ctx.fillRect(sx, sy + 1.5 * u, 3.5 * u, 0.6 * u); ctx.fillRect(sx + 1.4 * u, sy, 0.6 * u, 3.5 * u);
     }
+    if (brain?.job?.type === 'HuntGame' && brain.job.phase === 'home' && !carcass && pose !== 'lie') {   // el cazador vuelve con la presa carneada al hombro
+      const inv = w.get(e, 'Inventory'), n = inv ? Object.values(inv.items).reduce((a, b) => a + b, 0) : 0, k = Math.min(1.3, 0.75 + n / 20);
+      const dir = p0.dir ?? 'down', side = dir === 'side', f = p.face < 0 ? 1 : -1;
+      // de costado, el atado va sobre el hombro y cuelga a la espalda; de frente apenas asoma arriba del hombro
+      const W = 4.5 * u * k, H = 2.6 * u * k, sx = side ? cx + f * dw * 0.16 - W / 2 : cx - W / 2 + 1.5 * u, sy = by - dh * (hd ? 0.66 : 0.75) + bob * scale + (dir === 'down' ? -0.8 * u : 0);
+      const blob = (x, y, w0, h0) => { ctx.fillRect(x + 0.6 * u, y, w0 - 1.2 * u, h0); ctx.fillRect(x, y + 0.6 * u, w0, h0 - 1.2 * u); };   // esquinas redondeadas
+      ctx.fillStyle = INK; blob(sx - 0.5 * u, sy - 0.5 * u, W + u, (dir === 'down' ? H * 0.5 : H) + u);
+      ctx.fillStyle = '#9a6a3c'; blob(sx, sy, W, dir === 'down' ? H * 0.5 : H);                       // cuero enrollado
+      if (dir !== 'down') { ctx.fillStyle = '#b5473a'; ctx.fillRect(sx + W - 1.4 * u, sy + 0.6 * u, 1.2 * u, H - 1.2 * u); ctx.fillStyle = '#7a4e2a'; ctx.fillRect(sx + W * 0.4, sy, 0.6 * u, H); }   // la carne asoma por la punta; la atadura
+      if ((inv?.items.bones ?? 0) > 0 && dir !== 'down') { ctx.fillStyle = '#ece3cf'; ctx.fillRect(sx - 1 * u, sy + 0.5 * u, 1.4 * u, 0.7 * u); }   // asoma un hueso
+      if ((inv?.items.feather ?? 0) > 0) { ctx.fillStyle = '#f4f1ea'; ctx.fillRect(sx + W * 0.3, sy - 1.2 * u, 0.7 * u, 1.4 * u); ctx.fillRect(sx + W * 0.55, sy - 0.9 * u, 0.7 * u, 1.1 * u); }   // plumas
+    }
     if (w.has(e, 'Leader') && !carcass) {                                    // corona del líder
       const kx = cx - 2 * u, ky = headTop - (pose === 'lie' ? -dh * 0.4 : 2.6 * u) + bob * scale;
       ctx.fillStyle = INK; ctx.fillRect(kx - u * 0.5, ky - u * 0.5, u * 5, u * 2.5);

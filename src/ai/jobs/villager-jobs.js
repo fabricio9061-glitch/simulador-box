@@ -15,7 +15,7 @@ import { floatText, burst } from '../../core/fx.js';
 import { childInFire } from '../utility.js';
 import { dangerAt } from '../../world/danger.js';
 import { practice, pace, skill } from '../../world/skills.js';
-import { pickPrey, hasSpear, hitChance, spearDamage, SPEAR_USES, THROW, SMALL_GAME, FIGHTS_BACK } from '../../world/hunting.js';
+import { leftOn, pickPrey, hasSpear, hitChance, spearDamage, SPEAR_USES, THROW, SMALL_GAME, FIGHTS_BACK, partsOf, PART_ORDER } from '../../world/hunting.js';
 import { opinion, bond, FOE } from '../../world/social.js';
 import { dropPoint } from '../../world/stockpile.js';
 import { memorialOf } from '../../world/memorial.js';
@@ -29,14 +29,16 @@ import { mineOre } from '../../world/ores.js';
 import { hiveForHarvest, honeyToTake, stirHive } from '../../world/insects.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
 const ITEM_COLOR = { mead: '#f2b632', beer: '#e8c070', honey: '#f2b632', wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c' };
-const ONE = { axe: 'hacha', pick: 'pico', egg: 'huevo', spear: 'lanza' };
+const ONE = { axe: 'hacha', pick: 'pico', egg: 'huevo', spear: 'lanza', bones: 'hueso', feather: 'pluma', coat: 'abrigo' };
+const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
+const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, regrowTicks, finishPlan, bigKind, BUILD } from '../../world/build.js';
 
-export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2 };
-const EAT_ORDER = ['fish', 'meat', 'milk', 'egg', 'bread', 'berries', 'honey', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
+export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28 };   // grasa: llena mucho y no se echa a perder
+const EAT_ORDER = ['fish', 'meat', 'milk', 'egg', 'bread', 'berries', 'honey', 'fat', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
 const WORK_TICKS = { till: 40, sow: 20, harvest: 30 };
 const WORK_LABEL = { till: 'Arando', sow: 'Sembrando', harvest: 'Cosechando' };
 
@@ -248,7 +250,7 @@ export const VILLAGER_JOBS = {
       const { w, grid, tick } = ctx, v = ctx.village, home = w.get(e, 'Home'), st = home?.storage;
       const from = posF(w, e), center = v?.center ?? from;
       job.t = 0; job.ok = true;
-      const kills = v ? (v.kills ??= []).filter(k => w.get(k, 'Carcass')?.meat > 6 && !reserved(grid).has(k)) : [];
+      const kills = v ? (v.kills ??= []).filter(k => leftOn(w, k) && !reserved(grid).has(k)) : [];
       if (v) v.kills = kills;
       const left = kills.sort((a, b) => dist(w, a, from) - dist(w, b, from))[0];
       if (left != null && dist(w, left, from) < 45) {                 // quedó carne de una presa: a buscarla
@@ -343,26 +345,44 @@ export const VILLAGER_JOBS = {
         job.act = 'knife'; job.actUntil = tick + 2; job.tile = Math.floor(py) * grid.w + Math.floor(px);
         if (--job.left > 0) return 'RUNNING';
         job.act = null;
-        const inv = w.get(e, 'Inventory'), sp = SPECIES[w.get(P, 'Species').id];
-        const room = Math.max(0, (inv.cap ?? 8) - total(inv)), units = Math.min(room, Math.floor(c.meat * 0.85 / 3));   // lo de adentro queda para los carroñeros
-        if (units > 0) { put(inv, 'meat', units); c.meat -= units * 3; plus(px, py - 1, units, 'meat'); }
-        if (!c.skinned && sp.meat >= 30 && total(inv) < (inv.cap ?? 8)) { put(inv, 'hide', 1); c.skinned = true; }
+        const inv = w.get(e, 'Inventory');
+        if (!job.loaded) { job.cap0 = inv.cap; inv.cap = (inv.cap ?? 8) * 2; job.loaded = true; }   // la presa se carga al hombro: lleva el doble
+        c.parts ??= partsOf(w, P);                                   // cuero, huesos, grasa, plumas, lana: lo que no entra queda para el próximo viaje
+        const room = Math.max(0, (inv.cap ?? 8) - total(inv)), partsN = Object.values(c.parts).reduce((x, y) => x + y, 0);
+        const units = Math.min(Math.max(0, room - Math.min(partsN, Math.floor(room / 2))), Math.floor(c.meat * 0.85 / 3));   // lo de adentro queda para los carroñeros
+        if (units > 0) { put(inv, 'meat', units); c.meat -= units * 3; }
+        const got = units > 0 ? [nItem(units, 'meat')] : [];
+        for (const k of PART_ORDER) {
+          const n = put(inv, k, c.parts[k] ?? 0);
+          if (n > 0) { c.parts[k] -= n; got.push(nItem(n, k)); }
+        }
+        if (got.length) floatText(px, py - 1, got.join(' · '), '#f2c94c');
+        job.got = got; job.what = THE(w, P);
         c.rotAt = Math.min(c.rotAt, tick + 2 * TICKS_PER_DAY);
         reserved(grid).delete(P);
-        if (c.meat <= 6 && ctx.village?.kills) ctx.village.kills = ctx.village.kills.filter(k => k !== P);
+        if (c.meat <= 6 && !Object.values(c.parts).some(n => n > 0) && ctx.village?.kills) ctx.village.kills = ctx.village.kills.filter(k => k !== P);
         practice(ctx, e, 'hunt', job.fetch ? 0.01 : 0.03);
         const st = w.get(e, 'Home')?.storage;
         if (st == null || !w.has(st, 'Inventory')) return 'DONE';
         const to = dropPoint(w, ctx.village, st, p.x, p.y), [sx, sy] = posOf(w, to);
-        job.phase = 'home'; job.to = to; job.label = 'Llevando la carne al almacén';
+        job.phase = 'home'; job.to = to; job.label = `Llevando al almacén lo de ${job.what}`;
         job.ok = goTo(ctx, e, sx, sy, { adjacent: true, maxNodes: 5000 });
         return job.ok ? 'RUNNING' : 'DONE';
       }
       if (job.phase === 'home') {
         if (!arrived(ctx, e)) return 'RUNNING';
         const inv = w.get(e, 'Inventory'), dest = w.has(job.to, 'Inventory') ? job.to : w.get(e, 'Home')?.storage;
-        if (dest != null && w.has(dest, 'Inventory')) for (const item of Object.keys(inv.items)) put(w.get(dest, 'Inventory'), item, take(inv, item, countOf(inv, item)));
-        if (ctx.village) ctx.village.meatAt = tick;
+        const brought = [];
+        if (dest != null && w.has(dest, 'Inventory')) for (const item of Object.keys(inv.items)) { const n = take(inv, item, countOf(inv, item)); if (n > 0) { put(w.get(dest, 'Inventory'), item, n); if (item === 'meat' || PART_ORDER.includes(item)) brought.push(nItem(n, item)); } }
+        if (dest != null && brought.length) { const [dx, dy] = posF(w, dest); floatText(dx, dy - 1.2, `+ ${brought.join(' · ')}`, '#f2c94c'); }
+        const v = ctx.village;
+        if (v && brought.length) {
+          v.meatAt = tick;
+          const hs = (v.huntStats ??= { kills: 0, meat: 0, parts: {} });
+          for (const b of brought) { const [n, ...rest] = b.split(' '); const k = rest.join(' '); if (k === 'carne') hs.meat += +n; else { const kk = PLURAL[k] ?? k; hs.parts[kk] = (hs.parts[kk] ?? 0) + +n; } }
+          if (!job.fetch) hs.kills++;
+          (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${nameOf(w, e)} trajo al almacén ${job.fetch ? 'el resto de ' : ''}${job.what}: ${brought.join(', ')}` });
+        }
         return 'DONE';
       }
       return 'FAIL';
@@ -370,6 +390,7 @@ export const VILLAGER_JOBS = {
     end(ctx, e, job) {
       const m = ctx.w.get(e, 'Mover'); m.run = false; m.sneak = false;
       job.act = null;
+      if (job.loaded) { const inv = ctx.w.get(e, 'Inventory'); inv.cap = job.cap0 ?? 8; }   // (si no llegó a descargar, lo lleva otro viaje con Haul)
       if (job.prey != null) reserved(ctx.grid).delete(job.prey);
     },
   },
@@ -483,7 +504,8 @@ export const VILLAGER_JOBS = {
     done(ctx, e, job) {
       const { w } = ctx, inv = w.get(e, 'Inventory'), size = w.get(job.cow, 'Genes')?.size ?? 1;
       const big = SPECIES[w.get(job.cow, 'Species').id].meat / 60;          // una gallina da mucho menos que una vaca
-      put(inv, 'meat', Math.max(1, Math.round(4 * size * big))); if (big > 0.5) put(inv, 'hide', 1); put(inv, 'bones', big > 0.5 ? 2 : 1);
+      put(inv, 'meat', Math.max(1, Math.round(4 * size * big)));
+      for (const [k, n] of Object.entries(partsOf(w, job.cow))) put(inv, k, n);   // cuero, huesos, grasa, plumas, lana (world/hunting.js)
       const h = w.get(job.cow, 'Health'); h.hp = 0; h.cause = 'carneada';
     },
   }),
