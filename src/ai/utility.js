@@ -387,6 +387,7 @@ export function think(ctx, e) {
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1, second = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { second = top; top = s; best = job; } else if (s > second) second = s;
+  brain.why = Object.entries(scores).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, s]) => [k, Math.round(s * 100) / 100]);   // para la ficha: lo que más quiere ahora
   // Un animal que está por cambiar de idea y las dos ganas pesan casi lo mismo: duda. Se frena y mira para los dos lados
   // un momento (el nervioso más; el valiente casi nada) antes de cambiar. Se ve en el cuerpo (render/rig.js, 'hes').
   if (current && best !== current && !ctx.w.has(e, 'Person') && !HURRY.has(best) && !HURRY.has(current) && ctx.tick >= (brain.hesAt ?? 0)) {
