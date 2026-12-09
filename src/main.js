@@ -25,8 +25,10 @@ import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, place
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { commonsSystem, canPlaza } from './world/commons.js';
-import { drawFlowers, drawAnthills, drawBurrows, drawHivesFar, drawBugs } from './render/insects.js';
-import { burrowSystem, burrowAt } from './world/burrows.js';
+import { drawFlowers, drawAnthills, drawHivesFar, drawBugs } from './render/insects.js';
+import { burrowAt } from './world/burrows.js';
+import { warrenSystem, warrenText, burrowCard } from './world/warren.js';
+import { drawWarrens } from './render/burrows.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
 import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js';
@@ -368,7 +370,7 @@ function simulate() {
   if (critterNews) note(critterNews);
   berrySystem(grid, tick);
   farmSystem(grid, tick);
-  burrowSystem(grid, tick);
+  warrenSystem(sim, note);                                      // madrigueras: inundación, fuego, despensa que se pudre, abandono
   treeSystem(grid, tick);
   fishSystem(grid, tick);
   buildSystem(grid, tick);
@@ -529,7 +531,7 @@ function draw() {
   drawOres(ctx, grid, cam, now, vw, vh);
   drawFlowers(ctx, grid, cam, vw, vh, snowy);
   drawAnthills(ctx, grid, cam, vw, vh, snowy, thing?.k === 'anthill' ? thing.o : null);
-  drawBurrows(ctx, grid, cam, vw, vh, snowy, thing?.k === 'burrow' ? thing.o : null);
+  drawWarrens(ctx, grid, cam, vw, vh, snowy, thing?.k === 'burrow' ? thing.o : null, clock.tick);
   drawAlgae(ctx, grid, cam, vw, vh, now);                                   // algas en el agua bajita de la orilla
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing?.k === 'bug' ? thing.o : null);   // hormigas, saltamontes y mariposas posadas: a ras del suelo
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing);   // patos en el agua, ranas en la orilla, peces y ondas
@@ -774,6 +776,7 @@ function showPanel() {
     <div class="meters">${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, tired ? '#9a7ad0' : '#5db3e0')}${sp.thirstDays ? stat('Sed', n.thirst ?? 1, '#4aa0e0') : ''}${social(sp) ? stat('Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a') : ''}${stat('Reservas', n.fat ?? 0, '#e8c070')}</div>
     ${stateLine ? `<p class="state">${stateLine}</p>` : ''}
     ${lifeText(world, e, clock.tick) ? `<p class="why">${lifeText(world, e, clock.tick)}</p>` : ''}
+    ${warrenText(world, e, clock.tick) ? `<p class="why">${warrenText(world, e, clock.tick)}</p>` : ''}
     <h3 class="sec">Qué piensa</h3>${thoughtE(world, e, clock.tick) ? `<p class="say">«${thoughtE(world, e, clock.tick)}»</p>` : ''}${planText(brain, clock.tick) ? `<p class="why">Su plan: ${planText(brain, clock.tick)}</p>` : ''}${brain.hes && clock.tick < brain.hes.until ? '<p class="why">Se le nota en el cuerpo: duda entre dos cosas.</p>' : brain.air ? '<p class="why">Se le nota en el cuerpo: levanta el hocico y huele el viento.</p>' : brain.job?.type === 'Track' ? '<p class="why">Se le nota en el cuerpo: va con la nariz al suelo, siguiendo el rastro.</p>' : ''}${brainWants(brain) ? `<p class="why">Sus ganas ahora: ${brainWants(brain)}.</p>` : '<p class="why">Está por decidir qué hacer.</p>'}
     ${dietText(world.get(e, 'Brain'), world.get(e, 'Species').id) ? `<h3 class="sec">Qué come</h3><p class="why">${dietText(world.get(e, 'Brain'), world.get(e, 'Species').id)}</p>` : ''}
     ${lessonsText(brain, clock.tick) ? `<p class="why">Aprendió: ${lessonsText(brain, clock.tick)}.</p>` : ''}
@@ -1282,9 +1285,8 @@ function thingCard(t) {
   }
   if (t.k === 'burrow') {
     if (!grid.burrows?.includes(o)) return null;
-    const k = grid.burrows.indexOf(o), inside = [...world.query('Brain')].filter(e => { const b = world.get(e, 'Brain'); return b.inDen && b.burrow === k; }).length;
-    return { img: pic('burrow'), title: `Madriguera ${o.name}`, act: inside ? `${inside} ${inside === 1 ? 'conejo adentro' : 'conejos adentro'}` : 'vacía ahora: los conejos andan afuera',
-      body: '<p>Un túnel que cavaron los conejos. Duermen adentro y, si los persigue un zorro, un lobo o una serpiente, corren a meterse: adentro nadie los alcanza. Se derrumba si construyen o siembran encima.</p>' };
+    const c = burrowCard(world, grid, o, clock.tick, e => displayName(world, e));
+    return withBars({ img: pic('burrow'), title: c.title, act: c.act, body: c.body }, c.bars);
   }
   if (t.k === 'anthill') return !grid.anthills?.includes(o) ? null : withBars({ img: pic('anthill'), title: o.name, act: anthillText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1'), body: '<p>Las obreras hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican. En verano, si están fuertes, sale una reina alada a fundar otro hormiguero.</p>' }, [['Hormigas', o.ants / ANTS_MAX, '#c0703a'], ['Comida', o.food / 30, '#f2c94c']]);
   if (t.k === 'cave') {
@@ -1512,7 +1514,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 198;
+export const VERSION = 199;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

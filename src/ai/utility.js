@@ -22,6 +22,7 @@ import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
 import { alarmReaction, planScores, planChose, dangerNear } from './inner.js';
 import { social, suckling, shelterReason, rivalNear, playmateNear } from '../world/animal-life.js';
+import { warrenOptions, safeInside } from '../world/warren.js';
 import { scentTrail } from './smell.js';
 
 const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
@@ -95,7 +96,7 @@ function options(ctx, e) {
   const smell = nearRange(sp, n);                               // lo que tiene a la vista; más lejos, solo si lo huele (Track)
   const foodVisible = sp.diet === 'grass' || (!milk && (carcassNear(w, e, smell) || preyNear(w, e, smell, ctx.tick) || (sp.eatsEggs && eggNear(w, e, smell))));
   const napAt = (sp.napAt ?? 0.3) + (0.5 - mindOf(w, e).active) * 0.1;   // el perezoso se echa a dormir antes
-  return {
+  const o = {
     ...common(ctx, e, sp),
     ...animalLife(ctx, e, sp, n, restTime, milk),
     // empieza a comer con hambre; una vez comiendo, sigue hasta llenarse
@@ -120,6 +121,8 @@ function options(ctx, e) {
     // Sed: con sed busca la orilla con agua más cercana (el mar es salado: no sirve). Bebiendo, sigue hasta saciarse.
     Drink: !sp.thirstDays || w.get(e, 'Livestock')?.penned ? 0 : drinkScore(ctx, e, w.get(e, 'Needs').thirst ?? 1),
   };
+  warrenOptions(ctx, e, sp, n, restTime, milk, o);              // madriguera y despensa (conejos, ratones) y quien las asalta (world/warren.js)
+  return o;
 }
 
 // ¿Hay una mata con frutos maduros a pocos pasos? (los que pastan no van lejos a buscarlos). Se mira cada tanto.
@@ -285,13 +288,13 @@ function common(ctx, e, sp) {
   // manada que estaban al lado, los hace huir sin haber visto nada.
   let flee = 0, alert = 0;
   const person = w.has(e, 'Person');
-  if (!((sp.prey && !hurt) || w.get(e, 'Livestock')?.penned)) {     // un lobo herido huye de los soldados
-    const t = threatNear(w, e);
+  if (!((sp.prey && !hurt) || w.get(e, 'Livestock')?.penned || safeInside(ctx.grid, w.get(e, 'Brain'), ctx.tick))) {     // un lobo herido huye de los soldados; bajo tierra, a salvo
+    const t = threatNear(w, e), starving = !person && (w.get(e, 'Needs')?.hunger ?? 1) < 0.25;   // muerto de hambre se arriesga: solo huye si lo tiene encima
     if (person) flee = t ? 2 : 0;
-    else if (t) { if (t.d <= fleeDistance(w, e) || (t.seen && charging(w, t.e, e))) flee = 2; else alert = 1.3; }
+    else if (t) { if (t.d <= fleeDistance(w, e) * (starving ? 0.45 : 1) || (t.seen && charging(w, t.e, e))) flee = 2; else alert = starving ? 0 : 1.3; }
     else {
       const b = w.get(e, 'Brain'), al = alarmFresh(b, ctx.tick), p = w.get(e, 'Position');
-      if (al && Math.hypot(al.x - p.x, al.y - p.y) < 12) {
+      if (al && !starving && Math.hypot(al.x - p.x, al.y - p.y) < 12) {
         const m = mindOf(w, e), r = alarmReaction(w, e, al, b.job?.type);   // cada aviso pide otra cosa: esconderse del águila, salir del agua...
         if (r === 'flee') flee = 1.9;
         else if (r === 'alert') alert = 1.2;
@@ -400,7 +403,7 @@ export function think(ctx, e) {
   }
   planScores(ctx, e, scores);                                     // su plan de varios pasos (ai/inner.js)
   const current = brain.job?.type;
-  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4 };           // no abandonar una persecución a medias
+  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, HoleUp: 0.2, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1, second = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { second = top; top = s; best = job; } else if (s > second) second = s;

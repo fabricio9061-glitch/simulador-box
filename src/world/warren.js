@@ -1,0 +1,776 @@
+// Madrigueras de los roedores (conejos y ratones de campo) y su despensa. Nada aparece hecho: cada uno decide en su
+// cabeza cuándo cavar, cuánto guardar y cuándo comer de lo guardado, según su carácter, la estación y lo que le pasó.
+// · Cavar lleva tiempo: primero se ve un raspón, después un pozo con la tierra afuera y al final la boca del túnel con
+//   su montículo. En invierno, con la tierra helada, cuesta más. Si la despensa se llena, el previsor la agranda.
+// · La despensa es comida de verdad que se saca del mundo: semillas del pasto alto, espigas del trigo de los campos y
+//   bayas de las matas (ratones); pasto que se corta y se lleva (conejos). Se lleva en la boca, de a poco. Las bayas
+//   se pudren en unos días y el pasto se seca y se pierde de a poco; las semillas duran.
+// · Se come de la despensa cuando afuera no se puede: en invierno, de noche (o de día, el ratón), con peligro cerca o
+//   si no queda pasto a la vista.
+// · Las crías nacen adentro, en un nido de pasto, y se quedan escondidas hasta que pueden salir; la madre entra a
+//   amamantarlas.
+// · El zorro escarba la entrada (los de adentro escapan por otra boca; a las crías no les da el tiempo) y la serpiente
+//   se mete por el túnel. El agua inunda la madriguera; el fuego quema el pasto guardado cerca de la boca.
+// · Lo que cada uno aprende: si pasó hambre en invierno con la despensa vacía, al año siguiente guarda más; las crías
+//   salen con la costumbre de la madre. Si se la asaltaron, puede mudarse a otra parte.
+import { SPECIES } from '../data/species.js';
+import { TICKS_PER_DAY } from '../core/time.js';
+import { B } from './biomes.js';
+import { FARM, nibbleCrop } from './farm.js';
+import { findPath } from '../ai/pathfinding.js';
+import { tileOf } from '../ai/senses.js';
+import { mindOf, remember, raiseAlarm, dangerAt, bestMemory } from '../ai/mind.js';
+import { lifeStage } from '../entities/spawn.js';
+import { floatText, burst } from '../core/fx.js';
+import { clamp } from '../core/math.js';
+
+// Cómo cava, guarda y cría cada especie. days: días de trabajo para terminar el túnel. carry: bocados que lleva en la
+// boca por viaje. cap/room: lo que entra en la despensa (y cuánto suma cada cámara nueva). kitDays: días que las crías
+// pasan adentro antes de salir.
+export const KIND = {
+  rabbit: { name: 'Madriguera', who: 'conejos', days: 0.7, carry: 3, foods: ['grass', 'berries'], cap: 36, room: 18, crowd: 7, kitDays: 1.6, r: 9 },
+  mouse: { name: 'Ratonera', who: 'ratones', days: 0.3, carry: 2, foods: ['wheat', 'seeds', 'berries'], cap: 20, room: 10, crowd: 6, kitDays: 0.8, r: 7 },
+};
+// Lo que alimenta cada bocado guardado y cuánto se pierde por día.
+export const FOOD = {
+  seeds: { v: 0.1, one: 'semilla', many: 'semillas', rot: 0 },
+  wheat: { v: 0.13, one: 'espiga de trigo', many: 'espigas de trigo', rot: 0 },
+  grass: { v: 0.075, one: 'bocado de pasto', many: 'bocados de pasto', rot: 0.07 },
+  berries: { v: 0.12, one: 'baya', many: 'bayas', rot: 0.3 },
+};
+const EAT_ORDER = ['berries', 'grass', 'wheat', 'seeds'];        // primero lo que se echa a perder
+const GOOD = new Set([B.meadow, B.savanna, B.hills, B.forest]);
+const NAMES = ['del Trébol', 'del Sauce', 'de la Loma', 'del Claro', 'de las Piedras', 'del Pasto Alto', 'Vieja', 'Escondida', 'del Arroyo', 'de la Zarza', 'Honda', 'del Roble', 'del Cardo', 'de la Mata', 'del Espino', 'de la Cuesta'];
+const need = v => (1 - v) ** 2;
+const TPD = TICKS_PER_DAY;
+
+export const isBurrower = id => !!KIND[id];
+// ¿Está a salvo bajo tierra? (adentro de una madriguera terminada que nadie está asaltando): lo de afuera no lo despierta ni lo hace huir.
+export const safeInside = (grid, b, tick) => { if (!b?.inDen || b.burrow == null) return false; const o = list(grid).find(x => x.id === b.burrow); return !!o && (o.prog ?? 1) >= 0.5 && !((o.raid?.until ?? 0) > tick); };
+// Escondido en la madriguera con hambre: come de la despensa (si hay). Devuelve si comió.
+export function snack(grid, b, n, tick) {
+  const o = burrowById(grid, b.burrow);
+  if (!o || n.hunger > 0.6 || tick % 15) return false;
+  const k = EAT_ORDER.find(k => (o.larder?.[k] ?? 0) >= 1);
+  if (!k) return false;
+  o.larder[k] -= 1; o.eaten = (o.eaten ?? 0) + 1; n.hunger = Math.min(1, n.hunger + FOOD[k].v);
+  return true;
+}
+let G = null;                                                     // la grilla de la partida (para textos y el mapa mental)
+const list = grid => (grid.burrows ??= []);
+export const burrowById = (grid, id) => id == null ? null : list(grid).find(b => b.id === id) ?? null;
+export const larderTotal = b => Object.values(b?.larder ?? {}).reduce((t, n) => t + n, 0);
+export const capOf = b => { const K = KIND[b.sp] ?? KIND.rabbit; return K.cap + (b.rooms ?? 0) * K.room; };
+export const done = b => (b?.prog ?? 1) >= 1;
+const raided = (b, tick) => (b.raid?.until ?? 0) > tick;
+function note(b, tick, txt) { (b.log ??= []).unshift({ t: tick, txt }); if (b.log.length > 5) b.log.length = 5; }
+// Una madriguera vieja (de una partida anterior) se completa con lo nuevo.
+function fix(grid, b) {
+  if (b.id == null) b.id = grid.burrowSeq = (grid.burrowSeq ?? 0) + 1;
+  b.sp ??= 'rabbit'; b.prog ??= 1; b.larder ??= {}; b.rooms ??= 0; b.dmg ??= 0;
+  b.used ??= grid.tickNow ?? 0;
+}
+
+const goTo = (ctx, e, tx, ty, opts) => {
+  const [x, y] = tileOf(ctx.w.get(e, 'Position'));
+  const path = findPath(ctx.grid, x, y, tx, ty, opts);
+  ctx.w.get(e, 'Mover').path = path ?? [];
+  return path != null;
+};
+const arrived = (ctx, e) => ctx.w.get(e, 'Mover').path.length === 0;
+const near = (ctx, e, b, r = 1.5) => { const p = ctx.w.get(e, 'Position'); return Math.hypot(b.x + 0.5 - p.x, b.y + 0.5 - p.y) <= r; };
+
+// ---------------- quiénes viven en cada una (se cuenta una vez por tick) ----------------
+let who = { tick: -1, w: null, m: new Map() };
+export function residents(w, id, tick) {
+  if (who.tick !== tick || who.w !== w) {
+    const m = new Map();
+    for (const e of w.query('Brain', 'Species')) {
+      const b = w.get(e, 'Brain');
+      if (b.warren == null && b.burrow == null) continue;
+      const add = (k, key) => { if (k == null) return; let r = m.get(k); if (!r) m.set(k, r = { home: [], inside: [], kits: [] }); if (!r[key].includes(e)) r[key].push(e); };
+      if (w.has(e, 'Health') && isBurrower(w.get(e, 'Species').id)) { add(b.warren, 'home'); if (b.kit) add(b.warren, 'kits'); }
+      if (b.inDen && b.burrow != null) add(b.burrow, 'inside');
+    }
+    who = { tick, w, m };
+  }
+  return who.m.get(id) ?? { home: [], inside: [], kits: [] };
+}
+
+// ---------------- el carácter previsor ----------------
+// Cuánto piensa en el invierno: los cautelosos y hogareños guardan más; los inquietos y curiosos viven al día. Suma lo
+// que aprendió (pasó hambre un invierno) y la costumbre que le dejó la madre.
+export function foresight(w, e) {
+  const m = mindOf(w, e), b = w.get(e, 'Brain');
+  return clamp(0.15 + 0.3 * m.nervous + 0.25 * (1 - m.curious) + 0.15 * (1 - m.active) + (b.hoardLearn ?? 0), 0.05, 1);
+}
+// Cuánto quiere tener guardado ahora (bocados): casi nada en primavera, algo en verano, la despensa llena en otoño.
+export function larderGoal(w, e, grid, b) {
+  const s = grid.season ?? 0, f = foresight(w, e), base = [0.12, 0.45, 1, 0.2][s];
+  return capOf(b) * Math.min(1, base * (0.45 + f)) + (w.has(e, 'Pregnancy') ? capOf(b) * 0.2 : 0);
+}
+
+// ---------------- dónde cavar ----------------
+function siteScore(grid, w, e, x, y, sp) {
+  if (!grid.inside(x, y) || !grid.passable(x, y)) return -1;
+  const i = y * grid.w + x;
+  if (!GOOD.has(grid.map.bio[i]) || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i] || grid.bush?.[i]) return -1;
+  if ((grid.fire?.[i] ?? 0) > 0 || (grid.burnt?.[i] ?? 0) > 40) return -1;
+  const gap = sp === 'mouse' ? 2.5 : 4;
+  for (const o of list(grid)) if (Math.hypot(o.x - x, o.y - y) < gap) return -1;
+  if ((grid.anthills ?? []).some(a => Math.hypot(a.x - x, a.y - y) < 2)) return -1;
+  let s = 1, cover = 0, water = 0;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {   // cerca de matas o árboles (para esconderse) y lejos del agua (se inunda)
+    const tx = x + dx, ty = y + dy;
+    if (!grid.inside(tx, ty)) continue;
+    const j = ty * grid.w + tx;
+    if (grid.bush?.[j] || grid.tree[j]) cover++;
+    if (!grid.passable(tx, ty, false)) water++;
+  }
+  s += Math.min(3, cover) * 0.35 - water * 0.5;
+  if (grid.map.bio[i] === B.hills) s += 0.3;                            // en la loma no se inunda
+  s += (grid.grass[i] ?? 0) * 0.4;
+  const b = w.get(e, 'Brain');
+  s -= dangerAt(b, x, y) * 2;                                            // no donde lo asustaron
+  return s;
+}
+function pickSite(ctx, e, sp) {
+  const { w, grid, rng } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain');
+  const away = b.moveOut ? burrowById(grid, b.moveOut) : null;           // se muda: lejos de la que asaltaron
+  const [cx, cy] = away ? [p.x, p.y] : b.home ?? [p.x, p.y];
+  let best = null, bs = 0.2;
+  for (let k = 0; k < 40; k++) {
+    const r = 1 + rng() * 7, a = rng() * 6.283, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
+    let s = siteScore(grid, w, e, x, y, sp);
+    if (s < 0) continue;
+    if (away) s += Math.min(2, Math.hypot(x - away.x, y - away.y) / 6);
+    s -= Math.hypot(x - p.x, y - p.y) * 0.05;
+    if (s > bs) { bs = s; best = [x, y]; }
+  }
+  return best;
+}
+
+// ---------------- sus ganas (desde ai/utility.js) ----------------
+// Suma al puntaje de cada tarea lo que piensa de su madriguera. Devuelve opciones especiales si es una cría escondida.
+export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
+  const { w, grid, tick } = ctx, id = w.get(e, 'Species').id, K = KIND[id];
+  G = grid;
+  const b = w.get(e, 'Brain');
+  if (K) {
+    const stage = lifeStage(w, e), own = burrowById(grid, b.warren), s = grid.season ?? 0, job = b.job?.type;
+    if (b.warren != null && !own) b.warren = null;                     // se derrumbó o se inundó
+    if (b.kit) {                                                        // cría adentro: no sale hasta que pueda
+      const age = w.get(e, 'Age')?.ticks ?? 0;
+      if (!own || age > K.kitDays * TPD) { b.kit = false; if (own) { floatText(own.x + 0.5, own.y - 0.2, 'Primera salida', '#e8dcc0'); note(own, tick, `${aName(e, w)} salió por primera vez`); } }
+      else { for (const k of Object.keys(o)) o[k] = 0; o.StayIn = 4; return; }
+    }
+    if (stage === 'young' || w.get(e, 'Livestock')) return;
+    const f = foresight(w, e), adult = true, fright = b.fledAt != null && tick - b.fledAt < 600;
+    // Cavar: no tiene dónde vivir, la suya quedó a medio hacer o rota, se muda, o hay que agrandarla.
+    let dig = 0;
+    if (job === 'Dig') dig = 0.42;
+    else if (own && (!done(own) || own.dmg > 0.3)) dig = 0.26 + 0.2 * f + (fright ? 0.1 : 0);
+    else if (!own || b.moveOut) {
+      const crowd = !own ? false : residents(w, own.id, tick).home.length > K.crowd;
+      dig = 0.16 + 0.24 * f + (w.has(e, 'Pregnancy') ? 0.35 : 0) + (fright ? 0.12 : 0) + (s === 2 ? 0.1 : 0) - (crowd ? 0 : 0);
+    } else if (residents(w, own.id, tick).home.length > K.crowd && own.owner !== e) dig = 0.15 + 0.2 * f;   // la cueva de la madre ya no da abasto: se independiza
+    else if (done(own) && (own.rooms ?? 0) < 2 && larderTotal(own) > capOf(own) * 0.85 && s !== 3) dig = 0.12 + 0.2 * f;   // la despensa no da abasto: otra cámara
+    if (s === 3) dig *= 0.6;                                             // tierra helada
+    if (restTime && job !== 'Dig') dig *= 0.3;                           // a su hora de dormir casi no cava
+    o.Dig = n.energy > 0.25 && n.hunger > 0.4 ? dig : 0;
+    // Guardar comida: lleva lo que tiene en la boca, o sale a juntar si la despensa está más vacía de lo que quiere.
+    let hoard = 0;
+    if (own && done(own)) {
+      if (b.carry?.n > 0) hoard = 0.7;
+      else if (s !== 3 && n.hunger > 0.5 && !restTimeFor(id, ctx)) {
+        const goal = larderGoal(w, e, grid, own), have = larderTotal(own);
+        if (have < goal) hoard = (1 - have / goal) * (0.2 + 0.4 * f) * (s === 2 ? 1.5 : 1) + (job === 'Hoard' ? 0.2 : 0);
+      }
+    }
+    o.Hoard = hoard;
+    // Comer de la despensa: cuando afuera no conviene.
+    const homeFood = own && done(own) ? larderTotal(own) : 0;
+    let eatIn = 0;
+    if (homeFood >= 1) {
+      const p = w.get(e, 'Position'), i = Math.floor(p.y) * grid.w + Math.floor(p.x);
+      const bad = s === 3 || restTime || dangerAt(b, p.x, p.y) > 0.4 || fright || (grid.grass[i] ?? 0) < 0.1 || grid.weather === 'snow';
+      const lim = job === 'EatLarder' ? 0.96 : bad ? 0.6 : 0.3;
+      if (n.hunger < lim) eatIn = need(n.hunger) * 1.6 + (bad ? 0.35 : 0.1);
+    }
+    o.EatLarder = eatIn;
+    // Quedarse adentro: con frío, nieve o lluvia, o después de un susto, el que tiene dónde se mete (el miedoso, más).
+    if (own && done(own) && n.hunger > 0.5 && (n.thirst ?? 1) > 0.4) {
+      const m = mindOf(w, e), cold = s === 3, wet = grid.weather === 'rain' || grid.weather === 'snow';
+      const why = cold ? 0.3 + 0.35 * f : wet ? 0.28 : fright ? 0.2 + 0.4 * m.nervous : 0;
+      o.HoleUp = job === 'HoleUp' ? Math.max(why, 0.3) : why;
+    } else o.HoleUp = 0;
+    // Parir adentro: la hembra preñada a punto se mete y arma el nido.
+    const preg = w.get(e, 'Pregnancy');
+    o.Nest = preg && own && done(own) && preg.dueAt - tick < 0.35 * TPD ? 2.2 : job === 'Nest' && own ? 2.2 : 0;
+    // Amamantar a las crías que dejó adentro.
+    if (own && w.get(e, 'Sex')?.sex === 'F') {
+      const kits = residents(w, own.id, tick).kits.filter(k => w.get(k, 'Family')?.mother === e);
+      const hungry = kits.length ? Math.min(...kits.map(k => w.get(k, 'Needs').hunger)) : 1;
+      o.VisitKits = kits.length && hungry < (job === 'VisitKits' ? 0.95 : 0.6) ? need(hungry) * 1.5 + 0.45 : 0;
+    }
+    return;
+  }
+  // Cazadores de madriguera: el zorro escarba, la serpiente se mete. Solo con hambre y si no ve otra presa.
+  if ((id === 'fox' || id === 'snake') && !milk && lifeStage(w, e) !== 'young' && !w.get(e, 'Livestock')) {
+    const job = b.job?.type;
+    if (job === 'RaidBurrow') { o.RaidBurrow = 0.9; return; }
+    if (n.hunger > 0.55 || (o.Hunt ?? 0) > 0 || tick < (b.raidAt ?? 0)) { o.RaidBurrow = 0; return; }
+    const t = raidTarget(ctx, e);
+    o.RaidBurrow = t ? need(n.hunger) * 1.6 + 0.22 : 0;
+  }
+}
+const restTimeFor = (id, ctx) => SPECIES[id]?.nocturnal ? !ctx.clock?.isNight : !!ctx.clock?.isNight;
+const aName = (e, w) => { const s = w.get(e, 'Sex')?.sex, sp = SPECIES[w.get(e, 'Species').id]; return lifeStage(w, e) === 'young' ? (s === 'F' ? sp.names.youngF : sp.names.youngM).toLowerCase() : (s === 'F' ? sp.names.F : sp.names.M).toLowerCase(); };
+
+// Una madriguera con alguien adentro que huele o recuerda. Se mira cada tanto.
+function raidTarget(ctx, e) {
+  const { w, grid, tick } = ctx, b = w.get(e, 'Brain');
+  if (b.raidLook != null && tick < b.raidLookAt) return b.raidLook != null ? burrowById(grid, b.raidLook) : null;
+  b.raidLookAt = tick + 120; b.raidLook = null;
+  const p = w.get(e, 'Position'), sp = SPECIES[w.get(e, 'Species').id], r = sp.sight * 2.2;
+  let best = null, bs = 0;
+  const me = w.get(e, 'Species').id;
+  for (const o of list(grid)) {
+    if (!done(o) && (o.prog ?? 1) < 0.5) continue;
+    if (me === 'fox' && o.sp === 'mouse') continue;                      // por una ratonera no vale la pena escarbar: el zorro busca gazapos
+    const d = Math.hypot(o.x - p.x, o.y - p.y);
+    const mem = bestMemory(b, 'food', o.x, o.y, 3);
+    if (d > r && !(mem && d < 60)) continue;                          // la huele cerca o recuerda que ahí cazó
+    const R = residents(w, o.id, tick), inside = R.inside.filter(x => (sp.prey ?? []).includes(w.get(x, 'Species').id));
+    if (!inside.length) continue;
+    const s = inside.length + R.kits.length * 0.8 - d * 0.05 + (mem ? 1 : 0);
+    if (s > bs) { bs = s; best = o; }
+  }
+  b.raidLook = best?.id ?? null;
+  return best;
+}
+
+// ---------------- un plan de varios pasos (desde ai/inner.js) ----------------
+export function warrenPlan(ctx, e, S, mk) {
+  const { w, grid, tick } = ctx, id = w.get(e, 'Species').id;
+  if (!KIND[id] || lifeStage(w, e) === 'young') return null;
+  const b = w.get(e, 'Brain'), own = burrowById(grid, b.warren), s = grid.season ?? 0, n = w.get(e, 'Needs');
+  if (!own && S.Dig > 0) return mk(['Dig', 'Dig', n.hunger < 0.85 && 'Graze'], s === 2 ? 'Se viene el invierno y no tengo dónde meterme: cavar una madriguera' : 'Cavar mi propia madriguera', 0.4);
+  if (own && w.has(e, 'Pregnancy') && done(own)) return mk(['Hoard', 'Nest'], 'Juntar comida y preparar el nido para las crías', 0.3);
+  if (own && done(own) && s === 2 && S.Hoard > 0) return mk([n.hunger < 0.8 && 'Graze', 'Hoard', 'Hoard', 'Hoard'], 'Comer bien y llenar la despensa antes del invierno', 0.35);
+  if (own && done(own) && s === 1 && S.Hoard > 0 && foresight(w, e) > 0.55) return mk(['Hoard', 'Hoard'], 'Ir guardando algo para cuando falte', 0.25);
+  return null;
+}
+export const STEP_WORDS = { Dig: 'cavar la madriguera', Hoard: 'llevar comida a la despensa', EatLarder: 'comer de la despensa', Nest: 'preparar el nido', VisitKits: 'amamantar a las crías', RaidBurrow: 'asaltar una madriguera', HoleUp: 'quedarse en la madriguera' };
+
+// ---------------- lo que piensa (desde ai/inner.js thoughtE) ----------------
+export function warrenThought(w, e, tick) {
+  const b = w.get(e, 'Brain'), cur = b.job?.type, own = G ? burrowById(G, b.warren) : null, fem = w.get(e, 'Sex')?.sex === 'F';
+  const s = G?.season ?? 0;
+  if (b.kit) return b.asleep ? 'Zzz... calentito en el nido.' : 'Espero a mamá en el nido, sin hacer ruido.';
+  switch (cur) {
+    case 'Dig': return !own ? 'Busco dónde cavar mi madriguera.' : !done(own) ? (s === 2 ? `Cavo rápido: el invierno se viene y necesito dónde meterme (${Math.round(own.prog * 100)}%).` : `Cavo mi madriguera: ya va por ${Math.round(own.prog * 100)}%.`) : own.dmg > 0.3 ? 'Arreglo la entrada que me rompieron.' : 'La despensa no da abasto: cavo otra cámara.';
+    case 'Hoard': return b.carry?.n ? `Llevo ${b.carry.n} ${b.carry.n === 1 ? FOOD[b.carry.k].one : FOOD[b.carry.k].many} a mi despensa.` : s === 2 ? 'Junto comida para el invierno mientras hay.' : 'Junto algo para guardar: nunca se sabe.';
+    case 'EatLarder': return s === 3 ? 'Afuera no hay nada: como de lo que guardé.' : b.fledAt != null && tick - b.fledAt < 600 ? 'Me asustaron: mejor como adentro, de lo guardado.' : 'Como de mi despensa, tranquilo bajo tierra.';
+    case 'Nest': return 'Ya nacen: armo el nido con pasto bien adentro.';
+    case 'VisitKits': return 'Voy a amamantar a mis crías a la madriguera.';
+    case 'StayIn': return 'Espero a mamá en el nido.';
+    case 'HoleUp': { const y = b.job?.why; return y === 'frío' ? 'Afuera hiela: me quedo abajo, calentito.' : y === 'susto' ? 'Todavía tengo el susto: mejor me quedo adentro un rato.' : 'Que pare de caer agua: acá abajo estoy seco.'; }
+    case 'RaidBurrow': return w.get(e, 'Species').id === 'snake' ? 'Huelo ratones en ese agujero: me meto por el túnel.' : 'Ahí abajo hay conejos: escarbo la entrada.';
+  }
+  if (cur === 'Sleep' && b.inDen) return `Zzz... ${fem ? 'segura' : 'seguro'} en mi madriguera.`;
+  return '';
+}
+
+// ---------------- su mapa mental: dónde vive ----------------
+const DIRS = ['al este', 'al sureste', 'al sur', 'al suroeste', 'al oeste', 'al noroeste', 'al norte', 'al noreste'];
+export function warrenMapLine(b, x, y) {
+  const own = G ? burrowById(G, b?.warren) : null;
+  if (!own) return '';
+  const d = Math.hypot(own.x - x, own.y - y), where = d < 2 ? 'acá' : `a ${Math.round(d)} casillas ${DIRS[(Math.round(Math.atan2(own.y - y, own.x - x) / (Math.PI / 4)) + 8) % 8]}`;
+  return `su ${KIND[own.sp].name.toLowerCase()} ${own.name} ${where}${done(own) ? ` (despensa: ${larderText(own) || 'vacía'})` : ` (a medio cavar, ${Math.round(own.prog * 100)}%)`}`;
+}
+export function larderText(b) {
+  return Object.entries(b.larder ?? {}).filter(([, n]) => n >= 0.5).sort((a, c) => c[1] - a[1]).map(([k, n]) => `${Math.round(n)} ${Math.round(n) === 1 ? FOOD[k].one : FOOD[k].many}`).join(', ');
+}
+// Para la ficha del animal: su madriguera, lo que guarda y lo que aprendió.
+export function warrenText(w, e, tick) {
+  const id = w.get(e, 'Species')?.id;
+  if (!KIND[id] || !G) return '';
+  const b = w.get(e, 'Brain'), own = burrowById(G, b.warren), f = foresight(w, e);
+  const fem = w.get(e, 'Sex')?.sex === 'F';
+  const out = [];
+  if (b.kit) out.push(`Todavía no salió del nido de la ${KIND[id].name.toLowerCase()} ${own?.name ?? ''}`);
+  else if (!own) out.push('No tiene madriguera');
+  else out.push(`Vive en la ${KIND[id].name.toLowerCase()} ${own.name}${own.owner === e ? ` (la cavó ${fem ? 'ella' : 'él'})` : ''}${done(own) ? ` · despensa ${Math.round(larderTotal(own))}/${capOf(own)}${larderText(own) ? `: ${larderText(own)}` : ''}` : ` · a medio cavar (${Math.round(own.prog * 100)}%)`}`);
+  if (b.carry?.n) out.push(`lleva en la boca ${b.carry.n} ${b.carry.n === 1 ? FOOD[b.carry.k].one : FOOD[b.carry.k].many}`);
+  out.push(f > 0.65 ? (fem ? 'muy previsora: guarda mucho' : 'muy previsor: guarda mucho') : f > 0.4 ? (fem ? 'previsora' : 'previsor') : 'vive al día: guarda poco');
+  if (b.hoardWhy) out.push(b.hoardWhy);
+  return out.join(' · ');
+}
+
+// ---------------- las tareas ----------------
+export const WARREN_JOBS = {
+  // Cavar: elige un buen lugar (cerca de matas, lejos del agua y de donde lo asustaron), y cava de a ratos.
+  Dig: {
+    label: 'Buscando dónde cavar',
+    start(ctx, e, job) {
+      const { w, grid, tick } = ctx, b = w.get(e, 'Brain'), id = w.get(e, 'Species').id;
+      let own = burrowById(grid, b.warren);
+      if (b.moveOut && own && own.id === b.moveOut) { own = null; }
+      const fix2 = own && (!done(own) || own.dmg > 0.3 || ((own.rooms ?? 0) < 2 && larderTotal(own) > capOf(own) * 0.85));
+      const mine = own && (own.owner === e || !done(own) || own.dmg > 0.3 || fix2) && residents(w, own.id, tick).home.length <= KIND[id].crowd + 1;
+      if (own && mine) { job.id = own.id; job.ok = goTo(ctx, e, own.x, own.y, { maxNodes: 800 }); job.label = !done(own) ? 'Va a seguir cavando su madriguera' : own.dmg > 0.3 ? 'Va a arreglar la entrada' : 'Va a cavar otra cámara'; return; }
+      if (!own && !b.moveOut) {                                          // ¿se suma a la de un vecino? el sociable sí; el arisco cava la suya
+        const p = w.get(e, 'Position'), m = mindOf(w, e), K = KIND[id];
+        const join = id === 'rabbit' ? 0.25 + 0.6 * m.social : 0.1 * m.social;
+        let best = null, bd = 10;
+        for (const o of list(grid)) {
+          if (o.sp !== id || dangerAt(b, o.x, o.y) > 0.6) continue;
+          const d = Math.hypot(o.x - p.x, o.y - p.y);
+          if (d < bd && residents(w, o.id, tick).home.length < K.crowd) { bd = d; best = o; }
+        }
+        if (best && ctx.rng() < join) {
+          b.warren = best.id; note(best, tick, `${aName(e, w)} se sumó a vivir acá`);
+          job.id = best.id; job.ok = goTo(ctx, e, best.x, best.y, { maxNodes: 800 });
+          job.label = done(best) ? 'Se muda a la madriguera de los vecinos' : 'Va a ayudar a cavar la madriguera de un vecino';
+          if (done(best)) job.ok = false;                                 // ya está hecha: nada que cavar
+          return;
+        }
+      }
+      const site = pickSite(ctx, e, id);
+      if (!site) { job.ok = false; return; }
+      job.site = site; job.ok = goTo(ctx, e, site[0], site[1], { maxNodes: 800 });
+      job.label = 'Va a cavar su madriguera';
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const { w, grid, tick, rng } = ctx, b = w.get(e, 'Brain'), id = w.get(e, 'Species').id, K = KIND[id];
+      let o = burrowById(grid, job.id);
+      if (!o) {                                                          // primer palazo: ya queda el raspón
+        const [x, y] = tileOf(w.get(e, 'Position'));
+        if (siteScore(grid, w, e, x, y, id) < 0) return 'FAIL';
+        const l = list(grid), seq = grid.burrowSeq = (grid.burrowSeq ?? 0) + 1;
+        o = { id: seq, x, y, sp: id, name: NAMES[(seq * 7) % NAMES.length], prog: 0, rooms: 0, dmg: 0, larder: {}, owner: e, dug: tick, used: tick, log: [] };
+        l.push(o); job.id = o.id;
+        if (b.moveOut) { note(o, tick, `${aName(e, w)} se mudó acá después de que le asaltaran la otra`); b.moveOut = null; }
+        note(o, tick, `${aName(e, w)} empezó a cavar`);
+        b.warren = o.id;
+      }
+      if (b.warren !== o.id && o.owner === e) b.warren = o.id;
+      const p = w.get(e, 'Position');
+      p.face = (tick >> 5) % 2 ? 1 : -1;
+      job.t = (job.t ?? 0) + 1;
+      const speed = (1 / (K.days * TPD)) * ((grid.season ?? 0) === 3 ? 0.4 : 1) * (0.8 + 0.4 * mindOf(w, e).active);
+      w.get(e, 'Needs').energy = Math.max(0, w.get(e, 'Needs').energy - 0.00006);   // cavar cansa
+      if (job.t % 14 === 0) burst(o.x + 0.5 + (rng() - 0.5) * 0.4, o.y + 0.75, 'soil', rng);
+      o.used = tick;
+      if (o.prog >= 0.5) { b.inDen = true; b.burrow = o.id; } else if (b.burrow === o.id) { b.inDen = false; b.burrow = null; }   // ya cava metido en su túnel
+      if (!done(o)) {
+        o.prog = Math.min(1, o.prog + speed);
+        job.label = `Cavando su ${K.name.toLowerCase()} (${Math.round(o.prog * 100)}%)`;
+        if (done(o)) { floatText(o.x + 0.5, o.y - 0.3, `¡Terminó su ${K.name.toLowerCase()}!`, '#e8dcc0'); note(o, tick, `${aName(e, w)} terminó el túnel`); return 'DONE'; }
+      } else if (o.dmg > 0.3) {
+        o.dmg = Math.max(0, o.dmg - speed * 1.5); job.label = 'Arreglando la entrada';
+        if (o.dmg <= 0.3) { o.dmg = 0; note(o, tick, `${aName(e, w)} arregló la entrada`); return 'DONE'; }
+      } else {
+        o.roomProg = (o.roomProg ?? 0) + speed * 0.8; job.label = 'Cavando otra cámara para la despensa';
+        if (o.roomProg >= 1) { o.roomProg = 0; o.rooms = (o.rooms ?? 0) + 1; floatText(o.x + 0.5, o.y - 0.3, 'Una cámara más', '#e8dcc0'); note(o, tick, `${aName(e, w)} cavó otra cámara: ahora entran ${capOf(o)} bocados`); return 'DONE'; }
+      }
+      return job.t > 260 + rng() * 200 ? 'DONE' : 'RUNNING';            // cava de a ratos: después come, toma agua, mira
+    },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); if (b.burrow != null) { b.inDen = false; b.burrow = null; } },
+  },
+
+  // Juntar comida y llevarla a la despensa: sale, junta un bocado tras otro (se gasta del mundo), vuelve y lo guarda.
+  Hoard: {
+    label: 'Juntando comida para guardar',
+    start(ctx, e, job) {
+      const { w, grid } = ctx, b = w.get(e, 'Brain'), own = burrowById(grid, b.warren), id = w.get(e, 'Species').id;
+      if (!own) { job.ok = false; return; }
+      job.id = own.id;
+      if (b.carry?.n > 0) { job.home = true; job.ok = goTo(ctx, e, own.x, own.y, { maxNodes: 1200 }); job.label = 'Lleva comida a la despensa'; return; }
+      const src = findSource(ctx, e, id, own);
+      if (!src) { job.ok = false; return; }
+      job.src = src; job.label = { seeds: 'Junta semillas del pasto', wheat: 'Junta espigas del trigo', grass: 'Corta pasto para guardar', berries: 'Junta bayas para guardar' }[src.k];
+      job.ok = goTo(ctx, e, src.x, src.y, { adjacent: src.k === 'berries', maxNodes: 1200 });
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const { w, grid, tick } = ctx, b = w.get(e, 'Brain'), own = burrowById(grid, job.id), K = KIND[w.get(e, 'Species').id];
+      if (!own) return 'FAIL';
+      if (job.home) {                                                    // llegó: lo deja en la despensa
+        if (!near(ctx, e, own)) return 'FAIL';
+        const c = b.carry;
+        if (c?.n) {
+          const room = capOf(own) - larderTotal(own), put = Math.min(c.n, Math.max(0, room));
+          own.larder[c.k] = (own.larder[c.k] ?? 0) + put;
+          if (put) floatText(own.x + 0.5, own.y - 0.1, `+${put} ${put === 1 ? FOOD[c.k].one : FOOD[c.k].many}`, '#e8d8a8');
+          own.used = tick; own.stored = (own.stored ?? 0) + put;
+        }
+        b.carry = null;
+        b.inDen = true; b.burrow = own.id;                               // entra a dejarlo
+        job.inside = (job.inside ?? 0) + 1; job.label = 'Guardando en la despensa';
+        if (job.inside < 25) return 'RUNNING';
+        b.inDen = false; b.burrow = null;
+        return 'DONE';
+      }
+      const s = job.src, i = s.y * grid.w + s.x;
+      if (ctx.tick < (job.next ?? 0)) return 'RUNNING';
+      job.next = ctx.tick + 12;
+      let got = false;
+      if (s.k === 'berries') { if (grid.berries[s.i] >= 1) { grid.berries[s.i] -= 1; got = true; } }
+      else if (s.k === 'wheat') { if (grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE) { nibbleCrop(grid, i, 0.012); got = true; } }
+      else if (s.k === 'seeds') { if (grid.grass[i] > 0.35) { grid.grass[i] -= 0.035; got = true; } }   // las espiguitas del pasto alto
+      else if (grid.grass[i] > 0.25) { grid.grass[i] -= 0.05; got = true; }
+      if (got) {
+        const c = b.carry ?? (b.carry = { k: s.k, n: 0 });
+        if (c.k !== s.k) { c.k = s.k; c.n = 0; }
+        c.n++;
+        if (!job.noted) { job.noted = true; remember(b, 'food', s.x, s.y, tick, 0.5, s.k === 'berries' ? 'bayas' : s.k === 'wheat' ? 'campo' : 'pasto'); }
+      }
+      if (!got || b.carry?.n >= K.carry) {                              // boca llena (o se acabó acá): a casa
+        if (!b.carry?.n) return 'FAIL';
+        job.home = true; job.label = `Lleva ${b.carry.n} ${b.carry.n === 1 ? FOOD[b.carry.k].one : FOOD[b.carry.k].many} a la despensa`;
+        if (!goTo(ctx, e, own.x, own.y, { maxNodes: 1200 })) return 'FAIL';
+      }
+      return 'RUNNING';
+    },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); if (b.burrow != null && b.job?.type === 'Hoard') { b.inDen = false; b.burrow = null; } },
+  },
+
+  // Comer de la despensa, adentro (nadie lo ve).
+  EatLarder: {
+    label: 'Va a comer a su madriguera',
+    start(ctx, e, job) {
+      const own = burrowById(ctx.grid, ctx.w.get(e, 'Brain').warren);
+      job.id = own?.id; job.ok = !!own && goTo(ctx, e, own.x, own.y, { maxNodes: 1200 });
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const { w, grid, tick } = ctx, own = burrowById(grid, job.id), b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
+      if (!own || !near(ctx, e, own)) return 'FAIL';
+      b.inDen = true; b.burrow = own.id; own.used = tick;
+      job.label = 'Comiendo de la despensa';
+      if (tick < (job.next ?? 0)) return 'RUNNING';
+      job.next = tick + 15;
+      const k = EAT_ORDER.find(k => (own.larder[k] ?? 0) >= 1);
+      if (!k) return 'DONE';
+      own.larder[k] -= 1; own.eaten = (own.eaten ?? 0) + 1;
+      n.hunger = Math.min(1, n.hunger + FOOD[k].v);
+      if ((grid.season ?? 0) === 3) b.winterAte = (b.winterAte ?? 0) + 1;
+      return n.hunger >= 0.96 ? 'DONE' : 'RUNNING';
+    },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.inDen = false; b.burrow = null; },
+  },
+
+  // Parir adentro: junta pasto para el nido en la boca y se queda hasta que nacen; después las acomoda en el nido.
+  Nest: {
+    label: 'Preparando el nido',
+    start(ctx, e, job) {
+      const own = burrowById(ctx.grid, ctx.w.get(e, 'Brain').warren);
+      job.id = own?.id; job.ok = !!own && goTo(ctx, e, own.x, own.y, { maxNodes: 1200 }); job.bed = 0;
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const { w, grid, tick } = ctx, own = burrowById(grid, job.id), b = w.get(e, 'Brain');
+      if (!own || !near(ctx, e, own)) return 'FAIL';
+      if (job.bed < 6) {                                                 // arranca pasto de al lado para forrar el nido (se gasta)
+        if (tick % 10 === 0) {
+          const i = own.y * grid.w + own.x;
+          for (const j of [i, i + 1, i - 1, i + grid.w, i - grid.w]) if (grid.grass[j] > 0.1) { grid.grass[j] -= 0.04; job.bed++; break; }
+          if (tick % 30 === 0) job.bed++;                                 // y se arranca pelo del pecho
+        }
+        job.label = 'Arranca pasto para el nido';
+        return 'RUNNING';
+      }
+      b.inDen = true; b.burrow = own.id; b.asleep = true; own.used = tick;
+      job.label = 'En el nido, a punto de parir';
+      if (w.has(e, 'Pregnancy')) return tick - (job.since ??= tick) > 1.2 * TPD ? 'DONE' : 'RUNNING';
+      if (!job.born) {                                                    // nacieron: quedan en el nido
+        job.born = true;
+        let n = 0;
+        for (const k of w.query('Family', 'Brain', 'Age')) {
+          if (w.get(k, 'Family').mother !== e || w.get(k, 'Age').ticks > 200) continue;
+          const kb = w.get(k, 'Brain'), q = w.get(k, 'Position');
+          kb.kit = true; kb.warren = own.id; kb.inDen = true; kb.burrow = own.id; q.x = own.x + 0.5; q.y = own.y + 0.5; n++;
+          kb.hoardLearn = (b.hoardLearn ?? 0) * 0.6;                     // la costumbre de la madre
+          if ((b.hoardLearn ?? 0) > 0.1) kb.hoardWhy = 'guarda como le enseñó su madre';
+        }
+        if (n) { note(own, tick, `Nacieron ${n} ${KIND[own.sp].who === 'conejos' ? (n === 1 ? 'gazapo' : 'gazapos') : (n === 1 ? 'ratoncito' : 'ratoncitos')} en el nido`); job.label = 'Amamantando a sus recién nacidos'; }
+        job.until = tick + 200;
+      }
+      return tick < job.until ? 'RUNNING' : 'DONE';
+    },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.inDen = false; b.burrow = null; b.asleep = false; },
+  },
+
+  // La madre entra a amamantar a las crías que dejó en el nido (los conejos, una o dos veces por día).
+  VisitKits: {
+    label: 'Va a amamantar a sus crías',
+    start(ctx, e, job) {
+      const own = burrowById(ctx.grid, ctx.w.get(e, 'Brain').warren);
+      job.id = own?.id; job.ok = !!own && goTo(ctx, e, own.x, own.y, { maxNodes: 1200 });
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const { w, grid, tick } = ctx, own = burrowById(grid, job.id), b = w.get(e, 'Brain'), mn = w.get(e, 'Needs');
+      if (!own || !near(ctx, e, own)) return 'FAIL';
+      b.inDen = true; b.burrow = own.id; job.label = 'Amamantando en el nido';
+      const kits = residents(w, own.id, tick).kits.filter(k => w.get(k, 'Family')?.mother === e);
+      if (!kits.length) return 'DONE';
+      let full = true;
+      for (const k of kits) { const kn = w.get(k, 'Needs'); if (kn.hunger < 0.97) { kn.hunger = Math.min(1, kn.hunger + 0.01); mn.hunger = Math.max(0.05, mn.hunger - 0.0025); full = false; } }
+      return full || mn.hunger < 0.15 ? 'DONE' : 'RUNNING';
+    },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.inDen = false; b.burrow = null; },
+  },
+
+  // Pasar el frío, la lluvia o el susto adentro: echado en la cámara, sale con hambre o sed, o cuando pasa.
+  HoleUp: {
+    label: 'Va a meterse en su madriguera',
+    start(ctx, e, job) {
+      const own = burrowById(ctx.grid, ctx.w.get(e, 'Brain').warren), s = ctx.grid.season ?? 0;
+      job.id = own?.id; job.ok = !!own && goTo(ctx, e, own.x, own.y, { maxNodes: 1200 });
+      job.why = s === 3 ? 'frío' : ctx.grid.weather === 'rain' ? 'lluvia' : ctx.grid.weather === 'snow' ? 'nieve' : 'susto';
+      job.until = ctx.tick + 300 + Math.floor(ctx.rng() * 400);
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const { w, grid, tick } = ctx, own = burrowById(grid, job.id), b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
+      if (!own || !near(ctx, e, own)) return 'FAIL';
+      b.inDen = true; b.burrow = own.id; own.used = tick; b.asleep = n.energy < 0.9;
+      job.label = { frío: 'Pasa el frío adentro de la madriguera', lluvia: 'Espera que pare la lluvia adentro', nieve: 'Espera que pare la nieve adentro', susto: 'Se quedó adentro después del susto' }[job.why];
+      if (n.hunger < 0.45 || (n.thirst ?? 1) < 0.35 || tick > job.until) return 'DONE';
+      return 'RUNNING';
+    },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.inDen = false; b.burrow = null; b.asleep = false; },
+  },
+
+  // La cría en el nido: quieta, abrigada; la madre viene a darle de mamar. Los ratoncitos más grandes ya comen semillas.
+  StayIn: {
+    label: 'Escondida en el nido',
+    start(ctx, e, job) { const b = ctx.w.get(e, 'Brain'), own = burrowById(ctx.grid, b.warren); job.id = own?.id; },
+    step(ctx, e, job) {
+      const { w, grid, tick } = ctx, b = w.get(e, 'Brain'), own = burrowById(grid, job.id), n = w.get(e, 'Needs');
+      if (!own || !b.kit) return 'DONE';
+      const p = w.get(e, 'Position'); p.x = own.x + 0.5; p.y = own.y + 0.5; w.get(e, 'Mover').path.length = 0;
+      b.inDen = true; b.burrow = own.id; b.asleep = n.energy < 0.95 || tick % 600 < 400;
+      const age = w.get(e, 'Age')?.ticks ?? 0, K = KIND[own.sp];
+      if (n.hunger < 0.5 && age > K.kitDays * TPD * 0.6 && tick % 20 === 0) {   // ya mordisquea lo de la despensa
+        const k = EAT_ORDER.find(k => (own.larder[k] ?? 0) >= 1);
+        if (k) { own.larder[k] -= 1; n.hunger = Math.min(1, n.hunger + FOOD[k].v); }
+      }
+      job.label = b.asleep ? 'Durmiendo en el nido' : 'Esperando a su madre en el nido';
+      return 'RUNNING';
+    },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; if (!b.kit) { b.inDen = false; b.burrow = null; } },
+  },
+
+  // Zorro: escarba la entrada; los de adentro escapan corriendo (y él los persigue), las crías no. Serpiente: se mete
+  // por el túnel y se traga lo que encuentra.
+  RaidBurrow: {
+    label: 'Va a una madriguera',
+    start(ctx, e, job) {
+      const t = raidTarget(ctx, e);
+      job.id = t?.id; job.ok = !!t && goTo(ctx, e, t.x, t.y, { adjacent: ctx.w.get(e, 'Species').id === 'fox', maxNodes: 1500 });
+      job.snake = ctx.w.get(e, 'Species').id === 'snake'; job.t = 0;
+      if (t) job.label = job.snake ? 'Se acerca a una cueva de ratones' : 'Olfatea una madriguera';
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      const { w, grid, tick, rng } = ctx, o = burrowById(grid, job.id), b = w.get(e, 'Brain'), me = w.get(e, 'Species').id;
+      if (!o) return 'FAIL';
+      if (!arrived(ctx, e)) return ++job.t > 900 ? 'FAIL' : 'RUNNING';
+      if (!near(ctx, e, o, 1.8)) return 'FAIL';
+      job.t++;
+      const sp = SPECIES[me], R = residents(w, o.id, tick), inside = R.inside.filter(x => x !== e && w.has(x, 'Health') && (sp.prey ?? []).includes(w.get(x, 'Species').id));
+      if (!job.started) {
+        job.started = true; o.raid = { by: me, until: tick + 400 };
+        note(o, tick, me === 'snake' ? 'Una serpiente se metió por el túnel' : 'Un zorro escarbó la entrada');
+        for (const v of inside) remember(w.get(v, 'Brain'), 'danger', o.x, o.y, tick, 1.5, me);
+      }
+      o.raid = { by: me, until: Math.max(o.raid?.until ?? 0, tick + 100) };   // mientras dure el asalto
+      if (job.snake) { b.inDen = true; b.burrow = o.id; job.label = 'Adentro del túnel'; }
+      else {
+        job.label = 'Escarbando la madriguera';
+        o.dmg = Math.min(1.2, (o.dmg ?? 0) + 1 / 420);                     // la tierra es dura: escarbar hasta la cámara lleva un buen rato
+        if (job.t % 12 === 0) burst(o.x + 0.5, o.y + 0.6, 'soil', rng);
+      }
+      if (job.t === 25 || job.t === 160) {                                 // los grandes de adentro escapan por otra boca (el ruido despierta al que dormía)
+        for (const v of inside) {
+          const vb = w.get(v, 'Brain');
+          if (vb.kit || !w.has(v, 'Health') || !vb.inDen || (vb.asleep && job.t === 25 && rng() < 0.5)) continue;   // la cría no puede
+          const m = mindOf(w, v);
+          if (rng() < (job.snake ? 0.5 : 0.7) + 0.3 * m.nervous) bolt(ctx, v, o, e);
+        }
+      }
+      const ready = job.snake ? job.t > 70 + (job.wait ??= Math.floor(rng() * 80)) : o.dmg >= 1;
+      if (!ready) return job.t > 700 ? 'FAIL' : 'RUNNING';
+      if (job.prey == null) {
+        const left = inside.filter(v => w.has(v, 'Health') && w.get(v, 'Brain').inDen && w.get(v, 'Brain').burrow === o.id);
+        const v = left.find(v => w.get(v, 'Brain').kit) ?? (rng() < (job.snake ? 0.6 : 0.3) ? left.find(v => w.get(v, 'Brain').asleep) ?? (job.snake ? left[0] : null) : null);   // en el túnel el adulto casi siempre se defiende o se escurre
+        if (!v) {                                                           // se escaparon todos: no queda nada
+          o.raid = { by: me, until: tick + 60 };
+          if (!job.snake && o.dmg >= 1) { o.prog = 0.6; o.dmg = 0.5; spill(o, 0.3); note(o, tick, 'El zorro la dejó medio derrumbada y no atrapó a nadie'); }
+          else note(o, tick, `${me === 'snake' ? 'La serpiente' : 'El zorro'} se fue sin nada`);
+          b.raidAt = tick + 1500; return 'DONE';
+        }
+        const h = w.get(v, 'Health'); h.hp = 0; h.cause = sp.name.toLowerCase();
+        w.get(v, 'Brain').inDen = false;                                   // el cuerpo queda en la boca (para comérselo)
+        job.prey = v;
+        if (!job.snake) { o.prog = 0.6; o.dmg = 0.5; spill(o, 0.3); }
+        note(o, tick, `${me === 'snake' ? 'La serpiente' : 'El zorro'} atrapó ${w.get(v, 'Brain').kit ? 'una cría' : 'a uno que dormía'}`);
+        remember(b, 'food', o.x, o.y, tick, 1, w.get(v, 'Species').id);
+        floatText(o.x + 0.5, o.y - 0.2, me === 'snake' ? '¡Sss!' : '¡Lo sacó!', '#f0d0a0');
+        return 'RUNNING';
+      }
+      const c = w.get(job.prey, 'Carcass');
+      if (!c) return w.has(job.prey, 'Health') ? 'RUNNING' : 'DONE';       // el cuerpo aparece en el próximo paso
+      const n = w.get(e, 'Needs'), bite = Math.min(c.meat, 0.1);
+      c.meat -= bite; n.hunger = Math.min(1, n.hunger + bite / (sp.meal ?? 6));
+      job.label = job.snake ? 'Tragándose la presa en el túnel' : 'Comiendo';
+      if (c.meat <= 0 || n.hunger >= 0.97) { b.raidAt = tick + 1500; return 'DONE'; }
+      return 'RUNNING';
+    },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); if (b.burrow != null) { b.inDen = false; b.burrow = null; } },
+  },
+};
+
+// El de adentro sale corriendo por otra boca, lejos del cazador.
+function bolt(ctx, v, o, hunter) {
+  const { w, grid, tick } = ctx, vb = w.get(v, 'Brain'), p = w.get(v, 'Position'), q = w.get(hunter, 'Position');
+  vb.inDen = false; vb.burrow = null; vb.asleep = false;
+  const dx = o.x - q.x, dy = o.y - q.y, d = Math.hypot(dx, dy) || 1;
+  for (const r of [2, 1, 3]) {
+    const x = Math.round(o.x + dx / d * r), y = Math.round(o.y + dy / d * r);
+    if (grid.passable(x, y)) { p.x = x + 0.5; p.y = y + 0.5; break; }
+  }
+  vb.job = null; vb.nextThink = tick;
+  raiseAlarm(ctx, v, q.x, q.y, w.get(hunter, 'Species').id);
+  vb.fledAt = tick;
+  floatText(p.x, p.y - 0.6, '¡Escapó por otra boca!', '#f0e0b0');
+}
+// Lo que se cae de la despensa cuando le rompen la entrada.
+function spill(o, frac) { for (const k of Object.keys(o.larder ?? {})) o.larder[k] *= 1 - frac; }
+
+// Dónde juntar comida para guardar, según lo que come cada uno, lo cerca y lo seguro.
+function findSource(ctx, e, id, own) {
+  const { w, grid, rng } = ctx, b = w.get(e, 'Brain'), K = KIND[id], R = K.r;
+  let best = null, bs = 0;
+  const consider = (k, x, y, i, s) => {
+    const d = Math.hypot(x - own.x, y - own.y);
+    s = s - d * 0.06 - dangerAt(b, x, y) * 1.5;
+    if (s > bs) { bs = s; best = { k, x, y, i }; }
+  };
+  for (let k = 0; k < 60; k++) {
+    const x = Math.round(own.x + (rng() - 0.5) * 2 * R), y = Math.round(own.y + (rng() - 0.5) * 2 * R);
+    if (!grid.inside(x, y)) continue;
+    const i = y * grid.w + x;
+    if (K.foods.includes('berries') && grid.berries?.[i] >= 1) consider('berries', x, y, i, 1 + grid.berries[i] * 0.1);
+    if (!grid.passable(x, y)) continue;
+    if (K.foods.includes('wheat') && (grid.farm?.[i] === FARM.SOWN || grid.farm?.[i] === FARM.RIPE)) consider('wheat', x, y, i, grid.farm[i] === FARM.RIPE ? 1.4 : 0.9);
+    if (K.foods.includes('seeds') && grid.grass[i] > 0.6 && (grid.season ?? 0) >= 1) consider('seeds', x, y, i, grid.grass[i]);   // el pasto alto ya echó semilla
+    if (K.foods.includes('grass') && grid.grass[i] > 0.45) consider('grass', x, y, i, grid.grass[i] * 0.9);
+  }
+  return best;
+}
+
+// ---------------- cada tick (desde main.js) ----------------
+// Revisa el agua, el fuego, el abandono y lo que se echa a perder.
+export function warrenSystem(ctx, news) {
+  const { w, grid, tick } = ctx;
+  G = grid;
+  const l = grid.burrows;
+  if (!l?.length || tick % 20) return;
+  for (let k = l.length - 1; k >= 0; k--) {
+    const o = l[k];
+    fix(grid, o);
+    const i = o.y * grid.w + o.x, R = residents(w, o.id, tick);
+    if (!grid.passable(o.x, o.y, false) || grid.built[i] || grid.farm?.[i] || grid.road?.[i]) {   // agua, una obra, un campo o un camino
+      const wet = !grid.passable(o.x, o.y, false);
+      let drowned = 0;
+      for (const v of new Set([...R.inside, ...R.kits])) {
+        const vb = w.get(v, 'Brain'); if (!vb) continue;
+        vb.inDen = false; vb.burrow = null; vb.job = null; vb.nextThink = tick;
+        if (wet && vb.kit && w.has(v, 'Health')) { const h = w.get(v, 'Health'); h.hp = 0; h.cause = 'ahogado'; drowned++; }
+        vb.kit = false;
+      }
+      for (const v of R.home) { const vb = w.get(v, 'Brain'); if (vb) { remember(vb, 'danger', o.x, o.y, tick, wet ? 1 : 0.4, null); vb.warren = null; } }
+      if (wet) floatText(o.x + 0.5, o.y - 0.3, drowned ? `Se inundó la ${KIND[o.sp].name.toLowerCase()}: se ahogaron ${drowned} crías` : `¡Se inundó la ${KIND[o.sp].name.toLowerCase()}!`, '#a8d8ff');
+      if (wet && news) news(`Se inundó la ${KIND[o.sp].name.toLowerCase()} ${o.name}${larderTotal(o) >= 1 ? `: se perdió la despensa (${larderText(o)})` : ''}${drowned ? ` y se ahogaron ${drowned} crías` : ''}`);
+      l.splice(k, 1); continue;
+    }
+    if ((grid.fire?.[i] ?? 0) > 0 && !o.burnAt) {                         // el fuego en la boca: el pasto guardado cerca de la entrada se quema
+      o.burnAt = tick;
+      const lost = (o.larder.grass ?? 0) * 0.5;
+      if (lost >= 1) { o.larder.grass -= lost; note(o, tick, `El fuego pasó por la boca: se quemaron ${Math.round(lost)} bocados de pasto`); }
+      else note(o, tick, 'El fuego pasó por la boca: los de adentro, a salvo bajo tierra');
+      if (!done(o)) o.prog = Math.max(0, o.prog - 0.2);
+    }
+    if (o.burnAt && (grid.fire?.[i] ?? 0) === 0 && tick - o.burnAt > 200) o.burnAt = 0;
+    if (tick % 100 === 0) {                                               // se echa a perder de a poco
+      for (const [k, f] of Object.entries(FOOD)) if (f.rot && o.larder[k]) { o.larder[k] = Math.max(0, o.larder[k] * (1 - f.rot / (TPD / 100))); if (o.larder[k] < 0.05) delete o.larder[k]; }
+      if (!R.home.length && tick - (o.used ?? tick) > 3 * TPD) {          // abandonada: se va tapando
+        o.prog -= 0.02;
+        if (o.prog <= 0) { l.splice(k, 1); continue; }
+      }
+    }
+    if (o.raid && o.raid.until <= tick) o.raid = null;
+  }
+  if (tick % 300 === 0) lessons(ctx);
+}
+// Lo que aprende cada uno con la despensa: si pasa hambre en invierno sin nada guardado, el año que viene guarda más;
+// si le asaltaron la madriguera dos veces, se muda.
+function lessons(ctx) {
+  const { w, grid, tick } = ctx;
+  for (const e of w.query('Brain', 'Species', 'Needs')) {
+    if (!KIND[w.get(e, 'Species').id] || !w.has(e, 'Health')) continue;
+    const b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), own = burrowById(grid, b.warren);
+    if ((grid.season ?? 0) === 3 && n.hunger < 0.25 && (!own || larderTotal(own) < 1) && (b.hungryWinter ?? -1e9) < tick - 2 * TPD) {
+      b.hungryWinter = tick;
+      b.hoardLearn = Math.min(0.4, (b.hoardLearn ?? 0) + 0.15);
+      b.hoardWhy = 'pasó hambre un invierno con la despensa vacía: ahora guarda más';
+    }
+    if (own && !b.moveOut && own.log?.filter(x => /zorro|serpiente/.test(x.txt) && tick - x.t < 4 * TPD && /escarbó|se metió/.test(x.txt)).length >= 2 && dangerAt(b, own.x, own.y) > 0.8) {
+      b.moveOut = own.id; b.hoardWhy = 'le asaltaron la madriguera dos veces: se va a mudar';
+    }
+  }
+}
+// ¿Esta madriguera la ve alguien desde afuera de cerca? (para el dibujo: la tierra fresca de las que se están cavando).
+export function burrowLook(o, tick) {
+  return { stage: done(o) ? 3 : o.prog < 0.25 ? 0 : o.prog < 0.6 ? 1 : 2, broken: (o.dmg ?? 0) > 0.3, fresh: tick - (o.used ?? 0) < 300, full: done(o) && larderTotal(o) > capOf(o) * 0.5, mouse: o.sp === 'mouse' };
+}
+
+// ---------------- la ficha de la madriguera ----------------
+const DAY = t => Math.floor(t / TPD);
+const when = (now, t) => DAY(now) - DAY(t) <= 0 ? 'hoy' : DAY(now) - DAY(t) === 1 ? 'ayer' : `hace ${DAY(now) - DAY(t)} días`;
+export function burrowCard(w, grid, o, tick, nameOf) {
+  fix(grid, o);
+  const K = KIND[o.sp] ?? KIND.rabbit, R = residents(w, o.id, tick);
+  const inside = R.inside.filter(e => w.has(e, 'Health'));
+  const prey = inside.filter(e => isBurrower(w.get(e, 'Species').id)), raiders = inside.filter(e => !isBurrower(w.get(e, 'Species').id));
+  const kits = R.kits.filter(e => w.has(e, 'Health'));
+  const owner = o.owner != null && w.has(o.owner, 'Health') ? nameOf(o.owner) : null;
+  let act;
+  if (!done(o)) act = `A medio cavar (${Math.round(o.prog * 100)}%)${owner ? ` · la cava ${owner}` : ''}`;
+  else if (raiders.length) act = '¡Hay una serpiente adentro del túnel!';
+  else if (o.raid && o.raid.until > tick) act = '¡Un zorro está escarbando la entrada!';
+  else act = prey.length ? `${prey.length - kits.length > 0 ? `${prey.length - kits.length} adentro` : ''}${prey.length - kits.length > 0 && kits.length ? ' · ' : ''}${kits.length ? `${kits.length} ${kits.length === 1 ? 'cría' : 'crías'} en el nido` : ''}` : `Vacía ahora: los ${K.who} andan afuera`;
+  const folks = R.home.filter(e => w.has(e, 'Health') && !w.get(e, 'Brain')?.kit).map(nameOf);
+  const food = larderText(o);
+  const body = `<p>${o.sp === 'mouse' ? 'Un túnel angosto que cavaron los ratones de campo, con una cámara para el nido y otra para la despensa.' : 'Un túnel con montículo de tierra que cavaron los conejos: adentro hay un nido y una despensa.'} Se esconden acá del zorro y de las aves; adentro el fuego no los alcanza, pero el agua sí la inunda.</p>`
+    + `<p class="why">${done(o) ? `Despensa: ${food || 'vacía'} (entran ${capOf(o)} bocados${o.rooms ? `, con ${o.rooms} ${o.rooms === 1 ? 'cámara de más' : 'cámaras de más'}` : ''}).` : 'Todavía no tiene despensa: primero hay que terminar el túnel.'}${o.stored ? ` Llevaron ${Math.round(o.stored)} bocados en total y comieron ${Math.round(o.eaten ?? 0)}.` : ''}</p>`
+    + (folks.length ? `<p class="why">Viven acá: ${folks.slice(0, 6).join(', ')}${folks.length > 6 ? ` y ${folks.length - 6} más` : ''}.</p>` : '')
+    + (o.log?.length ? `<p class="why">Lo que pasó: ${o.log.slice(0, 4).map(x => `${when(tick, x.t)}, ${x.txt}`).join('; ')}.</p>` : '');
+  const bars = [['Cavada', Math.min(1, o.prog), '#b08a5a']];
+  if (done(o)) bars.push(['Despensa', Math.min(1, larderTotal(o) / capOf(o)), '#e0c060']);
+  if ((o.dmg ?? 0) > 0.05) bars.push(['Rota', Math.min(1, o.dmg), '#c0604a']);
+  return { title: `${K.name} ${o.name}`, act, body, bars };
+}
