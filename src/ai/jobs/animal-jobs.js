@@ -364,8 +364,12 @@ export const JOBS = {
         return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';
       }
       if (!job.noted && grid.grass[i] > 0.5) { job.noted = true; remember(b, 'food', x, y, ctx.tick, 0.4, 'pasto'); }   // buen pasto: se acuerda
-      const k = sp.bite ?? 1, bite = Math.min(grid.grass[i], 0.003 * k);   // los chicos comen poco pasto y se llenan igual
-      grid.grass[i] -= bite; n.hunger = Math.min(1, n.hunger + bite * 1.6 / k);
+      const k = sp.bite ?? 1, bite = Math.min(grid.grass[i], 0.006 * k);   // los chicos comen poco pasto y se llenan igual
+      grid.grass[i] -= bite; n.hunger = Math.min(1, n.hunger + bite * 0.4 / k);   // arranca, pisa y desperdicia más de lo que traga: el lugar queda al ras
+      if (ctx.rng() < 0.5) {                                             // mientras mastica da un paso y corta un poco al lado: la mancha comida no es un cuadrado
+        const j = i + (ctx.rng() < 0.5 ? (ctx.rng() < 0.5 ? 1 : -1) : (ctx.rng() < 0.5 ? grid.w : -grid.w));
+        if (j >= 0 && j < grid.grass.length) grid.grass[j] = Math.max(0, grid.grass[j] - bite * 0.6);
+      }
       job.label = (grid.season ?? 0) === 2 && n.hunger > 0.85 && !w.has(e, 'Livestock') ? 'Engordando para el invierno' : sp.seeds ? 'Comiendo semillas del pasto' : 'Pastando';
       grazeFlower(grid, i, ctx.rng);                                          // a veces se comen una flor con el pasto
       if (n.hunger >= 0.97) return 'DONE';

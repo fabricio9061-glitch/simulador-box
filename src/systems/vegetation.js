@@ -3,7 +3,7 @@ import { BERRY_MAX } from '../world/grid.js';
 import { berryMul, grassMul } from '../world/seasons.js';
 import { ashMul } from '../world/volcano.js';
 
-const REGROW_DAYS = 3;
+const REGROW_DAYS = 8;                                  // de pelado a alto: más de una semana (un tercio de estación por cada alto)
 // El pasto vuelve a crecer hasta el máximo de su bioma. Se procesa por franjas para no recorrer todo cada tick.
 export function vegetationSystem(grid, tick) {
   const STRIPES = 20, n = grid.grass.length, step = STRIPES / (REGROW_DAYS * TICKS_PER_DAY) * grassMul(grid);
