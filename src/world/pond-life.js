@@ -18,6 +18,8 @@ import { die } from './critter-mind.js';
 import { burst } from '../core/fx.js';
 import { decide } from '../ai/critter-brain.js';
 import { algaeOf, eatAlgae, algaeDay } from './algae.js';
+import { planktonAt, eatPlankton } from './plankton.js';
+import { fishEatsKrill } from './whales.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 export const FISH_SP = [
@@ -160,7 +162,9 @@ export function pondStep(grid, rng, c, tick, env) {
       if (o.sp === c.sp && d < 4) { kin++; kx += o.x; ky += o.y; kd = Math.min(kd, d); }
     }
   }
-  const food = L.sea ? (algaeOf(grid, L) > 0.05 ? 1 : 0) : env.cs.food[L.id] ?? 0, bite = BITE * Math.max(0.3, c.sz ?? 1);   // las algas del fondo (el alevín come poquito)
+  if (L.sea && (c.sp === 2 || c.sp === 3) && (c.vf ?? 1) < 0.8 && rng() < 0.3 && fishEatsKrill(grid, c, rng, sp.name.toLowerCase())) { c.s = 'eat'; c.t = 25; c.ate = 'krill'; return; }   // pasó un enjambre de krill
+  const plank = L.sea && c.sp === 2 ? planktonAt(grid, c.x, c.y) : 0;   // la sardina cuela el plancton del agua
+  const food = L.sea ? (algaeOf(grid, L) > 0.05 || plank > 0.15 ? 1 : 0) : env.cs.food[L.id] ?? 0, bite = BITE * Math.max(0.3, c.sz ?? 1);   // las algas del fondo (el alevín come poquito)
   const want = decide(c, tick, rng, {
     can: sp.pred ? ['Hunt', 'Rest', 'Sleep', 'Explore'] : ['Graze', 'Hunt', 'Rest', 'Sleep', 'Hide', 'Social', 'Explore'],
     night, food: food > bite ? 1 : 0, prey: prey ? 1 - bd / 4 : 0, fear: threat, huntBelow: sp.pred ? 0.7 : 0.6,
@@ -168,7 +172,7 @@ export function pondStep(grid, rng, c, tick, env) {
     extra: food > bite ? {} : { Graze: 0 },
   });
   if (want === 'Hunt' && prey) { c.s = 'chase'; c.prey = prey; c.t = sp.pred ? 220 : 120; return; }
-  if (want === 'Graze' && food > bite) { eatAlgae(grid, L, bite); c.ate = null; c.s = 'eat'; c.t = 30 + Math.floor(rng() * 20); return; }
+  if (want === 'Graze' && food > bite) { if (!(plank > 0.15 && eatPlankton(grid, c.x, c.y, bite * 0.02))) eatAlgae(grid, L, bite); c.ate = null; c.s = 'eat'; c.t = 30 + Math.floor(rng() * 20); return; }
   if (want === 'Rest' || want === 'Sleep') { c.s = 'rest'; c.t = want === 'Sleep' ? 300 + Math.floor(rng() * 300) : 80 + Math.floor(rng() * 80); return; }
   let p = null;
   if (want === 'Hide') p = spot(grid, L, rng, c.x, c.y, 2, true);         // al agua más baja, entre las plantas
@@ -398,7 +402,7 @@ export function pondInfo(grid, c) {
   }
   const sp = FISH_SP[c.sp ?? 0];
   if (sp.sea) {
-    const ATE2 = { alevín: 'una sardina', mojarra: 'una sardina' };
+    const ATE2 = { alevín: 'una sardina', mojarra: 'una sardina', krill: 'un krill' };
     const doing = c.s === 'eat' ? (c.ate ? `tragándose ${ATE2[c.ate] ?? 'algo'}` : 'comiendo algas') : c.s === 'chase' ? '¡persiguiendo una sardina!' : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto, descansando' : 'nadando con su cardumen';
     return `<strong>${sp.name} (pez de mar)</strong>cerca de la costa · ${doing} · Come ${sp.eats}. Se los comen los tiburones, los jureles y las águilas, y los pescan los aldeanos. El mar abierto siempre trae cardúmenes nuevos: si se pesca mucho, por un tiempo llegan menos`;
   }

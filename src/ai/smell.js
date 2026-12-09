@@ -23,7 +23,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 // Hasta dónde huele (casillas, con un olor fuerte y sin viento). 0: no huele (o no le sirve).
 export const NOSE = {
   bear: 14, wolf: 13, boar: 11, fox: 11, pig: 9, deer: 9, goat: 7, snake: 6, rabbit: 6, mouse: 6, cow: 6, sheep: 6, chicken: 1.5, human: 2.5,
-  anteater: 10, jaguar: 8, caiman: 6, monkey: 3, crab: 3, turtle: 2.5, bat: 2, duck: 1.5, frog: 1.2, heron: 1.2, owl: 1, eagle: 1, swallow: 1, vulture: 18,
+  anteater: 10, jaguar: 8, caiman: 6, monkey: 3, crab: 3, turtle: 2.5, bat: 2, duck: 1.5, frog: 1.2, heron: 1.2, owl: 1, eagle: 1, swallow: 1, vulture: 18, whale: 0.1,
 };
 const ONLY = { vulture: [CARRION, SMOKE] };                              // el buitre: la carroña (y el humo)
 const WORDS = [[16, 'huele muchísimo'], [10, 'huele muy bien'], [6, 'huele bien'], [2.5, 'huele poco'], [0.1, 'casi no huele']];
@@ -31,7 +31,7 @@ export const noseWord = r => (WORDS.find(([v]) => r >= v) ?? [0, 'no huele'])[1]
 
 // Qué tan fuerte es su olor (los grandes huelen más fuerte).
 const CRIT_S = { crab: 0.35, frog: 0.35, duck: 0.45, monkey: 0.6, jaguar: 0.85, anteater: 0.7, turtle: 0.5, caiman: 0.8, owl: 0.45, eagle: 0.5, vulture: 0.5,
-  heron: 0.45, swallow: 0.25, bat: 0.3, pfish: 0.3, tadpole: 0.12, shark: 0.6, stranded: 0.5 };
+  heron: 0.45, swallow: 0.25, bat: 0.3, pfish: 0.3, tadpole: 0.12, shark: 0.6, stranded: 0.5, whale: 0.9, krill: 0.04 };
 const BUG_S = { ant: 0.22, bee: 0.12, butterfly: 0.1, fly: 0.1, hopper: 0.12, cricket: 0.12, caterpillar: 0.12 };
 // Los que marcan su territorio (orina, raspones en los árboles): olor fuerte que dura días.
 const MARKERS = new Set(['wolf', 'fox', 'bear', 'jaguar', 'boar']);
@@ -232,7 +232,7 @@ export function nextScent(grid, x, y, tr, reach, tick, wd) {
 }
 
 // ---- en palabras (la ficha) ----
-const FEMS = new Set(['ant', 'bee', 'butterfly', 'caterpillar', 'mojarra', 'tararira', 'sardina', 'lisa', 'heron', 'eagle', 'swallow', 'frog', 'turtle']);
+const FEMS = new Set(['ant', 'bee', 'butterfly', 'caterpillar', 'mojarra', 'tararira', 'sardina', 'lisa', 'heron', 'eagle', 'swallow', 'frog', 'turtle', 'whale']);
 const nameOf = k => k === 'fuego' ? 'humo' : k === 'carroña' ? 'carroña' : k === 'huevos' ? 'un nido con huevos' : k === 'ant' ? 'un hormiguero' : k === 'human' ? 'un aldeano'
   : SPECIES[k] || OTHER[k] ? aName(k) : FOODWEB[k] ? `${FEMS.has(k) ? 'una' : 'un'} ${FOODWEB[k].name.toLowerCase()}` : 'algo';
 const FRESH = i => i > 0.5 ? 'fuerte' : i > 0.22 ? 'claro' : 'apenas';

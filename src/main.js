@@ -32,6 +32,7 @@ import { drawWarrens } from './render/burrows.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
 import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js';
+import { planktonMean } from './world/plankton.js';
 import { drawAlgae } from './render/algae.js';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
 import { thoughtE, thoughtP, thoughtC, planText, mapText, driftText } from './ai/inner.js';
@@ -188,7 +189,7 @@ function showPopulation() {
   const births = Object.values(stats.births).reduce((a, b) => a + b, 0), deaths = Object.values(stats.deaths).reduce((a, b) => a + b, 0);
   const humans = count('human');
   const now = popSample(clock.tick);                               // censo de arriba: aldeanos y un total por grupo (los mismos del menú Vida)
-  const sum = g => g.series.reduce((n, [k]) => n + (k === 'human' || k === 'seafish' ? 0 : now[k] ?? 0), 0);
+  const sum = g => g.series.reduce((n, [k]) => n + (k === 'human' || k === 'seafish' || k === 'plankton' ? 0 : now[k] ?? 0), 0);
   if (!$('census').childElementCount) $('census').innerHTML = CENSUS.map(c => `<span class="count${c.id === 'human' ? ' c3' : ''}" title="${c.tip}"><img src="${c.icon()}" alt=""><span id="n_${c.id}">0</span><i class="lbl">${c.label}</i></span>`).join('') + '<span class="count total" title="Todos los animales e insectos"><span id="n_total">0</span><i class="lbl">animales</i></span>';
   let all = 0;
   for (const c of CENSUS) { const n = c.id === 'human' ? humans : sum(GROUPS.find(g => g.id === c.id)); if (c.id !== 'human') all += n; setCount('n_' + c.id, n); }
@@ -217,7 +218,7 @@ function bugsText() {
   const k = critterCounts(grid);
   return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel)${kept ? ` · ${kept} ${kept === 1 ? 'colmena' : 'colmenas'} en colmenares` : ''} · ${(grid.anthills ?? []).length} hormigueros · ${c.butterfly} mariposas · ${c.caterpillar} orugas · ${c.hopper} saltamontes · ${c.cricket} grillos · ${c.fly} moscas</dd>`
     + `<dt>Lagos y noche</dt><dd>${k.duck} patos${k.duckling ? ` y ${k.duckling} patitos` : ''} · ${k.frog} ranas · ${k.owl} búhos · ${k.bat} murciélagos en ${k.colonies} cuevas</dd>`
-    + `<dt>Cazadores</dt><dd>${k.eagle} águilas · ${k.vulture} buitres · ${k.heron} garzas · ${k.shark} tiburones · ${k.swallow} golondrinas · ${k.anteater} osos hormigueros · ${grid.burrows?.length ?? 0} madrigueras</dd>`
+    + `<dt>Cazadores</dt><dd>${k.eagle} águilas · ${k.vulture} buitres · ${k.heron} garzas · ${k.shark} tiburones · ${k.whale} ballenas${k.calf ? ` (${k.calf} ballenitas)` : ''} · ${k.krill} krill · ${k.swallow} golondrinas · ${k.anteater} osos hormigueros · ${grid.burrows?.length ?? 0} madrigueras</dd>`
     + `<dt>Costa y bosque</dt><dd>${k.turtle} tortugas marinas${k.hatchling ? ` (y ${k.hatchling} tortuguitas corriendo al mar)` : ''} · ${(grid.critterState?.turtleNests ?? []).length} nidos · ${k.crab} cangrejos · ${k.monkey} monos en ${(grid.critterState?.troops ?? []).length} tropas · ${k.jaguar} yaguaretés</dd>`;
 }
 // Contador que salta cuando sube o baja.
@@ -323,7 +324,7 @@ function personMind(e) {
 }
 // Lo que huele ahora y el viento (para las fichas). m: su mente (Brain o la criatura), k: especie, p: dónde está.
 function noseLine(m, k, p) {
-  if (!NOSE[k]) return k === 'pfish' || k === 'shark' || k === 'tadpole' ? '<p class="why">Bajo el agua no le llega el olor de la tierra: siente el agua que se mueve.</p>' : '';
+  if (!NOSE[k]) return k === 'pfish' || k === 'shark' || k === 'tadpole' || k === 'whale' || k === 'krill' ? '<p class="why">Bajo el agua no le llega el olor de la tierra: siente el agua que se mueve.</p>' : '';
   const sm = smellText(m, p.x, p.y, clock.tick), wd = grid.wind ?? windAt(grid, clock.tick);
   return `<p class="why">${sm ? `Huele ${sm}.` : 'Ahora no le llega ningún olor que le importe.'} Sopla ${windText(wd)}: huele lejos lo que está de donde viene el viento, y casi nada de lo que está del otro lado.</p>`;
 }
@@ -403,7 +404,7 @@ function popSample(tick) {
   return { d: Math.floor(tick / TICKS_PER_DAY), s: grid.season ?? 0, ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, heron: k.heron, shark: k.shark, swallow: k.swallow,
     bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: b.fly,
     hives: (grid.hives ?? []).length, anthills: (grid.anthills ?? []).length,
-    turtle: k.turtle, crab: k.crab, monkey: k.monkey, jaguar: k.jaguar, caiman: k.caiman,
+    turtle: k.turtle, crab: k.crab, monkey: k.monkey, jaguar: k.jaguar, caiman: k.caiman, whale: k.whale, krill: k.krill, plankton: Math.round(planktonMean(grid) * 100),
     fish: Math.round((grid.lakes ?? []).reduce((t, L) => t + (L.sea ? 0 : L.fish ?? 0), 0)), seafish: Math.round((grid.critterState?.seaFish ?? 0.85) * 100) };
 }
 // El resumen: pestañas por grupo, una leyenda que prende y apaga cada línea, y la lectura al tocar el gráfico.
@@ -422,9 +423,9 @@ function drawPop() {
 // El censo de arriba a la derecha: aldeanos y cuántos hay de cada grupo (al pasar el mouse dice qué incluye).
 const CENSUS = [{ id: 'human', label: 'aldeanos', icon: () => icons.human }, { id: 'tame', label: 'ganado', icon: () => icons.cow }, { id: 'wild', label: 'salvajes', icon: () => icons.deer },
   { id: 'hunt', label: 'cazadores', icon: () => icons.wolf }, { id: 'water', label: 'agua', icon: () => lifeIcon('fish') }, { id: 'birds', label: 'aves', icon: () => lifeIcon('owl') }, { id: 'small', label: 'bichos', icon: () => lifeIcon('butterfly') }]
-  .map(c => ({ ...c, tip: c.id === 'human' ? 'Aldeanos' : GROUPS.find(g => g.id === c.id).series.filter(([k]) => k !== 'human' && k !== 'seafish').map(q => q[1].toLowerCase()).join(', ') }));
+  .map(c => ({ ...c, tip: c.id === 'human' ? 'Aldeanos' : GROUPS.find(g => g.id === c.id).series.filter(([k]) => k !== 'human' && k !== 'seafish' && k !== 'plankton').map(q => q[1].toLowerCase()).join(', ') }));
 // La fauna del Resumen: un ícono y cuántos hay, en el orden de los filtros del menú.
-const FAUNA_LIST = GROUPS.flatMap(g => g.series).filter(([k], i, all) => k !== 'seafish' && all.findIndex(q => q[0] === k) === i);
+const FAUNA_LIST = GROUPS.flatMap(g => g.series).filter(([k], i, all) => k !== 'seafish' && k !== 'plankton' && all.findIndex(q => q[0] === k) === i);
 const faunaIcon = k => icons[k] ?? lifeIcon(k === 'hives' ? 'hive' : k === 'anthills' ? 'anthill' : k) ?? iconHD(k) ?? iconURL(k) ?? '';
 // Lo que solo existe cuando ya hay gente: reinos, diplomacia, comercio, talleres, salud.
 function villageSystems(tick, towns) {
@@ -980,7 +981,7 @@ function bugTool(sx, sy, first) {
   }
   if (tool.bug === 'fish') { toast(releaseFish(grid, tx, ty)); return; }
   if (tool.bug === 'duck' || tool.bug === 'frog') { toast(releaseCritters(grid, tool.bug, tx, ty)); return; }
-  if (['owl', 'eagle', 'vulture', 'heron', 'swallow', 'shark', 'anteater', 'turtle', 'crab', 'monkey', 'jaguar', 'caiman'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
+  if (['owl', 'eagle', 'vulture', 'heron', 'swallow', 'shark', 'anteater', 'turtle', 'crab', 'monkey', 'jaguar', 'caiman', 'whale', 'krill'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
   if (tool.bug === 'hive') {
     const h = placeHive(grid, tx, ty);
     toast(h ? `Nuevo panal: el ${h.name}. De día sus abejas salen a buscar flores` : 'Los panales cuelgan de árboles de hoja (robles, abedules, acacias): tocá cerca de uno que no tenga panal');
@@ -1514,7 +1515,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 199;
+export const VERSION = 200;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

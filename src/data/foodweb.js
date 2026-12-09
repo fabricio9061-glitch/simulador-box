@@ -8,7 +8,7 @@
 
 export const PRODUCERS = {
   pasto: 'Pasto', hojas: 'Hojas y brotes', frutos: 'Frutos de los árboles', bayas: 'Bayas', semillas: 'Semillas',
-  nectar: 'Néctar de las flores', algas: 'Algas', miel: 'Miel de las colmenas', huevos: 'Huevos (de gallina y de pato)', cultivos: 'Cultivos', sangre: 'Sangre y sudor de los animales',
+  nectar: 'Néctar de las flores', algas: 'Algas', plancton: 'Plancton (algas microscópicas del mar)', miel: 'Miel de las colmenas', huevos: 'Huevos (de gallina y de pato)', cultivos: 'Cultivos', sangre: 'Sangre y sudor de los animales',
 };
 
 export const FOODWEB = {
@@ -23,7 +23,8 @@ export const FOODWEB = {
   boar: { name: 'Jabalí', level: 1, eats: ['pasto', 'bayas', 'cultivos', 'huevos', 'carroña', 'caterpillar', 'cricket'] },   // come de todo, como el cerdo (bichos: casi nunca)
   tadpole: { name: 'Renacuajo', level: 1, eats: ['algas'] },
   mojarra: { name: 'Mojarra', level: 1, eats: ['algas', 'tadpole'], kind: 'pfish', sp: 0 },
-  sardina: { name: 'Sardina', level: 1, eats: ['algas'], kind: 'pfish', sp: 2 },
+  sardina: { name: 'Sardina', level: 1, eats: ['algas', 'plancton', 'krill'], kind: 'pfish', sp: 2 },   // cuela plancton (y alguna larva de krill)
+  krill: { name: 'Krill', level: 1, eats: ['plancton'] },
   lisa: { name: 'Lisa', level: 1, eats: ['algas'], kind: 'pfish', sp: 4 },
   bee: { name: 'Abeja', level: 1, eats: ['nectar'], bug: true },
   butterfly: { name: 'Mariposa', level: 1, eats: ['nectar'], bug: true },
@@ -41,19 +42,20 @@ export const FOODWEB = {
   anteater: { name: 'Oso hormiguero', level: 2, eats: ['ant'] },
   crab: { name: 'Cangrejo', level: 2, eats: ['algas', 'turtle', 'carroña'] },   // las tortuguitas recién nacidas
   turtle: { name: 'Tortuga marina', level: 2, eats: ['algas', 'sardina', 'lisa'] },
+  whale: { name: 'Ballena', level: 2, eats: ['krill'] },   // la más grande come de lo más chico: cuela krill con las barbas (a la cría la puede atacar un tiburón)
   // 3 · cazadores medianos
   fox: { name: 'Zorro', level: 3, eats: ['rabbit', 'chicken', 'mouse', 'frog', 'duck', 'crab', 'turtle', 'huevos', 'bayas'] },
   snake: { name: 'Serpiente', level: 3, eats: ['mouse', 'rabbit', 'chicken', 'frog', 'duck', 'crab', 'huevos'] },   // a una persona la muerde solo para defenderse
   owl: { name: 'Búho', level: 3, eats: ['mouse', 'rabbit', 'frog', 'bat', 'swallow', 'cricket', 'hopper'] },
   heron: { name: 'Garza', level: 3, eats: ['frog', 'tadpole', 'mojarra', 'tararira'] },   // la cazadora de ranas: las prefiere; si no hay, un pez de la orilla
   tararira: { name: 'Tararira', level: 3, eats: ['mojarra', 'tadpole', 'frog'], kind: 'pfish', sp: 1 },
-  jurel: { name: 'Jurel', level: 3, eats: ['sardina'], kind: 'pfish', sp: 3 },
+  jurel: { name: 'Jurel', level: 3, eats: ['sardina', 'krill'], kind: 'pfish', sp: 3 },
   // 4 · superpredadores
   wolf: { name: 'Lobo', level: 4, eats: ['cow', 'sheep', 'goat', 'deer', 'rabbit', 'boar', 'pig', 'duck', 'crab', 'carroña'] },
   bear: { name: 'Oso', level: 4, eats: ['cow', 'sheep', 'deer', 'rabbit', 'boar', 'pig', 'human', 'duck', 'crab', 'bayas', 'miel', 'carroña'] },
   jaguar: { name: 'Yaguareté', level: 4, eats: ['deer', 'boar', 'rabbit', 'pig', 'fox', 'monkey', 'turtle', 'anteater', 'caiman', 'human', 'carroña'] },
   caiman: { name: 'Yacaré', level: 4, eats: ['duck', 'frog', 'mojarra', 'tararira', 'monkey', 'caiman', 'human', 'rabbit', 'deer', 'pig', 'boar', 'sheep', 'goat', 'mouse', 'fox', 'chicken'] },
-  shark: { name: 'Tiburón', level: 4, eats: ['sardina', 'lisa', 'jurel', 'duck', 'turtle', 'human', 'deer', 'cow', 'sheep', 'goat', 'pig', 'boar', 'rabbit', 'fox', 'monkey', 'jaguar', 'anteater', 'wolf', 'bear'] },   // todo lo que entra al mar
+  shark: { name: 'Tiburón', level: 4, eats: ['sardina', 'lisa', 'jurel', 'duck', 'turtle', 'whale', 'human', 'deer', 'cow', 'sheep', 'goat', 'pig', 'boar', 'rabbit', 'fox', 'monkey', 'jaguar', 'anteater', 'wolf', 'bear'] },   // todo lo que entra al mar
   eagle: { name: 'Águila', level: 4, eats: ['rabbit', 'mouse', 'chicken', 'snake', 'duck', 'frog', 'crab', 'turtle', 'monkey', 'owl', 'caiman', 'mojarra', 'carroña'] },
   human: { name: 'Persona', level: 5, eats: ['cultivos', 'bayas', 'miel', 'cow', 'sheep', 'goat', 'pig', 'chicken', 'deer', 'boar', 'rabbit', 'mojarra', 'tararira', 'sardina', 'lisa', 'jurel'] },
   // carroñeros y descomponedores
@@ -66,7 +68,7 @@ export const CAUSE = {
   lobo: 'wolf', oso: 'bear', zorro: 'fox', serpiente: 'snake', yaguareté: 'jaguar', yacaré: 'caiman', tiburón: 'shark',
   águila: 'eagle', búho: 'owl', buitre: 'vulture', garza: 'heron', golondrina: 'swallow', murciélago: 'bat', rana: 'frog', pato: 'duck',
   gallina: 'chicken', tararira: 'tararira', mojarra: 'mojarra', jurel: 'jurel', tortuga: 'turtle', 'oso hormiguero': 'anteater', cazado: 'human',
-  carneada: 'human', soldados: 'human', mono: 'monkey', cangrejo: 'crab', jabalí: 'boar', cerdo: 'pig',
+  carneada: 'human', soldados: 'human', mono: 'monkey', ballena: 'whale', cangrejo: 'crab', jabalí: 'boar', cerdo: 'pig',
 };
 
 export const eats = (a, b) => !!FOODWEB[a]?.eats.includes(b);
