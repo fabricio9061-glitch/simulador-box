@@ -183,18 +183,20 @@ function prey(B, ox, oy) {                                                // lo 
 const C_TAIL = { rest: [3.14, 3.14, 3.14, 3.14, 3.14, 3.14, 3.14, 3.14], swim: [3.1, 3.12, 3.14, 3.16, 3.14, 3.12, 3.14, 3.16], curl: [3.0, 2.8, 2.5, 2.2, 2.0, 1.8, 1.7, 1.6] };
 const C_COL = { base: '#5f6b3a', back: '#48532b', belly: '#8f9660', far: '#46502b', near: '#6a7642', paw: '#4b5530', farPaw: '#3d4626',
   muzzle: '#5f6b3a', jaw: '#bdb682', jawWet: '#6f7a48', scute: '#3a4322', eye: '#d8c23a', rim: '#2c3320', bellyAt: 0.8 };
+const C_YOUNG = { ...C_COL, base: '#6e6a34', back: '#3e3e1e', near: '#7a7640', scute: '#d8c048', band: '#c8b040', jaw: '#e0d6a0', eye: '#e8d040', rim: '#2c2c16' };
 function caimanHead(B, P, x, y, a) {
   const c = P.col, g = B.gape, jaw = B.wet && g < 0.2 ? c.jawWet : c.jaw;   // en el agua, con la boca cerrada, la mandíbula clara casi no se ve
   oval(x, y, 2.8, 2, c.base);
-  const lo = snout(x + 0.5, y + 1.1, a + g * 0.35, 7, 1.8, 1.2, jaw);   // la mandíbula
+  const sl = P.baby ? 0.62 : 1;                                          // el yacarecito: hocico corto y ojo grande
+  const lo = snout(x + 0.5, y + 1.1, a + g * 0.35, 7 * sl, 1.8, 1.2, jaw);   // la mandíbula
   if (g > 0.2) {                                                          // la boca abierta: rosada adentro, con los dientes
     snout(x + 1, y + 0.4, a + g * 0.1, 5.2, 1, 0.8, '#c98a7a');
     for (let k = 2; k <= 6; k += 2) { const p = rot(a + g * 0.3, k, 0); px(Math.round(x + 0.5 + p[0]), Math.round(y + 0.2 + p[1]), '#f2efe0'); }
   }
-  const up = snout(x + 0.8, y - 0.1, a - g * 0.45, 7.5, 2.6, 1.7, c.base);   // el hocico largo y chato
+  const up = snout(x + 0.8, y - 0.1, a - g * 0.45, 7.5 * sl, 2.6, 1.7, c.base);   // el hocico largo y chato
   px(Math.round(up[0] - 0.5), Math.round(up[1] - 1), c.back);             // la nariz, arriba en la punta
   px(Math.round(lo[0]), Math.round(lo[1]), jaw);
-  oval(x + 0.3, y - 1.5, 1.2, 0.9, c.back);                               // el ojo, en una loma arriba de la cabeza
+  oval(x + 0.3, y - 1.5, P.baby ? 1.6 : 1.2, P.baby ? 1.3 : 0.9, c.back);   // el ojo, en una loma arriba de la cabeza
   if (B.shut) px(Math.round(x + 0.3), Math.round(y - 2), c.back);
   else { px(Math.round(x + 0.3), Math.round(y - 2), c.eye); px(Math.round(x + 1.3), Math.round(y - 2), '#1a160e'); }
 }
@@ -227,11 +229,12 @@ function scutes(B, P) {
   }
   const T = B.tail;
   for (let i = 1; i < Math.min(T.length, 6); i++) px(Math.round(T[i].x), Math.round(T[i].y - P.tail.w[i - 1] / 2 - 0.3), P.col.scute);
+  if (P.baby) for (let i = 1; i < T.length; i += 2) { const w = P.tail.w[i - 1] ?? 1; for (let j = 0; j < w; j++) px(Math.round(T[i].x), Math.round(T[i].y - w / 2 + j), P.col.band); }   // las bandas amarillas de la cola
 }
 export function caimanBody(c, s, t, o) {
-  const wet = !!o?.wet, k = c.young ? 1 : 1, P0 = CAI;
+  const wet = !!o?.wet, P0 = CAI;
   if (!s.body) s.body = newBody(P0);
-  if (!s.P) s.P = { ...P0, col: C_COL };
+  if (!s.P) s.P = c.young ? { ...P0, col: C_YOUNG, baby: true, headR: P0.headR * 1.2 } : { ...P0, col: C_COL };   // el yacarecito: amarillento con bandas oscuras
   const P = s.P, B = s.body, st = c.s, moving = (s.v ?? 0) > 0.003;
   let mode;
   if (wet) mode = st === 'lunge' || st === 'eat' ? (st === 'lunge' ? 'lunge' : 'eat') : moving ? 'swim' : 'float';

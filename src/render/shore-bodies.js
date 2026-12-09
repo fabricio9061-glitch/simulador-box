@@ -62,7 +62,8 @@ export function frogBody(c, s, t) {
   B.shut = mode === 'hib' || (!air && blink(s, t, 2, 7));
   const W = 22, H = 16, ox = 11, oy = 14;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + B.throat + B.sac;
-  const img = bake(s, key, W, H, () => paintBody(B, s.P, ox, oy, null), F_COL.rim);
+  const stub = c.young && (c.born == null || (c.age ?? 0) < 3 * 3600);    // la ranita recién salida del agua: con el muñón de la cola
+  const img = bake(s, key + (stub ? 't' : ''), W, H, () => paintBody(B, s.P, ox, oy, stub ? { over: () => { const [hx, hy] = B.spine[0]; R(Math.round(hx - 3), Math.round(hy), 3, 1, F_COL.base); px(Math.round(hx - 4), Math.round(hy), F_COL.back); } } : null), F_COL.rim);
   return { img, ax: ox, ay: oy };
 }
 
