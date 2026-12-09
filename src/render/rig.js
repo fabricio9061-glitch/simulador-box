@@ -45,7 +45,7 @@ const SP = {
 };
 
 // Qué está haciendo, según su tarea (lo que se ve: no es lo mismo pastar que huir).
-function activity(species, brain, mover) {
+export function activity(species, brain, mover) {
   const moving = mover?.path.length > 0;
   if (!brain) return moving ? 'walk' : 'idle';
   if (brain.asleep) return 'sleep';
