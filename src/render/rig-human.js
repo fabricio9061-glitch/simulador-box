@@ -35,6 +35,11 @@ export function humanRig(key, o) {
   const s = motion(key, o.x, o.y, 0, o.t);
   s.pick = o.pick; s.fps = o.fps ?? 30;
   const P = pal(o.look), B = build(o.young, o.old), long = o.sex === 'F', side = o.dir === 'side' || !!o.act;
+  if (o.lie) {                                                        // acostado: dormido (respira) o muerto (quieto, pálido)
+    const dead = o.lie === 'dead', breathe = dead ? 0 : Math.sin((o.t + (o.seed ?? 0) * 7) * 1.1) > 0.3 ? 1 : 0;
+    const k = ['lie', dead ? 1 : 0, breathe, o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex].join('|');
+    return bake(s, k, 32, 32, () => lieView(P, B, long, breathe, dead, o.young), P.rim);
+  }
   const moving = s.v > 0.12, run = moving && o.run;
   // el paso: un ciclo cada tantos píxeles caminados (los chicos y los viejos, pasos más cortos)
   const cyc = (o.young ? 11 : o.old ? 12 : 16) * (run ? 1.5 : 1);
@@ -127,6 +132,28 @@ function physics(s, B, o, q) {
   const feet = s.ft.map(F => [F.x, F.lift]);
   const key = '|' + feet.map(([x, l]) => Math.round(x) + ',' + Math.round(l)).join(';') + '|' + Math.round(s.ln * 2) + '|' + lag.map(Math.round).join(',') + '|' + Math.round(s.sw) + (hair ? '|' + hair.map(([x, y]) => Math.round(x) + ',' + Math.round(y)).join(';') : '');
   return { feet, bob, lean: s.ln, lag, sw: s.sw, hair, key };
+}
+
+// ---- acostado, de costado: boca arriba, la cabeza a la izquierda (al dibujar se da vuelta según hacia dónde mira) ----
+// El pecho sube y baja despacio al dormir; el brazo de adelante descansa sobre la panza; los pies con la punta arriba.
+function lieView(P, B, long, breathe, dead, young) {
+  const G = 29, H = B.head, th = young ? 5 : 6;                             // G: el suelo; th: el grosor del cuerpo acostado
+  const skin = dead ? hexMix(P.skin, '#9aa4a0', 0.35) : P.skin, skinD = dead ? hexMix(P.skinD, '#7a8480', 0.35) : P.skinD;
+  const hx = 2, hy = G - H;                                                 // la cabeza: el pelo abajo-izquierda, la cara mira arriba
+  R(hx + 1, hy, H - 1, H, skin); R(hx, hy + 1, H + 1, H - 2, skin);
+  R(hx, hy + 1, 3, H - 2, P.hair); R(hx + 1, hy + H - 2, H - 2, 2, P.hair); R(hx, hy + 2, 1, H - 4, P.hairD);   // la nuca sobre el suelo
+  if (long) { R(hx - 1, hy + 3, 2, H - 2, P.hair); R(hx + H - 1, G - 1, 5, 1, P.hairD); }                         // el pelo largo, desparramado
+  R(hx + Math.round(H * 0.5), hy - 1, 2, 1, skin);                          // la nariz, arriba
+  R(hx + 3, hy + 2, 2, 1, P.eye);                                           // el ojo cerrado
+  R(hx + H - 2, hy + 2, 1, 1, P.mouth); R(hx + H - 1, hy + 3, 1, H - 4, skinD);   // la boca y la sombra del mentón
+  const t0 = hx + H + 1, tl = B.hip - B.sh + 2, top = G - th - breathe;     // el torso, acostado
+  for (let j = top; j < G; j++) R(t0, j, tl, 1, j === top ? P.shirtL : j >= G - 2 ? P.shirtD : P.shirt);
+  R(t0 + tl - 1, top + 1, 1, G - top - 1, P.belt);
+  const l0 = t0 + tl, ll = Math.round(B.leg * 1.35), lt = th - 2;          // las piernas, estiradas
+  for (let j = G - lt; j < G; j++) R(l0, j, ll, 1, j === G - lt ? P.pants : j === G - 1 ? P.pantsD : P.pants);
+  R(l0, G - lt, ll, 1, hexMix(P.pants, '#ffffff', 0.15));
+  R(l0 + ll, G - lt - 2, 2, lt + 2, P.shoe); R(l0 + ll, G - lt - 2, 1, 1, hexMix(P.shoe, '#ffffff', 0.25));   // los pies, con la punta arriba
+  R(t0 + 1, top + 2, tl - 2, 2, P.shirtD); R(t0 + tl - 2, top + 2, 2, 2, skin);   // el brazo sobre la panza y la mano
 }
 
 // ---- de costado ----

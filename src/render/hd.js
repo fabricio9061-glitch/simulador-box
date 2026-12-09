@@ -12,7 +12,46 @@ export function hexMix(a, b, t) {
   const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), x = p(a), y = p(b);
   return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
-export function memo(key, make) { let c = cache.get(key); if (!c) { c = make(); cache.set(key, c); } return c; }
+export function memo(key, make) {
+  let c = cache.get(key);
+  if (!c) { c = make(); if (INKED.test(key)) deInk(c?.c ?? c); cache.set(key, c); }
+  return c;
+}
+// Las construcciones (casas, talleres, ayuntamiento, campamento, fogón, cercas, murallas, muelles, botes, carro,
+// espantapájaros) se dibujaron con líneas de tinta casi negra. Como los animales y el ambiente, ahora cada línea toma
+// el tono oscuro de lo que tiene al lado (la madera, marrón oscuro; la piedra, gris oscuro; el techo, rojo oscuro).
+const INKED = /^(H\||B\||HALL\||CART|CAMP\||PIT\||PIER\||BOAT\||WALL\||SCARECROW|WELL)/;
+const INKS = ['#3a2616', '#2b1d13', '#3a3631', '#20161a', '#2a1a10', '#1e1008', '#241c1a', '#1a1210', '#2a2220'].map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+export function deInk(c) {
+  if (!c?.getContext) return;
+  const w = c.width, h = c.height, x = c.getContext('2d'), img = x.getImageData(0, 0, w, h), d = img.data;
+  const inky = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    if (d[i * 4 + 3] < 200) continue;
+    const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+    if (INKS.some(([R, G, B]) => Math.abs(r - R) + Math.abs(g - G) + Math.abs(b - B) < 18)) inky[i] = 1;
+  }
+  for (let pass = 0; pass < 4; pass++) {
+    let left = 0;
+    const set = [];
+    for (let y = 0; y < h; y++) for (let X = 0; X < w; X++) {
+      const i = y * w + X; if (inky[i] !== 1) continue;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = X + dx, yy = y + dy; if ((!dx && !dy) || xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        const j = yy * w + xx; if (inky[j] === 1 || d[j * 4 + 3] < 200) continue;
+        const k = inky[j] === 2 ? 1 / 0.55 : 1;                       // vecino ya recoloreado: volver a su tono
+        r += d[j * 4] * k; g += d[j * 4 + 1] * k; b += d[j * 4 + 2] * k; n++;
+      }
+      if (!n) { left++; continue; }
+      r /= n; g /= n; b /= n; const m = (r + g + b) / 3;
+      set.push([i, Math.max(0, m + (r - m) * 1.3) * 0.55, Math.max(0, m + (g - m) * 1.3) * 0.55, Math.max(0, m + (b - m) * 1.3) * 0.55]);
+    }
+    for (const [i, r, g, b] of set) { d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; inky[i] = 2; }
+    if (!left) break;
+  }
+  x.putImageData(img, 0, 0);
+}
 // Óvalo de píxeles de lado P (lleno, o solo el borde): sombras y anillos con el mismo pixel art que los sprites.
 export function pxOval(ctx, x, y, rx, ry, P, fill = true) {
   P = Math.max(1, P);
