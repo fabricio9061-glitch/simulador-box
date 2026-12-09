@@ -267,6 +267,73 @@ button,select,input{touch-action:manipulation}
   .zoom{flex-direction:row;bottom:8px}
   .toast{top:56px;left:calc(50% + min(170px,24%));max-width:calc(52% - 24px)}   /* a la derecha de la ficha, sin taparla */
 }
+/* v182 — Celular (vertical u horizontal): nada se pisa. Barra de arriba compacta, censo que se desliza de costado,
+   dock chico pegado abajo y todo lo demás (ficha, cartel, cajón, Resumen, Mundo) entre la barra de arriba y el dock. */
+@media (max-width:700px),(max-height:520px){
+  :root{--sl:max(8px,env(safe-area-inset-left,0px));--sr:max(8px,env(safe-area-inset-right,0px));--st:max(8px,env(safe-area-inset-top,0px));--sb:max(8px,env(safe-area-inset-bottom,0px));--dockH:calc(var(--sb) + 70px)}
+  .top{left:var(--sl);top:var(--st);gap:6px;padding:4px 4px 4px 10px;border-radius:12px}
+  #clock{min-width:0}
+  #clockTxt{font-size:13px;white-space:nowrap}
+  #season{font-size:10px}
+  .spd{min-width:32px;height:28px;font-size:12px}
+  .top .btn.icon,.pop .btn.icon{min-height:32px;min-width:32px;padding:5px}
+  .pop{padding:3px 3px 3px 4px;border-radius:12px;gap:2px}
+  .fold{margin-left:0;width:24px;flex:none}
+  #popbar{overflow-x:auto;scrollbar-width:none;flex:1 1 auto;min-width:0;padding:2px 0}
+  #popbar::-webkit-scrollbar{display:none}
+  .count{margin-right:6px;font-size:13px;gap:3px;flex:none}
+  .count img{width:18px;height:15px}
+  #worldBtn{flex:none}
+  /* dock y cajón */
+  .toolbar{bottom:var(--sb);gap:8px;width:calc(100% - var(--sl) - var(--sr));z-index:4}
+  .dock{gap:4px;padding:4px;border-radius:15px}
+  .dk{width:58px;height:54px;font-size:10px;gap:2px;border-radius:11px}
+  .dk img{width:24px;height:24px}
+  .drawer{width:100%;max-width:560px;padding:10px;gap:8px;max-height:min(60vh,calc(100vh - var(--dockH) - var(--st) - 60px));max-height:min(60dvh,calc(100dvh - var(--dockH) - var(--st) - 60px));overflow:hidden}
+  .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:none;margin:0 -2px;padding:0 2px}
+  .filters::-webkit-scrollbar{display:none}
+  .search{width:130px;flex:none}
+  .fchip{flex:none}
+  .tiles{grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;overflow-y:auto;overscroll-behavior:contain;min-height:0;justify-items:center}
+  .tile{width:46px;height:46px}
+  .tile img{width:32px;height:32px}
+  .dfoot{flex-wrap:wrap}.dfoot .hint{display:none}
+  .legend{max-width:none}
+  /* cartel de la casilla y ficha: arriba del dock, de lado a lado */
+  .tip{left:var(--sl);right:var(--sr);width:auto;bottom:calc(var(--dockH) + 8px);padding:8px 12px;font-size:12px}
+  .tip strong{font-size:14px}
+  .panel,.panel.person{left:var(--sl);right:var(--sr);width:auto;top:auto;bottom:calc(var(--dockH) + 8px);max-height:calc(100% - var(--dockH) - 130px);z-index:3;padding:10px 12px}
+  body:has(.drawer:not([hidden])) .panel,body:has(.drawer:not([hidden])) .tip{display:none}   /* con el cajón abierto se ve el cajón */
+  .toast{top:calc(var(--st) + 96px);font-size:13px;padding:7px 12px;left:var(--sl);right:var(--sr);margin:0 auto;width:fit-content;max-width:none;transform:none}
+  .invite{top:calc(var(--st) + 96px);right:var(--sr)}
+  .invite::before{display:none}
+  /* Resumen y Mundo: entre el censo y el dock */
+  .world,.summary{left:var(--sl);right:var(--sr);width:auto;top:calc(var(--st) + 90px);bottom:calc(var(--dockH) + 8px);max-height:none;padding:12px;z-index:5}
+  .summary canvas{height:110px}
+  .radial .opt{width:70px;margin:-22px 0 0 -35px}
+}
+/* Vertical: el censo va en su propia fila, debajo del reloj, de lado a lado. */
+@media (max-width:700px) and (min-height:521px){
+  .top{right:var(--sr)}
+  .top .speed{margin-left:auto}
+  .pop{left:var(--sl);right:var(--sr);top:calc(var(--st) + 46px)}
+}
+/* Horizontal: poca altura. Reloj a la izquierda, censo a la derecha (se achica y se desliza);
+   la ficha y el Resumen van en columnas a los costados, el cajón arriba del dock. */
+@media (max-height:520px){
+  :root{--dockH:calc(var(--sb) + 62px)}
+  .dk{height:48px;width:56px}
+  .dk img{width:22px;height:22px}
+  .pop{left:auto;right:var(--sr);top:var(--st);max-width:calc(100% - var(--sl) - var(--sr) - 300px)}
+  .toast,.invite{top:calc(var(--st) + 48px)}
+  .toast{max-width:min(460px,calc(100% - 24px))}
+  body:has(#panel:not([hidden])) .toast{left:calc(var(--sl) + min(330px,44%) + 8px)}
+  .panel,.panel.person{right:auto;width:min(330px,44%);top:calc(var(--st) + 46px);bottom:auto;max-height:calc(100% - var(--st) - 54px - var(--dockH))}
+  .world,.summary{left:auto;width:min(330px,44%);top:calc(var(--st) + 46px);bottom:calc(var(--dockH) + 8px)}
+  .drawer{max-height:calc(100vh - var(--dockH) - 16px);max-height:calc(100dvh - var(--dockH) - 16px);max-width:640px}
+  .tip{left:auto;width:min(300px,36%)}
+  body:has(#summary:not([hidden])) .tip,body:has(#world:not([hidden])) .tip{display:none}
+}
 /* Pantalla grande: con una ficha abierta, el cartel del terreno sale a la derecha de la ficha (no encima). */
 @media (min-width:701px) and (min-height:521px){
   body:has(#panel:not([hidden])) .toast{left:calc(50% + 180px);max-width:min(560px,calc(100% - 392px))}   /* los avisos, al lado de la ficha */
@@ -373,6 +440,6 @@ button,select,input{touch-action:manipulation}
   <div class="tooltip" id="tooltip" hidden></div>
   <nav class="toolbar" id="toolbar" aria-label="Herramientas"></nav>
 </main>
-<script type="module" src="src/main.js?v=181"></script>
+<script type="module" src="src/main.js?v=182"></script>
 </body>
 </html>

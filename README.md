@@ -14,6 +14,7 @@ python3 -m http.server 8000
 O con Node: `npx serve`.
 
 - Genera islas pixeladas a partir de una **semilla** (misma semilla, mismo mundo).
+- **v182 Interfaz para celulares:** en el celular (vertical u horizontal) nada se pisa: barra del reloj compacta, contador que se desliza de costado, dock chico pegado abajo, cajón de especies con columnas que entran en la pantalla (al elegir una especie se cierra solo y queda el mapa libre), ficha y cartel arriba del dock, Resumen y Mundo entre el contador y el dock. En la computadora todo queda igual.
 - **v181 Arbustos de bayas en su lugar:** de cerca, los arbustos se ordenan con los árboles y los animales (el que está adelante tapa al de atrás) en vez de quedar siempre debajo; si una copa tapa un arbusto, se vuelve medio transparente como con los animales.
 - **v180 Nido de golondrina de barro:** el nido es una copa de bolitas de barro trabadas, cada una con su luz, la boca oscura por dentro con una pluma y una pajita en el borde; sin borde negro, como el peñasco.
 - **v179 Peñasco de las golondrinas:** la roca donde las golondrinas pegan el nido ahora son rocas grandes apiladas con luz, musgo y la losa del alero, como la cueva, sin borde negro.
