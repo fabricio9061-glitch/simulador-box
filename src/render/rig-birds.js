@@ -122,65 +122,6 @@ export function ducklingDraw(c, s, t) {
   return { img, ax: 8, ay: 11, water: !land };
 }
 
-// ---- búho (de frente) ----
-const OB = ['mmeeEeEeemm', 'meEeeEeeEem', 'mmeEeeeEemm', 'MmeeEeEeemM', '.MmmeEemmM.', '..MMmmmMM..'];
-function owlHead(x, y, turn, eyes) {                                     // turn: -2..2 de costado; 3: de espaldas
-  const tf = Math.round(turn * 0.5);
-  px(x + tf, y, C.d); px(x + 10 + tf, y, C.d);                            // los penachos (giran menos que la cara)
-  R(x, y + 1, 11, 4, C.m); px(x, y + 1, C.d); px(x + 10, y + 1, C.d);
-  if (Math.abs(turn) >= 3) { R(x + 2, y + 2, 7, 2, C.M); px(x + 4, y + 2, C.m); px(x + 7, y + 3, C.m); px(x + 5, y + 1, C.M); return; }   // la nuca
-  const cx = x + 5 + turn, cl = (i, j, col) => { if (i >= x && i <= x + 10) px(i, j, col); };
-  for (let i = -4; i <= 4; i++) for (let j = 2; j <= 4; j++) cl(cx + i, y + j, Math.abs(i) === 4 && j !== 3 ? C.M : C.w);
-  for (let j = 2; j <= 4; j++) cl(cx, y + j, C.Y);                       // el pico
-  const open = eyes === 'open', lid = C.M;
-  cl(cx - 3, y + 3, open ? C.y : lid); cl(cx - 2, y + 3, open || eyes === 'half' ? C.k : lid);
-  cl(cx + 2, y + 3, open || eyes === 'half' ? C.k : lid); cl(cx + 3, y + 3, open ? C.y : lid);
-}
-export function owlDraw(c, s, t, o) {
-  const night = !!o?.night;
-  const perch = c.s === 'perch' || c.s === 'eat';
-  if (!perch) {                                                          // en vuelo, de frente
-    const swoop = c.s === 'swoop';
-    const glide = !swoop && now(s, 'glide', t, 1.2, 3, 1.4) >= 0;       // aletazos suaves y planeos
-    const w = swoop ? -1 : glide ? 0.25 : flap(s, 2.4, 8);
-    const key = `f${w}${swoop ? 1 : 0}`;
-    const img = bake(s, key, 26, 22, () => {
-      const cx = 13, cy = 9;
-      for (const sd of [-1, 1]) {                                        // las alas: del hombro a la muñeca y de ahí a la punta, con retraso
-        const sx = cx + sd * 2, wx = sx + sd * 5, wy = cy - Math.round(w * 3.5), tx = wx + sd * 5, ty = wy - Math.round(w * 2.5) + (swoop ? -1 : 1);
-        line(sx, cy, wx, wy, C.m, 2); line(wx, wy, tx, ty, C.M, 2); line(sx, cy + 1, wx, wy + 1, C.M);
-      }
-      R(cx - 2, cy - 2, 5, 5, C.m); R(cx - 1, cy - 3, 3, 1, C.d);
-      px(cx - 1, cy - 2, C.w); px(cx, cy - 2, C.k); px(cx + 1, cy - 2, C.w);   // la cara
-      R(cx - 1, cy, 3, 2, C.e); px(cx, cy, C.E);
-      if (swoop) { px(cx - 1, cy + 3, C.Y); px(cx + 1, cy + 3, C.Y); px(cx - 1, cy + 4, C.Y); px(cx + 1, cy + 4, C.Y); }   // las garras adelante
-    });
-    return { img, ax: 13, ay: 12, eyes: null };
-  }
-  // posado: gira la cabeza, la ladea, parpadea, se esponja; comiendo, desgarra lo que tiene entre las garras
-  const eat = c.s === 'eat';
-  if (t >= (s.turnAt ??= t + 1)) { const r = Math.random(); s.turnTo = r < 0.12 ? (Math.random() < 0.5 ? -3 : 3) : Math.round((Math.random() * 2 - 1) * 2); s.turnAt = t + (Math.abs(s.turnTo) === 3 ? 1.2 : 1.5 + Math.random() * 4); }
-  if (eat) s.turnTo = 0;
-  s.tv = s.tv ?? 0;
-  if (t >= (s.turnStep ?? 0) && s.tv !== s.turnTo) { s.tv += sgn(s.turnTo - s.tv); s.turnStep = t + 0.07; }   // gira de a un píxel, rápido
-  const lean = now(s, 'lean', t, 5, 14, 1.5) >= 0 ? (s.q < 0.5 ? 1 : -1) : 0;   // ladea la cabeza, curioso
-  const bob = night && !eat && now(s, 'bob', t, 4, 10, 0.8) >= 0 ? (Math.sin(t * 18) > 0 ? 1 : 0) : 0;   // cabecea para calcular la distancia a la presa
-  const fluff = now(s, 'fluff', t, 12, 26, 0.7) >= 0;
-  const slow = now(s, 'slow', t, 3, 8, 0.45) >= 0, eyes = slow ? (frac(t * 2.2) < 0.5 ? 'half' : 'shut') : blink(s, t, 2.5, 7) ? 'shut' : 'open';
-  const tear = eat ? (Math.sin(t * 7 + s.q * 4) > 0.2 ? 3 : 1) : 0;
-  const key = `p${s.tv},${lean},${bob},${fluff ? 1 : 0},${eyes},${tear}`;
-  const img = bake(s, key, 26, 22, () => {
-    const bx = 7, by = 8;
-    if (fluff) { R(bx - 1, by + 1, 13, 3, C.m); R(bx, by + 4, 11, 1, C.M); }
-    stamp(OB, bx, by);
-    px(bx + 3, by + 6, C.Y); px(bx + 7, by + 6, C.Y);                     // las garras
-    if (eat) { R(bx + 3, by + 5, 5, 2, C.S); px(bx + 7, by + 5, C.s); px(bx + 2, by + 6, C.S); }   // la presa
-    owlHead(bx + lean, 3 + bob + tear, s.tv, eyes);
-  });
-  return { img, ax: 12, ay: 15, eyes: eyes === 'open' && Math.abs(s.tv) < 3 ? owlEyes(s.tv, lean, bob + tear) : null };
-}
-const owlEyes = (turn, lean, dy) => { const cx = 12 + turn + lean; return [[cx - 2, 6 + dy], [cx + 2, 6 + dy]]; };   // las pupilas (en el dibujo)
-
 // ---- águila y buitre ----
 const EH = EAGLE2.perch.slice(0, 4), EB = EAGLE2.perch.slice(4, 10), ET = EAGLE2.perch.slice(10);
 const VH = VULTURE2.perch.slice(0, 4), VB = VULTURE2.perch.slice(4, 12);

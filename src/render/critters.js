@@ -161,7 +161,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       c.rx = null;
       const x = cam.x + (c.x + (c.ox ?? 0)) * t, y = cam.y + (c.y + (c.oy ?? 0) - c.z - (c.oz ?? 0)) * t;
       if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
-      if (c.k === 'owl') { ctx.globalAlpha = 0.8; put(ctx, sprite2('owl-blink', OWL2.blink, c.face ?? 1, inkOf(c)), x, y, S); ctx.globalAlpha = 1; continue; }   // dormido entre las hojas
+      if (c.k === 'owl') { ctx.globalAlpha = 0.8; putRig(ctx, critterRig(c, c.x, c.y, c.z, timeMs, RIG), x, y + 4 * S, S, c.face ?? 1); ctx.globalAlpha = 1; continue; }   // dormido entre las hojas, esponjado
       const hib = c.s === 'hib';
       ctx.globalAlpha = hib ? 0.22 : 0.38;                               // en el fondo del agua (o enterrada en el barro, más tapada)
       put(ctx, sprite2('frog', FROG2.sit, c.face ?? 1, inkOf(c)), x, y + S, S, hib ? 2 : 0);
