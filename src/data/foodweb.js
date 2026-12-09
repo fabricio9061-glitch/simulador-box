@@ -8,7 +8,7 @@
 
 export const PRODUCERS = {
   pasto: 'Pasto', hojas: 'Hojas y brotes', frutos: 'Frutos de los árboles', bayas: 'Bayas', semillas: 'Semillas',
-  nectar: 'Néctar de las flores', algas: 'Algas', miel: 'Miel de las colmenas', huevos: 'Huevos (de gallina y de pato)', cultivos: 'Cultivos',
+  nectar: 'Néctar de las flores', algas: 'Algas', miel: 'Miel de las colmenas', huevos: 'Huevos (de gallina y de pato)', cultivos: 'Cultivos', sangre: 'Sangre y sudor de los animales',
 };
 
 export const FOODWEB = {
@@ -27,7 +27,7 @@ export const FOODWEB = {
   lisa: { name: 'Lisa', level: 1, eats: ['algas'], kind: 'pfish', sp: 4 },
   bee: { name: 'Abeja', level: 1, eats: ['nectar'], bug: true },
   butterfly: { name: 'Mariposa', level: 1, eats: ['nectar'], bug: true },
-  caterpillar: { name: 'Oruga', level: 1, eats: ['hojas'], bug: true },
+  caterpillar: { name: 'Oruga', level: 1, eats: ['hojas', 'pasto'], bug: true },
   hopper: { name: 'Saltamontes', level: 1, eats: ['pasto'], bug: true },
   cricket: { name: 'Grillo', level: 1, eats: ['pasto'], bug: true },
   ant: { name: 'Hormiga', level: 1, eats: ['semillas', 'carroña'], bug: true },
@@ -36,7 +36,7 @@ export const FOODWEB = {
   duck: { name: 'Pato', level: 2, eats: ['algas', 'tadpole', 'mojarra', 'frog', 'ant', 'hopper', 'cricket', 'caterpillar'] },
   frog: { name: 'Rana', level: 2, eats: ['fly', 'butterfly', 'caterpillar', 'hopper', 'cricket', 'ant', 'bee'] },
   swallow: { name: 'Golondrina', level: 2, eats: ['fly', 'butterfly', 'bee', 'hopper'] },
-  bat: { name: 'Murciélago', level: 2, eats: ['fly', 'butterfly'] },
+  bat: { name: 'Murciélago', level: 2, eats: ['fly', 'butterfly', 'hopper', 'cricket'] },
   monkey: { name: 'Mono', level: 2, eats: ['frutos', 'hojas', 'caterpillar', 'cricket', 'hopper'] },
   anteater: { name: 'Oso hormiguero', level: 2, eats: ['ant'] },
   crab: { name: 'Cangrejo', level: 2, eats: ['algas', 'turtle', 'carroña'] },   // las tortuguitas recién nacidas
@@ -57,7 +57,7 @@ export const FOODWEB = {
   human: { name: 'Persona', level: 5, eats: ['cultivos', 'bayas', 'miel', 'cow', 'sheep', 'goat', 'pig', 'chicken', 'deer', 'boar', 'rabbit', 'mojarra', 'tararira', 'sardina', 'lisa', 'jurel'] },
   // carroñeros y descomponedores
   vulture: { name: 'Buitre', level: 4, eats: ['carroña'], scavenger: true },
-  fly: { name: 'Mosca', level: 1, eats: ['carroña'], bug: true, scavenger: true },
+  fly: { name: 'Mosca', level: 1, eats: ['carroña', 'nectar', 'pasto', 'sangre'], bug: true, scavenger: true },
 };
 
 // Cómo aparece cada depredador como causa de muerte (stats.deathsOf): sirve para comprobar que la tabla se cumple.
