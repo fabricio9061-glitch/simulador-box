@@ -4,7 +4,7 @@ import { lessonsText } from './ai/learning.js';
 import { relationsText } from './ai/relations.js';
 import { bodyText } from './ai/body.js';
 import { iconHD, fitIcon } from './ui/icons-hd.js?v=146';
-import { lifeIcon } from './ui/icons-life.js?v=149';
+import { lifeIcon } from './ui/icons-life.js?v=165';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
@@ -50,7 +50,7 @@ import { findPath } from './ai/pathfinding.js';
 import { SPECIES } from './data/species.js';
 import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
 import { reproductionSystem, hatchSystem, FAUNA, popCap } from './systems/reproduction.js';
-import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=148';
+import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=165';
 import { needsSystem } from './systems/needs.js';
 import { agingSystem } from './systems/aging.js';
 import { vegetationSystem, berrySystem } from './systems/vegetation.js';
@@ -92,7 +92,7 @@ import { beam, burst } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
 import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
 import { Camera } from './render/camera.js';
-import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=149';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=165';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { spriteFrame } from './render/sprites.js';
 import { serialize, deserialize, store, fetchSaved, KEYS } from './core/save.js';
 
@@ -211,7 +211,7 @@ function bugsText() {
   const k = critterCounts(grid);
   return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel)${kept ? ` · ${kept} ${kept === 1 ? 'colmena' : 'colmenas'} en colmenares` : ''} · ${(grid.anthills ?? []).length} hormigueros · ${c.butterfly} mariposas · ${c.caterpillar} orugas · ${c.hopper} saltamontes · ${c.cricket} grillos · ${c.fly} moscas</dd>`
     + `<dt>Lagos y noche</dt><dd>${k.duck} patos${k.duckling ? ` y ${k.duckling} patitos` : ''} · ${k.frog} ranas · ${k.owl} búhos · ${k.bat} murciélagos en ${k.colonies} cuevas</dd>`
-    + `<dt>Cazadores</dt><dd>${k.eagle} águilas · ${k.vulture} buitres · ${k.shark} tiburones · ${k.swallow} golondrinas · ${k.anteater} osos hormigueros · ${grid.burrows?.length ?? 0} madrigueras</dd>`
+    + `<dt>Cazadores</dt><dd>${k.eagle} águilas · ${k.vulture} buitres · ${k.heron} garzas · ${k.shark} tiburones · ${k.swallow} golondrinas · ${k.anteater} osos hormigueros · ${grid.burrows?.length ?? 0} madrigueras</dd>`
     + `<dt>Costa y bosque</dt><dd>${k.turtle} tortugas marinas${k.hatchling ? ` (y ${k.hatchling} tortuguitas corriendo al mar)` : ''} · ${(grid.critterState?.turtleNests ?? []).length} nidos · ${k.crab} cangrejos · ${k.monkey} monos en ${(grid.critterState?.troops ?? []).length} tropas · ${k.jaguar} yaguaretés</dd>`;
 }
 // Contador que salta cuando sube o baja.
@@ -381,7 +381,7 @@ function popSample(tick) {
   const n = Object.fromEntries(ANIMALS.map(k => [k, 0]));
   for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; if (id in n) n[id]++; }
   const k = critterCounts(grid), b = bugCounts(grid);
-  return { d: Math.floor(tick / TICKS_PER_DAY), s: grid.season ?? 0, ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, shark: k.shark, swallow: k.swallow,
+  return { d: Math.floor(tick / TICKS_PER_DAY), s: grid.season ?? 0, ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, heron: k.heron, shark: k.shark, swallow: k.swallow,
     bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: b.fly,
     hives: (grid.hives ?? []).length, anthills: (grid.anthills ?? []).length,
     turtle: k.turtle, crab: k.crab, monkey: k.monkey, jaguar: k.jaguar, caiman: k.caiman,
@@ -947,7 +947,7 @@ function bugTool(sx, sy, first) {
   }
   if (tool.bug === 'fish') { toast(releaseFish(grid, tx, ty)); return; }
   if (tool.bug === 'duck' || tool.bug === 'frog') { toast(releaseCritters(grid, tool.bug, tx, ty)); return; }
-  if (['owl', 'eagle', 'vulture', 'swallow', 'shark', 'anteater', 'turtle', 'crab', 'monkey', 'jaguar', 'caiman'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
+  if (['owl', 'eagle', 'vulture', 'heron', 'swallow', 'shark', 'anteater', 'turtle', 'crab', 'monkey', 'jaguar', 'caiman'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
   if (tool.bug === 'hive') {
     const h = placeHive(grid, tx, ty);
     toast(h ? `Nuevo panal: el ${h.name}. De día sus abejas salen a buscar flores` : 'Los panales cuelgan de árboles de hoja (robles, abedules, acacias): tocá cerca de uno que no tenga panal');
@@ -1434,7 +1434,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 164;
+export const VERSION = 165;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

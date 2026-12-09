@@ -15,8 +15,9 @@ import { anteaterDraw } from './rig-beasts.js';
 import { frogDraw, crabDraw, turtleDraw } from './rig-shore.js';
 import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js';
 import { jaguarBody, caimanBody, anteaterBody } from './bodies.js';
+import { heronDraw } from './rig-heron.js';
 
-const DRAW = { monkey: (c, s, t, o) => (c.young && c.mom ? babyDraw : monkeyDraw)(c, s, t, o), duck: (c, s, t) => (c.young ? ducklingDraw : duckDraw)(c, s, t), owl: owlDraw, eagle: raptorDraw, vulture: raptorDraw,
+const DRAW = { monkey: (c, s, t, o) => (c.young && c.mom ? babyDraw : monkeyDraw)(c, s, t, o), duck: (c, s, t) => (c.young ? ducklingDraw : duckDraw)(c, s, t), owl: owlDraw, eagle: raptorDraw, vulture: raptorDraw, heron: heronDraw,
   swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? chickDraw : swallowDraw)(c, s, t, o), fish: fishDraw, shark: sharkDraw, bat: batDraw, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young || c.mom ? anteaterDraw : anteaterBody)(c, s, t, o), frog: frogDraw, crab: crabDraw, turtle: turtleDraw, caiman: caimanBody };
 export const rigged = c => !!DRAW[c.k];
 

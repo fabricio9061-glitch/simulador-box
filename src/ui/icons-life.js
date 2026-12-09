@@ -134,6 +134,15 @@ const ART = {
     R(21, 5, 2, 4, r); blob(R, 21, 2, 6, 5, r); eye(R, 23, 3); R(27, 4, 2, 2, '#e8d8a0'); R(28, 6, 1, 1, '#e8d8a0');
     R(13, 20, 2, 1, '#a8a098'); R(17, 20, 2, 1, '#a8a098');
   },
+  heron(R) {
+    const g = '#8e98a4', d = '#6a737f', w = '#ecebe4', k = '#232328', y = '#e2b544', l = '#4a4038';
+    R(11, 17, 1, 6, l); R(14, 17, 1, 6, l); R(10, 22, 3, 1, l); R(13, 22, 3, 1, l);   // patas largas
+    blob(R, 7, 11, 11, 7, g); R(8, 12, 7, 3, d); R(6, 14, 3, 2, d);                   // cuerpo, ala y cola
+    R(14, 16, 4, 1, k);                                                               // el costado negro
+    R(16, 8, 2, 4, w); R(15, 5, 2, 4, w); R(16, 2, 2, 4, w);                          // cuello en S
+    R(16, 1, 5, 3, w); R(16, 1, 5, 1, k); R(14, 2, 2, 1, k);                          // cabeza, gorro y cresta
+    R(19, 2, 1, 1, k); R(21, 2, 6, 1, y); R(21, 3, 3, 1, y);                          // ojo y pico
+  },
   swallow(R) {
     const n = '#1e2e6a', s = '#3a50a0', r = '#c84a3a';
     R(1, 18, 30, 1, '#6a6a70');                                                       // alambre

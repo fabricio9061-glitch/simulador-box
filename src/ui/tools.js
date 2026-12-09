@@ -54,6 +54,7 @@ export const TOOLS = [
   { id: 'owl', label: 'Búho', color: '#7a5230', cat: 'life', role: 'birds', bug: 'owl' },
   { id: 'eagle', label: 'Águila', color: '#5a3a1e', cat: 'life', role: 'birds', bug: 'eagle' },
   { id: 'vulture', label: 'Buitre', color: '#3a3030', cat: 'life', role: 'birds', bug: 'vulture' },
+  { id: 'heron', label: 'Garza mora', color: '#8e98a4', cat: 'life', role: 'birds', bug: 'heron' },
   { id: 'swallow', label: 'Golondrinas', color: '#2a6fb0', cat: 'life', role: 'birds', bug: 'swallow' },
   { id: 'flowers', label: 'Flores', color: '#e070b8', cat: 'life', role: 'small', bug: 'flowers' },
   { id: 'hive', label: 'Panal', color: '#d9a03a', cat: 'life', role: 'small', bug: 'hive' },
@@ -85,7 +86,7 @@ export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
 import { iconURL } from './icons.js';
 import { iconHD } from './icons-hd.js?v=146';
-import { lifeIcon } from './icons-life.js?v=149';
+import { lifeIcon } from './icons-life.js?v=165';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -121,6 +122,7 @@ const TIPS = {
   eagle: 'Águila: anida en árboles altos, mejor en cerros; caza patos, conejos, ratones, serpientes y gallinas sueltas',
   swallow: 'Golondrinas: en primavera y verano cazan mariposas, moscas y saltamontes al vuelo',
   anteater: 'Oso hormiguero: va de hormiguero en hormiguero comiéndose las hormigas; si se las come todas, el hormiguero se muere',
+  heron: 'Garza mora: se para en la orilla de las lagunas, quieta, y ensarta ranas y renacuajos con el pico; anida arriba de un árbol cerca del agua',
   vulture: 'Buitre: anida en los riscos de la montaña y planea buscando cadáveres; limpia la carroña antes de que se pudra',
   fish: 'Peces: tocá un lago o el mar y se suman a sus peces. En tierra no pueden respirar y se mueren',
   shark: 'Tiburón: va en el mar, cerca de la costa; come peces y algún pato. Fuera del agua salada se muere',

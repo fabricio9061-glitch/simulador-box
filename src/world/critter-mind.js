@@ -29,7 +29,7 @@ export const SENSES = {
   duck: { sight: 6, hear: 1, fov: 2.6 }, frog: { sight: 3, hear: 1.1, fov: 2.8, noct: true }, crab: { sight: 3.5, hear: 1.2, fov: 3 },
   turtle: { sight: 4, hear: 0.6, fov: 2.4 }, monkey: { sight: 8, hear: 1, fov: 2.2 }, swallow: { sight: 7, hear: 0.8, fov: 2.6 },
   owl: { sight: 9, hear: 2, fov: 1.75, noct: true, hunter: true }, eagle: { sight: 14, hear: 0.8, fov: 1.75, hunter: true },
-  vulture: { sight: 12, hear: 0.7, fov: 1.9, hunter: true }, jaguar: { sight: 8, hear: 1.3, fov: 1.75, noct: true, hunter: true },
+  vulture: { sight: 12, hear: 0.7, fov: 1.9, hunter: true }, heron: { sight: 7, hear: 0.9, fov: 2.2, hunter: true }, jaguar: { sight: 8, hear: 1.3, fov: 1.75, noct: true, hunter: true },
   shark: { sight: 4, hear: 1.6, fov: 2.2, hunter: true }, bat: { sight: 2, hear: 2, fov: 3, noct: true }, anteater: { sight: 3, hear: 1.3, fov: 2.4 },
   caiman: { sight: 6, hear: 1.4, fov: 2.6, hunter: true },
   // Los insectos: ojos compuestos que ven casi todo alrededor pero poco lejos; sienten el ruido como temblor del suelo o del aire.
@@ -43,10 +43,10 @@ const DEF = { sight: 5, hear: 1, fov: 2.4 };
 export const sensesOf = c => SENSES[c.k] ?? DEF;
 export const hasMind = c => !!c && c.k !== 'ring' && c.k !== 'fish' && !(c.k === 'stranded' && c.dead);   // el que saltó es un pez de verdad (src); el varado vivo también piensa
 // Durmiendo (o escondido): solo oye, y de cerca.
-const SLEEP = { bee: ['in'], duck: ['sleep', 'rest'], owl: ['roost'], crab: ['hole', 'hib'], frog: ['under', 'hib'], monkey: ['sleep'], jaguar: ['sleep'], caiman: ['hib'], swallow: ['roost'], bat: ['in'], pfish: ['rest'] };
+const SLEEP = { heron: ['roost', 'nest'], bee: ['in'], duck: ['sleep', 'rest'], owl: ['roost'], crab: ['hole', 'hib'], frog: ['under', 'hib'], monkey: ['sleep'], jaguar: ['sleep'], caiman: ['hib'], swallow: ['roost'], bat: ['in'], pfish: ['rest'] };
 export const dozing = c => SLEEP[c.k]?.includes(c.s) ?? false;
 // Comiendo: así recuerda dónde hay comida.
-const EAT = { bee: ['sip'], butterfly: ['sit'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], crab: ['pick', 'eat'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'] };
+const EAT = { heron: ['eat'], bee: ['sip'], butterfly: ['sit'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], crab: ['pick', 'eat'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'] };
 
 // ---- carácter ----
 // c.mi: [valiente, curioso, nervioso, sociable, inquieto] (números: se guardan con la partida tal cual).
@@ -79,7 +79,7 @@ function parentsOf(c, list) {
   }
   let ps = [];
   if (c.nest != null && c.k === 'swallow') ps = list.filter(o => adult(o) && o.nest === c.nest);
-  else if (c.home != null && (c.k === 'owl' || c.k === 'eagle' || c.k === 'vulture')) ps = list.filter(o => adult(o) && o.home === c.home);
+  else if (c.home != null && (c.k === 'owl' || c.k === 'eagle' || c.k === 'vulture' || c.k === 'heron')) ps = list.filter(o => adult(o) && o.home === c.home);
   else if (c.hv && c.k === 'bee') ps = list.filter(o => adult(o) && o.hv === c.hv);   // hermanas del mismo panal
   else if (c.a && c.k === 'ant') ps = list.filter(o => adult(o) && o.a === c.a);
   else if (c.L != null && (c.k === 'frog' || c.k === 'shark')) ps = list.filter(o => adult(o) && o.L === c.L);
@@ -91,7 +91,7 @@ function parentsOf(c, list) {
 // ---- vida ----
 const YEAR = SEASON_DAYS * 4 * TICKS_PER_DAY;
 // Cuántos años vive cada una (más o menos: cada individuo, lo suyo).
-const LIFE = { owl: [4.8, 2.4], eagle: [6.4, 3.2], vulture: [8, 4], shark: [6.4, 3.2], anteater: [4.8, 2.4], swallow: [3.2, 1.6], monkey: [9, 3], jaguar: [10, 3], caiman: [25, 6],
+const LIFE = { heron: [8, 4], owl: [4.8, 2.4], eagle: [6.4, 3.2], vulture: [8, 4], shark: [6.4, 3.2], anteater: [4.8, 2.4], swallow: [3.2, 1.6], monkey: [9, 3], jaguar: [10, 3], caiman: [25, 6],
   crab: [2.6, 0.8], turtle: [14, 4], duck: [4, 2], frog: [3, 1.5], bat: [4, 2], pfish: [3, 2], tadpole: [1, 0.2],
   bee: [0.3, 0.15], ant: [0.35, 0.2], fly: [0.1, 0.05] };   // los otros insectos traen su fecha (dies) de cuando nacen
 export const lifeLog = { births: [], deaths: [] };
@@ -218,7 +218,7 @@ export function attend(c, x, y, tick, d = 45) {
 }
 
 // ---- cada tick (desde critterSystem) ----
-const OLD = { owl: 'viejo un búho', eagle: 'vieja un águila', vulture: 'viejo un buitre', shark: 'viejo un tiburón', anteater: 'viejo un oso hormiguero', swallow: 'vieja una golondrina',
+const OLD = { owl: 'viejo un búho', eagle: 'vieja un águila', vulture: 'viejo un buitre', heron: 'vieja una garza', shark: 'viejo un tiburón', anteater: 'viejo un oso hormiguero', swallow: 'vieja una golondrina',
   monkey: 'viejo un mono', jaguar: 'viejo un yaguareté', caiman: 'viejo un yacaré', turtle: 'vieja una tortuga marina' };
 export function mindTick(w, list, tick) {
   let news = null;
