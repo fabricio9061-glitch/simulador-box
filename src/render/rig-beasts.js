@@ -95,9 +95,10 @@ export function jaguarDraw(c, s, t) {
       else if (now(s, 'lick', t, 9, 22, 1.6) >= 0) { P.hy = 1; P.hx = 1; P.mouth = Math.sin(t * 12) > 0 ? 2 : 0; }   // se lame la pata
     }
     P.ear = now(s, 'ear', t, 2, 7, 0.2) >= 0 ? 1 : 0;
-  } else if (a === 'eat') {                                               // agachado sobre la presa, desgarra a tirones
-    P.tail = 'lie';
+  } else if (a === 'eat') {                                               // agazapado sobre la presa, la cabeza baja sobre ella: desgarra a tirones
+    P.tail = 'stalk';
     P.tear = Math.sin(t * 6 + s.q * 4) > 0.3 ? 1 : 0;
+    P.by = 1; P.tk = 0.12; P.hx = 2; P.hy = 5 - P.tear; P.legs = [[0, 0], [0, 0], [-1, 2], [-1, 2]];   // el anca arriba, las manos flexionadas, el cuello hacia abajo
     P.eyes = blink(s, t, 2, 5) ? 'shut' : 'open';
   } else {                                                                // parado: olfatea, levanta la vista, mueve las orejas
     if (now(s, 'sniff', t, 3, 8, 1.2) >= 0) { P.hy = 1; P.hx = 1; }
@@ -106,7 +107,7 @@ export function jaguarDraw(c, s, t) {
   }
   if (a !== 'rest' && a !== 'eat' && blink(s, t, 2, 6)) P.eyes = 'shut';
   const key = `${a}|${P.by},${P.tk},${P.hx},${P.hy},${P.eyes},${P.mouth},${P.ear},${P.b},${P.tear},${P.tail}|${P.legs ?? ''}|${P.T}|${s.z > 0.3 ? 1 : 0}`;
-  const img = bake(s, key, JW, JH, () => (a === 'rest' || a === 'eat' ? jaguarLying(P) : jaguarStanding(P)));
+  const img = bake(s, key, JW, JH, () => (a === 'rest' ? jaguarLying(P) : jaguarStanding(P)));
   return { img, ax: JOX + 15, ay: JOY + 17 };                           // como el dibujo de antes: el borde de abajo, en el piso
 }
 function jaguarStanding(P) {
@@ -119,6 +120,7 @@ function jaguarStanding(P) {
   jTail(ox + 6.5, oy + 6, J_TAIL[P.tail], P.T ?? []);
   stamp(J_BODY, ox + 6, oy + 4);
   const hx = ox + 22 + P.hx, hy = oy + P.hy;
+  if (P.a === 'eat') { R(hx + 1, gy - 2, 8, 3, C.D); R(hx + 2, gy - 2, 6, 1, C.r); px(hx + 8, gy - 1, C.r); px(hx + 3, gy, C.B); }   // la presa en el suelo, entre las manos
   stamp(J_HEAD, hx, hy);
   if (P.ear) px(hx + 5, hy + 1, C.Y);                                    // mueve una oreja
   jEye(hx + 4, hy + 3, P.eyes);

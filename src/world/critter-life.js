@@ -253,6 +253,14 @@ function sharkDay(grid, rng, list, tick, env, cs) {
   const f0 = cs.seaFish ?? 0.85;
   cs.seaFish = clamp(f0 + 0.15 * f0 * (1 - f0) + 0.004, 0, 1);
   const sharks = list.filter(c => c.k === 'shark' && !c.gone && c.s !== 'beached');   // el varado no está para criar
+  if (sharks.length < 2 && env.season <= 1 && (cs.sharkIn ?? -1e9) < tick - 8 * TICKS_PER_DAY && (cs.seaAlgae ?? 0.8) > 0.2) {   // el mar es abierto: si quedan pocos, llega uno de afuera siguiendo los cardúmenes
+    const L = (grid.lakes ?? []).find(l => l.sea), coast = L ? coastOf(grid, L).tiles : null;
+    if (coast?.length) {
+      cs.sharkIn = tick;
+      const i = coast[Math.floor(rng() * coast.length)], p = waterNear(grid, L, i % grid.w + 0.5, ((i / grid.w) | 0) + 0.5, 6, rng);
+      if (p) { list.push(newShark(L, p[0], p[1], sharks[0]?.sex === 'M' ? 'F' : rng() < 0.5 ? 'M' : 'F', rng, { vf: 0.7 })); return 'Un tiburón llegó desde mar abierto siguiendo a los cardúmenes'; }
+    }
+  }
   if (!sharks.length) return null;
   if (env.season === 0 && env.sd === 0) for (const c of sharks) if (c.young && tick - (c.born ?? 0) > YEAR * 0.75) c.young = false;
   if (env.season !== 0 || env.sd !== 2 || !sharks.some(c => c.sex === 'M' && !c.young)) return null;
@@ -374,7 +382,7 @@ export function packCritters(grid) {
     packDrink(c, o);
     return o;
   });
-  const keepCs = ['year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'caimanInit', 'seaInit'];
+  const keepCs = ['year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'caimanInit', 'seaInit', 'seaAlgae', 'sharkIn'];
   return { v: 1, list, cs: { ...Object.fromEntries(keepCs.map(k => [k, cs[k]])), south, swSouth } };
 }
 export function unpackCritters(grid, data) {

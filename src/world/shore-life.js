@@ -15,9 +15,12 @@ import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { B } from './biomes.js';
-import { clamp, coastOf, waterNear } from './critters.js';
+import { clamp, coastOf, waterNear, hunterName } from './critters.js';
 import { scared, die } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
+import { algaeOf, eatAlgae } from './algae.js';
+import { FISH_ID } from '../data/foodweb.js';
+import { ate, mealFrac } from '../ai/diet.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const NEST_DAYS = 8;                                                    // días que tardan los huevos en nacer
@@ -133,7 +136,7 @@ export function crabStep(w, grid, rng, o, tick, env) {
     const r = crabMove(grid, o, h.x, h.y, 0.032);
     if (r === 'wall') { o.prey = null; o.s = 'walk'; crabTarget(grid, rng, o); }
     else if (r) {
-      if (rng() < 0.55) { hatchlingLost(grid, h); fed(o, 0.6); say(grid, 'crabhatch', tick, 600, o.x, o.y - 0.6, 'Un cangrejo atrapó una tortuguita', '#f4d8b0'); }
+      if (rng() < 0.55) { hatchlingLost(grid, h, 'cangrejo'); fed(o, 0.6); say(grid, 'crabhatch', tick, 600, o.x, o.y - 0.6, 'Un cangrejo atrapó una tortuguita', '#f4d8b0'); }
       o.prey = null; o.s = 'pick'; o.t = 80;
     } else if (--o.t <= 0) { o.prey = null; o.s = 'walk'; crabTarget(grid, rng, o); }
     return;
@@ -169,7 +172,7 @@ function crabThink(grid, rng, o, tick, env, opp = false) {
   if (want === 'Hunt') { o.s = 'chase'; o.prey = hatch; o.t = 160; return true; }
   if (want === 'Eat') { o.meal = meal; o.tx = mx + (rng() - 0.5) * 0.6; o.ty = my + (rng() - 0.5) * 0.4; o.s = 'walk'; o.toMeal = true; return true; }
   if (opp) return false;
-  if (want === 'Forage') { o.s = 'pick'; o.t = 40 + Math.floor(rng() * 140); return true; }   // escarba la arena mojada buscando restos
+  if (want === 'Forage') { o.s = 'pick'; o.t = 40 + Math.floor(rng() * 140); const b = beachOf(grid); if (b.sea && eatAlgae(grid, b.sea, 0.02)) fed(o, 0.15); return true; }   // escarba la arena mojada: algas y restos que trae el mar
   if (want === 'Hide' || want === 'Rest') { o.s = 'home'; return true; }   // a la cueva un rato
   o.s = 'walk'; crabTarget(grid, rng, o); return true;
 }
@@ -181,7 +184,7 @@ export function newTurtle(grid, x, y, sex, rng, extra = {}) {
   return { k: 'turtle', L: sea?.id ?? 0, x, y, z: 0, s: 'swim', t: 0, face: 1, ph: rng() * 6, tx: x, ty: y, hx: 1, hy: 0, sex, ...extra };
 }
 const turtleNight = env => env.hour >= 21 || env.hour < 4;
-function hatchlingLost(grid, h) { die(h, 'cazado'); }
+function hatchlingLost(grid, h, by = 'cazado') { die(h, by); }
 export function turtleStep(w, grid, rng, o, tick, env) {
   const cs = grid.critterState, b = beachOf(grid), sea = b.sea;
   if (!sea) { o.gone = true; return; }
@@ -212,16 +215,28 @@ export function turtleStep(w, grid, rng, o, tick, env) {
           if (p) { o.s = 'out'; o.tx = p[0]; o.ty = p[1]; o.nx = x + 0.5; o.ny = y + 0.55; o.nestYear = env.year; return; }
         }
       }
-      if (move(o, o.tx, o.ty, o.want === 'Graze' ? 0.006 : 0.01) || --o.t <= 0) {   // qué hace ahora: el mismo cerebro que todos
-        const want = decide(o, tick, rng, { can: ['Graze', 'Rest', 'Explore'], food: 1 });   // pastos marinos y medusas cerca de la costa
+      if (o.want === 'Graze' && tick % 60 === 0 && !eatAlgae(grid, sea, 0.05)) o.t = 0;   // ramonea las algas de la costa; si no quedan, busca otra cosa
+      if (o.want === 'Hunt' && o.fish) {                                   // persigue una sardina (o una lisa) que pasó cerca
+        const f = o.fish;
+        if (f.gone) { o.fish = null; o.t = 0; }
+        else { o.tx = f.x; o.ty = f.y;
+          if (Math.hypot(f.x - o.x, f.y - o.y) < 0.6) {
+            const id = FISH_ID[f.sp ?? 0], ok = rng() < 0.35;
+            if (ok) { const mf = mealFrac('turtle', id, f.sz ?? 1); die(f, 'tortuga'); fed(o, Math.max(0.15, mf)); burst(f.x, f.y, 'splash'); cs.turtleNews ??= 'Una tortuga marina atrapó un pez'; }
+            else f.s = 'flee';
+            ate(o, id, ok, 0.2, 'turtle'); o.fish = null; o.t = 0;
+          }
+        }
+      }
+      if (move(o, o.tx, o.ty, o.want === 'Graze' ? 0.006 : o.want === 'Hunt' ? 0.016 : 0.01) || --o.t <= 0) {   // qué hace ahora: el mismo cerebro que todos
+        let fish = null, fd = 3;                                          // un pez chico al alcance
+        if ((o.vf ?? 1) < 0.75) for (const c of grid.critters) if (c.k === 'pfish' && !c.gone && c.L === sea.id && (c.sp === 2 || c.sp === 4)) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < fd) { fd = d; fish = c; } }
+        const want = decide(o, tick, rng, { can: ['Graze', 'Rest', 'Explore', ...(fish ? ['Hunt'] : [])], food: algaeOf(grid, sea) > 0.05 ? 1 : 0, prey: fish ? 1 - fd / 3 : 0, huntBelow: 0.75 });   // algas de la costa y algún pez
+        if (want === 'Hunt' && fish) { o.fish = fish; o.tx = fish.x; o.ty = fish.y; o.t = 200; return; }
         const p = waterNear(grid, sea, o.x, o.y, want === 'Explore' ? 10 : want === 'Graze' ? 2 : 0.5, rng);
         if (p) { o.tx = p[0]; o.ty = p[1]; }
         o.t = 200 + Math.floor(rng() * 300);
         if (want === 'Rest' || rng() < 0.2) o.up = tick + (want === 'Rest' ? 240 : 60);   // sube a respirar (y a descansar flotando)
-      }
-      // Algún tiburón grande se come una tortuga (pocas veces)
-      if (tick % 100 === 0) for (const s of grid.critters) if (s.k === 'shark' && !s.gone && !s.young && (s.vf ?? 1) < 0.35 && Math.hypot(s.x - o.x, s.y - o.y) < 2 && rng() < 0.08) {
-        die(o, 'tiburón'); fed(s, 0.9); burst(o.x, o.y, 'splash'); cs.turtleNews = 'Un tiburón hambriento se comió una tortuga marina'; break;
       }
       return;
     }
@@ -361,7 +376,7 @@ export function shoreReact(w, grid, rng, list, tick, env, closest, seen) {
       const ok = o => (o.kind === 'person' || o.kind === 'hunter' || o.kind === 'grazer') && !o.asleep;
       const t = closest(c.x, c.y, 2.4, ok);
       if (t && t.o.kind === 'hunter' && t.d < 1 && env.night && rng() < 0.35) {   // ¡lo agarró un zorro!
-        die(c, 'cazado'); burst(c.x, c.y, 'dust');
+        die(c, hunterName(w, t.o.e)); burst(c.x, c.y, 'dust');
         const n = w.get(t.o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.12);
         continue;
       }
@@ -372,7 +387,7 @@ export function shoreReact(w, grid, rng, list, tick, env, closest, seen) {
       say(grid, 'crabrun', tick, 400, c.x, c.y - 0.6, 'Los cangrejos corren de costado a sus cuevas', '#f4d8b0');
     } else if (c.k === 'turtle' && c.young && c.s === 'run') {
       const t = closest(c.x, c.y, 1, o => o.kind === 'hunter' && !o.asleep);
-      if (t && rng() < 0.3) { hatchlingLost(grid, c); const n = w.get(t.o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.05); }
+      if (t && rng() < 0.3) { hatchlingLost(grid, c, hunterName(w, t.o.e)); const n = w.get(t.o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.05); }
     }
   }
 }

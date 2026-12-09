@@ -101,7 +101,7 @@ function spreadStill(list, timeMs) {
   }
 }
 const isAir = c => ((c.k === 'monkey' || c.k === 'jaguar') && c.z > 0.3) || c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
-const last = { ground: 0, air: 0 };
+const last = { ground: 0, air: 0, farm: 0 };
 const FAR = 1.4;
 // Tamaño de cada especie respecto del dibujo (mismo píxel que la vaca y el zorro): un cangrejo es del largo de un ratón,
 // una rana más chica que un pato, el pato más chico que un zorro, el yaguareté más chico que una vaca.
@@ -124,6 +124,8 @@ function lean(c, grid, face) {
 // pick: lo que eligió el jugador (la criatura, o el pez que nada bajo el agua), que se dibuja con el borde amarillo.
 // De lejos se dibujan igual que de cerca (el mismo cuerpo animado), un poco agrandadas como los animales grandes de lejos,
 // así todas las criaturas se ven, se pueden tocar y se resaltan con cualquier zoom.
+const onCrop = (grid, c) => (grid.farm?.[Math.floor(c.y) * grid.w + Math.floor(c.x)] ?? 0) >= 2;
+const frogWet = (grid, c) => { const i = Math.floor(c.y) * grid.w + Math.floor(c.x); return c.s === 'hib' || ((grid.lakeId?.[i] ?? -1) >= 0 && !!grid.lakeWet?.[i]); };   // bajo el agua solo si hay agua
 export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'ground', pick = null) {
   const list = grid.critters;
   const dt = Math.min(200, timeMs - last[layer]); last[layer] = timeMs;
@@ -151,9 +153,10 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   if (layer === 'ground' && !far) drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt);   // huevos y renacuajos de las ranas   // cuevas de cangrejo y nidos de tortuga
   for (const c of list) {
     if (c.k === 'ring' || c.gone || c.k === 'pfish' || c.k === 'tadpole' || isAir(c) !== (layer === 'air')) continue;   // los del agua, bajo el agua (drawSpawn)
+    if (layer !== 'air' && (layer === 'farm') !== onCrop(grid, c)) continue;   // en el huerto: se dibuja después del trigo (encima de las plantas)
     S = SB * (SIZE[c.k] ?? 1);                                            // cada especie a su tamaño de verdad, al lado de las otras
     if (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) { c.rx = null; continue; }
-    if ((c.k === 'owl' && c.s === 'roost') || (c.k === 'frog' && (c.s === 'under' || c.s === 'hib'))) {   // escondidos: se ven apenas
+    if ((c.k === 'owl' && c.s === 'roost') || (c.k === 'frog' && (c.s === 'under' || c.s === 'hib') && frogWet(grid, c))) {   // escondidos: se ven apenas
       c.rx = null;
       const x = cam.x + (c.x + (c.ox ?? 0)) * t, y = cam.y + (c.y + (c.oy ?? 0) - c.z - (c.oz ?? 0)) * t;
       if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;

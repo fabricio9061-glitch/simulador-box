@@ -30,6 +30,7 @@ import { burrowSystem, burrowAt } from './world/burrows.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
 import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js';
+import { drawAlgae } from './render/algae.js';
 import { wantsText } from './ai/critter-brain.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
 import { foodIn } from './ai/jobs/villager-jobs.js';
@@ -508,12 +509,14 @@ function draw() {
   drawFlowers(ctx, grid, cam, vw, vh, snowy);
   drawAnthills(ctx, grid, cam, vw, vh, snowy);
   drawBurrows(ctx, grid, cam, vw, vh, snowy);
+  drawAlgae(ctx, grid, cam, vw, vh, now);                                   // algas en el agua bajita de la orilla
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing?.k === 'bug' ? thing.o : null);   // hormigas, saltamontes y mariposas posadas: a ras del suelo
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing);   // patos en el agua, ranas en la orilla, peces y ondas
   if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
   if (renderer.trees && cam.z < HD_Z) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   drawHivesFar(ctx, grid, cam);
   drawEntities(ctx, world, cam, selected, now, grid, clock.alpha);
+  drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'farm', thing);     // las ranas o bichos que andan por el huerto, sobre las plantas
   if (typeof selected === 'number') drawMind(ctx, world, cam, selected, clock.alpha, clock.tick);   // lo que ve, oye y recuerda el animal elegido (encima de los árboles)
   else if (thing?.k === 'critter' || (thing?.k === 'bug' && thing.o.mi)) drawCritterMind(ctx, cam, thing.o, clock.tick, clock.isNight);   // lo mismo, de una criatura chica
   drawParticles(ctx, cam, now);
@@ -1054,6 +1057,46 @@ function selectAt(sx, sy) {
 const touchR = (min = 0.8) => Math.max(min, 26 / (TILE * cam.z));
 // Lo que se puede tocar sin ser una entidad: patos, ranas, búhos, murciélagos, peces, mariposas, abejas, hormigas,
 // saltamontes, panales, hormigueros, cuevas y volcanes.
+// Los huevos de las criaturas, donde están: el nido del pato o de la yacaré (con su madre), la nidada de la tortuga
+// enterrada en la playa, la puesta de las ranas y los huevos de los peces en el agua.
+function clutchAt(wx, wy, r) {
+  let best = null, bd = r;
+  const take = (x, y, o) => { const d = Math.hypot(x - wx, y - wy); if (d < bd) { bd = d; best = { ...o, d }; } };
+  for (const c of grid.critters ?? []) {
+    if (c.gone) continue;
+    if (c.k === 'duck' && c.eggs && c.nx != null) take(c.nx, c.ny, { k: 'clutch', kind: 'duck', o: c });
+    if (c.k === 'caiman' && c.nest && !c.nest.done) take(c.nest.x, c.nest.y, { k: 'clutch', kind: 'caiman', o: c });
+  }
+  const cs = grid.critterState ?? {};
+  for (const n of cs.turtleNests ?? []) if (n.n > 0) take(n.x, n.y, { k: 'clutch', kind: 'turtle', o: n });
+  for (const [L, list] of Object.entries(cs.spawn ?? {})) for (const s2 of list ?? []) take(s2.x, s2.y, { k: 'clutch', kind: 'frog', o: s2, L: +L });
+  for (const [L, list] of Object.entries(cs.roe ?? {})) for (const s2 of list ?? []) if ((s2.n ?? 1) > 0) take(s2.x, s2.y, { k: 'clutch', kind: 'roe', o: s2, L: +L });
+  return best;
+}
+function clutchCard(t) {
+  const o = t.o, now = clock.tick, days = at => { const d = (at - now) / TICKS_PER_DAY; return d <= 0 ? 'ya están naciendo' : d < 1 ? 'nacen en menos de un día' : `nacen en unos ${Math.round(d)} días`; };
+  const bar = (from, to) => [['Empollado', Math.max(0, Math.min(1, (now - from) / Math.max(1, to - from))), '#f2c94c']];
+  const lake = t.L != null ? grid.lakes?.[t.L]?.name : null, pic2 = k => lifeIcon(k) ?? iconHD(k) ?? iconURL(k) ?? null;
+  if (t.kind === 'duck') {
+    if (o.gone || !o.eggs) return null;
+    const near = Math.hypot(o.x - o.nx, o.y - o.ny) < 0.8;
+    return withBars({ img: pic2('duck'), title: 'Nido de pato', act: `${o.eggs} huevos · ${days(o.hatch)}`,
+      body: `<p>La pata armó el nido en el pasto de la orilla, con plumas de su pecho, y lo empolla ella sola. ${near ? 'Ahora está sentada encima, dándoles calor.' : 'Ahora salió a comer: los huevos quedaron tapados con plumón.'} Cuando nacen, los patitos la siguen al agua el mismo día.</p>` }, bar(o.laid ?? o.hatch - 3 * TICKS_PER_DAY, o.hatch));
+  }
+  if (t.kind === 'caiman') {
+    if (o.gone || !o.nest) return null;
+    return withBars({ img: pic2('caiman'), title: 'Nido de yacaré', act: `${o.nest.eggs} huevos · ${days(o.nest.hatch)}`,
+      body: '<p>Un montículo de pasto y barro en la orilla: el pasto al pudrirse da calor y empolla los huevos. La madre no se aleja y ataca a cualquiera que se acerque. Cuando nacen, los yacarecitos chillan y ella los lleva al agua.</p>' }, bar(o.nest.hatch - 4 * TICKS_PER_DAY, o.nest.hatch));
+  }
+  if (t.kind === 'turtle') return withBars({ img: pic2('turtle'), title: 'Nido de tortuga marina', act: `${o.n} huevos enterrados en la arena · ${days(o.at)}`,
+    body: `<p>La tortuga salió del mar de noche, cavó un pozo en la arena seca y enterró los huevos. No vuelve: los empolla el calor de la arena${o.hot > 0.6 ? ' (esta playa está caliente: van a salir más hembras)' : ''}. Las tortuguitas salen todas juntas y corren al mar; en el camino las esperan los cangrejos y las águilas.</p>` }, bar(o.at - 8 * TICKS_PER_DAY, o.at));
+  if (t.kind === 'frog') return { img: pic2('frog'), title: 'Huevos de rana', act: `Una puesta en el agua${lake ? ` del ${lake}` : ''} · en unos dos días salen los renacuajos`,
+    body: '<p>Una masa de huevitos transparentes con un punto negro, pegada a las plantas de la orilla. Los padres no los cuidan. De cada puesta salen muchos renacuajos; los patos y los peces se comen buena parte.</p>' };
+  if (t.kind === 'roe') { const fish = ['mojarra', 'tararira', 'sardina', 'jurel', 'lisa'][o.sp ?? 0];
+    return { img: pic2('fish'), title: `Huevos de ${fish}`, act: `Unos ${Math.round(o.n ?? 0)} huevos en el fondo${lake ? ` del ${lake}` : ''}`,
+      body: '<p>Los peces desovan una vez por año, al empezar la primavera, en el agua bajita con plantas. De ahí salen los alevines; los patos y otros peces se comen muchos huevos.</p>' }; }
+  return null;
+}
 function thingAt(sx, sy) {
   const [wx, wy] = worldAt(sx, sy), r = touchR();
   const c = critterNear(grid, wx, wy, r); if (c) return { k: 'critter', o: c, d: Math.hypot(c.x - wx, c.y - c.z - 0.2 - wy) };   // con cualquier zoom, como los animales grandes
@@ -1065,6 +1108,7 @@ function thingAt(sx, sy) {
   const hv = (grid.hives ?? []).find(h => !h.dead && !h.kept && near(...hiveSeen(grid, h), 0.8));   // las del colmenar: se toca el colmenar
   if (hv) { const [hx, hy] = hiveSeen(grid, hv); return { k: 'hive', o: hv, d: Math.hypot(hx - wx, hy - wy) }; }
   const ah = (grid.anthills ?? []).find(a => !a.dead && near(a.x + 0.5, a.y + 0.55, 0.8)); if (ah) return { k: 'anthill', o: ah, d: Math.hypot(ah.x + 0.5 - wx, ah.y + 0.55 - wy) };
+  { const cl = clutchAt(wx, wy, Math.max(0.6, r * 0.8)); if (cl) return cl; }   // nidos y puestas: patos, tortugas, yacarés, ranas y peces
   let eg = null, ed = Math.max(0.5, r * 0.7);                                // huevos en el nido
   for (const e of world.query('Egg', 'Position')) { const p = world.get(e, 'Position'), d = Math.hypot(p.x - wx, p.y - wy); if (d < ed) { ed = d; eg = e; } }
   if (eg != null) return { k: 'egg', e: eg, d: ed };
@@ -1151,6 +1195,7 @@ function thingCard(t) {
   if (t.k === 'bug') return o.gone || !grid.bugs?.includes(o) ? null : withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick));
   if (t.k === 'hive') return o.dead || !grid.hives?.includes(o) ? null : withBars({ img: pic('hive'), title: o.name, act: hiveText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1'), body: '<p>Panal silvestre colgado de un árbol de hoja: las abejas juntan néctar de las flores y hacen miel. Los osos la roban y los aldeanos la cosechan.</p>' }, [['Abejas', o.bees / BEES_MAX, '#f2c94c'], ['Miel', o.honey / HONEY_MAX, '#e8a33a'], ['Calma', (o.angry ?? 0) > clock.tick ? 0.12 : 1, '#8fd45f']]);
   if (t.k === 'swimfish') return fishCard(o);
+  if (t.k === 'clutch') return clutchCard(t);
   if (t.k === 'egg') {
     if (!world.has(t.e, 'Egg')) return null;
     const g = world.get(t.e, 'Egg'), left = g.hatchAt - clock.tick, wild = !g.penned;

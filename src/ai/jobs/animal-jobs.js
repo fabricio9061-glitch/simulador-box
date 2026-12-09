@@ -3,6 +3,7 @@
 import { nearestBurrow, digBurrow } from '../../world/burrows.js';
 import { findPath } from '../pathfinding.js';
 import { armedOf, strikeBack } from '../../world/armed.js';
+import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear } from '../senses.js';
 import { canBreed, conceive, rest } from '../../systems/reproduction.js';
@@ -13,7 +14,7 @@ import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lav
 import { noteDanger } from '../../world/danger.js';
 import { floatText, burst } from '../../core/fx.js';
 import { nearestCave } from '../../world/caves.js';
-import { waterFor, RIPE, RIPE_R } from '../utility.js';
+import { waterFor, RIPE, RIPE_R, rootNear } from '../utility.js';
 import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { FARM, nibbleCrop } from '../../world/farm.js';
@@ -143,6 +144,42 @@ export const JOBS = {
   },
 
   // Comer bayas de una mata (osos).
+  // Cerdos y jabalíes comen de todo: sobre todo pasto, bayas y cultivos (eso lo hacen pastando y en las matas), y además
+  // huevos (de gallina suelta o el nido de una pata), un animal muerto y, muy de vez en cuando, un bicho del suelo.
+  Root: {
+    label: 'Buscando comida',
+    start(ctx, e, job) {
+      const t = rootNear(ctx, e, true);
+      job.t = t; job.repathAt = 0; job.giveUpAt = ctx.tick + 400;
+      job.label = !t ? 'Buscando comida' : t.kind === 'bug' ? 'Atrapa un bicho del suelo' : t.kind === 'egg' ? 'Buscando huevos' : t.kind === 'nest' ? 'Va al nido de una pata' : 'Va a comer un animal muerto';
+    },
+    step(ctx, e, job) {
+      const { w } = ctx, p = w.get(e, 'Position'), n = w.get(e, 'Needs'), t = job.t;
+      if (!t) return 'FAIL';
+      const alive = t.kind === 'bug' ? !t.b.gone : t.kind === 'egg' ? w.has(t.e, 'Egg') : t.kind === 'nest' ? !t.d.gone && t.d.eggs > 0 : w.get(t.e, 'Carcass')?.meat > 0.5;
+      if (!alive) return 'FAIL';
+      const [x, y] = t.kind === 'bug' ? [t.b.x, t.b.y] : t.kind === 'nest' ? [t.d.nx, t.d.ny] : (q => [q.x, q.y])(w.get(t.e, 'Position'));
+      if (Math.hypot(x - p.x, y - p.y) < 1.2) {
+        w.get(e, 'Mover').path.length = 0;
+        if (t.kind === 'bug') { if (t.b.gone) return 'FAIL'; die(t.b, SPECIES[w.get(e, 'Species').id].name.toLowerCase()); n.hunger = Math.min(1, n.hunger + 0.02); }
+        else if (t.kind === 'egg') { w.destroy(t.e); n.hunger = Math.min(1, n.hunger + 0.2); floatText(x, y - 0.6, '¡Se comió un huevo!', '#f2e8c8'); }
+        else if (t.kind === 'nest') {
+          const k = Math.min(t.d.eggs, 2 + Math.floor(rng01(ctx) * 3)); t.d.eggs -= k; n.hunger = Math.min(1, n.hunger + 0.12 * k);
+          floatText(x, y - 0.6, t.d.eggs ? `¡Se comió ${k} huevos de pato!` : '¡Se comió el nido de la pata!', '#f2e8c8');
+          if (Math.hypot(t.d.x - x, t.d.y - y) < 2) { t.d.s = 'idle'; t.d.t = 0; t.d.scare = ctx.tick; floatText(t.d.x, t.d.y - 0.8, '¡Cuac cuac!', '#eaf2d0'); }   // la pata se espanta
+          if (!t.d.eggs) { t.d.nx = t.d.ny = t.d.hatch = t.d.laid = undefined; }
+        } else { const c = w.get(t.e, 'Carcass'); c.meat = Math.max(0, c.meat - 4); n.hunger = Math.min(1, n.hunger + 0.3); }
+        burst(x, y, 'dust');
+        return 'DONE';
+      }
+      if (ctx.tick > job.giveUpAt) return 'FAIL';
+      if (ctx.tick >= job.repathAt || !w.get(e, 'Mover').path.length) {
+        if (!goTo(ctx, e, Math.floor(x), Math.floor(y), { maxNodes: 1500 })) return 'FAIL';
+        job.repathAt = ctx.tick + 30;
+      }
+      return 'RUNNING';
+    },
+  },
   EatBerries: {
     label: 'Buscando bayas',
     start(ctx, e, job) {
