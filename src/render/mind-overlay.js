@@ -21,7 +21,7 @@ export function drawMind(ctx, w, cam, e, alpha, tick) {
   const x = near ? m.lx + (p.x - m.lx) * alpha : p.x, y = near ? m.ly + (p.y - m.ly) * alpha : p.y;
   const al = alarmFresh(b, tick);
   const focus = b.aware && tick < b.aware.until && w.has(b.aware.e, 'Position') ? [w.get(b.aware.e, 'Position'), '255,110,90', `Lo vigila${who(w.get(b.aware.e, 'Species')?.id)}`, 'watch']
-    : al?.smell ? [al, SMELL_COL, `Huele${al.k === 'fuego' ? ' humo' : who(al.k)} en el viento`, 'nose'] : al ? [al, '255,200,110', `Oyó una alarma${al.by ? ` de ${nameOf(al.by)}` : ''}`, 'alarm'] : null;
+    : al?.smell ? [al, SMELL_COL, `Huele${al.k === 'fuego' ? ' humo' : who(al.k)} en el viento`, 'nose'] : al?.saw ? [al, '255,110,90', `${al.saw === 'hoot' ? 'Oyó' : 'Vio'}${who(al.k)}`, al.saw === 'hoot' ? 'alarm' : 'watch'] : al ? [al, '255,200,110', `Oyó una alarma${al.by ? ` de ${nameOf(al.by)}` : ''}`, 'alarm'] : null;
   EATER = w.get(e, 'Species').id; WORDS_NOW = senseWords(EATER);
   NOSE_NOW = [(NOSE[EATER] ?? 0) * (b.asleep ? 0.5 : 1), scentTrail(b, tick), b.job?.type === 'Track'];
   paint(ctx, cam, x, y, b.mem, tick, b.asleep ? 0 : sightOf(w, e), heading(w, e), fovOf(sp, b.job), hearRange(w, e), focus);

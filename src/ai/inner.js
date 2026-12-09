@@ -16,6 +16,9 @@ import { clamp } from '../core/math.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { strength, dangerAt, bestMemory, alarmFresh, mindOf, aName, alertAnimals } from './mind.js';
+// (un búho que vio u oyó por su cuenta: al.saw, ver sensedRaptor en ai/mind.js)
+const SAW_FLEE = { loom: k => `¡Una sombra se me viene encima: ${aName(k)}! ¡A la cueva!`, land: k => `Vi ${aName(k)} posarse cerca. Me voy a la cueva.`, hoot: k => `Oí ulular ${aName(k)}. Me voy a la cueva.` };
+const SAW_STILL = { loom: (k, f) => `¡${aName(k)[0].toUpperCase() + aName(k).slice(1)} encima! Me quedo ${f ? 'quieta' : 'quieto'}: si no me muevo, no me oye.`, land: (k, f) => `Hay ${aName(k)} en ese árbol. Me quedo ${f ? 'quieta' : 'quieto'} mirándolo.`, hoot: k => `Oí ulular ${aName(k)}. Me agacho y escucho.` };
 import { mindOfC } from '../world/critter-mind.js';
 import { JOBS as ANIMAL_JOBS } from './jobs/animal-jobs.js';
 import { waterFor } from './utility.js';
@@ -326,6 +329,7 @@ export function thoughtE(w, e, tick) {
   if (wt) return wt;
   if (b.asleep) return n.energy < 0.3 ? `Zzz... estoy ${g(fem, 'rendido', 'rendida')}.` : 'Zzz... (con una oreja atenta).';
   if (cur === 'Flee') {
+    if (al?.saw && SAW_FLEE[al.saw]) return SAW_FLEE[al.saw](al.k);
     if (b.job?.label?.includes('oyó') && al) {
       const cls = al.cls ?? alarmClass(al.k);
       return `¡Oí la alarma ${alarmWord(cls)}${al.by ? ` de ${aName(al.by)}` : ''}${al.k ? `: viene ${aName(al.k)}` : ''}! ${cls === 'air' ? 'Me escondo.' : cls === 'water' ? 'Me alejo del agua.' : 'Me voy de acá.'}`;
@@ -336,6 +340,7 @@ export function thoughtE(w, e, tick) {
   if (cur === 'Protect') return '¡Nadie toca a mi cría!';
   if (cur === 'Retreat') return 'Perdí. Mejor me voy.';
   if (b.waitWhy && tick - b.waitWhy.at < 120 && cur !== 'Drink') return `Tengo sed, pero vi ${b.waitWhy.k ? aName(b.waitWhy.k) : 'peligro'} en el agua y espero.`;
+  if (al?.saw && cur === 'Alert' && SAW_STILL[al.saw]) return SAW_STILL[al.saw](al.k, fem);
   if (al && cur === 'Alert') return `Oí una alarma${al.by ? ` de ${aName(al.by)}` : ''}. Miro bien antes de seguir.`;
   switch (cur) {
     case 'Drink': return b.water?.mem ? 'Tengo sed: voy a la aguada que conozco.' : 'Tengo sed: voy a la orilla más cercana.';

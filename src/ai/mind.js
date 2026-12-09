@@ -165,6 +165,27 @@ export function alertAnimals(w, tick, x, y, R, sx, sy, kind, id, e = null) {
   }
 }
 
+// Un ratón o un conejo vio u oyó por su cuenta a un ave de presa de las que no son animales grandes (el búho: ver
+// world/critters.js). Como los de verdad: la sombra que se agranda encima lo hace reaccionar enseguida (a la cueva si la
+// tiene a un paso; si no, se queda duro); el ulular o un búho que se posa cerca lo ponen alerta (el miedoso se acerca a
+// su cueva). how: 'loom' (se le viene encima), 'land' (lo vio llegar y posarse), 'hoot' (lo oyó cantar).
+// Se da cuenta según dónde tenía la cabeza (comiendo, gacha) y su carácter; si se dio cuenta, queda avisado y se acuerda
+// del lugar (ahí come con más cuidado unos días). Qué hace lo decide su cabeza (ai/utility.js). roll: un número al azar
+// de 0 a 1. Devuelve si se dio cuenta.
+const SKY = { loom: 0.6, land: 0.3, hoot: 0.45 };
+export const sawText = al => al.saw === 'hoot' ? `oyó ulular ${aName(al.k)}` : al.saw === 'land' ? `vio ${aName(al.k)} posarse cerca` : `se le venía encima ${aName(al.k)}`;
+export function sensedRaptor(w, e, x, y, tick, kind, how, roll) {
+  const b = w.get(e, 'Brain');
+  if (!b || b.asleep || b.inDen || (b.alarm?.saw && tick - b.alarm.at < 20)) return false;
+  const job = b.job?.type, head = job === 'Graze' || job === 'Hoard' ? 0.65 : job === 'Alert' ? 1.4 : 1;   // comiendo ve menos el cielo; alerta, más
+  if (roll >= SKY[how] * head * (0.55 + 0.6 * vigilance(w, e))) return false;
+  const p = w.get(e, 'Position'), loom = how === 'loom';
+  b.alarm = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, at: tick, k: kind, by: kind, cls: alarmClass(kind), panic: loom, saw: how };
+  b.nextThink = loom ? tick : Math.min(b.nextThink ?? tick, tick + 2 + Math.floor((1 - mindOf(w, e).nervous) * 8));   // la sombra encima: ya
+  remember(b, 'danger', loom ? p.x : x, loom ? p.y : y, tick, loom ? 0.7 : how === 'land' ? 0.3 : 0.2, kind);
+  return true;
+}
+
 // ---- memoria ----
 const KEEP = { danger: 4, food: 5, water: 3, smell: 4 }, FADE = { danger: 3 * TICKS_PER_DAY, food: 4 * TICKS_PER_DAY, water: 10 * TICKS_PER_DAY, smell: TICKS_PER_DAY };   // smell: lo que olió (ai/smell.js)
 export const strength = (m, kind, t = now) => m.w * Math.exp(-(t - m.at) / (FADE[kind] * Math.min(4, m.n ?? 1)));   // lo que le pasó varias veces en el mismo lugar no se le olvida
@@ -248,7 +269,7 @@ export function applyWhims(scores, e, tick, rng) {
 }
 
 // Artículo y nombre de una especie ("un lobo", "una serpiente").
-const FEM = new Set(['snake', 'cow', 'sheep', 'chicken', 'goat', 'frog', 'turtle', 'swallow', 'whale']);   // vaca, oveja, gallina, cabra, serpiente, rana...
+const FEM = new Set(['snake', 'cow', 'sheep', 'chicken', 'goat', 'frog', 'turtle', 'swallow', 'whale', 'heron']);   // vaca, oveja, gallina, cabra, serpiente, rana...
 // Las criaturas chicas (patos, monos, ranas...) no están en SPECIES: sus nombres.
 export const OTHER = { heron: 'garza', caiman: 'yacaré', duck: 'pato', frog: 'rana', crab: 'cangrejo', turtle: 'tortuga', monkey: 'mono', swallow: 'golondrina', owl: 'búho', eagle: 'águila', vulture: 'buitre', jaguar: 'yaguareté', shark: 'tiburón', whale: 'ballena', krill: 'krill', bat: 'murciélago', anteater: 'oso hormiguero', boat: 'bote' };
 export const aName = id => id === 'human' ? 'un aldeano' : `${FEM.has(id) ? 'una' : 'un'} ${SPECIES[id]?.name.toLowerCase() ?? OTHER[id] ?? 'animal'}`;

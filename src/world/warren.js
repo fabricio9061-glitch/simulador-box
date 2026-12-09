@@ -62,6 +62,19 @@ export const burrowById = (grid, id) => id == null ? null : list(grid).find(b =>
 export const larderTotal = b => Object.values(b?.larder ?? {}).reduce((t, n) => t + n, 0);
 export const capOf = b => { const K = KIND[b.sp] ?? KIND.rabbit; return K.cap + (b.rooms ?? 0) * K.room; };
 export const done = b => (b?.prog ?? 1) >= 1;
+// La madriguera a la que puede correr desde (x, y), a menos de R casillas: la suya si está cerca; con un ave encima
+// (panic), la boca más cercana que haya, sea de quien sea. Tiene que estar terminada y sin nadie escarbándola.
+export function refuge(grid, b, x, y, R, tick, panic = false) {
+  const mine = burrowById(grid, b?.warren), ok = o => o && done(o) && !raided(o, tick);
+  if (!panic && ok(mine) && Math.hypot(mine.x - x, mine.y - y) < R) return mine;
+  let best = null, bd = R;
+  for (const o of list(grid)) {
+    if (!ok(o)) continue;
+    const d = Math.hypot(o.x - x, o.y - y);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
 const raided = (b, tick) => (b.raid?.until ?? 0) > tick;
 function note(b, tick, txt) { (b.log ??= []).unshift({ t: tick, txt }); if (b.log.length > 5) b.log.length = 5; }
 // Una madriguera vieja (de una partida anterior) se completa con lo nuevo.
