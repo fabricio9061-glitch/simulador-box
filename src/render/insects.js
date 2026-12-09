@@ -3,6 +3,7 @@
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
 import { hash } from '../core/rng.js';
+import { outlined } from './sprites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
 
 const DOT = [null, '#d8282a', '#f8f6ee', '#f2cf2a', '#9a6ad0', '#f2c230', '#6070e0', '#d050a8'];   // color de cada flor de lejos
@@ -102,14 +103,15 @@ function moundSprite(snow) {
   moundMemo.set(snow, c);
   return c;
 }
-export function drawAnthills(ctx, grid, cam, vw, vh, snowy) {
+export function drawAnthills(ctx, grid, cam, vw, vh, snowy, pick = null) {
   if (!grid.anthills?.length || cam.z < 1.3) return;
   const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8;
   for (const a of grid.anthills) {
     if (a.dead) continue;
     const sx = cam.x + a.x * t, sy = cam.y + a.y * t;
     if (sx < -t || sy < -t || sx > vw + t || sy > vh + t) continue;
-    if (hd) ctx.drawImage(moundSprite(snowy > 0.5), sx - 2 * S, sy + 4 * S, 20 * S, 11 * S);
+    if (hd && pick === a) ctx.drawImage(outlined(moundSprite(snowy > 0.5), '#f2c94c'), sx - 3 * S, sy + 3 * S, 22 * S, 13 * S);   // elegido: borde amarillo
+    else if (hd) ctx.drawImage(moundSprite(snowy > 0.5), sx - 2 * S, sy + 4 * S, 20 * S, 11 * S);
     else { ctx.fillStyle = snowy > 0.5 ? '#e8eef4' : '#9a7448'; ctx.fillRect(Math.round(sx + t * 0.25), Math.round(sy + t * 0.45), Math.ceil(t * 0.5), Math.ceil(t * 0.3)); }
   }
 }
@@ -125,13 +127,14 @@ function burrowSprite(snow) {
   burrowMemo.set(snow, c);
   return c;
 }
-export function drawBurrows(ctx, grid, cam, vw, vh, snowy) {
+export function drawBurrows(ctx, grid, cam, vw, vh, snowy, pick = null) {
   if (!grid.burrows?.length || cam.z < 1.3) return;
   const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8;
   for (const b of grid.burrows) {
     const sx = cam.x + b.x * t, sy = cam.y + b.y * t;
     if (sx < -t || sy < -t || sx > vw + t || sy > vh + t) continue;
-    if (hd) ctx.drawImage(burrowSprite(snowy > 0.5), sx + 2 * S, sy + 7 * S, 12 * S, 7 * S);
+    if (hd && pick === b) ctx.drawImage(outlined(burrowSprite(snowy > 0.5), '#f2c94c'), sx + S, sy + 6 * S, 14 * S, 9 * S);
+    else if (hd) ctx.drawImage(burrowSprite(snowy > 0.5), sx + 2 * S, sy + 7 * S, 12 * S, 7 * S);
     else { ctx.fillStyle = '#3a2614'; ctx.fillRect(Math.round(sx + t * 0.35), Math.round(sy + t * 0.55), Math.ceil(t * 0.3), Math.ceil(t * 0.2)); }
   }
 }

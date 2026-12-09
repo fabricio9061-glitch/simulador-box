@@ -3,6 +3,7 @@
 import { TILE } from './terrain-render.js';
 
 import { vnoise, bayer } from './noise.js';
+import { outlined } from './sprites.js';
 
 // Rocas grandes apiladas (cada una con su luz desde arriba a la izquierda y su sombra), la boca en arco que se hunde
 // en penumbra cálida (no negro), el labio de abajo iluminado, musgo donde la piedra mira al cielo y matas al pie.
@@ -52,10 +53,11 @@ function caveSprite() {
 function hash3(a, b, k) { let n = Math.imul(a * 374761393 + b * 668265263 + k * 1013, 1274126177); n ^= n >>> 15; return ((n >>> 0) % 1000) / 1000; }
 
 // it = { cave: índice, y } ; sleepers = cantidad de osos adentro.
-export function drawCave(ctx, cam, grid, it, sleepers, timeMs) {
+export function drawCave(ctx, cam, grid, it, sleepers, timeMs, sel = false) {
   const c = grid.caves[it.cave], S = TILE * cam.z / 16 * 1.5;                // un poco más grande que el arte común: se ve entre los árboles
   const cx = cam.x + (c.x + 0.5) * TILE * cam.z, bottom = cam.y + (c.y + 1) * TILE * cam.z;
-  ctx.drawImage(caveSprite(), cx - 20 * S, bottom - 28 * S, 40 * S, 28 * S);
+  if (sel) ctx.drawImage(outlined(caveSprite(), '#f2c94c'), cx - 21 * S, bottom - 29 * S, 42 * S, 30 * S);   // elegida: borde amarillo
+  else ctx.drawImage(caveSprite(), cx - 20 * S, bottom - 28 * S, 40 * S, 28 * S);
   if (!sleepers) return;
   ctx.save(); ctx.fillStyle = '#e8f0ff'; ctx.strokeStyle = '#1a1830'; ctx.lineWidth = Math.max(1, S * 0.8); ctx.textAlign = 'center';
   for (let k = 0; k < 3; k++) {                                              // "z" que suben y se desvanecen

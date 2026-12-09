@@ -265,80 +265,132 @@ export const burntBushFrame = sprout => memo(`BBX|${sprout ? 1 : 0}`, () => {
   if (sprout) { R(11, 17, 2, 2, '#4f9e40'); R(12, 16, 1, 1, '#7cc25a'); R(18, 16, 2, 3, '#3f8a38'); R(19, 15, 1, 1, '#7cc25a'); R(14, 17, 2, 2, '#5fae3e'); }
   return c;
 });
-// Tocón 32x16: cilindro de corteza con la luz a la izquierda, la tapa con los anillos del corte, raíces que se meten
-// en la tierra, un poco de musgo, un hongo y astillas alrededor.
+// Pintura de un cilindro de madera píxel a píxel: luz desde la izquierda, vetas de corteza que bajan, el borde con el
+// tono más oscuro de la misma madera (sin negro). pal: 5 tonos de oscuro a claro.
+function barkPx(R, x, y, u, pal, k, crack = 0.5) {           // u: 0 borde izquierdo .. 1 borde derecho
+  const n = nz(x, (y / 3) | 0, k), groove = nz(x, 0, k + 7) < crack && nz(x, (y / 4) | 0, k + 3) < 0.75;
+  let v = 3.3 - u * 2.6 + (n - 0.5) * 0.7 - (u < 0.08 || u > 0.92 ? 0.8 : 0) - (groove ? 1.1 : 0);
+  R(x, y, 1, 1, pal[Math.max(0, Math.min(4, Math.round(v)))]);
+}
+function column(R, cx, y0, y1, w0, w1, pal, k, crack, flare = 0) {   // tronco de y0 a y1, ancho w0 arriba y w1 abajo
+  for (let y = y0; y <= y1; y++) {
+    const f = (y - y0) / Math.max(1, y1 - y0), w = w0 + (w1 - w0) * f + (f > 0.85 ? (f - 0.85) / 0.15 * flare : 0), l = cx - w / 2;
+    for (let x = Math.floor(l); x < Math.ceil(l + w); x++) barkPx(R, x, y, (x + 0.5 - l) / w, pal, k, crack);
+  }
+}
+function rootFoot(R, x0, y0, x1, y1, pal) {                  // raíz que se mete en la tierra: tapa clara arriba, sombra abajo
+  limb(R, x0, y0, x1, y1, 2, pal[1]); limb(R, x0, y0 - 1, x1, y1 - 1, 1, pal[3]);
+}
+const WOOD = ['#4a2e18', '#6a4424', '#86582e', '#a4723e', '#c08e56'];
+const CUT = ['#b8864c', '#d4a468', '#e6c088', '#f0d4a0'];
+// Tocón 32x16: cilindro de corteza con volumen, la tapa del corte con sus anillos y la rajadura, raíces que se
+// hunden en la tierra, musgo del lado de la sombra, hongos y astillas del hachazo alrededor.
 export const stumpFrame = () => memo('stump', () => {
-  const c = cv(32, 16), [, R] = painter(c);
-  for (const [x0, y0, x1, y1] of [[11, 11, 7, 14], [21, 11, 25, 14], [14, 12, 12, 15], [18, 12, 20, 15]]) { limb(R, x0, y0, x1, y1, 2, BK[1]); limb(R, x0, y0 - 1, x1, y1 - 1, 1, BK[3]); }
-  for (let x = 11; x <= 21; x++) {
-    const u = (x - 11) / 10, e = Math.sqrt(Math.max(0, 1 - ((x - 16) / 5.5) ** 2)), bot = Math.round(12 + e * 1.5);
-    for (let y = 6; y <= bot; y++) R(x, y, 1, 1, u < 0.15 ? BK[4] : u < 0.4 ? BK[3] : u < 0.8 ? BK[2] : BK[1]);
-    if (nz(x, 3, 21) < 0.45 && x > 11 && x < 21) R(x, 8 + Math.floor(nz(x, 4, 21) * 3), 1, 2 + Math.floor(nz(x, 5, 21) * 3), BK[0]);   // vetas
+  const c = cv(32, 16), [x, R] = painter(c);
+  x.fillStyle = 'rgba(0,0,0,0.2)'; x.beginPath(); x.ellipse(17, 13.6, 9.5, 2, 0, 0, Math.PI * 2); x.fill();
+  for (const [a, b, d, e] of [[11, 11, 6, 14], [21, 11, 26, 14], [13, 12, 11, 15], [19, 12, 21, 15]]) rootFoot(R, a, b, d, e, WOOD);
+  column(R, 16.5, 6, 13, 11, 11.5, WOOD, 21, 0.45, 1);
+  for (let y = 3; y <= 9; y++) for (let X = 10; X <= 23; X++) {                 // tapa: anillos que siguen el corte
+    const d = Math.hypot((X + 0.5 - 16.5) / 5.7, (y + 0.5 - 6) / 2.4); if (d > 1) continue;
+    let t = d > 0.82 ? -1 : Math.floor(d * 6 + nz(X, y, 4) * 0.6) % 2 ? 1 : 2;
+    if (d < 0.82 && X < 15 && y < 6) t++;                                       // luz en el lado izquierdo de la tapa
+    if (d < 0.15) t = 0;
+    R(X, y, 1, 1, t < 0 ? (X < 16 ? WOOD[4] : WOOD[2]) : CUT[Math.min(3, t)]);
   }
-  for (let y = 3; y <= 9; y++) for (let x = 10; x <= 22; x++) {                // tapa: anillos del corte
-    const d = Math.hypot((x + 0.5 - 16.5) / 5.6, (y + 0.5 - 6) / 2.3); if (d > 1) continue;
-    R(x, y, 1, 1, d > 0.8 ? (x < 16 ? BK[4] : BK[2]) : d < 0.18 ? '#a8743e' : Math.floor(d * 5) % 2 ? '#c99a5e' : '#e2bc80');
-  }
-  R(17, 5, 3, 1, '#8a5a2b'); R(19, 6, 1, 1, '#8a5a2b');                         // rajadura
-  R(11, 9, 1, 3, '#4f8a3a'); R(12, 10, 1, 2, '#7cb04a'); R(11, 12, 2, 1, '#4f8a3a');   // musgo
-  R(22, 12, 3, 1, '#c0503a'); R(22, 12, 1, 1, '#e07a5a'); R(23, 13, 1, 2, '#efe2c4');   // hongo
-  R(5, 13, 2, 1, '#d6aa6e'); R(26, 12, 2, 1, '#c79a5e'); R(24, 15, 1, 1, '#d6aa6e'); R(8, 15, 1, 1, '#c79a5e');   // astillas
+  R(17, 5, 3, 1, '#8a5a2b'); R(19, 6, 2, 1, '#8a5a2b'); R(16, 5, 1, 1, '#a4723e');   // rajadura del secado
+  R(21, 8, 1, 4, '#4e7a32'); R(20, 10, 1, 3, '#6a9a3e'); R(22, 10, 1, 2, '#3e6a2c'); R(21, 7, 1, 1, '#8ab858');   // musgo del lado sombra
+  R(9, 12, 3, 1, '#b04a34'); R(9, 12, 1, 1, '#e07a5a'); R(10, 13, 1, 2, '#efe2c4');          // hongo
+  R(12, 13, 2, 1, '#c8603e'); R(13, 14, 1, 1, '#efe2c4');                                     // hongo chico
+  for (const [a, b, w] of [[4, 13, 2], [26, 12, 2], [25, 15, 1], [7, 15, 1], [28, 14, 1]]) { R(a, b, w, 1, '#d6aa6e'); R(a, b + 1, w, 1, '#a07a4a'); }   // astillas
   return c;
 });
-// Árbol quemado 32x48 (mismo lugar que un árbol): el tronco carbonizado sigue en pie, sin hojas, con las ramas
-// partidas y la punta astillada. Pino: tronco recto con muñones de ramas; de hoja: se abre en dos o tres brazos
-// rotos. Recién quemado, todavía tiene brasas en las grietas.
-const CHAR = ['#141010', '#221a17', '#2f2420', '#40322c', '#574640'];
+// Árbol quemado 32x48 (mismo lugar que un árbol): el tronco carbonizado sigue en pie, sin hojas. El carbón se parte
+// en cuadritos (piel de cocodrilo) con brillos grises, las ramas se cortan en puntas, la punta astillada muestra
+// la madera tostada de adentro y al pie queda un anillo de ceniza. Recién quemado, brasas que laten en las grietas.
+const CHAR = ['#1e1614', '#2c221e', '#3c2f2a', '#524440', '#6e605a'];
+function charPx(R, x, y, u, k) {
+  const gx = (x + ((y >> 1) & 1)) % 3 === 0, gy = y % 3 === 0;              // grieta en damero de carbón
+  let v = 3.2 - u * 2.6 + (nz(x, y, k) - 0.5) * 0.8 - (u < 0.1 || u > 0.9 ? 0.6 : 0);
+  if ((gx || gy) && nz(x, y, k + 1) < 0.6) v -= 1.4;
+  else if (u < 0.5 && nz(x, y, k + 2) < 0.12) v += 1;                       // brillo plateado del carbón
+  R(x, y, 1, 1, CHAR[Math.max(0, Math.min(4, Math.round(v)))]);
+}
+function charColumn(R, cx, y0, y1, w0, w1, k, flare = 0) {
+  for (let y = y0; y <= y1; y++) {
+    const f = (y - y0) / Math.max(1, y1 - y0), w = w0 + (w1 - w0) * f + (f > 0.85 ? (f - 0.85) / 0.15 * flare : 0), l = cx - w / 2;
+    for (let x = Math.floor(l); x < Math.ceil(l + w); x++) charPx(R, x, y, (x + 0.5 - l) / w, k);
+  }
+}
+function charLimb(R, x0, y0, x1, y1, w0, k) {               // rama quemada que se afina hasta la punta rota
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0;
+  for (let i = 0; i <= n; i++) {
+    const t = i / Math.max(1, n), w = Math.max(1, Math.round(w0 * (1 - t * 0.6))), X = Math.round(x0 + (x1 - x0) * t), Y = Math.round(y0 + (y1 - y0) * t);
+    for (let j = 0; j < w; j++) charPx(R, X + (Math.abs(y1 - y0) > Math.abs(x1 - x0) ? j : 0), Y + (Math.abs(y1 - y0) > Math.abs(x1 - x0) ? 0 : j), j / Math.max(1, w), k);
+  }
+  R(x1, y1, 1, 1, '#8a6a4a');                                                // la punta partida, madera tostada
+}
 export const snagFrame = (conifer, variant = 0, hot = false) => memo(`SNAG|${conifer ? 1 : 0}|${variant}|${hot ? 1 : 0}`, () => {
-  const c = cv(32, 48), [, R] = painter(c);
-  R(9, 45, 15, 2, 'rgba(0,0,0,0.2)'); R(11, 44, 11, 1, '#4a423e');                                   // ceniza al pie
-  const shade = (x, l, w) => { const u = (x - l) / Math.max(1, w - 1); return u < 0.25 ? CHAR[4] : u < 0.55 ? CHAR[3] : u < 0.85 ? CHAR[2] : CHAR[1]; };
-  const col = (x0, y0, y1, w0, w1) => { for (let y = y0; y <= y1; y++) { const f = (y - y0) / Math.max(1, y1 - y0), w = Math.round(w0 + (w1 - w0) * f), l = Math.round(x0 - w / 2); for (let x = l; x < l + w; x++) R(x, y, 1, 1, shade(x, l, w)); } };
+  const c = cv(32, 48), [x, R] = painter(c);
+  for (let y = 42; y <= 47; y++) for (let X = 5; X <= 27; X++) {                // anillo de ceniza al pie, que se deshace en el pasto
+    const d = Math.hypot((X + 0.5 - 16) / 10.5, (y + 0.5 - 44.6) / 2.4) + (nz(X, y, 9) - 0.5) * 0.35;
+    if (d < 1) R(X, y, 1, 1, d < 0.45 ? 'rgba(60,54,52,0.46)' : nz(X, y, 8) < 0.5 ? 'rgba(110,102,98,0.42)' : 'rgba(142,134,130,0.38)');   // translúcida: sin borde, se funde
+  }
   if (conifer) {
     const top = 6 + variant * 2;
-    col(16, top, 44, 2, 5);
-    R(15, top - 2, 1, 2, CHAR[2]); R(17, top - 1, 1, 1, CHAR[1]);                                   // punta astillada
-    for (let k = 0, y = top + 5; y < 38; y += 5 + (k % 2), k++) {                                   // muñones de ramas, hacia abajo
+    for (let k = 0, y = top + 5; y < 38; y += 5 + (k % 2), k++) {                // muñones de ramas, caídos hacia abajo
       const side = k % 2 ? 1 : -1, len = 3 + ((k + variant) % 3);
-      limb(R, 16 + side, y, 16 + side * len, y + 2, 1, CHAR[1]); R(16 + side * len, y + 2, 1, 1, CHAR[3]);
+      charLimb(R, 16 + side, y, 16 + side * (len + 1), y + 2, 1, 40 + k);
     }
+    charColumn(R, 16, top, 44, 2.2, 5, 31, 2);
+    R(16, top - 2, 1, 2, CHAR[3]); R(15, top - 1, 1, 1, '#7a5a3e'); R(17, top - 1, 1, 1, '#9a7450');   // punta astillada, tostada adentro
   } else {
-    col(16, 22, 44, 4, 6);
-    limb(R, 15, 23, 9 - variant, 12, 2, CHAR[2]); limb(R, 10 - variant, 13, 7 - variant, 9, 1, CHAR[1]);      // brazo izquierdo, partido
-    limb(R, 17, 22, 23, 10 + variant, 2, CHAR[3]); limb(R, 22, 12 + variant, 26, 8 + variant, 1, CHAR[2]);    // brazo derecho
-    limb(R, 16, 22, 17, 14, 1, CHAR[1]); R(17, 13, 1, 1, CHAR[3]);                                   // el del medio, cortito
-    limb(R, 11, 17, 8, 16, 1, CHAR[1]); limb(R, 21, 15, 24, 15, 1, CHAR[1]);                       // ramitas
-    R(8, 11, 1, 1, CHAR[4]); R(25, 8 + variant, 1, 1, CHAR[4]);                                      // las puntas rotas, más claras
+    charLimb(R, 14, 24, 8 - variant, 12, 3, 51); charLimb(R, 10 - variant, 14, 6 - variant, 9, 1, 52);   // brazo izquierdo, partido
+    charLimb(R, 17, 23, 23, 10 + variant, 3, 53); charLimb(R, 22, 13 + variant, 26, 8 + variant, 1, 54);  // brazo derecho
+    charLimb(R, 16, 22, 17, 14, 2, 55);                                                                     // el del medio, cortito
+    charLimb(R, 11, 18, 8, 16, 1, 56); charLimb(R, 21, 16, 24, 15, 1, 57);                                  // ramitas
+    charColumn(R, 15.5, 21, 44, 4.2, 6.5, 32, 2);
+    R(13, 22, 2, 1, '#7a5a3e'); R(17, 21, 1, 1, '#9a7450');                                                 // astillas de madera tostada
   }
-  for (let y = 26; y < 43; y += 4) R(conifer ? 16 : 15 + (y % 3), y, 1, 2, CHAR[0]);               // grietas
-  if (hot) { R(16, 30, 1, 2, '#e0702a'); R(15, 38, 1, 1, '#f2a040'); R(17, 41, 1, 1, '#c0501a'); }   // brasas
+  if (hot) for (const [a, b, l] of [[16, 30, 2], [15, 37, 1], [17, 41, 1], [14, 33, 1]]) {                // brasas que laten en las grietas
+    R(a, b, 1, l, '#f08a30'); R(a, b, 1, 1, '#ffd070'); if (a + 1 < 32) R(a + 1, b, 1, l, '#a8401a');
+  }
   return c;
 });
-// Tronco quemado caído 32x16: lo que queda del árbol quemado cuando se viene abajo, hasta que brota uno nuevo.
+// Tronco quemado caído 32x16: el árbol quemado que se vino abajo (cilindro de carbón con el corte de la base y la
+// punta partida), o solo la base astillada. Con ceniza alrededor, hasta que brota uno nuevo.
 export const fallenSnagFrame = (variant = 0) => memo(`SNAGF|${variant}`, () => {
-  const c = cv(32, 16), [, R] = painter(c);
+  const c = cv(32, 16), [x, R] = painter(c);
+  const ash = (cx, w) => { for (let X = cx - w; X <= cx + w; X++) for (let y = 12; y <= 15; y++) { const d = Math.hypot((X + 0.5 - cx) / w, (y + 0.5 - 13.6) / 2) + (nz(X, y, 6) - 0.5) * 0.4; if (d < 1) R(X, y, 1, 1, d < 0.5 ? 'rgba(60,54,52,0.46)' : nz(X, y, 7) < 0.5 ? 'rgba(110,102,98,0.42)' : 'rgba(142,134,130,0.38)'); } };
   if (variant === 2) {                                                                               // quedó solo la base, negra y astillada
-    R(10, 14, 12, 1, 'rgba(0,0,0,0.2)'); R(11, 13, 10, 1, '#4a423e');
-    for (let x = 13; x <= 19; x++) { const top = 6 + Math.round(nz(x, 1, 33) * 4); for (let y = top; y <= 13; y++) R(x, y, 1, 1, x < 15 ? CHAR[4] : x < 17 ? CHAR[3] : CHAR[2]); }
-    R(16, 9, 1, 3, CHAR[0]); R(12, 12, 1, 2, CHAR[1]); R(20, 12, 1, 2, CHAR[1]);
+    ash(16, 7);
+    for (let X = 12; X <= 20; X++) { const top = 6 + Math.round(nz(X, 1, 33) * 5); for (let y = top; y <= 13; y++) charPx(R, X, y, (X - 11.5) / 9, 61); R(X, top, 1, 1, nz(X, 2, 33) < 0.5 ? '#7a5a3e' : CHAR[3]); }
+    for (const [a, b, d, e] of [[12, 12, 9, 14], [20, 12, 23, 14]]) charLimb(R, a, b, d, e, 1, 62);
     return c;
   }
   const x0 = variant ? 9 : 4, x1 = variant ? 23 : 26, tilt = variant ? 1 : 0;
-  R(x0, 13, x1 - x0 + 2, 2, 'rgba(0,0,0,0.2)');
-  for (let x = x0 + 1; x <= x1; x++) { const dy = Math.round((x - x0) / (x1 - x0) * tilt); for (let y = 9; y <= 12; y++) R(x, y - dy, 1, 1, y === 9 ? CHAR[4] : y === 10 ? CHAR[3] : y === 11 ? CHAR[2] : CHAR[1]); }
-  R(x1, 8 - tilt, 2, 4, CHAR[2]); R(x1 + 1, 9 - tilt, 1, 2, CHAR[4]);                               // la punta partida
-  R(x0, 9, 2, 4, CHAR[1]); R(x0, 10, 1, 2, '#5a3a20');                                               // la base, con algo de madera
-  for (let x = x0 + 4; x < x1 - 1; x += 4) R(x, 10, 1, 2, CHAR[0]);                                  // grietas
-  limb(R, x0 + 8, 9, x0 + 6, 6, 1, CHAR[1]); if (!variant) limb(R, x0 + 15, 9, x0 + 17, 5, 1, CHAR[2]);   // muñones de ramas
-  R(x0 + 3, 13, 2, 1, '#4a423e'); R(x1 - 4, 13, 3, 1, '#4a423e');                                    // ceniza
+  ash((x0 + x1) >> 1, ((x1 - x0) >> 1) + 3);
+  if (!variant) charLimb(R, x0 + 15, 9, x0 + 17, 5, 1, 63);
+  charLimb(R, x0 + 8, 9, x0 + 6, 6, 1, 64);                                                          // muñones de ramas
+  for (let X = x0 + 1; X <= x1; X++) {
+    const dy = Math.round((X - x0) / (x1 - x0) * tilt);
+    for (let y = 8; y <= 12; y++) charPx(R, X, y - dy, (y - 7.5) / 5, 65);                              // cilindro acostado: luz arriba
+  }
+  R(x1 + 1, 8 - tilt, 1, 2, '#9a7450'); R(x1 + 1, 10 - tilt, 1, 2, CHAR[2]); R(x1 + 2, 9 - tilt, 1, 1, '#7a5a3e');   // la punta partida
+  for (let y = 8; y <= 12; y++) R(x0, y, 1, 1, y === 10 ? '#3a2a20' : y === 8 || y === 12 ? CHAR[1] : '#6a4a30');   // el corte de la base: anillos tostados
+  R(x0 + 1, 9, 1, 3, '#8a6a4a');
   return c;
 });
-// Brote 32x16: un arbolito nuevo de tallo fino con hojas sombreadas, sobre un montículo de tierra.
+// Brote 32x16: un arbolito nuevo de tallo fino que se abre en dos ramitas con hojas tiernas y sombreadas, la tierra
+// removida a ras del suelo (se funde en el pasto, sin maceta) y unas matitas alrededor.
 export const saplingFrame = () => memo('sapling', () => {
-  const c = cv(32, 16), [, R] = painter(c);
-  for (let y = 11; y <= 15; y++) for (let x = 10; x <= 22; x++) { const d = Math.hypot((x + 0.5 - 16) / 6, (y + 0.5 - 13.5) / 2); if (d <= 1) R(x, y, 1, 1, y < 13 ? (x < 16 ? '#8a6a44' : '#7a5a3a') : '#5e4228'); }
-  for (let y = 3; y <= 13; y++) R(16 + (y < 7 ? 1 : 0), y, 1, 1, y < 9 ? '#7a9a3a' : '#6e5a32');
-  canopy(R, [[13, 8, 3.2, 0.8], [19, 6, 3.2, 0.8], [16, 3, 2.6, 0.9]], tones(LEAVES.birch), seeded(77), 0, 11, 32, 16);
+  const c = cv(32, 16), [x, R] = painter(c);
+  for (let y = 12; y <= 15; y++) for (let X = 9; X <= 23; X++) {
+    const d = Math.hypot((X + 0.5 - 16) / 6.5, (y + 0.5 - 13.8) / 1.9) + (nz(X, y, 12) - 0.5) * 0.45;
+    if (d < 1) R(X, y, 1, 1, d < 0.45 ? 'rgba(84,58,34,0.46)' : nz(X, y, 13) < 0.5 ? 'rgba(122,90,58,0.4)' : 'rgba(106,76,48,0.4)');   // tierra removida, se funde
+  }
+  for (let y = 5; y <= 13; y++) { R(16, y, 1, 1, y < 9 ? '#6e9a3a' : '#6e5232'); if (y > 9) R(17, y, 1, 1, '#4e3a24'); }   // tallo con su sombra
+  limb(R, 16, 9, 13, 7, 1, '#6e8a38'); limb(R, 17, 8, 20, 6, 1, '#5e7a30');
+  canopy(R, [[12.5, 7, 3, 0.8], [20, 5.5, 3.2, 0.8], [16, 3.5, 2.6, 0.9]], tones(LEAVES.birch), seeded(77), 0, 11, 32, 16);
   return c;
 });
 

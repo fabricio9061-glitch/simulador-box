@@ -85,7 +85,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; ctx.drawImage(burntBushFrame(burnt <= BUSH_SPROUT), sx - 16 * u, sy - 21 * u, 32 * u, 24 * u); continue; }
       const s = PIXEL * cam.z; ctx.fillStyle = '#2a2220'; ctx.fillRect(sx - 3 * s, sy - 5 * s, 6 * s, 5 * s); continue;
     }
-    if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; swayDraw(ctx, outlined(berryBushFrame(n), INK), sx - 17 * u, sy - 22 * u, 34 * u, 26 * u, u, { x: i % grid.w, y: (i / grid.w) | 0 }, timeMs, 0.45); continue; }
+    if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; swayDraw(ctx, outlined(berryBushFrame(n), picked?.k === 'bush' && picked.i === i ? PICK : INK), sx - 17 * u, sy - 22 * u, 34 * u, 26 * u, u, { x: i % grid.w, y: (i / grid.w) | 0 }, timeMs, 0.45); continue; }
     const s = PIXEL * cam.z, img = structureFrame('bush', n);
     ctx.drawImage(img, sx - 8 * s, sy - 10 * s, 16 * s, 12 * s);
   }
@@ -126,9 +126,16 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   const posOf = e => drawPos.get(e) ?? w.get(e, 'Position');
   const yOf = e => (typeof e === 'object' ? e.y : posOf(e).y);
   list.sort((a, b) => yOf(a) - yOf(b));                                       // los de abajo tapan a los de arriba
+  // Quién está detrás de una copa: el árbol se vuelve medio transparente para que se lo vea (no lo "pisa").
+  hidden.clear();
+  if (grid && cam.z >= HD_Z) {
+    const addH = (x, y) => { const k = Math.floor(x) + Math.floor(y) * 4096; let a = hidden.get(k); if (!a) hidden.set(k, a = []); a.push(x, y); };
+    for (const e of list) if (typeof e !== 'object' && w.has(e, 'Species') && !w.has(e, 'Structure') && !w.get(e, 'Brain')?.inDen) { const q = posOf(e); addH(q.x, q.y); }
+    for (const c of grid.critters ?? []) if (!c.gone && (c.z ?? 0) < 0.6 && c.k !== 'ring' && c.k !== 'pfish' && c.k !== 'tadpole') addH(c.x, c.y);
+  }
   const dpr = ctx.getTransform().a || 1, cssW = vw / dpr, cssH = vh / dpr;
   for (const e of list) {
-    if (typeof e === 'object') { if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t); continue; } if (e.cave != null) drawCave(ctx, cam, grid, e, denSleepers.get(e.cave) ?? 0, timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs, outlined, INK); else drawTree(ctx, cam, e, timeMs); continue; }
+    if (typeof e === 'object') { if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t); continue; } if (e.cave != null) drawCave(ctx, cam, grid, e, denSleepers.get(e.cave) ?? 0, timeMs, picked?.k === 'cave' && picked.i === e.cave); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs, outlined, INK); else drawTree(ctx, cam, e, timeMs, grid); continue; }
     if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la cueva
     const p = posOf(e), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); continue; }
@@ -452,23 +459,48 @@ function swayFrame(img, k) {
   m.set(k, c);
   return c;
 }
-function drawTree(ctx, cam, it, timeMs) {
+const hidden = new Map(), fades = new Map();
+// Lo elegido que no es un animal (árbol, tocón, panal, cueva): se dibuja con el borde amarillo, como los animales.
+let picked = null;
+export function setPicked(t) { picked = t ?? null; }
+const treePicked = (grid, it) => picked && ((picked.k === 'tree' && picked.i === Math.floor(it.y) * grid.w + it.x) || (picked.k === 'hive' && it.hv && picked.o === it.hv));
+function behindCanopy(it, cx) {                                   // ¿hay algún animal debajo de la copa, detrás del tronco?
+  const base = it.y + 0.15;
+  for (let ty = Math.floor(base - 2.6); ty <= Math.floor(it.y); ty++) for (let tx = Math.floor(cx - 1); tx <= Math.floor(cx + 1); tx++) {
+    const a = hidden.get(tx + ty * 4096); if (!a) continue;
+    for (let i = 0; i < a.length; i += 2) if (a[i + 1] < it.y - 0.05 && a[i + 1] > base - 2.6 && Math.abs(a[i] - cx) < 0.95) return true;
+  }
+  return false;
+}
+function canopyAlpha(it, cx, timeMs) {                            // se aclara y se vuelve a cerrar de a poco
+  const key = it.x * 4096 + it.y, f = fades.get(key), want = behindCanopy(it, cx) ? 0.42 : 1;
+  if (!f) { if (want === 1) return 1; fades.set(key, { a: 1, t: timeMs }); return canopyAlpha(it, cx, timeMs); }
+  const k = 1 - Math.exp(-Math.max(0, Math.min(200, timeMs - f.t)) / 120);
+  f.a += (want - f.a) * k; f.t = timeMs;
+  if (want === 1 && f.a > 0.98) { fades.delete(key); return 1; }
+  return f.a;
+}
+function drawTree(ctx, cam, it, timeMs, grid) {
+  const ink = grid && treePicked(grid, it) ? PICK : INK;
   const S = TILE * cam.z / 16, jit = (hash(it.x, it.y | 0, 77) - 0.5) * 5 * S;
   const cx = cam.x + (it.x + 0.5) * TILE * cam.z + jit, bottom = cam.y + (it.y + 0.15) * TILE * cam.z;
   if (it.stump) {
-    const img = outlined(it.stump === 'stump' ? stumpFrame() : it.stump === 'fallen' ? fallenSnagFrame(it.v) : saplingFrame(), INK);
+    const img = outlined(it.stump === 'stump' ? stumpFrame() : it.stump === 'fallen' ? fallenSnagFrame(it.v) : saplingFrame(), ink);
     if (it.flip) { ctx.save(); ctx.translate(cx, 0); ctx.scale(-1, 1); ctx.drawImage(img, -17 * S, bottom - 16 * S, 34 * S, 18 * S); ctx.restore(); return; }
     ctx.drawImage(img, cx - 17 * S, bottom - 16 * S, 34 * S, 18 * S); return;
   }
   if (it.snag) {
-    ctx.drawImage(outlined(snagFrame(it.snag === 1, Math.floor(hash(it.x, it.y | 0, 91) * 3), it.hot), INK), cx - 17 * S, bottom - 48 * S, 34 * S, 50 * S);
+    ctx.drawImage(outlined(snagFrame(it.snag === 1, Math.floor(hash(it.x, it.y | 0, 91) * 3), it.hot), ink), cx - 17 * S, bottom - 48 * S, 34 * S, 50 * S);
     return;
   }
   const [shape, leaves] = it.k, wide = shape === 'acacia' ? 1.2 : 1;
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   pxOval(ctx, cx + 3 * S, bottom - 1.5 * S, 11 * S * wide, 3.5 * S, S);
-  const img = outlined(treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * 3), !!it.hv), INK);
+  const img = outlined(treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * 3), !!it.hv), ink);
+  const fa = canopyAlpha(it, it.x + 0.5 + jit / (TILE * cam.z), timeMs);
+  if (fa < 1) ctx.globalAlpha = fa;
   swayDraw(ctx, img, cx - 17 * S * wide, bottom - 48 * S, 34 * S * wide, 50 * S, S, it, timeMs, shape === 'pine' ? 0.6 : 1);
+  if (fa < 1) ctx.globalAlpha = 1;
   if (it.hv) drawHoneyDrip(ctx, it.hv, shape, cx - 17 * S * wide, bottom - 48 * S, S * wide * 34 / 32, S * 50 / 48, timeMs);
 }
 // Aldeano de cerca: lo que necesita su cuerpo procedural (hacia dónde va, qué hace, cómo está, qué mira, el terreno).
