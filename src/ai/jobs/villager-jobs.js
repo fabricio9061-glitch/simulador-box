@@ -349,7 +349,7 @@ export const VILLAGER_JOBS = {
         if (!job.loaded) { job.cap0 = inv.cap; inv.cap = (inv.cap ?? 8) * 2; job.loaded = true; }   // la presa se carga al hombro: lleva el doble
         c.parts ??= partsOf(w, P);                                   // cuero, huesos, grasa, plumas, lana: lo que no entra queda para el próximo viaje
         const room = Math.max(0, (inv.cap ?? 8) - total(inv)), partsN = Object.values(c.parts).reduce((x, y) => x + y, 0);
-        const units = Math.min(Math.max(0, room - Math.min(partsN, Math.floor(room / 2))), Math.floor(c.meat * 0.85 / 3));   // lo de adentro queda para los carroñeros
+        const units = Math.min(Math.max(1, room - Math.min(partsN, Math.floor(room / 2))), room, Math.max(c.meat >= 3 ? 1 : 0, Math.floor(c.meat * 0.85 / 3)));   // lo de adentro queda para los carroñeros
         if (units > 0) { put(inv, 'meat', units); c.meat -= units * 3; }
         const got = units > 0 ? [nItem(units, 'meat')] : [];
         for (const k of PART_ORDER) {
