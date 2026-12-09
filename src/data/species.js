@@ -46,7 +46,7 @@ export const SPECIES = {
     thirstDays: 3, hungerDays: 3, energyDays: 0.6, napAt: 0.3, alert: 0.85, shelter: 'bush', deep: true, maxHp: 40, maxAgeDays: 80, adultDays: 15,
     nocturnal: true, sight: 12, meat: 12, attack: 10, prey: ['rabbit', 'chicken', 'mouse'], meal: 6, berries: true, eatsEggs: true,   // bueno para aves, conejos y roedores; si escasean, come moras
     gestationDays: 8, restAfterBirth: 14, litter: [2, 4], twinChance: 0, crowdRadius: 18, crowdCap: 4, maxPop: 12,   // camadas de 2 a 4 zorritos, una por año
-    preyNeeded: 5,
+    preyNeeded: 5, mateSeasons: [3],   // se aparean en invierno (según cómo venga el invierno) y los zorritos nacen en primavera
     colors: ['#d9772b', '#c0622a', '#e08a3c'], spot: '#f4f1ea',
   },
   bear: {

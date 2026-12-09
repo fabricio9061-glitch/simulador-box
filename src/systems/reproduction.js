@@ -5,6 +5,7 @@ import { inherit } from './genetics.js';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents } from '../world/warren.js';
+import { seasonIndex } from '../world/seasons.js';
 
 // Cantidad de fauna: los topes de cada especie están pensados para el mapa mediano; se multiplican por el tamaño
 // del mapa y por lo que elija el jugador (poca, normal, mucha).
@@ -17,6 +18,7 @@ export function canBreed(w, e, tick) {
   const h = w.get(e, 'Health'), n = w.get(e, 'Needs');
   if (h.hp < h.max * 0.7 || n.hunger < (SPECIES[w.get(e, 'Species').id].breedFed ?? 0.6) || n.energy < 0.3) return false;   // ratones y conejos crían sin estar llenos
   if ((w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
+  if (SPECIES[w.get(e, 'Species').id].mateSeasons && !SPECIES[w.get(e, 'Species').id].mateSeasons.includes(seasonIndex(tick))) return false;   // los que tienen su época de celo
   if (crowded(w, e, tick)) return false;
   if (!w.has(e, 'Livestock') && wildCount(w, w.get(e, 'Species').id, tick) >= popCap(sp0(w, e))) return false;   // el ganado del corral no cuenta para el tope salvaje   // tope de la isla
   if (w.has(e, 'Person') && !roomForBaby(w, e, tick)) return false;      // aldeanos: sin casa ni cama libre, no hay bebé
