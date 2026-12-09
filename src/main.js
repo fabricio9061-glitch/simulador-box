@@ -86,6 +86,7 @@ import { TerrainRenderer, TILE } from './render/terrain-render.js';
 import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt } from './render/entity-render.js';
 import { drawOres } from './render/ores.js';
 import { drawTerrainDetail, drawWaterSparkles, drawOpenSeaDetail } from './render/terrain-detail.js';
+import { drawGrass } from './render/grass.js';
 import { beam, burst } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
 import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
@@ -498,6 +499,7 @@ function draw() {
   if (cam.z >= HD_Z * 0.8) {                          // de cerca: terreno y agua a 16 píxeles por casilla, como los sprites
     drawTerrainDetail(ctx, map, params.sea, cam, vw, vh, 3, grid); drawWaterSparkles(ctx, map, cam, vw, vh, now, grid);
   }
+  drawGrass(ctx, grid, cam, vw, vh, now);              // pasto del alto que tiene de verdad: corto donde pastan, alto donde no
   const snowy = snowCover(clock.tick);                 // invierno: manto de nieve sobre la tierra
   if (snowy > 0) { ctx.globalAlpha = snowy; ctx.drawImage(snowLayer(map), cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.globalAlpha = 1; }
   if (grid.lakes && cam.z < HD_Z * 0.8) drawLakebeds(ctx, grid, cam, vw, vh, false);   // lagos que bajaron: barro (de cerca lo pinta el terreno)
@@ -1427,7 +1429,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 153;
+export const VERSION = 155;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

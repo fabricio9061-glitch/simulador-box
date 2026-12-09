@@ -1,0 +1,176 @@
+// Pasto que se ve: matas de briznas sobre la tierra, del alto que tenga cada casilla de verdad (grid.grass).
+// Donde pastan los animales queda corto y ralo, con la tierra asomando; donde nadie come crece alto y tupido.
+// De cerca (16 píxeles por casilla, la escala de los sprites) cada mata tiene sus briznas, oscuras en la raíz y con luz
+// en la punta, y se mecen con ráfagas de viento que pasan por el campo. De lejos, una capa del tamaño del mapa con
+// puntitos de pasto y el suelo pelado donde se comió. Sin contornos negros: los colores salen del suelo de cada bioma.
+import { TILE } from './terrain-render.js';
+import { hash } from '../core/rng.js';
+import { B, RGB, FIRST_LAND } from '../world/biomes.js';
+import { HD_Z } from './hd.js';
+
+// Cómo es el pasto de cada bioma: matas por casilla, alto máximo (píxeles de arte), color propio mezclado con el del suelo.
+const KIND = {
+  [B.meadow]: { n: 5, h: 8, tint: [70, 150, 50], mix: 0.4 },
+  [B.savanna]: { n: 3, h: 9, tint: [196, 190, 96], mix: 0.45 },
+  [B.forest]: { n: 2, h: 5, tint: [64, 132, 52], mix: 0.3 },
+  [B.hills]: { n: 3, h: 4, tint: [128, 146, 76], mix: 0.3 },
+  [B.beach]: { n: 1, h: 4, tint: [170, 178, 96], mix: 0.6 },
+};
+const SEASON_TINT = [[86, 176, 70, 0.18], null, [196, 168, 86, 0.38], [168, 156, 116, 0.55]];   // primavera más verde, otoño dorado, invierno seco
+const HEIGHT = [0.25, 0.5, 0.78, 1];                     // pelado, corto, medio, alto
+const VARIANTS = 6, FRAMES = 3, PAD = 9;                  // PAD: lugar arriba de la casilla para las puntas
+
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const css = (c, f = 1) => `rgb(${Math.min(255, c[0] * f) | 0},${Math.min(255, c[1] * f) | 0},${Math.min(255, c[2] * f) | 0})`;
+function palette(bio, season) {
+  const k = KIND[bio];
+  let c = mix(RGB[bio], k.tint, k.mix);
+  const st = SEASON_TINT[season];
+  if (st) c = mix(c, st, st[3]);
+  return { root: css(c, 0.6), mid: css(c, 0.78), body: css(c, 0.96), tip: css(mix(c, [236, 232, 150], 0.3), 1.14), dirt: css(mix(RGB[bio], [150, 118, 78], 0.55), 0.92) };
+}
+
+// Una casilla de pasto (16 x 16+PAD): varias matas de briznas. q = alto (0-3), v = variante, fr = cuadro del viento (0-2).
+const memo = new Map();
+function tile(bio, season, q, v, fr) {
+  const key = `${bio}|${season}|${q}|${v}|${fr}`;
+  let c = memo.get(key);
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = 16; c.height = 16 + PAD;
+  const x = c.getContext('2d'), k = KIND[bio], P = palette(bio, season), sway = fr - 1;
+  const R = (a, b, col) => { x.fillStyle = col; x.fillRect(a, b, 1, 1); };
+  const r = (n) => hash(v * 131 + n, q * 17 + bio, season * 7 + 900);
+  if (q === 0) {                                                    // comido al ras: tierra que asoma y briznas cortitas
+    for (let n = 0; n < 5; n++) { const a = 1 + Math.floor(r(n) * 13), b = PAD + 2 + Math.floor(r(n + 40) * 12); R(a, b, P.dirt); if (r(n + 80) > 0.5) R(a + 1, b, P.dirt); }
+    for (let n = 0; n < 4; n++) { const a = 1 + Math.floor(r(n + 9) * 14), b = PAD + 3 + Math.floor(r(n + 50) * 12); R(a, b, P.mid); R(a, b - 1, P.tip); }
+    memo.set(key, c); return c;
+  }
+  const tufts = Math.max(1, Math.round(k.n * (0.55 + q * 0.18)));
+  for (let t = 0; t < tufts; t++) {
+    const cx = 2 + Math.floor(r(t * 5) * 12), by = PAD + 4 + Math.floor(r(t * 5 + 1) * 11);   // raíz de la mata
+    const H = Math.max(2, Math.round(k.h * HEIGHT[q] * (0.7 + r(t * 5 + 2) * 0.45)));
+    const blades = 3 + Math.floor(r(t * 5 + 3) * 3);
+    for (let s = 0; s < blades; s++) {
+      const off = s - (blades - 1) / 2, lean = off * 0.55 + (r(t * 9 + s) - 0.5) * 0.6;
+      const h = Math.max(2, Math.round(H * (1 - Math.abs(off) * 0.22) * (0.8 + r(t * 11 + s) * 0.3)));
+      const bx = cx + Math.round(off * 0.8);
+      for (let y = 0; y < h; y++) {
+        const u = (y + 1) / h, px = Math.round(bx + lean * u * u * 2 + sway * u * u * (h / 4));
+        R(px, by - y, y === 0 ? P.root : u > 0.8 ? P.tip : u > 0.45 ? P.body : P.mid);
+      }
+    }
+  }
+  memo.set(key, c);
+  return c;
+}
+
+// Suelo pelado donde se comió el pasto: tierra seca tramada en bloques de 2 píxeles que se desvanece en los bordes
+// (sobresale 3 píxeles para que dos casillas comidas se junten en una mancha y no se vea el cuadrado). a: 1-3 cuán pelado.
+const bareMemo = new Map(), M = 3;
+function bare(bio, season, a, v) {
+  const key = `${bio}|${season}|${a}|${v}`;
+  let c = bareMemo.get(key);
+  if (c) return c;
+  const N = 16 + M * 2;
+  c = document.createElement('canvas'); c.width = N; c.height = N;
+  const x = c.getContext('2d'), base = mix(RGB[bio], season === 3 ? [150, 132, 104] : [152, 114, 72], 0.85);
+  const cols = [css(base, 0.9), css(base, 1), css(base, 1.08), css(mix(base, [96, 74, 50], 0.35))];
+  const dens = [0, 0.4, 0.8, 1][a];
+  for (let y = 0; y < N; y += 2) for (let X = 0; X < N; X += 2) {
+    const dx = Math.max(0, M - X, X + 2 - (16 + M)), dy = Math.max(0, M - y, y + 2 - (16 + M));   // fuera de la casilla: se desvanece
+    const edge = 1 - Math.min(1, (dx + dy) / (M + 1));
+    const h = hash(X + v * 37, y + a * 11, 960 + bio), h2 = hash(X >> 2, y >> 2, 961 + v);
+    if (h > dens * edge * (0.75 + h2 * 0.5)) continue;
+    const k = hash(X, y + v, 962);
+    x.fillStyle = k < 0.07 ? cols[3] : k < 0.4 ? cols[0] : k < 0.85 ? cols[1] : cols[2];
+    x.fillRect(X, y, 2, 2);
+  }
+  bareMemo.set(key, c);
+  return c;
+}
+
+// ¿Esta casilla muestra pasto? (tierra con pasto que no es camino, sembrado ni construcción)
+function grassy(grid, i) {
+  const b = grid.map.bio[i];
+  if (b < FIRST_LAND || !KIND[b] || grid.road?.[i] || grid.farm?.[i] || grid.built?.[i] || grid.blocked?.[i]) return 0;
+  if ((grid.wear?.[i] ?? 0) > 0.6 || grid.cone?.[i] || (grid.lava?.[i] ?? 0) > 0.02) return 0;
+  return 1;
+}
+const coast = (grid, i) => { const b = grid.map.bio, W = grid.w; return b[i - 1] < FIRST_LAND || b[i + 1] < FIRST_LAND || b[i - W] < FIRST_LAND || b[i + W] < FIRST_LAND; };   // franja de arena junto al agua
+const level = (grid, i) => { const g = grid.grass[i], m = Math.max(0.05, grid.grassMax(i)); return g <= 0.02 ? -1 : g / m < 0.15 ? 0 : g / m < 0.42 ? 1 : g / m < 0.75 ? 2 : 3; };
+
+// De lejos: capa del mapa (6 píxeles por casilla) que se rehace cada tanto con lo que hay de pasto.
+let far = null, farAt = -1e9;
+function farLayer(grid, now) {
+  const season = grid.season ?? 0, { w: W, h: H } = grid;
+  if (far && far.w === W && far.h === H && far.season === season && now - farAt < 2500 && far.map === grid.map && far.v === grid.map.version) return far.c;
+  const c = far?.c && far.w === W && far.h === H ? far.c : Object.assign(document.createElement('canvas'), { width: W * TILE, height: H * TILE });
+  const x = c.getContext('2d'), img = x.createImageData(W * TILE, H * TILE), p = img.data, seed = grid.map.seed ?? 0;
+  const pals = new Map();
+  const put = (X, Y, col) => { const o = (Y * W * TILE + X) * 4; p[o] = col[0]; p[o + 1] = col[1]; p[o + 2] = col[2]; p[o + 3] = col[3] ?? 255; };
+  for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) {
+    const i = ty * W + tx;
+    if (!grassy(grid, i)) continue;
+    const q = level(grid, i), b = grid.map.bio[i];
+    if (q < 0 && grid.grassMax(i) < 0.2) continue;
+    if ((b === B.beach || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
+    let pal = pals.get(b);
+    if (!pal) {
+      const k = KIND[b], st = SEASON_TINT[season];
+      let c0 = mix(RGB[b], k.tint, k.mix); if (st) c0 = mix(c0, st, st[3]);
+      pal = { dark: [...mix(c0, [0, 0, 0], 0.24).map(Math.round), 255], tip: [...mix(c0, [236, 232, 150], 0.3).map(v => Math.min(255, Math.round(v * 1.06))), 255],
+        dirt: [...mix(RGB[b], [146, 116, 76], 0.62).map(Math.round), 235], dirt2: [...mix(RGB[b], [130, 100, 66], 0.62).map(Math.round), 235] };
+      pals.set(b, pal);
+    }
+    const X0 = tx * TILE, Y0 = ty * TILE;
+    if (q <= 1) {                                                      // comido: la tierra asoma (más cuanto más al ras)
+      const dens = q < 0 ? 0.85 : q === 0 ? 0.6 : 0.22;
+      for (let yy = 0; yy < TILE; yy++) for (let a = 0; a < TILE; a++) if (hash(X0 + a, Y0 + yy, seed + 940) < dens) put(X0 + a, Y0 + yy, (a + yy) & 1 ? pal.dirt : pal.dirt2);
+      if (q <= 0) continue;
+    }
+    const tufts = q + (KIND[b].n > 2 ? 1 : 0);
+    for (let n = 0; n < tufts; n++) {                                  // matitas de 2 píxeles: raíz oscura y punta con luz
+      const a = Math.floor(hash(tx * 3 + n, ty, seed + 942) * (TILE - 1)), yy = 1 + Math.floor(hash(tx, ty * 3 + n, seed + 943) * (TILE - 1));
+      put(X0 + a, Y0 + yy, pal.dark);
+      if (q >= 2) put(X0 + a, Y0 + yy - 1, pal.tip); else put(X0 + a + 1, Y0 + yy, pal.tip);
+      if (q === 3 && a < TILE - 2) put(X0 + a + 1, Y0 + yy, pal.dark);
+    }
+  }
+  x.putImageData(img, 0, 0);
+  far = { c, w: W, h: H, season, map: grid.map, v: grid.map.version }; farAt = now;
+  return c;
+}
+
+// Viento: ráfagas que cruzan el campo en diagonal (el cuadro de cada mata sale de ahí).
+const windAt = (tx, ty, t) => { const s = Math.sin(t * 1.4 - tx * 0.32 - ty * 0.18) + Math.sin(t * 0.53 + tx * 0.11) * 0.6; return s > 0.85 ? 2 : s < -0.9 ? 0 : 1; };
+
+export function drawGrass(ctx, grid, cam, vw, vh, now) {
+  if (!grid?.grass) return;
+  const z = TILE * cam.z;
+  if (cam.z < HD_Z * 0.8) {                                            // de lejos
+    if (cam.z < 0.7) return;
+    ctx.drawImage(farLayer(grid, now), cam.x, cam.y, grid.w * z, grid.h * z);
+    return;
+  }
+  const S = z / 16, season = grid.season ?? 0, seed = grid.map.seed ?? 0, t = now / 1000, W = grid.w;
+  const x0 = Math.max(0, Math.floor(-cam.x / z)), y0 = Math.max(0, Math.floor(-cam.y / z));
+  const x1 = Math.min(W - 1, Math.ceil((vw - cam.x) / z)), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / z) + 1);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {   // primero el suelo pelado donde se comió
+    const i = ty * W + tx;
+    if (!grassy(grid, i) || grid.grassMax(i) < 0.2) continue;
+    const q = level(grid, i);
+    if (q > 1) continue;
+    const b = grid.map.bio[i], v = Math.floor(hash(tx, ty, seed + 948) * 4);
+    ctx.drawImage(bare(b, season, q < 0 ? 3 : q === 0 ? 2 : 1, v), Math.round(cam.x + (tx - M / 16) * z), Math.round(cam.y + (ty - M / 16) * z), Math.ceil(z * (16 + M * 2) / 16), Math.ceil(z * (16 + M * 2) / 16));
+  }
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    const i = ty * W + tx;
+    if (!grassy(grid, i)) continue;
+    const q = level(grid, i), b = grid.map.bio[i];
+    if (q < 0) continue;
+    if ((b === B.beach || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
+    const v = Math.floor(hash(tx, ty, seed + 944) * VARIANTS);
+    const ox = Math.round((hash(tx, ty, seed + 946) - 0.5) * 6) * S, oy = Math.round((hash(tx, ty, seed + 947) - 0.5) * 4) * S;   // que no se note la grilla
+    ctx.drawImage(tile(b, season, q, v, q >= 2 ? windAt(tx, ty, t) : 1), Math.round(cam.x + tx * z + ox), Math.round(cam.y + ty * z - PAD * S + oy), Math.ceil(z), Math.ceil((16 + PAD) * S));
+  }
+}

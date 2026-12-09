@@ -8,9 +8,10 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { seasonIndex, snowCover, SEASON_DAYS } from './seasons.js';
 import { hash } from '../core/rng.js';
 
-const UNITS_PER_TILE = 12;                               // tragos que guarda cada casilla de lago llena
-const EVAP = [0.08, 0.2, 0.07, 0.01];                   // % por hora en día despejado: primavera, verano, otoño, invierno
-const RAIN = 0.7, SNOW = 0.15, MELT = 0.8;              // % por hora que suma la lluvia, la nieve y el deshielo
+const UNITS_PER_TILE = 80;                               // tragos que guarda cada casilla de lago llena (un lago es mucha agua: beber lo baja apenas)
+const EVAP = [0.03, 0.08, 0.03, 0];                     // % por hora en día despejado: primavera, verano, otoño, invierno (el agua baja de a poco, semanas)
+const RAIN = 0.25, SNOW = 0.05, MELT = 0.4;             // % por hora que suma la lluvia, la nieve y el deshielo
+const SPRING_IN = 0.035;                                 // % por hora que repone una vertiente (más cuanto más bajo está el lago)
 const NAMES = ['Claro', 'Sereno', 'Azul', 'del Ciervo', 'Hondo', 'de los Juncos', 'Espejo', 'Verde', 'de la Garza', 'Quieto', 'del Sauce', 'Escondido'];
 
 // Recorre el mapa y arma los cuerpos de agua. Si ya había lagos, el nuevo hereda el nivel del que ocupaba su lugar.
@@ -155,7 +156,8 @@ export function lakeSystem(grid, tick) {
     let d = melt;
     if (grid.weather === 'rain') d += RAIN;
     else if (grid.weather === 'snow') d += SNOW;
-    else d -= EVAP[s] * (1 + 4 / Math.sqrt(L.size));                    // los estanques chicos se secan antes
+    else d -= EVAP[s] * (1 + 2.5 / Math.sqrt(L.size));                  // los estanques chicos se secan antes
+    if (L.spring && L.level < 100) d += SPRING_IN * (0.4 + (1 - L.level / 100));   // la vertiente lo va llenando sola
     L.level = Math.max(springMin(L), Math.min(100, L.level + d));
     refresh(grid, L);
     if (tick % TICKS_PER_DAY === 0) news = fishGrow(grid, L) ?? news;
