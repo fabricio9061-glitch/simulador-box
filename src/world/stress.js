@@ -1,4 +1,6 @@
 import { likedTask } from './dreams.js';
+import { ate as tasteAte } from '../ai/diet.js';
+import { noteHumanMeal } from '../ai/social.js';
 import { friendsOf, foesOf } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { seasonIndex } from './seasons.js';
@@ -27,6 +29,8 @@ export function ate(w, e, item) {
   if (!m) return;
   m.meals.push(item);
   if (m.meals.length > MEALS) m.meals.shift();
+  const b = w.get(e, 'Brain');
+  if (b) { tasteAte(b, item, true, 0.3, 'human'); noteHumanMeal(w, e, item); }   // se le hace costumbre; y los de al lado lo ven comer
 }
 
 function log(village, tick, text) { if (village) (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); }

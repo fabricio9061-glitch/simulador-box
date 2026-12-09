@@ -127,6 +127,7 @@ export function die(c, cause) {
   if (!c || c.gone) return;
   if (c._H) { c._H.hp = 0; c._H.cause = cause; }
   c.gone = true;
+  globalThis.__sbDeath?.(c, cause);                                                // los suyos que estaban cerca lo vieron (ai/social.js)
 }
 // Cada criatura nueva (o de una partida vieja) se vuelve entidad: id propio, carácter (heredado si es cría), memoria y vida.
 export function adopt(w, c, list, tick) {
@@ -224,7 +225,7 @@ export function mindTick(w, list, tick) {
   for (const c of list) {
     if (c.gone || !hasMind(c)) continue;
     if (c.e == null || !c.mi || w.get(c.e, 'Critter') !== c || !c._H) adopt(w, c, list, tick);
-    if (c._H.hp <= 0) { c.gone = true; if (c._H.cause === 'vejez' && !c.young && OLD[c.k]) news ??= `Murió de ${OLD[c.k]}`; continue; }   // de hambre, de sed o de vieja
+    if (c._H.hp <= 0) { c.gone = true; globalThis.__sbDeath?.(c, c._H.cause); if (c._H.cause === 'vejez' && !c.young && OLD[c.k]) news ??= `Murió de ${OLD[c.k]}`; continue; }   // de hambre, de sed o de vieja
     if ((tick + c.e) % 50 === 0) {
       if (EAT[c.k]?.includes(c.s)) remember(c, 'food', c.x, c.y, tick, 0.3);   // acá comió bien
       if (c.dk?.ph === 'sip') remember(c, 'water', c.dk.wx, c.dk.wy, tick, 0.4);   // acá tomó agua

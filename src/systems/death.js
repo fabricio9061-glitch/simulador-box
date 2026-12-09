@@ -1,3 +1,4 @@
+import { noteEcsDeath } from '../ai/social.js';
 import { friendDied } from '../world/social.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -13,7 +14,7 @@ export function deathSystem(w, tick, stats) {
     const sp = SPECIES[w.get(e, 'Species').id], size = w.get(e, 'Genes')?.size ?? 1;
     stats.deaths[h.cause ?? 'otra'] = (stats.deaths[h.cause ?? 'otra'] ?? 0) + 1;
     const dk = ((stats.deathsOf ??= {})[w.get(e, 'Species').id] ??= {}); dk[h.cause ?? 'otra'] = (dk[h.cause ?? 'otra'] ?? 0) + 1;   // de qué muere cada especie
-    mourn(w, e, tick); friendDied(w, e);
+    mourn(w, e, tick); friendDied(w, e); noteEcsDeath(w, e, h.cause);     // los suyos que estaban cerca lo vieron
     noteFallen(w, e, h.cause, tick);                                     // muerto por un animal: tendrá su memorial                                                    // su familia queda de duelo
     const home = w.get(e, 'Home');
     if (home?.hut != null && w.has(home.hut, 'Structure')) {                  // libera su cama

@@ -1,5 +1,7 @@
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
 import { findPath } from '../pathfinding.js';
+import { taste } from '../diet.js';
+import { HUMAN_FOODS } from '../social.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { tileOf } from '../senses.js';
 import { SPECIES } from '../../data/species.js';
@@ -767,7 +769,8 @@ export const VILLAGER_JOBS = {
       if (ctx.tick < job.next) return 'RUNNING';
       job.next = ctx.tick + 15;
       const n = ctx.w.get(e, 'Needs');
-      const item = EAT_ORDER.find(f => countOf(job.from, f) > 0);
+      const b = ctx.w.get(e, 'Brain');                                       // lo que se echa a perder primero, pero cada uno con sus gustos
+      const item = EAT_ORDER.filter(f => countOf(job.from, f) > 0).map((f, i) => [f, i * 0.15 - (HUMAN_FOODS[f] && b ? taste(b, f, 'human') - 1 : 0) * 0.6]).sort((a, c) => a[1] - c[1])[0]?.[0];
       if (!item || !take(job.from, item, 1)) return n.hunger > 0.5 ? 'DONE' : 'FAIL';
       ate(ctx.w, e, item);
       n.hunger = Math.min(1, n.hunger + FOODS[item]);
