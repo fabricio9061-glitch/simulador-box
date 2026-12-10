@@ -19,7 +19,7 @@ export function canBreed(w, e, tick) {
   if (h.hp < h.max * 0.7 || n.hunger < (SPECIES[w.get(e, 'Species').id].breedFed ?? 0.6) || n.energy < 0.3) return false;   // ratones y conejos crían sin estar llenos
   if ((w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
   if (SPECIES[w.get(e, 'Species').id].mateSeasons && !SPECIES[w.get(e, 'Species').id].mateSeasons.includes(seasonIndex(tick))) return false;   // los que tienen su época de celo
-  if (crowded(w, e, tick)) return false;
+  if (crowded(w, e, tick) || smellsCrowd(w, e, tick)) return false;
   if (w.has(e, 'Person') && !roomForBaby(w, e, tick)) return false;      // aldeanos: sin casa ni cama libre, no hay bebé
   const sp = SPECIES[w.get(e, 'Species').id];
   return !sp.condNeeded || wellFed(n, sp);                             // los cazadores crían si vienen comiendo bien (si escasea la presa, no)
@@ -48,7 +48,25 @@ export function inHeat(w, e, tick) {
   if (w.get(e, 'Sex')?.sex !== 'F' || w.has(e, 'Pregnancy') || !w.has(e, 'Health') || lifeStage(w, e) !== 'adult') return false;
   const sp = SPECIES[w.get(e, 'Species').id], h = w.get(e, 'Health'), n = w.get(e, 'Needs');
   if (h.hp < h.max * 0.7 || n.hunger < (sp.breedFed ?? 0.6) || n.energy < 0.3 || (w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
+  if (smellsCrowd(w, e, tick)) return false;
   return (!sp.mateSeasons || sp.mateSeasons.includes(seasonIndex(tick))) && (!sp.condNeeded || wellFed(n, sp));
+}
+// Ratonas: si alrededor de ella huele a muchas otras hembras, su cuerpo no entra en celo. En los ratones de verdad, el olor
+// de la orina de muchas hembras juntas frena el celo y atrasa a las jóvenes (efecto Lee-Boot). No las cuenta: las huele.
+const CROWD_NOSE = { mouse: { r: 3, n: 4 } };
+export function smellsCrowd(w, e, tick) {
+  const id = w.get(e, 'Species').id, S = CROWD_NOSE[id], b = w.get(e, 'Brain');
+  if (!S || !b || w.get(e, 'Sex')?.sex !== 'F') return false;
+  if (b.crowdNose && tick >= b.crowdNose.at && tick - b.crowdNose.at < 240) return b.crowdNose.v;   // lo vuelve a oler de a ratos
+  const p = w.get(e, 'Position');
+  let k = 0;
+  for (const o of w.query('Species', 'Position', 'Sex', 'Health')) {
+    if (o === e || w.get(o, 'Species').id !== id || w.get(o, 'Sex').sex !== 'F' || w.has(o, 'Carcass') || lifeStage(w, o) !== 'adult') continue;
+    const q = w.get(o, 'Position');
+    if (Math.abs(q.x - p.x) < S.r && Math.abs(q.y - p.y) < S.r && Math.hypot(q.x - p.x, q.y - p.y) < S.r) k++;
+  }
+  b.crowdNose = { at: tick, v: k >= S.n };
+  return b.crowdNose.v;
 }
 // En celo (el macho): adulto, sano, comido y descansado, en su época. Lo siente su cuerpo: sale a buscar hembra.
 export function rutting(w, e, tick) {

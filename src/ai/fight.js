@@ -28,7 +28,7 @@ export const DEFENSE = {
   bear: { hit: 26, did: 'me dio un zarpazo' },
   snake: { hit: 3, did: 'me picó', venom: 14 },
   boar: { hit: 13, did: 'me clavó los colmillos', ally: 0.5 },
-  pig: { hit: 6, did: 'me mordió', ally: 0.3 },
+  pig: { hit: 6, did: 'me mordió', ally: 0.4, male: 10, maleDid: 'me clavó los colmillos' },   // el cerdo que se hace salvaje echa colmillos
   cow: { hit: 8, did: 'me embistió', ally: 0.4 },
   deer: { hit: 6, did: 'me pateó', male: 11, maleDid: 'me embistió con las astas' },
   goat: { hit: 4, did: 'me dio con los cuernos', male: 6 },
