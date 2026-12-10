@@ -159,6 +159,18 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     if (layer !== 'air' && (layer === 'farm') !== onCrop(grid, c)) continue;   // en el huerto: se dibuja después del trigo (encima de las plantas)
     S = SB * (SIZE[c.k] ?? 1);                                            // cada especie a su tamaño de verdad, al lado de las otras
     if (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) { c.rx = null; continue; }
+    if (c.k === 'duck' && c.s === 'under' && (c.ut ?? 0) - (c.t ?? 0) >= 8) {   // zambullido: bajo el agua se ve apenas su sombra, y las burbujas
+      c.rx = null;
+      const x = cam.x + c.x * t, y = cam.y + c.y * t;
+      if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
+      ctx.globalAlpha = 0.28; putRig(ctx, critterRig(c, c.x, c.y, 0, timeMs, RIG), x, y + 3 * S, S, c.face ?? 1); ctx.globalAlpha = 1;
+      if (Math.floor(timeMs / 260 + c.ph * 7) % 3 === 0) {                // burbujitas que suben
+        const P = Math.max(1, Math.round(S)), k = (timeMs / 90 + c.ph * 9) % 5;
+        ctx.fillStyle = 'rgba(230,245,255,0.8)'; ctx.fillRect(Math.round(x + P), Math.round(y - (1 + k) * P), P, P);
+        if (k > 2) ctx.fillRect(Math.round(x - 2 * P), Math.round(y - k * P), P, P);
+      }
+      continue;
+    }
     if ((c.k === 'owl' && c.s === 'roost') || (c.k === 'frog' && (c.s === 'under' || c.s === 'hib') && frogWet(grid, c))) {   // escondidos: se ven apenas
       c.rx = null;
       const x = cam.x + (c.x + (c.ox ?? 0)) * t, y = cam.y + (c.y + (c.oy ?? 0) - c.z - (c.oz ?? 0)) * t;

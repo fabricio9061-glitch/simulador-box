@@ -192,8 +192,14 @@ export const JOBS = {
         else if (t.kind === 'nest') {
           const k = Math.min(t.d.eggs, 2 + Math.floor(rng01(ctx) * 3)); t.d.eggs -= k; n.hunger = Math.min(1, n.hunger + 0.12 * k);
           floatText(x, y - 0.6, t.d.eggs ? `¡Se comió ${k} huevos de pato!` : '¡Se comió el nido de la pata!', '#f2e8c8');
+          const sid = w.get(e, 'Species').id;
           if (Math.hypot(t.d.x - x, t.d.y - y) < 2) { t.d.s = 'idle'; t.d.t = 0; t.d.scare = ctx.tick; floatText(t.d.x, t.d.y - 0.8, '¡Cuac cuac!', '#eaf2d0'); }   // la pata se espanta
-          if (!t.d.eggs) { t.d.nx = t.d.ny = t.d.hatch = t.d.laid = undefined; }
+          if (t.d.mi) remember(t.d, 'danger', x, y, ctx.tick, 1, sid);   // ella no se olvida de dónde vino (el próximo nido, en otro lado)
+          if (!t.d.eggs) {                                                // se quedó sin nido: si es temprano, va a poner de nuevo en otro lado (world/critters.js)
+            const st = t.d.hatch > t.d.laid ? Math.min(1, (ctx.tick - t.d.laid) / (t.d.hatch - t.d.laid)) : 0;
+            t.d.lost = { at: ctx.tick, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, stage: Math.round(st * 100) / 100, by: sid };
+            t.d.nx = t.d.ny = t.d.hatch = t.d.laid = undefined;
+          }
         } else { const c = w.get(t.e, 'Carcass'); c.meat = Math.max(0, c.meat - 4); n.hunger = Math.min(1, n.hunger + 0.3); }
         burst(x, y, 'dust');
         return 'DONE';

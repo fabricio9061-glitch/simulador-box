@@ -21,7 +21,7 @@ import { applyTask } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
 import { alarmReaction, planScores, planChose, dangerNear, alarmClass } from './inner.js';
-import { social, suckling, shelterReason, rivalNear, playmateNear } from '../world/animal-life.js';
+import { social, suckling, shelterReason, rivalNear, playmateNear, shelterAt } from '../world/animal-life.js';
 import { warrenOptions, safeInside, refuge, isBurrower } from '../world/warren.js';
 import { scentTrail } from './smell.js';
 
@@ -440,7 +440,16 @@ export function rootNear(ctx, e, full = false) {
   let best = null, bd = r;
   const omni = SPECIES[w.get(e, 'Species').id].omni;
   const egg = eggNear(w, e, r); if (egg && egg.d < bd) { bd = egg.d; best = { kind: 'egg', e: egg.e }; }
-  for (const d of grid.critters ?? []) if (d.k === 'duck' && d.eggs > 0 && d.nx != null && !d.gone) { const q = Math.hypot(d.nx - p.x, d.ny - p.y) * (omni ? 1 : 0.7); if (q < bd) { bd = q; best = { kind: 'nest', d }; } }   // el zorro y la serpiente huelen el nido de la pata entre el pasto
+  // El nido de una pata: solo el que sabe dónde está. Lo olió (el olor del nido le llega con el viento: ai/smell.js) o lo ve
+  // de cerca; con la pata echada encima, entre el pasto alto o las matas, casi no se ve.
+  for (const d of grid.critters ?? []) if (d.k === 'duck' && d.eggs > 0 && d.nx != null && !d.gone) {
+    const dist = Math.hypot(d.nx - p.x, d.ny - p.y);
+    if (dist > r) continue;
+    const smelt = b.mem?.smell?.some(m => m.k === 'huevos' && ctx.tick - m.at < TICKS_PER_DAY && Math.abs(m.x - d.nx) <= 3 && Math.abs(m.y - d.ny) <= 3);
+    const see = (d.s === 'brood' ? 1.2 : 2.5) * (1 - 0.5 * shelterAt(grid, Math.floor(d.nx), Math.floor(d.ny)));
+    if (!smelt && dist > see) continue;
+    const q = dist * (omni ? 1 : 0.7); if (q < bd) { bd = q; best = { kind: 'nest', d }; }
+  }
   const c = omni ? carcassNear(w, e, Math.min(bd, r)) : null; if (c && c.d < bd) best = { kind: 'carc', e: c.e };
   if (!best && omni && ctx.rng && ctx.rng() < 0.03) for (const g of grid.bugs ?? []) {   // muy de vez en cuando, una oruga o un grillo que pasa por el suelo
     if (g.gone || (g.z ?? 0) > 0.2 || !(g.k === 'caterpillar' || g.k === 'cricket' || g.k === 'hopper')) continue;
