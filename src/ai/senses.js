@@ -5,6 +5,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
 import { perceives, tickNow, remember, dangerAt } from './mind.js';
 import { coverAt } from '../world/animal-life.js';
+import { wariness } from './learning.js';
 import { taste } from './diet.js';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
@@ -90,25 +91,26 @@ export function guarded(w, prey) {
   }
   return false;
 }
-// Ariscos: el que se asustó hace poco donde anda (vio u olió a su cazador, lo atacaron, vio cazar a uno de los suyos)
-// anda con cuidado. Quieto donde tiene reparo (bajo un árbol, entre los arbustos o en el monte; los chicos, entre el
-// pasto alto), buena parte del rato se queda agachado y callado, y a un cazador le cuesta verlo. Cuanto más miedo le
-// quedó de ese lugar, más se esconde; caminando o en campo abierto se lo ve igual. No sabe cuántos quedan de los suyos:
-// sabe lo que le pasó. Así, donde los cazadores abundan las presas andan ariscas y cuesta más cazarlas.
+// Ariscos: el que se asustó hace poco donde anda (vio u olió a su cazador, vio cazar a uno de los suyos) y el que ya se
+// salvó de uno o vio cómo cazaban a los suyos (le quedó miedo: ai/learning.js) anda con cuidado. Quieto donde tiene
+// reparo (bajo un árbol, entre los arbustos o en el monte; los chicos, entre el pasto alto), buena parte del rato se queda
+// agachado y callado, y a un cazador le cuesta verlo. Cuanto más miedo, más se esconde; caminando o en campo abierto se lo
+// ve igual. No sabe cuántos quedan de los suyos: sabe lo que le pasó. Por eso, cuando los cazadores abundan, los que
+// quedan son los que más saben esconderse.
 let G = null;
 export const senseGrid = grid => { G = grid; };
 const LOW = new Set(['mouse', 'rabbit', 'snake', 'chicken']);
 export const wary = (w, o, tick) => {
   const b = w.get(o, 'Brain'), p = w.get(o, 'Position');
-  return b && p ? dangerAt(b, p.x, p.y, tick) : 0;
+  return b && p ? dangerAt(b, p.x, p.y, tick) + 0.8 * wariness(b, tick) : 0;
 };
 export const hidden = (w, o, tick) => {
   if (tick == null || !G || w.has(o, 'Livestock') || w.has(o, 'Person') || w.get(o, 'Mover')?.path?.length) return false;
   const fear = wary(w, o, tick);
-  if (fear < 0.4) return false;
+  if (fear < 0.3) return false;
   const id = w.get(o, 'Species').id, p = w.get(o, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y);
   if (!coverAt(G, SPECIES[id], x, y) && !(LOW.has(id) && G.inside(x, y) && G.grass[y * G.w + x] >= 0.4)) return false;
-  return hash(o, Math.floor(tick / 300), 77) < Math.min(0.6, (fear - 0.3) * 0.6);
+  return hash(o, Math.floor(tick / 300), 77) < Math.min(0.65, (fear - 0.25) * 0.7);
 };
 // Las gallinas duermen trepadas a una rama: de noche ni el zorro ni la serpiente las alcanzan.
 const roosting = (w, o) => w.get(o, 'Brain')?.asleep && SPECIES[w.get(o, 'Species').id].roosts && !w.has(o, 'Livestock');
