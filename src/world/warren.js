@@ -23,6 +23,7 @@ import { mindOf, remember, raiseAlarm, dangerAt, bestMemory } from '../ai/mind.j
 import { lifeStage } from '../entities/spawn.js';
 import { floatText, burst } from '../core/fx.js';
 import { clamp } from '../core/math.js';
+import { NEST_ZONE, nestTaken, marksNear } from '../ai/territory.js';
 
 // Cómo cava, guarda y cría cada especie. days: días de trabajo para terminar el túnel. carry: bocados que lleva en la
 // boca por viaje. cap/room: lo que entra en la despensa (y cuánto suma cada cámara nueva). kitDays: días que las crías
@@ -57,6 +58,7 @@ export function snack(grid, b, n, tick) {
   return true;
 }
 let G = null;                                                     // la grilla de la partida (para textos y el mapa mental)
+export const burrowOf = id => (G ? burrowById(G, id) : null);         // la madriguera por su número (con la grilla de la partida)
 const list = grid => (grid.burrows ??= []);
 export const burrowById = (grid, id) => id == null ? null : list(grid).find(b => b.id === id) ?? null;
 export const larderTotal = b => Object.values(b?.larder ?? {}).reduce((t, n) => t + n, 0);
@@ -124,7 +126,7 @@ export function larderGoal(w, e, grid, b) {
 }
 
 // ---------------- dónde cavar ----------------
-function siteScore(grid, w, e, x, y, sp) {
+function siteScore(grid, w, e, x, y, sp, tick = 0) {
   if (!grid.inside(x, y) || !grid.passable(x, y)) return -1;
   const i = y * grid.w + x;
   if (!GOOD.has(grid.map.bio[i]) || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i] || grid.bush?.[i]) return -1;
@@ -145,6 +147,7 @@ function siteScore(grid, w, e, x, y, sp) {
   s += (grid.grass[i] ?? 0) * 0.4;
   const b = w.get(e, 'Brain');
   s -= dangerAt(b, x, y) * 2;                                            // no donde lo asustaron
+  if (NEST_ZONE[sp] && w.get(e, 'Sex')?.sex === 'F') s -= Math.min(3, marksNear(b, x, y, NEST_ZONE[sp], tick)) * 0.4;   // la ratona: no donde olió a otra que cría
   return s;
 }
 function pickSite(ctx, e, sp) {
@@ -154,7 +157,7 @@ function pickSite(ctx, e, sp) {
   let best = null, bs = 0.2;
   for (let k = 0; k < 40; k++) {
     const r = 1 + rng() * 7, a = rng() * 6.283, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
-    let s = siteScore(grid, w, e, x, y, sp);
+    let s = siteScore(grid, w, e, x, y, sp, ctx.tick);
     if (s < 0) continue;
     if (away) s += Math.min(2, Math.hypot(x - away.x, y - away.y) / 6);
     s -= Math.hypot(x - p.x, y - p.y) * 0.05;
@@ -179,6 +182,12 @@ export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
     }
     if (stage === 'young' || w.get(e, 'Livestock')) return;
     const f = foresight(w, e), adult = true, fright = b.fledAt != null && tick - b.fledAt < 600;
+    // La ratona sin lugar para su nido (junto a su cueva huele una y otra vez las marcas de otra que cría): después de
+    // medio día así, en época de criar, se va a cavar la suya más allá, donde no huela a otra con cría.
+    if (NEST_ZONE[id] && w.get(e, 'Sex')?.sex === 'F' && own && done(own) && !b.moveOut && s !== 3 && nestTaken(b, own.x, own.y, id, tick, n.cond ?? n.hunger)) {
+      b.nestFull ??= tick;
+      if (tick - b.nestFull > TPD * 0.5 && ctx.rng() < 0.05) { b.moveOut = own.id; b.moveWhy = 'porque al lado de la otra no había lugar para su nido'; b.nestFull = null; }
+    } else b.nestFull = null;
     // Cavar: no tiene dónde vivir, la suya quedó a medio hacer o rota, se muda, o hay que agrandarla.
     let dig = 0;
     if (job === 'Dig') dig = 0.42;
@@ -379,11 +388,11 @@ export const WARREN_JOBS = {
       let o = burrowById(grid, job.id);
       if (!o) {                                                          // primer palazo: ya queda el raspón
         const [x, y] = tileOf(w.get(e, 'Position'));
-        if (siteScore(grid, w, e, x, y, id) < 0) return 'FAIL';
+        if (siteScore(grid, w, e, x, y, id, tick) < 0) return 'FAIL';
         const l = list(grid), seq = grid.burrowSeq = (grid.burrowSeq ?? 0) + 1;
         o = { id: seq, x, y, sp: id, name: NAMES[(seq * 7) % NAMES.length], prog: 0, rooms: 0, dmg: 0, larder: {}, owner: e, dug: tick, used: tick, log: [] };
         l.push(o); job.id = o.id;
-        if (b.moveOut) { note(o, tick, `${aName(e, w)} se mudó acá después de que le asaltaran la otra`); b.moveOut = null; }
+        if (b.moveOut) { note(o, tick, `${aName(e, w)} se mudó acá ${b.moveWhy ?? 'después de que le asaltaran la otra'}`); b.moveOut = null; b.moveWhy = null; }
         note(o, tick, `${aName(e, w)} empezó a cavar`);
         b.warren = o.id;
       }

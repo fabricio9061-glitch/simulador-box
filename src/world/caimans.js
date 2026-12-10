@@ -21,7 +21,7 @@ import { hidden, guarded } from '../ai/senses.js';
 import { remember } from '../ai/mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { parSnap } from './pond-life.js';
-import { learnHunt, huntSkill } from '../ai/learning.js';
+import { learnHunt, huntSkill, fearOf } from '../ai/learning.js';
 import { fightBack, shunned, fearCost, passedBy } from '../ai/fight.js';
 import { contest, rivalOf, bond, defend } from '../ai/relations.js';
 
@@ -86,7 +86,7 @@ function findPrey(w, grid, o, L, env, tick) {
     if (!id) continue;
     const tid = id === 'pfish' ? FISH_ID[c.sp ?? 0] : id, like = taste(o, tid); if (like <= 0) continue;
     if (shunned(o, id, tick, (o.vf ?? 1) < 0.15)) { passedBy(o, id, tick); continue; }   // ya lo lastimó uno de esos
-    const d = fearCost(o, id, tick) * Math.hypot(c.x - o.x, c.y - o.y) * (id === 'pfish' ? 1.6 : 1) * (1.3 - huntSkill(o, id, ODDS[id])) / like;   // lo que mejor le sale y lo que más le gusta (cada uno el suyo)
+    const d = fearCost(o, id, tick) * Math.hypot(c.x - o.x, c.y - o.y) * (1.3 - huntSkill(o, id, ODDS[id])) / like;   // lo que mejor le sale y lo que más le gusta (cada uno el suyo): los peces son su comida de todos los días
     if (d < bd) { bd = d; best = { c, id }; }
   }
   if (w) for (const e of w.query('Species', 'Position', 'Health')) {   // los que se agachan a tomar agua en su orilla
@@ -171,6 +171,15 @@ export function caimanStep(w, grid, rng, o, tick, env) {
       if (o.s === 'stalk') {
         if (d > 12 || --o.t <= 0) { o.prey = null; o.s = 'float'; o.t = 60; return; }
         if (d < 1.4) { o.s = 'lunge'; o.t = 25; o.lx = pos[0]; o.ly = pos[1]; return; }
+        if (p.c?.k === 'duck' && d < 3 && (tick + (o.ph ?? 0) * 100 | 0) % 10 === 0) {
+          // El pato puede ver los ojos y la nariz que asoman: con la cabeza fuera del agua lo ve mucho antes que metido a
+          // comer o dormido; el nervioso y el que ya se salvó de un yacaré, antes todavía. Si lo ve, se va volando y se acuerda
+          // del lugar; el yacaré se queda sin esa presa.
+          const c = p.c, m = mindOfC(c), head = c.s === 'dabble' ? 0.35 : c.s === 'sleep' || c.s === 'rest' ? 0.25 : 1;
+          if (rng() < (0.03 + 0.06 * m.nervous + 0.3 * fearOf(c, 'caiman', tick)) * head * (1 + (3 - d) / 3)) {
+            env.notice?.(c, o.x, o.y); o.prey = null; o.s = 'float'; o.t = 90; return;
+          }
+        }
         const step = 0.012 + ((o.vf ?? 1) < 0.3 ? 0.004 : 0);             // se acerca sumergido, muy despacio
         const nx = o.x + (pos[0] - o.x) / d * 0.6, ny = o.y + (pos[1] - o.y) / d * 0.6;
         if (wetIn(grid, L, nx, ny)) move(o, pos[0], pos[1], step);

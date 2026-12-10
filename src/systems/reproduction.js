@@ -4,9 +4,9 @@ import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
-import { KIND as WARREN, residents } from '../world/warren.js';
+import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
 import { seasonIndex } from '../world/seasons.js';
-import { TERRITORY, zoneTaken } from '../ai/territory.js';
+import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken } from '../ai/territory.js';
 
 // No hay topes por especie ni cuentas de la isla: ningún animal sabe cuántos hay. Los frena lo que viven ellos: la
 // comida que encuentran (con hambre no entran en celo), el lugar en su madriguera, las marcas de otros en su zona y los
@@ -51,6 +51,7 @@ export function inHeat(w, e, tick) {
   if (w.get(e, 'Sex')?.sex !== 'F' || w.has(e, 'Pregnancy') || !w.has(e, 'Health') || lifeStage(w, e) !== 'adult') return false;
   const sp = SPECIES[w.get(e, 'Species').id], h = w.get(e, 'Health'), n = w.get(e, 'Needs');
   if (h.hp < h.max * 0.7 || n.hunger < (sp.breedFed ?? 0.6) || n.energy < 0.3 || (w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
+  if (NEST_ZONE[w.get(e, 'Species').id] && crowded(w, e, tick)) return false;   // la ratona sin lugar para su nido no entra en celo
   return inSeason(sp, n, tick) && (!sp.condNeeded || wellFed(n, sp));
 }
 // En celo (el macho): adulto, sano, comido y descansado, en su época. Lo siente su cuerpo: sale a buscar hembra.
@@ -62,6 +63,8 @@ export function rutting(w, e, tick) {
 }
 // ¿Le falta lugar para criar? Lo sabe por lo que vive, no por una cuenta:
 // · conejos y ratones: si en su madriguera no hay lugar para la cría (vive ahí: lo ve). Si no da abasto, primero cava otra.
+//   La ratona, además, si junto a su cueva huele una y otra vez las marcas de otra ratona que cría: ahí no hay lugar para
+//   otro nido (bien comida necesita menos lugar; ver ai/territory.js).
 // · los que marcan su zona (zorro, lobo, oso): si en su zona huele muchas marcas ajenas y viene comiendo poco, no cría.
 // · los demás (y los aldeanos, que necesitan una cama): los frena la comida que encuentran.
 export function crowded(w, e, tick = 0) {
@@ -70,7 +73,9 @@ export function crowded(w, e, tick = 0) {
   if (home != null) {
     const r = residents(w, home, tick).home;                           // la coneja pare en una cueva aparte (la gazapera): los gazapos y
     const n = id === 'rabbit' ? r.filter(o => lifeStage(w, o) === 'adult').length : r.length;   // los jóvenes no le quitan lugar a la madriguera
-    return n > WARREN[id].crowd + 1;
+    if (n > WARREN[id].crowd + 1) return true;
+    const o = w.get(e, 'Sex')?.sex === 'F' ? burrowOf(home) : null;
+    return !!o && nestTaken(b, o.x, o.y, id, tick, w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1);
   }
   if (TERRITORY[id] && b && !w.has(e, 'Livestock')) return zoneTaken(b, id, tick) && (w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1) < 0.8;
   return false;

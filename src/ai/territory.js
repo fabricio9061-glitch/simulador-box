@@ -10,6 +10,13 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 
 export const TERRITORY = { fox: 8, wolf: 11, bear: 14 };             // radio de su zona, alrededor de su querencia (casillas)
+// El lugar del nido: la ratona de campo que cría marca con orina alrededor de su cueva, y otra ratona que huele esas marcas
+// una y otra vez junto a la suya no entra en celo: ahí no hay lugar para otro nido. Así lo hacen las de verdad: la hembra
+// que ya cría en un lugar frena la cría de las que llegan (ver systems/reproduction.js). El lugar que necesita depende de
+// cuánto come: bien comida le alcanza con menos (como las ratonas de verdad cuando hay mucha semilla), con hambre necesita más.
+export const NEST_ZONE = { mouse: 5 };
+export const nestR = (id, cond = 0.6) => Math.round((NEST_ZONE[id] ?? 0) * (cond >= 0.8 ? 0.8 : cond < 0.5 ? 1.2 : 1));
+export const nestTaken = (b, x, y, id, tick, cond) => !!NEST_ZONE[id] && marksNear(b, x, y, nestR(id, cond), tick) >= 3;
 const KEEP = 8, FADE = 2 * TICKS_PER_DAY;
 const fresh = (m, tick) => tick - m.at < FADE;
 

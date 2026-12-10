@@ -39,6 +39,9 @@ const goTo = (ctx, e, tx, ty, opts) => {
 };
 const arrived = (ctx, e) => ctx.w.get(e, 'Mover').path.length === 0;
 const rng01 = ctx => (ctx.rng ?? Math.random)();
+// Los bichos que caza el ratón de campo (los que caminan por el suelo), y cómo se ve en su ficha.
+const MOUSE_BUGS = new Set(['cricket', 'caterpillar', 'hopper']);
+const BUG_HUNT = { cricket: 'Cazando un grillo', caterpillar: 'Va por una oruga', hopper: 'Cazando un saltamontes' };
 
 // Aviso de peligro: quien ve o sufre un ataque grita; la aldea recuerda el lugar unos días y los niños cercanos
 // corren a esconderse en casa. Un lugar nuevo queda anotado en el registro de la aldea.
@@ -218,8 +221,10 @@ export const JOBS = {
       if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', job.bush % grid.w, (job.bush / grid.w) | 0, tick, 0.8, 'bayas'); }
       if (tick < job.next) return 'RUNNING';
       job.next = tick + 15;
-      if (grid.berries[job.bush] < 1) return 'DONE';
-      grid.berries[job.bush] -= 1; n.hunger = Math.min(1, n.hunger + 0.08);
+      const sp = SPECIES[w.get(e, 'Species').id], k = Math.min(1, sp.bite ?? 1);   // el ratón come un poquito de cada mora y se llena igual
+      if (grid.berries[job.bush] < k) return 'DONE';
+      grid.berries[job.bush] -= k; n.hunger = Math.min(1, n.hunger + 0.08);
+      if (sp.greenWater) n.thirst = Math.min(1, (n.thirst ?? 1) + 0.04 * sp.greenWater);   // la fruta también moja
       return n.hunger >= 0.95 ? 'DONE' : 'RUNNING';
     },
   },
@@ -367,10 +372,17 @@ export const JOBS = {
       const { grid, rng, w } = ctx, [x, y] = tileOf(w.get(e, 'Position')), sp = SPECIES[w.get(e, 'Species').id];
       let best = null, bs = 0.2;
       const here = y * grid.w + x;
-      job.bug = null; job.crop = false;
+      job.bug = null; job.crop = false; job.pounce = 0;
       if (w.get(e, 'Species').id === 'chicken' && !w.get(e, 'Livestock')?.penned) {
         const b = bugToPeck(grid, x + 0.5, y + 0.5, 6);
         if (b) { job.bug = b; job.label = 'Picoteando bichos'; job.ok = goTo(ctx, e, Math.floor(b.x), Math.floor(b.y), { maxNodes: 300 }); if (job.ok) return; job.bug = null; }
+      }
+      if (sp.seeds && !w.has(e, 'Livestock')) {                         // el ratón de campo también caza bichos: más en primavera y verano (hay
+        const warm = (grid.season ?? 0) <= 1, mi = mindOf(w, e);        // pocas semillas y muchos bichos), y más el curioso y el valiente
+        if (rng() < (warm ? 0.4 : 0.12) * (0.6 + 0.4 * mi.bold + 0.3 * mi.curious)) {
+          const b = bugToPeck(grid, x + 0.5, y + 0.5, 4, MOUSE_BUGS);
+          if (b) { job.bug = b; job.label = BUG_HUNT[b.k] ?? 'Cazando un bicho'; job.ok = goTo(ctx, e, Math.floor(b.x), Math.floor(b.y), { maxNodes: 200 }); if (job.ok) return; job.bug = null; }
+        }
       }
       const pest = sp.seeds || ((sp.crops || w.get(e, 'Species').id === 'chicken') && !w.has(e, 'Livestock') && rng() < 0.6);   // ratones, conejos y gallinas sueltas
       if (pest) {                                                       // un campo sembrado o maduro cerca
@@ -409,7 +421,12 @@ export const JOBS = {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
       const { grid, w } = ctx, [x, y] = tileOf(w.get(e, 'Position')), i = y * grid.w + x, n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
-      if (job.bug) return 'DONE';                                       // llegó a donde estaba el bicho: el picotazo lo resuelven los insectos
+      if (job.bug) {                                                    // llegó a donde estaba el bicho: el picotazo (o el manotazo del ratón) lo resuelven los insectos
+        if (!sp.seeds || job.bug.gone) return 'DONE';                   // el ratón se queda un momento al acecho, por si el bicho se mueve
+        const q = w.get(e, 'Position');
+        if (++job.pounce > 20 || Math.hypot(job.bug.x - q.x, job.bug.y - q.y) > 1.2) return 'DONE';
+        job.label = 'Al acecho de un bicho'; return 'RUNNING';
+      }
       const b = w.get(e, 'Brain');
       // Vigila: cada tanto levanta la cabeza y mira alrededor (con la cabeza arriba no come, pero ve lejos). El nervioso,
       // el que está solo y el que recuerda un susto en ese lugar levantan la cabeza más seguido.

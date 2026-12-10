@@ -91,6 +91,7 @@ export const SPECIES = {
   mouse: {
     name: 'Ratón de campo', names: { M: 'Ratón', F: 'Ratona', youngM: 'Ratoncito', youngF: 'Ratoncita' }, diet: 'grass', walk: 0.035, run: 0.11, scale: 0.32,
     thirstDays: 3, hungerDays: 1.5, energyDays: 0.35, napAt: 0.3, alert: 0.6, shelter: 'bush', maxHp: 6, maxAgeDays: 24, adultDays: 3, bite: 0.25, seeds: true,
+    berries: true,     // como el ratón de campo de verdad: semillas, frutos de los arbustos y bichos (grillos, orugas)
     winterFed: 0.75,   // en invierno crían solo si están bien comidos (como los ratones de campo en un año de mucha semilla)
     nocturnal: true, sight: 6, meat: 1,
     gestationDays: 1.5, restAfterBirth: 0.3, litter: [3, 5], twinChance: 0,

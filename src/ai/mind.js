@@ -172,8 +172,8 @@ export function alertAnimals(w, tick, x, y, R, sx, sy, kind, id, e = null) {
 // Se da cuenta según dónde tenía la cabeza (comiendo, gacha) y su carácter; si se dio cuenta, queda avisado y se acuerda
 // del lugar (ahí come con más cuidado unos días). Qué hace lo decide su cabeza (ai/utility.js). roll: un número al azar
 // de 0 a 1. Devuelve si se dio cuenta.
-const SKY = { loom: 0.6, land: 0.3, hoot: 0.45 };
-export const sawText = al => al.saw === 'hoot' ? `oyó ulular ${aName(al.k)}` : al.saw === 'land' ? `vio ${aName(al.k)} posarse cerca` : `se le venía encima ${aName(al.k)}`;
+const SKY = { loom: 0.6, land: 0.3, hoot: 0.45, pass: 0.3 };   // pass: lo vio pasar volando bajo
+export const sawText = al => al.saw === 'hoot' ? `oyó ulular ${aName(al.k)}` : al.saw === 'land' ? `vio ${aName(al.k)} posarse cerca` : al.saw === 'pass' ? `vio ${aName(al.k)} pasar volando bajo` : `se le venía encima ${aName(al.k)}`;
 export function sensedRaptor(w, e, x, y, tick, kind, how, roll) {
   const b = w.get(e, 'Brain');
   if (!b || b.asleep || b.inDen || (b.alarm?.saw && tick - b.alarm.at < 20)) return false;
