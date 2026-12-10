@@ -309,6 +309,10 @@ function common(ctx, e, sp) {
       }
     }
   }
+  // Escondido en la cueva después de un susto: se queda el rato que decidió antes de asomarse a mirar si el cazador sigue
+  // ahí (ver Flee). Lo saca antes solo el hambre o la sed de verdad, el parto o las crías que lloran de hambre.
+  const hid = w.get(e, 'Brain').job, nn = w.get(e, 'Needs');
+  if (hid?.type === 'Flee' && hid.hideUntil != null && ctx.tick < hid.hideUntil && (nn?.hunger ?? 1) >= 0.25 && (nn?.thirst ?? 1) >= 0.25) flee = Math.max(flee, 1.1);
   return {
     Follow: follow,
     Mate: mate,

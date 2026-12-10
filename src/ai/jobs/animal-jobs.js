@@ -285,7 +285,8 @@ export const JOBS = {
       const p = w.get(e, 'Position');
       b.fledAt = ctx.tick;                                             // después del susto llama a los suyos (ai/inner.js)
       if (person) warn(ctx, e, t.e, q, false);                         // el aldeano grita y la aldea recuerda el lugar
-      else raiseAlarm(ctx, e, q.x, q.y, t ? w.get(t.e, 'Species').id : b.alarm?.k);   // y el animal avisa a los que estén cerca
+      else if (t || b.alarm?.saw) raiseAlarm(ctx, e, q.x, q.y, t ? w.get(t.e, 'Species').id : b.alarm?.k);   // avisa a los de cerca el que lo vio, olió u oyó él
+      // mismo; el que solo oyó la alarma de otro huye callado (si no, se la repetirían entre ellos sin fin, sin ningún cazador)
       const far = person ? 8 : Math.round(6 + 6 * (1 - mindOf(w, e).bold));   // el miedoso corre más lejos
       const d = Math.hypot(p.x - q.x, p.y - q.y) || 1, ux = (p.x - q.x) / d, uy = (p.y - q.y) / d;
       ctx.w.get(e, 'Mover').run = true;
