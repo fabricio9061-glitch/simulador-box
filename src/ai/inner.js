@@ -24,7 +24,7 @@ import { JOBS as ANIMAL_JOBS } from './jobs/animal-jobs.js';
 import { waterFor } from './utility.js';
 import { eats } from '../data/foodweb.js';
 import { warrenPlan, warrenThought, warrenMapLine, STEP_WORDS } from '../world/warren.js';
-import { inHeat, wellFed, smellsCrowd, inSeason } from '../systems/reproduction.js';
+import { inHeat, wellFed, inSeason } from '../systems/reproduction.js';
 import { seasonIndex } from '../world/seasons.js';
 import { TERRITORY, zoneTaken, looking } from './territory.js';
 import { hideWhy } from './senses.js';
@@ -381,7 +381,6 @@ function breedThought(w, e, tick, fem) {
   if (fem && inHeat(w, e, tick)) return 'Estoy en celo: dejo mi olor para que me encuentre un macho.';
   if (!fem && w.get(e, 'Brain')?.job?.rut) return w.get(e, 'Brain').job.label?.startsWith('Va a') ? 'Ando en celo: voy a donde olí una hembra.' : 'Ando en celo: recorro la zona buscando el olor de una hembra.';
   const b = w.get(e, 'Brain'), season = !sp?.mateSeasons || sp.mateSeasons.includes(seasonIndex(tick));
-  if (fem && season && smellsCrowd(w, e, tick)) return 'Alrededor de la cueva huelo a muchas otras ratonas: así mi cuerpo no entra en celo.';
   if (sp?.winterFed && !inSeason(sp, w.get(e, 'Needs'), tick)) return 'En invierno, con poca semilla, no es época de criar: aguanto hasta la primavera.';
   if (TERRITORY[id] && looking(b)) return 'Ya soy grande: me voy lejos a buscar una zona propia, donde no huela marcas de otros.';
   if (sp?.condNeeded && season && !wellFed(w.get(e, 'Needs'), sp)) return 'Es época de criar, pero vengo comiendo poco: así no tengo fuerzas para una cría.';
