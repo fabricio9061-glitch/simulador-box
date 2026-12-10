@@ -12,7 +12,7 @@ export const SPECIES = {
   },
   wolf: {
     name: 'Lobo', names: { M: 'Lobo', F: 'Loba', youngM: 'Lobezno', youngF: 'Lobezna' }, diet: 'meat', walk: 0.05, run: 0.12,
-    thirstDays: 3, hungerDays: 5, energyDays: 0.7, napAt: 0.3, alert: 0.85, shelter: 'forest', deep: true, pack: true, maxHp: 80, maxAgeDays: 100, adultDays: 25,
+    thirstDays: 3, hungerDays: 5, energyDays: 0.7, napAt: 0.3, alert: 0.85, shelter: 'forest', deep: true, pack: true, guards: 12, maxHp: 80, maxAgeDays: 100, adultDays: 25,
     nocturnal: true, sight: 14, meat: 35, attack: 16,
     gestationDays: 12, restAfterBirth: 2, litter: [1, 2], twinChance: 0,
     prey: ['cow', 'rabbit', 'sheep', 'deer', 'goat', 'boar', 'pig'],   // el jabalí también: los lobos cazan en manada presas que se defienden
@@ -43,7 +43,7 @@ export const SPECIES = {
   },
   fox: {
     name: 'Zorro', names: { M: 'Zorro', F: 'Zorra', youngM: 'Zorrito', youngF: 'Zorrita' }, diet: 'meat', walk: 0.05, run: 0.125, scale: 0.62,
-    thirstDays: 3, hungerDays: 3, energyDays: 0.6, napAt: 0.3, alert: 0.85, shelter: 'bush', deep: true, maxHp: 40, maxAgeDays: 80, adultDays: 15,
+    thirstDays: 3, hungerDays: 3, energyDays: 0.6, napAt: 0.3, alert: 0.85, shelter: 'bush', deep: true, guards: 5, maxHp: 40, maxAgeDays: 80, adultDays: 15,
     nocturnal: true, sight: 12, meat: 12, attack: 10, prey: ['rabbit', 'chicken', 'mouse'], meal: 6, berries: true, eatsEggs: true,   // bueno para aves, conejos y roedores; si escasean, come moras
     gestationDays: 8, restAfterBirth: 2, litter: [2, 4], twinChance: 0,   // camadas de 2 a 4 zorritos, una por año (descansa 2 preñeces)
     condNeeded: 0.6, mateSeasons: [3], breedFed: 0.45,   // se aparean en invierno si vienen comiendo bien (aunque esa noche no estén llenos) y los zorritos nacen en primavera

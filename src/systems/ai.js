@@ -5,6 +5,7 @@ import { HUMAN_JOBS } from '../ai/jobs/human-jobs.js';
 import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';
 import { senseGrid } from '../ai/senses.js';
+import { fightGrid, snakeGuard } from '../ai/fight.js';
 
 const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS };
 
@@ -14,6 +15,8 @@ export function aiSystem(ctx) {
   const base = ctx.village, people = ctx.villagers;
   setNow(tick, ctx.clock?.isNight);                              // los sentidos necesitan la hora
   senseGrid(ctx.grid);                                            // y el terreno (dónde hay reparo para esconderse)
+  fightGrid(ctx.grid);                                            // las criaturas (para las peleas: ai/fight.js)
+  snakeGuard(w, rng, tick);                                       // la víbora pica al que la pisa
   if (tick % 40 === 0) rallyTick(ctx);                            // los de manada se llaman para juntarse
   if (tick % 300 === 150) driftTick(ctx);                         // el carácter cambia de a poco con la vida (ai/inner.js)
   for (const e of [...w.query('Brain')]) {

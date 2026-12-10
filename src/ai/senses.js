@@ -5,7 +5,8 @@ import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
 import { perceives, tickNow, remember, dangerAt } from './mind.js';
 import { coverAt } from '../world/animal-life.js';
-import { wariness } from './learning.js';
+import { wariness, huntSkill } from './learning.js';
+import { learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
 import { taste } from './diet.js';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
@@ -29,7 +30,7 @@ export const isPredatorOf = (w, hunter, prey) => {
   return (sp.hungryPrey ?? []).includes(id) && (w.get(hunter, 'Needs')?.hunger ?? 1) < 0.3;   // el oso hambriento ataca aldeanos (si no encuentra bayas)
 };
 // ¿Le tiene miedo? Las presas temen a sus depredadores; los aldeanos, además, a los lobos.
-export const fears = (w, e, o) => isPredatorOf(w, o, e) || (GAME.has(w.get(e, 'Species').id) && !w.has(e, 'Livestock') && huntingNow(w, o)) || (w.has(o, 'Soldier') && SPECIES[w.get(e, 'Species').id].prey && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) || (SPECIES[w.get(e, 'Species').id].fears ?? []).includes(w.get(o, 'Species').id);
+export const fears = (w, e, o) => isPredatorOf(w, o, e) || (GAME.has(w.get(e, 'Species').id) && !w.has(e, 'Livestock') && huntingNow(w, o)) || (w.has(o, 'Soldier') && SPECIES[w.get(e, 'Species').id].prey && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) || (SPECIES[w.get(e, 'Species').id].fears ?? []).includes(w.get(o, 'Species').id) || learnedThreat(w, e, o, tickNow());   // (o uno que ya lo lastimó: una víbora, un jabalí)
 
 // Peligro cerca. Cada uno —aldeano o animal— usa sus propios sentidos (ai/mind.js): lo ve si está a la vista y hacia
 // donde mira, o lo oye; y lo que ya vio lo sigue teniendo presente un rato aunque se le pierda de vista (y se acuerda
@@ -137,10 +138,16 @@ const roosting = (w, o) => w.get(o, 'Brain')?.asleep && SPECIES[w.get(o, 'Specie
 // Cada cazador elige con sus gustos (los suyos, los que copió de la madre y de los de su manada): la presa que le gusta
 // la busca aunque esté un poco más lejos.
 export const preyNear = (w, e, r, tick) => {
-  const starving = (w.get(e, 'Needs')?.hunger ?? 1) < 0.15, b = w.get(e, 'Brain'), me = w.get(e, 'Species').id;
-  const like = b && !w.has(e, 'Person') ? o => Math.max(0.4, Math.min(1.8, taste(b, w.get(o, 'Species').id, me) || 0.4)) : null;
-  return nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o) && !w.get(o, 'Livestock')?.penned && !w.get(o, 'Brain')?.inDen && !roosting(w, o)
-    && (starving ? hash(o, e, Math.floor((tick ?? 0) / 600)) < 0.35 || !hidden(w, o, tick) : !guarded(w, o) && !hidden(w, o, tick)), like);
+  const hunger = w.get(e, 'Needs')?.hunger ?? 1, starving = hunger < 0.15, b = w.get(e, 'Brain'), me = w.get(e, 'Species').id, t = tick ?? 0;
+  const mine = b && !w.has(e, 'Person');
+  // Lo que le gusta, lo que mejor le sale y lo que no le da miedo (lo que se le defendió y lo lastimó lo deja para lo último).
+  const like = mine ? o => { const id = w.get(o, 'Species').id; return Math.max(0.15, Math.min(1.8, taste(b, id, me) || 0.4) * (0.75 + 0.5 * huntSkill(b, id, 0.4)) / fearCost(b, id, t)); } : null;
+  return nearest(w, e, r, o => {
+    if (!alive(w, o) || !isPredatorOf(w, e, o) || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.inDen || roosting(w, o)) return false;
+    if (mine && shunned(b, w.get(o, 'Species').id, t, starving)) { passedBy(b, w.get(o, 'Species').id, t); return false; }   // le tomó miedo: la deja pasar
+    if (risky(w.get(o, 'Species').id) && hunger > RISKY_HUNGER) return false;   // otro cazador: solo con mucha hambre
+    return starving ? hash(o, e, Math.floor(t / 600)) < 0.35 || !hidden(w, o, tick) : !guarded(w, o) && !hidden(w, o, tick);
+  }, like);
 };
 export const tileOf = p => [Math.floor(p.x), Math.floor(p.y)];
 

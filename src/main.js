@@ -771,7 +771,7 @@ function showPanel() {
   const tags = `<div class="tags">${(words.length ? words : [female ? 'tranquila y pareja' : 'tranquilo y parejo']).map(t => `<span class="tag">${t}</span>`).join('')}</div>`;
   const days = t => Math.floor(t / TICKS_PER_DAY), pct = v => `${Math.round(v * 100)}%`;
   const tired = n.energy < (sp.napAt ?? 0.3);
-  const stateLine = brain.asleep ? 'Durmiendo · se despierta con la energía llena o si oye peligro' : tired ? 'Cansado · busca dónde echarse a dormir' : '';
+  const stateLine = (h.venom ?? 0) > 0.5 ? `${female ? 'Envenenada' : 'Envenenado'} · lo picó una serpiente: el veneno le sigue doliendo un rato` : brain.asleep ? 'Durmiendo · se despierta con la energía llena o si oye peligro' : tired ? 'Cansado · busca dónde echarse a dormir' : '';
   setPanel(el, {
     img: animalPic(e), title: displayName(world, e), sub: `${sex} · ${stage} · generación ${fam.generation}`,
     head: pregLine + ranchLine + tags,

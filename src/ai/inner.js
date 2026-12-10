@@ -28,6 +28,7 @@ import { inHeat, wellFed } from '../systems/reproduction.js';
 import { seasonIndex } from '../world/seasons.js';
 import { TERRITORY, zoneTaken, looking } from './territory.js';
 import { hideWhy } from './senses.js';
+import { fightThought } from './fight.js';
 
 const hourOf = tick => ((tick % TICKS_PER_DAY) / TICKS_PER_DAY) * 24;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -332,6 +333,8 @@ export function thoughtE(w, e, tick) {
   const wt = cur !== 'Flee' && cur !== 'FleeFire' ? warrenThought(w, e, tick) : '';   // madriguera, despensa, nido (world/warren.js)
   if (wt) return wt;
   if (b.asleep) return n.energy < 0.3 ? `Zzz... estoy ${g(fem, 'rendido', 'rendida')}.` : 'Zzz... (con una oreja atenta).';
+  const ft = fightThought(b, tick, fem, w.get(e, 'Health')?.venom ?? 0);   // una pelea de hace un rato (ai/fight.js)
+  if (ft) return ft;
   if (cur === 'Flee') {
     if (al?.saw && SAW_FLEE[al.saw]) return SAW_FLEE[al.saw](al.k);
     if (b.job?.label?.includes('oyó') && al) {
@@ -362,14 +365,14 @@ export function thoughtE(w, e, tick) {
     case 'Rut': return '¡Este es mi lugar! Que venga el que se anime.';
     case 'Alert': return 'Algo me llamó la atención: miro bien antes de seguir.';
     case 'Hibernate': return 'Hace frío: me voy a mi cueva a dormir el invierno.';
-    case 'Loaf': case 'Rest': return breedThought(w, e, tick, fem) ?? 'Estoy bien: descanso un rato.';
+    case 'Loaf': case 'Rest': return fightThought(b, tick, fem, 0, true) ?? breedThought(w, e, tick, fem) ?? 'Estoy bien: descanso un rato.';
   }
   if ((n.thirst ?? 1) < 0.4) return 'Tengo sed y no sé bien dónde hay agua: busco.';
   if (n.hunger < 0.4) return 'Tengo hambre: busco qué comer.';
   const hw = hideWhy(w, e, tick);                                        // quieto y con reparo, a un cazador le cuesta verlo (ai/senses.js)
   if (hw) return hw === 'solo' ? `Ando ${g(fem, 'solo', 'sola')}, sin ninguno de los míos a la vista: me quedo ${g(fem, 'quieto y escondido', 'quieta y escondida')}.`
     : `Acá me asusté hace poco: me quedo ${g(fem, 'quieto y escondido', 'quieta y escondida')}.`;
-  return breedThought(w, e, tick, fem) ?? `Paseo ${g(fem, 'tranquilo', 'tranquila')} por mi zona.`;
+  return fightThought(b, tick, fem, 0, true) ?? breedThought(w, e, tick, fem) ?? `Paseo ${g(fem, 'tranquilo', 'tranquila')} por mi zona.`;
 }
 // Lo que siente de la cría según su cuerpo y la época (systems/reproduction.js): en celo, o con pocas fuerzas para criar.
 function breedThought(w, e, tick, fem) {
@@ -417,6 +420,8 @@ const CW = {
 export function thoughtC(c, tick, top) {
   const fem = c.sex === 'F';
   if (c.tired) return `Estoy ${g(fem, 'rendido', 'rendida')}: me poso en el suelo hasta recuperarme.`;
+  const ft = fightThought(c, tick, fem, 0, top === 'Rest' || top === 'Explore' || top === 'Wander');   // una pelea de hace un rato (ai/fight.js)
+  if (ft) return ft;
   const recent = (c.mem?.danger ?? []).find(m => tick - m.at < 120);
   if (recent && (top === 'Hide' || c.pose?.k === 'freeze' || c.look?.until > tick)) return `¡Algo me asustó${recent.k ? `: ${aName(recent.k)}` : ''}! Me pongo a salvo.`;
   if (c.k === 'krill' && c.s === 'sink') return c.rest === 'tired' ? 'No me dan más las patas: dejo de nadar y me dejo hundir para descansar.' : 'Ya comí bastante: dejo de nadar y me hundo despacio, con las patas abiertas.';

@@ -32,10 +32,10 @@ function tastes(c, id = idOf(c)) {
   if (c.taste) return c.taste;
   const prey = id === 'human' ? Object.keys(HUMAN_FOODS) : dietOf(id).filter(b => FOODWEB[b] || b === 'carroña' || PRODUCERS[b]);
   const seed = c.uid ?? c.e ?? Math.floor(Math.random() * 1e6);
-  const main = prey.filter(b => b !== 'carroña' && b !== 'sangre').slice(0, 4);                // la favorita sale de lo que más come su especie
+  const main = prey.filter(b => b !== 'carroña' && b !== 'sangre' && !((FOODWEB[b]?.level ?? 0) >= 3)).slice(0, 4);   // la favorita sale de lo que más come su especie (otro cazador, nunca)
   const fav = main[Math.floor(hash(seed, 3) * main.length)] ?? null;
   const like = {};
-  for (const b of prey) like[b] = Math.round((0.8 + hash(seed, b.length * 7 + b.charCodeAt(0)) * 0.4) * 100) / 100;
+  for (const b of prey) like[b] = Math.round((0.8 + hash(seed, b.length * 7 + b.charCodeAt(0)) * 0.4) * ((FOODWEB[b]?.level ?? 0) >= 3 ? 0.5 : 1) * 100) / 100;   // otro cazador: se defiende y compite; tienta menos
   if (fav) like[fav] = 1.6;
   return (c.taste = { fav, like, tried: {} });
 }

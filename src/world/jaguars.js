@@ -21,6 +21,7 @@ import { armedOf, strikeBack } from './armed.js';
 import { findPath } from '../ai/pathfinding.js';
 import { decide } from '../ai/critter-brain.js';
 import { learnHunt, huntSkill } from '../ai/learning.js';
+import { fightBack, shunned, fearCost, passedBy } from '../ai/fight.js';
 import { remember } from '../ai/mind.js';
 import { contest, rivalOf, bond } from '../ai/relations.js';
 import { scentTrail, nextScent, NOSE } from '../ai/smell.js';
@@ -67,14 +68,17 @@ function findPrey(w, grid, o, tick, env) {
     else if (c.k === 'anteater' && !c.young && !c.mom && (c.z ?? 0) < 0.2) kind = 'anteater';   // se defiende con las garras: cuesta
     else if (c.k === 'caiman' && (c.s === 'bask' || c.s === 'nest' || c.s === 'trek' || c.s === 'climb')) kind = 'caiman';   // en la orilla, tomando sol: el yaguareté lo muerde en la nuca
     if (!kind) continue;
-    const d = Math.hypot(c.x - o.x, c.y - o.y) * (1.3 - huntSkill(o, kind, ODDS[kind])) * (kind === 'anteater' || kind === 'caiman' ? 1.8 : 1) / Math.max(0.05, taste(o, kind === 'sleeping' ? 'monkey' : kind));   // presas peligrosas: solo si se le cruzan; y cada uno tiene sus gustos   // prefiere lo que mejor le sale (a los monos, al principio, les cuesta)
+    const fk = kind === 'sleeping' ? 'monkey' : kind;
+    if (shunned(o, fk, tick, (o.vf ?? 1) < 0.15)) { passedBy(o, fk, tick); continue; }   // lo lastimó uno de esos: por ahora no lo busca
+    const d = fearCost(o, fk, tick) * Math.hypot(c.x - o.x, c.y - o.y) * (1.3 - huntSkill(o, kind, ODDS[kind])) * (kind === 'anteater' || kind === 'caiman' ? 1.8 : 1) / Math.max(0.05, taste(o, kind === 'sleeping' ? 'monkey' : kind));   // presas peligrosas: solo si se le cruzan; y cada uno tiene sus gustos   // prefiere lo que mejor le sale (a los monos, al principio, les cuesta)
     if (d < bd) { bd = d; best = { c, kind }; }
   }
   if (w) for (const e of w.query('Species', 'Position', 'Health')) {
     const id = w.get(e, 'Species').id;
     if (!ECS_PREY.has(id) || w.has(e, 'Livestock') || w.has(e, 'Carcass') || w.get(e, 'Brain')?.inDen || hidden(w, e, tick)) continue;
+    if (shunned(o, id, tick, (o.vf ?? 1) < 0.15)) { passedBy(o, id, tick); continue; }
     const p = w.get(e, 'Position'), d = Math.hypot(p.x - o.x, p.y - o.y);
-    const dd = d * (1.3 - huntSkill(o, id, ODDS[id])) * (id === 'fox' ? 1.8 : 1) / Math.max(0.05, taste(o, id));   // al zorro lo caza si se le cruza, no lo busca
+    const dd = d * fearCost(o, id, tick) * (1.3 - huntSkill(o, id, ODDS[id])) * (id === 'fox' ? 1.8 : 1) / Math.max(0.05, taste(o, id));   // al zorro lo caza si se le cruza, no lo busca
     if (dd < bd * 0.9) { bd = dd; best = { e, kind: id }; }                // prefiere la carne grande si está igual de cerca
   }
   // Una persona: casi nunca. Solo con mucha hambre (más si es madre con cría), a alguien solo, lejos de las casas y mejor de
@@ -242,7 +246,9 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
         const a = Math.atan2(o.y - pos[1], o.x - pos[0]); o.tx = o.x + Math.cos(a) * 12; o.ty = o.y + Math.sin(a) * 12;
         return;
       }
-      if (rng() < ODDS[p.kind]) {
+      const fb = p.kind !== 'carrion' ? fightBack(w, rng, tick, o, p.c ?? p.e, { surprise: true }) : null;   // la presa se da vuelta y pelea (ai/fight.js)
+      if (o.gone) return;                                                // murió peleando
+      if (!fb?.quit && rng() < ODDS[p.kind] * (fb ? 0.7 : 1)) {
         if (p.c) { die(p.c, 'yaguareté'); burst(o.x, o.y, 'dust'); o.s = 'eat'; o.t = 300; }
         else { const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'yaguareté'; o.meal = p.e; o.s = 'eat'; o.t = 450; }
         (grid.jagKills ??= {})[p.kind] = (grid.jagKills[p.kind] ?? 0) + 1;

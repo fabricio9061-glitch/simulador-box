@@ -22,6 +22,8 @@ import { scentTrail, nextScent, NOSE } from '../smell.js';
 import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { TERRITORY, marksNear, seekZone } from '../territory.js';
+import { fightBack, carcassRival } from '../fight.js';
+import { learnFear, learnHunt, learnHurt } from '../learning.js';
 import { FARM, nibbleCrop } from '../../world/farm.js';
 import { bugToPeck } from '../../world/insects.js';
 import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNear } from '../../world/animal-life.js';
@@ -468,6 +470,8 @@ export const JOBS = {
         const h = w.get(t, 'Health');
         h.hp -= sp0.attack * w.get(e, 'Genes').size * (w.get(t, 'Brain')?.asleep ? 1.5 : 1); h.cause = 'serpiente';
         bitten(ctx, t, e, p);
+        const r = struggle(ctx, e, t, q, h);                              // la presa se defiende (o cae)
+        if (r) return r;
         job.nextBite = ctx.tick + 25; job.label = '¡Atacando!';
         if (rng01(ctx) < 0.4) floatText(p.x, p.y - 0.8, '¡Sss!', '#c8e07a');
         return 'RUNNING';
@@ -476,6 +480,7 @@ export const JOBS = {
         mover.path.length = 0; mover.run = false;
         if (carcass) {                                          // comer
           if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', q.x, q.y, ctx.tick, 1, w.get(t, 'Species').id); huntedWellE(w, e, ctx.tick); }   // buen lugar de caza (y más coraje)
+          if (ctx.tick >= (job.rivalAt ?? 0)) { job.rivalAt = ctx.tick + 30; const r = carcassRival(w, ctx.rng, ctx.tick, e, t, q); if (r) return r; }   // otro cazador comiendo lo mismo: el más fuerte se queda
           const n = w.get(e, 'Needs'), bite = Math.min(carcass.meat, 0.08);
           carcass.meat -= bite; n.hunger = Math.min(1, n.hunger + bite / (sp0.meal ?? 12));   // la serpiente y el zorro se llenan con presas chicas
           return n.hunger >= 0.97 || carcass.meat <= 0 ? 'DONE' : 'RUNNING';
@@ -494,12 +499,16 @@ export const JOBS = {
               if (a >= 1 && me.hp < me.max * 0.6) { floatText(p.x, p.y - 0.8, '¡Huye herido!', '#ffd890'); remember(w.get(e, 'Brain'), 'danger', Math.floor(q.x), Math.floor(q.y), ctx.tick, 1, 'human'); return 'FAIL'; }
             }
           }
-          else bitten(ctx, t, e, p);
+          else {
+            bitten(ctx, t, e, p);
+            const r = struggle(ctx, e, t, q, h);                          // se da vuelta y pelea (o cae)
+            if (r) return r;
+          }
           job.nextBite = ctx.tick + 10;
         }
         return 'RUNNING';
       }
-      if (!carcass && ctx.tick > job.giveUpAt) return 'FAIL';   // se escapó
+      if (!carcass && ctx.tick > job.giveUpAt) { learnHunt(w.get(e, 'Brain'), w.get(t, 'Species')?.id, false); return 'FAIL'; }   // se escapó (y aprende)
       if (ctx.tick >= job.repathAt || !mover.path.length) {
         const [tx, ty] = tileOf(q);
         if (!goTo(ctx, e, tx, ty, { adjacent: true, maxNodes: 1500 })) return 'FAIL';
@@ -786,8 +795,10 @@ export const JOBS = {
       const sp = SPECIES[w.get(e, 'Species').id], h = w.get(f, 'Health');
       h.hp -= sp.guards * w.get(e, 'Genes').size; h.cause = `una ${sp.names.F.toLowerCase()} que defendía a su cría`;
       if (rng() < 0.4 && h.hp > 0) {                                     // lo espanta
-        const fb = w.get(f, 'Brain');
+        const fb = w.get(f, 'Brain'), mid = w.get(e, 'Species').id;
         fb.retreat = { x: p.x, y: p.y, until: tick + 200 }; (fb.cooldown ??= {}).Hunt = tick + 600;
+        learnHurt(fb, mid, Math.min(0.7, 0.15 + sp.guards * w.get(e, 'Genes').size / h.max * 2), tick);   // aprende: con esas madres no se juega
+        fb.fight = { k: mid, at: tick, role: 'att', quit: true, did: 'me atacó para defender a su cría' };
         floatText(q.x, q.y - 1.4, '¡Huye!', '#c8c8c8');
         b.protect = null;
         return 'DONE';
@@ -1003,6 +1014,21 @@ function enterDen(ctx, e, job) {
   job.label = `${w.get(e, 'Brain').hibernating ? 'Hibernando' : 'Durmiendo'} en ${c.name}`;
 }
 
+// Después de cada mordida: si cayó, el cazador aprende que esa presa le sale; si sigue viva, a lo mejor se da vuelta y
+// pelea (ai/fight.js). Si al cazador le dolió mucho, suelta la presa y se va herido. Devuelve 'DONE', 'FAIL' o null (sigue).
+function struggle(ctx, e, t, q, h) {
+  const { w, tick } = ctx, b = w.get(e, 'Brain');
+  if (h.hp <= 0) { learnHunt(b, w.get(t, 'Species').id, true); return null; }
+  const r = fightBack(w, ctx.rng, tick, e, t);
+  if (!r) return null;
+  if (r.dead) return 'DONE';
+  if (!r.quit) return null;
+  learnHunt(b, w.get(t, 'Species').id, false);
+  b.retreat = { x: q.x, y: q.y, until: tick + 240 };
+  (b.cooldown ??= {}).Hunt = tick + 300 + Math.round(400 * (1 - mindOf(w, e).bold));   // herido: por un rato no caza
+  return 'FAIL';
+}
+
 // Lo mordieron: se acuerda del lugar y de quién fue, y grita (los de cerca se enteran). Si cae, los suyos que lo vieron
 // también se acuerdan.
 function bitten(ctx, t, hunterE, at) {
@@ -1010,7 +1036,7 @@ function bitten(ctx, t, hunterE, at) {
   if (!tb) return;
   remember(tb, 'danger', at.x, at.y, tick, 1.5, kind);
   raiseAlarm(ctx, t, at.x, at.y, kind);
-  if (w.get(t, 'Health').hp > 0) { if (tick >= (tb.survAt ?? 0)) { tb.survAt = tick + 200; survivedE(w, t, tick); } return; }   // salió vivo: más desconfiado
+  if (w.get(t, 'Health').hp > 0) { if (tick >= (tb.survAt ?? 0)) { tb.survAt = tick + 200; survivedE(w, t, tick); learnFear(tb, kind, 0.3, tick); } return; }   // salió vivo: más desconfiado (y le toma miedo)
   const id = w.get(t, 'Species').id;
   for (const o of w.query('Brain', 'Position', 'Species')) {
     if (o === t || w.get(o, 'Species').id !== id) continue;

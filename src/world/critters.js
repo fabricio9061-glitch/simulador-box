@@ -39,6 +39,8 @@ import { mindTick, release, notices, fleeScale, scared, attacked, witnessed, has
 import { alarms, alertAnimals, remember, sensedRaptor } from '../ai/mind.js';
 import { shout } from '../ai/inner.js';
 import { learnHunt, huntSkill, fearOf } from '../ai/learning.js';
+import { fightBack, shunned, fearCost, passedBy } from '../ai/fight.js';
+import { learnHurt } from '../ai/learning.js';
 import { bond } from '../ai/relations.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
@@ -1675,7 +1677,8 @@ function eaglePrey(grid, env, e) {
     const tid = p.id === 'hatchling' ? 'turtle' : p.id, like = taste(e, tid); if (like <= 0) continue;
     const r = e.learn?.hunt?.[p.id];
     if (r && r[0] >= 4 && r[1] === 0 && !hungry) continue;              // se le escapó cada vez: lleno, ni lo intenta
-    const d = Math.hypot(p.x - e.x, p.y - e.y) * (1.3 - huntSkill(e, p.id)) / like;   // lo que mejor le sale cazar y lo que más le gusta
+    if (shunned(e, tid, env.tick, (e.vf ?? 1) < 0.15)) { passedBy(e, tid, env.tick); continue; }   // lo lastimó uno de esos (el búho con las garras, la víbora)
+    const d = fearCost(e, tid, env.tick) * Math.hypot(p.x - e.x, p.y - e.y) * (1.3 - huntSkill(e, p.id)) / like;   // lo que mejor le sale cazar y lo que más le gusta
     if (d < bd) { bd = d; best = p; }
   }
   if (!best && hungry && w) for (const q of w.query('Carcass', 'Position')) {   // con hambre baja a la carroña (en invierno es lo que más come)
@@ -1724,7 +1727,10 @@ function eagleStep(grid, rng, o, tick, env) {
       else if (p?.id === 'carrion') { if (!w?.has(p.q, 'Carcass') || w.get(p.q, 'Carcass').meat <= 1) { o.prey = null; o.s = 'climb'; return; } }
       else if (p?.q != null) { if (!w?.has(p.q, 'Health')) { o.prey = null; o.s = 'climb'; return; } const q = w.get(p.q, 'Position'); o.tx = q.x; o.ty = q.y; }
       if (!fly3(o, o.tx, o.ty, 0.1, 0.2)) return;
-      const odds = p?.id === 'carrion' ? 1 : p?.id === 'duck' ? 0.4 : p?.id === 'mouse' ? 0.5 : p?.id === 'fish' ? 0.45 : p?.id === 'monkey' ? 0.2 : p?.id === 'frog' ? 0.3 : p?.id === 'hatchling' ? 0.7 : 0.35;   // los monos se avisan y escapan
+      const vic = p?.id === 'carrion' || p?.id === 'fish' ? null : p?.c ?? p?.q;
+      const fb = vic != null ? fightBack(w, rng, tick, o, vic, { surprise: true }) : null;   // el búho clava las garras, la víbora pica, la tropa de monos la corre
+      if (o.gone) return;                                                // murió peleando
+      const odds = fb?.quit ? 0 : (fb ? 0.7 : 1) * (p?.id === 'carrion' ? 1 : p?.id === 'duck' ? 0.4 : p?.id === 'mouse' ? 0.5 : p?.id === 'fish' ? 0.45 : p?.id === 'monkey' ? 0.2 : p?.id === 'frog' ? 0.3 : p?.id === 'hatchling' ? 0.7 : 0.35);   // los monos se avisan y escapan
       if (p && rng() < odds) {
         const tid = p.id === 'fish' ? (p.c ? idOf(p.c) : 'mojarra') : p.id === 'hatchling' ? 'turtle' : p.id === 'carrion' ? null : p.id;
         const mf = tid ? Math.max(0.15, mealFrac('eagle', tid, p.id === 'hatchling' ? 0.01 : p.c?.sz ?? 1)) : 0.6;   // un ratón no la llena como un conejo
@@ -1828,10 +1834,13 @@ function sharkStep(grid, rng, o, tick, cs) {
     const guard = c?.k === 'whale' && c.mom && !c.mom.gone && Math.hypot(c.mom.x - c.x, c.mom.y - c.y) < 4 ? c.mom : null;   // la madre está al lado: la defiende
     if (guard) {
       o.vh = Math.max(0.05, (o.vh ?? 1) - 0.35); attacked(c, o.x, o.y, tick, 'shark'); attacked(guard, o.x, o.y, tick, 'shark'); guard.s = 'slap'; guard.t = 60;
+      learnHurt(o, 'whale', 0.6, tick); o.fight = { k: 'whale', at: tick, role: 'att', quit: true, did: 'me dio un coletazo para defender a su cría' };   // aprende: a esa cría no se le acerca
       ate(o, P.id, false); floatText(o.x, o.y - 1, '¡La ballena defendió a su cría a coletazos!', '#ffd890');
       o.prey = null; o.s = 'swim'; o.t = 300; return;
     }
-    if (rng() < (SHARK_ODDS[P.id] ?? 0.5) / (1 + arm * 2)) {
+    const fb = !guard && P.id !== 'human' ? fightBack(w, rng, tick, o, c ?? e, { surprise: true }) : null;   // lo que entró al agua también pelea (un oso, un lobo)
+    if (o.gone) return;
+    if (!fb?.quit && rng() < (fb ? 0.7 : 1) * (SHARK_ODDS[P.id] ?? 0.5) / (1 + arm * 2)) {
       const mf = Math.max(0.05, mealFrac('shark', P.id, c?.sz ?? 1));
       if (c) die(c, 'tiburón'); else { const h = w.get(e, 'Health'); h.hp = 0; h.cause = 'tiburón'; }
       o.fedAt = tick; fed(o, mf); ate(o, P.id, true, mf); o.ate = P.id;
@@ -1905,7 +1914,7 @@ function sharkStep(grid, rng, o, tick, cs) {
   if (rng() >= ((o.vf ?? 1) < 0.4 ? 0.08 : 0.02)) return;               // ¿se larga a atacar ahora? (las mismas chances de siempre); recién ahí elige a quién
   // Todo lo que entra al mar: patos, tortugas, y cualquiera que nade (una persona, un ciervo, un mono que cayó al agua).
   let ducks = 0, best = null, bd = 9;
-  const pick = (P, x, y) => { const like = taste(o, P.id); if (like <= 0) return; const d = Math.hypot(x - o.x, y - o.y) / like; if (d < bd && swimClear(grid, o.x, o.y, x, y)) { bd = d; best = P; } };
+  const pick = (P, x, y) => { const like = taste(o, P.id); if (like <= 0) return; if (shunned(o, P.id, tick, (o.vf ?? 1) < 0.15)) { passedBy(o, P.id, tick); return; } const d = fearCost(o, P.id, tick) * Math.hypot(x - o.x, y - o.y) / like; if (d < bd && swimClear(grid, o.x, o.y, x, y)) { bd = d; best = P; } };
   for (const c of grid.critters) {
     if (c.gone || c === o || (c.z ?? 0) > 0.3) continue;
     if (c.k === 'duck' && !c.flock && c.L === o.L) { ducks++; if (ducks >= 4 || (o.vf ?? 1) < 0.3) pick({ c, id: 'duck' }, c.x, c.y); }
