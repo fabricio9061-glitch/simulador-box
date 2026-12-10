@@ -113,10 +113,11 @@ function kinNear(w, x, r) {
   }
   return out;
 }
-// ¿Es madre y tiene la cría cerca? (pelea como sea)
+// ¿Es madre y tiene la cría cerca, o empolla? (pelea como sea)
 function withYoung(w, x) {
   if (!femF(w, x)) return false;
   if (!isE(x)) return (G?.critters ?? []).some(c => c.mom === x && !c.gone);
+  if (w.get(x, 'Brain')?.nest) return true;                              // la clueca pelea por sus huevos como por sus pollitos
   const p = posF(w, x);
   for (const o of w.query('Family', 'Position')) {
     if (w.get(o, 'Family').mother !== x || lifeStage(w, o) !== 'young') continue;

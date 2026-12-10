@@ -226,7 +226,8 @@ B.chicken = { W: 32, H: 30, biped: true, hipX: -2.5, shX: 3, hipH: 8.2, shH: 8.8
   tail: { root: [-3.6, -2.4], n: 2, len: 2.2, w: [4, 3], rest: CH_TAIL.rest, k: 10, grav: 10 },
   pose: { ...poses(CH_TAIL, { head: [1.5, -2], gy: 10 }),
     peck: { h: 0.95, f: 0.9, head: [3, 10], snout: 1.3, ground: true, fast: true },
-    lie: { h: 0.45, f: 0.45, legs: 'fold', head: [1, -1], snout: 0.1 }, sleep: { h: 0.42, f: 0.42, legs: 'fold', head: [-1, 1], snout: 0.6 } },
+    lie: { h: 0.45, f: 0.45, legs: 'fold', head: [1, -1], snout: 0.1 }, sleep: { h: 0.42, f: 0.42, legs: 'fold', head: [-1, 1], snout: 0.6 },
+    flat: { h: 0.36, f: 0.36, legs: 'fold', head: [3.5, 3.5], snout: 0.2 } },   // la clueca aplastada sobre el nido: el cuello estirado hacia adelante, pegado al suelo
   head: head({ sk: [2, 2], sn: [1.4, 0.2, 1.6, 1.4, 0.6], nose: null, ear: null, eye: [0.4, -0.5],
     extra: (B, P, x, y) => { const c = '#d23a3a'; R(Math.round(x - 1), Math.round(y - 2.8), 2, 1, c); if (P.sex === 'M') { R(Math.round(x - 1.5), Math.round(y - 3.6), 3, 1, c); px(Math.round(x + 1), Math.round(y + 1.6), c); } px(Math.round(x + 1.2), Math.round(y + 1.2), c); } }),
   over: (B, P) => {                                                      // el ala (aletea al huir)
@@ -242,7 +243,7 @@ function rng(q) { let r = Math.floor(q * 1e6) || 7; return () => (r = (r * 16807
 function patches(q, n, a, b) { const r = rng(q), S = []; for (let i = 0; i < n; i++) S.push([r() * 18, -0.8 + r() * 1.3, a + r() * (b - a), null]); return S; }
 function dots(q, n) { const r = rng(q), S = []; for (let i = 0; i < n; i++) S.push([3 + r() * 13, -0.55 + r() * 0.5, 0.5, null]); return S; }
 
-const MODE = { ...WOLF_MODE, graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck' };
+const MODE = { ...WOLF_MODE, graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat' };
 export const hasBody = sp => !!B[sp] || sp === 'snake';
 
 // El cuadro del animal (con su borde: un tono oscuro de su color, o amarillo si está elegido), centrado en el animal y con

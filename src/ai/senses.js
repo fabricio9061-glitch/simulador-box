@@ -4,7 +4,7 @@ import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
 import { perceives, tickNow, remember, dangerAt } from './mind.js';
-import { coverAt } from '../world/animal-life.js';
+import { coverAt, shelterAt } from '../world/animal-life.js';
 import { wariness, huntSkill } from './learning.js';
 import { learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
 import { taste } from './diet.js';
@@ -27,6 +27,7 @@ const alive = (w, e) => w.has(e, 'Health');
 export const isPredatorOf = (w, hunter, prey) => {
   const sp = SPECIES[w.get(hunter, 'Species').id], id = w.get(prey, 'Species').id;
   if ((sp.prey ?? []).includes(id)) return true;
+  if ((sp.preyYoung ?? []).includes(id) && lifeStage(w, prey) === 'young') return true;   // de esa especie, solo los chicos (la víbora: pollitos)
   return (sp.hungryPrey ?? []).includes(id) && (w.get(hunter, 'Needs')?.hunger ?? 1) < 0.3;   // el oso hambriento ataca aldeanos (si no encuentra bayas)
 };
 // ¿Le tiene miedo? Las presas temen a sus depredadores; los aldeanos, además, a los lobos.
@@ -123,10 +124,21 @@ function alone(w, o, id, p, tick) {
   }
   return true;
 }
+// ¿Está echada sobre su nido? (la clueca)
+export function sitting(w, e) {
+  const b = w.get(e, 'Brain'), p = w.get(e, 'Position');
+  return b?.job?.type === 'Brood' && !!b.nest && !!p && Math.floor(p.x) === b.nest.x && Math.floor(p.y) === b.nest.y;
+}
 // Por qué está escondido ahora ('solo' o 'susto'), o null si se lo puede ver.
 export function hideWhy(w, o, tick) {
   if (tick == null || !G || w.has(o, 'Livestock') || w.has(o, 'Person') || w.get(o, 'Mover')?.path?.length) return null;
   const id = w.get(o, 'Species').id, p = w.get(o, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y);
+  const br = w.get(o, 'Brain');
+  if (br?.job?.type === 'Brood' && br.nest && br.nest.x === x && br.nest.y === y) {   // la clueca, chata e inmóvil sobre el nido: se confunde con las matas y el pasto
+    const tall = G.inside(x, y) && G.grass[y * G.w + x] >= 0.4;         // debajo de las ramas casi no se la ve; al lado de una mata y entre el pasto,
+    const c = coverAt(G, SPECIES[id], x, y) ? 0.93 : tall && shelterAt(G, x, y) >= 0.6 ? 0.75 : tall ? 0.55 : 0.2;   // bastante; en lo pelado, poco
+    return hash(o, Math.floor(tick / 900), 91) < c ? 'clueca' : null;   // no se mueve en horas: o la descubren o no (cambia con la luz y el lado de donde la miran)
+  }
   if (!coverAt(G, SPECIES[id], x, y) && !(LOW.has(id) && G.inside(x, y) && G.grass[y * G.w + x] >= 0.4)) return null;   // en campo abierto no hay dónde
   const fear = wary(w, o, tick), solo = (SPECIES[id]?.herd || id === 'mouse' || id === 'rabbit') && alone(w, o, id, p, tick), f = fear + (solo ? 0.6 : 0);   // (los que viven en grupo)
   if (f < 0.3 || hash(o, Math.floor(tick / 300), 77) >= Math.min(0.65, (f - 0.25) * 0.7)) return null;

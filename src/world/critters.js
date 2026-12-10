@@ -820,7 +820,6 @@ function frogStep(grid, rng, f, tick, env) {
       say(grid, 'frogfish', tick, 2400, f.x, f.y - 0.6, '¡Una tararira se comió una rana!', '#cfe8ff');
       return;
     }
-    if ((f.vf ?? 1) < 0.5 && f.t > 40) f.t = 40;                         // con hambre no se queda abajo: sale a buscar bichos
     const ring = ringOf(grid, L).tiles;
     let at = -1;
     for (let k = 0; k < 12 && ring.length; k++) { const i = ring[Math.floor(rng() * ring.length)]; if (Math.hypot(i % grid.w - f.x, ((i / grid.w) | 0) - f.y) < 6) { at = i; break; } }
@@ -841,18 +840,28 @@ function frogStep(grid, rng, f, tick, env) {
     f.z = 0;
     const wetHere = (i => i >= 0 && !!grid.lakeWet?.[i] && grid.lakeId[i] >= 0)(tileI(grid, f.x, f.y));
     if (f.s === 'dive' && !wetHere) { f.s = 'sit'; f.t = 40 + Math.floor(rng() * 60); return; }   // cayó en la orilla (el agua bajó): se agacha entre el pasto
-    if (f.s === 'dive') { f.s = 'under'; f.t = 100 + Math.floor(rng() * 250); addRing(grid, f.x, f.y); burst(f.x, f.y, 'splash'); }
-    else { f.s = 'sit'; f.t = hungry(f) ? 15 + Math.floor(rng() * 25) : 60 + Math.floor(rng() * 180); }
+    if (f.s === 'dive') { f.s = 'under'; f.t = (f.vf ?? 1) < 0.5 ? 25 + Math.floor(rng() * 40) : 100 + Math.floor(rng() * 250); addRing(grid, f.x, f.y); burst(f.x, f.y, 'splash'); }   // con hambre no se queda abajo: sale enseguida a buscar bichos
+    else { f.s = 'sit'; f.t = hungry(f) || f.srch || (f.dispU ?? 0) > tick ? 15 + Math.floor(rng() * 25) : 60 + Math.floor(rng() * 180); }
     return;
   }
   if (--f.t > 0) return;                                               // cantando (o al acecho) no se mueve
   f.sing = false;
   if (f.leave || env.season === 3) { f.trip = null; dive(grid, rng, f); return; }
+  if ((f.dispU ?? 0) > tick && frogDisperse(grid, rng, f, tick, env)) return;   // ranita que se fue de su laguna: sigue su camino
   if (f.trip && frogTrip(grid, rng, f, L, tick, env)) return;          // de recorrida tierra adentro, buscando bichos
+  // La ranita que pasa hambre días seguidos en su laguna se va (en verano y otoño, como las de verdad): no sabe dónde
+  // hay otra; se aleja del agua para un lado y sigue derecho, cazando por el camino, hasta que da con una.
+  if ((f.vf ?? 1) < 0.45) f.lean ??= tick; else if ((f.vf ?? 1) > 0.6) f.lean = undefined;
+  if ((f.vf ?? 1) > 0.8) f.srch = false;
+  const wb = f.young && (env.season === 1 || env.season === 2) && f.lean != null && tick - f.lean > TICKS_PER_DAY * 1.2 ? waterBeside(grid, f.x, f.y) : null;
+  if (wb) {
+    f.dispA = Math.atan2(f.y - wb[1], f.x - wb[0]) + (rng() - 0.5) * 2; f.dispU = tick + TICKS_PER_DAY * 2; f.dispFrom = L.id; f.dispTry = 0; f.srch = false; f.trip = null;
+    if (frogDisperse(grid, rng, f, tick, env)) return;
+  }
   // Qué hace ahora: el mismo cerebro que todos (ai/critter-brain.js). Con hambre caza (y no canta), el macho canta en
   // época de celo, la miedosa se tira al agua donde la asustaron, la inquieta recorre la orilla.
   let prey = 0;
-  if ((f.vf ?? 1) < 0.8) for (const b of grid.bugs ?? []) { if (b.gone || b.k === 'ant' || (b.z ?? 0) > 1) continue; const d = Math.hypot(b.x - f.x, b.y - f.y); if (d < 7) prey = Math.max(prey, 1 - d / 7); }
+  if ((f.vf ?? 1) < 0.8) for (const b of grid.bugs ?? []) { if (b.gone || !frogFood(f, b)) continue; const d = Math.hypot(b.x - f.x, b.y - f.y); if (d < FROG_SEE) prey = Math.max(prey, 1 - d / FROG_SEE); }   // lo que ve
   const out = (f.vf ?? 1) < 0.7 ? 1 : (env.night || env.wet) && !f.young ? 1 : env.hour >= 17 || env.hour < 9 ? 0.6 : 0.3;   // con hambre sale a buscar a cualquier hora; si no, de noche y con lluvia
   const want = decide(f, tick, rng, {
     can: ['Hunt', 'Forage', ...(env.frogSing && f.voice ? ['Call'] : []), 'Hide', 'Rest', 'Explore'],
@@ -861,7 +870,7 @@ function frogStep(grid, rng, f, tick, env) {
   });
   if (want === 'Call') { f.sing = true; f.t = 100 + Math.floor(rng() * 200); return; }
   if (want === 'Forage' && frogTripStart(grid, rng, f, L, tick)) return;
-  if (want === 'Hunt' && frogHunt(grid, rng, f, L)) return;
+  if (want === 'Hunt' && frogHunt(grid, rng, f, L, tick)) return;
   if (!waterBeside(grid, f.x, f.y) && frogBack(grid, f, L)) return;   // lejos del agua: vuelve saltando a la orilla
   if (want === 'Explore') {                                            // salta por la orilla
     const ring = ringOf(grid, L), fx = Math.floor(f.x), fy = Math.floor(f.y), c = [];
@@ -873,6 +882,10 @@ function frogStep(grid, rng, f, tick, env) {
 }
 // Cuánto llena cada bicho a una rana: una mosca es poquito (hacen falta 6 a 30 para una comida); un saltamontes, más.
 const FROG_BITE = { fly: 0.045, ant: 0.015, butterfly: 0.06, caterpillar: 0.08, hopper: 0.1, cricket: 0.1 };
+// Hasta dónde ve una rana un bicho que se mueve (casillas): más lejos no sabe que está.
+const FROG_SEE = 6;
+// Qué bichos persigue: los que andan bajo (no los que vuelan alto) y, con hambre, hasta hormigas (las ranitas comen muchas).
+const frogFood = (f, b) => b.k !== 'bee' && (b.z ?? 0) <= 1 && (b.k !== 'ant' || (f.vf ?? 1) < 0.5);
 // Al acecho en el pasto: ¿hay un bicho cerca para ir a atraparlo? (se acerca de un salto; la lengua lo hace en reactions)
 function huntAround(grid, f, r) {
   let best = null, bd = r;
@@ -882,41 +895,85 @@ function huntAround(grid, f, r) {
   return true;
 }
 // Con hambre se aleja de la orilla (hasta unas 7 casillas) saltando hacia el bicho más cercano.
-function frogHunt(grid, rng, f, L) {
-  let best = null, bd = 7;
+function frogHunt(grid, rng, f, L, tick) {
+  let best = null, bd = FROG_SEE;
   for (const b of grid.bugs ?? []) {
-    if (b.gone || b.k === 'ant' || (b.z ?? 0) > 1) continue;
+    if (b.gone || !frogFood(f, b)) continue;
     const d = Math.hypot(b.x - f.x, b.y - f.y);
     if (d < bd && grid.terrainPassable(Math.floor(b.x), Math.floor(b.y))) { bd = d; best = b; }
   }
-  if (!best) {                                                          // nada cerca: se queda un rato atenta
+  if (!best) {                                                          // no ve ninguno: con hambre recorre la orilla buscando; si no, se queda un rato atenta
+    if ((f.vf ?? 1) < 0.6 && waterBeside(grid, f.x, f.y) && frogSearch(grid, rng, f, L, tick)) return true;
     f.t = 40 + Math.floor(rng() * 60);
     return !waterBeside(grid, f.x, f.y) ? frogBack(grid, f, L) || true : true;
   }
   const step = Math.min(2.2, Math.max(0.5, bd - 0.6)), a = Math.atan2(best.y - f.y, best.x - f.x);
   const x = f.x + Math.cos(a) * step, y = f.y + Math.sin(a) * step;
   if (!grid.inside(Math.floor(x), Math.floor(y)) || !grid.terrainPassable(Math.floor(x), Math.floor(y))) return false;
-  f.inland = true; hopTo(f, x, y, 0.35, 'hop');
+  f.srch = false; f.inland = true; hopTo(f, x, y, 0.35, 'hop');
+  return true;
+}
+// Con hambre y sin ver bichos: recorre la orilla siempre para el mismo lado (así mira lugares nuevos y no los mismos),
+// de a saltos cortos. Si la orilla se corta, da la vuelta.
+function frogSearch(grid, rng, f, L, tick) {
+  const ring = ringOf(grid, L); if (!ring.tiles.length) return false;
+  const a = f.sa ?? rng() * 6.283, fx = Math.floor(f.x), fy = Math.floor(f.y);
+  let best = -1, bs = -1e9;
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+    const d = Math.hypot(dx, dy), i = (fy + dy) * grid.w + fx + dx;
+    if (d < 1.4 || d > 3.2 || !ring.set.has(i)) continue;
+    const sc = (Math.cos(a) * dx + Math.sin(a) * dy) / d + rng() * 0.3;
+    if (sc > bs) { bs = sc; best = i; }
+  }
+  if (best < 0) return false;
+  const [x, y] = pointIn(grid, best, rng);
+  f.sa = bs < -0.3 ? a + Math.PI : Math.atan2(y - f.y, x - f.x);         // sigue para donde iba (o da la vuelta si la orilla se cortó)
+  f.srch = true; hopTo(f, x, y, 0.3, 'hop');
+  return true;
+}
+// Ranita que se fue de su laguna: avanza siempre para el mismo lado (con algún desvío) de noche, con lluvia o con el
+// fresco de la mañana y la tarde, y caza lo que ve por el camino. Con el sol fuerte se queda quieta en el pasto. Si da
+// con otra laguna de agua dulce, se queda a vivir ahí; si en unos días no encuentra ninguna, vuelve a la suya.
+function frogDisperse(grid, rng, f, tick, env) {
+  if (env.season === 3 || f.leave) { f.dispU = 0; return false; }
+  const w = waterBeside(grid, f.x, f.y);
+  if (w) {
+    const li = grid.lakeId?.[tileI(grid, w[0], w[1])], L2 = li >= 0 ? grid.lakes[li] : null;
+    if (L2 && !L2.sea && L2.id !== f.dispFrom) { f.L = L2.id; f.dispU = 0; f.lean = tick; f.inland = false; f.found = tick; return false; }   // ¡llegó a otra laguna!
+  }
+  if (huntAround(grid, f, 2.5)) { f.t = 20 + Math.floor(rng() * 30); return true; }   // vio un bicho: lo caza
+  if (!(env.night || env.wet || env.hour < 9 || env.hour >= 17) && (f.vf ?? 1) > 0.3) { f.t = 80 + Math.floor(rng() * 120); return true; }
+  if (tick > f.dispU) {                                                 // anduvo un buen rato sin encontrar nada: prueba para otro lado, o se vuelve
+    if ((f.dispTry ?? 0) >= 2) { f.dispU = 0; return false; }
+    f.dispTry = (f.dispTry ?? 0) + 1; f.dispU = tick + TICKS_PER_DAY; f.dispA += (rng() < 0.5 ? -1 : 1) * (1 + rng());
+  }
+  for (let k = 0; k < 6; k++) {
+    const a = f.dispA + (rng() - 0.5) * (0.6 + k * 0.6), st = 1.4 + rng() * 0.8, x = f.x + Math.cos(a) * st, y = f.y + Math.sin(a) * st;
+    if (!grid.inside(Math.floor(x), Math.floor(y)) || !grid.terrainPassable(Math.floor(x), Math.floor(y))) continue;
+    f.dispA = f.dispA * 0.7 + a * 0.3; f.inland = true; hopTo(f, x, y, 0.3, 'hop');
+    return true;
+  }
+  f.dispA += Math.PI * (0.5 + rng()); f.t = 20;                         // no puede seguir por ahí: gira
   return true;
 }
 // Vuelve a la orilla más cercana de su laguna.
 // Recorrida tierra adentro: con hambre, de noche o con lluvia, sale del agua hacia donde hay bichos (o donde recuerda
 // que comió bien), se queda al acecho un rato en cada lugar y vuelve a la orilla cuando se llena, amanece o se cansa.
 function frogTripStart(grid, rng, f, L, tick) {
-  let tx = null, ty = null, bd = (f.vf ?? 1) < 0.5 ? 22 : 14;
+  let tx = null, ty = null, bd = FROG_SEE;                              // lo que ve
   for (const b of grid.bugs ?? []) {
-    if (b.gone || b.k === 'ant' || (b.z ?? 0) > 1) continue;
+    if (b.gone || !frogFood(f, b)) continue;
     const d = Math.hypot(b.x - f.x, b.y - f.y);
     if (d < bd && grid.terrainPassable(Math.floor(b.x), Math.floor(b.y))) { bd = d; tx = b.x; ty = b.y; }
   }
-  const m = tx == null ? foodMemory(f, tick, 14) : null;
+  const m = tx == null ? foodMemory(f, tick, (f.vf ?? 1) < 0.5 ? 20 : 14) : null;   // si no, donde recuerda que comió bien
   if (m) { tx = m.x + 0.5; ty = m.y + 0.5; }
   if (tx == null) for (let k = 0; k < 12; k++) {                         // si no: pasto húmedo cerca del agua
     const a = rng() * 6.283, r = 3 + rng() * 6, x = f.x + Math.cos(a) * r, y = f.y + Math.sin(a) * r, i = Math.floor(y) * grid.w + Math.floor(x);
     if (grid.inside(Math.floor(x), Math.floor(y)) && grid.terrainPassable(Math.floor(x), Math.floor(y)) && !(grid.lakeId?.[i] >= 0) && (grid.grass?.[i] ?? 0) > 0.3) { tx = x; ty = y; break; }
   }
   if (tx == null) return false;
-  f.trip = { x: tx, y: ty, until: tick + 1500 + Math.floor(rng() * 1500) };
+  f.trip = { x: tx, y: ty, until: tick + 1500 + Math.floor(rng() * 1500) }; f.srch = false;
   return frogTrip(grid, rng, f, L, tick, null);
 }
 function frogTrip(grid, rng, f, L, tick, env) {
@@ -1402,8 +1459,24 @@ function reactions(w, grid, rng, list, tick, env) {
     if (b.gone || (b.k === 'fly' && b.s === 'rest' && false) || (b.k === 'butterfly' && b.s !== 'sit' && b.z > 0.7) || (b.k === 'ant' && b.s === 'wing') || b.k === 'bee') continue;   // la mariposa que vuela bajo también
     const k = Math.floor(b.y) * grid.w + Math.floor(b.x), l = prey.get(k); if (l) l.push(b); else prey.set(k, [b]);
   }
+  const herons = list.filter(o => o.k === 'heron' && !o.gone && !o.young && (o.s === 'walk' || o.s === 'wade' || o.s === 'strike'));
   for (const f of list) {
     if (f.k !== 'frog' || f.gone || f.s !== 'sit') continue;
+    if ((tick + f.e) % 10 === 5 && herons.length) {                    // una garza por la orilla: si la ve moverse, se tira al agua antes de que llegue
+      let seen = null;
+      for (const h of herons) {
+        const d = Math.hypot(h.x - f.x, h.y - f.y);
+        if (d > 4.5 || h.L !== f.L) continue;
+        const move = h.s === 'walk' ? 0.4 : h.s === 'strike' ? 0.25 : 0.03;   // la que camina se ve enseguida; la que está quieta como un palo, casi no
+        const p = move * (0.7 + mindOfC(f).nervous * 0.8) * (1 + 2 * fearOf(f, 'heron', tick)) * (hungry(f) ? 0.6 : 1) * (f.young ? 0.7 : 1) * (d < 2.5 ? 1.3 : 1);
+        if (rng() < p) { seen = h; break; }
+      }
+      if (seen) {
+        scared(f, seen.x, seen.y, tick, 'heron', 0.5); f.trip = null; f.srch = false;
+        if (waterBeside(grid, f.x, f.y)) dive(grid, rng, f); else frogBack(grid, f, grid.lakes[f.L]);
+        continue;
+      }
+    }
     if ((tick + f.e) % 10 === 0) {                                     // una serpiente o un zorro al acecho: si no lo vio a tiempo, la atrapa
       const h = closest(f.x, f.y, 1.3, o => (o.id === 'snake' || o.id === 'fox') && !o.asleep);
       if (h) {
@@ -1418,7 +1491,13 @@ function reactions(w, grid, rng, list, tick, env) {
       }
     }
     const ft = closest(f.x, f.y, 1.5 * fleeScale(f, tick), () => true);
-    if (ft && notices(w, f, ft.o, ft.d, env.night)) { scared(f, ft.o.x, ft.o.y, tick, sp(ft.o), 0.4); f.trip = null; if (waterBeside(grid, f.x, f.y)) dive(grid, rng, f); else frogBack(grid, f, grid.lakes[f.L]); continue; }
+    if (ft && notices(w, f, ft.o, ft.d, env.night)) {
+      scared(f, ft.o.x, ft.o.y, tick, sp(ft.o), 0.4); f.trip = null;
+      if (waterBeside(grid, f.x, f.y)) dive(grid, rng, f);
+      else if ((f.dispU ?? 0) > tick) { const a = Math.atan2(f.y - ft.o.y, f.x - ft.o.x), x = f.x + Math.cos(a) * 1.6, y = f.y + Math.sin(a) * 1.6; if (grid.inside(Math.floor(x), Math.floor(y)) && grid.terrainPassable(Math.floor(x), Math.floor(y))) hopTo(f, x, y, 0.45, 'hop'); }   // lejos de su laguna: salta lejos del peligro
+      else frogBack(grid, f, grid.lakes[f.L]);
+      continue;
+    }
     if (tick < (f.ate ?? 0) || (f.vf ?? 1) > 0.97) continue;            // llena: deja pasar los bichos
     const fx = Math.floor(f.x), fy = Math.floor(f.y);
     for (let dy = -1; dy <= 1 && tick >= (f.ate ?? 0); dy++) for (let dx = -1; dx <= 1; dx++) {
@@ -1547,9 +1626,11 @@ export function critterInfo(grid, best) {
   }
   if (best.k === 'frog') {
     const away = !waterBeside(grid, best.x, best.y);
-    const doing = best.s === 'under' ? 'en el fondo del agua, quieta entre las plantas: espera que se vaya el peligro' : best.s === 'hib' ? 'hibernando enterrada en el barro del fondo: despierta en primavera' : best.s === 'sit' ? (best.sing ? 'croando para llamar a las hembras' : away ? 'lejos del agua, buscando bichos para comer' : 'quieta en la orilla, acechando insectos')
+    const gone = (best.dispU ?? 0) > (grid.tickNow ?? 0);
+    const doing = gone ? 'se fue de su laguna, donde no encontraba qué comer: busca otra, cazando bichos por el camino' : best.s === 'under' ? ((best.vf ?? 1) < 0.5 ? 'abajo del agua un momento: con hambre sale enseguida a buscar bichos' : 'en el fondo del agua, quieta entre las plantas: espera que se vaya el peligro') : best.s === 'hib' ? 'hibernando enterrada en el barro del fondo: despierta en primavera'
+      : best.srch ? 'recorre la orilla buscando bichos: tiene hambre y por acá no ve ninguno' : best.s === 'sit' ? (best.sing ? 'croando para llamar a las hembras' : away ? 'lejos del agua, buscando bichos para comer' : 'quieta en la orilla, acechando insectos')
       : best.s === 'hop' ? (hungry(best) ? 'saltando tras un bicho: tiene hambre' : 'saltando por la orilla') : '¡saltando al agua!';
-    return `<strong>Rana</strong>Orilla del ${lake} · ${doing} · Caza moscas, mariposas, grillos y saltamontes con la lengua; si alguien se acerca, se tira al agua. En invierno hiberna en el barro`;
+    return `<strong>${best.young ? 'Ranita' : 'Rana'}</strong>${gone ? 'Lejos del agua' : `Orilla del ${lake}`} · ${doing} · Caza moscas, mariposas, grillos y saltamontes con la lengua; si alguien se acerca, se tira al agua. En invierno hiberna en el barro`;
   }
   if (best.k === 'owl') {
     const doing = { roost: 'durmiendo escondido entre las hojas de su árbol', perch: 'posado en una rama, mirando y escuchando', swoop: 'bajando en picada sobre una presa', eat: 'comiendo lo que cazó', fly: 'volando sin hacer ruido', quarter: 'volando bajo sobre el campo, escuchando si se mueve un ratón', home: 'volviendo a su árbol' }[best.s] ?? '';

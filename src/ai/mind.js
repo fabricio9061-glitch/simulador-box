@@ -140,7 +140,7 @@ export const alarmNow = (w, e, b, tick) => {
   return al?.saw && SAW_HOLD[al.saw] && tick - al.at >= SAW_HOLD[al.saw] * (0.6 + 0.8 * mindOf(w, e).nervous) ? null : al;
 };
 // ¿Ese cazador es peligroso para esa especie? (si no se sabe quién era, por las dudas sí)
-const dangerFor = (kind, id) => !kind || !SPECIES[kind] || !!(SPECIES[kind]?.prey?.includes(id) || SPECIES[kind]?.hungryPrey?.includes(id) || SPECIES[id]?.fears?.includes(kind));
+const dangerFor = (kind, id) => !kind || !SPECIES[kind] || !!(SPECIES[kind]?.prey?.includes(id) || SPECIES[kind]?.preyYoung?.includes(id) || SPECIES[kind]?.hungryPrey?.includes(id) || SPECIES[id]?.fears?.includes(kind));
 // e descubrió un peligro en (sx, sy): avisa. Lo oyen los animales de cualquier especie (no los cazadores).
 export function raiseAlarm(ctx, e, sx, sy, kind) {
   const { w, tick } = ctx, id = w.get(e, 'Species').id, cls = alarmClass(kind), c = callFor(id, cls) ?? CALL[id];   // un grito distinto según quién viene

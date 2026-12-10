@@ -29,8 +29,8 @@ export const SPECIES = {
   chicken: {
     name: 'Gallina', names: { M: 'Gallo', F: 'Gallina', youngM: 'Pollito', youngF: 'Pollita' }, diet: 'grass', walk: 0.03, run: 0.08, scale: 0.5,
     thirstDays: 2, hungerDays: 2, energyDays: 0.35, napAt: 0.3, alert: 0.5, shelter: 'bush', herd: true, roosts: true, maxHp: 12, maxAgeDays: 60, adultDays: 8, tameable: true, product: 'egg', eggs: true,
-    nocturnal: false, sight: 6, meat: 4, wildWinter: false,   // ave de la selva: no baja el ritmo en invierno como el ciervo
-    gestationDays: 1, restAfterBirth: 1, litter: [1, 3], twinChance: 0, hatchDays: 3,
+    nocturnal: false, sight: 6, meat: 4, wildWinter: false, fears: ['snake'],   // ave de la selva: no baja el ritmo en invierno como el ciervo; a la víbora la cuida (por los pollitos y los huevos)
+    gestationDays: 1, restAfterBirth: 1, litter: [1, 3], clutch: [4, 8], twinChance: 0, hatchDays: 3,   // clutch: la silvestre junta varios huevos y los empolla
     colors: ['#f4f1ea', '#c8783a', '#8a5634'], spot: '#d23a3a',
   },
   rabbit: {
@@ -103,7 +103,7 @@ export const SPECIES = {
   snake: {
     name: 'Serpiente', names: { M: 'Serpiente', F: 'Serpiente', youngM: 'Culebrita', youngF: 'Culebrita' }, diet: 'meat', walk: 0.03, run: 0.07, scale: 0.55,
     thirstDays: 6, hungerDays: 8, energyDays: 0.8, napAt: 0.3, alert: 0.7, shelter: 'bush', maxHp: 22, maxAgeDays: 120, adultDays: 12,
-    nocturnal: false, sight: 7, meat: 3, attack: 14, prey: ['mouse', 'rabbit', 'chicken'], eatsEggs: true, stealth: 0.35, strike: 1.7, hibernates: true, meal: 2,   // con una presa se llena
+    nocturnal: false, sight: 7, meat: 3, attack: 14, prey: ['mouse', 'rabbit'], preyYoung: ['chicken'], eatsEggs: true, stealth: 0.35, strike: 1.7, hibernates: true, meal: 2,   // con una presa se llena; una gallina grande no le entra: solo pollitos y huevos
     gestationDays: 10, restAfterBirth: 1.4, litter: [2, 3], twinChance: 0, condNeeded: 0.55,   // una puesta por año, si viene comiendo bien (10 días de huevos + 14 de descanso)
     colors: ['#7a5a30', '#6a6a38', '#8a4a2a', '#5a5a48'], spot: '#d8c070',
   },

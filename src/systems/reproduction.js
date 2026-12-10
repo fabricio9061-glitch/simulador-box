@@ -20,6 +20,7 @@ export function canBreed(w, e, tick) {
   if ((w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
   if (!inSeason(SPECIES[w.get(e, 'Species').id], w.get(e, 'Needs'), tick)) return false;   // los que tienen su época de celo (y el ratón en invierno)
   if (crowded(w, e, tick)) return false;
+  if (SPECIES[w.get(e, 'Species').id].eggs && !w.has(e, 'Livestock') && broody(w, e)) return false;   // la gallina que empolla o cuida pollitos chicos no vuelve a poner
   if (w.has(e, 'Person') && !roomForBaby(w, e, tick)) return false;      // aldeanos: sin casa ni cama libre, no hay bebé
   const sp = SPECIES[w.get(e, 'Species').id];
   return !sp.condNeeded || wellFed(n, sp);                             // los cazadores crían si vienen comiendo bien (si escasea la presa, no)
@@ -81,6 +82,24 @@ export function crowded(w, e, tick = 0) {
   return false;
 }
 
+// La gallina silvestre clueca: tiene huevos para poner, un nido con huevos que empolla, o pollitos chicos que cuida
+// (los ve a su lado: no pone de nuevo hasta que se las arreglan solos, unos 4 días).
+export const CHICK_DAYS = 4;
+export function eggsOf(w, mom) {
+  const out = [];
+  for (const g of w.query('Egg')) { const o = w.get(g, 'Egg'); if (o.mother === mom && o.brood && o.fertile) out.push(g); }
+  return out;
+}
+export function broody(w, e) {
+  const b = w.get(e, 'Brain');
+  if (b?.clutch || b?.nest) return true;
+  for (const o of w.query('Family')) {
+    if (w.get(o, 'Family').mother !== e || !w.has(o, 'Health')) continue;
+    if ((w.get(o, 'Age')?.ticks ?? 1e9) < CHICK_DAYS * TICKS_PER_DAY) return true;
+  }
+  return false;
+}
+
 export function rest(w, e, tick, days) {
   const b = w.get(e, 'Breeding') ?? w.add(e, 'Breeding', { restUntil: 0 });
   b.restUntil = Math.max(b.restUntil, tick + days * TICKS_PER_DAY);
@@ -92,9 +111,10 @@ export function conceive(w, mom, dad, tick) {
 }
 
 // Huevo: entidad quieta en el nido. Fecundado, eclosiona a los hatchDays; si no, solo sirve de comida.
-export function layEgg(w, mom, tick, fertile, genes = null, father = null, k = 0) {
+export function layEgg(w, mom, tick, fertile, genes = null, father = null, k = 0, tight = false) {
   const p = w.get(mom, 'Position'), sp = SPECIES[w.get(mom, 'Species').id], egg = w.create();
-  w.add(egg, 'Position', { x: Math.floor(p.x) + 0.3 + (k % 3) * 0.2, y: Math.floor(p.y) + 0.55 + (k % 2) * 0.12, face: 1 });
+  if (tight) w.add(egg, 'Position', { x: Math.floor(p.x) + 0.5 + ((k % 3) - 1) * 0.07, y: Math.floor(p.y) + 0.58 + (Math.floor(k / 3) % 3) * 0.03, face: 1 });   // amontonados bajo la gallina
+  else w.add(egg, 'Position', { x: Math.floor(p.x) + 0.3 + (k % 3) * 0.2, y: Math.floor(p.y) + 0.55 + (k % 2) * 0.12, face: 1 });
   w.add(egg, 'Egg', { fertile, laidAt: tick, hatchAt: tick + sp.hatchDays * TICKS_PER_DAY, genes, mother: mom, father, species: w.get(mom, 'Species').id,
     penned: w.has(mom, 'Livestock') });
   return egg;
@@ -107,7 +127,12 @@ export function hatchSystem(ctx, stats) {
   for (const egg of [...w.query('Egg')]) {
     const g = w.get(egg, 'Egg');
     if (!g.fertile) { if (tick - g.laidAt > 4 * TICKS_PER_DAY) w.destroy(egg); continue; }     // se echa a perder
-    if (tick < g.hatchAt) continue;
+    if (g.brood) {                                                       // en el nido de una gallina silvestre: crece solo con el calor de la madre encima
+      const m = g.mother, mp = w.has(m, 'Health') ? w.get(m, 'Position') : null, ep = w.get(egg, 'Position');
+      if (mp && Math.hypot(mp.x - ep.x, mp.y - ep.y) < 1) { g.dev = (g.dev ?? 0) + 20; g.cold = 0; }
+      else if ((g.cold = (g.cold ?? 0) + 20) > TICKS_PER_DAY * 0.5) { g.fertile = false; g.laidAt = tick; continue; }   // abandonado medio día: se enfrió y ya no nace
+      if (g.dev < SPECIES[g.species].hatchDays * TICKS_PER_DAY * 0.8) continue;
+    } else if (tick < g.hatchAt) continue;
     const p = w.get(egg, 'Position');
     const chick = spawnAnimal(w, rng, g.species, Math.floor(p.x), Math.floor(p.y), { ageFrac: 0, genes: g.genes, mother: w.has(g.mother, 'Health') ? g.mother : null });
     if (w.has(g.mother, 'Brain')) teachYoung(w.get(g.mother, 'Brain'), w.get(chick, 'Brain'), tick);
@@ -129,6 +154,12 @@ export function reproductionSystem(ctx, stats) {
     const id = w.get(mom, 'Species').id, sp = SPECIES[id], p = w.get(mom, 'Position');
     let n = sp.litter[0] + Math.floor(rng() * (sp.litter[1] - sp.litter[0] + 1));
     if (rng() < sp.twinChance) n++;
+    if (sp.eggs && !w.has(mom, 'Livestock') && w.has(mom, 'Brain')) {      // la gallina silvestre: los huevos están listos; los va a poner en un nido escondido (Brood)
+      if (sp.clutch) n = sp.clutch[0] + Math.floor(rng() * (sp.clutch[1] - sp.clutch[0] + 1));
+      w.get(mom, 'Brain').clutch = { genes: Array.from({ length: n }, () => inherit(w.get(mom, 'Genes'), preg.father, sp, rng)), father: preg.fatherId ?? null, at: tick };
+      w.remove(mom, 'Pregnancy');
+      continue;
+    }
     if (sp.eggs) {                                                           // las aves ponen huevos fecundados en un nido
       for (let i = 0; i < n; i++) layEgg(w, mom, tick, true, inherit(w.get(mom, 'Genes'), preg.father, sp, rng), preg.fatherId, i);
       w.remove(mom, 'Pregnancy'); rest(w, mom, tick, sp.gestationDays * sp.restAfterBirth);

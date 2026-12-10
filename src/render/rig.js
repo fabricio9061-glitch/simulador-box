@@ -11,6 +11,7 @@
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
 import { paintSmall, hasSmall } from './small-animals.js';
+import { tickNow } from '../ai/mind.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -67,7 +68,8 @@ export function activity(species, brain, mover) {
   if (ty === 'Rut') return 'butt';
   if (ty === 'Hold' || ty === 'Protect') return 'alert';
   if (ty === 'Alert') return 'stare';
-  if (ty === 'Loaf') return 'lie';
+  if (ty === 'Brood' && brain.aware && tickNow() < brain.aware.until + 120) return 'flat';   // la clueca con un cazador cerca: aplastada y quieta
+  if (ty === 'Loaf' || ty === 'Brood') return 'lie';                   // echada (la gallina, sobre sus huevos)
   if (ty === 'Investigate') return 'sniff';
   return 'idle';
 }
@@ -119,7 +121,7 @@ export function animalRig(e, o) {
   s.run += ((moving && o.run ? 1 : 0) - s.run) * Math.min(1, dt * 6);
   s.ex = clamp(s.ex + (s.run > 0.5 ? dt * 0.25 : -dt * 0.035), 0, 1);     // agitado después de correr
   const K = restPose();
-  K.sex = o.sex; K.young = o.young; K.low = asleep || act === 'lie'; K.legs = [];
+  K.sex = o.sex; K.young = o.young; K.low = asleep || act === 'lie' || act === 'flat'; K.legs = [];
   const fast = s.run > 0.5, nerv = clamp(P.nerv + ((o.mind?.nervous ?? 0.5) - 0.5) * 0.7, 0, 1);   // su carácter: el nervioso mira más seguido
 
   // ---- patas, saltos u ondulación ----
@@ -168,6 +170,7 @@ export function animalRig(e, o) {
     case 'stare': tx = 1; ty = -1; if (P.ears) { K.ex = 0; K.ey = -1; } break;   // mira fijo hacia el peligro, orejas paradas
     case 'sniff': case 'track': tx = 1; ty = Math.round(down[1] * 0.3); ts = down[2] * 0.3; break;   // estira el cuello para olfatear
     case 'air': tx = 1; ty = -2 + (Math.sin(t * 22) > 0.4 ? 1 : 0); if (P.ears) { K.ex = 0; K.ey = -1; } break;   // el hocico en alto, oliendo a golpecitos
+    case 'flat': tx = 1; ty = down[1] - 2; ts = 0; rate = 40; break;       // aplastada sobre el nido: el cuello estirado hacia adelante, pegado al suelo, sin moverse
     case 'lie':                                                             // echado: rumia (la boca sube y baja) o mira tranquilo
       lookAround(0.4, false); ty = Math.max(0, ty);
       if (sp === 'cow' || sp === 'sheep' || sp === 'goat' || sp === 'deer') ty += Math.sin(t * 6 + s.bph) > 0.3 ? 1 : 0;
@@ -215,7 +218,7 @@ export function animalRig(e, o) {
     case 'peck': break;
   }
   if (sp === 'chicken' && !asleep) {                                      // gallina: picotea seguido (más si está comiendo) y cabecea al caminar
-    if (t >= s.peckAt && act !== 'stare' && act !== 'alert') { s.peckUntil = t + 0.16; s.peckAt = t + (act === 'peck' ? rnd(0.3, 1.1) : rnd(2, 7)); }
+    if (t >= s.peckAt && act !== 'stare' && act !== 'alert' && act !== 'flat') { s.peckUntil = t + 0.16; s.peckAt = t + (act === 'peck' ? rnd(0.3, 1.1) : rnd(2, 7)); }
     if (t < s.peckUntil && !moving) { [tx, ty, ts] = down; rate = 120; }
     if (s.amp > 0.3) tx += Math.round((1 - 2 * frac(2 * s.ph)) * s.amp);
   }

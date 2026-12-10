@@ -8,8 +8,8 @@ import { findPath } from '../pathfinding.js';
 import { armedOf, strikeBack } from '../../world/armed.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
-import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary } from '../senses.js';
-import { canBreed, conceive, rest, rutting } from '../../systems/reproduction.js';
+import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
+import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
@@ -138,6 +138,7 @@ export const JOBS = {
       const under = safeInside(ctx.grid, brain, ctx.tick);                // bajo tierra no le llegan los ruidos de afuera
       if (!under && threatNear(w, e)) { job.wakeAt = ctx.tick + (sp.deep ? 30 : 18); job.label = 'Despertando sobresaltado'; return 'RUNNING'; }   // tarda en levantarse
       if (!under && alarmFresh(brain, ctx.tick, 15)) { job.wakeAt = ctx.tick + (sp.deep ? 24 : 12); job.label = 'Lo despertó una alarma'; return 'RUNNING'; }
+      if (sp.roosts && ctx.clock?.isNight && !w.has(e, 'Livestock') && n.hunger > 0.1) return 'RUNNING';   // la gallina se queda en su rama hasta que aclare
       return n.energy >= 0.98 ? 'DONE' : 'RUNNING';
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.inDen = false; b.burrow = null; },
@@ -188,7 +189,10 @@ export const JOBS = {
       if (Math.hypot(x - p.x, y - p.y) < 1.2) {
         w.get(e, 'Mover').path.length = 0;
         if (t.kind === 'bug') { if (t.b.gone) return 'FAIL'; die(t.b, SPECIES[w.get(e, 'Species').id].name.toLowerCase()); n.hunger = Math.min(1, n.hunger + 0.02); }
-        else if (t.kind === 'egg') { w.destroy(t.e); n.hunger = Math.min(1, n.hunger + 0.2); floatText(x, y - 0.6, '¡Se comió un huevo!', '#f2e8c8'); }
+        else if (t.kind === 'egg') {
+          if (henOnEggs(ctx, e, t.e) === 'quit') return 'FAIL';           // la clueca lo echó a picotazos
+          w.destroy(t.e); n.hunger = Math.min(1, n.hunger + 0.2); floatText(x, y - 0.6, '¡Se comió un huevo!', '#f2e8c8');
+        }
         else if (t.kind === 'nest') {
           const k = Math.min(t.d.eggs, 2 + Math.floor(rng01(ctx) * 3)); t.d.eggs -= k; n.hunger = Math.min(1, n.hunger + 0.12 * k);
           floatText(x, y - 0.6, t.d.eggs ? `¡Se comió ${k} huevos de pato!` : '¡Se comió el nido de la pata!', '#f2e8c8');
@@ -713,6 +717,53 @@ export const JOBS = {
     },
   },
 
+  // La gallina clueca: pone sus huevos en un nido escondido entre las matas (lejos de donde vio peligro) y se queda echada
+  // encima dándoles calor; se levanta solo un rato a comer y tomar agua. Si los deja mucho, se enfrían y no nacen.
+  Brood: {
+    label: 'Empollando sus huevos',
+    start(ctx, e, job) { job.repathAt = 0; },
+    step(ctx, e, job) {
+      const { w, tick, grid, rng } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
+      if (!b.nest) {                                                      // elige dónde: el rincón más tapado que encuentra (debajo de una mata o al
+        const p = w.get(e, 'Position'), px = Math.floor(p.x), py = Math.floor(p.y);   // pie de un árbol, donde las ramas la cubren desde arriba), cerca, donde no vio peligro
+        const sp = SPECIES[w.get(e, 'Species').id];
+        let best = null, bs = -1e9;
+        for (let k = 0; k < 60; k++) {
+          const x = px + Math.floor((rng() - 0.5) * 13), y = py + Math.floor((rng() - 0.5) * 13);
+          if (!grid.inside(x, y) || !grid.passable(x, y, false) || grid.built[y * grid.w + x] || grid.tree[y * grid.w + x] || grid.bush[y * grid.w + x]) continue;
+          const sc = (coverAt(grid, sp, x, y) ? 2.5 : 0) + shelterAt(grid, x, y) * 2 - Math.hypot(x - px, y - py) / 6 - dangerAt(b, x, y, tick) * 1.5 + rng() * 0.3;
+          if (sc > bs) { bs = sc; best = [x, y]; }
+        }
+        if (!best) return 'FAIL';
+        b.nest = { x: best[0], y: best[1] };
+      }
+      if (b.recess || n.hunger < 0.04 || (n.thirst ?? 1) < 0.04) { b.resting = false; return 'DONE'; }   // sale un rato a comer (o se muere de hambre)
+      const p = w.get(e, 'Position');
+      if (Math.floor(p.x) === b.nest.x && Math.floor(p.y) === b.nest.y) {
+        w.get(e, 'Mover').path.length = 0;
+        p.x += (b.nest.x + 0.5 - p.x) * 0.3; p.y += (b.nest.y + 0.33 - p.y) * 0.3;   // se acomoda encima de los huevos (se dibuja con los pies un poco más abajo)
+        if (b.clutch) {                                                   // pone los huevos en el nido
+          const c = b.clutch; b.clutch = null;
+          c.genes.forEach((g, i) => { const egg = layEgg(w, e, tick, true, g, c.father, i, true); w.get(egg, 'Egg').brood = true; });
+          b.recessAt = tick;
+        }
+        if (!eggsOf(w, e).length) { b.nest = null; b.asleep = false; return 'DONE'; }   // nacieron (o se los comieron, o se enfriaron)
+        b.asleep = ctx.clock?.isNight || n.energy < (b.asleep ? 0.8 : 0.5);   // de noche duerme sobre los huevos, y de día dormita a ratos
+        b.resting = !b.asleep;                                            // quieta encima: gasta poco
+        job.label = b.asleep ? 'Durmiendo sobre sus huevos' : 'Empollando sus huevos: les da calor';
+        return 'RUNNING';
+      }
+      b.asleep = false; b.resting = false;
+      job.label = b.clutch ? 'Va a poner sus huevos en un lugar escondido' : 'Vuelve a su nido a empollar';
+      if (tick >= job.repathAt) {
+        if (!goTo(ctx, e, b.nest.x, b.nest.y, { maxNodes: 900 })) { b.nest = null; return 'FAIL'; }
+        job.repathAt = tick + 40;
+      }
+      return 'RUNNING';
+    },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.resting = false; },
+  },
+
   // Las crías juegan entre ellas: se persiguen y retozan un rato.
   Play: {
     label: 'Jugando',
@@ -1009,6 +1060,32 @@ function goToDen(ctx, e, job, x, y) {
   job.label = `Yendo a ${c.name}`;
   return true;
 }
+// El que viene por los huevos se encuentra con la clueca encima. El zorro la quiere a ella: va por ella primero ('hen';
+// ella sale disparada a último momento, ver Hunt). A los demás ella les hace frente: se esponja, gruñe y los pica en la
+// cabeza. La víbora (una gallina grande no le entra: viene por los huevos) a los picotazos en los ojos muchas veces
+// recula; lo decide con su cabeza: la valiente y la muerta de hambre insisten. Un jabalí o un cerdo casi nunca se van,
+// salvo que la clueca lo lastime de verdad ('quit'). Si no le alcanza, ella sale aleteando a los gritos y se aleja, y el
+// otro se come los huevos (null).
+function henOnEggs(ctx, e, g) {
+  const { w, tick } = ctx, mom = w.get(g, 'Egg')?.mother, rng = ctx.rng ?? Math.random;
+  if (mom == null || !w.has(mom, 'Health') || !sitting(w, mom)) return null;
+  if (isPredatorOf(w, e, mom)) return 'hen';
+  const mb = w.get(mom, 'Brain'), q = w.get(mom, 'Position'), at = w.get(e, 'Position'), kind = w.get(e, 'Species').id;
+  mb.asleep = false;
+  remember(mb, 'danger', at.x, at.y, tick, 1, kind);
+  const r = fightBack(w, rng, tick, e, mom, { cornered: true });
+  const b = w.get(e, 'Brain'), tm = mindOf(w, e), starving = (w.get(e, 'Needs')?.hunger ?? 1) < 0.2;
+  const backs = r && !r.quit && kind === 'snake' && rng() < 0.65 - 0.45 * tm.bold - (starving ? 0.35 : 0);   // la víbora picoteada en la cabeza recula
+  if (r?.quit || backs) {
+    b.retreat = { x: q.x, y: q.y, until: tick + 200 }; (b.cooldown ??= {}).Root = tick + 600; (b.cooldown).Hunt = tick + 600;
+    if (backs) { learnFear(b, 'chicken', 0.25, tick); floatText(q.x, q.y - 1.1, '¡La echó a picotazos!', '#ffb070'); }
+    return 'quit';
+  }
+  mb.retreat = { x: at.x, y: at.y, until: tick + 150 };                 // no le alcanzó: sale aleteando y chillando
+  floatText(q.x, q.y - 0.9, '¡Cocoró!', '#fff0c8');
+  raiseAlarm(ctx, mom, at.x, at.y, w.get(e, 'Species').id);
+  return null;
+}
 // Zorros y serpientes: ir al nido y comerse el huevo (se ve la cáscara rota).
 function eatEgg(ctx, e, job) {
   const { w } = ctx, g = job.egg;
@@ -1016,6 +1093,9 @@ function eatEgg(ctx, e, job) {
   const p = w.get(e, 'Position'), q = w.get(g, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
   if (d < 1.2) {
     w.get(e, 'Mover').path.length = 0;
+    const hen = henOnEggs(ctx, e, g);                                    // la clueca está encima
+    if (hen === 'quit') return 'FAIL';
+    if (hen === 'hen') { job.target = w.get(g, 'Egg').mother; job.egg = null; job.label = 'Cazando'; return 'RUNNING'; }   // el zorro o la víbora: va por ella
     const n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
     n.hunger = Math.min(1, n.hunger + 2.5 / (sp.meal ?? 6));
     w.destroy(g);

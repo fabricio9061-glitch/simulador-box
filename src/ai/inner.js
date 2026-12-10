@@ -24,7 +24,7 @@ import { JOBS as ANIMAL_JOBS } from './jobs/animal-jobs.js';
 import { waterFor } from './utility.js';
 import { eats } from '../data/foodweb.js';
 import { warrenPlan, warrenThought, warrenMapLine, STEP_WORDS, burrowOf } from '../world/warren.js';
-import { inHeat, wellFed, inSeason } from '../systems/reproduction.js';
+import { inHeat, wellFed, inSeason, broody } from '../systems/reproduction.js';
 import { seasonIndex } from '../world/seasons.js';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking } from './territory.js';
 import { hideWhy } from './senses.js';
@@ -127,7 +127,7 @@ function makePlan(ctx, e, S) {
     if (h >= 6 && h < 7.5) return mk([thirst < 0.85 && 'DrinkWater', hunger < 0.85 && 'EatStored'], 'A la mañana: tomar agua y desayunar antes de salir a trabajar', 0.1);
     return null;
   }
-  if (b.asleep || w.get(e, 'Livestock')?.penned) return null;
+  if (b.asleep || w.get(e, 'Livestock')?.penned || b.nest || b.clutch) return null;   // la clueca no hace planes: vive para sus huevos
   const wp = warrenPlan(ctx, e, S, mk);                                   // conejos y ratones: cavar, llenar la despensa, el nido
   if (wp) return wp;
   const eat = EAT.find(k => k in S), social = !!(sp.herd || sp.pack), hunter = !!sp.prey;
@@ -332,6 +332,8 @@ export function thoughtE(w, e, tick) {
   if (b.hibernating) return 'Duermo todo el invierno en mi cueva. Zzz...';
   const wt = cur !== 'Flee' && cur !== 'FleeFire' ? warrenThought(w, e, tick) : '';   // madriguera, despensa, nido (world/warren.js)
   if (wt) return wt;
+  if (b.asleep && cur === 'Brood') return 'Zzz... duermo encima de mis huevos, para que no se enfríen.';
+  if (b.asleep && cur === 'Sleep' && SPECIES[w.get(e, 'Species').id]?.roosts && !w.has(e, 'Livestock')) return 'Zzz... duermo trepada a una rama: de noche no veo nada, y acá arriba no me alcanzan.';
   if (b.asleep) return n.energy < 0.3 ? `Zzz... estoy ${g(fem, 'rendido', 'rendida')}.` : 'Zzz... (con una oreja atenta).';
   const ft = fightThought(b, tick, fem, w.get(e, 'Health')?.venom ?? 0);   // una pelea de hace un rato (ai/fight.js)
   if (ft) return ft;
@@ -349,6 +351,7 @@ export function thoughtE(w, e, tick) {
   if (b.waitWhy && tick - b.waitWhy.at < 120 && cur !== 'Drink') return `Tengo sed, pero vi ${b.waitWhy.k ? aName(b.waitWhy.k) : 'peligro'} en el agua y espero.`;
   if (al?.saw && cur === 'Alert' && SAW_STILL[al.saw]) return SAW_STILL[al.saw](al.k, fem);
   if (al && cur === 'Alert') return `Oí una alarma${al.by ? ` de ${aName(al.by)}` : ''}. Miro bien antes de seguir.`;
+  if (b.recess && (cur === 'Graze' || cur === 'Drink')) return 'Salí un rato del nido a comer y tomar agua, apurada: enseguida vuelvo con mis huevos.';
   switch (cur) {
     case 'Drink': return b.water?.mem ? 'Tengo sed: voy a la aguada que conozco.' : 'Tengo sed: voy a la orilla más cercana.';
     case 'Graze': { if (b.job?.cover) { const k = b.alarm && tick - b.alarm.at < 600 ? b.alarm.k : null; return `${k ? `Anda ${aName(k)} por acá` : 'Siento peligro cerca'}: como pegado a las matas, para meterme entre las ramas si viene.`; }
@@ -367,10 +370,16 @@ export function thoughtE(w, e, tick) {
     case 'Alert': return 'Algo me llamó la atención: miro bien antes de seguir.';
     case 'Hibernate': return 'Hace frío: me voy a mi cueva a dormir el invierno.';
     case 'Loaf': case 'Rest': return fightThought(b, tick, fem, 0, true) ?? breedThought(w, e, tick, fem) ?? 'Estoy bien: descanso un rato.';
+    case 'Brood': { const a = b.aware && tick < b.aware.until + 200 && w.has(b.aware.e, 'Species') ? w.get(b.aware.e, 'Species').id : null;
+      return b.clutch ? 'Tengo los huevos listos: busco el rincón más tapado, debajo de una mata, para hacer el nido.'
+      : b.job?.label?.startsWith('Vuelve') ? 'Ya comí algo: vuelvo corriendo al nido antes de que se me enfríen los huevos.'
+      : a ? `Anda ${aName(a)} cerca: me quedo chata y quieta sobre los huevos. Si me muevo, nos encuentra.`
+      : 'Estoy empollando: les doy calor a mis huevos y solo me levanto un rato por día para comer y tomar agua.'; }
   }
   if ((n.thirst ?? 1) < 0.4) return 'Tengo sed y no sé bien dónde hay agua: busco.';
   if (n.hunger < 0.4) return 'Tengo hambre: busco qué comer.';
   const hw = hideWhy(w, e, tick);                                        // quieto y con reparo, a un cazador le cuesta verlo (ai/senses.js)
+  if (hw === 'clueca') return 'Me quedo inmóvil sobre el nido: entre las matas casi no se me ve.';
   if (hw) return hw === 'solo' ? `Ando ${g(fem, 'solo', 'sola')}, sin ninguno de los míos a la vista: me quedo ${g(fem, 'quieto y escondido', 'quieta y escondida')}.`
     : `Acá me asusté hace poco: me quedo ${g(fem, 'quieto y escondido', 'quieta y escondida')}.`;
   return fightThought(b, tick, fem, 0, true) ?? breedThought(w, e, tick, fem) ?? `Paseo ${g(fem, 'tranquilo', 'tranquila')} por mi zona.`;
@@ -380,6 +389,7 @@ function breedThought(w, e, tick, fem) {
   const id = w.get(e, 'Species').id, sp = SPECIES[id];
   if (id === 'human' || w.has(e, 'Livestock') || lifeStage(w, e) !== 'adult' || w.has(e, 'Pregnancy')) return null;
   if (fem && inHeat(w, e, tick)) return 'Estoy en celo: dejo mi olor para que me encuentre un macho.';
+  if (fem && sp?.eggs && broody(w, e)) return 'Tengo pollitos chicos: los cuido y no pongo más huevos hasta que se las arreglen solos.';
   if (!fem && w.get(e, 'Brain')?.job?.rut) return w.get(e, 'Brain').job.label?.startsWith('Va a') ? 'Ando en celo: voy a donde olí una hembra.' : 'Ando en celo: recorro la zona buscando el olor de una hembra.';
   const b = w.get(e, 'Brain'), season = !sp?.mateSeasons || sp.mateSeasons.includes(seasonIndex(tick));
   if (sp?.winterFed && !inSeason(sp, w.get(e, 'Needs'), tick)) return 'En invierno, con poca semilla, no es época de criar: aguanto hasta la primavera.';
@@ -430,7 +440,11 @@ export function thoughtC(c, tick, top) {
   if (ft) return ft;
   if (c.k === 'duck' && c.s === 'under') return c.young ? '¡Mamá se zambulló! Me meto abajo del agua con ella.' : '¡Un águila se me tiraba encima! Me zambullí: bajo el agua no me puede agarrar.';
   if (c.k === 'duck' && c.lost && !c.eggs && !c.young) return c.lost.by === 'fuego' ? 'Se me quemó el nido con los huevos: voy a hacer otro en otro lado.' : `${c.lost.by ? `${aName(c.lost.by)[0].toUpperCase()}${aName(c.lost.by).slice(1)} se comió` : 'Se comieron'} mis huevos: voy a hacer otro nido en otro lado, más escondido.`;
+  if (c.k === 'frog' && (c.dispU ?? 0) > tick) return 'En mi laguna no encontraba qué comer: me voy lejos, siempre para el mismo lado, a ver si doy con otra. Cazo lo que veo por el camino.';
+  if (c.k === 'frog' && c.found && tick - c.found < 600) return '¡Encontré otra laguna! Me quedo a vivir acá.';
+  if (c.k === 'fly' && c.why && c.home && Math.hypot(c.home.x - c.x, c.home.y - c.y) > 3) return c.why === 'full' ? 'El agua de acá ya está llena de larvas: me voy a poner mis huevos a otra laguna.' : 'En esta agua no quedan algas para mis larvas: me voy a poner mis huevos a otra laguna.';
   const recent = (c.mem?.danger ?? []).find(m => tick - m.at < 120);
+  if (c.k === 'frog' && c.srch && !(recent && top === 'Hide')) return 'No veo bichos por acá: recorro la orilla mirando, a ver si encuentro.';
   if (recent && (top === 'Hide' || c.pose?.k === 'freeze' || c.look?.until > tick)) return `¡Algo me asustó${recent.k ? `: ${aName(recent.k)}` : ''}! Me pongo a salvo.`;
   if (c.k === 'owl' && c.s === 'quarter') return 'Desde las ramas no oigo nada: vuelo bajo sobre el campo, escuchando.';
   if ((c.k === 'owl' || c.k === 'eagle') && c.kidsHungry && top === 'Hunt') return `Mis ${c.k === 'owl' ? 'pichones' : 'aguiluchos'} chillan de hambre en el nido: salgo a cazar para ellos.`;
