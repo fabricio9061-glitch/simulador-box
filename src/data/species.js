@@ -29,7 +29,7 @@ export const SPECIES = {
   chicken: {
     name: 'Gallina', names: { M: 'Gallo', F: 'Gallina', youngM: 'Pollito', youngF: 'Pollita' }, diet: 'grass', walk: 0.03, run: 0.08, scale: 0.5,
     thirstDays: 2, hungerDays: 2, energyDays: 0.35, napAt: 0.3, alert: 0.5, shelter: 'bush', herd: true, roosts: true, maxHp: 12, maxAgeDays: 60, adultDays: 8, tameable: true, product: 'egg', eggs: true,
-    nocturnal: false, sight: 6, meat: 4,
+    nocturnal: false, sight: 6, meat: 4, wildWinter: false,   // ave de la selva: no baja el ritmo en invierno como el ciervo
     gestationDays: 1, restAfterBirth: 1, litter: [1, 3], twinChance: 0, hatchDays: 3,
     colors: ['#f4f1ea', '#c8783a', '#8a5634'], spot: '#d23a3a',
   },
@@ -93,6 +93,7 @@ export const SPECIES = {
     thirstDays: 3, hungerDays: 1.5, energyDays: 0.35, napAt: 0.3, alert: 0.6, shelter: 'bush', maxHp: 6, maxAgeDays: 24, adultDays: 3, bite: 0.25, seeds: true,
     berries: true,     // como el ratón de campo de verdad: semillas, frutos de los arbustos y bichos (grillos, orugas)
     winterFed: 0.75,   // en invierno crían solo si están bien comidos (como los ratones de campo en un año de mucha semilla)
+    torpor: true,      // con frío y poca comida, dormido en el nido se adormece del todo y casi no gasta (como los ratones de verdad)
     nocturnal: true, sight: 6, meat: 1,
     gestationDays: 1.5, restAfterBirth: 0.3, litter: [3, 5], twinChance: 0,
     breedFed: 0.4, urge: 0.65, mateRest: 0.15, greenWater: 0.8,   // los ratones comen de a poco y crían igual (el macho, a las horas puede de nuevo); el agua la sacan de las semillas tiernas y del rocío

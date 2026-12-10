@@ -382,7 +382,7 @@ function simulate() {
   if (village) villageSystems(tick, towns);
   ranchSystem(world, grid, tick);
   roadSystem(grid, tick);
-  needsSystem(world, grid.weather === 'rain');
+  needsSystem(world, grid.weather === 'rain', grid.season ?? 0);
   animalLifeSystem(world, grid, rng, tick, clock.isNight);     // compañía, grasa, crías amenazadas y aullidos
   humanNeedsSystem(world, grid, towns, tick);                   // aldeanos: higiene, diversión y calor en invierno
   wellSystem(world, grid, towns, tick);                         // cada aldea cava su pozo
