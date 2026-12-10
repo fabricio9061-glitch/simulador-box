@@ -58,6 +58,7 @@ export function teach(child, mom, tick) {
 const PREY = { tadpole: 'renacuajos', mojarra: 'mojarras', duck: 'patos', frog: 'ranas', pfish: 'peces', fish: 'peces', monkey: 'monos', sleeping: 'monos dormidos', rabbit: 'conejos', mouse: 'ratones', deer: 'ciervos', pig: 'cerdos', boar: 'jabalíes', sheep: 'ovejas', goat: 'cabras', fox: 'zorros', chicken: 'gallinas', crab: 'cangrejos', turtle: 'tortugas', hatchling: 'tortuguitas', bat: 'murciélagos', bug: 'bichos', snake: 'serpientes', anteater: 'osos hormigueros' };
 const PL = { heron: 'las garzas', tararira: 'las tarariras', jurel: 'los jureles', bat: 'los murciélagos', swallow: 'las golondrinas', chicken: 'las gallinas', anteater: 'los osos hormigueros', crab: 'los cangrejos', turtle: 'las tortugas', caiman: 'los yacarés', owl: 'los búhos', eagle: 'las águilas', fox: 'los zorros', snake: 'las serpientes', jaguar: 'los yaguaretés', wolf: 'los lobos', bear: 'los osos', deer: 'los ciervos', cow: 'las vacas', goat: 'las cabras', sheep: 'las ovejas', pig: 'los cerdos', mouse: 'los ratones', rabbit: 'los conejos', shark: 'los tiburones', whale: 'las ballenas', krill: 'el krill', human: 'la gente', person: 'la gente', pfish: 'las tarariras', duck: 'los patos', frog: 'las ranas', monkey: 'los monos', vulture: 'los buitres', boat: 'los botes', boar: 'los jabalíes', dog: 'los perros' };
 const NAME = k => PL[k] ?? k;
+const preyName = k => PREY[k] ?? PL[k]?.replace(/^l[ao]s /, '') ?? k;   // "vacas", nunca el nombre interno
 export const kindsName = NAME;                                   // "los jabalíes", "las serpientes"
 // Para la ficha: lo que aprendió, en palabras.
 export function lessonsText(c, tick) {
@@ -74,8 +75,8 @@ export function lessonsText(c, tick) {
   }
   const hunts = Object.entries(c.learn?.hunt ?? {}).filter(([, r]) => r[0] >= 2).sort((a, b) => b[1][0] - a[1][0]);
   const best = hunts.slice().sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0])[0];
-  if (best && best[1][1] > 0) out.push(`sabe que cazar ${PREY[best[0]] ?? best[0]} le sale bien (${best[1][1]} de ${best[1][0]})`);
+  if (best && best[1][1] > 0) out.push(`sabe que cazar ${preyName(best[0])} le sale bien (${best[1][1]} de ${best[1][0]})`);
   const worst = hunts.find(([k, r]) => r[0] >= 3 && r[1] / r[0] < 0.2 && k !== best?.[0]);
-  if (worst) { const n = PREY[worst[0]] ?? worst[0]; out.push(`aprendió que ${/as$/.test(n) ? 'las' : 'los'} ${n} se le escapan`); };
+  if (worst) { const n = preyName(worst[0]); out.push(`aprendió que ${/as$/.test(n) ? 'las' : 'los'} ${n} se le escapan`); };
   return out.join(' · ');
 }
