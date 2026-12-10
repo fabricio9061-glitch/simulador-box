@@ -18,7 +18,7 @@ export function canBreed(w, e, tick) {
   const h = w.get(e, 'Health'), n = w.get(e, 'Needs');
   if (h.hp < h.max * 0.7 || n.hunger < (SPECIES[w.get(e, 'Species').id].breedFed ?? 0.6) || n.energy < 0.3) return false;   // ratones y conejos crían sin estar llenos
   if ((w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
-  if (SPECIES[w.get(e, 'Species').id].mateSeasons && !SPECIES[w.get(e, 'Species').id].mateSeasons.includes(seasonIndex(tick))) return false;   // los que tienen su época de celo
+  if (!inSeason(SPECIES[w.get(e, 'Species').id], w.get(e, 'Needs'), tick)) return false;   // los que tienen su época de celo (y el ratón en invierno)
   if (crowded(w, e, tick) || smellsCrowd(w, e, tick)) return false;
   if (w.has(e, 'Person') && !roomForBaby(w, e, tick)) return false;      // aldeanos: sin casa ni cama libre, no hay bebé
   const sp = SPECIES[w.get(e, 'Species').id];
@@ -43,13 +43,16 @@ export function roomForBaby(w, e, tick) {
 
 // ¿Viene comiendo bien estos días? (su cuerpo lo sabe: no cuenta presas, siente si está fuerte para criar)
 export const wellFed = (n, sp) => (n?.cond ?? n?.hunger ?? 1) >= (sp?.condNeeded ?? 0);
+// ¿Es su época? Los que tienen época de celo, solo en ella; el ratón de campo, en invierno solo si viene bien comido.
+export const inSeason = (sp, n, tick) => (!sp.mateSeasons || sp.mateSeasons.includes(seasonIndex(tick))) &&
+  !(sp.winterFed && seasonIndex(tick) === 3 && (n?.hunger ?? 1) < sp.winterFed);
 // En celo: hembra adulta, sana, comida y descansada, en su época (lo que dice su olor; ai/smell.js).
 export function inHeat(w, e, tick) {
   if (w.get(e, 'Sex')?.sex !== 'F' || w.has(e, 'Pregnancy') || !w.has(e, 'Health') || lifeStage(w, e) !== 'adult') return false;
   const sp = SPECIES[w.get(e, 'Species').id], h = w.get(e, 'Health'), n = w.get(e, 'Needs');
   if (h.hp < h.max * 0.7 || n.hunger < (sp.breedFed ?? 0.6) || n.energy < 0.3 || (w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
   if (smellsCrowd(w, e, tick)) return false;
-  return (!sp.mateSeasons || sp.mateSeasons.includes(seasonIndex(tick))) && (!sp.condNeeded || wellFed(n, sp));
+  return inSeason(sp, n, tick) && (!sp.condNeeded || wellFed(n, sp));
 }
 // Ratonas: si alrededor de ella huele a muchas otras hembras, su cuerpo no entra en celo. En los ratones de verdad, el olor
 // de la orina de muchas hembras juntas frena el celo y atrasa a las jóvenes (efecto Lee-Boot). No las cuenta: las huele.
@@ -73,7 +76,7 @@ export function rutting(w, e, tick) {
   if (w.get(e, 'Sex')?.sex !== 'M' || !w.has(e, 'Health') || lifeStage(w, e) !== 'adult') return false;
   const sp = SPECIES[w.get(e, 'Species').id], h = w.get(e, 'Health'), n = w.get(e, 'Needs');
   if (h.hp < h.max * 0.7 || n.hunger < (sp.breedFed ?? 0.6) || n.energy < 0.3 || (w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
-  return (!sp.mateSeasons || sp.mateSeasons.includes(seasonIndex(tick))) && (!sp.condNeeded || wellFed(n, sp));
+  return inSeason(sp, n, tick) && (!sp.condNeeded || wellFed(n, sp));
 }
 // ¿Le falta lugar para criar? Lo sabe por lo que vive, no por una cuenta:
 // · conejos y ratones: si en su madriguera no hay lugar para la cría (vive ahí: lo ve). Si no da abasto, primero cava otra.
@@ -82,7 +85,11 @@ export function rutting(w, e, tick) {
 export function crowded(w, e, tick = 0) {
   const id = w.get(e, 'Species').id, b = w.get(e, 'Brain');
   const home = WARREN[id] ? b?.warren : null;
-  if (home != null) return residents(w, home, tick).home.length > WARREN[id].crowd + 1;
+  if (home != null) {
+    const r = residents(w, home, tick).home;                           // la coneja pare en una cueva aparte (la gazapera): los gazapos y
+    const n = id === 'rabbit' ? r.filter(o => lifeStage(w, o) === 'adult').length : r.length;   // los jóvenes no le quitan lugar a la madriguera
+    return n > WARREN[id].crowd + 1;
+  }
   if (TERRITORY[id] && b && !w.has(e, 'Livestock')) return zoneTaken(b, id, tick) && (w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1) < 0.8;
   return false;
 }

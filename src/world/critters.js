@@ -925,10 +925,17 @@ function owlStep(grid, rng, o, tick, env) {
   if (tx == null) {                                                    // nada a la vista: con hambre, se va a cazar a otro lado
     if ((o.vf ?? 1) < 0.6) {
       if (o.ground && inTerritory(grid, o, o.ground[0], o.ground[1]) && Math.hypot(o.ground[0] - o.x, o.ground[1] - o.y) > 8 && flyNear(grid, rng, o, o.ground[0], o.ground[1])) return;   // a donde cazó la última vez
-      for (let k = 0; k < 20; k++) {                                     // a otra parte de su territorio
-        const x = o.x + (rng() - 0.5) * 40, y = o.y + (rng() - 0.5) * 40, i = tileI(grid, x, y);
-        if (i >= 0 && grid.tree[i] && inTerritory(grid, o, x, y)) { [o.tx, o.ty, o.tz] = perchOf(grid, i); o.s = 'fly'; return; }
+      let pick = -1, ps = -1;                                            // a otra parte de su territorio: a un árbol que da a campo abierto,
+      const far = (o.lean ?? 0) >= 1 ? 80 : 40;                          // que es donde andan los ratones (con hambre de días, más lejos)
+      for (let k = 0; k < 24; k++) {
+        const x = o.x + (rng() - 0.5) * far, y = o.y + (rng() - 0.5) * far, i = tileI(grid, x, y);
+        if (i < 0 || !grid.tree[i] || !inTerritory(grid, o, x, y)) continue;
+        let open = 0;
+        for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const j = tileI(grid, x + dx, y + dy); if (j >= 0 && !grid.tree[j] && (grid.grass[j] ?? 0) > 0.3) open++; }
+        const sc = open + rng() * 4;
+        if (sc > ps) { ps = sc; pick = i; }
       }
+      if (pick >= 0) { [o.tx, o.ty, o.tz] = perchOf(grid, pick); o.s = 'fly'; return; }
     }
     o.t = 200; return;
   }
@@ -959,7 +966,7 @@ const OWL_RANGE = 24;
 const homeOff = (grid, o, x, y) => Math.hypot(x - (o.home % grid.w + 0.5), y - (((o.home / grid.w) | 0) + 0.5));
 function inTerritory(grid, o, x, y) {
   if (o.home == null) return true;
-  return homeOff(grid, o, x, y) < OWL_RANGE * ((o.lean ?? 0) >= 2 ? 1.8 : 1);
+  return homeOff(grid, o, x, y) < OWL_RANGE * ((o.lean ?? 0) >= 2 ? 2.5 : (o.lean ?? 0) >= 1 ? 1.6 : 1);
 }
 // Cazó lejos de su árbol: se acuerda de ese lugar (si vuelve a cazar ahí, lo anota; ver la mudanza en critter-life.js).
 function farCatch(grid, o) {

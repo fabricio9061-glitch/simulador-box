@@ -91,7 +91,7 @@ export const SPECIES = {
   mouse: {
     name: 'Ratón de campo', names: { M: 'Ratón', F: 'Ratona', youngM: 'Ratoncito', youngF: 'Ratoncita' }, diet: 'grass', walk: 0.035, run: 0.11, scale: 0.32,
     thirstDays: 3, hungerDays: 1.5, energyDays: 0.35, napAt: 0.3, alert: 0.6, shelter: 'bush', maxHp: 6, maxAgeDays: 24, adultDays: 3, bite: 0.25, seeds: true,
-    mateSeasons: [0, 1, 2],   // de la primavera al otoño; en invierno, con frío y poca semilla, no crían (como los ratones de campo)
+    winterFed: 0.75,   // en invierno crían solo si están bien comidos (como los ratones de campo en un año de mucha semilla)
     nocturnal: true, sight: 6, meat: 1,
     gestationDays: 1.5, restAfterBirth: 0.3, litter: [3, 5], twinChance: 0,
     breedFed: 0.4, urge: 0.65, mateRest: 0.15, greenWater: 0.8,   // los ratones comen de a poco y crían igual (el macho, a las horas puede de nuevo); el agua la sacan de las semillas tiernas y del rocío

@@ -24,7 +24,7 @@ import { JOBS as ANIMAL_JOBS } from './jobs/animal-jobs.js';
 import { waterFor } from './utility.js';
 import { eats } from '../data/foodweb.js';
 import { warrenPlan, warrenThought, warrenMapLine, STEP_WORDS } from '../world/warren.js';
-import { inHeat, wellFed, smellsCrowd } from '../systems/reproduction.js';
+import { inHeat, wellFed, smellsCrowd, inSeason } from '../systems/reproduction.js';
 import { seasonIndex } from '../world/seasons.js';
 import { TERRITORY, zoneTaken, looking } from './territory.js';
 import { hideWhy } from './senses.js';
@@ -375,7 +375,6 @@ export function thoughtE(w, e, tick) {
   return fightThought(b, tick, fem, 0, true) ?? breedThought(w, e, tick, fem) ?? `Paseo ${g(fem, 'tranquilo', 'tranquila')} por mi zona.`;
 }
 // Lo que siente de la cría según su cuerpo y la época (systems/reproduction.js): en celo, o con pocas fuerzas para criar.
-const WARREN_SP = new Set(['mouse']);
 function breedThought(w, e, tick, fem) {
   const id = w.get(e, 'Species').id, sp = SPECIES[id];
   if (id === 'human' || w.has(e, 'Livestock') || lifeStage(w, e) !== 'adult' || w.has(e, 'Pregnancy')) return null;
@@ -383,7 +382,7 @@ function breedThought(w, e, tick, fem) {
   if (!fem && w.get(e, 'Brain')?.job?.rut) return w.get(e, 'Brain').job.label?.startsWith('Va a') ? 'Ando en celo: voy a donde olí una hembra.' : 'Ando en celo: recorro la zona buscando el olor de una hembra.';
   const b = w.get(e, 'Brain'), season = !sp?.mateSeasons || sp.mateSeasons.includes(seasonIndex(tick));
   if (fem && season && smellsCrowd(w, e, tick)) return 'Alrededor de la cueva huelo a muchas otras ratonas: así mi cuerpo no entra en celo.';
-  if (!season && WARREN_SP.has(id)) return 'En invierno no es época de criar: aguanto en la cueva hasta la primavera.';
+  if (sp?.winterFed && !inSeason(sp, w.get(e, 'Needs'), tick)) return 'En invierno, con poca semilla, no es época de criar: aguanto hasta la primavera.';
   if (TERRITORY[id] && looking(b)) return 'Ya soy grande: me voy lejos a buscar una zona propia, donde no huela marcas de otros.';
   if (sp?.condNeeded && season && !wellFed(w.get(e, 'Needs'), sp)) return 'Es época de criar, pero vengo comiendo poco: así no tengo fuerzas para una cría.';
   if (TERRITORY[id] && season && b && zoneTaken(b, id, tick) && (w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1) < 0.8) return 'En mi zona huelo marcas de otros una y otra vez: así, sin comer de sobra, no puedo criar.';
