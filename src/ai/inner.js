@@ -411,6 +411,7 @@ export function thoughtC(c, tick, top) {
   if (c.tired) return `Estoy ${g(fem, 'rendido', 'rendida')}: me poso en el suelo hasta recuperarme.`;
   const recent = (c.mem?.danger ?? []).find(m => tick - m.at < 120);
   if (recent && (top === 'Hide' || c.pose?.k === 'freeze' || c.look?.until > tick)) return `¡Algo me asustó${recent.k ? `: ${aName(recent.k)}` : ''}! Me pongo a salvo.`;
+  if (c.k === 'krill' && c.s === 'sink') return c.rest === 'tired' ? 'No me dan más las patas: dejo de nadar y me dejo hundir para descansar.' : 'Ya comí bastante: dejo de nadar y me hundo despacio, con las patas abiertas.';
   if (c.k === 'butterfly' && top !== 'Hide') {                          // la mariposa: lo que de verdad está haciendo
     if (c.s === 'sit' && c.idle) return 'No es hora de volar: espero con las alas cerradas.';
     if (top !== 'Sleep' && top !== 'Rest') {

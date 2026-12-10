@@ -33,6 +33,9 @@ const W_V = 0.02, W_FEED = 0.011, K_V = 0.012;                          // veloc
 // No se puede seguir uno por uno a los millones de krill que come una ballena; la nube sí: se dibuja con su tamaño (más
 // kilos, más grande y más tupida), come plancton y engorda, suelta nubes de larvas y se achica cuando la comen.
 const KRILL_BITE = 0.0012, KRILL_MAX = 500;                              // plancton que cuela por bocado una nube de 100 kg; (tope de nubes)
+// El estómago del krill: cada bocado lo llena un poco y lo va digiriendo. Come de a ratos: se llena, se hunde a hacer la
+// digestión y vuelve a subir; mientras come cuela más rápido (con lugar en la panza), así que en el día come lo mismo.
+const GUT_BITE = 0.1, DIGEST = 0.04 / 30, FEED_BURST = 1.7;
 const DEEP = 6;                                                          // el krill vive mar adentro: a esta distancia de la costa (o más)
 const KG_PLANK = 110;                                                    // kilos de krill que hace cada «uno» de plancton que comen
 const KG_NEW = [120, 320], KG_LAY = 40, KG_SPLIT = 600, KG_TOP = 2500;   // kilos de una nube nueva; para soltar larvas; tan grande que se parte; (tope)
@@ -104,25 +107,35 @@ function krillStep(grid, rng, c, tick, env, bySw) {
   }
   const night = env.hour >= 19 || env.hour < 6;
   const wantD = c.young ? 0.6 : night ? 0.08 : 0.8;                       // de noche arriba, de día abajo (y las larvas, a media agua)
-  c.d += (wantD - c.d) * 0.004;
+  // Descanso: el krill es más pesado que el agua y para no hundirse tiene que nadar todo el tiempo. Cuando se llena (o
+  // no le dan más las patas) deja de nadar, abre las patas como un paracaídas y se hunde despacio con el enjambre;
+  // después vuelve a subir a comer. Lleno pasa varias veces por noche (Tarling y Johnson 2006; Tarling y Thorpe 2017).
+  c.gut = Math.max(0, (c.gut ?? 0) - DIGEST);                            // hace la digestión
+  const sink = c.s === 'sink';
+  if (sink) {
+    c.d = Math.min(0.97, c.d + 0.0012);
+    if (c.rest === 'tired' ? --c.t <= 0 && (c.ve ?? 1) >= 0.45 : c.gut <= 0.7) { c.s = 'swim'; c.rest = 0; }   // ya hizo lugar (o descansó): vuelve a nadar
+  } else c.d += (wantD - c.d) * 0.004;
   if (c.s === 'flee') { if (--c.t <= 0) c.s = 'swim'; else { c.x += c.fx * 0.05; c.y += c.fy * 0.05; if (!seaWetAt(grid, c.x, c.y)) { c.x -= c.fx * 0.05; c.y -= c.fy * 0.05; } return; } }
   if ((tick + (c.e ?? 0)) % 90 === 0) { const a = rng() * 6.28, r = Math.sqrt(rng()) * (1 + Math.min(2.4, Math.sqrt((S.kg ?? 1000) / 900))); c.ox = Math.cos(a) * r; c.oy = Math.sin(a) * r * 0.6; }   // se acomoda en otro lugar del enjambre
   let tx = S.x + c.ox, ty = S.y + c.oy;
   if (farAt(grid, tx, ty) < 3) { tx = S.x + c.ox * 0.3; ty = S.y + c.oy * 0.3; }   // su lugar quedaba muy cerca de la costa: se arrima al centro
   const dx = tx - c.x, dy = ty - c.y, d = Math.sqrt(dx * dx + dy * dy);
-  const v = K_V * (c.young ? 0.6 : 1) * (d > 3 ? 1.8 : 1);
+  const v = K_V * (c.young ? 0.6 : 1) * (d > 3 ? 1.8 : 1) * (sink ? 0.5 : 1);   // (hundiéndose va a la deriva con los demás)
   if (d > v) {
     const nx = c.x + dx / d * v + Math.sin(tick * 0.05 + c.ph * 7) * 0.004, ny = c.y + dy / d * v;
     if (seaWetAt(grid, nx, ny) && (farAt(grid, nx, ny) >= 3 || farAt(grid, nx, ny) >= farAt(grid, c.x, c.y))) { c.x = nx; c.y = ny; }
     c.hx = dx / d; c.hy = dy / d; if (Math.abs(dx) > d * 0.3) c.face = dx > 0 ? 1 : -1;
   }
-  if ((tick + (c.e ?? 0)) % 30 === 0) {                                  // cuela plancton (si hay): lo que come se gasta del mar y la hace crecer
+  if (!sink && (tick + (c.e ?? 0)) % 30 === 0) {                         // cuela plancton (si hay): lo que come se gasta del mar y la hace crecer
+    if ((c.ve ?? 1) < 0.12) { c.s = 'sink'; c.rest = 'tired'; c.t = 200; return; }   // rendida: para de nadar y se deja hundir a descansar
     c.s = 'swim';
-    const amt = KRILL_BITE * c.kg / 100 * (c.young ? 2 : 1) * (env.season === 3 ? 0.3 : 1);   // (las larvas comen más para su peso; en invierno casi nada)
+    const amt = KRILL_BITE * FEED_BURST * c.kg / 100 * (c.young ? 2 : 1) * (env.season === 3 ? 0.3 : 1);   // (las larvas comen más para su peso; en invierno casi nada)
     if (eatPlankton(grid, c.x, c.y, amt)) {
-      c.s = 'graze'; c.gotAt = tick;
+      c.s = 'graze'; c.gotAt = tick; c.gut = Math.min(1, c.gut + GUT_BITE);
       if ((c.vf ?? 1) > 0.4 && c.kg < KG_TOP) c.kg += amt * KG_PLANK;     // bien comida, engorda (y se le suman krill)
       if (tick - (c.ateAt ?? -1e9) > 600) { c.ateAt = tick; ate(c, 'plancton', true, 0.2); }
+      if (c.gut >= 1) { c.s = 'sink'; c.rest = 'full'; }                 // con la panza llena: deja de nadar y se hunde mientras digiere
     } else if ((c.vf ?? 1) < 0.3) c.kg *= 0.9995;                         // pasando hambre: los krill se achican (y alguno se muere)
   }
 }
@@ -662,7 +675,8 @@ export const WHALE_DOING = {
 export function seaInfo(grid, c) {
   if (c.k === 'krill') {
     const name = c.young ? 'Nube de larvas de krill' : 'Nube de krill';
-    const doing = c.s === 'flop' ? '¡fuera del mar, saltando!' : c.s === 'flee' ? '¡se abrió de un salto para escaparse!' : c.s === 'graze' ? 'comiendo plancton' : (c.d ?? 0.5) < 0.3 ? 'nadando con el enjambre cerca de la superficie' : 'nadando con el enjambre, abajo en lo hondo';
+    const doing = c.s === 'flop' ? '¡fuera del mar, saltando!' : c.s === 'flee' ? '¡se abrió de un salto para escaparse!' : c.s === 'graze' ? 'comiendo plancton'
+      : c.s === 'sink' ? (c.rest === 'tired' ? 'cansada: deja de nadar y se deja hundir despacio para descansar' : 'llena: deja de nadar y se hunde despacio con las patas abiertas, como un paracaídas (así descansa)') : (c.d ?? 0.5) < 0.3 ? 'nadando con el enjambre cerca de la superficie' : 'nadando con el enjambre, abajo en lo hondo';
     return `<strong>${name}</strong>${doing} · Cerca de ${howMany(krillCount(c))} krill nadando apretados: pesan ${kgText(kgOf(c))}. Cada krill es un crustáceo del largo de un dedo, casi transparente y rosado. La nube come plancton: si encuentra, engorda; si no, se achica. De día baja a lo hondo y de noche sube. En primavera y verano suelta nubes de larvas. La comen las ballenas (de a bocados de varios kilos), las sardinas y los jureles`;
   }
   if (c.k === 'whale') {

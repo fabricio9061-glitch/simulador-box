@@ -38,7 +38,7 @@ const MODES = {
   swallow: o => [false, o.s === 'roost'],
   shark: o => [false, o.s === 'swim'],
   whale: o => [false, o.s === 'rest' || o.s === 'nurse' || o.s === 'blow'],   // (soplando en la superficie también descansa)                // come cuando cuela krill (whales.js: cada krill que traga)
-  krill: (o, g) => [(g?.tickNow ?? 0) - (o.gotAt ?? -1e9) < 25, false],   // el bocado de plancton que ya se descontó del mar
+  krill: (o, g) => [(g?.tickNow ?? 0) - (o.gotAt ?? -1e9) < 25, o.s === 'sink'],   // el bocado de plancton que ya se descontó del mar; descansa cuando deja de nadar y se hunde
   anteater: o => [false, o.s === 'sleep'],
   crab: o => [false, o.s === 'hole'],
   turtle: o => [false, o.s === 'swim' && o.want !== 'Explore'],
