@@ -401,14 +401,20 @@ export const JOBS = {
         if (job.crop) { job.label = sp.seeds ? 'Comiendo trigo del campo' : w.get(e, 'Species').id === 'chicken' ? 'Picoteando el trigo del campo' : 'Comiendo los brotes del huerto'; job.ok = goTo(ctx, e, best[0], best[1], { maxNodes: 500 }); if (job.ok) return; best = null; job.crop = false; }
       }
       job.label = sp.seeds ? 'Comiendo semillas del pasto' : 'Pastando';
-      const b = w.get(e, 'Brain'), fear = 1.3 - mindOf(w, e).bold;     // el miedoso evita más los lugares donde se asustó
+      // Con hambre busca más lejos de lo de siempre y se arriesga más (como el conejo de verdad, que en invierno recorre
+      // el doble de terreno, y el ratón, que con hambre sale aunque huela a un cazador).
+      const b = w.get(e, 'Brain'), hu = w.has(e, 'Livestock') ? 1 : (w.get(e, 'Needs')?.hunger ?? 1);
+      const reach = hu < 0.35 ? 20 : hu < 0.55 ? 14 : 9;
+      const fear = (1.3 - mindOf(w, e).bold) * (hu < 0.35 ? 0.5 : 1);  // el miedoso evita más los lugares donde se asustó
+      let br = 0;
       if (grid.grass[here] > 0.3 && dangerAt(b, x, y) * fear < 0.4) best = [x, y];
-      else for (let k = 0; k < 50; k++) {
-        const r = 1 + rng() * 9, a = rng() * 6.283, tx = Math.round(x + Math.cos(a) * r), ty = Math.round(y + Math.sin(a) * r);
+      else for (let k = 0; k < (reach > 9 ? 80 : 50); k++) {
+        const r = 1 + rng() * reach, a = rng() * 6.283, tx = Math.round(x + Math.cos(a) * r), ty = Math.round(y + Math.sin(a) * r);
         if (!grid.passable(tx, ty)) continue;
-        const s = grid.grass[ty * grid.w + tx] - r * 0.03 - dangerAt(b, tx, ty) * 0.25 * fear;
-        if (s > bs) { bs = s; best = [tx, ty]; }
+        const s = grid.grass[ty * grid.w + tx] - r * 0.27 / reach - dangerAt(b, tx, ty) * 0.25 * fear;
+        if (s > bs) { bs = s; best = [tx, ty]; br = r; }
       }
+      if (br > 10) job.label = sp.seeds ? 'Con hambre: busca semillas más lejos que de costumbre' : 'Con hambre: busca pasto más lejos que de costumbre';
       job.far = false;
       if (!best) {                                                      // nada cerca: al pastizal que recuerda
         const m = bestMemory(b, 'food', x, y, 35);
