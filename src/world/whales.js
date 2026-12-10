@@ -35,7 +35,7 @@ const W_V = 0.02, W_FEED = 0.011, K_V = 0.012;                          // veloc
 const KRILL_BITE = 0.0012, KRILL_MAX = 500;                              // plancton que cuela por bocado una nube de 100 kg; (tope de nubes)
 // El estómago del krill: cada bocado lo llena un poco y lo va digiriendo. Come de a ratos: se llena, se hunde a hacer la
 // digestión y vuelve a subir; mientras come cuela más rápido (con lugar en la panza), así que en el día come lo mismo.
-const GUT_BITE = 0.1, DIGEST = 0.04 / 30, FEED_BURST = 1.7;
+const GUT_BITE = 0.1, DIGEST = 0.04 / 30, FEED_BURST = 2;
 const DEEP = 6;                                                          // el krill vive mar adentro: a esta distancia de la costa (o más)
 const KG_PLANK = 110;                                                    // kilos de krill que hace cada «uno» de plancton que comen
 const KG_NEW = [120, 320], KG_LAY = 40, KG_SPLIT = 600, KG_TOP = 2500;   // kilos de una nube nueva; para soltar larvas; tan grande que se parte; (tope)
