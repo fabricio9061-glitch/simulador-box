@@ -28,7 +28,7 @@ import { FARM, nibbleCrop } from '../../world/farm.js';
 import { bugToPeck } from '../../world/insects.js';
 import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNear } from '../../world/animal-life.js';
 import { fleeLabel, survivedE, huntedWellE, alarmClass } from '../inner.js';
-import { mindOf, raiseAlarm, alarmFresh, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
+import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
@@ -45,6 +45,7 @@ const rng01 = ctx => (ctx.rng ?? Math.random)();
 // de campo guarda en otoño, y en invierno vive de su despensa: así pasa en la naturaleza (sobreviven al invierno según
 // cuánta semilla hubo en otoño, y casi nunca crían en invierno).
 const SEED_YIELD = [0.7, 1, 1.15, 0.45];
+
 const MOUSE_BUGS = new Set(['cricket', 'caterpillar', 'hopper']);
 const BUG_HUNT = { cricket: 'Cazando un grillo', caterpillar: 'Va por una oruga', hopper: 'Cazando un saltamontes' };
 
@@ -854,7 +855,7 @@ export const JOBS = {
     start(ctx, e, job) { ctx.w.get(e, 'Mover').path.length = 0; job.t = 0; },
     step(ctx, e, job) {
       const { w, tick } = ctx, b = w.get(e, 'Brain'), p = w.get(e, 'Position'), m = w.get(e, 'Mover');
-      const t = threatNear(w, e), al = alarmFresh(b, tick);
+      const t = threatNear(w, e), al = alarmNow(w, e, b, tick);           // si fue un ave que pasó, el susto dura poco (ai/mind.js)
       let fx, fy;
       if (t) { const q = w.get(t.e, 'Position'); fx = q.x; fy = q.y; job.label = `Vigilando a ${aName(w.get(t.e, 'Species').id)} (a ${Math.round(t.d)} casillas)`; }
       else if (al) { fx = al.x; fy = al.y; job.label = al.smell ? `Alerta: huele ${al.k === 'fuego' ? 'humo' : aName(al.k)} en el viento` : al.saw ? `${al.saw === 'hoot' ? 'Se agacha y escucha' : 'Se queda inmóvil'}: ${sawText(al)}` : `Alerta: oyó el aviso de ${aName(al.by)}`; }

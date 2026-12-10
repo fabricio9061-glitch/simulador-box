@@ -45,7 +45,7 @@ export function roomForBaby(w, e, tick) {
 export const wellFed = (n, sp) => (n?.cond ?? n?.hunger ?? 1) >= (sp?.condNeeded ?? 0);
 // ¿Es su época? Los que tienen época de celo, solo en ella; el ratón de campo, en invierno solo si viene bien comido.
 export const inSeason = (sp, n, tick) => (!sp.mateSeasons || sp.mateSeasons.includes(seasonIndex(tick))) &&
-  !(sp.winterFed && seasonIndex(tick) === 3 && (n?.hunger ?? 1) < sp.winterFed);
+  !(sp.winterFed && seasonIndex(tick) === 3 && (n?.cond ?? n?.hunger ?? 1) < sp.winterFed);   // bien comido estos días, no recién comido
 // En celo: hembra adulta, sana, comida y descansada, en su época (lo que dice su olor; ai/smell.js).
 export function inHeat(w, e, tick) {
   if (w.get(e, 'Sex')?.sex !== 'F' || w.has(e, 'Pregnancy') || !w.has(e, 'Health') || lifeStage(w, e) !== 'adult') return false;

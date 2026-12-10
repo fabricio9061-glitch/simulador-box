@@ -6,7 +6,7 @@ import { hazardNear, volcanoActive } from '../world/volcano.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
 import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf } from './senses.js';
-import { mindOf, fleeDistance, charging, alarmFresh, applyWhims, tidyMemory, hunter, RUMINANT, bestMemory, forget, dangerAt } from './mind.js';
+import { mindOf, fleeDistance, charging, alarmFresh, alarmNow, applyWhims, tidyMemory, hunter, RUMINANT, bestMemory, forget, dangerAt } from './mind.js';
 import { canBreed } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, total } from '../entities/inventory.js';
@@ -294,7 +294,7 @@ function common(ctx, e, sp) {
     if (person) flee = t ? 2 : 0;
     else if (t) { if (t.d <= fleeDistance(w, e) * (starving ? 0.45 : 1) || (t.seen && charging(w, t.e, e))) flee = 2; else alert = starving ? 0 : 1.3; }
     else {
-      const b = w.get(e, 'Brain'), al = alarmFresh(b, ctx.tick), p = w.get(e, 'Position');
+      const b = w.get(e, 'Brain'), al = alarmNow(w, e, b, ctx.tick), p = w.get(e, 'Position');
       if (al && !starving && Math.hypot(al.x - p.x, al.y - p.y) < 12) {
         const m = mindOf(w, e), r = alarmReaction(w, e, al, b.job?.type);   // cada aviso pide otra cosa: esconderse del águila, salir del agua...
         if (r === 'flee') flee = 1.9;

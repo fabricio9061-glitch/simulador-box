@@ -131,6 +131,14 @@ const CALL = {
   rabbit: ['¡Pum, pum!', 4.5], boar: ['¡Grrr-oinc!', 7], pig: ['¡Oinc, oinc!', 6], mouse: ['¡Iii!', 3],                // el conejo golpea el suelo con las patas
 };
 export const alarmFresh = (b, tick, max = 80) => b?.alarm && tick - b.alarm.at < max ? b.alarm : null;
+// Cuánto le dura el susto de haber visto u oído él mismo un ave de presa (en ticks: 150 son una hora). Los ratones de
+// verdad se quedan duros unos minutos y siguen: si pasó volando o ululó lejos, poco; si se le vino encima o se posó
+// cerca, un rato más. El miedoso, más; el valiente, menos. (Los otros avisos duran lo de siempre.)
+const SAW_HOLD = { loom: 40, land: 45, hoot: 20, pass: 18 };
+export const alarmNow = (w, e, b, tick) => {
+  const al = alarmFresh(b, tick);
+  return al?.saw && SAW_HOLD[al.saw] && tick - al.at >= SAW_HOLD[al.saw] * (0.6 + 0.8 * mindOf(w, e).nervous) ? null : al;
+};
 // ¿Ese cazador es peligroso para esa especie? (si no se sabe quién era, por las dudas sí)
 const dangerFor = (kind, id) => !kind || !SPECIES[kind] || !!(SPECIES[kind]?.prey?.includes(id) || SPECIES[kind]?.hungryPrey?.includes(id) || SPECIES[id]?.fears?.includes(kind));
 // e descubrió un peligro en (sx, sy): avisa. Lo oyen los animales de cualquier especie (no los cazadores).
