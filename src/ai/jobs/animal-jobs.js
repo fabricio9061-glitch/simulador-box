@@ -40,6 +40,11 @@ const goTo = (ctx, e, tx, ty, opts) => {
 const arrived = (ctx, e) => ctx.w.get(e, 'Mover').path.length === 0;
 const rng01 = ctx => (ctx.rng ?? Math.random)();
 // Los bichos que caza el ratón de campo (los que caminan por el suelo), y cómo se ve en su ficha.
+// Las semillas del pasto según la estación: en primavera casi no hay (el pasto está tierno, todavía sin semillas); en
+// verano maduran y en otoño caen al suelo, y en invierno quedan pocas (comidas, enterradas o podridas). Por eso el ratón
+// de campo guarda en otoño, y en invierno vive de su despensa: así pasa en la naturaleza (sobreviven al invierno según
+// cuánta semilla hubo en otoño, y casi nunca crían en invierno).
+const SEED_YIELD = [0.7, 1, 1.15, 0.45];
 const MOUSE_BUGS = new Set(['cricket', 'caterpillar', 'hopper']);
 const BUG_HUNT = { cricket: 'Cazando un grillo', caterpillar: 'Va por una oruga', hopper: 'Cazando un saltamontes' };
 
@@ -447,13 +452,14 @@ export const JOBS = {
       }
       if (!job.noted && grid.grass[i] > 0.5) { job.noted = true; remember(b, 'food', x, y, ctx.tick, 0.4, 'pasto'); }   // buen pasto: se acuerda
       const k = sp.bite ?? 1, bite = Math.min(grid.grass[i], 0.006 * k);   // los chicos comen poco pasto y se llenan igual
-      grid.grass[i] -= bite; n.hunger = Math.min(1, n.hunger + bite * 0.4 / k);   // arranca, pisa y desperdicia más de lo que traga: el lugar queda al ras
+      const seedy = sp.seeds ? SEED_YIELD[grid.season ?? 0] : 1;          // al ratón lo que le da de comer son las semillas
+      grid.grass[i] -= bite; n.hunger = Math.min(1, n.hunger + bite * 0.4 / k * seedy);   // arranca, pisa y desperdicia más de lo que traga: el lugar queda al ras
       if (sp.greenWater) n.thirst = Math.min(1, (n.thirst ?? 1) + bite * 0.4 / k * sp.greenWater);   // ratones y conejos: el agua la sacan del pasto verde y del rocío
       if (ctx.rng() < 0.5) {                                             // mientras mastica da un paso y corta un poco al lado: la mancha comida no es un cuadrado
         const j = i + (ctx.rng() < 0.5 ? (ctx.rng() < 0.5 ? 1 : -1) : (ctx.rng() < 0.5 ? grid.w : -grid.w));
         if (j >= 0 && j < grid.grass.length) grid.grass[j] = Math.max(0, grid.grass[j] - bite * 0.6);
       }
-      job.label = (grid.season ?? 0) === 2 && n.hunger > 0.85 && !w.has(e, 'Livestock') ? 'Engordando para el invierno' : sp.seeds ? 'Comiendo semillas del pasto' : 'Pastando';
+      job.label = (grid.season ?? 0) === 2 && n.hunger > 0.85 && !w.has(e, 'Livestock') ? 'Engordando para el invierno' : sp.seeds ? ((grid.season ?? 0) === 3 ? 'Buscando las pocas semillas que quedan en el pasto' : (grid.season ?? 0) === 0 ? 'Comiendo brotes y las pocas semillas del pasto' : 'Comiendo semillas del pasto') : 'Pastando';
       grazeFlower(grid, i, ctx.rng);                                          // a veces se comen una flor con el pasto
       if (n.hunger >= 0.97) return 'DONE';
       return grid.grass[i] < 0.03 ? 'DONE' : 'RUNNING';     // se acabó aquí: volver a pensar
