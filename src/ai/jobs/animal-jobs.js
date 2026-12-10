@@ -551,7 +551,8 @@ export const JOBS = {
         if (++job.together < 40) return 'RUNNING';
         const chance = (w.get(e, 'Genes').fertility + w.get(f, 'Genes').fertility) / 2;
         if (rng() < chance) conceive(w, f, e, tick);
-        rest(w, e, tick, 1); rest(w, f, tick, 0.5);
+        const msp = SPECIES[w.get(e, 'Species').id];                      // el ratón y el conejo pueden de nuevo a las horas
+        rest(w, e, tick, msp.mateRest ?? 1); rest(w, f, tick, msp.mateRest ?? 0.5);
         return 'DONE';
       }
       if (tick >= job.repathAt) {

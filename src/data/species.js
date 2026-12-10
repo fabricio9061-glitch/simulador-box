@@ -38,7 +38,7 @@ export const SPECIES = {
     thirstDays: 3, hungerDays: 2, energyDays: 0.35, napAt: 0.3, alert: 0.55, shelter: 'bush', burrow: true, crops: true, maxHp: 20, maxAgeDays: 50, adultDays: 7,
     nocturnal: false, sight: 7, meat: 8,
     gestationDays: 3, restAfterBirth: 0.4, litter: [2, 4], twinChance: 0,   // la coneja vuelve a quedar preñada enseguida (descansa 0,4 de una preñez)
-    breedFed: 0.42, rut: 0.6, greenWater: 0.6,   // como el ratón: cría aunque no esté lleno, el macho busca a la hembra con ganas y casi toda el agua la saca del pasto
+    breedFed: 0.42, urge: 0.6, mateRest: 0.15, greenWater: 0.6,   // como el ratón: cría aunque no esté lleno, el macho busca a la hembra con ganas (y a las horas puede de nuevo) y casi toda el agua la saca del pasto
     colors: ['#b59a7a', '#9a8a78', '#e8e2d6'], spot: '#6e5a48',
   },
   fox: {
@@ -93,7 +93,7 @@ export const SPECIES = {
     thirstDays: 3, hungerDays: 1.5, energyDays: 0.35, napAt: 0.3, alert: 0.6, shelter: 'bush', maxHp: 6, maxAgeDays: 24, adultDays: 3, bite: 0.25, seeds: true,
     nocturnal: true, sight: 6, meat: 1,
     gestationDays: 1.5, restAfterBirth: 0.3, litter: [3, 5], twinChance: 0,
-    breedFed: 0.4, rut: 0.65, greenWater: 0.8,   // los ratones comen de a poco y crían igual; el agua la sacan de las semillas tiernas y del rocío
+    breedFed: 0.4, urge: 0.65, mateRest: 0.15, greenWater: 0.8,   // los ratones comen de a poco y crían igual (el macho, a las horas puede de nuevo); el agua la sacan de las semillas tiernas y del rocío
     colors: ['#8a7460', '#9a8270', '#6e5a48', '#a89078'], spot: '#e8dccb',
   },
   // Serpiente: acecha quieta entre el pasto, se acerca sin que la vean y ataca de golpe (no persigue). Come poco y rara vez.

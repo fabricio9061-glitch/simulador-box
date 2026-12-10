@@ -27,6 +27,7 @@ import { warrenPlan, warrenThought, warrenMapLine, STEP_WORDS } from '../world/w
 import { inHeat, wellFed } from '../systems/reproduction.js';
 import { seasonIndex } from '../world/seasons.js';
 import { TERRITORY, zoneTaken, looking } from './territory.js';
+import { hideWhy } from './senses.js';
 
 const hourOf = tick => ((tick % TICKS_PER_DAY) / TICKS_PER_DAY) * 24;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -365,6 +366,9 @@ export function thoughtE(w, e, tick) {
   }
   if ((n.thirst ?? 1) < 0.4) return 'Tengo sed y no sé bien dónde hay agua: busco.';
   if (n.hunger < 0.4) return 'Tengo hambre: busco qué comer.';
+  const hw = hideWhy(w, e, tick);                                        // quieto y con reparo, a un cazador le cuesta verlo (ai/senses.js)
+  if (hw) return hw === 'solo' ? `Ando ${g(fem, 'solo', 'sola')}, sin ninguno de los míos a la vista: me quedo ${g(fem, 'quieto y escondido', 'quieta y escondida')}.`
+    : `Acá me asusté hace poco: me quedo ${g(fem, 'quieto y escondido', 'quieta y escondida')}.`;
   return breedThought(w, e, tick, fem) ?? `Paseo ${g(fem, 'tranquilo', 'tranquila')} por mi zona.`;
 }
 // Lo que siente de la cría según su cuerpo y la época (systems/reproduction.js): en celo, o con pocas fuerzas para criar.

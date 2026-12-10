@@ -95,8 +95,9 @@ export function guarded(w, prey) {
 // salvó de uno o vio cómo cazaban a los suyos (le quedó miedo: ai/learning.js) anda con cuidado. Quieto donde tiene
 // reparo (bajo un árbol, entre los arbustos o en el monte; los chicos, entre el pasto alto), buena parte del rato se queda
 // agachado y callado, y a un cazador le cuesta verlo. Cuanto más miedo, más se esconde; caminando o en campo abierto se lo
-// ve igual. No sabe cuántos quedan de los suyos: sabe lo que le pasó. Por eso, cuando los cazadores abundan, los que
-// quedan son los que más saben esconderse.
+// ve igual. El que vive en grupo y anda solo, sin ninguno de los suyos a la vista, también se cuida más: en grupo vigilan
+// muchos ojos; solo, tiene que estar atento él. No sabe cuántos quedan de los suyos: sabe lo que le pasó y lo que ve. Por eso, cuando
+// los cazadores abundan, los que quedan son los que más saben esconderse.
 let G = null;
 export const senseGrid = grid => { G = grid; };
 const LOW = new Set(['mouse', 'rabbit', 'snake', 'chicken']);
@@ -104,14 +105,33 @@ export const wary = (w, o, tick) => {
   const b = w.get(o, 'Brain'), p = w.get(o, 'Position');
   return b && p ? dangerAt(b, p.x, p.y, tick) + 0.8 * wariness(b, tick) : 0;
 };
-export const hidden = (w, o, tick) => {
-  if (tick == null || !G || w.has(o, 'Livestock') || w.has(o, 'Person') || w.get(o, 'Mover')?.path?.length) return false;
-  const fear = wary(w, o, tick);
-  if (fear < 0.3) return false;
+// ¿Ve a alguno de los suyos cerca? (los de cada especie se juntan una vez cada tanto; las posiciones, las de ahora)
+let flock = { slot: -1, w: null, by: null };
+function alone(w, o, id, p, tick) {
+  const slot = Math.floor(tick / 300);
+  if (flock.slot !== slot || flock.w !== w) {
+    const by = new Map();
+    for (const e of w.query('Species', 'Position', 'Health')) { if (w.has(e, 'Livestock')) continue; const s = w.get(e, 'Species').id; let l = by.get(s); if (!l) by.set(s, l = []); l.push(e); }
+    flock = { slot, w, by };
+  }
+  const r = SPECIES[id]?.sight ?? 7;
+  for (const q of flock.by.get(id) ?? []) {
+    if (q === o || !w.has(q, 'Position')) continue;
+    const s = w.get(q, 'Position');
+    if (Math.abs(s.x - p.x) < r && Math.abs(s.y - p.y) < r) return false;
+  }
+  return true;
+}
+// Por qué está escondido ahora ('solo' o 'susto'), o null si se lo puede ver.
+export function hideWhy(w, o, tick) {
+  if (tick == null || !G || w.has(o, 'Livestock') || w.has(o, 'Person') || w.get(o, 'Mover')?.path?.length) return null;
   const id = w.get(o, 'Species').id, p = w.get(o, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y);
-  if (!coverAt(G, SPECIES[id], x, y) && !(LOW.has(id) && G.inside(x, y) && G.grass[y * G.w + x] >= 0.4)) return false;
-  return hash(o, Math.floor(tick / 300), 77) < Math.min(0.65, (fear - 0.25) * 0.7);
-};
+  if (!coverAt(G, SPECIES[id], x, y) && !(LOW.has(id) && G.inside(x, y) && G.grass[y * G.w + x] >= 0.4)) return null;   // en campo abierto no hay dónde
+  const fear = wary(w, o, tick), solo = (SPECIES[id]?.herd || id === 'mouse' || id === 'rabbit') && alone(w, o, id, p, tick), f = fear + (solo ? 0.6 : 0);   // (los que viven en grupo)
+  if (f < 0.3 || hash(o, Math.floor(tick / 300), 77) >= Math.min(0.65, (f - 0.25) * 0.7)) return null;
+  return solo && fear < 0.5 ? 'solo' : 'susto';
+}
+export const hidden = (w, o, tick) => hideWhy(w, o, tick) != null;
 // Las gallinas duermen trepadas a una rama: de noche ni el zorro ni la serpiente las alcanzan.
 const roosting = (w, o) => w.get(o, 'Brain')?.asleep && SPECIES[w.get(o, 'Species').id].roosts && !w.has(o, 'Livestock');
 // Cada cazador elige con sus gustos (los suyos, los que copió de la madre y de los de su manada): la presa que le gusta
