@@ -56,7 +56,7 @@ import { Grid } from './world/grid.js';
 import { findPath } from './ai/pathfinding.js';
 import { SPECIES } from './data/species.js';
 import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
-import { reproductionSystem, hatchSystem, FAUNA, popCap } from './systems/reproduction.js';
+import { reproductionSystem, hatchSystem } from './systems/reproduction.js';
 import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=165';
 import { needsSystem } from './systems/needs.js';
 import { agingSystem } from './systems/aging.js';
@@ -108,7 +108,6 @@ const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
 
 // Estado del juego. La simulación (world, grid, clock) no toca el canvas.
 const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1, start: 'god', fauna: 1 };
-const setFauna = () => { FAUNA.mul = (params.fauna ?? 1) * map.W * map.H / (160 * 120); };
 const clock = new GameClock();
 const renderer = new TerrainRenderer();
 const cam = new Camera();
@@ -119,7 +118,7 @@ let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null, thing = nul
 // ---- mundo ----
 function regenerate() {
   treesDrawn = -1;
-  map = generateTerrain(params); setFauna();
+  map = generateTerrain(params);
   renderer.render(map, params.sea);
   world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); initFlowers(grid); initHives(grid); initAnthills(grid); rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
@@ -152,7 +151,7 @@ function populate() {
       }
     }
   };
-  const scale = map.W * map.H / (160 * 120) * (params.fauna ?? 1);   // los topes de cría también escalan con esto
+  const scale = map.W * map.H / (160 * 120) * (params.fauna ?? 1);   // la cantidad de fauna: con cuántos empieza la isla
   // Los cazadores empiezan con 2 parejas; las presas, con varias manadas de 2 parejas cada una (tiene que haber muchas
   // más presas que cazadores para que se mantengan sin que lleguen animales de afuera). Con más fauna, más grupos.
   const g = Math.max(2, Math.round(2 * scale));
@@ -161,13 +160,18 @@ function populate() {
     ['deer', [B.forest, B.meadow]], ['goat', [B.hills, B.mountain]], ['boar', [B.forest]], ['pig', [B.meadow, B.forest]], ['mouse', [B.meadow, B.savanna, B.forest]], ['snake', [B.savanna, B.meadow, B.hills]]])
     herd(id, ['wolf', 'fox', 'bear', 'snake'].includes(id) ? 2 : id === 'mouse' ? 6 : 4, biomes, ['wolf', 'fox', 'bear', 'snake'].includes(id) ? 2 : id === 'mouse' ? g + 1 : id === 'pig' ? 1 : g);   // presas: manadas de 2 parejas (cerdos: una sola piara, son pocos)
 }
-// Al bajar la cantidad de fauna, los que sobran se van de la isla (primero los más viejos); al subirla, crían más.
-function trimFauna() {
+// La cantidad de fauna es con cuántos animales empieza la isla (no hay topes: después los frena lo que viven). Si el
+// jugador la baja en plena partida, se va de la isla la parte que sobra (primero los más viejos; siempre quedan 2
+// parejas). Si la sube, no aparece ninguno de la nada: crían solos, si encuentran comida.
+const WILD = new Set(['cow', 'sheep', 'chicken', 'rabbit', 'wolf', 'fox', 'bear', 'deer', 'goat', 'boar', 'pig', 'mouse', 'snake']);
+function trimFauna(prev) {
+  const share = 1 - (params.fauna ?? 1) / (prev || 1);
+  if (!(share > 0)) { toast('Más fauna: la próxima isla empieza con más animales; en esta crían solos si encuentran comida', 3500); return; }
   const by = {};
-  for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; if (SPECIES[id].maxPop && !world.has(e, 'Livestock')) (by[id] ??= []).push(e); }
+  for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; if (WILD.has(id) && !world.has(e, 'Livestock')) (by[id] ??= []).push(e); }
   let gone = 0;
   for (const [id, list] of Object.entries(by)) {
-    let extra = list.length - popCap(SPECIES[id]);
+    let extra = Math.floor(list.length * share);
     const left = { M: 0, F: 0 };
     for (const e of list) left[world.get(e, 'Sex').sex]++;
     list.sort((a, b) => (world.get(b, 'Age')?.ticks ?? 0) - (world.get(a, 'Age')?.ticks ?? 0));
@@ -1431,7 +1435,7 @@ function loadGame(data) {
   try {
     const s = deserialize(data, World);
     Object.assign(params, s.params); syncUI();
-    map = s.map; setFauna(); classify(map, params.sea); renderer.render(map, params.sea);
+    map = s.map; classify(map, params.sea); renderer.render(map, params.sea);
     grid = new Grid(map); s.applyGrid(grid);
     world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village; selected = null; treesDrawn = -1;
     if (village) { territorySystem(grid, village, 0, true); paintFactions(world, village); }
@@ -1478,7 +1482,7 @@ $('sea').oninput = e => { params.sea = e.target.value / 100; $('seav').textConte
 $('shape').oninput = e => { params.shape = e.target.value / 100; $('shapev').textContent = shapeName(params.shape); };
 $('shape').onchange = regenerate;
 $('size').onchange = e => { params.size = +e.target.value; regenerate(); };
-$('fauna').onchange = e => { params.fauna = +e.target.value; setFauna(); trimFauna(); };
+$('fauna').onchange = e => { const prev = params.fauna ?? 1; params.fauna = +e.target.value; trimFauna(prev); };
 $('start').onchange = e => { params.start = e.target.value; regenerate(); };
 $('go').onclick = () => { params.seed = parseInt($('seed').value, 10) || 0; regenerate(); };
 $('seed').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };

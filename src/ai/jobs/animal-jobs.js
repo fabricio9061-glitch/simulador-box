@@ -21,6 +21,7 @@ import { waterFor, RIPE, RIPE_R, rootNear, nearRange } from '../utility.js';
 import { scentTrail, nextScent, NOSE } from '../smell.js';
 import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
+import { TERRITORY, marksNear, seekZone } from '../territory.js';
 import { FARM, nibbleCrop } from '../../world/farm.js';
 import { bugToPeck } from '../../world/insects.js';
 import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNear } from '../../world/animal-life.js';
@@ -1029,6 +1030,12 @@ function wanderSpot(ctx, e, job, x, y, nd, hungry) {
     const m = bestMemory(b, 'food', x, y, 45);
     if (m && Math.hypot(m.x - x, m.y - y) > 5) { job.label = 'Va a donde recuerda que había comida'; return [m.x, m.y]; }
   }
+  // Ya grande, se va a buscar una zona propia, donde no huela marcas de rivales (zorro, lobo, oso: ai/territory.js).
+  const id = w.get(e, 'Species').id;
+  if (TERRITORY[id] && !hungry && !w.has(e, 'Livestock') && lifeStage(w, e) === 'adult') {
+    const t = seekZone(w, e, id, b, x, y, ctx.tick, rng, grid, mind.curious);
+    if (t) { job.label = 'Se va a buscar una zona propia'; return t; }
+  }
   // En celo y sin hembra a la vista: va a donde olió una hembra en celo (lo recuerda) o recorre más lejos que de costumbre
   // buscando ese olor (como los machos de verdad en su época).
   if (!hungry && !w.has(e, 'Livestock') && !w.has(e, 'Person') && w.get(e, 'Species').id !== 'human' && rutting(w, e, ctx.tick)) {
@@ -1050,6 +1057,7 @@ function wanderSpot(ctx, e, job, x, y, nd, hungry) {
     let s = rng() * 0.6 - dangerAt(b, t[0], t[1]) * fear;
     const hd = Math.hypot(t[0] - b.home[0], t[1] - b.home[1]);
     if (!hungry && !c && hd > range && !w.has(e, 'Livestock')) s -= (hd - range) * 0.06;   // la querencia (el ganado vive en el corral)
+    if (TERRITORY[id] && !hungry) s -= Math.min(4, marksNear(b, t[0], t[1], 5, ctx.tick)) * 0.25;   // ahí marcó un rival: es su zona, no se mete
     if (s > bs) { bs = s; best = t; }
   }
   return best;

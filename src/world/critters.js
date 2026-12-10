@@ -1646,33 +1646,35 @@ export function eagleHome(grid, rng, taken) {
   }
   return -1;
 }
-// Presas al alcance del águila: patos que no vuelan y animales chicos afuera, solo de las especies que abundan.
+// Presas al alcance del águila: lo que ve desde el aire (patos que no vuelan, animales chicos afuera). No sabe cuántos hay
+// de cada uno en la isla: elige entre lo que ve, según lo que le gusta y lo que le viene saliendo bien. Si una presa se le
+// escapa una y otra vez, la deja de lado y prueba con otra; lo que escasea, de por sí lo ve poco.
+const EAGLE_PREY = new Set(['mouse', 'rabbit', 'chicken', 'snake']);
 function eaglePrey(grid, env, e) {
-  const many = { duck: 0, mouse: 0, rabbit: 0, chicken: 0, snake: 0 }, out = [];
+  const out = [];
   for (const c of grid.critters) {
     if (c.gone) continue;
-    if (c.k === 'duck' && !c.flock && c.z < 0.3) { many.duck++; out.push({ c, id: 'duck', x: c.x, y: c.y }); }
-    else if (c.k === 'crab') { many.crab = (many.crab ?? 0) + 1; if (crabOut(c)) out.push({ c, id: 'crab', x: c.x, y: c.y }); }
-    else if (c.k === 'turtle' && c.young && c.s === 'run') { many.hatchling = 99; out.push({ c, id: 'hatchling', x: c.x, y: c.y }); }
-    else if (c.k === 'frog' && c.s === 'sit' && !c.young) { many.frog = (many.frog ?? 0) + 1; out.push({ c, id: 'frog', x: c.x, y: c.y }); }
-    else if (c.k === 'monkey' && !c.mom) { many.monkey = (many.monkey ?? 0) + 1; if (c.young || c.z < 0.3) out.push({ c, id: 'monkey', x: c.x, y: c.y }); }   // los chicos y los que bajaron al suelo
-    else if (c.k === 'caiman' && c.young && (c.s === 'bask' || c.s === 'climb' || c.s === 'trek' || !c.mom)) { many.caiman = (many.caiman ?? 0) + 1; out.push({ c, id: 'caiman', x: c.x, y: c.y }); }   // los yacarecitos: casi todos se los comen
-    else if (c.k === 'owl' && !c.young && c.s === 'roost') { many.owl = (many.owl ?? 0) + 1; out.push({ c, id: 'owl', x: c.x, y: c.y }); }   // de día, el búho duerme en su árbol: el águila lo sorprende
+    if (c.k === 'duck' && !c.flock && c.z < 0.3) out.push({ c, id: 'duck', x: c.x, y: c.y });
+    else if (c.k === 'crab') { if (crabOut(c)) out.push({ c, id: 'crab', x: c.x, y: c.y }); }
+    else if (c.k === 'turtle' && c.young && c.s === 'run') out.push({ c, id: 'hatchling', x: c.x, y: c.y });
+    else if (c.k === 'frog' && c.s === 'sit' && !c.young) out.push({ c, id: 'frog', x: c.x, y: c.y });
+    else if (c.k === 'monkey' && !c.mom) { if (c.young || c.z < 0.3) out.push({ c, id: 'monkey', x: c.x, y: c.y }); }   // los chicos y los que bajaron al suelo
+    else if (c.k === 'caiman' && c.young && (c.s === 'bask' || c.s === 'climb' || c.s === 'trek' || !c.mom)) out.push({ c, id: 'caiman', x: c.x, y: c.y });   // los yacarecitos: casi todos se los comen
+    else if (c.k === 'owl' && !c.young && c.s === 'roost') out.push({ c, id: 'owl', x: c.x, y: c.y });   // de día, el búho duerme en su árbol: el águila lo sorprende
   }
   const w = env.w;
   if (w) for (const q of w.query('Species', 'Position', 'Health')) {
     const id = w.get(q, 'Species').id;
-    if (many[id] == null || id === 'duck' || w.has(q, 'Livestock') || w.get(q, 'Brain')?.inDen) continue;
-    many[id]++;
-    if (hidden(w, q, env.tick)) continue;                                // pocos y ariscos: hoy no se deja ver
+    if (!EAGLE_PREY.has(id) || w.has(q, 'Livestock') || w.get(q, 'Brain')?.inDen) continue;
+    if (hidden(w, q, env.tick)) continue;                                // arisco y quieto bajo un arbusto: no lo ve
     const p = w.get(q, 'Position'); out.push({ q, id, x: p.x, y: p.y });
   }
-  const MIN = { caiman: 0, owl: 6, duck: 6, mouse: 0, rabbit: 0, chicken: 0, snake: 0, crab: 8, hatchling: 0, monkey: 8, frog: 6 };     // a los patos los ve desde lejos; los de tierra se esconden solos (hidden)
   const hungry = (e.vf ?? 1) < 0.5;
   let best = null, bd = hungry ? 32 : 22;
   for (const p of out) {
-    if (many[p.id] < (hungry ? Math.ceil(MIN[p.id] / 2) : MIN[p.id])) continue;   // con hambre no es tan exigente
     const tid = p.id === 'hatchling' ? 'turtle' : p.id, like = taste(e, tid); if (like <= 0) continue;
+    const r = e.learn?.hunt?.[p.id];
+    if (r && r[0] >= 4 && r[1] === 0 && !hungry) continue;              // se le escapó cada vez: lleno, ni lo intenta
     const d = Math.hypot(p.x - e.x, p.y - e.y) * (1.3 - huntSkill(e, p.id)) / like;   // lo que mejor le sale cazar y lo que más le gusta
     if (d < bd) { bd = d; best = p; }
   }

@@ -6,13 +6,13 @@ import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents } from '../world/warren.js';
 import { seasonIndex } from '../world/seasons.js';
+import { TERRITORY, zoneTaken } from '../ai/territory.js';
 
-// Cantidad de fauna: los topes de cada especie están pensados para el mapa mediano; se multiplican por el tamaño
-// del mapa y por lo que elija el jugador (poca, normal, mucha).
-export const FAUNA = { mul: 1 };
-export const popCap = sp => sp.maxPop ? Math.max(sp.apex ? 4 : 6, Math.round(sp.maxPop * (sp.apex ? 0.6 : 1) * FAUNA.mul)) : Infinity;   // superpredadores: menos (pirámide trófica), pero siempre 2 parejas   // siempre lugar para 2 parejas y crías
+// No hay topes por especie ni cuentas de la isla: ningún animal sabe cuántos hay. Los frena lo que viven ellos: la
+// comida que encuentran (con hambre no entran en celo), el lugar en su madriguera, las marcas de otros en su zona y los
+// cazadores.
 
-// ¿Puede este animal aparearse ahora? Adulto, sano, comido, sin embarazo ni descanso, y sin sobrepoblación.
+// ¿Puede este animal aparearse ahora? Adulto, sano, comido, sin embarazo ni descanso, y con lugar para criar.
 export function canBreed(w, e, tick) {
   if (!w.has(e, 'Health') || w.has(e, 'Pregnancy') || lifeStage(w, e) !== 'adult') return false;
   const h = w.get(e, 'Health'), n = w.get(e, 'Needs');
@@ -20,7 +20,6 @@ export function canBreed(w, e, tick) {
   if ((w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
   if (SPECIES[w.get(e, 'Species').id].mateSeasons && !SPECIES[w.get(e, 'Species').id].mateSeasons.includes(seasonIndex(tick))) return false;   // los que tienen su época de celo
   if (crowded(w, e, tick)) return false;
-  if (!w.has(e, 'Livestock') && wildCount(w, w.get(e, 'Species').id, tick) >= popCap(sp0(w, e))) return false;   // el ganado del corral no cuenta para el tope salvaje   // tope de la isla
   if (w.has(e, 'Person') && !roomForBaby(w, e, tick)) return false;      // aldeanos: sin casa ni cama libre, no hay bebé
   const sp = SPECIES[w.get(e, 'Species').id];
   return !sp.condNeeded || wellFed(n, sp);                             // los cazadores crían si vienen comiendo bien (si escasea la presa, no)
@@ -41,29 +40,7 @@ export function roomForBaby(w, e, tick) {
   return (bedCache.free[home.village ?? 0] ?? 0) > 0;
 }
 
-const sp0 = (w, e) => SPECIES[w.get(e, 'Species').id];
-// Cuántos vivos hay de cada especie (se cuenta una vez por tick).
-let popCache = { tick: -1, w: null, n: {} };
-let wildCache = { tick: -1, w: null, n: {} };
-export function wildCount(w, id, tick) {
-  if (wildCache.tick !== tick || wildCache.w !== w) {
-    const n = {};
-    for (const e of w.query('Species', 'Health')) if (!w.has(e, 'Livestock')) { const s = w.get(e, 'Species').id; n[s] = (n[s] ?? 0) + 1; }
-    wildCache = { tick, w, n };
-  }
-  return wildCache.n[id] ?? 0;
-}
-export function population(w, id, tick) {
-  if (popCache.tick !== tick || popCache.w !== w) {
-    const n = {};
-    for (const e of w.query('Species', 'Health')) { const s = w.get(e, 'Species').id; n[s] = (n[s] ?? 0) + 1; }
-    popCache = { tick, w, n };
-  }
-  return popCache.n[id] ?? 0;
-}
 
-
-// Capacidad de carga: demasiados de la misma especie cerca = no se reproducen.
 // ¿Viene comiendo bien estos días? (su cuerpo lo sabe: no cuenta presas, siente si está fuerte para criar)
 export const wellFed = (n, sp) => (n?.cond ?? n?.hunger ?? 1) >= (sp?.condNeeded ?? 0);
 // En celo: hembra adulta, sana, comida y descansada, en su época (lo que dice su olor; ai/smell.js).
@@ -80,16 +57,15 @@ export function rutting(w, e, tick) {
   if (h.hp < h.max * 0.7 || n.hunger < (sp.breedFed ?? 0.6) || n.energy < 0.3 || (w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
   return (!sp.mateSeasons || sp.mateSeasons.includes(seasonIndex(tick))) && (!sp.condNeeded || wellFed(n, sp));
 }
+// ¿Le falta lugar para criar? Lo sabe por lo que vive, no por una cuenta:
+// · conejos y ratones: si en su madriguera no hay lugar para la cría (vive ahí: lo ve). Si no da abasto, primero cava otra.
+// · los que marcan su zona (zorro, lobo, oso): si en su zona huele muchas marcas ajenas y viene comiendo poco, no cría.
+// · los demás (y los aldeanos, que necesitan una cama): los frena la comida que encuentran.
 export function crowded(w, e, tick = 0) {
-  const id = w.get(e, 'Species').id, sp = SPECIES[id], p = w.get(e, 'Position');
-  const home = WARREN[id] ? w.get(e, 'Brain')?.warren : null;             // conejos y ratones: lo que cuenta es si en su madriguera hay lugar para la cría
-  if (home != null) return residents(w, home, tick).home.length > WARREN[id].crowd + 1;   // (si no da abasto, primero se cava otra)
-  let n = 0;
-  for (const o of w.query('Species', 'Health')) {
-    if (w.get(o, 'Species').id !== id) continue;
-    const q = w.get(o, 'Position');
-    if (Math.abs(q.x - p.x) < sp.crowdRadius && Math.abs(q.y - p.y) < sp.crowdRadius && ++n >= sp.crowdCap) return true;
-  }
+  const id = w.get(e, 'Species').id, b = w.get(e, 'Brain');
+  const home = WARREN[id] ? b?.warren : null;
+  if (home != null) return residents(w, home, tick).home.length > WARREN[id].crowd + 1;
+  if (TERRITORY[id] && b && !w.has(e, 'Livestock')) return zoneTaken(b, id, tick) && (w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1) < 0.8;
   return false;
 }
 
@@ -116,13 +92,10 @@ export function layEgg(w, mom, tick, fertile, genes = null, father = null, k = 0
 export function hatchSystem(ctx, stats) {
   const { w, rng, tick } = ctx;
   if (tick % 20) return;
-  const born = {};
   for (const egg of [...w.query('Egg')]) {
     const g = w.get(egg, 'Egg');
     if (!g.fertile) { if (tick - g.laidAt > 4 * TICKS_PER_DAY) w.destroy(egg); continue; }     // se echa a perder
     if (tick < g.hatchAt) continue;
-    if (!g.penned && wildCount(w, g.species, tick) + (born[g.species] ?? 0) >= popCap(SPECIES[g.species])) { w.destroy(egg); continue; }   // isla llena: no nace
-    born[g.species] = (born[g.species] ?? 0) + 1;
     const p = w.get(egg, 'Position');
     const chick = spawnAnimal(w, rng, g.species, Math.floor(p.x), Math.floor(p.y), { ageFrac: 0, genes: g.genes, mother: w.has(g.mother, 'Health') ? g.mother : null });
     if (w.has(g.mother, 'Brain')) teachYoung(w.get(g.mother, 'Brain'), w.get(chick, 'Brain'), tick);
@@ -136,7 +109,7 @@ export function hatchSystem(ctx, stats) {
 
 // Partos: al cumplirse la gestación nacen las crías junto a la madre, con genes de ambos padres.
 export function reproductionSystem(ctx, stats) {
-  const { w, rng, grid, tick } = ctx, bornNow = {};
+  const { w, rng, grid, tick } = ctx;
   for (const mom of [...w.query('Pregnancy')]) {
     const preg = w.get(mom, 'Pregnancy');
     if (!w.has(mom, 'Health')) { w.remove(mom, 'Pregnancy'); continue; }        // murió preñada
@@ -144,8 +117,6 @@ export function reproductionSystem(ctx, stats) {
     const id = w.get(mom, 'Species').id, sp = SPECIES[id], p = w.get(mom, 'Position');
     let n = sp.litter[0] + Math.floor(rng() * (sp.litter[1] - sp.litter[0] + 1));
     if (rng() < sp.twinChance) n++;
-    if (!w.has(mom, 'Livestock') && sp.maxPop) n = Math.min(n, Math.max(0, popCap(sp) - wildCount(w, id, tick) - (bornNow[id] ?? 0)));   // sin pasarse del tope
-    bornNow[id] = (bornNow[id] ?? 0) + n;
     if (sp.eggs) {                                                           // las aves ponen huevos fecundados en un nido
       for (let i = 0; i < n; i++) layEgg(w, mom, tick, true, inherit(w.get(mom, 'Genes'), preg.father, sp, rng), preg.fatherId, i);
       w.remove(mom, 'Pregnancy'); rest(w, mom, tick, sp.gestationDays * sp.restAfterBirth);

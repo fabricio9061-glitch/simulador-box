@@ -2,12 +2,12 @@
 // Con lanza (de madera endurecida al fuego o con punta de piedra) se animan con ciervos, jabalíes, cabras, ovejas,
 // cerdos y vacas salvajes; sin lanza, solo conejos y gallinas. Acechan despacio y en silencio, la presa puede darse
 // cuenta y escapar, a veces erran, un jabalí herido puede embestir. Con la presa muerta la carnean ahí mismo, traen
-// la carne y el cuero al almacén y lo que queda es carroña (o lo vuelve a buscar otro). Nunca dejan una especie sin
-// parejas: no cazan crías, preñadas ni madres con cría, y si quedan pocos de una especie no la tocan.
+// la carne y el cuero al almacén y lo que queda es carroña (o lo vuelve a buscar otro). Cuidan la caza con lo que ven:
+// no cazan crías, preñadas ni madres con cría, y de una especie de la que vieron pocos estos días no cazan.
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
-import { popCap } from '../systems/reproduction.js';
 import { countOf } from '../entities/inventory.js';
+import { TICKS_PER_DAY } from '../core/time.js';
 
 export const GAME = new Set(['rabbit', 'chicken', 'sheep', 'cow', 'deer', 'boar', 'goat', 'pig']);
 export const SMALL_GAME = new Set(['rabbit', 'chicken']);           // se cazan sin lanza (a pedradas o con lazo)
@@ -20,14 +20,23 @@ export const meatUnits = (w, c, sp) => Math.max(1, Math.round(sp.meat * (w.get(c
 export const hasSpear = (w, e) => (w.get(e, 'Spear')?.uses ?? 0) > 0;
 export const huntingNow = (w, o) => w.has(o, 'Person') && w.get(o, 'Brain')?.job?.type === 'HuntGame' && w.get(o, 'Brain').job.phase !== 'home';
 
-// Censo de lo cazable (se calcula una vez cada tanto): adultos salvajes por especie y sexo, y las madres con crías.
+// Lo que la aldea sabe de la caza: los animales que alguno de sus aldeanos vio estos días (se anota en el animal cuándo
+// lo vieron por última vez). Con eso cuentan adultos por especie y sexo, y las madres con crías. De lo que nadie vio, no
+// saben nada.
+const SEEN = 2 * TICKS_PER_DAY;
+export const knownGame = (w, c, tick) => tick - (w.get(c, 'Brain')?.seenBy ?? -1e9) < SEEN;
 let census = { tick: -1, w: null };
 function censusOf(w, tick) {
   if (census.w === w && tick - census.tick < 150) return census;
+  const eyes = [], R = SPECIES.human?.sight ?? 8;
+  for (const p of w.query('Person', 'Position', 'Health')) if (!w.get(p, 'Brain')?.inside) eyes.push(w.get(p, 'Position'));
   const adults = {}, total = {}, mothers = new Set();
   for (const c of w.query('Species', 'Health')) {
     const id = w.get(c, 'Species').id;
     if (!GAME.has(id) || w.has(c, 'Livestock')) continue;
+    const b = w.get(c, 'Brain'), q = w.get(c, 'Position');
+    if (b && q && !b.inDen && eyes.some(p => Math.abs(p.x - q.x) < R && Math.abs(p.y - q.y) < R && Math.hypot(p.x - q.x, p.y - q.y) < R)) b.seenBy = tick;
+    if (!knownGame(w, c, tick)) continue;
     total[id] = (total[id] ?? 0) + 1;
     if (lifeStage(w, c) === 'young') { const m = w.get(c, 'Family')?.mother; if (m != null) mothers.add(m); continue; }
     const s = w.get(c, 'Sex')?.sex ?? 'F';
@@ -36,12 +45,11 @@ function censusOf(w, tick) {
   census = { tick, w, adults, total, mothers };
   return census;
 }
-// ¿Se puede cazar esta especie sin ponerla en peligro? Que queden al menos 2 machos y 2 hembras adultos después,
-// y que haya bastantes (si la especie está escasa, se la deja crecer).
+// ¿Se puede cazar esta especie sin ponerla en peligro? Que de los que vieron queden al menos 2 machos y 2 hembras adultos
+// después, y que hayan visto bastantes (de lo que ven poco, no cazan: lo dejan crecer).
 function sustainable(cs, id, sex) {
   const a = cs.adults[id] ?? { M: 0, F: 0 }, n = cs.total[id] ?? 0;
-  const low = Math.max(6, Math.round(popCap(SPECIES[id]) * 0.4));
-  if (n < low) return false;
+  if (n < 6) return false;
   return sex === 'M' ? a.M > 2 && a.F >= 2 : a.F > 3 && a.M >= 2;   // las hembras se cuidan más (de ellas salen las crías)
 }
 // Presa individual que le conviene: cerca, que valga la pena y que se pueda cazar con lo que tiene.
@@ -50,7 +58,7 @@ export function pickPrey(w, tick, from, center, armed, taken, maxDist = 42) {
   let best = null, bs = -Infinity;
   for (const c of w.query('Species', 'Health', 'Position')) {
     const id = w.get(c, 'Species').id;
-    if (!GAME.has(id) || w.has(c, 'Livestock') || taken.has(c)) continue;
+    if (!GAME.has(id) || w.has(c, 'Livestock') || taken.has(c) || !knownGame(w, c, tick)) continue;   // salen a buscar lo que vieron
     if (!armed && !SMALL_GAME.has(id)) continue;
     if (lifeStage(w, c) === 'young' || w.has(c, 'Pregnancy') || cs.mothers.has(c)) continue;   // crías, preñadas y madres con cría, no
     const b = w.get(c, 'Brain'); if (b?.inDen || b?.inside) continue;
