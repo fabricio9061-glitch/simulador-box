@@ -8,7 +8,7 @@ import { findPath } from '../pathfinding.js';
 import { armedOf, strikeBack } from '../../world/armed.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
-import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear } from '../senses.js';
+import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary } from '../senses.js';
 import { canBreed, conceive, rest, rutting } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B } from '../../world/biomes.js';
@@ -26,7 +26,7 @@ import { fightBack, carcassRival } from '../fight.js';
 import { learnFear, learnHunt, learnHurt } from '../learning.js';
 import { FARM, nibbleCrop } from '../../world/farm.js';
 import { bugToPeck } from '../../world/insects.js';
-import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNear } from '../../world/animal-life.js';
+import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNear, shelterAt } from '../../world/animal-life.js';
 import { fleeLabel, survivedE, huntedWellE, alarmClass } from '../inner.js';
 import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
 
@@ -406,14 +406,21 @@ export const JOBS = {
       const b = w.get(e, 'Brain'), hu = w.has(e, 'Livestock') ? 1 : (w.get(e, 'Needs')?.hunger ?? 1);
       const reach = hu < 0.35 ? 20 : hu < 0.55 ? 14 : 9;
       const fear = (1.3 - mindOf(w, e).bold) * (hu < 0.35 ? 0.5 : 1);  // el miedoso evita más los lugares donde se asustó
+      // El ratón y el conejo de verdad comen cerca de las matas, y más cuanto más peligro sienten (vieron u oyeron un ave
+      // estos días, olieron un cazador, se asustaron por acá): si baja un búho, se meten entre las ramas.
+      const sid = w.get(e, 'Species').id, small = (sid === 'mouse' || sid === 'rabbit') && !w.has(e, 'Livestock');
+      const risk = small ? Math.min(1, wary(w, e, ctx.tick) + (alarmFresh(b, ctx.tick, 600) ? 0.4 : 0)) : 0;
+      const cover = (tx, ty) => (small ? shelterAt(grid, tx, ty) * (0.08 + 0.3 * risk) : 0);
       let br = 0;
-      if (grid.grass[here] > 0.3 && dangerAt(b, x, y) * fear < 0.4) best = [x, y];
+      if (grid.grass[here] > 0.3 && dangerAt(b, x, y) * fear < 0.4 && !(risk > 0.3 && shelterAt(grid, x, y) < 0.5)) best = [x, y];
       else for (let k = 0; k < (reach > 9 ? 80 : 50); k++) {
         const r = 1 + rng() * reach, a = rng() * 6.283, tx = Math.round(x + Math.cos(a) * r), ty = Math.round(y + Math.sin(a) * r);
         if (!grid.passable(tx, ty)) continue;
-        const s = grid.grass[ty * grid.w + tx] - r * 0.27 / reach - dangerAt(b, tx, ty) * 0.25 * fear;
+        const s = grid.grass[ty * grid.w + tx] - r * 0.27 / reach - dangerAt(b, tx, ty) * 0.25 * fear + cover(tx, ty);
         if (s > bs) { bs = s; best = [tx, ty]; br = r; }
       }
+      job.cover = !!best && risk > 0.3 && shelterAt(grid, best[0], best[1]) >= 0.5;
+      if (job.cover) job.label = sid === 'mouse' ? 'Come semillas entre las matas, atento' : 'Come pasto pegado a las matas, atento';
       if (br > 10) job.label = sp.seeds ? 'Con hambre: busca semillas más lejos que de costumbre' : 'Con hambre: busca pasto más lejos que de costumbre';
       job.far = false;
       if (!best) {                                                      // nada cerca: al pastizal que recuerda

@@ -123,6 +123,22 @@ export function nearestGroup(w, e) {
 }
 
 // ¿Hay algo que lo cubra en esta casilla? Copa de un árbol encima, una mata, o el bosque (según la especie).
+// El reparo de un lugar para un animal chico: bajo una mata o un árbol (1), al lado de una, a un salto (0,6), o entre el
+// pasto alto (0,5). El ratón de campo de verdad come cerca de las matas, y más cuanto más peligro siente: ahí, entre las
+// ramas, a un búho o a un águila les cuesta agarrarlo.
+export function shelterAt(grid, x, y) {
+  if (!grid.inside(x, y)) return 0;
+  const i = y * grid.w + x;
+  if (grid.bush[i] || grid.tree[i]) return 1;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    if (!grid.inside(x + dx, y + dy)) continue;
+    const j = (y + dy) * grid.w + x + dx;
+    if (grid.bush[j] || grid.tree[j]) return 0.6;
+  }
+  return (grid.grass[i] ?? 0) >= 0.7 ? 0.5 : 0;
+}
+// Cuánto le cuesta a un ave de presa agarrar algo en ese lugar (las ramas la frenan; el pasto alto, un poco).
+export const brushMul = (grid, x, y) => { const s = shelterAt(grid, Math.floor(x), Math.floor(y)); return s >= 1 ? 0.45 : s >= 0.6 ? 0.8 : s >= 0.5 ? 0.85 : 1; };
 export function coverAt(grid, sp, x, y) {
   if (!grid.inside(x, y)) return false;
   const i = y * grid.w + x, up = y > 0 ? i - grid.w : i;

@@ -27,6 +27,7 @@ import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, fee
 import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js';
 import { heronStep, heronDay, initHerons, releaseHeron, HERON_DOING } from './herons.js';
 import { hidden } from '../ai/senses.js';
+import { brushMul } from './animal-life.js';
 import { crabStep, turtleStep, shoreDay, shoreTick, initShore, shoreReact, shoreInfo, crabOut, newCrab, newTurtle, beachOf } from './shore-life.js';
 import { jaguarStep, jaguarDay, initJaguars, jaguarInfo, newJaguar } from './jaguars.js';
 import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from './caimans.js';
@@ -934,7 +935,8 @@ function owlStep(grid, rng, o, tick, env) {
         // Lo vio venir: si llegó a meterse en una cueva, el búho no tiene qué agarrar; si se quedó duro, el búho (que caza
         // de oído) lo pierde casi siempre; si corre por el campo, algo le cuesta más.
         // Desde el aire, recorriendo el campo, le sale menos que desde una rama (las lechuzas de verdad: 21% contra 29%).
-        const odds = b?.inDen ? 0 : ((id === 'mouse' ? 0.5 : young ? 0.4 : 0.22) + (b?.asleep ? 0.2 : 0)) * (still ? 0.35 : seen ? 0.75 : 1) * (o.wing ? 0.73 : 1);
+        // Entre las ramas de una mata le cuesta más: las garras se le traban (las lechuzas de verdad evitan cazar en lo tupido).
+        const qp = w.get(E, 'Position'), odds = b?.inDen ? 0 : ((id === 'mouse' ? 0.5 : young ? 0.4 : 0.22) + (b?.asleep ? 0.2 : 0)) * (still ? 0.35 : seen ? 0.75 : 1) * (o.wing ? 0.73 : 1) * brushMul(grid, qp.x, qp.y);
         if (rng() < odds) { const h = w.get(E, 'Health'); h.hp = 0; h.cause = 'búho'; o.meal = E; o.fed = (o.fed ?? 0) + 1; o.caught = (o.caught ?? 0) + 1; o.ground = [Math.round(o.x), Math.round(o.y)]; farCatch(grid, o); const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) fed(kid, 0.75); else fed(o, 0.5); o.s = 'eat'; o.t = 50 + Math.floor(rng() * 40); o.ate = id; learnHunt(o, id, true); }
         else { o.s = 'eat'; o.t = 8; learnHunt(o, id, false); if (b && !b.inDen) { remember(b, 'danger', Math.floor(o.x), Math.floor(o.y), tick, 0.8, 'owl'); sensedRaptor(w, E, o.x, o.y, tick, 'owl', 'loom', 0); } }   // se salvó: no se olvida (y sale disparado)
       } else if (o.prey ? !o.prey.gone && (o.prey.k === 'bat' ? rng() < 0.45 : o.prey.k === 'frog' ? o.prey.s === 'sit' && rng() < (waterBeside(grid, o.prey.x, o.prey.y) ? 0.3 : 0.55) : true) : false) { die(o.prey, 'búho'); o.ate = o.prey.k; learnHunt(o, o.prey.k, true); const bug = o.prey?.k === 'cricket' || o.prey?.k === 'hopper'; o.fed = (o.fed ?? 0) + (bug ? 0.3 : 1); o.caught = (o.caught ?? 0) + (bug ? 0.1 : 0.5); { const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) fed(kid, bug ? 0.22 : 0.45); else fed(o, bug ? 0.15 : 0.3); } o.s = 'eat'; o.t = 30 + Math.floor(rng() * 40); }
@@ -1854,7 +1856,8 @@ function eagleStep(grid, rng, o, tick, env) {
       const vic = p?.id === 'carrion' || p?.id === 'fish' ? null : p?.c ?? p?.q;
       const fb = vic != null ? fightBack(w, rng, tick, o, vic, { surprise: true }) : null;   // el búho clava las garras, la víbora pica, la tropa de monos la corre
       if (o.gone) return;                                                // murió peleando
-      const odds = fb?.quit ? 0 : (fb ? 0.7 : 1) * (p?.id === 'carrion' ? 1 : p?.id === 'duck' ? 0.4 : p?.id === 'mouse' ? 0.5 : p?.id === 'fish' ? 0.45 : p?.id === 'monkey' ? 0.2 : p?.id === 'frog' ? 0.3 : p?.id === 'hatchling' ? 0.7 : 0.35);   // los monos se avisan y escapan
+      const brush = p?.q != null && p.id !== 'carrion' && w?.has(p.q, 'Position') ? brushMul(grid, w.get(p.q, 'Position').x, w.get(p.q, 'Position').y) : 1;   // bajo una mata, las ramas la frenan
+      const odds = fb?.quit ? 0 : (fb ? 0.7 : 1) * brush * (p?.id === 'carrion' ? 1 : p?.id === 'duck' ? 0.4 : p?.id === 'mouse' ? 0.5 : p?.id === 'fish' ? 0.45 : p?.id === 'monkey' ? 0.2 : p?.id === 'frog' ? 0.3 : p?.id === 'hatchling' ? 0.7 : 0.35);   // los monos se avisan y escapan
       if (p && rng() < odds) {
         const tid = p.id === 'fish' ? (p.c ? idOf(p.c) : 'mojarra') : p.id === 'hatchling' ? 'turtle' : p.id === 'carrion' ? null : p.id;
         const mf = tid ? Math.max(0.15, mealFrac('eagle', tid, p.id === 'hatchling' ? 0.01 : p.c?.sz ?? 1)) : 0.6;   // un ratón no la llena como un conejo

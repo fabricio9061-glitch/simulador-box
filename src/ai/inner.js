@@ -351,7 +351,8 @@ export function thoughtE(w, e, tick) {
   if (al && cur === 'Alert') return `Oí una alarma${al.by ? ` de ${aName(al.by)}` : ''}. Miro bien antes de seguir.`;
   switch (cur) {
     case 'Drink': return b.water?.mem ? 'Tengo sed: voy a la aguada que conozco.' : 'Tengo sed: voy a la orilla más cercana.';
-    case 'Graze': { const m = bestMemory(b, 'food', w.get(e, 'Position').x, w.get(e, 'Position').y, 40, tick); return n.hunger < 0.5 ? `Tengo mucha hambre: como${m?.k === 'pasto' ? ' donde recuerdo buen pasto' : ''}.` : 'Como pasto tranquilo.'; }
+    case 'Graze': { if (b.job?.cover) { const k = b.alarm && tick - b.alarm.at < 600 ? b.alarm.k : null; return `${k ? `Anda ${aName(k)} por acá` : 'Siento peligro cerca'}: como pegado a las matas, para meterme entre las ramas si viene.`; }
+      const m = bestMemory(b, 'food', w.get(e, 'Position').x, w.get(e, 'Position').y, 40, tick); return n.hunger < 0.5 ? `Tengo mucha hambre: como${m?.k === 'pasto' ? ' donde recuerdo buen pasto' : ''}.` : 'Como pasto tranquilo.'; }
     case 'EatBerries': return '¡Bayas maduras! Me las como.';
     case 'Root': return 'Huelo algo rico: hozo a ver qué hay.';
     case 'Hunt': return n.hunger < 0.4 ? 'Tengo mucha hambre: acecho a mi presa.' : 'Vi una presa: la acecho despacio.';

@@ -246,7 +246,7 @@ export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
     if (own && hideable(own) && n.hunger > 0.5 && (n.thirst ?? 1) > 0.4) {
       const m = mindOf(w, e), cold = s === 3, wet = grid.weather === 'rain' || grid.weather === 'snow';
       const sky = skyFear(b, own.x, own.y, tick, !!ctx.clock?.isNight), full = n.hunger > 0.7;
-      const day = restTime && n.energy < 0.95 ? 0.32 + 0.2 * f : 0;
+      const day = !restTime ? 0 : sp.nocturnal ? 0.62 + 0.2 * f : n.energy < 0.95 ? 0.32 + 0.2 * f : 0;   // el ratón de campo es de noche: de día se queda en el nido aunque no tenga sueño (si tiene hambre, come de su despensa)
       const fear = sky > 0.25 && full ? Math.min(0.55, 0.15 + 0.3 * m.nervous + 0.25 * Math.min(1, sky)) : 0;
       const why = cold ? 0.3 + 0.35 * f : wet ? 0.28 : fright ? 0.2 + 0.4 * m.nervous : 0;
       const best = Math.max(why, day, fear);
