@@ -22,6 +22,7 @@ import { remember } from '../ai/mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { parSnap } from './pond-life.js';
 import { learnHunt, huntSkill } from '../ai/learning.js';
+import { fightBack, shunned, fearCost, passedBy } from '../ai/fight.js';
 import { contest, rivalOf, bond, defend } from '../ai/relations.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
@@ -84,7 +85,8 @@ function findPrey(w, grid, o, L, env, tick) {
     else if (c.k === 'caiman' && c.young && c.L === L.id && (o.vf ?? 1) < 0.35 && !o.young && c.mom !== o.mate && c.mom !== o) id = 'caiman';   // con hambre, a las crías ajenas (no a las de su pareja)
     if (!id) continue;
     const tid = id === 'pfish' ? FISH_ID[c.sp ?? 0] : id, like = taste(o, tid); if (like <= 0) continue;
-    const d = Math.hypot(c.x - o.x, c.y - o.y) * (id === 'pfish' ? 1.6 : 1) * (1.3 - huntSkill(o, id, ODDS[id])) / like;   // lo que mejor le sale y lo que más le gusta (cada uno el suyo)
+    if (shunned(o, id, tick, (o.vf ?? 1) < 0.15)) { passedBy(o, id, tick); continue; }   // ya lo lastimó uno de esos
+    const d = fearCost(o, id, tick) * Math.hypot(c.x - o.x, c.y - o.y) * (id === 'pfish' ? 1.6 : 1) * (1.3 - huntSkill(o, id, ODDS[id])) / like;   // lo que mejor le sale y lo que más le gusta (cada uno el suyo)
     if (d < bd) { bd = d; best = { c, id }; }
   }
   if (w) for (const e of w.query('Species', 'Position', 'Health')) {   // los que se agachan a tomar agua en su orilla
@@ -96,7 +98,8 @@ function findPrey(w, grid, o, L, env, tick) {
     const drinking = b?.job?.type === 'Drink';
     if (!drinking && d > 2.5) continue;                                  // los que pasan por la orilla, solo si están muy cerca
     if (hidden(w, e, tick) && !drinking) continue;
-    const dd = d * (drinking ? 0.6 : 1.2) * (1.3 - huntSkill(o, id, ODDS[id])) / Math.max(0.05, taste(o, id));   // el que toma agua está distraído: es el mejor blanco
+    if (shunned(o, id, tick, (o.vf ?? 1) < 0.15)) { passedBy(o, id, tick); continue; }
+    const dd = d * fearCost(o, id, tick) * (drinking ? 0.6 : 1.2) * (1.3 - huntSkill(o, id, ODDS[id])) / Math.max(0.05, taste(o, id));   // el que toma agua está distraído: es el mejor blanco
     if (dd < bd) { bd = dd; best = { e, id }; }
   }
   // Una persona en la orilla: si la ve durmiendo, tomando agua o pescando, y es grande y se anima (con hambre, o valiente
@@ -187,7 +190,9 @@ export function caimanStep(w, grid, rng, o, tick, env) {
         return;
       }
       const arm = p.id === 'human' ? armedOf(w, p.e) : 0, asleep = p.id === 'human' && w.get(p.e, 'Brain')?.asleep;
-      if (rng() < (ODDS[p.id] ?? 0.3) * ((o.vf ?? 1) < 0.25 ? 1.2 : 1) * (asleep ? 1.6 : 1) / (1 + arm * 2)) {
+      const fb = p.id !== 'human' ? fightBack(w, rng, tick, o, p.c ?? p.e, { surprise: true }) : null;   // la presa pelea (un jabalí, un ciervo, otro yacaré)
+      if (o.gone) return;                                                // murió peleando
+      if (!fb?.quit && rng() < (fb ? 0.7 : 1) * (ODDS[p.id] ?? 0.3) * ((o.vf ?? 1) < 0.25 ? 1.2 : 1) * (asleep ? 1.6 : 1) / (1 + arm * 2)) {
         (grid.caimanKills ??= {})[p.id] = (grid.caimanKills[p.id] ?? 0) + 1;
         o.ate = p.id; o.fedAt = tick; learnHunt(o, p.id, true); remember(o, 'food', o.x, o.y, tick, p.c ? 0.4 : 0.8);   // acá se come bien: vuelve a esperar
         const tid = p.id === 'pfish' ? FISH_ID[p.c?.sp ?? 0] : p.id, mf = mealFrac('caiman', tid, p.c?.sz ?? 1);   // un pato no lo llena como un ciervo

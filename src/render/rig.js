@@ -63,6 +63,7 @@ export function activity(species, brain, mover) {
   if (ty === 'Graze') return species === 'chicken' ? 'peck' : species === 'boar' || species === 'pig' ? 'root' : 'graze';
   if (ty === 'Drink') return 'drink';
   if (ty === 'EatBerries' || ty === 'RaidHive' || ty === 'Root') return 'eat';
+  if (ty === 'RaidBurrow') return species === 'boar' || species === 'pig' ? 'root' : 'sniff';   // hoza o escarba la madriguera con la nariz en el suelo
   if (ty === 'Rut') return 'butt';
   if (ty === 'Hold' || ty === 'Protect') return 'alert';
   if (ty === 'Alert') return 'stare';

@@ -16,6 +16,7 @@ import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { B } from './biomes.js';
 import { clamp, coastOf, waterNear, hunterName } from './critters.js';
+import { fightBack } from '../ai/fight.js';
 import { scared, die } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { algaeOf, eatAlgae } from './algae.js';
@@ -156,12 +157,12 @@ export function crabStep(w, grid, rng, o, tick, env) {
 // Qué hace ahora, con el mismo cerebro que todos (ai/critter-brain.js): una tortuguita que corre al mar, un pescado
 // muerto, escarbar la arena mojada, ir a ver otra parte de la playa o volver a la cueva. opp: solo si aparece algo mejor.
 function crabThink(grid, rng, o, tick, env, opp = false) {
-  let hatch = null, hd = 3.5, meal = null, md = 6, mx = 0, my = 0;
+  let hatch = null, hd = 3.5, meal = null, md = 99, mx = 0, my = 0;
   for (const c of grid.critters) if (c.k === 'turtle' && c.s === 'run' && !c.gone) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < hd) { hd = d; hatch = c; } }
   const w2 = env.w;
   if (w2) for (const e of w2.query('Carcass', 'Position')) {
     const p = w2.get(e, 'Position'), car = w2.get(e, 'Carcass'), d = Math.hypot(p.x - o.x, p.y - o.y);
-    if (car.meat > 0.5 && d < md) { md = d; meal = e; mx = p.x; my = p.y; }
+    if (car.meat > 0.5 && d < md && d < 6 + Math.min(20, Math.sqrt(car.meat))) { md = d; meal = e; mx = p.x; my = p.y; }   // el olor de una ballena varada llega lejos por la playa
   }
   if (opp && !hatch && meal == null) return false;
   const want = decide(o, tick, rng, {
@@ -376,6 +377,7 @@ export function shoreReact(w, grid, rng, list, tick, env, closest, seen) {
       const ok = o => (o.kind === 'person' || o.kind === 'hunter' || o.kind === 'grazer') && !o.asleep;
       const t = closest(c.x, c.y, 2.4, ok);
       if (t && t.o.kind === 'hunter' && t.d < 1 && env.night && rng() < 0.35) {   // ¡lo agarró un zorro!
+        if (fightBack(w, rng, tick, t.o.e, c, {})?.quit) { c.s = 'home'; c.v = 0.06; c.prey = null; continue; }   // le apretó la pinza en el hocico: lo soltó
         die(c, hunterName(w, t.o.e)); burst(c.x, c.y, 'dust');
         const n = w.get(t.o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.12);
         continue;

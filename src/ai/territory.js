@@ -1,0 +1,54 @@
+// Zonas. El zorro, el lobo y el oso marcan su zona con olor (orina, raspones en los árboles: ai/smell.js) y huelen las
+// marcas de los otros de su especie. Las del mismo sexo que no son de su familia son de un rival: dónde las olió lo
+// recuerda un par de días. Con eso:
+// · no se mete en la zona de otro (salvo con hambre): pasea y caza en la suya;
+// · si en su propia zona huele marcas de rivales una y otra vez, la zona no es del todo suya: así, comiendo poco, no cría
+//   (systems/reproduction.js); comiendo muy bien, sí;
+// · la cría, de grande, se va a buscar una zona libre: camina lejos de donde nació hasta un lugar donde no huela marcas
+//   de rivales, y se queda ahí. Si en unos días no lo encuentra, se queda donde pueda.
+// No sabe cuántos hay en la isla: sabe lo que huele.
+import { TICKS_PER_DAY } from '../core/time.js';
+
+export const TERRITORY = { fox: 8, wolf: 11, bear: 14 };             // radio de su zona, alrededor de su querencia (casillas)
+const KEEP = 8, FADE = 2 * TICKS_PER_DAY;
+const fresh = (m, tick) => tick - m.at < FADE;
+
+// Olió la marca de un rival: se acuerda del lugar (las marcas cercanas se juntan en un solo recuerdo, que cuenta las veces).
+export function noteMark(b, x, y, tick) {
+  const list = (b.marks = (b.marks ?? []).filter(m => fresh(m, tick))), xi = Math.round(x), yi = Math.round(y);
+  const old = list.find(m => Math.abs(m.x - xi) <= 3 && Math.abs(m.y - yi) <= 3);
+  if (old) { old.at = tick; old.n = Math.min(9, (old.n ?? 1) + 1); return; }
+  list.push({ x: xi, y: yi, at: tick, n: 1 });
+  if (list.length > KEEP) { list.sort((a, c) => c.at - a.at); list.length = KEEP; }
+}
+// Cuántas veces olió marcas de rivales estos días a menos de r de (x, y).
+export function marksNear(b, x, y, r, tick) {
+  let n = 0;
+  for (const m of b.marks ?? []) if (fresh(m, tick) && Math.hypot(m.x - x, m.y - y) <= r) n += m.n ?? 1;
+  return n;
+}
+// Su zona está tomada: en su querencia olió marcas de rivales varias veces estos días.
+export const zoneTaken = (b, id, tick) => !!b.home && marksNear(b, b.home[0], b.home[1], TERRITORY[id] ?? 0, tick) >= 3;
+
+// La cría ya grande se va a buscar una zona propia. Los que ya estaban en la isla al empezar tienen la suya; el lobo
+// tranquilo (poco curioso) se queda en la manada de sus padres. Devuelve adónde va (o null si ya tiene zona).
+export function seekZone(w, e, id, b, x, y, tick, rng, grid, curious) {
+  if (b.settled != null) return null;
+  if (w.get(e, 'Family')?.mother == null || (id === 'wolf' && curious < 0.5 && !b.disp)) { b.settled = tick; return null; }
+  const R = TERRITORY[id], d = (b.disp ??= { a: Math.round(rng() * 628) / 100, at: tick, x, y });
+  // ¿Acá hay lugar? Se alejó de donde nació y no huele marcas de rivales alrededor. Si lleva días buscando, se queda igual.
+  if ((Math.hypot(x - d.x, y - d.y) > R * 1.5 && marksNear(b, x, y, R, tick) === 0) || tick - d.at > 4 * TICKS_PER_DAY) {
+    b.home = [x, y]; b.settled = tick; b.disp = null;
+    return null;
+  }
+  for (let k = 0; k < 7; k++) {                                          // sigue camino, más o menos para el mismo lado
+    const a = d.a + (k ? (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.6 : 0), step = 10 + 8 * curious;
+    const t = grid.nearbyTile(rng, Math.round(x + Math.cos(a) * step), Math.round(y + Math.sin(a) * step), 3);
+    if (!t || marksNear(b, t[0], t[1], R * 0.6, tick) > 2) continue;   // agua, o la zona de otro: dobla
+    d.a = Math.round(a * 100) / 100;
+    return t;
+  }
+  d.a = Math.round((d.a + Math.PI * 0.75) * 100) / 100;                  // por acá no hay paso: da la vuelta
+  return null;
+}
+export const looking = b => b?.settled == null && !!b?.disp;

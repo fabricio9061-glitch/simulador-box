@@ -16,6 +16,13 @@ const lum = c => { const n = parseInt(c.slice(1), 16); return ((n >> 16) & 255) 
 
 // ---- cabeza genérica: cráneo, hocico (con la mandíbula que se abre), nariz, ojo, orejas y lo que lleve (cuernos, astas) ----
 // h: { sk: [rx, ry], sn: [dx, dy, largo, ancho base, ancho punta], nose, ear: tipo, earL, eye: [dx, dy], eyeC, extra(B, P, x, y, a) }
+// Lo que el ratón o el conejo lleva en la boca para la despensa (world/warren.js): semillas, una espiga, bayas o pasto.
+const MOUTH = {                                                         // [dx, dy, color] desde la punta del hocico (adelante = +x)
+  seeds: [[-1, 0, '#ecdca2'], [0, 0, '#d8c48a'], [-1, 1, '#c9b478'], [0, 1, '#ecdca2']],                            // las mejillas llenas de semillas
+  wheat: [[-2, 1, '#b8923e'], [-1, 0, '#c9a24a'], [0, 0, '#c9a24a'], [1, -1, '#d9b45a'], [2, -1, '#efd27a'], [2, -2, '#efd27a'], [3, -2, '#d9b45a']],   // una espiga atravesada
+  berries: [[-1, 0, '#7a1e38'], [0, 0, '#c03a5a'], [-1, 1, '#9a2848'], [0, 1, '#d0506a']],                          // una baya roja
+  grass: [[-2, 1, '#4f8a3c'], [-1, 0, '#5f9e45'], [0, 0, '#5f9e45'], [1, 0, '#86c460'], [2, 1, '#86c460'], [-2, 2, '#4f8a3c'], [2, 2, '#9ad470']],   // un manojo que le cuelga
+};
 function head(h) {
   return (B, P, x, y, a) => {
     const c = P.col, g = B.gape, [sx, sy, len, w0, w1] = h.sn;
@@ -36,6 +43,8 @@ function head(h) {
     if (g > 0.15) snout(x + sx - 0.5, y + sy + 1, a + g * 0.7, len * 0.85, w1, w1 * 0.8, c.jaw ?? c.belly);
     const tip = snout(x + sx, y + sy, a - g * 0.3, len, w0, w1, c.muzzle);
     if (h.nose) px(Math.round(tip[0]), Math.round(tip[1] - 0.4), h.nose);
+    const m = B.food && MOUTH[B.food];
+    if (m) { const X = Math.round(tip[0]), Y = Math.round(tip[1] + 0.7); for (const [dx, dy, col] of m) px(X + dx, Y + dy, col); }   // la boca llena
     if (g > 0.15) { const m = rot(a + g * 0.2, len * 0.6, 1); px(Math.round(x + sx + m[0]), Math.round(y + sy + m[1]), '#6a2a2a'); }
     const [ix, iy] = rot(a * 0.5, h.eye[0], h.eye[1]);
     if (B.shut) R(Math.round(x + ix - 0.5), Math.round(y + iy), 2, 1, c.back);
@@ -279,8 +288,9 @@ export function beastBody(e, o) {
   stepBody(Bd, P, { mode, step: s.step / k, v: s.v * 32 / k, run: !!o.run || mode === 'run' || mode === 'flee', slope: o.slope ?? 0, look: look.map(v => v * k), gape, tear, wet: mode === 'swim' }, s.dt);
   Bd.shut = mode === 'sleep' || blink(s, t, 2, 6);
   Bd.earF = now(s, 'ear', t, 2, 7, 0.25) >= 0;
+  Bd.food = (sp === 'mouse' || sp === 'rabbit') && o.brain?.carry?.n > 0 && mode !== 'sleep' ? o.brain.carry.k : null;   // lo que lleva a la despensa
   const W = Math.ceil(D0.W * Math.max(k, 0.5)), H = Math.ceil(D0.H * Math.max(k, 0.5));
-  const key = bodyKey(Bd) + (Bd.shut ? 1 : 0) + (Bd.earF ? 1 : 0) + (o.color ?? '') + (o.sex ?? '');
+  const key = bodyKey(Bd) + (Bd.shut ? 1 : 0) + (Bd.earF ? 1 : 0) + (o.color ?? '') + (o.sex ?? '') + (Bd.food ?? '');
   if (!s.Pc || s.Pc.src !== P || s.colOf !== o.color || s.Pc.sex !== o.sex) {
     s.colOf = o.color;
     let col = D0.pal(o.color ?? '#8a8a8c', SPECIES[sp]?.spot ?? '#2e2620'); if (baby && sp === 'chicken') col = chickPal(col);   // el pollito, amarillo

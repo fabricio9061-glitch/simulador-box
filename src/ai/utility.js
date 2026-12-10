@@ -20,9 +20,9 @@ import { nearestWater, drinkableNear } from '../world/lakes.js';
 import { applyTask } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
-import { alarmReaction, planScores, planChose, dangerNear } from './inner.js';
+import { alarmReaction, planScores, planChose, dangerNear, alarmClass } from './inner.js';
 import { social, suckling, shelterReason, rivalNear, playmateNear } from '../world/animal-life.js';
-import { warrenOptions, safeInside } from '../world/warren.js';
+import { warrenOptions, safeInside, refuge, isBurrower } from '../world/warren.js';
 import { scentTrail } from './smell.js';
 
 const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
@@ -281,8 +281,9 @@ function common(ctx, e, sp) {
   }
   const male = w.get(e, 'Sex').sex === 'M', hp = w.get(e, 'Health'), hurt = hp && hp.hp < hp.max * 0.65;
   const beaten = (w.get(e, 'Brain').beatenUntil ?? 0) > ctx.tick;        // perdió la pelea de celo: no se aparea por un día
-  const mate = male && w.get(e, 'Brain').job?.type !== 'Mate' ? (!beaten && canBreed(w, e, ctx.tick) && mateNear(w, e, ctx.tick) ? 0.35 : 0)
-    : w.get(e, 'Brain').job?.type === 'Mate' ? 0.35 : 0;
+  const urge = sp.urge ?? 0.35;                                           // las ganas de aparearse (el ratón y el conejo en celo insisten más)
+  const mate = male && w.get(e, 'Brain').job?.type !== 'Mate' ? (!beaten && canBreed(w, e, ctx.tick) && mateNear(w, e, ctx.tick) ? urge : 0)
+    : w.get(e, 'Brain').job?.type === 'Mate' ? urge : 0;
   // Peligro: los aldeanos huyen apenas lo ven. Los animales lo miran (alerta) y salen corriendo si se acerca más de lo
   // que su carácter aguanta o si viene a la carrera. Una alarma de otro bicho los pone alerta; a los nerviosos y a los de su
   // manada que estaban al lado, los hace huir sin haber visto nada.
@@ -298,7 +299,13 @@ function common(ctx, e, sp) {
         const m = mindOf(w, e), r = alarmReaction(w, e, al, b.job?.type);   // cada aviso pide otra cosa: esconderse del águila, salir del agua...
         if (r === 'flee') flee = 1.9;
         else if (r === 'alert') alert = 1.2;
-        else if (r === 'ground') { if (al.panic || m.nervous * 0.6 + (1 - m.bold) * 0.4 > 0.6) flee = 1.9; else alert = 1.2; }
+        else if (r === 'ground') {
+          // Un ave de presa: a la cueva si la tiene a mano (con la sombra encima, a un paso); si no, quieto. Correr por el
+          // campo abierto es lo peor, y el búho caza de oído: al que no se mueve le cuesta encontrarlo.
+          const air = (al.cls ?? alarmClass(al.k)) === 'air' && isBurrower(w.get(e, 'Species').id);
+          if (air && !refuge(ctx.grid, b, p.x, p.y, al.panic ? 3.5 : 9, ctx.tick, al.panic)) alert = al.panic ? 1.95 : 1.2;
+          else if (al.panic || m.nervous * 0.6 + (1 - m.bold) * 0.4 > 0.6) flee = 1.9; else alert = 1.2;
+        }
       }
     }
   }

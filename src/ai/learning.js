@@ -28,6 +28,15 @@ export function learnFear(c, kind, amount, tick, seen = false) {
   const f = L(c).fear, v = fearOf(c, kind, tick), o = f[kind];
   f[kind] = { v: Math.round(Math.min(1, v + amount * (1 - v * 0.5)) * 100) / 100, at: tick, n: (o?.n ?? 0) + (seen ? 0 : 1), ...(seen || o?.s ? { s: (o?.s ?? 0) + (seen ? 1 : 0) } : {}) };
 }
+// Lo lastimó el que quería cazar (se defendió) o lo picó una víbora que pisó: le toma miedo a esa clase de animal. Se
+// cuenta aparte de los sustos (h: cuántas veces lo lastimaron; v: con veneno).
+export function learnHurt(c, kind, amount, tick, venom = false, hunting = true) {
+  if (!kind || !(amount > 0)) return;
+  learnFear(c, kind, amount, tick);
+  const f = c.learn.fear[kind];
+  f.n = Math.max(0, (f.n ?? 1) - 1); if (!f.n) delete f.n;
+  f.h = (f.h ?? 0) + 1; if (venom) f.p = (f.p ?? 0) + 1; if (hunting) f.q = 1;   // q: lo lastimó una presa (la deja de buscar)
+}
 // Un intento de caza: cómo le fue.
 export function learnHunt(c, id, ok) {
   if (!id) return;
@@ -47,17 +56,27 @@ export function teach(child, mom, tick) {
   for (const [k, r] of Object.entries(mom.learn.hunt ?? {})) if (r[0] >= 3) L(child).hunt[k] = [Math.round(r[0] / 3), Math.round(r[1] / 3)];
 }
 const PREY = { tadpole: 'renacuajos', mojarra: 'mojarras', duck: 'patos', frog: 'ranas', pfish: 'peces', fish: 'peces', monkey: 'monos', sleeping: 'monos dormidos', rabbit: 'conejos', mouse: 'ratones', deer: 'ciervos', pig: 'cerdos', boar: 'jabalíes', sheep: 'ovejas', goat: 'cabras', fox: 'zorros', chicken: 'gallinas', crab: 'cangrejos', turtle: 'tortugas', hatchling: 'tortuguitas', bat: 'murciélagos', bug: 'bichos', snake: 'serpientes', anteater: 'osos hormigueros' };
-const PL = { heron: 'las garzas', tararira: 'las tarariras', jurel: 'los jureles', bat: 'los murciélagos', swallow: 'las golondrinas', chicken: 'las gallinas', anteater: 'los osos hormigueros', crab: 'los cangrejos', turtle: 'las tortugas', caiman: 'los yacarés', owl: 'los búhos', eagle: 'las águilas', fox: 'los zorros', snake: 'las serpientes', jaguar: 'los yaguaretés', wolf: 'los lobos', bear: 'los osos', shark: 'los tiburones', whale: 'las ballenas', krill: 'el krill', human: 'la gente', person: 'la gente', pfish: 'las tarariras', duck: 'los patos', frog: 'las ranas', monkey: 'los monos', vulture: 'los buitres', boat: 'los botes', boar: 'los jabalíes', dog: 'los perros' };
+const PL = { heron: 'las garzas', tararira: 'las tarariras', jurel: 'los jureles', bat: 'los murciélagos', swallow: 'las golondrinas', chicken: 'las gallinas', anteater: 'los osos hormigueros', crab: 'los cangrejos', turtle: 'las tortugas', caiman: 'los yacarés', owl: 'los búhos', eagle: 'las águilas', fox: 'los zorros', snake: 'las serpientes', jaguar: 'los yaguaretés', wolf: 'los lobos', bear: 'los osos', deer: 'los ciervos', cow: 'las vacas', goat: 'las cabras', sheep: 'las ovejas', pig: 'los cerdos', mouse: 'los ratones', rabbit: 'los conejos', shark: 'los tiburones', whale: 'las ballenas', krill: 'el krill', human: 'la gente', person: 'la gente', pfish: 'las tarariras', duck: 'los patos', frog: 'las ranas', monkey: 'los monos', vulture: 'los buitres', boat: 'los botes', boar: 'los jabalíes', dog: 'los perros' };
 const NAME = k => PL[k] ?? k;
+const preyName = k => PREY[k] ?? PL[k]?.replace(/^l[ao]s /, '') ?? k;   // "vacas", nunca el nombre interno
+export const kindsName = NAME;                                   // "los jabalíes", "las serpientes"
 // Para la ficha: lo que aprendió, en palabras.
 export function lessonsText(c, tick) {
   const out = [];
   const fears = Object.keys(c.learn?.fear ?? {}).map(k => [k, fearOf(c, k, tick), c.learn.fear[k].n]).filter(([, v]) => v > 0.1).sort((a, b) => b[1] - a[1]);
-  for (const [k, v, n] of fears.slice(0, 2)) out.push(`le tiene ${v > 0.6 ? 'mucho ' : ''}miedo a ${NAME(k)}${n > 1 ? ` (se salvó ${n} veces)` : n === 1 ? ' (se salvó de uno)' : c.learn.fear[k].s ? ` (vio ${c.learn.fear[k].s > 1 ? `${c.learn.fear[k].s} veces ` : ''}cómo cazaban a uno de los suyos)` : ' (lo aprendió de su madre)'}`);
+  for (const [k, v, n] of fears.slice(0, 2)) {
+    const f = c.learn.fear[k], fem = NAME(k).startsWith('las ');
+    if (f.h) {                                                          // lo lastimó (se defendió) o lo picó
+      out.push(f.p ? `le tiene ${v > 0.6 ? 'mucho ' : ''}miedo a ${NAME(k)} (${f.p > 1 ? `lo picaron ${f.p} veces` : `lo picó ${fem ? 'una' : 'uno'}`})`
+        : `que ${NAME(k)} se defienden (${f.h > 1 ? `lo lastimaron ${f.h} veces` : `lo lastimó ${fem ? 'una' : 'uno'}`}${v > 0.45 && f.q ? `; por ahora no ${fem ? 'las' : 'los'} busca` : ''})`);
+      continue;
+    }
+    out.push(`le tiene ${v > 0.6 ? 'mucho ' : ''}miedo a ${NAME(k)}${n > 1 ? ` (se salvó ${n} veces)` : n === 1 ? ' (se salvó de uno)' : c.learn.fear[k].s ? ` (vio ${c.learn.fear[k].s > 1 ? `${c.learn.fear[k].s} veces ` : ''}cómo cazaban a uno de los suyos)` : ' (lo aprendió de su madre)'}`);
+  }
   const hunts = Object.entries(c.learn?.hunt ?? {}).filter(([, r]) => r[0] >= 2).sort((a, b) => b[1][0] - a[1][0]);
   const best = hunts.slice().sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0])[0];
-  if (best && best[1][1] > 0) out.push(`sabe que cazar ${PREY[best[0]] ?? best[0]} le sale bien (${best[1][1]} de ${best[1][0]})`);
+  if (best && best[1][1] > 0) out.push(`sabe que cazar ${preyName(best[0])} le sale bien (${best[1][1]} de ${best[1][0]})`);
   const worst = hunts.find(([k, r]) => r[0] >= 3 && r[1] / r[0] < 0.2 && k !== best?.[0]);
-  if (worst) { const n = PREY[worst[0]] ?? worst[0]; out.push(`aprendió que ${/as$/.test(n) ? 'las' : 'los'} ${n} se le escapan`); };
+  if (worst) { const n = preyName(worst[0]); out.push(`aprendió que ${/as$/.test(n) ? 'las' : 'los'} ${n} se le escapan`); };
   return out.join(' · ');
 }

@@ -1,10 +1,12 @@
 import { SPECIES } from '../data/species.js';
-import { canBreed, wildCount, popCap } from '../systems/reproduction.js';
+import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
-import { TICKS_PER_DAY } from '../core/time.js';
-import { perceives, tickNow, remember } from './mind.js';
+import { perceives, tickNow, remember, dangerAt } from './mind.js';
+import { coverAt } from '../world/animal-life.js';
+import { wariness, huntSkill } from './learning.js';
+import { learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
 import { taste } from './diet.js';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
@@ -28,7 +30,7 @@ export const isPredatorOf = (w, hunter, prey) => {
   return (sp.hungryPrey ?? []).includes(id) && (w.get(hunter, 'Needs')?.hunger ?? 1) < 0.3;   // el oso hambriento ataca aldeanos (si no encuentra bayas)
 };
 // ¿Le tiene miedo? Las presas temen a sus depredadores; los aldeanos, además, a los lobos.
-export const fears = (w, e, o) => isPredatorOf(w, o, e) || (GAME.has(w.get(e, 'Species').id) && !w.has(e, 'Livestock') && huntingNow(w, o)) || (w.has(o, 'Soldier') && SPECIES[w.get(e, 'Species').id].prey && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) || (SPECIES[w.get(e, 'Species').id].fears ?? []).includes(w.get(o, 'Species').id);
+export const fears = (w, e, o) => isPredatorOf(w, o, e) || (GAME.has(w.get(e, 'Species').id) && !w.has(e, 'Livestock') && huntingNow(w, o)) || (w.has(o, 'Soldier') && SPECIES[w.get(e, 'Species').id].prey && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) || (SPECIES[w.get(e, 'Species').id].fears ?? []).includes(w.get(o, 'Species').id) || learnedThreat(w, e, o, tickNow());   // (o uno que ya lo lastimó: una víbora, un jabalí)
 
 // Peligro cerca. Cada uno —aldeano o animal— usa sus propios sentidos (ai/mind.js): lo ve si está a la vista y hacia
 // donde mira, o lo oye; y lo que ya vio lo sigue teniendo presente un rato aunque se le pierda de vista (y se acuerda
@@ -90,33 +92,79 @@ export function guarded(w, prey) {
   }
   return false;
 }
-// Presas escasas, más escondidas: cuando de una especie salvaje quedan pocos (menos del 60 % de lo que cabe en la isla), los que sobreviven son los más ariscos y
-// pasan buena parte del día metidos en la madriguera o el monte. Cada día una parte de ellos (más cuantos menos quedan)
-// no se deja ver por los cazadores. No es un escudo: el que sale igual puede caer, y un cazador muerto de hambre busca
-// mejor. Así las presas bajan mucho pero suelen quedar unas pocas para volver a crecer, y los cazadores pasan hambre.
-export const hidden = (w, o, tick) => {
-  if (tick == null || w.has(o, 'Livestock') || w.has(o, 'Person')) return false;
-  const id = w.get(o, 'Species').id, low = Math.max(4, Math.round(popCap(SPECIES[id]) * 0.6)), n = wildCount(w, id, tick);
-  if (n >= low) return false;
-  return hash(o, Math.floor(tick / TICKS_PER_DAY), 77) < 0.25 + 0.6 * (1 - n / low);
+// Ariscos: el que se asustó hace poco donde anda (vio u olió a su cazador, vio cazar a uno de los suyos) y el que ya se
+// salvó de uno o vio cómo cazaban a los suyos (le quedó miedo: ai/learning.js) anda con cuidado. Quieto donde tiene
+// reparo (bajo un árbol, entre los arbustos o en el monte; los chicos, entre el pasto alto), buena parte del rato se queda
+// agachado y callado, y a un cazador le cuesta verlo. Cuanto más miedo, más se esconde; caminando o en campo abierto se lo
+// ve igual. El que vive en grupo y anda solo, sin ninguno de los suyos a la vista, también se cuida más: en grupo vigilan
+// muchos ojos; solo, tiene que estar atento él. No sabe cuántos quedan de los suyos: sabe lo que le pasó y lo que ve. Por eso, cuando
+// los cazadores abundan, los que quedan son los que más saben esconderse.
+let G = null;
+export const senseGrid = grid => { G = grid; };
+const LOW = new Set(['mouse', 'rabbit', 'snake', 'chicken']);
+export const wary = (w, o, tick) => {
+  const b = w.get(o, 'Brain'), p = w.get(o, 'Position');
+  return b && p ? dangerAt(b, p.x, p.y, tick) + 0.8 * wariness(b, tick) : 0;
 };
+// ¿Ve a alguno de los suyos cerca? (los de cada especie se juntan una vez cada tanto; las posiciones, las de ahora)
+let flock = { slot: -1, w: null, by: null };
+function alone(w, o, id, p, tick) {
+  const slot = Math.floor(tick / 300);
+  if (flock.slot !== slot || flock.w !== w) {
+    const by = new Map();
+    for (const e of w.query('Species', 'Position', 'Health')) { if (w.has(e, 'Livestock')) continue; const s = w.get(e, 'Species').id; let l = by.get(s); if (!l) by.set(s, l = []); l.push(e); }
+    flock = { slot, w, by };
+  }
+  const r = SPECIES[id]?.sight ?? 7;
+  for (const q of flock.by.get(id) ?? []) {
+    if (q === o || !w.has(q, 'Position')) continue;
+    const s = w.get(q, 'Position');
+    if (Math.abs(s.x - p.x) < r && Math.abs(s.y - p.y) < r) return false;
+  }
+  return true;
+}
+// Por qué está escondido ahora ('solo' o 'susto'), o null si se lo puede ver.
+export function hideWhy(w, o, tick) {
+  if (tick == null || !G || w.has(o, 'Livestock') || w.has(o, 'Person') || w.get(o, 'Mover')?.path?.length) return null;
+  const id = w.get(o, 'Species').id, p = w.get(o, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y);
+  if (!coverAt(G, SPECIES[id], x, y) && !(LOW.has(id) && G.inside(x, y) && G.grass[y * G.w + x] >= 0.4)) return null;   // en campo abierto no hay dónde
+  const fear = wary(w, o, tick), solo = (SPECIES[id]?.herd || id === 'mouse' || id === 'rabbit') && alone(w, o, id, p, tick), f = fear + (solo ? 0.6 : 0);   // (los que viven en grupo)
+  if (f < 0.3 || hash(o, Math.floor(tick / 300), 77) >= Math.min(0.65, (f - 0.25) * 0.7)) return null;
+  return solo && fear < 0.5 ? 'solo' : 'susto';
+}
+export const hidden = (w, o, tick) => hideWhy(w, o, tick) != null;
 // Las gallinas duermen trepadas a una rama: de noche ni el zorro ni la serpiente las alcanzan.
 const roosting = (w, o) => w.get(o, 'Brain')?.asleep && SPECIES[w.get(o, 'Species').id].roosts && !w.has(o, 'Livestock');
 // Cada cazador elige con sus gustos (los suyos, los que copió de la madre y de los de su manada): la presa que le gusta
 // la busca aunque esté un poco más lejos.
 export const preyNear = (w, e, r, tick) => {
-  const starving = (w.get(e, 'Needs')?.hunger ?? 1) < 0.15, b = w.get(e, 'Brain'), me = w.get(e, 'Species').id;
-  const like = b && !w.has(e, 'Person') ? o => Math.max(0.4, Math.min(1.8, taste(b, w.get(o, 'Species').id, me) || 0.4)) : null;
-  return nearest(w, e, r, o => alive(w, o) && isPredatorOf(w, e, o) && !w.get(o, 'Livestock')?.penned && !w.get(o, 'Brain')?.inDen && !roosting(w, o)
-    && (starving ? hash(o, e, Math.floor((tick ?? 0) / 600)) < 0.35 || !hidden(w, o, tick) : !guarded(w, o) && !hidden(w, o, tick)), like);
+  const hunger = w.get(e, 'Needs')?.hunger ?? 1, starving = hunger < 0.15, b = w.get(e, 'Brain'), me = w.get(e, 'Species').id, t = tick ?? 0;
+  const mine = b && !w.has(e, 'Person');
+  // Lo que le gusta, lo que mejor le sale y lo que no le da miedo (lo que se le defendió y lo lastimó lo deja para lo último).
+  const like = mine ? o => { const id = w.get(o, 'Species').id; return Math.max(0.15, Math.min(1.8, taste(b, id, me) || 0.4) * (0.75 + 0.5 * huntSkill(b, id, 0.4)) / fearCost(b, id, t)); } : null;
+  return nearest(w, e, r, o => {
+    if (!alive(w, o) || !isPredatorOf(w, e, o) || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.inDen || roosting(w, o)) return false;
+    if (mine && shunned(b, w.get(o, 'Species').id, t, starving)) { passedBy(b, w.get(o, 'Species').id, t); return false; }   // le tomó miedo: la deja pasar
+    if (risky(w.get(o, 'Species').id) && hunger > RISKY_HUNGER) return false;   // otro cazador: solo con mucha hambre
+    return starving ? hash(o, e, Math.floor(t / 600)) < 0.35 || !hidden(w, o, tick) : !guarded(w, o) && !hidden(w, o, tick);
+  }, like);
 };
 export const tileOf = p => [Math.floor(p.x), Math.floor(p.y)];
 
 // Hembra de la misma especie lista para aparearse, dentro del doble de la vista.
 export function mateNear(w, e, tick) {
   const id = w.get(e, 'Species').id, sp = SPECIES[id];
-  return nearest(w, e, sp.sight * 2, o => w.get(o, 'Species').id === id && w.get(o, 'Sex')?.sex === 'F' && canBreed(w, o, tick)
-    && (id !== 'human' || w.get(e, 'Family')?.partner === o));        // los aldeanos, solo con su pareja
+  const ok = o => w.get(o, 'Species').id === id && w.get(o, 'Sex')?.sex === 'F' && canBreed(w, o, tick)
+    && (id !== 'human' || w.get(e, 'Family')?.partner === o);         // los aldeanos, solo con su pareja
+  return nearest(w, e, sp.sight * 2, ok)
+    ?? (id === 'human' || w.has(e, 'Livestock') ? null : scentedMate(w, e, tick, ok));   // si no la ve: la que le trajo el viento (el olor de su celo)
+}
+// La hembra en celo que olió hace poco (ai/smell.js), si sigue en celo: lo que sabe es hacia dónde le llegó el olor.
+function scentedMate(w, e, tick, ok) {
+  const h = w.get(e, 'Brain')?.heat;
+  if (!h || tick - h.at > 600 || !w.has(h.id, 'Position') || !ok(h.id)) return null;
+  const p = w.get(e, 'Position');
+  return { e: h.id, d: Math.hypot(h.x - p.x, h.y - p.y), scent: h };
 }
 
 // Huevos sueltos al alcance (zorros y serpientes se los comen). Los del gallinero cercado quedan a salvo.

@@ -17,7 +17,13 @@ const SEED = 0.03;                                                       // lo q
 const cache = new WeakMap();
 
 // La sopa del mar: el lago-mar, sus celdas y cuán lejos de la costa queda cada casilla (hasta 40).
+let lastGrid = null, lastLakes = null, lastW = 0, lastSea = null;          // (lo piden miles de veces por tick: se recuerda el último)
 export function seaOf(grid) {
+  if (grid === lastGrid && grid.lakes === lastLakes && grid.w === lastW) return lastSea;
+  lastGrid = grid; lastLakes = grid.lakes; lastW = grid.w; lastSea = findSea(grid);
+  return lastSea;
+}
+function findSea(grid) {
   const L = grid.lakes?.find(l => l.sea);
   if (!L) return null;
   let s = cache.get(L);

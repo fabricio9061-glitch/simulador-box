@@ -15,10 +15,12 @@ import { FOODWEB, FISH_ID } from '../data/foodweb.js';
 import { remember, strength, aName, OTHER, alarmFresh } from './mind.js';
 import { fearOf } from './learning.js';
 import { lifeStage } from '../entities/spawn.js';
-import { deposit, smellAround, windAt, dirWord, initScent, scentReady, scentWeather, BODY, MARK, CARRION, SMOKE, NEST } from '../world/scent.js';
+import { deposit, smellAround, windAt, dirWord, initScent, scentReady, scentWeather, BODY, MARK, CARRION, SMOKE, NEST, HEAT } from '../world/scent.js';
+import { inHeat } from '../systems/reproduction.js';
 import { attend } from '../world/critter-mind.js';
 import { smellAir } from './body.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { TERRITORY, noteMark } from './territory.js';
 
 // Hasta dónde huele (casillas, con un olor fuerte y sin viento). 0: no huele (o no le sirve).
 export const NOSE = {
@@ -113,6 +115,7 @@ function layECS(w, grid, e, tick) {
   if (b?.inDen) return;
   const s = id === 'human' ? 0.8 : 0.45 + 0.45 * Math.min(1.4, sp?.scale ?? 1);
   deposit(grid, p.x, p.y, s, tick, e, id);
+  if (id !== 'human' && NOSE[id] && !w.has(e, 'Livestock') && inHeat(w, e, tick)) deposit(grid, p.x, p.y, 1.3, tick, e, id, HEAT);   // en celo: su olor avisa a los machos (y llega lejos con el viento)
   if (MARKERS.has(id) && !w.has(e, 'Livestock') && lifeStage(w, e) === 'adult' && w.get(e, 'Mover')?.path.length && tick >= (b?.markAt ?? 0)) {
     deposit(grid, p.x, p.y, 1.6, tick, e, id, MARK);                    // marca su zona
     if (b) b.markAt = tick + 450 + (e % 7) * 40;
@@ -128,16 +131,17 @@ function layCritter(grid, c, tick) {
 
 // ---- oler ----
 // Lo que le llegó (lo más fuerte de cada clase): { pred, prey, carr, smoke, kin, rival }.
-function gather(grid, x, y, reach, me, myE, fam, tick, wd, learner, w, types) {
+function gather(grid, x, y, reach, me, myE, fam, tick, wd, learner, w, types, male = false) {
   const best = {};
   smellAround(grid, x, y, reach, tick, wd, o => {
     if (o.id === myE) return;
     let cls = null, rel = null;
-    if (o.k === me && o.t !== CARRION && o.t !== SMOKE && o.t !== NEST) {
+    if (o.t === HEAT && o.k === me) { if (!male) return; cls = 'mate'; rel = 'hembra en celo'; }   // una hembra de su especie en celo
+    else if (o.k === me && o.t !== CARRION && o.t !== SMOKE && o.t !== NEST) {
       if (fam && o.id === fam.mother) { cls = 'kin'; rel = 'madre'; }
       else if (fam && o.id === fam.partner) { cls = 'kin'; rel = 'pareja'; }
       else if (o.t === BODY && w.get(o.id, 'Family')?.mother === myE) { cls = 'kin'; rel = 'cría'; }
-      else if (o.t === MARK) { cls = 'rival'; rel = 'rival'; }
+      else if (o.t === MARK) { if (!rivalMark(w, myE, fam, o.id, me)) return; cls = 'rival'; rel = 'rival'; }
       else return;
     } else {
       let r = relOf(me, o.k, o.t);
@@ -151,6 +155,16 @@ function gather(grid, x, y, reach, me, myE, fam, tick, wd, learner, w, types) {
   }, 0.06, types);
   return best;
 }
+// La marca de un rival: del mismo sexo y que no es de su familia (la de su pareja, sus padres, sus hermanos o sus crías
+// grandes no; las marcas también dicen si son de macho o de hembra). La de uno que ya murió no la defiende nadie.
+function rivalMark(w, me, fam, o, id) {
+  if (!SPECIES[id]) return true;
+  if (w.get(o, 'Species')?.id !== id) return false;
+  const ms = w.get(me, 'Sex')?.sex, os = w.get(o, 'Sex')?.sex;
+  if (ms && os && ms !== os) return false;
+  const f = w.get(o, 'Family');
+  return !(f && (f.mother === me || f.father === me || o === fam?.father || (fam?.mother != null && f.mother === fam.mother)));
+}
 // Lo anota en la mente: un recuerdo de olor (con qué olió) y, si es de un cazador, un lugar peligroso.
 function note(mind, cls, o, tick) {
   const k = cls === 'smoke' ? 'fuego' : cls === 'carr' ? 'carroña' : o.k;
@@ -160,7 +174,7 @@ function note(mind, cls, o, tick) {
   if (cls === 'pred' && o.i > 0.2) remember(mind, 'danger', o.x, o.y, tick, 0.15 + o.i * 0.2, o.k);
   if (cls === 'smoke' && o.i > 0.3) remember(mind, 'danger', o.x, o.y, tick, 0.2, 'fuego');
 }
-const SAVED = ['pred', 'prey', 'carr', 'smoke', 'kin', 'rival'];
+const SAVED = ['pred', 'prey', 'carr', 'smoke', 'kin', 'rival', 'mate'];
 function keep(mind, best, tick) {
   const list = SAVED.filter(k => best[k]).map(k => ({ c: k, k: best[k].k, x: Math.round(best[k].x * 10) / 10, y: Math.round(best[k].y * 10) / 10, i: Math.round(best[k].i * 100) / 100, ...(best[k].rel ? { r: best[k].rel } : {}) }));
   if (list.length) mind.smelt = { at: tick, list };
@@ -177,8 +191,11 @@ function sniffECS(w, grid, e, tick, wd) {
   if (!reach0 || !b) return;
   const p = w.get(e, 'Position'), asleep = b.asleep;
   const reach = reach0 * (asleep ? 0.5 : 1) * (b.job?.type === 'Track' || b.job?.type === 'Graze' ? 1.15 : 1);   // con la nariz al suelo, mejor
-  const fam = w.get(e, 'Family'), best = gather(grid, p.x, p.y, reach, id, e, fam, tick, wd, b, w);
+  const male = id !== 'human' && w.get(e, 'Sex')?.sex === 'M' && !w.has(e, 'Livestock');
+  const fam = w.get(e, 'Family'), best = gather(grid, p.x, p.y, reach, id, e, fam, tick, wd, b, w, null, male);
+  if (best.mate) b.heat = { x: Math.round(best.mate.x * 10) / 10, y: Math.round(best.mate.y * 10) / 10, id: best.mate.id, at: tick, dep: best.mate.at };   // le llegó el olor de una hembra en celo: sabe hacia dónde ir
   for (const cls of SAVED) if (best[cls] && best[cls].i > 0.12) note(b, cls, best[cls], tick);
+  if (best.rival && best.rival.i > 0.1 && TERRITORY[id] && !w.has(e, 'Livestock')) noteMark(b, best.rival.x, best.rival.y, tick);   // dónde marcó un rival (ai/territory.js)
   keep(b, best, tick);
   const pr = best.pred ?? (best.smoke?.i > 0.25 ? { ...best.smoke, k: 'fuego' } : null);
   const wild = !w.has(e, 'Livestock') && id !== 'human';
