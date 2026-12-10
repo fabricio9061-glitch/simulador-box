@@ -892,7 +892,7 @@ function owlStep(grid, rng, o, tick, env) {
     if (night) { [o.x, o.y, o.z] = perchOf(grid, o.home, o.sex === 'F'); o.s = 'perch'; o.fed = 0; o.t = 80 + Math.floor(rng() * 200); }
     return;
   }
-  if (!night && o.s !== 'home') { o.s = 'home'; [o.tx, o.ty, o.tz] = perchOf(grid, o.home, o.sex === 'F'); o.prey = null; }
+  if (!night && o.s !== 'home') { o.s = 'home'; [o.tx, o.ty, o.tz] = perchOf(grid, o.home, o.sex === 'F'); o.prey = null; o.preyE = null; delete o.wing; }
   switch (o.s) {
     case 'home': if (fly3(o, o.tx, o.ty, o.tz, 0.12)) o.s = 'roost'; return;
     case 'quarter': {                                                  // vuela bajo y despacio sobre el campo, escuchando
@@ -907,7 +907,7 @@ function owlStep(grid, rng, o, tick, env) {
           if (rng() > 0.2 + huntSkill(o, s.id, s.id === 'mouse' ? 0.5 : 0.3) * (vf < 0.4 ? 1.7 : 1.1)) continue;
           bd = d; best = s;
         }
-        if (best) { o.s = 'swoop'; o.tx = best.x; o.ty = best.y; o.preyE = best.e; o.prey = null; o.loomed = false; return; }
+        if (best) { o.s = 'swoop'; o.tx = best.x; o.ty = best.y; o.preyE = best.e; o.prey = null; o.loomed = false; o.wing = true; return; }
         if (tick % 15 === 0) owlSensed(env, rng, o, tick, 'pass', 5);   // los de abajo lo pueden ver pasar
       }
       if (!fly3(o, o.tx, o.ty, 1.2, 0.08)) return;
@@ -933,12 +933,13 @@ function owlStep(grid, rng, o, tick, env) {
         const b = w.get(E, 'Brain'), seen = b?.alarm?.saw === 'loom' && tick - b.alarm.at < 80, still = seen && b.job?.type === 'Alert';
         // Lo vio venir: si llegó a meterse en una cueva, el búho no tiene qué agarrar; si se quedó duro, el búho (que caza
         // de oído) lo pierde casi siempre; si corre por el campo, algo le cuesta más.
-        const odds = b?.inDen ? 0 : ((id === 'mouse' ? 0.5 : young ? 0.4 : 0.22) + (b?.asleep ? 0.2 : 0)) * (still ? 0.35 : seen ? 0.75 : 1);
+        // Desde el aire, recorriendo el campo, le sale menos que desde una rama (las lechuzas de verdad: 21% contra 29%).
+        const odds = b?.inDen ? 0 : ((id === 'mouse' ? 0.5 : young ? 0.4 : 0.22) + (b?.asleep ? 0.2 : 0)) * (still ? 0.35 : seen ? 0.75 : 1) * (o.wing ? 0.73 : 1);
         if (rng() < odds) { const h = w.get(E, 'Health'); h.hp = 0; h.cause = 'búho'; o.meal = E; o.fed = (o.fed ?? 0) + 1; o.caught = (o.caught ?? 0) + 1; o.ground = [Math.round(o.x), Math.round(o.y)]; farCatch(grid, o); const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) fed(kid, 0.75); else fed(o, 0.5); o.s = 'eat'; o.t = 50 + Math.floor(rng() * 40); o.ate = id; learnHunt(o, id, true); }
         else { o.s = 'eat'; o.t = 8; learnHunt(o, id, false); if (b && !b.inDen) { remember(b, 'danger', Math.floor(o.x), Math.floor(o.y), tick, 0.8, 'owl'); sensedRaptor(w, E, o.x, o.y, tick, 'owl', 'loom', 0); } }   // se salvó: no se olvida (y sale disparado)
       } else if (o.prey ? !o.prey.gone && (o.prey.k === 'bat' ? rng() < 0.45 : o.prey.k === 'frog' ? o.prey.s === 'sit' && rng() < (waterBeside(grid, o.prey.x, o.prey.y) ? 0.3 : 0.55) : true) : false) { die(o.prey, 'búho'); o.ate = o.prey.k; learnHunt(o, o.prey.k, true); const bug = o.prey?.k === 'cricket' || o.prey?.k === 'hopper'; o.fed = (o.fed ?? 0) + (bug ? 0.3 : 1); o.caught = (o.caught ?? 0) + (bug ? 0.1 : 0.5); { const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) fed(kid, bug ? 0.22 : 0.45); else fed(o, bug ? 0.15 : 0.3); } o.s = 'eat'; o.t = 30 + Math.floor(rng() * 40); }
       else { o.s = 'eat'; o.t = 8; if (o.prey) { learnHunt(o, o.prey.k, false); if (!o.prey.gone) attacked(o.prey, o.x, o.y, tick, 'owl'); } }   // se le escapó (y aprende)
-      o.prey = null; o.preyE = null; delete o.loomed;
+      o.prey = null; o.preyE = null; delete o.loomed; delete o.wing;
       return;
     }
   }

@@ -1,7 +1,7 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { nearestBurrow } from '../../world/burrows.js';
-import { WARREN_JOBS, burrowById, done as burrowDone, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
+import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
 import { findPath } from '../pathfinding.js';
@@ -296,9 +296,9 @@ export const JOBS = {
       const d = Math.hypot(p.x - q.x, p.y - q.y) || 1, ux = (p.x - q.x) / d, uy = (p.y - q.y) / d;
       ctx.w.get(e, 'Mover').run = true;
       if (isBurrower(ctx.w.get(e, 'Species').id)) {                    // conejos y ratones corren a una madriguera cerca (la suya, mejor) que no quede del lado del cazador
-        const mine = burrowById(ctx.grid, b.warren), ok = o => o && burrowDone(o) && !((o.raid?.until ?? 0) > ctx.tick) && Math.hypot(o.x - p.x, o.y - p.y) < 11;
+        const mine = burrowById(ctx.grid, b.warren), ok = o => o && hideable(o) && !((o.raid?.until ?? 0) > ctx.tick) && Math.hypot(o.x - p.x, o.y - p.y) < 11;
         const al = !t && alarmFresh(b, ctx.tick), air = !!al && (al.cls ?? alarmClass(al.k)) === 'air';   // de un ave del cielo no hay "lado": a la boca más a mano
-        const k = air ? -1 : nearestBurrow(ctx.grid, p.x, p.y, 9), bw = air ? refuge(ctx.grid, b, p.x, p.y, al.panic ? 3.5 : 11, ctx.tick, al.panic) : ok(mine) ? mine : ctx.grid.burrows?.[k];
+        const k = air ? -1 : nearestBurrow(ctx.grid, p.x, p.y, 9, 0.5), bw = air ? refuge(ctx.grid, b, p.x, p.y, al.panic ? 3.5 : 11, ctx.tick, al.panic) : ok(mine) ? mine : ctx.grid.burrows?.[k];
         if (ok(bw) && (air || Math.hypot(bw.x - q.x, bw.y - q.y) > Math.hypot(bw.x - p.x, bw.y - p.y) * 0.8) && goTo(ctx, e, bw.x, bw.y, { maxNodes: 400 })) {
           job.ok = true; job.burrow = bw.id; job.label = (bw === mine ? 'Corriendo a su madriguera' : 'Corriendo a una madriguera') + (al?.saw ? `: ${sawText(al)}` : ''); return;
         }
@@ -1005,11 +1005,11 @@ function eatEgg(ctx, e, job) {
   job.label = 'Yendo a comerse unos huevos';
   return 'RUNNING';
 }
-// Madrigueras (conejos y ratones): la suya si ya está cavada; si no, una terminada cerca. Nunca aparece una hecha.
+// Madrigueras (conejos y ratones): la suya si ya tiene el túnel hondo; si no, una cavada cerca. Nunca aparece una hecha.
 function goToBurrow(ctx, e, job, x, y) {
   const { grid, w, tick } = ctx, own = burrowById(grid, w.get(e, 'Brain').warren);
-  let b = own && burrowDone(own) ? own : null;
-  if (!b) { const k = nearestBurrow(grid, x, y, 14); b = k >= 0 ? grid.burrows[k] : null; }
+  let b = own && hideable(own) ? own : null;
+  if (!b) { const k = nearestBurrow(grid, x, y, 14, 0.5); b = k >= 0 ? grid.burrows[k] : null; }
   if (!b || (b.raid?.until ?? 0) > tick) return false;
   if (b.x === x && b.y === y) { job.burrow = b.id; return true; }
   if (!goTo(ctx, e, b.x, b.y, { maxNodes: 800 })) return false;
