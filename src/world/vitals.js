@@ -71,7 +71,7 @@ function step(o, tick, grid) {
   if (o.s === 'hib') return;                       // hibernando (la rana en el barro) casi no gasta
   const [eat, rest0] = mode(o, grid), rest = rest0 || !!o.tired, burn = (BURN[o.k] ?? 0.005) * (COLD.has(o.k) && grid?.season === 3 ? 0.25 : 1) * (SLOW[o.k]?.(o) ?? 1);
   o.vf = Math.max(0, Math.min(1, o.vf + (eat ? (o.k === 'bat' ? 0.012 : 0.03) : -burn)));
-  o.ve = Math.max(0, Math.min(1, o.ve + (rest ? 0.012 : -0.004)));
+  o.ve = Math.max(0, Math.min(1, o.ve + (rest ? 0.012 : -0.004 * (COLD.has(o.k) && grid?.season === 3 ? 0.25 : 1))));   // (en el agua fría del invierno el cuerpo anda más lento: se cansa menos)
   thirst(o, tick, grid, eat);
   const dry = (o.vw ?? 1) < 0.03;
   o.vh = Math.max(0, Math.min(1, o.vh + (o.vf < 0.1 || dry ? -0.006 : 0.004)));

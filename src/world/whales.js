@@ -132,7 +132,7 @@ function krillStep(grid, rng, c, tick, env, bySw) {
     c.s = 'swim';
     const amt = KRILL_BITE * FEED_BURST * c.kg / 100 * (c.young ? 2 : 1) * (env.season === 3 ? 0.3 : 1);   // (las larvas comen más para su peso; en invierno casi nada)
     if (eatPlankton(grid, c.x, c.y, amt)) {
-      c.s = 'graze'; c.gotAt = tick; c.gut = Math.min(1, c.gut + GUT_BITE);
+      c.s = 'graze'; c.gotAt = tick; c.gut = Math.min(1, c.gut + GUT_BITE * (env.season === 3 ? 0.3 : 1));   // (lo que de verdad comió: en invierno, poquito)
       if ((c.vf ?? 1) > 0.4 && c.kg < KG_TOP) c.kg += amt * KG_PLANK;     // bien comida, engorda (y se le suman krill)
       if (tick - (c.ateAt ?? -1e9) > 600) { c.ateAt = tick; ate(c, 'plancton', true, 0.2); }
       if (c.gut >= 1) { c.s = 'sink'; c.rest = 'full'; }                 // con la panza llena: deja de nadar y se hunde mientras digiere
