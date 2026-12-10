@@ -23,7 +23,7 @@ import { treeAt } from './trees.js';
 import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText } from './swallows.js';
-import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, hasNestlings, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
+import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js';
 import { heronStep, heronDay, initHerons, releaseHeron, HERON_DOING } from './herons.js';
 import { hidden } from '../ai/senses.js';
@@ -953,15 +953,15 @@ function owlStep(grid, rng, o, tick, env) {
   }
   if (--o.t > 0) return;
   {                                                                    // posado, decide con su propia cabeza: cazar, seguir quieto o cambiar de rama
-    const chicks = hasNestlings(grid, o);
-    const want = decide(o, tick, rng, { can: ['Hunt', 'Rest', 'Explore'], prey: 1, huntBelow: 0.97, extra: chicks ? { Hunt: 1.3 } : {} });   // con pichones caza aunque esté lleno
+    const chicks = begging(grid, o); o.kidsHungry = chicks;
+    const want = decide(o, tick, rng, { can: ['Hunt', 'Rest', 'Explore'], prey: 1, huntBelow: 0.97, extra: chicks ? { Hunt: 1.3 } : {} });   // si los pichones piden comida, caza aunque esté lleno
     if (want === 'Rest') { o.t = 80 + Math.floor(rng() * 120); return; }
     if (want === 'Explore') { toPerch(grid, rng, o, env.small); return; }
   }
   // Qué caza: lo que oye o ve desde la rama. No sabe cuántos ratones hay en la isla: sabe lo que oye y lo que le viene
   // pasando. Con hambre (o con pichones que alimentar) se larga por un ratón o un conejo; lleno, apenas algún bicho al
   // pasar. Si últimamente se le escapan (los ratones de su zona andan atentos y se esconden), prueba con otra cosa.
-  const vf = o.vf ?? 1, keen = vf < 0.8 || hasNestlings(grid, o);
+  const vf = o.vf ?? 1, keen = vf < 0.8 || begging(grid, o);
   let preyE = null, bE = 18;
   if (keen) for (const s of env.small ?? []) {
     const d = Math.hypot(s.x - o.x, s.y - o.y), lim = s.id === 'mouse' ? 18 : 10;   // al ratón lo oye de lejos; al conejo lo ve más cerca
@@ -1043,8 +1043,11 @@ function farCatch(grid, o) {
   const f = o.found, x = Math.round(o.x), y = Math.round(o.y);
   o.found = f && Math.hypot(f[0] - x, f[1] - y) < 12 ? [Math.round((f[0] + x) / 2), Math.round((f[1] + y) / 2), f[2] + 1] : [x, y, 1];
 }
-// ¿Anda con ganas de cazar? Con hambre, o con pichones en el nido que alimentar.
-const owlKeen = (grid, o) => (o.vf ?? 1) < 0.8 || hasNestlings(grid, o);
+// ¿Los pichones piden comida? Con hambre chillan en el nido, y los padres cazan según cuánto piden (como la lechuza de
+// verdad): si están llenos, no salen a cazar de más.
+const begging = (grid, o) => !!hungriestChick(grid, o, 0.75);
+// ¿Anda con ganas de cazar? Con hambre, o con pichones que piden comida.
+const owlKeen = (grid, o) => (o.vf ?? 1) < 0.8 || begging(grid, o);
 // Oyó un ratón lejos: vuela a una rama más cerca del ruido (a menos de 6 casillas de donde lo oyó y bastante más cerca que
 // ahora). Las lechuzas de verdad se acercan así, de poste en poste, antes de lanzarse. true si encontró adónde.
 function perchToward(grid, rng, o, x, y, d) {
@@ -1880,7 +1883,7 @@ function eagleStep(grid, rng, o, tick, env) {
   fly3(o, tx, ty, 3.6, 0.07);
   if (--o.t > 0) return;
   o.t = 300 + Math.floor(rng() * 400);
-  const chicks = hasNestlings(grid, o);
+  const chicks = begging(grid, o); o.kidsHungry = chicks;               // los aguiluchos piden comida: caza para ellos
   if (o.fed >= 2 && (o.vf ?? 1) > 0.5 && !chicks) return;                                   // dos presas por día le alcanzan
   const p = eaglePrey(grid, env, o);
   const want = decide(o, tick, rng, { can: ['Hunt', 'Explore', 'Rest'], prey: p ? 1 : 0, huntBelow: 0.85, extra: chicks && p ? { Hunt: 1.3 } : {} });
