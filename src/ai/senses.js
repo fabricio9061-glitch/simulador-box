@@ -168,13 +168,15 @@ function scentedMate(w, e, tick, ok) {
 }
 
 // Huevos sueltos al alcance (zorros y serpientes se los comen). Los del gallinero cercado quedan a salvo.
+// Solo los huevos que sabe dónde están: los olió (el olor del nido le llega con el viento: ai/smell.js) o los ve de cerca.
 export function eggNear(w, e, r) {
-  const p = w.get(e, 'Position');
+  const p = w.get(e, 'Position'), smelt = w.get(e, 'Brain')?.mem?.smell?.filter(m => m.k === 'huevos') ?? [];
   let best = null, bd = r;
   for (const g of w.query('Egg', 'Position')) {
     if (w.get(g, 'Egg').penned) continue;
     const q = w.get(g, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
-    if (d < bd) { bd = d; best = g; }
+    if (d >= bd || (d > 3 && !smelt.some(m => Math.abs(m.x - q.x) <= 3 && Math.abs(m.y - q.y) <= 3))) continue;
+    bd = d; best = g;
   }
   return best == null ? null : { e: best, d: bd };
 }
