@@ -1,12 +1,6 @@
 // El mar abierto: plancton → krill → ballenas.
-// · Krill: crustáceos chiquitos (del largo de un dedo, un gramo cada uno) que andan en nubes de decenas de miles. Cada
-//   nube es una criatura con su vida, su carácter y su memoria (critter-mind), su hambre, su edad y su familia, y pesa lo
-//   que pesan sus krill (en kilos): come plancton de verdad (plankton.js: lo que come se gasta) y con eso engorda; si no
-//   encuentra, se achica. En primavera y verano suelta nubes de larvas (los kilos de las larvas salen de la madre) y una
-//   nube muy grande se parte en dos. De día baja a lo hondo (escapa de los que cazan mirando) y de noche sube a comer
-//   cerca de la superficie. Las nubes nadan juntas en enjambres que se corren hacia donde hay más plancton. Las comen las
-//   ballenas (de a bocados de varios kilos), las sardinas y los jureles; la nube que se comen entera se termina. Si el mar
-//   se queda casi sin krill, las corrientes traen un enjambre de mar afuera (el mar es más grande que el mapa).
+// · Krill (krill.js): individuos de verdad, cada uno con su vida, que además valen por muchos krill iguales
+//   (superindividuos). Los comen las ballenas, las sardinas y los jureles.
 // · Ballena franca austral: negra, sin aleta en el lomo, con callosidades blancas en la cabeza y un soplido en V. Cada una
 //   es un individuo con su mente y su vida. Respira aire: aguanta un rato abajo y sube a soplar varias veces seguidas. Come
 //   krill filtrándolo: nada despacio con la boca abierta a través del enjambre y las barbas lo cuelan; se llena con cerca de
@@ -24,177 +18,17 @@ import { die, attacked } from './critter-mind.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { ate } from '../ai/diet.js';
 import { remember } from '../ai/mind.js';
-import { seaOf, farAt, planktonAt, eatPlankton, richerNear, planktonTick, CELL } from './plankton.js';
+import { seaOf, farAt, richerNear, planktonTick, CELL } from './plankton.js';
+import { tileI, seaWetAt, openSpot, edgeOf } from './sea.js';
 import { parSnap } from './pond-life.js';
+import { krillTick, krillDay, initKrill, krillInfo, krillNear, biteOf, scatter, kgOf, mmOf, seedSwarm, kgText, howMany } from './krill.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
-const W_V = 0.02, W_FEED = 0.011, K_V = 0.012;                          // velocidades (casillas por tick)
-// Cada punto rosado es una NUBE de krill: decenas de miles de krill (un gramo cada uno) que nadan apretados y viven juntos.
-// No se puede seguir uno por uno a los millones de krill que come una ballena; la nube sí: se dibuja con su tamaño (más
-// kilos, más grande y más tupida), come plancton y engorda, suelta nubes de larvas y se achica cuando la comen.
-const KRILL_BITE = 0.0012, KRILL_MAX = 500;                              // plancton que cuela por bocado una nube de 100 kg; (tope de nubes)
-// El estómago del krill: cada bocado lo llena un poco y lo va digiriendo. Come de a ratos: se llena, se hunde a hacer la
-// digestión y vuelve a subir; mientras come cuela más rápido (con lugar en la panza), así que en el día come lo mismo.
-const GUT_BITE = 0.1, DIGEST = 0.04 / 30, FEED_BURST = 2;
-const DEEP = 6;                                                          // el krill vive mar adentro: a esta distancia de la costa (o más)
-const KG_PLANK = 110;                                                    // kilos de krill que hace cada «uno» de plancton que comen
-const KG_NEW = [120, 320], KG_LAY = 40, KG_SPLIT = 600, KG_TOP = 2500;   // kilos de una nube nueva; para soltar larvas; tan grande que se parte; (tope)
-const PER_KG = 1 / 1000, FAT_KG = 1 / 6000, GULP = 6;
-const roomKg = o => Math.max(0, 0.97 - (o.vf ?? 1)) / PER_KG + Math.max(0, 1 - (o.fat ?? 0)) / FAT_KG;   // lo que le entra: lo que le falta a la panza y a la grasa                   // la panza llena de una ballena: una tonelada; lo de más, grasa; kilos por bocanada
-const tileI = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return grid.inside(tx, ty) ? ty * grid.w + tx : -1; };
-export function seaWetAt(grid, x, y) { const s = seaOf(grid), i = tileI(grid, x, y); return !!s && i >= 0 && grid.lakeId[i] === s.L.id && !!grid.lakeWet[i]; }
-const r2 = v => Math.round(v * 100) / 100, r1 = v => Math.round(v * 10) / 10;
-
-// ---------------------------------------------------------------- krill
-export const newKrill = (sw, x, y, rng, extra = {}) => ({ k: 'krill', sw, x, y, z: 0, d: 0.5, s: 'swim', t: 0, kg: r1(KG_NEW[0] + rng() * (KG_NEW[1] - KG_NEW[0])), sz: 0.85 + rng() * 0.15, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, ph: rng() * 6, ox: 0, oy: 0, ...extra });
-// Lo que pesa una nube (las de partidas viejas, que eran un krill solo, pasan a ser nubes chicas).
-export const kgOf = c => c.kg ?? (c.young ? 8 : 60);
-// Cuántos krill tiene (un krill grande pesa un gramo; una larva, un décimo).
-export const krillCount = c => kgOf(c) * (c.young ? 10000 : 1000);
-// Para leer: «120 mil», «un millón de», «2,5 millones de»; y «80 kg», «1,2 toneladas».
-export function howMany(n) { if (n < 1e6) return `${Math.max(1, Math.round(n / 1000))} mil`; const m = Math.round(n / 1e5) / 10; return m < 1.05 ? 'un millón de' : `${String(m).replace('.', ',')} millones de`; }
-export const kgText = kg => kg >= 1000 ? `${String(Math.round(kg / 100) / 10).replace('.', ',')} toneladas` : `${Math.max(1, Math.round(kg))} kg`;
-// Toda la carne de krill del mar (en kilos).
-export const krillKg = grid => { let t = 0; for (const c of grid.critters ?? []) if (c.k === 'krill' && !c.gone) t += kgOf(c); return t; };
-function swarms(cs) { cs.krill ??= { next: 1, sw: [] }; return cs.krill; }
-function newSwarm(cs, x, y) { const K = swarms(cs), s = { id: K.next++, x, y, tx: x, ty: y, t: 0 }; K.sw.push(s); return s; }
-// Un enjambre nuevo de n nubes de krill (de edades distintas) en (x, y).
-function seedSwarm(grid, rng, list, cs, x, y, n, tick, extra = {}) {
-  const s = newSwarm(cs, x, y);
-  for (let k = 0; k < n; k++) {
-    const a = rng() * 6.28, r = Math.sqrt(rng()) * 1.4;
-    list.push(newKrill(s.id, x + Math.cos(a) * r, y + Math.sin(a) * r, rng, { born: tick - Math.floor(rng() * YEAR * 0.6), ox: Math.cos(a) * r, oy: Math.sin(a) * r * 0.6, ...extra }));
-  }
-  return s;
-}
-// Un lugar de mar abierto al azar (lejos de la costa).
-function openSpot(grid, rng, minFar = 7, near = null, r = 12) {
-  const s = seaOf(grid); if (!s) return null;
-  for (let k = 0; k < 80; k++) {
-    let x, y;
-    if (near) { x = near[0] + (rng() - 0.5) * 2 * r; y = near[1] + (rng() - 0.5) * 2 * r; }
-    else { const i = s.L.tiles[Math.floor(rng() * s.L.tiles.length)]; x = i % grid.w + rng(); y = ((i / grid.w) | 0) + rng(); }
-    if (seaWetAt(grid, x, y) && farAt(grid, x, y) >= (k < 60 ? minFar : 2)) return [x, y];
-  }
-  return null;
-}
-// El borde del mapa por donde llega (o se va) algo de mar afuera: la casilla de mar del borde más cercana.
-function edgeOf(grid, x, y) {
-  let best = null, bd = 1e9;
-  const W = grid.w, H = grid.h, test = (tx, ty) => { if (seaWetAt(grid, tx + 0.5, ty + 0.5)) { const d = Math.hypot(tx - x, ty - y) + (farAt(grid, tx + 0.5, ty + 0.5) < DEEP ? 400 : 0); if (d < bd) { bd = d; best = [tx + 0.5, ty + 0.5]; } } };   // (mejor por agua honda)
-  for (let t = 0; t < W; t += 2) { test(t, 0); test(t, H - 1); }
-  for (let t = 0; t < H; t += 2) { test(0, t); test(W - 1, t); }
-  return best;
-}
-
-// Cada krill, cada tick: sigue a su enjambre (cada uno en su lugarcito), sube de noche y baja de día, come plancton y
-// se escapa de un salto hacia atrás si algo grande se le viene encima.
-function krillStep(grid, rng, c, tick, env, bySw) {
-  if (!seaWetAt(grid, c.x, c.y)) {                                       // fuera del mar (en la orilla o en agua dulce): no aguanta
-    c.out = (c.out ?? 0) + 1; c.s = 'flop'; c.z = c.out % 10 < 3 ? 0.05 : 0;
-    if (c.out > 90) die(c, grid.lakeWet?.[tileI(grid, c.x, c.y)] ? 'agua dulce' : 'fuera del agua');
-    return;
-  }
-  c.out = 0;
-  if (c.kg == null) c.kg = kgOf(c);
-  const S = bySw.get(c.sw);
-  if (!S) {                                                              // se perdió: se suma al enjambre más cercano (o arma uno propio)
-    let best = null, bd = 6;
-    for (const o of bySw.values()) if (o.n > 0) { const d = Math.hypot(o.x - c.x, o.y - c.y); if (d < bd) { bd = d; best = o; } }
-    if (!best) { best = newSwarm(env.cs, c.x, c.y); best.n = 0; bySw.set(best.id, best); }
-    c.sw = best.id; best.n++;
-    return;
-  }
-  const night = env.hour >= 19 || env.hour < 6;
-  const wantD = c.young ? 0.6 : night ? 0.08 : 0.8;                       // de noche arriba, de día abajo (y las larvas, a media agua)
-  // Descanso: el krill es más pesado que el agua y para no hundirse tiene que nadar todo el tiempo. Cuando se llena (o
-  // no le dan más las patas) deja de nadar, abre las patas como un paracaídas y se hunde despacio con el enjambre;
-  // después vuelve a subir a comer. Lleno pasa varias veces por noche (Tarling y Johnson 2006; Tarling y Thorpe 2017).
-  c.gut = Math.max(0, (c.gut ?? 0) - DIGEST);                            // hace la digestión
-  const sink = c.s === 'sink';
-  if (sink) {
-    c.d = Math.min(0.97, c.d + 0.0012);
-    if (c.rest === 'tired' ? --c.t <= 0 && (c.ve ?? 1) >= 0.45 : c.gut <= 0.7) { c.s = 'swim'; c.rest = 0; }   // ya hizo lugar (o descansó): vuelve a nadar
-  } else c.d += (wantD - c.d) * 0.004;
-  if (c.s === 'flee') { if (--c.t <= 0) c.s = 'swim'; else { c.x += c.fx * 0.05; c.y += c.fy * 0.05; if (!seaWetAt(grid, c.x, c.y)) { c.x -= c.fx * 0.05; c.y -= c.fy * 0.05; } return; } }
-  if ((tick + (c.e ?? 0)) % 90 === 0) { const a = rng() * 6.28, r = Math.sqrt(rng()) * (1 + Math.min(2.4, Math.sqrt((S.kg ?? 1000) / 900))); c.ox = Math.cos(a) * r; c.oy = Math.sin(a) * r * 0.6; }   // se acomoda en otro lugar del enjambre
-  let tx = S.x + c.ox, ty = S.y + c.oy;
-  if (farAt(grid, tx, ty) < 3) { tx = S.x + c.ox * 0.3; ty = S.y + c.oy * 0.3; }   // su lugar quedaba muy cerca de la costa: se arrima al centro
-  const dx = tx - c.x, dy = ty - c.y, d = Math.sqrt(dx * dx + dy * dy);
-  const v = K_V * (c.young ? 0.6 : 1) * (d > 3 ? 1.8 : 1) * (sink ? 0.5 : 1);   // (hundiéndose va a la deriva con los demás)
-  if (d > v) {
-    const nx = c.x + dx / d * v + Math.sin(tick * 0.05 + c.ph * 7) * 0.004, ny = c.y + dy / d * v;
-    if (seaWetAt(grid, nx, ny) && (farAt(grid, nx, ny) >= 3 || farAt(grid, nx, ny) >= farAt(grid, c.x, c.y))) { c.x = nx; c.y = ny; }
-    c.hx = dx / d; c.hy = dy / d; if (Math.abs(dx) > d * 0.3) c.face = dx > 0 ? 1 : -1;
-  }
-  if (!sink && (tick + (c.e ?? 0)) % 30 === 0) {                         // cuela plancton (si hay): lo que come se gasta del mar y la hace crecer
-    if ((c.ve ?? 1) < 0.12) { c.s = 'sink'; c.rest = 'tired'; c.t = 200; return; }   // rendida: para de nadar y se deja hundir a descansar
-    c.s = 'swim';
-    const amt = KRILL_BITE * FEED_BURST * c.kg / 100 * (c.young ? 2 : 1) * (env.season === 3 ? 0.3 : 1);   // (las larvas comen más para su peso; en invierno casi nada)
-    if (eatPlankton(grid, c.x, c.y, amt)) {
-      c.s = 'graze'; c.gotAt = tick; c.gut = Math.min(1, c.gut + GUT_BITE * (env.season === 3 ? 0.3 : 1));   // (lo que de verdad comió: en invierno, poquito)
-      if ((c.vf ?? 1) > 0.4 && c.kg < KG_TOP) c.kg += amt * KG_PLANK;     // bien comida, engorda (y se le suman krill)
-      if (tick - (c.ateAt ?? -1e9) > 600) { c.ateAt = tick; ate(c, 'plancton', true, 0.2); }
-      if (c.gut >= 1) { c.s = 'sink'; c.rest = 'full'; }                 // con la panza llena: deja de nadar y se hunde mientras digiere
-    } else if ((c.vf ?? 1) < 0.3) c.kg *= 0.9995;                         // pasando hambre: los krill se achican (y alguno se muere)
-  }
-}
-// Una vez por tick: cada enjambre se mueve hacia donde hay más plancton (lo que sienten sus krill), con los que tiene.
-function swarmTick(grid, rng, list, tick, env) {                        // (list: solo los krill)
-  const K = swarms(env.cs), by = new Map();
-  for (const s of K.sw) { s.n = 0; s.kg = 0; s.sx = 0; s.sy = 0; s.hungry = 0; by.set(s.id, s); }
-  for (const c of list) { const s = by.get(c.sw); if (s) { s.n++; s.kg += kgOf(c); s.sx += c.x; s.sy += c.y; if ((c.vf ?? 1) < 0.7) s.hungry++; } }
-  K.sw = K.sw.filter(s => s.n > 0 || tick - (s.made ?? 0) < 5);
-  for (const s of K.sw) {
-    if (!s.n) continue;
-    const cx = s.sx / s.n, cy = s.sy / s.n;
-    if (Math.hypot(cx - s.x, cy - s.y) > 4) { s.x = cx; s.y = cy; }   // el centro es donde están (no un punto mágico)
-    if (--s.t <= 0) {                                                    // ¿quedarse o correrse? según el plancton de acá y el de al lado
-      const here = planktonAt(grid, s.x, s.y), r = richerNear(grid, s.x, s.y, 2), shallow = farAt(grid, s.x, s.y) < DEEP;
-      if (!shallow && r && r[2] > here + 0.05 && farAt(grid, r[0], r[1]) >= DEEP) { s.tx = r[0] + (rng() - 0.5) * 2; s.ty = r[1] + (rng() - 0.5) * 2; }
-      else { const p = openSpot(grid, rng, DEEP + 2, [s.x, s.y], shallow ? 10 : 3); if (p) { s.tx = p[0]; s.ty = p[1]; } }   // (cerca de la costa: se va mar adentro)
-      s.t = 150 + Math.floor(rng() * 200);
-    }
-    const dx = s.tx - s.x, dy = s.ty - s.y, d = Math.hypot(dx, dy), v = 0.008;
-    if (d > v) { const nx = s.x + dx / d * v, ny = s.y + dy / d * v, f = farAt(grid, nx, ny); if (seaWetAt(grid, nx, ny) && (f >= DEEP || f > farAt(grid, s.x, s.y))) { s.x = nx; s.y = ny; } else s.t = 0; }
-  }
-  if (tick % 200 === 0) {                                                // muy grande: se parte; dos que se cruzan: se juntan
-    for (const s of [...K.sw]) if (s.n > 40) {
-      const t = newSwarm(env.cs, s.x + 1, s.y); t.made = tick; t.n = 0; t.kg = 0; by.set(t.id, t); let k = 0;   // (en el mapa de este tick: sus krill lo encuentran)
-      for (const c of list) if (!c.gone && c.sw === s.id && (k++ & 1)) { c.sw = t.id; t.n++; s.n--; t.kg += kgOf(c); s.kg -= kgOf(c); }
-      const p = openSpot(grid, rng, 3, [s.x, s.y], 8); if (p) { t.tx = p[0]; t.ty = p[1]; }
-    }
-    for (const a of K.sw) for (const b of K.sw) if (a !== b && a.n && b.n && a.n + b.n < 30 && Math.hypot(a.x - b.x, a.y - b.y) < 2.5) {
-      for (const c of list) if (c.sw === b.id) c.sw = a.id;
-      a.n += b.n; a.kg += b.kg; b.n = 0; b.kg = 0;
-    }
-  }
-  return by;
-}
-// Krill que están a tiro de (x, y), con su profundidad (0 arriba .. 1 abajo).
-export function krillNear(grid, x, y, r, maxD = 1) {
-  const out = [];
-  for (const c of grid.critters ?? []) if (c.k === 'krill' && !c.gone && (c.d ?? 0.5) <= maxD && Math.abs(c.x - x) < r && Math.abs(c.y - y) < r && Math.hypot(c.x - x, c.y - y) < r) out.push(c);
-  return out;
-}
-// Una sardina o un jurel que pasa por una nube se come un bocado de krill (lo usa pond-life).
-export function fishEatsKrill(grid, f, rng, name) {
-  const k = krillNear(grid, f.x, f.y, 1.1, 0.45)[0];
-  if (!k || rng() < 0.5) { if (k) scatter(k, f, rng); return false; }
-  biteOf(k, 0.3, name); fed(f, 0.12); ate(f, 'krill', true, 0.12);
-  return true;
-}
-// Le sacan un bocado (en kilos) a la nube; si no le queda casi nada, la nube se terminó. Devuelve lo que se comió.
-function biteOf(k, kg, by) {
-  const has = kgOf(k), got = Math.min(has, kg);
-  k.kg = has - got;
-  if (k.kg < 0.5) { die(k, by); return has; }
-  return got;
-}
-function scatter(k, from, rng) {                                         // el salto hacia atrás del krill (se dobla y sale disparado)
-  const a = Math.atan2(k.y - from.y, k.x - from.x) + (rng() - 0.5) * 0.8;
-  k.s = 'flee'; k.t = 10; k.fx = Math.cos(a); k.fy = Math.sin(a);
-}
+const W_V = 0.02, W_FEED = 0.011;                                        // velocidades (casillas por tick)
+const PER_KG = 1 / 1000, FAT_KG = 1 / 6000, GULP = 6;                    // la panza llena de una ballena: una tonelada; lo de más, grasa; kilos por bocanada
+const roomKg = o => Math.max(0, 0.97 - (o.vf ?? 1)) / PER_KG + Math.max(0, 1 - (o.fat ?? 0)) / FAT_KG;   // lo que le entra: lo que le falta a la panza y a la grasa
+export { seaWetAt };
+const r2 = v => Math.round(v * 100) / 100;
 
 // ---------------------------------------------------------------- ballenas
 export const newWhale = (sex, x, y, rng, extra = {}) => ({ k: 'whale', x, y, z: 0, dp: 0, air: 1, fat: 0.6, s: 'swim', t: 0, sex, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, tx: x, ty: y, ph: rng() * 6, sz: 1, ...extra });
@@ -277,7 +111,7 @@ function swimVia(grid, o, tx, ty, v, tick) {
 function swarmFor(grid, env, o, tick, r = 90) {
   let best = null, bs = 0;
   for (const s of env.cs.krill?.sw ?? []) {
-    if (!s.n || (s.kg ?? 0) < 30 || (s.id === o.badSw && tick < (o.badUntil ?? 0))) continue;   // (el que no pudo alcanzar hace poco)
+    if (!s.n || (s.kg ?? 0) < 100 || (s.id === o.badSw && tick < (o.badUntil ?? 0))) continue;   // (el que no pudo alcanzar hace poco)
     const d = Math.hypot(s.x - o.x, s.y - o.y); if (d > r) continue;
     const v = s.kg / (1 + d / 12) * (farAt(grid, s.x, s.y) >= 5 ? 1 : 0.4);
     if (v > bs) { bs = v; best = s; }
@@ -391,11 +225,7 @@ function passThrough(grid, o, S, rng, other) {
   }
   o.ptx = S.x; o.pty = S.y;
 }
-function avgDepth(grid, sw) {
-  let t = 0, n = 0;
-  for (const c of grid.critters) if (c.k === 'krill' && !c.gone && c.sw === sw.id) { t += c.d ?? 0.5; n++; if (n > 20) break; }
-  return n ? Math.max(0, Math.min(0.85, t / n)) : 0.3;
-}
+const avgDepth = (grid, sw) => Math.max(0, Math.min(0.85, sw.d ?? 0.3));   // a qué altura nadan sus krill (lo calcula el enjambre)
 function calmBay(grid, rng, o) {
   for (let k = 0; k < 60; k++) {
     const p = openSpot(grid, rng, 3, [o.x, o.y], 20 + k);
@@ -426,10 +256,11 @@ function feed(grid, rng, o, tick, env) {
   let got = 0;
   const can = Math.min(GULP, roomKg(o));                                  // llena: ya no traga más de lo que le entra
   for (const k of krillNear(grid, hx, hy, 2.3)) {
-    if (Math.hypot(k.x - hx, k.y - hy) > 1.2 + Math.min(1.1, 0.16 + 0.09 * Math.sqrt(kgOf(k) / 100))) continue;   // la boca abierta alcanza la nube (y la nube grande es ancha)
+    if (mmOf(k) < 8) continue;                                            // las larvas chiquitas se le escapan entre las barbas
+    if (Math.hypot(k.x - hx, k.y - hy) > 1.7) continue;                   // la boca abierta alcanza a los que tiene delante
     if (Math.abs((k.d ?? 0.5) - o.dp) > 0.45) continue;                   // a otra altura: le pasa por arriba o por abajo
-    if (rng() < 0.12 + (k.young ? 0.1 : 0)) { scatter(k, { x: hx, y: hy }, rng); continue; }   // ¡la nube se abrió de un salto!
-    got += biteOf(k, Math.min(can - got, kgOf(k) * (0.3 + rng() * 0.4) + 0.5), 'ballena');
+    if (rng() < 0.12) { scatter(k, { x: hx, y: hy }, rng); continue; }    // ¡saltaron para atrás y se le escaparon!
+    got += biteOf(k, Math.min(can - got, kgOf(k) * (0.4 + rng() * 0.6) + 0.5), 'ballena');   // (un individuo chico se lo traga entero: vacía varios por bocanada)
     if (got >= can - 0.01) break;
   }
   o.mouth = got ? 1 : Math.max(0, (o.mouth ?? 0) - 0.25);
@@ -572,43 +403,14 @@ export function seaTick(grid, rng, list, tick, env) {
       else if (!c.away) whales.push(c);
     }
   }
-  const by = swarmTick(grid, rng, krill, tick, env);
-  for (const c of krill) if (!c.gone) krillStep(grid, rng, c, tick, env, by);
+  krillTick(grid, rng, krill, tick, env);
   for (const c of whales) if (!c.gone) whaleStep(grid, rng, c, tick, env);
 }
 // Una vez por día: el krill pone larvas y crece, nacen las ballenitas, los que se fueron vuelven, y llega lo que falta.
 export function seaLifeDay(grid, rng, list, tick, env) {
   if (!seaOf(grid)) return null;
   const cs = env.cs, season = env.season, sd = env.sd;
-  let news = null;
-  const krill = list.filter(c => c.k === 'krill' && !c.gone);
-  // krill: las larvas crecen si comen; en primavera y verano las nubes grandes y bien comidas sueltan una nube de larvas
-  // donde hay plancton (sus kilos salen de la madre), y la nube que ya es enorme se parte en dos
-  let made = 0, larvae = 0, kgAll = 0;
-  for (const c of krill) {
-    c.kg = r1(kgOf(c)); kgAll += c.kg;
-    if ((c.sz ?? 1) < 1) { c.sz = r2(Math.min(1, (c.sz ?? 1) + 0.09 * Math.max(0.2, c.vf ?? 0.5))); if (c.sz >= 0.75) c.young = false; }
-  }
-  const room = () => krill.length + made < KRILL_MAX;
-  if (season <= 1 || (season === 2 && sd < 2)) for (const f of krill) {
-    if (f.young || (f.vf ?? 0) < 0.5 || f.kg < KG_LAY || tick - (f.laid ?? -1e9) < 3 * DAY || !room()) continue;
-    if (planktonAt(grid, f.x, f.y) < 0.15) continue;                      // sin comida para las larvas, no las suelta
-    const kg = r1(f.kg * 0.12); f.kg = r1(f.kg - kg); f.laid = tick;
-    const mate = krill.find(o => o !== f && o.sw === f.sw && !o.young && !o.gone) ?? f;   // (los krill de las nubes vecinas se cruzan)
-    list.push(newKrill(f.sw, f.x + (rng() - 0.5) * 0.8, f.y + (rng() - 0.5) * 0.6, rng, { young: true, sz: 0.3, d: 0.7, born: tick, vf: 0.7, kg, par: [parSnap(f), parSnap(mate)] }));
-    made++; larvae++;
-  }
-  for (const f of krill) if (f.kg > KG_SPLIT && room()) {
-    const kg = r1(f.kg / 2); f.kg = r1(f.kg - kg);
-    list.push(newKrill(f.sw, f.x + (rng() - 0.5), f.y + (rng() - 0.5) * 0.6, rng, { born: f.born ?? tick, kg, sz: f.sz ?? 1, young: !!f.young, vf: f.vf, d: f.d, par: [parSnap(f), parSnap(f)] }));
-    made++;
-  }
-  if (larvae && !cs.toldKrill?.[season]) { (cs.toldKrill ??= {})[season] = true; news ??= season === 0 ? 'Floreció el plancton en el mar abierto: el krill está soltando nubes de larvas' : `El krill soltó ${larvae} nubes de larvas en el mar abierto`; }
-  // si casi no queda krill, la corriente trae un enjambre de mar afuera
-  if (kgAll < 4000 && season !== 3) {
-    const e = edgeOf(grid, grid.w * Math.floor(rng() * 2), grid.h * rng());
-    if (e) { seedSwarm(grid, rng, list, cs, e[0], e[1], 10, tick); news ??= 'La corriente trajo un enjambre de krill desde mar afuera'; }
-  }
+  let news = krillDay(grid, rng, list, tick, env);                      // las puestas del krill (krill.js)
   // ballenas
   const whales = list.filter(c => c.k === 'whale' && !c.gone);
   for (const c of whales) {
@@ -638,7 +440,7 @@ export function seaLifeDay(grid, rng, list, tick, env) {
 // El mundo arranca con dos parejas de ballenas y unos enjambres de krill en el mar abierto (también en partidas viejas).
 export function initSeaLife(grid, rng, list, tick, cs) {
   if (!seaOf(grid)) return;
-  for (let k = 0; k < 10; k++) { const p = openSpot(grid, rng, DEEP + 3); if (p) seedSwarm(grid, rng, list, cs, p[0], p[1], 10 + Math.floor(rng() * 5), tick); }
+  initKrill(grid, rng, list, tick, cs);
   for (let k = 0; k < 4; k++) {
     const p = openSpot(grid, rng, 10); if (!p) continue;
     const w = newWhale(k % 2 ? 'F' : 'M', p[0], p[1], rng, { born: tick - Math.floor((5 + rng() * 25) * YEAR), fat: 0.5 + rng() * 0.3, dp: rng() * 0.4 });
@@ -653,11 +455,12 @@ export function releaseSea(grid, kind, x, y, rng, tick) {
   const px = x + 0.5, py = y + 0.5, wet = seaWetAt(grid, px, py);
   if (kind === 'krill') {
     if (!wet) {
-      for (let k = 0; k < 4; k++) list.push(newKrill(-1, px + (rng() - 0.5), py + (rng() - 0.5) * 0.6, rng, { born: tick }));
+      seedSwarm(grid, rng, list, cs, px, py, 4, tick);
       return grid.lakeWet?.[tileI(grid, px, py)] ? 'El krill es de mar: en el agua dulce no aguanta y se muere' : 'El krill fuera del agua no puede respirar: salta un rato y se muere';
     }
-    seedSwarm(grid, rng, list, cs, px, py, 8, tick).made = tick;
-    return farAt(grid, px, py) >= 4 ? 'Soltaste un enjambre de krill (8 nubes, casi dos toneladas): busca el plancton y crece si hay comida' : 'Soltaste un enjambre de krill cerca de la costa: las sardinas se van a dar un festín; busca el plancton mar adentro';
+    const S = seedSwarm(grid, rng, list, cs, px, py, 20, tick); S.made = tick;
+    let kg = 0, n = 0; for (const c of list) if (c.k === 'krill' && c.sw === S.id) { kg += kgOf(c); n += c.n; }
+    return farAt(grid, px, py) >= 4 ? `Soltaste un enjambre de krill: 20 individuos que valen por ${howMany(n)} krill (${kgText(kg)}); buscan el plancton y crecen si hay comida` : 'Soltaste un enjambre de krill cerca de la costa: las sardinas se van a dar un festín; busca el plancton mar adentro';
   }
   const w = newWhale(rng() < 0.5 ? 'M' : 'F', px, py, rng, { born: tick - Math.floor((6 + rng() * 15) * YEAR), dp: 0 });
   list.push(w);
@@ -673,12 +476,7 @@ export const WHALE_DOING = {
   slap: 'golpeando el agua con la cola', leave: 'yéndose a pasar el invierno a aguas lejanas', suckle: 'mamando de la madre', beached: '¡varada fuera del agua!', south: 'lejos, en aguas lejanas',
 };
 export function seaInfo(grid, c) {
-  if (c.k === 'krill') {
-    const name = c.young ? 'Nube de larvas de krill' : 'Nube de krill';
-    const doing = c.s === 'flop' ? '¡fuera del mar, saltando!' : c.s === 'flee' ? '¡se abrió de un salto para escaparse!' : c.s === 'graze' ? 'comiendo plancton'
-      : c.s === 'sink' ? (c.rest === 'tired' ? 'cansada: deja de nadar y se deja hundir despacio para descansar' : 'llena: deja de nadar y se hunde despacio con las patas abiertas, como un paracaídas (así descansa)') : (c.d ?? 0.5) < 0.3 ? 'nadando con el enjambre cerca de la superficie' : 'nadando con el enjambre, abajo en lo hondo';
-    return `<strong>${name}</strong>${doing} · Cerca de ${howMany(krillCount(c))} krill nadando apretados: pesan ${kgText(kgOf(c))}. Cada krill es un crustáceo del largo de un dedo, casi transparente y rosado. La nube come plancton: si encuentra, engorda; si no, se achica. De día baja a lo hondo y de noche sube. En primavera y verano suelta nubes de larvas. La comen las ballenas (de a bocados de varios kilos), las sardinas y los jureles`;
-  }
+  if (c.k === 'krill') return krillInfo(grid, c);
   if (c.k === 'whale') {
     const name = c.young ? 'Ballenita' : 'Ballena franca austral';
     let doing = WHALE_DOING[c.s] ?? 'nadando';

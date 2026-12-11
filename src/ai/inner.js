@@ -518,6 +518,9 @@ export function thoughtC(c, tick, top) {
   if (recent && (top === 'Hide' || c.pose?.k === 'freeze' || c.look?.until > tick)) return `¡Algo me asustó${recent.k ? `: ${aName(recent.k)}` : ''}! Me pongo a salvo.`;
   if (c.k === 'owl' && c.s === 'quarter') return 'Desde las ramas no oigo nada: vuelo bajo sobre el campo, escuchando.';
   if ((c.k === 'owl' || c.k === 'eagle') && c.kidsHungry && top === 'Hunt') return `Mis ${c.k === 'owl' ? 'pichones' : 'aguiluchos'} chillan de hambre en el nido: salgo a cazar para ellos.`;
+  if (c.k === 'krill' && (c.hatch ?? -1) > tick) return 'Soy un huevito: me hundo despacio hacia lo hondo, lejos de los que comen.';
+  if (c.k === 'krill' && (c.up ?? -1) > tick) return 'Recién salí del huevo: subo hacia la luz, viviendo de la yema.';
+  if (c.k === 'krill' && c.moltAt != null && tick - c.moltAt < 300) return c.dl < 0 ? 'Mudé el caparazón y quedé más chico: vengo pasando hambre, así gasto menos.' : 'Mudé el caparazón: el nuevo es más grande, crecí.';
   if (c.k === 'krill' && c.s === 'sink') return c.rest === 'tired' ? 'No me dan más las patas: dejo de nadar y me dejo hundir para descansar.' : 'Ya comí bastante: dejo de nadar y me hundo despacio, con las patas abiertas.';
   if (c.k === 'butterfly' && top !== 'Hide') {                          // la mariposa: lo que de verdad está haciendo
     if (c.s === 'sit' && c.idle) return 'No es hora de volar: espero con las alas cerradas.';
