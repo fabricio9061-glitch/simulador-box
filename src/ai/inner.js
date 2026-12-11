@@ -358,7 +358,7 @@ export function thoughtE(w, e, tick) {
   const wt = cur !== 'Flee' && cur !== 'FleeFire' ? warrenThought(w, e, tick) : '';   // madriguera, despensa, nido (world/warren.js)
   if (wt) return wt;
   if (b.asleep && cur === 'Brood') return 'Zzz... duermo encima de mis huevos, para que no se enfríen.';
-  if (b.asleep && cur === 'Sleep' && SPECIES[w.get(e, 'Species').id]?.roosts && !w.has(e, 'Livestock')) return 'Zzz... duermo trepada a una rama: de noche no veo nada, y acá arriba no me alcanzan.';
+  if (b.asleep && cur === 'Sleep' && SPECIES[w.get(e, 'Species').id]?.roosts && !w.has(e, 'Livestock')) return `Zzz... duermo ${g(fem, 'subido', 'subida')} a una rama: de noche no veo nada, y acá arriba no me alcanzan.`;
   if (b.asleep) return n.energy < 0.3 ? `Zzz... estoy ${g(fem, 'rendido', 'rendida')}.` : 'Zzz... (con una oreja atenta).';
   const ft = fightThought(b, tick, fem, w.get(e, 'Health')?.venom ?? 0);   // una pelea de hace un rato (ai/fight.js)
   if (ft) return ft;

@@ -638,6 +638,18 @@ const mini = list => `<div class="mini">${list.map(([l, v, c]) => `<span><i>${l}
 const traitMeters = m => stat('Valentía', m.bold, '#e8a45a') + stat('Curiosidad', m.curious, '#8fd45f') + stat('Nervios', m.nervous, '#c08ae0') + stat('Sociable', m.social, '#7ac0d0') + stat('Inquietud', m.active, '#f2c94c');
 // Barras como las de los animales grandes, para bichos, panales, hormigueros y edificios: chicas en la tarjeta y en el detalle.
 const withBars = (c, bars) => { if (!c || !bars) return c; c.minis = bars.map(([l, v, col]) => [l, Math.max(0, Math.min(1, v)), col]); c.body = `<div class="meters">${c.minis.map(([l, v, col]) => stat(l, v, col)).join('')}</div>` + (c.body ?? ''); return c; };
+// Ficha de los animales: qué cuadro se tocó (explica esa necesidad) y qué secciones quedaron abiertas (se recuerda).
+let tipKey = null, openSecs = new Set(['piensa']);
+try { const o = JSON.parse(localStorage.getItem('simuladorbox.secs') ?? 'null'); if (Array.isArray(o)) openSecs = new Set(o); } catch {}
+const svgI = (d, c) => `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const TILE_ICON = {
+  hp: c => svgI('<path d="M12 20s-7-4.4-9-8.6A4.8 4.8 0 0 1 12 7a4.8 4.8 0 0 1 9 4.4C19 15.6 12 20 12 20z"/>', c),
+  food: c => svgI('<path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M16 3c-2 2.5-2 6.5 0 8v10"/>', c),
+  nrg: c => svgI('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', c),
+  water: c => svgI('<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', c),
+  pals: c => svgI('<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 20c0-3 2-5 5-5s5 2 5 5m-2 0c0-3 2-5 5-5s5 2 5 5"/>', c),
+  fat: c => svgI('<ellipse cx="12" cy="13" rx="8" ry="7"/><path d="M9 11h.01M15 11h.01"/>', c),
+};
 function setPanel(el, { img, title, sub, head = '', act, minis, body, wide = false }) {
   el.hidden = false;
   el.classList.toggle('person', wide);
@@ -771,36 +783,59 @@ function showPanel() {
   const ranchLine = ls ? `<p class="lead">${ls.led ? 'Domada · camino al corral' : 'Ganado de la aldea'}${product}</p>` : '';
   const last = sp.thirstDays ? ['Sed', n.thirst ?? 1, '#4aa0e0'] : ['Reservas', n.fat ?? 0, '#e8c070'];
   const mind = mindOf(world, e), words = traitWords(mind, female), brain = world.get(e, 'Brain'), mem = memorySummary(brain, clock.tick);
-  const tags = `<div class="tags">${(words.length ? words : [female ? 'tranquila y pareja' : 'tranquilo y parejo']).map(t => `<span class="tag">${t}</span>`).join('')}</div>`;
-  const days = t => Math.floor(t / TICKS_PER_DAY), pct = v => `${Math.round(v * 100)}%`;
+  const traits = (words.length ? words : [female ? 'tranquila y pareja' : 'tranquilo y parejo']).join(', ');
+  const days = t => Math.floor(t / TICKS_PER_DAY), pct = v => `${Math.round(v * 100)}%`, ga = (m, f) => female ? f : m;
   const tired = n.energy < (sp.napAt ?? 0.3);
-  const stateLine = (h.venom ?? 0) > 0.5 ? `${female ? 'Envenenada' : 'Envenenado'} · lo picó una serpiente: el veneno le sigue doliendo un rato` : brain.asleep ? 'Durmiendo · se despierta con la energía llena o si oye peligro' : tired ? 'Cansado · busca dónde echarse a dormir' : '';
+  const stateLine = (h.venom ?? 0) > 0.5 ? `${ga('Envenenado', 'Envenenada')} · ${ga('lo', 'la')} picó una serpiente: el veneno le sigue doliendo un rato` : brain.asleep ? 'Se despierta con la energía llena o si oye peligro' : tired ? `${ga('Cansado', 'Cansada')} · busca dónde echarse a dormir` : '';
+  // Los cuadros: cada necesidad con un número, una palabra que dice si está bien o mal, y qué significa al tocarla.
+  const T = [
+    ['hp', 'Salud', h.hp / h.max, '#e05d5d', v => v >= 0.85 ? ga('Sano', 'Sana') : v >= 0.5 ? ga('Golpeado', 'Golpeada') : 'Muy mal'],
+    ['food', 'Comida', n.hunger, '#f2c94c', v => v >= 0.7 ? ga('Satisfecho', 'Satisfecha') : v >= 0.4 ? 'Con hambre' : ga('Hambriento', 'Hambrienta')],
+    ['nrg', 'Energía', n.energy, tired ? '#9a7ad0' : '#5db3e0', v => brain.asleep ? ga('Dormido', 'Dormida') : v >= 0.7 ? ga('Descansado', 'Descansada') : v >= (sp.napAt ?? 0.3) ? ga('Cansado', 'Cansada') : ga('Agotado', 'Agotada')],
+    sp.thirstDays ? ['water', 'Agua', n.thirst ?? 1, '#4aa0e0', v => v >= 0.7 ? 'Sin sed' : v >= 0.4 ? 'Con sed' : ga('Sediento', 'Sedienta')] : null,
+    social(sp) ? ['pals', 'Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a', v => v >= 0.7 ? ga('Acompañado', 'Acompañada') : v >= 0.45 ? ga('Medio solo', 'Medio sola') : ga('Solo', 'Sola')] : null,
+    ['fat', 'Reservas', n.fat ?? 0, '#e8c070', v => v >= 0.6 ? ga('Gordito', 'Gordita') : v >= 0.35 ? 'Normal' : ga('Flaco', 'Flaca')],
+  ].filter(Boolean).map(([k, label, v, color, word]) => ({ k, label, v: Math.max(0, Math.min(1, v)), color, word: word(v), warn: k === 'fat' ? v < 0.35 : v < 0.45 }));
+  const nap = Math.round((sp.napAt ?? 0.3) * 100);
+  const MEANS = { hp: 'su vida. Baja con heridas, enfermedades o si pasa mucha hambre o sed; sube de a poco si come y descansa.',
+    food: 'qué tan llena tiene la panza. 100% es recién comido; si llega a 0 empieza a perder salud.',
+    nrg: `lo descansado que está. Debajo del ${nap}% busca dónde echarse a dormir.`,
+    water: 'qué tan bien tomó agua. Cuando baja va a buscar agua; sin agua pierde salud.',
+    pals: 'qué tan cerca se siente de los suyos. Si baja, sale a buscar a su grupo y se pone nervioso.',
+    fat: 'la grasa que guardó para el invierno o para cuando falte comida. Sube cuando come de más y la gasta cuando pasa hambre.' };
+  const worst = T.filter(t => t.warn).sort((x, y) => x.v - y.v)[0], tip = T.find(t => t.k === tipKey) ?? worst;
+  const tiles = `<div class="ngrid">${T.map(t => `<button class="ncell${t.warn ? ' warn' : ''}${t === tip && tipKey ? ' on' : ''}" data-tip="${t.k}" title="${t.label}: ${MEANS[t.k]}"><span class="nv">${TILE_ICON[t.k](t.color)}${Math.round(t.v * 100)}</span><span class="nw">${t.word}</span>${bar(t.v, t.color)}</button>`).join('')}</div>
+    <p class="nexp">${tip ? `<b>${tip.label} ${pct(tip.v)} · ${tip.word}:</b> ${MEANS[tip.k]}` : 'Todo en orden. Tocá un cuadro para ver qué significa.'}</p>`;
+  // Las secciones: una línea de resumen siempre a la vista; se abren al tocarlas (y se recuerda cuáles quedaron abiertas).
+  const vit = vitalOf(world, e), stv = vit?.stress ?? 0;
+  const why = vit?.why && stv > 0.25 ? (female ? vit.why.replace(/^lo /, 'la ').replace('está enfermo', 'está enferma').replace('está solo', 'está sola') : vit.why) : '';
+  const moodWord = stv < 0.25 ? ga('Tranquilo', 'Tranquila') : stv < 0.5 ? ga('Algo nervioso', 'Algo nerviosa') : stv < 0.75 ? ga('Nervioso', 'Nerviosa') : ga('Muy nervioso', 'Muy nerviosa');
+  const moodSum = `${moodWord} (${pct(stv)})${why ? `: ${why}` : ''}${vit?.injury ? ` · ${ga('rengo', 'renga')}` : ''}${vit?.ill ? ` · ${ga('enfermo', 'enferma')}` : ''}`;
+  const say = thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick), diet = dietText(brain, spId);
+  const cue = brain.hes && clock.tick < brain.hes.until ? 'duda entre dos cosas' : brain.air ? 'levanta el hocico y huele el viento' : brain.job?.type === 'Track' ? 'va con la nariz al suelo, siguiendo el rastro' : '';
+  const sight = Math.round(sightOf(world, e, mind));
+  const secs = [
+    ['animo', 'Ánimo', moodSum, `${vit ? `<div class="meters">${stat('Estrés', stv, stv > 0.7 ? '#c04ad8' : '#9a7ad0')}${vit.injury ? stat('Pata lastimada', vit.injury.sev, '#e0a060') : ''}${vit.ill ? stat('Enfermedad', vit.ill.sev, '#c05050') : ''}</div>
+      <p class="why">El estrés sube con sustos, hambre, sed, dolor o soledad, y baja cuando descansa tranquilo con los suyos.${why ? ` Ahora: ${why}.` : ''}</p>` : ''}
+      ${vitalText(world, e, clock.tick) ? `<p class="why">${vitalText(world, e, clock.tick)}</p>` : ''}${lifeText(world, e, clock.tick) ? `<p class="why">${lifeText(world, e, clock.tick)}</p>` : ''}${vit || vitalText(world, e, clock.tick) || lifeText(world, e, clock.tick) ? '' : `<p class="why">${ga('Tranquilo', 'Tranquila')}: sin heridas ni enfermedades.</p>`}`],
+    ['piensa', 'Piensa', say ? `«${say}»` : wants ? `Ganas de ${wants}` : 'Está por decidir qué hacer',
+      `${say ? `<p class="say">«${say}»</p>` : ''}${plan ? `<p class="why">Su plan: ${plan}</p>` : ''}${cue ? `<p class="why">Se le nota en el cuerpo: ${cue}.</p>` : ''}${wants ? `<p class="why">Sus ganas ahora: ${wants}.</p>` : '<p class="why">Está por decidir qué hacer.</p>'}${lessonsText(brain, clock.tick) ? `<p class="why">Aprendió: ${lessonsText(brain, clock.tick)}.</p>` : ''}`],
+    social2 || warren ? ['grupo', 'Grupo', (social2 || warren).split(/[:.]/)[0], `${social2 ? `<p class="why">${social2}</p>` : ''}${warren ? `<p class="why">${warren}</p>` : ''}`] : null,
+    diet ? ['come', 'Come', diet.replace(/<[^>]+>/g, '').replace(/^Come:? /, ''), `<p class="why">${diet}</p>`] : null,
+    ['como', 'Cómo es', traits, `<div class="meters">${traitMeters(mind)}</div>${driftText(brain, female) ? `<p class="why">Cambió con la vida: ${driftText(brain, female)}.</p>` : ''}`],
+    ['sentidos', 'Sentidos', `Ve ${sight} casillas · recuerda ${mem.length ? `${mem.length} ${mem.length === 1 ? 'cosa' : 'cosas'}` : 'nada todavía'}`,
+      `<div class="kvs wide"><span>Vista${clock.isNight && !sp.nocturnal ? ' (de noche)' : ''}<b>${sight} casillas ${hunter(sp) ? 'al frente' : 'alrededor'}</b></span><span>Oído<b>${Math.round(hearRange(world, e, 7, mind))} casillas</b></span>${NOSE[spId] ? `<span>Olfato<b>${noseWord(NOSE[spId])}</b></span>` : ''}</div>
+      ${noseLine(brain, spId, world.get(e, 'Position'))}<p class="why">${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar.'}</p>${mapList(brain, world.get(e, 'Position'), spId)}`],
+    ['vida', 'Vida', `${days(a.ticks)} de ${days(a.max)} días · ${fam.children} ${fam.children === 1 ? 'cría' : 'crías'}`,
+      `<div class="kvs"><span>Edad<b>${days(a.ticks)} / ${days(a.max)} d</b></span><span>Crías<b>${fam.children}</b></span><span>Velocidad<b>${pct(g.speed)}</b></span><span>Resistencia<b>${pct(g.stamina)}</b></span><span>Tamaño<b>${pct(g.size)}</b></span><span>Fertilidad<b>${pct(g.fertility)}</b></span></div>
+      <p class="why">Los genes los hereda de sus padres: 100% es el promedio de su especie.</p>${carry}`],
+  ].filter(Boolean);
   setPanel(el, {
     img: animalPic(e), title: displayName(world, e), sub: `${sex} · ${stage} · generación ${fam.generation}`,
-    head: pregLine + ranchLine + tags,
-    act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}`,
-    minis: [['Salud', h.hp / h.max, '#e05d5d'], ['Hambre', n.hunger, '#f2c94c'], ['Energía', n.energy, tired ? '#9a7ad0' : '#5db3e0'], last],
-    body: `<h3 class="sec">Estado</h3>
-    <div class="meters">${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, tired ? '#9a7ad0' : '#5db3e0')}${sp.thirstDays ? stat('Sed', n.thirst ?? 1, '#4aa0e0') : ''}${social(sp) ? stat('Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a') : ''}${stat('Reservas', n.fat ?? 0, '#e8c070')}</div>
-    ${stateLine ? `<p class="state">${stateLine}</p>` : ''}
-    ${lifeText(world, e, clock.tick) ? `<p class="why">${lifeText(world, e, clock.tick)}</p>` : ''}
-    ${vitalOf(world, e) ? `<h3 class="sec">Cuerpo y ánimo</h3><div class="meters">${stat('Estrés', vitalOf(world, e).stress, vitalOf(world, e).stress > 0.7 ? '#c04ad8' : '#9a7ad0')}${vitalOf(world, e).injury ? stat('Pata lastimada', vitalOf(world, e).injury.sev, '#e0a060') : ''}${vitalOf(world, e).ill ? stat('Enfermedad', vitalOf(world, e).ill.sev, '#c05050') : ''}</div>${vitalText(world, e, clock.tick) ? `<p class="why">${vitalText(world, e, clock.tick)}</p>` : ''}` : ''}
-    ${socialText(world, e, clock.tick) ? `<h3 class="sec">En su grupo</h3><p class="why">${socialText(world, e, clock.tick)}</p>` : ''}
-    ${warrenText(world, e, clock.tick) ? `<p class="why">${warrenText(world, e, clock.tick)}</p>` : ''}
-    <h3 class="sec">Qué piensa</h3>${thoughtE(world, e, clock.tick) ? `<p class="say">«${thoughtE(world, e, clock.tick)}»</p>` : ''}${planText(brain, clock.tick) ? `<p class="why">Su plan: ${planText(brain, clock.tick)}</p>` : ''}${brain.hes && clock.tick < brain.hes.until ? '<p class="why">Se le nota en el cuerpo: duda entre dos cosas.</p>' : brain.air ? '<p class="why">Se le nota en el cuerpo: levanta el hocico y huele el viento.</p>' : brain.job?.type === 'Track' ? '<p class="why">Se le nota en el cuerpo: va con la nariz al suelo, siguiendo el rastro.</p>' : ''}${brainWants(brain) ? `<p class="why">Sus ganas ahora: ${brainWants(brain)}.</p>` : '<p class="why">Está por decidir qué hacer.</p>'}
-    ${dietText(world.get(e, 'Brain'), world.get(e, 'Species').id) ? `<h3 class="sec">Qué come</h3><p class="why">${dietText(world.get(e, 'Brain'), world.get(e, 'Species').id)}</p>` : ''}
-    ${lessonsText(brain, clock.tick) ? `<p class="why">Aprendió: ${lessonsText(brain, clock.tick)}.</p>` : ''}
-    <h3 class="sec">Cómo es</h3>
-    <div class="meters">${traitMeters(mind)}</div>
-    ${driftText(brain, female) ? `<p class="why">Cambió con la vida: ${driftText(brain, female)}.</p>` : ''}
-    <h3 class="sec">Sentidos y memoria</h3>
-    <div class="kvs wide"><span>Vista${clock.isNight && !sp.nocturnal ? ' (de noche)' : ''}<b>${Math.round(sightOf(world, e, mind))} casillas ${hunter(sp) ? 'al frente' : 'alrededor'}</b></span><span>Oído<b>${Math.round(hearRange(world, e, 7, mind))} casillas</b></span>${NOSE[spId] ? `<span>Olfato<b>${noseWord(NOSE[spId])}</b></span>` : ''}</div>
-    ${noseLine(brain, spId, world.get(e, 'Position'))}
-    <p class="why">${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar.'}</p>
-    ${mapList(brain, world.get(e, 'Position'), world.get(e, 'Species').id)}
-    <h3 class="sec">Vida y genes <small>(100% = promedio)</small></h3>
-    <div class="kvs"><span>Edad<b>${days(a.ticks)} / ${days(a.max)} d</b></span><span>Crías<b>${fam.children}</b></span><span>Velocidad<b>${pct(g.speed)}</b></span><span>Resistencia<b>${pct(g.stamina)}</b></span><span>Tamaño<b>${pct(g.size)}</b></span><span>Fertilidad<b>${pct(g.fertility)}</b></span></div>
-    ${carry}`,
+    head: pregLine + ranchLine,
+    act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}${stateLine ? `<small>${stateLine}</small>` : ''}`,
+    minis: [['Salud', h.hp / h.max, '#e05d5d'], ['Comida', n.hunger, '#f2c94c'], ['Energía', n.energy, tired ? '#9a7ad0' : '#5db3e0'], last],
+    body: tiles + secs.map(([k, name, sum, html]) => `<div class="nsec${openSecs.has(k) ? ' open' : ''}"><button data-sec="${k}" aria-expanded="${openSecs.has(k)}"><span class="nn">${name}</span><span class="ns">${sum}</span><span class="na">${openSecs.has(k) ? '▾' : '▸'}</span></button>${openSecs.has(k) ? `<div class="nb">${html}</div>` : ''}</div>`).join(''),
   });
 }
 
@@ -1343,8 +1378,12 @@ $('panel').addEventListener('pointerdown', ev => {                 // elegir a u
     panelOpen = !panelOpen; try { localStorage.setItem('simuladorbox.panelOpen', panelOpen ? '1' : ''); } catch {}
     showPanel(); return;
   }
+  const tb = ev.target.closest('[data-tip]');                       // tocar un cuadro: explica esa necesidad (otra vez: vuelve a la que preocupa)
+  if (tb) { tipKey = tipKey === tb.dataset.tip ? null : tb.dataset.tip; showPanel(); return; }
+  const sb = ev.target.closest('[data-sec]');                       // abrir o cerrar una sección de la ficha
+  if (sb) { const k = sb.dataset.sec; openSecs.has(k) ? openSecs.delete(k) : openSecs.add(k); try { localStorage.setItem('simuladorbox.secs', JSON.stringify([...openSecs])); } catch {} showPanel(); return; }
   const b = ev.target.closest('[data-id]');
-  if (b && world.has(+b.dataset.id, 'Position')) { selected = +b.dataset.id; showPanel(); }
+  if (b && world.has(+b.dataset.id, 'Position')) { selected = +b.dataset.id; tipKey = null; showPanel(); }
 });
 document.querySelectorAll('.glass, .toolbar, .summon').forEach(el => el.addEventListener('pointerdown', e => e.stopPropagation()));   // los paneles no pintan el mapa
 
@@ -1524,7 +1563,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 204;
+export const VERSION = 205;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

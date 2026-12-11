@@ -69,7 +69,8 @@ export function rankText(w, e, tick) {
   if (!L || L.n < 2) return '';
   if (L.place === 1) return id === 'wolf' ? `${fem ? 'La loba' : 'El lobo'} que manda en la manada: ${fem ? 'ella' : 'él'} decide adónde van y cazan detrás.`
     : MATRIARCH.has(id) && fem ? 'La que guía la manada: la siguen al pasto y al agua, y come primero.' : `${fem ? 'La' : 'El'} que manda en el grupo: come primero.`;
-  return `${L.place}º de ${L.n} en el orden de la manada: sigue a ${L.e != null && w.get(L.e, 'Sex')?.sex === 'F' ? 'la que guía' : 'el que manda'} y le deja el mejor lugar.`;
+  const flock = sp.roosts || sp.eggs ? 'la bandada' : 'la manada';   // las aves andan en bandada, no en manada
+  return `${L.place}º de ${L.n} en el orden de ${flock}: sigue ${L.e != null && w.get(L.e, 'Sex')?.sex === 'F' ? 'a la que guía' : 'al que manda'} y le deja el mejor lugar.`;
 }
 // Para la ficha: su lugar en la manada, y cómo le fue buscando pareja.
 export function socialText(w, e, tick) {
