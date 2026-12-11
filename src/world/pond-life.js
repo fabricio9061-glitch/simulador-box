@@ -159,10 +159,13 @@ export function pondStep(grid, rng, c, tick, env) {
       if (o === c) continue;
       const d = Math.hypot(o.x - c.x, o.y - c.y);
       if (len(o) > big * 1.6 && d < 2.5) threat = Math.max(threat, 1 - d / 2.5);   // uno grande que se lo puede comer
-      if (o.sp === c.sp && d < 4) { kin++; kx += o.x; ky += o.y; kd = Math.min(kd, d); }
+      if (o.sp === c.sp && d < 4) {                                       // los del cardumen: se pega más a los que ve ir decididos
+        const w = 0.2 + (1 - (o.vf ?? 1)) ** 2 * 2 + len(o) * 0.5 + (o.leadAt && tick - o.leadAt < 300 ? 0.6 : 0);   // (Krause: los hambrientos y los grandes van adelante y el resto los sigue)
+        kin += w; kx += o.x * w; ky += o.y * w; kd = Math.min(kd, d);
+      }
     }
   }
-  if (L.sea && (c.sp === 2 || c.sp === 3) && (c.vf ?? 1) < 0.8 && rng() < 0.3 && fishEatsKrill(grid, c, rng, sp.name.toLowerCase())) { c.s = 'eat'; c.t = 25; c.ate = 'krill'; return; }   // pasó un enjambre de krill
+  if (L.sea && (c.sp === 2 || c.sp === 3) && (c.vf ?? 1) < 0.8 && rng() < 0.3 && fishEatsKrill(grid, c, rng, sp.name.toLowerCase())) { c.fx = c.x; c.fy = c.y; c.fAt = tick; c.s = 'eat'; c.t = 25; c.ate = 'krill'; return; }   // pasó un enjambre de krill
   const plank = L.sea && c.sp === 2 ? planktonAt(grid, c.x, c.y) : 0;   // la sardina cuela el plancton del agua
   const food = L.sea ? (algaeOf(grid, L) > 0.05 || plank > 0.15 ? 1 : 0) : env.cs.food[L.id] ?? 0, bite = BITE * Math.max(0.3, c.sz ?? 1);   // las algas del fondo (el alevín come poquito)
   const want = decide(c, tick, rng, {
@@ -172,11 +175,18 @@ export function pondStep(grid, rng, c, tick, env) {
     extra: food > bite ? {} : { Graze: 0 },
   });
   if (want === 'Hunt' && prey) { c.s = 'chase'; c.prey = prey; c.t = sp.pred ? 220 : 120; return; }
-  if (want === 'Graze' && food > bite) { if (!(plank > 0.15 && eatPlankton(grid, c.x, c.y, bite * 0.02))) eatAlgae(grid, L, bite); c.ate = null; c.s = 'eat'; c.t = 30 + Math.floor(rng() * 20); return; }
+  if (want === 'Graze' && food > bite) { c.fx = c.x; c.fy = c.y; c.fAt = tick; if (!(plank > 0.15 && eatPlankton(grid, c.x, c.y, bite * 0.02))) eatAlgae(grid, L, bite); c.ate = null; c.s = 'eat'; c.t = 30 + Math.floor(rng() * 20); return; }
   if (want === 'Rest' || want === 'Sleep') { c.s = 'rest'; c.t = want === 'Sleep' ? 300 + Math.floor(rng() * 300) : 80 + Math.floor(rng() * 80); return; }
   let p = null;
   if (want === 'Hide') p = spot(grid, L, rng, c.x, c.y, 2, true);         // al agua más baja, entre las plantas
-  else if (want === 'Social' && kin) p = spot(grid, L, rng, kx / kin, ky / kin, 0.8, big < 0.4);   // con el cardumen
+  else if ((want === 'Social' || want === 'Explore' || want === 'Hunt') && kin && !sp.pred && (c.vf ?? 1) < 0.75) {
+    // con hambre no espera al resto: tira para donde comió la última vez (o sale a buscar más lejos) y el cardumen va atrás
+    const mem = c.fAt && tick - c.fAt < 3 * TICKS_PER_DAY;
+    p = mem ? spot(grid, L, rng, c.fx, c.fy, 1, big < 0.4) : spot(grid, L, rng, c.x, c.y, 2.5, big < 0.4);
+    if (p && L.sea && seaDist(grid, L)[tileI(grid, p[0], p[1])] > 5) p = null;
+    if (p) c.leadAt = tick;
+  }
+  if (!p && want === 'Social' && kin) p = spot(grid, L, rng, kx / kin, ky / kin, 0.8, big < 0.4);   // con el cardumen
   if (!p) {
     p = spot(grid, L, rng, c.x, c.y, big < 0.4 ? 1.5 : 3, big < 0.4) ?? anyWet(grid, L, rng, big < 0.4, c);
     if (p && L.sea && seaDist(grid, L)[tileI(grid, p[0], p[1])] > 5) p = spot(grid, L, rng, c.x, c.y, 2, true);   // en el mar no se van de la costa   // a ver qué hay (los alevines, en el agua baja)
@@ -410,4 +420,14 @@ export function pondInfo(grid, c) {
   const ATE = { tadpole: 'un renacuajo', alevín: 'un alevín', mojarra: 'una mojarra' };
   const doing = c.s === 'eat' ? (c.ate ? `tragándose ${ATE[c.ate] ?? 'algo'}` : 'picando algas del fondo') : c.s === 'chase' ? `¡persiguiendo ${c.prey?.k === 'tadpole' ? 'un renacuajo' : 'un pez más chico'}!` : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto cerca del fondo: de noche descansa' : (c.sz ?? 1) < 0.5 ? 'nadando en el agua baja, donde los grandes no llegan' : 'nadando despacio';
   return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}. ${sp.pred ? 'Es la que mantiene a raya a las mojarras.' : 'Si hay demasiados peces, la comida del fondo no alcanza y pasan hambre.'} En primavera las hembras ponen huevos en la orilla`;
+}
+
+// Para la ficha: cómo va en su cardumen (nadie lo manda: va adelante el que tiene hambre y sabe dónde comer).
+export function shoalText(grid, c, tick) {
+  if (c.k !== 'pfish' || c.sp == null || FISH_SP[c.sp]?.pred) return '';
+  const near = (grid.critters ?? []).filter(o => o.k === 'pfish' && o !== c && !o.gone && o.sp === c.sp && Math.hypot(o.x - c.x, o.y - c.y) < 4);
+  if (!near.length) return '';
+  if (c.leadAt && tick - c.leadAt < 900) return `Va adelante del cardumen (${near.length + 1}): tiene hambre y ${c.fAt && tick - c.fAt < 3 * TICKS_PER_DAY ? 'tira para donde comió' : 'sale a buscar comida'}, y los demás lo siguen`;
+  const lead = near.filter(o => o.leadAt && tick - o.leadAt < 900).length;
+  return lead ? `Va con su cardumen (${near.length + 1}), detrás de ${lead === 1 ? 'uno que tiene hambre y sabe dónde hay comida' : `${lead} que tienen hambre y saben dónde hay comida`}` : `Va con su cardumen (${near.length + 1}); nadie lo manda, se mueven juntos`;
 }

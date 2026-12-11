@@ -128,6 +128,19 @@ function lean(c, grid, face) {
 // así todas las criaturas se ven, se pueden tocar y se resaltan con cualquier zoom.
 const onCrop = (grid, c) => (grid.farm?.[Math.floor(c.y) * grid.w + Math.floor(c.x)] ?? 0) >= 2;
 const frogWet = (grid, c) => { const i = Math.floor(c.y) * grid.w + Math.floor(c.x); return c.s === 'hib' || ((grid.lakeId?.[i] ?? -1) >= 0 && !!grid.lakeWet?.[i]); };   // bajo el agua solo si hay agua
+// Lo que se le nota a la criatura enferma o lastimada (ai/vitality.js): gotitas verdes que suben si está enferma,
+// una venda si tiene una herida fea. Como en los demás animales: lo que le pasa al cuerpo se ve.
+function sickMark(ctx, x, y, S, tm, V) {
+  const P = Math.max(1, Math.round(S * 0.8)), X = Math.round(x), Y = Math.round(y);
+  if (V.ill?.sev > 0.25) {
+    const k = (tm / 260) % 4;
+    ctx.fillStyle = 'rgba(150,200,110,0.85)';
+    ctx.fillRect(X - 2 * P, Math.round(Y - k * P), P, P); ctx.fillRect(X + P, Math.round(Y - ((k + 2) % 4) * P), P, P);
+  } else {
+    ctx.fillStyle = '#f2ead8'; ctx.fillRect(X - P, Y, 3 * P, P); ctx.fillRect(X, Y - P, P, 3 * P);
+    ctx.fillStyle = '#d05050'; ctx.fillRect(X, Y, P, P);
+  }
+}
 export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'ground', pick = null) {
   const list = grid.critters;
   const dt = Math.min(200, timeMs - last[layer]); last[layer] = timeMs;
@@ -190,8 +203,11 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     const cx = c.x + (c.ox ?? 0), cy = c.y + (c.oy ?? 0), cz = c.z + (c.oz ?? 0);   // corrido si comparte lugar con otro
     if (c.rx == null || Math.abs(c.rx - cx) > 3 || Math.abs(c.ry - cy) > 3) { c.rx = cx; c.ry = cy; c.rz = cz; }
     else { c.rx += (cx - c.rx) * k; c.ry += (cy - c.ry) * k; c.rz += (cz - c.rz) * k; }
-    const x = cam.x + c.rx * t, gy = cam.y + c.ry * t, y = gy - c.rz * t;
+    const V = c.vt, moving = Math.abs(cx - c.rx) + Math.abs(cy - c.ry) > 0.002;
+    const bob = !far && V?.injury && V.injury.sev > 0.12 && moving ? Math.max(0, Math.sin(timeMs / 110 + c.ph * 5)) * V.injury.sev * 1.6 * S : 0;   // renguea: cabecea al andar
+    const x = cam.x + c.rx * t, gy = cam.y + c.ry * t, y = gy - c.rz * t + bob;
     if (x < -40 || x > vw + 40 || y < -40 || gy > vh + 40) continue;
+    if (!far && V && (V.ill?.sev > 0.25 || V.injury?.sev > 0.25)) sickMark(ctx, x, y - 11 * S, S, timeMs + c.ph * 900, V);   // enfermo o lastimado: se le nota arriba
     const face = c.face ?? 1, tl = lean(c, grid, face);
     if (c.k === 'whale' || (c.k === 'stranded' && c.what === 'whale')) drawWhale(ctx, c, x, c.s === 'beached' || c.k === 'stranded' ? gy : y, SB * 1.3, timeMs, c === PICKED, dark);
     else if (c.k === 'duck') drawDuck(ctx, c, x, gy, y, S, t, timeMs);
