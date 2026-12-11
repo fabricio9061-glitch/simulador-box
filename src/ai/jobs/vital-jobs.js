@@ -9,6 +9,9 @@ import { tileOf } from '../senses.js';
 import { dangerAt } from '../mind.js';
 import { shelterAt } from '../../world/animal-life.js';
 import { vitalOf, senescence } from '../vitality.js';
+import { waterFor } from '../utility.js';
+import { hot } from '../herd.js';
+import { TICKS_PER_DAY } from '../../core/time.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
@@ -71,5 +74,27 @@ export const VITAL_JOBS = {
       return 'RUNNING';
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.resting = false; b.convAt = ctx.tick + 300 + Math.floor(ctx.rng() * 400); },
+  },
+
+  // Revolcarse en el barro (jabalí, chancho): no transpiran, así que con calor van a la orilla y se embarran enteros. El
+  // barro los refresca un buen rato (al sol se seca de a poco) y les saca los bichos de la piel.
+  Wallow: {
+    label: 'Va a revolcarse en el barro',
+    start(ctx, e, job) {
+      const t = waterFor(ctx, e);
+      job.ok = !!t && goTo(ctx, e, t[0], t[1], { maxNodes: 1500 });
+      job.t = 0; job.rolling = 0;
+    },
+    step(ctx, e, job) {
+      const { w, tick } = ctx, b = w.get(e, 'Brain');
+      if (!job.ok) return 'FAIL';
+      if (++job.t > 1200) return 'DONE';
+      if (w.get(e, 'Mover').path.length) return 'RUNNING';
+      b.resting = true;
+      job.label = 'Revolcándose en el barro: hace calor y no transpira';
+      if (++job.rolling > 160) { b.mudUntil = tick + Math.round(TICKS_PER_DAY * 0.35); return 'DONE'; }
+      return 'RUNNING';
+    },
+    end(ctx, e, job) { const b = ctx.w.get(e, 'Brain'); b.resting = false; b.wallowAt = ctx.tick + (job.rolling > 160 ? 0 : 600); },
   },
 };

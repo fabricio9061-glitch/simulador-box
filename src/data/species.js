@@ -75,7 +75,7 @@ export const SPECIES = {
   boar: {
     name: 'Jabalí', names: { M: 'Jabalí', F: 'Jabalina', youngM: 'Jabato', youngF: 'Jabata' }, diet: 'grass', walk: 0.04, run: 0.11, scale: 0.8, berries: true, omni: true, eatsEggs: true, crops: true,
     thirstDays: 3, hungerDays: 2.5, energyDays: 0.5, napAt: 0.3, alert: 0.6, shelter: 'forest', deep: true, herd: true, guards: 10, maxHp: 90, maxAgeDays: 110, adultDays: 16,
-    nocturnal: false, sight: 8, meat: 50,
+    nocturnal: false, sight: 8, meat: 50, wallows: true,   // no transpira: con calor se revuelca en el barro
     gestationDays: 10, restAfterBirth: 1, litter: [2, 3], twinChance: 0,
     colors: ['#5a4434', '#6b5240', '#4a382a'], spot: '#c9a878',
   },
@@ -84,7 +84,7 @@ export const SPECIES = {
   pig: {
     name: 'Cerdo', names: { M: 'Cerdo', F: 'Chancha', youngM: 'Lechón', youngF: 'Lechona' }, diet: 'grass', walk: 0.035, run: 0.09, scale: 0.8, berries: true, eatsEggs: true, omni: true, tameable: true, product: 'meat',
     thirstDays: 2, hungerDays: 2, energyDays: 0.45, napAt: 0.35, alert: 0.4, shelter: 'tree', herd: true, guards: 6, maxHp: 80, maxAgeDays: 110, adultDays: 16,
-    nocturnal: false, sight: 6, meat: 55,
+    nocturnal: false, sight: 6, meat: 55, wallows: true,
     gestationDays: 8, restAfterBirth: 1, litter: [3, 7], twinChance: 0,   // la chancha que vive suelta tiene de 4 a 6 lechones por camada (a veces más)
     colors: ['#f0b4a4', '#e8a898', '#d8a088'], spot: '#5a4038',
   },

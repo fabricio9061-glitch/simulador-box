@@ -31,6 +31,19 @@ import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { vitalThought } from './vitality.js';
 
+// Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
+function herdThought(b, cur, tick, fem) {
+  const j = b.job;
+  if (cur === 'Wallow') return !j?.rolling ? 'Hace un calor bárbaro y no transpiro: voy al barro.' : `¡Qué fresco el barro! Me revuelco y quedo ${fem ? 'cubierta' : 'cubierto'}: así no me cocino al sol ni me pican los bichos.`;
+  if (cur === 'Hunt' && j?.pack) {
+    if (j.role === 'chase') return 'Yo la corro de frente; los míos la encierran por los costados.';
+    if (j.role === 'left' || j.role === 'right') return 'Voy por el costado, para cerrarle el paso mientras la corren.';
+    if (j.role === 'wait') return 'Ya hay bastantes encima. Me quedo cerca, sin arriesgar una patada: cuando caiga, como.';
+  }
+  if (b.rejected && tick - b.rejected.at < 300) return b.rejected.why === 'pariente' ? 'No quiso: somos de la misma familia.' : b.rejected.why === 'flojo' ? 'Me rechazó. Busca a uno más fuerte que yo.' : 'Me rechazó. Probaré con otra.';
+  return '';
+}
+
 const hourOf = tick => ((tick % TICKS_PER_DAY) / TICKS_PER_DAY) * 24;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const days = t => Math.floor(t / TICKS_PER_DAY);
@@ -351,6 +364,8 @@ export function thoughtE(w, e, tick) {
   if (ft) return ft;
   const vt = cur !== 'Flee' && cur !== 'FleeFire' && cur !== 'Protect' ? vitalThought(w, e, tick, fem) : '';   // enfermo, rengo, viejo, con los nervios de punta
   if (vt) return vt;
+  const ht = herdThought(b, cur, tick, fem);                             // manada, caza en equipo, pareja, barro (ai/herd.js)
+  if (ht) return ht;
   if (cur === 'Flee') {
     if (al?.saw && SAW_FLEE[al.saw]) return SAW_FLEE[al.saw](al.k);
     if (b.job?.label?.includes('oyó') && al) {
