@@ -10,6 +10,7 @@
 //   grasa de la madre (ella casi no come en todo el invierno) y la sigue pegada a un costado. Los tiburones, con mucha
 //   hambre, pueden atacar a una ballenita: la madre la defiende a coletazos. Fuera del mar (en tierra o en agua dulce)
 //   una ballena queda varada: es la misma ballena, se muere aplastada por su peso si no vuelve al agua.
+import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
 import { floatText, burst } from '../core/fx.js';
@@ -36,6 +37,7 @@ const head = o => [o.x + (o.hx ?? o.face ?? 1) * 1.7 * (o.sz ?? 1), o.y + (o.hy 
 // Puede estar ahí: mar, y con el cuerpo entero adentro (no se mete en lo bajito de la costa).
 const fits = (grid, x, y, young) => seaWetAt(grid, x, y) && farAt(grid, x, y) >= (young ? 2 : 3);
 function swimTo(grid, o, tx, ty, v) {
+  v *= o.sk ?? 1;
   const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
   o.blocked = false;
   if (d <= v) return true;
@@ -311,7 +313,7 @@ function calfStep(grid, rng, o, mom, tick, env) {
 function courtship(grid, rng, o, f, tick, env) {
   if (o.sex !== 'M' || Math.hypot(f.x - o.x, f.y - o.y) > 3) return;
   if (tick % 120 === 0) splash(env, o, false);
-  if (f.preg || rng() > 0.004) return;
+  if (f.preg || breedBlockC(f) || rng() > 0.004) return;
   f.preg = tick; f.pregBy = o.e;
   Object.defineProperty(f, '_par', { value: [parSnap(f), parSnap(o)], writable: true, configurable: true, enumerable: false });
   o.court = null; o.want = null; f.restUntil = tick + YEAR * 2;

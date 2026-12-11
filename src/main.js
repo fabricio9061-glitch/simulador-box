@@ -46,7 +46,7 @@ import { drawMind, drawCritterMind, drawMindPins, setWind } from './render/mind-
 import { smellSystem, smellText, NOSE, noseWord } from './ai/smell.js';
 import { drawScentLayer, drawWindBadge } from './render/scent-layer.js';
 import { windAt, windText } from './world/scent.js';
-import { mindOfC, sightC, hearC, sensesOf, lifeStats } from './world/critter-mind.js';
+import { mindOfC, sightC, hearC, sensesOf, lifeStats, dozing } from './world/critter-mind.js';
 import { mindOf, traitWords, memorySummary, sightOf, hearRange, hunter } from './ai/mind.js';
 import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
 import { makeRng, hash } from './core/rng.js';
@@ -59,7 +59,7 @@ import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
 import { reproductionSystem, hatchSystem } from './systems/reproduction.js';
 import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=165';
 import { needsSystem } from './systems/needs.js';
-import { vitalitySystem, vitalText, vitalOf } from './ai/vitality.js';
+import { vitalitySystem, vitalText, vitalOf, vitalThought, hasBody } from './ai/vitality.js';
 import { socialText } from './ai/herd.js';
 import { agingSystem } from './systems/aging.js';
 import { vegetationSystem, berrySystem } from './systems/vegetation.js';
@@ -649,7 +649,31 @@ const TILE_ICON = {
   water: c => svgI('<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', c),
   pals: c => svgI('<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 20c0-3 2-5 5-5s5 2 5 5m-2 0c0-3 2-5 5-5s5 2 5 5"/>', c),
   fat: c => svgI('<ellipse cx="12" cy="13" rx="8" ry="7"/><path d="M9 11h.01M15 11h.01"/>', c),
+  life: c => svgI('<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/>', c),
 };
+// La ficha de todo animal (vaca, pato, pez, krill, mariposa): los cuadros de necesidades y las secciones plegables.
+// T: [{ k, label, v, color, word, warn }]; MEANS: qué significa cada cuadro; secs: [clave, nombre, resumen, html].
+function boardTiles(T, MEANS) {
+  const pct = v => `${Math.round(v * 100)}%`;
+  const worst = T.filter(t => t.warn).sort((x, y) => x.v - y.v)[0], tip = T.find(t => t.k === tipKey) ?? worst;
+  return `<div class="ngrid">${T.map(t => `<button class="ncell${t.warn ? ' warn' : ''}${t === tip && tipKey ? ' on' : ''}" data-tip="${t.k}" title="${t.label}: ${MEANS[t.k]}"><span class="nv">${TILE_ICON[t.k](t.color)}${Math.round(t.v * 100)}</span><span class="nw">${t.word}</span>${bar(t.v, t.color)}</button>`).join('')}</div>
+    <p class="nexp">${tip ? `<b>${tip.label} ${pct(tip.v)} · ${tip.word}:</b> ${MEANS[tip.k]}` : 'Todo en orden. Tocá un cuadro para ver qué significa.'}</p>`;
+}
+const boardSecs = secs => secs.filter(Boolean).map(([k, name, sum, html]) => `<div class="nsec${openSecs.has(k) ? ' open' : ''}"><button data-sec="${k}" aria-expanded="${openSecs.has(k)}"><span class="nn">${name}</span><span class="ns">${sum}</span><span class="na">${openSecs.has(k) ? '▾' : '▸'}</span></button>${openSecs.has(k) ? `<div class="nb">${html}</div>` : ''}</div>`).join('');
+const tileOf = ([k, label, v, color, word]) => ({ k, label, v: Math.max(0, Math.min(1, v)), color, word: word(v), warn: k === 'fat' ? v < 0.35 : v < 0.45 });
+// El ánimo y el cuerpo (estrés, heridas, enfermedades, vejez): igual para todos los animales (ai/vitality.js).
+function moodSec(e, female, extra = '') {
+  const ga = (m, f) => female ? f : m, pct = v => `${Math.round(v * 100)}%`;
+  const vit = e != null ? vitalOf(world, e) : null, stv = vit?.stress ?? 0;
+  const why = vit?.why && stv > 0.25 ? (female ? vit.why.replace(/^lo /, 'la ').replace('está enfermo', 'está enferma').replace('está solo', 'está sola') : vit.why) : '';
+  const moodWord = stv < 0.25 ? ga('Tranquilo', 'Tranquila') : stv < 0.5 ? ga('Algo nervioso', 'Algo nerviosa') : stv < 0.75 ? ga('Nervioso', 'Nerviosa') : ga('Muy nervioso', 'Muy nerviosa');
+  const sum = `${moodWord} (${pct(stv)})${why ? `: ${why}` : ''}${vit?.injury ? ` · ${ga('lastimado', 'lastimada')}` : ''}${vit?.ill ? ` · ${ga('enfermo', 'enferma')}` : ''}`;
+  const vt = e != null ? vitalText(world, e, clock.tick) : '';
+  const html = `${vit ? `<div class="meters">${stat('Estrés', stv, stv > 0.7 ? '#c04ad8' : '#9a7ad0')}${vit.injury ? stat('Herida', vit.injury.sev, '#e0a060') : ''}${vit.ill ? stat('Enfermedad', vit.ill.sev, '#c05050') : ''}</div>
+      <p class="why">El estrés sube con sustos, hambre, sed, dolor, frío o soledad, y baja cuando descansa tranquilo.${why ? ` Ahora: ${why}.` : ''}</p>` : ''}
+      ${vt ? `<p class="why">${vt}</p>` : ''}${extra}${vit || vt || extra ? '' : `<p class="why">${ga('Tranquilo', 'Tranquila')}: sin heridas ni enfermedades.</p>`}`;
+  return ['animo', 'Ánimo', sum, html];
+}
 function setPanel(el, { img, title, sub, head = '', act, minis, body, wide = false }) {
   el.hidden = false;
   el.classList.toggle('person', wide);
@@ -795,7 +819,7 @@ function showPanel() {
     sp.thirstDays ? ['water', 'Agua', n.thirst ?? 1, '#4aa0e0', v => v >= 0.7 ? 'Sin sed' : v >= 0.4 ? 'Con sed' : ga('Sediento', 'Sedienta')] : null,
     social(sp) ? ['pals', 'Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a', v => v >= 0.7 ? ga('Acompañado', 'Acompañada') : v >= 0.45 ? ga('Medio solo', 'Medio sola') : ga('Solo', 'Sola')] : null,
     ['fat', 'Reservas', n.fat ?? 0, '#e8c070', v => v >= 0.6 ? ga('Gordito', 'Gordita') : v >= 0.35 ? 'Normal' : ga('Flaco', 'Flaca')],
-  ].filter(Boolean).map(([k, label, v, color, word]) => ({ k, label, v: Math.max(0, Math.min(1, v)), color, word: word(v), warn: k === 'fat' ? v < 0.35 : v < 0.45 }));
+  ].filter(Boolean).map(tileOf);
   const nap = Math.round((sp.napAt ?? 0.3) * 100);
   const MEANS = { hp: 'su vida. Baja con heridas, enfermedades o si pasa mucha hambre o sed; sube de a poco si come y descansa.',
     food: 'qué tan llena tiene la panza. 100% es recién comido; si llega a 0 empieza a perder salud.',
@@ -803,21 +827,13 @@ function showPanel() {
     water: 'qué tan bien tomó agua. Cuando baja va a buscar agua; sin agua pierde salud.',
     pals: 'qué tan cerca se siente de los suyos. Si baja, sale a buscar a su grupo y se pone nervioso.',
     fat: 'la grasa que guardó para el invierno o para cuando falte comida. Sube cuando come de más y la gasta cuando pasa hambre.' };
-  const worst = T.filter(t => t.warn).sort((x, y) => x.v - y.v)[0], tip = T.find(t => t.k === tipKey) ?? worst;
-  const tiles = `<div class="ngrid">${T.map(t => `<button class="ncell${t.warn ? ' warn' : ''}${t === tip && tipKey ? ' on' : ''}" data-tip="${t.k}" title="${t.label}: ${MEANS[t.k]}"><span class="nv">${TILE_ICON[t.k](t.color)}${Math.round(t.v * 100)}</span><span class="nw">${t.word}</span>${bar(t.v, t.color)}</button>`).join('')}</div>
-    <p class="nexp">${tip ? `<b>${tip.label} ${pct(tip.v)} · ${tip.word}:</b> ${MEANS[tip.k]}` : 'Todo en orden. Tocá un cuadro para ver qué significa.'}</p>`;
+  const tiles = boardTiles(T, MEANS);
   // Las secciones: una línea de resumen siempre a la vista; se abren al tocarlas (y se recuerda cuáles quedaron abiertas).
-  const vit = vitalOf(world, e), stv = vit?.stress ?? 0;
-  const why = vit?.why && stv > 0.25 ? (female ? vit.why.replace(/^lo /, 'la ').replace('está enfermo', 'está enferma').replace('está solo', 'está sola') : vit.why) : '';
-  const moodWord = stv < 0.25 ? ga('Tranquilo', 'Tranquila') : stv < 0.5 ? ga('Algo nervioso', 'Algo nerviosa') : stv < 0.75 ? ga('Nervioso', 'Nerviosa') : ga('Muy nervioso', 'Muy nerviosa');
-  const moodSum = `${moodWord} (${pct(stv)})${why ? `: ${why}` : ''}${vit?.injury ? ` · ${ga('rengo', 'renga')}` : ''}${vit?.ill ? ` · ${ga('enfermo', 'enferma')}` : ''}`;
   const say = thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick), diet = dietText(brain, spId);
   const cue = brain.hes && clock.tick < brain.hes.until ? 'duda entre dos cosas' : brain.air ? 'levanta el hocico y huele el viento' : brain.job?.type === 'Track' ? 'va con la nariz al suelo, siguiendo el rastro' : '';
   const sight = Math.round(sightOf(world, e, mind));
   const secs = [
-    ['animo', 'Ánimo', moodSum, `${vit ? `<div class="meters">${stat('Estrés', stv, stv > 0.7 ? '#c04ad8' : '#9a7ad0')}${vit.injury ? stat('Pata lastimada', vit.injury.sev, '#e0a060') : ''}${vit.ill ? stat('Enfermedad', vit.ill.sev, '#c05050') : ''}</div>
-      <p class="why">El estrés sube con sustos, hambre, sed, dolor o soledad, y baja cuando descansa tranquilo con los suyos.${why ? ` Ahora: ${why}.` : ''}</p>` : ''}
-      ${vitalText(world, e, clock.tick) ? `<p class="why">${vitalText(world, e, clock.tick)}</p>` : ''}${lifeText(world, e, clock.tick) ? `<p class="why">${lifeText(world, e, clock.tick)}</p>` : ''}${vit || vitalText(world, e, clock.tick) || lifeText(world, e, clock.tick) ? '' : `<p class="why">${ga('Tranquilo', 'Tranquila')}: sin heridas ni enfermedades.</p>`}`],
+    moodSec(e, female, lifeText(world, e, clock.tick) ? `<p class="why">${lifeText(world, e, clock.tick)}</p>` : ''),
     ['piensa', 'Piensa', say ? `«${say}»` : wants ? `Ganas de ${wants}` : 'Está por decidir qué hacer',
       `${say ? `<p class="say">«${say}»</p>` : ''}${plan ? `<p class="why">Su plan: ${plan}</p>` : ''}${cue ? `<p class="why">Se le nota en el cuerpo: ${cue}.</p>` : ''}${wants ? `<p class="why">Sus ganas ahora: ${wants}.</p>` : '<p class="why">Está por decidir qué hacer.</p>'}${lessonsText(brain, clock.tick) ? `<p class="why">Aprendió: ${lessonsText(brain, clock.tick)}.</p>` : ''}`],
     social2 || warren ? ['grupo', 'Grupo', (social2 || warren).split(/[:.]/)[0], `${social2 ? `<p class="why">${social2}</p>` : ''}${warren ? `<p class="why">${warren}</p>` : ''}`] : null,
@@ -835,7 +851,7 @@ function showPanel() {
     head: pregLine + ranchLine,
     act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}${stateLine ? `<small>${stateLine}</small>` : ''}`,
     minis: [['Salud', h.hp / h.max, '#e05d5d'], ['Comida', n.hunger, '#f2c94c'], ['Energía', n.energy, tired ? '#9a7ad0' : '#5db3e0'], last],
-    body: tiles + secs.map(([k, name, sum, html]) => `<div class="nsec${openSecs.has(k) ? ' open' : ''}"><button data-sec="${k}" aria-expanded="${openSecs.has(k)}"><span class="nn">${name}</span><span class="ns">${sum}</span><span class="na">${openSecs.has(k) ? '▾' : '▸'}</span></button>${openSecs.has(k) ? `<div class="nb">${html}</div>` : ''}</div>`).join(''),
+    body: tiles + boardSecs(secs),
   });
 }
 
@@ -1279,6 +1295,7 @@ function fishCard(f) {
 function thingCard(t) {
   const pic = k => lifeIcon(k) ?? iconHD(k) ?? iconURL(k) ?? null;
   const card = (html, img) => {
+    if (!html) return null;
     const m = /^<strong>(.*?)<\/strong>(.*)$/s.exec(html) ?? [null, '', html], parts = m[2].split(' · ').filter(Boolean);
     const three = parts.length > 2, rest = parts.slice(three ? 2 : 1);   // dónde está (debajo del nombre), qué hace y, en el detalle, qué es
     return { img, title: m[1], sub: three ? parts[0] : null, act: three ? parts[1] : parts[0], body: rest.length ? `<p>${rest.join(' · ')}</p>` : null };
@@ -1311,10 +1328,67 @@ function thingCard(t) {
       ${o.age != null ? `<h3 class="sec">Vida</h3><div class="kvs"><span>Edad<b>${Math.floor(o.age / TICKS_PER_DAY)} / ${Math.floor(o.agemax / TICKS_PER_DAY)} d</b></span><span>Generación<b>${o.gen ?? 0}</b></span><span>Crías<b>${o.fam?.[3] ?? 0}</b></span></div>` : ''}`;
     return c;
   };
+  // La ficha nueva, la misma de todos los animales: cuadros de necesidades y secciones plegables (cómo está, qué piensa,
+  // su grupo, qué come, cómo es, sus sentidos, su vida y qué es).
+  const AQUA_K = new Set(['duck', 'frog', 'caiman', 'crab', 'shark', 'whale', 'krill', 'pfish', 'tadpole', 'turtle', 'heron']);
+  const board = (c, o, kid) => {
+    if (!c || !o.mi) return c;
+    const fem = o.sex === 'F', ga = (m, f) => fem ? f : m, days = t => Math.floor(t / TICKS_PER_DAY), tick = clock.tick;
+    const m = mindOfC(o), words = traitWords(m, fem), mem = memorySummary(o, tick), S = sensesOf(o);
+    const age = o.age != null ? days(o.age) : o.born != null ? Math.max(0, days(tick - o.born)) : null;
+    const sexW = o.sex ? (o.sex === 'M' ? 'Macho' : 'Hembra') : null, stage = kid ? (o.young ? kid : ga('adulto', 'adulta')) : null;
+    c.sub = [sexW, stage, age != null ? `${age} ${age === 1 ? 'día' : 'días'}` : null, o.age != null ? `generación ${o.gen ?? 0}` : null, c.sub].filter(Boolean).join(' · ');
+    if (o.k === 'krill' && o.n) c.sub += ` · vale por ${Math.round(o.n).toLocaleString('es')} krill`;
+    const tired = (o.ve ?? 1) < 0.3, asleep = dozing(o);
+    const T = [
+      ['hp', 'Salud', o.vh ?? 1, '#e05d5d', v => v >= 0.85 ? ga('Sano', 'Sana') : v >= 0.5 ? ga('Golpeado', 'Golpeada') : 'Muy mal'],
+      ['food', 'Comida', o.vf ?? 1, '#f2c94c', v => v >= 0.7 ? ga('Satisfecho', 'Satisfecha') : v >= 0.4 ? 'Con hambre' : ga('Hambriento', 'Hambrienta')],
+      ['nrg', 'Energía', o.ve ?? 1, tired ? '#9a7ad0' : '#5db3e0', v => asleep ? ga('Dormido', 'Dormida') : v >= 0.7 ? ga('Descansado', 'Descansada') : v >= 0.3 ? ga('Cansado', 'Cansada') : ga('Agotado', 'Agotada')],
+      AQUA_K.has(o.k) ? null : ['water', 'Agua', o.vw ?? 1, '#4aa0e0', v => v >= 0.7 ? 'Sin sed' : v >= 0.4 ? 'Con sed' : ga('Sediento', 'Sedienta')],
+      o.k === 'whale' ? ['fat', 'Reservas', o.fat ?? 0, '#e8c070', v => v >= 0.6 ? ga('Gordito', 'Gordita') : v >= 0.35 ? 'Normal' : ga('Flaco', 'Flaca')] : null,
+      o.dies ? ['life', 'Vida', Math.max(0, Math.min(1, (o.dies - tick) / Math.max(1, o.dies - (o.vb ?? o.born ?? tick)))), '#8fd45f', v => v > 0.5 ? 'Joven' : v > 0.2 ? 'Madura' : 'Al final'] : null,
+    ].filter(Boolean).map(tileOf);
+    const MEANS = { hp: 'su vida. Baja con heridas, enfermedades o si pasa mucha hambre o sed; sube de a poco si come y descansa.',
+      food: 'qué tan llena tiene la panza. 100% es recién comido; si llega a 0 empieza a perder salud.',
+      nrg: 'lo descansado que está. Cuando baja mucho busca dónde descansar o dormir.',
+      water: 'qué tan bien tomó agua. Cuando baja va a buscar agua; sin agua pierde salud.',
+      fat: 'la grasa que guardó: con eso aguanta los viajes largos sin comer y le da leche a su cría.',
+      life: 'lo que le queda de vida: los insectos viven pocos días.' };
+    const top = o.why?.[0]?.[0] ?? feelings(o, tick, clock.isNight)[0]?.[0], say = (hasBody(o) && vitalThought(world, o.e, tick, fem)) || thoughtC(o, tick, top);
+    const plan = planText(o, tick), wants = critterWants(o, tick, clock.isNight), rel = o.k ? relationsText(o, grid.critters, tick) : '', diet = dietText(o);
+    const sight = Math.round(sightC(o, clock.isNight)), desc = c.body ? c.body.replace(/<[^>]+>/g, '') : '';
+    const secs = [
+      hasBody(o) ? moodSec(o.e, fem) : null,
+      ['piensa', 'Piensa', say ? `«${say}»` : wants ? `Ganas de ${wants}` : 'Está por decidir qué hacer',
+        `${say ? `<p class="say">«${say}»</p>` : ''}${plan ? `<p class="why">Su plan: ${plan}</p>` : ''}${o.pose && tick < o.pose.until ? `<p class="why">Se le nota en el cuerpo: ${bodyText(o.pose)}.</p>` : ''}${wants ? `<p class="why">Sus ganas ahora: ${wants}.</p>` : '<p class="why">Está por decidir qué hacer.</p>'}${lessonsText(o, tick) ? `<p class="why">Aprendió: ${lessonsText(o, tick)}.</p>` : ''}`],
+      rel ? ['grupo', 'Los suyos', rel.split(/[,;.]/)[0], `<p class="why">Conoce a: ${rel}.</p>`] : null,
+      diet ? ['come', 'Come', diet.replace(/<[^>]+>/g, '').replace(/^Come:? /, ''), `<p class="why">${diet}</p>`] : null,
+      ['como', 'Cómo es', (words.length ? words : [ga('tranquilo y parejo', 'tranquila y pareja')]).join(', '), `<div class="meters">${traitMeters(m)}</div>${driftText(o, fem) ? `<p class="why">Cambió con la vida: ${driftText(o, fem)}.</p>` : ''}`],
+      ['sentidos', 'Sentidos', `Ve ${sight} casillas · recuerda ${mem.length ? `${mem.length} ${mem.length === 1 ? 'cosa' : 'cosas'}` : 'nada todavía'}`,
+        `<div class="kvs wide"><span>Vista${clock.isNight && !S.noct ? ' (de noche)' : ''}<b>${sight} casillas ${S.hunter ? 'al frente' : 'alrededor'}</b></span><span>Oído<b>${Math.round(hearC(o))} casillas</b></span>${NOSE[o.k] ? `<span>Olfato<b>${noseWord(NOSE[o.k])}</b></span>` : ''}</div>
+        ${noseLine(o, o.k, o)}<p class="why">${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar.'}</p>${mapList(o, o, o.k)}`],
+      o.age != null ? ['vida', 'Vida', `${days(o.age)} de ${days(o.agemax)} días · ${o.fam?.[3] ?? 0} ${(o.fam?.[3] ?? 0) === 1 ? 'cría' : 'crías'}`,
+        `<div class="kvs"><span>Edad<b>${days(o.age)} / ${days(o.agemax)} d</b></span><span>Generación<b>${o.gen ?? 0}</b></span><span>Crías<b>${o.fam?.[3] ?? 0}</b></span>${o.k === 'krill' && o.n ? `<span>Vale por<b>${Math.round(o.n).toLocaleString('es')}</b></span>` : ''}</div>
+        ${o.k === 'krill' ? '<p class="why">Un enjambre de krill son miles de bichitos iguales: cada uno de estos representa a muchos, que nacen, comen y mueren juntos. Cuando una ballena o una sardina come, le saca unos cuantos.</p>' : ''}`] : null,
+      desc ? ['es', 'Qué es', desc.split(/[.;:]/)[0].slice(0, 70), c.body] : null,
+    ];
+    c.body = boardTiles(T, MEANS) + boardSecs(secs);
+    c.minis = T.slice(0, 4).map(t => [t.label, t.v, t.color]);
+    return c;
+  };
   if (t.k === 'critter' && o.k === 'fish' && o.src && !o.src.gone) return thingCard({ ...t, o: o.src });   // el que saltó: es uno de los peces de verdad (su ficha)
   if (t.k === 'critter' && o.k === 'fish' && grid.lakes?.[o.L]) return fishCard({ L: grid.lakes[o.L], tx: Math.floor(o.x), ty: Math.floor(o.y), k: 0, n: 1, jump: true });   // el que salta es uno de los peces del lago (o del mar)
-  if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) return withMind(withSex(withBars(card(critterInfo(grid, o), pic(o.k === 'pfish' ? 'fish' : o.k === 'tadpole' ? 'frog' : o.k === 'stranded' ? o.what : o.k)), vitalsOf(o, clock.tick)), o.sex, o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' ? 'pichón' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : o.k === 'pfish' ? 'alevín' : o.k === 'tadpole' ? 'renacuajo' : 'cría'), o);
-  if (t.k === 'bug' && !o.gone && grid.bugs?.includes(o)) return withMind(withSex(withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick)), o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null)), o);   // su propia mente, como cualquier criatura
+  if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) {
+    const img = pic(o.k === 'pfish' ? 'fish' : o.k === 'tadpole' ? 'frog' : o.k === 'stranded' ? o.what : o.k);
+    const kid = o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' || o.k === 'heron' ? 'pichón' : o.k === 'duck' ? 'patito' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : o.k === 'pfish' ? 'alevín' : o.k === 'tadpole' ? 'renacuajo' : o.k === 'whale' ? 'ballenita' : o.k === 'krill' ? 'larva' : 'cría';
+    if (o.mi) return board(card(critterInfo(grid, o), img), o, kid);
+    return withMind(withSex(withBars(card(critterInfo(grid, o), img), vitalsOf(o, clock.tick)), o.sex, kid), o);
+  }
+  if (t.k === 'bug' && !o.gone && grid.bugs?.includes(o)) {
+    const img = pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k);
+    if (o.mi) { const c = board(card(bugInfo(grid, o), img), { ...o, sex: o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null) }, null); return c; }
+    return withMind(withSex(withBars(card(bugInfo(grid, o), img), vitalsOf(o, clock.tick)), o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null)), o);   // su propia mente, como cualquier criatura
+  }
   if (t.k === 'critter') return o.gone || !grid.critters?.includes(o) ? null : withBars(card(critterInfo(grid, o), pic(o.k)), vitalsOf(o, clock.tick));
   if (t.k === 'bug') return o.gone || !grid.bugs?.includes(o) ? null : withBars(card(bugInfo(grid, o), pic(o.k === 'bee' ? 'hive' : o.k === 'ant' ? 'anthill' : o.k)), vitalsOf(o, clock.tick));
   if (t.k === 'hive') return o.dead || !grid.hives?.includes(o) ? null : withBars({ img: pic('hive'), title: o.name, act: hiveText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1'), body: '<p>Panal silvestre colgado de un árbol de hoja: las abejas juntan néctar de las flores y hacen miel. Los osos la roban y los aldeanos la cosechan.</p>' }, [['Abejas', o.bees / BEES_MAX, '#f2c94c'], ['Miel', o.honey / HONEY_MAX, '#e8a33a'], ['Calma', (o.angry ?? 0) > clock.tick ? 0.12 : 1, '#8fd45f']]);
@@ -1563,7 +1637,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 206;
+export const VERSION = 207;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

@@ -1,5 +1,6 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { FARM } from './farm.js';
+import { hungerMulC } from '../ai/vitality.js';
 const cropAt = (g, i) => g.farm[i] === FARM.SOWN || g.farm[i] === FARM.RIPE;
 // Salud, hambre y energía de las criaturas chicas (patos, ranas, búhos, murciélagos y bichos), para que su ficha
 // muestre barras como la de los animales grandes. Se llevan con lo que cada una está haciendo: come cuando picotea,
@@ -69,7 +70,7 @@ function step(o, tick, grid) {
   if (o.vh == null) { o.ve ??= 0.8; o.vh = 1; o.vb ??= tick; }               // las crías nacen con el hambre puesta pero sin lo demás
   if (o.away) { o.vf = Math.max(o.vf ?? 1, 0.8); o.vw = 1; return; }   // migró: come y toma en el sur
   if (o.s === 'hib') return;                       // hibernando (la rana en el barro) casi no gasta
-  const [eat, rest0] = mode(o, grid), rest = rest0 || !!o.tired, burn = (BURN[o.k] ?? 0.005) * (COLD.has(o.k) && grid?.season === 3 ? 0.25 : 1) * (SLOW[o.k]?.(o) ?? 1);
+  const [eat, rest0] = mode(o, grid), rest = rest0 || !!o.tired, burn = (BURN[o.k] ?? 0.005) * (COLD.has(o.k) && grid?.season === 3 ? 0.25 : 1) * (SLOW[o.k]?.(o) ?? 1) * hungerMulC(o);
   o.vf = Math.max(0, Math.min(1, o.vf + (eat ? (o.k === 'bat' ? 0.012 : 0.03) : -burn)));
   o.ve = Math.max(0, Math.min(1, o.ve + (rest ? 0.012 : -0.004 * (COLD.has(o.k) && grid?.season === 3 ? 0.25 : 1))));   // (en el agua fría del invierno el cuerpo anda más lento: se cansa menos)
   thirst(o, tick, grid, eat);

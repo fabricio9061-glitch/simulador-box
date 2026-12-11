@@ -206,6 +206,7 @@ export function fleeScale(c, tick) {
 export function scared(c, x, y, tick, k, w = 0.6) {
   if (!c) return;
   c.look = { x, y, until: tick + 90 };                                   // y lo mira mientras se pone a salvo
+  c.scareAt = tick; c.scareK = w >= 0.8 ? 'hit' : 'scare';               // el susto le sube el estrés (ai/vitality.js)
   if (c.mi) remember(c, 'danger', x, y, tick, w, k);
 }
 // Lo atacaron de verdad y se salvó: además de acordarse del lugar, aprende a tenerle miedo a ese animal.

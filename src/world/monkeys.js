@@ -4,6 +4,7 @@
 // sube a los árboles; a las crías y a los que están en el suelo los caza el águila. Cada hembra bien comida tiene una cría
 // por año, en primavera, que viaja colgada del lomo de la madre hasta la primavera siguiente. En invierno hay poca comida:
 // los flacos pasan hambre. Si la tropa crece mucho, en otoño algunos jóvenes se van a formar otra en otro bosque.
+import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
 import { hash } from '../core/rng.js';
@@ -38,6 +39,7 @@ function browse(grid, o, tick, season) {
 const DANGER = new Set(['fox', 'wolf', 'snake', 'bear']);
 
 function move(c, tx, ty, v) {
+  v *= c.sk ?? 1;                                                        // rengo, enfermo o viejo: más lento (ai/vitality.js)
   const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
   if (d <= v) { c.x = tx; c.y = ty; return true; }
   c.x += dx / d * v; c.y += dy / d * v;
@@ -353,7 +355,7 @@ export function monkeyDay(w, grid, rng, list, tick, env, cs) {
     if (f.sex !== 'F' || f.young || f.bredYear === env.year || tick - (f.born ?? 0) < YEAR * 2) continue;
     f.bredYear = env.year;
     const mates = all.some(m => m.sex === 'M' && !m.young && m.troop === f.troop), troop = all.filter(c => c.troop === f.troop).length;
-    if (!mates || (f.vf ?? 0.6) < 0.5 || all.some(c => c.mom === f) || rng() > 0.8 * Math.max(0, 1 - all.length / Math.max(1, room))) continue;
+    if (!mates || (f.vf ?? 0.6) < 0.5 || breedBlockC(f) || all.some(c => c.mom === f) || rng() > 0.8 * Math.max(0, 1 - all.length / Math.max(1, room))) continue;
     if (troop >= TROOP_MAX + 2) continue;
     list.push(newMonkey(rng, f.troop, f.x, f.y, f.z + 0.28, { young: true, mom: f, born: tick, vf: 0.8, s: 'ride' }));
     news ??= 'Nació un monito: viaja colgado del lomo de su madre';

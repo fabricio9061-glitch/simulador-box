@@ -4,6 +4,7 @@
 // él. A principio del verano, si comieron bien, nacen de 2 a 4 pichones que asoman el pico pidiendo comida y los padres
 // les llevan bichos; a los dos días ya vuelan. En otoño se van todas al sur y en primavera vuelven las que aguantaron el
 // viaje (más los pichones de ese año): no aparecen de la nada.
+import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
@@ -147,7 +148,7 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
     const pa = birds.filter(b => b.nest === j && !b.young && b.s !== 'leave');
     if (!pa.some(b => b.sex === 'M') || !pa.some(b => b.sex === 'F')) continue;
     const food = pa.reduce((s, b) => s + (b.vf ?? 0.6), 0) / pa.length;
-    if (food < 0.35) continue;                                          // con hambre esperan a comer mejor
+    if (food < 0.35 || pa.some(b => b.sex === 'F' && breedBlockC(b))) continue;                                          // con hambre esperan a comer mejor
     n.bredYear = env.year;
     const chicks = clamp(2 + Math.floor(rng() * 3) - (food < 0.55 ? 1 : 0), 1, 4);
     for (let k = 0; k < chicks; k++) list.push({ k: 'swallow', nest: j, sex: rng() < 0.5 ? 'M' : 'F', young: true, inNest: true, x: n.x, y: n.y, z: n.z, s: 'roost', t: 0, face: 1, ph: rng() * 6, born: tick, vf: 0.7 });

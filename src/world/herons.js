@@ -6,6 +6,7 @@
 // En primavera la pareja hace el nido en ese árbol; los pichones se quedan arriba hasta el verano, los padres les traen
 // comida, y en otoño los jóvenes se van a buscar su propia laguna. Cada garza es un individuo: su carácter, su memoria,
 // sus gustos (taste) y lo que aprende cazando (learnHunt), como cualquier criatura.
+import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
 import { fed } from './vitals.js';
@@ -177,7 +178,7 @@ export function heronDay(grid, rng, list, tick, env, cs) {
   if (env.season === 0 && env.sd === 1 && !cs.bred?.heron) {
     (cs.bred ??= {}).heron = true;
     for (const f of herons) {
-      if (f.sex !== 'F' || f.young || (f.vf ?? 0) < 0.45 || f.home == null || f.home < 0) continue;
+      if (f.sex !== 'F' || f.young || (f.vf ?? 0) < 0.45 || breedBlockC(f) || f.home == null || f.home < 0) continue;
       const m = herons.find(c => c.sex === 'M' && !c.young && c.L === f.L && (c.vf ?? 0) > 0.35);
       if (!m) continue;
       f.eggs = { n: 2 + (rng() < 0.4 ? 1 : 0), at: tick, dad: m.e }; m.home = f.home;

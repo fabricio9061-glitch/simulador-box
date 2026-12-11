@@ -3,6 +3,7 @@
 // suelo, o dormidos en los árboles, porque trepa), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja
 // lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año en primavera, si
 // comió bien y hay un macho en la isla; las crías la siguen hasta la primavera siguiente.
+import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SPECIES } from '../data/species.js';
 import { preyIn } from '../data/foodweb.js';
@@ -236,7 +237,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
           cry(w, grid, p.e, o, tick, false); runHome(w, grid, p.e);
           const hit = strikeBack(arm) * (asleep ? 0.3 : 1);
           if (arm > 0 || rng() < 0.3) {
-            o.vh = Math.max(0, (o.vh ?? 1) - hit * 2);
+            o.vh = Math.max(0, (o.vh ?? 1) - hit * 2); o.hitBy = soldier ? 'soldados' : 'una persona';
             if (o.vh <= 0.05 && arm >= 1) { die(o, soldier ? 'soldados' : 'cazado'); say(grid, 'jaguar', tick, 300, o.x, o.y - 1.2, '¡Mataron al yaguareté que los atacó!', '#ffd890'); return; }
             floatText(o.x, o.y - 1, arm >= 1.5 ? '¡Le clavaron la lanza!' : soldier ? '¡El soldado lo hirió!' : arm ? '¡Lo corrieron con el hacha!' : '¡Le dieron con un palo!', '#ffd890');
           }
@@ -338,7 +339,7 @@ export function jaguarDay(w, grid, rng, list, tick, env, cs) {
     if (f.sex !== 'F' || f.young || f.bredYear === env.year || tick - (f.born ?? 0) < YEAR * 2) continue;
     f.bredYear = env.year;
     const adults = all.filter(c => !c.young).length;
-    if ((f.vf ?? 0.6) < 0.45 || all.some(c => c.mom === f) || !all.some(m => m.sex === 'M' && !m.young) || adults >= jaguarRoom(grid) + 1) continue;
+    if ((f.vf ?? 0.6) < 0.45 || breedBlockC(f) || all.some(c => c.mom === f) || !all.some(m => m.sex === 'M' && !m.young) || adults >= jaguarRoom(grid) + 1) continue;
     const males = all.filter(m => m.sex === 'M' && !m.young);   // el padre: su pareja de antes, o el macho más cercano
     bond(f, males.includes(f.mate) ? f.mate : males.sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0], tick);
     const n = rng() < 0.4 ? 2 : 1;
