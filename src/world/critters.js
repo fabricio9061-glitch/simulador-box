@@ -11,6 +11,7 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
+import { breedBlockC } from '../ai/vitality.js';
 import { fireRun } from './fire-life.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
@@ -86,6 +87,7 @@ export const duckCap = L => L.sea ? 4 : clamp(Math.round(L.size / 28), 2, 7);
 
 // Avanza hacia (tx, ty) a velocidad v; guarda el rumbo. true si llegó.
 function move(c, tx, ty, v) {
+  v *= c.sk ?? 1;                                                        // rengo, enfermo o viejo: más lento (ai/vitality.js)
   const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
   if (d <= v) { c.x = tx; c.y = ty; return true; }
   c.x += dx / d * v; c.y += dy / d * v; c.hx = dx / d; c.hy = dy / d;
@@ -94,6 +96,7 @@ function move(c, tx, ty, v) {
 }
 // Lo mismo en el aire (z = altura en casillas).
 export function fly3(c, tx, ty, tz, v) {
+  v *= c.sk ?? 1;
   const dx = tx - c.x, dy = ty - c.y, dz = tz - c.z, d = Math.hypot(dx, dy, dz);
   if (d <= v) { c.x = tx; c.y = ty; c.z = tz; return true; }
   c.x += dx / d * v; c.y += dy / d * v; c.z += dz / d * v;
@@ -761,7 +764,7 @@ function duckDay(grid, rng, list, env, cs) {
     if (!L || !livable(L)) continue;
     if (env.tick - m.lost.at < (m.lost.stage > 0.5 ? 1.5 : 0.5) * TICKS_PER_DAY) continue;
     const chance = spring ? (env.sd <= 3 ? 0.9 : 0.7) : 0.25;
-    if ((m.tries ?? 1) >= 4 || (m.vf ?? 1) < 0.35 || rng() > chance) { if (!spring || (m.tries ?? 1) >= 4) m.lost = null; continue; }
+    if ((m.tries ?? 1) >= 4 || (m.vf ?? 1) < 0.35 || breedBlockC(m) || rng() > chance) { if (!spring || (m.tries ?? 1) >= 4) m.lost = null; continue; }
     const males = list.filter(o => o.k === 'duck' && o.sex === 'M' && o.L === m.L && !o.young && !o.flock && !o.gone);
     if (!males.length) continue;                                         // sin un macho no hay huevos fecundados
     const spot = nestSpot(grid, rng, m, L, env.tick, m.lost) ?? landBeside(grid, m.x, m.y, rng);
@@ -779,7 +782,7 @@ function duckDay(grid, rng, list, env, cs) {
     cs.bred[L.id] = true;
     const before = born, crowd = Math.min(1, duckCap(L) * 1.2 / here.length);   // lago lleno: menos nidos y menos comida
     for (const m of moms.slice(0, dads * 2)) {
-      if (rng() > 0.7 * crowd || m.eggs) continue;
+      if (rng() > 0.7 * crowd || m.eggs || breedBlockC(m)) continue;
       let land = nestSpot(grid, rng, m, L, env.tick, null) ?? landBeside(grid, m.x, m.y, rng);   // el nido, en tierra: lo más tapado de la orilla, cerca del agua
       if (!land && !L.sea) {                                              // si ahí no hay lugar, busca por la orilla del lago
         const ring = ringOf(grid, L).tiles;

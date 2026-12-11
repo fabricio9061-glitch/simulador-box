@@ -10,6 +10,7 @@ import { mindOfC } from '../world/critter-mind.js';
 import { hesitate, sniff } from './body.js';
 import { smellFear } from './smell.js';
 import { critterPlan, critterPlanChose } from './inner.js';
+import { vitalScoresC } from './vitality.js';
 
 const need = v => (1 - v) ** 2;                                          // 0 si está lleno, 1 si está vacío
 // Lo que puede querer una criatura, con su nombre para la ficha.
@@ -46,6 +47,7 @@ export function decide(c, tick, rng, o) {
   for (const [k, f] of Object.entries(o.scale ?? {})) if (S[k] != null) S[k] *= f;   // lo que hay para eso acá (fruta en el árbol...)
   Object.assign(S, o.extra ?? {});
   for (const [k, v] of Object.entries(o.add ?? {})) S[k] = (S[k] ?? 0) + v;   // ganas que se suman a las suyas (la pata que oye piar de hambre a sus patitos)
+  vitalScoresC(c, S);                                                      // enfermo, rengo, estresado o viejo: lo que le pide el cuerpo
   for (const k of Object.keys(S)) if (!o.can.includes(k) || !(S[k] > 0)) delete S[k];
   if (c.cd) for (const [k, until] of Object.entries(c.cd)) if (tick < until) delete S[k];
   critterPlan(c, tick, S, o);                                              // su plan de varios pasos (ai/inner.js)

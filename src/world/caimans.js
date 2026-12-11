@@ -7,6 +7,7 @@
 // no come: pasa el frío en el fondo y solo sale al mediodía a tomar sol. En verano la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los yacarecitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
+import { breedBlockC } from '../ai/vitality.js';
 import { preyIn, FISH_ID } from '../data/foodweb.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
@@ -38,6 +39,7 @@ export const caimanLake = L => !L.sea && L.size >= 45 && (L.spring || L.size >= 
 export const caimanRoom = L => Math.max(2, Math.min(4, Math.floor(L.size / 90)));   // un superpredador: pocos por laguna (pirámide trófica)
 
 function move(c, tx, ty, v) {
+  v *= c.sk ?? 1;                                                        // rengo, enfermo o viejo: más lento (ai/vitality.js)
   const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
   if (d <= v) { c.x = tx; c.y = ty; return true; }
   c.x += dx / d * v; c.y += dy / d * v;
@@ -215,7 +217,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
       } else {
         warnVictim(w, p, o.x, o.y, tick, env.scare); learnHunt(o, p.id, false); ate(o, p.id === 'pfish' ? FISH_ID[p.c?.sp ?? 0] : p.id, false);
         if (p.id === 'human' && !asleep) {                              // la persona se defiende (armada, lo lastima en serio)
-          o.vh = Math.max(0, (o.vh ?? 1) - strikeBack(arm) * 2);
+          o.vh = Math.max(0, (o.vh ?? 1) - strikeBack(arm) * 2); o.hitBy = 'una persona';
           floatText(o.x, o.y - 1, arm >= 1 ? '¡Le dieron con la lanza!' : '¡Se soltó a los golpes!', '#ffd890');
           if (o.vh <= 0.05 && arm >= 1) { die(o, arm >= 1 ? 'soldados' : 'cazado'); return; }
         }
@@ -315,7 +317,7 @@ export function caimanDay(grid, rng, list, tick, env, cs) {
   if (env.season === 1 && env.sd >= 1 && env.sd <= 3) for (const f of all) {   // a principios del verano: la hembra hace el nido (si un día no puede, lo intenta otro)
     if (f.sex !== 'F' || f.young || f.nest || f.bredYear === env.year || tick - (f.born ?? 0) < YEAR * 2) continue;
     const L = grid.lakes[f.L];
-    if (!L || (f.vf ?? 0.6) < 0.5 || !all.some(m => m.sex === 'M' && !m.young && m.L === f.L)) continue;
+    if (!L || (f.vf ?? 0.6) < 0.5 || breedBlockC(f) || !all.some(m => m.sex === 'M' && !m.young && m.L === f.L)) continue;
     if (all.filter(c => c.L === f.L).length >= caimanRoom(L) + 1) continue;
     if (all.length >= 3) continue;                                      // superpredador: pocos en toda la isla (con la nidada llegan a 6-8)                                      // superpredador: pocos en toda la isla
     const b = bankSpot(grid, L, f.x, f.y, rng); if (!b) continue;

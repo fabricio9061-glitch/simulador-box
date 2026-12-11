@@ -5,6 +5,7 @@
 // oso hormiguero carga la suya en el lomo, las golondrinas crían en los aleros y cada cueva tiene su colonia de
 // murciélagos, que crece en verano, pasa hambre si faltan insectos y pierde algunos en el invierno. También mueren de viejos.
 // Este módulo también guarda y carga las criaturas con la partida (packCritters / unpackCritters).
+import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
@@ -343,7 +344,7 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
     }
   }
   if (season === 0 && sd === R.lay) for (const f of birds) {
-    if (f.sex !== 'F' || f.young || !f.mate || f.floater || f.bredYear === env.year) continue;
+    if (f.sex !== 'F' || f.young || !f.mate || f.floater || f.bredYear === env.year || breedBlockC(f)) continue;
     f.bredYear = env.year;
     const food = ((f.vf ?? 0.6) + (f.mate.vf ?? 0.6)) / 2;
     if (food < R.minFood) continue;                                     // con hambre, este año no crían
@@ -394,7 +395,7 @@ function sharkDay(grid, rng, list, tick, env, cs) {
   for (const f of sharks) {
     if (f.sex !== 'F' || f.young || f.bredYear === env.year) continue;
     f.bredYear = env.year;
-    if ((f.vf ?? 0.6) < 0.5 || rng() < (tick - (f.met ?? -1e9) < 3 * TICKS_PER_DAY ? 0.2 : 0.6)) continue;   // crían despacio: más si se encontraron con el macho estos días
+    if ((f.vf ?? 0.6) < 0.5 || breedBlockC(f) || rng() < (tick - (f.met ?? -1e9) < 3 * TICKS_PER_DAY ? 0.2 : 0.6)) continue;   // crían despacio: más si se encontraron con el macho estos días
     const L = grid.lakes[f.L];
     for (let k = 0, n = 1 + (rng() < 0.5 ? 1 : 0); k < n && L; k++) {
       const p = waterNear(grid, L, f.x, f.y, 3, rng) ?? [f.x, f.y];
@@ -416,7 +417,7 @@ function anteaterDay(grid, rng, list, tick, env) {
   if (env.season === 0 && env.sd === 3) for (const f of all) {
     if (f.sex !== 'F' || f.young || f.bredYear === env.year) continue;
     f.bredYear = env.year;
-    if ((f.vf ?? 0.6) < 0.45 || all.some(c => c.mom === f)) continue;
+    if ((f.vf ?? 0.6) < 0.45 || breedBlockC(f) || all.some(c => c.mom === f)) continue;
     if (!all.some(m => m.sex === 'M' && !m.young && Math.hypot(m.x - f.x, m.y - f.y) < 90)) continue;
     list.push(newAnteater(grid, rng, f.x, f.y, { young: true, mom: f, sex: rng() < 0.5 ? 'M' : 'F', born: tick, vf: 0.8, z: 0.42 }));
     news ??= 'Nació un osito hormiguero: viaja montado en el lomo de su madre';
@@ -443,7 +444,7 @@ export function batDay(grid, rng, env, cs) {
       const dads = here.filter(b => b.sex === 'M' && !b.young);
       let pups = 0;
       for (const m of here) {
-        if (m.sex !== 'F' || m.young || (m.vf ?? 0) < 0.5 || here.length + pups >= BAT_MAX || !dads.length) continue;
+        if (m.sex !== 'F' || m.young || (m.vf ?? 0) < 0.5 || breedBlockC(m) || here.length + pups >= BAT_MAX || !dads.length) continue;
         const dad = dads[Math.floor(rng() * dads.length)];
         grid.critters.push(newBat(grid, k, rng, { young: true, mom: m, born: env.tick, par: [snapP(m), snapP(dad)], vf: 0.9 })); pups++;
       }
@@ -497,6 +498,7 @@ export function packCritters(grid) {
     if (c.k === 'bat' && o.s !== 'hib') { o.s = 'roost'; o.prey = undefined; }
     if (c.k === 'monkey' && c.via?.length) { o.s = c.z > 0.3 ? 'tree' : 'forage'; o.t = 0; if (c.z <= 0.3) o.z = 0; }   // en camino: el camino no se guarda, lo vuelve a buscar
     if (c.mem) o.mem = JSON.parse(JSON.stringify(c.mem));
+    if (c.vt) o.vt = JSON.parse(JSON.stringify(c.vt));                  // su cuerpo: estrés, heridas y enfermedades (ai/vitality.js)
     if (c.rel) o.rel = JSON.parse(JSON.stringify(c.rel));               // a quién conoce (pareja, rivales)
     if (c.learn) o.learn = JSON.parse(JSON.stringify(c.learn));
     if (c.lost) o.lost = { ...c.lost };                                  // la pata a la que le comieron el nido (va a poner de nuevo)

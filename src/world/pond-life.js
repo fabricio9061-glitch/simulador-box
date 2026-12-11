@@ -9,6 +9,7 @@
 // · Renacuajos: de cada puesta de ranas salen renacuajos (uno por uno, que se pueden tocar), que comen la lama del fondo,
 //   escapan de los peces y los patos, echan patas y, si sobreviven, salen del agua convertidos en ranitas.
 // · Si el lago se seca, mueren los peces y los renacuajos; si se congela un lago bajito, muere una parte.
+import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
 import { floatText } from '../core/fx.js';
@@ -262,7 +263,7 @@ export function pondDay(grid, rng, list, tick, env, cs) {
       const many = Math.max(0, Math.min(1, 1.5 - crowd)) * (0.4 + 0.6 * fed0);   // lago lleno o sin comida: ponen pocos huevos (o ninguno)
       let laid = 0;
       for (const m of adults) {
-        if (m.sex !== 'F' || (m.vf ?? 0.6) < 0.35) continue;
+        if (m.sex !== 'F' || (m.vf ?? 0.6) < 0.35 || breedBlockC(m)) continue;
         const dad = adults.find(o => o.sex === 'M' && o.sp === m.sp);
         if (!dad) continue;
         const at = spot(grid, L, rng, m.x, m.y, 3, true) ?? anyWet(grid, L, rng, true);

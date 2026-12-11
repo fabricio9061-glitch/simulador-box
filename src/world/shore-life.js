@@ -28,6 +28,7 @@ const NEST_DAYS = 8;                                                    // días
 const RAIDERS = new Set(['fox', 'boar', 'snake', 'bear', 'wolf']);     // los que desentierran nidos de tortuga
 
 function move(c, tx, ty, v) {
+  v *= c.sk ?? 1;                                                        // rengo, enfermo o viejo: más lento (ai/vitality.js)
   const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
   if (d <= v) { c.x = tx; c.y = ty; return true; }
   c.x += dx / d * v; c.y += dy / d * v; c.hx = dx / d; c.hy = dy / d;

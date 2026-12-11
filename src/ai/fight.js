@@ -85,7 +85,7 @@ export function hurtF(w, x, dmg, cause) {
   }
   if (x.gone) return false;
   const m = BODY[x.k] ?? 10;
-  x.vh = Math.max(0, (x.vh ?? 1) - dmg / m);
+  x.vh = Math.max(0, (x.vh ?? 1) - dmg / m); x.hitBy = cause;
   if (x.vh <= 0.001) { die(x, cause); return true; }
   return false;
 }
