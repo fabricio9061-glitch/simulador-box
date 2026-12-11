@@ -120,7 +120,7 @@ function swarmFor(grid, env, o, tick, r = 90) {
   }
   return best;
 }
-const WANT_EXTRA = ['Breathe', 'Court', 'Nurse', 'Migrate', 'Calve', 'Call'];
+const WANT_EXTRA = ['Breathe', 'Court', 'Nurse', 'Migrate', 'Calve', 'Call', 'Hide'];
 
 export function whaleStep(grid, rng, o, tick, env) {
   if (o.s === 'beached') return beached(grid, rng, o, tick);
@@ -168,11 +168,15 @@ function think(grid, rng, o, tick, env) {
   const calfHungry = mother && grid.critters.some(c => c.k === 'whale' && c.young && c.mom === o && !c.gone && (c.vf ?? 1) < 0.75);
   const kin = grid.critters.filter(c => c.k === 'whale' && c !== o && !c.gone && !c.away);
   const near = kin.reduce((m, c) => Math.min(m, Math.hypot(c.x - o.x, c.y - o.y)), 99);
+  // La madre con cría evita a los machos que andan cortejando (la cría se cansa y la pueden separar): agua baja y tranquila.
+  const wary = mother && kin.some(c => !c.young && c.sex === 'M' && c.court && Math.hypot(c.x - o.x, c.y - o.y) < 12);
+  o.wary = wary;
   const mate = adult && (season === 0 || season === 1) && !o.preg && !mother && (o.vf ?? 1) > 0.5 && (o.restUntil ?? 0) < tick
     ? kin.find(c => !c.young && c.sex !== o.sex && !c.preg && (c.restUntil ?? 0) < tick && !grid.critters.some(k => k.mom === c && !k.gone) && Math.hypot(c.x - o.x, c.y - o.y) < 30) : null;
   const extra = {
     Breathe: o.air < 0.6 ? (1 - o.air) ** 2 * 4 + (o.air < 0.25 ? 3 : 0) : 0,
     Court: mate ? 0.55 + (o.sex === 'M' ? 0.2 : 0) : 0,
+    Hide: wary ? 1.0 : 0,                                                // madre con cría: se aparta de los grupos de machos
     Nurse: calfHungry ? 1.2 : 0,
     Migrate: adult && winterSoon && !o.preg && !mother ? 1.4 + (season === 3 ? 1 : 0) : 0,
     Calve: o.preg && winterSoon ? 1.1 : 0,
@@ -211,6 +215,7 @@ function think(grid, rng, o, tick, env) {
   }
   if (want === 'Court' && mate) { o.court = mate; o.tx = mate.x; o.ty = mate.y; o.wantDp = 0.05; o.t = 200; return; }
   if (want === 'Migrate') { const e = edgeOf(grid, o.x, o.y); if (e) { o.s = 'leave'; o.tx = e[0]; o.ty = e[1]; } return; }
+  if (want === 'Hide') { const p = calmBay(grid, rng, o); if (p) { o.tx = p[0]; o.ty = p[1]; o.wantDp = 0.1; } return; }
   if (want === 'Calve') {                                                // la costa abrigada: agua tranquila no muy lejos de la orilla
     const p = calmBay(grid, rng, o); if (p) { o.tx = p[0]; o.ty = p[1]; o.wantDp = 0.1; }
     return;
@@ -313,7 +318,16 @@ function calfStep(grid, rng, o, mom, tick, env) {
 function courtship(grid, rng, o, f, tick, env) {
   if (o.sex !== 'M' || Math.hypot(f.x - o.x, f.y - o.y) > 3) return;
   if (tick % 120 === 0) splash(env, o, false);
-  if (f.preg || breedBlockC(f) || rng() > 0.004) return;
+  if (f.preg || breedBlockC(f)) return;
+  // Ella elige (Kraus & Hatch; ballena franca austral): varios machos la rodean a la vez, sin pelear entre ellos.
+  // Ella mira a los que tiene al lado y se queda con el que ve más gordo y sano; a los otros los esquiva rodando.
+  const suit = grid.critters.filter(c => c.k === 'whale' && !c.gone && !c.young && c.sex === 'M' && c.court === f && Math.hypot(c.x - f.x, c.y - f.y) < 3.5);
+  f.suitors = suit.length; f.suitAt = tick;
+  const worth = c => (c.fat ?? 0.5) * (c.vh ?? 1) * (1 - 0.4 * (c.vt?.injury?.sev ?? 0)) + (f.likes?.[c.uid] ?? 0);
+  const best = suit.reduce((b, c) => !b || worth(c) > worth(b) ? c : b, null);
+  if (best !== o) { if (tick % 400 === 0 && suit.length > 2) env.say?.('whalesag', f.x, f.y - 1.4, `${suit.length} machos rodean a una hembra; ella elige, ellos no se pelean`, '#cfe8ff'); return; }
+  f.likes ??= {}; f.likes[o.uid] = Math.min(0.3, (f.likes[o.uid] ?? 0) + 0.002);   // lo va conociendo
+  if (rng() > 0.004) return;
   f.preg = tick; f.pregBy = o.e;
   Object.defineProperty(f, '_par', { value: [parSnap(f), parSnap(o)], writable: true, configurable: true, enumerable: false });
   o.court = null; o.want = null; f.restUntil = tick + YEAR * 2;
@@ -495,3 +509,14 @@ export function seaInfo(grid, c) {
 }
 // Barras extra de la ficha de la ballena: el aire y la grasa.
 export const whaleBars = c => c.k === 'whale' ? [['Aire', c.air ?? 1, '#9fd8f0'], ['Grasa', c.fat ?? 0.5, '#e8d6a8']] : [];
+
+// Para la ficha: con quién anda (la ballena franca no tiene grupo fijo: solo madre y cría, y los grupos de cortejo).
+export function whaleText(grid, o, tick) {
+  if (o.k !== 'whale') return '';
+  if (o.young) return '';
+  const calf = (grid.critters ?? []).some(c => c.k === 'whale' && c.young && c.mom === o && !c.gone);
+  if (calf) return o.wary ? 'Anda sola con su ballenita y se aparta de los machos que cortejan, buscando agua tranquila' : 'Anda sola con su ballenita, pegada a ella';
+  if (o.sex === 'F' && o.suitAt && tick - o.suitAt < 600 && o.suitors > 0) return o.suitors > 1 ? `${o.suitors} machos la rodean; ella elige al que ve más gordo y sano` : 'Un macho la corteja; ella decide';
+  if (o.sex === 'M' && o.court && !o.court.gone) return 'Corteja a una hembra junto a otros machos, sin pelearse: ella elige';
+  return 'No tiene grupo fijo: va y viene sola o se junta un rato con otras';
+}

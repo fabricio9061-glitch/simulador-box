@@ -44,6 +44,7 @@ import { learnHunt, huntSkill, fearOf } from '../ai/learning.js';
 import { fightBack, shunned, fearCost, passedBy } from '../ai/fight.js';
 import { learnHurt } from '../ai/learning.js';
 import { bond } from '../ai/relations.js';
+import { encounter, view, metRecently } from '../ai/rank.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
 import { eatAlgae, algaeOf } from './algae.js';
@@ -260,6 +261,52 @@ export function critterSystem(w, grid, rng, tick) {
 // ---- patos ----
 const newDuck = (L, x, y, sex, rng, extra = {}) => ({ k: 'duck', L: L.id, x, y, z: 0, s: 'idle', t: 20 + Math.floor(rng() * 60), sex, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, ph: rng() * 6, ...extra });
 
+// ---- la pareja y el lugar en la bandada (salen de lo que cada pato ve y recuerda: ai/rank.js) ----
+// Como el pato de verdad (el ánade real): las parejas se forman en otoño e invierno, dentro de la bandada. Los machos se
+// lucen y la hembra elige: se fija en lo que ve (bien comido, sano, el que le gana a los otros). Desde ahí el macho anda
+// pegado a ella y la cuida. En la bandada los que están en pareja les ganan el lugar a los solos (se defienden de a dos).
+const uidD = o => o.uid ??= 1 + Math.floor(Math.random() * 2 ** 30);
+const freeDuck = o => !o.mate || o.mate.gone || o.mate.away;
+function duckPairing(grid, rng, d, tick, env) {
+  if (d.sex !== 'F' || d.young || !freeDuck(d) || (env.season !== 2 && env.season !== 3 && !(env.season === 0 && env.sd === 0)) || rng() > 0.05) return;
+  let best = null, bs = 0;
+  for (const m of grid.critters) {
+    if (m.k !== 'duck' || m.sex !== 'M' || m.young || m.gone || m.L !== d.L || !freeDuck(m) || Math.hypot(m.x - d.x, m.y - d.y) > 4) continue;
+    const s = (m.vf ?? 0.6) * (0.5 + 0.5 * (m.vh ?? 1)) * (1 - 0.6 * (m.vt?.ill?.sev ?? 0)) * (1 - 0.4 * (m.vt?.injury?.sev ?? 0)) + Math.max(0, wonMost(m, tick)) * 0.3;
+    if (s > bs) { bs = s; best = m; }
+  }
+  if (!best || bs < 0.35) return;
+  bond(d, best, tick);
+  say(grid, `q${d.L}`, tick, 300, d.x, d.y - 0.8, '¡Cuac! (el macho se luce y ella lo elige: ya son pareja)', '#eaf2d0');
+}
+const wonMost = (c, tick) => { let k = 0; for (const key in c.dom ?? {}) k += Math.sign(view(c.dom, key, tick)); return k / 4; };
+const duckRhp = (c, tick) => (c.sex === 'M' ? 1.15 : 1) * (0.6 + 0.4 * (c.vh ?? 1)) * (1 - 0.45 * (c.vt?.injury?.sev ?? 0)) * (!freeDuck(c) && Math.hypot(c.mate.x - c.x, c.mate.y - c.y) < 3 ? 1.35 : 1);
+// Dos patos quieren comer en el mismo lugar: cada uno decide si cede o lo echa a picotazos.
+function duckSquabble(grid, d, tick) {
+  for (const o of grid.critters) {
+    if (o === d || o.k !== 'duck' || o.young || o.gone || o.L !== d.L || o.s !== 'dabble' || o === d.mate || Math.abs(o.x - d.x) > 0.8 || Math.abs(o.y - d.y) > 0.8) continue;
+    uidD(d); uidD(o);
+    if (metRecently(d.dom, o.uid, tick)) return;
+    const m = c => ({ h: c, key: c.uid, rhp: duckRhp(c, tick), bold: mindOfC(c).bold, submits: false });
+    const r = encounter(m(d), m(o), tick, (d.e ?? 1) * 37 + (o.e ?? 2));
+    if (!r) return;
+    const L = r.lose.h;
+    if (L === d) { d.s = 'idle'; d.t = 5; } else { o.s = 'idle'; o.t = 1; }
+    if (r.kind === 'pelea') say(grid, `q${d.L}`, tick, 200, r.win.h.x, r.win.h.y - 0.8, '¡Cuac! (lo echó a picotazos)', '#eaf2d0');
+    return;
+  }
+}
+// Para la ficha: su lugar en la bandada, según lo que se acuerda de cada encontronazo.
+export function duckText(grid, d, tick) {
+  if (d.k !== 'duck' || d.young) return '';
+  let w = 0, l = 0;
+  for (const key in d.dom ?? {}) { const v = view(d.dom, key, tick); if (v > 0.05) w++; else if (v < -0.05) l++; }
+  const out = [];
+  if (w + l) out.push(`en la bandada le gana el lugar a ${w === 0 ? 'ninguno' : w === 1 ? 'uno' : w} y le cede a ${l === 0 ? 'ninguno' : l === 1 ? 'uno' : l}`);
+  if (!freeDuck(d) && d.sex === 'M') out.push('anda pegado a su pareja y la cuida');
+  else if (freeDuck(d) && (grid.season === 2 || grid.season === 3)) out.push(d.sex === 'F' ? 'todavía no eligió pareja' : 'se luce para que lo elija una hembra');
+  return out.join(' · ');
+}
 function duckStep(grid, rng, d, tick, env) {
   if (d.flock) return;                                                 // en bandada: la mueve flockStep
   if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) { d.gone = true; return; }   // un pato perdido de una partida vieja
@@ -353,6 +400,7 @@ function duckStep(grid, rng, d, tick, env) {
       return;
     }
   }
+  uidD(d); duckPairing(grid, rng, d, tick, env);
   const want = decide(d, tick, rng, {
     can: [...(d.eggs ? ['Brood'] : []), 'Graze', ...(env.wet ? [] : ['Forage']), 'Sleep', 'Rest', 'Groom', 'Social', ...(kids ? [] : ['Explore'])],
     night: env.night, food: 1, alone: ctr ? Math.min(1, far / 6) : 0,
@@ -368,11 +416,14 @@ function duckStep(grid, rng, d, tick, env) {
   }
   if (want === 'Graze' || want === 'Forage') {
     d.s = 'dabble'; d.t = 40 + Math.floor(rng() * 60); addRing(grid, d.x + d.face * 0.1, d.y);
+    duckSquabble(grid, d, tick);
+    if (d.s !== 'dabble') return;                                        // le cedió el lugar a otro
     dabbleCatch(grid, rng, d, tick, env, L);                             // mete la cabeza: renacuajos, alevines, huevos de peces
   }
   else if (want === 'Rest' || want === 'Groom') { d.s = 'idle'; d.t = 30 + Math.floor(rng() * 70); }
   else {
-    const c = want === 'Social' && ctr ? ctr : [d.x, d.y], r = want === 'Explore' ? 6 : 2;   // con los demás, o a ver otra parte del lago
+    const guard = d.sex === 'M' && !freeDuck(d) && d.mate.L === d.L && !d.mate.eggs && !d.mate.young;   // el macho con pareja anda pegado a ella
+    const c = guard ? [d.mate.x, d.mate.y] : want === 'Social' && ctr ? ctr : [d.x, d.y], r = guard ? 1 : want === 'Explore' ? 6 : 2;   // con su pareja, con los demás, o a ver otra parte del lago
     const p = waterNear(grid, L, c[0] + (rng() - 0.5) * r, c[1] + (rng() - 0.5) * r * 0.75, r, rng);
     if (p && Math.hypot(p[0] - d.x, p[1] - d.y) < 9 && swimClear(grid, d.x, d.y, p[0], p[1])) { d.s = 'swim'; d.tx = p[0]; d.ty = p[1]; }
     else { d.s = 'idle'; d.t = 20 + Math.floor(rng() * 30); }
