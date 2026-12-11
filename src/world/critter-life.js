@@ -12,7 +12,7 @@ import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import {
   clamp, coastOf, duckLake, frogLake, duckCap, waterNear, ringOf, waterBeside, pointIn, perchOf, owlHome, eagleHome,
-  spawnDucks, liveHills, newAnteater, colony, newBat,
+  spawnDucks, liveHills, newAnteater, colony, newBat, OWL_RANGE,
 } from './critters.js';
 import { cliffHome, cliffPerch } from './vultures.js';
 import { settlePair } from './swallows.js';
@@ -74,6 +74,22 @@ function miceAround(w, grid, i, R = 16) {
     if (Math.abs(p.x - x) < R && Math.abs(p.y - y) < R && Math.hypot(p.x - x, p.y - y) < R) n++;
   }
   return n;
+}
+// Un búho que busca dónde vivir (el joven que deja a sus padres, el que anda errante o uno de paso) prueba árboles
+// libres de noche: escucha los ratones que andan cerca y a los búhos que ya cazan por ahí (los oye ulular). Se queda
+// donde oye ratones para él también (unos 8 por cada búho que caza en esa zona, contándose a él); si no, sigue buscando.
+const OWL_MICE = 8;
+function owlSpot(grid, rng, near, me = null) {
+  let best = -1, bs = OWL_MICE - 0.01;
+  for (let k = 0; k < 6; k++) {
+    const h = freeHome(grid, rng, 'owl', near && k < 4 ? near : null);
+    if (h < 0) continue;
+    let owls = 1;
+    for (const c of grid.critters ?? []) if (c !== me && c.k === 'owl' && !c.gone && !c.young && !c.floater && c.home != null && homeDist(grid, c.home, h) < OWL_RANGE) owls++;
+    const s = miceAround(grid._w, grid, h) / owls;
+    if (s > bs) { bs = s; best = h; }
+  }
+  return best;
 }
 // Un ave de presa nueva (búho, águila o buitre) en su nido.
 export function raptor(kind, home, sex, grid, rng, born, extra = {}) {
@@ -173,17 +189,11 @@ function arrivals(grid, rng, list, tick, env, cs) {
       if ((cs.trees ?? 0) < 60) continue;                                // (no sabe cuántos búhos hay en la isla: los árboles de los otros tienen dueño, y
       A.owl = tick;                                                      // donde no se oyen ratones sigue de largo)
       const lone = adults.find(c => !c.mate);                            // una lechuza sola ulula: la oye uno del otro sexo que pasaba
-      let best = -1, bn = 7;
-      for (let k = 0; k < 6; k++) {
-        const h = freeHome(grid, rng, 'owl', lone && k < 3 ? homeXY(grid, lone.home) : null);
-        if (h < 0) continue;
-        const n = miceAround(grid._w, grid, h);
-        if (n > bn) { bn = n; best = h; }
-      }
+      const best = owlSpot(grid, rng, lone ? homeXY(grid, lone.home) : null);
       if (best < 0) continue;
       const sex = lone ? (lone.sex === 'M' ? 'F' : 'M') : rng() < 0.5 ? 'M' : 'F';
       list.push(raptor('owl', best, sex, grid, rng, tick - 30 * TICKS_PER_DAY, { vf: 0.7 }));
-      return `Llegó ${sex === 'M' ? 'un búho' : 'una lechuza hembra'} de otra zona: encontró un árbol libre donde se oyen ratones`;
+      return `Llegó ${sex === 'M' ? 'un búho' : 'una lechuza hembra'} de otra zona: encontró un árbol libre donde se oyen ratones y no caza otro búho`;
     }
     if (adults.length >= (kind === 'eagle' ? 2 : 4)) continue;
     const males = adults.filter(c => c.sex === 'M').length, sex = males * 2 < adults.length ? 'M' : males * 2 > adults.length ? 'F' : rng() < 0.5 ? 'M' : 'F';
@@ -326,10 +336,10 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
     news ??= kind === 'owl' ? 'Dos búhos formaron pareja: van a compartir el árbol' : kind === 'eagle' ? 'Dos águilas formaron pareja y arreglan su nido' : null;
   }
   for (const b of birds) if (b.floater && !b.mate && !b.young) {        // los errantes siguen buscando un lugar libre
-    const h = freeHome(grid, rng, kind, homeXY(grid, b.home));
+    const h = kind === 'owl' ? owlSpot(grid, rng, homeXY(grid, b.home), b) : freeHome(grid, rng, kind, homeXY(grid, b.home));
     if (h >= 0) { b.home = h; b.floater = false; delete b.seek; }
-    else if (kind === 'owl' && (b.seek = (b.seek ?? 0) + 1) >= 3) {   // el búho joven: tres días buscando y donde va le contesta un dueño (la isla ya tiene sus búhos): se va lejos
-      b.gone = true; b.left = true; news ??= 'Un búho joven buscó tres días un árbol libre; en todos lados le contestaba un dueño, así que se fue volando a buscar territorio lejos';
+    else if (kind === 'owl' && (b.seek = (b.seek ?? 0) + 1) >= 3) {   // el búho joven: tres días buscando y donde va le contesta un dueño o no oye ratones: se va lejos
+      b.gone = true; b.left = true; news ??= 'Un búho joven buscó tres noches un árbol libre donde se oyeran ratones; en todos lados le contestaba un dueño o no se oía nada, así que se fue volando a buscar territorio lejos';
     }
   }
   if (season === 0 && sd === R.lay) for (const f of birds) {
@@ -349,7 +359,7 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
   if (season === R.fledge[0] && sd >= R.fledge[1]) for (const c of birds) if (c.young && c.nest) c.nest = false;   // ya vuelan
   if (season === R.leave[0] && sd >= R.leave[1]) for (const c of birds) if (c.young && !c.nest) {
     c.young = false;
-    const h = freeHome(grid, rng, kind, homeXY(grid, c.home));
+    const h = kind === 'owl' ? owlSpot(grid, rng, homeXY(grid, c.home), c) : freeHome(grid, rng, kind, homeXY(grid, c.home));
     if (h >= 0) c.home = h;
     else { c.floater = true; c.seek = 0; }                              // sin lugar libre: anda errante, buscando
     news ??= YOUNG_LEAVE[kind];

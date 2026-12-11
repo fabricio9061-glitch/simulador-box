@@ -1213,7 +1213,7 @@ function smallPrey(w, tick) {
   return out;
 }
 // El territorio del búho: lo que queda cerca de su árbol (ahí caza; más allá están los de otros, o nada).
-const OWL_RANGE = 24;
+export const OWL_RANGE = 24;
 // Con hambre de varios días (o.lean) se aventura más lejos de su árbol, buscando dónde hay ratones.
 const homeOff = (grid, o, x, y) => Math.hypot(x - (o.home % grid.w + 0.5), y - (((o.home / grid.w) | 0) + 0.5));
 function inTerritory(grid, o, x, y) {
@@ -1635,7 +1635,7 @@ export function critterInfo(grid, best) {
   if (best.k === 'owl') {
     const doing = { roost: 'durmiendo escondido entre las hojas de su árbol', perch: 'posado en una rama, mirando y escuchando', swoop: 'bajando en picada sobre una presa', eat: 'comiendo lo que cazó', fly: 'volando sin hacer ruido', quarter: 'volando bajo sobre el campo, escuchando si se mueve un ratón', home: 'volviendo a su árbol' }[best.s] ?? '';
     const ATE = { mouse: 'un ratón', rabbit: 'un conejo', bat: 'un murciélago', frog: 'una rana' };
-    return `<strong>Búho</strong>${best.s === 'eat' && best.ate ? `comiéndose ${ATE[best.ate] ?? 'lo que cazó'}` : doing}${best.fed ? ` · cazó ${best.fed} esta noche` : ''}${(best.lean ?? 0) >= 2 ? ' · hace días que pasa hambre: caza más lejos de su árbol' : ''}${best.found?.[2] >= 2 ? ' · encontró ratones en otra parte' : ''} · De noche caza ratones, conejos, ranas y murciélagos: los oye en la oscuridad y baja sin hacer ruido. De día duerme escondido en su árbol`;
+    return `<strong>Búho</strong>${best.s === 'eat' && best.ate ? `comiéndose ${ATE[best.ate] ?? 'lo que cazó'}` : doing}${best.fed ? ` · cazó ${best.fed} esta noche` : ''}${best.floater ? ' · joven sin territorio: de noche prueba árboles libres y se queda donde oiga ratones y no le conteste otro búho' : ''}${(best.lean ?? 0) >= 2 ? ' · hace días que pasa hambre: caza más lejos de su árbol' : ''}${best.found?.[2] >= 2 ? ' · encontró ratones en otra parte' : ''} · De noche caza ratones, conejos, ranas y murciélagos: los oye en la oscuridad y baja sin hacer ruido. De día duerme escondido en su árbol`;
   }
   if (best.k === 'bat') {
     const c = grid.caves?.[best.cave];

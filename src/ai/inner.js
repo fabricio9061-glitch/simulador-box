@@ -24,7 +24,7 @@ import { JOBS as ANIMAL_JOBS } from './jobs/animal-jobs.js';
 import { waterFor } from './utility.js';
 import { eats } from '../data/foodweb.js';
 import { warrenPlan, warrenThought, warrenMapLine, STEP_WORDS, burrowOf } from '../world/warren.js';
-import { inHeat, wellFed, inSeason, broody } from '../systems/reproduction.js';
+import { inHeat, wellFed, inSeason, broody, crowded } from '../systems/reproduction.js';
 import { seasonIndex } from '../world/seasons.js';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking } from './territory.js';
 import { hideWhy } from './senses.js';
@@ -431,6 +431,10 @@ function breedThought(w, e, tick, fem) {
   if (TERRITORY[id] && looking(b)) return 'Ya soy grande: me voy lejos a buscar una zona propia, donde no huela marcas de otros.';
   if (sp?.condNeeded && season && !wellFed(w.get(e, 'Needs'), sp)) return 'Es época de criar, pero vengo comiendo poco: así no tengo fuerzas para una cría.';
   if (TERRITORY[id] && season && b && zoneTaken(b, id, tick) && (w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1) < 0.8) return 'En mi zona huelo marcas de otros una y otra vez: así, sin comer de sobra, no puedo criar.';
+  if (fem && b?.warren != null && season && crowded(w, e, tick)) {
+    const o = burrowOf(b.warren);
+    if (!o || !nestTaken(b, o.x, o.y, id, tick, w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1)) return 'En la cueva ya vivimos muchos grandes: no queda lugar para otro nido. Tengo que cavarme una para mí.';
+  }
   if (fem && NEST_ZONE[id] && b?.warren != null) {
     const o = burrowOf(b.warren);
     if (o && nestTaken(b, o.x, o.y, id, tick, w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1)) return b.moveOut ? 'Al lado de mi cueva huelo a otra ratona que cría: me voy a cavar la mía más allá.' : 'Al lado de mi cueva huelo una y otra vez a otra ratona que cría: acá no hay lugar para otro nido.';

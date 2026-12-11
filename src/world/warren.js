@@ -201,9 +201,16 @@ export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
     const f = foresight(w, e), adult = true, fright = b.fledAt != null && tick - b.fledAt < 600;
     // La ratona sin lugar para su nido (junto a su cueva huele una y otra vez las marcas de otra que cría): después de
     // medio día así, en época de criar, se va a cavar la suya más allá, donde no huela a otra con cría.
+    // O la cueva ya está llena de grandes (las crías no cuentan: están en el nido de su madre): la que no es la dueña,
+    // después de medio día así en época de criar, se va a cavar la suya.
+    const packed = w.get(e, 'Sex')?.sex === 'F' && own && done(own) && own.owner !== e && !b.moveOut && s !== 3
+      && residents(w, own.id, tick).home.filter(o => lifeStage(w, o) === 'adult').length > K.crowd + 1;
     if (NEST_ZONE[id] && w.get(e, 'Sex')?.sex === 'F' && own && done(own) && !b.moveOut && s !== 3 && nestTaken(b, own.x, own.y, id, tick, n.cond ?? n.hunger)) {
       b.nestFull ??= tick;
       if (tick - b.nestFull > TPD * 0.5 && ctx.rng() < 0.05) { b.moveOut = own.id; b.moveWhy = 'porque al lado de la otra no había lugar para su nido'; b.nestFull = null; }
+    } else if (packed) {
+      b.nestFull ??= tick;
+      if (tick - b.nestFull > TPD * 0.5 && ctx.rng() < 0.05) { b.moveOut = own.id; b.moveWhy = 'porque en la cueva ya no había lugar para otro nido'; b.nestFull = null; }
     } else b.nestFull = null;
     // Cavar: no tiene dónde vivir, la suya quedó a medio hacer o rota, se muda, o hay que agrandarla.
     let dig = 0;
