@@ -22,7 +22,7 @@ export function deathSystem(w, tick, stats) {
     }
     if (h.cause === 'carneada') { w.destroy(e); continue; }              // la carne ya la llevó el aldeano
     const human = w.has(e, 'Person');                                   // el cuerpo de una persona también es carne: lo que la mató
-    for (const c of ['Health', 'Needs', 'Mover', 'Brain', 'Age', 'Home', 'Inventory', ...(human ? ['Person', 'Soldier', 'Mood'] : [])]) w.remove(e, c);   // (o un carroñero) se lo puede comer
+    for (const c of ['Health', 'Needs', 'Mover', 'Brain', 'Age', 'Home', 'Inventory', 'Vital', ...(human ? ['Person', 'Soldier', 'Mood'] : [])]) w.remove(e, c);   // (o un carroñero) se lo puede comer
     w.add(e, 'Carcass', { meat: (human ? HUMAN_MEAT : sp.meat) * size, rotAt: tick + 3 * TICKS_PER_DAY, cause: h.cause ?? 'otra', human });
   }
   for (const e of [...w.query('Carcass')]) {

@@ -2,6 +2,7 @@ import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
+import { breedBlock, stressedMother } from '../ai/vitality.js';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
@@ -18,6 +19,7 @@ export function canBreed(w, e, tick) {
   const h = w.get(e, 'Health'), n = w.get(e, 'Needs');
   if (h.hp < h.max * 0.7 || n.hunger < (SPECIES[w.get(e, 'Species').id].breedFed ?? 0.6) || n.energy < 0.3) return false;   // ratones y conejos crían sin estar llenos
   if ((w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
+  if (w.has(e, 'Vital') && breedBlock(w, e)) return false;            // estrés de días, enfermo, muy rengo o vieja (ai/vitality.js)
   if (!inSeason(SPECIES[w.get(e, 'Species').id], w.get(e, 'Needs'), tick)) return false;   // los que tienen su época de celo (y el ratón en invierno)
   if (crowded(w, e, tick)) return false;
   if (SPECIES[w.get(e, 'Species').id].eggs && !w.has(e, 'Livestock') && broody(w, e)) return false;   // la gallina que empolla o cuida pollitos chicos no vuelve a poner
@@ -170,6 +172,7 @@ export function reproductionSystem(ctx, stats) {
       const x = Math.floor(p.x), y = Math.floor(p.y);                       // nace junto a la madre, nunca al otro lado del agua
       const baby = spawnAnimal(w, rng, id, x, y, { ageFrac: 0, genes: inherit(w.get(mom, 'Genes'), preg.father, sp, rng), mother: mom });
       if (id !== 'human') teachYoung(w.get(mom, 'Brain'), w.get(baby, 'Brain'), tick);   // nace sabiendo lo que sabe la madre
+      stressedMother(w, mom, baby);                                         // madre con estrés de días: cría más nerviosa
       w.get(baby, 'Family').father = preg.fatherId ?? null;
       if (w.has(mom, 'Livestock')) w.add(baby, 'Livestock', { milk: 0, led: false });   // nace en el corral
       const home = w.get(mom, 'Home');

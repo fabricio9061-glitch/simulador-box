@@ -4,7 +4,7 @@
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
 import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval } from './body.js';
 import { WOLF, W_TAIL, WOLF_MODE, wolfPal, wolfHead, scaled, lookOf } from './bodies.js';
-import { motion, bake, now, blink } from './rig-kit.js';
+import { motion, bake, now, blink, clamp } from './rig-kit.js';
 import { babyScaled, chickPal } from './young.js';
 import { activity } from './rig.js';
 import { SPECIES } from '../data/species.js';
@@ -284,24 +284,51 @@ export function beastBody(e, o) {
     if (act === 'peck' || (mode === 'stand' && now(s, 'peck', t, 2, 7, 0.25) >= 0)) mode = now(s, 'pk', t, 0.3, 1.1, 0.22) >= 0 || act !== 'peck' ? 'peck' : 'stand';
     Bd.flap = mode === 'flee' && s.v > 0.3 ? Math.sin(t * 40) : 0;
   }
-  const look = act === 'air' ? [0.5, -1.4 + (Math.sin(t * 22 + s.q * 5) > 0.35 ? -0.7 : 0), -0.4] : lookOf(s, t, mode, o.mind?.nervous);   // olfatea el aire: hocico arriba, a golpecitos
+  // El cuerpo por dentro (ai/vitality.js): el enfermo con la cabeza gacha y las orejas caídas; el de sarna se sienta a rascarse;
+  // con fiebre tiembla; el viejo, el lomo hundido; con los nervios de punta, mira alrededor mucho más seguido.
+  const V = o.vital, ill = V?.ill, sick = ill ? Math.min(1, ill.sev) : 0;
+  let scratch = false;
+  if (ill?.k === 'sarna' && (mode === 'stand' || mode === 'lie') && !o.mover?.path.length) {
+    if (now(s, 'scr', t, 2.5, 8 - 5 * sick, 1.6) >= 0) { scratch = true; mode = 'stand'; }
+  }
+  const nervy = clamp((o.mind?.nervous ?? 0.5) + (V?.stress ?? 0) * 0.6 - sick * 0.4, 0, 1);
+  const look = act === 'air' ? [0.5, -1.4 + (Math.sin(t * 22 + s.q * 5) > 0.35 ? -0.7 : 0), -0.4] : [...lookOf(s, t, mode, nervy)];   // (copia: lookOf guarda la suya)   // olfatea el aire: hocico arriba, a golpecitos
+  if (sick > 0.25 && !scratch && (mode === 'stand' || mode === 'walk' || mode === 'lie')) look[1] = (look[1] ?? 0) + Math.round(sick * 3.5);   // cabeza gacha
   if (sp === 'chicken' && s.v > 0.2 && mode !== 'peck') look[0] = (look[0] ?? 0) - ((Bd.ph * 2) % 1) * 3 + 1.5;   // la cabeza quieta en el aire, y después adelante de golpe
   if ((mode === 'stand' || mode === 'walk' || mode === 'graze') && t >= (s.swishAt ?? 0)) { Bd.swish = (Math.random() - 0.5) * (sp === 'cow' ? 2 : 1.2); s.swishAt = t + 2 + Math.random() * 6; }
   if (sp === 'pig' && Math.sin(t * 13 + s.q * 9) > 0.3) Bd.swish = 0.4;  // el cerdo no para de mover la colita
-  stepBody(Bd, P, { mode, step: s.step / k, v: s.v * 32 / k, run: !!o.run || mode === 'run' || mode === 'flee', slope: o.slope ?? 0, look: look.map(v => v * k), gape, tear, wet: mode === 'swim' }, s.dt);
-  Bd.shut = mode === 'sleep' || blink(s, t, 2, 6);
-  Bd.earF = now(s, 'ear', t, 2, 7, 0.25) >= 0;
+  const shiver = ill && (ill.k === 'fiebre' || ill.k === 'infeccion') && sick > 0.35 ? sick : 0;
+  stepBody(Bd, P, { mode, step: s.step / k, v: s.v * 32 / k, run: !!o.run || mode === 'run' || mode === 'flee', slope: o.slope ?? 0, look: look.map(v => v * k), gape, tear, wet: mode === 'swim',
+    limp: V?.limp ?? null, old: V?.old ?? 0, shiver, scratch }, s.dt);
+  Bd.shut = mode === 'sleep' || blink(s, t, 2, 6) || (ill?.k === 'mixo' && sick > 0.4 && Math.sin(t * 0.7 + s.q * 6) > -0.3);   // los ojos hinchados, casi cerrados
+  Bd.earF = !(sick > 0.4) && now(s, 'ear', t, 2, 7, 0.25) >= 0;
   Bd.food = (sp === 'mouse' || sp === 'rabbit') && o.brain?.carry?.n > 0 && mode !== 'sleep' ? o.brain.carry.k : null;   // lo que lleva a la despensa
   const W = Math.ceil(D0.W * Math.max(k, 0.5)), H = Math.ceil(D0.H * Math.max(k, 0.5));
-  const key = bodyKey(Bd) + (Bd.shut ? 1 : 0) + (Bd.earF ? 1 : 0) + (o.color ?? '') + (o.sex ?? '') + (Bd.food ?? '');
-  if (!s.Pc || s.Pc.src !== P || s.colOf !== o.color || s.Pc.sex !== o.sex) {
-    s.colOf = o.color;
+  const mange = ill?.k === 'sarna' ? Math.round(sick * 6) : 0, grey = Math.round((V?.old ?? 0) * 4), dull = Math.round(sick * 3);
+  const key = bodyKey(Bd) + (Bd.shut ? 1 : 0) + (Bd.earF ? 1 : 0) + (o.color ?? '') + (o.sex ?? '') + (Bd.food ?? '') + mange;
+  const look2 = `${o.color}|${grey}|${dull}`;
+  if (!s.Pc || s.Pc.src !== P || s.colOf !== look2 || s.Pc.sex !== o.sex) {
+    s.colOf = look2;
     let col = D0.pal(o.color ?? '#8a8a8c', SPECIES[sp]?.spot ?? '#2e2620'); if (baby && sp === 'chicken') col = chickPal(col);   // el pollito, amarillo
+    if (grey) col = { ...col, muzzle: mix(col.muzzle, '#d8d4cc', 0.15 * grey), rim: mix(col.rim, '#5a5650', 0.05 * grey) };   // el viejo, con el hocico canoso
+    if (dull) col = { ...col, base: mix(col.base, '#8a8680', 0.07 * dull), back: mix(col.back, '#7a7670', 0.07 * dull) };   // el enfermo, con el pelo opaco
     const spots = D0.spotsOf?.(s.q, o.sex, o.young);
     s.Pc = { ...P, col, sex: o.sex, spots: spots ? spots.map(([u, v, r, c]) => [u * k, v, r * k * k, c]) : null, src: P };
   }
   const Pc = s.Pc;
-  return bake(s, key, W, H, () => paintBody(Bd, Pc, W / 2, H, D0.over ? { over: () => D0.over(Bd, Pc) } : null), Pc.col.rim);
+  const over = D0.over || mange ? { over: () => { D0.over?.(Bd, Pc); if (mange) bald(Bd, Pc, mange, s.q); } } : null;
+  return bake(s, key, W, H, () => paintBody(Bd, Pc, W / 2, H, over), Pc.col.rim);
+}
+// La sarna: se le cae el pelo a manchas (la piel gris rosada, con costras), primero en el lomo y la cola, después en todo
+// el cuerpo. Cada animal con sus manchas en su lugar.
+function bald(Bd, Pc, n, q) {
+  const r = rng(q + 0.37), skin = mix(Pc.col.base, '#c8a49a', 0.7), crust = mix(Pc.col.base, '#6a5048', 0.6), S = Bd.spine;
+  for (let i = 0; i < n; i++) {
+    const u = r(), k = Math.min(2, Math.floor(u * 3)), f = u * 3 - k, a = S[k], b = S[k + 1];
+    const x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f - Pc.r[k] * (0.2 + r() * 0.6);
+    px(Math.round(x), Math.round(y), skin); if (r() < 0.6) px(Math.round(x) + 1, Math.round(y), skin);
+    if (r() < 0.4) px(Math.round(x), Math.round(y) + 1, crust);
+  }
 }
 
 // ---------------------------------------------------------------- serpiente

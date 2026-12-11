@@ -1,5 +1,6 @@
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { hungerMul, tireMul, healMul } from '../ai/vitality.js';
 
 // Hambre y energía bajan con el tiempo; dormir recupera energía. Vacías, dañan la salud.
 // En invierno el cuerpo de los que comen pasto gasta menos: se mueven poco y bajan el ritmo (el ciervo de verdad baja
@@ -9,7 +10,8 @@ export function needsSystem(w, rainNow = false, season = 0) {
   for (const e of w.query('Needs', 'Species')) {
     const n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
     const g = w.get(e, 'Genes'), brain = w.get(e, 'Brain'), running = w.get(e, 'Mover')?.run;
-    const hungerRate = 1 / (sp.hungerDays * TICKS_PER_DAY), energyRate = 1 / (sp.energyDays * TICKS_PER_DAY * g.stamina);
+    const vit = w.has(e, 'Vital');                                     // enfermo gasta más; viejo se cansa antes (ai/vitality.js)
+    const hungerRate = (vit ? hungerMul(w, e) : 1) / (sp.hungerDays * TICKS_PER_DAY), energyRate = 1 / (sp.energyDays * TICKS_PER_DAY * g.stamina);
     const save = season === 3 && sp.diet === 'grass' && sp.wildWinter !== false && !w.has(e, 'Livestock') ? WINTER_SAVE : 1;
     if (brain.asleep) {
       n.hunger -= hungerRate * (brain.hibernating ? 0.1 : save < 1 && sp.torpor && brain.inDen ? TORPOR : 0.5 * save);
@@ -20,7 +22,7 @@ export function needsSystem(w, rainNow = false, season = 0) {
       n.energy = Math.min(1, n.energy + energyRate * 0.5);
     } else {
       n.hunger -= hungerRate * (running ? 1.6 : 1) * (w.has(e, 'Pregnancy') ? 1.3 : 1) * save;
-      n.energy -= energyRate * (running ? 2.5 : 1);
+      n.energy -= energyRate * (running ? 2.5 : 1) * (vit ? tireMul(w, e) : 1);
     }
     if (sp.thirstDays && !w.get(e, 'Livestock')?.penned) {               // sed (el ganado del corral toma del bebedero)
       n.thirst = Math.max(0, (n.thirst ?? 1) - 1 / (sp.thirstDays * TICKS_PER_DAY) * (brain.hibernating ? 0.1 : brain.asleep ? 0.4 : running ? 1.6 : 1));   // hibernando casi no pierde agua (la saca de la grasa)
@@ -36,6 +38,6 @@ export function needsSystem(w, rainNow = false, season = 0) {
     if (n.thirst === 0) { hp.hp -= hp.max / (1.5 * TICKS_PER_DAY); hp.cause = 'sed'; }
     else if (n.hunger === 0) { hp.hp -= hp.max / TICKS_PER_DAY; hp.cause = 'hambre'; }        // muere en 1 día sin comer
     else if (n.energy === 0 && w.has(e, 'Person')) { hp.hp -= hp.max / (3 * TICKS_PER_DAY); hp.cause = 'agotamiento'; }   // los animales rendidos se desploman a dormir, no mueren
-    else if (n.hunger > 0.5 && (n.thirst ?? 1) > 0.3 && hp.hp > 0 && hp.hp < hp.max && !(hp.venom > 0)) hp.hp = Math.min(hp.max, hp.hp + hp.max / (2 * TICKS_PER_DAY) * (w.has(e, 'Sick') ? 0.25 : 1));  // se cura comido
+    else if (n.hunger > 0.5 && (n.thirst ?? 1) > 0.3 && hp.hp > 0 && hp.hp < hp.max && !(hp.venom > 0)) hp.hp = Math.min(hp.max, hp.hp + hp.max / (2 * TICKS_PER_DAY) * (w.has(e, 'Sick') ? 0.25 : 1) * (vit ? healMul(w, e) : 1));  // se cura comido
   }
 }
