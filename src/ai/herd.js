@@ -19,23 +19,27 @@ import { clamp } from '../core/math.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from './mind.js';
 import { senescence, vitalOf } from './vitality.js';
+import { encounter, view, standing, metRecently, winsText } from './rank.js';
 
 const MATRIARCH = new Set(['cow', 'sheep', 'goat', 'deer', 'pig', 'boar']);   // guía la hembra vieja
 const groupy = sp => !!(sp.herd || sp.pack);
 const sameKind = (w, a, b) => w.get(a, 'Species').id === w.get(b, 'Species').id;
 
-// ---- jerarquía ----
-// Rango: tamaño, salud, valentía y edad (el viejo gastado baja). Las crías no cuentan.
+// ---- jerarquía (sale de la memoria de cada uno: ai/rank.js) ----
+// Fuerza para medirse: tamaño, salud, que no esté rengo ni enfermo ni gastado. En vacas, ovejas, cabras, ciervos y
+// chanchos pesa la edad (en las vacas de verdad, más que el peso); el gallo es mucho más fuerte que las gallinas.
 export function rankOf(w, e) {
   if (!w.has(e, 'Age') || lifeStage(w, e) === 'young') return 0;
-  const id = w.get(e, 'Species').id, g = w.get(e, 'Genes'), h = w.get(e, 'Health'), a = w.get(e, 'Age');
-  const male = w.get(e, 'Sex')?.sex === 'M', mind = mindOf(w, e), sen = senescence(w, e);
-  let r = (g?.size ?? 1) * (0.6 + 0.4 * h.hp / h.max) * (0.75 + 0.5 * mind.bold) * (1 - 0.5 * sen);
-  if (MATRIARCH.has(id)) r *= male ? 0.9 : 1 + 0.9 * Math.min(1, a.ticks / a.max);   // la vieja sabe: guía ella
-  else if (id === 'chicken') r *= male ? 1.6 : 1;                                      // el gallo
-  else if (id === 'wolf') r *= 1 + 0.4 * Math.min(1, a.ticks / a.max) + (w.get(e, 'Family')?.children ? 0.3 : 0);   // la pareja que cría
+  const id = w.get(e, 'Species').id, g = w.get(e, 'Genes'), h = w.get(e, 'Health'), a = w.get(e, 'Age'), v = vitalOf(w, e);
+  const male = w.get(e, 'Sex')?.sex === 'M', sen = senescence(w, e);
+  let r = (g?.size ?? 1) * (0.6 + 0.4 * h.hp / h.max) * (1 - 0.5 * sen) * (1 - 0.45 * (v?.injury?.sev ?? 0)) * (1 - 0.35 * (v?.ill?.sev ?? 0));
+  if (MATRIARCH.has(id)) r *= 1 + 0.8 * Math.min(1, a.ticks / a.max / 0.6);
+  if (id === 'chicken' && male) r *= 1.6;
+  if (male && (id === 'deer' || id === 'goat' || id === 'boar')) r *= 1.25;   // astas, cuernos y colmillos
   return r;
 }
+const ME = (w, e) => ({ h: w.get(e, 'Brain'), key: e, rhp: rankOf(w, e), bold: mindOf(w, e).bold, submits: false });
+const isParent = (w, kid, p) => { const f = w.get(kid, 'Family'); return !!f && (f.mother === p || f.father === p); };
 // Los suyos a menos de r casillas (adultos y crías), sin los del corral.
 export function groupOf(w, e, r = 10) {
   const p = w.get(e, 'Position'), out = [];
@@ -46,19 +50,67 @@ export function groupOf(w, e, r = 10) {
   }
   return out;
 }
-// El líder de su manada (cada tanto lo vuelve a mirar). null si no es de manada o el líder es él.
+// Dos del mismo grupo se cruzan comiendo o en el mismo lugar: cada uno decide si cede o se mide (ai/rank.js).
+// Cada 20 ticks, de a pares. Devuelve una noticia si el de abajo le ganó el lugar al que mandaba.
+const STYLE = { chicken: '¡Pic!', cow: '¡Cabezazo!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
+const BUSY = new Set(['Graze', 'Root', 'EatBerries', 'Drink', 'Loaf', 'Wander', 'Regroup']);
+export function rankSystem(w, tick, floatText) {
+  if (tick % 20 !== 7) return null;
+  w.tickNow = tick;
+  const by = new Map();
+  for (const e of w.query('Species', 'Position', 'Brain')) {
+    if (w.has(e, 'Person') || w.get(e, 'Livestock')?.penned) continue;
+    const sp = SPECIES[w.get(e, 'Species').id];
+    const job = w.get(e, 'Brain').job;                                   // comiendo, tomando, a la sombra, o en el animal cazado
+    if (!groupy(sp) || w.get(e, 'Brain').asleep || !(BUSY.has(job?.type) || job?.type === 'Shelter' || (job?.type === 'Hunt' && job.target != null && w.has(job.target, 'Carcass')))) continue;
+    const id = w.get(e, 'Species').id;
+    if (!by.has(id)) by.set(id, []);
+    by.get(id).push(e);
+  }
+  let news = null;
+  for (const [id, list] of by) for (let i = 0; i < list.length; i++) {
+    const a = list[i], pa = w.get(a, 'Position'), ba = w.get(a, 'Brain');
+    for (let j = i + 1; j < list.length; j++) {
+      const b = list[j], pb = w.get(b, 'Position');
+      if (Math.abs(pa.x - pb.x) > 1.3 || Math.abs(pa.y - pb.y) > 1.3) continue;
+      if (metRecently(ba.dom, b, tick)) continue;
+      const A = ME(w, a), B = ME(w, b), ya = lifeStage(w, a) === 'young', yb = lifeStage(w, b) === 'young';
+      A.submits = ya || (id === 'wolf' && isParent(w, a, b)); B.submits = yb || (id === 'wolf' && isParent(w, b, a));
+      if (ya && yb) continue;
+      const r = encounter(A, B, tick, a * 31 + b);
+      if (!r) continue;
+      const L = w.get(r.lose.key, 'Brain');
+      L.yieldFrom = { e: r.win.key, until: tick + 120 };                // se aparta de ese
+      if (r.kind === 'pelea') {
+        const q = w.get(r.win.key, 'Position'); floatText?.(q.x, q.y - 1.1, STYLE[id] ?? '¡Ey!', '#f0d080');
+        const v = w.get(r.lose.key, 'Vital'); if (v) { v.stress = Math.min(1, v.stress + 0.15); v.why = 'perdió una pelea con uno de los suyos'; }
+        if (r.upset && L.lead?.place === 1) news ??= `En una manada de ${SPECIES[id].name.toLowerCase()}s, uno de abajo le ganó el lugar al que mandaba`;
+      }
+      break;
+    }
+  }
+  return news;
+}
+// A quién sigue: lo decide cada uno con lo que sabe de los suyos (ver ai/rank.js). null: a nadie en especial.
+function trust(w, e, o, id, tick, me) {
+  const v = view(w.get(e, 'Brain').dom, o, tick), ao = w.get(o, 'Age'), old = ao ? ao.ticks / ao.max : 0;
+  if (id === 'wolf') return isParent(w, e, o) ? 3 : v < -0.1 ? 1 - v : 0;      // a sus padres (la manada es su familia)
+  if (MATRIARCH.has(id)) {                                                // a la más vieja que conoce y sabe dónde hay agua
+    if (old <= me + 0.05) return 0;
+    return old * 2 + (w.get(o, 'Brain')?.water ? 0.5 : 0) + (v < 0 ? -v * 0.5 : 0);
+  }
+  if (id === 'chicken') return w.get(o, 'Sex')?.sex === 'M' && w.get(e, 'Sex')?.sex === 'F' ? 2 : v < -0.1 ? -v : 0;   // la gallina, al gallo
+  return v < -0.1 ? -v : 0;                                              // al que le gana
+}
 export function leaderOf(w, e, tick) {
-  const sp = SPECIES[w.get(e, 'Species').id], b = w.get(e, 'Brain');
+  const id = w.get(e, 'Species').id, sp = SPECIES[id], b = w.get(e, 'Brain');
   if (!groupy(sp) || w.has(e, 'Livestock') || !b) return null;
   if (b.lead && tick < b.lead.until) return b.lead.e != null && w.has(b.lead.e, 'Brain') ? b.lead.e : null;
-  let best = null, br = rankOf(w, e), n = 0, below = 0;
-  for (const o of groupOf(w, e, 12)) {
-    const r = rankOf(w, o);
-    if (r > 0) n++;
-    if (r < br && r > 0) below++;
-    if (r > br) { br = r; best = o; }
-  }
-  b.lead = { e: best, until: tick + 300, n: n + 1, place: n + 1 - below };   // place: 1 = el que manda
+  const grp = groupOf(w, e, 12).filter(o => lifeStage(w, o) !== 'young'), a = w.get(e, 'Age'), me = a ? a.ticks / a.max : 0;
+  let best = null, bt = 0;
+  if (id !== 'deer') for (const o of grp) { const t = trust(w, e, o, id, tick, me); if (t > bt) { bt = t; best = o; } }   // los ciervos no siguen a nadie: se mueve el grupo
+  const s = standing(b, grp, tick);
+  b.lead = { e: best, until: tick + 300, n: grp.length + 1, place: s.place, s };
   return best;
 }
 export function rankText(w, e, tick) {
@@ -67,10 +119,14 @@ export function rankText(w, e, tick) {
   leaderOf(w, e, tick);
   const L = w.get(e, 'Brain').lead, fem = w.get(e, 'Sex')?.sex === 'F', id = w.get(e, 'Species').id;
   if (!L || L.n < 2) return '';
-  if (L.place === 1) return id === 'wolf' ? `${fem ? 'La loba' : 'El lobo'} que manda en la manada: ${fem ? 'ella' : 'él'} decide adónde van y cazan detrás.`
-    : MATRIARCH.has(id) && fem ? 'La que guía la manada: la siguen al pasto y al agua, y come primero.' : `${fem ? 'La' : 'El'} que manda en el grupo: come primero.`;
-  const flock = sp.roosts || sp.eggs ? 'la bandada' : 'la manada';   // las aves andan en bandada, no en manada
-  return `${L.place}º de ${L.n} en el orden de ${flock}: sigue ${L.e != null && w.get(L.e, 'Sex')?.sex === 'F' ? 'a la que guía' : 'al que manda'} y le deja el mejor lugar.`;
+  const flock = sp.roosts || sp.eggs ? 'la bandada' : 'la manada', who = L.e != null ? (w.get(L.e, 'Sex')?.sex === 'F' ? 'a una hembra' : 'a un macho') : '';
+  const knows = L.s?.known ? `${L.n - 1 === 1 ? 'Con el único que tiene cerca' : `De los ${L.n - 1} que tiene cerca`}: ${winsText(L.s, fem)}` : 'Todavía no se midió con los de su grupo';
+  const top = L.s?.known >= 2 && L.s.above === 0;
+  const follows = id === 'deer' ? 'Los ciervos no tienen jefe: se mueven cuando la mayoría del grupo se pone en marcha.'
+    : L.e != null ? (id === 'wolf' && isParent(w, e, L.e) ? `Sigue a ${w.get(L.e, 'Sex')?.sex === 'F' ? 'su madre' : 'su padre'}: la manada es su familia.`
+      : MATRIARCH.has(id) ? (w.get(L.e, 'Sex')?.sex === 'F' ? 'Sigue a la más vieja que conoce: sabe dónde hay pasto y agua.' : 'Sigue al más viejo que conoce: sabe dónde hay pasto y agua.') : `Sigue ${who} que le gana.`)
+    : top ? `Nadie de ${flock} le gana: ${fem ? 'ella' : 'él'} va adelante y los otros le dejan el mejor lugar.` : 'No sigue a nadie en especial.';
+  return `${knows}. ${follows}`;
 }
 // Para la ficha: su lugar en la manada, y cómo le fue buscando pareja.
 export function socialText(w, e, tick) {
@@ -82,21 +138,21 @@ export function socialText(w, e, tick) {
       : b.rejected.why === 'flojo' ? 'Hace poco una hembra lo rechazó: lo vio flaco o débil, y busca uno más fuerte.' : 'Hace poco una hembra lo rechazó.');
   return out.join(' ');
 }
-// Adónde pasea el que sigue al líder: cerca de él, del lado de atrás. null si no hay a quién seguir.
+// Adónde pasea el que sigue a alguien: cerca de él, del lado de atrás. null si no sigue a nadie.
 export function followSpot(w, e, tick, rng) {
   const l = leaderOf(w, e, tick);
   if (l == null) return null;
   const q = w.get(l, 'Position');
   return [Math.round(q.x + (rng() - 0.5) * 5), Math.round(q.y + (rng() - 0.5) * 5)];
 }
-// Los de más rango que están comiendo cerca: a esos les cede el lugar (yieldAt: cuánto le pesa comer en esa casilla).
+// Los que recuerda que le ganan y están comiendo cerca: a esos les cede el lugar (yieldAt: cuánto le pesa comer ahí).
 export function yielders(w, e) {
   const sp = SPECIES[w.get(e, 'Species').id];
   if (!groupy(sp) || w.has(e, 'Livestock')) return [];
-  const me = rankOf(w, e), out = [];
+  const b = w.get(e, 'Brain'), tick = w.tickNow ?? b.yieldFrom?.until ?? 0, out = [];
   for (const o of groupOf(w, e, 20)) {
     const j = w.get(o, 'Brain').job?.type;
-    if ((j === 'Graze' || j === 'Root' || j === 'EatBerries') && rankOf(w, o) > me * 1.1) out.push(w.get(o, 'Position'));
+    if ((j === 'Graze' || j === 'Root' || j === 'EatBerries') && (view(b.dom, o, tick) < -0.15 || (b.yieldFrom?.e === o && tick < b.yieldFrom.until))) out.push(w.get(o, 'Position'));
   }
   return out;
 }
@@ -105,17 +161,21 @@ export function yieldAt(list, tx, ty) {
   for (const q of list) { const d = Math.hypot(q.x - tx - 0.5, q.y - ty - 0.5); if (d < 1.8) c += (1.8 - d) * 0.25; }
   return c;
 }
-// El macho joven de abajo de todo se va de la manada (una vez): adónde va. Solo en manadas de 5 o más.
+// Irse del grupo, decidido por lo que vivió: el macho joven de manada que pierde con casi todos se va a buscar su lugar
+// (como los ciervos jóvenes); el lobo joven, macho o hembra, deja la manada de sus padres para formar la suya (los lobos
+// se van entre el año y los tres años).
 export function disperseSpot(ctx, e, x, y) {
-  const { w, tick, grid, rng } = ctx, b = w.get(e, 'Brain'), sp = SPECIES[w.get(e, 'Species').id], a = w.get(e, 'Age');
-  if (!sp.herd || b.left || w.get(e, 'Sex')?.sex !== 'M' || w.has(e, 'Livestock') || lifeStage(w, e) !== 'adult' || a.ticks > sp.adultDays * TICKS_PER_DAY * 2) return null;
+  const { w, tick, grid, rng } = ctx, b = w.get(e, 'Brain'), id = w.get(e, 'Species').id, sp = SPECIES[id], a = w.get(e, 'Age');
+  if (b.left || w.has(e, 'Livestock') || lifeStage(w, e) !== 'adult' || a.ticks > sp.adultDays * TICKS_PER_DAY * 2.5) return null;
   leaderOf(w, e, tick);
   const L = b.lead;
-  if (!L || L.n < 5 || L.place < L.n - 1) return null;                // no es de los de abajo
-  if (rng() > 0.15) return null;
+  if (sp.pack) { if (!L || L.e == null || !isParent(w, e, L.e) || rng() > 0.04) return null; }
+  else {
+    if (!sp.herd || w.get(e, 'Sex')?.sex !== 'M' || !L?.s || L.s.above < 2 || L.s.below > 0 || rng() > 0.15) return null;   // pierde con todos y no le gana a nadie
+  }
   b.left = tick;
   for (let k = 0; k < 8; k++) {
-    const t = grid.nearbyTile(rng, x, y, 26);
+    const t = grid.nearbyTile(rng, x, y, sp.pack ? 40 : 26);
     if (t && Math.hypot(t[0] - x, t[1] - y) > 14) { b.home = t; return t; }
   }
   return null;
