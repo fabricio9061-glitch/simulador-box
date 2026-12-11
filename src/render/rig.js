@@ -69,7 +69,7 @@ export function activity(species, brain, mover) {
   if (ty === 'Hold' || ty === 'Protect') return 'alert';
   if (ty === 'Alert') return 'stare';
   if (ty === 'Brood' && brain.aware && tickNow() < brain.aware.until + 120) return 'flat';   // la clueca con un cazador cerca: aplastada y quieta
-  if (ty === 'Loaf' || ty === 'Brood') return 'lie';                   // echada (la gallina, sobre sus huevos)
+  if (ty === 'Loaf' || ty === 'Brood' || ty === 'Convalesce') return 'lie';   // (el enfermo o el rengo, echado aparte)                   // echada (la gallina, sobre sus huevos)
   if (ty === 'Investigate') return 'sniff';
   return 'idle';
 }

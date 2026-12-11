@@ -2,12 +2,13 @@ import { think } from '../ai/utility.js';
 import { JOBS as ANIMAL_JOBS } from '../ai/jobs/animal-jobs.js';
 import { VILLAGER_JOBS } from '../ai/jobs/villager-jobs.js';
 import { HUMAN_JOBS } from '../ai/jobs/human-jobs.js';
+import { VITAL_JOBS } from '../ai/jobs/vital-jobs.js';
 import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';
 import { senseGrid } from '../ai/senses.js';
 import { fightGrid, snakeGuard } from '../ai/fight.js';
 
-const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS };
+const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS };
 
 // Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
 export function aiSystem(ctx) {

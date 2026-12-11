@@ -18,6 +18,7 @@ import { floatText } from '../core/fx.js';
 import { TRAITS } from '../systems/genetics.js';
 import { lifeStage } from '../entities/spawn.js';
 import { alarmClass, callFor } from './inner.js';
+import { senseMul, stressOf } from './vitality.js';
 
 // El tick y si es de noche, para los sentidos (los pone la IA al empezar cada tick).
 let now = 0, night = false;
@@ -54,7 +55,7 @@ export function traitWords(mind, female, max = 3) {
 // Qué tan atento vive cada especie (la gallina, el conejo y el ciervo levantan la cabeza mucho más que la vaca o el oso);
 // el carácter lo mueve para un lado o para el otro.
 const VIGIL = { cow: 0.25, sheep: 0.5, chicken: 0.8, wolf: 0.4, fox: 0.7, rabbit: 1, mouse: 1, snake: 0.3, deer: 0.9, goat: 0.6, boar: 0.5, pig: 0.3, bear: 0.2 };
-export const vigilance = (w, e) => clamp((VIGIL[w.get(e, 'Species').id] ?? 0.5) + (mindOf(w, e).nervous - 0.5) * 0.6, 0, 1);
+export const vigilance = (w, e) => clamp((VIGIL[w.get(e, 'Species').id] ?? 0.5) + (mindOf(w, e).nervous - 0.5) * 0.6 + stressOf(w, e) * 0.45, 0, 1);   // con los nervios de punta, levanta más la cabeza (y come menos)
 
 // ---- sentidos ----
 const PREY_FOV = 2.6, HUNTER_FOV = 1.75;                     // medio ángulo de vista: ~300° las presas, ~200° los cazadores
@@ -81,7 +82,8 @@ export function noiseOf(w, o) {
 // Hasta dónde oye un ruido (por defecto, un animal mediano corriendo). Dormido, mucho menos.
 export function hearRange(w, e, noise = 7, mind = mindOf(w, e)) {
   const sp = SPECIES[w.get(e, 'Species').id], hear = (sp.hearing ?? 1) * (0.85 + 0.3 * mind.nervous);
-  return w.get(e, 'Brain').asleep ? Math.max(noise, 1.2) * hear * (sp.alert ?? 0.5) * 1.4 : noise * hear;
+  const k = w.has(e, 'Vital') ? senseMul(w, e) : 1;                    // el viejo oye menos
+  return (w.get(e, 'Brain').asleep ? Math.max(noise, 1.2) * hear * (sp.alert ?? 0.5) * 1.4 : noise * hear) * k;
 }
 // Qué tan lejos ve ahora (casillas), según lo que está haciendo, la hora y su carácter.
 export function sightOf(w, e, mind = mindOf(w, e)) {
@@ -91,7 +93,7 @@ export function sightOf(w, e, mind = mindOf(w, e)) {
   else if (job?.type === 'Alert') r *= 1.15;
   else if (m?.path.length) r *= 0.9;
   if (night && !sp.nocturnal) r *= 0.7;
-  return r;
+  return w.has(e, 'Vital') ? r * senseMul(w, e) : r;                  // el viejo ve menos; el conejo con mixomatosis, casi nada
 }
 // ¿e se da cuenta de o (a distancia d)? 0: no; 1: lo ve; 2: lo oye.
 export function perceives(w, e, o, d, q = w.get(o, 'Position')) {
@@ -115,7 +117,8 @@ export function perceives(w, e, o, d, q = w.get(o, 'Position')) {
 export function fleeDistance(w, e) {
   const sp = SPECIES[w.get(e, 'Species').id], mind = mindOf(w, e), hp = w.get(e, 'Health');
   const young = w.has(e, 'Age') && lifeStage(w, e) === 'young';
-  return Math.max(2.5, sp.sight * (0.5 + 0.45 * (1 - mind.bold)) * (young ? 1.2 : 1) * (hp && hp.hp < hp.max * 0.6 ? 1.25 : 1));
+  const v = w.get(e, 'Vital'), mangy = v?.ill?.k === 'sarna' && v.ill.sev > 0.55;   // nervioso: huye antes; la sarna grave le quita el miedo
+  return Math.max(2.5, sp.sight * (0.5 + 0.45 * (1 - mind.bold)) * (young ? 1.2 : 1) * (hp && hp.hp < hp.max * 0.6 ? 1.25 : 1) * (1 + 0.35 * (v?.stress ?? 0)) * (mangy ? 0.5 : 1));
 }
 // ¿Viene a la carrera? (un cazador lanzado o cualquiera que corre hacia él)
 export function charging(w, o, e) {

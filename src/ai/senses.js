@@ -8,6 +8,7 @@ import { coverAt, shelterAt } from '../world/animal-life.js';
 import { wariness, huntSkill, fearOf } from './learning.js';
 import { learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
 import { taste } from './diet.js';
+import { frailty } from './vitality.js';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
 export function nearest(w, from, radius, filter, like = null) {
@@ -194,7 +195,8 @@ export const preyNear = (w, e, r, tick) => {
   const hunger = w.get(e, 'Needs')?.hunger ?? 1, starving = hunger < 0.15, b = w.get(e, 'Brain'), me = w.get(e, 'Species').id, t = tick ?? 0;
   const mine = b && !w.has(e, 'Person');
   // Lo que le gusta, lo que mejor le sale y lo que no le da miedo (lo que se le defendió y lo lastimó lo deja para lo último).
-  const like = mine ? o => { const id = w.get(o, 'Species').id; return Math.max(0.15, Math.min(1.8, taste(b, id, me) || 0.4) * (0.75 + 0.5 * huntSkill(b, id, 0.4)) / fearCost(b, id, t)); } : null;
+  // Y nota quién está flojo (rengo, enfermo, viejo, cría): ese le cuesta menos (ai/vitality.js), como los lobos que prueban la manada.
+  const like = mine ? o => { const id = w.get(o, 'Species').id; return Math.max(0.15, Math.min(1.8, taste(b, id, me) || 0.4) * (0.75 + 0.5 * huntSkill(b, id, 0.4)) / fearCost(b, id, t)) * frailty(w, o); } : null;
   return nearest(w, e, r, o => {
     if (!alive(w, o) || !isPredatorOf(w, e, o) || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.inDen || roosting(w, o)) return false;
     if (mine && shunned(b, w.get(o, 'Species').id, t, starving)) { passedBy(b, w.get(o, 'Species').id, t); return false; }   // le tomó miedo: la deja pasar
