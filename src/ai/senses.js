@@ -9,6 +9,7 @@ import { wariness, huntSkill, fearOf } from './learning.js';
 import { learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
 import { taste } from './diet.js';
 import { frailty } from './vitality.js';
+import { kin } from './herd.js';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
 export function nearest(w, from, radius, filter, like = null) {
@@ -210,8 +211,10 @@ export const tileOf = p => [Math.floor(p.x), Math.floor(p.y)];
 // Hembra de la misma especie lista para aparearse, dentro del doble de la vista.
 export function mateNear(w, e, tick) {
   const id = w.get(e, 'Species').id, sp = SPECIES[id];
+  const no = w.get(e, 'Brain')?.turnedDown;                           // la que lo rechazó hace poco no la vuelve a buscar
   const ok = o => w.get(o, 'Species').id === id && w.get(o, 'Sex')?.sex === 'F' && canBreed(w, o, tick)
-    && (id !== 'human' || w.get(e, 'Family')?.partner === o);         // los aldeanos, solo con su pareja
+    && (id !== 'human' || w.get(e, 'Family')?.partner === o)          // los aldeanos, solo con su pareja
+    && (id === 'human' || w.has(e, 'Livestock') || (!kin(w, e, o) && !((no?.[o] ?? 0) > tick)));   // no con su madre, hija o hermana (se reconocen)
   return nearest(w, e, sp.sight * 2, ok)
     ?? (id === 'human' || w.has(e, 'Livestock') ? null : scentedMate(w, e, tick, ok));   // si no la ve: la que le trajo el viento (el olor de su celo)
 }

@@ -60,6 +60,7 @@ import { reproductionSystem, hatchSystem } from './systems/reproduction.js';
 import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=165';
 import { needsSystem } from './systems/needs.js';
 import { vitalitySystem, vitalText, vitalOf } from './ai/vitality.js';
+import { socialText } from './ai/herd.js';
 import { agingSystem } from './systems/aging.js';
 import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
@@ -784,6 +785,7 @@ function showPanel() {
     ${stateLine ? `<p class="state">${stateLine}</p>` : ''}
     ${lifeText(world, e, clock.tick) ? `<p class="why">${lifeText(world, e, clock.tick)}</p>` : ''}
     ${vitalOf(world, e) ? `<h3 class="sec">Cuerpo y ánimo</h3><div class="meters">${stat('Estrés', vitalOf(world, e).stress, vitalOf(world, e).stress > 0.7 ? '#c04ad8' : '#9a7ad0')}${vitalOf(world, e).injury ? stat('Pata lastimada', vitalOf(world, e).injury.sev, '#e0a060') : ''}${vitalOf(world, e).ill ? stat('Enfermedad', vitalOf(world, e).ill.sev, '#c05050') : ''}</div>${vitalText(world, e, clock.tick) ? `<p class="why">${vitalText(world, e, clock.tick)}</p>` : ''}` : ''}
+    ${socialText(world, e, clock.tick) ? `<h3 class="sec">En su grupo</h3><p class="why">${socialText(world, e, clock.tick)}</p>` : ''}
     ${warrenText(world, e, clock.tick) ? `<p class="why">${warrenText(world, e, clock.tick)}</p>` : ''}
     <h3 class="sec">Qué piensa</h3>${thoughtE(world, e, clock.tick) ? `<p class="say">«${thoughtE(world, e, clock.tick)}»</p>` : ''}${planText(brain, clock.tick) ? `<p class="why">Su plan: ${planText(brain, clock.tick)}</p>` : ''}${brain.hes && clock.tick < brain.hes.until ? '<p class="why">Se le nota en el cuerpo: duda entre dos cosas.</p>' : brain.air ? '<p class="why">Se le nota en el cuerpo: levanta el hocico y huele el viento.</p>' : brain.job?.type === 'Track' ? '<p class="why">Se le nota en el cuerpo: va con la nariz al suelo, siguiendo el rastro.</p>' : ''}${brainWants(brain) ? `<p class="why">Sus ganas ahora: ${brainWants(brain)}.</p>` : '<p class="why">Está por decidir qué hacer.</p>'}
     ${dietText(world.get(e, 'Brain'), world.get(e, 'Species').id) ? `<h3 class="sec">Qué come</h3><p class="why">${dietText(world.get(e, 'Brain'), world.get(e, 'Species').id)}</p>` : ''}
@@ -1522,7 +1524,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 203;
+export const VERSION = 204;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

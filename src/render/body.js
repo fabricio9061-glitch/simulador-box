@@ -34,7 +34,8 @@ export function newBody(P) {
 // El cuerpo por dentro (ai/vitality.js): limp { leg, sev } (renguea: esa pata pisa corto, casi no se levanta y, cuando la
 // apoya, el cuerpo sube de ese lado para no cargarla: la cabeza cabecea si es una mano, la cadera se levanta si es una pata;
 // quieto, la tiene apenas apoyada en la punta), old 0..1 (el lomo se hunde, la cabeza baja, más lento), shiver 0..1 (tiembla
-// de fiebre), scratch (sentado, se rasca el cuello con la pata de atrás).
+// de fiebre o de frío), scratch (sentado, se rasca el cuello con la pata de atrás), pant (jadea de calor: respira rápido),
+// roll (se revuelca en el barro: echado, se mece y patalea).
 export function stepBody(B, P, D, dt) {
   dt = clamp(dt, 0, 1 / 20);
   let pose = P.pose[D.mode] ?? P.pose.stand;
@@ -51,7 +52,7 @@ export function stepBody(B, P, D, dt) {
   // postura (con resortes: se agacha o se levanta de a poco)
   const ease = Math.min(1, dt * (pose.fast ? 12 : 5));
   B.hgt += (pose.h - B.hgt) * ease; B.fh += (pose.f - B.fh) * ease; B.sag += ((pose.sag ?? 0) - B.sag) * ease;
-  B.br += dt * (D.mode === 'sleep' ? 1.3 : 2.4);
+  B.br += dt * (D.mode === 'sleep' ? 1.3 : D.pant ? 6.5 : 2.4);   // jadeando: respira rápido y corto
   // ---- patas ----
   let air = 0;
   if (walking) {
@@ -76,7 +77,7 @@ export function stepBody(B, P, D, dt) {
     B.bob = -(0.5 - 0.5 * Math.cos(B.ph * PI * 2 * (gait.beats ?? 2))) * (gait.bob ?? 1);
     B.rock = gait.rock ? Math.sin(B.ph * PI * 2 + 0.8) * gait.rock : 0;   // al galope se mece: el anca arriba cuando bajan las manos
   } else {
-    B.flex *= 1 - ease; B.bob *= 1 - ease; B.rock = (B.rock ?? 0) * (1 - ease); B.limpK = (B.limpK ?? 0) * (1 - ease);
+    B.flex *= 1 - ease; B.bob *= 1 - ease; B.rock = D.roll ? Math.sin(B.br * 1.6) * 1.3 : (B.rock ?? 0) * (1 - ease); B.limpK = (B.limpK ?? 0) * (1 - ease);   // revolcándose: se mece de un lado al otro
     // quieto: las patas que quedaron fuera de lugar se acomodan, de a una (o todas a la vez si se echa o se agazapa)
     const all = pose.legs === 'fold' || pose.legs === 'tuck' || pose.legs === 'hang' || pose.legs === 'paddle';
     let busy = B.legs.some(L => L.air);
@@ -96,7 +97,7 @@ export function stepBody(B, P, D, dt) {
     });
   }
   // ---- columna ----
-  const breathe = walking ? 0 : Math.sin(B.br) * (D.mode === 'sleep' ? 0.45 : 0.3);
+  const breathe = walking ? 0 : Math.sin(B.br) * (D.mode === 'sleep' ? 0.45 : D.pant ? 0.5 : 0.3);
   const air2 = D.z ?? 0;
   B.dh = (B.dh ?? 0) + ((pose.dx?.[0] ?? 0) - (B.dh ?? 0)) * ease; B.ds = (B.ds ?? 0) + ((pose.dx?.[1] ?? 0) - (B.ds ?? 0)) * ease;   // erguido: la cruz se corre sobre el anca
   const hipX = P.hipX + B.flex + B.dh, shX = P.shX - B.flex + B.ds;
@@ -146,6 +147,7 @@ export function stepBody(B, P, D, dt) {
     else if (pose.legs === 'hang') { fx = top[0] + (J.front ? 1 : -1); fy = top[1] + J.a + J.b + J.c - 0.5 + Math.sin(B.br * 0.7 + i) * 0.4; }   // colgando de la rama
     else if (pose.legs === 'paddle') { fy = top[1] + (J.a + J.b) * 0.9 + Math.cos(B.br * 2.2 + i * 1.7) * 1.2; }
     else if (pose.legs === 'leap') { fx = top[0] + (J.front ? 4 : -5); fy = top[1] + (J.a + J.b) * 0.7; }   // en el aire: las manos adelante, las patas atrás
+    if (D.roll) { fx += Math.sin(B.br * 1.6 + i * 2.1) * 1.5; fy = Math.min(fy, top[1] + (J.a + J.b) * 0.8 + Math.cos(B.br * 1.6 + i * 2.1) * 1.4); }   // en el barro: patalea panza arriba
     if (D.scratch && i === 1 && !P.legs[i].front) { fx = shX - 1.5 + Math.sin(B.br * 9) * 0.9; fy = shY + 2 + Math.cos(B.br * 9) * 0.6; }   // se rasca: la pata de atrás al cuello, a sacudones
     const rc = D.reach?.[i];
     if (rc) { fx = rc[0]; fy = rc[1]; }                                  // la mano va a algo (la boca, la cabeza, el suelo adelante)

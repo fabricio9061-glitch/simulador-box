@@ -297,21 +297,26 @@ export function beastBody(e, o) {
   if (sp === 'chicken' && s.v > 0.2 && mode !== 'peck') look[0] = (look[0] ?? 0) - ((Bd.ph * 2) % 1) * 3 + 1.5;   // la cabeza quieta en el aire, y después adelante de golpe
   if ((mode === 'stand' || mode === 'walk' || mode === 'graze') && t >= (s.swishAt ?? 0)) { Bd.swish = (Math.random() - 0.5) * (sp === 'cow' ? 2 : 1.2); s.swishAt = t + 2 + Math.random() * 6; }
   if (sp === 'pig' && Math.sin(t * 13 + s.q * 9) > 0.3) Bd.swish = 0.4;  // el cerdo no para de mover la colita
-  const shiver = ill && (ill.k === 'fiebre' || ill.k === 'infeccion') && sick > 0.35 ? sick : 0;
+  // Frío y calor (ai/herd.js): el que no transpira (lobo, zorro, oso, cerdo, jabalí, gallina) jadea con la boca abierta al
+  // sol del verano; sin los suyos y con nieve, tiembla; el chancho embarrado queda marrón un rato.
+  if (V?.pant && (mode === 'stand' || mode === 'walk' || mode === 'lie')) gape = Math.max(gape, sp === 'chicken' ? 0.5 : 0.45 + Math.max(0, Math.sin(t * 13 + s.q * 5)) * 0.2);
+  const shiver = Math.max(ill && (ill.k === 'fiebre' || ill.k === 'infeccion') && sick > 0.35 ? sick : 0, V?.cold ? 0.6 : 0);
+  const roll = o.brain?.job?.type === 'Wallow' && !o.mover?.path.length;
   stepBody(Bd, P, { mode, step: s.step / k, v: s.v * 32 / k, run: !!o.run || mode === 'run' || mode === 'flee', slope: o.slope ?? 0, look: look.map(v => v * k), gape, tear, wet: mode === 'swim',
-    limp: V?.limp ?? null, old: V?.old ?? 0, shiver, scratch }, s.dt);
+    limp: V?.limp ?? null, old: V?.old ?? 0, shiver, scratch, pant: !!V?.pant, roll }, s.dt);
   Bd.shut = mode === 'sleep' || blink(s, t, 2, 6) || (ill?.k === 'mixo' && sick > 0.4 && Math.sin(t * 0.7 + s.q * 6) > -0.3);   // los ojos hinchados, casi cerrados
   Bd.earF = !(sick > 0.4) && now(s, 'ear', t, 2, 7, 0.25) >= 0;
   Bd.food = (sp === 'mouse' || sp === 'rabbit') && o.brain?.carry?.n > 0 && mode !== 'sleep' ? o.brain.carry.k : null;   // lo que lleva a la despensa
   const W = Math.ceil(D0.W * Math.max(k, 0.5)), H = Math.ceil(D0.H * Math.max(k, 0.5));
-  const mange = ill?.k === 'sarna' ? Math.round(sick * 6) : 0, grey = Math.round((V?.old ?? 0) * 4), dull = Math.round(sick * 3);
+  const mange = ill?.k === 'sarna' ? Math.round(sick * 6) : 0, grey = Math.round((V?.old ?? 0) * 4), dull = Math.round(sick * 3), mud = V?.mud ? 1 : 0;
   const key = bodyKey(Bd) + (Bd.shut ? 1 : 0) + (Bd.earF ? 1 : 0) + (o.color ?? '') + (o.sex ?? '') + (Bd.food ?? '') + mange;
-  const look2 = `${o.color}|${grey}|${dull}`;
+  const look2 = `${o.color}|${grey}|${dull}|${mud}`;
   if (!s.Pc || s.Pc.src !== P || s.colOf !== look2 || s.Pc.sex !== o.sex) {
     s.colOf = look2;
     let col = D0.pal(o.color ?? '#8a8a8c', SPECIES[sp]?.spot ?? '#2e2620'); if (baby && sp === 'chicken') col = chickPal(col);   // el pollito, amarillo
     if (grey) col = { ...col, muzzle: mix(col.muzzle, '#d8d4cc', 0.15 * grey), rim: mix(col.rim, '#5a5650', 0.05 * grey) };   // el viejo, con el hocico canoso
     if (dull) col = { ...col, base: mix(col.base, '#8a8680', 0.07 * dull), back: mix(col.back, '#7a7670', 0.07 * dull) };   // el enfermo, con el pelo opaco
+    if (mud) col = { ...col, base: mix(col.base, '#6a4e34', 0.55), back: mix(col.back, '#5a4028', 0.6), belly: col.belly && mix(col.belly, '#6a4e34', 0.5) };   // embarrado
     const spots = D0.spotsOf?.(s.q, o.sex, o.young);
     s.Pc = { ...P, col, sex: o.sex, spots: spots ? spots.map(([u, v, r, c]) => [u * k, v, r * k * k, c]) : null, src: P };
   }

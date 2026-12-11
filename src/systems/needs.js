@@ -12,7 +12,8 @@ export function needsSystem(w, rainNow = false, season = 0) {
     const g = w.get(e, 'Genes'), brain = w.get(e, 'Brain'), running = w.get(e, 'Mover')?.run;
     const vit = w.has(e, 'Vital');                                     // enfermo gasta más; viejo se cansa antes (ai/vitality.js)
     const hungerRate = (vit ? hungerMul(w, e) : 1) / (sp.hungerDays * TICKS_PER_DAY), energyRate = 1 / (sp.energyDays * TICKS_PER_DAY * g.stamina);
-    const save = season === 3 && sp.diet === 'grass' && sp.wildWinter !== false && !w.has(e, 'Livestock') ? WINTER_SAVE : 1;
+    const save = (season === 3 && sp.diet === 'grass' && sp.wildWinter !== false && !w.has(e, 'Livestock') ? WINTER_SAVE : 1)
+      * (brain?.asleep && brain.job?.huddle ? 0.85 : 1);              // apiñados en invierno: se dan calor y gastan menos
     if (brain.asleep) {
       n.hunger -= hungerRate * (brain.hibernating ? 0.1 : save < 1 && sp.torpor && brain.inDen ? TORPOR : 0.5 * save);
       const deep = sp.deep && n.hunger > 0.75 ? 0.55 : 1;                // un carnívoro bien comido duerme más hondo y más largo
