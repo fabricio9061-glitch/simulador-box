@@ -2,7 +2,7 @@ import { FARM } from '../world/farm.js';
 // Elige la tarea con mayor puntaje según el estado del animal (IA por utilidad).
 import { SPECIES } from '../data/species.js';
 import { nearestFire, fireNear } from '../world/fire.js';
-import { hazardNear, volcanoActive } from '../world/volcano.js';
+import { lavaNear, eruptingNear, volcanoActive } from '../world/volcano.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
 import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf, sitting, reactTo } from './senses.js';
@@ -274,8 +274,11 @@ function fleeFire(ctx, e, stage, hp) {
   const p = ctx.w.get(e, 'Position'), job = ctx.w.get(e, 'Brain').job?.type;
   if (job === 'FleeFire') return 3.2;
   const weak = stage === 'young' || !ctx.w.has(e, 'Person') || (hp && hp.hp < hp.max * 0.45);
-  const r = weak ? 5 : job === 'Extinguish' ? 0.9 : 1.6;
-  return hazardNear(ctx.grid, p.x, p.y, r) >= 0 ? 3.2 : 0;   // fuego, lava o un volcán en erupción                     // por encima de dormir o de cualquier otra cosa
+  const r = weak ? 5 : job === 'Extinguish' ? 0.9 : 1.6, g = ctx.grid;
+  if (fireNear(g, p.x, p.y, r) >= 0 || eruptingNear(g, p.x, p.y, r + 9) >= 0) return 3.2;   // fuego o un volcán en erupción: por encima de dormir o de cualquier otra cosa
+  // La lava: mientras el volcán echa, avanza y la huyen de lejos. Después queda quieta enfriándose: la ven quieta, y solo
+  // no se le arriman (así pueden ir a tomar a un lago que quedó cerca de la colada, en vez de huir cada vez que se acercan).
+  return lavaNear(g, p.x, p.y, g.volcanoes?.some(v => v.state === 'erupting') ? r : Math.min(r, 1.6)) >= 0 ? 3.2 : 0;
 }
 // ¿Algún hijo mío está cerca del fuego? Lo voy a buscar.
 export function childInFire(ctx, e) {

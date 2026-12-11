@@ -23,7 +23,7 @@ import { mindOf, remember, raiseAlarm, dangerAt, bestMemory, strength, aName as 
 import { lifeStage } from '../entities/spawn.js';
 import { floatText, burst } from '../core/fx.js';
 import { clamp } from '../core/math.js';
-import { NEST_ZONE, nestTaken, marksNear } from '../ai/territory.js';
+import { NEST_ZONE, nestTaken, marksNear, firstBreeder } from '../ai/territory.js';
 
 // Cómo cava, guarda y cría cada especie. days: días de trabajo para terminar el túnel. carry: bocados que lleva en la
 // boca por viaje. cap/room: lo que entra en la despensa (y cuánto suma cada cámara nueva). kitDays: días que las crías
@@ -205,7 +205,7 @@ export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
     // después de medio día así en época de criar, se va a cavar la suya.
     const packed = w.get(e, 'Sex')?.sex === 'F' && own && done(own) && own.owner !== e && !b.moveOut && s !== 3
       && residents(w, own.id, tick).home.filter(o => lifeStage(w, o) === 'adult').length > K.crowd + 1;
-    if (NEST_ZONE[id] && w.get(e, 'Sex')?.sex === 'F' && own && done(own) && !b.moveOut && s !== 3 && nestTaken(b, own.x, own.y, id, tick, n.cond ?? n.hunger)) {
+    if (NEST_ZONE[id] && w.get(e, 'Sex')?.sex === 'F' && own && done(own) && !b.moveOut && s !== 3 && nestTaken(b, own.x, own.y, id, tick, n.cond ?? n.hunger, firstBreeder(w, e))) {
       b.nestFull ??= tick;
       if (tick - b.nestFull > TPD * 0.5 && ctx.rng() < 0.05) { b.moveOut = own.id; b.moveWhy = 'porque al lado de la otra no había lugar para su nido'; b.nestFull = null; }
     } else if (packed) {

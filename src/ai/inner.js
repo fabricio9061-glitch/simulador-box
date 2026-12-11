@@ -26,7 +26,7 @@ import { eats } from '../data/foodweb.js';
 import { warrenPlan, warrenThought, warrenMapLine, STEP_WORDS, burrowOf } from '../world/warren.js';
 import { inHeat, wellFed, inSeason, broody, crowded } from '../systems/reproduction.js';
 import { seasonIndex } from '../world/seasons.js';
-import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking } from './territory.js';
+import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 
@@ -109,6 +109,7 @@ export function rallyTick(ctx) {
 
 // ---------------- planes de varios pasos ----------------
 const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Protect', 'Defend', 'Rescue', 'Evacuate', 'Hold']);
+const PL_OF = { sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', cow: 'las vacas', boar: 'los jabalíes', pig: 'los cerdos', chicken: 'las gallinas' };
 const STEP = {
   Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer bayas', Root: 'hozar algo', EatStored: 'comer algo',
   GoHome: 'volver a la querencia', Rest: 'descansar', Sleep: 'dormir', Regroup: 'juntarse con los suyos', Alert: 'quedarse atento',
@@ -353,6 +354,7 @@ export function thoughtE(w, e, tick) {
       const cls = al.cls ?? alarmClass(al.k);
       return `¡Oí la alarma ${alarmWord(cls)}${al.by ? ` de ${aName(al.by)}` : ''}${al.k ? `: viene ${aName(al.k)}` : ''}! ${cls === 'air' ? 'Me escondo.' : cls === 'water' ? 'Me alejo del agua.' : 'Me voy de acá.'}`;
     }
+    if (b.job?.label === 'Huyendo al medio de la manada') return `¡Vi ${al?.k ? aName(al.k) : 'a un cazador'} muy cerca! Corro al medio de los míos, entre ${g(fem, 'los otros', 'las otras')}.`;
     return `¡Vi ${al?.k ? aName(al.k) : 'a un cazador'} muy cerca! ¡Corro!`;
   }
   if (cur === 'FleeFire') return '¡Fuego! Me alejo de las llamas.';
@@ -393,7 +395,15 @@ export function thoughtE(w, e, tick) {
       const m = bestMemory(b, 'food', w.get(e, 'Position').x, w.get(e, 'Position').y, 40, tick); return n.hunger < 0.5 ? `Tengo mucha hambre: como${m?.k === 'pasto' ? ' donde recuerdo buen pasto' : ''}.` : 'Como pasto tranquilo.'; }
     case 'EatBerries': return '¡Bayas maduras! Me las como.';
     case 'Root': return 'Huelo algo rico: hozo a ver qué hay.';
-    case 'Hunt': return n.hunger < 0.4 ? 'Tengo mucha hambre: acecho a mi presa.' : 'Vi una presa: la acecho despacio.';
+    case 'Hunt': {
+      const cf = b.confused && tick - b.confused.at < 120 ? b.confused : null;
+      if (cf) {
+        const pl = PL_OF[cf.k] ?? 'los otros', f = pl.startsWith('las ');
+        return cf.odd ? `${up(pl)} se apiñaron ${f ? 'todas juntas' : 'todos juntos'}: voy por ${f ? 'la que quedó sola' : 'el que quedó solo'}, a un costado.`
+          : `${up(pl)} se apiñaron ${f ? 'todas juntas' : 'todos juntos'} y corren en montón: así no puedo elegir ${f ? 'una' : 'uno'}.`;
+      }
+      return n.hunger < 0.4 ? 'Tengo mucha hambre: acecho a mi presa.' : 'Vi una presa: la acecho despacio.';
+    }
     case 'Sleep': return `Estoy ${g(fem, 'cansado', 'cansada')}: me echo a dormir.`;
     case 'Regroup': return b.call && tick < b.call.until ? (b.call.why === 'susto' ? 'Los míos me llaman después del susto: voy con ellos.' : 'Oigo a los míos llamar: voy con ellos.') : `Me quedé ${g(fem, 'solo', 'sola')}: busco a mi manada.`;
     case 'GoHome': return 'Se está haciendo tarde: vuelvo a mi querencia.';
@@ -433,10 +443,13 @@ function breedThought(w, e, tick, fem) {
   if (TERRITORY[id] && season && b && zoneTaken(b, id, tick) && (w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1) < 0.8) return 'En mi zona huelo marcas de otros una y otra vez: así, sin comer de sobra, no puedo criar.';
   if (fem && b?.warren != null && season && crowded(w, e, tick)) {
     const o = burrowOf(b.warren);
-    if (!o || !nestTaken(b, o.x, o.y, id, tick, w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1)) return 'En la cueva ya vivimos muchos grandes: no queda lugar para otro nido. Tengo que cavarme una para mí.';
+    if (!o || !nestTaken(b, o.x, o.y, id, tick, w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1, firstBreeder(w, e))) return 'En la cueva ya vivimos muchos grandes: no queda lugar para otro nido. Tengo que cavarme una para mí.';
   }
   if (fem && NEST_ZONE[id] && b?.warren != null) {
     const o = burrowOf(b.warren);
+    const young = firstBreeder(w, e);
+    if (young && o && youngCrowded(b, o.x, o.y, tick) && !nestTaken(b, o.x, o.y, id, tick, w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1))
+      return b.moveOut ? 'Soy joven y alrededor de mi cueva huelo a muchas ratonas grandes: me voy a cavar la mía más lejos, donde haya menos.' : 'Soy joven y alrededor de mi cueva huelo a muchas ratonas grandes: todavía no entro en celo.';
     if (o && nestTaken(b, o.x, o.y, id, tick, w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1)) return b.moveOut ? 'Al lado de mi cueva huelo a otra ratona que cría: me voy a cavar la mía más allá.' : 'Al lado de mi cueva huelo una y otra vez a otra ratona que cría: acá no hay lugar para otro nido.';
   }
   return null;

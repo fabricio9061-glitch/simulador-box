@@ -34,6 +34,48 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 // acecho (el zorro, el yaguareté, la víbora) vive de la sorpresa: descubierto de lejos, casi siempre desiste y busca otra
 // (así hace el zorro con la liebre que se para, y el guepardo con la gacela que lo vio). El que caza a la carrera (el lobo,
 // el oso) prueba igual más seguido. Con mucha hambre se arriesga. Lo anota: esa presa, así, le sale mal.
+// El medio de los suyos que tiene a la vista (a menos de 8 casillas), o null si está solo.
+function herdMid(w, e, p) {
+  const id = w.get(e, 'Species').id;
+  let sx = 0, sy = 0, n = 0;
+  for (const o of w.query('Species', 'Position', 'Health')) {
+    if (o === e || w.get(o, 'Species').id !== id || w.get(o, 'Livestock')?.penned) continue;
+    const q = w.get(o, 'Position');
+    if (Math.abs(q.x - p.x) > 8 || Math.abs(q.y - p.y) > 8 || Math.hypot(q.x - p.x, q.y - p.y) > 8) continue;
+    sx += q.x; sy += q.y; n++;
+  }
+  return n >= 2 ? { x: sx / n, y: sy / n, n } : null;
+}
+// Cuántos de su especie tiene pegados (a menos de r) una presa.
+function packed(w, t, r) {
+  const id = w.get(t, 'Species').id, q = w.get(t, 'Position');
+  let n = 0;
+  for (const o of w.query('Species', 'Position', 'Health')) {
+    if (o === t || w.get(o, 'Species').id !== id) continue;
+    const z = w.get(o, 'Position');
+    if (Math.abs(z.x - q.x) <= r && Math.abs(z.y - q.y) <= r && Math.hypot(z.x - q.x, z.y - q.y) <= r) n++;
+  }
+  return n;
+}
+// El efecto de confusión: la presa que persigue está metida en el medio de un grupo apiñado (como las ovejas o los ciervos
+// de verdad cuando huyen juntos). Le cuesta no perderla de vista entre las otras: a veces va por la que quedó sola, más
+// atrás o a un costado; si no hay ninguna sola, pierde tiempo y al final desiste.
+function bunched(ctx, e, t, job) {
+  const { w, tick } = ctx;
+  if (!SPECIES[w.get(t, 'Species').id]?.herd || packed(w, t, 1.8) < 2 || rng01(ctx) > 0.35) return null;
+  const b = w.get(e, 'Brain'), k = w.get(t, 'Species').id, p = w.get(e, 'Position');
+  let best = null, bd = 7;
+  for (const o of w.query('Species', 'Position', 'Health')) {
+    if (o === t || w.get(o, 'Species').id !== k || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.inDen) continue;
+    const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d < bd && packed(w, o, 2.5) === 0) { bd = d; best = o; }
+  }
+  b.confused = { at: tick, k, odd: !!best };
+  if (best != null) { job.target = best; job.odd = FEM_HERD.has(k) ? 'Va por la que quedó sola' : 'Va por el que quedó solo'; return null; }
+  job.giveUpAt -= 80;
+  return null;
+}
+const FEM_HERD = new Set(['sheep', 'goat', 'cow', 'chicken']);
 const COURSER = new Set(['wolf', 'bear']);
 const STANDS = new Set(['rabbit']), TALL_FOR = new Set(['fox', 'wolf', 'jaguar']);   // la liebre se para ante los cazadores de tierra
 function spotted(ctx, e, t, job) {
@@ -256,7 +298,7 @@ export const JOBS = {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
       const { grid, w, tick } = ctx, n = w.get(e, 'Needs');
-      job.label = 'Comiendo bayas';
+      job.label = w.get(e, 'Species').id === 'chicken' ? 'Picoteando los frutos de la mata' : 'Comiendo bayas';
       if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', job.bush % grid.w, (job.bush / grid.w) | 0, tick, 0.8, 'bayas'); }
       if (tick < job.next) return 'RUNNING';
       job.next = tick + 15;
@@ -342,10 +384,21 @@ export const JOBS = {
           job.ok = true; job.burrow = bw.id; job.label = (bw === mine ? 'Corriendo a su madriguera' : 'Corriendo a una madriguera') + (al?.saw ? `: ${sawText(al)}` : ''); return;
         }
       }
+      // Los que viven en grupo corren hacia el medio de los suyos (como las ovejas de verdad: con el perro o el lobo cerca,
+      // cada una se mete entre las otras). Lejos del cazador, pero hacia donde están los demás.
+      let vx = ux, vy = uy;
+      const herd = !person && SPECIES[w.get(e, 'Species').id]?.herd && herdMid(w, e, p);
+      if (herd) {
+        let hx = herd.x - p.x, hy = herd.y - p.y; const hd = Math.hypot(hx, hy) || 1; hx /= hd; hy /= hd;
+        const toward = hx * ux + hy * uy;
+        if (toward < 0) { hx -= toward * ux; hy -= toward * uy; }       // si los suyos quedan del lado del cazador, solo se corre hacia ellos de costado
+        vx = ux + 0.9 * hx; vy = uy + 0.9 * hy; const vd = Math.hypot(vx, vy) || 1; vx /= vd; vy /= vd;
+        job.label = 'Huyendo al medio de la manada';
+      }
       let target = null;
       for (const ang of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {     // probar direcciones cerca de "lejos del lobo"
         const c = Math.cos(ang), s = Math.sin(ang);
-        const tx = Math.round(p.x + (ux * c - uy * s) * far), ty = Math.round(p.y + (ux * s + uy * c) * far);
+        const tx = Math.round(p.x + (vx * c - vy * s) * far), ty = Math.round(p.y + (vx * s + vy * c) * far);
         if (ctx.grid.passable(tx, ty)) { target = [tx, ty]; break; }
       }
       job.ok = target && goTo(ctx, e, target[0], target[1], { maxNodes: 600 });
@@ -592,13 +645,18 @@ export const JOBS = {
       }
       if (!carcass && ctx.tick > job.giveUpAt) { learnHunt(w.get(e, 'Brain'), w.get(t, 'Species')?.id, false); return 'FAIL'; }   // se escapó (y aprende)
       if (!carcass && !job.spotSeen && d > 2.2 && spotted(ctx, e, t, job)) return 'FAIL';   // lo vieron venir: desiste
+      if (!carcass && d < 8 && ctx.tick >= (job.bunchAt ?? 0)) {        // la manada se apiñó: le cuesta elegir una
+        job.bunchAt = ctx.tick + 20;
+        const r = bunched(ctx, e, t, job);
+        if (r) return r;
+      }
       if (ctx.tick >= job.repathAt || !mover.path.length) {
         const [tx, ty] = tileOf(q);
         if (!goTo(ctx, e, tx, ty, { adjacent: true, maxNodes: 1500 })) return 'FAIL';
         job.repathAt = ctx.tick + 15;
       }
       mover.run = !carcass && d < (sp0.stealth ? 2.5 : 7 + 4 * mindOf(w, e).bold);   // acecha despacio y se lanza (el valiente, de más lejos); la serpiente, casi encima
-      job.label = carcass ? 'Comiendo' : sp0.stealth ? 'Acechando' : 'Cazando';
+      job.label = carcass ? 'Comiendo' : sp0.stealth ? 'Acechando' : job.odd ?? 'Cazando';
       return 'RUNNING';
     },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },

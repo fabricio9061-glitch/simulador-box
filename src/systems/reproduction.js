@@ -6,7 +6,7 @@ import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
 import { seasonIndex } from '../world/seasons.js';
-import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken } from '../ai/territory.js';
+import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder } from '../ai/territory.js';
 
 // No hay topes por especie ni cuentas de la isla: ningún animal sabe cuántos hay. Los frena lo que viven ellos: la
 // comida que encuentran (con hambre no entran en celo), el lugar en su madriguera, las marcas de otros en su zona y los
@@ -77,7 +77,7 @@ export function crowded(w, e, tick = 0) {
     const n = residents(w, home, tick).home.filter(o => lifeStage(w, o) === 'adult').length;
     if (n > WARREN[id].crowd + 1) return true;
     const o = w.get(e, 'Sex')?.sex === 'F' ? burrowOf(home) : null;
-    return !!o && nestTaken(b, o.x, o.y, id, tick, w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1);
+    return !!o && nestTaken(b, o.x, o.y, id, tick, w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1, firstBreeder(w, e));
   }
   if (TERRITORY[id] && b && !w.has(e, 'Livestock')) return zoneTaken(b, id, tick) && (w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1) < 0.8;
   return false;

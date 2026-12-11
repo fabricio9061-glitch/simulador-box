@@ -200,7 +200,7 @@ function sniffECS(w, grid, e, tick, wd) {
   const fam = w.get(e, 'Family'), best = gather(grid, p.x, p.y, reach, id, e, fam, tick, wd, b, w, null, male);
   if (best.mate) b.heat = { x: Math.round(best.mate.x * 10) / 10, y: Math.round(best.mate.y * 10) / 10, id: best.mate.id, at: tick, dep: best.mate.at };   // le llegó el olor de una hembra en celo: sabe hacia dónde ir
   for (const cls of SAVED) if (best[cls] && best[cls].i > 0.12) note(b, cls, best[cls], tick);
-  if (best.rival && best.rival.i > 0.1 && (TERRITORY[id] || NEST_ZONE[id]) && !w.has(e, 'Livestock')) noteMark(b, best.rival.x, best.rival.y, tick);   // dónde marcó un rival (ai/territory.js)
+  if (best.rival && best.rival.i > 0.1 && (TERRITORY[id] || NEST_ZONE[id]) && !w.has(e, 'Livestock')) noteMark(b, best.rival.x, best.rival.y, tick, best.rival.id);   // dónde marcó un rival (ai/territory.js)
   keep(b, best, tick);
   const pr = best.pred ?? (best.smoke?.i > 0.25 ? { ...best.smoke, k: 'fuego' } : null);
   const wild = !w.has(e, 'Livestock') && id !== 'human';

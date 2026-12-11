@@ -8,24 +8,43 @@
 //   de rivales, y se queda ahí. Si en unos días no lo encuentra, se queda donde pueda.
 // No sabe cuántos hay en la isla: sabe lo que huele.
 import { TICKS_PER_DAY } from '../core/time.js';
+import { SPECIES } from '../data/species.js';
 
 export const TERRITORY = { fox: 8, wolf: 11, bear: 14 };             // radio de su zona, alrededor de su querencia (casillas)
 // El lugar del nido: la ratona de campo que cría marca con orina alrededor de su cueva, y otra ratona que huele esas marcas
 // una y otra vez junto a la suya no entra en celo: ahí no hay lugar para otro nido. Así lo hacen las de verdad: la hembra
 // que ya cría en un lugar frena la cría de las que llegan (ver systems/reproduction.js). El lugar que necesita depende de
 // cuánto come: bien comida le alcanza con menos (como las ratonas de verdad cuando hay mucha semilla), con hambre necesita más.
+// La ratona joven que todavía no tuvo cría, además, tarda en entrar en celo por primera vez donde huele a muchas hembras
+// grandes distintas alrededor (como las ratonas de verdad cuando están muy apiñadas: el olor de la orina de las otras les
+// atrasa la primera cría; donde hay pocas, no les pasa). Cuenta hembras, no lugares: por el olor de la orina distingue a
+// cada una (las ratonas de verdad se reconocen así), y una sola vecina que marcó en varios lugares sigue siendo una.
 export const NEST_ZONE = { mouse: 5 };
 export const nestR = (id, cond = 0.6) => Math.round((NEST_ZONE[id] ?? 0) * (cond >= 0.8 ? 0.8 : cond < 0.5 ? 1.2 : 1));
-export const nestTaken = (b, x, y, id, tick, cond) => !!NEST_ZONE[id] && marksNear(b, x, y, nestR(id, cond), tick) >= 3;
+export const YOUNG_R = 8, YOUNG_MANY = 4;
+export function youngCrowded(b, x, y, tick) {
+  const who = new Set();
+  for (const m of b.marks ?? []) if (fresh(m, tick) && Math.hypot(m.x - x, m.y - y) <= YOUNG_R) for (const o of m.w ?? [`${m.x},${m.y}`]) who.add(o);
+  return who.size >= YOUNG_MANY;
+}
+export const nestTaken = (b, x, y, id, tick, cond, first = false) => !!NEST_ZONE[id] && (marksNear(b, x, y, nestR(id, cond), tick) >= 3 || (first && youngCrowded(b, x, y, tick)));
+// ¿Es una hembra joven que todavía no crió? (nacida hace poco: menos del doble de lo que tarda en ser grande)
+export const firstBreeder = (w, e) => w.get(e, 'Sex')?.sex === 'F' && !(w.get(e, 'Family')?.children > 0)
+  && (w.get(e, 'Age')?.ticks ?? 1e9) < 2 * (SPECIES[w.get(e, 'Species')?.id]?.adultDays ?? 0) * TICKS_PER_DAY;
 const KEEP = 8, FADE = 2 * TICKS_PER_DAY;
 const fresh = (m, tick) => tick - m.at < FADE;
 
-// Olió la marca de un rival: se acuerda del lugar (las marcas cercanas se juntan en un solo recuerdo, que cuenta las veces).
-export function noteMark(b, x, y, tick) {
+// Olió la marca de un rival: se acuerda del lugar (las marcas cercanas se juntan en un solo recuerdo, que cuenta las veces)
+// y de quién era (por el olor distingue a cada uno: w guarda a quiénes olió ahí).
+export function noteMark(b, x, y, tick, who = null) {
   const list = (b.marks = (b.marks ?? []).filter(m => fresh(m, tick))), xi = Math.round(x), yi = Math.round(y);
   const old = list.find(m => Math.abs(m.x - xi) <= 3 && Math.abs(m.y - yi) <= 3);
-  if (old) { old.at = tick; old.n = Math.min(9, (old.n ?? 1) + 1); return; }
-  list.push({ x: xi, y: yi, at: tick, n: 1 });
+  if (old) {
+    old.at = tick; old.n = Math.min(9, (old.n ?? 1) + 1);
+    if (who != null && !(old.w ??= []).includes(who)) { old.w.push(who); if (old.w.length > 6) old.w.shift(); }
+    return;
+  }
+  list.push(who != null ? { x: xi, y: yi, at: tick, n: 1, w: [who] } : { x: xi, y: yi, at: tick, n: 1 });
   if (list.length > KEEP) { list.sort((a, c) => c.at - a.at); list.length = KEEP; }
 }
 // Cuántas veces olió marcas de rivales estos días a menos de r de (x, y).
