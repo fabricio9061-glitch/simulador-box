@@ -68,6 +68,7 @@ function poses(T, o = {}) {
     root: { h: 1, f: 0.8, fx: [0, 2], head: [4, gy], snout: 0.9, ground: true },
     browse: { h: 1, f: 1, head: [4, 1], snout: 0.5 },
     eat: { h: 0.95, f: 0.8, fx: [0, 2.5], head: [4, gy], snout: 1.0, ground: true, tail: T.low ?? T.rest },
+    dig: { h: 1, f: 0.78, fx: [0, 2], head: [4, gy - 1], snout: 1.1, ground: true, legs: 'dig', tail: T.up ?? T.rest },   // escarba con las manos y empuja la tierra con el hocico
     drink: { h: 0.95, f: o.df ?? 0.8, fx: [0, 2.5], head: [4, gy], snout: 1.3, ground: true },
     bite: { h: 0.9, f: 0.85, head: [5, 0], snout: 0.15, fast: true, tail: T.low ?? T.rest },
     butt: { h: 0.92, f: 0.84, head: [4, 3], snout: 0.8, fast: true },

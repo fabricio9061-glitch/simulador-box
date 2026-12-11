@@ -25,6 +25,7 @@ import { parSnap } from './pond-life.js';
 import { learnHunt, huntSkill, fearOf } from '../ai/learning.js';
 import { fightBack, shunned, fearCost, passedBy } from '../ai/fight.js';
 import { contest, rivalOf, bond, defend } from '../ai/relations.js';
+import { claim, myKill, biteC, guardKill, cover, killText } from '../ai/larder.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const ECS_PREY = new Set(preyIn('caiman', Object.keys(SPECIES)).filter(b => b !== 'human'));   // (a una persona, aparte: más abajo)   // de la cadena alimentaria (foodweb.js)
@@ -160,11 +161,18 @@ export function caimanStep(w, grid, rng, o, tick, env) {
     case 'slide':                                                       // se tira al agua
       if (move(o, o.tx, o.ty, 0.05) || wetIn(grid, L, o.x, o.y)) { o.s = 'float'; o.t = 20; burst(o.x, o.y, 'splash'); env.splash?.(o.x, o.y, true); }
       return;
-    case 'eat':                                                         // lo come de a poco (y lo sacude en el agua)
-      if (o.meal != null && tick % 40 === 0) { const c = w?.get(o.meal, 'Carcass'); if (c) { c.meat = Math.max(0, c.meat - 1.5); fed(o, 0.06); if (c.meat <= 0) o.meal = null; } }
+    case 'eat': {                                                       // lo come de a poco (y lo sacude en el agua)
+      const c = o.meal != null ? w?.get(o.meal, 'Carcass') : null;
+      if (c && tick % 40 === 0) { biteC(o, c, 1.5); if (c.meat <= 0) o.meal = null; }
+      if (c && tick % 60 === 0) guardKill(w, grid, o.meal, o, tick, rng);   // los buitres no se le acercan
       if (tick % 90 === 0 && wet) env.splash?.(o.x, o.y);
-      if (--o.t > 0) return;
+      if (--o.t > 0 && (!c || (o.vf ?? 1) < 0.98)) return;
+      if (c && c.meat > 2) {                                            // lleno: lo que sobra lo deja en el agua de la orilla y se queda cerca
+        claim(w, o.meal, o, o.e, 'caiman', tick);
+        const q = w.get(o.meal, 'Position'); if (q && wetIn(grid, L, q.x, q.y)) { cover(c, 'water', tick); c.hid = 0.6; }
+      }
       o.meal = null; o.s = 'float'; o.t = 100; return;
+    }
     case 'stalk': case 'lunge': {
       const p = o.prey;
       if (!p || preyGone(w, p)) { o.prey = null; o.s = 'float'; o.t = 30; return; }
@@ -210,7 +218,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
         ate(o, tid, true, mf);
         if (p.c) { die(p.c, 'yacaré'); fed(o, mf); o.s = 'eat'; o.t = p.id === 'frog' || p.id === 'pfish' ? 60 : 300; }
         else {
-          const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'yacaré'; o.meal = p.e; o.s = 'eat'; o.t = 900; fed(o, Math.min(0.5, mf));   // el resto lo va comiendo de a poco
+          const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'yacaré'; o.meal = p.e; o.s = 'eat'; o.t = 900;   // lo va comiendo de a poco (ai/larder.js)
           const q = w.get(p.e, 'Position'); if (q && wet) { q.x = o.x; q.y = o.y; }   // lo arrastró al agua
         }
         say(grid, 'caiman', tick, 1200, o.x, o.y - 0.8, `¡Un yacaré atrapó ${CAIMAN_ATE[p.id]}!`);
@@ -234,10 +242,19 @@ export function caimanStep(w, grid, rng, o, tick, env) {
   }
   if (o.s === 'hib' && !(winter && !(sunny && rng() < 0.002))) { if (!winter) o.s = 'float'; return; }   // en el fondo, pasando el frío
   if (o.s === 'hib') o.s = 'float';
-  const arrived = move(o, o.tx, o.ty, 0.008);
+  const arrived = move(o, o.tx, o.ty, o.toKill ? 0.025 : 0.008);   // (a su presa va derecho)
   if (!arrived && --o.t > 0 && (tick + Math.floor(o.ph * 10)) % 40) return;
   if (winter && !sunny) { o.s = 'hib'; return; }
   if (rivals(grid, rng, o, L, env, tick)) return;
+  o.toKill = false;
+  const own = myKill(w, o, tick);                                       // lo que dejó en la orilla: vuelve a comer, y mientras tanto lo cuida
+  if (own && Math.hypot(own.x - o.x, own.y - o.y) < 30) {
+    if ((o.vf ?? 1) < 0.85 && !winter) {
+      if (Math.hypot(own.x - o.x, own.y - o.y) < 1.3) { o.meal = own.e; o.s = 'eat'; o.t = 600; own.car.hid = Math.min(own.car.hid ?? 0, 0.3); return; }
+      o.tx = own.x; o.ty = own.y; o.t = 200; o.toKill = true; return;
+    }
+    guardKill(w, grid, own.e, o, tick, rng);
+  }
   const hungry = (o.vf ?? 1) < 0.65 && !winter;
   const p = hungry ? findPrey(w, grid, o, L, env, tick) : null;
   const want = decide(o, tick, rng, {
@@ -251,7 +268,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
   }
   // flota a la deriva o se va a esperar a una orilla donde suelen tomar agua
   const goal = want === 'Explore' && (o.vf ?? 1) < 0.85 ? drinkSpot(w, grid, L, o, rng) : null;
-  const s = goal ?? waterSpot(grid, L, o.x, o.y, want === 'Explore' ? 7 : 2.5, rng);
+  const s = goal ?? (own && want !== 'Explore' ? waterSpot(grid, L, own.x, own.y, 2.5, rng) : null) ?? waterSpot(grid, L, o.x, o.y, want === 'Explore' ? 7 : 2.5, rng);   // con presa guardada, flota al lado
   if (s) { o.tx = s[0]; o.ty = s[1]; }
   o.t = 300 + Math.floor(rng() * 500);
 }
@@ -375,5 +392,6 @@ export function releaseCaiman(grid, rng, list, x, y) {
 export function caimanInfo(grid, c) {
   if (c.young) return `<strong>Yacarecito</strong>${c.mom ? 'cerca de su madre' : 'solo'} · Come renacuajos, mojarritas, ranitas y bichos que pasan cerca (grillos, saltamontes, moscas). Se queda cerca de la madre hasta que se las arregla solo; las garzas y las tarariras se comen a muchos`;
   const doing = { float: 'flotando quieto, con solo los ojos afuera', stalk: '¡acechando una presa, sumergido!', lunge: '¡saliendo de golpe del agua!', eat: 'comiendo lo que cazó', bask: 'tomando sol en la orilla, con la boca abierta', climb: 'saliendo a la orilla a tomar sol', slide: 'tirándose al agua', hib: 'pasando el frío en el fondo del agua', nest: 'cuidando su nido en la orilla', trek: 'caminando por tierra hasta el agua' }[c.s] ?? 'en el agua';
-  return `<strong>Yacaré overo</strong>${c.s === 'eat' && c.ate ? `comiéndose ${CAIMAN_ATE[c.ate]}` : doing} · El cocodrilo de los bañados. Caza al acecho: patos, ranas, peces y los animales que bajan a tomar agua. Con sol sale a calentarse a la orilla; en invierno casi no come y pasa el frío en el fondo. La hembra cuida el nido y a los yacarecitos`;
+  const own = grid._w ? killText(grid._w, c, c.x, c.y, grid.tickNow ?? 0, c.sex === 'F') : '';
+  return `<strong>Yacaré overo</strong>${c.toKill ? 'nadando de vuelta a su presa, a comer de nuevo' : c.s === 'eat' && c.ate ? `comiéndose ${CAIMAN_ATE[c.ate] ?? 'su presa'}` : doing}${own ? ` · ${own}` : ''} · El cocodrilo de los bañados. Caza al acecho: patos, ranas, peces y los animales que bajan a tomar agua. Con sol sale a calentarse a la orilla; en invierno casi no come y pasa el frío en el fondo. La hembra cuida el nido y a los yacarecitos`;
 }

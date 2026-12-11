@@ -48,6 +48,7 @@ export const WOLF = {
     alert: { h: 1, f: 1.06, head: [1, -4], snout: -0.05, tail: W_TAIL.up },
     sniff: { h: 1, f: 0.95, fx: [0, 1], head: [3, 8], snout: 1.15, ground: true },
     eat: { h: 0.95, f: 0.8, fx: [0, 2.5], head: [4, 9], snout: 1.0, ground: true, tail: W_TAIL.stalk },
+    dig: { h: 1, f: 0.8, fx: [0, 2], head: [4, 8], snout: 1.1, ground: true, legs: 'dig', tail: W_TAIL.up },
     drink: { h: 0.95, f: 0.78, fx: [0, 2.5], head: [4, 9], snout: 1.25, ground: true },
     bite: { h: 0.9, f: 0.85, head: [5, 0], snout: 0.15, fast: true, tail: W_TAIL.stalk },
     lie: { h: 0.3, f: 0.36, legs: 'fold', fx: [2, 4], head: [1, -1], snout: 0.15, tail: W_TAIL.lie },
@@ -57,7 +58,7 @@ export const WOLF = {
   head: wolfHead,
 };
 export const WOLF_MODE = { sleep: 'sleep', lie: 'lie', hes: 'alert', flee: 'flee', alert: 'alert', stare: 'alert', chase: 'run', stalk: 'stalk', tear: 'eat', bite: 'bite',
-  walk: 'walk', run: 'run', drink: 'drink', graze: 'sniff', root: 'sniff', sniff: 'sniff', track: 'sniff', air: 'alert', idle: 'stand', eat: 'eat', butt: 'bite', peck: 'stand' };
+  walk: 'walk', run: 'run', drink: 'drink', dig: 'dig', graze: 'sniff', root: 'sniff', sniff: 'sniff', track: 'sniff', air: 'alert', idle: 'stand', eat: 'eat', butt: 'bite', peck: 'stand' };
 
 // medidas de una cría (más chica, con la cabeza grande para su cuerpo)
 const SCALED = new Map();
@@ -150,7 +151,7 @@ export function jaguarBody(c, s, t, o) {
   else if (st === 'eat') mode = 'eat';
   else if ((st === 'climb' || st === 'down') && z > 0.05) { mode = 'climb'; tilt = st === 'climb' ? -1.15 : 1.0; }
   else if (st === 'pounce') mode = z > 0.12 || s.vz > 0.2 ? 'leap' : 'run';
-  else if (st === 'stalk') mode = 'stalk';
+  else if (st === 'stalk' || st === 'drag') mode = 'stalk';             // (arrastrando la presa: agachado, tirando)
   else if (moving) mode = s.v > 2.2 ? 'run' : 'walk';
   if (s.mood === 'freeze' || s.mood === 'hes' || (s.att && mode === 'stand')) mode = mode === 'stand' || mode === 'walk' ? 'alert' : mode;
   if (s.mood === 'sniff' && mode === 'stand') mode = 'eat';

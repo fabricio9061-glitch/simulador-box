@@ -60,6 +60,10 @@ export function activity(species, brain, mover) {
     if (moving) return mover.run ? 'chase' : 'stalk';
     return job.label === 'Comiendo' ? 'tear' : 'bite';
   }
+  if (ty === 'Larder') {                                                // lo que sobró de la presa (ai/jobs/larder-jobs.js)
+    if (moving) return mover.run ? 'run' : 'walk';
+    return job.phase === 'dig' ? 'dig' : job.alert ? 'alert' : 'lie';
+  }
   if (moving) return mover.run ? 'run' : 'walk';
   if (ty === 'Graze') return species === 'chicken' ? 'peck' : species === 'boar' || species === 'pig' ? 'root' : 'graze';
   if (ty === 'Drink') return 'drink';

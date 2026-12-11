@@ -274,9 +274,10 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     ctx.save();
     ctx.translate(cx, by - ih + bob * scale);
     if (p.face < 0) ctx.scale(-1, 1);
-    ctx.globalAlpha = carcass ? 0.85 : 1;
+    ctx.globalAlpha = carcass ? (carcass.how === 'water' && carcass.hid ? 0.45 : carcass.how === 'buried' && (carcass.hid ?? 0) > 0.6 ? 0 : 0.85 * (1 - 0.5 * (carcass.hid ?? 0))) : 1;   // enterrada: no se ve; tapada o en el agua, apenas
     ctx.drawImage(img, -iw / 2 - scale, -scale, iw + 2 * scale, ih + 2 * scale);
     ctx.restore();
+    if (carcass?.hid > 0.05 && carcass.how !== 'water') mound(ctx, cx, by, dw, dh, scale, carcass, e);   // tapada con tierra, ramas u hojas (ai/larder.js)
     if (w.has(e, 'OnFire') && !carcass) {                                  // prendido fuego: llamitas sobre el cuerpo y humo
       const fu = Math.max(1, scale * 2), fl = Math.floor((timeMs + phase) / 90) % 3;
       for (const [k, col] of [[0, '#d23a4a'], [1, '#f2a65a'], [2, '#f2d27a']]) {
@@ -897,4 +898,31 @@ function weather(w, e, grid, brain) {
   const tick = grid.tickNow ?? 0, hour = (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
   const pant = !brain?.asleep && panting(w, e, grid, hour), cold = shivering(w, e, grid), mud = (brain?.mudUntil ?? 0) > tick;
   return pant || cold || mud ? { ...(v ?? {}), pant, cold, mud } : v;
+}
+
+// Lo que el cazador le echó encima a su presa: tierra, pasto y ramas (el oso), un montoncito de tierra removida (el zorro),
+// hojas y ramas del monte (el yaguareté). Crece a medida que la tapa.
+const MOUND = {
+  soil: ['#5e4430', '#7a5a3c', '#94744e', '#4f7a34', '#3e2e20'],
+  buried: ['#5a422c', '#76583a', '#8e7050', '#5a422c', '#3e2e20'],
+  leaves: ['#3f6a2c', '#56863a', '#7aa24a', '#8a6a3a', '#2e4a22'],
+};
+function mound(ctx, cx, by, dw, dh, scale, car, e) {
+  const [dark, mid, light, green, twig] = MOUND[car.how] ?? MOUND.soil, k = Math.min(1, car.hid);
+  const u = Math.max(1, Math.round(scale)), bur = car.how === 'buried';
+  const wid = Math.max(4, Math.round((bur ? 0.45 : 0.85) * dw / u * (0.4 + 0.6 * k))), hgt = Math.max(1, Math.round((bur ? 0.25 : 0.5) * dh / u * k));
+  const x0 = Math.round(cx - wid * u / 2), y0 = Math.round(by);
+  for (let r = 0; r < hgt; r++) {                                       // un montículo: más ancho abajo
+    const w2 = Math.round(wid * (1 - r / (hgt + 1.2)));
+    ctx.fillStyle = r === hgt - 1 ? light : r === 0 ? dark : mid;
+    ctx.fillRect(x0 + Math.round((wid - w2) / 2) * u, y0 - (r + 1) * u, w2 * u, u);
+  }
+  let q = (e * 2654435761) >>> 0;
+  const rnd = () => ((q = (q * 1103515245 + 12345) >>> 0) >>> 8) / 16777216;
+  const n = Math.round((bur ? 3 : 4 + wid * 0.4) * k);
+  for (let i = 0; i < n; i++) {                                         // pasto arrancado, ramitas y hojas encima
+    ctx.fillStyle = i % 2 ? green : twig;
+    const px = x0 + Math.floor(rnd() * wid) * u, py = y0 - Math.ceil(rnd() * hgt + 0.5) * u;
+    ctx.fillRect(px, py, (car.how === 'leaves' || i % 2 ? 1 : 2) * u, u);
+  }
 }

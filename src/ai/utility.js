@@ -26,6 +26,7 @@ import { warrenOptions, safeInside, refuge, isBurrower } from '../world/warren.j
 import { scentTrail } from './smell.js';
 import { vitalScores, elderWater } from './vitality.js';
 import { hot } from './herd.js';
+import { KEEP, myKill } from './larder.js';
 
 const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Milk', 'Butcher', 'Haul'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
@@ -96,13 +97,14 @@ function options(ctx, e) {
   const fatten = (ctx.grid.season ?? 0) === 2 && !w.has(e, 'Livestock');   // otoño: comen de más para juntar grasa
   const milk = suckling(w, e);                                  // cría que todavía mama: los cachorros no cazan
   const smell = nearRange(sp, n);                               // lo que tiene a la vista; más lejos, solo si lo huele (Track)
-  const foodVisible = sp.diet === 'grass' || (!milk && (carcassNear(w, e, smell) || preyNear(w, e, smell, ctx.tick) || (sp.eatsEggs && eggNear(w, e, smell))));
+  const kill = KEEP[w.get(e, 'Species').id] && !milk ? nearKill(w, e, ctx.tick) : null;   // se acuerda de su presa (ai/larder.js)
+  const foodVisible = sp.diet === 'grass' || (!milk && (!!kill || carcassNear(w, e, smell) || preyNear(w, e, smell, ctx.tick) || (sp.eatsEggs && eggNear(w, e, smell))));
   const napAt = (sp.napAt ?? 0.3) + (0.5 - mindOf(w, e).active) * 0.1;   // el perezoso se echa a dormir antes
   const o = {
     ...common(ctx, e, sp),
     ...animalLife(ctx, e, sp, n, restTime, milk),
     // empieza a comer con hambre; una vez comiendo, sigue hasta llenarse
-    [eatJob]: !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet === 'grass' ? (fatten ? 0.93 : 0.85) : (fatten ? 0.75 : 0.6)) ? need(n.hunger) * 1.6 + 0.2 : 0,
+    [eatJob]: !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet === 'grass' ? (fatten ? 0.93 : 0.85) : kill ? 0.8 : (fatten ? 0.75 : 0.6)) ? need(n.hunger) * 1.6 + 0.2 + (kill ? 0.2 : 0) : 0,   // (su presa guardada: vuelve a comer antes de que le apriete el hambre)
     // Energía dinámica: duermen cuando se cansan, a cualquier hora. Siesta en grupo si un vecino de la manada ya duerme.
     // Rendido (energía casi 0): se desploma a dormir aunque lo persigan.
     Sleep: n.energy < 0.04 ? 3 : n.energy < 0.1 ? 1.7 : n.energy < napAt ? 1 + (napAt - n.energy)
@@ -123,6 +125,7 @@ function options(ctx, e) {
     // Sed: con sed busca la orilla con agua más cercana (el mar es salado: no sirve). Bebiendo, sigue hasta saciarse.
     Drink: !sp.thirstDays || w.get(e, 'Livestock')?.penned ? 0 : drinkScore(ctx, e, w.get(e, 'Needs').thirst ?? 1),
   };
+  o.Larder = larderScore(ctx, e, n, kill);                         // lo que sobró de la presa: taparlo, enterrarlo, cuidarlo
   const ph = w.get(e, 'Brain').packHunt;                           // lo llamó su manada a cazar (ai/herd.js)
   if (ph && ctx.tick < ph.until && w.has(ph.t, 'Health') && !milk && n.hunger < 0.92) o.Hunt = Math.max(o.Hunt ?? 0, 1.15);
   else if (ph && ctx.tick >= ph.until) w.get(e, 'Brain').packHunt = null;
@@ -138,6 +141,22 @@ function options(ctx, e) {
   return o;
 }
 
+function nearKill(w, e, tick) {
+  const k = myKill(w, w.get(e, 'Brain'), tick), p = w.get(e, 'Position');
+  return k && Math.hypot(k.x - p.x, k.y - p.y) < 45 ? k : null;
+}
+// Con la panza llena y carne de sobra: el oso la tapa y se queda; el zorro la entierra; el lobo se echa cerca con los suyos;
+// la serpiente digiere. El valiente cuida más; si tiene hambre, primero come (Hunt vuelve a la presa).
+function larderScore(ctx, e, n, kill) {
+  const { w, tick } = ctx, b = w.get(e, 'Brain'), style = KEEP[w.get(e, 'Species').id], cur = b.job?.type === 'Larder';
+  if (style === 'whole') return b.digest && tick < b.digest ? (cur ? 1.3 : 1.1) : 0;
+  if (!kill || n.hunger < 0.8 || kill.car.meat < 2) return 0;   // con hambre, primero come (Hunt vuelve a su presa: sin cazar, se come antes)
+  const p = w.get(e, 'Position'), d = Math.hypot(kill.x - p.x, kill.y - p.y), bold = mindOf(w, e).bold;
+  if ((style === 'cover' || style === 'bury') && !kill.car.hid) return d < 30 ? 1.25 : 0;   // recién comido: primero lo esconde
+  if (style === 'bury') return 0;                                                 // el zorro ya lo enterró: se va (se acuerda dónde)
+  if (d > 25 || tick - (b.kill?.at ?? tick) > 3 * TICKS_PER_DAY) return 0;
+  return (cur ? 0.62 : 0.45) * (0.75 + 0.5 * bold) * (style === 'cover' ? 1.2 : 1) * Math.min(1, kill.car.meat / 6);
+}
 // ¿Hay una mata con frutos maduros a pocos pasos? (los que pastan no van lejos a buscarlos). Se mira cada tanto.
 export const RIPE = 2, RIPE_R = 8;
 function ripeNear(ctx, e) {
@@ -462,7 +481,7 @@ export function think(ctx, e) {
   }
   planScores(ctx, e, scores);                                     // su plan de varios pasos (ai/inner.js)
   const current = brain.job?.type;
-  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, Convalesce: 0.4, Wallow: 0.3, HoleUp: 0.2, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4 };           // no abandonar una persecución a medias
+  const INERTIA = { Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Larder: 0.3, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, Convalesce: 0.4, Wallow: 0.3, HoleUp: 0.2, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   let best = 'Wander', top = -1, second = -1;
   for (const [job, s] of Object.entries(scores)) if (s > top) { second = top; top = s; best = job; } else if (s > second) second = s;

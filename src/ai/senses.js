@@ -10,6 +10,7 @@ import { learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from 
 import { taste } from './diet.js';
 import { frailty } from './vitality.js';
 import { kin } from './herd.js';
+import { smellMul } from './larder.js';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
 export function nearest(w, from, radius, filter, like = null) {
@@ -122,7 +123,19 @@ export function reactTo(w, e, t, fd, tick) {
   const jumpy = 1 + 0.8 * (m ? fearOf(m, kind, tick) : 0);
   return t.d <= fd * f * jumpy ? 'flee' : t.d <= fd * a * jumpy ? 'alert' : 'watch';
 }
-export const carcassNear = (w, e, r) => nearest(w, e, r, o => w.has(o, 'Carcass'));
+// Un cadáver a la vista o al olfato. El tapado o enterrado (ai/larder.js) solo se encuentra de cerca, salvo el propio: el
+// dueño se acuerda de dónde lo dejó.
+export function carcassNear(w, e, r) {
+  const p = w.get(e, 'Position'), mine = w.get(e, 'Brain')?.kill;
+  let best = null, bd = r;
+  for (const o of w.query('Carcass', 'Position')) {
+    const q = w.get(o, 'Position'), car = w.get(o, 'Carcass'), d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d >= bd || car.meat <= 0 || o === e || !w.has(o, 'Species')) continue;
+    if (car.hid && !(mine && mine.kid === car.kid) && d >= r * smellMul(car)) continue;
+    bd = d; best = o;
+  }
+  return best == null ? null : { e: best, d: bd };
+}
 // En grupo se está más seguro: un lobo o un oso no se anima con un aldeano que tiene a otro adulto al lado
 // (salvo que se esté muriendo de hambre).
 export function guarded(w, prey) {

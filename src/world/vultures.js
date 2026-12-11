@@ -7,6 +7,7 @@ import { fed } from './vitals.js';
 import { clamp, fly3 } from './critters.js';
 import { feedYoung, hasNestlings } from './critter-life.js';
 import { decide } from '../ai/critter-brain.js';
+import { seenFromSky } from '../ai/larder.js';
 
 // Un risco para anidar: montaña (o colinas, si no hay), sin árboles ni lava ni casas cerca.
 export function cliffHome(grid, rng, near = null) {
@@ -55,7 +56,7 @@ export function vultureStep(grid, rng, o, tick, env) {
     }
     case 'eat': case 'wait': {
       const c = carcassOf(w, o.carc);
-      if (!c || c.car.meat <= 0.3) { o.s = 'climb'; o.carc = null; return; }
+      if (!c || c.car.meat <= 0.3 || !seenFromSky(c.car)) { o.s = 'climb'; o.carc = null; return; }   // (la taparon: no llegan a la carne)
       if (tick % 20) return;
       if (hunterAt(w, c.x, c.y, 1.8)) {                                  // un lobo o un oso comiendo: esperan a un costado
         if (o.s === 'eat') { o.s = 'wait'; o.x = c.x + o.side * 2.2; o.y = c.y + 0.4; }
@@ -93,7 +94,7 @@ function findCarcass(w, grid, o) {
   let best = null, bs = Infinity;                                      // desde tan alto ven muy lejos
   for (const e of w.query('Carcass', 'Position')) {
     const meat = w.get(e, 'Carcass').meat;
-    if (meat < 1.5) continue;
+    if (meat < 1.5 || !seenFromSky(w.get(e, 'Carcass'))) continue;   // tapada con tierra o ramas: desde arriba no la ven (ai/larder.js)
     const p = w.get(e, 'Position'), d = Math.hypot(p.x - o.x, p.y - o.y), big = Math.sqrt(Math.min(meat, 400) / 8);   // un animal grande (una ballena) se ve y se huele de mucho más lejos
     if (d > 90 * Math.max(1, big * 0.35)) continue;
     const s = d / Math.max(1, big);                                    // y vale el viaje: va al grande aunque haya uno chico más cerca
