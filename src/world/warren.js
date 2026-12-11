@@ -19,10 +19,11 @@ import { B } from './biomes.js';
 import { FARM, nibbleCrop } from './farm.js';
 import { findPath } from '../ai/pathfinding.js';
 import { tileOf } from '../ai/senses.js';
-import { mindOf, remember, raiseAlarm, dangerAt, bestMemory } from '../ai/mind.js';
+import { mindOf, remember, raiseAlarm, dangerAt, bestMemory, strength, aName as kindName } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText, burst } from '../core/fx.js';
 import { clamp } from '../core/math.js';
+import { NEST_ZONE, nestTaken, marksNear, firstBreeder } from '../ai/territory.js';
 
 // Cómo cava, guarda y cría cada especie. days: días de trabajo para terminar el túnel. carry: bocados que lleva en la
 // boca por viaje. cap/room: lo que entra en la despensa (y cuánto suma cada cámara nueva). kitDays: días que las crías
@@ -57,15 +58,33 @@ export function snack(grid, b, n, tick) {
   return true;
 }
 let G = null;                                                     // la grilla de la partida (para textos y el mapa mental)
+export const burrowOf = id => (G ? burrowById(G, id) : null);         // la madriguera por su número (con la grilla de la partida)
 const list = grid => (grid.burrows ??= []);
 export const burrowById = (grid, id) => id == null ? null : list(grid).find(b => b.id === id) ?? null;
 export const larderTotal = b => Object.values(b?.larder ?? {}).reduce((t, n) => t + n, 0);
 export const capOf = b => { const K = KIND[b.sp] ?? KIND.rabbit; return K.cap + (b.rooms ?? 0) * K.room; };
 export const done = b => (b?.prog ?? 1) >= 1;
+// Con el túnel a mitad de cavar ya es hondo: se puede meter a dormir o a esconderse (el nido y la despensa, cuando esté terminada).
+export const hideable = b => (b?.prog ?? 1) >= 0.5;
+// Cuánto miedo le tiene al cielo cerca de su cueva: lo que recuerda de aves de presa que vio u oyó por ahí estos días (de
+// noche, el búho; de día, el águila). No sabe cuántas hay: sabe lo que vio y oyó. Anota cuál le da más miedo.
+const SKY_AT = { night: new Set(['owl']), day: new Set(['eagle', 'hawk']) };
+function skyFear(b, x, y, tick, night) {
+  let s = 0, top = 0, k = null;
+  for (const m of b.mem?.danger ?? []) {
+    if (!m.k || !SKY_AT[night ? 'night' : 'day'].has(m.k)) continue;
+    const d = Math.hypot(m.x - x, m.y - y);
+    if (d >= 9) continue;
+    const v = strength(m, 'danger', tick) * (1 - d / 9);
+    s += v; if (v > top) { top = v; k = m.k; }
+  }
+  b.holeK = k;
+  return s;
+}
 // La madriguera a la que puede correr desde (x, y), a menos de R casillas: la suya si está cerca; con un ave encima
 // (panic), la boca más cercana que haya, sea de quien sea. Tiene que estar terminada y sin nadie escarbándola.
 export function refuge(grid, b, x, y, R, tick, panic = false) {
-  const mine = burrowById(grid, b?.warren), ok = o => o && done(o) && !raided(o, tick);
+  const mine = burrowById(grid, b?.warren), ok = o => o && hideable(o) && !raided(o, tick);
   if (!panic && ok(mine) && Math.hypot(mine.x - x, mine.y - y) < R) return mine;
   let best = null, bd = R;
   for (const o of list(grid)) {
@@ -124,7 +143,7 @@ export function larderGoal(w, e, grid, b) {
 }
 
 // ---------------- dónde cavar ----------------
-function siteScore(grid, w, e, x, y, sp) {
+function siteScore(grid, w, e, x, y, sp, tick = 0) {
   if (!grid.inside(x, y) || !grid.passable(x, y)) return -1;
   const i = y * grid.w + x;
   if (!GOOD.has(grid.map.bio[i]) || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i] || grid.bush?.[i]) return -1;
@@ -145,6 +164,7 @@ function siteScore(grid, w, e, x, y, sp) {
   s += (grid.grass[i] ?? 0) * 0.4;
   const b = w.get(e, 'Brain');
   s -= dangerAt(b, x, y) * 2;                                            // no donde lo asustaron
+  if (NEST_ZONE[sp] && w.get(e, 'Sex')?.sex === 'F') s -= Math.min(3, marksNear(b, x, y, NEST_ZONE[sp], tick)) * 0.4;   // la ratona: no donde olió a otra que cría
   return s;
 }
 function pickSite(ctx, e, sp) {
@@ -154,7 +174,7 @@ function pickSite(ctx, e, sp) {
   let best = null, bs = 0.2;
   for (let k = 0; k < 40; k++) {
     const r = 1 + rng() * 7, a = rng() * 6.283, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
-    let s = siteScore(grid, w, e, x, y, sp);
+    let s = siteScore(grid, w, e, x, y, sp, ctx.tick);
     if (s < 0) continue;
     if (away) s += Math.min(2, Math.hypot(x - away.x, y - away.y) / 6);
     s -= Math.hypot(x - p.x, y - p.y) * 0.05;
@@ -179,17 +199,32 @@ export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
     }
     if (stage === 'young' || w.get(e, 'Livestock')) return;
     const f = foresight(w, e), adult = true, fright = b.fledAt != null && tick - b.fledAt < 600;
+    // La ratona sin lugar para su nido (junto a su cueva huele una y otra vez las marcas de otra que cría): después de
+    // medio día así, en época de criar, se va a cavar la suya más allá, donde no huela a otra con cría.
+    // O la cueva ya está llena de grandes (las crías no cuentan: están en el nido de su madre): la que no es la dueña,
+    // después de medio día así en época de criar, se va a cavar la suya.
+    const packed = w.get(e, 'Sex')?.sex === 'F' && own && done(own) && own.owner !== e && !b.moveOut && s !== 3
+      && residents(w, own.id, tick).home.filter(o => lifeStage(w, o) === 'adult').length > K.crowd + 1;
+    if (NEST_ZONE[id] && w.get(e, 'Sex')?.sex === 'F' && own && done(own) && !b.moveOut && s !== 3 && nestTaken(b, own.x, own.y, id, tick, n.cond ?? n.hunger, firstBreeder(w, e))) {
+      b.nestFull ??= tick;
+      if (tick - b.nestFull > TPD * 0.5 && ctx.rng() < 0.05) { b.moveOut = own.id; b.moveWhy = 'porque al lado de la otra no había lugar para su nido'; b.nestFull = null; }
+    } else if (packed) {
+      b.nestFull ??= tick;
+      if (tick - b.nestFull > TPD * 0.5 && ctx.rng() < 0.05) { b.moveOut = own.id; b.moveWhy = 'porque en la cueva ya no había lugar para otro nido'; b.nestFull = null; }
+    } else b.nestFull = null;
     // Cavar: no tiene dónde vivir, la suya quedó a medio hacer o rota, se muda, o hay que agrandarla.
     let dig = 0;
     if (job === 'Dig') dig = 0.42;
-    else if (own && (!done(own) || own.dmg > 0.3)) dig = 0.26 + 0.2 * f + (fright ? 0.1 : 0);
+    else if (own && (!done(own) || own.dmg > 0.3)) dig = 0.26 + 0.2 * f + (fright ? 0.1 : 0) + (w.has(e, 'Pregnancy') && !hideable(own) ? 0.35 : 0);   // preñada: necesita el túnel para el nido
     else if (!own || b.moveOut) {
       const crowd = !own ? false : residents(w, own.id, tick).home.length > K.crowd;
       dig = 0.16 + 0.24 * f + (w.has(e, 'Pregnancy') ? 0.35 : 0) + (fright ? 0.12 : 0) + (s === 2 ? 0.1 : 0) - (crowd ? 0 : 0);
     } else if (residents(w, own.id, tick).home.length > K.crowd && own.owner !== e) dig = 0.15 + 0.2 * f;   // la cueva de la madre ya no da abasto: se independiza
     else if (done(own) && (own.rooms ?? 0) < 2 && larderTotal(own) > capOf(own) * 0.85 && s !== 3) dig = 0.12 + 0.2 * f;   // la despensa no da abasto: otra cámara
+    const roofless = !own || !hideable(own);                             // no tiene dónde meterse: lo primero es cavar
+    if (roofless && job !== 'Dig') dig += 0.25;
     if (s === 3) dig *= 0.6;                                             // tierra helada
-    if (restTime && job !== 'Dig') dig *= 0.3;                           // a su hora de dormir casi no cava
+    if (restTime && job !== 'Dig') dig *= roofless ? 0.7 : 0.3;          // a su hora de dormir casi no cava (salvo que no tenga dónde)
     o.Dig = n.energy > 0.25 && n.hunger > 0.4 ? dig : 0;
     // Guardar comida: lleva lo que tiene en la boca, o sale a juntar si la despensa está más vacía de lo que quiere.
     let hoard = 0;
@@ -212,14 +247,22 @@ export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
     }
     o.EatLarder = eatIn;
     // Quedarse adentro: con frío, nieve o lluvia, o después de un susto, el que tiene dónde se mete (el miedoso, más).
-    if (own && done(own) && n.hunger > 0.5 && (n.thirst ?? 1) > 0.4) {
+    // También a su hora de descansar (el ratón de campo es de noche: de día duerme en el nido) y, bien comido, cuando sabe
+    // que anda un ave cazando cerca de su cueva: lo vio o lo oyó estos días. Con la panza llena no vale la pena arriesgarse
+    // (así hacen los ratones de verdad: salen menos donde hay búhos, y menos todavía si no tienen hambre).
+    if (own && hideable(own) && n.hunger > 0.5 && (n.thirst ?? 1) > 0.4) {
       const m = mindOf(w, e), cold = s === 3, wet = grid.weather === 'rain' || grid.weather === 'snow';
+      const sky = skyFear(b, own.x, own.y, tick, !!ctx.clock?.isNight), full = n.hunger > 0.7;
+      const day = !restTime ? 0 : sp.nocturnal ? 0.62 + 0.2 * f : n.energy < 0.95 ? 0.32 + 0.2 * f : 0;   // el ratón de campo es de noche: de día se queda en el nido aunque no tenga sueño (si tiene hambre, come de su despensa)
+      const fear = sky > 0.25 && full ? Math.min(0.55, 0.15 + 0.3 * m.nervous + 0.25 * Math.min(1, sky)) : 0;
       const why = cold ? 0.3 + 0.35 * f : wet ? 0.28 : fright ? 0.2 + 0.4 * m.nervous : 0;
-      o.HoleUp = job === 'HoleUp' ? Math.max(why, 0.3) : why;
+      const best = Math.max(why, day, fear);
+      b.holeWhy = best <= 0 ? null : best === why ? null : best === day ? 'día' : 'ave';
+      o.HoleUp = job === 'HoleUp' ? Math.max(best, 0.3) : best;
     } else o.HoleUp = 0;
-    // Parir adentro: la hembra preñada a punto se mete y arma el nido.
+    // Parir adentro: la hembra preñada a punto se mete y arma el nido (con el túnel ya hondo le alcanza).
     const preg = w.get(e, 'Pregnancy');
-    o.Nest = preg && own && done(own) && preg.dueAt - tick < 0.35 * TPD ? 2.2 : job === 'Nest' && own ? 2.2 : 0;
+    o.Nest = preg && own && hideable(own) && preg.dueAt - tick < 0.35 * TPD ? 2.2 : job === 'Nest' && own ? 2.2 : 0;
     // Amamantar a las crías que dejó adentro.
     if (own && w.get(e, 'Sex')?.sex === 'F') {
       const kits = residents(w, own.id, tick).kits.filter(k => w.get(k, 'Family')?.mother === e);
@@ -304,7 +347,7 @@ export function warrenThought(w, e, tick) {
     case 'Nest': return 'Ya nacen: armo el nido con pasto bien adentro.';
     case 'VisitKits': return 'Voy a amamantar a mis crías a la madriguera.';
     case 'StayIn': return 'Espero a mamá en el nido.';
-    case 'HoleUp': { const y = b.job?.why; return y === 'frío' ? 'Afuera hiela: me quedo abajo, calentito.' : y === 'susto' ? 'Todavía tengo el susto: mejor me quedo adentro un rato.' : 'Que pare de caer agua: acá abajo estoy seco.'; }
+    case 'HoleUp': { const y = b.job?.why; return y === 'frío' ? 'Afuera hiela: me quedo abajo, calentito.' : y === 'susto' ? 'Todavía tengo el susto: mejor me quedo adentro un rato.' : y === 'día' ? 'Es de día: duermo en el nido y salgo cuando oscurezca.' : y === 'ave' ? `Estos días anda ${kindName(b.job?.k ?? 'owl')} cazando por acá. Ya comí: me quedo adentro.` : 'Que pare de caer agua: acá abajo estoy seco.'; }
     case 'RaidBurrow': { const me = w.get(e, 'Species').id; return me === 'snake' ? 'Huelo ratones en ese agujero: me meto por el túnel.' : me === 'boar' || me === 'pig' ? 'Huelo comida guardada ahí abajo: hozo hasta encontrarla.' : 'Ahí abajo hay conejos: escarbo la entrada.'; }
   }
   if (cur === 'Sleep' && b.inDen) return `Zzz... ${fem ? 'segura' : 'seguro'} en mi madriguera.`;
@@ -379,11 +422,11 @@ export const WARREN_JOBS = {
       let o = burrowById(grid, job.id);
       if (!o) {                                                          // primer palazo: ya queda el raspón
         const [x, y] = tileOf(w.get(e, 'Position'));
-        if (siteScore(grid, w, e, x, y, id) < 0) return 'FAIL';
+        if (siteScore(grid, w, e, x, y, id, tick) < 0) return 'FAIL';
         const l = list(grid), seq = grid.burrowSeq = (grid.burrowSeq ?? 0) + 1;
         o = { id: seq, x, y, sp: id, name: NAMES[(seq * 7) % NAMES.length], prog: 0, rooms: 0, dmg: 0, larder: {}, owner: e, dug: tick, used: tick, log: [] };
         l.push(o); job.id = o.id;
-        if (b.moveOut) { note(o, tick, `${aName(e, w)} se mudó acá después de que le asaltaran la otra`); b.moveOut = null; }
+        if (b.moveOut) { note(o, tick, `${aName(e, w)} se mudó acá ${b.moveWhy ?? 'después de que le asaltaran la otra'}`); b.moveOut = null; b.moveWhy = null; }
         note(o, tick, `${aName(e, w)} empezó a cavar`);
         b.warren = o.id;
       }
@@ -566,7 +609,9 @@ export const WARREN_JOBS = {
     start(ctx, e, job) {
       const own = burrowById(ctx.grid, ctx.w.get(e, 'Brain').warren), s = ctx.grid.season ?? 0;
       job.id = own?.id; job.ok = !!own && goTo(ctx, e, own.x, own.y, { maxNodes: 1200 });
-      job.why = s === 3 ? 'frío' : ctx.grid.weather === 'rain' ? 'lluvia' : ctx.grid.weather === 'snow' ? 'nieve' : 'susto';
+      const hw = ctx.w.get(e, 'Brain').holeWhy;
+      job.k = ctx.w.get(e, 'Brain').holeK;
+      job.why = hw ?? (s === 3 ? 'frío' : ctx.grid.weather === 'rain' ? 'lluvia' : ctx.grid.weather === 'snow' ? 'nieve' : 'susto');
       job.until = ctx.tick + 300 + Math.floor(ctx.rng() * 400);
     },
     step(ctx, e, job) {
@@ -575,7 +620,7 @@ export const WARREN_JOBS = {
       const { w, grid, tick } = ctx, own = burrowById(grid, job.id), b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
       if (!own || !near(ctx, e, own)) return 'FAIL';
       b.inDen = true; b.burrow = own.id; own.used = tick; b.asleep = n.energy < 0.9;
-      job.label = { frío: 'Pasa el frío adentro de la madriguera', lluvia: 'Espera que pare la lluvia adentro', nieve: 'Espera que pare la nieve adentro', susto: 'Se quedó adentro después del susto' }[job.why];
+      job.label = { frío: 'Pasa el frío adentro de la madriguera', lluvia: 'Espera que pare la lluvia adentro', nieve: 'Espera que pare la nieve adentro', susto: 'Se quedó adentro después del susto', día: 'Duerme en el nido hasta que oscurezca', ave: 'Se queda adentro: anda un ave cazando cerca' }[job.why];
       if (n.hunger < 0.45 || (n.thirst ?? 1) < 0.35 || tick > job.until) return 'DONE';
       return 'RUNNING';
     },

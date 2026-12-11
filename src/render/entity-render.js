@@ -233,7 +233,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const rigged = hd && species !== 'human' && !carcass;                    // de cerca, los animales vivos tienen cuerpo procedural (rig.js)
     let pose = 'stand', blink = false, bob = 0, frame = 0;
     if (carcass) pose = 'dead';
-    else if (brain?.asleep || brain?.job?.type === 'Loaf') pose = 'lie';
+    else if (brain?.asleep || brain?.job?.type === 'Loaf' || (brain?.job?.type === 'Brood' && !mover?.path.length)) pose = 'lie';
     else if (mover?.path.length && !rigged) {
       const f = Math.floor(walkPhase(e, rx, ry, timeMs, shrink, species === 'human' ? 16 : 12) * 4) % 4;   // ciclo: A, quieto, B, quieto (según lo que avanzó: los pies no resbalan)
       pose = f === 0 ? 'stepA' : f === 2 ? 'stepB' : 'stand';

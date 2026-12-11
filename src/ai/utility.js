@@ -2,12 +2,12 @@ import { FARM } from '../world/farm.js';
 // Elige la tarea con mayor puntaje según el estado del animal (IA por utilidad).
 import { SPECIES } from '../data/species.js';
 import { nearestFire, fireNear } from '../world/fire.js';
-import { hazardNear, volcanoActive } from '../world/volcano.js';
+import { lavaNear, eruptingNear, volcanoActive } from '../world/volcano.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
-import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf } from './senses.js';
-import { mindOf, fleeDistance, charging, alarmFresh, applyWhims, tidyMemory, hunter, RUMINANT, bestMemory, forget, dangerAt } from './mind.js';
-import { canBreed } from '../systems/reproduction.js';
+import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf, sitting, reactTo } from './senses.js';
+import { mindOf, fleeDistance, charging, alarmFresh, alarmNow, applyWhims, tidyMemory, hunter, RUMINANT, bestMemory, forget, dangerAt } from './mind.js';
+import { canBreed, eggsOf } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, total } from '../entities/inventory.js';
 import { foodIn, findFarmWork, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
@@ -21,7 +21,7 @@ import { applyTask } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
 import { alarmReaction, planScores, planChose, dangerNear, alarmClass } from './inner.js';
-import { social, suckling, shelterReason, rivalNear, playmateNear } from '../world/animal-life.js';
+import { social, suckling, shelterReason, rivalNear, playmateNear, shelterAt } from '../world/animal-life.js';
 import { warrenOptions, safeInside, refuge, isBurrower } from '../world/warren.js';
 import { scentTrail } from './smell.js';
 
@@ -122,6 +122,13 @@ function options(ctx, e) {
     Drink: !sp.thirstDays || w.get(e, 'Livestock')?.penned ? 0 : drinkScore(ctx, e, w.get(e, 'Needs').thirst ?? 1),
   };
   warrenOptions(ctx, e, sp, n, restTime, milk, o);              // madriguera y despensa (conejos, ratones) y quien las asalta (world/warren.js)
+  if (sp.roosts && !w.has(e, 'Livestock')) {
+    if (o.Brood > 0) o.Sleep = n.energy < 0.04 ? 3 : 0;         // la clueca duerme sobre sus huevos (ver Brood): ni en su salida se echa en otro lado
+    else if (ctx.clock.isNight && n.hunger > 0.1 && (n.thirst ?? 1) > 0.1) {   // la gallina no ve en la oscuridad: de noche no sale a picotear,
+      o.Graze = 0; o.Drink = 0;                                  // se sube a su rama a dormir
+      o.Sleep = Math.max(o.Sleep, 1.05);
+    }
+  }
   return o;
 }
 
@@ -190,13 +197,30 @@ function animalLife(ctx, e, sp, n, restTime, milk) {
   o.Retreat = b.retreat && tick < b.retreat.until ? 2.4 : 0;
   // Defender a la cría de un depredador (por encima de huir).
   o.Protect = sp.guards && b.protect && tick < b.protect.until && w.has(b.protect.foe, 'Health') && hp.hp > hp.max * (0.5 - 0.3 * mind.bold) ? 2.6 : 0;   // la valiente defiende aunque esté herida
+  // Empollar: la gallina silvestre con huevos para poner o un nido con huevos se queda encima. Duerme ahí y de noche no
+  // se levanta (no ve en la oscuridad, y los huevos se enfriarían). Una o dos veces por día, de día, sale un rato a comer
+  // y tomar agua y vuelve (como la clueca de verdad: una o dos salidas por día de 15 a 30 minutos). Solo deja el nido del
+  // todo si se está muriendo de hambre o de sed.
+  let broodHas = false;
+  if (sp.eggs && wild && (b.clutch || b.nest)) {
+    const has = b.clutch || eggsOf(w, e).length, night = ctx.clock.isNight, th = n.thirst ?? 1;
+    broodHas = !!has;
+    if (!has) { b.nest = null; b.recess = null; }
+    else if (b.nest && !b.clutch) {
+      if (b.recess && (night || tick > b.recess.until || (n.hunger > 0.75 && th > 0.7))) { b.recess = null; b.recessAt = tick; }   // ya comió (o se hace tarde): vuelve
+      else if (!b.recess && !night && sitting(w, e) && (n.energy > 0.35 || n.hunger < 0.25 || th < 0.2)   // primero descansa (dormita sobre los huevos)
+        && (n.hunger < 0.45 || th < 0.4 || (tick - (b.recessAt ?? tick) > 0.6 * TICKS_PER_DAY && n.hunger < 0.7)))
+        b.recess = { until: tick + 260 };                                // se levanta, se sacude y sale apurada a comer
+    }
+    o.Brood = !has ? 0 : b.recess || n.hunger < 0.04 || th < 0.04 ? 0.05 : job === 'Brood' ? 1.6 : 1.4;
+  }
   // Mamar: la cría va con su madre cuando tiene hambre.
   o.Nurse = milk && n.hunger < (job === 'Nurse' ? 0.97 : 0.75) ? need(n.hunger) * 1.8 + 0.35 : 0;
   // Compañía: solo, sale a buscar a los suyos; el lobo acude al aullido.
   if (social(sp) && !ls?.penned) {
     const call = b.call && tick < b.call.until;
     const lonely = 0.3 + 0.3 * mind.social;                    // el sociable extraña antes a los suyos
-    o.Regroup = call && n.hunger > 0.3 ? 0.55 : (n.social ?? 1) < lonely ? need(n.social ?? 1) * 1.3 + 0.15 : 0;
+    o.Regroup = call && n.hunger > 0.3 ? 0.55 : (n.social ?? 1) < lonely ? (need(n.social ?? 1) * 1.3 + 0.15) * Math.min(1, Math.max(0.1, (n.hunger - 0.2) / 0.5)) : 0;   // con hambre, primero come
   }
   // Refugio de la lluvia, la nieve o el calor, si no tiene hambre ni sed.
   const why = sp.shelter && wild ? shelterReason(grid, ctx.clock.hour) : null;
@@ -216,6 +240,7 @@ function animalLife(ctx, e, sp, n, restTime, milk) {
     ? 0.1 + 0.2 * (1 - mind.active) + (RUMINANT.has(w.get(e, 'Species').id) && n.hunger > 0.85 ? 0.08 : 0) : 0;
   // Curiosidad: se acerca a mirar a otro bicho (que no sea ni su cazador ni su presa).
   o.Investigate = !calm || ls?.penned ? 0 : job === 'Investigate' ? 0.3 : curioScore(ctx, e, sp, n, mind);
+  if (broodHas) { o.Regroup = 0; o.Investigate = 0; o.Loaf = 0; }    // la clueca se aparta de la bandada y no se distrae: vive para sus huevos
   return o;
 }
 function curioScore(ctx, e, sp, n, mind) {
@@ -249,8 +274,11 @@ function fleeFire(ctx, e, stage, hp) {
   const p = ctx.w.get(e, 'Position'), job = ctx.w.get(e, 'Brain').job?.type;
   if (job === 'FleeFire') return 3.2;
   const weak = stage === 'young' || !ctx.w.has(e, 'Person') || (hp && hp.hp < hp.max * 0.45);
-  const r = weak ? 5 : job === 'Extinguish' ? 0.9 : 1.6;
-  return hazardNear(ctx.grid, p.x, p.y, r) >= 0 ? 3.2 : 0;   // fuego, lava o un volcán en erupción                     // por encima de dormir o de cualquier otra cosa
+  const r = weak ? 5 : job === 'Extinguish' ? 0.9 : 1.6, g = ctx.grid;
+  if (fireNear(g, p.x, p.y, r) >= 0 || eruptingNear(g, p.x, p.y, r + 9) >= 0) return 3.2;   // fuego o un volcán en erupción: por encima de dormir o de cualquier otra cosa
+  // La lava: mientras el volcán echa, avanza y la huyen de lejos. Después queda quieta enfriándose: la ven quieta, y solo
+  // no se le arriman (así pueden ir a tomar a un lago que quedó cerca de la colada, en vez de huir cada vez que se acercan).
+  return lavaNear(g, p.x, p.y, g.volcanoes?.some(v => v.state === 'erupting') ? r : Math.min(r, 1.6)) >= 0 ? 3.2 : 0;
 }
 // ¿Algún hijo mío está cerca del fuego? Lo voy a buscar.
 export function childInFire(ctx, e) {
@@ -291,11 +319,19 @@ function common(ctx, e, sp) {
   const person = w.has(e, 'Person');
   if (!((sp.prey && !hurt) || w.get(e, 'Livestock')?.penned || safeInside(ctx.grid, w.get(e, 'Brain'), ctx.tick))) {     // un lobo herido huye de los soldados; bajo tierra, a salvo
     const t = threatNear(w, e), starving = !person && (w.get(e, 'Needs')?.hunger ?? 1) < 0.25;   // muerto de hambre se arriesga: solo huye si lo tiene encima
+    // La clueca no se mueve: echada sobre el nido, chata y callada, confía en que no la vean (levantarse la delataría a
+    // ella y a los huevos). Sale disparada recién cuando el cazador la tiene encima o se le viene derecho.
+    const sit = !person && sitting(w, e);
     if (person) flee = t ? 2 : 0;
-    else if (t) { if (t.d <= fleeDistance(w, e) * (starving ? 0.45 : 1) || (t.seen && charging(w, t.e, e))) flee = 2; else alert = starving ? 0 : 1.3; }
+    else if (sit && t) { if (t.d <= 1.3 || (t.seen && charging(w, t.e, e) && t.d < 2.2)) flee = 2; }
+    else if (t) {                                                       // según lo que lo ve hacer: huye, se pone alerta o lo vigila de reojo
+      const r = t.seen && charging(w, t.e, e) ? 'flee' : reactTo(w, e, t, fleeDistance(w, e) * (starving ? 0.45 : 1), ctx.tick);
+      if (r === 'flee') flee = 2; else if (r === 'alert' && !starving) alert = 1.3;
+    }
+    else if (sit) { /* oye la alarma de los demás y se aplasta más contra el nido */ }
     else {
-      const b = w.get(e, 'Brain'), al = alarmFresh(b, ctx.tick), p = w.get(e, 'Position');
-      if (al && !starving && Math.hypot(al.x - p.x, al.y - p.y) < 12) {
+      const b = w.get(e, 'Brain'), al = alarmNow(w, e, b, ctx.tick), p = w.get(e, 'Position');
+      if (al && !al.checked && !starving && Math.hypot(al.x - p.x, al.y - p.y) < 12) {   // (si ya miró bien y no vio nada, sigue con lo suyo)
         const m = mindOf(w, e), r = alarmReaction(w, e, al, b.job?.type);   // cada aviso pide otra cosa: esconderse del águila, salir del agua...
         if (r === 'flee') flee = 1.9;
         else if (r === 'alert') alert = 1.2;
@@ -309,6 +345,10 @@ function common(ctx, e, sp) {
       }
     }
   }
+  // Escondido en la cueva después de un susto: se queda el rato que decidió antes de asomarse a mirar si el cazador sigue
+  // ahí (ver Flee). Lo saca antes solo el hambre o la sed de verdad, el parto o las crías que lloran de hambre.
+  const hid = w.get(e, 'Brain').job, nn = w.get(e, 'Needs');
+  if (hid?.type === 'Flee' && hid.hideUntil != null && ctx.tick < hid.hideUntil && (nn?.hunger ?? 1) >= 0.25 && (nn?.thirst ?? 1) >= 0.25) flee = Math.max(flee, 1.1);
   return {
     Follow: follow,
     Mate: mate,
@@ -436,7 +476,16 @@ export function rootNear(ctx, e, full = false) {
   let best = null, bd = r;
   const omni = SPECIES[w.get(e, 'Species').id].omni;
   const egg = eggNear(w, e, r); if (egg && egg.d < bd) { bd = egg.d; best = { kind: 'egg', e: egg.e }; }
-  for (const d of grid.critters ?? []) if (d.k === 'duck' && d.eggs > 0 && d.nx != null && !d.gone) { const q = Math.hypot(d.nx - p.x, d.ny - p.y) * (omni ? 1 : 0.7); if (q < bd) { bd = q; best = { kind: 'nest', d }; } }   // el zorro y la serpiente huelen el nido de la pata entre el pasto
+  // El nido de una pata: solo el que sabe dónde está. Lo olió (el olor del nido le llega con el viento: ai/smell.js) o lo ve
+  // de cerca; con la pata echada encima, entre el pasto alto o las matas, casi no se ve.
+  for (const d of grid.critters ?? []) if (d.k === 'duck' && d.eggs > 0 && d.nx != null && !d.gone) {
+    const dist = Math.hypot(d.nx - p.x, d.ny - p.y);
+    if (dist > r) continue;
+    const smelt = b.mem?.smell?.some(m => m.k === 'huevos' && ctx.tick - m.at < TICKS_PER_DAY && Math.abs(m.x - d.nx) <= 3 && Math.abs(m.y - d.ny) <= 3);
+    const see = (d.s === 'brood' ? 1.2 : 2.5) * (1 - 0.5 * shelterAt(grid, Math.floor(d.nx), Math.floor(d.ny)));
+    if (!smelt && dist > see) continue;
+    const q = dist * (omni ? 1 : 0.7); if (q < bd) { bd = q; best = { kind: 'nest', d }; }
+  }
   const c = omni ? carcassNear(w, e, Math.min(bd, r)) : null; if (c && c.d < bd) best = { kind: 'carc', e: c.e };
   if (!best && omni && ctx.rng && ctx.rng() < 0.03) for (const g of grid.bugs ?? []) {   // muy de vez en cuando, una oruga o un grillo que pasa por el suelo
     if (g.gone || (g.z ?? 0) > 0.2 || !(g.k === 'caterpillar' || g.k === 'cricket' || g.k === 'hopper')) continue;

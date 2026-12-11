@@ -433,10 +433,10 @@ function chirp(grid, rng, bugs, tick) {
 const PECKABLE = new Set(['hopper', 'cricket', 'caterpillar']);
 // Posada en el suelo (descansando o rendida), al alcance de un pico.
 const grounded = b => (b.s === 'sit' || b.s === 'rest' || b.tired) && (b.z ?? 0) < 0.15;
-export function bugToPeck(grid, x, y, r) {
+export function bugToPeck(grid, x, y, r, only = null) {
   let best = null, bd = r;
   for (const b of grid.bugs ?? []) {
-    if (b.gone || !(PECKABLE.has(b.k) || (b.k === 'ant' && b.s !== 'wing') || ((b.k === 'butterfly' || b.k === 'fly') && grounded(b)))) continue;   // la mariposa y la mosca, solo posadas en el suelo
+    if (b.gone || (only && !only.has(b.k)) || !(PECKABLE.has(b.k) || (b.k === 'ant' && b.s !== 'wing') || ((b.k === 'butterfly' || b.k === 'fly') && grounded(b)))) continue;   // la mariposa y la mosca, solo posadas en el suelo
     const d = Math.hypot(b.x - x, b.y - y);
     if (d < bd) { bd = d; best = b; }
   }
@@ -656,9 +656,17 @@ function reactions(w, grid, rng, bugs, tick) {
       const p = w.get(e, 'Position'), d = Math.hypot(p.x - b.x, p.y - b.y);
       if (d >= td) continue;
       const saw = b.mi ? notices(w, b, { x: p.x, y: p.y, e }, d, night) : 1;   // solo escapa de lo que vio o sintió venir
-      if (w.get(e, 'Species').id === 'chicken' && !w.get(e, 'Brain')?.asleep && d < 0.95 && b.s !== 'hop' && rng() < (b.tired ? 0.85 : (fly ? 0.3 : 0.55) * (saw ? 0.6 : 1.4))) {   // rendido no puede escapar
+      const eid = w.get(e, 'Species').id;
+      if (eid === 'chicken' && !w.get(e, 'Brain')?.asleep && d < 0.95 && b.s !== 'hop' && rng() < (b.tired ? 0.85 : (fly ? 0.3 : 0.55) * (saw ? 0.6 : 1.4))) {   // rendido no puede escapar
    // ¡picotazo! (la mariposa a veces se escapa)
         die(b, 'gallina'); const n = w.get(e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.05);
+        threat = null; break;
+      }
+      // El ratón de campo también come bichos (sobre todo en primavera y verano, cuando hay pocas semillas): el grillo o la oruga
+      // que tiene al lado, de un manotazo. Para un ratón, un grillo es casi media comida del día.
+      if (eid === 'mouse' && !fly && !w.get(e, 'Brain')?.asleep && d < 0.8 && b.s !== 'hop' && (w.get(e, 'Needs')?.hunger ?? 1) < 0.9
+        && rng() < (b.tired ? 0.8 : b.k === 'caterpillar' ? 0.6 : 0.35) * (saw ? 0.6 : 1.4)) {
+        die(b, 'ratón'); const n = w.get(e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + (b.k === 'caterpillar' ? 0.15 : 0.2));
         threat = null; break;
       }
       if (!saw) continue;
@@ -719,7 +727,7 @@ export function bugInfo(grid, best) {
   if (best.k === 'butterfly') return `<strong>${BUTTERFLIES[best.c].name}</strong>${butterflyDoing(grid, best)} · Toma néctar y de paso poliniza las flores. Vive pocos días; posada, la cazan las ranas, los patos, las gallinas y las golondrinas`;
   if (best.k === 'ant') return best.s === 'wing' ? `<strong>Reina alada</strong>Vuelo nupcial: sale del ${best.a.name} a fundar un hormiguero nuevo`
     : `<strong>Hormiga obrera</strong>Del ${best.a.name} · ${best.s === 'swarm' ? '¡defendiendo el hormiguero!' : best.carry ? `llevando ${FOOD_OF[best.a.target?.kind] ?? 'comida'} al hormiguero` : best.a.target ? `yendo a buscar ${FOOD_OF[best.a.target.kind]}` : 'explorando'}`;
-  if (best.k === 'fly') return `<strong>Mosca</strong>${best.s === 'rest' ? 'posada, quieta' : best.home?.t === 'carcass' ? 'sobre un cadáver: come la carne y pone ahí sus huevos' : best.home?.t === 'herd' ? 'alrededor del ganado: le chupa el sudor y la sangre' : best.home?.t === 'shore' ? 'en la nubecita de la orilla: sus larvas crecen en el agua comiendo algas' : 'buscando dónde comer'} · Vive pocos días. La cazan las ranas, las golondrinas y los murciélagos`;
+  if (best.k === 'fly') return `<strong>Mosca</strong>${best.s === 'rest' ? 'posada, quieta' : best.home?.t === 'carcass' ? 'sobre un cadáver: come la carne y pone ahí sus huevos' : best.home?.t === 'herd' ? 'alrededor del ganado: le chupa el sudor y la sangre' : best.home?.t === 'shore' ? (best.why && Math.hypot(best.home.x - best.x, best.home.y - best.y) > 3 ? `volando a otra laguna a poner sus huevos: ${best.why === 'full' ? 'el agua de donde estaba ya tiene demasiadas larvas' : 'en el agua de donde estaba no quedan algas para las larvas'}` : best.sex === 'F' && best.sp ? 'en la nubecita de la orilla: ya se apareó y pone sus huevos en el agua, donde las larvas comen algas' : 'en la nubecita de la orilla: sus larvas crecen en el agua comiendo algas') : 'buscando dónde comer'} · Vive pocos días. La cazan las ranas, las golondrinas y los murciélagos`;
   if (best.k === 'caterpillar') return `<strong>Oruga de ${BUTTERFLIES[best.c ?? 0].name.toLowerCase()}</strong>comiendo hojas y pasto · En unos días se encierra en un capullo y sale mariposa. Las gallinas y los patos se las comen`;
   if (best.k === 'cricket') return `<strong>Grillo</strong>${(best.sing ?? 0) > (grid.tickNow ?? 0) - 200 && best.s === 'sit' ? 'cantando: frota las alas para llamar a las hembras' : best.s === 'hop' ? 'saltando' : 'escondido en el pasto'} · De noche canta y come; lo cazan las gallinas y las ranas`;
   return `<strong>Saltamontes${best.young ? ' (ninfa)' : ''}</strong>${DOING.hopper[best.s]} · si alguien se acerca, salta lejos; las gallinas y las ranas se los comen`;

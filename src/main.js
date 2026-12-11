@@ -382,7 +382,7 @@ function simulate() {
   if (village) villageSystems(tick, towns);
   ranchSystem(world, grid, tick);
   roadSystem(grid, tick);
-  needsSystem(world, grid.weather === 'rain');
+  needsSystem(world, grid.weather === 'rain', grid.season ?? 0);
   animalLifeSystem(world, grid, rng, tick, clock.isNight);     // compañía, grasa, crías amenazadas y aullidos
   humanNeedsSystem(world, grid, towns, tick);                   // aldeanos: higiene, diversión y calor en invierno
   wellSystem(world, grid, towns, tick);                         // cada aldea cava su pozo
@@ -1519,7 +1519,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 201;
+export const VERSION = 202;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

@@ -97,7 +97,7 @@ export function duckBody(c, s, t, o) {
   let mode;
   if (flying) mode = 'fly';
   else if (c.land) mode = c.s === 'sleep' || c.s === 'rest' ? 'sleepL' : c.s === 'brood' ? 'brood' : moving ? (s.v > 0.8 ? 'run' : 'walk') : c.s === 'forage' && now(s, 'peck', t, 0.5, 1.6, 0.3) >= 0 ? 'peck' : 'stand';
-  else if (c.s === 'dabble' && !s.att) mode = 'dabble';
+  else if ((c.s === 'dabble' && !s.att) || (c.s === 'under' && (c.ut ?? 0) - (c.t ?? 0) < 8)) mode = 'dabble';   // comiendo en el fondo, o al zambullirse (la cola arriba y adentro)
   else if (c.s === 'sleep' || c.s === 'rest') mode = now(s, 'peek', t, 4, 12, 1.2) >= 0 ? 'swim' : 'sleep';
   else if (c.s === 'brood') mode = 'brood';
   else {

@@ -4,9 +4,9 @@ import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
-import { KIND as WARREN, residents } from '../world/warren.js';
+import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
 import { seasonIndex } from '../world/seasons.js';
-import { TERRITORY, zoneTaken } from '../ai/territory.js';
+import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder } from '../ai/territory.js';
 
 // No hay topes por especie ni cuentas de la isla: ningún animal sabe cuántos hay. Los frena lo que viven ellos: la
 // comida que encuentran (con hambre no entran en celo), el lugar en su madriguera, las marcas de otros en su zona y los
@@ -18,8 +18,9 @@ export function canBreed(w, e, tick) {
   const h = w.get(e, 'Health'), n = w.get(e, 'Needs');
   if (h.hp < h.max * 0.7 || n.hunger < (SPECIES[w.get(e, 'Species').id].breedFed ?? 0.6) || n.energy < 0.3) return false;   // ratones y conejos crían sin estar llenos
   if ((w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
-  if (SPECIES[w.get(e, 'Species').id].mateSeasons && !SPECIES[w.get(e, 'Species').id].mateSeasons.includes(seasonIndex(tick))) return false;   // los que tienen su época de celo
-  if (crowded(w, e, tick) || smellsCrowd(w, e, tick)) return false;
+  if (!inSeason(SPECIES[w.get(e, 'Species').id], w.get(e, 'Needs'), tick)) return false;   // los que tienen su época de celo (y el ratón en invierno)
+  if (crowded(w, e, tick)) return false;
+  if (SPECIES[w.get(e, 'Species').id].eggs && !w.has(e, 'Livestock') && broody(w, e)) return false;   // la gallina que empolla o cuida pollitos chicos no vuelve a poner
   if (w.has(e, 'Person') && !roomForBaby(w, e, tick)) return false;      // aldeanos: sin casa ni cama libre, no hay bebé
   const sp = SPECIES[w.get(e, 'Species').id];
   return !sp.condNeeded || wellFed(n, sp);                             // los cazadores crían si vienen comiendo bien (si escasea la presa, no)
@@ -43,47 +44,60 @@ export function roomForBaby(w, e, tick) {
 
 // ¿Viene comiendo bien estos días? (su cuerpo lo sabe: no cuenta presas, siente si está fuerte para criar)
 export const wellFed = (n, sp) => (n?.cond ?? n?.hunger ?? 1) >= (sp?.condNeeded ?? 0);
+// ¿Es su época? Los que tienen época de celo, solo en ella; el ratón de campo, en invierno solo si viene bien comido.
+export const inSeason = (sp, n, tick) => (!sp.mateSeasons || sp.mateSeasons.includes(seasonIndex(tick))) &&
+  !(sp.winterFed && seasonIndex(tick) === 3 && (n?.cond ?? n?.hunger ?? 1) < sp.winterFed);   // bien comido estos días, no recién comido
 // En celo: hembra adulta, sana, comida y descansada, en su época (lo que dice su olor; ai/smell.js).
 export function inHeat(w, e, tick) {
   if (w.get(e, 'Sex')?.sex !== 'F' || w.has(e, 'Pregnancy') || !w.has(e, 'Health') || lifeStage(w, e) !== 'adult') return false;
   const sp = SPECIES[w.get(e, 'Species').id], h = w.get(e, 'Health'), n = w.get(e, 'Needs');
   if (h.hp < h.max * 0.7 || n.hunger < (sp.breedFed ?? 0.6) || n.energy < 0.3 || (w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
-  if (smellsCrowd(w, e, tick)) return false;
-  return (!sp.mateSeasons || sp.mateSeasons.includes(seasonIndex(tick))) && (!sp.condNeeded || wellFed(n, sp));
-}
-// Ratonas: si alrededor de ella huele a muchas otras hembras, su cuerpo no entra en celo. En los ratones de verdad, el olor
-// de la orina de muchas hembras juntas frena el celo y atrasa a las jóvenes (efecto Lee-Boot). No las cuenta: las huele.
-const CROWD_NOSE = { mouse: { r: 3, n: 4 } };
-export function smellsCrowd(w, e, tick) {
-  const id = w.get(e, 'Species').id, S = CROWD_NOSE[id], b = w.get(e, 'Brain');
-  if (!S || !b || w.get(e, 'Sex')?.sex !== 'F') return false;
-  if (b.crowdNose && tick >= b.crowdNose.at && tick - b.crowdNose.at < 240) return b.crowdNose.v;   // lo vuelve a oler de a ratos
-  const p = w.get(e, 'Position');
-  let k = 0;
-  for (const o of w.query('Species', 'Position', 'Sex', 'Health')) {
-    if (o === e || w.get(o, 'Species').id !== id || w.get(o, 'Sex').sex !== 'F' || w.has(o, 'Carcass') || lifeStage(w, o) !== 'adult') continue;
-    const q = w.get(o, 'Position');
-    if (Math.abs(q.x - p.x) < S.r && Math.abs(q.y - p.y) < S.r && Math.hypot(q.x - p.x, q.y - p.y) < S.r) k++;
-  }
-  b.crowdNose = { at: tick, v: k >= S.n };
-  return b.crowdNose.v;
+  if (NEST_ZONE[w.get(e, 'Species').id] && crowded(w, e, tick)) return false;   // la ratona sin lugar para su nido no entra en celo
+  return inSeason(sp, n, tick) && (!sp.condNeeded || wellFed(n, sp));
 }
 // En celo (el macho): adulto, sano, comido y descansado, en su época. Lo siente su cuerpo: sale a buscar hembra.
 export function rutting(w, e, tick) {
   if (w.get(e, 'Sex')?.sex !== 'M' || !w.has(e, 'Health') || lifeStage(w, e) !== 'adult') return false;
   const sp = SPECIES[w.get(e, 'Species').id], h = w.get(e, 'Health'), n = w.get(e, 'Needs');
   if (h.hp < h.max * 0.7 || n.hunger < (sp.breedFed ?? 0.6) || n.energy < 0.3 || (w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
-  return (!sp.mateSeasons || sp.mateSeasons.includes(seasonIndex(tick))) && (!sp.condNeeded || wellFed(n, sp));
+  return inSeason(sp, n, tick) && (!sp.condNeeded || wellFed(n, sp));
 }
 // ¿Le falta lugar para criar? Lo sabe por lo que vive, no por una cuenta:
 // · conejos y ratones: si en su madriguera no hay lugar para la cría (vive ahí: lo ve). Si no da abasto, primero cava otra.
+//   La ratona, además, si junto a su cueva huele una y otra vez las marcas de otra ratona que cría: ahí no hay lugar para
+//   otro nido (bien comida necesita menos lugar; ver ai/territory.js).
 // · los que marcan su zona (zorro, lobo, oso): si en su zona huele muchas marcas ajenas y viene comiendo poco, no cría.
 // · los demás (y los aldeanos, que necesitan una cama): los frena la comida que encuentran.
 export function crowded(w, e, tick = 0) {
   const id = w.get(e, 'Species').id, b = w.get(e, 'Brain');
   const home = WARREN[id] ? b?.warren : null;
-  if (home != null) return residents(w, home, tick).home.length > WARREN[id].crowd + 1;
+  if (home != null) {
+    // Lo que llena la cueva son los grandes: la coneja pare en una cueva aparte (la gazapera), y la ratona puede quedar
+    // preñada de nuevo apenas pare, con la camada todavía en el nido (como las de verdad). Las crías no le quitan lugar a otro nido.
+    const n = residents(w, home, tick).home.filter(o => lifeStage(w, o) === 'adult').length;
+    if (n > WARREN[id].crowd + 1) return true;
+    const o = w.get(e, 'Sex')?.sex === 'F' ? burrowOf(home) : null;
+    return !!o && nestTaken(b, o.x, o.y, id, tick, w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1, firstBreeder(w, e));
+  }
   if (TERRITORY[id] && b && !w.has(e, 'Livestock')) return zoneTaken(b, id, tick) && (w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1) < 0.8;
+  return false;
+}
+
+// La gallina silvestre clueca: tiene huevos para poner, un nido con huevos que empolla, o pollitos chicos que cuida
+// (los ve a su lado: no pone de nuevo hasta que se las arreglan solos, unos 4 días).
+export const CHICK_DAYS = 4;
+export function eggsOf(w, mom) {
+  const out = [];
+  for (const g of w.query('Egg')) { const o = w.get(g, 'Egg'); if (o.mother === mom && o.brood && o.fertile) out.push(g); }
+  return out;
+}
+export function broody(w, e) {
+  const b = w.get(e, 'Brain');
+  if (b?.clutch || b?.nest) return true;
+  for (const o of w.query('Family')) {
+    if (w.get(o, 'Family').mother !== e || !w.has(o, 'Health')) continue;
+    if ((w.get(o, 'Age')?.ticks ?? 1e9) < CHICK_DAYS * TICKS_PER_DAY) return true;
+  }
   return false;
 }
 
@@ -98,9 +112,10 @@ export function conceive(w, mom, dad, tick) {
 }
 
 // Huevo: entidad quieta en el nido. Fecundado, eclosiona a los hatchDays; si no, solo sirve de comida.
-export function layEgg(w, mom, tick, fertile, genes = null, father = null, k = 0) {
+export function layEgg(w, mom, tick, fertile, genes = null, father = null, k = 0, tight = false) {
   const p = w.get(mom, 'Position'), sp = SPECIES[w.get(mom, 'Species').id], egg = w.create();
-  w.add(egg, 'Position', { x: Math.floor(p.x) + 0.3 + (k % 3) * 0.2, y: Math.floor(p.y) + 0.55 + (k % 2) * 0.12, face: 1 });
+  if (tight) w.add(egg, 'Position', { x: Math.floor(p.x) + 0.5 + ((k % 3) - 1) * 0.07, y: Math.floor(p.y) + 0.58 + (Math.floor(k / 3) % 3) * 0.03, face: 1 });   // amontonados bajo la gallina
+  else w.add(egg, 'Position', { x: Math.floor(p.x) + 0.3 + (k % 3) * 0.2, y: Math.floor(p.y) + 0.55 + (k % 2) * 0.12, face: 1 });
   w.add(egg, 'Egg', { fertile, laidAt: tick, hatchAt: tick + sp.hatchDays * TICKS_PER_DAY, genes, mother: mom, father, species: w.get(mom, 'Species').id,
     penned: w.has(mom, 'Livestock') });
   return egg;
@@ -113,7 +128,12 @@ export function hatchSystem(ctx, stats) {
   for (const egg of [...w.query('Egg')]) {
     const g = w.get(egg, 'Egg');
     if (!g.fertile) { if (tick - g.laidAt > 4 * TICKS_PER_DAY) w.destroy(egg); continue; }     // se echa a perder
-    if (tick < g.hatchAt) continue;
+    if (g.brood) {                                                       // en el nido de una gallina silvestre: crece solo con el calor de la madre encima
+      const m = g.mother, mp = w.has(m, 'Health') ? w.get(m, 'Position') : null, ep = w.get(egg, 'Position');
+      if (mp && Math.hypot(mp.x - ep.x, mp.y - ep.y) < 1) { g.dev = (g.dev ?? 0) + 20; g.cold = 0; }
+      else if ((g.cold = (g.cold ?? 0) + 20) > TICKS_PER_DAY * 0.5) { g.fertile = false; g.laidAt = tick; continue; }   // abandonado medio día: se enfrió y ya no nace
+      if (g.dev < SPECIES[g.species].hatchDays * TICKS_PER_DAY * 0.8) continue;
+    } else if (tick < g.hatchAt) continue;
     const p = w.get(egg, 'Position');
     const chick = spawnAnimal(w, rng, g.species, Math.floor(p.x), Math.floor(p.y), { ageFrac: 0, genes: g.genes, mother: w.has(g.mother, 'Health') ? g.mother : null });
     if (w.has(g.mother, 'Brain')) teachYoung(w.get(g.mother, 'Brain'), w.get(chick, 'Brain'), tick);
@@ -135,6 +155,12 @@ export function reproductionSystem(ctx, stats) {
     const id = w.get(mom, 'Species').id, sp = SPECIES[id], p = w.get(mom, 'Position');
     let n = sp.litter[0] + Math.floor(rng() * (sp.litter[1] - sp.litter[0] + 1));
     if (rng() < sp.twinChance) n++;
+    if (sp.eggs && !w.has(mom, 'Livestock') && w.has(mom, 'Brain')) {      // la gallina silvestre: los huevos están listos; los va a poner en un nido escondido (Brood)
+      if (sp.clutch) n = sp.clutch[0] + Math.floor(rng() * (sp.clutch[1] - sp.clutch[0] + 1));
+      w.get(mom, 'Brain').clutch = { genes: Array.from({ length: n }, () => inherit(w.get(mom, 'Genes'), preg.father, sp, rng)), father: preg.fatherId ?? null, at: tick };
+      w.remove(mom, 'Pregnancy');
+      continue;
+    }
     if (sp.eggs) {                                                           // las aves ponen huevos fecundados en un nido
       for (let i = 0; i < n; i++) layEgg(w, mom, tick, true, inherit(w.get(mom, 'Genes'), preg.father, sp, rng), preg.fatherId, i);
       w.remove(mom, 'Pregnancy'); rest(w, mom, tick, sp.gestationDays * sp.restAfterBirth);

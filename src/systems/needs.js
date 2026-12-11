@@ -2,20 +2,24 @@ import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
 // Hambre y energía bajan con el tiempo; dormir recupera energía. Vacías, dañan la salud.
-export function needsSystem(w, rainNow = false) {
+// En invierno el cuerpo de los que comen pasto gasta menos: se mueven poco y bajan el ritmo (el ciervo de verdad baja
+// mucho el ritmo del corazón en las noches de invierno); el ratón, dormido en su nido, se adormece del todo y casi no gasta.
+const WINTER_SAVE = 0.7, TORPOR = 0.3;
+export function needsSystem(w, rainNow = false, season = 0) {
   for (const e of w.query('Needs', 'Species')) {
     const n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
     const g = w.get(e, 'Genes'), brain = w.get(e, 'Brain'), running = w.get(e, 'Mover')?.run;
     const hungerRate = 1 / (sp.hungerDays * TICKS_PER_DAY), energyRate = 1 / (sp.energyDays * TICKS_PER_DAY * g.stamina);
+    const save = season === 3 && sp.diet === 'grass' && sp.wildWinter !== false && !w.has(e, 'Livestock') ? WINTER_SAVE : 1;
     if (brain.asleep) {
-      n.hunger -= hungerRate * (brain.hibernating ? 0.1 : 0.5);
+      n.hunger -= hungerRate * (brain.hibernating ? 0.1 : save < 1 && sp.torpor && brain.inDen ? TORPOR : 0.5 * save);
       const deep = sp.deep && n.hunger > 0.75 ? 0.55 : 1;                // un carnívoro bien comido duerme más hondo y más largo
       n.energy = Math.min(1, n.energy + energyRate * 3 * deep);
     } else if (brain.resting) {                                          // echado sin dormir: gasta poco y descansa algo
-      n.hunger -= hungerRate * 0.8 * (w.has(e, 'Pregnancy') ? 1.3 : 1);
+      n.hunger -= hungerRate * 0.8 * (w.has(e, 'Pregnancy') ? 1.3 : 1) * save;
       n.energy = Math.min(1, n.energy + energyRate * 0.5);
     } else {
-      n.hunger -= hungerRate * (running ? 1.6 : 1) * (w.has(e, 'Pregnancy') ? 1.3 : 1);
+      n.hunger -= hungerRate * (running ? 1.6 : 1) * (w.has(e, 'Pregnancy') ? 1.3 : 1) * save;
       n.energy -= energyRate * (running ? 2.5 : 1);
     }
     if (sp.thirstDays && !w.get(e, 'Livestock')?.penned) {               // sed (el ganado del corral toma del bebedero)

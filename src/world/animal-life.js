@@ -104,13 +104,16 @@ export function herdCenter(w, e, r) {
   return k ? [sx / k, sy / k, k] : null;
 }
 
-// El grupo de su especie más cercano (hasta 45 casillas): el miembro con más compañeros alrededor, pesando la distancia.
+// El grupo de su especie más cercano que llega a oír: el que se quedó solo llama (cacarea, bala, muge) y va hacia los que
+// le contestan. Más lejos que eso no sabe dónde andan (el lobo, con el aullido, se oye de lejos). Entre los que oye, el que
+// tiene más compañeros alrededor, pesando la distancia.
+export const CONTACT = { wolf: 45, deer: 20, cow: 22, goat: 18, sheep: 18, pig: 16, boar: 16, chicken: 16 };
 export function nearestGroup(w, e) {
-  const id = w.get(e, 'Species').id, p = w.get(e, 'Position'), mates = [];
+  const id = w.get(e, 'Species').id, p = w.get(e, 'Position'), mates = [], R = CONTACT[id] ?? 18;
   for (const o of w.query('Species', 'Position', 'Health')) {
     if (o === e || w.get(o, 'Species').id !== id || w.get(o, 'Livestock')?.penned) continue;
     const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
-    if (d < 45) mates.push([q.x, q.y, d]);
+    if (d < R) mates.push([q.x, q.y, d]);
   }
   let best = null, bs = -Infinity;
   for (const [x, y, d] of mates) {
@@ -123,6 +126,22 @@ export function nearestGroup(w, e) {
 }
 
 // ¿Hay algo que lo cubra en esta casilla? Copa de un árbol encima, una mata, o el bosque (según la especie).
+// El reparo de un lugar para un animal chico: bajo una mata o un árbol (1), al lado de una, a un salto (0,6), o entre el
+// pasto alto (0,5). El ratón de campo de verdad come cerca de las matas, y más cuanto más peligro siente: ahí, entre las
+// ramas, a un búho o a un águila les cuesta agarrarlo.
+export function shelterAt(grid, x, y) {
+  if (!grid.inside(x, y)) return 0;
+  const i = y * grid.w + x;
+  if (grid.bush[i] || grid.tree[i]) return 1;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    if (!grid.inside(x + dx, y + dy)) continue;
+    const j = (y + dy) * grid.w + x + dx;
+    if (grid.bush[j] || grid.tree[j]) return 0.6;
+  }
+  return (grid.grass[i] ?? 0) >= 0.7 ? 0.5 : 0;
+}
+// Cuánto le cuesta a un ave de presa agarrar algo en ese lugar (las ramas la frenan; el pasto alto, un poco).
+export const brushMul = (grid, x, y) => { const s = shelterAt(grid, Math.floor(x), Math.floor(y)); return s >= 1 ? 0.45 : s >= 0.6 ? 0.8 : s >= 0.5 ? 0.85 : 1; };
 export function coverAt(grid, sp, x, y) {
   if (!grid.inside(x, y)) return false;
   const i = y * grid.w + x, up = y > 0 ? i - grid.w : i;

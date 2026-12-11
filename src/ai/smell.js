@@ -20,7 +20,7 @@ import { inHeat } from '../systems/reproduction.js';
 import { attend } from '../world/critter-mind.js';
 import { smellAir } from './body.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { TERRITORY, noteMark } from './territory.js';
+import { TERRITORY, NEST_ZONE, noteMark } from './territory.js';
 
 // Hasta dónde huele (casillas, con un olor fuerte y sin viento). 0: no huele (o no le sirve).
 export const NOSE = {
@@ -120,6 +120,11 @@ function layECS(w, grid, e, tick) {
     deposit(grid, p.x, p.y, 1.6, tick, e, id, MARK);                    // marca su zona
     if (b) b.markAt = tick + 450 + (e % 7) * 40;
   }
+  if (NEST_ZONE[id] && b && tick >= (b.markAt ?? 0) && w.get(e, 'Sex')?.sex === 'F' && lifeStage(w, e) === 'adult' && !w.has(e, 'Livestock')
+    && (w.has(e, 'Pregnancy') || (w.get(e, 'Breeding')?.restUntil ?? 0) > tick - TICKS_PER_DAY)) {   // la ratona que cría (preñada o amamantando)
+    deposit(grid, p.x, p.y, 1.2, tick, e, id, MARK);                    // marca con orina alrededor de su nido
+    b.markAt = tick + 120 + (e % 5) * 20;
+  }
 }
 function layCritter(grid, c, tick) {
   if ((c.z ?? 0) > 0.3 || (FLYERS.has(c.k) && !GROUNDED.has(c.s))) return;   // volando no deja rastro
@@ -195,7 +200,7 @@ function sniffECS(w, grid, e, tick, wd) {
   const fam = w.get(e, 'Family'), best = gather(grid, p.x, p.y, reach, id, e, fam, tick, wd, b, w, null, male);
   if (best.mate) b.heat = { x: Math.round(best.mate.x * 10) / 10, y: Math.round(best.mate.y * 10) / 10, id: best.mate.id, at: tick, dep: best.mate.at };   // le llegó el olor de una hembra en celo: sabe hacia dónde ir
   for (const cls of SAVED) if (best[cls] && best[cls].i > 0.12) note(b, cls, best[cls], tick);
-  if (best.rival && best.rival.i > 0.1 && TERRITORY[id] && !w.has(e, 'Livestock')) noteMark(b, best.rival.x, best.rival.y, tick);   // dónde marcó un rival (ai/territory.js)
+  if (best.rival && best.rival.i > 0.1 && (TERRITORY[id] || NEST_ZONE[id]) && !w.has(e, 'Livestock')) noteMark(b, best.rival.x, best.rival.y, tick, best.rival.id);   // dónde marcó un rival (ai/territory.js)
   keep(b, best, tick);
   const pr = best.pred ?? (best.smoke?.i > 0.25 ? { ...best.smoke, k: 'fuego' } : null);
   const wild = !w.has(e, 'Livestock') && id !== 'human';

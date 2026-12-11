@@ -203,6 +203,7 @@ B.rabbit = { W: 36, H: 28, hipX: -3.5, shX: 3, hipH: 6, shH: 6.6, r: [4.4, 3.8, 
   gaits: { walk: HOP(5, 2, 2), run: HOP(10, 3, 4) },
   tail: { root: [-4, -1.5], n: 1, len: 1.2, w: [3], rest: R_TAIL.rest, k: 14, grav: 5, col: () => CREAM },
   pose: { ...poses(R_TAIL, { head: [2, -2], gy: 9, gf: 0.85 }), stand: { h: 0.78, f: 0.92, head: [2, -2], snout: 0.15 }, alert: { h: 1.05, f: 1.25, head: [1, -4], snout: 0 },
+    tall: { h: 1.2, f: 2.3, fx: [0, -2.5], head: [0.5, -4], snout: -0.2 },   // parada en dos patas, de frente al zorro: "te vi"
     lie: { h: 0.55, f: 0.6, legs: 'fold', fx: [1, 2], head: [1, -1], snout: 0.2 }, sleep: { h: 0.5, f: 0.52, legs: 'fold', fx: [1, 2], head: [1, 0], snout: 0.3 } },
   head: head({ sk: [2.4, 2.2], sn: [1, 0.6, 1.4, 2, 1.6], nose: '#e88a9a', ear: 'long', earL: 5, earAt: [-0.8, -1.8], eye: [0.6, -0.5] }),
   pal: c => pal(c, { belly: mix(c, CREAM, 0.6), muzzle: mix(c, CREAM, 0.5), near: c, far: shade(c, 0.8), paw: mix(c, CREAM, 0.4), farPaw: shade(c, 0.75), ear: shade(c, 0.85), inEar: '#e8a8b0' }) };
@@ -226,7 +227,8 @@ B.chicken = { W: 32, H: 30, biped: true, hipX: -2.5, shX: 3, hipH: 8.2, shH: 8.8
   tail: { root: [-3.6, -2.4], n: 2, len: 2.2, w: [4, 3], rest: CH_TAIL.rest, k: 10, grav: 10 },
   pose: { ...poses(CH_TAIL, { head: [1.5, -2], gy: 10 }),
     peck: { h: 0.95, f: 0.9, head: [3, 10], snout: 1.3, ground: true, fast: true },
-    lie: { h: 0.45, f: 0.45, legs: 'fold', head: [1, -1], snout: 0.1 }, sleep: { h: 0.42, f: 0.42, legs: 'fold', head: [-1, 1], snout: 0.6 } },
+    lie: { h: 0.45, f: 0.45, legs: 'fold', head: [1, -1], snout: 0.1 }, sleep: { h: 0.42, f: 0.42, legs: 'fold', head: [-1, 1], snout: 0.6 },
+    flat: { h: 0.36, f: 0.36, legs: 'fold', head: [3.5, 3.5], snout: 0.2 } },   // la clueca aplastada sobre el nido: el cuello estirado hacia adelante, pegado al suelo
   head: head({ sk: [2, 2], sn: [1.4, 0.2, 1.6, 1.4, 0.6], nose: null, ear: null, eye: [0.4, -0.5],
     extra: (B, P, x, y) => { const c = '#d23a3a'; R(Math.round(x - 1), Math.round(y - 2.8), 2, 1, c); if (P.sex === 'M') { R(Math.round(x - 1.5), Math.round(y - 3.6), 3, 1, c); px(Math.round(x + 1), Math.round(y + 1.6), c); } px(Math.round(x + 1.2), Math.round(y + 1.2), c); } }),
   over: (B, P) => {                                                      // el ala (aletea al huir)
@@ -242,7 +244,7 @@ function rng(q) { let r = Math.floor(q * 1e6) || 7; return () => (r = (r * 16807
 function patches(q, n, a, b) { const r = rng(q), S = []; for (let i = 0; i < n; i++) S.push([r() * 18, -0.8 + r() * 1.3, a + r() * (b - a), null]); return S; }
 function dots(q, n) { const r = rng(q), S = []; for (let i = 0; i < n; i++) S.push([3 + r() * 13, -0.55 + r() * 0.5, 0.5, null]); return S; }
 
-const MODE = { ...WOLF_MODE, graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck' };
+const MODE = { ...WOLF_MODE, graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat' };
 export const hasBody = sp => !!B[sp] || sp === 'snake';
 
 // El cuadro del animal (con su borde: un tono oscuro de su color, o amarillo si está elegido), centrado en el animal y con
@@ -277,6 +279,7 @@ export function beastBody(e, o) {
   // la mente manda: si vigila mientras pasta, levanta la cabeza
   const scan = o.brain?.job?.scan;
   if ((mode === 'graze' || mode === 'root') && scan) mode = 'alert';
+  if (mode === 'alert' && o.brain?.job?.tall && P.pose.tall) mode = 'tall';   // la liebre se para en dos patas para que el cazador sepa que lo vio
   if (sp === 'chicken') {                                                // la gallina: picotea, cabecea y aletea al huir
     if (act === 'peck' || (mode === 'stand' && now(s, 'peck', t, 2, 7, 0.25) >= 0)) mode = now(s, 'pk', t, 0.3, 1.1, 0.22) >= 0 || act !== 'peck' ? 'peck' : 'stand';
     Bd.flap = mode === 'flee' && s.v > 0.3 ? Math.sin(t * 40) : 0;
