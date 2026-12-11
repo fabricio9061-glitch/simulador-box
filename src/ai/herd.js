@@ -17,7 +17,7 @@ import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { lifeStage } from '../entities/spawn.js';
-import { mindOf } from './mind.js';
+import { mindOf, strength } from './mind.js';
 import { senescence, vitalOf } from './vitality.js';
 import { encounter, view, standing, metRecently, winsText } from './rank.js';
 
@@ -38,6 +38,8 @@ export function rankOf(w, e) {
   if (male && (id === 'deer' || id === 'goat' || id === 'boar')) r *= 1.25;   // astas, cuernos y colmillos
   return r;
 }
+// Cuánto sabe del lugar: las aguadas y los pastos que recuerda (cada uno, lo que vivió; los viejos, más y más lejos).
+const knows = (b, tick) => { let k = 0; for (const kind of ['water', 'food']) for (const m of b?.mem?.[kind] ?? []) k += strength(m, kind, tick) * (kind === 'water' ? 1.5 : 1); return k; };
 const ME = (w, e) => ({ h: w.get(e, 'Brain'), key: e, rhp: rankOf(w, e), bold: mindOf(w, e).bold, submits: false });
 const isParent = (w, kid, p) => { const f = w.get(kid, 'Family'); return !!f && (f.mother === p || f.father === p); };
 // Los suyos a menos de r casillas (adultos y crías), sin los del corral.
@@ -95,9 +97,10 @@ export function rankSystem(w, tick, floatText) {
 function trust(w, e, o, id, tick, me) {
   const v = view(w.get(e, 'Brain').dom, o, tick), ao = w.get(o, 'Age'), old = ao ? ao.ticks / ao.max : 0;
   if (id === 'wolf') return isParent(w, e, o) ? 3 : v < -0.1 ? 1 - v : 0;      // a sus padres (la manada es su familia)
-  if (MATRIARCH.has(id)) {                                                // a la más vieja que conoce y sabe dónde hay agua
-    if (old <= me + 0.05) return 0;
-    return old * 2 + (w.get(o, 'Brain')?.water ? 0.5 : 0) + (v < 0 ? -v * 0.5 : 0);
+  if (MATRIARCH.has(id)) {                                                // a la que sabe más que él (aguadas y pastos que él no conoce)
+    const extra = knows(w.get(o, 'Brain'), tick) - knows(w.get(e, 'Brain'), tick);
+    if (extra <= 0.3 || old <= me) return 0;                             // si sabe lo mismo que ella, no la necesita
+    return extra * (w.get(e, 'Brain').water ? 1 : 2) + old + (v < 0 ? -v * 0.3 : 0);   // sin aguada propia (o se le secó), la sigue más
   }
   if (id === 'chicken') return w.get(o, 'Sex')?.sex === 'M' && w.get(e, 'Sex')?.sex === 'F' ? 2 : v < -0.1 ? -v : 0;   // la gallina, al gallo
   return v < -0.1 ? -v : 0;                                              // al que le gana
@@ -124,7 +127,7 @@ export function rankText(w, e, tick) {
   const top = L.s?.known >= 2 && L.s.above === 0;
   const follows = id === 'deer' ? 'Los ciervos no tienen jefe: se mueven cuando la mayoría del grupo se pone en marcha.'
     : L.e != null ? (id === 'wolf' && isParent(w, e, L.e) ? `Sigue a ${w.get(L.e, 'Sex')?.sex === 'F' ? 'su madre' : 'su padre'}: la manada es su familia.`
-      : MATRIARCH.has(id) ? (w.get(L.e, 'Sex')?.sex === 'F' ? 'Sigue a la más vieja que conoce: sabe dónde hay pasto y agua.' : 'Sigue al más viejo que conoce: sabe dónde hay pasto y agua.') : `Sigue ${who} que le gana.`)
+      : MATRIARCH.has(id) ? (w.get(L.e, 'Sex')?.sex === 'F' ? `Sigue a una más vieja que conoce aguadas y pastos que ${fem ? 'ella' : 'él'} no.` : `Sigue a uno más viejo que conoce aguadas y pastos que ${fem ? 'ella' : 'él'} no.`) : `Sigue ${who} que le gana.`)
     : top ? `Nadie de ${flock} le gana: ${fem ? 'ella' : 'él'} va adelante y los otros le dejan el mejor lugar.` : 'No sigue a nadie en especial.';
   return `${knows}. ${follows}`;
 }
