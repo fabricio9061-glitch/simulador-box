@@ -30,6 +30,29 @@ import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNe
 import { fleeLabel, survivedE, huntedWellE, alarmClass } from '../inner.js';
 import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
 
+// La presa lo descubrió y se le quedó mirando de frente (la liebre, parada en dos patas bien a la vista). El que caza al
+// acecho (el zorro, el yaguareté, la víbora) vive de la sorpresa: descubierto de lejos, casi siempre desiste y busca otra
+// (así hace el zorro con la liebre que se para, y el guepardo con la gacela que lo vio). El que caza a la carrera (el lobo,
+// el oso) prueba igual más seguido. Con mucha hambre se arriesga. Lo anota: esa presa, así, le sale mal.
+const COURSER = new Set(['wolf', 'bear']);
+const STANDS = new Set(['rabbit']), TALL_FOR = new Set(['fox', 'wolf', 'jaguar']);   // la liebre se para ante los cazadores de tierra
+function spotted(ctx, e, t, job) {
+  const { w, tick } = ctx, tb = w.get(t, 'Brain');
+  if (tb?.aware?.e !== e || tb.job?.type !== 'Alert') return false;
+  job.spotSeen = true;
+  const b = w.get(e, 'Brain'), id = w.get(e, 'Species').id, k = w.get(t, 'Species').id, hunger = w.get(e, 'Needs')?.hunger ?? 1;
+  const keep = (hunger < 0.2 ? 0.55 : 0) + 0.25 * mindOf(w, e).bold + (COURSER.has(id) ? 0.45 : 0.05) - (tb.job.tall ? 0.15 : 0);
+  if (rng01(ctx) < keep) return false;
+  learnHunt(b, k, false);
+  b.spotted = [...(b.spotted ?? []).filter(s => s.until > tick && s.e !== t), { e: t, until: tick + 900 }].slice(-3);   // a esa la deja en paz un rato
+  b.gaveUp = { k, at: tick, tall: !!tb.job.tall };
+  (b.cooldown ??= {}).Hunt = tick + 60;
+  return true;
+}
+// El llamado de contacto del que se quedó solo (para que le contesten los suyos).
+const CONTACT_CALL = { chicken: 'Coc, coc... ¿coc?', sheep: 'Beee...', goat: 'Meee...', cow: 'Muuu...', deer: 'Iii...', pig: 'Oinc...', boar: 'Oinc...' };
+// Lo que le ve hacer al cazador que vigila (ai/senses.js: intentOf), para el cartel.
+const INTENT_LABEL = { viene: 'que viene para acá ', carga: 'que viene corriendo ', acecha: 'al acecho ', pasa: 'que pasa ', ocupado: 'que no caza ', come: 'que come ', quieto: 'que mira ' };
 const goTo = (ctx, e, tx, ty, opts) => {
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
   const gates = ctx.w.get(e, 'Mover').gates ?? !!SPECIES[ctx.w.get(e, 'Species').id].opensGates;
@@ -459,13 +482,24 @@ export const JOBS = {
       const b = w.get(e, 'Brain');
       // Vigila: cada tanto levanta la cabeza y mira alrededor (con la cabeza arriba no come, pero ve lejos). El nervioso,
       // el que está solo y el que recuerda un susto en ese lugar levantan la cabeza más seguido.
+      // Con un cazador a la vista que no viene por él (pasa de largo, come, descansa), sigue comiendo pero lo vigila de reojo:
+      // levanta la cabeza bastante más seguido, mirando para ese lado.
+      const eye = b.aware && ctx.tick < b.aware.until && w.has(b.aware.e, 'Position') ? b.aware : null;
       if (job.scanAt == null) job.scanAt = ctx.tick + 8 + Math.floor(ctx.rng() * 30);
       if (ctx.tick >= job.scanAt) {
         job.scan = !job.scan;
         job.scanAt = ctx.tick + Math.round(job.scan ? 6 + ctx.rng() * 12
-          : (25 + ctx.rng() * 55) * (1.35 - 0.7 * vigilance(w, e)) * (1 + Math.min(job.herd ?? 0, 6) * 0.12) / (1 + dangerAt(b, x, y) * 2));
+          : (25 + ctx.rng() * 55) * (1.35 - 0.7 * vigilance(w, e)) * (1 + Math.min(job.herd ?? 0, 6) * 0.12) / (1 + dangerAt(b, x, y) * 2) * (eye ? 0.4 : 1));
       }
-      if (job.scan) { job.label = 'Levanta la cabeza y vigila'; return 'RUNNING'; }
+      if (job.scan) {
+        if (eye) {
+          const q = w.get(eye.e, 'Position'), me = w.get(e, 'Position');
+          if (Math.abs(q.x - me.x) > 0.3) me.face = q.x > me.x ? 1 : -1;
+          w.get(e, 'Mover').hd = Math.atan2(q.y - me.y, q.x - me.x);
+          job.label = `Levanta la cabeza y vigila a ${aName(eye.k)}`;
+        } else job.label = 'Levanta la cabeza y vigila';
+        return 'RUNNING';
+      }
       if (job.far && !job.crop && grid.grass[i] < 0.15) { forget(b, 'food', x, y); return 'DONE'; }   // ya no hay pasto donde recordaba
       if (job.crop && (grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE)) {   // el ratón roe las espigas
         if (!job.noted) { job.noted = true; remember(b, 'food', x, y, ctx.tick, 0.6, 'campo'); }
@@ -557,6 +591,7 @@ export const JOBS = {
         return 'RUNNING';
       }
       if (!carcass && ctx.tick > job.giveUpAt) { learnHunt(w.get(e, 'Brain'), w.get(t, 'Species')?.id, false); return 'FAIL'; }   // se escapó (y aprende)
+      if (!carcass && !job.spotSeen && d > 2.2 && spotted(ctx, e, t, job)) return 'FAIL';   // lo vieron venir: desiste
       if (ctx.tick >= job.repathAt || !mover.path.length) {
         const [tx, ty] = tileOf(q);
         if (!goTo(ctx, e, tx, ty, { adjacent: true, maxNodes: 1500 })) return 'FAIL';
@@ -667,6 +702,11 @@ export const JOBS = {
       const { w, tick } = ctx, b = w.get(e, 'Brain'), call = b.call && tick < b.call.until ? b.call : null;
       const t = call ? [call.x, call.y] : nearestGroup(w, e);
       job.t = 0;
+      if (!t && !call) {                                                // llama a los suyos y no le contesta nadie: se queda por acá
+        b.unheard = tick;
+        const c = CONTACT_CALL[w.get(e, 'Species').id], p = w.get(e, 'Position');
+        if (c && tick >= (b.callAt ?? 0)) { floatText(p.x, p.y - 1.1, c, '#e8e0c8'); b.callAt = tick + 260; }
+      } else b.unheard = null;
       if (call) job.label = call.by && call.by !== 'wolf' ? (call.why === 'susto' ? 'Acude al llamado de los suyos después del susto' : 'Acude al llamado de los suyos') : 'Acude al aullido de la manada';
       job.ok = !!t && goTo(ctx, e, t[0], t[1], { adjacent: true, maxNodes: 3000 });
     },
@@ -726,12 +766,13 @@ export const JOBS = {
       const { w, tick, grid, rng } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
       if (!b.nest) {                                                      // elige dónde: el rincón más tapado que encuentra (debajo de una mata o al
         const p = w.get(e, 'Position'), px = Math.floor(p.x), py = Math.floor(p.y);   // pie de un árbol, donde las ramas la cubren desde arriba), cerca, donde no vio peligro
-        const sp = SPECIES[w.get(e, 'Species').id];
+        const sp = SPECIES[w.get(e, 'Species').id], wat = bestMemory(b, 'water', px, py, 40, tick);   // y no muy lejos del agua que conoce (va a salir a tomar)
         let best = null, bs = -1e9;
         for (let k = 0; k < 60; k++) {
           const x = px + Math.floor((rng() - 0.5) * 13), y = py + Math.floor((rng() - 0.5) * 13);
           if (!grid.inside(x, y) || !grid.passable(x, y, false) || grid.built[y * grid.w + x] || grid.tree[y * grid.w + x] || grid.bush[y * grid.w + x]) continue;
-          const sc = (coverAt(grid, sp, x, y) ? 2.5 : 0) + shelterAt(grid, x, y) * 2 - Math.hypot(x - px, y - py) / 6 - dangerAt(b, x, y, tick) * 1.5 + rng() * 0.3;
+          const sc = (coverAt(grid, sp, x, y) ? 2.5 : 0) + shelterAt(grid, x, y) * 2 - Math.hypot(x - px, y - py) / 6 - dangerAt(b, x, y, tick) * 1.5 + rng() * 0.3
+            - (wat ? Math.max(0, Math.hypot(x - wat.x, y - wat.y) - 6) / 10 : 0);
           if (sc > bs) { bs = sc; best = [x, y]; }
         }
         if (!best) return 'FAIL';
@@ -927,8 +968,17 @@ export const JOBS = {
       const { w, tick } = ctx, b = w.get(e, 'Brain'), p = w.get(e, 'Position'), m = w.get(e, 'Mover');
       const t = threatNear(w, e), al = alarmNow(w, e, b, tick);           // si fue un ave que pasó, el susto dura poco (ai/mind.js)
       let fx, fy;
-      if (t) { const q = w.get(t.e, 'Position'); fx = q.x; fy = q.y; job.label = `Vigilando a ${aName(w.get(t.e, 'Species').id)} (a ${Math.round(t.d)} casillas)`; }
-      else if (al) { fx = al.x; fy = al.y; job.label = al.smell ? `Alerta: huele ${al.k === 'fuego' ? 'humo' : aName(al.k)} en el viento` : al.saw ? `${al.saw === 'hoot' ? 'Se agacha y escucha' : 'Se queda inmóvil'}: ${sawText(al)}` : `Alerta: oyó el aviso de ${aName(al.by)}`; }
+      if (t) {
+        const q = w.get(t.e, 'Position'), k = w.get(t.e, 'Species').id; fx = q.x; fy = q.y;
+        job.tall = STANDS.has(w.get(e, 'Species').id) && TALL_FOR.has(k) && t.seen && t.d > 2.5 && t.intent !== 'carga';   // la liebre: parada en dos patas, de frente
+        job.label = job.tall ? `En dos patas, de frente a ${aName(k)}: le muestra que lo vio` : `Vigilando a ${aName(k)} ${INTENT_LABEL[t.intent] ?? ''}(a ${Math.round(t.d)} casillas)`;
+      }
+      else if (al) {
+        fx = al.x; fy = al.y; job.label = al.smell ? `Alerta: huele ${al.k === 'fuego' ? 'humo' : aName(al.k)} en el viento` : al.saw ? `${al.saw === 'hoot' ? 'Se agacha y escucha' : 'Se queda inmóvil'}: ${sawText(al)}` : `Alerta: oyó el aviso de ${aName(al.by)}`;
+        // Oyó la alarma de otro y no ve nada: mira bien un rato (el nervioso, más) y vuelve a lo suyo, atento. Así hacen las
+        // presas de verdad: después de un aviso se paran a mirar, y si no ven al cazador siguen comiendo.
+        if (!al.saw && !al.panic && (job.look = (job.look ?? 0) + 1) > 16 + 30 * mindOf(w, e).nervous) { al.checked = tick; return 'DONE'; }
+      }
       else if (b.plan?.steps[b.plan.i] === 'Alert' && job.t < 45) { job.t++; m.path.length = 0; job.label = 'Mira bien alrededor después del susto'; if (job.t % 15 === 0) p.face = -(p.face ?? 1); return 'RUNNING'; }   // su plan: quedarse atento un momento
       else return 'DONE';
       m.path.length = 0;

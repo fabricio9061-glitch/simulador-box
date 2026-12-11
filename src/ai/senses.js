@@ -5,7 +5,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
 import { perceives, tickNow, remember, dangerAt } from './mind.js';
 import { coverAt, shelterAt } from '../world/animal-life.js';
-import { wariness, huntSkill } from './learning.js';
+import { wariness, huntSkill, fearOf } from './learning.js';
 import { learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
 import { taste } from './diet.js';
 
@@ -52,32 +52,73 @@ function personThreat(w, e) {                                           // (sin 
     return Math.hypot(q.x - p.x, q.y - p.y) <= r * st;
   });
 }
+// Qué está haciendo el cazador que tiene a la vista, por lo que se ve de afuera: si viene derecho hacia él (y si corre), si
+// está agazapado y quieto, si camina para otro lado, si está echado, tomando agua o comiendo lo que cazó. Las presas de
+// verdad no huyen de cualquier cazador que ven: miran qué hace. Huyen antes del que se acerca rápido y derecho, y al que
+// come o descansa lo dejan estar más cerca y lo vigilan de reojo sin dejar de comer (huir cada vez las mataría de hambre).
+// how: cómo lo percibe (2: solo lo oye, no sabe qué hace).
+const BUSY = new Set(['Drink', 'Loaf', 'EatBerries', 'RaidHive', 'Root', 'Mate', 'Nurse', 'Play', 'Rut', 'Graze', 'Brood', 'Shelter', 'Sleep', 'Hibernate']);
+export function intentOf(w, e, o, how = 1) {
+  if (how === 2) return 'oído';
+  const ob = w.get(o, 'Brain'), j = ob?.job, m = w.get(o, 'Mover');
+  if (m?.path?.length && Math.abs(m.vx ?? 0) + Math.abs(m.vy ?? 0) > 0.002) {
+    const p = w.get(e, 'Position'), q = w.get(o, 'Position'), dx = p.x - q.x, dy = p.y - q.y;
+    const cos = (m.vx * dx + m.vy * dy) / ((Math.hypot(dx, dy) || 1) * Math.hypot(m.vx, m.vy));
+    return cos > 0.55 ? (m.run ? 'carga' : 'viene') : 'pasa';         // derecho hacia él (a menos de ~55°) o de largo
+  }
+  if (j?.type === 'Hunt' && j.target != null && w.has(j.target, 'Carcass')) return 'come';   // con la cabeza en lo que cazó
+  if (j?.type === 'Hunt' || j?.type === 'Track' || j?.type === 'RaidBurrow') return 'acecha';   // agazapado, mirando fijo
+  if (ob?.resting || BUSY.has(j?.type)) return 'ocupado';
+  return 'quieto';
+}
+// Qué tan peligroso se ve cada cosa que hace (para fijarse primero en el que más asusta, no en el más cerca).
+const MENACE = { carga: 4, viene: 2.2, acecha: 2, oído: 1.4, quieto: 1.2, pasa: 1, ocupado: 0.7, come: 0.6 };
 function animalThreat(w, e) {
   const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), sp = SPECIES[w.get(e, 'Species').id], now = tickNow();
-  const a = b.aware;
-  if (a && now < a.until && alive(w, a.e) && w.has(a.e, 'Position') && !w.get(a.e, 'Brain')?.asleep) {   // ya lo tenía visto
+  const a = b.aware, keep = a && now < a.until && alive(w, a.e) && w.has(a.e, 'Position') && !w.get(a.e, 'Brain')?.asleep && !b.asleep;
+  if (keep && now < (a.scan ?? 0)) {                                   // ya lo tenía visto
     const q = w.get(a.e, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
-    if (d <= sp.sight * 1.3 && !b.asleep) {
-      const how = perceives(w, e, a.e, d, q);
-      if (how) { a.until = now + 40; a.x = q.x; a.y = q.y; }
-      return { e: a.e, d, seen: !!how };
+    if (d <= sp.sight * 1.3) {
+      const how = perceives(w, e, a.e, d, q), intent = how ? intentOf(w, e, a.e, how) : a.i ?? 'quieto';
+      if (how) { a.until = now + 40; a.x = q.x; a.y = q.y; a.i = intent; }
+      return { e: a.e, d, seen: !!how, intent };
     }
   }
+  // Mira alrededor (también cada tanto mientras vigila a uno: puede aparecer otro que asusta más).
   const R = Math.max(sp.sight * 1.2, 12);
-  let best = null, bd = Infinity;
+  let best = null, bd = Infinity, bs = Infinity, bi = null;
   for (const o of w.query('Position', 'Species')) {
     if (o === e) continue;
     const q = w.get(o, 'Position'), dx = q.x - p.x, dy = q.y - p.y;
     if (Math.abs(dx) > R || Math.abs(dy) > R) continue;
     const d = Math.hypot(dx, dy);
-    if (d >= bd || d > R || !alive(w, o) || w.get(o, 'Brain')?.asleep || !fears(w, e, o)) continue;
-    if (perceives(w, e, o, d, q)) { best = o; bd = d; }
+    if (d > R || d >= bs * 4 || !alive(w, o) || w.get(o, 'Brain')?.asleep || !fears(w, e, o)) continue;
+    const how = perceives(w, e, o, d, q);
+    if (!how) continue;
+    const intent = intentOf(w, e, o, how), sc = d / MENACE[intent];
+    if (sc < bs) { bs = sc; best = o; bd = d; bi = intent; }
   }
-  if (best == null) { if (a && now >= a.until) b.aware = null; return null; }
+  if (best == null) {
+    if (keep) {                                                         // se le perdió de vista: lo sigue teniendo presente un rato
+      const q = w.get(a.e, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+      if (d <= sp.sight * 1.3) return { e: a.e, d, seen: false, intent: a.i ?? 'quieto' };
+    }
+    if (a && now >= a.until) b.aware = null;
+    return null;
+  }
   const q = w.get(best, 'Position'), kind = w.get(best, 'Species').id;
-  if (a?.e !== best) remember(b, 'danger', q.x, q.y, now, 0.5, kind);   // un peligro nuevo: se acuerda del lugar
-  b.aware = { e: best, x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10, until: now + 40, k: kind };
-  return { e: best, d: bd, seen: true };
+  if (a?.e !== best) remember(b, 'danger', q.x, q.y, now, MENACE[bi] >= 2 ? 0.5 : 0.25, kind);   // un peligro nuevo: se acuerda del lugar (más si venía por él)
+  b.aware = { e: best, x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10, until: now + 40, k: kind, i: bi, scan: now + (MENACE[bi] >= 2 ? 40 : 12) };
+  return { e: best, d: bd, seen: true, intent: bi };
+}
+// Cuánto deja acercarse a un cazador según lo que lo ve hacer, como fracción de su distancia de huida: [huye, se pone
+// alerta]. Más allá, sigue con lo suyo y lo vigila de reojo (levanta la cabeza más seguido, mirando para ese lado).
+// Al que viene a la carrera, ni lo piensa. Lo que le pasó con esa clase de cazador lo hace más asustadizo.
+const REACT = { carga: [99, 99], viene: [1, 99], acecha: [0.85, 99], oído: [0.7, 99], quieto: [0.6, 1.4], pasa: [0.5, 1.05], ocupado: [0.4, 0.8], come: [0.35, 0.65] };
+export function reactTo(w, e, t, fd, tick) {
+  const [f, a] = REACT[t.intent ?? 'viene'], m = w.get(e, 'Brain'), kind = w.get(t.e, 'Species')?.id;
+  const jumpy = 1 + 0.8 * (m ? fearOf(m, kind, tick) : 0);
+  return t.d <= fd * f * jumpy ? 'flee' : t.d <= fd * a * jumpy ? 'alert' : 'watch';
 }
 export const carcassNear = (w, e, r) => nearest(w, e, r, o => w.has(o, 'Carcass'));
 // En grupo se está más seguro: un lobo o un oso no se anima con un aldeano que tiene a otro adulto al lado
@@ -157,6 +198,7 @@ export const preyNear = (w, e, r, tick) => {
   return nearest(w, e, r, o => {
     if (!alive(w, o) || !isPredatorOf(w, e, o) || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.inDen || roosting(w, o)) return false;
     if (mine && shunned(b, w.get(o, 'Species').id, t, starving)) { passedBy(b, w.get(o, 'Species').id, t); return false; }   // le tomó miedo: la deja pasar
+    if (mine && !starving && b.spotted?.some(s => s.e === o && t < s.until)) return false;   // esa lo vio venir hace un rato: la deja
     if (risky(w.get(o, 'Species').id) && hunger > RISKY_HUNGER) return false;   // otro cazador: solo con mucha hambre
     return starving ? hash(o, e, Math.floor(t / 600)) < 0.35 || !hidden(w, o, tick) : !guarded(w, o) && !hidden(w, o, tick);
   }, like);

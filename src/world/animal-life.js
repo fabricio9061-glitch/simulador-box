@@ -104,13 +104,16 @@ export function herdCenter(w, e, r) {
   return k ? [sx / k, sy / k, k] : null;
 }
 
-// El grupo de su especie más cercano (hasta 45 casillas): el miembro con más compañeros alrededor, pesando la distancia.
+// El grupo de su especie más cercano que llega a oír: el que se quedó solo llama (cacarea, bala, muge) y va hacia los que
+// le contestan. Más lejos que eso no sabe dónde andan (el lobo, con el aullido, se oye de lejos). Entre los que oye, el que
+// tiene más compañeros alrededor, pesando la distancia.
+export const CONTACT = { wolf: 45, deer: 20, cow: 22, goat: 18, sheep: 18, pig: 16, boar: 16, chicken: 16 };
 export function nearestGroup(w, e) {
-  const id = w.get(e, 'Species').id, p = w.get(e, 'Position'), mates = [];
+  const id = w.get(e, 'Species').id, p = w.get(e, 'Position'), mates = [], R = CONTACT[id] ?? 18;
   for (const o of w.query('Species', 'Position', 'Health')) {
     if (o === e || w.get(o, 'Species').id !== id || w.get(o, 'Livestock')?.penned) continue;
     const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
-    if (d < 45) mates.push([q.x, q.y, d]);
+    if (d < R) mates.push([q.x, q.y, d]);
   }
   let best = null, bs = -Infinity;
   for (const [x, y, d] of mates) {

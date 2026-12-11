@@ -5,7 +5,7 @@ import { nearestFire, fireNear } from '../world/fire.js';
 import { hazardNear, volcanoActive } from '../world/volcano.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
-import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf, sitting } from './senses.js';
+import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf, sitting, reactTo } from './senses.js';
 import { mindOf, fleeDistance, charging, alarmFresh, alarmNow, applyWhims, tidyMemory, hunter, RUMINANT, bestMemory, forget, dangerAt } from './mind.js';
 import { canBreed, eggsOf } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -220,7 +220,7 @@ function animalLife(ctx, e, sp, n, restTime, milk) {
   if (social(sp) && !ls?.penned) {
     const call = b.call && tick < b.call.until;
     const lonely = 0.3 + 0.3 * mind.social;                    // el sociable extraña antes a los suyos
-    o.Regroup = call && n.hunger > 0.3 ? 0.55 : (n.social ?? 1) < lonely ? need(n.social ?? 1) * 1.3 + 0.15 : 0;
+    o.Regroup = call && n.hunger > 0.3 ? 0.55 : (n.social ?? 1) < lonely ? (need(n.social ?? 1) * 1.3 + 0.15) * Math.min(1, Math.max(0.1, (n.hunger - 0.2) / 0.5)) : 0;   // con hambre, primero come
   }
   // Refugio de la lluvia, la nieve o el calor, si no tiene hambre ni sed.
   const why = sp.shelter && wild ? shelterReason(grid, ctx.clock.hour) : null;
@@ -320,11 +320,15 @@ function common(ctx, e, sp) {
     // ella y a los huevos). Sale disparada recién cuando el cazador la tiene encima o se le viene derecho.
     const sit = !person && sitting(w, e);
     if (person) flee = t ? 2 : 0;
-    else if (t) { if (t.d <= (sit ? 1.3 : fleeDistance(w, e) * (starving ? 0.45 : 1)) || (t.seen && charging(w, t.e, e) && (!sit || t.d < 2.2))) flee = 2; else alert = starving || sit ? 0 : 1.3; }
+    else if (sit && t) { if (t.d <= 1.3 || (t.seen && charging(w, t.e, e) && t.d < 2.2)) flee = 2; }
+    else if (t) {                                                       // según lo que lo ve hacer: huye, se pone alerta o lo vigila de reojo
+      const r = t.seen && charging(w, t.e, e) ? 'flee' : reactTo(w, e, t, fleeDistance(w, e) * (starving ? 0.45 : 1), ctx.tick);
+      if (r === 'flee') flee = 2; else if (r === 'alert' && !starving) alert = 1.3;
+    }
     else if (sit) { /* oye la alarma de los demás y se aplasta más contra el nido */ }
     else {
       const b = w.get(e, 'Brain'), al = alarmNow(w, e, b, ctx.tick), p = w.get(e, 'Position');
-      if (al && !starving && Math.hypot(al.x - p.x, al.y - p.y) < 12) {
+      if (al && !al.checked && !starving && Math.hypot(al.x - p.x, al.y - p.y) < 12) {   // (si ya miró bien y no vio nada, sigue con lo suyo)
         const m = mindOf(w, e), r = alarmReaction(w, e, al, b.job?.type);   // cada aviso pide otra cosa: esconderse del águila, salir del agua...
         if (r === 'flee') flee = 1.9;
         else if (r === 'alert') alert = 1.2;

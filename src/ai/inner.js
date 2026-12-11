@@ -323,6 +323,16 @@ export function huntedWellE(w, e, tick) { driftE(w, e, 'bold', 0.01, 'le fue bie
 
 // ---------------- lo que piensa, en primera persona ----------------
 const lc = s => s ? s[0].toLowerCase() + s.slice(1) : '';
+const up = s => s ? s[0].toUpperCase() + s.slice(1) : '';
+// Lo que le ve hacer al cazador que vigila (ai/senses.js: intentOf).
+const WATCHING = new Set(['Graze', 'EatBerries', 'Drink', 'Root', 'Loaf', 'Wander', 'Regroup']);
+function doingText(w, o, i) {
+  if (i === 'come') return 'comiendo lo que cazó';
+  if (i === 'pasa') return 'que pasa de largo';
+  if (i === 'quieto') return 'que está mirando';
+  const j = w.get(o, 'Brain')?.job?.type;
+  return j === 'Drink' ? 'tomando agua' : j === 'EatBerries' ? 'comiendo bayas' : j === 'RaidHive' ? 'comiendo miel' : j === 'Root' ? 'hozando' : j === 'Mate' || j === 'Rut' ? 'en celo, ocupado en lo suyo' : j === 'Nurse' ? 'con sus crías' : j === 'Play' ? 'jugando' : j === 'Brood' ? 'echado en su nido' : 'descansando';
+}
 const g = (fem, m, f) => fem ? f : m;
 // Animal grande. ctx: { w, tick }.
 export function thoughtE(w, e, tick) {
@@ -350,7 +360,32 @@ export function thoughtE(w, e, tick) {
   if (cur === 'Retreat') return 'Perdí. Mejor me voy.';
   if (b.waitWhy && tick - b.waitWhy.at < 120 && cur !== 'Drink') return `Tengo sed, pero vi ${b.waitWhy.k ? aName(b.waitWhy.k) : 'peligro'} en el agua y espero.`;
   if (al?.saw && cur === 'Alert' && SAW_STILL[al.saw]) return SAW_STILL[al.saw](al.k, fem);
+  const aw = b.aware && tick < b.aware.until && w.has(b.aware.e, 'Position') ? b.aware : null, ak = aw ? aName(aw.k) : '', lo = ak.startsWith('una ') ? 'la' : 'lo';
+  if (aw && cur === 'Alert' && b.job?.tall) return `Me paro en dos patas, bien a la vista, de frente a${ak.startsWith('una ') ? ' ' + ak : ak.replace(/^un /, 'l ')}: que sepa que lo vi. Al que lo descubren no le conviene correrme.`;
+  if (b.gaveUp && tick - b.gaveUp.at < 300 && cur !== 'Hunt') {        // el cazador que desistió porque lo vieron
+    const gk = aName(b.gaveUp.k), gl = gk.startsWith('una ') ? 'la' : 'lo';
+    return `${up(gk)} me vio venir${b.gaveUp.tall ? ' y se paró en dos patas a mirarme' : ' y se me quedó mirando'}: así no ${gl} agarro. Busco otra presa.`;
+  }
+  if (aw && cur === 'Alert') {                                          // lo tiene a la vista: según lo que le ve hacer
+    const d = Math.round(Math.hypot(w.get(aw.e, 'Position').x - w.get(e, 'Position').x, w.get(aw.e, 'Position').y - w.get(e, 'Position').y));
+    switch (aw.i) {
+      case 'viene': return `${up(ak)} viene derecho para acá (está a ${d} casillas): no le saco los ojos de encima, ${g(fem, 'listo', 'lista')} para correr.`;
+      case 'acecha': return `${up(ak)} está al acecho, mirando fijo para este lado. Si se mueve, corro.`;
+      case 'oído': return `Oí algo moverse ahí cerca y no veo qué es: me quedo ${g(fem, 'quieto', 'quieta')}, escuchando.`;
+      case 'pasa': return `Pasa ${ak} a ${d} casillas. ${up(lo)} miro hasta que se aleje.`;
+      case 'ocupado': case 'come': return `${up(ak)} está ${doingText(w, aw.e, aw.i)} demasiado cerca: no está cazando, pero ${lo} miro por las dudas.`;
+      default: return `Hay ${ak} a ${d} casillas, mirando para acá. No le saco los ojos de encima.`;
+    }
+  }
   if (al && cur === 'Alert') return `Oí una alarma${al.by ? ` de ${aName(al.by)}` : ''}. Miro bien antes de seguir.`;
+  if (aw && WATCHING.has(cur) && ['pasa', 'ocupado', 'come', 'quieto'].includes(aw.i)) {   // lo ve, pero no viene a cazarlo
+    const what = cur === 'Drink' ? 'tomo agua' : cur === 'Loaf' ? 'descanso' : cur === 'Regroup' || cur === 'Wander' ? 'sigo mi camino' : 'sigo comiendo';
+    return `Hay ${ak} ${doingText(w, aw.e, aw.i)}. Mientras no venga para acá, ${what} y ${lo} vigilo de reojo.`;
+  }
+  if (b.unheard && tick - b.unheard < 600 && WATCHING.has(cur) && n.hunger < 0.8)   // solo, y nadie le contestó el llamado
+    return `Me quedé ${g(fem, 'solo', 'sola')}. Llamé a los míos y no me contestó nadie: por ahora me quedo por acá comiendo, ${g(fem, 'atento', 'atenta')}.`;
+  const chk = b.alarm?.checked && tick - b.alarm.checked < 150 ? b.alarm : null;
+  if (chk && WATCHING.has(cur)) return `Oí una alarma${chk.by ? ` de ${aName(chk.by)}` : ''}, miré bien y no vi a nadie: sigo con lo mío, pero ${g(fem, 'atento', 'atenta')}.`;
   if (b.recess && (cur === 'Graze' || cur === 'Drink')) return 'Salí un rato del nido a comer y tomar agua, apurada: enseguida vuelvo con mis huevos.';
   switch (cur) {
     case 'Drink': return b.water?.mem ? 'Tengo sed: voy a la aguada que conozco.' : 'Tengo sed: voy a la orilla más cercana.';

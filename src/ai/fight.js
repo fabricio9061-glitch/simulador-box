@@ -215,7 +215,7 @@ export function snakeGuard(w, rng, tick) {
       const q = w.get(o, 'Position');
       if (Math.abs(q.x - p.x) > 1.1 || Math.abs(q.y - p.y) > 1.1) continue;
       const id = w.get(o, 'Species').id, mv = w.get(o, 'Mover');
-      if (id === 'snake' || prey.includes(id) || w.has(o, 'Person') || w.has(o, 'Carcass') || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.asleep || !mv.path?.length) continue;
+      if (id === 'snake' || prey.includes(id) || ((SPECIES.snake.preyYoung ?? []).includes(id) && lifeStage(w, o) === 'young') || w.has(o, 'Person') || w.has(o, 'Carcass') || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.asleep || !mv.path?.length) continue;
       const d = Math.hypot(q.x - p.x, q.y - p.y), saw = w.get(o, 'Brain') && perceives(w, o, s, d, p);
       if (rng() >= 0.06 * (0.6 + sm.nervous) * (mv.run ? 1.5 : 1) * (saw ? 0.3 : 1)) continue;
       stepBite(w, rng, tick, s, o, q);
