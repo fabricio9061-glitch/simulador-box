@@ -1,7 +1,7 @@
 // El mar abierto en pantalla: el plancton, el krill y las ballenas.
 // · Plancton: el mar se tiñe de verde donde hay mucho (las manchas del florecimiento), suave y sin bordes; de cerca, además,
 //   motitas que brillan. Se ve lo que hay: si el krill se lo come, el agua vuelve a ser azul.
-// · Krill: cada uno es un puntito rosado; arriba (de noche) se ve vivo, abajo (de día) apagado por el agua.
+// · Krill: cada individuo es un puntito rosado y cada enjambre, una mancha; arriba (de noche) se ve vivo, abajo (de día) apagado por el agua.
 // · Ballena: un cuerpo físico, como los demás animales: una columna de vértebras que ondula de arriba abajo (las ballenas
 //   nadan subiendo y bajando la cola, no de costado como los peces), la onda avanza según lo que nadó de verdad, y la cola
 //   con las aletas sube y baja con ella. Negra con manchas claras en la panza, la cabeza grande con la boca arqueada y las
@@ -197,32 +197,40 @@ function spoutOf(ctx, c, m, x, y, P, face, ax, ay, timeMs) {
 }
 
 // ---- krill ----
-// Cada nube de krill: una bola rosada de muchos krill (más kilos, más grande y más tupida). De lejos, una manchita; de
-// cerca, los krill de a uno moviéndose adentro de su halo. De día bajan a lo hondo (se ven más apagadas) y de noche suben.
+// Cada enjambre se ve de lejos como una mancha rosada: más grande cuantos más individuos tiene y más tupida cuantos más
+// krill de verdad representan. Adentro, cada individuo es un puntito que se mueve por su cuenta; de cerca se ve el
+// bichito (el cuerpo según su largo, con el ojo negro). De día bajan a lo hondo (se ven más apagados) y de noche suben.
+// Los huevos y las larvitas que suben desde lo hondo casi no se ven: puntitos claros, solo de muy cerca.
 export function drawKrill(ctx, grid, cam, vw, vh, picked, dark, timeMs) {
   const t = TILE * cam.z, P = Math.max(1, Math.round(t / 24));
-  const night = 1 - (dark ?? 0) * 0.45, tt = timeMs / 700;
+  const night = 1 - (dark ?? 0) * 0.45, tt = timeMs / 700, tick = grid.tickNow ?? 0;
+  for (const S of grid.critterState?.krill?.sw ?? []) {                    // la mancha de cada enjambre
+    if (!S.n || !S.real) continue;
+    const R = Math.max(6, (0.6 + 0.2 * Math.sqrt(S.n)) * t), x = cam.x + S.x * t, y = cam.y + S.y * t;
+    if (x < -R - 8 || y < -R - 8 || x > vw + R + 8 || y > vh + R + 8) continue;
+    const up = 1 - (S.d ?? 0.5), dens = Math.min(1, Math.max(0, Math.log10(1 + S.real / 1e5) / 4));   // (cien mil krill apenas tiñen; mil millones, rosado fuerte)
+    const a = (0.12 + dens * (t < 12 ? 0.55 : 0.4)) * (0.55 + up * 0.45) * night;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, `rgba(240,${120 + Math.round(up * 30)},${110 + Math.round(up * 24)},${a.toFixed(3)})`); g.addColorStop(1, 'rgba(240,130,120,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, R, R * 0.7, 0, 0, 6.283); ctx.fill();
+  }
+  if (t < 10) return;                                                     // de muy lejos: solo las manchas
   for (const c of grid.critters ?? []) {
     if (c.k !== 'krill' || c.gone) continue;
-    const kg = c.kg ?? (c.young ? 8 : 60), R = Math.min(1.1, 0.16 + 0.09 * Math.sqrt(kg / 100)) * t;
-    const x = cam.x + c.x * t, y = cam.y + (c.y - (c.z ?? 0)) * t;
-    if (x < -R - 8 || y < -R - 8 || x > vw + R + 8 || y > vh + R + 8) continue;
-    const up = 1 - (c.d ?? 0.5), a = (0.45 + up * 0.5) * night, g = 118 + Math.round(up * 34), b = 108 + Math.round(up * 26);
-    if (c === picked) { ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = Math.max(1, P); ctx.beginPath(); ctx.ellipse(x, y, R + 2 * P, (R + 2 * P) * 0.7, 0, 0, 6.283); ctx.stroke(); }
-    if (R < 3) {                                                          // de lejos: una manchita del tamaño de la nube
-      const q = Math.max(1, Math.round(R * 1.6));
-      ctx.fillStyle = `rgba(240,${g},${b},${a.toFixed(2)})`; ctx.fillRect(Math.round(x - q / 2), Math.round(y - q / 2), q, q);
-      continue;
-    }
-    ctx.fillStyle = `rgba(240,${g},${b},${(a * 0.3).toFixed(2)})`;       // el halo: el agua teñida de rosado
-    ctx.beginPath(); ctx.ellipse(x, y, R, R * 0.7, 0, 0, 6.283); ctx.fill();
+    const pre = (c.up ?? -1) > tick;                                      // huevo o larvita que todavía no come
+    if (pre && t < 30 && c !== picked) continue;
+    const x = cam.x + c.x * t + Math.sin(tt * 1.3 + (c.ph ?? 0) * 5) * P, y = cam.y + (c.y - (c.z ?? 0)) * t + Math.cos(tt + (c.ph ?? 0) * 3) * P * 0.6;
+    if (x < -12 || y < -12 || x > vw + 12 || y > vh + 12) continue;
+    const up = 1 - (c.d ?? 0.5), a = Math.min(1, (0.65 + up * 0.45) * night), mm = c.mm ?? 40;
+    if (c === picked) { ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = Math.max(1, P); ctx.beginPath(); ctx.ellipse(x, y, 5 * P + 2, (5 * P + 2) * 0.7, 0, 0, 6.283); ctx.stroke(); }
+    if (pre) { ctx.fillStyle = `rgba(250,236,220,${(0.25 + up * 0.3).toFixed(2)})`; ctx.fillRect(Math.round(x), Math.round(y), P, P); continue; }
+    const g = 118 + Math.round(up * 34), b = 108 + Math.round(up * 26);
     ctx.fillStyle = `rgba(248,${g + 12},${b + 10},${a.toFixed(2)})`;
-    const n = Math.min(60, Math.round(6 + Math.sqrt(kg) * (t >= 24 ? 2.2 : 1.1))), w = !c.young && t >= 30 ? 2 * P : P, ph = c.ph ?? 0;
-    for (let i = 0; i < n; i++) {                                         // los krill: cada uno en su lugarcito, nadando
-      const u = frac(Math.sin(i * 12.9898 + ph * 78.233) * 43758.5453), v = frac(Math.sin(i * 39.346 + ph * 11.135) * 24634.634);
-      const ang = v * 6.283 + Math.sin(tt + i) * 0.3, rr = Math.sqrt(u) * R;
-      ctx.fillRect(Math.round(x + Math.cos(ang) * rr), Math.round(y + Math.sin(ang) * rr * 0.7), w, P);
-    }
+    const len = t >= 40 ? Math.max(1, Math.round(mm / 15)) : 1;          // de cerca: el cuerpo según su largo
+    const f = (c.face ?? 1), D = Math.max(2, P), w = t >= 30 && mm >= 20 ? D + P : D;
+    if (len <= 1) { ctx.fillRect(Math.round(x), Math.round(y), w, D); continue; }
+    for (let i = 0; i < len; i++) ctx.fillRect(Math.round(x - f * i * P), Math.round(y + (i === len - 1 ? P * 0.5 : 0)), P, P);   // el cuerpo, con la cola un poco caída
+    ctx.fillStyle = `rgba(20,16,20,${(a * 0.9).toFixed(2)})`; ctx.fillRect(Math.round(x + f * P), Math.round(y), P, P);   // el ojo negro
   }
 }
 const frac = v => v - Math.floor(v);

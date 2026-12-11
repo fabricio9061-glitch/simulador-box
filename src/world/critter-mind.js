@@ -97,7 +97,7 @@ const YEAR = SEASON_DAYS * 4 * TICKS_PER_DAY;
 // Cuántos años vive cada una (más o menos: cada individuo, lo suyo).
 const LIFE = { heron: [8, 4], owl: [4.8, 2.4], eagle: [6.4, 3.2], vulture: [8, 4], shark: [6.4, 3.2], anteater: [4.8, 2.4], swallow: [3.2, 1.6], monkey: [9, 3], jaguar: [10, 3], caiman: [25, 6],
   crab: [2.6, 0.8], turtle: [14, 4], duck: [4, 2], frog: [3, 1.5], bat: [4, 2], pfish: [3, 2], tadpole: [1, 0.2],
-  bee: [0.3, 0.15], ant: [0.35, 0.2], fly: [0.1, 0.05], whale: [60, 20], krill: [0.9, 0.4] };   // los otros insectos traen su fecha (dies) de cuando nacen
+  bee: [0.3, 0.15], ant: [0.35, 0.2], fly: [0.1, 0.05], whale: [60, 20], krill: [5, 1.5] };   // (el krill vive 5 o 6 años)   // los otros insectos traen su fecha (dies) de cuando nacen
 export const lifeLog = { births: [], deaths: [] };
 const BUGS = new Set(['bee', 'ant', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar']);                       // para las estadísticas del mundo (main.js)
 // Los campos de siempre (vh salud, vf hambre, ve energía, vw sed, edad y familia) quedan como vistas de los componentes:

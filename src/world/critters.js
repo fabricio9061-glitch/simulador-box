@@ -49,6 +49,7 @@ import { eatAlgae, algaeOf } from './algae.js';
 import { taste, ate, mealFrac, idOf } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { seaTick, seaLifeDay, initSeaLife, seaInfo, releaseSea, whaleBody, biteSpot } from './whales.js';
+import { kgOf as krillKgOf } from './krill.js';
 const DRINK_NAME = { monkey: 'Mono', jaguar: 'Yaguareté', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
@@ -1670,7 +1671,7 @@ export function critterCounts(grid) {
     if (x.k === 'duck') x.young ? c.duckling++ : c.duck++;
     else if (x.k === 'turtle' && x.young) c.hatchling++;
     else if (x.k === 'whale') { if (x.young) c.calf++; c.whale++; }
-    else if (x.k === 'krill') c.krill += (x.kg ?? (x.young ? 8 : 60)) / 1000;   // (en toneladas: lo que pesan las nubes)
+    else if (x.k === 'krill') c.krill += krillKgOf(x) / 1000;          // (en toneladas: lo que pesan todos los krill que representa cada individuo)
     else if (x.k in c) { c[x.k]++; if (x.young) c.young++; }
   }
   for (const b of grid.critterState?.south ?? []) c.duck++;             // (partidas viejas) los que están en el sur también cuentan
