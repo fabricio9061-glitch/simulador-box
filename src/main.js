@@ -29,6 +29,7 @@ import { drawFlowers, drawAnthills, drawHivesFar, drawBugs } from './render/inse
 import { burrowAt } from './world/burrows.js';
 import { warrenSystem, warrenText, burrowCard } from './world/warren.js';
 import { drawWarrens } from './render/burrows.js';
+import { troopText } from './world/monkeys.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
 import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js';
@@ -60,7 +61,7 @@ import { reproductionSystem, hatchSystem } from './systems/reproduction.js';
 import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=165';
 import { needsSystem } from './systems/needs.js';
 import { vitalitySystem, vitalText, vitalOf, vitalThought, hasBody } from './ai/vitality.js';
-import { socialText } from './ai/herd.js';
+import { socialText, rankSystem } from './ai/herd.js';
 import { agingSystem } from './systems/aging.js';
 import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
@@ -97,7 +98,7 @@ import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicke
 import { drawOres } from './render/ores.js';
 import { drawTerrainDetail, drawWaterSparkles, drawOpenSeaDetail } from './render/terrain-detail.js';
 import { drawGrass } from './render/grass.js';
-import { beam, burst } from './core/fx.js';
+import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
 import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
 import { Camera } from './render/camera.js';
@@ -386,6 +387,7 @@ function simulate() {
   roadSystem(grid, tick);
   needsSystem(world, grid.weather === 'rain', grid.season ?? 0);
   vitalitySystem(sim);                                           // estrés, heridas, enfermedades y vejez de los animales (ai/vitality.js)
+  { const rn = rankSystem(world, tick, floatText); if (rn) note(rn); }   // se cruzan los de un grupo: ceden o se miden (ai/rank.js)
   animalLifeSystem(world, grid, rng, tick, clock.isNight);     // compañía, grasa, crías amenazadas y aullidos
   humanNeedsSystem(world, grid, towns, tick);                   // aldeanos: higiene, diversión y calor en invierno
   wellSystem(world, grid, towns, tick);                         // cada aldea cava su pozo
@@ -1355,13 +1357,13 @@ function thingCard(t) {
       fat: 'la grasa que guardó: con eso aguanta los viajes largos sin comer y le da leche a su cría.',
       life: 'lo que le queda de vida: los insectos viven pocos días.' };
     const top = o.why?.[0]?.[0] ?? feelings(o, tick, clock.isNight)[0]?.[0], say = (hasBody(o) && vitalThought(world, o.e, tick, fem)) || thoughtC(o, tick, top);
-    const plan = planText(o, tick), wants = critterWants(o, tick, clock.isNight), rel = o.k ? relationsText(o, grid.critters, tick) : '', diet = dietText(o);
+    const plan = planText(o, tick), wants = critterWants(o, tick, clock.isNight), rel = [o.k ? troopText(grid, o, tick) : '', o.k ? relationsText(o, grid.critters, tick) : ''].filter(Boolean).join(' · '), diet = dietText(o);
     const sight = Math.round(sightC(o, clock.isNight)), desc = c.body ? c.body.replace(/<[^>]+>/g, '') : '';
     const secs = [
       hasBody(o) ? moodSec(o.e, fem) : null,
       ['piensa', 'Piensa', say ? `«${say}»` : wants ? `Ganas de ${wants}` : 'Está por decidir qué hacer',
         `${say ? `<p class="say">«${say}»</p>` : ''}${plan ? `<p class="why">Su plan: ${plan}</p>` : ''}${o.pose && tick < o.pose.until ? `<p class="why">Se le nota en el cuerpo: ${bodyText(o.pose)}.</p>` : ''}${wants ? `<p class="why">Sus ganas ahora: ${wants}.</p>` : '<p class="why">Está por decidir qué hacer.</p>'}${lessonsText(o, tick) ? `<p class="why">Aprendió: ${lessonsText(o, tick)}.</p>` : ''}`],
-      rel ? ['grupo', 'Los suyos', rel.split(/[,;.]/)[0], `<p class="why">Conoce a: ${rel}.</p>`] : null,
+      rel ? ['grupo', 'Los suyos', rel.split(/[,;.·]/)[0], `<p class="why">${rel[0].toUpperCase()}${rel.slice(1)}.</p>`] : null,
       diet ? ['come', 'Come', diet.replace(/<[^>]+>/g, '').replace(/^Come:? /, ''), `<p class="why">${diet}</p>`] : null,
       ['como', 'Cómo es', (words.length ? words : [ga('tranquilo y parejo', 'tranquila y pareja')]).join(', '), `<div class="meters">${traitMeters(m)}</div>${driftText(o, fem) ? `<p class="why">Cambió con la vida: ${driftText(o, fem)}.</p>` : ''}`],
       ['sentidos', 'Sentidos', `Ve ${sight} casillas · recuerda ${mem.length ? `${mem.length} ${mem.length === 1 ? 'cosa' : 'cosas'}` : 'nada todavía'}`,
@@ -1637,7 +1639,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 207;
+export const VERSION = 208;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

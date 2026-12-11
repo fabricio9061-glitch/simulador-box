@@ -18,7 +18,8 @@ import { lineDry, groundVia } from './ground-path.js';
 import { wantsDrink } from './drinking.js';
 import { scared, fleeScale, notices, die, mindOfC } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
-import { alertAnimals } from '../ai/mind.js';
+import { alertAnimals, bestMemory } from '../ai/mind.js';
+import { encounter, view, standing, metRecently, winsText } from '../ai/rank.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const TROOP_MAX = 14;
@@ -177,7 +178,57 @@ const troopOf = (cs, id) => (cs.troops ??= []).find(t => t.id === id);
 
 // La tropa: un punto que se mueve por el bosque (los monos lo siguen) y el árbol donde duermen.
 export function troopsTick(grid, rng, tick, env) {
+  grid._monkeys = (grid.critters ?? []).filter(c => c.k === 'monkey' && !c.gone);
   for (const T of grid.critterState.troops ?? []) troopStep(grid, rng, T, tick, env);
+}
+// ---- quién manda y a quién siguen (sale de lo que cada mono recuerda: ai/rank.js) ----
+const uidOf = o => o.uid ??= 1 + Math.floor(Math.random() * 2 ** 30);
+const adultM = c => !c.young && !c.gone;
+// Fuerza para medirse: el macho adulto es más grande (como el carayá negro), la salud, la vejez y las heridas.
+const rhpM = c => (c.sex === 'M' ? 1.35 : 1) * (0.6 + 0.4 * (c.vh ?? 1)) * (1 - 0.5 * clamp(((c.age ?? 0) / (c.agemax || 1) - 0.78) / 0.3, 0, 1)) * (1 - 0.45 * (c.vt?.injury?.sev ?? 0)) * Math.min(1, 0.4 + (c.age ?? 0) / (c.agemax || 1) * 3);
+// A quién sigue cada uno: al que le gana (lo recuerda) o al más grande de edad, que conoce los árboles de la zona.
+function trustM(c, o, tick) { const v = view(c.dom, o.uid, tick); return (v < -0.1 ? -v : 0) + ((o.age ?? 0) / (o.agemax || 1) > (c.age ?? 0) / (c.agemax || 1) ? ((o.age ?? 0) / (o.agemax || 1)) * 0.8 : 0); }
+export function followOf(c, troop, tick) {
+  let best = null, bt = 0.15;
+  for (const o of troop) if (o !== c && adultM(o)) { const t = trustM(c, o, tick); if (t > bt) { bt = t; best = o; } }
+  return best;
+}
+// El guía de la tropa: el que más monos siguen (cada uno elige a quién, con lo que sabe).
+function guideOf(T, troop, tick) {
+  const votes = new Map();
+  for (const c of troop) { if (!adultM(c)) continue; uidOf(c); const f = followOf(c, troop, tick); if (f) votes.set(f, (votes.get(f) ?? 0) + 1); }
+  let g = null, gv = 0;
+  for (const [o, v] of votes) if (v > gv || (v === gv && (o.age ?? 0) > (g?.age ?? 0))) { gv = v; g = o; }
+  T.guide = g?.uid ?? null; T.votes = gv;
+  return g;
+}
+// Dos de la tropa quieren la misma fruta: cada uno decide si cede o se mide (gritos, empujones).
+function squabble(grid, o, tick) {
+  if (o.young || tick % 20 !== 0) return;
+  for (const p of grid._monkeys ?? []) {
+    if (p === o || p.troop !== o.troop || p.young || p.s !== 'eat' || Math.abs(p.x - o.x) > 0.9 || Math.abs(p.y - o.y) > 0.9) continue;
+    uidOf(o); uidOf(p);
+    if (metRecently(o.dom, p.uid, tick)) continue;
+    const m = c => ({ h: c, key: c.uid, rhp: rhpM(c), bold: mindOfC(c).bold, submits: false });
+    const r = encounter(m(o), m(p), tick, (o.e ?? 1) * 31 + (p.e ?? 2));
+    if (!r) return;
+    const L = r.lose.h;
+    L.t = 1;                                                             // se va a otro árbol
+    if (r.kind === 'pelea') { floatText(r.win.h.x, r.win.h.y - 1.4, '¡Uuuh!', '#f0d080'); if (L.vt) { L.vt.stress = Math.min(1, L.vt.stress + 0.15); L.vt.why = 'perdió una pelea en su tropa'; } }
+    return;
+  }
+}
+// Para la ficha: su lugar en la tropa y a quién sigue.
+export function troopText(grid, c, tick) {
+  if (c.k !== 'monkey' || c.young) return '';
+  const troop = (grid.critters ?? []).filter(o => o.k === 'monkey' && !o.gone && o.troop === c.troop && o !== c && !o.young);
+  if (!troop.length) return '';
+  const s = standing(c, troop.map(o => o.uid).filter(Boolean), tick), fem = c.sex === 'F';
+  const T = (grid.critterState?.troops ?? []).find(t => t.id === c.troop), f = followOf(c, troop.concat([c]), tick);
+  const out = [s.known ? `En la tropa ${winsText(s, fem)}` : 'Todavía no se midió con los de su tropa'];
+  if (T?.guide === c.uid) out.push(`la tropa ${fem ? 'la' : 'lo'} sigue: ${T.votes} ${T.votes === 1 ? 'mono va' : 'monos van'} detrás cuando cambia de árbol`);
+  else if (f) out.push(`sigue a ${f.sex === 'F' ? 'una hembra' : 'un macho'} ${view(c.dom, f.uid, tick) < -0.1 ? 'que le gana' : 'más grande, que conoce los árboles'}`);
+  return out.join(' · ');
 }
 function troopStep(grid, rng, T, tick, env) {
   if (env.night) {
@@ -187,10 +238,13 @@ function troopStep(grid, rng, T, tick, env) {
   T.sleep = null; T.beds = null;
   if (--T.t > 0) return;
   T.t = 300 + Math.floor(rng() * 400);
-  // va hacia donde hay bayas (si hay) o a otro árbol del bosque, sin alejarse demasiado de su zona
+  // Adónde va la tropa lo decide el guía (el que más siguen): a un árbol cerca de él, mejor si hay bayas o si se acuerda
+  // de haber comido bien ahí; sin alejarse demasiado de su zona.
+  const g = guideOf(T, (grid._monkeys ?? []).filter(c => c.troop === T.id), tick);
+  const gx = g && !g.gone ? g.x : T.x, gy = g && !g.gone ? g.y : T.y, mem = g?.mem ? bestMemory(g, 'food', gx, gy, 12, tick) : null;
   let best = -1, bs = -1;
   for (let k = 0; k < 14; k++) {
-    const i = treeNear(grid, rng, T.x, T.y, 9); if (i < 0) continue;
+    const i = treeNear(grid, rng, mem && k < 5 ? mem.x : gx, mem && k < 5 ? mem.y : gy, 9); if (i < 0) continue;
     const x = i % grid.w, y = (i / grid.w) | 0;
     let food = 0;
     for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (grid.inside(x + dx, y + dy)) food += grid.berries[(y + dy) * grid.w + x + dx] ?? 0;
@@ -260,7 +314,7 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
     return;
   }
   // en un árbol: come o descansa; después salta a otro árbol cerca de la tropa, o baja a un arbusto con bayas
-  if (o.s === 'eat' && tick % 20 === 0) { if (browse(grid, o, tick, env.season)) fed(o, 0.03); else if (o.t > 1) o.t = 1; }   // si este árbol ya no tiene, se va a otro
+  if (o.s === 'eat' && tick % 20 === 0) { if (browse(grid, o, tick, env.season)) fed(o, 0.03); else if (o.t > 1) o.t = 1; squabble(grid, o, tick); }   // si este árbol ya no tiene, se va a otro
   const dry = wantsDrink(o, env) && (o.dkNo ?? 0) < tick;
   if (dry && o.t > 40 && o.z > 0.3) o.t = 40;                            // con sed no se queda mucho arriba: enseguida vuelve a bajar a tomar
   if (--o.t > 0) return;

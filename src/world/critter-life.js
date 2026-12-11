@@ -498,7 +498,8 @@ export function packCritters(grid) {
     if (c.k === 'bat' && o.s !== 'hib') { o.s = 'roost'; o.prey = undefined; }
     if (c.k === 'monkey' && c.via?.length) { o.s = c.z > 0.3 ? 'tree' : 'forage'; o.t = 0; if (c.z <= 0.3) o.z = 0; }   // en camino: el camino no se guarda, lo vuelve a buscar
     if (c.mem) o.mem = JSON.parse(JSON.stringify(c.mem));
-    if (c.vt) o.vt = JSON.parse(JSON.stringify(c.vt));                  // su cuerpo: estrés, heridas y enfermedades (ai/vitality.js)
+    if (c.vt) o.vt = JSON.parse(JSON.stringify(c.vt));
+    if (c.dom) o.dom = JSON.parse(JSON.stringify(c.dom));                // con quién se midió en su grupo (ai/rank.js)                  // su cuerpo: estrés, heridas y enfermedades (ai/vitality.js)
     if (c.rel) o.rel = JSON.parse(JSON.stringify(c.rel));               // a quién conoce (pareja, rivales)
     if (c.learn) o.learn = JSON.parse(JSON.stringify(c.learn));
     if (c.lost) o.lost = { ...c.lost };                                  // la pata a la que le comieron el nido (va a poner de nuevo)

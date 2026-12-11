@@ -30,6 +30,7 @@ import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNe
 import { fleeLabel, survivedE, huntedWellE, alarmClass } from '../inner.js';
 import { yielders, yieldAt, recruit, huntersOn, flankTarget, PACK_HELP, followSpot, disperseSpot, refuses, huddleSpot } from '../herd.js';
 import { senescence } from '../vitality.js';
+import { remember1v1 } from '../rank.js';
 import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
 
 // La presa lo descubrió y se le quedó mirando de frente (la liebre, parada en dos patas bien a la vista). El que caza al
@@ -973,6 +974,7 @@ export const JOBS = {
       lb.rutUntil = tick + TICKS_PER_DAY * 1.5; lb.beatenUntil = tick + TICKS_PER_DAY;
       lb.retreat = { x: wp.x, y: wp.y, until: tick + 200 };
       wb.rutFoe = lb.rutFoe = null;
+      remember1v1(wb, win, lb, lose, tick);                            // los dos se acuerdan de quién ganó (ai/rank.js)
       floatText(wp.x, wp.y - 1.5, '¡Ganó!', '#f2c94c');
       floatText(lp.x, lp.y - 1.5, 'Se retira', '#c8c8c8');
       return 'DONE';
