@@ -654,14 +654,20 @@ export function drawParticles(ctx, cam, now) {
   ctx.globalAlpha = 1;
 }
 // Textos flotantes ("¡Pez!", "+3 madera"): suben y se desvanecen en 1,5 s.
+// Los de los animales ("¡Topetazo!", "¡Paz!") solo se leen de cerca: con la isla entera a la vista no se ven,
+// y aparecen de a poco al acercar la cámara. Los de la gente y los avisos (inundaciones) se ven siempre.
+const NEAR_FROM = 2.2, NEAR_FULL = 3.2;   // zoom donde empiezan a asomar / se ven del todo (la isla entera es ~1,2)
 export function drawFloaters(ctx, cam, now) {
+  const near = Math.max(0, Math.min(1, (cam.z - NEAR_FROM) / (NEAR_FULL - NEAR_FROM)));
   ctx.textAlign = 'center';
   ctx.font = `bold ${Math.max(11, Math.round(5 * cam.z))}px "Tiny5", sans-serif`;
   for (let k = floaters.length - 1; k >= 0; k--) {
     const f = floaters[k], age = (now - f.born) / 1500;
     if (age >= 1) { floaters.splice(k, 1); continue; }
     const x = cam.x + f.x * TILE * cam.z, y = cam.y + f.y * TILE * cam.z - age * 1.2 * TILE * cam.z;
-    ctx.globalAlpha = 1 - age * age;
+    const a = (1 - age * age) * (f.who === 'animal' ? near : 1);
+    if (a <= 0.02) continue;
+    ctx.globalAlpha = a;
     ctx.fillStyle = '#1b1712'; ctx.fillText(f.text, x + 1, y + 1);
     ctx.fillStyle = f.color; ctx.fillText(f.text, x, y);
   }

@@ -27,7 +27,7 @@ export function terrainChanged(grid, world, tick = grid.tickNow ?? 0) {
   if (rocks && grid.oreList) { grid.oreList = grid.oreList.filter(i => grid.ore[i]); grid.oreVersion = (grid.oreVersion ?? 0) + 1; }
   for (const a of grid.anthills ?? []) if (!a.dead && wet(a.y * w + a.x)) {
     a.dead = true; a.flooded = true;
-    floatText(a.x + 0.5, a.y - 0.4, `Se inundó el ${a.name}`, '#cfe8ff'); burst(a.x + 0.5, a.y + 0.5, 'splash');
+    floatText(a.x + 0.5, a.y - 0.4, `Se inundó el ${a.name}`, '#cfe8ff', 'event'); burst(a.x + 0.5, a.y + 0.5, 'splash');
   }
   for (const b of grid.bugs ?? []) if (!b.gone && b.k === 'ant' && b.a?.dead) die(b, 'ahogada');
   // las madrigueras inundadas las resuelve world/warren.js (echa a los de adentro, se ahogan las crías, se pierde la despensa)
