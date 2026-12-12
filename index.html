@@ -90,6 +90,42 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .fauna img{width:24px;height:24px;image-rendering:pixelated;flex:none}
 .fauna i{font-style:normal;font-size:11px;font-weight:500;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .summary canvas{display:block;width:100%;height:130px;touch-action:none;cursor:crosshair}
+.sum-when{font-size:12px;color:var(--mute)}
+.sum-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sum-tiles div{display:flex;flex-direction:column;gap:1px;padding:7px 7px 6px;border-radius:9px;background:var(--soft);border:1px solid var(--line);min-width:0}
+.sum-tiles b{font:600 17px Inter,sans-serif;font-variant-numeric:tabular-nums}.sum-tiles .born b{color:#7fd39a}.sum-tiles .died b{color:#ff8a80}
+.sum-tiles span{font-size:10.5px;color:var(--mute)}
+.sum-tiles em,.ftiles em,.chart-legend em{font-style:normal;font-size:10.5px;font-weight:600;color:var(--mute)}
+.sum-tiles em.up,.ftiles em.up,.chart-legend em.up{color:var(--birth)}.sum-tiles em.dn,.ftiles em.dn,.chart-legend em.dn{color:#ff8a80}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:10px;background:rgba(0,0,0,.25)}
+.seg button{font:600 12px Inter,sans-serif;min-height:34px;border:0;border-radius:8px;background:transparent;color:var(--mute);cursor:pointer;touch-action:manipulation}
+.seg button:hover{color:var(--ink)}.seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
+.sum-view{display:grid;gap:8px}
+.chart-chips{display:flex;flex-wrap:wrap;gap:4px}
+.chart-chips button{font:600 11.5px Inter,sans-serif;padding:5px 9px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer;touch-action:manipulation}
+.chart-chips button:hover{color:var(--ink)}.chart-chips button[aria-pressed=true]{background:var(--ink);color:#16201b;border-color:var(--ink)}
+.days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;height:140px}
+.days div{display:flex;flex-direction:column;min-width:0}
+.days .b{flex:1;display:flex;align-items:flex-end}.days i{display:block;width:100%}
+.days .b i{background:var(--birth);border-radius:3px 3px 0 0}.days .z{height:1px;flex:none;background:rgba(214,232,196,.3)}
+.days .m{height:32px;flex:none}.days .m i{background:#ff8a80;border-radius:0 0 3px 3px}
+.days-axis{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--mute)}
+.sfold{border-top:1px solid var(--line)}.sfolds .sub{margin:6px 0 2px}
+.sfold>button{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;touch-action:manipulation}
+.sfold .fn{flex:none;font:600 10px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.sfold.open .fn{color:var(--acc)}
+.sfold .fs{flex:1;min-width:0;font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sfold .fa{flex:none;color:var(--mute);font-size:11px}.sfold>button:hover .fs{color:var(--acc)}
+.sfold .fb{padding:0 0 10px;display:grid;gap:4px}
+.hunt{display:grid;grid-template-columns:20px minmax(0,6.5em) 10px minmax(0,1fr) auto;align-items:center;gap:6px;min-height:30px;padding:0 6px;border-radius:8px;background:var(--soft);font-size:12px}
+.hunt img{width:20px;height:20px;image-rendering:pixelated}.hunt b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hunt span,.hunt i{color:var(--mute);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hunt em{font-style:normal;font-weight:600;color:#ff8a80}
+.other{display:flex;flex-wrap:wrap;gap:6px;padding-top:2px}.other span{font-size:12px;padding:4px 9px;border-radius:8px;border:1px solid var(--line)}
+.ftiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ftiles div{display:flex;flex-direction:column;gap:2px;padding:5px 6px;border-radius:9px;background:var(--soft);border:1px solid var(--line);min-width:0}
+.ftiles div.drop{border-color:rgba(242,201,76,.55)}
+.ftiles p{margin:0;display:flex;align-items:center;gap:5px;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums}
+.ftiles img{width:22px;height:22px;image-rendering:pixelated;flex:none}
+.ftiles span{font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chart-tabs{display:flex;gap:4px;flex-wrap:wrap}
 .chart-tabs .chip{font:600 12px var(--px);padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer}
 .chart-tabs .chip.on{background:var(--ink);color:#16201b;border-color:var(--ink)}
@@ -427,13 +463,19 @@ button,select,input{touch-action:manipulation}
   </section>
 
   <aside class="glass summary" id="summary" hidden>
-    <div class="sumhead"><h2>Resumen</h2><select id="chartGroup" aria-label="Qué poblaciones ver en el gráfico"></select></div>
-    <div class="chart-box"><canvas id="chart"></canvas><span class="chart-when" id="chartWhen"></span></div>
-    <div class="chart-legend" id="chartLegend"></div>
-    <div class="vit"><div class="born"><b id="nBirth">0</b><span>nacimientos</span></div><div class="died"><b id="nDeath">0</b><span>muertes</span></div></div>
-    <p class="note" id="causes"></p>
-    <p class="sub">Fauna ahora</p>
-    <div class="fauna" id="faunaNow"></div>
+    <div class="sumhead"><h2>Resumen</h2><span class="sum-when" id="sumWhen"></span></div>
+    <div class="sum-tiles" id="sumTiles"></div>
+    <div class="seg" id="sumView" role="group" aria-label="Qué ver en el gráfico"><button data-v="pop" aria-pressed="true">Población</button><button data-v="life" aria-pressed="false">Vida y muerte</button></div>
+    <div id="popView" class="sum-view">
+      <div class="chart-chips" id="chartGroup" role="group" aria-label="Qué poblaciones ver en el gráfico"></div>
+      <div class="chart-box"><canvas id="chart"></canvas><span class="chart-when" id="chartWhen"></span></div>
+      <div class="chart-legend" id="chartLegend"></div>
+    </div>
+    <div id="lifeView" class="sum-view" hidden>
+      <div class="days" id="lifeDays"></div>
+      <div class="days-axis"><span id="lifeFrom"></span><span>arriba nacen · abajo mueren</span><span id="lifeTo"></span></div>
+    </div>
+    <div class="sfolds" id="sumFolds"></div>
     <div id="villageBox" style="display:grid;gap:10px">
       <p class="sub">Almacén</p>
       <dl class="kv" id="store"></dl>
@@ -454,6 +496,6 @@ button,select,input{touch-action:manipulation}
   <div class="tooltip" id="tooltip" hidden></div>
   <nav class="toolbar" id="toolbar" aria-label="Herramientas"></nav>
 </main>
-<script type="module" src="src/main.js?v=211"></script>
+<script type="module" src="src/main.js?v=212"></script>
 </body>
 </html>
