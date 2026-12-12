@@ -4,6 +4,7 @@ import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mourn } from '../world/family.js';
 import { noteFallen } from '../world/memorial.js';
+import { marked } from '../ai/larder.js';
 
 const HUMAN_MEAT = 40;
 // Sin salud, el animal se convierte en cadáver con carne; el cadáver se pudre en 3 días.
@@ -23,7 +24,7 @@ export function deathSystem(w, tick, stats) {
     if (h.cause === 'carneada') { w.destroy(e); continue; }              // la carne ya la llevó el aldeano
     const human = w.has(e, 'Person');                                   // el cuerpo de una persona también es carne: lo que la mató
     for (const c of ['Health', 'Needs', 'Mover', 'Brain', 'Age', 'Home', 'Inventory', 'Vital', ...(human ? ['Person', 'Soldier', 'Mood'] : [])]) w.remove(e, c);   // (o un carroñero) se lo puede comer
-    w.add(e, 'Carcass', { meat: (human ? HUMAN_MEAT : sp.meat) * size, rotAt: tick + 3 * TICKS_PER_DAY, cause: h.cause ?? 'otra', human });
+    w.add(e, 'Carcass', marked({ meat: (human ? HUMAN_MEAT : sp.meat) * size, rotAt: tick + 3 * TICKS_PER_DAY, cause: h.cause ?? 'otra', human }, human ? 'human' : w.get(e, 'Species').id));   // (qué era: lo usan los que lo comen, ai/larder.js)
   }
   for (const e of [...w.query('Carcass')]) {
     const c = w.get(e, 'Carcass');

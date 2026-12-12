@@ -35,6 +35,18 @@ import { vitalThought } from './vitality.js';
 function herdThought(b, cur, tick, fem) {
   const j = b.job;
   if (cur === 'Wallow') return !j?.rolling ? 'Hace un calor bárbaro y no transpiro: voy al barro.' : `¡Qué fresco el barro! Me revuelco y quedo ${fem ? 'cubierta' : 'cubierto'}: así no me cocino al sol ni me pican los bichos.`;
+  if (cur === 'Larder') {                                               // lo que sobró de la presa (ai/jobs/larder-jobs.js)
+    const ph = j?.phase;
+    if (ph === 'digest') return `Me la tragué entera. Ahora me quedo ${fem ? 'quieta' : 'quieto'} haciendo la digestión: por unos días no necesito cazar.`;
+    if (ph === 'fetch' || ph === 'carry') return 'Me sobró comida. La llevo un poco más allá para esconderla, así no me la roban.';
+    if (ph === 'dig' && j.style === 'bury') return 'La entierro acá y me acuerdo bien del lugar: cuando tenga hambre, vengo a buscarla.';
+    if (ph === 'dig') return 'Comí hasta no poder más. Tapo lo que sobra con tierra y ramas para que no lo vean los buitres.';
+    if (j?.alert) return '¡Eso es mío! Que nadie se acerque a mi presa.';
+    return 'Tengo la panza llena. Me quedo cerca de mi presa: cuando me vuelva el hambre, como de nuevo.';
+  }
+  if (cur === 'Hunt' && j?.back) return 'Me acuerdo de dónde dejé mi presa. Para qué cazar otra: vuelvo a comer de esa.';
+  if (cur === 'Sleep' && j?.byKill) return `Duermo al lado de mi presa: si viene alguien a robarla, me entero.`;
+  if (b.lostKill?.to && tick - b.lostKill.at < 500) return 'Me quitaron la presa. Era más fuerte que yo: mejor no pelear por eso.';
   if (cur === 'Hunt' && j?.pack) {
     if (j.role === 'chase') return 'Yo la corro de frente; los míos la encierran por los costados.';
     if (j.role === 'left' || j.role === 'right') return 'Voy por el costado, para cerrarle el paso mientras la corren.';

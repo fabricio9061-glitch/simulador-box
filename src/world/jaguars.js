@@ -26,6 +26,7 @@ import { fightBack, shunned, fearCost, passedBy } from '../ai/fight.js';
 import { remember } from '../ai/mind.js';
 import { contest, rivalOf, bond } from '../ai/relations.js';
 import { scentTrail, nextScent, NOSE } from '../ai/smell.js';
+import { claim, myKill, biteC, guardKill, cover, killText } from '../ai/larder.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const ODDS = { anteater: 0.35, caiman: 0.3, fox: 0.35, person: 0.3, monkey: 0.3, sleeping: 0.2, turtle: 0.6, deer: 0.3, boar: 0.25, pig: 0.4, rabbit: 0.5 };
@@ -58,6 +59,16 @@ export function newJaguar(rng, x, y, extra = {}) {
   return { k: 'jaguar', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x, ty: y, tz: 0, hx: x, hy: y, ...extra };
 }
 
+// La presa grande la arrastra hasta lo tupido del monte (al pie de un árbol cercano) antes de comer: ahí no la ven los buitres.
+function hideKill(w, grid, rng, o, c) {
+  o.dragged = true;
+  const t = treeNear(grid, rng, o.x, o.y, 7);
+  if (t < 0) return false;
+  const tx = t % grid.w + 0.5, ty = Math.floor(t / grid.w) + 1.2;
+  if (Math.hypot(tx - o.x, ty - o.y) < 1.5 || !grid.inside(Math.floor(tx), Math.floor(ty)) || !grid.terrainPassable(Math.floor(tx), Math.floor(ty))) { cover(c, 'leaves', 0); c.hid = 0.6; return false; }
+  o.tx = tx; o.ty = ty; o.dt = 700; o.s = 'drag'; o.face = tx >= o.x ? 1 : -1;
+  return true;
+}
 // ¿Qué hay para cazar cerca? (lo más cercano, entre monos, tortugas en la playa y animales del monte)
 function findPrey(w, grid, o, tick, env) {
   let best = null, bd = (o.vf ?? 1) < 0.4 ? 30 : 16;                  // con mucha hambre busca más lejos
@@ -193,10 +204,25 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
   }
   const active = env.hour >= 17 || env.hour < 8 || (o.vf ?? 1) < 0.3;   // con mucha hambre caza también de día
   switch (o.s) {
-    case 'eat':
-      if (--o.t > 0) return;
-      if (o.meal != null) { const c = w?.get(o.meal, 'Carcass'); if (c) c.meat = Math.max(0, c.meat - 8); o.meal = null; }   // lo que sobra queda para los buitres
-      o.s = 'walk'; o.t = 0; return;
+    case 'eat': {                                                        // come de a bocados hasta llenarse
+      const c = o.meal != null ? w?.get(o.meal, 'Carcass') : null;
+      if (c && !o.dragged && o.ate !== 'person' && o.ate !== 'carrion' && hideKill(w, grid, rng, o, c)) return;   // primero la arrastra a un lugar tapado
+      if (c && o.t % 12 === 0) biteC(o, c, 0.15);
+      if (c && tick % 30 === 0) guardKill(w, grid, o.meal, o, tick, rng);   // espanta a los buitres que bajan
+      if (--o.t > 0 && (!c || ((o.vf ?? 1) < 0.98 && c.meat > 0.3))) return;
+      if (c && c.meat > 2) { claim(w, o.meal, o, o.e, 'jaguar', tick); o.hx = o.x; o.hy = o.y; }   // lo que sobra es suyo: se queda por la zona y vuelve
+      o.meal = null; o.dragged = false; o.s = 'walk'; o.t = 0; return;
+    }
+    case 'drag': {                                                       // la arrastra con los dientes hasta el monte
+      const c = o.meal != null ? w?.get(o.meal, 'Carcass') : null, q = c ? w.get(o.meal, 'Position') : null;
+      if (!c || !q) { o.s = 'walk'; o.meal = null; o.t = 0; return; }
+      const done = move3(o, o.tx, o.ty, 0, 0.012) || --o.dt <= 0;
+      q.x = o.x - (o.face ?? 1) * 0.55; q.y = o.y + 0.05; q.face = -(o.face ?? 1);
+      if (tick % 6 === 0 && rng() < 0.3) burst(q.x, q.y, 'dust');
+      if (!done) return;
+      o.dragged = true; cover(c, 'leaves', tick); c.hid = 0.7;           // entre las matas: los buitres no la ven desde arriba
+      o.s = 'eat'; o.t = Math.max(o.t, 250); return;
+    }
     case 'rest':                                                         // estirado en una rama
       if (active && --o.t <= 0) { o.s = 'down'; o.tx = o.x + (rng() - 0.5); o.ty = o.y + 0.4; o.tz = 0; }
       return;
@@ -208,9 +234,11 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       const pos = preyPos(w, p); if (!pos) { o.prey = null; o.s = 'walk'; return; }
       const d = Math.hypot(pos[0] - o.x, pos[1] - o.y);
       if (o.s === 'stalk') {
-        if (d > 18 || --o.t <= 0) { o.prey = null; o.s = 'walk'; o.t = 0; return; }   // se le alejó
-        if (p.kind === 'carrion' && d < 1) {                              // carroña: come lo que encontró
-          const cc = w.get(p.e, 'Carcass'); cc.meat = Math.max(0, cc.meat - 10); fed(o, 0.6); o.ate = 'carrion'; o.prey = null; o.s = 'eat'; o.t = 300; return;
+        if ((d > 18 && !p.own) || --o.t <= 0) { o.prey = null; o.s = 'walk'; o.t = 0; return; }   // se le alejó
+        if (p.kind === 'carrion' && d < 1) {                              // carroña (o su propia presa, que vuelve a comer)
+          o.meal = p.e; o.ate = p.own ? o.ate : 'carrion'; o.dragged = true; o.prey = null; o.s = 'eat'; o.t = 400;
+          const cc = w.get(p.e, 'Carcass'); if (cc?.hid) cc.hid = 0.5;    // corre las hojas para comer
+          return;
         }
         if (d < 2.2 && p.kind !== 'carrion') { o.s = 'pounce'; o.t = 60; return; }
         const nx = o.x + (pos[0] - o.x) / (d || 1) * 0.5, ny = o.y + (pos[1] - o.y) / (d || 1) * 0.5;
@@ -251,10 +279,10 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       if (o.gone) return;                                                // murió peleando
       if (!fb?.quit && rng() < ODDS[p.kind] * (fb ? 0.7 : 1)) {
         if (p.c) { die(p.c, 'yaguareté'); burst(o.x, o.y, 'dust'); o.s = 'eat'; o.t = 300; }
-        else { const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'yaguareté'; o.meal = p.e; o.s = 'eat'; o.t = 450; }
+        else { const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'yaguareté'; o.meal = p.e; o.s = 'eat'; o.t = 600; o.dragged = false; }
         (grid.jagKills ??= {})[p.kind] = (grid.jagKills[p.kind] ?? 0) + 1;
         const prey = p.kind === 'sleeping' ? 'monkey' : p.kind, mf = mealFrac('jaguar', prey, p.c?.sz ?? 1);
-        o.z = 0; fed(o, mf); o.ate = p.kind; ate(o, prey, true, mf);   // una presa grande lo llena; un conejo, apenas
+        o.z = 0; if (p.c) fed(o, mf); o.ate = p.kind; ate(o, prey, true, mf);   // lo chico se lo come entero; lo grande, de a bocados (y lo que sobra lo guarda)
         say(grid, 'jaguar', tick, 900, o.x, o.y - 1.2, `¡El yaguareté cazó ${NAME[p.kind]}!`, '#ffd890');
         learnHunt(o, p.kind, true);
       } else {                                                           // se le escapó
@@ -269,16 +297,20 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
   // caminando por su zona: decide con su propia cabeza qué hace ahora (mismo cerebro de utilidad que el resto)
   const arrived = move3(o, o.tx, o.ty, 0, 0.02) || --o.t <= 0;
   if (arrived || (tick + Math.floor(o.ph * 10)) % 30 === 0) {
+    const own = myKill(w, o, tick);                                      // se acuerda de dónde dejó su presa
+    if (own && (o.vf ?? 1) < 0.85 && Math.hypot(own.x - o.x, own.y - o.y) < 40) { o.prey = { e: own.e, kind: 'carrion', own: true }; o.s = 'stalk'; o.t = 1500; return; }   // vuelve a comer (de día también: no hay que cazar)
     const hungry = (o.vf ?? 1) < 0.7 && active;
     const p = hungry ? findPrey(w, grid, o, tick, env) : null;
-    const t = !active ? treeNear(grid, rng, o.x, o.y, 4) : -1;
+    const t = !active ? (own ? treeNear(grid, rng, own.x, own.y, 5) : -1) : -1;
+    const t2 = t >= 0 ? t : !active ? treeNear(grid, rng, o.x, o.y, 4) : -1;
+    if (own && tick % 60 === 0 && Math.hypot(own.x - o.x, own.y - o.y) < 6) guardKill(w, grid, own.e, o, tick, rng);
     if (active && rivals(grid, rng, o, tick, env)) return;
     const want = decide(o, tick, rng, {
       can: ['Explore', 'Hunt', 'Sleep', 'Rest'], prey: p ? 1 : 0, night: !active, huntBelow: 0.7,
       extra: active ? { Sleep: 0, Rest: (o.ve ?? 1) < 0.15 ? 1 : 0 } : {},     // es nocturno: de día duerme en una rama
     });
     if (want === 'Hunt' && p) { o.prey = p; o.s = 'stalk'; o.t = 900; return; }
-    if ((want === 'Sleep' || want === 'Rest') && t >= 0) { const [x, y, z] = perchOf(grid, t); o.s = 'climb'; o.tx = x; o.ty = y; o.tz = z * 0.55; return; }
+    if ((want === 'Sleep' || want === 'Rest') && t2 >= 0) { const [x, y, z] = perchOf(grid, t2); o.s = 'climb'; o.tx = x; o.ty = y; o.tz = z * 0.55; return; }   // (si tiene presa guardada, en un árbol al lado)
     const tr = hungry && !p && want !== 'Sleep' && want !== 'Rest' ? scentTrail(o, tick) : null;   // huele una presa que no ve: sigue el rastro
     if (tr && (arrived || !o.trk)) {
       const nx = nextScent(grid, o.x, o.y, tr, NOSE.jaguar, tick, grid.wind ?? { x: 0, y: 0, s: 0 }), g = nx ?? tr, side = (o.zig = -(o.zig ?? 1));
@@ -366,5 +398,7 @@ export function jaguarInfo(grid, c) {
   if (c.young) return `<strong>Cachorro de yaguareté</strong>${c.mom ? 'siguiendo a su madre' : 'solo'} · Aprende a cazar mirando a su madre; a la primavera siguiente se va a buscar su propia zona`;
   const doing = { rest: 'descansando estirado en una rama', climb: 'trepando a un árbol', down: 'bajando del árbol', walk: 'recorriendo su zona, en silencio', stalk: '¡acechando una presa, agachado!', pounce: '¡saltando sobre la presa!', eat: 'comiendo lo que cazó' }[c.s] ?? 'en el bosque';
   const ATE = { monkey: 'un mono', sleeping: 'un mono', turtle: 'una tortuga', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', rabbit: 'un conejo', carrion: 'los restos de un animal muerto' };
-  return `<strong>Yaguareté</strong>${c.s === 'eat' && c.ate ? `comiéndose ${ATE[c.ate]}` : doing} · El gran felino del bosque: vive solo y caza al atardecer y de noche. Come monos (trepa a buscarlos dormidos), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja lo aprovechan los buitres`;
+  const w = grid._w, own = w ? killText(w, c, c.x, c.y, grid.tickNow ?? 0, c.sex === 'F') : '';
+  const back = c.s === 'stalk' && c.prey?.own ? 'volviendo a comer de su presa escondida' : c.s === 'drag' ? 'arrastrando la presa hasta lo tupido del monte, para que no la vean los buitres' : null;
+  return `<strong>Yaguareté</strong>${back ?? (c.s === 'eat' && c.ate ? `comiéndose ${ATE[c.ate] ?? 'su presa'}` : doing)}${own ? ` · ${own}` : ''} · El gran felino del bosque: vive solo y caza al atardecer y de noche. Come monos (trepa a buscarlos dormidos), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja lo aprovechan los buitres`;
 }

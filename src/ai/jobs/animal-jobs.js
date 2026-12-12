@@ -23,6 +23,8 @@ import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { TERRITORY, marksNear, seekZone } from '../territory.js';
 import { fightBack, carcassRival } from '../fight.js';
+import { KEEP, claim, myKill, forgetKill, uncover } from '../larder.js';
+import { LARDER_JOBS, sleepByKill } from './larder-jobs.js';
 import { learnFear, learnHunt, learnHurt } from '../learning.js';
 import { FARM, nibbleCrop } from '../../world/farm.js';
 import { bugToPeck } from '../../world/insects.js';
@@ -137,6 +139,7 @@ export function warn(ctx, e, predator, q, hurt) {
 }
 
 export const JOBS = {
+  ...LARDER_JOBS,                                                       // lo que sobra de la presa (larder-jobs.js)
   Dig: WJ('Dig', 'Cavando su madriguera'),
   Hoard: WJ('Hoard', 'Juntando comida para guardar'),
   EatLarder: WJ('EatLarder', 'Comiendo de la despensa'),
@@ -175,6 +178,8 @@ export const JOBS = {
       w.get(e, 'Mover').path.length = 0; job.t = 0;
       if (n.energy < 0.1 || !sp.shelter) return;                          // rendido: se echa donde está
       const [x, y] = tileOf(w.get(e, 'Position'));
+      const bk = sleepByKill(ctx, e);                                     // el oso y el lobo duermen al lado de su presa
+      if (bk) { job.spot = bk; job.byKill = true; job.going = (bk[0] !== x || bk[1] !== y) && goTo(ctx, e, bk[0], bk[1], { maxNodes: 900 }); return; }
       if (sp.den && goToDen(ctx, e, job, x, y)) return;                   // osos: a dormir a su cueva
       if (isBurrower(w.get(e, 'Species').id) && goToBurrow(ctx, e, job, x, y)) return;   // conejos y ratones: a su madriguera (si no tienen, duermen bajo una mata)
       const hs = !w.has(e, 'Livestock') ? huddleSpot(w, e, grid) : null;   // en invierno, los de manada duermen apiñados (ai/herd.js)
@@ -203,7 +208,7 @@ export const JOBS = {
       const { w } = ctx, brain = w.get(e, 'Brain'), n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
       job.t++;
       if (job.going && !arrived(ctx, e) && job.t < (job.den != null ? 1500 : 600)) return 'RUNNING';
-      if (!brain.asleep) { w.get(e, 'Mover').path.length = 0; brain.asleep = true; job.label = job.huddle ? 'Duerme apiñado con los suyos, por el frío' : sp.deep && n.hunger > 0.75 ? 'Durmiendo profundo (bien comido)' : 'Durmiendo una siesta'; enterDen(ctx, e, job); enterBurrow(ctx, e, job); }
+      if (!brain.asleep) { w.get(e, 'Mover').path.length = 0; brain.asleep = true; job.label = job.byKill ? 'Duerme al lado de su presa' : job.huddle ? 'Duerme apiñado con los suyos, por el frío' : sp.deep && n.hunger > 0.75 ? 'Durmiendo profundo (bien comido)' : 'Durmiendo una siesta'; enterDen(ctx, e, job); enterBurrow(ctx, e, job); }
       if (job.wakeAt != null) return ctx.tick >= job.wakeAt ? 'DONE' : 'RUNNING';
       const under = safeInside(ctx.grid, brain, ctx.tick);                // bajo tierra no le llegan los ruidos de afuera
       if (!under && threatNear(w, e)) { job.wakeAt = ctx.tick + (sp.deep ? 30 : 18); job.label = 'Despertando sobresaltado'; return 'RUNNING'; }   // tarda en levantarse
@@ -590,8 +595,10 @@ export const JOBS = {
     start(ctx, e, job) {
       const sp = SPECIES[ctx.w.get(e, 'Species').id];
       const smell = nearRange(sp, ctx.w.get(e, 'Needs'));
-      const c = carcassNear(ctx.w, e, smell);
+      const own = myKill(ctx.w, ctx.w.get(e, 'Brain'), ctx.tick), p0 = ctx.w.get(e, 'Position');   // se acuerda de dónde dejó su presa: vuelve a comer ahí
+      const c = own && Math.hypot(own.x - p0.x, own.y - p0.y) < 45 ? { e: own.e } : carcassNear(ctx.w, e, smell);
       job.target = c ? c.e : preyNear(ctx.w, e, smell, ctx.tick)?.e;
+      if (c && own && c.e === own.e) { job.back = true; job.label = own.car.hid ? 'Vuelve a su presa escondida' : 'Vuelve a comer de su presa'; }
       job.repathAt = 0; job.giveUpAt = ctx.tick + Math.round(250 + 200 * mindOf(ctx.w, e).bold); job.nextBite = 0; job.egg = null;   // el valiente insiste más
       const egg = !c && sp.eatsEggs ? eggNear(ctx.w, e, smell) : null;  // un nido con huevos: presa fácil
       if (egg && (job.target == null || rng01(ctx) < 0.5)) { job.egg = egg.e; job.target = null; job.label = 'Buscando huevos'; }
@@ -605,10 +612,11 @@ export const JOBS = {
       if (job.egg != null) return eatEgg(ctx, e, job);
       const { w } = ctx, t = job.target;
       if (t == null || !w.has(t, 'Position') || w.get(t, 'Livestock')?.penned || w.get(t, 'Brain')?.inDen) return 'FAIL';   // se metió en la madriguera
+      if (job.back && !w.has(t, 'Carcass')) { forgetKill(w.get(e, 'Brain')); return 'FAIL'; }
       const p = w.get(e, 'Position'), q = w.get(t, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
       const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), touching = Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1;
       const mover = w.get(e, 'Mover'), carcass = w.get(t, 'Carcass');
-      job.label = carcass ? 'Comiendo' : 'Cazando';
+      job.label = job.back && !touching ? job.label : carcass ? 'Comiendo' : 'Cazando';
       const sp0 = SPECIES[w.get(e, 'Species').id];
       if (!touching && !carcass && sp0.strike && d <= sp0.strike && ctx.tick >= job.nextBite) {   // la serpiente ataca de golpe desde donde está
         const l = Math.max(0.3, d - 0.5);
@@ -626,10 +634,25 @@ export const JOBS = {
       if (touching) {                                         // casilla vecina (también en diagonal)
         mover.path.length = 0; mover.run = false;
         if (carcass) {                                          // comer
-          if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', q.x, q.y, ctx.tick, 1, w.get(t, 'Species').id); huntedWellE(w, e, ctx.tick); }   // buen lugar de caza (y más coraje)
-          if (ctx.tick >= (job.rivalAt ?? 0)) { job.rivalAt = ctx.tick + 30; const r = carcassRival(w, ctx.rng, ctx.tick, e, t, q); if (r) return r; }   // otro cazador comiendo lo mismo: el más fuerte se queda
+          const b0 = w.get(e, 'Brain'), spId = w.get(e, 'Species').id;
+          if (!job.noted) {
+            job.noted = true; remember(b0, 'food', q.x, q.y, ctx.tick, 1, w.get(t, 'Species')?.id);
+            if (!job.back) huntedWellE(w, e, ctx.tick);                   // buen lugar de caza (y más coraje)
+            if (KEEP[spId]) claim(w, t, b0, e, spId, ctx.tick);          // es suya: se acuerda de dónde quedó (ai/larder.js)
+            if (carcass.hid) { uncover(carcass); job.label = 'Destapa su presa y come'; }
+          }
+          if (ctx.tick >= (job.rivalAt ?? 0)) { job.rivalAt = ctx.tick + 30; const r = carcassRival(w, ctx.rng, ctx.tick, e, t, q); if (r) { if (r === 'FAIL') forgetKill(b0); return r; } }   // otro cazador comiendo lo mismo: el más fuerte se queda
           const n = w.get(e, 'Needs'), bite = Math.min(carcass.meat, 0.08);
           carcass.meat -= bite; n.hunger = Math.min(1, n.hunger + bite / (sp0.meal ?? 12));   // la serpiente y el zorro se llenan con presas chicas
+          job.ate = (job.ate ?? 0) + bite;
+          if (job.back) job.label = (carcass.hid ?? 0) > 0 ? 'Destapa su presa y come' : 'Come de nuevo de su presa';
+          if (KEEP[spId] === 'whole' && w.get(t, 'Species')?.id !== 'human' && (carcass.m0 ?? 0) <= 12) {   // la serpiente no muerde: se la traga entera
+            job.label = 'Se traga la presa entera';
+            if (carcass.meat > 0) return 'RUNNING';
+            b0.digest = ctx.tick + Math.round(TICKS_PER_DAY * Math.min(2.5, 0.4 + job.ate * 0.2)); forgetKill(b0);   // y después la digiere sin moverse
+            return 'DONE';
+          }
+          job.label = job.label === 'Comiendo' && (carcass.m0 ?? 0) > 3 * (sp0.meal ?? 12) && n.hunger > 0.8 ? 'Se atraca: come todo lo que le entra' : job.label;
           return n.hunger >= 0.97 || carcass.meat <= 0 ? 'DONE' : 'RUNNING';
         }
         if (job.pack && job.role === 'wait') { job.label = 'Se queda atrás, esperando que caiga'; return 'RUNNING'; }   // el que sobra no se arriesga a la patada
@@ -689,7 +712,7 @@ export const JOBS = {
         job.repathAt = ctx.tick + 15;
       }
       mover.run = !carcass && d < (sp0.stealth ? 2.5 : 7 + 4 * mindOf(w, e).bold);   // acecha despacio y se lanza (el valiente, de más lejos); la serpiente, casi encima
-      job.label = carcass ? 'Comiendo' : sp0.stealth ? 'Acechando' : role === 'chase' ? 'Corre detrás de la presa; los suyos la rodean' : job.odd ?? 'Cazando';
+      job.label = carcass ? (job.back ? (carcass.hid ? 'Vuelve a su presa escondida' : 'Vuelve a comer de su presa') : 'Va a comer') : sp0.stealth ? 'Acechando' : role === 'chase' ? 'Corre detrás de la presa; los suyos la rodean' : job.odd ?? 'Cazando';
       return 'RUNNING';
     },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },

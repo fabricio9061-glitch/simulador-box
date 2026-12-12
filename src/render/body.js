@@ -146,6 +146,10 @@ export function stepBody(B, P, D, dt) {
     if (pose.legs === 'tuck') { fx = top[0] + (J.front ? -2 : -3); fy = top[1] + J.a * 0.6; }   // nadando: las patas pegadas al cuerpo
     else if (pose.legs === 'hang') { fx = top[0] + (J.front ? 1 : -1); fy = top[1] + J.a + J.b + J.c - 0.5 + Math.sin(B.br * 0.7 + i) * 0.4; }   // colgando de la rama
     else if (pose.legs === 'paddle') { fy = top[1] + (J.a + J.b) * 0.9 + Math.cos(B.br * 2.2 + i * 1.7) * 1.2; }
+    else if (pose.legs === 'dig' && J.front) {                             // escarba: las manos rascan el suelo hacia atrás, una y otra
+      const u = B.br * 5 + (i % 2) * PI;
+      fx = top[0] + 1 + Math.sin(u) * 2.2; fy = g(fx) - Math.max(0, Math.cos(u)) * 2;
+    }
     else if (pose.legs === 'leap') { fx = top[0] + (J.front ? 4 : -5); fy = top[1] + (J.a + J.b) * 0.7; }   // en el aire: las manos adelante, las patas atrás
     if (D.roll) { fx += Math.sin(B.br * 1.6 + i * 2.1) * 1.5; fy = Math.min(fy, top[1] + (J.a + J.b) * 0.8 + Math.cos(B.br * 1.6 + i * 2.1) * 1.4); }   // en el barro: patalea panza arriba
     if (D.scratch && i === 1 && !P.legs[i].front) { fx = shX - 1.5 + Math.sin(B.br * 9) * 0.9; fy = shY + 2 + Math.cos(B.br * 9) * 0.6; }   // se rasca: la pata de atrás al cuello, a sacudones

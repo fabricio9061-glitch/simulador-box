@@ -11,7 +11,7 @@ export const KG = {
   mojarra: 0.15, tararira: 1.5, sardina: 0.05, jurel: 0.4, lisa: 0.8, tadpole: 0.005, cricket: 0.002, hopper: 0.002, bee: 0.001,
   butterfly: 0.001, fly: 0.0005, caterpillar: 0.002, ant: 0.0002, krill: 0.0005, whale: 900,
 };
-const NEED = { heron: 0.35, jaguar: 3, caiman: 1.2, shark: 8, eagle: 0.4, owl: 0.12, wolf: 3, bear: 6, fox: 0.5, snake: 0.05, vulture: 0.6, tararira: 0.05, jurel: 0.04, duck: 0.1, frog: 0.005, human: 1.5, turtle: 0.4 };
+export const NEED = { heron: 0.35, jaguar: 3, caiman: 1.2, shark: 8, eagle: 0.4, owl: 0.12, wolf: 3, bear: 6, fox: 0.5, snake: 0.05, vulture: 0.6, tararira: 0.05, jurel: 0.04, duck: 0.1, frog: 0.005, human: 1.5, turtle: 0.4 };
 // Qué parte del hambre le saca esa presa (1 = lo llena del todo): un pato no llena a un yacaré como un ciervo.
 export function mealFrac(pred, prey, sz = 1) {
   const kg = (KG[prey] ?? 1) * sz, need = NEED[pred] ?? 1;

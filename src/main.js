@@ -1,3 +1,4 @@
+import { killText, carcassText } from './ai/larder.js';
 import { drawClouds } from './render/clouds.js';
 import { iconURL, iconCanvas } from './ui/icons.js';
 import { lessonsText } from './ai/learning.js';
@@ -799,7 +800,7 @@ function showPanel() {
     return;
   }
   const e = selected, sp = SPECIES[world.get(e, 'Species').id], carcass = world.get(e, 'Carcass');
-  if (carcass) { setPanel(el, { title: `Cadáver de ${world.has(e, 'Person') ? displayName(world, e) : displayName(world, e).toLowerCase()}`, act: `Causa: ${carcass.cause} · carne: ${Math.round(carcass.meat)}` }); return; }
+  if (carcass) { setPanel(el, { title: `Cadáver de ${world.has(e, 'Person') ? displayName(world, e) : displayName(world, e).toLowerCase()}`, act: `Causa: ${carcass.cause} · carne: ${Math.round(carcass.meat)}${carcassText(carcass) ? ` · ${carcassText(carcass)}` : ''}` }); return; }
   if (world.has(e, 'Person')) { personPanel(el, e); return; }
   const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), g = world.get(e, 'Genes'), a = world.get(e, 'Age');
   const sex = world.get(e, 'Sex').sex === 'M' ? 'Macho' : 'Hembra', fam = world.get(e, 'Family'), preg = world.get(e, 'Pregnancy');
@@ -834,7 +835,7 @@ function showPanel() {
     fat: 'la grasa que guardó para el invierno o para cuando falte comida. Sube cuando come de más y la gasta cuando pasa hambre.' };
   const tiles = boardTiles(T, MEANS);
   // Las secciones: una línea de resumen siempre a la vista; se abren al tocarlas (y se recuerda cuáles quedaron abiertas).
-  const say = thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick), diet = dietText(brain, spId);
+  const say = thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick), diet = dietText(brain, spId), own = killText(world, brain, world.get(e, 'Position').x, world.get(e, 'Position').y, clock.tick, female);
   const cue = brain.hes && clock.tick < brain.hes.until ? 'duda entre dos cosas' : brain.air ? 'levanta el hocico y huele el viento' : brain.job?.type === 'Track' ? 'va con la nariz al suelo, siguiendo el rastro' : '';
   const sight = Math.round(sightOf(world, e, mind));
   const secs = [
@@ -842,7 +843,7 @@ function showPanel() {
     ['piensa', 'Piensa', say ? `«${say}»` : wants ? `Ganas de ${wants}` : 'Está por decidir qué hacer',
       `${say ? `<p class="say">«${say}»</p>` : ''}${plan ? `<p class="why">Su plan: ${plan}</p>` : ''}${cue ? `<p class="why">Se le nota en el cuerpo: ${cue}.</p>` : ''}${wants ? `<p class="why">Sus ganas ahora: ${wants}.</p>` : '<p class="why">Está por decidir qué hacer.</p>'}${lessonsText(brain, clock.tick) ? `<p class="why">Aprendió: ${lessonsText(brain, clock.tick)}.</p>` : ''}`],
     social2 || warren ? ['grupo', 'Grupo', (social2 || warren).split(/[:.]/)[0], `${social2 ? `<p class="why">${social2}</p>` : ''}${warren ? `<p class="why">${warren}</p>` : ''}`] : null,
-    diet ? ['come', 'Come', diet.replace(/<[^>]+>/g, '').replace(/^Come:? /, ''), `<p class="why">${diet}</p>`] : null,
+    diet || own ? ['come', 'Come', own ? own.split('. ')[0] : diet.replace(/<[^>]+>/g, '').replace(/^Come:? /, ''), `${own ? `<p class="why"><b>${own}</b></p>` : ''}${diet ? `<p class="why">${diet}</p>` : ''}`] : null,
     ['como', 'Cómo es', traits, `<div class="meters">${traitMeters(mind)}</div>${driftText(brain, female) ? `<p class="why">Cambió con la vida: ${driftText(brain, female)}.</p>` : ''}`],
     ['sentidos', 'Sentidos', `Ve ${sight} casillas · recuerda ${mem.length ? `${mem.length} ${mem.length === 1 ? 'cosa' : 'cosas'}` : 'nada todavía'}`,
       `<div class="kvs wide"><span>Vista${clock.isNight && !sp.nocturnal ? ' (de noche)' : ''}<b>${sight} casillas ${hunter(sp) ? 'al frente' : 'alrededor'}</b></span><span>Oído<b>${Math.round(hearRange(world, e, 7, mind))} casillas</b></span>${NOSE[spId] ? `<span>Olfato<b>${noseWord(NOSE[spId])}</b></span>` : ''}</div>
@@ -1642,7 +1643,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 209;
+export const VERSION = 210;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
