@@ -63,6 +63,7 @@ import { SPECIES } from './data/species.js';
 import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
 import { reproductionSystem, hatchSystem } from './systems/reproduction.js';
 import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=165';
+import { FOODWEB, CAUSE } from './data/foodweb.js';
 import { needsSystem } from './systems/needs.js';
 import { vitalitySystem, vitalText, vitalOf, vitalThought, hasBody } from './ai/vitality.js';
 import { socialText, rankSystem } from './ai/herd.js';
@@ -197,7 +198,6 @@ function showStats() {
   $('stats').textContent = `Tierra ${s.land}% · Bosque ${s.forest}% · Montaña ${s.mountain}%`;
 }
 function showPopulation() {
-  const births = Object.values(stats.births).reduce((a, b) => a + b, 0), deaths = Object.values(stats.deaths).reduce((a, b) => a + b, 0);
   const humans = count('human');
   const now = popSample(clock.tick);                               // censo de arriba: aldeanos y un total por grupo (los mismos del menú Vida)
   const sum = g => g.series.reduce((n, [k]) => n + (k === 'human' || k === 'seafish' || k === 'plankton' || k === 'krill' ? 0 : now[k] ?? 0), 0);   // (el krill va en toneladas: no se suma a los animales)
@@ -207,11 +207,6 @@ function showPopulation() {
   setCount('n_total', all);
   if ($('summary').hidden) return;
   $('villageBox').hidden = !village;                              // sin aldea no hay almacén ni datos de aldea
-  const top = Math.max(1, births, deaths);
-  $('nBirth').textContent = births; $('nDeath').textContent = deaths;
-  void top;
-  const causes = Object.entries(stats.deaths).sort((a, b) => b[1] - a[1]);
-  $('causes').textContent = causes.length ? 'Causas de muerte: ' + causes.map(([k, v]) => `${k} ${v}`).join(' · ') : 'Sin muertes todavía';
   if (!village) return;
   const inv = world.get(village.storage, 'Inventory');
   const items = inv ? Object.entries(inv.items).filter(([, n]) => n > 0) : [];
@@ -414,24 +409,106 @@ function popSample(tick) {
   const n = Object.fromEntries(ANIMALS.map(k => [k, 0]));
   for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; if (id in n) n[id]++; }
   const k = critterCounts(grid), b = bugCounts(grid);
-  return { d: Math.floor(tick / TICKS_PER_DAY), s: grid.season ?? 0, ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, heron: k.heron, shark: k.shark, swallow: k.swallow,
+  const tot = o => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
+  return { d: Math.floor(tick / TICKS_PER_DAY), s: grid.season ?? 0, b: tot(stats.births), x: tot(stats.deaths), ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, heron: k.heron, shark: k.shark, swallow: k.swallow,
     bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: b.fly,
     hives: (grid.hives ?? []).length, anthills: (grid.anthills ?? []).length,
     turtle: k.turtle, crab: k.crab, monkey: k.monkey, jaguar: k.jaguar, caiman: k.caiman, whale: k.whale, krill: Math.round(k.krill * 10) / 10, plankton: Math.round(planktonMean(grid) * 100),
     fish: Math.round((grid.lakes ?? []).reduce((t, L) => t + (L.sea ? 0 : L.fish ?? 0), 0)), seafish: Math.round((grid.critterState?.seaFish ?? 0.85) * 100) };
 }
-// El resumen: pestañas por grupo, una leyenda que prende y apaga cada línea, y la lectura al tocar el gráfico.
-const chartState = { group: 'tame', hide: new Set(), at: null };
+// El resumen: cuadros de arriba, el gráfico (población por grupo o nacimientos y muertes día por día), quién cazó a quién
+// y la fauna en secciones plegables por grupo (como la ficha de los animales).
+const chartState = { group: 'tame', hide: new Set(), at: null, view: 'pop', open: new Set(['kills', 'tame']) };
+const SEASON_NAMES = ['primavera', 'verano', 'otoño', 'invierno'];
+const NOT_ANIMAL = new Set(['human', 'seafish', 'plankton', 'krill']);
+const animalsIn = row => GROUPS.reduce((n, g) => n + g.series.reduce((m, [k]) => m + (NOT_ANIMAL.has(k) ? 0 : row[k] ?? 0), 0), 0);   // lo mismo que el total de arriba
+const speciesIn = row => FAUNA_LIST.filter(([k]) => k !== 'human' && k !== 'hives' && k !== 'anthills' && (row[k] ?? 0) > 0).length;
+const delta = (n, was, word = '') => { const d = Math.round((n - was) * 10) / 10; return d > 0 ? `<em class="up">+${d}${word}</em>` : d < 0 ? `<em class="dn">−${-d}${word}</em>` : `<em>${word ? 'igual' : ''}</em>`; };
+const fmtN = v => String(v ?? 0).replace('.', ',');
+// Nacidos y muertos de cada día, con los totales que guarda cada punto del historial (los historiales viejos no los tienen).
+function perDay(h) {
+  const last = new Map();
+  for (const r of h) if (r.b != null) last.set(r.d, r);
+  const days = [...last.keys()].sort((a, b) => a - b), out = [];
+  for (const d of days) {
+    const prev = last.get(d - 1) ?? (d === 0 ? { b: 0, x: 0 } : null);
+    if (prev) out.push({ d, b: last.get(d).b - prev.b, x: last.get(d).x - prev.x });
+  }
+  return out;
+}
+// El nombre de una especie: en plural del menú o en singular de la tabla de quién come a quién.
+let namePl = null;
+const PREY_NAME = { pfish: ['pez', 'peces'], krill: ['krill', 'krill'], fish: ['pez', 'peces'], duckling: ['patito', 'patitos'], calf: ['ballenita', 'ballenitas'], hatchling: ['tortuguita', 'tortuguitas'] };
+const preyName = (k, n) => {
+  if (PREY_NAME[k]) return PREY_NAME[k][n === 1 ? 0 : 1];
+  namePl ??= Object.fromEntries(FAUNA_LIST.map(([q, t]) => [q, t.toLowerCase().replace(/ \(.*\)/, '')]));
+  return n === 1 ? (FOODWEB[k]?.name ?? namePl[k] ?? k).toLowerCase() : (namePl[k] ?? FOODWEB[k]?.name.toLowerCase() ?? k);
+};
+const huntIcon = k => faunaIcon(FOODWEB[k]?.kind === 'pfish' ? 'fish' : k);
+const SMALL = new Set(GROUPS.find(g => g.id === 'small').series.map(q => q[0]).concat(['caterpillar', 'tadpole', 'bee', 'ant', ...Object.keys(FOODWEB).filter(k => FOODWEB[k].bug)]));
+// Quién cazó a quién: las causas que son un cazador (CAUSE), con lo que cazó cada uno; las demás causas aparte.
+function huntsList() {
+  const by = new Map(), other = new Map();
+  const of = stats.deathsOf ?? {};
+  for (const [cause, n] of Object.entries(stats.deaths)) {
+    const who = CAUSE[cause];
+    if (!who) { other.set(cause, n); continue; }
+    const key = who === 'human' ? 'human' : cause, e = by.get(key) ?? { who, name: who === 'human' ? 'Aldeanos' : cause[0].toUpperCase() + cause.slice(1), n: 0, prey: new Map() };
+    e.n += n; by.set(key, e);
+  }
+  for (const [k, causes] of Object.entries(of)) {
+    if (SMALL.has(k)) continue;
+    for (const [cause, n] of Object.entries(causes)) {
+      const who = CAUSE[cause]; if (!who) continue;
+      const e = by.get(who === 'human' ? 'human' : cause); if (e) e.prey.set(k, (e.prey.get(k) ?? 0) + n);
+    }
+  }
+  return { hunts: [...by.values()].sort((a, b) => b.n - a.n), other: [...other.entries()].sort((a, b) => b[1] - a[1]) };
+}
 function drawPop() {
   // El historial más el momento de ahora: el gráfico tiene línea desde el primer minuto y la leyenda siempre muestra números.
   const now = popSample(clock.tick), h = [...stats.history, now], g = GROUPS.find(x => x.id === chartState.group) ?? GROUPS[0];
-  const i = chartState.at ?? h.length - 1, row = h[i] ?? now;
+  const i = chartState.at ?? h.length - 1, row = h[i] ?? now, ago = h[Math.max(0, h.length - 1 - 4)];   // un punto cada 6 horas: 4 atrás es un día
   const put = (id, html) => { const el = $(id); if (el._h !== html) { el._h = html; el.innerHTML = html; } };   // sin rehacer los botones si no cambió nada
-  put('chartGroup', GROUPS.map(x => `<option value="${x.id}"${x.id === g.id ? ' selected' : ''}>${x.label}</option>`).join(''));
-  put('chartLegend', g.series.map(([k, name, col]) => `<button class="leg${chartState.hide.has(k) ? ' off' : ''}" data-k="${k}"><i style="background:${col}"></i>${name} <b>${row[k] ?? 0}</b></button>`).join(''));
-  $('chartWhen').textContent = chartState.at != null && row.d != null ? `Día ${row.d + 1} · ${['primavera', 'verano', 'otoño', 'invierno'][row.s ?? 0]}` : '';
-  drawChart($('chart'), h.length < 2 ? [now, now] : h, chartState);
-  put('faunaNow', FAUNA_LIST.filter(([k]) => (now[k] ?? 0) > 0).map(([k, name]) => `<span title="${name}: ${now[k]}"><img src="${faunaIcon(k)}" alt=""><i>${name}</i><b>${now[k]}</b></span>`).join('') || '<p class="note">No queda ningún animal.</p>');
+  const days = perDay(h), today = days.at(-1)?.d === now.d ? days.at(-1) : null;
+  $('sumWhen').textContent = `Día ${now.d + 1} · ${SEASON_NAMES[now.s ?? 0]}`;
+  const all = animalsIn(now), sp = speciesIn(now);
+  put('sumTiles', `<div title="Animales e insectos en el mundo"><b>${all}</b><span>animales</span>${delta(all, animalsIn(ago), ' hoy')}</div>`
+    + `<div class="born" title="Nacimientos desde el principio"><b>${now.b}</b><span>nacieron</span>${today ? delta(today.b, 0, ' hoy') : '<em></em>'}</div>`
+    + `<div class="died" title="Muertes desde el principio (sin contar insectos)"><b>${now.x}</b><span>murieron</span>${today && today.x ? `<em class="dn">+${today.x} hoy</em>` : '<em>0 hoy</em>'}</div>`
+    + `<div title="Especies con algún individuo vivo"><b>${sp}</b><span>especies</span>${delta(sp, speciesIn(ago), ' hoy')}</div>`);
+  for (const b of $('sumView').children) b.setAttribute('aria-pressed', b.dataset.v === chartState.view);
+  $('popView').hidden = chartState.view !== 'pop'; $('lifeView').hidden = chartState.view !== 'life';
+  if (chartState.view === 'pop') {
+    put('chartGroup', GROUPS.map(x => `<button data-g="${x.id}" aria-pressed="${x.id === g.id}">${x.label}</button>`).join(''));
+    const was = chartState.at == null ? ago : row;
+    put('chartLegend', g.series.map(([k, name, col]) => `<button class="leg${chartState.hide.has(k) ? ' off' : ''}" data-k="${k}"><i style="background:${col}"></i>${name} <b>${fmtN(row[k])}</b>${chartState.at == null ? delta(row[k] ?? 0, was[k] ?? 0) : ''}</button>`).join(''));
+    $('chartWhen').textContent = chartState.at != null && row.d != null ? `Día ${row.d + 1} · ${SEASON_NAMES[row.s ?? 0]}` : '';
+    drawChart($('chart'), h.length < 2 ? [now, now] : h, chartState);
+  } else {
+    const show = days.slice(-14), top = Math.max(1, ...show.map(o => o.b)), topX = Math.max(1, ...show.map(o => o.x));
+    put('lifeDays', show.map(o => `<div title="Día ${o.d + 1}: nacieron ${o.b}, murieron ${o.x}"><span class="b"><i style="height:${Math.round(o.b / top * 100)}%"></i></span><span class="z"></span><span class="m"><i style="height:${Math.round(o.x / topX * 100)}%"></i></span></div>`).join('') || '<p class="note">Todavía no pasó un día.</p>');
+    $('lifeFrom').textContent = show.length ? `día ${show[0].d + 1}` : ''; $('lifeTo').textContent = show.length > 1 ? `día ${show.at(-1).d + 1}` : '';
+  }
+  // Quién cazó a quién y la fauna, en secciones plegables.
+  const fold = (id, name, sum, body) => { const on = chartState.open.has(id); return `<div class="sfold${on ? ' open' : ''}"><button data-f="${id}" aria-expanded="${on}"><span class="fn">${name}</span><span class="fs">${sum}</span><span class="fa">${on ? '▾' : '▸'}</span></button>${on ? `<div class="fb">${body}</div>` : ''}</div>`; };
+  const { hunts, other } = huntsList(), dead = now.x;
+  const huntRows = hunts.slice(0, 8).map(e => { const prey = [...e.prey.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${preyName(k, n)}`).join(', ');
+    return `<div class="hunt" title="${e.name}: ${e.n}${prey ? ' · ' + prey : ''}"><img src="${huntIcon(e.who)}" alt=""><b>${e.name}</b><i>→</i><span>${prey || 'sin detalle'}</span><em>${e.n}</em></div>`; }).join('');
+  const rest = hunts.slice(8), more = rest.length ? `<p class="note">Y ${rest.length} más: ${rest.map(e => `${e.name.toLowerCase()} ${e.n}`).join(', ')}</p>` : '';
+  const others = other.length ? `<div class="other">${other.map(([k, n]) => `<span>${k[0].toUpperCase() + k.slice(1)} <b>${n}</b></span>`).join('')}</div>` : '';
+  const huntSum = dead ? `${dead} ${dead === 1 ? 'muerte' : 'muertes'}${hunts.length ? ': ' + hunts.slice(0, 3).map(e => e.name.toLowerCase()).join(', ') + (hunts.length > 3 ? '…' : '') : ''}` : 'Sin muertes todavía';
+  let html = fold('kills', 'Quién cazó a quién', huntSum, (huntRows || '<p class="note">Nadie cazó a nadie todavía.</p>') + more + others) + '<p class="sub">Fauna ahora</p>';
+  for (const gr of GROUPS) {
+    const list = gr.series.filter(([k]) => k !== 'human' && k !== 'seafish' && k !== 'plankton' && (now[k] ?? 0) > 0);
+    if (!list.length) continue;
+    const n = list.reduce((t, [k]) => t + (NOT_ANIMAL.has(k) ? 0 : now[k]), 0);
+    const sum = [...list].sort((a, b) => (now[b[0]] ?? 0) - (now[a[0]] ?? 0)).slice(0, 3).map(([k, name]) => `${name.toLowerCase().replace(/ \(.*\)/, '')} ${fmtN(now[k])}`).join(', ') + (list.length > 3 ? '…' : '');
+    const tiles = list.map(([k, name]) => { const d = (now[k] ?? 0) - (ago[k] ?? 0);
+      return `<div${d < 0 ? ' class="drop"' : ''} title="${name}: ${fmtN(now[k])}"><p><img src="${faunaIcon(k)}" alt="">${fmtN(now[k])}${delta(now[k], ago[k] ?? 0)}</p><span>${name}</span></div>`; }).join('');
+    html += fold(gr.id, `${gr.label} ${n}`, sum, `<div class="ftiles">${tiles}</div>`);
+  }
+  put('sumFolds', html);
 }
 // El censo de arriba a la derecha: aldeanos y cuántos hay de cada grupo (al pasar el mouse dice qué incluye).
 const CENSUS = [{ id: 'human', label: 'aldeanos', icon: () => icons.human }, { id: 'tame', label: 'ganado', icon: () => icons.cow }, { id: 'wild', label: 'salvajes', icon: () => icons.deer },
@@ -1533,7 +1610,9 @@ $('popbar').onclick = () => toggleSide('summary');                    // tocar l
 const foldCensus = on => { $('pop').classList.toggle('folded', on); $('censusFold').textContent = on ? '‹' : '›'; $('censusFold').setAttribute('aria-pressed', on); $('censusFold').title = on ? 'Mostrar el contador por grupos' : 'Guardar el contador (mostrar solo el total)'; try { localStorage.setItem('simuladorbox.censusFolded', on ? '1' : '0'); } catch {} };
 try { foldCensus(localStorage.getItem('simuladorbox.censusFolded') === '1'); } catch { foldCensus(false); }
 $('censusFold').onclick = () => foldCensus(!$('pop').classList.contains('folded'));
-$('chartGroup').onchange = e => { chartState.group = e.target.value; chartState.at = null; drawPop(); };
+$('chartGroup').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; chartState.group = b.dataset.g; chartState.at = null; drawPop(); };
+$('sumView').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; chartState.view = b.dataset.v; chartState.at = null; drawPop(); };
+$('sumFolds').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; const f = b.dataset.f; chartState.open.has(f) ? chartState.open.delete(f) : chartState.open.add(f); drawPop(); };
 $('chartLegend').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; chartState.hide.has(k) ? chartState.hide.delete(k) : chartState.hide.add(k); drawPop(); };
 {
   const cv = $('chart'), read = e => { const at = chartIndex(cv, [...stats.history, null], e.clientX); chartState.at = at != null && at < stats.history.length ? at : null; drawPop(); };
