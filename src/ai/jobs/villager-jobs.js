@@ -13,7 +13,8 @@ import { penWithRoom, penOf } from '../../world/ranch.js';
 import { lifeStage, displayName } from '../../entities/spawn.js';
 import { LEVELS, upgradeMissing, finishUpgrade } from '../../world/housing.js';
 import { BOATS, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, dockWater, berthAt, seaRoute, takeFish } from '../../world/fishing.js';
-import { floatText, burst } from '../../core/fx.js';
+import { floatText as fxText, burst } from '../../core/fx.js';
+const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');   // textos de la gente: se ven con cualquier zoom
 import { childInFire } from '../utility.js';
 import { dangerAt } from '../../world/danger.js';
 import { practice, pace, skill } from '../../world/skills.js';
