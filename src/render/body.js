@@ -12,12 +12,15 @@
 //   agua) y el cuello se estira entre los hombros y la cabeza.
 // Todo en píxeles del dibujo, mirando a la derecha (x adelante, y abajo, el suelo en y = 0 bajo el centro del cuerpo).
 import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js';
+import { hueShadeHex } from './pixel-light.js';
 
 // ---- colores ----
 const hex2 = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const toHex = (r, g, b) => '#' + ((1 << 24) | (clamp(Math.round(r), 0, 255) << 16) | (clamp(Math.round(g), 0, 255) << 8) | clamp(Math.round(b), 0, 255)).toString(16).slice(1);
 export function mix(a, b, k) { const A = hex2(a), B = hex2(b); return toHex(A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k); }
-export const shade = (c, k) => mix(c, k < 1 ? '#000000' : '#ffffff', k < 1 ? 1 - k : k - 1);
+// Oscurecer o aclarar con hue shifting (pixel-light.js): la sombra se corre al azul y la luz al amarillo, no al negro y al blanco.
+const SHADES = new Map();
+export const shade = (c, k) => { const key = c + k; let v = SHADES.get(key); if (v === undefined) SHADES.set(key, v = hueShadeHex(c, k)); return v; };
 const smooth = k => k * k * (3 - 2 * k);
 
 // ---- estado del cuerpo ----
