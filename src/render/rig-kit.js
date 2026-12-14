@@ -4,6 +4,7 @@
 // Todo mira a la derecha; al dibujar se da vuelta si mira a la izquierda. Una casilla son 32 píxeles del dibujo.
 import { HDPAL } from './critter-art.js';
 import { rgba } from './rig.js';
+import { lightAndOutline } from './pixel-light.js';
 
 export const C = HDPAL;
 export const TAU = Math.PI * 2, PI = Math.PI;
@@ -119,12 +120,8 @@ export function bake(s, key, w, h, paint, rim = null) {
   }
   const pix = s.pix;
   pix.fill(0);
-  const at = (i, j) => i >= 0 && j >= 0 && i < w && j < h && buf[j * BW + i] !== 0;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = buf[j * BW + i]; if (v) pix[(j + 1) * ow + i + 1] = v; }
-  for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) {
-    if (at(i, j)) continue;
-    if (at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1)) pix[(j + 1) * ow + i + 1] = ink;
-  }
+  // luz de borde y contorno del color de cada parte (pixel-light.js); la elegida, con el borde amarillo
+  lightAndOutline(pix, ow, w, h, (i, j) => buf[j * BW + i], s.pick ? PICK : 0);
   s.out.getContext('2d').putImageData(s.img, 0, 0);
   return s.out;
 }

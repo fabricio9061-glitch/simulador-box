@@ -1,4 +1,5 @@
 import { animalFrame } from './hd-animals.js';
+import { outlineOf, rimOf } from './pixel-light.js';
 // Sprites pixel art de 16x12 mirando a la derecha, armados con letras.
 // Cada especie tiene un cuerpo (filas 0-7) y patas (filas 8-11) que cambian por cuadro.
 // Letras: W cuerpo, L cuerpo claro, w cuerpo oscuro, S mancha, H cuerno, h cuerno claro, T cola,
@@ -504,23 +505,27 @@ export function structureFrame(kind, berries = 0) {
 
 // Borde de 1 píxel con el tono oscuro del pedazo de al lado (sin negro): cada píxel transparente que toca uno pintado toma
 // su color, oscurecido. Así el contorno se lee sobre el pasto pero sigue el color de cada parte.
-export function toneOutlined(src, k0 = 0.27) {
+export function toneOutlined(src) {
   const w = src.width, h = src.height, c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2;
   const x = c.getContext('2d'); x.drawImage(src, 1, 1);
   const img = x.getImageData(0, 0, w + 2, h + 2), d = img.data, W = w + 2, out = new Uint8ClampedArray(d);
+  // el borde sale del color de la parte de al lado, oscuro y frío, y más claro arriba (pixel-light.js); el cuerpo, con luz de borde
+  const P = new Uint32Array(d.buffer), O = new Uint32Array(out.buffer);
   for (let y = 0; y < h + 2; y++) for (let i = 0; i < W; i++) {
     const o = (y * W + i) * 4;
-    if (d[o + 3] > 40) continue;
-    let best = -1, ba = 0;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    if (d[o + 3] > 40) {
+      if (y > 0 && y < h + 1 && d[o + 3] > 120 && d[o - W * 4 + 3] <= 40 && d[o + W * 4 + 3] > 120) O[y * W + i] = rimOf(P[y * W + i]);
+      continue;
+    }
+    let best = -1, ba = 0, lit = false;
+    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
       const X = i + dx, Y = y + dy;
       if (X < 0 || Y < 0 || X >= W || Y >= h + 2) continue;
       const q = (Y * W + X) * 4;
-      if (d[q + 3] > ba) { ba = d[q + 3]; best = q; }
+      if (d[q + 3] > ba) { ba = d[q + 3]; best = Y * W + X; lit = dy === 1; }
     }
     if (best < 0 || ba < 120) continue;
-    const r = d[best], g = d[best + 1], bl = d[best + 2], m = (r + g + bl) / 3, k = m < 80 ? 0.78 : k0;   // si el borde ya es oscuro, apenas más (no se vuelve negro)      // más saturado al oscurecer: se separa del vecino
-    out[o] = Math.max(0, m + (r - m) * 1.35) * k; out[o + 1] = Math.max(0, m + (g - m) * 1.35) * k; out[o + 2] = Math.max(0, m + (bl - m) * 1.35) * k * 1.05; out[o + 3] = 240;
+    O[y * W + i] = (outlineOf(P[best] | 0xff000000, lit) & 0x00ffffff | 0xf0000000) >>> 0;
   }
   x.putImageData(new ImageData(out, W, h + 2), 0, 0);
   return c;
