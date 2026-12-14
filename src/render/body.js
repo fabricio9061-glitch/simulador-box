@@ -193,9 +193,16 @@ function capsules(S, col, spots) {
       const dd = du * du + dv * dv;
       if (dd < s[2]) { c = dd < s[2] * 0.3 && s[3] ? s[3] : col.spot; break; }
     }
-    R(i, j, 1, 1, c);
+    // volumen (Codixel: cuerpo redondo con una sola luz, de arriba): el lomo le da el sol y se aclara, el costado de abajo y la
+    // panza quedan en sombra fría; en tonos planos con un tramado de un píxel solo donde se juntan dos tonos.
+    const lit = -bv * 0.75 + Math.sqrt(Math.max(0, 1 - best * best)) * 0.45 - 0.2;   // -1 sombra honda .. 1 luz plena
+    const lv = lit * 2.2 + 1.5 + ((i + j) & 1 ? 0.18 : -0.18);           // 0..4 pasos (el ±0.18 tramado en los bordes)
+    let step = lv < 0.5 ? 0 : lv < 1.5 ? 1 : lv < 2.5 ? 2 : lv < 3.5 ? 3 : 4;
+    if (c === col.belly && step < 1) step = 1;                           // la panza clara no se apaga del todo (se lee como panza)
+    R(i, j, 1, 1, step === 2 ? c : shade(c, VOL[step]));
   }
 }
+const VOL = [0.72, 0.86, 1, 1.08, 1.16];                                    // sombra honda, sombra, color, luz, brillo
 
 function legPaint(B, P, L, J, col) {
   const [hx, hy] = L.top, fx = L.fx, fy = L.fy, c = J.c, sw = L.air || L.lift > 0.2;
