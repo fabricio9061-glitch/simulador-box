@@ -2,7 +2,7 @@
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
 // Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el yaguareté lleva rosetas sueltas, al azar,
 // distintas en cada uno.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval } from './body.js';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval } from './body.js';
 import { motion, bake, now, blink, clamp } from './rig-kit.js';
 import { babyScaled } from './young.js';
 
@@ -21,7 +21,7 @@ export function wolfHead(B, P, x, y, a) {
   const ea = B.mode === 'run' || B.mode === 'flee' || B.mode === 'bite' ? -2.75 : B.earA ?? -1.95;   // orejas atrás al correr
   line(x + ex, y + ey, x + ex + Math.cos(ea) * 3, y + ey + Math.sin(ea) * 3, c.back, 2);
   line(x + ex + 1, y + ey, x + ex + 1 + Math.cos(ea + 0.15) * 2.2, y + ey + Math.sin(ea + 0.15) * 2.2, c.base, 1);
-  oval(x, y, 3, 2.6, c.base);
+  voval(x, y, 3, 2.6, c.base);
   R(Math.round(x - 1), Math.round(y - 2.6), 3, 1, c.back);
   px(Math.round(x + 0.5), Math.round(y + 1.5), c.muzzle);
   if (g > 0.15) snout(x + 0.6, y + 1.1, a + g * 0.7, 3.4, 1.4, 1, c.belly);   // la mandíbula abierta
@@ -108,7 +108,7 @@ function jagHead(B, P, x, y, a) {
   const back = B.mode === 'run' || B.mode === 'leap' || B.mode === 'stalk';
   oval(x + ex - (back ? 0.6 : 0), y + ey, 1.1, 1.1, c.back);             // orejas redondas
   px(Math.round(x + ex - (back ? 0.6 : 0)), Math.round(y + ey), c.dark);
-  oval(x, y, 3.1, 2.7, c.base);
+  voval(x, y, 3.1, 2.7, c.base);
   if (g > 0.15) snout(x + 0.5, y + 1.3, a + g * 0.75, 2.6, 1.8, 1.4, c.belly);
   const tip = snout(x + 1.4, y + 0.5, a - g * 0.3, 2.3, 2.8, 2.2, c.muzzle);
   px(Math.round(tip[0]), Math.round(tip[1] - 0.8), '#6b3a2e');
@@ -187,7 +187,7 @@ const C_COL = { base: '#5f6b3a', back: '#48532b', belly: '#8f9660', far: '#46502
 const C_YOUNG = { ...C_COL, base: '#6e6a34', back: '#3e3e1e', near: '#7a7640', scute: '#d8c048', band: '#c8b040', jaw: '#e0d6a0', eye: '#e8d040', rim: '#2c2c16' };
 function caimanHead(B, P, x, y, a) {
   const c = P.col, g = B.gape, jaw = B.wet && g < 0.2 ? c.jawWet : c.jaw;   // en el agua, con la boca cerrada, la mandíbula clara casi no se ve
-  oval(x, y, 2.8, 2, c.base);
+  voval(x, y, 2.8, 2, c.base);
   const sl = P.baby ? 0.62 : 1;                                          // el yacarecito: hocico corto y ojo grande
   const lo = snout(x + 0.5, y + 1.1, a + g * 0.35, 7 * sl, 1.8, 1.2, jaw);   // la mandíbula
   if (g > 0.2) {                                                          // la boca abierta: rosada adentro, con los dientes
@@ -266,7 +266,7 @@ const A_COL = { base: '#8a7a68', back: '#6e6252', belly: '#a89884', far: '#6e625
 function antHead(B, P, x, y, a) {
   const c = P.col;
   oval(x - 0.8, y - 1.8, 0.9, 0.9, c.back);                                // la orejita
-  oval(x, y, 2, 1.8, c.base);
+  voval(x, y, 2, 1.8, c.base);
   const tip = snout(x + 1.2, y + 0.2, a, 6.5, 1.8, 1.1, c.muzzle);         // el hocico en tubo
   px(Math.round(tip[0]), Math.round(tip[1]), c.dark);
   if (B.tongue) line(tip[0], tip[1] + 0.5, tip[0] + Math.cos(a) * 2.5, tip[1] + 0.5 + Math.sin(a) * 2.5, '#d86a7a', 1);

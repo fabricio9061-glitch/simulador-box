@@ -6,7 +6,7 @@
 // · el águila, el buitre, el búho, la golondrina y el murciélago, en vuelo, vistos de frente: cada ala es un brazo con
 //   hombro, muñeca y punta; la mano va atrasada respecto del brazo (un resorte), así al aletear el ala se curva como una
 //   de verdad, al planear las puntas se flexionan con el aire, al girar se ladean y en picada se pliegan.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade } from './body.js';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js';
 import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js';
 
 // ------------------------------------------------------------- de costado (body.js, dos patas)
@@ -15,7 +15,7 @@ const leg2 = (x, o) => [{ x, front: false, near: false, dx: 0.6, dy: o.dy, a: o.
 function birdHead(o) {
   return (B, P, x, y, a) => {
     const c = P.col, g = B.gape;
-    oval(x, y, o.r, o.r * 0.95, c.head);
+    voval(x, y, o.r, o.r * 0.95, c.head);
     if (g > 0.15) snout(x + o.r * 0.6, y + 0.6, a + g * 0.6, o.beak * 0.9, 0.9, 0.6, c.beak);
     const tip = snout(x + o.r * 0.7, y + (o.by ?? 0.2), a - g * 0.2, o.beak, o.bw ?? 1.4, o.bw2 ?? 0.8, c.beak);
     if (o.hook) px(Math.round(tip[0]), Math.round(tip[1] + 1), c.beak);

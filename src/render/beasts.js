@@ -2,7 +2,7 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval } from './body.js';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval } from './body.js';
 import { WOLF, W_TAIL, WOLF_MODE, wolfPal, wolfHead, scaled, lookOf } from './bodies.js';
 import { motion, bake, now, blink, clamp } from './rig-kit.js';
 import { babyScaled, chickPal } from './young.js';
@@ -39,7 +39,7 @@ function head(h) {
     };
     if (h.ear !== 'flop') ears();
     h.behind?.(B, P, x, y, a);
-    oval(x, y, h.sk[0], h.sk[1], c.head ?? c.base);
+    voval(x, y, h.sk[0], h.sk[1], c.head ?? c.base);                  // la cabeza con volumen
     if (g > 0.15) snout(x + sx - 0.5, y + sy + 1, a + g * 0.7, len * 0.85, w1, w1 * 0.8, c.jaw ?? c.belly);
     const tip = snout(x + sx, y + sy, a - g * 0.3, len, w0, w1, c.muzzle);
     if (h.nose) px(Math.round(tip[0]), Math.round(tip[1] - 0.4), h.nose);

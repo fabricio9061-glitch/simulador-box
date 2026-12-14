@@ -193,16 +193,42 @@ function capsules(S, col, spots) {
       const dd = du * du + dv * dv;
       if (dd < s[2]) { c = dd < s[2] * 0.3 && s[3] ? s[3] : col.spot; break; }
     }
-    // volumen (Codixel: cuerpo redondo con una sola luz, de arriba): el lomo le da el sol y se aclara, el costado de abajo y la
-    // panza quedan en sombra fría; en tonos planos con un tramado de un píxel solo donde se juntan dos tonos.
-    const lit = -bv * 0.75 + Math.sqrt(Math.max(0, 1 - best * best)) * 0.45 - 0.2;   // -1 sombra honda .. 1 luz plena
-    const lv = lit * 2.2 + 1.5 + ((i + j) & 1 ? 0.18 : -0.18);           // 0..4 pasos (el ±0.18 tramado en los bordes)
-    let step = lv < 0.5 ? 0 : lv < 1.5 ? 1 : lv < 2.5 ? 2 : lv < 3.5 ? 3 : 4;
-    if (c === col.belly && step < 1) step = 1;                           // la panza clara no se apaga del todo (se lee como panza)
-    R(i, j, 1, 1, step === 2 ? c : shade(c, VOL[step]));
+    R(i, j, 1, 1, c === col.belly ? volume(c, bv, best, i, j, 1) : volume(c, bv, best, i, j));   // la panza clara no se apaga del todo
   }
 }
-const VOL = [0.72, 0.86, 1, 1.08, 1.16];                                    // sombra honda, sombra, color, luz, brillo
+// Volumen (Codixel: una pieza redonda con una sola luz, de arriba): lo de arriba le da el sol y se aclara, lo de abajo queda
+// en sombra fría; en tonos planos con un tramado de un píxel solo donde se juntan dos tonos. bv: dónde cae el píxel de arriba
+// (-1) a abajo (1) de la pieza; d: lo lejos del centro (0..1). min: el paso más oscuro permitido.
+const VOL = [0.72, 0.86, 1, 1.08, 1.16];                                  // sombra honda, sombra, color, luz, brillo
+function volume(c, bv, d, i, j, min = 0) {
+  const lit = -bv * 0.75 + Math.sqrt(Math.max(0, 1 - d * d)) * 0.45 - 0.2;   // -1 sombra honda .. 1 luz plena
+  const lv = lit * 2.2 + 1.5 + ((i + j) & 1 ? 0.18 : -0.18);
+  let step = lv < 0.5 ? 0 : lv < 1.5 ? 1 : lv < 2.5 ? 2 : lv < 3.5 ? 3 : 4;
+  if (step < min) step = min;
+  return step === 2 ? c : shade(c, VOL[step]);
+}
+// Óvalo lleno con volumen (la cabeza, el hocico): como oval() pero con luz arriba y sombra abajo.
+export function voval(cx, cy, rx, ry, c) {
+  if (rx < 1.2 || ry < 1.2) { oval(cx, cy, rx, ry, c); return; }        // muy chico: no entra la luz
+  for (let j = Math.floor(cy - ry); j <= Math.ceil(cy + ry); j++) for (let i = Math.floor(cx - rx); i <= Math.ceil(cx + rx); i++) {
+    const dx = (i + 0.5 - cx) / rx, dy = (j + 0.5 - cy) / ry, d = Math.hypot(dx, dy);
+    if (d <= 1) R(i, j, 1, 1, volume(c, dy, d, i, j));
+  }
+}
+// Un trazo grueso con volumen (pata, cola): el trazo y, encima, un hilo de luz del lado de arriba y uno de sombra del de abajo.
+function vline(x0, y0, x1, y1, c, w) {
+  line(x0, y0, x1, y1, c, w);
+  if (w < 2) return;
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
+  let nx = -dy / L, ny = dx / L;                                         // la normal que apunta hacia abajo
+  if (ny < 0) { nx = -nx; ny = -ny; }
+  if (ny < 0.35) {                                                        // casi vertical (una pata): la sombra del lado de atrás
+    nx = -1; ny = 0;
+  }
+  const o = (w - 1) / 2;
+  line(x0 + nx * o, y0 + ny * o, x1 + nx * o, y1 + ny * o, shade(c, ny < 0.35 ? 0.86 : 0.82), 1);
+  if (w >= 3) line(x0 - nx * o, y0 - ny * o, x1 - nx * o, y1 - ny * o, shade(c, 1.1), 1);
+}
 
 function legPaint(B, P, L, J, col) {
   const [hx, hy] = L.top, fx = L.fx, fy = L.fy, c = J.c, sw = L.air || L.lift > 0.2;
@@ -211,9 +237,10 @@ function legPaint(B, P, L, J, col) {
   else { const k = sw ? 0.9 : 0.4; wx = fx - c * 0.45 * (0.6 + k * 0.5); wy = fy - c * 0.9; }
   const [kx, ky, ex, ey] = ik(hx, hy, wx, wy, J.a, J.b, J.front ? -1 : 1);
   const dfx = ex - wx, dfy = ey - wy;                                     // si no llegaba, la pata queda estirada
-  line(hx, hy, kx, ky, col, J.w ?? 2);
-  line(kx, ky, ex, ey, col, J.w2 ?? 1);
-  line(ex, ey, fx + dfx, fy + dfy - 1, col, J.w2 ?? 1);
+  vline(hx, hy, kx, ky, col, J.w ?? 2);                                  // muslo con volumen; la caña y el pie, un paso más en sombra
+  const low = shade(col, 0.9);
+  vline(kx, ky, ex, ey, low, J.w2 ?? 1);
+  line(ex, ey, fx + dfx, fy + dfy - 1, low, J.w2 ?? 1);
   R(Math.round(fx + dfx - (J.front ? 0 : 1)), Math.round(fy + dfy - 1), J.paw ?? 2, 1, col === P.col.far ? P.col.farPaw ?? col : P.col.paw ?? col);
 }
 
@@ -243,7 +270,7 @@ function tail(B, P) {
   const T = B.tail, n = T.length - 1;
   for (let i = 1; i <= n; i++) {
     const w = P.tail.w[Math.min(i - 1, P.tail.w.length - 1)], c = P.tail.col?.(i, n) ?? P.col.base;
-    if (w >= 2) line(T[i - 1].x - 0.5, T[i - 1].y - 0.5, T[i].x - 0.5, T[i].y - 0.5, c, w);
+    if (w >= 2) vline(T[i - 1].x - 0.5, T[i - 1].y - 0.5, T[i].x - 0.5, T[i].y - 0.5, c, w);
     else line(T[i - 1].x, T[i - 1].y, T[i].x, T[i].y, c, 1);
   }
 }
@@ -263,7 +290,7 @@ export function snout(x, y, a, len, w0, w1, c) {
   const n = Math.max(1, Math.ceil(len)), ca = Math.cos(a), sa = Math.sin(a);
   for (let k = 0; k <= n; k++) {
     const f = k / n, w = w0 + (w1 - w0) * f, cx = x + ca * len * f, cy = y + sa * len * f;
-    oval(cx, cy, Math.max(0.5, w / 2), Math.max(0.5, w / 2), c);
+    voval(cx, cy, Math.max(0.5, w / 2), Math.max(0.5, w / 2), c);
   }
   return [x + ca * len, y + sa * len];
 }
