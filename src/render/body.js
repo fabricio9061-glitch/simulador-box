@@ -199,7 +199,7 @@ function capsules(S, col, spots) {
 // Volumen (Codixel: una pieza redonda con una sola luz, de arriba): lo de arriba le da el sol y se aclara, lo de abajo queda
 // en sombra fría; en tonos planos con un tramado de un píxel solo donde se juntan dos tonos. bv: dónde cae el píxel de arriba
 // (-1) a abajo (1) de la pieza; d: lo lejos del centro (0..1). min: el paso más oscuro permitido.
-const VOL = [0.72, 0.86, 1, 1.08, 1.16];                                  // sombra honda, sombra, color, luz, brillo
+const VOL = [0.6, 0.78, 1, 1.12, 1.24];                                  // sombra honda, sombra, color, luz, brillo
 function volume(c, bv, d, i, j, min = 0) {
   const lit = -bv * 0.75 + Math.sqrt(Math.max(0, 1 - d * d)) * 0.45 - 0.2;   // -1 sombra honda .. 1 luz plena
   const lv = lit * 2.2 + 1.5 + ((i + j) & 1 ? 0.18 : -0.18);
@@ -226,8 +226,8 @@ function vline(x0, y0, x1, y1, c, w) {
     nx = -1; ny = 0;
   }
   const o = (w - 1) / 2;
-  line(x0 + nx * o, y0 + ny * o, x1 + nx * o, y1 + ny * o, shade(c, ny < 0.35 ? 0.86 : 0.82), 1);
-  if (w >= 3) line(x0 - nx * o, y0 - ny * o, x1 - nx * o, y1 - ny * o, shade(c, 1.1), 1);
+  line(x0 + nx * o, y0 + ny * o, x1 + nx * o, y1 + ny * o, shade(c, ny < 0.35 ? 0.78 : 0.72), 1);
+  if (w >= 3) line(x0 - nx * o, y0 - ny * o, x1 - nx * o, y1 - ny * o, shade(c, 1.16), 1);
 }
 
 function legPaint(B, P, L, J, col) {
@@ -238,7 +238,7 @@ function legPaint(B, P, L, J, col) {
   const [kx, ky, ex, ey] = ik(hx, hy, wx, wy, J.a, J.b, J.front ? -1 : 1);
   const dfx = ex - wx, dfy = ey - wy;                                     // si no llegaba, la pata queda estirada
   vline(hx, hy, kx, ky, col, J.w ?? 2);                                  // muslo con volumen; la caña y el pie, un paso más en sombra
-  const low = shade(col, 0.9);
+  const low = shade(col, 0.84);
   vline(kx, ky, ex, ey, low, J.w2 ?? 1);
   line(ex, ey, fx + dfx, fy + dfy - 1, low, J.w2 ?? 1);
   R(Math.round(fx + dfx - (J.front ? 0 : 1)), Math.round(fy + dfy - 1), J.paw ?? 2, 1, col === P.col.far ? P.col.farPaw ?? col : P.col.paw ?? col);
