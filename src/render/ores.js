@@ -184,14 +184,23 @@ export function stoneChunk(n) {
 }
 
 let sorted = {};
-export function drawOres(ctx, grid, cam, now, vw, vh, snowy = 0) {
+// Las piedras a la vista, para ordenarlas con árboles, animales y casas: lo que pasa por detrás queda tapado (entity-render.js).
+export function oreItems(grid, cam, vw, vh, list) {
+  const t = TILE * cam.z, seed = grid.map.seed ?? 1;
+  for (const i of grid.oreList ?? []) {
+    const x = i % grid.w, y = (i / grid.w) | 0, sx = cam.x + x * t, sy = cam.y + y * t;
+    if (grid.ore[i] && sx > -2 * t && sy > -2 * t && sx < vw + t && sy < vh + t) list.push({ ore: i, x, y: y + 0.72 + Math.round((hash(x, y, seed + 80) - 0.5) * 7) / 16 });
+  }
+}
+// only: una sola piedra (la que toca en el orden de dibujo); si no, todas.
+export function drawOres(ctx, grid, cam, now, vw, vh, snowy = 0, only = null) {
   if (!grid.oreList?.length) return;
   const t = TILE * cam.z, GW = grid.w, seed = grid.map.seed ?? 1, bio = grid.map.bio;
   const s = t / 16 * (cam.z >= 2 ? 1 : 1.25);                              // de lejos, un poco más grandes para que se distingan
   const smooth = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = s < 1;                                         // achicadas: suaves, sin píxeles salteados
-  if (sorted.of !== grid.oreList || sorted.n !== grid.oreList.length || sorted.v !== grid.oreVersion) sorted = { of: grid.oreList, n: grid.oreList.length, v: grid.oreVersion, list: [...grid.oreList].sort((a, b) => a - b) };
-  for (const i of sorted.list) {                                               // de arriba hacia abajo: la de adelante tapa a la de atrás
+  if (only == null && (sorted.of !== grid.oreList || sorted.n !== grid.oreList.length || sorted.v !== grid.oreVersion)) sorted = { of: grid.oreList, n: grid.oreList.length, v: grid.oreVersion, list: [...grid.oreList].sort((a, b) => a - b) };
+  for (const i of only != null ? [only] : sorted.list) {                                               // de arriba hacia abajo: la de adelante tapa a la de atrás
     if (!grid.ore[i]) continue;
     const tx = i % GW, ty = (i / GW) | 0, x = cam.x + tx * t, y = cam.y + ty * t;
     if (x < -t || y < -t || x > vw + t || y > vh + t) continue;

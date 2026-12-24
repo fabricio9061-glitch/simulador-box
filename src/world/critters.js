@@ -27,6 +27,7 @@ import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText } from './swallows.js';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
+import { walker, critterSolid } from './solid.js';
 import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js';
 import { tortoiseStep, tortoiseDay, tortoiseNests, tortoiseReact, tortoiseInfo, initTortoises, releaseTortoise, rocky, hide as intoShell } from './tortoises.js';
 import { heronStep, heronDay, initHerons, releaseHeron, HERON_DOING } from './herons.js';
@@ -213,6 +214,8 @@ export function critterSystem(w, grid, rng, tick) {
   troopsTick(grid, rng, tick, env);
   for (const f of cs.flocks) flockStep(grid, rng, f);
   if (cs.flocks.some(f => f.done)) cs.flocks = cs.flocks.filter(f => !f.done);
+  const from = [];                                                       // dónde estaba cada una antes de su paso (para que no atraviese nada)
+  for (const c of list) if (walker(c)) from.push(c, c.x, c.y);
   for (const c of list) {
     if (c.gone || c.away || c.k === 'krill' || c.k === 'whale') continue;   // (los que migraron están lejos, en el sur; los del mar abierto: seaTick)
     if (critterSwim(grid, c, tick)) continue;                           // le hundieron el suelo: nada hasta la orilla
@@ -240,6 +243,7 @@ export function critterSystem(w, grid, rng, tick) {
     else if (c.k === 'stranded') strandedStep(grid, c, tick);
     else if (c.k === 'ring' && ++c.t >= c.life) c.gone = true;
   }
+  for (let k = 0; k < from.length; k += 3) critterSolid(grid, w, from[k], from[k + 1], from[k + 2], tick);   // rodea árboles, piedras y casas (solid.js)
   seaTick(grid, rng, list, tick, env); news = env._news ?? news;        // plancton, krill y ballenas (whales.js)
   if (tick % 10 === 0) { reactions(w, grid, rng, list, tick, env); fishJumps(grid, rng, env); croaks(grid, rng, list, tick, env); news = shoreTick(w, grid, rng, tick, env, cs) ?? news; }
   news = tortoiseNests(w, grid, rng, tick, env, cs) ?? news;

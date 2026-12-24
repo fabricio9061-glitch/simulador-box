@@ -22,6 +22,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Los lagos no se vacían rápido, y el pasto se ve en el mapa y se nota cuando lo comen.
 - Nada se siembra ni se construye encima de cuevas, madrigueras, nidos, hormigueros, casas u hogueras. Todo lo nuevo que ocupe lugar pasa por `src/world/ground.js`.
 - Las piedras, las vetas y los hormigueros no se enciman entre sí ni con cuevas, matas o árboles (24 dic). Los acomoda `src/world/spacing.js`.
+- **Cada objeto tiene colisión** (24 dic): nadie camina a través de árboles, piedras, matas, hormigueros, pozo, casas ni paredones; los rodea. Eso nunca deja encerrado a un animal ni le quita la regla de poder soltarlo en cualquier lugar: si cae sobre algo, sale caminando.
 - La muralla encierra casas, campos y corrales, y tiene forma de pueblo, no de cuadrado.
 - Osos y lobos pueden atacar aldeanos; el jaguar, rara vez. La gente armada se defiende y puede ganar.
 - Lo que da un animal cazado tiene que servir para algo.
