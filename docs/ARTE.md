@@ -121,7 +121,7 @@ Choza de paja, casa de madera y casa de piedra con techo rojo. Cada taller tiene
 
 - Están como variables en `:root` de `index.html`: usalas, no repitas el color.
 - **Letra:** Inter para todo lo que se lee. Tiny5 (pixel) solo para títulos y reloj; la anterior se cambió porque el 5 parecía un 8.
-- **PC:** dock chico abajo al centro (Mover, Terreno, Vida, Ver), con un cajón que se abre arriba. Reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha abajo a la derecha.
+- **PC:** barra baja pegada al borde de abajo con los cuatro botones (Mover, Terreno, Vida, Ver). Vida la abre a todo el ancho con las especies en una sola fila que se desliza (rueda o flechas; la manija las muestra todas). `--barh` es su alto real. Reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha abajo a la derecha.
 - **Celular:** una sola barra arriba y un panel bajo pegado al borde, con las especies en una fila que se desliza. Respetar los bordes seguros del teléfono (`--sl`, `--sr`, `--st`, `--sb`).
 - **Fichas:** cuadros con número y una palabra ("Flaco", "Descansado"), y secciones plegables de una línea.
 - Íconos: 12x12 en `ui/icons.js`, 24x24 en `ui/icons-hd.js`, 32x24 en `ui/icons-life.js`.

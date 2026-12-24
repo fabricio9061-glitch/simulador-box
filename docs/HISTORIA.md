@@ -17,7 +17,7 @@ El detalle de cada versión está en el [README](../README.md) y en los pull req
 | Olfato, crías y mar | 193 a 200 | 9 dic | Olores y viento, crías con cuerpo propio, madrigueras cavadas, plancton, krill y ballenas |
 | El cuerpo por dentro | 201 a 214 | 10 al 14 dic | Peleas, estrés, heridas, vejez, jerarquías, caza en equipo, presas guardadas, ficha y Resumen nuevos, volumen y luz con técnicas de Codixel |
 | Costumbres de cada especie | 215 a 225 | 24 dic | Conductas reales por especie, nombres comunes, jaguares que trepan, muertos con su cuerpo, piedras nuevas, shaders, madriguera del zorro, azadas, oseras |
-| Comodidad | 226 a 230 | 24 dic | Interfaz más cómoda, juego más liviano, menú bajo en el celular, volcán integrado al terreno, menú principal y mundos guardados por separado |
+| Comodidad | 226 a 230 | 24 dic | Interfaz más cómoda, juego más liviano, menú bajo en el celular y después en la PC (v234), volcán integrado al terreno, menú principal y mundos guardados por separado |
 | En curso | 231 en adelante | 24 dic | Tortugas de tierra (231), lava como un río con costra (232). Lo que sigue, en [PENDIENTES.md](PENDIENTES.md) |
 
 ## Decisiones que explican el código

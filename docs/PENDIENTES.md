@@ -7,7 +7,6 @@
 | Qué | Qué pidió el dueño | Estado |
 |---|---|---|
 | Cuevas y oseras | Que cada oso decida si le conviene una cueva de piedra o cavar, y que puedan pelear por la misma cueva, quizás a muerte, buscando en internet cómo es de verdad. Cambia lo de la v225, que dejaba las cuevas solo para murciélagos | Decisión escrita; en curso las peleas. Falta probar varios inviernos |
-| Tortugas de tierra | Agregarlas | Subidas en la v231. Falta simular el segundo año, para ver que no se llene ni desaparezcan |
 
 ## Sin probar en aparatos de verdad
 
@@ -30,6 +29,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 
 - **Mínimo de 2 parejas.** La regla pide que ninguna especie se pierda. La v201 sacó los topes y la protección de las especies casi extintas. Algunas reciben animales de afuera cuando quedan pocos (`arrivals` en `src/world/critter-life.js`), pero en simulaciones de la v202 conejos y búhos quedaron en 2 o 3 en alguna isla. Falta medirlo en la versión actual y, si pasa, resolverlo sin fórmulas que cuenten animales.
 - **Conejos, ratones y búhos** suben y bajan mucho de un año a otro según la isla. Con grupos de 2 a 10 animales pesa el azar: comparar tres semillas y las causas de muerte (`stats.deathsOf`), no un solo número.
+- **Tortugas de tierra (v231).** Después de dos años quedan 12 en la semilla 2026 y 16 en la 11 (empiezan 6). La 777 se probó solo 24 días y falta mirar del tercer año en adelante, cuando las primeras crías ya se reproducen. Que el águila suelte una sobre las piedras se comprobó forzándolo: por su cuenta no pasó en dos años.
 - **Ballena muerta.** En la v202 casi nadie la comía. Después se sumó que los tiburones coman por turnos (v217) y que los muertos tengan su dibujo (v219). Falta comprobar en una simulación larga que alimente de verdad a los carroñeros.
 - **Krill.** Desde la v206 cada punto es un krill con su vida que además vale por miles iguales a él. El dueño había rechazado las "nubes de kilos"; no volver a eso.
 
