@@ -11,7 +11,7 @@ export const SPECIES = {
     colors: ['#f4f1ea', '#c98b5a', '#8a5634'], spot: '#2e2620',
   },
   wolf: {
-    name: 'Lobo', names: { M: 'Lobo', F: 'Loba', youngM: 'Lobezno', youngF: 'Lobezna' }, diet: 'meat', walk: 0.05, run: 0.12,
+    name: 'Lobo', names: { M: 'Lobo', F: 'Loba', youngM: 'Lobito', youngF: 'Lobita' }, diet: 'meat', walk: 0.05, run: 0.12,
     thirstDays: 3, hungerDays: 5, energyDays: 0.7, napAt: 0.3, alert: 0.85, shelter: 'forest', deep: true, pack: true, guards: 12, maxHp: 80, maxAgeDays: 100, adultDays: 25,
     nocturnal: true, sight: 14, meat: 35, attack: 16,
     gestationDays: 12, restAfterBirth: 2, litter: [1, 2], twinChance: 0,
@@ -35,7 +35,7 @@ export const SPECIES = {
     colors: ['#f4f1ea', '#c8783a', '#8a5634'], spot: '#d23a3a',
   },
   rabbit: {
-    name: 'Conejo', names: { M: 'Conejo', F: 'Coneja', youngM: 'Gazapo', youngF: 'Gazapa' }, diet: 'grass', walk: 0.04, run: 0.13, scale: 0.5,
+    name: 'Conejo', names: { M: 'Conejo', F: 'Coneja', youngM: 'Conejito', youngF: 'Conejita' }, diet: 'grass', walk: 0.04, run: 0.13, scale: 0.5,
     thirstDays: 3, hungerDays: 2, energyDays: 0.35, napAt: 0.3, alert: 0.55, shelter: 'bush', burrow: true, crops: true, maxHp: 20, maxAgeDays: 50, adultDays: 7,
     nocturnal: false, sight: 7, meat: 8,
     gestationDays: 3, restAfterBirth: 0.4, litter: [3, 6], twinChance: 0,   // la coneja vuelve a quedar preñada enseguida (descansa 0,4 de una preñez)
@@ -51,7 +51,7 @@ export const SPECIES = {
     colors: ['#d9772b', '#c0622a', '#e08a3c'], spot: '#f4f1ea',
   },
   bear: {
-    name: 'Oso', names: { M: 'Oso', F: 'Osa', youngM: 'Osezno', youngF: 'Osezna' }, diet: 'meat', walk: 0.04, run: 0.1, scale: 1.2,
+    name: 'Oso', names: { M: 'Oso', F: 'Osa', youngM: 'Osito', youngF: 'Osita' }, diet: 'meat', walk: 0.04, run: 0.1, scale: 1.2,
     thirstDays: 3.5, hungerDays: 6, energyDays: 0.9, napAt: 0.3, alert: 0.7, shelter: 'forest', deep: true, maxHp: 220, maxAgeDays: 200, adultDays: 40,
     nocturnal: false, sight: 10, meat: 90, attack: 30, prey: ['cow', 'rabbit', 'sheep', 'deer', 'boar', 'pig'], hungryPrey: ['human'], hibernates: true, berries: true, den: true, honey: true, guards: 30,
     gestationDays: 25, restAfterBirth: 3, litter: [1, 2], twinChance: 0,
@@ -59,7 +59,7 @@ export const SPECIES = {
     colors: ['#6b4a2e', '#5a3c24', '#7d5a3a'], spot: '#3a2616',
   },
   deer: {
-    name: 'Ciervo', names: { M: 'Ciervo', F: 'Cierva', youngM: 'Cervato', youngF: 'Cervata' }, diet: 'grass', walk: 0.05, run: 0.14, scale: 1.05,
+    name: 'Ciervo', names: { M: 'Ciervo', F: 'Cierva', youngM: 'Cervatillo', youngF: 'Cervatilla' }, diet: 'grass', walk: 0.05, run: 0.14, scale: 1.05,
     thirstDays: 2.5, hungerDays: 2, energyDays: 0.45, napAt: 0.3, alert: 0.4, shelter: 'forest', herd: true, rut: 'astas', maxHp: 70, maxAgeDays: 110, adultDays: 18,
     nocturnal: false, sight: 10, meat: 45, berries: true,                 // pasta y ramonea: también come moras y frutos de las matas
     gestationDays: 9, restAfterBirth: 1, litter: [1, 1], twinChance: 0.1,
@@ -73,19 +73,19 @@ export const SPECIES = {
     colors: ['#e8e2d6', '#8a6a4a', '#4a4038', '#c9b08a'], spot: '#2e2620',
   },
   boar: {
-    name: 'Jabalí', names: { M: 'Jabalí', F: 'Jabalina', youngM: 'Jabato', youngF: 'Jabata' }, diet: 'grass', walk: 0.04, run: 0.11, scale: 0.8, berries: true, omni: true, eatsEggs: true, crops: true,
+    name: 'Jabalí', names: { M: 'Jabalí', F: 'Jabalí hembra', youngM: 'Jabalí bebé', youngF: 'Jabalí bebé' }, diet: 'grass', walk: 0.04, run: 0.11, scale: 0.8, berries: true, omni: true, eatsEggs: true, crops: true,
     thirstDays: 3, hungerDays: 2.5, energyDays: 0.5, napAt: 0.3, alert: 0.6, shelter: 'forest', deep: true, herd: true, guards: 10, maxHp: 90, maxAgeDays: 110, adultDays: 16,
     nocturnal: false, sight: 8, meat: 50, wallows: true,   // no transpira: con calor se revuelca en el barro
     gestationDays: 10, restAfterBirth: 1, litter: [2, 3], twinChance: 0,
     colors: ['#5a4434', '#6b5240', '#4a382a'], spot: '#c9a878',
   },
   // Cerdo: el jabalí domesticado. Come de todo (pasto, raíces, bayas, bellotas, huevos), hoza la tierra y se revuelca en el
-  // barro. Se doma y vive en el corral de la aldea; da carne. Lo cazan lobos, osos y yaguaretés.
+  // barro. Se doma y vive en el corral de la aldea; da carne. Lo cazan lobos, osos y jaguares.
   pig: {
-    name: 'Cerdo', names: { M: 'Cerdo', F: 'Chancha', youngM: 'Lechón', youngF: 'Lechona' }, diet: 'grass', walk: 0.035, run: 0.09, scale: 0.8, berries: true, eatsEggs: true, omni: true, tameable: true, product: 'meat',
+    name: 'Cerdo', names: { M: 'Cerdo', F: 'Cerda', youngM: 'Lechón', youngF: 'Lechona' }, diet: 'grass', walk: 0.035, run: 0.09, scale: 0.8, berries: true, eatsEggs: true, omni: true, tameable: true, product: 'meat',
     thirstDays: 2, hungerDays: 2, energyDays: 0.45, napAt: 0.35, alert: 0.4, shelter: 'tree', herd: true, guards: 6, maxHp: 80, maxAgeDays: 110, adultDays: 16,
     nocturnal: false, sight: 6, meat: 55, wallows: true,
-    gestationDays: 8, restAfterBirth: 1, litter: [3, 7], twinChance: 0,   // la chancha que vive suelta tiene de 4 a 6 lechones por camada (a veces más)
+    gestationDays: 8, restAfterBirth: 1, litter: [3, 7], twinChance: 0,   // la cerda que vive suelta tiene de 4 a 6 lechones por camada (a veces más)
     colors: ['#f0b4a4', '#e8a898', '#d8a088'], spot: '#5a4038',
   },
   // Ratón de campo: come pasto, semillas y el trigo de los campos; cría mucho y rápido. Lo cazan el zorro, la serpiente y el búho.

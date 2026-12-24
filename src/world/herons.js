@@ -1,7 +1,7 @@
-// Garza mora: la cazadora de ranas de las lagunas. De día se para en la orilla con las patas en el agua, quieta como un
+// Garza: la cazadora de ranas de las lagunas. De día se para en la orilla con las patas en el agua, quieta como un
 // palo, y espera: cuando una rana se asoma o un renacuajo pasa cerca, estira el cuello de golpe y lo ensarta con el pico.
 // Si no le sale nada, camina despacio unos pasos por la orilla; si en esa laguna ya no quedan ranas, vuela a otra.
-// Prefiere las ranas y los renacuajos; cuando no hay, se arregla con alguna mojarra chica (así no se muere de hambre en
+// Prefiere las ranas y los renacuajos; cuando no hay, se arregla con alguna carpa chica (así no se muere de hambre en
 // invierno, cuando las ranas duermen en el barro). De noche duerme arriba de un árbol cerca del agua.
 // En primavera la pareja hace el nido en ese árbol; los pichones se quedan arriba hasta el verano, los padres les traen
 // comida, y en otoño los jóvenes se van a buscar su propia laguna. Cada garza es un individuo: su carácter, su memoria,
@@ -19,7 +19,7 @@ import { feedYoung, hasNestlings } from './critter-life.js';
 const YEAR = SEASON_DAYS * 4 * TICKS_PER_DAY;
 const STEP_V = 0.012, FLY_V = 0.07;
 // Cada una con sus gustos: casi todas prefieren las ranas; alguna, los renacuajos.
-const tasteOf = rng => { const r = v => Math.round(v * 100) / 100, fav = rng() < 0.8 ? 'frog' : 'tadpole'; return { fav, like: { frog: r(fav === 'frog' ? 1.6 : 1.1 + rng() * 0.2), tadpole: r(fav === 'tadpole' ? 1.6 : 1 + rng() * 0.2), mojarra: r(0.6 + rng() * 0.3), tararira: r(0.5 + rng() * 0.3) }, tried: {} }; };
+const tasteOf = rng => { const r = v => Math.round(v * 100) / 100, fav = rng() < 0.8 ? 'frog' : 'tadpole'; return { fav, like: { frog: r(fav === 'frog' ? 1.6 : 1.1 + rng() * 0.2), tadpole: r(fav === 'tadpole' ? 1.6 : 1 + rng() * 0.2), carpa: r(0.6 + rng() * 0.3), trucha: r(0.5 + rng() * 0.3) }, tried: {} }; };
 export const newHeron = (sex, x, y, rng, extra = {}) => ({ k: 'heron', x, y, z: 0, s: 'wade', t: 60, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, miss: 0, taste: tasteOf(rng), ...extra });
 
 // Un árbol cerca de la laguna para dormir y anidar.
@@ -51,7 +51,7 @@ function preyIn(list, L) {
   for (const c of list) if (!c.gone && c.L === L.id && ((c.k === 'frog' && c.s !== 'hib') || c.k === 'tadpole')) n++;
   return n;
 }
-// La presa a tiro del pico: una rana en la orilla, un renacuajo o una mojarra chica en el agua baja.
+// La presa a tiro del pico: una rana en la orilla, un renacuajo o una carpa chica en el agua baja.
 function preyAt(list, o, far = 1) {
   let best = null, bs = 0;
   for (const c of list) {
@@ -59,7 +59,7 @@ function preyAt(list, o, far = 1) {
     let id, r;
     if (c.k === 'frog' && (c.s === 'sit' || c.s === 'jump' || c.s === 'flee') && (c.z ?? 0) < 0.4) { id = 'frog'; r = 2.4 * far; }
     else if (c.k === 'tadpole') { id = 'tadpole'; r = 2 * far; }
-    else if (c.k === 'pfish' && (c.sp === 0 || (c.sp === 1 && (c.sz ?? 1) < 0.6)) && !(c.hide > 0)) { id = c.sp === 0 ? 'mojarra' : 'tararira'; r = 2.2 * far; }   // mojarras y tarariras chicas
+    else if (c.k === 'pfish' && (c.sp === 0 || (c.sp === 1 && (c.sz ?? 1) < 0.6)) && !(c.hide > 0)) { id = c.sp === 0 ? 'carpa' : 'trucha'; r = 2.2 * far; }   // carpas y truchas chicas
     else continue;
     const d = Math.hypot(c.x - o.x, c.y - o.y);
     if (d > r) continue;
@@ -68,7 +68,7 @@ function preyAt(list, o, far = 1) {
   }
   return best;
 }
-const ODDS = { frog: 0.3, tadpole: 0.4, mojarra: 0.45, tararira: 0.35 };   // la rana muchas veces la ve venir y se tira al agua
+const ODDS = { frog: 0.3, tadpole: 0.4, carpa: 0.45, trucha: 0.35 };   // la rana muchas veces la ve venir y se tira al agua
 
 export function heronStep(grid, rng, o, tick, env) {
   const list = grid.critters, L = grid.lakes[o.L];
@@ -182,7 +182,7 @@ export function heronDay(grid, rng, list, tick, env, cs) {
       const m = herons.find(c => c.sex === 'M' && !c.young && c.L === f.L && (c.vf ?? 0) > 0.35);
       if (!m) continue;
       f.eggs = { n: 2 + (rng() < 0.4 ? 1 : 0), at: tick, dad: m.e }; m.home = f.home;
-      news ??= 'Una pareja de garzas moras hizo su nido arriba de un árbol, al lado de la laguna';
+      news ??= 'Una pareja de garzas hizo su nido arriba de un árbol, al lado de la laguna';
     }
   }
   for (const f of herons) if (f.eggs && tick - f.eggs.at >= 4 * TICKS_PER_DAY) {
@@ -199,7 +199,7 @@ export function heronDay(grid, rng, list, tick, env, cs) {
   if (env.season !== 3 && tick - lastIn > 6 * TICKS_PER_DAY && (adults.length < 2 || !adults.some(c => c.sex === 'M') || !adults.some(c => c.sex === 'F'))) {
     const sex = adults.some(c => c.sex === 'F') ? 'M' : 'F', L = pickLake(grid, list, { x: grid.w / 2, y: grid.h / 2 }) ?? lakes[0];
     const p = shoreSpot(grid, L, rng);
-    if (p) { cs.heronIn = tick; list.push(newHeron(sex, 1, p[1], rng, { L: L.id, s: 'fly', tx: p[0], ty: p[1], tz: 0, z: 1.6, next: 'wade', born: tick - Math.floor((1 + rng()) * YEAR) })); news ??= 'Llegó una garza mora volando desde lejos: se queda a cazar ranas en la laguna'; }
+    if (p) { cs.heronIn = tick; list.push(newHeron(sex, 1, p[1], rng, { L: L.id, s: 'fly', tx: p[0], ty: p[1], tz: 0, z: 1.6, next: 'wade', born: tick - Math.floor((1 + rng()) * YEAR) })); news ??= 'Llegó una garza volando desde lejos: se queda a cazar ranas en la laguna'; }
   }
   return news;
 }
@@ -221,7 +221,7 @@ export function releaseHeron(grid, list, x, y, rng, tick) {
   o.L = L.id; list.push(o);
   const p = shoreSpot(grid, L, rng);
   if (p) { o.s = 'fly'; o.tx = p[0]; o.ty = p[1]; o.tz = 0; o.next = 'wade'; }
-  return `Soltaste una garza mora: ${p && Math.hypot(p[0] - o.x, p[1] - o.y) > 3 ? 'vuela hasta la laguna' : 'se para en la orilla'} a cazar ranas`;
+  return `Soltaste una garza: ${p && Math.hypot(p[0] - o.x, p[1] - o.y) > 3 ? 'vuela hasta la laguna' : 'se para en la orilla'} a cazar ranas`;
 }
 export const HERON_DOING = {
   wade: 'quieta en la orilla con las patas en el agua, esperando que se asome una rana', walk: 'caminando despacio por la orilla',

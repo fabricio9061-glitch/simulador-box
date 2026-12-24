@@ -1,4 +1,4 @@
-// Íconos 32x24 de las especies que no tienen el arte grande de hd-animals.js (mono, yacaré, aves, bichos...),
+// Íconos 32x24 de las especies que no tienen el arte grande de hd-animals.js (mono, cocodrilo, aves, bichos...),
 // dibujados con el mismo estilo que la vaca, el zorro o el ciervo: de costado mirando a la derecha, colores planos con una
 // sombra (las patas de atrás más oscuras), sin contorno, ojo de 2x2 con brillo y apoyados abajo (fila 22-23).
 import { fitIcon } from './icons-hd.js?v=146';
@@ -89,7 +89,7 @@ const ART = {
     blob(R, 2, 8, 6, 5, r); R(2, 10, 3, 1, d); R(7, 12, 2, 2, r);                      // pinzas
     blob(R, 24, 8, 6, 5, r); R(27, 10, 3, 1, d); R(23, 12, 2, 2, r);
   },
-  caiman(R) {                                                                   // mismos colores que el yacaré del mapa (CAIMAN2)
+  caiman(R) {                                                                   // mismos colores que el cocodrilo del mapa (CAIMAN2)
     const b = '#7a8a3a', d = '#4a5a26', l = '#a8b25a', n = '#e8d8a0', N = '#c8b878';
     R(0, 15, 6, 2, d); R(4, 14, 7, 3, b);                                             // cola
     blob(R, 9, 11, 14, 7, b); R(10, 11, 12, 1, l); R(10, 16, 12, 1, n); R(10, 17, 12, 1, N);

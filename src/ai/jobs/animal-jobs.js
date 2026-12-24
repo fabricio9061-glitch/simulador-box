@@ -37,7 +37,7 @@ import { remember1v1 } from '../rank.js';
 import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
 
 // La presa lo descubrió y se le quedó mirando de frente (la liebre, parada en dos patas bien a la vista). El que caza al
-// acecho (el zorro, el yaguareté, la víbora) vive de la sorpresa: descubierto de lejos, casi siempre desiste y busca otra
+// acecho (el zorro, el jaguar, la víbora) vive de la sorpresa: descubierto de lejos, casi siempre desiste y busca otra
 // (así hace el zorro con la liebre que se para, y el guepardo con la gacela que lo vio). El que caza a la carrera (el lobo,
 // el oso) prueba igual más seguido. Con mucha hambre se arriesga. Lo anota: esa presa, así, le sale mal.
 // El medio de los suyos que tiene a la vista (a menos de 8 casillas), o null si está solo.

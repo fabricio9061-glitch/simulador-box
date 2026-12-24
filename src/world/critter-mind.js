@@ -1,5 +1,5 @@
 // La mente de las criaturas chicas es la misma que la de los animales grandes (ai/mind.js): cada pato, rana, mono,
-// cangrejo, búho o yaguareté es una entidad del mundo (componente 'Critter') con su propio carácter, sus sentidos y su
+// cangrejo, búho o jaguar es una entidad del mundo (componente 'Critter') con su propio carácter, sus sentidos y su
 // memoria.
 // · Carácter: los cinco rasgos de siempre (valiente, curioso, nervioso, sociable, inquieto), heredados de los padres
 //   (los pichones del nido, de la pareja que lo cuida; las ranitas, de las ranas del lago) y con algo de azar.
@@ -225,7 +225,7 @@ export function attend(c, x, y, tick, d = 45) {
 
 // ---- cada tick (desde critterSystem) ----
 const OLD = { owl: 'viejo un búho', eagle: 'vieja un águila', vulture: 'viejo un buitre', heron: 'vieja una garza', shark: 'viejo un tiburón', anteater: 'viejo un oso hormiguero', swallow: 'vieja una golondrina',
-  monkey: 'viejo un mono', jaguar: 'viejo un yaguareté', caiman: 'viejo un yacaré', turtle: 'vieja una tortuga marina', whale: 'vieja una ballena' };
+  monkey: 'viejo un mono', jaguar: 'viejo un jaguar', caiman: 'viejo un cocodrilo', turtle: 'vieja una tortuga marina', whale: 'vieja una ballena' };
 export function mindTick(w, list, tick) {
   let news = null;
   for (const c of list) {

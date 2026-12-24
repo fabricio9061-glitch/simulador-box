@@ -1,9 +1,9 @@
-// Comportamientos propios de las criaturas (patos, golondrinas, águilas, monos, yacarés, abejas, hormigas), como los de sus
+// Comportamientos propios de las criaturas (patos, golondrinas, águilas, monos, cocodrilos, abejas, hormigas), como los de sus
 // parientes de verdad. Los de los animales grandes están en ai/ethology.js.
 // · Pata: si un zorro o una víbora se acerca al nido o a los patitos, finge un ala rota y se lo lleva lejos; después vuela.
 // · Golondrinas: en época de cría, entre todas le vuelan encima al águila o al búho que pasa cerca de los nidos.
 // · Mono: espulga a su compañero preferido (y ese lo busca a él); parte frutos duros con una piedra, y eso se aprende mirando.
-// · Yacaré: la madre lleva a los recién nacidos al agua en la boca y acude cuando una cría chilla.
+// · Cocodrilo: la madre lleva a los recién nacidos al agua en la boca y acude cuando una cría chilla.
 // · Abeja: la que encontró flores baila en el panal y las que la siguen salen derecho para allá.
 // · Hormigas: unas pocas exploran; la que encuentra comida deja rastro y cada una que vuelve cargada lo refuerza.
 // Lo que aprende cada una queda en ella (c.nut, c.pals, c.told...), con la partida.
@@ -195,7 +195,7 @@ export function crackStep(grid, rng, o, tick, season) {                 // en el
   return true;
 }
 
-// ---------------------------------------------------------------- yacaré: la madre
+// ---------------------------------------------------------------- cocodrilo: la madre
 // Recién nacidos en el nido: los lleva al agua de a uno, en la boca. true: está ocupada en eso.
 export function ferryStep(grid, o, tick, wet, waterAt) {
   if (o.s === 'eat' || o.s === 'lunge' || o.s === 'stalk') return false;
@@ -211,7 +211,7 @@ export function ferryStep(grid, o, tick, wet, waterAt) {
       o.ferry = 'cry'; step(o, cry.x, cry.y, 0.05); return true; }
     o.ferry = 'fetch';
     if (!step(o, k.x, k.y, 0.03)) return true;
-    k.inMouth = true; tally(grid, 'yacareLleva');
+    k.inMouth = true; tally(grid, 'cocodriloLleva');
   }
   o.ferry = 'carry';
   const at = waterAt(o.x, o.y);
@@ -229,7 +229,7 @@ export function hatchlingCry(grid, o, m, tick) {                        // se qu
   if (o.inMouth) return true;
   if (!o.wetOnce && tick - (o.born ?? 0) < TPD * 0.6) { if (tick % 90 === (o.uid ?? 0) % 90) floatText(o.x, o.y - 0.4, '¡ñeu!', '#e0f0b0'); return true; }   // espera en el nido
   const scared = (o.look?.until ?? 0) > tick + 20 || (o.mem?.danger ?? []).some(d => tick - d.at < 30);
-  if (scared && gap(o, m) > 1.8 && !(o.cry > tick)) { o.cry = tick + 200; tally(grid, 'yacareLlama'); floatText(o.x, o.y - 0.4, '¡ñeu ñeu!', '#ffe0a0'); }
+  if (scared && gap(o, m) > 1.8 && !(o.cry > tick)) { o.cry = tick + 200; tally(grid, 'cocodriloLlama'); floatText(o.x, o.y - 0.4, '¡ñeu ñeu!', '#ffe0a0'); }
   return false;
 }
 

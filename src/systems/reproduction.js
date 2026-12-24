@@ -74,7 +74,7 @@ export function crowded(w, e, tick = 0) {
   const id = w.get(e, 'Species').id, b = w.get(e, 'Brain');
   const home = WARREN[id] ? b?.warren : null;
   if (home != null) {
-    // Lo que llena la cueva son los grandes: la coneja pare en una cueva aparte (la gazapera), y la ratona puede quedar
+    // Lo que llena la cueva son los grandes: la coneja pare en una cueva aparte (la cueva de cría), y la ratona puede quedar
     // preñada de nuevo apenas pare, con la camada todavía en el nido (como las de verdad). Las crías no le quitan lugar a otro nido.
     const n = residents(w, home, tick).home.filter(o => lifeStage(w, o) === 'adult').length;
     if (n > WARREN[id].crowd + 1) return true;

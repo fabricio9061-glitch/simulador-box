@@ -40,9 +40,22 @@ export function serialize({ params, map, grid, world, clock, stats, village }) {
   };
 }
 
+// Hasta la v215 algunos animales tenían nombres regionales. En una partida vieja quedan en los recuerdos, los gustos,
+// las causas de muerte y la crónica: al cargarla pasan al nombre de ahora (en claves y en textos).
+const OLD_NAMES = [[/yacarecit/gi, 'cocodrilit'], [/yaguaretés/gi, 'jaguares'], [/yaguareté/gi, 'jaguar'], [/yacaré/gi, 'cocodrilo'], [/mojarra/gi, 'carpa'], [/tararira/gi, 'trucha'],
+  [/jurel/gi, 'caballa'], [/garza mora/gi, 'garza'], [/garzas moras/gi, 'garzas']];
+const renameText = s => OLD_NAMES.reduce((t, [re, to]) => t.replace(re, m => (m[0] === m[0].toLowerCase() ? to : to[0].toUpperCase() + to.slice(1))), s);
+function renameOld(v) {
+  if (typeof v === 'string') return v.length > 2000 ? v : renameText(v);   // los largos son arreglos numéricos en base64
+  if (Array.isArray(v)) return v.map(renameOld);
+  if (v && typeof v === 'object' && !ArrayBuffer.isView(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [renameText(k), renameOld(x)]));
+  return v;
+}
+
 // Devuelve las piezas para que main.js arme el juego: map (sin clasificar), un aplicador para la cuadrícula y el mundo.
 export function deserialize(save, World) {
   if (save?.v !== SAVE_VERSION) throw new Error('Archivo de partida no válido o de otra versión');
+  save = renameOld(save);
   const map = { W: save.map.W, H: save.map.H, seed: save.map.seed, elev: unpackArray(save.map.elev), moist: unpackArray(save.map.moist), volcanoes: save.map.volcanoes ?? [],
     bio: new Uint8Array(save.map.W * save.map.H), stats: null };
   const world = new World();

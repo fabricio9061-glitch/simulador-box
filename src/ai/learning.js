@@ -1,8 +1,8 @@
 // Lo que cada uno aprende de lo que le pasa (no lo trae de nacimiento: lo junta viviendo).
-// · Miedo aprendido: al que lo atacó o casi lo caza (un yacaré, un búho, un zorro...) le tiene más miedo cada vez: lo
+// · Miedo aprendido: al que lo atacó o casi lo caza (un cocodrilo, un búho, un zorro...) le tiene más miedo cada vez: lo
 //   ve venir de más lejos y se esconde antes. Si pasan muchos días sin sustos, se le va pasando de a poco.
 // · Cazar: cada cazador lleva la cuenta de cuántas veces intentó con cada presa y cuántas le salió; con el tiempo
-//   prefiere lo que mejor le sale (un yacaré que siempre pierde a los peces se dedica a los patos).
+//   prefiere lo que mejor le sale (un cocodrilo que siempre pierde a los peces se dedica a los patos).
 // · Las crías aprenden de la madre: nacen con parte de sus miedos (lo vieron en ella) y de su experiencia de caza.
 // Se guarda en c.learn (las criaturas) o en el Brain (los animales grandes), con la partida.
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -55,8 +55,8 @@ export function teach(child, mom, tick) {
   for (const [k, f] of Object.entries(mom.learn.fear ?? {})) { const v = fearOf(mom, k, tick) * 0.55; if (v > 0.05) L(child).fear[k] = { v: Math.round(v * 100) / 100, at: tick, n: 0 }; }
   for (const [k, r] of Object.entries(mom.learn.hunt ?? {})) if (r[0] >= 3) L(child).hunt[k] = [Math.round(r[0] / 3), Math.round(r[1] / 3)];
 }
-const PREY = { tadpole: 'renacuajos', mojarra: 'mojarras', duck: 'patos', frog: 'ranas', pfish: 'peces', fish: 'peces', monkey: 'monos', sleeping: 'monos dormidos', rabbit: 'conejos', mouse: 'ratones', deer: 'ciervos', pig: 'cerdos', boar: 'jabalíes', sheep: 'ovejas', goat: 'cabras', fox: 'zorros', chicken: 'gallinas', crab: 'cangrejos', turtle: 'tortugas', hatchling: 'tortuguitas', bat: 'murciélagos', bug: 'bichos', snake: 'serpientes', anteater: 'osos hormigueros' };
-const PL = { heron: 'las garzas', tararira: 'las tarariras', jurel: 'los jureles', bat: 'los murciélagos', swallow: 'las golondrinas', chicken: 'las gallinas', anteater: 'los osos hormigueros', crab: 'los cangrejos', turtle: 'las tortugas', caiman: 'los yacarés', owl: 'los búhos', eagle: 'las águilas', fox: 'los zorros', snake: 'las serpientes', jaguar: 'los yaguaretés', wolf: 'los lobos', bear: 'los osos', deer: 'los ciervos', cow: 'las vacas', goat: 'las cabras', sheep: 'las ovejas', pig: 'los cerdos', mouse: 'los ratones', rabbit: 'los conejos', shark: 'los tiburones', whale: 'las ballenas', krill: 'el krill', human: 'la gente', person: 'la gente', pfish: 'las tarariras', duck: 'los patos', frog: 'las ranas', monkey: 'los monos', vulture: 'los buitres', boat: 'los botes', boar: 'los jabalíes', dog: 'los perros' };
+const PREY = { tadpole: 'renacuajos', carpa: 'carpas', duck: 'patos', frog: 'ranas', pfish: 'peces', fish: 'peces', monkey: 'monos', sleeping: 'monos dormidos', rabbit: 'conejos', mouse: 'ratones', deer: 'ciervos', pig: 'cerdos', boar: 'jabalíes', sheep: 'ovejas', goat: 'cabras', fox: 'zorros', chicken: 'gallinas', crab: 'cangrejos', turtle: 'tortugas', hatchling: 'tortuguitas', bat: 'murciélagos', bug: 'bichos', snake: 'serpientes', anteater: 'osos hormigueros' };
+const PL = { heron: 'las garzas', trucha: 'las truchas', caballa: 'las caballas', bat: 'los murciélagos', swallow: 'las golondrinas', chicken: 'las gallinas', anteater: 'los osos hormigueros', crab: 'los cangrejos', turtle: 'las tortugas', caiman: 'los cocodrilos', owl: 'los búhos', eagle: 'las águilas', fox: 'los zorros', snake: 'las serpientes', jaguar: 'los jaguares', wolf: 'los lobos', bear: 'los osos', deer: 'los ciervos', cow: 'las vacas', goat: 'las cabras', sheep: 'las ovejas', pig: 'los cerdos', mouse: 'los ratones', rabbit: 'los conejos', shark: 'los tiburones', whale: 'las ballenas', krill: 'el krill', human: 'la gente', person: 'la gente', pfish: 'las truchas', duck: 'los patos', frog: 'las ranas', monkey: 'los monos', vulture: 'los buitres', boat: 'los botes', boar: 'los jabalíes', dog: 'los perros' };
 const NAME = k => PL[k] ?? k;
 const preyName = k => PREY[k] ?? PL[k]?.replace(/^l[ao]s /, '') ?? k;   // "vacas", nunca el nombre interno
 export const kindsName = NAME;                                   // "los jabalíes", "las serpientes"

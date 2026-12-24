@@ -1,4 +1,4 @@
-// El fuego y las criaturas chicas (patos, ranas, monos, yaguaretés, yacarés, cangrejos, tortugas, oso hormiguero, aves en
+// El fuego y las criaturas chicas (patos, ranas, monos, jaguares, cocodrilos, cangrejos, tortugas, oso hormiguero, aves en
 // el suelo o en un árbol) y los insectos. Antes el incendio solo quemaba a los animales grandes y a la gente.
 // - fireRun: la criatura que ve llamas cerca (a 4 casillas) deja lo que hacía y se aleja, mirando el fuego. Las que
 //   nadan se meten al agua; las demás buscan tierra que no arda.

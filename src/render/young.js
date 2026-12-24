@@ -1,5 +1,5 @@
 // Las crías con cuerpo propio, con proporciones de bebé (no el adulto achicado):
-// · babyScaled: los mamíferos y el yaguareté chicos (terneros, potrillos, corderos, lechones, lobeznos, cachorros):
+// · babyScaled: los mamíferos y el jaguar chicos (terneros, potrillos, corderos, lechones, lobeznos, cachorros):
 //   cuerpo corto y redondo, cabeza grande, patas largas para su tamaño (un ternero es casi todo patas), cola corta.
 //   La gallina chica es un pollito: bola de plumón con patitas cortas y cabeza grande (chickPal le da el amarillo).
 // · nestling: los pichones en el nido (búho, águila, buitre, garza, golondrina): bola de plumón con la cabeza grande,

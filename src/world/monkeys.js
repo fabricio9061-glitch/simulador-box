@@ -375,7 +375,7 @@ export function monkeyReact(w, grid, rng, list, tick, env, closest, seen) {
       const t = seen(c, c.z < 0.3 ? 4 : 2.5, o => o.kind === 'hunter' && !o.asleep && DANGER.has(o.id));   // el que lo vio (u oyó) avisa
       if (t) { hit = t.o; break; }
     }
-    if (!hit) for (const j of list) {                                    // ¡un yaguareté!
+    if (!hit) for (const j of list) {                                    // ¡un jaguar!
       if (j.k !== 'jaguar' || j.gone || j.young || j.s === 'rest' || j.s === 'eat') continue;
       if (list.some(c => c.k === 'monkey' && !c.gone && c.troop === T.id && Math.hypot(c.x - j.x, c.y - j.y) < (c.z < 0.3 ? 5 : 2.5) * fleeScale(c, tick) && notices(w, c, { x: j.x, y: j.y, noise: j.s === 'stalk' ? 0.8 : 2.5 }, Math.hypot(c.x - j.x, c.y - j.y), env.night))) { hit = j; break; }
     }

@@ -181,7 +181,7 @@ function drinkScore(ctx, e, t) {
   if (t >= (drinking ? 0.98 : 0.6)) return 0;
   const wt = drinking ? null : waterFor(ctx, e);
   if (!drinking && wt == null) return 0;                               // no sabe de agua: sigue paseando (más lejos) a ver si encuentra
-  if (wt && t >= 0.22 && !ctx.w.has(e, 'Person')) {                    // ahí vio un yacaré (o un lobo): con sed, pero espera
+  if (wt && t >= 0.22 && !ctx.w.has(e, 'Person')) {                    // ahí vio un cocodrilo (o un lobo): con sed, pero espera
     const dn = dangerNear(brain, wt[0], wt[1], ctx.tick, 6);
     if (dn && dangerAt(brain, wt[0], wt[1], ctx.tick) > 0.5) { brain.waitWhy = { k: dn.k ?? null, at: ctx.tick }; return (need(t) * 1.8 + 0.3) * 0.3; }
   }
@@ -202,7 +202,7 @@ export function waterFor(ctx, e) {
       if (s) { m.x = s[0]; m.y = s[1]; } else forget(brain, 'water', m.x, m.y);
     }
     if (m && shoreOk(grid, [m.x, m.y]) && (!t || Math.hypot(m.x - p.x, m.y - p.y) <= Math.hypot(t[0] - p.x, t[1] - p.y) * 1.5 + 3)) { t = [m.x, m.y]; mem = true; }
-    if (t && !w.has(e, 'Person') && dangerAt(brain, t[0], t[1], tick) > 0.5) {   // ahí lo atacaron (un yacaré, un lobo): busca otra orilla
+    if (t && !w.has(e, 'Person') && dangerAt(brain, t[0], t[1], tick) > 0.5) {   // ahí lo atacaron (un cocodrilo, un lobo): busca otra orilla
       let bs = dangerAt(brain, t[0], t[1], tick);
       for (const [dx, dy] of [[9, 0], [-9, 0], [0, 9], [0, -9], [7, 7], [-7, 7], [7, -7], [-7, -7]]) {
         const s = nearestWater(grid, Math.floor(t[0] + dx), Math.floor(t[1] + dy), 7);

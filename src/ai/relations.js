@@ -1,4 +1,4 @@
-// A quién conoce cada uno, uno por uno (no "a los yacarés": a ESE yacaré).
+// A quién conoce cada uno, uno por uno (no "a los cocodrilos": a ESE cocodrilo).
 // · Pareja (c.mate): con quién crió. Se buscan, andan cerca en la época de cría y la cuidan.
 // · Crías y madre: la madre sale a defender a su cría si un cazador se le tira encima.
 // · Rivales: dos machos de la misma especie que se cruzan en su zona se miden; el que pierde se acuerda de ESE rival y

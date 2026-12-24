@@ -14,7 +14,7 @@
 //   dejan hundir a hacer la digestión. Siguen a su enjambre y buscan la parte con más plancton. Un enjambre de más de 70
 //   individuos se parte en dos; dos enjambres chicos que se cruzan se juntan.
 // · Los que se los comen sacan krill de verdad: la ballena traga de a miles (y puede vaciar varios individuos por
-//   bocanada), la sardina y el jurel los gramos de un bocado (pocos krill grandes o cientos de larvas). Cuando a un
+//   bocanada), la sardina y la caballa los gramos de un bocado (pocos krill grandes o cientos de larvas). Cuando a un
 //   individuo no le queda ninguno de sus n, se murió. También se mueren de a poco por otros bichos del mar, de hambre
 //   y de viejos.
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -239,10 +239,10 @@ export function scatter(k, from, rng) {
   const a = Math.atan2(k.y - from.y, k.x - from.x) + (rng() - 0.5) * 0.8;
   k.s = 'flee'; k.t = 10; k.fx = Math.cos(a); k.fy = Math.sin(a);
 }
-// Una sardina o un jurel que pasa por el enjambre se come un bocado: los gramos que le entran (la sardina adulta come
-// por día el 2 a 4% de su peso, casi todo copépodos: un krill grande o dos, o cientos de larvas; el jurel, bastante
+// Una sardina o una caballa que pasa por el enjambre se come un bocado: los gramos que le entran (la sardina adulta come
+// por día el 2 a 4% de su peso, casi todo copépodos: un krill grande o dos, o cientos de larvas; la caballa, bastante
 // más). Lo usa pond-life.
-const FISH_G = { sardina: 1.2, jurel: 5 };
+const FISH_G = { sardina: 1.2, caballa: 5 };
 export function fishEatsKrill(grid, f, rng, name) {
   const near = krillNear(grid, f.x, f.y, 1.1, 0.45);
   if (!near.length) return false;
@@ -319,5 +319,5 @@ export function krillInfo(grid, c) {
   }
   const molt = c.moltAt != null ? `Mudó el caparazón hace ${ageText(Math.max(1, tick - c.moltAt))}${c.dl ? (c.dl > 0 ? ` y creció ${cmText(c.dl)}` : ` y se achicó ${cmText(-c.dl)} porque venía pasando hambre`) : ''}. ` : '';
   const mature = st === 'adult' ? (F ? (c.gravid ? 'Hace poco puso huevos. ' : c.broods ? `Ya puso huevos ${c.broods === 1 ? 'una vez' : `${c.broods} veces`}. ` : 'Ya puede poner huevos en primavera y verano. ') : 'Ya está maduro: en primavera y verano le pasa su semen a las hembras. ') : 'Todavía no madura: el krill se reproduce desde los 3,5 cm, a los dos o tres años. ';
-  return `<strong>${name}</strong>${doing} · ${cmText(mm)} de largo · ${ageText(c.age ?? 0)} · ${who}${eaten}. ${molt}${mature}Muda cada dos o tres semanas: si comió bien crece, y si pasó hambre se achica (aguanta así más de 200 días sin comer). De día baja a lo hondo y de noche sube a comer. Lo comen las ballenas, las sardinas y los jureles${sw}`;
+  return `<strong>${name}</strong>${doing} · ${cmText(mm)} de largo · ${ageText(c.age ?? 0)} · ${who}${eaten}. ${molt}${mature}Muda cada dos o tres semanas: si comió bien crece, y si pasó hambre se achica (aguanta así más de 200 días sin comer). De día baja a lo hondo y de noche sube a comer. Lo comen las ballenas, las sardinas y las caballas${sw}`;
 }

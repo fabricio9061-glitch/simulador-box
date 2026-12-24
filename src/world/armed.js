@@ -1,5 +1,5 @@
-// ¿Qué tan armada está una persona? Con armas, la gente está arriba de la pirámide: pelea con lobos, osos, yaguaretés
-// y yacarés, y casi siempre gana. 0 = con las manos; 0.6 = con una herramienta (hacha, pico); 1 = soldado; 1.5 = con
+// ¿Qué tan armada está una persona? Con armas, la gente está arriba de la pirámide: pelea con lobos, osos, jaguares
+// y cocodrilos, y casi siempre gana. 0 = con las manos; 0.6 = con una herramienta (hacha, pico); 1 = soldado; 1.5 = con
 // lanza; 2 = con espada. Los demás que están cerca ayudan (guarded en ai/senses.js).
 export function armedOf(w, e) {
   if (!w?.has(e, 'Person')) return 0;
