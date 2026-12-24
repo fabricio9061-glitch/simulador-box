@@ -34,6 +34,7 @@ import { drawFlowers, drawAnthills, drawHivesFar, drawBugs } from './render/inse
 import { burrowAt } from './world/burrows.js';
 import { warrenSystem, warrenText, burrowCard } from './world/warren.js';
 import { denText } from './world/fox-den.js';
+import { caveBears } from './world/bear-cave.js';
 import { bearDenSystem, bearDenText, bearDenCard, bearDenAct, bearDenAt } from './world/bear-den.js';
 import { drawWarrens } from './render/burrows.js';
 import { drawBearDensFar } from './render/bear-den.js';
@@ -118,7 +119,7 @@ import { HD_Z, villagerFrame } from './render/hd.js';
 import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
 import { Camera } from './render/camera.js';
 import { Shaders } from './render/shaders.js?v=236';
-import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=234';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=235';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { spriteFrame } from './render/sprites.js';
 import { serialize, deserialize } from './core/save.js';
 import * as worlds from './core/worlds.js?v=230';
@@ -1113,7 +1114,7 @@ function showInfo(sx, sy) {
     const build = pl ? ` · plano de ${k.name.toLowerCase()} (${ITEM_NAMES[k.item]} ${grid.planHave[i]}/${k.need})` : k ? ` · ${k.name.toLowerCase()}` : '';
     const ore = grid.ore?.[i] ? ` · ${ORE_NAME[grid.ore[i]].toLowerCase()} (${grid.oreLeft[i]} golpes)` : '';
     const ck = caveAt(grid, tx, ty), bats = ck < 0 ? 0 : caveBats(grid, ck), od = bearDenAt(grid, tx + 0.5, ty + 0.35, 0.9);
-    const cave = (ck < 0 ? '' : ` · <b>${grid.caves[ck].name}</b> (${bats ? `${bats} ${bats === 1 ? 'murciélago' : 'murciélagos'}` : 'vacía'})`) + (od ? ` · <b>Osera ${od.name}</b> (${bearDenAct(world, grid, od).toLowerCase()})` : '');
+    const cave = (ck < 0 ? '' : ` · <b>${grid.caves[ck].name}</b> (${[caveBears(world, grid, ck, clock.tick).act.toLowerCase(), bats ? `${bats} ${bats === 1 ? 'murciélago' : 'murciélagos'}` : ''].filter(Boolean).join(' · ') || 'vacía'})`) + (od ? ` · <b>Osera ${od.name}</b> (${bearDenAct(world, grid, od).toLowerCase()})` : '');
     const hv = hiveAt(grid, tx, ty), ah = anthillAt(grid, tx, ty), bees = (hv ? ` · ${hiveText(hv)}` : '') + (ah ? ` · ${anthillText(ah)}` : '') + flowerText(grid, i);
     const bug = critterAt(grid, ...worldAt(sx, sy), touchR()) ?? (cam.z >= HD_Z * 0.8 ? bugAt(grid, ...worldAt(sx, sy), touchR(0.7)) : null);     // la criatura que tocaste (los insectos, de cerca)
     if (bug) { $('info').innerHTML = bug; flashInfo(); return; }
@@ -1581,9 +1582,9 @@ function thingCard(t) {
     return withBars({ img: pic('bear'), title: c.title, act: c.act, body: c.body }, c.bars);
   }
   if (t.k === 'cave') {
-    const bats = caveBats(grid, t.i), many = `${bats} ${bats === 1 ? 'murciélago' : 'murciélagos'}`;
-    return { title: o.name, act: bats ? `Viven ${many}` : 'Vacía',
-      body: `<p>Una grieta honda en la roca. ${!bats ? 'Todavía no se instaló ningún murciélago.' : (grid.season ?? 0) === 3 ? `Sus ${many} hibernan colgados del techo.` : 'De día sus murciélagos duermen colgados del techo; al anochecer salen a cazar moscas, mariposas, grillos y saltamontes, y vuelven antes del alba.'}</p>` };
+    const bear = caveBears(world, grid, t.i, clock.tick), bats = caveBats(grid, t.i), many = `${bats} ${bats === 1 ? 'murciélago' : 'murciélagos'}`;
+    return { title: o.name, act: [bear.act, bats ? `${bear.act ? '' : bats === 1 ? 'Vive ' : 'Viven '}${many}` : ''].filter(Boolean).join(' · ') || 'Vacía',
+      body: `<p>Una cueva honda en la roca. ${!bats ? 'Todavía no se instaló ningún murciélago.' : (grid.season ?? 0) === 3 ? `Sus ${many} hibernan colgados del techo.` : 'De día sus murciélagos duermen colgados del techo; al anochecer salen a cazar moscas, mariposas, grillos y saltamontes, y vuelven antes del alba.'}</p>${bear.body}` };
   }
   if (t.k === 'farm') return farmCard(t.i);
   if (t.k === 'tree') return treeCard(t.i);

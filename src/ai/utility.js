@@ -484,7 +484,7 @@ function humanNeeds(ctx, e, n, job, adult) {
   };
 }
 
-const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Protect', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'Hibernate']);
+const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Protect', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Hibernate']);
 export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;

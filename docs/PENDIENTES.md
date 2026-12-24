@@ -6,7 +6,7 @@
 
 | Qué | Qué pidió el dueño | Estado |
 |---|---|---|
-| Cuevas y oseras | Que cada oso decida si le conviene una cueva de piedra o cavar, y que puedan pelear por la misma cueva, quizás a muerte, buscando en internet cómo es de verdad. Cambia lo de la v225, que dejaba las cuevas solo para murciélagos | Decisión escrita; en curso las peleas. Falta probar varios inviernos |
+| (nada a medias) | | |
 
 ## Sin probar en aparatos de verdad
 
@@ -27,6 +27,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 
 ## Para revisar
 
+- **Osos y cuevas (v235).** Cada oso elige cueva o cavar, y puede pelear por la misma (`src/world/bear-cave.js`). En las semillas 2026, 11 y 777, de un otoño al final del segundo invierno, no murió ningún oso: hubo de 0 a 4 desafíos por isla y solo en la 2026 llegaron a los golpes. Las muertes salieron solo en peleas provocadas, y más en invierno. Una madre con cría en la cueva: el macho la olió y se fue; la pelea contra ella no se vio nunca. Si al dueño le parecen pocas peleas, se ajusta con los umbrales de `nerve` en ese archivo.
 - **Mínimo de 2 parejas.** La regla pide que ninguna especie se pierda. La v201 sacó los topes y la protección de las especies casi extintas. Algunas reciben animales de afuera cuando quedan pocos (`arrivals` en `src/world/critter-life.js`), pero en simulaciones de la v202 conejos y búhos quedaron en 2 o 3 en alguna isla. Falta medirlo en la versión actual y, si pasa, resolverlo sin fórmulas que cuenten animales.
 - **Conejos, ratones y búhos** suben y bajan mucho de un año a otro según la isla. Con grupos de 2 a 10 animales pesa el azar: comparar tres semillas y las causas de muerte (`stats.deathsOf`), no un solo número.
 - **Tortugas de tierra (v231).** Después de dos años quedan 12 en la semilla 2026 y 16 en la 11 (empiezan 6). La 777 se probó solo 24 días y falta mirar del tercer año en adelante, cuando las primeras crías ya se reproducen. Que el águila suelte una sobre las piedras se comprobó forzándolo: por su cuenta no pasó en dos años.
