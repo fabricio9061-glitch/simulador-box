@@ -40,7 +40,9 @@ export function vultureStep(grid, rng, o, tick, env) {
     o.home = h;
   }
   const day = env.hour >= 8.5 && env.hour < 17.8 && !env.wet;
+  o.sun = o.s === 'nest' && !env.wet && env.hour >= 7 && env.hour < 9.6 && o.z < 0.5;   // al sol de la mañana, con las alas abiertas
   if (o.s === 'nest') {
+    if (o.sun && env.hour < 8.9) { if (tick % 40 === 0 && o.vt?.stress) o.vt.stress = Math.max(0, o.vt.stress - 0.01); return; }
     if (day && (o.vf ?? 0.5) < 0.92 && rng() < 0.006) { o.s = 'climb'; o.cx = o.x; o.cy = o.y; o.t = 150 + Math.floor(rng() * 200); }
     return;
   }
@@ -102,6 +104,7 @@ function findCarcass(w, grid, o) {
   }
   if (best != null) return best;
   for (const v of grid.critters) if (v.k === 'vulture' && v !== o && (v.s === 'eat' || v.s === 'down' || v.s === 'wait') && v.carc != null && Math.hypot(v.x - o.x, v.y - o.y) < 70) return v.carc;
+  for (const v of grid.critters) if (v.k === 'eagle' && !v.gone && v.s === 'eat' && v.meal != null && (w.get(v.meal, 'Carcass')?.meat ?? 0) > 1.5 && Math.hypot(v.x - o.x, v.y - o.y) < 70) return v.meal;   // también miran a las águilas: donde una bajó a comer, hay carne
   return null;
 }
 function hunterAt(w, x, y, r) {

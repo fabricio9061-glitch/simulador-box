@@ -3,12 +3,15 @@ import { JOBS as ANIMAL_JOBS } from '../ai/jobs/animal-jobs.js';
 import { VILLAGER_JOBS } from '../ai/jobs/villager-jobs.js';
 import { HUMAN_JOBS } from '../ai/jobs/human-jobs.js';
 import { VITAL_JOBS } from '../ai/jobs/vital-jobs.js';
+import { ETHOLOGY_JOBS } from '../ai/jobs/ethology-jobs.js';
+import { MIND_JOBS } from '../ai/jobs/mind-jobs.js';
+import { jobStarted, jobEnded } from '../ai/human-mind.js';
 import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';
 import { senseGrid } from '../ai/senses.js';
 import { fightGrid, snakeGuard } from '../ai/fight.js';
 
-const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS };
+const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS };
 
 // Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
 export function aiSystem(ctx) {
@@ -30,8 +33,8 @@ export function aiSystem(ctx) {
       brain.nextThink = tick + 10 + Math.floor(rng() * 10);
       const choice = think(ctx, e);
       if (choice !== brain.job?.type) {
-        if (brain.job) JOBS[brain.job.type].end?.(ctx, e, brain.job);
-        brain.job = { type: choice };
+        if (brain.job) { JOBS[brain.job.type].end?.(ctx, e, brain.job); jobEnded(ctx, e, brain.job, 'RUNNING'); }
+        brain.job = { type: choice }; jobStarted(ctx, e, brain.job);
         JOBS[choice].start?.(ctx, e, brain.job);
       }
     }
@@ -39,7 +42,7 @@ export function aiSystem(ctx) {
     const job = brain.job, def = JOBS[job.type];
     const r = def.step(ctx, e, job);
     brain.label = job.label ?? def.label;
-    if (r !== 'RUNNING') { def.end?.(ctx, e, job); 
+    if (r !== 'RUNNING') { def.end?.(ctx, e, job); jobEnded(ctx, e, job, r);
       if (r === 'FAIL' && job.type !== 'FleeFire') (brain.cooldown ??= {})[job.type] = tick + 60;   // no reintentar enseguida (escapar del fuego, siempre)
       brain.job = null; brain.nextThink = tick;
     }

@@ -1,0 +1,187 @@
+// La mente de cada aldeano: lo que aprendió con su propia experiencia y lo que hace por los demás.
+// · Cada uno lleva la cuenta de lo que le rindió cada forma de conseguir comida (pescar, juntar bayas, cazar, sembrar, la
+//   miel): comida que trajo por hora, con el viaje. Prefiere lo que a él le funcionó, y prueba de nuevo lo que hace mucho
+//   que no intenta.
+// · Charlando se cuentan las cosas: dónde vieron un lobo, qué anda rindiendo. A un amigo le creen más que a un extraño.
+// · Comparten según la necesidad (como los hadza de verdad): el que tiene comida guardada le lleva a la que está enferma o
+//   muy débil; primero la familia, los amigos y quien antes lo ayudó. El que recibe no se olvida.
+// · Consuelan al que está de duelo o al borde de una crisis.
+// · Los chicos grandes acompañan a su madre o a su padre al trabajo y aprenden el oficio mirando.
+// Todo queda en b.hum (con la partida).
+import { TICKS_PER_DAY } from '../core/time.js';
+import { lifeStage } from '../entities/spawn.js';
+import { countOf } from '../entities/inventory.js';
+import { floatText } from '../core/fx.js';
+import { opinion, bond, FRIEND } from '../world/social.js';
+import { SKILLS, practice, skill } from '../world/skills.js';
+import { nameOf } from '../world/family.js';
+import { remember, mindOf } from './mind.js';
+
+const TPD = TICKS_PER_DAY;
+const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28 };   // cuánto llena cada cosa (como FOODS)
+export const FOOD_JOBS = { Forage: 'juntar bayas', FishShore: 'pescar desde la orilla', FishBoat: 'pescar en barco', HuntGame: 'cazar', Farm: 'trabajar el campo', Honey: 'buscar miel' };
+const JOB_SKILL = { Forage: 'gather', FishShore: 'fish', FishBoat: 'fish', HuntGame: 'hunt', Farm: 'farm', Honey: 'gather', Chop: 'wood', Mine: 'mine', MineIron: 'mine', Build: 'build', Upgrade: 'build', Feed: 'herd', Milk: 'herd', Shear: 'herd', Tame: 'herd' };
+export const humOf = b => (b.hum ??= { y: {} });
+const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
+const gap = (w, a, b) => { const p = w.get(a, 'Position'), q = w.get(b, 'Position'); return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 1e9; };
+export const foodValue = inv => { let s = 0; if (inv) for (const k of Object.keys(VALUE)) s += VALUE[k] * countOf(inv, k); return s; };
+const same = (w, a, b) => (w.get(a, 'Home')?.village ?? 0) === (w.get(b, 'Home')?.village ?? 0);
+
+// ---- aprender de lo que le pasó ----
+// Desde systems/ai.js, cuando empieza y cuando termina una tarea.
+export function jobStarted(ctx, e, job) {
+  if (FOOD_JOBS[job.type] && ctx.w.has(e, 'Person')) job.hum = { at: ctx.tick, food: foodValue(ctx.w.get(e, 'Inventory')) };
+}
+export function jobEnded(ctx, e, job, r) {
+  if (!job.hum || !ctx.w.has(e, 'Person')) return;
+  const { w, tick } = ctx, got = Math.max(0, Math.max(foodValue(w.get(e, 'Inventory')), job.hum.gave ?? 0) - job.hum.food), dt = tick - job.hum.at;
+  if (dt < 25 || (!got && (r === 'RUNNING' || job.type === 'Farm'))) return;   // lo dejó por algo urgente, o estaba sembrando: no cuenta
+  learnYield(w.get(e, 'Brain'), job.type, got / Math.max(dt, 60) * 150, tick, 0.3);   // comida por hora
+}
+function learnYield(b, k, v, tick, rate) {
+  const y = humOf(b).y, q = (y[k] ??= { v, n: 0 });
+  q.v = Math.round((q.v + (v - q.v) * Math.max(rate, 1 / (q.n + 1))) * 1000) / 1000; q.n = Math.min(99, q.n + 1); q.at = tick;
+}
+// Lo que más le rinde, según él. { k, v } o null si todavía no probó al menos dos cosas.
+export function bestYield(b) {
+  const L = Object.entries(b?.hum?.y ?? {}).filter(([, q]) => q.n >= 2).sort((a, c) => c[1].v - a[1].v);
+  return L.length >= 2 ? { k: L[0][0], v: L[0][1].v, worst: L.at(-1)[0] } : null;
+}
+
+// ---- las ganas ----
+export function humanMindScores(ctx, e, o) {
+  const { w, tick, grid } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), H = humOf(b), job = b.job?.type, stage = lifeStage(w, e), hour = ctx.clock.hour;
+  // Comida: prefiere lo que le viene rindiendo a él. Lo que hace días que no prueba vuelve a parecerle normal.
+  const ys = Object.entries(H.y).filter(([, q]) => q.n >= 2);
+  if (ys.length >= 2) {
+    const avg = ys.reduce((s, [, q]) => s + q.v, 0) / ys.length || 0.001;
+    for (const [k, q] of ys) if (o[k] > 0 && o[k] < 1) o[k] *= 1 + Math.max(-0.2, Math.min(0.25, (q.v / avg - 1) * 0.35)) * Math.max(0, 1 - (tick - q.at) / (6 * TPD));
+  }
+  if (o.Flee > 0 || o.FleeFire > 0 || o.Hide > 0 || o.Defend > 0 || o.Extinguish > 0 || o.Rescue > 0 || w.has(e, 'Sick') && w.get(e, 'Sick').severity > 0.3) return;
+  const fine = n.hunger > 0.4 && (n.thirst ?? 1) > 0.35 && n.energy > 0.2;
+  if (stage === 'young') {                                               // con su madre o su padre al trabajo
+    const a = w.get(e, 'Age');
+    if (fine && a && a.ticks > 6 * TPD && hour >= 7.5 && hour < 17 && (tick >= (H.watchAt ?? 0) || job === 'Watch')) {
+      const p = parentAtWork(w, e); if (p != null) o.Watch = job === 'Watch' ? 0.5 : 0.24 + 0.2 * mindOf(w, e).curious;
+    }
+    return;
+  }
+  if (!fine) return;
+  if (job === 'BringFood') o.BringFood = 1; else if (tick >= (H.careAt ?? 0)) {
+    H.careAt = tick + 40;
+    if (whoNeedsFood(ctx, e) != null) o.BringFood = 0.7;
+  }
+  if (job === 'Comfort') o.Comfort = 0.6; else if (tick >= (H.comfortAt ?? 0) && hour >= 7 && hour < 21.5) {
+    H.comfortAt = tick + 60;
+    const f = whoNeedsMe(w, e, tick); if (f != null) o.Comfort = 0.3 + 0.2 * mindOf(w, e).social + 0.15 * Math.max(0, opinion(w, e, f));
+  }
+}
+export function parentAtWork(w, c) {
+  const mom = w.get(c, 'Family')?.mother, dad = mom != null ? w.get(mom, 'Family')?.partner : null;
+  let best = null, bd = 30;
+  for (const p of [mom, dad]) {
+    if (p == null || !w.has(p, 'Health') || !JOB_SKILL[w.get(p, 'Brain')?.job?.type] || w.get(p, 'Brain').job.type === 'FishBoat') continue;
+    const d = gap(w, c, p); if (d < bd) { bd = d; best = p; }
+  }
+  return best;
+}
+// Cuánto le importa el otro: la familia, los amigos y el que alguna vez lo ayudó.
+function careFor(w, e, o) {
+  const f = w.get(e, 'Family'), g = w.get(o, 'Family');
+  const family = f?.partner === o || g?.mother === e || f?.mother === o || (f?.mother != null && f.mother === g?.mother);
+  return (family ? 0.7 : 0) + opinion(w, e, o) + (humOf(w.get(e, 'Brain')).thanks?.[o] ? 0.3 : 0);
+}
+// ¿Quién necesita que le lleven comida? El que está en cama con hambre, o tan débil que no llega solo.
+export function whoNeedsFood(ctx, e) {
+  const { w } = ctx, inv = w.get(e, 'Inventory'), st = w.get(e, 'Home')?.storage, stock = foodValue(inv) + (st != null ? foodValue(w.get(st, 'Inventory')) : 0);
+  if (stock < 0.24) return null;
+  let best = null, bs = 0.35;
+  for (const o of w.query('Person', 'Health', 'Needs')) {
+    if (o === e || !same(w, e, o)) continue;
+    const n = w.get(o, 'Needs'), sick = w.has(o, 'Sick') && w.get(o, 'Brain').job?.type === 'SickBed', down = w.get(o, 'Mood')?.break?.kind === 'apatia';
+    if (!((sick || down) && n.hunger < 0.55) && !(n.hunger < 0.15)) continue;
+    const ob = w.get(o, 'Brain');
+    if (ob.hum?.helper != null && ob.hum.helper !== e && ctx.tick < (ob.hum.helperUntil ?? 0)) continue;   // ya va otro
+    const s = (1 - n.hunger) + 0.6 * careFor(w, e, o) - gap(w, e, o) * 0.02;   // manda la necesidad; después, el cariño
+    if (s > bs) { bs = s; best = o; }
+  }
+  return best;
+}
+// ¿A quién le vendría bien compañía? De duelo, en crisis o muy estresado; alguien a quien quiere.
+export function whoNeedsMe(w, e, tick) {
+  let best = null, bs = 0.45;
+  for (const o of w.query('Person', 'Health', 'Mood')) {
+    if (o === e || !same(w, e, o) || lifeStage(w, o) === 'young') continue;
+    const m = w.get(o, 'Mood'), ob = w.get(o, 'Brain'), sad = m.break ? (m.break.kind === 'furia' ? 0 : 0.9) : w.has(o, 'Grief') ? 0.6 + m.stress * 0.4 : m.stress > 0.55 ? m.stress : 0;
+    if (!sad || ob.asleep || ob.inside || tick < (ob.hum?.comfortedAt ?? -1e9) + 0.5 * TPD) continue;
+    const s = sad * 0.6 + careFor(w, e, o) * 0.6 - gap(w, e, o) * 0.012;
+    if (gap(w, e, o) < 30 && s > bs) { bs = s; best = o; }
+  }
+  return best;
+}
+export const jobSkill = t => JOB_SKILL[t] ?? null;
+
+// ---- charlar: se cuentan cosas ----
+// Desde la charla (jobs/human-jobs.js), cada tanto: uno cuenta algo que el otro no sabía.
+export function gossip(ctx, e, o) {
+  const { w, tick, grid, rng } = ctx, b = w.get(e, 'Brain'), ob = w.get(o, 'Brain');
+  if (!b || !ob || tick < (humOf(b).toldAt ?? 0)) return;
+  const trust = Math.max(0.15, Math.min(1, 0.45 + opinion(w, o, e) * 0.6)), H = humOf(b), O = humOf(ob);
+  const say = (what, txt) => { H.toldAt = tick + 150; O.heard = { from: e, what, at: tick }; const p = w.get(e, 'Position'); floatText(p.x, p.y - 1.3, txt, '#f4e6c8', 'people'); tally(grid, 'cuenta'); return true; };
+  const danger = (b.mem?.danger ?? []).filter(d => tick - d.at < 3 * TPD && !(ob.mem?.danger ?? []).some(x => Math.hypot(x.x - d.x, x.y - d.y) < 5)).sort((a, c) => c.at - a.at)[0];
+  if (danger) { remember(ob, 'danger', danger.x, danger.y, tick, 0.7 * trust, danger.k); return say({ t: 'danger', k: danger.k ?? null }, '¡Cuidado por allá!'); }
+  const best = bestYield(b);
+  if (best && (O.y[best.k]?.n ?? 0) < H.y[best.k].n) {                    // el que probó menos escucha al que sabe
+    const q = O.y[best.k];
+    if (!q) O.y[best.k] = { v: best.v, n: 1, at: tick }; else q.v = Math.round((q.v + (best.v - q.v) * 0.25 * trust) * 1000) / 1000, q.at = tick;
+    return say({ t: 'food', k: best.k }, { FishShore: '¡Anda picando!', FishBoat: '¡Anda picando!', Forage: 'Hay bayas...', HuntGame: 'Vi buena caza', Farm: 'El campo rinde', Honey: 'Hay miel...' }[best.k]);
+  }
+  for (const k of Object.keys(SKILLS)) if (skill(w, e, k) > 0.35 && skill(w, e, k) > skill(w, o, k) + 0.2 && rng() < 0.4) {   // le explica cómo se hace
+    practice(ctx, o, k, 0.02); return say({ t: 'skill', k }, 'Te explico...');
+  }
+}
+
+// ---- planes del día ----
+// Desde ai/inner.js (makePlan): con poca comida guardada, elige qué le rinde más y arma el día alrededor de eso.
+export function dayPlan(ctx, e, S, mk, h) {
+  const { w } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), season = ctx.grid.season ?? 0;
+  if (h < 7.5 || h > 15 || w.has(e, 'Soldier') || w.has(e, 'Sick')) return null;
+  const opt = Object.keys(FOOD_JOBS).filter(k => S[k] >= 0.25 && S[k] < 1).sort((a, c) => (b.hum?.y[c]?.v ?? 0.05) - (b.hum?.y[a]?.v ?? 0.05) || S[c] - S[a]);
+  if (!opt.length) return null;
+  const k = opt[0], known = (b.hum?.y[k]?.n ?? 0) >= 2;
+  return mk([(n.thirst ?? 1) < 0.6 && 'DrinkWater', k, 'Haul', n.hunger < 0.7 && 'EatStored'],
+    `${season === 2 ? 'Se viene el invierno: ' : 'Queda poca comida guardada: '}${FOOD_JOBS[k]}${known ? ', que es lo que mejor le rinde,' : ''} y llevarlo al almacén`, 0.2);
+}
+
+// ---- en palabras ----
+export function humanThought(w, e, tick, fem) {
+  const b = w.get(e, 'Brain'), j = b.job, H = b.hum;
+  const who = o => (o != null && w.has(o, 'Person') ? nameOf(w, o).split(' ')[0] : 'alguien');
+  switch (j?.type) {
+    case 'BringFood': return j.fed ? `Comé tranquil${w.get(j.to, 'Sex')?.sex === 'F' ? 'a' : 'o'}, ${who(j.to)}: hoy por vos, mañana por mí.` : H?.thanks?.[j.to] ? `${who(j.to)} me ayudó cuando yo estaba mal: ahora le llevo comida.` : `${who(j.to)} no puede ir a buscar comida: le llevo algo.`;
+    case 'Comfort': return w.has(j.to, 'Grief') ? `${who(j.to)} perdió a alguien: me quedo un rato a su lado.` : `Veo mal a ${who(j.to)}: voy a ver qué le pasa.`;
+    case 'Watch': return `Miro cómo trabaja ${who(j.to)}: cuando sea grande quiero hacerlo igual.`;
+  }
+  if (H?.comfortedBy != null && tick - (H.comfortedAt ?? -1e9) < 200) return `${who(H.comfortedBy)} se quedó conmigo: me siento menos sol${fem ? 'a' : 'o'}.`;
+  if (j && FOOD_JOBS[j.type]) {
+    const best = bestYield(b);
+    if (H?.heard?.what.t === 'food' && H.heard.what.k === j.type && tick - H.heard.at < TPD) return `${who(H.heard.from)} me contó que ${{ FishShore: 'está picando', FishBoat: 'está picando', Forage: 'quedan bayas', HuntGame: 'hay buena caza', Farm: 'el campo está rindiendo', Honey: 'hay miel' }[j.type]}: pruebo yo.`;
+    if (best?.k === j.type) return `De todo lo que probé, ${FOOD_JOBS[j.type]} es lo que más me rinde.`;
+  }
+  return '';
+}
+export function humanMindText(w, e, tick) {
+  const b = w.get(e, 'Brain'), H = b?.hum, out = [];
+  if (!H) return '';
+  const best = bestYield(b);
+  if (best) out.push(`Por experiencia sabe que lo que más le rinde es ${FOOD_JOBS[best.k]}${best.worst !== best.k ? ` y lo que menos, ${FOOD_JOBS[best.worst]}` : ''}.`);
+  if (H.heard && tick - H.heard.at < 2 * TPD && w.has(H.heard.from, 'Person')) {
+    const q = H.heard.what;
+    out.push(`${nameOf(w, H.heard.from)} le contó ${q.t === 'danger' ? 'de un lugar peligroso' : q.t === 'food' ? `que conviene ${FOOD_JOBS[q.k]}` : `cómo se hace mejor lo de ${SKILLS[q.k].name}`}.`);
+  }
+  if (H.gave) out.push(`Le llevó comida a alguien que no podía ${H.gave === 1 ? 'una vez' : `${H.gave} veces`}.`);
+  const th = Object.keys(H.thanks ?? {}).filter(o => w.has(+o, 'Person') && w.has(+o, 'Health')); if (th.length) out.push(`No se olvida de que ${th.slice(0, 2).map(o => nameOf(w, +o)).join(' y ')} ${th.length > 1 ? 'le dieron' : 'le dio'} una mano.`);
+  if (H.watched) out.push(`Fue a mirar trabajar a los suyos ${H.watched === 1 ? 'una vez' : `${H.watched} veces`}.`);
+  return out.join(' ');
+}
+export { VALUE, tally, gap, FRIEND };

@@ -11,6 +11,7 @@ import { taste } from './diet.js';
 import { frailty } from './vitality.js';
 import { kin } from './herd.js';
 import { smellMul } from './larder.js';
+import { lyingLow, faceOf } from './ethology.js';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
 export function nearest(w, from, radius, filter, like = null) {
@@ -34,7 +35,7 @@ export const isPredatorOf = (w, hunter, prey) => {
   return (sp.hungryPrey ?? []).includes(id) && (w.get(hunter, 'Needs')?.hunger ?? 1) < 0.3;   // el oso hambriento ataca aldeanos (si no encuentra bayas)
 };
 // ¿Le tiene miedo? Las presas temen a sus depredadores; los aldeanos, además, a los lobos.
-export const fears = (w, e, o) => isPredatorOf(w, o, e) || (GAME.has(w.get(e, 'Species').id) && !w.has(e, 'Livestock') && huntingNow(w, o)) || (w.has(o, 'Soldier') && SPECIES[w.get(e, 'Species').id].prey && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) || (SPECIES[w.get(e, 'Species').id].fears ?? []).includes(w.get(o, 'Species').id) || learnedThreat(w, e, o, tickNow());   // (o uno que ya lo lastimó: una víbora, un jabalí)
+export const fears = (w, e, o) => (w.has(o, 'Person') && faceOf(w.get(e, 'Brain'), o) <= -0.5) || isPredatorOf(w, o, e) || (GAME.has(w.get(e, 'Species').id) && !w.has(e, 'Livestock') && huntingNow(w, o)) || (w.has(o, 'Soldier') && SPECIES[w.get(e, 'Species').id].prey && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) || (SPECIES[w.get(e, 'Species').id].fears ?? []).includes(w.get(o, 'Species').id) || learnedThreat(w, e, o, tickNow());   // (o uno que ya lo lastimó: una víbora, un jabalí)
 
 // Peligro cerca. Cada uno —aldeano o animal— usa sus propios sentidos (ai/mind.js): lo ve si está a la vista y hacia
 // donde mira, o lo oye; y lo que ya vio lo sigue teniendo presente un rato aunque se le pierda de vista (y se acuerda
@@ -189,6 +190,7 @@ export function sitting(w, e) {
 export function hideWhy(w, o, tick) {
   if (tick == null || !G || w.has(o, 'Livestock') || w.has(o, 'Person') || w.get(o, 'Mover')?.path?.length) return null;
   const id = w.get(o, 'Species').id, p = w.get(o, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y);
+  if (lyingLow(w, o)) return hash(o, Math.floor(tick / 900), 93) < 0.85 ? 'cría' : null;   // el cervato chato entre el pasto: casi nadie lo encuentra
   const br = w.get(o, 'Brain');
   if (br?.job?.type === 'Brood' && br.nest && br.nest.x === x && br.nest.y === y) {   // la clueca, chata e inmóvil sobre el nido: se confunde con las matas y el pasto
     const tall = G.inside(x, y) && G.grass[y * G.w + x] >= 0.4;         // debajo de las ramas casi no se la ve; al lado de una mata y entre el pasto,

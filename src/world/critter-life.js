@@ -502,6 +502,7 @@ export function packCritters(grid) {
     if (c.dom) o.dom = JSON.parse(JSON.stringify(c.dom));                // con quién se midió en su grupo (ai/rank.js)                  // su cuerpo: estrés, heridas y enfermedades (ai/vitality.js)
     if (c.rel) o.rel = JSON.parse(JSON.stringify(c.rel));               // a quién conoce (pareja, rivales)
     if (c.learn) o.learn = JSON.parse(JSON.stringify(c.learn));
+    if (c.pals) o.pals = { ...c.pals };                                  // a quién espulga más el mono (ai/critter-ethology.js)
     if (c.lost) o.lost = { ...c.lost };                                  // la pata a la que le comieron el nido (va a poner de nuevo)
     if (c.taste) o.taste = JSON.parse(JSON.stringify(c.taste));         // sus gustos (y lo que copió de la madre y de los demás)         // lo que aprendió viviendo                // lo que recuerda (peligros, comida, agua)
     packDrink(c, o);

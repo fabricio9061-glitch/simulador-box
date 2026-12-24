@@ -7,6 +7,7 @@ import { floatText as fxText, burst } from '../../core/fx.js';
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');   // textos de la gente: se ven con cualquier zoom
 import { nameOf } from '../../world/family.js';
 import { bond, friendsOf } from '../../world/social.js';
+import { gossip } from '../human-mind.js';
 import { waterFor } from '../utility.js';
 import { wellOf, fireOf } from '../../world/human-needs.js';
 import { plazaFire, plazaSeat, seatTile, tavernOf } from '../../world/commons.js';
@@ -162,7 +163,7 @@ export const HUMAN_JOBS = {
           gain = d < 4 ? 0.006 : 0.002;
         } else {                                                               // charla: se acerca y se queda al lado
           if (d > 1.6) { if (tick >= job.next) { goTo(ctx, e, Math.floor(mp.x), Math.floor(mp.y), { adjacent: true, maxNodes: 1500 }); job.next = tick + 20; } gain = 0.001; }
-          else { mover.path.length = 0; p.face = mp.x > p.x ? 1 : -1; gain = 0.006; if (tick % 20 === 0) bond(w, e, m, 0.004, false); }
+          else { mover.path.length = 0; p.face = mp.x > p.x ? 1 : -1; gain = 0.006; if (tick % 20 === 0) bond(w, e, m, 0.004, false); if (job.t % 60 === 30) gossip(ctx, e, m); }
         }
       } else if (job.kind === 'tavern') {                                        // adentro de la taberna: no se lo ve; se toma algo y se charla
         const tav = job.tav, b = w.get(e, 'Brain');

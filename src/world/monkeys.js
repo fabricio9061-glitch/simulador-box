@@ -18,6 +18,7 @@ import { lineDry, groundVia } from './ground-path.js';
 import { wantsDrink } from './drinking.js';
 import { scared, fleeScale, notices, die, mindOfC } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
+import { palOf, groomStep, startGroom, crackStep } from '../ai/critter-ethology.js';
 import { alertAnimals, bestMemory } from '../ai/mind.js';
 import { encounter, view, standing, metRecently, winsText } from '../ai/rank.js';
 
@@ -208,7 +209,7 @@ function squabble(grid, o, tick) {
   for (const p of grid._monkeys ?? []) {
     if (p === o || p.troop !== o.troop || p.young || p.s !== 'eat' || Math.abs(p.x - o.x) > 0.9 || Math.abs(p.y - o.y) > 0.9) continue;
     uidOf(o); uidOf(p);
-    if (metRecently(o.dom, p.uid, tick)) continue;
+    if (metRecently(o.dom, p.uid, tick) || (o.pals?.[p.uid] ?? 0) > 0.35) continue;   // con su compañero de espulgue no se pelea: comen juntos
     const m = c => ({ h: c, key: c.uid, rhp: rhpM(c), bold: mindOfC(c).bold, submits: false });
     const r = encounter(m(o), m(p), tick, (o.e ?? 1) * 31 + (p.e ?? 2));
     if (!r) return;
@@ -296,7 +297,9 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
     o.t = 100 + Math.floor(rng() * 200);
     return;
   }
+  if (o.s !== 'forage') o.crack = null;
   if (o.s === 'forage') {                                                // en el suelo: bayas e insectos
+    if (crackStep(grid, rng, o, tick, env.season)) return;               // parte frutos duros con una piedra (si aprendió)
     const i = Math.floor(o.y) * grid.w + Math.floor(o.x);
     if (tick % 20 === 0) {
       if ((grid.berries[i] ?? 0) >= 0.3) { grid.berries[i] -= 0.3; fed(o, 0.07); }
@@ -314,6 +317,7 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
     return;
   }
   // en un árbol: come o descansa; después salta a otro árbol cerca de la tropa, o baja a un arbusto con bayas
+  if (o.groom) { if (o.s === 'tree') groomStep(grid, o, tick); else o.groom = null; }
   if (o.s === 'eat' && tick % 20 === 0) { if (browse(grid, o, tick, env.season)) fed(o, 0.03); else if (o.t > 1) o.t = 1; squabble(grid, o, tick); }   // si este árbol ya no tiene, se va a otro
   const dry = wantsDrink(o, env) && (o.dkNo ?? 0) < tick;
   if (dry && o.t > 40 && o.z > 0.3) o.t = 40;                            // con sed no se queda mucho arriba: enseguida vuelve a bajar a tomar
@@ -330,9 +334,14 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
   const far = Math.hypot(o.x - T.x, o.y - T.y);
   const want = decide(o, tick, rng, {
     can: ['Eat', ...(bush >= 0 ? ['Forage'] : []), 'Rest', 'Groom', 'Social', 'Explore', ...(o.young ? ['Play'] : [])],
-    food: EAT_TREE[env.season], alone: Math.min(1, far / 6), scale: { Eat: 0.3 + EAT_TREE[env.season] + (starving ? 0.3 : 0), Groom: 1 + mindOfC(o).social },
+    food: EAT_TREE[env.season], alone: Math.min(1, far / 6), scale: { Eat: 0.3 + EAT_TREE[env.season] + (starving ? 0.3 : 0), Groom: 1.7 + mindOfC(o).social },
   });
   if (want === 'Eat') { o.s = 'eat'; o.t = 100 + Math.floor(rng() * 200); return; }
+  if (want === 'Groom') {                                               // va a sentarse al lado de su compañero preferido
+    const p = palOf(o, grid._monkeys ?? []);
+    if (p && Math.hypot(p.x - o.x, p.y - o.y) < 1.6 && (p.s === 'tree' || p.s === 'eat')) { startGroom(o, p, tick); return; }
+    if (p && (p.s === 'tree' || p.s === 'eat') && Math.hypot(p.x - o.x, p.y - o.y) < 7) { const t = treeNear(grid, rng, p.x, p.y - 0.6, 1); if (t >= 0 && goTree(grid, o, t)) return; }
+  }
   if (want === 'Rest' || want === 'Groom') { o.s = 'tree'; o.t = 100 + Math.floor(rng() * 200); return; }
   if (want === 'Forage' && bush >= 0) {
     const bx = bush % grid.w + 0.3 + rng() * 0.4, by = ((bush / grid.w) | 0) + 0.7;
