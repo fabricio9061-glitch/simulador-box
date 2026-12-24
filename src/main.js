@@ -18,7 +18,7 @@ import { hearthSystem } from './world/winter.js';
 import { dangerSystem } from './world/danger.js';
 import { World } from './core/ecs.js';
 import { weatherSystem, snowCover, SEASONS, seasonIndex, growMul } from './world/seasons.js';
-import { snowLayer, drawWeather, drawStorm, drawNightLights, drawDangers } from './render/weather.js';
+import { drawWeather, drawStorm, drawNightLights, drawDangers } from './render/weather.js';
 import { drawBurnt, drawFires } from './render/fire.js';
 import { fireSystem } from './world/fire.js';
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
@@ -109,11 +109,11 @@ import { dietText } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
-import { TerrainRenderer, TILE } from './render/terrain-render.js?v=236';
+import { TerrainRenderer, TILE } from './render/terrain-render.js?v=239';
 import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js';
 import { drawOres } from './render/ores.js';
-import { drawTerrainDetail, detailCovers } from './render/terrain-detail.js?v=236';
-import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=236';
+import { syncGround, groundCanvas, snowCanvas } from './render/ground.js?v=239';
+import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=239';
 import { drawGrass } from './render/grass.js';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
@@ -128,7 +128,7 @@ import { settings } from './core/settings.js?v=230';
 import { buildMenu } from './ui/menu.js?v=237';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 238;
+export const VERSION = 239;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -147,7 +147,7 @@ let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null, thing = nul
 function regenerate() {
   treesDrawn = -1;
   map = generateTerrain(params);
-  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); renderer.render(map, params.sea); initFlowers(grid); initHives(grid); initAnthills(grid); rng = makeRng(params.seed * 7919 + 1);
+  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); syncGround(map, params.sea); initFlowers(grid); initHives(grid); initAnthills(grid); rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
@@ -635,18 +635,13 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
   const now = performance.now();
-  const near = cam.z >= HD_Z * 0.8;
   syncWater(map, params.sea, grid);
   drawOpenWater(ctx, cam, now, vw, vh);
-  if (!near || !detailCovers(map, params.sea, cam, vw, vh)) {   // de cerca lo tapa entero el terreno detallado: solo hace falta mientras se pinta
-    ctx.imageSmoothingEnabled = cam.z < 1; ctx.imageSmoothingQuality = 'high';   // de lejos, achicado suave: el mar se ve liso y no granulado
-    ctx.drawImage(renderer.canvas, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
-    ctx.imageSmoothingEnabled = false;
-  }
-  if (near) drawTerrainDetail(ctx, map, params.sea, cam, vw, vh, 3, grid);   // de cerca: terreno a 16 píxeles por casilla, como los sprites
+  const land = c => { ctx.imageSmoothingEnabled = cam.z < 1; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(c, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.imageSmoothingEnabled = false; };   // de lejos, achicado suave
+  land(groundCanvas());                                 // arena, pastos y sierra
   drawGrass(ctx, grid, cam, vw, vh, now);              // pasto del alto que tiene de verdad: corto donde pastan, alto donde no
   const snowy = snowCover(clock.tick);                 // invierno: manto de nieve sobre la tierra
-  if (snowy > 0) { ctx.globalAlpha = snowy; ctx.drawImage(snowLayer(map), cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.globalAlpha = 1; }
+  if (snowy > 0) { ctx.globalAlpha = snowy; land(snowCanvas()); ctx.globalAlpha = 1; }
   drawWaterBody(ctx, cam, vw, vh); drawWaterMotion(ctx, cam, now, vw, vh);   // mar y lagos: la orilla corta el pasto y la nieve, y el lago que bajó deja barro
   drawBurnt(ctx, grid, cam, TILE, vw, vh);
   drawVolcanoes(ctx, grid, cam, now, vw, vh, clock.darkness(), thing?.k === 'volcano' ? thing.o : null);     // conos, roca volcánica y ceniza
@@ -993,7 +988,7 @@ function frame(now) {
   if (!menu.isOpen) watchSpeed(now - last);
   const ticks = menu.isOpen && !(menu.atHome && wild) ? 0 : clock.advance(now - last);   // con el menú abierto el mundo espera (el de muestra, sin partida, sí vive)
   last = now;
-  if (terrainDirty) { terrainDirty = false; classify(map, params.sea); map.version = (map.version ?? 0) + 1; renderer.render(map, params.sea); plantTrees(grid); terrainChanged(grid, world); hoverAgain?.(); showStats(); }
+  if (terrainDirty) { terrainDirty = false; classify(map, params.sea); map.version = (map.version ?? 0) + 1; syncGround(map, params.sea); plantTrees(grid); terrainChanged(grid, world); hoverAgain?.(); showStats(); }
   // Cada sistema ve cada tick (los que corren cada N ticks no se saltean). Si el equipo no llega (x10 en un mundo lleno), se
   // deja para después en vez de trabar la pantalla: el mundo avanza un poco más lento, pero se mueve parejo.
   const t0 = performance.now();
@@ -1749,7 +1744,7 @@ let playing = false, wild = false;                                    // playing
 function worldInfo() {
   const c = document.createElement('canvas'); c.width = 160; c.height = 120;
   const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
-  g.drawImage(renderer.canvas, 0, 0, 160, 120); if (waterBody()) g.drawImage(waterBody(), 0, 0, 160, 120); if (renderer.trees) g.drawImage(renderer.trees, 0, 0, 160, 120);
+  g.drawImage(groundCanvas(), 0, 0, 160, 120); if (waterBody()) g.drawImage(waterBody(), 0, 0, 160, 120); if (renderer.trees) g.drawImage(renderer.trees, 0, 0, 160, 120);
   const people = count('human');
   return { day: clock.day, season: SEASONS[seasonIndex(clock.tick)].name, people, animals: animalsIn(popSample(clock.tick)), thumb: c.toDataURL('image/jpeg', 0.8) };
 }
@@ -1772,7 +1767,7 @@ function loadGame(data, quiet = false) {
     if (!grid.ore) initOres(grid);
     map.caves = grid.caves;                                            // para que el terreno pinte la roca alrededor
     if (!grid.caves) initCaves(grid);                                 // partidas de antes de las cuevas
-    renderer.render(map, params.sea);
+    syncGround(map, params.sea);
     if (!grid.flower) initFlowers(grid);                              // y de antes de las flores y los panales
     if (!grid.hives) initHives(grid);
     for (const h of grid.hives) { h.taker = null; h.raider = null; h.angry = 0; }   // nadie quedó a mitad de una cosecha
