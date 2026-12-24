@@ -1,0 +1,128 @@
+# Guía de arte
+
+Pixel art propio y detallado, con volumen y luz natural. Las referencias del dueño son WorldBox (el género y la vista), Rain World (cómo se mueven los cuerpos) y Codixel (las técnicas de luz). Se toma la idea, nunca sus dibujos.
+
+![La isla en PC, v230](img/isla-pc.jpg)
+
+## Lo que le gusta y lo que no
+
+| Sí | No |
+|---|---|
+| Borde del color de cada parte, más oscuro | Borde negro o tinta casi negra |
+| Volumen con luz arriba y sombra abajo | Manchas planas de píxeles |
+| Manchas irregulares, rosetas, vetas naturales | Rayitas como textura |
+| Cosas que salen del terreno y se deshacen en él | Objetos apoyados sobre el pasto |
+| Bordes irregulares entre biomas y al pie de rocas | Líneas rectas, cuadrados, manchones |
+| Siluetas que se entienden con el zoom normal | Dibujos que solo se entienden ampliados |
+| Cada especie a su tamaño, al lado de las otras | Un cangrejo más grande que un pato |
+
+La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda lo rechazado, a la derecha lo aprobado.
+
+![Cueva antes y después](img/cueva-mal-y-bien.jpg)
+![Volcán antes y después](img/volcan-mal-y-bien.jpg)
+
+## Medidas
+
+| Qué | Valor | Dónde |
+|---|---|---|
+| Casilla en el mapa de lejos | 6 px (`TILE`) | `render/terrain-render.js` |
+| Casilla de cerca | 16 px de dibujo | `render/terrain-detail.js` |
+| Desde qué zoom se usa el arte de cerca | 2,5 (`HD_Z`) | `render/hd.js` |
+| Criaturas respecto de los edificios | 0,5 de cerca y 0,7 de lejos (`BODY`, `BODY_FAR`) | `render/hd.js` |
+| Tamaño de cada especie chica | tabla `SIZE` | `render/critters.js` |
+| Tamaño de cada especie grande | `scale` | `data/species.js` |
+| Aldeanos | 32x32 | `render/rig-human.js` |
+| Animales grandes | 32x24 | `render/beasts.js` |
+| Casas | 64x64 | `render/hd.js`, `render/buildings.js` |
+| Grano de montaña y volcán | 8 puntos por casilla | `render/mountain.js`, `render/volcano.js` |
+| Piedras y minerales | cuadro de 20x20, 6 formas, 3 estados de gastado | `render/ores.js` |
+
+- Todos los píxeles del mismo tamaño en pantalla: no agrandar un dibujo chico para que combine.
+- Los animales se dibujan de costado mirando a la **derecha**; el juego los da vuelta.
+- Los edificios van en tres cuartos: frente con luz, costado en sombra.
+- Las crías tienen cuerpo de bebé (cabeza grande, cuerpo corto), no son el adulto achicado. Se salvan peces, tiburones, cangrejos y víboras, que de verdad nacen parecidos al adulto.
+
+## Luz y color
+
+- **La luz:** en terreno, piedras y edificios viene de arriba a la izquierda. En los animales viene de arriba, porque el dibujo se da vuelta.
+- **Sombras frías, luces tibias** (hue shifting): al oscurecer, el color se corre hacia el azul violáceo `rgb(58,62,140)`; al aclarar, hacia el amarillo `rgb(255,246,206)`. No mezclar con negro ni con blanco. Usar `hueShade` y `hueShadeHex` de `render/pixel-light.js`.
+- **Contorno:** sale del color de la parte que toca. Luz por 0,5 arriba y por 0,36 abajo; si la parte ya es oscura, por 0,75 y 0,6. Lo hace `lightAndOutline`.
+- **Brillo de borde:** un píxel por 1,14 en el lomo y la cabeza, donde da el cielo.
+- **Degradés:** pocos tonos planos (5 o 6 por material) con tramado de un píxel donde se juntan. Sin difuminar.
+- **Elegido:** el contorno pasa a amarillo.
+- **Construcciones:** luz desde arriba, pie más oscuro donde tocan el suelo, manchas suaves de uso. `memo()` de `render/hd.js` lo aplica solo (`deInk` y `relight`). Ojo: `deInk` cambia los colores parecidos a los de la lista `INKS`; para un hueco que deba quedar oscuro usá un azulado como `#2f3640`.
+
+### Colores base de los biomas (`src/world/biomes.js`)
+
+| Bioma | Color | Bioma | Color |
+|---|---|---|---|
+| Océano profundo | `#1b3a6b` | Pradera | `#6fb04a` |
+| Océano | `#2459a0` | Bosque | `#3f8a34` |
+| Aguas bajas | `#3a86c8` | Colinas | `#7d8c4b` |
+| Playa | `#e8d58a` | Montaña | `#7b7f87` |
+| Sabana | `#b9c35b` | Nieve | `#f2f4f7` |
+
+### Piedras, de la sombra a la luz (`src/render/ores.js`)
+
+| Material | Tonos |
+|---|---|
+| Roca | `#4a4c5c` `#626573` `#7f828c` `#9d9fa4` `#bbbab6` `#d6d3c8` |
+| Hierro (óxido, en manchas) | `#5a2630` `#7d3530` `#a04a30` `#c0633a` `#d9834e` `#eba670` |
+| Oro (pepitas en cuarzo) | `#7d4a26` `#a86c26` `#d2962c` `#efbe3e` `#fbdd6a` `#fff3b0` |
+| Obsidiana (lascas filosas) | `#14101f` `#1f1930` `#2e2647` `#453a69` `#7568a6` `#c9c0f2` |
+
+![Piedras y minerales](img/piedras.jpg)
+
+## Movimiento
+
+- **No hay cuadros dibujados: hay cuerpos físicos** (`render/body.js`). La mente pide una postura y el cuerpo la resuelve.
+- El pie se clava en el suelo y queda ahí mientras el cuerpo avanza (nunca patina). Las patas se doblan solas para alcanzarlo, también en una cuesta.
+- La cola y el pelo largo tienen inercia y peso. La cabeza va con resorte hacia lo que mira.
+- Rengos, viejos, enfermos y con frío se mueven distinto.
+- Cada especie anda a su manera: el conejo a saltos, la hormiga de a tres patas, la serpiente ondulando.
+- Pasto y árboles se mecen con el viento, corridos de a píxeles enteros.
+- Si algo tapa a una criatura (la copa de un árbol), se vuelve transparente.
+
+![Animales en el juego, v217](img/animales.jpg)
+
+## Muertos, fuego y noche
+
+- El muerto se dibuja con su propio cuerpo, tumbado y con las patas tiesas hacia arriba (con las patas abajo parecía echado). Sangre solo si lo mataron o lo comieron. Después costillas y huesos (`render/dead.js`).
+- La llama depende de lo que arde: baja en el pasto, en la copa y al pie del árbol, grande en las casas.
+- La lava es un río, no una mancha: el centro corre rápido y claro, los costados se enfrían en rojo, la costra flota y al final queda roca oscura con grietas encendidas (`render/lava.js`).
+- Humo y vapor son bocanadas redondas, no cuadrados.
+- La noche es azul. Casas, fuegos y lava devuelven el color a lo que tienen cerca (`render/shaders.js`). Los efectos van clavados al píxel del dibujo. Una luz nueva se agrega en `#collect` **y** en la versión sin shaders (`drawNightLights`).
+
+## Edificios
+
+![Construcciones](img/construcciones.jpg)
+
+Choza de paja, casa de madera y casa de piedra con techo rojo. Cada taller tiene techo y detalle propios que dicen qué es. El ayuntamiento es un castillo de piedra con torres de techo rojo y banderas del reino que flamean. El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redonda con fogón y aire entre las casas.
+
+## Interfaz
+
+| Uso | Valor |
+|---|---|
+| Panel | `rgba(20,29,24,.95)`, sin desenfoque del fondo |
+| Texto / texto secundario | `#eef3e4` / `#a9b79e` |
+| Acento ámbar / texto encima | `#e7b35a` / `#2b1d05` |
+| Borde | `rgba(214,232,196,.16)` |
+| Peligro / nacimiento | `#ff6b6b` / `#5fd38d` |
+| Esquinas | 14 px |
+
+- Están como variables en `:root` de `index.html`: usalas, no repitas el color.
+- **Letra:** Inter para todo lo que se lee. Tiny5 (pixel) solo para títulos y reloj; la anterior se cambió porque el 5 parecía un 8.
+- **PC:** dock chico abajo al centro (Mover, Terreno, Vida, Ver), con un cajón que se abre arriba. Reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha abajo a la derecha.
+- **Celular:** una sola barra arriba y un panel bajo pegado al borde, con las especies en una fila que se desliza. Respetar los bordes seguros del teléfono (`--sl`, `--sr`, `--st`, `--sb`).
+- **Fichas:** cuadros con número y una palabra ("Flaco", "Descansado"), y secciones plegables de una línea.
+- Íconos: 12x12 en `ui/icons.js`, 24x24 en `ui/icons-hd.js`, 32x24 en `ui/icons-life.js`.
+- Rechazado: azul marino con violeta y amarillo, carteles en el medio de la pantalla, demasiados íconos.
+
+<img src="img/isla-celular.jpg" width="300" alt="La isla en el celular, v230">
+
+## Antes de dar un dibujo por listo
+
+1. Miralo en el juego, no suelto: zoom normal, de cerca, de lejos.
+2. En tierra y en agua, de día y de noche, en invierno con nieve, con y sin shaders.
+3. Al lado de otras especies y edificios: tamaño, estilo y que nada se encime.
+4. Elegido (borde amarillo), cría, viejo, dormido y muerto, si es un ser vivo.
