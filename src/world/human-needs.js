@@ -101,6 +101,7 @@ export function wellSystem(w, grid, villages, tick) {
       const x = cx + dx, y = cy + dy, d = Math.hypot(dx, dy);
       let by = 0;                                                         // cosas pegadas: su dibujo se encimaría con el pozo
       for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const j = (y + oy) * grid.w + x + ox; if (grid.inside(x + ox, y + oy) && (grid.tree[j] || grid.bush[j] || grid.ore?.[j])) by += 4; }
+      if ((grid.anthills ?? []).some(a => !a.dead && Math.abs(a.x - x) < 3 && Math.abs(a.y - y) < 3)) by += 6;
       const score = d + by + (dy > 0 ? 0 : 3);                               // mejor delante (al sur) del almacén, en la plaza
       if (d < 3.5 || score >= best) continue;
       if (!canPile(grid, x, y) || grid.tree?.[y * grid.w + x] || !openAround(grid, x, y) || !clearOf(grid, big, x, y)) continue;
