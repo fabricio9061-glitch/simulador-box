@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-24, con la v240 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-24, con la v242 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## En marcha
 
@@ -21,13 +21,13 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - El aspecto de los shaders o los quiere más fuertes o más suaves.
 
 - Los sprites en la placa de video (v240): en la nube no hay placa. Se comprobó que la imagen es la misma y que el procesador trabaja mucho menos; falta ver los cuadros por segundo en el iPhone y en una PC, de cerca, de lejos y con muchos animales.
+- **El sonido (v242): nadie lo escuchó todavía.** Se midió (volumen, afinación, que no sature) y se comparó la forma de algunas voces con grabaciones reales, pero quien lo hizo no puede oír. Falta que el dueño diga qué voces no convencen, si algo tapa a lo demás y cómo suena en un iPhone.
 - El programa de Windows (v237): se probó el mismo código en Linux; el `.exe` nunca se abrió en una Windows de verdad. Mirar que abra, la pantalla completa, la velocidad y que las partidas queden.
 
 ## Falta hacer
 
-- **Publicar en Steam** (meta del dueño, 2026-12-24). Hecho: el programa de Windows (v237) y los sprites en la placa de video (v240). Propuesto, sin respuesta: música y sonidos, tutorial, logros y guardado en la nube de Steam (la carpeta `partidas` ya está lista para eso). Lo que se paga, la cuenta de Steam y pasar el repositorio a privado los decide él. El `.exe` no está firmado: fuera de Steam, Windows muestra un aviso la primera vez.
+- **Publicar en Steam** (meta del dueño, 2026-12-24). Hecho: el programa de Windows (v237) y los sprites en la placa de video (v240). Propuesto, sin respuesta: tutorial, logros y guardado en la nube de Steam (la carpeta `partidas` ya está lista para eso). Lo que se paga, la cuenta de Steam y pasar el repositorio a privado los decide él. El `.exe` no está firmado: fuera de Steam, Windows muestra un aviso la primera vez.
 - **Actualizar todos los sprites** al nivel de la lava y el agua nuevas (pedido el 2026-12-24, después del agua). Va por grupos. Hecho: suelo, arena y montañas (v239), cuevas y volcán (v241). Faltan los demás (árboles y plantas, edificios, animales, personas, objetos).
-- **Sonido y música.** Lo único que suena es un tono al crear un aldeano. El volumen ya está en Opciones.
 - **Hachas y picos:** el aldeano todavía los toma del almacén sin caminar hasta ahí (`src/ai/jobs/villager-jobs.js`). La azada y la lanza sí se van a buscar.
 - **Zorros:** que la madre mude a los cachorros en la boca cuando le molestan la madriguera (idea, no pedido).
 
@@ -44,5 +44,4 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 
 Ninguna está pedida; sirven para proponer si el dueño pregunta qué sigue:
 
-- Sonidos del ambiente según lugar, hora y clima.
 - Que los pueblos que pone el jugador usen el comercio, la diplomacia y las colonias que ya están programados (hoy se hacen con pueblos vecinos, apagados en Modo Dios).

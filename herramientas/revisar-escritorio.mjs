@@ -38,6 +38,7 @@ await p.click('[data-go=new]'); await p.fill('#mname', 'Prueba ñandú'); await 
 await p.waitForFunction(() => __sb.playing, null, { timeout: 60000 }); await p.waitForTimeout(1500);
 const [id] = await readdir(partidas); ver(!!id, 'el mundo nuevo ya tiene su carpeta');
 await p.keyboard.press('Control+s'); await p.waitForTimeout(1500);
+ver(await p.evaluate(() => __sb.sound.engine.on && !!__sb.sound.engine.worker && __sb.sound.engine.bytes > 0), 'suena, y los sonidos se hacen en su hilo');
 await p.evaluate(() => __sb.simulate(600)); const tick = await p.evaluate(() => __sb.clock.tick);
 await cerrar(a);
 const lee = async f => JSON.parse(await readFile(path.join(partidas, id, f), 'utf8'));

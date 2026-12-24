@@ -1,7 +1,7 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
 import { iconURL } from './icons.js';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=230';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=242';
 import { list, get, newest, nameFor } from '../core/worlds.js?v=237';
 import { generateTerrain, classify } from '../world/terrain.js';
 import { RGB, FIRST_LAND } from '../world/biomes.js';
@@ -80,7 +80,9 @@ export function buildMenu(el, ui) {
           + line('Textos en el mapa', 'Lo que dicen los animales y la gente, y los +1 de lo que juntan', sw('texts', s.texts))
           + `<div class="mpc">${line('Tamaño de los menús', '', seg('ui', s.ui, [[100, 'Normal'], [115, 'Grande'], [130, 'Muy grande']]), true)}</div>`
           + (ui.fullscreen.can ? line('Pantalla completa', '', sw('full', ui.fullscreen.on)) : ''),
-        sound: () => line('Volumen <b class="mval" id="mvol">' + s.volume + '%</b>', 'Por ahora suena solo cuando creás un aldeano', `<input type="range" data-opt="volume" min="0" max="100" step="5" value="${s.volume}" aria-label="Volumen">`, true),
+        sound: () => line('Sonido', TOUCH.matches ? 'Si no se oye nada, fijate que el teléfono no esté en silencio' : 'También con la tecla M', sw('sound', !s.mute))
+          + [['volume', 'Volumen general', ''], ['volMusic', 'Música', 'Cambia con la hora, la estación y lo que pasa'], ['volNature', 'Ambiente', 'Mar, viento, lluvia, truenos, fuego y volcanes'], ['volLife', 'Animales y gente', 'Cada uno con su propia voz. Se oyen los que tenés cerca']]
+            .map(([k, t, note]) => line(`${t} <b class="mval" data-val-of="${k}">${s[k]}%</b>`, note, `<input type="range" data-opt="${k}" min="0" max="100" step="5" value="${s[k]}" aria-label="${t}">`, true)).join(''),
         game: () => line('Guardado automático', 'También se guarda al salir', seg('autosave', s.autosave, [[1, '1 min'], [2, '2 min'], [5, '5 min'], [0, 'Nunca']]), true)
           + (ui.desk ? line('Partidas en la compu', 'Un archivo por copia, para guardarlas donde quieras', '<button class="mb" data-go="folder">Abrir carpeta</button>') : '')
           + (inGame ? `<h3 class="msub">Este mundo</h3>
@@ -90,7 +92,7 @@ export function buildMenu(el, ui) {
             <p class="mnote">Semilla <b>${Number(w.seed)}</b> · ${SIZE[w.size]} · ${shapeName(w.shape)}<br>${ui.landText()}</p>` : ''),
         keys: () => `<dl class="mkeys">${(TOUCH.matches
           ? [['Arrastrar', 'Mover el mapa'], ['Dos dedos', 'Acercar y alejar'], ['Tocar un animal', 'Ver su ficha'], ['Mantener apretado', 'Menú rápido'], ['Tocar con algo en la mano', 'Soltarlo ahí']]
-          : [['Arrastrar, WASD o flechas', 'Mover el mapa'], ['Rueda, + y −', 'Acercar y alejar'], ['Clic', 'Ver la ficha'], ['Clic derecho', 'Menú rápido'], ['Espacio', 'Pausa'], ['1, 2, 3', 'Velocidad x1, x3 y x10'], ['F', 'Ver todo el mundo'], ['V', 'Ir a la aldea'], ['O', 'Olores'], ['L', 'Shaders'], ['H', 'Esconder los menús'], ...(ui.desk ? [['F11 o Alt + Enter', 'Pantalla completa']] : []), ['Ctrl + S', 'Guardar'], ['Esc', 'Soltar, cerrar o abrir el menú']]).map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl>`,
+          : [['Arrastrar, WASD o flechas', 'Mover el mapa'], ['Rueda, + y −', 'Acercar y alejar'], ['Clic', 'Ver la ficha'], ['Clic derecho', 'Menú rápido'], ['Espacio', 'Pausa'], ['1, 2, 3', 'Velocidad x1, x3 y x10'], ['F', 'Ver todo el mundo'], ['V', 'Ir a la aldea'], ['O', 'Olores'], ['L', 'Shaders'], ['M', 'Prender o apagar el sonido'], ['H', 'Esconder los menús'], ...(ui.desk ? [['F11 o Alt + Enter', 'Pantalla completa']] : []), ['Ctrl + S', 'Guardar'], ['Esc', 'Soltar, cerrar o abrir el menú']]).map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl>`,
       }[tab]();
       return card('Opciones', `<div class="mtabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${l}</button>`).join('')}</div><div class="mopts">${body}</div>`,
         '<button class="mlink" data-go="defaults">Volver a las opciones de fábrica</button>', 'opts');
@@ -166,6 +168,7 @@ export function buildMenu(el, ui) {
     else if (b.dataset.sw) {
       const k = b.dataset.sw;
       if (k === 'shaders') ui.shaders.toggle();
+      else if (k === 'sound') { setSetting('mute', !settings.mute); ui.onSetting('mute'); }
       else if (k === 'full') { ui.fullscreen.toggle(); return; }        // se redibuja cuando el navegador avisa que cambió
       else { setSetting(k, !settings[k]); ui.onSetting(k); }
       show('options', false); el.querySelector(`[data-sw="${k}"]`)?.focus({ preventScroll: true });
@@ -183,9 +186,9 @@ export function buildMenu(el, ui) {
     else if (t.id === 'mrename') { if (t.value.trim()) ui.onRename(t.value.trim()); }
     else if (t.dataset.d) { draft[t.dataset.d] = t.value / 100; t.dataset.d === 'sea' ? text('#msea', t.value + '%') : text('#mshape', shapeName(draft.shape)); preview(t.dataset.d === 'sea'); }
     else if (t.dataset.live) { ui.onSea(t.value / 100); text('#msea', t.value + '%'); el.classList.add('peek'); }   // mientras se mueve, el menú se corre a un lado y se ve la costa
-    else if (t.dataset.opt) { setSetting(t.dataset.opt, +t.value); text('#mvol', t.value + '%'); }
+    else if (t.dataset.opt) { setSetting(t.dataset.opt, +t.value); text(`[data-val-of="${t.dataset.opt}"]`, t.value + '%'); ui.onVolume(); }
   });
-  el.addEventListener('change', e => { el.classList.remove('peek'); if (e.target.dataset.opt === 'volume') ui.onSetting('volume'); });
+  el.addEventListener('change', e => { el.classList.remove('peek'); if (e.target.dataset.opt) ui.onSetting(e.target.dataset.opt); });
   document.addEventListener('fullscreenchange', () => { if (screen === 'options') show('options', false); });
   // Con un menú abierto, las teclas son del menú: Esc vuelve y las flechas recorren los botones.
   window.addEventListener('keydown', e => {

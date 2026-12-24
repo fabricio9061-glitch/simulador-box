@@ -45,6 +45,12 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 - **La meta es publicarlo en Steam** (2026-12-24). La versión web, en celular y PC, sigue andando igual: es el mismo código.
 
+## El sonido
+
+- Música, ambiente, **cada animal con su sonido propio y cada aldeano con el suyo** (2026-12-24).
+- Como con la comida, nada de sonidos falsos: si se oye un pájaro, un grillo o un martillo, es porque ese ser está ahí y lo hace.
+- Todo lo que suena tiene que poder venderse con el juego en Steam. Hoy es todo propio, hecho con código. Si algún día entra algo de afuera, se anota de dónde salió y su licencia.
+
 ## La interfaz
 
 - Todo en español rioplatense (vos). Textos cortos.

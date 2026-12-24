@@ -44,7 +44,7 @@ function abrir() {
   ventana = new BrowserWindow({
     ...medidas, minWidth: 800, minHeight: 560, fullscreen: v.completa !== false, show: false,
     title: 'SimuladorBox', backgroundColor: '#121a16', icon: path.join(__dirname, 'icono.png'),
-    webPreferences: { preload: path.join(__dirname, 'puente.cjs'), spellcheck: false },
+    webPreferences: { preload: path.join(__dirname, 'puente.cjs'), spellcheck: false, autoplayPolicy: 'no-user-gesture-required' },
   });
   ventana.once('ready-to-show', () => ventana.show());
   for (const e of ['enter-full-screen', 'leave-full-screen']) ventana.on(e, () => { recordarVentana(); ventana.webContents.send('pantalla', ventana.isFullScreen()); });
