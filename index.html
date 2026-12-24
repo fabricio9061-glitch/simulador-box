@@ -487,6 +487,49 @@ button,select,input{touch-action:manipulation}
   .toolbar{flex-direction:column}
   body.holding .toolbar{flex-direction:row;justify-content:center;align-items:center}
 }
+/* v228 — Celular: el menú es un panel bajo pegado al borde de abajo. Las fichas van en una sola fila que se desliza de costado,
+   para que se vea casi todo el mundo; la manija hacia arriba las muestra todas en grilla. */
+@media (max-width:700px),(max-height:520px){
+  :root{--dockH:calc(env(safe-area-inset-bottom,0px) + 58px)}
+  body.holding{--dockH:calc(env(safe-area-inset-bottom,0px) + 108px)}
+  .toolbar{left:0;right:0;bottom:0;width:auto;transform:none;gap:0;padding:0 var(--sr) env(safe-area-inset-bottom,0px) var(--sl);background:var(--glass-solid);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3);pointer-events:auto}
+  .dock{width:100%;max-width:420px;padding:3px 0;background:none;border:0;border-radius:0;box-shadow:none}
+  .dk{flex:1;width:auto;height:52px}
+  .drawer,.drawer:has(.many),.drawer:not(:has(.many)){width:100%;max-width:none;max-height:none;padding:0;gap:4px;background:none;border:0;border-radius:0;box-shadow:none}
+  .drawer:not(:has(.many)){padding-top:8px}
+  .grab{height:16px;margin:0 0 -4px}
+  .grab::before{top:6px}
+  .drawer,.drawer:has(.many){overflow:visible}
+  .grab{width:100%;padding:0;border:0;background:none}
+  .grab::after{content:'';position:absolute;inset:-16px 0 0}         /* el dedo la agarra también un poco más arriba */
+  .search,.fchip{height:34px}
+  .fchip{font-size:12.5px;padding:0 10px}
+  .tiles,.tiles.many{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;margin:0 calc(-1*var(--sr)) 0 calc(-1*var(--sl));padding:0 var(--sr) 2px var(--sl)}
+  .tiles::-webkit-scrollbar{display:none}
+  .tile{flex:1 0 auto;width:auto;min-width:58px;min-height:62px;padding:4px 5px 5px}
+  .tiles.many .tile{flex:0 0 auto;min-width:64px}
+  .tiles:not(.many) .tile{flex:1 1 0;min-width:0;padding:4px 1px 5px}
+  .tiles:not(.many) .tile img{width:38px;height:38px;margin:0}      /* estos dibujos llenan todo el cuadro */
+  .tile span{white-space:nowrap}
+  .dfoot,.legend{display:none}                                      /* el tamaño del pincel sale al elegir la herramienta */
+  .drawer.tall{max-height:calc(100vh - var(--dockH) - var(--st) - 62px);max-height:calc(100dvh - var(--dockH) - var(--st) - 62px)}
+  .drawer.tall .tiles.many{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));overflow-x:hidden;overflow-y:auto}
+  .drawer.tall .tiles.many .tile{min-width:0;padding:4px 1px 5px}
+  .drawer.tall .tile span{white-space:normal}
+  .held{width:100%;max-width:420px;padding:4px 0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+  .held .hn{flex:1}
+  body.kb .toolbar{bottom:var(--kb);padding-bottom:6px}
+}
+/* Horizontal: los botones a la izquierda y la tira al lado, para no sumar altura. */
+@media (max-height:520px){
+  :root,body.holding{--dockH:calc(env(safe-area-inset-bottom,0px) + 54px)}
+  .toolbar,body.holding .toolbar{flex-direction:row;justify-content:center;align-items:center;gap:10px}
+  .dock{order:-1;flex:none;width:236px}
+  .dk{height:48px}
+  .drawer,.drawer:has(.many),.drawer:not(:has(.many)){flex:1;width:auto;padding:6px 0}
+  .tiles,.tiles.many{margin-left:0;padding-left:0}
+  .held{width:auto;border-bottom:0}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ---- Modo Dios ---- */
@@ -587,6 +630,6 @@ button,select,input{touch-action:manipulation}
   <div class="tooltip" id="tooltip" hidden></div>
   <nav class="toolbar" id="toolbar" aria-label="Herramientas"></nav>
 </main>
-<script type="module" src="src/main.js?v=227"></script>
+<script type="module" src="src/main.js?v=228"></script>
 </body>
 </html>
