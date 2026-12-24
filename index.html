@@ -63,19 +63,9 @@ body{background:#121a16;color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-sy
 .count img{width:22px;height:18px;image-rendering:pixelated;object-fit:contain}
 .pop .btn.icon{min-height:34px;min-width:34px;padding:6px;border-radius:10px;background:var(--soft)}
 
-/* panel de mundo (engranaje) */
-.world{right:16px;top:70px;width:300px;max-height:calc(100% - 200px);overflow:auto;padding:14px 16px;display:grid;gap:10px}
-.world h2,.summary h2,.panel h2{font:700 17px/1.1 var(--px);margin:0}
-.field{display:grid;gap:5px}
-.field>span{font-size:12px;color:var(--mute);display:flex;justify-content:space-between}
-.seedbox{display:flex;align-items:center;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:2px 2px 2px 12px;transition:border-color 120ms}
-.seedbox:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px rgba(245,196,81,.15)}
-.seedbox input{flex:1;font:500 17px var(--px);letter-spacing:.08em;background:none;border:0;color:var(--ink);outline:none;padding:6px 0;width:100%}
+.summary h2,.panel h2{font:700 17px/1.1 var(--px);margin:0}
 select{font:14px Inter,system-ui;background:rgba(0,0,0,.3);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 8px;min-height:36px}
 input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
-.row{display:flex;gap:8px}
-.row>.btn{flex:1;justify-content:center}
-.note{font-size:12px;color:var(--mute);margin:0}
 
 /* Resumen */
 .summary{right:16px;top:70px;width:340px;max-height:calc(100% - 190px);overflow:auto;padding:14px 16px;display:grid;gap:10px;align-content:start}
@@ -267,11 +257,9 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .legend i{display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:2px;vertical-align:-1px}
 
 /* menú radial (clic derecho) */
-.minimal .toolbar,.minimal #popbar,.minimal .zoom,.minimal .tip,.minimal #summary,.minimal #world{display:none!important}
+.minimal .toolbar,.minimal #popbar,.minimal .zoom,.minimal .tip,.minimal #summary{display:none!important}
 .minimal .top{opacity:.75}
 .toast{left:50%;top:72px;transform:translateX(-50%);max-width:min(560px,calc(100% - 28px));text-align:center;z-index:4;pointer-events:none;padding:8px 16px;font:500 15px var(--px);color:var(--ink);animation:rise 160ms ease-out}
-#autoBtn{justify-content:center;border-color:var(--line);white-space:normal;text-align:center}
-.world .row>.btn{border-color:var(--line);min-height:32px;padding:5px 8px}
 .radial{position:absolute;width:0;height:0;z-index:5}
 .radial .hub{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:11px;text-align:center;color:var(--mute);padding:4px}
 .radial .opt{position:absolute;width:76px;margin:-24px 0 0 -38px;flex-direction:column;gap:2px;padding:6px 4px;font-size:12px;background:var(--glass);border:1px solid var(--line);animation:pop 140ms ease-out both}
@@ -294,7 +282,7 @@ button,select,input{touch-action:manipulation}
 @media (max-width:700px) and (min-height:521px){
   .pop{left:max(8px,env(safe-area-inset-left,0px));right:auto;top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px)}
   .toast,.invite{top:110px}
-  .world,.summary{left:8px;right:8px;width:auto;top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);max-height:calc(100% - 104px)}
+  .summary{left:8px;right:8px;width:auto;top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);max-height:calc(100% - 104px)}
 
   .panel,.panel.person{left:8px;right:8px;width:auto;top:auto;bottom:44px;max-height:44%;overflow:auto;z-index:3;padding:10px 12px}
 }
@@ -312,7 +300,7 @@ button,select,input{touch-action:manipulation}
 }
 /* Horizontal: poca altura, así que las fichas van en columnas a los costados. */
 @media (max-height:520px){
-  .world,.summary{top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);bottom:8px;max-height:none;width:min(320px,48%);right:max(8px,env(safe-area-inset-right,0px))}
+  .summary{top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);bottom:8px;max-height:none;width:min(320px,48%);right:max(8px,env(safe-area-inset-right,0px))}
 
   .panel,.panel.person{left:max(8px,env(safe-area-inset-left,0px));top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);bottom:auto;max-height:calc(100% - 104px);width:min(330px,48%);overflow:auto;padding:10px 12px}
   .zoom{flex-direction:row;bottom:8px}
@@ -359,7 +347,7 @@ button,select,input{touch-action:manipulation}
   .invite{top:calc(var(--st) + 96px);right:var(--sr)}
   .invite::before{display:none}
   /* Resumen y Mundo: entre el censo y el dock */
-  .world,.summary{left:var(--sl);right:var(--sr);width:auto;top:calc(var(--st) + 90px);bottom:calc(var(--dockH) + 8px);max-height:none;padding:12px;z-index:5}
+  .summary{left:var(--sl);right:var(--sr);width:auto;top:calc(var(--st) + 90px);bottom:calc(var(--dockH) + 8px);max-height:none;padding:12px;z-index:5}
   .summary canvas{height:110px}
   .radial .opt{width:70px;margin:-22px 0 0 -35px}
 }
@@ -380,10 +368,10 @@ button,select,input{touch-action:manipulation}
   .toast{max-width:min(460px,calc(100% - 24px))}
   body:has(#panel:not([hidden])) .toast{left:calc(var(--sl) + min(330px,44%) + 8px)}
   .panel,.panel.person{right:auto;width:min(330px,44%);top:calc(var(--st) + 46px);bottom:auto;max-height:calc(100% - var(--st) - 54px - var(--dockH))}
-  .world,.summary{left:auto;width:min(330px,44%);top:calc(var(--st) + 46px);bottom:calc(var(--dockH) + 8px)}
+  .summary{left:auto;width:min(330px,44%);top:calc(var(--st) + 46px);bottom:calc(var(--dockH) + 8px)}
   .drawer{max-height:calc(100vh - var(--dockH) - 16px);max-height:calc(100dvh - var(--dockH) - 16px);max-width:640px}
   .tip{left:auto;width:min(300px,36%)}
-  body:has(#summary:not([hidden])) .tip,body:has(#world:not([hidden])) .tip{display:none}
+  body:has(#summary:not([hidden])) .tip{display:none}
 }
 /* Pantalla grande: con una ficha abierta, el cartel del terreno sale a la derecha de la ficha (no encima). */
 @media (min-width:701px) and (min-height:521px){
@@ -428,7 +416,7 @@ button,select,input{touch-action:manipulation}
 .held b{font:600 13px Inter,sans-serif}.held small{font-size:11.5px;color:var(--mute)}
 .held .hb{display:flex;gap:5px}
 @media (min-width:1100px){body:has(#panel:not([hidden])) .drawer:has(.many){width:min(940px,calc(100vw - 640px))}}   /* con una ficha abierta, el cajón se angosta para no taparla */
-@media (min-width:701px) and (max-width:1540px){body:has(.many) .tip{bottom:auto;top:128px}body:has(.many):has(:is(#summary,#world):not([hidden])) .tip{display:none}}   /* el cajón ancho no pisa el cartel */
+@media (min-width:701px) and (max-width:1540px){body:has(.many) .tip{bottom:auto;top:128px}body:has(.many):has(#summary:not([hidden])) .tip{display:none}}   /* el cajón ancho no pisa el cartel */
 @media (max-width:700px),(max-height:520px){
   .spd[data-s]:not(#pauseBtn){display:none}
   .spd.cyc{display:grid}
@@ -438,7 +426,7 @@ button,select,input{touch-action:manipulation}
   body:not(.minimal) #uiBtn{display:none}                          /* "Solo el mundo" está en Ver; acá solo aparece para volver */
   .top .btn.icon,.pop .btn.icon{min-height:38px;min-width:38px}
   .toast,.invite{top:calc(var(--st) + 54px);font-size:13px}
-  .world,.summary{top:calc(var(--st) + 52px)}
+  .summary{top:calc(var(--st) + 52px)}
   .sumhead{top:-12px;margin:-12px -12px 0;padding:8px 8px 8px 12px}
   .sclose,.hx{width:40px;height:40px}
   .dk{width:74px;height:56px;font-size:11px}
@@ -530,7 +518,127 @@ button,select,input{touch-action:manipulation}
   .tiles,.tiles.many{margin-left:0;padding-left:0}
   .held{width:auto;border-bottom:0}
 }
+body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}   /* con un menú abierto, los avisos van abajo para no tapar el título */
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* v230 — Menús: el principal al abrir el juego, el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones. */
+.at-home .stage>:not(canvas):not(.toast){display:none!important}
+.at-home .stage{pointer-events:none}
+.menu{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:rgba(9,15,12,.62);transition:background 160ms}
+.menu.peek{background:transparent}
+.menu.peek .mcard{opacity:.45}
+.menu[data-screen=home]{padding:0;display:block;background:linear-gradient(90deg,rgba(9,15,12,.86),rgba(9,15,12,.55) 34%,transparent 62%)}
+.mhome{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:34px;padding:24px clamp(28px,7vw,110px)}
+.mtitle h1{margin:0;font:400 clamp(52px,7vw,92px)/.9 var(--px);letter-spacing:.01em;color:var(--ink)}
+.mtitle h1 em{font-style:normal;color:var(--acc)}
+.mhome nav{display:grid;gap:8px;width:min(330px,100%)}
+.mver{position:absolute;right:20px;bottom:16px;font-size:12px;color:var(--ink);opacity:.75;text-shadow:0 1px 3px #000}
+.mbtn{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;width:100%;min-height:52px;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--glass);color:var(--ink);text-align:left;cursor:pointer;touch-action:manipulation;transition:background 120ms,border-color 120ms}
+.mbtn b{font:600 16px/1.3 Inter,sans-serif}
+.mbtn small{max-width:100%;font:400 12.5px/1.35 Inter,sans-serif;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mbtn:hover{background:#26362d;border-color:rgba(214,232,196,.34)}
+.mbtn.main{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}.mbtn.main small{color:#5b430f}
+.mbtn.main:hover{background:#f0c271}
+.mcard{display:flex;flex-direction:column;width:min(600px,100%);max-height:100%;background:#141d18;border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.45);overflow:hidden;animation:rise 140ms ease-out}
+.mcard.small{width:min(380px,100%)}.mcard.wide{width:min(860px,100%)}.mcard.opts{height:min(620px,100%)}
+.mcard>header{flex:none;display:flex;align-items:center;gap:10px;padding:14px 18px 10px}
+.mcard>header h2{flex:1;margin:0;font:400 24px/1.1 var(--px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcard>header small{flex:none;font-size:12.5px;color:var(--mute)}
+.mback{flex:none;width:38px;height:38px;margin-left:-6px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);font:500 24px/1 Inter,sans-serif;cursor:pointer}.mback:hover{background:var(--soft2)}
+.mbody{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:6px 18px 18px;scrollbar-width:thin;scrollbar-color:var(--soft2) transparent}
+.mcard>footer{flex:none;display:flex;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+.mcard>footer .mbtn{width:auto;min-width:190px;align-items:center;min-height:46px}
+.mlist{display:grid;gap:8px}
+/* campos */
+.mfield{display:grid;gap:6px}
+.mfield>span:first-child{font-size:13px;color:var(--mute);display:flex;justify-content:space-between}
+.mfield b,.mval{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.mval{color:var(--acc)}
+.menu input:not([type=range]){width:100%;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.3);color:var(--ink);font:500 16px Inter,sans-serif;outline:none}
+.menu input:not([type=range]):focus{border-color:var(--acc)}
+.menu input[type=range]{height:30px}
+.mseed{display:flex;gap:6px}
+.mseed button{flex:none;display:flex;align-items:center;gap:6px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}.mseed button:hover{background:var(--soft2)}
+.mseed img{width:20px;height:20px;image-rendering:pixelated}
+.mseg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;padding:3px;border-radius:11px;background:rgba(0,0,0,.3)}
+.mseg button{min-height:38px;padding:0 6px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:600 13px Inter,sans-serif;cursor:pointer;touch-action:manipulation}
+.mseg button:hover{color:var(--ink)}.mseg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
+.mnew{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px 22px}
+.mmap{position:relative;align-self:start;border-radius:12px;overflow:hidden;background:#1b3a6b;aspect-ratio:4/3}
+.mmap canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.mmap span{position:absolute;left:8px;bottom:8px;padding:3px 8px;border-radius:7px;background:var(--glass);font-size:12px}.mmap span:empty{display:none}
+.mform{display:grid;gap:12px}
+.mstart{grid-column:1/-1}
+.mpick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mpick button{display:grid;align-content:start;gap:3px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);text-align:left;cursor:pointer}
+.mpick button b{font:600 14px Inter,sans-serif}.mpick button small{font:400 12.5px/1.4 Inter,sans-serif;color:var(--mute)}
+.mpick button:hover{background:var(--soft2)}.mpick button[aria-pressed=true]{border-color:var(--acc);background:var(--acc-soft)}
+/* mis mundos */
+.mworlds{display:grid;gap:8px}
+.mworlds article{display:flex;align-items:center;gap:14px;padding:8px 12px 8px 8px;border-radius:12px;background:var(--soft)}
+.mworlds article>img,.mnopic{flex:none;width:104px;height:78px;border-radius:8px;object-fit:cover;background:#1d4a6e}
+.mworlds article>div:nth-child(2){flex:1}
+.mworlds h3{margin:0;font:600 16px/1.3 Inter,sans-serif;overflow-wrap:anywhere}.mworlds p{margin:2px 0 0;font-size:12.5px;color:var(--mute)}
+.mact{flex:none;display:flex;gap:6px}
+.mb{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:600 13.5px Inter,sans-serif;cursor:pointer;touch-action:manipulation}.mb:hover{background:var(--soft2)}
+.mb.main{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}.mb.danger{background:#a93d35;border-color:#a93d35;color:#fff}
+.mask{display:grid;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(169,61,53,.2);font-size:13.5px}.mask>div{display:flex;gap:6px}
+.mworlds .mask{flex:none;max-width:210px}
+.mempty,.mnote{color:var(--mute);font-size:13px;line-height:1.6;margin:0}
+/* opciones */
+.opts .mbody{display:flex;flex-direction:column;gap:6px;overflow:hidden;padding-bottom:0}
+.mtabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.mtabs button{min-height:44px;padding:0 4px;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;color:var(--mute);font:600 14px Inter,sans-serif;cursor:pointer}
+.mtabs button:hover{color:var(--ink)}.mtabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.mopts{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:14px;scrollbar-width:thin;scrollbar-color:var(--soft2) transparent}
+.mline{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:13px 2px}
+.mline.wide{display:grid;grid-template-columns:minmax(0,1fr);justify-content:normal;gap:9px}
+.mline+.mline,.mpc .mline,.mpc+.mline{border-top:1px solid rgba(214,232,196,.09)}
+.mline>span{display:grid;gap:2px}.mline>span>b{font:600 14.5px/1.35 Inter,sans-serif}.mline small{font-size:12.5px;color:var(--mute);line-height:1.4}
+.msw{flex:none;position:relative;width:52px;height:30px;padding:0;border:0;border-radius:15px;background:rgba(230,240,220,.2);cursor:pointer;touch-action:manipulation;transition:background 140ms}
+.msw::before{content:'';position:absolute;inset:-8px}
+.msw i{position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--ink);transition:transform 140ms}
+.msw[aria-checked=true]{background:var(--acc)}.msw[aria-checked=true] i{transform:translateX(22px);background:var(--acc-ink)}
+.msub{margin:14px 0 10px;padding-top:14px;border-top:1px solid var(--line);font:400 18px/1.1 var(--px)}
+.mlink{padding:8px 0;border:0;background:none;color:var(--mute);font:500 13px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.mlink:hover{color:var(--ink)}
+.mkeys{margin:8px 0 0;display:grid;gap:0}.mkeys div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:9px 2px}
+.mkeys div+div{border-top:1px solid rgba(214,232,196,.09)}.mkeys dt{font-weight:600;font-size:13.5px}.mkeys dd{margin:0;font-size:13.5px;color:var(--mute)}
+.mwait{padding:16px 26px;border-radius:14px;background:var(--glass);border:1px solid var(--line)}.mwait b{font:400 20px var(--px)}
+/* tamaño de los menús (Opciones): solo en pantallas grandes, en el celular ya van al tamaño del dedo */
+@media (min-width:701px) and (min-height:521px){
+  .top,.pop,.panel,.summary,.tip,.held,.drawer,.dock,.toast{zoom:var(--ui,1)}
+  .drawer:has(.many){width:min(940px,calc((100vw - 32px)/var(--ui,1)));max-height:calc(min(44vh,364px)/var(--ui,1))}
+}
+@media (max-width:700px),(max-height:520px){
+  .mpc{display:none}
+  .menu{padding:0}
+  .mcard,.mcard.small,.mcard.wide,.mcard.opts{width:100%;height:100%;border:0;border-radius:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+  .mcard.small{height:auto;max-width:440px;align-self:end;border-radius:18px 18px 0 0;max-height:100%}
+  .mcard>header{padding:12px 14px 8px}.mbody{padding:6px 14px 14px}.mcard>footer{padding:10px 14px}
+  .mback{width:42px;height:42px}
+  .mcard>footer .mbtn{width:100%}
+  .mfield .mseg button,.mline .mseg button{min-height:42px}
+}
+@media (max-width:700px) and (min-height:521px){
+  .menu[data-screen=home]{background:linear-gradient(180deg,rgba(9,15,12,.78),rgba(9,15,12,.15) 38%,rgba(9,15,12,.25) 52%,rgba(9,15,12,.9))}
+  .mhome{justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 11vh) 20px calc(env(safe-area-inset-bottom,0px) + 44px)}
+  .mtitle{text-align:center}.mtitle h1{font-size:min(14vw,76px)}
+  .mhome nav{width:100%;max-width:420px;margin:0 auto}
+  .mver{right:0;left:0;text-align:center;bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
+  .mnew,.mpick{grid-template-columns:minmax(0,1fr)}
+  .mmap{width:100%;max-height:34vh;aspect-ratio:auto;height:34vh}.mmap canvas{object-fit:contain}
+  .mworlds article{flex-wrap:wrap}.mworlds article>img,.mnopic{width:84px;height:63px}
+  .mworlds article>div:nth-child(2){flex:1 1 60%}
+  .mact{width:100%}.mact .mb{flex:1}.mworlds .mask{max-width:none;width:100%}
+}
+@media (max-height:520px){
+  .mhome{gap:14px;padding:12px calc(env(safe-area-inset-left,0px) + 28px)}
+  .mtitle h1{font-size:44px}
+  .mbtn{min-height:44px;padding:4px 14px}
+  .mcard.small{align-self:center;border-radius:18px}
+  .mcard.small .mlist{grid-template-columns:1fr 1fr}.mcard.small{max-width:640px}
+  .mmap{height:auto}
+}
 
 /* ---- Modo Dios ---- */
 /* Censo: los humanos primero; con 0, invita a crear el primero. Los números saltan cuando cambian. */
@@ -574,27 +682,8 @@ button,select,input{touch-action:manipulation}
     <button id="popbar" title="Resumen: población, nacimientos y muertes">
       <span id="census"></span>
     </button>
-    <button class="btn icon" id="worldBtn" aria-pressed="false" aria-label="Mundo" title="Mundo: semilla, tamaño, forma y partida"><img alt="" data-icon="gear"></button>
+    <button class="btn icon" id="worldBtn" aria-label="Menú" title="Menú: guardar, opciones y salir (Esc)"><img alt="" data-icon="gear"></button>
   </div>
-
-  <section class="glass world" id="world" hidden>
-    <div class="sumhead"><h2>Mundo <small id="ver" style="font:500 11px Inter,sans-serif;color:var(--mute)"></small></h2><button class="sclose" data-close aria-label="Cerrar Mundo" title="Cerrar (Esc)">×</button></div>
-    <label class="field"><span>Semilla</span>
-      <span class="seedbox"><input type="text" id="seed" inputmode="numeric" value="2026" aria-label="Semilla"><button class="btn icon" id="rnd" title="Semilla al azar" aria-label="Semilla al azar"><img alt="" data-icon="dice"></button></span>
-    </label>
-    <label class="field"><span>Tamaño</span><select id="size"><option value="0">Pequeño</option><option value="1" selected>Mediano</option><option value="2">Grande</option></select></label>
-    <label class="field"><span>Fauna</span><select id="fauna"><option value="0.4">Poca</option><option value="1" selected>Normal</option><option value="2">Mucha</option></select></label>
-    <label class="field"><span>Nivel del mar <b id="seav">45%</b></span><input type="range" id="sea" min="30" max="65" value="45"></label>
-    <label class="field"><span>Forma <b id="shapev">Isla</b></span><input type="range" id="shape" min="0" max="100" value="25"></label>
-    <label class="field"><span>Inicio</span><select id="start"><option value="god" selected>Modo Dios (sin humanos)</option><option value="zero">Desde cero (una pareja)</option><option value="village">Aldea ya fundada</option></select></label>
-    <div class="row"><button class="btn main" id="go">Generar mundo</button></div>
-    <p class="note" id="stats">Tierra 0%</p>
-    <h2>Partida</h2>
-    <div class="row"><button class="btn" id="saveBtn" title="Guardar en este navegador (Ctrl+S)">Guardar</button><button class="btn" id="loadBtn">Cargar</button></div>
-    <div class="row"><button class="btn" id="exportBtn" title="Descargar la partida como archivo">Descargar</button><button class="btn" id="importBtn" title="Abrir un archivo de partida">Abrir archivo</button></div>
-    <button class="btn" id="autoBtn" hidden></button>
-    <input type="file" id="importFile" accept=".json,application/json" hidden>
-  </section>
 
   <aside class="glass summary" id="summary" hidden>
     <div class="sumhead"><h2>Resumen</h2><span class="sum-when" id="sumWhen"></span><button class="sclose" data-close aria-label="Cerrar Resumen" title="Cerrar (Esc)">×</button></div>
@@ -630,6 +719,8 @@ button,select,input{touch-action:manipulation}
   <div class="tooltip" id="tooltip" hidden></div>
   <nav class="toolbar" id="toolbar" aria-label="Herramientas"></nav>
 </main>
-<script type="module" src="src/main.js?v=229"></script>
+<div class="menu" id="menu" hidden></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<script type="module" src="src/main.js?v=230"></script>
 </body>
 </html>
