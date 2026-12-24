@@ -138,7 +138,7 @@ function openAround(grid, x, y) {
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     if (!dx && !dy) continue;
     const tx = x + dx, ty = y + dy;
-    if (!grid.passable(tx, ty) || grid.blocked[ty * grid.w + tx] || grid.plan?.[ty * grid.w + tx]) return false;
+    if (!grid.passable(tx, ty) || grid.blocked[ty * grid.w + tx] || grid.plan?.[ty * grid.w + tx] || grid.farm?.[ty * grid.w + tx]) return false;
   }
   return true;
 }
