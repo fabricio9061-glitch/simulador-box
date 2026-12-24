@@ -6,6 +6,8 @@
 //   node herramientas/revisar.mjs --aldeanos 8 --zoom 4        con aldeanos y la cámara más cerca
 //   node herramientas/revisar.mjs --en 80,55 --zoom 6          mirando una casilla
 //   node herramientas/revisar.mjs --celular                    con pantalla de celular
+//   node herramientas/revisar.mjs --placa                      los sprites con la placa de video (gpu.js) aunque acá no haya una de verdad
+//   node herramientas/revisar.mjs --comparar                   el mismo momento con la placa y con el lienzo 2D: tienen que salir iguales
 //   --salida carpeta                                           dónde dejar las capturas (por defecto, la temporal del sistema)
 //
 // Termina con código 1 si hubo errores. Además de esto hay que MIRAR las capturas: los números solos no muestran lo feo.
@@ -19,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (n, def) => { const i = process.argv.indexOf('--' + n); return i < 0 ? def : process.argv[i + 1]; };
 const semilla = arg('semilla', '2026'), dias = +arg('dias', 0.5), aldeanos = +arg('aldeanos', 0), zoom = +arg('zoom', 3);
-const celular = process.argv.includes('--celular'), en = arg('en', null)?.split(',').map(Number);
+const celular = process.argv.includes('--celular'), comparar = process.argv.includes('--comparar'), placa = comparar || process.argv.includes('--placa'), en = arg('en', null)?.split(',').map(Number);
 const salida = path.resolve(arg('salida', path.join(os.tmpdir(), 'simulador-box')));
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -36,7 +38,7 @@ await new Promise(ok => servidor.listen(0, '127.0.0.1', ok));
 const base = `http://127.0.0.1:${servidor.address().port}/`;
 
 const nav = await chromium.launch(), errores = [];
-const pag = await nav.newPage(celular ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+const pag = await nav.newPage(celular ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: comparar ? 1 : 2 });
 pag.on('pageerror', e => errores.push(e.stack ?? String(e)));
 pag.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.location().url)) errores.push(`${m.text()} ${m.location().url}`); });
 await pag.addInitScript(seed => {
@@ -44,7 +46,7 @@ await pag.addInitScript(seed => {
   window.claude = { hot: { data: { seed } } };                            // así start() de main.js entra directo a esa isla
 }, +semilla);
 try {
-  await pag.goto(`${base}?jugar`);
+  await pag.goto(`${base}?jugar&sprites=${placa ? 'placa' : '2d'}`);
   await pag.waitForFunction(() => window.__sb?.playing, null, { timeout: 60000 });
   const datos = () => pag.evaluate(() => {
     const cuenta = {};
@@ -71,6 +73,24 @@ try {
     const f = path.join(salida, `${nombre}-${semilla}.png`); await pag.screenshot({ path: f }); console.log('Captura:', f);
   };
   await foto('isla', 0); await foto('cerca', zoom);
+  if (placa && !await pag.evaluate(() => !!__sb.gpu)) errores.push('Se pidió la placa y el juego siguió con el lienzo 2D');
+  if (comparar) for (const z of [1.2, 2.2, zoom, 6]) {                    // con el reloj quieto, se dibuja dos veces y se restan los píxeles
+    const r = await pag.evaluate(([x, y, z]) => {
+      const s = document.querySelector('.stage'), c = __sb.cam, now = performance.now(), real = performance.now, azar = Math.random, W = document.getElementById('top2d');
+      c.z = z; c.x = s.clientWidth / 2 - (x + 0.5) * 6 * z; c.y = s.clientHeight / 2 - (y + 0.5) * 6 * z;
+      performance.now = () => now; Math.random = () => 0.5;
+      const cuadro = on => {
+        __sb.sprites(on); for (let i = 0; i < (on ? 3 : 12); i++) __sb.draw();   // varios: el terreno de cerca se pinta de a pedazos
+        const l = document.createElement('canvas'); l.width = W.width; l.height = W.height;
+        const g = l.getContext('2d', { willReadFrequently: true }); g.drawImage(document.getElementById('gl'), 0, 0); return g.getImageData(0, 0, l.width, l.height).data;
+      };
+      const a = cuadro(false), b = cuadro(true); performance.now = real; Math.random = azar;
+      let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > 12) n++;
+      return n / (a.length / 4) * 100;
+    }, [...lugar, z]);
+    console.log(`Placa contra lienzo 2D, zoom ${z}: ${r.toFixed(2)} % de los píxeles distintos`);
+    if (r > 3) errores.push(`Con zoom ${z} la placa dibuja distinto (${r.toFixed(2)} %)`);
+  }
 } catch (e) { errores.push(e.stack ?? String(e)); }
 await nav.close(); servidor.close();
 if (errores.length) { console.error(`\n${errores.length} errores:\n` + [...new Set(errores)].slice(0, 10).join('\n')); process.exit(1); }

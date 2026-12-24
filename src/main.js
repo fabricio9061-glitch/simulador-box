@@ -119,7 +119,8 @@ import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
 import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
 import { Camera } from './render/camera.js';
-import { Shaders } from './render/shaders.js?v=236';
+import { Shaders } from './render/shaders.js?v=240';
+import { GpuPainter } from './render/gpu.js?v=240';
 import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=235';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { spriteFrame } from './render/sprites.js';
 import { serialize, deserialize } from './core/save.js';
@@ -128,9 +129,9 @@ import { settings } from './core/settings.js?v=230';
 import { buildMenu } from './ui/menu.js?v=237';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 239;
+export const VERSION = 240;
 const $ = id => document.getElementById(id);
-const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
+const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
 
 // Estado del juego. La simulación (world, grid, clock) no toca el canvas.
@@ -614,7 +615,8 @@ let viewW = 0, viewH = 0;                                              // medida
 function resize() {
   const real = window.devicePixelRatio || 1;
   dpr = Math.min(real, maxRes); viewW = stage.clientWidth; viewH = stage.clientHeight;
-  cv.width = Math.round(viewW * dpr); cv.height = Math.round(viewH * dpr); topCv.width = cv.width; topCv.height = cv.height;
+  topCv.width = Math.round(viewW * dpr); topCv.height = Math.round(viewH * dpr);
+  cv.width = gpuOn ? 1 : topCv.width; cv.height = gpuOn ? 1 : topCv.height;   // si dibuja la placa, el lienzo 2D no ocupa memoria (sigue recibiendo los toques)
   const soft = Math.abs(real / dpr - Math.round(real / dpr)) > 0.01 ? 'auto' : '';   // si no es un múltiplo justo, estirado parejo
   for (const c of [cv, glCv, topCv]) c.style.imageRendering = soft;
 }
@@ -629,9 +631,12 @@ function fitView() {
   cam.z = Math.min(vw / w, vh / h);
   cam.x = (vw - w * cam.z) / 2 - x0 * TILE * cam.z; cam.y = top + (vh - h * cam.z) / 2 - y0 * TILE * cam.z;
 }
+const clearTop = () => { topCtx.setTransform(1, 0, 0, 1, 0, 0); topCtx.clearRect(0, 0, topCv.width, topCv.height); topCtx.setTransform(dpr, 0, 0, dpr, 0, 0); };
 function draw() {
   const vw = viewW, vh = viewH;
-  const fx = shadersOn && shaders?.ok, top = fx ? topCtx : ctx;       // con shaders, la noche y las luces las pone la placa de video
+  const fx = shadersOn && shaders?.ok;                                 // con shaders, la noche y las luces las pone la placa de video
+  if (gpuOn && !gpu.begin(topCv.width, topCv.height, fx, dpr)) setGpu(false);   // se perdió la placa: sigue el lienzo 2D
+  const ctx = gpuOn ? gpu : ctx2d, top = fx || gpuOn ? topCtx : ctx;   // quién pinta los sprites; y encima de todo, los carteles
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
   const now = performance.now();
@@ -677,17 +682,18 @@ function draw() {
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (fx) {
     drawFires(ctx, grid, cam, TILE, vw, vh, now, 0);
-    shaders.render(cv, { cam, vw, vh, map, grid, world, sea: params.sea, now, clock });
-    top.setTransform(1, 0, 0, 1, 0, 0); top.clearRect(0, 0, topCv.width, topCv.height); top.setTransform(dpr, 0, 0, dpr, 0, 0);
+    shaders.render(gpuOn ? gpu.end() : cv, { cam, vw, vh, map, grid, world, sea: params.sea, now, clock });
+    clearTop();
     if (settings.texts) drawFloaters(top, cam, now);
   } else {
     if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
     drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now);
     if (dark > 0.1) drawLava(ctx, grid, cam, now, vw, vh, dark);     // la lava brilla en la oscuridad
+    if (gpuOn) { drawFires(ctx, grid, cam, TILE, vw, vh, now, dark); gpu.end(); clearTop(); }
   }
   drawCritterGlow(top, grid, cam, dark);                             // ojos de búho en la oscuridad
   drawDangers(top, grid, cam, TILE, clock.tick);
-  if (!fx) drawFires(ctx, grid, cam, TILE, vw, vh, now, dark);       // el fuego brilla aunque sea de noche
+  if (!fx && !gpuOn) drawFires(ctx, grid, cam, TILE, vw, vh, now, dark);       // el fuego brilla aunque sea de noche
   drawMindPins(top);                                                 // los carteles de la mente del elegido: siempre claros, de día o de noche
   if (showScent) { const tb = $('pop')?.getBoundingClientRect(); drawWindBadge(top, grid.wind ?? windAt(grid, clock.tick), tb?.width ? tb.right : vw - 12, tb?.height ? tb.bottom + 8 : 60); }   // el viento, debajo del contador
   drawTownLabels(top, vw, vh);
@@ -1870,10 +1876,21 @@ function toggleScent() {
 let shaders = null, shadersOn = false, speedWatch = null;
 const pref = (v) => { try { if (v === undefined) return localStorage.getItem('simuladorbox.shaders'); localStorage.setItem('simuladorbox.shaders', v); } catch {} return null; };
 const slowPref = v => { try { if (v === undefined) return !!localStorage.getItem('simuladorbox.shadersLento'); localStorage.setItem('simuladorbox.shadersLento', v ? '1' : ''); } catch {} return false; };   // ¿se apagaron solos?
+// Los sprites los dibuja la placa de video (gpu.js) si hay una de verdad; si no, el lienzo 2D. Para probar: ?sprites=2d o ?sprites=placa.
+let gpu = null, gpuOn = false;
+const spritesPref = new URLSearchParams(location.search).get('sprites');
+function setGpu(on) {
+  if (on && !gpu) { shaders ??= new Shaders(glCv); if (shaders.gl) gpu = new GpuPainter(shaders.gl); }
+  gpuOn = !!(on && gpu?.ok);
+  glCv.hidden = topCv.hidden = !shadersOn && !gpuOn; resize();
+  return gpuOn === on;
+}
+glCv.addEventListener('webglcontextrestored', () => setTimeout(() => { if (wantGpu()) setGpu(true); if (pref() !== '0') setShaders(true); }));
+const wantGpu = () => { shaders ??= new Shaders(glCv); return !!shaders.gl && spritesPref !== '2d' && (spritesPref === 'placa' || GpuPainter.real(shaders.gl)); };
 function setShaders(on) {
   if (on) shaders ??= new Shaders(glCv);
   shadersOn = on && shaders.ok;
-  glCv.hidden = topCv.hidden = !shadersOn;
+  glCv.hidden = topCv.hidden = !shadersOn && !gpuOn;
   return shadersOn === on;
 }
 function toggleShaders() {
@@ -1890,6 +1907,7 @@ function qualitySteps() {
   const real = window.devicePixelRatio || 1, res = v => ({ on: () => { const old = maxRes; maxRes = v; resize(); return () => { maxRes = old; resize(); }; } }), out = [];
   if (Math.min(real, maxRes) > 1.5) out.push(res(1.5));
   if (shadersOn && pref() !== '1') out.push({ shaders: true, on: () => { setShaders(false); return () => setShaders(true); } });
+  if (gpuOn && !spritesPref) out.push({ on: () => { setGpu(false); return () => setGpu(true); } });
   if (Math.min(real, maxRes) > 1) out.push(res(1));
   return out;
 }
@@ -1914,6 +1932,7 @@ function watchSpeed(dt) {
   w.was = avg; w.undo = w.step.on(); w.skip = 20;
 }
 applySetting('quality'); applySetting('ui');
+if (wantGpu()) setGpu(true);
 if (pref() !== '0') setShaders(true);
 function toggleMinimal() {
   const on = document.body.classList.toggle('minimal');
@@ -1945,7 +1964,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind); terrainDirty = true; } };
+window.__sb = { get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => draw(), get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics

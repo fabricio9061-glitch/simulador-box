@@ -226,12 +226,13 @@ export class Shaders {
     }
   }
 
-  // src: el lienzo 2D ya dibujado (sin noche). s: { cam, vw, vh, map, grid, world, sea, now, clock, wind }
+  get gl() { return this.#gl; }                                       // la misma placa la usa el pincel de los sprites (gpu.js)
+  // src: el cuadro ya dibujado (sin noche): el lienzo 2D, o { tex, width, height } si lo dibujó gpu.js. s: { cam, vw, vh, map, grid, world, sea, now, clock, wind }
   render(src, s) {
     if (!this.ok || !src.width || !src.height) return false;
     const gl = this.#gl, { cam, vw, vh, map, grid, now, clock } = s, W = src.width, H = src.height, w4 = Math.max(1, Math.ceil(vw / 3)), h4 = Math.max(1, Math.ceil(vh / 3));
     if (this.#size !== `${W}|${H}|${w4}|${h4}`) {
-      this.#size = `${W}|${H}|${w4}|${h4}`; this.#cv.width = W; this.#cv.height = H;
+      this.#size = `${W}|${H}|${w4}|${h4}`; if (this.#cv.width !== W || this.#cv.height !== H) { this.#cv.width = W; this.#cv.height = H; }
       for (const k of ['lit', 'a', 'b']) {
         gl.bindTexture(gl.TEXTURE_2D, this.#tex[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w4, h4, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
         gl.bindFramebuffer(gl.FRAMEBUFFER, this.#fb[k] ??= gl.createFramebuffer()); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.#tex[k], 0);
@@ -240,7 +241,8 @@ export class Shaders {
     const tile = TILE * cam.z, dark = clock.darkness(), hour = clock.hour, v = { cx: cam.x, cy: cam.y, s: tile, vw, vh };
     gl.activeTexture(gl.TEXTURE0);
     this.#data(map, grid, s.sea, now);
-    gl.bindTexture(gl.TEXTURE_2D, this.#tex.src); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    const seen = src.tex ?? this.#tex.src;
+    if (!src.tex) { gl.bindTexture(gl.TEXTURE_2D, seen); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); }
     this.#collect(s.world, grid, v, now, dark);
 
     // 1) luces
@@ -256,14 +258,14 @@ export class Shaders {
     if (!this.#n) gl.clear(gl.COLOR_BUFFER_BIT);
     else {
       const g = this.#p.glow, b = this.#p.blur;
-      gl.useProgram(g.p); gl.uniform1f(g.u.flip, 1); gl.uniform1f(g.u.dark, dark); this.#bind(0, this.#tex.src, g.u.src); this.#bind(1, this.#tex.lit, g.u.lit); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.useProgram(g.p); gl.uniform1f(g.u.flip, 1); gl.uniform1f(g.u.dark, dark); this.#bind(0, seen, g.u.src); this.#bind(1, this.#tex.lit, g.u.lit); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.useProgram(b.p); gl.uniform1f(b.u.flip, 1);
       for (const k of [1, 2]) for (const [from, to, dx, dy] of [['a', 'b', k / w4, 0], ['b', 'a', 0, k / h4]]) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.#fb[to]); this.#bind(0, this.#tex[from], b.u.src); gl.uniform2f(b.u.d, dx, dy); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     }
     // 3) todo junto, a la pantalla
     const m = this.#p.main, u = m.u, a = Math.PI * Math.max(0, Math.min(1, (hour - 5.5) / 14)), wet = grid.weather === 'rain', grey = wet || grid.weather === 'snow' ? 0.35 : 1;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(m.p); gl.uniform1f(u.flip, -1);
-    this.#bind(0, this.#tex.src, u.src); this.#bind(1, this.#tex.lit, u.lit); this.#bind(2, this.#tex.a, u.glow); this.#bind(3, this.#tex.data, u.data); this.#bind(4, this.#tex.noise, u.noise);
+    this.#bind(0, seen, u.src); this.#bind(1, this.#tex.lit, u.lit); this.#bind(2, this.#tex.a, u.glow); this.#bind(3, this.#tex.data, u.data); this.#bind(4, this.#tex.noise, u.noise);
     gl.uniform2f(u.view, vw, vh); gl.uniform2f(u.cam, cam.x, cam.y); gl.uniform2f(u.mapS, map.W, map.H);
     gl.uniform1f(u.tile, tile); gl.uniform1f(u.art, cam.z >= HD_Z * 0.8 ? 16 : TILE); gl.uniform1f(u.t, (now / 1000) % 3600);
     gl.uniform1f(u.dark, dark); gl.uniform1f(u.gold, Math.min(1, bump(hour, 6.6, 0.9) * 0.8 + bump(hour, 18.7, 1.1)) * grey);

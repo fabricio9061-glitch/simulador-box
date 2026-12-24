@@ -152,6 +152,8 @@ Choza de paja, casa de madera y casa de piedra con techo rojo. Cada taller tiene
 
 ## Antes de dar un dibujo por listo
 
+Cómo se agrega un sprite y qué puede hacer la placa de video: "Cómo llega un sprite a la pantalla", en [ARQUITECTURA.md](ARQUITECTURA.md).
+
 1. Miralo en el juego, no suelto: zoom normal, de cerca, de lejos.
 2. En tierra y en agua, de día y de noche, en invierno con nieve, con y sin shaders.
 3. Al lado de otras especies y edificios: tamaño, estilo y que nada se encime.

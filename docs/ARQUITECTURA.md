@@ -56,10 +56,30 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Aldeanos | `rig-human.js` |
 | Edificios | `hd.js`, `buildings.js`, `walls.js`, `well.js`, `flags.js` |
 | Luz, reflejos y noche | `shaders.js`, `weather.js` |
+| Quién pinta: la placa de video o el lienzo 2D | `gpu.js` (se elige en `setGpu` de `main.js`) |
 
 ### Lugar en el suelo
 
 `world/ground.js` dice dónde no se puede arar ni construir. `world/spacing.js` separa piedras, vetas y hormigueros: sus dibujos (20 px) son más anchos que la casilla (16), así que dos en casillas pegadas se pisan. `tidyGround` corre una vez por mundo (`grid.tidied`).
+
+### Cómo llega un sprite a la pantalla
+
+`draw()` en `main.js` le pasa a cada archivo de `render/` un `ctx`. Ese `ctx` puede ser el pincel de la placa de video (`gpu.js`, lo normal) o un lienzo 2D (si no hay placa). Los dos tienen los mismos métodos, así que **el dibujo se escribe una sola vez, como para un lienzo 2D**.
+
+Para agregar un sprite:
+
+1. Pintalo en un lienzo propio (`document.createElement('canvas')`), una sola vez, y guardalo: en un `Map` si depende de pocas cosas (tipo, estación), o en la criatura si es un cuerpo que se mueve (`bake` de `rig-kit.js` ya lo hace).
+2. Dibujalo con `ctx.drawImage(...)`. Sirven `globalAlpha`, `translate`, `scale(-1, 1)`, `rotate` y `globalCompositeOperation = 'lighter'`.
+3. Si cambia, volvé a pintar **el mismo lienzo**: la placa se entera sola. No crees un lienzo nuevo por cuadro.
+4. Corré `node herramientas/revisar.mjs --comparar`: tiene que dar menos de 3 % de píxeles distintos (lo normal es cerca de 1 %: bordes de medio píxel y la letra).
+
+Lo que conviene saber:
+
+- **Rápido:** `drawImage` de sprites de hasta 200 x 200 (van juntos en una lámina), `fillRect`, líneas rectas, cuadriláteros de lados paralelos, círculos y óvalos llenos, degradés, texto que se repite.
+- **Lento:** arcos, curvas, polígonos y `roundRect`: se pintan aparte y se copian en cada cuadro. Para algo elegido está bien; para algo que lleva cada animal, hacelo sprite.
+- **No está:** `getImageData` sobre el `ctx` de pantalla, recortes que no sean un rectángulo derecho, otros `filter` que `brightness(0)`, otras mezclas que `source-over` y `lighter`, degradés redondos corridos del centro. Si hace falta algo de eso, hacelo en tu lienzo propio, donde vale todo.
+- Los carteles van en `topCtx`, un lienzo 2D de verdad encima de todo.
+- `?sprites=2d` y `?sprites=placa` en la dirección fuerzan uno u otro. Sin placa de verdad se usa el 2D, así que en la nube hay que pedir `placa`. `__sb.gpu` dice cuánto costó el último cuadro (`calls`, `quads`, `uploads`).
 
 ## Agregar una especie
 
@@ -100,5 +120,7 @@ En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`
 - **Un año simulado cambia mucho** con cualquier cambio de código, aun con la misma semilla.
 - **Dibujo:** `cam`, `viewW` y `viewH` están en píxeles de página; `canvas.width`, en píxeles del aparato.
 - **Velocidad:** evitá por cuadro miles de `fillRect` chicos, textos como clave dentro de cada casilla, capas enteras tapadas por otras, `clip('evenodd')` y `backdrop-filter`. Guardá el dibujo en un lienzo chico.
+- **La placa cuenta los repintados.** `gpu.js` envuelve los métodos de `CanvasRenderingContext2D` para saber qué lienzo cambió. Si algún día se pinta un lienzo por otro camino (WebGL, `transferFromImageBitmap`), sumale uno a `lienzo.gpuV` a mano.
+- **Medir velocidad en la nube:** sin placa, WebGL lo imita el procesador y el cuadro entero tarda más con la placa que sin ella. Lo que vale es el tiempo del código del juego (`performance.now()` alrededor de `__sb.draw()`), no los cuadros por segundo.
 - **Shaders en pruebas sin placa de video:** se apagan solos por lentos, salvo que `localStorage['simuladorbox.shaders']` sea `'1'`.
 - **Partidas viejas:** tienen que seguir abriendo. Si cambia un nombre o un dato guardado, convertilo al cargar (`core/save.js`).
