@@ -403,7 +403,6 @@ button,select,input{touch-action:manipulation}
 .tiles{grid-template-columns:repeat(var(--cols,9),84px)}
 .tiles{grid-auto-rows:max-content}
 .tiles.many{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));overflow-y:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;scrollbar-color:var(--soft2) transparent}
-.drawer:has(.many){width:min(940px,calc(100vw - 32px));max-height:min(44vh,364px)}
 .tile{width:100%;height:auto;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:5px 2px 6px}
 .tile img{width:48px;height:48px;margin:-9px 0 -1px}
 .tile span{display:block;max-width:100%;font:500 11px/1.15 Inter,sans-serif;color:var(--mute);text-align:center}
@@ -415,8 +414,6 @@ button,select,input{touch-action:manipulation}
 .held .hn{display:flex;flex-direction:column;line-height:1.25}
 .held b{font:600 13px Inter,sans-serif}.held small{font-size:11.5px;color:var(--mute)}
 .held .hb{display:flex;gap:5px}
-@media (min-width:1100px){body:has(#panel:not([hidden])) .drawer:has(.many){width:min(940px,calc(100vw - 640px))}}   /* con una ficha abierta, el cajón se angosta para no taparla */
-@media (min-width:701px) and (max-width:1540px){body:has(.many) .tip{bottom:auto;top:128px}body:has(.many):has(#summary:not([hidden])) .tip{display:none}}   /* el cajón ancho no pisa el cartel */
 @media (max-width:700px),(max-height:520px){
   .spd[data-s]:not(#pauseBtn){display:none}
   .spd.cyc{display:grid}
@@ -607,7 +604,6 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 /* tamaño de los menús (Opciones): solo en pantallas grandes, en el celular ya van al tamaño del dedo */
 @media (min-width:701px) and (min-height:521px){
   .top,.pop,.panel,.summary,.tip,.held,.drawer,.dock,.toast{zoom:var(--ui,1)}
-  .drawer:has(.many){width:min(940px,calc((100vw - 32px)/var(--ui,1)));max-height:calc(min(44vh,364px)/var(--ui,1))}
 }
 @media (max-width:700px),(max-height:520px){
   .mpc{display:none}
@@ -663,6 +659,49 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 /* Deshabilitado: tiembla al tocarlo, para que se note que falta algo. */
 .tile.locked:active{animation:nope 260ms}
 @keyframes nope{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+/* v234 — PC: el mismo menú bajo que en el celular. Una barra pegada al borde de abajo, con las especies en una sola fila que se
+   desliza (rueda, flechas o la manija para verlas todas). --barh es el alto real de la barra (lo mide ui/tools.js). */
+.sarr{display:none}.strip{display:contents}
+@media (min-width:701px) and (min-height:521px){
+  .toolbar{bottom:0;gap:0;padding:0 12px;width:max-content;max-width:100%;background:var(--glass-solid);border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3);pointer-events:auto}
+  .toolbar:has(.many){left:0;right:0;width:100%;transform:none;border-width:1px 0 0}
+  .dock,.held,.drawer{background:none;border:0;border-radius:0;box-shadow:none}
+  .dock{padding:4px 0}
+  .dk{width:76px;height:52px}
+  .dk:hover{transform:none}
+  .held{padding:5px 0;border-bottom:1px solid var(--line)}
+  .drawer{flex-direction:row;align-items:center;gap:16px;padding:8px 0 4px}
+  .drawer:has(.many){flex-direction:column;align-items:stretch;gap:5px;width:100%;padding:0}
+  .tiles:not(.many){flex:none;grid-template-columns:repeat(var(--cols,6),76px)}
+  .tiles:not(.many) .tile{min-height:62px}
+  .tiles:not(.many) .tile img{width:38px;height:38px;margin:0}
+  .dfoot{padding:0 0 0 16px;border:0;border-left:1px solid var(--line)}
+  .legend{max-width:330px}
+  .drawer:has(.many) .grab{display:block;position:relative;flex:none;width:100%;height:14px;margin-bottom:-4px;padding:0;border:0;background:none;cursor:pointer}
+  .grab::before{content:'';position:absolute;left:50%;top:6px;width:46px;height:4px;margin-left:-23px;border-radius:2px;background:rgba(214,232,196,.35);transition:background 120ms}
+  .grab:hover::before{background:var(--acc)}
+  .filters{justify-content:center}
+  .strip{display:flex;align-items:center;gap:6px;min-height:0}
+  .sarr{flex:none;display:grid;place-items:center;width:32px;height:62px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);font:500 22px/1 Inter,sans-serif;cursor:pointer}
+  .sarr:hover{background:var(--soft2)}
+  .sarr:disabled{opacity:.25;cursor:default}
+  .strip.fits .sarr{display:none}
+  .tiles.many{flex:1;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:2px}
+  .tiles.many::-webkit-scrollbar{display:none}
+  .strip.fits .tiles.many{justify-content:center}
+  .tiles.many .tile{flex:0 0 auto;width:auto;min-width:72px;padding:5px 7px 6px}
+  .tiles.many .tile span{white-space:nowrap}
+  .drawer.tall .sarr{display:none}
+  .drawer.tall .tiles.many{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;max-height:calc(46vh/var(--ui,1))}
+  .drawer.tall .tiles.many .tile{min-width:0;padding:5px 2px 6px}
+  .drawer.tall .tiles.many .tile span{white-space:normal}
+  /* lo de los costados termina donde empieza la barra */
+  .panel,.panel.person{max-height:calc(100% - 88px - var(--barh,62px)/var(--ui,1))}
+  .summary{max-height:calc(100% - 190px)}
+  body:has(.drawer:not([hidden])) :is(.summary){max-height:calc(100% - 82px - var(--barh,62px)/var(--ui,1))}
+  body:has(.drawer:not([hidden])) .tip{bottom:calc(var(--barh,62px)/var(--ui,1) + 12px)}
+  body:has(.drawer:not([hidden])):has(#summary:not([hidden])) .tip{display:none}
+}
 </style>
 </head>
 <body>
@@ -721,6 +760,6 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 </main>
 <div class="menu" id="menu" hidden></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=233"></script>
+<script type="module" src="src/main.js?v=234"></script>
 </body>
 </html>

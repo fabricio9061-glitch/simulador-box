@@ -205,9 +205,17 @@ export function buildPanel(el, ui) {
       .sort((a, b) => (a.id === 'human' ? -1 : b.id === 'human' ? 1 : ROLE_ORDER[a.role] - ROLE_ORDER[b.role]));
     return list.length ? list.map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('') : '';
   };
+  // La fila de especies: las flechas (PC) se apagan en las puntas y desaparecen si entra todo.
+  const syncStrip = () => {
+    const box = $('.strip'), t = $('.tiles.many');
+    if (!box) return;
+    box.classList.toggle('fits', t.scrollWidth <= box.clientWidth + 1);
+    const [l, r] = box.querySelectorAll('.sarr');
+    l.disabled = t.scrollLeft < 2; r.disabled = t.scrollLeft > t.scrollWidth - t.clientWidth - 2;
+  };
   const fillLife = () => {
     const html = lifeTiles(), d = $('#drawer');
-    d.querySelector('.tiles').innerHTML = html; d.querySelector('.tiles').scrollTo(0, 0);
+    d.querySelector('.tiles').innerHTML = html; d.querySelector('.tiles').scrollTo(0, 0); syncStrip();
     d.querySelector('.empty').hidden = !!html;
     d.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-selected', !query && b.dataset.r === role));
     sync();
@@ -221,7 +229,7 @@ export function buildPanel(el, ui) {
     if (id === 'life') {
       body = `<div class="filters"><label class="search"><svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><circle cx="5.5" cy="5.5" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 8.5l3 3" stroke="currentColor" stroke-width="1.6"/></svg><input id="find" placeholder="Buscar" enterkeyhint="search" autocomplete="off" autocorrect="off" aria-label="Buscar especie" value="${query}"></label>${
         ROLES.map(r => `<button class="fchip" data-r="${r.id}">${r.label}</button>`).join('')}</div>
-        <div class="tiles many"></div><p class="empty" hidden>No hay ninguna especie con ese nombre</p>`;
+        <div class="strip"><button class="sarr" data-sarr="-1" aria-label="Ver los anteriores">‹</button><div class="tiles many"></div><button class="sarr" data-sarr="1" aria-label="Ver los que siguen">›</button></div><p class="empty" hidden>No hay ninguna especie con ese nombre</p>`;
     } else if (id === 'view') {
       body = `<div class="tiles" style="--cols:${ui.viewButtons.length}">${ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join('')}</div>
         <div class="legend">${BIOMES.map(b => `<span><i style="background:${b.color}"></i>${b.name}</span>`).join('')}</div>`;
@@ -230,11 +238,14 @@ export function buildPanel(el, ui) {
       body = `<div class="tiles" style="--cols:${Math.min(list.length, 9)}">${list.map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('')}</div>
         <div class="dfoot"><span>Pincel</span>${brushes()}</div>`;
     }
-    d.innerHTML = '<button class="grab" aria-label="Agrandar o achicar el menú"></button>' + body; d.hidden = false; d.classList.remove('tall');
+    d.innerHTML = '<button class="grab" aria-label="Agrandar o achicar el menú" title="Ver todas juntas, o en una fila"></button>' + body; d.hidden = false; d.classList.remove('tall');
     ui.onOpen?.();
     if (id === 'life') {
       fillLife();
-      const f = d.querySelector('#find');
+      const f = d.querySelector('#find'), row = d.querySelector('.tiles'), on = row.querySelector('[aria-pressed=true]');
+      if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;   // que se vea la que tenías elegida
+      row.addEventListener('scroll', syncStrip); syncStrip();
+      row.addEventListener('wheel', e => { if (d.classList.contains('tall') || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); row.scrollLeft += e.deltaMode ? e.deltaY * 30 : e.deltaY; }, { passive: false });
       f.addEventListener('input', () => { query = f.value; fillLife(); });
       f.addEventListener('keydown', e => { if (e.key === 'Escape') { query = ''; f.value = ''; fillLife(); f.blur(); } if (e.key === 'Enter') d.querySelector('.tiles [data-t]')?.click(); });
     }
@@ -263,9 +274,11 @@ export function buildPanel(el, ui) {
     else if (b.dataset.b) { ui.onBrush(+b.dataset.b); syncBrush(); }
     else if (b.dataset.v) { ui.viewButtons.find(v => v.id === b.dataset.v).onClick(); el.querySelectorAll('[data-v]').forEach(q => q.setAttribute('aria-pressed', !!ui.viewButtons.find(v => v.id === q.dataset.v).on?.())); }
     else if ('drop' in b.dataset) pick('move');
+    else if (b.dataset.sarr) { const t = $('.tiles.many'); t.scrollBy({ left: b.dataset.sarr * t.clientWidth * 0.8, behavior: 'smooth' }); }
     if ((b.dataset.t || b.dataset.v) && tab && PHONE.matches && (b.dataset.v || tool.id !== 'move')) openTab(null);   // celular: al elegir algo del cajón, se cierra y queda el mapa libre (el puntito del dock dice de qué pestaña es)
   });
-  // Celular: la manija del cajón se arrastra (arriba lo agranda, abajo lo cierra); un toque lo agranda o lo achica.
+  new ResizeObserver(() => { document.body.style.setProperty('--barh', el.offsetHeight + 'px'); syncStrip(); }).observe(el);   // la ficha y el cartel terminan donde empieza la barra
+  // La manija del cajón se arrastra (arriba lo agranda, abajo lo cierra); un toque lo agranda o lo achica.
   let grabY = null;
   el.addEventListener('pointerdown', e => { const g = e.target.closest('.grab'); if (g) { grabY = e.clientY; g.setPointerCapture(e.pointerId); } });
   el.addEventListener('pointerup', e => {
