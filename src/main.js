@@ -107,10 +107,10 @@ import { dietText } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
-import { TerrainRenderer, TILE } from './render/terrain-render.js';
+import { TerrainRenderer, TILE } from './render/terrain-render.js?v=227';
 import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js';
 import { drawOres } from './render/ores.js';
-import { drawTerrainDetail, drawWaterSparkles, drawOpenSeaDetail } from './render/terrain-detail.js';
+import { drawTerrainDetail, detailCovers, drawWaterSparkles, drawOpenSeaDetail } from './render/terrain-detail.js?v=227';
 import { drawGrass } from './render/grass.js';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
@@ -132,6 +132,7 @@ const renderer = new TerrainRenderer();
 const cam = new Camera();
 let map = null, world = null, grid = null, rng = null, stats = null, village = null, villagers = 0, popByVillage = [];
 let treesDrawn = -1, treesAt = -1e9;
+let maxRes = 2;                                                         // píxeles de dibujo por píxel de la página, como mucho (baja sola si el juego anda lento)
 let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null, thing = null, brushSize = 3;
 
 // ---- mundo ----
@@ -598,7 +599,14 @@ function arrivals(tick) {
 }
 
 // ---- vista ----
-function resize() { dpr = window.devicePixelRatio || 1; cv.width = stage.clientWidth * dpr; cv.height = stage.clientHeight * dpr; topCv.width = cv.width; topCv.height = cv.height; }
+let viewW = 0, viewH = 0;                                              // medida del mapa en la página (se guarda: preguntarla en cada cuadro obliga al navegador a recalcular)
+function resize() {
+  const real = window.devicePixelRatio || 1;
+  dpr = Math.min(real, maxRes); viewW = stage.clientWidth; viewH = stage.clientHeight;
+  cv.width = Math.round(viewW * dpr); cv.height = Math.round(viewH * dpr); topCv.width = cv.width; topCv.height = cv.height;
+  const soft = Math.abs(real / dpr - Math.round(real / dpr)) > 0.01 ? 'auto' : '';   // si no es un múltiplo justo, estirado parejo
+  for (const c of [cv, glCv, topCv]) c.style.imageRendering = soft;
+}
 // Ver todo: encuadra la tierra (con un margen de mar), no el rectángulo entero; el mar sigue más allá del mapa.
 function fitView() {
   let x0 = map.W, y0 = map.H, x1 = -1, y1 = -1;
@@ -611,18 +619,21 @@ function fitView() {
   cam.x = (vw - w * cam.z) / 2 - x0 * TILE * cam.z; cam.y = top + (vh - h * cam.z) / 2 - y0 * TILE * cam.z;
 }
 function draw() {
-  const vw = stage.clientWidth, vh = stage.clientHeight;
+  const vw = viewW, vh = viewH;
   const fx = shadersOn && shaders?.ok, top = fx ? topCtx : ctx;       // con shaders, la noche y las luces las pone la placa de video
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
   const now = performance.now();
-  renderer.drawOpenSea(ctx, cam, now, vw, vh);
-  if (cam.z >= HD_Z * 0.8) drawOpenSeaDetail(ctx, map, cam, vw, vh, now);   // de cerca, el mar de afuera igual que el del mapa
-  ctx.imageSmoothingEnabled = cam.z < 1; ctx.imageSmoothingQuality = 'high';   // de lejos, achicado suave: el mar se ve liso y no granulado
-  ctx.drawImage(renderer.canvas, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
-  ctx.imageSmoothingEnabled = false;
-  renderer.drawWater(ctx, cam, now, dpr);
-  if (cam.z >= HD_Z * 0.8) {                          // de cerca: terreno y agua a 16 píxeles por casilla, como los sprites
+  const near = cam.z >= HD_Z * 0.8;
+  if (near) drawOpenSeaDetail(ctx, map, cam, vw, vh, now);   // de cerca, el mar de afuera igual que el del mapa
+  else renderer.drawOpenSea(ctx, cam, now, vw, vh);
+  if (!near || !detailCovers(map, params.sea, cam, vw, vh)) {   // de cerca lo tapa entero el terreno detallado: solo hace falta mientras se pinta
+    ctx.imageSmoothingEnabled = cam.z < 1; ctx.imageSmoothingQuality = 'high';   // de lejos, achicado suave: el mar se ve liso y no granulado
+    ctx.drawImage(renderer.canvas, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
+    ctx.imageSmoothingEnabled = false;
+    renderer.drawWater(ctx, cam, now, vw, vh);
+  }
+  if (near) {                          // de cerca: terreno y agua a 16 píxeles por casilla, como los sprites
     drawTerrainDetail(ctx, map, params.sea, cam, vw, vh, 3, grid); drawWaterSparkles(ctx, map, cam, vw, vh, now, grid);
   }
   drawGrass(ctx, grid, cam, vw, vh, now);              // pasto del alto que tiene de verdad: corto donde pastan, alto donde no
@@ -967,14 +978,19 @@ function showPanel() {
 }
 
 // ---- bucle de juego: ticks fijos de simulación, dibujo a la tasa de la pantalla ----
+const SIM_MS = 18;                                                    // lo que puede tardar la simulación en un cuadro
 let last = performance.now(), uiTimer = 0;
+const setText = (id, text) => { const el = $(id); if (el.textContent !== text) el.textContent = text; };   // solo si cambió: escribir lo mismo rehace la página
 function frame(now) {
   watchSpeed(now - last);
   const ticks = clock.advance(now - last);
   last = now;
   if (terrainDirty) { terrainDirty = false; classify(map, params.sea); map.version = (map.version ?? 0) + 1; renderer.render(map, params.sea); plantTrees(grid); terrainChanged(grid, world); hoverAgain?.(); showStats(); }
-  for (let i = 0; i < ticks; i++) { clock.step(); simulate(); }   // cada sistema ve cada tick (los que corren cada N ticks no se saltean)
-  $('clockTxt').textContent = clock.label(); $('seasonTxt').textContent = SEASONS[seasonIndex(clock.tick)].name;
+  // Cada sistema ve cada tick (los que corren cada N ticks no se saltean). Si el equipo no llega (x10 en un mundo lleno), se
+  // deja para después en vez de trabar la pantalla: el mundo avanza un poco más lento, pero se mueve parejo.
+  const t0 = performance.now();
+  for (let i = 0; i < ticks; i++) { clock.step(); simulate(); if (performance.now() - t0 > SIM_MS) break; }
+  setText('clockTxt', clock.label()); setText('seasonTxt', SEASONS[seasonIndex(clock.tick)].name);
   const wx = grid?.weather === 'rain' || grid?.weather === 'snow' ? grid.weather : '';   // lluvia o nieve: icono pixel junto al reloj
   if ($('wx').dataset.w !== wx) { $('wx').dataset.w = wx; $('wx').hidden = !wx; if (wx) { $('wx').src = iconURL(wx); $('wx').title = wx === 'rain' ? 'Lluvia' : 'Nieve'; } }
   if (now - uiTimer > 200) { uiTimer = now; checkNews(); showPanel(); showPopulation(); if (!$('summary').hidden) drawPop(); }
@@ -1805,23 +1821,43 @@ function setShaders(on) {
 }
 function toggleShaders() {
   const on = !shadersOn;
-  speedWatch = null;                                           // si los eligió la persona, no se tocan más solos
+  if (speedWatch) speedWatch.undo = null;                      // si los eligió la persona, no se tocan más solos
   if (!setShaders(on)) { toast('Este dispositivo no puede usar shaders'); return; }
   pref(on ? '1' : '0'); toast(on ? 'Shaders prendidos' : 'Shaders apagados');
 }
-// La primera vez mira si el juego anda lento (menos de 25 cuadros por segundo): prueba un momento sin shaders y,
-// si la culpa era de ellos, los deja apagados. Si anda igual de lento sin ellos, los vuelve a prender.
+// Cuida que el juego ande fluido: si va a menos de 45 cuadros por segundo, prueba de a una cosa (dibujar con menos
+// píxeles, apagar los shaders si la persona no los eligió) y la deja solo si sirvió. Si nada sirve (el teléfono en ahorro
+// de batería va a 30 por más que se dibuje menos), deja todo como estaba y no insiste.
+let steps = null;
+function qualitySteps() {
+  const real = window.devicePixelRatio || 1, res = v => ({ on: () => { const old = maxRes; maxRes = v; resize(); return () => { maxRes = old; resize(); }; } }), out = [];
+  if (Math.min(real, maxRes) > 1.5) out.push(res(1.5));
+  if (shadersOn && pref() !== '1') out.push({ shaders: true, on: () => { setShaders(false); return () => setShaders(true); } });
+  if (Math.min(real, maxRes) > 1) out.push(res(1));
+  return out;
+}
 function watchSpeed(dt) {
   if (shadersOn && !shaders.ok) setShaders(false);              // el navegador soltó la placa de video
-  if (!speedWatch || dt > 500) return;
-  const w = speedWatch; w.sum += dt;
-  if (++w.n < (w.slow ? 45 : 90)) return;
+  if (!speedWatch || dt > 250 || clock.speed > 3 || !viewW) return;   // a x10 lo que pesa es la simulación, no el dibujo
+  const w = speedWatch;
+  if (w.skip > 0) { w.skip--; return; }                         // los primeros cuadros después de un cambio no cuentan
+  w.sum += dt;
+  if (++w.n < 60) return;
   const avg = w.sum / w.n; w.sum = w.n = 0;
-  if (!w.slow) { if (avg > 40) { w.slow = avg; setShaders(false); } else speedWatch = null; return; }
-  speedWatch = null;
-  if (avg < w.slow * 0.7) { pref('0'); toast('Apagué los shaders porque el juego iba lento. Se prenden en Ver → Shaders.', 5000); } else setShaders(true);
+  if (w.undo) {                                                 // ¿sirvió lo último que se probó?
+    if (avg > w.was * 0.88) w.undo();
+    else if (w.step.shaders) { pref('0'); toast('Apagué los shaders porque el juego iba lento. Se prenden en Ver → Shaders.', 5000); }
+    w.undo = null; w.skip = 20; return;
+  }
+  if (avg < 22) return;
+  steps ??= qualitySteps();
+  w.step = steps.shift();
+  if (!w.step) { speedWatch = null; return; }
+  if (w.step.shaders && (!shadersOn || pref() === '1')) return;   // ya están apagados, o los eligió la persona
+  w.was = avg; w.undo = w.step.on(); w.skip = 20;
 }
-if (pref() !== '0' && setShaders(true) && pref() !== '1') speedWatch = { n: 0, sum: 0, slow: 0 };
+speedWatch = { n: 0, sum: 0, skip: 60 };
+if (pref() !== '0') setShaders(true);
 function toggleMinimal() {
   const on = document.body.classList.toggle('minimal');
   keepView = true;
@@ -1845,7 +1881,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 226;
+export const VERSION = 227;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

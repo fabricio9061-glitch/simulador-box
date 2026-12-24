@@ -14,9 +14,18 @@ export class World {
   remove(id, name) { this.stores.get(name)?.delete(id); }
   destroy(id) { for (const s of this.stores.values()) s.delete(id); }
 
-  // Entidades que tienen todos los componentes pedidos.
+  // Entidades que tienen todos los componentes pedidos. Recorre la lista más corta de las pedidas: hay miles de insectos y
+  // krill con salud y hambre, pero sin especie de animal grande, y no hace falta mirarlos uno por uno.
   *query(...names) {
-    const [first, ...rest] = names.map(n => this.stores.get(n) ?? new Map());
-    for (const id of first.keys()) if (rest.every(s => s.has(id))) yield id;
+    const n = names.length, S = this.stores;
+    let a = S.get(names[0]);
+    if (!a) return;
+    if (n === 1) { yield* a.keys(); return; }
+    let b = S.get(names[1]), c = n > 2 ? S.get(names[2]) : null;
+    if (!b || (n > 2 && !c)) return;
+    if (n > 3) { const rest = names.slice(1).map(k => S.get(k)); if (rest.some(m => !m)) return; for (const id of a.keys()) if (rest.every(m => m.has(id))) yield id; return; }
+    if (b.size < a.size) [a, b] = [b, a];
+    if (c && c.size < a.size) [a, c] = [c, a];
+    if (c) { for (const id of a.keys()) if (b.has(id) && c.has(id)) yield id; } else for (const id of a.keys()) if (b.has(id)) yield id;
   }
 }

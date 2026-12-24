@@ -77,7 +77,7 @@ function settle(e, off, tMs) {
 export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   ctx.imageSmoothingEnabled = false;
   rigSweep(timeMs);
-  const vw = ctx.canvas.width, vh = ctx.canvas.height;
+  const dpr = ctx.getTransform().a || 1, vw = ctx.canvas.width / dpr, vh = ctx.canvas.height / dpr;   // en píxeles de la página, como la cámara
   if (grid?.terr) drawTerritory(ctx, grid, cam, vw, vh);
   if (grid?.road) { if (cam.z >= HD_Z * 0.8) drawRoadsHD(ctx, grid, cam, vw, vh); else drawRoads(ctx, grid, cam, vw, vh); }
   if (grid?.farmList) drawFarmGround(ctx, grid, cam, vw, vh, cam.z >= HD_Z, timeMs);
@@ -139,7 +139,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     for (const e of list) if (typeof e === 'object' && e.bush != null) addH(e.x + 0.5, e.y - 0.3);   // los arbustos también se ven
     for (const c of grid.critters ?? []) if (!c.gone && (c.z ?? 0) < 0.6 && c.k !== 'ring' && c.k !== 'pfish' && c.k !== 'tadpole') addH(c.x, c.y);
   }
-  const dpr = ctx.getTransform().a || 1, cssW = vw / dpr, cssH = vh / dpr;
+  const cssW = vw, cssH = vh;
   for (const e of list) {
     if (typeof e === 'object') { if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t); continue; } if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs, outlined, INK); else drawTree(ctx, cam, e, timeMs, grid); continue; }
     if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la osera o la madriguera
@@ -512,7 +512,8 @@ function canopyAlpha(it, cx, timeMs) {                            // se aclara y
 function drawBush(ctx, cam, grid, i, timeMs, vw, vh) {
     if (grid.grassMax(i) === 0) return;
     const sx = cam.x + ((i % grid.w) + 0.5) * TILE * cam.z, sy = cam.y + (((i / grid.w) | 0) + 0.85) * TILE * cam.z;
-    if (sx < -40 || sy < -40 || sx > vw + 40 || sy > vh + 40) return;
+    const m = 10 + 2 * TILE * cam.z;
+    if (sx < -m || sy < -m || sx > vw + m || sy > vh + m) return;
     const n = Math.floor(grid.berries[i]), burnt = grid.burnt?.[i] ?? 0;
     if (burnt > BUSH_CHAR) {                                                  // quemado: ramitas negras (rebrota a la semana)
       if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; ctx.drawImage(burntBushFrame(burnt <= BUSH_SPROUT), sx - 16 * u, sy - 21 * u, 32 * u, 24 * u); return; }
@@ -521,6 +522,14 @@ function drawBush(ctx, cam, grid, i, timeMs, vw, vh) {
     if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; swayDraw(ctx, outlined(berryBushFrame(n), picked?.k === 'bush' && picked.i === i ? PICK : INK), sx - 17 * u, sy - 22 * u, 34 * u, 26 * u, u, { x: i % grid.w, y: (i / grid.w) | 0 }, timeMs, 0.45); return; }
     const s = PIXEL * cam.z, img = structureFrame('bush', n);
     ctx.drawImage(img, sx - 8 * s, sy - 10 * s, 16 * s, 12 * s);
+}
+// La sombra al pie de un árbol, guardada como dibujo (es siempre la misma): se pega de una vez.
+const shades = new Map();
+function treeShadow(ctx, x, y, wide, P) {
+  let c = shades.get(wide);
+  if (!c) { c = document.createElement('canvas'); c.width = 2 * Math.round(11 * wide) + 1; c.height = 9; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,0.22)'; pxOval(g, (c.width - 1) / 2, 4, 11 * wide, 3.5, 1); shades.set(wide, c); }
+  const X = Math.round(x / P) * P, Y = Math.round(y / P) * P;
+  ctx.drawImage(c, X - (c.width - 1) / 2 * P, Y - 4 * P, c.width * P, 9 * P);
 }
 function drawTree(ctx, cam, it, timeMs, grid) {
   const ink = grid && treePicked(grid, it) ? PICK : INK;
@@ -536,8 +545,7 @@ function drawTree(ctx, cam, it, timeMs, grid) {
     return;
   }
   const [shape, leaves] = it.k, wide = shape === 'acacia' ? 1.2 : 1;
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  pxOval(ctx, cx + 3 * S, bottom - 1.5 * S, 11 * S * wide, 3.5 * S, S);
+  treeShadow(ctx, cx + 3 * S, bottom - 1.5 * S, wide, Math.max(1, S));
   const img = outlined(treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * 3), !!it.hv), ink);
   const fa = canopyAlpha(it, it.x + 0.5 + jit / (TILE * cam.z), timeMs);
   if (fa < 1) ctx.globalAlpha = fa;
@@ -779,7 +787,7 @@ const WALLISH = v => v === 1 || v === 2 || v === 3 || v === 11;
 function drawBuilds(ctx, grid, cam, vw, vh) {
   const t = TILE * cam.z, u = t / 6;
   const x0 = Math.max(0, Math.floor(-cam.x / t) - 1), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
-  const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 1), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 1);
+  const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 1), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 3);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * grid.w + tx, plan = grid.plan[i], kind = plan || grid.built[i];
     if (!kind || (!plan && kind === 14)) continue;                           // el empedrado de la plaza ya se dibujó

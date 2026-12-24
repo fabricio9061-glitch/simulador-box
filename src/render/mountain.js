@@ -14,10 +14,12 @@ export const PEBBLE = [[150, 144, 136], [112, 108, 106], [184, 178, 168]];
 
 export const isRock = b => b === B.mountain || b === B.snow;
 
-let F = null, FK = '';
+let F = null, FK = '', FM = null, FV = -1, FC = null, FN = -1;
 // Campos por casilla, una vez por mapa: roca/nieve suavizables, distancia hacia adentro de la sierra
 // y el pasto más cercano (para el pie de la montaña).
 function fields(map) {
+  if (F && FM === map && FV === map.version && FC === map.caves && FN === (map.caves?.length ?? 0)) return F;   // se pregunta miles de veces por cuadro: sin armar la llave
+  FM = map; FV = map.version; FC = map.caves; FN = map.caves?.length ?? 0;
   const key = `${map.seed}|${map.W}|${map.H}|${map.version ?? 0}|${(map.caves ?? []).map(c => c.x + ',' + c.y).join()}`;
   if (F && FK === key) return F;
   const { W, H, bio } = map, N = W * H;

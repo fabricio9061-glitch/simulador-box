@@ -154,26 +154,59 @@ export function drawGrass(ctx, grid, cam, vw, vh, now) {
     ctx.drawImage(farLayer(grid, now), cam.x, cam.y, grid.w * z, grid.h * z);
     return;
   }
-  const S = z / 16, season = grid.season ?? 0, seed = grid.map.seed ?? 0, t = now / 1000, W = grid.w;
-  const x0 = Math.max(0, Math.floor(-cam.x / z)), y0 = Math.max(0, Math.floor(-cam.y / z));
-  const x1 = Math.min(W - 1, Math.ceil((vw - cam.x) / z)), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / z) + 1);
-  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {   // primero el suelo pelado donde se comió
-    const i = ty * W + tx;
-    if (!grassy(grid, i) || grid.grassMax(i) < 0.2 || onCrag(grid.map, i)) continue;
-    const q = level(grid, i);
-    if (q > 1) continue;
-    const b = grid.map.bio[i], v = Math.floor(hash(tx, ty, seed + 948) * 4);
-    ctx.drawImage(bare(b, season, q < 0 ? 3 : q === 0 ? 2 : 1, v), Math.round(cam.x + (tx - M / 16) * z), Math.round(cam.y + (ty - M / 16) * z), Math.ceil(z * (16 + M * 2) / 16), Math.ceil(z * (16 + M * 2) / 16));
+  // De cerca, el pasto se arma por trozos de 16x16 casillas (a 16 píxeles por casilla) y se guardan: en cada cuadro solo se
+  // pegan los trozos. Un trozo se rehace cuando el viento le mueve alguna mata (se mira unas veces por segundo) o cuando
+  // cambia el pasto; cada uno a su turno, para que no caigan todos en el mismo cuadro.
+  const span = z * CHUNK, S = z / 16, dp = ctx.getTransform().a || 1, snap = v => Math.round(v * dp) / dp;
+  const x0 = Math.max(0, Math.floor((-cam.x - 4 * S) / span)), y0 = Math.max(0, Math.floor((-cam.y - 4 * S) / span));
+  const x1 = Math.min(Math.ceil(grid.w / CHUNK) - 1, Math.floor((vw - cam.x + 4 * S) / span)), y1 = Math.min(Math.ceil(grid.h / CHUNK) - 1, Math.floor((vh - cam.y + UP * S) / span));
+  const every = cam.z >= 3.2 ? 110 : 240;
+  if (chunkGrid !== grid) { chunks.clear(); chunkGrid = grid; }
+  for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+    const k = cy * 1000 + cx;
+    let c = chunks.get(k);
+    if (!c) chunks.set(k, c = { c: null, items: null, sig: null, listAt: -1e9, windAt: -1e9, seen: 0, lag: hash(cx, cy, 71) });
+    if (now - c.listAt > 600 || c.season !== (grid.season ?? 0) || c.v !== grid.map.version) { list(grid, c, cx, cy); c.listAt = now - (c.c ? 0 : c.lag * 500); }
+    if (now - c.windAt > every || !c.c) { c.windAt = now - (c.c ? 0 : c.lag * every); paint(c, now / 1000); }
+    c.seen = now;
+    if (!c.items.length) continue;
+    const X = snap(cam.x + cx * span - SIDE * S), Y = snap(cam.y + cy * span - UP * S);
+    ctx.drawImage(c.c, X, Y, snap(cam.x + (cx + 1) * span + SIDE * S) - X, snap(cam.y + (cy + 1) * span + DOWN * S) - Y);
   }
-  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+  if (now > sweepAt) { sweepAt = now + 2000; for (const [k, c] of chunks) if (now - c.seen > 6000) chunks.delete(k); }
+}
+const CHUNK = 16, SIDE = 4, UP = 12, DOWN = 4;                        // casillas por trozo y margen (en píxeles de arte) para lo que sobresale
+const chunks = new Map();
+let chunkGrid = null, sweepAt = 0;
+// Lo que hay en un trozo: primero el suelo pelado, después las matas (de arriba hacia abajo). [dibujo o datos de la mata, x, y]
+function list(grid, c, cx, cy) {
+  const season = c.season = grid.season ?? 0, seed = grid.map.seed ?? 0, W = grid.w, out = [], tufts = [];
+  c.v = grid.map.version;
+  for (let ty = cy * CHUNK; ty < Math.min(grid.h, (cy + 1) * CHUNK); ty++) for (let tx = cx * CHUNK; tx < Math.min(W, (cx + 1) * CHUNK); tx++) {
     const i = ty * W + tx;
     if (!grassy(grid, i)) continue;
-    const q = level(grid, i), b = grid.map.bio[i];
+    const q = level(grid, i), b = grid.map.bio[i], crag = onCrag(grid.map, i), X = (tx - cx * CHUNK) * 16 + SIDE, Y = (ty - cy * CHUNK) * 16 + UP;
+    if (q <= 1 && !crag && grid.grassMax(i) >= 0.2) out.push({ img: bare(b, season, q < 0 ? 3 : q === 0 ? 2 : 1, Math.floor(hash(tx, ty, seed + 948) * 4)), x: X - M, y: Y - M });
     if (q < 0) continue;
-    if (onCrag(grid.map, i) && hash(tx, ty, seed + 949) > 0.2) continue;                  // roca de una cueva: solo en las grietas
+    if (crag && hash(tx, ty, seed + 949) > 0.2) continue;                               // roca de una cueva: solo en las grietas
     if ((b === B.beach || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
     const v = Math.floor(hash(tx, ty, seed + 944) * VARIANTS);
-    const ox = Math.round((hash(tx, ty, seed + 946) - 0.5) * 6) * S, oy = Math.round((hash(tx, ty, seed + 947) - 0.5) * 4) * S;   // que no se note la grilla
-    ctx.drawImage(tile(b, season, q, v, q >= 2 ? windAt(tx, ty, t) : 1), Math.round(cam.x + tx * z + ox), Math.round(cam.y + ty * z - PAD * S + oy), Math.ceil(z), Math.ceil((16 + PAD) * S));
+    const ox = Math.round((hash(tx, ty, seed + 946) - 0.5) * 6), oy = Math.round((hash(tx, ty, seed + 947) - 0.5) * 4);   // que no se note la grilla
+    tufts.push({ img: null, b, q, v, tx, ty, x: X + ox, y: Y - PAD + oy });
   }
+  c.items = out.concat(tufts);
 }
+function paint(c, t) {
+  let sig = c.items.length;
+  for (const o of c.items) {
+    if (o.b !== undefined) o.img = tile(o.b, c.season, o.q, o.v, o.q >= 2 ? windAt(o.tx, o.ty, t) : 1);
+    sig = (Math.imul(sig, 31) + (o.img.n ??= ++serial)) | 0; sig = (Math.imul(sig, 31) + o.x * 512 + o.y) | 0;
+  }
+  if (c.c && c.sig === sig) return;
+  c.sig = sig;
+  if (!c.c) { c.c = document.createElement('canvas'); c.c.width = CHUNK * 16 + SIDE * 2; c.c.height = CHUNK * 16 + UP + DOWN; }
+  const x = c.c.getContext('2d');
+  x.clearRect(0, 0, c.c.width, c.c.height);
+  for (const o of c.items) x.drawImage(o.img, o.x, o.y);
+}
+let serial = 0;
