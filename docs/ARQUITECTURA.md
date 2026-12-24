@@ -47,7 +47,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 | Tema | Archivo |
 |---|---|
-| Suelo, arena, sierra, paredones de cuevas, ladera del volcán y manto de nieve | `ground.js` (`syncGround` rehace solo lo que cambió; `snowCanvas` pinta la nieve de a franjas) |
+| Suelo, arena, sierra, paredones de cuevas, ladera del volcán, tierra arada y manto de nieve | `ground.js` (`syncGround` rehace solo lo que cambió; `snowCanvas` pinta la nieve de a franjas; `syncFields` mira en cada cuadro qué campos cambiaron y repinta esas casillas) |
 | Árboles, matas, brotes, tocones y quemados | `plants.js` (de lejos, la misma lámina a la mitad: `plants-far.js`) |
 | Flores, pasto, trigo | `flowers.js`, `grass.js`, `farms.js` |
 | Agua: mar, orilla, olas, lagos y barro | `water.js` (`syncWater` rehace solo lo que cambió; `shoreAt` da la orilla a los demás) |

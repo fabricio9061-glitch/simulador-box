@@ -7,6 +7,8 @@
 // · El pasto está más alto que la arena: termina en un filo de briznas que cuelga y le hace sombra.
 // · Cada suelo tiene lo suyo: ondas de viento, conchillas y algas secas en la playa; hojas caídas y musgo en el bosque;
 //   tierra seca en la sabana; piedras que asoman en las colinas.
+// · Los campos arados son este mismo suelo dado vuelta: el pasto termina en briznas que cuelgan sobre los surcos y los terrones
+//   saltan afuera. syncFields rehace el pedacito que cambia cuando un aldeano ara. El trigo va encima, en farms.js.
 // La nieve del invierno es otro dibujo igual, que sigue el mismo relieve y deja ver los paredones.
 import { hash } from '../core/rng.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
@@ -15,10 +17,11 @@ import { noiseAt } from './lava-texture.js?v=232';
 import { hueShade } from './pixel-light.js';
 import { coneShape, coneSeed } from './volcano.js?v=241';
 import { caveSeed } from '../world/caves.js';
+import { FARM } from '../world/farm.js';
 import { rockMass, rockHeight, snowMass, nearRock, footBiome } from './mountain.js?v=241';
 
 export const GX = 8;                                      // puntos por casilla
-const PAD = 26;                                           // puntos de más que se calculan alrededor: lo más alto que puede ser un paredón
+const PAD_ROCK = 26;                                           // puntos de más que se calculan alrededor: lo más alto que puede ser un paredón
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const pack = c => ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
 // Ruido suave girado: derecho, los manchones salen alineados con la pantalla y se nota la cuadrícula.
@@ -38,11 +41,13 @@ const DUST = [[142, 128, 74], [160, 142, 86], [176, 156, 98], [192, 172, 114]]; 
 const LITTER = [[86, 68, 40], [122, 88, 44], [156, 112, 50], [184, 142, 66]];                         // hojas secas
 const ROCK = [[43, 41, 53], [58, 56, 68], [78, 76, 87], [102, 100, 108], [129, 126, 130], [157, 152, 150], [186, 180, 172]];
 const SNOW = [[142, 158, 194], [176, 191, 221], [207, 218, 237], [230, 237, 247], [246, 249, 253]];
+const TILL = [[62, 38, 36], [84, 53, 40], [108, 70, 44], [132, 89, 54], [156, 110, 68], [184, 138, 90]];   // tierra dada vuelta, de la sombra a la luz
 const SHELL = [[250, 240, 226], [226, 170, 150]], WRACK = [[104, 96, 52], [134, 118, 66]], WOOD = [[120, 88, 58], [176, 142, 100]];
 const burnt = (c, t) => mix(c, [142, 84, 62].map(q => Math.min(255, q * (0.42 + t * 0.15))), 0.34), old = c => mix(c, [34, 30, 38], 0.5);   // roca del volcán: con óxido, y la colada vieja
 const P = {
   red: ROCK.map((c, t) => pack(burnt(c, t))), redder: ROCK.map((c, t) => pack(mix(burnt(c, t), [150, 78, 54].map(q => Math.min(255, q * (0.42 + t * 0.15))), 0.4))), old: ROCK.map(c => pack(old(c))),
   soil: SOIL.map(r => r.map(pack)), earth: EARTH.map(pack), dust: DUST.map(pack), litter: LITTER.map(pack), rock: ROCK.map(pack), snow: SNOW.map(pack),
+  till: SOIL.map((r, b) => TILL.map((c, t) => pack(mix(c, r[t], b === B.beach ? 0.42 : b === B.savanna ? 0.24 : 0.1)))),   // cada campo tira al color de su tierra
   shell: SHELL.map(pack), wrack: WRACK.map(pack), wood: WOOD.map(pack),
   moss: SOIL.map(r => r.map((c, t) => pack(mix(c, ROCK[clamp(t + 1, 0, 6)], 0.28)))),                 // pasto que crece en la roca
   blend: SOIL.map(a => SOIL.map(b => a.map((c, t) => pack(mix(c, b[t], 0.5))))),                       // el medio tono entre dos pastos
@@ -54,10 +59,38 @@ let ground = null, snow = null, snowBox = null;
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export const groundCanvas = () => ground;
 
+// ---- los campos ----
+let till = null, zone = null, fields = new Set(), rained = false;   // por casilla: 1 si está arada; 1 si está marcada sin arar. fields: las que hay pintadas
+const stale = new Set(), staleSnow = new Set();            // casillas que cambiaron y falta repintar, en el suelo y en la nieve
+// Mira qué campos cambiaron (arados, abandonados, tapados por una casa, mojados) y repinta solo esos pedazos.
+export function syncFields(grid) {
+  const touch = i => { stale.add(i); staleSnow.add(i); }, rain = grid.weather === 'rain', now = grid.farmList ?? [];
+  for (const i of now) {
+    const f = grid.farm[i], a = f >= FARM.TILLED ? 1 : 0, z = f === FARM.ZONED ? 1 : 0;
+    if (a !== till[i] || z !== zone[i]) { till[i] = a; zone[i] = z; touch(i); }
+    if (f) fields.add(i);
+  }
+  for (const i of fields) if (!grid.farm[i]) { till[i] = zone[i] = 0; fields.delete(i); touch(i); }
+  if (rain !== rained) { rained = rain; for (const i of fields) if (till[i]) stale.add(i); }
+  repaint(stale, false);
+}
+// Repinta casillas sueltas, juntando las vecinas en un solo pedazo. Con un tope de tiempo: lo que falte va en el cuadro que sigue.
+function repaint(set, white) {
+  for (const end = performance.now() + 5; set.size;) {
+    const i = set.values().next().value, ox = i % W, oy = (i / W) | 0; let x0 = ox, y0 = oy, x1 = ox, y1 = oy;
+    for (const j of set) { const x = j % W, y = (j / W) | 0; if (Math.abs(x - ox) < 7 && Math.abs(y - oy) < 7) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); set.delete(j); } }
+    x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(W - 1, x1 + 2); y1 = Math.min(H - 1, y1 + 2);
+    let rock = false; for (let y = Math.max(0, y0 - 2); y <= Math.min(H - 1, y1 + 2) && !rock; y++) for (let x = Math.max(0, x0 - 2); x <= Math.min(W - 1, x1 + 2); x++) if (nearRock(map, x, y)) { rock = true; break; }
+    paint(x0, y0, x1, y1, white, rock ? PAD_ROCK : 12);         // lejos de la sierra no hay paredones: alcanza con mirar poco alrededor
+    if (performance.now() > end) break;
+  }
+}
+
 // Pone al día el suelo con el mapa. Si solo cambió un pedazo (el pincel), rehace ese pedazo.
 export function syncGround(m, sea) {
   const places = JSON.stringify([m.caves?.map(c => [c.x, c.y]), m.volcanoes?.map(v => [v.x, v.y])]);
   const fresh = m !== map || sea !== seaLvl || m.W !== W || m.H !== H || places !== placesWas;
+  if (m !== map || till?.length !== m.W * m.H) { till = new Float32Array(m.W * m.H); zone = new Float32Array(m.W * m.H); fields.clear(); stale.clear(); staleSnow.clear(); }
   map = m; seaLvl = sea; W = m.W; H = m.H; placesWas = places;
   const N = W * H;
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
@@ -79,8 +112,9 @@ export function syncGround(m, sea) {
 }
 // El manto de nieve del invierno: se pinta recién cuando hace falta y de a franjas, una por cuadro, para no trabar.
 export function snowCanvas() {
-  if (snow?.width !== W * GX || snow.height !== H * GX) { snow = canvasOf(W * GX, H * GX); snowBox = [0, 0, W - 1, H - 1]; }
+  if (snow?.width !== W * GX || snow.height !== H * GX) { snow = canvasOf(W * GX, H * GX); snowBox = [0, 0, W - 1, H - 1]; staleSnow.clear(); }
   if (snowBox) { const [x0, y0, x1, y1] = snowBox, y = Math.min(y1, y0 + 9); paint(x0, y0, x1, y, true); snowBox = y < y1 ? [x0, y + 1, x1, y1] : null; }
+  repaint(staleSnow, true);
   return snow;
 }
 
@@ -154,10 +188,13 @@ function caveWalls(OX, OY, bw, bh, level, mass, shore, wall, wallH) {
   }
 }
 
+const around = (a, x, y) => { for (let v = Math.max(0, y - 1); v <= Math.min(H - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(W - 1, x + 1); u++) if (a[v * W + u]) return true; return false; };
+const TILLED_AT = 0.4;                                    // desde cuánta tierra arada alrededor el punto es surco (un poco afuera de la casilla)
+
 const count = new Float32Array(10);
-function paint(tx0, ty0, tx1, ty1, white) {
+function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
   const { elev, seed } = map, s = seed ?? 1, OX = tx0 * GX - PAD, OY = ty0 * GX - PAD, bw = (tx1 - tx0 + 1) * GX + PAD * 2, bh = (ty1 - ty0 + 1) * GX + PAD * 2;
-  const kind = new Uint8Array(bw * bh), other = new Uint8Array(bw * bh), level = new Uint8Array(bw * bh), rh = new Float32Array(bw * bh), mass = new Float32Array(bw * bh), edge = new Float32Array(bw * bh).fill(1), cone = new Uint8Array(bw * bh), tilt = new Float32Array(bw * bh), shore = new Float32Array(bw * bh).fill(1), lie = new Float32Array(bw * bh);
+  const kind = new Uint8Array(bw * bh), other = new Uint8Array(bw * bh), level = new Uint8Array(bw * bh), rh = new Float32Array(bw * bh), mass = new Float32Array(bw * bh), edge = new Float32Array(bw * bh).fill(1), cone = new Uint8Array(bw * bh), tilt = new Float32Array(bw * bh), shore = new Float32Array(bw * bh).fill(1), lie = new Float32Array(bw * bh), field = new Float32Array(bw * bh), marked = new Uint8Array(bw * bh);
   // 1. Qué hay en cada punto
   for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
     const X = clamp(OX + x, 0, W * GX - 1), Y = clamp(OY + y, 0, H * GX - 1), fx = (X + 0.5) / GX, fy = (Y + 0.5) / GX, tx = X >> 3, ty = Y >> 3, o = y * bw + x;
@@ -182,6 +219,9 @@ function paint(tx0, ty0, tx1, ty1, white) {
     if (!same) { k = B.beach; for (let q = B.beach; q <= B.hills; q++) if (count[q] > count[k]) k = q; k2 = k === B.beach ? B.savanna : B.beach; for (let q = B.beach; q <= B.hills; q++) if (q !== k && count[q] > count[k2]) k2 = q; m = count[k] - count[k2]; }
     if (L < 0.62 && !lakeSide[ty * W + tx] && L + (vnoise(fx * 1.4, fy * 1.4, s + 45) - 0.5) * 0.14 < 0.6) { k = B.beach; m = 1; }   // junto al mar siempre hay una franja de arena
     kind[o] = k; other[o] = k2; edge[o] = m;
+    // campos: cuánta tierra arada hay alrededor, con el borde torcido y las esquinas redondeadas
+    if (fields.size && around(till, tx, ty)) field[o] = lerpArr(till, W, H, fx + (vnoise(fx * 1.5, fy * 1.5, s + 100) - 0.5) * 0.55 + (vnoise(fx * 4, fy * 4, s + 101) - 0.5) * 0.3, fy + (vnoise(fx * 1.5, fy * 1.5, s + 102) - 0.5) * 0.55 + (vnoise(fx * 4, fy * 4, s + 103) - 0.5) * 0.3);
+    marked[o] = zone[ty * W + tx];
     if (nearRock(map, tx, ty)) {
       const r = mass[o] = rockMass(map, fx, fy);
       if (r > 0.5 && L > 0.5) {
@@ -255,6 +295,25 @@ function paint(tx0, ty0, tx1, ty1, white) {
     const a = lie[o - 4 * bw - 4]; let hill = a ? clamp((lie[o] - a) * 26, -0.9, 0.8) : 0;
     let shade = 0;
     if (foot || cast) shade = 1.5; else if (up && up <= H1 + 4 && fine > 0.45) shade = 0.8;
+    // campo arado: surcos con el lomo al sol y el fondo en sombra, un poco torcidos, con terrones
+    const plowed = field[o] > TILLED_AT && L > 0.57;
+    if (plowed) {
+      const over = n => field[o - n * bw] <= TILLED_AT, blades = hash(X, Y - (over(1) ? 1 : over(2) ? 2 : over(3) ? 3 : 0), s + 104) * 3.2;
+      const top = over(1) ? 1 : over(2) ? 2 : over(3) ? 3 : 0;
+      const crest = Math.cos((Y + (vnoise(X / 11, Y / 14, s + 105) - 0.5) * 2.2 - 0.4) * Math.PI / 2), crumb = hash(X, Y, s + 110) - 0.5, lump = vnoise(X / 2.6, Y / 2, s + 111) - 0.5;   // crest: 1 en el lomo, -1 en el fondo
+      if (white) {                                                       // la nieve se junta en los surcos y los terrones del lomo asoman
+        if (crest * 0.5 + crumb * 0.5 + lump * 1.3 + (mid - 0.5) * 0.9 < 0.3) px[out] = P.snow[clamp(Math.round(2.9 + crest * 0.7 + lump - (shade > 1 || top === 1 ? 1 : 0)), 0, 4)];
+        continue;
+      }
+      if (top && top <= blades) { px[out] = P.soil[k][top + 1 > blades ? 1 : 2]; continue; }                  // el pasto cuelga sobre el borde
+      let t = 2.5 + crest * 1.5 + crumb * 1.1 + lump * 1.5 + (big - 0.5) * 0.8 + hill * 0.5 - shade;
+      if (top && top <= blades + 1.5) t -= 1.4; else if (field[o - 1] <= TILLED_AT) t -= 1;                   // sombra del pasto, que está más alto
+      if (field[o + bw] <= TILLED_AT) t = Math.max(t, 3.4); else if (field[o + 1] <= TILLED_AT) t += 0.6;     // el canto que mira a la luz
+      const clod = stampAt(X, Y, 6, 5, s + 107, 0.3, ['leaf2', 'stone2', 'leaf2']);                          // terrones
+      if (clod) t += clod === 'd' || clod === 'm' ? -0.9 : 1;
+      if (rained) t -= 1.3;
+      px[out] = P.till[k][clamp(Math.round(t), 0, 5)]; continue;
+    }
     const talus = mass[o] > 0.26 ? (mass[o] - 0.22) * 1.5 + (up ? 0.12 : 0) : 0;                              // piedras caídas al pie de la sierra
     const rockBit = talus ? stampAt(X, Y, 7, 6, s + 60, clamp(talus, 0, 0.6), ['stone2', 'stone', 'stone2', 'stone3', 'stone']) : null;
     if (white) {
@@ -266,6 +325,7 @@ function paint(tx0, ty0, tx1, ty1, white) {
     }
     if (rockBit) { px[out] = P.rock[clamp(STONE_T[rockBit] - (shade > 1 ? 1 : 0), 0, 6)]; continue; }
 
+    if (field[o] > 0.13 && hash(X, Y, s + 108) < (field[o] - 0.1) * 0.75 && L > 0.6) { px[out] = P.till[k][clamp(Math.round(2.6 + (fine - 0.5) * 3 - shade - (rained ? 1 : 0)), 0, 5)]; continue; }   // terrones que saltaron afuera
     const R = P.soil[k];
     // Borde del pasto sobre la arena o la tierra: filo que cuelga, y su sombra
     if (k === B.beach) {
@@ -297,6 +357,7 @@ function paint(tx0, ty0, tx1, ty1, white) {
     if (kind[o + bw] === B.beach || kind[o - 1] === B.beach) t += 0.9; else if (kind[o + 1] === B.beach) t -= 1;
     t += (mid - 0.5) * 1.5 + (dune > 0.085 ? -0.6 : dune < -0.085 ? 0.6 : 0);
     let bare = 0, motif = null;
+    if (marked[o]) t += vnoise(X / 3, Y / 2.4, s + 109) > 0.5 ? -0.9 : 0.5;      // campo marcado: pasto pisado
     if (k === B.meadow) motif = stampAt(X, Y, 6, 5, s + 70, 0.2, ['tuft', 'blade', 'tuft2', 'blade']);
     else if (k === B.savanna) {
       bare = vnoise(X / 8, Y / 5.5, s + 71) + (fine - 0.5) * 0.22 + (big - 0.5) * 0.35 - 0.76;                // peladares de tierra seca
