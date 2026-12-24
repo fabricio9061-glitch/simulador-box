@@ -8,6 +8,7 @@ import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, FROG2, OWL2, SHARK2, FISH2 } from './critter-art.js';
 import { critterRig, putRig } from './critter-rig.js';
+import { trunkOf } from '../world/cat-climb.js';
 import { swimChain, paintSwimmer } from './swimmers.js';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
@@ -102,7 +103,7 @@ function spreadStill(list, timeMs) {
     if ((c.z ?? 0) > 0.3) c.oz = -dv; else c.oy = dv;                     // en un árbol: unas más arriba, otras más abajo
   }
 }
-const isAir = c => (c.k === 'heron' && (c.z ?? 0) > 0.3) || ((c.k === 'monkey' || c.k === 'jaguar') && c.z > 0.3) || c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
+const isAir = c => (c.k === 'heron' && (c.z ?? 0) > 0.3) || ((c.k === 'monkey' || c.k === 'jaguar') && c.z > 0.3) || (c.k === 'jaguar' && !!c.cp && c.cp !== 'go' && c.cp !== 'land') || c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
 const last = { ground: 0, air: 0, farm: 0 };
 const FAR = 1.4;
 // Tamaño de cada especie respecto del dibujo (mismo píxel que la vaca y el zorro): un cangrejo es del largo de un ratón,
@@ -140,6 +141,30 @@ function sickMark(ctx, x, y, S, tm, V) {
     ctx.fillStyle = '#f2ead8'; ctx.fillRect(X - P, Y, 3 * P, P); ctx.fillRect(X, Y - P, P, 3 * P);
     ctx.fillStyle = '#d05050'; ctx.fillRect(X, Y, P, P);
   }
+}
+// La rama gruesa donde se echa el jaguar: sale del tronco hacia el lado al que mira y se afina entre las hojas. Aparece a
+// medida que el jaguar llega a la copa (abajo no hace falta) y se queda quieta: él camina sobre ella.
+const LIMBS = new Map();
+function limbArt(len, thick) {
+  const key = len + '|' + thick;
+  let c = LIMBS.get(key);
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = len; c.height = thick + 5;
+  const g = c.getContext('2d'), R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  for (let x = 0; x < len; x++) {
+    const f = x / len, w = Math.max(1, Math.round(thick * (1 - f * 0.6))), y = 3 - Math.round(Math.sin(f * 2.4) * 1.6);
+    R(x, y, 1, w, '#7a4f2a'); R(x, y, 1, 1, x % 5 === 2 ? '#8a5c34' : '#a37245');
+    if (w > 1) R(x, y + w - 1, 1, 1, '#4f3119');
+    if (w > 3 && x % 7 === 4) R(x, y + 2, 2, 1, '#5f3c20');
+  }
+  LIMBS.set(key, c);
+  return c;
+}
+function catLimb(ctx, grid, c, cam, t, S) {
+  const a = Math.max(0, Math.min(1, (c.rz / (c.cz ?? 1.05) - 0.45) / 0.3)); if (!a) return;
+  const [tx, ty] = trunkOf(grid, c.ct), f = c.cf ?? 1, img = limbArt(c.young ? 18 : 28, c.young ? 4 : 5);
+  ctx.save(); ctx.globalAlpha *= a; ctx.translate(Math.round(cam.x + (tx - f * 0.06) * t), Math.round(cam.y + (ty - (c.cz ?? 1.05)) * t)); if (f < 0) ctx.scale(-1, 1);
+  ctx.drawImage(img, 0, Math.round(-2 * S), Math.ceil(img.width * S), Math.ceil(img.height * S)); ctx.restore();
 }
 export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'ground', pick = null) {
   const list = grid.critters;
@@ -255,6 +280,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       }
     } else if (c.k === 'jaguar') {
       if (c.z < 0.25) shadow(ctx, x, gy, (c.young ? 7 : 12) * S, 1.8 * S, 0.22); else shadow(ctx, x, gy, 6 * S, S, 0.08);
+      if (c.ct != null && grid.tree[c.ct]) catLimb(ctx, grid, c, cam, t, SB);   // la rama que lo aguanta
       RIG.slope = Math.tan(tl); const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); RIG.slope = 0;   // el cuerpo pisa la cuesta (body.js)
       putRig(ctx, r, x, y, S, face, 0, r.tilt ?? 0);
     } else if (c.k === 'bat') {
