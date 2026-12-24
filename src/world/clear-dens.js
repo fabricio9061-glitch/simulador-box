@@ -1,4 +1,4 @@
-// Partidas de antes de la v220: lo que había quedado encima de una cueva se corrige al cargar. Los campos y las murallas
+// Partidas de antes de la v223: lo que había quedado encima de una cueva se corrige al cargar. Los campos y las murallas
 // se levantan, el corral que la tapaba se desarma (trazan otro) y los edificios se mudan a otro lugar del pueblo.
 import { BUILD, demolish } from './build.js';
 import { onCave } from './ground.js';

@@ -26,6 +26,7 @@ import { pierOf } from '../world/fishing.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
 import { drawDead, heapFrame } from './dead.js';
+import { stoneChunk } from './ores.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
 import * as CRITTERS from './critters.js';
 import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
@@ -614,8 +615,7 @@ function drawPile(ctx, cam, p, inv, picked) {
   }
   for (let k = 0; k < stones; k++) {                                        // piedras
     const sx = x + (3.4 + (k % 2) * 1.1) * u, sy = y + (3.8 - (k >> 1) * 1) * u;
-    ctx.fillStyle = '#6e737c'; ctx.fillRect(sx, sy, 1.2 * u, 0.9 * u);
-    ctx.fillStyle = '#b4b8c0'; ctx.fillRect(sx, sy, 0.8 * u, 0.4 * u);
+    ctx.drawImage(stoneChunk(k), sx - 0.3 * u, sy - 0.5 * u, 7 * t / 16, 6 * t / 16);
   }
   for (let k = 0; k < sacks; k++) {                                         // bolsas de trigo
     const sx = x + (3.6 + k * 1.2) * u, sy = y + 1 * u;

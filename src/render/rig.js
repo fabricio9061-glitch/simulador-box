@@ -48,6 +48,8 @@ const SP = {
 // Lo propio de cada especie (ai/ethology.js), hecho postura. Mientras camina hacia el lugar, camina.
 const OWN = {
   Hunt: (sp, j) => j.leap ? 'leap' : j.listen ? 'listen' : null,
+  DenDig: (sp, j, mv) => mv ? null : 'dig',
+  DenEat: (sp, j, mv) => mv ? null : j.at ? 'tear' : 'idle',
   LieLow: (sp, j, mv) => mv ? null : j.nest ? 'lie' : 'low',
   NestBuild: (sp, j, mv) => mv ? null : j.lying ? 'lie' : 'root',
   FeedPups: (sp, j, mv) => mv ? null : j.near ? 'feed' : 'idle',

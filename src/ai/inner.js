@@ -24,6 +24,7 @@ import { JOBS as ANIMAL_JOBS } from './jobs/animal-jobs.js';
 import { waterFor } from './utility.js';
 import { eats } from '../data/foodweb.js';
 import { warrenPlan, warrenThought, warrenMapLine, STEP_WORDS, burrowOf } from '../world/warren.js';
+import { denThought } from '../world/fox-den.js';
 import { inHeat, wellFed, inSeason, broody, crowded } from '../systems/reproduction.js';
 import { seasonIndex } from '../world/seasons.js';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded } from './territory.js';
@@ -371,7 +372,7 @@ export function thoughtE(w, e, tick) {
   if (!b) return '';
   const fem = w.get(e, 'Sex')?.sex === 'F', cur = b.job?.type, n = w.get(e, 'Needs') ?? {}, al = alarmFresh(b, tick, 200);
   if (b.hibernating) return 'Duermo todo el invierno en mi cueva. Zzz...';
-  const wt = cur !== 'Flee' && cur !== 'FleeFire' ? warrenThought(w, e, tick) : '';   // madriguera, despensa, nido (world/warren.js)
+  const wt = cur !== 'Flee' && cur !== 'FleeFire' ? denThought(w, e) || warrenThought(w, e, tick) : '';   // madriguera, despensa, nido (world/warren.js)
   if (wt) return wt;
   if (b.asleep && cur === 'Brood') return 'Zzz... duermo encima de mis huevos, para que no se enfríen.';
   if (b.asleep && cur === 'Sleep' && SPECIES[w.get(e, 'Species').id]?.roosts && !w.has(e, 'Livestock')) return `Zzz... duermo ${g(fem, 'subido', 'subida')} a una rama: de noche no veo nada, y acá arriba no me alcanzan.`;

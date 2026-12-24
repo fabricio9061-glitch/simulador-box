@@ -192,6 +192,9 @@ const ICONS = {
   heart: [
     '............', '..kk....kk..', '.kPPk..kPPk.', 'kPwPPkkPPPPk', 'kPwPPPPPPPPk', 'kPPPPPPPPPMk',
     '.kPPPPPPPMk.', '..kPPPPPMk..', '...kPPPMk...', '....kPMk....', '.....kk.....', '............'],
+  shine: [
+    '.....y......', '..y..y..y...', '...yyyyy....', '..yywwyyy...', 'yyywyyyYyyy.', '..yyyyYYy...',
+    '............', 'uuUuuwuUuuuU', 'UuuuUuuuuUuu', 'uwuUuuUuuwuu', 'UUuuuuuUuuuU', 'kkkkkkkkkkkk'],
   star: [
     '.....kk.....', '....kyyk....', '....kyyk....', 'kkkkyyyykkkk', 'kyyyyyyyyyyk', '.kyyyyyyyyk.',
     '..kyyyyyyk..', '..kyyyyyyk..', '.kyyyYYyyyk.', '.kyYYkkYYyk.', 'kYYkk..kkYYk', 'kkk......kkk'],
