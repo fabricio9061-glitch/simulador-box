@@ -119,14 +119,19 @@ import { Camera } from './render/camera.js';
 import { Shaders } from './render/shaders.js';
 import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=228';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { spriteFrame } from './render/sprites.js';
-import { serialize, deserialize, store, fetchSaved, KEYS } from './core/save.js';
+import { serialize, deserialize } from './core/save.js';
+import * as worlds from './core/worlds.js?v=230';
+import { settings } from './core/settings.js?v=230';
+import { buildMenu } from './ui/menu.js?v=230';
 
+// Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
+export const VERSION = 230;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
 
 // Estado del juego. La simulación (world, grid, clock) no toca el canvas.
-const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1, start: 'god', fauna: 1 };
+const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1, start: 'god', fauna: 1, id: null, name: '' };   // id y name: qué mundo guardado es
 const clock = new GameClock();
 const renderer = new TerrainRenderer();
 const cam = new Camera();
@@ -145,11 +150,13 @@ function regenerate() {
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
   if (village) clearRoofs(grid, world);                              // los primeros campos no pisan casas ni hogueras
   seenLog = null;
-  if (params.start === 'god') setTimeout(() => toast(`Un mundo salvaje, sin humanos. En Vida → Aldeano, ${matchMedia('(pointer:coarse)').matches ? 'tocá' : 'hacé clic en'} el mapa para crear al primero`, 7000), 600);
-  else if (params.start !== 'village') setTimeout(() => toast('Desde cero: una pareja y un campamento. Trazá chozas y una granja; solo nacen hijos si sobra una cama, y en Vida → Aldeano sumás gente', 7000), 600);
   tools?.refresh(); tools?.hideCats(params.start === 'god' ? ['build'] : []);
   populate();
   showStats(); fitView();
+}
+function welcome() {
+  if (params.start === 'god') setTimeout(() => toast(`Un mundo salvaje, sin humanos. En Vida → Aldeano, ${matchMedia('(pointer:coarse)').matches ? 'tocá' : 'hacé clic en'} el mapa para crear al primero`, 7000), 600);
+  else if (params.start !== 'village') setTimeout(() => toast('Desde cero: una pareja y un campamento. Trazá chozas y una granja; solo nacen hijos si sobra una cama, y en Vida → Aldeano sumás gente', 7000), 600);
 }
 // Manadas de vacas en praderas y sabanas; pocas manadas de lobos en bosques y colinas.
 // Cada manada empieza donde puede llegar caminando a agua dulce (no en una isla sin agua).
@@ -205,9 +212,10 @@ function trimFauna(prev) {
   toast(gone ? `Se fueron ${gone} animales de la isla` : 'Cambió la cantidad de fauna', 2500);
 }
 function count(id) { let n = 0; for (const e of world.query('Species', 'Health')) if (world.get(e, 'Species').id === id) n++; return n; }
+let landText = '';
 function showStats() {
   const s = map.stats;
-  $('stats').textContent = `Tierra ${s.land}% · Bosque ${s.forest}% · Montaña ${s.mountain}%`;
+  landText = `Tierra ${s.land}% · Bosque ${s.forest}% · Montaña ${s.mountain}%`;
 }
 function showPopulation() {
   const humans = count('human');
@@ -667,8 +675,8 @@ function draw() {
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing?.k === 'bug' ? thing.o : null);
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing);      // patos en vuelo, búhos y murciélagos
   drawBeams(ctx, cam, now, vh);
-  if (!fx) drawFloaters(ctx, cam, now);
-  drawClouds(ctx, cam, now, map.W * TILE, map.H * TILE, map.seed ?? 0, vw, vh);
+  if (!fx && settings.texts) drawFloaters(ctx, cam, now);
+  if (settings.clouds) drawClouds(ctx, cam, now, map.W * TILE, map.H * TILE, map.seed ?? 0, vw, vh);
   drawWeather(ctx, vw, vh, now, grid.season ?? 0, grid.weather);
   drawStorm(ctx, grid, cam, TILE, vw, vh, now, clock.tick);
   const dark = clock.darkness();                       // noche: velo azul oscuro
@@ -676,7 +684,7 @@ function draw() {
     drawFires(ctx, grid, cam, TILE, vw, vh, now, 0);
     shaders.render(cv, { cam, vw, vh, map, grid, world, sea: params.sea, now, clock });
     top.setTransform(1, 0, 0, 1, 0, 0); top.clearRect(0, 0, topCv.width, topCv.height); top.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawFloaters(top, cam, now);
+    if (settings.texts) drawFloaters(top, cam, now);
   } else {
     if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
     drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now);
@@ -982,18 +990,21 @@ const SIM_MS = 18;                                                    // lo que 
 let last = performance.now(), uiTimer = 0;
 const setText = (id, text) => { const el = $(id); if (el.textContent !== text) el.textContent = text; };   // solo si cambió: escribir lo mismo rehace la página
 function frame(now) {
-  watchSpeed(now - last);
-  const ticks = clock.advance(now - last);
+  if (!menu.isOpen) watchSpeed(now - last);
+  const ticks = menu.isOpen && !(menu.atHome && wild) ? 0 : clock.advance(now - last);   // con el menú abierto el mundo espera (el de muestra, sin partida, sí vive)
   last = now;
   if (terrainDirty) { terrainDirty = false; classify(map, params.sea); map.version = (map.version ?? 0) + 1; renderer.render(map, params.sea); plantTrees(grid); terrainChanged(grid, world); hoverAgain?.(); showStats(); }
   // Cada sistema ve cada tick (los que corren cada N ticks no se saltean). Si el equipo no llega (x10 en un mundo lleno), se
   // deja para después en vez de trabar la pantalla: el mundo avanza un poco más lento, pero se mueve parejo.
   const t0 = performance.now();
+  simming = true;
   for (let i = 0; i < ticks; i++) { clock.step(); simulate(); if (performance.now() - t0 > SIM_MS) break; }
+  simming = false;
   setText('clockTxt', clock.label()); setText('seasonTxt', SEASONS[seasonIndex(clock.tick)].name);
   const wx = grid?.weather === 'rain' || grid?.weather === 'snow' ? grid.weather : '';   // lluvia o nieve: icono pixel junto al reloj
   if ($('wx').dataset.w !== wx) { $('wx').dataset.w = wx; $('wx').hidden = !wx; if (wx) { $('wx').src = iconURL(wx); $('wx').title = wx === 'rain' ? 'Lluvia' : 'Nieve'; } }
   if (now - uiTimer > 200) { uiTimer = now; checkNews(); showPanel(); showPopulation(); if (!$('summary').hidden) drawPop(); }
+  if (menu.atHome) homeView(now);
   draw();
   requestAnimationFrame(frame);
 }
@@ -1050,10 +1061,10 @@ function strokeAt(x, y, first) {
   else if (tool.build || tool.erase) { if (first) lastTile = null; buildAt(x, y); }
   else if (tool.bug) bugTool(x, y, first);
 }
-// Celular: tocar el mapa cierra el cajón, el Resumen o Mundo que esté abierto, sin hacer nada más.
+// Celular: tocar el mapa cierra el cajón o el Resumen que esté abierto, sin hacer nada más.
 function closeSheets() {
   if (!PHONE.matches) return false;
-  const open = tools.isOpen || !$('summary').hidden || !$('world').hidden;
+  const open = tools.isOpen || !$('summary').hidden;
   if (open) { tools.close(); closeSides(); }
   return open;
 }
@@ -1140,7 +1151,7 @@ stage.addEventListener('pointerup', e => {
   dragging = false;
 });
 stage.addEventListener('pointercancel', e => { endTouch(e); dropWaiting(); dragging = false; });
-stage.addEventListener('wheel', e => { if (e.target.closest('.summary, .world, .toolbar, .panel')) return; e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
+stage.addEventListener('wheel', e => { if (e.target.closest('.summary, .toolbar, .panel')) return; e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
 function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, brushSize, tool.brush); terrainDirty = true; }
 // Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
 function zoneAt(sx, sy) {
@@ -1284,13 +1295,15 @@ function epic() {
 // Sonido sintetizado (sin archivos): un acorde que sube; el primero, más largo y con un brillo agudo.
 let audio = null;
 function chime(big) {
+  const vol = settings.volume / 70;                                  // 70% es el volumen de siempre
+  if (!vol) return;
   try {
     audio ??= new (window.AudioContext || window.webkitAudioContext)();
     const t0 = audio.currentTime, notes = big ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [659.25, 987.77];
     notes.forEach((f, i) => {
       const o = audio.createOscillator(), g = audio.createGain(), at = t0 + i * (big ? 0.12 : 0.07), len = big ? 2.2 : 0.6;
       o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.value = f;
-      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(big ? 0.12 : 0.08, at + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime((big ? 0.12 : 0.08) * vol, at + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
       o.connect(g).connect(audio.destination); o.start(at); o.stop(at + len + 0.05);
     });
   } catch {}
@@ -1639,8 +1652,9 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'Escape') {                                    // de a un paso: suelta la herramienta, cierra lo abierto y recién después la ficha
     if (tool.id !== 'move') tools.pick('move');
     else if (tools.isOpen) tools.close();
-    else if (!$('summary').hidden || !$('world').hidden) closeSides();
-    else { selected = null; thing = null; showPanel(); }
+    else if (!$('summary').hidden) closeSides();
+    else if (selected != null || thing) { selected = null; thing = null; showPanel(); }
+    else openPause();
   }
 });
 // WASD o flechas: mover el mapa mientras la tecla está apretada (por código de tecla, para que ande en cualquier teclado).
@@ -1664,14 +1678,6 @@ window.addEventListener('keyup', e => panKeys.delete(e.code));
 window.addEventListener('blur', () => panKeys.clear());
 
 // ---- controles ----
-const shapeName = v => (v < 0.34 ? 'Isla' : v < 0.67 ? 'Islas' : 'Archipiélago');
-function syncUI() {
-  $('seed').value = params.seed;
-  $('sea').value = Math.round(params.sea * 100); $('seav').textContent = Math.round(params.sea * 100) + '%';
-  $('shape').value = Math.round(params.shape * 100); $('shapev').textContent = shapeName(params.shape);
-  $('size').value = params.size; $('fauna').value = String(params.fauna ?? 1);
-  $('start').value = params.start ?? 'god';
-}
 // Iconos de las criaturas a partir de sus propios sprites.
 // Iconos de las criaturas con su arte de cerca (32x24 o 32x32), recortado al dibujo y centrado en un cuadrado.
 function icon(sp, sex, look) {
@@ -1691,7 +1697,7 @@ const tools = buildPanel($('toolbar'), {
   speeds: SPEEDS, speed: clock.speed, onSpeed: s => { clock.speed = s; }, speedEl: $('speed'), infoEl: $('info'), onOpen: () => { if (PHONE.matches) closeSides(); },
   viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'view', tip: 'Aleja la cámara hasta ver el mundo entero (F)', onClick: () => fitView() },
     { id: 'home', label: 'Aldea', icon: 'farm', tip: 'Centra la cámara en la aldea (V)', onClick: () => focusVillage() },
-    { id: 'sum', label: 'Resumen', on: () => !$('summary').hidden, icon: 'speed', tip: 'Gráficos de población, nacimientos, muertes y almacén', onClick: () => toggleSide('summary') },
+    { id: 'sum', label: 'Resumen', on: () => !$('summary').hidden, icon: 'speed', tip: 'Gráficos de población, nacimientos, muertes y almacén', onClick: () => toggleSummary() },
     { id: 'smell', label: 'Olores', icon: 'nose', tip: 'Muestra los olores como una bruma que el viento corre: rojo cazadores, verde los que comen plantas, azul la gente, violeta carroña, ámbar marcas de territorio, amarillo nidos y hormigueros, rosa hembras en celo, gris humo (O)', on: () => showScent, onClick: () => toggleScent() },
     { id: 'shaders', label: 'Shaders', icon: 'shine', tip: 'Prende o apaga los shaders: sol y sombras, agua que brilla, bruma y noche con luces (L)', on: () => shadersOn, onClick: () => toggleShaders() },
     { id: 'min', label: 'Sin menús', icon: 'minimal', tip: 'Esconde toda la interfaz (H)', onClick: () => toggleMinimal() }],
@@ -1700,19 +1706,15 @@ const tools = buildPanel($('toolbar'), {
 document.querySelectorAll('img[data-icon]').forEach(img => { img.src = iconURL(img.dataset.icon); });
 document.documentElement.style.setProperty('--lock', `url(${iconURL('lock')})`);
 const radial = buildRadial($('radial'), { icons, hidden: cat => tools?.isHidden(cat), onPick: id => tools.pick(id), onInspect: e => { selected = e; thing = null; showPanel(); } });
-// Resumen y Mundo comparten el lado derecho: solo uno abierto a la vez.
-function closeSides() { $('summary').hidden = $('world').hidden = true; $('worldBtn').setAttribute('aria-pressed', false); }
+function closeSides() { $('summary').hidden = true; }
 document.querySelectorAll('[data-close]').forEach(b => { b.onclick = closeSides; });
-function toggleSide(which) {
+function toggleSummary() {
   if (PHONE.matches) tools.close();
-  for (const [id, btn] of [['summary', null], ['world', 'worldBtn']]) {
-    const show = id === which && $(id).hidden;
-    $(id).hidden = !show; if (btn) $(btn).setAttribute('aria-pressed', show);
-  }
-  if (!$('summary').hidden) { showPopulation(); drawPop(); }
+  const el = $('summary'); el.hidden = !el.hidden;
+  if (!el.hidden) { showPopulation(); drawPop(); }
 }
-$('worldBtn').onclick = () => { toggleSide('world'); showAutoSave(); };
-$('popbar').onclick = () => toggleSide('summary');                    // tocar los contadores abre el resumen con el gráfico
+$('worldBtn').onclick = () => openPause();
+$('popbar').onclick = () => toggleSummary();                    // tocar los contadores abre el resumen con el gráfico
 // El contador se puede guardar: queda solo aldeanos y el total de animales (se recuerda la elección).
 const foldCensus = on => { $('pop').classList.toggle('folded', on); $('censusFold').textContent = on ? '‹' : '›'; $('censusFold').setAttribute('aria-pressed', on); $('censusFold').title = on ? 'Mostrar el contador por grupos' : 'Guardar el contador (mostrar solo el total)'; try { localStorage.setItem('simuladorbox.censusFolded', on ? '1' : '0'); } catch {} };
 try { foldCensus(localStorage.getItem('simuladorbox.censusFolded') === '1'); } catch { foldCensus(false); }
@@ -1731,23 +1733,36 @@ $('chartLegend').onclick = e => { const b = e.target.closest('[data-k]'); if (!b
 
 // ---- guardar y cargar ----
 let toastTimer = 0;
+let simming = false;                                                   // un aviso que sale de la simulación no aparece sobre un menú
 function toast(text, ms = 2200) {
+  if (simming && menu.isOpen) return;
   const t = $('toast'); t.textContent = text; t.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
 const snapshot = () => serialize({ params, map, grid, world, clock, stats, village });
-function saveGame(key = KEYS.manual) {
-  const ok = store(key, snapshot());
-  if (key === KEYS.manual) toast(ok ? `Partida guardada · ${clock.label()}` : 'No se pudo guardar en este navegador: usa Descargar');
+let playing = false, wild = false;                                    // playing: hay una partida en curso (si no, el mundo del fondo del menú no se guarda)
+// Lo que muestra la lista de mundos sin abrir la partida.
+function worldInfo() {
+  const c = document.createElement('canvas'); c.width = 160; c.height = 120;
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.drawImage(renderer.canvas, 0, 0, 160, 120); if (renderer.trees) g.drawImage(renderer.trees, 0, 0, 160, 120);
+  const people = count('human');
+  return { day: clock.day, season: SEASONS[seasonIndex(clock.tick)].name, people, animals: animalsIn(popSample(clock.tick)), thumb: c.toDataURL('image/jpeg', 0.8) };
+}
+async function saveGame(kind = 'manual', closing = false) {
+  if (!playing) return false;
+  const label = clock.label(), ok = await worlds.save(kind, snapshot(), worldInfo(), closing);
+  if (kind === 'manual') toast(ok ? `Partida guardada · ${label}` : 'No se pudo guardar en este navegador: usá Descargar una copia', ok ? 2200 : 5000);
   return ok;
 }
-function loadGame(data) {
+function loadGame(data, quiet = false) {
   try {
     const s = deserialize(data, World);
-    Object.assign(params, s.params); syncUI();
+    Object.assign(params, { fauna: 1, id: null, name: '' }, s.params);
+    params.id ??= worlds.newId(); params.name ||= worlds.nameFor(params.seed);
     map = s.map; classify(map, params.sea);
     grid = new Grid(map); s.applyGrid(grid);
-    world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village; selected = null; treesDrawn = -1;
+    world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village; selected = null; thing = null; treesDrawn = -1;
     if (village) { territorySystem(grid, village, 0, true); paintFactions(world, village); }
     if (!grid.fish) initFish(grid);
     if (!grid.ore) initOres(grid);
@@ -1762,46 +1777,85 @@ function loadGame(data) {
     rescueStranded(world, grid);
     rng = makeRng(params.seed * 7919 + clock.tick);
     villagers = count('human');
-    params.start = !village || village.godStart != null ? 'god' : village.auto === false ? 'zero' : 'village'; syncUI();
+    params.start = !village || village.godStart != null ? 'god' : village.auto === false ? 'zero' : 'village';
     seenLog = village?.log?.at(-1) ?? null; tools.refresh(); tools.hideCats(params.start === 'god' ? ['build'] : []);
     showStats(); fitView(); showPanel();
     const moved = clearDens(world, grid, village ? [village, ...(village.rivals ?? [])] : []);   // campos, cercas y casas que tapaban una cueva
     clearRoofs(grid, world);
-    toast(`Partida cargada · ${clock.label()}${moved ? '. Lo que tapaba las cuevas se movió a otro lugar' : ''}`);
-  } catch (err) { toast('No se pudo cargar: ' + err.message); }
+    if (!quiet) toast(`Partida cargada · ${clock.label()}${moved ? '. Lo que tapaba las cuevas se movió a otro lugar' : ''}`);
+    return true;
+  } catch (err) { toast('No se pudo cargar: ' + err.message, 4000); return false; }
 }
-function showAutoSave() {
-  const a = fetchSaved(KEYS.auto), b = $('autoBtn');
-  b.hidden = !a;
-  if (a) b.textContent = `Continuar guardado automático (${new Date(a.savedAt).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })})`;
-}
-$('saveBtn').onclick = () => saveGame();
-$('loadBtn').onclick = () => { const d = fetchSaved(KEYS.manual); d ? loadGame(d) : toast('No hay partida guardada en este navegador'); };
-$('autoBtn').onclick = () => { const d = fetchSaved(KEYS.auto); if (d) loadGame(d); };
-$('exportBtn').onclick = () => {
+function exportGame() {
   const blob = new Blob([JSON.stringify(snapshot())], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `simuladorbox-${params.seed}-dia${clock.day}.json`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-};
-$('importBtn').onclick = () => $('importFile').click();
+}
 $('importFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
-  try { loadGame(JSON.parse(await f.text())); } catch { toast('Ese archivo no es una partida'); }
+  let data; try { data = JSON.parse(await f.text()); } catch { toast('Ese archivo no es una partida'); return; }
+  if (data?.params) data.params.id = worlds.newId();                  // entra como un mundo más: no pisa a ninguno
+  later(() => { if (loadGame(data)) { play(); saveGame('auto'); } else openHome(); });
 };
-setInterval(() => { if (world && clock.speed) saveGame(KEYS.auto); }, 120000);   // guardado automático cada 2 minutos
-window.addEventListener('pagehide', () => { if (world) saveGame(KEYS.auto); });
-$('sea').oninput = e => { params.sea = e.target.value / 100; $('seav').textContent = e.target.value + '%'; terrainDirty = true; };
-$('shape').oninput = e => { params.shape = e.target.value / 100; $('shapev').textContent = shapeName(params.shape); };
-$('shape').onchange = regenerate;
-$('size').onchange = e => { params.size = +e.target.value; regenerate(); };
-$('fauna').onchange = e => { const prev = params.fauna ?? 1; params.fauna = +e.target.value; trimFauna(prev); };
-$('start').onchange = e => { params.start = e.target.value; regenerate(); };
-$('go').onclick = () => { params.seed = parseInt($('seed').value, 10) || 0; regenerate(); };
-$('seed').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
-$('rnd').onclick = () => { params.seed = Math.floor(Math.random() * 99999); syncUI(); regenerate(); };
-$('rnd').onpointerdown = e => e.stopPropagation();
+let savedAt = performance.now();
+setInterval(() => {                                                    // guardado automático, cada lo que diga Opciones
+  if (!playing || !clock.speed || menu.isOpen || !settings.autosave || performance.now() - savedAt < settings.autosave * 60000) return;
+  savedAt = performance.now(); saveGame('auto');
+}, 5000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame('auto'); });   // en el celular, cambiar de aplicación puede ser el último aviso
+window.addEventListener('pagehide', () => { saveGame('auto', true); });
+
+// ---- menús ----
+let worldReady = null;                                                 // id del mundo guardado que ya está abierto detrás del menú
+const later = f => { menu.wait(); setTimeout(f, 40); };                // deja dibujar «Preparando el mundo» antes del trabajo pesado
+function play() {
+  playing = true; wild = false; worldReady = params.id; savedAt = performance.now();
+  menu.close(); $('panel').hidden = true; tools.setSpeed(1); resize(); fitView();
+}
+function openPause() {
+  if (!playing || menu.isOpen) return;
+  tools.pick('move'); tools.close(); closeSides(); radial.close(); $('toast').hidden = true; menu.pause();
+}
+function openHome() {
+  playing = false; selected = null; thing = null; showPanel(); showScent = false; $('toast').hidden = true;
+  if (document.body.classList.contains('minimal')) toggleMinimal();
+  menu.home();
+}
+async function openWorld(id, kind = worlds.newest(worlds.get(id))) {
+  if (worldReady === id && !playing) { play(); return; }
+  menu.wait();
+  try {
+    const data = await worlds.load(id, kind); data.params.id = id; data.params.name = worlds.get(id).name;
+    later(() => { if (loadGame(data)) play(); else openHome(); });
+  } catch (err) { toast('No se pudo abrir: ' + err.message, 4000); openHome(); }
+}
+// Detrás del menú principal: el mundo de cerca, con la cámara que lo recorre despacio.
+function homeView(now) {
+  const W = map.W * TILE, H = map.H * TILE, t = now / 1000, z = Math.max(viewW / W, viewH / H) * 1.7;
+  cam.z = z;
+  cam.x = viewW / 2 - W * z * (0.5 + 0.13 * Math.sin(t / 41)); cam.y = viewH / 2 - H * z * (0.5 + 0.12 * Math.cos(t / 53));
+}
+const QUALITY = { auto: 2, high: 2, mid: 1.5, low: 1 };
+function applySetting(k) {
+  if (k === 'quality') { maxRes = QUALITY[settings.quality] ?? 2; steps = null; speedWatch = settings.quality === 'auto' ? { n: 0, sum: 0, skip: 60 } : null; resize(); }
+  else if (k === 'ui') document.documentElement.style.setProperty('--ui', settings.ui / 100);
+  else if (k === 'volume') chime(false);                               // para escuchar cómo quedó
+}
+const menu = buildMenu($('menu'), {
+  version: VERSION, current: () => params, clockText: () => `${clock.label()} · ${SEASONS[seasonIndex(clock.tick)].name}`, landText: () => landText,
+  shaders: { get on() { return shadersOn; }, get slow() { return !shadersOn && slowPref(); }, toggle: () => toggleShaders(), reset: () => { try { localStorage.removeItem('simuladorbox.shaders'); } catch {} setShaders(true); } },
+  fullscreen: { can: !!document.fullscreenEnabled, get on() { return !!document.fullscreenElement; }, toggle: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('El navegador no dejó poner pantalla completa')) },
+  onSetting: applySetting, onResume: () => menu.close(), onSave: () => saveGame(), onExport: exportGame, onImport: () => $('importFile').click(),
+  onRestore: () => openWorld(params.id, 'manual'), onOpen: id => openWorld(id),
+  onCreate: d => later(() => { Object.assign(params, d, { id: worlds.newId() }); clock.tick = TICKS_PER_DAY * 0.25; regenerate(); play(); welcome(); saveGame('auto'); }),
+  onDelete: async id => { if (worldReady === id) worldReady = null; await worlds.remove(id); },
+  onExit: async () => { if (await saveGame('auto')) openHome(); else toast('No se pudo guardar en este navegador. Descargá una copia antes de salir', 5000); },
+  onRename: name => { params.name = name; worlds.rename(params.id, name); },
+  onSea: v => { params.sea = v; terrainDirty = true; },
+  onFauna: v => { const prev = params.fauna ?? 1; params.fauna = v; trimFauna(prev); },
+});
 let keepView = false;                                          // al cambiar de interfaz no se reencuadra el mapa
 const ro = new ResizeObserver(() => { if (!map) return; resize(); if (keepView) keepView = false; else fitView(); });
 // Interfaz mínima: solo el mundo, el reloj y este botón. La de gestión muestra todas las barras y paneles.
@@ -1813,6 +1867,7 @@ function toggleScent() {
 // Shaders: se prenden y apagan desde Ver (tecla L) y se recuerda la elección.
 let shaders = null, shadersOn = false, speedWatch = null;
 const pref = (v) => { try { if (v === undefined) return localStorage.getItem('simuladorbox.shaders'); localStorage.setItem('simuladorbox.shaders', v); } catch {} return null; };
+const slowPref = v => { try { if (v === undefined) return !!localStorage.getItem('simuladorbox.shadersLento'); localStorage.setItem('simuladorbox.shadersLento', v ? '1' : ''); } catch {} return false; };   // ¿se apagaron solos?
 function setShaders(on) {
   if (on) shaders ??= new Shaders(glCv);
   shadersOn = on && shaders.ok;
@@ -1823,7 +1878,7 @@ function toggleShaders() {
   const on = !shadersOn;
   if (speedWatch) speedWatch.undo = null;                      // si los eligió la persona, no se tocan más solos
   if (!setShaders(on)) { toast('Este dispositivo no puede usar shaders'); return; }
-  pref(on ? '1' : '0'); toast(on ? 'Shaders prendidos' : 'Shaders apagados');
+  pref(on ? '1' : '0'); slowPref(false); toast(on ? 'Shaders prendidos' : 'Shaders apagados');
 }
 // Cuida que el juego ande fluido: si va a menos de 45 cuadros por segundo, prueba de a una cosa (dibujar con menos
 // píxeles, apagar los shaders si la persona no los eligió) y la deja solo si sirvió. Si nada sirve (el teléfono en ahorro
@@ -1846,7 +1901,7 @@ function watchSpeed(dt) {
   const avg = w.sum / w.n; w.sum = w.n = 0;
   if (w.undo) {                                                 // ¿sirvió lo último que se probó?
     if (avg > w.was * 0.88) w.undo();
-    else if (w.step.shaders) { pref('0'); toast('Apagué los shaders porque el juego iba lento. Se prenden en Ver → Shaders.', 5000); }
+    else if (w.step.shaders) { pref('0'); slowPref(true); toast('Apagué los shaders porque el juego iba lento. Se prenden en Opciones → Gráficos.', 5000); }
     w.undo = null; w.skip = 20; return;
   }
   if (avg < 22) return;
@@ -1856,7 +1911,7 @@ function watchSpeed(dt) {
   if (w.step.shaders && (!shadersOn || pref() === '1')) return;   // ya están apagados, o los eligió la persona
   w.was = avg; w.undo = w.step.on(); w.skip = 20;
 }
-speedWatch = { n: 0, sum: 0, skip: 60 };
+applySetting('quality'); applySetting('ui');
 if (pref() !== '0') setShaders(true);
 function toggleMinimal() {
   const on = document.body.classList.toggle('minimal');
@@ -1871,17 +1926,25 @@ ro.observe(stage);
 
 // Conserva semilla y ajustes si la página se recarga en caliente.
 window.claude?.hot?.snapshot?.(() => ({ ...params }));
-function start(saved) {
+async function start(saved) {
   Object.assign(params, saved || {});
-  syncUI(); resize(); regenerate();
+  resize();
+  const direct = saved?.seed != null || new URLSearchParams(location.search).has('jugar');   // ?jugar (o recarga en caliente): sin pasar por el menú
+  const opened = Promise.race([worlds.open(), new Promise((_, no) => setTimeout(no, 4000))]).catch(() => {});   // sin permiso para guardar se juega igual
+  if (direct) { params.id ??= worlds.newId(); params.name ||= worlds.nameFor(params.seed); regenerate(); play(); welcome(); }
+  else {
+    menu.wait(); await opened;
+    const last = worlds.list()[0]; let data = null;
+    if (last) try { data = await worlds.load(last.id, worlds.newest(last)); data.params.id = last.id; data.params.name = last.name; } catch {}
+    if (data && loadGame(data, true)) worldReady = last.id;
+    else { regenerate(); wild = true; }                               // primera vez: un mundo de muestra que vive detrás del menú
+    openHome();
+  }
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind); terrainDirty = true; } };
+window.__sb = { get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
-// Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 228;
-{ const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

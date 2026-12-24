@@ -1,0 +1,12 @@
+// Opciones de quien juega: valen para todos los mundos y se recuerdan en este navegador.
+const KEY = 'simuladorbox.opciones';
+export const DEFAULTS = { quality: 'auto', clouds: true, texts: true, volume: 70, autosave: 2, ui: 100 };
+export const settings = { ...DEFAULTS };
+try {
+  const o = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+  for (const k in DEFAULTS) if (typeof o?.[k] === typeof DEFAULTS[k]) settings[k] = o[k];
+} catch {}
+export function setSetting(k, v) {
+  settings[k] = v;
+  try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {}
+}

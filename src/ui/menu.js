@@ -1,0 +1,206 @@
+// Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
+// Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
+import { iconURL } from './icons.js';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=230';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=230';
+import { generateTerrain, classify } from '../world/terrain.js';
+import { RGB, FIRST_LAND } from '../world/biomes.js';
+
+const TOUCH = matchMedia('(pointer:coarse)');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);   // el nombre lo escribe quien juega, o viene en un archivo
+const SIZE = ['Pequeño', 'Mediano', 'Grande'];
+const FAUNA = [[0.4, 'Pocos'], [1, 'Normal'], [2, 'Muchos']];
+const START = [['god', 'Modo Dios', 'Un mundo salvaje, sin humanos. Vos creás al primero.'], ['zero', 'Desde cero', 'Una pareja y un campamento.'], ['village', 'Aldea fundada', 'Un pueblo ya en marcha, con reinos vecinos.']];
+const TABS = [['gfx', 'Gráficos'], ['sound', 'Sonido'], ['game', 'Partida'], ['keys', 'Controles']];
+export const shapeName = v => (v < 0.34 ? 'Isla' : v < 0.67 ? 'Islas' : 'Archipiélago');
+export function ago(iso) {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (!(m >= 1)) return 'recién';
+  if (m < 60) return `hace ${m} min`;
+  if (m < 60 * 24) return `hace ${Math.round(m / 60)} h`;
+  const d = Math.round(m / 1440); return d === 1 ? 'ayer' : `hace ${d} días`;
+}
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+const facts = s => [`Día ${s.day}`, s.season, s.people ? plural(s.people, 'aldeano', 'aldeanos') : '', s.animals != null ? plural(s.animals, 'animal', 'animales') : ''].filter(Boolean).join(' · ');
+
+export function buildMenu(el, ui) {
+  let screen = null, base = null, tab = 'gfx', draft = null, sure = null, drawT = 0;
+  const seg = (key, val, opts) => `<div class="mseg" role="group">${opts.map(([v, l]) => `<button data-set="${key}" data-val="${v}" aria-pressed="${String(v) === String(val)}">${l}</button>`).join('')}</div>`;
+  const sw = (key, on) => `<button class="msw" role="switch" data-sw="${key}" aria-checked="${!!on}"><i></i></button>`;
+  const line = (title, note, ctl, wide) => `<div class="mline${wide ? ' wide' : ''}"><span><b>${title}</b>${note ? `<small>${note}</small>` : ''}</span>${ctl}</div>`;
+  const card = (title, body, foot = '', cls = '') => `<section class="mcard ${cls}" role="dialog" aria-label="${title}"><header><button class="mback" data-go="back" aria-label="Volver" title="Volver (Esc)">‹</button><h2>${title}</h2></header><div class="mbody">${body}</div>${foot ? `<footer>${foot}</footer>` : ''}</section>`;
+  const big = (go, label, sub = '', main = false) => `<button class="mbtn${main ? ' main' : ''}" data-go="${go}"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
+
+  const SCREENS = {
+    home() {
+      const all = list(), last = all[0];
+      return `<div class="mhome"><div class="mtitle"><h1>Simulador<em>Box</em></h1></div><nav>
+        ${last ? big('continue', 'Continuar', `${esc(last.name)} · ${facts(last[newest(last)])}`, true) : ''}
+        ${big('new', 'Mundo nuevo', '', !last)}
+        ${all.length ? big('worlds', 'Mis mundos', plural(all.length, 'guardado', 'guardados')) : big('import', 'Abrir archivo')}
+        ${big('options', 'Opciones')}</nav><span class="mver">v${ui.version}</span></div>`;
+    },
+    pause() {
+      const w = ui.current(), back = get(w.id)?.manual;
+      return `<section class="mcard small" role="dialog" aria-label="Pausa"><header><h2>${esc(w.name)}</h2><small>${ui.clockText()}</small></header><div class="mbody mlist">
+        ${big('resume', 'Seguir jugando', '', true)}
+        ${big('save', 'Guardar', back ? `Último: día ${back.day}, ${ago(back.savedAt)}` : 'Deja un punto al que podés volver')}
+        ${back ? (sure === 'restore' ? ask('restore', `¿Volver al día ${back.day}? Se pierde lo que pasó después.`, 'Volver') : big('sure:restore', 'Volver a lo guardado', `Día ${back.day}`)) : ''}
+        ${big('options', 'Opciones')}
+        ${big('export', 'Descargar una copia', 'Un archivo para llevar a otro equipo')}
+        ${big('exit', 'Salir al menú principal', 'Se guarda solo')}</div></section>`;
+    },
+    new() {
+      const d = draft;
+      return card('Mundo nuevo', `<div class="mnew"><div class="mmap"><canvas id="mmap" width="480" height="360"></canvas><span id="mland"></span></div><div class="mform">
+        <label class="mfield"><span>Nombre</span><input id="mname" maxlength="28" value="${esc(d.name ?? '')}" placeholder="${nameFor(d.seed)}" autocomplete="off"></label>
+        <label class="mfield"><span>Semilla</span><span class="mseed"><input id="mseed" inputmode="numeric" maxlength="9" value="${d.seed}" autocomplete="off"><button data-go="dice" title="Otro mundo al azar"><img src="${iconURL('dice')}" alt="">Otro</button></span></label>
+        <div class="mfield"><span>Tamaño</span>${seg('d.size', d.size, SIZE.map((l, i) => [i, l]))}</div>
+        <label class="mfield"><span>Forma <b id="mshape">${shapeName(d.shape)}</b></span><input type="range" data-d="shape" min="0" max="100" value="${Math.round(d.shape * 100)}"></label>
+        <label class="mfield"><span>Nivel del mar <b id="msea">${Math.round(d.sea * 100)}%</b></span><input type="range" data-d="sea" min="30" max="65" value="${Math.round(d.sea * 100)}"></label>
+        <div class="mfield"><span>Animales al empezar</span>${seg('d.fauna', d.fauna, FAUNA)}</div>
+        </div><div class="mfield mstart"><span>Cómo empieza</span><div class="mpick">${START.map(([v, l, t]) => `<button data-set="d.start" data-val="${v}" aria-pressed="${v === d.start}"><b>${l}</b><small>${t}</small></button>`).join('')}</div></div></div>`,
+      `<button class="mbtn main" data-go="create"><b>Crear mundo</b></button>`, 'wide');
+    },
+    worlds() {
+      const all = list();
+      return card('Mis mundos', all.length ? `<div class="mworlds">${all.map(w => {
+        const s = w[newest(w)];
+        return `<article>${s.thumb ? `<img src="${esc(s.thumb)}" alt="">` : '<span class="mnopic"></span>'}<div><h3>${esc(w.name)}</h3><p>${facts(s)}</p><p>${SIZE[w.size] ?? ''} · guardado ${ago(s.savedAt)}</p></div>
+          ${sure === w.id ? ask('delete:' + w.id, '¿Borrarlo para siempre?', 'Borrar') : `<div class="mact"><button class="mb main" data-go="open:${w.id}">Jugar</button><button class="mb" data-go="sure:${w.id}">Borrar</button></div>`}</article>`;
+      }).join('')}</div>` : '<p class="mempty">Todavía no hay mundos guardados.</p>', '<button class="mbtn" data-go="import"><b>Abrir archivo</b></button>');
+    },
+    options() {
+      const s = settings, inGame = base === 'pause', w = ui.current();
+      const body = {
+        gfx: () => line('Shaders', ui.shaders.slow ? 'Se apagaron solos porque el juego iba lento. Podés prenderlos igual' : 'Sol y sombras, agua que brilla, bruma y noche con luces', sw('shaders', ui.shaders.on))
+          + line('Calidad del dibujo', s.quality === 'auto' ? 'Automática: la baja sola si el juego anda lento' : 'Más baja va más fluido, más alta se ve más nítido', seg('quality', s.quality, [['auto', 'Automática'], ['high', 'Alta'], ['mid', 'Media'], ['low', 'Baja']]), true)
+          + line('Nubes', 'Las que pasan por encima del mapa', sw('clouds', s.clouds))
+          + line('Textos en el mapa', 'Lo que dicen los animales y la gente, y los +1 de lo que juntan', sw('texts', s.texts))
+          + `<div class="mpc">${line('Tamaño de los menús', '', seg('ui', s.ui, [[100, 'Normal'], [115, 'Grande'], [130, 'Muy grande']]), true)}</div>`
+          + (ui.fullscreen.can ? line('Pantalla completa', '', sw('full', ui.fullscreen.on)) : ''),
+        sound: () => line('Volumen <b class="mval" id="mvol">' + s.volume + '%</b>', 'Por ahora suena solo cuando creás un aldeano', `<input type="range" data-opt="volume" min="0" max="100" step="5" value="${s.volume}" aria-label="Volumen">`, true),
+        game: () => line('Guardado automático', 'También se guarda al salir', seg('autosave', s.autosave, [[1, '1 min'], [2, '2 min'], [5, '5 min'], [0, 'Nunca']]), true)
+          + (inGame ? `<h3 class="msub">Este mundo</h3>
+            <label class="mfield"><span>Nombre</span><input id="mrename" maxlength="28" value="${esc(w.name)}" autocomplete="off"></label>
+            ${line(`Nivel del mar <b class="mval" id="msea">${Math.round(w.sea * 100)}%</b>`, 'Inunda o descubre tierra ahora mismo', `<input type="range" data-live="sea" min="30" max="65" value="${Math.round(w.sea * 100)}" aria-label="Nivel del mar">`, true)}
+            ${line('Animales salvajes', 'Si bajás la cantidad, una parte se va de la isla. Si la subís, crían solos', seg('w.fauna', w.fauna, FAUNA), true)}
+            <p class="mnote">Semilla <b>${Number(w.seed)}</b> · ${SIZE[w.size]} · ${shapeName(w.shape)}<br>${ui.landText()}</p>` : ''),
+        keys: () => `<dl class="mkeys">${(TOUCH.matches
+          ? [['Arrastrar', 'Mover el mapa'], ['Dos dedos', 'Acercar y alejar'], ['Tocar un animal', 'Ver su ficha'], ['Mantener apretado', 'Menú rápido'], ['Tocar con algo en la mano', 'Soltarlo ahí']]
+          : [['Arrastrar, WASD o flechas', 'Mover el mapa'], ['Rueda, + y −', 'Acercar y alejar'], ['Clic', 'Ver la ficha'], ['Clic derecho', 'Menú rápido'], ['Espacio', 'Pausa'], ['1, 2, 3', 'Velocidad x1, x3 y x10'], ['F', 'Ver todo el mundo'], ['V', 'Ir a la aldea'], ['O', 'Olores'], ['L', 'Shaders'], ['H', 'Esconder los menús'], ['Ctrl + S', 'Guardar'], ['Esc', 'Soltar, cerrar o abrir el menú']]).map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl>`,
+      }[tab]();
+      return card('Opciones', `<div class="mtabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${l}</button>`).join('')}</div><div class="mopts">${body}</div>`,
+        '<button class="mlink" data-go="defaults">Volver a las opciones de fábrica</button>', 'opts');
+    },
+    wait() { return '<div class="mwait"><b>Preparando el mundo…</b></div>'; },
+  };
+  const ask = (go, text, yes) => `<div class="mask"><span>${text}</span><div><button class="mb danger" data-go="${go}">${yes}</button><button class="mb" data-go="nosure">No</button></div></div>`;
+
+  function show(id, focus = true) {
+    const body = el.querySelector('.mopts, .mbody'), top = id === screen ? body?.scrollTop ?? 0 : 0;
+    screen = id; el.hidden = !id; el.dataset.screen = id ?? '';
+    document.body.classList.toggle('at-home', base === 'home');
+    if (!id) { el.innerHTML = ''; return; }
+    el.innerHTML = SCREENS[id]();
+    if (top) el.querySelector('.mopts, .mbody').scrollTop = top;
+    if (id === 'new') preview();
+    if (focus && !TOUCH.matches) (el.querySelector('.mbtn.main') ?? el.querySelector('button'))?.focus({ focusVisible: false, preventScroll: true });
+  }
+  const back = () => { sure = null; if (screen === base) { if (base === 'pause') ui.onResume(); } else show(base); };
+
+  // Vista previa del mundo nuevo: el mismo terreno que se va a crear, un cuadrito por casilla con luz desde arriba a la izquierda.
+  let shown = null;
+  function preview(onlySea) {
+    clearTimeout(drawT);
+    drawT = setTimeout(() => {
+      const cv = el.querySelector('#mmap'); if (!cv) return;
+      const d = draft;
+      if (onlySea && shown) classify(shown, d.sea); else shown = generateTerrain(d);
+      const { W, H, bio, elev } = shown;
+      cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d'), im = ctx.createImageData(W, H); let land = 0;
+      for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
+        const isLand = bio[i] >= FIRST_LAND; land += isLand;
+        const k = isLand ? 1 + Math.max(-0.25, Math.min(0.25, (elev[i] - elev[Math.max(0, i - W - 1)]) * 9)) : 1;
+        for (let c = 0; c < 3; c++) im.data[i * 4 + c] = RGB[bio[i]][c] * k;
+        im.data[i * 4 + 3] = 255;
+      }
+      ctx.putImageData(im, 0, 0);
+      el.querySelector('#mland').textContent = `${Math.round(land / (W * H) * 100)}% tierra`;
+    }, 60);
+  }
+  const freshDraft = () => ({ seed: Math.floor(Math.random() * 99999), sea: 0.45, shape: 0.25, size: 1, start: 'god', fauna: 1, name: '' });
+
+  async function go(what) {
+    const [act, arg] = what.split(':');
+    if (act === 'sure') { sure = arg; show(screen, false); el.querySelector('.mask')?.scrollIntoView({ block: 'nearest' }); return; }
+    sure = null;
+    if (act === 'nosure') show(screen, false);
+    else if (act === 'back') back();
+    else if (act === 'new') { draft = freshDraft(); show('new'); }
+    else if (act === 'worlds' || act === 'options') show(act);
+    else if (act === 'dice') { draft.seed = Math.floor(Math.random() * 99999); el.querySelector('#mseed').value = draft.seed; el.querySelector('#mname').placeholder = nameFor(draft.seed); preview(); }
+    else if (act === 'create') ui.onCreate({ ...draft, name: draft.name.trim() || nameFor(draft.seed) });
+    else if (act === 'continue') ui.onOpen(list()[0].id);
+    else if (act === 'open') ui.onOpen(arg);
+    else if (act === 'delete') { await ui.onDelete(arg); show(list().length ? 'worlds' : 'home'); }
+    else if (act === 'resume') ui.onResume();
+    else if (act === 'save') { await ui.onSave(); if (screen === 'pause') show('pause', false); }
+    else if (act === 'restore') ui.onRestore();
+    else if (act === 'export') ui.onExport();
+    else if (act === 'import') ui.onImport();
+    else if (act === 'exit') ui.onExit();
+    else if (act === 'defaults') { for (const k in DEFAULTS) { setSetting(k, DEFAULTS[k]); ui.onSetting(k); } ui.shaders.reset(); show('options', false); }
+  }
+  const num = v => (v !== '' && !isNaN(v) ? +v : v);
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.go) go(b.dataset.go);
+    else if (b.dataset.tab) { tab = b.dataset.tab; show('options', false); el.querySelector('.mopts').scrollTop = 0; }
+    else if (b.dataset.sw) {
+      const k = b.dataset.sw;
+      if (k === 'shaders') ui.shaders.toggle();
+      else if (k === 'full') { ui.fullscreen.toggle(); return; }        // se redibuja cuando el navegador avisa que cambió
+      else { setSetting(k, !settings[k]); ui.onSetting(k); }
+      show('options', false); el.querySelector(`[data-sw="${k}"]`)?.focus({ preventScroll: true });
+    } else if (b.dataset.set) {
+      const k = b.dataset.set, v = num(b.dataset.val);
+      if (k.startsWith('d.')) { draft[k.slice(2)] = v; b.parentElement.querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', q === b)); if (k === 'd.size') preview(); return; }
+      if (k === 'w.fauna') ui.onFauna(v); else { setSetting(k, v); ui.onSetting(k); }
+      show('options', false); el.querySelector(`[data-set="${k}"][data-val="${b.dataset.val}"]`)?.focus({ preventScroll: true });
+    }
+  });
+  el.addEventListener('input', e => {
+    const t = e.target, text = (id, v) => { el.querySelector(id).textContent = v; };
+    if (t.id === 'mname') draft.name = t.value;
+    else if (t.id === 'mseed') { draft.seed = parseInt(t.value, 10) || 0; el.querySelector('#mname').placeholder = nameFor(draft.seed); preview(); }
+    else if (t.id === 'mrename') { if (t.value.trim()) ui.onRename(t.value.trim()); }
+    else if (t.dataset.d) { draft[t.dataset.d] = t.value / 100; t.dataset.d === 'sea' ? text('#msea', t.value + '%') : text('#mshape', shapeName(draft.shape)); preview(t.dataset.d === 'sea'); }
+    else if (t.dataset.live) { ui.onSea(t.value / 100); text('#msea', t.value + '%'); el.classList.add('peek'); }   // mientras se mueve, el menú se corre a un lado y se ve la costa
+    else if (t.dataset.opt) { setSetting(t.dataset.opt, +t.value); text('#mvol', t.value + '%'); }
+  });
+  el.addEventListener('change', e => { el.classList.remove('peek'); if (e.target.dataset.opt === 'volume') ui.onSetting('volume'); });
+  document.addEventListener('fullscreenchange', () => { if (screen === 'options') show('options', false); });
+  // Con un menú abierto, las teclas son del menú: Esc vuelve y las flechas recorren los botones.
+  window.addEventListener('keydown', e => {
+    if (!screen) return;
+    e.stopImmediatePropagation();
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault();
+    if (e.key === 'Escape') { e.preventDefault(); if (screen !== 'wait') back(); return; }
+    if (e.key === 'Enter' && e.target.id === 'mseed') { preview(); return; }
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (step && e.target.tagName !== 'INPUT') {
+      const all = [...el.querySelectorAll('button')], i = all.indexOf(document.activeElement);
+      e.preventDefault(); all[(i + step + all.length) % all.length]?.focus();
+    }
+  }, true);
+  return {
+    home() { base = 'home'; sure = null; show('home'); },
+    pause() { base = 'pause'; sure = null; show('pause'); },
+    wait() { show('wait'); },
+    close() { base = null; show(null); },
+    get isOpen() { return !!screen; }, get atHome() { return base === 'home'; },
+  };
+}
