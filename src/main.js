@@ -117,7 +117,7 @@ import { HD_Z, villagerFrame } from './render/hd.js';
 import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
 import { Camera } from './render/camera.js';
 import { Shaders } from './render/shaders.js';
-import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=182';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=226';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { spriteFrame } from './render/sprites.js';
 import { serialize, deserialize, store, fetchSaved, KEYS } from './core/save.js';
 
@@ -212,7 +212,7 @@ function showPopulation() {
   const humans = count('human');
   const now = popSample(clock.tick);                               // censo de arriba: aldeanos y un total por grupo (los mismos del menú Vida)
   const sum = g => g.series.reduce((n, [k]) => n + (k === 'human' || k === 'seafish' || k === 'plankton' || k === 'krill' ? 0 : now[k] ?? 0), 0);   // (el krill va en toneladas: no se suma a los animales)
-  if (!$('census').childElementCount) $('census').innerHTML = CENSUS.map(c => `<span class="count${c.id === 'human' ? ' c3' : ''}" title="${c.tip}"><img src="${c.icon()}" alt=""><span id="n_${c.id}">0</span><i class="lbl">${c.label}</i></span>`).join('') + '<span class="count total" title="Todos los animales e insectos"><span id="n_total">0</span><i class="lbl">animales</i></span>';
+  if (!$('census').childElementCount) $('census').innerHTML = CENSUS.map(c => `<span class="count${c.id === 'human' ? ' c3' : ''}" title="${c.tip}"><img src="${c.icon()}" alt=""><span id="n_${c.id}">0</span><i class="lbl">${c.label}</i></span>`).join('') + `<span class="count total" title="Todos los animales e insectos"><img src="${icons.deer}" alt=""><span id="n_total">0</span><i class="lbl">animales</i></span>`;
   let all = 0;
   for (const c of CENSUS) { const n = c.id === 'human' ? humans : sum(GROUPS.find(g => g.id === c.id)); if (c.id !== 'human') all += n; setCount('n_' + c.id, n); }
   setCount('n_total', all);
@@ -983,6 +983,7 @@ function frame(now) {
 }
 
 // ---- entrada ----
+const PHONE = matchMedia('(max-width:700px),(max-height:520px)');
 let dragging = false, lastPt = null, moved = 0, lastTile = null;
 // Táctil: dos dedos acercan y mueven el mapa (pellizco); mantener apretado abre el menú rápido; tocar muestra la casilla.
 const touchPts = new Map();
@@ -1000,7 +1001,7 @@ stage.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse') {
     touchPts.set(e.pointerId, [e.offsetX, e.offsetY]);
     if (touchPts.size >= 2) {                                       // segundo dedo: deja de pintar y pasa a pellizco
-      clearTimeout(pressTimer); dragging = false;
+      clearTimeout(pressTimer); dropWaiting(); dragging = false;
       if (touchPts.size === 2) { stage.setPointerCapture(e.pointerId); pinch = pinchOf(); }
       return;
     }
@@ -1015,13 +1016,31 @@ stage.addEventListener('pointerdown', e => {
       pressTimer = setTimeout(() => { if (dragging && moved < 10) { dragging = false; swallowClick = true; radial.open(sx, sy, entityAt(sx, sy)); } }, 550);
     }
   }
-  if (tool.brush) paintAt(e.offsetX, e.offsetY);
-  if (tool.zone) zoneAt(e.offsetX, e.offsetY);
-  if (tool.build || tool.erase) { lastTile = null; buildAt(e.offsetX, e.offsetY); }
-  if (tool.spawn) spawnAt(e.offsetX, e.offsetY);
-  if (tool.bug) bugTool(e.offsetX, e.offsetY, true);
-  if (tool.god) godAt(e.offsetX, e.offsetY);
+  if (e.button === 1) e.preventDefault();
+  panOnly = e.button === 1 || closeSheets();                        // botón del medio: mueve el mapa con cualquier herramienta
+  if (panOnly || tool.id === 'move' || isDrop(tool)) return;        // los animales y volcanes se sueltan al levantar (si arrastrás, movés el mapa)
+  if (e.pointerType === 'mouse') { strokeAt(e.offsetX, e.offsetY, true); return; }
+  const at = [e.offsetX, e.offsetY];                                // dedo: espera un instante por si viene un segundo dedo a mover el mapa
+  waiting = { at, timer: setTimeout(startStroke, 110) };
 });
+// Herramientas que sueltan una cosa por toque; las demás pintan mientras arrastrás.
+const isDrop = t => !!(t.spawn || t.god || (t.bug && t.bug !== 'flowers'));
+let waiting = null, panOnly = false;
+function startStroke() { if (!waiting) return; clearTimeout(waiting.timer); const { at } = waiting; waiting = null; strokeAt(...at, true); }
+function dropWaiting() { if (waiting) clearTimeout(waiting.timer); waiting = null; }
+function strokeAt(x, y, first) {
+  if (tool.brush) paintAt(x, y);
+  else if (tool.zone) zoneAt(x, y);
+  else if (tool.build || tool.erase) { if (first) lastTile = null; buildAt(x, y); }
+  else if (tool.bug) bugTool(x, y, first);
+}
+// Celular: tocar el mapa cierra el cajón, el Resumen o Mundo que esté abierto, sin hacer nada más.
+function closeSheets() {
+  if (!PHONE.matches) return false;
+  const open = tools.isOpen || !$('summary').hidden || !$('world').hidden;
+  if (open) { tools.close(); closeSides(); }
+  return open;
+}
 // Modo Dios: levantar un volcán o hacer que el más cercano entre en erupción.
 function godAt(sx, sy) {
   const [tx, ty] = tileAt(sx, sy);
@@ -1049,11 +1068,9 @@ stage.addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse' || dragging) showInfo(e.offsetX, e.offsetY);
   if (!dragging) return;
   moved += Math.abs(e.offsetX - lastPt[0]) + Math.abs(e.offsetY - lastPt[1]);
-  if (tool.brush) paintAt(e.offsetX, e.offsetY);
-  else if (tool.zone) zoneAt(e.offsetX, e.offsetY);
-  else if (tool.build || tool.erase) buildAt(e.offsetX, e.offsetY);
-  else if (tool.bug === 'flowers') bugTool(e.offsetX, e.offsetY, false);
-  else if (!tool.spawn && !tool.bug) cam.pan(e.offsetX - lastPt[0], e.offsetY - lastPt[1]);
+  if (panOnly || tool.id === 'move' || isDrop(tool)) cam.pan(e.offsetX - lastPt[0], e.offsetY - lastPt[1]);
+  else if (waiting) { if (moved > 8) { startStroke(); strokeAt(e.offsetX, e.offsetY, false); } }
+  else strokeAt(e.offsetX, e.offsetY, false);
   lastPt = [e.offsetX, e.offsetY];
 });
 // Texto de la casilla bajo el puntero (bioma, altura, lago, volcán, granja, obra...).
@@ -1096,10 +1113,17 @@ function endTouch(e) {
 }
 stage.addEventListener('pointerup', e => {
   const wasPinch = endTouch(e);
-  if (!wasPinch && dragging && tool.id === 'move' && moved < (e.pointerType === 'mouse' ? 5 : 12)) selectAt(e.offsetX, e.offsetY);   // clic sin arrastrar = seleccionar
+  if (!wasPinch && dragging && !panOnly && moved < (e.pointerType === 'mouse' ? 5 : 12)) {   // clic sin arrastrar = seleccionar o soltar
+    const x = e.offsetX, y = e.offsetY;
+    if (tool.id === 'move') selectAt(x, y);
+    else if (tool.spawn) spawnAt(x, y);
+    else if (tool.god) godAt(x, y);
+    else if (isDrop(tool)) bugTool(x, y, true);
+  }
+  if (!wasPinch) startStroke();                                     // un toque corto también pinta
   dragging = false;
 });
-stage.addEventListener('pointercancel', e => { endTouch(e); dragging = false; });
+stage.addEventListener('pointercancel', e => { endTouch(e); dropWaiting(); dragging = false; });
 stage.addEventListener('wheel', e => { if (e.target.closest('.summary, .world, .toolbar, .panel')) return; e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
 function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, brushSize, tool.brush); terrainDirty = true; }
 // Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
@@ -1583,7 +1607,7 @@ document.querySelectorAll('.glass, .toolbar, .summon').forEach(el => el.addEvent
 // Atajos de teclado: espacio pausa, 1-3 velocidades, F ver todo, V ir a la aldea, Esc deseleccionar.
 window.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveGame(); return; }
-  if (e.target.tagName === 'INPUT') return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   if (radial.isOpen && e.key >= '1' && e.key <= '6') { radial.key(+e.key); return; }
   if (e.key === 'Escape' && radial.isOpen) { radial.close(); return; }
   const pick = s => tools.setSpeed(s);
@@ -1594,8 +1618,34 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'h' || e.key === 'H') toggleMinimal();
   else if (e.key === 'o' || e.key === 'O') toggleScent();
   else if (e.key === 'l' || e.key === 'L') toggleShaders();
-  else if (e.key === 'Escape') { selected = null; thing = null; showPanel(); }
+  else if (e.key === '+' || e.key === '=') cam.zoomAt(1.25, stage.clientWidth / 2, stage.clientHeight / 2);
+  else if (e.key === '-') cam.zoomAt(1 / 1.25, stage.clientWidth / 2, stage.clientHeight / 2);
+  else if (e.key === 'Escape') {                                    // de a un paso: suelta la herramienta, cierra lo abierto y recién después la ficha
+    if (tool.id !== 'move') tools.pick('move');
+    else if (tools.isOpen) tools.close();
+    else if (!$('summary').hidden || !$('world').hidden) closeSides();
+    else { selected = null; thing = null; showPanel(); }
+  }
 });
+// WASD o flechas: mover el mapa mientras la tecla está apretada (por código de tecla, para que ande en cualquier teclado).
+const PAN = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [1, 0], ArrowLeft: [1, 0], KeyD: [-1, 0], ArrowRight: [-1, 0] };
+const panKeys = new Set();
+let panAt = 0;
+function panStep(t) {
+  if (!panKeys.size) { panAt = 0; return; }
+  const d = panAt ? Math.min(50, t - panAt) * 0.9 : 15; panAt = t;
+  let x = 0, y = 0; for (const k of panKeys) { x += PAN[k][0]; y += PAN[k][1]; }
+  cam.pan(Math.sign(x) * d, Math.sign(y) * d);
+  requestAnimationFrame(panStep);
+}
+window.addEventListener('keydown', e => {
+  if (!PAN[e.code] || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  e.preventDefault();
+  if (!panKeys.size) requestAnimationFrame(panStep);
+  panKeys.add(e.code);
+});
+window.addEventListener('keyup', e => panKeys.delete(e.code));
+window.addEventListener('blur', () => panKeys.clear());
 
 // ---- controles ----
 const shapeName = v => (v < 0.34 ? 'Isla' : v < 0.67 ? 'Islas' : 'Archipiélago');
@@ -1622,12 +1672,12 @@ const tools = buildPanel($('toolbar'), {
   icons, onPick: t => { tool = t; stage.style.cursor = t.spawn || t.bug ? 'crosshair' : ''; },
   lockOf: id => (!village && TOOLS.find(t => t.id === id)?.cat === 'build' ? 'tu primer aldeano' : isUnlocked(village, id) ? null : TECH[id].need),
   onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => brushSize, onBrush: v => { brushSize = v; },
-  speeds: SPEEDS, speed: clock.speed, onSpeed: s => { clock.speed = s; }, speedEl: $('speed'), infoEl: $('info'),
+  speeds: SPEEDS, speed: clock.speed, onSpeed: s => { clock.speed = s; }, speedEl: $('speed'), infoEl: $('info'), onOpen: () => { if (PHONE.matches) closeSides(); },
   viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'view', tip: 'Aleja la cámara hasta ver el mundo entero (F)', onClick: () => fitView() },
     { id: 'home', label: 'Ir a la aldea', icon: 'farm', tip: 'Centra la cámara en la aldea (V)', onClick: () => focusVillage() },
-    { id: 'sum', label: 'Resumen', icon: 'speed', tip: 'Gráficos de población, nacimientos, muertes y almacén', onClick: () => toggleSide('summary') },
-    { id: 'smell', label: 'Olores', icon: 'nose', tip: 'Muestra los olores como una bruma que el viento corre: rojo cazadores, verde los que comen plantas, azul la gente, violeta carroña, ámbar marcas de territorio, amarillo nidos y hormigueros, rosa hembras en celo, gris humo (O)', onClick: () => toggleScent() },
-    { id: 'shaders', label: 'Shaders', icon: 'shine', tip: 'Prende o apaga los shaders: sol y sombras, agua que brilla, bruma y noche con luces (L)', onClick: () => toggleShaders() },
+    { id: 'sum', label: 'Resumen', on: () => !$('summary').hidden, icon: 'speed', tip: 'Gráficos de población, nacimientos, muertes y almacén', onClick: () => toggleSide('summary') },
+    { id: 'smell', label: 'Olores', icon: 'nose', tip: 'Muestra los olores como una bruma que el viento corre: rojo cazadores, verde los que comen plantas, azul la gente, violeta carroña, ámbar marcas de territorio, amarillo nidos y hormigueros, rosa hembras en celo, gris humo (O)', on: () => showScent, onClick: () => toggleScent() },
+    { id: 'shaders', label: 'Shaders', icon: 'shine', tip: 'Prende o apaga los shaders: sol y sombras, agua que brilla, bruma y noche con luces (L)', on: () => shadersOn, onClick: () => toggleShaders() },
     { id: 'min', label: 'Solo el mundo', icon: 'minimal', tip: 'Esconde toda la interfaz (H)', onClick: () => toggleMinimal() }],
 });
 // Iconos pixel de los botones (en vez de emojis) y el candado de las fichas bloqueadas.
@@ -1635,7 +1685,10 @@ document.querySelectorAll('img[data-icon]').forEach(img => { img.src = iconURL(i
 document.documentElement.style.setProperty('--lock', `url(${iconURL('lock')})`);
 const radial = buildRadial($('radial'), { icons, hidden: cat => tools?.isHidden(cat), onPick: id => tools.pick(id), onInspect: e => { selected = e; thing = null; showPanel(); } });
 // Resumen y Mundo comparten el lado derecho: solo uno abierto a la vez.
+function closeSides() { $('summary').hidden = $('world').hidden = true; $('worldBtn').setAttribute('aria-pressed', false); }
+document.querySelectorAll('[data-close]').forEach(b => { b.onclick = closeSides; });
 function toggleSide(which) {
+  if (PHONE.matches) tools.close();
   for (const [id, btn] of [['summary', null], ['world', 'worldBtn']]) {
     const show = id === which && $(id).hidden;
     $(id).hidden = !show; if (btn) $(btn).setAttribute('aria-pressed', show);
@@ -1792,7 +1845,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 225;
+export const VERSION = 226;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
