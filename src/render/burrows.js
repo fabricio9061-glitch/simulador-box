@@ -1,7 +1,8 @@
 // Madrigueras de conejos y ratoneras, dibujadas según lo cavadas que están: un raspón de tierra suelta, después un pozo
 // con la tierra tirada atrás, y al final la boca del túnel con su montículo (con luz de arriba a la izquierda y sombra
 // abajo a la derecha, sin borde negro). La tierra recién movida es más oscura y rojiza; la vieja se cubre de pasto.
-// Si un zorro la escarbó, la boca queda rota y hay tierra desparramada. La ratonera es chiquita.
+// La de los zorros es más grande: una boca ancha y alta al pie de un terraplén, con un abanico de tierra pisada adelante y,
+// cuando crían, plumas y huesitos de lo que trajeron. Si un zorro la escarbó, la boca queda rota y hay tierra desparramada. La ratonera es chiquita.
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
@@ -39,9 +40,32 @@ function hole(x, cx, cy, rx, ry, pal) {
 }
 const dot = (x, px, py, col) => { x.fillStyle = col; x.fillRect(px, py, 1, 1); };
 
+// La boca de la madriguera de zorros (22×15): el terraplén atrás, la boca alta y el abanico de tierra que sacaron.
+function foxSprite(L, snow) {
+  const c = canvas(22, 15), x = c.getContext('2d'), pal = L.fresh || L.stage < 3 ? WET : DRY;
+  if (L.stage < 2) {                                                     // recién empezada: un pozo y la tierra tirada atrás
+    mound(x, 11.5, 9, L.stage ? 7 : 5, L.stage ? 3.6 : 2.2, pal, false);
+    hole(x, 11, 10.8, L.stage ? 3 : 1.8, L.stage ? 2 : 1.1, pal);
+    [[3, 12], [18, 11], [6, 13], [15, 13]].forEach(([a, b], i) => dot(x, a, b, pal[i % 3]));
+    return c;
+  }
+  mound(x, 11.5, 7.2, 9.8, 6.4, pal, snow);
+  mound(x, 10.5, 12.2, 9, 2.5, pal, false);                              // el abanico, pisado de tanto entrar y salir
+  hole(x, 11, 8.6, 3.9, 3.6, pal);
+  [[9, 12], [12, 12], [10, 13], [13, 13]].forEach(([a, b]) => dot(x, a, b, pal[3]));   // huellas en la tierra
+  if (L.stage === 3 && !snow) [[2, 6], [3, 4], [5, 2], [8, 1], [13, 1], [16, 2], [18, 4], [20, 7]].forEach(([a, b], i) => {   // pasto que cuelga del terraplén
+    dot(x, a, b, GRASS[i % 3]); dot(x, a, b - 1, GRASS[(i + 1) % 3]); if (i % 2) dot(x, a + 1, b, GRASS[(i + 2) % 3]);
+  });
+  if (L.fed) {                                                           // lo que quedó de las comidas
+    dot(x, 4, 12, '#f0ece0'); dot(x, 5, 12, '#e4dcc8'); dot(x, 6, 11, '#f0ece0');
+    dot(x, 17, 12, '#f4f1ea'); dot(x, 18, 11, '#d8d0c0'); dot(x, 15, 14, '#e8e0cc');
+  }
+  return c;
+}
 function sprite(L, snow) {
-  const key = `${L.mouse}|${L.stage}|${L.broken}|${L.fresh}|${L.full}|${snow}`;
+  const key = `${L.fox}|${L.fed}|${L.mouse}|${L.stage}|${L.broken}|${L.fresh}|${L.full}|${snow}`;
   if (memo.has(key)) return memo.get(key);
+  if (L.fox) { const f = foxSprite(L, snow); memo.set(key, f); return f; }
   const W = L.mouse ? 10 : 16, H = L.mouse ? 6 : 10, c = canvas(W, H), x = c.getContext('2d');
   const pal = L.fresh || L.stage < 3 ? WET : DRY, cx = W / 2;
   if (L.stage === 0) {                                                   // raspón: tierra suelta y un hoyito
@@ -81,7 +105,7 @@ export function drawWarrens(ctx, grid, cam, vw, vh, snowy, pick = null, tick = 0
       if (pick === b) ctx.drawImage(outlined(sp, '#f2c94c'), dx - S, dy - S, w + 2 * S, h + 2 * S);
       else ctx.drawImage(sp, dx, dy, w, h);
     } else {
-      const k = L.mouse ? 0.18 : 0.3;
+      const k = L.mouse ? 0.18 : L.fox ? 0.42 : 0.3;
       ctx.fillStyle = L.stage < 2 ? '#8a6a42' : '#2a1a10';
       ctx.fillRect(Math.round(sx + t * (0.5 - k / 2)), Math.round(sy + t * 0.6), Math.ceil(t * k), Math.ceil(t * k * 0.6));
     }

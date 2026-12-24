@@ -127,11 +127,12 @@ export function reactTo(w, e, t, fd, tick) {
 // Un cadáver a la vista o al olfato. El tapado o enterrado (ai/larder.js) solo se encuentra de cerca, salvo el propio: el
 // dueño se acuerda de dónde lo dejó.
 export function carcassNear(w, e, r) {
-  const p = w.get(e, 'Position'), mine = w.get(e, 'Brain')?.kill;
+  const p = w.get(e, 'Position'), mine = w.get(e, 'Brain')?.kill, skip = w.get(e, 'Brain')?.denSkip;
   let best = null, bd = r;
   for (const o of w.query('Carcass', 'Position')) {
     const q = w.get(o, 'Position'), car = w.get(o, 'Carcass'), d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d >= bd || car.meat <= 0 || o === e || !w.has(o, 'Species')) continue;
+    if (skip != null && car.den === skip) continue;                     // es lo que les dejó a sus cachorros (world/fox-den.js)
     if (car.hid && !(mine && mine.kid === car.kid) && d >= r * smellMul(car)) continue;
     bd = d; best = o;
   }

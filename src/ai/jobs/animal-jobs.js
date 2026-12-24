@@ -4,6 +4,7 @@ import { nearestBurrow } from '../../world/burrows.js';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
+import { DEN_JOBS, sleepsInDen } from '../../world/fox-den.js';
 import { findPath, escapePath } from '../pathfinding.js';
 import { armedOf, strikeBack } from '../../world/armed.js';
 import { die } from '../../world/critter-mind.js';
@@ -140,7 +141,10 @@ export function warn(ctx, e, predator, q, hurt) {
   }
 }
 
+const DJ = k => ({ get label() { return DEN_JOBS[k].label; }, start: (...a) => DEN_JOBS[k].start?.(...a), step: (...a) => DEN_JOBS[k].step(...a), end: (...a) => DEN_JOBS[k].end?.(...a) });   // la madriguera de los zorros
+
 export const JOBS = {
+  ...Object.fromEntries(['DenDig', 'DenNest', 'DenTend', 'DenFood', 'DenStay', 'DenRoam', 'DenEat', 'DenHide'].map(k => [k, DJ(k)])),
   ...LARDER_JOBS,                                                       // lo que sobra de la presa (larder-jobs.js)
   Dig: WJ('Dig', 'Cavando su madriguera'),
   Hoard: WJ('Hoard', 'Juntando comida para guardar'),
@@ -178,12 +182,12 @@ export const JOBS = {
     start(ctx, e, job) {
       const { w, grid } = ctx, sp = SPECIES[w.get(e, 'Species').id], n = w.get(e, 'Needs');
       w.get(e, 'Mover').path.length = 0; job.t = 0;
-      if (n.energy < 0.1 || !sp.shelter) return;                          // rendido: se echa donde está
+      if ((n.energy < 0.1 && !sleepsInDen(ctx, e)) || !sp.shelter) return;                          // rendido: se echa donde está
       const [x, y] = tileOf(w.get(e, 'Position'));
       const bk = sleepByKill(ctx, e);                                     // el oso y el lobo duermen al lado de su presa
       if (bk) { job.spot = bk; job.byKill = true; job.going = (bk[0] !== x || bk[1] !== y) && goTo(ctx, e, bk[0], bk[1], { maxNodes: 900 }); return; }
       if (sp.den && goToDen(ctx, e, job, x, y)) return;                   // osos: a dormir a su cueva
-      if (isBurrower(w.get(e, 'Species').id) && goToBurrow(ctx, e, job, x, y)) return;   // conejos y ratones: a su madriguera (si no tienen, duermen bajo una mata)
+      if ((isBurrower(w.get(e, 'Species').id) || sleepsInDen(ctx, e)) && goToBurrow(ctx, e, job, x, y)) return;   // conejos y ratones: a su madriguera (si no tienen, duermen bajo una mata)
       const hs = !w.has(e, 'Livestock') ? huddleSpot(w, e, grid) : null;   // en invierno, los de manada duermen apiñados (ai/herd.js)
       if (hs) { job.spot = hs; job.huddle = true; job.going = (hs[0] !== x || hs[1] !== y) && goTo(ctx, e, hs[0], hs[1], { maxNodes: 300 }); return; }
       const good = i => sp.shelter === 'tree' ? grid.tree[i] : sp.shelter === 'bush' ? grid.bush[i] || grid.tree[i] : grid.map.bio[i] === B.forest || grid.tree[i];
@@ -1284,7 +1288,7 @@ function eatEgg(ctx, e, job) {
 function goToBurrow(ctx, e, job, x, y) {
   const { grid, w, tick } = ctx, own = burrowById(grid, w.get(e, 'Brain').warren);
   let b = own && hideable(own) ? own : null;
-  if (!b) { const k = nearestBurrow(grid, x, y, 14, 0.5); b = k >= 0 ? grid.burrows[k] : null; }
+  if (!b && isBurrower(w.get(e, 'Species').id)) { const k = nearestBurrow(grid, x, y, 14, 0.5); b = k >= 0 ? grid.burrows[k] : null; }
   if (!b || (b.raid?.until ?? 0) > tick) return false;
   if (b.x === x && b.y === y) { job.burrow = b.id; return true; }
   if (!goTo(ctx, e, b.x, b.y, { maxNodes: 800 })) return false;
@@ -1294,7 +1298,7 @@ function goToBurrow(ctx, e, job, x, y) {
 function enterBurrow(ctx, e, job) {
   if (job.burrow == null) return false;
   const { w, grid } = ctx, b = burrowById(grid, job.burrow), [x, y] = tileOf(w.get(e, 'Position'));
-  if (!b || Math.hypot(b.x - x, b.y - y) > 1.5) return false;           // no llegó (o se derrumbó)
+  if (!b || (b.sp === 'fox') !== (w.get(e, 'Species').id === 'fox') || Math.hypot(b.x - x, b.y - y) > 1.5) return false;           // no llegó (o se derrumbó)
   const br = w.get(e, 'Brain'); br.inDen = true; br.burrow = b.id; b.used = ctx.tick;
   if (w.get(e, 'Brain').asleep) job.label = 'Durmiendo en la madriguera';
   return true;
