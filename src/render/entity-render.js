@@ -1,5 +1,6 @@
 import { spreadOut } from './spread.js';
 import { drawCave } from './caves.js';
+import { drawBearDen } from './bear-den.js';
 import { drawRoadsHD } from './roads.js';
 import { drawWallPiece, GROUND } from './walls.js';
 import { drawFarmGround, cropItems, drawCrop } from './farms.js';
@@ -101,8 +102,9 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   for (const e of w.query('Carcass', 'Position')) { const car = w.get(e, 'Carcass'); if (car.crit) { const q = w.get(e, 'Position'); list.push({ dead: car.crit, car, e, x: q.x, y: q.y, face: q.face ?? 1 }); } }   // el cuerpo de las criaturas chicas (world/remains.js)
   for (const s of scrapsNow(grid, grid?.tickNow ?? 0)) list.push({ dead: s, car: scrapCar(s, grid.tickNow ?? 0), e: null, x: s.x, y: s.y, face: s.face });
   if (grid && cam.z >= HD_Z) { treeItems(grid, cam, vw, vh, list); wallItems(grid, cam, vw, vh, list); if (grid.farmList) cropItems(grid, cam, vw, vh, list); }   // de cerca, árboles y trigo se ordenan con todo lo demás
-  const denSleepers = new Map();                                              // osos adentro de cada cueva (no se dibujan)
-  for (const e of w.query('Brain')) { const b = w.get(e, 'Brain'); if (b.inDen && b.den != null) denSleepers.set(b.den, (denSleepers.get(b.den) ?? 0) + 1); }
+  const denIn = new Map();                                                    // quiénes están en cada osera (no se dibujan)
+  for (const e of w.query('Brain')) { const b = w.get(e, 'Brain'); if (b.inDen && b.den != null) { const d = denIn.get(b.den) ?? { zz: 0, dig: 0 }; b.asleep ? d.zz++ : b.job?.type === 'BearDig' && d.dig++; denIn.set(b.den, d); } }
+  if (cam.z >= HD_Z) for (const o of grid?.bearDens ?? []) list.push({ osera: o, x: o.x, y: o.y + 0.2 });
   (grid?.caves ?? []).forEach((c, k) => list.push({ cave: k, x: c.x, y: c.y + 0.95 }));              // de cerca, los árboles se ordenan con todo lo demás
   // Quietos en la misma casilla (una manada durmiendo, gallinas echadas juntas): uno al lado del otro, no encimados.
   const still = [];
@@ -139,8 +141,8 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   }
   const dpr = ctx.getTransform().a || 1, cssW = vw / dpr, cssH = vh / dpr;
   for (const e of list) {
-    if (typeof e === 'object') { if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t); continue; } if (e.cave != null) drawCave(ctx, cam, grid, e, denSleepers.get(e.cave) ?? 0, timeMs, picked?.k === 'cave' && picked.i === e.cave); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs, outlined, INK); else drawTree(ctx, cam, e, timeMs, grid); continue; }
-    if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la cueva
+    if (typeof e === 'object') { if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t); continue; } if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs, outlined, INK); else drawTree(ctx, cam, e, timeMs, grid); continue; }
+    if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la osera o la madriguera
     const p = posOf(e), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); continue; }
     if (st?.kind === 'pile') { drawPile(ctx, cam, p, storeOf(w), e === selected); continue; }

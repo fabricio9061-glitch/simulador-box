@@ -29,6 +29,7 @@ import { hot } from './herd.js';
 import { KEEP, myKill } from './larder.js';
 import { ethologyScores } from './ethology.js';
 import { denScores } from '../world/fox-den.js';
+import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 
 const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul'];
@@ -138,6 +139,7 @@ function options(ctx, e) {
   vitalScores(ctx, e, o);                                       // enfermo, rengo, viejo o con los nervios de punta (ai/vitality.js)
   ethologyScores(ctx, e, o);                                     // lo propio de cada especie (ai/ethology.js)
   if (w.get(e, 'Species').id === 'fox') denScores(ctx, e, o);    // la madriguera y los cachorros (world/fox-den.js)
+  if (w.get(e, 'Species').id === 'bear') bearScores(ctx, e, o);  // la osera que se cava y los oseznos (world/bear-den.js)
   if (sp.roosts && !w.has(e, 'Livestock')) {
     if (o.Brood > 0) o.Sleep = n.energy < 0.04 ? 3 : 0;         // la clueca duerme sobre sus huevos (ver Brood): ni en su salida se echa en otro lado
     else if (ctx.clock.isNight && n.hunger > 0.1 && (n.thirst ?? 1) > 0.1) {   // la gallina no ve en la oscuridad: de noche no sale a picotear,
@@ -482,7 +484,7 @@ function humanNeeds(ctx, e, n, job, adult) {
   };
 }
 
-const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Protect', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay']);
+const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Protect', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'Hibernate']);
 export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'), scores = options(ctx, e);
   for (const [job, until] of Object.entries(brain.cooldown ?? {})) if (ctx.tick < until) scores[job] = 0;

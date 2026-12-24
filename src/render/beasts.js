@@ -21,6 +21,7 @@ const MOUTH = {                                                         // [dx, 
   seeds: [[-1, 0, '#ecdca2'], [0, 0, '#d8c48a'], [-1, 1, '#c9b478'], [0, 1, '#ecdca2']],                            // las mejillas llenas de semillas
   wheat: [[-2, 1, '#b8923e'], [-1, 0, '#c9a24a'], [0, 0, '#c9a24a'], [1, -1, '#d9b45a'], [2, -1, '#efd27a'], [2, -2, '#efd27a'], [3, -2, '#d9b45a']],   // una espiga atravesada
   berries: [[-1, 0, '#7a1e38'], [0, 0, '#c03a5a'], [-1, 1, '#9a2848'], [0, 1, '#d0506a']],                          // una baya roja
+  litter: [[-2, 2, '#8a7a3c'], [-1, 1, '#b89a4e'], [0, 1, '#a88a44'], [1, 1, '#c8ac5c'], [2, 1, '#b07a3a'], [3, 2, '#d8c078'], [-1, 2, '#6f8a3c'], [1, 2, '#8a7a3c'], [2, 3, '#c8ac5c'], [0, 3, '#a86a34'], [-2, 3, '#b89a4e']],   // pasto seco y hojas para la cama
   grass: [[-2, 1, '#4f8a3c'], [-1, 0, '#5f9e45'], [0, 0, '#5f9e45'], [1, 0, '#86c460'], [2, 1, '#86c460'], [-2, 2, '#4f8a3c'], [2, 2, '#9ad470']],   // un manojo que le cuelga
 };
 function head(h) {
@@ -322,7 +323,7 @@ export function beastBody(e, o) {
     limp: V?.limp ?? null, old: V?.old ?? 0, shiver, scratch, pant: !!V?.pant, roll, rub: act === 'rub' || act === 'scrape', reach: paws, z: act === 'rub' ? (1 + Math.sin(t * 5)) * 0.9 : 0 }, s.dt);
   Bd.shut = mode === 'sleep' || blink(s, t, 2, 6) || (ill?.k === 'mixo' && sick > 0.4 && Math.sin(t * 0.7 + s.q * 6) > -0.3);   // los ojos hinchados, casi cerrados
   Bd.earF = !(sick > 0.4) && now(s, 'ear', t, 2, 7, 0.25) >= 0;
-  Bd.food = (sp === 'mouse' || sp === 'rabbit') && o.brain?.carry?.n > 0 && mode !== 'sleep' ? o.brain.carry.k : null;   // lo que lleva a la despensa
+  Bd.food = (sp === 'mouse' || sp === 'rabbit') && o.brain?.carry?.n > 0 && mode !== 'sleep' ? o.brain.carry.k : sp === 'bear' && o.brain?.litter > 0 ? 'litter' : null;   // lo que lleva a la despensa
   const W = Math.ceil(D0.W * Math.max(k, 0.5)), H = Math.ceil((D0.H + (mode === 'rear' || (s.tallU ?? 0) > t ? 12 : 0)) * Math.max(k, 0.5));   // parado en dos patas no entra en el cuadro de siempre
   if (mode === 'rear') s.tallU = t + 0.8;
   const mange = ill?.k === 'sarna' ? Math.round(sick * 6) : 0, grey = Math.round((V?.old ?? 0) * 4), dull = Math.round(sick * 3), mud = V?.mud ? 1 : 0;

@@ -33,7 +33,9 @@ import { drawFlowers, drawAnthills, drawHivesFar, drawBugs } from './render/inse
 import { burrowAt } from './world/burrows.js';
 import { warrenSystem, warrenText, burrowCard } from './world/warren.js';
 import { denText } from './world/fox-den.js';
+import { bearDenSystem, bearDenText, bearDenCard, bearDenAct, bearDenAt } from './world/bear-den.js';
 import { drawWarrens } from './render/burrows.js';
+import { drawBearDensFar } from './render/bear-den.js';
 import { drawSowNests } from './render/sow-nests.js';
 import { troopText } from './world/monkeys.js';
 import { whaleText } from './world/whales.js';
@@ -136,8 +138,7 @@ let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null, thing = nul
 function regenerate() {
   treesDrawn = -1;
   map = generateTerrain(params);
-  renderer.render(map, params.sea);
-  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); initFlowers(grid); initHives(grid); initAnthills(grid); rng = makeRng(params.seed * 7919 + 1);
+  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); renderer.render(map, params.sea); initFlowers(grid); initHives(grid); initAnthills(grid); rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
@@ -387,6 +388,7 @@ function simulate() {
   berrySystem(grid, tick);
   farmSystem(grid, tick);
   warrenSystem(sim, note);                                      // madrigueras: inundación, fuego, despensa que se pudre, abandono
+  bearDenSystem(sim, note);                                     // las oseras: se inundan, se hunden, quedan sin dueño
   treeSystem(grid, tick);
   fishSystem(grid, tick);
   buildSystem(grid, tick);
@@ -634,6 +636,7 @@ function draw() {
   drawAnthills(ctx, grid, cam, vw, vh, snowy, thing?.k === 'anthill' ? thing.o : null);
   drawSowNests(ctx, grid, cam, vw, vh, clock.tick);
   drawWarrens(ctx, grid, cam, vw, vh, snowy, thing?.k === 'burrow' ? thing.o : null, clock.tick);
+  if (cam.z < HD_Z) drawBearDensFar(ctx, grid, cam, vw, vh);
   drawAlgae(ctx, grid, cam, vw, vh, now);                                   // algas en el agua bajita de la orilla
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing?.k === 'bug' ? thing.o : null);   // hormigas, saltamontes y mariposas posadas: a ras del suelo
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing);   // patos en el agua, ranas en la orilla, peces y ondas
@@ -935,7 +938,7 @@ function showPanel() {
     fat: 'la grasa que guardó para el invierno o para cuando falte comida. Sube cuando come de más y la gasta cuando pasa hambre.' };
   const tiles = boardTiles(T, MEANS);
   // Las secciones: una línea de resumen siempre a la vista; se abren al tocarlas (y se recuerda cuáles quedaron abiertas).
-  const say = thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick) || denText(world, grid, e, clock.tick), diet = dietText(brain, spId), own = killText(world, brain, world.get(e, 'Position').x, world.get(e, 'Position').y, clock.tick, female);
+  const say = thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick) || denText(world, grid, e, clock.tick) || bearDenText(world, grid, e), diet = dietText(brain, spId), own = killText(world, brain, world.get(e, 'Position').x, world.get(e, 'Position').y, clock.tick, female);
   const cue = brain.hes && clock.tick < brain.hes.until ? 'duda entre dos cosas' : brain.air ? 'levanta el hocico y huele el viento' : brain.job?.type === 'Track' ? 'va con la nariz al suelo, siguiendo el rastro' : '';
   const sight = Math.round(sightOf(world, e, mind));
   const secs = [
@@ -1065,8 +1068,8 @@ function showInfo(sx, sy) {
     const pl = grid.plan[i], k = KINDS[pl || grid.built[i]];
     const build = pl ? ` · plano de ${k.name.toLowerCase()} (${ITEM_NAMES[k.item]} ${grid.planHave[i]}/${k.need})` : k ? ` · ${k.name.toLowerCase()}` : '';
     const ore = grid.ore?.[i] ? ` · ${ORE_NAME[grid.ore[i]].toLowerCase()} (${grid.oreLeft[i]} golpes)` : '';
-    const ck = caveAt(grid, tx, ty), inside = ck < 0 ? 0 : [...world.query('Brain')].filter(o => { const b = world.get(o, 'Brain'); return b.inDen && b.den === ck; }).length;
-    const cave = ck < 0 ? '' : ` · <b>${grid.caves[ck].name}</b> (${inside ? `${inside} ${inside === 1 ? 'oso durmiendo' : 'osos durmiendo'} adentro` : 'vacía'})`;
+    const ck = caveAt(grid, tx, ty), bats = ck < 0 ? 0 : caveBats(grid, ck), od = bearDenAt(grid, tx + 0.5, ty + 0.35, 0.9);
+    const cave = (ck < 0 ? '' : ` · <b>${grid.caves[ck].name}</b> (${bats ? `${bats} ${bats === 1 ? 'murciélago' : 'murciélagos'}` : 'vacía'})`) + (od ? ` · <b>Osera ${od.name}</b> (${bearDenAct(world, grid, od).toLowerCase()})` : '');
     const hv = hiveAt(grid, tx, ty), ah = anthillAt(grid, tx, ty), bees = (hv ? ` · ${hiveText(hv)}` : '') + (ah ? ` · ${anthillText(ah)}` : '') + flowerText(grid, i);
     const bug = critterAt(grid, ...worldAt(sx, sy), touchR()) ?? (cam.z >= HD_Z * 0.8 ? bugAt(grid, ...worldAt(sx, sy), touchR(0.7)) : null);     // la criatura que tocaste (los insectos, de cerca)
     if (bug) { $('info').innerHTML = bug; flashInfo(); return; }
@@ -1321,6 +1324,7 @@ function thingAt(sx, sy) {
   for (const e of world.query('Egg', 'Position')) { const p = world.get(e, 'Position'), d = Math.hypot(p.x - wx, p.y - wy); if (d < ed) { ed = d; eg = e; } }
   if (eg != null) return { k: 'egg', e: eg, d: ed };
   const bw = burrowAt(grid, wx, wy, Math.max(0.7, r)); if (bw) return { k: 'burrow', o: bw, d: Math.hypot(bw.x + 0.5 - wx, bw.y + 0.6 - wy) };
+  { const od = bearDenAt(grid, wx, wy, Math.max(1.1, r)); if (od) return { k: 'osera', o: od, d: Math.hypot(od.x + 0.5 - wx, od.y + 0.35 - wy) }; }
   const ck = (grid.caves ?? []).findIndex(c => near(c.x + 0.5, c.y + 0.2, 1.4)); if (ck >= 0) return { k: 'cave', o: grid.caves[ck], i: ck };
   const vn = nearestVolcano(grid, wx, wy, CONE_R * 0.75); if (vn) return { k: 'volcano', o: vn };
   { const tr = treeHit(wx, wy); if (tr) return tr; }                  // árboles, tocones, brotes, quemados y arbustos de bayas
@@ -1515,10 +1519,15 @@ function thingCard(t) {
     return withBars({ img: pic('burrow'), title: c.title, act: c.act, body: c.body }, c.bars);
   }
   if (t.k === 'anthill') return !grid.anthills?.includes(o) ? null : withBars({ img: pic('anthill'), title: o.name, act: anthillText(o).replace(/^<b>.*?<\/b> \((.*)\)$/s, '$1'), body: '<p>Las obreras hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican. En verano, si están fuertes, sale una reina alada a fundar otro hormiguero.</p>' }, [['Hormigas', o.ants / ANTS_MAX, '#c0703a'], ['Comida', o.food / 30, '#f2c94c']]);
+  if (t.k === 'osera') {
+    if (!grid.bearDens?.includes(o)) return null;
+    const c = bearDenCard(world, grid, o, clock.tick, e => displayName(world, e));
+    return withBars({ img: pic('bear'), title: c.title, act: c.act, body: c.body }, c.bars);
+  }
   if (t.k === 'cave') {
-    const inside = [...world.query('Brain')].filter(e => { const b = world.get(e, 'Brain'); return b.inDen && b.den === t.i; }).length, bats = caveBats(grid, t.i);
-    return { title: o.name, act: inside ? `${inside} ${inside === 1 ? 'oso durmiendo' : 'osos durmiendo'} adentro` : 'Vacía: no hay osos adentro',
-      body: `<p>Cueva al pie de la roca: los osos duermen la siesta y pasan el invierno adentro. ${(grid.season ?? 0) === 3 ? `Unos ${bats} murciélagos hibernan colgados del techo.` : `Al anochecer salen unos ${bats} murciélagos a cazar moscas, mariposas, grillos y saltamontes, y vuelven antes del alba.`}</p>` };
+    const bats = caveBats(grid, t.i), many = `${bats} ${bats === 1 ? 'murciélago' : 'murciélagos'}`;
+    return { title: o.name, act: bats ? `Viven ${many}` : 'Vacía',
+      body: `<p>Una grieta honda en la roca. ${!bats ? 'Todavía no se instaló ningún murciélago.' : (grid.season ?? 0) === 3 ? `Sus ${many} hibernan colgados del techo.` : 'De día sus murciélagos duermen colgados del techo; al anochecer salen a cazar moscas, mariposas, grillos y saltamontes, y vuelven antes del alba.'}</p>` };
   }
   if (t.k === 'farm') return farmCard(t.i);
   if (t.k === 'tree') return treeCard(t.i);
@@ -1665,13 +1674,15 @@ function loadGame(data) {
   try {
     const s = deserialize(data, World);
     Object.assign(params, s.params); syncUI();
-    map = s.map; classify(map, params.sea); renderer.render(map, params.sea);
+    map = s.map; classify(map, params.sea);
     grid = new Grid(map); s.applyGrid(grid);
     world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village; selected = null; treesDrawn = -1;
     if (village) { territorySystem(grid, village, 0, true); paintFactions(world, village); }
     if (!grid.fish) initFish(grid);
     if (!grid.ore) initOres(grid);
+    map.caves = grid.caves;                                            // para que el terreno pinte la roca alrededor
     if (!grid.caves) initCaves(grid);                                 // partidas de antes de las cuevas
+    renderer.render(map, params.sea);
     if (!grid.flower) initFlowers(grid);                              // y de antes de las flores y los panales
     if (!grid.hives) initHives(grid);
     for (const h of grid.hives) { h.taker = null; h.raider = null; h.angry = 0; }   // nadie quedó a mitad de una cosecha
@@ -1778,7 +1789,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 223;
+export const VERSION = 225;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

@@ -1,13 +1,14 @@
-// Lo que ya está en el lugar: cuevas, lagos secos, hormigueros, madrigueras, panales, nidos y rocas. Antes de sembrar o
+// Lo que ya está en el lugar: cuevas, oseras, lagos secos, hormigueros, madrigueras, panales, nidos y rocas. Antes de sembrar o
 // construir, los aldeanos miran qué hay: nadie ara encima de la cueva de un oso ni levanta la casa al lado de su puerta.
 import { B } from './biomes.js';
 
 // El dibujo de la cueva ocupa 5 casillas de ancho y 3 de alto (de c.y - 2 a c.y), con la boca hacia abajo.
 const inCave = (c, x, y, side, up, down) => Math.abs(x - c.x) <= side && y >= c.y - 2 - up && y <= c.y + down;
-// ¿La casilla es parte de una cueva o de su entrada? pad: casillas de aire alrededor.
-export const onCave = (grid, x, y, pad = 0) => (grid.caves ?? []).some(c => inCave(c, x, y, 2 + pad, pad, 2 + pad));
-// ¿Está demasiado cerca de una cueva para vivir? (el oso sale por ahí)
-export const nearDen = (grid, x, y, r = 6) => (grid.caves ?? []).some(c => Math.abs(x - c.x) <= r && Math.abs(y - c.y) <= r);
+// ¿La casilla es parte de una cueva, de la osera de un oso o de su entrada? pad: casillas de aire alrededor.
+export const onCave = (grid, x, y, pad = 0) => (grid.caves ?? []).some(c => inCave(c, x, y, 2 + pad, pad, 2 + pad))
+  || (grid.bearDens ?? []).some(c => Math.abs(x - c.x) <= 1 + pad && y >= c.y - 1 - pad && y <= c.y + 1 + pad);
+// ¿Está demasiado cerca de una cueva o de una osera para vivir? (el oso sale por ahí)
+export const nearDen = (grid, x, y, r = 6) => [grid.caves, grid.bearDens].some(l => (l ?? []).some(c => Math.abs(x - c.x) <= r && Math.abs(y - c.y) <= r));
 
 // Los hormigueros, madrigueras, panales y nidos con huevos, como casillas. Se rearma cada tanto (y si cambia la cantidad).
 function homes(grid) {
@@ -50,7 +51,7 @@ export function canSettle(grid, x, y) {
 // m: casillas de adentro; keep: casillas del pueblo (casas y campos) que tienen que quedar adentro.
 export function carveDens(grid, m, box, [cx, cy], keep) {
   const [x0, y0, x1, y1] = box, W = grid.w;
-  for (const c of grid.caves ?? []) {
+  for (const c of [...(grid.caves ?? []), ...(grid.bearDens ?? [])]) {
     const d = Math.hypot(c.x - cx, c.y - cy);
     if (d < 7 || c.x < x0 - 4 || c.x > x1 + 4 || c.y < y0 - 4 || c.y > y1 + 4) continue;
     const ux = (c.x - cx) / d, uy = (c.y - cy) / d, out = [];

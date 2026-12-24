@@ -7,6 +7,7 @@ import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { HD_Z } from './hd.js';
+import { onCrag } from './mountain.js';
 
 // Cómo es el pasto de cada bioma: matas por casilla, alto máximo (píxeles de arte), color propio mezclado con el del suelo.
 const KIND = {
@@ -112,7 +113,8 @@ function farLayer(grid, now) {
     const i = ty * W + tx;
     if (!grassy(grid, i)) continue;
     const q = level(grid, i), b = grid.map.bio[i];
-    if (q < 0 && grid.grassMax(i) < 0.2) continue;
+    if (q < 0 && grid.grassMax(i) < 0.2 || onCrag(grid.map, i)) continue;
+    if (onCrag(grid.map, i) && hash(tx, ty, seed + 949) > 0.2) continue;                  // roca de una cueva: solo en las grietas
     if ((b === B.beach || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
     let pal = pals.get(b);
     if (!pal) {
@@ -157,7 +159,7 @@ export function drawGrass(ctx, grid, cam, vw, vh, now) {
   const x1 = Math.min(W - 1, Math.ceil((vw - cam.x) / z)), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / z) + 1);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {   // primero el suelo pelado donde se comió
     const i = ty * W + tx;
-    if (!grassy(grid, i) || grid.grassMax(i) < 0.2) continue;
+    if (!grassy(grid, i) || grid.grassMax(i) < 0.2 || onCrag(grid.map, i)) continue;
     const q = level(grid, i);
     if (q > 1) continue;
     const b = grid.map.bio[i], v = Math.floor(hash(tx, ty, seed + 948) * 4);
@@ -168,6 +170,7 @@ export function drawGrass(ctx, grid, cam, vw, vh, now) {
     if (!grassy(grid, i)) continue;
     const q = level(grid, i), b = grid.map.bio[i];
     if (q < 0) continue;
+    if (onCrag(grid.map, i) && hash(tx, ty, seed + 949) > 0.2) continue;                  // roca de una cueva: solo en las grietas
     if ((b === B.beach || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
     const v = Math.floor(hash(tx, ty, seed + 944) * VARIANTS);
     const ox = Math.round((hash(tx, ty, seed + 946) - 0.5) * 6) * S, oy = Math.round((hash(tx, ty, seed + 947) - 0.5) * 4) * S;   // que no se note la grilla

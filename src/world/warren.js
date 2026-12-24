@@ -59,6 +59,7 @@ export function snack(grid, b, n, tick) {
   return true;
 }
 let G = null;                                                     // la grilla de la partida (para textos y el mapa mental)
+export const gridNow = () => G ?? {};
 export const burrowOf = id => (G ? burrowById(G, id) : null);         // la madriguera por su número (con la grilla de la partida)
 const list = grid => (grid.burrows ??= []);
 const nameOfKind = sp => KIND[sp]?.name ?? 'Madriguera de zorros';      // la de los zorros vive en world/fox-den.js
@@ -154,6 +155,7 @@ export function siteScore(grid, w, e, x, y, sp, tick = 0) {
   const gap = sp === 'mouse' ? 2.5 : 4;
   for (const o of list(grid)) if (Math.hypot(o.x - x, o.y - y) < (o.sp === 'fox' && sp !== 'fox' ? gap + 4 : gap)) return -1;   // al lado de los zorros, no
   if ((grid.anthills ?? []).some(a => Math.hypot(a.x - x, a.y - y) < 2)) return -1;
+  if ((grid.bearDens ?? []).some(o => Math.hypot(o.x - x, o.y - y) < 4)) return -1;   // en la puerta de un oso, no
   let s = 1, cover = 0, water = 0;
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {   // cerca de matas o árboles (para esconderse) y lejos del agua (se inunda)
     const tx = x + dx, ty = y + dy;
