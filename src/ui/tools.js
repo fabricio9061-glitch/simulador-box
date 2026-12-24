@@ -152,7 +152,7 @@ const ROLE_ORDER = Object.fromEntries(ROLES.map((r, i) => [r.id, i]));
 export function buildPanel(el, ui) {
   let tab = null, tool = TOOLS[0], speed = ui.speed, lastSpeed = speed || 1, role = 'all', query = '';
   const $ = s => el.querySelector(s);
-  el.innerHTML = `<div class="drawer" id="drawer" hidden></div><div class="dock" role="tablist"></div>`;
+  el.innerHTML = `<div class="drawer" id="drawer" hidden></div><div class="held" hidden></div><div class="dock" role="tablist"></div>`;
   let hidden = [];
   const docks = () => ['move', 'terrain', 'build', 'life', 'view'].filter(id => !hidden.includes(id));
   const label = id => id === 'move' ? 'Mover' : CATS.find(c => c.id === id).label;
@@ -162,15 +162,35 @@ export function buildPanel(el, ui) {
   };
   // Velocidad: pausa y x1 / x3 / x10, siempre a la vista junto al reloj.
   const sp = ui.speedEl;
-  sp.innerHTML = ui.speeds.map(s => `<button class="spd" data-s="${s}" ${s ? `title="Velocidad x${s}"` : 'id="pauseBtn" title="Pausa (espacio)"'} aria-label="${s ? 'Velocidad x' + s : 'Pausa'}">${s ? 'x' + s : `<img src="${iconURL('pause')}" alt="">`}</button>`).join('');
+  sp.innerHTML = ui.speeds.map(s => `<button class="spd" data-s="${s}" ${s ? `title="Velocidad x${s}"` : 'id="pauseBtn" title="Pausa (espacio)"'} aria-label="${s ? 'Velocidad x' + s : 'Pausa'}">${s ? 'x' + s : `<img src="${iconURL('pause')}" alt="">`}</button>`).join('') + '<button class="spd cyc" data-cyc></button>';   // .cyc: en el celular, un solo botón que va pasando por las velocidades
   const syncSpeed = () => {
     sp.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === speed));
+    const c = sp.querySelector('.cyc'); c.textContent = 'x' + (speed || lastSpeed); c.setAttribute('aria-pressed', speed > 0); c.setAttribute('aria-label', `Velocidad x${speed || lastSpeed}: tocá para cambiarla`);
     const p = sp.querySelector('#pauseBtn img'); p.src = iconURL(speed ? 'pause' : 'play'); sp.querySelector('#pauseBtn').title = speed ? 'Pausa (espacio)' : 'Seguir (espacio)';
   };
   const setSpeed = s => { speed = s; if (s) lastSpeed = s; ui.onSpeed(s); syncSpeed(); };
-  sp.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; const s = +b.dataset.s; setSpeed(s === 0 && !speed ? lastSpeed : s); });
+  sp.addEventListener('click', e => {
+    if (e.target.closest('[data-cyc]')) { const run = ui.speeds.filter(Boolean); setSpeed(speed ? run[(run.indexOf(speed) + 1) % run.length] : lastSpeed); return; }
+    const b = e.target.closest('[data-s]'); if (!b) return; const s = +b.dataset.s; setSpeed(s === 0 && !speed ? lastSpeed : s);
+  });
 
+  // Lo que tenés en la mano, con el cajón cerrado: qué es, cómo se usa (o el tamaño del pincel) y una cruz para soltarlo.
+  const brushes = () => BRUSHES.map(n => `<button class="bsz" data-b="${n}" aria-label="Pincel ${n}" title="Pincel ${n}"><i style="width:${4 + Math.round(Math.sqrt(n) * 4)}px;height:${4 + Math.round(Math.sqrt(n) * 4)}px"></i></button>`).join('');
+  const TOUCH = matchMedia('(pointer:coarse)');
+  const syncHeld = () => {
+    const h = $('.held'), on = tool.id !== 'move' && !tab;
+    if (on && h.dataset.for !== tool.id) {
+      h.dataset.for = tool.id;
+      const brush = tool.brush || tool.zone, how = tool.cat === 'life' ? 'para soltar' : 'para usar';
+      h.innerHTML = `<img src="${art(tool, ui.icons)}" alt=""><span class="hn"><b>${tool.label}</b>${brush ? '' : `<small>${TOUCH.matches ? 'Tocá' : 'Hacé clic en'} el mapa ${how}</small>`}</span>${brush ? `<span class="hb">${brushes()}</span>` : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)">×</button>`;
+      syncBrush();
+    }
+    if (!on) delete h.dataset.for;
+    h.hidden = !on;
+    document.body.classList.toggle('holding', on);
+  };
   const sync = () => {
+    syncHeld();
     el.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tool.id));
     el.querySelectorAll('[data-c]').forEach(b => {
       const c = b.dataset.c, on = c === 'move' ? tool.id === 'move' && !tab : c === tab;
@@ -197,18 +217,19 @@ export function buildPanel(el, ui) {
     if (!id) { d.hidden = true; d.innerHTML = ''; sync(); return; }
     let body = '';
     if (id === 'life') {
-      body = `<div class="filters"><label class="search"><svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><circle cx="5.5" cy="5.5" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 8.5l3 3" stroke="currentColor" stroke-width="1.6"/></svg><input id="find" placeholder="Buscar especie" aria-label="Buscar especie" value="${query}"></label>${
+      body = `<div class="filters"><label class="search"><svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><circle cx="5.5" cy="5.5" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 8.5l3 3" stroke="currentColor" stroke-width="1.6"/></svg><input id="find" placeholder="Buscar" enterkeyhint="search" autocomplete="off" autocorrect="off" aria-label="Buscar especie" value="${query}"></label>${
         ROLES.map(r => `<button class="fchip" data-r="${r.id}">${r.label}</button>`).join('')}</div>
-        <div class="tiles" style="--cols:11"></div><p class="empty" hidden>No hay ninguna especie con ese nombre</p>`;
+        <div class="tiles many"></div><p class="empty" hidden>No hay ninguna especie con ese nombre</p>`;
     } else if (id === 'view') {
-      body = `<div class="tiles" style="--cols:${ui.viewButtons.length}">${ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join('')}</div>
+      body = `<div class="tiles" style="--cols:${ui.viewButtons.length}">${ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join('')}</div>
         <div class="legend">${BIOMES.map(b => `<span><i style="background:${b.color}"></i>${b.name}</span>`).join('')}</div>`;
     } else {
       const list = TOOLS.filter(t => t.cat === id);
       body = `<div class="tiles" style="--cols:${Math.min(list.length, 9)}">${list.map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('')}</div>
-        <div class="dfoot"><span>Pincel</span>${BRUSHES.map(n => `<button class="bsz" data-b="${n}" aria-label="Pincel ${n}" title="Pincel ${n}"><i style="width:${4 + Math.round(Math.sqrt(n) * 4)}px;height:${4 + Math.round(Math.sqrt(n) * 4)}px"></i></button>`).join('')}</div>`;
+        <div class="dfoot"><span>Pincel</span>${brushes()}</div>`;
     }
-    d.innerHTML = body; d.hidden = false;
+    d.innerHTML = '<div class="grab" aria-hidden="true"></div>' + body; d.hidden = false; d.classList.remove('tall');
+    ui.onOpen?.();
     if (id === 'life') {
       fillLife();
       const f = d.querySelector('#find');
@@ -238,9 +259,30 @@ export function buildPanel(el, ui) {
     else if (b.dataset.c) openTab(b.dataset.c === tab ? null : b.dataset.c);                     // tocar la pestaña abierta cierra el cajón
     else if (b.dataset.r) { role = b.dataset.r; query = ''; const f = $('#find'); if (f) f.value = ''; fillLife(); }
     else if (b.dataset.b) { ui.onBrush(+b.dataset.b); syncBrush(); }
-    else if (b.dataset.v) ui.viewButtons.find(v => v.id === b.dataset.v).onClick();
+    else if (b.dataset.v) { ui.viewButtons.find(v => v.id === b.dataset.v).onClick(); el.querySelectorAll('[data-v]').forEach(q => q.setAttribute('aria-pressed', !!ui.viewButtons.find(v => v.id === q.dataset.v).on?.())); }
+    else if ('drop' in b.dataset) pick('move');
     if ((b.dataset.t || b.dataset.v) && tab && PHONE.matches && (b.dataset.v || tool.id !== 'move')) openTab(null);   // celular: al elegir algo del cajón, se cierra y queda el mapa libre (el puntito del dock dice de qué pestaña es)
   });
+  // Celular: la manija del cajón se arrastra (arriba lo agranda, abajo lo cierra); un toque lo agranda o lo achica.
+  let grabY = null;
+  el.addEventListener('pointerdown', e => { const g = e.target.closest('.grab'); if (g) { grabY = e.clientY; g.setPointerCapture(e.pointerId); } });
+  el.addEventListener('pointerup', e => {
+    if (grabY == null) return;
+    const dy = e.clientY - grabY, d = $('#drawer'); grabY = null;
+    if (dy < -20) d.classList.add('tall');
+    else if (dy > 20) d.classList.contains('tall') ? d.classList.remove('tall') : openTab(null);
+    else d.classList.toggle('tall');
+  });
+  el.addEventListener('pointercancel', () => { grabY = null; });
+  // Con el teclado del celular abierto, el cajón sube hasta quedar justo encima (si no, tapa los resultados de la búsqueda).
+  const vv = window.visualViewport;
+  const onKeyboard = () => {
+    const kb = Math.round(window.innerHeight - vv.height - vv.offsetTop), up = document.activeElement?.id === 'find' && kb > 120;
+    document.body.classList.toggle('kb', up);
+    document.body.style.setProperty('--kb', (up ? kb : 0) + 'px'); document.body.style.setProperty('--vvh', vv.height + 'px');
+  };
+  vv?.addEventListener('resize', onKeyboard); vv?.addEventListener('scroll', onKeyboard);
+  el.addEventListener('focusout', () => setTimeout(() => vv && onKeyboard(), 50));
   // Al pasar el mouse por una ficha, su descripción sale en el cartel de abajo a la derecha (no flota encima).
   const info = ui.infoEl; let saved = null;
   el.addEventListener('pointerover', e => {
@@ -258,7 +300,7 @@ export function buildPanel(el, ui) {
     if (ids.includes(tab)) openTab(null);
     if (tool.cat && ids.includes(tool.cat)) pick('move');
   };
-  return { pick, setSpeed, hideCats, isHidden: cat => hidden.includes(cat), get speed() { return speed; }, togglePause() { setSpeed(speed ? 0 : lastSpeed); }, refresh() { if (tab && tab !== 'view') openTab(tab); } };
+  return { pick, setSpeed, close: () => openTab(null), get isOpen() { return !!tab; }, hideCats, isHidden: cat => hidden.includes(cat), get speed() { return speed; }, togglePause() { setSpeed(speed ? 0 : lastSpeed); }, refresh() { if (tab && tab !== 'view') openTab(tab); } };
 }
 
 // Menú radial alrededor del cursor. Devuelve { open(x, y, target), close(), isOpen }.

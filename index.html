@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* v144: paleta "Bosque" (verde muy oscuro + ámbar, bordes suaves, sin contornos negros). Letra: Tiny5 (pixel) para reloj, números y títulos; Inter para el resto. */
-:root{color-scheme:dark;--glass:rgba(22,32,27,.82);--glass-solid:rgba(20,29,24,.94);--line:rgba(214,232,196,.16);--ink:#eef3e4;--mute:#a9b79e;--acc:#e7b35a;--acc-ink:#2b1d05;--acc-soft:rgba(231,179,90,.22);--soft:rgba(230,240,220,.07);--soft2:rgba(230,240,220,.14);--aura:#7fe3ff;--aura-soft:rgba(127,227,255,.25);--danger:#ff6b6b;--birth:#5fd38d;--r:14px;--px:"Tiny5",system-ui,sans-serif}
+:root{color-scheme:dark;--glass:rgba(20,29,24,.95);--glass-solid:rgba(20,29,24,.94);--line:rgba(214,232,196,.16);--ink:#eef3e4;--mute:#a9b79e;--acc:#e7b35a;--acc-ink:#2b1d05;--acc-soft:rgba(231,179,90,.22);--soft:rgba(230,240,220,.07);--soft2:rgba(230,240,220,.14);--aura:#7fe3ff;--aura-soft:rgba(127,227,255,.25);--danger:#ff6b6b;--birth:#5fd38d;--r:14px;--px:"Tiny5",system-ui,sans-serif}
 @font-face{font-family:"Tiny5";src:url(assets/fonts/Tiny5.woff2) format("woff2");font-display:swap}   /* letra pixel con números claros (el 5 de la anterior parecía 8); licencia OFL */
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -18,7 +18,7 @@ body{background:#121a16;color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-sy
 .stage{position:relative;flex:1;background:#1d4a6e;overflow:hidden;touch-action:none}
 .stage>canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #gl,#top2d{pointer-events:none}
-.glass{position:absolute;background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.glass{position:absolute;background:var(--glass);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.35)}
 [hidden]{display:none!important}
 
 /* botones: reposo, hover, clic, activo, deshabilitado */
@@ -274,7 +274,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .world .row>.btn{border-color:var(--line);min-height:32px;padding:5px 8px}
 .radial{position:absolute;width:0;height:0;z-index:5}
 .radial .hub{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:11px;text-align:center;color:var(--mute);padding:4px}
-.radial .opt{position:absolute;width:76px;margin:-24px 0 0 -38px;flex-direction:column;gap:2px;padding:6px 4px;font-size:12px;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);animation:pop 140ms ease-out both}
+.radial .opt{position:absolute;width:76px;margin:-24px 0 0 -38px;flex-direction:column;gap:2px;padding:6px 4px;font-size:12px;background:var(--glass);border:1px solid var(--line);animation:pop 140ms ease-out both}
 .radial .opt kbd{font:500 10px Inter,sans-serif;color:var(--mute)}
 @keyframes pop{from{opacity:0;transform:scale(.6)}}
 /* ---- Celulares ---- */
@@ -399,6 +399,94 @@ button,select,input{touch-action:manipulation}
   .panel:not(.open) .tags{margin:6px 0 0}
   .panel,.panel.person{max-height:min(calc(100% - 136px),62%)}
 }
+/* v226 — Interfaz más cómoda. PC y celular: fichas con nombre y dibujo grande, letra Inter en los botones (la pixel era difícil de leer
+   en chico), y un cartelito con lo que tenés en la mano. Celular: una sola barra arriba y un cajón que deja ver el mundo. */
+.dk{font:600 11px Inter,sans-serif}
+.fchip{font:600 12px Inter,sans-serif}
+.spd{font:600 13px Inter,sans-serif}
+.count.total img{width:24px;height:24px}
+.toast{font:500 14px/1.4 Inter,sans-serif}   /* sin desenfoque detrás de los paneles: sobre un mapa animado se recalcula en cada cuadro */
+.mini i,.pmore{font-family:Inter,sans-serif}
+.spd.cyc{display:none}
+.sumhead{position:sticky;top:-14px;z-index:2;margin:-14px -16px 0;padding:12px 10px 8px 16px;background:#141d18}
+.sumhead h2{flex:1}
+.sclose,.hx{flex:none;width:34px;height:34px;border:0;border-radius:9px;background:var(--soft);color:var(--ink);font:500 20px/1 Inter,sans-serif;cursor:pointer}
+.sclose:hover,.hx:hover{background:var(--soft2)}
+.tiles{grid-template-columns:repeat(var(--cols,9),84px)}
+.tiles{grid-auto-rows:max-content}
+.tiles.many{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));overflow-y:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;scrollbar-color:var(--soft2) transparent}
+.drawer:has(.many){width:min(940px,calc(100vw - 32px));max-height:min(44vh,364px)}
+.tile{width:100%;height:auto;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:5px 2px 6px}
+.tile img{width:48px;height:48px;margin:-9px 0 -1px}
+.tile span{display:block;max-width:100%;font:500 11px/1.15 Inter,sans-serif;color:var(--mute);text-align:center}
+.tile:hover span{color:var(--ink)}
+.tile[aria-pressed=true] span{color:var(--acc-ink);font-weight:600}
+.grab{display:none}
+.held{display:flex;align-items:center;gap:10px;padding:5px 6px 5px 8px;background:var(--glass-solid);border:1px solid var(--acc);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.32);animation:rise 140ms ease-out;max-width:100%}
+.held>img{width:36px;height:36px;image-rendering:pixelated;object-fit:contain;flex:none}
+.held .hn{display:flex;flex-direction:column;line-height:1.25}
+.held b{font:600 13px Inter,sans-serif}.held small{font-size:11.5px;color:var(--mute)}
+.held .hb{display:flex;gap:5px}
+@media (min-width:1100px){body:has(#panel:not([hidden])) .drawer:has(.many){width:min(940px,calc(100vw - 640px))}}   /* con una ficha abierta, el cajón se angosta para no taparla */
+@media (min-width:701px) and (max-width:1540px){body:has(.many) .tip{bottom:auto;top:128px}body:has(.many):has(:is(#summary,#world):not([hidden])) .tip{display:none}}   /* el cajón ancho no pisa el cartel */
+@media (max-width:700px),(max-height:520px){
+  .spd[data-s]:not(#pauseBtn){display:none}
+  .spd.cyc{display:grid}
+  .spd{min-width:42px;height:36px;font-size:14px}
+  .top,.pop{height:46px}
+  .top{padding:4px 4px 4px 11px;gap:10px}
+  body:not(.minimal) #uiBtn{display:none}                          /* "Solo el mundo" está en Ver; acá solo aparece para volver */
+  .top .btn.icon,.pop .btn.icon{min-height:38px;min-width:38px}
+  .toast,.invite{top:calc(var(--st) + 54px);font-size:13px}
+  .world,.summary{top:calc(var(--st) + 52px)}
+  .sumhead{top:-12px;margin:-12px -12px 0;padding:8px 8px 8px 12px}
+  .sclose,.hx{width:40px;height:40px}
+  .dk{width:74px;height:56px;font-size:11px}
+  .drawer,.drawer:has(.many){width:100%;max-width:560px;padding:0 10px 10px;gap:8px;max-height:min(330px,44vh);max-height:min(330px,44dvh)}
+  .drawer.tall{max-height:calc(100vh - var(--dockH) - var(--st) - 62px);max-height:calc(100dvh - var(--dockH) - var(--st) - 62px)}
+  .grab{display:block;flex:none;height:20px;margin:0 -10px -8px;touch-action:none;cursor:grab;position:relative}
+  .grab::before{content:'';position:absolute;left:50%;top:8px;width:42px;height:4px;margin-left:-21px;border-radius:2px;background:rgba(214,232,196,.35)}
+  .drawer:not(:has(.many)) .grab{display:none}
+  .drawer:not(:has(.many)){padding-top:10px;max-height:none}
+  .filters{gap:4px}
+  .search{height:38px;width:104px;transition:width 160ms}
+  .search:focus-within,.search:has(input:not(:placeholder-shown)){width:200px}
+  .search input{font-size:16px}                                     /* con menos de 16px, el iPhone agranda la página al escribir */
+  .fchip{height:38px;padding:0 12px;font-size:13px}
+  .tiles,.tiles.many{grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;justify-items:stretch}
+  .tiles:not(.many){grid-template-columns:repeat(3,1fr)}
+  .tile{width:100%;height:auto;min-height:66px}
+  .tile img{width:50px;height:50px;margin:-9px 0 -1px}
+  .tile span{font-size:10.5px;letter-spacing:-.01em}
+  .bsz{width:40px;height:40px}
+  .held .hb .bsz{width:36px;height:40px}
+  body.holding{--dockH:calc(var(--sb) + 130px)}
+  body.holding .panel{display:none}                                 /* con algo en la mano, la ficha espera a que lo dejes */
+  /* teclado abierto: el cajón se apoya en él */
+  body.kb .toolbar{bottom:calc(var(--kb) + 6px)}
+  body.kb .dock{display:none}
+  body.kb .drawer{max-height:min(330px,calc(var(--vvh) - var(--st) - 62px))}
+}
+@media (max-width:700px) and (min-height:521px){
+  .top{right:auto}
+  .top .speed{margin-left:0}
+  .pop{left:auto;right:var(--sr);top:var(--st);max-width:none}
+  .fold{display:none}                                               /* en vertical va siempre el resumido: aldeanos y animales; tocarlo abre el Resumen */
+  #popbar{padding:0 0 0 8px;height:38px}
+  .pop .count,.pop.folded .count{display:none}
+  .pop .count.c3,.pop .count.total,.pop.folded .count.c3,.pop.folded .count.total{display:inline-flex}
+  .pop .count .lbl{display:none!important}
+}
+@media (max-height:520px){
+  .dk{width:66px;height:48px}
+  .pop{max-width:calc(100% - var(--sl) - var(--sr) - 230px)}
+  .tiles:not(.many){grid-template-columns:repeat(6,1fr)}
+  .drawer,.drawer:has(.many){max-width:660px;max-height:calc(100vh - var(--dockH) - 62px);max-height:calc(100dvh - var(--dockH) - 62px)}
+  .grab{display:none}.drawer,.drawer:not(:has(.many)){padding-top:10px}
+  body.holding{--dockH:calc(var(--sb) + 62px)}
+  .toolbar{flex-direction:column}
+  body.holding .toolbar{flex-direction:row;justify-content:center;align-items:center}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ---- Modo Dios ---- */
@@ -447,7 +535,7 @@ button,select,input{touch-action:manipulation}
   </div>
 
   <section class="glass world" id="world" hidden>
-    <h2>Mundo <small id="ver" style="font:500 11px Inter,sans-serif;color:var(--mute)"></small></h2>
+    <div class="sumhead"><h2>Mundo <small id="ver" style="font:500 11px Inter,sans-serif;color:var(--mute)"></small></h2><button class="sclose" data-close aria-label="Cerrar Mundo" title="Cerrar (Esc)">×</button></div>
     <label class="field"><span>Semilla</span>
       <span class="seedbox"><input type="text" id="seed" inputmode="numeric" value="2026" aria-label="Semilla"><button class="btn icon" id="rnd" title="Semilla al azar" aria-label="Semilla al azar"><img alt="" data-icon="dice"></button></span>
     </label>
@@ -455,7 +543,7 @@ button,select,input{touch-action:manipulation}
     <label class="field"><span>Fauna</span><select id="fauna"><option value="0.4">Poca</option><option value="1" selected>Normal</option><option value="2">Mucha</option></select></label>
     <label class="field"><span>Nivel del mar <b id="seav">45%</b></span><input type="range" id="sea" min="30" max="65" value="45"></label>
     <label class="field"><span>Forma <b id="shapev">Isla</b></span><input type="range" id="shape" min="0" max="100" value="25"></label>
-    <label class="field"><span>Inicio</span><select id="start"><option value="god" selected>Modo Dios: mundo salvaje, vos invocás a los humanos</option><option value="zero">Desde cero: una pareja y vos trazás las obras</option><option value="village">Aldea fundada: construyen solos</option></select></label>
+    <label class="field"><span>Inicio</span><select id="start"><option value="god" selected>Modo Dios (sin humanos)</option><option value="zero">Desde cero (una pareja)</option><option value="village">Aldea ya fundada</option></select></label>
     <div class="row"><button class="btn main" id="go">Generar mundo</button></div>
     <p class="note" id="stats">Tierra 0%</p>
     <h2>Partida</h2>
@@ -466,7 +554,7 @@ button,select,input{touch-action:manipulation}
   </section>
 
   <aside class="glass summary" id="summary" hidden>
-    <div class="sumhead"><h2>Resumen</h2><span class="sum-when" id="sumWhen"></span></div>
+    <div class="sumhead"><h2>Resumen</h2><span class="sum-when" id="sumWhen"></span><button class="sclose" data-close aria-label="Cerrar Resumen" title="Cerrar (Esc)">×</button></div>
     <div class="sum-tiles" id="sumTiles"></div>
     <div class="seg" id="sumView" role="group" aria-label="Qué ver en el gráfico"><button data-v="pop" aria-pressed="true">Población</button><button data-v="life" aria-pressed="false">Vida y muerte</button></div>
     <div id="popView" class="sum-view">
@@ -490,7 +578,7 @@ button,select,input{touch-action:manipulation}
   <div class="glass panel" id="panel" hidden></div>
 
 
-  <div class="tip" id="info"><small>Señalás</small><strong>Explorá el mapa</strong>Pasá el mouse por el mundo para ver qué hay. Clic derecho: menú rápido.</div>
+  <div class="tip" id="info"><small>Señalás</small><strong>Explorá el mapa</strong>Rueda: acercar · arrastrar o WASD: mover · clic derecho: menú rápido · Esc: soltar o cerrar</div>
 
   <div class="invite" id="invite" hidden data-off><b>0 aldeanos en el mundo</b>Hacé clic en el mapa para crear tu primer humano: abrí <b style="display:inline;font-size:13px">Vida → Aldeano</b>, abajo.</div>
   <div class="epic" id="epic" hidden><div><h3>La vida humana ha llegado al mundo</h3><p>Tu primer aldeano abre los ojos. Necesita comida y un techo antes de que caiga la noche.</p></div></div>
@@ -499,6 +587,6 @@ button,select,input{touch-action:manipulation}
   <div class="tooltip" id="tooltip" hidden></div>
   <nav class="toolbar" id="toolbar" aria-label="Herramientas"></nav>
 </main>
-<script type="module" src="src/main.js?v=225"></script>
+<script type="module" src="src/main.js?v=226"></script>
 </body>
 </html>
