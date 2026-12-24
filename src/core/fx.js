@@ -24,6 +24,7 @@ const KINDS = {
   ember: { colors: ['#f2c94c', '#f2a65a', '#ff6b3a'], n: 2, up: 0.9, life: 900, g: -0.4 },
   smoke: { colors: ['rgba(200,200,210,0.6)', 'rgba(160,160,175,0.5)'], n: 1, up: 0.5, life: 1800, g: -0.25, size: 2.2 },
   heal: { colors: ['#8fd45f', '#c8f5a8', '#ffffff'], n: 3, up: 0.8, life: 900, g: -0.3, size: 1.5 },
+  heart: { colors: ['#e86a8a', '#f4a8bc'], n: 3, up: 0.9, life: 1100, g: -0.3, size: 1.6 },
   spark: { colors: ['#f2c94c', '#f2a65a', '#ffffff'], n: 4, up: 2.6, life: 380 },
   steam: { colors: ['rgba(245,248,252,0.8)', 'rgba(220,228,236,0.7)'], n: 3, up: 0.7, life: 1600, g: -0.35, size: 2.4 },
   lavabomb: { colors: ['#ffd447', '#ff8c1a', '#ff5a1f', '#c93a12'], n: 4, up: 4.6, life: 1200, size: 2.2 },

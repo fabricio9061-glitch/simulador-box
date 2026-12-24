@@ -14,6 +14,7 @@ const TRIP = {
   monkey: { v: 0.045, r: 45, from: ['forage'], when: env => !env.night, go: 'walk', sip: 'forage', dusk: true, name: 'El mono' },
   jaguar: { v: 0.03, r: 60, from: ['walk'], when: () => true, go: 'walk', sip: 'rest', name: 'El jaguar' },
   anteater: { v: 0.03, r: 45, from: ['walk'], when: env => !env.night, go: 'walk', sip: 'dig', name: 'El oso hormiguero' },
+  tortoise: { v: 0.014, r: 35, from: ['walk'], when: env => env.hour > 7.5 && env.hour < 17.5, go: 'walk', sip: 'sip', name: 'La tortuga de tierra' },
   owl: { v: 0.08, r: 70, from: ['perch', 'fly'], when: env => env.owlNight, go: 'fly', sip: 'eat', fly: true, name: 'El búho' },
   eagle: { v: 0.09, r: 80, from: ['soar', 'nest'], when: env => env.hour >= 7 && env.hour < 18, go: 'home', sip: 'eat', fly: true, name: 'El águila' },
   vulture: { v: 0.07, r: 80, from: ['soar', 'nest'], when: env => env.hour >= 7 && env.hour < 18, go: 'home', sip: 'wait', fly: true, name: 'El buitre' },

@@ -86,8 +86,8 @@ function pxLine(ctx, x0, y0, x1, y1) {                                  // líne
 const shadow = (ctx, x, y, rx, ry, a = 0.2) => { ctx.fillStyle = `rgba(0,0,0,${a})`; pxOval(ctx, x, y, rx, ry); };
 
 // Cuánto ocupa cada una a lo ancho (en casillas), para acomodar a las que están quietas en el mismo lugar.
-const WIDE = { heron: 0.4, monkey: 0.34, owl: 0.32, eagle: 0.42, vulture: 0.4, duck: 0.46, frog: 0.36, swallow: 0.28, crab: 0.42, turtle: 0.62, jaguar: 0.85, anteater: 0.95, stranded: 0.5, bat: 0.4, caiman: 1.3 };
-const TALL = { heron: 0.75, monkey: 0.42, owl: 0.4, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.24, swallow: 0.2, crab: 0.22, turtle: 0.26, jaguar: 0.45, anteater: 0.42, stranded: 0.2, bat: 0.26, caiman: 0.3 };
+const WIDE = { heron: 0.4, monkey: 0.34, owl: 0.32, eagle: 0.42, vulture: 0.4, duck: 0.46, frog: 0.36, swallow: 0.28, crab: 0.42, turtle: 0.62, tortoise: 0.5, jaguar: 0.85, anteater: 0.95, stranded: 0.5, bat: 0.4, caiman: 1.3 };
+const TALL = { heron: 0.75, monkey: 0.42, owl: 0.4, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.24, swallow: 0.2, crab: 0.22, turtle: 0.26, tortoise: 0.26, jaguar: 0.45, anteater: 0.42, stranded: 0.2, bat: 0.26, caiman: 0.3 };
 function spreadStill(list, timeMs) {
   const still = [];
   for (const c of list) {
@@ -103,16 +103,16 @@ function spreadStill(list, timeMs) {
     if ((c.z ?? 0) > 0.3) c.oz = -dv; else c.oy = dv;                     // en un árbol: unas más arriba, otras más abajo
   }
 }
-const isAir = c => (c.k === 'heron' && (c.z ?? 0) > 0.3) || ((c.k === 'monkey' || c.k === 'jaguar') && c.z > 0.3) || (c.k === 'jaguar' && !!c.cp && c.cp !== 'go' && c.cp !== 'land') || c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
+const isAir = c => (c.k === 'tortoise' && (c.z ?? 0) > 0.05) || (c.k === 'heron' && (c.z ?? 0) > 0.3) || ((c.k === 'monkey' || c.k === 'jaguar') && c.z > 0.3) || (c.k === 'jaguar' && !!c.cp && c.cp !== 'go' && c.cp !== 'land') || c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
 const last = { ground: 0, air: 0, farm: 0 };
 const FAR = 1.4;
 // Tamaño de cada especie respecto del dibujo (mismo píxel que la vaca y el zorro): un cangrejo es del largo de un ratón,
 // una rana más chica que un pato, el pato más chico que un zorro, el jaguar más chico que una vaca.
-export const SIZE = { crab: 0.5, frog: 0.65, duck: 0.8, swallow: 0.75, monkey: 0.75, jaguar: 0.85, anteater: 0.75, turtle: 0.9, caiman: 0.95 };                                                          // de lejos, un poco más grandes (como los animales grandes)
+export const SIZE = { crab: 0.5, frog: 0.65, duck: 0.8, swallow: 0.75, monkey: 0.75, jaguar: 0.85, anteater: 0.75, turtle: 0.9, tortoise: 0.72, caiman: 0.95 };                                                          // de lejos, un poco más grandes (como los animales grandes)
 const RIG = { fps: 30, pick: null, tick: 0 };
 // Inclinación del cuerpo según la pendiente del terreno hacia donde mira (solo los que van por el suelo): en la subida la
 // cabeza va más alta que la cola. Cambia de a poco, como el cuerpo que se acomoda.
-const GROUND = new Set(['monkey', 'jaguar', 'anteater', 'crab', 'turtle', 'duck', 'frog', 'caiman']);
+const GROUND = new Set(['monkey', 'jaguar', 'anteater', 'crab', 'turtle', 'tortoise', 'duck', 'frog', 'caiman']);
 function lean(c, grid, face) {
   let a = 0;
   const E = grid.map?.elev;
@@ -263,6 +263,12 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       shadow(ctx, x, gy, 7 * s2, 1.6 * s2, 0.2);
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, s2, 1, 0, tl);    // de frente: no se da vuelta
     } else if (c.k === 'turtle') drawTurtle(ctx, c, grid, x, gy, y, S, timeMs);
+    else if (c.k === 'tortoise') {
+      const s2 = S * (0.34 + 0.66 * (c.sz ?? 1)) * ((c.sz ?? 1) < 0.45 ? 1.15 : 1);
+      if (c.s !== 'hib') shadow(ctx, x, gy, 9 * s2, 1.8 * s2, c.rz > 0.3 ? 0.1 : 0.22);
+      RIG.slope = c.rz > 0.05 ? 0 : Math.tan(tl); const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); RIG.slope = 0;
+      putRig(ctx, r, x, y, s2, face, 0, c.rz > 0.05 ? 0 : tl);
+    }
     else if (c.k === 'caiman') drawCaiman(ctx, c, grid, x, gy, y, S, timeMs, tl);
     else if (c.k === 'monkey') {
       if (c.young && c.mom) { if (!c.mom.carry || c.mom.gone) { c.look = c.mom.look; putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face); } continue; }   // la cría la dibuja la madre, sobre su lomo
@@ -617,6 +623,14 @@ function drawShoreMarks(ctx, grid, cam, t, S, vw, vh, t2 = 0) {
       ctx.fillStyle = '#d04a3a'; ctx.fillRect(x - 2 * P, y - 3 * P, P, 2 * P); ctx.fillRect(x + P, y - 3 * P, P, 2 * P);
       ctx.fillStyle = '#141018'; ctx.fillRect(x - 2 * P, y - 4 * P, P, P); ctx.fillRect(x + P, y - 4 * P, P, P);
     }
+  }
+  for (const n of grid.critterState?.tortNests ?? []) {                  // el pozo tapado de la tortuga de tierra: un montoncito de tierra removida
+    const x = Math.round(cam.x + n.x * t), y = Math.round(cam.y + n.y * t);
+    if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) continue;
+    ctx.fillStyle = 'rgba(70,46,28,0.35)'; ctx.fillRect(x - 6 * P, y, 12 * P, 2 * P); ctx.fillRect(x - 4 * P, y + 2 * P, 8 * P, P);
+    ctx.fillStyle = '#7a5a3c'; ctx.fillRect(x - 5 * P, y - P, 10 * P, 2 * P); ctx.fillRect(x - 3 * P, y - 2 * P, 7 * P, P);
+    ctx.fillStyle = '#94744e'; ctx.fillRect(x - 3 * P, y - 2 * P, 3 * P, P); ctx.fillRect(x + P, y - P, 2 * P, P); ctx.fillRect(x - 5 * P, y - P, P, P);
+    ctx.fillStyle = '#5a402a'; ctx.fillRect(x - P, y, 2 * P, P); ctx.fillRect(x + 3 * P, y, P, P);
   }
   for (const n of grid.critterState?.turtleNests ?? []) {
     const x = Math.round(cam.x + n.x * t), y = Math.round(cam.y + n.y * t);

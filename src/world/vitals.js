@@ -43,6 +43,7 @@ const MODES = {
   anteater: o => [false, o.s === 'sleep'],
   crab: o => [false, o.s === 'hole'],
   turtle: o => [false, o.s === 'bask' || o.s === 'swim' && o.want !== 'Explore'],
+  tortoise: (o, g) => [o.s === 'graze' && graze(o, g, 0.012), ['sleep', 'rest', 'bask', 'shell'].includes(o.s)],   // el pasto de su casilla, que se gasta
   monkey: o => [false, o.s === 'sleep' || o.s === 'tree'],
   jaguar: o => [false, o.s === 'rest'],
   caiman: o => [false, o.s === 'bask' || o.s === 'nest' || o.s === 'eat' || (o.s === 'float' && o.want !== 'Explore')],
@@ -51,7 +52,7 @@ const MODES = {
 };
 // Sed: cuántos días aguanta sin tomar agua. Las que viven en el agua o en la orilla la tienen siempre a mano (AQUA);
 // los bichos toman el rocío de la mañana y el jugo de lo que comen; el resto va a buscarla (drinking.js).
-const DRY = { heron: 2, monkey: 1.3, jaguar: 2, anteater: 1.6, owl: 3, eagle: 3, vulture: 3.5, swallow: 1.2, bat: 1, duck: 1, frog: 1, turtle: 2, crab: 2, shark: 9, caiman: 4, whale: 30, krill: 30 };
+const DRY = { heron: 2, tortoise: 5, monkey: 1.3, jaguar: 2, anteater: 1.6, owl: 3, eagle: 3, vulture: 3.5, swallow: 1.2, bat: 1, duck: 1, frog: 1, turtle: 2, crab: 2, shark: 9, caiman: 4, whale: 30, krill: 30 };
 const AQUA = {
   duck: o => !o.land || o.s === 'dabble', frog: () => true, caiman: o => o.s !== 'trek', crab: () => true, shark: () => true, whale: () => true, krill: () => true, pfish: () => true, tadpole: () => true,
   turtle: o => !(o.young && o.s === 'run'),
@@ -59,7 +60,7 @@ const AQUA = {
 };
 const BUGS = new Set(['bee', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'ant', 'fly']);
 // Cuánto aguanta sin comer (en pasos de 20 ticks) y cuánto le rinde comer.
-const BURN = { heron: 0.0008, fly: 0.0015, owl: 0.001, bat: 0.002, duck: 0.0022, frog: 0.0007, eagle: 0.0009, vulture: 0.0005, shark: 0.0007, swallow: 0.0015, anteater: 0.001, crab: 0.0006, turtle: 0.0005, monkey: 0.0011, jaguar: 0.0008, caiman: 0.0004, pfish: 0.0008, tadpole: 0.001, whale: 0.0028, krill: 0.0008 };
+const BURN = { heron: 0.0008, tortoise: 0.0007, fly: 0.0015, owl: 0.001, bat: 0.002, duck: 0.0022, frog: 0.0007, eagle: 0.0009, vulture: 0.0005, shark: 0.0007, swallow: 0.0015, anteater: 0.001, crab: 0.0006, turtle: 0.0005, monkey: 0.0011, jaguar: 0.0008, caiman: 0.0004, pfish: 0.0008, tadpole: 0.001, whale: 0.0028, krill: 0.0008 };
 const SLOW = { bat: o => (o.s === 'roost' ? 0.2 : 1), whale: o => (o.s === 'rest' || o.s === 'belly' || o.s === 'nurse' ? 0.5 : 1) * (o.young ? 0.6 : 1), pfish: o => (o.sp === 1 ? 0.6 : 1) * ((o.sz ?? 1) >= 0.75 ? 0.75 : 1) };   // la trucha caza al acecho: gasta poco; el pez grande tiene reservas
 const COLD = new Set(['pfish', 'tadpole', 'caiman', 'krill']);                              // en el agua fría del invierno casi no gastan
 
@@ -94,6 +95,7 @@ function thirst(o, tick, grid, eat) {
   }
   if (o.s === 'hib') return;
   if (o.k === 'monkey' && eat) return;                                   // la fruta y los brotes que come en el árbol le dan agua
+  if (o.k === 'tortoise' && eat) { o.vw = Math.min(1, o.vw + 0.004); return; }   // el pasto fresco es casi todo agua
   const days = DRY[o.k] ?? 2, sleeping = o.s === 'sleep' || o.s === 'roost' || o.s === 'home';
   o.vw = Math.max(0, Math.min(1, o.vw - STEP / (days * TICKS_PER_DAY) * (sleeping ? 0.5 : 1) + (rain ? 0.012 : 0)));   // con lluvia toman de los charcos y las hojas
 }

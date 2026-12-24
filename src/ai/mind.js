@@ -280,8 +280,8 @@ export function applyWhims(scores, e, tick, rng) {
 }
 
 // Artículo y nombre de una especie ("un lobo", "una serpiente").
-const FEM = new Set(['snake', 'cow', 'sheep', 'chicken', 'goat', 'frog', 'turtle', 'swallow', 'whale', 'heron']);   // vaca, oveja, gallina, cabra, serpiente, rana...
+const FEM = new Set(['snake', 'cow', 'sheep', 'chicken', 'goat', 'frog', 'turtle', 'tortoise', 'swallow', 'whale', 'heron']);   // vaca, oveja, gallina, cabra, serpiente, rana...
 // Las criaturas chicas (patos, monos, ranas...) no están en SPECIES: sus nombres.
-export const OTHER = { heron: 'garza', caiman: 'cocodrilo', duck: 'pato', frog: 'rana', crab: 'cangrejo', turtle: 'tortuga', monkey: 'mono', swallow: 'golondrina', owl: 'búho', eagle: 'águila', vulture: 'buitre', jaguar: 'jaguar', shark: 'tiburón', whale: 'ballena', krill: 'krill', bat: 'murciélago', anteater: 'oso hormiguero', boat: 'bote' };
+export const OTHER = { heron: 'garza', caiman: 'cocodrilo', duck: 'pato', frog: 'rana', crab: 'cangrejo', turtle: 'tortuga marina', tortoise: 'tortuga de tierra', monkey: 'mono', swallow: 'golondrina', owl: 'búho', eagle: 'águila', vulture: 'buitre', jaguar: 'jaguar', shark: 'tiburón', whale: 'ballena', krill: 'krill', bat: 'murciélago', anteater: 'oso hormiguero', boat: 'bote' };
 export const aName = id => id === 'human' ? 'un aldeano' : `${FEM.has(id) ? 'una' : 'un'} ${SPECIES[id]?.name.toLowerCase() ?? OTHER[id] ?? 'animal'}`;
 export const RUMINANT = new Set(['cow', 'sheep', 'goat', 'deer']);

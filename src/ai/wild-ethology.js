@@ -16,6 +16,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
+import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 
 const TPD = TICKS_PER_DAY;
@@ -247,6 +248,7 @@ export function wildThought(c, tick) {
       if (c.s === 'bask') return 'Qué lindo está el sol: me quedo en la arena hasta entrar en calor.';
       if (c.sun && (c.s === 'out' || c.s === 'crawl')) return 'Salgo un rato a la playa a calentarme al sol.';
       return (c.nap ?? 0) > tick ? 'Duermo quieta bajo el agua. Cuando me falte el aire, subo.' : '';
+    case 'tortoise': return tortoiseThought(c);
     case 'heron':
       if (c.s === 'stir') return 'Revuelvo el barro con la pata: lo que esté escondido va a salir.';
       if (c.s === 'bait') return 'Dejo una pluma en el agua y espero: los peces vienen a ver qué es.';
@@ -277,6 +279,7 @@ export function wildText(c) {
     if (c.courts) out.push(`Saludando con la pinza atrajo a su cueva a ${times(c.courts, 'una cangreja', 'cangrejas')}`);
     if (c.duels) out.push(`Le ganó ${times(c.duels, 'un duelo', 'duelos')} de pinzas a otro macho`);
   }
+  if (c.k === 'tortoise') { const t = tortoiseText(c); if (t) out.push(t); }
   if (c.k === 'heron') {
     if (c.bait) out.push(`Sabe pescar con carnada: pone una pluma en el agua (${c.baitBy === 'sola' ? 'se le ocurrió' : 'lo aprendió mirando a otra'})`);
     if (c.chased) out.push(`Echó ${times(c.chased, 'una vez', 'veces')} a otra garza de su orilla`);

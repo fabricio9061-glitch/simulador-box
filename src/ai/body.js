@@ -9,7 +9,7 @@ import { mindOfC } from '../world/critter-mind.js';
 
 // Solo cuando está tranquilo, en el suelo o flotando (no en pleno vuelo, ni huyendo, ni cazando).
 const CALM = new Set(['walk', 'idle', 'sit', 'forage', 'float', 'crawl', 'dabble', 'swim', 'graze', 'pick', 'go']);
-const KINDS = new Set(['duck', 'frog', 'monkey', 'jaguar', 'anteater', 'crab', 'turtle', 'caiman']);
+const KINDS = new Set(['duck', 'frog', 'monkey', 'jaguar', 'anteater', 'crab', 'turtle', 'tortoise', 'caiman']);
 const BUSY = new Set(['Hide', 'Hunt', 'Brood', 'Sleep']);
 const posable = c => KINDS.has(c.k) && CALM.has(c.s) && !c.flock && !c.drink && !c.prey && !(c.young && c.mom);
 

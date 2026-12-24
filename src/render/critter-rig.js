@@ -15,13 +15,14 @@ import { nestling } from './young.js';
 import { anteaterDraw } from './rig-beasts.js';
 import { turtleDraw } from './rig-shore.js';
 import { frogBody, turtleBody, crabBody } from './shore-bodies.js';
+import { tortoiseBody } from './tortoise-body.js';
 import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js';
 import { jaguarBody, caimanBody, anteaterBody } from './bodies.js';
 import { heronDraw } from './rig-heron.js';
 import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js';
 
 const DRAW = { monkey: (c, s, t, o) => (c.young && c.mom ? monkeyBaby : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => c.young && c.nest ? nestling(c, s, t) : (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), vulture: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), heron: (c, s, t, o) => (c.young && c.nest ? nestling : heronDraw)(c, s, t, o),
-  swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, bat: batBody, jaguar: jaguarBody, anteater: anteaterBody, frog: frogBody, crab: crabBody, turtle: turtleBody, caiman: caimanBody };
+  swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, bat: batBody, jaguar: jaguarBody, anteater: anteaterBody, frog: frogBody, crab: crabBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };
 export const rigged = c => !!DRAW[c.k];
 
 // o: lo que la criatura no sabe de sí misma y el dibujo necesita (night: es de noche; wet: la tortuga está en el agua;
