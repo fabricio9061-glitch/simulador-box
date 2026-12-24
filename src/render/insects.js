@@ -1,76 +1,13 @@
-// Dibujo de flores, panales e insectos, a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
-// Las flores se ven desde media distancia (de lejos, puntitos de color); los insectos solo de cerca.
+// Dibujo de panales, hormigueros e insectos (las flores, en flowers.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
+// Los insectos se ven solo de cerca.
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
 import { hash } from '../core/rng.js';
 import { outlined } from './sprites.js';
-import { onCliff } from './mountain.js?v=241';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
 
-const DOT = [null, '#d8282a', '#f8f6ee', '#f2cf2a', '#9a6ad0', '#f2c230', '#6070e0', '#d050a8'];   // color de cada flor de lejos
-const STEM = '#3f7a2c', STEM2 = '#5a9a3a', LEAF = '#4e8f34';
 const memo = new Map();
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-
-// Una casilla con 3 a 5 plantas de la misma especie. stage: 0 solo hojas, 1 pimpollos, 2 en flor, 3 semillas (diente de león).
-function flowerTile(kind, stage, variant) {
-  const key = `${kind}|${stage}|${variant}`;
-  let c = memo.get(key);
-  if (c) return c;
-  c = canvas(16, 16);
-  const x = c.getContext('2d'), R = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
-  const n = 3 + (variant % 3), id = FLOWERS[kind].id;
-  for (let k = 0; k < n; k++) {
-    const px = 2 + Math.floor(hash(k, variant, kind * 7) * 11), base = 8 + Math.floor(hash(k + 9, variant, kind * 7 + 1) * 7);
-    const tall = id === 'sunflower' ? 7 : id === 'heather' ? 1 : id === 'lavender' ? 4 : 3;
-    if (id === 'heather') {                                                // brezo: matita baja
-      R(px - 1, base - 2, 4, 2, '#3e5a2c'); R(px, base - 3, 2, 1, '#4e6a34');
-      if (stage >= 1) { const m = stage === 2 ? 5 : 2; for (let q = 0; q < m; q++) R(px - 1 + Math.floor(hash(q, k, variant) * 4), base - 3 + Math.floor(hash(q + 3, k, variant) * 2), 1, 1, q % 2 ? '#e070b8' : '#c04a9a'); }
-      continue;
-    }
-    R(px, base - tall, 1, tall, k % 2 ? STEM : STEM2);                    // tallo y hojitas
-    R(px - 1, base - 1, 1, 1, LEAF); R(px + 1, base - 2, 1, 1, LEAF);
-    if (id === 'sunflower') { R(px - 2, base - 4, 2, 1, LEAF); R(px + 1, base - 5, 2, 1, LEAF); }
-    if (stage === 0) continue;
-    const hy = base - tall;
-    if (stage === 1) { R(px, hy - 1, 1, 1, id === 'poppy' ? '#b8342a' : id === 'lavender' ? '#8a5ac0' : '#7aa83a'); continue; }   // pimpollo
-    if (id === 'poppy') { R(px - 1, hy - 2, 3, 2, '#d8282a'); R(px - 1, hy - 2, 1, 1, '#f2554a'); R(px, hy - 1, 1, 1, '#2a1414'); }
-    else if (id === 'daisy') { R(px - 1, hy - 1, 3, 1, '#f8f6ee'); R(px, hy - 2, 1, 3, '#f8f6ee'); R(px, hy - 1, 1, 1, '#f2c230'); }
-    else if (id === 'dandelion') {
-      if (stage === 3) { R(px - 1, hy - 2, 3, 3, 'rgba(244,244,240,0.9)'); R(px, hy - 1, 1, 1, '#a8a89a'); }
-      else { R(px - 1, hy - 2, 3, 2, '#f2cf2a'); R(px - 1, hy - 1, 3, 1, '#e0a810'); }
-    } else if (id === 'lavender') { for (let q = 0; q < 4; q++) R(px, hy - 1 - q, 1, 1, q % 2 ? '#7a4ab0' : '#a878e0'); R(px + 1, hy - 1, 1, 1, '#9a6ad0'); }
-    else if (id === 'sunflower') { R(px - 1, hy - 3, 4, 4, '#f2c230'); R(px, hy - 2, 2, 2, '#5a3a1a'); R(px - 1, hy - 3, 1, 1, '#f8dc60'); }
-    else if (id === 'bluebell') { R(px + 1, hy, 1, 1, STEM); R(px + 1, hy + 1, 2, 2, '#5a6ad8'); R(px - 1, hy + 1, 1, 2, '#8090f0'); R(px, hy - 1, 1, 1, '#5a6ad8'); }
-  }
-  memo.set(key, c);
-  return c;
-}
-
-// Flores del suelo. snowy: cuánta nieve hay (bajo la nieve no se ven).
-export function drawFlowers(ctx, grid, cam, vw, vh, snowy) {
-  if (!grid.flower || cam.z < 1.1 || snowy > 0.5) return;
-  const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8, season = grid.season ?? 0;
-  const x0 = Math.max(0, Math.floor(-cam.x / t)), y0 = Math.max(0, Math.floor(-cam.y / t));
-  const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t)), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t));
-  const bloom = FLOWERS.map((f, k) => (f ? bloomOf(grid, k) : 0)), seed = grid.map.seed ?? 0;
-  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    const i = ty * grid.w + tx, k = grid.flower[i];
-    if (!k || onCliff(grid.map, i)) continue;
-    const b = bloom[k], sx = cam.x + tx * t, sy = cam.y + ty * t;
-    if (!hd) {                                                           // de lejos: un par de puntos de color
-      if (b < 0.15) continue;
-      ctx.fillStyle = DOT[k];
-      const u = Math.max(1, Math.round(S * 2)), h = hash(tx, ty, seed + 830);
-      ctx.fillRect(Math.round(sx + (2 + h * 9) * S), Math.round(sy + (4 + h * 7) * S), u, u);
-      if (h > 0.4) ctx.fillRect(Math.round(sx + (10 - h * 6) * S), Math.round(sy + (11 - h * 4) * S), u, u);
-      continue;
-    }
-    if (season === 3) continue;
-    const stage = FLOWERS[k].id === 'dandelion' && season === 2 ? 3 : b > 0.5 ? 2 : b > 0.15 ? 1 : 0;
-    ctx.drawImage(flowerTile(k, stage, Math.floor(hash(tx, ty, seed + 831) * 6)), sx, sy, t, t);
-  }
-}
 
 // Panal lleno de miel: una gota que cae de la boca (el panal ya viene dibujado en su árbol). x0, y0: esquina del árbol; sx, sy: escala.
 export function drawHoneyDrip(ctx, h, shape, x0, y0, sx, sy, timeMs) {

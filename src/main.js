@@ -31,7 +31,8 @@ import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, place
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { commonsSystem, canPlaza } from './world/commons.js';
-import { drawFlowers, drawAnthills, drawHivesFar, drawBugs } from './render/insects.js?v=241';
+import { drawFlowers } from './render/flowers.js?v=243';
+import { drawAnthills, drawHivesFar, drawBugs } from './render/insects.js?v=243';
 import { burrowAt } from './world/burrows.js';
 import { warrenSystem, warrenText, burrowCard } from './world/warren.js';
 import { denText } from './world/fox-den.js';
@@ -46,7 +47,7 @@ import { shoalText } from './world/pond-life.js';
 import { duckText } from './world/critters.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
-import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=243';
+import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=245';
 import { planktonMean } from './world/plankton.js';
 import { drawAlgae } from './render/algae.js';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
@@ -109,12 +110,13 @@ import { dietText } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
-import { TerrainRenderer, TILE } from './render/terrain-render.js?v=239';
-import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=243';
-import { drawOres } from './render/ores.js?v=243';
-import { syncGround, groundCanvas, snowCanvas } from './render/ground.js?v=241';
+import { TILE } from './render/terrain-render.js?v=239';
+import { farTrees, bushSum } from './render/plants-far.js?v=243';
+import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=245';
+import { drawOres } from './render/ores.js?v=245';
+import { syncGround, syncFields, groundCanvas, snowCanvas } from './render/ground.js?v=244';
 import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=239';
-import { drawGrass } from './render/grass.js?v=241';
+import { drawGrass } from './render/grass.js?v=243';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
 import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
@@ -130,7 +132,7 @@ import { createSound } from './audio/life.js?v=242';
 import { buildMenu } from './ui/menu.js?v=242';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 242;
+export const VERSION = 245;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -138,11 +140,11 @@ const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // 
 // Estado del juego. La simulación (world, grid, clock) no toca el canvas.
 const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1, start: 'god', fauna: 1, id: null, name: '' };   // id y name: qué mundo guardado es
 const clock = new GameClock();
-const renderer = new TerrainRenderer();
+let treeLayer = null;                                    // los árboles vistos de lejos (render/plants-far.js)
 const cam = new Camera();
 const sound = createSound(TILE);                                         // música, ambiente y voces (src/audio)
 let map = null, world = null, grid = null, rng = null, stats = null, village = null, villagers = 0, popByVillage = [];
-let treesDrawn = -1, treesAt = -1e9;
+let treesDrawn = -1, bushesDrawn = 0, treesAt = -1e9;
 let maxRes = 2;                                                         // píxeles de dibujo por píxel de la página, como mucho (baja sola si el juego anda lento)
 let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null, thing = null, brushSize = 3;
 
@@ -645,6 +647,7 @@ function draw() {
   syncWater(map, params.sea, grid);
   drawOpenWater(ctx, cam, now, vw, vh);
   const land = c => { ctx.imageSmoothingEnabled = cam.z < 1; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(c, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.imageSmoothingEnabled = false; };   // de lejos, achicado suave
+  syncFields(grid);
   land(groundCanvas());                                 // arena, pastos y sierra
   drawGrass(ctx, grid, cam, vw, vh, now);              // pasto del alto que tiene de verdad: corto donde pastan, alto donde no
   const snowy = snowCover(clock.tick);                 // invierno: manto de nieve sobre la tierra
@@ -655,7 +658,7 @@ function draw() {
   drawLava(ctx, grid, cam, now, vw, vh);
   drawCraters(ctx, grid, cam, now, vw, vh, clock.darkness());
   if (cam.z < HD_Z) drawOres(ctx, grid, cam, now, vw, vh, snowy);            // de cerca se ordenan con árboles y animales (drawEntities)
-  drawFlowers(ctx, grid, cam, vw, vh, snowy);
+  drawFlowers(ctx, grid, cam, vw, vh, snowy, now);
   drawAnthills(ctx, grid, cam, vw, vh, snowy, thing?.k === 'anthill' ? thing.o : null);
   drawSowNests(ctx, grid, cam, vw, vh, clock.tick);
   drawWarrens(ctx, grid, cam, vw, vh, snowy, thing?.k === 'burrow' ? thing.o : null, clock.tick);
@@ -663,8 +666,11 @@ function draw() {
   drawAlgae(ctx, grid, cam, vw, vh, now);                                   // algas en el agua bajita de la orilla
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing?.k === 'bug' ? thing.o : null);   // hormigas, saltamontes y mariposas posadas: a ras del suelo
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing);   // patos en el agua, ranas en la orilla, peces y ondas
-  if (treesDrawn !== grid.treeVersion && now - treesAt > 400) { renderer.renderTrees(map, grid); treesDrawn = grid.treeVersion; treesAt = now; }
-  if (renderer.trees && cam.z < HD_Z) ctx.drawImage(renderer.trees, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
+  if (now - treesAt > 400 && (treesDrawn !== grid.treeVersion || (cam.z < HD_Z && now - treesAt > 2000))) {
+    const b = bushSum(grid); if (treesDrawn !== grid.treeVersion || b !== bushesDrawn) treeLayer = farTrees(map, grid);
+    treesDrawn = grid.treeVersion; bushesDrawn = b; treesAt = now;
+  }
+  if (treeLayer && cam.z < HD_Z) ctx.drawImage(treeLayer, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
   drawHivesFar(ctx, grid, cam);
   if (showScent) drawScentLayer(ctx, cam, map.W, map.H, clock.tick, grid.wind ?? windAt(grid, clock.tick), now);   // la bruma de olores (debajo de los animales)
   setPicked(thing);
@@ -1738,7 +1744,7 @@ let playing = false, wild = false;                                    // playing
 function worldInfo() {
   const c = document.createElement('canvas'); c.width = 160; c.height = 120;
   const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
-  g.drawImage(groundCanvas(), 0, 0, 160, 120); if (waterBody()) g.drawImage(waterBody(), 0, 0, 160, 120); if (renderer.trees) g.drawImage(renderer.trees, 0, 0, 160, 120);
+  g.drawImage(groundCanvas(), 0, 0, 160, 120); if (waterBody()) g.drawImage(waterBody(), 0, 0, 160, 120); if (treeLayer) g.drawImage(treeLayer, 0, 0, 160, 120);
   const people = count('human');
   return { day: clock.day, season: SEASONS[seasonIndex(clock.tick)].name, people, animals: animalsIn(popSample(clock.tick)), thumb: c.toDataURL('image/jpeg', 0.8) };
 }
