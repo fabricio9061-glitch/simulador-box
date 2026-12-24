@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-24, con la v235 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-24, con la v236 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## En marcha
 
@@ -15,7 +15,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - Velocidad del juego y de los shaders, de cerca, de lejos y a x10 (v221, v227).
 - El menú bajo y el buscador con el teclado del teléfono abierto (v226, v228).
 - El volcán, la lava y las oseras en el celular (v225, v229, v232).
-- El agua nueva (v235): si le gusta y si anda fluida. En la nube, sin placa de video, una pantalla de PC cuesta algo más que antes; en tamaño celular, casi igual.
+- El agua nueva (v236): si le gusta y si anda fluida. En la nube, sin placa de video, una pantalla de PC cuesta algo más que antes; en tamaño celular, casi igual.
 - El aspecto de los shaders o los quiere más fuertes o más suaves.
 
 ## Falta hacer
