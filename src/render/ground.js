@@ -1,0 +1,291 @@
+// El suelo entero: arena, pastos, tierra de bosque, colinas y sierra, con el mismo grano que el agua y la lava (8 puntos por
+// casilla) y un solo dibujo para todos los zooms. Se guarda para todo el mapa y solo se rehace el pedazo que cambia.
+// Va en dos pasadas. La primera decide QUÉ hay en cada punto: qué suelo (con bordes redondeados y torcidos) y a qué escalón
+// de la sierra pertenece. La segunda lo pinta mirando a los vecinos, y de ahí sale el volumen:
+// · La roca sube por repisas. Donde un escalón cae hacia el sur se ve el paredón, con sus grietas y su sombra al pie; las
+//   repisas tienen lajas con luz de arriba a la izquierda, y en las bajas crece el pasto.
+// · El pasto está más alto que la arena: termina en un filo de briznas que cuelga y le hace sombra.
+// · Cada suelo tiene lo suyo: ondas de viento, conchillas y algas secas en la playa; hojas caídas y musgo en el bosque;
+//   tierra seca en la sabana; piedras que asoman en las colinas.
+// La nieve del invierno es otro dibujo igual, que sigue el mismo relieve y deja ver los paredones.
+import { hash } from '../core/rng.js';
+import { B, RGB, FIRST_LAND } from '../world/biomes.js';
+import { vnoise as grid2, lerpArr } from './noise.js';
+import { noiseAt } from './lava-texture.js?v=232';
+import { hueShade } from './pixel-light.js';
+import { rockMass, rockHeight, snowMass, nearRock, footBiome } from './mountain.js?v=239';
+
+export const GX = 8;                                      // puntos por casilla
+const PAD = 12;                                           // puntos de más que se calculan alrededor: lo más alto que puede ser un paredón
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const pack = c => ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
+// Ruido suave girado: derecho, los manchones salen alineados con la pantalla y se nota la cuadrícula.
+const vnoise = (x, y, k) => grid2(x * 0.82 + y * 0.57, y * 0.82 - x * 0.57, k);
+const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+const ramp = (c, ks) => ks.map(k => hueShade(...c, k, 0.7));
+
+// Tonos de cada suelo, de la sombra a la luz. El del medio es el color del bioma: con él combinan el pasto, las cuevas y las oseras.
+const SOIL = [];
+SOIL[B.beach] = ramp(RGB[B.beach], [0.8, 0.88, 0.94, 1, 1.12, 1.3]);
+SOIL[B.savanna] = ramp(RGB[B.savanna], [0.78, 0.87, 0.94, 1, 1.05, 1.11]);
+SOIL[B.meadow] = ramp(RGB[B.meadow], [0.77, 0.87, 0.94, 1, 1.05, 1.11]);
+SOIL[B.forest] = ramp(RGB[B.forest], [0.74, 0.85, 0.93, 1, 1.06, 1.13]);
+SOIL[B.hills] = ramp(RGB[B.hills], [0.75, 0.86, 0.93, 1, 1.06, 1.13]);
+const EARTH = [[96, 72, 52], [122, 94, 64], [146, 115, 78], [168, 136, 94]];                         // tierra pelada
+const DUST = [[142, 128, 74], [160, 142, 86], [176, 156, 98], [192, 172, 114]];                           // peladar de la sabana y la colina, casi del color del pasto
+const LITTER = [[86, 68, 40], [122, 88, 44], [156, 112, 50], [184, 142, 66]];                         // hojas secas
+const ROCK = [[43, 41, 53], [58, 56, 68], [78, 76, 87], [102, 100, 108], [129, 126, 130], [157, 152, 150], [186, 180, 172]];
+const SNOW = [[142, 158, 194], [176, 191, 221], [207, 218, 237], [230, 237, 247], [246, 249, 253]];
+const SHELL = [[250, 240, 226], [226, 170, 150]], WRACK = [[104, 96, 52], [134, 118, 66]], WOOD = [[120, 88, 58], [176, 142, 100]];
+const P = {
+  soil: SOIL.map(r => r.map(pack)), earth: EARTH.map(pack), dust: DUST.map(pack), litter: LITTER.map(pack), rock: ROCK.map(pack), snow: SNOW.map(pack),
+  shell: SHELL.map(pack), wrack: WRACK.map(pack), wood: WOOD.map(pack),
+  moss: SOIL.map(r => r.map((c, t) => pack(mix(c, ROCK[clamp(t + 1, 0, 6)], 0.28)))),                 // pasto que crece en la roca
+  blend: SOIL.map(a => SOIL.map(b => a.map((c, t) => pack(mix(c, b[t], 0.5))))),                       // el medio tono entre dos pastos
+};
+
+let map = null, seaLvl = 0, W = 0, H = 0, bioWas = null, elevWas = null, placesWas = '';
+let soil = null, soft = null, lakeSide = null;            // por casilla: qué suelo es (el del pie en la sierra, el de la orilla en el agua), cuánta tierra hay alrededor, ¿da a un lago?
+let ground = null, snow = null, snowBox = null;
+const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+export const groundCanvas = () => ground;
+
+// Pone al día el suelo con el mapa. Si solo cambió un pedazo (el pincel), rehace ese pedazo.
+export function syncGround(m, sea) {
+  const places = JSON.stringify([m.caves?.map(c => [c.x, c.y]), m.volcanoes?.map(v => [v.x, v.y])]);
+  const fresh = m !== map || sea !== seaLvl || m.W !== W || m.H !== H || places !== placesWas;
+  map = m; seaLvl = sea; W = m.W; H = m.H; placesWas = places;
+  const N = W * H;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  if (fresh) {
+    x0 = y0 = 0; x1 = W - 1; y1 = H - 1;
+    if (ground?.width !== W * GX || ground.height !== H * GX) ground = canvasOf(W * GX, H * GX);
+    bioWas = Uint8Array.from(m.bio); elevWas = Float32Array.from(m.elev);
+  } else {
+    for (let i = 0; i < N; i++) if (m.bio[i] !== bioWas[i] || m.elev[i] !== elevWas[i]) {
+      const x = i % W, y = (i / W) | 0; bioWas[i] = m.bio[i]; elevWas[i] = m.elev[i];
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (x1 < 0) return;
+    x0 = Math.max(0, x0 - 8); y0 = Math.max(0, y0 - 8); x1 = Math.min(W - 1, x1 + 8); y1 = Math.min(H - 1, y1 + 8);  // la altura de la sierra depende de lo que tiene cerca
+  }
+  layout();
+  paint(x0, y0, x1, y1, false);
+  snowBox = snowBox ? [Math.min(x0, snowBox[0]), Math.min(y0, snowBox[1]), Math.max(x1, snowBox[2]), Math.max(y1, snowBox[3])] : [x0, y0, x1, y1];
+}
+// El manto de nieve del invierno: se pinta recién cuando hace falta y de a franjas, una por cuadro, para no trabar.
+export function snowCanvas() {
+  if (snow?.width !== W * GX || snow.height !== H * GX) { snow = canvasOf(W * GX, H * GX); snowBox = [0, 0, W - 1, H - 1]; }
+  if (snowBox) { const [x0, y0, x1, y1] = snowBox, y = Math.min(y1, y0 + 9); paint(x0, y0, x1, y, true); snowBox = y < y1 ? [x0, y + 1, x1, y1] : null; }
+  return snow;
+}
+
+function layout() {
+  const { bio } = map, N = W * H, sea = new Uint8Array(N), todo = [];
+  soil = new Uint8Array(N); soft = new Float32Array(N); lakeSide = new Uint8Array(N);
+  for (let i = 0; i < N; i++) if (bio[i] < FIRST_LAND && (i < W || i >= N - W || i % W === 0 || i % W === W - 1)) { sea[i] = 1; todo.push(i); }   // el mar es el agua que llega al borde del mapa
+  while (todo.length) { const i = todo.pop(), x = i % W; for (const j of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < N && !sea[j] && bio[j] < FIRST_LAND) { sea[j] = 1; todo.push(j); } }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, land = bio[i] >= FIRST_LAND; let s = 0, k = 0, lake = 0, near = 0;
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+      const j = clamp(y + b, 0, H - 1) * W + clamp(x + a, 0, W - 1), w = (a ? 1 : 2) * (b ? 1 : 2), l = bio[j] >= FIRST_LAND;
+      s += l ? w : 0; k += w; if (!l) { if (sea[j]) lake--; else lake++; } else if (!near || (!a || !b)) near = footBiome(map, j);
+    }
+    soft[i] = 0.5 * (land ? 1 : 0) + 0.5 * s / k; lakeSide[i] = lake > 0 ? 1 : 0;
+    soil[i] = land ? footBiome(map, i) : lake > 0 && near ? near : B.beach;
+  }
+}
+
+// Dibujitos que salpican el suelo. Cada cuadro de cw x ch puntos puede tener uno, corrido al azar. Devuelve la letra que toca en el punto.
+const STAMPS = {
+  tuft: ['l.l', 'dld', '.d.'], tuft2: ['.l..', 'ldl.', '.dd.'], blade: ['l', 'd'],
+  leaf: ['ab', '.b'], leaf2: ['a'], leaf3: ['.a', 'bb'], twig: ['w...', '.ww.', '...w'],
+  stone: ['.hl.', 'hllm', 'lmmd', '.dd.'], stone2: ['hl', 'md'], stone3: ['.hhl.', 'hllmm', 'lmmmd', '.dddd'], slab: ['.hhhl..', 'hlllmm.', 'lmmmmmd', '.ddddd.'],
+  shell: ['ab', 'ba'], shell2: ['a'], star: ['.b.', 'bbb', 'b.b'], wood: ['.....B..B', '..BBBBBB.', 'BBwwwwww.', 'ww....w..'],
+};
+function stampAt(X, Y, cw, ch, s, odds, kinds) {
+  const cx = Math.floor(X / cw), cy = Math.floor(Y / ch), q = hash(cx, cy, s);
+  if (q >= odds) return null;
+  const g = STAMPS[kinds[Math.floor(q / odds * kinds.length)]], x = X - cx * cw - Math.floor(hash(cx, cy, s + 1) * (cw - g[0].length + 1)), y = Y - cy * ch - Math.floor(hash(cx, cy, s + 2) * (ch - g.length + 1));
+  const c = y >= 0 && y < g.length && x >= 0 ? g[y][x] : undefined;
+  return c && c !== '.' ? c : null;
+}
+const STONE_T = { h: 6, l: 5, m: 4, d: 2 };
+
+// Lajas: la roca partida en caras planas de bordes rectos. id = cuál es (0-1), rim = 1 si el punto está en el borde que da a la
+// luz, -1 si está en el que queda en sombra.
+const slab = { id: 0, rim: 0 };
+function slabAt(X, Y, s) {
+  const CW = 13, CH = 9, cx = Math.floor(X / CW), cy = Math.floor(Y / CH);
+  let d1 = 1e9, d2 = 1e9, ax = 0, ay = 0, bx = 0, by = 0, id = 0;
+  for (let b = cy - 1; b <= cy + 1; b++) for (let a = cx - 1; a <= cx + 1; a++) {
+    const x = (a + 0.1 + hash(a, b, s) * 0.8) * CW, y = (b + 0.1 + hash(a, b, s + 1) * 0.8) * CH, d = (x - X) ** 2 + ((y - Y) * 1.4) ** 2;
+    if (d < d1) { d2 = d1; bx = ax; by = ay; d1 = d; ax = x; ay = y; id = hash(a, b, s + 2); } else if (d < d2) { d2 = d; bx = x; by = y; }
+  }
+  const vx = bx - ax, vy = (by - ay) * 1.4, far = (d2 - d1) / 2 / (Math.hypot(vx, vy) || 1);             // distancia al borde con la laja vecina
+  slab.id = id; slab.rim = far > 0.95 ? 0 : vx + vy * 1.3 > 0 ? -1 : 1;
+  return slab;
+}
+
+const count = new Float32Array(10);
+function paint(tx0, ty0, tx1, ty1, white) {
+  const { elev, seed } = map, s = seed ?? 1, OX = tx0 * GX - PAD, OY = ty0 * GX - PAD, bw = (tx1 - tx0 + 1) * GX + PAD * 2, bh = (ty1 - ty0 + 1) * GX + PAD * 2;
+  const kind = new Uint8Array(bw * bh), other = new Uint8Array(bw * bh), level = new Uint8Array(bw * bh), rh = new Float32Array(bw * bh), mass = new Float32Array(bw * bh), edge = new Float32Array(bw * bh).fill(1), shore = new Float32Array(bw * bh).fill(1), lie = new Float32Array(bw * bh);
+  // 1. Qué hay en cada punto
+  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+    const X = clamp(OX + x, 0, W * GX - 1), Y = clamp(OY + y, 0, H * GX - 1), fx = (X + 0.5) / GX, fy = (Y + 0.5) / GX, tx = X >> 3, ty = Y >> 3, o = y * bw + x;
+    // cuánta tierra hay (la misma curva que usa la orilla del agua)
+    let L = 1;
+    if (soft[ty * W + tx] < 1 || soft[Math.min(H - 1, ty + 1) * W + tx] < 1 || soft[Math.max(0, ty - 1) * W + tx] < 1 || soft[ty * W + Math.min(W - 1, tx + 1)] < 1 || soft[ty * W + Math.max(0, tx - 1)] < 1)
+      L = lerpArr(soft, W, H, fx + (noiseAt(fx * 2.6 + 31, fy * 2.6) - 0.5) * 0.85, fy + (noiseAt(fx * 2.6, fy * 2.6 + 77) - 0.5) * 0.85);
+    shore[o] = L;
+    if (L < 0.3) continue;                                              // agua: la tapa water.js
+    lie[o] = lerpArr(elev, W, H, fx, fy);
+    // el suelo: el bioma que más pesa entre las casillas de alrededor, con el lugar torcido para que no se noten los cuadrados
+    const wx = fx + (vnoise(fx / 4.5, fy / 4.5, s + 47) - 0.5) * 2.8 + (vnoise(fx / 1.7, fy / 1.7, s + 41) - 0.5) * 1.7 + (vnoise(fx * 2.3, fy * 2.3, s + 42) - 0.5) * 0.75, wy = fy + (vnoise(fx / 4.5, fy / 4.5, s + 48) - 0.5) * 2.8 + (vnoise(fx / 1.7, fy / 1.7, s + 43) - 0.5) * 1.7 + (vnoise(fx * 2.3, fy * 2.3, s + 44) - 0.5) * 0.75;
+    const cx = Math.floor(wx), cy = Math.floor(wy), ax = wx - cx, ay = wy - cy, i0 = soil[clamp(cy, 0, H - 1) * W + clamp(cx, 0, W - 1)];
+    let same = true;
+    count.fill(0);
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+      const k = soil[clamp(cy + b, 0, H - 1) * W + clamp(cx + a, 0, W - 1)]; if (k !== i0) same = false;
+      const ux = a < 0 ? (1 - ax) ** 2 / 2 : a ? ax * ax / 2 : 0.5 + ax - ax * ax, uy = b < 0 ? (1 - ay) ** 2 / 2 : b ? ay * ay / 2 : 0.5 + ay - ay * ay;
+      count[k] += ux * uy;
+    }
+    let k = i0, k2 = i0, m = 1;
+    if (!same) { k = B.beach; for (let q = B.beach; q <= B.hills; q++) if (count[q] > count[k]) k = q; k2 = k === B.beach ? B.savanna : B.beach; for (let q = B.beach; q <= B.hills; q++) if (q !== k && count[q] > count[k2]) k2 = q; m = count[k] - count[k2]; }
+    if (L < 0.62 && !lakeSide[ty * W + tx] && L + (vnoise(fx * 1.4, fy * 1.4, s + 45) - 0.5) * 0.14 < 0.6) { k = B.beach; m = 1; }   // junto al mar siempre hay una franja de arena
+    kind[o] = k; other[o] = k2; edge[o] = m;
+    if (nearRock(map, tx, ty)) {
+      const r = mass[o] = rockMass(map, fx, fy);
+      if (r > 0.5 && L > 0.5) {
+        const h = rh[o] = rockHeight(map, seaLvl, fx, fy);
+        level[o] = 1 + clamp(Math.floor((h + (vnoise(fx * 3, fy * 3, s + 46) - 0.5) * 0.1) * 1.75), 0, 5);
+      }
+    }
+  }
+  // Las astillas de roca de un par de puntos se borran: sueltas parecían rayas negras.
+  const drop = [], R4 = 4;
+  for (let y = R4; y < bh - R4; y++) for (let x = R4; x < bw - R4; x++) { const o = y * bw + x; if (level[o] && mass[o] < 0.7 && (level[o - R4] ? 1 : 0) + (level[o + R4] ? 1 : 0) + (level[o - R4 * bw] ? 1 : 0) + (level[o + R4 * bw] ? 1 : 0) < 3) drop.push(o); }
+  for (const o of drop) level[o] = 0;
+  // 2. Pintarlo
+  const cw = bw - PAD * 2, chh = bh - PAD * 2, cv = white ? snow : ground, ctx = cv.getContext('2d'), img = ctx.createImageData(cw, chh), px = new Uint32Array(img.data.buffer);
+  for (let y = PAD; y < bh - PAD; y++) for (let x = PAD; x < bw - PAD; x++) {
+    const o = y * bw + x, L = shore[o];
+    if (L < 0.3) { if (!white) px[(y - PAD) * cw + x - PAD] = P.soil[B.beach][2]; continue; }
+    const X = OX + x, Y = OY + y, q = level[o], k = kind[o], out = (y - PAD) * cw + x - PAD;
+    const big = vnoise(X / 26, Y / 26, s + 50), mid = vnoise(X / 7, Y / 7, s + 51), fine = noiseAt(X * 1.7 + 11, Y * 1.7);
+    // ¿Hay un escalón más alto justo al norte? Entonces este punto es su paredón (o la sombra que deja al pie).
+    let up = 0, step = 0;
+    const tall = 7 + Math.round((vnoise(X / 6, 3, s + 52) - 0.4) * 4);
+    if (q || mass[o] > 0) for (let n = 1; n < PAD; n++) { const v = level[o - n * bw]; if (v > q) { up = n; step = v - q; break; } }
+    const face = up && up <= Math.min(PAD - 2, tall + (step - 1) * 3), H1 = Math.min(PAD - 2, tall + (step - 1) * 3), foot = up && !face && up <= H1 + 2;
+    const cast = !face && (level[o - 1] > q || level[o - 2] > q || level[o - 1 - bw] > q || level[o - 2 - bw] > q || level[o - 3 - bw * 2] > q);  // la sombra hacia el este
+    if (face) {
+      // paredón: columnas de roca partidas por grietas; arriba agarra luz y abajo se hunde en la sombra
+      const bend = X + (vnoise(X / 9, Y / 6, s + 53) - 0.5) * 6, col = vnoise(bend / 2.6, Y / 16, s + 54), colL = vnoise((bend - 1) / 2.6, Y / 16, s + 54), v = up / H1;
+      let t = 2.15 + (col - colL) * 9 + (col - 0.5) * 1.4 - v * 1.3 + (fine - 0.5) * 0.6;
+      if (up === 1) t += 1.1;
+      if (col < 0.2) t = Math.min(t, 0.6);
+      if (H1 > 5 && up === Math.round(H1 * 0.5 + (vnoise(X / 6, 3, s + 55) - 0.5) * 3) && vnoise(X / 4, Y / 9, s + 56) > 0.5) t -= 1.2;  // una capa que asoma
+      if (up >= H1) t -= 0.8;
+      if (white) { if (up === 1 || (t > 2.7 && fine > 0.56)) px[out] = P.snow[up === 1 ? 3 : 2]; continue; }
+      px[out] = P.rock[clamp(Math.round(t), 0, 5)];
+      if (q < 3 && up > 1 && vnoise(X / 5, Y / 6, s + 58) > 0.72) px[out] = P.moss[k][clamp(Math.round(t) - 1, 0, 5)];
+      continue;
+    }
+    if (q) {
+      // repisa: lajas con luz de arriba a la izquierda
+      const h = rh[o], gx = h - (rh[o - 2] || h), gy = h - (rh[o - 2 * bw] || h), pl = slabAt(X, Y, s + 90), cut = vnoise(X / 10, Y / 10, s + 57) > 0.4;
+      const lipS = level[o + bw] < q, lipE = level[o + 1] < q, lipW = level[o - 1] < q, lipN = level[o - bw] < q;
+      let t = 3.1 + q * 0.33 + clamp((gx + gy * 0.8) * 8, -1.3, 1.1) + (pl.id - 0.5) * 1.15 + (big - 0.5) * 0.9;
+      if (cut && pl.rim) t += pl.rim < 0 ? -1.4 : 0.7;
+      if (foot || cast) t -= 1.6;
+      if (lipS || lipW) t = Math.max(t, 4.9) + 0.5; else if (lipE) t -= 0.9; else if (lipN) t += 0.4;
+      const sn = snowMass(map, (X + 0.5) / GX + (vnoise(X / 12, Y / 12, s + 91) - 0.5) * 2.6, (Y + 0.5) / GX + (vnoise(X / 12, Y / 12, s + 92) - 0.5) * 2.6) + (mid - 0.5) * 0.7 + (vnoise(X / 3.5, Y / 3, s + 93) - 0.5) * 0.45 + (pl.id - 0.5) * 0.2 + (h - 1.1) * 0.3;
+      if (white || sn > 0.52) {
+        const w = 2.7 + clamp((gx + gy * 0.8) * 9, -1.4, 1.2) + (big - 0.5) * 0.8 + (lipS || lipW ? 0.9 : 0) - (foot || cast ? 1.5 : 0) - (sn < 0.58 && !white ? 0.8 : 0);
+        px[out] = P.snow[clamp(Math.round(w), 0, 4)]; continue;
+      }
+      const turf = (2.4 - q) * 0.2 + (big - 0.5) * 0.7 + (mid - 0.5) * 0.75 + (0.62 - mass[o]) * 0.5;   // el pasto trepa por las repisas bajas
+      if (turf > 0.3 && !lipS) { px[out] = turf < 0.335 ? P.moss[k][clamp(Math.round(t) - 1, 0, 5)] : P.soil[k][clamp(Math.round(t - 0.8 + (fine - 0.5)), 0, 5)]; continue; }
+      px[out] = P.rock[clamp(Math.round(t), 1, 6)];
+      continue;
+    }
+
+    // suelo. La luz: lomas grandes del mapa, ondulaciones chicas y manchones
+    const dune = (vnoise(X / 13 + 0.16, Y / 9 + 0.2, s + 59) - vnoise(X / 13, Y / 9, s + 59)) * 1.1;
+    const a = lie[o - 4 * bw - 4]; let hill = a ? clamp((lie[o] - a) * 26, -0.9, 0.8) : 0;
+    let shade = 0;
+    if (foot || cast) shade = 1.5; else if (up && up <= H1 + 4 && fine > 0.45) shade = 0.8;
+    const talus = mass[o] > 0.26 ? (mass[o] - 0.22) * 1.5 + (up ? 0.12 : 0) : 0;                              // piedras caídas al pie de la sierra
+    const rockBit = talus ? stampAt(X, Y, 7, 6, s + 60, clamp(talus, 0, 0.6), ['stone2', 'stone', 'stone2', 'stone3', 'stone']) : null;
+    if (white) {
+      if (rockBit === 'm' || rockBit === 'd') continue;
+      if (vnoise(X / 9, Y / 9, s + 61) + (fine - 0.5) * 0.25 < (k === B.forest ? 0.2 : 0.15)) continue;      // algún claro de tierra
+      if (!lakeSide[clamp(Y >> 3, 0, H - 1) * W + clamp(X >> 3, 0, W - 1)] && L < 0.62 + (mid - 0.5) * 0.2) continue;                        // la ola se lleva la nieve de la orilla
+      const w = 3.1 + hill * 1.2 + (dune > 0.06 ? -0.8 : dune < -0.07 ? 0.8 : 0) + (big - 0.5) * 0.9 - shade * 0.9;
+      px[out] = P.snow[clamp(Math.round(w), 0, 4)]; continue;
+    }
+    if (rockBit) { px[out] = P.rock[clamp(STONE_T[rockBit] - (shade > 1 ? 1 : 0), 0, 6)]; continue; }
+
+    const R = P.soil[k];
+    // Borde del pasto sobre la arena o la tierra: filo que cuelga, y su sombra
+    if (k === B.beach) {
+      const fringe = hash(X, 5, s + 62) * 2.6;
+      let over = 0; for (let n = 1; n <= 4; n++) { const g = kind[o - n * bw]; if (g > B.beach && !level[o - n * bw]) { over = n; break; } }
+      if (over && over <= fringe) { px[out] = P.soil[kind[o - over * bw]][over + 1 > fringe ? 1 : 2]; continue; }
+      if (over && over <= fringe + 1.6) shade = Math.max(shade, 1.5);
+      else if (kind[o - 1] > B.beach) shade = Math.max(shade, 1);
+    }
+    let t = 3 + hill + (big - 0.5) * 2 - shade;
+    if (k === B.beach) {
+      const lake = lakeSide[clamp(Y >> 3, 0, H - 1) * W + clamp(X >> 3, 0, W - 1)];
+      // ondas que deja el viento: crestas finas y torcidas, que aparecen y se pierden
+      const wave = Math.sin(Y * 1.35 + X * 0.34 + (vnoise(X / 11, Y / 11, s + 63) - 0.5) * 15), calm = vnoise(X / 15, Y / 12, s + 64);
+      t += dune > 0.07 ? -0.7 : dune < -0.07 ? 0.7 : 0;
+      if (calm > 0.36 && L > 0.72) { if (wave > 0.7) t += 1; else if (wave < -0.66) t -= 1; }
+      if (fine > 0.82) t -= 0.7;
+      const line = Math.abs(L - 0.7 - (mid - 0.5) * 0.1);                                                     // hasta donde llegó la marea: algas secas y conchillas
+      if (!lake && line < 0.02 && fine > 0.5 && big > 0.35) { px[out] = P.wrack[fine > 0.62 ? 1 : 0]; continue; }
+      const c = stampAt(X, Y, 9, 7, s + 65, !lake && L < 0.86 ? 0.13 : 0.035, ['shell2', 'stone2', 'shell', 'shell2', 'stone2']);
+      if (c) { px[out] = c === 'a' ? P.shell[0] : c === 'b' ? P.shell[1] : P.rock[STONE_T[c]]; continue; }
+      const c2 = lake ? null : stampAt(X, Y, 44, 30, s + 66, 0.3, ['wood', 'star', 'wood']);
+      if (c2) { px[out] = c2 === 'b' ? P.shell[1] : P.wood[c2 === 'B' ? 1 : 0]; continue; }
+      px[out] = R[clamp(Math.round(t), 0, 5)]; continue;
+    }
+    // orilla de lago: tierra húmeda bajo el filo del pasto
+    if (L < 0.57 + (mid - 0.5) * 0.12) { px[out] = P.earth[clamp(Math.round(1.6 + (fine - 0.5) * 2.4 - shade), 0, 3)]; continue; }
+    // el filo del pasto, justo donde cae a la arena, agarra luz
+    if (kind[o + bw] === B.beach || kind[o - 1] === B.beach) t += 0.9; else if (kind[o + 1] === B.beach) t -= 1;
+    t += (mid - 0.5) * 1.5 + (dune > 0.085 ? -0.6 : dune < -0.085 ? 0.6 : 0);
+    let bare = 0, motif = null;
+    if (k === B.meadow) motif = stampAt(X, Y, 6, 5, s + 70, 0.2, ['tuft', 'blade', 'tuft2', 'blade']);
+    else if (k === B.savanna) {
+      bare = vnoise(X / 8, Y / 5.5, s + 71) + (fine - 0.5) * 0.22 + (big - 0.5) * 0.35 - 0.76;                // peladares de tierra seca
+      motif = stampAt(X, Y, 6, 5, s + 72, 0.3, ['tuft', 'tuft2', 'blade']);
+    } else if (k === B.forest) {
+      const lit = vnoise(X / 9, Y / 7, s + 73) + (fine - 0.5) * 0.3;                                           // hojarasca en manchones y musgo claro
+      if (lit > 0.6) {
+        const c = stampAt(X, Y, 4, 3, s + 74, 0.62, ['leaf', 'leaf2', 'leaf3', 'leaf2']);
+        if (c) { const u = hash(X >> 2, Math.floor(Y / 3), s + 75); px[out] = P.litter[clamp((c === 'a' ? 2 : 1) + (u > 0.72 ? 1 : u < 0.2 ? -1 : 0) - (shade > 1 ? 1 : 0), 0, 3)]; continue; }
+        t -= 0.7;
+      } else if (lit < 0.26) t += 0.9;
+      const c = stampAt(X, Y, 19, 13, s + 76, 0.22, ['twig']);
+      if (c) { px[out] = P.litter[0]; continue; }
+      motif = stampAt(X, Y, 7, 6, s + 77, 0.2, ['tuft', 'blade', 'tuft2']);
+    } else {                                                               // colinas: escaloncitos de tierra y lajas que asoman
+      const terr = ((lie[o] * 95 + (vnoise(X / 13, Y / 13, s + 78) - 0.5) * 3.4) % 1 + 1) % 1, brk = vnoise(X / 10, Y / 6, s + 79);
+      if (brk > 0.52) { if (terr < 0.13) t += 0.8; else if (terr > 0.84) t -= 1; }
+      const c = stampAt(X, Y, 13, 9, s + 80, vnoise(X / 30, Y / 30, s + 81) > 0.55 ? 0.34 : 0.08, ['stone2', 'slab', 'stone', 'stone2', 'stone3']);
+      if (c) { px[out] = P.rock[STONE_T[c]]; continue; }
+      bare = vnoise(X / 6, Y / 4.5, s + 82) + (fine - 0.5) * 0.2 - 0.82;
+      motif = stampAt(X, Y, 7, 5, s + 83, 0.24, ['tuft', 'blade', 'tuft2']);
+    }
+    if (bare > 0) { px[out] = bare < 0.04 ? P.dust[0] : P.dust[clamp(Math.round((k === B.hills ? 1 : 2.1) + (fine - 0.5) * 2 + hill - shade), 1, 3)]; continue; }
+    if (motif) t += motif === 'l' ? 1.3 : -1.5;
+    t = clamp(Math.round(t), 0, 5);
+    const m = edge[o], k2 = other[o];                                      // entre dos pastos: un medio tono desparejo y matas de uno dentro del otro
+    px[out] = k2 !== B.beach && m < 0.16 + (fine - 0.5) * 0.16 ? P.blend[k][k2][t] : R[t];
+  }
+  ctx.putImageData(img, tx0 * GX, ty0 * GX);
+}

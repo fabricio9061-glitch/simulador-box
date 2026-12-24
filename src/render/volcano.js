@@ -125,7 +125,7 @@ function coneImage(grid, v, snow) {
     return best;
   };
   for (let py = 0; py < c.height; py++) for (let px = 0; px < c.width; px++) {
-    const dx = (px + 0.5 - cx) / PX, dy = (py + 0.5 - cy) / PX, o = (py * c.width + px) * 4, dd = bayer(px, py);
+    const dx = (px + 0.5 - cx) / PX, dy = (py + 0.5 - cy) / PX, o = (py * c.width + px) * 4, dd = (vnoise(px / 1.4, py / 1.4, sd + 24) - 0.5) * 0.7;   // grano suelto, no tramado: igual que la sierra
     if (bilerp(grid, v.x + 0.5 + dx, v.y + 0.5 + dy, land) < 0.62) continue;                                 // el agua corta la ladera con su orilla de siempre
     const e = pit(dx, dy, sd), lipUp = dy < 0 ? 0.3 + (n(dx * 1.6, 2, 11) - 0.35) * 0.9 : 0;                    // la pared de atrás asoma más alta, dentada
     const f = Math.max(0, dy) / CONE_BASE, hw = side(dy, dx), ft = foot(dx);

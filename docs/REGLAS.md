@@ -20,6 +20,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Los lagos son siempre de agua dulce y con peces limitados. El mar es salado y siempre tiene peces.
 - Los lagos no se vacían rápido, y el pasto se ve en el mapa y se nota cuando lo comen.
 - Nada se siembra ni se construye encima de cuevas, madrigueras, nidos, hormigueros, casas u hogueras. Todo lo nuevo que ocupe lugar pasa por `src/world/ground.js`.
+- Las piedras, las vetas y los hormigueros no se enciman entre sí ni con cuevas, matas o árboles (24 dic). Los acomoda `src/world/spacing.js`.
 - La muralla encierra casas, campos y corrales, y tiene forma de pueblo, no de cuadrado.
 - Osos y lobos pueden atacar aldeanos; el jaguar, rara vez. La gente armada se defiende y puede ganar.
 - Lo que da un animal cazado tiene que servir para algo.
@@ -42,6 +43,12 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 ## A dónde va
 
 - **La meta es publicarlo en Steam** (2026-12-24). La versión web, en celular y PC, sigue andando igual: es el mismo código.
+
+## El sonido
+
+- Música, ambiente, **cada animal con su sonido propio y cada aldeano con el suyo** (2026-12-24).
+- Como con la comida, nada de sonidos falsos: si se oye un pájaro, un grillo o un martillo, es porque ese ser está ahí y lo hace.
+- Todo lo que suena tiene que poder venderse con el juego en Steam. Hoy es todo propio, hecho con código. Si algún día entra algo de afuera, se anota de dónde salió y su licencia.
 
 ## La interfaz
 

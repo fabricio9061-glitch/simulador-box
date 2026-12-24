@@ -7,6 +7,7 @@ import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { HD_Z } from './hd.js';
+import { vnoise } from './noise.js';
 import { onCrag } from './mountain.js';
 
 // Cómo es el pasto de cada bioma: matas por casilla, alto máximo (píxeles de arte), color propio mezclado con el del suelo.
@@ -65,25 +66,22 @@ function tile(bio, season, q, v, fr) {
   return c;
 }
 
-// Suelo pelado donde se comió el pasto: tierra seca tramada en bloques de 2 píxeles que se desvanece en los bordes
-// (sobresale 3 píxeles para que dos casillas comidas se junten en una mancha y no se vea el cuadrado). a: 1-3 cuán pelado.
-const bareMemo = new Map(), M = 3;
+// Suelo pelado donde se comió el pasto: manchas de tierra seca en bloques de 2 píxeles, con el borde redondeado
+// (sobresale 6 píxeles para que dos casillas comidas se junten en una mancha y no se vea el cuadrado). a: 1-3 cuán pelado.
+const bareMemo = new Map(), M = 6;
 function bare(bio, season, a, v) {
   const key = `${bio}|${season}|${a}|${v}`;
   let c = bareMemo.get(key);
   if (c) return c;
   const N = 16 + M * 2;
   c = document.createElement('canvas'); c.width = N; c.height = N;
-  const x = c.getContext('2d'), base = mix(RGB[bio], season === 3 ? [150, 132, 104] : [152, 114, 72], 0.85);
-  const cols = [css(base, 0.9), css(base, 1), css(base, 1.08), css(mix(base, [96, 74, 50], 0.35))];
-  const dens = [0, 0.4, 0.8, 1][a];
+  const x = c.getContext('2d'), base = mix(RGB[bio], season === 3 ? [150, 132, 104] : [152, 114, 72], 0.72), n = (p, q, k) => vnoise(p, q, 960 + k + v * 7 + bio);
+  const cols = [css(base, 0.86), css(base, 0.94), css(base, 1), css(base, 1.07)];
   for (let y = 0; y < N; y += 2) for (let X = 0; X < N; X += 2) {
-    const dx = Math.max(0, M - X, X + 2 - (16 + M)), dy = Math.max(0, M - y, y + 2 - (16 + M));   // fuera de la casilla: se desvanece
-    const edge = 1 - Math.min(1, (dx + dy) / (M + 1));
-    const h = hash(X + v * 37, y + a * 11, 960 + bio), h2 = hash(X >> 2, y >> 2, 961 + v);
-    if (h > dens * edge * (0.75 + h2 * 0.5)) continue;
-    const k = hash(X, y + v, 962);
-    x.fillStyle = k < 0.07 ? cols[3] : k < 0.4 ? cols[0] : k < 0.85 ? cols[1] : cols[2];
+    const dx = Math.max(0, M + 2 - X, X + 4 - (16 + M)), dy = Math.max(0, M + 2 - y, y + 4 - (16 + M));   // hacia afuera de la casilla se pierde, con el borde redondeado
+    const k = [0, 0.42, 0.66, 1.05][a] - Math.hypot(dx, dy) / (M + 3) * 0.85 - n(X / 6, y / 5, 0) * 0.75;
+    if (k < 0) continue;
+    x.fillStyle = cols[k < 0.06 ? 0 : Math.max(0, Math.min(3, Math.round(0.6 + n(X / 5, y / 4, 1) * 2 + (hash(X, y + v, 962) - 0.5))))];
     x.fillRect(X, y, 2, 2);
   }
   bareMemo.set(key, c);
@@ -175,7 +173,7 @@ export function drawGrass(ctx, grid, cam, vw, vh, now) {
   }
   if (now > sweepAt) { sweepAt = now + 2000; for (const [k, c] of chunks) if (now - c.seen > 6000) chunks.delete(k); }
 }
-const CHUNK = 16, SIDE = 4, UP = 12, DOWN = 4;                        // casillas por trozo y margen (en píxeles de arte) para lo que sobresale
+const CHUNK = 16, SIDE = 8, UP = 12, DOWN = 8;                        // casillas por trozo y margen (en píxeles de arte) para lo que sobresale
 const chunks = new Map();
 let chunkGrid = null, sweepAt = 0;
 // Lo que hay en un trozo: primero el suelo pelado, después las matas (de arriba hacia abajo). [dibujo o datos de la mata, x, y]

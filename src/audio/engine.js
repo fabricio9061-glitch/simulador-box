@@ -51,7 +51,7 @@ export class Engine {
     clearTimeout(this.offT); if (this.off) this.offT = setTimeout(() => this.sleep(), 400); else this.unlock();
     this.vol = { master, music, nature, life };
     const set = (b, v) => this.bus[b].gain.setTargetAtTime(v * v, this.now, 0.05);
-    set('master', master * 2);   // (al cuadrado: 4 veces, antes del limitador) set('music', music); set('nature', nature); set('life', life);
+    set('master', master * 2); set('music', music); set('nature', nature); set('life', life);   // (al cuadrado: el general sale 4 veces más fuerte, antes del limitador)
     this.bus.echoMusic.gain.setTargetAtTime(0.5 * music * music, this.now, 0.05); this.bus.echoLife.gain.setTargetAtTime(0.6 * life * life, this.now, 0.05);
   }
   // El sonido ya hecho, o null si todavía se está haciendo (y lo pide).

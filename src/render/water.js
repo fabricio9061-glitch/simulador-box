@@ -5,7 +5,7 @@
 // 2) La superficie: el oleaje de mar abierto y la red de luz que baila sobre el fondo. Son dibujos que se repiten sin costura.
 // 3) La rompiente: cada ola del mar viene de afuera, se encrespa, rompe en espuma, sube por la arena y se retira. En los
 //    lagos no hay olas: el agua apenas lame la orilla. Se calcula solo en la franja de la costa que está en pantalla.
-import { TILE, aroundMap } from './terrain-render.js?v=236';
+import { TILE, aroundMap } from './terrain-render.js?v=239';
 import { FIRST_LAND } from '../world/biomes.js';
 import { hash } from '../core/rng.js';
 import { bayer } from './noise.js';

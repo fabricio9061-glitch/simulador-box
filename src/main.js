@@ -18,7 +18,7 @@ import { hearthSystem } from './world/winter.js';
 import { dangerSystem } from './world/danger.js';
 import { World } from './core/ecs.js';
 import { weatherSystem, snowCover, SEASONS, seasonIndex, growMul } from './world/seasons.js';
-import { snowLayer, drawWeather, drawStorm, drawNightLights, drawDangers } from './render/weather.js';
+import { drawWeather, drawStorm, drawNightLights, drawDangers } from './render/weather.js';
 import { drawBurnt, drawFires } from './render/fire.js';
 import { fireSystem } from './world/fire.js';
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
@@ -26,6 +26,7 @@ import { drawVolcanoes, drawCraters } from './render/volcano.js?v=232';
 import { drawLava } from './render/lava.js?v=232';
 import { initOres, ORE_NAME } from './world/ores.js';
 import { initCaves, caveAt } from './world/caves.js';
+import { tidyGround } from './world/spacing.js';
 import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, releaseBugs, hiveAt, hiveText, hiveSeen, anthillAt, anthillText, HONEY_MAX, BEES_MAX, ANTS_MAX, KEPT_MAX, flowerText, bugAt, bugNear, bugInfo, bugCounts } from './world/insects.js';
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
@@ -108,29 +109,30 @@ import { dietText } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
-import { TerrainRenderer, TILE } from './render/terrain-render.js?v=236';
+import { TerrainRenderer, TILE } from './render/terrain-render.js?v=239';
 import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js';
 import { drawOres } from './render/ores.js';
-import { drawTerrainDetail, detailCovers } from './render/terrain-detail.js?v=236';
-import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=236';
+import { syncGround, groundCanvas, snowCanvas } from './render/ground.js?v=239';
+import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=239';
 import { drawGrass } from './render/grass.js';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
 import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
 import { Camera } from './render/camera.js';
-import { Shaders } from './render/shaders.js?v=236';
+import { Shaders } from './render/shaders.js?v=240';
+import { GpuPainter } from './render/gpu.js?v=240';
 import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=235';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { spriteFrame } from './render/sprites.js';
 import { serialize, deserialize } from './core/save.js';
 import * as worlds from './core/worlds.js?v=237';
-import { settings, setSetting } from './core/settings.js?v=238';
-import { createSound } from './audio/life.js?v=238';
-import { buildMenu } from './ui/menu.js?v=238';
+import { settings, setSetting } from './core/settings.js?v=241';
+import { createSound } from './audio/life.js?v=241';
+import { buildMenu } from './ui/menu.js?v=241';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 238;
+export const VERSION = 241;
 const $ = id => document.getElementById(id);
-const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
+const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
 
 // Estado del juego. La simulación (world, grid, clock) no toca el canvas.
@@ -148,7 +150,7 @@ let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null, thing = nul
 function regenerate() {
   treesDrawn = -1;
   map = generateTerrain(params);
-  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); renderer.render(map, params.sea); initFlowers(grid); initHives(grid); initAnthills(grid); rng = makeRng(params.seed * 7919 + 1);
+  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); syncGround(map, params.sea); initFlowers(grid); initHives(grid); initAnthills(grid); rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
@@ -615,7 +617,8 @@ let viewW = 0, viewH = 0;                                              // medida
 function resize() {
   const real = window.devicePixelRatio || 1;
   dpr = Math.min(real, maxRes); viewW = stage.clientWidth; viewH = stage.clientHeight;
-  cv.width = Math.round(viewW * dpr); cv.height = Math.round(viewH * dpr); topCv.width = cv.width; topCv.height = cv.height;
+  topCv.width = Math.round(viewW * dpr); topCv.height = Math.round(viewH * dpr);
+  cv.width = gpuOn ? 1 : topCv.width; cv.height = gpuOn ? 1 : topCv.height;   // si dibuja la placa, el lienzo 2D no ocupa memoria (sigue recibiendo los toques)
   const soft = Math.abs(real / dpr - Math.round(real / dpr)) > 0.01 ? 'auto' : '';   // si no es un múltiplo justo, estirado parejo
   for (const c of [cv, glCv, topCv]) c.style.imageRendering = soft;
 }
@@ -630,24 +633,22 @@ function fitView() {
   cam.z = Math.min(vw / w, vh / h);
   cam.x = (vw - w * cam.z) / 2 - x0 * TILE * cam.z; cam.y = top + (vh - h * cam.z) / 2 - y0 * TILE * cam.z;
 }
+const clearTop = () => { topCtx.setTransform(1, 0, 0, 1, 0, 0); topCtx.clearRect(0, 0, topCv.width, topCv.height); topCtx.setTransform(dpr, 0, 0, dpr, 0, 0); };
 function draw() {
   const vw = viewW, vh = viewH;
-  const fx = shadersOn && shaders?.ok, top = fx ? topCtx : ctx;       // con shaders, la noche y las luces las pone la placa de video
+  const fx = shadersOn && shaders?.ok;                                 // con shaders, la noche y las luces las pone la placa de video
+  if (gpuOn && !gpu.begin(topCv.width, topCv.height, fx, dpr)) setGpu(false);   // se perdió la placa: sigue el lienzo 2D
+  const ctx = gpuOn ? gpu : ctx2d, top = fx || gpuOn ? topCtx : ctx;   // quién pinta los sprites; y encima de todo, los carteles
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
   const now = performance.now();
-  const near = cam.z >= HD_Z * 0.8;
   syncWater(map, params.sea, grid);
   drawOpenWater(ctx, cam, now, vw, vh);
-  if (!near || !detailCovers(map, params.sea, cam, vw, vh)) {   // de cerca lo tapa entero el terreno detallado: solo hace falta mientras se pinta
-    ctx.imageSmoothingEnabled = cam.z < 1; ctx.imageSmoothingQuality = 'high';   // de lejos, achicado suave: el mar se ve liso y no granulado
-    ctx.drawImage(renderer.canvas, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
-    ctx.imageSmoothingEnabled = false;
-  }
-  if (near) drawTerrainDetail(ctx, map, params.sea, cam, vw, vh, 3, grid);   // de cerca: terreno a 16 píxeles por casilla, como los sprites
+  const land = c => { ctx.imageSmoothingEnabled = cam.z < 1; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(c, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.imageSmoothingEnabled = false; };   // de lejos, achicado suave
+  land(groundCanvas());                                 // arena, pastos y sierra
   drawGrass(ctx, grid, cam, vw, vh, now);              // pasto del alto que tiene de verdad: corto donde pastan, alto donde no
   const snowy = snowCover(clock.tick);                 // invierno: manto de nieve sobre la tierra
-  if (snowy > 0) { ctx.globalAlpha = snowy; ctx.drawImage(snowLayer(map), cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.globalAlpha = 1; }
+  if (snowy > 0) { ctx.globalAlpha = snowy; land(snowCanvas()); ctx.globalAlpha = 1; }
   drawWaterBody(ctx, cam, vw, vh); drawWaterMotion(ctx, cam, now, vw, vh);   // mar y lagos: la orilla corta el pasto y la nieve, y el lago que bajó deja barro
   drawBurnt(ctx, grid, cam, TILE, vw, vh);
   drawVolcanoes(ctx, grid, cam, now, vw, vh, clock.darkness(), thing?.k === 'volcano' ? thing.o : null);     // conos, roca volcánica y ceniza
@@ -683,17 +684,18 @@ function draw() {
   const dark = clock.darkness();                       // noche: velo azul oscuro
   if (fx) {
     drawFires(ctx, grid, cam, TILE, vw, vh, now, 0);
-    shaders.render(cv, { cam, vw, vh, map, grid, world, sea: params.sea, now, clock });
-    top.setTransform(1, 0, 0, 1, 0, 0); top.clearRect(0, 0, topCv.width, topCv.height); top.setTransform(dpr, 0, 0, dpr, 0, 0);
+    shaders.render(gpuOn ? gpu.end() : cv, { cam, vw, vh, map, grid, world, sea: params.sea, now, clock });
+    clearTop();
     if (settings.texts) drawFloaters(top, cam, now);
   } else {
     if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
     drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now);
     if (dark > 0.1) drawLava(ctx, grid, cam, now, vw, vh, dark);     // la lava brilla en la oscuridad
+    if (gpuOn) { drawFires(ctx, grid, cam, TILE, vw, vh, now, dark); gpu.end(); clearTop(); }
   }
   drawCritterGlow(top, grid, cam, dark);                             // ojos de búho en la oscuridad
   drawDangers(top, grid, cam, TILE, clock.tick);
-  if (!fx) drawFires(ctx, grid, cam, TILE, vw, vh, now, dark);       // el fuego brilla aunque sea de noche
+  if (!fx && !gpuOn) drawFires(ctx, grid, cam, TILE, vw, vh, now, dark);       // el fuego brilla aunque sea de noche
   drawMindPins(top);                                                 // los carteles de la mente del elegido: siempre claros, de día o de noche
   if (showScent) { const tb = $('pop')?.getBoundingClientRect(); drawWindBadge(top, grid.wind ?? windAt(grid, clock.tick), tb?.width ? tb.right : vw - 12, tb?.height ? tb.bottom + 8 : 60); }   // el viento, debajo del contador
   drawTownLabels(top, vw, vh);
@@ -994,7 +996,7 @@ function frame(now) {
   if (!menu.isOpen) watchSpeed(now - last);
   const ticks = menu.isOpen && !(menu.atHome && wild) ? 0 : clock.advance(now - last);   // con el menú abierto el mundo espera (el de muestra, sin partida, sí vive)
   last = now;
-  if (terrainDirty) { terrainDirty = false; classify(map, params.sea); map.version = (map.version ?? 0) + 1; renderer.render(map, params.sea); plantTrees(grid); terrainChanged(grid, world); hoverAgain?.(); showStats(); }
+  if (terrainDirty) { terrainDirty = false; classify(map, params.sea); map.version = (map.version ?? 0) + 1; syncGround(map, params.sea); plantTrees(grid); terrainChanged(grid, world); hoverAgain?.(); showStats(); }
   // Cada sistema ve cada tick (los que corren cada N ticks no se saltean). Si el equipo no llega (x10 en un mundo lleno), se
   // deja para después en vez de trabar la pantalla: el mundo avanza un poco más lento, pero se mueve parejo.
   const t0 = performance.now();
@@ -1736,7 +1738,7 @@ let playing = false, wild = false;                                    // playing
 function worldInfo() {
   const c = document.createElement('canvas'); c.width = 160; c.height = 120;
   const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
-  g.drawImage(renderer.canvas, 0, 0, 160, 120); if (waterBody()) g.drawImage(waterBody(), 0, 0, 160, 120); if (renderer.trees) g.drawImage(renderer.trees, 0, 0, 160, 120);
+  g.drawImage(groundCanvas(), 0, 0, 160, 120); if (waterBody()) g.drawImage(waterBody(), 0, 0, 160, 120); if (renderer.trees) g.drawImage(renderer.trees, 0, 0, 160, 120);
   const people = count('human');
   return { day: clock.day, season: SEASONS[seasonIndex(clock.tick)].name, people, animals: animalsIn(popSample(clock.tick)), thumb: c.toDataURL('image/jpeg', 0.8) };
 }
@@ -1759,12 +1761,13 @@ function loadGame(data, quiet = false) {
     if (!grid.ore) initOres(grid);
     map.caves = grid.caves;                                            // para que el terreno pinte la roca alrededor
     if (!grid.caves) initCaves(grid);                                 // partidas de antes de las cuevas
-    renderer.render(map, params.sea);
+    syncGround(map, params.sea);
     if (!grid.flower) initFlowers(grid);                              // y de antes de las flores y los panales
     if (!grid.hives) initHives(grid);
     for (const h of grid.hives) { h.taker = null; h.raider = null; h.angry = 0; }   // nadie quedó a mitad de una cosecha
     if (!grid.anthills) initAnthills(grid);
     for (const a of grid.anthills) { a.target = null; a.alarm = 0; a.retarget = 0; }
+    tidyGround(grid, world);                                                  // piedras y hormigueros encimados de antes de la v238
     rescueStranded(world, grid);
     rng = makeRng(params.seed * 7919 + clock.tick);
     villagers = count('human');
@@ -1861,10 +1864,21 @@ function toggleScent() {
 let shaders = null, shadersOn = false, speedWatch = null;
 const pref = (v) => { try { if (v === undefined) return localStorage.getItem('simuladorbox.shaders'); localStorage.setItem('simuladorbox.shaders', v); } catch {} return null; };
 const slowPref = v => { try { if (v === undefined) return !!localStorage.getItem('simuladorbox.shadersLento'); localStorage.setItem('simuladorbox.shadersLento', v ? '1' : ''); } catch {} return false; };   // ¿se apagaron solos?
+// Los sprites los dibuja la placa de video (gpu.js) si hay una de verdad; si no, el lienzo 2D. Para probar: ?sprites=2d o ?sprites=placa.
+let gpu = null, gpuOn = false;
+const spritesPref = new URLSearchParams(location.search).get('sprites');
+function setGpu(on) {
+  if (on && !gpu) { shaders ??= new Shaders(glCv); if (shaders.gl) gpu = new GpuPainter(shaders.gl); }
+  gpuOn = !!(on && gpu?.ok);
+  glCv.hidden = topCv.hidden = !shadersOn && !gpuOn; resize();
+  return gpuOn === on;
+}
+glCv.addEventListener('webglcontextrestored', () => setTimeout(() => { if (wantGpu()) setGpu(true); if (pref() !== '0') setShaders(true); }));
+const wantGpu = () => { shaders ??= new Shaders(glCv); return !!shaders.gl && spritesPref !== '2d' && (spritesPref === 'placa' || GpuPainter.real(shaders.gl)); };
 function setShaders(on) {
   if (on) shaders ??= new Shaders(glCv);
   shadersOn = on && shaders.ok;
-  glCv.hidden = topCv.hidden = !shadersOn;
+  glCv.hidden = topCv.hidden = !shadersOn && !gpuOn;
   return shadersOn === on;
 }
 function toggleShaders() {
@@ -1881,6 +1895,7 @@ function qualitySteps() {
   const real = window.devicePixelRatio || 1, res = v => ({ on: () => { const old = maxRes; maxRes = v; resize(); return () => { maxRes = old; resize(); }; } }), out = [];
   if (Math.min(real, maxRes) > 1.5) out.push(res(1.5));
   if (shadersOn && pref() !== '1') out.push({ shaders: true, on: () => { setShaders(false); return () => setShaders(true); } });
+  if (gpuOn && !spritesPref) out.push({ on: () => { setGpu(false); return () => setGpu(true); } });
   if (Math.min(real, maxRes) > 1) out.push(res(1));
   return out;
 }
@@ -1905,6 +1920,7 @@ function watchSpeed(dt) {
   w.was = avg; w.undo = w.step.on(); w.skip = 20;
 }
 applySetting('quality'); applySetting('ui');
+if (wantGpu()) setGpu(true);
 if (pref() !== '0') setShaders(true);
 function toggleMinimal() {
   const on = document.body.classList.toggle('minimal');
@@ -1936,7 +1952,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind); terrainDirty = true; } };
+window.__sb = { get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => draw(), get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
