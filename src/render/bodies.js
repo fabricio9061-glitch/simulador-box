@@ -91,7 +91,7 @@ export function lookOf(s, t, mode, nerv = 0.5) {
 
 // ---------------------------------------------------------------- jaguar
 const J_TAIL = { rest: [2.75, 2.15, 1.85, 1.65, 1.45, 1.0, 0.5], run: [2.95, 2.85, 2.8, 2.9, 3.3, 3.8, 4.2], stalk: [2.95, 2.9, 2.85, 2.8, 2.7, 2.5, 2.2],
-  lie: [2.6, 2.9, 3.05, 3.15, 3.4, 3.8, 4.3], hang: [2.4, DOWN, DOWN, DOWN, DOWN, 1.4, 1.2], sleep: [2.5, 2.2, 1.6, 0.9, 0.3, 0.1, 0.0] };
+  lie: [2.6, 2.9, 3.05, 3.15, 3.4, 3.8, 4.3], hang: [2.4, DOWN, DOWN, DOWN, DOWN, 1.4, 1.2], trunk: [3.0, 3.1, 3.2, 3.2, 3.15, 3.0, 2.8], sleep: [2.5, 2.2, 1.6, 0.9, 0.3, 0.1, 0.0] };
 const J_COL = { base: '#d9a441', back: '#c38a2c', belly: '#f1e2bf', under: '#e2c68c', spot: '#3d2614', far: '#b9862f', near: '#dcab4c', paw: '#ecd7a8', farPaw: '#a87a2c',
   muzzle: '#f3e6c6', dark: '#3d2614', rim: '#5b3a18', ring: '#a8742a' };
 function jagSpots(seed) {                                                // rosetas sueltas, al azar, propias de cada uno
@@ -123,7 +123,9 @@ const JAG = {
   legs: [{ x: -6, front: false, near: false, dx: 0.5, dy: 1.5, a: 3.1, b: 3.3, c: 2.2 }, { x: -6.5, front: false, near: true, dx: -0.5, dy: 1.5, a: 3.1, b: 3.3, c: 2.2 },
     { x: 6.5, front: true, near: false, dx: 0.5, dy: 2, a: 3.2, b: 3.2, c: 1.6, paw: 3 }, { x: 6, front: true, near: true, dx: -0.5, dy: 2, a: 3.2, b: 3.2, c: 1.6, paw: 3 }],
   gaits: { walk: { duty: 0.65, offs: [0, 0.5, 0.25, 0.75], stride: 5, lift: 1.3, bob: 0.5 }, stalk: { duty: 0.82, offs: [0, 0.5, 0.25, 0.75], stride: 2.4, lift: 0.9, bob: 0 },
-    run: { duty: 0.38, offs: [0, 0.12, 0.5, 0.62], stride: 12, lift: 3, bob: 1.4, beats: 1, flex: 2.4, rock: 1.3 } },
+    run: { duty: 0.38, offs: [0, 0.12, 0.5, 0.62], stride: 12, lift: 3, bob: 1.4, beats: 1, flex: 2.4, rock: 1.3 },
+    climb: { duty: 0.58, offs: [0, 0.14, 0.5, 0.64], stride: 4, lift: 1.7, bob: 0.7, beats: 1, flex: 1.5 },   // tronco arriba: las manos agarran, las patas de atrás empujan
+    back: { duty: 0.7, offs: [0, 0.5, 0.25, 0.75], stride: 2.6, lift: 1.2, bob: 0.3 } },   // tronco abajo, de cola: una pata por vez
   tail: { root: [-3, -1.6], n: 7, len: 2.1, w: [2, 2, 2, 1, 1, 1, 1], rest: J_TAIL.rest, k: 6, grav: 30, col: (i, n) => (i === n ? J_COL.dark : i >= n - 2 && i % 2 ? J_COL.dark : J_COL.base) },
   pose: {
     stand: { h: 1, f: 1, head: [2, -1], snout: 0.15 },
@@ -136,8 +138,13 @@ const JAG = {
     eat: { h: 0.3, f: 0.5, legs: 'fold', fx: [2, 4], head: [4, 6], snout: 0.85, ground: true, tail: J_TAIL.lie },   // echado sobre la presa, desgarra con el cuello
     lie: { h: 0.28, f: 0.34, legs: 'fold', fx: [2, 5], head: [1, -1], snout: 0.15, tail: J_TAIL.lie },
     sleep: { h: 0.24, f: 0.25, legs: 'fold', fx: [2, 5], head: [2, 4.5], snout: 0.6, sag: -1.2, tail: J_TAIL.sleep, tailFront: true },
-    branch: { h: 0.3, f: 0.3, legs: 'hang', head: [2, 0], snout: 0.2, tail: J_TAIL.hang },
-    climb: { h: 0.75, f: 0.75, head: [3, -1], snout: -0.1, tail: J_TAIL.hang },
+    branch: { h: 0.3, f: 0.34, legs: 'drape', head: [2, 0], snout: 0.2, tail: J_TAIL.hang },   // panza abajo en la rama, las patas a los costados
+    nap: { h: 0.26, f: 0.26, legs: 'drape', head: [2.5, 2.4], snout: 0.35, tail: J_TAIL.hang },   // dormido, con el mentón apoyado en la rama
+    climb: { h: 0.68, f: 0.74, fx: [1.5, 1.5], head: [2.5, -1.6], snout: -0.05, tail: J_TAIL.trunk, fast: true },   // abrazado al tronco
+    back: { h: 0.62, f: 0.72, fx: [1, 1], head: [1.5, -2], snout: 0.45, tail: J_TAIL.trunk },   // bajando de cola: mira para abajo
+    haul: { h: 0.55, f: 0.6, fx: [2, 1], head: [3, -1], snout: 0.05, tail: J_TAIL.hang },   // pasando el cuerpo del tronco a la rama
+    gather: { h: 0.5, f: 0.66, fx: [2.5, 0], head: [1.5, -3.2], snout: -0.55, tail: J_TAIL.stalk },   // midiendo el salto: el anca abajo, la vista arriba
+    land: { h: 0.72, f: 0.52, fx: [2, 1.5], head: [3.5, 0.5], snout: 0.2, tail: J_TAIL.run, fast: true },   // cae sobre las manos y afloja
     rear: { h: 0.95, f: 1.75, dx: [1.5, -6], legs: 'rear', hand: [4, -3], head: [1.5, -2.5], snout: -0.35, tail: J_TAIL.rest },   // en dos patas contra un tronco, rasguñando
   },
   head: jagHead,
@@ -147,10 +154,22 @@ export function jaguarBody(c, s, t, o) {
   if (!s.body || s.k !== k) { s.body = newBody(P0); s.k = k; s.spots = jagSpots(s.q); }
   if (!s.P || s.P.src !== P0) s.P = { ...P0, col: J_COL, spots: s.spots.map(([u, v, r, cc]) => [u * k, v, r * k, cc]), src: P0 };
   const P = s.P, B = s.body, st = c.s, moving = s.v > 0.04 || Math.abs(s.vz) > 0.04, z = s.z;
-  let mode = 'stand', tilt = null;
-  if (st === 'rest' || st === 'hide') mode = z > 0.3 ? 'branch' : now(s, 'doze', t, 6, 16, 8) >= 0 ? 'sleep' : 'lie';
+  let mode = 'stand', want = 0, step = s.step, v = s.v * 32;            // want: la inclinación del cuerpo (la cabeza arriba si es negativa)
+  const cp = c.cp ?? null, up = z > 0.3;
+  if (cp && cp !== 'go') {                                               // en el tronco (world/cat-climb.js): cada etapa, su postura
+    const rise = s.vz * s.dt * 32;
+    if (cp === 'set') mode = 'gather';
+    else if (cp === 'jump') { mode = 'leap'; want = -1.25; }
+    else if (cp === 'up') { mode = 'climb'; want = -1.42; step = Math.max(0, rise); v = 20; }
+    else if (cp === 'on') { mode = 'haul'; want = c.cn < 4 ? -1.0 : 0; }
+    else if (cp === 'off') { mode = c.cn < 5 ? 'haul' : 'back'; want = c.cn < 5 ? -0.35 : -1.3; step = -s.step; v = 20; }
+    else if (cp === 'back') { mode = 'back'; want = -1.42; step = Math.min(0, rise); v = 20; }
+    else if (cp === 'leap') { mode = 'leap'; want = c.cn < 3 ? -0.5 : 0.45; }
+    else mode = 'land';
+    step /= 0.85;                                                        // (el jaguar se dibuja a 0,85: así las garras no resbalan)
+  } else if (up && st === 'eat') mode = 'branch';
+  else if (st === 'rest' || st === 'hide') mode = up ? now(s, 'nap', t, 10, 30, 14) >= 0 ? 'nap' : 'branch' : now(s, 'doze', t, 6, 16, 8) >= 0 ? 'sleep' : 'lie';
   else if (st === 'eat') mode = 'eat';
-  else if ((st === 'climb' || st === 'down') && z > 0.05) { mode = 'climb'; tilt = st === 'climb' ? -1.15 : 1.0; }
   else if (st === 'rake' && !moving) mode = 'rear';
   else if (st === 'pounce') mode = z > 0.12 || s.vz > 0.2 ? 'leap' : 'run';
   else if (st === 'stalk' || st === 'drag') mode = 'stalk';             // (arrastrando la presa: agachado, tirando)
@@ -161,17 +180,20 @@ export function jaguarBody(c, s, t, o) {
   if (c.trk && mode === 'walk' && P.pose.track) mode = 'track';
   const face = c.face ?? 1;
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
+  s.tl2 = (s.tl2 ?? 0) + (want - (s.tl2 ?? 0)) * Math.min(1, s.dt * (cp === 'jump' || cp === 'leap' ? 13 : 8));   // el cuerpo gira de a poco, no de golpe
+  const tilt = Math.abs(s.tl2) < 0.03 ? 0 : Math.round(s.tl2 * 40) / 40;
   let gape = 0, tear = 0;
-  if (mode === 'leap') gape = 1;
+  if (up && st === 'eat' && !cp) { tear = Math.max(0, Math.sin(t * 4 + s.q * 5)); gape = tear > 0.4 ? 0.5 : 0.1; }
+  else if (mode === 'leap' && st === 'pounce') gape = 1;
   else if (mode === 'rear') tear = Math.sin(t * 6 + s.q * 5) > 0 ? 1 : 0;
   else if (mode === 'eat') { tear = Math.max(0, Math.sin(t * 4 + s.q * 5)); gape = tear > 0.4 ? 0.5 : 0.1; }
   else if (mode === 'lie' && now(s, 'yawn', t, 14, 34, 1.4) >= 0) gape = 1;
-  if ((mode === 'stand' || mode === 'walk') && t >= (s.swishAt ?? 0)) { B.swish = (Math.random() - 0.5) * 1.4; s.swishAt = t + 1.5 + Math.random() * 4; }
+  if ((mode === 'stand' || mode === 'walk' || mode === 'branch') && t >= (s.swishAt ?? 0)) { B.swish = (Math.random() - 0.5) * 1.4; s.swishAt = t + 1.5 + Math.random() * 4; }
   if (mode === 'stalk' && Math.sin(t * 9 + s.q * 5) > 0.5) B.swish = 0.5;   // la punta de la cola tiembla
-  const look = s.att?.behind ? [-1, -1, -0.3] : lookOf(s, t, mode);
-  stepBody(B, P, { mode, step: s.step * (mode === 'climb' ? 0 : 1) / k, v: s.v * 32 / k, run: mode === 'run', slope: o?.slope ?? 0, look: look.map(v => v * k), gape, tear, z: mode === 'leap' ? 0 : 0 }, s.dt);
-  B.shut = mode === 'sleep' || blink(s, t, 2, 6);
-  const W = 50, H = mode === 'rear' ? 40 : 30, ox = 25, oy = mode === 'branch' ? 18 : H - 2;
+  const look = s.att?.behind ? [-1, -1, -0.3] : lookOf(s, t, mode === 'branch' && st !== 'eat' ? 'lie' : mode);
+  stepBody(B, P, { mode, step: step / k, v: v / k, back: cp === 'back' || cp === 'off', run: mode === 'run', slope: up || (cp && cp !== 'go') ? 0 : o?.slope ?? 0, look: look.map(v => v * k), gape, tear, tilt, perch: up }, s.dt);
+  B.shut = mode === 'sleep' || mode === 'nap' || blink(s, t, 2, 6);
+  const W = 50, H = mode === 'rear' ? 40 : 34, ox = 25, oy = mode === 'rear' ? 38 : up || cp ? 19 : 32;   // en el árbol, lugar para la cola que cuelga
   const key = bodyKey(B) + (B.shut ? 1 : 0) + mode;
   const img = bake(s, key, W, H, () => {
     paintBody(B, P, ox, oy, mode === 'eat' ? { over: () => prey(B, ox, oy) } : null);
