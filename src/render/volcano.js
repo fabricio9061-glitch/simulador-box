@@ -8,7 +8,7 @@ import { burst } from '../core/fx.js';
 import { outlined } from './sprites.js';
 import { RGB, FIRST_LAND } from '../world/biomes.js';
 import { snowCover } from '../world/seasons.js';
-import { footBiome } from './mountain.js';
+import { footBiome } from './mountain.js?v=241';
 import { plateAt, noiseAt } from './lava-texture.js?v=232';
 
 const TX = 8;                                  // puntos por casilla (como el terreno de cerca)
@@ -69,7 +69,7 @@ function buildLayer(grid) {
 // espolones, canaletas entre uno y otro, coladas viejas y oscuras, algo de óxido cerca del borde y el verde del lugar que
 // trepa por lo bajo. Al pie y a los costados se deshace en la roca de alrededor. Mismo grano que la sierra (8 puntos por casilla).
 const PX = 8, PAD = 4, TOPM = 2.2, RIM_X = 1.95, RIM_Y = 1, SNOWC = [[150, 164, 196], [190, 202, 228], [222, 230, 244], [244, 247, 252]];
-const STONE = [[50, 48, 58], [72, 70, 80], [100, 98, 106], [134, 130, 134], [170, 164, 160]], OLD = [[38, 35, 42], [50, 46, 53], [64, 60, 66]];
+const STONE = [[50, 48, 58], [72, 70, 80], [100, 98, 106], [134, 130, 134], [170, 164, 160]];
 const OXIDE = [142, 84, 62], PIT = [[24, 20, 25], [36, 30, 35], [54, 45, 48], [78, 66, 66], [104, 90, 86]];
 export { SKIRT };
 export const coneSeed = (grid, v) => (grid.map.seed ?? 1) + v.x * 13 + v.y;
@@ -90,6 +90,36 @@ function shoreKey(map, v) {
   shores.set(at, k);
   return k;
 }
+// La forma de la montaña del volcán en un punto (dx, dy en casillas desde el cráter). up: cuánto se levanta (0 en el pie, 1 en el
+// cráter); red: óxido cerca del borde; old: colada vieja. La pinta el terreno (ground.js) con la misma roca de la sierra.
+const shape = { up: 0, red: 0, old: 0, side: 0 };
+export function coneShape(dx, dy, sd) {
+  const n = (a, b, k) => vnoise(a, b, sd + k), R = CONE_R;
+  shape.up = shape.red = shape.old = shape.side = 0;
+  if (dy < -2.2 || dy > CONE_BASE + 3 || Math.abs(dx) > R + 3) return shape;
+  if (dy < 0) {                                                          // atrás del cráter: el labio, dentado
+    const back = Math.hypot(dx / (RIM_X * 1.15), dy / (1.35 + (n(dx * 1.4, 2, 11) - 0.5) * 0.9));
+    shape.up = Math.max(0, Math.min(1, (1.12 - back) * 3)); shape.red = shape.up * 0.8; shape.side = dx / 3;
+    return shape;
+  }
+  // hasta dónde llega el pie en cada columna: los espolones avanzan sobre el valle y las canaletas quedan atrás
+  const ft = CONE_BASE + 0.8 - Math.abs(dx / R) ** 2.2 * 1.6 + (n(dx / 1.7, 4, 1) - 0.5) * 3 + (n(dx / 0.7, 7, 2) - 0.5) * 0.8, f = dy / CONE_BASE, k = dx < 0 ? 40 : 60;
+  const hw = (dy <= CONE_BASE ? coneHalf(dy) : R + (dy - CONE_BASE) * 1.2) + ((n(dy / 1.6, k, 3) - 0.5) * 2.2 + (n(dy / 0.5, k, 4) - 0.5) * 0.6) * Math.min(1, f * 2.2);
+  const u = dx / hw, a = 1 - Math.abs(2 * n(u * 3.4 + 20 + (n(dx / 2, dy / 2, 5) - 0.5) * 1.2, f * 1.4, 6) - 1);   // filos que bajan en abanico
+  const flank = Math.max(0, Math.min(1, (1 - Math.abs(u)) * 2.6));
+  shape.up = Math.max(0, Math.min(1, (1 - dy / ft) * 0.92 + (a - 0.55) * 0.3 * Math.min(1, f * 3))) * flank;
+  shape.side = u;
+  shape.red = Math.max(0, (1 - f * 1.7) * 0.9 + (n(dx * 0.9, dy * 0.7, 18) - 0.5) * 1.1) * Math.min(1, flank * 2);
+  for (let q = 0; q < 2; q++) {                                          // coladas viejas: lenguas oscuras que serpentean y se ensanchan abajo
+    const h0 = (q ? 0.12 : -0.62) + hash(q, 3, sd) * 0.5, start = 0.6 + hash(q, 4, sd) * 1.8, end = CONE_BASE * (0.75 + hash(q, 5, sd) * 0.4);
+    if (dy < start || dy > end) continue;
+    const mid = h0 * coneHalf(dy) + (n(dy / 1.8, 70 + q * 9, 9) - 0.5) * 1.5, w = 0.16 + (dy - start) * 0.1 + (n(dy * 1.6, 80 + q * 9, 10) - 0.5) * 0.4;
+    shape.old = Math.max(shape.old, (1 - Math.abs(dx - mid) / Math.max(0.1, w)) * Math.min(1, (end - dy) * 2));
+  }
+  return shape;
+}
+// El dibujo aparte es solo el cráter: el pozo y el borde de piedras quemadas. También guarda la silueta de toda la montaña, para
+// el borde amarillo cuando se la elige.
 const cones = new Map();
 function coneImage(grid, v, snow) {
   const map = grid.map, key = `${v.x},${v.y},${map.seed},${shoreKey(map, v)},${snow}`;
@@ -101,68 +131,22 @@ function coneImage(grid, v, snow) {
   const body = document.createElement('canvas'); body.width = c.width; body.height = c.height;
   const x = c.getContext('2d'), img = x.createImageData(c.width, c.height), d = img.data, bi = body.getContext('2d').createImageData(c.width, c.height);
   const cx = c.width / 2, cy = TOPM * PX + PX / 2, n = (a, b, k) => vnoise(a, b, sd + k), land = i => (map.bio[i] >= FIRST_LAND ? 1 : 0);
-  const turf = RGB[footBiome(map, Math.min(map.H - 1, v.y + 8) * map.W + v.x)];
-  // hasta dónde llega el pie en cada columna: los espolones avanzan sobre el valle y las canaletas quedan atrás
-  const foot = dx => CONE_BASE + 0.5 - Math.abs(dx / R) ** 2.4 * 1.5 + (n(dx / 1.7, 4, 1) - 0.5) * 2.6 + (n(dx / 0.6, 7, 2) - 0.5) * 0.7;
-  const side = (dy, s) => {                                                // ancho de cada lado: hombros y entradas, nunca una recta
-    const f = Math.max(0, dy) / CONE_BASE, k = s < 0 ? 40 : 60;
-    return (dy <= CONE_BASE ? coneHalf(dy) : R + (dy - CONE_BASE) * 1.2) + ((n(dy / 1.6, k, 3) - 0.5) * 2 + (n(dy / 0.5, k, 4) - 0.5) * 0.6) * Math.min(1, f * 2.2);
-  };
-  // Relieve: filos que nacen en el borde y bajan en abanico, cada vez más hondos y con ramas
-  const relief = (dx, dy) => {
-    const f = Math.max(0, Math.min(1.2, dy / CONE_BASE)), hw = side(dy, dx), u = dx / hw;
-    const q = u * 2.9 + (n(dx / 2.2, dy / 2.2, 5) - 0.5) * 1.1, a = 1 - Math.abs(2 * n(q * 1.15 + 20, f * 1.3, 6) - 1), b = 1 - Math.abs(2 * n(q * 2.7 + 50, f * 3 + 5, 7) - 1);
-    return a * a * (0.5 + f * 0.7) + b * b * (0.12 + f * 0.3) + n(dx * 1.7, dy * 1.7, 8) * 0.22;
-  };
-  const oldFlow = (dx, dy) => {                                            // coladas viejas: lenguas oscuras que serpentean y se ensanchan abajo
-    let best = 0;
-    for (let k = 0; k < 2; k++) {
-      const h0 = (k ? 0.12 : -0.62) + hash(k, 3, sd) * 0.5, start = 0.6 + hash(k, 4, sd) * 1.8, end = CONE_BASE * (0.75 + hash(k, 5, sd) * 0.4);
-      if (dy < start || dy > end) continue;
-      const mid = h0 * coneHalf(dy) + (n(dy / 1.8, 70 + k * 9, 9) - 0.5) * 1.5, w = 0.16 + (dy - start) * 0.1 + (n(dy * 1.6, 80 + k * 9, 10) - 0.5) * 0.4;
-      best = Math.max(best, (1 - Math.abs(dx - mid) / Math.max(0.1, w)) * Math.min(1, (end - dy) * 2));
-    }
-    return best;
-  };
   for (let py = 0; py < c.height; py++) for (let px = 0; px < c.width; px++) {
-    const dx = (px + 0.5 - cx) / PX, dy = (py + 0.5 - cy) / PX, o = (py * c.width + px) * 4, dd = (vnoise(px / 1.4, py / 1.4, sd + 24) - 0.5) * 0.7;   // grano suelto, no tramado: igual que la sierra
+    const dx = (px + 0.5 - cx) / PX, dy = (py + 0.5 - cy) / PX, o = (py * c.width + px) * 4;
     if (bilerp(grid, v.x + 0.5 + dx, v.y + 0.5 + dy, land) < 0.62) continue;                                 // el agua corta la ladera con su orilla de siempre
-    const e = pit(dx, dy, sd), lipUp = dy < 0 ? 0.3 + (n(dx * 1.6, 2, 11) - 0.35) * 0.9 : 0;                    // la pared de atrás asoma más alta, dentada
-    const f = Math.max(0, dy) / CONE_BASE, hw = side(dy, dx), ft = foot(dx);
-    const rim = Math.hypot(dx / RIM_X, dy / (RIM_Y + Math.max(0, lipUp))) <= 1.06 + (n(dx * 2, dy * 2, 12) - 0.5) * 0.12;
-    const slope = dy >= 0 && Math.abs(dx) <= hw && dy <= ft;
-    if (!rim && !slope) {                                                  // la sombra que echa sobre la roca de al lado, hacia el sureste: le da altura
-      const w = dx > 0 ? 0.7 + f * 1.9 : 0.5 + f * 0.6, far = Math.abs(dx) > hw && dy > -1 && dy < CONE_BASE * 0.95 ? (Math.abs(dx) - Math.max(hw, 1.9)) / w : 1;
-      const deep = far + Math.max(0, f - 0.5) * 1.7 + dd * 0.5 + (n(dx * 2, dy * 2, 22) - 0.5) * 0.5;
-      if (far < 1 && deep < 0.8) { const q = snow ? [92, 104, 148] : [26, 22, 34]; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = q[2]; d[o + 3] = (deep < 0.4 ? (dx > 0 ? 130 : 96) : 62) * (snow ? (dx > 0 ? 0.7 : 0.3) : 1); }
-      continue;
-    }
-    if (dy < ft - 0.9) bi.data[o + 3] = 255;                                // silueta llena (sin el borde deshecho) para el contorno amarillo
+    if (coneShape(dx, dy, sd).up > 0.1) bi.data[o + 3] = 255;
+    const e = pit(dx, dy, sd), grain = (n(px / 1.4, py / 1.4, 24) - 0.5) * 0.7;
+    if (e > 1.3) continue;
     let col;
     if (e < 0.86) {                                                        // adentro: la pared del fondo agarra luz, con sus capas; abajo se pierde en la sombra
       const wall = 0.5 - dy / RIM_Y * 0.75 + (dx / RIM_X) * 0.25, band = n(dx * 1.2, dy * 9, 13);
-      const k = wall * 4.2 * Math.min(1, e / 0.7) ** 0.8 + (band - 0.5) * 1.4 + dd * 0.8;
+      const k = wall * 4.2 * Math.min(1, e / 0.7) ** 0.8 + (band - 0.5) * 1.4 + grain;
       col = PIT[Math.max(0, Math.min(4, Math.floor(k)))];
-    } else {
-      // al pie y a los costados se deshace: ahí sigue la roca del terreno
-      const out = Math.max((dy - ft + 1.7) / 1.7, f > 0.5 ? (Math.abs(dx) - hw + 0.8) / 0.8 * Math.min(1, (f - 0.5) * 2.4) : 0);
-      if (out > 0 && out + (n(dx * 2.2, dy * 2.2, 14) - 0.5) * 0.9 + dd * 0.35 > 0.62) continue;
-      const h = relief(dx, dy), s = 0.13, gx = (h - relief(dx - s, dy)) / s, gy = (h - relief(dx, dy - s)) / s, fl = oldFlow(dx, dy) + (n(dx * 3, dy * 3, 15) - 0.5) * 0.5;
-      let lit = 3.05 - f * 0.35 - dx / Math.max(2.2, hw) * 1.35 + gx * 0.85 + gy * 0.3 + (h - 0.6) * 0.8 - f * 0.25;
-      if (dy < 1.1) lit += (1 - Math.max(0, dy) / 1.1) * 0.5;                                                   // el lomo del borde, más claro
-      if (e < 1.12) lit = 3.6 - dx * 0.45 + (n(dx * 3, dy * 3, 23) - 0.5) * 1.2; else if (e < 1.3 && dy > 0) lit -= 0.6;   // el filo del cráter agarra el sol y debajo cae la ladera
-      const ledge = n(dx * 0.9 + 3, dy * 2.6 + Math.abs(dx) * 0.5, 16);                                       // escalones de roca cortados
-      if (Math.abs(ledge - 0.5) < 0.035 && n(dx * 0.8, dy * 0.8, 17) > 0.5) lit -= 1.1;
-      const t = Math.max(0, Math.min(4, Math.floor(lit + 0.35 + dd * 0.85)));
-      col = STONE[t];
-      if (fl > 0.3 && e > 1) col = mix(OLD[Math.max(0, Math.min(2, Math.floor(lit - 1.2 + dd * 0.9)))], col, 0.3);             // colada vieja
-      else {
-        const ox = (1 - f * 1.5) * 0.55 + (n(dx * 0.9, dy * 0.9, 18) - 0.5) * 0.9 + dd * 0.15;                   // óxido: manchas cerca del cráter
-        if (ox > 0.22) col = mix(col, OXIDE.map(q => q * (0.55 + t * 0.17)), Math.min(0.5, ox));
-        const g = (f - 0.62) * 1.5 + (n(dx * 0.9, dy * 0.9, 19) - 0.5) * 1.3 + (n(dx * 3, dy * 3, 20) - 0.5) * 0.5 - (h - 0.6) * 0.35 + dd * 0.2;   // el verde trepa por las canaletas
-        if (!snow && g > 0.42) col = mix(turf, STONE[t], 0.3).map(q => q * (0.66 + t * 0.1) * (hash(px, Math.floor(py / 1.5), sd) > 0.9 ? 0.82 : 1));
-      }
-      if (snow && e > 1.25 && fl < 0.7 && gy > -1.6 + dd && n(dx * 1.4, dy * 1.4, 21) * 0.6 + h * 0.25 + Math.min(0.3, dy * 0.2) > 0.34) col = SNOWC[Math.max(0, Math.min(3, Math.floor(lit + dd * 0.8)))];
+    } else {                                                               // el borde: piedras sueltas quemadas, más claras arriba a la izquierda; hacia afuera se corta y sigue la roca del terreno
+      if (e > 1.02 && n(dx * 2.6, dy * 3, 25) < 0.3 + (e - 1.02) * 2) continue;
+      const lit = 3.3 - dx * 0.4 - (dy > 0 ? 0.3 : 0) + (n(dx * 2.4, dy * 3, 23) - 0.5) * 2.4, t = Math.max(1, Math.min(4, Math.round(lit)));
+      col = mix(STONE[t], OXIDE.map(q => q * (0.55 + t * 0.17)), 0.42);
+      if (snow && e > 1.05 && lit > 3) col = SNOWC[lit > 3.6 ? 3 : 2];
     }
     d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
   }
