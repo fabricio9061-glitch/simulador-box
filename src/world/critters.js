@@ -39,6 +39,7 @@ import { drinkStep, drinkText } from './drinking.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { bindCritters, sweepCritters } from './critter-store.js';
 import { pondTick, pondStep, pondDay, initPond, initSea, pondInfo, isPond, takePondFish, addPondFish, parSnap, newPondFish, SEA_SP } from './pond-life.js';
+import { leaveRemains } from './remains.js';
 import { mindTick, release, notices, fleeScale, scared, attacked, witnessed, hasMind, attend, dozing, sightC, die, mindOfC } from './critter-mind.js';
 import { alarms, alertAnimals, remember, sensedRaptor, dangerAt } from '../ai/mind.js';
 import { shout } from '../ai/inner.js';
@@ -257,7 +258,7 @@ export function critterSystem(w, grid, rng, tick) {
     const n = grid.cropLost - (cs.lostSeen ?? 0); cs.lostSeen = grid.cropLost;
     news = `Las plagas (ratones, conejos, gallinas sueltas, saltamontes y orugas) arruinaron ${n} casillas de trigo: hay que volver a sembrarlas`;
   }
-  sweepCritters(c => release(w, c));
+  sweepCritters(c => { if (c._H && c._H.hp <= 0) leaveRemains(w, grid, c, tick); release(w, c); });   // las que murieron dejan su cuerpo (remains.js)
   return news;
 }
 

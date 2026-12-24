@@ -204,3 +204,5 @@ export function crabBody(c, s, t) {
   }, K_COL.rim);
   return { img, ax: ox, ay: oy };
 }
+
+export const DEAD = () => ({ ...FROG, col: F_COL });                        // la rana muerta (dead.js)

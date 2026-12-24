@@ -1,0 +1,275 @@
+// Los animales muertos: cada especie con su propio cuerpo (las mismas medidas y colores que tenía viva), tirado de costado:
+// las patas flojas hacia adelante, la cabeza en el suelo, el ojo cerrado. El cuerpo cuenta lo que le pasó:
+// · al que mató un cazador se le ve la herida; el que murió de viejo, de hambre o de frío está entero, sin sangre;
+// · a medida que lo comen se abre la panza, asoman las costillas y al final quedan los huesos;
+// · con los días se apaga el color (se pudre).
+// Y si el cazador lo guardó (ai/larder.js), el montón que le echó encima lo tapa por el medio: asoman la cabeza y las
+// patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
+// El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
+import * as KIT from './rig-kit.js';
+import * as BODY from './body.js';
+import * as BEASTS from './beasts.js';
+import * as BIG from './bodies.js';
+import * as PRI from './primate.js';
+import * as AVI from './avian.js';
+import * as SHORE from './shore-bodies.js';
+import { critterRig } from './critter-rig.js';
+import { SPECIES } from '../data/species.js';
+import { TICKS_PER_DAY } from '../core/time.js';
+
+const { R, px, line, oval, bake, origin } = KIT, { mix, shade } = BODY;
+const W = 72, H = 34, GX = 36, GY = 34;                                    // el lienzo y dónde se apoya el cuerpo
+const MEAT = '#a03a30', MEATD = '#6e221e', BONE = '#e6dcc2', BONED = '#b8ab8c';
+
+const CACHE = new Map();
+const lcg = seed => { let q = (Math.floor(seed * 7919) % 2147483646) + 1; return () => (q = (q * 16807) % 2147483647) / 2147483647; };
+
+// Cuánto queda (0 entero .. 4 los huesos) y cuánto se pudrió (0..2).
+export function stageOf(car) {
+  const f = car.meat / Math.max(0.01, car.m0 ?? car.meat);
+  return f > 0.93 ? 0 : f > 0.68 ? 1 : f > 0.38 ? 2 : f > 0.14 ? 3 : 4;
+}
+const rotOf = (car, tick) => { const d = (car.rotAt - tick) / TICKS_PER_DAY; return d < 0.6 ? 2 : d < 1.4 ? 1 : 0; };
+const CALM = new Set(['vejez', 'edad', 'hambre', 'sed', 'frío', 'enfermedad', 'ahogado', 'ahogada', 'fuego', 'hielo', 'sequía', 'sin agua', 'fuera del agua', 'agua dulce', 'huérfano', 'lava', 'parto', 'otra', 'fiebre', 'infección', 'sarna', 'tristeza']);
+export const bloody = car => !CALM.has(car.cause) || stageOf(car) > 0;
+
+// El cuadro del muerto. o: { species o k, color, sex, young, shrink, seed, sp, sz, car, tick, pick }
+// Devuelve { img, ax, ay }: el punto de apoyo en el lienzo (como critter-rig.js).
+export function deadFrame(o) {
+  const car = o.car, st = stageOf(car), rot = rotOf(car, o.tick ?? 0), hid = car.how === 'water' ? 0 : Math.round((car.hid ?? 0) * 6) / 6;
+  const key = [o.species ?? o.k, o.color, o.sex, o.young ? 1 : 0, o.shrink ?? 1, o.sp ?? 0, Math.round((o.sz ?? 1) * 4), Math.floor(o.seed * 997), st, rot, hid, hid ? car.how : '', bloody(car) ? 1 : 0, o.pick ? 1 : 0].join('|');
+  let f = CACHE.get(key);
+  if (f) return f;
+  if (CACHE.size > 260) CACHE.clear();
+  const body = bodyFor(o, st, rot, bloody(car));
+  const img = bake({ pick: o.pick, t: 0 }, key, W, H, () => {
+    const under = car.how === 'buried' && hid > 0.6;                       // bajo tierra
+    if (!under) body.paint();
+    origin(GX, GY);
+    if (hid > 0.05) heap(car.how ?? 'soil', hid, body.w, body.h, lcg(o.seed * 31 + 7));
+    origin(0, 0);
+  });
+  CACHE.set(key, f = { img, ax: GX, ay: GY, w: body.w });
+  return f;
+}
+
+// ---------------------------------------------------------------- el cuerpo tirado
+const fade = (col, rot) => {                                              // sin vida: el color se apaga; podrido, se pone gris verdoso
+  const k = [0.12, 0.3, 0.48][rot], out = {};
+  for (const [n, c] of Object.entries(col)) out[n] = typeof c === 'string' && c[0] === '#' ? mix(c, '#6e6a54', k) : c;
+  return out;
+};
+function bodyFor(o, st, rot, blood) {
+  const id = o.species ?? o.k;
+  if (id === 'snake') return snake(o, st, rot, blood);
+  if (id === 'pfish') return fish(o, st, rot);
+  const D = BEASTS.deadDef?.(id, o) ?? critDef(id, o);
+  return D ? lying(D, o, st, rot, blood) : flipped(id, o, st, rot, blood);
+}
+function critDef(id, o) {
+  const y = !!o.young;
+  if (id === 'jaguar' && BIG.DEAD) return BIG.DEAD.jaguar(y, o.seed);
+  if (id === 'caiman' && BIG.DEAD) return BIG.DEAD.caiman(y);
+  if (id === 'anteater' && BIG.DEAD) return BIG.DEAD.anteater(y);
+  if (id === 'monkey' && PRI.DEAD) return PRI.DEAD(y);
+  if (id === 'duck' && AVI.DEAD) return AVI.DEAD(y, o.sex);
+  if (id === 'frog' && SHORE.DEAD) return SHORE.DEAD();
+  return null;
+}
+// Tumbado de costado, con el lomo hacia el que mira: la panza y las patas tiesas quedan del otro lado (arriba en el dibujo),
+// la cabeza caída en el suelo y la cola floja. Así no se confunde con uno que duerme echado sobre las patas.
+const LIE_OVER = new Set(['sheep', 'chicken', 'duck', 'anteater']);
+function lying(P0, o, st, rot, blood) {
+  const id = o.species ?? o.k;
+  const c0 = fade(P0.col, rot), col = { ...c0, back: c0.belly, belly: c0.back, bellyAt: 0.4 }, P = { ...P0, col, pose: { ...P0.pose, flee: { h: 1, f: 1, head: [0, 0] } }, k: P0.k ?? 1 };
+  if (P.spots) P.spots = P.spots.map(([u, v, r, c]) => [u, v, r, c && mix(c, '#6e6a54', 0.2)]);
+  const r = P.r, rm = Math.max(...r), rnd = lcg(o.seed + 3), L0 = P.legs[P.legs.length - 1], len = L0.a + L0.b + L0.c;
+  const drop = len * 0.5, y0 = -rm * 0.86;        // cuánto asoman las patas por debajo de la panza
+  const hx = P.hipX, sx = P.shX, flat = 0.94;
+  P.r = r.map(v => v * flat);
+  const B = { mode: 'flee', breathe: 0, gape: st >= 3 ? 0.3 : 0.12, shut: true, flap: 0, earF: false, food: null, swish: 0, wet: false, tongue: false, ph: 0 };
+  B.spine = [[hx, y0 + 0.3], [hx + (sx - hx) * 0.36, y0], [hx + (sx - hx) * 0.7, y0 + 0.2], [sx, y0 + 0.5]];
+  const nl = Math.hypot(P.neck[0], P.neck[1]), reach = Math.max(1.8, nl * 0.85) + P.neckR * 0.35;
+  B.nb = [sx + reach * 0.6, y0 + rm * 0.35];
+  B.head = [sx + reach + P.headR * 0.75, Math.min(-P.headR * 0.8, y0 + rm * 0.35 + P.headR * 0.45)];
+  B.ha = 0.32;
+  const T = P.tail, tx = hx + T.root[0] * 0.9, ty = y0 + 0.4;               // la cola, caída
+  B.tail = [{ x: tx, y: ty }];
+  for (let i = 1; i <= T.n; i++) { const q = B.tail[i - 1], a = Math.PI - Math.min(0.9, 0.5 + i * 0.1) * (q.y < -1.6 ? 1 : 0); B.tail.push({ x: q.x + Math.cos(a) * T.len, y: Math.min(-0.8, q.y + Math.sin(a) * T.len) }); }
+  B.legs = P.legs.map((J, i) => {                                         // tiesas: las de atrás un poco hacia atrás, las manos hacia adelante
+    const fr = J.front, far = !J.near, top = [(fr ? sx - 0.5 : hx + 0.5) + J.dx, y0 - rm * 0.35];
+    const span = len * (0.62 + rnd() * 0.08) * (far ? 0.86 : 1), a = -Math.PI / 2 + (fr ? 0.62 : -0.3) + (far ? 0.42 : 0) + (rnd() - 0.5) * 0.16;   // tiesas, apenas separadas
+    return { top, fx: top[0] + Math.cos(a) * span, fy: top[1] + Math.sin(a) * span };
+  });
+  const legs = near => { const c = near ? shade(col.near ?? col.base, 0.86) : shade(col.far, 0.9); P.legs.forEach((J, i) => { if (J.near !== near) return; const L = B.legs[i], [x, y] = L.top, mx = x + (L.fx - x) * 0.5 + (J.front ? 0.6 : -0.6), my = y + (L.fy - y) * 0.5;
+    line(x, y, mx, my, c, J.w ?? 2); line(mx, my, L.fx, L.fy, shade(c, 0.86), J.w2 ?? 1); R(Math.round(L.fx), Math.round(L.fy - 1), J.paw ?? 2, 1, near ? col.paw ?? c : col.farPaw ?? c); }); };
+  P.legs = [];
+  const own = B.legs; B.legs = [];
+  const wide = sx - hx + rm * 2;
+  return { w: wide, h: rm * 2.1, paint: () => {
+    BODY.paintBody(B, P, GX, GY, { under: () => { B.legs = own; P.legs = P0.legs; legs(false); B.legs = []; P.legs = []; }, over: () => { if (LIE_OVER.has(id)) P0.over?.(B, P); B.legs = own; P.legs = P0.legs; legs(true); wounds(B, P, st, blood, y0, rm, hx, sx); } });
+    origin(0, 0);
+  } };
+}
+// Lo que le comieron: la mordida en el cuello, la panza abierta, las costillas a la vista.
+function wounds(B, P, st, blood, y0, rm, hx, sx) {
+  const big = rm > 2.6, xm = (hx + sx) / 2;
+  if (blood && st < 2) {                                                  // recién cazado: la herida en el cuello
+    const [nx, ny] = [sx + 0.6, y0 + rm * 0.35];
+    R(nx, ny, big ? 3 : 1, 1, MEAT); if (big) { px(Math.round(nx + 1), Math.round(ny + 1), MEATD); px(Math.round(nx), Math.round(ny + 1), MEAT); }
+  }
+  if (!st) return;
+  const rx = [0, 0.26, 0.42, 0.56, 0.66][st] * (sx - hx + rm * 0.6), ry = rm * [0, 0.42, 0.62, 0.78, 0.86][st], cy = y0 + rm * [0, 0.08, 0.25, 0.1, 0.05][st];
+  const c = P.col;
+  oval(xm, cy, rx + 0.9, ry + 0.6, mix(c.base, MEATD, 0.65));             // el borde del cuero
+  oval(xm, cy, rx, ry, st >= 4 ? '#4e3a30' : MEATD);
+  if (st < 4) oval(xm - 0.4, cy - ry * 0.25, rx * 0.8, ry * 0.55, MEAT);
+  if (st >= 2 && big) {                                                   // costillas curvas, con el espinazo arriba
+    const step = rm > 4 ? 3 : 2;
+    for (let x = Math.ceil(xm - rx + 1); x <= xm + rx - 1; x += step) {
+      const u = (x - xm) / rx, h = ry * Math.sqrt(Math.max(0, 1 - u * u));
+      line(x, cy - h * 0.85, x + 1, cy, BONE, 1); line(x + 1, cy, x + 0.4, cy + h * 0.75, BONED, 1);
+    }
+    if (st >= 3) line(xm - rx + 0.5, cy - ry * 0.85, xm + rx - 0.5, cy - ry * 0.8, BONE, 1);
+  } else if (st >= 2) for (let x = Math.ceil(xm - rx); x <= xm + rx; x += 2) px(x, Math.round(cy), BONE);
+  if (st >= 4) {                                                          // casi solo huesos: las ancas también
+    oval(hx, y0 + rm * 0.2, rm * 0.5, rm * 0.4, BONED); R(Math.round(hx - 1), Math.round(y0 - 0.2), 2, 1, BONE);
+  }
+}
+// La serpiente: floja, en una onda larga, con la panza clara para arriba en la mitad del cuerpo.
+function snake(o, st, rot, blood) {
+  const k = (o.shrink ?? 0.55) / 0.55, c = mix(o.color ?? '#7a5a30', '#6e6a54', [0.12, 0.3, 0.48][rot]), belly = mix(c, '#f0e0a0', 0.55), n = 20;
+  return { w: 24 * k, h: 5, paint: () => {
+    origin(GX, GY);
+    let a = null;
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, x = (-13 + 25 * u) * k, y = -2.5 + Math.sin(u * 7.5 + o.seed * 6) * 2 * k, th = i > n - 3 ? 3 : i < 3 ? 1 : i < 6 ? 2 : 3, up = i > 7 && i < 15;
+      if (a) { line(a[0], a[1], x, y, st >= 3 && i % 2 ? BONE : st >= 3 ? MEATD : up ? belly : c, th); if (th > 1 && up && i % 2 && st < 3) px(Math.round(x), Math.round(y), shade(belly, 0.8)); }
+      a = [x, y];
+    }
+    oval(a[0] + 1, a[1], 2.2, 1.6, c); px(Math.round(a[0] + 1), Math.round(a[1] - 1), shade(c, 0.6));
+    if (blood) R(Math.round(3 * k), Math.round(-3), 3, 2, MEAT);
+    origin(0, 0);
+  } };
+}
+// Un pez: de costado, panza para arriba.
+const FISH = [['#b0ceb6', '#22403f'], ['#808c54', '#2e3a20'], ['#bed6e4', '#28466e'], ['#96bec8', '#1e5060'], ['#aab2b4', '#3c464e']];
+function fish(o, st, rot) {
+  const L = Math.max(5, Math.round(3 + 8 * ([0.7, 1.25, 0.55, 0.95, 1.05][o.sp ?? 0] ?? 0.7) * (o.sz ?? 1))), h = L >= 10 ? 1.9 : 1.4;
+  const [b0, d0] = FISH[o.sp ?? 0] ?? FISH[0], k = [0.1, 0.3, 0.5][rot], b = mix(b0, '#6e6a54', k), d = mix(d0, '#6e6a54', k);
+  return { w: L, h: 4, paint: () => {
+    origin(GX, GY);
+    if (st >= 3) { line(-L / 2, -1.5, L / 2 - 2, -1.5, BONE, 1); for (let x = Math.ceil(-L / 2) + 1; x < L / 2 - 2; x += 2) R(x, -3, 1, 3, BONE); }
+    else { oval(0, -h, L / 2, h, b); R(Math.round(-L / 2 + 1), -1, L - 3, 1, d); R(Math.round(-L / 2 + 2), Math.round(-h * 2), Math.max(1, L - 4), 1, mix(b, '#ffffff', 0.4)); if (st) oval(0, -h, L * 0.18, h * 0.6, MEAT); }
+    oval(L / 2 - 1.5, -h, 1.5, h * 0.9, b); px(Math.round(L / 2 - 1), Math.round(-h), '#e8e4d4');
+    line(-L / 2, -h, -L / 2 - 2, -h - 1.5, d, 1); line(-L / 2, -h, -L / 2 - 2, -h + 1.2, d, 1);
+    origin(0, 0);
+  } };
+}
+// Los que tienen el cuerpo dibujado de otra manera (aves, tortuga, cangrejo, murciélago): el mismo cuerpo, patas para arriba
+// o tumbado de costado, sin su contorno (el borde se vuelve a pintar con todo junto).
+const POSE = { turtle: ['flip', 'walk', 0], crab: ['flip', 'home', 0], heron: ['side', 'stand', 0], eagle: ['side', 'nest', 0], vulture: ['side', 'wait', 0], owl: ['side', 'perch', 0], swallow: ['flip', 'roost', 0], bat: ['flip', 'fly', 0.5] };
+function flipped(id, o, st, rot, blood) {
+  const [how, s, z] = POSE[id] ?? ['flip', 'walk', 0];
+  const c = { k: id, s, x: 5, y: 5, z, ph: o.seed, face: 1, sex: o.sex, young: !!o.young, vf: 1, sz: o.sz ?? 1, t: 0, sp: o.sp };
+  let pts = [], x0 = 99, x1 = -99, y0 = 99, y1 = -99;
+  try {
+    let r; for (let i = 0; i < 12; i++) r = critterRig(c, 5, 5, z, 1000 + i * 50, { fps: 60, tick: 0 });
+    const im = r.img, d = new Uint32Array(im.getContext('2d').getImageData(0, 0, im.width, im.height).data.buffer), w = im.width, h = im.height;
+    const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[y * w + x] >>> 24 > 120 ? d[y * w + x] : 0);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const v = at(x, y); if (!v || !at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1)) continue;
+      const X = how === 'flip' ? x : -y, Y = how === 'flip' ? -y : Math.round(x * 0.62);     // patas para arriba, o caído hacia atrás sobre el lomo
+      pts.push([X, Y, '#' + ((1 << 24) | ((v & 255) << 16) | (v >>> 8 & 255) << 8 | (v >>> 16 & 255)).toString(16).slice(1)]);
+      x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
+    }
+  } catch { pts = []; }
+  if (!pts.length) return { w: 8, h: 4, paint: () => { origin(GX, GY); oval(0, -2, 4, 2, '#7a6a54'); origin(0, 0); } };
+  const mx = Math.round((x0 + x1) / 2), k = [0.14, 0.32, 0.5][rot], wide = x1 - x0 + 1, tall = y1 - y0 + 1;
+  return { w: wide, h: Math.min(tall, wide * 0.5), paint: () => {
+    origin(GX, GY);
+    const a = wide * [0, 0.13, 0.2, 0.28, 0.36][st], b = tall * [0, 0.2, 0.28, 0.36, 0.42][st];
+    for (const [x, y, c0] of pts) {                                       // lo comido, siempre adentro del cuerpo
+      const X = x - mx, Y = y - y1 - 1, d = st ? ((X + 0.5) / a) ** 2 + ((Y + tall / 2) / b) ** 2 : 9;
+      px(X, Y, d < 1 ? (st >= 2 && (X & 1) && d < 0.8 ? BONE : d < 0.5 ? MEAT : MEATD) : mix(c0, '#6e6a54', k));
+    }
+    if (blood && !st) R(0, -Math.ceil(tall / 2), 2, 1, MEAT);
+    origin(0, 0);
+  } };
+}
+
+// ---------------------------------------------------------------- lo que le echó encima
+const HEAP = {
+  soil: { c: ['#46301f', '#5e4430', '#7a5a3c', '#94744e', '#a88a60'], bits: ['#4f7a34', '#6a9a44', '#3e2e20', '#8a6a42'] },
+  buried: { c: ['#46301f', '#5a422c', '#76583a', '#8e7050', '#a08462'], bits: ['#5a422c', '#a08462', '#3e2e20', '#6a5034'] },
+  leaves: { c: ['#33361a', '#4c4c22', '#6c6a2e', '#8c8a3c', '#a8a050'], bits: ['#b8843a', '#7aa048', '#6a4a28', '#c8a450'] },
+};
+// Un montón irregular (no un triángulo): terrones con su luz arriba y su sombra abajo, ramas cruzadas y pasto arrancado.
+function heap(how, k, bw, bh, rnd) {
+  const { c, bits } = HEAP[how] ?? HEAP.soil, bur = how === 'buried';
+  const w = Math.max(5, bur ? Math.min(13, bw * 0.75) : bw * 0.86) * (0.45 + 0.55 * k), h = Math.max(2, bur ? Math.min(4, bh * 0.45) : bh * 0.92 + 1) * (0.3 + 0.7 * k);
+  const n = Math.max(3, Math.round(w / 3)), L = [];
+  for (let i = 0; i < n; i++) {                                           // terrones grandes: del borde al medio, cada uno tapa al de atrás
+    const u = n === 1 ? 0 : (i / (n - 1)) * 2 - 1, top = h * (1 - Math.abs(u) ** 3 * 0.55) * (0.84 + rnd() * 0.18);
+    L.push([u * w * 0.4, top, Math.max(1.8, w / n * 0.95 + rnd() * 1.2)]);
+  }
+  const X0 = Math.floor(-w / 2 - 2), X1 = Math.ceil(w / 2 + 2), top = [];
+  for (let x = X0; x <= X1; x++) {
+    let t = 0;
+    for (const [cx, ty, r] of L) { const d = (x + 0.5 - cx) / (r * 1.25); if (Math.abs(d) < 1) t = Math.max(t, ty * Math.sqrt(1 - d * d) ** 0.7); }
+    top.push(Math.round(t));
+  }
+  for (let x = X0; x <= X1; x++) {
+    const t = top[x - X0]; if (t < 1) continue;
+    const sl = (top[x - X0 + 1] ?? 0) - (top[x - X0 - 1] ?? 0);           // la ladera que baja a la derecha queda más en sombra
+    for (let j = 0; j < t; j++) {
+      const f = (j + 0.5) / Math.max(3, h), g = f * 3.1 + 0.7 + (sl > 0 ? 0.35 : sl < 0 ? -0.35 : 0) + ((x + j) & 1 ? 0.22 : -0.22) + (rnd() < 0.12 ? (rnd() < 0.5 ? 1 : -1) : 0) + (j === t - 1 ? 0.5 : 0);
+      px(x, -j - 1, c[Math.max(0, Math.min(4, Math.floor(g)))]);
+    }
+  }
+  const at = x => top[Math.max(0, Math.min(top.length - 1, Math.round(x) - X0))];
+  if (how === 'leaves') for (let i = 0; i < w * 0.9 * k; i++) {           // hojas sueltas, cada una de dos píxeles y su sombra
+    const x = Math.round((rnd() - 0.5) * w * 0.9), y = Math.floor(rnd() * at(x)); if (at(x) < 2) continue;
+    const q = rnd() < 0.6 ? bits[i % bits.length] : c[3 + (i & 1)];
+    px(x, -y - 1, q); px(x + (i & 1 ? 1 : -1), -y - 1 - (i % 3 === 0 ? 1 : 0), q); px(x, -y, c[0]);
+  }
+  if (!bur && k > 0.45) for (let i = 0; i < Math.max(2, w / 7); i++) {     // ramas cruzadas encima
+    const x = (rnd() - 0.5) * w * 0.62, y = -at(x) * (0.45 + rnd() * 0.5), l = 2 + rnd() * Math.min(4, w * 0.16), a = (rnd() - 0.5) * 1.1;
+    line(x - Math.cos(a) * l, y - Math.sin(a) * l + 1, x + Math.cos(a) * l, y + Math.sin(a) * l + 1, c[0], 1);
+    line(x - Math.cos(a) * l, y - Math.sin(a) * l, x + Math.cos(a) * l, y + Math.sin(a) * l, how === 'leaves' ? '#7a5c38' : '#6a4a2c', 1);
+  }
+  if (how === 'soil') for (let i = 0; i < w * 0.42 * k; i++) {            // matas de pasto arrancado
+    const x = Math.round((rnd() - 0.5) * w * 0.86), y = -Math.round(at(x) * (0.25 + rnd() * 0.75)), q = bits[i & 1]; if (at(x) < 2) continue;
+    px(x, y, q); px(x + 1, y, bits[0]); px(x + (rnd() < 0.5 ? 1 : 0), y - 1, bits[1]);
+  }
+  for (let i = 0; i < 2 + w * 0.2; i++) {                                 // tierra desparramada alrededor
+    const s = i & 1 ? 1 : -1; px(Math.round(s * (w / 2 + rnd() * 2.6)), -1, how === 'leaves' ? c[2 + (i % 3)] : c[2]);
+  }
+}
+
+// ---------------------------------------------------------------- en el mundo
+// Dibuja el muerto en (x, y) de la pantalla (el suelo). S: píxel de pantalla por píxel del dibujo. wet: flota.
+export function drawDead(ctx, o, x, y, S, face, wet, timeMs, pxOval) {
+  const f = deadFrame(o), car = o.car, up = wet ? Math.sin(timeMs / 900 + o.seed * 9) * 0.6 * S : 0, cut = wet ? 2 : 0;
+  const hidden = (car.hid ?? 0) > 0.6 && car.how === 'buried';
+  if (wet) { ctx.fillStyle = 'rgba(210,232,240,0.35)'; pxOval(ctx, x, y - S, f.w * 0.62 * S, 2.4 * S, S, false); }
+  else if (!hidden) {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; pxOval(ctx, x + S, y - 0.4 * S, f.w * 0.52 * S, 2 * S, S);
+    if (bloody(car) && !(car.hid > 0.3) && o.species !== 'human') { ctx.fillStyle = 'rgba(112,28,24,0.5)'; pxOval(ctx, x + face * f.w * 0.16 * S, y - 0.2 * S, f.w * 0.26 * S, 1.6 * S, S); }
+  }
+  const w = f.img.width, h = f.ay + 2 - cut, sink = car.how === 'water' && car.hid ? 0.55 : 1;
+  ctx.save();
+  ctx.globalAlpha = sink;
+  ctx.translate(Math.round(x), Math.round(y + up));
+  if (face < 0) ctx.scale(-1, 1);
+  ctx.drawImage(f.img, 0, 0, w, h, -Math.round((f.ax + 1) * S), -Math.round((h - 1) * S), Math.ceil(w * S), Math.ceil(h * S));
+  ctx.restore();
+}
+// Solo el montón, para tapar a un aldeano (su cuerpo acostado lo dibuja rig-human.js).
+const HEAPS = new Map();
+export function heapFrame(how, hid, w, h, seed) {
+  const k = Math.round(hid * 6) / 6, key = `${how}|${k}|${Math.round(w)}|${Math.floor(seed * 997)}`;
+  let f = HEAPS.get(key);
+  if (!f) { if (HEAPS.size > 60) HEAPS.clear(); HEAPS.set(key, f = { ax: GX, ay: GY, img: bake({ t: 0 }, key, W, H, () => { origin(GX, GY); heap(how, k, w, h, lcg(seed * 31 + 7)); origin(0, 0); }) }); }
+  return f;
+}
