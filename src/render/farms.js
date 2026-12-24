@@ -1,44 +1,14 @@
-// Campos de trigo con el arte de cerca (16 píxeles por casilla): tierra arada en surcos con volumen y terrones,
-// bordes redondeados que se funden con el pasto, estacas y cordel en los campos recién marcados, y el trigo por
+// Campos de trigo con el arte de cerca (16 píxeles por casilla): estacas y cordel en los campos recién marcados, y el trigo por
 // etapas (semilla, brote, mata, trigo verde, espigado, maduro y, si nadie lo cosecha, pasado) que se mece con
 // el viento en ondas que cruzan el campo. De cerca, cada casilla de trigo se ordena con los aldeanos y animales,
 // así quien camina por el campo queda metido entre las espigas.
 import { cv, memo, painter, nz } from './hd.js';
+import { half } from './plants.js?v=243';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
 import { TILE } from './terrain-render.js';
 
-const SOIL = { hi: '#a8774b', top: '#916442', mid: '#785231', low: '#5e3e23', deep: '#4a2f1a', lip: '#a27248', face: '#4e321c', clod: '#b98c5c' };
-const GRASS = ['#5c9c3c', '#4b8a32', '#6cae46'];
 const UP = 14;                                                     // lo que el trigo sobresale por arriba de su casilla
-
-// ---- la tierra arada (16x16). mask: vecinos arados (1 norte, 2 este, 4 sur, 8 oeste); v: variante de terrones ----
-function soilArt(mask, v) {
-  return memo(`SOIL|${mask}|${v}`, () => {
-    const c = cv(16, 16), [, R] = painter(c);
-    const n = !(mask & 1), e = !(mask & 2), s = !(mask & 4), w = !(mask & 8);
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-      const dx = Math.min(w ? x : 9, e ? 15 - x : 9), dy = Math.min(n ? y : 9, s ? 15 - y : 9);
-      if (dx + dy < 2 || (n && y === 0) || (w && x === 0) || (e && x === 15)) continue;   // esquinas redondeadas: ahí se ve el pasto
-      const r = y % 4, k = nz(x + v * 17, y + v * 5, 41);
-      let col = r === 0 ? (k < 0.55 ? SOIL.hi : SOIL.top) : r === 1 ? SOIL.top : r === 2 ? SOIL.mid : SOIL.low;   // lomo iluminado, ladera y fondo del surco
-      if (k > 0.94) col = SOIL.deep; else if (k < 0.05 && r < 2) col = SOIL.clod;                           // terrones y piedritas
-      if ((n && y === 1) || (w && x === 1) || (e && x === 14)) col = r === 0 || r === 1 ? SOIL.mid : SOIL.low;   // el borde, un poco hundido
-      if (s && y === 14) col = SOIL.lip;                                                                    // el canto del frente, con luz
-      if (s && y === 15) col = SOIL.face;                                                                   // y su cara, en sombra
-      R(x, y, 1, 1, col);
-    }
-    // matas de pasto que se asoman sobre los bordes
-    const tuft = (x, y, k) => { R(x, y, 1, 1, GRASS[k % 3]); if (k % 2) R(x, y - 1, 1, 1, GRASS[(k + 1) % 3]); };
-    for (let t = 1; t < 15; t++) {
-      if (n && nz(t, v, 7) < 0.3) tuft(t, 1, t);
-      if (s && nz(t, v, 8) < 0.28) tuft(t, 15, t + 1);
-      if (w && nz(v, t, 9) < 0.25) tuft(1, t, t);
-      if (e && nz(v, t, 10) < 0.25) tuft(14, t, t + 2);
-    }
-    return c;
-  });
-}
 
 // ---- el cultivo de una casilla (16 de ancho, con UP píxeles de más por arriba) ----
 // stage: 0 semilla, 1 brote, 2 mata, 3 trigo verde, 4 espigado, 5 maduro, 6 pasado. f: cuadro del viento (0, 1, 2).
@@ -52,15 +22,17 @@ const STAGE = [
   { h: 10, pal: ['#6b4a34', '#926a34', '#b88e3a', '#d8b048', '#ecca62'], ear: ['#b07a2e', '#e4b440', '#fce68c'] },
   { h: 8, pal: ['#4c4040', '#665444', '#80694c', '#998258', '#ae9a6c'], ear: ['#6c5844', '#947c58', '#b8a47c'], droop: true },
 ];
-function cropArt(stage, v, f) {
-  return memo(`CROP|${stage}|${v}|${f}`, () => {
-    const c = cv(16, 16 + UP), [, R] = painter(c), S = STAGE[stage], put = (x, y, col) => R((x + 16) % 16, y, 1, 1, col);   // lo que se sale por un costado entra por el otro: las casillas se juntan sin rayas
+// side: 1 si no hay trigo al oeste, 2 si no hay al este. Ahí la hilera termina despareja, no en una línea recta.
+function cropArt(stage, v, f, side = 0) {
+  return memo(`CROP|${stage}|${v}|${f}|${side}`, () => {
+    const c = cv(16, 16 + UP), [, R] = painter(c), S = STAGE[stage], put = (x, y, col) => { if (!(x < 0 && side & 1) && !(x > 15 && side & 2)) R((x + 16) % 16, y, 1, 1, col); };   // lo que se sale por un costado entra por el otro: las casillas se juntan sin rayas
     for (let row = 0; row < 4; row++) {                              // cuatro hileras, sobre el lomo de cada surco (de atrás hacia adelante)
       const base = UP + row * 4 + 1;
       if (stage === 0) { for (let k = 0; k < 5; k++) if (nz(k, row, v) < 0.6) put(1 + k * 3 + (row & 1), base, '#e8d8a8'); continue; }   // semillas en la tierra
-      R(0, base + 1, 16, 1, stage > 1 ? 'rgba(36,26,40,.34)' : 'rgba(36,26,40,.16)');   // la sombra de la hilera en el surco
+      R(side & 1 ? 2 : 0, base + 1, 16 - (side & 1 ? 2 : 0) - (side & 2 ? 2 : 0), 1, stage > 1 ? 'rgba(36,26,40,.34)' : 'rgba(36,26,40,.16)');   // la sombra de la hilera en el surco
       for (let k = 0; k < 5; k++) {                                   // cinco matas por hilera, cada una de tres cañas
-        const x0 = Math.round(k * 3.2 + (row % 2) * 1.6 + (nz(k, row, v + 3) - 0.5) * 1.2), h = S.h + Math.round((nz(k, row, v + 9) - 0.5) * 2.4);
+        const x0 = Math.round(k * 3.2 + (row % 2) * 1.6 + (nz(k, row, v + 3) - 0.5) * 1.2), edge = (side & 1 && k === 0) || (side & 2 && k === 4), h = S.h + Math.round((nz(k, row, v + 9) - 0.5) * 2.4) - (edge ? 1 : 0);
+        if (edge && nz(k, row, v + 21) < 0.45) continue;
         const lean = y => Math.round(f * (S.droop ? 0.5 : 1) * (y / Math.max(1, h)) ** 2);
         for (const [s, dh] of [[1, -2], [-1, -1], [0, 0]]) {         // la del medio adelante, más alta
           const H = Math.max(2, h + dh), open = stage < 3 ? 1 : 0.6;
@@ -98,6 +70,7 @@ const stageOf = (grid, i) => {
   return g < 0.1 ? 0 : g < 0.3 ? 1 : g < 0.55 ? 2 : g < 0.8 ? 3 : 4;
 };
 const tilled = (grid, x, y) => grid.inside(x, y) && grid.farm[y * grid.w + x] >= FARM.TILLED;
+const sown = (grid, x, y) => grid.inside(x, y) && grid.farm[y * grid.w + x] >= FARM.SOWN && stageOf(grid, y * grid.w + x) > 0;
 const zoned = (grid, x, y) => grid.inside(x, y) && grid.farm[y * grid.w + x] >= FARM.ZONED;
 // El viento: una onda que cruza el campo en diagonal; da el cuadro (0 derecho, 1 y 2 inclinado).
 const windFrame = (x, y, timeMs) => { const s = Math.sin(timeMs / 650 - x * 0.55 - y * 0.25); return s > 0.55 ? 2 : s > 0 ? 1 : 0; };
@@ -108,29 +81,19 @@ const inOrder = grid => {                                           // de arriba
   return sorted.list;
 };
 
-// ---- al ras del suelo: la tierra de cada campo (y, de lejos, también el cultivo) ----
-export function drawFarmGround(ctx, grid, cam, vw, vh, hd, timeMs) {
-  const t = TILE_OF(cam), W = grid.w, S = t / 16, wet = grid.weather === 'rain';
+// ---- al ras del suelo: las estacas de los campos marcados y, de lejos, el trigo (de cerca va en cropItems) ----
+export function drawFields(ctx, grid, cam, vw, vh, hd, timeMs) {
+  const t = TILE_OF(cam), W = grid.w;
   for (const i of inOrder(grid)) {
     const tx = i % W, ty = (i / W) | 0, x = cam.x + tx * t, y = cam.y + ty * t, st = grid.farm[i];
     if (x < -t || y < -t || x > vw || y > vh + t) continue;
-    if (st === FARM.ZONED) { drawZoned(ctx, grid, tx, ty, x, y, t); continue; }
-    if (st < FARM.TILLED) continue;
-    if (t < 9) {                                                     // muy de lejos: manchas de color
-      ctx.fillStyle = SOIL.mid; ctx.fillRect(x, y, t, t);
-      if (st >= FARM.SOWN) { const sg = stageOf(grid, i); if (sg > 0) { ctx.fillStyle = sg >= 5 ? (sg === 6 ? '#9c8656' : '#e0b84a') : sg === 4 ? '#a8b848' : '#5fa83a'; ctx.globalAlpha = Math.min(1, 0.35 + sg * 0.15); ctx.fillRect(x, y, t, t); ctx.globalAlpha = 1; } }
-      continue;
-    }
-    const mask = (tilled(grid, tx, ty - 1) ? 1 : 0) | (tilled(grid, tx + 1, ty) ? 2 : 0) | (tilled(grid, tx, ty + 1) ? 4 : 0) | (tilled(grid, tx - 1, ty) ? 8 : 0);
-    ctx.drawImage(soilArt(mask, Math.floor(hash(tx, ty, 61) * 4)), x, y, t, t);
-    if (wet) { ctx.fillStyle = 'rgba(30,18,8,0.18)'; ctx.fillRect(x + S, y + S, t - 2 * S, t - 2 * S); }   // tierra mojada
-    if (!hd && st >= FARM.SOWN) drawCropAt(ctx, grid, i, x, y, t, timeMs);
+    if (st === FARM.ZONED) drawZoned(ctx, grid, tx, ty, x, y, t);
+    else if (!hd && st >= FARM.SOWN) drawCropAt(ctx, grid, i, x, y, t, timeMs, true);
   }
 }
-// Campo marcado y sin arar: pasto pisado, cordel por el borde y estacas en las esquinas.
+// Campo marcado y sin arar: cordel por el borde y estacas en las esquinas.
 function drawZoned(ctx, grid, tx, ty, x, y, t) {
   const u = t / 16;
-  ctx.fillStyle = 'rgba(150,118,60,0.2)'; ctx.fillRect(x, y, t, t);
   const n = !zoned(grid, tx, ty - 1), e = !zoned(grid, tx + 1, ty), s = !zoned(grid, tx, ty + 1), w = !zoned(grid, tx - 1, ty);
   ctx.fillStyle = 'rgba(244,232,200,0.85)';
   for (let k = 0; k < 16; k += 3) {                                  // cordel tendido
@@ -143,10 +106,11 @@ function drawZoned(ctx, grid, tx, ty, x, y, t) {
   if (n && w) stake(x + 0.5 * u, y + 2 * u); if (n && e) stake(x + 14 * u, y + 2 * u);
   if (s && w) stake(x + 0.5 * u, y + 15 * u); if (s && e) stake(x + 14 * u, y + 15 * u);
 }
-function drawCropAt(ctx, grid, i, x, y, t, timeMs) {
+function drawCropAt(ctx, grid, i, x, y, t, timeMs, far = false) {
   const W = grid.w, tx = i % W, ty = (i / W) | 0, sg = stageOf(grid, i), S = t / 16;
   const f = sg >= 3 ? windFrame(tx, ty, timeMs) : 0;
-  ctx.drawImage(cropArt(sg, Math.floor(hash(tx, ty, 67) * 4), f), x, y - UP * S, t, t + UP * S);
+  const art = cropArt(sg, Math.floor(hash(tx, ty, 67) * 4), f, (sown(grid, tx - 1, ty) ? 0 : 1) | (sown(grid, tx + 1, ty) ? 0 : 2));
+  ctx.drawImage(far ? half(art) : art, x, y - UP * S, t, t + UP * S);
 }
 
 // ---- de cerca: el trigo de cada casilla va en la lista que se ordena por altura (y el espantapájaros) ----

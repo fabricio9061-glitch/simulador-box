@@ -114,7 +114,7 @@ import { TILE } from './render/terrain-render.js?v=239';
 import { farTrees, bushSum } from './render/plants-far.js?v=243';
 import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=243';
 import { drawOres } from './render/ores.js';
-import { syncGround, groundCanvas, snowCanvas } from './render/ground.js?v=241';
+import { syncGround, syncFields, groundCanvas, snowCanvas } from './render/ground.js?v=241';
 import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=239';
 import { drawGrass } from './render/grass.js?v=243';
 import { beam, burst, floatText } from './core/fx.js';
@@ -647,6 +647,7 @@ function draw() {
   syncWater(map, params.sea, grid);
   drawOpenWater(ctx, cam, now, vw, vh);
   const land = c => { ctx.imageSmoothingEnabled = cam.z < 1; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(c, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.imageSmoothingEnabled = false; };   // de lejos, achicado suave
+  syncFields(grid);
   land(groundCanvas());                                 // arena, pastos y sierra
   drawGrass(ctx, grid, cam, vw, vh, now);              // pasto del alto que tiene de verdad: corto donde pastan, alto donde no
   const snowy = snowCover(clock.tick);                 // invierno: manto de nieve sobre la tierra
