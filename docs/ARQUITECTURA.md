@@ -46,13 +46,14 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Tema | Archivo |
 |---|---|
 | Terreno de lejos / de cerca | `terrain-render.js` / `terrain-detail.js` |
+| Agua: mar, orilla, olas, lagos y barro | `water.js` (`syncWater` rehace solo lo que cambió; `shoreAt` da la orilla a los demás) |
 | Roca, montaña, volcán, cuevas | `mountain.js`, `volcano.js`, `lava.js`, `caves.js`, `ores.js` |
 | Cuerpo físico y luz de los animales | `body.js`, `pixel-light.js`, `rig-kit.js` |
 | Mamíferos y otros grandes | `beasts.js`, `bodies.js`, `primate.js` |
 | Aves, agua, playa, insectos | `avian.js`, `swimmers.js`, `rig-water.js`, `whale.js`, `shore-bodies.js`, `insects.js` |
 | Aldeanos | `rig-human.js` |
 | Edificios | `hd.js`, `buildings.js`, `walls.js`, `well.js`, `flags.js` |
-| Luz, agua y noche | `shaders.js`, `weather.js` |
+| Luz, reflejos y noche | `shaders.js`, `weather.js` |
 
 ## Agregar una especie
 

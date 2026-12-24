@@ -35,6 +35,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda lo
 | Animales grandes | 32x24 | `render/beasts.js` |
 | Casas | 64x64 | `render/hd.js`, `render/buildings.js` |
 | Grano de montaña y volcán | 8 puntos por casilla | `render/mountain.js`, `render/volcano.js` |
+| Agua | 8 puntos por casilla | `render/water.js` |
 | Piedras y minerales | cuadro de 20x20, 6 formas, 3 estados de gastado | `render/ores.js` |
 
 - Todos los píxeles del mismo tamaño en pantalla: no agrandar un dibujo chico para que combine.
@@ -61,6 +62,13 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda lo
 | Aguas bajas | `#3a86c8` | Colinas | `#7d8c4b` |
 | Playa | `#e8d58a` | Montaña | `#7b7f87` |
 | Sabana | `#b9c35b` | Nieve | `#f2f4f7` |
+
+### Agua, de la orilla a lo hondo (`src/render/water.js`)
+
+| Agua | Tonos |
+|---|---|
+| Mar | `#9ed8c4` `#76c9c7` `#52b4c9` `#3a9cc4` `#2e83b8` `#276ca6` `#215892` `#1c477f` `#183b6e` |
+| Lago | `#80b8ac` `#5ea4ac` `#4690aa` `#367ca0` `#2c6993` `#245882` `#1e4a72` |
 
 ### Piedras, de la sombra a la luz (`src/render/ores.js`)
 
@@ -90,6 +98,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda lo
 - El muerto se dibuja con su propio cuerpo, tumbado y con las patas tiesas hacia arriba (con las patas abajo parecía echado). Sangre solo si lo mataron o lo comieron. Después costillas y huesos (`render/dead.js`).
 - La llama depende de lo que arde: baja en el pasto, en la copa y al pie del árbol, grande en las casas.
 - La lava es un río, no una mancha: el centro corre rápido y claro, los costados se enfrían en rojo, la costra flota y al final queda roca oscura con grietas encendidas (`render/lava.js`).
+- El agua tiene cuerpo, igual que la lava (`render/water.js`). La orilla es redondeada y despareja; cerca se ve el fondo y hacia lo hondo cambia por manchas de color, no por puntitos. La cresta de una ola es una línea finita con la cara en sombra, nunca una mancha. Las olas del mar rompen y mojan la arena; en los lagos el agua solo lame la orilla.
 - Humo y vapor son bocanadas redondas, no cuadrados.
 - La noche es azul. Casas, fuegos y lava devuelven el color a lo que tienen cerca (`render/shaders.js`). Los efectos van clavados al píxel del dibujo. Una luz nueva se agrega en `#collect` **y** en la versión sin shaders (`drawNightLights`).
 
