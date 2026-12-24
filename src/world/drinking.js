@@ -61,7 +61,7 @@ function end(o, back) {
 // Cada tick, antes de lo suyo: si está yendo a tomar agua (o le toca ir), se encarga esto y devuelve true.
 export function drinkStep(grid, rng, o, tick, env) {
   const T = TRIP[o.k];
-  if (!T || o.gone || o.mom || (o.young && (o.inNest || o.s === 'nest' || o.s === 'roost'))) return false;
+  if (!T || o.gone || o.mom || (o.k === 'jaguar' && o.z > 0.3) || (o.young && (o.inNest || o.s === 'nest' || o.s === 'roost'))) return false;
   const d = o.dk;
   if (!d) {
     if (!wantsDrink(o, env) || !T.from.includes(o.s) || !T.when(env) || (o.dkNo ?? 0) > tick || (tick + Math.floor(o.ph * 7)) % 10) return false;

@@ -48,9 +48,10 @@ export function stepBody(B, P, D, dt) {
   const bad = D.limp ? D.limp.leg % B.legs.length : -1, lame = D.limp?.sev ?? 0;
   B.mode = D.mode;
   const walking = D.v > 2.5 && pose.legs !== 'tuck' && pose.legs !== 'paddle' && !D.wet;
-  const gait = D.run ? P.gaits.run : D.mode === 'stalk' ? P.gaits.stalk ?? P.gaits.walk : P.gaits.walk;
+  const gait = D.run ? P.gaits.run : (D.mode === 'stalk' || D.mode === 'climb' || D.mode === 'back') && P.gaits[D.mode] || P.gaits.walk;
   // lo que avanzó el cuerpo (a toda velocidad del juego no más de lo que pueden dar las patas: así no patinan)
-  const dtrk = Math.min(D.step ?? 0, dt * gait.stride * 4.5 / gait.duty);
+  // (un paso negativo es ir para atrás: bajar de un árbol de cola)
+  const top = dt * gait.stride * 4.5 / gait.duty, dtrk = clamp(D.step ?? 0, -top, top), back = dtrk < 0 || (dtrk === 0 && !!D.back);
   B.trk += dtrk;
   // postura (con resortes: se agacha o se levanta de a poco)
   const ease = Math.min(1, dt * (pose.fast ? 12 : 5));
@@ -64,9 +65,9 @@ export function stepBody(B, P, D, dt) {
     B.legs.forEach((L, i) => {
       const u = frac(B.ph + gait.offs[i]), J = P.legs[i];
       if (u >= gait.duty) {
-        const k = (u - gait.duty) / (1 - gait.duty);
+        const k = back ? 1 - (u - gait.duty) / (1 - gait.duty) : (u - gait.duty) / (1 - gait.duty), dir = back ? -1 : 1;
         if (!L.air || L.timed) { L.from = L.air ? L.x + B.trk : L.plant; L.air = true; L.timed = false; }
-        const land = B.trk + (1 - k) * (1 - gait.duty) * cyc + J.x + (pose.fx?.[J.front ? 1 : 0] ?? 0) + gait.stride / 2 - (i === bad ? gait.stride * 0.35 * lame : 0);   // la pata mala pisa corto
+        const land = B.trk + dir * ((1 - k) * (1 - gait.duty) * cyc + gait.stride / 2) + J.x + (pose.fx?.[J.front ? 1 : 0] ?? 0) - (i === bad ? gait.stride * 0.35 * lame : 0);   // la pata mala pisa corto
         const tr = L.from + (land - L.from) * smooth(k);
         L.x = tr - B.trk; L.lift = Math.sin(PI * k) * gait.lift * (i === bad ? 1 - 0.6 * lame : 1); air++;
       } else {
@@ -82,7 +83,7 @@ export function stepBody(B, P, D, dt) {
   } else {
     B.flex *= 1 - ease; B.bob *= 1 - ease; B.rock = D.roll ? Math.sin(B.br * 1.6) * 1.3 : D.rub ? Math.sin(B.br * 2.6) * 0.9 : (B.rock ?? 0) * (1 - ease); B.limpK = (B.limpK ?? 0) * (1 - ease);   // revolcándose: se mece de un lado al otro
     // quieto: las patas que quedaron fuera de lugar se acomodan, de a una (o todas a la vez si se echa o se agazapa)
-    const all = pose.legs === 'fold' || pose.legs === 'tuck' || pose.legs === 'hang' || pose.legs === 'paddle';
+    const all = pose.legs === 'fold' || pose.legs === 'tuck' || pose.legs === 'hang' || pose.legs === 'drape' || pose.legs === 'paddle';
     let busy = B.legs.some(L => L.air);
     B.legs.forEach((L, i) => {
       const J = P.legs[i], want = J.x + (pose.fx?.[J.front ? 1 : 0] ?? 0) + (pose.legs === 'paddle' ? Math.sin(B.br * 2.2 + i * 1.7) * 2 : 0) + (i === bad && !pose.legs ? (J.front ? 1 : 0.6) * lame : 0);   // la pata mala, un poco adelantada
@@ -126,12 +127,12 @@ export function stepBody(B, P, D, dt) {
   const root = [hipX + P.tail.root[0], hipY + P.tail.root[1]], n = P.tail.n, len = P.tail.len;
   const rest = pose.tail ?? P.tail.rest;
   if (!B.tail) { B.tail = []; let x = root[0], y = root[1]; for (let i = 0; i <= n; i++) { B.tail.push({ x, y, px: x, py: y }); const a = rest[Math.min(i, rest.length - 1)]; x += Math.cos(a) * len; y += Math.sin(a) * len; } }
-  const T = B.tail, grav = (D.wet ? -0.15 : 1) * (P.tail.grav ?? 30) * dt * dt, damp2 = P.tail.damp ?? 0.86, stiffT = Math.min(1, dt * (pose.tailK ?? P.tail.k ?? 7));
+  const T = B.tail, pull = (D.wet ? -0.15 : 1) * (P.tail.grav ?? 30) * dt * dt, grav = pull * Math.cos(D.tilt ?? 0), gravX = pull * Math.sin(D.tilt ?? 0), damp2 = P.tail.damp ?? 0.86, stiffT = Math.min(1, dt * (pose.tailK ?? P.tail.k ?? 7));
   T[0].x = root[0]; T[0].y = root[1];
   const wave = D.wet && D.v > 1 ? P.tail.wave ?? 0 : 0;
   for (let i = 1; i <= n; i++) {
     const p = T[i], vx = (p.x - p.px) * damp2, vy = (p.y - p.py) * damp2;
-    p.px = p.x - dtrk; p.py = p.y; p.x += vx - dtrk; p.y += vy + grav;   // el mundo queda atrás: la cola se arrastra con inercia
+    p.px = p.x - dtrk; p.py = p.y; p.x += vx - dtrk + gravX; p.y += vy + grav;   // el mundo queda atrás: la cola se arrastra con inercia
     const a = rest[Math.min(i - 1, rest.length - 1)] + (B.swish ?? 0) * (i / n) + (wave ? Math.sin(B.br * 5 - i * 0.9) * wave * (i / n) : 0);
     const q = T[i - 1], wx = q.x + Math.cos(a) * len, wy = q.y + Math.sin(a) * len;
     p.x += (wx - p.x) * stiffT * (1 - i / (n + 3)); p.y += (wy - p.y) * stiffT * (1 - i / (n + 3));
@@ -148,6 +149,11 @@ export function stepBody(B, P, D, dt) {
     let fx = L.x, fy = g(L.x) - L.lift;
     if (pose.legs === 'tuck') { fx = top[0] + (J.front ? -2 : -3); fy = top[1] + J.a * 0.6; }   // nadando: las patas pegadas al cuerpo
     else if (pose.legs === 'hang') { fx = top[0] + (J.front ? 1 : -1); fy = top[1] + J.a + J.b + J.c - 0.5 + Math.sin(B.br * 0.7 + i) * 0.4; }   // colgando de la rama
+    else if (pose.legs === 'drape') {                                    // echado en una rama: las manos adelante, sobre ella, y la pata de atrás colgando floja
+      if (J.front) { fx = top[0] + J.a * (J.near ? 1.5 : 2); fy = 1; }
+      else if (J.near) { fx = top[0] + 0.5 + Math.sin(B.br * 0.7) * 0.5; fy = top[1] + J.a + J.b + J.c * 0.8; }
+      else { fx = top[0] + J.a; fy = 1; }
+    }
     else if (pose.legs === 'paddle') { fy = top[1] + (J.a + J.b) * 0.9 + Math.cos(B.br * 2.2 + i * 1.7) * 1.2; }
     else if (pose.legs === 'dig' && J.front) {                             // escarba: las manos rascan el suelo hacia atrás, una y otra
       const u = B.br * 5 + (i % 2) * PI;
