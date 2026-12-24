@@ -5,6 +5,7 @@ import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
 import { FIRST_LAND } from '../world/biomes.js';
 import { hash } from '../core/rng.js';
+import { LAVA_COOL } from '../world/volcano.js';
 
 const QUAD = `#version 300 es
 in vec2 p; out vec2 uv; uniform float flip;
@@ -118,7 +119,10 @@ void main(){
     float m = smoothstep(.42,.72, fbm(a*vec2(.35,.75)*mix(.35,1.,near)+vec2(t*.05,0.)))*(.35+.65*max(d.r, 1.-smoothstep(.45,.62,d.g)));
     c = mix(c, vec3(.80,.84,.88)*(1.-.55*dark), m*mist*mix(.20,.42,near));
   }
-  c += texture(glow, uv).rgb*.85;
+  // lo que arde (lava, llamas) brilla por sí mismo: ni la noche lo apaga ni su propia luz lo quema hasta dejarlo amarillo
+  float hot = smoothstep(.50,.80,base.r)*smoothstep(.22,.50,base.r-base.b)*min(1., l.r*2.2);
+  c = mix(c, base*(1.+.08*dark), hot);
+  c += texture(glow, uv).rgb*mix(.85,.16,hot);
   // --- terminación: un poco más de color y las esquinas apenas más oscuras
   float y = dot(c, vec3(.3,.59,.11));
   c = mix(vec3(y), c, 1.07);
@@ -216,7 +220,8 @@ export class Shaders {
     for (const i of grid.lavaList ?? []) {
       const x = i % grid.w, y = (i / grid.w) | 0, k = (y >> 1) * grid.w + (x >> 1);
       if (seen.has(k) || !(grid.lavaHeat[i] > 0)) continue;
-      seen.add(k); this.#light(x + 0.5, y + 0.5, 3.4, 0.34, 0.13, 0.03, 0.3, v);
+      const h = Math.min(1, 0.35 + grid.lavaHeat[i] / LAVA_COOL * 0.8);
+      seen.add(k); this.#light(x + 0.5, y + 0.5, 3.4, 0.3 * h, 0.11 * h, 0.025 * h, 0.3 * h, v);
     }
   }
 

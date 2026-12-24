@@ -101,6 +101,7 @@ export function initVolcano(grid) {
   grid.lavaList ??= [];
   grid.volcanoes ??= (grid.map.volcanoes ?? []).map(v => ({ ...v }));
   grid.lavaDelta = new Float32Array(n);
+  grid.lavaVX = new Float32Array(n); grid.lavaVY = new Float32Array(n);   // hacia dónde corre y cuánto (solo para dibujarla)
   for (const v of grid.volcanoes) clearCone(grid, v.x, v.y);
   markCones(grid);
 }
@@ -223,6 +224,7 @@ function engulf(w, grid, i, tick, sAt, news) {
   grid.cleared[i] = 1; grid.planted[i] = 0;
   if (grid.fire?.[i]) grid.fire[i] = 0;
   grid.grass[i] = 0;
+  if (grid.flower?.[i]) { grid.flower[i] = 0; if (grid.nectar) grid.nectar[i] = 0; }
   if (grid.bush[i]) { grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1); }
   if (grid.farm[i]) { if (grid.farm[i] >= FARM.SOWN) news.crops = (news.crops ?? 0) + 1; grid.farm[i] = FARM.NONE; grid.growth[i] = 0; const k = grid.farmList.indexOf(i); if (k >= 0) grid.farmList.splice(k, 1); }
   if (grid.built[i]) { grid.built[i] = BUILD.NONE; grid.buildVersion++; }
@@ -240,7 +242,7 @@ function engulf(w, grid, i, tick, sAt, news) {
 // La lava se enfría: basalto, a veces una roca suelta; obsidiana si la templó el agua (o la lluvia, o un borde fino).
 function solidify(grid, i, rng, rain) {
   const quench = grid.quench[i];
-  grid.lava[i] = 0; grid.lavaHeat[i] = 0; grid.quench[i] = 0;
+  grid.lava[i] = 0; grid.lavaHeat[i] = 0; grid.quench[i] = 0; grid.lavaVX[i] = grid.lavaVY[i] = 0;
   grid.basalt[i] = BASALT_DAYS;
   const r = rng();
   const kind = quench || (rain && r < 0.1) || r < 0.04 ? ORE.OBSIDIAN : r < 0.16 ? ORE.ROCK : 0;
@@ -299,10 +301,11 @@ export function volcanoSystem(grid, rng, tick, w = null) {
   if (tick % STEP || !grid.lavaList.length) return res.news.length ? res : null;
 
   // Flujo: cada casilla con más lava de la que retiene la pasa a sus vecinas más bajas.
-  const W = grid.w, { lava, lavaHeat, lavaDelta: delta } = grid, elev = grid.map.elev, rain = grid.weather === 'rain' || grid.weather === 'snow';
+  const W = grid.w, { lava, lavaHeat, lavaDelta: delta, lavaVX: vx, lavaVY: vy } = grid, elev = grid.map.elev, rain = grid.weather === 'rain' || grid.weather === 'snow';
   const sAt = structureMap(w, grid), touched = new Set(), news = [];
   const craters = new Map((grid.volcanoes ?? []).map(v => [v.y * W + v.x, v]));
   for (const i of grid.lavaList) {
+    vx[i] *= 0.85; vy[i] *= 0.85;
     let keep = 0.3 + (lavaHeat[i] / LAVA_COOL) * 0.2;
     const vol = lava[i] + delta[i];
     if (vol <= keep * 0.35) continue;
@@ -327,7 +330,7 @@ export function volcanoSystem(grid, rng, tick, w = null) {
     if (top > 1.2) keep *= 0.35;                                          // en la ladera empinada la lava no se queda: corre
     if (!sum || vol <= keep) continue;
     const move = Math.min(vol - keep, top * 0.5) * 0.6;
-    for (const [j, d] of lower) { const m = move * d / sum; delta[j] += m; touched.add(j); }
+    for (const [j, d] of lower) { const m = move * d / sum; delta[j] += m; touched.add(j); vx[i] += (j % W - x) * m * 0.15; vy[i] += (((j / W) | 0) - y) * m * 0.15; }
     delta[i] -= move; touched.add(i);
   }
   for (const j of touched) {
