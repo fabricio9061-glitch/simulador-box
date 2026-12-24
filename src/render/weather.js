@@ -1,34 +1,9 @@
-// Clima en pantalla: el manto de nieve sobre la tierra (se dibuja una vez y se funde con la estación),
-// la lluvia y los copos que caen, y un tinte suave de color según la estación.
+// Clima en pantalla: la lluvia y los copos que caen, y un tinte suave de color según la estación (el manto de nieve está en ground.js).
 import { TILE } from './terrain-render.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { FIRST_LAND } from '../world/biomes.js';
 import { hash } from '../core/rng.js';
 import { outlined } from './sprites.js';
 import { burst } from '../core/fx.js';
-
-let snow = null, snowKey = '';
-// Capa de nieve: cada píxel de tierra blanco azulado, con manchas más finas en los bordes y donde hay pasto alto.
-export function snowLayer(map) {
-  const key = `${map.seed}|${map.W}|${map.H}|${map.version ?? 0}`;
-  if (snow && snowKey === key) return snow;
-  const T = TILE, IW = map.W * T, IH = map.H * T;
-  snow = document.createElement('canvas'); snow.width = IW; snow.height = IH;
-  const x = snow.getContext('2d'), img = x.createImageData(IW, IH), p = img.data;
-  for (let py = 0; py < IH; py++) for (let px = 0; px < IW; px++) {
-    const tx = (px / T) | 0, ty = (py / T) | 0, i = ty * map.W + tx;
-    if (map.bio[i] < FIRST_LAND) continue;
-    const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => (map.bio[(ty + dy) * map.W + tx + dx] ?? 0) < FIRST_LAND);
-    const n = hash(px, py, 911), patchy = hash(tx, ty, 37);
-    if (edge && n < 0.45) continue;                                   // la orilla queda salpicada
-    if (patchy < 0.025 && n < 0.5) continue;                          // algún claro de tierra
-    const o = (py * IW + px) * 4, shade = n < 0.18 ? 0.92 : 1;
-    p[o] = 236 * shade; p[o + 1] = 242 * shade; p[o + 2] = 252 * shade; p[o + 3] = 225;
-  }
-  x.putImageData(img, 0, 0);
-  snowKey = key;
-  return snow;
-}
 
 const TINT = ['rgba(150,255,150,0.025)', 'rgba(255,214,120,0.05)', 'rgba(255,140,50,0.07)', 'rgba(170,195,255,0.08)'];
 // Lluvia: rayitas en diagonal. Nieve: copos de 2 píxeles que bajan oscilando. Se calculan del reloj, sin estado.

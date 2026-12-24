@@ -25,8 +25,8 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda lo
 
 | Qué | Valor | Dónde |
 |---|---|---|
-| Casilla en el mapa de lejos | 6 px (`TILE`) | `render/terrain-render.js` |
-| Casilla de cerca | 16 px de dibujo | `render/terrain-detail.js` |
+| Casilla en el mapa (medida de la cámara y árboles de lejos) | 6 px (`TILE`) | `render/terrain-render.js` |
+| Casilla de los sprites de cerca | 16 px de dibujo | `render/hd.js` |
 | Desde qué zoom se usa el arte de cerca | 2,5 (`HD_Z`) | `render/hd.js` |
 | Criaturas respecto de los edificios | 0,5 de cerca y 0,7 de lejos (`BODY`, `BODY_FAR`) | `render/hd.js` |
 | Tamaño de cada especie chica | tabla `SIZE` | `render/critters.js` |
@@ -34,7 +34,8 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda lo
 | Aldeanos | 32x32 | `render/rig-human.js` |
 | Animales grandes | 32x24 | `render/beasts.js` |
 | Casas | 64x64 | `render/hd.js`, `render/buildings.js` |
-| Grano de montaña y volcán | 8 puntos por casilla | `render/mountain.js`, `render/volcano.js` |
+| Grano del suelo, la sierra y el volcán, con cualquier zoom | 8 puntos por casilla (`GX`) | `render/ground.js`, `render/volcano.js` |
+| Paredón de la sierra | 5 a 11 puntos de alto | `tall` en `render/ground.js` |
 | Agua | 8 puntos por casilla | `render/water.js` |
 | Piedras y minerales | cuadro de 20x20, 6 formas, 3 estados de gastado | `render/ores.js` |
 
@@ -69,6 +70,26 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda lo
 |---|---|
 | Mar | `#9ed8c4` `#76c9c7` `#52b4c9` `#3a9cc4` `#2e83b8` `#276ca6` `#215892` `#1c477f` `#183b6e` |
 | Lago | `#80b8ac` `#5ea4ac` `#4690aa` `#367ca0` `#2c6993` `#245882` `#1e4a72` |
+
+### Suelo (`src/render/ground.js`)
+
+Seis tonos por suelo, sacados del color del bioma con `hueShade`: el cuarto es el color del bioma tal cual, para que combinen el pasto, las cuevas y las oseras.
+
+| Material | Tonos, de la sombra a la luz |
+|---|---|
+| Sierra | `#2b2935` `#3a3844` `#4e4c57` `#66646c` `#817e82` `#9d9896` `#bab4ac` |
+| Nieve | `#8e9ec2` `#b0bfdd` `#cfdaed` `#e6edf7` `#f6f9fd` |
+| Tierra húmeda | `#604834` `#7a5e40` `#92734e` `#a8885e` |
+| Peladar seco | `#8e804a` `#a08e56` `#b09c62` `#c0ac72` |
+| Hojarasca | `#564428` `#7a582c` `#9c7032` `#b88e42` |
+
+![Suelo antes y ahora, v239](img/suelo-antes-y-ahora.jpg)
+
+- **Sin tramado de puntitos.** Los tonos se cortan en manchas de borde limpio.
+- **La roca es de caras planas** con filo de luz arriba a la izquierda y grieta en sombra del otro lado. Con ruido suave parecía camuflaje.
+- **El volumen sale del vecino:** paredón oscuro bajo cada repisa, borde claro en el filo, sombra al pie y hacia el este.
+- **El ruido va girado** (`vnoise` de `ground.js`): derecho, los manchones se alinean con la pantalla y se nota la cuadrícula.
+- **Nada de flores ni comida dibujadas en el suelo:** las flores de verdad las pone `drawFlowers`.
 
 ### Piedras, de la sombra a la luz (`src/render/ores.js`)
 
