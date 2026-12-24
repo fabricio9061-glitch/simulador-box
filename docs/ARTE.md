@@ -25,7 +25,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 
 | Qué | Valor | Dónde |
 |---|---|---|
-| Casilla en el mapa (medida de la cámara y árboles de lejos) | 6 px (`TILE`) | `render/terrain-render.js` |
+| Casilla en el mapa (medida de la cámara) | 6 px (`TILE`) | `render/terrain-render.js` |
 | Casilla de los sprites de cerca | 16 px de dibujo | `render/hd.js` |
 | Desde qué zoom se usa el arte de cerca | 2,5 (`HD_Z`) | `render/hd.js` |
 | Criaturas respecto de los edificios | 0,5 de cerca y 0,7 de lejos (`BODY`, `BODY_FAR`) | `render/hd.js` |
@@ -39,6 +39,8 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Paredón de una cueva | 15 a 20 puntos de alto en la boca, y baja hacia los costados | `caveWalls` en `render/ground.js` |
 | Volcán | hasta 5 repisas sobre la sierra; óxido desde 0,3 | `coneShape` en `render/volcano.js` |
 | Agua | 8 puntos por casilla | `render/water.js` |
+| Árboles | 32x48 (acacia 40x48), 5 formas por especie; de lejos, el mismo dibujo a la mitad | `render/plants.js`, `render/plants-far.js` |
+| Arbusto de bayas | 32x24, 3 formas | `render/plants.js` |
 | Piedras y minerales | cuadro de 20x20, 6 formas, 3 estados de gastado | `render/ores.js` |
 
 - Todos los píxeles del mismo tamaño en pantalla: no agrandar un dibujo chico para que combine.
@@ -92,6 +94,24 @@ Seis tonos por suelo, sacados del color del bioma con `hueShade`: el cuarto es e
 - **El volumen sale del vecino:** paredón oscuro bajo cada repisa, borde claro en el filo, sombra al pie y hacia el este.
 - **El ruido va girado** (`vnoise` de `ground.js`): derecho, los manchones se alinean con la pantalla y se nota la cuadrícula.
 - **Nada de flores ni comida dibujadas en el suelo:** las flores de verdad las pone `drawFlowers`.
+
+### Árboles y plantas (`src/render/plants.js`, `flowers.js`, `grass.js`, `farms.js`)
+
+Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia, palmera, rojo, amarillo...) están en `LEAF`.
+
+| Follaje | Tonos |
+|---|---|
+| Roble, verano | `#1d3f38` `#28583a` `#377839` `#50963f` `#76b54b` `#a9d267` |
+| Roble, otoño | `#5a2b34` `#85402e` `#b25d2c` `#d6822f` `#eea844` `#fad076` |
+| Pino | `#142e34` `#1b433c` `#265a42` `#36734a` `#53905a` `#82b276` |
+| Corteza | `#33242c` `#50352f` `#745038` `#987048` `#bc9462` |
+
+![Árboles antes y ahora, v242](img/arboles-antes-y-ahora.jpg)
+
+- **La copa son bochas de penachos**, no una mancha con ruido: cada penacho tiene lomo claro y base oscura, y se dibujan de arriba hacia abajo (`crown`). La bocha de adelante le hace sombra a la de atrás.
+- **El color sigue a la estación** (`foliage`): claro en primavera, hondo en verano, cada árbol con su tono en otoño, ramas peladas con nieve en invierno. En primavera y verano no hay árboles naranjas.
+- **Las ramitas de un píxel no llevan borde** (`p.fine`): con borde se empastan.
+- **No estirar un cuadro:** si algo es más ancho, el cuadro es más ancho.
 
 ### Piedras, de la sombra a la luz (`src/render/ores.js`)
 

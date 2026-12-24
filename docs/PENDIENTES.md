@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-24, con la v240 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-24, con la v242 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## En marcha
 
@@ -18,6 +18,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - El agua nueva (v236): si le gusta y si anda fluida. En la nube, sin placa de video, una pantalla de PC cuesta algo más que antes; en tamaño celular, casi igual.
 - Las cuevas y el volcán integrados a la montaña (v241): si ahora sí le gustan.
 - El suelo, la arena y las montañas nuevos (v239): si le gustan y si el celular los arma rápido al abrir un mundo (en la nube, medio segundo).
+- Los árboles y las plantas nuevos (v242): si le gustan, y si está de acuerdo con que ya no haya árboles naranjas en primavera y verano.
 - El aspecto de los shaders o los quiere más fuertes o más suaves.
 
 - Los sprites en la placa de video (v240): en la nube no hay placa. Se comprobó que la imagen es la misma y que el procesador trabaja mucho menos; falta ver los cuadros por segundo en el iPhone y en una PC, de cerca, de lejos y con muchos animales.
@@ -26,7 +27,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 ## Falta hacer
 
 - **Publicar en Steam** (meta del dueño, 2026-12-24). Hecho: el programa de Windows (v237) y los sprites en la placa de video (v240). Propuesto, sin respuesta: música y sonidos, tutorial, logros y guardado en la nube de Steam (la carpeta `partidas` ya está lista para eso). Lo que se paga, la cuenta de Steam y pasar el repositorio a privado los decide él. El `.exe` no está firmado: fuera de Steam, Windows muestra un aviso la primera vez.
-- **Actualizar todos los sprites** al nivel de la lava y el agua nuevas (pedido el 2026-12-24, después del agua). Va por grupos. Hecho: suelo, arena y montañas (v239), cuevas y volcán (v241). Faltan los demás (árboles y plantas, edificios, animales, personas, objetos).
+- **Actualizar todos los sprites** al nivel de la lava y el agua nuevas (pedido el 2026-12-24, después del agua). Va por grupos. Hecho: suelo, arena y montañas (v239), cuevas y volcán (v241), árboles y plantas (v242; las algas quedaron como estaban). Faltan los demás (edificios, animales, personas, objetos).
 - **Sonido y música.** Lo único que suena es un tono al crear un aldeano. El volumen ya está en Opciones.
 - **Hachas y picos:** el aldeano todavía los toma del almacén sin caminar hasta ahí (`src/ai/jobs/villager-jobs.js`). La azada y la lanza sí se van a buscar.
 - **Zorros:** que la madre mude a los cachorros en la boca cuando le molestan la madriguera (idea, no pedido).

@@ -1,0 +1,394 @@
+// Árboles y matas, a la escala de los demás sprites (16 píxeles por casilla), en todas sus etapas y estaciones.
+// La copa no es una mancha con ruido: son bochas de follaje armadas con cientos de penachos de hojas. Cada penacho tiene su
+// lomo con luz y su base en sombra, y se dibujan de arriba hacia abajo, así cada uno asoma sobre el de atrás como en un árbol
+// de verdad. La luz viene de arriba a la izquierda; donde una bocha tapa a otra queda sombra. Colores: seis tonos por follaje,
+// fríos en la sombra y tibios en la luz, cortados limpios (sin tramado). El borde sale del color de cada parte.
+// · Cada tipo de árbol tiene su forma y sus colores por estación: brota claro en primavera, se oscurece en verano, en otoño cada
+//   uno toma su tono (rojo, naranja, dorado, amarillo) y en invierno quedan las ramas con nieve apoyada.
+// · Etapas: brote, arbolito, árbol, tocón (con la corteza de su especie), quemándose, tronco quemado en pie y caído.
+// treeFrame y compañía dan el cuadro ya con su borde (dos píxeles más de ancho y de alto); con pick, el borde amarillo.
+import { cv, nz } from './hd.js';
+import { hueShade } from './pixel-light.js';
+import { outlined } from './sprites.js';
+import { HIVE_AT } from '../world/insects.js';
+
+const PICK = '#f2c94c';
+const P = s => s.split(' ').map(h => { const n = parseInt(h, 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; });   // 'rrggbb' a píxel de 32 bits
+// ---- colores: de la sombra más honda al brillo ----
+const LEAF = {
+  green0: P('1f4639 2f6539 45863d 63a644 8cc455 bddd7a'), green1: P('1d3f38 28583a 377839 50963f 76b54b a9d267'),
+  maple0: P('284638 3c623a 567f3e 769d47 9dba59 cbd984'), maple1: P('203c3e 2c5343 3f6e46 598b4b 7da85a adc878'),
+  gold0: P('3b4e30 566c34 778c3c 9bab48 bfc75e dfe18c'), gold1: P('3a4230 535b30 727a38 949846 b8b65e d9d388'),
+  birch0: P('33603f 4a8344 6ca84b 95c75a bfe074 e6f5a4'), birch1: P('2a5343 3b7146 559449 7ab352 a5cf66 d3ea90'),
+  orange: P('5a2b34 85402e b25d2c d6822f eea844 fad076'), rust: P('4c2a30 6e3d2c 965a30 b87c3a d6a14e ecc87c'),
+  red: P('4a2036 74293a a43a36 cb553a e67f4b f6b076'), yellow: P('5e4a30 8c6a2e bc932f e0bc3e f4da66 fdf2a4'),
+  turning: P('34482f 526330 7c8234 a89c3c cdb64c ead67a'),
+  pine: P('142e34 1b433c 265a42 36734a 53905a 82b276'), acacia: P('32442f 495c32 667a38 879843 abb557 d0d27f'),
+  dry: P('3e4432 575a34 777640 979250 b5ae68 d3cc90'), palm: P('1d4839 2b663c 40873f 62a848 90c75a c6e486'),
+  scorch: P('33222a 54302a 7e4628 a8642c cc8a3e e8b45e'), char: P('1a1519 28201f 392d2a 4d3f3a 65554e 80706a'),
+};
+const BARK = {
+  oak: P('33242c 50352f 745038 987048 bc9462'), birch: P('6a6474 969096 c4beb8 e6e2d8 fbf9f2'), pine: P('32232c 54362f 7c4e38 a06c4a c08e66'),
+  acacia: P('382a2e 57423a 7a6048 9c805e bea27c'), palm: P('4a3432 6c4e3c 927050 b6946a d4b88c'), twig: P('3c303c 594650 79636a 9a8486 b9a6a2'), char: P('1a1417 271f1f 382d2a 4e413c 6b5d56'),
+};
+const SNOW = P('8e9ec2 b0bfdd cfdaed e6edf7 f6f9fd'), INKY = P('2e2a32')[0];
+const barkOf = (shape, leaves) => BARK[leaves === 'char' ? 'char' : shape === 'birch' || shape === 'pine' || shape === 'acacia' || shape === 'palm' ? shape : 'oak'];
+
+// Qué follaje muestra un árbol en cada estación. h: número fijo del árbol, para que no cambien todos igual.
+export function foliage(leaves, season, h) {
+  const kind = leaves === 'autumn' ? 'maple' : leaves;                 // el que en otoño se pone rojo
+  if (kind === 'pine') return season === 3 ? 'pine*' : 'pine';           // el asterisco: con nieve encima
+  if (kind === 'palm') return season === 3 ? 'palm*' : 'palm';
+  if (kind === 'acacia') return season === 3 ? 'dry*' : 'acacia';
+  if (season === 3) return 'bare';
+  if (season === 2) return kind === 'maple' ? (h < 0.7 ? 'red' : 'orange') : kind === 'birch' ? (h < 0.8 ? 'yellow' : 'birch1') : kind === 'gold' ? (h < 0.5 ? 'yellow' : 'rust') : h < 0.42 ? 'orange' : h < 0.75 ? 'rust' : 'turning';
+  return kind + (season === 1 ? 1 : 0);
+}
+
+// ---- lienzo de píxeles ----
+function pic(w, h) {
+  const px = new Uint32Array(w * h);
+  return {
+    w, h, px,
+    put(x, y, c) { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = c; },
+    at: (x, y) => (x >= 0 && y >= 0 && x < w && y < h ? px[y * w + x] : 0),
+    done() { const c = cv(w, h); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); return c; },
+  };
+}
+const seeded = n => { let t = n >>> 0; return () => { t = (t + 0x6D2B79F5) >>> 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; };
+const seedOf = (s, v) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7) + v * 977;
+const shadeMemo = new Map();
+const shade = (c, k) => { const key = c * 4 + (k > 0.55 ? 1 : 0); let o = shadeMemo.get(key); if (o === undefined) { const [r, g, b] = hueShade(c & 255, (c >>> 8) & 255, (c >>> 16) & 255, k, 0.7); shadeMemo.set(key, o = (0xff000000 | (b << 16) | (g << 8) | r) >>> 0); } return o; };
+// Borde suave: hacia la luz apenas más oscuro que la hoja, hacia abajo y la derecha en sombra. Lo translúcido (ceniza) no lleva.
+function rimmed(p) {
+  const o = pic(p.w + 2, p.h + 2), solid = (x, y) => { const c = y < (p.fine ?? 0) ? 0 : p.at(x, y); return c >>> 24 > 200 ? c : 0; };   // p.fine: hasta esa fila son ramitas finas, que con borde se empastan
+  for (let y = -1; y <= p.h; y++) for (let x = -1; x <= p.w; x++) {
+    const c = p.at(x, y); if (c >>> 24 > 200) { o.put(x + 1, y + 1, c); continue; }
+    const d = solid(x, y + 1), r = solid(x + 1, y), q = d || r || solid(x, y - 1) || solid(x - 1, y);
+    o.put(x + 1, y + 1, q ? shade(q, d || r ? 0.62 : 0.48) : c);
+  }
+  return o.done();
+}
+const memo = new Map(), kept = (key, make) => { let c = memo.get(key); if (!c) memo.set(key, c = make()); return c; };
+const frame = (key, pick, make) => { const o = kept(key, () => { const p = make(); return { raw: p.done(), img: rimmed(p) }; }); return pick ? outlined(o.raw, PICK) : o.img; };
+
+// ---- follaje ----
+// Penachos: [dx, dy, cuánto más claro o más oscuro que su base]. Redondo (roble), en punta (arce), colgante (abedul), chato (acacia).
+const TUFT = {
+  round: ['.11..', '1100.', '1000-', '.00--', '..--.'], point: ['..1..', '.110.', '1100-', '.00--', '..-..'],
+  hang: ['.1..', '110.', '100-', '.0--', '.0-.', '..-.'], flat: ['.111..', '11000-', '.00---'], small: ['.1.', '10-', '.-.'],
+};
+const stamps = {};
+for (const [k, rows] of Object.entries(TUFT)) { const a = stamps[k] = [], w = rows[0].length >> 1, h = rows.length >> 1; rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') a.push([x - w, y - h, ch === '1' ? 1 : ch === '-' ? -1 : 0]); })); }
+// lobes: [cx, cy, rx, ry] de atrás hacia adelante. gap: separación entre penachos. top y bottom: alto de toda la copa.
+function crown(p, lobes, pal, rnd, { tuft = 'round', gap = 2.7, top = 2, bottom = 34, snow = 0 } = {}) {
+  const { w, h } = p, tone = new Float32Array(w * h).fill(-9), cap = new Uint8Array(w * h);
+  for (const [cx, cy, rx, ry] of lobes) {
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {           // la bocha de adelante le hace sombra a lo que tiene detrás
+      if (tone[y * w + x] < -8) continue;
+      const d = Math.hypot((x - cx - 1) / (rx + 2.2), (y - cy - 0.6) / (ry + 2.2)); if (d < 1.12) tone[y * w + x] -= d < 1 ? 1.5 : 0.8;
+    }
+    const pts = [];
+    for (let y = cy - ry + 1; y <= cy + ry - 0.5; y += gap * 0.82) for (let x = cx - rx + 1; x <= cx + rx - 0.5; x += gap) {
+      const X = x + (rnd() - 0.5) * gap * 0.9 + (Math.round((y - cy) / gap) & 1) * gap / 2, Y = y + (rnd() - 0.5) * gap * 0.7;
+      const nx = (X - cx) / rx, ny = (Y - cy) / ry, rr = nx * nx + ny * ny; if (rr > 0.92) continue;
+      const nz2 = Math.sqrt(1 - rr), g = (Y - top) / (bottom - top);
+      pts.push([X, Y, 2.12 + (-nx * 0.62 - ny * 0.9) * 1.75 + (nz2 - 0.6) * 0.5 - (g - 0.42) * 2.1 + (rnd() - 0.5) * 0.9, ny]);
+    }
+    pts.sort((a, b) => a[1] - b[1]);
+    for (const [X, Y, v, ny] of pts) for (const [dx, dy, k] of stamps[tuft]) {
+      const x = Math.round(X) + dx, y = Math.round(Y) + dy; if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      tone[y * w + x] = v + k * (k > 0 ? 1.05 : 0.95); cap[y * w + x] = k > 0 && v > 2.2 && ny < 0.25 ? 1 : 0;
+    }
+  }
+  for (let i = 0; i < w * h; i++) if (tone[i] > -8) {
+    const t = Math.max(0, Math.min(5, Math.round(tone[i])));
+    p.px[i] = snow && cap[i] && nz(i % w >> 1, i / w >> 1, 77) < snow ? SNOW[t > 3 ? 4 : t > 2 ? 3 : 2] : pal[t];
+  }
+}
+
+// ---- madera ----
+// Tronco de y0 a y1 que se ensancha en raíces que se meten en el suelo. style: 'groove' surcos, 'birch' marcas, 'scale' placas.
+function trunk(p, rnd, cx, y0, y1, w0, w1, pal, style = 'groove', bend = () => 0) {
+  const k = Math.floor(rnd() * 99);
+  for (let y = y0; y <= y1; y++) {
+    const f = (y - y0) / Math.max(1, y1 - y0), w = w0 + (w1 - w0) * f * f, mid = cx + bend(y);
+    for (let x = Math.round(mid - w / 2); x < Math.round(mid + w / 2); x++) {
+      const u = (x + 0.5 - (mid - w / 2)) / w; let v = 3.7 - u * 3.1;
+      if (style === 'groove' && nz(x, 1, k) < 0.42 && nz(x, y >> 2, k + 1) < 0.72) v -= 1.2;
+      if (style === 'scale' && (nz(x >> 1, (y + (x >> 1)) / 3 | 0, k) < 0.36)) v -= 1.1;
+      if (y < y0 + 5) v -= 1.5 - (y - y0) * 0.25;                       // sombra de la copa
+      let c = pal[Math.max(0, Math.min(4, Math.round(v)))];
+      if (style === 'birch' && y > y0 + 2 && nz(x >> 1, y, k) < 0.2) c = INKY;
+      p.put(x, y, c);
+    }
+  }
+  const l = Math.round(cx - w1 / 2), r = Math.round(cx + w1 / 2) - 1;       // raíces: bajan en diagonal y se meten en la tierra, cada una a su altura
+  p.put(l - 1, y1, pal[2]); p.put(l - 1, y1 - 1, pal[3]); p.put(r + 1, y1, pal[0]);
+  if (w1 > 4) { p.put(l - 2, y1 + (k & 1), pal[2]); p.put(l + 1, y1 + 1, pal[2]); p.put(l + 2, y1 + 1, pal[1]); p.put(r, y1 + 1, pal[0]); if (k & 2) p.put(r + 2, y1 + 1, pal[0]); }
+}
+// Rama que se afina y se divide; devuelve las puntas. n: cuántas veces más se divide.
+function bough(p, rnd, x, y, ang, len, w, n, pal, spread = 0.55, up = 0.05) {
+  const steps = Math.ceil(len * 1.3), turn = (rnd() - 0.5) * 0.08;
+  for (let s = 0; s < steps; s++) {
+    x += Math.cos(ang) * len / steps; y += Math.sin(ang) * len / steps; ang += turn + (-Math.PI / 2 - ang) * up * 0.3;
+    const W = Math.max(1, Math.round(w * (1 - s / steps * 0.35))), flat = Math.abs(Math.cos(ang)) > 0.75;
+    for (let q = 0; q < W; q++) p.put(Math.round(x) + (flat ? 0 : q), Math.round(y) + (flat ? q : 0), pal[W === 1 ? 2 : q === 0 ? 3 : q === W - 1 ? 1 : 2]);
+  }
+  if (n <= 0) return;
+  const m = rnd() < 0.45 ? 3 : 2;
+  for (let q = 0; q < m; q++) bough(p, rnd, x, y, ang + (m === 3 ? q - 1 : q ? 1 : -1) * spread * (0.7 + rnd() * 0.6), len * (0.62 + rnd() * 0.22), w * 0.62, n - 1, pal, spread, up);
+}
+// Nieve apoyada sobre lo que no es vertical.
+function settleSnow(p, keep = 0.8, from = 0) {
+  const add = [];
+  for (let y = from + 1; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.at(x, y) && !p.at(x, y - 1) && (p.at(x - 1, y) || p.at(x + 1, y)) && nz(x >> 1, y >> 1, 5) < keep) add.push([x, y - 1, p.at(x + 1, y) ? 4 : 2]);
+  for (const [x, y, t] of add) p.put(x, y, SNOW[t]);
+}
+// Panal silvestre colgado de una rama (ax, ay = de dónde cuelga): capas de cera, luz a la izquierda y la boca abajo.
+const WAX = P('7a4e1c a06a24 c48a2c e0a840 f4cc70 fbe4a0'), MOUTH = P('5a3412 3a220e b07626');
+function hiveOn(p, ax, ay) {
+  p.put(ax, ay, WAX[0]); p.put(ax, ay + 1, WAX[0]);
+  for (let k = 0; k < 10; k++) for (let i = -5; i <= 5; i++) {
+    const ny = (k - 4.6) / 5, wid = 4.6 * Math.sqrt(Math.max(0, 1 - ny * ny * 0.85)) * (k < 2 ? 0.55 + k * 0.22 : 1), nx = i / Math.max(0.5, wid);
+    if (Math.abs(i) > wid) continue;
+    const nzz = Math.sqrt(Math.max(0, 1 - Math.min(1, nx * nx * 0.8 + ny * ny * 0.6))), band = Math.round(k + nx * nx * 1.2) % 2;
+    p.put(ax + i, ay + 1 + k, WAX[Math.max(0, Math.min(5, Math.round(2.4 - nx * 1.3 - ny * 0.7 + nzz * 0.9 - band * 0.8)))]);
+  }
+  for (let q = 0; q < 3; q++) for (let i = -1; i <= 1; i++) p.put(ax + i, ay + 7 + q, MOUTH[q]);
+}
+
+// ---- árboles enteros (48 de alto, el pie en la fila 46) ----
+export const VARIANTS = 5;
+const OAK = [
+  [[16, 24, 9, 7], [7, 22, 6, 6], [25, 22, 6, 6], [21, 15, 8, 7], [10, 14, 7, 7], [16, 8, 7, 6]],
+  [[17, 25, 9, 6], [24, 21, 7, 6], [8, 23, 6, 5], [14, 17, 8, 7], [22, 12, 7, 6], [12, 9, 6, 6]],
+  [[15, 25, 10, 6], [6, 20, 5, 5], [25, 23, 6, 5], [18, 17, 9, 7], [9, 13, 6, 6], [19, 8, 7, 5]],
+  [[16, 23, 10, 7], [24, 24, 6, 5], [8, 25, 6, 5], [23, 15, 7, 7], [9, 16, 7, 6], [15, 10, 8, 7]],
+  [[14, 25, 8, 6], [23, 24, 7, 6], [7, 19, 6, 6], [19, 18, 9, 7], [11, 11, 7, 6], [21, 9, 6, 5]],
+];
+const MAPLE = [                                                           // más alto y angosto, en forma de huevo
+  [[16, 26, 9, 6], [8, 23, 6, 6], [24, 23, 6, 6], [16, 18, 9, 7], [11, 12, 6, 6], [20, 11, 6, 6], [16, 6, 5, 5]],
+  [[15, 27, 9, 5], [23, 24, 6, 6], [8, 22, 6, 6], [18, 18, 8, 7], [12, 13, 6, 6], [18, 7, 6, 5]],
+  [[17, 26, 9, 6], [9, 25, 6, 5], [24, 20, 6, 6], [13, 18, 8, 7], [20, 12, 6, 6], [14, 7, 5, 5]],
+  [[16, 26, 10, 6], [7, 21, 5, 5], [25, 22, 5, 5], [17, 17, 8, 7], [12, 11, 6, 6], [18, 6, 5, 5]],
+  [[16, 27, 8, 5], [23, 22, 7, 6], [9, 22, 7, 6], [15, 15, 8, 6], [18, 8, 6, 5]],
+];
+const BIRCH = [                                                           // fino, con ramas que cuelgan
+  [[16, 27, 7, 6], [10, 23, 5, 7], [22, 22, 5, 7], [16, 17, 7, 7], [15, 9, 5, 7]],
+  [[15, 27, 7, 5], [21, 24, 5, 7], [10, 21, 5, 7], [17, 15, 6, 7], [16, 8, 4, 6]],
+  [[17, 27, 7, 6], [10, 25, 5, 6], [22, 19, 5, 7], [14, 16, 6, 7], [17, 8, 5, 6]],
+  [[16, 28, 6, 5], [11, 22, 6, 7], [21, 24, 5, 6], [18, 15, 6, 7], [14, 9, 5, 6]],
+  [[16, 26, 8, 6], [22, 21, 5, 6], [10, 19, 5, 6], [16, 13, 6, 7], [17, 7, 4, 5]],
+];
+const ACACIA = [                                                          // sombrilla: pisos chatos (cuadro de 40 de ancho)
+  [[20, 18, 16, 4], [8, 16, 7, 3.4], [32, 15, 7, 3.6], [15, 12, 9, 4], [26, 11, 8, 4], [20, 8, 7, 3.4]],
+  [[19, 17, 17, 4], [31, 17, 7, 3], [9, 14, 8, 3.6], [23, 12, 10, 4], [16, 8, 8, 3.6]],
+  [[21, 18, 16, 3.6], [9, 17, 7, 3], [30, 13, 9, 4], [15, 12, 10, 4], [23, 8, 7, 3]],
+];
+function drawPine(p, rnd, pal, bark, snow, v) {
+  trunk(p, rnd, 16, 36, 45, 3.4, 5, bark, 'scale');
+  const tiers = v % 2 ? 6 : 5, slim = 1 - (v % 3) * 0.07, tip = 1 + (v === 3 ? 3 : 0);
+  for (let k = tiers - 1; k >= 0; k--) {                                 // de abajo hacia arriba: cada piso tapa la base del de abajo
+    const y0 = tip + k * (31 - tip) / tiers, hgt = 9.5 + k * 0.7, half = (4.2 + k * (12 / tiers)) * slim, sx = (rnd() - 0.5) * 1.4;
+    const n = Math.max(3, Math.round(half / 1.9)), ph = rnd(), drop = Array.from({ length: n + 2 }, () => rnd() * 2.2);
+    for (let x = Math.floor(16 - half - 1); x <= 16 + half + 1; x++) {
+      const u = (x + 0.5 - 16 - sx * 0.3) / half; if (Math.abs(u) > 1) continue;
+      const g = (u + 1) / 2 * n + ph, gi = Math.floor(g), gf = g - gi, tooth = 1 - Math.abs(gf - 0.42) * 2;   // cada rama cuelga en punta
+      const yTop = y0 + Math.abs(u) * hgt * 0.92, yBot = y0 + hgt - Math.abs(u) * 0.6 + tooth * 2.4 - 1.4 + drop[gi] * 0.6;
+      for (let y = Math.floor(yTop); y <= yBot; y++) {
+        const f = (y - y0) / hgt;
+        let t = 3.1 - u * 1.25 - f * 1.1 + (gf < 0.42 ? 0.55 : -0.65) + (y - yTop < 1.2 ? 0.7 : 0) - (yBot - y < 1 ? 0.9 : 0);
+        if (f < 0.34 && k) t -= 1.5;                                      // debajo del piso de arriba, sombra
+        const on = snow && (f > 0.36 || !k) && y - yTop < 3.6 - Math.abs(u) * 1.2 + (nz(gi, k, 3) - 0.5) * 2 - (gf > 0.7 ? 1.6 : 0) && nz(gi, k, 9) > 0.12;   // una capa sobre cada piso, que cuelga por las ramas
+        p.put(x, y, on ? SNOW[Math.max(1, Math.min(4, Math.round(3.9 - u * 1.1 - (y - yTop) * 0.4)))] : pal[Math.max(0, Math.min(5, Math.round(t)))]);
+      }
+    }
+  }
+}
+function drawPalm(p, rnd, pal, bark, snow, v) {
+  const lean = v % 2 ? -1 : 1, amp = 2.4 + (v % 3) * 0.6, bend = y => Math.sin((46 - y) / 11) * amp * lean;
+  for (let y = 15; y <= 45; y++) {                                       // tronco con las marcas de las hojas viejas
+    const w = y > 42 ? 5 : y < 19 ? 3 : 3.4, x0 = Math.round(16 + bend(y) - w / 2), ring = y % 3;
+    for (let i = 0; i < Math.round(w); i++) p.put(x0 + i, y, bark[Math.max(0, Math.min(4, 4 - Math.round(i / w * 3.4) - (ring === 0 ? 1 : 0) - (y < 20 ? 1 : 0)))]);
+    if (ring === 0) p.put(x0 - 1, y, bark[3]);
+  }
+  const cx = 16 + bend(15), cy = 14;
+  const fronds = [[-2.3, 11, 0], [-0.75, 11, 0], [2.5, 9, 0], [0.6, 9, 0], [-1.55, 11, 1], [3.02, 14, 1], [0.12, 14, 1], [-2.7, 14, 2], [-0.42, 14, 2]];   // de atrás hacia adelante
+  for (const [a0, len, lift] of fronds) {
+    const a = a0 + (rnd() - 0.5) * 0.22, dx = Math.cos(a), dy = Math.sin(a), pt = t => [cx + dx * t, cy + dy * t + t * t * 0.052];
+    for (let t = 0; t <= len; t += 0.4) {
+      const [x, y] = pt(t), k = t / len, leaf = 5.4 * Math.sin(Math.PI * Math.min(1, k * 0.8 + 0.2)) + 0.6, comb = Math.floor(t * 0.9) % 2;   // folíolos que cuelgan, de a pares
+      for (let q = 1; q <= leaf - comb * 1.4; q++) p.put(Math.round(x + dx * q * 0.45), Math.round(y + q), pal[Math.max(0, Math.min(5, Math.round(1.6 + lift * 0.75 - q * 0.36 - dx * 0.55 - comb * 0.8)))]);
+      if (Math.abs(dy) > 0.6) for (const s of [-1, 1]) for (let q = 1; q <= leaf * 0.55; q++) p.put(Math.round(x + s * q), Math.round(y + q * 0.8), pal[Math.max(0, Math.min(5, Math.round(2.6 + lift * 0.6 - (s > 0 ? 1.2 : 0) - comb * 0.8)))]);
+    }
+    for (let t = 0; t <= len; t += 0.4) { const [x, y] = pt(t); p.put(Math.round(x), Math.round(y), snow && t > 2 && t < len - 1 && lift ? SNOW[dx < 0 ? 4 : 3] : pal[Math.min(5, 3 + (lift ? 1 : 0) - (dx > 0.3 ? 1 : 0) + (t > len * 0.25 && t < len * 0.75 ? 1 : 0))]); }
+  }
+  for (const [a, b] of [[-3, 1], [1, 2], [-1, 3]]) { const X = Math.round(cx) + a, Y = cy + b, c = BARK.palm; p.put(X, Y, c[3]); p.put(X + 1, Y, c[1]); p.put(X, Y + 1, c[1]); p.put(X + 1, Y + 1, c[0]); }   // cocos
+}
+function drawBare(p, rnd, shape, pal, twig, levels, snow) {               // ramas peladas
+  const birch = shape === 'birch', lean = (rnd() - 0.5) * 0.2;
+  bough(p, rnd, 15, 28, -1.57 + lean, birch ? 12 : 11, birch ? 2 : 3, levels, twig, birch ? 0.38 : 0.5, 0.05);
+  bough(p, rnd, 14, 31, -2.45, birch ? 8 : 10, birch ? 1.4 : 2.4, levels, twig, 0.6, 0.12);
+  bough(p, rnd, 17, 30, -0.7, birch ? 8 : 10, birch ? 1.4 : 2.4, levels, twig, 0.6, 0.12);
+  p.fine = 27; if (snow) settleSnow(p, 0.4);
+  trunk(p, rnd, 16, 27, 45, birch ? 2.6 : 3.6, birch ? 3.6 : 6, pal, birch ? 'birch' : 'groove');
+}
+function drawTreePic(shape, leaves, v, hive) {
+  const rnd = seeded(seedOf(shape, v)), snow = leaves.endsWith('*'), pal = LEAF[snow ? leaves.slice(0, -1) : leaves] ?? LEAF.green1, bark = barkOf(shape, leaves);
+  if (shape === 'pine') { const p = pic(32, 48); drawPine(p, rnd, pal, bark, snow, v); return p; }
+  if (shape === 'palm') { const p = pic(32, 48); drawPalm(p, rnd, pal, bark, snow, v); return p; }
+  if (shape === 'acacia') {
+    const p = pic(40, 48), a = ACACIA[v % ACACIA.length];
+    trunk(p, rnd, 20, 30, 45, 3, 5, bark);
+    for (const [x, ang, len] of [[19, -2.3, 12], [20, -0.85, 12], [20, -1.75, 11]]) bough(p, rnd, x, 31, ang, len, 2.4, 1, bark, 0.4, 0.05);
+    crown(p, a, pal, rnd, { tuft: 'flat', gap: 3, top: 4, bottom: 21, snow: snow ? 0.75 : 0 });
+    if (hive) { bough(p, rnd, 21, 27, -0.55, 7, 1, 0, bark); hiveOn(p, 27, HIVE_AT.acacia[1]); }
+    return p;
+  }
+  const p = pic(32, 48);
+  if (shape === 'bush') {                                                    // mata alta de la pradera, sin tronco
+    if (leaves === 'bare') { for (const [x, a] of [[14, -2.2], [16, -1.6], [18, -1], [15, -1.9], [17, -1.25]]) bough(p, rnd, x, 45, a, 6, 1.4, 2, BARK.twig, 0.45, 0.05); p.fine = 44; settleSnow(p, 0.6); return p; }
+    crown(p, [[16, 41, 10, 4.5], [8, 40, 5.5, 5], [24, 40, 5.5, 5], [20, 35, 6, 5], [12, 34, 6, 5]], pal, rnd, { gap: 2.4, top: 28, bottom: 46 }); return p;
+  }
+  const birch = shape === 'birch', twigs = birch ? BARK.twig : BARK[leaves === 'char' ? 'char' : 'oak'];
+  if (leaves === 'bare') {
+    drawBare(p, rnd, shape, bark, birch ? BARK.twig : bark, 2, true);
+  } else {
+    trunk(p, rnd, 16, 27, 45, birch ? 2.6 : 4, birch ? 3.6 : 6, bark, birch ? 'birch' : 'groove');
+    bough(p, rnd, 14, 33, -2.3, 9, birch ? 1 : 2, 0, twigs); bough(p, rnd, 17, 32, -0.85, 9, birch ? 1 : 2, 0, twigs);
+    const maple = /^(maple|red)/.test(leaves);
+    crown(p, (birch ? BIRCH : maple ? MAPLE : OAK)[v], pal, rnd, { tuft: birch ? 'hang' : maple ? 'point' : 'round', gap: birch ? 2.5 : 2.8 });
+  }
+  if (hive) { bough(p, rnd, 17, 34, -0.45, 8, birch ? 1 : 2, 0, twigs); hiveOn(p, ...HIVE_AT[shape]); }
+  return p;
+}
+export const treeFrame = (shape, leaves, v = 0, hive = false, pick = false) => frame(`T|${shape}|${leaves}|${v}|${hive ? 1 : 0}`, pick, () => drawTreePic(shape, leaves, v, hive));
+
+// Sombra en el suelo, corrida hacia el sureste. Con la copa pelada, apenas la del tronco y las ramas.
+export const shadowFrame = (shape, bare) => kept(`S|${shape}|${bare}`, () => {
+  const rx = shape === 'acacia' ? 15 : shape === 'birch' ? 9 : shape === 'palm' ? 8 : 12, ry = 4, c = cv(rx * 2 + 4, ry * 2 + 4), x = c.getContext('2d');
+  x.fillStyle = bare ? 'rgba(24,26,66,0.15)' : 'rgba(18,24,52,0.3)';
+  for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) if (Math.hypot((i + 0.5 - rx - 2) / rx, (j + 0.5 - ry - 2) / ry) + (nz(i / 3 | 0, j / 2 | 0, 31) - 0.5) * 0.3 < 1) x.fillRect(i, j, 1, 1);
+  return c;
+});
+
+// ---- brotes, tocones y quemados (el pie en la fila de abajo menos dos) ----
+const DIRT = [[84, 58, 34, 120], [122, 90, 58, 100], [106, 76, 48, 100]].map(([r, g, b, a]) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0);
+const ASH = [[60, 54, 52, 118], [110, 102, 98, 108], [142, 134, 130, 98]].map(([r, g, b, a]) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0);
+function spill(p, cx, cy, rx, ry, C) {                                       // tierra o ceniza que se deshace en el pasto
+  for (let y = Math.floor(cy - ry - 1); y <= cy + ry + 1; y++) for (let x = Math.floor(cx - rx - 1); x <= cx + rx + 1; x++) {
+    const d = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry) + (nz(x >> 1, y, 12) - 0.5) * 0.5; if (d < 1) p.put(x, y, C[d < 0.45 ? 0 : nz(x >> 1, y, 13) < 0.5 ? 1 : 2]);
+  }
+}
+// stage 0: brote recién salido; 1: arbolito con la forma de su especie.
+export const saplingFrame = (shape = 'oak', leaves = 'green0', stage = 0, pick = false) => frame(`Y|${shape}|${leaves}|${stage}`, pick, () => {
+  const p = pic(32, 32), rnd = seeded(seedOf(shape, 5 + stage)), snow = leaves.endsWith('*'), bare = leaves === 'bare', pal = LEAF[snow ? leaves.slice(0, -1) : leaves] ?? LEAF.green0, bark = barkOf(shape, leaves);
+  spill(p, 16, 29, stage ? 6 : 5, 2, DIRT);
+  const y0 = stage ? 15 : 22;
+  if (shape === 'pine') {
+    p.put(16, 29, bark[2]); p.put(16, 28, bark[2]);
+    const hgt = stage ? 17 : 8, n = stage ? 3 : 2;
+    for (let y = 0; y < hgt; y++) { const f = y / hgt, half = (1 - Math.abs((f * n) % 1 - 1) * 0.55) * (0.6 + f * (stage ? 5.6 : 3)); for (let x = Math.round(16.5 - half); x < 16.5 + half; x++) p.put(x, 28 - hgt + y, snow && (f * n) % 1 < 0.35 && x < 18 ? SNOW[4] : pal[Math.max(0, Math.min(5, Math.round(3.6 - (x - 16) * 0.55 - ((f * n) % 1 > 0.75 ? 1.3 : 0) - ((f * n) % 1 < 0.2 && y > 2 ? 1.2 : 0))))]); }
+    return p;
+  }
+  if (shape === 'palm') { for (const [dx, len] of stage ? [[-1, 8], [1, 8], [-0.5, 9], [0.5, 9], [0.05, 8]] : [[-0.8, 4], [0.8, 4], [0.1, 5]]) for (let t = 0; t <= len; t += 0.5) { const x = 16 + dx * t, y = 28 - t * (1.5 - Math.abs(dx) * 0.4) + t * t * 0.09; p.put(Math.round(x), Math.round(y), pal[t > len * 0.5 ? 4 : 3]); p.put(Math.round(x), Math.round(y) + 1, pal[1]); } return p; }
+  for (let y = y0 + 3; y <= 29; y++) { p.put(16, y, bark[y < y0 + 6 ? 1 : 3]); if (stage && y > y0 + 8) p.put(17, y, bark[1]); }
+  if (bare) { for (const [y, a] of [[y0 + 7, -2.2], [y0 + 5, -0.9], [y0 + 4, -1.6]]) bough(p, rnd, 16, y, a, stage ? 6 : 3, 1, stage, BARK.twig, 0.45, 0.05); p.fine = y0 + 8; settleSnow(p, 0.5, 0); return p; }
+  if (stage) crown(p, shape === 'birch' ? [[16, 18, 4, 5], [16, 12, 3, 5]] : shape === 'acacia' ? [[16, 14, 8, 2.6], [15, 11, 5, 2.4]] : [[16, 19, 6, 4], [12, 16, 4, 4], [20, 15, 4, 4], [16, 11, 4, 4]], pal, rnd, { tuft: 'small', gap: 1.8, top: 7, bottom: 23 });
+  else for (const [x, y, s] of [[14, 24, -1], [18, 23, 1], [15, 21, -1], [17, 20, 1], [16, 18, 0]]) { p.put(x, y, pal[4]); p.put(x + s, y, pal[s < 0 ? 5 : 3]); p.put(x + (s < 0 ? 0 : -0) + 0, y + 1, pal[2]); }
+  return p;
+});
+const CUT = P('a87848 c89a60 e0ba80 f0d6a2');
+export const stumpFrame = (shape = 'oak', snow = false, pick = false) => frame(`K|${shape}|${snow}`, pick, () => {
+  const p = pic(32, 20), bark = barkOf(shape), thin = shape === 'birch' || shape === 'palm' || shape === 'acacia', rx = thin ? 4.2 : 5.6, cy = 9;
+  spill(p, 16.5, 17, rx + 5, 2, DIRT);
+  for (const [a, b, d, e] of [[-1, 14, -6, 17], [1, 14, 6, 17], [-0.4, 15, -2.6, 18], [0.5, 15, 2.6, 18]]) for (let t = 0; t <= 1; t += 0.14) { const x = 16.5 + (a * rx * (1 - t) + d * t), y = b + (e - b) * t; p.put(Math.round(x), Math.round(y) - 1, bark[a < 0 ? 3 : 2]); p.put(Math.round(x), Math.round(y), bark[1]); }
+  for (let y = cy; y <= 16; y++) for (let x = Math.round(16.5 - rx); x < 16.5 + rx; x++) {
+    const u = (x + 0.5 - 16.5) / rx; if (y > 16 - u * u * 2) continue;
+    p.put(x, y, shape === 'birch' && nz(x >> 1, y, 8) < 0.2 ? INKY : bark[Math.max(0, Math.min(4, Math.round(2.5 - u * 1.5 - (nz(x, 1, 21) < 0.4 ? 1 : 0))))]);
+  }
+  for (let y = 5; y <= 13; y++) for (let x = 9; x <= 24; x++) {               // el corte: anillos, con luz a la izquierda
+    const d = Math.hypot((x + 0.5 - 16.5) / rx, (y + 0.5 - cy) / 2.8); if (d > 1) continue;
+    const ring = Math.floor(d * (thin ? 4 : 5) + 0.3) % 2;
+    p.put(x, y, d > 0.84 ? bark[x < 17 ? 4 : 2] : CUT[Math.max(0, Math.min(3, 2 - ring + (x < 15 ? 1 : 0) - (d < 0.18 ? 1 : 0)))]);
+  }
+  for (let q = 0; q < 3; q++) p.put(17 + q, cy - (q >> 1), CUT[0]);             // la rajadura del secado
+  if (snow) { for (let y = 5; y <= 12; y++) for (let x = 9; x <= 24; x++) { const d = Math.hypot((x + 0.5 - 16.3) / (rx + 0.4), (y + 0.5 - cy + 0.8) / 2.7); if (d < 1) p.put(x, y, SNOW[d > 0.7 && x > 17 ? 2 : y < 8 ? 4 : 3]); } return p; }
+  const moss = LEAF.green1; for (const [x, y, t] of [[20, 14, 2], [19, 15, 3], [20, 15, 2], [21, 15, 1], [18, 16, 3], [20, 16, 1]]) if (!thin) p.put(x, y, moss[t]);
+  for (const [a, b, w] of [[5, 16, 2], [26, 15, 2], [24, 18, 1], [8, 18, 1]]) for (let q = 0; q < w; q++) { p.put(a + q, b, CUT[2]); }   // astillas del hachazo
+  return p;
+});
+// Árbol quemado en pie: ramas partidas y carbonizadas sobre su ceniza. hot: brasas en las grietas.
+const EMBER = P('a8401a f08a30 ffd070');
+export const snagFrame = (conifer, v = 0, hot = false, pick = false) => frame(`Q|${conifer ? 1 : 0}|${v}|${hot ? 1 : 0}`, pick, () => {
+  const p = pic(32, 48), rnd = seeded(seedOf('snag', v + (conifer ? 9 : 0))), C = BARK.char;
+  spill(p, 16, 44.5, 11, 2.6, ASH);
+  if (conifer) {
+    for (let y = 12 + v * 2, k = v; y < 37; y += 3 + (k % 2), k++) bough(p, rnd, 16, y, k % 2 ? 0.25 : Math.PI - 0.25, 2.5 + (y - 8) * 0.17 * (0.6 + rnd() * 0.6), 1, 0, C, 0, 0);
+    trunk(p, rnd, 16, 7 + v * 2, 45, 1.6, 5, C, 'scale');
+  } else {
+    bough(p, rnd, 14, 27, -2.2, 12, 3, 1, C, 0.4, 0.05); bough(p, rnd, 17, 26, -0.95, 12, 3, 1, C, 0.4, 0.05); bough(p, rnd, 16, 24, -1.6 + (v - 1) * 0.15, 7, 2, v === 1 ? 1 : 0, C, 0.4, 0);
+    trunk(p, rnd, 16, 22, 45, 4, 6.4, C, 'scale');
+  }
+  if (hot) for (const [x, y] of [[16, 30], [15, 36], [17, 40], [15, 42], [16, 34]]) { p.put(x, y, EMBER[2]); p.put(x, y + 1, EMBER[1]); p.put(x + 1, y + 1, EMBER[0]); }
+  return p;
+});
+// Tronco quemado caído (v 0 y 1) o solo la base astillada (v 2).
+export const fallenSnagFrame = (v = 0, pick = false) => frame(`F|${v}`, pick, () => {
+  const p = pic(32, 20), rnd = seeded(70 + v), C = BARK.char;
+  if (v === 2) {
+    spill(p, 16, 17, 8, 2.2, ASH);
+    for (let x = 12; x <= 19; x++) { const top = 7 + Math.round(nz(x >> 1, 1, 33) * 6); for (let y = top; y <= 17; y++) p.put(x, y, y === top ? CUT[0] : C[Math.max(0, Math.min(4, Math.round(3.4 - (x - 12) * 0.42 - (nz(x, y / 3 | 0, 5) < 0.4 ? 1 : 0))))]); }
+    return p;
+  }
+  const x0 = v ? 9 : 4, x1 = v ? 24 : 27; spill(p, (x0 + x1) / 2, 17, (x1 - x0) / 2 + 3, 2.4, ASH);
+  bough(p, rnd, x0 + 8, 12, -1.9, 5, 1, 0, C); if (!v) bough(p, rnd, x0 + 15, 12, -1.1, 6, 1.4, 0, C);
+  for (let x = x0; x <= x1; x++) for (let q = 0; q < 5; q++) { const y = 12 + q - (v ? Math.round((x - x0) / 14) : 0); if (x > x1 - 2 && nz(x, q, 4) < 0.5) continue; p.put(x, y, C[Math.max(0, Math.min(4, Math.round(3.8 - q * 0.8 - (nz(x / 3 | 0, q, 6) < 0.35 ? 1 : 0))))]); }
+  for (let q = 0; q < 5; q++) p.put(x0, 12 + q, q === 0 || q === 4 ? C[1] : CUT[q === 2 ? 0 : 1]);
+  return p;
+});
+
+// ---- arbusto de bayas (32x24, el pie en la fila 21) ----
+// n: racimos maduros que le quedan de verdad. En invierno se le caen casi todas las hojas; lo que no comieron sigue colgado.
+const BERRY = P('7a1a36 b3263a e04a50 ffc4bc'), BERRY_AT = [[9, 10], [20, 7], [14, 13], [24, 13], [6, 15]];
+const BUSH = [LEAF.green0, LEAF.green1, P('3a3a34 5a5232 82703a a88c44 c8a856 e2cc84')];
+export const berryBushFrame = (n, season = 1, v = 0, pick = false) => frame(`BB|${n}|${season}|${v}`, pick, () => {
+  const p = pic(32, 24), rnd = seeded(4242 + v * 31);
+  if (season === 3) {
+    for (const [x, a] of [[12, -2.5], [14, -2.05], [16, -1.6], [18, -1.1], [20, -0.65], [15, -1.85], [17, -1.3]]) bough(p, rnd, x, 21, a, 7 + rnd() * 3, 1.4, 1, BARK.twig, 0.42, 0.04);
+    p.fine = 20; settleSnow(p, 0.5);
+    for (let k = 0; k < 7; k++) { const x = 5 + Math.floor(rnd() * 22), y = 9 + Math.floor(rnd() * 9); if (p.at(x, y)) { p.put(x, y, BUSH[2][3]); p.put(x + 1, y, BUSH[2][1]); } }
+  } else {
+    for (const x of [13, 16, 19]) p.put(x, 21, BARK.oak[1]);
+    const w = v === 1 ? 1 : 0;
+    crown(p, [[16, 15, 11, 5], [7 + w, 15, 5.5, 5], [25 - w, 15, 5.5, 5], [11, 10, 6, 5], [21, 9 + w, 6, 5], [16, 7, 5.5, 4.5]], BUSH[season], rnd, { gap: 2.4, top: 1, bottom: 26 });
+  }
+  for (let k = 0; k < Math.min(n, 5); k++) for (const [i, j] of [[0, 0], [2, 1], [0, 2]]) {   // racimo: tres bayas redondas
+    const x = BERRY_AT[k][0] + i + (v === 2 ? 1 : 0), y = BERRY_AT[k][1] + j;
+    p.put(x, y, BERRY[i || j ? 2 : 3]); p.put(x + 1, y, BERRY[1]); p.put(x, y + 1, BERRY[1]); p.put(x + 1, y + 1, BERRY[0]);
+  }
+  return p;
+});
+export const burntBushFrame = (sprout, pick = false) => frame(`BX|${sprout ? 1 : 0}`, pick, () => {
+  const p = pic(32, 24), rnd = seeded(88), g = LEAF.green0;
+  spill(p, 16, 20, 10, 2.4, ASH);
+  for (const [x, a] of [[14, -2.35], [16, -1.7], [18, -0.9]]) bough(p, rnd, x, 21, a, 7.5, 1.6, 1, BARK.char, 0.5, 0.06);
+  p.fine = 17;
+  if (sprout) for (const [x, y] of [[10, 18], [14, 17], [18, 18], [21, 16], [16, 19]]) { p.put(x, y, g[4]); p.put(x + 1, y, g[3]); p.put(x, y + 1, g[2]); p.put(x + 1, y - 1, g[5]); }
+  return p;
+});
+
+// ---- de lejos: el mismo dibujo a la mitad (8 puntos por casilla, el grano del suelo) ----
+// De cada cuadrito de 2x2 queda un color que ya estaba (el que más se repite), así no se ensucian los tonos.
+const halves = new WeakMap();
+export function half(img) {
+  let c = halves.get(img); if (c) return c;
+  const w = img.width >> 1, h = img.height >> 1, s = new Uint32Array(img.getContext('2d').getImageData(0, 0, img.width, img.height).data.buffer), p = pic(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const q = [0, 1, img.width, img.width + 1].map(o => s[y * 2 * img.width + x * 2 + o]), full = q.filter(v => v >>> 24 > 30);
+    if (full.length < 2) continue;
+    p.px[y * w + x] = full.find((v, k) => full.indexOf(v) !== k) ?? full[full.length >> 1];
+  }
+  halves.set(img, c = p.done()); return c;
+}

@@ -7,7 +7,7 @@ import { drawWallPiece, GROUND } from './walls.js';
 import { drawFarmGround, cropItems, drawCrop } from './farms.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { wellFrame } from './well.js';
-import { drawHoneyDrip } from './insects.js?v=241';
+import { drawHoneyDrip } from './insects.js?v=242';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
@@ -18,10 +18,10 @@ import { animalRig, walkPhase, rigSweep } from './rig.js';
 import { beastBody, hasBody } from './beasts.js';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { seasonLeaves } from '../world/seasons.js';
+import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=242';
 import { humanRig } from './rig-human.js';
 import { drawFlag } from './flags.js';
-import { pxOval, HD_Z, BODY, BODY_FAR, CHIMNEY, villagerFrame, houseFrame, fireFrame, treeFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame } from './hd.js';
+import { pxOval, HD_Z, BODY, BODY_FAR, CHIMNEY, villagerFrame, houseFrame, fireFrame } from './hd.js';
 import { hallFrame, buildingFrame, pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './buildings.js';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
@@ -89,7 +89,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   if (grid) for (const i of grid.bushList) {                                  // arbustos de bayas
     if (grid.grassMax(i) === 0) continue;
     if (sortBush) { bushItems.push({ bush: i, x: i % grid.w, y: ((i / grid.w) | 0) + 0.9 }); continue; }
-    drawBush(ctx, cam, grid, i, timeMs, vw, vh);
+    if (picked?.k === 'bush' && picked.i === i) drawBush(ctx, cam, grid, i, timeMs, vw, vh);   // de lejos ya están en la capa de árboles (plants-far.js): solo el elegido
   }
   for (const egg of w.query('Egg', 'Position')) {                            // nidos con huevos: pixel art del tamaño de las gallinas
     const p = w.get(egg, 'Position'), g = w.get(egg, 'Egg');
@@ -441,14 +441,15 @@ function wallItems(grid, cam, vw, vh, list) {
   }
 }
 function treeItems(grid, cam, vw, vh, list) {
-  const t = TILE * cam.z, now = grid.tickNow ?? 0, hives = new Map((grid.hives ?? []).map(h => [h.y * grid.w + h.x, h]));
+  const t = TILE * cam.z, now = grid.tickNow ?? 0, season = grid.season ?? 0, leavesOf = (kind, x, y) => foliage(kind[1], season, hash(x, y, (grid.map.seed ?? 0) + 5)), hives = new Map((grid.hives ?? []).map(h => [h.y * grid.w + h.x, h]));
   const x0 = Math.max(0, Math.floor(-cam.x / t) - 2), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
   const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 2), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 3);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * grid.w + tx;
-    if (grid.tree[i]) { const k = treeAt(grid, i), burn = grid.fire?.[i]; if (k) list.push({ x: tx, y: ty + 0.85, hv: hives.get(i), k: [k[0], burn ? (burn > 200 ? 'scorch' : 'char') : seasonLeaves(k[1], grid.season ?? 0, hash(tx, ty, (grid.map.seed ?? 0) + 5))] }); continue; }   // hv: panal colgado   // el que arde se tuesta y se ennegrece
+    if (grid.tree[i]) { const k = treeAt(grid, i), burn = grid.fire?.[i]; if (k) list.push({ x: tx, y: ty + 0.85, hv: hives.get(i), k: [k[0], burn ? (burn > 200 ? 'scorch' : 'char') : leavesOf(k, tx, ty)] }); continue; }   // hv: panal colgado   // el que arde se tuesta y se ennegrece
     const until = grid.treeCutUntil[i];
-    if (!until || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i] || !treeAt(grid, i)) continue;
+    if (!until || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i]) continue;
+    const kind = treeAt(grid, i); if (!kind) continue;
     const left = until - now;
     const snag = grid.snag?.[i];
     if (snag && left > ROT_TICKS) { list.push({ x: tx, y: ty + 0.85, snag, hot: (grid.burnt?.[i] ?? 0) > 57 }); continue; }   // árbol quemado, en pie
@@ -458,7 +459,8 @@ function treeItems(grid, cam, vw, vh, list) {
       continue;
     }
     if (left > SAPLING_TICKS && left <= ROT_TICKS) continue;                  // el tocón ya se pudrió y todavía no brota
-    list.push({ x: tx, y: ty + 0.8, stump: left > SAPLING_TICKS ? 'stump' : 'sapling' });
+    if (left > SAPLING_TICKS) list.push({ x: tx, y: ty + 0.8, stump: 'stump', shape: kind[0], snow: season === 3 });
+    else list.push({ x: tx, y: ty + 0.8, stump: 'sapling', shape: kind[0], leaves: leavesOf(kind, tx, ty), v: left < SAPLING_TICKS / 2 ? 1 : 0 });   // brote y, al otro día, arbolito
   }
 }
 // Viento: la copa se mece en franjas (arriba más, el tronco quieto), cada árbol con su propio ritmo; las ráfagas
@@ -515,43 +517,35 @@ function drawBush(ctx, cam, grid, i, timeMs, vw, vh) {
     const sx = cam.x + ((i % grid.w) + 0.5) * TILE * cam.z, sy = cam.y + (((i / grid.w) | 0) + 0.85) * TILE * cam.z;
     const m = 10 + 2 * TILE * cam.z;
     if (sx < -m || sy < -m || sx > vw + m || sy > vh + m) return;
-    const n = Math.floor(grid.berries[i]), burnt = grid.burnt?.[i] ?? 0;
+    const n = Math.floor(grid.berries[i]), burnt = grid.burnt?.[i] ?? 0, isPicked = picked?.k === 'bush' && picked.i === i;
     if (burnt > BUSH_CHAR) {                                                  // quemado: ramitas negras (rebrota a la semana)
-      if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; ctx.drawImage(burntBushFrame(burnt <= BUSH_SPROUT), sx - 16 * u, sy - 21 * u, 32 * u, 24 * u); return; }
-      const s = PIXEL * cam.z; ctx.fillStyle = '#2a2220'; ctx.fillRect(sx - 3 * s, sy - 5 * s, 6 * s, 5 * s); return;
+      const img = burntBushFrame(burnt <= BUSH_SPROUT, isPicked); standing(ctx, cam.z >= HD_Z * 0.8 ? img : half(img), sx, sy, TILE * cam.z / 16, cam.z >= HD_Z * 0.8 ? 1 : 2); return;
     }
-    if (cam.z >= HD_Z * 0.8) { const u = TILE * cam.z / 16; swayDraw(ctx, outlined(berryBushFrame(n), picked?.k === 'bush' && picked.i === i ? PICK : INK), sx - 17 * u, sy - 22 * u, 34 * u, 26 * u, u, { x: i % grid.w, y: (i / grid.w) | 0 }, timeMs, 0.45); return; }
-    const s = PIXEL * cam.z, img = structureFrame('bush', n);
-    ctx.drawImage(img, sx - 8 * s, sy - 10 * s, 16 * s, 12 * s);
+    const u = TILE * cam.z / 16, x = i % grid.w, y = (i / grid.w) | 0, img = berryBushFrame(n, grid.season ?? 0, Math.floor(hash(x, y, 91) * 3), isPicked);
+    if (cam.z >= HD_Z * 0.8) swayDraw(ctx, img, sx - 17 * u, sy - 22 * u, 34 * u, 26 * u, u, { x, y }, timeMs, 0.45);
+    else standing(ctx, half(img), sx, sy, u, 2);
 }
-// La sombra al pie de un árbol, guardada como dibujo (es siempre la misma): se pega de una vez.
-const shades = new Map();
-function treeShadow(ctx, x, y, wide, P) {
-  let c = shades.get(wide);
-  if (!c) { c = document.createElement('canvas'); c.width = 2 * Math.round(11 * wide) + 1; c.height = 9; const g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,0.22)'; pxOval(g, (c.width - 1) / 2, 4, 11 * wide, 3.5, 1); shades.set(wide, c); }
-  const X = Math.round(x / P) * P, Y = Math.round(y / P) * P;
-  ctx.drawImage(c, X - (c.width - 1) / 2 * P, Y - 4 * P, c.width * P, 9 * P);
-}
+// Pega un dibujo con el pie en (x, y). k: píxeles de arte por cada píxel del dibujo (2 en los de lejos).
+function standing(ctx, img, x, y, S, k = 1) { ctx.drawImage(img, x - img.width / 2 * S * k, y + 4 * S - img.height * S * k, img.width * S * k, img.height * S * k); }
 function drawTree(ctx, cam, it, timeMs, grid) {
-  const ink = grid && treePicked(grid, it) ? PICK : INK;
+  const pick = !!(grid && treePicked(grid, it));
   const S = TILE * cam.z / 16, jit = (hash(it.x, it.y | 0, 77) - 0.5) * 5 * S;
   const cx = cam.x + (it.x + 0.5) * TILE * cam.z + jit, bottom = cam.y + (it.y + 0.15) * TILE * cam.z;
+  const put = img => ctx.drawImage(img, cx - img.width / 2 * S, bottom + 2 * S - img.height * S, img.width * S, img.height * S);
   if (it.stump) {
-    const img = outlined(it.stump === 'stump' ? stumpFrame() : it.stump === 'fallen' ? fallenSnagFrame(it.v) : saplingFrame(), ink);
-    if (it.flip) { ctx.save(); ctx.translate(cx, 0); ctx.scale(-1, 1); ctx.drawImage(img, -17 * S, bottom - 16 * S, 34 * S, 18 * S); ctx.restore(); return; }
-    ctx.drawImage(img, cx - 17 * S, bottom - 16 * S, 34 * S, 18 * S); return;
+    const img = it.stump === 'stump' ? stumpFrame(it.shape, it.snow, pick) : it.stump === 'fallen' ? fallenSnagFrame(it.v, pick) : saplingFrame(it.shape, it.leaves, it.v, pick);
+    if (it.flip) { ctx.save(); ctx.translate(2 * cx, 0); ctx.scale(-1, 1); put(img); ctx.restore(); return; }
+    put(img); return;
   }
-  if (it.snag) {
-    ctx.drawImage(outlined(snagFrame(it.snag === 1, Math.floor(hash(it.x, it.y | 0, 91) * 3), it.hot), ink), cx - 17 * S, bottom - 48 * S, 34 * S, 50 * S);
-    return;
-  }
-  const [shape, leaves] = it.k, wide = shape === 'acacia' ? 1.2 : 1;
-  treeShadow(ctx, cx + 3 * S, bottom - 1.5 * S, wide, Math.max(1, S));
-  const img = outlined(treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * 3), !!it.hv), ink);
+  if (it.snag) { put(snagFrame(it.snag === 1, Math.floor(hash(it.x, it.y | 0, 91) * 3), it.hot, pick)); return; }
+  const [shape, leaves] = it.k, shade = shadowFrame(shape, leaves === 'bare');
+  ctx.drawImage(shade, cx + (4 - shade.width / 2) * S, bottom - (1.5 + shade.height / 2) * S, shade.width * S, shade.height * S);
+  const img = treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), !!it.hv, pick), w = img.width * S;
   const fa = canopyAlpha(it, it.x + 0.5 + jit / (TILE * cam.z), timeMs);
   if (fa < 1) ctx.globalAlpha = fa;
-  swayDraw(ctx, img, cx - 17 * S * wide, bottom - 48 * S, 34 * S * wide, 50 * S, S, it, timeMs, shape === 'pine' ? 0.6 : 1);
+  swayDraw(ctx, img, cx - w / 2, bottom - 48 * S, w, 50 * S, S, it, timeMs, shape === 'pine' ? 0.6 : 1);
   if (fa < 1) ctx.globalAlpha = 1;
+  const wide = shape === 'acacia' ? 1.2 : 1;                                 // el ancho con que HIVE_AT mide la boca del panal
   if (it.hv) drawHoneyDrip(ctx, it.hv, shape, cx - 17 * S * wide, bottom - 48 * S, S * wide * 34 / 32, S * 50 / 48, timeMs);
 }
 // Aldeano de cerca: lo que necesita su cuerpo procedural (hacia dónde va, qué hace, cómo está, qué mira, el terreno).
