@@ -17,6 +17,7 @@ body{background:#121a16;color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-sy
 .px{font-family:var(--px)}
 .stage{position:relative;flex:1;background:#1d4a6e;overflow:hidden;touch-action:none}
 .stage>canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#gl,#top2d{pointer-events:none}
 .glass{position:absolute;background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.35)}
 [hidden]{display:none!important}
 
@@ -428,6 +429,8 @@ button,select,input{touch-action:manipulation}
 <body>
 <main class="stage" id="stage">
   <canvas id="cv"></canvas>
+  <canvas id="gl" hidden></canvas>
+  <canvas id="top2d" hidden></canvas>
 
   <header class="glass top">
     <span id="clock"><span id="clockTxt">Día 1 · 06:00</span><span id="season"><span id="seasonTxt">Primavera</span><img id="wx" alt="" hidden></span></span>
@@ -496,6 +499,6 @@ button,select,input{touch-action:manipulation}
   <div class="tooltip" id="tooltip" hidden></div>
   <nav class="toolbar" id="toolbar" aria-label="Herramientas"></nav>
 </main>
-<script type="module" src="src/main.js?v=221"></script>
+<script type="module" src="src/main.js?v=222"></script>
 </body>
 </html>
