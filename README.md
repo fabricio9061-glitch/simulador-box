@@ -2,6 +2,8 @@
 
 Juego de simulación de mundo 2D en el navegador.
 
+**¿Vas a seguir el proyecto, o sos una IA que recién llega?** Empezá por [AGENTS.md](AGENTS.md): reglas, guía de arte, pendientes y cómo se trabaja.
+
 ## Estado actual: terreno, animales, reproducción, genética, aldea, agricultura, construcción, ganadería y partidas guardadas
 
 El juego usa módulos de JavaScript, así que hay que abrirlo desde un servidor local (abrir el archivo con doble clic no carga los módulos):
@@ -239,56 +241,7 @@ O con Node: `npx serve`.
 
 ## Estructura
 
-```
-index.html                 interfaz y estilos; carga src/main.js
-src/main.js                arranque, bucle de juego, entrada del ratón y teclado
-src/core/ecs.js            ECS ligero (entidades, componentes, consultas)
-src/core/rng.js            aleatorio con semilla
-src/core/time.js           reloj del juego, ticks y día/noche
-src/world/noise.js         ruido de valor y fBm
-src/world/biomes.js        lista de biomas y regla altura + humedad
-src/world/terrain.js       generación del mapa, clasificación y pincel
-src/render/terrain-render.js  dibujo píxel a píxel del terreno
-src/render/camera.js       zoom y desplazamiento
-src/ui/tools.js            barra inferior con pestañas, menú radial
-src/ui/icons.js            iconos pixel art de las herramientas
-src/world/housing.js       chozas nuevas: dónde construirlas y reparto de camas
-src/world/family.js        nombres, parejas, hijos y duelo
-src/world/society.js       líder, votación, herencia, aprobación y revueltas
-src/world/military.js      soldados, cuartel, armas, rangos y amenazas
-src/world/tech.js          desbloqueos del modo Desde cero
-src/world/workshops.js     molino, herrería, recetas y herramientas
-src/world/fishing.js       peces, muelle, barcos y navegación por agua
-src/core/fx.js             textos flotantes y partículas
-src/world/stockpile.js     zonas de acopio
-src/world/memorial.js      memoriales de los caídos
-src/world/disease.js       gripe, infecciones y sanadores
-src/render/hd.js           arte 32x32 (aldeanos, árboles, casas, fuego)
-src/core/save.js           guardar y cargar la partida (JSON, arreglos en base64)
-src/core/heap.js           cola de prioridad para A*
-src/world/grid.js          costo de paso por bioma y pasto por casilla
-src/data/species.js        valores base de vaca y lobo
-src/entities/spawn.js      crea un animal con sus componentes
-src/ai/pathfinding.js      A*
-src/ai/senses.js           qué ve cada animal (depredadores, presas, cadáveres)
-src/ai/utility.js          elige la tarea por puntaje
-src/ai/jobs/animal-jobs.js tareas: pasear, dormir, huir, pastar, cazar
-src/systems/               necesidades, edad, pasto, IA, movimiento, muerte
-src/render/sprites.js      sprites pixel art y sus cuadros de animación
-src/render/entity-render.js  dibuja y anima a los animales
-src/render/chart.js        gráfico de población
-src/systems/genetics.js    genes al azar y herencia con mutación
-src/systems/reproduction.js  apareamiento, embarazo, partos y límites de población
-src/world/village.js       fundación de la aldea y asignación de casa
-src/entities/inventory.js  inventarios (lo que lleva un aldeano, el almacén)
-src/ai/jobs/villager-jobs.js  recolectar, cultivar, llevar al almacén, comer, dormir en casa
-src/world/farm.js          casillas de granja: estados, crecimiento y granja inicial
-src/world/build.js         cercas, muros, puertas, planos, madera y piedra
-src/world/trees.js         qué árbol crece en cada bioma, talar y volver a crecer
-src/world/ranch.js         corrales, ganado, leche y qué vacas carnear
-```
-
-La simulación (`core`, `world`) no toca el canvas; solo `render` y `main.js` dibujan. El diseño completo del sistema de vida está en el documento de diseño del proyecto.
+El mapa del código está en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
 ## Cómo funciona
 

@@ -1,0 +1,54 @@
+# Reglas del juego
+
+Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repetir, y ya hubo versiones hechas desde otra cuenta que las rompieron por no conocerlas.
+
+## Las que nunca se rompen
+
+1. **Cada criatura es un individuo.** Todas, sin excepción (peces del mar, moscas, abejas, krill): con su vida, su mente, sus padres y su ficha al tocarla. Nada de poblaciones guardadas como un número, enjambres de kilos ni "stock" de animales. Al decirlo, "su propia mente", nunca "la misma mente que la vaca".
+2. **No hay comida de mentira.** Cada comida sale de una presa real que muere o de un recurso del mundo que se gasta (pasto, bayas, néctar, algas, plancton, carroña). Los textos solo nombran comida que existe en el juego.
+3. **Una sola pirámide trófica**, en `src/data/foodweb.js`. Toda especie tiene quien la coma, salvo las de arriba, y come algo que existe. Las personas armadas están en la cima. Lo que puede matar a un aldeano puede comérselo.
+4. **Las cantidades salen de las vidas**, no de fórmulas ("murciélagos según cuántos bichos hay" fue rechazado). Un mundo nuevo arranca con al menos 2 parejas de cada especie; la garza es la excepción, con 1.
+5. **Se puede soltar cualquier animal en cualquier lugar.** Nunca decir que no por el terreno: aparece donde se tocó y reacciona solo (el cocodrilo en tierra camina al lago, el de tierra en el agua nada a la orilla). Solo se rechaza si el mapa de verdad no tiene lo que necesita.
+6. **Un animal es siempre el mismo.** El tiburón varado es ese tiburón, no un objeto nuevo.
+7. **Los animales se hacen su casa, y se ve cómo la hacen.** Los osos cavan su osera, los zorros y conejos su madriguera. Nada aparece hecho.
+8. **Realismo de causa y efecto.** Buscar en internet cómo vive de verdad la especie antes de programarla. El fuego quema todo lo que toca; las herramientas se fabrican, se gastan y hay que tenerlas para usarlas.
+
+## El mundo
+
+- Los mundos nuevos empiezan **sin personas**. Aldeanos y pueblos solo aparecen si quien juega los pone (Vida → Aldeano). No llegan pueblos solos.
+- Los aldeanos construyen todo ellos. No hay pestaña Construir.
+- Los lagos son siempre de agua dulce y con peces limitados. El mar es salado y siempre tiene peces.
+- Los lagos no se vacían rápido, y el pasto se ve en el mapa y se nota cuando lo comen.
+- Nada se siembra ni se construye encima de cuevas, madrigueras, nidos, hormigueros, casas u hogueras. Todo lo nuevo que ocupe lugar pasa por `src/world/ground.js`.
+- La muralla encierra casas, campos y corrales, y tiene forma de pueblo, no de cuadrado.
+- Osos y lobos pueden atacar aldeanos; el jaguar, rara vez. La gente armada se defiende y puede ganar.
+- Lo que da un animal cazado tiene que servir para algo.
+
+## Los aldeanos
+
+- Se reparten las tareas según lo que falta; no hay oficios fijos.
+- Su inteligencia tiene que subir hasta "un 10": piensan antes de construir, recuerdan peligros, planean el invierno, aprenden, se ayudan.
+- Tienen que verse del mismo estilo que los animales (no cabezones).
+
+## Los animales
+
+- Cada especie, con **conductas propias** de su especie real; no reflejos iguales para todas.
+- Cada uno tiene gustos, carácter heredado, memoria, relaciones y aprende de lo que le pasa y de mirar a otros. Las crías aprenden de la madre pero deciden solas.
+- El cuerpo muestra lo que piensa (duda, se pone alerta, olfatea).
+- Se mueven con cuerpo físico, como en Rain World. Un trepador va siempre por el tronco, nunca en diagonal por el aire.
+- **Nombres que conoce cualquiera:** jaguar, cocodrilo, trucha, carpa, caballa, garza (no yaguareté, yacaré ni tararira). El macho de la vaca es el toro. Crías: ternero, lobito, osito, conejito, cervatillo, jabalí bebé.
+
+## La interfaz
+
+- Todo en español rioplatense (vos). Textos cortos.
+- Tiene que andar cómoda en **celular y en PC**. En el celular los menús son bajos: nada que tape media pantalla.
+- **Sin emojis como íconos:** dibujos pixel art propios.
+- Paleta Bosque, pocos íconos, sin agrupar animales por bioma. Medidas en [ARTE.md](ARTE.md).
+- Todo lo que se puede tocar muestra borde amarillo al elegirlo, con cualquier zoom, y tiene ficha.
+
+## Cómo le gusta que se trabaje
+
+- "Siempre subilo": cada versión terminada se fusiona sin preguntar, y se sigue con lo próximo.
+- Mira de cerca y encuentra lo que los números no muestran (tocones en el pueblo, campos sobre la hoguera, un árbol tapando un pato). Revisá con capturas de cerca, en tierra y en agua, antes de dar algo por listo.
+- Antes de decir "todas las especies", revisalas una por una.
+- A veces manda textos largos escritos con otra IA: son pedidos de funciones. Se hacen con el código que ya hay.

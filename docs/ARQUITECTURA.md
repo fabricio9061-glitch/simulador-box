@@ -1,0 +1,88 @@
+# Cómo está hecho
+
+JavaScript puro con módulos ES. No hay dependencias, compilación ni pruebas unitarias. `index.html` tiene la interfaz y los estilos; `src/main.js` arranca, corre el bucle y atiende la entrada. Casi todos los archivos empiezan con un comentario que explica qué hacen y por qué: leelo antes de cambiarlos, y dejá uno en los nuevos.
+
+## Carpetas
+
+| Carpeta | Qué tiene |
+|---|---|
+| `src/core/` | ECS, reloj, azar con semilla, guardado, mundos, opciones |
+| `src/data/` | `species.js` (animales grandes) y `foodweb.js` (quién come a quién) |
+| `src/entities/` | Crear seres e inventarios |
+| `src/world/` | Las reglas del mundo: terreno, agua, clima, plantas, fuego, casas, pueblo, y la vida de cada especie chica |
+| `src/ai/` | Mentes: sentidos, memoria, decisiones, relaciones, conductas. En `jobs/`, cómo se hace cada tarea |
+| `src/systems/` | Lo que corre para todos: hambre, edad, movimiento, crías, muerte |
+| `src/render/` | Todo el dibujo |
+| `src/ui/` | Herramientas, menú e íconos |
+| `herramientas/` | Prueba automática |
+
+La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
+
+## Ideas centrales
+
+- **Tiempo:** 10 ticks por segundo a x1; un día son 3600 ticks (6 minutos). Cuatro estaciones de 6 días: el año dura 24.
+- **ECS** (`core/ecs.js`): la entidad es un número y los componentes son datos (`Position`, `Needs`, `Health`, `Species`...).
+- **`grid`** guarda lo que es del mapa: pasto, árboles, lagos, fuego, madrigueras.
+- **Animales grandes y aldeanos:** `ai/utility.js` puntúa las ganas y elige una tarea; las tareas están en `ai/jobs/`.
+- **Criaturas chicas** (aves, peces, monos, jaguar, cocodrilo, tiburón, insectos): son entidades con el componente `Critter`, y `grid.critters` es una vista de ellas. Deciden con `ai/critter-brain.js`, y su vida está en `world/critters.js` y en el archivo de cada una (`caimans.js`, `herons.js`, `whales.js`, `tortoises.js`...).
+- **Nombres internos:** `caiman` es el cocodrilo; `pfish`, los peces, con su especie en `sp` (`FISH_ID` en `foodweb.js`).
+
+### Dónde está cada parte de la mente
+
+| Tema | Archivo |
+|---|---|
+| Carácter, sentidos, memoria | `ai/mind.js`, `ai/smell.js` |
+| Planes, mapa mental, pensamiento en primera persona | `ai/inner.js` |
+| Aprender de lo vivido / de otros | `ai/learning.js` / `ai/social.js` |
+| Pareja, rivales, jerarquía | `ai/relations.js`, `ai/rank.js`, `ai/herd.js` |
+| Gustos y dieta de cada uno | `ai/diet.js` |
+| Estrés, heridas, enfermedad, vejez | `ai/vitality.js` |
+| Conductas propias de especies grandes | `ai/ethology.js`, `ai/jobs/ethology-jobs.js` |
+| Conductas propias de las chicas | `ai/critter-ethology.js`, `ai/wild-ethology.js` |
+| Aldeanos | `ai/human-mind.js`, `ai/jobs/villager-jobs.js`, `world/tasks.js` |
+
+### Dónde está cada parte del dibujo
+
+| Tema | Archivo |
+|---|---|
+| Terreno de lejos / de cerca | `terrain-render.js` / `terrain-detail.js` |
+| Roca, montaña, volcán, cuevas | `mountain.js`, `volcano.js`, `lava.js`, `caves.js`, `ores.js` |
+| Cuerpo físico y luz de los animales | `body.js`, `pixel-light.js`, `rig-kit.js` |
+| Mamíferos y otros grandes | `beasts.js`, `bodies.js`, `primate.js` |
+| Aves, agua, playa, insectos | `avian.js`, `swimmers.js`, `rig-water.js`, `whale.js`, `shore-bodies.js`, `insects.js` |
+| Aldeanos | `rig-human.js` |
+| Edificios | `hd.js`, `buildings.js`, `walls.js`, `well.js`, `flags.js` |
+| Luz, agua y noche | `shaders.js`, `weather.js` |
+
+## Agregar una especie
+
+1. Buscar cómo vive de verdad.
+2. `data/foodweb.js`: qué come y quién la come, y su causa de muerte en `CAUSE`.
+3. Si es grande, `data/species.js`; si es chica, su archivo en `world/`, sumado a `world/critters.js`. La tortuga de tierra (v231, `world/tortoises.js`) es un buen ejemplo.
+4. Cuerpo en `render/` con `body.js`: adulto, cría, dormido, muerto (`dead.js`) y elegido.
+5. Mente, sed, crías, olor, fuego, inundación y restos: buscá otra especie parecida con `grep -rn "'turtle'" src` y revisá cada lugar donde aparece.
+6. Botón en `ui/tools.js`, ícono en `ui/icons-life.js`, grupo en `render/chart.js`, ficha.
+7. Simular un año en tres semillas: tiene que comer, criar y ser cazada.
+
+## Probar
+
+`node herramientas/revisar.mjs` abre el juego entero, simula y saca capturas; las opciones están al principio del archivo. Pide Playwright, que no es parte del juego (el repositorio no tiene `package.json`): `npm i --no-save playwright && npx playwright install chromium`, sin subir `node_modules`.
+
+En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`, `clock`, `cam`, `map`, `stats`, `simulate(ticks)`, `summon(x, y)` (un aldeano), `select(entidad, cosa)` y `paint(x, y, radio, tipo)`. `grid.eth` cuenta cuántas veces pasó cada conducta: sirve para encontrar las que nunca se disparan.
+
+`?jugar` en la dirección entra directo a un mundo, sin el menú.
+
+## Trampas conocidas
+
+- **Módulos en caché.** Si `main.js` empieza a usar algo nuevo de un módulo viejo sin subirle el `?v=N`, el juego publicado se rompe hasta que vence la caché. Pasó en la v144.
+- **Probar piezas sueltas no alcanza.** La v185 dejó el juego sin cargar por un nombre importado dos veces. Siempre abrir el juego entero después de unir con `main`.
+- **Varias IA a la vez.** Dos versiones tomaron el mismo número más de una vez. Traé `main` justo antes de numerar.
+- **`o.away`** quiere decir que el animal migró (se alimenta solo y no se mueve). No usarlo para otra cosa.
+- **Cuerpos de criaturas chicas** (`car.crit`): no tienen `Species`; revisá antes de leerla.
+- **Madres que crían** se morían de hambre en la osera y la madriguera. Si cambiás el hambre o la leche, probá un invierno.
+- **Esconderse por miedo al olor** hacía morir de hambre a los conejos. El miedo tiene que ceder ante el hambre.
+- **Un año simulado cambia mucho** con cualquier cambio de código, aun con la misma semilla.
+- **Dibujo:** `cam`, `viewW` y `viewH` están en píxeles de página; `canvas.width`, en píxeles del aparato.
+- **Velocidad:** evitá por cuadro miles de `fillRect` chicos, textos como clave dentro de cada casilla, capas enteras tapadas por otras, `clip('evenodd')` y `backdrop-filter`. Guardá el dibujo en un lienzo chico.
+- **Shaders en pruebas sin placa de video:** se apagan solos por lentos, salvo que `localStorage['simuladorbox.shaders']` sea `'1'`.
+- **Partidas viejas:** tienen que seguir abriendo. Si cambia un nombre o un dato guardado, convertilo al cargar (`core/save.js`).
