@@ -14,13 +14,13 @@ export const PEBBLE = [[150, 144, 136], [112, 108, 106], [184, 178, 168]];
 
 export const isRock = b => b === B.mountain || b === B.snow;
 
-let F = null, FK = '', FM = null, FV = -1, FC = null, FN = -1;
+let F = null, FK = '', FM = null, FV = -1, FC = null, FN = -1, FL = -1;
 // Campos por casilla, una vez por mapa: roca/nieve suavizables, distancia hacia adentro de la sierra
 // y el pasto más cercano (para el pie de la montaña).
 function fields(map) {
-  if (F && FM === map && FV === map.version && FC === map.caves && FN === (map.caves?.length ?? 0)) return F;   // se pregunta miles de veces por cuadro: sin armar la llave
-  FM = map; FV = map.version; FC = map.caves; FN = map.caves?.length ?? 0;
-  const key = `${map.seed}|${map.W}|${map.H}|${map.version ?? 0}|${(map.caves ?? []).map(c => c.x + ',' + c.y).join()}`;
+  if (F && FM === map && FV === map.version && FC === map.caves && FN === (map.caves?.length ?? 0) && FL === (map.volcanoes?.length ?? 0)) return F;   // se pregunta miles de veces por cuadro: sin armar la llave
+  FM = map; FV = map.version; FC = map.caves; FN = map.caves?.length ?? 0; FL = map.volcanoes?.length ?? 0;
+  const key = `${map.seed}|${map.W}|${map.H}|${map.version ?? 0}|${(map.caves ?? []).map(c => c.x + ',' + c.y).join()}|${(map.volcanoes ?? []).map(v => v.x + ',' + v.y).join()}`;
   if (F && FK === key) return F;
   const { W, H, bio } = map, N = W * H;
   const rock = new Float32Array(N), snow = new Float32Array(N), dist = new Float32Array(N), foot = new Uint8Array(N);
@@ -52,6 +52,16 @@ function fields(map) {
     if (x < 0 || y < 0 || x >= W || y >= H || r > 1 || bio[i] < FIRST_LAND) continue;
     if (!isRock(bio[i])) crag[i] = 1;
     rock[i] = 1; dist[i] = Math.max(dist[i], 0.7 + (1 - r) * 2.6);
+  }
+  // El volcán es la cumbre de un macizo: alrededor del cono la roca sigue, con lenguas que avanzan sobre el pasto y se juntan
+  // con la sierra si está cerca. También es solo el dibujo.
+  for (const v of map.volcanoes ?? []) for (let dy = -6; dy <= 13; dy++) for (let dx = -13; dx <= 13; dx++) {
+    const x = v.x + dx, y = v.y + dy, i = y * W + x;
+    if (x < 0 || y < 0 || x >= W || y >= H || bio[i] < FIRST_LAND) continue;
+    const wide = 4.6 + Math.max(0, Math.min(6, dy + 2)) * 0.75, r = Math.hypot(dx / wide, (dy - 3) / 6.6) + (vnoise(x / 2.3, y / 2.3, (map.seed ?? 1) + 78) - 0.5) * 0.75 + (hash(x, y, 79) - 0.5) * 0.15;
+    if (r > 1) continue;
+    if (!isRock(bio[i])) crag[i] = 1;
+    rock[i] = 1; dist[i] = Math.max(dist[i], 0.7 + (1 - r) * 3.2);
   }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     let r = 0;
