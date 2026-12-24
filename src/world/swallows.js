@@ -9,6 +9,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
+import { mobStep } from '../ai/critter-ethology.js';
 import { B } from './biomes.js';
 // El nido de barro necesita una pared: el alero de una casa o la cara de un peñasco (en un árbol no se sostiene).
 const rockNest = (x, y) => ({ x: x + 0.5, y: y + 0.7, z: ROCK_Z, on: 'rock' });
@@ -169,6 +170,7 @@ export function swallowStep(grid, rng, o, env, cs) {
   if (o.s === 'come') { if (fly3(o, n.x, n.y + 1.5, 1.6, 0.2)) { o.s = 'fly'; n.built = true; o.t = 0; } return; }
   if (o.s === 'home') { const [x, y, z] = seat(n, o); if (fly3(o, x, y, z, 0.18)) { o.s = 'roost'; n.built = true; o.face = o.sex === 'F' ? 1 : -1; } return; }
   if (o.s === 'roost') { [o.x, o.y, o.z] = seat(n, o); return; }
+  if (mobStep(grid, rng, o, n, env.tick, env.season ?? grid.season ?? 0, fly3)) return;   // un águila cerca de los nidos: entre todas la corren
   if (o.prey && (o.prey.gone || (o.prey.s === 'sit' && o.prey.k !== 'butterfly'))) o.prey = null;
   if (o.prey) {
     const p = o.prey;

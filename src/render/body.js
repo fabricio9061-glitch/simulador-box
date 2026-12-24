@@ -80,7 +80,7 @@ export function stepBody(B, P, D, dt) {
     B.bob = -(0.5 - 0.5 * Math.cos(B.ph * PI * 2 * (gait.beats ?? 2))) * (gait.bob ?? 1);
     B.rock = gait.rock ? Math.sin(B.ph * PI * 2 + 0.8) * gait.rock : 0;   // al galope se mece: el anca arriba cuando bajan las manos
   } else {
-    B.flex *= 1 - ease; B.bob *= 1 - ease; B.rock = D.roll ? Math.sin(B.br * 1.6) * 1.3 : (B.rock ?? 0) * (1 - ease); B.limpK = (B.limpK ?? 0) * (1 - ease);   // revolcándose: se mece de un lado al otro
+    B.flex *= 1 - ease; B.bob *= 1 - ease; B.rock = D.roll ? Math.sin(B.br * 1.6) * 1.3 : D.rub ? Math.sin(B.br * 2.6) * 0.9 : (B.rock ?? 0) * (1 - ease); B.limpK = (B.limpK ?? 0) * (1 - ease);   // revolcándose: se mece de un lado al otro
     // quieto: las patas que quedaron fuera de lugar se acomodan, de a una (o todas a la vez si se echa o se agazapa)
     const all = pose.legs === 'fold' || pose.legs === 'tuck' || pose.legs === 'hang' || pose.legs === 'paddle';
     let busy = B.legs.some(L => L.air);
@@ -153,6 +153,7 @@ export function stepBody(B, P, D, dt) {
       const u = B.br * 5 + (i % 2) * PI;
       fx = top[0] + 1 + Math.sin(u) * 2.2; fy = g(fx) - Math.max(0, Math.cos(u)) * 2;
     }
+    else if (pose.legs === 'rear') { if (J.front) { fx = top[0] + (pose.hand?.[0] ?? 2.5) + (i % 2 ? 0.8 : 0); fy = top[1] + (pose.hand?.[1] ?? 1.5) + (i % 2 ? 1 : 0); } }   // en dos patas: las manos en el tronco o colgando
     else if (pose.legs === 'leap') { fx = top[0] + (J.front ? 4 : -5); fy = top[1] + (J.a + J.b) * 0.7; }   // en el aire: las manos adelante, las patas atrás
     if (D.roll) { fx += Math.sin(B.br * 1.6 + i * 2.1) * 1.5; fy = Math.min(fy, top[1] + (J.a + J.b) * 0.8 + Math.cos(B.br * 1.6 + i * 2.1) * 1.4); }   // en el barro: patalea panza arriba
     if (D.scratch && i === 1 && !P.legs[i].front) { fx = shX - 1.5 + Math.sin(B.br * 9) * 0.9; fy = shY + 2 + Math.cos(B.br * 9) * 0.6; }   // se rasca: la pata de atrás al cuello, a sacudones

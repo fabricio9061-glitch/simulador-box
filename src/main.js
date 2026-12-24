@@ -3,6 +3,8 @@ import { drawClouds } from './render/clouds.js';
 import { iconURL, iconCanvas } from './ui/icons.js';
 import { lessonsText } from './ai/learning.js';
 import { relationsText } from './ai/relations.js';
+import { humanMindText } from './ai/human-mind.js';
+import { critterEthText } from './ai/critter-ethology.js';
 import { bodyText } from './ai/body.js';
 import { iconHD, fitIcon } from './ui/icons-hd.js?v=146';
 import { lifeIcon } from './ui/icons-life.js?v=165';
@@ -30,6 +32,7 @@ import { drawFlowers, drawAnthills, drawHivesFar, drawBugs } from './render/inse
 import { burrowAt } from './world/burrows.js';
 import { warrenSystem, warrenText, burrowCard } from './world/warren.js';
 import { drawWarrens } from './render/burrows.js';
+import { drawSowNests } from './render/sow-nests.js';
 import { troopText } from './world/monkeys.js';
 import { whaleText } from './world/whales.js';
 import { shoalText } from './world/pond-life.js';
@@ -622,6 +625,7 @@ function draw() {
   drawOres(ctx, grid, cam, now, vw, vh);
   drawFlowers(ctx, grid, cam, vw, vh, snowy);
   drawAnthills(ctx, grid, cam, vw, vh, snowy, thing?.k === 'anthill' ? thing.o : null);
+  drawSowNests(ctx, grid, cam, vw, vh, clock.tick);
   drawWarrens(ctx, grid, cam, vw, vh, snowy, thing?.k === 'burrow' ? thing.o : null, clock.tick);
   drawAlgae(ctx, grid, cam, vw, vh, now);                                   // algas en el agua bajita de la orilla
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing?.k === 'bug' ? thing.o : null);   // hormigas, saltamontes y mariposas posadas: a ras del suelo
@@ -805,6 +809,7 @@ function personPanel(el, e) {
     ${skillsText(world, e) ? `<p class="why">Sabe: ${skillsText(world, e)}</p>` : ''}
     ${humanTasteText(world.get(e, 'Brain')) ? `<p class="why">${humanTasteText(world.get(e, 'Brain'))}</p>` : ''}
     ${lessonsText(world.get(e, 'Brain'), clock.tick) ? `<p class="why">Aprendió: ${lessonsText(world.get(e, 'Brain'), clock.tick)}.</p>` : ''}
+    ${humanMindText(world, e, clock.tick) ? `<p class="why">${humanMindText(world, e, clock.tick)}</p>` : ''}
     ${bondsText(world, e, nameOf) ? `<p class="why">${bondsText(world, e, nameOf)}</p>` : ''}
     ${dreamText(world, e) ? `<p class="why">${dreamText(world, e)}</p>` : ''}
     ${army}<h3 class="sec">Familia</h3>${familyTree(e)}
@@ -1438,7 +1443,7 @@ function thingCard(t) {
       fat: 'la grasa que guardó: con eso aguanta los viajes largos sin comer y le da leche a su cría.',
       life: 'lo que le queda de vida: los insectos viven pocos días.' };
     const top = o.why?.[0]?.[0] ?? feelings(o, tick, clock.isNight)[0]?.[0], say = (hasBody(o) && vitalThought(world, o.e, tick, fem)) || thoughtC(o, tick, top);
-    const plan = planText(o, tick), wants = critterWants(o, tick, clock.isNight), rel = [o.k ? troopText(grid, o, tick) || whaleText(grid, o, tick) || shoalText(grid, o, tick) || duckText(grid, o, tick) : '', o.k ? relationsText(o, grid.critters, tick) : ''].filter(Boolean).join(' · '), diet = dietText(o);
+    const plan = planText(o, tick), wants = critterWants(o, tick, clock.isNight), rel = [o.k ? troopText(grid, o, tick) || whaleText(grid, o, tick) || shoalText(grid, o, tick) || duckText(grid, o, tick) : '', o.k ? relationsText(o, grid.critters, tick) : '', o.k ? critterEthText(o, tick, grid.critters) : ''].filter(Boolean).join(' · '), diet = dietText(o);
     const sight = Math.round(sightC(o, clock.isNight)), desc = c.body ? c.body.replace(/<[^>]+>/g, '') : '';
     const secs = [
       hasBody(o) ? moodSec(o.e, fem) : null,
@@ -1722,7 +1727,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 214;
+export const VERSION = 215;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

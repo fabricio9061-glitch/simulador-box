@@ -7,6 +7,7 @@
 // no come: pasa el frío en el fondo y solo sale al mediodía a tomar sol. En verano la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los yacarecitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
+import { ferryStep, hatchlingCry } from '../ai/critter-ethology.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { preyIn, FISH_ID } from '../data/foodweb.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
@@ -129,6 +130,11 @@ function warnVictim(w, p, x, y, tick, scare) {
   if (b) remember(b, 'danger', Math.floor(x), Math.floor(y), tick, 1, 'yacaré');
 }
 
+function nearWet(grid, L, x, y) {                                       // el agua más cercana de su lago
+  let best = null, bd = 1e9;
+  for (const i of L.tiles) { if (!grid.lakeWet[i]) continue; const d = Math.hypot(i % grid.w + 0.5 - x, ((i / grid.w) | 0) + 0.5 - y); if (d < bd) { bd = d; best = i; } }
+  return best == null ? null : [best % grid.w + 0.5, ((best / grid.w) | 0) + 0.5];
+}
 export function caimanStep(w, grid, rng, o, tick, env) {
   const L = grid.lakes[o.L];
   if (o.s === 'trek') {                                                 // caminando por tierra hasta el agua (lo soltaron lejos)
@@ -143,7 +149,8 @@ export function caimanStep(w, grid, rng, o, tick, env) {
   if (!L || L.sea) { o.gone = true; return; }
   if (!L.tiles.some(i => grid.lakeWet[i])) { die(o, 'sequía'); return; }   // el lago se secó del todo
   if (o.young && o.mom && !o.mom.gone) { youngStep(grid, rng, o, o.mom, L, tick); return; }
-  if (o.young && o.mom?.gone) o.mom = null;
+  if (o.young && o.mom?.gone) { o.mom = null; o.inMouth = false; }
+  if (o.sex === 'F' && !o.young && ferryStep(grid, o, tick, false, (x, y) => nearWet(grid, L, x, y))) { if (o.s === 'nest' || o.s === 'bask') o.s = 'climb', o.tx = o.x, o.ty = o.y; return; }   // lleva a los recién nacidos al agua, acude si chillan
   const wet = wetIn(grid, L, o.x, o.y), winter = env.season === 3, sunny = !env.wet && env.hour >= (winter ? 11 : 9) && env.hour < (winter ? 15 : 16.5);
   switch (o.s) {
     case 'nest': {                                                       // la hembra cuida el nido en la orilla
@@ -308,6 +315,7 @@ function scaryBank(w, b, env) {                                         // gente
 // Los yacarecitos se quedan cerca de la madre: flotan a su lado, se suben a la orilla con ella, cazan bichitos y ranitas.
 function youngStep(grid, rng, o, m, L, tick) {
   if (tick - (o.born ?? tick) > YEAR * 0.75) { o.mom = null; return; }  // ya se las arregla solo
+  if (hatchlingCry(grid, o, m, tick)) { o.s = o.inMouth ? 'float' : 'bask'; return; }   // en la boca de la madre, o esperándola en el nido
   const side = o.side ?? (o.side = (rng() - 0.5) * 2.4), tx = m.x + side, ty = m.y + 0.5 + Math.abs(side) * 0.2;
   const d = Math.hypot(tx - o.x, ty - o.y);
   o.s = m.s === 'bask' || m.s === 'nest' ? 'bask' : wetIn(grid, L, o.x, o.y) ? 'float' : 'walk';

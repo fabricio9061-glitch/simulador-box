@@ -19,6 +19,7 @@ import { clamp } from '../core/math.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, strength } from './mind.js';
 import { senescence, vitalOf } from './vitality.js';
+import { ethologyText } from './ethology.js';
 import { encounter, view, standing, metRecently, winsText } from './rank.js';
 
 const MATRIARCH = new Set(['cow', 'sheep', 'goat', 'deer', 'pig', 'boar']);   // guía la hembra vieja
@@ -133,8 +134,9 @@ export function rankText(w, e, tick) {
 }
 // Para la ficha: su lugar en la manada, y cómo le fue buscando pareja.
 export function socialText(w, e, tick) {
-  const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick);
+  const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = ethologyText(w, e, tick);
   if (r) out.push(r);
+  if (et) out.push(et);
   if (b?.rutWins) out.push(`Ganó ${b.rutWins === 1 ? 'una pelea' : b.rutWins + ' peleas'} por las hembras.`);
   if (b?.rejected && tick - b.rejected.at < TICKS_PER_DAY * 2)
     out.push(b.rejected.why === 'pariente' ? 'Hace poco una hembra lo rechazó: era de su familia, y no se cruzan entre parientes.'

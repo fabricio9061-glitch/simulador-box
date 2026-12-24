@@ -235,7 +235,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const rigged = hd && species !== 'human' && !carcass;                    // de cerca, los animales vivos tienen cuerpo procedural (rig.js)
     let pose = 'stand', blink = false, bob = 0, frame = 0;
     if (carcass) pose = 'dead';
-    else if (brain?.asleep || brain?.job?.type === 'Loaf' || brain?.job?.type === 'Convalesce' || (brain?.job?.type === 'Brood' && !mover?.path.length)) pose = 'lie';
+    else if (brain?.asleep || brain?.job?.type === 'Loaf' || brain?.job?.type === 'Convalesce' || (brain?.resting && !rigged && !mover?.path.length) || (brain?.job?.type === 'Brood' && !mover?.path.length)) pose = 'lie';
     else if (mover?.path.length && !rigged) {
       const f = Math.floor(walkPhase(e, rx, ry, timeMs, shrink, species === 'human' ? 16 : 12) * 4) % 4;   // ciclo: A, quieto, B, quieto (según lo que avanzó: los pies no resbalan)
       pose = f === 0 ? 'stepA' : f === 2 ? 'stepB' : 'stand';
@@ -272,7 +272,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     }
     if (carcass) { ctx.fillStyle = 'rgba(122,32,26,0.55)'; pxOval(ctx, cx, by, dw * 0.3, dh * 0.08, scale); }
     ctx.save();
-    ctx.translate(cx, by - ih + bob * scale);
+    ctx.translate(cx, by - ih + bob * scale - (carcass ? 0 : (brain?.job?.pz ?? 0) * TILE * cam.z));   // (en el aire: el salto del zorro y los del conejo)
     if (p.face < 0) ctx.scale(-1, 1);
     ctx.globalAlpha = carcass ? (carcass.how === 'water' && carcass.hid ? 0.45 : carcass.how === 'buried' && (carcass.hid ?? 0) > 0.6 ? 0 : 0.85 * (1 - 0.5 * (carcass.hid ?? 0))) : 1;   // enterrada: no se ve; tapada o en el agua, apenas
     ctx.drawImage(img, -iw / 2 - scale, -scale, iw + 2 * scale, ih + 2 * scale);

@@ -74,6 +74,15 @@ function poses(T, o = {}) {
     butt: { h: 0.92, f: 0.84, head: [4, 3], snout: 0.8, fast: true },
     lie: { h: 0.3, f: 0.36, legs: 'fold', fx: [2, 4], head: o.lieHead ?? [1, -1], snout: 0.2, tail: T.lie ?? T.rest },
     sleep: { h: 0.27, f: 0.29, legs: 'fold', fx: [2, 4.5], head: [2, 4], snout: 0.6, sag: -0.8, tail: T.curl ?? T.lie ?? T.rest, tailFront: !!T.curl },
+    // lo propio de cada especie (ai/ethology.js)
+    low: { h: 0.27, f: 0.28, legs: 'fold', fx: [2, 4.5], head: [4, 3], snout: 0.15, tail: T.lie ?? T.rest },          // la cría escondida: chata, el cuello estirado
+    listen: { h: 0.98, f: 1.02, head: [2.5, -2], snout: 0.65, tail: T.low ?? T.rest },                                // el zorro que oye un ratón: tieso, la nariz hacia el ruido
+    leap: { h: 1, f: 1.12, legs: 'leap', head: [3.5, 0.5], snout: 0.55, tail: T.run, fast: true },
+    rear: { h: 1, f: o.up ?? 1.95, dx: o.upx ?? [1.5, -7], legs: 'rear', hand: o.hand, head: o.upHead ?? [2.5, -2], snout: -0.35 },   // en dos patas contra un tronco
+    lick: { h: 1, f: 1, head: [5, -2.5], snout: 0.1 },
+    reach: { h: 1, f: 1.06, head: [3, -4], snout: -0.3 },                                                            // las hojas de las ramas bajas
+    crow: { h: 1, f: 1.12, head: [1.2, -4.5], snout: -0.75, fast: true }, proud: { h: 1, f: 1.08, head: [0.6, -3.6], snout: -0.1 },
+    wash: { h: 0.62, f: 1.5, dx: [0.5, -2.5], legs: 'rear', hand: [3, 0], head: [1.2, -1.2], snout: 0.75 },            // sentado: las manos a la cara
     swim: { h: 0.55, f: 0.6, legs: 'paddle', head: [2, -3], snout: 0.05, tail: T.run },
   };
 }
@@ -189,7 +198,7 @@ B.bear = { W: 54, H: 32, hipX: -8, shX: 8, hipH: 9.6, shH: 10, r: [5, 5.1, 5.4, 
   legs: legs(-8, 8, { a: 3.4, c: 2, w: 3, w2: 3, paw: 3 }, { a: 3.6, c: 1.8, w: 3, w2: 3, paw: 3 }),
   gaits: { walk: { duty: 0.66, offs: [0, 0.5, 0.12, 0.62], stride: 5, lift: 1.2, bob: 0.6 }, run: GALLOP(9, 2.2, 1) },
   tail: { root: [-4.6, -1.5], n: 2, len: 1.2, w: [2, 2], rest: BE_TAIL.rest, k: 10, grav: 20 },
-  pose: poses(BE_TAIL, { head: [2, 1], walkHead: [3, 2], gy: 11, gf: 0.82 }),
+  pose: poses(BE_TAIL, { head: [2, 1], walkHead: [3, 2], gy: 11, gf: 0.82, up: 2.35, upx: [2, -11], upHead: [1.5, -3], hand: [3, 5] }),
   head: head({ sk: [3.1, 3], sn: [1.6, 0.9, 2.8, 2.6, 2.2], nose: '#1e1816', ear: 'round', earAt: [-1.2, -2.6], eye: [0.8, -0.8] }),
   over: (B, P) => { const [x, y] = B.spine[3], r = P.r[3]; oval(x - 2, y - r + 0.8, 3, 1.8, P.col.base); R(Math.round(x - 4), Math.round(y - r - 0.5), 4, 1, P.col.back); },   // la joroba
   pal: c => pal(c, { muzzle: '#a8845c', paw: '#2a1e16', near: c }) };
@@ -245,7 +254,7 @@ function rng(q) { let r = Math.floor(q * 1e6) || 7; return () => (r = (r * 16807
 function patches(q, n, a, b) { const r = rng(q), S = []; for (let i = 0; i < n; i++) S.push([r() * 18, -0.8 + r() * 1.3, a + r() * (b - a), null]); return S; }
 function dots(q, n) { const r = rng(q), S = []; for (let i = 0; i < n; i++) S.push([3 + r() * 13, -0.55 + r() * 0.5, 0.5, null]); return S; }
 
-const MODE = { ...WOLF_MODE, graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat' };
+const MODE = { ...WOLF_MODE, graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat', low: 'low', listen: 'listen', leap: 'leap', rear: 'rear', rub: 'rear', scrape: 'stand', lick: 'lick', reach: 'reach', crow: 'crow', proud: 'proud', wash: 'wash', dust: 'lie', feed: 'eat' };
 export const hasBody = sp => !!B[sp] || sp === 'snake';
 
 // El cuadro del animal (con su borde: un tono oscuro de su color, o amarillo si está elegido), centrado en el animal y con
@@ -275,6 +284,9 @@ export function beastBody(e, o) {
   else if (mode === 'root') tear = Math.max(0, Math.sin(t * 6 + s.q * 4));
   else if (mode === 'drink') tear = Math.sin(t * 9) > 0.6 ? 0.3 : 0;
   else if (mode === 'browse') gape = Math.sin(t * 7 + s.q * 4) > 0.3 ? 0.4 : 0;
+  else if (mode === 'rear' && act === 'rear' || mode === 'reach') { gape = Math.sin(t * 8 + s.q * 4) > 0.2 ? 0.45 : 0; tear = gape; }
+  else if (mode === 'crow') gape = 1;
+  else if (mode === 'lick') gape = Math.sin(t * 6 + s.q * 4) > 0 ? 0.35 : 0;
   if ((sp === 'wolf' || sp === 'fox') && (mode === 'run' || mode === 'flee')) gape = 0.35;   // jadea
   if (sp === 'bear' && mode === 'alert' && now(s, 'roar', t, 6, 14, 1.2) >= 0) gape = 1;
   // la mente manda: si vigila mientras pasta, levanta la cabeza
@@ -283,7 +295,7 @@ export function beastBody(e, o) {
   if (mode === 'alert' && o.brain?.job?.tall && P.pose.tall) mode = 'tall';   // la liebre se para en dos patas para que el cazador sepa que lo vio
   if (sp === 'chicken') {                                                // la gallina: picotea, cabecea y aletea al huir
     if (act === 'peck' || (mode === 'stand' && now(s, 'peck', t, 2, 7, 0.25) >= 0)) mode = now(s, 'pk', t, 0.3, 1.1, 0.22) >= 0 || act !== 'peck' ? 'peck' : 'stand';
-    Bd.flap = mode === 'flee' && s.v > 0.3 ? Math.sin(t * 40) : 0;
+    Bd.flap = mode === 'flee' && s.v > 0.3 ? Math.sin(t * 40) : act === 'dust' && Math.sin(t * 1.9 + s.q * 6) > 0.1 ? Math.sin(t * 26) : act === 'proud' && Math.sin(t * 3) > 0.5 ? Math.sin(t * 30) : 0;   // bañándose en tierra, y antes de cantar
   }
   // El cuerpo por dentro (ai/vitality.js): el enfermo con la cabeza gacha y las orejas caídas; el de sarna se sienta a rascarse;
   // con fiebre tiembla; el viejo, el lomo hundido; con los nervios de punta, mira alrededor mucho más seguido.
@@ -294,6 +306,8 @@ export function beastBody(e, o) {
   }
   const nervy = clamp((o.mind?.nervous ?? 0.5) + (V?.stress ?? 0) * 0.6 - sick * 0.4, 0, 1);
   const look = act === 'air' ? [0.5, -1.4 + (Math.sin(t * 22 + s.q * 5) > 0.35 ? -0.7 : 0), -0.4] : [...lookOf(s, t, mode, nervy)];   // (copia: lookOf guarda la suya)   // olfatea el aire: hocico arriba, a golpecitos
+  if (mode === 'lick') { look[0] = Math.sin(t * 6 + s.q * 4) * 1.1; look[1] = Math.sin(t * 6 + s.q * 4 + 1) * 1.6; look[2] = 0; }   // lengüetazos de abajo hacia arriba
+  if (mode === 'listen') { look[0] = 0; look[1] = Math.sin(t * 1.3) * 0.6; look[2] = Math.sin(t * 2.1) * 0.12; }   // ladea la cabeza para ubicar el ruido
   if (sick > 0.25 && !scratch && (mode === 'stand' || mode === 'walk' || mode === 'lie')) look[1] = (look[1] ?? 0) + Math.round(sick * 3.5);   // cabeza gacha
   if (sp === 'chicken' && s.v > 0.2 && mode !== 'peck') look[0] = (look[0] ?? 0) - ((Bd.ph * 2) % 1) * 3 + 1.5;   // la cabeza quieta en el aire, y después adelante de golpe
   if ((mode === 'stand' || mode === 'walk' || mode === 'graze') && t >= (s.swishAt ?? 0)) { Bd.swish = (Math.random() - 0.5) * (sp === 'cow' ? 2 : 1.2); s.swishAt = t + 2 + Math.random() * 6; }
@@ -302,13 +316,15 @@ export function beastBody(e, o) {
   // sol del verano; sin los suyos y con nieve, tiembla; el chancho embarrado queda marrón un rato.
   if (V?.pant && (mode === 'stand' || mode === 'walk' || mode === 'lie')) gape = Math.max(gape, sp === 'chicken' ? 0.5 : 0.45 + Math.max(0, Math.sin(t * 13 + s.q * 5)) * 0.2);
   const shiver = Math.max(ill && (ill.k === 'fiebre' || ill.k === 'infeccion') && sick > 0.35 ? sick : 0, V?.cold ? 0.6 : 0);
-  const roll = o.brain?.job?.type === 'Wallow' && !o.mover?.path.length;
+  const roll = act === 'dust' || (o.brain?.job?.type === 'Wallow' && !o.mover?.path.length);
+  const paws = mode === 'wash' && Bd.head ? P.legs.map((J, i) => (J.front ? [Bd.head[0] + (1.6 + Math.sin(t * 13) * 0.9) * k, Bd.head[1] + (0.6 + (i % 2 ? 0.5 : 0) + Math.cos(t * 13) * 1.5) * k] : null)) : null;   // las manos por la cara
   stepBody(Bd, P, { mode, step: s.step / k, v: s.v * 32 / k, run: !!o.run || mode === 'run' || mode === 'flee', slope: o.slope ?? 0, look: look.map(v => v * k), gape, tear, wet: mode === 'swim',
-    limp: V?.limp ?? null, old: V?.old ?? 0, shiver, scratch, pant: !!V?.pant, roll }, s.dt);
+    limp: V?.limp ?? null, old: V?.old ?? 0, shiver, scratch, pant: !!V?.pant, roll, rub: act === 'rub' || act === 'scrape', reach: paws, z: act === 'rub' ? (1 + Math.sin(t * 5)) * 0.9 : 0 }, s.dt);
   Bd.shut = mode === 'sleep' || blink(s, t, 2, 6) || (ill?.k === 'mixo' && sick > 0.4 && Math.sin(t * 0.7 + s.q * 6) > -0.3);   // los ojos hinchados, casi cerrados
   Bd.earF = !(sick > 0.4) && now(s, 'ear', t, 2, 7, 0.25) >= 0;
   Bd.food = (sp === 'mouse' || sp === 'rabbit') && o.brain?.carry?.n > 0 && mode !== 'sleep' ? o.brain.carry.k : null;   // lo que lleva a la despensa
-  const W = Math.ceil(D0.W * Math.max(k, 0.5)), H = Math.ceil(D0.H * Math.max(k, 0.5));
+  const W = Math.ceil(D0.W * Math.max(k, 0.5)), H = Math.ceil((D0.H + (mode === 'rear' || (s.tallU ?? 0) > t ? 12 : 0)) * Math.max(k, 0.5));   // parado en dos patas no entra en el cuadro de siempre
+  if (mode === 'rear') s.tallU = t + 0.8;
   const mange = ill?.k === 'sarna' ? Math.round(sick * 6) : 0, grey = Math.round((V?.old ?? 0) * 4), dull = Math.round(sick * 3), mud = V?.mud ? 1 : 0;
   const key = bodyKey(Bd) + (Bd.shut ? 1 : 0) + (Bd.earF ? 1 : 0) + (o.color ?? '') + (o.sex ?? '') + (Bd.food ?? '') + mange;
   const look2 = `${o.color}|${grey}|${dull}|${mud}`;

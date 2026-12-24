@@ -64,12 +64,13 @@ const DUCK = {
     sleep: { h: 0.62, f: 0.64, legs: 'paddle', head: [-2.5, 0.3], snout: 2.8 },   // el pico escondido en el lomo
     sleepL: { h: 0.45, f: 0.48, legs: 'fold', head: [-2.5, 0.3], snout: 2.8 },
     brood: { h: 0.45, f: 0.5, legs: 'fold', head: [1.5, -2], snout: 0.1 },
+    hurt: { h: 0.62, f: 0.55, head: [2, -2.4], snout: 0.1, tail: [-3.0, 3.1] },
     fly: { h: 1.4, f: 1.45, legs: 'tuck', head: [3.5, 0.5], snout: 0, tail: [-3.0, -3.1] },
   },
   head: birdHead({ r: 2, beak: 2.4, bw: 1.6, bw2: 1.2, eye: [0.4, -0.6], extra: (B, P, x, y) => { if (P.col.chest) R(Math.round(x - 1), Math.round(y + 1.8), 2, 1, '#f4f1ea'); } }),   // el collar blanco del macho
   over: (B, P) => {
     if (P.col.chest) { const [x, y] = B.spine[3]; oval(x + 0.8, y + 0.6, 2.2, 2.4, P.col.chest); }
-    if (B.mode === 'fly') sideWing(B, P, false); else foldWing(B, P);
+    if (B.mode === 'fly' || B.hurt) sideWing(B, P, false); else foldWing(B, P);
   },
   under: (B, P) => { if (B.mode === 'fly') sideWing(B, P, true); },
 };
@@ -96,6 +97,7 @@ export function duckBody(c, s, t, o) {
   const P = s.P, B = s.body, flying = !young && (c.flock || c.s === 'fly' || s.z > 0.12), moving = s.v > 0.03;
   let mode;
   if (flying) mode = 'fly';
+  else if (c.s === 'decoy') mode = 'hurt';                          // se arrastra con un ala caída (ai/critter-ethology.js)
   else if (c.land) mode = c.s === 'sleep' || c.s === 'rest' ? 'sleepL' : c.s === 'brood' ? 'brood' : moving ? (s.v > 0.8 ? 'run' : 'walk') : c.s === 'forage' && now(s, 'peck', t, 0.5, 1.6, 0.3) >= 0 ? 'peck' : 'stand';
   else if ((c.s === 'dabble' && !s.att) || (c.s === 'under' && (c.ut ?? 0) - (c.t ?? 0) < 8)) mode = 'dabble';   // comiendo en el fondo, o al zambullirse (la cola arriba y adentro)
   else if (c.s === 'sleep' || c.s === 'rest') mode = now(s, 'peek', t, 4, 12, 1.2) >= 0 ? 'swim' : 'sleep';
@@ -107,6 +109,8 @@ export function duckBody(c, s, t, o) {
   const face = c.face ?? 1;
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
   if (flying) { s.fl = (s.fl ?? 0) + s.dt * 3.4; B.wing = Math.sin(s.fl * PI * 2); B.wingH = (B.wingH ?? 0) + ((-1.9 + (B.wing + 1) / 2 * 3.1) - (B.wingH ?? 0)) * Math.min(1, s.dt * 14); }
+  B.hurt = mode === 'hurt';
+  if (B.hurt) { const u = now(s, 'flop', t, 0.7, 1.8, 0.7) >= 0; B.wing = u ? 0.1 + Math.sin(t * 30) * 0.5 : 0.95; B.wingH = u ? 0.6 + Math.sin(t * 30 - 0.6) * 0.8 : 1.5; }   // el ala arrastrando por el suelo, y aletazos que no sirven
   let look = [0, 0, 0];
   if (mode === 'swim' && moving) look = [Math.sin(s.dist * 32 / 3) > 0 ? 0.6 : 0, 0, 0];   // cabecea con cada palada
   if (mode === 'walk') look = [0, 0, Math.sin(B.ph * PI * 2) * 0.15];  // se bambolea
@@ -116,7 +120,7 @@ export function duckBody(c, s, t, o) {
   stepBody(B, P, { mode, step: s.step / (young ? 0.55 : 1), v: s.v * 32, run: mode === 'run', slope: c.land ? o?.slope ?? 0 : 0, look, gape: 0, tear: 0, wet: wet && mode !== 'dabble' }, s.dt);
   B.shut = mode === 'sleep' || mode === 'sleepL' || blink(s, t, 2, 7);
   const W = young ? 18 : 30, H = young ? 14 : 24, ox = W / 2, oy = young ? 12 : 20;
-  const key = bodyKey(B) + (B.shut ? 1 : 0) + mode + (flying ? Math.round(B.wing * 4) + ',' + Math.round(B.wingH * 4) : '');
+  const key = bodyKey(B) + (B.shut ? 1 : 0) + mode + (flying || B.hurt ? Math.round(B.wing * 4) + ',' + Math.round(B.wingH * 4) : '');
   const img = bake(s, key, W, H, () => paintBody(B, P, ox, oy, { over: () => P.over?.(B, P), under: () => P.under?.(B, P) }), P.col.rim);
   if (flying) return { img, ax: ox, ay: oy };
   if (c.land) return { img, ax: ox, ay: oy };
@@ -237,6 +241,7 @@ function turning(s) {
 }
 export function raptorBody(c, s, t) {
   const vul = c.k === 'vulture', perch = vul ? c.s === 'nest' || c.s === 'eat' || c.s === 'wait' || (c.s === 'home' && s.z < 0.5) || (c.s === 'down' && s.z < 0.5) : c.s === 'nest' || c.s === 'eat';
+  if (vul && c.sun && c.s === 'nest') return flyBody(c, s, t, 'vulture', { hz: 0, amp: 0.8, dive: false, turn: 0, glide: 0.5 });   // al sol de la mañana, con las alas abiertas de par en par
   if (!perch) {
     const climbing = c.s === 'climb' || (c.s === 'home' && s.vz > 0.05) || (!vul && c.s === 'home');
     return flyBody(c, s, t, vul ? 'vulture' : 'eagle', { hz: climbing ? (vul ? 1.6 : 2.2) : 0, amp: 0.8, dive: !vul && c.s === 'dive', turn: turning(s), glide: 1.2 });

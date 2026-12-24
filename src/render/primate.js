@@ -67,7 +67,9 @@ export function monkeyBody(c, s, t) {
   else {
     mode = sitMode;
     const [hx, hy] = B.head ?? [0, -10];
-    if (c.s === 'eat' || c.s === 'forage') {
+    if (c.crack != null) { const u = (t * 1.15 + s.q) % 1; reach = u < 0.6 ? { 2: [hx + 3.5, hy + 5.5], 3: [hx + 2.5, hy - 1.5 - u * 3] } : { 2: [hx + 3.5, hy + 5.5], 3: [hx + 4, hy + 4.5] }; }   // una mano sostiene el fruto, la otra levanta la piedra y golpea
+    else if (c.groom) reach = { 2: [hx + 5, hy + 3 + Math.sin(t * 7) * 1.2], 3: [hx + 5.5, hy + 1 + Math.sin(t * 7 + 2) * 1.2] };   // le busca bichitos en el pelo al de al lado
+    else if (c.s === 'eat' || c.s === 'forage') {
       if (c.s === 'forage' && now(s, 'grab', t, 2.5, 5, 1.6) >= 0) { mode = 'pick'; reach = { 3: [7, 0] }; }   // estira la mano al suelo
       else {
         const u = frac(t / (1.4 + s.q * 0.8) + s.q * 7);
@@ -94,8 +96,9 @@ export function monkeyBody(c, s, t) {
   }
   const W = 36, H = 40, ox = 18, oy = 28;
   const fruit = s.fruit && reach ? reach[3] : null;
-  const key = bodyKey(B) + (B.shut ? 1 : 0) + mode + (fruit ? 'f' + Math.round(fruit[0]) + ',' + Math.round(fruit[1]) : '');
+  const key = bodyKey(B) + (B.shut ? 1 : 0) + mode + (c.crack != null ? 'n' : '') + (fruit ? 'f' + Math.round(fruit[0]) + ',' + Math.round(fruit[1]) : '');
   const img = bake(s, key, W, H, () => paintBody(B, P, ox, oy, { over: () => {
+    if (c.crack != null) { const S = B.legs[3], N = B.legs[2]; R(Math.round(N.fx), Math.round(N.fy) - 1, 2, 2, '#a86a34'); R(Math.round(S.fx) - 1, Math.round(S.fy) - 2, 3, 2, '#9aa0a8'); px(Math.round(S.fx), Math.round(S.fy) - 3, '#c4c9d0'); }   // la piedra y el fruto
     if (fruit) { const L = B.legs[3], x = Math.round(L.fx), y = Math.round(L.fy - 2); R(x, y, 2, 2, '#d04a3a'); px(x, y, '#f07858'); px(x + 1, y - 1, '#3a8048'); }   // la fruta en la mano
   } }), M_COL.rim);
   return { img, ax: ox, ay: oy, tilt };

@@ -11,6 +11,7 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
+import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { fireRun } from './fire-life.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -319,6 +320,14 @@ function duckStep(grid, rng, d, tick, env) {
   const L = grid.lakes[d.L];
   if (!L) { d.gone = true; return; }
   switch (d.s) {
+    case 'decoy': {                                                    // finge el ala rota (ai/critter-ethology.js); al final vuela y vuelve al agua
+      if (!decoyStep(env.w, grid, rng, d, tick)) return;
+      const p = waterNear(grid, L, d.x, d.y, 3, rng) ?? (L.tiles?.length ? [L.tiles[0] % grid.w + 0.5, ((L.tiles[0] / grid.w) | 0) + 0.5] : null);
+      if (!p) { d.s = 'idle'; d.t = 30; return; }
+      d.s = 'fly'; d.sx = d.x; d.sy = d.y; [d.tx, d.ty] = p; d.p = 0; d.z0 = 0; d.hz = 1.3; d.dur = clamp(Math.round(Math.hypot(p[0] - d.x, p[1] - d.y) / 0.1), 20, 120);
+      say(grid, `q${d.L}`, tick, 60, d.x, d.y - 0.8, '¡Cuac! ¡Cuac!', '#eaf2d0');
+      return;
+    }
     case 'fly': {                                                      // vuelo corto: despega, cruza el lago y se posa
       if (!(d.dur > 0) || !Number.isFinite(d.sx + d.sy + d.tx + d.ty + d.z0 + d.hz)) { d.s = 'idle'; d.z = 0; d.t = 20; return; }   // sin rumbo: se posa
       d.p += 1 / d.dur;
@@ -585,6 +594,7 @@ function duckling(grid, d, env) {
   const lead = d.lead && !d.lead.gone ? d.lead : d.mom && !d.mom.gone ? d.mom : null;
   if (!lead) { orphan(grid, d, env); return; }
   if (lead.flock) return;
+  if (lead.s === 'decoy') { d.s = 'idle'; d.own = null; return; }        // mamá se lleva al zorro: aplastado y quieto
   const mom = d.mom && !d.mom.gone ? d.mom : lead, mi = d.mi ?? [], bold = mi[0] ?? 0.5, curious = mi[1] ?? 0.5, nervous = mi[2] ?? 0.5;
   const far = Math.hypot(mom.x - d.x, mom.y - d.y), tick = grid.tickNow ?? 0, scared = (d.look?.until ?? 0) > tick + 30 || (mom.look?.until ?? 0) > tick + 30 || mom.s === 'flee' || mom.s === 'fly';   // algo lo asustó (o a la madre)
   if (d.own) {                                                          // anda por su cuenta: picotea, mira, y vuelve
@@ -1131,6 +1141,7 @@ function owlStep(grid, rng, o, tick, env) {
     return;
   }
   if (!night && o.s !== 'home') { o.s = 'home'; [o.tx, o.ty, o.tz] = perchOf(grid, o.home, o.sex === 'F'); o.prey = null; o.preyE = null; delete o.wing; }
+  if (mobbed(grid, o, tick) && o.s !== 'home' && o.s !== 'eat') { toPerch(grid, rng, o, env.small); return; }
   switch (o.s) {
     case 'home': if (fly3(o, o.tx, o.ty, o.tz, 0.12)) o.s = 'roost'; return;
     case 'quarter': {                                                  // vuela bajo y despacio sobre el campo, escuchando
@@ -1487,7 +1498,7 @@ function reactions(w, grid, rng, list, tick, env) {
     if (c.gone) continue;
     if (c.k === 'duck' && !c.young && !c.flock && c.s !== 'fly') {
       // Solo se escapa de lo que vio u oyó (critter-mind.js): el pato dormido no ve venir al zorro; el miedoso se va antes.
-      const onLand = c.land || c.s === 'rest' || (c.s === 'go' && c.then === 'rest'), fs = fleeScale(c, tick);
+      const onLand = c.land || c.s === 'rest' || (c.s === 'go' && c.then === 'rest'), fs = fleeScale(c, tick) * (c.sex === 'F' && (c.eggs || c.kidsHungry != null) && onLand && !env.night ? 1.7 : 1);   // la que tiene nido vigila más lejos
       const t = closest(c.x, c.y, (onLand ? 2.6 : 2.5) * fs, o => o.kind === 'boat' || ((o.kind === 'person' || o.kind === 'hunter') && !o.asleep));
       if (!t || (!onLand && t.o.kind !== 'boat' && t.d > 1.7 * fs)) continue;
       const saw = notices(w, c, t.o, t.d, env.night);
@@ -1498,6 +1509,8 @@ function reactions(w, grid, rng, list, tick, env) {
         continue;
       }
       if (!saw) continue;
+      if (c.s === 'decoy') continue;
+      if (canDecoy(w, grid, c, t.o, t.d, env.night, tick)) { startDecoy(w, grid, c, t.o, tick); continue; }   // se hace la herida para alejarlo de los suyos
       quacks.push([c.x, c.y]);
       scared(c, t.o.x, t.o.y, tick, sp(t.o));
       flee(grid, rng, c, t.o, tick);
@@ -1646,6 +1659,7 @@ const DUCK_DOING = {
   swim: 'nadando', idle: 'flotando y acicalándose las plumas', dabble: 'con la cola para arriba, buscando algas, renacuajos y mojarritas en el fondo',
   sleep: 'durmiendo en el agua con la cabeza bajo el ala', rest: 'durmiendo en la orilla', fly: '¡levantó vuelo!',
   forage: 'en la orilla, picoteando hormigas, grillos, saltamontes y orugas', brood: 'empollando sus huevos en el nido, entre el pasto de la orilla',
+  decoy: 'arrastrándose con un ala caída: finge estar herida para llevarse al cazador lejos de los suyos',
   under: '¡se zambulló! Nada bajo el agua para salir más allá, lejos del águila',
 };
 // La criatura más cercana a (x, y) y qué está haciendo (para la ficha al tocar el mapa). HTML o null.
@@ -1777,7 +1791,7 @@ function anteaterStep(grid, rng, o, tick, env) {
       }
       if (tick % 60 === 0) burst(a.x + 0.5, a.y + 0.6, 'dust');
     }
-    if (--o.t <= 0 || (o.vf ?? 0) >= 0.97) { o.s = 'walk'; o.last = a; o.hill = null; o.t = 0; }
+    if (--o.t <= 0 || (o.vf ?? 0) >= 0.97) { o.s = 'walk'; (o.dug ??= {})[a.name] = tick; (grid.eth ??= {}).hormigueroCorto = (grid.eth.hormigueroCorto ?? 0) + 1; o.last = a; o.hill = null; o.t = 0; }   // un ratito en cada uno y se va: así nunca los acaba
     return null;
   }
   // caminando: con hambre, al hormiguero más cercano (no el último que visitó); si no, pasea despacio
@@ -1790,7 +1804,7 @@ function anteaterStep(grid, rng, o, tick, env) {
       const raw = Math.hypot(a.x - o.x, a.y - o.y);
       const known = raw < 9 || (sc && Math.hypot(sc.x - a.x, sc.y - a.y) < 3) || mem.some(m => Math.abs(m.x - a.x) <= 2 && Math.abs(m.y - a.y) <= 2);
       if (!known) continue;
-      const d = raw + (a === o.last ? 30 : 0) + (o.skip?.has(a) ? 200 : 0); if (d < bd) { bd = d; best = a; }
+      const d = raw + (a === o.last ? 30 : 0) + (tick - (o.dug?.[a.name] ?? -1e9) < TICKS_PER_DAY * 0.7 ? 25 : 0) + (o.skip?.has(a) ? 200 : 0); if (d < bd) { bd = d; best = a; }
     }
     if (best) { o.hill = best; o.tx = best.x + 0.5 + (best.x + 0.5 > o.x ? -0.7 : 0.7); o.ty = best.y + 0.7; }
     else if (sc && Math.hypot(o.tx - sc.x, o.ty - sc.y) > 2) { o.tx = sc.x; o.ty = sc.y; o.t = 120; }   // el olor viene de allá
@@ -1802,7 +1816,7 @@ function anteaterStep(grid, rng, o, tick, env) {
     o.hill = null; o.t = 0; o.tx = o.x; o.ty = o.y;
   }
   if (move(o, o.tx, o.ty, v)) {
-    if (o.hill) { o.s = 'dig'; o.t = 250 + Math.floor(rng() * 200); o.face = o.hill.x + 0.5 >= o.x ? 1 : -1; return null; }
+    if (o.hill) { o.s = 'dig'; o.t = 110 + Math.floor(rng() * 80); o.face = o.hill.x + 0.5 >= o.x ? 1 : -1; return null; }
     if (--o.t <= 0) {
       const far = (o.vf ?? 0.5) < 0.6 ? 26 : 10;                         // con hambre recorre más, buscando el olor
       for (let k = 0; k < 8; k++) {
@@ -2114,6 +2128,7 @@ function eagleStep(grid, rng, o, tick, env) {
     return;
   }
   if (!up && o.s !== 'home' && o.s !== 'eat') { o.s = 'home'; [o.tx, o.ty, o.tz] = perchOf(grid, o.home, o.sex === 'F'); }
+  if (mobbed(grid, o, tick) && (o.s === 'dive' || o.s === 'soar')) { o.s = 'climb'; o.prey = null; }   // las golondrinas la corren
   switch (o.s) {
     case 'home': if (fly3(o, o.tx, o.ty, o.tz, 0.1)) o.s = 'nest'; return;
     case 'eat': {                                                        // come a picotazos, parada sobre la presa

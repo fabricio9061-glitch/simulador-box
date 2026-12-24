@@ -45,6 +45,22 @@ const SP = {
   bear: { walk: [AMBLE, 5, 1], run: [GALLOP, 7, 2], breath: 3.6, nerv: 0.2 },
 };
 
+// Lo propio de cada especie (ai/ethology.js), hecho postura. Mientras camina hacia el lugar, camina.
+const OWN = {
+  Hunt: (sp, j) => j.leap ? 'leap' : j.listen ? 'listen' : null,
+  LieLow: (sp, j, mv) => mv ? null : j.nest ? 'lie' : 'low',
+  NestBuild: (sp, j, mv) => mv ? null : j.lying ? 'lie' : 'root',
+  FeedPups: (sp, j, mv) => mv ? null : j.near ? 'feed' : 'idle',
+  Rub: (sp, j, mv) => mv ? null : sp === 'bear' ? 'rub' : 'scrape',
+  Lick: (sp, j, mv) => mv ? null : j.t ? 'lick' : 'idle',
+  Browse: (sp, j, mv) => mv ? null : sp === 'goat' ? 'rear' : 'reach',
+  DustBath: (sp, j, mv) => mv ? null : 'dust',
+  Crow: (sp, j) => j.sing ? 'crow' : 'proud',
+  Tidbit: (sp, j, mv) => mv ? null : j.came ? 'alert' : 'peck',
+  Wash: () => 'wash',
+  Binky: (sp, j) => j.pz > 0.05 ? 'leap' : 'idle',
+  Hold: (sp, j, mv, b) => mv ? null : b.hold?.label === 'Se deja lamer' ? 'idle' : b.hold?.label === 'Come lo que le trajeron' ? 'feed' : null,
+};
 const AIR_OK = new Set(['Wander', 'Graze', 'Alert', 'Loaf', 'Investigate', 'Drink', 'EatBerries', 'Track', 'Hold', 'Regroup', 'Follow']);
 // Qué está haciendo, según su tarea (lo que se ve: no es lo mismo pastar que huir).
 export function activity(species, brain, mover) {
@@ -56,6 +72,8 @@ export function activity(species, brain, mover) {
   if (brain.air && !moving && AIR_OK.has(ty ?? 'Wander')) return 'air';  // le llegó un olor: el hocico en alto, oliendo el viento
   if (ty === 'Track') return moving ? 'track' : 'sniff';                // siguiendo un rastro: la nariz al suelo
   if (ty === 'Flee' || ty === 'FleeFire' || ty === 'Retreat') return moving ? 'flee' : 'alert';
+  const own = OWN[ty]?.(species, job, moving, brain);                  // lo propio de cada especie (ai/ethology.js)
+  if (own) return own;
   if (ty === 'Hunt') {
     if (moving) return mover.run ? 'chase' : 'stalk';
     return job.label === 'Comiendo' ? 'tear' : 'bite';

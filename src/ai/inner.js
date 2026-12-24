@@ -30,6 +30,9 @@ import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youn
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { vitalThought } from './vitality.js';
+import { dayPlan, humanThought } from './human-mind.js';
+import { ethologyThought } from './ethology.js';
+import { critterEthThought } from './critter-ethology.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
 function herdThought(b, cur, tick, fem) {
@@ -140,6 +143,7 @@ const STEP = {
   Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer bayas', Root: 'hozar algo', EatStored: 'comer algo',
   GoHome: 'volver a la querencia', Rest: 'descansar', Sleep: 'dormir', Regroup: 'juntarse con los suyos', Alert: 'quedarse atento',
   Hunt: 'salir a cazar', Eat: 'comer', Forage: 'buscar comida', Social: 'volver con los suyos', Explore: 'explorar',
+  FishShore: 'pescar', FishBoat: 'salir a pescar en barco', HuntGame: 'cazar', Farm: 'trabajar el campo', Honey: 'buscar miel', Haul: 'llevarlo al almacén',
 };
 const EAT = ['Graze', 'EatBerries', 'Root'];
 function makePlan(ctx, e, S) {
@@ -152,7 +156,7 @@ function makePlan(ctx, e, S) {
     if (lifeStage(w, e) === 'young') return null;
     if (h >= 18.5 && h < 21) return mk([thirst < 0.85 && 'DrinkWater', hunger < 0.85 && 'EatStored', 'Rest'], 'Antes de dormir: tomar agua, comer algo y volver a casa');
     if (h >= 6 && h < 7.5) return mk([thirst < 0.85 && 'DrinkWater', hunger < 0.85 && 'EatStored'], 'A la mañana: tomar agua y desayunar antes de salir a trabajar', 0.1);
-    return null;
+    return dayPlan(ctx, e, S, mk, h);
   }
   if (b.asleep || w.get(e, 'Livestock')?.penned || b.nest || b.clutch) return null;   // la clueca no hace planes: vive para sus huevos
   const wp = warrenPlan(ctx, e, S, mk);                                   // conejos y ratones: cavar, llenar la despensa, el nido
@@ -376,6 +380,8 @@ export function thoughtE(w, e, tick) {
   if (ft) return ft;
   const vt = cur !== 'Flee' && cur !== 'FleeFire' && cur !== 'Protect' ? vitalThought(w, e, tick, fem) : '';   // enfermo, rengo, viejo, con los nervios de punta
   if (vt) return vt;
+  const et = ethologyThought(w, e, tick, fem);                           // lo propio de su especie (ai/ethology.js)
+  if (et) return et;
   const ht = herdThought(b, cur, tick, fem);                             // manada, caza en equipo, pareja, barro (ai/herd.js)
   if (ht) return ht;
   if (cur === 'Flee') {
@@ -435,7 +441,7 @@ export function thoughtE(w, e, tick) {
       return n.hunger < 0.4 ? 'Tengo mucha hambre: acecho a mi presa.' : 'Vi una presa: la acecho despacio.';
     }
     case 'Sleep': return `Estoy ${g(fem, 'cansado', 'cansada')}: me echo a dormir.`;
-    case 'Regroup': return b.call && tick < b.call.until ? (b.call.why === 'susto' ? 'Los míos me llaman después del susto: voy con ellos.' : 'Oigo a los míos llamar: voy con ellos.') : `Me quedé ${g(fem, 'solo', 'sola')}: busco a mi manada.`;
+    case 'Regroup': return b.call && tick < b.call.until ? (b.call.why === 'comida' ? 'El gallo llama: encontró comida. ¡Voy!' : b.call.why === 'susto' ? 'Los míos me llaman después del susto: voy con ellos.' : 'Oigo a los míos llamar: voy con ellos.') : `Me quedé ${g(fem, 'solo', 'sola')}: busco a mi manada.`;
     case 'GoHome': return 'Se está haciendo tarde: vuelvo a mi querencia.';
     case 'Shelter': { const l = b.job?.label ?? ''; return l.includes('nieve') ? 'Nieva: me resguardo.' : l.includes('lluvia') ? 'Llueve: me refugio.' : l.includes('calor') ? 'Hace calor: me quedo a la sombra.' : 'Busco reparo.'; }
     case 'Nurse': return 'Tengo hambre: voy con mamá a mamar.';
@@ -490,6 +496,8 @@ export function thoughtP(w, e, tick) {
   if (!b) return '';
   const fem = w.get(e, 'Sex')?.sex === 'F', cur = b.job?.type, n = w.get(e, 'Needs') ?? {};
   if (b.asleep) return 'Zzz...';
+  const ht = humanThought(w, e, tick, fem);                             // (ai/human-mind.js)
+  if (ht) return ht;
   switch (cur) {
     case 'DrinkWater': return 'Tengo sed: voy a buscar agua.';
     case 'EatStored': return 'Tengo hambre: voy a comer algo de lo que guardamos.';
@@ -518,6 +526,8 @@ const CW = {
 export function thoughtC(c, tick, top) {
   const fem = c.sex === 'F';
   if (c.tired) return `Estoy ${g(fem, 'rendido', 'rendida')}: me poso en el suelo hasta recuperarme.`;
+  const et = critterEthThought(c, tick);                                // lo propio de su especie (ai/critter-ethology.js)
+  if (et) return et;
   const ft = fightThought(c, tick, fem, 0, top === 'Rest' || top === 'Explore' || top === 'Wander');   // una pelea de hace un rato (ai/fight.js)
   if (ft) return ft;
   if (c.k === 'duck' && c.s === 'under') return c.young ? '¡Mamá se zambulló! Me meto abajo del agua con ella.' : '¡Un águila se me tiraba encima! Me zambullí: bajo el agua no me puede agarrar.';

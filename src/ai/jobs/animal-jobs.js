@@ -32,6 +32,7 @@ import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNe
 import { fleeLabel, survivedE, huntedWellE, alarmClass } from '../inner.js';
 import { yielders, yieldAt, recruit, huntersOn, flankTarget, PACK_HELP, followSpot, disperseSpot, refuses, huddleSpot } from '../herd.js';
 import { senescence } from '../vitality.js';
+import { mousing } from './ethology-jobs.js';
 import { remember1v1 } from '../rank.js';
 import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
 
@@ -618,6 +619,7 @@ export const JOBS = {
       const mover = w.get(e, 'Mover'), carcass = w.get(t, 'Carcass');
       job.label = job.back && !touching ? job.label : carcass ? 'Comiendo' : 'Cazando';
       const sp0 = SPECIES[w.get(e, 'Species').id];
+      if (w.get(e, 'Species').id === 'fox') { const r = mousing(ctx, e, t, d, job); if (r) return r; }   // al ratón lo caza de oído, saltando
       if (!touching && !carcass && sp0.strike && d <= sp0.strike && ctx.tick >= job.nextBite) {   // la serpiente ataca de golpe desde donde está
         const l = Math.max(0.3, d - 0.5);
         p.x += (q.x - p.x) / d * l; p.y += (q.y - p.y) / d * l; p.face = q.x >= p.x ? 1 : -1;   // se estira hasta la presa
@@ -829,7 +831,7 @@ export const JOBS = {
         const c = CONTACT_CALL[w.get(e, 'Species').id], p = w.get(e, 'Position');
         if (c && tick >= (b.callAt ?? 0)) { floatText(p.x, p.y - 1.1, c, '#e8e0c8'); b.callAt = tick + 260; }
       } else b.unheard = null;
-      if (call) job.label = call.by && call.by !== 'wolf' ? (call.why === 'susto' ? 'Acude al llamado de los suyos después del susto' : 'Acude al llamado de los suyos') : 'Acude al aullido de la manada';
+      if (call) job.label = call.by && call.by !== 'wolf' ? (call.why === 'comida' ? 'Va adonde la llama el gallo: encontró comida' : call.why === 'susto' ? 'Acude al llamado de los suyos después del susto' : 'Acude al llamado de los suyos') : 'Acude al aullido de la manada';
       job.ok = !!t && goTo(ctx, e, t[0], t[1], { adjacent: true, maxNodes: 3000 });
     },
     step(ctx, e, job) {

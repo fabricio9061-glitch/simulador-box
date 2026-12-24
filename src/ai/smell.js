@@ -21,6 +21,7 @@ import { attend } from '../world/critter-mind.js';
 import { smellAir } from './body.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TERRITORY, NEST_ZONE, noteMark } from './territory.js';
+import { lyingLow } from './ethology.js';
 
 // Hasta dónde huele (casillas, con un olor fuerte y sin viento). 0: no huele (o no le sirve).
 export const NOSE = {
@@ -114,7 +115,7 @@ function layECS(w, grid, e, tick) {
   const id = w.get(e, 'Species').id, sp = SPECIES[id], p = w.get(e, 'Position'), b = w.get(e, 'Brain');
   if (b?.inDen) return;
   const s = id === 'human' ? 0.8 : 0.45 + 0.45 * Math.min(1.4, sp?.scale ?? 1);
-  deposit(grid, p.x, p.y, s, tick, e, id);
+  deposit(grid, p.x, p.y, lyingLow(w, e) ? s * 0.08 : s, tick, e, id);   // la cría escondida casi no huele
   if (id !== 'human' && NOSE[id] && !w.has(e, 'Livestock') && inHeat(w, e, tick)) deposit(grid, p.x, p.y, 1.3, tick, e, id, HEAT);   // en celo: su olor avisa a los machos (y llega lejos con el viento)
   if (MARKERS.has(id) && !w.has(e, 'Livestock') && lifeStage(w, e) === 'adult' && w.get(e, 'Mover')?.path.length && tick >= (b?.markAt ?? 0)) {
     deposit(grid, p.x, p.y, 1.6, tick, e, id, MARK);                    // marca su zona

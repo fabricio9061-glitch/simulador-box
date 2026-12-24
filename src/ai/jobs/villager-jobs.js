@@ -243,6 +243,8 @@ const cowWork = ({ label, list, ticks, can, done }) => ({
 const KILL_NAME = (w, c) => displayName(w, c).toLowerCase();
 const THE = (w, c) => `${w.get(c, 'Sex')?.sex === 'F' ? 'la' : 'el'} ${KILL_NAME(w, c)}`;
 
+import { sawHarm, sawCare } from '../ethology.js';
+import { foodValue } from '../human-mind.js';
 export const VILLAGER_JOBS = {
   // Cazar (world/hunting.js): busca una presa que convenga, se arma con una lanza del almacén si hay, la acecha
   // despacio y en silencio, le tira la lanza (o la persigue si se da cuenta), la carnea ahí mismo y trae la carne.
@@ -308,7 +310,7 @@ export const VILLAGER_JOBS = {
           const sk = skill(w, e, 'hunt'), sp0 = w.get(e, 'Spear');
           if (rng() < hitChance(w, P, d, sk, spear, fleeing)) {
             const h = w.get(P, 'Health'), dmg = spearDamage(spear, sp0?.stone || w.has(e, 'Soldier')) * (0.8 + rng() * 0.4) * (SMALL_GAME.has(w.get(P, 'Species').id) ? 4 : 1);
-            h.hp -= dmg; h.cause = 'cazado';
+            h.hp -= dmg; h.cause = 'cazado'; sawHarm(w, e, P, tick);   // las ovejas que lo vieron no se olvidan de su cara
             burst(px, py, 'dust');
             if (h.hp <= 0) {
               floatText(px, py - 1, `¡Cazó ${aName(w, P)}!`, '#f2c94c');
@@ -376,6 +378,7 @@ export const VILLAGER_JOBS = {
         if (!arrived(ctx, e)) return 'RUNNING';
         const inv = w.get(e, 'Inventory'), dest = w.has(job.to, 'Inventory') ? job.to : w.get(e, 'Home')?.storage;
         const brought = [];
+        if (job.hum) job.hum.gave = foodValue(inv);                      // lo que trajo (para que aprenda si le conviene cazar)
         if (dest != null && w.has(dest, 'Inventory')) for (const item of Object.keys(inv.items)) { const n = take(inv, item, countOf(inv, item)); if (n > 0) { put(w.get(dest, 'Inventory'), item, n); if (item === 'meat' || PART_ORDER.includes(item)) brought.push(nItem(n, item)); } }
         if (dest != null && brought.length) { const [dx, dy] = posF(w, dest); floatText(dx, dy - 1.2, `+ ${brought.join(' · ')}`, '#f2c94c'); }
         const v = ctx.village;
@@ -467,7 +470,7 @@ export const VILLAGER_JOBS = {
     },
     done(ctx, e, job) {
       const n = ctx.w.get(job.cow, 'Needs'), k = take(ctx.w.get(e, 'Inventory'), 'wheat', 2);
-      n.hunger = Math.min(1, n.hunger + 0.3 * k);
+      n.hunger = Math.min(1, n.hunger + 0.3 * k); sawCare(ctx.w, job.cow, e, ctx.tick, 0.3);   // aprende la cara de quien le da de comer
     },
   }),
 
@@ -478,7 +481,7 @@ export const VILLAGER_JOBS = {
 
   Shear: cowWork({
     label: 'Esquilando una oveja', list: 'shearable', ticks: 45,
-    done(ctx, e, job) { const ls = ctx.w.get(job.cow, 'Livestock'); put(ctx.w.get(e, 'Inventory'), 'wool', 2); ls.wool = 0; const [x, y] = posF(ctx.w, e); plus(x, y - 1, 2, 'wool'); },
+    done(ctx, e, job) { const ls = ctx.w.get(job.cow, 'Livestock'); put(ctx.w.get(e, 'Inventory'), 'wool', 2); ls.wool = 0; sawCare(ctx.w, job.cow, e, ctx.tick, 0.1); const [x, y] = posF(ctx.w, e); plus(x, y - 1, 2, 'wool'); },
   }),
 
   // Juntar un huevo del nido del corral.
