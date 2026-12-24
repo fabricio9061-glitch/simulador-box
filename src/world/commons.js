@@ -10,6 +10,7 @@ import { countOf } from '../entities/inventory.js';
 import { FARM } from './farm.js';
 import { findPath } from '../ai/pathfinding.js';
 import { canHut, spacious, hutSite } from './housing.js';
+import { canSettle } from './ground.js';
 import { keepColony, releaseKept, flowersAround, plantFlowers } from './insects.js';
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
@@ -82,7 +83,7 @@ export function makePlaza(w, grid, village, x, y) {
 }
 // ¿Entra una plaza con el fogón en (x, y)? Las 25 casillas libres y lejos del dibujo de los edificios.
 function plazaFits(grid, x, y, structs) {
-  let ok = true;
+  let ok = canSettle(grid, x, y);
   square(x, y, (tx, ty) => {
     if (!ok) return;
     if (!grid.inside(tx, ty) || !grid.terrainPassable(tx, ty)) { ok = false; return; }

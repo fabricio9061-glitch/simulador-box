@@ -3,6 +3,7 @@ import { growMul } from './seasons.js';
 import { B } from './biomes.js';
 import { ashMul } from './volcano.js';
 import { treeAt } from './trees.js';
+import { canPlow } from './ground.js';
 
 // Estados de una casilla de granja.
 export const FARM = { NONE: 0, ZONED: 1, TILLED: 2, SOWN: 3, RIPE: 4 };
@@ -22,7 +23,7 @@ export function initFarms(grid) {
 export function zoneFarm(grid, x, y) {
   if (!grid.passable(x, y)) return false;
   const i = y * grid.w + x;
-  if (grid.farm[i] !== FARM.NONE || grid.blocked?.[i]) return false;   // si hay árboles o arbustos, los aldeanos despejan antes de arar
+  if (grid.farm[i] !== FARM.NONE || grid.blocked?.[i] || !canPlow(grid, x, y)) return false;   // si hay árboles o arbustos, los aldeanos despejan antes de arar
   grid.farm[i] = FARM.ZONED; grid.farmList.push(i);
   return true;
 }
@@ -76,7 +77,7 @@ export function planStartingFarm(grid, center, taken) {
     const cells = [];
     for (let y = 0; y < 4; y++) for (let x = 0; x < 5; x++) {
       const tx = cx + ox + x, ty = cy + oy + y;
-      if (grid.passable(tx, ty) && !taken.has(ty * grid.w + tx)) cells.push([tx, ty]);
+      if (grid.passable(tx, ty) && !taken.has(ty * grid.w + tx) && canPlow(grid, tx, ty)) cells.push([tx, ty]);
     }
     if (cells.length >= 16) { for (const [x, y] of cells) zoneFarm(grid, x, y); return true; }
   }
@@ -91,7 +92,7 @@ export function expandFarms(grid, village, people, rng) {
   for (const i of grid.farmList) if (Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) < 30) have++;
   if (have >= Math.min(260, 12 + people * 4)) return false;           // campos de sobra para pasar el invierno
   const free = (x, y) => {
-    if (!grid.passable(x, y)) return false;
+    if (!grid.passable(x, y) || !canPlow(grid, x, y) || grid.road?.[y * grid.w + x] > 1 || (grid.pen?.[y * grid.w + x] ?? -1) >= 0) return false;   // ni cuevas, ni rocas, ni caminos, ni el corral
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {   // una casilla de aire alrededor de casas y obras
       if (!grid.inside(x + dx, y + dy)) return false;
       const i = (y + dy) * grid.w + x + dx;

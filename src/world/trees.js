@@ -1,3 +1,4 @@
+import { nearDen } from './ground.js';
 import { B } from './biomes.js';
 import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -80,7 +81,7 @@ export function plantSpot(grid, v, rng) {
   const [cx, cy] = v.center, R = v.coreR ?? 10, W = grid.w;
   for (let k = 0; k < 60; k++) {
     const a = rng() * Math.PI * 2, r = R + 3 + rng() * 10, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
-    if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) continue;
+    if (!grid.inside(x, y) || !grid.terrainPassable(x, y) || nearDen(grid, x, y, 4)) continue;   // que la copa no tape una cueva
     const i = y * W + x;
     if (!PLANT_FOR[grid.map.bio[i]] || grid.tree[i] || grid.treeCutUntil[i] || grid.farm[i] || grid.built[i] || grid.plan[i] || grid.road?.[i] || grid.blocked[i] || grid.bush?.[i] || grid.pen?.[i] >= 0) continue;
     return i;

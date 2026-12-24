@@ -2,6 +2,7 @@ import { B } from './biomes.js';
 import { spawnAnimal } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { planStartingFarm } from './farm.js';
+import { nearDen, canSettle } from './ground.js';
 
 // Funda una aldea: un almacén con bayas, tres chozas de dos camas y seis aldeanos adultos.
 // fromZero: solo un campamento (fogata y provisiones) y una pareja; el jugador traza las obras y trae más aldeanos.
@@ -13,7 +14,7 @@ export function foundVillage(w, grid, rng, fromZero = false, opts = {}) {
   for (let k = 0; k < (opts.tries ?? 300) && !center; k++) {
     const c = grid.randomTile(rng, [B.meadow, B.savanna]);
     if (!c) break;
-    if (!far(c)) continue;
+    if (!far(c) || nearDen(grid, c[0], c[1], 9)) continue;
     let free = 0;                                   // buscar un claro con espacio alrededor
     for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) if (grid.passable(c[0] + dx, c[1] + dy)) free++;
     if (free >= (k < 200 ? 150 : 110)) center = c;
@@ -29,7 +30,7 @@ export function foundVillage(w, grid, rng, fromZero = false, opts = {}) {
   const huts = [];
   for (const [dx, dy] of fromZero ? [] : [[-5, -3], [5, -3], [0, 5]]) {
     const x = cx + dx, y = cy + dy;
-    if (!grid.passable(x, y) || !findPath(grid, cx, cy, x, y, { maxNodes: 300 })) continue;
+    if (!grid.passable(x, y) || !canSettle(grid, x, y) || !findPath(grid, cx, cy, x, y, { maxNodes: 300 })) continue;
     const hut = w.create();
     w.add(hut, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 });
     w.add(hut, 'Structure', { kind: 'hut', name: 'Choza', beds: 2, level: 1, owners: [], village: opts.id ?? 0 });

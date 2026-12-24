@@ -21,6 +21,8 @@ function pal(look) {
   pals.set(k, P);
   return P;
 }
+const HOE = { hoe: ['#7d7f86', '#b4b7bd'], ihoe: ['#6e737c', '#c4c8cf'], bhoe: ['#d8cfb4', '#f2ecd8'], whoe: ['#6b4522', '#9a6a36'] };
+for (const k of Object.keys(HOE)) HOE['hoe-' + k] = HOE[k];
 const TOOL = { wood: '#8a5a2b', steel: '#c4c8cf', steelD: '#8f939c', iron: '#6e737c', shaft: '#9a6a36', flint: '#7d7f86', flintL: '#b4b7bd' };
 
 // Medidas del cuerpo: adulto, chico, viejo. y: filas desde arriba (el suelo es la fila 31).
@@ -54,7 +56,7 @@ export function humanRig(key, o) {
   const k2 = ph2 ? ph2.key : '';
   const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), o.young ? 1 : 0, o.old ? 1 : 0,
     Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2), lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.look.color, o.look.hair, o.look.skin, o.sex, o.spear ? 1 : 0, o.sneak ? 1 : 0].join('|') + k2;
-  const big = !!o.spear || o.act === 'thrust';                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
+  const big = !!o.spear || o.act === 'thrust' || !!o.act?.startsWith('hoe');                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
   return bake(s, k, big ? 48 : 32, big ? 40 : 32, () => (big && origin(8, 8), side) ? sideView(P, B, long, { ph, moving, run, breathe, bl, work, act: o.act, tired: o.tired ?? 0, tense: o.tense ?? 0, behind, lookUp, slope, spear: o.spear, sneak: o.sneak && !o.act, phys: ph2 })
     : frontView(P, B, long, o.dir === 'up', { ph, moving, run, breathe, bl, tired: o.tired ?? 0, lookX: lk ? Math.sign(Math.round(lk.dx * 2)) : 0, lookUp, spear: o.spear }), P.rim);   // el borde: un tono oscuro propio, sin negro (como los animales)
 }
@@ -231,9 +233,13 @@ function tool(P, B, shX, shY, work, act) {
   else a = 0.7 - (work - 0.68) / 0.32 * 0.3;                                                    // y se queda un momento abajo
   const reach = B.arm, gx = shX + 1 + Math.cos(a) * reach * 0.8, gy = shY + 2 + Math.sin(a) * reach * 0.8;
   limb(shX, shY + 1, gx, gy, B.arm + 0.5, -1, P.shirtDD, 2);               // brazo de atrás
-  const L = act === 'hammer' ? 7 : 10, ex = gx + Math.cos(a) * L, ey = gy + Math.sin(a) * L, nx = -Math.sin(a), ny = Math.cos(a);
-  line(gx - Math.cos(a) * 2, gy - Math.sin(a) * 2, ex, ey, TOOL.wood, 2);   // el mango
-  if (act === 'chop') { line(ex - nx * 0.5, ey - ny * 0.5, ex - nx * 4, ey - ny * 4, TOOL.steel, 3); line(ex - nx * 3.5, ey - ny * 3.5, ex - nx * 4, ey - ny * 4, TOOL.steelD, 3); }
+  const hoe = act.startsWith('hoe'), L = act === 'hammer' ? 7 : act === 'rock' ? 2 : hoe ? 12 : 10, ex = gx + Math.cos(a) * L, ey = gy + Math.sin(a) * L, nx = -Math.sin(a), ny = Math.cos(a);
+  if (act !== 'rock') line(gx - Math.cos(a) * 2, gy - Math.sin(a) * 2, ex, ey, TOOL.wood, 2);   // el mango
+  if (hoe) {                                                                // la hoja, atravesada en la punta y mirando hacia el que trabaja
+    const [c, l] = HOE[act] ?? HOE.hoe;
+    line(ex, ey, ex + nx * 5, ey + ny * 5, c, 3); line(ex + nx * 4, ey + ny * 4, ex + nx * 5.5, ey + ny * 5.5, l, 2); R(Math.round(ex) - 1, Math.round(ey) - 1, 2, 2, TOOL.shaft);
+  } else if (act === 'rock') { R(Math.round(ex) - 1, Math.round(ey) - 1, 4, 3, TOOL.flint); R(Math.round(ex) - 1, Math.round(ey) - 1, 3, 1, TOOL.flintL); }   // sin hacha ni pico: a golpes de piedra
+  else if (act === 'chop') { line(ex - nx * 0.5, ey - ny * 0.5, ex - nx * 4, ey - ny * 4, TOOL.steel, 3); line(ex - nx * 3.5, ey - ny * 3.5, ex - nx * 4, ey - ny * 4, TOOL.steelD, 3); }
   else if (act === 'pick') { line(ex + nx * 4, ey + ny * 4, ex - nx * 4, ey - ny * 4, TOOL.iron, 2); line(ex - nx * 3, ey - ny * 3, ex - nx * 4.5, ey - ny * 4.5, TOOL.steel, 1); }
   else { line(ex + nx * 2, ey + ny * 2, ex - nx * 2.5, ey - ny * 2.5, TOOL.iron, 3); }
   limb(shX, shY + 1, gx + Math.cos(a) * 2, gy + Math.sin(a) * 2, B.arm + 0.5, -1, P.shirtD, 2);   // brazo de adelante

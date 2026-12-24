@@ -1,9 +1,10 @@
 import { FARM } from './farm.js';
+import { onCave } from './ground.js';
 
 // Zonas de acopio: el jugador las marca y los aldeanos dejan ahí lo que juntan en vez de caminar hasta el almacén.
 // Lo que se deja cuenta como parte del almacén de la aldea (un solo inventario); la pila solo muestra lo guardado.
 export function canPile(grid, x, y) {
-  if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) return false;
+  if (!grid.inside(x, y) || !grid.terrainPassable(x, y) || onCave(grid, x, y)) return false;
   const i = y * grid.w + x;
   return !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === FARM.NONE;
 }

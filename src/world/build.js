@@ -4,6 +4,7 @@ import { B } from './biomes.js';
 import { FARM } from './farm.js';
 import { cutTree } from './trees.js';
 import { ROAD } from './roads.js';
+import { onCave } from './ground.js';
 
 // Construcciones de una casilla: cercas, muros y puertas.
 // Un plano (plan) espera materiales; cuando los tiene, un aldeano lo construye.
@@ -28,7 +29,7 @@ export const KINDS = {
   [BUILD.PLAZA]: { name: 'Plaza con fogón', art: 'una', item: 'stone', need: 8, ticks: 320 },
   [BUILD.TAVERN]: { name: 'Taberna', art: 'una', item: 'wood', need: 14, ticks: 420 },
 };
-export const ITEM_NAMES = { honey: 'miel', berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', mead: 'hidromiel', beer: 'cerveza', spear: 'lanzas', fat: 'grasa', feather: 'plumas', coat: 'abrigos' };
+export const ITEM_NAMES = { honey: 'miel', berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', mead: 'hidromiel', beer: 'cerveza', spear: 'lanzas', hoe: 'azadas de piedra', bhoe: 'azadas de hueso', whoe: 'azadas de madera', ihoe: 'azadas de hierro', fat: 'grasa', feather: 'plumas', coat: 'abrigos' };
 
 // Recursos naturales: madera en bosques, piedra en colinas y montañas. Se agotan unos días tras usarlos.
 export const RESOURCES = {
@@ -59,7 +60,7 @@ export const blocks = (grid, i, gates) => {
 };
 
 export function placePlan(grid, x, y, kind, owner = 0) {
-  if (!grid.terrainPassable(x, y)) return false;
+  if (!grid.terrainPassable(x, y) || onCave(grid, x, y)) return false;   // encima de una cueva no se levanta nada
   const i = y * grid.w + x;
   if (grid.blocked[i] || grid.farm[i] !== FARM.NONE || grid.built[i] === kind || grid.plan[i] === kind) return false;
   if (kind === BUILD.ROAD && grid.road[i] === ROAD.STONE) return false;

@@ -10,12 +10,12 @@ import { ITEM_NAMES } from './build.js';
 // Cada cosa tiene un valor que sube si escasea. El mercader pide un margen; el líder regatea según su carácter:
 // el justo pide un precio razonable, el generoso paga lo que le piden, el tirano aprieta (y a veces el mercader se va
 // ofendido y tarda más en volver). Cada trato bueno mejora la confianza y el margen baja la próxima vez.
-const VALUE = { honey: 2.2, wood: 1, stone: 1.2, berries: 0.6, wheat: 0.8, bread: 1.6, fish: 1, meat: 1.5, wool: 2, milk: 1, egg: 0.8, hide: 2, fat: 1.2, feather: 0.4, bones: 0.5, coat: 7, iron: 4, gold: 6, obsidian: 3.5, axe: 9, pick: 9, seeds: 0.5 };
-const WARES = ['iron', 'axe', 'pick', 'seeds', 'wheat', 'fish', 'stone', 'wool'];
+const VALUE = { honey: 2.2, wood: 1, stone: 1.2, berries: 0.6, wheat: 0.8, bread: 1.6, fish: 1, meat: 1.5, wool: 2, milk: 1, egg: 0.8, hide: 2, fat: 1.2, feather: 0.4, bones: 0.5, coat: 7, iron: 4, gold: 6, obsidian: 3.5, axe: 9, pick: 9, ihoe: 9, hoe: 3, bhoe: 2.5, whoe: 1.5, seeds: 0.5 };
+const WARES = ['iron', 'axe', 'pick', 'ihoe', 'seeds', 'wheat', 'fish', 'stone', 'wool'];
 const FOOD = ['bread', 'wheat', 'berries', 'fish', 'meat', 'milk', 'egg', 'honey'];
 const keepOf = (k, people) => (FOOD.includes(k) ? people * 4 : k === 'wood' || k === 'stone' ? 20 : 6);
 const name = k => ITEM_NAMES[k] ?? k;
-const ONE = { axe: 'un hacha', pick: 'un pico', egg: 'un huevo' }, MANY = { axe: 'hachas', pick: 'picos' };
+const ONE = { axe: 'un hacha', pick: 'un pico', ihoe: 'una azada de hierro', hoe: 'una azada de piedra', bhoe: 'una azada de hueso', whoe: 'una azada de madera', egg: 'un huevo' }, MANY = { axe: 'hachas', pick: 'picos', ihoe: 'azadas de hierro', hoe: 'azadas de piedra', bhoe: 'azadas de hueso', whoe: 'azadas de madera' };
 const amount = (n, k) => (n === 1 && ONE[k] ? ONE[k] : MANY[k] ? `${n} ${MANY[k]}` : `${n} de ${name(k)}`);
 
 function wantsOf(w, v, inv, people) {
@@ -25,6 +25,7 @@ function wantsOf(w, v, inv, people) {
   if (gt === 'miner') out.push(['stone', 12]);
   if (v.smithy == null && countOf(inv, 'axe') < 1) out.push(['axe', 1]);
   if (v.smithy == null && countOf(inv, 'pick') < 1) out.push(['pick', 1]);
+  if (v.smithy == null && v.toTill && countOf(inv, 'ihoe') < 1) out.push(['ihoe', 1]);
   if (v.smithy != null && countOf(inv, 'iron') < 6) out.push(['iron', 6]);
   if (countOf(inv, 'seeds') < 4) out.push(['seeds', 8]);
   return out;

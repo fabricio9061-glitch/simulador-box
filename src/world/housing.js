@@ -1,5 +1,6 @@
 import { BUILD, placePlan, bigKind } from './build.js';
 import { FARM } from './farm.js';
+import { canSettle } from './ground.js';
 import { findPath } from '../ai/pathfinding.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -31,6 +32,7 @@ export function finishUpgrade(w, village, hut) {
 
 // Una choza necesita su casilla y las 8 vecinas libres, y no pegarse a otra obra de choza.
 export function canHut(grid, x, y) {
+  if (!canSettle(grid, x, y)) return false;                          // al lado de la cueva de un oso, sobre un hormiguero, en un lago seco... no
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     const tx = x + dx, ty = y + dy;
     if (!grid.inside(tx, ty) || !grid.terrainPassable(tx, ty)) return false;
