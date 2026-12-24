@@ -15,6 +15,7 @@ import { die, attacked } from './critter-mind.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
 import { learnHunt, huntSkill } from '../ai/learning.js';
 import { feedYoung, hasNestlings } from './critter-life.js';
+import { heronTrick, trickStep, heronRival, alarmCue } from '../ai/wild-ethology.js';
 
 const YEAR = SEASON_DAYS * 4 * TICKS_PER_DAY;
 const STEP_V = 0.012, FLY_V = 0.07;
@@ -104,6 +105,12 @@ export function heronStep(grid, rng, o, tick, env) {
       if (tick % 6 === 0) { const p = preyAt(list, o); if (p) { o.s = 'wade'; o.t = 1; } }   // vio algo: se queda quieta
       return;
     }
+    case 'stir': case 'bait': {                                          // revolviendo el barro o esperando con la carnada
+      if (trickStep(grid, rng, o, tick)) { o.s = 'wade'; o.t = 20; return; }
+      const p = tick % 5 === 0 ? preyAt(list, o) : null;
+      if (p) aim(o, p, tick);
+      return;
+    }
     case 'strike':
       if (--o.t > 0) return;
       strike(grid, rng, o, tick, env);
@@ -114,13 +121,23 @@ export function heronStep(grid, rng, o, tick, env) {
   }
   // quieta en la orilla, esperando
   o.s = 'wade';
+  if (tick % 40 === 0) {
+    const out = heronRival(grid, o, tick);                               // otra se le metió a pescar al lado: una se va
+    if (out) {
+      out.lostAt = tick; const to = tied(grid, out) ? null : pickLake(grid, list.filter(c => c.k !== 'heron' || c !== o), out);
+      if (to && to.id !== out.L) goLake(grid, out, to, rng);
+      else { const p = shoreSpot(grid, L, rng); if (p) { out.s = 'fly'; out.tx = p[0]; out.ty = p[1]; out.tz = 0; out.next = 'wade'; } }
+      if (out === o) return;
+    }
+  }
   if ((o.vf ?? 0.6) > (hasNestlings(grid, o) ? 0.9 : 0.7)) { if (--o.t <= 0) { o.t = 200; } return; }   // sin hambre: descansa parada (caza cuando tiene hambre o pichones que alimentar)
   if (tick % 5 === 0) {
     const p = preyAt(list, o);
-    if (p) { o.s = 'strike'; o.t = 6; o.prey = p.c; o.pid = p.id; o.face = p.c.x >= o.x ? 1 : -1; o.look = { x: p.c.x, y: p.c.y, until: tick + 30 }; return; }
+    if (p) { aim(o, p, tick); return; }
   }
   if (--o.t > 0) return;
   o.miss = (o.miss ?? 0) + 1;
+  if (heronTrick(grid, rng, o, tick, waterBeside(grid, o.x, o.y) ?? waterBeside(grid, Math.floor(o.x) + 0.5, Math.floor(o.y) + 0.5))) return;
   if (o.miss >= 5 && (o.vf ?? 0.6) < 0.75) {                          // acá ya no sale nada: a otra laguna (con nido, solo a una cerca)
     const to = pickLake(grid, list, o, tied(grid, o) ? 30 : 1e9);
     if (to && to.id !== o.L) { goLake(grid, o, to, rng); return; }
@@ -131,11 +148,14 @@ export function heronStep(grid, rng, o, tick, env) {
   if (p) { o.s = 'walk'; o.tx = p[0]; o.ty = p[1]; }
   else o.t = 100;
 }
+function aim(o, p, tick) { o.trick = o.s === 'bait' || o.s === 'stir' ? o.s : null; o.s = 'strike'; o.t = 6; o.prey = p.c; o.pid = p.id; o.face = p.c.x >= o.x ? 1 : -1; o.look = { x: p.c.x, y: p.c.y, until: tick + 30 }; }
 function strike(grid, rng, o, tick, env) {
   const p = o.prey, id = o.pid; o.prey = null;
   if (!p || p.gone || Math.hypot(p.x - o.x, p.y - o.y) > 2.6) { o.s = 'wade'; o.t = 20; return; }
+  if (p.k === 'pfish') alarmCue(grid, env.pond?.get(o.L)?.fish, p, o, tick, rng, 'heron');   // los otros peces se enteran
   if (rng() < (ODDS[id] ?? 0.4) * 0.6 + huntSkill(o, id, ODDS[id] ?? 0.4) * 0.4) {   // la práctica ayuda un poco; la suerte, mucho
     die(p, 'garza'); const mf = mealFrac('heron', id, p.sz ?? 1);
+    if (o.trick === 'bait') o.bait = Math.min(1, (o.bait ?? 0.2) + 0.08);   // le salió: la próxima vez se anima más
     fed(o, mf); ate(o, id, true, mf); learnHunt(o, id, true); feedYoung(grid, o, mf * 0.6);
     o.s = 'eat'; o.t = 25 + Math.floor(rng() * 25); o.miss = 0; o.ate = id; o.fedAt = tick;
   } else {
@@ -165,6 +185,7 @@ function goLake(grid, o, L, rng) {
   const p = shoreSpot(grid, L, rng);
   if (!p) return;
   if (o.L !== L.id && !tied(grid, o)) o.home = -1;                      // otra laguna: otro árbol para dormir (salvo que tenga nido)
+  if (o.L !== L.id) o.lakeAt = grid.tickNow ?? 0;
   o.L = L.id; o.s = 'fly'; o.tx = p[0]; o.ty = p[1]; o.tz = 0; o.next = 'wade'; o.miss = 0;
 }
 
@@ -224,6 +245,7 @@ export function releaseHeron(grid, list, x, y, rng, tick) {
   return `Soltaste una garza: ${p && Math.hypot(p[0] - o.x, p[1] - o.y) > 3 ? 'vuela hasta la laguna' : 'se para en la orilla'} a cazar ranas`;
 }
 export const HERON_DOING = {
+  stir: 'revolviendo el barro con una pata, para que salgan los peces escondidos', bait: 'pescando con carnada: puso una pluma en el agua y espera',
   wade: 'quieta en la orilla con las patas en el agua, esperando que se asome una rana', walk: 'caminando despacio por la orilla',
   strike: '¡estira el cuello de golpe!', eat: 'tragándose lo que cazó', fly: 'volando, con el cuello recogido', home: 'volando a su árbol',
   roost: 'durmiendo arriba de un árbol, al lado de la laguna', nest: 'en el nido, arriba del árbol',

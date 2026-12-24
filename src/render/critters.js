@@ -165,7 +165,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
     put(ctx, cragSprite(), x, y, S);
   }
   if (layer === 'air' && !far) nests(ctx, grid, cam, t, S, vw, vh, false);   // nidos de barro (antes que los pájaros)
-  if (layer === 'ground' && !far) drawShoreMarks(ctx, grid, cam, t, S, vw, vh);
+  if (layer === 'ground' && !far) drawShoreMarks(ctx, grid, cam, t, S, vw, vh, timeMs);
   if (layer === 'ground' && !far) drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt);   // huevos y renacuajos de las ranas   // cuevas de cangrejo y nidos de tortuga
   for (const c of list) {
     if (c.k === 'ring' || c.gone || c.k === 'pfish' || c.k === 'tadpole' || c.k === 'krill' || (c.k === 'bat' && (c.s === 'roost' || c.s === 'hib')) || isAir(c) !== (layer === 'air')) continue;   // los del agua, bajo el agua (drawSpawn)
@@ -498,9 +498,10 @@ function drawTurtle(ctx, c, grid, x, gy, y, S, timeMs) {
   const face = c.face ?? 1;
   if (c.young) { shadow(ctx, x, gy, 4 * S, 0.9 * S, 0.2); putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S * 0.45, face); return; }
   const i = Math.floor(c.y) * grid.w + Math.floor(c.x), wet = !!(grid.lakeWet?.[i] && grid.lakes?.[grid.lakeId[i]]?.sea);
+  c.dozing = (c.nap ?? 0) > (grid.tickNow ?? 0);                         // durmiendo en el fondo: se ve apagada
   const tl = wet ? 0 : lean(c, grid, face);                              // (la cuesta de la playa)
   const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, wet, slope: wet ? 0 : Math.tan(tl) });
-  if (wet) { ctx.globalAlpha = 0.85; putRig(ctx, r, x, y, S, face, r.img.height - (r.ay + 1)); ctx.globalAlpha = 1; return; }   // las aletas quedan bajo el agua
+  if (wet) { ctx.globalAlpha = c.dozing ? 0.45 : 0.85; putRig(ctx, r, x, y, S, face, r.img.height - (r.ay + 1)); ctx.globalAlpha = 1; return; }   // las aletas quedan bajo el agua
   shadow(ctx, x, gy, 12 * S, 1.8 * S, 0.22);
   putRig(ctx, r, x, y, S, face, 0, Math.round((c._tilt ?? 0) * 50) / 50);   // en la playa, se inclina con la pendiente
 }
@@ -548,8 +549,14 @@ function drawCaiman(ctx, c, grid, x, gy, y, S, timeMs, tl) {
   }
 }
 // En la arena: la boca de la cueva de cada cangrejo y los nidos de tortuga (un montículo con las huellas).
-function drawShoreMarks(ctx, grid, cam, t, S, vw, vh) {
+function drawShoreMarks(ctx, grid, cam, t, S, vw, vh, t2 = 0) {
   const P = Math.max(1, Math.round(S));
+  for (const m of grid.claws ?? []) {                                    // los rasguños del jaguar en el tronco
+    if (!grid.tree[m.i]) continue;
+    const x = Math.round(cam.x + m.x * t), y = Math.round(cam.y + m.y * t);
+    if (x < -10 || x > vw + 10 || y < -20 || y > vh + 20) continue;
+    ctx.fillStyle = '#e8c890'; for (let k = 0; k < 2; k++) ctx.fillRect(x + (k * 2 - 1) * P, y - (9 - k) * P, P, 5 * P);   // la madera clara, a la vista
+  }
   for (const c of grid.critters) {
     if (c.k === 'caiman' && c.nest && !c.nest.done && !c.gone) {          // el nido del cocodrilo: un montículo de pasto seco
       const x = Math.round(cam.x + c.nest.x * t), y = Math.round(cam.y + c.nest.y * t);
@@ -560,10 +567,25 @@ function drawShoreMarks(ctx, grid, cam, t, S, vw, vh) {
       ctx.fillStyle = '#d8c878'; ctx.fillRect(x - 3 * P, y - 3 * P, P, P); ctx.fillRect(x + P, y - 4 * P, P, P); ctx.fillRect(x + 3 * P, y - 2 * P, P, P);
       continue;
     }
+    if (c.k === 'heron' && c.s === 'bait' && !c.gone) {                   // la pluma que puso de carnada, flotando
+      const x = Math.round(cam.x + c.lx * t), y = Math.round(cam.y + c.ly * t + Math.sin(t2 / 500) * P * 0.6);
+      ctx.fillStyle = 'rgba(230,244,255,0.5)'; ctx.fillRect(x - 3 * P, y + P, 6 * P, P);
+      ctx.fillStyle = '#f4f1e6'; ctx.fillRect(x - 2 * P, y, 4 * P, P); ctx.fillRect(x + P, y - P, P, P); ctx.fillStyle = '#9aa4b0'; ctx.fillRect(x - 3 * P, y, P, P);
+      continue;
+    }
     if (c.k !== 'crab' || c.gone || c.home == null) continue;
+    if (c.pel) for (let k = 0; k < c.pel.length; k += 2) {                 // las bolitas de arena que fue dejando al comer
+      const px = Math.round(cam.x + c.pel[k] * t), py = Math.round(cam.y + c.pel[k + 1] * t);
+      if (px < 0 || px > vw || py < 0 || py > vh) continue;
+      ctx.fillStyle = 'rgba(110,86,52,0.75)'; ctx.fillRect(px, py, 2 * P, 2 * P); ctx.fillStyle = '#d8c08a'; ctx.fillRect(px, py, P, P);
+    }
     const x = Math.round(cam.x + (c.home % grid.w + 0.5) * t), y = Math.round(cam.y + (((c.home / grid.w) | 0) + 0.6) * t);
     if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue;
     ctx.fillStyle = 'rgba(120,96,60,0.55)'; ctx.fillRect(x - 3 * P, y - P, 6 * P, 2 * P);
+    if (c.plug) {                                                        // tapada con arena desde adentro
+      ctx.fillStyle = '#b89a62'; ctx.fillRect(x - 2 * P, y - P, 4 * P, 2 * P); ctx.fillStyle = '#e2cc96'; ctx.fillRect(x - 2 * P, y - 2 * P, 3 * P, P);
+      continue;
+    }
     ctx.fillStyle = 'rgba(40,28,18,0.85)'; ctx.fillRect(x - 2 * P, y - P, 4 * P, P); ctx.fillRect(x - P, y, 2 * P, P);
     if (c.s === 'hole' && Math.floor((grid.tickNow ?? 0) / 90 + c.ph * 7) % 4 !== 0) {   // asoma los ojitos desde la cueva
       ctx.fillStyle = '#d04a3a'; ctx.fillRect(x - 2 * P, y - 3 * P, P, 2 * P); ctx.fillRect(x + P, y - 3 * P, P, 2 * P);

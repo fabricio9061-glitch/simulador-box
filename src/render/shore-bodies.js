@@ -55,7 +55,7 @@ export function frogBody(c, s, t) {
   B.throat = 0; B.sac = 0;
   if (!air) {
     B.throat = Math.sin(t * 17 + s.q * 7) > 0.3 ? 1 : 0;                  // respira con la garganta, rapidito
-    if (c.sing) { const k = frac(t / 1.15 + s.q); B.sac = k < 0.6 ? (k < 0.1 ? 1 : k < 0.45 ? 2.6 : 1.8) : 0; B.throat = 0; }
+    if (c.sing) { s.sac = (s.sac ?? 0) + ((c.puff ? 2.6 : 0) - (s.sac ?? 0)) * Math.min(1, s.dt * 14); B.sac = s.sac > 2.1 ? 2.6 : s.sac > 1.2 ? 1.8 : s.sac > 0.4 ? 1 : 0; if (B.sac) B.throat = 0; }   // infla el buche en cada croac (ai/wild-ethology.js)
   }
   const look = air ? [0, 0] : lookOf(s, t, 'stand').map(v => v * 0.3);
   stepBody(B, s.P, { mode, step: air ? 0 : s.step * 0.5, v: 0, look }, s.dt);
@@ -104,6 +104,7 @@ const TURTLE = {
     walk: { h: 1, f: 1.05, head: [1.6, -0.3], snout: 0 },
     look: { h: 1, f: 1.1, head: [2.6, -1], snout: -0.2 },
     dig: { h: 1.2, f: 0.9, fx: [-2, 0], head: [1, 0.4], snout: 0.2 },
+    bask: { h: 0.75, f: 0.8, fx: [1.5, 2.5], head: [2.8, -0.6], snout: -0.1 },   // al sol: aplastada, el cuello estirado
     swim: { h: 1, f: 1, legs: 'paddle', head: [1.6, -0.6], snout: 0 },
     breath: { h: 1, f: 1.2, legs: 'paddle', head: [2.4, -2.2], snout: -0.3 },
   },
@@ -112,9 +113,10 @@ const TURTLE = {
 export function turtleBody(c, s, t, o) {
   const wet = !!o?.wet, B = (s.body ??= newBody(TURTLE));
   if (!s.P) s.P = c.young ? { ...TURTLE, col: T_YOUNG, hs: 1.4 } : { ...TURTLE, col: T_COL };   // la tortuguita: oscura y cabezona
-  let mode = wet ? (now(s, 'breath', t, 3, 9, 1.5) >= 0 ? 'breath' : 'swim') : c.s === 'dig' ? 'dig' : s.v > 0.02 ? 'walk' : now(s, 'look', t, 2, 6, 1.2) >= 0 ? 'look' : 'stand';
+  const nap = wet && c.dozing;
+  let mode = nap ? 'swim' : !wet && c.s === 'bask' ? 'bask' : wet ? (now(s, 'breath', t, 3, 9, 1.5) >= 0 ? 'breath' : 'swim') : c.s === 'dig' ? 'dig' : s.v > 0.02 ? 'walk' : now(s, 'look', t, 2, 6, 1.2) >= 0 ? 'look' : 'stand';
   stepBody(B, s.P, { mode, step: s.step * 0.55, v: wet ? 0 : s.v * 18, slope: wet ? 0 : o?.slope ?? 0, wet }, s.dt);
-  B.shut = blink(s, t, 2.5, 7);
+  B.shut = nap || (mode === 'bask' && now(s, 'doze', t, 4, 10, 6) >= 0) || blink(s, t, 2.5, 7);
   const sand = mode === 'dig' && Math.sin(t * 7 + s.q * 4) > 0.6;
   const W = 34, H = 16, ox = 15, oy = 13;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + mode + (sand ? 1 : 0);
@@ -163,8 +165,10 @@ export function crabBody(c, s, t) {
   s.by = (s.by ?? 0) + (sink - (s.by ?? 0)) * Math.min(1, dt * 12);
   // las pinzas: adónde va cada mano
   const claw = [[-6.5, -2.4], [6.5, -2.4]], open = [0, 0];
+  const male = c.sex === 'M' && !c.young, big = male ? (s.q * 7 % 1 < 0.5 ? 0 : 1) : -1, sb = big ? 1 : -1;   // el macho tiene una pinza grande (de un lado o del otro)
   if (pick) { const u = frac(t / 0.9 + s.q * 3), sd = u < 0.5 ? 0 : 1, k = (u % 0.5) / 0.5; claw[sd] = k < 0.5 ? [(sd ? 4 : -4), -0.6] : [(sd ? 1.2 : -1.2), -3.6]; }
   else if (chase) { claw[0] = [-5, -8.5]; claw[1] = [5, -8.5]; open[0] = open[1] = Math.sin(t * 14) > 0 ? 1 : 0; }
+  else if (c.s === 'wave') { const u = frac(t / 1.6 + s.q), k = u < 0.35 ? u / 0.35 : u < 0.6 ? 1 : Math.max(0, 1 - (u - 0.6) / 0.3); claw[big] = [sb * (4.5 + 5 * Math.sin(k * Math.PI)), -2.8 - 8.5 * k]; open[big] = k > 0.8 ? 1 : 0; s.lift = k > 0.5 ? 1 : 0; }   // la sube abriéndola hacia afuera y la baja: el saludo
   else if (now(s, 'snap', t, 3, 8, 0.5) >= 0) open[0] = open[1] = Math.sin(t * 20) > 0 ? 1 : 0;
   s.cl = s.cl ?? claw.map(p => [...p]);
   for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) s.cl[k][j] += (claw[k][j] - s.cl[k][j]) * Math.min(1, dt * 16);   // con resorte
@@ -188,6 +192,11 @@ export function crabBody(c, s, t) {
       const sd = k ? 1 : -1, x0 = ox + sd * 3.6, y0 = oy - 3.4 + by, [cx, cy] = s.cl[k], tx = ox + cx, ty = oy + cy + by * 0.5;
       const [kx, ky] = ik2(x0, y0, tx, ty, 2.4, 2.6, sd > 0 ? 1 : -1);
       line(x0, y0, kx, ky, K_COL.leg, 1); line(kx, ky, tx, ty, K_COL.leg, 1);
+      if (k === big) {                                                  // la grande: el doble, más clara
+        oval(tx, ty, 2.8, 1.9, K_COL.claw); R(Math.round(tx - 1), Math.round(ty - 1), 3, 1, K_COL.shellL);
+        line(tx + sd * 1, ty - 1.5, tx + sd * 3.4, ty - 2.4 - open[k], '#f0b088', 1); line(tx + sd * 1.6, ty + 0.4, tx + sd * 3.8, ty - 0.6, '#f0b088', 1);
+        continue;
+      }
       oval(tx, ty, 1.8, 1.3, K_COL.claw);
       px(Math.round(tx + sd * 0.8), Math.round(ty - 1.2 - open[k]), K_COL.claw);   // el dedo de arriba (se abre)
       px(Math.round(tx + sd * 1.2), Math.round(ty - 0.2), K_COL.shellD);

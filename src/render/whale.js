@@ -120,16 +120,22 @@ export function drawWhale(ctx, c, x, y, S, timeMs, picked, dark) {
   if (key !== m.key && (t - (m.bt ?? -1) > 1 / 20 || picked !== m.pk)) { paint(m, m.sw, amp, m.open, tint, picked, roll); m.key = key; m.bt = t; m.pk = picked; }
   const face = (c.hx ?? c.face ?? 1) >= 0 ? 1 : -1, dw = FW * P, dh = FH * P;
   const ax = PADX + L * 0.45, ay = FH / 2;                                // el punto de apoyo: el medio del cuerpo
+  if (c.s === 'spy') return drawSpy(ctx, c, m, x, y, P, face, timeMs, picked);
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y - (c.z ?? 0) * TILE_PX(S)));
   if (face < 0) ctx.scale(-1, 1);
   if (c.s === 'breach') ctx.rotate(-Math.max(-0.9, Math.min(1.1, (0.5 - (c.jp ?? 0.5)) * 2.6)));   // sale de punta y cae de espaldas
   if (c.k === 'stranded') ctx.rotate(0.06);
+  const up = c.s === 'belly';                                            // panza arriba
+  if (up) ctx.scale(1, -1);
   const surf = !air && depth < 0.12;
   ctx.globalAlpha = air ? 1 : surf ? 0.9 : Math.max(0.28, 0.82 - depth * 0.7);
   ctx.drawImage(m.cv, Math.round(-ax * P), Math.round(-ay * P), Math.ceil(dw), Math.ceil(dh));
   ctx.globalAlpha = 1;
-  if (surf) {                                                             // en la superficie: asoma el lomo, seco y brillante
+  if (surf && up) {                                                       // lo que asoma es la panza, y las aletas al aire
+    const from = Math.round(FH * 0.52);
+    ctx.globalAlpha = 0.95; ctx.drawImage(dryOf(c, m, picked), 0, from, FW, FH - from, Math.round(-ax * P), Math.round((from - ay) * P), Math.ceil(dw), Math.ceil((FH - from) * P)); ctx.globalAlpha = 1;
+  } else if (surf) {                                                             // en la superficie: asoma el lomo, seco y brillante
     const rows = m.back + 4 + Math.round((0.12 - depth) * 20);
     ctx.globalAlpha = 0.95;
     ctx.drawImage(dryOf(c, m, picked), 0, 0, FW, rows, Math.round(-ax * P), Math.round(-ay * P), Math.ceil(dw), Math.ceil(rows * P));
@@ -150,6 +156,18 @@ export function drawWhale(ctx, c, x, y, S, timeMs, picked, dark) {
     ctx.fillStyle = 'rgba(235,246,255,0.75)';
     for (let k = 0; k < 8; k++) ctx.fillRect(Math.round(sx + (k - 4) * 3 * P), Math.round(y - (ph * 2 + (k % 3) * 2) * P), Math.ceil(2 * P), Math.ceil(2 * P));
   }
+}
+// Asomada: parada en el agua, la cabeza afuera hasta el ojo. Sube, mira un rato girando apenas y se hunde derecha.
+function drawSpy(ctx, c, m, x, y, P, face, timeMs, picked) {
+  const p = c.jp ?? 0, k = p < 0.25 ? p / 0.25 : p > 0.75 ? (1 - p) / 0.25 : 1, out = (4 + 38 * k * (2 - k)) * P;
+  const img = dryOf(c, m, picked), ay = FH / 2;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(Math.round(x - 40 * P), Math.round(y - 90 * P), Math.round(80 * P), Math.round(90 * P)); ctx.clip();
+  ctx.translate(Math.round(x), Math.round(y - out)); if (face < 0) ctx.scale(-1, 1);
+  ctx.rotate(-Math.PI / 2 + Math.sin(timeMs / 900) * 0.05);
+  ctx.drawImage(img, Math.round(-(PADX + L) * P), Math.round(-ay * P), Math.ceil(FW * P), Math.ceil(FH * P));   // la punta del hocico, arriba de todo
+  ctx.restore();
+  for (let i = 0; i < 9; i++) { ctx.fillStyle = i % 2 ? 'rgba(235,246,255,0.8)' : 'rgba(190,220,240,0.6)'; ctx.fillRect(Math.round(x + (i - 4.5) * 5 * P + Math.sin(timeMs / 200 + i) * P), Math.round(y - P + (i % 3) * P), Math.ceil(4 * P), Math.ceil(P)); }
 }
 // Los huesos de la ballena en la playa: la columna, las costillas y el cráneo enorme (un tercio de la ballena).
 function drawBones(ctx, c, x, y, P, picked) {

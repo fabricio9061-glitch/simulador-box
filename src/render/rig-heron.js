@@ -47,12 +47,14 @@ export function heronDraw(c, s, t) {
     });
     return { img, ax: 9, ay: 14 };
   }
-  const strike = c.s === 'strike', eat = c.s === 'eat', walk = c.s === 'walk' && s.v > 0.002;
+  const stir = c.s === 'stir', bait = c.s === 'bait', strike = c.s === 'strike', eat = c.s === 'eat', walk = c.s === 'walk' && s.v > 0.002;
   let la = 0, lb = 0, lift = 0;
+  if (stir) { la = Math.round(Math.sin(t * 13 + s.q * 5) * 2) + 2; lift = Math.sin(t * 13) > 0.3 ? 1 : 0; }   // la pata que tiembla en el barro
   if (walk) { stepOn(s, 6, 1.2); const f1 = foot(s.ph, 0, 0.6, 4, 2), f2 = foot(s.ph, 0.5, 0.6, 4, 2); la = Math.round(f1[0]); lb = Math.round(f2[0]); lift = Math.round(Math.max(f1[1], f2[1])); }
-  const look = !strike && !eat && now(s, 'look', t, 3, 9, 1.2) >= 0, preen = !strike && !eat && !walk && now(s, 'preen', t, 10, 24, 1.6) >= 0;
+  const watch = stir || bait;
+  const look = !strike && !eat && !watch && now(s, 'look', t, 3, 9, 1.2) >= 0, preen = !strike && !eat && !walk && !watch && now(s, 'preen', t, 10, 24, 1.6) >= 0;
   const gulp = eat && Math.sin(t * 7 + s.q * 5) > 0.2 ? 1 : 0;
-  const key = `w${strike ? 1 : 0}${eat ? 1 : 0}${gulp}${look ? 1 : 0}${preen ? 1 : 0}${closed ? 1 : 0}${la},${lb},${lift}${young ? 1 : 0}`;
+  const key = `w${watch ? 1 : 0}${strike ? 1 : 0}${eat ? 1 : 0}${gulp}${look ? 1 : 0}${preen ? 1 : 0}${closed ? 1 : 0}${la},${lb},${lift}${young ? 1 : 0}`;
   const img = bake(s, key, 28, 28, () => {
     const bx = 5, by = 11;
     legs(bx + 4, by + 6, la, lb, 10 - lift);
@@ -60,6 +62,10 @@ export function heronDraw(c, s, t) {
     if (strike) {                                                              // el cuello estirado de golpe hacia adelante y abajo
       line(bx + 9, by + 1, bx + 15, by + 6, W, 2); R(bx + 15, by + 6, 3, 2, W); px(bx + 16, by + 6, K); R(bx + 18, by + 7, 5, 1, Y);
       return;
+    }
+    if (watch) {                                                                // inclinada, mirando el agua
+      line(bx + 9, by + 1, bx + 12, by - 1, W, 2); line(bx + 12, by - 1, bx + 13, by - 4, W, 2); R(bx + 12, by - 5, 4, 3, W); R(bx + 12, by - 5, 4, 1, K); px(bx + 14, by - 4, closed ? W : K);
+      line(bx + 16, by - 3, bx + 19, by - 1, Y); px(bx + 11, by - 4, K); return;
     }
     if (preen) { line(bx + 8, by + 1, bx + 9, by - 3, W, 2); R(bx + 5, by - 1, 4, 3, W); R(bx + 5, by - 1, 4, 1, K); R(bx + 4, by + 1, 2, 1, Y); return; }   // se acicala el lomo
     // cuello en S: sube, se curva hacia atrás y la cabeza va adelante

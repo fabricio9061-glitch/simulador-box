@@ -49,7 +49,7 @@ export function initBuild(grid) {
   grid.planOwner = new Uint8Array(n);     // qué aldea trazó el plano (0 = la del jugador)
   grid.usedUntil = new Float32Array(n);   // tick en que vuelve a haber madera o piedra
   grid.buildVersion = 0;                  // cambia cada vez que se levanta o derriba algo (corrales)
-  grid.pens = []; grid.ranch = { hungry: [], milkable: [], shearable: [], eggs: [], chickens: 0, cull: [], room: false };
+  grid.pens = []; grid.ranch = { hungry: [], hay: [], milkable: [], shearable: [], eggs: [], chickens: 0, cull: [], room: false };
 }
 
 // Bloquea el paso: cercas y muros siempre; puertas solo a quien no sabe abrirlas.

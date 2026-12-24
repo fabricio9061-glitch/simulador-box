@@ -20,7 +20,7 @@ import { remember, mindOf } from './mind.js';
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28 };   // cuánto llena cada cosa (como FOODS)
 export const FOOD_JOBS = { Forage: 'juntar bayas', FishShore: 'pescar desde la orilla', FishBoat: 'pescar en barco', HuntGame: 'cazar', Farm: 'trabajar el campo', Honey: 'buscar miel' };
-const JOB_SKILL = { Forage: 'gather', FishShore: 'fish', FishBoat: 'fish', HuntGame: 'hunt', Farm: 'farm', Honey: 'gather', Chop: 'wood', Mine: 'mine', MineIron: 'mine', Build: 'build', Upgrade: 'build', Feed: 'herd', Milk: 'herd', Shear: 'herd', Tame: 'herd' };
+const JOB_SKILL = { Forage: 'gather', FishShore: 'fish', FishBoat: 'fish', HuntGame: 'hunt', Farm: 'farm', Honey: 'gather', Chop: 'wood', Mine: 'mine', MineIron: 'mine', Build: 'build', Upgrade: 'build', Feed: 'herd', Fodder: 'herd', Milk: 'herd', Shear: 'herd', Tame: 'herd' };
 export const humOf = b => (b.hum ??= { y: {} });
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
 const gap = (w, a, b) => { const p = w.get(a, 'Position'), q = w.get(b, 'Position'); return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 1e9; };

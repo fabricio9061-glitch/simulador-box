@@ -245,6 +245,8 @@ const THE = (w, c) => `${w.get(c, 'Sex')?.sex === 'F' ? 'la' : 'el'} ${KILL_NAME
 
 import { sawHarm, sawCare } from '../ethology.js';
 import { foodValue } from '../human-mind.js';
+const HAY_FOOD = 0.5;                                                    // lo que llena una casilla de pasto cortado (pastando rinde 0,4: pisan y desperdician)
+const tallGrass = (grid, x, y) => { let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy)) s += grid.grass[(y + dy) * grid.w + x + dx]; return Math.min(3.5, s); };
 export const VILLAGER_JOBS = {
   // Cazar (world/hunting.js): busca una presa que convenga, se arma con una lanza del almacén si hay, la acecha
   // despacio y en silencio, le tira la lanza (o la persigue si se da cuenta), la carnea ahí mismo y trae la carne.
@@ -459,6 +461,59 @@ export const VILLAGER_JOBS = {
   },
 
   // Llevar trigo a una vaca del corral con hambre.
+  // El corral quedó sin pasto: corta pasto alto afuera, lo carga y se lo lleva a los animales con hambre. El pasto es de
+  // verdad: donde cortó queda corto y tarda en volver a crecer.
+  Fodder: {
+    label: 'Yendo a cortar pasto para el corral',
+    start(ctx, e, job) {
+      const { w, grid } = ctx, cow = pickCow(ctx, grid.ranch.hay ?? []);
+      if (cow == null) { job.ok = false; return; }
+      const [cx, cy] = posOf(w, cow), [mx, my] = posOf(w, e);
+      let best = null, bs = -Infinity;
+      for (let dy = -13; dy <= 13; dy++) for (let dx = -13; dx <= 13; dx++) {
+        const x = cx + dx, y = cy + dy;
+        if (!grid.inside(x, y) || !grid.passable(x, y)) continue;
+        const i = y * grid.w + x;
+        if ((grid.pen?.[i] ?? -1) >= 0 || grid.farm[i] || grid.grass[i] < 0.35) continue;
+        const s = tallGrass(grid, x, y) * 3 - Math.hypot(dx, dy) * 0.35 - Math.hypot(x - mx, y - my) * 0.1;
+        if (s > bs) { bs = s; best = [x, y]; }
+      }
+      job.ok = !!best && goTo(ctx, e, best[0], best[1], { maxNodes: 4000 });
+      if (!job.ok) return;
+      reserved(grid).add(cow); job.cow = cow; job.at = best; job.tile = best[1] * grid.w + best[0]; job.phase = 'go'; job.load = 0;
+      job.left = Math.round(70 * pace(w, e, 'herd'));
+    },
+    step(ctx, e, job) {
+      const { w, grid, rng } = ctx;
+      if (!job.ok) return 'FAIL';
+      if (job.phase === 'go') { if (!arrived(ctx, e)) return 'RUNNING'; job.phase = 'cut'; job.label = 'Cortando pasto para los animales del corral'; }
+      if (job.phase === 'cut') {
+        if (job.left % 14 === 0) burst(job.at[0] + 0.5, job.at[1] + 0.6, 'grass', rng);
+        if (--job.left > 0) return 'RUNNING';
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const x = job.at[0] + dx, y = job.at[1] + dy, i = y * grid.w + x;
+          if (!grid.inside(x, y) || (grid.pen?.[i] ?? -1) >= 0 || grid.farm[i] || job.load >= 3) continue;
+          const k = Math.max(0, Math.min(3 - job.load, grid.grass[i] - 0.1)); grid.grass[i] -= k; job.load += k;   // lo que cortó es lo que carga
+        }
+        if (job.load < 0.2) return 'FAIL';
+        job.phase = 'carry'; job.label = 'Llevando pasto al corral'; job.tile = -1;
+      }
+      if (!alive(w, job.cow) || !w.has(job.cow, 'Livestock')) return 'FAIL';
+      if (!approach(ctx, e, job, job.cow)) return job.ok ? 'RUNNING' : 'FAIL';
+      const q = w.get(job.cow, 'Position'), pen = grid.pen[Math.floor(q.y) * grid.w + Math.floor(q.x)], eat = [job.cow];
+      for (const o of grid.ranch.hay ?? []) if (o !== job.cow && alive(w, o)) { const p = w.get(o, 'Position'); if (Math.hypot(p.x - q.x, p.y - q.y) < 4 && grid.pen[Math.floor(p.y) * grid.w + Math.floor(p.x)] === pen) eat.push(o); }   // alcanza para los que están al lado
+      for (const o of eat) {
+        const n = w.get(o, 'Needs'), k = Math.min(job.load, Math.max(0, (0.95 - n.hunger) / HAY_FOOD));
+        if (k <= 0) continue;
+        job.load -= k; n.hunger = Math.min(1, n.hunger + k * HAY_FOOD); sawCare(w, o, e, ctx.tick, 0.3);
+      }
+      burst(q.x, q.y + 0.2, 'grass', rng); floatText(q.x, q.y - 0.8, 'Pasto fresco', '#b8e08a');
+      (grid.eth ??= {}).pastoCorral = (grid.eth.pastoCorral ?? 0) + 1;
+      practice(ctx, e, 'herd', 0.025);
+      return 'DONE';
+    },
+    end(ctx, e, job) { if (job.cow != null) reserved(ctx.grid).delete(job.cow); },
+  },
   Feed: cowWork({
     label: 'Dando de comer a una vaca', list: 'hungry', ticks: 20,
     can(ctx, e, job) {

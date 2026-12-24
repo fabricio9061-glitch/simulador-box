@@ -19,6 +19,7 @@ const KINDS = {
   stone: { colors: ['#9ea3ad', '#6e737c', '#c4c8cf'], n: 4, up: 2.4, life: 480 },
   dust: { colors: ['#d8c49a', '#bfa77a'], n: 5, up: 0.8, life: 700, drift: true },
   soil: { colors: ['#7a5230', '#5e3d22'], n: 3, up: 1.6, life: 450 },
+  grass: { colors: ['#8fcf4a', '#5e9e34', '#c8d86a'], n: 5, up: 1.4, life: 550 },
   splash: { colors: ['#e8f4ff', '#9fd7ff'], n: 5, up: 2, life: 500 },
   ember: { colors: ['#f2c94c', '#f2a65a', '#ff6b3a'], n: 2, up: 0.9, life: 900, g: -0.4 },
   smoke: { colors: ['rgba(200,200,210,0.6)', 'rgba(160,160,175,0.5)'], n: 1, up: 0.5, life: 1800, g: -0.25, size: 2.2 },

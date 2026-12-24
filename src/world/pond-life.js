@@ -18,6 +18,7 @@ import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { burst } from '../core/fx.js';
 import { decide } from '../ai/critter-brain.js';
+import { alarmCue } from '../ai/wild-ethology.js';
 import { algaeOf, eatAlgae, algaeDay } from './algae.js';
 import { planktonAt, eatPlankton } from './plankton.js';
 import { fishEatsKrill } from './krill.js';
@@ -168,13 +169,14 @@ export function pondStep(grid, rng, c, tick, env) {
   if (L.sea && (c.sp === 2 || c.sp === 3) && (c.vf ?? 1) < 0.8 && rng() < 0.3 && fishEatsKrill(grid, c, rng, sp.name.toLowerCase())) { c.fx = c.x; c.fy = c.y; c.fAt = tick; c.s = 'eat'; c.t = 25; c.ate = 'krill'; return; }   // pasó un enjambre de krill
   const plank = L.sea && c.sp === 2 ? planktonAt(grid, c.x, c.y) : 0;   // la sardina cuela el plancton del agua
   const food = L.sea ? (algaeOf(grid, L) > 0.05 || plank > 0.15 ? 1 : 0) : env.cs.food[L.id] ?? 0, bite = BITE * Math.max(0.3, c.sz ?? 1);   // las algas del fondo (el alevín come poquito)
+  const tight = kin && !sp.pred && (c.tight ?? 0) > tick;                // hubo un susto hace un rato: bien juntos
   const want = decide(c, tick, rng, {
     can: sp.pred ? ['Hunt', 'Rest', 'Sleep', 'Explore'] : ['Graze', 'Hunt', 'Rest', 'Sleep', 'Hide', 'Social', 'Explore'],
     night, food: food > bite ? 1 : 0, prey: prey ? 1 - bd / 4 : 0, fear: threat, huntBelow: sp.pred ? 0.7 : 0.6,
     alone: sp.pred ? 0 : kin ? Math.min(1, kd / 3) : 0.8,                  // las carpas andan en cardumen; la trucha, sola
-    extra: food > bite ? {} : { Graze: 0 },
+    extra: food > bite ? {} : { Graze: 0 }, add: tight ? { Social: 0.9 } : {},
   });
-  if (want === 'Hunt' && prey) { c.s = 'chase'; c.prey = prey; c.t = sp.pred ? 220 : 120; return; }
+  if (want === 'Hunt' && prey) { c.s = 'chase'; c.prey = prey; c.t = sp.pred ? 220 : 120; if (big > 0.6) alarmCue(grid, P?.fish, prey, c, tick, rng, sp.name.toLowerCase()); return; }   // la presa se asusta y los suyos lo notan
   if (want === 'Graze' && food > bite) { c.fx = c.x; c.fy = c.y; c.fAt = tick; if (!(plank > 0.15 && eatPlankton(grid, c.x, c.y, bite * 0.02))) eatAlgae(grid, L, bite); c.ate = null; c.s = 'eat'; c.t = 30 + Math.floor(rng() * 20); return; }
   if (want === 'Rest' || want === 'Sleep') { c.s = 'rest'; c.t = want === 'Sleep' ? 300 + Math.floor(rng() * 300) : 80 + Math.floor(rng() * 80); return; }
   let p = null;
@@ -186,7 +188,7 @@ export function pondStep(grid, rng, c, tick, env) {
     if (p && L.sea && seaDist(grid, L)[tileI(grid, p[0], p[1])] > 5) p = null;
     if (p) c.leadAt = tick;
   }
-  if (!p && want === 'Social' && kin) p = spot(grid, L, rng, kx / kin, ky / kin, 0.8, big < 0.4);   // con el cardumen
+  if (!p && want === 'Social' && kin) p = spot(grid, L, rng, kx / kin, ky / kin, tight ? 0.35 : 0.8, big < 0.4);   // con el cardumen
   if (!p) {
     p = spot(grid, L, rng, c.x, c.y, big < 0.4 ? 1.5 : 3, big < 0.4) ?? anyWet(grid, L, rng, big < 0.4, c);
     if (p && L.sea && seaDist(grid, L)[tileI(grid, p[0], p[1])] > 5) p = spot(grid, L, rng, c.x, c.y, 2, true);   // en el mar no se van de la costa   // a ver qué hay (los alevines, en el agua baja)

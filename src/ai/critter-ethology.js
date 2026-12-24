@@ -12,6 +12,7 @@ import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { fed } from '../world/vitals.js';
 import { mindOfC } from '../world/critter-mind.js';
+import { wildThought, wildText } from './wild-ethology.js';
 
 const TPD = TICKS_PER_DAY;
 const uidOf = o => o.uid ??= 1 + Math.floor(Math.random() * 2 ** 30);
@@ -235,6 +236,7 @@ export function hatchlingCry(grid, o, m, tick) {                        // se qu
 
 // ---------------------------------------------------------------- en palabras
 export function critterEthThought(c, tick) {
+  const wild = wildThought(c, tick); if (wild) return wild;              // la playa, la laguna, el mar, el monte (ai/wild-ethology.js)
   if (c.k === 'duck' && c.s === 'decoy') return 'Me hago la que tiene un ala rota: que me siga a mí y deje a los míos en paz. Cuando esté lejos, vuelo.';
   if (c.k === 'duck' && c.young && c.mom?.s === 'decoy') return 'Mamá se lo está llevando lejos: me quedo aplastado, sin hacer ruido.';
   if (c.k === 'swallow' && c.mobbing) return '¡Fuera de acá! Entre todas le volamos encima hasta que se vaya de los nidos.';
@@ -259,7 +261,7 @@ export function critterEthThought(c, tick) {
   return '';
 }
 export function critterEthText(c, tick, list) {
-  const out = [];
+  const out = [], wild = wildText(c); if (wild) out.push(wild);
   if (c.k === 'duck' && c.decoys) out.push(`Fingió un ala rota ${c.decoys === 1 ? 'una vez' : `${c.decoys} veces`} para alejar a un cazador`);
   if (c.k === 'swallow' && c.mobs) out.push(`Le hizo frente a ${c.mobs === 1 ? 'una rapaz' : `${c.mobs} rapaces`} con las demás`);
   if (c.k === 'monkey') {

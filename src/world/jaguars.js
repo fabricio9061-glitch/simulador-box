@@ -13,9 +13,11 @@ import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { B } from './biomes.js';
-import { clamp, perchOf } from './critters.js';
+import { clamp, perchOf, waterBeside } from './critters.js';
+import { clawWant, clawMark, readClaws, tally } from '../ai/wild-ethology.js';
 import { die, attacked } from './critter-mind.js';
 import { treeAt } from './trees.js';
+import { treeJitter } from './insects.js';
 import { hidden, guarded } from '../ai/senses.js';
 import { noteDanger } from './danger.js';
 import { armedOf, strikeBack } from './armed.js';
@@ -76,7 +78,7 @@ function findPrey(w, grid, o, tick, env) {
     if (c.gone || c.mom) continue;
     let kind = null;
     if (c.k === 'monkey') kind = c.z < 0.3 ? 'monkey' : c.s === 'sleep' ? 'sleeping' : null;
-    else if (c.k === 'turtle' && !c.young && (c.s === 'crawl' || c.s === 'dig' || c.s === 'back')) kind = 'turtle';
+    else if (c.k === 'turtle' && !c.young && (c.s === 'crawl' || c.s === 'dig' || c.s === 'back' || c.s === 'bask')) kind = 'turtle';
     else if (c.k === 'anteater' && !c.young && !c.mom && (c.z ?? 0) < 0.2) kind = 'anteater';   // se defiende con las garras: cuesta
     else if (c.k === 'caiman' && (c.s === 'bask' || c.s === 'nest' || c.s === 'trek' || c.s === 'climb')) kind = 'caiman';   // en la orilla, tomando sol: el jaguar lo muerde en la nuca
     if (!kind) continue;
@@ -138,7 +140,18 @@ const preyGone = (w, p) => p.c ? p.c.gone : p.kind === 'carrion' ? !w?.has(p.e, 
 // La cría no va pegada a la madre como un carrito: tiene su propio ritmo. Se queda atrás oliendo algo, se distrae,
 // y cuando la ve lejos trota (o corre) para alcanzarla y frena al llegar. Si la madre acecha, se queda quieta y agachada
 // donde la dejó; si la madre descansa o come, juega alrededor (corretea, se agazapa, salta) y al rato se echa a su lado.
-function cubStep(grid, rng, o, m) {
+function wetSpot(grid, rng, m) {                                          // un lugar de la orilla cerca de la madre
+  for (let k = 0; k < 14; k++) { const x = m.x + (rng() - 0.5) * 8, y = m.y + (rng() - 0.5) * 8; if (grid.inside(Math.floor(x), Math.floor(y)) && grid.terrainPassable(Math.floor(x), Math.floor(y)) && waterBeside(grid, x, y)) return [x, y]; }
+  return null;
+}
+function splashStart(grid, o, tick) {                                     // llegó a la orilla: a chapotear
+  if (!o.wetGo) return false;
+  o.wetGo = false; o.goal = null;
+  if (!waterBeside(grid, o.x, o.y)) return false;
+  o.wetPlay = tick + 200; o.cool = 200; o.s = 'play'; tally(grid, 'cachorroAgua');
+  return true;
+}
+function cubStep(grid, rng, o, m, tick) {
   const d = Math.hypot(m.x - o.x, m.y - o.y), side = o.side ?? (o.side = rng() < 0.5 ? 1 : -1);
   const go = (tx, ty, tz, v) => {
     const fx = o.x + Math.sign(tx - o.x) * 0.3, fy = o.y + Math.sign(ty - o.y) * 0.3;
@@ -157,12 +170,17 @@ function cubStep(grid, rng, o, m) {
     return;
   }
   if (o.z > 0.05) { go(o.x, o.y + 0.1, 0, 0.018); o.s = 'down'; return; }
+  if (o.wetPlay > tick && d < 4.5) {                                    // chapoteando en la orilla
+    o.s = 'play';
+    if (tick % 25 === 0) { const q = waterBeside(grid, o.x, o.y); if (q) { burst((o.x + q[0]) / 2, (o.y + q[1]) / 2, 'splash'); o.face = q[0] >= o.x ? 1 : -1; } }
+    return;
+  }
   const still = m.s === 'rest' || m.s === 'eat';
   if (still) {                                                          // juega alrededor y vuelve; con sueño se echa al lado
     if (m.s === 'eat' && d < 1.2) { o.s = 'eat'; fed(o, 0.004); return; }
     if (m.s === 'eat') { go(m.x - 0.6 * side, m.y + 0.2, 0, 0.03); o.s = 'walk'; return; }
     if (o.goal) {
-      if (go(o.goal[0], o.goal[1], 0, o.goal[2]) || --o.goal[3] <= 0) { o.goal = null; o.cool = 40 + Math.floor(rng() * 120); o.s = o.lie ? 'rest' : 'play'; }
+      if (go(o.goal[0], o.goal[1], 0, o.goal[2]) || --o.goal[3] <= 0) { if (splashStart(grid, o, tick)) return; o.goal = null; o.cool = 40 + Math.floor(rng() * 120); o.s = o.lie ? 'rest' : 'play'; }
       else o.s = 'walk';
       return;
     }
@@ -171,6 +189,8 @@ function cubStep(grid, rng, o, m) {
     o.lie = false;
     const a = rng() * Math.PI * 2, r = 0.8 + rng() * 1.4;
     const gx = m.x + Math.cos(a) * r, gy = m.y + Math.sin(a) * r * 0.7;
+    const wet = rng() < 0.6 ? wetSpot(grid, rng, m) : null;               // si hay agua cerca, a la orilla: les encanta
+    if (wet) { o.goal = [wet[0], wet[1], 0.03, 300]; o.wetGo = true; return; }
     if (grid.terrainPassable(Math.floor(gx), Math.floor(gy))) o.goal = [gx, gy, rng() < 0.4 ? 0.05 : 0.02, 200];
     return;
   }
@@ -182,12 +202,13 @@ function cubStep(grid, rng, o, m) {
   const tx = m.x - (m.face ?? 1) * keep, ty = m.y + 0.25 * side;
   const td = Math.hypot(tx - o.x, ty - o.y);
   if (o.goal) {                                                         // algo le llamó la atención: va a olerlo
-    if (d > 3.2 || go(o.goal[0], o.goal[1], 0, 0.016) || --o.goal[3] <= 0) { o.goal = null; o.sniff = 40 + Math.floor(rng() * 80); }
+    if (d > 4.5 || go(o.goal[0], o.goal[1], 0, o.wetGo ? 0.03 : 0.016) || --o.goal[3] <= 0) { if (splashStart(grid, o, tick)) return; o.goal = null; o.sniff = 40 + Math.floor(rng() * 80); }
     o.s = 'walk'; return;
   }
   if (o.sniff > 0) { o.sniff--; o.s = 'play'; if (d < 3.6) return; o.sniff = 0; }
   if (d < 2.2 && rng() < 0.0035) {                                     // se distrae: se para a oler, o se desvía a ver algo
-    if (rng() < 0.6) o.sniff = 50 + Math.floor(rng() * 110);
+    const wet = rng() < 0.6 ? wetSpot(grid, rng, m) : null;
+    if (wet) { o.goal = [wet[0], wet[1], 0, 200]; o.wetGo = true; } else if (rng() < 0.6) o.sniff = 50 + Math.floor(rng() * 110);
     else { const a = rng() * Math.PI * 2; o.goal = [o.x + Math.cos(a) * 0.8, o.y + Math.sin(a) * 0.5, 0, 140]; }
     return;
   }
@@ -200,7 +221,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
   if (o.young && o.mom) {                                                // la cría sigue a la madre a todos lados
     const m = o.mom;
     if (m.gone) { o.mom = null; if (tick - (o.born ?? tick) < YEAR * 0.5) { die(o, 'huérfano'); return; } o.young = false; }
-    else { cubStep(grid, rng, o, m); return; }
+    else { cubStep(grid, rng, o, m, tick); return; }
   }
   const active = env.hour >= 17 || env.hour < 8 || (o.vf ?? 1) < 0.3;   // con mucha hambre caza también de día
   switch (o.s) {
@@ -226,6 +247,13 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
     case 'rest':                                                         // estirado en una rama
       if (active && --o.t <= 0) { o.s = 'down'; o.tx = o.x + (rng() - 0.5); o.ty = o.y + 0.4; o.tz = 0; }
       return;
+    case 'rake': {                                                       // parado contra el tronco, lo rasguña
+      if (!grid.tree[o.rk]) { o.s = 'walk'; o.t = 0; return; }
+      if (o.t > 150) { if (move3(o, o.tx, o.ty, 0, 0.02)) { o.t = 150; o.face = o.rk % grid.w + 0.5 > o.x ? 1 : -1; } else o.t--; return; }
+      if (o.t % 30 === 0) burst(o.x + (o.face ?? 1) * 0.45, o.y - 0.5, 'dust');
+      if (--o.t <= 0) { clawMark(grid, o, o.rk, tick, treeJitter(o.rk % grid.w, (o.rk / grid.w) | 0)); o.s = 'walk'; o.t = 0; }
+      return;
+    }
     case 'climb': if (move3(o, o.tx, o.ty, o.tz, 0.05)) { o.s = 'rest'; o.t = 200 + Math.floor(rng() * 300); } return;
     case 'down': if (move3(o, o.tx, o.ty, 0, 0.05)) { o.s = 'walk'; o.t = 0; } return;
     case 'stalk': case 'pounce': {
@@ -305,6 +333,11 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
     const t2 = t >= 0 ? t : !active ? treeNear(grid, rng, o.x, o.y, 4) : -1;
     if (own && tick % 60 === 0 && Math.hypot(own.x - o.x, own.y - o.y) < 6) guardKill(w, grid, own.e, o, tick, rng);
     if (active && rivals(grid, rng, o, tick, env)) return;
+    readClaws(grid, o, tick);                                            // las marcas de otros jaguares
+    if (active && !p && clawWant(grid, rng, o, tick)) {
+      const i = treeNear(grid, rng, o.x, o.y, 4);
+      if (i >= 0) { const tx = i % grid.w + 0.5 + treeJitter(i % grid.w, (i / grid.w) | 0), sd = o.x < tx ? -1 : 1, x = tx + sd * 0.45, y = ((i / grid.w) | 0) + 0.98; if (grid.terrainPassable(Math.floor(x), Math.floor(y))) { o.s = 'rake'; o.rk = i; o.t = 500; o.tx = x; o.ty = y; return; } }
+    }
     const want = decide(o, tick, rng, {
       can: ['Explore', 'Hunt', 'Sleep', 'Rest'], prey: p ? 1 : 0, night: !active, huntBelow: 0.7,
       extra: active ? { Sleep: 0, Rest: (o.ve ?? 1) < 0.15 ? 1 : 0 } : {},     // es nocturno: de día duerme en una rama
@@ -396,7 +429,7 @@ export function initJaguars(grid, rng, list, tick, env, cs) {
 
 export function jaguarInfo(grid, c) {
   if (c.young) return `<strong>Cachorro de jaguar</strong>${c.mom ? 'siguiendo a su madre' : 'solo'} · Aprende a cazar mirando a su madre; a la primavera siguiente se va a buscar su propia zona`;
-  const doing = { rest: 'descansando estirado en una rama', climb: 'trepando a un árbol', down: 'bajando del árbol', walk: 'recorriendo su zona, en silencio', stalk: '¡acechando una presa, agachado!', pounce: '¡saltando sobre la presa!', eat: 'comiendo lo que cazó' }[c.s] ?? 'en el bosque';
+  const doing = { rake: c.t > 150 ? 'yendo a un árbol a dejar su marca' : 'rasguñando un árbol: marca su zona', rest: 'descansando estirado en una rama', climb: 'trepando a un árbol', down: 'bajando del árbol', walk: 'recorriendo su zona, en silencio', stalk: '¡acechando una presa, agachado!', pounce: '¡saltando sobre la presa!', eat: 'comiendo lo que cazó' }[c.s] ?? 'en el bosque';
   const ATE = { monkey: 'un mono', sleeping: 'un mono', turtle: 'una tortuga', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', rabbit: 'un conejo', carrion: 'los restos de un animal muerto' };
   const w = grid._w, own = w ? killText(w, c, c.x, c.y, grid.tickNow ?? 0, c.sex === 'F') : '';
   const back = c.s === 'stalk' && c.prey?.own ? 'volviendo a comer de su presa escondida' : c.s === 'drag' ? 'arrastrando la presa hasta lo tupido del monte, para que no la vean los buitres' : null;

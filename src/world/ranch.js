@@ -49,12 +49,19 @@ export function detectPens(grid) {
 
 export const penOf = (grid, p) => grid.pen?.[Math.floor(p.y) * grid.w + Math.floor(p.x)] ?? -1;
 
+// ¿Le queda pasto cerca, adentro de su corral?
+function pasture(grid, p) {
+  const x = Math.floor(p.x), y = Math.floor(p.y), pen = penOf(grid, p);
+  let sum = 0;
+  for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (grid.inside(x + dx, y + dy)) { const i = (y + dy) * grid.w + x + dx; if (grid.pen[i] === pen && grid.grass[i] > 0.2) sum += grid.grass[i]; }
+  return sum > 1;
+}
 // Cada medio día de juego: corrales al día, leche, y listas de trabajo para los aldeanos.
 export function ranchSystem(w, grid, tick) {
   if (tick % 50) return;
   if (grid.pensVersion !== grid.buildVersion) { detectPens(grid); grid.pensVersion = grid.buildVersion; }
   for (const pen of grid.pens) pen.cows = 0;
-  const hungry = [], milkable = [], shearable = [], byPen = new Map();
+  const hungry = [], hay = [], milkable = [], shearable = [], byPen = new Map();
   let chickens = 0;
   for (const e of [...w.query('Livestock', 'Health')]) {
     const ls = w.get(e, 'Livestock'), p = w.get(e, 'Position'), pen = penOf(grid, p);
@@ -76,6 +83,7 @@ export function ranchSystem(w, grid, tick) {
       if (adultFemale && fed) { ls.lay = (ls.lay ?? 0) + 50 / TICKS_PER_DAY; if (ls.lay >= 1) { ls.lay = 0; layEgg(w, e, tick, false); } }
     }
     if (w.get(e, 'Needs').hunger < 0.45) hungry.push(e);
+    if (id !== 'chicken' && w.get(e, 'Needs').hunger < 0.55 && !pasture(grid, p)) hay.push(e);   // el corral quedó pelado: hay que traerle pasto de afuera
   }
   // Carnear: los viejos, y si el corral se llena, primero los toros sobrantes y luego los mayores.
   const cull = [];
@@ -96,7 +104,7 @@ export function ranchSystem(w, grid, tick) {
     if (penOf(grid, w.get(egg, 'Position')) < 0) continue;
     if (!g.fertile || chickens >= KEEP_CHICKENS) eggs.push(egg);
   }
-  grid.ranch = { hungry, milkable, shearable, eggs, chickens, cull, room: grid.pens.some(p => p.cows < p.cap), count: grid.pens.reduce((a, p) => a + p.cows, 0) };
+  grid.ranch = { hungry, hay, milkable, shearable, eggs, chickens, cull, room: grid.pens.some(p => p.cows < p.cap), count: grid.pens.reduce((a, p) => a + p.cows, 0) };
 }
 
 // Corral con lugar libre más cercano a (x, y).
