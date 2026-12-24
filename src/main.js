@@ -111,12 +111,14 @@ import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
 import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
 import { Camera } from './render/camera.js';
+import { Shaders } from './render/shaders.js';
 import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=182';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { spriteFrame } from './render/sprites.js';
 import { serialize, deserialize, store, fetchSaved, KEYS } from './core/save.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
+const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
 
 // Estado del juego. La simulación (world, grid, clock) no toca el canvas.
 const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1, start: 'god', fauna: 1 };
@@ -589,7 +591,7 @@ function arrivals(tick) {
 }
 
 // ---- vista ----
-function resize() { dpr = window.devicePixelRatio || 1; cv.width = stage.clientWidth * dpr; cv.height = stage.clientHeight * dpr; }
+function resize() { dpr = window.devicePixelRatio || 1; cv.width = stage.clientWidth * dpr; cv.height = stage.clientHeight * dpr; topCv.width = cv.width; topCv.height = cv.height; }
 // Ver todo: encuadra la tierra (con un margen de mar), no el rectángulo entero; el mar sigue más allá del mapa.
 function fitView() {
   let x0 = map.W, y0 = map.H, x1 = -1, y1 = -1;
@@ -603,6 +605,7 @@ function fitView() {
 }
 function draw() {
   const vw = stage.clientWidth, vh = stage.clientHeight;
+  const fx = shadersOn && shaders?.ok, top = fx ? topCtx : ctx;       // con shaders, la noche y las luces las pone la placa de video
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
   const now = performance.now();
@@ -645,23 +648,30 @@ function draw() {
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing?.k === 'bug' ? thing.o : null);
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing);      // patos en vuelo, búhos y murciélagos
   drawBeams(ctx, cam, now, vh);
-  drawFloaters(ctx, cam, now);
+  if (!fx) drawFloaters(ctx, cam, now);
   drawClouds(ctx, cam, now, map.W * TILE, map.H * TILE, map.seed ?? 0, vw, vh);
   drawWeather(ctx, vw, vh, now, grid.season ?? 0, grid.weather);
   drawStorm(ctx, grid, cam, TILE, vw, vh, now, clock.tick);
   const dark = clock.darkness();                       // noche: velo azul oscuro
-  if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
-  drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now);
-  drawCritterGlow(ctx, grid, cam, dark);                             // ojos de búho en la oscuridad
-  if (dark > 0.1) drawLava(ctx, grid, cam, now, vw, vh, dark);       // la lava brilla en la oscuridad
-  drawDangers(ctx, grid, cam, TILE, clock.tick);
-  drawFires(ctx, grid, cam, TILE, vw, vh, now, dark);                // el fuego brilla aunque sea de noche
-  drawMindPins(ctx);                                                 // los carteles de la mente del elegido: siempre claros, de día o de noche
-  if (showScent) { const tb = $('pop')?.getBoundingClientRect(); drawWindBadge(ctx, grid.wind ?? windAt(grid, clock.tick), tb?.width ? tb.right : vw - 12, tb?.height ? tb.bottom + 8 : 60); }   // el viento, debajo del contador
-  drawTownLabels(vw, vh);
+  if (fx) {
+    drawFires(ctx, grid, cam, TILE, vw, vh, now, 0);
+    shaders.render(cv, { cam, vw, vh, map, grid, world, sea: params.sea, now, clock });
+    top.setTransform(1, 0, 0, 1, 0, 0); top.clearRect(0, 0, topCv.width, topCv.height); top.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawFloaters(top, cam, now);
+  } else {
+    if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
+    drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now);
+    if (dark > 0.1) drawLava(ctx, grid, cam, now, vw, vh, dark);     // la lava brilla en la oscuridad
+  }
+  drawCritterGlow(top, grid, cam, dark);                             // ojos de búho en la oscuridad
+  drawDangers(top, grid, cam, TILE, clock.tick);
+  if (!fx) drawFires(ctx, grid, cam, TILE, vw, vh, now, dark);       // el fuego brilla aunque sea de noche
+  drawMindPins(top);                                                 // los carteles de la mente del elegido: siempre claros, de día o de noche
+  if (showScent) { const tb = $('pop')?.getBoundingClientRect(); drawWindBadge(top, grid.wind ?? windAt(grid, clock.tick), tb?.width ? tb.right : vw - 12, tb?.height ? tb.bottom + 8 : 60); }   // el viento, debajo del contador
+  drawTownLabels(top, vw, vh);
 }
 // Cartel de cada pueblo sobre su centro: estrella (el tuyo), color del reino, nombre y habitantes.
-function drawTownLabels(vw, vh) {
+function drawTownLabels(ctx, vw, vh) {
   if (document.body.classList.contains('minimal')) return;
   const t = TILE * cam.z;
   ctx.font = '600 13px "Tiny5", sans-serif'; ctx.textBaseline = 'middle';
@@ -951,6 +961,7 @@ function showPanel() {
 // ---- bucle de juego: ticks fijos de simulación, dibujo a la tasa de la pantalla ----
 let last = performance.now(), uiTimer = 0;
 function frame(now) {
+  watchSpeed(now - last);
   const ticks = clock.advance(now - last);
   last = now;
   if (terrainDirty) { terrainDirty = false; classify(map, params.sea); map.version = (map.version ?? 0) + 1; renderer.render(map, params.sea); plantTrees(grid); terrainChanged(grid, world); hoverAgain?.(); showStats(); }
@@ -1568,6 +1579,7 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'v' || e.key === 'V') focusVillage();
   else if (e.key === 'h' || e.key === 'H') toggleMinimal();
   else if (e.key === 'o' || e.key === 'O') toggleScent();
+  else if (e.key === 'l' || e.key === 'L') toggleShaders();
   else if (e.key === 'Escape') { selected = null; thing = null; showPanel(); }
 });
 
@@ -1601,6 +1613,7 @@ const tools = buildPanel($('toolbar'), {
     { id: 'home', label: 'Ir a la aldea', icon: 'farm', tip: 'Centra la cámara en la aldea (V)', onClick: () => focusVillage() },
     { id: 'sum', label: 'Resumen', icon: 'speed', tip: 'Gráficos de población, nacimientos, muertes y almacén', onClick: () => toggleSide('summary') },
     { id: 'smell', label: 'Olores', icon: 'nose', tip: 'Muestra los olores como una bruma que el viento corre: rojo cazadores, verde los que comen plantas, azul la gente, violeta carroña, ámbar marcas de territorio, amarillo nidos y hormigueros, rosa hembras en celo, gris humo (O)', onClick: () => toggleScent() },
+    { id: 'shaders', label: 'Shaders', icon: 'shine', tip: 'Prende o apaga los shaders: sol y sombras, agua que brilla, bruma y noche con luces (L)', onClick: () => toggleShaders() },
     { id: 'min', label: 'Solo el mundo', icon: 'minimal', tip: 'Esconde toda la interfaz (H)', onClick: () => toggleMinimal() }],
 });
 // Iconos pixel de los botones (en vez de emojis) y el candado de las fichas bloqueadas.
@@ -1710,6 +1723,34 @@ function toggleScent() {
   showScent = !showScent;
   if (showScent) toast('Olores: rojo cazadores · verde los que comen plantas · azul la gente · violeta carroña · ámbar marcas · amarillo nidos y hormigueros · rosa hembras en celo · gris humo. El viento los corre.', 5000);
 }
+// Shaders: se prenden y apagan desde Ver (tecla L) y se recuerda la elección.
+let shaders = null, shadersOn = false, speedWatch = null;
+const pref = (v) => { try { if (v === undefined) return localStorage.getItem('simuladorbox.shaders'); localStorage.setItem('simuladorbox.shaders', v); } catch {} return null; };
+function setShaders(on) {
+  if (on) shaders ??= new Shaders(glCv);
+  shadersOn = on && shaders.ok;
+  glCv.hidden = topCv.hidden = !shadersOn;
+  return shadersOn === on;
+}
+function toggleShaders() {
+  const on = !shadersOn;
+  speedWatch = null;                                           // si los eligió la persona, no se tocan más solos
+  if (!setShaders(on)) { toast('Este dispositivo no puede usar shaders'); return; }
+  pref(on ? '1' : '0'); toast(on ? 'Shaders prendidos' : 'Shaders apagados');
+}
+// La primera vez mira si el juego anda lento (menos de 25 cuadros por segundo): prueba un momento sin shaders y,
+// si la culpa era de ellos, los deja apagados. Si anda igual de lento sin ellos, los vuelve a prender.
+function watchSpeed(dt) {
+  if (shadersOn && !shaders.ok) setShaders(false);              // el navegador soltó la placa de video
+  if (!speedWatch || dt > 500) return;
+  const w = speedWatch; w.sum += dt;
+  if (++w.n < (w.slow ? 45 : 90)) return;
+  const avg = w.sum / w.n; w.sum = w.n = 0;
+  if (!w.slow) { if (avg > 40) { w.slow = avg; setShaders(false); } else speedWatch = null; return; }
+  speedWatch = null;
+  if (avg < w.slow * 0.7) { pref('0'); toast('Apagué los shaders porque el juego iba lento. Se prenden en Ver → Shaders.', 5000); } else setShaders(true);
+}
+if (pref() !== '0' && setShaders(true) && pref() !== '1') speedWatch = { n: 0, sum: 0, slow: 0 };
 function toggleMinimal() {
   const on = document.body.classList.toggle('minimal');
   keepView = true;
@@ -1733,7 +1774,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 220;
+export const VERSION = 221;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
