@@ -8,7 +8,7 @@ import { humanMindText } from './ai/human-mind.js';
 import { critterEthText } from './ai/critter-ethology.js';
 import { bodyText } from './ai/body.js';
 import { iconHD, fitIcon } from './ui/icons-hd.js?v=146';
-import { lifeIcon } from './ui/icons-life.js?v=229';
+import { lifeIcon } from './ui/icons-life.js?v=230';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
@@ -69,7 +69,7 @@ import { findPath } from './ai/pathfinding.js';
 import { SPECIES } from './data/species.js';
 import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
 import { reproductionSystem, hatchSystem } from './systems/reproduction.js';
-import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=229';
+import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=230';
 import { FOODWEB, CAUSE } from './data/foodweb.js';
 import { needsSystem } from './systems/needs.js';
 import { vitalitySystem, vitalText, vitalOf, vitalThought, hasBody } from './ai/vitality.js';
@@ -117,7 +117,7 @@ import { HD_Z, villagerFrame } from './render/hd.js';
 import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
 import { Camera } from './render/camera.js';
 import { Shaders } from './render/shaders.js';
-import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=229';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=230';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { spriteFrame } from './render/sprites.js';
 import { serialize, deserialize, store, fetchSaved, KEYS } from './core/save.js';
 
@@ -1884,7 +1884,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 229;
+export const VERSION = 230;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
