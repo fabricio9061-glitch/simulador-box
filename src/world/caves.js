@@ -1,5 +1,5 @@
-// Cuevas de piedra al pie de las montañas: ahí viven los murciélagos. (Los osos no las usan: cada uno se cava su osera, ver
-// world/bear-den.js.)
+// Cuevas de piedra al pie de las montañas: ahí viven los murciélagos, y también el oso que la elige en vez de cavarse una osera
+// (world/bear-cave.js).
 import { hash } from '../core/rng.js';
 import { B } from './biomes.js';
 
@@ -32,6 +32,14 @@ export function initCaves(grid) {
   grid.treeVersion = (grid.treeVersion ?? 0) + 1;
   grid.caves = map.caves = caves;                                        // el terreno pinta la roca alrededor (render/mountain.js)
   return caves;
+}
+
+// Cómo es la cueva k: la forma de la boca (0 arco, 1 grieta angosta, 2 baja y ancha; así la dibuja render/caves.js), lo abrigada
+// que es por adentro (0..1) y el tamaño del oso más grande que entra.
+export const caveSeed = (grid, c) => Math.floor(hash(c.x, c.y, (grid.map.seed ?? 1) + 91) * 9999);
+export function caveForm(grid, k) {
+  const c = grid.caves[k], form = caveSeed(grid, c) % 3;
+  return { form, warm: Math.min(1, [0.35, 0.85, 0.75][form] + 0.25 * hash(c.x, c.y, 613)), room: form === 1 ? 1.02 : 9 };
 }
 
 export const caveAt = (grid, x, y) => (grid.caves ?? []).findIndex(c => c.x === x && c.y === y);

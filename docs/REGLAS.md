@@ -10,7 +10,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 4. **Las cantidades salen de las vidas**, no de fórmulas ("murciélagos según cuántos bichos hay" fue rechazado). Un mundo nuevo arranca con al menos 2 parejas de cada especie; la garza es la excepción, con 1.
 5. **Se puede soltar cualquier animal en cualquier lugar.** Nunca decir que no por el terreno: aparece donde se tocó y reacciona solo (el cocodrilo en tierra camina al lago, el de tierra en el agua nada a la orilla). Solo se rechaza si el mapa de verdad no tiene lo que necesita.
 6. **Un animal es siempre el mismo.** El tiburón varado es ese tiburón, no un objeto nuevo.
-7. **Los animales se hacen su casa, y se ve cómo la hacen.** Los osos cavan su osera, los zorros y conejos su madriguera. Nada aparece hecho.
+7. **Los animales se hacen su casa, y se ve cómo la hacen.** Los osos cavan su osera o eligen una cueva de piedra: que decidan ellos lo que les conviene, y que puedan pelear por la misma, hasta a muerte (24 dic). Los zorros y conejos su madriguera. Las madrigueras y oseras no aparecen hechas.
 8. **Realismo de causa y efecto.** Buscar en internet cómo vive de verdad la especie antes de programarla. El fuego quema todo lo que toca; las herramientas se fabrican, se gastan y hay que tenerlas para usarlas.
 
 ## El mundo

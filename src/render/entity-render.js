@@ -105,7 +105,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   if (grid && cam.z >= HD_Z) { treeItems(grid, cam, vw, vh, list); wallItems(grid, cam, vw, vh, list); if (grid.farmList) cropItems(grid, cam, vw, vh, list); }   // de cerca, árboles y trigo se ordenan con todo lo demás
   const denIn = new Map();                                                    // quiénes están en cada osera (no se dibujan)
   for (const e of w.query('Brain')) { const b = w.get(e, 'Brain'); if (b.inDen && b.den != null) { const d = denIn.get(b.den) ?? { zz: 0, dig: 0 }; b.asleep ? d.zz++ : b.job?.type === 'BearDig' && d.dig++; denIn.set(b.den, d); } }
-  if (cam.z >= HD_Z) for (const o of grid?.bearDens ?? []) list.push({ osera: o, x: o.x, y: o.y + 0.2 });
+  if (cam.z >= HD_Z) for (const o of grid?.bearDens ?? []) if (o.cave == null) list.push({ osera: o, x: o.x, y: o.y + 0.2 });
   (grid?.caves ?? []).forEach((c, k) => list.push({ cave: k, x: c.x, y: c.y + 0.95 }));              // de cerca, los árboles se ordenan con todo lo demás
   // Quietos en la misma casilla (una manada durmiendo, gallinas echadas juntas): uno al lado del otro, no encimados.
   const still = [];
@@ -142,7 +142,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   }
   const cssW = vw, cssH = vh;
   for (const e of list) {
-    if (typeof e === 'object') { if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t); continue; } if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs, outlined, INK); else drawTree(ctx, cam, e, timeMs, grid); continue; }
+    if (typeof e === 'object') { if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t); continue; } if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave, denIn.get(`c${e.cave}`), timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs, outlined, INK); else drawTree(ctx, cam, e, timeMs, grid); continue; }
     if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la osera o la madriguera
     const p = posOf(e), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); continue; }

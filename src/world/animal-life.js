@@ -6,6 +6,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { B } from './biomes.js';
+import { denCold } from './bear-den.js';
 
 // Especies que viven en grupo: les hace falta la compañía de los suyos. Los lobos, de su manada.
 export const social = sp => !!(sp.herd || sp.pack);
@@ -46,7 +47,7 @@ export function animalLifeSystem(w, grid, rng, tick, isNight) {
         fat -= use; n.hunger = Math.min(1, n.hunger + use * 0.8);
       }
       if (winter && !penned) {                                  // el frío quema grasa (al que hiberna, mucho menos); sin grasa, el hambre aprieta
-        const b = w.get(e, 'Brain'), cold = sp.den && b?.inDen ? 0.00022 : b?.hibernating ? (sp.den ? 0.0007 : 0.0004) : 0.00125;   // en su osera, con cama, el oso guarda el calor; al raso gasta el triple
+        const b = w.get(e, 'Brain'), cold = sp.den && b?.inDen ? 0.00022 * denCold(grid, b.den) : b?.hibernating ? (sp.den ? 0.0007 : 0.0004) : 0.00125;   // en su osera, con cama, el oso guarda el calor; al raso gasta el triple
         if (fat > cold) fat -= cold; else { fat = 0; n.hunger = Math.max(0, n.hunger - 0.0008); }
       }
       n.fat = fat;
