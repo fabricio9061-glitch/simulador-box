@@ -46,10 +46,11 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 | Tema | Archivo |
 |---|---|
-| Suelo, arena, sierra y manto de nieve | `ground.js` (`syncGround` rehace solo lo que cambió; `snowCanvas` pinta la nieve de a franjas) |
+| Suelo, arena, sierra, paredones de cuevas, ladera del volcán y manto de nieve | `ground.js` (`syncGround` rehace solo lo que cambió; `snowCanvas` pinta la nieve de a franjas) |
 | Árboles vistos de lejos | `terrain-render.js` |
 | Agua: mar, orilla, olas, lagos y barro | `water.js` (`syncWater` rehace solo lo que cambió; `shoreAt` da la orilla a los demás) |
-| Forma de la sierra (sin pintar), volcán, cuevas | `mountain.js`, `volcano.js`, `lava.js`, `caves.js`, `ores.js` |
+| Forma de la sierra y del volcán (sin pintar) | `mountain.js`, `coneShape` de `volcano.js` |
+| Cráter y borde amarillo del volcán, lava, boca de las cuevas, piedras | `volcano.js`, `lava.js`, `caves.js`, `ores.js` |
 | Cuerpo físico y luz de los animales | `body.js`, `pixel-light.js`, `rig-kit.js` |
 | Mamíferos y otros grandes | `beasts.js`, `bodies.js`, `primate.js` |
 | Aves, agua, playa, insectos | `avian.js`, `swimmers.js`, `rig-water.js`, `whale.js`, `shore-bodies.js`, `insects.js` |
@@ -110,6 +111,7 @@ En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`
 
 ## Trampas conocidas
 
+- **`PAD` de `ground.js`** es lo que se calcula de más alrededor de cada pedazo. Tiene que cubrir lo más alto que un punto mira hacia el norte (el paredón de una cueva); si no, al pintar terreno queda una costura.
 - **Módulos en caché.** Si `main.js` empieza a usar algo nuevo de un módulo viejo sin subirle el `?v=N`, el juego publicado se rompe hasta que vence la caché. Pasó en la v144.
 - **Probar piezas sueltas no alcanza.** La v185 dejó el juego sin cargar por un nombre importado dos veces. Siempre abrir el juego entero después de unir con `main`.
 - **Varias IA a la vez.** Dos versiones tomaron el mismo número más de una vez. Traé `main` justo antes de numerar.

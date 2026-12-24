@@ -4,6 +4,7 @@ import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
 import { hash } from '../core/rng.js';
 import { outlined } from './sprites.js';
+import { onCliff } from './mountain.js?v=241';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
 
 const DOT = [null, '#d8282a', '#f8f6ee', '#f2cf2a', '#9a6ad0', '#f2c230', '#6070e0', '#d050a8'];   // color de cada flor de lejos
@@ -55,7 +56,7 @@ export function drawFlowers(ctx, grid, cam, vw, vh, snowy) {
   const bloom = FLOWERS.map((f, k) => (f ? bloomOf(grid, k) : 0)), seed = grid.map.seed ?? 0;
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * grid.w + tx, k = grid.flower[i];
-    if (!k) continue;
+    if (!k || onCliff(grid.map, i)) continue;
     const b = bloom[k], sx = cam.x + tx * t, sy = cam.y + ty * t;
     if (!hd) {                                                           // de lejos: un par de puntos de color
       if (b < 0.15) continue;

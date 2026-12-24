@@ -8,7 +8,7 @@ import { hash } from '../core/rng.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { HD_Z } from './hd.js';
 import { vnoise } from './noise.js';
-import { onCrag } from './mountain.js';
+import { onCrag, onCliff } from './mountain.js?v=241';
 
 // Cómo es el pasto de cada bioma: matas por casilla, alto máximo (píxeles de arte), color propio mezclado con el del suelo.
 const KIND = {
@@ -185,7 +185,7 @@ function list(grid, c, cx, cy) {
     if (!grassy(grid, i)) continue;
     const q = level(grid, i), b = grid.map.bio[i], crag = onCrag(grid.map, i), X = (tx - cx * CHUNK) * 16 + SIDE, Y = (ty - cy * CHUNK) * 16 + UP;
     if (q <= 1 && !crag && grid.grassMax(i) >= 0.2) out.push({ img: bare(b, season, q < 0 ? 3 : q === 0 ? 2 : 1, Math.floor(hash(tx, ty, seed + 948) * 4)), x: X - M, y: Y - M });
-    if (q < 0) continue;
+    if (q < 0 || onCliff(grid.map, i)) continue;
     if (crag && hash(tx, ty, seed + 949) > 0.2) continue;                               // roca de una cueva: solo en las grietas
     if ((b === B.beach || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
     const v = Math.floor(hash(tx, ty, seed + 944) * VARIANTS);

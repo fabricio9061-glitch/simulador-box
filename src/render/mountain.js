@@ -44,6 +44,7 @@ function fields(map) {
     const x = c.x + dx, y = c.y + dy, i = y * W + x, r = Math.hypot(dx / 3.9, (dy + 1.4) / 2.5) + (hash(x, y, 77) - 0.5) * 0.45;
     if (x < 0 || y < 0 || x >= W || y >= H || r > 1 || bio[i] < FIRST_LAND) continue;
     if (!isRock(bio[i])) crag[i] = 1;
+    if (dy <= 0 && dy >= -2 && Math.abs(dx) < 4) crag[i] = 2;
     rock[i] = 1; dist[i] = Math.max(dist[i], 0.7 + (1 - r) * 2.6);
   }
   // El volcán es la cumbre de un macizo: alrededor del cono la roca sigue, con lenguas que avanzan sobre el pasto y se juntan
@@ -69,7 +70,9 @@ function fields(map) {
 // ¿Hay roca cerca de esta casilla? (si no, ahí el suelo es solo pasto o arena)
 export function nearRock(map, tx, ty) { return fields(map).near[ty * map.W + tx] === 1; }
 // ¿Es del peñasco de una cueva? (ahí el pasto sale solo en las grietas)
-export const onCrag = (map, i) => fields(map).crag[i] === 1;
+export const onCrag = (map, i) => fields(map).crag[i] > 0;
+// ¿Es el paredón de una cueva? (de pie no crece nada: ni matas ni flores)
+export const onCliff = (map, i) => fields(map).crag[i] === 2;
 // Bioma de pasto que rodea la sierra en esta casilla.
 export function footBiome(map, i) { return fields(map).foot[i]; }
 

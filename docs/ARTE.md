@@ -16,7 +16,7 @@ Pixel art propio y detallado, con volumen y luz natural. Las referencias del due
 | Siluetas que se entienden con el zoom normal | Dibujos que solo se entienden ampliados |
 | Cada especie a su tamaño, al lado de las otras | Un cangrejo más grande que un pato |
 
-La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda lo rechazado, a la derecha lo aprobado.
+La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, un dibujo apoyado sobre la sierra (rechazado); a la derecha, como tiene que ser (v241): la montaña misma forma el paredón y el cono, con su grano, sus lajas y sus sombras, y aparte se dibuja solo lo que no es roca, o sea la boca de la cueva y el cráter.
 
 ![Cueva antes y después](img/cueva-mal-y-bien.jpg)
 ![Volcán antes y después](img/volcan-mal-y-bien.jpg)
@@ -36,6 +36,8 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda lo
 | Casas | 64x64 | `render/hd.js`, `render/buildings.js` |
 | Grano del suelo, la sierra y el volcán, con cualquier zoom | 8 puntos por casilla (`GX`) | `render/ground.js`, `render/volcano.js` |
 | Paredón de la sierra | 5 a 11 puntos de alto | `tall` en `render/ground.js` |
+| Paredón de una cueva | 15 a 20 puntos de alto en la boca, y baja hacia los costados | `caveWalls` en `render/ground.js` |
+| Volcán | hasta 5 repisas sobre la sierra; óxido desde 0,3 | `coneShape` en `render/volcano.js` |
 | Agua | 8 puntos por casilla | `render/water.js` |
 | Piedras y minerales | cuadro de 20x20, 6 formas, 3 estados de gastado | `render/ores.js` |
 

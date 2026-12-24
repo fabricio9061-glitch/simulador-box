@@ -22,8 +22,8 @@ import { drawWeather, drawStorm, drawNightLights, drawDangers } from './render/w
 import { drawBurnt, drawFires } from './render/fire.js';
 import { fireSystem } from './world/fire.js';
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
-import { drawVolcanoes, drawCraters } from './render/volcano.js?v=232';
-import { drawLava } from './render/lava.js?v=232';
+import { drawVolcanoes, drawCraters } from './render/volcano.js?v=241';
+import { drawLava } from './render/lava.js?v=241';
 import { initOres, ORE_NAME } from './world/ores.js';
 import { initCaves, caveAt } from './world/caves.js';
 import { tidyGround } from './world/spacing.js';
@@ -31,7 +31,7 @@ import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, place
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { commonsSystem, canPlaza } from './world/commons.js';
-import { drawFlowers, drawAnthills, drawHivesFar, drawBugs } from './render/insects.js';
+import { drawFlowers, drawAnthills, drawHivesFar, drawBugs } from './render/insects.js?v=241';
 import { burrowAt } from './world/burrows.js';
 import { warrenSystem, warrenText, burrowCard } from './world/warren.js';
 import { denText } from './world/fox-den.js';
@@ -110,11 +110,11 @@ import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
 import { TerrainRenderer, TILE } from './render/terrain-render.js?v=239';
-import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js';
+import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=241';
 import { drawOres } from './render/ores.js';
-import { syncGround, groundCanvas, snowCanvas } from './render/ground.js?v=239';
+import { syncGround, groundCanvas, snowCanvas } from './render/ground.js?v=241';
 import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=239';
-import { drawGrass } from './render/grass.js';
+import { drawGrass } from './render/grass.js?v=241';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
 import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
@@ -129,7 +129,7 @@ import { settings } from './core/settings.js?v=230';
 import { buildMenu } from './ui/menu.js?v=237';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 240;
+export const VERSION = 241;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
