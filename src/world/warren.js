@@ -23,6 +23,7 @@ import { mindOf, remember, raiseAlarm, dangerAt, bestMemory, strength, aName as 
 import { lifeStage } from '../entities/spawn.js';
 import { floatText, burst } from '../core/fx.js';
 import { clamp } from '../core/math.js';
+import { denCard } from './fox-den.js';
 import { NEST_ZONE, nestTaken, marksNear, firstBreeder } from '../ai/territory.js';
 
 // Cómo cava, guarda y cría cada especie. days: días de trabajo para terminar el túnel. carry: bocados que lleva en la
@@ -41,7 +42,7 @@ export const FOOD = {
 };
 const EAT_ORDER = ['berries', 'grass', 'wheat', 'seeds'];        // primero lo que se echa a perder
 const GOOD = new Set([B.meadow, B.savanna, B.hills, B.forest]);
-const NAMES = ['del Trébol', 'del Sauce', 'de la Loma', 'del Claro', 'de las Piedras', 'del Pasto Alto', 'Vieja', 'Escondida', 'del Arroyo', 'de la Zarza', 'Honda', 'del Roble', 'del Cardo', 'de la Mata', 'del Espino', 'de la Cuesta'];
+export const NAMES = ['del Trébol', 'del Sauce', 'de la Loma', 'del Claro', 'de las Piedras', 'del Pasto Alto', 'Vieja', 'Escondida', 'del Arroyo', 'de la Zarza', 'Honda', 'del Roble', 'del Cardo', 'de la Mata', 'del Espino', 'de la Cuesta'];
 const need = v => (1 - v) ** 2;
 const TPD = TICKS_PER_DAY;
 
@@ -60,6 +61,7 @@ export function snack(grid, b, n, tick) {
 let G = null;                                                     // la grilla de la partida (para textos y el mapa mental)
 export const burrowOf = id => (G ? burrowById(G, id) : null);         // la madriguera por su número (con la grilla de la partida)
 const list = grid => (grid.burrows ??= []);
+const nameOfKind = sp => KIND[sp]?.name ?? 'Madriguera de zorros';      // la de los zorros vive en world/fox-den.js
 export const burrowById = (grid, id) => id == null ? null : list(grid).find(b => b.id === id) ?? null;
 export const larderTotal = b => Object.values(b?.larder ?? {}).reduce((t, n) => t + n, 0);
 export const capOf = b => { const K = KIND[b.sp] ?? KIND.rabbit; return K.cap + (b.rooms ?? 0) * K.room; };
@@ -84,7 +86,7 @@ function skyFear(b, x, y, tick, night) {
 // La madriguera a la que puede correr desde (x, y), a menos de R casillas: la suya si está cerca; con un ave encima
 // (panic), la boca más cercana que haya, sea de quien sea. Tiene que estar terminada y sin nadie escarbándola.
 export function refuge(grid, b, x, y, R, tick, panic = false) {
-  const mine = burrowById(grid, b?.warren), ok = o => o && hideable(o) && !raided(o, tick);
+  const mine = burrowById(grid, b?.warren), ok = o => o && o.sp !== 'fox' && hideable(o) && !raided(o, tick);
   if (!panic && ok(mine) && Math.hypot(mine.x - x, mine.y - y) < R) return mine;
   let best = null, bd = R;
   for (const o of list(grid)) {
@@ -95,7 +97,7 @@ export function refuge(grid, b, x, y, R, tick, panic = false) {
   return best;
 }
 const raided = (b, tick) => (b.raid?.until ?? 0) > tick;
-function note(b, tick, txt) { (b.log ??= []).unshift({ t: tick, txt }); if (b.log.length > 5) b.log.length = 5; }
+export function note(b, tick, txt) { (b.log ??= []).unshift({ t: tick, txt }); if (b.log.length > 5) b.log.length = 5; }
 // Una madriguera vieja (de una partida anterior) se completa con lo nuevo.
 function fix(grid, b) {
   if (b.id == null) b.id = grid.burrowSeq = (grid.burrowSeq ?? 0) + 1;
@@ -121,7 +123,8 @@ export function residents(w, id, tick) {
       const b = w.get(e, 'Brain');
       if (b.warren == null && b.burrow == null) continue;
       const add = (k, key) => { if (k == null) return; let r = m.get(k); if (!r) m.set(k, r = { home: [], inside: [], kits: [] }); if (!r[key].includes(e)) r[key].push(e); };
-      if (w.has(e, 'Health') && isBurrower(w.get(e, 'Species').id)) { add(b.warren, 'home'); if (b.kit) add(b.warren, 'kits'); }
+      const id = w.get(e, 'Species').id;
+      if (w.has(e, 'Health') && (isBurrower(id) || id === 'fox')) { add(b.warren, 'home'); if (b.kit) add(b.warren, 'kits'); }
       if (b.inDen && b.burrow != null) add(b.burrow, 'inside');
     }
     who = { tick, w, m };
@@ -143,13 +146,13 @@ export function larderGoal(w, e, grid, b) {
 }
 
 // ---------------- dónde cavar ----------------
-function siteScore(grid, w, e, x, y, sp, tick = 0) {
+export function siteScore(grid, w, e, x, y, sp, tick = 0) {
   if (!grid.inside(x, y) || !grid.passable(x, y)) return -1;
   const i = y * grid.w + x;
   if (!GOOD.has(grid.map.bio[i]) || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i] || grid.bush?.[i]) return -1;
   if ((grid.fire?.[i] ?? 0) > 0 || (grid.burnt?.[i] ?? 0) > 40) return -1;
   const gap = sp === 'mouse' ? 2.5 : 4;
-  for (const o of list(grid)) if (Math.hypot(o.x - x, o.y - y) < gap) return -1;
+  for (const o of list(grid)) if (Math.hypot(o.x - x, o.y - y) < (o.sp === 'fox' && sp !== 'fox' ? gap + 4 : gap)) return -1;   // al lado de los zorros, no
   if ((grid.anthills ?? []).some(a => Math.hypot(a.x - x, a.y - y) < 2)) return -1;
   let s = 1, cover = 0, water = 0;
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {   // cerca de matas o árboles (para esconderse) y lejos del agua (se inunda)
@@ -360,7 +363,7 @@ export function warrenMapLine(b, x, y) {
   const own = G ? burrowById(G, b?.warren) : null;
   if (!own) return '';
   const d = Math.hypot(own.x - x, own.y - y), where = d < 2 ? 'acá' : `a ${Math.round(d)} casillas ${DIRS[(Math.round(Math.atan2(own.y - y, own.x - x) / (Math.PI / 4)) + 8) % 8]}`;
-  return `su ${KIND[own.sp].name.toLowerCase()} ${own.name} ${where}${done(own) ? ` (despensa: ${larderText(own) || 'vacía'})` : ` (a medio cavar, ${Math.round(own.prog * 100)}%)`}`;
+  return `su ${KIND[own.sp]?.name.toLowerCase() ?? 'madriguera'} ${own.name} ${where}${own.sp === 'fox' && done(own) ? '' : done(own) ? ` (despensa: ${larderText(own) || 'vacía'})` : ` (a medio cavar, ${Math.round(own.prog * 100)}%)`}`;
 }
 export function larderText(b) {
   return Object.entries(b.larder ?? {}).filter(([, n]) => n >= 0.5).sort((a, c) => c[1] - a[1]).map(([k, n]) => `${Math.round(n)} ${Math.round(n) === 1 ? FOOD[k].one : FOOD[k].many}`).join(', ');
@@ -720,7 +723,7 @@ export const WARREN_JOBS = {
 };
 
 // El de adentro sale corriendo por otra boca, lejos del cazador.
-function bolt(ctx, v, o, hunter) {
+export function bolt(ctx, v, o, hunter) {
   const { w, grid, tick } = ctx, vb = w.get(v, 'Brain'), p = w.get(v, 'Position'), q = w.get(hunter, 'Position');
   vb.inDen = false; vb.burrow = null; vb.asleep = false;
   const dx = o.x - q.x, dy = o.y - q.y, d = Math.hypot(dx, dy) || 1;
@@ -813,8 +816,8 @@ export function warrenSystem(ctx, news) {
         vb.kit = false;
       }
       for (const v of R.home) { const vb = w.get(v, 'Brain'); if (vb) { remember(vb, 'danger', o.x, o.y, tick, wet ? 1 : 0.4, null); vb.warren = null; } }
-      if (wet) floatText(o.x + 0.5, o.y - 0.3, drowned ? `Se inundó la ${KIND[o.sp].name.toLowerCase()}: se ahogaron ${drowned} crías` : `¡Se inundó la ${KIND[o.sp].name.toLowerCase()}!`, '#a8d8ff');
-      if (wet && news) news(`Se inundó la ${KIND[o.sp].name.toLowerCase()} ${o.name}${larderTotal(o) >= 1 ? `: se perdió la despensa (${larderText(o)})` : ''}${drowned ? ` y se ahogaron ${drowned} crías` : ''}`);
+      if (wet) floatText(o.x + 0.5, o.y - 0.3, drowned ? `Se inundó la ${nameOfKind(o.sp).toLowerCase()}: se ahogaron ${drowned} crías` : `¡Se inundó la ${nameOfKind(o.sp).toLowerCase()}!`, '#a8d8ff');
+      if (wet && news) news(`Se inundó la ${nameOfKind(o.sp).toLowerCase()} ${o.name}${larderTotal(o) >= 1 ? `: se perdió la despensa (${larderText(o)})` : ''}${drowned ? ` y se ahogaron ${drowned} crías` : ''}`);
       l.splice(k, 1); continue;
     }
     if ((grid.fire?.[i] ?? 0) > 0 && !o.burnAt) {                         // el fuego en la boca: el pasto guardado cerca de la entrada se quema
@@ -855,7 +858,7 @@ function lessons(ctx) {
 }
 // ¿Esta madriguera la ve alguien desde afuera de cerca? (para el dibujo: la tierra fresca de las que se están cavando).
 export function burrowLook(o, tick) {
-  return { stage: done(o) ? 3 : o.prog < 0.25 ? 0 : o.prog < 0.6 ? 1 : 2, broken: (o.dmg ?? 0) > 0.3, fresh: tick - (o.used ?? 0) < 300, full: done(o) && larderTotal(o) > capOf(o) * 0.5, mouse: o.sp === 'mouse' };
+  return { stage: done(o) ? 3 : o.prog < 0.25 ? 0 : o.prog < 0.6 ? 1 : 2, broken: (o.dmg ?? 0) > 0.3, fresh: tick - (o.used ?? 0) < 300, full: done(o) && larderTotal(o) > capOf(o) * 0.5, mouse: o.sp === 'mouse', fox: o.sp === 'fox', fed: o.sp === 'fox' && (o.meals ?? 0) > 0 };
 }
 
 // ---------------- la ficha de la madriguera ----------------
@@ -863,6 +866,7 @@ const DAY = t => Math.floor(t / TPD);
 const when = (now, t) => DAY(now) - DAY(t) <= 0 ? 'hoy' : DAY(now) - DAY(t) === 1 ? 'ayer' : `hace ${DAY(now) - DAY(t)} días`;
 export function burrowCard(w, grid, o, tick, nameOf) {
   fix(grid, o);
+  if (o.sp === 'fox') return denCard(w, o, tick, nameOf, when);
   const K = KIND[o.sp] ?? KIND.rabbit, R = residents(w, o.id, tick);
   const inside = R.inside.filter(e => w.has(e, 'Health'));
   const prey = inside.filter(e => isBurrower(w.get(e, 'Species').id)), raiders = inside.filter(e => !isBurrower(w.get(e, 'Species').id));
