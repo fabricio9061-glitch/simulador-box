@@ -205,7 +205,7 @@ export function buildPanel(el, ui) {
   };
   const fillLife = () => {
     const html = lifeTiles(), d = $('#drawer');
-    d.querySelector('.tiles').innerHTML = html;
+    d.querySelector('.tiles').innerHTML = html; d.querySelector('.tiles').scrollTo(0, 0);
     d.querySelector('.empty').hidden = !!html;
     d.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-selected', !query && b.dataset.r === role));
     sync();
@@ -228,7 +228,7 @@ export function buildPanel(el, ui) {
       body = `<div class="tiles" style="--cols:${Math.min(list.length, 9)}">${list.map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('')}</div>
         <div class="dfoot"><span>Pincel</span>${brushes()}</div>`;
     }
-    d.innerHTML = '<div class="grab" aria-hidden="true"></div>' + body; d.hidden = false; d.classList.remove('tall');
+    d.innerHTML = '<button class="grab" aria-label="Agrandar o achicar el menú"></button>' + body; d.hidden = false; d.classList.remove('tall');
     ui.onOpen?.();
     if (id === 'life') {
       fillLife();
