@@ -67,7 +67,7 @@ const name = k => aName(k).replace(/^una? /, '');
 
 // ---------------- alarmas según quién viene ----------------
 const AIR = new Set(['eagle', 'owl', 'heron', 'vulture', 'hawk']);
-const WATER = new Set(['caiman', 'shark', 'tararira']);
+const WATER = new Set(['caiman', 'shark', 'trucha']);
 // 'air': ave de presa (hay que esconderse bajo algo); 'water': algo en el agua (hay que salir y alejarse de la orilla);
 // 'ground': cazador de a pie (correr, trepar, meterse en la cueva).
 export const alarmClass = k => !k ? 'ground' : AIR.has(k) ? 'air' : WATER.has(k) ? 'water' : 'ground';

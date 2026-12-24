@@ -1,6 +1,6 @@
 // El mar abierto: plancton → krill → ballenas.
 // · Krill (krill.js): individuos de verdad, cada uno con su vida, que además valen por muchos krill iguales
-//   (superindividuos). Los comen las ballenas, las sardinas y los jureles.
+//   (superindividuos). Los comen las ballenas, las sardinas y las caballas.
 // · Ballena franca austral: negra, sin aleta en el lomo, con callosidades blancas en la cabeza y un soplido en V. Cada una
 //   es un individuo con su mente y su vida. Respira aire: aguanta un rato abajo y sube a soplar varias veces seguidas. Come
 //   krill filtrándolo: nada despacio con la boca abierta a través del enjambre y las barbas lo cuelan; se llena con cerca de

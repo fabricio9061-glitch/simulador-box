@@ -1,6 +1,6 @@
 // Los cuerpos físicos de cada especie (ver body.js): medidas, posturas, colores y cabeza. Y lo que traduce lo que hace cada
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
-// Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el yaguareté lleva rosetas sueltas, al azar,
+// Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el jaguar lleva rosetas sueltas, al azar,
 // distintas en cada uno.
 import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval } from './body.js';
 import { motion, bake, now, blink, clamp } from './rig-kit.js';
@@ -89,7 +89,7 @@ export function lookOf(s, t, mode, nerv = 0.5) {
   return s.look ?? [0, 0, 0];
 }
 
-// ---------------------------------------------------------------- yaguareté
+// ---------------------------------------------------------------- jaguar
 const J_TAIL = { rest: [2.75, 2.15, 1.85, 1.65, 1.45, 1.0, 0.5], run: [2.95, 2.85, 2.8, 2.9, 3.3, 3.8, 4.2], stalk: [2.95, 2.9, 2.85, 2.8, 2.7, 2.5, 2.2],
   lie: [2.6, 2.9, 3.05, 3.15, 3.4, 3.8, 4.3], hang: [2.4, DOWN, DOWN, DOWN, DOWN, 1.4, 1.2], sleep: [2.5, 2.2, 1.6, 0.9, 0.3, 0.1, 0.0] };
 const J_COL = { base: '#d9a441', back: '#c38a2c', belly: '#f1e2bf', under: '#e2c68c', spot: '#3d2614', far: '#b9862f', near: '#dcab4c', paw: '#ecd7a8', farPaw: '#a87a2c',
@@ -180,7 +180,7 @@ function prey(B, ox, oy) {                                                // lo 
   R(ox + x - 3, oy + y - 1, 7, 2, '#7a3a2a'); R(ox + x - 2, oy + y - 1, 4, 1, '#b5523e'); px(ox + x + 2, oy + y, '#e8dcc0');
 }
 
-// ---------------------------------------------------------------- yacaré
+// ---------------------------------------------------------------- cocodrilo
 const C_TAIL = { rest: [3.14, 3.14, 3.14, 3.14, 3.14, 3.14, 3.14, 3.14], swim: [3.1, 3.12, 3.14, 3.16, 3.14, 3.12, 3.14, 3.16], curl: [3.0, 2.8, 2.5, 2.2, 2.0, 1.8, 1.7, 1.6] };
 const C_COL = { base: '#5f6b3a', back: '#48532b', belly: '#8f9660', far: '#46502b', near: '#6a7642', paw: '#4b5530', farPaw: '#3d4626',
   muzzle: '#5f6b3a', jaw: '#bdb682', jawWet: '#6f7a48', scute: '#3a4322', eye: '#d8c23a', rim: '#2c3320', bellyAt: 0.8 };
@@ -188,7 +188,7 @@ const C_YOUNG = { ...C_COL, base: '#6e6a34', back: '#3e3e1e', near: '#7a7640', s
 function caimanHead(B, P, x, y, a) {
   const c = P.col, g = B.gape, jaw = B.wet && g < 0.2 ? c.jawWet : c.jaw;   // en el agua, con la boca cerrada, la mandíbula clara casi no se ve
   voval(x, y, 2.8, 2, c.base);
-  const sl = P.baby ? 0.62 : 1;                                          // el yacarecito: hocico corto y ojo grande
+  const sl = P.baby ? 0.62 : 1;                                          // el cocodrilito: hocico corto y ojo grande
   const lo = snout(x + 0.5, y + 1.1, a + g * 0.35, 7 * sl, 1.8, 1.2, jaw);   // la mandíbula
   if (g > 0.2) {                                                          // la boca abierta: rosada adentro, con los dientes
     snout(x + 1, y + 0.4, a + g * 0.1, 5.2, 1, 0.8, '#c98a7a');
@@ -235,7 +235,7 @@ function scutes(B, P) {
 export function caimanBody(c, s, t, o) {
   const wet = !!o?.wet, P0 = CAI;
   if (!s.body) s.body = newBody(P0);
-  if (!s.P) s.P = c.young ? { ...P0, col: C_YOUNG, baby: true, headR: P0.headR * 1.2 } : { ...P0, col: C_COL };   // el yacarecito: amarillento con bandas oscuras
+  if (!s.P) s.P = c.young ? { ...P0, col: C_YOUNG, baby: true, headR: P0.headR * 1.2 } : { ...P0, col: C_COL };   // el cocodrilito: amarillento con bandas oscuras
   const P = s.P, B = s.body, st = c.s, moving = (s.v ?? 0) > 0.003;
   let mode;
   if (wet) mode = st === 'lunge' || st === 'eat' ? (st === 'lunge' ? 'lunge' : 'eat') : moving ? 'swim' : 'float';

@@ -1,4 +1,4 @@
-// Garza mora, armada por partes (cuerpo gris, cuello blanco largo, gorro y cresta negros, pico amarillo, patas largas) y
+// Garza, armada por partes (cuerpo gris, cuello blanco largo, gorro y cresta negros, pico amarillo, patas largas) y
 // movida por lo que hace: parada en la orilla con el cuello en S, mira alrededor y parpadea; al ver una presa se queda dura
 // y estira el cuello de golpe; camina despacio levantando bien las patas; traga con la cabeza para arriba; vuela con
 // aletazos lentos, el cuello recogido y las patas estiradas para atrás; duerme encogida arriba del árbol.

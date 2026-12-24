@@ -1,5 +1,5 @@
 // Olores del mundo. Cada criatura deja olor por donde pasa (un rastro: gotitas de olor cada tantos pasos), y también
-// huelen la carroña, las marcas de territorio (los lobos, los zorros, el yaguareté y el oso marcan su zona), el humo de
+// huelen la carroña, las marcas de territorio (los lobos, los zorros, el jaguar y el oso marcan su zona), el humo de
 // los incendios y los aldeanos. Nada es inventado: cada olor sale de alguien o de algo que está (o estuvo) ahí.
 // · El olor se apaga con el tiempo; la lluvia lo lava (rápido) y en el agua casi no queda.
 // · El viento lo lleva: el olor llega lejos a favor del viento y casi nada en contra. Por eso el que se acerca con el

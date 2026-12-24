@@ -309,7 +309,7 @@ function raidTarget(ctx, e) {
       if (s > bs) { bs = s; best = o; }
       continue;
     }
-    if (me === 'fox' && o.sp === 'mouse') continue;                      // por una ratonera no vale la pena escarbar: el zorro busca gazapos
+    if (me === 'fox' && o.sp === 'mouse') continue;                      // por una ratonera no vale la pena escarbar: el zorro busca conejitos
     const d = Math.hypot(o.x - p.x, o.y - p.y);
     const mem = bestMemory(b, 'food', o.x, o.y, 3);
     if (d > r && !(mem && d < 60)) continue;                          // la huele cerca o recuerda que ahí cazó
@@ -573,7 +573,7 @@ export const WARREN_JOBS = {
           kb.hoardLearn = (b.hoardLearn ?? 0) * 0.6;                     // la costumbre de la madre
           if ((b.hoardLearn ?? 0) > 0.1) kb.hoardWhy = 'guarda como le enseñó su madre';
         }
-        if (n) { note(own, tick, `Nacieron ${n} ${KIND[own.sp].who === 'conejos' ? (n === 1 ? 'gazapo' : 'gazapos') : (n === 1 ? 'ratoncito' : 'ratoncitos')} en el nido`); job.label = 'Amamantando a sus recién nacidos'; }
+        if (n) { note(own, tick, `Nacieron ${n} ${KIND[own.sp].who === 'conejos' ? (n === 1 ? 'conejito' : 'conejitos') : (n === 1 ? 'ratoncito' : 'ratoncitos')} en el nido`); job.label = 'Amamantando a sus recién nacidos'; }
         job.until = tick + 200;
       }
       return tick < job.until ? 'RUNNING' : 'DONE';

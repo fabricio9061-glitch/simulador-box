@@ -1,7 +1,7 @@
 // Vida del agua dulce: cada pez y cada renacuajo es un individuo con su propia mente (critter-mind), su hambre, su edad y
 // su familia. Lo que se ve en el lago es lo que hay: la ficha del lago cuenta los mismos peces que nadan.
-// · Peces: mojarras (chicas: comen larvas y mosquitos del agua, huevos de peces y renacuajos) y, en los lagos grandes,
-//   tarariras (cazadoras: comen mojarras, alevines, renacuajos). Los grandes se comen a los chicos. Crecen si comen.
+// · Peces: carpas (chicas: comen larvas y mosquitos del agua, huevos de peces y renacuajos) y, en los lagos grandes,
+//   truchas (cazadoras: comen carpas, alevines, renacuajos). Los grandes se comen a los chicos. Crecen si comen.
 //   La comida del fondo (larvas, mosquitos, caracolitos) sale del propio lago: más en verano, casi nada en invierno, y se
 //   reparte entre todos, así que un lago con demasiados peces pasa hambre y se equilibra solo.
 // · Desove: en primavera cada hembra grande pone sus huevos en el agua baja de la orilla (se ven); a los dos días salen
@@ -24,14 +24,14 @@ import { fishEatsKrill } from './krill.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 export const FISH_SP = [
-  { name: 'Mojarra', len: 0.7, eats: 'algas del fondo y renacuajos', pred: false, fry: [6, 6] },
-  { name: 'Tararira', len: 1.25, eats: 'mojarras, alevines, renacuajos y ranas: caza al acecho entre las plantas de la orilla', pred: true, fry: [2, 2] },
+  { name: 'Carpa', len: 0.7, eats: 'algas del fondo y renacuajos', pred: false, fry: [6, 6] },
+  { name: 'Trucha', len: 1.25, eats: 'carpas, alevines, renacuajos y ranas: caza al acecho entre las plantas de la orilla', pred: true, fry: [2, 2] },
   // los del mar (cerca de la costa): llegan siempre del mar abierto, el mar nunca se queda sin peces
   { name: 'Sardina', len: 0.55, eats: 'algas: anda en cardumen apretado', pred: false, fry: [0, 0], sea: true },
-  { name: 'Jurel', len: 0.95, eats: 'sardinas: caza en grupo', pred: true, fry: [0, 0], sea: true },
+  { name: 'Caballa', len: 0.95, eats: 'sardinas: caza en grupo', pred: true, fry: [0, 0], sea: true },
   { name: 'Lisa', len: 1.05, eats: 'algas del fondo de la costa', pred: false, fry: [0, 0], sea: true },
 ];
-export const SEA_SP = [2, 2, 2, 4, 4, 3];                                       // de cada cardumen que llega: más sardinas, menos jureles
+export const SEA_SP = [2, 2, 2, 4, 4, 3];                                       // de cada cardumen que llega: más sardinas, menos caballas
 const META = 5 * DAY;                                                    // días de renacuajo hasta salir rana
 export const TAD_LEGS = 3 * DAY;                                         // desde acá ya tiene patas
 const FOOD_TILE = [0.045, 0.05, 0.03, 0.01];                             // comida del fondo que da cada casilla por día (primavera..invierno)
@@ -135,7 +135,7 @@ export function pondStep(grid, rng, c, tick, env) {
     if (!swim(grid, L, c, p.x, p.y, sp.pred ? 0.05 : 0.03) && Math.hypot(p.x - c.x, p.y - c.y) > 0.25) return;
     if (rng() < (sp.pred ? 0.4 : 0.5)) {                                 // lo atrapó
       die(p, sp.name.toLowerCase()); fed(c, p.k === 'tadpole' ? 0.2 : 0.25 + len(p) * 0.8);
-      c.s = 'eat'; c.t = 40; c.prey = null; c.ate = p.k === 'tadpole' ? 'tadpole' : p.sp === 0 && (p.sz ?? 1) > 0.5 ? 'mojarra' : 'alevín';
+      c.s = 'eat'; c.t = 40; c.prey = null; c.ate = p.k === 'tadpole' ? 'tadpole' : p.sp === 0 && (p.sz ?? 1) > 0.5 ? 'carpa' : 'alevín';
       if (env.rings) env.rings.push([c.x, c.y]);
     } else { c.prey = null; c.s = 'swim'; c.t = 60; }                    // se le escapó
     return;
@@ -171,7 +171,7 @@ export function pondStep(grid, rng, c, tick, env) {
   const want = decide(c, tick, rng, {
     can: sp.pred ? ['Hunt', 'Rest', 'Sleep', 'Explore'] : ['Graze', 'Hunt', 'Rest', 'Sleep', 'Hide', 'Social', 'Explore'],
     night, food: food > bite ? 1 : 0, prey: prey ? 1 - bd / 4 : 0, fear: threat, huntBelow: sp.pred ? 0.7 : 0.6,
-    alone: sp.pred ? 0 : kin ? Math.min(1, kd / 3) : 0.8,                  // las mojarras andan en cardumen; la tararira, sola
+    alone: sp.pred ? 0 : kin ? Math.min(1, kd / 3) : 0.8,                  // las carpas andan en cardumen; la trucha, sola
     extra: food > bite ? {} : { Graze: 0 },
   });
   if (want === 'Hunt' && prey) { c.s = 'chase'; c.prey = prey; c.t = sp.pred ? 220 : 120; return; }
@@ -393,7 +393,7 @@ export function takePondFish(grid, L, x, y, cause, n = 1) {
   return k;
 }
 export const pondFishOf = (grid, L) => (grid.critters ?? []).filter(c => c.k === 'pfish' && !c.gone && c.L === L.id);
-// Soltar peces (herramienta de Vida): mojarras adultas, que en primavera desovan.
+// Soltar peces (herramienta de Vida): carpas adultas, que en primavera desovan.
 export function addPondFish(grid, L, x, y, n, rng) {
   for (let k = 0; k < n; k++) {
     const p = spot(grid, L, rng, x, y, 2, false) ?? anyWet(grid, L, rng, false); if (!p) break;
@@ -412,14 +412,14 @@ export function pondInfo(grid, c) {
   }
   const sp = FISH_SP[c.sp ?? 0];
   if (sp.sea) {
-    const ATE2 = { alevín: 'una sardina', mojarra: 'una sardina', krill: 'unos krill' };
+    const ATE2 = { alevín: 'una sardina', carpa: 'una sardina', krill: 'unos krill' };
     const doing = c.s === 'eat' ? (c.ate ? `tragándose ${ATE2[c.ate] ?? 'algo'}` : 'comiendo algas') : c.s === 'chase' ? '¡persiguiendo una sardina!' : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto, descansando' : 'nadando con su cardumen';
-    return `<strong>${sp.name} (pez de mar)</strong>cerca de la costa · ${doing} · Come ${sp.eats}. Se los comen los tiburones, los jureles y las águilas, y los pescan los aldeanos. El mar abierto siempre trae cardúmenes nuevos: si se pesca mucho, por un tiempo llegan menos`;
+    return `<strong>${sp.name} (pez de mar)</strong>cerca de la costa · ${doing} · Come ${sp.eats}. Se los comen los tiburones, las caballas y las águilas, y los pescan los aldeanos. El mar abierto siempre trae cardúmenes nuevos: si se pesca mucho, por un tiempo llegan menos`;
   }
   const name = (c.sz ?? 1) < 0.5 ? `Alevín de ${sp.name.toLowerCase()}` : sp.name;
-  const ATE = { tadpole: 'un renacuajo', alevín: 'un alevín', mojarra: 'una mojarra' };
+  const ATE = { tadpole: 'un renacuajo', alevín: 'un alevín', carpa: 'una carpa' };
   const doing = c.s === 'eat' ? (c.ate ? `tragándose ${ATE[c.ate] ?? 'algo'}` : 'picando algas del fondo') : c.s === 'chase' ? `¡persiguiendo ${c.prey?.k === 'tadpole' ? 'un renacuajo' : 'un pez más chico'}!` : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto cerca del fondo: de noche descansa' : (c.sz ?? 1) < 0.5 ? 'nadando en el agua baja, donde los grandes no llegan' : 'nadando despacio';
-  return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}. ${sp.pred ? 'Es la que mantiene a raya a las mojarras.' : 'Si hay demasiados peces, la comida del fondo no alcanza y pasan hambre.'} En primavera las hembras ponen huevos en la orilla`;
+  return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}. ${sp.pred ? 'Es la que mantiene a raya a las carpas.' : 'Si hay demasiados peces, la comida del fondo no alcanza y pasan hambre.'} En primavera las hembras ponen huevos en la orilla`;
 }
 
 // Para la ficha: cómo va en su cardumen (nadie lo manda: va adelante el que tiene hambre y sabe dónde comer).

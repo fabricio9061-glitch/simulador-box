@@ -13,7 +13,7 @@ export const PAL = {
   O: '#f08a24', H: '#ffcf4a', I: '#e070b8', Q: '#d8968a',
   1: '#b8741e', 2: '#8e2a22', 3: '#f07858', 4: '#4a5a26', 5: '#7a8a3a', 6: '#a8b25a', 7: '#7c8f86', 8: '#4e5e58', 9: '#aebcae',
 };
-// Cangrejo, tortuga marina, mono y yaguareté: el mismo tamaño de píxel y el mismo sombreado que la vaca y los aldeanos.
+// Cangrejo, tortuga marina, mono y jaguar: el mismo tamaño de píxel y el mismo sombreado que la vaca y los aldeanos.
 export const CRAB2 = {
   a: [
     '.......k...k.......',
@@ -333,8 +333,8 @@ export const FISH2 = {
     '......b......',
   ],
 };
-// Yacaré overo, de costado (la cola a la izquierda): echado (a) y con la boca abierta tomando sol (g).
-// Yacaré overo: mismo sombreado que la tortuga y el yaguareté (sin borde negro), lomo con escudos, panza clara.
+// Cocodrilo, de costado (la cola a la izquierda): echado (a) y con la boca abierta tomando sol (g).
+// Cocodrilo: mismo sombreado que la tortuga y el jaguar (sin borde negro), lomo con escudos, panza clara.
 export const CAIMAN2 = {
   a: ["..............6.6.6.6.6.................", "..........6.6.56565656565.......444.....", "......5.55556666666666666655...4y64.....", "..555566666666666666666666665554666666..", "455555545555455554555545555555555555555K", ".4444455555555555555555555555555nnnnnnn4", "......44445545555455554555455544NNNNNN..", "..........44nnnnnnnnnnnnnnnnN44.........", "............44NNNNNNNNNNNNNN44..........", "............55............55............", "...........44.4..........44.4..........."],
   w0: ["..............6.6.6.6.6.................", "..........6.6.56565656565.......444.....", "......5.55556666666666666655...4y64.....", "..555566666666666666666666665554666666..", "455555545555455554555545555555555555555K", ".4444455555555555555555555555555nnnnnnn4", "......44445545555455554555455544NNNNNN..", "..........44nnnnnnnnnnnnnnnnN44.........", "............44NNNNNNNNNNNNNN44..........", "...........44.4...........55............", ".........................44.4..........."],
@@ -583,7 +583,7 @@ export function rowsCanvas(rows) {
 }
 // Todos los íconos del menú con la misma regla (v146): se recorta el dibujo, los chicos (hasta 20 px) se agrandan x2
 // y los demás quedan 1:1, apoyados abajo y centrados en un cuadro de 40. Así ningún bicho sale con otra escala de píxel
-// ni estirado para llenar el cuadro (antes el yacaré salía finito y la rana o el búho con caras enormes).
+// ni estirado para llenar el cuadro (antes el cocodrilo salía finito y la rana o el búho con caras enormes).
 export const ICON_BOX = 40;
 export function fitIcon(src) {
   const W = src.width, H = src.height, d = src.getContext('2d').getImageData(0, 0, W, H).data;

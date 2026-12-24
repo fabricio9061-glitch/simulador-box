@@ -6,7 +6,7 @@
 // · Lo que huele lo entiende según quién es: el olor de un cazador que lo come (o que aprendió a temer) le da miedo; el de
 //   una presa, ganas de seguirlo si tiene hambre; la carroña, al que come carroña; el humo, a todos. Reconoce el olor de
 //   su madre, sus crías y su pareja, y el de un rival que marcó la zona.
-// · En la mente: queda como un recuerdo más ("Olió un yaguareté hacia el norte"), aunque no lo haya visto.
+// · En la mente: queda como un recuerdo más ("Olió un jaguar hacia el norte"), aunque no lo haya visto.
 // · Con eso actúa: la presa que huele a su cazador se pone alerta mirando hacia el viento (o se esconde); el cazador con
 //   hambre sigue el rastro de gotita en gotita, de lo viejo a lo fresco, hasta tener la presa a la vista (ai/jobs: Track).
 // · En el cuerpo: levanta el hocico al aire hacia donde viene el olor; siguiendo un rastro, va con la nariz al suelo.
@@ -42,8 +42,8 @@ const MARKERS = new Set(['wolf', 'fox', 'bear', 'jaguar', 'boar']);
 const GROUNDED = new Set(['walk', 'eat', 'sit', 'idle', 'nest', 'wade', 'dabble', 'swim', 'forage', 'rest', 'sleep', 'brood', 'pick', 'float', 'go', 'graze', 'crawl', 'dig', 'hole', 'bask', 'stalk', 'play', 'climb', 'under', 'beached']);
 const FLYERS = new Set(['owl', 'eagle', 'vulture', 'swallow', 'bat', 'heron', 'duck']);
 
-// La especie de una criatura para la cadena alimentaria (un pez del lago es "mojarra" o "tararira").
-export const foodKind = c => c.k === 'pfish' ? FISH_ID[c.sp] ?? 'mojarra' : c.k === 'stranded' ? (c.src?.k === 'shark' ? 'shark' : 'sardina') : c.k;
+// La especie de una criatura para la cadena alimentaria (un pez del lago es "carpa" o "trucha").
+export const foodKind = c => c.k === 'pfish' ? FISH_ID[c.sp] ?? 'carpa' : c.k === 'stranded' ? (c.src?.k === 'shark' ? 'shark' : 'sardina') : c.k;
 
 // ---- qué es para él cada olor ----
 // 1 su cazador · 2 su comida · 3 carroña que come · 4 humo · 0 nada.
@@ -255,7 +255,7 @@ export function nextScent(grid, x, y, tr, reach, tick, wd) {
 }
 
 // ---- en palabras (la ficha) ----
-const FEMS = new Set(['ant', 'bee', 'butterfly', 'caterpillar', 'mojarra', 'tararira', 'sardina', 'lisa', 'heron', 'eagle', 'swallow', 'frog', 'turtle', 'whale']);
+const FEMS = new Set(['ant', 'bee', 'butterfly', 'caterpillar', 'carpa', 'trucha', 'sardina', 'caballa', 'lisa', 'heron', 'eagle', 'swallow', 'frog', 'turtle', 'whale']);
 const nameOf = k => k === 'fuego' ? 'humo' : k === 'carroña' ? 'carroña' : k === 'huevos' ? 'un nido con huevos' : k === 'ant' ? 'un hormiguero' : k === 'human' ? 'un aldeano'
   : SPECIES[k] || OTHER[k] ? aName(k) : FOODWEB[k] ? `${FEMS.has(k) ? 'una' : 'un'} ${FOODWEB[k].name.toLowerCase()}` : 'algo';
 const FRESH = i => i > 0.5 ? 'fuerte' : i > 0.22 ? 'claro' : 'apenas';
@@ -267,7 +267,7 @@ const SAY = {
   kin: (o, dir) => `a su ${o.r ?? 'familia'} hacia ${dir}`,
   rival: (o, dir) => `la marca de otro ${OTHER[o.k] ?? SPECIES[o.k]?.name.toLowerCase() ?? o.k} hacia ${dir}`,
 };
-// "Olió un yaguareté hacia el norte (le da miedo) · carroña hacia el este". x, y: dónde está él.
+// "Olió un jaguar hacia el norte (le da miedo) · carroña hacia el este". x, y: dónde está él.
 export function smellText(m, x, y, tick) {
   if (!m?.smelt || tick - m.smelt.at > 400) return '';
   return m.smelt.list.map(o => SAY[o.c]?.(o, dirWord(Math.atan2(o.y - y, o.x - x)))).filter(Boolean).slice(0, 3).join(' · ');

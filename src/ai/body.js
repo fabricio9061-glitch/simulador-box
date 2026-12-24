@@ -31,7 +31,7 @@ export function freeze(c, x, y, tick) {
 }
 // Con hambre y nada a la vista: se para a olfatear el suelo.
 export function sniff(c, tick, rng) {
-  if (c.k === 'caiman' || c.k === 'turtle' || !posable(c) || c.pose || tick < (c.snfAt ?? 0) || (c.vf ?? 1) > 0.85) return;   // el yacaré acecha, no rastrea
+  if (c.k === 'caiman' || c.k === 'turtle' || !posable(c) || c.pose || tick < (c.snfAt ?? 0) || (c.vf ?? 1) > 0.85) return;   // el cocodrilo acecha, no rastrea
   c.pose = { k: 'sniff', until: tick + 25 + Math.floor(rng() * 30) };
   c.snfAt = tick + 250 + Math.floor(rng() * 300);
 }

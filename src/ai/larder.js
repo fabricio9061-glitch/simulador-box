@@ -6,8 +6,8 @@
 //   oso: come, tapa lo que sobra con tierra, pasto y ramas, y se echa al lado (a veces encima): lo defiende de cualquiera.
 //   zorro: lo que sobra lo entierra en un pozo chico, lejos de donde cazó, y se acuerda dónde (despensas desparramadas).
 //   serpiente: se traga la presa entera y se queda quieta haciendo la digestión.
-//   yaguareté: arrastra la presa a un lugar tapado del monte y vuelve a comer dos o tres días, descansando cerca.
-//   yacaré: lo lleva al agua, come de a poco y se queda cerca cuidándolo; vuelve a comer de nuevo.
+//   jaguar: arrastra la presa a un lugar tapado del monte y vuelve a comer dos o tres días, descansando cerca.
+//   cocodrilo: lo lleva al agua, come de a poco y se queda cerca cuidándolo; vuelve a comer de nuevo.
 //   águila y búho: lo que no terminan lo dejan y vuelven (el búho guarda presas en una rama, sobre todo en invierno).
 //   tiburón: vuelve a morder lo que mató mientras flote.
 // Lo que queda tapado dura más (no le da el sol ni lo encuentran las moscas) y los buitres no lo ven desde arriba; los que
@@ -23,7 +23,7 @@ import { kin } from './herd.js';
 export const KEEP = { wolf: 'stay', bear: 'cover', fox: 'bury', snake: 'whole', jaguar: 'drag', caiman: 'stash', eagle: 'perch', owl: 'perch', shark: 'circle' };
 const DAY = TICKS_PER_DAY;
 let seq = 1;
-const NAME = id => SPECIES[id]?.name?.toLowerCase() ?? ({ jaguar: 'yaguareté', caiman: 'yacaré', eagle: 'águila', owl: 'búho', shark: 'tiburón', vulture: 'buitre' }[id] ?? id);
+const NAME = id => SPECIES[id]?.name?.toLowerCase() ?? ({ jaguar: 'jaguar', caiman: 'cocodrilo', eagle: 'águila', owl: 'búho', shark: 'tiburón', vulture: 'buitre' }[id] ?? id);
 const A = id => ({ eagle: 'el águila', human: 'una persona' }[id] ?? `el ${NAME(id)}`);
 
 // El cadáver nuevo (systems/death.js): qué animal era y cuánta carne tenía al morir.
@@ -72,7 +72,7 @@ export function fillOf(pred, car, bite) {
   const kg = (KG[car.id] ?? 30) * (bite / Math.max(1, car.m0 ?? car.meat));
   return kg / (NEED[pred] ?? 1) * 0.6;
 }
-// Come un bocado de un cadáver (criaturas: yaguareté, yacaré, águila, búho, tiburón). Devuelve lo que comió.
+// Come un bocado de un cadáver (criaturas: jaguar, cocodrilo, águila, búho, tiburón). Devuelve lo que comió.
 export function biteC(o, car, bite) {
   const b = Math.min(car.meat, bite);
   car.meat -= b;

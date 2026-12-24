@@ -106,7 +106,7 @@ const isAir = c => (c.k === 'heron' && (c.z ?? 0) > 0.3) || ((c.k === 'monkey' |
 const last = { ground: 0, air: 0, farm: 0 };
 const FAR = 1.4;
 // Tamaño de cada especie respecto del dibujo (mismo píxel que la vaca y el zorro): un cangrejo es del largo de un ratón,
-// una rana más chica que un pato, el pato más chico que un zorro, el yaguareté más chico que una vaca.
+// una rana más chica que un pato, el pato más chico que un zorro, el jaguar más chico que una vaca.
 const SIZE = { crab: 0.5, frog: 0.65, duck: 0.8, swallow: 0.75, monkey: 0.75, jaguar: 0.85, anteater: 0.75, turtle: 0.9, caiman: 0.95 };                                                          // de lejos, un poco más grandes (como los animales grandes)
 const RIG = { fps: 30, pick: null, tick: 0 };
 // Inclinación del cuerpo según la pendiente del terreno hacia donde mira (solo los que van por el suelo): en la subida la
@@ -393,7 +393,7 @@ export function swimFishNear(grid, wx, wy, r, timeMs) {
   return best && { ...best, d: bd };
 }
 
-// Largo y colores de cada especie de pez (mojarra, tararira, sardina, jurel, lisa): cuerpo y lomo.
+// Largo y colores de cada especie de pez (carpa, trucha, sardina, caballa, lisa): cuerpo y lomo.
 const FISH_LEN = [0.7, 1.25, 0.55, 0.95, 1.05];
 const FISH_COL = [['176,206,182', '34,62,66'], ['128,140,84', '36,44,22'], ['190,214,228', '40,70,110'], ['150,190,200', '30,80,96'], ['170,178,180', '60,70,78']].map(([b, k]) => [b, 0, 0, k]);
 function drawSchools(ctx, grid, cam, t, vw, vh, timeMs, dark, pick = null) {
@@ -504,7 +504,7 @@ function drawTurtle(ctx, c, grid, x, gy, y, S, timeMs) {
   shadow(ctx, x, gy, 12 * S, 1.8 * S, 0.22);
   putRig(ctx, r, x, y, S, face, 0, Math.round((c._tilt ?? 0) * 50) / 50);   // en la playa, se inclina con la pendiente
 }
-// Yacaré: en el agua se ve apenas (los ojos, la nariz y el lomo; el resto, una sombra bajo el agua); acechando, solo los
+// Cocodrilo: en el agua se ve apenas (los ojos, la nariz y el lomo; el resto, una sombra bajo el agua); acechando, solo los
 // ojos; en el fondo, casi nada. En tierra, entero, con su sombra.
 function drawCaiman(ctx, c, grid, x, gy, y, S, timeMs, tl) {
   const face = c.face ?? 1, s2 = c.young ? S * 0.42 : S;
@@ -551,7 +551,7 @@ function drawCaiman(ctx, c, grid, x, gy, y, S, timeMs, tl) {
 function drawShoreMarks(ctx, grid, cam, t, S, vw, vh) {
   const P = Math.max(1, Math.round(S));
   for (const c of grid.critters) {
-    if (c.k === 'caiman' && c.nest && !c.nest.done && !c.gone) {          // el nido del yacaré: un montículo de pasto seco
+    if (c.k === 'caiman' && c.nest && !c.nest.done && !c.gone) {          // el nido del cocodrilo: un montículo de pasto seco
       const x = Math.round(cam.x + c.nest.x * t), y = Math.round(cam.y + c.nest.y * t);
       if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) continue;
       ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(x - 6 * P, y, 12 * P, 2 * P);
@@ -693,8 +693,8 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
     px(-h + 1, 0, len - 2, back);                                            // el lomo oscuro
     for (let r = 1; r < tall; r++) px(-h, r, len, body);
     px(-h + 1, tall, len - 3, body);
-    if (sp === 1) { px(-h + 2, 1, 1, back); px(-h + 5, 2, 1, back); if (len > 11) px(-h + 8, 1, 1, back); }   // la tararira, manchada
-    if (sp === 3) px(-h + 1, 1, len - 3, `rgba(232,200,90,${Math.min(1, a * 1.6)})`);   // el jurel: la raya amarilla
+    if (sp === 1) { px(-h + 2, 1, 1, back); px(-h + 5, 2, 1, back); if (len > 11) px(-h + 8, 1, 1, back); }   // la trucha, manchada
+    if (sp === 3) px(-h + 1, 1, len - 3, `rgba(232,200,90,${Math.min(1, a * 1.6)})`);   // la caballa: la raya amarilla
     if (sp === 2 && Math.sin(timeMs / 500 + (c.ph ?? 0) * 40) > 0.9) px(-h + 1, 1, len - 2, 'rgba(235,245,255,0.55)');   // la sardina: destello plateado
     px(-h - 2, wag, 2, body); px(-h - 2, tall - wag, 1, body);              // la cola se mueve
     px(h - 2, 1, 1, `rgba(10,14,10,${Math.min(1, a * 2.4)})`);              // el ojo

@@ -8,11 +8,11 @@ import { FOODWEB, PRODUCERS, FISH_ID } from '../data/foodweb.js';
 export const KG = {
   cow: 250, deer: 60, boar: 50, pig: 45, sheep: 35, goat: 30, human: 55, caiman: 20, monkey: 7, anteater: 25, turtle: 40,
   fox: 5, heron: 2, rabbit: 1.5, chicken: 1.5, duck: 1, owl: 1, snake: 1, mouse: 0.03, frog: 0.08, bat: 0.03, swallow: 0.02, crab: 0.2,
-  mojarra: 0.15, tararira: 1.5, sardina: 0.05, jurel: 0.4, lisa: 0.8, tadpole: 0.005, cricket: 0.002, hopper: 0.002, bee: 0.001,
+  carpa: 0.15, trucha: 1.5, sardina: 0.05, caballa: 0.4, lisa: 0.8, tadpole: 0.005, cricket: 0.002, hopper: 0.002, bee: 0.001,
   butterfly: 0.001, fly: 0.0005, caterpillar: 0.002, ant: 0.0002, krill: 0.0005, whale: 900,
 };
-export const NEED = { heron: 0.35, jaguar: 3, caiman: 1.2, shark: 8, eagle: 0.4, owl: 0.12, wolf: 3, bear: 6, fox: 0.5, snake: 0.05, vulture: 0.6, tararira: 0.05, jurel: 0.04, duck: 0.1, frog: 0.005, human: 1.5, turtle: 0.4 };
-// Qué parte del hambre le saca esa presa (1 = lo llena del todo): un pato no llena a un yacaré como un ciervo.
+export const NEED = { heron: 0.35, jaguar: 3, caiman: 1.2, shark: 8, eagle: 0.4, owl: 0.12, wolf: 3, bear: 6, fox: 0.5, snake: 0.05, vulture: 0.6, trucha: 0.05, caballa: 0.04, duck: 0.1, frog: 0.005, human: 1.5, turtle: 0.4 };
+// Qué parte del hambre le saca esa presa (1 = lo llena del todo): un pato no llena a un cocodrilo como un ciervo.
 export function mealFrac(pred, prey, sz = 1) {
   const kg = (KG[prey] ?? 1) * sz, need = NEED[pred] ?? 1;
   return Math.max(0.03, Math.min(1, kg / need * 0.6));
@@ -20,7 +20,7 @@ export function mealFrac(pred, prey, sz = 1) {
 export const idOf = c => c.k === 'pfish' ? FISH_ID[c.sp ?? 0] : c.k;
 export const dietOf = id => FOODWEB[id]?.eats ?? [];
 const NAMES = id => FOODWEB[id]?.name?.toLowerCase() ?? PRODUCERS[id]?.toLowerCase() ?? id;
-const PLURAL = { pez: 'peces', saltamontes: 'saltamontes', semillas: 'semillas', bayas: 'bayas', hojas: 'hojas', ratón: 'ratones', cangrejo: 'cangrejos', 'tortuga marina': 'tortugas marinas', persona: 'personas', 'oso hormiguero': 'osos hormigueros', yaguareté: 'yaguaretés', yacaré: 'yacarés', búho: 'búhos', tiburón: 'tiburones', jabalí: 'jabalíes' };
+const PLURAL = { pez: 'peces', saltamontes: 'saltamontes', semillas: 'semillas', bayas: 'bayas', hojas: 'hojas', ratón: 'ratones', cangrejo: 'cangrejos', 'tortuga marina': 'tortugas marinas', persona: 'personas', 'oso hormiguero': 'osos hormigueros', jaguar: 'jaguares', cocodrilo: 'cocodrilos', búho: 'búhos', tiburón: 'tiburones', jabalí: 'jabalíes' };
 const plural = n => PLURAL[n] ?? (/[aeiouáéó]$/.test(n) ? n + 's' : n + 'es');
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 

@@ -60,7 +60,7 @@ const PLANT = { pasto: ['grass', 'Buen pasto acá'], bayas: ['berry', 'Comió ba
   hojas: ['leaf', 'Comió hojas acá'], frutos: ['berry', 'Comió frutos acá'], semillas: ['wheat', 'Semillas acá'], nectar: ['flower', 'Néctar acá'], algas: ['leaf', 'Algas acá'], cultivos: ['wheat', 'Comió del campo acá'] };
 const BUG = new Set(['bee', 'butterfly', 'ant', 'fly', 'cricket', 'caterpillar', 'hopper', 'firefly', 'mosquito', 'beetle']);
 const BUGS = { has: k => BUG.has(k) || !!FOODWEB[k]?.bug };
-// (un pez: lo que pescó un pato, una garza, un yacaré...)
+// (un pez: lo que pescó un pato, una garza, un cocodrilo...)
 function foodLook(k) {
   if (EATER === 'whale') return ['fish', 'Comió krill acá'];               // (lo cuela: no lo caza)
   if (EATER === 'krill') return ['leaf', 'Comió plancton acá'];

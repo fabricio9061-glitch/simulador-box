@@ -907,7 +907,7 @@ function weather(w, e, grid, brain) {
 }
 
 // Lo que el cazador le echó encima a su presa: tierra, pasto y ramas (el oso), un montoncito de tierra removida (el zorro),
-// hojas y ramas del monte (el yaguareté). Crece a medida que la tapa.
+// hojas y ramas del monte (el jaguar). Crece a medida que la tapa.
 const MOUND = {
   soil: ['#5e4430', '#7a5a3c', '#94744e', '#4f7a34', '#3e2e20'],
   buried: ['#5a422c', '#76583a', '#8e7050', '#5a422c', '#3e2e20'],

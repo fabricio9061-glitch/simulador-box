@@ -1,7 +1,7 @@
 // Sed de las criaturas chicas: todas toman agua. Las que viven en el agua o en la orilla (patos, ranas, tortugas,
 // cangrejos, tiburones) la tienen siempre a mano; los bichos se arreglan con el rocío de la mañana, el néctar y la
 // lluvia; el resto, cuando tiene sed, va a buscarla: el mono baja del árbol por el tronco y camina hasta la orilla, el
-// yaguareté y el oso hormiguero caminan hasta el agua, el búho, el águila y el buitre bajan a la orilla y la golondrina
+// jaguar y el oso hormiguero caminan hasta el agua, el búho, el águila y el buitre bajan a la orilla y la golondrina
 // y el murciélago toman al ras del agua, en vuelo. Si no encuentran agua, se mueren de sed (vitals.js).
 import { nearestWater, drinkableNear, drink, lakeAt } from './lakes.js';
 import { groundVia } from './ground-path.js';
@@ -12,7 +12,7 @@ const THIRSTY = 0.42;
 // mientras va (go) y mientras toma (sip). fly: vuela y después vuelve a donde estaba; skim: toma al ras, sin posarse.
 const TRIP = {
   monkey: { v: 0.045, r: 45, from: ['forage'], when: env => !env.night, go: 'walk', sip: 'forage', dusk: true, name: 'El mono' },
-  jaguar: { v: 0.03, r: 60, from: ['walk'], when: () => true, go: 'walk', sip: 'rest', name: 'El yaguareté' },
+  jaguar: { v: 0.03, r: 60, from: ['walk'], when: () => true, go: 'walk', sip: 'rest', name: 'El jaguar' },
   anteater: { v: 0.03, r: 45, from: ['walk'], when: env => !env.night, go: 'walk', sip: 'dig', name: 'El oso hormiguero' },
   owl: { v: 0.08, r: 70, from: ['perch', 'fly'], when: env => env.owlNight, go: 'fly', sip: 'eat', fly: true, name: 'El búho' },
   eagle: { v: 0.09, r: 80, from: ['soar', 'nest'], when: env => env.hour >= 7 && env.hour < 18, go: 'home', sip: 'eat', fly: true, name: 'El águila' },

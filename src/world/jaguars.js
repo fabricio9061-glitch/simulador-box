@@ -1,4 +1,4 @@
-// Yaguareté: el gran felino del bosque. Vive solo, cada uno en su zona. De día descansa estirado en una rama; al
+// Jaguar: el gran felino del bosque. Vive solo, cada uno en su zona. De día descansa estirado en una rama; al
 // atardecer, de noche y temprano a la mañana sale a cazar: acecha despacio y salta encima de la presa. Caza monos (en el
 // suelo, o dormidos en los árboles, porque trepa), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja
 // lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año en primavera, si
@@ -30,7 +30,7 @@ import { claim, myKill, biteC, guardKill, cover, killText } from '../ai/larder.j
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const ODDS = { anteater: 0.35, caiman: 0.3, fox: 0.35, person: 0.3, monkey: 0.3, sleeping: 0.2, turtle: 0.6, deer: 0.3, boar: 0.25, pig: 0.4, rabbit: 0.5 };
-const NAME = { monkey: 'un mono', sleeping: 'un mono dormido en un árbol', turtle: 'una tortuga marina en la playa', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', rabbit: 'un conejo', carrion: 'carroña', person: 'a una persona', anteater: 'un oso hormiguero', caiman: 'un yacaré en la orilla', fox: 'un zorro' };
+const NAME = { monkey: 'un mono', sleeping: 'un mono dormido en un árbol', turtle: 'una tortuga marina en la playa', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', rabbit: 'un conejo', carrion: 'carroña', person: 'a una persona', anteater: 'un oso hormiguero', caiman: 'un cocodrilo en la orilla', fox: 'un zorro' };
 const ECS_PREY = new Set(preyIn('jaguar', Object.keys(SPECIES)).filter(b => b !== 'human'));   // de la cadena alimentaria (foodweb.js)
 
 function move3(c, tx, ty, tz, v) {
@@ -78,7 +78,7 @@ function findPrey(w, grid, o, tick, env) {
     if (c.k === 'monkey') kind = c.z < 0.3 ? 'monkey' : c.s === 'sleep' ? 'sleeping' : null;
     else if (c.k === 'turtle' && !c.young && (c.s === 'crawl' || c.s === 'dig' || c.s === 'back')) kind = 'turtle';
     else if (c.k === 'anteater' && !c.young && !c.mom && (c.z ?? 0) < 0.2) kind = 'anteater';   // se defiende con las garras: cuesta
-    else if (c.k === 'caiman' && (c.s === 'bask' || c.s === 'nest' || c.s === 'trek' || c.s === 'climb')) kind = 'caiman';   // en la orilla, tomando sol: el yaguareté lo muerde en la nuca
+    else if (c.k === 'caiman' && (c.s === 'bask' || c.s === 'nest' || c.s === 'trek' || c.s === 'climb')) kind = 'caiman';   // en la orilla, tomando sol: el jaguar lo muerde en la nuca
     if (!kind) continue;
     const fk = kind === 'sleeping' ? 'monkey' : kind;
     if (shunned(o, fk, tick, (o.vf ?? 1) < 0.15)) { passedBy(o, fk, tick); continue; }   // lo lastimó uno de esos: por ahora no lo busca
@@ -119,7 +119,7 @@ function nearHouses(w, p, r) {
 function cry(w, grid, e, o, tick, hurt) {
   const p = w.get(e, 'Position');
   noteDanger(grid, Math.floor(o.x), Math.floor(o.y), 'jaguar', tick, hurt);
-  floatText(p.x, p.y - 1, hurt ? '¡Auxilio, un yaguareté!' : '¡Un yaguareté!', '#ff8a7a');
+  floatText(p.x, p.y - 1, hurt ? '¡Auxilio, un jaguar!' : '¡Un jaguar!', '#ff8a7a');
   for (const q of w.query('Person', 'Brain', 'Position')) {
     const r = w.get(q, 'Position'); if (Math.hypot(r.x - p.x, r.y - p.y) > 12) continue;
     const b = w.get(q, 'Brain'); b.alertUntil = tick + 250; b.alertAt = [Math.floor(o.x), Math.floor(o.y)];
@@ -252,12 +252,12 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
         const h = w.get(p.e, 'Health'), arm = armedOf(w, p.e), soldier = arm >= 1, asleep = w.get(p.e, 'Brain')?.asleep;
         const odds = ODDS.person * (asleep ? 1.5 : 1) / (1 + arm * 2) * (guarded(w, p.e) ? 0.3 : 1);   // armado, casi no tiene chance
         if (rng() < odds) {
-          h.hp -= h.max * (asleep ? 0.9 : 0.6); h.cause = 'yaguareté'; burst(o.x, o.y, 'dust');
+          h.hp -= h.max * (asleep ? 0.9 : 0.6); h.cause = 'jaguar'; burst(o.x, o.y, 'dust');
           if (h.hp <= 0) {
             o.meal = p.e; o.s = 'eat'; o.t = 450; o.z = 0; fed(o, mealFrac('jaguar', 'human')); o.ate = 'person'; learnHunt(o, 'person', true); ate(o, 'human', true, 1);
             (grid.jagKills ??= {}).person = (grid.jagKills.person ?? 0) + 1;
             cry(w, grid, p.e, o, tick, true);
-            say(grid, 'jaguar', tick, 300, o.x, o.y - 1.2, '¡Un yaguareté mató a una persona!', '#ff8a7a');
+            say(grid, 'jaguar', tick, 300, o.x, o.y - 1.2, '¡Un jaguar mató a una persona!', '#ff8a7a');
             return;
           }
           cry(w, grid, p.e, o, tick, true); runHome(w, grid, p.e);           // herido, pero se salvó: corre a casa
@@ -266,7 +266,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
           const hit = strikeBack(arm) * (asleep ? 0.3 : 1);
           if (arm > 0 || rng() < 0.3) {
             o.vh = Math.max(0, (o.vh ?? 1) - hit * 2); o.hitBy = soldier ? 'soldados' : 'una persona';
-            if (o.vh <= 0.05 && arm >= 1) { die(o, soldier ? 'soldados' : 'cazado'); say(grid, 'jaguar', tick, 300, o.x, o.y - 1.2, '¡Mataron al yaguareté que los atacó!', '#ffd890'); return; }
+            if (o.vh <= 0.05 && arm >= 1) { die(o, soldier ? 'soldados' : 'cazado'); say(grid, 'jaguar', tick, 300, o.x, o.y - 1.2, '¡Mataron al jaguar que los atacó!', '#ffd890'); return; }
             floatText(o.x, o.y - 1, arm >= 1.5 ? '¡Le clavaron la lanza!' : soldier ? '¡El soldado lo hirió!' : arm ? '¡Lo corrieron con el hacha!' : '¡Le dieron con un palo!', '#ffd890');
           }
         }
@@ -278,12 +278,12 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       const fb = p.kind !== 'carrion' ? fightBack(w, rng, tick, o, p.c ?? p.e, { surprise: true }) : null;   // la presa se da vuelta y pelea (ai/fight.js)
       if (o.gone) return;                                                // murió peleando
       if (!fb?.quit && rng() < ODDS[p.kind] * (fb ? 0.7 : 1)) {
-        if (p.c) { die(p.c, 'yaguareté'); burst(o.x, o.y, 'dust'); o.s = 'eat'; o.t = 300; }
-        else { const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'yaguareté'; o.meal = p.e; o.s = 'eat'; o.t = 600; o.dragged = false; }
+        if (p.c) { die(p.c, 'jaguar'); burst(o.x, o.y, 'dust'); o.s = 'eat'; o.t = 300; }
+        else { const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'jaguar'; o.meal = p.e; o.s = 'eat'; o.t = 600; o.dragged = false; }
         (grid.jagKills ??= {})[p.kind] = (grid.jagKills[p.kind] ?? 0) + 1;
         const prey = p.kind === 'sleeping' ? 'monkey' : p.kind, mf = mealFrac('jaguar', prey, p.c?.sz ?? 1);
         o.z = 0; if (p.c) fed(o, mf); o.ate = p.kind; ate(o, prey, true, mf);   // lo chico se lo come entero; lo grande, de a bocados (y lo que sobra lo guarda)
-        say(grid, 'jaguar', tick, 900, o.x, o.y - 1.2, `¡El yaguareté cazó ${NAME[p.kind]}!`, '#ffd890');
+        say(grid, 'jaguar', tick, 900, o.x, o.y - 1.2, `¡El jaguar cazó ${NAME[p.kind]}!`, '#ffd890');
         learnHunt(o, p.kind, true);
       } else {                                                           // se le escapó
         learnHunt(o, p.kind, false); ate(o, p.kind === 'sleeping' ? 'monkey' : p.kind, false);
@@ -344,7 +344,7 @@ function rivals(grid, rng, o, tick, env) {
     else {
       [win, lose] = contest(o, r, tick, rng);
       burst((o.x + r.x) / 2, (o.y + r.y) / 2, 'dust');
-      say(grid, 'jfight', tick, TICKS_PER_DAY * 3, win.x, win.y - 1, '¡Dos yaguaretés machos se pelean por la zona!');
+      say(grid, 'jfight', tick, TICKS_PER_DAY * 3, win.x, win.y - 1, '¡Dos jaguares machos se pelean por la zona!');
     }
     o.fightAt = r.fightAt = tick;
     const a = Math.atan2(lose.y - win.y, lose.x - win.x);
@@ -365,7 +365,7 @@ export function jaguarDay(w, grid, rng, list, tick, env, cs) {
     c.mom = null; c.young = false; c.s = 'walk'; c.t = 0; c.z = 0;
     const far = all.filter(o => !o.young && o !== c);
     c.hx = c.x + (rng() - 0.5) * 50; c.hy = c.y + (rng() - 0.5) * 50;     // se va a buscar su propia zona
-    if (far.length) news ??= 'El cachorro de yaguareté ya es grande: dejó a su madre y se fue a buscar su propia zona';
+    if (far.length) news ??= 'El cachorro de jaguar ya es grande: dejó a su madre y se fue a buscar su propia zona';
   }
   if (season === 0 && sd === 3) for (const f of all) {
     if (f.sex !== 'F' || f.young || f.bredYear === env.year || tick - (f.born ?? 0) < YEAR * 2) continue;
@@ -376,7 +376,7 @@ export function jaguarDay(w, grid, rng, list, tick, env, cs) {
     bond(f, males.includes(f.mate) ? f.mate : males.sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0], tick);
     const n = rng() < 0.4 ? 2 : 1;
     for (let k = 0; k < n; k++) list.push(newJaguar(rng, f.x - 0.6, f.y + 0.2, { young: true, mom: f, born: tick, vf: 0.8, hx: f.hx, hy: f.hy }));
-    news ??= n === 2 ? 'Nacieron dos cachorros de yaguareté: siguen a su madre a todos lados' : 'Nació un cachorro de yaguareté: sigue a su madre a todos lados';
+    news ??= n === 2 ? 'Nacieron dos cachorros de jaguar: siguen a su madre a todos lados' : 'Nació un cachorro de jaguar: sigue a su madre a todos lados';
   }
   return news;
 }
@@ -395,10 +395,10 @@ export function initJaguars(grid, rng, list, tick, env, cs) {
 }
 
 export function jaguarInfo(grid, c) {
-  if (c.young) return `<strong>Cachorro de yaguareté</strong>${c.mom ? 'siguiendo a su madre' : 'solo'} · Aprende a cazar mirando a su madre; a la primavera siguiente se va a buscar su propia zona`;
+  if (c.young) return `<strong>Cachorro de jaguar</strong>${c.mom ? 'siguiendo a su madre' : 'solo'} · Aprende a cazar mirando a su madre; a la primavera siguiente se va a buscar su propia zona`;
   const doing = { rest: 'descansando estirado en una rama', climb: 'trepando a un árbol', down: 'bajando del árbol', walk: 'recorriendo su zona, en silencio', stalk: '¡acechando una presa, agachado!', pounce: '¡saltando sobre la presa!', eat: 'comiendo lo que cazó' }[c.s] ?? 'en el bosque';
   const ATE = { monkey: 'un mono', sleeping: 'un mono', turtle: 'una tortuga', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', rabbit: 'un conejo', carrion: 'los restos de un animal muerto' };
   const w = grid._w, own = w ? killText(w, c, c.x, c.y, grid.tickNow ?? 0, c.sex === 'F') : '';
   const back = c.s === 'stalk' && c.prey?.own ? 'volviendo a comer de su presa escondida' : c.s === 'drag' ? 'arrastrando la presa hasta lo tupido del monte, para que no la vean los buitres' : null;
-  return `<strong>Yaguareté</strong>${back ?? (c.s === 'eat' && c.ate ? `comiéndose ${ATE[c.ate] ?? 'su presa'}` : doing)}${own ? ` · ${own}` : ''} · El gran felino del bosque: vive solo y caza al atardecer y de noche. Come monos (trepa a buscarlos dormidos), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja lo aprovechan los buitres`;
+  return `<strong>Jaguar</strong>${back ?? (c.s === 'eat' && c.ate ? `comiéndose ${ATE[c.ate] ?? 'su presa'}` : doing)}${own ? ` · ${own}` : ''} · El gran felino del bosque: vive solo y caza al atardecer y de noche. Come monos (trepa a buscarlos dormidos), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja lo aprovechan los buitres`;
 }

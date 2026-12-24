@@ -60,7 +60,7 @@ const AQUA = {
 const BUGS = new Set(['bee', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'ant', 'fly']);
 // Cuánto aguanta sin comer (en pasos de 20 ticks) y cuánto le rinde comer.
 const BURN = { heron: 0.0008, fly: 0.0015, owl: 0.001, bat: 0.002, duck: 0.0022, frog: 0.0007, eagle: 0.0009, vulture: 0.0005, shark: 0.0007, swallow: 0.0015, anteater: 0.001, crab: 0.0006, turtle: 0.0005, monkey: 0.0011, jaguar: 0.0008, caiman: 0.0004, pfish: 0.0008, tadpole: 0.001, whale: 0.0028, krill: 0.0008 };
-const SLOW = { bat: o => (o.s === 'roost' ? 0.2 : 1), whale: o => (o.s === 'rest' || o.s === 'nurse' ? 0.5 : 1) * (o.young ? 0.6 : 1), pfish: o => (o.sp === 1 ? 0.6 : 1) * ((o.sz ?? 1) >= 0.75 ? 0.75 : 1) };   // la tararira caza al acecho: gasta poco; el pez grande tiene reservas
+const SLOW = { bat: o => (o.s === 'roost' ? 0.2 : 1), whale: o => (o.s === 'rest' || o.s === 'nurse' ? 0.5 : 1) * (o.young ? 0.6 : 1), pfish: o => (o.sp === 1 ? 0.6 : 1) * ((o.sz ?? 1) >= 0.75 ? 0.75 : 1) };   // la trucha caza al acecho: gasta poco; el pez grande tiene reservas
 const COLD = new Set(['pfish', 'tadpole', 'caiman', 'krill']);                              // en el agua fría del invierno casi no gastan
 
 function step(o, tick, grid) {

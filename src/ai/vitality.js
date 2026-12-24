@@ -68,7 +68,7 @@ export const ILLS = {
   //   grasa del invierno.
   nariz: { name: 'nariz blanca', sp: ['bat'], r: 1, touch: 0.004, wild: 0.0004, grow: 0.12, heal: 0.18, dmg: 0.25, imm: 60, skin: true, hunger: 1.6, when: 'invierno' },
 };
-// El yaguareté también se agarra la sarna (como los felinos de verdad, aunque menos que el zorro).
+// El jaguar también se agarra la sarna (como los felinos de verdad, aunque menos que el zorro).
 ILLS.sarna.sp.push('jaguar'); ILLS.sarna.sev.jaguar = 0.8;
 // Lo que no deja una pata lastimada (lo demás —mordidas, cornadas, garras, lanzas— sí).
 const NO_WOUND = new Set(['hambre', 'sed', 'serpiente', 'fuego', 'vejez', 'picaduras', 'frío', 'agotamiento', 'tos y fiebre', 'sarna', 'mixomatosis', 'infección']);

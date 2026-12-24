@@ -1,5 +1,5 @@
 // El oso hormiguero, armado por partes a partir de su dibujo (cabeza, cuerpo, cola) con las patas y la cola hechas a mano
-// en cada cuadro, según lo que hace (ver critter-rig.js). El yaguareté ya tiene cuerpo físico (body.js, bodies.js).
+// en cada cuadro, según lo que hace (ver critter-rig.js). El jaguar ya tiene cuerpo físico (body.js, bodies.js).
 // · camina despacio sobre los nudillos, balanceando la cola peluda y barriendo el suelo con el hocico;
 //   en el hormiguero rasca con la garra y mete el hocico sacando la lengua sin parar; duerme hecho un bollo tapado con la cola.
 import { ANTEATER2 } from './critter-art.js';

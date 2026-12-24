@@ -228,7 +228,7 @@ function bugsText() {
   return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel)${kept ? ` · ${kept} ${kept === 1 ? 'colmena' : 'colmenas'} en colmenares` : ''} · ${(grid.anthills ?? []).length} hormigueros · ${c.butterfly} mariposas · ${c.caterpillar} orugas · ${c.hopper} saltamontes · ${c.cricket} grillos · ${c.fly} moscas</dd>`
     + `<dt>Lagos y noche</dt><dd>${k.duck} patos${k.duckling ? ` y ${k.duckling} patitos` : ''} · ${k.frog} ranas · ${k.owl} búhos · ${k.bat} murciélagos en ${k.colonies} cuevas</dd>`
     + `<dt>Cazadores</dt><dd>${k.eagle} águilas · ${k.vulture} buitres · ${k.heron} garzas · ${k.shark} tiburones · ${k.whale} ballenas${k.calf ? ` (${k.calf} ballenitas)` : ''} · ${String(Math.round(k.krill * 10) / 10).replace('.', ',')} t de krill · ${k.swallow} golondrinas · ${k.anteater} osos hormigueros · ${grid.burrows?.length ?? 0} madrigueras</dd>`
-    + `<dt>Costa y bosque</dt><dd>${k.turtle} tortugas marinas${k.hatchling ? ` (y ${k.hatchling} tortuguitas corriendo al mar)` : ''} · ${(grid.critterState?.turtleNests ?? []).length} nidos · ${k.crab} cangrejos · ${k.monkey} monos en ${(grid.critterState?.troops ?? []).length} tropas · ${k.jaguar} yaguaretés</dd>`;
+    + `<dt>Costa y bosque</dt><dd>${k.turtle} tortugas marinas${k.hatchling ? ` (y ${k.hatchling} tortuguitas corriendo al mar)` : ''} · ${(grid.critterState?.turtleNests ?? []).length} nidos · ${k.crab} cangrejos · ${k.monkey} monos en ${(grid.critterState?.troops ?? []).length} tropas · ${k.jaguar} jaguares</dd>`;
 }
 // Contador que salta cuando sube o baja.
 function setCount(id, n) {
@@ -1246,7 +1246,7 @@ function selectAt(sx, sy) {
 const touchR = (min = 0.8) => Math.max(min, 26 / (TILE * cam.z));
 // Lo que se puede tocar sin ser una entidad: patos, ranas, búhos, murciélagos, peces, mariposas, abejas, hormigas,
 // saltamontes, panales, hormigueros, cuevas y volcanes.
-// Los huevos de las criaturas, donde están: el nido del pato o de la yacaré (con su madre), la nidada de la tortuga
+// Los huevos de las criaturas, donde están: el nido del pato o de la hembra de cocodrilo (con su madre), la nidada de la tortuga
 // enterrada en la playa, la puesta de las ranas y los huevos de los peces en el agua.
 function clutchAt(wx, wy, r) {
   let best = null, bd = r;
@@ -1274,14 +1274,14 @@ function clutchCard(t) {
   }
   if (t.kind === 'caiman') {
     if (o.gone || !o.nest) return null;
-    return withBars({ img: pic2('caiman'), title: 'Nido de yacaré', act: `${o.nest.eggs} huevos · ${days(o.nest.hatch)}`,
-      body: '<p>Un montículo de pasto y barro en la orilla: el pasto al pudrirse da calor y empolla los huevos. La madre no se aleja y ataca a cualquiera que se acerque. Cuando nacen, los yacarecitos chillan y ella los lleva al agua.</p>' }, bar(o.nest.hatch - 4 * TICKS_PER_DAY, o.nest.hatch));
+    return withBars({ img: pic2('caiman'), title: 'Nido de cocodrilo', act: `${o.nest.eggs} huevos · ${days(o.nest.hatch)}`,
+      body: '<p>Un montículo de pasto y barro en la orilla: el pasto al pudrirse da calor y empolla los huevos. La madre no se aleja y ataca a cualquiera que se acerque. Cuando nacen, los cocodrilitos chillan y ella los lleva al agua.</p>' }, bar(o.nest.hatch - 4 * TICKS_PER_DAY, o.nest.hatch));
   }
   if (t.kind === 'turtle') return withBars({ img: pic2('turtle'), title: 'Nido de tortuga marina', act: `${o.n} huevos enterrados en la arena · ${days(o.at)}`,
     body: `<p>La tortuga salió del mar de noche, cavó un pozo en la arena seca y enterró los huevos. No vuelve: los empolla el calor de la arena${o.hot > 0.6 ? ' (esta playa está caliente: van a salir más hembras)' : ''}. Las tortuguitas salen todas juntas y corren al mar; en el camino las esperan los cangrejos y las águilas.</p>` }, bar(o.at - 8 * TICKS_PER_DAY, o.at));
   if (t.kind === 'frog') return { img: pic2('frog'), title: 'Huevos de rana', act: `Una puesta en el agua${lake ? ` del ${lake}` : ''} · en unos dos días salen los renacuajos`,
     body: '<p>Una masa de huevitos transparentes con un punto negro, pegada a las plantas de la orilla. Los padres no los cuidan. De cada puesta salen muchos renacuajos; los patos y los peces se comen buena parte.</p>' };
-  if (t.kind === 'roe') { const fish = ['mojarra', 'tararira', 'sardina', 'jurel', 'lisa'][o.sp ?? 0];
+  if (t.kind === 'roe') { const fish = ['carpa', 'trucha', 'sardina', 'caballa', 'lisa'][o.sp ?? 0];
     return { img: pic2('fish'), title: `Huevos de ${fish}`, act: `Unos ${Math.round(o.n ?? 0)} huevos en el fondo${lake ? ` del ${lake}` : ''}`,
       body: '<p>Los peces desovan una vez por año, al empezar la primavera, en el agua bajita con plantas. De ahí salen los alevines; los patos y otros peces se comen muchos huevos.</p>' }; }
   return null;
@@ -1297,7 +1297,7 @@ function thingAt(sx, sy) {
   const hv = (grid.hives ?? []).find(h => !h.dead && !h.kept && near(...hiveSeen(grid, h), 0.8));   // las del colmenar: se toca el colmenar
   if (hv) { const [hx, hy] = hiveSeen(grid, hv); return { k: 'hive', o: hv, d: Math.hypot(hx - wx, hy - wy) }; }
   const ah = (grid.anthills ?? []).find(a => !a.dead && near(a.x + 0.5, a.y + 0.55, 0.8)); if (ah) return { k: 'anthill', o: ah, d: Math.hypot(ah.x + 0.5 - wx, ah.y + 0.55 - wy) };
-  { const cl = clutchAt(wx, wy, Math.max(0.6, r * 0.8)); if (cl) return cl; }   // nidos y puestas: patos, tortugas, yacarés, ranas y peces
+  { const cl = clutchAt(wx, wy, Math.max(0.6, r * 0.8)); if (cl) return cl; }   // nidos y puestas: patos, tortugas, cocodrilos, ranas y peces
   let eg = null, ed = Math.max(0.5, r * 0.7);                                // huevos en el nido
   for (const e of world.query('Egg', 'Position')) { const p = world.get(e, 'Position'), d = Math.hypot(p.x - wx, p.y - wy); if (d < ed) { ed = d; eg = e; } }
   if (eg != null) return { k: 'egg', e: eg, d: ed };
@@ -1360,8 +1360,8 @@ function farmCard(i) {
 }
 // Ficha de un pez que nada bajo el agua. Cada pez es parte de la población de su lago (o del mar): la ficha dice cuántos
 // quedan, de qué viven y quién se los come.
-const LAKE_FISH = [['Mojarra', 'algas del fondo y renacuajos'], ['Tararira', 'mojarras, alevines, renacuajos y ranas'], ['Mojarra', 'algas del fondo y renacuajos']];
-const SEA_FISH_KINDS = [['Sardina', 'algas'], ['Jurel', 'sardinas'], ['Lisa', 'algas del fondo de la costa']];
+const LAKE_FISH = [['Carpa', 'algas del fondo y renacuajos'], ['Trucha', 'carpas, alevines, renacuajos y ranas'], ['Carpa', 'algas del fondo y renacuajos']];
+const SEA_FISH_KINDS = [['Sardina', 'algas'], ['Caballa', 'sardinas'], ['Lisa', 'algas del fondo de la costa']];
 function fishCard(f) {
   const L = f.L, sea = !!L.sea, cs = grid.critterState, hour = (clock.tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
   const [name, eats] = (sea ? SEA_FISH_KINDS : LAKE_FISH)[Math.floor(hash(f.tx, f.ty, sea ? 64 : L.id + 65) * 3)];
@@ -1727,7 +1727,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 215;
+export const VERSION = 216;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';

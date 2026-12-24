@@ -6,7 +6,7 @@
 // se está muriendo de hambre, aguanta más. Y aprende (ai/learning.js): le toma miedo a esa clase de animal y no lo vuelve
 // a buscar por un tiempo, salvo muerto de hambre. El atacado que lo hizo huir se anima un poco más.
 // La víbora, además, pica a cualquiera que la pise o la moleste aunque no la quiera comer (un oso, un ciervo, un lobo, un
-// yaguareté): el veneno le sigue doliendo un rato y el que lo vivió, si después ve una, se aparta.
+// jaguar): el veneno le sigue doliendo un rato y el que lo vivió, si después ve una, se aparta.
 // En la carroña también se pelea: el más fuerte (el oso, o la manada de lobos si son varios) echa al otro.
 //
 // Sirve igual para los animales grandes (entidades) y para las criaturas (grid.critters): la vida de todos se mide con la
@@ -128,7 +128,7 @@ function withYoung(w, x) {
 }
 
 // El atacado se defiende. att: el cazador; vic: el que quiere cazar. o.surprise: lo agarró de sorpresa (un salto, una
-// picada, un yacaré que sale del agua): le cuesta reaccionar. o.retaliate: no lo querían cazar; le devuelve el golpe a la
+// picada, un cocodrilo que sale del agua): le cuesta reaccionar. o.retaliate: no lo querían cazar; le devuelve el golpe a la
 // víbora que lo picó. Devuelve null si no peleó, o lo que pasó:
 // { dmg, venom, quit (el cazador suelta y se va), dead (el cazador murió), allies }.
 export function fightBack(w, rng, tick, att, vic, o = {}) {
