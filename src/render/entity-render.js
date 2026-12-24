@@ -4,7 +4,7 @@ import { drawCave } from './caves.js?v=241';
 import { drawBearDen } from './bear-den.js';
 import { drawRoadsHD } from './roads.js';
 import { drawWallPiece, GROUND } from './walls.js';
-import { drawFarmGround, cropItems, drawCrop } from './farms.js';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=244';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { wellFrame } from './well.js';
 import { drawHoneyDrip } from './insects.js?v=243';
@@ -81,7 +81,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   const dpr = ctx.getTransform().a || 1, vw = ctx.canvas.width / dpr, vh = ctx.canvas.height / dpr;   // en píxeles de la página, como la cámara
   if (grid?.terr) drawTerritory(ctx, grid, cam, vw, vh);
   if (grid?.road) { if (cam.z >= HD_Z * 0.8) drawRoadsHD(ctx, grid, cam, vw, vh); else drawRoads(ctx, grid, cam, vw, vh); }
-  if (grid?.farmList) drawFarmGround(ctx, grid, cam, vw, vh, cam.z >= HD_Z, timeMs);
+  if (grid?.farmList) drawFields(ctx, grid, cam, vw, vh, cam.z >= HD_Z, timeMs);
   for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'plaza') drawPlaza(ctx, cam, w.get(e, 'Position'), e === selected, vw, vh);   // plazas: empedrado al ras del suelo
   if (grid?.built) drawBuilds(ctx, grid, cam, vw, vh);
   for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'dock') drawPier(ctx, cam, grid, w.get(e, 'Position'), e === selected, vw, vh);   // muelles: al ras del agua, debajo de todo
