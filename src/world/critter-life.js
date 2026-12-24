@@ -502,13 +502,14 @@ export function packCritters(grid) {
     if (c.dom) o.dom = JSON.parse(JSON.stringify(c.dom));                // con quién se midió en su grupo (ai/rank.js)                  // su cuerpo: estrés, heridas y enfermedades (ai/vitality.js)
     if (c.rel) o.rel = JSON.parse(JSON.stringify(c.rel));               // a quién conoce (pareja, rivales)
     if (c.learn) o.learn = JSON.parse(JSON.stringify(c.learn));
+    if (c.dad?.mi) o.dad = JSON.parse(JSON.stringify(c.dad));            // el padre de los huevos que lleva la tortuga de tierra
     if (c.pals) o.pals = { ...c.pals };                                  // a quién espulga más el mono (ai/critter-ethology.js)
     if (c.lost) o.lost = { ...c.lost };                                  // la pata a la que le comieron el nido (va a poner de nuevo)
     if (c.taste) o.taste = JSON.parse(JSON.stringify(c.taste));         // sus gustos (y lo que copió de la madre y de los demás)         // lo que aprendió viviendo                // lo que recuerda (peligros, comida, agua)
     packDrink(c, o);
     return o;
   });
-  const keepCs = ['year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'caimanInit', 'seaInit', 'seaAlgae', 'sharkIn', 'batInit', 'batSupply', 'arrived2', 'heronInit', 'heronIn', 'whaleInit', 'whaleIn', 'krill', 'plank', 'toldKrill'];
+  const keepCs = ['year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'caimanInit', 'seaInit', 'seaAlgae', 'sharkIn', 'batInit', 'batSupply', 'arrived2', 'heronInit', 'heronIn', 'tortoiseInit', 'tortNests', 'tortIn', 'whaleInit', 'whaleIn', 'krill', 'plank', 'toldKrill'];
   return { v: 1, list, cs: { ...Object.fromEntries(keepCs.map(k => [k, cs[k]])), south, swSouth } };
 }
 export function unpackCritters(grid, data) {

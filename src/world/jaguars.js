@@ -3,6 +3,7 @@
 // suelo, o dormidos en los árboles, porque trepa), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja
 // lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año en primavera, si
 // comió bien y hay un macho en la isla; las crías la siguen hasta la primavera siguiente.
+import { crackOdds, hide } from './tortoises.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SPECIES } from '../data/species.js';
@@ -31,8 +32,8 @@ import { scentTrail, nextScent, NOSE } from '../ai/smell.js';
 import { claim, myKill, biteC, guardKill, cover, killText } from '../ai/larder.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
-const ODDS = { anteater: 0.35, caiman: 0.3, fox: 0.35, person: 0.3, monkey: 0.3, sleeping: 0.2, turtle: 0.6, deer: 0.3, boar: 0.25, pig: 0.4, rabbit: 0.5 };
-const NAME = { monkey: 'un mono', sleeping: 'un mono dormido en un árbol', turtle: 'una tortuga marina en la playa', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', rabbit: 'un conejo', carrion: 'carroña', person: 'a una persona', anteater: 'un oso hormiguero', caiman: 'un cocodrilo en la orilla', fox: 'un zorro' };
+const ODDS = { anteater: 0.35, caiman: 0.3, fox: 0.35, person: 0.3, monkey: 0.3, sleeping: 0.2, turtle: 0.6, tortoise: 0.3, deer: 0.3, boar: 0.25, pig: 0.4, rabbit: 0.5 };
+const NAME = { monkey: 'un mono', sleeping: 'un mono dormido en un árbol', turtle: 'una tortuga marina en la playa', tortoise: 'una tortuga de tierra: le quebró el caparazón con los dientes', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', rabbit: 'un conejo', carrion: 'carroña', person: 'a una persona', anteater: 'un oso hormiguero', caiman: 'un cocodrilo en la orilla', fox: 'un zorro' };
 const ECS_PREY = new Set(preyIn('jaguar', Object.keys(SPECIES)).filter(b => b !== 'human'));   // de la cadena alimentaria (foodweb.js)
 
 function move3(c, tx, ty, tz, v) {
@@ -90,12 +91,13 @@ function findPrey(w, grid, o, tick, env) {
     let kind = null;
     if (c.k === 'monkey') kind = c.z < 0.3 ? 'monkey' : c.s === 'sleep' ? 'sleeping' : null;
     else if (c.k === 'turtle' && !c.young && (c.s === 'crawl' || c.s === 'dig' || c.s === 'back' || c.s === 'bask')) kind = 'turtle';
+    else if (c.k === 'tortoise' && c.s !== 'hib' && c.s !== 'carried' && c.s !== 'fall' && (c.sz ?? 1) > 0.45) kind = 'tortoise';   // tiene la mordida más fuerte de los gatos: quiebra el caparazón
     else if (c.k === 'anteater' && !c.young && !c.mom && (c.z ?? 0) < 0.2) kind = 'anteater';   // se defiende con las garras: cuesta
     else if (c.k === 'caiman' && (c.s === 'bask' || c.s === 'nest' || c.s === 'trek' || c.s === 'climb')) kind = 'caiman';   // en la orilla, tomando sol: el jaguar lo muerde en la nuca
     if (!kind) continue;
     const fk = kind === 'sleeping' ? 'monkey' : kind;
     if (shunned(o, fk, tick, (o.vf ?? 1) < 0.15)) { passedBy(o, fk, tick); continue; }   // lo lastimó uno de esos: por ahora no lo busca
-    const d = fearCost(o, fk, tick) * Math.hypot(c.x - o.x, c.y - o.y) * (1.3 - huntSkill(o, kind, ODDS[kind])) * (kind === 'anteater' || kind === 'caiman' ? 1.8 : 1) / Math.max(0.05, taste(o, kind === 'sleeping' ? 'monkey' : kind));   // presas peligrosas: solo si se le cruzan; y cada uno tiene sus gustos   // prefiere lo que mejor le sale (a los monos, al principio, les cuesta)
+    const d = fearCost(o, fk, tick) * Math.hypot(c.x - o.x, c.y - o.y) * (1.3 - huntSkill(o, kind, ODDS[kind])) * (kind === 'anteater' || kind === 'caiman' ? 1.8 : kind === 'tortoise' ? 1.5 : 1) / Math.max(0.05, taste(o, kind === 'sleeping' ? 'monkey' : kind));   // presas peligrosas: solo si se le cruzan; y cada uno tiene sus gustos   // prefiere lo que mejor le sale (a los monos, al principio, les cuesta)
     if (d < bd) { bd = d; best = { c, kind }; }
   }
   if (w) for (const e of w.query('Species', 'Position', 'Health')) {
@@ -340,7 +342,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       }
       const fb = p.kind !== 'carrion' ? fightBack(w, rng, tick, o, p.c ?? p.e, { surprise: true }) : null;   // la presa se da vuelta y pelea (ai/fight.js)
       if (o.gone) return;                                                // murió peleando
-      if (!fb?.quit && rng() < ODDS[p.kind] * (fb ? 0.7 : 1)) {
+      if (!fb?.quit && rng() < ODDS[p.kind] * (fb ? 0.7 : 1) * (p.kind === 'tortoise' ? crackOdds(p.c) : 1)) {
         if (p.c) { die(p.c, 'jaguar'); burst(o.x, o.y, 'dust'); o.s = 'eat'; o.t = 300; }
         else { const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'jaguar'; o.meal = p.e; o.s = 'eat'; o.t = 600; o.dragged = false; }
         (grid.jagKills ??= {})[p.kind] = (grid.jagKills[p.kind] ?? 0) + 1;
@@ -351,6 +353,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       } else {                                                           // se le escapó
         learnHunt(o, p.kind, false); ate(o, p.kind === 'sleeping' ? 'monkey' : p.kind, false);
         if (p.c) attacked(p.c, o.x, o.y, tick, 'jaguar');
+        if (p.kind === 'tortoise') { hide(p.c, o.x, o.y, 'jaguar', tick, 0.8); p.c.foiled = (p.c.foiled ?? 0) + 1; }
         else { const b = w?.get(p.e, 'Brain'); if (b) remember(b, 'danger', Math.floor(o.x), Math.floor(o.y), tick, 0.8, 'jaguar'); }
         o.tx = o.x; o.ty = o.y + 0.3; o.t = 80; if (o.z > 0.3) startDown(grid, o); else o.s = 'walk';
       }
@@ -465,7 +468,7 @@ export function initJaguars(grid, rng, list, tick, env, cs) {
 export function jaguarInfo(grid, c) {
   if (c.young) return `<strong>Cachorro de jaguar</strong>${c.mom ? 'siguiendo a su madre' : 'solo'} · Aprende a cazar mirando a su madre; a la primavera siguiente se va a buscar su propia zona`;
   const doing = { rake: c.t > 150 ? 'yendo a un árbol a dejar su marca' : 'rasguñando un árbol: marca su zona', rest: 'descansando estirado en una rama', climb: c.cp === 'go' ? 'yendo a un árbol para trepar' : 'trepando a un árbol, abrazado al tronco', down: 'bajando del árbol de cola, agarrado al tronco', walk: 'recorriendo su zona, en silencio', stalk: '¡acechando una presa, agachado!', pounce: '¡saltando sobre la presa!', eat: 'comiendo lo que cazó' }[c.s] ?? 'en el bosque';
-  const ATE = { monkey: 'un mono', sleeping: 'un mono', turtle: 'una tortuga', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', rabbit: 'un conejo', carrion: 'los restos de un animal muerto' };
+  const ATE = { monkey: 'un mono', sleeping: 'un mono', turtle: 'una tortuga', tortoise: 'una tortuga de tierra', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', rabbit: 'un conejo', carrion: 'los restos de un animal muerto' };
   const w = grid._w, own = w ? killText(w, c, c.x, c.y, grid.tickNow ?? 0, c.sex === 'F') : '';
   const back = c.s === 'stalk' && c.prey?.own ? 'volviendo a comer de su presa escondida' : c.s === 'drag' ? 'arrastrando la presa hasta lo tupido del monte, para que no la vean los buitres' : null;
   return `<strong>Jaguar</strong>${back ?? (c.s === 'eat' && c.ate ? `comiéndose ${ATE[c.ate] ?? 'su presa'}` : doing)}${own ? ` · ${own}` : ''} · El gran felino del bosque: vive solo y caza al atardecer y de noche. Come monos (trepa a buscarlos dormidos), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja lo aprovechan los buitres`;

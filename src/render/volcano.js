@@ -9,7 +9,7 @@ import { outlined } from './sprites.js';
 import { RGB, FIRST_LAND } from '../world/biomes.js';
 import { snowCover } from '../world/seasons.js';
 import { footBiome } from './mountain.js';
-import { plateAt, noiseAt } from './lava-texture.js?v=231';
+import { plateAt, noiseAt } from './lava-texture.js?v=232';
 
 const TX = 8;                                  // puntos por casilla (como el terreno de cerca)
 import { bayer, vnoise, bilerp } from './noise.js';

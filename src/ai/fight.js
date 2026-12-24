@@ -49,7 +49,7 @@ export const DEFENSE = {
   shark: { hit: 40, did: 'me mordió' },
 };
 // La vida de las criaturas, con la misma vara.
-export const BODY = { jaguar: 140, caiman: 140, anteater: 70, eagle: 26, owl: 14, monkey: 18, crab: 2, heron: 12, whale: 3000, duck: 6, vulture: 26, shark: 300, turtle: 90, frog: 1.5, bat: 0.6, swallow: 0.6 };
+export const BODY = { jaguar: 140, caiman: 140, anteater: 70, eagle: 26, owl: 14, monkey: 18, crab: 2, heron: 12, whale: 3000, duck: 6, vulture: 26, shark: 300, turtle: 90, tortoise: 40, frog: 1.5, bat: 0.6, swallow: 0.6 };
 const ALLIED = { wolf: 'la manada', boar: 'la piara', pig: 'los otros cerdos', cow: 'las otras vacas', monkey: 'la tropa', whale: 'las otras ballenas' };
 
 let G = null;
