@@ -122,12 +122,12 @@ import { Shaders } from './render/shaders.js?v=236';
 import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=235';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { spriteFrame } from './render/sprites.js';
 import { serialize, deserialize } from './core/save.js';
-import * as worlds from './core/worlds.js?v=230';
+import * as worlds from './core/worlds.js?v=237';
 import { settings } from './core/settings.js?v=230';
-import { buildMenu } from './ui/menu.js?v=230';
+import { buildMenu } from './ui/menu.js?v=237';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 236;
+export const VERSION = 237;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -1741,6 +1741,7 @@ function toast(text, ms = 2200) {
   const t = $('toast'); t.textContent = text; t.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
+const desk = window.escritorio, PLACE = desk ? 'la compu' : 'este navegador';   // desk: el programa de Windows (escritorio/)
 const snapshot = () => serialize({ params, map, grid, world, clock, stats, village });
 let playing = false, wild = false;                                    // playing: hay una partida en curso (si no, el mundo del fondo del menú no se guarda)
 // Lo que muestra la lista de mundos sin abrir la partida.
@@ -1754,7 +1755,7 @@ function worldInfo() {
 async function saveGame(kind = 'manual', closing = false) {
   if (!playing) return false;
   const label = clock.label(), ok = await worlds.save(kind, snapshot(), worldInfo(), closing);
-  if (kind === 'manual') toast(ok ? `Partida guardada · ${label}` : 'No se pudo guardar en este navegador: usá Descargar una copia', ok ? 2200 : 5000);
+  if (kind === 'manual') toast(ok ? `Partida guardada · ${label}` : `No se pudo guardar en ${PLACE}: usá Descargar una copia`, ok ? 2200 : 5000);
   return ok;
 }
 function loadGame(data, quiet = false) {
@@ -1808,6 +1809,7 @@ setInterval(() => {                                                    // guarda
 }, 5000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame('auto'); });   // en el celular, cambiar de aplicación puede ser el último aviso
 window.addEventListener('pagehide', () => { saveGame('auto', true); });
+desk?.alCerrar(async () => !playing || await saveGame('auto'));        // el programa de Windows espera a que termine antes de cerrarse
 
 // ---- menús ----
 let worldReady = null;                                                 // id del mundo guardado que ya está abierto detrás del menú
@@ -1848,16 +1850,17 @@ function applySetting(k) {
 const menu = buildMenu($('menu'), {
   version: VERSION, current: () => params, clockText: () => `${clock.label()} · ${SEASONS[seasonIndex(clock.tick)].name}`, landText: () => landText,
   shaders: { get on() { return shadersOn; }, get slow() { return !shadersOn && slowPref(); }, toggle: () => toggleShaders(), reset: () => { try { localStorage.removeItem('simuladorbox.shaders'); } catch {} setShaders(true); } },
-  fullscreen: { can: !!document.fullscreenEnabled, get on() { return !!document.fullscreenElement; }, toggle: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('El navegador no dejó poner pantalla completa')) },
+  desk, fullscreen: desk ? { can: true, get on() { return desk.pantallaCompleta(); }, toggle: desk.cambiarPantalla } : { can: !!document.fullscreenEnabled, get on() { return !!document.fullscreenElement; }, toggle: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('El navegador no dejó poner pantalla completa')) },
   onSetting: applySetting, onResume: () => menu.close(), onSave: () => saveGame(), onExport: exportGame, onImport: () => $('importFile').click(),
   onRestore: () => openWorld(params.id, 'manual'), onOpen: id => openWorld(id),
   onCreate: d => later(() => { Object.assign(params, d, { id: worlds.newId() }); clock.tick = TICKS_PER_DAY * 0.25; regenerate(); play(); welcome(); saveGame('auto'); }),
   onDelete: async id => { if (worldReady === id) worldReady = null; await worlds.remove(id); },
-  onExit: async () => { if (await saveGame('auto')) openHome(); else toast('No se pudo guardar en este navegador. Descargá una copia antes de salir', 5000); },
+  onExit: async () => { if (await saveGame('auto')) openHome(); else toast(`No se pudo guardar en ${PLACE}. Descargá una copia antes de salir`, 5000); },
   onRename: name => { params.name = name; worlds.rename(params.id, name); },
   onSea: v => { params.sea = v; terrainDirty = true; },
   onFauna: v => { const prev = params.fauna ?? 1; params.fauna = v; trimFauna(prev); },
 });
+desk?.alCambiarPantalla(() => document.dispatchEvent(new Event('fullscreenchange')));
 let keepView = false;                                          // al cambiar de interfaz no se reencuadra el mapa
 const ro = new ResizeObserver(() => { if (!map) return; resize(); if (keepView) keepView = false; else fitView(); });
 // Interfaz mínima: solo el mundo, el reloj y este botón. La de gestión muestra todas las barras y paneles.

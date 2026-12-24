@@ -1,10 +1,11 @@
-// Los mundos guardados en este navegador (IndexedDB). Cada mundo tiene su propio lugar, con hasta dos copias: la
+// Los mundos guardados: en el navegador (IndexedDB) o, en el programa de Windows, en archivos (escritorio/partidas.cjs). Cada mundo tiene su propio lugar, con hasta dos copias: la
 // automática (`auto`) y la que se guarda a mano (`manual`, para poder volver a ese momento). Antes iban en localStorage,
 // que tiene 5 MB para todo: con dos copias de un mundo crecido ya no entraba y el guardado fallaba sin avisar.
 import { KEYS, fetchSaved } from './save.js';
 
 const RESCUE = 'simuladorbox.rescate';                                 // copia de último momento, al cerrar la página
 const cache = new Map();                                               // fichas: { id, name, seed, size, start, auto, manual }
+const disk = window.escritorio?.partidas;                                // solo en el programa de Windows
 let db = null;
 
 const done = req => new Promise((ok, no) => { req.onsuccess = () => ok(req.result); req.onerror = () => no(req.error); });
@@ -16,6 +17,7 @@ export const list = () => [...cache.values()].filter(w => w.auto || w.manual).so
 export const get = id => cache.get(id);
 
 export async function open() {
+  if (disk) { for (const w of await disk.lista()) cache.set(w.id, w); return; }
   const req = indexedDB.open('simuladorbox', 1);
   req.onupgradeneeded = () => { req.result.createObjectStore('worlds', { keyPath: 'id' }); req.result.createObjectStore('data'); };
   db = await done(req);
@@ -25,6 +27,7 @@ export async function open() {
 }
 
 function write(w, kind, json) {
+  if (disk) return disk.guardar(w, kind, json).then(() => { cache.set(w.id, w); return true; }, () => false);
   if (!db) return Promise.resolve(false);
   return new Promise(ok => {
     try {
@@ -44,15 +47,16 @@ const card = (data, info) => {
 // closing: además deja una copia al instante, por si la página se cierra antes de que termine de escribir.
 export function save(kind, data, info, closing = false) {
   const w = card(data, { [kind]: { ...info, savedAt: data.savedAt } }), json = JSON.stringify(data);
-  if (closing) try { localStorage.setItem(RESCUE, JSON.stringify({ w: { ...w, auto: { ...w.auto, thumb: null } }, savedAt: data.savedAt, data: json })); } catch {}
+  if (closing && !disk) try { localStorage.setItem(RESCUE, JSON.stringify({ w: { ...w, auto: { ...w.auto, thumb: null } }, savedAt: data.savedAt, data: json })); } catch {}
   return write(w, kind, json);
 }
 export async function load(id, kind) {
-  const json = await done(db.transaction('data').objectStore('data').get(`${id}:${kind}`));
+  const json = disk ? await disk.leer(id, kind) : await done(db.transaction('data').objectStore('data').get(`${id}:${kind}`));
   if (!json) throw new Error('no está guardada en este navegador');
   return JSON.parse(json);
 }
 export function remove(id) {
+  if (disk) return disk.borrar(id).then(() => { cache.delete(id); return true; }, () => false);
   return new Promise(ok => {
     const t = db.transaction(['worlds', 'data'], 'readwrite');
     t.objectStore('worlds').delete(id);
@@ -62,7 +66,9 @@ export function remove(id) {
 }
 export function rename(id, name) {
   const w = cache.get(id); if (!w) return;
-  w.name = name; try { db.transaction('worlds', 'readwrite').objectStore('worlds').put(w); } catch {}
+  w.name = name;
+  if (disk) { disk.ficha(w).catch(() => {}); return; }
+  try { db.transaction('worlds', 'readwrite').objectStore('worlds').put(w); } catch {}
 }
 
 // Partidas de antes de la v230: pasan a ser mundos. Lo viejo se borra solo cuando ya quedó escrito en el lugar nuevo.
