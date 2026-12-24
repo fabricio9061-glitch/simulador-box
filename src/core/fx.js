@@ -2,10 +2,15 @@
 // Viven en tiempo real (performance.now) y el dibujo los borra cuando terminan.
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
+// Lo que se acaba de oír: textos y partículas con su lugar, para el sonido (audio/life.js los retira en cada cuadro).
+export const heard = [];
+const hearIt = o => { if (heard.length < 80) heard.push(o); };
+
 export const floaters = [];
 // who: 'animal' (por defecto) solo se ve con la cámara cerca; 'people' y 'event' se ven siempre.
 export function floatText(x, y, text, color = '#f4f1ea', who = 'animal') {
   const t = now();
+  hearIt({ x, y, text });
   // sin amontonar: no repite el mismo grito cerca mientras el anterior sigue en pantalla, ni tapa otro texto que está justo ahí
   if (floaters.some(f => t - f.born < 1400 && Math.abs(f.x - x) < (f.text === text ? 6 : 1.2) && Math.abs(f.y - y) < (f.text === text ? 4 : 0.8))) return;
   if (floaters.length > 60) floaters.shift();
@@ -39,6 +44,7 @@ export const particles = [];
 export function burst(x, y, kind = 'dust', rnd = Math.random) {
   const k = KINDS[kind];
   if (!k) return;
+  hearIt({ x, y, kind });
   if (particles.length > 400) particles.splice(0, k.n);
   for (let i = 0; i < k.n; i++) particles.push({
     x, y, vx: (rnd() - 0.5) * 1.6 * (k.spread ?? 1), vy: -(0.4 + rnd()) * k.up, color: k.colors[(rnd() * k.colors.length) | 0],

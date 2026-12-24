@@ -31,8 +31,8 @@ import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, place
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { commonsSystem, canPlaza } from './world/commons.js';
-import { drawFlowers } from './render/flowers.js?v=242';
-import { drawAnthills, drawHivesFar, drawBugs } from './render/insects.js?v=242';
+import { drawFlowers } from './render/flowers.js?v=243';
+import { drawAnthills, drawHivesFar, drawBugs } from './render/insects.js?v=243';
 import { burrowAt } from './world/burrows.js';
 import { warrenSystem, warrenText, burrowCard } from './world/warren.js';
 import { denText } from './world/fox-den.js';
@@ -111,12 +111,12 @@ import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
 import { TILE } from './render/terrain-render.js?v=239';
-import { farTrees, bushSum } from './render/plants-far.js?v=242';
-import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=242';
+import { farTrees, bushSum } from './render/plants-far.js?v=243';
+import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=243';
 import { drawOres } from './render/ores.js';
 import { syncGround, groundCanvas, snowCanvas } from './render/ground.js?v=241';
 import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=239';
-import { drawGrass } from './render/grass.js?v=242';
+import { drawGrass } from './render/grass.js?v=243';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
 import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
@@ -127,11 +127,12 @@ import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=235';   // con v
 import { spriteFrame } from './render/sprites.js';
 import { serialize, deserialize } from './core/save.js';
 import * as worlds from './core/worlds.js?v=237';
-import { settings } from './core/settings.js?v=230';
-import { buildMenu } from './ui/menu.js?v=237';
+import { settings, setSetting } from './core/settings.js?v=242';
+import { createSound } from './audio/life.js?v=242';
+import { buildMenu } from './ui/menu.js?v=242';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 242;
+export const VERSION = 243;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -141,6 +142,7 @@ const params = { seed: 2026, sea: 0.45, shape: 0.25, size: 1, start: 'god', faun
 const clock = new GameClock();
 let treeLayer = null;                                    // los árboles vistos de lejos (render/plants-far.js)
 const cam = new Camera();
+const sound = createSound(TILE);                                         // música, ambiente y voces (src/audio)
 let map = null, world = null, grid = null, rng = null, stats = null, village = null, villagers = 0, popByVillage = [];
 let treesDrawn = -1, bushesDrawn = 0, treesAt = -1e9;
 let maxRes = 2;                                                         // píxeles de dibujo por píxel de la página, como mucho (baja sola si el juego anda lento)
@@ -1012,6 +1014,7 @@ function frame(now) {
   if (now - uiTimer > 200) { uiTimer = now; checkNews(); showPanel(); showPopulation(); if (!$('summary').hidden) drawPop(); }
   if (menu.atHome) homeView(now);
   draw();
+  sound.update({ world, grid, map, clock, village, cam, vw: viewW, vh: viewH, selected, thing, menu: menu.isOpen, home: menu.atHome });
   requestAnimationFrame(frame);
 }
 
@@ -1158,7 +1161,7 @@ stage.addEventListener('pointerup', e => {
 });
 stage.addEventListener('pointercancel', e => { endTouch(e); dropWaiting(); dragging = false; });
 stage.addEventListener('wheel', e => { if (e.target.closest('.summary, .toolbar, .panel')) return; e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
-function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, brushSize, tool.brush); terrainDirty = true; }
+function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, brushSize, tool.brush); terrainDirty = true; sound.brush(tool.brush); }
 // Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
 function zoneAt(sx, sy) {
   const [tx, ty] = tileAt(sx, sy), r = Math.max(0, brushSize - 1);
@@ -1287,7 +1290,7 @@ function summonVillager(tx, ty) {
   put(world.get(e, 'Inventory'), 'berries', 3);
   paintFactions(world, village);
   burst(spot[0] + 0.5, spot[1] + 0.3, 'dust');
-  chime(first);
+  sound.chime(first);
   if (founded) toast(`Lejos de todo pueblo, este aldeano empieza una aldea nueva: ${town.faction.name}. Poné más aldeanos cerca para que crezca`, 4500);
   if (first) { toast('Llegó tu primer aldeano: necesita comida y juntar madera para armar el campamento', 4500); tools.refresh(); (village.log ??= []).push({ day: clock.day, text: `La vida humana llegó al mundo: ${nameOf(world, e)}` }); seenLog = village.log.at(-1); }
   villagers = count('human'); showPopulation();
@@ -1297,22 +1300,6 @@ function summonVillager(tx, ty) {
 function epic() {
   const el = $('epic'); el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   clearTimeout(epic.t); epic.t = setTimeout(() => { el.hidden = true; }, 4600);
-}
-// Sonido sintetizado (sin archivos): un acorde que sube; el primero, más largo y con un brillo agudo.
-let audio = null;
-function chime(big) {
-  const vol = settings.volume / 70;                                  // 70% es el volumen de siempre
-  if (!vol) return;
-  try {
-    audio ??= new (window.AudioContext || window.webkitAudioContext)();
-    const t0 = audio.currentTime, notes = big ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [659.25, 987.77];
-    notes.forEach((f, i) => {
-      const o = audio.createOscillator(), g = audio.createGain(), at = t0 + i * (big ? 0.12 : 0.07), len = big ? 2.2 : 0.6;
-      o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.value = f;
-      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime((big ? 0.12 : 0.08) * vol, at + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
-      o.connect(g).connect(audio.destination); o.start(at); o.stop(at + len + 0.05);
-    });
-  } catch {}
 }
 stage.addEventListener('contextmenu', e => {
   e.preventDefault();
@@ -1656,6 +1643,7 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'h' || e.key === 'H') toggleMinimal();
   else if (e.key === 'o' || e.key === 'O') toggleScent();
   else if (e.key === 'l' || e.key === 'L') toggleShaders();
+  else if (e.key === 'm' || e.key === 'M') { setSetting('mute', !settings.mute); sound.volumes(); toast(settings.mute ? 'Sonido apagado (M)' : 'Sonido prendido'); }
   else if (e.key === '+' || e.key === '=') cam.zoomAt(1.25, stage.clientWidth / 2, stage.clientHeight / 2);
   else if (e.key === '-') cam.zoomAt(1 / 1.25, stage.clientWidth / 2, stage.clientHeight / 2);
   else if (e.key === 'Escape') {                                    // de a un paso: suelta la herramienta, cierra lo abierto y recién después la ficha
@@ -1853,13 +1841,13 @@ const QUALITY = { auto: 2, high: 2, mid: 1.5, low: 1 };
 function applySetting(k) {
   if (k === 'quality') { maxRes = QUALITY[settings.quality] ?? 2; steps = null; speedWatch = settings.quality === 'auto' ? { n: 0, sum: 0, skip: 60 } : null; resize(); }
   else if (k === 'ui') document.documentElement.style.setProperty('--ui', settings.ui / 100);
-  else if (k === 'volume') chime(false);                               // para escuchar cómo quedó
+  else if (k === 'mute' || k.startsWith('vol')) { sound.volumes(); if (k !== 'mute') sound.sample(k); }   // y suena algo, para escuchar cómo quedó
 }
 const menu = buildMenu($('menu'), {
   version: VERSION, current: () => params, clockText: () => `${clock.label()} · ${SEASONS[seasonIndex(clock.tick)].name}`, landText: () => landText,
   shaders: { get on() { return shadersOn; }, get slow() { return !shadersOn && slowPref(); }, toggle: () => toggleShaders(), reset: () => { try { localStorage.removeItem('simuladorbox.shaders'); } catch {} setShaders(true); } },
   desk, fullscreen: desk ? { can: true, get on() { return desk.pantallaCompleta(); }, toggle: desk.cambiarPantalla } : { can: !!document.fullscreenEnabled, get on() { return !!document.fullscreenElement; }, toggle: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('El navegador no dejó poner pantalla completa')) },
-  onSetting: applySetting, onResume: () => menu.close(), onSave: () => saveGame(), onExport: exportGame, onImport: () => $('importFile').click(),
+  onSetting: applySetting, onVolume: () => sound.volumes(), onResume: () => menu.close(), onSave: () => saveGame(), onExport: exportGame, onImport: () => $('importFile').click(),
   onRestore: () => openWorld(params.id, 'manual'), onOpen: id => openWorld(id),
   onCreate: d => later(() => { Object.assign(params, d, { id: worlds.newId() }); clock.tick = TICKS_PER_DAY * 0.25; regenerate(); play(); welcome(); saveGame('auto'); }),
   onDelete: async id => { if (worldReady === id) worldReady = null; await worlds.remove(id); },
@@ -1969,7 +1957,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => draw(), get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind); terrainDirty = true; } };
+window.__sb = { get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => draw(), get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics

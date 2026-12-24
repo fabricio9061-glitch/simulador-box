@@ -106,7 +106,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 | Pino | `#142e34` `#1b433c` `#265a42` `#36734a` `#53905a` `#82b276` |
 | Corteza | `#33242c` `#50352f` `#745038` `#987048` `#bc9462` |
 
-![Árboles antes y ahora, v242](img/arboles-antes-y-ahora.jpg)
+![Árboles antes y ahora, v243](img/arboles-antes-y-ahora.jpg)
 
 - **La copa son bochas de penachos**, no una mancha con ruido: cada penacho tiene lomo claro y base oscura, y se dibujan de arriba hacia abajo (`crown`). La bocha de adelante le hace sombra a la de atrás.
 - **El color sigue a la estación** (`foliage`): claro en primavera, hondo en verano, cada árbol con su tono en otoño, ramas peladas con nieve en invierno. En primavera y verano no hay árboles naranjas.

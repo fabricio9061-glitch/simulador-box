@@ -13,6 +13,7 @@ JavaScript puro con módulos ES. No hay dependencias, compilación ni pruebas un
 | `src/ai/` | Mentes: sentidos, memoria, decisiones, relaciones, conductas. En `jobs/`, cómo se hace cada tarea |
 | `src/systems/` | Lo que corre para todos: hambre, edad, movimiento, crías, muerte |
 | `src/render/` | Todo el dibujo |
+| `src/audio/` | Música, voces y sonidos, hechos con código |
 | `src/ui/` | Herramientas, menú e íconos |
 | `herramientas/` | Pruebas automáticas |
 | `escritorio/` | El programa de Windows (Electron) y cómo se arma |
@@ -82,6 +83,24 @@ Lo que conviene saber:
 - **No está:** `getImageData` sobre el `ctx` de pantalla, recortes que no sean un rectángulo derecho, otros `filter` que `brightness(0)`, otras mezclas que `source-over` y `lighter`, degradés redondos corridos del centro. Si hace falta algo de eso, hacelo en tu lienzo propio, donde vale todo.
 - Los carteles van en `topCtx`, un lienzo 2D de verdad encima de todo.
 - `?sprites=2d` y `?sprites=placa` en la dirección fuerzan uno u otro. Sin placa de verdad se usa el 2D, así que en la nube hay que pedir `placa`. `__sb.gpu` dice cuánto costó el último cuadro (`calls`, `quads`, `uploads`).
+
+## El sonido
+
+No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`worker.js`), se guarda en memoria y se toca.
+
+| Tema | Archivo |
+|---|---|
+| Qué suena, cuándo, a qué distancia y de qué lado | `life.js` (lo único que mira el juego) |
+| Voces de cada especie y de la gente | `voices.js` (`who` da la voz de cada individuo según su semilla) |
+| Trabajos, pasos, agua, fuego, truenos; y fondos que no paran | `foley.js` (`FOLEY` y `LOOPS`) |
+| Las ocho músicas, sus instrumentos y quien las toca | `music.js`, `instruments.js`, `player.js` |
+| Salida, volúmenes, límite para que no sature, memoria | `engine.js` |
+| Ladrillos: tono, soplido, golpe, garganta, filtros | `dsp.js` |
+
+- **Una especie nueva** necesita su voz en `voices.js` y su renglón en `HABIT` de `life.js` (cada cuántos segundos habla y a cuántas celdas se oye). Un trabajo nuevo con herramienta va en `TOOL`.
+- Los carteles (`floatText`) y estallidos (`burst`) de `core/fx.js` dejan un aviso en `heard`; `life.js` lo lee y busca quién lo dijo. La simulación no sabe que hay sonido.
+- Para escuchar uno solo: `node herramientas/escuchar.mjs sheep:call human:laugh foley:chop musica:luna`.
+- **Trampas:** el navegador no deja sonar nada hasta el primer toque o tecla (`unlock`). `settings.js` tiene que importarse con el mismo `?v=` en `main.js`, `menu.js` y `life.js`, o habría dos copias de las opciones. En un nodo de audio, `stop()` antes de `start()` da error.
 
 ## Agregar una especie
 
