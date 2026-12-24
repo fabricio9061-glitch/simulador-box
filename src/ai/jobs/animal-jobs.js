@@ -17,7 +17,7 @@ import { drinkableNear, drink } from '../../world/lakes.js';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { noteDanger } from '../../world/danger.js';
 import { floatText, burst } from '../../core/fx.js';
-import { nearestCave } from '../../world/caves.js';
+import { BEAR_JOBS, bearDen, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
 import { waterFor, RIPE, RIPE_R, rootNear, nearRange } from '../utility.js';
 import { scentTrail, nextScent, NOSE } from '../smell.js';
 import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
@@ -142,9 +142,11 @@ export function warn(ctx, e, predator, q, hurt) {
 }
 
 const DJ = k => ({ get label() { return DEN_JOBS[k].label; }, start: (...a) => DEN_JOBS[k].start?.(...a), step: (...a) => DEN_JOBS[k].step(...a), end: (...a) => DEN_JOBS[k].end?.(...a) });   // la madriguera de los zorros
+const BJ = k => ({ get label() { return BEAR_JOBS[k].label; }, start: (...a) => BEAR_JOBS[k].start?.(...a), step: (...a) => BEAR_JOBS[k].step(...a), end: (...a) => BEAR_JOBS[k].end?.(...a) });   // la osera de los osos
 
 export const JOBS = {
   ...Object.fromEntries(['DenDig', 'DenNest', 'DenTend', 'DenFood', 'DenStay', 'DenRoam', 'DenEat', 'DenHide'].map(k => [k, DJ(k)])),
+  ...Object.fromEntries(['BearDig', 'BearBed', 'BearNurse', 'BearCub'].map(k => [k, BJ(k)])),
   ...LARDER_JOBS,                                                       // lo que sobra de la presa (larder-jobs.js)
   Dig: WJ('Dig', 'Cavando su madriguera'),
   Hoard: WJ('Hoard', 'Juntando comida para guardar'),
@@ -186,7 +188,7 @@ export const JOBS = {
       const [x, y] = tileOf(w.get(e, 'Position'));
       const bk = sleepByKill(ctx, e);                                     // el oso y el lobo duermen al lado de su presa
       if (bk) { job.spot = bk; job.byKill = true; job.going = (bk[0] !== x || bk[1] !== y) && goTo(ctx, e, bk[0], bk[1], { maxNodes: 900 }); return; }
-      if (sp.den && goToDen(ctx, e, job, x, y)) return;                   // osos: a dormir a su cueva
+      if (sp.den && goToDen(ctx, e, job, x, y, bearSleepsIn(ctx, e))) return;   // osos: a su osera, si la tienen a mano y conviene
       if ((isBurrower(w.get(e, 'Species').id) || sleepsInDen(ctx, e)) && goToBurrow(ctx, e, job, x, y)) return;   // conejos y ratones: a su madriguera (si no tienen, duermen bajo una mata)
       const hs = !w.has(e, 'Livestock') ? huddleSpot(w, e, grid) : null;   // en invierno, los de manada duermen apiñados (ai/herd.js)
       if (hs) { job.spot = hs; job.huddle = true; job.going = (hs[0] !== x || hs[1] !== y) && goTo(ctx, e, hs[0], hs[1], { maxNodes: 300 }); return; }
@@ -222,7 +224,7 @@ export const JOBS = {
       if (sp.roosts && ctx.clock?.isNight && !w.has(e, 'Livestock') && n.hunger > 0.1) return 'RUNNING';   // la gallina se queda en su rama hasta que aclare
       return n.energy >= 0.98 ? 'DONE' : 'RUNNING';
     },
-    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.inDen = false; b.burrow = null; },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.inDen = false; b.den = null; b.burrow = null; },
   },
 
   // Beber: ir a la orilla con agua más cercana (aunque quede lejos: así se mueven las manadas cuando un lago se seca).
@@ -356,22 +358,31 @@ export const JOBS = {
     },
   },
 
-  // Hibernar (osos): camina hasta su cueva y duerme adentro dos días seguidos, gastando muy poco. Sin cueva, donde está.
+  // Hibernar (osos): camina hasta la osera que se cavó y duerme adentro todo el invierno, gastando muy poco. Sin osera, al pie de un árbol.
   Hibernate: {
-    label: 'Yendo a su cueva a hibernar',
+    label: 'Buscando dónde pasar el invierno',
     start(ctx, e, job) {
       ctx.w.get(e, 'Mover').path.length = 0; job.t = 0;
       const [x, y] = tileOf(ctx.w.get(e, 'Position'));
-      if (!SPECIES[ctx.w.get(e, 'Species').id].den || !goToDen(ctx, e, job, x, y)) job.going = false;   // la serpiente hiberna donde está, bajo tierra
+      if (!SPECIES[ctx.w.get(e, 'Species').id].den) job.going = false;   // la serpiente hiberna donde está, bajo tierra
+      else if (!goToDen(ctx, e, job, x, y, bearDen(ctx.w, ctx.grid, e))) {   // no llegó a cavarse una: al reparo del árbol más cercano
+        let best = null, bd = 9;
+        for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
+          const d = Math.hypot(dx, dy);
+          if (d < bd && ctx.grid.inside(x + dx, y + dy) && ctx.grid.tree[(y + dy) * ctx.grid.w + x + dx] && ctx.grid.passable(x + dx, y + dy + 1)) { bd = d; best = [x + dx, y + dy + 1]; }
+        }
+        job.going = !!best && goTo(ctx, e, best[0], best[1], { maxNodes: 600 });
+      }
       if (!SPECIES[ctx.w.get(e, 'Species').id].den) job.label = 'Hibernando bajo tierra';
     },
     step(ctx, e, job) {
       const b = ctx.w.get(e, 'Brain');
       if (job.going && !arrived(ctx, e) && ++job.t < 1500) return 'RUNNING';
-      if (!b.hibernating) { ctx.w.get(e, 'Mover').path.length = 0; b.asleep = true; b.hibernating = true; job.label = 'Hibernando'; enterDen(ctx, e, job); }
+      if (!b.hibernating) { ctx.w.get(e, 'Mover').path.length = 0; b.asleep = true; b.hibernating = true; job.label = SPECIES[ctx.w.get(e, 'Species').id].den ? 'Hibernando a la intemperie' : 'Hibernando'; enterDen(ctx, e, job); }
+      if (!b.inDen && ctx.tick % 700 === e % 700 && fits(bearDen(ctx.w, ctx.grid, e))) return 'DONE';   // tiene osera pero no llegó (un fuego lo corrió): prueba de nuevo
       return 'RUNNING';
     },
-    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.hibernating = false; b.inDen = false; },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.hibernating = false; b.inDen = false; b.den = null; },
   },
 
   Flee: {
@@ -1221,16 +1232,12 @@ function trackTo(ctx, e, job, x, y) {
   }
   return false;
 }
-// Cuevas (osos): ir a la cueva más cercana (la suya si ya tiene) y, al llegar, entrar: deja de verse hasta despertar.
-function goToDen(ctx, e, job, x, y) {
-  const { w, grid } = ctx, b = w.get(e, 'Brain');
-  let k = b.den != null && grid.caves?.[b.den] && Math.hypot(grid.caves[b.den].x - x, grid.caves[b.den].y - y) < 60 ? b.den : nearestCave(grid, x, y);
-  if (k < 0) return false;
-  const c = grid.caves[k];
-  if (c.x === x && c.y === y) { job.den = k; b.den = k; return true; }
-  if (!goTo(ctx, e, c.x, c.y, { maxNodes: 5000 })) return false;
-  job.den = k; job.going = true; b.den = k;
-  job.label = `Yendo a ${c.name}`;
+// Oseras (osos): va a la suya (o a la de su madre, si es cría) y se mete: deja de verse hasta que despierta.
+function goToDen(ctx, e, job, x, y, o) {
+  if (!fits(o)) return false;
+  if (o.x === x && o.y === y) { job.den = o.id; return true; }
+  if (!goTo(ctx, e, o.x, o.y, { maxNodes: 6000 })) return false;
+  job.den = o.id; job.going = true; job.label = `Yendo a su osera ${o.name}`;
   return true;
 }
 // El que viene por los huevos se encuentra con la clueca encima. El zorro la quiere a ella: va por ella primero ('hen';
@@ -1304,11 +1311,8 @@ function enterBurrow(ctx, e, job) {
   return true;
 }
 function enterDen(ctx, e, job) {
-  if (job.den == null) return;
-  const { w, grid } = ctx, c = grid.caves?.[job.den], [x, y] = tileOf(w.get(e, 'Position'));
-  if (!c || Math.hypot(c.x - x, c.y - y) > 1.5) return;                  // no llegó: duerme afuera
-  w.get(e, 'Brain').inDen = true;
-  job.label = `${w.get(e, 'Brain').hibernating ? 'Hibernando' : 'Durmiendo'} en ${c.name}`;
+  const o = job.den != null && enterBearDen(ctx, e, job.den);            // si no llegó, duerme afuera
+  if (o) job.label = `${ctx.w.get(e, 'Brain').hibernating ? 'Hibernando' : 'Durmiendo'} en su osera ${o.name}`;
 }
 
 // Después de cada mordida: si cayó, el cazador aprende que esa presa le sale; si sigue viva, a lo mejor se da vuelta y

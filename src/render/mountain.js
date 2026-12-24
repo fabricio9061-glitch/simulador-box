@@ -18,7 +18,7 @@ let F = null, FK = '';
 // Campos por casilla, una vez por mapa: roca/nieve suavizables, distancia hacia adentro de la sierra
 // y el pasto más cercano (para el pie de la montaña).
 function fields(map) {
-  const key = `${map.seed}|${map.W}|${map.H}|${map.version ?? 0}`;
+  const key = `${map.seed}|${map.W}|${map.H}|${map.version ?? 0}|${(map.caves ?? []).map(c => c.x + ',' + c.y).join()}`;
   if (F && FK === key) return F;
   const { W, H, bio } = map, N = W * H;
   const rock = new Float32Array(N), snow = new Float32Array(N), dist = new Float32Array(N), foot = new Uint8Array(N);
@@ -42,12 +42,21 @@ function fields(map) {
     if (dist[i] > 1e3) dist[i] = 30;
     if (foot[i] < FIRST_LAND || isRock(foot[i])) foot[i] = B.hills;
   }
+  // Alrededor de una cueva siempre asoma la roca: un peñasco que sube por atrás de la boca y se junta con la sierra, así la
+  // cueva sale de la ladera (y no queda apoyada en el pasto). Es solo el dibujo: por ahí se camina igual que antes.
+  const crag = new Uint8Array(N);
+  for (const c of map.caves ?? []) for (let dy = -4; dy <= 0; dy++) for (let dx = -4; dx <= 4; dx++) {
+    const x = c.x + dx, y = c.y + dy, i = y * W + x, r = Math.hypot(dx / 3.9, (dy + 1.4) / 2.5) + (hash(x, y, 77) - 0.5) * 0.45;
+    if (x < 0 || y < 0 || x >= W || y >= H || r > 1 || bio[i] < FIRST_LAND) continue;
+    if (!isRock(bio[i])) crag[i] = 1;
+    rock[i] = 1; dist[i] = Math.max(dist[i], 0.7 + (1 - r) * 2.6);
+  }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     let r = 0;
     for (let dy = -2; dy <= 2 && !r; dy++) for (let dx = -2; dx <= 2; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H && rock[Y * W + X]) { r = 1; break; } }
     near[y * W + x] = r;
   }
-  F = { W, H, rock, snow, dist, foot, near, seed: map.seed ?? 1 };
+  F = { W, H, rock, snow, dist, foot, near, crag, seed: map.seed ?? 1 };
   FK = key;
   return F;
 }
@@ -64,6 +73,8 @@ function height(F, map, sea, fx, fy) {
 
 // ¿Hay roca cerca de esta casilla? (si no, el terreno se pinta como siempre)
 export function nearRock(map, tx, ty) { return fields(map).near[ty * map.W + tx] === 1; }
+// ¿Es del peñasco de una cueva? (ahí el pasto sale solo en las grietas)
+export const onCrag = (map, i) => fields(map).crag[i] === 1;
 // Bioma de pasto que rodea la sierra en esta casilla.
 export function footBiome(map, i) { return fields(map).foot[i]; }
 

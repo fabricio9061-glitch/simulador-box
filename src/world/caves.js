@@ -1,8 +1,9 @@
-// Cuevas de osos: bocas de piedra al pie de las montañas. Los osos duermen la siesta e hibernan adentro.
+// Cuevas de piedra al pie de las montañas: ahí viven los murciélagos. (Los osos no las usan: cada uno se cava su osera, ver
+// world/bear-den.js.)
 import { hash } from '../core/rng.js';
 import { B } from './biomes.js';
 
-const NAMES = ['Cueva Honda', 'Cueva del Musgo', 'Gruta Oscura', 'Cueva de la Peña', 'Cueva del Eco', 'Gruta del Oso', 'Cueva Fría', 'Cueva del Helecho', 'Gruta de Piedra', 'Cueva Escondida', 'Cueva del Risco', 'Gruta Vieja'];
+const NAMES = ['Cueva Honda', 'Cueva del Musgo', 'Gruta Oscura', 'Cueva de la Peña', 'Cueva del Eco', 'Gruta del Murciélago', 'Cueva Fría', 'Cueva del Helecho', 'Gruta de Piedra', 'Cueva Escondida', 'Cueva del Risco', 'Gruta Vieja'];
 
 // Elige lugares para las cuevas: casillas de colina o montaña por las que se camina, con roca más alta justo detrás (al norte),
 // sin árbol, lejos de volcanes y separadas entre sí. Cerca de medio centenar de casillas por cueva en un mapa mediano: unas 6.
@@ -29,15 +30,8 @@ export function initCaves(grid) {
     }
   }
   grid.treeVersion = (grid.treeVersion ?? 0) + 1;
-  grid.caves = caves;
+  grid.caves = map.caves = caves;                                        // el terreno pinta la roca alrededor (render/mountain.js)
   return caves;
 }
 
 export const caveAt = (grid, x, y) => (grid.caves ?? []).findIndex(c => c.x === x && c.y === y);
-
-// La cueva más cercana a (x, y) hasta maxDist casillas: índice o -1.
-export function nearestCave(grid, x, y, maxDist = 45) {
-  let best = -1, bd = maxDist;
-  (grid.caves ?? []).forEach((c, k) => { const d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = k; } });
-  return best;
-}

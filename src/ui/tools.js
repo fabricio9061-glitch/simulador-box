@@ -110,7 +110,7 @@ const TIPS = {
   cow: 'Vacas y toros: se doman, dan leche', wolf: 'Lobos: cazan vacas, ovejas y conejos', sheep: 'Ovejas: dan lana', chicken: 'Gallinas: ponen huevos',
   rabbit: 'Conejos: se reproducen rápido; los cazan zorros, lobos, osos, serpientes y búhos', fox: 'Zorros: buenos cazadores de gallinas, patos, conejos y ratones',
   mouse: 'Ratones de campo: comen semillas y el trigo de los campos, y crían mucho. Los cazan zorros, serpientes y búhos',
-  snake: 'Serpientes: acechan quietas en el pasto y atacan de golpe a ratones, conejos y gallinas. En invierno hibernan bajo tierra', bear: 'Osos: fuertes, hibernan en invierno', human: 'Aldeano: se suma a la aldea',
+  snake: 'Serpientes: acechan quietas en el pasto y atacan de golpe a ratones, conejos y gallinas. En invierno hibernan bajo tierra', bear: 'Osos: fuertes; cada uno cava su osera con las garras y ahí hiberna en invierno', human: 'Aldeano: se suma a la aldea',
   deer: 'Ciervos: andan en manada por el bosque, pastan y comen bayas de las matas, y huyen rápido; los cazan lobos, osos y aldeanos', goat: 'Cabras: trepan colinas y montañas; se doman y dan leche',
   boar: 'Jabalíes: hozan en el bosque y comen bayas; las crías tienen rayas',
   pig: 'Cerdos: comen de todo, hozan y se revuelcan en el barro; se doman y viven en el corral',

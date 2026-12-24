@@ -25,6 +25,8 @@ import { waterFor } from './utility.js';
 import { eats } from '../data/foodweb.js';
 import { warrenPlan, warrenThought, warrenMapLine, STEP_WORDS, burrowOf } from '../world/warren.js';
 import { denThought } from '../world/fox-den.js';
+import { bearDenThought } from '../world/bear-den.js';
+import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, inSeason, broody, crowded } from '../systems/reproduction.js';
 import { seasonIndex } from '../world/seasons.js';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded } from './territory.js';
@@ -371,8 +373,8 @@ export function thoughtE(w, e, tick) {
   const b = w.get(e, 'Brain');
   if (!b) return '';
   const fem = w.get(e, 'Sex')?.sex === 'F', cur = b.job?.type, n = w.get(e, 'Needs') ?? {}, al = alarmFresh(b, tick, 200);
-  if (b.hibernating) return 'Duermo todo el invierno en mi cueva. Zzz...';
-  const wt = cur !== 'Flee' && cur !== 'FleeFire' ? denThought(w, e) || warrenThought(w, e, tick) : '';   // madriguera, despensa, nido (world/warren.js)
+  if (b.hibernating && !SPECIES[w.get(e, 'Species').id]?.den) return 'Duermo todo el invierno bajo tierra. Zzz...';
+  const wt = cur !== 'Flee' && cur !== 'FleeFire' ? denThought(w, e) || bearDenThought(w, gridNow(), e) || warrenThought(w, e, tick) : '';   // madriguera, despensa, nido (world/warren.js)
   if (wt) return wt;
   if (b.asleep && cur === 'Brood') return 'Zzz... duermo encima de mis huevos, para que no se enfríen.';
   if (b.asleep && cur === 'Sleep' && SPECIES[w.get(e, 'Species').id]?.roosts && !w.has(e, 'Livestock')) return `Zzz... duermo ${g(fem, 'subido', 'subida')} a una rama: de noche no veo nada, y acá arriba no me alcanzan.`;
@@ -450,7 +452,7 @@ export function thoughtE(w, e, tick) {
     case 'Mate': return b.job?.trail ? 'Me llega el olor de una hembra en celo: lo sigo.' : 'Busco pareja.';
     case 'Rut': return '¡Este es mi lugar! Que venga el que se anime.';
     case 'Alert': return 'Algo me llamó la atención: miro bien antes de seguir.';
-    case 'Hibernate': return 'Hace frío: me voy a mi cueva a dormir el invierno.';
+    case 'Hibernate': return 'Hace frío: busco dónde dormir el invierno.';
     case 'Loaf': case 'Rest': return fightThought(b, tick, fem, 0, true) ?? breedThought(w, e, tick, fem) ?? 'Estoy bien: descanso un rato.';
     case 'Brood': { const a = b.aware && tick < b.aware.until + 200 && w.has(b.aware.e, 'Species') ? w.get(b.aware.e, 'Species').id : null;
       return b.clutch ? 'Tengo los huevos listos: busco el rincón más tapado, debajo de una mata, para hacer el nido.'

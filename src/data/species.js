@@ -55,7 +55,7 @@ export const SPECIES = {
     thirstDays: 3.5, hungerDays: 6, energyDays: 0.9, napAt: 0.3, alert: 0.7, shelter: 'forest', deep: true, maxHp: 220, maxAgeDays: 200, adultDays: 40,
     nocturnal: false, sight: 10, meat: 90, attack: 30, prey: ['cow', 'rabbit', 'sheep', 'deer', 'boar', 'pig'], hungryPrey: ['human'], hibernates: true, berries: true, den: true, honey: true, guards: 30,
     gestationDays: 25, restAfterBirth: 3, litter: [1, 2], twinChance: 0,
-    condNeeded: 0.6,
+    condNeeded: 0.6, mateSeasons: [1], winterBirth: 2,   // se aparean en verano y las crías nacen en la osera, unos 2 días entrado el invierno
     colors: ['#6b4a2e', '#5a3c24', '#7d5a3a'], spot: '#3a2616',
   },
   deer: {

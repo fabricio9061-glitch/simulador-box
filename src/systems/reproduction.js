@@ -109,8 +109,10 @@ export function rest(w, e, tick, days) {
 }
 
 export function conceive(w, mom, dad, tick) {
-  const sp = SPECIES[w.get(mom, 'Species').id];
-  w.add(mom, 'Pregnancy', { since: tick, dueAt: tick + sp.gestationDays * TICKS_PER_DAY, father: { ...w.get(dad, 'Genes') }, fatherId: dad });
+  const sp = SPECIES[w.get(mom, 'Species').id], Y = 24 * TICKS_PER_DAY;
+  // La osa: aunque quede preñada en verano, la cría recién empieza a crecer en otoño y nace en pleno invierno, en la osera.
+  const due = sp.winterBirth ? Math.floor(tick / Y) * Y + (18 + sp.winterBirth + (mom % 5) * 0.2) * TICKS_PER_DAY : tick + sp.gestationDays * TICKS_PER_DAY;
+  w.add(mom, 'Pregnancy', { since: tick, dueAt: due, father: { ...w.get(dad, 'Genes') }, fatherId: dad });
 }
 
 // Huevo: entidad quieta en el nido. Fecundado, eclosiona a los hatchDays; si no, solo sirve de comida.
