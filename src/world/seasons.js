@@ -28,15 +28,6 @@ export const growMul = grid => (SEASONS[grid.season ?? 0].grow) * (grid.weather 
 export const berryMul = grid => SEASONS[grid.season ?? 0].berry;
 export const grassMul = grid => SEASONS[grid.season ?? 0].grass * (grid.weather === 'rain' ? 1.3 : 1);
 
-// Hojas según la estación: en otoño los árboles de hoja se ponen naranjas o dorados; en invierno quedan pelados
-// y a los pinos les queda nieve encima.
-const BROAD = new Set(['green', 'autumn', 'gold', 'birch']);
-export function seasonLeaves(leaves, season, h) {
-  if (season === 2 && BROAD.has(leaves)) return h < 0.5 ? 'autumn' : 'gold';
-  if (season === 3) return BROAD.has(leaves) ? 'bare' : leaves === 'pine' ? 'snowpine' : leaves;
-  return leaves;
-}
-
 // Una vez por hora revisa si cambió la estación; a las 6 de la mañana sortea el tiempo del día.
 export function weatherSystem(grid, rng, tick) {
   if (tick % 100) return null;

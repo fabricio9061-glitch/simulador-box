@@ -8,6 +8,7 @@ import { hash } from '../core/rng.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { HD_Z } from './hd.js';
 import { vnoise } from './noise.js';
+import { hueShade } from './pixel-light.js';
 import { onCrag, onCliff } from './mountain.js?v=241';
 
 // Cómo es el pasto de cada bioma: matas por casilla, alto máximo (píxeles de arte), color propio mezclado con el del suelo.
@@ -24,12 +25,13 @@ const VARIANTS = 6, FRAMES = 3, PAD = 9;                  // PAD: lugar arriba d
 
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const css = (c, f = 1) => `rgb(${Math.min(255, c[0] * f) | 0},${Math.min(255, c[1] * f) | 0},${Math.min(255, c[2] * f) | 0})`;
-function palette(bio, season) {
+function palette(bio, season) {                               // de la raíz en sombra a la punta con sol
   const k = KIND[bio];
   let c = mix(RGB[bio], k.tint, k.mix);
   const st = SEASON_TINT[season];
   if (st) c = mix(c, st, st[3]);
-  return { root: css(c, 0.6), mid: css(c, 0.78), body: css(c, 0.96), tip: css(mix(c, [236, 232, 150], 0.3), 1.14), dirt: css(mix(RGB[bio], [150, 118, 78], 0.55), 0.92) };
+  const tone = f => css(hueShade(c[0] | 0, c[1] | 0, c[2] | 0, f));
+  return { blade: [tone(0.76), tone(0.85), tone(0.95), tone(1.08), tone(1.24)], seed: css(mix(c, [226, 200, 130], 0.7)), dirt: css(mix(RGB[bio], [150, 118, 78], 0.55), 0.92) };
 }
 
 // Una casilla de pasto (16 x 16+PAD): varias matas de briznas. q = alto (0-3), v = variante, fr = cuadro del viento (0-2).
@@ -44,22 +46,22 @@ function tile(bio, season, q, v, fr) {
   const r = (n) => hash(v * 131 + n, q * 17 + bio, season * 7 + 900);
   if (q === 0) {                                                    // comido al ras: tierra que asoma y briznas cortitas
     for (let n = 0; n < 5; n++) { const a = 1 + Math.floor(r(n) * 13), b = PAD + 2 + Math.floor(r(n + 40) * 12); R(a, b, P.dirt); if (r(n + 80) > 0.5) R(a + 1, b, P.dirt); }
-    for (let n = 0; n < 4; n++) { const a = 1 + Math.floor(r(n + 9) * 14), b = PAD + 3 + Math.floor(r(n + 50) * 12); R(a, b, P.mid); R(a, b - 1, P.tip); }
+    for (let n = 0; n < 4; n++) { const a = 1 + Math.floor(r(n + 9) * 14), b = PAD + 3 + Math.floor(r(n + 50) * 12); R(a, b, P.blade[1]); R(a, b - 1, P.blade[3]); }
     memo.set(key, c); return c;
   }
-  const tufts = Math.max(1, Math.round(k.n * (0.55 + q * 0.18)));
-  for (let t = 0; t < tufts; t++) {
-    const cx = 2 + Math.floor(r(t * 5) * 12), by = PAD + 4 + Math.floor(r(t * 5 + 1) * 11);   // raíz de la mata
-    const H = Math.max(2, Math.round(k.h * HEIGHT[q] * (0.7 + r(t * 5 + 2) * 0.45)));
-    const blades = 3 + Math.floor(r(t * 5 + 3) * 3);
-    for (let s = 0; s < blades; s++) {
-      const off = s - (blades - 1) / 2, lean = off * 0.55 + (r(t * 9 + s) - 0.5) * 0.6;
-      const h = Math.max(2, Math.round(H * (1 - Math.abs(off) * 0.22) * (0.8 + r(t * 11 + s) * 0.3)));
-      const bx = cx + Math.round(off * 0.8);
+  const tufts = Math.max(1, Math.round(k.n * (0.55 + q * 0.18))), roots = [];
+  for (let t = 0; t < tufts; t++) roots.push([2 + Math.floor(r(t * 5) * 12), PAD + 4 + Math.floor(r(t * 5 + 1) * 11), t]);
+  roots.sort((a, b) => a[1] - b[1]);                                // las de adelante tapan a las de atrás
+  for (const [cx, by, t] of roots) {
+    const H = Math.max(2, k.h * HEIGHT[q] * (0.7 + r(t * 5 + 2) * 0.5)), blades = 3 + q + Math.floor(r(t * 5 + 3) * 2);
+    for (let s = 0; s < blades; s++) {                              // abanico: primero las de afuera, que se doblan, y al final las del medio
+      const side = s % 2 ? 1 : -1, off = side * (1 - Math.floor(s / 2) * 2 / blades) * (0.55 + r(t * 9 + s) * 0.6), h = Math.max(2, Math.round(H * (1 - Math.abs(off) * 0.4) * (0.8 + r(t * 11 + s) * 0.35)));
+      const light = off < 0.15 ? 1 : 0;                             // las que miran al sol, más claras
       for (let y = 0; y < h; y++) {
-        const u = (y + 1) / h, px = Math.round(bx + lean * u * u * 2 + sway * u * u * (h / 4));
-        R(px, by - y, y === 0 ? P.root : u > 0.8 ? P.tip : u > 0.45 ? P.body : P.mid);
+        const u = (y + 1) / h, px = Math.round(cx + off * (0.8 + u * u * (1 + h * 0.3)) + sway * u * u * (h / 4)), droop = Math.abs(off) > 0.7 && u > 0.85 && h > 4 ? 1 : 0;
+        R(px, by - y + droop, P.blade[Math.min(4, (u > 0.8 ? 3 : u > 0.5 ? 2 : u > 0.25 ? 1 : 0) + (u > 0.3 ? light : 0))]);
       }
+      if (bio === B.savanna && q === 3 && s === blades - 1) { const px = Math.round(cx + off + sway * (h / 4)); R(px, by - h, P.seed); R(px, by - h - 1, P.seed); }   // la espiga del pasto alto
     }
   }
   memo.set(key, c);
@@ -142,7 +144,7 @@ function farLayer(grid, now) {
 }
 
 // Viento: ráfagas que cruzan el campo en diagonal (el cuadro de cada mata sale de ahí).
-const windAt = (tx, ty, t) => { const s = Math.sin(t * 1.4 - tx * 0.32 - ty * 0.18) + Math.sin(t * 0.53 + tx * 0.11) * 0.6; return s > 0.85 ? 2 : s < -0.9 ? 0 : 1; };
+export const windAt = (tx, ty, t) => { const s = Math.sin(t * 1.4 - tx * 0.32 - ty * 0.18) + Math.sin(t * 0.53 + tx * 0.11) * 0.6; return s > 0.85 ? 2 : s < -0.9 ? 0 : 1; };
 
 export function drawGrass(ctx, grid, cam, vw, vh, now) {
   if (!grid?.grass) return;

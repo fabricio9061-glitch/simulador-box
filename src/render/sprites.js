@@ -273,8 +273,8 @@ export function outlined(src, color) {
   return c;
 }
 
-// Construcciones y arbustos (también 16x12). O borde, B madera, b madera oscura, Y paja, y paja oscura,
-// D puerta, G hoja, g hoja oscura, R baya.
+// Construcciones (también 16x12). O borde, B madera, b madera oscura, Y paja, y paja oscura,
+// D puerta, .
 const STRUCT = {
   hut: [
     '.......YY.......',
@@ -472,33 +472,17 @@ const STRUCT = {
     '................',
     '................',
   ],
-  bush: [
-    '................',
-    '................',
-    '................',
-    '................',
-    '................',
-    '.....gGGGg......',
-    '....gGGGGGGg....',
-    '...gGGGGGGGGg...',
-    '...ggGGGGGGgg...',
-    '....gggggggg....',
-    '................',
-    '................',
-  ],
 };
-const STRUCT_PAL = { B: '#9a6a3a', b: '#6e4826', Y: '#e2c060', y: '#b8923a', D: '#3a2616', G: '#4f9a3c', g: '#2e6a2a', R: '#d23a4a',
+const STRUCT_PAL = { B: '#9a6a3a', b: '#6e4826', Y: '#e2c060', y: '#b8923a', D: '#3a2616', 
   T: '#dd7b32', t: '#9a4f1f', S: '#5f636b', W: '#f2d27a', s: '#a3a7b0', L: '#e8903f', l: '#a85a24', k: '#3a2616', O: '#f2a65a', K: '#4a4e57', C: '#ece6d6' };
-const BERRY_SPOTS = [[6, 6], [9, 6], [5, 7], [10, 7], [8, 8]];
 
-export function structureFrame(kind, berries = 0) {
-  const key = `S|${kind}|${berries}`;
+export function structureFrame(kind) {
+  const key = `S|${kind}`;
   let c = cache.get(key);
   if (c) return c;
   c = document.createElement('canvas'); c.width = 16; c.height = 12;
   const ctx = c.getContext('2d');
   STRUCT[kind].forEach((r, y) => { for (let x = 0; x < 16; x++) if (r[x] !== '.') { ctx.fillStyle = STRUCT_PAL[r[x]]; ctx.fillRect(x, y, 1, 1); } });
-  if (kind === 'bush') { ctx.fillStyle = STRUCT_PAL.R; for (let i = 0; i < berries; i++) ctx.fillRect(BERRY_SPOTS[i][0], BERRY_SPOTS[i][1], 1, 1); }
   cache.set(key, c);
   return c;
 }
