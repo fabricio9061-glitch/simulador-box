@@ -1,12 +1,17 @@
 // Partidas de antes de la v223: lo que había quedado encima de una cueva se corrige al cargar. Los campos y las murallas
 // se levantan, el corral que la tapaba se desarma (trazan otro) y los edificios se mudan a otro lugar del pueblo.
 import { BUILD, demolish } from './build.js';
-import { onCave } from './ground.js';
+import { onCave, buildingTiles } from './ground.js';
 import { hutSite } from './housing.js';
 
 const MOVABLE = new Set(['hut', 'barracks', 'mill', 'smithy', 'healer', 'granary', 'tavern']);
 const covers = (c, x, y) => Math.abs(x - c.x) <= 3 && y >= c.y - 2 && y <= c.y + 3;   // el dibujo del edificio tapa la cueva
 
+// Los cultivos que habían quedado debajo de una casa, la hoguera o el pozo se levantan.
+export function clearRoofs(grid, w) {
+  const tiles = buildingTiles(grid, 0, w);
+  for (const i of [...grid.farmList]) if (tiles.has(i)) demolish(grid, i % grid.w, (i / grid.w) | 0);
+}
 export function clearDens(w, grid, villages) {
   if (!grid.caves?.length) return 0;
   const W = grid.w, fence = [];

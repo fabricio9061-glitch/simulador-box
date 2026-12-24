@@ -29,11 +29,36 @@ function homes(grid) {
 }
 const dryLake = (grid, i) => (grid.lakeId?.[i] ?? -1) >= 0;                 // el lecho de un lago seco: vuelve a llenarse
 
+// Lo que tapa el dibujo de cada construcción, en casillas alrededor de su pie: [x0, x1, y0, y1].
+// El centro del pueblo cuenta como castillo aunque sea carpa todavía, con el lugar de su hoguera al costado.
+const CENTER = new Set(['storage', 'camp', 'stash']), TINY = new Set(['pile', 'memorial', 'dock']);
+const boxOf = st => CENTER.has(st.kind) || st.hall ? [-5, 5, -6, 4] : st.kind === 'plaza' ? [-3, 3, -3, 3] : st.kind === 'well' ? [-1, 1, -2, 1] : TINY.has(st.kind) ? [0, 0, 0, 0] : [-2, 2, -3, 1];
+const paint = (grid, set, x, y, [x0, x1, y0, y1], air) => { for (let ty = y + y0 - air; ty <= y + y1 + air; ty++) for (let tx = x + x0 - air; tx <= x + x1 + air; tx++) if (grid.inside(tx, ty)) set.add(ty * grid.w + tx); };
+export function buildingTiles(grid, air = 0, w = grid._cw) {
+  const set = new Set();                                                     // w: el mundo, para saber dónde están los edificios
+  if (w) for (const e of w.query('Structure', 'Position')) {
+    const st = w.get(e, 'Structure'), p = w.get(e, 'Position');
+    paint(grid, set, Math.floor(p.x), Math.floor(p.y), boxOf(st), CENTER.has(st.kind) || TINY.has(st.kind) ? 0 : air);
+  }
+  for (const i of grid.planList ?? []) {                                     // y las obras grandes trazadas (3: puerta, 10 y 11: camino y empalizada)
+    const k = grid.plan[i];
+    if (k > 3 && k !== 10 && k !== 11 && k !== 8) paint(grid, set, i % grid.w, (i / grid.w) | 0, boxOf({ kind: k === 14 ? 'plaza' : 'hut' }), air);
+  }
+  return set;
+}
+function underBuildings(grid, i) {
+  const now = grid.tickNow ?? 0, n = (grid.buildVersion ?? 0) * 1e4 + (grid.planList?.length ?? 0), C = grid.roofsAt;
+  if (C && C.w === grid._cw && C.n === n && now >= C.at && now - C.at < 100) return C.set.has(i);
+  const set = buildingTiles(grid, 1);
+  grid.roofsAt = { w: grid._cw, n, at: now, set };
+  return set.has(i);
+}
+
 const ARABLE = new Set([B.savanna, B.meadow, B.forest, B.hills]);           // tierra: ni arena, ni roca de montaña
-// ¿Se puede arar esta casilla?
+// ¿Se puede arar esta casilla? Tampoco debajo de una casa, la hoguera o la plaza.
 export function canPlow(grid, x, y) {
   const i = y * grid.w + x;
-  return ARABLE.has(grid.map.bio[i]) && !grid.ore?.[i] && !grid.basalt?.[i] && !dryLake(grid, i) && !onCave(grid, x, y, 1) && !homes(grid).has(i);
+  return !underBuildings(grid, i) && ARABLE.has(grid.map.bio[i]) && !grid.ore?.[i] && !grid.basalt?.[i] && !dryLake(grid, i) && !onCave(grid, x, y, 1) && !homes(grid).has(i);
 }
 // ¿Entra un edificio con el pie en (x, y)? Su dibujo tapa 5 casillas de ancho y 4 de alto.
 export function canSettle(grid, x, y) {
@@ -42,7 +67,7 @@ export function canSettle(grid, x, y) {
   for (let dy = -3; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) {
     if (!grid.inside(x + dx, y + dy)) continue;
     const i = (y + dy) * grid.w + x + dx;
-    if (H.has(i) || dryLake(grid, i) || (grid.ore?.[i] && Math.abs(dx) < 2 && dy > -2)) return false;
+    if (H.has(i) || grid.farm?.[i] || dryLake(grid, i) || (grid.ore?.[i] && Math.abs(dx) < 2 && dy > -2)) return false;
   }
   return true;
 }
