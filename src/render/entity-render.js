@@ -112,7 +112,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   for (const e of list) {
     if (typeof e === 'object' || !w.has(e, 'Species') || w.has(e, 'Structure')) continue;
     const b = w.get(e, 'Brain'); if (b?.inDen || b?.inside) continue;
-    if (w.get(e, 'Mover')?.path.length) continue;
+    if (w.get(e, 'Mover')?.path.length || w.has(e, 'Carcass') || b?.job?.near || b?.job?.seat) continue;   // (el que come se queda pegado a su comida, y el cuerpo, donde cayó)
     still.push(e);
   }
   const bodyW = e => { const id = w.get(e, 'Species').id, young = w.has(e, 'Age') && lifeStage(w, e) === 'young'; return id === 'human' ? 0.42 : Math.max(0.3, 0.62 * (young ? 0.65 : 1) * (SPECIES[id]?.scale ?? 1)); };

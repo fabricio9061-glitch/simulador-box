@@ -3,6 +3,7 @@
 // suelo, o dormidos en los árboles, porque trepa), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja
 // lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año en primavera, si
 // comió bien y hay un macho en la isla; las crías la siguen hasta la primavera siguiente.
+import { mouthTo, meatAt } from './bite.js';
 import { crackOdds, hide } from './tortoises.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -198,7 +199,12 @@ function cubStep(grid, rng, o, m, tick) {
   }
   const still = m.s === 'rest' || m.s === 'eat';
   if (still) {                                                          // juega alrededor y vuelve; con sueño se echa al lado
-    if (m.s === 'eat' && d < 1.2) { o.s = 'eat'; fed(o, 0.004); return; }
+    const w = grid._w, car = m.s === 'eat' && m.meal != null ? w?.get(m.meal, 'Carcass') : null;
+    if (car && car.meat > 0.3 && (o.vf ?? 1) < 0.98) {                  // come de la presa de la madre, del otro lado o al lado de ella
+      const f = meatAt(w, m.meal);
+      if (mouthTo(o, { ...f, y: f.y + 0.1 * side + 0.08 }, 0.03)) { o.s = 'eat'; if (tick % 12 === 0) biteC(o, car, 0.05); } else o.s = 'walk';
+      return;
+    }
     if (m.s === 'eat') { go(m.x - 0.6 * side, m.y + 0.2, 0, 0.03); o.s = 'walk'; return; }
     if (o.goal) {
       if (go(o.goal[0], o.goal[1], 0, o.goal[2]) || --o.goal[3] <= 0) { if (splashStart(grid, o, tick)) return; o.goal = null; o.cool = 40 + Math.floor(rng() * 120); o.s = o.lie ? 'rest' : 'play'; }
@@ -261,6 +267,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
     case 'eat': {                                                        // come de a bocados hasta llenarse
       const c = o.meal != null ? w?.get(o.meal, 'Carcass') : null;
       if (c && !o.dragged && o.ate !== 'person' && o.ate !== 'carrion' && hideKill(w, grid, rng, o, c)) return;   // primero la arrastra a un lugar tapado
+      if (c && o.z < 0.3 && !mouthTo(o, meatAt(w, o.meal), 0.03, (x, y) => grid.terrainPassable(Math.floor(x), Math.floor(y)))) return;   // el hocico en la presa
       if (c && o.t % 12 === 0) biteC(o, c, 0.15);
       if (c && tick % 30 === 0) guardKill(w, grid, o.meal, o, tick, rng);   // espanta a los buitres que bajan
       if (--o.t > 0 && (!c || ((o.vf ?? 1) < 0.98 && c.meat > 0.3))) return;
@@ -296,7 +303,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       const d = Math.hypot(pos[0] - o.x, pos[1] - o.y);
       if (o.s === 'stalk') {
         if ((d > 18 && !p.own) || --o.t <= 0) { o.prey = null; o.s = 'walk'; o.t = 0; return; }   // se le alejó
-        if (p.kind === 'carrion' && d < 1) {                              // carroña (o su propia presa, que vuelve a comer)
+        if (p.kind === 'carrion' && d < 1.3) {                              // carroña (o su propia presa, que vuelve a comer)
           o.meal = p.e; o.ate = p.own ? o.ate : 'carrion'; o.dragged = true; o.prey = null; o.s = 'eat'; o.t = 400;
           const cc = w.get(p.e, 'Carcass'); if (cc?.hid) cc.hid = 0.5;    // corre las hojas para comer
           return;
@@ -311,7 +318,11 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
         move3(o, pos[0], pos[1], 0, p.kind === 'carrion' ? 0.04 : 0.016);                              // se acerca agachado, despacio
         return;
       }
-      if (!move3(o, pos[0], pos[1], pos[2], p.kind === 'sleeping' ? 0.06 : 0.1) && --o.t > 0) return;
+      if (!move3(o, pos[0], pos[1], pos[2], p.kind === 'sleeping' ? 0.06 : 0.1)) {
+        if (--o.t > 0) return;
+        o.prey = null; o.s = 'walk'; o.t = 60; o.tx = o.x; o.ty = o.y; if (o.z > 0.3) startDown(grid, o);   // no lo alcanzó
+        learnHunt(o, p.kind, false); return;
+      }
       o.prey = null;
       if (p.kind === 'person') {                                         // una persona no es una presa más: grita, pelea, la ayudan
         const h = w.get(p.e, 'Health'), arm = armedOf(w, p.e), soldier = arm >= 1, asleep = w.get(p.e, 'Brain')?.asleep;

@@ -19,6 +19,7 @@ import { B } from './biomes.js';
 import { FARM, nibbleCrop } from './farm.js';
 import { findPath } from '../ai/pathfinding.js';
 import { tileOf } from '../ai/senses.js';
+import { closeIn, bodyFood, spotFood, FEET } from '../ai/reach.js';
 import { mindOf, remember, raiseAlarm, dangerAt, bestMemory, strength, aName as kindName } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText, burst } from '../core/fx.js';
@@ -667,8 +668,13 @@ export const WARREN_JOBS = {
       if (!job.ok) return 'FAIL';
       const { w, grid, tick, rng } = ctx, o = burrowById(grid, job.id), b = w.get(e, 'Brain'), me = w.get(e, 'Species').id;
       if (!o) return 'FAIL';
-      if (!arrived(ctx, e)) return ++job.t > 900 ? 'FAIL' : 'RUNNING';
-      if (!near(ctx, e, o, 1.8)) return 'FAIL';
+      if (!arrived(ctx, e) && !job.near) return ++job.t > 900 ? 'FAIL' : 'RUNNING';
+      if (!near(ctx, e, o, 2.3)) return 'FAIL';
+      if (!job.snake) {                                                  // el hocico en la boca de la madriguera (o en lo que sacó)
+        const at = closeIn(ctx, e, job.prey != null && w.has(job.prey, 'Carcass') ? bodyFood(w, job.prey) : spotFood(o.x + 0.5, o.y + 0.75), job);
+        job.eat = at === 'there' && (job.prey != null || job.ate);
+        if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
+      }
       job.t++;
       if (job.rooter) return rootLarder(ctx, e, job, o, b, me);
       const sp = SPECIES[me], R = residents(w, o.id, tick), inside = R.inside.filter(x => x !== e && w.has(x, 'Health') && (sp.prey ?? []).includes(w.get(x, 'Species').id));
@@ -705,6 +711,7 @@ export const WARREN_JOBS = {
         }
         const h = w.get(v, 'Health'); h.hp = 0; h.cause = sp.name.toLowerCase();
         w.get(v, 'Brain').inDen = false;                                   // el cuerpo queda en la boca (para comérselo)
+        { const q = w.get(v, 'Position'); q.x = o.x + 0.5; q.y = o.y + 0.75 - FEET; w.get(v, 'Mover').path.length = 0; }
         job.prey = v;
         if (!job.snake) { o.prog = 0.6; o.dmg = 0.5; spill(o, 0.3); }
         note(o, tick, `${me === 'snake' ? 'La serpiente' : 'El zorro'} atrapó ${w.get(v, 'Brain').kit ? 'una cría' : 'a uno que dormía'}`);

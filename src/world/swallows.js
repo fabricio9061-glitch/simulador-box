@@ -172,13 +172,20 @@ export function swallowStep(grid, rng, o, env, cs) {
   if (o.s === 'roost') { [o.x, o.y, o.z] = seat(n, o); return; }
   if (mobStep(grid, rng, o, n, env.tick, env.season ?? grid.season ?? 0, fly3)) return;   // un águila cerca de los nidos: entre todas la corren
   if (o.prey && (o.prey.gone || (o.prey.s === 'sit' && o.prey.k !== 'butterfly'))) o.prey = null;
+  if (o.bug) {                                                           // con el bicho en el pico, derecho al nido
+    const kids = grid.critters.filter(c => c.k === 'swallow' && c.young && c.inNest && c.nest === o.nest && !c.gone);
+    if (!kids.length) { o.bug = false; return; }
+    if (!fly3(o, n.x, n.y, n.z ?? 1, 0.19)) return;
+    fed(kids.reduce((a, c) => ((c.vf ?? 1) < (a.vf ?? 1) ? c : a)), 0.3); o.feedAt = env.tick; o.bug = false; o.t = 0;
+    return;
+  }
   if (o.prey) {
     const p = o.prey;
     if (fly3(o, p.x, p.y, Math.max(0.15, p.z ?? 0.3), 0.19)) {
       if (rng() < 0.55) {
         die(p, 'golondrina'); fed(o, 0.3); o.ate = (o.ate ?? 0) + 1;
         const chick = grid.critters.find(c => c.k === 'swallow' && c.young && c.inNest && c.nest === o.nest && !c.gone && (c.vf ?? 1) < 0.9);
-        if (chick) { fed(chick, 0.3); o.feedAt = env.tick; }          // le lleva el bicho al pichón
+        if (chick) o.bug = true;                                          // le lleva el bicho al pichón
       }
       o.prey = null; o.t = 25 + Math.floor(rng() * 40);
       o.tx = o.x + (rng() - 0.5) * 10; o.ty = o.y + (rng() - 0.5) * 8; o.tz = 1 + rng() * 1.5;

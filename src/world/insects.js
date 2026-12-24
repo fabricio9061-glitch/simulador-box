@@ -5,6 +5,7 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
+import { pounceOn } from './bite.js';
 import { antSoil, antSpot, antSpotNear, clearing } from './spacing.js';
 import { dance, scoutStep } from '../ai/critter-ethology.js';
 import { bindColony, transfer, leave, enter, disband } from './colony-members.js';
@@ -660,7 +661,7 @@ function reactions(w, grid, rng, bugs, tick) {
       if (d >= td) continue;
       const saw = b.mi ? notices(w, b, { x: p.x, y: p.y, e }, d, night) : 1;   // solo escapa de lo que vio o sintió venir
       const eid = w.get(e, 'Species').id;
-      if (eid === 'chicken' && !w.get(e, 'Brain')?.asleep && d < 0.95 && b.s !== 'hop' && rng() < (b.tired ? 0.85 : (fly ? 0.3 : 0.55) * (saw ? 0.6 : 1.4))) {   // rendido no puede escapar
+      if (eid === 'chicken' && !w.get(e, 'Brain')?.asleep && d < 0.95 && b.s !== 'hop' && rng() < (b.tired ? 0.85 : (fly ? 0.3 : 0.55) * (saw ? 0.6 : 1.4)) && pounceOn(w, grid, e, b.x, b.y, tick)) {   // rendido no puede escapar
    // ¡picotazo! (la mariposa a veces se escapa)
         die(b, 'gallina'); const n = w.get(e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.05);
         threat = null; break;
@@ -668,7 +669,7 @@ function reactions(w, grid, rng, bugs, tick) {
       // El ratón de campo también come bichos (sobre todo en primavera y verano, cuando hay pocas semillas): el grillo o la oruga
       // que tiene al lado, de un manotazo. Para un ratón, un grillo es casi media comida del día.
       if (eid === 'mouse' && !fly && !w.get(e, 'Brain')?.asleep && d < 0.8 && b.s !== 'hop' && (w.get(e, 'Needs')?.hunger ?? 1) < 0.9
-        && rng() < (b.tired ? 0.8 : b.k === 'caterpillar' ? 0.6 : 0.35) * (saw ? 0.6 : 1.4)) {
+        && rng() < (b.tired ? 0.8 : b.k === 'caterpillar' ? 0.6 : 0.35) * (saw ? 0.6 : 1.4) && pounceOn(w, grid, e, b.x, b.y, tick)) {
         die(b, 'ratón'); const n = w.get(e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + (b.k === 'caterpillar' ? 0.15 : 0.2));
         threat = null; break;
       }

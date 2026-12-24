@@ -11,6 +11,7 @@ import { warmth } from '../ai/ethology.js';
 // Nunca pisa una casilla por donde no se pasa: si el atajo lo mete en una, vuelve a la línea del camino.
 const hashE = (e, k) => { const s = Math.sin(e * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 // Dónde se para cada uno dentro de la casilla (siempre el mismo lugar para el mismo ser).
+// (El que va a comer trae el punto justo en path.spot, pegado a la comida: ai/reach.js.)
 export const restSpot = e => [0.5 + (hashE(e, 1) - 0.5) * 0.42, 0.5 + (hashE(e, 2) - 0.5) * 0.36];
 
 export function movementSystem(w, grid, tick = 0) {
@@ -40,12 +41,12 @@ export function movementSystem(w, grid, tick = 0) {
     // la casilla que sigue: si ya está cerca y hay otra después, la da por pasada (así redondea las esquinas)
     let last = m.path.length === 1;
     let tx = nx + 0.5, ty = ny + 0.5;
-    if (last) { const [ox, oy] = restSpot(e); tx = nx + ox; ty = ny + oy; }
+    if (last) { if (m.path.spot) [tx, ty] = m.path.spot; else { const [ox, oy] = restSpot(e); tx = nx + ox; ty = ny + oy; } }
     if (!last && Math.hypot(tx - p.x, ty - p.y) < 0.5) {
       m.path.shift();
       [nx, ny] = m.path[0]; last = m.path.length === 1;
       tx = nx + 0.5; ty = ny + 0.5;
-      if (last) { const [ox, oy] = restSpot(e); tx = nx + ox; ty = ny + oy; }
+      if (last) { if (m.path.spot) [tx, ty] = m.path.spot; else { const [ox, oy] = restSpot(e); tx = nx + ox; ty = ny + oy; } }
       if (grid.cost(nx, ny, gates) === Infinity) { m.path.length = 0; m.blocked = true; m.vx = m.vy = 0; continue; }
     }
     // nadie se mete caminando en las llamas: frena y piensa por dónde ir (el que ya se está quemando sale como sea)
