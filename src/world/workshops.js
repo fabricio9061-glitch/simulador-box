@@ -4,6 +4,7 @@ import { hutSite } from './housing.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite } from './fishing.js';
+import { wantedHoe } from './hoe.js';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la herrería hace hachas, picos y espadas.
@@ -23,6 +24,10 @@ export const RECIPES = {
   pick: { at: 'smithy', label: 'Forjando un pico', cost: { iron: 1, wood: 1 }, out: { pick: 1 }, ticks: 160 },
   oaxe: { at: 'storage', label: 'Tallando un hacha de obsidiana', cost: { obsidian: 1, wood: 1 }, out: { axe: 1 }, ticks: 140 },   // sin herrería: filo de vidrio volcánico
   opick: { at: 'storage', label: 'Tallando un pico de obsidiana', cost: { obsidian: 1, wood: 1 }, out: { pick: 1 }, ticks: 140 },
+  hoe: { at: 'storage', label: 'Haciendo una azada: una piedra afilada atada a un palo', cost: { wood: 1, stone: 1 }, out: { hoe: 1 }, ticks: 120 },   // para arar
+  bhoe: { at: 'storage', label: 'Haciendo una azada con un omóplato y un palo', cost: { wood: 1, bones: 1 }, out: { bhoe: 1 }, ticks: 110 },
+  whoe: { at: 'storage', label: 'Haciendo una azada de madera endurecida al fuego', cost: { wood: 2 }, out: { whoe: 1 }, ticks: 100 },
+  ihoe: { at: 'smithy', label: 'Forjando una azada de hierro', cost: { iron: 1, wood: 1 }, out: { ihoe: 1 }, ticks: 160 },
   spear: { at: 'storage', label: 'Tallando una lanza con punta de piedra', cost: { wood: 1, stone: 1 }, out: { spear: 1 }, ticks: 110 },   // para cazar
   bspear: { at: 'storage', label: 'Tallando una lanza con punta de hueso', cost: { wood: 1, bones: 1 }, out: { spear: 1 }, ticks: 100 },
   // Abrigos para el invierno: se cosen con aguja de hueso. El de plumón (cuero relleno de plumas) es el más caliente.
@@ -56,6 +61,8 @@ const has = (w, e) => e != null && w.has(e, 'Structure');
 // Qué receta conviene hacer ahora (o null): pan si falta comida buena, herramientas hasta tener una cada dos adultos.
 export function wantedRecipe(w, village, store, adults) {
   if (!store) return null;
+  const hoe = wantedHoe(w, village, store, adults, has(w, village.smithy));   // sin azada no se ara
+  if (hoe) return hoe;
   if (has(w, village.mill) && countOf(store, 'wheat') >= 6 && countOf(store, 'bread') < adults * 3) return 'bread';
   const tav = tavernOf(w, village);
   if (tav != null && drinksIn(w, tav) < Math.max(8, adults)) {      // taberna: hidromiel si sobra miel, cerveza si sobra trigo

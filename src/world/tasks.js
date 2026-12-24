@@ -13,7 +13,7 @@ import { coreRadius } from './trees.js';
 import { clutterIn } from './clearing.js';
 
 export const TASKS = {
-  farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm'] },
+  farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Craft'] },
   herder: { name: 'Pastor', nameF: 'Pastora', jobs: ['Tame', 'Feed', 'Fodder', 'Milk', 'Shear', 'CollectEgg', 'Butcher'] },
   builder: { name: 'Constructor', nameF: 'Constructora', jobs: ['Build', 'Upgrade', 'Uproot'] },
   logger: { name: 'Leñador', nameF: 'Leñadora', jobs: ['Chop', 'Uproot'] },
@@ -28,12 +28,14 @@ export const taskName = (w, e) => { const t = TASKS[w.get(e, 'Brain')?.task]; re
 // Cuánto hace falta cada tarea ahora (pesos relativos).
 function needs(w, grid, v) {
   const vid = v.id ?? 0, [cx, cy] = v.center, store = v.storage != null ? w.get(v.storage, 'Inventory') : null;
-  let fields = 0;
+  let fields = 0, till = 0;
   for (const i of grid.farmList) {
     if (Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) > 40) continue;
     const f = grid.farm[i];
+    if (f === FARM.ZONED) till++;
     if (f === FARM.ZONED || f === FARM.RIPE || (f === FARM.TILLED && countOf(store, 'seeds') > 0)) fields++;
   }
+  v.toTill = till;                                              // tierra marcada sin arar: hacen falta azadas (world/hoe.js)
   const plans = grid.planList.filter(i => grid.planOwner[i] === vid).length + (v.upgrading != null ? 3 : 0);
   const want = (item, reserve) => Math.max(0, demand(grid, item, v) + reserve - countOf(store, item));
   const livestock = [...w.query('Livestock')].length, pens = grid.pens?.length ?? 0, room = grid.ranch?.room;

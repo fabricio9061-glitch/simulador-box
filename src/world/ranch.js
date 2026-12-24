@@ -3,6 +3,7 @@ import { BUILD, placePlan } from './build.js';
 import { lifeStage } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
 import { layEgg } from '../systems/reproduction.js';
+import { canPlow, nearDen } from './ground.js';
 
 export const KEEP_CHICKENS = 8;   // con menos gallinas que esto, los huevos fecundados se dejan empollar
 
@@ -131,7 +132,7 @@ export function planPens(w, grid, village, tick, adults) {
   const free = (x, y) => {
     if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) return false;
     const i = y * grid.w + x;
-    return !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === 0 && !grid.road?.[i];
+    return canPlow(grid, x, y) && !nearDen(grid, x, y) && !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === 0 && !grid.road?.[i];
   };
   const r0 = Math.max(7, Math.round((village.coreR ?? 10) + 1));              // pegado al pueblo: la muralla lo va a encerrar
   for (let r = r0; r <= r0 + 22; r += 2) for (let k = 0; k < 24; k++) {

@@ -870,6 +870,7 @@ function keepAnts(w, grid, rng, bugs, tick, active) {
     const l = by.get(a) ?? [];
     if (!active) { a.target = null; continue; }                          // se meten (las que están afuera vuelven solas)
     if (!targetAlive(w, grid, a.target) || tick >= a.retarget) { a.target = antTarget(w, grid, rng, a); a.trail = 0; a.retarget = tick + 600 + Math.floor(rng() * 600); }
+    if (!a.target) { a.retarget = tick; continue; }                      // no hay nada para traer cerca: prueban en un rato
     a.trail = Math.max(0, (a.trail ?? 0) - 0.02);                        // el rastro se evapora si nadie lo refuerza
     const full = Math.max(4, Math.min(18, Math.round(a.ants / 2))), want = Math.max(Math.min(6, full), Math.round(full * (a.target.kind === 'seeds' ? 0.6 : 0.45 + 0.55 * a.trail)));   // con mucho rastro salen muchas más
     let sc = l.filter(b => b.sc).length;

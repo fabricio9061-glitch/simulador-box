@@ -29,10 +29,11 @@ import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
+import { HOES, hoeOf, canTill, takeHoe, returnHoe, keepMadeHoe } from '../../world/hoe.js';
 import { hiveForHarvest, honeyToTake, stirHive } from '../../world/insects.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
 const ITEM_COLOR = { mead: '#f2b632', beer: '#e8c070', honey: '#f2b632', wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c' };
-const ONE = { axe: 'hacha', pick: 'pico', egg: 'huevo', spear: 'lanza', bones: 'hueso', feather: 'pluma', coat: 'abrigo' };
+const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada de hueso', whoe: 'azada de madera', ihoe: 'azada de hierro', egg: 'huevo', spear: 'lanza', bones: 'hueso', feather: 'pluma', coat: 'abrigo' };
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
@@ -75,13 +76,13 @@ export const foodIn = inv => (inv ? Object.keys(FOODS).reduce((a, f) => a + coun
 
 // Casilla de granja con trabajo pendiente más cercana que nadie tenga tomada.
 export function findFarmWork(ctx, e, x, y, seedsAvailable) {
-  const { grid } = ctx;
+  const { grid, w } = ctx, st = w.get(e, 'Home')?.storage, tills = canTill(w, e, st != null ? w.get(st, 'Inventory') : null);   // sin azada (ni una en el almacén) no se ara
   let best = -1, bd = Infinity;
   const vid = ctx.village?.id ?? 0;
   for (const i of grid.farmList) {
     if (grid.terr && (grid.terr[i] < 0 ? 0 : grid.terr[i]) !== vid) continue;   // solo los campos de su territorio
     const work = farmWork(grid, i);
-    if (!work || (work === 'sow' && !seedsAvailable)) continue;
+    if (!work || (work === 'sow' && !seedsAvailable) || (work === 'till' && !tills)) continue;
     const r = grid.farmReserved.get(i);
     if (r != null && r !== e) continue;
     const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) - (work === 'harvest' ? 6 : 0);   // cosechar primero
@@ -726,18 +727,35 @@ export const VILLAGER_JOBS = {
       if (job.tile < 0) { job.ok = false; return; }
       job.work = farmWork(grid, job.tile);
       grid.farmReserved.set(job.tile, e);
+      job.left = Math.round(WORK_TICKS[job.work] * pace(w, e, 'farm') * (job.work === 'till' ? HOES[hoeOf(w, e)?.kind]?.slow ?? 1 : 1));
+      if (job.work === 'till' && !hoeOf(w, e)) {                         // la azada está en el almacén: primero va a buscarla
+        job.phase = 'fetch'; job.label = 'Yendo a buscar una azada al almacén';
+        job.ok = goTo(ctx, e, ...posOf(w, st), { adjacent: true, maxNodes: 4000 });
+        return;
+      }
       job.ok = goTo(ctx, e, job.tile % grid.w, (job.tile / grid.w) | 0, { maxNodes: 4000 });
-      job.left = Math.round(WORK_TICKS[job.work] * pace(w, e, 'farm'));
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
       const { w, grid } = ctx, i = job.tile;
       if (farmWork(grid, i) !== job.work) return 'FAIL';               // alguien la cambió
+      if (job.phase === 'fetch') {
+        if (!arrived(ctx, e)) return 'RUNNING';
+        const st = w.get(e, 'Home')?.storage;
+        if (st == null || !takeHoe(w, e, w.get(st, 'Inventory'), ctx.village)) return 'FAIL';   // otro se llevó la última
+        job.phase = null; job.left = Math.round(job.left * HOES[hoeOf(w, e).kind].slow);
+        job.ok = goTo(ctx, e, i % grid.w, (i / grid.w) | 0, { maxNodes: 4000 });
+        return job.ok ? 'RUNNING' : 'FAIL';
+      }
+      if (job.work === 'till' && !hoeOf(w, e)) return 'FAIL';
       job.label = WORK_LABEL[job.work] + (arrived(ctx, e) ? '' : ' (yendo)');
       if (!arrived(ctx, e)) return 'RUNNING';
       if (job.left % 20 === 0 && job.work === 'till') burst(...tileMid(grid, i, 0.7), 'soil', ctx.rng);
       if (--job.left > 0) return 'RUNNING';
-      if (job.work === 'till') { grid.farm[i] = FARM.TILLED; if (cutTree(grid, i, ctx.tick)) put(w.get(e, 'Inventory'), 'wood', 1); }   // arar despeja el árbol
+      if (job.work === 'till') {
+        const h = hoeOf(w, e), T = (grid.eth ??= {}); T.arar = (T.arar ?? 0) + 1;
+        if (--h.uses <= 0) { w.remove(e, 'Hoe'); const [x, y] = posF(w, e); floatText(x, y - 1.4, 'Se rompió la azada', '#cfd6dc'); }
+        grid.farm[i] = FARM.TILLED; if (cutTree(grid, i, ctx.tick)) put(w.get(e, 'Inventory'), 'wood', 1); }   // arar despeja el árbol
       else if (job.work === 'sow') {
         const st = w.get(e, 'Home')?.storage;
         if (st == null || !take(w.get(st, 'Inventory'), 'seeds', 1)) return 'FAIL';
@@ -827,6 +845,7 @@ export const VILLAGER_JOBS = {
       if (!arrived(ctx, e)) return 'RUNNING';
       const { w } = ctx, inv = w.get(e, 'Inventory'), st = w.get(e, 'Home').storage;
       for (const item of Object.keys(inv.items)) put(w.get(st, 'Inventory'), item, take(inv, item, countOf(inv, item)));
+      if (hoeOf(w, e) && w.get(e, 'Brain').task !== 'farmer') returnHoe(w, e, w.get(st, 'Inventory'), ctx.village);   // ya no trabaja el campo: deja la azada para otro
       return 'DONE';
     },
   },
@@ -1065,7 +1084,8 @@ export const VILLAGER_JOBS = {
       if (r.boat) { if (makeBoat(ctx.w, ctx.grid, ctx.village[r.at], r.boat)) floatText(...posF(ctx.w, e), `¡${BOATS[r.boat].name}!`, '#f2c94c'); }
       else for (const [k, n] of Object.entries(r.out)) {
         const at = ctx.village?.[r.at], into = r.into && at != null && ctx.w.has(at, 'Inventory') ? ctx.w.get(at, 'Inventory') : ctx.w.get(e, 'Inventory');   // la bebida queda en las barricas de la taberna
-        put(into, k, n); const [x, y] = posF(ctx.w, e); plus(x, y - 1, n, k);
+        if (!keepMadeHoe(ctx.w, e, k)) put(into, k, n);                    // la azada recién hecha se la queda en la mano
+        const [x, y] = posF(ctx.w, e); plus(x, y - 1, n, k);
       }
       job.done = true;
       return 'DONE';

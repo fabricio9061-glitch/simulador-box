@@ -2,6 +2,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan, demolish } from './build.js';
 import { ROAD } from './roads.js';
+import { carveDens } from './ground.js';
 
 // El pueblo crece: con 4 viviendas y 8 habitantes el almacén pasa a ser el ayuntamiento (un castillo en el centro),
 // y con 10 habitantes (7 adultos) la aldea traza una empalizada de madera alrededor de todo lo construido, con un portón
@@ -68,6 +69,9 @@ export function townMask(w, grid, village) {
   for (const [x, y] of poly) { x0 = Math.min(x0, Math.floor(x)); x1 = Math.max(x1, Math.ceil(x)); y0 = Math.min(y0, Math.floor(y)); y1 = Math.max(y1, Math.ceil(y)); }
   x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(W - 1, x1 + 1); y1 = Math.min(grid.h - 1, y1 + 1);
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (grid.terrainPassable(x, y) && insidePoly(poly, x + 0.5, y + 0.5)) m[y * W + x] = 1;
+  const keep = new Set(fieldTiles(grid, village));
+  for (const e of covered(w, grid, village)) { const [x, y] = posOf(w, e); for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) keep.add((y + dy) * W + x + dx); }
+  carveDens(grid, m, [x0, y0, x1, y1], village.center, keep);              // las cuevas quedan del lado de afuera
   return { m, box: [x0, y0, x1, y1] };
 }
 
