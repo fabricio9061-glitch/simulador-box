@@ -76,7 +76,7 @@ import { agingSystem } from './systems/aging.js';
 import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
 import { hoeText } from './world/hoe.js';
-import { clearDens } from './world/clear-dens.js';
+import { clearDens, clearRoofs } from './world/clear-dens.js';
 import { farmSystem, zoneFarm, FARM, expandFarms, GROW_DAYS, ROT_DAYS, cropHurt } from './world/farm.js';
 import { treeSystem, plantTrees, treeAt, SAPLING_TICKS, ROT_TICKS } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
@@ -141,6 +141,7 @@ function regenerate() {
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
+  if (village) clearRoofs(grid, world);                              // los primeros campos no pisan casas ni hogueras
   seenLog = null;
   if (params.start === 'god') setTimeout(() => toast(`Un mundo salvaje, sin humanos. En Vida → Aldeano, ${matchMedia('(pointer:coarse)').matches ? 'tocá' : 'hacé clic en'} el mapa para crear al primero`, 7000), 600);
   else if (params.start !== 'village') setTimeout(() => toast('Desde cero: una pareja y un campamento. Trazá chozas y una granja; solo nacen hijos si sobra una cama, y en Vida → Aldeano sumás gente', 7000), 600);
@@ -577,6 +578,7 @@ function campfire(tick, v = village) {
   for (const e of world.query('Person', 'Position')) { const p = world.get(e, 'Position'); if (Math.hypot(p.x - cx - 0.5, p.y - cy - 0.5) < 2.5 && lifeStage(world, e) !== 'young') near = true; }
   if (!near) return;
   inv.items.wood -= 8; st.kind = 'camp'; st.name = 'Campamento';
+  clearRoofs(grid, world);                                                  // si se instalaron sobre un campo viejo, lo levantan
   burst(cx + 0.5, cy + 0.3, 'spark'); burst(cx + 0.5, cy, 'smoke');
   (v.log ??= []).push({ day: clock.day, text: 'Los aldeanos armaron su campamento y encendieron la primera fogata' });
 }
@@ -1684,6 +1686,7 @@ function loadGame(data) {
     seenLog = village?.log?.at(-1) ?? null; tools.refresh(); tools.hideCats(params.start === 'god' ? ['build'] : []);
     showStats(); fitView(); showPanel();
     const moved = clearDens(world, grid, village ? [village, ...(village.rivals ?? [])] : []);   // campos, cercas y casas que tapaban una cueva
+    clearRoofs(grid, world);
     toast(`Partida cargada · ${clock.label()}${moved ? '. Lo que tapaba las cuevas se movió a otro lugar' : ''}`);
   } catch (err) { toast('No se pudo cargar: ' + err.message); }
 }
@@ -1778,7 +1781,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 223;
+export const VERSION = 224;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
