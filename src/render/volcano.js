@@ -16,7 +16,7 @@ const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[
 // ---- capa fija: roca volcánica y ceniza (se rehace cuando cambia, como mucho dos veces por segundo) ----
 const BASALT = [[44, 40, 46], [58, 53, 58], [72, 66, 70]], CRACK = [28, 24, 30];
 const ASH = [[188, 184, 178], [166, 162, 156]];
-let layer = null, layerVer = -1, layerGrid = null, layerAt = 0;
+let layer = null, layerBox = null, layerVer = -1, layerGrid = null, layerAt = 0;
 function buildLayer(grid) {
   const W = grid.w * TX, H = grid.h * TX;
   if (!layer || layer.width !== W || layer.height !== H) { layer = document.createElement('canvas'); layer.width = W; layer.height = H; }
@@ -24,8 +24,10 @@ function buildLayer(grid) {
   c.clearRect(0, 0, W, H);
   let x0 = grid.w, y0 = grid.h, x1 = -1, y1 = -1;                     // solo la zona con roca o ceniza
   for (let i = 0; i < grid.basalt.length; i++) if (grid.basalt[i] || grid.ash[i]) { const x = i % grid.w, y = (i / grid.w) | 0; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  layerBox = null;
   if (x1 < 0) return;
   x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(grid.w - 1, x1 + 1); y1 = Math.min(grid.h - 1, y1 + 1);
+  layerBox = [x0, y0, x1 - x0 + 1, y1 - y0 + 1];
   const bw = (x1 - x0 + 1) * TX, bh = (y1 - y0 + 1) * TX, img = c.createImageData(bw, bh), d = img.data, seed = grid.map.seed ?? 1;
   const bas = i => (grid.basalt[i] ? Math.min(1, grid.basalt[i] / 50) : 0), ash = i => grid.ash[i] / 100;
   for (let py = 0; py < bh; py++) for (let px = 0; px < bw; px++) {
@@ -169,7 +171,7 @@ export function drawVolcanoes(ctx, grid, cam, now, vw, vh, dark = 0, pick = null
     if (pick === v) { const u = t / TX; ctx.drawImage(outlined(img, '#f2c94c'), x - u, y - u, sw + 2 * u, sh + 2 * u); }   // elegido: borde amarillo
     else ctx.drawImage(img, x, y, sw, sh);
   }
-  if (layer) ctx.drawImage(layer, cam.x, cam.y, grid.w * t, grid.h * t);
+  if (layerBox) { const [x, y, w, h] = layerBox; ctx.drawImage(layer, x * TX, y * TX, w * TX, h * TX, cam.x + x * t, cam.y + y * t, w * t, h * t); }   // solo la parte con roca o ceniza
 }
 // El cráter y el humo van encima de la lava.
 export function drawCraters(ctx, grid, cam, now, vw, vh, dark = 0) {

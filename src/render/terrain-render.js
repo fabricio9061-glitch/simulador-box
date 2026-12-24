@@ -45,6 +45,15 @@ function ramp(t) {                       // t de 0 (profundo) a 1 (orilla)
 }
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
+// Lo que queda de pantalla alrededor del mapa, en hasta 4 franjas sin encimarse y en píxeles enteros (se meten menos de un
+// píxel debajo del mapa, que se dibuja después). Mucho más barato que recortar con clip.
+export function aroundMap(ctx, cam, mw, mh, vw, vh) {
+  const k = ctx.getTransform().a || 1, up = v => Math.ceil(v * k) / k, dn = v => Math.floor(v * k) / k, lim = (v, m) => Math.max(0, Math.min(m, v));
+  const l = lim(up(cam.x), vw), r = lim(dn(cam.x + mw), vw), t = lim(up(cam.y), vh), b = lim(dn(cam.y + mh), vh);
+  if (r <= l || b <= t) return [[0, 0, vw, vh]];
+  return [[0, 0, vw, t], [0, b, vw, vh - b], [0, t, l, b - t], [r, t, vw - r, b - t]].filter(([, , w, h]) => w > 0 && h > 0);
+}
+
 // Dibuja el mapa completo en un canvas fuera de pantalla, píxel a píxel,
 // y prepara las capas del agua animada (brillos y espuma) que se pintan encima en cada cuadro.
 export class TerrainRenderer {
@@ -211,48 +220,51 @@ export class TerrainRenderer {
   drawOpenSea(ctx, cam, timeMs, vw, vh) {
     if (!this.canvas.width) return;
     const mw = this.canvas.width * cam.z, mh = this.canvas.height * cam.z;
+    const out = aroundMap(ctx, cam, mw, mh, vw, vh);
+    if (!out.length) return;                                  // la pantalla está toda adentro del mapa
     ctx.save();
-    ctx.beginPath(); ctx.rect(0, 0, vw, vh); ctx.rect(cam.x, cam.y, mw, mh); ctx.clip('evenodd');
-    ctx.fillStyle = this.seaRGB ?? `rgb(${WATER[0].join(',')})`; ctx.fillRect(0, 0, vw, vh);
+    ctx.fillStyle = this.seaRGB ?? `rgb(${WATER[0].join(',')})`; for (const r of out) ctx.fillRect(...r);
     const wa = waveAlpha(cam);
     if (!wa) { ctx.restore(); return; }
     ctx.globalAlpha = wa;
     const pat = this.#wavePatterns(ctx)[Math.floor(timeMs / 180) % WAVE_FRAMES];
     pat.setTransform?.(new DOMMatrix([cam.z, 0, 0, cam.z, cam.x, cam.y]));
-    ctx.fillStyle = pat; ctx.fillRect(0, 0, vw, vh);
+    ctx.fillStyle = pat; for (const r of out) ctx.fillRect(...r);
     ctx.restore();
   }
 
-  // Pinta encima del terreno las olas que se mueven y la espuma que respira.
-  drawWater(ctx, cam, timeMs, dpr) {
+  // Pinta encima del terreno las olas que se mueven y la espuma que respira. Se arma a la medida del mapa (6 píxeles por
+  // casilla, solo la parte que se ve) y se estira al dibujarla: cuesta lo mismo en cualquier pantalla y al mover la cámara
+  // no hay que rehacerla.
+  drawWater(ctx, cam, timeMs, vw, vh) {
     if (!this.#mask) return;
-    const cw = ctx.canvas.width, ch = ctx.canvas.height;
-    if (!this.#fx || this.#fx.width !== cw || this.#fx.height !== ch) this.#fx = canvasOf(cw, ch);
-    const step = Math.floor(timeMs / 90), key = `${step}|${cam.x}|${cam.y}|${cam.z}|${cw}|${ch}`;
-    if (key !== this.#fxKey || this.#dirty) {                  // rehacer solo si avanzó el cuadro o se movió la cámara
-      this.#fxKey = key; this.#dirty = false;
-      this.#paintWater(cam, step * 90, dpr, cw, ch);
-    }
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(this.#fx, 0, 0); ctx.restore();
+    const G = 64, mw = this.canvas.width, mh = this.canvas.height;
+    const x0 = Math.max(0, Math.floor(-cam.x / cam.z / G) * G), y0 = Math.max(0, Math.floor(-cam.y / cam.z / G) * G);
+    const w = Math.min(mw, Math.ceil((vw - cam.x) / cam.z / G) * G) - x0, h = Math.min(mh, Math.ceil((vh - cam.y) / cam.z / G) * G) - y0;
+    if (w <= 0 || h <= 0) return;
+    if (!this.#fx) this.#fx = canvasOf(w, h);
+    if (this.#fx.width < w || this.#fx.height < h) { this.#fx.width = Math.max(w, this.#fx.width); this.#fx.height = Math.max(h, this.#fx.height); this.#dirty = true; }
+    const step = Math.floor(timeMs / 90), wa = waveAlpha(cam), key = `${step}|${x0}|${y0}|${w}|${h}|${wa}`;
+    if (key !== this.#fxKey || this.#dirty) { this.#fxKey = key; this.#dirty = false; this.#paintWater(step * 90, x0, y0, w, h, wa); }
+    ctx.drawImage(this.#fx, 0, 0, w, h, cam.x + x0 * cam.z, cam.y + y0 * cam.z, w * cam.z, h * cam.z);
   }
 
-  #paintWater(cam, timeMs, dpr, cw, ch) {
-    const fx = this.#fx.getContext('2d'), mw = this.canvas.width, mh = this.canvas.height;
-    const k = Math.floor(timeMs / 180) % WAVE_FRAMES;
-    fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, cw, ch);
+  #paintWater(timeMs, x0, y0, w, h, wa) {
+    const fx = this.#fx.getContext('2d'), k = Math.floor(timeMs / 180) % WAVE_FRAMES;
+    fx.setTransform(1, 0, 0, 1, 0, 0); fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over';
+    fx.clearRect(0, 0, w, h);
     fx.imageSmoothingEnabled = false;
-    fx.setTransform(dpr * cam.z, 0, 0, dpr * cam.z, dpr * cam.x, dpr * cam.y);
-    fx.globalCompositeOperation = 'source-over';
-    fx.fillStyle = this.#wavePatterns(fx)[k];
-    fx.globalAlpha = waveAlpha(cam);
-    fx.fillRect(0, 0, mw, mh);
-    fx.globalAlpha = 1;
-    fx.globalCompositeOperation = 'destination-in';          // solo sobre el agua abierta
-    fx.drawImage(this.#mask, 0, 0);
-    fx.globalCompositeOperation = 'source-over';
+    if (wa > 0) {
+      fx.setTransform(1, 0, 0, 1, -x0, -y0);                  // el dibujo de las olas, siempre pegado al mapa
+      fx.fillStyle = this.#wavePatterns(fx)[k]; fx.globalAlpha = wa; fx.fillRect(x0, y0, w, h);
+      fx.setTransform(1, 0, 0, 1, 0, 0); fx.globalAlpha = 1;
+      fx.globalCompositeOperation = 'destination-in';         // solo sobre el agua abierta
+      fx.drawImage(this.#mask, x0, y0, w, h, 0, 0, w, h);
+      fx.globalCompositeOperation = 'source-over';
+    }
     const s = Math.sin(timeMs / 700);
-    fx.globalAlpha = 0.35 + 0.65 * Math.max(0, s); fx.drawImage(this.#foamA, 0, 0);
-    fx.globalAlpha = 0.35 + 0.65 * Math.max(0, -s); fx.drawImage(this.#foamB, 0, 0);
+    fx.globalAlpha = 0.35 + 0.65 * Math.max(0, s); fx.drawImage(this.#foamA, x0, y0, w, h, 0, 0, w, h);
+    fx.globalAlpha = 0.35 + 0.65 * Math.max(0, -s); fx.drawImage(this.#foamB, x0, y0, w, h, 0, 0, w, h);
     fx.globalAlpha = 1;
   }
 }

@@ -1,7 +1,7 @@
 // Terreno de cerca a la misma escala que los sprites: 16 píxeles por casilla (los árboles, animales y casas usan 16).
 // Se pinta por trozos de 16x16 casillas cuando la cámara se acerca, solo la tierra (el agua animada queda debajo),
 // y se guardan los trozos ya hechos. Al editar el terreno se borran.
-import { TILE } from './terrain-render.js';
+import { TILE, aroundMap } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { rockAt, nearRock, footBiome, isRock, PEBBLE } from './mountain.js';
@@ -122,12 +122,23 @@ export function drawWaterSparkles(ctx, map, cam, vw, vh, timeMs, grid = null) {
   }
 }
 
+// ¿Ya están pintados todos los trozos que se ven? Entonces tapan todo el mapa y lo de abajo (el mapa chico y sus olas) no
+// hace falta dibujarlo.
+export function detailCovers(map, sea, cam, vw, vh) {
+  if (cacheKey !== `${map.seed}|${map.W}|${map.H}|${map.version ?? 0}|${sea}`) return false;
+  const span = CHUNK * TILE * cam.z;
+  const x0 = Math.max(0, Math.floor(-cam.x / span)), y0 = Math.max(0, Math.floor(-cam.y / span));
+  const x1 = Math.min(Math.ceil(map.W / CHUNK) - 1, Math.floor((vw - cam.x) / span)), y1 = Math.min(Math.ceil(map.H / CHUNK) - 1, Math.floor((vh - cam.y) / span));
+  for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) if (!cache.has(cy * 1000 + cx)) return false;
+  return true;
+}
+
 // Dibuja los trozos visibles; crea como mucho `budget` trozos nuevos por cuadro (los demás, en los siguientes).
 export function drawTerrainDetail(ctx, map, sea, cam, vw, vh, budget = 3, grid = null) {
   const lk = grid?.lakeId ? { id: grid.lakeId, wet: grid.lakeWet, v: grid.lakeVersion } : null;
   const key = `${map.seed}|${map.W}|${map.H}|${map.version ?? 0}|${sea}`;
   if (key !== cacheKey) { cache.clear(); cacheKey = key; }
-  const span = CHUNK * TILE * cam.z;
+  const span = CHUNK * TILE * cam.z, dp = ctx.getTransform().a || 1, snap = v => Math.round(v * dp) / dp;   // bordes en píxeles enteros: sin rendijas entre trozos
   const x0 = Math.max(0, Math.floor(-cam.x / span)), y0 = Math.max(0, Math.floor(-cam.y / span));
   const x1 = Math.min(Math.ceil(map.W / CHUNK) - 1, Math.floor((vw - cam.x) / span)), y1 = Math.min(Math.ceil(map.H / CHUNK) - 1, Math.floor((vh - cam.y) / span));
   for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
@@ -136,7 +147,8 @@ export function drawTerrainDetail(ctx, map, sea, cam, vw, vh, budget = 3, grid =
     if (c && c.hasLake && lk && c.lakeV !== lk.v && budget > 0) { budget--; c = paintChunk(map, sea, cx, cy, lk); cache.set(k, c); }   // el lago subió o bajó
     if (!c) { if (budget-- <= 0) continue; c = paintChunk(map, sea, cx, cy, lk); cache.set(k, c); if (cache.size > MAX) cache.delete(cache.keys().next().value); }
     else { cache.delete(k); cache.set(k, c); }                       // recién usado
-    ctx.drawImage(c, cam.x + cx * span, cam.y + cy * span, span, span);
+    const X = snap(cam.x + cx * span), Y = snap(cam.y + cy * span);
+    ctx.drawImage(c, X, Y, snap(cam.x + (cx + 1) * span) - X, snap(cam.y + (cy + 1) * span) - Y);
   }
 }
 
@@ -144,7 +156,8 @@ export function drawTerrainDetail(ctx, map, sea, cam, vw, vh, budget = 3, grid =
 // el mar del mapa a 16 píxeles por casilla, para que no se note dónde termina el mapa.
 let openPat = null, openSeed = null;
 export function drawOpenSeaDetail(ctx, map, cam, vw, vh, timeMs) {
-  const { W, H, seed } = map, z = TILE * cam.z, u = z / DETAIL, N = 256;
+  const { W, H, seed } = map, z = TILE * cam.z, u = z / DETAIL, N = 256, out = aroundMap(ctx, cam, W * z, H * z, vw, vh);
+  if (!out.length) return;
   if (!openPat || openSeed !== seed) {
     const c = document.createElement('canvas'); c.width = N; c.height = N;
     const x = c.getContext('2d'), img = x.createImageData(N, N), p = img.data, col = WATER[WATER.length - 1];
@@ -159,10 +172,9 @@ export function drawOpenSeaDetail(ctx, map, cam, vw, vh, timeMs) {
     openPat = ctx.createPattern(c, 'repeat'); openSeed = seed;
   }
   ctx.save();
-  ctx.beginPath(); ctx.rect(0, 0, vw, vh); ctx.rect(cam.x, cam.y, W * z, H * z); ctx.clip('evenodd');
   openPat.setTransform?.(new DOMMatrix([u, 0, 0, u, cam.x, cam.y]));
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = openPat; ctx.fillRect(0, 0, vw, vh);
+  ctx.fillStyle = openPat; for (const r of out) ctx.fillRect(...r);
   const t = timeMs / 1000;                                               // brillos que aparecen y se van (como en el mapa)
   ctx.fillStyle = 'rgba(220,240,255,0.75)';
   const x0 = Math.floor(-cam.x / z) - 1, y0 = Math.floor(-cam.y / z) - 1, x1 = Math.ceil((vw - cam.x) / z), y1 = Math.ceil((vh - cam.y) / z);
