@@ -23,7 +23,7 @@ import { kin } from './herd.js';
 export const KEEP = { wolf: 'stay', bear: 'cover', fox: 'bury', snake: 'whole', jaguar: 'drag', caiman: 'stash', eagle: 'perch', owl: 'perch', shark: 'circle' };
 const DAY = TICKS_PER_DAY;
 let seq = 1;
-const NAME = id => SPECIES[id]?.name?.toLowerCase() ?? ({ jaguar: 'jaguar', caiman: 'cocodrilo', eagle: 'águila', owl: 'búho', shark: 'tiburón', vulture: 'buitre', duck: 'pato', monkey: 'mono', heron: 'garza', turtle: 'tortuga marina', anteater: 'oso hormiguero', frog: 'rana', crab: 'cangrejo', bat: 'murciélago', swallow: 'golondrina', person: 'aldeano', human: 'aldeano' }[id] ?? id);
+const NAME = id => SPECIES[id]?.name?.toLowerCase() ?? ({ jaguar: 'jaguar', caiman: 'cocodrilo', eagle: 'águila', owl: 'búho', shark: 'tiburón', vulture: 'buitre', duck: 'pato', monkey: 'mono', heron: 'garza', turtle: 'tortuga marina', tortoise: 'tortuga de tierra', anteater: 'oso hormiguero', frog: 'rana', crab: 'cangrejo', bat: 'murciélago', swallow: 'golondrina', person: 'aldeano', human: 'aldeano' }[id] ?? id);
 const A = id => ({ eagle: 'el águila', human: 'una persona' }[id] ?? `el ${NAME(id)}`);
 
 // El cadáver nuevo (systems/death.js): qué animal era y cuánta carne tenía al morir.

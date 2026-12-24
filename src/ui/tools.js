@@ -44,10 +44,11 @@ export const TOOLS = [
   { id: 'monkey', label: 'Monos', color: '#8a5a32', cat: 'life', role: 'wild', bug: 'monkey' },
   { id: 'jaguar', label: 'Jaguar', color: '#e8a83a', cat: 'life', role: 'hunt', bug: 'jaguar' },
   { id: 'anteater', label: 'Oso hormiguero', color: '#7e6e5c', cat: 'life', role: 'wild', bug: 'anteater' },
+  { id: 'tortoise', label: 'Tortuga de tierra', color: '#c89a4a', cat: 'life', role: 'wild', bug: 'tortoise' },
   { id: 'fish', label: 'Peces', color: '#7c8f86', cat: 'life', role: 'water', bug: 'fish' },
   { id: 'duck', label: 'Patos', color: '#2f7a46', cat: 'life', role: 'water', bug: 'duck' },
   { id: 'frog', label: 'Ranas', color: '#5a9e3c', cat: 'life', role: 'water', bug: 'frog' },
-  { id: 'turtle', label: 'Tortugas', color: '#3a8048', cat: 'life', role: 'water', bug: 'turtle' },
+  { id: 'turtle', label: 'Tortuga marina', color: '#3a8048', cat: 'life', role: 'water', bug: 'turtle' },
   { id: 'crab', label: 'Cangrejos', color: '#d04a3a', cat: 'life', role: 'water', bug: 'crab' },
   { id: 'caiman', label: 'Cocodrilo', color: '#5a6a2a', cat: 'life', role: 'water', bug: 'caiman' },
   { id: 'shark', label: 'Tiburón', color: '#5f636b', cat: 'life', role: 'water', bug: 'shark' },
@@ -88,7 +89,7 @@ export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
 import { iconURL } from './icons.js';
 import { iconHD } from './icons-hd.js?v=146';
-import { lifeIcon } from './icons-life.js?v=165';
+import { lifeIcon } from './icons-life.js?v=229';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -124,6 +125,7 @@ const TIPS = {
   eagle: 'Águila: anida en árboles altos, mejor en cerros; caza patos, conejos, ratones, serpientes y gallinas sueltas',
   swallow: 'Golondrinas: en primavera y verano cazan mariposas, moscas y saltamontes al vuelo',
   anteater: 'Oso hormiguero: va de hormiguero en hormiguero comiéndose las hormigas; si se las come todas, el hormiguero se muere',
+  tortoise: 'Tortuga de tierra: camina despacio comiendo pasto y bayas, toma sol a la mañana y, si algo la asusta, se mete en el caparazón. Pasa el invierno enterrada',
   heron: 'Garza: se para en la orilla de las lagunas, quieta, y ensarta ranas y renacuajos con el pico; anida arriba de un árbol cerca del agua',
   vulture: 'Buitre: anida en los riscos de la montaña y planea buscando cadáveres; limpia la carroña antes de que se pudra',
   fish: 'Peces: tocá un lago o el mar y se suman a sus peces. En tierra no pueden respirar y se mueren',

@@ -26,6 +26,7 @@ export const FOODWEB = {
   sardina: { name: 'Sardina', level: 1, eats: ['algas', 'plancton', 'krill'], kind: 'pfish', sp: 2 },   // cuela plancton (y alguna larva de krill)
   krill: { name: 'Krill', level: 1, eats: ['plancton'] },
   lisa: { name: 'Lisa', level: 1, eats: ['algas'], kind: 'pfish', sp: 4 },
+  tortoise: { name: 'Tortuga de tierra', level: 1, eats: ['pasto', 'bayas'] },   // de grande casi nadie le abre el caparazón
   bee: { name: 'Abeja', level: 1, eats: ['nectar'], bug: true },
   butterfly: { name: 'Mariposa', level: 1, eats: ['nectar'], bug: true },
   caterpillar: { name: 'Oruga', level: 1, eats: ['hojas', 'pasto'], bug: true },
@@ -44,8 +45,8 @@ export const FOODWEB = {
   turtle: { name: 'Tortuga marina', level: 2, eats: ['algas', 'sardina', 'lisa'] },
   whale: { name: 'Ballena', level: 2, eats: ['krill'] },   // la más grande come de lo más chico: cuela krill con las barbas (a la cría la puede atacar un tiburón)
   // 3 · cazadores medianos
-  fox: { name: 'Zorro', level: 3, eats: ['rabbit', 'chicken', 'mouse', 'frog', 'duck', 'crab', 'turtle', 'huevos', 'bayas', 'snake'] },   // a la víbora la caza a veces (y se arriesga a que lo pique)
-  snake: { name: 'Serpiente', level: 3, eats: ['mouse', 'rabbit', 'chicken', 'frog', 'duck', 'crab', 'huevos'] },   // a una persona la muerde solo para defenderse
+  fox: { name: 'Zorro', level: 3, eats: ['rabbit', 'chicken', 'mouse', 'frog', 'duck', 'crab', 'turtle', 'tortoise', 'huevos', 'bayas', 'snake'] },   // a la víbora la caza a veces (y se arriesga a que lo pique)
+  snake: { name: 'Serpiente', level: 3, eats: ['mouse', 'rabbit', 'chicken', 'frog', 'duck', 'crab', 'tortoise', 'huevos'] },   // a una persona la muerde solo para defenderse
   owl: { name: 'Búho', level: 3, eats: ['mouse', 'rabbit', 'frog', 'bat', 'swallow', 'cricket', 'hopper'] },
   heron: { name: 'Garza', level: 3, eats: ['frog', 'tadpole', 'carpa', 'trucha'] },   // la cazadora de ranas: las prefiere; si no hay, un pez de la orilla
   trucha: { name: 'Trucha', level: 3, eats: ['carpa', 'tadpole', 'frog'], kind: 'pfish', sp: 1 },
@@ -53,10 +54,10 @@ export const FOODWEB = {
   // 4 · superpredadores
   wolf: { name: 'Lobo', level: 4, eats: ['cow', 'sheep', 'goat', 'deer', 'rabbit', 'boar', 'pig', 'duck', 'crab', 'carroña', 'fox'] },   // al zorro lo mata si lo agarra (le compite la comida)
   bear: { name: 'Oso', level: 4, eats: ['cow', 'sheep', 'deer', 'rabbit', 'boar', 'pig', 'human', 'duck', 'crab', 'bayas', 'miel', 'carroña', 'wolf', 'fox'] },   // lobos y zorros: rara vez (sobre todo los chicos; los grandes se defienden)
-  jaguar: { name: 'Jaguar', level: 4, eats: ['deer', 'boar', 'rabbit', 'pig', 'fox', 'monkey', 'turtle', 'anteater', 'caiman', 'human', 'carroña'] },
+  jaguar: { name: 'Jaguar', level: 4, eats: ['deer', 'boar', 'rabbit', 'pig', 'fox', 'monkey', 'turtle', 'tortoise', 'anteater', 'caiman', 'human', 'carroña'] },
   caiman: { name: 'Cocodrilo', level: 4, eats: ['carpa', 'trucha', 'frog', 'tadpole', 'cricket', 'duck', 'monkey', 'caiman', 'human', 'rabbit', 'deer', 'pig', 'boar', 'sheep', 'goat', 'mouse', 'fox', 'chicken'] },   // el cocodrilo de verdad come sobre todo peces y bichos; aves, de vez en cuando
   shark: { name: 'Tiburón', level: 4, eats: ['sardina', 'lisa', 'caballa', 'duck', 'turtle', 'whale', 'human', 'deer', 'cow', 'sheep', 'goat', 'pig', 'boar', 'rabbit', 'fox', 'monkey', 'jaguar', 'anteater', 'wolf', 'bear'] },   // todo lo que entra al mar
-  eagle: { name: 'Águila', level: 4, eats: ['rabbit', 'mouse', 'chicken', 'snake', 'duck', 'frog', 'crab', 'turtle', 'monkey', 'owl', 'caiman', 'carpa', 'carroña'] },
+  eagle: { name: 'Águila', level: 4, eats: ['rabbit', 'mouse', 'chicken', 'snake', 'duck', 'frog', 'crab', 'turtle', 'tortoise', 'monkey', 'owl', 'caiman', 'carpa', 'carroña'] },
   human: { name: 'Persona', level: 5, eats: ['cultivos', 'bayas', 'miel', 'cow', 'sheep', 'goat', 'pig', 'chicken', 'deer', 'boar', 'rabbit', 'carpa', 'trucha', 'sardina', 'lisa', 'caballa'] },
   // carroñeros y descomponedores
   vulture: { name: 'Buitre', level: 4, eats: ['carroña'], scavenger: true },

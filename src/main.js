@@ -8,7 +8,7 @@ import { humanMindText } from './ai/human-mind.js';
 import { critterEthText } from './ai/critter-ethology.js';
 import { bodyText } from './ai/body.js';
 import { iconHD, fitIcon } from './ui/icons-hd.js?v=146';
-import { lifeIcon } from './ui/icons-life.js?v=165';
+import { lifeIcon } from './ui/icons-life.js?v=229';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
@@ -69,7 +69,7 @@ import { findPath } from './ai/pathfinding.js';
 import { SPECIES } from './data/species.js';
 import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
 import { reproductionSystem, hatchSystem } from './systems/reproduction.js';
-import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=165';
+import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=229';
 import { FOODWEB, CAUSE } from './data/foodweb.js';
 import { needsSystem } from './systems/needs.js';
 import { vitalitySystem, vitalText, vitalOf, vitalThought, hasBody } from './ai/vitality.js';
@@ -117,7 +117,7 @@ import { HD_Z, villagerFrame } from './render/hd.js';
 import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
 import { Camera } from './render/camera.js';
 import { Shaders } from './render/shaders.js';
-import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=228';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=229';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { spriteFrame } from './render/sprites.js';
 import { serialize, deserialize, store, fetchSaved, KEYS } from './core/save.js';
 
@@ -237,7 +237,7 @@ function bugsText() {
   return `<dt>Flores e insectos</dt><dd>${grid.blooming ?? 0} flores abiertas de ${grid.flowerCount ?? 0} · ${hives.length} panales (${honey} de miel)${kept ? ` · ${kept} ${kept === 1 ? 'colmena' : 'colmenas'} en colmenares` : ''} · ${(grid.anthills ?? []).length} hormigueros · ${c.butterfly} mariposas · ${c.caterpillar} orugas · ${c.hopper} saltamontes · ${c.cricket} grillos · ${c.fly} moscas</dd>`
     + `<dt>Lagos y noche</dt><dd>${k.duck} patos${k.duckling ? ` y ${k.duckling} patitos` : ''} · ${k.frog} ranas · ${k.owl} búhos · ${k.bat} murciélagos en ${k.colonies} cuevas</dd>`
     + `<dt>Cazadores</dt><dd>${k.eagle} águilas · ${k.vulture} buitres · ${k.heron} garzas · ${k.shark} tiburones · ${k.whale} ballenas${k.calf ? ` (${k.calf} ballenitas)` : ''} · ${String(Math.round(k.krill * 10) / 10).replace('.', ',')} t de krill · ${k.swallow} golondrinas · ${k.anteater} osos hormigueros · ${grid.burrows?.length ?? 0} madrigueras</dd>`
-    + `<dt>Costa y bosque</dt><dd>${k.turtle} tortugas marinas${k.hatchling ? ` (y ${k.hatchling} tortuguitas corriendo al mar)` : ''} · ${(grid.critterState?.turtleNests ?? []).length} nidos · ${k.crab} cangrejos · ${k.monkey} monos en ${(grid.critterState?.troops ?? []).length} tropas · ${k.jaguar} jaguares</dd>`;
+    + `<dt>Costa y bosque</dt><dd>${k.turtle} tortugas marinas${k.hatchling ? ` (y ${k.hatchling} tortuguitas corriendo al mar)` : ''} · ${(grid.critterState?.turtleNests ?? []).length} nidos · ${k.crab} cangrejos · ${k.tortoise} tortugas de tierra · ${k.monkey} monos en ${(grid.critterState?.troops ?? []).length} tropas · ${k.jaguar} jaguares</dd>`;
 }
 // Contador que salta cuando sube o baja.
 function setCount(id, n) {
@@ -426,7 +426,7 @@ function popSample(tick) {
   return { d: Math.floor(tick / TICKS_PER_DAY), s: grid.season ?? 0, b: tot(stats.births), x: tot(stats.deaths), ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, heron: k.heron, shark: k.shark, swallow: k.swallow,
     bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: b.fly,
     hives: (grid.hives ?? []).length, anthills: (grid.anthills ?? []).length,
-    turtle: k.turtle, crab: k.crab, monkey: k.monkey, jaguar: k.jaguar, caiman: k.caiman, whale: k.whale, krill: Math.round(k.krill * 10) / 10, plankton: Math.round(planktonMean(grid) * 100),
+    turtle: k.turtle, tortoise: k.tortoise, crab: k.crab, monkey: k.monkey, jaguar: k.jaguar, caiman: k.caiman, whale: k.whale, krill: Math.round(k.krill * 10) / 10, plankton: Math.round(planktonMean(grid) * 100),
     fish: Math.round((grid.lakes ?? []).reduce((t, L) => t + (L.sea ? 0 : L.fish ?? 0), 0)), seafish: Math.round((grid.critterState?.seaFish ?? 0.85) * 100) };
 }
 // El resumen: cuadros de arriba, el gráfico (población por grupo o nacimientos y muertes día por día), quién cazó a quién
@@ -1193,7 +1193,7 @@ function bugTool(sx, sy, first) {
   }
   if (tool.bug === 'fish') { toast(releaseFish(grid, tx, ty)); return; }
   if (tool.bug === 'duck' || tool.bug === 'frog') { toast(releaseCritters(grid, tool.bug, tx, ty)); return; }
-  if (['owl', 'eagle', 'vulture', 'heron', 'swallow', 'shark', 'anteater', 'turtle', 'crab', 'monkey', 'jaguar', 'caiman', 'whale', 'krill'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
+  if (['owl', 'eagle', 'vulture', 'heron', 'swallow', 'shark', 'anteater', 'tortoise', 'turtle', 'crab', 'monkey', 'jaguar', 'caiman', 'whale', 'krill'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
   if (tool.bug === 'hive') {
     const h = placeHive(grid, tx, ty);
     toast(h ? `Nuevo panal: el ${h.name}. De día sus abejas salen a buscar flores` : 'Los panales cuelgan de árboles de hoja (robles, abedules, acacias): tocá cerca de uno que no tenga panal');
@@ -1321,6 +1321,7 @@ function clutchAt(wx, wy, r) {
     if (c.k === 'caiman' && c.nest && !c.nest.done) take(c.nest.x, c.nest.y, { k: 'clutch', kind: 'caiman', o: c });
   }
   const cs = grid.critterState ?? {};
+  for (const n of cs.tortNests ?? []) if (n.n > 0) take(n.x, n.y, { k: 'clutch', kind: 'tortoise', o: n });
   for (const n of cs.turtleNests ?? []) if (n.n > 0) take(n.x, n.y, { k: 'clutch', kind: 'turtle', o: n });
   for (const [L, list] of Object.entries(cs.spawn ?? {})) for (const s2 of list ?? []) take(s2.x, s2.y, { k: 'clutch', kind: 'frog', o: s2, L: +L });
   for (const [L, list] of Object.entries(cs.roe ?? {})) for (const s2 of list ?? []) if ((s2.n ?? 1) > 0) take(s2.x, s2.y, { k: 'clutch', kind: 'roe', o: s2, L: +L });
@@ -1343,6 +1344,8 @@ function clutchCard(t) {
   }
   if (t.kind === 'turtle') return withBars({ img: pic2('turtle'), title: 'Nido de tortuga marina', act: `${o.n} huevos enterrados en la arena · ${days(o.at)}`,
     body: `<p>La tortuga salió del mar de noche, cavó un pozo en la arena seca y enterró los huevos. No vuelve: los empolla el calor de la arena${o.hot > 0.6 ? ' (esta playa está caliente: van a salir más hembras)' : ''}. Las tortuguitas salen todas juntas y corren al mar; en el camino las esperan los cangrejos y las águilas.</p>` }, bar(o.at - 8 * TICKS_PER_DAY, o.at));
+  if (t.kind === 'tortoise') return withBars({ img: pic2('tortoise'), title: 'Nido de tortuga de tierra', act: `${o.n} ${o.n === 1 ? 'huevo enterrado' : 'huevos enterrados'} · ${days(o.at)}`,
+    body: `<p>La hembra cavó el pozo con las patas de atrás, enterró los huevos, tapó todo y se fue. Los empolla el calor de la tierra${o.hot > 0.62 ? ' (está caliente: van a salir más hembras)' : o.hot < 0.38 ? ' (está fresca: van a salir más machos)' : ''}. Las primeras noches se huele y lo buscan los zorros, los jabalíes y las serpientes.</p>` }, bar(o.laid, o.at));
   if (t.kind === 'frog') return { img: pic2('frog'), title: 'Huevos de rana', act: `Una puesta en el agua${lake ? ` del ${lake}` : ''} · en unos dos días salen los renacuajos`,
     body: '<p>Una masa de huevitos transparentes con un punto negro, pegada a las plantas de la orilla. Los padres no los cuidan. De cada puesta salen muchos renacuajos; los patos y los peces se comen buena parte.</p>' };
   if (t.kind === 'roe') { const fish = ['carpa', 'trucha', 'sardina', 'caballa', 'lisa'][o.sp ?? 0];
@@ -1533,7 +1536,7 @@ function thingCard(t) {
   if (t.k === 'critter' && o.k === 'fish' && grid.lakes?.[o.L]) return fishCard({ L: grid.lakes[o.L], tx: Math.floor(o.x), ty: Math.floor(o.y), k: 0, n: 1, jump: true });   // el que salta es uno de los peces del lago (o del mar)
   if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) {
     const img = pic(o.k === 'pfish' ? 'fish' : o.k === 'tadpole' ? 'frog' : o.k === 'stranded' ? o.what : o.k);
-    const kid = o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' || o.k === 'heron' ? 'pichón' : o.k === 'duck' ? 'patito' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : o.k === 'pfish' ? 'alevín' : o.k === 'tadpole' ? 'renacuajo' : o.k === 'whale' ? 'ballenita' : o.k === 'krill' ? 'larva' : 'cría';
+    const kid = o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' || o.k === 'heron' ? 'pichón' : o.k === 'duck' ? 'patito' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' || o.k === 'tortoise' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : o.k === 'pfish' ? 'alevín' : o.k === 'tadpole' ? 'renacuajo' : o.k === 'whale' ? 'ballenita' : o.k === 'krill' ? 'larva' : 'cría';
     if (o.mi) return board(card(critterInfo(grid, o), img), o, kid);
     return withMind(withSex(withBars(card(critterInfo(grid, o), img), vitalsOf(o, clock.tick)), o.sex, kid), o);
   }
@@ -1881,7 +1884,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 228;
+export const VERSION = 229;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
