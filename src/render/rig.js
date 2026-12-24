@@ -50,6 +50,8 @@ const OWN = {
   Hunt: (sp, j) => j.leap ? 'leap' : j.listen ? 'listen' : null,
   DenDig: (sp, j, mv) => mv ? null : 'dig',
   BearDig: (sp, j, mv) => mv ? null : j.id == null && j.sniff ? (j.sniff % 24 < 9 ? 'dig' : 'sniff') : 'dig',
+  BearCave: (sp, j, mv) => mv ? null : 'sniff',
+  BearDuel: (sp, j, mv) => mv ? null : j.up ? 'rear' : j.stage === 'fight' ? 'bite' : 'alert',   // por la cueva: rugen, se paran en dos patas y se tiran mordiscos
   BearBed: (sp, j, mv) => mv ? null : j.phase === 'rake' ? 'dig' : null,
   DenEat: (sp, j, mv) => mv ? null : j.at ? 'tear' : 'idle',
   LieLow: (sp, j, mv) => mv ? null : j.nest ? 'lie' : 'low',

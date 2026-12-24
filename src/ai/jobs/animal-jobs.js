@@ -18,6 +18,7 @@ import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lav
 import { noteDanger } from '../../world/danger.js';
 import { floatText, burst } from '../../core/fx.js';
 import { BEAR_JOBS, bearDen, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
+import { CAVE_JOBS } from '../../world/bear-cave.js';
 import { waterFor, RIPE, RIPE_R, rootNear, nearRange } from '../utility.js';
 import { scentTrail, nextScent, NOSE } from '../smell.js';
 import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
@@ -142,11 +143,12 @@ export function warn(ctx, e, predator, q, hurt) {
 }
 
 const DJ = k => ({ get label() { return DEN_JOBS[k].label; }, start: (...a) => DEN_JOBS[k].start?.(...a), step: (...a) => DEN_JOBS[k].step(...a), end: (...a) => DEN_JOBS[k].end?.(...a) });   // la madriguera de los zorros
-const BJ = k => ({ get label() { return BEAR_JOBS[k].label; }, start: (...a) => BEAR_JOBS[k].start?.(...a), step: (...a) => BEAR_JOBS[k].step(...a), end: (...a) => BEAR_JOBS[k].end?.(...a) });   // la osera de los osos
+const bj = k => BEAR_JOBS[k] ?? CAVE_JOBS[k];
+const BJ = k => ({ get label() { return bj(k).label; }, start: (...a) => bj(k).start?.(...a), step: (...a) => bj(k).step(...a), end: (...a) => bj(k).end?.(...a) });   // la osera de los osos
 
 export const JOBS = {
   ...Object.fromEntries(['DenDig', 'DenNest', 'DenTend', 'DenFood', 'DenStay', 'DenRoam', 'DenEat', 'DenHide'].map(k => [k, DJ(k)])),
-  ...Object.fromEntries(['BearDig', 'BearBed', 'BearNurse', 'BearCub'].map(k => [k, BJ(k)])),
+  ...Object.fromEntries(['BearDig', 'BearBed', 'BearNurse', 'BearCub', 'BearCave', 'BearDuel'].map(k => [k, BJ(k)])),
   ...LARDER_JOBS,                                                       // lo que sobra de la presa (larder-jobs.js)
   Dig: WJ('Dig', 'Cavando su madriguera'),
   Hoard: WJ('Hoard', 'Juntando comida para guardar'),
@@ -1237,7 +1239,7 @@ function goToDen(ctx, e, job, x, y, o) {
   if (!fits(o)) return false;
   if (o.x === x && o.y === y) { job.den = o.id; return true; }
   if (!goTo(ctx, e, o.x, o.y, { maxNodes: 6000 })) return false;
-  job.den = o.id; job.going = true; job.label = `Yendo a su osera ${o.name}`;
+  job.den = o.id; job.going = true; job.label = o.cave != null ? `Yendo a su ${o.name.replace(/^./, c => c.toLowerCase())}` : `Yendo a su osera ${o.name}`;
   return true;
 }
 // El que viene por los huevos se encuentra con la clueca encima. El zorro la quiere a ella: va por ella primero ('hen';
@@ -1312,7 +1314,7 @@ function enterBurrow(ctx, e, job) {
 }
 function enterDen(ctx, e, job) {
   const o = job.den != null && enterBearDen(ctx, e, job.den);            // si no llegó, duerme afuera
-  if (o) job.label = `${ctx.w.get(e, 'Brain').hibernating ? 'Hibernando' : 'Durmiendo'} en su osera ${o.name}`;
+  if (o) job.label = `${ctx.w.get(e, 'Brain').hibernating ? 'Hibernando' : 'Durmiendo'} en su ${o.cave != null ? o.name.replace(/^./, c => c.toLowerCase()) : `osera ${o.name}`}`;
 }
 
 // Después de cada mordida: si cayó, el cazador aprende que esa presa le sale; si sigue viva, a lo mejor se da vuelta y

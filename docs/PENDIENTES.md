@@ -1,12 +1,12 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-24, con la v232 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-24, con la v234 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## En marcha
 
 | Qué | Qué pidió el dueño | Estado |
 |---|---|---|
-| Cuevas y oseras | Que cada oso decida si le conviene una cueva de piedra o cavar, y que puedan pelear por la misma cueva, quizás a muerte, buscando en internet cómo es de verdad. Cambia lo de la v225, que dejaba las cuevas solo para murciélagos | Decisión escrita; en curso las peleas. Falta probar varios inviernos |
+| Cuevas y oseras | Que cada oso decida entre cueva y cavar, y que puedan pelear por la misma cueva | Subido en la v234. Probado de otoño a primavera en 3 semillas y con peleas provocadas. Falta ver varios años seguidos, una pelea contra una madre con oseznos adentro (en la prueba el macho la olió y se fue), y si las muertes por pelea achican demasiado la población de osos |
 | Tortugas de tierra | Agregarlas | Subidas en la v231. Falta simular el segundo año, para ver que no se llene ni desaparezcan |
 
 ## Sin probar en aparatos de verdad

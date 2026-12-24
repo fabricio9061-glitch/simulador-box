@@ -93,7 +93,10 @@ export function drawBearDen(ctx, cam, grid, o, who, timeMs, sel = false) {
     ctx.drawImage(sprite(o, grid, tick, false), x, y, W * S, H * S);
     ctx.globalAlpha = white; ctx.drawImage(sprite(o, grid, tick, true), x, y, W * S, H * S); ctx.globalAlpha = 1;
   } else ctx.drawImage(sp, x, y, W * S, H * S);
-  if (!who?.zz) return;
+  if (who?.zz) drawSleepers(ctx, grid, cx, foot, S, timeMs);
+}
+// Hay alguien durmiendo adentro: el aliento y las "z" que salen por la boca (de la osera o de la cueva).
+export function drawSleepers(ctx, grid, cx, foot, S, timeMs) {
   ctx.save();
   if (grid.season === 3) for (let k = 0; k < 3; k++) {                    // el aliento que sale por el agujero en la nieve
     const t = (timeMs / 3200 + k / 3) % 1, r = Math.ceil((1 + t * 2.5)) * S;
@@ -112,6 +115,7 @@ export function drawBearDen(ctx, cam, grid, o, who, timeMs, sel = false) {
 export function drawBearDensFar(ctx, grid, cam, vw, vh) {
   const t = TILE * cam.z;
   for (const o of grid.bearDens ?? []) {
+    if (o.cave != null) continue;                                       // es una cueva: la dibuja render/caves.js
     const x = cam.x + (o.x + 0.5) * t, y = cam.y + (o.y + 0.7) * t;
     if (x < -t || y < -t || x > vw + t || y > vh + t) continue;
     ctx.fillStyle = '#8a6844'; ctx.fillRect(Math.round(x - t * 0.7), Math.round(y - t * 0.3), Math.ceil(t * 1.4), Math.ceil(t * 0.7));
