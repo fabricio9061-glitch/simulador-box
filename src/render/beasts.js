@@ -399,3 +399,13 @@ function snakeBody(e, o) {
     if (tongue) { px(Math.round(W / 2 + hx + 3), Math.round(H + hy), '#d23a4a'); px(Math.round(W / 2 + hx + 4), Math.round(H + hy - 1), '#d23a4a'); px(Math.round(W / 2 + hx + 4), Math.round(H + hy + 1), '#d23a4a'); }
   }, shade(c, 0.4));
 }
+
+// El mismo cuerpo, para cuando se muere (dead.js): sus medidas y sus colores.
+export function deadDef(sp, o) {
+  const D0 = B[sp], k = o.shrink ?? 1;
+  if (!D0) return null;
+  const baby = !!o.young && k < 0.9, P = baby ? babyScaled(D0, k, sp) : scaled(D0, k, sp);
+  let col = D0.pal(o.color ?? '#8a8a8c', SPECIES[sp]?.spot ?? '#2e2620'); if (baby && sp === 'chicken') col = chickPal(col);
+  const spots = D0.spotsOf?.(o.seed, o.sex, o.young);
+  return { ...P, col, sex: o.sex, over: D0.over, spots: spots ? spots.map(([u, v, r, c]) => [u * k, v, r * k * k, c]) : null };
+}

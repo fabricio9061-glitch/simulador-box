@@ -23,7 +23,7 @@ import { kin } from './herd.js';
 export const KEEP = { wolf: 'stay', bear: 'cover', fox: 'bury', snake: 'whole', jaguar: 'drag', caiman: 'stash', eagle: 'perch', owl: 'perch', shark: 'circle' };
 const DAY = TICKS_PER_DAY;
 let seq = 1;
-const NAME = id => SPECIES[id]?.name?.toLowerCase() ?? ({ jaguar: 'jaguar', caiman: 'cocodrilo', eagle: 'águila', owl: 'búho', shark: 'tiburón', vulture: 'buitre' }[id] ?? id);
+const NAME = id => SPECIES[id]?.name?.toLowerCase() ?? ({ jaguar: 'jaguar', caiman: 'cocodrilo', eagle: 'águila', owl: 'búho', shark: 'tiburón', vulture: 'buitre', duck: 'pato', monkey: 'mono', heron: 'garza', turtle: 'tortuga marina', anteater: 'oso hormiguero', frog: 'rana', crab: 'cangrejo', bat: 'murciélago', swallow: 'golondrina', person: 'aldeano', human: 'aldeano' }[id] ?? id);
 const A = id => ({ eagle: 'el águila', human: 'una persona' }[id] ?? `el ${NAME(id)}`);
 
 // El cadáver nuevo (systems/death.js): qué animal era y cuánta carne tenía al morir.
@@ -131,7 +131,7 @@ export function killText(w, mind, x, y, tick, fem = false) {
     return '';
   }
   const d = Math.round(Math.hypot(k.x - x, k.y - y)), left = Math.round(k.car.meat / Math.max(1, k.car.m0 ?? k.car.meat) * 100);
-  const what = k.car.id ? `un ${NAME(k.car.id)}`.replace(/^un (vaca|oveja|cabra|gallina|serpiente)/, 'una $1') : 'un animal';
+  const what = k.car.id ? `un ${NAME(k.car.id)}`.replace(/^un (vaca|oveja|cabra|gallina|serpiente|garza|tortuga|rana|golondrina|águila|carpa|trucha|sardina|caballa|lisa)/, 'una $1') : 'un animal';
   const days = Math.max(0, Math.round((tick - mind.kill.at) / DAY * 10) / 10);
   return `Su presa: ${what}${k.car.hid ? `, ${HOW[k.car.how] ?? 'tapada'}` : ''}, a ${d} ${d === 1 ? 'paso' : 'pasos'}. Le queda ${left}% de la carne${days >= 0.3 ? ` (la cazó hace ${days} ${days === 1 ? 'día' : 'días'})` : ''}. ${fem ? 'Va' : 'Va'} a volver a comer cuando tenga hambre.`;
 }

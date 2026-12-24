@@ -1,4 +1,5 @@
 import { killText, carcassText } from './ai/larder.js';
+import { critName } from './world/remains.js';
 import { drawClouds } from './render/clouds.js';
 import { iconURL, iconCanvas } from './ui/icons.js';
 import { lessonsText } from './ai/learning.js';
@@ -881,6 +882,10 @@ function showPanel() {
     }
     return;
   }
+  if (world.get(selected, 'Carcass')?.crit) {                          // el cuerpo de una criatura chica (world/remains.js)
+    const c = world.get(selected, 'Carcass'), extra = carcassText(c);
+    setPanel(el, { title: `Cadáver de ${critName(c.crit)}`, act: `Causa: ${c.cause} · carne: ${Math.max(1, Math.round(c.meat))}${extra ? ` · ${extra}` : ''}` }); return;
+  }
   const e = selected, sp = SPECIES[world.get(e, 'Species').id], carcass = world.get(e, 'Carcass');
   if (carcass) { setPanel(el, { title: `Cadáver de ${world.has(e, 'Person') ? displayName(world, e) : displayName(world, e).toLowerCase()}`, act: `Causa: ${carcass.cause} · carne: ${Math.round(carcass.meat)}${carcassText(carcass) ? ` · ${carcassText(carcass)}` : ''}` }); return; }
   if (world.has(e, 'Person')) { personPanel(el, e); return; }
@@ -1518,6 +1523,7 @@ function entityAt(sx, sy, hit) {
     const p = drawnAt.get(e) ?? world.get(e, 'Position'), d = Math.hypot(p.x - wx, p.y - wy + (world.has(e, 'Structure') ? 0.6 : 0.4));
     if (d < bd) { bd = d; best = e; }
   }
+  for (const e of world.query('Carcass', 'Position')) if (world.get(e, 'Carcass').crit) { const p = world.get(e, 'Position'), d = Math.hypot(p.x - wx, p.y - wy + 0.2); if (d < Math.min(bd, 1)) { bd = d; best = e; } }
   const tx = Math.floor(wx), ty = Math.floor(wy);
   if (best == null && grid.inside(tx, ty) && grid.built[ty * grid.w + tx] === BUILD.PLAZA) for (const e of world.query('Position', 'Structure')) {   // la plaza: en cualquier parte del empedrado
     const p = world.get(e, 'Position');
@@ -1727,7 +1733,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 218;
+export const VERSION = 219;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
