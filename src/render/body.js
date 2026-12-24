@@ -13,6 +13,7 @@
 // Todo en píxeles del dibujo, mirando a la derecha (x adelante, y abajo, el suelo en y = 0 bajo el centro del cuerpo).
 import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js';
 import { hueShadeHex } from './pixel-light.js';
+import { flesh, limb, voval } from './flesh.js';
 
 // ---- colores ----
 const hex2 = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -177,78 +178,22 @@ function ik(x0, y0, x1, y1, a, b, bend) {
   return [x0 + Math.cos(ang) * a, y0 + Math.sin(ang) * a, x0 + dx, y0 + dy];
 }
 
-// ---- pintar ----
-// Las piezas del cuerpo: cápsulas (cuerpo y cuello) con lomo oscuro y panza clara; manchas que van pegadas al cuerpo.
-function capsules(S, col, spots) {
-  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  for (const [x, y, r] of S) { x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); }
-  const L = [0];
-  for (let k = 1; k < S.length; k++) L.push(L[k - 1] + Math.hypot(S[k][0] - S[k - 1][0], S[k][1] - S[k - 1][1]));
-  for (let j = Math.floor(y0); j <= Math.ceil(y1); j++) for (let i = Math.floor(x0); i <= Math.ceil(x1); i++) {
-    const x = i + 0.5, y = j + 0.5;
-    let best = 9, bv = 0, bu = 0, brr = 1;
-    for (let k = 0; k < S.length - 1; k++) {
-      const [ax, ay, ar] = S[k], [bx, by, br] = S[k + 1], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
-      const t = clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1), cx = ax + dx * t, cy = ay + dy * t, r = ar + (br - ar) * t;
-      const d = Math.hypot(x - cx, y - cy) / r;
-      if (d < best) { best = d; bv = (y - cy) / r; bu = L[k] + (L[k + 1] - L[k]) * t; brr = r; }
-    }
-    if (best > 1) continue;
-    let c = bv < -0.45 ? col.back : bv > (col.bellyAt ?? 0.55) ? col.belly : col.base;   // lomo oscuro arriba, panza clara abajo (sin franjas)
-    if (spots) for (const s of spots) {
-      const du = bu - s[0], dv = (bv - s[1]) * brr;                     // redondas (en píxeles), no rayas
-      const dd = du * du + dv * dv;
-      if (dd < s[2]) { c = dd < s[2] * 0.3 && s[3] ? s[3] : col.spot; break; }
-    }
-    R(i, j, 1, 1, c === col.belly ? volume(c, bv, best, i, j, 1) : volume(c, bv, best, i, j));   // la panza clara no se apaga del todo
-  }
-}
-// Volumen (Codixel: una pieza redonda con una sola luz, de arriba): lo de arriba le da el sol y se aclara, lo de abajo queda
-// en sombra fría; en tonos planos con un tramado de un píxel solo donde se juntan dos tonos. bv: dónde cae el píxel de arriba
-// (-1) a abajo (1) de la pieza; d: lo lejos del centro (0..1). min: el paso más oscuro permitido.
-const VOL = [0.6, 0.78, 1, 1.12, 1.24];                                  // sombra honda, sombra, color, luz, brillo
-function volume(c, bv, d, i, j, min = 0) {
-  const lit = -bv * 0.75 + Math.sqrt(Math.max(0, 1 - d * d)) * 0.45 - 0.2;   // -1 sombra honda .. 1 luz plena
-  const lv = lit * 2.2 + 1.5 + ((i + j) & 1 ? 0.18 : -0.18);
-  let step = lv < 0.5 ? 0 : lv < 1.5 ? 1 : lv < 2.5 ? 2 : lv < 3.5 ? 3 : 4;
-  if (step < min) step = min;
-  return step === 2 ? c : shade(c, VOL[step]);
-}
-// Óvalo lleno con volumen (la cabeza, el hocico): como oval() pero con luz arriba y sombra abajo.
-export function voval(cx, cy, rx, ry, c) {
-  if (rx < 1.2 || ry < 1.2) { oval(cx, cy, rx, ry, c); return; }        // muy chico: no entra la luz
-  for (let j = Math.floor(cy - ry); j <= Math.ceil(cy + ry); j++) for (let i = Math.floor(cx - rx); i <= Math.ceil(cx + rx); i++) {
-    const dx = (i + 0.5 - cx) / rx, dy = (j + 0.5 - cy) / ry, d = Math.hypot(dx, dy);
-    if (d <= 1) R(i, j, 1, 1, volume(c, dy, d, i, j));
-  }
-}
-// Un trazo grueso con volumen (pata, cola): el trazo y, encima, un hilo de luz del lado de arriba y uno de sombra del de abajo.
-function vline(x0, y0, x1, y1, c, w) {
-  line(x0, y0, x1, y1, c, w);
-  if (w < 2) return;
-  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
-  let nx = -dy / L, ny = dx / L;                                         // la normal que apunta hacia abajo
-  if (ny < 0) { nx = -nx; ny = -ny; }
-  if (ny < 0.35) {                                                        // casi vertical (una pata): la sombra del lado de atrás
-    nx = -1; ny = 0;
-  }
-  const o = (w - 1) / 2;
-  line(x0 + nx * o, y0 + ny * o, x1 + nx * o, y1 + ny * o, shade(c, ny < 0.35 ? 0.78 : 0.72), 1);
-  if (w >= 3) line(x0 - nx * o, y0 - ny * o, x1 - nx * o, y1 - ny * o, shade(c, 1.16), 1);
-}
-
-function legPaint(B, P, L, J, col) {
-  const [hx, hy] = L.top, fx = L.fx, fy = L.fy, c = J.c, sw = L.air || L.lift > 0.2;
+// ---- pintar (flesh.js) ----
+function legPaint(B, P, L, J, near) {
+  const [hx, hy] = L.top, fx = L.fx, fy = L.fy, c = J.c, sw = L.air || L.lift > 0.2, C = P.col, col = near ? C.near ?? C.base : C.far;
   let wx, wy;                                                             // corvejón (atrás) o muñeca (adelante)
   if (J.front) { const k = sw ? 0.75 : 0; wx = fx + c * 0.6 * k; wy = fy - c * (1 - 0.3 * k); }
   else { const k = sw ? 0.9 : 0.4; wx = fx - c * 0.45 * (0.6 + k * 0.5); wy = fy - c * 0.9; }
   const [kx, ky, ex, ey] = ik(hx, hy, wx, wy, J.a, J.b, J.front ? -1 : 1);
   const dfx = ex - wx, dfy = ey - wy;                                     // si no llegaba, la pata queda estirada
-  vline(hx, hy, kx, ky, col, J.w ?? 2);                                  // muslo con volumen; la caña y el pie, un paso más en sombra
-  const low = shade(col, 0.84);
-  vline(kx, ky, ex, ey, low, J.w2 ?? 1);
-  line(ex, ey, fx + dfx, fy + dfy - 1, low, J.w2 ?? 1);
-  R(Math.round(fx + dfx - (J.front ? 0 : 1)), Math.round(fy + dfy - 1), J.paw ?? 2, 1, col === P.col.far ? P.col.farPaw ?? col : P.col.paw ?? col);
+  const w = J.w ?? 2, w2 = J.w2 ?? 1, m = J.m ?? (J.front ? w * 1.35 : w * 1.75), sock = near ? C.sock ?? C.near ?? C.base : C.farSock ?? C.sock ?? C.far, dim = near ? 0 : -1;
+  // el muslo (o la paleta) ancho arriba, que nace del cuerpo; se afina hasta la rodilla; la caña y el pie, finos
+  limb(hx, hy, kx, ky, m, (m + w * 2) / 3, near ? C.limb ?? col : col, dim, near, near ? hy + 0.6 : -99);
+  limb(kx, ky, ex, ey, w, w2, near ? C.limb2 ?? col : col, dim, near);
+  limb(ex, ey, fx + dfx, fy + dfy - 1, w2, w2, sock, dim, false);
+  const pw = J.paw ?? 2, X = Math.round(fx + dfx - (J.front ? 0 : 1)), Y = Math.round(fy + dfy - 1);
+  R(X, Y, pw, 1, near ? C.paw ?? col : C.farPaw ?? col);
+  if (C.hoof && w2 > 1) R(X, Y - 1, Math.min(pw, 2), 1, near ? C.paw : C.farPaw ?? C.paw);
 }
 
 // El cuerpo entero. ox, oy: dónde cae el punto de apoyo en el lienzo. head(B, P, x, y, a): dibuja la cabeza.
@@ -256,17 +201,17 @@ export function paintBody(B, P, ox, oy, extra) {
   origin(ox, oy);
   const near = [], far = [];
   B.legs.forEach((L, i) => (P.legs[i].near ? near : far).push(i));
-  for (const i of far) legPaint(B, P, B.legs[i], P.legs[i], P.col.far);
+  for (const i of far) legPaint(B, P, B.legs[i], P.legs[i], false);
   // la cola
   const front = (P.pose[B.mode] ?? P.pose.stand).tailFront;
   if (!front) tail(B, P);
   extra?.under?.();
   // el cuerpo y el cuello
-  const S = B.spine.map(([x, y], k) => [x, y, P.r[k] + (k === 1 || k === 2 ? B.breathe : 0)]);
+  const S = B.spine.map(([x, y], k) => [x, y - (P.bk?.[k] ?? 0) * P.r[k], P.r[k] + (k === 1 || k === 2 ? B.breathe : 0)]);   // bk: el perfil del lomo (la giba del oso, la panza recogida del lobo)
   const H = B.head;
-  capsules(S, P.col, P.spots);
-  capsules([[B.spine[3][0] - 1, B.spine[3][1], P.r[3] * 0.85], [B.nb[0], B.nb[1], P.neckR], [H[0], H[1], P.neckR * 0.9]], P.col, null);
-  for (const i of near) legPaint(B, P, B.legs[i], P.legs[i], P.col.near ?? P.col.base);
+  flesh(S, P.col, { spots: P.spots, fur: P.fur });
+  flesh([[B.spine[3][0] - 1, B.spine[3][1], P.r[3] * 0.85], [B.nb[0], B.nb[1], P.neckR], [H[0], H[1], P.neckR * 0.9]], P.neckCol ? { ...P.col, ...P.neckCol, ...(P.neckCol.hackle && P.sex === 'M' ? { base: P.col.hackleC ?? P.col.base } : null) } : P.col, { fur: P.fur, u: 31 });
+  for (const i of near) legPaint(B, P, B.legs[i], P.legs[i], true);
   if (front) tail(B, P);                                                  // durmiendo: la cola enroscada por delante
   extra?.over?.();
   P.head(B, P, H[0], H[1], B.ha);
@@ -274,11 +219,10 @@ export function paintBody(B, P, ox, oy, extra) {
 }
 
 function tail(B, P) {
-  const T = B.tail, n = T.length - 1;
+  const T = B.tail, n = T.length - 1, W = P.tail.w;
   for (let i = 1; i <= n; i++) {
-    const w = P.tail.w[Math.min(i - 1, P.tail.w.length - 1)], c = P.tail.col?.(i, n) ?? P.col.base;
-    if (w >= 2) vline(T[i - 1].x - 0.5, T[i - 1].y - 0.5, T[i].x - 0.5, T[i].y - 0.5, c, w);
-    else line(T[i - 1].x, T[i - 1].y, T[i].x, T[i].y, c, 1);
+    const w = W[Math.min(i - 1, W.length - 1)], w1 = W[Math.min(i, W.length - 1)], c = P.tail.col?.(i, n, P.col) ?? P.col.tail ?? P.col.base;
+    limb(T[i - 1].x, T[i - 1].y, T[i].x, T[i].y, w, i === n ? w : (w + w1) / 2, c, 0, false, -99, P.tail.bush ? i : 0);
   }
 }
 
@@ -293,13 +237,11 @@ export function bodyKey(B) {
 }
 
 // Un tramo recto del hocico (o la mandíbula) que se afina: de (x, y) en la dirección a, largo len, ancho w0 → w1.
-export function snout(x, y, a, len, w0, w1, c) {
-  const n = Math.max(1, Math.ceil(len)), ca = Math.cos(a), sa = Math.sin(a);
-  for (let k = 0; k <= n; k++) {
-    const f = k / n, w = w0 + (w1 - w0) * f, cx = x + ca * len * f, cy = y + sa * len * f;
-    voval(cx, cy, Math.max(0.5, w / 2), Math.max(0.5, w / 2), c);
-  }
+export function snout(x, y, a, len, w0, w1, c, bias = 0) {
+  const ca = Math.cos(a), sa = Math.sin(a);
+  if (w0 < 1.5) line(x, y, x + ca * len, y + sa * len, c, 1);
+  else flesh([[x, y, w0 / 2], [x + ca * len, y + sa * len, Math.max(0.6, w1 / 2)]], { base: c }, { bias, plain: true });
   return [x + ca * len, y + sa * len];
 }
 export const rot = (a, x, y) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
-export { px, R, line, oval };
+export { px, R, line, oval, voval, flesh, limb };

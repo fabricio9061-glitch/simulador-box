@@ -15,7 +15,8 @@ import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
 import { animalRig, walkPhase, rigSweep } from './rig.js';
-import { beastBody, hasBody } from './beasts.js';
+import { beastBody, beastFrame, hasBody } from './beasts.js';
+import { half } from './plants.js?v=243';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
 import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=243';
@@ -268,6 +269,9 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
         : animalRig(e, { species, sex, look, young, shrink, x: rx, y: ry, run: !!mover?.run, brain, mover, mind: g?.mind, t: timeMs, ink: e === selected ? PICK : INK });
       dw = Math.round(ANIMAL_W * shrink) * scale; dh = Math.round(ANIMAL_H * shrink) * scale;
       iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;            // con margen para la cabeza estirada y la cola
+    } else if (species !== 'human' && hasBody(species)) {                 // de lejos: el mismo cuerpo, a la mitad
+      img = half(beastFrame(species, { color: look.color, sex, young, shrink, pose, q: (e * 0.6180339) % 1, pick: e === selected }));
+      dw = 16 * shrink * scale; dh = 12 * shrink * scale; iw = (img.width - 2) * scale; ih = (img.height - 1.5) * scale;
     } else {
       const img0 = hd && species !== 'human' ? animalFrame(species, sex, look, pose, blink, young)
         : hd ? humanHD(p0, g, sex, mover, brain, pose, frame, blink, timeMs + phase, grid?.w) : spriteFrame(species, sex, look, pose, blink);

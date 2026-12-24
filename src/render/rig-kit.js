@@ -35,6 +35,17 @@ export function R(x, y, w, h, c) {
 // Inclina lo que se pinte después (el cuerpo que sube o baja de adelante): k píxeles por columna, alrededor de la columna x.
 export function tilt(k, x = 0) { shear = k; sx0 = x; }
 export const px = (x, y, c) => R(x, y, 1, 1, c);
+// Un píxel suelto ya convertido a entero (tones() de pixel-light.js), y leer el que hay: para las partes con luz (flesh.js).
+export function put(x, y, v) {
+  if (shear) y += Math.round(shear * (x - sx0));
+  x = Math.floor(x + OX); y = Math.floor(y + OY);
+  if (x >= 0 && y >= 0 && x < FW && y < FH) buf[y * BW + x] = v;
+}
+export function peek(x, y) {
+  if (shear) y += Math.round(shear * (x - sx0));
+  x = Math.floor(x + OX); y = Math.floor(y + OY);
+  return x >= 0 && y >= 0 && x < FW && y < FH ? buf[y * BW + x] : 0;
+}
 export function blob(x, y, w, h, c) { R(x + 1, y, w - 2, h, c); R(x, y + 1, w, h - 2, c); }
 export function oval(cx, cy, rx, ry, c) {                                // óvalo lleno con centro (cx, cy)
   for (let j = Math.floor(cy - ry); j <= Math.ceil(cy + ry); j++) {

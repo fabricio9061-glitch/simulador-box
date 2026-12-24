@@ -23,7 +23,7 @@ export function babyScaled(P, k, key) {
   BABY.set(id, Q);
   return Q;
 }
-export const chickPal = col => ({ ...col, base: '#f2d24a', back: '#e2b83a', belly: '#f8e68a', far: '#c89a2a', near: '#f0c844', wing: '#e8c040', tail: '#e2b83a', comb: null, rim: '#9a7a1e' });
+export const chickPal = col => ({ ...col, base: '#f2d24a', back: '#e2b83a', belly: '#f8e68a', far: '#c89a2a', near: '#f0c844', wing: '#e8c040', wing2: '#c89a2a', muzzle: '#e89a3a', tail: '#e2b83a', comb: null, rim: '#9a7a1e' });
 
 // ---- pichones ----
 const NEST = {

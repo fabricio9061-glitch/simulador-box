@@ -119,7 +119,7 @@ import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } f
 import { drawGrass } from './render/grass.js?v=243';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
-import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
+import { beastFrame } from './render/beasts.js?v=245';
 import { Camera } from './render/camera.js';
 import { Shaders } from './render/shaders.js?v=240';
 import { GpuPainter } from './render/gpu.js?v=240';
@@ -820,8 +820,8 @@ function setPanel(el, { img, title, sub, head = '', act, minis, body, wide = fal
 // Retrato chico de un animal (su propio arte, recortado), por especie, sexo y color.
 const animalPics = new Map();
 function animalPic(e) {
-  const id = world.get(e, 'Species').id, sex = world.get(e, 'Sex')?.sex ?? 'F', g = world.get(e, 'Genes') ?? {}, key = `${id}|${sex}|${g.color}`;
-  if (!animalPics.has(key)) { try { animalPics.set(key, icon(id, sex, { color: g.color ?? SPECIES[id].colors?.[0] ?? '#a08060' })); } catch { animalPics.set(key, icons[id] ?? null); } }
+  const id = world.get(e, 'Species').id, sex = world.get(e, 'Sex')?.sex ?? 'F', g = world.get(e, 'Genes') ?? {}, young = lifeStage(world, e) === 'young', q = (e * 0.6180339) % 1, key = `${id}|${sex}|${g.color}|${young}|${Math.floor(q * 64)}`;
+  if (!animalPics.has(key)) { try { animalPics.set(key, icon(id, sex, { color: g.color ?? SPECIES[id].colors?.[0] ?? '#a08060' }, young, q)); } catch { animalPics.set(key, icons[id] ?? null); } }
   return animalPics.get(key);
 }
 function personPanel(el, e) {
@@ -1677,8 +1677,8 @@ window.addEventListener('blur', () => panKeys.clear());
 // ---- controles ----
 // Iconos de las criaturas a partir de sus propios sprites.
 // Iconos de las criaturas con su arte de cerca (32x24 o 32x32), recortado al dibujo y centrado en un cuadrado.
-function icon(sp, sex, look) {
-  const src = sp === 'human' ? villagerFrame(look, sex, 'down', 0) : hasAnimalHD(sp) ? animalFrame(sp, sex, look, 'stand') : spriteFrame(sp, sex, look, 'stand');
+function icon(sp, sex, look, young = false, q = 0.37) {
+  const src = sp === 'human' ? villagerFrame(look, sex, 'down', 0) : beastFrame(sp, { sex, color: look.color, young, q, shrink: (young ? 0.65 : 1) * (SPECIES[sp].scale ?? 1) });
   return fitIcon(src);                                            // misma escala y encuadre que el resto de los íconos
 }
 const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 'M', { color: '#8d9299' }),

@@ -14,6 +14,7 @@ import * as PRI from './primate.js';
 import * as AVI from './avian.js';
 import * as SHORE from './shore-bodies.js';
 import { critterRig } from './critter-rig.js';
+import { flesh, limb, voval, tuft } from './flesh.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -101,8 +102,10 @@ function lying(P0, o, st, rot, blood) {
     const span = len * (0.62 + rnd() * 0.08) * (far ? 0.86 : 1), a = -Math.PI / 2 + (fr ? 0.62 : -0.3) + (far ? 0.42 : 0) + (rnd() - 0.5) * 0.16;   // tiesas, apenas separadas
     return { top, fx: top[0] + Math.cos(a) * span, fy: top[1] + Math.sin(a) * span };
   });
-  const legs = near => { const c = near ? shade(col.near ?? col.base, 0.86) : shade(col.far, 0.9); P.legs.forEach((J, i) => { if (J.near !== near) return; const L = B.legs[i], [x, y] = L.top, mx = x + (L.fx - x) * 0.5 + (J.front ? 0.6 : -0.6), my = y + (L.fy - y) * 0.5;
-    line(x, y, mx, my, c, J.w ?? 2); line(mx, my, L.fx, L.fy, shade(c, 0.86), J.w2 ?? 1); R(Math.round(L.fx), Math.round(L.fy - 1), J.paw ?? 2, 1, near ? col.paw ?? c : col.farPaw ?? c); }); };
+  const legs = near => { P.legs.forEach((J, i) => { if (J.near !== near) return; const L = B.legs[i], [x, y] = L.top, mx = x + (L.fx - x) * 0.5 + (J.front ? 0.6 : -0.6), my = y + (L.fy - y) * 0.5;
+    const w = J.w ?? 2, w2 = J.w2 ?? 1, up = near ? col.limb ?? col.near ?? col.base : col.far, low = near ? col.limb2 ?? col.near ?? col.base : col.far, sock = near ? col.sock ?? low : col.farSock ?? col.sock ?? low;
+    limb(x, y, mx, my, (J.m ?? w * 1.6) * 0.85, w, up, near ? 0 : -1, near); limb(mx, my, mx + (L.fx - mx) * 0.6, my + (L.fy - my) * 0.6, w, w2, low, near ? 0 : -1); limb(mx + (L.fx - mx) * 0.6, my + (L.fy - my) * 0.6, L.fx, L.fy, w2, w2, sock, near ? 0 : -1);
+    R(Math.round(L.fx), Math.round(L.fy - 1), J.paw ?? 2, 1, near ? col.paw ?? low : col.farPaw ?? low); }); };
   P.legs = [];
   const own = B.legs; B.legs = [];
   const wide = sx - hx + rm * 2;
@@ -121,17 +124,19 @@ function wounds(B, P, st, blood, y0, rm, hx, sx) {
   if (!st) return;
   const rx = [0, 0.26, 0.42, 0.56, 0.66][st] * (sx - hx + rm * 0.6), ry = rm * [0, 0.42, 0.62, 0.78, 0.86][st], cy = y0 + rm * [0, 0.08, 0.25, 0.1, 0.05][st];
   const c = P.col;
-  oval(xm, cy, rx + 0.9, ry + 0.6, mix(c.base, MEATD, 0.65));             // el borde del cuero
-  oval(xm, cy, rx, ry, st >= 4 ? '#4e3a30' : MEATD);
-  if (st < 4) oval(xm - 0.4, cy - ry * 0.25, rx * 0.8, ry * 0.55, MEAT);
-  if (st >= 2 && big) {                                                   // costillas curvas, con el espinazo arriba
-    const step = rm > 4 ? 3 : 2;
-    for (let x = Math.ceil(xm - rx + 1); x <= xm + rx - 1; x += step) {
-      const u = (x - xm) / rx, h = ry * Math.sqrt(Math.max(0, 1 - u * u));
-      line(x, cy - h * 0.85, x + 1, cy, BONE, 1); line(x + 1, cy, x + 0.4, cy + h * 0.75, BONED, 1);
+  // el hueco: el cuero levantado en el borde, hondo arriba (ahí no llega la luz) y carne con brillo abajo
+  oval(xm, cy, rx + 0.9, ry + 0.6, mix(c.base, MEATD, 0.65));
+  oval(xm, cy, rx, ry, st >= 4 ? '#3c2c2a' : '#54191c');
+  if (st < 4) { voval(xm, cy + ry * 0.2, rx * 0.86, ry * 0.72, MEAT); if (big) R(Math.round(xm - rx * 0.4), Math.round(cy + ry * 0.05), Math.max(1, Math.round(rx * 0.3)), 1, '#c8584a'); }
+  if (st >= 2) {                                                          // costillas curvas, separadas, con el espinazo arriba
+    const step = big ? 3 : 2, n = Math.max(1, Math.floor((rx * 2 - 1) / step));
+    for (let i = 0; i < n; i++) {
+      const x = Math.round(xm - (n - 1) * step / 2 + i * step), u = (x - xm) / rx, h = ry * Math.sqrt(Math.max(0, 1 - u * u));
+      if (!big) { px(x, Math.round(cy), BONE); if (st >= 3) px(x, Math.round(cy - 1), BONED); continue; }
+      line(x, cy - h * 0.85, x + 0.9, cy - h * 0.1, BONE, 1); line(x + 0.9, cy - h * 0.1, x + 0.2, cy + h * (st >= 3 ? 0.75 : 0.35), BONED, 1);
     }
-    if (st >= 3) line(xm - rx + 0.5, cy - ry * 0.85, xm + rx - 0.5, cy - ry * 0.8, BONE, 1);
-  } else if (st >= 2) for (let x = Math.ceil(xm - rx); x <= xm + rx; x += 2) px(x, Math.round(cy), BONE);
+    if (st >= 3 && big) for (let x = Math.ceil(xm - rx + 1); x < xm + rx - 1; x++) px(x, Math.round(cy - ry * 0.85), x % 3 ? BONED : BONE);
+  }
   if (st >= 4) {                                                          // casi solo huesos: las ancas también
     oval(hx, y0 + rm * 0.2, rm * 0.5, rm * 0.4, BONED); R(Math.round(hx - 1), Math.round(y0 - 0.2), 2, 1, BONE);
   }
@@ -141,13 +146,16 @@ function snake(o, st, rot, blood) {
   const k = (o.shrink ?? 0.55) / 0.55, c = mix(o.color ?? '#7a5a30', '#6e6a54', [0.12, 0.3, 0.48][rot]), belly = mix(c, '#f0e0a0', 0.55), n = 20;
   return { w: 24 * k, h: 5, paint: () => {
     origin(GX, GY);
-    let a = null;
-    for (let i = 0; i <= n; i++) {
-      const u = i / n, x = (-13 + 25 * u) * k, y = -2.5 + Math.sin(u * 7.5 + o.seed * 6) * 2 * k, th = i > n - 3 ? 3 : i < 3 ? 1 : i < 6 ? 2 : 3, up = i > 7 && i < 15;
-      if (a) { line(a[0], a[1], x, y, st >= 3 && i % 2 ? BONE : st >= 3 ? MEATD : up ? belly : c, th); if (th > 1 && up && i % 2 && st < 3) px(Math.round(x), Math.round(y), shade(belly, 0.8)); }
-      a = [x, y];
-    }
-    oval(a[0] + 1, a[1], 2.2, 1.6, c); px(Math.round(a[0] + 1), Math.round(a[1] - 1), shade(c, 0.6));
+    const S = [];
+    for (let i = 0; i <= n; i++) { const u = i / n; S.push([(-13 + 25 * u) * k, -2.5 + Math.sin(u * 7.5 + o.seed * 6) * 2 * k, i < 2 ? 0.6 : i < 5 ? 1.1 : 1.8]); }
+    const spot = mix(SPECIES.snake?.spot ?? '#d8c070', '#6e6a54', 0.25), dk = shade(c, 0.7), spots = [];
+    for (let u = 4; u < 34; u += 4.2) if (u < 10 || u > 21) spots.push([u, -0.4, 2.4, spot]);
+    flesh(S.slice(0, 8), { base: c, belly, spot: dk }, { spots }); flesh(S.slice(12), { base: c, belly, spot: dk }, { spots });
+    flesh(S.slice(7, 13), { base: belly }, { bias: 0.1 });                // el tramo que quedó panza arriba, con sus escudos
+    for (let i = 7; i < 13; i++) px(Math.round(S[i][0]), Math.round(S[i][1]), shade(belly, 0.84));
+    if (st >= 3) for (let i = 4; i < 17; i++) { const [x, y] = S[i]; px(Math.round(x), Math.round(y), i & 1 ? BONE : MEATD); px(Math.round(x), Math.round(y - 1), i & 1 ? BONED : MEATD); }
+    const a = S[n];
+    voval(a[0] + 1, a[1], 2.4, 1.8, c); px(Math.round(a[0] + 1), Math.round(a[1] - 1), shade(c, 0.5));
     if (blood) R(Math.round(3 * k), Math.round(-3), 3, 2, MEAT);
     origin(0, 0);
   } };
@@ -191,7 +199,7 @@ function flipped(id, o, st, rot, blood) {
     const a = wide * [0, 0.13, 0.2, 0.28, 0.36][st], b = tall * [0, 0.2, 0.28, 0.36, 0.42][st];
     for (const [x, y, c0] of pts) {                                       // lo comido, siempre adentro del cuerpo
       const X = x - mx, Y = y - y1 - 1, d = st ? ((X + 0.5) / a) ** 2 + ((Y + tall / 2) / b) ** 2 : 9;
-      px(X, Y, d < 1 ? (st >= 2 && (X & 1) && d < 0.8 ? BONE : d < 0.5 ? MEAT : MEATD) : mix(c0, '#6e6a54', k));
+      px(X, Y, d < 1 ? (st >= 2 && (X % 3 === 0) && d < 0.8 ? BONE : d < 0.5 ? MEAT : MEATD) : mix(c0, '#6e6a54', k));
     }
     if (blood && !st) R(0, -Math.ceil(tall / 2), 2, 1, MEAT);
     origin(0, 0);
@@ -223,7 +231,7 @@ function heap(how, k, bw, bh, rnd) {
     const t = top[x - X0]; if (t < 1) continue;
     const sl = (top[x - X0 + 1] ?? 0) - (top[x - X0 - 1] ?? 0);           // la ladera que baja a la derecha queda más en sombra
     for (let j = 0; j < t; j++) {
-      const f = (j + 0.5) / Math.max(3, h), g = f * 3.1 + 0.7 + (sl > 0 ? 0.35 : sl < 0 ? -0.35 : 0) + ((x + j) & 1 ? 0.22 : -0.22) + (rnd() < 0.12 ? (rnd() < 0.5 ? 1 : -1) : 0) + (j === t - 1 ? 0.5 : 0);
+      const f = (j + 0.5) / Math.max(3, h), g = f * 3.1 + 0.7 + (sl > 0 ? 0.35 : sl < 0 ? -0.35 : 0) + tuft(x * 0.45 + 7, j * 0.6 + 3) * 1.3 + (j === t - 1 ? 0.5 : 0);
       px(x, -j - 1, c[Math.max(0, Math.min(4, Math.floor(g)))]);
     }
   }
