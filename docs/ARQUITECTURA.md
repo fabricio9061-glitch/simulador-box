@@ -56,6 +56,10 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Edificios | `hd.js`, `buildings.js`, `walls.js`, `well.js`, `flags.js` |
 | Luz, reflejos y noche | `shaders.js`, `weather.js` |
 
+### Lugar en el suelo
+
+`world/ground.js` dice dónde no se puede arar ni construir. `world/spacing.js` separa piedras, vetas y hormigueros: sus dibujos (20 px) son más anchos que la casilla (16), así que dos en casillas pegadas se pisan. `tidyGround` corre una vez por mundo (`grid.tidied`).
+
 ## Agregar una especie
 
 1. Buscar cómo vive de verdad.
