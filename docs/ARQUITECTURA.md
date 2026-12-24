@@ -14,7 +14,8 @@ JavaScript puro con módulos ES. No hay dependencias, compilación ni pruebas un
 | `src/systems/` | Lo que corre para todos: hambre, edad, movimiento, crías, muerte |
 | `src/render/` | Todo el dibujo |
 | `src/ui/` | Herramientas, menú e íconos |
-| `herramientas/` | Prueba automática |
+| `herramientas/` | Pruebas automáticas |
+| `escritorio/` | El programa de Windows (Electron) y cómo se arma |
 
 La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
@@ -72,6 +73,15 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`, `clock`, `cam`, `map`, `stats`, `simulate(ticks)`, `summon(x, y)` (un aldeano), `select(entidad, cosa)` y `paint(x, y, radio, tipo)`. `grid.eth` cuenta cuántas veces pasó cada conducta: sirve para encontrar las que nunca se disparan.
 
 `?jugar` en la dirección entra directo a un mundo, sin el menú.
+
+## El programa de Windows
+
+`escritorio/` envuelve el mismo juego: no hay una versión aparte. `principal.cjs` abre la ventana y sirve los archivos con la dirección propia `juego://simuladorbox/`; `partidas.cjs` escribe las partidas; `puente.cjs` le da al juego `window.escritorio`. En la web eso no existe, y por ahí se bifurca lo poco que cambia (`core/worlds.js`, `main.js`, `ui/menu.js`).
+
+- **Armar:** `cd escritorio && npm install && npm run armar`, desde cualquier sistema. El número sale de `VERSION`. No se sube al repositorio (pesa unos 140 MB). `npm run jugar` lo abre sin armar.
+- **Probar:** `npm run armar -- --para linux` y después `xvfb-run node herramientas/revisar-escritorio.mjs` (en Windows, sin `xvfb-run`). Wine 9 no alcanza a mostrar la ventana.
+- **Sin internet:** el programa tiene prohibido conectarse afuera. Letras, imágenes y sonidos nuevos van en `assets/`, nunca con un enlace.
+- **No cambiar** el nombre `SimuladorBox` de `principal.cjs`, la dirección `juego://simuladorbox` ni la carpeta `partidas`: quien ya juega perdería sus opciones o sus mundos.
 
 ## Trampas conocidas
 

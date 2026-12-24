@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-24, con la v236 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-24, con la v237 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## En marcha
 
@@ -18,8 +18,11 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - El agua nueva (v236): si le gusta y si anda fluida. En la nube, sin placa de video, una pantalla de PC cuesta algo más que antes; en tamaño celular, casi igual.
 - El aspecto de los shaders o los quiere más fuertes o más suaves.
 
+- El programa de Windows (v237): se probó el mismo código en Linux; el `.exe` nunca se abrió en una Windows de verdad. Mirar que abra, la pantalla completa, la velocidad y que las partidas queden.
+
 ## Falta hacer
 
+- **Publicar en Steam** (meta del dueño, 2026-12-24). Hecho: el programa de Windows. Aprobado y sin empezar: pasar los sprites a la placa de video. Propuesto, sin respuesta: música y sonidos, tutorial, logros y guardado en la nube de Steam (la carpeta `partidas` ya está lista para eso). Lo que se paga, la cuenta de Steam y pasar el repositorio a privado los decide él. El `.exe` no está firmado: fuera de Steam, Windows muestra un aviso la primera vez.
 - **Actualizar todos los sprites** al nivel de la lava y el agua nuevas (pedido el 2026-12-24, después del agua).
 - **Sonido y música.** Lo único que suena es un tono al crear un aldeano. El volumen ya está en Opciones.
 - **Hachas y picos:** el aldeano todavía los toma del almacén sin caminar hasta ahí (`src/ai/jobs/villager-jobs.js`). La azada y la lanza sí se van a buscar.

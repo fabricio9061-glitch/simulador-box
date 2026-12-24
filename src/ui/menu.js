@@ -2,7 +2,7 @@
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
 import { iconURL } from './icons.js';
 import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=230';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=230';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=237';
 import { generateTerrain, classify } from '../world/terrain.js';
 import { RGB, FIRST_LAND } from '../world/biomes.js';
 
@@ -38,7 +38,8 @@ export function buildMenu(el, ui) {
         ${last ? big('continue', 'Continuar', `${esc(last.name)} · ${facts(last[newest(last)])}`, true) : ''}
         ${big('new', 'Mundo nuevo', '', !last)}
         ${all.length ? big('worlds', 'Mis mundos', plural(all.length, 'guardado', 'guardados')) : big('import', 'Abrir archivo')}
-        ${big('options', 'Opciones')}</nav><span class="mver">v${ui.version}</span></div>`;
+        ${big('options', 'Opciones')}
+        ${ui.desk ? big('quit', 'Salir del juego') : ''}</nav><span class="mver">v${ui.version}</span></div>`;
     },
     pause() {
       const w = ui.current(), back = get(w.id)?.manual;
@@ -81,6 +82,7 @@ export function buildMenu(el, ui) {
           + (ui.fullscreen.can ? line('Pantalla completa', '', sw('full', ui.fullscreen.on)) : ''),
         sound: () => line('Volumen <b class="mval" id="mvol">' + s.volume + '%</b>', 'Por ahora suena solo cuando creás un aldeano', `<input type="range" data-opt="volume" min="0" max="100" step="5" value="${s.volume}" aria-label="Volumen">`, true),
         game: () => line('Guardado automático', 'También se guarda al salir', seg('autosave', s.autosave, [[1, '1 min'], [2, '2 min'], [5, '5 min'], [0, 'Nunca']]), true)
+          + (ui.desk ? line('Partidas en la compu', 'Un archivo por copia, para guardarlas donde quieras', '<button class="mb" data-go="folder">Abrir carpeta</button>') : '')
           + (inGame ? `<h3 class="msub">Este mundo</h3>
             <label class="mfield"><span>Nombre</span><input id="mrename" maxlength="28" value="${esc(w.name)}" autocomplete="off"></label>
             ${line(`Nivel del mar <b class="mval" id="msea">${Math.round(w.sea * 100)}%</b>`, 'Inunda o descubre tierra ahora mismo', `<input type="range" data-live="sea" min="30" max="65" value="${Math.round(w.sea * 100)}" aria-label="Nivel del mar">`, true)}
@@ -88,7 +90,7 @@ export function buildMenu(el, ui) {
             <p class="mnote">Semilla <b>${Number(w.seed)}</b> · ${SIZE[w.size]} · ${shapeName(w.shape)}<br>${ui.landText()}</p>` : ''),
         keys: () => `<dl class="mkeys">${(TOUCH.matches
           ? [['Arrastrar', 'Mover el mapa'], ['Dos dedos', 'Acercar y alejar'], ['Tocar un animal', 'Ver su ficha'], ['Mantener apretado', 'Menú rápido'], ['Tocar con algo en la mano', 'Soltarlo ahí']]
-          : [['Arrastrar, WASD o flechas', 'Mover el mapa'], ['Rueda, + y −', 'Acercar y alejar'], ['Clic', 'Ver la ficha'], ['Clic derecho', 'Menú rápido'], ['Espacio', 'Pausa'], ['1, 2, 3', 'Velocidad x1, x3 y x10'], ['F', 'Ver todo el mundo'], ['V', 'Ir a la aldea'], ['O', 'Olores'], ['L', 'Shaders'], ['H', 'Esconder los menús'], ['Ctrl + S', 'Guardar'], ['Esc', 'Soltar, cerrar o abrir el menú']]).map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl>`,
+          : [['Arrastrar, WASD o flechas', 'Mover el mapa'], ['Rueda, + y −', 'Acercar y alejar'], ['Clic', 'Ver la ficha'], ['Clic derecho', 'Menú rápido'], ['Espacio', 'Pausa'], ['1, 2, 3', 'Velocidad x1, x3 y x10'], ['F', 'Ver todo el mundo'], ['V', 'Ir a la aldea'], ['O', 'Olores'], ['L', 'Shaders'], ['H', 'Esconder los menús'], ...(ui.desk ? [['F11 o Alt + Enter', 'Pantalla completa']] : []), ['Ctrl + S', 'Guardar'], ['Esc', 'Soltar, cerrar o abrir el menú']]).map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl>`,
       }[tab]();
       return card('Opciones', `<div class="mtabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${l}</button>`).join('')}</div><div class="mopts">${body}</div>`,
         '<button class="mlink" data-go="defaults">Volver a las opciones de fábrica</button>', 'opts');
@@ -151,6 +153,8 @@ export function buildMenu(el, ui) {
     else if (act === 'export') ui.onExport();
     else if (act === 'import') ui.onImport();
     else if (act === 'exit') ui.onExit();
+    else if (act === 'quit') ui.desk.salir();
+    else if (act === 'folder') ui.desk.abrirCarpeta();
     else if (act === 'defaults') { for (const k in DEFAULTS) { setSetting(k, DEFAULTS[k]); ui.onSetting(k); } ui.shaders.reset(); show('options', false); }
   }
   const num = v => (v !== '' && !isNaN(v) ? +v : v);

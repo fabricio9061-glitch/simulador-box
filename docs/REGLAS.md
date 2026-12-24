@@ -39,6 +39,10 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Las golondrinas anidan bajo el alero de una casa, en un peñasco o en un árbol; nunca en el volcán.
 - **Nombres que conoce cualquiera:** jaguar, cocodrilo, trucha, carpa, caballa, garza (no yaguareté, yacaré ni tararira). El macho de la vaca es el toro. Crías: ternero, lobito, osito, conejito, cervatillo, jabalí bebé.
 
+## A dónde va
+
+- **La meta es publicarlo en Steam** (2026-12-24). La versión web, en celular y PC, sigue andando igual: es el mismo código.
+
 ## La interfaz
 
 - Todo en español rioplatense (vos). Textos cortos.
