@@ -4,7 +4,7 @@ import { nearestBurrow } from '../../world/burrows.js';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
-import { findPath } from '../pathfinding.js';
+import { findPath, escapePath } from '../pathfinding.js';
 import { armedOf, strikeBack } from '../../world/armed.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
@@ -108,6 +108,7 @@ const goTo = (ctx, e, tx, ty, opts) => {
   ctx.w.get(e, 'Mover').path = path ?? [];
   return path != null;
 };
+const flames = (grid, path) => (path ?? []).reduce((n, [x, y]) => n + (grid.fire?.[y * grid.w + x] ? 1 : 0), 0);
 const arrived = (ctx, e) => ctx.w.get(e, 'Mover').path.length === 0;
 const rng01 = ctx => (ctx.rng ?? Math.random)();
 // Los bichos que caza el ratón de campo (los que caminan por el suelo), y cómo se ve en su ficha.
@@ -444,26 +445,19 @@ export const JOBS = {
     start(ctx, e, job) {
       const { w, grid } = ctx, p = w.get(e, 'Position'), f = fireNear(grid, p.x, p.y, 8);
       if (f < 0) { job.ok = false; return; }
-      const fx = f % grid.w + 0.5, fy = ((f / grid.w) | 0) + 0.5, d = Math.hypot(p.x - fx, p.y - fy) || 1;
-      const ux = (p.x - fx) / d, uy = (p.y - fy) / d;
-      let target = null;
-      search: for (const dist of [9, 6, 4]) for (const ang of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4]) {
-        const c = Math.cos(ang), s = Math.sin(ang), tx = Math.round(p.x + (ux * c - uy * s) * dist), ty = Math.round(p.y + (ux * s + uy * c) * dist);
-        if (grid.passable(tx, ty) && fireNear(grid, tx + 0.5, ty + 0.5, 4) < 0 && !grid.tree[ty * grid.w + tx]) { target = [tx, ty]; break search; }
-      }
-      if (!target) {                                             // rodeado: a la casilla libre más lejos del fuego que encuentre
-        let bd = -1;
-        for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
-          const tx = Math.round(p.x) + dx, ty = Math.round(p.y) + dy;
-          if (!grid.passable(tx, ty) || grid.fire?.[ty * grid.w + tx]) continue;
-          const f2 = fireNear(grid, tx + 0.5, ty + 0.5, 9), d = f2 < 0 ? 9 : Math.hypot(f2 % grid.w - tx, ((f2 / grid.w) | 0) - ty);
-          if (d > bd) { bd = d; target = [tx, ty]; }
-        }
-      }
-      job.ok = target && goTo(ctx, e, target[0], target[1], { maxNodes: 900 });
+      const [x, y] = tileOf(p), path = escapePath(grid, x, y, (tx, ty) => { const q = fireNear(grid, tx + 0.5, ty + 0.5, 6); return q < 0 ? 6 : Math.hypot(q % grid.w - tx, ((q / grid.w) | 0) - ty); }, { gates: w.get(e, 'Mover').gates ?? !!SPECIES[w.get(e, 'Species').id].opensGates });
+      w.get(e, 'Brain').hes = null;                                      // con el fuego encima no se duda
+      job.ok = !!path; job.n = flames(grid, path);               // cuántas llamas tiene que cruzar sí o sí (si está rodeado)
+      if (path) w.get(e, 'Mover').path = path;
       w.get(e, 'Mover').run = true;
     },
-    step(ctx, e, job) { return !job.ok ? 'FAIL' : arrived(ctx, e) ? 'DONE' : 'RUNNING'; },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (arrived(ctx, e)) return 'DONE';
+      const m = ctx.w.get(e, 'Mover'), g = ctx.grid;                       // el fuego se corrió: si el camino ahora pasa por las llamas, busca otro
+      if (ctx.tick % 5 === e % 5 && flames(g, m.path) > job.n) return 'DONE';
+      return 'RUNNING';
+    },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
   },
 

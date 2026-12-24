@@ -312,6 +312,12 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.fillStyle = '#c9a06a'; ctx.fillRect(sx, sy, 3.5 * u, 3.5 * u);
       ctx.fillStyle = '#8a6239'; ctx.fillRect(sx, sy + 1.5 * u, 3.5 * u, 0.6 * u); ctx.fillRect(sx + 1.4 * u, sy, 0.6 * u, 3.5 * u);
     }
+    if (brain?.job?.type === 'Fodder' && brain.job.phase === 'carry' && !carcass && pose !== 'lie') {   // un brazado de pasto recién cortado
+      const f = p.face < 0 ? -1 : 1, side = (p0.dir ?? 'down') === 'side', bx = cx + (side ? f * dw * 0.14 : 0), y0 = by - dh * (hd ? 0.33 : 0.42) + bob * scale;
+      const back = p0.dir === 'up';                                       // de espaldas, el cuerpo lo tapa: asoman las puntas a los lados
+      for (let k = -3; k <= 3; k++) { if (back && Math.abs(k) < 3) continue; ctx.fillStyle = k % 2 ? '#6fa83a' : '#93c050'; const h = (3 - Math.abs(k) * 0.35) * u; ctx.fillRect(bx + (k * 0.7 - 0.35) * u, y0 - h * 0.7, 0.8 * u, h); }
+      if (!back) ctx.fillStyle = '#c9a25a', ctx.fillRect(bx - 2 * u, y0, 4 * u, 0.6 * u);          // atado con una soga de paja
+    }
     if (brain?.job?.type === 'HuntGame' && brain.job.phase === 'home' && !carcass && pose !== 'lie') {   // el cazador vuelve con la presa carneada al hombro
       const inv = w.get(e, 'Inventory'), n = inv ? Object.values(inv.items).reduce((a, b) => a + b, 0) : 0, k = Math.min(1.3, 0.75 + n / 20);
       const dir = p0.dir ?? 'down', side = dir === 'side', f = p.face < 0 ? 1 : -1;
@@ -529,7 +535,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     if (Math.abs(dx) > 0.02 || Math.abs(dy) > 0.02) { p.dir = Math.abs(dy) > Math.abs(dx) * 1.2 ? (dy > 0 ? 'down' : 'up') : 'side'; if (Math.abs(dx) > 0.02) p.face = dx > 0 ? 1 : -1; }
   }
   const job = brain?.job, W = grid?.w;
-  const act = job?.type === 'HuntGame' ? job.act ?? null : !next && job ? ACT[job.type] ?? null : null;   // cazando: lanzazo o cuchillo
+  const act = job?.type === 'HuntGame' ? job.act ?? null : job?.type === 'Fodder' ? (job.phase === 'cut' ? 'chop' : null) : !next && job ? ACT[job.type] ?? null : null;   // cazando: lanzazo o cuchillo
   const spear = (w.get(e, 'Spear')?.uses ?? 0) > 0 || (job?.type === 'HuntGame' && w.has(e, 'Soldier'));
   if (act && job.tile >= 0 && W) p.face = Math.sign((job.tile % W) + 0.5 - p.x) || p.face;   // trabajando: de costado, mirando a la obra
   const face = p.face ?? 1, a = brain?.aware, tick = grid?.tickNow ?? 0;

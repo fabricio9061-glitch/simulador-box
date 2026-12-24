@@ -14,7 +14,7 @@ import { clutterIn } from './clearing.js';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm'] },
-  herder: { name: 'Pastor', nameF: 'Pastora', jobs: ['Tame', 'Feed', 'Milk', 'Shear', 'CollectEgg', 'Butcher'] },
+  herder: { name: 'Pastor', nameF: 'Pastora', jobs: ['Tame', 'Feed', 'Fodder', 'Milk', 'Shear', 'CollectEgg', 'Butcher'] },
   builder: { name: 'Constructor', nameF: 'Constructora', jobs: ['Build', 'Upgrade', 'Uproot'] },
   logger: { name: 'Leñador', nameF: 'Leñadora', jobs: ['Chop', 'Uproot'] },
   miner: { name: 'Minero', nameF: 'Minera', jobs: ['Mine', 'MineIron', 'MineGold', 'MineObsidian'] },

@@ -18,6 +18,7 @@ import { fed } from './vitals.js';
 import { die, attacked } from './critter-mind.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { ate } from '../ai/diet.js';
+import { tally } from '../ai/wild-ethology.js';
 import { remember } from '../ai/mind.js';
 import { seaOf, farAt, richerNear, planktonTick, CELL } from './plankton.js';
 import { tileI, seaWetAt, openSpot, edgeOf } from './sea.js';
@@ -148,6 +149,16 @@ export function whaleStep(grid, rng, o, tick, env) {
     if (--o.t <= 0 || o.air > 0.98 && (o.vf ?? 1) < 0.4 && (o.ve ?? 1) > 0.35) o.s = 'swim';   // con hambre sale a comer (si ya descansó algo)
     return;
   }
+  if (o.s === 'belly') {                                                 // panza arriba: el soplador queda bajo el agua, así que no puede quedarse mucho
+    o.dp += (0 - o.dp) * 0.05; o.air = Math.max(0, o.air - 1 / 1100);
+    if (--o.t <= 0 || o.air < 0.4) { o.s = 'blow'; o.n = 3; o.t = 20; o.wantDp = 0; }
+    return;
+  }
+  if (o.s === 'spy') {                                                   // sube derecha, mira y se hunde
+    o.dp += (0 - o.dp) * 0.08; o.jp = Math.min(1, (o.jp ?? 0) + 1 / 170);
+    if (o.jp >= 1) { o.s = 'swim'; o.t = 0; o.jp = 0; splash(env, o, false); }
+    return;
+  }
   if (o.s === 'nurse') {                                                 // quieta cerca de la superficie: la cría mama
     o.dp += (0.1 - o.dp) * 0.05; o.air = Math.min(1, o.air + 0.002);
     if (--o.t <= 0) o.s = 'swim';
@@ -200,8 +211,10 @@ function think(grid, rng, o, tick, env) {
     if (p) { const q = fits(grid, p[0], p[1]) ? p : openSpot(grid, rng, 4, p, 4); if (q) { o.tx = q[0]; o.ty = q[1]; } }
     return;
   }
+  if (want === 'Rest' && mother && !calfHungry && o.air > 0.7 && rng() < 0.7) { o.s = 'belly'; o.t = 260 + Math.floor(rng() * 200); tally(grid, 'ballenaBocaArriba'); env.say?.('whalebelly', o.x, o.y - 1.4, 'La ballena descansa panza arriba: la cría no puede mamar', '#cfe8ff'); return; }
   if (want === 'Rest') { o.s = 'rest'; o.t = 200 + Math.floor(rng() * 300); return; }
   if (want === 'Nurse') { o.s = 'nurse'; o.t = 220; return; }
+  if ((want === 'Play' && rng() < 0.35) || (want === 'Explore' && !o.young && rng() < 0.05 + (o.mi?.[0] ?? 0.5) * 0.1)) { o.s = 'spy'; o.jp = 0; o.wantDp = 0; tally(grid, 'ballenaAsoma'); return; }   // asoma la cabeza a mirar
   if (want === 'Play') { if (rng() < 0.5) { o.s = 'breach'; o.jp = 0; o.wantDp = 0; } else { o.s = 'slap'; o.t = 90; } return; }
   if (want === 'Call') {                                                 // un «uuup» que se oye lejísimos bajo el agua
     if (rng() < 0.5) floatText(o.x, o.y - 1.2, '¡Uuuup!', '#cfe8ff');
@@ -488,6 +501,7 @@ export function releaseSea(grid, kind, x, y, rng, tick) {
 // ---------------------------------------------------------------- la ficha
 export const WHALE_DOING = {
   swim: 'nadando despacio', feed: 'colando krill con la boca abierta: las barbas lo dejan adentro y el agua sale', blow: 'en la superficie, soplando: el chorro en V es el aire que sale caliente',
+  belly: 'descansando panza arriba en la superficie: así su cría no mama por un rato', spy: 'asomando la cabeza fuera del agua, parada, para mirar alrededor',
   rest: 'flotando quieta en la superficie, descansando como un tronco', nurse: 'quieta cerca de la superficie: la ballenita mama', breach: '¡saltó fuera del agua!',
   slap: 'golpeando el agua con la cola', leave: 'yéndose a pasar el invierno a aguas lejanas', suckle: 'mamando de la madre', beached: '¡varada fuera del agua!', south: 'lejos, en aguas lejanas',
 };

@@ -268,7 +268,7 @@ function frogDay(grid, rng, list, tick, env, cs) {
         for (const m of moms) {
           let at = waterBeside(grid, m.x, m.y);
           for (let k = 0; !at && k < 6 && ring.length; k++) { const [x, y] = pointIn(grid, ring[Math.floor(rng() * ring.length)], rng); at = waterBeside(grid, x, y); }
-          const dad = adults.find(f => f.sex === 'M');
+          const dad = (m.chose && adults.find(f => f.sex === 'M' && f.uid === m.chose)) || adults.find(f => f.sex === 'M');   // el que ella eligió por su canto
           if (at) spots.push({ x: at[0] + (rng() - 0.5) * 0.4, y: at[1] + (rng() - 0.5) * 0.3, at: tick, par: [snap(m), snap(dad) ?? snap(m)] });   // los renacuajos salen en pond-life.js
         }
         news ??= `Las ranas del ${L.name} pusieron sus huevos en el agua: en dos días salen los renacuajos`;

@@ -48,6 +48,11 @@ export function movementSystem(w, grid, tick = 0) {
       if (last) { const [ox, oy] = restSpot(e); tx = nx + ox; ty = ny + oy; }
       if (grid.cost(nx, ny, gates) === Infinity) { m.path.length = 0; m.blocked = true; m.vx = m.vy = 0; continue; }
     }
+    // nadie se mete caminando en las llamas: frena y piensa por dónde ir (el que ya se está quemando sale como sea)
+    if (grid.fireList?.length && grid.fire[ny * grid.w + nx] && !grid.fire[Math.floor(p.y) * grid.w + Math.floor(p.x)] && w.get(e, 'Brain')?.job?.type !== 'FleeFire') {
+      m.path.length = 0; m.blocked = true; m.vx = m.vy = 0; m.fire = true;                   // (systems/ai.js: larga lo que iba a hacer)
+      continue;
+    }
     let dx = tx - p.x, dy = ty - p.y;
     const d = Math.hypot(dx, dy);
     if (last && d <= Math.max(speed, 0.02)) {                         // llegó: se para en su lugar

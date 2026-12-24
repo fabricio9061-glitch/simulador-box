@@ -12,6 +12,7 @@
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
+import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { fireRun } from './fire-life.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -924,6 +925,11 @@ function frogStep(grid, rng, f, tick, env) {
     f.dispA = Math.atan2(f.y - wb[1], f.x - wb[0]) + (rng() - 0.5) * 2; f.dispU = tick + TICKS_PER_DAY * 2; f.dispFrom = L.id; f.dispTry = 0; f.srch = false; f.trip = null;
     if (frogDisperse(grid, rng, f, tick, env)) return;
   }
+  const song = frogSuitor(grid, f, tick, env);                          // la hembra va hacia el que mejor canta
+  if (song) {
+    const d = Math.hypot(song.x - f.x, song.y - f.y), s = Math.min(1.7, Math.max(0.4, d - 0.6)), a = Math.atan2(song.y - f.y, song.x - f.x);
+    for (const da of [0, 0.6, -0.6, 1.2, -1.2]) { const x = f.x + Math.cos(a + da) * s, y = f.y + Math.sin(a + da) * s; if (grid.inside(Math.floor(x), Math.floor(y)) && grid.terrainPassable(Math.floor(x), Math.floor(y))) { hopTo(f, x, y, 0.35, 'hop'); return; } }
+  }
   // Qué hace ahora: el mismo cerebro que todos (ai/critter-brain.js). Con hambre caza (y no canta), el macho canta en
   // época de celo, la miedosa se tira al agua donde la asustaron, la inquieta recorre la orilla.
   let prey = 0;
@@ -932,7 +938,7 @@ function frogStep(grid, rng, f, tick, env) {
   const want = decide(f, tick, rng, {
     can: ['Hunt', 'Forage', ...(env.frogSing && f.voice ? ['Call'] : []), 'Hide', 'Rest', 'Explore'],
     prey, night: false, share: { Forage: prey > 0.3 ? 0.4 : out * 1.2 },
-    extra: env.frogSing && f.voice ? { Call: 0.45 + mindOfC(f).bold * 0.3 } : {},
+    extra: env.frogSing && f.voice ? { Call: 0.45 + mindOfC(f).bold * 0.3 + chorusPull(grid, f) } : {},
   });
   if (want === 'Call') { f.sing = true; f.t = 100 + Math.floor(rng() * 200); return; }
   if (want === 'Forage' && frogTripStart(grid, rng, f, L, tick)) return;
@@ -1084,12 +1090,7 @@ function dive(grid, rng, f) {
 // Croar: de noche y con lluvia. Un "croac" por lago cada tanto (las ranas que cantan inflan el buche en el dibujo).
 function croaks(grid, rng, list, tick, env) {
   if (!env.frogSing) return;
-  const seen = new Set();
-  for (const f of list) {
-    if (f.k !== 'frog' || !f.sing || f.s !== 'sit' || seen.has(f.L) || rng() > 0.3) continue;
-    seen.add(f.L);
-    say(grid, `f${f.L}`, tick, 150 + Math.floor(rng() * 200), f.x, f.y - 0.7, rng() < 0.5 ? 'croac' : 'croac croac', '#c8e8a0');
-  }
+  chorus(grid, rng, list, tick, (f, text) => say(grid, `f${f.L}`, tick, 150 + Math.floor(rng() * 200), f.x, f.y - 0.7, text, '#c8e8a0'));   // por turnos, cada uno con su canto
 }
 
 // ---- búhos ----
@@ -1424,6 +1425,7 @@ function batStep(grid, rng, b, env) {
     const q = b.prey;
     if (q.gone || q.s === 'sit' || --b.chase <= 0) b.prey = null;
     else if (fly3(b, q.x, q.y, Math.max(0.4, q.z ?? 0.6), 0.2)) {
+      b.buzz = env.tick;                                                 // el zumbido final: los otros lo oyen
       if (rng() < 0.5) { die(q, 'murciélago'); fed(b, 0.15); c.food = Math.min(40, (c.food ?? 0) + 1); b.ate = (b.ate ?? 0) + 1; }
       b.prey = null; b.t = 0;
     }
@@ -1432,7 +1434,8 @@ function batStep(grid, rng, b, env) {
   if (--b.t <= 0 && rng() < 0.25) {                                    // de vez en cuando decide con su propia cabeza qué hace
     let bug = null, bd = 5;
     for (const q of grid.bugs ?? []) if (!q.gone && q.s !== 'sit' && (q.k === 'fly' || q.k === 'butterfly' || q.k === 'hopper' || q.k === 'cricket')) { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < bd) { bd = d; bug = q; } }
-    if (!bug && (b.vf ?? 1) < 0.8) {                                    // acá no hay nada: se va a donde zumban los bichos (la orilla de una laguna)
+    if (!bug && (b.vf ?? 1) < 0.9 && rng() < 0.5 && hearBuzz(grid, b, env.tick)) { b.t = 0; }   // otro está cazando por allá
+    else if (!bug && (b.vf ?? 1) < 0.8) {                                    // acá no hay nada: se va a donde zumban los bichos (la orilla de una laguna)
       let fd = (b.vf ?? 1) < 0.5 ? 70 : 30, fx = null, fy = null;
       for (const q of grid.bugs ?? []) if (!q.gone && q.k === 'fly' && q.s !== 'rest') { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < fd) { fd = d; fx = q.x; fy = q.y; } }
       if (fx != null) { b.cx = fx; b.cy = fy; }
@@ -1538,7 +1541,7 @@ function reactions(w, grid, rng, list, tick, env) {
     if (b.gone || (b.k === 'fly' && b.s === 'rest' && false) || (b.k === 'butterfly' && b.s !== 'sit' && b.z > 0.7) || (b.k === 'ant' && b.s === 'wing') || b.k === 'bee') continue;   // la mariposa que vuela bajo también
     const k = Math.floor(b.y) * grid.w + Math.floor(b.x), l = prey.get(k); if (l) l.push(b); else prey.set(k, [b]);
   }
-  const herons = list.filter(o => o.k === 'heron' && !o.gone && !o.young && (o.s === 'walk' || o.s === 'wade' || o.s === 'strike'));
+  const herons = list.filter(o => o.k === 'heron' && !o.gone && !o.young && (o.s === 'walk' || o.s === 'wade' || o.s === 'strike' || o.s === 'stir' || o.s === 'bait'));
   for (const f of list) {
     if (f.k !== 'frog' || f.gone || f.s !== 'sit') continue;
     if ((tick + f.e) % 10 === 5 && herons.length) {                    // una garza por la orilla: si la ve moverse, se tira al agua antes de que llegue
@@ -1546,7 +1549,7 @@ function reactions(w, grid, rng, list, tick, env) {
       for (const h of herons) {
         const d = Math.hypot(h.x - f.x, h.y - f.y);
         if (d > 4.5 || h.L !== f.L) continue;
-        const move = h.s === 'walk' ? 0.4 : h.s === 'strike' ? 0.25 : 0.03;   // la que camina se ve enseguida; la que está quieta como un palo, casi no
+        const move = h.s === 'walk' ? 0.4 : h.s === 'strike' || h.s === 'stir' ? 0.25 : 0.03;   // la que camina se ve enseguida; la que está quieta como un palo, casi no
         const p = move * (0.7 + mindOfC(f).nervous * 0.8) * (1 + 2 * fearOf(f, 'heron', tick)) * (hungry(f) ? 0.6 : 1) * (f.young ? 0.7 : 1) * (d < 2.5 ? 1.3 : 1);
         if (rng() < p) { seen = h; break; }
       }
@@ -2289,8 +2292,18 @@ function sharkStep(grid, rng, o, tick, cs) {
   }
   if (o.s === 'scav') {                                                  // comiendo de una ballena muerta, desde el agua
     const b = o._body;
-    if (!b || b.gone || b.bones || (b.meat ?? 0) <= 1 || (o.vf ?? 1) > 0.97) { o._body = null; o.s = 'swim'; o.t = 0; }
+    if (!b || b.gone || b.bones || (b.meat ?? 0) <= 1 || (o.vf ?? 1) > 0.97) { o._body = null; o.waits = false; o.s = 'swim'; o.t = 0; }
     else {
+      if (tick % 20 === 0) {                                             // comen por turno, del más grande al más chico
+        const was = o.waits; o.waits = !!sharkBoss(grid, o, b);
+        if (o.waits && !was) tally(grid, 'tiburonEspera');
+      }
+      if (o.waits) {                                                     // da vueltas alrededor y agarra los pedazos que se sueltan
+        const a = tick * 0.012 + (o.ph ?? 0), x = b.x + Math.cos(a) * 3.6, y = b.y + Math.sin(a) * 2.8;
+        if (seaWet(grid, x, y)) move(o, x, y, 0.04);
+        if (tick % 120 === 0 && b.meat > 2 && Math.hypot(b.x - o.x, b.y - o.y) < 5) { b.meat -= 1; fed(o, 0.05); burst(o.x, o.y, 'splash'); }
+        return;
+      }
       if (tick % 30 === 0) o._at = biteSpot(grid, b);                    // (flotando se corre)
       const at = o._at ?? biteSpot(grid, b);
       if (!at) { o._body = null; o.s = 'swim'; o.t = 0; return; }

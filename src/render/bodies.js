@@ -138,6 +138,7 @@ const JAG = {
     sleep: { h: 0.24, f: 0.25, legs: 'fold', fx: [2, 5], head: [2, 4.5], snout: 0.6, sag: -1.2, tail: J_TAIL.sleep, tailFront: true },
     branch: { h: 0.3, f: 0.3, legs: 'hang', head: [2, 0], snout: 0.2, tail: J_TAIL.hang },
     climb: { h: 0.75, f: 0.75, head: [3, -1], snout: -0.1, tail: J_TAIL.hang },
+    rear: { h: 0.95, f: 1.75, dx: [1.5, -6], legs: 'rear', hand: [4, -3], head: [1.5, -2.5], snout: -0.35, tail: J_TAIL.rest },   // en dos patas contra un tronco, rasguñando
   },
   head: jagHead,
 };
@@ -150,6 +151,7 @@ export function jaguarBody(c, s, t, o) {
   if (st === 'rest' || st === 'hide') mode = z > 0.3 ? 'branch' : now(s, 'doze', t, 6, 16, 8) >= 0 ? 'sleep' : 'lie';
   else if (st === 'eat') mode = 'eat';
   else if ((st === 'climb' || st === 'down') && z > 0.05) { mode = 'climb'; tilt = st === 'climb' ? -1.15 : 1.0; }
+  else if (st === 'rake' && !moving) mode = 'rear';
   else if (st === 'pounce') mode = z > 0.12 || s.vz > 0.2 ? 'leap' : 'run';
   else if (st === 'stalk' || st === 'drag') mode = 'stalk';             // (arrastrando la presa: agachado, tirando)
   else if (moving) mode = s.v > 2.2 ? 'run' : 'walk';
@@ -161,6 +163,7 @@ export function jaguarBody(c, s, t, o) {
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
   let gape = 0, tear = 0;
   if (mode === 'leap') gape = 1;
+  else if (mode === 'rear') tear = Math.sin(t * 6 + s.q * 5) > 0 ? 1 : 0;
   else if (mode === 'eat') { tear = Math.max(0, Math.sin(t * 4 + s.q * 5)); gape = tear > 0.4 ? 0.5 : 0.1; }
   else if (mode === 'lie' && now(s, 'yawn', t, 14, 34, 1.4) >= 0) gape = 1;
   if ((mode === 'stand' || mode === 'walk') && t >= (s.swishAt ?? 0)) { B.swish = (Math.random() - 0.5) * 1.4; s.swishAt = t + 1.5 + Math.random() * 4; }
@@ -168,7 +171,7 @@ export function jaguarBody(c, s, t, o) {
   const look = s.att?.behind ? [-1, -1, -0.3] : lookOf(s, t, mode);
   stepBody(B, P, { mode, step: s.step * (mode === 'climb' ? 0 : 1) / k, v: s.v * 32 / k, run: mode === 'run', slope: o?.slope ?? 0, look: look.map(v => v * k), gape, tear, z: mode === 'leap' ? 0 : 0 }, s.dt);
   B.shut = mode === 'sleep' || blink(s, t, 2, 6);
-  const W = 50, H = 30, ox = 25, oy = mode === 'branch' ? 18 : 28;
+  const W = 50, H = mode === 'rear' ? 40 : 30, ox = 25, oy = mode === 'branch' ? 18 : H - 2;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + mode;
   const img = bake(s, key, W, H, () => {
     paintBody(B, P, ox, oy, mode === 'eat' ? { over: () => prey(B, ox, oy) } : null);
