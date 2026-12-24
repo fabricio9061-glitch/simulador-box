@@ -6,7 +6,7 @@
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
-import { vnoise, bilerp, bayer } from './volcano.js';
+import { vnoise, bilerp, bayer } from './noise.js';
 import { FUEL } from '../world/fire.js';
 import { FIRST_LAND } from '../world/biomes.js';
 

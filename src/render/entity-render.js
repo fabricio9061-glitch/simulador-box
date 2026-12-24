@@ -1,3 +1,4 @@
+import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { drawCave } from './caves.js';
 import { drawBearDen } from './bear-den.js';
@@ -681,6 +682,28 @@ function drawLine(ctx, cam, hx, hy, p, [wx, wy], scale, t) {
   ctx.fillStyle = '#f4f1ea'; ctx.fillRect(tx - scale, ty + 0.2 * scale, 2 * scale, 0.8 * scale);
 }
 // Partículas: saltan, caen con gravedad (o flotan si son hojas o polvo) y se apagan.
+const HOT = ['#fff0a8', '#ffd35a', '#ffa62e', '#f27018', '#cf3f12', '#8c2212', '#4a2420'];
+// Bocanada de humo de radio r (en puntos de arte): borde con lóbulos, más clara arriba a la izquierda y deshilachada abajo.
+const puffs = new Map();
+function puffImage(color, r, v) {
+  const key = `${color}|${r}|${v}`;
+  let c = puffs.get(key);
+  if (c) return c;
+  if (puffs.size > 600) puffs.clear();
+  const [R, G, B, A] = color.match(/[\d.]+/g).map(Number), n = r * 2 + 3, at = 7 + v * 13;
+  c = document.createElement('canvas'); c.width = c.height = n;
+  const x = c.getContext('2d'), img = x.createImageData(n, n), d = img.data;
+  for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) {
+    const dx = px - r - 1, dy = py - r - 1, a = Math.atan2(dy, dx), q = Math.hypot(dx, dy) / r;
+    const edge = 0.72 + vnoise(Math.cos(a) * 1.8 + at, Math.sin(a) * 1.8 + at, 91) * 0.36, e = q / edge;
+    if (e > 1 || (e > 0.8 && bayer(px, py) + 0.5 < (e - 0.8) * 4)) continue;
+    const lit = -(dx + dy * 1.4) / r * 0.5 + (vnoise(px / r * 2.4 + at, py / r * 2.4, 92) - 0.5) * 1.2, k = lit > 0.35 ? 1.18 : lit < -0.4 ? 0.8 : 1, o = (py * n + px) * 4;
+    d[o] = Math.min(255, R * k); d[o + 1] = Math.min(255, G * k); d[o + 2] = Math.min(255, B * k); d[o + 3] = (A ?? 1) * 255;
+  }
+  x.putImageData(img, 0, 0);
+  puffs.set(key, c);
+  return c;
+}
 export function drawParticles(ctx, cam, now) {
   const t = TILE * cam.z, px = Math.max(1, cam.z * 0.9);
   for (let k = particles.length - 1; k >= 0; k--) {
@@ -688,7 +711,19 @@ export function drawParticles(ctx, cam, now) {
     if (age >= q.life) { particles.splice(k, 1); continue; }
     const s = age / 1000, g = q.g ?? (q.drift ? 0.6 : 5), slow = q.drift || q.g != null ? 0.4 : 1;
     const x = cam.x + (q.x + q.vx * s * slow) * t, y = cam.y + (q.y + q.vy * s + g * s * s) * t, sz = px * (q.size ?? 1) * (q.g < 0 ? 1 + s : 1);
+    if (q.hot) {                                                        // gota de lava: sale casi blanca y se enfría en el aire
+      const u = t / 16, k = age / q.life, n = k < 0.5 ? 3 : 2;
+      ctx.globalAlpha = 1; ctx.fillStyle = HOT[Math.min(HOT.length - 1, Math.floor(k * HOT.length + (q.vx > 0 ? 0.6 : 0)))];
+      ctx.fillRect(Math.round(x / u) * u, Math.round(y / u) * u, n * u, n * u);
+      continue;
+    }
     ctx.globalAlpha = 1 - age / q.life;
+    if (q.g < 0 && q.size >= 2) {                                       // humo y vapor: bocanadas redondas, no cuadrados
+      const u = t / 16 * (q.size > 4 ? 2 : 1), im = puffImage(q.color, Math.max(2, Math.min(22, Math.round(sz / u / 2))), q.vx > 0.25 ? 2 : q.vx > -0.25 ? 1 : 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(im, Math.round(x / u - im.width / 2) * u, Math.round(y / u - im.height / 2) * u, im.width * u, im.height * u);
+      continue;
+    }
     ctx.fillStyle = q.color; ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
   }
   ctx.globalAlpha = 1;

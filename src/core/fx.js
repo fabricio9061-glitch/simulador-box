@@ -26,7 +26,8 @@ const KINDS = {
   heal: { colors: ['#8fd45f', '#c8f5a8', '#ffffff'], n: 3, up: 0.8, life: 900, g: -0.3, size: 1.5 },
   spark: { colors: ['#f2c94c', '#f2a65a', '#ffffff'], n: 4, up: 2.6, life: 380 },
   steam: { colors: ['rgba(245,248,252,0.8)', 'rgba(220,228,236,0.7)'], n: 3, up: 0.7, life: 1600, g: -0.35, size: 2.4 },
-  lavabomb: { colors: ['#ffd447', '#ff8c1a', '#ff5a1f', '#c93a12'], n: 4, up: 4.6, life: 1200, size: 2.2 },
+  lavabomb: { colors: ['#ffd447'], n: 2, up: 4.6, life: 1300, size: 2, hot: true },
+  lavajet: { colors: ['#ffd447'], n: 5, up: 3.1, life: 900, size: 2, hot: true, spread: 0.45 },
   bigsmoke: { colors: ['rgba(90,84,86,0.6)', 'rgba(120,114,116,0.55)', 'rgba(70,64,66,0.65)'], n: 2, up: 1.1, life: 5200, g: -0.35, size: 5.5 },
   ashfall: { colors: ['rgba(150,146,142,0.85)', 'rgba(120,116,112,0.8)'], n: 1, up: -0.3, life: 2600, drift: true, size: 0.8 },
   foam: { colors: ['#f6e7b8', '#f2c94c', '#fff8e0'], n: 3, up: 0.6, life: 800, g: -0.3, size: 1.3 },
@@ -39,8 +40,8 @@ export function burst(x, y, kind = 'dust', rnd = Math.random) {
   if (!k) return;
   if (particles.length > 400) particles.splice(0, k.n);
   for (let i = 0; i < k.n; i++) particles.push({
-    x, y, vx: (rnd() - 0.5) * 1.6, vy: -(0.4 + rnd()) * k.up, color: k.colors[(rnd() * k.colors.length) | 0],
-    life: k.life * (0.7 + rnd() * 0.6), drift: !!k.drift, g: k.g, size: k.size ?? 1, born: now(),
+    x, y, vx: (rnd() - 0.5) * 1.6 * (k.spread ?? 1), vy: -(0.4 + rnd()) * k.up, color: k.colors[(rnd() * k.colors.length) | 0],
+    life: k.life * (0.7 + rnd() * 0.6), drift: !!k.drift, g: k.g, size: k.size ?? 1, hot: k.hot, born: now(),
   });
 }
 

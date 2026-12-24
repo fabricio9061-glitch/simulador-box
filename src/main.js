@@ -22,7 +22,8 @@ import { snowLayer, drawWeather, drawStorm, drawNightLights, drawDangers } from 
 import { drawBurnt, drawFires } from './render/fire.js';
 import { fireSystem } from './world/fire.js';
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
-import { drawVolcanoes, drawLava, drawCraters } from './render/volcano.js?v=229';
+import { drawVolcanoes, drawCraters } from './render/volcano.js?v=231';
+import { drawLava } from './render/lava.js?v=231';
 import { initOres, ORE_NAME } from './world/ores.js';
 import { initCaves, caveAt } from './world/caves.js';
 import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, releaseBugs, hiveAt, hiveText, hiveSeen, anthillAt, anthillText, HONEY_MAX, BEES_MAX, ANTS_MAX, KEPT_MAX, flowerText, bugAt, bugNear, bugInfo, bugCounts } from './world/insects.js';
@@ -125,7 +126,7 @@ import { settings } from './core/settings.js?v=230';
 import { buildMenu } from './ui/menu.js?v=230';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 230;
+export const VERSION = 231;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
