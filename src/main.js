@@ -55,7 +55,6 @@ import { foodIn } from './ai/jobs/villager-jobs.js';
 import { lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
 import { planPens } from './world/ranch.js';
-import { drawLakebeds } from './render/lakes.js';
 import { drawMind, drawCritterMind, drawMindPins, setWind } from './render/mind-overlay.js?v=194';
 import { smellSystem, smellText, NOSE, noseWord } from './ai/smell.js';
 import { drawScentLayer, drawWindBadge } from './render/scent-layer.js';
@@ -109,16 +108,17 @@ import { dietText } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
-import { TerrainRenderer, TILE } from './render/terrain-render.js?v=229';
+import { TerrainRenderer, TILE } from './render/terrain-render.js?v=236';
 import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js';
 import { drawOres } from './render/ores.js';
-import { drawTerrainDetail, detailCovers, drawWaterSparkles, drawOpenSeaDetail } from './render/terrain-detail.js?v=229';
+import { drawTerrainDetail, detailCovers } from './render/terrain-detail.js?v=236';
+import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=236';
 import { drawGrass } from './render/grass.js';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
 import { animalFrame, hasAnimalHD } from './render/hd-animals.js';
 import { Camera } from './render/camera.js';
-import { Shaders } from './render/shaders.js';
+import { Shaders } from './render/shaders.js?v=236';
 import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=235';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { spriteFrame } from './render/sprites.js';
 import { serialize, deserialize } from './core/save.js';
@@ -127,7 +127,7 @@ import { settings } from './core/settings.js?v=230';
 import { buildMenu } from './ui/menu.js?v=230';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 235;
+export const VERSION = 236;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -635,21 +635,18 @@ function draw() {
   ctx.imageSmoothingEnabled = false;
   const now = performance.now();
   const near = cam.z >= HD_Z * 0.8;
-  if (near) drawOpenSeaDetail(ctx, map, cam, vw, vh, now);   // de cerca, el mar de afuera igual que el del mapa
-  else renderer.drawOpenSea(ctx, cam, now, vw, vh);
+  syncWater(map, params.sea, grid);
+  drawOpenWater(ctx, cam, now, vw, vh);
   if (!near || !detailCovers(map, params.sea, cam, vw, vh)) {   // de cerca lo tapa entero el terreno detallado: solo hace falta mientras se pinta
     ctx.imageSmoothingEnabled = cam.z < 1; ctx.imageSmoothingQuality = 'high';   // de lejos, achicado suave: el mar se ve liso y no granulado
     ctx.drawImage(renderer.canvas, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z);
     ctx.imageSmoothingEnabled = false;
-    renderer.drawWater(ctx, cam, now, vw, vh);
   }
-  if (near) {                          // de cerca: terreno y agua a 16 píxeles por casilla, como los sprites
-    drawTerrainDetail(ctx, map, params.sea, cam, vw, vh, 3, grid); drawWaterSparkles(ctx, map, cam, vw, vh, now, grid);
-  }
+  if (near) drawTerrainDetail(ctx, map, params.sea, cam, vw, vh, 3, grid);   // de cerca: terreno a 16 píxeles por casilla, como los sprites
   drawGrass(ctx, grid, cam, vw, vh, now);              // pasto del alto que tiene de verdad: corto donde pastan, alto donde no
   const snowy = snowCover(clock.tick);                 // invierno: manto de nieve sobre la tierra
   if (snowy > 0) { ctx.globalAlpha = snowy; ctx.drawImage(snowLayer(map), cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.globalAlpha = 1; }
-  if (grid.lakes && cam.z < HD_Z * 0.8) drawLakebeds(ctx, grid, cam, vw, vh, false);   // lagos que bajaron: barro (de cerca lo pinta el terreno)
+  drawWaterBody(ctx, cam, vw, vh); drawWaterMotion(ctx, cam, now, vw, vh);   // mar y lagos: la orilla corta el pasto y la nieve, y el lago que bajó deja barro
   drawBurnt(ctx, grid, cam, TILE, vw, vh);
   drawVolcanoes(ctx, grid, cam, now, vw, vh, clock.darkness(), thing?.k === 'volcano' ? thing.o : null);     // conos, roca volcánica y ceniza
   drawLava(ctx, grid, cam, now, vw, vh);
@@ -1750,7 +1747,7 @@ let playing = false, wild = false;                                    // playing
 function worldInfo() {
   const c = document.createElement('canvas'); c.width = 160; c.height = 120;
   const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
-  g.drawImage(renderer.canvas, 0, 0, 160, 120); if (renderer.trees) g.drawImage(renderer.trees, 0, 0, 160, 120);
+  g.drawImage(renderer.canvas, 0, 0, 160, 120); if (waterBody()) g.drawImage(waterBody(), 0, 0, 160, 120); if (renderer.trees) g.drawImage(renderer.trees, 0, 0, 160, 120);
   const people = count('human');
   return { day: clock.day, season: SEASONS[seasonIndex(clock.tick)].name, people, animals: animalsIn(popSample(clock.tick)), thumb: c.toDataURL('image/jpeg', 0.8) };
 }

@@ -42,7 +42,7 @@ uniform vec2 drift;                        // cuánto corrió el viento a las nu
 float N(vec2 p){ return texture(noise, p/64.).r; }
 float fbm(vec2 p){ return N(p)*.55 + N(p*2.1+17.)*.3 + N(p*4.3+5.)*.15; }
 float h2(vec2 p){ p = fract(p*vec2(.1031,.1130)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x*7.13); }
-float blue(vec3 c){ return smoothstep(.12,.26,c.b-c.r)*smoothstep(-.02,.06,c.b-c.g); }   // color de agua: así no brilla un pato ni un barco
+float blue(vec3 c){ return smoothstep(.09,.20,c.b-c.r)*smoothstep(-.30,-.16,c.b-c.g); }   // color de agua: así no brilla un pato ni un barco
 
 void main(){
   vec2 w = (uv*view - cam)/tile;            // punto del mapa, en casillas
@@ -93,10 +93,10 @@ void main(){
     float low = 1.-smoothstep(0.,.55,d.b);
     vec3 sky = mix(vec3(.75,.92,1.), vec3(1.,.70,.42), gold);
     c = mix(c, c*vec3(1.30,.82,.96)+vec3(.09,.015,.03), wat*gold*.8);
-    c += wat*ca*(.05+.13*low)*sky*day*(1.-sh);
+    c += wat*ca*.05*(1.-.6*low)*sky*day*(1.-sh);   // la red de luz del fondo ya viene dibujada (water.js)
     float swell = N(a*vec2(.45,1.3)+vec2(t*.16,t*.10));
     vec2 dash = floor(a*art/vec2(3.,1.));    // destellos en rayitas acostadas, no puntos sueltos
-    float gl = step(mix(.985,.955,near), h2(dash+floor(t*2.2+h2(dash)*3.)*7.))*smoothstep(.54,.74,swell)*(1.-.7*rain);
+    float gl = step(mix(.990,.982,near), h2(dash+floor(t*2.2+h2(dash)*3.)*7.))*smoothstep(.54,.74,swell)*(1.-.7*rain);
     c += wat*gl*mix(sky*.42*(1.-sh), vec3(.34,.38,.46), dark)*mix(.55,1.,near);
     if (rain > .01) {                       // anillos de las gotas
       vec2 cell = floor(a*1.1), f = fract(a*1.1)-.5; float hh = h2(cell), ph = fract(t*.9+hh*5.);
@@ -109,8 +109,9 @@ void main(){
   // --- amanecer y atardecer
   c = mix(c, c*vec3(1.13,.97,.80)+vec3(.03,.012,0.), gold*(1.-wat*.6));
   // --- noche azul con luces de verdad: la fogata muestra los colores de lo que tiene cerca
+  float wn = max(wat, smoothstep(.15,.6,d.r)*smoothstep(.45,.7,min(c.r,c.b)));   // la espuma también es agua: de noche azulada, no violeta
   float g0 = dot(c, vec3(.3,.59,.11));
-  vec3 night = mix(vec3(g0), c, mix(.72,.50,wat))*mix(vec3(.38,.48,.76), vec3(.34,.46,.58), wat)+vec3(.004,.010,.026);
+  vec3 night = mix(vec3(g0), c, mix(.72,.50,wn))*mix(vec3(.38,.48,.76), vec3(.34,.46,.58), wn)+vec3(.004,.010,.026);
   c = mix(c, night, dark);
   vec3 L = l.rgb*2.;
   c = min(c + base*L*(.10+.72*dark), max(c, base*1.06+.02)) + L*L*.014*dark;   // la luz devuelve los colores del día, no los quema
