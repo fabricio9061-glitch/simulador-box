@@ -86,13 +86,17 @@ Seis tonos por suelo, sacados del color del bioma con `hueShade`: el cuarto es e
 | Tierra húmeda | `#604834` `#7a5e40` `#92734e` `#a8885e` |
 | Peladar seco | `#8e804a` `#a08e56` `#b09c62` `#c0ac72` |
 | Hojarasca | `#564428` `#7a582c` `#9c7032` `#b88e42` |
+| Tierra arada (`TILL`, mezclada con el color del bioma) | `#3e2624` `#543528` `#6c462c` `#845936` `#9c6e44` `#b88a5a` |
 
 ![Suelo antes y ahora, v239](img/suelo-antes-y-ahora.jpg)
+
+![Un campo antes y ahora, v244](img/campo-antes-y-ahora.jpg)
 
 - **Sin tramado de puntitos.** Los tonos se cortan en manchas de borde limpio.
 - **La roca es de caras planas** con filo de luz arriba a la izquierda y grieta en sombra del otro lado. Con ruido suave parecía camuflaje.
 - **El volumen sale del vecino:** paredón oscuro bajo cada repisa, borde claro en el filo, sombra al pie y hacia el este.
 - **El ruido va girado** (`vnoise` de `ground.js`): derecho, los manchones se alinean con la pantalla y se nota la cuadrícula.
+- **Los surcos** van cada 4 puntos, apenas torcidos y con terrones: muy lisos parecen tablas de madera.
 - **Nada de flores ni comida dibujadas en el suelo:** las flores de verdad las pone `drawFlowers`.
 
 ### Árboles y plantas (`src/render/plants.js`, `flowers.js`, `grass.js`, `farms.js`)

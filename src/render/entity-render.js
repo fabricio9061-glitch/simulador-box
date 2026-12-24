@@ -4,7 +4,7 @@ import { drawCave } from './caves.js?v=241';
 import { drawBearDen } from './bear-den.js';
 import { drawRoadsHD } from './roads.js';
 import { drawWallPiece, GROUND } from './walls.js';
-import { drawFields, cropItems, drawCrop } from './farms.js';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=244';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { wellFrame } from './well.js';
 import { drawHoneyDrip } from './insects.js?v=243';
