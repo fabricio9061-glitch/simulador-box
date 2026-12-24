@@ -5,6 +5,7 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
+import { antSoil, antSpot, antSpotNear, clearing } from './spacing.js';
 import { dance, scoutStep } from '../ai/critter-ethology.js';
 import { bindColony, transfer, leave, enter, disband } from './colony-members.js';
 import { nibbleCrop } from './farm.js';
@@ -62,7 +63,7 @@ export function bloomOf(grid, kind) {
 export function canFlower(grid, i, kind) {
   if (!FLOWERS[kind]?.biomes.includes(grid.map.bio[i])) return false;
   return !grid.tree[i] && !grid.bush[i] && !grid.farm[i] && !grid.built[i] && !grid.plan[i] && !grid.road?.[i] && !grid.blocked[i]
-    && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !(grid.lakeId?.[i] >= 0) && !grid.fire?.[i] && !grid.cone?.[i] && !(grid.burnt?.[i] > 30);
+    && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !(grid.lakeId?.[i] >= 0) && !grid.fire?.[i] && !grid.cone?.[i] && !grid.ore?.[i] && !(grid.burnt?.[i] > 30);
 }
 const kindFor = (grid, x, y) => {
   const c = BY_BIOME[grid.map.bio[y * grid.w + x]];
@@ -755,13 +756,8 @@ export function releaseBugs(grid, kind, x, y, tick, rng = Math.random) {
 // invierno se encierran y viven de lo guardado; en verano, si están fuertes, sale una reina alada a fundar otro hormiguero.
 const ANT_NAMES = ['Hormiguero del Claro', 'Hormiguero Rojo', 'Hormiguero Grande', 'Hormiguero de la Loma', 'Hormiguero del Sendero', 'Hormiguero Viejo',
   'Hormiguero del Prado', 'Hormiguero Arenoso', 'Hormiguero Escondido', 'Hormiguero Negro', 'Hormiguero del Arroyo', 'Hormiguero Bajo', 'Hormiguero del Roble', 'Hormiguero Ruidoso'];
-const ANT_BIOMES = new Set([B.meadow, B.savanna, B.hills, B.forest]);
 const FOOD_OF = { carcass: 'carne de un cadáver', berries: 'bayas', nectar: 'néctar', seeds: 'semillas' };
 export const ANTS_MAX = 40;
-const canAnthill = (grid, i) => ANT_BIOMES.has(grid.map.bio[i]) && !grid.tree[i] && !grid.bush[i] && !grid.farm[i] && !grid.built[i] && !grid.plan[i]
-  && !grid.road?.[i] && !grid.blocked[i] && !(grid.lakeId?.[i] >= 0) && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !grid.cone?.[i];
-// En un claro: sin árboles justo adelante (que las copas no lo tapen).
-const clearing = (grid, x, y) => { for (let dy = 1; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy) && grid.tree[(y + dy) * grid.w + x + dx]) return false; return true; };
 export const anthillAt = (grid, x, y) => (grid.anthills ?? []).find(a => a.x === x && a.y === y) ?? null;
 const mound = a => [a.x + 0.5, a.y + 0.55];
 function newAnthill(grid, x, y, ants, food) {
@@ -776,7 +772,7 @@ export function initAnthills(grid) {
   grid.anthills = [];
   for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
     const r = hash(x, y, seed + 840);
-    if (r < 0.03 && canAnthill(grid, y * W + x) && clearing(grid, x, y)) cand.push([x, y, r]);
+    if (r < 0.03 && antSpot(grid, x, y) && clearing(grid, x, y)) cand.push([x, y, r]);
   }
   cand.sort((a, b) => hash(a[0], a[1], seed + 841) - hash(b[0], b[1], seed + 841));
   for (const [x, y] of cand) {
@@ -786,14 +782,11 @@ export function initAnthills(grid) {
   }
   return grid.anthills;
 }
-// Hormiguero puesto a mano: en la casilla tocada o una vecina libre.
+// Hormiguero puesto a mano: en la casilla tocada o en la tierra limpia más cercana.
 export function placeAnthill(grid, x, y) {
   if ((grid.anthills ?? []).some(a => Math.hypot(a.x - x, a.y - y) < 3)) return null;
-  for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
-    const tx = x + dx, ty = y + dy;
-    if (grid.inside(tx, ty) && canAnthill(grid, ty * grid.w + tx)) return newAnthill(grid, tx, ty, 12, 3);
-  }
-  return null;
+  const at = antSpotNear(grid, x, y);
+  return at ? newAnthill(grid, at[0], at[1], 12, 3) : null;
 }
 export function anthillText(a) {
   const doing = a.target ? `llevando ${FOOD_OF[a.target.kind]} al nido` : 'adentro, sin salir';
@@ -893,7 +886,7 @@ function antDay(grid, rng, tick, season) {
   let news = null;
   for (const a of grid.anthills) {
     const i = a.y * grid.w + a.x;
-    if (!canAnthill(grid, i)) { a.dead = true; continue; }   // le construyeron, araron o inundaron encima
+    if (!antSoil(grid, i)) { a.dead = true; continue; }   // le construyeron, araron o inundaron encima
     bindAnthill(grid, a); a._cause = season === 3 ? 'frío' : 'hambre';
     a.food -= a.ants * (season === 3 ? 0.004 : 0.012);
     if (a.food < 0) { a.food = 0; a.ants -= 3; } else if (season !== 3 && a.food >= 0.5 + a.ants * 0.05) a.ants = Math.min(ANTS_MAX, a.ants + 2);
@@ -901,7 +894,7 @@ function antDay(grid, rng, tick, season) {
     if (season === 1 && a.ants >= 24 && a.food >= 3 && rng() < 0.4 && grid.anthills.length < Math.round(grid.w * grid.h / 900)) {
       for (let k = 0; k < 6; k++) {
         const ang = rng() * 6.283, r = 4 + rng() * 10, x = Math.round(a.x + Math.cos(ang) * r), y = Math.round(a.y + Math.sin(ang) * r);
-        if (!grid.inside(x, y) || !canAnthill(grid, y * grid.w + x) || !clearing(grid, x, y) || grid.anthills.some(o => Math.hypot(o.x - x, o.y - y) < 5)) continue;
+        if (!antSpot(grid, x, y) || !clearing(grid, x, y) || grid.anthills.some(o => Math.hypot(o.x - x, o.y - y) < 5)) continue;
         const n = newAnthill(grid, x, y, 0, 1); bindAnthill(grid, n); transfer(grid, a, n, 6); a.food -= 2;   // la reina nueva y sus primeras obreras (de las de acá)
         for (let q = 0; q < 8; q++) if (!leave(a, grid.bugs ??= [], () => ({ s: 'wing', x: a.x + 0.3 + rng() * 0.4, y: a.y + 0.5, z: 0.1, vx: (rng() - 0.5) * 0.04, t: 80 + Math.floor(rng() * 60) }))) break;   // machos y reinas aladas del vuelo
         news = `Vuelo nupcial: una reina alada del ${a.name} fundó el ${n.name}`;

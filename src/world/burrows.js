@@ -20,7 +20,7 @@ export function nearestBurrow(grid, x, y, r = 12, minProg = 1) {
 export function canDig(grid, x, y) {
   if (!grid.inside(x, y) || !grid.passable(x, y)) return false;
   const i = y * grid.w + x;
-  if (!GOOD.has(grid.map.bio[i]) || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i]) return false;
+  if (!GOOD.has(grid.map.bio[i]) || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i] || grid.ore?.[i]) return false;
   return nearestBurrow(grid, x, y, 5) < 0 && !(grid.anthills ?? []).some(a => Math.hypot(a.x - x, a.y - y) < 2);
 }
 export function digBurrow(grid, x, y, tick = 0) {

@@ -16,10 +16,12 @@ export function initOres(grid) {
   const set = (i, k) => { if (grid.ore[i] || grid.tree?.[i]) return; grid.ore[i] = k; grid.oreLeft[i] = HITS[k]; grid.oreList.push(i); };
   // Vetas: centros al azar en colinas y montaña; cada una se extiende como una mancha de 4 a 8 casillas.
   const vein = (kind, biomes, count, size) => {
+    const mids = [];
     for (let c = 0, tries = 0; c < count && tries < count * 60; tries++) {
       const x = (rnd(kind * 7 + tries, tries, c) * w) | 0, y = (rnd(kind * 11 + tries, c, tries) * h) | 0, i = y * w + x;
       if (!biomes.includes(bio[i])) continue;
-      c++;
+      if (tries < count * 40 && mids.some(m => Math.hypot(m[0] - x, m[1] - y) < 12)) continue;   // cada veta en su lugar, no una encima de otra
+      mids.push([x, y]); c++;
       let cx = x, cy = y;
       for (let k = 0; k < size + ((rnd(kind, x, y + k) * 4) | 0); k++) {
         const j = cy * w + cx;
