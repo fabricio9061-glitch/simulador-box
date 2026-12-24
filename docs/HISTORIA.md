@@ -25,6 +25,6 @@ El detalle de cada versión está en el [README](../README.md) y en los pull req
 - **Dos grupos de animales por historia, no por idea.** Los grandes nacieron como entidades completas; los chicos eran adornos y se fueron convirtiendo en individuos (128 a 138, 207). Por eso hay dos cerebros parecidos (`ai/utility.js` y `ai/critter-brain.js`) y dos sistemas de conductas.
 - **Comida falsa.** Las ranas comían larvas invisibles y las moscas eran un número. El dueño pidió sacarlo de inmediato (158).
 - **Aldeanos del mismo estilo.** Eran cabezones y con borde negro; se rehicieron para que combinen (175).
-- **Cuevas.** Los osos usaban cuevas que ya venían hechas. El dueño las rechazó porque no las hacían ellos y no se veían naturales (225). Después pidió que también puedan elegir una cueva, y pelearla (234).
+- **Cuevas.** Los osos usaban cuevas que ya venían hechas. El dueño las rechazó porque no las hacían ellos y no se veían naturales (225). Después pidió que también puedan elegir una cueva, y pelearla (235).
 - **Guardado.** Pasó de localStorage a IndexedDB porque dos copias de un mundo grande no entraban en 5 MB (230).
 - **Trabajo desde otra cuenta.** Entre la 200 y la 202 otra cuenta siguió sin conocer las reglas: krill en nubes de kilos, sin mínimo de parejas, huesos con otro estilo. Este registro existe para que no pase de nuevo.
