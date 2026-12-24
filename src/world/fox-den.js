@@ -114,7 +114,7 @@ export function denScores(ctx, e, o) {
   // Llevarles la presa.
   const kill = myKill(w, b, tick);
   if (kill?.car.den === home.id) o.Larder = 0;
-  else if (kill && (kill.car.m0 ?? kill.car.meat) <= SMALL && kill.car.meat > 1 && pile < PILE && n.hunger > 0.35 && toDen(ctx, e, kill.x, kill.y) < 45) o.DenFood = 1.55;
+  else if (kill && PREY[kill.car.id] && (kill.car.m0 ?? kill.car.meat) <= SMALL && kill.car.meat > 1 && pile < PILE && n.hunger > 0.35 && toDen(ctx, e, kill.x, kill.y) < 45) o.DenFood = 1.55;
   // Cazar para ellos aunque él no tenga hambre.
   if (hungry < 0.75 && pile < 2 && thirst > 0.4 && n.energy > 0.3 && !(o.DenFood > 0)) {
     if (job === 'Hunt') o.Hunt = Math.max(o.Hunt ?? 0, 0.6);
@@ -193,7 +193,7 @@ function evict(ctx, e, o) {
   note(o, tick, 'Una zorra se la quedó: echó a los conejos y la agranda'); count(ctx.grid, 'zorraAgranda');
 }
 
-const PREY = { rabbit: 'un conejo', chicken: 'una gallina', mouse: 'un ratón', snake: 'una serpiente' };
+const PREY = { rabbit: 'un conejo', chicken: 'una gallina', mouse: 'un ratón', snake: 'una serpiente', duck: 'un pato', frog: 'una rana' };
 // ---------------- las tareas ----------------
 export const DEN_JOBS = {
   DenDig: {

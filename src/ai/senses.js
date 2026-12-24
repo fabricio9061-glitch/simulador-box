@@ -131,7 +131,7 @@ export function carcassNear(w, e, r) {
   let best = null, bd = r;
   for (const o of w.query('Carcass', 'Position')) {
     const q = w.get(o, 'Position'), car = w.get(o, 'Carcass'), d = Math.hypot(q.x - p.x, q.y - p.y);
-    if (d >= bd || car.meat <= 0 || o === e || !w.has(o, 'Species')) continue;
+    if (d >= bd || car.meat <= 0 || o === e || !(w.has(o, 'Species') || (car.crit && car.meat >= 1.5))) continue;   // (también un pato o un mono muerto; la ballena, no: es de otra medida)
     if (skip != null && car.den === skip) continue;                     // es lo que les dejó a sus cachorros (world/fox-den.js)
     if (car.hid && !(mine && mine.kid === car.kid) && d >= r * smellMul(car)) continue;
     bd = d; best = o;

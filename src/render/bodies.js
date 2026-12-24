@@ -334,3 +334,10 @@ export function anteaterBody(c, s, t, o) {
   const img = bake(s, key, W, H, () => paintBody(B, s.P, ox, oy, { over: () => antStripe(B, s.P) }), A_COL.rim);
   return { img, ax: ox, ay: oy };
 }
+
+// Los mismos cuerpos, para cuando se mueren (dead.js).
+export const DEAD = {
+  jaguar: (y, q) => { const k = y ? 0.55 : 1, P = y ? babyScaled(JAG, k, 'jag') : JAG; return { ...P, col: J_COL, spots: jagSpots(q).map(([u, v, r, c]) => [u * k, v, r * k, c]) }; },
+  caiman: y => ({ ...CAI, col: y ? C_YOUNG : C_COL, baby: y, over: scutes }),
+  anteater: y => ({ ...(y ? babyScaled(ANT, 0.8, 'ant') : ANT), col: A_COL, over: antStripe }),
+};

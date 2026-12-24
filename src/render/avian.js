@@ -326,3 +326,5 @@ export function owlPerch(c, s, t, o) {
   const ex = cx + hx, ey = gy - 5 - 4.6 - 1.6 + hy - 0.3;
   return { img, ax: cx, ay: gy, eyes: !shut && !back ? [[Math.round(ex - 2), Math.round(ey)], [Math.round(ex + 2), Math.round(ey)]] : null };
 }
+
+export const DEAD = (young, sex) => { const D = duckDef(young); return { ...D, col: duckPal(sex === 'F', young) }; };   // el pato muerto (dead.js)

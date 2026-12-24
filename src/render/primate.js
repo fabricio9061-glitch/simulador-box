@@ -104,3 +104,5 @@ export function monkeyBody(c, s, t) {
   return { img, ax: ox, ay: oy, tilt };
 }
 
+
+export const DEAD = () => ({ ...MONKEY, col: M_COL });                      // el mismo cuerpo, para cuando se muere (dead.js)
