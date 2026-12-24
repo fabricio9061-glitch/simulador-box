@@ -1,7 +1,7 @@
 // Terreno de cerca a la misma escala que los sprites: 16 píxeles por casilla (los árboles, animales y casas usan 16).
 // Se pinta por trozos de 16x16 casillas cuando la cámara se acerca, solo la tierra (el agua animada queda debajo),
 // y se guardan los trozos ya hechos. Al editar el terreno se borran.
-import { TILE, aroundMap } from './terrain-render.js';
+import { TILE, aroundMap } from './terrain-render.js?v=227';   // con versión: el navegador guarda los módulos 10 min y mezclaba los viejos con los nuevos
 import { hash } from '../core/rng.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { rockAt, nearRock, footBiome, isRock, PEBBLE } from './mountain.js';

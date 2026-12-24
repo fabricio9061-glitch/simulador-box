@@ -107,10 +107,10 @@ import { dietText } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
-import { TerrainRenderer, TILE } from './render/terrain-render.js';
+import { TerrainRenderer, TILE } from './render/terrain-render.js?v=227';
 import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js';
 import { drawOres } from './render/ores.js';
-import { drawTerrainDetail, detailCovers, drawWaterSparkles, drawOpenSeaDetail } from './render/terrain-detail.js';
+import { drawTerrainDetail, detailCovers, drawWaterSparkles, drawOpenSeaDetail } from './render/terrain-detail.js?v=227';
 import { drawGrass } from './render/grass.js';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z, villagerFrame } from './render/hd.js';
@@ -1853,7 +1853,7 @@ function watchSpeed(dt) {
   steps ??= qualitySteps();
   w.step = steps.shift();
   if (!w.step) { speedWatch = null; return; }
-  if (w.step.shaders && !shadersOn) return;
+  if (w.step.shaders && (!shadersOn || pref() === '1')) return;   // ya están apagados, o los eligió la persona
   w.was = avg; w.undo = w.step.on(); w.skip = 20;
 }
 speedWatch = { n: 0, sum: 0, skip: 60 };
@@ -1881,7 +1881,7 @@ window.__sb = { get world() { return world; }, get grid() { return grid; }, get 
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // Versión del juego (se ve al lado del título): sirve para saber si el navegador cargó lo último.
-export const VERSION = 226;
+export const VERSION = 227;
 { const v = document.getElementById('ver'); if (v) v.textContent = 'v' + VERSION; }
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
   $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
