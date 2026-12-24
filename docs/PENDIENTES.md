@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-24, con la v241 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-24, con la v242 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## En marcha
 
@@ -20,7 +20,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - El aspecto de los shaders o los quiere más fuertes o más suaves.
 
 - Los sprites en la placa de video (v240): en la nube no hay placa. Se comprobó que la imagen es la misma y que el procesador trabaja mucho menos; falta ver los cuadros por segundo en el iPhone y en una PC, de cerca, de lejos y con muchos animales.
-- **El sonido (v241): nadie lo escuchó todavía.** Se midió (volumen, afinación, que no sature) y se comparó la forma de algunas voces con grabaciones reales, pero quien lo hizo no puede oír. Falta que el dueño diga qué voces no convencen, si algo tapa a lo demás y cómo suena en un iPhone.
+- **El sonido (v242): nadie lo escuchó todavía.** Se midió (volumen, afinación, que no sature) y se comparó la forma de algunas voces con grabaciones reales, pero quien lo hizo no puede oír. Falta que el dueño diga qué voces no convencen, si algo tapa a lo demás y cómo suena en un iPhone.
 - El programa de Windows (v237): se probó el mismo código en Linux; el `.exe` nunca se abrió en una Windows de verdad. Mirar que abra, la pantalla completa, la velocidad y que las partidas queden.
 
 ## Falta hacer

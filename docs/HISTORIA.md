@@ -18,7 +18,7 @@ El detalle de cada versión está en el [README](../README.md) y en los pull req
 | El cuerpo por dentro | 201 a 214 | 10 al 14 dic | Peleas, estrés, heridas, vejez, jerarquías, caza en equipo, presas guardadas, ficha y Resumen nuevos, volumen y luz con técnicas de Codixel |
 | Costumbres de cada especie | 215 a 225 | 24 dic | Conductas reales por especie, nombres comunes, jaguares que trepan, muertos con su cuerpo, piedras nuevas, shaders, madriguera del zorro, azadas, oseras |
 | Comodidad | 226 a 230 | 24 dic | Interfaz más cómoda, juego más liviano, menú bajo en el celular y después en la PC (v234), volcán integrado al terreno, menú principal y mundos guardados por separado |
-| En curso | 231 en adelante | 24 dic | Tortugas de tierra (231), lava como un río con costra (232). Lo que sigue, en [PENDIENTES.md](PENDIENTES.md) |
+| En curso | 231 en adelante | 24 dic | Tortugas de tierra (231), lava como un río con costra (232), música y voces (242). Lo que sigue, en [PENDIENTES.md](PENDIENTES.md) |
 
 ## Decisiones que explican el código
 
@@ -29,5 +29,5 @@ El detalle de cada versión está en el [README](../README.md) y en los pull req
 - **Guardado.** Pasó de localStorage a IndexedDB porque dos copias de un mundo grande no entraban en 5 MB (230).
 - **Programa de Windows con Electron, sin motor nuevo.** Para llegar a Steam se envolvió el juego de la web en vez de rehacerlo: un solo código para celular, PC y Steam (237).
 - **La placa de video sin rehacer el dibujo.** Había más de 300 lugares que dibujaban con un lienzo 2D. En vez de reescribirlos, `gpu.js` imita ese lienzo y junta todo para la placa: la imagen es la misma y el camino viejo queda de repuesto (240).
-- **Sonido hecho con código.** En vez de bajar grabaciones: así cada individuo tiene su voz, no pesa nada, anda sin internet y se puede vender sin deberle nada a nadie (241).
+- **Sonido hecho con código.** En vez de bajar grabaciones: así cada individuo tiene su voz, no pesa nada, anda sin internet y se puede vender sin deberle nada a nadie (242).
 - **Trabajo desde otra cuenta.** Entre la 200 y la 202 otra cuenta siguió sin conocer las reglas: krill en nubes de kilos, sin mínimo de parejas, huesos con otro estilo. Este registro existe para que no pase de nuevo.
