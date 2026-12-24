@@ -1,13 +1,13 @@
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
-import { drawCave } from './caves.js';
+import { drawCave } from './caves.js?v=241';
 import { drawBearDen } from './bear-den.js';
 import { drawRoadsHD } from './roads.js';
 import { drawWallPiece, GROUND } from './walls.js';
 import { drawFarmGround, cropItems, drawCrop } from './farms.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { wellFrame } from './well.js';
-import { drawHoneyDrip } from './insects.js';
+import { drawHoneyDrip } from './insects.js?v=241';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
