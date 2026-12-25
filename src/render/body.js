@@ -11,9 +11,9 @@
 // · La cabeza: va con un resorte hacia donde mira la mente (adelante, arriba si algo la alarmó, abajo a comer o tomar
 //   agua) y el cuello se estira entre los hombros y la cabeza.
 // Todo en píxeles del dibujo, mirando a la derecha (x adelante, y abajo, el suelo en y = 0 bajo el centro del cuerpo).
-import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=323';
-import { hueShadeHex } from './pixel-light.js?v=323';
-import { flesh, limb, voval } from './flesh.js?v=323';
+import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=324';
+import { hueShadeHex } from './pixel-light.js?v=324';
+import { flesh, limb, voval } from './flesh.js?v=324';
 
 // ---- colores ----
 const hex2 = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -40,7 +40,9 @@ export function newBody(P) {
 // quieto, la tiene apenas apoyada en la punta), old 0..1 (el lomo se hunde, la cabeza baja, más lento), shiver 0..1 (tiembla
 // de fiebre o de frío), scratch (sentado, se rasca el cuello con la pata de atrás), pant (jadea de calor: respira rápido),
 // roll (se revuelca en el barro: echado, se mece y patalea).
+const FAST = 6.5;
 export function stepBody(B, P, D, dt) {
+  const real = dt;                                                      // el tiempo de verdad: con pocos cuadros por segundo, el ritmo se mide igual
   dt = clamp(dt, 0, 1 / 20);
   let pose = P.pose[D.mode] ?? P.pose.stand;
   const g = x => x * (D.slope ?? 0), old = D.old ?? 0;
@@ -50,9 +52,12 @@ export function stepBody(B, P, D, dt) {
   B.mode = D.mode;
   const walking = D.v > 2.5 && pose.legs !== 'tuck' && pose.legs !== 'paddle' && !D.wet;
   const gait = D.run ? P.gaits.run : (D.mode === 'stalk' || D.mode === 'climb' || D.mode === 'back') && P.gaits[D.mode] || P.gaits.walk;
-  // lo que avanzó el cuerpo (a toda velocidad del juego no más de lo que pueden dar las patas: así no patinan)
-  // (un paso negativo es ir para atrás: bajar de un árbol de cola)
-  const top = dt * gait.stride * 6.5 / gait.duty, dtrk = clamp(D.step ?? 0, -top, top), back = dtrk < 0 || (dtrk === 0 && !!D.back);
+  // lo que avanzó el cuerpo (un paso negativo es ir para atrás: bajar de un árbol de cola)
+  const dtrk = D.step ?? 0, back = dtrk < 0 || (dtrk === 0 && !!D.back);
+  // Las patas no dan más de FAST ciclos por segundo. A x3 y x10 no alcanza para lo que avanza: en vez de patinar, apoya menos
+  // tiempo y vuela más entre apoyo y apoyo (hop: cuánto de eso hay, 0 a 1), como al galope. Lo que toca el suelo queda clavado.
+  if (dt > 0) B.spd = (B.spd ?? 0) + (Math.abs(dtrk) / real - (B.spd ?? 0)) * Math.min(1, dt * 12);
+  const cyc = Math.max(gait.stride / gait.duty, (B.spd ?? 0) / FAST), duty = gait.stride / cyc, hop = 1 - duty / gait.duty;
   B.trk += dtrk;
   // postura (con resortes: se agacha o se levanta de a poco)
   const ease = Math.min(1, dt * (pose.fast ? 12 : 5));
@@ -61,25 +66,27 @@ export function stepBody(B, P, D, dt) {
   // ---- patas ----
   let air = 0;
   if (walking) {
-    const cyc = gait.stride / gait.duty;
-    B.ph += dtrk / cyc;
+    const dph = clamp(dtrk / cyc, -0.45, 0.45);
+    B.ph += dph;
     B.legs.forEach((L, i) => {
       const u = frac(B.ph + gait.offs[i]), J = P.legs[i];
-      if (u >= gait.duty) {
-        const k = back ? 1 - (u - gait.duty) / (1 - gait.duty) : (u - gait.duty) / (1 - gait.duty), dir = back ? -1 : 1;
+      const touch = hop > 0.02 && L.air && (back ? 1 - u : u) < Math.abs(dph);   // pisó entre un cuadro y el otro: que se vea la pisada
+      if (u >= duty && !touch) {
+        const k = back ? 1 - (u - duty) / (1 - duty) : (u - duty) / (1 - duty), dir = back ? -1 : 1;
         if (!L.air || L.timed) { L.from = L.air ? L.x + B.trk : L.plant; L.air = true; L.timed = false; }
-        const land = B.trk + dir * ((1 - k) * (1 - gait.duty) * cyc + gait.stride / 2) + J.x + (pose.fx?.[J.front ? 1 : 0] ?? 0) - (i === bad ? gait.stride * 0.35 * lame : 0);   // la pata mala pisa corto
+        const land = B.trk + dir * ((1 - k) * (1 - duty) * cyc + gait.stride / 2) + J.x + (pose.fx?.[J.front ? 1 : 0] ?? 0) - (i === bad ? gait.stride * 0.35 * lame : 0);   // la pata mala pisa corto
         const tr = L.from + (land - L.from) * smooth(k);
-        L.x = tr - B.trk; L.lift = Math.sin(PI * k) * gait.lift * (i === bad ? 1 - 0.6 * lame : 1); air++;
+        L.x = tr - B.trk; if (hop > 0.02) { const at = J.x + (pose.fx?.[J.front ? 1 : 0] ?? 0), far = gait.stride * 0.6 + 0.5; L.x = clamp(L.x, at - far, at + far); }   // en el aire no se estira de más
+        L.lift = Math.sin(PI * k) * gait.lift * (i === bad ? 1 - 0.6 * lame : 1); air++;
       } else {
-        if (L.air) { L.air = false; L.plant = L.x + B.trk; }
+        if (L.air) { L.air = false; L.plant = B.trk + (hop > 0.02 ? J.x + (pose.fx?.[J.front ? 1 : 0] ?? 0) + (back ? -1 : 1) * gait.stride * (0.5 - Math.min(1, u / duty)) : L.x); }
         L.x = L.plant - B.trk; L.lift = 0;
       }
     });
     const sore = bad >= 0 && !B.legs[bad].air ? lame : 0;               // apoyando la pata mala: sube ese lado para no cargarla
     B.limpK = (B.limpK ?? 0) + (sore - (B.limpK ?? 0)) * Math.min(1, dt * 18);
     B.flex = gait.flex ? Math.sin(B.ph * PI * 2) * gait.flex : 0;
-    B.bob = -(0.5 - 0.5 * Math.cos(B.ph * PI * 2 * (gait.beats ?? 2))) * (gait.bob ?? 1);
+    B.bob = -(0.5 - 0.5 * Math.cos(B.ph * PI * 2 * (gait.beats ?? 2))) * ((gait.bob ?? 1) + hop * 0.8);
     B.rock = gait.rock ? Math.sin(B.ph * PI * 2 + 0.8) * gait.rock : 0;   // al galope se mece: el anca arriba cuando bajan las manos
   } else {
     B.flex *= 1 - ease; B.bob *= 1 - ease; B.rock = D.roll ? Math.sin(B.br * 1.6) * 1.3 : D.rub ? Math.sin(B.br * 2.6) * 0.9 : (B.rock ?? 0) * (1 - ease); B.limpK = (B.limpK ?? 0) * (1 - ease);   // revolcándose: se mece de un lado al otro

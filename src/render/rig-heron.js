@@ -2,9 +2,9 @@
 // movida por lo que hace: parada en la orilla con el cuello en S, mira alrededor y parpadea; al ver una presa se queda dura
 // y estira el cuello de golpe; camina despacio levantando bien las patas; traga con la cabeza para arriba; vuela con
 // aletazos lentos, el cuello recogido y las patas estiradas para atrás; duerme encogida arriba del árbol.
-import { R, px, line, bake, now, blink, flap, stepOn, foot } from './rig-kit.js?v=323';
-import { flesh, voval, limb } from './flesh.js?v=323';
-import { wingFold, wingOpen } from './feathers.js?v=323';
+import { R, px, line, bake, now, blink, flap, stepOn, foot } from './rig-kit.js?v=324';
+import { flesh, voval, limb } from './flesh.js?v=324';
+import { wingFold, wingOpen } from './feathers.js?v=324';
 
 const GL = '#b9c1cb', W = '#f2f1ea', K = '#2a2c36', Y = '#e8b640', YD = '#b9862a', L = '#8a7a58', LD = '#5e5444';
 const BODY = { base: '#a3adb9', back: '#8b96a4', belly: '#dfe2e4', bellyAt: 0.45 }, NECK = { base: W, back: '#d9dad6', belly: '#ffffff', backAt: -0.55 };
@@ -65,7 +65,13 @@ export function heronDraw(c, s, t) {
   const stir = c.s === 'stir', bait = c.s === 'bait', strike = c.s === 'strike', eat = c.s === 'eat', walk = c.s === 'walk' && s.v > 0.002;
   let la = 0, lb = 0, lift = 0;
   if (stir) { la = Math.round(Math.sin(t * 13 + s.q * 5) * 2) + 2; lift = Math.sin(t * 13) > 0.3 ? 1 : 0; }   // la pata que tiembla en el barro
-  if (walk) { stepOn(s, 6, 1.2); const f1 = foot(s.ph, 0, 0.6, 4, 2), f2 = foot(s.ph, 0.5, 0.6, 4, 2); la = Math.round(f1[0]); lb = Math.round(f2[0]); lift = Math.round(Math.max(f1[1], f2[1])); }
+  if (walk) {
+    // pasos largos y lentos; si el juego va rápido, no más de 3 por segundo: apoya menos tiempo en vez de patinar (como body.js)
+    s.spd = (s.spd ?? 0) + (s.step / Math.max(s.dt, 0.001) - (s.spd ?? 0)) * Math.min(1, s.dt * 12);
+    const cyc = Math.max(6, s.spd / 3), duty = Math.min(0.6, 4 / cyc);
+    stepOn(s, cyc, 6);
+    const f1 = foot(s.ph, 0, duty, 4, 2), f2 = foot(s.ph, 0.5, duty, 4, 2); la = Math.round(f1[0]); lb = Math.round(f2[0]); lift = Math.round(Math.max(f1[1], f2[1]));
+  }
   const watch = stir || bait;
   const look = !strike && !eat && !watch && now(s, 'look', t, 3, 9, 1.2) >= 0, preen = !strike && !eat && !walk && !watch && now(s, 'preen', t, 10, 24, 1.6) >= 0;
   const gulp = eat && Math.sin(t * 7 + s.q * 5) > 0.2 ? 1 : 0;
