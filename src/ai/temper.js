@@ -132,8 +132,9 @@ function side(w, x, id) {                                                // con 
 }
 function fearFor(w, x, foe, tick, care) {
   const m = mindX(w, x), H = holder(w, x), r = side(w, foe, idOf(w, foe)) / Math.max(0.1, side(w, x, idOf(w, x))), hp = hpX(w, x);
-  const f = clamp(0.3 + 0.28 * Math.log2(r), 0, 1.6) * (1.25 - 0.7 * m.bold) + 0.35 * fearOf(H, idOf(w, foe), tick) + (hp < 0.6 ? (0.6 - hp) * 1.5 : 0);
-  return f * (1 - 0.6 * care);
+  const preys = !isP(w, foe) && eats(idOf(w, foe), idOf(w, x)) && r > 0.9 ? 0.3 : 0;                       // uno grande que se come a los de su especie impone más
+  const f = clamp(0.3 + preys + 0.28 * Math.log2(r), 0, 1.6) * (1.25 - 0.7 * m.bold) + 0.35 * fearOf(H, idOf(w, foe), tick) + (hp < 0.6 ? (0.6 - hp) * 1.5 : 0);
+  return f * (1 - 0.6 * care) + Math.max(0, Math.log2(r) - 4.4) * 0.6;                         // contra uno enorme no hay cría que alcance: sabe que no puede
 }
 
 // ---- qué hace el otro, por lo que se ve de afuera ----
@@ -153,6 +154,7 @@ function noticesX(w, x, o, d) {
   }
   return notices(w, x, isE(o.x) ? { e: o.x, x: o.p.x, y: o.p.y } : { x: o.p.x, y: o.p.y, noise: 2 }, d, dark);
 }
+const inWater = (grid, p) => { const x = Math.floor(p.x), y = Math.floor(p.y); return grid.inside(x, y) && !!grid.lakeWet?.[y * grid.w + x]; };
 const eats = (hunter, prey) => !!FOODWEB[hunter]?.eats.includes(prey);
 // ¿Está cazando a una de sus crías ahora mismo?
 function huntsKid(w, o, kids) {
@@ -180,7 +182,7 @@ function feel(w, grid, x, tick) {
     let v = 0, y = null, k0 = null, lv = 0;
     if (same) { v = rivalry(w, x, o.x, d, m, tick) * (0.5 + 0.7 * T.irrit) * sap; y = 'rival'; }
     else {
-      const danger = o.person ? (o.child ? 0.5 : 0.8) : eats(o.id, id) ? 1 : tame ? 0 : FOODWEB[o.id]?.level >= 3 && HEFT[o.id] > HEFT[id] * 0.15 ? 0.6 : HEFT[o.id] > HEFT[id] * 0.6 ? 0.28 : 0;   // un cazador cualquiera cerca de los míos, mala espina
+      const danger = o.person ? (o.child ? 0.5 : 0.8) : eats(o.id, id) ? 1 : tame ? 0 : FOODWEB[o.id]?.level >= 3 && HEFT[o.id] > HEFT[id] * 0.15 ? 0.6 : HEFT[o.id] > HEFT[id] * 1.1 ? 0.28 : 0;   // un cazador cualquiera cerca de los míos, mala espina
       if (!danger) continue;
       const come = closing(w, x, o), out = isE(o.x) ? !!w.get(o.x, 'Brain')?.asleep : dozing(o.x), high = !isE(o.x) && (o.x.z ?? 0) > 1.6 && o.x.s !== 'dive' && o.x.s !== 'swoop';
       const [used, grudge] = o.person ? folk(H, o.k, tick) : [0, folk(H, o.k, tick)[1]];
@@ -199,6 +201,7 @@ function feel(w, grid, x, tick) {
       }
       if (grudge > 0.1 && d < 8) { const s = 0.75 * grudge * (1 - d / 9) * (0.4 + 1.2 * m.bold); if (s > 0.1) { v += s; if (s > v * 0.5) y = 'rencor'; } }
       if (out) v *= 0.3; else if (high) v *= 0.2;
+      if (!o.person && id !== 'duck' && id !== 'caiman' && inWater(grid, o.p)) v *= y === 'caza' ? 1 : 0.35;   // el otro está en el agua, en lo suyo: mientras no salga, no es para tanto
       if (o.person) {
         v *= 1 - 0.85 * Math.max(used * (1 - grudge), tame ? 0.9 : 0);
         if (w.get(o.x, 'Brain')?.job?.type === 'Tame' && !w.get(o.x, 'Mover')?.run) v *= 0.35;   // viene despacio, con pasto en la mano
@@ -305,7 +308,7 @@ export const chasedMe = (w, person, animal, tick) => (w.get(person, 'Brain')?.ch
 export function soloWish(w, e) {
   const id = w.get(e, 'Species')?.id;
   if (!(id in SWINE) || w.get(e, 'Sex')?.sex !== 'M' || w.has(e, 'Livestock') || lifeStage(w, e) === 'young') return 0;
-  const blood = wildBlood(w, e), a = w.get(e, 'Age'), old = clamp(a.ticks / ((SPECIES[id].adultDays ?? 16) * TICKS_PER_DAY) - 1, 0, 1), tick = w.tickNow ?? 0;
+  const blood = wildBlood(w, e), a = w.get(e, 'Age'), old = clamp(a.ticks / ((SPECIES[id].adultDays ?? 16) * TICKS_PER_DAY) - 1, 0, 1), tick = V.w === w ? V.at : 0;
   const b = w.get(e, 'Brain'), want = b.mem?.smell?.some(q => q.s === 'mate' && tick - q.at < 0.4 * TICKS_PER_DAY) ? 0.5 : 0;
   return clamp(blood * (0.55 + 0.35 * old) + (0.5 - mindOf(w, e).social) * 0.9 - want, 0, 1);
 }
@@ -421,11 +424,13 @@ function loseDuel(w, grid, tick, win, lose) {
 // ---- los grandes: tareas (systems/ai.js) ----
 const walkTo = (ctx, e, x, y, opt) => { const p = ctx.w.get(e, 'Position'), m = ctx.w.get(e, 'Mover'), path = findPath(ctx.grid, Math.floor(p.x), Math.floor(p.y), Math.floor(x), Math.floor(y), opt); m.path = path ?? []; return path != null; };
 const calls = (w, e, tick, job) => { if (tick < (job.callAt ?? 0)) return; job.callAt = tick + 90 + (e * 7 + tick) % 70; const p = w.get(e, 'Position'); floatText(p.x, p.y - 1.2, VOICE[idOf(w, e)] ?? '¡Ey!', '#ffb070'); };
+// Para las cuentas de grid.eth: quién contra quién.
+const versus = (w, x) => { const I = holder(w, x)?.ire, F = I && byKey(w, I.foe); return `${idOf(w, x)}>${F != null ? idOf(w, F) ?? '' : ''}`; };
 export const TEMPER_JOBS = {
   // Se planta, lo mira de frente, bufa y rasca el suelo: el aviso antes de embestir.
   Threaten: {
     label: 'Le hace frente',
-    start(ctx, e, job) { const m = ctx.w.get(e, 'Mover'); m.path.length = 0; m.run = false; job.t = 0; count(ctx.grid, `avisa:${idOf(ctx.w, e)}`); },
+    start(ctx, e, job) { const m = ctx.w.get(e, 'Mover'); m.path.length = 0; m.run = false; job.t = 0; count(ctx.grid, `avisa:${versus(ctx.w, e)}`); },
     step(ctx, e, job) {
       const { w, tick } = ctx, b = w.get(e, 'Brain'), I = b.ire, F = I && byKey(w, I.foe), mv = w.get(e, 'Mover'), p = w.get(e, 'Position');
       if (!I || !aliveX(w, F)) return 'DONE';
@@ -449,13 +454,14 @@ export const TEMPER_JOBS = {
     start(ctx, e, job) {
       const { w, rng, grid } = ctx, I = w.get(e, 'Brain').ire, m = mindOf(w, e); job.t = 0; job.next = 0; if (!I) return;
       job.bluff = I.why !== 'rival' && I.why !== 'caza' && I.v - 0.5 * I.fear + (rng() - 0.5) * 0.3 < 0.62 - 0.2 * (m.bold - 0.5) - 0.12 * (I.feint ?? 0);
-      count(grid, job.bluff ? `amaga:${idOf(w, e)}` : `carga:${idOf(w, e)}`);
+      count(grid, `${job.bluff ? 'amaga' : 'carga'}:${versus(w, e)}`);
     },
     step(ctx, e, job) {
       const { w, tick, rng, grid } = ctx, b = w.get(e, 'Brain'), I = b.ire, F = I && byKey(w, I.foe), mv = w.get(e, 'Mover'), p = w.get(e, 'Position');
       if (!I || !aliveX(w, F) || I.v < 0.3) return 'DONE';
       const q = at(w, F), d = dist(p, q), rival = I.why === 'rival'; job.foe = I.foe;
       if (d > 11 || (!isE(F) && (F.z ?? 0) > 0.9)) return 'DONE';
+      if (!isP(w, F) && inWater(grid, q) && !inWater(grid, p) && I.why !== 'caza') { I.v *= 0.6; return 'DONE'; }   // se le metió al agua: ahí no lo sigue
       if (++job.t > 320) { I.v *= 0.5; return 'DONE'; }                    // no lo alcanza: ya lo corrió bastante
       job.label = rival ? 'Pelea a colmillazos con otro macho' : `¡Embiste a ${aName(idOf(w, F))}!`;
       calls(w, e, tick, job);
@@ -481,7 +487,7 @@ export const TEMPER_JOBS = {
       const { w, grid, rng } = ctx, I = w.get(e, 'Brain').ire, p = w.get(e, 'Position'), F = I && byKey(w, I.foe); job.t = 0; if (!I || !aliveX(w, F)) return;
       const q = at(w, F), a = Math.atan2(p.y - q.y, p.x - q.x); if (I.kid == null) job.label = `Se aparta de ${aName(idOf(w, F))}`;
       for (let k = 0; k < 7 && !job.ok; k++) { const b = a + (rng() - 0.5) * (0.5 + k * 0.5), x = Math.floor(p.x + Math.cos(b) * 8), y = Math.floor(p.y + Math.sin(b) * 8); job.ok = grid.inside(x, y) && grid.passable(x, y) && walkTo(ctx, e, x, y, { maxNodes: 500 }); }
-      count(grid, `seAparta:${idOf(w, e)}`);
+      count(grid, `seAparta:${versus(w, e)}`);
     },
     step(ctx, e, job) { const m = ctx.w.get(e, 'Mover'), I = ctx.w.get(e, 'Brain').ire; if (!job.ok) return 'FAIL'; m.run = !!I && I.fear > 0.75 && I.kid == null; return !m.path.length || ++job.t > 500 ? 'DONE' : 'RUNNING'; },
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
@@ -506,7 +512,7 @@ export function temperStep(w, grid, rng, c, tick) {
     if (!I || !FREE[c.k]?.includes(c.s) || dozing(c) && I.v < 0.6 || (c.k === 'jaguar' && ((c.z ?? 0) > 0.3 || c.cp))) return false;
     const F = byKey(w, I.foe); if (!aliveX(w, F)) { c.ire = null; return false; }
     const hit = wantsHit(I, m), warn = wantsWarn(I); if (Math.max(hit, warn) < 0.95 || tick < (c.calmAt ?? 0)) return false;
-    W = c.wrath = { st: 'face', t: 0, x: c.x, y: c.y, z: c.z ?? 0, s: c.s, n: 0 }; count(grid, `avisa:${c.k}`);
+    W = c.wrath = { st: 'face', t: 0, x: c.x, y: c.y, z: c.z ?? 0, s: c.s, n: 0 }; count(grid, `avisa:${versus(w, c)}`);
   }
   W.t++;
   const F = I ? byKey(w, I.foe) : null, ok = I && aliveX(w, F), q = ok ? at(w, F) : null, bird = BIRDS.has(c.k), v = PACE[c.k] ?? 0.04;
@@ -515,7 +521,7 @@ export function temperStep(w, grid, rng, c, tick) {
     if (Math.abs(q.x - c.x) > 0.08) c.face = q.x > c.x ? 1 : -1;
     if (W.t % 110 === 5) floatText(c.x, c.y - 1, VOICE[c.k], '#ffb070');
     c.spo = { st: 'face', hit: false }; c.look = { x: q.x, y: q.y, until: tick + 20 };
-    if (W.t > 25 && PACE[c.k] && dist(q, W) < (LEASH[c.k] ?? 6) + 1 && wantsHit(I, m) > 1.15) { W.st = 'charge'; W.t = 0; count(grid, `carga:${c.k}`); if (isP(w, F)) spook(w, grid, F, c, tick, false); }
+    if (W.t > 25 && PACE[c.k] && dist(q, W) < (LEASH[c.k] ?? 6) + 1 && wantsHit(I, m) > 1.15) { W.st = 'charge'; W.t = 0; count(grid, `carga:${versus(w, c)}`); if (isP(w, F)) spook(w, grid, F, c, tick, false); }
     return true;
   }
   if (W.st === 'charge') {
@@ -575,4 +581,9 @@ export function temperText(w, x, tick) {
 export function temperDoing(c) {
   const w = V.w; if (!c.wrath || c.wrath.st === 'back' || !c.ire || !w) return null; const F = byKey(w, c.ire.foe); if (!aliveX(w, F)) return null;
   const who = aName(idOf(w, F)); return c.wrath.st === 'charge' ? `¡corriendo a ${who} que se acercó demasiado!` : `haciéndole frente a ${who}`;
+}
+// Para la ficha: el nombre de lo que siente ahora, o null. Si le gana el miedo no está enojado: desconfía.
+export function temperMood(H, ga) {
+  const I = H?.ire; if (!I || I.v < 0.2) return null;
+  return I.fear > I.v ? { text: ga('Desconfiado', 'Desconfiada'), mad: false } : { text: I.v > 0.75 ? ga('Furioso', 'Furiosa') : I.v > 0.4 ? ga('Enojado', 'Enojada') : ga('Molesto', 'Molesta'), mad: true };
 }

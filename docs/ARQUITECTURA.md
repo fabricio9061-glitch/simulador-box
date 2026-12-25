@@ -45,6 +45,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | La mosca con la lluvia y el agua (y qué flota para los peces) | `world/fly-water.js` |
 | Qué madrigueras molestan, quién quiere taparlas y cómo lo hacen | `world/den-trouble.js` (`harm` en cada madriguera u osera, `brain.hole`, `village.holeParty`), `ai/jobs/fill-jobs.js` (FillDen). La boca tapada es `grid.filled` |
 | Defender la comida, esperar las sobras | `ai/spoils.js` |
+| El genio: enojo, miedo, rencor y costumbre; la madre que defiende a su cría, el jabalí bravo, los duelos entre machos | `ai/temper.js` (v343). `brain.ire` es lo que siente ahora y por quién (no se guarda en la partida); `brain.folk`, lo que recuerda de cada persona o animal. Los grandes lo resuelven con las tareas `Threaten`, `Charge` y `LeadAway`; las criaturas chicas, con `c.wrath` en `temperStep`. Cuánto le importa la cría a cada especie y cuánto le molesta que se le arrimen está en `TEMPER` |
 | El cocodrilo que arrastra su presa al agua, o sale a buscarla | `world/croc-haul.js`. Un cuerpo que alguien arrastra anota su lugar anterior en `car.pull`, y así `entity-render.js` lo mueve parejo |
 | Oler y desenterrar nidos | `ai/jobs/dig-nest.js` |
 | Aldeanos | `ai/human-mind.js`, `ai/bedtime.js` (el sueño: `bedtime` corre al final de `think` y pone por debajo de `Rest` lo que puede esperar; una tarea nueva que no pueda esperar va en su lista `URGENT`), `ai/jobs/villager-jobs.js`, `world/tasks.js` |
@@ -286,6 +287,8 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 - **Cuerpos de criaturas chicas** (`car.crit`): no tienen `Species`; revisá antes de leerla.
 - **Madres que crían** se morían de hambre en la osera y la madriguera. Si cambiás el hambre o la leche, probá un invierno.
 - **Esconderse por miedo al olor** hacía morir de hambre a los conejos. El miedo tiene que ceder ante el hambre.
+- **Listas de hace un momento.** `temper.js` junta a los que hay alrededor una vez cada 6 ticks para todos: cuando otro la lee, alguno puede haber muerto o desaparecido. Antes de usar una entidad de esa lista, `aliveX`.
+- **Ver el genio en números:** `grid.eth` cuenta quién le avisa a quién y quién embiste (`avisa:boar>human`, `carga:`, `amaga:`, `embiste:`, `mata:`, `duelo:`, `seAparta:`).
 - **Un año simulado cambia mucho** con cualquier cambio de código, aun con la misma semilla.
 - **Dibujo:** `cam`, `viewW` y `viewH` están en píxeles de página; `canvas.width`, en píxeles del aparato.
 - **Velocidad:** evitá por cuadro miles de `fillRect` chicos, textos como clave dentro de cada casilla, capas enteras tapadas por otras, `clip('evenodd')` y `backdrop-filter`. Guardá el dibujo en un lienzo chico.
