@@ -3,8 +3,8 @@
 // cada mata es lo que tiene de verdad (grid.fruit): los capullos abiertos, las flores o las hojas que todavía no juntaron.
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=335';
-import { windAt } from './grass.js?v=335';
+import { half } from './plants.js?v=336';
+import { windAt } from './grass.js?v=336';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
 import { plantOf, fruitLevel } from '../world/harvest.js';
@@ -117,6 +117,8 @@ export function herbSeen(grid, i, snowy) {
   const b = rimOf(a.img), tx = i % grid.w, ty = (i / grid.w) | 0;
   return { x0: tx + (a.dx + b.x0) / 16, x1: tx + (a.dx + b.x1) / 16, y0: ty + (a.dy - UP + b.y0) / 16, y1: ty + (a.dy - UP + b.y1) / 16 };
 }
+// Una mata sola, para el retrato de su ficha.
+export const herbPic = (grid, i, snowy) => herbArt(grid, i, snowy, 1)?.img ?? null;
 export function drawHerbs(ctx, grid, cam, vw, vh, snowy, now = 0, picked = -1) {
   if (!grid.plantList || cam.z < 1.1) return;
   const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8, W = grid.w;
