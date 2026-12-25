@@ -1,12 +1,9 @@
-// Cuerpos físicos (body.js) de la orilla: la rana y la tortuga marina. Como los demás, no tienen cuadros dibujados: la
+// Cuerpos físicos (body.js) de la orilla: la rana y el cangrejo (la tortuga marina: sea-turtle.js). Como los demás, no tienen cuadros dibujados: la
 // columna, las patas con cinemática inversa (los pies se quedan donde pisaron) y la cabeza con su resorte salen de lo que
 // hace cada una en el mundo.
 // · La rana: sentada con las ancas plegadas en Z. Para saltar, las patas de atrás se quedan pisando y el cuerpo se
 //   levanta: las patas se estiran solas (eso es el empujón); en el aire va estirada, las manos adelante; al caer apoya
 //   las manos primero y recoge las patas de golpe. Respira con la garganta y al croar infla el buche.
-// · La tortuga marina: el caparazón va encima de la columna y se inclina con ella; las aletas de adelante son patas largas
-//   que se estiran, se apoyan en la arena y tiran del cuerpo (las dos a la vez, como las de verdad), que se levanta un poco
-//   con cada brazada; las de atrás empujan; cavando el nido tiran arena; en el agua las aletas reman.
 import { newBody, stepBody, paintBody, bodyKey, mix, shade, px, R, line, voval, flesh, limb } from './body.js?v=260';
 import { tones } from './pixel-light.js?v=260';
 import { put, bake, now, blink, frac, clamp } from './rig-kit.js?v=260';
@@ -66,68 +63,6 @@ export function frogBody(c, s, t) {
   const stub = c.young && (c.born == null || (c.age ?? 0) < 3 * 3600);    // la ranita recién salida del agua: con el muñón de la cola
   const img = bake(s, key + (stub ? 't' : ''), W, H, () => paintBody(B, s.P, ox, oy, stub ? { over: () => { const [hx, hy] = B.spine[0]; R(Math.round(hx - 3), Math.round(hy), 3, 1, F_COL.near); px(Math.round(hx - 4), Math.round(hy), F_COL.back); } } : null), F_COL.rim);
   return { img, ax: ox, ay: oy };
-}
-
-// ---------------------------------------------------------------- tortuga marina
-// piel verde agua con escamas claras; caparazón de placas pardas, cada una con su luz, y el borde de placas chicas
-const T_COL = { base: '#86a08c', back: '#5f7a6c', belly: '#dcdcb4', spot: '#5a7466', far: '#546c60', near: '#7d9884', sock: '#9ab09a', farSock: '#5f786a', paw: '#9ab09a', farPaw: '#5f786a',
-  shell: '#94672f', shellD: '#6c4824', shellL: '#c08d48', scute: '#523618', edge: '#a98044', rim: '#3a3022' };
-const T_YOUNG = { ...T_COL, base: '#5a6a64', back: '#3e4a48', spot: '#3e4a48', near: '#5a6a64', sock: '#8a968a', paw: '#8a968a', shell: '#5c4830', shellD: '#3e3022', shellL: '#7a6240', scute: '#2e2318', edge: '#7a6648', rim: '#22201a' };
-function turtleHead(B, P, x, y, a) {
-  const c = P.col, h = P.hs ?? 1;
-  voval(x + 1.7 + Math.cos(a) * 0.4, y + 0.5 + Math.sin(a) * 0.4, 1.4, 1.1, c.sock);   // el pico
-  voval(x, y, 2.4 * h, 1.9 * h, { base: c.base, back: c.back, belly: c.belly, backAt: -0.35, bellyAt: 0.45 }, { seam: true });
-  px(Math.round(x - 1), Math.round(y - 1), c.sock); px(Math.round(x + 2.4), Math.round(y + 0.8), c.far);
-  if (B.shut) R(Math.round(x), Math.round(y - 0.5), 2, 1, c.far); else { px(Math.round(x + 0.6), Math.round(y - 0.5), '#141018'); px(Math.round(x - 0.4), Math.round(y - 0.5), c.sock); }
-}
-function shell(B, P) {                                                    // el caparazón, encima de la columna e inclinado con ella
-  const c = P.col, [hx, hy] = B.spine[0], [sx, sy] = B.spine[3], a = Math.atan2(sy - hy, sx - hx), mx = (hx + sx) / 2, my = (hy + sy) / 2 + 1.4;
-  const ca = Math.cos(a), sa = Math.sin(a), L = 8, Hh = 5, S = tones(c.shell), E = tones(c.edge), G = tones(c.scute);
-  for (let Y = Math.floor(my - Hh - 3); Y <= my + 4; Y++) for (let X = Math.floor(mx - L - 2); X <= mx + L + 2; X++) {
-    const qx = X + 0.5 - mx, qy = Y + 0.5 - my, i = qx * ca + qy * sa, j = -qx * sa + qy * ca, u = i / L, v = -j / Hh;   // u: -1 cola … 1 cabeza; v: 0 borde … 1 lomo
-    const taper = u < 0 ? 1 : 1 + u * 0.12;                               // más alto adelante, en punta hacia la cola
-    if (v < -0.26 || u * u + (v / taper) ** 2 > 1) continue;
-    if (v < 0.08) { put(X, Y, E[(Math.floor(i / 2.3 + 20) & 1 ? 0 : 1) + (v > -0.1 ? 3 : 2)]); continue; }   // las placas del borde
-    const w = Math.sqrt(Math.max(0.05, 1 - (v / taper) ** 2)), k = u / w * 2.1 + (v > 0.62 ? 0.5 : 0), f = k - Math.floor(k), seam = f < 0.14 || (v > 0.56 && v < 0.68);   // la fila del costado y la del lomo, a contrapaso
-    const lit = v * 0.75 + (0.5 - Math.abs(f - 0.45)) * 0.5 + u * 0.12;
-    put(X, Y, seam ? G[lit > 0.6 ? 4 : 3] : S[lit > 0.88 ? 5 : lit > 0.62 ? 4 : lit > 0.34 ? 3 : 2]);
-  }
-}
-const TURTLE = {
-  hipX: -5.5, shX: 5, hipH: 2.6, shH: 3, r: [1.6, 1.8, 1.8, 1.6], neck: [2.6, -0.4], neckR: 1.4, headR: 1.6,
-  legs: [{ x: -6.5, front: false, near: false, dx: 0, dy: 0.5, a: 1.8, b: 1.8, c: 1.6, w: 2, w2: 2, paw: 3 },
-    { x: -7, front: false, near: true, dx: -0.5, dy: 0.5, a: 1.8, b: 1.8, c: 1.6, w: 2, w2: 2, paw: 3 },
-    { x: 9, front: true, near: false, dx: -1, dy: 0.5, a: 3.4, b: 3.6, c: 1.4, w: 3, w2: 2, paw: 3 },
-    { x: 8.5, front: true, near: true, dx: -1.5, dy: 0.8, a: 3.4, b: 3.6, c: 1.4, w: 3, w2: 2, paw: 3 }],
-  // en la arena: las dos aletas de adelante juntas (se estiran, apoyan y tiran), las de atrás empujan a contratiempo
-  gaits: { walk: { duty: 0.62, offs: [0.5, 0.5, 0, 0], stride: 4.5, lift: 1.4, bob: 0.9, beats: 1 }, run: { duty: 0.55, offs: [0.5, 0.5, 0, 0], stride: 5, lift: 1.6, bob: 1, beats: 1 } },
-  tail: { root: [-2, 0.3], n: 1, len: 1.4, w: [1], rest: [2.9], k: 10, grav: 10 },
-  pose: {
-    stand: { h: 1, f: 1, head: [1.2, 0], snout: 0.1 },
-    walk: { h: 1, f: 1.05, head: [1.6, -0.3], snout: 0 },
-    look: { h: 1, f: 1.1, head: [2.6, -1], snout: -0.2 },
-    dig: { h: 1.2, f: 0.9, fx: [-2, 0], head: [1, 0.4], snout: 0.2 },
-    bask: { h: 0.75, f: 0.8, fx: [1.5, 2.5], head: [2.8, -0.6], snout: -0.1 },   // al sol: aplastada, el cuello estirado
-    swim: { h: 1, f: 1, legs: 'paddle', head: [1.6, -0.6], snout: 0 },
-    breath: { h: 1, f: 1.2, legs: 'paddle', head: [2.4, -2.2], snout: -0.3 },
-  },
-  head: turtleHead, spots: [[2, 0, 0.7], [8, -0.2, 0.7]],
-};
-export function turtleBody(c, s, t, o) {
-  const wet = !!o?.wet, B = (s.body ??= newBody(TURTLE));
-  if (!s.P) s.P = c.young ? { ...TURTLE, col: T_YOUNG, hs: 1.4 } : { ...TURTLE, col: T_COL };   // la tortuguita: oscura y cabezona
-  const nap = wet && c.dozing;
-  let mode = nap ? 'swim' : !wet && c.s === 'bask' ? 'bask' : wet ? (now(s, 'breath', t, 3, 9, 1.5) >= 0 ? 'breath' : 'swim') : c.s === 'dig' ? 'dig' : s.v > 0.02 ? 'walk' : now(s, 'look', t, 2, 6, 1.2) >= 0 ? 'look' : 'stand';
-  stepBody(B, s.P, { mode, step: s.step * 0.55, v: wet ? 0 : s.v * 18, slope: wet ? 0 : o?.slope ?? 0, wet }, s.dt);
-  B.shut = nap || (mode === 'bask' && now(s, 'doze', t, 4, 10, 6) >= 0) || blink(s, t, 2.5, 7);
-  const sand = mode === 'dig' && Math.sin(t * 7 + s.q * 4) > 0.6;
-  const W = 34, H = 16, ox = 15, oy = 13;
-  const key = bodyKey(B) + (B.shut ? 1 : 0) + mode + (sand ? 1 : 0);
-  const img = bake(s, key, W, H, () => paintBody(B, s.P, ox, oy, { over: () => {
-    shell(B, s.P);
-    if (sand) { px(ox - 11, oy - 5, '#e8d8a0'); px(ox - 12, oy - 7, '#e8d8a0'); px(ox - 10, oy - 8, '#c8b478'); }   // la arena que vuela
-  } }), T_COL.rim);
-  return wet ? { img, ax: ox, ay: oy - 3, water: true } : { img, ax: ox, ay: oy };
 }
 
 // ---------------------------------------------------------------- cangrejo (de frente)

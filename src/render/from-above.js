@@ -1,10 +1,11 @@
-// Los que nadan bajo el agua, vistos desde arriba: peces, tiburón y ballena. Se ve el lomo, las aletas abiertas a los costados y la
+// Los que nadan bajo el agua, vistos desde arriba: peces, tiburón, tortuga marina y ballena. Se ve el lomo, las aletas abiertas a los costados y la
 // cola que ondula, y el cuerpo entero gira hacia donde nada. La columna es la cadena de swimmers.js, que pasa por donde pasó
 // la cabeza. Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
 import { put, bake, origin, clamp } from './rig-kit.js?v=260';
 import { tones } from './pixel-light.js?v=260';
 import { tuft } from './flesh.js?v=260';
 import { swimChain } from './swimmers.js?v=260';
+import { SEA_COL } from './sea-turtle.js?v=260';
 
 const ST = new WeakMap();
 // La columna de la criatura en píxeles del dibujo, con el medio del cuerpo en (0, 0). U: píxeles por casilla; L: largo sin la
@@ -72,7 +73,7 @@ export const TOPS = [
   { back: '#53687e', side: '#ccd8de', fin: '#e4b48a', dark: '#36465a', mark: 'line', w: 0.17 },
 ];
 // De noche el velo azul se come los colores: los mismos, más claros y más vivos, para que se siga viendo de qué especie es.
-const vivid = h => { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255], m = (c[0] + c[1] + c[2]) / 3; return '#' + c.map(v => Math.round(clamp((m + (v - m) * 1.7) * 1.25 + 34, 0, 255)).toString(16).padStart(2, '0')).join(''); };
+const vivid = (h, sat = 1.7, up = 34) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255], m = (c[0] + c[1] + c[2]) / 3; return '#' + c.map(v => Math.round(clamp((m + (v - m) * sat) * 1.25 + up, 0, 255)).toString(16).padStart(2, '0')).join(''); };
 const NIGHT = TOPS.map(F => ({ ...F, back: vivid(F.back), side: vivid(F.side), fin: vivid(F.fin), dark: vivid(F.dark) }));
 // El pez. L: largo en píxeles del dibujo, sin la cola; U: píxeles por casilla.
 export function fishAbove(c, x, y, ms, { sp = 0, L, U, fast, pick, night, fps = 30 }) {
@@ -123,6 +124,69 @@ export function sharkAbove(c, x, y, ms, { U, pick, fps = 30 }) {
     origin(0, 0);
   });
   return { img, ax: mid, ay: mid, s, fin: at(P, 0.47), tail: at(P, 1) };
+}
+
+// La tortuga marina: el caparazón en forma de corazón con sus placas, la cabeza, las aletas de adelante, largas, que baten las dos
+// juntas como alas, y las de atrás, cortas, que hacen de timón. Es dura: gira entera, no se dobla. Dormida deja de batir.
+const SEA_N = Object.fromEntries(Object.entries(SEA_COL).map(([n, h]) => [n, n === 'ink' ? h : vivid(h, 1.25, -6)]));
+const SHELL_L = 13, SHELL_W = 10.4, TD = 59;
+const VERT = [[-8.6, 1.6], [-4.4, 2.6], [0.4, 3.1], [5.2, 3], [9.4, 2]];   // las placas del lomo: dónde va el medio de cada una y su media altura
+export function turtleAbove(c, x, y, ms, { U, pick, doze = false, night = false, fps = 30 }) {
+  const s = spine(c, x, y, ms, U, 20, 3, false, { turn: 2.2, wave: 0 }), mid = TD / 2, C = night ? SEA_N : SEA_COL;
+  s.pick = pick; s.fps = fps;
+  const now = ms / 1000, v = Math.hypot(s.vx, s.vy);
+  s.beat = (s.beat ?? (c.ph ?? 0)) + (doze ? 0.25 : 1.1 + Math.min(3, v * 3)) * Math.min(0.1, now - (s.bt2 ?? now)); s.bt2 = s.t = now;
+  const a = Math.round(s.a * 20) / 20, st = Math.round(Math.sin(s.beat * 2) * 4) / 4, go = Math.round(Math.cos(s.beat * 2) * 2) / 2, ca = Math.cos(a), sa = Math.sin(a);
+  const img = bake(s, `${a}|${doze ? 'd' : `${st},${go}`}|${night ? 1 : 0}`, TD, TD, () => {
+    origin(mid, mid);
+    const P = (f, g) => [f * ca - g * sa, f * sa + g * ca], B = tones(C.base), K = tones(C.back), Q = tones(C.scale), E = tones(C.pale);
+    // una aleta: de (f, g) sale en la dirección an (0 adelante, π/2 al costado) y se va curvando hacia atrás
+    const blade = (f, g, sd, an, len, w, bend) => {
+      const dt = 0.4; let q = an;
+      for (let d = 0; d <= len; d += dt) {
+        const e = d / len, h = w * (e < 0.35 ? 0.72 + e * 0.8 : Math.sqrt(1 - ((e - 0.35) / 0.65) ** 2) * 0.94 + 0.06); q += bend * dt / len;
+        const dx = Math.cos(q), dy = Math.sin(q); f += dx * dt; g += dy * dt;
+        for (let k = -h; k <= h; k += 0.4) {                             // k > 0: el borde de atrás
+          const [X, Y] = P(f - dy * k, (g + dx * k) * sd), edge = h - Math.abs(k) < 0.8 || e > 0.94, spot = !edge && Math.floor(d / 2.6) % 2 === 0 && (d % 2.6) > 0.7;
+          put(X, Y, edge ? E[k < 0 ? 3 : 2] : spot ? Q[4] : k < 0 ? B[4] : B[3]);
+        }
+      }
+    };
+    for (const sd of [-1, 1]) {
+      blade(-9.5, 5, sd, 2.35 + st * 0.12, 7.5, 2.1, 0.5);
+      blade(8, 6.4, sd, doze ? 1.95 : 1.3 + st * 0.55, doze ? 13 : 14.5 - Math.abs(go) * 1.6, 2.9, doze ? 0.7 : 0.75 + go * 0.25);
+    }
+    // cuello y cabeza, con sus placas; después el caparazón, píxel por píxel
+    for (let Y = -TD >> 1; Y <= TD / 2; Y++) for (let X = -TD >> 1; X <= TD / 2; X++) {
+      const px = X + 0.5, py = Y + 0.5, f = px * ca + py * sa, g = -px * sa + py * ca, G = Math.abs(g);
+      if (f > 9 && f < 14 && G < 3) put(X, Y, K[3]);
+      const hf = (f - 16) / 4.4, hg = g / (3.4 - Math.max(0, f - 16) * 0.24), hd = hf * hf + hg * hg;
+      if (hd <= 1) {
+        const lit = 3.4 - (py - 16 * sa) * 0.28, eye = Math.abs(f - 17.4) < 0.8 && Math.abs(G - 2.2) < 0.75, plate = hd < 0.55 && (Math.abs(f - 15.4) > 0.6 || G < 0.6) && G > 0.45;
+        put(X, Y, eye ? tones(C.ink)[3] : f > 19 ? tones(C.beak)[3] : (plate ? Q : hd < 0.75 ? E : B)[clamp(Math.round(lit + (plate ? 1 : 0)), 1, 5)]);
+      }
+    }
+    const S1 = tones(C.shell), S2 = tones(C.plate), J = tones(C.seam), M = tones(C.edge), N = tones(C.edgeD);
+    for (let Y = -18; Y <= 18; Y++) for (let X = -18; X <= 18; X++) {
+      const px = X + 0.5, py = Y + 0.5, f = px * ca + py * sa, g = -px * sa + py * ca, G = Math.abs(g), u = f / SHELL_L;
+      if (Math.abs(u) > 1) continue;
+      const w = SHELL_W * (u > 0.15 ? Math.sqrt(1 - ((u - 0.15) / 0.85) ** 2.4) : Math.max(0.05, 1 - ((0.15 - u) / 1.15) ** 2.1)), r = G / w;   // ancho en los hombros, en punta hacia la cola
+      if (r > 1) continue;
+      const out = Math.min((1 - r) * w, (1 - Math.abs(u)) * SHELL_L), lit = 3.5 - py / SHELL_W * 1.25 - r * r * 0.7;
+      let T = S2, up = 0.2;
+      if (out < 1.9) { const n = Math.floor((Math.atan2(g, f) / Math.PI + 1) * 11.5); T = n & 1 ? M : N; up = n & 1 ? 0.2 : 0.7; }
+      else {
+        let best = 9, k = 0; VERT.forEach(([m, h], i) => { const d = Math.abs(f - m) / h; if (d < best) { best = d; k = i; } });
+        const half = VERT[k][1] * 1.05 * (1.25 - 0.45 * best * best);      // las del lomo, en hexágono
+        const inV = G < half, ang = (f + G * 0.28 + 9.6) / 4.9, fr = ang - Math.floor(ang);
+        const e = inV ? Math.min(half - G, (VERT[k][1] + 0.1) * Math.max(0, 1 - best) + 0.25) : Math.min(G - half, fr * 4.9, (1 - fr) * 4.9 + 0.6, out - 1.4);
+        if (e < 0.75) { T = J; up = 0.6; } else if (e < 1.5) { T = S1; up = 0.3; } else up = inV ? 0.35 : 0;
+      }
+      put(X, Y, T[clamp(Math.round(lit + up), 0, 5)]);
+    }
+    origin(0, 0);
+  });
+  return { img, ax: mid, ay: mid, head: [16 * ca, 16 * sa], a };
 }
 
 // La ballena: enorme y ancha, la cabeza un tercio del cuerpo, con las callosidades blancas y los dos orificios para soplar;
