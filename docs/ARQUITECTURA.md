@@ -107,7 +107,6 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - No sale de la altura y la humedad. `map.painted` guarda el bioma puesto en cada casilla (con el pincel, o el desierto con que nace la isla) y se guarda con la partida. `classify` lo aplica; `layDesert` va al final porque necesita saber dónde quedó el agua dulce para poner los oasis (`map.oasis`, que se deduce y no se guarda).
 - Una partida de antes no tiene desierto: aparece solo si lo pintan. `growCacti` pone y saca las matas del desierto después de pintar.
 - El clima: `dryAir` (cuánta más sed da) y `blazing` (el mediodía quema, y los animales buscan sombra) se usan en `systems/needs.js`, `ai/utility.js` y `ai/herd.js`.
-- Un bioma nuevo va **al final** de `BIOMES`: los números están en las partidas guardadas. Donde se compare con `b >= B.hills`, nombrá los biomas uno por uno.
 
 ### Lo que se saca de la roca (v305)
 
