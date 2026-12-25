@@ -9,4 +9,4 @@ export function singe(o, tick, k, burn = 40) {
   o.sear = Math.min(1, searNow(o, tick) + k); o.searAt = tick; o.aflame = tick + burn;
 }
 // El que murió quemado: su cuerpo sigue ardiendo un rato.
-export const burntBody = (cause, tick) => (cause === 'lava' || cause === 'fuego' || cause === 'explosión' || cause === 'meteorito' ? { aflame: tick + 90 } : null);
+export const burntBody = (cause, tick) => (cause === 'lava' || cause === 'fuego' || cause === 'explosión' || cause === 'meteorito' || cause === 'rayo' ? { aflame: tick + 90 } : null);
