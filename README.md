@@ -1,4 +1,4 @@
-# SimuladorBox
+# Wildmote
 
 Juego de simulación de mundo 2D en el navegador.
 
@@ -18,6 +18,7 @@ O con Node: `npx serve`.
 El programa de Windows se arma con Node: `cd escritorio && npm install && npm run armar`. Deja la carpeta lista y un `.zip` en `escritorio/salida/`.
 
 - Genera islas pixeladas a partir de una **semilla** (misma semilla, mismo mundo).
+- **v270 Se llama Wildmote:** el juego deja de llamarse SimuladorBox en el menú, la pestaña, el atajo del celular y el programa de Windows. Los mundos guardados siguen en su lugar: por adentro, las claves del navegador, la carpeta de Windows y el repositorio conservan el nombre viejo.
 - **v269 El ícono del juego:** una persona y un lobo frente a una fogata, de noche, hecho con los dibujos del juego. Se ve en la pantalla de inicio del celular, en la pestaña del navegador y en el programa de Windows; antes el celular mostraba una S blanca (`assets/icono/`, `manifest.webmanifest`, `escritorio/icono.*`). Todos los tamaños salen de `herramientas/icono/`.
 - **v268 Castillos en tierra firme:** el castillo ya no queda con medio cuerpo en el agua. Al fundar un pueblo cerca de la costa, la gente se instala en el claro más cercano donde entre entero con su orilla, y las casas y los talleres tampoco tapan el agua. La fogata se aleja de la orilla. En las partidas guardadas, lo que estaba sobre el agua se corre al cargar (`src/world/dry-land.js`, `ground.js`, `clear-dens.js`, `camp-fire.js`).
 - **v267 Un rey y sus pueblos:** el primer pueblo es la capital y los que ponés después son del mismo reino: mismo color, un solo borde fuerte alrededor de todo y una línea clara, a rayas, entre un pueblo y otro. En la capital manda un rey o una reina, con corona de oro; en cada uno de los demás, un gobernador o una gobernadora con vincha de plata que nombra el rey: primero un pariente que ya viva ahí, después un hijo que pueda ir, y si no la persona más respetada. Cuando muere el rey, hereda su familia. El Resumen junta los pueblos por reino, con quién gobierna cada uno, y la corona aparece en el cartel de la capital. Dentro de un reino no hay guerras. Además, las murallas ya no cortan el paso: si queda tierra o un pueblo del reino al que no se puede llegar caminando, los aldeanos abren un portón (`src/world/realm.js`, `gates.js`, `society.js`, `diplomacy.js`, `src/render/borders.js`).

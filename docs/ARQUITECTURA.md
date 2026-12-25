@@ -166,7 +166,7 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 - **Armar:** `cd escritorio && npm install && npm run armar`, desde cualquier sistema. El número sale de `VERSION`. No se sube al repositorio (pesa unos 140 MB). `npm run jugar` lo abre sin armar.
 - **Probar:** `npm run armar -- --para linux` y después `xvfb-run node herramientas/revisar-escritorio.mjs` (en Windows, sin `xvfb-run`). Wine 9 no alcanza a mostrar la ventana.
 - **Sin internet:** el programa tiene prohibido conectarse afuera. Letras, imágenes y sonidos nuevos van en `assets/`, nunca con un enlace.
-- **No cambiar** el nombre `SimuladorBox` de `principal.cjs`, la dirección `juego://simuladorbox` ni la carpeta `partidas`: quien ya juega perdería sus opciones o sus mundos.
+- **No cambiar**, aunque el juego ahora se llame Wildmote, el nombre `SimuladorBox` de `principal.cjs`, la dirección `juego://simuladorbox` ni la carpeta `partidas`, y en la web tampoco las claves `simuladorbox.*` ni la base `simuladorbox`: quien ya juega perdería sus opciones o sus mundos.
 
 ## Trampas conocidas
 
