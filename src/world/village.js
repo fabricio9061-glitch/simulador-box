@@ -3,6 +3,7 @@ import { spawnAnimal } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { planStartingFarm } from './farm.js';
 import { nearDen, canSettle, campNear, rockIn } from './ground.js';
+import { waterIn, CASTLE_AIR } from './dry-land.js';
 
 // Funda una aldea: un almacén con bayas, tres chozas de dos camas y seis aldeanos adultos.
 // fromZero: solo un campamento (fogata y provisiones) y una pareja; el jugador traza las obras y trae más aldeanos.
@@ -14,7 +15,7 @@ export function foundVillage(w, grid, rng, fromZero = false, opts = {}) {
   for (let k = 0; k < (opts.tries ?? 300) && !center; k++) {
     const c = grid.randomTile(rng, [B.meadow, B.savanna]);
     if (!c) break;
-    if (!far(c) || nearDen(grid, c[0], c[1], 9) || rockIn(grid, c[0], c[1], [-6, 6, -7, 5])) continue;
+    if (!far(c) || nearDen(grid, c[0], c[1], 9) || rockIn(grid, c[0], c[1], [-6, 6, -7, 5]) || waterIn(grid, c[0], c[1], CASTLE_AIR)) continue;
     let free = 0;                                   // buscar un claro con espacio alrededor
     for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) if (grid.passable(c[0] + dx, c[1] + dy)) free++;
     if (free >= (k < 200 ? 150 : 110)) center = c;
