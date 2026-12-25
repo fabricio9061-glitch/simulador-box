@@ -155,6 +155,21 @@ export function seamAt(p, X, Y) {
   return 0;
 }
 
+// Un pedazo de sierra sin nada especial: no se dibuja, sirve solo para el borde amarillo del que se tocó.
+export function rockPatch(grid, i) {
+  const x = i % grid.w, y = (i / grid.w) | 0, cx = x * G + 4, cy = y * G + 4, sd = Math.floor(hash(x, y, 419) * 9999);
+  const make = () => (X, Y) => { out.body = Math.hypot((X + 0.5 - cx) / 5.2, (Y + 0.5 - cy) / 4.6) + (vnoise(X / 2.7, Y / 2.3, sd % 7) - 0.5) * 0.5 < 1; };
+  return { make, p: {}, x0: cx - 8, x1: cx + 8, y0: cy - 8, y1: cy + 8 };
+}
+// Lo mismo para un campo entero: tiles es el conjunto de sus casillas; up, cuántos puntos sobresalen las plantas de la primera fila.
+export function fieldPatch(grid, tiles, up = 0) {
+  const W = grid.w; let x0 = W, y0 = grid.h, x1 = 0, y1 = 0;
+  for (const i of tiles) { const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const has = (x, y) => x >= 0 && x < W && tiles.has(Math.floor(y) * W + Math.floor(x));
+  const make = () => (X, Y) => { const x = (X + 0.5 + (vnoise(X / 3.1, Y / 3.1, 5) - 0.5) * 2.4) / G, y = Y + 0.5 + (vnoise(X / 3.1, Y / 3.1, 9) - 0.5) * 2.4; out.body = has(x, y / G) || has(x, (y + up) / G); };   // el canto desparejo, como el de la tierra arada
+  return { make, p: {}, x0: x0 * G - 3, x1: x1 * G + G + 3, y0: y0 * G - 3 - up, y1: y1 * G + G + 3 };
+}
+
 // ---- qué hay en el suelo de este mundo ----
 // Dónde pisa cada piedra, apenas corrida de su casilla (world/solid.js y ores.js usan el mismo corrimiento).
 export const oreFoot = (x, y, s) => ({ cx: x * G + 4 + Math.round((hash(x, y, s + 78) - 0.5) * 6) / 2, foot: y * G + 7 + Math.round((hash(x, y, s + 80) - 0.5) * 7) / 2 });

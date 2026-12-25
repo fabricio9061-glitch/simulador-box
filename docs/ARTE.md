@@ -56,7 +56,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 - **Contorno:** sale del color de la parte que toca. Luz por 0,5 arriba y por 0,36 abajo; si la parte ya es oscura, por 0,75 y 0,6. Lo hace `lightAndOutline`.
 - **Brillo de borde:** un píxel por 1,14 en el lomo y la cabeza, donde da el cielo.
 - **Degradés:** pocos tonos planos (5 o 6 por material) con tramado de un píxel donde se juntan. Sin difuminar.
-- **Elegido:** el contorno pasa a amarillo.
+- **Elegido:** el contorno pasa a amarillo (`#f2c94c`) y sigue la silueta, nunca un cuadrado: `rimOf` (`pick-rim.js`) para una planta baja, `drawDigPick` (`diggings.js`) para lo que es parte del suelo, la roca y los campos.
 - **Construcciones:** cada punto guarda material y tono (`Art` en `render/build-kit.js`). La luz se suma por capas con `add` (sombra del alero, pie húmedo) y al final cae en uno de los seis tonos del material `M`: no hace falta retocar colores después.
 
 ### Colores base de los biomas (`src/world/biomes.js`)
