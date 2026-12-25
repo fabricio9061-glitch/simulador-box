@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v269 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v272 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## En marcha
 
@@ -19,8 +19,9 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - Comer pegado a la comida (v245): si así se ve bien. En la nube se midió la distancia de cada bocado en tres islas y se miró de cerca a casi todas las especies; las aves llevando comida al nido, el jaguar comiendo y las crías mamando se comprobaron en los datos o en el código, no en una captura.
 - El trigo que nace del suelo (v250): si le gusta. Con 260 casillas a la vista, el dibujo con placa cuesta lo mismo que antes; sin placa, unos 6 ms más por cuadro en la nube. Falta el celular.
 - Todo sale del suelo (v259): si le gustan los hormigueros, las madrigueras y los caminos. La osera vieja, el camino de piedra y la obsidiana se miraron en escenas armadas.
-- Nubes, algas, fuego, banderas e íconos (v265): si le gustan. El incendio, el castillo y los lagos llenos de algas se miraron en escenas armadas. Quedan con el dibujo viejo de 12x12 los íconos chicos: pausa, engranaje, candado, lluvia, nieve y las medallas de la ficha.
-- Minerales en la roca y nidos de pasto (v262): los de la v259 no le gustaron ("siguen sin verse bien integrados", "ese nido se ve muy feo"). Falta su palabra sobre los nuevos, y confirmar que el nido feo era el de pasto. Los nidos se miraron en una escena armada.
+- Nubes, algas, fuego, banderas e íconos (v265): si le gustan. El incendio, el castillo y los lagos llenos de algas se miraron en escenas armadas.
+- Nidos de aves, íconos chicos y roca limpia (v270 a v272): si le gustan. Los pichones y los huevos se miraron en escenas armadas.
+- Minerales en la roca (v262): los de la v259 no le gustaron ("siguen sin verse bien integrados"). Falta su palabra sobre los nuevos. Los nidos de pasto sí le gustaron; el nido feo era el de las aves (v271).
 - Defender la comida (v255): si la espera, las amenazas y las peleas le parecen naturales, o quiere más o menos peleas. Todos los encuentros salen solos en las simulaciones; las capturas de cerca son de encuentros armados a propósito.
 - El ícono nuevo (v269): verlo en un iPhone de verdad. El atajo viejo no cambia solo, hay que agregarlo de nuevo. **Falta el nombre del juego:** el dueño quiere uno mejor (25 dic); cuando lo elija, también va en `manifest.webmanifest`, `index.html` y `escritorio/`.
 - Castillos en tierra firme (v268): en una partida vieja el castillo mojado se corre al claro más cercano y se mudan las casas que estorban; si no hay lugar a 20 casillas, se queda.

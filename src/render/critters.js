@@ -7,7 +7,7 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig } from './critter-rig.js?v=264';
+import { critterRig, putRig } from './critter-rig.js?v=272';
 import { trunkOf } from '../world/cat-climb.js';
 import { fishFrame } from './fish.js?v=264';
 import { fishAbove, sharkAbove, turtleAbove } from './from-above.js?v=264';
@@ -16,6 +16,9 @@ import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS } from '../world/pond-life.js';
+import { drawBirdNests } from './bird-nests.js?v=272';
+import { perchOf } from '../world/critters.js';
+import { cliffPerch } from '../world/vultures.js';
 import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=264';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
@@ -101,7 +104,7 @@ function spreadStill(list, timeMs) {
   }
   const size = c => [(WIDE[c.k] ?? 0.35) * (c.young ? 0.7 : 1), (TALL[c.k] ?? 0.25) * (c.young ? 0.7 : 1)];
   for (const [c, [du, dv]] of spreadOut(still, c => [c.x, c.y - (c.z ?? 0)], size, c => c.ph ?? 0)) {
-    c.ox = du;
+    c.ox = c.young && c.nest ? du * 0.5 : du;                             // los pichones no se salen del nido
     if ((c.z ?? 0) > 0.3) c.oz = -dv; else c.oy = dv;                     // en un árbol: unas más arriba, otras más abajo
   }
 }
@@ -185,7 +188,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   ctx.imageSmoothingEnabled = false;
   if (layer === 'ground') spreadStill(list, timeMs);                     // los que duermen o descansan juntos, uno al lado del otro
   if (layer === 'ground' && !far) for (const c of list) if (c.k === 'ring') drawRing(ctx, c, cam, t, S, timeMs);
-  if (layer === 'air' && !far) nests(ctx, grid, cam, t, S, vw, vh, false);   // nidos de barro (antes que los pájaros)
+  if (layer === 'air' && !far) drawBirdNests(ctx, grid, cam, vw, vh, false, nestMid);   // nidos (antes que los pájaros)
   if (layer === 'ground' && !far) drawShoreMarks(ctx, grid, cam, t, S, vw, vh, timeMs);
   if (layer === 'ground' && !far) drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt);   // huevos y renacuajos de las ranas   // cuevas de cangrejo y nidos de tortuga
   pace.k = k; pace.hold = layer === 'ground' && cam.z >= HD_Z; pace.dark = dark;
@@ -328,41 +331,13 @@ function drawAfter(ctx, grid, cam, vw, vh, timeMs, layer, list, far, SB) {
     }
     ctx.fillStyle = 'rgba(70,64,60,0.35)'; ctx.fillRect(Math.round(x - u + fl * u * 0.5), Math.round(y - 10 * u - fl * 2 * u), Math.round(2 * u), Math.round(2 * u));
   }
-  if (layer === 'air' && !far) nests(ctx, grid, cam, t, S, vw, vh, true);   // el borde de adelante tapa a los pichones: quedan adentro
+  if (layer === 'air' && !far) drawBirdNests(ctx, grid, cam, vw, vh, true, nestMid);   // el borde de adelante tapa a los pichones: quedan adentro
 }
-function nests(ctx, grid, cam, t, S, vw, vh, front) {
-  for (const n of grid.swallowNests ?? []) {
-    if (!n.built || n.gone) continue;
-    const x = cam.x + n.x * t, y = cam.y + (n.y - n.z) * t;
-    if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
-    put(ctx, nestSprite(front), x, y + 6 * S, S);
-  }
-}
-// Nido de barro de golondrina (20x9): una copa hecha de bolitas de barro pegadas en hileras, cada bolita con su luz
-// arriba a la izquierda; la boca de arriba, oscura por dentro, con el borde de bolitas y alguna pluma o pajita.
-// front: solo la parte de adelante (tapa a los pichones, que quedan adentro). Borde con el tono oscuro del barro.
-const MUD = [[70, 52, 36], [96, 74, 50], [124, 97, 68], [152, 122, 88], [176, 148, 110]];
-const nestMemo = {};
-function nestSprite(front) {
-  if (nestMemo[front]) return nestMemo[front];
-  const W = 20, H = 9, HALF = [9.6, 10, 9.6, 9, 8.3, 7, 5.2, 3.4, 1.6], c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d'), img = x.createImageData(W, H), d = img.data;
-  for (let j = front ? 3 : 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const dx = i - W / 2 + 0.5; if (Math.abs(dx) > HALF[j]) continue;
-    let col;
-    if (j === 1 && Math.abs(dx) < HALF[j] - 1.5) col = Math.abs(dx) < 4 ? [40, 30, 24] : [56, 42, 32];   // adentro, oscuro
-    else {
-      const row = j < 3 ? j : 3 + ((j - 3) >> 1), sh = (row & 1) * 2, pi = Math.floor((i + sh) / 3), lx = (i + sh) % 3, ly = j < 3 ? 0 : (j - 3) & 1;   // bolitas de 3x2, trabadas
-      let v = 2.2 - (dx / 10) * 1.2 - j * 0.1 + (lx === 0 && ly === 0 ? 0.55 : lx === 2 && ly === 1 ? -0.55 : 0) + (j === 0 || j === 2 ? 0.4 : 0) + (hash(pi, row, 81) - 0.5) * 0.7;
-      if (Math.abs(dx) > HALF[j] - 1) v -= 0.6;
-      col = MUD[Math.max(0, Math.min(4, Math.round(v)))];
-    }
-    const o = (j * W + i) * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
-  }
-  x.putImageData(img, 0, 0);
-  if (!front) { x.fillStyle = '#e8e0d0'; x.fillRect(3, 0, 1, 1); x.fillStyle = '#c8b070'; x.fillRect(15, 0, 2, 1); }   // una pluma y una pajita en el borde
-  return (nestMemo[front] = outlined(c, '#3e2c26'));
-}
+// El medio del nido: entre los lugares de los dos, a la altura de las patas.
+const nestMid = (grid, kind, home) => {
+  const [a, b] = [false, true].map(alt => (kind === 'vulture' ? cliffPerch : perchOf)(grid, home, alt));
+  return [(a[0] + b[0]) / 2, a[1] - a[2] - 1 / 32];
+};
 // Peces bajo el agua: sombras que nadan en círculos lentos (en los lagos, según cuántos peces queden; en el mar, cardúmenes
 // de tres o cuatro en las aguas bajas). De vez en cuando uno se ladea y brilla con el sol.
 // Los peces que nadan bajo el agua de una casilla en este momento (siempre los mismos: salen de la casilla y la hora).

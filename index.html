@@ -45,7 +45,7 @@ body{background:#121a16;color:var(--ink);font:14px/1.4 Inter,system-ui,-apple-sy
 #clock{display:flex;flex-direction:column;line-height:1.1;min-width:9.5em}
 #clockTxt{font:500 15px var(--px);color:var(--ink)}
 #season{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--mute)}
-#wx{width:14px;height:14px;image-rendering:pixelated}
+#wx{width:16px;height:16px;image-rendering:pixelated}
 .speed{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--soft)}
 .spd{min-width:38px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--mute);font:500 13px var(--px);display:grid;place-items:center;cursor:pointer;transition:background 120ms,color 120ms}
 .spd img{width:16px;height:16px;image-rendering:pixelated}
@@ -210,7 +210,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .kin:hover{background:var(--soft2);box-shadow:0 0 0 2px var(--acc-soft)}
 .kin.self{border-color:var(--acc);cursor:default}.kin.gone{opacity:.55;cursor:default}
 .heart{color:#f6a6c1}
-.tag,.heart{display:inline-flex;align-items:center;gap:4px}.ico{width:12px;height:12px;image-rendering:pixelated;flex:none}.heart .ico{width:14px;height:14px}
+.tag,.heart{display:inline-flex;align-items:center;gap:4px}.ico{width:16px;height:16px;image-rendering:pixelated;flex:none}
 .tooltip{position:fixed;z-index:50;max-width:240px;padding:7px 10px;border-radius:8px;background:var(--glass-solid);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.4);font-size:12px;color:var(--mute);pointer-events:none;transform:translate(-50%,-100%);animation:rise 120ms ease-out}
 .tooltip strong{display:block;font:500 14px var(--px);color:var(--ink)}
 .meter{display:block;height:8px;background:rgba(0,0,0,.35);border-radius:4px;overflow:hidden}
@@ -251,7 +251,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .tile.key{box-shadow:inset 0 0 0 1px var(--acc)}
 .tile.key[aria-pressed=true]{box-shadow:0 0 0 3px var(--acc-soft)}
 .tile.locked{opacity:.45;filter:grayscale(.7)}
-.tile.locked::after{content:'';position:absolute;top:3px;right:3px;width:12px;height:12px;background:var(--lock) center/contain no-repeat;image-rendering:pixelated}
+.tile.locked::after{content:'';position:absolute;top:1px;right:1px;width:16px;height:16px;background:var(--lock) center/contain no-repeat;image-rendering:pixelated}
 .empty{font-size:12px;color:var(--mute);padding:6px 2px}
 .dfoot{display:flex;align-items:center;gap:8px;padding-top:9px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
 .bsz{width:30px;height:30px;border-radius:8px;border:1px solid transparent;background:var(--soft);color:var(--ink);display:grid;place-items:center;cursor:pointer}
@@ -773,6 +773,6 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 </main>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Simulador<em>Box</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=269" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=272" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>

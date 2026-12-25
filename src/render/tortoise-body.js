@@ -9,7 +9,7 @@ import { bake, now, blink, origin, put, clamp } from './rig-kit.js?v=264';
 import { tones } from './pixel-light.js?v=264';
 import { tuft } from './flesh.js?v=264';
 import { carapace, K } from './carapace.js?v=264';
-import { lookOf } from './bodies.js?v=264';
+import { lookOf } from './bodies.js?v=272';
 
 const COL = { base: '#a8925c', back: '#7f6c42', belly: '#c4b07a', far: '#6e5e3e', scale: '#d8b45c', claw: '#e8dcb4', beak: '#5c4a30',
   plate: '#ecbc58', shell: '#a06a2c', seam: '#5a3a20', edge: '#d49c42', edgeD: '#7c5024', plastron: '#e0c684', plastronD: '#8c6a3a' };

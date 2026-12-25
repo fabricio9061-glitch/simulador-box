@@ -8,13 +8,13 @@
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
 import * as KIT from './rig-kit.js?v=264';
 import * as BODY from './body.js?v=264';
-import * as BEASTS from './beasts.js?v=264';
-import * as BIG from './bodies.js?v=264';
-import * as PRI from './primate.js?v=264';
+import * as BEASTS from './beasts.js?v=272';
+import * as BIG from './bodies.js?v=272';
+import * as PRI from './primate.js?v=272';
 import { paintFish } from './fish.js?v=264';
 import * as AVI from './avian.js?v=264';
-import * as SHORE from './shore-bodies.js?v=264';
-import { critterRig } from './critter-rig.js?v=264';
+import * as SHORE from './shore-bodies.js?v=272';
+import { critterRig } from './critter-rig.js?v=272';
 import { flesh, limb, voval, tuft } from './flesh.js?v=264';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';

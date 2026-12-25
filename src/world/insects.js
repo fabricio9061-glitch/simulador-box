@@ -16,6 +16,7 @@ import { valueNoise } from './noise.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
 import { treeAt } from './trees.js';
+import { atRock } from './bare-rock.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
 import { bugLifeStep } from './insect-life.js';
@@ -63,6 +64,7 @@ export function bloomOf(grid, kind) {
 }
 export function canFlower(grid, i, kind) {
   if (!FLOWERS[kind]?.biomes.includes(grid.map.bio[i])) return false;
+  if (grid.caves && atRock(grid, i % grid.w, (i / grid.w) | 0)) return false;   // entre las piedras no: se ve la roca, aunque abajo sea pradera
   return !grid.tree[i] && !grid.bush[i] && !grid.farm[i] && !grid.built[i] && !grid.plan[i] && !grid.road?.[i] && !grid.blocked[i]
     && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !(grid.lakeId?.[i] >= 0) && !grid.fire?.[i] && !grid.cone?.[i] && !grid.ore?.[i] && !(grid.burnt?.[i] > 30);
 }

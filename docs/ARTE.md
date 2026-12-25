@@ -147,6 +147,15 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - **Fuego** (`fire.js`): lenguas finas, seis tonos, lo de afuera rojo y transparente, y el pie desparejo. La luz naranja sobre el pasto da verde flúo: por eso lleva poco verde.
 - **Íconos de Terreno y Ver** (`ui/icons-land.js`): 40x40, un terrón cortado de la isla con los tonos del suelo, y los árboles y la casa de verdad a la mitad.
 
+- **Íconos chicos** (`ui/icons.js`, v270): 16x16 (engranaje, pantalla y dado, 20x20), luz de arriba a la izquierda y sin contorno negro. Un edificio en su ficha es su propio dibujo a la mitad (`townIcon`), nunca un ícono aparte.
+
+### Nidos de aves (`src/render/bird-nests.js`, v271)
+
+![Águila y golondrina, antes y desde la v271; garza y buitre](img/nidos-de-aves.jpg)
+
+- 32 puntos por casilla, como el cuerpo de las aves. Ramita por ramita (la golondrina, bolita de barro por bolita), sin contorno negro: con pocas líneas largas parecía una tabla.
+- Dos capas: el fondo y el hueco van detrás del ave, y la pared de adelante la tapa hasta el pecho. Así está adentro y no parada encima.
+
 ### Lo que cavan, juntan y pisan (`src/render/diggings.js`)
 
 ![Hormigueros, madrigueras, oseras y nidos, antes y desde la v259](img/suelo-vivo-antes-y-ahora.jpg)
