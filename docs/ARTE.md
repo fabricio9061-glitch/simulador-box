@@ -212,6 +212,10 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - **Un nido de pasto** se hace brizna por brizna, con el grano del pasto y no el del suelo (`nests.js`): curvas que siguen la vuelta, la ronda con luz de un lado y el hueco en sombra. El suelo solo pone el lugar pisado (`bed`). Con el grano del suelo quedaba una mancha marrón y amarilla (v259).
 - El pasto del borde cuelga sobre la tierra llana, pero no sobre lo que está levantado (`UP`): si no, le come la punta.
 - Tierra en manchas suaves, con poco grano suelto: con mucho parece ruido.
+- **Una boca que están tapando** (v323) se achica por cuartos mientras le echan tierra; tapada, es un lomo bajo de tierra removida que el pasto cubre en 5 días.
+
+![La pelea con el oso y una boca antes y después de taparla, v323](img/madrigueras.jpg)
+
 - En la nieve quedan a la vista el hueco y la tierra más pisada.
 
 ### El ícono del juego (v269)
