@@ -138,6 +138,15 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Usos: `coalForge` (herrería) y `burn` en `winter.js` (fogón; `v.embers` guarda la media carga que sobra).
 - La roca alrededor de la boca la levanta `ground.js`, como a las cuevas; `render/mine.js` dibuja la entrada, los rieles y el montón. Al que está adentro (`brain.inside`) no se lo dibuja ni se lo toca: se toca la mina.
 
+### Los muertos y la despedida (v343)
+
+- `deathSystem` le saca `Person` al muerto. Antes, `whoWas` (`world/farewell.js`) guarda en `Carcass.who` quién era: nombre, rango, pueblo y qué era para cada uno (`ties`). Todo lo que hable de un muerto sale de ahí.
+- **Nadie se entera solo.** `farewellSystem` (cada 10 ticks) mira quién ve un cuerpo (`brain.saw`), quién se lo cuenta a quién y, al día, quién se da cuenta de que no volvió. El duelo (`Grief`) empieza recién ahí (`learn`).
+- `feelAt` decide qué siente cada uno; `willOf` y `buryScore`, quién se ocupa; `riteOf`, si entierra o quema.
+- El entierro vive en `Carcass.fare` (se guarda): `phase` va de `go` a `wrap`, `carry`, `dig`, `call` y `bye`. Si el que se ocupa lo deja, otro sigue desde ahí. Envuelto, la carne pasa a `fare.meat` y el cuerpo queda en 0,01: así ningún carnívoro lo busca. Si lo abandonan, vuelve.
+- Una casilla en diagonal puede quedar a más de 1,9 del cuerpo: al llegar se compara con `NEAR`, no con 1,5.
+- El cementerio es `village.graves`. La tumba es una `Structure` de clase `memorial`, con `rite`, `rank` y `went`.
+
 ### Nenúfares (v308)
 
 - `world/lilies.js`: cada mata está en `critterState.lily` (lugar, tamaño) y se guarda. Las hojas salen del número de la mata y no se guardan; `lilyPads` da las que hay ahora (agua, época y tamaño de la mata).
