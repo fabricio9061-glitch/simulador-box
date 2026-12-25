@@ -1,5 +1,6 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
+import { clash } from './brawl.js?v=346';
 
 // Relaciones entre vecinos: cada aldeano tiene una opinión (-1 a 1) de cada otro. Sube de a poco por trabajar
 // o descansar cerca, y mucho cuando uno ayuda al otro (acompañarlo en zona de lobos, sacar a su hijo del fuego).
@@ -26,7 +27,8 @@ export function socialSystem(w, tick) {
       const b = ppl[j], q = w.get(b, 'Position');
       if (Math.hypot(p.x - q.x, p.y - q.y) > 2.5) continue;
       const fight = w.get(a, 'Mood')?.break?.kind === 'furia' || w.get(b, 'Mood')?.break?.kind === 'furia';
-      if (!fight) bond(w, a, b, lifeStage(w, a) === 'young' && lifeStage(w, b) === 'young' ? 0.03 : 0.02);   // los chicos se hacen amigos jugando
+      if (!fight && clash(w, a, b)) bond(w, a, b, -0.06);
+      else if (!fight) bond(w, a, b, lifeStage(w, a) === 'young' && lifeStage(w, b) === 'young' ? 0.03 : 0.02);   // los chicos se hacen amigos jugando
     }
   }
   if (tick % TICKS_PER_DAY === 0) for (const e of w.query('Bonds')) {   // el olvido: todo vuelve un poco hacia 0, y se borran los muertos

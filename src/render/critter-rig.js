@@ -8,21 +8,21 @@
 // · la cabeza mira alrededor, parpadean, respiran, se rascan, se acicalan, y cada una con sus propios tiempos al azar:
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
-import { motion } from './rig-kit.js?v=344';
-import { charred } from './burning.js?v=344';
-import { marked } from './marks.js?v=344';
-import { monkeyBody } from './primate.js?v=344';
-import { monkeyBaby } from './monkey-baby.js?v=344';
-import { anteaterBaby } from './anteater-baby.js?v=344';
-import { nestling } from './young.js?v=344';
-import { anteaterDraw } from './rig-beasts.js?v=344';
-import { frogBody, crabBody } from './shore-bodies.js?v=344';
-import { turtleBody } from './sea-turtle.js?v=344';
-import { tortoiseBody } from './tortoise-body.js?v=344';
-import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js?v=344';
-import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=344';
-import { heronDraw } from './rig-heron.js?v=344';
-import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=344';
+import { motion } from './rig-kit.js?v=346';
+import { charred } from './burning.js?v=346';
+import { marked } from './marks.js?v=346';
+import { monkeyBody } from './primate.js?v=346';
+import { monkeyBaby } from './monkey-baby.js?v=346';
+import { anteaterBaby } from './anteater-baby.js?v=346';
+import { nestling } from './young.js?v=346';
+import { anteaterDraw } from './rig-beasts.js?v=346';
+import { frogBody, crabBody } from './shore-bodies.js?v=346';
+import { turtleBody } from './sea-turtle.js?v=346';
+import { tortoiseBody } from './tortoise-body.js?v=346';
+import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js?v=346';
+import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=346';
+import { heronDraw } from './rig-heron.js?v=346';
+import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=346';
 
 const DRAW = { monkey: (c, s, t, o) => (c.young && c.mom ? monkeyBaby : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => c.young && c.nest ? nestling(c, s, t) : (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), vulture: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), heron: (c, s, t, o) => (c.young && c.nest ? nestling : heronDraw)(c, s, t, o),
   swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young && c.mom && c.mom.carry ? anteaterBaby : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };

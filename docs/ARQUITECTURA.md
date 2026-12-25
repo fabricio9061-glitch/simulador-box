@@ -149,6 +149,12 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Una casilla en diagonal puede quedar a más de 1,9 del cuerpo: al llegar se compara con `NEAR`, no con 1,5.
 - El cementerio es `village.graves`. La tumba es una `Structure` de clase `memorial`, con `rite`, `rank` y `went`.
 
+### Peleas y objetos hechos a mano (v345)
+
+- `world/brawl.js`: lo que le hicieron a cada uno (`brain.hum.wrong`: robo, celos, golpe), cuánta bronca le tiene al otro (`rage`) y si lo encara. Las tareas (`Brawl`, `PartFight`, `Filch`) están en `ai/jobs/brawl-jobs.js`. Las peleas en curso, en `grid.brawls`.
+- **Nadie contagia una crisis a golpes.** En la prueba de la semilla 11 una sola furia dejó a los 14 con moretones y 12 crisis: pegaba sin parar y cada golpe subía el estrés del otro hasta hacerlo estallar. Ahora la furia se gasta en cinco golpes, los demás pueden ir a agarrarlo (`rampage`, `job.held`) y un golpe no lleva el estrés más allá de 0,8.
+- `world/bow.js`: cuchillo, cuerda, arco, flechas y red; qué falta fabricar (`wantedGear`, que usa `workshops.js`) y el vuelo de la flecha (`grid.arrows`). `ai/jobs/bow-jobs.js`: defender, cazar patos, juntar plumas y flechas. Se dibujan en `render/arrows.js`.
+
 ### Lo que siente cada uno (v344)
 
 - `emotionOf` (`world/feelings.js`) mira a uno y devuelve lo más fuerte que siente y por qué; `feelingsSystem` lo deja en `brain.emo` cada 10 ticks. `critterFelt` hace lo mismo con las criaturas chicas, en el momento de abrir la ficha.
@@ -163,6 +169,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 ### Lugar en el suelo
 
+- **El castillo crece sobre el campamento** (v346): `drawnBox` pasa de 5x4 a 7x6 y la fogata sale al costado. `onCastle` (`townplan.js`) guarda ese lugar desde el principio; todo lo que elija dónde construir tiene que respetarlo. `fireSpot` esquiva los edificios que `refreshCovered` deja en `grid.roofs`.
 `world/ground.js` dice dónde no se puede arar ni construir. `world/dry-land.js` dice si el dibujo entero de un edificio queda en seco (`CASTLE`, `HOUSE`). `world/waterline.js` dice dónde se ve el agua (la orilla dibujada se mete hasta media casilla en la tierra: `grid.passable` no alcanza) y `ai/dry-bed.js` levanta al que se echó mojándose; si un trabajo nuevo deja a alguien echado, elegí el lugar con `dryFor`. Si cambia la curva de `shoreAt` (`render/water.js`), cambiá también `landAt`. `world/duck-nest.js` elige dónde anida la pata (el puntaje está en `nestSpot`) y la devuelve al agua (`backToWater`). `world/spacing.js` separa piedras, vetas y hormigueros: sus dibujos (20 px) son más anchos que la casilla (16), así que dos en casillas pegadas se pisan. `tidyGround` corre una vez por mundo (`grid.tidied`).
 
 ### Colisiones

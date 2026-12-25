@@ -7,6 +7,7 @@ import { onCave, onRock, rockIn, buildingTiles, campNear } from './ground.js';
 import { waterIn, CASTLE, HOUSE } from './dry-land.js';
 import { planWalls } from './town.js';
 import { hutSite } from './housing.js';
+import { onCastle } from './townplan.js';
 
 const SHAPE = { well: [0, 0, -1, 0], plaza: [-2, 2, -2, 2] }, ART = [-1, 1, -2, 0];                // lo que se mira si pisa roca
 const WALLS = new Set([BUILD.WALL, BUILD.PALISADE]);
@@ -56,6 +57,10 @@ export function clearDens(w, grid, villages) {
   const W = grid.w, fence = [];
   let n = 0;
   for (const v of villages) if (castleAshore(w, grid, v)) n++;
+  for (const v of villages) if (v.center) for (const e of [...w.query('Structure', 'Position')]) {   // antes de la v346, una casa podía quedar encimada con el castillo
+    const st = w.get(e, 'Structure'), q = w.get(e, 'Position'), x = Math.floor(q.x), y = Math.floor(q.y);
+    if (e !== v.storage && MOVABLE.has(st.kind) && (st.village ?? 0) === (v.id ?? 0) && onCastle(x - v.center[0], y - v.center[1]) && moveHome(grid, w, v, e, x, y)) n++;
+  }
   const off = i => { demolish(grid, i % W, (i / W) | 0); n++; };
   for (const i of [...grid.farmList]) if (onCave(grid, i % W, (i / W) | 0, 1) || onRock(grid, i % W, (i / W) | 0)) off(i);
   let walls = false;

@@ -27,7 +27,7 @@ const spot = (w, e) => w.get(e, 'Position'), far = (a, b) => Math.hypot(a.x - b.
 // x: quién ataca; v: a quién; p: dónde. Una especie nueva no necesita nada: alcanza con que ataque.
 let L = { at: -1, w: null, list: [] };
 const ours = (w, v) => typeof v === 'number' && w.has(v, 'Position') && (w.has(v, 'Person') || w.has(v, 'Livestock'));
-function attackers(w, tick) {
+export function attackers(w, tick) {
   if (L.w === w && tick >= L.at && tick - L.at < 5) return L.list;
   const list = [], add = (x, v) => { if (ours(w, v) && far(at(w, x), w.get(v, 'Position')) < 9) list.push({ x: keyOf(x), v }); };
   for (const o of w.query('Species', 'Brain', 'Position', 'Health')) {
@@ -114,6 +114,9 @@ function hit(w, grid, rng, tick, e, X, job) {
   count(grid, `${dead ? 'loMatan' : 'loCorren'}:${id}`);
   driftE(w, e, 'bold', 0.02, `${dead ? 'venció' : 'corrió'} a ${aName(id)}`, tick);
 }
+// A cuál de los que atacan se le puede tirar con el arco: a cualquiera que esté en la tierra (ai/jobs/bow-jobs.js).
+export const shootable = (w, tick) => attackers(w, tick).filter(a => typeof a.x === 'number').map(a => a.x);
+export function arrowed(w, grid, rng, e, x, dmg, tick) { return handled(w, grid, rng, x, e, dmg / w.get(x, 'Health').max, tick); }
 export function standThought(w, e) {
   const j = w.get(e, 'Brain')?.job, X = j?.foe != null ? byKey(w, j.foe) : null; if (j?.type !== 'Stand' || !aliveX(w, X)) return null;
   const it = aName(idOf(w, X)).replace(/^una? /, '');

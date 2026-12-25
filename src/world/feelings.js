@@ -58,6 +58,11 @@ export function emotionOf(w, e, tick) {
   if (of) add(of[0], (of[0] === 'asco' ? 0.75 : 0.7) * (1 - (tick - S.at) / 1300), of[1](S.name));
   const mood = w.get(e, 'Mood'), n = w.get(e, 'Needs'), g = w.get(e, 'Grief'), partner = w.get(e, 'Family')?.partner, young = lifeStage(w, e) === 'young';
   if (b.yielded && tick - b.yielded.at < 400) add('miedo', 0.6 * (1.3 - 0.5 * m.bold), 'lo hirieron en la guerra y se rindió');
+  const X = b.hum?.wrong, F = b.hum?.fight;                               // peleas entre vecinos (world/brawl.js)
+  if (j === 'Brawl') add(b.job.phase === 'off' ? 'tristeza' : 'enojo', 0.9, b.job.phase === 'off' ? 'le quedó mal sabor de la pelea' : `se está peleando con ${nameOf(w, b.job.foe)}`);
+  else if (X && w.has(X.who, 'Person') && tick - X.at < TPD) add('enojo', 0.35 + 0.35 * X.k, { robo: `${nameOf(w, X.who)} le robó comida`, celos: `tiene celos de ${nameOf(w, X.who)}`, golpe: `${nameOf(w, X.who)} le pegó` }[X.why] ?? 'tiene bronca');
+  if (F?.end === 'lost' && tick - F.at < TPD / 2) add('tristeza', 0.5, 'perdió una pelea');
+  if (j === 'PartFight') add('miedo', 0.4, 'teme que se lastimen');
   if (j === 'Expel') add('enojo', 0.8, 'alguien vino a sacar lo que es de su pueblo');
   if ((j === 'Defend' || j === 'Raid') && b.job.next > tick - 60) add('enojo', 0.8, 'está peleando');
   if (j === 'Stand') add('enojo', 0.9, b.job.who === e ? 'un animal lo atacó' : 'un animal atacó a uno de los suyos');

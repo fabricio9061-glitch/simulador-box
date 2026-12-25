@@ -94,6 +94,10 @@ const WHY = {
   hut: v => (v.row ? 'en fila con las otras casas' : 'cerca del centro'), mill: () => 'al lado del campo, para no cargar el trigo de lejos', smithy: () => 'apartada de los techos de paja, por las chispas de la fragua',
   barracks: () => 'en el borde del pueblo, para salir rápido', healer: v => (v.wet ? 'en un lugar tranquilo cerca del agua' : 'en un lugar tranquilo'), granary: () => 'entre el campo y el almacén', tavern: () => 'frente a la plaza', press: v => (v.grove ? 'cerca de los olivos, para no cargar tanto' : 'cerca del almacén'),
 };
+// ¿Una casa puesta ahí taparía el castillo? El campamento del centro va a ser castillo, que es más grande y saca la fogata al costado: su
+// lugar (7 de ancho por 6 de alto, y la fogata al oeste) queda guardado desde el primer día.
+export const onCastle = (dx, dy) => { const hit = (a, b, c, d) => dx + 2 >= a && dx - 2 <= b && dy + 1 >= c && dy - 3 <= d; return hit(-3, 3, -4, 1) || hit(-6, -4, -1, 2); };
+const byCastle = (dx, dy) => Math.max(Math.abs(dx), Math.abs(dy)) < 5 || onCastle(dx, dy);
 export function chooseSite(grid, village, kind, { fits, extra = [], land = null, count = 1 }) {
   const [cx, cy] = village.center, W = grid.w, { D } = land ?? landField(grid, village.center, 46, village.id ?? 0), towns = [...buildingsOf(grid, village), ...extra];
   const mask = wallMask(grid, village), wall = toBarrier(grid, 5), tick = grid.tickNow ?? 0, fields = village.fields ?? [], vid = village.id ?? 0;
@@ -103,7 +107,7 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
   const R = 34;
   for (let y = Math.max(0, cy - R); y <= Math.min(grid.h - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(W - 1, cx + R); x++) {
     const i = y * W + x, d = D[i];
-    if (d === Infinity || Math.max(Math.abs(x - cx), Math.abs(y - cy)) < 5 || !grid.inside(x, y + 2) || !solidLand(grid, x, y + 1) || !solidLand(grid, x, y + 2)) continue;   // la puerta da al sur
+    if (d === Infinity || byCastle(x - cx, y - cy) || !grid.inside(x, y + 2) || !solidLand(grid, x, y + 1) || !solidLand(grid, x, y + 2)) continue;   // la puerta da al sur
     if ([-1, 0, 1].some(a => [-1, 0, 1].some(b => grid.street?.[i + a * W + b] === 2)) || byWall(grid, x, y) || !fits(x, y)) continue;   // ni tapando un sendero
     let s = d + Math.max(0, d - Math.hypot(x - cx, y - cy) * 1.15 - 3) * 0.8, row = false, col = false, close = Infinity;
     for (const b of towns) {

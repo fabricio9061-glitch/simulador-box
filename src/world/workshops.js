@@ -6,6 +6,7 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite } from './fishing.js';
 import { wantedHoe } from './hoe.js';
+import { wantedGear } from './bow.js?v=346';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
@@ -34,6 +35,19 @@ export const RECIPES = {
   ihoe: { at: 'smithy', label: 'Forjando una azada de hierro', cost: { iron: 1, wood: 1 }, out: { ihoe: 1 }, ticks: 160 },
   spear: { at: 'storage', label: 'Tallando una lanza con punta de piedra', cost: { wood: 1, stone: 1 }, out: { spear: 1 }, ticks: 110 },   // para cazar
   bspear: { at: 'storage', label: 'Tallando una lanza con punta de hueso', cost: { wood: 1, bones: 1 }, out: { spear: 1 }, ticks: 100 },
+  // Cuchillo, cuerda, arco, flechas y red (para qué sirve cada uno: world/bow.js).
+  knife: { at: 'storage', label: 'Tallando un cuchillo de piedra', cost: { wood: 1, stone: 1 }, out: { knife: 1 }, ticks: 90 },
+  bknife: { at: 'storage', label: 'Afilando un cuchillo de hueso', cost: { wood: 1, bones: 1 }, out: { knife: 1 }, ticks: 80 },
+  oknife: { at: 'storage', label: 'Tallando un cuchillo de obsidiana', cost: { wood: 1, obsidian: 1 }, out: { knife: 1 }, ticks: 90 },
+  cord: { at: 'storage', label: 'Hilando algodón para hacer cuerda', cost: { cotton: 2 }, out: { cord: 2 }, ticks: 110 },
+  hcord: { at: 'storage', label: 'Trenzando tiras de cuero para hacer cuerda', cost: { hide: 1 }, out: { cord: 2 }, ticks: 110 },
+  bcord: { at: 'storage', label: 'Trenzando corteza para hacer cuerda', cost: { wood: 2 }, out: { cord: 1 }, ticks: 140 },
+  bow: { at: 'storage', label: 'Haciendo un arco', cost: { wood: 1, cord: 1 }, out: { bow: 1 }, ticks: 150 },
+  arrows: { at: 'storage', label: 'Haciendo flechas con punta de piedra y plumas', cost: { wood: 1, feather: 1, stone: 1 }, out: { arrow: 6 }, ticks: 130 },
+  barrows: { at: 'storage', label: 'Haciendo flechas con punta de hueso y plumas', cost: { wood: 1, feather: 1, bones: 1 }, out: { arrow: 6 }, ticks: 120 },
+  oarrows: { at: 'storage', label: 'Haciendo flechas con punta de obsidiana y plumas', cost: { wood: 1, feather: 1, obsidian: 1 }, out: { arrow: 6 }, ticks: 130 },
+  warrows: { at: 'storage', label: 'Haciendo flechas de madera endurecida al fuego', cost: { wood: 2, feather: 1 }, out: { arrow: 5 }, ticks: 110 },
+  net: { at: 'storage', label: 'Tejiendo una red de pesca', cost: { cord: 3 }, out: { net: 1 }, ticks: 170 },
   // Abrigos para el invierno: se cosen con aguja de hueso. El de plumón (cuero relleno de plumas) es el más caliente.
   coat: { at: 'storage', label: 'Cosiendo un abrigo de cuero con aguja de hueso', cost: { hide: 2, bones: 1 }, out: { coat: 1 }, ticks: 160 },
   dcoat: { at: 'storage', label: 'Cosiendo un abrigo de plumón (cuero y plumas)', cost: { hide: 1, feather: 4, bones: 1 }, out: { coat: 1 }, ticks: 180 },
@@ -103,6 +117,8 @@ export function wantedRecipe(w, village, store, adults) {
     if (countOf(store, 'stone') >= 2 && countOf(store, 'wood') >= 2) return 'spear';
     if (countOf(store, 'wood') >= 6) return 'wspear';
   }
+  const gear = wantedGear(w, village, store, adults);                   // cuchillo, cuerda, arco, flechas, red
+  if (gear) return gear;
   let coats = countOf(store, 'coat');                                    // un abrigo por persona para el invierno
   for (const e of w.query('Person', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (village.id ?? 0)) {
     if (w.has(e, 'Coat')) coats++;
