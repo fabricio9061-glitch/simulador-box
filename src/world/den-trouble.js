@@ -14,7 +14,12 @@ import { armedOf } from './armed.js';
 import { hoesIn } from './hoe.js';
 import { hash } from '../core/rng.js';
 
-const FADE = 5 * TPD, EYES = 7, ENOUGH = 1, NEAR_FIELD = 11;
+const FADE = 5 * TPD, EYES = 7, NEAR_FIELD = 18;
+// Desde cuándo molesta. Los que comen del campo: un quinto de casilla (dos o tres visitas de las largas en pocos días). El zorro
+// y el oso: varios sustos.
+const ENOUGH = { rabbit: 0.2, mouse: 0.2, fox: 1, bear: 1 };
+// Cuánto le tira ir, comparado con las tareas de todos los días: por el trigo deja lo que hace cuando termina; por el oso, en el momento.
+const CALL = { rabbit: 0.85, mouse: 0.8, fox: 1.1, bear: 1.3 };
 export const FILLED_DAYS = 5;
 export const WHO = { rabbit: 'conejos', mouse: 'ratones', fox: 'zorros', bear: 'oso' };
 export const harmOf = (o, tick) => (o.harm ?? 0) * Math.exp(-(tick - (o.harmAt ?? tick)) / FADE);
@@ -26,7 +31,7 @@ export const holeById = (grid, h) => (h && (h.k === 'bear' ? grid.bearDens : gri
 export function ateCrop(w, grid, e, amt) {
   const id = w.get(e, 'Brain')?.warren;
   const o = id == null || w.has(e, 'Livestock') ? null : grid.burrows?.find(b => b.id === id);
-  if (o) addHarm(o, amt, grid.tickNow ?? 0);
+  if (o) { const p = w.get(e, 'Position'); addHarm(o, amt, grid.tickNow ?? 0); o.ate = { x: p.x, y: p.y, at: grid.tickNow ?? 0 }; }
 }
 // Un oso atacó a alguien.
 export function attacked(w, grid, e) {
@@ -48,13 +53,16 @@ export function troubleSystem(w, grid, v, tick) {
   const sees = (o, r = EYES) => eyes.some(p => Math.hypot(p.x - o.x - 0.5, p.y - o.y - 0.5) < r);
   let fields = null;
   const nearField = o => { fields ??= grid.farmList.filter(i => Math.max(0, grid.terr?.[i] ?? 0) === vid); return fields.some(i => Math.hypot(i % W - o.x, ((i / W) | 0) - o.y) < NEAR_FIELD); };
-  const add = (k, o) => { if (sees(o)) (o.seen ??= {})[vid] = tick; if (o.seen?.[vid] != null && harmOf(o, tick) >= ENOUGH) v.holes.push({ k, id: o.id, harm: Math.round(harmOf(o, tick) * 100) / 100 }); };
+  const add = (k, o) => { if (sees(o)) (o.seen ??= {})[vid] = tick; if (o.seen?.[vid] != null && harmOf(o, tick) >= ENOUGH[k]) v.holes.push({ k, id: o.id, harm: Math.round(harmOf(o, tick) * 100) / 100 }); };
   for (const o of grid.burrows ?? []) {
     if (o.sp === 'fox') {                                                 // el zorro que da vueltas por el corral
       const f = o.owner != null && real.has(o.owner, 'Health') ? real.get(o.owner, 'Position') : null;
       if (f && !real.get(o.owner, 'Brain')?.inDen && sees({ x: f.x - 0.5, y: f.y - 0.5 }, 9) && nearHens(real, f)) addHarm(o, 0.12, tick);
       add('fox', o);
-    } else if ((o.harm ?? 0) > 0 && nearField(o)) add(kindOf(o), o);
+    } else if ((o.harm ?? 0) > 0 && nearField(o)) {
+      if (o.ate && tick - o.ate.at < 100 && sees({ x: o.ate.x - 0.5, y: o.ate.y - 0.5 })) (o.seen ??= {})[vid] = tick;   // lo vieron comer y a dónde se volvió
+      add(kindOf(o), o);
+    }
   }
   for (const o of grid.bearDens ?? []) {
     if (o.cave != null) continue;                                       // una cueva de piedra no se tapa
@@ -75,7 +83,7 @@ export const pityOf = (w, e) => { const m = mindOf(w, e); return 0.35 * m.social
 export function viewOf(ctx, e, h, o, tick) {
   const { w } = ctx, b = w.get(e, 'Brain'), m = mindOf(w, e), v = ctx.village, was = b.hole;
   if (was && was.k === h.k && was.id === h.id && tick < was.until) return was;
-  const kits = o.heardKits != null && tick - o.heardKits < 1.5 * TPD, low = v?.lowFood ?? 0, harm = harmOf(o, tick);
+  const kits = o.heardKits != null && tick - o.heardKits < 1.5 * TPD, low = v?.lowFood ?? 0, harm = harmOf(o, tick) / ENOUGH[h.k];
   const anger = 0.15 + Math.min(1, harm / 4) * 0.45 + low * 0.12 + (b.task === 'farmer' && (h.k === 'rabbit' || h.k === 'mouse') ? 0.1 : 0) + (h.k === 'fox' ? 0.05 : h.k === 'bear' ? 0.3 : 0);
   const pity = pityOf(w, e) * 0.75 + (kits ? 0.12 + 0.3 * pityOf(w, e) : 0);
   const store = v?.storage != null ? w.get(v.storage, 'Inventory') : null, arms = armedOf(w, e) >= 1 || countOf(store, 'spear') > 0;
@@ -92,13 +100,13 @@ export function fillScore(ctx, e, o) {
   if (o.FleeFire > 0 || o.Hide > 0 || o.Rescue > 0 || v.evac) return 0;
   const scared = b.fight?.quit && tick - b.fight.at < 1500, fine = hp.hp > hp.max * 0.5 && !scared;
   if (P && !P.done && P.members.includes(e)) return !fine ? 0 : P.k !== 'bear' ? (o.Flee > 0 && P.k !== 'fox' ? 0 : P.k === 'fox' ? 2.3 : 0.8) : P.go ? 2.3 : n.hunger > 0.3 && (n.thirst ?? 1) > 0.3 ? 1.3 : 0.8;
-  if (!fine || o.Flee > 0 || o.Defend > 0 || v.lowFood === 2 || n.hunger < 0.35 || (n.thirst ?? 1) < 0.35 || n.energy < 0.3 || clock.hour < 6.5 || clock.hour > 16.5) return 0;
+  if (!fine || o.Flee > 0 || o.Defend > 0 || n.hunger < 0.4 || (n.thirst ?? 1) < 0.35 || n.energy < 0.3 || clock.hour < 6.5 || clock.hour > 16.5) return 0;
   if (P) {                                                                // ya hay quien junta gente para el oso o el zorro: ¿se suma?
     const d = holeById(grid, P);
-    return d && !P.go && !P.done && P.members.length < P.need + 1 && !w.has(e, 'Pregnancy') && viewOf(ctx, e, P, d, tick).go ? 0.8 : 0;
+    return d && !P.go && !P.done && P.members.length < P.need + 1 && !w.has(e, 'Pregnancy') && viewOf(ctx, e, P, d, tick).go ? CALL[P.k] : 0;
   }
   if (tick < (v.holeAt ?? 0)) return 0;
-  for (const h of v.holes) { const d = holeById(grid, h); if (d && !(w.has(e, 'Pregnancy') && h.k === 'bear') && viewOf(ctx, e, h, d, tick).go) return 0.7 + Math.min(0.1, h.harm * 0.02); }
+  for (const h of v.holes) { const d = holeById(grid, h); if (d && !(w.has(e, 'Pregnancy') && h.k === 'bear') && viewOf(ctx, e, h, d, tick).go) return CALL[h.k] + Math.min(0.1, h.harm / ENOUGH[h.k] * 0.02); }
   return 0;
 }
 export function newParty(ctx, e) {
@@ -114,10 +122,10 @@ export const wantsHoe = (w, e, store) => !w.has(e, 'Hoe') && hoesIn(store) > 0;
 // Para la ficha de la madriguera: por qué la miran mal.
 export function troubleText(o, tick) {
   const h = harmOf(o, tick);
-  if (h < 0.15 && o.heardKits == null) return '';
+  if (h < 0.08 && o.heardKits == null) return '';
   const k = o.sp;
   const bits = [];
-  if (h >= 0.15) bits.push(k === 'fox' ? 'el zorro anda rondando a las gallinas del corral' : k === 'rabbit' || k === 'mouse' ? `los de acá comen del campo del pueblo${h >= ENOUGH ? ': los aldeanos ya la miran mal' : ''}` : `el oso anda cerca de la gente${h >= ENOUGH ? ': los aldeanos quieren echarlo' : ''}`);
+  if (h >= 0.08) bits.push(k === 'fox' ? 'el zorro anda rondando a las gallinas del corral' : k === 'rabbit' || k === 'mouse' ? `los de acá comen del campo del pueblo${h >= ENOUGH[k] ? ': los aldeanos ya la miran mal' : ''}` : `el oso anda cerca de la gente${h >= ENOUGH.bear ? ': los aldeanos quieren echarlo' : ''}`);
   if (o.heardKits != null && tick - o.heardKits < 1.5 * TPD) bits.push('alguien oyó crías adentro');
   return `<p class="why">${bits.join('; ').replace(/^./, c => c.toUpperCase())}.</p>`;
 }

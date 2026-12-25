@@ -13,8 +13,8 @@ export function flowerClash(grid, i, kind) {
   for (const d of [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1]) if (tree[i + d] || bush[i + d]) return true;
   for (const d of [-W, -1, 1, W]) if (ore?.[i + d] || herb?.[i + d]) return true;
   for (const d of [-W, -1, 1]) if (built[i + d] || farm[i + d]) return true;
-  if (flower[i - W] || isTall(flower[i - 1])) return true;
-  return !flower[i] && (isTall(flower[i + 1]) || isTall(flower[i + W]));   // al plantar se miran los cuatro lados; entre dos que ya están, se va el de abajo o el de la derecha
+  if (isTall(flower[i - W]) || isTall(flower[i - 1])) return true;           // una flor baja detrás no frena al girasol: le hace sombra y se va ella
+  return !isTall(flower[i]) && (isTall(flower[i + 1]) || isTall(flower[i + W]));   // al plantar se miran los cuatro lados; entre dos que ya están, se va el de abajo o el de la derecha
 }
 // Acomoda las que quedaron encimadas: el girasol se corre al lugar libre más cercano, y si no hay, se va; la flor baja se va. Al crear el
 // mundo, al cargar una partida de antes y cuando cambia el terreno. can(grid, i, kind): ¿puede crecer ahí? (canFlower, en insects.js)
@@ -26,12 +26,23 @@ export function spaceFlowers(grid, can, reach = 7) {
     const k = flower[i]; if (!k || isTall(k) !== !pass || !flowerClash(grid, i, k)) continue;
     const has = nectar[i]; flower[i] = 0; nectar[i] = 0;
     const j = pass ? -1 : near(grid, i, k, can, reach);
-    if (j >= 0) { flower[j] = k; nectar[j] = has; } else gone++;
+    if (j >= 0) plantTall(grid, j, k, has); else gone++;
   }
   if (gone) grid.flowerCount = Math.max(0, (grid.flowerCount ?? gone) - gone);
   return gone;
 }
-function near(grid, i, k, can, reach) {
+// Un girasol nuevo en i: tapa a la flor baja que hubiera ahí o justo detrás.
+export function plantTall(grid, i, k, nectar = 0) {
+  grid.flower[i] = k; grid.nectar[i] = nectar;
+  if (grid.flower[i - grid.w] && !isTall(grid.flower[i - grid.w])) { grid.flower[i - grid.w] = 0; grid.nectar[i - grid.w] = 0; }
+}
+// ¿Ya hay muchos girasoles juntos? Las raíces y las hojas caídas del girasol frenan a los demás, también a sus propias semillas.
+export function crowded(grid, i) {
+  let n = 0;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (isTall(grid.flower[i + dy * grid.w + dx])) n++;
+  return n >= 5;
+}
+export function near(grid, i, k, can, reach) {
   const x0 = i % grid.w, y0 = (i / grid.w) | 0; let best = -1, bd = 1e9;
   for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
     const x = x0 + dx, y = y0 + dy, d = Math.hypot(dx, dy) + hash(x, y, 91) * 1.5, j = y * grid.w + x;   // un poco al azar, que no queden en fila

@@ -25,7 +25,7 @@ import { flyStep, flyLife } from './flies.js';
 import { tiredRest } from './tired.js';
 import { fallIn, floatStep, driftStep } from './fly-water.js';
 import { mindTick, release, die, notices, fleeScale, scared, mindOfC } from './critter-mind.js';
-import { flowerClash } from './flower-room.js';
+import { flowerClash, isTall, near, plantTall, crowded } from './flower-room.js';
 import { remember, bestMemory, dangerAt } from '../ai/mind.js';
 
 // bloom: cuánto florece en primavera, verano, otoño, invierno.
@@ -92,6 +92,22 @@ export function initFlowers(grid) {
   }
   grid.flowerCount = n;
 }
+// Los girasoles que la semilla del mundo quiso y no entraron donde caían (pegados a un tronco, a una mata o a otro) van al claro más
+// cercano. Una vez por mundo (se guarda en grid.sunned): al crearlo, y al abrir uno de antes de la v322, que quedó casi sin ninguno.
+const SUN = 5;
+export function sowSunflowers(grid) {
+  if (grid.sunned) return 0;
+  grid.sunned = 1;
+  const { w: W, h: H, map } = grid, seed = map.seed ?? 0; let n = 0;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x, b = map.bio[i];
+    if (isTall(grid.flower[i]) || !FLOWERS[SUN].biomes.includes(b) || valueNoise(x / 6, y / 6, seed + 800) < DENSITY[b] || hash(x, y, seed + 802) > 0.5 || kindFor(grid, x, y) !== SUN) continue;
+    const j = near(grid, i, SUN, canFlower, 9);
+    if (j >= 0 && !crowded(grid, j)) { plantTall(grid, j, SUN, 60); n++; }
+  }
+  grid.flowerCount = (grid.flowerCount ?? 0) + n;
+  return n;
+}
 // Planta flores alrededor de (x, y) (herramienta Flores). Devuelve cuántas.
 export function plantFlowers(grid, x, y, r = 2, rng = Math.random) {
   if (!grid.flower) initFlowers(grid);
@@ -109,12 +125,14 @@ export function plantFlowers(grid, x, y, r = 2, rng = Math.random) {
 // Una flor nueva de la misma especie cerca (polinización o semillas que vuelan).
 function seedFlower(grid, rng, x, y, kind, r = 2) {
   if ((grid.flowerCount ?? 0) >= flowerCap(grid)) return false;
-  for (let k = 0; k < 4; k++) {
+  const tall = isTall(kind); if (tall) r += 3;                             // la semilla del girasol la llevan los pájaros y los ratones: cae más lejos
+  for (let k = 0; k < (tall ? 12 : 4); k++) {
     const nx = x + Math.round((rng() * 2 - 1) * r), ny = y + Math.round((rng() * 2 - 1) * r);
     if (!grid.inside(nx, ny)) continue;
     const i = ny * grid.w + nx;
-    if (grid.flower[i] || !canFlower(grid, i, kind)) continue;
-    grid.flower[i] = kind; grid.nectar[i] = 0; grid.flowerCount = (grid.flowerCount ?? 0) + 1;
+    if ((tall ? isTall(grid.flower[i]) || crowded(grid, i) : grid.flower[i]) || !canFlower(grid, i, kind)) continue;
+    if (tall) plantTall(grid, i, kind); else { grid.flower[i] = kind; grid.nectar[i] = 0; }
+    grid.flowerCount = (grid.flowerCount ?? 0) + 1;
     return true;
   }
   return false;
