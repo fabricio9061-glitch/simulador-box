@@ -1,7 +1,15 @@
 import { MinHeap } from '../core/heap.js';
 import { solidCost } from '../world/solid.js';
+import { openWay, who } from '../world/height.js';
 
 const DIRS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+// El relieve: lo que cuesta ir de la casilla i a su vecina número k. Un paredón no se cruza (salvo quien trepa, despacio); una
+// cuesta arriba pesa según quién la sube. El que está parado en mal lugar puede salir para cualquier lado.
+const rise = (H, i, k) => {
+  if (!(H.edge[i] >> k & 1)) return who.climb ? 6 : H.cliff[i] ? 2 : Infinity;
+  const g = H.up.get(i); return g ? Math.max(0, g[0] * DIRS[k][0] + g[1] * DIRS[k][1]) * 2.5 * who.steep : 0;
+};
+const corner = (grid, x, y, gates) => grid.passable(x, y, gates) || (grid.inside?.(x, y) && !!grid.height?.cliff[y * grid.w + x]);   // junto a un paredón ya se miró punto por punto
 const open = new MinHeap();
 let g = null, came = null, stamp = null, gen = 0;
 // Las llamas: pisarlas cuesta carísimo (solo si no hay otra salida) y pasar pegado, bastante. Se arma una vez por estado del fuego.
@@ -23,22 +31,23 @@ export function findPath(grid, fx, fy, tx, ty, { adjacent = false, maxNodes = 30
   gen++;
   const idx = (x, y) => y * W + x;
   const h = (x, y) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return dx + dy - 0.586 * Math.min(dx, dy); };
-  const reached = (x, y) => (adjacent ? Math.max(Math.abs(x - tx), Math.abs(y - ty)) <= 1 : x === tx && y === ty);
+  const T = grid.height && adjacent && !who.climb && grid.inside(tx, ty) && !grid.height.cliff[ty * W + tx] ? grid.height : null, at = T && idx(tx, ty);   // al lado, pero no con un paredón en el medio
+  const reached = (x, y) => (adjacent ? Math.max(Math.abs(x - tx), Math.abs(y - ty)) <= 1 && (!T || openWay(grid, T.sx[idx(x, y)], T.sy[idx(x, y)], T.sx[at], T.sy[at])) : x === tx && y === ty);
   if (!adjacent && !grid.passable(tx, ty, gates)) return null;
   open.clear();
   const s = idx(fx, fy);
   stamp[s] = gen; g[s] = 0; came[s] = -1;
   open.push(s, h(fx, fy));
   let seen = 0;
-  const hot = heatMap(grid), solid = solidCost(grid), goal = grid.inside?.(tx, ty) ? idx(tx, ty) : -1;   // piedras, árboles, casas...: se rodean (world/solid.js)
+  const steep = grid.height, hot = heatMap(grid), solid = solidCost(grid), goal = grid.inside?.(tx, ty) ? idx(tx, ty) : -1;   // piedras, árboles, casas...: se rodean (world/solid.js)
   while (open.size && seen++ < maxNodes) {
     const cur = open.pop(), cx = cur % W, cy = (cur / W) | 0;
     if (reached(cx, cy)) return rebuild(cur, s, W);
     const gc = g[cur];
-    for (const [dx, dy, d] of DIRS) {
-      const nx = cx + dx, ny = cy + dy, cost = grid.cost(nx, ny, gates);
+    for (let k = 0; k < 8; k++) {
+      const [dx, dy, d] = DIRS[k], nx = cx + dx, ny = cy + dy, slope = steep?.near[cur] ? rise(steep, cur, k) : 0, cost = slope === Infinity ? slope : grid.cost(nx, ny, gates) + slope;
       if (cost === Infinity) continue;
-      if (dx && dy && (!grid.passable(cx + dx, cy, gates) || !grid.passable(cx, cy + dy, gates))) continue;   // no cortar esquinas
+      if (dx && dy && (!corner(grid, cx + dx, cy, gates) || !corner(grid, cx, cy + dy, gates))) continue;   // no cortar esquinas
       const n = idx(nx, ny), ng = gc + d * (cost + (hot?.get(n) ?? 0) + (solid && n !== goal ? solid(n) : 0));
       if (stamp[n] === gen && ng >= g[n]) continue;
       stamp[n] = gen; g[n] = ng; came[n] = cur;
@@ -51,7 +60,7 @@ export function findPath(grid, fx, fy, tx, ty, { adjacent = false, maxNodes = 30
 // Escapar del fuego: de todos los lugares a los que puede llegar, el más barato (sin pisar llamas si se puede) que esté a salvo.
 // safe(x, y): cuán lejos del fuego queda (casillas). Devuelve el camino, o null si no se puede mover.
 export function escapePath(grid, fx, fy, safe, { maxNodes = 700, want = 5, gates = true } = {}) {
-  const W = grid.w, hot = heatMap(grid), solid = solidCost(grid), G = new Map(), C = new Map(), s = fy * W + fx, q = new MinHeap();
+  const W = grid.w, steep = grid.height, hot = heatMap(grid), solid = solidCost(grid), G = new Map(), C = new Map(), s = fy * W + fx, q = new MinHeap();
   let best = -1, bs = -Infinity, seen = 0;
   const burning = !!grid.fire?.[s], X = new Set();                      // X: a los que solo se llega cruzando llamas
   let calm = s, cs = safe(fx, fy) * 3;                                    // el mejor lugar sin cruzarlas (puede ser donde está)
@@ -63,9 +72,9 @@ export function escapePath(grid, fx, fy, safe, { maxNodes = 700, want = 5, gates
       if (f >= want) { best = cur; break; }
       const v = f * 3 - gc * 0.15; if (v > bs && !grid.fire?.[cur]) { bs = v; best = cur; }   // si no hay ninguno a salvo del todo, el menos malo
     }
-    for (const [dx, dy, d] of DIRS) {
-      const nx = cx + dx, ny = cy + dy, cost = grid.cost(nx, ny, gates);
-      if (cost === Infinity || (dx && dy && (!grid.passable(cx + dx, cy, gates) || !grid.passable(cx, cy + dy, gates)))) continue;
+    for (let k = 0; k < 8; k++) {
+      const [dx, dy, d] = DIRS[k], nx = cx + dx, ny = cy + dy, slope = steep?.near[cur] ? rise(steep, cur, k) : 0, cost = slope === Infinity ? slope : grid.cost(nx, ny, gates) + slope;
+      if (cost === Infinity || (dx && dy && (!corner(grid, cx + dx, cy, gates) || !corner(grid, cx, cy + dy, gates)))) continue;
       const n = ny * W + nx, ng = gc + d * (cost + (hot?.get(n) ?? 0) + (solid?.(n) ?? 0));
       if (G.has(n) && ng >= G.get(n)) continue;
       G.set(n, ng); C.set(n, cur); q.push(n, ng); if (X.has(cur) || grid.fire?.[n]) X.add(n); else X.delete(n);

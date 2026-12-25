@@ -10,6 +10,7 @@ import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';
 import { senseGrid } from '../ai/senses.js';
 import { fightGrid, snakeGuard } from '../ai/fight.js';
+import { asWalker, asAnyone } from '../world/height.js';
 import { spoilsTick } from '../ai/spoils.js';
 
 const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS };
@@ -27,6 +28,7 @@ export function aiSystem(ctx) {
   if (tick % 300 === 150) driftTick(ctx);                         // el carácter cambia de a poco con la vida (ai/inner.js)
   for (const e of [...w.query('Brain')]) {
     const brain = w.get(e, 'Brain');
+    asWalker(w, e);                                               // por dónde puede ir depende de quién es y cómo está
     if (ctx.byId) {                                               // cada aldeano piensa con su propia aldea
       const vid = w.get(e, 'Home')?.village ?? 0;
       ctx.village = ctx.byId[vid] ?? base; ctx.villagers = ctx.pop?.[vid] ?? people;
@@ -50,4 +52,5 @@ export function aiSystem(ctx) {
       brain.job = null; brain.nextThink = tick;
     }
   }
+  asAnyone();
 }

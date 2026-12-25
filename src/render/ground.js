@@ -18,12 +18,12 @@ import { vnoise as grid2, lerpArr } from './noise.js';
 import { noiseAt } from './lava-texture.js?v=232';
 import { hueShade } from './pixel-light.js';
 import { coneShape, coneSeed } from './volcano.js?v=241';
-import { caveSeed } from '../world/caves.js';
 import { FARM } from '../world/farm.js';
+import { slopeAt, RAMP_R } from '../world/height.js';
 import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=285';
-import { rockMass, rockHeight, snowMass, nearRock, footBiome } from './mountain.js?v=241';
+import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=286';
 
-export const GX = 8;                                      // puntos por casilla
+export { GX };
 const PAD_ROCK = 26;                                           // puntos de más que se calculan alrededor: lo más alto que puede ser un paredón
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const pack = c => ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
@@ -57,7 +57,7 @@ const P = {
   till: SOIL.map((r, b) => TILL.map((c, t) => pack(mix(c, r[t], b === B.beach ? 0.42 : b === B.savanna ? 0.24 : 0.1)))),   // cada campo tira al color de su tierra
   dig: SOIL.map((r, b) => HEAP.map((c, t) => pack(mix(c, r[t], b === B.beach ? 0.45 : 0.12)))), wet: SOIL.map((r, b) => HEAP.map((c, t) => pack(mix(c.map((v, j) => v * [0.8, 0.76, 0.76][j]), r[t], b === B.beach ? 0.4 : 0.06)))),
   turf: SOIL.map((r, b) => ramp(RGB[b === B.beach ? B.savanna : b] ?? r[3], [0.5, 0.62, 0.75, 0.87, 0.97, 1.06, 1.17, 1.3]).map(pack)),   // el pasto de un lomo: más sombra y más luz que el llano
-  trail: SOIL.map(r => HEAP.map((c, t) => pack(mix(c, r[t], 0.42)))), hole: HOLE.map(pack), cobble: ROCK.map(c => pack(mix(c, [158, 138, 104], 0.24))), straw: STRAW.map(pack), root: ROOT.map(pack), bone: BONE.map(pack),
+  trail: SOIL.map(r => HEAP.map((c, t) => pack(mix(c, r[t], 0.42)))), hole: HOLE.map(pack), scree: ROCK.map(c => pack(mix(c, [142, 112, 82].map(v => v * (0.3 + (c[0] / 186) * 0.95)), 0.55))), cobble: ROCK.map(c => pack(mix(c, [158, 138, 104], 0.24))), straw: STRAW.map(pack), root: ROOT.map(pack), bone: BONE.map(pack),
   rust: RUST.map(pack), quartz: QUARTZ.map(pack), gold: GOLD.map(pack), glass: GLASS.map(pack),
   shell: SHELL.map(pack), wrack: WRACK.map(pack), wood: WOOD.map(pack),
   moss: SOIL.map(r => r.map((c, t) => pack(mix(c, ROCK[clamp(t + 1, 0, 6)], 0.28)))),                 // pasto que crece en la roca
@@ -66,6 +66,7 @@ const P = {
 
 let map = null, seaLvl = 0, W = 0, H = 0, bioWas = null, elevWas = null, placesWas = '';
 let soil = null, soft = null, lakeSide = null;            // por casilla: qué suelo es (el del pie en la sierra, el de la orilla en el agua), cuánta tierra hay alrededor, ¿da a un lago?
+let rampsWas = [];
 let ground = null, snow = null, snowBox = null;
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export const groundCanvas = () => ground;
@@ -151,6 +152,7 @@ function repaint(set, white) {
 // Pone al día el suelo con el mapa. Si solo cambió un pedazo (el pincel), rehace ese pedazo.
 export function syncGround(m, sea, grid = null) {
   const places = JSON.stringify([m.caves?.map(c => [c.x, c.y]), m.volcanoes?.map(v => [v.x, v.y])]);
+  const wereRamps = rampsWas; rampsWas = m.ramps ?? [];
   const fresh = m !== map || sea !== seaLvl || m.W !== W || m.H !== H || places !== placesWas;
   if (m !== map || till?.length !== m.W * m.H) { till = new Float32Array(m.W * m.H); zone = new Float32Array(m.W * m.H); fields.clear(); stale.clear(); staleSnow.clear(); dug = null; digs.clear(); crags = []; roadWas = new Uint8Array(m.W * m.H); }
   map = m; seaLvl = sea; W = m.W; H = m.H; placesWas = places;
@@ -165,6 +167,8 @@ export function syncGround(m, sea, grid = null) {
       const x = i % W, y = (i / W) | 0; bioWas[i] = m.bio[i]; elevWas[i] = m.elev[i];
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
+    const sig = r => r.p.join(), was = new Set(wereRamps.map(sig)), now = new Set(rampsWas.map(sig));   // las cuestas que aparecen o se van, aunque queden lejos del pincel
+    for (const r of [...wereRamps.filter(r => !now.has(sig(r))), ...rampsWas.filter(r => !was.has(sig(r)))]) markTiles(r.x0, r.y0, r.x1, r.y1);
     if (x1 < 0) return;
     x0 = Math.max(0, x0 - 8); y0 = Math.max(0, y0 - 8); x1 = Math.min(W - 1, x1 + 8); y1 = Math.min(H - 1, y1 + 8);  // la altura de la sierra depende de lo que tiene cerca
   }
@@ -227,28 +231,6 @@ function slabAt(X, Y, s) {
   const vx = bx - ax, vy = (by - ay) * 1.4, far = (d2 - d1) / 2 / (Math.hypot(vx, vy) || 1);             // distancia al borde con la laja vecina
   slab.id = id; slab.rim = far > 0.95 ? 0 : vx + vy * 1.3 > 0 ? -1 : 1;
   return slab;
-}
-
-// El paredón donde se abre cada cueva: un corte alto de la misma sierra, que se va achicando a los costados hasta perderse en la
-// ladera. Marca cuánto baja cada punto desde el filo (wall) y cuánto mide el corte ahí (wallH). La boca la pone caves.js encima.
-const MOUTH_H = [9, 12, 7];                                // alto de la boca según su forma (arco, grieta, baja)
-function caveWalls(OX, OY, bw, bh, level, mass, shore, wall, wallH) {
-  for (const c of [...(map.caves ?? []), ...crags]) {
-    const crag = c.z != null, mx = crag ? c.x * GX : (c.x + 0.5) * GX, my = crag ? c.y * GX + 1 : (c.y + 1) * GX, sd = crag ? Math.floor(hash(c.x, c.y, 94) * 9999) : caveSeed({ map }, c), high = crag ? c.z * GX + 3 : MOUTH_H[sd % 3] + 8, left = crag ? 11 + hash(c.x, c.y, 95) * 3 : 30 + hash(c.x, c.y, 95) * 14, right = crag ? 11 + hash(c.x, c.y, 96) * 3 : 30 + hash(c.x, c.y, 96) * 14, blunt = crag ? 4.5 : 1.7;   // un peñasco suelto: angosto y de costados parados
-    if (mx + 46 < OX || mx - 46 > OX + bw || my + 12 < OY || my - 50 > OY + bh) continue;
-    for (let X = Math.max(OX, Math.floor(mx - left)); X < Math.min(OX + bw, mx + right); X++) {
-      const u = Math.abs(X - mx) / (X < mx ? left : right), out = Math.min(1, u * 2.5);
-      const foot = Math.round(my - u ** 1.6 * (crag ? 3 : 9) + (vnoise(X / 7, 2, sd + 1) - 0.5) * 7 * out), H1 = Math.round(high * (1 - u ** blunt) + (vnoise(X / 6, 9, sd + 2) - 0.4) * 7 * (0.4 + out) + 3 * (1 - u));
-      if (H1 < 3) continue;
-      const back = H1 + 4 + (1 - u * u) * (crag ? 4 : 9) + (vnoise(X / 5, 4, sd + 3) - 0.5) * 8, below = foot - OY >= 0 && foot < OY + bh ? level[(foot - OY) * bw + X - OX] : 0;
-      for (let k = 1; k <= back; k++) {
-        const Y = foot - k, o = (Y - OY) * bw + X - OX;
-        if (Y < OY || Y >= OY + bh || shore[o] < 0.55) continue;
-        if (k <= H1) { wall[o] = H1 - k + 1; wallH[o] = H1; level[o] = below; mass[o] = Math.max(mass[o], 0.8); }
-        else if (level[o] <= below) { level[o] = below + 1; mass[o] = Math.max(mass[o], 0.8); }                 // arriba del filo sigue la montaña
-      }
-    }
-  }
 }
 
 // Las piedras sueltas: el mismo terreno que sube, con su corte adelante y su tapa, y cascotes alrededor. Dejan marcado en vein qué
@@ -327,14 +309,11 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
           if (c.up > 0) { rise = c.up * 5.2; rh[o] = h + c.up * 1.4; tilt[o] = c.side * Math.min(1, c.up * 2.5); }
           cone[o] = c.old > 0.35 + (vnoise(fx * 3, fy * 3, s + 47) - 0.5) * 0.5 ? 3 : c.up > 0 && c.red > 0.62 ? 2 : c.up > 0 && c.red > 0.3 ? 1 : 0;
         }
-        level[o] = rise ? 1 + Math.floor(Math.min(1.2, h) + rise) : 1 + clamp(Math.floor((h + (vnoise(fx * 3, fy * 3, s + 46) - 0.5) * 0.1) * 1.75), 0, 5);
+        level[o] = rise ? 1 + Math.floor(Math.min(1.2, h) + rise) : stepOf(h, fx, fy, s);
       }
     }
   }
-  // Las astillas de roca de un par de puntos se borran: sueltas parecían rayas negras.
-  const drop = [], R4 = 4;
-  for (let y = R4; y < bh - R4; y++) for (let x = R4; x < bw - R4; x++) { const o = y * bw + x; if (level[o] && mass[o] < 0.7 && (level[o - R4] ? 1 : 0) + (level[o + R4] ? 1 : 0) + (level[o - R4 * bw] ? 1 : 0) + (level[o + R4 * bw] ? 1 : 0) < 3) drop.push(o); }
-  for (const o of drop) level[o] = 0;
+  dropChips(level, mass, bw, bh);
   // Lo que cavaron y pisaron: material, tono y cuánto se levanta el suelo en cada punto
   const mat = new Uint8Array(bw * bh), tone = new Float32Array(bw * bh), lift = new Float32Array(bw * bh);
   const road = roadsOf && roadsOf.map === map ? roadsIn(roadsOf, stoneRoad, OX, OY, bw, bh, s) : null;
@@ -347,9 +326,21 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     }
   }
   const wall = new Uint8Array(bw * bh), wallH = new Uint8Array(bw * bh);
-  caveWalls(OX, OY, bw, bh, level, mass, shore, wall, wallH);
+  caveWalls(map, crags, OX, OY, bw, bh, level, mass, shore, wall, wallH);
   const loose = new Uint8Array(bw * bh), vein = new Uint8Array(bw * bh), veinT = new Float32Array(bw * bh);
   outcrops(OX, OY, bw, bh, level, mass, shore, wall, wallH, loose, vein, veinT);
+  // Las cuestas (world/height.js): por ahí el escalón se gastó y se puede subir
+  const ramp = new Uint8Array(bw * bh), rampT = new Float32Array(bw * bh);
+  for (const r of map.ramps ?? []) {
+    if (r.x1 < OX || r.x0 >= OX + bw || r.y1 < OY || r.y0 >= OY + bh) continue;
+    let len = 0; for (let n = 1; n < r.p.length; n++) len += Math.hypot(r.p[n][0] - r.p[n - 1][0], r.p[n][1] - r.p[n - 1][1]);
+    for (let Y = Math.max(OY, r.y0); Y <= Math.min(OY + bh - 1, r.y1); Y++) for (let X = Math.max(OX, r.x0); X <= Math.min(OX + bw - 1, r.x1); X++) {
+      const { d, t } = slopeAt(r, X + 0.5, Y + 0.5), o = (Y - OY) * bw + X - OX, up = r.up < 0 ? 1 - t / len : t / len, end = Math.max(0, -t, t - len);   // up: 0 abajo, 1 arriba
+      const wide = RAMP_R + 0.6 + (0.5 - clamp(up, 0, 1)) * 2.4 + (vnoise(X / 3.2, Y / 3.2, s + 121) - 0.5) * 3 - end * 0.5;            // abajo se abre en abanico y en las puntas se pierde
+      if (d > wide || shore[o] < 0.55 || end > 7) continue;
+      ramp[o] = d > wide - 1.1 || end > 4 ? 2 : 1; rampT[o] = t - d * d * 0.09 * (r.up < 0 ? -1 : 1);
+    }
+  }
   // 2. Pintarlo
   const cw = bw - PAD * 2, chh = bh - PAD * 2, cv = white ? snow : ground, ctx = cv.getContext('2d'), img = ctx.createImageData(cw, chh), px = new Uint32Array(img.data.buffer);
   for (let y = PAD; y < bh - PAD; y++) for (let x = PAD; x < bw - PAD; x++) {
@@ -359,13 +350,24 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     const big = vnoise(X / 26, Y / 26, s + 50), mid = vnoise(X / 7, Y / 7, s + 51), fine = noiseAt(X * 1.7 + 11, Y * 1.7);
     // ¿Hay un escalón más alto justo al norte? Entonces este punto es su paredón (o la sombra que deja al pie).
     let up = 0, step = 0;
-    const tall = 7 + Math.round((vnoise(X / 6, 3, s + 52) - 0.4) * 4);
+    const tall = tallAt(X, s);
     if (q || mass[o] > 0) for (let n = 1; n < 12; n++) { const v = level[o - n * bw]; if (v > q) { if (!loose[o - n * bw]) { up = n; step = v - q; } break; } }
     const cave = wall[o] > 0; if (cave) { up = wall[o]; step = 1; }
     const H1 = cave ? wallH[o] : Math.min(10, tall + (step - 1) * 3), face = up && up <= H1, foot = up && !face && up <= H1 + 2 || !cave && (wall[o - bw] || wall[o - 2 * bw]) > 0;
     const cast = !face && (level[o - 1] > q || level[o - 2] > q || level[o - 1 - bw] > q || level[o - 2 - bw] > q || level[o - 3 - bw * 2] > q);  // la sombra hacia el este
     const ink = (t, lo, hi) => (vein[o] ? VEIN[vein[o]][clamp(Math.round(t + veinT[o]), 0, 6)] : STONES[loose[o] && roadsOf?.basalt?.[(Y >> 3) * W + (X >> 3)] ? 3 : cone[o]][clamp(Math.round(t), lo, hi)]);
     if (mat[o] === DIG.GLASS) { if (!white) px[out] = P.glass[clamp(Math.round(tone[o]), 0, 6)]; continue; }
+    if (ramp[o]) {
+      // cuesta: escalones bajos de roca gastada, con tierra pisada y cascajo entre uno y otro
+      const g = (rampT[o] + (vnoise(X / 5, Y / 5, s + 123) - 0.5) * 4 + 60) % 4.4, dirt = vnoise(X / 4.5, Y / 3.5, s + 124) + (fine - 0.5) * 0.35 > 0.5, rim = ramp[o] === 2;
+      if (rim && !q && fine > 0.56) { /* el borde se deshace en el pasto */ } else {
+        let t = 3.7 + (big - 0.5) * 0.8 + (fine - 0.5) * 1.1 + (g < 1 ? 1.2 : g > 3.5 ? -1.4 : 0);
+        if (rim && q) t += ramp[o - 1] && ramp[o - bw] ? -1.2 : 0.6;                  // el canto: luz a la izquierda, sombra a la derecha
+        if (!ramp[o - 1] && level[o - 1] > q) t -= 1;
+        if (white) { if (g > 3.5 || (dirt && fine > 0.55)) continue; px[out] = P.snow[clamp(Math.round(t - 0.8), 0, 4)]; continue; }
+        px[out] = (dirt && !rim ? P.scree : P.rock)[clamp(Math.round(t), 1, 6)]; continue;
+      }
+    }
     if (face) {
       // paredón: columnas de roca partidas por grietas; arriba agarra luz y abajo se hunde en la sombra
       const bend = X + (vnoise(X / 9, Y / 6, s + 53) - 0.5) * 6, col = vnoise(bend / 2.6, Y / 16, s + 54), colL = vnoise((bend - 1) / 2.6, Y / 16, s + 54), v = up / H1;

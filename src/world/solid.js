@@ -6,6 +6,8 @@
 // · grid.passable no cambia: ninguna huella encierra a nadie ni deja a un animal sin camino. Si alguien queda trabado un rato
 //   contra algo, lo cruza (st.ghost), y el que aparece adentro (lo soltaron ahí, creció un árbol) sale caminando.
 import { hash } from '../core/rng.js';
+import { grade, onWall, openWay } from './height.js';
+import { groundVia } from './ground-path.js';
 import { fireSpot } from './camp-fire.js';
 import { ROT_TICKS } from './trees.js';
 
@@ -145,8 +147,36 @@ export function spotBeside(grid, x, y, ox, oy) {
 const R = { duck: 0.12, frog: 0.05, heron: 0.12, tortoise: 0.14, turtle: 0.16, anteater: 0.25, crab: 0.08, monkey: 0.12, jaguar: 0.28, caiman: 0.3, owl: 0.08, eagle: 0.12, vulture: 0.15, swallow: 0.05 };
 const CLIMBS = new Set(['monkey', 'jaguar', 'owl', 'swallow']);
 export const walker = c => R[c.k] != null && !c.gone && !c.away && !(c.z > 0.12) && c.cp == null && !c.climb && !c.nest?.on;
+// Los paredones (height.js). Muchas van derecho a donde quieren: si en el medio hay uno, busca la vuelta por las cuestas y la sigue
+// (c.round) hasta pasarlo. Si no hay forma, después de un rato lo baja como puede.
+const NO_WALL = new Set(['owl', 'eagle', 'vulture', 'swallow', 'heron']);
+function critterWall(grid, c, x0, y0, tick) {
+  if (NO_WALL.has(c.k)) return false;
+  const step = Math.hypot(c.x - x0, c.y - y0), v = c.via?.[0], gx = v ? v[0] : c.tx, gy = v ? v[1] : c.ty, H = grid.height;
+  if (!H || step < 1e-5 || step > 0.6 || tick < (c.wallFree ?? 0)) return false;
+  let r = c.round;
+  if (r && (gx == null || Math.hypot(gx - r.gx, gy - r.gy) > 1.2 || tick - r.at > 20)) r = c.round = null;    // cambió de idea
+  if (!r) {
+    if (onWall(grid, x0, y0) || openWay(grid, x0, y0, c.x, c.y)) return false;
+    const way = gx != null && grid.passable(Math.floor(gx), Math.floor(gy), false) && tick >= (c.wallAsk ?? 0) ? groundVia(grid, x0, y0, gx, gy, 2500) : null;
+    if (!way?.length) {                                                   // no hay por dónde: se queda del lado de acá
+      if (way === null) c.wallAsk = tick + 25;
+      c.x = x0; c.y = y0; c.wallN = (c.wallN ?? 0) + 1;
+      if (c.wallN > 60) { c.wallN = 0; c.wallFree = tick + 60; (grid.eth ??= {}).paredonCruzado = (grid.eth.paredonCruzado ?? 0) + 1; }
+      return true;
+    }
+    r = c.round = { gx, gy, at: tick, way }; (grid.eth ??= {}).rodeo = (grid.eth.rodeo ?? 0) + 1;
+  }
+  r.at = tick; c.wallN = 0;
+  const [px, py] = r.way[0], dx = px - x0, dy = py - y0, d = Math.hypot(dx, dy) || 1, i = Math.floor(y0) * grid.w + Math.floor(x0), g = grade(grid, i, dx / d, dy / d), k = Math.min(d, step * (g > 0.3 ? 1 - 0.45 * g : 1));
+  c.x = x0 + dx / d * k; c.y = y0 + dy / d * k;
+  if (Math.abs(dx) > 0.05) c.face = dx > 0 ? 1 : -1;
+  if (d - k < 0.03) { r.way.shift(); if (!r.way.length) c.round = null; }
+  return true;
+}
 export function critterSolid(grid, w, c, x0, y0, tick) {
   if (!walker(c) || c.out || (c.young && c.mom && c.mom.carry)) return;
+  if (critterWall(grid, c, x0, y0, tick)) return;
   const dx = c.x - x0, dy = c.y - y0, step = Math.hypot(dx, dy);
   if (step > 0.6) return;                                                 // lo soltaron en otro lado, o voló
   const v = c.via?.[0], gx = v ? v[0] : c.tx, gy = v ? v[1] : c.ty;
