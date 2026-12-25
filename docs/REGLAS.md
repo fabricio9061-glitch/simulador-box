@@ -51,6 +51,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 - Música, ambiente, **cada animal con su sonido propio y cada aldeano con el suyo** (2026-12-24).
 - Como con la comida, nada de sonidos falsos: si se oye un pájaro, un grillo o un martillo, es porque ese ser está ahí y lo hace.
+- En el menú principal y al crear un mundo se oye **solo la música**, no los animales de la isla de atrás (2026-12-25).
 - Todo lo que suena tiene que poder venderse con el juego en Steam. Hoy es todo propio, hecho con código. Si algún día entra algo de afuera, se anota de dónde salió y su licencia.
 
 ## La interfaz
