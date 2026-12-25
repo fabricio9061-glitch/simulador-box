@@ -3,7 +3,7 @@
 // cae en uno de los seis tonos planos de su material: nunca sale un color de más. Los materiales tienen piezas desparejas
 // (tejas, tablas, piedras de distinto tamaño) y el detalle se marca donde hace falta, no en toda la pared como una grilla.
 import { vnoise } from './noise.js';
-import { hueShade, tones } from './pixel-light.js?v=289';
+import { hueShade, tones } from './pixel-light.js?v=290';
 import { outlined } from './sprites.js';
 
 const P = s => s.split(' ').map(h => { const n = parseInt(h, 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; });

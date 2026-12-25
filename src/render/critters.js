@@ -7,22 +7,22 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig, sear } from './critter-rig.js?v=289';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=289';
+import { critterRig, putRig, sear } from './critter-rig.js?v=290';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=290';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
-import { fishFrame } from './fish.js?v=289';
-import { flooded } from './nests.js?v=289';
-import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide } from './from-above.js?v=289';
-import { swimChain, paintSwimmer } from './swimmers.js?v=289';
+import { fishFrame } from './fish.js?v=290';
+import { flooded } from './nests.js?v=290';
+import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide } from './from-above.js?v=290';
+import { swimChain, paintSwimmer } from './swimmers.js?v=290';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS } from '../world/pond-life.js';
-import { drawBirdNests } from './bird-nests.js?v=289';
+import { drawBirdNests, KIND as NESTS } from './bird-nests.js?v=290';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=289';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=290';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -97,18 +97,32 @@ const shadow = (ctx, x, y, rx, ry, a = 0.2) => { ctx.fillStyle = `rgba(0,0,0,${a
 // Cuánto ocupa cada una a lo ancho (en casillas), para acomodar a las que están quietas en el mismo lugar.
 const WIDE = { heron: 0.4, monkey: 0.34, owl: 0.32, eagle: 0.42, vulture: 0.4, duck: 0.46, frog: 0.36, swallow: 0.28, crab: 0.42, turtle: 0.62, tortoise: 0.5, jaguar: 0.85, anteater: 0.95, stranded: 0.5, bat: 0.4, caiman: 1.3 };
 const TALL = { heron: 0.75, monkey: 0.42, owl: 0.4, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.24, swallow: 0.2, crab: 0.22, turtle: 0.26, tortoise: 0.26, jaguar: 0.45, anteater: 0.42, stranded: 0.2, bat: 0.26, caiman: 0.3 };
-function spreadStill(list, timeMs) {
-  const still = [];
+// Los pichones de un nido: uno al lado del otro en el hueco, hundidos hasta que el borde de adelante les tapa las patas y la panza.
+const inNest = (grid, c) => c.young && (c.k === 'swallow' ? c.inNest && c.s === 'roost' && grid.swallowNests?.[c.nest] : c.nest && NESTS[c.k] && c.home >= 0);
+const CUP = { rx: 10.4, ry: 2.7 };                                         // la copa de barro de la golondrina
+function tuckIn(grid, kids) {
+  const c0 = kids[0], cup = c0.k === 'swallow' ? grid.swallowNests[c0.nest] : null, { rx, ry } = cup ? CUP : NESTS[c0.k], n = kids.length;
+  const [mx, my] = cup ? [cup.x, cup.y - cup.z - 1 / 32] : nestMid(grid, c0.k, c0.home);
+  kids.sort((a, b) => (a.ph ?? 0) - (b.ph ?? 0)).forEach((c, i) => {
+    const u = n < 2 ? 0 : (i / (n - 1) - 0.5) * Math.min(1, 0.42 * (n - 1));        // -0,5 a 0,5: nunca llega al borde
+    c.ox = mx + u * rx / 32 - c.x; c.oz = c.y - (c.z ?? 0) - my - (ry * Math.sqrt(1 - u * u) + SUNK) / 32;
+  });
+}
+const SUNK = 1.5;
+function spreadStill(grid, list, timeMs) {
+  const still = [], broods = new Map();
   for (const c of list) {
     const z = c.z ?? 0;
     if (c._lx == null || Math.abs(c.x - c._lx) + Math.abs(c.y - c._ly) + Math.abs(z - c._lz) > 0.002) c._mt = timeMs;   // se movió
     c._lx = c.x; c._ly = c.y; c._lz = z; c.ox = c.oy = c.oz = 0;
     if (c.gone || (c.k === 'bat' && (c.s === 'roost' || c.s === 'hib')) || c.k === 'ring' || c.k === 'fish' || c.k === 'pfish' || c.k === 'tadpole' || c.k === 'krill' || c.k === 'whale' || ((c.k === 'monkey' || c.k === 'anteater') && c.mom) || (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib'))) continue;
+    if (inNest(grid, c)) { const k = c.k + (c.home ?? c.nest); if (!broods.has(k)) broods.set(k, []); broods.get(k).push(c); continue; }
     if (timeMs - c._mt > 400) still.push(c);                              // quieta hace un rato
   }
+  for (const kids of broods.values()) tuckIn(grid, kids);
   const size = c => [(WIDE[c.k] ?? 0.35) * (c.young ? 0.7 : 1), (TALL[c.k] ?? 0.25) * (c.young ? 0.7 : 1)];
   for (const [c, [du, dv]] of spreadOut(still, c => [c.x, c.y - (c.z ?? 0)], size, c => c.ph ?? 0)) {
-    c.ox = c.young && c.nest ? du * 0.5 : du;                             // los pichones no se salen del nido
+    c.ox = du;
     if ((c.z ?? 0) > 0.3) c.oz = -dv; else c.oy = dv;                     // en un árbol: unas más arriba, otras más abajo
   }
 }
@@ -190,7 +204,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   RIG.fps = far ? 8 : S >= 1.5 ? 30 : 15; RIG.tick = grid.tickNow ?? 0;
   const k = 1 - Math.exp(-dt / 70);
   ctx.imageSmoothingEnabled = false;
-  if (layer === 'ground') spreadStill(list, timeMs);                     // los que duermen o descansan juntos, uno al lado del otro
+  if (layer === 'ground') spreadStill(grid, list, timeMs);                     // los que duermen o descansan juntos, uno al lado del otro
   if (layer === 'ground' && !far) for (const c of list) if (c.k === 'ring') drawRing(ctx, c, cam, t, S, timeMs);
   if (layer === 'air' && !far) drawBirdNests(ctx, grid, cam, vw, vh, false, nestMid);   // nidos (antes que los pájaros)
   if (layer === 'ground' && !far) drawShoreMarks(ctx, grid, cam, t, S, vw, vh, timeMs);
