@@ -1,9 +1,9 @@
 // El caparazón de las tortugas (la de tierra: tortoise-body.js; la marina: sea-turtle.js), visto de costado. No es un dibujo:
-// cada píxel sabe en qué placa cae. Abajo, las placas chicas del borde, que sobresale; al costado, cuatro placas grandes; arriba,
+// cada píxel sabe en qué placa cae. Abajo, las placas chicas del borde, que sobresale; al costado, tres o cuatro placas grandes; arriba,
 // las del lomo, a contrapaso. Cada placa creció en anillos: el centro viejo claro, el anillo de afuera oscuro y la juntura honda.
 // Estas dos especies se pintan con el píxel más fino (K por cada uno del cuerpo de body.js): son chicas y las placas no entraban.
-import { put, clamp } from './rig-kit.js?v=260';
-import { tones } from './pixel-light.js?v=260';
+import { put, clamp } from './rig-kit.js?v=262';
+import { tones } from './pixel-light.js?v=262';
 
 export const K = 1.5;
 const frac = v => v - Math.floor(v);
@@ -19,13 +19,13 @@ export function carapace(mx, my, a, up, G, c) {
     if (Math.abs(u) > w) continue;
     let lit = (up > 0 ? 2.1 + v * 2 : 3 - v * 2) - Math.abs(u) ** 3 * 0.7 + u * 0.15, T;
     if (v < rim) {                                                        // las placas del borde
-      const f = frac(i / (L / 2.8) + 0.3) * L / 2.8;
+      const f = frac(i / (L / 2.2) + 0.5) * L / 2.2;
       T = f < 1 ? D : E; lit += (v > rim * 0.4 ? 0.9 : 0) + (f < 1 ? 0.6 : 0);
     } else {
-      const split = 0.66 - 0.3 * u * u, top = v > split, k = u / Math.max(0.2, w) * n / 2 + (top ? 0.5 : 0), wide = L * w / (n / 2);
+      const split = 0.7 - 0.3 * u * u, top = v > split, k = u / Math.max(0.2, w) * n / 2 + (top ? 0.5 : 0), wide = L * w / (n / 2);
       const h0 = top ? split : rim, h1 = top ? 1.12 : split, f = frac(k), ex = Math.min(f, 1 - f) * wide, ey = Math.min(v - h0, h1 - v) * H;
       if (f * wide < 1 || (v - h0) * H < 1) { T = J; lit += 0.4; }
-      else if (Math.min(ex, ey) < 1.25 && wide > 3.5) { T = S; lit += (v - h0) / (h1 - h0) > 0.5 ? 0.3 : -0.3; }   // el anillo de afuera: cada placa es un bulto con su luz
+      else if (!top && Math.min(ex, ey) < 1.25 && wide > 3.5) { T = S; lit += (v - h0) / (h1 - h0) > 0.5 ? 0.3 : -0.3; }   // el anillo de afuera: cada placa es un bulto con su luz
       else { T = P; lit += 0.4 + ((v - h0) / (h1 - h0) - 0.5) * 1.2; }
     }
     put(x, y, T[clamp(Math.round(lit), 0, 5)]);

@@ -187,6 +187,10 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Ballena, antes y desde arriba, v260](img/ballena-desde-arriba.jpg)
 
+- **Tortugas** (v262). El cuerpo se mueve con las medidas de siempre pero se pinta con el píxel 1,5 veces más fino (`K` en `render/carapace.js`; el cuadro lo avisa con `k` y `putRig` lo compensa). De costado, el caparazón se calcula píxel por píxel: borde, placas del costado y del lomo, cada una con el centro claro, el anillo oscuro y la juntura honda. **Pocas placas y grandes**: con cuatro por costado y el borde muy dividido, en el juego se veían rayas. Nadando, la marina es `turtleAbove`: rígida, gira entera, y las aletas baten juntas.
+
+![Tortugas, antes y ahora, v262](img/tortugas-antes-y-ahora.jpg)
+
 - **Ballena de costado** (salto, asomada, varada, ícono): el borde entre lomo, costado y panza lo tuerce `tuft`; vientre con manchas claras; hocico redondo.
 - **Insectos** (`render/bug-frames.js`): cuadros hechos píxel por píxel, porque miden de 5 a 12. Cabeza, tórax y abdomen de tonos distintos y un píxel de luz arriba. En los íconos van al triple, enteros.
 
