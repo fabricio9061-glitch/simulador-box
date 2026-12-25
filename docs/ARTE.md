@@ -365,7 +365,7 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 - **Letra:** Inter para todo lo que se lee. Tiny5 (pixel) solo para títulos y reloj; la anterior se cambió porque el 5 parecía un 8.
 - **PC:** barra baja pegada al borde de abajo con cinco botones (Mover, Terreno, Vida, Divinidad, Ver). Cualquier pestaña la abre a todo el ancho y con el mismo alto: manija, un renglón (buscador, pincel, ayuda o colores del mapa) y las fichas en una sola fila que se desliza (rueda o flechas; la manija las muestra todas). `--barh` es su alto real. Reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha abajo a la derecha.
 - **Celular:** una sola barra arriba y un panel bajo pegado al borde, con el mismo renglón y la misma fila en todas las pestañas. Respetar los bordes seguros del teléfono (`--sl`, `--sr`, `--st`, `--sb`).
-- **Fichas:** cuadros con número y una palabra ("Flaco", "Descansado"), y secciones plegables de una línea.
+- **Fichas (v336): una sola para todo**, `setPanel` de `ui/card.js`, 320 px de ancho en PC. De arriba a abajo: retrato con nombre y un renglón, etiquetas, qué hace (ámbar), cuadros (ícono de línea, número y una palabra: "Flaco", "Descansado"; borde amarillo si preocupa) y secciones plegables de una línea. De a tres cuadros por renglón, sin dejar uno suelto. Las barras largas (`stat`) van solo adentro de una sección. Plegada en el celular: los cuatro primeros cuadros, sin la palabra.
 - Íconos: 12x12 en `ui/icons.js`, 24x24 en `ui/icons-hd.js`, 32x24 en `ui/icons-life.js`.
 - Rechazado: azul marino con violeta y amarillo, carteles en el medio de la pantalla, demasiados íconos.
 

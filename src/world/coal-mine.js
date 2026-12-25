@@ -180,5 +180,5 @@ export function mineCard(w, grid, m, townName, name) {
     : 'Los aldeanos entran con sus picos y siguen la veta negra que asoma en la ladera. El carbón va a la herrería, donde del mismo hierro salen dos herramientas, y en invierno calienta las casas: uno rinde como dos leños.';
   return { title: `Mina ${m.name}`, act: `${townName ? `De ${townName} · ` : ''}${now}`,
     body: `<p>${text}</p>${m.prog >= 1 ? `<p>Dio ${got} de carbón${m.closed ? '' : ` y ${left === 1 ? 'queda' : 'quedan'} ${left}. Lo que se saca no vuelve`}.</p>` : ''}`,
-    bars: m.closed ? [] : m.prog < 1 ? [['Obra', m.prog, '#c98f56']] : [['Carbón', left / Math.max(1, left + got), '#6a6a78']] };
+    bars: m.closed ? [] : m.prog < 1 ? [['Obra', m.prog, '#c98f56']] : [['Carbón', left / Math.max(1, left + got), '#8a8a9a', left]] };
 }

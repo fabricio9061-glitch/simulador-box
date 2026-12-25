@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v335 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v336 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -118,6 +118,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Los que nadan a x10 (v314): si ya no saltan en su teléfono. Se midió cuadro por cuadro a x1, x3 y x10, y a x10 también con 20 y 30 cuadros por segundo, siempre en un navegador de escritorio.
 - Hormigueros chicos (v287): si ahora le gustan. En invierno no se miraron.
 - La lápida de un aldeano muerto junto al campamento puede quedar encimada con la carpa: `memorial.js` busca lugar con `canPile` y no pasa por la regla de «nada encimado». Salió una vez en la semilla 11.
+- Las fichas con el mismo estilo (v336): se abrieron más de cien, en PC y en pantalla de celular simulada. Falta un teléfono de verdad y que el dueño diga si le gusta el modelo de la vaca para todo.
 - La frontera solo con lo construido (v333): se probó con una casa y con una muralla armadas a mano y en partidas de 3 y 6 días. Falta ver una muralla que levanten los aldeanos solos, con la frontera creciendo por tramos.
 - La muralla de un solo contorno (v286): si ahora le gusta. Se probó con dos pueblos en las semillas 2026, 11 y 777, también arreglando murallas viejas. Levantarla lleva días: la gente enferma o sin techo tiene otras urgencias, y mientras tanto se ve a medio hacer. El cierre de la frontera cuando un pueblo se rebela se probó cambiándolo de reino a mano.
 - Las ballenas hundidas (v297): vio la captura y le gustó; falta que las vea en el juego.
