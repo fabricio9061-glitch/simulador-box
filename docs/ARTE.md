@@ -106,6 +106,9 @@ Seis tonos por suelo, sacados del color del bioma con `hueShade`: el cuarto es e
 
 ![Una oveja rodea el paredón y sube por la cuesta, v290](img/cuesta.jpg)
 
+![La sierra antes (izquierda) y ahora (derecha), de día y de noche, v293](img/altura-antes-y-ahora.jpg)
+
+- **La altura (2.5D) se lee por el valor, no por el detalle** (v293). Tapa: tonos 3 a 6 de la roca, un poco más clara por escalón. Paredón: tonos 0 a 2, con vetas paradas. Filo: el tono más claro, una línea seguida. Al pie, sombra corta y pareja. Si las vetas del paredón llegan al tono de la tapa, o le crece pasto en el medio, parece una pendiente que se puede bajar. Referencias: [Slynyrd 43](https://slynyrd.com/blog/2023/3/26/pixelblog-43-top-down-tiles-part-2) (sombra corta e igual para todo, contraste para que se lea), [Tiny Swords](https://pixelfrog-assets.itch.io/tiny-swords/devlog/1138989/tilemap-guide) (cada nivel con su color y sombra debajo) y [desniveles en un mundo de casillas](https://blakecrosley.com/pt-BR/blog/pixel-art-elevation-ledges-bridges) (pared que frena y escalera que la corta).
 - **Cuestas** (v290, `ramp` en `ground.js`): escalones bajos de roca gastada con tierra pisada (`P.scree`, roca mezclada con tierra), abiertos en abanico abajo y deshechos en las puntas. Un parche marrón parejo parecía un cajón apoyado sobre la roca.
 
 ### Árboles y plantas (`src/render/plants.js`, `flowers.js`, `grass.js`, `farms.js`)
@@ -214,7 +217,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 - **Alas** (`render/feathers.js`): cobertoras claras arriba, remeras largas y oscuras abajo, la punta más oscura. Plegada (`wingFold`), abierta (`wingOpen`: las puntas se separan como dedos en águila y buitre), de piel con dedos (`wingSkin`, murciélago) y la cola en abanico (`tailFan`).
 - **Pichones:** cuerpo de plumón (`flesh` con pelaje suave), cabeza grande, pico corto.
-- **Peces saltando o en la orilla** (`render/fish-leap.js`, v293): los colores de `TOPS` sin teñir, la panza de `FISHES`, sin contorno, al píxel fino de los que nadan. La columna se apoya en la curva del vuelo (`LEAP` en `pond-life.js`), así que el cuerpo se dobla solo; lo que está bajo la superficie se pinta teñido.
+- **Peces saltando o en la orilla** (`render/fish-leap.js`, v294): los colores de `TOPS` sin teñir, la panza de `FISHES`, sin contorno, al píxel fino de los que nadan. La columna se apoya en la curva del vuelo (`LEAP` en `pond-life.js`), así que el cuerpo se dobla solo; lo que está bajo la superficie se pinta teñido.
 - **Pez de costado con contorno** (`render/fish.js`): cada especie en `FISHES` (lomo, costado, panza, aletas, dibujo). La misma pintura queda varada, flota muerta y es el ícono.
 - **Peces y tiburón nadando** (`render/from-above.js`, v258), **desde arriba**: lomo oscuro al medio, costados claros, un ojo a cada lado, aletas a los costados y cola que ondula; el cuerpo gira hacia el rumbo. Colores en `TOPS`, más vivos que de costado porque el agua los apaga, y otros más claros de noche (`NIGHT`). Nada de sombras finas abajo: parecían patas.
 - **Cómo se dobla el que nada** (`spine`, v274): nada de soga. El rumbo gira con un resorte; el cuerpo hace una sola curva hacia ese lado, de 0,95 radianes como mucho; encima, la onda, casi nula en la cabeza y grande en la cola, que se agranda y apura con el esfuerzo. `glide` reparte cada paso del mundo entre los cuadros, sin tironcitos.
