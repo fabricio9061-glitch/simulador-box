@@ -34,6 +34,22 @@ export function glideTo(c, tx, ty, v, turn, wet) {
   const a = Math.atan2(hy ?? 0, hx ?? c.face ?? 1); head(c, a + lim(wrap(Math.atan2(dy, dx) - a), turn * 2));
   return false;
 }
+// El cocodrilo: largo como un tronco, no puede girar en el lugar. Dobla solo mientras avanza, en una curva de radio R casillas; si lo que
+// busca queda adentro de esa curva, sigue de largo hasta poder doblar. Contra la orilla se despega de a poco hacia donde va.
+export function logTo(c, tx, ty, v, R, wet) {
+  v *= c.sk ?? 1;
+  const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
+  if (d <= Math.max(v * 1.5, 0.08)) { c.sv = 0; return true; }
+  const a = Math.atan2(c.hy ?? 0, c.hx ?? c.face ?? 1), e = wrap(Math.atan2(dy, dx) - a), sd = e < 0 ? -1 : 1;
+  const inside = Math.abs(e) > 0.15 && Math.hypot(dx + Math.sin(a) * sd * R, dy - Math.cos(a) * sd * R) < R * 0.98;   // el centro de la curva queda a su costado
+  const goal = v * (Math.abs(e) > 0.4 ? 1.5 : 1);                        // para doblar empuja más con la cola
+  c.sv = (c.sv ?? 0) + (goal - (c.sv ?? 0)) * (goal > (c.sv ?? 0) ? 0.25 : 0.12);
+  const to = a + (inside ? 0 : lim(e, c.sv / R)), nx = c.x + Math.cos(to) * c.sv, ny = c.y + Math.sin(to) * c.sv;
+  if (wet(nx, ny)) { c.x = nx; c.y = ny; head(c, to); return false; }
+  c.sv = Math.min(c.sv, v);
+  c.x += dx / d * c.sv; c.y += dy / d * c.sv; head(c, a + lim(e, c.sv / R * 2.5));
+  return false;
+}
 // Dejó de nadar (come, descansa): sigue de largo un poquito hasta frenarse.
 export function coast(c, wet) {
   if (!(c.sv > 0.0008)) { c.sv = 0; return; }
