@@ -3,9 +3,9 @@
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
 import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=264';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=270';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=272';
 import { motion, bake, now, blink, clamp } from './rig-kit.js?v=264';
-import { babyScaled, chickPal } from './young.js?v=270';
+import { babyScaled, chickPal } from './young.js?v=272';
 import { activity } from './rig.js?v=264';
 import { SPECIES } from '../data/species.js';
 

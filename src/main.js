@@ -1,16 +1,16 @@
 import { killText, carcassText } from './ai/larder.js';
 import { critName } from './world/remains.js';
 import { drawClouds } from './render/clouds.js?v=266';
-import { iconURL, iconCanvas } from './ui/icons.js?v=270';
-import { landIcon } from './ui/icons-land.js?v=270';
-import { townIcon } from './ui/icons-town.js?v=270';
+import { iconURL, iconCanvas } from './ui/icons.js?v=272';
+import { landIcon } from './ui/icons-land.js?v=272';
+import { townIcon } from './ui/icons-town.js?v=272';
 import { lessonsText } from './ai/learning.js';
 import { relationsText } from './ai/relations.js';
 import { humanMindText } from './ai/human-mind.js';
 import { critterEthText } from './ai/critter-ethology.js';
 import { bodyText } from './ai/body.js';
 import { iconHD, fitIcon } from './ui/icons-hd.js?v=146';
-import { lifeIcon } from './ui/icons-life.js?v=270';
+import { lifeIcon } from './ui/icons-life.js?v=272';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
@@ -34,7 +34,7 @@ import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { commonsSystem, canPlaza } from './world/commons.js';
 import { drawFlowers } from './render/flowers.js?v=264';
-import { drawHivesFar, drawBugs } from './render/insects.js?v=270';
+import { drawHivesFar, drawBugs } from './render/insects.js?v=272';
 import { burrowAt } from './world/burrows.js';
 import { warrenSystem, warrenText, burrowCard } from './world/warren.js';
 import { denText } from './world/fox-den.js';
@@ -46,7 +46,7 @@ import { shoalText } from './world/pond-life.js';
 import { duckText } from './world/critters.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
-import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=270';
+import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=272';
 import { planktonMean } from './world/plankton.js';
 import { drawAlgae } from './render/algae.js?v=266';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
@@ -115,7 +115,7 @@ import { bareRock } from './world/bare-rock.js';
 import { deathSystem } from './systems/death.js';
 import { TILE } from './render/terrain-render.js?v=239';
 import { farTrees, bushSum } from './render/plants-far.js?v=243';
-import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=270';
+import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=272';
 import { drawOres } from './render/ores.js?v=264';
 import { syncGround, syncFields, syncDigs, digOf, groundCanvas, snowCanvas } from './render/ground.js?v=264';
 import { drawNests } from './render/nests.js?v=264';
@@ -125,16 +125,16 @@ import { drawGrass } from './render/grass.js?v=264';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z } from './render/hd.js';
 import { humanFrame } from './render/rig-human.js?v=267';
-import { beastFrame } from './render/beasts.js?v=270';
+import { beastFrame } from './render/beasts.js?v=272';
 import { Camera } from './render/camera.js';
 import { Shaders } from './render/shaders.js?v=266';
 import { GpuPainter } from './render/gpu.js?v=240';
-import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=270';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=272';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { serialize, deserialize } from './core/save.js';
 import * as worlds from './core/worlds.js?v=237';
 import { settings, setSetting } from './core/settings.js?v=242';
 import { createSound } from './audio/life.js?v=264';
-import { buildMenu } from './ui/menu.js?v=270';
+import { buildMenu } from './ui/menu.js?v=272';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
 export const VERSION = 272;
@@ -1793,7 +1793,7 @@ function loadGame(data, quiet = false) {
     showStats(); fitView(); showPanel();
     const moved = clearDens(world, grid, village ? [village, ...(village.rivals ?? [])] : []);   // campos, cercas y casas que tapaban una cueva
     clearRoofs(grid, world);
-    if (!quiet) toast(`Partida cargada · ${clock.label()}${moved ? '. Lo que estaba sobre cuevas o montaña se movió a otro lugar' : ''}`);
+    if (!quiet) toast(`Partida cargada · ${clock.label()}${moved ? '. Lo que estaba sobre cuevas, montaña o agua se movió a otro lugar' : ''}`);
     return true;
   } catch (err) { toast('No se pudo cargar: ' + err.message, 4000); return false; }
 }

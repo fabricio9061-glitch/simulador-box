@@ -22,6 +22,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Los aldeanos construyen todo ellos. No hay pestaña Construir.
 - Los lagos son siempre de agua dulce y con peces limitados. El mar es salado y siempre tiene peces.
 - Los lagos no se vacían rápido, y el pasto se ve en el mapa y se nota cuando lo comen.
+- **Ningún edificio pisa el agua** (24 dic: "medio castillo está sobre el agua"): cuenta todo el dibujo, no solo el pie. Los muelles sí van en el agua.
 - **Nada se construye sobre la montaña** (24 dic): ni casas, molino, corrales, vallas, campos o pozos. Cuenta toda la roca que se ve, también la que rodea las cuevas y el volcán. Las capturas armadas a mano tienen que cumplir lo mismo.
 - Nada se siembra ni se construye encima de cuevas, madrigueras, nidos, hormigueros, casas u hogueras. Todo lo nuevo que ocupe lugar pasa por `src/world/ground.js`.
 - Las piedras, las vetas y los hormigueros no se enciman entre sí ni con cuevas, matas o árboles (24 dic). Los acomoda `src/world/spacing.js`.
@@ -70,6 +71,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Tiene que andar cómoda en **celular y en PC**. En los dos los menús son bajos: nada que tape media pantalla (2026-12-24, lo pidió primero para el celular y después para la PC).
 - **Sin emojis como íconos:** dibujos pixel art propios.
 - Paleta Bosque, pocos íconos, sin agrupar animales por bioma. Medidas en [ARTE.md](ARTE.md).
+- **El ícono es la fogata** (25 dic: "Me gusta lo de la fogata"): una persona y un lobo frente al fuego. La eligió entre cinco ideas.
 - Todo lo que se puede tocar muestra borde amarillo al elegirlo, con cualquier zoom, y tiene ficha.
 
 ## Cómo le gusta que se trabaje

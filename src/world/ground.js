@@ -1,6 +1,7 @@
 // Lo que ya está en el lugar: cuevas, oseras, lagos secos, hormigueros, madrigueras, panales, nidos y rocas. Antes de sembrar o
 // construir, los aldeanos miran qué hay: nadie ara encima de la cueva de un oso ni levanta la casa al lado de su puerta.
 import { B } from './biomes.js';
+import { CASTLE, CASTLE_AIR, HOUSE, waterIn } from './dry-land.js';
 import { nearRock, rockMass } from '../render/mountain.js?v=241';   // la forma de la sierra (cuentas, no dibujo)
 import { findPath } from '../ai/pathfinding.js';
 
@@ -86,7 +87,7 @@ export function canPlow(grid, x, y) {
 }
 // ¿Entra un edificio con el pie en (x, y)? Su dibujo tapa 5 casillas de ancho y 4 de alto.
 export function canSettle(grid, x, y) {
-  if (nearDen(grid, x, y) || rockIn(grid, x, y, HOUSE_BOX)) return false;
+  if (nearDen(grid, x, y) || rockIn(grid, x, y, HOUSE_BOX) || waterIn(grid, x, y, HOUSE)) return false;
   const H = homes(grid);
   for (let dy = -3; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) {
     if (!grid.inside(x + dx, y + dy)) continue;
@@ -96,13 +97,15 @@ export function canSettle(grid, x, y) {
   return true;
 }
 
-// Dónde se instala un pueblo: lo más cerca posible de donde llegó su gente, en un claro sin roca ni cuevas donde entre el castillo.
-export function campNear(grid, x, y, reach = 24) {
-  for (const box of [[-6, 6, -7, 5], HOUSE_BOX]) for (let r = 0; r <= reach; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+// Dónde se instala un pueblo: lo más cerca posible de donde llegó su gente, en un claro sin roca, agua ni cuevas donde entre el castillo.
+// free: si el lugar está libre (cuando el pueblo ya existe y hay que correrlo).
+export function campNear(grid, x, y, reach = 24, free = null) {
+  for (const [box, dry] of [[[-6, 6, -7, 5], CASTLE_AIR], [HOUSE_BOX, CASTLE], ...(free ? [] : [[HOUSE_BOX, HOUSE]])]) for (let r = 0; r <= reach; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
     const tx = x + dx, ty = y + dy;
-    if (grid.passable(tx, ty) && !nearDen(grid, tx, ty) && !rockIn(grid, tx, ty, box) && (!r || findPath(grid, x, y, tx, ty, { maxNodes: 3000 }))) return [tx, ty];
+    if (grid.passable(tx, ty) && !nearDen(grid, tx, ty) && !rockIn(grid, tx, ty, box) && !waterIn(grid, tx, ty, dry) && (!free || free(tx, ty)) && (!r || findPath(grid, x, y, tx, ty, { maxNodes: 3000 }))) return [tx, ty];
   }
+  if (free) return null;
   return [x, y];                                                            // pura montaña alrededor: se quedan donde están
 }
 

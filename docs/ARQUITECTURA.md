@@ -15,7 +15,7 @@ JavaScript puro con módulos ES. No hay dependencias, compilación ni pruebas un
 | `src/render/` | Todo el dibujo |
 | `src/audio/` | Música, voces y sonidos, hechos con código |
 | `src/ui/` | Herramientas, menú e íconos (`icons-land.js`: los de Terreno y Ver, hechos con los dibujos del mapa; `icons-town.js`: los edificios de verdad a la mitad; `icons.js`: los chicos) |
-| `herramientas/` | Pruebas automáticas |
+| `herramientas/` | Pruebas automáticas, y el dibujo del ícono (`icono/`) |
 | `escritorio/` | El programa de Windows (Electron) y cómo se arma |
 
 La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
@@ -85,7 +85,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 ### Lugar en el suelo
 
-`world/ground.js` dice dónde no se puede arar ni construir. `world/spacing.js` separa piedras, vetas y hormigueros: sus dibujos (20 px) son más anchos que la casilla (16), así que dos en casillas pegadas se pisan. `tidyGround` corre una vez por mundo (`grid.tidied`).
+`world/ground.js` dice dónde no se puede arar ni construir. `world/dry-land.js` dice si el dibujo entero de un edificio queda en seco (`CASTLE`, `HOUSE`). `world/spacing.js` separa piedras, vetas y hormigueros: sus dibujos (20 px) son más anchos que la casilla (16), así que dos en casillas pegadas se pisan. `tidyGround` corre una vez por mundo (`grid.tidied`).
 
 ### Colisiones
 

@@ -4,7 +4,7 @@
 // distintas en cada uno.
 import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=264';
 import { motion, bake, now, blink, clamp } from './rig-kit.js?v=264';
-import { babyScaled } from './young.js?v=270';
+import { babyScaled } from './young.js?v=272';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo

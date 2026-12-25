@@ -170,6 +170,12 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - Tierra en manchas suaves, con poco grano suelto: con mucho parece ruido.
 - En la nieve quedan a la vista el hueco y la tierra más pisada.
 
+### El ícono del juego (v269)
+
+![Ícono](../assets/icono/icono-192.png)
+
+Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y la llama del juego, y `node herramientas/icono/generar.mjs` guarda todos los tamaños. Pocas cosas y grandes: con la escena entera, en el celular el fuego quedaba diminuto. Hasta 32 puntos va solo el fuego. Para el celular se guarda cuadrado y sin transparencia: el teléfono redondea las esquinas.
+
 ## Movimiento
 
 - **No hay cuadros dibujados: hay cuerpos físicos** (`render/body.js`). La mente pide una postura y el cuerpo la resuelve.
