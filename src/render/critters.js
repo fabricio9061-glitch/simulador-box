@@ -7,20 +7,20 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig } from './critter-rig.js?v=278';
+import { critterRig, putRig } from './critter-rig.js?v=279';
 import { trunkOf } from '../world/cat-climb.js';
-import { fishFrame } from './fish.js?v=278';
-import { flooded } from './nests.js?v=278';
-import { fishAbove, sharkAbove, turtleAbove, glide } from './from-above.js?v=278';
-import { swimChain, paintSwimmer } from './swimmers.js?v=278';
+import { fishFrame } from './fish.js?v=279';
+import { flooded } from './nests.js?v=279';
+import { fishAbove, sharkAbove, turtleAbove, glide } from './from-above.js?v=279';
+import { swimChain, paintSwimmer } from './swimmers.js?v=279';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS } from '../world/pond-life.js';
-import { drawBirdNests } from './bird-nests.js?v=278';
+import { drawBirdNests } from './bird-nests.js?v=279';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=278';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=279';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -109,7 +109,7 @@ function spreadStill(list, timeMs) {
     if ((c.z ?? 0) > 0.3) c.oz = -dv; else c.oy = dv;                     // en un árbol: unas más arriba, otras más abajo
   }
 }
-const isAir = c => (c.k === 'tortoise' && (c.z ?? 0) > 0.05) || (c.k === 'heron' && (c.z ?? 0) > 0.3) || ((c.k === 'monkey' || c.k === 'jaguar') && c.z > 0.3) || (c.k === 'jaguar' && !!c.cp && c.cp !== 'go' && c.cp !== 'land') || c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
+export const isAir = c => (c.k === 'tortoise' && (c.z ?? 0) > 0.05) || (c.k === 'heron' && (c.z ?? 0) > 0.3) || ((c.k === 'monkey' || c.k === 'jaguar') && c.z > 0.3) || (c.k === 'jaguar' && !!c.cp && c.cp !== 'go' && c.cp !== 'land') || c.k === 'owl' || c.k === 'bat' || c.k === 'eagle' || c.k === 'swallow' || (c.k === 'vulture' && c.s !== 'eat' && c.s !== 'wait') || (c.k === 'duck' && (!!c.flock || c.z > 0.25));
 const last = { ground: 0, air: 0, farm: 0 };
 const FAR = 1.4;
 // Tamaño de cada especie respecto del dibujo (mismo píxel que la vaca y el zorro): un cangrejo es del largo de un ratón,
