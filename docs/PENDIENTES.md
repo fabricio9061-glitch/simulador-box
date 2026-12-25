@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v284 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v285 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -12,17 +12,14 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-1. **Peces nadando más natural.** La v274 no alcanzó. En su video van duros, casi sin mover la cola, muy lentos, y las manchas titilan. Hace falta un coletazo que se note, envión y deslizamiento, curvas suaves y un dibujo más limpio. Mirarlo en secuencia, no en fotos sueltas.
-
-   **A medias en la rama `claude/project-thread-1hedbv`**, sin publicar. Hecho: envión y deslizamiento, camino un poco curvo (`steer.js`), cola que remata el coletazo, manchas grandes y fijas (`from-above.js`) y más velocidad (`pond-life.js`). Falta: mirarlo cuadro por cuadro, varios días en las semillas 2026, 11 y 777 (nadar más rápido puede cambiar la caza), `revisar.mjs`, número de versión, README y `ARTE.md`.
-2. **Muros.** Sobre la primera captura: "Acá hicieron un desastre con los muros". Sobre la segunda: "¿Por qué rodean una cueva con muros? No tiene sentido". Hay un recinto alrededor de una cueva, tramos sueltos y muros dobles. Tiene que quedar un solo contorno limpio que encierre casas, campos y corrales; la cueva queda afuera, o la roca sirve de muro.
+1. **Muros.** Sobre la primera captura: "Acá hicieron un desastre con los muros". Sobre la segunda: "¿Por qué rodean una cueva con muros? No tiene sentido". Hay un recinto alrededor de una cueva, tramos sueltos y muros dobles. Tiene que quedar un solo contorno limpio que encierre casas, campos y corrales; la cueva queda afuera, o la roca sirve de muro.
 
    ![Muros enredados, tramos sueltos y dobles](img/muros-mal.jpg)
 
    ![Muralla que rodea una cueva](img/muros-cueva-mal.jpg)
-3. **Hormigueros.** "No se sienten integrados con el suelo, además son más grandes que un árbol". En su captura uno llega casi hasta la copa del pino de al lado. Achicarlos mucho e integrarlos a la tierra (la v259 y la v262 no alcanzaron). Se dibujan en `src/render/diggings.js`.
-4. **Zorro durmiendo sobre el agua** de un lago. Ningún animal de tierra tiene que acostarse en el agua: revisar todas las especies, y también la orilla.
-5. **Pichones fuera del nido.** En la captura (arriba, el nido de águila), los polluelos se dibujan fuera. Tienen que quedar adentro, tapados en parte por el borde.
+2. **Hormigueros.** "No se sienten integrados con el suelo, además son más grandes que un árbol". En su captura uno llega casi hasta la copa del pino de al lado. Achicarlos mucho e integrarlos a la tierra (la v259 y la v262 no alcanzaron). Se dibujan en `src/render/diggings.js`.
+3. **Zorro durmiendo sobre el agua** de un lago. Ningún animal de tierra tiene que acostarse en el agua: revisar todas las especies, y también la orilla.
+4. **Pichones fuera del nido.** En la captura (arriba, el nido de águila), los polluelos se dibujan fuera. Tienen que quedar adentro, tapados en parte por el borde.
 
    ![Pichones dibujados fuera del nido](img/pichones-fuera-del-nido.jpg)
 ## Preguntas abiertas para el dueño
@@ -42,6 +39,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Peces con coletazo, envión y deslizamiento (v285): si ahora sí le parecen naturales. Se miraron cuadro por cuadro; en 3 días en las semillas 2026, 11 y 777 quedaron tantos peces como antes.
 - Cómo se ven quemarse (v284): si le gusta el tamaño de las llamas y que el que se salva quede chamuscado un día y medio. Las llamas de un animal no dan luz de noche.
 - Soltar donde quieras (v284): si le parece bien cuánto aguantan en la lava (en un charco ancho mueren todos los que caminan; de un hilo angosto pueden salir quemados). Se probó cada opción de Vida en lava, mar adentro, orilla, lago, cumbre y cono, y 3 días en las semillas 2026, 11 y 777. Siguen sin poder soltarse por la estación: insectos y ranas en invierno, golondrinas en otoño e invierno. Falta que diga si también quiere eso.
 - El cocodrilo desde arriba, otra vez (v283): si así gira y nada bien, con las patas más pegadas. Ahora flota quieto casi la mitad del tiempo, como los de verdad.
@@ -52,10 +50,10 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - El agua nueva (v236): si le gusta y si anda fluida. En la nube, sin placa de video, una pantalla de PC cuesta algo más que antes; en tamaño celular, casi igual.
 - Comer pegado a la comida (v245): si así se ve bien. En la nube se midió la distancia de cada bocado en tres islas y se miró de cerca a casi todas las especies; las aves llevando comida al nido, el jaguar comiendo y las crías mamando se comprobaron en los datos o en el código, no en una captura.
 - El trigo que nace del suelo (v250): si le gusta. Con 260 casillas a la vista, el dibujo con placa cuesta lo mismo que antes; sin placa, unos 6 ms más por cuadro en la nube. Falta el celular.
-- Todo sale del suelo (v259): si le gustan las madrigueras y los caminos (los hormigueros no: pedido 3). La osera vieja, el camino de piedra y la obsidiana se miraron en escenas armadas.
+- Todo sale del suelo (v259): si le gustan las madrigueras y los caminos (los hormigueros no: pedido 2). La osera vieja, el camino de piedra y la obsidiana se miraron en escenas armadas.
 - Nubes, algas, fuego, banderas e íconos (v265): si le gustan. El incendio, el castillo y los lagos llenos de algas se miraron en escenas armadas.
 - La ola en la cueva del cangrejo (v276): si le gusta.
-- Nidos de aves, íconos chicos y roca limpia (v270 a v272): si le gustan. Los pichones quedan fuera del nido: ver el pedido 5.
+- Nidos de aves, íconos chicos y roca limpia (v270 a v272): si le gustan. Los pichones quedan fuera del nido: ver el pedido 4.
 - Minerales en la roca (v262): los de la v259 no le gustaron ("siguen sin verse bien integrados"). Falta su palabra sobre los nuevos. Los nidos de pasto sí le gustaron; el nido feo era el de las aves (v271).
 - Defender la comida (v255): si la espera, las amenazas y las peleas le parecen naturales, o quiere más o menos peleas. Todos los encuentros salen solos en las simulaciones; las capturas de cerca son de encuentros armados a propósito.
 - Logros (v280): si le gustan la lista, los nombres y las medallas; los eligió la IA, él solo pidió "agregar logros". Falta ver ganarse solos, en una partida larga: 60 habitantes, muralla de piedra terminada, corona que pasa a quien hereda y nieto (se comprobaron armando la situación a mano). El de 3 pueblos no se comprobó de ninguna forma. En 24 a 32 días de juego se ganaron solos unos 17. Si alguno sale muy pronto o nunca, se ajusta el número en `LIST` de `src/core/achievements.js`.
@@ -64,7 +62,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - Castillos en tierra firme (v268): en una partida vieja el castillo mojado se corre al claro más cercano y se mudan las casas que estorban; si no hay lugar a 20 casillas, se queda.
 - Las rebeliones (v277): si pasan muy seguido o muy poco, y si las guerras le parecen justas. La rebelión sola se probó con un rey tirano y un pueblo que vivía mal a propósito (tardó unos 5 días); falta ver cuántas salen solas en una partida de años y con tres pueblos o más.
 - El reino, la corona, la vincha y la línea entre pueblos (v267): si le gustan. Se probó con dos pueblos; falta mirar tres o más, y una partida de varios años con herencias.
-- El pueblo planeado y la frontera nuevos (v261): si le gustan (la muralla no: pedido 2). Un pueblo de una partida vieja conserva sus casas donde están; lo ordenado es lo que se construye desde ahora. Falta sentir en el celular si se nota cuando la frontera cambia. En 14 días de juego la semilla 777 cerró la empalizada, la 11 hizo dos tercios y en la 2026 un incendio la frenó; cerrada la empalizada, en la 777 desarmaron la vieja y empezaron a pasarla a piedra. Con mucha gente enferma o sin techo la muralla casi no avanza: es a propósito.
+- El pueblo planeado y la frontera nuevos (v261): si le gustan (la muralla no: pedido 1). Un pueblo de una partida vieja conserva sus casas donde están; lo ordenado es lo que se construye desde ahora. Falta sentir en el celular si se nota cuando la frontera cambia. En 14 días de juego la semilla 777 cerró la empalizada, la 11 hizo dos tercios y en la 2026 un incendio la frenó; cerrada la empalizada, en la 777 desarmaron la vieja y empezaron a pasarla a piedra. Con mucha gente enferma o sin techo la muralla casi no avanza: es a propósito.
 - Nada sobre la montaña (v256): el campamento o castillo de una partida vieja que ya estaba sobre roca se queda donde está; todo lo demás se muda.
 - Los campos integrados al suelo (v244): si le gustan. Arar una casilla repinta un pedacito (unos 5 ms en la nube); falta sentirlo en el celular.
 - Las cuevas y el volcán integrados a la montaña (v241): si ahora sí le gustan.

@@ -6,18 +6,21 @@ const wrap = a => a - Math.round(a / TAU) * TAU;
 const lim = (v, m) => Math.max(-m, Math.min(m, v));
 
 // Un tick hacia (tx, ty). v: velocidad de crucero; turn: cuánto puede girar por tick (radianes); wet(x, y): si ahí hay agua.
-// pulse: avanza a impulsos (coletazo y se deja ir), como los peces cuando pasean. true si llegó.
+// pulse: avanza a impulsos, como los peces cuando pasean: dos o tres coletazos (c.kick) y se deja ir, y nunca en línea recta. true si llegó.
 export function steer(c, tx, ty, v, { turn = 0.18, wet = null, pulse = false, near = 0 } = {}) {
   v *= c.sk ?? 1;                                                        // rengo, enfermo o viejo: más lento (ai/vitality.js)
   const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
   if (d <= Math.max(v * 1.5, near)) return true;
   let a = Math.atan2(c.hy ?? 0, c.hx ?? c.face ?? 1);
-  const e = wrap(Math.atan2(dy, dx) - a);
+  if (pulse) c.sw = (c.sw ?? Math.floor((c.ph ?? 0) * 9)) + 1;
+  const bow = pulse && d > 0.5 ? Math.sin(c.sw * 0.07 + (c.ph ?? 0) * 5) * 0.35 : 0;   // el camino, un poco curvo
+  const e = wrap(Math.atan2(dy, dx) + bow - a);
   if (d < v / turn * 2.5) turn *= 1.8;                                   // ya casi está encima: dobla más cerrado, no da vueltas alrededor
   a += lim(e * 0.6, turn);
   let goal = v * (0.3 + 0.7 * Math.max(0, Math.cos(e))) * Math.min(1, 0.4 + d / (v * 16));   // despacio en la curva y al llegar
-  if (pulse) { c.sw = (c.sw ?? 0) + 1; const T = 14 + Math.floor((c.ph ?? 0) * 10); goal *= c.sw % T < T * 0.35 ? 1.6 : 0.65; }
-  c.sv = (c.sv ?? 0) + (goal - (c.sv ?? 0)) * (goal > (c.sv ?? 0) ? 0.4 : 0.2);   // arranca con el coletazo y se frena de a poco, con el agua
+  c.kick = 1;
+  if (pulse) { const T = 15 + Math.floor((c.ph ?? 0) * 11 % 9), n = Math.floor(c.sw / T), k = c.sw % T; c.kick = k < T * (0.3 + (n * 7 % 5) * 0.04) || Math.abs(e) > 0.6 ? 1 : 0; goal *= c.kick ? 2 : 0.4; }   // cada envión dura distinto; para doblar también colea
+  c.sv = (c.sv ?? 0) + (goal - (c.sv ?? 0)) * (goal > (c.sv ?? 0) ? 0.35 : pulse ? 0.11 : 0.2);   // arranca con el coletazo y se frena de a poco, con el agua
   const nx = c.x + Math.cos(a) * c.sv, ny = c.y + Math.sin(a) * c.sv;
   head(c, a);
   if (wet && !wet(nx, ny)) { c.sv *= 0.5; return Math.abs(e) < 0.15; }   // la orilla: gira en el lugar; si ya apuntaba ahí, no hay paso
@@ -52,8 +55,9 @@ export function logTo(c, tx, ty, v, R, wet) {
 }
 // Dejó de nadar (come, descansa): sigue de largo un poquito hasta frenarse.
 export function coast(c, wet) {
+  c.kick = 0;
   if (!(c.sv > 0.0008)) { c.sv = 0; return; }
-  c.sv *= 0.86;
+  c.sv *= 0.89;
   const nx = c.x + (c.hx ?? 0) * c.sv, ny = c.y + (c.hy ?? 0) * c.sv;
   if (wet(nx, ny)) { c.x = nx; c.y = ny; } else c.sv = 0;
 }
