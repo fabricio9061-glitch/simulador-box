@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v263 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v264 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## En marcha
 
@@ -8,7 +8,6 @@
 |---|---|---|
 | Reinos: un rey y varios pueblos | Un rey con sus pueblos, todos del mismo color, con el borde del reino marcado y una línea más suave entre un pueblo y otro (2026-12-25) | Sigue a la v261. Idea: el primer pueblo es la capital, el rey nombra a quien manda en cada uno |
 | Rebeliones | Que un pueblo se pueda separar y formar su propio reino, y que el rey no se quede de brazos cruzados (2026-12-25) | Después de los reinos. Idea: la lealtad baja con la distancia y con demasiados pueblos; la capital nunca se rebela |
-| Sprites viejos que quedan | "¿Te quedaron sprites por actualizar?" (25 dic) | Ya se miraron todos. Desentonan las nubes, las algas (casi no se ven) y los íconos de Terreno y Ver; al fuego y a las banderas les falta un retoque. Va en la versión siguiente |
 
 ## Sin probar en aparatos de verdad
 
@@ -21,6 +20,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - Comer pegado a la comida (v245): si así se ve bien. En la nube se midió la distancia de cada bocado en tres islas y se miró de cerca a casi todas las especies; las aves llevando comida al nido, el jaguar comiendo y las crías mamando se comprobaron en los datos o en el código, no en una captura.
 - El trigo que nace del suelo (v250): si le gusta. Con 260 casillas a la vista, el dibujo con placa cuesta lo mismo que antes; sin placa, unos 6 ms más por cuadro en la nube. Falta el celular.
 - Todo sale del suelo (v259): si le gustan los hormigueros, las madrigueras y los caminos. La osera vieja, el camino de piedra y la obsidiana se miraron en escenas armadas.
+- Nubes, algas, fuego, banderas e íconos (v264): si le gustan. El incendio, el castillo y los lagos llenos de algas se miraron en escenas armadas. Quedan con el dibujo viejo de 12x12 los íconos chicos: pausa, engranaje, candado, lluvia, nieve y las medallas de la ficha.
 - Minerales en la roca y nidos de pasto (v262): los de la v259 no le gustaron ("siguen sin verse bien integrados", "ese nido se ve muy feo"). Falta su palabra sobre los nuevos, y confirmar que el nido feo era el de pasto. Los nidos se miraron en una escena armada.
 - Defender la comida (v255): si la espera, las amenazas y las peleas le parecen naturales, o quiere más o menos peleas. Todos los encuentros salen solos en las simulaciones; las capturas de cerca son de encuentros armados a propósito.
 - El pueblo planeado, la muralla y la frontera nuevas (v261): si le gustan. Un pueblo de una partida vieja conserva sus casas donde están; lo ordenado es lo que se construye desde ahora. Falta sentir en el celular si se nota cuando la frontera cambia. En 14 días de juego la semilla 777 cerró la empalizada, la 11 hizo dos tercios y en la 2026 un incendio la frenó; cerrada la empalizada, en la 777 desarmaron la vieja y empezaron a pasarla a piedra. Con mucha gente enferma o sin techo la muralla casi no avanza: es a propósito.

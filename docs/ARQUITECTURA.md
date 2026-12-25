@@ -14,7 +14,7 @@ JavaScript puro con módulos ES. No hay dependencias, compilación ni pruebas un
 | `src/systems/` | Lo que corre para todos: hambre, edad, movimiento, crías, muerte |
 | `src/render/` | Todo el dibujo |
 | `src/audio/` | Música, voces y sonidos, hechos con código |
-| `src/ui/` | Herramientas, menú e íconos |
+| `src/ui/` | Herramientas, menú e íconos (`icons-land.js`: los de Terreno y Ver, hechos con los dibujos del mapa) |
 | `herramientas/` | Pruebas automáticas |
 | `escritorio/` | El programa de Windows (Electron) y cómo se arma |
 

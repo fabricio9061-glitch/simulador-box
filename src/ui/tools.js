@@ -88,11 +88,12 @@ export const CATS = [
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
 import { iconURL } from './icons.js';
+import { landIcon } from './icons-land.js?v=264';
 import { iconHD } from './icons-hd.js?v=146';
 import { lifeIcon } from './icons-life.js?v=263';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
-const art = (t, icons) => icons?.[t.spawn] ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
+const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
 // Ayuda que aparece al pasar el ratón por cada ficha.
 const TIPS = {
   move: 'Mover la cámara y elegir aldeanos, animales o edificios', raise: 'Levanta el terreno: del agua a la playa y de la llanura a la colina',
@@ -159,7 +160,7 @@ export function buildPanel(el, ui) {
   const docks = () => ['move', 'terrain', 'build', 'life', 'view'].filter(id => !hidden.includes(id));
   const label = id => id === 'move' ? 'Mover' : CATS.find(c => c.id === id).label;
   const drawDock = () => {
-    $('.dock').innerHTML = docks().map(id => `<button class="dk" role="tab" data-c="${id}" data-tip="${TAB_TIP[id]}" aria-label="${label(id)}"><img src="${TAB_ICON[id] ? iconURL(TAB_ICON[id]) : ui.icons.cow}" alt=""><span>${label(id)}</span></button>`).join('');
+    $('.dock').innerHTML = docks().map(id => `<button class="dk" role="tab" data-c="${id}" data-tip="${TAB_TIP[id]}" aria-label="${label(id)}"><img src="${TAB_ICON[id] ? landIcon(TAB_ICON[id]) ?? iconURL(TAB_ICON[id]) : ui.icons.cow}" alt=""><span>${label(id)}</span></button>`).join('');
     sync();
   };
   // Velocidad: pausa y x1 / x3 / x10, siempre a la vista junto al reloj.
@@ -231,7 +232,7 @@ export function buildPanel(el, ui) {
         ROLES.map(r => `<button class="fchip" data-r="${r.id}">${r.label}</button>`).join('')}</div>
         <div class="strip"><button class="sarr" data-sarr="-1" aria-label="Ver los anteriores">‹</button><div class="tiles many"></div><button class="sarr" data-sarr="1" aria-label="Ver los que siguen">›</button></div><p class="empty" hidden>No hay ninguna especie con ese nombre</p>`;
     } else if (id === 'view') {
-      body = `<div class="tiles" style="--cols:${ui.viewButtons.length}">${ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join('')}</div>
+      body = `<div class="tiles" style="--cols:${ui.viewButtons.length}">${ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${landIcon(v.icon) ?? iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join('')}</div>
         <div class="legend">${BIOMES.map(b => `<span><i style="background:${b.color}"></i>${b.name}</span>`).join('')}</div>`;
     } else {
       const list = TOOLS.filter(t => t.cat === id);

@@ -1,0 +1,142 @@
+// Íconos de Terreno y de Ver, 40x40, con el mismo arte que el mapa: un terrón cortado de la isla con su pasto, su roca o su agua, y los
+// árboles y la casa de verdad en chiquito. Sin contorno negro: el borde es la sombra de cada cosa.
+import { vnoise } from '../render/noise.js';
+import { hash } from '../core/rng.js';
+import { half, treeFrame } from '../render/plants.js?v=263';
+import { houseFrame } from '../render/houses.js?v=263';
+
+const N = 40, hx = s => s.split(' ').map(c => '#' + c);
+const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
+const EDGE = hx('46587a'), ROCK = hx('2b2935 3a3844 4e4c57 66646c 817e82 9d9896 bab4ac'), WATER = hx('1e4a72 245882 2c6993 367ca0 4690aa 80b8ac'), GOLD = hx('8a5626 b27a28 d49a30 ecbb42 f8d766 fff0a8'), LAVA = hx('8e2a24 c8442a ee7a2e fbb040 fde07a fff6cc');
+const WHEAT = hx('8a6428 b0843a cfa048 e4bc5c f2d47c'), WOOD = hx('4e3428 6e4a34 8e6444 ac8058 c89c70'), GLASS = hx('6f94a8 9cc0cc c8e0e2 eef8f4'), FUR = hx('4a3028 684434 885c40 a87850 c49668'), SCENT = hx('7a4aa0 a06ac4 c89ae4'), PAPER = hx('8e9ec2 c4cede eef0ec ffffff');
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+class Pic {
+  constructor() { this.c = document.createElement('canvas'); this.c.width = this.c.height = N; this.x = this.c.getContext('2d'); this.x.imageSmoothingEnabled = false; }
+  dot(x, y, pal, t) { if (x < 0 || y < 0 || x >= N || y >= N) return; this.x.fillStyle = pal[clamp(Math.round(t), 0, pal.length - 1)]; this.x.fillRect(x, y, 1, 1); }
+  each(f) { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const r = f(x, y); if (r) this.dot(x, y, r[0], r[1]); } }
+  put(img, x, y) { this.x.drawImage(img, Math.round(x), Math.round(y)); }
+}
+// El terrón: arriba el suelo, adelante la tierra cortada. top(x, y, u, v) puede cambiar lo que hay arriba.
+function clod(p, pal = GRASS, { cy = 27, ry = 7.5, deep = 5, side = EARTH, top = null } = {}) {
+  p.each((x, y) => {
+    const u = (x + 0.5 - 20) / 18.5, e = 1 - u * u; if (e <= 0) return null;
+    const lip = cy + ry * Math.sqrt(e), v = (y + 0.5 - cy) / ry, bot = lip + deep * Math.min(1, e * 2.2) + (vnoise(x / 2.6, 3, 5) - 0.5) * 3;
+    if (y + 0.5 > lip) return y + 0.5 < bot ? [side, 3.4 - u * 1.1 - (y - lip) * 0.45 + (vnoise(x / 2, y / 1.6, 7) - 0.5) * 2 - (y - lip < 1.2 ? 1.3 : 0)] : null;
+    if (u * u + v * v > 1) return null;
+    return top?.(x, y, u, v) ?? [pal, 2.9 - u * 0.5 + (vnoise(x / 4, y / 2.5, 9) - 0.5) * 3 + (u * u + v * v > 0.8 && u < 0 && v < 0.2 ? 0.9 : 0)];
+  });
+}
+// Un cerro de roca: paredón con grietas y lajas arriba. peak: cuánto se afina.
+function hill(p, cx, base, w, h, { peak = 0.8, pal = ROCK, crater = 0 } = {}) {
+  p.each((x, y) => {
+    const u = (x + 0.5 - cx) / w, foot = base + 3 * Math.sqrt(Math.max(0, 1 - u * u)), top = base - h * (1 - Math.abs(u) ** peak) + (vnoise(x / 2.4, 1, 21) - 0.5) * 3.5;
+    if (Math.abs(u) >= 1 || y > foot || y < Math.max(top, base - h + crater)) return null;
+    const c = vnoise((x + (y - base) * u * 0.7) / 2.3, y / 9, 22), l = vnoise((x - 1 + (y - base) * u * 0.7) / 2.3, y / 9, 22), rim = y - Math.max(top, base - h + crater) < 1.3;
+    return [pal, 3 + (c - l) * 7 - u * 1.5 + (rim ? 1.6 : 0) - (foot - y < 2 ? 0.9 : 0)];
+  });
+}
+function arrow(p, cx, y, up) {                                              // flecha gorda y dorada, con su canto en sombra
+  for (let j = 0; j < 13; j++) { const k = up ? j : 12 - j, w = k < 6 ? k : 2; for (let i = -w; i <= w; i++) p.dot(cx + i, y + j, GOLD, i === w || (up ? k === 12 : k === 0) || (k === 5 && Math.abs(i) > 2) ? 1 : i === -w ? 5 : i < 0 ? 4 : 3); }
+}
+function sun(p, cx, cy, r) {
+  p.each((x, y) => {
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    if (d < r) return [GOLD, 4.2 - (dx + dy) / r * 0.9];
+    return d > r + 1.2 && d < r + 4.4 && Math.cos(a * 8) > 0.55 ? [GOLD, 3] : null;
+  });
+}
+const puff = (p, cx, cy, r, pal, s) => p.each((x, y) => { const dx = (x + 0.5 - cx) / r, dy = (y + 0.5 - cy) / r, d = Math.hypot(dx, dy) + (vnoise(x / 2, y / 2, s) - 0.5) * 0.4; return d < 1 ? [pal, 2 - dx * 1.1 - dy * 1.3] : null; });
+const cracks = (x, y) => { let a = 9, b = 9; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = Math.floor(x / 7) + i, Y = Math.floor(y / 5) + j, d = Math.hypot((X + hash(X, Y, 31)) * 7 - x, ((Y + hash(X, Y, 32)) * 5 - y) * 1.5); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a < 1.1; };
+
+const ART = {
+  raise(p) { clod(p); hill(p, 20, 28, 15, 13, { peak: 1.7 }); arrow(p, 20, 0, true); },
+  lower(p) {
+    clod(p, GRASS, { top: (x, y, u, v) => { const r = Math.hypot(u / 0.72, v / 0.66) + (vnoise(x / 3, y / 2, 4) - 0.5) * 0.25; return r < 1 ? r > 0.82 || v < -0.3 && r > 0.6 ? [EARTH, v < 0 ? 1.4 : 4] : [WATER, 1 + r * 3.6 + (vnoise(x / 3, y / 1.2, 6) > 0.68 ? 1.4 : 0)] : null; } });
+    arrow(p, 20, 6, false);
+  },
+  wet(p) { clod(p); [['oak', 'green0', 0, 9, -1], ['pine', 'green0', 1, 0, 3], ['oak', 'green1', 2, 21, 4], ['oak', 'green0', 3, 10, 9]].forEach(([s, l, v, x, y]) => p.put(tree(s, l, v), x + 3, y)); },
+  dry(p) {
+    clod(p, SAND, { top: (x, y, u, v) => (cracks(x, y) ? [EARTH, 2.4] : null) }); p.put(tree('acacia', 'dry', 1), 3, 7); sun(p, 31, 8, 4);
+  },
+  volcano(p) { clod(p); hill(p, 20, 30, 18, 25, { peak: 0.85, crater: 8 }); crater(p); puff(p, 22, 5, 4.5, PAPER, 41); puff(p, 17, 8, 3, PAPER, 42); },
+  erupt(p) {
+    clod(p); hill(p, 20, 30, 18, 25, { peak: 0.85, crater: 8 }); crater(p);
+    for (const [a, b, len] of [[0, 1.5, 19], [-3, -5, 12], [3, 6, 14]]) for (let j = 0; j < len; j++) { const cx = 20 + a + b * j / len * 1.4 + (vnoise(j / 3, a, 51) - 0.5) * 4, w = 1.3 + j / len; for (let i = Math.floor(cx - w); i <= cx + w; i++) p.dot(i, 13 + j, LAVA, 3.6 - Math.abs(i + 0.5 - cx) - j / len * 1.2); }
+    for (let i = 0; i < 26; i++) { const a = -1.57 + (hash(i, 1, 52) - 0.5) * 1.9, d = 2 + hash(i, 2, 52) * 11, x = Math.round(20 + Math.cos(a) * d), y = Math.round(12 + Math.sin(a) * d); p.dot(x, y, LAVA, 5 - d / 3.4); if (d < 7) p.dot(x + 1, y, LAVA, 4 - d / 3.4); }
+  },
+  view(p) {                                                                 // un ojo, con el párpado y el iris del color del mar
+    p.each((x, y) => {
+      const u = (x + 0.5 - 20) / 17.5, lid = 10.5 * (1 - u * u), v = y + 0.5 - 20; if (Math.abs(u) >= 1 || Math.abs(v) > lid) return null;
+      const d = Math.hypot(x + 0.5 - 20, v + 0.5);
+      if (lid - Math.abs(v) < 1.8) return [WOOD, v < 0 ? 1 : 2.6];
+      if (d < 3.2) return [ROCK, 0]; if (d < 7.4) return [WATER, d > 6.4 ? 0 : 2.4 + (x - 20) * 0.12 + v * 0.3 + (vnoise(x, y, 5) - 0.5)];
+      return [PAPER, v < -lid * 0.45 ? 1 : 2.6 - u * 0.4];
+    });
+    p.x.fillStyle = '#ffffff'; p.x.fillRect(16, 15, 3, 3);
+  },
+  fit(p) {                                                                  // la isla entera, vista desde arriba
+    p.each((x, y) => {
+      const u = (x + 0.5 - 20) / 19, v = (y + 0.5 - 20) / 17, d = Math.hypot(u, v), land = 0.66 - Math.hypot(u, v * 1.05) + (vnoise(x / 5, y / 5, 63) - 0.5) * 0.5;
+      if (d > 1) return null;
+      if (land < 0) return land > -0.07 ? [WATER, 5] : [WATER, 4 + land * 9 + (vnoise(x / 4, y / 1.3, 6) > 0.74 ? 1 : 0)];
+      if (land < 0.08) return [SAND, 3.4 - u]; const m = vnoise(x / 4, y / 4, 66);
+      return m > 0.7 && land > 0.16 ? [ROCK, 3.5 + (vnoise(x / 1.6, y / 1.6, 8) - 0.5) * 5] : [GRASS, 2.8 + (vnoise(x / 1.9, y / 1.6, 64) - 0.5) * (m < 0.45 ? 5.5 : 2) - (m < 0.45 ? 1.2 : 0)];
+    });
+  },
+  farm(p) { clod(p); p.put(half(houseFrame(1)), 4, 3); for (let i = 0; i < 7; i++) { p.dot(28 + i, 32 - (i >> 2), WHEAT, 2 + i % 3); p.dot(28 + i, 31 - (i >> 2) - (i & 1), WHEAT, 4); } },
+  speed(p) {                                                                // reloj de arena
+    p.each((x, y) => {
+      const u = x + 0.5 - 20, v = y + 0.5 - 20, q = Math.abs(v);
+      if (q > 14 && q < 18 && Math.abs(u) < 12) return [WOOD, (q > 16 ? 2.6 : 3.4) - u / 9 + (v < 0 && q > 17 ? 1 : 0) - (v > 0 && q > 17 ? 1.4 : 0)];
+      const w = 1.4 + 7.6 * (1 - (1 - Math.min(1, q / 11)) ** 1.6); if (q > 14 || Math.abs(u) > w) return null;
+      if (w - Math.abs(u) < 1.2) return [GLASS, u < 0 ? 2.6 : 0.4];
+      if (v < 0 ? v > -8 + Math.abs(u) * 0.2 : v > 5 + Math.abs(u) * 0.9 || Math.abs(u) < 1) return [GOLD, 3.2 - u / 4 + (hash(x, y, 71) - 0.5) * 1.6];
+      return [GLASS, u < -w * 0.4 ? 3 : 2];
+    });
+  },
+  nose(p) {                                                                 // un hocico que olfatea
+    p.each((x, y) => {
+      const s = x + 0.5 - 20, a = Math.abs(s), nx = s / 7.5, ny = (y + 0.5 - 22.5) / 4.6;
+      if (Math.abs(nx) ** 2.6 + Math.abs(ny) ** 2.2 < 1 - Math.max(0, ny) * Math.abs(nx) * 0.7) return Math.hypot((a - 3.8) / 1.8, (y + 0.5 - 23.6) / 1.5) < 1 ? [ROCK, 0] : [ROCK, 2 - nx * 0.6 - ny * 1.4 + (ny < -0.45 && Math.abs(nx + 0.25) < 0.4 ? 2.4 : 0)];   // la trufa, húmeda
+      const lobe = Math.hypot((a - 6.5) / 8.2, (y + 0.5 - 29) / 6);                                            // los dos cachetes
+      if (a < 0.9 && y > 26 && y < 32) return [FUR, 0];
+      if (lobe < 1) return hash(x >> 1, y >> 1, 83) < 0.12 && a > 5 && lobe < 0.7 ? [FUR, 1] : [FUR, 4.1 - (y - 24) * 0.17 - s * 0.05 - (lobe > 0.86 && y > 28 ? 1.6 : 0)];
+      const d = Math.hypot(s / 15, (y + 0.5 - 27) / 10.5) + (vnoise(x / 2, y / 2, 81) - 0.5) * 0.1;
+      return d < 1 ? [FUR, 2.3 - s * 0.05 - (y - 27) * 0.09 + (vnoise(x / 1.4, y / 2.6, 82) - 0.5) * 2] : null;
+    });
+    for (const [x0, s, len] of [[11, 1, 14], [20, 2, 16], [29, 3, 14]]) for (let j = 0; j < len; j++) { const X = Math.round(x0 + Math.sin(j / 2.4 + s) * 2), t = 2.6 - j / len * 2.6; p.dot(X, 17 - j, SCENT, t); p.dot(X + 1, 17 - j, SCENT, t - 0.8); }
+  },
+  shine(p) {                                                                // el sol sobre el agua que brilla
+    sun(p, 20, 13, 7); p.each((x, y) => {
+      const u = (x + 0.5 - 20) / 18; if (y < 20 || y > 36 || Math.abs(u) > 1 - Math.max(0, y - 31) * 0.05) return null;
+      const lit = Math.abs(x + 0.5 - 20) < 3 + (y - 20) * 0.25 && vnoise(x / 2.6, y * 0.9, 91) > 0.45, w = vnoise(x / 5, y / 1.4, 92);
+      return lit ? [GOLD, 5 - (y - 20) * 0.1] : [WATER, 4.4 - (y - 20) * 0.22 + (w > 0.68 ? 1.2 : 0)];
+    });
+  },
+  minimal(p) {                                                              // el mundo solo, sin nada adelante
+    p.put(pic('fit').c, 0, 0); p.x.globalCompositeOperation = 'destination-in'; p.x.fillRect(8, 8, 24, 24); p.x.globalCompositeOperation = 'source-over';
+    for (const [x, y, a, b] of [[2, 2, 1, 1], [37, 2, -1, 1], [2, 37, 1, -1], [37, 37, -1, -1]]) for (let i = 0; i < 10; i++) for (let k = 0; k < 3; k++) { p.dot(x + a * i, y + b * k, PAPER, k === 2 ? 1 : 3); p.dot(x + a * k, y + b * i, PAPER, k === 2 ? 1 : 3); }
+  },
+  move(p) {                                                                 // el puntero
+    p.each((x, y) => {
+      const i = x - 10, j = y - 4, tail = (j - 17) * 0.5, right = j < 20 ? j * 0.8 : -1;
+      if (j < 0 || i < 0 || j > 28) return null;
+      const foot = j >= 17 && i >= 5 + tail && i <= 9.5 + tail;                    // la cola
+      return i <= right && (j < 17 || i < 23 - j) || foot ? [PAPER, i === 0 ? 3 : (foot && j > 19 ? i > 8.5 + tail : i > right - 1.6) ? 0 : foot && j > 16 && j < 20 ? 1.4 : 2.4] : null;
+    });
+    const d = p.x.getImageData(0, 0, N, N).data, on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && d[(y * N + x) * 4 + 3];
+    p.each((x, y) => (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) ? [EDGE, 0] : null));   // un filo azulado: se ve también sobre el botón amarillo
+  },
+};
+const tree = (s, l, v) => half(treeFrame(s, l, v));
+function crater(p) { p.each((x, y) => { const d = Math.hypot((x + 0.5 - 20) / 5.6, (y + 0.5 - 13.5) / 2.2); return d < 0.72 ? [LAVA, 2.6 - (y - 13) * 0.6] : d < 1.15 ? [ROCK, y < 13 ? 2 : 5] : null; }); }
+
+const pics = new Map(), urls = new Map();
+function pic(id) { if (!pics.has(id)) { const p = new Pic(); ART[id](p); pics.set(id, p); } return pics.get(id); }
+// La dirección del ícono, o null si no hay uno con ese nombre.
+export function landIcon(id) {
+  if (!ART[id]) return null;
+  if (!urls.has(id)) urls.set(id, pic(id).c.toDataURL());
+  return urls.get(id);
+}
