@@ -31,7 +31,7 @@ import { patientFor, DISEASES } from '../../world/disease.js';
 import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
-import { blow, swing, wrong, rageArm } from '../../world/brawl.js?v=344';
+import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=344';
 import { mindOf } from '../mind.js';
 import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=344';
 import { nearestFire } from '../../world/fire.js';
@@ -1486,7 +1486,7 @@ export const VILLAGER_JOBS = {
     start(ctx, e, job) {
       const { w } = ctx, m = moodOf(w, e);
       job.kind = m.break?.kind ?? 'apatia'; job.label = BREAKS[job.kind].label;
-      w.get(e, 'Mover').path.length = 0; job.next = 0; job.hits = 0;
+      w.get(e, 'Mover').path.length = 0; job.next = 0; job.hits = 0; job.all = 0;
     },
     step(ctx, e, job) {
       const { w, tick, rng, grid } = ctx, m = w.get(e, 'Mood'), mover = w.get(e, 'Mover');
@@ -1502,7 +1502,12 @@ export const VILLAGER_JOBS = {
         return 'RUNNING';
       }
       const p = w.get(e, 'Position');                                   // furia
-      if (job.victim == null || !w.has(job.victim, 'Health') || job.hits >= 4) {
+      // Con unas piñas se le va: no le pega a todo el pueblo. Y si alguien lo agarra (PartFight), se termina ahí.
+      if (job.held || job.all >= 5) {
+        if (!job.spent) { job.spent = true; job.victim = null; mover.run = false; mover.path.length = 0; m.break.until = Math.min(m.break.until, tick + 220); job.label = job.held ? 'En crisis: lo agarraron y se va calmando' : 'En crisis: se quedó sin fuerzas y llora de bronca'; }
+        return 'RUNNING';
+      }
+      if (job.victim == null || !w.has(job.victim, 'Health') || job.hits >= 3) {
         let best = null, bd = Infinity;
         for (const o of w.query('Person', 'Health')) {
           if (o === e || o === job.last || lifeStage(w, o) === 'young') continue;
@@ -1518,11 +1523,12 @@ export const VILLAGER_JOBS = {
       if (Math.hypot(q.x - p.x, q.y - p.y) <= 2.2) {
         mover.path.length = 0; mover.run = false;
         if (tick >= job.next) {
-          job.next = tick + 25; job.hits++; swing(w, e, tick - 3); p.face = q.x > p.x ? 1 : -1;
+          job.next = tick + 25; job.hits++; job.all++; swing(w, e, tick - 3); p.face = q.x > p.x ? 1 : -1;
           const V = job.victim, armed = rageArm(w, e);                  // fuera de sí, si tiene un cuchillo o una lanza en la mano, lastima más
-          blow(w, e, V, tick, armed ? 0.14 : 0.08, armed ? 0.18 : 0.3); wrong(w, V, e, 'golpe', tick, 0.35);
+          blow(w, e, V, tick, armed ? 0.14 : 0.08, armed ? 0.18 : 0.3); wrong(w, V, e, 'golpe', tick, 0.25);
           if (mindOf(w, V).bold > 0.55 && lifeStage(w, V) !== 'old' && !w.has(V, 'Pregnancy') && !w.get(V, 'Brain').asleep && rng() < 0.4) { swing(w, V, tick); q.face = -p.face; blow(w, V, e, tick, 0.05); }   // el corajudo se defiende
-          const vm = moodOf(w, job.victim); vm.stress = Math.min(0.99, vm.stress + 0.06);
+          const vm = moodOf(w, job.victim); if (vm.stress < 0.75) vm.stress += 0.05;   // lo altera, pero que le peguen no le pega la crisis
+          rampage(grid, e, V, tick);                                    // los que están cerca lo ven y pueden ir a agarrarlo
           bond(w, job.victim, e, -0.15, false);                     // no se olvida de quién le pegó
           burst(q.x, q.y - 0.5, 'dust', rng); floatText(q.x, q.y - 1, '¡Pum!', '#ff8a7a');
         }
@@ -1535,7 +1541,7 @@ export const VILLAGER_JOBS = {
       mover.run = true;
       return 'RUNNING';
     },
-    end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
+    end(ctx, e) { ctx.w.get(e, 'Mover').run = false; if (ctx.grid.brawls) ctx.grid.brawls = ctx.grid.brawls.filter(f => !(f.mad && f.a === e)); },
   },
 
   // Saqueo: los soldados marchan al almacén enemigo, pelean con quien les salga al paso y vuelven con comida.

@@ -39,7 +39,7 @@ function squareUp(ctx, e, o, want) {
 const shove = (ctx, e, dir, k) => { const { w, grid } = ctx, p = posOf(w, e), x = p.x + dir * k; if (grid.passable(Math.floor(x), Math.floor(p.y)) && openWay(grid, p.x, p.y + FEET, x, p.y + FEET)) p.x = x; };
 const stress = (w, e, d) => { const m = w.get(e, 'Mood'); if (m) m.stress = Math.max(0, Math.min(0.97, m.stress + d)); };
 const log = (v, tick, text) => { if (!v) return; (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text }); if (v.log.length > 30) v.log.shift(); };
-const rowOf = (grid, a, b) => grid.brawls?.find(f => (f.a === a && f.b === b) || (f.a === b && f.b === a));
+const rowOf = (grid, a, b) => grid.brawls?.find(f => (f.a === a && (f.b === b || f.mad)) || (f.a === b && f.b === a && !f.mad));
 
 // Terminó la pelea, para los dos. loser: quien aflojó (null: los separaron).
 function over(ctx, a, b, why, loser, by = null) {
@@ -159,6 +159,13 @@ export const BRAWL_JOBS = {
       if (job.k++ === 0) floatText(p.x, p.y - 1.2, '¡Basta!');
       if (job.k < 16) return 'RUNNING';
       const ja = w.get(job.a, 'Brain')?.job, jb = w.get(job.b, 'Brain')?.job;
+      if (row.mad) {                                                      // al que está en crisis lo sujeta hasta que afloja
+        if (ja?.type !== 'Breakdown') return 'DONE';
+        ja.held = true; tally(grid, 'loAgarran'); grid.brawls = grid.brawls.filter(f => f !== row); bond(w, job.b, e, 0.05, false);
+        const M = w.get(job.a, 'Mood'); if (M) M.stress = Math.max(0.4, M.stress - 0.15);
+        log(ctx.village, ctx.tick, `${nameOf(w, e)} agarró a ${nameOf(w, job.a)}, que estaba fuera de sí`);
+        return 'DONE';
+      }
       if (ja?.type !== 'Brawl' || jb?.type !== 'Brawl') return 'DONE';
       over(ctx, job.a, job.b, ja.why, null, e);
       BRAWL_JOBS.Brawl.leave(ctx, job.a, ja, job.b); BRAWL_JOBS.Brawl.leave(ctx, job.b, jb, job.a);

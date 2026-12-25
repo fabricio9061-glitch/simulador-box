@@ -103,8 +103,8 @@ export function toPart(ctx, e) {
   for (const f of grid.brawls) {
     if (f.by != null || f.a === e || f.b === e || !f.blows || gap(w, e, f.a) > 10 || !w.has(f.a, 'Health') || !w.has(f.b, 'Health')) continue;
     const near = o => (kin(w, e, o) ? 0.8 : 0) + opinion(w, e, o);
-    if (near(f.a) < -0.3 || near(f.b) < -0.3) continue;                    // a ese que lo separe otro
-    if (w.has(e, 'Leader') || Math.max(near(f.a), near(f.b)) + (m.social - 0.5) + (m.bold - 0.5) * 0.6 > 0.42) return f;
+    if ((!f.mad && near(f.a) < -0.3) || near(f.b) < -0.3) continue;                    // a ese que lo separe otro
+    if (w.has(e, 'Leader') || Math.max(near(f.a), near(f.b)) + (m.social - 0.5) + (m.bold - 0.5) * 0.6 > (f.mad ? 0.2 : 0.42)) return f;
   }
   return null;
 }
@@ -134,6 +134,11 @@ export function blow(w, e, o, tick, k, floor = 0.3) {
   h.hp = Math.min(h.hp, Math.max(h.max * floor, h.hp - h.max * k)); h.cause = 'pelea';
   w.add(o, 'Bruise', { until: tick + BRUISE, by: e, at: tick });
   return (was - h.hp) / h.max;
+}
+// Alguien fuera de sí le pega a otro (Breakdown): queda anotado para que lo vayan a agarrar.
+export function rampage(grid, e, o, tick) {
+  const L = (grid.brawls ??= []), f = L.find(x => x.mad && x.a === e);
+  if (f) { f.b = o; f.blows++; f.until = tick + 200; } else L.push({ a: e, b: o, until: tick + 200, blows: 1, by: null, mad: true });
 }
 // El gesto (render/entity-render.js lo lee): cuándo tiró la piña.
 export const swing = (w, e, tick) => { const b = w.get(e, 'Brain'); if (b) b.swing = tick; };
