@@ -1,51 +1,50 @@
-import { markOf, marked } from './marks.js?v=341';
+import { markOf, marked } from './marks.js?v=342';
 import { wetAt as inWater } from '../world/anywhere.js';
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=341';
-import { drawMine } from './mine.js?v=341';
-import { drawBearDen } from './bear-den.js?v=341';
+import { drawCave } from './caves.js?v=342';
+import { drawMine } from './mine.js?v=342';
+import { drawBearDen } from './bear-den.js?v=342';
 import { fruitLevel } from '../world/harvest.js';
-import { settings } from '../core/settings.js?v=341';
-import { drawBorders } from './borders.js?v=341';
-import { drawWallPiece, GROUND } from './walls.js?v=341';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=341';
+import { settings } from '../core/settings.js?v=342';
+import { drawBorders } from './borders.js?v=342';
+import { drawWallPiece, GROUND } from './walls.js?v=342';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=342';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=341';
+import { drawHoneyDrip } from './insects.js?v=342';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=341';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=341';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=342';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=342';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=341';
-import { humanRig, humanFar } from './rig-human.js?v=341';
-import { dressed } from './realm-cloth.js?v=341';
-import { drawFlag } from './flags.js?v=341';
+import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=342';
+import { humanRig, humanFar } from './rig-human.js?v=342';
+import { dressed } from './realm-cloth.js?v=342';
+import { drawFlag } from './flags.js?v=342';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=341';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=341';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=341';
+import { framed } from './build-kit.js?v=342';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=342';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=342';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js?v=341';
-import { tallItems, drawTall } from './flowers.js?v=341';
-import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=341';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=341';
-import { statesOf, pushStates, drawStates, drawZ } from './status-icons.js?v=341';
+import { drawDead, heapFrame } from './dead.js?v=342';
+import { tallItems, drawTall } from './flowers.js?v=342';
+import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=342';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=342';
 import { searNow } from '../world/sear.js';
-import { markItems, drawMark } from './landmarks.js?v=341';
+import { markItems, drawMark } from './landmarks.js?v=342';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=341';
+import * as CRITTERS from './critters.js?v=342';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -360,11 +359,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.fillStyle = '#5e3d22'; ctx.fillRect(bx - scale, byy - scale, scale * 2, scale * 0.8);
       ctx.fillStyle = '#f2c94c'; ctx.fillRect(bx - scale * 0.7, byy - scale * 0.2, scale * 1.4, scale * 1.4);
     }
-    if (!carcass && cam.z > 0.8)                                               // lo que le pasa, sobre la cabeza (status-icons.js)
-      pushStates(e, statesOf(w.get(e, 'Sick'), w.get(e, 'Mood'), grid?.tickNow ?? 0), cx, pose === 'lie' ? by - dh * 0.8 : headTop, hd ? scale : scale * 0.62, timeMs + phase);
-    if (brain?.asleep && cam.z > 1) drawZ(ctx, cx + dw * 0.3 * (p.face < 0 ? -1 : 1), by - dh * 0.75, hd ? scale : scale * 0.62, timeMs + phase, p.face < 0 ? -1 : 1, !!brain.hibernating || /profundo/.test(brain.job?.label ?? ''));
   }
-  drawStates(ctx);
 }
 
 // Plaza: el empedrado redondo (5x5 casillas) al ras del suelo; elegida, con un borde dorado.

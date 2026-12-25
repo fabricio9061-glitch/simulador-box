@@ -1,8 +1,10 @@
 // La ficha de lo que se toca: la misma para un aldeano, una vaca, un nido, un árbol, una casa o un volcán (v336).
 // De arriba a abajo: retrato con nombre y un renglón, etiquetas, qué hace o cómo está ahora (en ámbar), los cuadros con ícono,
-// número y palabra (tocar uno lo explica) y las secciones plegables de una línea. main.js solo dice qué va en cada parte:
+// número y palabra (tocar uno lo explica) y las secciones plegables: dibujo, nombre y resumen entero, sin cortar. Lo de adentro se arma con ui/card-bits.js. main.js solo dice qué va en cada parte:
 //   { img, title, sub, tags, act, tiles, secs }   (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=341';
+import { iconURL } from './icons.js?v=342';
+import { cardIcon } from './icons-card.js?v=342';
+import { points } from './card-bits.js?v=342';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -16,7 +18,8 @@ export const why = t => t ? `<p class="why">${t}</p>` : '';
 // Pares nombre y dato, en dos columnas (wide: en una).
 export const kvs = (list, wide = false) => `<div class="kvs${wide ? ' wide' : ''}">${list.filter(Boolean).map(([k, v]) => `<span>${k}<b>${v}</b></span>`).join('')}</div>`;
 // Una sección: clave (con ella se recuerda si quedó abierta), nombre, resumen de una línea y lo de adentro. Sin nada adentro, no sale.
-export const sec = (k, name, sum, html) => html ? [k, name, sum, html] : null;
+// icon: el dibujo, si no es el de siempre de esa sección (SEC_ICON).
+export const sec = (k, name, sum, html, icon) => html ? [k, name, sum, html, icon] : null;
 
 // ---- los cuadros ----
 const SHAPE = {
@@ -75,9 +78,12 @@ const OPEN = new Set(['que']);                                         // las qu
 let secsOpen = new Set(['piensa']);
 try { const o = JSON.parse(localStorage.getItem('simuladorbox.secs') ?? 'null'); if (Array.isArray(o)) secsOpen = new Set(o); } catch {}
 const isOpen = k => OPEN.has(k) ? !secsOpen.has('-' + k) : secsOpen.has(k);
-function section([k, name, sum, html]) {
+// El dibujo de cada sección: con él se la encuentra sin leer.
+const SEC_ICON = { animo: 'calm', piensa: 'think', familia: 'heart', grupo: 'pals', come: 'berry', como: 'self', sabe: 'book', soldado: 'sword', sentidos: 'watch', casa: 'home', vida: 'life', que: 'info', es: 'info',
+  viven: 'home', historia: 'scroll', despensa: 'chest', quejas: 'alarm', lealtad: 'crown', comida: 'bread', guarda: 'chest', utiles: 'axe', caza: 'meat' };
+function section([k, name, sum, html, icon]) {
   const open = isOpen(k), short = plain(sum), twice = open && plain(html).includes(short.slice(0, 30));   // abierta no repite lo que ya se lee abajo
-  return `<div class="nsec${open ? ' open' : ''}"><button data-sec="${k}" aria-expanded="${open}"><span class="nn">${name}</span><span class="ns">${twice ? '' : short}</span><span class="na">${open ? '▾' : '▸'}</span></button>${open ? `<div class="nb">${html}</div>` : ''}</div>`;
+  return `<div class="nsec${open ? ' open' : ''}"><button data-sec="${k}" aria-expanded="${open}"><span class="ni"><img class="pix" src="${icon?.startsWith('data:') ? icon : cardIcon(icon ?? SEC_ICON[k] ?? 'info') ?? cardIcon('info')}" alt=""></span><span class="nt"><span class="nn">${name}</span>${twice || !short ? '' : `<span class="ns">${short}</span>`}</span><span class="na" aria-hidden="true"></span></button>${open ? `<div class="nb">${html}</div>` : ''}</div>`;
 }
 export const firstLine = html => plain(html).split(/(?<=[.!?:]) /)[0].replace(/[.:]$/, '');
 
@@ -87,7 +93,7 @@ let more = false;
 try { more = localStorage.getItem('simuladorbox.panelOpen') === '1'; } catch {}
 export function setPanel(el, { img, title, sub, tags, act, tiles, secs, body, dead = false, face = false }) {
   const T = (tiles ?? []).filter(Boolean), S = (secs ?? []).filter(Boolean);
-  if (body) S.push(['que', 'Qué es', firstLine(body), body]);
+  if (body) S.push(['que', 'Qué es', firstLine(body), points(body)]);
   const any = T.length || S.length, labels = [tags].flat().filter(Boolean).join('');
   el.hidden = false;
   el.classList.toggle('open', more); el.classList.toggle('has-more', !!any);
