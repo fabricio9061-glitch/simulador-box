@@ -2,7 +2,7 @@
 // construir, los aldeanos miran qué hay: nadie ara encima de la cueva de un oso ni levanta la casa al lado de su puerta.
 import { B } from './biomes.js';
 import { CASTLE, CASTLE_AIR, HOUSE, waterIn } from './dry-land.js';
-import { nearRock, rockMass } from '../render/mountain.js?v=301';   // la forma de la sierra (cuentas, no dibujo)
+import { nearRock, rockMass } from '../render/mountain.js?v=302';   // la forma de la sierra (cuentas, no dibujo)
 import { findPath } from '../ai/pathfinding.js';
 
 // El dibujo de la cueva ocupa 5 casillas de ancho y 3 de alto (de c.y - 2 a c.y), con la boca hacia abajo.
@@ -80,10 +80,12 @@ function underBuildings(grid, i) {
 }
 
 const ARABLE = new Set([B.savanna, B.meadow, B.forest, B.hills]);           // tierra: ni arena, ni roca de montaña
-// ¿Se puede arar esta casilla? Tampoco debajo de una casa, la hoguera o la plaza.
-export function canPlow(grid, x, y) {
+// Una piedra o una veta se dibuja más ancha y alta que su casilla: al costado o justo atrás taparía el cultivo.
+export const byStone = (grid, i) => !!grid.ore && [0, 1, -1, grid.w, -grid.w, grid.w + 1, grid.w - 1].some(d => grid.ore[i + d]);
+// ¿Se puede arar esta casilla? Tampoco debajo de una casa, la hoguera o la plaza, ni pegado a una piedra.
+export function canPlow(grid, x, y, crop = true) {           // crop: false para un corral, que sí puede tener una piedra al lado
   const i = y * grid.w + x;
-  return !underBuildings(grid, i) && ARABLE.has(grid.map.bio[i]) && !grid.ore?.[i] && !grid.basalt?.[i] && !dryLake(grid, i) && !onCave(grid, x, y, 1) && !onRock(grid, x, y) && !homes(grid).has(i);
+  return !underBuildings(grid, i) && ARABLE.has(grid.map.bio[i]) && !(crop ? byStone(grid, i) : grid.ore?.[i]) && !grid.basalt?.[i] && !dryLake(grid, i) && !onCave(grid, x, y, 1) && !onRock(grid, x, y) && !homes(grid).has(i);
 }
 // ¿Entra un edificio con el pie en (x, y)? Su dibujo tapa 5 casillas de ancho y 4 de alto.
 export function canSettle(grid, x, y) {

@@ -128,7 +128,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - **El color sigue a la estación** (`foliage`): claro en primavera, hondo en verano, cada árbol con su tono en otoño, ramas peladas con nieve en invierno. En primavera y verano no hay árboles naranjas.
 - **Las ramitas de un píxel no llevan borde** (`p.fine`): con borde se empastan.
 - **La fruta cuelga y se cuenta** (`hang`, v300): el dibujo muestra cuánta tiene de verdad ese árbol (`fruitLevel`, de 0 a 3) y cambia cuando la juntan. Va repartida por la copa, de 2x2 (una sola las olivas y las cerezas) con una luz arriba a la izquierda. Los colores de cada fruta están en `src/data/harvest.js`.
-- **Cada frutal se reconoce sin fruta:** el olivo es gris verdoso y de tronco torcido, el bananero es un tallo verde con hojas anchas que caen y un hijo al pie (`drawBanana`), el naranjo tiene la copa redonda y oscura.
+- **Cada frutal se reconoce sin fruta:** el olivo es gris verdoso y de tronco torcido, el bananero es un tallo de vainas pardas con hojas anchas, rajadas, que se arquean (`drawBanana`; al dueño no le gustó el primero, verde claro y sin sombra: "no concuerda con los sprites de otros árboles"), el naranjo tiene la copa redonda y oscura.
 - **Las matas útiles** (`src/render/herbs.js`) son bajas, del alto del pasto: motas blancas el algodón, flor blanca con centro amarillo la manzanilla, hojas en espiga la menta, roseta de puntas el aloe. En el campo, girasoles y algodón van en hileras y se ordenan con quien camina, como el trigo.
 - **No estirar un cuadro:** si algo es más ancho, el cuadro es más ancho.
 
