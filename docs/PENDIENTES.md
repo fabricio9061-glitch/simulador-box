@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v286 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v287 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -12,9 +12,8 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-1. **Hormigueros.** "No se sienten integrados con el suelo, además son más grandes que un árbol". En su captura uno llega casi hasta la copa del pino de al lado. Achicarlos mucho e integrarlos a la tierra (la v259 y la v262 no alcanzaron). Se dibujan en `src/render/diggings.js`.
-2. **Zorro durmiendo sobre el agua** de un lago. Ningún animal de tierra tiene que acostarse en el agua: revisar todas las especies, y también la orilla.
-3. **Pichones fuera del nido.** En la captura (arriba, el nido de águila), los polluelos se dibujan fuera. Tienen que quedar adentro, tapados en parte por el borde.
+1. **Zorro durmiendo sobre el agua** de un lago. Ningún animal de tierra tiene que acostarse en el agua: revisar todas las especies, y también la orilla.
+2. **Pichones fuera del nido.** En la captura (arriba, el nido de águila), los polluelos se dibujan fuera. Tienen que quedar adentro, tapados en parte por el borde.
 
    ![Pichones dibujados fuera del nido](img/pichones-fuera-del-nido.jpg)
 ## Preguntas abiertas para el dueño
@@ -34,6 +33,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Hormigueros chicos (v287): si ahora le gustan. En invierno no se miraron.
 - La muralla de un solo contorno (v286): si ahora le gusta. Se probó con dos pueblos en las semillas 2026, 11 y 777, también arreglando murallas viejas. Levantarla lleva días: la gente enferma o sin techo tiene otras urgencias, y mientras tanto se ve a medio hacer. El cierre de la frontera cuando un pueblo se rebela se probó cambiándolo de reino a mano.
 - Peces con coletazo, envión y deslizamiento (v285): si ahora sí le parecen naturales. Se miraron cuadro por cuadro; en 3 días en las semillas 2026, 11 y 777 quedaron tantos peces como antes.
 - Cómo se ven quemarse (v284): si le gusta el tamaño de las llamas y que el que se salva quede chamuscado un día y medio. Las llamas de un animal no dan luz de noche.
@@ -46,10 +46,10 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - El agua nueva (v236): si le gusta y si anda fluida. En la nube, sin placa de video, una pantalla de PC cuesta algo más que antes; en tamaño celular, casi igual.
 - Comer pegado a la comida (v245): si así se ve bien. En la nube se midió la distancia de cada bocado en tres islas y se miró de cerca a casi todas las especies; las aves llevando comida al nido, el jaguar comiendo y las crías mamando se comprobaron en los datos o en el código, no en una captura.
 - El trigo que nace del suelo (v250): si le gusta. Con 260 casillas a la vista, el dibujo con placa cuesta lo mismo que antes; sin placa, unos 6 ms más por cuadro en la nube. Falta el celular.
-- Todo sale del suelo (v259): si le gustan las madrigueras y los caminos (los hormigueros no: pedido 1). La osera vieja, el camino de piedra y la obsidiana se miraron en escenas armadas.
+- Todo sale del suelo (v259): si le gustan las madrigueras y los caminos (los hormigueros se rehicieron en la v287). La osera vieja, el camino de piedra y la obsidiana se miraron en escenas armadas.
 - Nubes, algas, fuego, banderas e íconos (v265): si le gustan. El incendio, el castillo y los lagos llenos de algas se miraron en escenas armadas.
 - La ola en la cueva del cangrejo (v276): si le gusta.
-- Nidos de aves, íconos chicos y roca limpia (v270 a v272): si le gustan. Los pichones quedan fuera del nido: ver el pedido 3.
+- Nidos de aves, íconos chicos y roca limpia (v270 a v272): si le gustan. Los pichones quedan fuera del nido: ver el pedido 2.
 - Minerales en la roca (v262): los de la v259 no le gustaron ("siguen sin verse bien integrados"). Falta su palabra sobre los nuevos. Los nidos de pasto sí le gustaron; el nido feo era el de las aves (v271).
 - Defender la comida (v255): si la espera, las amenazas y las peleas le parecen naturales, o quiere más o menos peleas. Todos los encuentros salen solos en las simulaciones; las capturas de cerca son de encuentros armados a propósito.
 - Logros (v280): si le gustan la lista, los nombres y las medallas; los eligió la IA, él solo pidió "agregar logros". Falta ver ganarse solos, en una partida larga: 60 habitantes, muralla de piedra terminada, corona que pasa a quien hereda y nieto (se comprobaron armando la situación a mano). El de 3 pueblos no se comprobó de ninguna forma. En 24 a 32 días de juego se ganaron solos unos 17. Si alguno sale muy pronto o nunca, se ajusta el número en `LIST` de `src/core/achievements.js`.
