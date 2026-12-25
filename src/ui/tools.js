@@ -100,11 +100,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=327';
-import { townIcon } from './icons-town.js?v=327';
-import { landIcon } from './icons-land.js?v=327';
-import { iconHD } from './icons-hd.js?v=327';
-import { lifeIcon } from './icons-life.js?v=327';
+import { iconURL } from './icons.js?v=328';
+import { townIcon } from './icons-town.js?v=328';
+import { landIcon } from './icons-land.js?v=328';
+import { iconHD } from './icons-hd.js?v=328';
+import { lifeIcon } from './icons-life.js?v=328';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -231,7 +231,7 @@ export function buildPanel(el, ui) {
   const syncStrip = () => {
     const box = $('.strip'), t = $('.tiles.many');
     if (!box) return;
-    box.classList.toggle('fits', t.scrollWidth <= box.clientWidth + 1);
+    box.classList.toggle('fits', t.scrollWidth <= (box.clientWidth || t.clientWidth) + 1);   // en el celular .strip no tiene caja propia
     const [l, r] = box.querySelectorAll('.sarr');
     l.disabled = t.scrollLeft < 2; r.disabled = t.scrollLeft > t.scrollWidth - t.clientWidth - 2;
   };
@@ -242,6 +242,8 @@ export function buildPanel(el, ui) {
     d.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-selected', !query && b.dataset.r === role));
     sync();
   };
+  // La misma fila para todas las pestañas: se desliza con el dedo, la rueda o las flechas.
+  const strip = (html, big = ' big') => `<div class="strip"><button class="sarr" data-sarr="-1" aria-label="Ver los anteriores">‹</button><div class="tiles many${big}">${html}</div><button class="sarr" data-sarr="1" aria-label="Ver los que siguen">›</button></div>`;
   const openTab = id => {
     if (hidden.includes(id)) id = null;
     tab = id;
@@ -251,23 +253,24 @@ export function buildPanel(el, ui) {
     if (id === 'life') {
       body = `<div class="filters"><label class="search"><svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><circle cx="5.5" cy="5.5" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 8.5l3 3" stroke="currentColor" stroke-width="1.6"/></svg><input id="find" placeholder="Buscar" enterkeyhint="search" autocomplete="off" autocorrect="off" aria-label="Buscar especie" value="${query}"></label>${
         ROLES.map(r => `<button class="fchip" data-r="${r.id}">${r.label}</button>`).join('')}</div>
-        <div class="strip"><button class="sarr" data-sarr="-1" aria-label="Ver los anteriores">‹</button><div class="tiles many"></div><button class="sarr" data-sarr="1" aria-label="Ver los que siguen">›</button></div><p class="empty" hidden>No hay ninguna especie con ese nombre</p>`;
+        ${strip('', '')}<p class="empty" hidden>No hay ninguna especie con ese nombre</p>`;
     } else if (id === 'view') {
-      body = `<div class="tiles" style="--cols:${ui.viewButtons.length}">${ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${landIcon(v.icon) ?? iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join('')}</div>
-        <div class="legend">${BIOMES.map(b => `<span><i style="background:${b.tag ?? b.color}"></i>${b.name}</span>`).join('')}</div>`;
+      body = `<div class="filters"><div class="legend">${BIOMES.map(b => `<span><i style="background:${b.tag ?? b.color}"></i>${b.name}</span>`).join('')}</div></div>
+        ${strip(ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${landIcon(v.icon) ?? iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join(''))}`;
     } else {
       const list = TOOLS.filter(t => t.cat === id);
-      body = `<div class="tiles${list.length > 8 ? ' long' : ''}" style="--cols:${list.length > 9 ? Math.min(9, Math.ceil(list.length / 2)) : list.length}">${list.map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('')}</div>
-        ${CATS.find(c => c.id === id).brush ? `<div class="dfoot"><span>Pincel</span>${brushes()}</div>` : ''}`;
+      body = `<div class="filters">${CATS.find(c => c.id === id).brush ? `<span class="flab">Pincel</span>${brushes()}` : `<span class="flab">Elegí un poder y ${TOUCH.matches ? 'tocá' : 'hacé clic en'} el mapa</span>`}</div>
+        ${strip(list.map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join(''))}`;
     }
-    d.innerHTML = '<button class="grab" aria-label="Agrandar o achicar el menú" title="Ver todas juntas, o en una fila"></button>' + body; d.hidden = false; d.classList.remove('tall');
+    d.innerHTML = '<button class="grab" aria-label="Agrandar, achicar o cerrar el menú" title="Ver todas juntas, en una fila, o cerrar"></button>' + body; d.hidden = false; d.classList.remove('tall');
     ui.onOpen?.();
+    if (id === 'life') fillLife(); else sync();
+    const row = d.querySelector('.tiles'), on = row.querySelector('[data-t][aria-pressed=true]');
+    if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;   // que se vea la que tenías elegida
+    row.addEventListener('scroll', syncStrip); syncStrip();
+    row.addEventListener('wheel', e => { if (d.classList.contains('tall') || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); row.scrollLeft += e.deltaMode ? e.deltaY * 30 : e.deltaY; }, { passive: false });
     if (id === 'life') {
-      fillLife();
-      const f = d.querySelector('#find'), row = d.querySelector('.tiles'), on = row.querySelector('[aria-pressed=true]');
-      if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;   // que se vea la que tenías elegida
-      row.addEventListener('scroll', syncStrip); syncStrip();
-      row.addEventListener('wheel', e => { if (d.classList.contains('tall') || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); row.scrollLeft += e.deltaMode ? e.deltaY * 30 : e.deltaY; }, { passive: false });
+      const f = d.querySelector('#find');
       f.addEventListener('input', () => { query = f.value; fillLife(); });
       f.addEventListener('keydown', e => { if (e.key === 'Escape') { query = ''; f.value = ''; fillLife(); f.blur(); } if (e.key === 'Enter') d.querySelector('.tiles [data-t]')?.click(); });
     }
@@ -306,9 +309,11 @@ export function buildPanel(el, ui) {
   el.addEventListener('pointerup', e => {
     if (grabY == null) return;
     const dy = e.clientY - grabY, d = $('#drawer'); grabY = null;
-    if (dy < -20) d.classList.add('tall');
+    if (dy < -20) d.classList.toggle('tall', d.classList.contains('tall') || !$('.strip').classList.contains('fits'));
     else if (dy > 20) d.classList.contains('tall') ? d.classList.remove('tall') : openTab(null);
-    else d.classList.toggle('tall');
+    else if (d.classList.contains('tall')) d.classList.remove('tall');
+    else if ($('.strip').classList.contains('fits')) openTab(null);   // ya se ven todas: la manija la cierra
+    else d.classList.add('tall');
   });
   el.addEventListener('pointercancel', () => { grabY = null; });
   // Con el teclado del celular abierto, el cajón sube hasta quedar justo encima (si no, tapa los resultados de la búsqueda).
