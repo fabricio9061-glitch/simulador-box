@@ -30,7 +30,7 @@ export function setState(root, a, b, state, tick, why = '') {
 }
 
 // Si vienen de sacarse cosas en la tierra del otro, la guerra es por eso.
-const THING = { wood: 'madera', stone: 'piedra', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', berries: 'bayas', wheat: 'trigo' };
+const THING = { wood: 'madera', stone: 'piedra', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', berries: 'bayas', wheat: 'trigo', game: 'animales', fish: 'peces', tame: 'animales' };
 function overWhat(a, b, ra, rb) {
   const n = r => Object.values(r.taken ?? {}).reduce((x, y) => x + y, 0), [v, o, r] = n(ra) >= n(rb) ? [a, b, ra] : [b, a, rb];
   if (n(r) < 2) return '';

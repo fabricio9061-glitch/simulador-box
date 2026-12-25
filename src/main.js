@@ -110,9 +110,9 @@ import { townSystem } from './world/town.js';
 import { streetSystem } from './world/townplan.js';
 import { troubleSystem } from './world/den-trouble.js';
 import { settlerSystem, leaveText } from './world/settlers.js?v=324';
-import { encroachSystem } from './world/encroach.js?v=324';
-import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=324';
-import { needSystem, needText, settleWars } from './world/royal-needs.js?v=324';
+import { encroachSystem } from './world/encroach.js?v=325';
+import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=325';
+import { needSystem, needText, settleWars } from './world/royal-needs.js?v=325';
 import { drawMarksFar } from './render/landmarks.js?v=324';
 import { tradeSystem } from './world/trade.js';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
@@ -164,7 +164,7 @@ import * as feats from './core/achievements.js?v=324';
 import { medal } from './ui/medals.js?v=324';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 324;
+export const VERSION = 325;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
