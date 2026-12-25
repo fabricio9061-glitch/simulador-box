@@ -3,7 +3,7 @@
 // De cerca se ordenan con los aldeanos y animales: la vaca adentro del corral queda detrás de la cerca de abajo y delante de
 // la de arriba. Los materiales están en build-kit.js. Lo que cruza de una casilla a otra (travesaños, hiladas, sogas) cae
 // siempre en las mismas filas, así no se notan las casillas.
-import { Art, M, framed, made, nz } from './build-kit.js?v=251';
+import { Art, M, framed, made, nz } from './build-kit.js?v=252';
 import { vnoise } from './noise.js';
 import { half } from './plants.js?v=243';
 

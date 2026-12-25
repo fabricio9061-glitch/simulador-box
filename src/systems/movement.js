@@ -4,19 +4,39 @@ import { stepOn, ROAD } from '../world/roads.js';
 import { burst } from '../core/fx.js';
 import { speedMul } from '../ai/vitality.js';
 import { warmth } from '../ai/ethology.js';
+import { FEET, slide, solidCost, spotBeside } from '../world/solid.js';
 
 // Locomoción. Cada ser tiene rumbo y velocidad propios (Mover.vx, vy): no salta de centro en centro de casilla, sino que
 // dobla de a poco, acelera y frena, corta las esquinas del camino cuando puede, se abre de los que tiene al lado y camina
 // con un vaivén propio (nadie camina igual). Al llegar se detiene en su lugar dentro de la casilla, no todos en el centro.
 // Nunca pisa una casilla por donde no se pasa: si el atajo lo mete en una, vuelve a la línea del camino.
+// Tampoco atraviesa los objetos: se desliza alrededor de la huella de cada uno (world/solid.js).
 const hashE = (e, k) => { const s = Math.sin(e * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
-// Dónde se para cada uno dentro de la casilla (siempre el mismo lugar para el mismo ser).
+// Dónde se para cada uno dentro de la casilla (siempre el mismo lugar para el mismo ser); si ahí hay un tronco, una piedra o una mata, adelante.
 // (El que va a comer trae el punto justo en path.spot, pegado a la comida: ai/reach.js.)
-export const restSpot = e => [0.5 + (hashE(e, 1) - 0.5) * 0.42, 0.5 + (hashE(e, 2) - 0.5) * 0.36];
+export const restSpot = (e, grid = null, x = 0, y = 0) => {
+  const ox = 0.5 + (hashE(e, 1) - 0.5) * 0.42, oy = 0.5 + (hashE(e, 2) - 0.5) * 0.36;
+  return (grid && spotBeside(grid, x, y, ox, oy)) || [ox, oy];
+};
+// El ancho del que pasa (media pisada, en casillas).
+const girth = (w, e, sp, id) => id === 'human' ? 0.15 : (0.08 + 0.2 * (sp.scale ?? 1)) * (lifeStage(w, e) === 'young' ? 0.65 : 1);
+// Corrige el paso de (x0, y0) a donde está p para que no atraviese nada. Devuelve la huella que tocó, o null.
+function collide(w, grid, e, m, p, x0, y0, sp, gates, tick) {
+  const br = w.get(e, 'Brain'), id = w.get(e, 'Species').id;
+  if (br?.inDen || br?.inside || br?.job?.leap || br?.job?.pz) return null;                 // adentro de algo, o en el aire
+  const still = x0 === p.x && y0 === p.y;
+  if (still && br?.asleep) return null;
+  const skip = s => s.box && ((id === 'bear' && still) || m.path.some(([tx, ty]) => tx + 0.5 > s.x0 && tx + 0.5 < s.x1 && ty + 0.5 + FEET > s.y0 && ty + 0.5 + FEET < s.y1));   // va adentro a propósito
+  const q = slide(grid, w, m, x0, y0 + FEET, p.x, p.y + FEET, girth(w, e, sp, id), tick, skip);
+  if (!q.hit) return null;
+  const qy = q.y - FEET;
+  if (grid.cost(Math.floor(q.x), Math.floor(qy), gates) === Infinity) { p.x = x0; p.y = y0; } else { p.x = q.x; p.y = qy; }
+  return q.hit;
+}
 
 export function movementSystem(w, grid, tick = 0) {
   // quiénes andan en cada casilla (para abrirse de los vecinos)
-  const cells = new Map();
+  const cells = new Map(), solid = solidCost(grid);
   for (const e of w.query('Mover', 'Position')) {
     const p = w.get(e, 'Position'), k = Math.floor(p.y) * grid.w + Math.floor(p.x);
     let c = cells.get(k); if (!c) cells.set(k, c = []); c.push(e);
@@ -29,6 +49,8 @@ export function movementSystem(w, grid, tick = 0) {
     if (br?.hes && tick >= br.hes.until) br.hes = null;
     if (!m.path.length || br?.hes) {                                  // (el que duda se frena un momento: ai/utility.js)                                             // sin camino: frena (no queda deslizándose)
       m.run = false;
+      m.from = null;
+      if (!m.path.length && w.has(e, 'Health')) collide(w, grid, e, m, p, p.x, p.y, SPECIES[w.get(e, 'Species').id], true, tick);   // quedó metido en algo (lo soltaron ahí, creció un árbol): sale de a poco
       if (m.vx || m.vy) { m.vx *= 0.5; m.vy *= 0.5; if (Math.abs(m.vx) + Math.abs(m.vy) < 0.002) m.vx = m.vy = 0; }
       continue;
     }
@@ -41,12 +63,12 @@ export function movementSystem(w, grid, tick = 0) {
     // la casilla que sigue: si ya está cerca y hay otra después, la da por pasada (así redondea las esquinas)
     let last = m.path.length === 1;
     let tx = nx + 0.5, ty = ny + 0.5;
-    if (last) { if (m.path.spot) [tx, ty] = m.path.spot; else { const [ox, oy] = restSpot(e); tx = nx + ox; ty = ny + oy; } }
-    if (!last && Math.hypot(tx - p.x, ty - p.y) < 0.5) {
+    if (last) { if (m.path.spot) [tx, ty] = m.path.spot; else { const [ox, oy] = restSpot(e, grid, nx, ny); tx = nx + ox; ty = ny + oy; } }
+    if (!last && Math.hypot(tx - p.x, ty - p.y) < (solid?.(ny * grid.w + nx) ? 1.05 : 0.5)) {
       m.path.shift();
       [nx, ny] = m.path[0]; last = m.path.length === 1;
       tx = nx + 0.5; ty = ny + 0.5;
-      if (last) { if (m.path.spot) [tx, ty] = m.path.spot; else { const [ox, oy] = restSpot(e); tx = nx + ox; ty = ny + oy; } }
+      if (last) { if (m.path.spot) [tx, ty] = m.path.spot; else { const [ox, oy] = restSpot(e, grid, nx, ny); tx = nx + ox; ty = ny + oy; } }
       if (grid.cost(nx, ny, gates) === Infinity) { m.path.length = 0; m.blocked = true; m.vx = m.vy = 0; continue; }
     }
     // nadie se mete caminando en las llamas: frena y piensa por dónde ir (el que ya se está quemando sale como sea)
@@ -100,7 +122,14 @@ export function movementSystem(w, grid, tick = 0) {
         px = p.x + bx / bd * st; py = p.y + by / bd * st; m.vx = bx / bd * st; m.vy = by / bd * st;
       }
     }
+    if (!m.from || Math.hypot(p.x - m.from[0], p.y - m.from[1]) > 0.4) m.from = [p.x, p.y, tick];
+    else if (tick - m.from[2] > 80) { m.freeTill = tick + 50; m.from = null; }   // camina y no avanza (metido entre dos cosas): por un rato nada lo frena
+    const x0 = p.x, y0 = p.y;
     p.x = px; p.y = py;
+    if (collide(w, grid, e, m, p, x0, y0, sp, gates, tick)) {
+      m.vx = p.x - x0; m.vy = p.y - y0;
+      if (last && Math.hypot(tx - p.x, ty - p.y) < 0.6 && Math.hypot(m.vx, m.vy) < speed * 0.3) { m.path.shift(); m.vx = m.vy = 0; }   // el lugar justo quedó tapado: llegó igual
+    }
     if (Math.abs(m.vx) > 0.004) p.face = Math.sign(m.vx);
     if (v > 0.006) m.hd = Math.atan2(m.vy, m.vx);                      // hacia dónde mira (para la vista)
     stepped(w, grid, e, m, p);

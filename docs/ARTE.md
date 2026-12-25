@@ -194,7 +194,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 Choza de paja, casa de madera y casa de piedra con techo rojo. Cada taller tiene techo y detalle propios que dicen qué es. El ayuntamiento es un castillo de piedra con torres de techo rojo y banderas del reino que flamean. 
 
-Cómo se dibujan (v251, `render/build-kit.js`):
+Cómo se dibujan (v252, `render/build-kit.js`):
 
 - Techos, paredes y piedras tienen piezas de ancho desparejo, y la junta se marca donde hace falta. Nada de grillas parejas ni rayas de punta a punta.
 - Paja: capas de 6 puntos con el borde de abajo roto y en sombra. Tejas: medias cañas con la punta redonda. Piedra de campo: cantos redondeados sin hileras. Sillar (castillo y murallas): bloques largos con la junta apenas más oscura.
