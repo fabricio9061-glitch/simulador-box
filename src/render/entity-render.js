@@ -34,7 +34,7 @@ import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js?v=331';
+import { drawDead, heapFrame, bloody } from './dead.js?v=331';
 import { tallItems, drawTall } from './flowers.js?v=331';
 import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=331';
 import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=331';
@@ -327,7 +327,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.fillStyle = grid.terrColors[home.village ?? 0]; ctx.globalAlpha = 0.9;
       pxOval(ctx, cx, by + scale * 0.3, dw * 0.3, dh * 0.08, hd ? scale * 2 : scale, false); ctx.globalAlpha = 1;
     }
-    if (carcass) { ctx.fillStyle = 'rgba(122,32,26,0.55)'; pxOval(ctx, cx, by, dw * 0.3, dh * 0.08, scale); }
+    if (carcass && bloody(carcass)) { ctx.fillStyle = 'rgba(122,32,26,0.55)'; pxOval(ctx, cx, by, dw * 0.3, dh * 0.08, scale); }
     // Quemándose: las llamas de atrás, el cuerpo chamuscado y, después, las de adelante (burning.js).
     const nowT = grid?.tickNow ?? 0, H = carcass ? null : w.get(e, 'Health'), burnt = carcass ? (BURNT.has(carcass.cause) ? 1 : 0) : searNow(H, nowT), lit = (carcass ?? H)?.aflame > nowT && !wetAt(grid, p.x, p.y);
     const lying = pose === 'lie' || pose === 'dead', fw = species === 'human' ? (lying ? 22 : 11) * (young ? 0.7 : 1) : dw / scale * 0.72, fh = species === 'human' ? (lying ? 8 : 21) * (young ? 0.7 : 1) : dh / scale * 0.62;
@@ -401,7 +401,7 @@ function drawPlaza(ctx, cam, p, picked, vw, vh) {
   if (picked) { ctx.strokeStyle = PICK; ctx.lineWidth = Math.max(1, cam.z * 0.8); ctx.beginPath(); ctx.arc(x + 2.5 * t, y + 2.5 * t, 2.42 * t, 0, Math.PI * 2); ctx.stroke(); }
 }
 // Fogata animada: llamas de 4 cuadros, chispas y humo.
-const BURNT = new Set(['lava', 'fuego', 'explosión', 'meteorito']);                               // de qué murió el que queda carbonizado
+const BURNT = new Set(['lava', 'fuego', 'explosión', 'meteorito', 'rayo']);                               // de qué murió el que queda carbonizado
 const fireAt = new Map();
 function drawFire(ctx, p, x, bottom, S, t, e) {
   const f = Math.floor(t / 140) % 4;
