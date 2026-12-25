@@ -4,7 +4,7 @@
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v280 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v302 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -12,7 +12,45 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-No queda ninguno (25 dic, v302).
+El 25 dic el dueño pausó todo ("vamos a pausar lo que quedó pendiente y dejarlo escrito en el main") para seguirlo desde otra cuenta. Quedaron tres pedidos. El 1 y el 2 están en la misma rama, **`claude/recursos-que-se-agotan`**, subida, sin pull request y sin fusionar. La rama ya junta la v302 de `main` y dice `VERSION = 303`: si `main` avanzó, tomá el número siguiente.
+
+### 1. Los recursos se agotan y se pueden tocar
+
+**Pidió:** "Las rocas y los recursos, minerales y frutas son recursos que se pueden agotar además no me deja seleccionar minerales piedras etc...".
+
+**Qué pasaba:** las piedras sueltas y las vetas ya se gastaban, pero cualquier casilla de colina o de montaña volvía a dar piedra a los 4 días, para siempre. Tocar una piedra no hacía nada. La fruta ya baja al juntarla y madura por estación (v300): eso no se cambió.
+
+**Hecho en la rama:**
+- `src/world/quarry.js` (nuevo): cada casilla de sierra da 4 cargas (8 de piedra) y no vuelve. Se pica desde el borde hacia adentro. `grid.quarry` lleva la cuenta y se guarda. Las colinas de pasto ya no dan piedra: solo lo que se ve como roca.
+- `findResource` (`src/world/build.js`) y `gather` (`src/ai/jobs/villager-jobs.js`) usan eso. Si no se puede llegar a una piedra, prueban con otra. Si se acabó cerca, el pueblo lo cuenta una vez en su crónica y deja de buscar por un rato (`noneLeft`).
+- El hueco de la cantera se pinta en el suelo (`quarry` y `quarryDig` en `src/render/diggings.js`).
+- Fichas de roca, hierro, oro, obsidiana y sierra, con cuánto queda (`thingAt`, `oreCard` y `sierraCard` en `src/main.js`). La mata de bayas ahora muestra una barra.
+
+**Comprobado:** tocando de verdad en PC y con pantalla de celular simulada, abren la ficha las cuatro clases de piedra y la sierra a medio picar o vacía. Con el mapa lejos, un animal al lado de la piedra gana el toque. Sin errores.
+
+**Falta:**
+- Mirar de cerca cómo se ve el hueco de la cantera: la única captura cayó al lado de una veta de oro y no se entiende. Tampoco se miró la sierra elegida con el borde corregido, ni con nieve, ni con la placa (`--comparar`).
+- Simular 10 días o más en las semillas 2026, 11 y 777 con unos 12 aldeanos. Se cortó en el día 3, con el pueblo parejo con la v301 y sin nadie picando la sierra todavía. Hay que ver que alcance la piedra para casas, herrería y muralla, y que el aviso de "Se acabó" no moleste.
+- Guardar y volver a abrir una partida con canteras, y abrir una de antes.
+- El registro: `README.md`, `docs/ARQUITECTURA.md`, `docs/ARTE.md` y sacar esto de acá.
+
+### 2. El borde de las plantas nuevas
+
+**Pidió:** "se selecciona mal lo nuevo", con una captura del aloe adentro de un cuadrado amarillo más grande que la planta y corrido hacia arriba.
+
+**Hecho en la rama:** el borde sigue la silueta de la planta (`src/render/pick-rim.js`, nuevo) y se toca justo donde está el dibujo (`herbSeen` en `herbs.js`, `flowerSeen` en `flowers.js`). El girasol no tenía borde y ahora sí. Lo que no se ve en invierno ya no se puede tocar. En las capturas de verano, el borde calza en algodón, manzanilla, menta, aloe, girasol, frutales y prensa.
+
+**Falta:** mirarlo en otoño e invierno, de lejos y en celular, y los girasoles y el algodón **sembrados en un campo** (no se miró si muestran borde al elegirlos). Cuando un árbol tapa a otro, gana el de adelante: es lo que ya hacía.
+
+### 3. Los nidos de pato, lejos del agua
+
+**Pidió:** "muy cerca del agua ese nido de patos", con una captura de un nido pegado a la orilla, que toca el agua.
+
+**Hecho:** al escribir esto no había ninguna rama subida. Si aparece una de nidos o patos, mirala primero.
+
+**Por qué pasa:** `nestSpot` (`src/world/critters.js`) elige solo entre las casillas del anillo pegado al lago (`ringOf`), según reparo, distancia y peligro. La cercanía al agua no le resta nada. Las patas del mar usan `landBeside`, también al lado.
+
+**Falta:** Tiene que elegirlo la mente de la pata, no una distancia fija puesta desde afuera, y salir de cómo anidan los patos de verdad: buscarlo en internet antes. El dibujo es más ancho que su casilla: mirá que entero quede en seco (`src/world/waterline.js`) y que los patitos lleguen al agua.
 
 ## Preguntas abiertas para el dueño
 
@@ -20,7 +58,10 @@ No queda ninguno (25 dic, v302).
 - Logros y guardado en la nube de Steam, y pasar el repositorio a privado: propuestos, sin respuesta.
 - El programa de Windows: falta que diga si abre bien y conserva los mundos.
 - Marca registrada de "Wildmote": comprobarla antes de Steam.
-- En Modo Dios un reino ya no gana pueblos nuevos, salvo que gane una guerra a un pueblo rebelde: los que pone el jugador son reinos aparte y las colonias están apagadas. Entonces casi no habrá rebeliones en mundos nuevos. ¿Quiere que un reino que crece funde pueblos propios? (v298, preguntado)
+- En Modo Dios un reino ya no gana pueblos nuevos, salvo que gane una guerra a un pueblo rebelde: los que pone el jugador son reinos aparte y las colonias están apagadas. Entonces casi no habrá rebeliones en mundos nuevos. ¿Quiere que un reino que crece mande gente a fundar otros pueblos? No está activado porque antes pidió que no aparezcan pueblos que él no puso. (v298, preguntado, sin respuesta)
+- ¿Ya se ve bien el lugar de reunión, sin el cuadrado negro? (v296, sin respuesta)
+- ¿Saca también el límite por estación al soltar ranas, insectos y golondrinas? (v284, sin respuesta)
+- ¿Las mariposas y los demás bichos también se tienen que ahogar en el agua, como las moscas? (v292, sin respuesta)
 
 ## Ya decidido, no volver a preguntar
 
@@ -30,7 +71,7 @@ No queda ninguno (25 dic, v302).
 
 ## Sin probar en aparatos de verdad
 
-Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la palabra del dueño, que juega también en un iPhone:
+Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
 - El bananero nuevo y la orilla sin árboles (v302): si ahora le gusta. Se miró en primavera en la semilla 2026; los campos se contaron 3 días en las semillas 2026, 11 y 777, sin ningún cultivo tapado.
 - Frutales, algodón, medicinales y aceite (v300): si le gustan los dibujos y si hay pocas o muchas plantas. Se probó 18 días en las semillas 2026, 11 y 777 (población pareja con la versión anterior en la 2026) y una partida guardada antes. Los olivos silvestres se sumaron después de esa prueba, y se volvió a mirar solo el otoño (6 días). El aceite llega tarde: hacen falta 3 chozas, 6 de piedra y 6 aceitunas o semillas de girasol, y la prensa suele levantarse entrado el primer otoño o más tarde. No se miró un segundo año entero ni cómo anda en un celular de verdad.
@@ -44,7 +85,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - Las ballenas hundidas (v297): vio la captura y le gustó; falta que las vea en el juego.
 - Los peces y el tiburón hundidos (v295): si ahora sí parecen bajo el agua y si no se pierden de vista, sobre todo de lejos y de noche. Se miraron en escenas armadas, de día y de noche.
 - El salto de los peces (v294): si ahora le gusta. Se miraron las cinco especies cuadro por cuadro, puestas a saltar a propósito.
-- La altura (v290, redibujada en la v293): si ahora se entiende qué es pared y qué es cuesta, si hay pocas o muchas y si le gusta que solo la cabra trepe. En 10 días en las semillas 2026, 11 y 777 no se perdió ninguna especie y nadie quedó encerrado; cada tanto alguno cruza un filo como salida de emergencia (`grid.eth.paredonCruzado`). El cono del volcán sigue sin pisarse, como antes. Mientras se pinta terreno, las cuestas se recalculan dos veces por segundo (unos 0,1 s en la nube cada vez): falta sentirlo en el celular.
+- La altura (v290, redibujada en la v293): si ahora se entiende qué es pared y qué es cuesta, si hay pocas o muchas y si le gusta que solo la cabra trepe. En 10 días en las semillas 2026, 11 y 777 no se perdió ninguna especie y nadie quedó encerrado; cada tanto alguno cruza un filo como salida de emergencia (`grid.eth.paredonCruzado`). Algún animal chico todavía puede pisar el borde de un paredón. El cono del volcán sigue sin pisarse, como antes. Mientras se pinta terreno, las cuestas se recalculan dos veces por segundo (unos 0,1 s en la nube cada vez): falta sentirlo en el celular.
 - Cómo se ven quemarse (v284): si le gusta el tamaño de las llamas y que el que se salva quede chamuscado un día y medio. Las llamas de un animal no dan luz de noche.
 - Soltar donde quieras (v284): si le parece bien cuánto aguantan en la lava (en un charco ancho mueren todos los que caminan; de un hilo angosto pueden salir quemados). Se probó cada opción de Vida en lava, mar adentro, orilla, lago, cumbre y cono, y 3 días en las semillas 2026, 11 y 777. Siguen sin poder soltarse por la estación: insectos y ranas en invierno, golondrinas en otoño e invierno. Falta que diga si también quiere eso.
 - El cocodrilo desde arriba, otra vez (v283): si así gira y nada bien, con las patas más pegadas. Desde la v299 va a la deriva sin parar.
