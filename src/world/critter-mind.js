@@ -22,7 +22,7 @@ import { SEASON_DAYS } from './seasons.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=339';
+import { radBorn } from './mutants.js?v=342';
 import { survivedC } from '../ai/inner.js';
 
 // Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.

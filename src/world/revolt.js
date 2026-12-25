@@ -13,7 +13,7 @@ import { temperOf } from './society.js';
 import { relation, setState } from './diplomacy.js';
 import { countOf } from '../entities/inventory.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
-import { capitalOf, foundRealm, isCapital, joinRealm, kinWord, moveTo, rankLabel, realmId, realmName, tieRealms, townsOf } from './realm.js?v=339';
+import { capitalOf, foundRealm, isCapital, joinRealm, kinWord, moveTo, rankLabel, realmId, realmName, tieRealms, townsOf } from './realm.js?v=342';
 
 const STEP = 300, YOUNG = 6 * TICKS_PER_DAY, REST = 5 * TICKS_PER_DAY, MIN_ADULTS = 4;
 const SHOUTS = ['¡Basta!', '¡Fuera el rey!', '¡Queremos ser libres!', '¡Acá mandamos nosotros!'];

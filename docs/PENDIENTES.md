@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v339 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v342 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v339 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v342 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -12,12 +12,9 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-- **Que las guerras entre reinos no se junten ni vacíen los pueblos.** Está a medias en la rama `claude/menos-guerras` (sale de la v331, sin número de versión y **sin publicar**): seguí desde ahí.
-  - **Por qué:** el dueño pidió comprobar en partidas largas que los reinos compiten bien por los recursos. Compiten, pero se pasan. Medido con cuatro reinos de 12 personas, a unas 30 casillas, en las semillas 2026, 11 y 777 (código de la v323, de 16 a 22 días): hasta tres guerras a la vez en la 2026 y la gente bajó de 48 a 34 o 36 en la 2026 y la 777, y a 44 en la 11. En la 777, 16 muertes fueron por la guerra. Casi todos los reyes viven pendientes del oro y una reina fue a la guerra por eso.
-  - **Hecho en la rama** (`src/world/diplomacy.js` y `src/world/royal-needs.js`): un reino en guerra no empieza otra; las bajas apuran la paz, que con más de un 20 % de la gente perdida puede firmarse al día en vez de a los tres; y por oro casi nadie va a la guerra, salvo un tirano.
-  - **Falta:** medirlo. La prueba con la v331 (que ya trae la disputa por la fauna, v330) se cortó en los días 8 a 10 y no alcanza para decir si mejora. En la 777, el pueblo de Valdoro bajó de 12 a 3 personas en los días 6 a 8 con el cambio y también sin él: **lo hecho no frena una primera guerra tan dura**. Mirá por qué mueren tantos tan rápido y si conviene que los reyes esperen más para la primera guerra o que manden menos ataques. Después, las tres semillas hasta el día 18, comparadas con `main`, `revisar.mjs`, número de versión y publicar.
-  - **Ya se vio andar solo:** robos, dueños que echan a intrusos que se van sin pelear (3 en la 777), campos y tierra que cambian de lado, guerras por oro y por comida, y el permiso para sacar oro en la tierra del vencido (2026, día 15). **No se vio:** que alguien use ese permiso, el mojón en invierno y en el celular, y el rendimiento con muchos pueblos.
-  - **Ojo:** las partidas guardadas antes de la v331 pasaban hambre de más al abrirlas (el almacén no aceptaba nada). No compares con mediciones hechas así.
+### Que se vea lo que siente cada uno, en la ficha
+
+**Lo que pidió** (25 dic, mirando los íconos de estado): "Habria que agregar estados de felicidad tristeza emociones en general etc" y después "Que todas las criaturas muestren sus estados en la tarjetas no arriba de su cabeza". Las emociones están dibujadas (diez) y salen de lo que vive cada uno, pero esperan a que los estados pasen a la ficha. Si no quedó publicado, hay que rehacerlo: `world/feelings.js` (qué siente y por qué) y los dibujos en `render/status-icons.js`.
 
 ### Que los aldeanos despidan a sus muertos (rama `claude/despedir-a-los-muertos`)
 
@@ -81,7 +78,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
 - La tierra radiactiva con vida propia y las secuelas (v339): si le gustan las plantas, las marcas de los animales y cuántas crías nacen distintas. Se probó en las semillas 2026, 11 y 777 unos 3 días de juego con la tierra ya envejecida a mano; pintarla y limpiarla en PC y en celular simulado; y guardar y cargar. Los nacimientos con marcas se vieron solos, con los padres marcados a mano. También 12 días seguidos, hasta el otoño, con una bomba gigante y un parche pintado en cada isla: crece día por día, la de la bomba se achica y la pintada queda igual, y nacieron solos entre 1 y 3 animales con marcas por isla. Falta el invierno, verla sanar del todo y varias generaciones de animales adentro.
-- Los íconos de estado (v335): si le gustan y si se entiende qué quiere decir cada uno. Se miraron todos juntos con estados puestos a mano, de cerca, de lejos, en celular simulado y con la placa de video; también en un pueblo de 27, casi todos con algún estado, y en la ficha, en PC y en celular simulado.
+- Los íconos de estado (v335; desde la v342 solo en la ficha): si le gustan y si se entiende qué quiere decir cada uno.
 - Los reinos se disputan la fauna (v330): si le gusta y si pasa mucho o poco. Preparando el caso en las semillas 777, 2026 y 11 se vio cazar, pescar y llevarse un animal en tierra ajena, que los vean, el reclamo y la pelea, ganada por uno y por otro. Sin preparar nada, en 4 días de la semilla 777 se pelearon y terminaron en guerra por los animales; en la 11 solo se dieron cuenta de que la caza cercana era del vecino, y en la 2026 no pasó nada. Falta ver al rey empezar una guerra por la comida, el permiso del que la gana y la pesca en barco frente a la costa de otro.
 - Nada encimado (v328): si ya no ve nada mal. En las semillas 2026, 11 y 777, con pueblos de 2 a 4 días, no quedó nada encimado; una partida guardada de la v323 se acomodó al abrirla. No se mira la copa de un árbol sobre otro árbol, ni la gente y los animales (eso es `bodies-apart.js`). Falta un pueblo grande de muchos días, con murallas y castillo ganado jugando (el castillo se probó puesto a mano).
 - El cerdolí (v338): si le gusta cómo se ve, y verlo en un celular real. Las dos cruzas (jabalí con cerda y cerdo con jabalina) se probaron con una pareja sola y la preñez acortada. En 27 días con las semillas 2026, 11 y 777 hubo una sola cruza espontánea (en la 2026): es raro que pase sin ayuda. Falta ver cerdolíes en un corral de la aldea, cazados por aldeanos, y varias generaciones seguidas.
@@ -89,6 +86,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Las barras de abajo iguales (v327): si le gusta el modelo de Vida, a todo el ancho, para todas. Se probó en PC y en celular simulado, parado y acostado.
 - El almacén después de cargar (v331): con ese arreglo, un pueblo de una partida reabierta junta más comida que antes. Falta que el dueño diga si las suyas repuntan.
 - El botón «Planos» (v326): si con eso alcanza. Se probó en PC y en celular simulado, parado y acostado, con planos puestos a mano.
+- Nidos y explosiones (v341): se probó con dinamita, bomba, bomba gigante y meteorito en las semillas 2026, 11 y 777, poniendo los nidos a mano al lado; los cangrejos se mudaron solos. No se vio en una partida normal a la cocodrila ni a las aves que pierden los huevos, ni los huevos de rana y de pez con una bomba en el agua.
 - Bombas, meteoritos y tierra radiactiva (v325): si le gusta cómo se ven, su fuerza, cómo suenan (acá no se pueden escuchar) y cuánto dura la radiación. Se probó cada una en tierra, agua, roca y arena en las semillas 2026, 11 y 777, unos 4 días; un pueblo de 9 con bomba común y otro con la gigante (se mudaron los que quedaron); guardar y cargar, y el celular simulado. Falta una partida larga: ver un cráter y la radiación sanar solos día por día.
 - Tapar madrigueras (v323): si le gusta y si pasa mucho o poco. En partidas normales de las semillas 2026, 11 y 777, entre los días 12 y 18, en la 2026 taparon solas dos o tres ratoneras y una osera; en la 11 y la 777 ninguna molestó lo suficiente. Con el daño puesto a mano se vio el zorro, los conejos, los ratones, la osera con el oso adentro y la pelea (el oso herido se fue y un aldeano salió lastimado), y guardar y cargar con una recién tapada. Falta ver que la madre pelee por sus crías, cazar al conejo que sale y el celular de verdad. Cuánto daño hace falta es `ENOUGH`, y cuántas ganas dan de ir, `CALL`, en `src/world/den-trouble.js`.
 - Los reinos disputan campos y tierra (v321): si le gusta y si pasa mucho o poco. Se vio en la semilla 777, con dos pueblos a 34 casillas: los dos líderes se animaron solos a construir del otro lado. Con el caso preparado: los echaron y abandonaron la obra, otra casa se terminó y corrió la frontera, el campo sembrado cambió de dueño con su ofensa, y con hambre robaron trigo y los vieron. En 5 días de las semillas 2026 y 11 nadie quiso, porque se llevaban bien. Falta una partida de muchos días y ver una guerra que empiece por esto.
@@ -115,6 +113,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Hormigueros chicos (v287): si ahora le gustan. En invierno no se miraron.
 - La lápida de un aldeano muerto junto al campamento puede quedar encimada con la carpa: `memorial.js` busca lugar con `canPile` y no pasa por la regla de «nada encimado». Salió una vez en la semilla 11.
 - Las fichas con el mismo estilo (v336): se abrieron más de cien, en PC y en pantalla de celular simulada. Falta un teléfono de verdad y que el dueño diga si le gusta el modelo de la vaca para todo.
+- Las secciones nuevas de la ficha y los estados como etiquetas (v342): se abrieron unas cuarenta con todo desplegado, en PC y en celular simulado, parado y acostado. Falta un teléfono de verdad y que el dueño diga si así se entiende. Los oseznos que duermen dentro de la cueva ya no tienen zetas: se sabe tocando la cueva.
 - La frontera solo con lo construido (v333): se probó con una casa y con una muralla armadas a mano y en partidas de 3 y 6 días. Falta ver una muralla que levanten los aldeanos solos, con la frontera creciendo por tramos.
 - La muralla de un solo contorno (v286): si ahora le gusta. Se probó con dos pueblos en las semillas 2026, 11 y 777, también arreglando murallas viejas. Levantarla lleva días: la gente enferma o sin techo tiene otras urgencias, y mientras tanto se ve a medio hacer. El cierre de la frontera cuando un pueblo se rebela se probó cambiándolo de reino a mano.
 - Las ballenas hundidas (v297): vio la captura y le gustó; falta que las vea en el juego.
@@ -174,6 +173,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 
 ## Para revisar
 
+- **Rendirse en la guerra (v340).** La misma guerra, a propósito, entre dos pueblos de 15, con y sin el cambio: a los dos días de pelea, 9 y 8 muertos sin él y ninguno con él (semillas 2026 y 777). Falta ver una partida de años, si las guerras quedaron demasiado blandas y qué hace uno muy valiente rodeado. Sin ver todavía: que alguien use el permiso para sacar oro en la tierra del vencido, y el mojón en invierno y en el celular.
 - **Dormir en casa (v337).** Medido con 8 y 12 aldeanos en las semillas 2026, 11, 777 y 5, de 6 días de primavera y verano y 4 de invierno (saltando el otoño): casi desapareció el tiempo con menos de 12 % de energía y dormir en el suelo teniendo casa, salvo de viaje. Sin probar: un año entero seguido, y las guerras largas (el soldado rendido ahora duerme en vez de pelear).
 - **Cuerpos que no se enciman (v254).** Entre grandes y aldeanos está hecho. Las criaturas chicas (patos, jaguares, tortugas) cuentan como algo que se rodea, pero entre ellas solo las acomoda el dibujo cuando están quietas. Varios lobos comiendo del mismo cuerpo todavía se tapan un poco.
 - **Colisiones (v251).** En las semillas 2026, 11 y 777, el tiempo que alguien pasa encima de un objeto bajó del 5 o 6 % a menos del 0,4 %; lo que queda es casi todo la tortuga que duerme debajo de su mata, a propósito. Quien queda trabado cruza el objeto como salida de emergencia: si se ve seguido en una especie, hay que corregir su destino.

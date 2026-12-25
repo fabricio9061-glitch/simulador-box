@@ -21,7 +21,7 @@ import { demand } from '../world/build.js';
 import { noneLeft } from '../world/quarry.js';
 import { mineScore } from '../world/coal-mine.js';
 import { workFactor } from '../world/society.js';
-import { hostilesNear, WEAPONS } from '../world/military.js';
+import { hostilesNear, WEAPONS, yielded } from '../world/military.js';
 import { wantedRecipe } from '../world/workshops.js';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
 import { applyTask } from '../world/tasks.js';
@@ -79,14 +79,14 @@ function options(ctx, e) {
       const job = w.get(e, 'Brain').job?.type, hp = w.get(e, 'Health');
       const threat = hostilesNear(w, ctx.village, ctx.tick).length > 0, b = ctx.village?.barracks;
       o.Flee = hp.hp < hp.max * 0.3 ? o.Flee : 0;                 // no huye salvo muy herido
-      o.Defend = threat && hp.hp >= hp.max * 0.3 ? 1.7 : 0;
+      o.Defend = threat && hp.hp >= hp.max * 0.3 && !yielded(w, e, ctx.tick) ? 1.7 : 0;
       for (const k of WORK) if (o[k]) o[k] *= 0.3;
       const canArm = b != null && (!sol.weapon || (sol.weapon === 'lanza' && sol.xp >= WEAPONS.espada.xp && ctx.village?.smithy != null));
       o.ArmUp = canArm ? 0.4 : 0;
       o.Train = b != null && sol.xp < 120 ? (job === 'Train' ? 0.3 : 0.22) : 0;
       o.Patrol = job === 'Patrol' ? 0.2 : 0.15;
       const raid = ctx.village?.raid;
-      o.Raid = raid && raid.until > ctx.tick && hp.hp >= hp.max * 0.5 && !threat ? (job === 'Raid' ? 1.3 : 1.2) : 0;   // en guerra: a saquear
+      o.Raid = raid && raid.until > ctx.tick && hp.hp >= hp.max * 0.5 && !threat && !yielded(w, e, ctx.tick) ? (job === 'Raid' ? 1.3 : 1.2) : 0;   // en guerra: a saquear
     }
     applyTask(o, w.get(e, 'Brain').task, ctx.village?.lowFood);                      // reparto de tareas de la aldea
     const wf = workFactor(w, ctx.village);                      // ganas de trabajar: aprobación y carácter del líder

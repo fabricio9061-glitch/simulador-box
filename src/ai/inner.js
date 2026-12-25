@@ -558,7 +558,7 @@ export function thoughtC(c, tick, top) {
   const ft = fightThought(c, tick, fem, 0, top === 'Rest' || top === 'Explore' || top === 'Wander');   // una pelea de hace un rato (ai/fight.js)
   if (ft) return ft;
   if (c.k === 'duck' && c.s === 'under') return c.young ? '¡Mamá se zambulló! Me meto abajo del agua con ella.' : '¡Un águila se me tiraba encima! Me zambullí: bajo el agua no me puede agarrar.';
-  if (c.k === 'duck' && c.lost && !c.eggs && !c.young) return c.lost.by === 'fuego' ? 'Se me quemó el nido con los huevos: voy a hacer otro en otro lado.' : `${c.lost.by ? `${aName(c.lost.by)[0].toUpperCase()}${aName(c.lost.by).slice(1)} se comió` : 'Se comieron'} mis huevos: voy a hacer otro nido en otro lado, más escondido.`;
+  if (c.k === 'duck' && c.lost && !c.eggs && !c.young) return c.lost.by === 'fuego' ? 'Se me quemó el nido con los huevos: voy a hacer otro en otro lado.' : c.lost.by === 'explosión' ? 'Una explosión reventó mi nido con los huevos: voy a hacer otro, lejos de acá.' : `${c.lost.by ? `${aName(c.lost.by)[0].toUpperCase()}${aName(c.lost.by).slice(1)} se comió` : 'Se comieron'} mis huevos: voy a hacer otro nido en otro lado, más escondido.`;
   if (c.k === 'frog' && (c.dispU ?? 0) > tick) return 'En mi laguna no encontraba qué comer: me voy lejos, siempre para el mismo lado, a ver si doy con otra. Cazo lo que veo por el camino.';
   if (c.k === 'frog' && c.found && tick - c.found < 600) return '¡Encontré otra laguna! Me quedo a vivir acá.';
   if (c.k === 'fly' && c.s === 'float') return c.bank ? '¡Caí al agua! Se me pegaron las alas: pataleo hasta la orilla.' : '¡Caí al agua! Se me pegaron las alas y no veo la orilla.';
