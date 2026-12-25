@@ -1,8 +1,10 @@
 // Partidas de antes: lo que había quedado encima de una cueva (hasta la v222) o de la montaña (hasta la v255) se corrige al
 // cargar. Los campos y las murallas se levantan, el corral que la tapaba se desarma (trazan otro), los edificios se mudan a
-// otro lugar del pueblo, y el pozo y la plaza se vuelven a hacer donde corresponde.
+// otro lugar del pueblo, y el pozo y la plaza se vuelven a hacer donde corresponde. El castillo o el campamento que tenía los
+// pies en el agua (hasta la v267) se corre al claro libre más cercano.
 import { BUILD, demolish } from './build.js';
-import { onCave, onRock, rockIn, buildingTiles } from './ground.js';
+import { onCave, onRock, rockIn, buildingTiles, campNear } from './ground.js';
+import { waterIn, CASTLE, HOUSE } from './dry-land.js';
 import { planWalls } from './town.js';
 import { hutSite } from './housing.js';
 
@@ -16,9 +18,44 @@ export function clearRoofs(grid, w) {
   const tiles = buildingTiles(grid, 0, w);
   for (const i of [...grid.farmList]) if (tiles.has(i)) demolish(grid, i % grid.w, (i / grid.w) | 0);
 }
+function moveHome(grid, w, v, e, x, y) {
+  const at = v?.center && hutSite(grid, v, w.get(e, 'Structure').kind), p = w.get(e, 'Position'), W = grid.w;
+  if (!at) return false;
+  grid.blocked[y * W + x] = 0; grid.blocked[at[1] * W + at[0]] = 1;
+  p.x = at[0] + 0.5; p.y = at[1] + 0.5; grid.buildVersion++;
+  return true;
+}
+
+function castleAshore(w, grid, v) {
+  const p = v.storage != null && w.get(v.storage, 'Position'), W = grid.w;
+  if (!p || !v.center || !waterIn(grid, ...v.center, CASTLE)) return false;
+  const [cx, cy] = v.center, homes = [], fixed = new Set();                 // las casas y talleres que estorban se mudan; el pozo, la plaza y el muelle no
+  for (const e of w.query('Structure', 'Position')) {
+    if (e === v.storage) continue;
+    const q = w.get(e, 'Position'), x = Math.floor(q.x), y = Math.floor(q.y);
+    if (MOVABLE.has(w.get(e, 'Structure').kind)) homes.push([e, x, y]); else fixed.add(y * W + x);
+  }
+  const busy = new Set(homes.map(h => h[2] * W + h[1])), free = (x, y) => {
+    for (let dy = -4; dy <= 2; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const i = (y + dy) * W + x + dx;
+      if (!grid.inside(x + dx, y + dy)) continue;
+      if (fixed.has(i) || grid.built[i] || grid.plan[i] || (grid.ore?.[i] && Math.abs(dx) < 4)) return false;
+      if (grid.blocked[i] && i !== cy * W + cx && !busy.has(i)) return false;
+    }
+    return true;
+  };
+  const at = campNear(grid, cx, cy, 20, free);
+  if (!at) return false;                                                    // no hay lugar libre cerca: se queda
+  if (grid.blocked[cy * W + cx]) { grid.blocked[cy * W + cx] = 0; grid.blocked[at[1] * W + at[0]] = 1; }
+  p.x = at[0] + 0.5; p.y = at[1] + 0.5; v.center = at; v.streets = null; v.noStreet = null; grid.buildVersion++;   // los senderos se vuelven a trazar hacia la puerta nueva
+  for (const [e, x, y] of homes) if (Math.abs(x - at[0]) < 5 && y > at[1] - 5 && y < at[1] + 5) moveHome(grid, w, v, e, x, y);
+  return true;
+}
+
 export function clearDens(w, grid, villages) {
   const W = grid.w, fence = [];
   let n = 0;
+  for (const v of villages) if (castleAshore(w, grid, v)) n++;
   const off = i => { demolish(grid, i % W, (i / W) | 0); n++; };
   for (const i of [...grid.farmList]) if (onCave(grid, i % W, (i / W) | 0, 1) || onRock(grid, i % W, (i / W) | 0)) off(i);
   let walls = false;
@@ -45,17 +82,14 @@ export function clearDens(w, grid, villages) {
   }
   for (const e of [...w.query('Structure', 'Position')]) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y);
-    const v = villages.find(q => (q.id ?? 0) === (st.village ?? 0)), rock = rockIn(grid, x, y, SHAPE[st.kind] ?? ART);
+    const v = villages.find(q => (q.id ?? 0) === (st.village ?? 0)), rock = rockIn(grid, x, y, SHAPE[st.kind] ?? ART) || (MOVABLE.has(st.kind) && waterIn(grid, x, y, HOUSE));
     if (v && SHAPE[st.kind] && rock) {                                      // el pozo y la plaza: los rehacen en otro lado
       if (st.kind === 'plaza') for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (grid.inside(x + dx, y + dy) && grid.built[(y + dy) * W + x + dx] === BUILD.PLAZA) demolish(grid, x + dx, y + dy);
       grid.blocked[y * W + x] = 0; w.destroy(e); v[st.kind] = null; grid.buildVersion++; n++;
       continue;
     }
     if (!MOVABLE.has(st.kind) || !(rock || (grid.caves ?? []).some(c => covers(c, x, y)))) continue;
-    const at = v?.center && hutSite(grid, v, st.kind);
-    if (!at) continue;
-    grid.blocked[y * W + x] = 0; grid.blocked[at[1] * W + at[0]] = 1;
-    p.x = at[0] + 0.5; p.y = at[1] + 0.5; grid.buildVersion++; n++;
+    if (moveHome(grid, w, v, e, x, y)) n++;
   }
   if (walls) for (const v of villages) if (v.walled && v.center) planWalls(w, grid, v, villages[0]);   // la muralla se cierra por el borde de la montaña
   return n;
