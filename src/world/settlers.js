@@ -19,6 +19,7 @@ import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
 import { temperOf, seatLeader } from './society.js?v=312';
 import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=312';
 import { relation } from './diplomacy.js';
+import { SOME } from './claims.js?v=312';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
@@ -99,12 +100,13 @@ function party(w, v, e, adults) {
 
 // Dónde: un claro donde entre un pueblo, al que se llegue caminando, lejos de los demás, con agua dulce y monte cerca y sin peligros. Al curioso
 // le gusta más lejos; nadie va adonde recuerda haber visto un lobo.
-export function chooseSite(w, grid, root, v, e, rng) {
+export function chooseSite(w, grid, root, v, e, rng, near = null) {   // near: que quede al lado de esto (la veta que quiere el rey)
   const towns = allVillages(root).filter(t => t.center), m = mindOf(w, e), mem = w.get(e, 'Brain').mem?.danger ?? [], W = grid.w, found = [];
-  for (let k = 0; k < 500; k++) {
+  for (let k = 0; k < (near ? 12000 : 500) && found.length < 40; k++) {
     const c = grid.randomTile(rng, [B.meadow, B.savanna, B.forest, B.cherry]);
     if (!c) break;
     const [x, y] = c, d = Math.hypot(x - v.center[0], y - v.center[1]);
+    if (near && Math.hypot(x - near[0], y - near[1]) > 15) continue;
     if (d > 95 || !grid.passable(x, y) || towns.some(t => Math.hypot(t.center[0] - x, t.center[1] - y) < territoryRadius(t) + GAP)) continue;
     if (nearDen(grid, x, y, 9) || rockIn(grid, x, y, [-6, 6, -7, 5]) || waterIn(grid, x, y, CASTLE_AIR) || lavaNear(grid, x, y, 14) >= 0 || eruptingNear(grid, x, y, 30) >= 0) continue;
     let free = 0, trees = 0, food = 0;
@@ -125,14 +127,34 @@ export function chooseSite(w, grid, root, v, e, rng) {
   return null;
 }
 
-function depart(w, grid, root, v, e, group, to, tick) {
+function depart(w, grid, root, v, e, group, to, tick, errand = null) {   // errand: el recurso que los mandó a buscar el rey
   const L = w.get(e, 'Brain').leave, adults = group.filter(o => grown(w, o)), cap = capitalOf(root, v), k = cap.leader;
   // con el rey se llevan bien: el pueblo nuevo sigue siendo del reino. Si se van enojados, o si quien los guía no quiere jefes, fundan el suyo.
-  const free = L.bad > 0.2 || (v.loyalty ?? 0.7) < 0.4 || (mindOf(w, e).bold > 0.7 && !(k != null && w.has(k, 'Health') && kinWord(w, k, e)));
-  v.trek = { lead: e, members: group, ready: [], to, at: tick, go: false, free, why: L.why[0] ?? 'quieren un lugar propio', from: v.id ?? 0 };
+  const free = !errand && (L.bad > 0.2 || (v.loyalty ?? 0.7) < 0.4 || (mindOf(w, e).bold > 0.7 && !(k != null && w.has(k, 'Health') && kinWord(w, k, e))));
+  v.trek = { lead: e, members: group, ready: [], to, at: tick, go: false, free, why: errand ? `el reino necesita ${SOME[errand]}` : L.why[0] ?? 'quieren un lugar propio', from: v.id ?? 0 };
   v.trekAt = tick;
   for (const a of adults) for (const o of adults) if (a < o) bond(w, a, o, 0.1);
-  tell(root, [v], tick, `${list(adults.map(o => nameOf(w, o)))} ${adults.length > 1 ? 'juntan' : 'junta'} sus cosas: se van de ${factionOf(v).name} a fundar otro pueblo`);
+  tell(root, [v], tick, `${list(adults.map(o => nameOf(w, o)))} ${adults.length > 1 ? 'juntan' : 'junta'} sus cosas: se van de ${factionOf(v).name} a fundar otro pueblo${errand ? ` donde hay ${SOME[errand]}` : ''}`);
+}
+
+// El rey pide gente para vivir al lado de una veta. Nadie va obligado: a cada uno la idea lo tienta más o menos, y contesta como siempre (party).
+export function callSettlers(w, grid, root, v, cap, item, spots, rng, tick) {
+  if (v.trek || v.evac || v.raid || allVillages(root).length >= MAX_TOWNS || w.get(v.storage, 'Structure')?.kind === 'stash') return false;
+  const king = cap.leader, adults = [...w.query('Person', 'Health', 'Home')].filter(e => lives(w, e, v) && grown(w, e));
+  if (adults.length < STAY + 2) return false;
+  const tempt = new Map();
+  for (const e of adults) {
+    const m = mindOf(w, e), L = (w.get(e, 'Brain').leave ??= { w: 0, why: [], bad: 0 }); tempt.set(e, L.w);
+    L.w = Math.max(0, Math.min(1, L.w + (m.curious + m.bold) * 0.32 + (king != null && king !== e ? opinion(w, e, king) * 0.3 : 0)));
+  }
+  const keen = adults.filter(e => !bound(w, v, e) && w.get(e, 'Brain').leave.w >= FOLLOW + 0.05).sort((a, b) => w.get(b, 'Brain').leave.w - w.get(a, 'Brain').leave.w);
+  let group = null, lead = null;
+  for (const e of keen.slice(0, 4)) if ((group = party(w, v, e, adults))) { lead = e; break; }
+  let to = null; if (group) for (const near of spots) if ((to = chooseSite(w, grid, root, v, lead, rng, near))) break;
+  if (!to) { for (const [e, q] of tempt) w.get(e, 'Brain').leave.w = q; return false; }   // nadie quiso, o ahí no se puede vivir
+  log(cap, tick, `${king != null && w.get(king, 'Sex')?.sex === 'F' ? 'La reina' : 'El rey'} pidió gente para fundar un pueblo donde hay ${SOME[item]}, y se ofrecieron`);
+  depart(w, grid, root, v, lead, group, to, tick, item);
+  return true;
 }
 
 // Llegó el primero: ahí empieza el pueblo. Los que todavía vienen por el camino ya son de ahí.

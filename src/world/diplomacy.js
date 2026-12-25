@@ -5,7 +5,7 @@ import { capitalsOf, tieRealms, realmId } from './realm.js?v=312';
 
 // Diplomacia entre reinos. Cada aldea guarda su relación con las demás: opinión de -1 a 1 y estado
 // (aliado, neutral o guerra). La opinión baja cuando los territorios se tocan y con líderes tiranos,
-// sube con líderes generosos y con el cansancio de una guerra larga. Con la opinión muy baja declaran la guerra;
+// y cuando sacan recursos en tierra ajena (claims.js); sube con líderes generosos y con el cansancio de una guerra larga. Con la opinión muy baja declaran la guerra;
 // cuando se calma, firman la paz; muy alta, se alían. El jugador también puede declarar la guerra o pedir la paz.
 export const STATES = { ally: 'aliados', neutral: 'neutrales', war: 'en guerra' };
 const STEP = TICKS_PER_DAY / 2, HOST = 8;   // HOST: con menos gente que esta ningún rey empieza una guerra: no puede mandar a nadie sin dejar el pueblo solo
@@ -16,17 +16,26 @@ export const atWar = (a, bId) => a && bId !== (a.id ?? 0) && a.relations?.[bId]?
 export const enemiesOf = v => Object.entries(v?.relations ?? {}).filter(([, r]) => r.state === 'war').map(([k]) => +k);
 
 // Cambia el estado de los dos lados a la vez y lo anuncia en las dos aldeas.
-export function setState(root, a, b, state, tick) {
+export function setState(root, a, b, state, tick, why = '') {
   const ra = relation(a, b.id ?? 0), rb = relation(b, a.id ?? 0);
   if (ra.state === state) return false;
   const prev = ra.state;
   ra.state = rb.state = state; ra.since = rb.since = tick;
   const A = factionOf(a).name, B = factionOf(b).name;
-  const text = state === 'war' ? `${A} y ${B} están en guerra` : state === 'ally' ? `${A} y ${B} firmaron una alianza`
+  const text = state === 'war' ? `${A} y ${B} están en guerra${why}` : state === 'ally' ? `${A} y ${B} firmaron una alianza`
     : prev === 'war' ? `${A} y ${B} firmaron la paz` : `${A} y ${B} rompieron su alianza`;
   log(a, tick, text); log(b, tick, text);
   if (state !== 'war') { a.raid = a.raid?.target === (b.id ?? 0) ? null : a.raid; b.raid = b.raid?.target === (a.id ?? 0) ? null : b.raid; }
   return true;
+}
+
+// Si vienen de sacarse cosas en la tierra del otro, la guerra es por eso.
+const THING = { wood: 'madera', stone: 'piedra', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', berries: 'bayas' };
+function overWhat(a, b, ra, rb) {
+  const n = r => Object.values(r.taken ?? {}).reduce((x, y) => x + y, 0), [v, o, r] = n(ra) >= n(rb) ? [a, b, ra] : [b, a, rb];
+  if (n(r) < 2) return '';
+  const item = Object.entries(r.taken).sort((x, y) => y[1] - x[1])[0][0];
+  return `: ${factionOf(v).name} no perdona que gente de ${factionOf(o).name} le saque ${THING[item] ?? 'cosas'} en su tierra`;
 }
 
 // Cuántas casillas de borde comparten dos territorios (roces de frontera).
@@ -52,7 +61,8 @@ export function diplomacySystem(w, grid, root, rng, tick) {
     if (ra.opinion === 0 && !ra.seeded) { ra.opinion = rb.opinion = (rng() - 0.5) * 0.4; ra.seeded = rb.seeded = true; }
     let d = -ra.opinion * 0.05 + (rng() - 0.5) * 0.06;
     const touch = contact(grid, a.id ?? 0, b.id ?? 0);
-    if (touch) d -= 0.004 * Math.min(30, touch);
+    const young = [a, b].some(v => v.founded != null && tick - v.founded < 8 * TICKS_PER_DAY), truce = ra.peaceAt != null && tick - ra.peaceAt < 6 * TICKS_PER_DAY;   // a un pueblo recién fundado, o tras firmar la paz, los dejan tranquilos
+    if (touch && ra.state !== 'war') d -= (young || truce ? 0.002 : 0.004) * Math.min(30, touch);   // los roces de verdad (sacar en lo ajeno) están en claims.js. En guerra no cuenta: si no, dos vecinos no firmaban nunca la paz
     for (const v of [a, b]) {
       if (v.leader == null || !w.has(v.leader, 'Person')) continue;
       const t = temperOf(w, v.leader);
@@ -60,13 +70,6 @@ export function diplomacySystem(w, grid, root, rng, tick) {
     }
     const kin = a.brokeFrom !== (b.id ?? 0) && b.brokeFrom !== (a.id ?? 0) && (a.mother === (b.id ?? 0) || b.mother === (a.id ?? 0));   // una colonia y su madre: lazos de sangre, nunca se pelean
     if (kin) d += 0.04;
-    const dist = Math.hypot(a.center[0] - b.center[0], a.center[1] - b.center[1]);
-    const young = [a, b].some(v => v.founded != null && tick - v.founded < 8 * TICKS_PER_DAY);   // a un pueblo recién fundado lo dejan tranquilo
-    const truce = ra.peaceAt != null && tick - ra.peaceAt < 6 * TICKS_PER_DAY;   // tras firmar la paz, unos días sin roces
-    if (!kin && !young && !truce && ra.state !== 'war' && rng() < Math.max(0.03, 0.25 - dist / 300)) {          // incidentes: robos de leña, peleas entre vecinos
-      d -= 0.12 + rng() * 0.12;
-      if (rng() < 0.5) { const t = `Incidente en la frontera entre ${factionOf(a).name} y ${factionOf(b).name}`; log(a, tick, t); log(b, tick, t); }
-    }
     if (ra.state === 'war') {
       d += 0.025 + 0.01 * Math.min(4, (tick - ra.since) / TICKS_PER_DAY);   // cansancio de guerra
       const weak = Math.min(pop[a.id ?? 0] ?? 0, pop[b.id ?? 0] ?? 0);
@@ -75,7 +78,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
     if (ra.state === 'ally') d += 0.01;
     ra.opinion = rb.opinion = Math.max(kin ? 0.3 : -1, Math.min(1, ra.opinion + d));
     const age = tick - ra.since;
-    if (ra.state === 'neutral' && ra.opinion < -0.6 && Math.min(pop[a.id ?? 0] ?? 0, pop[b.id ?? 0] ?? 0) >= HOST) setState(root, a, b, 'war', tick);
+    if (ra.state === 'neutral' && ra.opinion < -0.6 && Math.min(pop[a.id ?? 0] ?? 0, pop[b.id ?? 0] ?? 0) >= HOST) setState(root, a, b, 'war', tick, overWhat(a, b, ra, rb));
     else if (ra.state === 'war' && ra.opinion > -0.15 && age > 3 * TICKS_PER_DAY) { setState(root, a, b, 'neutral', tick); ra.peaceAt = rb.peaceAt = tick; }
     else if (ra.state === 'neutral' && ra.opinion > 0.55) setState(root, a, b, 'ally', tick);
     else if (ra.state === 'ally' && ra.opinion < 0.2) setState(root, a, b, 'neutral', tick);

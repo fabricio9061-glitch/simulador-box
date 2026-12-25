@@ -35,6 +35,7 @@ import { hash } from '../core/rng.js';
 import { drawDead, heapFrame } from './dead.js?v=312';
 import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=312';
 import { searNow } from '../world/sear.js';
+import { markItems, drawMark } from './landmarks.js?v=312';
 import { oreItems, drawOres, oreHides, underOre } from './ores.js?v=312';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
@@ -141,7 +142,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   drawnAt = drawPos;
   const posOf = e => drawPos.get(e) ?? w.get(e, 'Position');
   if (grid && cam.z >= HD_Z) {
-    oreItems(grid, cam, vw, vh, list);
+    oreItems(grid, cam, vw, vh, list); markItems(grid, cam, vw, vh, list);
     for (const c of grid.critters ?? []) if (CRITTERS.sortedCritter(grid, c)) list.push({ critter: c, x: c.x, y: c.y - 0.15 });
   }
   const FOOT = 0.2;                                                            // se ordena por los pies (dibujados 0.35 más abajo), contra el pie de cada cosa menos 0.15
@@ -163,7 +164,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   }
   const cssW = vw, cssH = vh;
   for (const e of list) {
-    if (typeof e === 'object') { if (e.ore != null) { drawOres(ctx, grid, cam, timeMs, vw, vh, snowCover(grid.tickNow ?? 0), e.ore, e.fa ?? 1); continue; } if (e.critter) { CRITTERS.drawCritters(ctx, grid, cam, vw, vh, timeMs, 0, 'ground', null, e.critter); continue; } if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t, snowy); continue; } if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave, denIn.get(`c${e.cave}`), timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs); else drawTree(ctx, cam, e, timeMs, grid); continue; }
+    if (typeof e === 'object') { if (e.ore != null) { drawOres(ctx, grid, cam, timeMs, vw, vh, snowCover(grid.tickNow ?? 0), e.ore, e.fa ?? 1); continue; } if (e.mojon) { drawMark(ctx, cam, e, grid.terrColors?.[e.mojon.v] ?? '#d23a4a', snowy > 0.5, picked?.k === 'mojon' && picked.o === e.mojon.m, timeMs); continue; } if (e.critter) { CRITTERS.drawCritters(ctx, grid, cam, vw, vh, timeMs, 0, 'ground', null, e.critter); continue; } if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t, snowy); continue; } if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave, denIn.get(`c${e.cave}`), timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs); else drawTree(ctx, cam, e, timeMs, grid); continue; }
     if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la osera o la madriguera
     const p = posOf(e), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); continue; }

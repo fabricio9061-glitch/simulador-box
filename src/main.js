@@ -109,6 +109,9 @@ import { roadSystem, roadCounts } from './world/roads.js';
 import { townSystem } from './world/town.js';
 import { streetSystem } from './world/townplan.js';
 import { settlerSystem, leaveText } from './world/settlers.js?v=312';
+import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=312';
+import { needSystem, needText, settleWars } from './world/royal-needs.js?v=312';
+import { drawMarksFar } from './render/landmarks.js?v=312';
 import { tradeSystem } from './world/trade.js';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
 import { foundRivals, allVillages, scoped, territorySystem, territoryRadius, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';
@@ -298,14 +301,21 @@ function kingdomsText() {                                       // cada reino co
       const r = relation(village, c.id), op = Math.round((r.opinion + 1) * 50);
       const btn = (o, t) => `<button class="dip" data-dip="${o}:${c.id}">${t}</button>`;
       dip = `<br><span class="rel ${r.state}">${STATES[r.state]}</span> ${bar(op / 100, op >= 60 ? '#5fae3e' : op >= 35 ? '#f2c94c' : '#e05d5d')} `
-        + (r.state === 'war' ? btn('peace', 'Pedir paz') : btn('gift', 'Regalo (10 comida)') + btn('war', 'Guerra'));
+        + (r.state === 'war' ? btn('peace', 'Pedir paz') : btn('gift', 'Regalo (10 comida)') + btn('war', 'Guerra'))
+        + feuds(c);
     }
     const rows = towns.map(v => {
       const wall = v.stoneWalls ? 'muralla de piedra' : v.walled ? 'empalizada' : 'sin muralla', g = v !== c && v.leader != null && world.has(v.leader, 'Leader') ? ` · ${rankLabel(world, v.leader)} ${nameOf(world, v.leader)}` : '';
       return `<li><b>${factionOf(v).name}</b>${v === c ? ' (capital)' : ''} · ${pop(v)} hab. · ${v.huts.length} ${v.huts.length === 1 ? 'casa' : 'casas'} · ${wall}${g}${v === c ? '' : loyaltyRow(v)}</li>`;
     }).join('');
+    const need = needText(world, village, c); if (need) dip += `<br><small>${need}</small>`;
     return `<dt class="kd"><span class="swatch" style="background:${factionOf(c).color}"></span>${realmName(c)}</dt><dd class="kd">${L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)} · ` : ''}${towns.reduce((a, v) => a + pop(v), 0)} hab. en ${towns.length} ${towns.length === 1 ? 'pueblo' : 'pueblos'}${dip}<ul class="chron">${rows}</ul></dd>`;
   }).join('');
+}
+// Lo que se sacaron uno al otro.
+function feuds(c) {
+  const a = grudgeText(village.relations?.[c.id]), b = grudgeText(c.relations?.[village.id ?? 0]), n = factionOf(c).name;
+  return `${a ? `<br><small>Gente de ${n} les sacó ${a}.</small>` : ''}${b ? `<br><small>Gente de ${factionOf(village).name} le sacó ${b} a ${n}.</small>` : ''}`;
 }
 // La lealtad de un pueblo a su rey, con los motivos, y el botón para sembrar una rebelión.
 function loyaltyRow(v) {
@@ -604,9 +614,12 @@ function villageSystems(tick, towns) {
   arrivals(tick);
   if (tick % 100 === 0) for (const v of allVillages(village)) campfire(tick, v);
   territorySystem(grid, village, tick);
+  claimSystem(world, grid, village, rng, tick);                    // de quién es cada veta, y quién saca en lo ajeno
   if (tick % 600 === 0) paintFactions(world, village);
   if (tick % 300 === 0) { crownSystem(world, village, tick); revolts(revoltSystem(world, grid, village, rng, tick), tick); }
   diplomacySystem(world, grid, village, rng, tick);
+  if (tick % 300 === 0) settleWars(world, village, tick);
+  resourceWar(needSystem(world, grid, village, rng, tick));        // qué le falta a cada reino y qué decide su rey
   tradeSystem(world, village, rng, tick, grid);
   if (tick % 100 === 0) chronicleSystem();
   settled(settlerSystem(world, grid, village, rng, tick), tick);   // el que quiere se va con otros a fundar su pueblo
@@ -648,6 +661,11 @@ function settled(news, tick) {
   popByVillage = []; for (const e of world.query('Person', 'Health')) { const k = world.get(e, 'Home')?.village ?? 0; popByVillage[k] = (popByVillage[k] ?? 0) + 1; } villagers = popByVillage[0] ?? 0;   // para el rótulo, sin esperar a la próxima cuenta
   const [x, y] = news.v.center; burst(x + 0.5, y + 0.3, 'dust');
   epic(`Nace ${factionOf(news.v).name}`, news.free ? `${news.names} se fueron de ${factionOf(news.from).name} por su cuenta y fundaron un reino aparte.` : `${news.names} se fueron de ${factionOf(news.from).name} por su cuenta. El pueblo sigue siendo del ${realmName(news.cap)}.`); sound.chime(true);
+}
+// Un rey fue a la guerra por algo que le falta.
+function resourceWar(news) {
+  if (!news) return;
+  epic(`Guerra por ${THE[news.item]}`, `Al ${realmName(news.a)} le falta: ${news.king} le declaró la guerra al ${realmName(news.b)}.`); sound.chime(true);
 }
 // Un pueblo se separó del reino, volvió o quedó libre: cambian los colores y el mapa, y lo grande se anuncia.
 function revolts(news, tick) {
@@ -745,6 +763,7 @@ function draw() {
   if (showScent) drawScentLayer(ctx, cam, map.W, map.H, clock.tick, grid.wind ?? windAt(grid, clock.tick), now);   // la bruma de olores (debajo de los animales)
   setPicked(thing);
   drawEntities(ctx, world, cam, selected, now, grid, clock.alpha);
+  drawMarksFar(ctx, grid, cam, vw, vh);                          // de lejos, un punto de color en cada veta marcada
   if (thing?.k === 'farm' && grid.farm[thing.i]) {                     // el borde del campo elegido, por encima de las plantas
     const top = CROPS[grid.crop?.[thing.i] ?? 0].id === 'cotton' ? 3 : 6, st = grid.farm[thing.i], up = st === FARM.RIPE ? top : st === FARM.SOWN ? Math.round(grid.growth[thing.i] * top) : 0, sig = `${grid.farmList.length},${up}`;
     if (thing.sig !== sig) { thing.sig = sig; thing.w = fieldPatch(grid, fieldTiles(thing.i), up); }
@@ -1510,6 +1529,7 @@ function clutchCard(t) {
 }
 function thingAt(sx, sy) {
   const [wx, wy] = worldAt(sx, sy), r = touchR();
+  for (const [i, o] of grid.mojones ?? []) { const d = Math.hypot(i % grid.w + 0.5 - wx, ((i / grid.w) | 0) + 0.5 - wy); if (cam.z >= HD_Z && d < 0.5) return { k: 'mojon', o: o.m, d: d + 0.2 }; }
   const stone = oreNear(wx, wy, 0.75), free = t => !stone || t.d < stone.d;   // justo encima de una piedra o de una veta: gana, salvo que haya un bicho más cerca del dedo
   const c = critterNear(grid, wx, wy, r), ct = c && { k: 'critter', o: c, d: Math.hypot(c.x - wx, c.y - c.z - 0.2 - wy) }; if (ct && free(ct)) return ct;   // con cualquier zoom, como los animales grandes
   if (cam.z >= HD_Z * 0.8) {                                         // insectos y peces bajo el agua: solo se ven de cerca
@@ -1554,12 +1574,18 @@ const ORE_CARD = {
   [ORE.GOLD]: ['#e2b94c', 'Un hilo de oro que corre junto al cuarzo. Los aldeanos lo guardan como tesoro y lo usan para comerciar.', 'Hay muy poco en la isla y no se repone.'],
   [ORE.OBSIDIAN]: ['#8f80c0', 'Vidrio negro que se forma cuando la lava se enfría de golpe. Tiene un filo muy bueno para herramientas.', 'Se termina, y solo aparece más si el volcán vuelve a echar lava.'],
 };
+const ownerLine = i => { const n = claimText(grid, village, i); return !village || !grid.claim ? '' : `<p>${n ? `Es de <b>${n}</b>. Si alguien de otro reino viene a sacarla, se ofenden.` : 'No es de nadie: la marca el primero que la trabaje.'}</p>`; };
+function markCard(t) {
+  const o = [...(grid.mojones ?? new Map()).values()].find(q => q.m === t.o); if (!o) return null;
+  const v = villageById(village, o.v);
+  return { title: 'Mojón', act: `Marca una veta de ${factionOf(v).name}`, body: '<p>Un montón de piedras con una tira del color del reino. Lo levanta quien encuentra hierro, oro u obsidiana en tierra de nadie, para que los demás sepan que esa veta ya tiene dueño.</p><p>Si dejan de trabajarla o la veta se termina, el mojón se cae.</p>' };
+}
 function oreCard(i) {
   const k = grid.ore[i]; if (!k) return null;
   const n = oreHas(i), max = oreMax(k), it = ITEM_NAMES[ORE_ITEM[k]], who = minedBy(i);
   let near = 0; for (const j of grid.oreList) if (grid.ore[j] === k) near += oreHas(j);
   return withBars({ img: orePic(i), title: ORE_NAME[k], act: `${n === 1 ? 'Queda' : 'Quedan'} ${n} de ${it}${who ? ` · la está picando ${who}` : n < max ? ' · ya le sacaron una parte' : ' · sin tocar'}`,
-    body: `<p>${ORE_CARD[k][1]} ${ORE_CARD[k][2]}</p><p>${k === ORE.ROCK ? 'En las piedras sueltas' : 'En las vetas'} de toda la isla ${near === 1 ? 'queda' : 'quedan'} ${near} de ${it}.</p>` }, [[cap(it), n / max, ORE_CARD[k][0]]]);
+    body: `<p>${ORE_CARD[k][1]} ${ORE_CARD[k][2]}</p><p>${k === ORE.ROCK ? 'En las piedras sueltas' : 'En las vetas'} de toda la isla ${near === 1 ? 'queda' : 'quedan'} ${near} de ${it}.</p>${ownerLine(i)}` }, [[cap(it), n / max, ORE_CARD[k][0]]]);
 }
 // La montaña misma (las cuevas y el volcán tienen su ficha).
 const isSierra = (grid, i) => { const x = i % grid.w, y = (i / grid.w) | 0; return onRock(grid, x, y) && !grid.ore?.[i] && !grid.cone?.[i] && !onCave(grid, x, y); };
@@ -1792,6 +1818,7 @@ function thingCard(t) {
       body: `<p>Una cueva honda en la roca. ${!bats ? 'Todavía no se instaló ningún murciélago.' : (grid.season ?? 0) === 3 ? `Sus ${many} hibernan colgados del techo.` : 'De día sus murciélagos duermen colgados del techo; al anochecer salen a cazar moscas, mariposas, grillos y saltamontes, y vuelven antes del alba.'}</p>${bear.body}` };
   }
   if (t.k === 'ore') return oreCard(t.i);
+  if (t.k === 'mojon') return markCard(t);
   if (t.k === 'sierra') return sierraCard(t.i);
   if (t.k === 'farm') return farmCard(t.i);
   if (t.k === 'tree') return treeCard(t.i);

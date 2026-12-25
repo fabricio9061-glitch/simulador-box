@@ -124,7 +124,7 @@ export function createSound(tilePx) {
     if (b.inside) return null;
     if (b.asleep) return ['sleep', 4.5, 2.6];
     if (job === 'Flee' || job === 'FleeFire' || job === 'Hide' || job === 'Evacuate') return ['alarm', 6, 14];
-    if (job === 'Defend' || job === 'Raid') return ['shout', 4, 13];
+    if (job === 'Defend' || job === 'Raid' || job === 'Expel') return ['shout', 4, 13];
     if (mood?.break) return [mood.break.kind === 'furia' ? 'shout' : 'cry', 5, 7];
     if (job === 'Mourn' || w.has(e, 'Grief')) return ['cry', 11, 5];
     if (w.has(e, 'Sick')) return ['cough', 9, 5];

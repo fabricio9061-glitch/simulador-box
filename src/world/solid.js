@@ -25,6 +25,7 @@ function tileShape(grid, x, y) {
     const s = grid.map.seed ?? 1, ox = Math.round((hash(x, y, s + 78) - 0.5) * 6), oy = Math.round((hash(x, y, s + 80) - 0.5) * 7);
     return ell('ore', x + 0.5 + ox / 16, y + 0.68 + oy / 16, 0.46, 0.26);
   }
+  if (grid.mojones?.has(i)) return ell('stone', x + 0.5, y + 0.78, 0.3, 0.12);   // el mojón de una veta (claims.js)
   if (grid.bush[i]) return grid.grassMax(i) === 0 ? null : ell('bush', x + 0.5, y + 0.72, 0.4, 0.16);
   if (grid.treeCutUntil?.[i] && !grid.farm[i] && !grid.blocked[i] && grid.treeCutUntil[i] - (grid.tickNow ?? 0) > ROT_TICKS) return ell('stump', x + 0.5 + treeJit(x, y), y + 0.88, 0.17, 0.12);
   return null;
