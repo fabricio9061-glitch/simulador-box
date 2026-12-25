@@ -4,7 +4,7 @@
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v279 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v280 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -28,7 +28,6 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 6. **Pichones fuera del nido.** En la captura (arriba, el nido de águila), los polluelos se dibujan fuera. Tienen que quedar adentro, tapados en parte por el borde.
 
    ![Pichones dibujados fuera del nido](img/pichones-fuera-del-nido.jpg)
-7. **Logros.** Hay 40 programados, con medallas, aviso y pantalla, pero todavía no están en `main`. Falta comprobar que se puedan ganar los de pueblo grande, muralla y herencia, y publicarlos. 
 
    **Sin terminar en la rama `claude/project-thread-r61kqp`** (`src/core/achievements.js`, `src/world/feats.js`, `src/ui/medals.js` y la pantalla en `menu.js`). Unirla con `main` antes de seguir.
 
