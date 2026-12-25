@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v320 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v322 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -81,7 +81,8 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Todo sale del suelo (v259): si le gustan las madrigueras y los caminos (los hormigueros se rehicieron en la v287). La osera vieja, el camino de piedra y la obsidiana se miraron en escenas armadas.
 - Nubes, algas, fuego, banderas e íconos (v265): si le gustan. El incendio, el castillo y los lagos llenos de algas se miraron en escenas armadas.
 - La ola en la cueva del cangrejo (v276): si le gusta.
-- Girasoles sin encimar y animales dormidos (v320): si ahora le gustan. **Falta:** quedan muchos menos girasoles que antes (a los 8 días, 2 casillas contra 31 en la semilla 2026, y unas 11 contra más de 40 en la 11 y la 777), porque iban en manchones pegados. Buscarles lugar más lejos (`reach` 20 en `spaceFlowers`) no alcanzó: hay que mirar cuántos se pierden con los días (`flowerPass` y `seedFlower` en `insects.js`) y que al sembrarse busquen un claro. Se probó encimando 40 a propósito y acomodándolos (0 encimados); no se cargó una partida guardada vieja de verdad. El animal medio borrado al lado de una piedra se arregló por lo que se leyó en el código, sin repetir la escena de su captura. No se miraron de cerca los dormidos de las especies chicas (`critters`).
+- Animales dormidos (v320): si ahora le gustan. El animal medio borrado al lado de una piedra se arregló por lo que se leyó en el código, sin repetir la escena de su captura. No se miraron de cerca los dormidos de las especies chicas (`critters`).
+- Girasoles (v322): si le gustan así. Vio la captura antes de publicarse. Se contaron al abrir partidas del día 12 y un día después en las semillas 2026, 11 y 777: 36 a 58, ninguno encimado con troncos, matas, piedras, casas ni entre sí. Falta mirar cuántos quedan después de un año entero.
 - Nidos de búho, huevos, capullos y el pozo de la serpiente (v318): si le gustan. Las capturas son escenas armadas; la cría se contó 11 días en las semillas 2026, 11 y 777 (nacen y vuelan pichones de las cuatro aves, con tantas muertes de hambre como antes o menos).
 - Nidos de aves, íconos chicos y roca limpia (v270 a v272): si le gustan. Los pichones se corrigieron en la v291.
 - Minerales en la roca (v262): los de la v259 no le gustaron ("siguen sin verse bien integrados"). Falta su palabra sobre los nuevos. Los nidos de pasto sí le gustaron; el nido feo era el de las aves (v271).

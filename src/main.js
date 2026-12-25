@@ -32,7 +32,7 @@ import { isSierra as canDig, quarryLeft, QUARRY_LOADS } from './world/quarry.js'
 import { onRock, onCave } from './world/ground.js';
 import { initCaves, caveAt } from './world/caves.js';
 import { tidyGround } from './world/spacing.js';
-import { insectSystem, canFlower, initFlowers, sowSunflowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, releaseBugs, hiveAt, hiveText, hiveSeen, anthillAt, anthillText, HONEY_MAX, BEES_MAX, ANTS_MAX, KEPT_MAX, flowerText, bugAt, bugNear, bugInfo, bugCounts } from './world/insects.js';
+import { insectSystem, canFlower, initFlowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, releaseBugs, hiveAt, hiveText, hiveSeen, anthillAt, anthillText, HONEY_MAX, BEES_MAX, ANTS_MAX, KEPT_MAX, flowerText, bugAt, bugNear, bugInfo, bugCounts } from './world/insects.js';
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { commonsSystem, canPlaza } from './world/commons.js';
@@ -132,6 +132,7 @@ import { drawTornadoes, drawBolt, drawHand } from './render/powers.js?v=319';
 import { bareRock } from './world/bare-rock.js';
 import { spaceBushes } from './world/plant-room.js';
 import { spaceFlowers } from './world/flower-room.js';
+import { sowSunflowers } from './world/sunflowers.js';
 import { deathSystem } from './systems/death.js?v=319';
 import { TILE } from './render/terrain-render.js?v=239';
 import { farTrees, bushSum } from './render/plants-far.js?v=319';
@@ -163,7 +164,7 @@ import * as feats from './core/achievements.js?v=319';
 import { medal } from './ui/medals.js?v=320';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 321;
+export const VERSION = 322;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -2056,7 +2057,7 @@ function loadGame(data, quiet = false) {
     spaceBushes(grid);                                                        // ni matas de bayas encimadas con un árbol, de antes de la v307
     initHarvest(grid);                                                        // y de antes de los frutales y las matas útiles (v300)
     grid._cw = world;                                                         // para saber dónde están las casas
-    spaceFlowers(grid, canFlower); sowSunflowers(grid);                                  // y flores encimadas con troncos, matas o entre sí, de antes de la v320
+    spaceFlowers(grid, canFlower); sowSunflowers(grid);                                               // y flores encimadas con troncos, matas o entre sí, de antes de la v320
     rescueStranded(world, grid); offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
     rng = makeRng(params.seed * 7919 + clock.tick);
     villagers = count('human');
