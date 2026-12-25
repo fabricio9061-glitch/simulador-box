@@ -37,6 +37,7 @@ import { ethologyScores } from './ethology.js';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
+import { fillScore } from '../world/den-trouble.js';
 
 const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
@@ -100,6 +101,7 @@ function options(ctx, e) {
     if (ctx.village?.caravan?.trader === e) { const j = w.get(e, 'Brain').job; o.Caravan = j?.type === 'Caravan' ? (j.aboard ? 4 : 1.3) : 1.05; }   // comerciante de la caravana (en alta mar no se baja)
     if (w.has(e, 'Healer')) o.TreatPatient = cur === 'TreatPatient' || patientFor(w, e, ctx.tick) != null ? 1.1 : 0;
     humanMindScores(ctx, e, o);                                    // lo que aprendió y lo que hace por los demás (ai/human-mind.js)
+    o.FillDen = fillScore(ctx, e, o);                              // tapar la madriguera que les come el campo (world/den-trouble.js)
     if (ctx.village?.evac) evacuating(ctx, e, o, n);                // volcán: todos al refugio
     return o;
   }
@@ -518,7 +520,7 @@ export function think(ctx, e) {
   }
   planScores(ctx, e, scores);                                     // su plan de varios pasos (ai/inner.js)
   const current = brain.job?.type;
-  const INERTIA = { Fodder: 0.3, Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Larder: 0.3, Scraps: 0.25, Flee: 0.4, EatStored: 0.4, Forage: 0.2, PickFruit: 0.3, PlantOrchard: 0.4, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, DenDig: 0.25, DenTend: 0.35, DenFood: 0.4, DenEat: 0.3, DenHide: 0.4, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, Convalesce: 0.4, Wallow: 0.3, HoleUp: 0.2, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4, BringFood: 0.4, Comfort: 0.25 };           // no abandonar una persecución a medias
+  const INERTIA = { Fodder: 0.3, Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Larder: 0.3, Scraps: 0.25, Flee: 0.4, EatStored: 0.4, Forage: 0.2, PickFruit: 0.3, PlantOrchard: 0.4, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, DenDig: 0.25, DenTend: 0.35, DenFood: 0.4, DenEat: 0.3, DenHide: 0.4, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, Convalesce: 0.4, Wallow: 0.3, HoleUp: 0.2, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4, BringFood: 0.4, Comfort: 0.25, FillDen: 0.4 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   if (current === 'Build' && brain.job.phase === 'go' && scores.Build > 0) for (const j of WORK) if (j !== 'Build' && scores[j] >= scores.Build) scores[j] = scores.Build - 0.01;   // con el material en la mano termina la obra antes de ponerse con otro trabajo
   let best = 'Wander', top = -1, second = -1;

@@ -20,6 +20,7 @@ import { scentTrail } from '../ai/smell.js';
 import { myKill, forgetKill, uncover } from '../ai/larder.js';
 import { suckling } from './animal-life.js';
 import { count } from '../ai/ethology.js';
+import { troubleText } from './den-trouble.js';
 import { burrowById, residents, siteScore, bolt, note, hideable, done, NAMES } from './warren.js';
 
 export const CUB_IN = 2, CUB_HOME = 5, CUB_MEAT = 1.1;             // días adentro; días que vive en la madriguera; desde cuándo come carne
@@ -431,6 +432,7 @@ export function denCard(w, o, tick, nameOf, when) {
   const body = `<p>${o.from ? 'Era de conejos: una zorra los echó y la agrandó.' : 'La cavó una zorra para tener a sus crías.'} Los zorros grandes duermen afuera casi siempre; acá nacen los cachorros, y los padres les traen lo que cazan.</p>`
     + (owner ? `<p class="why">La dueña: ${owner}.</p>` : '')
     + (o.meals ? `<p class="why">A esta camada le trajeron ${o.meals} ${o.meals === 1 ? 'presa' : 'presas'}.${food >= 0.5 ? ' Todavía queda carne junto a la entrada.' : ''}</p>` : '')
+    + troubleText(o, tick)
     + (o.log?.length ? `<p class="why">Lo que pasó: ${o.log.slice(0, 4).map(x => `${when(tick, x.t)}, ${x.txt[0].toLowerCase()}${x.txt.slice(1)}`).join('; ')}.</p>` : '');
   return { title: `Madriguera de zorros ${o.name}`, act, body, bars: [['Cavada', clamp(o.prog, 0, 1), '#b08a5a']] };
 }

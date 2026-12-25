@@ -24,6 +24,7 @@ import { SEASON_DAYS } from './seasons.js';
 import { B } from './biomes.js';
 import { chooseDen, duelOn, squatter, caveThought, caveNoText } from './bear-cave.js';
 import { caveForm } from './caves.js';
+import { troubleText } from './den-trouble.js';
 
 const DIG_DAYS = 0.8, ROCKY = 0.2, CUB_IN = 1.5;                   // días de trabajo; cuántos lugares tienen roca abajo; edad mínima para asomarse
 const NAMES = ['de las Raíces', 'del Helecho', 'de la Barranca', 'del Pino Viejo', 'de la Loma', 'del Musgo', 'Honda', 'del Zarzal', 'de la Umbría', 'del Tronco Caído', 'de la Hojarasca', 'del Risco'];
@@ -383,6 +384,7 @@ export function bearDenCard(w, grid, o, tick, nameOf) {
   const day = t => Math.floor(tick / TPD) - Math.floor(t / TPD), when = t => day(t) <= 0 ? 'hoy' : day(t) === 1 ? 'ayer' : `hace ${day(t)} días`;
   const body = `<p>${o.root ? 'Un oso la cavó abajo de las raíces de un árbol, que le sostienen el techo.' : 'Un oso la cavó con las garras en la ladera.'} Adentro hay una cámara justa para su cuerpo${o.bed > 0.05 ? ', con una cama de pasto y hojas secas' : ''}. Ahí pasa el invierno.</p>`
     + (o.owner != null && w.has(o.owner, 'Health') ? `<p class="why">De quién es: ${nameOf(o.owner).replace(/^Os/, 'un$&').replace('unOsa', 'una osa').replace('unOso', 'un oso')}.</p>` : '')
+    + troubleText(o, tick)
     + (o.log?.length ? `<p class="why">Lo que pasó: ${o.log.slice(0, 5).map(x => `${when(x.t)}, ${x.txt[0].toLowerCase()}${x.txt.slice(1)}`).join('; ')}.</p>` : '');
   return { title: `Osera ${o.name}`, act: bearDenAct(w, grid, o), body, bars: [['Cavada', clamp(o.prog, 0, 1), '#b08a5a'], ['Cama', o.bed ?? 0, '#d8b860'], ['Techo', 1 - (o.dmg ?? 0), '#8ac060']] };
 }

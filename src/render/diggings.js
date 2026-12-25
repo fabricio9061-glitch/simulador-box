@@ -196,7 +196,8 @@ export function gather(grid, tick) {
     if (st === 0) Object.assign(p, { hw: 1.4 * k, hh: 1 * k, fx: 3.6 * k, fy: 1.7 * k });
     else if (st === 1) Object.assign(p, { rx: 4.6 * k, ry: 3 * k, hw: 1.9 * k, hh: 1.6 * k, fx: 4.8 * k, fy: 1.9 * k });
     else Object.assign(p, { rx: 6.8 * k, ry: 5.6 * k, hw: (L.broken ? 2.9 : 2.1) * k, hh: (L.broken ? 3.5 : 2.8) * k, fx: (L.broken ? 7.5 : 5.6) * k, fy: 2.4 * k, turf: st === 3 ? (L.fresh ? 0.6 : 0.8) : 0.25, roots: L.fox });
-    add('bur' + b.id, `${st}${L.fresh}${L.broken}${L.fed}`, den, p, [9 * k + 4, 9 * k + 4, 7 * k + 2, 5 * k + 2]);
+    const fq = Math.floor((b.fill ?? 0) * 4); if (fq) Object.assign(p, { hh: p.hh * (1 - fq / 4), hw: p.hw * (1 - fq / 8), fresh: true, roots: false });   // la están tapando
+    add('bur' + b.id, `${st}${L.fresh}${L.broken}${L.fed}${fq}`, den, p, [9 * k + 4, 9 * k + 4, 7 * k + 2, 5 * k + 2]);
   }
   for (const o of grid.bearDens ?? []) {
     if (o.cave != null) continue;                                    // es una cueva de piedra: el paredón ya es de la sierra
@@ -207,7 +208,14 @@ export function gather(grid, tick) {
     else if (st === 2) Object.assign(p, { rx: 11.5, ry: 8.5, hw: 3.8, hh: 4.8, fx: 10, fy: 3.8, turf: 0.62 });
     else if (st === 3) Object.assign(p, { rx: 14.5, ry: 11.5, hw: 4.6, hh: 6.6, fx: 8.5, fy: 3, turf: 0.86 });
     else Object.assign(p, { rx: 13, ry: 6.5, hw: 3, hh: 1.8, fx: 7, fy: 2.4, turf: 0.72 });
-    add('den' + o.id, `${st}${fresh}${bed}${shut}`, den, p, [19, 19, 14, 8]);
+    const fq = Math.floor((o.fill ?? 0) * 4); if (fq && p.hh) Object.assign(p, { hh: p.hh * (1 - fq / 4), hw: p.hw * (1 - fq / 8), fresh: true, straw: false, shut: false, roots: false });
+    add('den' + o.id, `${st}${fresh}${bed}${shut}${fq}`, den, p, [19, 19, 14, 8]);
+  }
+  for (const f of grid.filled ?? []) {                                // una boca que taparon: tierra apisonada, y el pasto que la va cubriendo
+    const age = Math.floor((tick - f.at) / TICKS_PER_DAY * 2), k = { mouse: 0.7, fox: 1.4, bear: 1.9 }[f.k] ?? 1, left = 1 - age / 11;
+    if (left <= 0) continue;
+    const sd = seed(f.x, f.y);
+    add(`fil${f.x},${f.y}`, age, den, { cx: f.x * G + 4, foot: f.y * G + 6, sd, side: sd % 2 ? 1 : -1, rx: 4.3 * k * (0.75 + 0.25 * left), ry: 2.9 * k * (0.45 + 0.55 * left), hw: 1, hh: 0, fx: 3.6 * k * left, fy: 0.9 * k * left, turf: 0.3 + age * 0.06 }, [10 * k + 3, 10 * k + 3, 5 * k + 2, 4 * k + 2]);
   }
   for (const b of grid.sowNests ?? []) {
     const old = (tick - b.at) / TICKS_PER_DAY, n = Math.min(6, b.n);

@@ -108,7 +108,12 @@ import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, RESOURCES, bigKind
 import { roadSystem, roadCounts } from './world/roads.js';
 import { townSystem } from './world/town.js';
 import { streetSystem } from './world/townplan.js';
+<<<<<<< ours
 import { settlerSystem, leaveText } from './world/settlers.js?v=317';
+=======
+import { troubleSystem } from './world/den-trouble.js';
+import { settlerSystem, leaveText } from './world/settlers.js?v=314';
+>>>>>>> theirs
 import { tradeSystem } from './world/trade.js';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
 import { foundRivals, allVillages, scoped, territorySystem, territoryRadius, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';
@@ -627,6 +632,7 @@ function villageSystems(tick, towns) {
     dreamSystem(sw, v, tick);                                     // gustos y sueños de cada uno
     for (const t of merchantSystem(sw, v, rng, tick) ?? []) (v.log ??= []).push({ day: clock.day, text: t });   // mercaderes ambulantes y regateo
     tasksSystem(sw, grid, v, tick);
+    troubleSystem(sw, grid, v, tick);                              // qué madrigueras les traen problemas
     const pen = planPens(sw, grid, v, tick, (popByVillage[v.id ?? 0] ?? 0));
     if (pen) (v.log ??= []).push({ day: clock.day, text: pen });
   }
