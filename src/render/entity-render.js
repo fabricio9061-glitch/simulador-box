@@ -121,7 +121,8 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (w.get(e, 'Mover')?.path.length || w.has(e, 'Carcass') || b?.job?.near || b?.job?.seat) continue;   // (el que come se queda pegado a su comida, y el cuerpo, donde cayó)
     still.push(e);
   }
-  const bodySize = e => { const k = halfLong(w, e) * 2.4; return [k, Math.max(0.22, k * 0.36)]; };   // (spreadOut deja que se tapen un poco: 0.8)
+  const bodyW = e => halfLong(w, e) * 2;
+  const bodySize = e => { const k = bodyW(e) * 1.2; return [k, Math.max(0.22, k * 0.36)]; };   // (spreadOut deja que se tapen un poco: 0.8)
   const shifted = spreadOut(still, e => { const q = w.get(e, 'Position'); return [q.x, q.y]; }, bodySize, e => e);
   // Dónde se dibuja cada uno: entre su lugar del tick anterior y el de ahora (el mundo avanza 10 veces por segundo y la pantalla
   // 60: así se mueven parejo, sin saltitos), más el corrimiento de los que están quietos juntos, que se acomodan de a poco.
