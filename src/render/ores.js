@@ -166,23 +166,6 @@ export function oreSprite(kind, v, wear = 0, ground = 0) {
   return c;
 }
 
-// Una piedra suelta de 7x6 (las que se apilan en el acopio).
-const chunks = [];
-export function stoneChunk(n) {
-  const v = n % 3;
-  if (chunks[v]) return chunks[v];
-  const pix = new Uint32Array(W * H), own = new Uint8Array(W * H);
-  rock(pix, own, 1, 3.5, 5.6, 2.9, 2.7, 71 + v * 13, rgb.gray);
-  const c = document.createElement('canvas'); c.width = 7; c.height = 6;
-  const x = c.getContext('2d');
-  for (let j = 0; j < 6; j++) for (let i = 0; i < 7; i++) {
-    let p = pix[j * W + i];
-    if (!p) { const d = pix[(j + 1) * W + i] || (i && pix[j * W + i - 1]) || pix[j * W + i + 1]; if (!d) continue; p = outlineOf(d, false); }
-    x.fillStyle = `rgb(${p & 255},${(p >>> 8) & 255},${(p >>> 16) & 255})`; x.fillRect(i, j, 1, 1);
-  }
-  return (chunks[v] = c);
-}
-
 let sorted = {};
 // Las piedras a la vista, para ordenarlas con árboles, animales y casas: lo que pasa por detrás queda tapado (entity-render.js).
 export function oreItems(grid, cam, vw, vh, list) {
