@@ -2,7 +2,7 @@
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
 import { iconURL } from './icons.js?v=297';
 import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=242';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=297';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=298';
 import { medal } from './medals.js?v=297';
 import { list, get, newest, nameFor } from '../core/worlds.js?v=237';
 import { generateTerrain, classify } from '../world/terrain.js';

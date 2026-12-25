@@ -40,7 +40,7 @@ export const LIST = [
   { id: 'puerto', group: 'realm', tier: 2, name: 'A la mar', text: 'Que un pueblo tenga su primer barco', test: f => f.boats > 0 },
   { id: 'corona', group: 'realm', tier: 2, name: 'Nace un reino', text: 'Que la capital corone a su rey o a su reina', test: f => f.kings.length > 0 },
   { id: 'heredero', group: 'realm', tier: 3, name: 'Larga vida', text: 'Que la corona pase a quien hereda', test: f => f.newKing },
-  { id: 'pueblos', group: 'realm', tier: 2, name: 'Tierra de tres pueblos', text: 'Tener 3 pueblos en un mismo reino, con 5 personas cada uno', goal: 3, test: f => f.towns.filter(v => f.peopleOf(v) >= 5).length },
+  { id: 'pueblos', group: 'realm', tier: 2, name: 'Tierra de tres pueblos', text: 'Que vivan 3 pueblos en el mismo mundo, con 5 personas cada uno', goal: 3, test: f => f.towns.filter(v => f.peopleOf(v) >= 5).length },
 
   { id: 'volcan', group: 'god', tier: 1, name: 'Furia', text: 'Hacé entrar en erupción un volcán', test: f => f.did.erupcion > 0 },
   { id: 'tierra', group: 'god', tier: 1, name: 'Tierra nueva', text: 'Sacá del agua 300 casillas de tierra', goal: 300, test: f => f.did.tierra ?? 0 },
