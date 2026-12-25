@@ -37,7 +37,7 @@ export function fit(w, o) {
 export function clash(w, a, b) {
   if (lifeStage(w, a) === 'young' || lifeStage(w, b) === 'young' || kin(w, a, b)) return false;
   const p = mindOf(w, a), q = mindOf(w, b), hi = x => Math.max(0, x - 0.5);
-  return hi(p.bold) * hi(q.bold) * 7 + (hi(p.nervous) + hi(q.nervous)) * 0.8 + Math.abs(p.active - q.active) * 0.6 - (p.social + q.social - 1) * 0.3 > 0.46;
+  return hi(p.bold) * hi(q.bold) * 7 + (hi(p.nervous) + hi(q.nervous)) * 0.8 + Math.abs(p.active - q.active) * 0.6 - (p.social + q.social - 1) * 0.3 > 0.36;
 }
 
 // ---- lo que le hicieron ----
@@ -75,7 +75,7 @@ export function beef(ctx, e) {
   const ok = (o, far) => fit(w, o) && !kin(w, e, o) && gap(w, e, o) < far && tick >= (w.get(o, 'Brain').hum?.calmAt ?? 0);
   const X = H.wrong;
   if (X && ok(X.who, X.why === 'robo' ? 16 : 11) && rage(w, e, X.who, X.k * (1 - (tick - X.at) / KEEP * 0.5)) > 0.7) return { who: X.who, why: X.why };
-  if ((w.get(e, 'Mood')?.stress ?? 0) > 0.3) for (const o of foesOf(w, e)) if (ok(o, 4) && rage(w, e, o, 0.32) > 0.7) return { who: o, why: 'enojo' };
+  if ((w.get(e, 'Mood')?.stress ?? 0) > 0.15) for (const o of foesOf(w, e)) if (ok(o, 5) && rage(w, e, o, 0.38) > 0.6) return { who: o, why: 'enojo' };
   return null;
 }
 

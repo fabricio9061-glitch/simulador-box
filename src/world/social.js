@@ -27,7 +27,7 @@ export function socialSystem(w, tick) {
       const b = ppl[j], q = w.get(b, 'Position');
       if (Math.hypot(p.x - q.x, p.y - q.y) > 2.5) continue;
       const fight = w.get(a, 'Mood')?.break?.kind === 'furia' || w.get(b, 'Mood')?.break?.kind === 'furia';
-      if (!fight && clash(w, a, b)) bond(w, a, b, -0.035);
+      if (!fight && clash(w, a, b)) bond(w, a, b, -0.06);
       else if (!fight) bond(w, a, b, lifeStage(w, a) === 'young' && lifeStage(w, b) === 'young' ? 0.03 : 0.02);   // los chicos se hacen amigos jugando
     }
   }
