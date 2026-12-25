@@ -11,7 +11,7 @@ import { tileAt } from './anywhere.js';
 import { infect } from '../ai/vitality.js';
 import { remember } from '../ai/mind.js';
 import { scared } from './critter-mind.js';
-import { chooseSite } from './settlers.js?v=323';
+import { chooseSite } from './settlers.js?v=324';
 
 export const RAD_DAYS = 48;
 const STEP = 20, HEAL = 2, ILL_AT = 0.45;                                 // HEAL: cada cuántos días se achica

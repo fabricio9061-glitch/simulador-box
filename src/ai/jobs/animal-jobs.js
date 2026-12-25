@@ -10,6 +10,7 @@ const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a)
 import { DEN_JOBS, sleepsInDen } from '../../world/fox-den.js';
 import { findPath, escapePath } from '../pathfinding.js';
 import { armedOf, strikeBack } from '../../world/armed.js';
+import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
@@ -607,7 +608,7 @@ export const JOBS = {
       if (job.crop && (grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE)) {   // el ratón roe las espigas
         if (!job.noted) { job.noted = true; remember(b, 'food', x, y, ctx.tick, 0.6, 'campo'); }
         job.label = sp.seeds ? 'Comiendo trigo del campo' : w.get(e, 'Species').id === 'chicken' ? 'Picoteando el trigo del campo' : 'Comiendo los brotes del huerto';
-        nibbleCrop(grid, i, sp.seeds ? 0.002 : 0.003); n.hunger = Math.min(1, n.hunger + 0.004);
+        nibbleCrop(grid, i, sp.seeds ? 0.002 : 0.003); ateCrop(w, grid, e, sp.seeds ? 0.002 : 0.003); n.hunger = Math.min(1, n.hunger + 0.004);
         if (sp.greenWater) n.thirst = Math.min(1, (n.thirst ?? 1) + 0.002 * sp.greenWater);   // el brote tierno también moja
         return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';
       }
@@ -709,6 +710,7 @@ export const JOBS = {
           h.hp -= sp.attack * w.get(e, 'Genes').size * young * (w.get(t, 'Brain')?.asleep ? 1.5 : 1) / (1 + armedOf(w, t));   // dormida, la presa es más vulnerable; armada, se cubre
           h.cause = sp.name.toLowerCase();   // 'lobo', 'zorro', 'oso', 'serpiente'
           if (w.has(t, 'Person')) {
+            attacked(w, ctx.grid, e);
             if (ctx.tick >= (job.warned ?? 0)) { warn(ctx, t, e, q, true); job.warned = ctx.tick + 200; }
             const a = armedOf(w, t), me = w.get(e, 'Health');                // la persona se defiende: armada, casi siempre gana
             if (!w.get(t, 'Brain')?.asleep && me) {

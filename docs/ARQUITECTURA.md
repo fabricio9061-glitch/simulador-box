@@ -43,6 +43,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Conductas propias de las chicas | `ai/critter-ethology.js`, `ai/wild-ethology.js` |
 | Arrimarse a la comida antes de morder | `ai/reach.js` (animales grandes y aldeanos), `world/bite.js` (criaturas chicas y comida al nido) |
 | La mosca con la lluvia y el agua (y qué flota para los peces) | `world/fly-water.js` |
+| Qué madrigueras molestan, quién quiere taparlas y cómo lo hacen | `world/den-trouble.js` (`harm` en cada madriguera u osera, `brain.hole`, `village.holeParty`), `ai/jobs/fill-jobs.js` (FillDen). La boca tapada es `grid.filled` |
 | Defender la comida, esperar las sobras | `ai/spoils.js` |
 | El cocodrilo que arrastra su presa al agua, o sale a buscarla | `world/croc-haul.js`. Un cuerpo que alguien arrastra anota su lugar anterior en `car.pull`, y así `entity-render.js` lo mueve parejo |
 | Oler y desenterrar nidos | `ai/jobs/dig-nest.js` |
@@ -153,7 +154,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - El tornado (`src/world/tornado.js`, `grid.tornados`) y el susto del rayo (`grid.boom`) espantan por `gale`: los animales grandes y la gente con la tarea `FleeFire` (`hazardNear` en `volcano.js`), las criaturas chicas con `galeRun`. Nada de eso se guarda en la partida.
 - La mano sigue al puntero en cada cuadro (`holdStep` en `main.js`), también en pausa. El dibujo del embudo, del rayo y de la mano está en `src/render/powers.js`.
 
-### Bombas, meteoritos y radiación (v323)
+### Bombas, meteoritos y radiación (v324)
 
 - `src/world/bombs.js`: `drop` pone algo en `grid.falling` (va por ticks y no se guarda); al llegar, `explode` lastima, voltea, prende y abre un cráter en `grid.craters` (se guarda). `BOMBS` tiene el tamaño de cada una. `grid.boom` lleva su radio (`r`) y su clase (`k`) para `gale`.
 - `grid.craterAt` marca las casillas de cráter: sin pasto, sin carbón encima y sin plantas. Si alguien construye o ara ahí, esa parte queda rellenada (`fill`). El dibujo es la forma `crater` de `diggings.js`.
@@ -252,7 +253,8 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 - **Qué es roca.** Alrededor de las cuevas y del volcán se dibuja roca sobre casillas que en `map.bio` son pradera. Para saber si algo pisa roca se usa `onRock` o `rockIn` (`world/ground.js`), nunca el bioma solo.
 - **`ground.js` se importa siempre con el mismo `?v=`** (`main.js`, `grass.js`, `flowers.js`, `ores.js`, `wheat.js`, `bear-den.js`): con dos números habría dos suelos, y uno no sabría qué está cavado.
 - **`PAD` de `ground.js`** es lo que se calcula de más alrededor de cada pedazo. Tiene que cubrir lo más alto que un punto mira hacia el norte (el paredón de una cueva); si no, al pintar terreno queda una costura.
-- **Módulos en caché.** Si `main.js` empieza a usar algo nuevo de un módulo viejo sin subirle el `?v=N`, el juego publicado se rompe hasta que vence la caché. Pasó en la v144.
+- **El `?v=` de `src/` es uno solo desde la v323:** todos los módulos que lo llevan tienen el mismo número. Si cambiás uno, cambialos todos juntos con `sed`.
+- **Módulos en caché.** Lo mismo pasa con una función nueva en un módulo que se importa sin `?v=`: ponela en un archivo nuevo. Si `main.js` empieza a usar algo nuevo de un módulo viejo sin subirle el `?v=N`, el juego publicado se rompe hasta que vence la caché. Pasó en la v144.
 - **Probar piezas sueltas no alcanza.** La v185 dejó el juego sin cargar por un nombre importado dos veces. Siempre abrir el juego entero después de unir con `main`.
 - **Varias IA a la vez.** Dos versiones tomaron el mismo número más de una vez. Traé `main` justo antes de numerar.
 - **`o.away`** quiere decir que el animal migró (se alimenta solo y no se mueve). No usarlo para otra cosa.

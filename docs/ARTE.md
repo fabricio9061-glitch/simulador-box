@@ -212,11 +212,15 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - **Un nido de pasto** se hace brizna por brizna, con el grano del pasto y no el del suelo (`nests.js`): curvas que siguen la vuelta, la ronda con luz de un lado y el hueco en sombra. El suelo solo pone el lugar pisado (`bed`). Con el grano del suelo quedaba una mancha marrón y amarilla (v259).
 - El pasto del borde cuelga sobre la tierra llana, pero no sobre lo que está levantado (`UP`): si no, le come la punta.
 - Tierra en manchas suaves, con poco grano suelto: con mucho parece ruido.
+- **Una boca que están tapando** (v323) se achica por cuartos mientras le echan tierra; tapada, es un lomo bajo de tierra removida que el pasto cubre en 5 días.
+
+![La pelea con el oso y una boca antes y después de taparla, v323](img/madrigueras.jpg)
+
 - En la nieve quedan a la vista el hueco y la tierra más pisada.
 
-- **El cráter (v323)** es un tazón visto un poco de costado, no un círculo pintado: la pared de arriba a la izquierda queda en sombra, la de enfrente agarra luz, el borde se levanta y la tierra sale en lenguas. Con los días se achica y se suaviza.
+- **El cráter (v324)** es un tazón visto un poco de costado, no un círculo pintado: la pared de arriba a la izquierda queda en sombra, la de enfrente agarra luz, el borde se levanta y la tierra sale en lenguas. Con los días se achica y se suaviza.
 
-### Explosiones y tierra radiactiva (v323, `src/render/blasts.js`)
+### Explosiones y tierra radiactiva (v324, `src/render/blasts.js`)
 
 - Una explosión son bolas que se inflan, se enfrían (blanco, amarillo, naranja, rojo) y terminan en humo tibio, nunca gris puro. El punto es el del suelo (8 por casilla) y va a 16 cuadros por segundo. El polvo corre al ras en una franja despareja, no en bolas sueltas.
 - La tierra radiactiva es ceniza `#8d8672` partida en placas, con musgo `#949c3e`. Los árboles son los que había, secos y color óxido. Nada de verde flúor: lo que brilla son pocas motas, de noche.

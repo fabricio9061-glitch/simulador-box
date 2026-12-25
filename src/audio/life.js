@@ -10,7 +10,7 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=242';
+import { settings } from '../core/settings.js?v=324';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -41,7 +41,7 @@ const SAID_BY = [
 ];
 const BURST = { wood: ['', 0], stone: ['', 0], soil: ['dig', 5], grass: ['cut', 5], leaf: ['rustle', 5], splash: ['splash', 6], foam: ['pour', 4], steam: ['sizzle', 6], feather: ['flap', 5], heal: ['', 0] };   // hachazos y martillazos van con el dibujo del brazo (work)
 const TOOL = { Chop: ['chop', 11], Mine: ['pick', 11], MineIron: ['pick', 11], MineGold: ['pick', 11], MineObsidian: ['pick', 11], Build: ['hammer', 11], Upgrade: ['hammer', 11], Craft: ['hammer', 10] };
-const BUSY = { Milk: ['milk', 1.1, 3], Shear: ['cut', 1.3, 4], Forage: ['rustle', 2.6, 4], PickFruit: ['rustle', 2.6, 4], PlantOrchard: ['rustle', 3, 4], Farm: ['rustle', 3, 4], EatStored: ['munch', 1.6, 3], DrinkWater: ['sip', 1.6, 3], Drink: ['sip', 1.8, 4], Graze: ['munch', 3.4, 3.4], EatBerries: ['munch', 2.4, 3.4], Browse: ['munch', 2.6, 3.4], Bathe: ['splash', 1.8, 5], Uproot: ['knock', 1.2, 7], Caravan: ['coin', 9, 4] };
+const BUSY = { FillDen: ['dig', 1.2, 7], Milk: ['milk', 1.1, 3], Shear: ['cut', 1.3, 4], Forage: ['rustle', 2.6, 4], PickFruit: ['rustle', 2.6, 4], PlantOrchard: ['rustle', 3, 4], Farm: ['rustle', 3, 4], EatStored: ['munch', 1.6, 3], DrinkWater: ['sip', 1.6, 3], Drink: ['sip', 1.8, 4], Graze: ['munch', 3.4, 3.4], EatBerries: ['munch', 2.4, 3.4], Browse: ['munch', 2.6, 3.4], Bathe: ['splash', 1.8, 5], Uproot: ['knock', 1.2, 7], Caravan: ['coin', 9, 4] };
 const SEASON_TUNES = ['brote', 'siesta', 'hojas', 'nieve'];
 const heard = fx.heard ?? [];
 const pickOf = l => l[Math.floor(Math.random() * l.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));

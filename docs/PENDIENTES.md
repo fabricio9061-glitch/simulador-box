@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v322 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v323 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v320 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v323 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -12,13 +12,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-1. **Que los aldeanos tapen las madrigueras que les traen problemas** (aprobado el 25 dic). A medias y **sin fusionar**, en la rama `claude/project-thread-334ote`.
-   - **Cómo tiene que ser:** solo si molestan (comen del campo, rondan el corral, o el oso se mete en el pueblo). Un aldeano va, espanta a los de adentro y tapa la boca con tierra; si tiene hambre puede cazar al que sale. Los animales escapan y cavan otra más lejos. Con un zorro o un oso adentro van armados o en grupo. Cada uno decide, y a algunos les da pena, sobre todo si hay crías.
-   - **Qué hay:** `src/world/den-trouble.js` (el daño, quién la vio, qué opina cada uno, el grupo) y `src/ai/jobs/fill-jobs.js` (el trabajo), más los enganches en la simulación, el guardado, el sonido y el dibujo.
-   - **Qué anduvo, en escenas armadas** (madriguera y daño puestos a mano): conejos y ratones (2026), un aldeano que oyó crías y la dejó en paz (2026), zorro con crías (2026) y oso en grupo de cuatro (2026 y 11). Conejos y ratones cavaron otras a entre 14 y 22 casillas.
-   - **Qué falla:** en partidas normales, hasta el día 13 o 14 (2026, 11 y 777), **no taparon ninguna**. El daño de conejos y ratones que se vio no pasó de 0,35 y se actúa desde 1 (`ENOUGH` en `den-trouble.js`): hay que ajustar esa cuenta. En la 777 un oso pasó el límite, la gente quería ir y no lo hizo: falta ver por qué. En la escena del zorro de la 777 el grupo esperó y desistió.
-   - **Sin probar:** el dibujo corregido de la boca tapada, que el oso o la madre corran a la gente, cazar al conejo que sale, guardar y cargar, y el celular.
-   - **Para publicar:** número de versión, `?v=` de `diggings.js` y `entity-render.js` en todos los que los importan, README, REGLAS y ARQUITECTURA.
+(Nada pendiente: se hizo todo lo de esta lista.)
 
 ## Preguntas abiertas para el dueño
 
@@ -42,7 +36,8 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
-- Bombas, meteoritos y tierra radiactiva (v323): si le gusta cómo se ven, su fuerza, cómo suenan (acá no se pueden escuchar) y cuánto dura la radiación. Se probó cada una en tierra, agua, roca y arena en las semillas 2026, 11 y 777, unos 4 días; un pueblo de 9 con bomba común y otro con la gigante (se mudaron los que quedaron); guardar y cargar, y el celular simulado. Falta una partida larga: ver un cráter y la radiación sanar solos día por día.
+- Bombas, meteoritos y tierra radiactiva (v324): si le gusta cómo se ven, su fuerza, cómo suenan (acá no se pueden escuchar) y cuánto dura la radiación. Se probó cada una en tierra, agua, roca y arena en las semillas 2026, 11 y 777, unos 4 días; un pueblo de 9 con bomba común y otro con la gigante (se mudaron los que quedaron); guardar y cargar, y el celular simulado. Falta una partida larga: ver un cráter y la radiación sanar solos día por día.
+- Tapar madrigueras (v323): si le gusta y si pasa mucho o poco. En partidas normales de las semillas 2026, 11 y 777, entre los días 12 y 18, en la 2026 taparon solas dos o tres ratoneras y una osera; en la 11 y la 777 ninguna molestó lo suficiente. Con el daño puesto a mano se vio el zorro, los conejos, los ratones, la osera con el oso adentro y la pelea (el oso herido se fue y un aldeano salió lastimado), y guardar y cargar con una recién tapada. Falta ver que la madre pelee por sus crías, cazar al conejo que sale y el celular de verdad. Cuánto daño hace falta es `ENOUGH`, y cuántas ganas dan de ir, `CALL`, en `src/world/den-trouble.js`.
 - Los reinos disputan campos y tierra (v321): si le gusta y si pasa mucho o poco. Se vio en la semilla 777, con dos pueblos a 34 casillas: los dos líderes se animaron solos a construir del otro lado. Con el caso preparado: los echaron y abandonaron la obra, otra casa se terminó y corrió la frontera, el campo sembrado cambió de dueño con su ofensa, y con hambre robaron trigo y los vieron. En 5 días de las semillas 2026 y 11 nadie quiso, porque se llevaban bien. Falta una partida de muchos días y ver una guerra que empiece por esto.
 - Los reinos compiten por recursos (v319, rama `claude/project-thread-dxttud`, publicada): si le gusta y si hay pocos o muchos conflictos. Se vio, preparando el caso en la semilla 11: robo visto, reclamo y pelea; veta marcada con mojón; trato por hierro cumplido; pueblo nuevo fundado junto a la veta; guerra por hierro con saqueo; y guerra que termina en paz. Una partida guardada de la v318 abre bien. **Falta comprobar:** que el que gana la guerra quede con permiso para sacar en la tierra del vencido (`settleWars`, está escrito y nunca se vio pasar), que alguien se vaya cuando lo echan sin pelear, partidas de muchos días después de juntarlo con la v318 (antes se jugaron 8 a 10 días en 2026, 11 y 777; después, 2 días en 2026 y 777), el mojón en invierno y en el celular, y el rendimiento con muchos pueblos.
 - El desierto (v312): si le gusta cómo se ve, su tamaño y si hay pocos o muchos cactus. Se compararon 14 a 24 días en siete semillas, con y sin desierto: quedan parecidas las poblaciones, salvo los conejos (78 contra 145 en total; hay menos pradera). En las dos versiones algún mundo pierde las gallinas o los búhos dentro del año. Un pueblo adentro se miró 3 días. Todavía no tiene animales propios (camello, escorpión, lagartija): los que hay entran y salen.
