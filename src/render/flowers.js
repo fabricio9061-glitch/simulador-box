@@ -4,14 +4,15 @@
 // casilla con flores de verdad (grid.flower): de ahí sacan néctar las abejas y las mariposas.
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=326';
-import { windAt } from './grass.js?v=326';
-import { dugAt } from './ground.js?v=326';
-import { onCliff } from './mountain.js?v=326';
+import { half } from './plants.js?v=328';
+import { windAt } from './grass.js?v=328';
+import { dugAt } from './ground.js?v=328';
+import { onCliff } from './mountain.js?v=328';
 import { hash } from '../core/rng.js';
 import { FLOWERS, bloomOf } from '../world/insects.js';
 import { isTall } from '../world/flower-room.js';
 import { rimOf } from './pick-rim.js';
+import { nudge } from './apart.js';
 
 const UP = 14;                                                            // lo que las altas sobresalen de su casilla
 const GREEN = ['#2c5a38', '#3f7a3c', '#5c9c42', '#86bf52'];
@@ -67,7 +68,9 @@ function flowerTile(kind, stage, variant, fr) {
 // Flores del suelo. snowy: cuánta nieve hay (bajo la nieve no se ven).
 const stageOf = (k, b, season) => (FLOWERS[k].id === 'dandelion' && season === 2 ? 3 : b > 0.5 ? 2 : b > 0.15 ? 1 : 0);
 const artOf = (grid, i, k, stage, fr) => { const tx = i % grid.w, ty = (i / grid.w) | 0, seed = grid.map.seed ?? 0;
-  return { img: flowerTile(k, stage, Math.floor(hash(tx, ty, seed + 831) * 9), fr), dx: Math.round((hash(tx, ty, seed + 832) - 0.5) * (isTall(k) ? 2 : 8)), dy: Math.round((hash(tx, ty, seed + 833) - 0.5) * 6) - UP }; };   // corridas de a poco, que no se note la cuadrícula
+  const v = Math.floor(hash(tx, ty, seed + 831) * 9), b = rimOf(flowerTile(k, stage, v, 1)), dx0 = Math.round((hash(tx, ty, seed + 832) - 0.5) * (isTall(k) ? 2 : 8)), dy0 = Math.round((hash(tx, ty, seed + 833) - 0.5) * 6);
+  const [dx, dy] = isTall(k) ? [dx0, dy0] : nudge(grid, i, dx0, dy0, { x0: b.x0, x1: b.x1, y0: b.y0 - UP });
+  return { img: flowerTile(k, stage, v, fr), dx, dy: dy - UP }; };   // corridas de a poco, que no se note la cuadrícula
 const hidden = (grid, i) => dugAt(i) || onCliff(grid.map, i);
 // Qué parte del mapa ocupa el dibujo de la flor, en casillas (para tocarla). null: ahora no se ve.
 export function flowerSeen(grid, i, snowy) {

@@ -1,4 +1,5 @@
 import { nearDen, onRock } from './ground.js';
+import { hidesHome } from './drawn-room.js';
 import { B, BIOMES } from './biomes.js';
 import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -68,7 +69,7 @@ export function plantTrees(grid, grow = true) {
     if (grid.bush?.[i]) { grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1); }
   }
   if (grid.caves && !grow) for (let i = 0; i < n; i++) if (grid.tree[i] && onStone(grid, i)) { grid.tree[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; }
-  if (grow) for (let i = 0; i < n; i++) grid.tree[i] = !grid.treeCutUntil[i] && treeAt(grid, i) && !grid.built?.[i] && !grid.farm?.[i] ? 1 : 0;
+  if (grow) for (let i = 0; i < n; i++) grid.tree[i] = !grid.treeCutUntil[i] && treeAt(grid, i) && !grid.built?.[i] && !grid.farm?.[i] && !grid.herb?.[i] && !hidesHome(grid, i) ? 1 : 0;
   for (let i = 0; i < n; i++) if (grid.tree[i] && onShore(grid, i)) { grid.tree[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; }
 }
 
@@ -87,7 +88,7 @@ export function treeSystem(grid, tick) {
     const t = grid.treeCutUntil[i];
     if (!t) continue;
     if (t > tick) { const r = t - tick; if ((r <= SAPLING_TICKS && r > SAPLING_TICKS - HALF_DAY) || (r <= ROT_TICKS && r > ROT_TICKS - HALF_DAY)) grid.treeVersion++; continue; }   // asoma el brote / se pudre el tocón
-    if (grid.farm[i] || grid.built[i] || grid.plan[i]) continue;
+    if (grid.farm[i] || grid.built[i] || grid.plan[i] || hidesHome(grid, i)) continue;
     if (grid.pen?.[i] >= 0) { grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; continue; }   // dentro de un corral no vuelve a crecer
     if (grid.map.rad?.[i] || grid.craterAt?.[i]) { grid.treeCutUntil[i] = tick + SAPLING_TICKS + HALF_DAY; continue; }   // en tierra envenenada o en un cráter no brota nada: espera
     grid.treeCutUntil[i] = 0; if (grid.snag) grid.snag[i] = 0;
@@ -124,7 +125,7 @@ export function plantSpot(grid, v, rng) {
     const a = rng() * Math.PI * 2, r = R + 3 + rng() * 10, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
     if (!grid.inside(x, y) || !grid.terrainPassable(x, y) || nearDen(grid, x, y, 4)) continue;   // que la copa no tape una cueva
     const i = y * W + x;
-    if (!PLANT_FOR[grid.map.bio[i]] || grid.tree[i] || grid.treeCutUntil[i] || grid.farm[i] || grid.built[i] || grid.plan[i] || grid.road?.[i] || grid.blocked[i] || bushNear(grid, i) || grid.ore?.[i] || grid.pen?.[i] >= 0 || onRock(grid, x, y) || onStone(grid, i) || onShore(grid, i)) continue;
+    if (!PLANT_FOR[grid.map.bio[i]] || grid.tree[i] || grid.treeCutUntil[i] || grid.farm[i] || grid.built[i] || grid.plan[i] || grid.road?.[i] || grid.blocked[i] || hidesHome(grid, i) || grid.herb?.[i] || grid.herb?.[i - W] || bushNear(grid, i) || grid.ore?.[i] || grid.pen?.[i] >= 0 || onRock(grid, x, y) || onStone(grid, i) || onShore(grid, i)) continue;
     return i;
   }
   return -1;

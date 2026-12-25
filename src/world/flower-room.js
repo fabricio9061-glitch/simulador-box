@@ -1,5 +1,6 @@
 // Que las flores no nazcan encimadas. El girasol llega hasta la casilla de arriba y el dibujo de una mata o de un tronco se sale de la
 // suya, así que pegados quedan clavados uno en el otro. Las flores bajas solo se pisan con una mata que tengan al lado o justo adelante.
+import { covered } from './drawn-room.js';
 import { byHouse, plantTall, nearRoom } from './sunflowers.js';
 
 export const isTall = kind => kind === 5;                                 // el girasol, en FLOWERS (insects.js)
@@ -8,6 +9,7 @@ export const isTall = kind => kind === 5;                                 // el 
 export function flowerClash(grid, i, kind) {
   const W = grid.w, { tree, bush, ore, herb, built, farm, flower } = grid;
   if (grid.treeCutUntil?.[i] > (grid.tickNow ?? 0)) return true;          // un tocón: ahí vuelve a crecer el árbol
+  if (covered(grid, i)) return true;                                       // la taparía una carpa, una casa o la fogata
   if (bush[i - 1] || bush[i + 1] || bush[i + W]) return true;
   if (!isTall(kind)) return isTall(flower[i + W]);                         // la cabeza del girasol de adelante le quedaría encima
   for (const d of [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1]) if (tree[i + d] || bush[i + d]) return true;

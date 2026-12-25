@@ -1,0 +1,134 @@
+// La regla «nada encimado»: dos cosas del mapa no ocupan el mismo lugar, contando el dibujo entero y no solo el pie. Acá se acomoda lo
+// que ya quedó mal: al crear el mundo, al abrir una partida, al cambiar el terreno y apenas aparece una construcción nueva.
+// Lo que nace o se planta después ya pregunta antes (herbClash, bushClash, flowerClash, antSoil y covered, en drawn-room.js).
+import { drawings, eachTile, inFront, refreshCovered, covered, nestCovered } from './drawn-room.js';
+import { TICKS_PER_DAY } from '../core/time.js';
+import { hash } from '../core/rng.js';
+import { onCave, onRock } from './ground.js';
+import { waterIn } from './dry-land.js';
+import { plantable } from './trees.js';
+import { bushClash, spaceBushes } from './plant-room.js';
+import { flowerClash, isTall, spaceFlowers } from './flower-room.js';
+import { canFlower } from './insects.js';
+import { antSpotNear } from './spacing.js';
+
+// ---- matas que sirven (algodón, manzanilla, menta, aloe, cactus) ----
+const LOW = new Set([2, 3]);                                                 // manzanilla y menta: alfombras bajas, pueden ir pegadas entre sí
+export function herbClash(grid, i, h) {
+  const W = grid.w, { herb, bush, flower } = grid;
+  if (covered(grid, i)) return true;
+  if (grid.tree[i + W] || grid.treeCutUntil[i + W]) return true;             // la copa del árbol de adelante la taparía entera
+  for (const d of [-1, 1, W, -W]) {
+    if (bush[i + d] || (d !== -W && isTall(flower?.[i + d]))) return true;
+    if (herb[i + d] && !(LOW.has(h) && LOW.has(herb[i + d]))) return true;
+  }
+  return false;
+}
+export const herbFree = (grid, i) => !grid.rocky?.[i] && grid.terrainPassable(i % grid.w, (i / grid.w) | 0) && !grid.tree[i] && !grid.treeCutUntil[i] && !grid.bush[i] && !grid.farm[i] && !grid.built[i] && !grid.plan[i] && !grid.road?.[i] && !grid.blocked[i]
+  && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !grid.ore?.[i] && !grid.cone?.[i] && !grid.fire?.[i] && !(grid.burnt?.[i] > 30);
+export const canHerb = (grid, i, h) => plantable(grid, i % grid.w, (i / grid.w) | 0) && herbFree(grid, i) && !herbClash(grid, i, h);
+
+// La casilla más cercana a i donde ok(j), o -1. Un poco al azar, que no queden en fila.
+function nearest(grid, i, reach, ok) {
+  const W = grid.w, x0 = i % W, y0 = (i / W) | 0; let best = -1, bd = 1e9;
+  for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+    const x = x0 + dx, y = y0 + dy, d = Math.hypot(dx, dy) + hash(x, y, 93);
+    if (d < bd && x > 0 && y > 0 && x < W - 1 && y < grid.h - 1 && ok(y * W + x)) { bd = d; best = y * W + x; }
+  }
+  return best;
+}
+// Corre cada mata encimada al claro más cercano de su mismo terreno, con lo que tenía para cosechar. Sin lugar, se va.
+export function spaceHerbs(grid, reach = 10) {
+  if (!grid.herb) return 0;
+  const { herb, fruit } = grid, bio = grid.map.bio; let n = 0;
+  for (let i = 0; i < herb.length; i++) {
+    const h = herb[i]; if (!h || !herbClash(grid, i, h)) continue;
+    const has = fruit?.[i] ?? 0; herb[i] = 0; if (fruit) fruit[i] = 0; n++;
+    const j = nearest(grid, i, reach, k => k !== i && bio[k] === bio[i] && !herb[k] && canHerb(grid, k, h)); if (j < 0) continue;
+    herb[j] = h;
+    if (fruit) { fruit[j] = has; if (grid.plantK) { grid.plantK[j] = grid.plantK[i]; grid.plantK[i] = 0; } }
+    if (grid.flower?.[j]) { grid.flower[j] = 0; grid.nectar[j] = 0; grid.flowerCount = Math.max(0, (grid.flowerCount ?? 1) - 1); }
+  }
+  if (n) grid.plantV = -1;                                                   // rehacer la lista de plantas (harvest.js)
+  return n;
+}
+
+// ---- lo que quedó debajo de una construcción ----
+// Los árboles se talan, también los de justo adelante, que le echan la copa encima (la madera va al montón del pueblo). La fila de más
+// atrás no cuenta: ahí el árbol asoma por detrás del techo.
+function fellUnder(grid, w, d) {
+  let n = 0;
+  if (d.st.kind === 'stash') return;                                         // recién llegados, un montoncito en el suelo: todavía no talan
+  const fell = (i, row) => {
+    if ((!row && !d.fire && d.box[3] - d.box[2] > 3) || !(grid.tree[i] || grid.treeCutUntil[i])) return;
+    if (grid.tree[i]) { const inv = w.get(d.e, 'Inventory'); if (inv) inv.items.wood = (inv.items.wood ?? 0) + 2; }
+    grid.tree[i] = 0; grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; if (grid.snag) grid.snag[i] = 0; n++;
+  };
+  eachTile(grid, d, fell); eachTile(grid, inFront(d), i => fell(i, 1));
+  if (n) grid.treeVersion++;
+}
+function moveOres(grid) {
+  let n = 0;
+  for (const i of [...(grid.oreList ?? [])]) {
+    if (!grid.ore[i] || !covered(grid, i)) continue;
+    const kind = grid.ore[i], left = grid.oreLeft[i], bio = grid.map.bio;
+    const j = nearest(grid, i, 12, k => { const x = k % grid.w, y = (k / grid.w) | 0; return bio[k] === bio[i] && herbFree(grid, k) && !grid.herb?.[k] && !covered(grid, k) && !onCave(grid, x, y, 1) && !onRock(grid, x, y) && ![-1, 1, grid.w, -grid.w].some(d => grid.ore[k + d] || grid.tree[k + d] || grid.bush[k + d] || grid.farm[k + d]); });
+    if (j < 0) continue;
+    grid.ore[i] = 0; grid.oreLeft[i] = 0; grid.ore[j] = kind; grid.oreLeft[j] = left; grid.oreList[grid.oreList.indexOf(i)] = j; n++;
+  }
+  if (n) grid.oreVersion = (grid.oreVersion ?? 0) + 1;
+}
+function moveAnthills(grid) {
+  for (const a of grid.anthills ?? []) {
+    if (a.dead || !covered(grid, Math.floor(a.y) * grid.w + Math.floor(a.x))) continue;
+    const at = antSpotNear(grid, a.x, a.y, 10, 3, a); if (at) [a.x, a.y] = at;
+  }
+}
+
+// Los nidos en el suelo (la pata y la cocodrila), con sus huevos: el que los cuida va con ellos.
+const nestOf = c => (c.gone ? null : c.k === 'duck' && c.eggs > 0 && c.nx != null ? { x: c.nx, y: c.ny, put: (x, y) => { c.nx = x; c.ny = y; } } : c.k === 'caiman' && c.nest?.eggs > 0 ? { x: c.nest.x, y: c.nest.y, put: (x, y) => { c.nest.x = x; c.nest.y = y; } } : null);
+function moveNests(grid) {
+  for (const c of grid.critters ?? []) {
+    const n = nestOf(c); if (!n || !nestCovered(grid, n.x, n.y)) continue;
+    const j = nearest(grid, Math.floor(n.y) * grid.w + Math.floor(n.x), 10, k => { const x = k % grid.w, y = (k / grid.w) | 0; return herbFree(grid, k) && !grid.herb?.[k] && !nestCovered(grid, x + 0.5, y + 0.5) && !onCave(grid, x, y, 1) && !onRock(grid, x, y) && !waterIn(grid, x, y, [-1, 1, -1, 1]) && ![-1, 1, grid.w].some(d => grid.tree[k + d] || grid.bush[k + d] || grid.ore?.[k + d]); });
+    if (j < 0) continue;
+    const x = j % grid.w + 0.5, y = ((j / grid.w) | 0) + 0.5, dx = x - n.x, dy = y - n.y;
+    if (Math.hypot(c.x - n.x, c.y - n.y) < 0.8) { c.x += dx; c.y += dy; }     // estaba echado encima
+    if (c.tx != null && Math.hypot(c.tx - n.x, c.ty - n.y) < 0.8) { c.tx += dx; c.ty += dy; }
+    n.put(x, y); grid.homesAt = null;
+  }
+}
+
+// Todo junto. Con now en false corre solo si apareció o se fue una construcción, y cuatro veces por día por lo que creció.
+export function noOverlap(grid, w, tick = 0, now = true) {
+  if (!now && tick % 50) return;
+  const list = drawings(grid, w); let sum = 7;
+  for (const d of list) sum = (Math.imul(sum, 31) + d.x * 1021 + d.y * 7 + d.box[0] * 3 + d.box[2]) | 0;
+  if (!now && sum === grid.apartSum && tick % (TICKS_PER_DAY / 4)) return;
+  const fresh = now || sum !== grid.apartSum;
+  grid.apartSum = sum; refreshCovered(grid, list);
+  if (fresh) { for (const d of list) fellUnder(grid, w, d); moveOres(grid); spaceBushes(grid); moveAnthills(grid); moveNests(grid); }
+  spaceHerbs(grid); spaceFlowers(grid, canFlower);
+}
+
+// Cuenta lo que está encimado, por pareja. Tiene que dar vacío: lo mira herramientas/revisar.mjs.
+export function overlaps(grid, w) {
+  const out = {}, add = (k, i) => (out[k] ??= []).push([i % grid.w, (i / grid.w) | 0]), list = drawings(grid, w), over = new Map();
+  for (const d of list) eachTile(grid, d, (i, row) => {
+    const me = d.fire ? 'fogata' : d.st.kind, was = over.get(i); if (was && was.d.e !== d.e) add([was.me, me].sort().join(' y '), i);
+    over.set(i, { d, me, back: !row && !d.fire && d.box[3] - d.box[2] > 3 });
+  });
+  for (const i of grid.drawnFront ?? []) if (grid.tree[i]) add('árbol tapando un edificio', i);
+  for (let i = 0; i < grid.tree.length; i++) {
+    const o = over.get(i), h = grid.herb?.[i], f = grid.flower?.[i];
+    if (o) for (const [name, is] of [['árbol', grid.tree[i] && !o.back && o.me !== 'stash'], ['mata', grid.bush[i]], ['piedra', grid.ore?.[i]], ['planta', h], ['flor', f], ['campo', grid.farm[i]], ['cerca', grid.built[i] && grid.built[i] !== 14]]) if (is) add(`${name} y ${o.me}`, i);
+    if (h && !o && herbClash(grid, i, h)) add('planta encimada', i);
+    if (f && !o && flowerClash(grid, i, f)) add('flor encimada', i);
+    if (grid.bush[i] && !o && bushClash(grid, i, true)) add('mata encimada', i);
+    // (un campo recién marcado, sin arar, todavía puede tener árboles: los están por talar)
+    const here = [grid.tree[i], grid.bush[i], grid.ore?.[i], h, f, grid.farm[i] > 1].filter(Boolean).length; if (here > 1) add('dos en una casilla', i);
+  }
+  for (const [name, l] of [['hormiguero', grid.anthills], ['madriguera', grid.burrows]]) for (const a of l ?? []) { const i = Math.floor(a.y) * grid.w + Math.floor(a.x), o = over.get(i); if (o && !a.dead && !a.gone) add(`${name} y ${o.me}`, i); }
+  for (const c of grid.critters ?? []) { const q = nestOf(c); if (q && nestCovered(grid, q.x, q.y)) add('nido y edificio', Math.floor(q.y) * grid.w + Math.floor(q.x)); }
+  return out;
+}
