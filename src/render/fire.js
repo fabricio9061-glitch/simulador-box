@@ -1,7 +1,7 @@
 // Incendios con el mismo grano que el terreno de cerca y la lava:
 // llamas hechas de un campo de calor que sube y ondula (no rectángulos apilados), con núcleo blanco, amarillo,
 // naranja y puntas rojas que se cortan; el fuego crece al prender, ruge y se apaga dejando brasas.
-// El suelo quemado es una mancha de carbón y ceniza de bordes redondeados y tramados, con un anillo de pasto
+// El suelo quemado es una mancha de carbón y ceniza de borde torcido, con un anillo de pasto
 // chamuscado, que se achica de a poco mientras el pasto vuelve a crecer.
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
@@ -13,7 +13,7 @@ import { FIRST_LAND } from '../world/biomes.js';
 const TX = 8;                                                   // puntos por casilla (como la lava y la roca)
 
 // ---- suelo quemado ----
-const CHAR = [[30, 26, 25], [42, 36, 33], [56, 49, 44]], ASH = [[96, 90, 86], [124, 118, 112]], SCORCH = [[104, 86, 50], [82, 70, 42]];
+const CHAR = [[38, 32, 38], [52, 44, 46], [70, 59, 56]], ASH = [[92, 85, 86], [116, 108, 106]], STICK = [122, 92, 66], SCORCH = [[104, 86, 50], [82, 70, 42]];
 let layer = null, layerSum = -1, layerAt = 0, layerGrid = null;
 function burntSum(grid) {
   let s = 0;
@@ -33,7 +33,7 @@ function buildLayer(grid) {
   let x0 = grid.w, y0 = grid.h, x1 = -1, y1 = -1;
   for (let i = 0; i < grid.burnt.length; i++) if (grid.burnt[i] || grid.fire[i]) { const x = i % grid.w, y = (i / grid.w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (x1 < 0) return;
-  x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(grid.w - 1, x1 + 1); y1 = Math.min(grid.h - 1, y1 + 1);
+  x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(grid.w - 1, x1 + 2); y1 = Math.min(grid.h - 1, y1 + 2);
   const bw = (x1 - x0 + 1) * TX, bh = (y1 - y0 + 1) * TX, img = c.createImageData(bw, bh), d = img.data, seed = (grid.map.seed ?? 1) + 401;
   // el pasto entre los árboles también se quema: cada casilla toma algo del vecino más quemado (rellena los huecos de una casilla)
   const raw = burntAt(grid), G = grid.w, dil = new Float32Array(grid.w * grid.h);
@@ -45,19 +45,28 @@ function buildLayer(grid) {
     dil[i] = m;
   }
   const val = i => dil[i];
+  // cuánto se quemó cada punto, con el borde torcido; después se pinta mirando al vecino de arriba, como el resto del suelo
+  const burn = new Float32Array(bw * bh);
   for (let py = 0; py < bh; py++) for (let px = 0; px < bw; px++) {
-    const X = x0 * TX + px, Y = y0 * TX + py;
-    const v = bilerp(grid, (X + 0.5) / TX, (Y + 0.5) / TX, val);
-    if (v < 0.04) continue;
-    const dd = bayer(X, Y), n = vnoise(X / 6, Y / 6, seed), s = v + (n - 0.5) * 0.35 + dd * 0.16;
-    if (s < 0.18) continue;
+    const fx = (x0 * TX + px + 0.5) / TX, fy = (y0 * TX + py + 0.5) / TX, v = bilerp(grid, fx + (vnoise(fx * 1.7, fy * 1.7, seed) - 0.5) * 1.1, fy + (vnoise(fx * 1.7, fy * 1.7, seed + 5) - 0.5) * 1.1, val);
+    burn[py * bw + px] = v < 0.04 ? 0 : v + (vnoise(fx * 3.4, fy * 3.4, seed + 6) - 0.5) * 0.3;
+  }
+  for (let py = 0; py < bh; py++) for (let px = 0; px < bw; px++) {
+    const X = x0 * TX + px, Y = y0 * TX + py, s = burn[py * bw + px];
+    if (s < 0.16) continue;
+    const up = n => (py >= n ? burn[(py - n) * bw + px] : 0), big = vnoise(X / 7, Y / 5, seed + 1), small = vnoise(X / 2.6, Y / 2, seed + 2), h = hash(X, Y, seed + 3);
     let col, al = 1;
-    if (s < 0.3) { col = SCORCH[vnoise(X / 3, Y / 3, seed + 1) + dd * 0.4 < 0.5 ? 0 : 1]; al = 0.75; }   // pasto chamuscado del borde
+    if (s < 0.3) { if (small + (0.3 - s) * 2.4 > 0.78) continue; col = SCORCH[big + small < 1 ? 0 : 1]; al = 0.8; }   // pasto chamuscado del borde, que se pierde de a matas
     else {
-      const m = vnoise(X / 4, Y / 4, seed + 2) + dd * 0.35;
-      col = s > 0.62 ? CHAR[m < 0.45 ? 0 : 1] : CHAR[m < 0.4 ? 1 : 2];
-      if (hash(X >> 1, Y >> 1, seed + 3) < 0.05 + (1 - v) * 0.1) col = ASH[hash(X, Y, seed + 4) < 0.5 ? 0 : 1];   // motas de ceniza
-      al = Math.min(1, 0.55 + v * 0.6);
+      const top = up(1) < 0.3 ? 1 : up(2) < 0.3 ? 2 : 0;
+      if (top && hash(X, Y - top, seed + 7) * 2.6 > top) { col = SCORCH[1]; al = 0.9; }                        // briznas secas que cuelgan sobre la tierra negra
+      else {
+        const t = s * 1.5 + (0.5 - big) * 1.5 + (0.5 - small) * 1.1 + (h - 0.5) * 0.5;
+        col = CHAR[t > 1.2 ? 0 : t > 0.55 ? 1 : 2];
+        if (big > 0.62 && small > 0.46) col = ASH[small > 0.62 ? 1 : 0];                                       // la ceniza se junta en manchones
+        else if (h < 0.018) col = STICK;                                                                       // algún palito a medio quemar
+        al = Math.min(1, 0.6 + s * 0.6);
+      }
     }
     const o = (py * bw + px) * 4;
     d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = al * 255;
