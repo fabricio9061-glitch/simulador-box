@@ -1,9 +1,10 @@
 // Algas en el agua: praderas en el fondo bajito de la orilla que se mecen con el agua. Crecen de a manchones, no una por
 // casilla. Cuantas más algas le quedan a ese lago (o al mar), más grandes y tupidos son los manchones: si los peces y las
-// tortugas se las comen, se achican.
+// tortugas se las comen, se achican. Cada mata entra entera en el agua que se ve, también cuando se mece: ver `placeIn`.
 import { TILE } from './terrain-render.js';
 import { algaeOf } from '../world/algae.js';
 import { vnoise } from './noise.js';
+import { inWater, waterStamp } from './water.js?v=313';
 
 const h01 = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 const SEASON = [1, 1, 0.75, 0.35];                                       // en invierno casi no hay
@@ -15,7 +16,7 @@ const TONES = [
 ];
 // Cada mata es un dibujito guardado, con sus hojas ya inclinadas: se dibuja de una vez. Todas van en una sola lámina.
 const SW = 16, SH = 14, SWAYS = 7, FORMS = 5, KINDS = 3;
-let sheet = null;
+let sheet = null, edges = null;                                           // edges: por dibujo, hasta dónde llega cada renglón a izquierda y derecha al mecerse
 function clumps() {
   if (sheet) return sheet;
   sheet = document.createElement('canvas'); sheet.width = SW * SWAYS; sheet.height = SH * FORMS * KINDS;
@@ -35,13 +36,46 @@ function clumps() {
       }
     }
   }
+  const all = x.getImageData(0, 0, sheet.width, sheet.height).data;
+  edges = Array.from({ length: KINDS * FORMS }, (_, d) => {
+    const rows = [];
+    for (let r = 0; r < SH; r++) {
+      let a = SW, b = -1;
+      for (let c = 0; c < sheet.width; c++) if (all[((d * SH + r) * sheet.width + c) * 4 + 3]) { a = Math.min(a, c % SW); b = Math.max(b, c % SW); }
+      if (b >= 0) rows.push([a - 8, b - 7, r - SH + 1]);                    // desde el pie de la mata, en puntos de 16 por casilla
+    }
+    return rows;
+  });
   return sheet;
 }
+// ¿Entra ese dibujo entero en el agua, con el pie en (x, y) (en casillas)? La orilla dibujada es una curva que no sigue las
+// casillas, así que se pregunta por el agua pintada. Se deja libre un punto del suelo alrededor: la mata no toca la tierra.
+function fitsIn(rows, x, y) {
+  for (const [a, b, r] of rows) {
+    const Y = y * 8 + r / 2, x0 = x * 8 + a / 2 - 1, x1 = x * 8 + b / 2 + 1;
+    for (let X = x0; X < x1 + 1; X++) { const q = Math.floor(Math.min(X, x1)); if (!inWater(q, Math.floor(Y - 1)) || !inWater(q, Math.floor(Y + 1.5))) return false; }
+  }
+  return true;
+}
+// El lugar de una mata: donde le tocó; si se sale, corrida hacia el agua lo menos posible; si no hay lugar, una más chica; y
+// si tampoco, ahí no crece. Devuelve [x, y, dibujo] o null.
+function placeIn(x, y, kind, form) {
+  for (let f = form; f >= 0; f = f > 0 ? Math.floor(f / 2) : -1) {
+    const d = kind * FORMS + f, rows = edges[d];
+    if (fitsIn(rows, x, y)) return [x, y, d];
+    for (let r = 0.2; r < 1.1; r += 0.2) for (let k = 0; k < 12; k++) {
+      const X = x + Math.cos(k * 0.5236) * r, Y = y + Math.sin(k * 0.5236) * r;
+      if (fitsIn(rows, X, Y)) return [X, Y, d];
+    }
+  }
+  return null;
+}
 // Dónde puede haber algas (donde llega la luz: cerca de la orilla). Solo cambia cuando el agua sube o baja.
-let light = null, lightKey = null, lightV = -1, lightAll = null;
+let light = null, lightKey = null, lightV = '', lightAll = null, spots = new Map();   // spots: el lugar ya buscado de cada mata
 function lightOf(grid) {
-  if (light && lightKey === grid.lakeId && lightV === grid.lakeVersion) return light;
-  lightKey = grid.lakeId; lightV = grid.lakeVersion;
+  const v = `${grid.lakeVersion}|${waterStamp()}`;
+  if (light && lightKey === grid.lakeId && lightV === v) return light;
+  lightKey = grid.lakeId; lightV = v; spots = new Map();
   const w = grid.w, h = grid.h, N = w * h, wet = i => grid.lakeId[i] >= 0 && grid.lakeWet[i];
   light = new Float32Array(N); lightAll = [];
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
@@ -72,12 +106,18 @@ export function drawAlgae(ctx, grid, cam, vw, vh, timeMs) {
     if (a <= 0.02) continue;
     const bed = vnoise(X / 2.7, Y / 2.7, seed) - (1 - a * (0.45 + 0.35 * near[i]));   // manchones, más anchos cuantas más algas hay
     if (bed < 0) continue;
-    const n = 1 + Math.min(3, Math.floor(bed * 7 + h01(i, 2))), shore = !(near[i - w] || grid.lakeWet[i - w]);   // contra la orilla de arriba no asoman sobre la tierra
+    const n = 1 + Math.min(3, Math.floor(bed * 7 + h01(i, 2)));
     for (let s = 0; s < n; s++) {
-      const sx = bx + (0.1 + h01(i, 3 + s) * 0.8) * t, sy = by + (shore ? 0.92 : (s + 0.4 + h01(i, 7 + s) * 0.6) / n) * t;
-      const kind = vnoise(X / 5, Y / 5, seed + 3) > 0.52 ? 2 : grid.lakes[L].sea ? 1 : 0, form = Math.floor(h01(i, 11 + s) * 4.99);
+      const id = (i * 4 + s) * 4 + n - 1;
+      let at = spots.get(id);
+      if (at === undefined) {
+        const kind = vnoise(X / 5, Y / 5, seed + 3) > 0.52 ? 2 : grid.lakes[L].sea ? 1 : 0, form = Math.floor(h01(i, 11 + s) * 4.99);
+        spots.set(id, at = placeIn(X + 0.1 + h01(i, 3 + s) * 0.8, Y + (s + 0.4 + h01(i, 7 + s) * 0.6) / n, kind, form));
+      }
+      if (!at) continue;
+      const sx = cam.x + at[0] * t, sy = cam.y + at[1] * t;
       const sway = Math.round((Math.sin(timeMs / 1100 + X * 0.6 + Y * 0.35 + s * 0.4) + 1) / 2 * (SWAYS - 1));   // la misma onda recorre la pradera
-      ctx.drawImage(img, sway * SW, (kind * FORMS + form) * SH, SW, SH, Math.round(sx - 8 * px), Math.round(sy - (SH - 1) * px), sw, sh);
+      ctx.drawImage(img, sway * SW, at[2] * SH, SW, SH, Math.round(sx - 8 * px), Math.round(sy - (SH - 1) * px), sw, sh);
     }
   }
 }

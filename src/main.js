@@ -52,9 +52,9 @@ import { shoalText } from './world/pond-life.js';
 import { duckText } from './world/critters.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
-import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=312';
+import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=313';
 import { planktonMean } from './world/plankton.js';
-import { drawAlgae } from './render/algae.js?v=312';
+import { drawAlgae } from './render/algae.js?v=313';
 import { lilyAt, lilyPic } from './render/lilies.js?v=312';
 import { lilyInfo } from './world/lilies.js';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
@@ -129,14 +129,14 @@ import { spaceBushes } from './world/plant-room.js';
 import { deathSystem } from './systems/death.js?v=312';
 import { TILE } from './render/terrain-render.js?v=239';
 import { farTrees, bushSum } from './render/plants-far.js?v=312';
-import { drawEntities, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=312';
+import { drawEntities, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=313';
 import { drawOres } from './render/ores.js?v=312';
 import { raiseHeights, offWalls } from './world/height.js';
 import { onFoot } from './world/solid.js';
 import { syncGround, syncFields, syncDigs, digOf, rockSprite, groundCanvas, snowCanvas } from './render/ground.js?v=312';
-import { drawNests } from './render/nests.js?v=312';
+import { drawNests } from './render/nests.js?v=313';
 import { drawDigPick, rockPatch, fieldPatch } from './render/diggings.js?v=312';
-import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=312';
+import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=313';
 import { drawGrass } from './render/grass.js?v=312';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z } from './render/hd.js';
@@ -157,7 +157,7 @@ import * as feats from './core/achievements.js?v=312';
 import { medal } from './ui/medals.js?v=312';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 312;
+export const VERSION = 313;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)

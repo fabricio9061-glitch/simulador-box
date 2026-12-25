@@ -316,6 +316,7 @@ export function washAt(X, Y) {
   return (u < 0.22 ? u / 0.22 : 1 - (u - 0.22) / 0.6) * (1.2 + Math.max(0, force) * 7) + D;
 }
 export const inWater = (X, Y) => X < 0 || Y < 0 || X >= W * TX || Y >= H * TX || dist[Y * W * TX + X] >= 0;   // un punto del suelo, ¿es agua?
+export const waterStamp = () => stamp;                                      // cambia cuando cambió la orilla
 // El agua de ese momento (espuma y lámina) sobre un rectángulo del suelo, para pintarla encima de lo que dibuja otro (nests.js).
 export function washOver(g, X, Y, w, h, k) {
   const [x0, y0] = front.box; g.imageSmoothingEnabled = false;
