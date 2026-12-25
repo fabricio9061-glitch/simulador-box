@@ -1,21 +1,14 @@
-// Efectos visuales que no cambian la simulación: textos flotantes ("+3 madera") y partículas (astillas, polvo).
+// Efectos que no cambian la simulación: lo que se oye y las partículas (astillas, polvo).
 // Viven en tiempo real (performance.now) y el dibujo los borra cuando terminan.
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-// Lo que se acaba de oír: textos y partículas con su lugar, para el sonido (audio/life.js los retira en cada cuadro).
+// Lo que se acaba de oír: lo que dijeron y las partículas, con su lugar, para el sonido (audio/life.js los retira en cada cuadro).
 export const heard = [];
 const hearIt = o => { if (heard.length < 80) heard.push(o); };
 
-export const floaters = [];
-// who: 'animal' (por defecto) solo se ve con la cámara cerca; 'people' y 'event' se ven siempre.
-export function floatText(x, y, text, color = '#f4f1ea', who = 'animal') {
-  const t = now();
-  hearIt({ x, y, text });
-  // sin amontonar: no repite el mismo grito cerca mientras el anterior sigue en pantalla, ni tapa otro texto que está justo ahí
-  if (floaters.some(f => t - f.born < 1400 && Math.abs(f.x - x) < (f.text === text ? 6 : 1.2) && Math.abs(f.y - y) < (f.text === text ? 4 : 0.8))) return;
-  if (floaters.length > 60) floaters.shift();
-  floaters.push({ x, y, text, color, who, born: t });
-}
+export const floaters = [];                                              // ya no se usa: queda para el navegador que todavía guarda un entity-render.js viejo
+// Lo que alguien dice o le pasa ("¡Muu!", "¡Zas!"). No se escribe en el mapa (lo pidió el dueño): se oye. audio/life.js lo convierte en su voz.
+export function floatText(x, y, text) { hearIt({ x, y, text }); }
 
 // Partículas en coordenadas del mundo (casillas). kind elige color y movimiento.
 const KINDS = {
