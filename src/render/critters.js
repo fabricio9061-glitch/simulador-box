@@ -7,20 +7,20 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig } from './critter-rig.js?v=274';
+import { critterRig, putRig } from './critter-rig.js?v=276';
 import { trunkOf } from '../world/cat-climb.js';
-import { fishFrame } from './fish.js?v=274';
-import { flooded } from './nests.js?v=274';
-import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide } from './from-above.js?v=274';
-import { swimChain, paintSwimmer } from './swimmers.js?v=274';
+import { fishFrame } from './fish.js?v=276';
+import { flooded } from './nests.js?v=276';
+import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide } from './from-above.js?v=276';
+import { swimChain, paintSwimmer } from './swimmers.js?v=276';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS } from '../world/pond-life.js';
-import { drawBirdNests } from './bird-nests.js?v=274';
+import { drawBirdNests } from './bird-nests.js?v=276';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=274';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=276';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -529,7 +529,7 @@ function drawCaiman(ctx, c, grid, x, gy, y, S, t, timeMs, tl) {
   }
   if (c.s === 'lunge' || (c.s === 'eat' && Math.floor(timeMs / 300 + c.ph * 5) % 3 === 0)) {   // el agua que salpica alrededor de la cabeza
     ctx.fillStyle = 'rgba(240,248,255,0.85)';
-    for (let k = 0; k < 8; k++) { const a = k * 0.8 + timeMs / 200, d = 7 + (k % 3) * 4; ctx.fillRect(X(nx - ax * 6 + Math.cos(a) * d), Y(ny - ay * 6 + Math.sin(a) * d), q * 2, q * 2); }
+    for (let k = 0; k < 8; k++) { const a = k * 0.8 + timeMs / 200, d = 11 + (k % 3) * 3; ctx.fillRect(X(nx - ax * 6 + Math.cos(a) * d), Y(ny - ay * 6 + Math.sin(a) * d), q * 2, q * 2); }
   }
 }
 const CROC_RING = 11;

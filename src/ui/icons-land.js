@@ -2,8 +2,8 @@
 // árboles y la casa de verdad en chiquito. Sin contorno negro: el borde es la sombra de cada cosa.
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame } from '../render/plants.js?v=274';
-import { houseFrame } from '../render/houses.js?v=274';
+import { half, treeFrame } from '../render/plants.js?v=276';
+import { houseFrame } from '../render/houses.js?v=276';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
