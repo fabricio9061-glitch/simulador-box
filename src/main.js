@@ -31,7 +31,7 @@ import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, place
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { commonsSystem, canPlaza } from './world/commons.js';
-import { drawFlowers } from './render/flowers.js?v=260';
+import { drawFlowers } from './render/flowers.js?v=262';
 import { drawHivesFar, drawBugs } from './render/insects.js?v=260';
 import { burrowAt } from './world/burrows.js';
 import { warrenSystem, warrenText, burrowCard } from './world/warren.js';
@@ -111,12 +111,13 @@ import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
 import { TILE } from './render/terrain-render.js?v=239';
 import { farTrees, bushSum } from './render/plants-far.js?v=243';
-import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=261';
-import { drawOres } from './render/ores.js?v=260';
-import { syncGround, syncFields, syncDigs, digOf, groundCanvas, snowCanvas } from './render/ground.js?v=260';
-import { drawDigPick } from './render/diggings.js?v=260';
+import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=262';
+import { drawOres } from './render/ores.js?v=262';
+import { syncGround, syncFields, syncDigs, digOf, groundCanvas, snowCanvas } from './render/ground.js?v=262';
+import { drawNests } from './render/nests.js?v=262';
+import { drawDigPick } from './render/diggings.js?v=262';
 import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=239';
-import { drawGrass } from './render/grass.js?v=260';
+import { drawGrass } from './render/grass.js?v=262';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z } from './render/hd.js';
 import { humanFrame } from './render/rig-human.js?v=260';
@@ -132,7 +133,7 @@ import { createSound } from './audio/life.js?v=260';
 import { buildMenu } from './ui/menu.js?v=257';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 261;
+export const VERSION = 262;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -659,6 +660,7 @@ function draw() {
   drawLava(ctx, grid, cam, now, vw, vh);
   drawCraters(ctx, grid, cam, now, vw, vh, clock.darkness());
   if (cam.z < HD_Z) drawOres(ctx, grid, cam, now, vw, vh, snowy);            // de cerca se ordenan con árboles y animales (drawEntities)
+  drawNests(ctx, cam, vw, vh, snowy);
   drawFlowers(ctx, grid, cam, vw, vh, snowy, now);
   if (thing?.k === 'anthill') drawDigPick(ctx, cam, digOf(`ant${thing.o.x},${thing.o.y}`)); else if (thing?.k === 'burrow') drawDigPick(ctx, cam, digOf('bur' + thing.o.id));   // hormigueros, madrigueras y nidos son parte del suelo: solo falta el borde del elegido
   drawAlgae(ctx, grid, cam, vw, vh, now);                                   // algas en el agua bajita de la orilla
