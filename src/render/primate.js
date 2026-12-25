@@ -9,9 +9,9 @@
 //   por vez, según lo que sube;
 // · de rama en rama vuela estirado, las manos adelante para agarrarse y la cola atrás;
 // · duerme hecho un bollo con la cabeza en las rodillas; toma agua agachado.
-import { newBody, stepBody, paintBody, bodyKey, px, R, voval, line } from './body.js?v=291';
-import { bake, now, blink, frac } from './rig-kit.js?v=291';
-import { lookOf } from './bodies.js?v=291';
+import { newBody, stepBody, paintBody, bodyKey, px, R, voval, line } from './body.js?v=294';
+import { bake, now, blink, frac } from './rig-kit.js?v=294';
+import { lookOf } from './bodies.js?v=294';
 
 const M_COL = { base: '#7a5234', back: '#5c3c2a', belly: '#b08a5e', far: '#4a3226', near: '#7a5234', limb2: '#6a4630', tail: '#6a4630', paw: '#c49a72', farPaw: '#7a5a44',
   face: '#dcb48c', faceL: '#f0d4ae', faceD: '#9a6e50', dark: '#2e2018', rim: '#2a1c12', bellyAt: 0.6 };

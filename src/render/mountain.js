@@ -86,13 +86,14 @@ export function rockMass(map, fx, fy) {
   return lerpArr(F.rock, F.W, F.H, ux, uy) + (vnoise(fx * 1.6, fy * 1.6, s + 810) - 0.5) * 0.3 + (vnoise(fx * 4, fy * 4, s + 811) - 0.5) * 0.12;
 }
 // Altura de la roca en un punto: el pie es bajo y el corazón de la sierra alto, con crestas que se ramifican.
+// (Poca arruga chica: repisas amplias y paredones de corrido se leen; muchos escaloncitos sueltos parecían una pendiente.)
 export function rockHeight(map, sea, fx, fy) {
   const F = fields(map), s = F.seed, d = lerpArr(F.dist, F.W, F.H, fx, fy);
   const base = 1 - Math.exp(-Math.max(0, d - 0.3) / 3.2);
   const e = Math.max(0, (lerpArr(map.elev, F.W, F.H, fx, fy) - sea) / (1 - sea) - 0.56);
   const wx = fx + (vnoise(fx / 3, fy / 3, s + 801) - 0.5) * 2, wy = fy + (vnoise(fx / 3, fy / 3, s + 802) - 0.5) * 2;
   const r1 = 1 - Math.abs(2 * vnoise(wx / 2.7, wy / 2.7, s + 803) - 1), r2 = 1 - Math.abs(2 * vnoise(wx / 1.2, wy / 1.2, s + 804) - 1);
-  return base * 0.9 + e * 1.3 + (r1 * r1 * 0.55 + r2 * r2 * 0.14) * Math.min(1, base * 1.5 + 0.2);
+  return base * 0.9 + e * 1.3 + (r1 * r1 * 0.5 + r2 * r2 * 0.05) * Math.min(1, base * 1.5 + 0.2);
 }
 // Cuánta nieve eterna hay en un punto (más de 0,5: cumbre nevada).
 export function snowMass(map, fx, fy) { const F = fields(map); return lerpArr(F.snow, F.W, F.H, fx, fy); }

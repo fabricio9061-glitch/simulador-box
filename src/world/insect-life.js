@@ -124,11 +124,11 @@ export function packBugs(grid) {
   return {
     life: grid.bugLife ? { ...grid.bugLife, eggs: grid.bugLife.eggs.map(e => ({ ...e, x: r(e.x), y: r(e.y) })), flyEggs: (grid.bugLife.flyEggs ?? []).map(e => ({ ...e, x: r(e.x), y: r(e.y), home: e.home.t === 'shore' ? e.home : { t: 'carcass', e: -1 } })) } : null,
     list: (grid.bugs ?? []).filter(b => KEEP.has(b.k) && !b.gone).map(b => ({ k: b.k, x: r(b.x), y: r(b.y), sex: b.sex, young: b.young || undefined, born: b.born, dies: b.dies, c: b.c, laid: b.laid || undefined, layAt: b.layAt,
-      mi: b.mi, mem: b.mem && JSON.parse(JSON.stringify(b.mem)), age: b.age, agemax: b.agemax, vf: b.vf, vh: b.vh, home: b.k === 'fly' ? packFlyHome(b.home) : undefined, sp: b.k === 'fly' && b.sp ? { ...b.sp } : undefined })),   // sp: el esperma que guarda la hembra   // su carácter, lo que recuerda y su edad
+      mi: b.mi, mem: b.mem && JSON.parse(JSON.stringify(b.mem)), age: b.age, agemax: b.agemax, vf: b.vf, vh: b.vh, home: b.k === 'fly' ? packFlyHome(b.home) : undefined, wt: b.s === 'float' ? b.wt : undefined, sp: b.k === 'fly' && b.sp ? { ...b.sp } : undefined })),   // sp: el esperma que guarda la hembra   // su carácter, lo que recuerda y su edad
   };
 }
 export function unpackBugs(grid, data) {
   if (!data) return;
   grid.bugLife = data.life ? { ...newBugLife(), ...data.life } : null;
-  grid.bugs = (data.list ?? []).map(b => ({ ...b, z: b.k === 'butterfly' ? 0.12 : b.k === 'fly' ? 0.4 : 0, s: b.k === 'caterpillar' ? 'crawl' : b.k === 'fly' ? 'buzz' : 'sit', t: 20, f: -1, face: 1, ph: Math.random() * 6 }));
+  grid.bugs = (data.list ?? []).map(b => ({ ...b, z: b.k === 'butterfly' ? 0.12 : b.wt != null ? 0 : b.k === 'fly' ? 0.4 : 0, s: b.k === 'caterpillar' ? 'crawl' : b.wt != null ? 'float' : b.k === 'fly' ? 'buzz' : 'sit', t: 20, f: -1, face: 1, ph: Math.random() * 6 }));
 }

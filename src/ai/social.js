@@ -33,7 +33,7 @@ export function killerOf(cause) {
 const EAT = { heron: ['eat'], tortoise: ['graze', 'eat'], bee: ['sip'], butterfly: ['sit'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], crab: ['pick', 'eat'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'], whale: ['feed'], krill: ['graze'] };   // (lo mismo que critter-mind.js)
 const BUG = new Set(['bee', 'ant', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar']);
 const reach = k => BUG.has(k) ? 3 : k === 'pfish' || FOODWEB[k]?.kind === 'pfish' || k === 'tadpole' || k === 'frog' || k === 'crab' ? 5 : 9;   // hasta dónde se ve bien lo que hace el otro
-const NORM = { person: 'human', sleeping: 'monkey', hatchling: 'turtle', fish: 'carpa', carrion: 'carroña', roe: 'carpa', sea: 'algas' };
+const NORM = { person: 'human', sleeping: 'monkey', hatchling: 'turtle', fish: 'carpa', carrion: 'carroña', mosca: 'fly', roe: 'carpa', sea: 'algas' };
 const norm = p => typeof p !== 'string' ? null : FOODWEB[p] || p === 'carroña' ? p : NORM[p] ?? null;
 
 // ---- avisos ----

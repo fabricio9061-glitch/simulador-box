@@ -10,7 +10,7 @@
 import { MinHeap } from '../core/heap.js';
 import { hash } from '../core/rng.js';
 import { B } from './biomes.js';
-import { GX, nearRock, rockMass, rockHeight, stepOf, tallAt, dropChips, caveWalls } from '../render/mountain.js?v=291';
+import { GX, nearRock, rockMass, rockHeight, stepOf, tallAt, dropChips, caveWalls } from '../render/mountain.js?v=294';
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CLIMBERS = new Set(['goat']);
@@ -74,20 +74,23 @@ export function raiseHeights(grid, sea) {
   }
   for (const c of map.caves ?? []) for (let Y = c.y * GX; Y < Math.min(bh, c.y * GX + GX * 2); Y++) for (let X = c.x * GX - 1; X <= c.x * GX + GX; X++) wall[Y * bw + X] = 0;   // la boca y su entrada
   for (let i = 0; i < N; i++) if (rocky[i]) { const x = i % W, y = (i / W) | 0; for (let v = Math.max(0, y - 1); v <= Math.min(H - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(W - 1, x + 1); u++) near[v * W + u] = 1; }
-  const G = { map, W, bw, wall, near, sx: new Float32Array(N), sy: new Float32Array(N), cliff: new Uint8Array(N), edge: new Uint8Array(N).fill(255), lev: new Uint8Array(N), up: new Map() };
+  const G = { map, W, bw, wall, near, sx: new Float32Array(N), sy: new Float32Array(N), cliff: new Uint8Array(N), tight: new Uint8Array(bw * bh), edge: new Uint8Array(N).fill(255), lev: new Uint8Array(N), up: new Map() };
+  // tight: donde un cuerpo ya pisaría el filo. Nadie se para ni pasa por una grieta de un punto en medio de un paredón.
+  const squeeze = (x0, y0, x1, y1) => { for (let Y = Math.max(1, y0); Y <= Math.min(bh - 2, y1); Y++) for (let X = Math.max(2, x0); X <= Math.min(bw - 3, x1); X++) { const o = Y * bw + X; G.tight[o] = wall[o] || wall[o - 1] || wall[o + 1] || wall[o - 2] || wall[o + 2] || wall[o - bw] || wall[o + bw] ? 1 : 0; } };
+  for (let i = 0; i < N; i++) if (near[i]) { const x = i % W, y = (i / W) | 0; squeeze(x * GX, y * GX, x * GX + GX - 1, y * GX + GX - 1); }
   const land = i => grid.terrainPassable(i % W, (i / W) | 0);
   const stand = i => {                                     // el lugar libre más cómodo de la casilla
     const x = i % W, y = (i / W) | 0; let best = 1e9;
     G.cliff[i] = 1; G.sx[i] = x + 0.5; G.sy[i] = y + 0.7;
     for (let b = 3; b < GX; b++) for (let a = 0; a < GX; a++) {
-      const o = (y * GX + b) * bw + x * GX + a; if (wall[o]) continue;
-      const d = Math.hypot(a - 3.5, b - 5) + (wall[o - 1] || wall[o + 1] || wall[o - bw] || wall[o + bw] ? 2.5 : 0);
+      const o = (y * GX + b) * bw + x * GX + a; if (G.tight[o]) continue;
+      const d = Math.hypot(a - 3.5, b - 5);
       if (d < best) { best = d; G.cliff[i] = 0; G.sx[i] = x + (a + 0.5) / GX; G.sy[i] = y + (b + 0.5) / GX; G.lev[i] = level[o]; }
     }
   };
   const link = i => {
     const x = i % W, y = (i / W) | 0; let m = 0;
-    DIRS.forEach(([dx, dy], k) => { const u = x + dx, v = y + dy; if (u < 0 || v < 0 || u >= W || v >= H) return; const j = v * W + u; if (!G.cliff[i] && !G.cliff[j] && clearIn(G, G.sx[i], G.sy[i], G.sx[j], G.sy[j])) m |= 1 << k; });
+    DIRS.forEach(([dx, dy], k) => { const u = x + dx, v = y + dy; if (u < 0 || v < 0 || u >= W || v >= H) return; const j = v * W + u; if (!G.cliff[i] && !G.cliff[j] && clearIn(G, G.sx[i], G.sy[i], G.sx[j], G.sy[j], G.tight)) m |= 1 << k; });
     G.edge[i] = m;
   };
   const zone = []; for (let i = 0; i < N; i++) { if (near[i]) zone.push(i); else { G.sx[i] = i % W + 0.5; G.sy[i] = ((i / W) | 0) + 0.7; } }
@@ -139,6 +142,7 @@ export function raiseHeights(grid, sea) {
       const xs = r.p.map(p => p[0]), ys = r.p.map(p => p[1]);
       r.x0 = Math.floor(Math.min(...xs) - RAMP_R - 3); r.x1 = Math.ceil(Math.max(...xs) + RAMP_R + 3); r.y0 = Math.floor(Math.min(...ys) - RAMP_R - 3); r.y1 = Math.ceil(Math.max(...ys) + RAMP_R + 3);
       for (let Y = Math.max(0, r.y0); Y <= Math.min(bh - 1, r.y1); Y++) for (let X = Math.max(0, r.x0); X <= Math.min(bw - 1, r.x1); X++) if (slopeAt(r, X + 0.5, Y + 0.5).d < RAMP_R) wall[Y * bw + X] = 0;
+      squeeze(r.x0 - 2, r.y0 - 2, r.x1 + 2, r.y1 + 2);
       for (let y = Math.max(0, (r.y0 >> 3) - 1); y <= Math.min(H - 1, (r.y1 >> 3) + 1); y++) for (let x = Math.max(0, (r.x0 >> 3) - 1); x <= Math.min(W - 1, (r.x1 >> 3) + 1); x++) if (near[y * W + x]) again.add(y * W + x);
       const a = r.t[0], b = r.t[r.t.length - 1], la = levelAt(level, bw, bh, r.p[0]), lb = levelAt(level, bw, bh, r.p[r.p.length - 1]), g = Math.sign(lb - la), l = Math.hypot(b % W - a % W, ((b / W) | 0) - ((a / W) | 0)) || 1;
       r.up = g;
@@ -187,9 +191,9 @@ export function slopeAt(r, X, Y) {
   return at;
 }
 
-function clearIn(G, x0, y0, x1, y1) {
+function clearIn(G, x0, y0, x1, y1, wall = G.wall) {
   const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * GX * 2));
-  for (let k = 0; k <= n; k++) if (G.wall[Math.floor((y0 + (y1 - y0) * k / n) * GX) * G.bw + Math.floor((x0 + (x1 - x0) * k / n) * GX)]) return false;
+  for (let k = 0; k <= n; k++) if (wall[Math.floor((y0 + (y1 - y0) * k / n) * GX) * G.bw + Math.floor((x0 + (x1 - x0) * k / n) * GX)]) return false;
   return true;
 }
 // ¿Se puede ir derecho de un punto al otro (pies, en casillas) sin toparse con un paredón?
@@ -200,6 +204,24 @@ export function openWay(grid, x0, y0, x1, y1) {
   return clearIn(G, x0, y0, x1, y1);
 }
 export const onWall = (grid, x, y) => { const G = grid.height; return !!G && grid.inside(Math.floor(x), Math.floor(y)) && !!G.wall[Math.floor(y * GX) * G.bw + Math.floor(x * GX)]; };
+// Al empezar o cargar un mundo: el que quedó sobre un paredón (de antes de la altura, o nacido en el borde) aparece al lado, en firme.
+export function offWalls(grid, w, small = []) {
+  const G = grid.height; if (!G) return;
+  const spot = (x, y) => {                                  // x, y: los pies
+    const tx = Math.floor(x), ty = Math.floor(y); let best = null, bd = 1e9;
+    if (!grid.inside(tx, ty) || !(G.cliff[ty * G.W + tx] || onWall(grid, x, y))) return null;
+    for (let v = ty - 8; v <= ty + 8; v++) for (let u = tx - 8; u <= tx + 8; u++) {
+      if (!grid.inside(u, v) || !grid.passable(u, v, false)) continue;
+      const i = v * G.W + u, d = Math.hypot(G.sx[i] - x, G.sy[i] - y); if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+  };
+  for (const e of w.query('Mover', 'Position', 'Species')) {
+    const p = w.get(e, 'Position'), b = w.get(e, 'Brain'); if (CLIMBERS.has(w.get(e, 'Species').id) || b?.inDen || b?.inside || !grid.terrainPassable(Math.floor(p.x), Math.floor(p.y))) continue;
+    const i = spot(p.x, p.y + 0.35); if (i != null) { p.x = G.sx[i]; p.y = G.sy[i] - 0.35; w.get(e, 'Mover').path.length = 0; }
+  }
+  for (const c of small) { const i = spot(c.x, c.y); if (i != null) { c.x = G.sx[i]; c.y = G.sy[i]; } }
+}
 // Cuánto rinde el paso yendo hacia (dx, dy) en esa casilla: cuesta arriba, un poco más de la mitad; cuesta abajo, con cuidado.
 export function grade(grid, i, dx, dy) {
   const g = grid.height?.up.get(i); return g ? g[0] * dx + g[1] * dy : 0;

@@ -7,7 +7,7 @@ import { vnoise } from './noise.js';
 import { outlined } from './sprites.js';
 import { hash } from '../core/rng.js';
 import { RGB } from '../world/biomes.js';
-import { footBiome } from './mountain.js?v=291';
+import { footBiome } from './mountain.js?v=294';
 import { snowCover } from '../world/seasons.js';
 import { caveSeed } from '../world/caves.js';
 import { drawSleepers } from './bear-den.js';

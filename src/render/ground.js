@@ -17,11 +17,11 @@ import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { vnoise as grid2, lerpArr } from './noise.js';
 import { noiseAt } from './lava-texture.js?v=232';
 import { hueShade } from './pixel-light.js';
-import { coneShape, coneSeed } from './volcano.js?v=291';
+import { coneShape, coneSeed } from './volcano.js?v=294';
 import { FARM } from '../world/farm.js';
 import { slopeAt, RAMP_R } from '../world/height.js';
-import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=291';
-import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=291';
+import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=294';
+import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=294';
 
 export { GX };
 const PAD_ROCK = 26;                                           // puntos de más que se calculan alrededor: lo más alto que puede ser un paredón
@@ -353,15 +353,15 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     const tall = tallAt(X, s);
     if (q || mass[o] > 0) for (let n = 1; n < 12; n++) { const v = level[o - n * bw]; if (v > q) { if (!loose[o - n * bw]) { up = n; step = v - q; } break; } }
     const cave = wall[o] > 0; if (cave) { up = wall[o]; step = 1; }
-    const H1 = cave ? wallH[o] : Math.min(10, tall + (step - 1) * 3), face = up && up <= H1, foot = up && !face && up <= H1 + 2 || !cave && (wall[o - bw] || wall[o - 2 * bw]) > 0;
+    const H1 = cave ? wallH[o] : Math.min(10, tall + (step - 1) * 3), face = up && up <= H1, foot = up && !face && up <= H1 + 3 || !cave && (wall[o - bw] || wall[o - 2 * bw]) > 0;
     const cast = !face && (level[o - 1] > q || level[o - 2] > q || level[o - 1 - bw] > q || level[o - 2 - bw] > q || level[o - 3 - bw * 2] > q);  // la sombra hacia el este
     const ink = (t, lo, hi) => (vein[o] ? VEIN[vein[o]][clamp(Math.round(t + veinT[o]), 0, 6)] : STONES[loose[o] && roadsOf?.basalt?.[(Y >> 3) * W + (X >> 3)] ? 3 : cone[o]][clamp(Math.round(t), lo, hi)]);
     if (mat[o] === DIG.GLASS) { if (!white) px[out] = P.glass[clamp(Math.round(tone[o]), 0, 6)]; continue; }
     if (ramp[o]) {
       // cuesta: escalones bajos de roca gastada, con tierra pisada y cascajo entre uno y otro
-      const g = (rampT[o] + (vnoise(X / 5, Y / 5, s + 123) - 0.5) * 4 + 60) % 4.4, dirt = vnoise(X / 4.5, Y / 3.5, s + 124) + (fine - 0.5) * 0.35 > 0.5, rim = ramp[o] === 2;
+      const g = (rampT[o] + (vnoise(X / 5, Y / 5, s + 123) - 0.5) * 4 + 60) % 4.4, dirt = vnoise(X / 4.5, Y / 3.5, s + 124) + (fine - 0.5) * 0.35 > 0.22, rim = ramp[o] === 2;
       if (rim && !q && fine > 0.56) { /* el borde se deshace en el pasto */ } else {
-        let t = 3.7 + (big - 0.5) * 0.8 + (fine - 0.5) * 1.1 + (g < 1 ? 1.2 : g > 3.5 ? -1.4 : 0);
+        let t = 4.3 + (big - 0.5) * 0.5 + (fine - 0.5) * 0.7 + (g < 1 ? 1.1 : g > 3.5 ? -1.5 : 0);
         if (rim && q) t += ramp[o - 1] && ramp[o - bw] ? -1.2 : 0.6;                  // el canto: luz a la izquierda, sombra a la derecha
         if (!ramp[o - 1] && level[o - 1] > q) t -= 1;
         if (white) { if (g > 3.5 || (dirt && fine > 0.55)) continue; px[out] = P.snow[clamp(Math.round(t - 0.8), 0, 4)]; continue; }
@@ -371,28 +371,31 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     if (face) {
       // paredón: columnas de roca partidas por grietas; arriba agarra luz y abajo se hunde en la sombra
       const bend = X + (vnoise(X / 9, Y / 6, s + 53) - 0.5) * 6, col = vnoise(bend / 2.6, Y / 16, s + 54), colL = vnoise((bend - 1) / 2.6, Y / 16, s + 54), v = up / H1;
-      let t = 2.15 + (col - colL) * 9 + (col - 0.5) * 1.4 - v * 1.3 + (fine - 0.5) * 0.6;
-      if (up === 1) t += 1.1;
+      // Tres valores que no se mezclan: la tapa clara, el paredón oscuro y el filo de luz entre los dos. Así se lee como pared y no
+      // como una bajada, también de noche. Las vetas van paradas; nada de pasto en el medio, que parecía piso.
+      let t = 1.85 + clamp((col - colL) * 8, -1.1, 1) + (col - 0.5) * 1.1 - v * 1.05 + (fine - 0.5) * 0.4;
       if (col < 0.2) t = Math.min(t, 0.6);
       if (H1 > 5 && up === Math.round(H1 * 0.5 + (vnoise(X / 6, 3, s + 55) - 0.5) * 3) && vnoise(X / 4, Y / 9, s + 56) > 0.5) t -= 1.2;  // una capa que asoma
       if (up >= H1) t -= 0.8;
-      if (loose[o]) t += 1.35 - v * 0.4;                                    // un corte bajito no llega a hundirse en la sombra
+      if (!loose[o]) t = up === 1 ? 3 : Math.min(t, 2.4);
+      if (loose[o]) t += 1.9 - v * 0.4 + (up === 1 ? 0.9 : 0);                                    // un corte bajito no llega a hundirse en la sombra
       if (white) { if (up === 1 || (t > 2.7 && fine > 0.56)) px[out] = P.snow[up === 1 ? 3 : 2]; continue; }
       t += lift[o] * 0.6 - tilt[o] * 0.7;
       px[out] = ink(t, 0, 5);
       if (loose[o] && !q && k !== B.beach && up > H1 - hash(X, 7, s + 114) * 1.9 && H1 > 2) { px[out] = P.soil[k][up >= H1 ? 1 : 2]; continue; }   // el pasto crece contra el pie
-      if (!vein[o] && q < 3 && up > 1 && vnoise(X / 4, Y / 3.2, s + 58) + (fine - 0.5) * 0.12 > 0.78 + v * 0.1 + (loose[o] ? 0.1 : 0)) px[out] = P.moss[k][clamp(Math.round(t) - 1, 0, 5)];
+      if (!vein[o] && q < 3 && up > 1 && (loose[o] || up < 4) && vnoise(X / 4, Y / 3.2, s + 58) + (fine - 0.5) * 0.12 > 0.78 + v * 0.1 + (loose[o] ? 0.1 : 0)) px[out] = P.moss[k][clamp(Math.round(t) - 1, 0, 5)];
       continue;
     }
     if (q) {
       // repisa: lajas con luz de arriba a la izquierda
       const h = rh[o], gx = h - (rh[o - 2] || h), gy = h - (rh[o - 2 * bw] || h), pl = slabAt(X, Y, s + 90), cut = vnoise(X / 10, Y / 10, s + 57) > 0.4;
       const lipS = level[o + bw] < q || wall[o + bw] === 1, lipE = level[o + 1] < q, lipW = level[o - 1] < q, lipN = level[o - bw] < q;
-      let t = 3.1 + Math.min(q, 4) * 0.33 + clamp((gx + gy * 0.8) * 8, -1.3, 1.1) + (pl.id - 0.5) * 1.15 + (big - 0.5) * 0.9;
-      if (cut && pl.rim) t += pl.rim < 0 ? -1.4 : 0.7;
-      if (foot || cast) t -= 1.6;
+      let t = 3.5 + Math.min(q, 5) * 0.36 + clamp((gx + gy * 0.8) * 5, -0.6, 0.5) + (pl.id - 0.5) * 0.8 + (big - 0.5) * 0.6;   // cuanto más alta, más clara
+      if (cut && pl.rim) t += pl.rim < 0 ? -0.9 : 0.5;
+      if (foot || cast) t -= 1.7;
+      if (!loose[o]) t = Math.max(t, foot || cast ? 2 : 3);
       t += lift[o];
-      if (lipS || lipW) t = loose[o] ? Math.max(t, 4.4) + (lipW ? 0.3 : 0.1) : Math.max(t, 4.9) + 0.5; else if (lipE) t -= 0.9; else if (lipN) t += 0.4;
+      if (lipS || lipW) t = loose[o] ? Math.max(t, 4.4) + (lipW ? 0.3 : 0.1) : Math.max(t, 5.6) + 0.4; else if (lipE) t -= 0.9; else if (lipN) t += 0.4;
       const sn = snowMass(map, (X + 0.5) / GX + (vnoise(X / 12, Y / 12, s + 91) - 0.5) * 2.6, (Y + 0.5) / GX + (vnoise(X / 12, Y / 12, s + 92) - 0.5) * 2.6) + (mid - 0.5) * 0.7 + (vnoise(X / 3.5, Y / 3, s + 93) - 0.5) * 0.45 + (pl.id - 0.5) * 0.2 + (h - 1.1) * 0.3;
       if (white || (sn > 0.52 && !tilt[o])) {                                // (en el volcán la roca está tibia: solo cuaja la del invierno)
         const w = 2.7 + clamp((gx + gy * 0.8) * 9, -1.4, 1.2) + (big - 0.5) * 0.8 + (lipS || lipW ? 0.9 : 0) - (foot || cast ? 1.5 : 0) - (sn < 0.58 && !white ? 0.8 : 0);

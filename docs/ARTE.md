@@ -106,6 +106,9 @@ Seis tonos por suelo, sacados del color del bioma con `hueShade`: el cuarto es e
 
 ![Una oveja rodea el paredón y sube por la cuesta, v290](img/cuesta.jpg)
 
+![La sierra antes (izquierda) y ahora (derecha), de día y de noche, v293](img/altura-antes-y-ahora.jpg)
+
+- **La altura (2.5D) se lee por el valor, no por el detalle** (v293). Tapa: tonos 3 a 6 de la roca, un poco más clara por escalón. Paredón: tonos 0 a 2, con vetas paradas. Filo: el tono más claro, una línea seguida. Al pie, sombra corta y pareja. Si las vetas del paredón llegan al tono de la tapa, o le crece pasto en el medio, parece una pendiente que se puede bajar. Referencias: [Slynyrd 43](https://slynyrd.com/blog/2023/3/26/pixelblog-43-top-down-tiles-part-2) (sombra corta e igual para todo, contraste para que se lea), [Tiny Swords](https://pixelfrog-assets.itch.io/tiny-swords/devlog/1138989/tilemap-guide) (cada nivel con su color y sombra debajo) y [desniveles en un mundo de casillas](https://blakecrosley.com/pt-BR/blog/pixel-art-elevation-ledges-bridges) (pared que frena y escalera que la corta).
 - **Cuestas** (v290, `ramp` en `ground.js`): escalones bajos de roca gastada con tierra pisada (`P.scree`, roca mezclada con tierra), abiertos en abanico abajo y deshechos en las puntas. Un parche marrón parejo parecía un cajón apoyado sobre la roca.
 
 ### Árboles y plantas (`src/render/plants.js`, `flowers.js`, `grass.js`, `farms.js`)
