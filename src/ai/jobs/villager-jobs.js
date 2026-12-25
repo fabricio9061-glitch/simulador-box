@@ -1417,7 +1417,7 @@ export const VILLAGER_JOBS = {
         if (got) {
           floatText(p.x, p.y - 1, `¡Saqueo! +${got}`, '#f2c94c');
           if (!job.tv.sackedAt || job.tv.sackedAt < tick - 600) {
-            job.tv.sackedAt = tick;
+            job.tv.sackedAt = tick; job.tv.sacked = (job.tv.sacked ?? 0) + 1;   // cuántas veces: decide las guerras por la independencia (world/revolt.js)
             for (const v of [village, job.tv]) (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `Soldados de ${factionOf(village).name} saquearon el almacén de ${factionOf(job.tv).name}` });
           }
         }

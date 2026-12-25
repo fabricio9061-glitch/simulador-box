@@ -79,6 +79,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Trampa: la muralla tiene que contar también los edificios **en obra** (`buildingsOf`), o pasa por encima de uno que todavía no se levantó.
 - `world/gates.js` (`openWays`) corre al trazar la muralla y una vez por día: si desde el centro hay tierra (60 casillas o más) o un pueblo del reino al que no se llega, pone un portón donde menos muralla hay que cruzar. Trampa: dos murallas pegadas necesitan un portón en cada una, enfrentados.
 - `world/realm.js` es el reino: `village.realm` es el id de la capital, `rankIn` dice si alguien es rey, gobernador o líder, y `appoint` y `heirOf` eligen quién sigue. La diplomacia y las guerras son entre capitales (`capitalsOf`); `tieRealms` copia el resultado a los demás pueblos.
+- `world/revolt.js` son las rebeliones: `loyaltyGoal` junta los motivos, `wantsOut` es la opinión de cada uno, `secede` separa el pueblo y `settle` cierra la guerra. `v.brokeFrom` es el reino del que se fue mientras dura esa guerra. Para que haya más o menos rebeliones se tocan los pesos de `loyaltyGoal`.
+- Trampa: las fichas se redibujan solas, y un `click` se pierde si el botón cambia entre apretar y soltar. Los botones `data-dip` se atienden al soltar, buscando qué hay debajo del dedo.
 - `render/borders.js` pinta la frontera: de lejos, un solo lienzo sobre los árboles; de cerca, por trozos de 12 casillas. Solo se rehace si cambia `grid.terrVersion`.
 
 ### Lugar en el suelo

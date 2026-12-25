@@ -20,7 +20,7 @@ export const realmName = cap => `Reino de ${factionOf(cap).name}`;
 export function rankIn(w, root, v) {
   if (!root) return 'leader';
   if (!isCapital(v)) return 'gov';
-  return townsOf(root, v.id ?? 0).length > 1 || w.get(v.storage, 'Structure')?.hall ? 'king' : 'leader';
+  return v.crowned || townsOf(root, v.id ?? 0).length > 1 || w.get(v.storage, 'Structure')?.hall ? 'king' : 'leader';
 }
 export const RANK = { king: ['rey', 'reina'], gov: ['gobernador', 'gobernadora'], leader: ['líder', 'líder'] };
 export const rankLabel = (w, e, rank = w.get(e, 'Leader')?.rank ?? 'leader') => RANK[rank][w.get(e, 'Sex')?.sex === 'F' ? 1 : 0];
