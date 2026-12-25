@@ -138,9 +138,9 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 | Oro | `#54402f` `#7a5a30` `#a27a34` `#c89a3a` `#e2b94c` `#f2d676` `#fdf0b4` |
 | Obsidiana | `#15111f` `#211b31` `#31284b` `#493d6c` `#6f629c` `#a196cc` `#d3cbf2` |
 
-### Nubes, algas, fuego e íconos (v264)
+### Nubes, algas, fuego e íconos (v265)
 
-![Antes y desde la v264](img/nubes-fuego-iconos.jpg)
+![Antes y desde la v265](img/nubes-fuego-iconos.jpg)
 
 - **Nubes** (`clouds.js`): muchos copos redondos; la altura y la luz de cada punto son las del copo más alto. Seis tonos, de `#8a9ac2` a `#fffdf6`, con el grano del suelo y el borde medio transparente. Todas las sombras van debajo de todas las nubes.
 - **Algas** (`algae.js`): crecen en manchones por ruido, no por casilla. Apagadas y a medio transparentar: opacas parecían arbolitos parados en el mar. En el mar no van donde rompe la ola.
@@ -153,6 +153,8 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **No hay sprite:** cada obra dice qué queda a la vista en cada punto y `ground.js` lo pinta. El lomo de una madriguera es el pasto de ahí, con una rampa más ancha de sombra a luz (`P.turf`).
 ![Nido de pasto, v259 y v262](img/nido-antes-y-ahora.jpg)
+
+**Cueva del cangrejo** (v264, `paintCrabHole` en `render/nests.js`): el suelo tiene 8 puntos por casilla y un hoyo de dos puntos es un cuadrado. Lo que mida menos de media casilla se dibuja aparte, a 24 puntos, y todo menos el hoyo es luz y sombra transparente sobre la arena de ahí, así combina con la seca y con la mojada.
 
 - **Un nido de pasto** se hace brizna por brizna, con el grano del pasto y no el del suelo (`nests.js`): curvas que siguen la vuelta, la ronda con luz de un lado y el hueco en sombra. El suelo solo pone el lugar pisado (`bed`). Con el grano del suelo quedaba una mancha marrón y amarilla (v259).
 - El pasto del borde cuelga sobre la tierra llana, pero no sobre lo que está levantado (`UP`): si no, le come la punta.

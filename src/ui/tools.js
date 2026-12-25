@@ -88,9 +88,9 @@ export const CATS = [
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
 import { iconURL } from './icons.js';
-import { landIcon } from './icons-land.js?v=264';
+import { landIcon } from './icons-land.js?v=266';
 import { iconHD } from './icons-hd.js?v=146';
-import { lifeIcon } from './icons-life.js?v=263';
+import { lifeIcon } from './icons-life.js?v=264';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);

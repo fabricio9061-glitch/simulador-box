@@ -7,16 +7,16 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig } from './critter-rig.js?v=263';
+import { critterRig, putRig } from './critter-rig.js?v=264';
 import { trunkOf } from '../world/cat-climb.js';
-import { fishFrame } from './fish.js?v=263';
-import { fishAbove, sharkAbove, turtleAbove } from './from-above.js?v=263';
-import { swimChain, paintSwimmer } from './swimmers.js?v=263';
+import { fishFrame } from './fish.js?v=264';
+import { fishAbove, sharkAbove, turtleAbove } from './from-above.js?v=264';
+import { swimChain, paintSwimmer } from './swimmers.js?v=264';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS } from '../world/pond-life.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=263';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=264';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -591,8 +591,8 @@ function drawShoreMarks(ctx, grid, cam, t, S, vw, vh, t2 = 0) {
     const x = Math.round(cam.x + (c.home % grid.w + 0.5) * t), y = Math.round(cam.y + (((c.home / grid.w) | 0) + 0.6) * t);
     if (x < -10 || x > vw + 10 || y < -10 || y > vh + 10) continue;
     if (c.s === 'hole' && Math.floor((grid.tickNow ?? 0) / 90 + c.ph * 7) % 4 !== 0) {   // asoma los ojitos desde la cueva
-      ctx.fillStyle = '#d04a3a'; ctx.fillRect(x - 2 * P, y - 3 * P, P, 2 * P); ctx.fillRect(x + P, y - 3 * P, P, 2 * P);
-      ctx.fillStyle = '#141018'; ctx.fillRect(x - 2 * P, y - 4 * P, P, P); ctx.fillRect(x + P, y - 4 * P, P, P);
+      const u = t / 24, cy = cam.y + (((c.home / grid.w) | 0) + 5 / 8) * t, w = Math.max(1, Math.round(u)), dot = (a, b, n, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x + a * u), Math.round(cy + b * u), n * w, h * w); };   // con el grano de la cueva (nests.js)
+      for (const a of [-2, 1]) { dot(a, -3, 1, 1, '#141018'); dot(a, -2, 1, 2, '#d8643c'); dot(a, 0, 1, 1, '#8e3a24'); }   // los ojitos; el resto queda en la sombra del hoyo
     }
   }
 }
