@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v340 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v341 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v340 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v341 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -86,6 +86,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Las barras de abajo iguales (v327): si le gusta el modelo de Vida, a todo el ancho, para todas. Se probó en PC y en celular simulado, parado y acostado.
 - El almacén después de cargar (v331): con ese arreglo, un pueblo de una partida reabierta junta más comida que antes. Falta que el dueño diga si las suyas repuntan.
 - El botón «Planos» (v326): si con eso alcanza. Se probó en PC y en celular simulado, parado y acostado, con planos puestos a mano.
+- Nidos y explosiones (v341): se probó con dinamita, bomba, bomba gigante y meteorito en las semillas 2026, 11 y 777, poniendo los nidos a mano al lado; los cangrejos se mudaron solos. No se vio en una partida normal a la cocodrila ni a las aves que pierden los huevos, ni los huevos de rana y de pez con una bomba en el agua.
 - Bombas, meteoritos y tierra radiactiva (v325): si le gusta cómo se ven, su fuerza, cómo suenan (acá no se pueden escuchar) y cuánto dura la radiación. Se probó cada una en tierra, agua, roca y arena en las semillas 2026, 11 y 777, unos 4 días; un pueblo de 9 con bomba común y otro con la gigante (se mudaron los que quedaron); guardar y cargar, y el celular simulado. Falta una partida larga: ver un cráter y la radiación sanar solos día por día.
 - Tapar madrigueras (v323): si le gusta y si pasa mucho o poco. En partidas normales de las semillas 2026, 11 y 777, entre los días 12 y 18, en la 2026 taparon solas dos o tres ratoneras y una osera; en la 11 y la 777 ninguna molestó lo suficiente. Con el daño puesto a mano se vio el zorro, los conejos, los ratones, la osera con el oso adentro y la pelea (el oso herido se fue y un aldeano salió lastimado), y guardar y cargar con una recién tapada. Falta ver que la madre pelee por sus crías, cazar al conejo que sale y el celular de verdad. Cuánto daño hace falta es `ENOUGH`, y cuántas ganas dan de ir, `CALL`, en `src/world/den-trouble.js`.
 - Los reinos disputan campos y tierra (v321): si le gusta y si pasa mucho o poco. Se vio en la semilla 777, con dos pueblos a 34 casillas: los dos líderes se animaron solos a construir del otro lado. Con el caso preparado: los echaron y abandonaron la obra, otra casa se terminó y corrió la frontera, el campo sembrado cambió de dueño con su ofensa, y con hambre robaron trigo y los vieron. En 5 días de las semillas 2026 y 11 nadie quiso, porque se llevaban bien. Falta una partida de muchos días y ver una guerra que empiece por esto.

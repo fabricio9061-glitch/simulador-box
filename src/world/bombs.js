@@ -22,8 +22,8 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=340';
-import { irradiate, giveDose } from './radiation.js?v=340';
+import { fling } from './powers.js?v=341';
+import { irradiate, giveDose } from './radiation.js?v=341';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
@@ -150,6 +150,31 @@ function wreck(w, grid, rng, tick, x, y, S, kind, wet, res) {
   for (const h of grid.hives ?? []) if (!h.dead && !h.kept && at(h, R * 0.7)) h.dead = true;
   for (const a of grid.anthills ?? []) if (!a.dead && at(a, S.hole * 1.2)) a.dead = true;
   for (const o of grid.bearDens ?? []) if (o.cave == null && at(o, S.hole * 1.5)) o.dmg = 1;
+  wreckNests(w, grid, tick, x, y, S, wet);
+}
+// Los nidos. Los de afuera (huevos entre el pasto) los rompe el golpe aunque estén un poco lejos; los enterrados y la cueva del
+// cangrejo, que es pura arena, se desmoronan cerca. El que se salva se queda sin nido y lo hace de nuevo en otro lado.
+function wreckNests(w, grid, tick, x, y, S, wet) {
+  const near = (X, Y, r) => Math.hypot(X - x, Y - y) < r, open = S.r * 0.6, sand = Math.max(S.hole * 1.3, S.r * 0.5), cs = grid.critterState;
+  for (const c of grid.critters ?? []) {
+    if (c.gone) continue;
+    if (c.k === 'crab') {
+      if (c.home == null || !near(c.home % grid.w + 0.5, ((c.home / grid.w) | 0) + 0.6, sand)) continue;
+      c.home = c.site = null; c.plug = false; if (!c.aloft) c.s = 'walk';   // el que estaba adentro queda al aire; cava otra en shore-life.js
+    } else if (c.k === 'duck') {
+      if (!(c.eggs > 0) || c.nx == null || !near(c.nx, c.ny, open)) continue;
+      c.lost = { at: tick, x: Math.round(c.nx * 10) / 10, y: Math.round(c.ny * 10) / 10, stage: c.hatch > c.laid ? Math.round(Math.min(1, (tick - c.laid) / (c.hatch - c.laid)) * 100) / 100 : 0, by: 'explosión' };
+      c.eggs = 0;
+    } else if (c.k === 'caiman') { if (c.nest && !c.nest.done && near(c.nest.x, c.nest.y, open)) c.nest = null; }
+    else if (c.eggs && c.home >= 0) {                                     // águila, búho, garza y buitre: los huevos caen con el árbol, o con el golpe
+      if (near(c.home % grid.w + 0.5, ((c.home / grid.w) | 0) + 0.5, S.hole * 1.3) || (c.k !== 'vulture' && !grid.tree[c.home])) c.eggs = null;
+    }
+  }
+  for (const e of [...w.query('Egg', 'Position')]) { const p = w.get(e, 'Position'); if (near(p.x, p.y, open)) w.destroy(e); }
+  for (const list of [cs?.turtleNests, cs?.tortNests]) for (let k = (list?.length ?? 0) - 1; k >= 0; k--) if (near(list[k].x, list[k].y, sand)) { list[k].n = 0; list[k].done = true; list.splice(k, 1); }
+  if (wet) for (const lakes of [cs?.spawn, cs?.roe]) for (const id in lakes ?? {}) { lakes[id] = lakes[id].filter(s => !near(s.x, s.y, open)); if (!lakes[id].length) delete lakes[id]; }   // los huevos de rana y de pez, en el agua
+  for (const k of ['sowNests', 'filled']) if (grid[k]) grid[k] = grid[k].filter(o => !near(o.x + 0.5, o.y + 0.5, S.hole * 1.2));
+  for (const o of grid.burrows ?? []) if (near(o.x + 0.5, o.y + 0.5, S.hole * 1.5)) o.dmg = Math.max(o.dmg ?? 0, 0.6);   // al borde: la boca se derrumba y hay que arreglarla
 }
 // El centro: no queda nada de lo que había. (Las madrigueras las cierra warren.js al ver el cráter.)
 function scour(grid, i) {

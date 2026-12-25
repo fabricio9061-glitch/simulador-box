@@ -2,7 +2,7 @@
 // De arriba a abajo: retrato con nombre y un renglón, etiquetas, qué hace o cómo está ahora (en ámbar), los cuadros con ícono,
 // número y palabra (tocar uno lo explica) y las secciones plegables de una línea. main.js solo dice qué va en cada parte:
 //   { img, title, sub, tags, act, tiles, secs }   (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=340';
+import { iconURL } from './icons.js?v=341';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
