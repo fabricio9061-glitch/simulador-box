@@ -132,7 +132,7 @@ export function bake(s, key, w, h, paint, rim = null) {
   const pix = s.pix;
   pix.fill(0);
   // luz de borde y contorno del color de cada parte (pixel-light.js); la elegida, con el borde amarillo
-  lightAndOutline(pix, ow, w, h, (i, j) => buf[j * BW + i], s.pick ? PICK : 0);
+  lightAndOutline(pix, ow, w, h, (i, j) => buf[j * BW + i], s.pick ? PICK : s.soft ? -1 : 0);   // soft: bajo el agua, sin contorno
   s.out.getContext('2d').putImageData(s.img, 0, 0);
   return s.out;
 }

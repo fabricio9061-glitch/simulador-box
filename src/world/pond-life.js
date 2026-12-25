@@ -22,6 +22,7 @@ import { alarmCue } from '../ai/wild-ethology.js';
 import { algaeOf, eatAlgae, algaeDay } from './algae.js';
 import { planktonAt, eatPlankton } from './plankton.js';
 import { fishEatsKrill } from './krill.js';
+import { steer, coast } from './steer.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 export const FISH_SP = [
@@ -67,16 +68,9 @@ function anyWet(grid, L, rng, shallow, near) {
 }
 // El agua más baja de la orilla, entre las plantas: ahí se esconden los renacuajos y los alevines (los grandes no entran).
 const refuge = (grid, o, L = grid.lakes[o.L]) => rankOf(grid, L, tileI(grid, o.x, o.y)) <= 1 && (o.k === 'tadpole' || ((o.e ?? 0) + (grid.tickNow ?? 0) / 200 | 0) % 3 !== 0);   // el alevín no siempre llega a esconderse
-// Nada hacia (tx, ty) sin salirse del agua. true si llegó (o si la orilla no lo deja seguir).
-function swim(grid, L, c, tx, ty, v) {
-  const dx = tx - c.x, dy = ty - c.y, d = Math.sqrt(dx * dx + dy * dy);
-  if (d <= v) { if (wetIn(grid, L, tx, ty)) { c.x = tx; c.y = ty; } return true; }
-  const nx = c.x + dx / d * v, ny = c.y + dy / d * v;
-  c.hx = dx / d; c.hy = dy / d; if (Math.abs(dx) > d * 0.2) c.face = dx > 0 ? 1 : -1;
-  if (!wetIn(grid, L, nx, ny)) return true;
-  c.x = nx; c.y = ny;
-  return false;
-}
+// Nada hacia (tx, ty) sin salirse del agua (steer.js). true si llegó (o si la orilla no lo deja seguir).
+const swim = (grid, L, c, tx, ty, v, fast = false) => steer(c, tx, ty, v, { turn: fast ? 0.55 : c.k === 'tadpole' ? 0.35 : 0.2, wet: (x, y) => wetIn(grid, L, x, y), pulse: !fast, near: 0.1 });
+const drift = (grid, L, c) => coast(c, (x, y) => wetIn(grid, L, x, y));
 
 // Una vez por tick, antes de mover a cada uno: quién está en cada lago (para cazar y para huir).
 export function pondTick(grid, list, cs) {
@@ -123,17 +117,17 @@ export function pondStep(grid, rng, c, tick, env) {
   const P = env.pond?.get(L.id), cold = env.season === 3, night = env.hour < 5 || env.hour >= 21;
   if (c.k === 'tadpole') return tadStep(grid, rng, c, tick, env, L, P, cold);
   const sp = FISH_SP[c.sp ?? 0], big = len(c);
-  if (c.s === 'eat') { if (--c.t <= 0) c.s = 'swim'; return; }
+  if (c.s === 'eat') { drift(grid, L, c); if (--c.t <= 0) c.s = 'swim'; return; }
   // los chicos le escapan al grande que se les acerca (si lo ven: de frente o por la vibración del agua)
   if (P && big < 0.6 && c.s !== 'flee') { const o = P.hunted?.get(c);    // (el que lo viene persiguiendo, si hay)
     if (o && o !== c && o.s === 'chase' && o.prey === c && Math.hypot(o.x - c.x, o.y - c.y) < 1.2 && rng() < 0.5) { const a = Math.atan2(c.y - o.y, c.x - o.x) + (rng() - 0.5); c.s = 'flee'; c.tx = c.x + Math.cos(a) * 1.5; c.ty = c.y + Math.sin(a) * 1.5; c.t = 40; }
   }
-  if (c.s === 'flee') { if (swim(grid, L, c, c.tx, c.ty, 0.05) || --c.t <= 0) c.s = 'swim'; return; }
+  if (c.s === 'flee') { if (swim(grid, L, c, c.tx, c.ty, 0.05, true) || --c.t <= 0) c.s = 'swim'; return; }
   if (c.s === 'chase') {
     const p = c.prey;
     if (!p || p.gone || p.L !== c.L || (p.k === 'frog' && p.s !== 'under') || --c.t <= 0) { c.prey = null; c.s = 'swim'; c.t = 30; return; }
     if (big >= 0.45 && p.k !== 'frog' && refuge(grid, p)) { c.prey = null; c.s = 'swim'; c.t = 40; return; }   // se metió entre las plantas de la orilla: ahí el grande no entra
-    if (!swim(grid, L, c, p.x, p.y, sp.pred ? 0.05 : 0.03) && Math.hypot(p.x - c.x, p.y - c.y) > 0.25) return;
+    if (!swim(grid, L, c, p.x, p.y, sp.pred ? 0.05 : 0.03, true) && Math.hypot(p.x - c.x, p.y - c.y) > 0.25) return;
     if (rng() < (sp.pred ? 0.4 : 0.5)) {                                 // lo atrapó
       die(p, sp.name.toLowerCase()); fed(c, p.k === 'tadpole' ? 0.2 : p.k === 'frog' ? 0.45 : 0.25 + len(p) * 0.8);
       if (p.k === 'frog') floatText(p.x, p.y - 0.6, '¡Una trucha se comió una rana!', '#cfe8ff');
@@ -142,7 +136,7 @@ export function pondStep(grid, rng, c, tick, env) {
     } else { c.prey = null; c.s = 'swim'; c.t = 60; }                    // se le escapó
     return;
   }
-  if (c.s === 'rest' && --c.t > 0) { if (rng() < 0.01) swim(grid, L, c, c.x + (rng() - 0.5) * 0.2, c.y + (rng() - 0.5) * 0.1, 0.01); return; }   // quieto cerca del fondo
+  if (c.s === 'rest' && --c.t > 0) { if (rng() < 0.01) c.sv = 0.006; drift(grid, L, c); return; }   // quieto cerca del fondo
   const v = (big < 0.4 ? 0.02 : 0.014) * (cold ? 0.5 : 1) * (c.want === 'Hide' ? 1.8 : 1);
   if (c.s !== 'rest' && !swim(grid, L, c, c.tx, c.ty, v) && --c.t > 0) return;
   c.s = 'swim'; c.t = 80 + Math.floor(rng() * 160);
@@ -207,9 +201,9 @@ function tadStep(grid, rng, c, tick, env, L, P, cold) {
     if (!fear) for (const o of P.ducks) if (o.s === 'dabble' && Math.hypot(o.x - c.x, o.y - c.y) < 0.8) { fear = o; break; }
     if (fear && rng() < 0.4) { const a = Math.atan2(c.y - fear.y, c.x - fear.x) + (rng() - 0.5); c.s = 'flee'; c.tx = c.x + Math.cos(a); c.ty = c.y + Math.sin(a); c.t = 30; }
   }
-  if (c.s === 'flee') { if (swim(grid, L, c, c.tx, c.ty, 0.03) || --c.t <= 0) c.s = 'swim'; return; }
-  if (c.s === 'graze') { if (--c.t <= 0) c.s = 'swim'; return; }
-  if (c.s === 'rest') { if (--c.t > 0) return; c.s = 'swim'; }
+  if (c.s === 'flee') { if (swim(grid, L, c, c.tx, c.ty, 0.03, true) || --c.t <= 0) c.s = 'swim'; return; }
+  if (c.s === 'graze') { drift(grid, L, c); if (--c.t <= 0) c.s = 'swim'; return; }
+  if (c.s === 'rest') { drift(grid, L, c); if (--c.t > 0) return; c.s = 'swim'; }
   if (!swim(grid, L, c, c.tx, c.ty, cold ? 0.005 : 0.01) && --c.t > 0) return;
   c.t = 40 + Math.floor(rng() * 80);
   let threat = 0, kin = 0, kx = 0, ky = 0, kd = 9;

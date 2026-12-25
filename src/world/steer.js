@@ -1,0 +1,47 @@
+// Nadar como un ser de verdad: nadie da media vuelta en el lugar ni sale disparado de golpe. El rumbo (hx, hy) gira de a poco,
+// la velocidad (sv) sube y baja con inercia y en las curvas cerradas se frena. Lo usan peces, renacuajos, tiburones, tortugas
+// marinas y cocodrilos en el agua. Cómo se dobla el cuerpo al hacerlo: render/from-above.js.
+const TAU = Math.PI * 2;
+const wrap = a => a - Math.round(a / TAU) * TAU;
+const lim = (v, m) => Math.max(-m, Math.min(m, v));
+
+// Un tick hacia (tx, ty). v: velocidad de crucero; turn: cuánto puede girar por tick (radianes); wet(x, y): si ahí hay agua.
+// pulse: avanza a impulsos (coletazo y se deja ir), como los peces cuando pasean. true si llegó.
+export function steer(c, tx, ty, v, { turn = 0.18, wet = null, pulse = false, near = 0 } = {}) {
+  v *= c.sk ?? 1;                                                        // rengo, enfermo o viejo: más lento (ai/vitality.js)
+  const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
+  if (d <= Math.max(v * 1.5, near)) return true;
+  let a = Math.atan2(c.hy ?? 0, c.hx ?? c.face ?? 1);
+  const e = wrap(Math.atan2(dy, dx) - a);
+  if (d < v / turn * 2.5) turn *= 1.8;                                   // ya casi está encima: dobla más cerrado, no da vueltas alrededor
+  a += lim(e * 0.6, turn);
+  let goal = v * (0.3 + 0.7 * Math.max(0, Math.cos(e))) * Math.min(1, 0.4 + d / (v * 16));   // despacio en la curva y al llegar
+  if (pulse) { c.sw = (c.sw ?? 0) + 1; const T = 14 + Math.floor((c.ph ?? 0) * 10); goal *= c.sw % T < T * 0.35 ? 1.6 : 0.65; }
+  c.sv = (c.sv ?? 0) + (goal - (c.sv ?? 0)) * (goal > (c.sv ?? 0) ? 0.4 : 0.2);   // arranca con el coletazo y se frena de a poco, con el agua
+  const nx = c.x + Math.cos(a) * c.sv, ny = c.y + Math.sin(a) * c.sv;
+  head(c, a);
+  if (wet && !wet(nx, ny)) { c.sv *= 0.5; return Math.abs(e) < 0.15; }   // la orilla: gira en el lugar; si ya apuntaba ahí, no hay paso
+  c.x = nx; c.y = ny;
+  return false;
+}
+// Los grandes: si la curva los saca del agua, van derecho (la costa la decide quien los mueve).
+export function glideTo(c, tx, ty, v, turn, wet) {
+  const x = c.x, y = c.y, hx = c.hx, hy = c.hy;
+  if (steer(c, tx, ty, v, { turn })) return true;
+  if (wet(c.x, c.y)) return false;
+  const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, v * (c.sk ?? 1) / d);
+  c.x = x + dx * k; c.y = y + dy * k;
+  const a = Math.atan2(hy ?? 0, hx ?? c.face ?? 1); head(c, a + lim(wrap(Math.atan2(dy, dx) - a), turn * 2));
+  return false;
+}
+// Dejó de nadar (come, descansa): sigue de largo un poquito hasta frenarse.
+export function coast(c, wet) {
+  if (!(c.sv > 0.0008)) { c.sv = 0; return; }
+  c.sv *= 0.86;
+  const nx = c.x + (c.hx ?? 0) * c.sv, ny = c.y + (c.hy ?? 0) * c.sv;
+  if (wet(nx, ny)) { c.x = nx; c.y = ny; } else c.sv = 0;
+}
+function head(c, a) {
+  c.hx = Math.cos(a); c.hy = Math.sin(a);
+  if (Math.abs(c.hx) > 0.2) c.face = c.hx > 0 ? 1 : -1;
+}
