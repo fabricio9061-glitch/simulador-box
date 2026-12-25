@@ -1,10 +1,10 @@
 // Los que nadan bajo el agua, vistos desde arriba: peces, tiburón, tortuga marina y ballena. Se ve el lomo, las aletas abiertas a los costados y la
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
-import { put, bake, origin, clamp } from './rig-kit.js?v=279';
-import { tones } from './pixel-light.js?v=279';
-import { tuft } from './flesh.js?v=279';
-import { SEA_COL } from './sea-turtle.js?v=279';
+import { put, bake, origin, clamp } from './rig-kit.js?v=283';
+import { tones } from './pixel-light.js?v=283';
+import { tuft } from './flesh.js?v=283';
+import { SEA_COL } from './sea-turtle.js?v=283';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;
@@ -266,4 +266,68 @@ function flukes(P, len, span, T) {
 function paddle(P, u, w, sd, len, ang, T) {
   const [x, y, ax, ay] = at(P, u), x0 = x - ay * sd * w, y0 = y + ax * sd * w, dx = -ax * Math.sin(ang) - ay * sd * Math.cos(ang), dy = -ay * Math.sin(ang) + ax * sd * Math.cos(ang);
   for (let d = 0; d <= len; d += 0.5) { const f = d / len, h = 5.2 * Math.sin(Math.PI * (0.25 + f * 0.68)); for (let j = -h; j <= h; j += 0.5) { const q = j * sd; put(x0 + dx * d - dy * j, y0 + dy * d + dx * j, T[q < -h * 0.5 ? 2 : q > h * 0.6 ? 4 : 3]); } }
+}
+
+// El cocodrilo en el agua: el hocico largo, los ojos y la nariz que asoman, dos filas de escudos en el lomo, las patas echadas
+// hacia atrás, pegadas al cuerpo cuando nada y apenas sueltas cuando flota, y la cola, larguísima, que es la que empuja. Dos dibujos: abajo, el cuerpo entero
+// teñido por el agua; arriba, lo que sale del agua, seco (acechando, solo los ojos y la nariz; atacando o comiendo, la cabeza y el lomo).
+const CROC = { back: '#5c6936', side: '#7f8a4a', dark: '#38431f', scute: '#8d9954', leg: '#525e30', eye: '#f0cc3c', mouth: '#d08a7c', tooth: '#fbf6e4' };
+const CROC_Y = { ...CROC, back: '#5f5a2a', side: '#8a8446', dark: '#3a3618', scute: '#d8c048', leg: '#5a5528' };
+const CL = 78, CD = 111, TAILS = u => u < 0.42 ? 0.05 : 0.05 + 1.15 * ((u - 0.42) / 0.58) ** 1.1;
+const CW = u => u < 0.045 ? 1.5 + 0.9 * Math.sin(u / 0.045 * Math.PI / 2) : u < 0.12 ? 1.9 + (u - 0.045) * 14 : u < 0.2 ? 2.95 + 1.35 * Math.sin((u - 0.12) / 0.08 * Math.PI / 2) : u < 0.25 ? 4.3 - (u - 0.2) * 16
+  : u < 0.4 ? 3.5 + 3.1 * Math.sin((u - 0.25) / 0.15 * Math.PI / 2) : u < 0.58 ? 6.6 - 3 * ((u - 0.4) / 0.18) ** 1.8 : Math.max(0.6, 3.6 * (1 - (u - 0.58) / 0.42) ** 0.75);
+export function caimanAbove(c, x, y, ms, { U, pick, gape = 0, show = 'float', fps = 30 }) {
+  const fast = c.s === 'lunge', s = spine(c, x, y, ms, U, CL, 16, fast, { turn: fast ? 6 : 1.7, wave: show === 'hib' ? 0 : 1, bend: 0.8, env: TAILS }), P = s.P, mid = CD / 2, C = c.young ? CROC_Y : CROC;
+  const swim = clamp(s.v * 14, 0, 1), up = s.up ??= {};
+  s.fold = (s.fold ?? 0) + (swim - (s.fold ?? 0)) * 0.08;
+  const fold = Math.round(s.fold * 6) / 6, g = Math.round(gape * 4) / 4, key = `${P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join()}|${fold}|${g}|${c.young ? 1 : 0}`;
+  s.pick = pick; up.pick = false; s.soft = up.soft = true; s.t = up.t = ms / 1000; s.fps = up.fps = fps;
+  const paint = dry => {
+    origin(mid, mid);
+    const T = n => (dry ? tones(C[n]) : wet(C[n], 0.34)), back = T('back'), side = T('side'), dark = T('dark'), sc = T('scute');
+    const head = show === 'out', limit = u => !dry ? 9 : show === 'stalk' ? 0 : u < 0.2 ? (head ? 9 : u > 0.13 ? 0.62 : 0) : u < 0.27 ? (head ? 0.8 : 0.35) : u < 0.62 ? 0.5 * Math.sin((u - 0.2) / 0.42 * Math.PI) ** 0.5 : 0;   // hasta dónde llega lo seco
+    if (!dry) for (const sd of [-1, 1]) { limb(P, 0.35, sd, 6, 2.2 + fold * 0.55, T('leg')); limb(P, 0.53, sd, 7, 2.35 + fold * 0.45, T('leg')); }
+    if (g > 0 && (!dry || head)) jaws(P, g, T('back'), T('side'), tones(C.mouth), tones(C.tooth));
+    for (let i = 0, n = CL * 3; i <= n; i++) {
+      const u = i / n; if (g > 0 && u < 0.13) continue;
+      const [px, py, ax, ay] = at(P, u), w = CW(u), m = limit(u);
+      for (let j = -Math.ceil(w * 2); j <= Math.ceil(w * 2); j++) {
+        const v = j / Math.ceil(w * 2), V = Math.abs(v); if (V >= m) continue;
+        const n2 = tuft(u * 40, v * 4 + 3), band = u > 0.64 && Math.floor(u * 13) % 2 === 0, K = band && V < 0.55 + n2 * 0.3 ? dark : V + n2 * 0.14 > 0.7 ? side : back;
+        put(px - ay * v * w, py + ax * v * w, K[clamp(Math.round(3.2 - ax * v * 1.2 - Math.max(0, V - 0.7) * 2), 0, 5)]);
+      }
+    }
+    if (show !== 'stalk' || !dry) for (let u = 0.285; u < 0.9; u += u < 0.6 ? 0.058 : 0.045) {   // los escudos: dos filas de lomitas, que en la cola se juntan en una cresta
+      if (dry && u > 0.57) break;
+      const [px, py, ax, ay] = at(P, u), o = u < 0.6 ? CW(u) * 0.36 : 0;
+      for (const sd of o ? [-1, 1] : [0]) { const X = px - ay * sd * o, Y = py + ax * sd * o; for (let k = 0; k <= 1.2; k += 0.6) put(X + ax * k, Y + ay * k, sc[k ? 3 : 4]); put(X - ax * 0.9, Y - ay * 0.9, back[1]); }
+    }
+    if (!dry || show !== 'hib') for (const sd of [-1, 1]) {
+      const [ex, ey, ax, ay] = at(P, 0.158), o = 2.5, X = ex - ay * sd * o, Y = ey + ax * sd * o;
+      for (let a = -1.4; a <= 1.4; a += 0.7) for (let b = -1; b <= 1; b += 0.5) put(X + ax * a - ay * b, Y + ay * a + ax * b, T('side')[ax * b < 0 ? 5 : 3]);   // la loma del ojo
+      put(X, Y, tones(C.eye)[4]); put(X + ax, Y + ay, tones('#1a160e')[3]);
+      if (g === 0) { const [nx, ny, bx, by] = at(P, 0.02); for (let k = 0; k < 1.5; k += 0.5) put(nx - by * sd * (0.5 + k), ny + bx * sd * (0.5 + k), k ? sc[4] : dark[1]); }   // la nariz
+    }
+    origin(0, 0);
+  };
+  const under = bake(s, `${key}|${show}`, CD, CD, () => paint(false)), top = show === 'hib' ? null : bake(up, `${key}|${show}|t`, CD, CD, () => paint(true));
+  return { img: under, top, ax: mid, ay: mid, P, nose: at(P, 0), eyes: at(P, 0.158), v: s.v };
+}
+// Una pata: el muslo, la pierna y la mano abierta. ang: 0 hacia adelante, π hacia atrás, pegada al cuerpo.
+function limb(P, u, sd, len, ang, T) {
+  const [x, y, ax, ay] = at(P, u), w = CW(u) * 0.75, dir = q => [ax * Math.cos(q) - ay * sd * Math.sin(q), ay * Math.cos(q) + ax * sd * Math.sin(q)];
+  let X = x - ay * sd * w, Y = y + ax * sd * w;
+  for (const [n, q, h] of [[len * 0.5, ang, 1.5], [len * 0.4, ang + 0.25, 1.1]]) { const [dx, dy] = dir(q); for (let d = 0; d < n; d += 0.5) { X += dx * 0.5; Y += dy * 0.5; for (let k = -h; k <= h; k += 0.5) put(X - dy * k, Y + dx * k, T[k * dx < 0 ? 4 : 2]); } }
+  for (const q of [-0.6, 0, 0.6]) { const [dx, dy] = dir(ang + 0.25 + q); for (let d = 0; d < 2.4; d += 0.5) put(X + dx * d, Y + dy * d, T[3]); }
+}
+// Las fauces abiertas, vistas desde arriba. La boca se abre de arriba abajo, nunca hacia los costados: la mandíbula de abajo queda
+// quieta y se ve entera, rosada, con los dientes en el borde; la de arriba se levanta hacia quien mira, así que se ve más corta y
+// más ancha, y le hace sombra a la otra.
+function jaws(P, g, back, side, pink, tooth) {
+  const [x, y, ax, ay] = at(P, 0.14), n = CL * 0.14, wide = d => 2.5 - 1 * d / n + (d > n - 1.5 ? -(d - n + 1.5) * 0.8 : 0), spot = (d, o, col) => put(x + ax * d - ay * o, y + ay * d + ax * o, col);
+  const up = n * (1 - 0.5 * g);                                            // hasta dónde llega, desde acá, la de arriba levantada
+  for (let d = -1; d <= n; d += 0.5) { const h = wide(d); for (let o = -h; o <= h; o += 0.5) spot(d, o, h - Math.abs(o) < 0.8 || d > n - 0.8 ? side[3] : pink[d < up + 1.5 ? 1 : Math.abs(o) < 0.6 ? 4 : 3]); }
+  for (let d = up + 1; d < n; d += 1.8) for (const sd of [-1, 1]) spot(d, sd * (wide(d) - 0.4), tooth[4]);
+  for (let d = -1; d <= up; d += 0.5) { const h = wide(d * n / up) + 0.5 * g; for (let o = -h; o <= h; o += 0.5) { const l = 3.4 - ax * o / h * 1.2 + (d > up - 1.2 ? 0.8 : 0); spot(d, o, (Math.abs(o) > h * 0.7 ? side : back)[clamp(Math.round(l), 1, 5)]); } }
+  for (const sd of [-1, 1]) spot(up - 0.8, sd * 0.9, tooth[0]);            // la nariz, en la punta de la que se levanta
 }
