@@ -8,8 +8,8 @@ import { nameOf } from '../../world/family.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { bond } from '../../world/social.js';
 import { mindOf } from '../mind.js';
-import { dropSite } from '../../world/encroach.js?v=325';
-import { SOME, force, log, offend, sentAway } from '../../world/claims.js?v=325';
+import { dropSite } from '../../world/encroach.js?v=326';
+import { SOME, force, log, offend, sentAway } from '../../world/claims.js?v=326';
 
 const spotOf = (w, e) => w.get(e, 'Position');
 export const CLAIM_JOBS = {

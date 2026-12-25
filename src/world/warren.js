@@ -824,7 +824,7 @@ export function warrenSystem(ctx, news) {
     const o = l[k];
     fix(grid, o);
     const i = o.y * grid.w + o.x, R = residents(w, o.id, tick);
-    if (!grid.passable(o.x, o.y, false) || grid.built[i] || grid.farm?.[i] || grid.road?.[i]) {   // agua, una obra, un campo o un camino
+    if (!grid.passable(o.x, o.y, false) || grid.built[i] || grid.farm?.[i] || grid.road?.[i] || grid.craterAt?.[i]) {   // agua, una obra, un campo, un camino o el cráter de una bomba
       const wet = !grid.passable(o.x, o.y, false);
       let drowned = 0;
       for (const v of new Set([...R.inside, ...R.kits])) {

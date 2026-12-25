@@ -488,7 +488,7 @@ export const JOBS = {
       const { w, grid } = ctx, p = w.get(e, 'Position'), f = fireNear(grid, p.x, p.y, 8);
       if (f < 0) { job.ok = false; return; }
       const g = gale(grid, p.x, p.y, 9);
-      job.label = g ? g.bolt ? '¡Huyendo del rayo!' : '¡Huyendo del tornado!' : null;
+      job.label = g ? g.k === 'cae' ? '¡Algo cae del cielo!' : g.k ? `¡Huyendo ${g.k === 'meteorito' ? 'del meteorito' : 'de la explosión'}!` : g.bolt ? '¡Huyendo del rayo!' : '¡Huyendo del tornado!' : null;
       const [x, y] = tileOf(p), path = escapePath(grid, x, y, (tx, ty) => { const q = fireNear(grid, tx + 0.5, ty + 0.5, 6); return q < 0 ? 6 : Math.hypot(q % grid.w - tx, ((q / grid.w) | 0) - ty); }, { gates: w.get(e, 'Mover').gates ?? !!SPECIES[w.get(e, 'Species').id].opensGates });
       w.get(e, 'Brain').hes = null;                                      // con el fuego encima no se duda
       job.ok = !!path; job.n = flames(grid, path);               // cuántas llamas tiene que cruzar sí o sí (si está rodeado)

@@ -16,10 +16,10 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=325';
-import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=325';
+import { temperOf, seatLeader } from './society.js?v=326';
+import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=326';
 import { relation } from './diplomacy.js';
-import { SOME } from './claims.js?v=325';
+import { SOME } from './claims.js?v=326';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
@@ -46,6 +46,7 @@ export function leaveGoal(w, root, v, e, tick, people, adults) {
   push(Math.min(0.25, (people - 8) / 50), 'ya son muchos en el pueblo');
   if (w.get(e, 'Home').hut == null && tick - (v.founded ?? 0) > 3 * TPD) push(0.12, 'no tiene dónde dormir', true);
   push(((v.approval ?? 0.6) - 0.5) * -0.9, 'acá se vive mal', true);
+  if (w.get(e, 'Sick')?.kind === 'radiacion') push(0.3, 'la tierra está envenenada', true);
   if ((n.hunger ?? 1) < 0.3) push(0.12, 'pasa hambre', true);
   const L = v.leader != null && w.has(v.leader, 'Health') ? v.leader : null;
   if (L != null && L !== e) {
@@ -114,6 +115,7 @@ export function chooseSite(w, grid, root, v, e, rng, near = null) {   // near: q
       if (!grid.inside(x + dx, y + dy)) continue;
       const i = (y + dy) * W + x + dx;
       if (Math.abs(dx) < 7 && Math.abs(dy) < 7 && grid.passable(x + dx, y + dy)) free++;
+      if (grid.map.rad?.[i]) free -= 9;                                 // tierra envenenada al lado: ahí no
       if (grid.tree[i]) trees++; if (grid.bush[i]) food++;
     }
     if (free < 105) continue;
