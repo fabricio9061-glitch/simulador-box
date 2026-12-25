@@ -8,7 +8,7 @@ import { drawBorders } from './borders.js?v=319';
 import { drawWallPiece, GROUND } from './walls.js?v=319';
 import { drawFields, cropItems, drawCrop } from './farms.js?v=319';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=319';
+import { drawHoneyDrip } from './insects.js?v=320';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
@@ -16,7 +16,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
 import { animalRig, walkPhase, rigSweep } from './rig.js?v=319';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=319';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=320';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
 import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=319';
@@ -32,14 +32,15 @@ import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js?v=319';
+import { drawDead, heapFrame } from './dead.js?v=320';
+import { tallItems, drawTall } from './flowers.js?v=320';
+import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=320';
 import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=319';
 import { searNow } from '../world/sear.js';
 import { markItems, drawMark } from './landmarks.js?v=319';
-import { oreItems, drawOres, oreHides, underOre } from './ores.js?v=319';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=319';
+import * as CRITTERS from './critters.js?v=320';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -144,6 +145,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   drawnAt = drawPos;
   const posOf = e => drawPos.get(e) ?? w.get(e, 'Position');
   if (grid && cam.z >= HD_Z) {
+    tallItems(grid, cam, vw, vh, white, list);
     oreItems(grid, cam, vw, vh, list); markItems(grid, cam, vw, vh, list);
     for (const c of grid.critters ?? []) if (CRITTERS.sortedCritter(grid, c)) list.push({ critter: c, x: c.x, y: c.y - 0.15 });
   }
@@ -166,7 +168,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   }
   const cssW = vw, cssH = vh;
   for (const e of list) {
-    if (typeof e === 'object') { if (e.ore != null) { drawOres(ctx, grid, cam, timeMs, vw, vh, snowCover(grid.tickNow ?? 0), e.ore, e.fa ?? 1); continue; } if (e.mojon) { drawMark(ctx, cam, e, grid.terrColors?.[e.mojon.v] ?? '#d23a4a', snowy > 0.5, picked?.k === 'mojon' && picked.o === e.mojon.m, timeMs); continue; } if (e.critter) { CRITTERS.drawCritters(ctx, grid, cam, vw, vh, timeMs, 0, 'ground', null, e.critter); continue; } if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t, snowy); continue; } if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave, denIn.get(`c${e.cave}`), timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs); else drawTree(ctx, cam, e, timeMs, grid); continue; }
+    if (typeof e === 'object') { if (e.ore != null) { drawOres(ctx, grid, cam, timeMs, vw, vh, snowCover(grid.tickNow ?? 0), e.ore, e.fa ?? 1); continue; } if (e.mojon) { drawMark(ctx, cam, e, grid.terrColors?.[e.mojon.v] ?? '#d23a4a', snowy > 0.5, picked?.k === 'mojon' && picked.o === e.mojon.m, timeMs); continue; } if (e.critter) { CRITTERS.drawCritters(ctx, grid, cam, vw, vh, timeMs, 0, 'ground', null, e.critter); continue; } if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.tall != null) { drawTall(ctx, grid, cam, e.tall, timeMs, picked?.k === 'herb' && picked.i === e.tall); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t, snowy); continue; } if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave, denIn.get(`c${e.cave}`), timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs); else drawTree(ctx, cam, e, timeMs, grid); continue; }
     if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la osera o la madriguera
     const p = posOf(e), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); continue; }
@@ -500,7 +502,11 @@ function behindOre(it) {
   for (let ty = y0 - 2; ty <= y0 + 1; ty++) for (let tx = it.x - 2; tx <= it.x + 2; tx++) {
     const a = hidden.get(tx + ty * 4096); if (!a) continue;
     // a[i + 2] es el orden de dibujo, 0,15 más arriba de los pies; los de -1 (a ras del suelo) pisan en su y
-    for (let i = 0; i < a.length; i += 4) if (a[i + 2] != null && a[i + 2] < it.y && oreHides(it.ore, a[i], a[i + 2] < 0 ? a[i + 1] : a[i + 2] + 0.15, 0.1 + a[i + 3] / 2)) { if (a[i + 2] < 0) return 'flat'; who = 'up'; }
+    for (let i = 0; i < a.length; i += 4) {
+      if (a[i + 2] == null) continue;
+      if (a[i + 2] < 0) { if (oreTouches(it.ore, a[i], a[i + 1], 0.2 + a[i + 3] / 2)) return 'flat'; }   // aunque lo tape otro: el suelo de abajo lo borraría
+      else if (a[i + 2] < it.y && oreHides(it.ore, a[i], a[i + 2] + 0.15, 0.1 + a[i + 3] / 2)) who = 'up';
+    }
   }
   return who;
 }

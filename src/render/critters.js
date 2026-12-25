@@ -7,7 +7,7 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig, sear, KID } from './critter-rig.js?v=319';
+import { critterRig, putRig, sear, KID } from './critter-rig.js?v=320';
 import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=319';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';

@@ -10,16 +10,16 @@
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
 import { motion } from './rig-kit.js?v=319';
 import { charred } from './burning.js?v=319';
-import { monkeyBody } from './primate.js?v=319';
+import { monkeyBody } from './primate.js?v=320';
 import { monkeyBaby } from './monkey-baby.js?v=319';
 import { anteaterBaby } from './anteater-baby.js?v=319';
 import { nestling } from './young.js?v=319';
 import { anteaterDraw } from './rig-beasts.js?v=319';
-import { frogBody, crabBody } from './shore-bodies.js?v=319';
+import { frogBody, crabBody } from './shore-bodies.js?v=320';
 import { turtleBody } from './sea-turtle.js?v=319';
-import { tortoiseBody } from './tortoise-body.js?v=319';
+import { tortoiseBody } from './tortoise-body.js?v=320';
 import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js?v=319';
-import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=319';
+import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=320';
 import { heronDraw } from './rig-heron.js?v=319';
 import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=319';
 

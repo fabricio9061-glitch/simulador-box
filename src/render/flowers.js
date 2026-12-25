@@ -10,6 +10,7 @@ import { dugAt } from './ground.js?v=319';
 import { onCliff } from './mountain.js?v=319';
 import { hash } from '../core/rng.js';
 import { FLOWERS, bloomOf } from '../world/insects.js';
+import { isTall } from '../world/flower-room.js';
 import { rimOf } from './pick-rim.js';
 
 const UP = 14;                                                            // lo que las altas sobresalen de su casilla
@@ -35,7 +36,8 @@ function flowerTile(kind, stage, variant, fr) {
   c = document.createElement('canvas'); c.width = 16; c.height = 16 + UP;
   const x = c.getContext('2d'), R = (a, b, col, w = 1, h = 1) => { x.fillStyle = col; x.fillRect(Math.round(a), Math.round(b), w, h); }, id = FLOWERS[kind].id, r = n => hash(n, variant, kind * 7);
   const n = id === 'sunflower' ? 2 : id === 'heather' ? 2 + variant % 2 : 3 + variant % 3, spots = [];
-  for (let k = 0; k < n; k++) spots.push([2 + Math.floor((k + 0.2 + r(k) * 0.6) / n * 12), UP + 5 + Math.floor((((k * 0.618 + r(k + 9) * 0.5) % 1)) * 10), k]);
+  if (id === 'sunflower') { const a = 3 + Math.floor(r(0) * 2), b = UP + 9 + Math.floor(r(1) * 3), up = r(2) < 0.5 ? 3 : -3; spots.push([a, b, 0], [a + 8, b + up, 1]); }   // dos plantas separadas: las cabezas no se tocan
+  else for (let k = 0; k < n; k++) spots.push([2 + Math.floor((k + 0.2 + r(k) * 0.6) / n * 12), UP + 5 + Math.floor((((k * 0.618 + r(k + 9) * 0.5) % 1)) * 10), k]);
   spots.sort((a, b) => a[1] - b[1]);
   for (const [px, base, k] of spots) {
     if (id === 'heather') {                                                // mata baja y redonda, cubierta de florcitas
@@ -65,7 +67,7 @@ function flowerTile(kind, stage, variant, fr) {
 // Flores del suelo. snowy: cuánta nieve hay (bajo la nieve no se ven).
 const stageOf = (k, b, season) => (FLOWERS[k].id === 'dandelion' && season === 2 ? 3 : b > 0.5 ? 2 : b > 0.15 ? 1 : 0);
 const artOf = (grid, i, k, stage, fr) => { const tx = i % grid.w, ty = (i / grid.w) | 0, seed = grid.map.seed ?? 0;
-  return { img: flowerTile(k, stage, Math.floor(hash(tx, ty, seed + 831) * 9), fr), dx: Math.round((hash(tx, ty, seed + 832) - 0.5) * 8), dy: Math.round((hash(tx, ty, seed + 833) - 0.5) * 6) - UP }; };   // corridas de a poco, que no se note la cuadrícula
+  return { img: flowerTile(k, stage, Math.floor(hash(tx, ty, seed + 831) * 9), fr), dx: Math.round((hash(tx, ty, seed + 832) - 0.5) * (isTall(k) ? 2 : 8)), dy: Math.round((hash(tx, ty, seed + 833) - 0.5) * 6) - UP }; };   // corridas de a poco, que no se note la cuadrícula
 const hidden = (grid, i) => dugAt(i) || onCliff(grid.map, i);
 // Qué parte del mapa ocupa el dibujo de la flor, en casillas (para tocarla). null: ahora no se ve.
 export function flowerSeen(grid, i, snowy) {
@@ -73,18 +75,32 @@ export function flowerSeen(grid, i, snowy) {
   const a = artOf(grid, i, k, stageOf(k, bloomOf(grid, k), season), 1), b = rimOf(a.img), tx = i % grid.w, ty = (i / grid.w) | 0;
   return { x0: tx + (a.dx + b.x0) / 16, x1: tx + (a.dx + b.x1) / 16, y0: ty + (a.dy + b.y0) / 16, y1: ty + (a.dy + b.y1) / 16 };
 }
+const shown = (grid, cam, snowy) => !!grid.flower && cam.z >= 1.1 && snowy <= 0.5 && (grid.season ?? 0) !== 3;
+const inView = (grid, cam, vw, vh) => { const t = TILE * cam.z; return [Math.max(0, Math.floor(-cam.x / t)), Math.max(0, Math.floor(-cam.y / t)), Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t)), Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t))]; };
+// Los girasoles, de cerca, se ordenan con animales, árboles y casas (entity-render.js): el que pasa por atrás queda detrás del tallo.
+export function tallItems(grid, cam, vw, vh, snowy, list) {
+  if (!shown(grid, cam, snowy)) return;
+  const [x0, y0, x1, y1] = inView(grid, cam, vw, vh), season = grid.season ?? 0;
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    const i = ty * grid.w + tx, k = grid.flower[i];
+    if (isTall(k) && !hidden(grid, i)) list.push({ tall: i, x: tx, y: ty + 0.55 + artOf(grid, i, k, stageOf(k, bloomOf(grid, k), season), 1).dy / 16 + UP / 16 });
+  }
+}
+function put(ctx, grid, cam, i, k, stage, hd, now, isPicked) {
+  const t = TILE * cam.z, S = t / 16, tx = i % grid.w, ty = (i / grid.w) | 0;
+  const { img, dx, dy } = artOf(grid, i, k, stage, hd ? windAt(tx, ty, now / 1000) : 1), x = cam.x + tx * t + dx * S, y = cam.y + ty * t + dy * S;
+  ctx.drawImage(hd || isPicked ? img : half(img), x, y, t, t + UP * S);       // de lejos, la misma a la mitad
+  if (isPicked) { const r = rimOf(img).c; ctx.drawImage(r, x - S, y - S, r.width * S, r.height * S); }
+}
+export function drawTall(ctx, grid, cam, i, now, isPicked) { const k = grid.flower[i]; if (k) put(ctx, grid, cam, i, k, stageOf(k, bloomOf(grid, k), grid.season ?? 0), true, now, isPicked); }
 export function drawFlowers(ctx, grid, cam, vw, vh, snowy, now = 0, picked = -1) {
-  if (!grid.flower || cam.z < 1.1 || snowy > 0.5 || (grid.season ?? 0) === 3) return;
-  const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8, season = grid.season ?? 0;
-  const x0 = Math.max(0, Math.floor(-cam.x / t)), y0 = Math.max(0, Math.floor(-cam.y / t));
-  const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t)), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t));
+  if (!shown(grid, cam, snowy)) return;
+  const hd = cam.z >= HD_Z * 0.8, season = grid.season ?? 0, [x0, y0, x1, y1] = inView(grid, cam, vw, vh);
   const bloom = FLOWERS.map((f, k) => (f ? bloomOf(grid, k) : 0));
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    const i = ty * grid.w + tx, k = grid.flower[i]; if (!k || hidden(grid, i)) continue;
+    const i = ty * grid.w + tx, k = grid.flower[i]; if (!k || hidden(grid, i) || (cam.z >= HD_Z && isTall(k))) continue;
     const stage = stageOf(k, bloom[k], season);
     if (!hd && stage < 2 && i !== picked) continue;
-    const { img, dx, dy } = artOf(grid, i, k, stage, hd ? windAt(tx, ty, now / 1000) : 1), x = cam.x + tx * t + dx * S, y = cam.y + ty * t + dy * S;
-    ctx.drawImage(hd || i === picked ? img : half(img), x, y, t, t + UP * S);   // de lejos, la misma a la mitad
-    if (i === picked) { const r = rimOf(img).c; ctx.drawImage(r, x - S, y - S, r.width * S, r.height * S); }
+    put(ctx, grid, cam, i, k, stage, hd, now, i === picked);
   }
 }

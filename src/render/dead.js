@@ -9,13 +9,13 @@
 import { readPixels } from './read-pixels.js';
 import * as KIT from './rig-kit.js?v=319';
 import * as BODY from './body.js?v=319';
-import * as BEASTS from './beasts.js?v=319';
-import * as BIG from './bodies.js?v=319';
-import * as PRI from './primate.js?v=319';
+import * as BEASTS from './beasts.js?v=320';
+import * as BIG from './bodies.js?v=320';
+import * as PRI from './primate.js?v=320';
 import { paintFish } from './fish.js?v=319';
 import * as AVI from './avian.js?v=319';
-import * as SHORE from './shore-bodies.js?v=319';
-import { critterRig } from './critter-rig.js?v=319';
+import * as SHORE from './shore-bodies.js?v=320';
+import { critterRig } from './critter-rig.js?v=320';
 import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=319';
 import { flesh, limb, voval, tuft } from './flesh.js?v=319';
 import { SPECIES } from '../data/species.js';

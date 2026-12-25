@@ -1,9 +1,9 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=319';
+import { beastFrame } from '../render/beasts.js?v=320';
 import { humanFrame } from '../render/rig-human.js?v=319';
-import { portrait } from '../render/portrait.js?v=319';
+import { portrait } from '../render/portrait.js?v=320';
 import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=319';
 import { boatArt } from '../render/yard.js?v=319';
 import { SPECIES } from '../data/species.js';

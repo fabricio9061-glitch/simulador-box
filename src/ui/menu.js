@@ -3,7 +3,7 @@
 import { iconURL } from './icons.js?v=319';
 import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=242';
 import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=319';
-import { medal } from './medals.js?v=319';
+import { medal } from './medals.js?v=320';
 import { list, get, newest, nameFor } from '../core/worlds.js?v=237';
 import { generateTerrain, classify } from '../world/terrain.js';
 import { RGB, TAG, FIRST_LAND } from '../world/biomes.js';
