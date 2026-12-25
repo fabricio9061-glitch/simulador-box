@@ -1,10 +1,10 @@
 // Los que nadan bajo el agua, vistos desde arriba: peces, tiburón, tortuga marina y ballena. Se ve el lomo, las aletas abiertas a los costados y la
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
-import { put, bake, origin, clamp } from './rig-kit.js?v=314';
-import { tones } from './pixel-light.js?v=314';
-import { tuft } from './flesh.js?v=314';
-import { SEA_COL } from './sea-turtle.js?v=314';
+import { put, bake, origin, clamp } from './rig-kit.js?v=315';
+import { tones } from './pixel-light.js?v=315';
+import { tuft } from './flesh.js?v=315';
+import { SEA_COL } from './sea-turtle.js?v=315';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;
@@ -14,16 +14,17 @@ export const worldTime = t => { world = t; };
 // Dónde dibujarla. El mundo avanza a pasos (10 por segundo a x1, 100 a x10) y se dibuja un paso atrás, en el punto exacto entre los
 // dos últimos que se vieron: así va parejo a cualquier velocidad. No medirlo con el reloj real: a x10 hay un paso nuevo en cada
 // cuadro, el recorrido volvía a empezar siempre y la criatura quedaba clavada hasta que saltaba.
-export function glide(c, x, y) {
+export const unglide = c => { GL.delete(c); };                             // que arranque de nuevo en su lugar exacto (en la mano, o recién salida de un escondite)
+export function glide(c, x, y, z = 0) {
   const n = Math.floor(world);
   let s = GL.get(c);
-  if (!s || n < s.n) { GL.set(c, s = { n, x, y, pn: n - 1, px: x, py: y, rx: x, ry: y }); return s; }
-  if (n > s.n) { s.pn = s.n; s.px = s.x; s.py = s.y; s.n = n; }
-  s.x = x; s.y = y;
+  if (!s || n < s.n) { GL.set(c, s = { n, x, y, z, pn: n - 1, px: x, py: y, pz: z, rx: x, ry: y, rz: z }); return s; }
+  if (n > s.n) { s.pn = s.n; s.px = s.x; s.py = s.y; s.pz = s.z; s.n = n; }
+  s.x = x; s.y = y; s.z = z;
   const d = Math.hypot(x - s.px, y - s.py), gap = s.n - s.pn;
-  if (d > 0.5 && d > gap * 0.6) { s.px = x; s.py = y; }                    // apareció en otro lado (lo soltaron, salió de su cueva): no lo recorre
+  if (d > 0.5 && d > gap * 0.6) { s.px = x; s.py = y; s.pz = z; }                    // apareció en otro lado (lo soltaron, salió de su cueva): no lo recorre
   const k = clamp((world - 1 - s.pn) / gap, 0, 1);
-  s.rx = s.px + (x - s.px) * k; s.ry = s.py + (y - s.py) * k;
+  s.rx = s.px + (x - s.px) * k; s.ry = s.py + (y - s.py) * k; s.rz = s.pz + (z - s.pz) * k;
   return s;
 }
 // La columna de la criatura en píxeles del dibujo, con el centro del cuerpo en (0, 0). U: píxeles por casilla; L: largo sin la

@@ -1846,7 +1846,7 @@ function anteaterStep(grid, rng, o, tick, env) {
   if (o.young && o.mom) {                                               // la cría viaja montada en el lomo de la madre
     const m = o.mom;
     if (m.gone) { o.mom = null; o.young = false; o.z = 0; o.s = 'walk'; return null; }   // se quedó huérfana: se las arregla sola (si puede)
-    o.face = m.face; o.x = m.x - (m.face ?? 1) * 0.12; o.y = m.y + 0.01; o.z = 0.42; o.s = m.s === 'sleep' ? 'sleep' : 'ride';
+    o.face = m.face; o.x = m.x; o.y = m.y + 0.01; o.z = 0.24; o.s = m.s === 'sleep' ? 'sleep' : 'ride';
     return null;
   }
   const night = env.night;

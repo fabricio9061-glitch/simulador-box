@@ -419,7 +419,7 @@ function anteaterDay(grid, rng, list, tick, env) {
     f.bredYear = env.year;
     if ((f.vf ?? 0.6) < 0.45 || breedBlockC(f) || all.some(c => c.mom === f)) continue;
     if (!all.some(m => m.sex === 'M' && !m.young && Math.hypot(m.x - f.x, m.y - f.y) < 90)) continue;
-    list.push(newAnteater(grid, rng, f.x, f.y, { young: true, mom: f, sex: rng() < 0.5 ? 'M' : 'F', born: tick, vf: 0.8, z: 0.42 }));
+    list.push(newAnteater(grid, rng, f.x, f.y, { young: true, mom: f, sex: rng() < 0.5 ? 'M' : 'F', born: tick, vf: 0.8, z: 0.24 }));
     news ??= 'Nació un osito hormiguero: viaja montado en el lomo de su madre';
   }
   return news;
