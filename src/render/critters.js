@@ -7,20 +7,20 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig } from './critter-rig.js?v=276';
+import { critterRig, putRig } from './critter-rig.js?v=278';
 import { trunkOf } from '../world/cat-climb.js';
-import { fishFrame } from './fish.js?v=276';
-import { flooded } from './nests.js?v=276';
-import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide } from './from-above.js?v=276';
-import { swimChain, paintSwimmer } from './swimmers.js?v=276';
+import { fishFrame } from './fish.js?v=278';
+import { flooded } from './nests.js?v=278';
+import { fishAbove, sharkAbove, turtleAbove, glide } from './from-above.js?v=278';
+import { swimChain, paintSwimmer } from './swimmers.js?v=278';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS } from '../world/pond-life.js';
-import { drawBirdNests } from './bird-nests.js?v=276';
+import { drawBirdNests } from './bird-nests.js?v=278';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=276';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=278';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -284,7 +284,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
       RIG.slope = c.rz > 0.05 ? 0 : Math.tan(tl); const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); RIG.slope = 0;
       putRig(ctx, r, x, y, s2, face, 0, c.rz > 0.05 ? 0 : tl);
     }
-    else if (c.k === 'caiman') drawCaiman(ctx, c, grid, x, gy, y, S, t, timeMs, tl);
+    else if (c.k === 'caiman') drawCaiman(ctx, c, grid, x, gy, y, S, timeMs, tl);
     else if (c.k === 'monkey') {
       if (c.young && c.mom) { if (!c.mom.carry || c.mom.gone) { c.look = c.mom.look; putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face); } continue; }   // la cría la dibuja la madre, sobre su lomo
       const s2 = c.young ? S * 0.75 : S;
@@ -501,39 +501,49 @@ function drawTurtle(ctx, c, grid, cam, t, x, gy, y, S, timeMs) {
   shadow(ctx, x, gy, 12 * S, 1.8 * S, 0.22);
   putRig(ctx, r, x, y, S, face, 0, Math.round((c._tilt ?? 0) * 50) / 50);   // en la playa, se inclina con la pendiente
 }
-// Cocodrilo. En tierra, de costado, con su sombra. En el agua, desde arriba (from-above.js): el cuerpo teñido, y secos los ojos, la
-// nariz y el lomo; acechando, solo los ojos y la nariz; en el fondo, casi nada; atacando o comiendo, sale la cabeza entera.
-const crocWet = (grid, c) => !!grid.lakeWet?.[Math.floor(c.y) * grid.w + Math.floor(c.x)] && c.s !== 'bask' && c.s !== 'nest';   // yendo a la orilla nada hundido hasta pisar tierra
-function drawCaiman(ctx, c, grid, x, gy, y, S, t, timeMs, tl) {
+// Cocodrilo: en el agua se ve apenas (los ojos, la nariz y el lomo; el resto, una sombra bajo el agua); acechando, solo los
+// ojos; en el fondo, casi nada. En tierra, entero, con su sombra.
+function drawCaiman(ctx, c, grid, x, gy, y, S, timeMs, tl) {
   const face = c.face ?? 1, s2 = c.young ? S * 0.42 : S;
-  if (!crocWet(grid, c)) { const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, wet: false, slope: Math.tan(tl) }); shadow(ctx, x, gy, 15 * s2, 2 * s2, 0.22); putRig(ctx, r, x, y, s2, face); return; }   // la cuesta la pisan las patas   // derecho (inclinado no se entiende)
-  const p = s2 / 1.5, bite = c.s === 'lunge' || c.s === 'eat' || c.spo, chew = Math.max(0, Math.sin(timeMs / 260 + (c.ph ?? 0) * 6)), pick = c === PICKED;
-  const show = c.s === 'hib' ? 'hib' : c.s === 'stalk' ? 'stalk' : bite ? 'out' : 'float';
-  const r = caimanAbove(c, c.rx, c.ry, timeMs, { U: t / p, pick, show, gape: c.s === 'lunge' || c.spo ? 1 : c.s === 'eat' ? chew * 0.75 : 0, fps: RIG.fps });
-  const X = v => Math.round(x + v * p), Y = v => Math.round(gy + v * p), w = Math.ceil(r.img.width * p), q = Math.max(1, Math.ceil(p * 1.2));
-  const sp = Math.min(1, r.v * 3), [nx, ny, ax, ay] = r.nose;
-  if (c.s !== 'hib' && !bite) {                                          // ondas suaves que se abren desde el cuerpo, más tenues que el lomo
+  const i = Math.floor(c.y) * grid.w + Math.floor(c.x), wet = !!grid.lakeWet?.[i] && c.s !== 'bask' && c.s !== 'nest';   // yendo a la orilla nada hundido hasta pisar tierra
+  const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, wet, slope: wet ? 0 : Math.tan(tl) });
+  if (!wet) { shadow(ctx, x, gy, 15 * s2, 2 * s2, 0.22); putRig(ctx, r, x, y, s2, face); return; }   // la cuesta la pisan las patas   // derecho (inclinado no se entiende)
+  const yy = y + s2, bob = Math.round(Math.sin(timeMs / 900 + (c.ph ?? 0)) * 0.6) * s2, P = Math.max(1, Math.round(s2));
+  ctx.globalAlpha = c === PICKED ? 0.8 : c.s === 'hib' ? 0.1 : c.s === 'stalk' ? 0.35 : 0.6;   // el cuerpo bajo el agua: se ve, pero apagado
+  putRig(ctx, r, x, yy + bob, s2, face);
+  ctx.globalAlpha = 1;
+  if (c.s === 'hib') return;
+  const up = c.s === 'lunge' || c.s === 'eat';                          // atacando o comiendo: sale entero del agua
+  const show = c.s === 'stalk' ? 3 : up ? 12 : 5;                        // acechando: solo los ojos; flotando: cabeza, ojos y lomo
+  putRig(ctx, r, x, yy + bob - (up ? 3 * s2 : 0), s2, face, r.img.height - show);
+  if (!up) {                                                            // el agua que se abre alrededor (el hocico ya lo dibuja el cuerpo)
+    const nx = Math.round(x + (r.nose - r.ax) * s2 * face), wy = Math.round(yy + bob);
+    const moving = Math.hypot((c.x - (c._cx ?? c.x)), (c.y - (c._cy ?? c.y))) > 0.001;
+    // el agua alrededor: anillos suaves que se abren despacio desde el cuerpo y se apagan (no una raya dura sobre el lomo)
+    const half = 13 * s2, cxm = x - face * 3 * s2;
     for (let k = 0; k < 2; k++) {
-      const f = (timeMs / 3200 + (c.ph ?? 0) + k * 0.5) % 1, o = CROC_RING * (0.6 + f);
-      ctx.fillStyle = `rgba(225,240,250,${(0.26 * (1 - f) * Math.min(1, f * 5)).toFixed(3)})`;
-      for (let i = 1; i < 10; i++) for (const sd of [-1, 1]) { if ((i + k) % 4 === 3) continue; const [bx, by, cx, cy] = along(r.P, i / 14), e = o * (0.5 + 0.5 * Math.sin(i / 10 * Math.PI)); ctx.fillRect(X(bx - cy * sd * e), Y(by + cx * sd * e), q * 2, q); }
+      const q = ((timeMs / 2600 + (c.ph ?? 0) + k * 0.5) % 1);
+      ctx.fillStyle = `rgba(225,240,250,${(0.32 * (1 - q)).toFixed(3)})`;
+      const rx = half * (0.85 + q * 0.5), ry = (2 + q * 3) * s2, N = Math.max(12, Math.round(rx / P * 1.6));
+      for (let j = 0; j < N; j++) {                                    // un anillo cortado (pedacitos de onda, como el agua de verdad)
+        if ((j + k * 2) % 4 === 3) continue;
+        const a = j / N * Math.PI * 2;
+        ctx.fillRect(snap(cxm + Math.cos(a) * rx), snap(wy + 0.5 * P + Math.sin(a) * ry), P, P);
+      }
+    }
+    ctx.fillStyle = 'rgba(225,240,250,0.3)';                             // donde asoma el hocico, el agua se abre un poquito
+    ctx.fillRect(nx - P, wy, 2 * P, P);
+    c._cx = c.x; c._cy = c.y;
+    if (moving) for (let k = 1; k <= 3; k++) {                           // la estela en V, que se apaga hacia atrás
+      ctx.fillStyle = `rgba(225,240,250,${(0.38 - k * 0.09).toFixed(3)})`;
+      ctx.fillRect(nx - face * (k * 3 + 2) * P, wy + k * P, 2 * P, P); ctx.fillRect(nx - face * (k * 3 + 2) * P, wy - k * P, 2 * P, P);
     }
   }
-  ctx.globalAlpha = pick ? 0.92 : c.s === 'hib' ? 0.18 : c.s === 'stalk' ? 0.42 : 0.74;   // el cuerpo bajo el agua: se ve, pero apagado
-  ctx.drawImage(r.img, X(-r.ax), Y(-r.ay), w, w);
-  ctx.globalAlpha = 1;
-  if (r.top) ctx.drawImage(r.top, X(-r.ax), Y(-r.ay), w, w);
-  if (sp > 0.05 && c.s !== 'hib') for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) {   // la estela en V, desde la nariz, que se apaga hacia atrás
-    const d = 1 + k * 4 + (timeMs / 110) % 4, o = sd * (2.4 + d * 0.42);
-    ctx.fillStyle = `rgba(230,244,252,${(0.5 * sp * (1 - d / 28)).toFixed(3)})`; ctx.fillRect(X(nx - ax * d - ay * o), Y(ny - ay * d + ax * o), q * 2, q);
-  }
-  if (c.s === 'lunge' || (c.s === 'eat' && Math.floor(timeMs / 300 + c.ph * 5) % 3 === 0)) {   // el agua que salpica alrededor de la cabeza
+  if (c.s === 'lunge' || (c.s === 'eat' && Math.floor(timeMs / 300 + c.ph * 5) % 3 === 0)) {   // el agua que salpica
     ctx.fillStyle = 'rgba(240,248,255,0.85)';
-    for (let k = 0; k < 8; k++) { const a = k * 0.8 + timeMs / 200, d = 11 + (k % 3) * 3; ctx.fillRect(X(nx - ax * 6 + Math.cos(a) * d), Y(ny - ay * 6 + Math.sin(a) * d), q * 2, q * 2); }
+    for (let k = 0; k < 6; k++) { const a = k * 1.05 + timeMs / 200, d = (6 + (k % 3) * 3) * s2; ctx.fillRect(Math.round(x + Math.cos(a) * d), Math.round(yy - 4 * s2 + Math.sin(a) * d * 0.4), Math.ceil(s2), Math.ceil(s2)); }
   }
 }
-const CROC_RING = 11;
-const along = (P, u) => { const n = P.length - 1, i = Math.min(n - 1, Math.floor(u * n)), [x0, y0] = P[i], [x1, y1] = P[i + 1], d = Math.hypot(x1 - x0, y1 - y0) || 1; return [x0, y0, (x0 - x1) / d, (y0 - y1) / d]; };
 // Lo que se mueve en la orilla: los ojitos del cangrejo en su cueva, sus bolitas de arena. Las cuevas y los nidos son parte del suelo (diggings.js).
 function drawShoreMarks(ctx, grid, cam, t, S, vw, vh, t2 = 0) {
   const P = Math.max(1, Math.round(S));

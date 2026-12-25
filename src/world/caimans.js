@@ -239,7 +239,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
         if (p.c) { die(p.c, 'cocodrilo'); fed(o, mf); o.s = 'eat'; o.t = p.id === 'frog' || p.id === 'pfish' ? 60 : 300; }
         else {
           const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'cocodrilo'; o.meal = p.e; o.s = 'eat'; o.t = 900;   // lo va comiendo de a poco (ai/larder.js)
-          const q = w.get(p.e, 'Position'); if (q && wet) { q.x = o.x + (o.hx ?? o.face ?? 1) * 0.75; q.y = o.y + (o.hy ?? 0) * 0.75 - FEET; }   // lo tiene en las fauces, en el agua
+          const q = w.get(p.e, 'Position'); if (q && wet) { const f = o.face ?? 1; q.x = o.x + f * 0.75; q.y = o.y - FEET; }   // lo tiene en las fauces, en el agua
         }
         say(grid, 'caiman', tick, 1200, o.x, o.y - 0.8, `¡Un cocodrilo atrapó ${CAIMAN_ATE[p.id]}!`);
       } else {

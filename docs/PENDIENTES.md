@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v277 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v278 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## En marcha
 
@@ -19,8 +19,8 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - El trigo que nace del suelo (v250): si le gusta. Con 260 casillas a la vista, el dibujo con placa cuesta lo mismo que antes; sin placa, unos 6 ms más por cuadro en la nube. Falta el celular.
 - Todo sale del suelo (v259): si le gustan los hormigueros, las madrigueras y los caminos. La osera vieja, el camino de piedra y la obsidiana se miraron en escenas armadas.
 - Nubes, algas, fuego, banderas e íconos (v265): si le gustan. El incendio, el castillo y los lagos llenos de algas se miraron en escenas armadas.
-- La ola en la cueva del cangrejo y la boca del cocodrilo (v275 y v276): si le gustan.
-- Cómo nadan los peces y el cocodrilo desde arriba (v274): si le gustan. Probado casi tres días en las semillas 2026, 11 y 777: cazan y comen como antes.
+- La ola en la cueva del cangrejo (v276): si le gusta.
+- Cómo nadan los peces (v274): pidió que se vea más natural. Probado casi tres días en las semillas 2026, 11 y 777: cazan y comen como antes.
 - Nidos de aves, íconos chicos y roca limpia (v270 a v272): si le gustan. Los pichones y los huevos se miraron en escenas armadas.
 - Minerales en la roca (v262): los de la v259 no le gustaron ("siguen sin verse bien integrados"). Falta su palabra sobre los nuevos. Los nidos de pasto sí le gustaron; el nido feo era el de las aves (v271).
 - Defender la comida (v255): si la espera, las amenazas y las peleas le parecen naturales, o quiere más o menos peleas. Todos los encuentros salen solos en las simulaciones; las capturas de cerca son de encuentros armados a propósito.
