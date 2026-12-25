@@ -32,7 +32,7 @@ const HOOF = new Set(['cow', 'deer', 'goat', 'boar', 'pig', 'sheep']);
 const SAID = [
   [/^¡Auuu/, 'wolf', 'howl'], [/^¡Kikirik/, 'chicken', 'crow'], [/^¡Kiii! ¡Kiii/, 'chicken', 'alarm'], [/^¡Coo|^¡Co-c/, 'chicken', 'alarm'], [/^Coc/, 'chicken', 'call'], [/^¡Cloc|^¡Cocor/, 'chicken', 'happy'],
   [/^¡?Muu|^¡Mu!/, 'cow', 'call'], [/^¡?[Bb][eé]+/, 'sheep|goat', 'call'], [/^¡?Me[eé-]/, 'goat', 'call'], [/^¡Fff/, 'deer', 'alarm'], [/^I+u*\.\.\.|^¡Mmh/, 'deer', 'call'], [/^¡Pum, pum!|^¡Pum!/, 'rabbit', 'alarm'], [/^¡Ii+!/, 'mouse', 'alarm'],
-  [/^¡Oinc|^Oinc|^¡Gro|^¡Grrr-oinc|^Grru/, 'pig|boar', 'call'], [/^¡Grrr|^¡GRA/, 'bear', 'angry'], [/^¡Sss/, 'snake', 'angry'], [/^¡Cuac/, 'duck', 'call'], [/^¡p[ií]o/i, 'duck|swallow|chicken', 'baby'], [/^croac|^croaaa/, 'frog', 'call'],
+  [/^¡Oinc|^Oinc|^¡Gro|^¡Grrr-oinc|^Grru/, 'pig|boar', 'call'], [/^¡GRA/, 'bear', 'angry'], [/^¡Grrr/, 'wolf|fox|bear', 'angry'], [/^¡Rrraa/, 'jaguar', 'angry'], [/^¡Jjjss/, 'caiman', 'angry'], [/^¡Sss/, 'snake', 'angry'], [/^¡Cuac/, 'duck', 'call'], [/^¡p[ií]o/i, 'duck|swallow|chicken', 'baby'], [/^croac|^croaaa/, 'frog', 'call'],
   [/^¡Uh-uuh|^uh-uuh/, 'owl', 'call'], [/^¡Kek|^¡Uh-uh/, 'monkey', 'alarm'], [/^¡Uuuh/, 'monkey', 'happy'], [/^¡Craaa/, 'heron|eagle|vulture', 'call'], [/^¡Kiii!/, 'eagle', 'call'], [/^¡Uuuup/, 'whale', 'call'], [/^¡Tsii/, 'bat|swallow', 'alarm'], [/^¡ñeu/, 'caiman', 'baby'], [/^cri-cri/, 'cricket', 'call'], [/^¡Bzzz/, 'bee', 'call'],
   [/^¡Clac/, '*', 'antlers'], [/^¡Toc/, '*', 'shell'],
 ];
@@ -109,7 +109,7 @@ export function createSound(tilePx) {
     const young = lifeStage(w, e) === 'young', hp = w.get(e, 'Health');
     if (job === 'Flee' || job === 'FleeFire') return ['alarm', 7, loud * 1.4];
     if (job === 'Hunt' || job === 'Track' || job === 'LieLow') return null;               // al acecho, ni un ruido
-    if (job === 'Rut' || job === 'Protect') return ['angry', 3, loud * 1.5];
+    if (job === 'Rut' || job === 'Protect' || job === 'Contest') return ['angry', 3, loud * 1.5];
     if (hp && hp.hp < hp.max * 0.35) return ['hurt', 14, loud];
     if (job === 'Mate') return ['love', 5, loud * 1.4];
     if (young && (n?.hunger ?? 1) < 0.5) return ['baby', 9, loud * 0.9];

@@ -54,6 +54,8 @@ const OWN = {
   BearDig: (sp, j, mv) => mv ? null : j.id == null && j.sniff ? (j.sniff % 24 < 9 ? 'dig' : 'sniff') : 'dig',
   BearCave: (sp, j, mv) => mv ? null : 'sniff',
   BearDuel: (sp, j, mv) => mv ? null : j.up ? 'rear' : j.stage === 'fight' ? 'bite' : 'alert',   // por la cueva: rugen, se paran en dos patas y se tiran mordiscos
+  Contest: (sp, j, mv) => mv ? null : j.stage === 'fight' ? 'bite' : sp === 'bear' && j.up ? 'rear' : 'snarl',   // por la comida (ai/spoils.js): muestra los dientes, y si ninguno afloja, tarascones
+  Scraps: (sp, j, mv) => mv ? (j.close ? 'stalk' : null) : j.lie ? 'lie' : 'alert',   // espera las sobras a unos pasos, sin sacarle los ojos de encima
   BearBed: (sp, j, mv) => mv ? null : j.phase === 'rake' ? 'dig' : null,
   DenEat: (sp, j, mv) => mv ? null : j.at ? 'tear' : 'idle',
   LieLow: (sp, j, mv) => mv ? null : j.nest ? 'lie' : 'low',
@@ -83,6 +85,7 @@ export function activity(species, brain, mover) {
   const own = OWN[ty]?.(species, job, moving, brain);                  // lo propio de cada especie (ai/ethology.js)
   if (own) return own;
   if (ty === 'Hunt') {
+    if (job.glare > tickNow()) return 'snarl';                          // le gruñe al que se arrima a su comida
     if (moving) return mover.run ? 'chase' : 'stalk';
     return job.eat ? 'tear' : 'bite';
   }

@@ -2,7 +2,7 @@
 // un paso cada uno. Cada cuerpo es una elipse apoyada en el suelo: larga hacia los costados (se los ve de perfil) y angosta
 // hacia el fondo, porque el que está atrás de otro se ve bien.
 // · No se separan los que se buscan: el que caza, pelea, amamanta, ordeña, cura o juega con el otro (lo nombra en su trabajo).
-// · El que está comiendo o sentado no se mueve de su lugar; se corre el otro.
+// · El que está comiendo, sentado o plantado defendiendo su comida (ai/spoils.js) no se mueve de su lugar; se corre el otro.
 // · Un quieto nunca sale de su casilla (sus trabajos cuentan con eso), y nadie empuja a nadie al agua ni contra un cerco.
 // · Es un empujón más corto que un paso: nadie queda trabado. Los dormidos no se mueven: los acomoda el dibujo (render/spread.js).
 import { SPECIES } from '../data/species.js';
@@ -26,7 +26,7 @@ export function keepApart(w, grid, tick) {
     const br = w.get(e, 'Brain'), job = br?.job;
     if (br?.inDen || br?.inside || job?.leap || job?.pz) continue;
     const p = w.get(e, 'Position'), m = w.get(e, 'Mover'), a = halfLong(w, e), go = m.path.length > 0;
-    const b = { e, p, m, job, x: p.x, y: p.y, a, b: deep(a), go, fixed: br?.asleep || job?.near || job?.seat || job?.seatAt != null || (go && m.path.length === 1 && !!m.path.spot) || tick < (m.freeTill ?? 0) };
+    const b = { e, p, m, job, x: p.x, y: p.y, a, b: deep(a), go, fixed: br?.asleep || job?.type === 'Contest' || job?.near || job?.seat || job?.seatAt != null || (go && m.path.length === 1 && !!m.path.spot) || tick < (m.freeTill ?? 0) };
     put(b); all.push(b);
   }
   for (const c of grid.critters ?? []) if (walker(c) && SMALL[c.k]) {      // las criaturas chicas andan con su propio código: acá cuentan como algo que se rodea

@@ -2,11 +2,11 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=247';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=247';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=247';
-import { babyScaled, chickPal } from './young.js?v=247';
-import { activity } from './rig.js?v=247';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=255';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=255';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=255';
+import { babyScaled, chickPal } from './young.js?v=255';
+import { activity } from './rig.js?v=255';
 import { SPECIES } from '../data/species.js';
 
 const CREAM = '#f1ead8';
@@ -312,7 +312,7 @@ function patches(q, n, a, b) { const r = rng(q), S = []; for (let i = 0; i < n; 
 function streaks(q) { const r = rng(q), S = []; for (let j = 0; j < 2; j++) for (let i = 0; i < 5; i++) S.push([2 + i * 4.4 + j * 2 + r(), -0.5 + j * 0.62, 1.5, null]); return S; }   // el jabalí bebé: pintas claras en hileras
 function dots(q, n) { const r = rng(q), S = []; for (let i = 0; i < n; i++) S.push([3 + r() * 13, -0.55 + r() * 0.5, 0.5, null]); return S; }
 
-const MODE = { ...WOLF_MODE, graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat', low: 'low', listen: 'listen', leap: 'leap', rear: 'rear', rub: 'rear', scrape: 'stand', lick: 'lick', reach: 'reach', crow: 'crow', proud: 'proud', wash: 'wash', dust: 'lie', feed: 'eat' };
+const MODE = { ...WOLF_MODE, snarl: 'bite', graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat', low: 'low', listen: 'listen', leap: 'leap', rear: 'rear', rub: 'rear', scrape: 'stand', lick: 'lick', reach: 'reach', crow: 'crow', proud: 'proud', wash: 'wash', dust: 'lie', feed: 'eat' };
 export const hasBody = sp => !!B[sp] || sp === 'snake';
 
 // El cuadro del animal (con su borde: un tono oscuro de su color, o amarillo si está elegido), centrado en el animal y con
@@ -337,7 +337,8 @@ export function beastBody(e, o) {
   const face = o.face ?? 1;
   if (s.face !== face) { s.face = face; Bd.legs.forEach((L, i) => { L.plant = Bd.trk + P.legs[i].x; L.air = false; }); }   // se dio vuelta: pisa de nuevo
   let gape = 0, tear = 0;
-  if (mode === 'bite') { if (t >= (s.lungeAt ?? 0)) { s.lungeU = t + 0.18; s.lungeAt = t + 0.35 + Math.random() * 0.6; } gape = t < s.lungeU ? 1 : 0.2; }
+  if (act === 'snarl') { gape = Math.sin(t * 7 + s.q * 5) > -0.3 ? 0.7 : 0.35; if (sp === 'bear') mode = 'alert'; }   // gruñe mostrando los dientes, sin tirar el mordisco todavía
+  else if (mode === 'bite') { if (t >= (s.lungeAt ?? 0)) { s.lungeU = t + 0.18; s.lungeAt = t + 0.35 + Math.random() * 0.6; } gape = t < s.lungeU ? 1 : 0.2; }
   else if (mode === 'eat') { tear = Math.max(0, Math.sin(t * 5 + s.q * 6)); gape = tear > 0.5 ? 0.6 : 0.2; }
   else if (mode === 'graze') tear = Math.sin(t * 7 + s.q * 4) > 0.5 ? 0.3 : 0;   // arranca el pasto a tirones
   else if (mode === 'root') tear = Math.max(0, Math.sin(t * 6 + s.q * 4));
@@ -347,7 +348,7 @@ export function beastBody(e, o) {
   else if (mode === 'crow') gape = 1;
   else if (mode === 'lick') gape = Math.sin(t * 6 + s.q * 4) > 0 ? 0.35 : 0;
   if ((sp === 'wolf' || sp === 'fox') && (mode === 'run' || mode === 'flee')) gape = 0.35;   // jadea
-  if (sp === 'bear' && mode === 'alert' && now(s, 'roar', t, 6, 14, 1.2) >= 0) gape = 1;
+  if (sp === 'bear' && act !== 'snarl' && mode === 'alert' && now(s, 'roar', t, 6, 14, 1.2) >= 0) gape = 1;
   // la mente manda: si vigila mientras pasta, levanta la cabeza
   const scan = o.brain?.job?.scan;
   if ((mode === 'graze' || mode === 'root') && scan) mode = 'alert';
@@ -425,7 +426,7 @@ function snakeBody(e, o) {
   s.pick = !!o.pick; s.fps = o.fps ?? 30;
   const act = activity('snake', o.brain, o.mover), asleep = act === 'sleep' || act === 'lie';
   s.trk = (s.trk ?? 0) + Math.min(s.step / k, s.dt * 60);
-  const raise = act === 'stalk' || act === 'bite' || act === 'alert' || act === 'stare' || act === 'hes' || act === 'air' ? 1 : 0;   // (oliendo: la lengua más seguido)
+  const raise = act === 'stalk' || act === 'bite' || act === 'snarl' || act === 'alert' || act === 'stare' || act === 'hes' || act === 'air' ? 1 : 0;   // (oliendo: la lengua más seguido)
   s.rs = (s.rs ?? 0) + (raise - (s.rs ?? 0)) * Math.min(1, s.dt * 6);
   if (act === 'bite' && t >= (s.lungeAt ?? 0)) { s.lungeU = t + 0.15; s.lungeAt = t + 0.4 + Math.random() * 0.8; }
   const lunge = t < (s.lungeU ?? 0) ? 1 : 0;

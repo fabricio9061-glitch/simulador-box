@@ -39,6 +39,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Cada especie, con **conductas propias** de su especie real; no reflejos iguales para todas.
 - Cada uno tiene gustos, carácter heredado, memoria, relaciones y aprende de lo que le pasa y de mirar a otros. Las crías aprenden de la madre pero deciden solas.
 - **Para comer hay que estar pegado a la comida** (2026-12-24: "los animales comen sin estar cerca de su presa"). Vale para todas las especies, chicas y grandes, y para los aldeanos: primero llega, la toca con la boca y recién ahí come. Lo que se lleva a las crías viaja con el padre.
+- **La comida se defiende** (2026-12-25: "¿Los carnívoros no son territoriales con la comida?"). Dos cazadores que no son de los suyos no comen juntos del mismo cuerpo: primero se amenazan, pelean si el otro insiste, y el más débil espera lejos las sobras. Solo comparten la familia, la manada, la piara y la colonia.
 - **Lo que tapa a un animal se aclara** (2026-12-25: "¿No se debería difuminar el árbol de bayas si algún animal pasa por detrás?"). Copas y matas de bayas, también con los aldeanos.
 - El cuerpo muestra lo que piensa (duda, se pone alerta, olfatea).
 - Se mueven con cuerpo físico, como en Rain World. Un trepador va siempre por el tronco, nunca en diagonal por el aire.

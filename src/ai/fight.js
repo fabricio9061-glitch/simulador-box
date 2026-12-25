@@ -7,7 +7,7 @@
 // a buscar por un tiempo, salvo muerto de hambre. El atacado que lo hizo huir se anima un poco más.
 // La víbora, además, pica a cualquiera que la pise o la moleste aunque no la quiera comer (un oso, un ciervo, un lobo, un
 // jaguar): el veneno le sigue doliendo un rato y el que lo vivió, si después ve una, se aparta.
-// En la carroña también se pelea: el más fuerte (el oso, o la manada de lobos si son varios) echa al otro.
+// Por la comida también se pelea: eso está en ai/spoils.js.
 //
 // Sirve igual para los animales grandes (entidades) y para las criaturas (grid.critters): la vida de todos se mide con la
 // misma vara (un lobo tiene 80).
@@ -17,7 +17,7 @@ import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, remember, aName, perceives } from './mind.js';
 import { mindOfC, die, dozing } from '../world/critter-mind.js';
-import { learnFear, fearOf, learnHurt, kindsName } from './learning.js';
+import { fearOf, learnHurt, kindsName } from './learning.js';
 import { driftE, driftC } from './inner.js';
 
 // Cómo se defiende cada uno: daño por golpe (en vida: un lobo tiene 80), qué le hace al que lo ataca (did) y cuánto lo
@@ -247,52 +247,6 @@ function stepBite(w, rng, tick, s, o, q) {
   }
 }
 
-// ---- en la carroña: el más fuerte se la queda (desde el trabajo de cazar, animal-jobs.js) ----
-const SCAVS = new Set(['wolf', 'fox', 'bear']);
-// Cuánto impone: su fuerza, cómo está de salud, su tamaño y cuántos de los suyos lo acompañan comiendo.
-function clout(w, e, t) {
-  const id = w.get(e, 'Species').id, sp = SPECIES[id], h = w.get(e, 'Health'), p = w.get(e, 'Position');
-  let n = 1;
-  for (const o of w.query('Brain', 'Species', 'Position')) {
-    if (o === e || w.get(o, 'Species').id !== id || w.get(o, 'Brain').job?.target !== t) continue;
-    const q = w.get(o, 'Position'); if (Math.hypot(q.x - p.x, q.y - p.y) < 4) n++;
-  }
-  return ((sp.attack ?? 0) + (DEFENSE[id]?.hit ?? 0)) * (w.get(e, 'Genes')?.size ?? 1) * Math.max(0.2, h.hp / h.max) * Math.sqrt(h.max / 50) * (1 + 0.8 * (n - 1)) * (0.7 + 0.6 * mindOf(w, e).bold);
-}
-// Llegó a comer y hay otro cazador (de otra especie) comiendo lo mismo. Devuelve 'FAIL' si se va, 'DONE' si murió en la
-// pelea, o null si se queda (echó al otro o comparten).
-export function carcassRival(w, rng, tick, e, t, q) {
-  const me = w.get(e, 'Species').id;
-  if (!SCAVS.has(me)) return null;
-  let foe = null, fd = 2.5;
-  for (const o of w.query('Brain', 'Species', 'Position')) {
-    if (o === e) continue;
-    const id = w.get(o, 'Species').id;
-    if (id === me || !SCAVS.has(id) || w.get(o, 'Brain').job?.type !== 'Hunt' || w.get(o, 'Brain').job.target !== t) continue;
-    const p = w.get(o, 'Position'), d = Math.hypot(p.x - q.x, p.y - q.y);
-    if (d < fd) { fd = d; foe = o; }
-  }
-  if (foe == null) return null;
-  const fid = w.get(foe, 'Species').id, b = w.get(e, 'Brain'), fb = w.get(foe, 'Brain');
-  const mine = clout(w, e, t), theirs = clout(w, foe, t), starving = (w.get(e, 'Needs')?.hunger ?? 1) < 0.15;
-  const away = (B, x, y, k, role) => { B.retreat = { x, y, until: tick + 200 }; (B.cooldown ??= {}).Hunt = tick + 300; B.fight = { k, at: tick, role }; };
-  if (theirs > mine * 1.25 && !starving) {                               // el otro es más fuerte: se va sin pelear
-    away(b, q.x, q.y, fid, 'yield'); learnFear(b, fid, 0.08, tick);
-    note(`carroña:${me}<${fid}`);
-    return 'FAIL';
-  }
-  if (mine > theirs * 1.25 || (starving && mine > theirs * 0.8)) {      // lo echa: el otro se defiende un poco y se va
-    const r = fightBack(w, rng, tick, e, foe, {});
-    if (r?.dead) return 'DONE';
-    if (r?.quit) { away(b, q.x, q.y, fid, 'att'); note(`carroña:${me}<${fid}`); return 'FAIL'; }
-    away(fb, q.x, q.y, me, 'robbed'); learnFear(fb, me, 0.1, tick);
-    b.fight = { k: fid, at: tick, role: 'took' };
-    const p = w.get(foe, 'Position'); floatText(p.x, p.y - 1.2, `¡${cap(aName(me))} le quitó la presa!`, '#ffd890');
-    note(`carroña:${me}>${fid}`);
-  }
-  return null;
-}
-
 // ---- lo que piensa después de una pelea (inner.js: thoughtE y thoughtC) ----
 const g = (fem, m, f) => fem ? f : m;
 // calm: está tranquilo (paseando, descansando): también le viene a la cabeza la presa que dejó pasar por miedo.
@@ -313,9 +267,12 @@ export function fightThought(L, tick, fem, venom = 0, calm = false) {
     case 'warn': return `${K} casi me pisa: le piqué para que se fuera.`;
     case 'hit': return `¡${K} me pisó y ${f.did}! Me voy a esconder.`;
     case 'stomp': return `¡Me picó una serpiente, pero me di vuelta y ${f.won ? 'la eché' : 'le devolví el golpe'}!`;
-    case 'yield': return `Hay ${k} comiendo esa presa y es más fuerte que yo: me voy.`;
+    case 'yield': return `Me planté frente a ${k}, pero ${/^una /.test(k) ? 'esa' : 'ese'} es más fuerte que yo: se la dejo.`;
+    case 'beaten': return `¡${K} me ganó la pelea por la comida! Me voy ${g(fem, 'herido', 'herida')} a buscar otra cosa.`;
     case 'robbed': return `¡${K} me quitó la presa! Me voy antes de que me lastime.`;
     case 'took': return `Eché a ${k} de la presa: ahora como yo.`;
+    case 'kept': return `${K} me quiso sacar la comida${f.blows ? ' y nos peleamos' : ''}: ${/^una /.test(k) ? 'la' : 'lo'} eché. Esto es mío.`;
+    case 'scraps': return `${K} ya se llenó y se fue: ahora me tocan las sobras.`;
   }
   return null;
 }

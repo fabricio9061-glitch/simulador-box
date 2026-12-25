@@ -6,10 +6,10 @@
 // · el águila, el buitre, el búho, la golondrina y el murciélago, en vuelo, vistos de frente: cada ala es un brazo con
 //   hombro, muñeca y punta; la mano va atrasada respecto del brazo (un resorte), así al aletear el ala se curva como una
 //   de verdad, al planear las puntas se flexionan con el aire, al girar se ladean y en picada se pliegan.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=247';
-import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=247';
-import { flesh } from './flesh.js?v=247';
-import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=247';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=255';
+import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=255';
+import { flesh } from './flesh.js?v=255';
+import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=255';
 
 // ------------------------------------------------------------- de costado (body.js, dos patas)
 const leg2 = (x, o) => [{ x, front: false, near: false, dx: 0.6, dy: o.dy, a: o.a, b: o.b, c: o.c ?? 0.4, w: o.w ?? 1, w2: 1, paw: o.paw ?? 3 },
@@ -252,6 +252,7 @@ function turning(s) {
 export function raptorBody(c, s, t) {
   const vul = c.k === 'vulture', perch = vul ? c.s === 'nest' || c.s === 'eat' || c.s === 'wait' || (c.s === 'home' && s.z < 0.5) || (c.s === 'down' && s.z < 0.5) : c.s === 'nest' || c.s === 'eat';
   if (vul && c.sun && c.s === 'nest') return flyBody(c, s, t, 'vulture', { hz: 0, amp: 0.8, dive: false, turn: 0, glide: 0.5 });   // al sol de la mañana, con las alas abiertas de par en par
+  if (c.spo && s.z < 0.5) return flyBody(c, s, t, vul ? 'vulture' : 'eagle', { hz: c.spo.hit ? 3 : 0, amp: 0.8, dive: false, turn: 0, glide: 0.5 });   // tapa la comida con las alas abiertas (ai/spoils.js)
   if (!perch) {
     const climbing = c.s === 'climb' || (c.s === 'home' && s.vz > 0.05) || (!vul && c.s === 'home');
     return flyBody(c, s, t, vul ? 'vulture' : 'eagle', { hz: climbing ? (vul ? 1.6 : 2.2) : 0, amp: 0.8, dive: !vul && c.s === 'dive', turn: turning(s), glide: 1.2 });

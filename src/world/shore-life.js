@@ -19,6 +19,7 @@ import { fed } from './vitals.js';
 import { B } from './biomes.js';
 import { clamp, coastOf, waterNear, hunterName } from './critters.js';
 import { fightBack } from '../ai/fight.js';
+import { blockedFrom } from '../ai/spoils.js';
 import { scared, die } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { algaeOf, eatAlgae } from './algae.js';
@@ -173,7 +174,7 @@ function crabThink(grid, rng, o, tick, env, opp = false) {
   const w2 = env.w;
   if (w2) for (const e of w2.query('Carcass', 'Position')) {
     const p = w2.get(e, 'Position'), car = w2.get(e, 'Carcass'), d = Math.hypot(p.x - o.x, p.y - o.y);
-    if (car.meat > 0.5 && d < md && d < 6 + Math.min(20, Math.sqrt(car.meat))) { md = d; meal = e; mx = p.x; my = p.y; }   // el olor de una ballena varada llega lejos por la playa
+    if (car.meat > 0.5 && !blockedFrom(o, e, tick) && d < md && d < 6 + Math.min(20, Math.sqrt(car.meat))) { md = d; meal = e; mx = p.x; my = p.y; }   // el olor de una ballena varada llega lejos por la playa
   }
   if (opp && !hatch && meal == null) return false;
   if (!opp && !hatch && meal == null && waveWant(grid, rng, o, tick, env)) { const [x, y] = tileXY(grid, o.home); o.s = 'walk'; o.toWave = true; o.tx = x + 0.85; o.ty = y + 0.65; return true; }

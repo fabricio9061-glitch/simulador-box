@@ -32,6 +32,7 @@ import { seasonIndex } from '../world/seasons.js';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
+import { spoilsThought } from './spoils.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
 import { ethologyThought } from './ethology.js';
@@ -379,6 +380,8 @@ export function thoughtE(w, e, tick) {
   if (b.asleep && cur === 'Brood') return 'Zzz... duermo encima de mis huevos, para que no se enfríen.';
   if (b.asleep && cur === 'Sleep' && SPECIES[w.get(e, 'Species').id]?.roosts && !w.has(e, 'Livestock')) return `Zzz... duermo ${g(fem, 'subido', 'subida')} a una rama: de noche no veo nada, y acá arriba no me alcanzan.`;
   if (b.asleep) return n.energy < 0.3 ? `Zzz... estoy ${g(fem, 'rendido', 'rendida')}.` : 'Zzz... (con una oreja atenta).';
+  const st = spoilsThought(e);                                  // frente a otro por la comida, o esperando las sobras (ai/spoils.js)
+  if (st) return st;
   const ft = fightThought(b, tick, fem, w.get(e, 'Health')?.venom ?? 0);   // una pelea de hace un rato (ai/fight.js)
   if (ft) return ft;
   const vt = cur !== 'Flee' && cur !== 'FleeFire' && cur !== 'Protect' ? vitalThought(w, e, tick, fem) : '';   // enfermo, rengo, viejo, con los nervios de punta
@@ -529,6 +532,8 @@ const CW = {
 export function thoughtC(c, tick, top) {
   const fem = c.sex === 'F';
   if (c.tired) return `Estoy ${g(fem, 'rendido', 'rendida')}: me poso en el suelo hasta recuperarme.`;
+  const st = spoilsThought(c);                                          // frente a otro por la comida (ai/spoils.js)
+  if (st) return st;
   const et = critterEthThought(c, tick);                                // lo propio de su especie (ai/critter-ethology.js)
   if (et) return et;
   const ft = fightThought(c, tick, fem, 0, top === 'Rest' || top === 'Explore' || top === 'Wander');   // una pelea de hace un rato (ai/fight.js)

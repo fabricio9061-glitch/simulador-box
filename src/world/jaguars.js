@@ -27,10 +27,11 @@ import { findPath } from '../ai/pathfinding.js';
 import { decide } from '../ai/critter-brain.js';
 import { learnHunt, huntSkill } from '../ai/learning.js';
 import { fightBack, shunned, fearCost, passedBy } from '../ai/fight.js';
+import { blockedFrom } from '../ai/spoils.js';
 import { remember } from '../ai/mind.js';
 import { contest, rivalOf, bond } from '../ai/relations.js';
 import { scentTrail, nextScent, NOSE } from '../ai/smell.js';
-import { claim, myKill, biteC, guardKill, cover, killText } from '../ai/larder.js';
+import { claim, myKill, biteC, cover, killText } from '../ai/larder.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const ODDS = { anteater: 0.35, caiman: 0.3, fox: 0.35, person: 0.3, monkey: 0.3, sleeping: 0.2, turtle: 0.6, tortoise: 0.3, deer: 0.3, boar: 0.25, pig: 0.4, rabbit: 0.5 };
@@ -121,7 +122,7 @@ function findPrey(w, grid, o, tick, env) {
       if (dd < bd) { bd = dd; best = { e, kind: 'person' }; }
     }
   if (w && (o.vf ?? 1) < 0.45) for (const e of w.query('Carcass', 'Position')) {   // con hambre no le hace asco a la carroña
-    if (w.get(e, 'Carcass').meat <= 4) continue;
+    if (w.get(e, 'Carcass').meat <= 4 || blockedFrom(o, e, tick)) continue;   // (se la dejó a otro: ai/spoils.js)
     const p = w.get(e, 'Position'), d = Math.hypot(p.x - o.x, p.y - o.y) * 0.8;
     if (d < bd) { bd = d; best = { e, kind: 'carrion' }; }
   }
@@ -269,7 +270,6 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       if (c && !o.dragged && o.ate !== 'person' && o.ate !== 'carrion' && hideKill(w, grid, rng, o, c)) return;   // primero la arrastra a un lugar tapado
       if (c && o.z < 0.3 && !mouthTo(o, meatAt(w, o.meal), 0.03, (x, y) => grid.terrainPassable(Math.floor(x), Math.floor(y)))) return;   // el hocico en la presa
       if (c && o.t % 12 === 0) biteC(o, c, 0.15);
-      if (c && tick % 30 === 0) guardKill(w, grid, o.meal, o, tick, rng);   // espanta a los buitres que bajan
       if (--o.t > 0 && (!c || ((o.vf ?? 1) < 0.98 && c.meat > 0.3))) return;
       if (c && c.meat > 2) { claim(w, o.meal, o, o.e, 'jaguar', tick); o.hx = o.x; o.hy = o.y; }   // lo que sobra es suyo: se queda por la zona y vuelve
       o.meal = null; o.dragged = false; o.s = 'walk'; o.t = 0;
@@ -380,7 +380,6 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
     const p = hungry ? findPrey(w, grid, o, tick, env) : null;
     const t = !active ? (own ? restTree(grid, rng, own.x, own.y, 5) : -1) : -1;
     const t2 = t >= 0 ? t : !active ? restTree(grid, rng, o.x, o.y, 6) : -1;
-    if (own && tick % 60 === 0 && Math.hypot(own.x - o.x, own.y - o.y) < 6) guardKill(w, grid, own.e, o, tick, rng);
     if (active && rivals(grid, rng, o, tick, env)) return;
     readClaws(grid, o, tick);                                            // las marcas de otros jaguares
     if (active && !p && clawWant(grid, rng, o, tick)) {

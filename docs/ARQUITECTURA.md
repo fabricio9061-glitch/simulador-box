@@ -42,6 +42,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Conductas propias de especies grandes | `ai/ethology.js`, `ai/jobs/ethology-jobs.js` |
 | Conductas propias de las chicas | `ai/critter-ethology.js`, `ai/wild-ethology.js` |
 | Arrimarse a la comida antes de morder | `ai/reach.js` (animales grandes y aldeanos), `world/bite.js` (criaturas chicas y comida al nido) |
+| Defender la comida, esperar las sobras | `ai/spoils.js` |
 | Oler y desenterrar nidos | `ai/jobs/dig-nest.js` |
 | Aldeanos | `ai/human-mind.js`, `ai/jobs/villager-jobs.js`, `world/tasks.js` |
 
@@ -151,6 +152,7 @@ En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`
 
 ## Trampas conocidas
 
+- **Quién come de cada cuerpo.** `ai/spoils.js` arma cada 6 ticks la mesa de cada cadáver mirando la tarea o el estado de cada uno. Una especie nueva que coma de un cuerpo tiene que sumarse a `tables`, a `HEFT` (cuánto impone) y a `WIDE`, y saltear con `blockedFrom` los cuerpos que ya dejó. Las disputas viven en `grid.spoils` y no se guardan; `c.spo` es solo la postura para el dibujo. `grid.eth.comida*` cuenta cuántas veces pasó cada cosa. Los tiburones van aparte (`sharkStep`: se turnan por tamaño).
 - **Comer de cerca.** Una tarea nueva que da de comer tiene que pasar por `closeIn` (`ai/reach.js`) y sumar hambre solo cuando devuelve `'there'`; una criatura chica usa `mouthTo` (`world/bite.js`). `path.spot` es el punto exacto de la última casilla donde se para (`systems/movement.js`). Los animales grandes se dibujan con los pies 0,35 casillas más abajo que su posición (`FEET`); las criaturas chicas, justo en ella: sin esa corrección la boca queda al lado de la presa y no encima. Al agregar una especie, sumá su medida a `MUZZLE` y `HALF`, o a `MOUTH`.
 - **`PAD` de `ground.js`** es lo que se calcula de más alrededor de cada pedazo. Tiene que cubrir lo más alto que un punto mira hacia el norte (el paredón de una cueva); si no, al pintar terreno queda una costura.
 - **Módulos en caché.** Si `main.js` empieza a usar algo nuevo de un módulo viejo sin subirle el `?v=N`, el juego publicado se rompe hasta que vence la caché. Pasó en la v144.

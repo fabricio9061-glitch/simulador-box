@@ -10,6 +10,7 @@ import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';
 import { senseGrid } from '../ai/senses.js';
 import { fightGrid, snakeGuard } from '../ai/fight.js';
+import { spoilsTick } from '../ai/spoils.js';
 
 const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS };
 
@@ -21,6 +22,7 @@ export function aiSystem(ctx) {
   senseGrid(ctx.grid);                                            // y el terreno (dónde hay reparo para esconderse)
   fightGrid(ctx.grid);                                            // las criaturas (para las peleas: ai/fight.js)
   snakeGuard(w, rng, tick);                                       // la víbora pica al que la pisa
+  spoilsTick(w, ctx.grid, rng, tick);                             // cada uno defiende su comida (ai/spoils.js)
   if (tick % 40 === 0) rallyTick(ctx);                            // los de manada se llaman para juntarse
   if (tick % 300 === 150) driftTick(ctx);                         // el carácter cambia de a poco con la vida (ai/inner.js)
   for (const e of [...w.query('Brain')]) {

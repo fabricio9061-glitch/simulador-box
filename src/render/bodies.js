@@ -2,9 +2,9 @@
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
 // Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el jaguar lleva rosetas sueltas, al azar,
 // distintas en cada uno.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=247';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=247';
-import { babyScaled } from './young.js?v=247';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=255';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=255';
+import { babyScaled } from './young.js?v=255';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo
@@ -159,6 +159,8 @@ export function jaguarBody(c, s, t, o) {
   else if (st === 'pounce') mode = z > 0.12 || s.vz > 0.2 ? 'leap' : 'run';
   else if (st === 'stalk' || st === 'drag') mode = 'stalk';             // (arrastrando la presa: agachado, tirando)
   else if (moving) mode = s.v > 2.2 ? 'run' : 'walk';
+  const spo = up || cp ? null : c.spo;                                   // por la comida (ai/spoils.js): se planta y gruñe, tira zarpazos, o espera echado
+  if (spo) mode = spo.st === 'wait' ? 'lie' : spo.hit ? 'rear' : moving && spo.st === 'come' ? 'stalk' : 'alert';
   if (s.mood === 'freeze' || s.mood === 'hes' || (s.att && mode === 'stand')) mode = mode === 'stand' || mode === 'walk' ? 'alert' : mode;
   if (s.mood === 'sniff' && mode === 'stand') mode = 'eat';
   if (s.mood === 'air' && (mode === 'stand' || mode === 'walk')) mode = 'alert';   // oliendo el viento: la cabeza en alto
@@ -168,7 +170,8 @@ export function jaguarBody(c, s, t, o) {
   s.tl2 = (s.tl2 ?? 0) + (want - (s.tl2 ?? 0)) * Math.min(1, s.dt * (cp === 'jump' || cp === 'leap' ? 13 : 8));   // el cuerpo gira de a poco, no de golpe
   const tilt = Math.abs(s.tl2) < 0.03 ? 0 : Math.round(s.tl2 * 40) / 40;
   let gape = 0, tear = 0;
-  if (up && st === 'eat' && !cp) { tear = Math.max(0, Math.sin(t * 4 + s.q * 5)); gape = tear > 0.4 ? 0.5 : 0.1; }
+  if (spo && spo.st !== 'wait') { gape = Math.sin(t * 6 + s.q * 5) > -0.4 ? 0.9 : 0.4; tear = spo.hit ? 1 : 0; }
+  else if (up && st === 'eat' && !cp) { tear = Math.max(0, Math.sin(t * 4 + s.q * 5)); gape = tear > 0.4 ? 0.5 : 0.1; }
   else if (mode === 'leap' && st === 'pounce') gape = 1;
   else if (mode === 'rear') tear = Math.sin(t * 6 + s.q * 5) > 0 ? 1 : 0;
   else if (mode === 'eat') { tear = Math.max(0, Math.sin(t * 4 + s.q * 5)); gape = tear > 0.4 ? 0.5 : 0.1; }
@@ -257,7 +260,8 @@ export function caimanBody(c, s, t, o) {
   const face = c.face ?? 1;
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
   let gape = 0, tear = 0;
-  if (st === 'lunge') gape = 1;
+  if (c.spo) { mode = c.spo.hit ? 'lunge' : wet ? 'float' : 'stand'; gape = 0.9; }   // defiende su comida: las fauces abiertas de par en par (ai/spoils.js)
+  else if (st === 'lunge') gape = 1;
   else if (st === 'bask') gape = Math.sin(t * 0.18 + s.q * 6) > 0.1 ? 0.8 : 0;   // al sol, con la boca abierta (así se refresca)
   else if (st === 'eat') { gape = Math.sin(t * 5 + s.q * 3) > 0.2 ? 0.8 : 0.1; tear = Math.sin(t * 5 + s.q * 3); }
   const look = mode === 'eat' ? [0, 0, tear * 0.25] : [0, 0, 0];         // comiendo: sacude la cabeza

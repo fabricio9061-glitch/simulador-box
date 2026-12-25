@@ -6,9 +6,9 @@ import { findPath } from '../pathfinding.js';
 import { closeIn, bodyFood } from '../reach.js';
 import { SPECIES } from '../../data/species.js';
 import { tileOf, threatNear } from '../senses.js';
-import { KEEP, myKill, forgetKill, cover, guardKill, dirt } from '../larder.js';
+import { KEEP, myKill, cover, dirt } from '../larder.js';
+import { glaring } from '../spoils.js';
 import { remember, dangerAt } from '../mind.js';
-import { learnFear } from '../learning.js';
 import { floatText } from '../../core/fx.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
@@ -121,17 +121,7 @@ export const LARDER_JOBS = {
       const at = closeIn(ctx, e, bodyFood(w, k.e), job, { gap: LIE });   // echado contra ella, no a unos pasos
       if (at === 'no') return 'FAIL';
       if (at === 'going') { b.resting = false; return job.t > 700 ? 'DONE' : 'RUNNING'; }
-      if (tick % 15 === 0) {
-        const r = guardKill(w, grid, k.e, { ecs: e }, tick, rng);
-        if (r === 'lost') {                                              // otro más fuerte: se la deja y se aleja
-          const thief = car.ownK; forgetKill(b); b.lostKill = { at: tick, k: car.id, why: 'gone', to: thief };
-          if (thief) learnFear(b, thief, 0.08, tick);
-          b.retreat = { x: q.x, y: q.y, until: tick + 200 };
-          b.resting = false; return 'DONE';
-        }
-        if (r === 'shoo') { job.shoo = tick; b.resting = false; }
-      }
-      const alert = tick - (job.shoo ?? -1e9) < 60;
+      const alert = glaring(job, tick);                                  // se le arrimó otro (si le quiere sacar la presa: ai/spoils.js)
       b.resting = !alert;
       job.alert = alert;
       job.label = alert ? '¡Defiende su presa!' : id === 'bear' ? `${fem ? 'Echada' : 'Echado'} junto a su presa tapada, cuidándola` : id === 'wolf' ? `${fem ? 'Echada' : 'Echado'} al lado de la presa, con la panza llena` : `Cuida lo que cazó`;
