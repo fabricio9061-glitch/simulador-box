@@ -51,7 +51,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 |---|---|
 | Suelo, arena, sierra, paredones de cuevas, ladera del volcán, tierra arada y manto de nieve | `ground.js` (`syncGround` rehace solo lo que cambió; `snowCanvas` pinta la nieve de a franjas; `syncFields` mira en cada cuadro qué campos cambiaron y repinta esas casillas) |
 | Árboles, matas, brotes, tocones y quemados | `plants.js` (de lejos, la misma lámina a la mitad: `plants-far.js`) |
-| Flores, pasto, trigo | `flowers.js`, `grass.js`, `farms.js` |
+| Flores, pasto, trigo | `flowers.js`, `grass.js`, `wheat.js` (lo pinta) y `farms.js` (lo ordena con quienes caminan) |
 | Agua: mar, orilla, olas, lagos y barro | `water.js` (`syncWater` rehace solo lo que cambió; `shoreAt` da la orilla a los demás) |
 | Forma de la sierra y del volcán (sin pintar) | `mountain.js`, `coneShape` de `volcano.js` |
 | Cráter y borde amarillo del volcán, lava, boca de las cuevas, piedras | `volcano.js`, `lava.js`, `caves.js`, `ores.js` |
@@ -61,7 +61,10 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Aves, agua, playa, insectos | `avian.js`, `rig-heron.js`, `young.js` (pichones), `feathers.js` (alas), `fish.js` (peces), `swimmers.js`, `rig-water.js`, `whale.js`, `shore-bodies.js`, `insects.js` y `bug-frames.js` |
 | Aldeanos | `rig-human.js` (`humanRig` el que se mueve, `humanFrame` quieto, `humanFar` de lejos) |
 | Espantapájaros | `scarecrow.js` |
-| Edificios | `hd.js`, `buildings.js`, `walls.js`, `well.js`, `flags.js` |
+| Construcciones: materiales y piezas | `build-kit.js` |
+| Casas, talleres, molino y ayuntamiento | `houses.js`, `flags.js` |
+| Campamento, fogones, carreta, pozo, plaza, muelles, barcos, acopio, memorial | `yard.js` |
+| Cercas, puertas, empalizadas y murallas | `walls.js` |
 | Luz, reflejos y noche | `shaders.js`, `weather.js` |
 | Quién pinta: la placa de video o el lienzo 2D | `gpu.js` (se elige en `setGpu` de `main.js`) |
 
