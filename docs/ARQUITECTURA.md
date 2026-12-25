@@ -99,6 +99,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Trampa: en guerra, el roce de frontera y los robos no bajan la opinión; si no, dos vecinos no firman nunca la paz.
 - `world/settlers.js` son los que se van a fundar otro pueblo. `brain.leave` guarda las ganas de cada adulto (`w`, 0 a 1) y sus motivos; `leaveGoal` los junta, `party` arma el grupo, `chooseSite` elige el lugar y `settle` lo funda cuando llega el primero. El viaje es `village.trek` y lo caminan con la tarea `Settle` (`ai/jobs/settle-jobs.js`). Para que se vayan más o menos seguido se tocan los pesos de `leaveGoal` y `DECIDED`. Como mucho 10 pueblos en el mapa por esta vía. Reemplaza a las colonias viejas, que mudaban a la gente de golpe.
 - Trampa: `lavaNear` y `eruptingNear` devuelven una casilla o **-1**, que en un `if` cuenta como sí: hay que comparar con `>= 0`.
+- **La ficha es una sola** (v336). `main.js` arma `{ img, title, sub, tags, act, tiles, secs, body }` y `setPanel` de `ui/card.js` la dibuja. Cuadros: `livingTiles` para un ser vivo, `res(ícono, nombre, valor, color, número, qué significa)` para una cosa. Secciones: `sec(clave, nombre, resumen, html)`; `body` pasa a ser «Qué es». El retrato de árboles, matas, cuevas y mojones sale de su propio dibujo (`ui/card-pics.js`). Ya no existe `withBars`: una rama vieja que lo use tiene que pasar a `withTiles` con `res`.
 - Trampa: las fichas se redibujan solas, y un `click` se pierde si el botón cambia entre apretar y soltar. Los botones `data-dip` se atienden al soltar, buscando qué hay debajo del dedo.
 - `render/borders.js` pinta la frontera: de lejos, un solo lienzo sobre los árboles; de cerca, por trozos de 12 casillas. Solo se rehace si cambia `grid.terrVersion`.
 
@@ -232,7 +233,7 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 6. Botón en `ui/tools.js`, ícono (los grandes salen solos de su cuerpo; los chicos, sumándolos a `POSE` de `render/portrait.js`), grupo en `render/chart.js`, ficha.
 7. Simular un año en tres semillas: tiene que comer, criar y ser cazada.
 
-### El cerdolí y las cruzas (v336)
+### El cerdolí y las cruzas (v337)
 
 `data/cerdoli.js` tiene la especie entera y las reglas de la cruza, y `main.js` lo importa primero: suma el cerdolí a `SPECIES`, `FOODWEB` y las presas antes de que otro módulo arme sus listas. `genes.blood` va de 0 (cerdo) a 1 (jabalí) y `offspring` dice qué nace. Para preguntar "¿es de los suyos?" (manada, juegos, contagio, peleas) usá `kindred(a, b)`, no `id === id`: el cerdolí anda con cerdos y con jabalíes. `Family.mix` guarda las especies de la madre y del padre, y `grid.eth.cruza` cuenta las cruzas de las que nació un cerdolí.
 

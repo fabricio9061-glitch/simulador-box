@@ -143,23 +143,20 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .sub{font:600 10px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;margin:6px 0 -2px;padding-top:10px;border-top:1px solid var(--line)}
 
 /* ficha del seleccionado */
-.panel{left:14px;top:76px;width:290px;padding:14px 16px;max-height:calc(100% - 136px);overflow:auto;overscroll-behavior:contain}   /* nunca baja hasta la barra de herramientas */
+.panel{left:14px;top:76px;width:320px;box-sizing:border-box;padding:14px 16px;max-height:calc(100% - 136px);overflow:auto;overscroll-behavior:contain}   /* nunca baja hasta la barra de herramientas */
 .panel p{margin:6px 0 0;color:var(--mute);font-size:13px;line-height:1.45}
 .pclose{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--mute);font:500 20px/1 Inter,sans-serif;cursor:pointer;touch-action:manipulation}.pclose:hover{background:rgba(255,255,255,.08);color:var(--ink)}
-.panel>h2{padding-right:30px}
 .ph{display:flex;gap:10px;align-items:center;padding-right:30px}
 .ph .pt{min-width:0}.ph h2{overflow-wrap:anywhere}
 .psub{margin:3px 0 0!important;font-size:12px}
 .pic{flex:none;width:44px;height:44px;image-rendering:pixelated;border-radius:9px;background:linear-gradient(160deg,#3a5a46,#1f2e26);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);object-fit:contain;padding:3px;box-sizing:border-box}
-.panel.person .pic{padding:0}
-.panel .lead{color:var(--ink);font-size:13px;margin:6px 0 0}.panel .lead.pink{color:#f6a6c1}
+.pic.face{padding:0}.pic.dead{filter:grayscale(.85) brightness(.8)}
 .pmore{display:none;position:absolute;top:8px;right:42px;height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);font:500 12px var(--px);cursor:pointer;touch-action:manipulation}
 .pmore:hover{background:rgba(255,255,255,.16)}
-.mini{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 10px;margin:4px 0 0}
-.mini span{display:flex;flex-direction:column;gap:3px;min-width:0}
-.mini i{font:500 10px var(--px);font-style:normal;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mini b{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.mini u{display:block;height:100%;border-radius:3px}
+.mini{display:none!important}   /* celular con la ficha plegada: los cuatro primeros cuadros, sin la palabra */
+.mini .ncell{padding:5px 6px 6px}.mini .nw{display:none}
 .panel .act{color:var(--acc);font:600 13px Inter,sans-serif;margin:4px 0 8px}
+.panel .act::first-letter,.nsec .ns::first-letter{text-transform:uppercase}
 .panel .why{color:var(--mute);font-size:12px;line-height:1.45;margin:6px 0}
 .panel .say{color:var(--ink);font-size:12.5px;font-style:italic;line-height:1.45;margin:6px 0;padding:5px 8px;border-left:2px solid var(--acc);background:rgba(214,232,196,.06);border-radius:0 6px 6px 0}
 .swatch{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
@@ -169,12 +166,6 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .chron { margin: 2px 0 0; padding-left: 14px; max-height: 150px; overflow-y: auto; font-size: 12px; line-height: 1.45; }
     .chron small { opacity: .6; }
     .kv dt.kd,.kv dd.kd{grid-column:1/-1;margin:0}.kv dt.kd{color:var(--ink,#fff);font-weight:600;margin-top:4px}.kv dd.kd{text-align:left;font-family:inherit;font-size:12px;color:var(--mute)}.kd .meter{display:inline-block;width:70px;vertical-align:middle}
-.panel dl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:0;align-items:center}
-.panel dt{color:var(--mute);font-size:12px}.panel dd{margin:0}
-.panel.person{width:330px}
-.who{display:flex;gap:12px;align-items:center}
-.portrait{width:56px;height:56px;image-rendering:pixelated;border-radius:10px;background:linear-gradient(160deg,#3a5a46,#1f2e26);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-.who p{margin:3px 0 0;font-size:12px}
 .tags{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 2px}
 .tag{font:500 11px Inter,sans-serif;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink)}
 .tag.gold{color:var(--acc);border-color:rgba(242,201,76,.5)}.tag.red{color:#ff8a80;border-color:rgba(255,107,107,.5)}.tag.green{color:#8fd45f}.tag.pink{color:#f6a6c1}.tag.blue{color:#9fd7ff}
@@ -184,9 +175,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .meters{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px}
 .meters .stat{margin:4px 0}
 .state{font-size:12px;color:var(--ink);background:var(--soft);border-radius:8px;padding:5px 9px;margin:8px 0 0!important}
-.panel .sec{font:600 10px Inter,sans-serif;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin:14px 0 6px;padding-top:10px;border-top:1px solid var(--line)}
 .panel .act small{display:block;font:400 11.5px Inter,sans-serif;color:var(--mute);margin-top:2px}
-.ngrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 0}
+.ngrid{display:grid;gap:6px;margin:4px 0 0}.nrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
 .ncell{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0;padding:6px;border-radius:9px;background:var(--soft);border:1px solid var(--line);touch-action:manipulation}
 .ncell:hover{background:var(--soft2)}.ncell.warn{background:rgba(242,201,76,.12);border-color:rgba(242,201,76,.55)}.ncell.on{box-shadow:0 0 0 2px var(--acc)}
 .ncell .nv{display:flex;align-items:center;gap:5px;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
@@ -290,7 +280,7 @@ button,select,input{touch-action:manipulation}
   .toast,.invite{top:110px}
   .summary{left:8px;right:8px;width:auto;top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);max-height:calc(100% - 104px)}
 
-  .panel,.panel.person{left:8px;right:8px;width:auto;top:auto;bottom:44px;max-height:44%;overflow:auto;z-index:3;padding:10px 12px}
+  .panel{left:8px;right:8px;width:auto;top:auto;bottom:44px;max-height:44%;overflow:auto;z-index:3;padding:10px 12px}
 }
 /* Celular (vertical u horizontal): la ficha es una tarjeta chica; el detalle se abre con «Más». */
 @media (max-width:700px),(max-height:520px){
@@ -300,7 +290,7 @@ button,select,input{touch-action:manipulation}
   .panel h2{font-size:15px}
   .panel .act{margin:6px 0 2px;font-size:13px}
   .panel:not(.open) .pd{display:none}
-  .panel:not(.open) .mini{display:grid}
+  .panel:not(.open) .mini{display:grid!important;margin:6px 0 0}
   .panel:not(.open) .tags{margin:6px 0 0}
   body:has(#panel:not([hidden])) .tip{display:none}   /* el cartel del terreno no tapa la ficha */
 }
@@ -308,7 +298,7 @@ button,select,input{touch-action:manipulation}
 @media (max-height:520px){
   .summary{top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);bottom:8px;max-height:none;width:min(320px,48%);right:max(8px,env(safe-area-inset-right,0px))}
 
-  .panel,.panel.person{left:max(8px,env(safe-area-inset-left,0px));top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);bottom:auto;max-height:calc(100% - 104px);width:min(330px,48%);overflow:auto;padding:10px 12px}
+  .panel{left:max(8px,env(safe-area-inset-left,0px));top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px);bottom:auto;max-height:calc(100% - 104px);width:min(330px,48%);overflow:auto;padding:10px 12px}
   .zoom{flex-direction:row;bottom:8px}
   .toast{top:56px;left:calc(50% + min(170px,24%));max-width:calc(52% - 24px)}   /* a la derecha de la ficha, sin taparla */
 }
@@ -345,7 +335,7 @@ button,select,input{touch-action:manipulation}
   /* cartel de la casilla y ficha: arriba del dock, de lado a lado */
   .tip{left:var(--sl);right:var(--sr);width:auto;bottom:calc(var(--dockH) + 8px);padding:8px 12px;font-size:12px}
   .tip strong{font-size:14px}
-  .panel,.panel.person{left:var(--sl);right:var(--sr);width:auto;top:auto;bottom:calc(var(--dockH) + 8px);max-height:calc(100% - var(--dockH) - 130px);z-index:3;padding:10px 12px}
+  .panel{left:var(--sl);right:var(--sr);width:auto;top:auto;bottom:calc(var(--dockH) + 8px);max-height:calc(100% - var(--dockH) - 130px);z-index:3;padding:10px 12px}
   body:has(.drawer:not([hidden])) .panel,body:has(.drawer:not([hidden])) .tip{display:none}   /* con el cajón abierto se ve el cajón */
   .toast{top:calc(var(--st) + 96px);font-size:13px;padding:7px 12px;left:var(--sl);right:var(--sr);margin:0 auto;width:fit-content;max-width:none;transform:none}
   .invite{top:calc(var(--st) + 96px);right:var(--sr)}
@@ -371,7 +361,7 @@ button,select,input{touch-action:manipulation}
   .toast,.invite{top:calc(var(--st) + 48px)}
   .toast{max-width:min(460px,calc(100% - 24px))}
   body:has(#panel:not([hidden])) .toast{left:calc(var(--sl) + min(330px,44%) + 8px)}
-  .panel,.panel.person{right:auto;width:min(330px,44%);top:calc(var(--st) + 46px);bottom:auto;max-height:calc(100% - var(--st) - 54px - var(--dockH))}
+  .panel{right:auto;width:min(330px,44%);top:calc(var(--st) + 46px);bottom:auto;max-height:calc(100% - var(--st) - 54px - var(--dockH))}
   .summary{left:auto;width:min(330px,44%);top:calc(var(--st) + 46px);bottom:calc(var(--dockH) + 8px)}
   .drawer{max-height:calc(100vh - var(--dockH) - 16px);max-height:calc(100dvh - var(--dockH) - 16px);max-width:640px}
   .tip{left:auto;width:min(300px,36%)}
@@ -387,9 +377,9 @@ button,select,input{touch-action:manipulation}
   .panel.has-more .ph{padding-right:110px}
   .pmore{display:block}
   .panel:not(.open) .pd{display:none}
-  .panel:not(.open) .mini{display:grid}
+  .panel:not(.open) .mini{display:grid!important;margin:6px 0 0}
   .panel:not(.open) .tags{margin:6px 0 0}
-  .panel,.panel.person{max-height:min(calc(100% - 136px),62%)}
+  .panel{max-height:min(calc(100% - 136px),62%)}
 }
 /* v226 — Interfaz más cómoda. PC y celular: fichas con nombre y dibujo grande, letra Inter en los botones (la pixel era difícil de leer
    en chico), y un cartelito con lo que tenés en la mano. Celular: una sola barra arriba y un cajón que deja ver el mundo. */
@@ -398,7 +388,7 @@ button,select,input{touch-action:manipulation}
 .spd{font:600 13px Inter,sans-serif}
 .count.total img{width:24px;height:24px}
 .toast{font:500 14px/1.4 Inter,sans-serif}   /* sin desenfoque detrás de los paneles: sobre un mapa animado se recalcula en cada cuadro */
-.mini i,.pmore{font-family:Inter,sans-serif}
+.pmore{font-family:Inter,sans-serif}
 .spd.cyc{display:none}
 .sumhead{position:sticky;top:-14px;z-index:2;margin:-14px -16px 0;padding:12px 10px 8px 16px;background:#141d18}
 .sumhead h2{flex:1}
@@ -723,7 +713,7 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
   .drawer.tall .tiles.many .tile{min-width:0;padding:5px 2px 6px}
   .drawer.tall .tiles.many .tile span{white-space:normal}
   /* lo de los costados termina donde empieza la barra */
-  .panel,.panel.person{max-height:calc(100% - 88px - var(--barh,62px)/var(--ui,1))}
+  .panel{max-height:calc(100% - 88px - var(--barh,62px)/var(--ui,1))}
   .summary{max-height:calc(100% - 190px)}
   body:has(.drawer:not([hidden])) :is(.summary){max-height:calc(100% - 82px - var(--barh,62px)/var(--ui,1))}
   body:has(.drawer:not([hidden])) .tip{bottom:calc(var(--barh,62px)/var(--ui,1) + 12px)}
@@ -788,6 +778,6 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 </main>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=336" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=337" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>
