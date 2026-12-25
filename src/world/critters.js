@@ -60,6 +60,7 @@ import { seaTick, seaLifeDay, initSeaLife, seaInfo, releaseSea, whaleBody, biteS
 import { kgOf as krillKgOf } from './krill.js';
 import { seenFromSky, claim, myKill, biteC, killText } from '../ai/larder.js';
 import { blockedFrom, spoilStep, spoilsDoing } from '../ai/spoils.js';
+import { glideTo } from './steer.js';
 const DRINK_NAME = { monkey: 'Mono', tortoise: 'Tortuga de tierra', jaguar: 'Jaguar', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
@@ -1708,6 +1709,9 @@ export function critterNear(grid, x, y, r = 0.8) {
   for (const c of grid.critters ?? []) {
     if (c.k === 'ring' || c.gone || (c.k === 'crab' && c.s === 'hib') || batHidden(c)) continue;   // los escondidos también se pueden tocar (menos el cangrejo enterrado en invierno)
     if (c.k === 'whale' || (c.k === 'stranded' && c.what === 'whale')) { const d = bodyDist(c, x, y) * 0.5; if (d < bd) { bd = d; best = c; } continue; }   // la ballena: todo el cuerpo
+    if (c.k === 'shark' || (c.k === 'caiman' && !c.young && c.s !== 'bask' && c.s !== 'nest' && tileI(grid, c.x, c.y) >= 0 && grid.lakeWet?.[tileI(grid, c.x, c.y)])) {   // largos y vistos desde arriba: se los toca en cualquier parte del cuerpo
+      const hx = c.hx ?? c.face ?? 1, hy = c.hy ?? 0, dx = x - c.x, dy = y - c.y, k = clamp(dx * hx + dy * hy, -1, 1), d = Math.hypot(dx - hx * k, dy - hy * k) + 0.05; if (d < bd) { bd = d; best = c; } continue;
+    }
     const d = Math.hypot(c.x + (c.ox ?? 0) - x, c.y + (c.oy ?? 0) - c.z - (c.oz ?? 0) - (c.k === 'owl' || c.k === 'eagle' ? 0.3 : c.k === 'duck' ? 0.2 : 0.1) - y) * (c.k === 'eagle' && c.s !== 'nest' ? 0.6 : 1);
     if (d < bd) { bd = d; best = c; }
   }
@@ -2308,6 +2312,8 @@ function beachedStep(grid, rng, o, tick) {
   grid.critters.push({ k: 'stranded', what: 'shark', x: o.x, y: o.y, z: 0, t: 3600, dead: true, fresh: o.fresh, face: o.face, ph: o.ph, sex: o.sex, of: o.uid });   // el cuerpo queda ahí un rato
   say(grid, 'stranded', tick, 200, o.x, o.y - 1, o.fresh ? 'El tiburón se ahogó en el agua dulce' : 'El tiburón se murió fuera del agua', '#d8e0ea');
 }
+// El tiburón es largo: dobla en curvas amplias, y más cerradas cuando ataca (steer.js). Contra la costa, va derecho.
+const cruise = (grid, o, tx, ty, v) => glideTo(o, tx, ty, v, v >= 0.05 ? 0.24 : 0.07, (x, y) => seaWet(grid, x, y));
 function sharkStep(grid, rng, o, tick, cs) {
   if (o.s === 'beached') return beachedStep(grid, rng, o, tick);
   if (tick < (o.backUntil ?? 0)) { if (move(o, o.tx, o.ty, 0.05)) o.backUntil = 0; else { o.face = o.tx >= o.x ? 1 : -1; return; } }   // recién vuelto: nada mar adentro
@@ -2326,7 +2332,7 @@ function sharkStep(grid, rng, o, tick, cs) {
   if (own && !seaWet(grid, own.x, own.y)) { o.kill = null; if (o.s === 'feed') o.s = 'swim'; }
   else if (own && o.s !== 'hunt' && (o.s === 'feed' || ((o.vf ?? 1) < 0.8 && Math.hypot(own.x - o.x, own.y - o.y) < 30))) {   // vuelve a morder lo que mató
     o.s = 'feed';
-    if (!move(o, own.x, own.y, 0.05)) return;
+    if (!cruise(grid, o, own.x, own.y, 0.05)) return;
     if (tick % 25 === 0) { biteC(o, own.car, 2); addRing(grid, o.x, o.y, true); burst(o.x, o.y, 'splash'); }
     if ((o.vf ?? 1) >= 0.98 || own.car.meat <= 0.5) { o.s = 'swim'; o.fedAt = tick; }
     return;
@@ -2336,7 +2342,7 @@ function sharkStep(grid, rng, o, tick, cs) {
     const pos = c ? (!c.gone && !c.flock && (c.z ?? 0) <= 0.3 && seaWet(grid, c.x, c.y) ? [c.x, c.y] : null)
       : (w?.has(e, 'Health') && !w.has(e, 'Carcass') ? (q => seaWet(grid, q.x, q.y) ? [q.x, q.y] : null)(w.get(e, 'Position')) : null);
     if (!pos) { o.prey = null; o.s = 'swim'; return; }
-    if (!move(o, pos[0], pos[1], 0.06)) { if (--o.t <= 0) { o.prey = null; o.s = 'swim'; } return; }
+    if (!cruise(grid, o, pos[0], pos[1], 0.06)) { if (--o.t <= 0) { o.prey = null; o.s = 'swim'; } return; }
     addRing(grid, o.x, o.y, true); burst(o.x, o.y, 'splash');
     const arm = e != null ? armedOf(w, e) : 0;
     const guard = c?.k === 'whale' && c.mom && !c.mom.gone && Math.hypot(c.mom.x - c.x, c.mom.y - c.y) < 4 ? c.mom : null;   // la madre está al lado: la defiende
@@ -2374,16 +2380,16 @@ function sharkStep(grid, rng, o, tick, cs) {
         const a = tick * 0.012 + (o.ph ?? 0), x = b.x + Math.cos(a) * 3.6, y = b.y + Math.sin(a) * 2.8;
         if (tick % 120 < 45 && b.meat > 2) {                              // se cuela, arranca un pedazo y se aparta
           const q = biteSpot(grid, b);
-          if (q && move(o, q[0], q[1], 0.07) && tick - (o.snatch ?? -1e9) > 90) { o.snatch = tick; o.face = b.x >= o.x ? 1 : -1; b.meat -= 1; fed(o, 0.05); burst(o.x, o.y, 'splash'); }
+          if (q && cruise(grid, o, q[0], q[1], 0.07) && tick - (o.snatch ?? -1e9) > 90) { o.snatch = tick; o.face = b.x >= o.x ? 1 : -1; b.meat -= 1; fed(o, 0.05); burst(o.x, o.y, 'splash'); }
           return;
         }
-        if (seaWet(grid, x, y)) move(o, x, y, 0.04);
+        if (seaWet(grid, x, y)) cruise(grid, o, x, y, 0.04);
         return;
       }
       if (tick % 30 === 0) o._at = biteSpot(grid, b);                    // (flotando se corre)
       const at = o._at ?? biteSpot(grid, b);
       if (!at) { o._body = null; o.s = 'swim'; o.t = 0; return; }
-      if (move(o, at[0], at[1], 0.05)) {
+      if (cruise(grid, o, at[0], at[1], 0.05)) {
         o.face = b.x >= o.x ? 1 : -1;
         if (tick % 30 === 0) { b.meat = Math.max(0, b.meat - 3); fed(o, 0.15); ate(o, 'whale', true, 0.15); o.fedAt = tick; addRing(grid, o.x, o.y, false); burst(o.x, o.y, 'splash'); say(grid, 'sharkbody', tick, 2400, o.x, o.y - 0.8, 'Un tiburón come de la ballena muerta', '#cfe8ff'); }
       } else if (--o.t <= 0) { o._body = null; o.s = 'swim'; }
@@ -2408,8 +2414,9 @@ function sharkStep(grid, rng, o, tick, cs) {
       }
     }
   }
-  if (move(o, o.tx, o.ty, o._fish ? 0.05 : 0.025) || --o.t <= 0 || !duckWater(grid, o.x + o.hx * 0.6, o.y + o.hy * 0.6)) {
-    if (o._fish && o.t > 0 && duckWater(grid, o.x + o.hx * 0.6, o.y + o.hy * 0.6)) { /* sigue al pez */ } else {
+  const td = Math.hypot(o.tx - o.x, o.ty - o.y) || 1, clear = duckWater(grid, o.x + (o.tx - o.x) / td * 0.6, o.y + (o.ty - o.y) / td * 0.6);   // hacia donde va, no hacia donde está mirando (puede estar doblando)
+  if (cruise(grid, o, o.tx, o.ty, o._fish ? 0.05 : 0.025) || --o.t <= 0 || !clear) {
+    if (o._fish && o.t > 0 && clear) { /* sigue al pez */ } else {
     const p = waterNear(grid, L, o.x, o.y, (o.vf ?? 1) < 0.5 ? 22 : 8, rng);   // con hambre se va lejos a buscar otro lugar
     if (p && swimClear(grid, o.x, o.y, p[0], p[1])) { o.tx = p[0]; o.ty = p[1]; }
     o._fish = null; o.t = 150 + Math.floor(rng() * 200);

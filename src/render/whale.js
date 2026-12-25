@@ -14,8 +14,8 @@
 import { TILE } from './terrain-render.js';
 import { planktonAt, seaOf, CELL } from '../world/plankton.js';
 import { hash } from '../core/rng.js';
-import { tuft } from './flesh.js?v=264';
-import { whaleAbove } from './from-above.js?v=264';
+import { tuft } from './flesh.js?v=274';
+import { whaleAbove } from './from-above.js?v=274';
 
 const ABOVE = true;
 
@@ -166,7 +166,7 @@ export function drawWhale(ctx, c, x, y, S, timeMs, picked, dark) {
 // superficie, el lomo seco y el agua que se abre a los costados.
 function drawAbove(ctx, c, m, x, y, P, S, timeMs, picked, depth, tint) {
   const dead = c.k === 'stranded', belly = dead || c.s === 'belly', surf = dead || depth < 0.12;
-  const r = whaleAbove(c, c.x, c.y, timeMs, { U: TILE_PX(S) / P, pick: picked, open: m.open, belly, tint: surf ? 0.35 : tint, surf, still: dead, seed: m.seed ??= Math.floor(Math.random() * 1e6) });
+  const r = whaleAbove(c, c.rx ?? c.x, c.ry ?? c.y, timeMs, { U: TILE_PX(S) / P, pick: picked, open: m.open, belly, tint: surf ? 0.35 : tint, surf, still: dead, seed: m.seed ??= Math.floor(Math.random() * 1e6) });
   const X = v => Math.round(x + v * P), Y = v => Math.round(y + v * P), w = Math.ceil(r.img.width * P);
   ctx.globalAlpha = surf ? 0.96 : picked ? 0.95 : Math.max(0.5, 0.94 - depth * 0.6);
   ctx.drawImage(r.img, X(-r.ax), Y(-r.ay), w, w);
