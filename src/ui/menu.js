@@ -1,9 +1,9 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=294';
+import { iconURL } from './icons.js?v=296';
 import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=242';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=294';
-import { medal } from './medals.js?v=294';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=296';
+import { medal } from './medals.js?v=296';
 import { list, get, newest, nameFor } from '../core/worlds.js?v=237';
 import { generateTerrain, classify } from '../world/terrain.js';
 import { RGB, FIRST_LAND } from '../world/biomes.js';

@@ -1,10 +1,10 @@
 // Los que nadan bajo el agua, vistos desde arriba: peces, tiburón, tortuga marina y ballena. Se ve el lomo, las aletas abiertas a los costados y la
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
-import { put, bake, origin, clamp } from './rig-kit.js?v=294';
-import { tones } from './pixel-light.js?v=294';
-import { tuft } from './flesh.js?v=294';
-import { SEA_COL } from './sea-turtle.js?v=294';
+import { put, bake, origin, clamp } from './rig-kit.js?v=296';
+import { tones } from './pixel-light.js?v=296';
+import { tuft } from './flesh.js?v=296';
+import { SEA_COL } from './sea-turtle.js?v=296';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;
@@ -23,6 +23,7 @@ export function glide(c, x, y, ms) {
 // La columna de la criatura en píxeles del dibujo, con el centro del cuerpo en (0, 0). U: píxeles por casilla; L: largo sin la
 // cola. Tres cosas a la vez: el rumbo, que gira con inercia; la curva del cuerpo, que se dobla hacia donde gira (nunca más
 // que bend, así no se quiebra); y la onda, chica en la cabeza y grande en la cola, que se agranda y se apura con el esfuerzo.
+// trail: en vez de una sola curva, el cuerpo va por donde pasó la cabeza (follow): peces, tiburón y cocodrilo. base: cuánto colea paseando.
 // turn: cuánto puede girar por segundo; wave: cuánto colea; env(u): en qué parte del cuerpo colea.
 const EEL = u => 0.1 + 0.9 * u ** 1.8;
 function spine(c, x, y, ms, U, L, n, fast, { turn = fast ? 9 : 3.6, wave = 1, bend = 0.95, env = EEL, amp = 0.6, trail = 0, base = 0.16 } = {}) {
@@ -117,11 +118,11 @@ export const NIGHT = TOPS.map(F => ({ ...F, back: vivid(F.back), side: vivid(F.s
 // El pez. L: largo en píxeles del dibujo, sin la cola; U: píxeles por casilla.
 export function fishAbove(c, x, y, ms, { sp = 0, L, U, fast, pick, night, tint = 0.3, fps = 30 }) {
   const s = spine(c, x, y, ms, U, L, 9, fast, { turn: fast ? 9 : 4.5, amp: 0.8, trail: 1.9, base: 0.3 }), F = (night ? NIGHT : TOPS)[sp] ?? TOPS[0], P = s.P, H = Math.max(1.3, L * F.w), D = Math.ceil(L * 1.9 + 8) | 1, mid = D / 2;
-  s.pick = pick; s.t = ms / 1000; s.fps = fps; s.soft = true;
+  s.pick = pick; s.t = ms / 1000; s.fps = fps; s.soft = 'deep';
   const flap = Math.sin(ms / 300 + (c.ph ?? 0) * 9) * (1 - s.e), fold = fast ? 1 : Math.round(s.e * 3) / 3, key = P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + `${Math.round(flap * 2)}|${fold}|${Math.round(s.flick * 6)}|${L}|${night ? 1 : 0}|${tint}`;
   const img = bake(s, key, D, D, () => {
     origin(mid, mid);
-    const back = wet(F.back, tint), side = wet(F.side, tint), dark = wet(F.dark, tint), T = wet(F.fin, tint);
+    const back = wet(F.back, tint, 0.94), side = wet(F.side, tint + 0.06, 0.76), dark = wet(F.dark, tint, 0.94), T = wet(F.fin, tint + 0.1, 0.62);   // el lomo es lo que está más cerca de la superficie; los costados, las aletas y la cola se pierden en el agua
     const W = u => H * (u < 0.3 ? 0.3 + 0.7 * Math.sin(u / 0.3 * Math.PI / 2) : Math.max(0.24, Math.cos((u - 0.3) / 0.7 * Math.PI / 2) ** 0.8));
     tail(P, Math.max(2.5, L * 0.27), H * 0.85, T, s.flick);
     for (const sd of [-1, 1]) {
@@ -149,17 +150,17 @@ const SW = u => u < 0.3 ? 1.5 + 5.3 * Math.sin(u / 0.3 * Math.PI / 2) ** 0.9 : M
 // El tiburón: hocico en punta redondeada, pectorales anchas como alas, la aleta del lomo de canto y la cola en medialuna.
 export function sharkAbove(c, x, y, ms, { U, pick, fps = 30 }) {
   const fast = c.s === 'hunt' || !!c._fish, s = spine(c, x, y, ms, U, SL, 12, fast, { turn: fast ? 4 : 1.6, wave: 0.85, trail: 1.5, base: 0.22 }), P = s.P, mid = SD / 2;
-  s.soft = true; s.pick = pick; s.t = ms / 1000; s.fps = fps;
+  s.soft = 'deep'; s.pick = pick; s.t = ms / 1000; s.fps = fps;
   const img = bake(s, P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + fast, SD, SD, () => {
     origin(mid, mid);
-    const back = wet(SHARK.back, 0.3), side = wet(SHARK.side, 0.3), T = wet(SHARK.fin, 0.3), dark = wet(SHARK.dark, 0.25);
+    const back = wet(SHARK.back, 0.42, 0.84), side = wet(SHARK.side, 0.46, 0.6), T = wet(SHARK.fin, 0.46, 0.5), dark = wet(SHARK.dark, 0.4, 0.84);
     tail(P, 7, 5.5, T);
     for (const sd of [-1, 1]) { fin(P, 0.3, 0.45, SW(0.34) * 0.8, sd, fast ? 8 : 9.5, fast ? 12 : 10, T); fin(P, 0.68, 0.75, SW(0.7) * 0.8, sd, 3.5, 3, T); }
     hull(P, SL, SW, (u, v) => Math.abs(v) + tuft(u * 14, v * 3 + 5) * 0.16 > 0.66 && u > 0.05 ? side : back);
     for (const sd of [-1, 1]) for (let g = 0; g < 4; g++) { const [gx, gy, ax, ay] = at(P, 0.23 + g * 0.028), w = SW(0.25); for (let k = 0.6; k <= 0.85; k += 0.12) put(gx - ay * sd * w * k, gy + ax * sd * w * k, dark[g & 1 ? 3 : 4]); }   // las branquias
-    for (const [u0, u1, h] of [[0.4, 0.55, 1.2], [0.76, 0.81, 0.5]]) for (let u = u0; u <= u1; u += 0.008) { const [px, py, ax, ay] = at(P, u), w = h * (1 - Math.abs((u - u0) / (u1 - u0) - 0.35) * 1.3); for (let k = -w; k <= w; k += 0.5) put(px - ay * k, py + ax * k, k * ax < 0 ? T[5] : dark[2]); }   // las del lomo, de canto: un lado con luz y el otro en sombra
+    for (const [u0, u1, h] of [[0.4, 0.55, 1.2], [0.76, 0.81, 0.5]]) for (let u = u0; u <= u1; u += 0.008) { const [px, py, ax, ay] = at(P, u), w = h * (1 - Math.abs((u - u0) / (u1 - u0) - 0.35) * 1.3); for (let k = -w; k <= w; k += 0.5) put(px - ay * k, py + ax * k, k * ax < 0 ? back[4] : dark[3]); }   // las del lomo, de canto: un lado con luz y el otro en sombra
     const e = at(P, 0.12), w = SW(0.12) * 0.86;
-    for (const sd of [-1, 1]) { put(e[0] - e[3] * sd * w, e[1] + e[2] * sd * w, tones('#0e1218')[3]); }
+    for (const sd of [-1, 1]) { put(e[0] - e[3] * sd * w, e[1] + e[2] * sd * w, wet('#0e1218', 0.3)[3]); }
     origin(0, 0);
   });
   return { img, ax: mid, ay: mid, s, fin: at(P, 0.47), tail: at(P, 1) };
@@ -235,7 +236,9 @@ export function turtleAbove(c, x, y, ms, { U, pick, doze = false, night = false,
 // surf: asoma el lomo, seco; still: no se mueve (muerta, a la deriva).
 const WHALE = { back: '#4a5966', side: '#66788a', fin: '#3e4c59', dark: '#29343f', cal: '#d9d3bf', baleen: '#b09a74', mouth: '#5a3a3e', belly: '#8c99a3', white: '#dedacb' }, WL = 96, WD = 149, SEA = [32, 92, 128];
 const WET = new Map();
-export function wet(h, k) {                                                       // un color visto a través del agua
+// k: cuánto lo tiñe el agua; a: cuánto se ve (menos de 1, se transparenta el agua de verdad que tiene al lado, con sus olas).
+export function wet(h, k, a = 1) {                                         // un color visto a través del agua
+  if (a < 1) { const id = `${h}${k}|${a}`; let v = WET.get(id); if (!v) WET.set(id, v = wet(h, k).map(q => ((q & 0xffffff) | (Math.round(a * 255) << 24)) >>> 0)); return v; }
   const id = h + k; let v = WET.get(id);
   if (!v) { const n = parseInt(h.slice(1), 16); WET.set(id, v = tones('#' + [n >> 16, (n >> 8) & 255, n & 255].map((x, i) => Math.round(x + (SEA[i] - x) * k).toString(16).padStart(2, '0')).join(''))); }
   return v;
