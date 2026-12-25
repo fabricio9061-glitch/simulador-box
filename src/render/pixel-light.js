@@ -95,9 +95,9 @@ export function lightAndOutline(pix, ow, w, h, src, ink = 0) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const v = src(i, j);
     if (!v) continue;
-    pix[(j + 1) * ow + i + 1] = !at(i, j - 1) && at(i, j + 1) ? rimOf(v) : v;   // le da el cielo arriba (y no es un píxel suelto)
+    pix[(j + 1) * ow + i + 1] = ink !== -2 && !at(i, j - 1) && at(i, j + 1) ? rimOf(v) : v;   // le da el cielo arriba (y no es un píxel suelto)
   }
-  if (ink === -1) return;                                                // sin contorno
+  if (ink < 0) return;                                                   // sin contorno
   for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) {
     if (at(i, j)) continue;
     const d = at(i, j + 1), u = at(i, j - 1), l = at(i - 1, j), r = at(i + 1, j);

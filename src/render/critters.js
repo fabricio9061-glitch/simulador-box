@@ -7,23 +7,23 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig, sear } from './critter-rig.js?v=294';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=294';
+import { critterRig, putRig, sear } from './critter-rig.js?v=295';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=295';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
-import { fishFrame } from './fish.js?v=294';
-import { drawLeap, drawFlop } from './fish-leap.js?v=294';
-import { flooded } from './nests.js?v=294';
-import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide } from './from-above.js?v=294';
-import { swimChain, paintSwimmer } from './swimmers.js?v=294';
+import { fishFrame } from './fish.js?v=295';
+import { drawLeap, drawFlop } from './fish-leap.js?v=295';
+import { flooded } from './nests.js?v=295';
+import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide } from './from-above.js?v=295';
+import { swimChain, paintSwimmer } from './swimmers.js?v=295';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP } from '../world/pond-life.js';
-import { drawBirdNests, KIND as NESTS } from './bird-nests.js?v=294';
+import { drawBirdNests, KIND as NESTS } from './bird-nests.js?v=295';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=294';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=295';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -481,21 +481,14 @@ function drawStranded(ctx, c, x, gy, S, timeMs) {
   ctx.drawImage(img, -Math.round(w / 2), -Math.round(h / 2), Math.ceil(w), Math.ceil(h));
   ctx.restore();
 }
-// Tiburón: desde arriba, bajo el agua (from-above.js). La aleta del lomo corta la superficie: espuma a los dos lados y una
-// estela que se abre hacia atrás; cuando ataca, más larga y con salpicaduras.
+// Tiburón: desde arriba, bajo el agua (from-above.js). Va entero hundido, sin espuma ni salpicaduras alrededor: esos
+// puntitos blancos parecían píxeles sueltos (v295).
 function drawShark(ctx, c, cam, t, S, timeMs) {
-  const p = S * (c.young ? 0.5 : 1), hunt = c.s === 'hunt', r = sharkAbove(c, c.rx, c.ry, timeMs, { U: t / p, pick: c === PICKED, fps: RIG.fps });
+  const p = S * (c.young ? 0.5 : 1), r = sharkAbove(c, c.rx, c.ry, timeMs, { U: t / p, pick: c === PICKED, fps: RIG.fps });
   const x = cam.x + c.rx * t, y = cam.y + c.ry * t, w = Math.ceil(r.img.width * p);
-  ctx.globalAlpha = c === PICKED ? 1 : 0.86;
+  ctx.globalAlpha = c === PICKED ? 1 : c.s === 'hunt' ? 0.98 : 0.86;     // cazando sube: se lo ve un poco más
   ctx.drawImage(r.img, Math.round(x - r.ax * p), Math.round(y - r.ay * p), w, w);
   ctx.globalAlpha = 1;
-  const [fx, fy, ax, ay] = r.fin, q = Math.ceil(p * 1.5), ph = (timeMs / 90 + c.ph * 5) % 4;
-  ctx.fillStyle = 'rgba(240,248,255,0.75)';
-  for (const sd of [-1, 1]) for (let k = 0; k < (hunt ? 6 : 3); k++) {
-    const d = 6 + k * 5 + ph, o = sd * (6 + d * 0.3);                    // por afuera del cuerpo
-    ctx.fillRect(Math.round(x + (fx - ax * d - ay * o) * p), Math.round(y + (fy - ay * d + ax * o) * p), q, q);
-  }
-  if (hunt) for (let k = 0; k < 4; k++) { const o = (k - 1.5) * 4, d = 24 + (k & 1 ? ph : 3 - ph); ctx.fillRect(Math.round(x + (ax * d - ay * o) * p), Math.round(y + (ay * d + ax * o) * p), q, q); }   // el agua que empuja con el hocico
 }
 
 // Nadando: desde arriba (from-above.js), apagada por el agua. Cada tanto sube a respirar: se la ve nítida, con un anillo de agua
