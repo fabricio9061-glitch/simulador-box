@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v262 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v263 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## En marcha
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | Reinos: un rey y varios pueblos | Un rey con sus pueblos, todos del mismo color, con el borde del reino marcado y una línea más suave entre un pueblo y otro (2026-12-25) | Sigue a la v261. Idea: el primer pueblo es la capital, el rey nombra a quien manda en cada uno |
 | Rebeliones | Que un pueblo se pueda separar y formar su propio reino, y que el rey no se quede de brazos cruzados (2026-12-25) | Después de los reinos. Idea: la lealtad baja con la distancia y con demasiados pueblos; la capital nunca se rebela |
-| Sprites viejos que quedan | "¿Te quedaron sprites por actualizar?" (25 dic) | Falta revisar fuego (`fire.js`), algas, nubes, banderas e íconos del menú, y rehacer los que desentonen |
+| Sprites viejos que quedan | "¿Te quedaron sprites por actualizar?" (25 dic) | Ya se miraron todos. Desentonan las nubes, las algas (casi no se ven) y los íconos de Terreno y Ver; al fuego y a las banderas les falta un retoque. Va en la versión siguiente |
 
 ## Sin probar en aparatos de verdad
 
@@ -20,7 +20,8 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - El agua nueva (v236): si le gusta y si anda fluida. En la nube, sin placa de video, una pantalla de PC cuesta algo más que antes; en tamaño celular, casi igual.
 - Comer pegado a la comida (v245): si así se ve bien. En la nube se midió la distancia de cada bocado en tres islas y se miró de cerca a casi todas las especies; las aves llevando comida al nido, el jaguar comiendo y las crías mamando se comprobaron en los datos o en el código, no en una captura.
 - El trigo que nace del suelo (v250): si le gusta. Con 260 casillas a la vista, el dibujo con placa cuesta lo mismo que antes; sin placa, unos 6 ms más por cuadro en la nube. Falta el celular.
-- Todo sale del suelo (v259): si le gustan los hormigueros, las madrigueras, los caminos y las piedras. La osera vieja, el camino de piedra, los nidos y la obsidiana se miraron en escenas armadas.
+- Todo sale del suelo (v259): si le gustan los hormigueros, las madrigueras y los caminos. La osera vieja, el camino de piedra y la obsidiana se miraron en escenas armadas.
+- Minerales en la roca y nidos de pasto (v262): los de la v259 no le gustaron ("siguen sin verse bien integrados", "ese nido se ve muy feo"). Falta su palabra sobre los nuevos, y confirmar que el nido feo era el de pasto. Los nidos se miraron en una escena armada.
 - Defender la comida (v255): si la espera, las amenazas y las peleas le parecen naturales, o quiere más o menos peleas. Todos los encuentros salen solos en las simulaciones; las capturas de cerca son de encuentros armados a propósito.
 - El pueblo planeado, la muralla y la frontera nuevas (v261): si le gustan. Un pueblo de una partida vieja conserva sus casas donde están; lo ordenado es lo que se construye desde ahora. Falta sentir en el celular si se nota cuando la frontera cambia. En 14 días de juego la semilla 777 cerró la empalizada, la 11 hizo dos tercios y en la 2026 un incendio la frenó; cerrada la empalizada, en la 777 desarmaron la vieja y empezaron a pasarla a piedra. Con mucha gente enferma o sin techo la muralla casi no avanza: es a propósito.
 - Nada sobre la montaña (v256): el campamento o castillo de una partida vieja que ya estaba sobre roca se queda donde está; todo lo demás se muda.
@@ -28,7 +29,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - Las cuevas y el volcán integrados a la montaña (v241): si ahora sí le gustan.
 - El suelo, la arena y las montañas nuevos (v239): si le gustan y si el celular los arma rápido al abrir un mundo (en la nube, medio segundo).
 - Los árboles y las plantas nuevos (v243): si le gustan, y si está de acuerdo con que ya no haya árboles naranjas en primavera y verano.
-- Las tortugas (v262): si le gustan. La marina se dibujó nadando desde arriba para que haga juego con los peces; el dueño pidió actualizarlas, no dijo cómo.
+- Las tortugas (v263): si le gustan. La marina se dibujó nadando desde arriba para que haga juego con los peces; el dueño pidió actualizarlas, no dijo cómo.
 - Los peces, el tiburón (v258) y la ballena (v260) desde arriba: si le gustan. La ballena fue idea nuestra, no la pidió: si no le gusta, `ABOVE` en `false` en `render/whale.js` la vuelve de costado.
 - Los animales nuevos (de tierra v246; aves, agua e insectos v247): si le gustan.
 - Los aldeanos y el espantapájaros nuevos (v248): si le gustan. El fardo, el pasto y la caza se miraron en una lámina, no en pleno viaje.
