@@ -210,6 +210,11 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Pichones:** cuerpo de plumón (`flesh` con pelaje suave), cabeza grande, pico corto.
 - **Peces fuera del agua** (`render/fish.js`), de costado: cada especie en `FISHES` (lomo, costado, panza, aletas, dibujo). La misma pintura salta, queda varada, flota muerta y es el ícono.
 - **Peces y tiburón nadando** (`render/from-above.js`, v258), **desde arriba**: lomo oscuro al medio, costados claros, un ojo a cada lado, aletas a los costados y cola que ondula; el cuerpo gira hacia el rumbo. Colores en `TOPS`, más vivos que de costado porque el agua los apaga, y otros más claros de noche (`NIGHT`). Nada de sombras finas abajo: parecían patas.
+- **Cómo se dobla el que nada** (`spine`, v274): nada de soga. El rumbo gira con un resorte; el cuerpo hace una sola curva hacia ese lado, de 0,95 radianes como mucho; encima, la onda, casi nula en la cabeza y grande en la cola, que se agranda y apura con el esfuerzo. `glide` reparte cada paso del mundo entre los cuadros, sin tironcitos.
+- **Bajo el agua no hay contorno** (`s.soft` en `bake`) y el color se mezcla 22 a 38 % con el del agua (`wet`), más cuanto más hondo; de noche se usan los colores vivos. Elegido, siempre borde amarillo.
+- **Cocodrilo en el agua** (`caimanAbove`): dos dibujos. Abajo el cuerpo entero teñido (0,74; acechando 0,42; en el fondo 0,18); arriba, seco, lo que asoma: ojos, nariz y lomo flotando, solo ojos y nariz al acechar, la cabeza con las fauces al atacar. Pocos escudos y separados: muchos parecen rayas.
+
+![El que nada: peces y cocodrilo, v274](img/nadar-desde-arriba.jpg)
 
 ![Peces y tiburón, antes y desde arriba, v258](img/peces-desde-arriba.jpg)
 

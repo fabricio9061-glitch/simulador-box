@@ -7,19 +7,19 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig } from './critter-rig.js?v=272';
+import { critterRig, putRig } from './critter-rig.js?v=274';
 import { trunkOf } from '../world/cat-climb.js';
-import { fishFrame } from './fish.js?v=264';
-import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide } from './from-above.js?v=264';
-import { swimChain, paintSwimmer } from './swimmers.js?v=264';
+import { fishFrame } from './fish.js?v=274';
+import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide } from './from-above.js?v=274';
+import { swimChain, paintSwimmer } from './swimmers.js?v=274';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS } from '../world/pond-life.js';
-import { drawBirdNests } from './bird-nests.js?v=272';
+import { drawBirdNests } from './bird-nests.js?v=274';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=264';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=274';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -658,7 +658,7 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
     const fast = c.s === 'chase' || c.s === 'flee', wag = Math.sin(timeMs / (fast ? 60 : 150) + (c.ph ?? 0) * 30) > 0 ? 1 : 0;
     if (!out) {                                                              // bajo el agua: desde arriba, girando hacia donde nada (from-above.js)
       const p = P / 2, r = fishAbove(c, c.rx, c.ry, timeMs, { sp, night: pace.dark > 0.45, L: Math.round(len * 2.4), U: t / p, fast, tint: rank <= 1 ? 0.22 : rank === 2 ? 0.3 : 0.38, pick: picked, fps: RIG.fps }), X = Math.round(x1 - r.ax * p), Y = Math.round(y1 - r.ay * p), w = r.img.width * p;
-      ctx.globalAlpha = picked ? 1 : Math.min(0.88, 0.44 + 0.38 * deep);       // más hondo, más apagado: pero siempre con su color
+      ctx.globalAlpha = picked ? 1 : Math.min(0.9, 0.5 + 0.38 * deep);       // más hondo, más apagado: pero siempre con su color
       ctx.drawImage(r.img, X, Y, w, w);
       ctx.globalAlpha = 1;
       continue;

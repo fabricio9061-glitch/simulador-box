@@ -1709,6 +1709,9 @@ export function critterNear(grid, x, y, r = 0.8) {
   for (const c of grid.critters ?? []) {
     if (c.k === 'ring' || c.gone || (c.k === 'crab' && c.s === 'hib') || batHidden(c)) continue;   // los escondidos también se pueden tocar (menos el cangrejo enterrado en invierno)
     if (c.k === 'whale' || (c.k === 'stranded' && c.what === 'whale')) { const d = bodyDist(c, x, y) * 0.5; if (d < bd) { bd = d; best = c; } continue; }   // la ballena: todo el cuerpo
+    if (c.k === 'shark' || (c.k === 'caiman' && !c.young && c.s !== 'bask' && c.s !== 'nest' && tileI(grid, c.x, c.y) >= 0 && grid.lakeWet?.[tileI(grid, c.x, c.y)])) {   // largos y vistos desde arriba: se los toca en cualquier parte del cuerpo
+      const hx = c.hx ?? c.face ?? 1, hy = c.hy ?? 0, dx = x - c.x, dy = y - c.y, k = clamp(dx * hx + dy * hy, -1, 1), d = Math.hypot(dx - hx * k, dy - hy * k) + 0.05; if (d < bd) { bd = d; best = c; } continue;
+    }
     const d = Math.hypot(c.x + (c.ox ?? 0) - x, c.y + (c.oy ?? 0) - c.z - (c.oz ?? 0) - (c.k === 'owl' || c.k === 'eagle' ? 0.3 : c.k === 'duck' ? 0.2 : 0.1) - y) * (c.k === 'eagle' && c.s !== 'nest' ? 0.6 : 1);
     if (d < bd) { bd = d; best = c; }
   }
