@@ -18,6 +18,8 @@ import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
 import { expelScore } from '../world/claims.js?v=344';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=344';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=344';
 import { settleScore } from './jobs/settle-jobs.js';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
@@ -64,7 +66,9 @@ export function humanMindScores(ctx, e, o) {
     for (const [k, q] of ys) if (o[k] > 0 && o[k] < 1) o[k] *= 1 + Math.max(-0.2, Math.min(0.25, (q.v / avg - 1) * 0.35)) * Math.max(0, 1 - (tick - q.at) / (6 * TPD));
   }
   o.Expel = o.Flee > 0 || o.FleeFire > 0 ? 0 : expelScore(ctx, e, job === 'Expel');   // echar a quien vino a sacar algo (world/claims.js)
+  bowScores(ctx, e, o, job);                                             // el que tiene arco: tira desde lejos en vez de correr, o caza patos
   if (o.Flee > 0 || o.FleeFire > 0 || o.Hide > 0 || o.Defend > 0 || o.Extinguish > 0 || o.Rescue > 0 || w.has(e, 'Sick') && w.get(e, 'Sick').severity > 0.3) return;
+  if (stage !== 'young' && !(o.Expel > 0)) brawlScores(ctx, e, o, job);  // pelearse, separar a otros, robar comida (world/brawl.js)
   o.Settle = settleScore(ctx, e);                                        // se va con otros a fundar un pueblo (world/settlers.js)
   const fine = n.hunger > 0.4 && (n.thirst ?? 1) > 0.35 && n.energy > 0.2;
   if (stage === 'young') {                                               // con su madre o su padre al trabajo
@@ -171,7 +175,7 @@ export function humanThought(w, e, tick, fem) {
     case 'Settle': return lifeStage(w, e) === 'young' ? '¿Falta mucho? Nos mudamos con mi familia.' : j.phase === 'go' ? 'Ya está, nos fuimos. Allá empezamos de cero, a nuestra manera.' : 'Junto lo que puedo cargar: hoy nos vamos a buscar un lugar propio.';
     case 'Watch': return `Miro cómo trabaja ${who(j.to)}: cuando sea grande quiero hacerlo igual.`;
   }
-  const ds = farewellThought(w, e, tick); if (ds) return ds;
+  const ds = farewellThought(w, e, tick) || brawlThought(w, e, tick) || bowThought(w, e); if (ds) return ds;
   const y = b.yielded;
   if (y && tick - y.at < 1200) return y.to != null && w.has(y.to, 'Person') ? `Bajé las armas y ${who(y.to)} me dejó ir. Quiero volver a casa.` : 'Bajé las armas: no quiero morir acá.';
   const ft = fillThought(w, e, tick) || coalThought(w, e); if (ft) return ft;
@@ -193,6 +197,8 @@ export function humanMindText(w, e, tick) {
     out.push(`${nameOf(w, H.heard.from)} le contó ${q.t === 'danger' ? 'de un lugar peligroso' : q.t === 'food' ? `que conviene ${FOOD_JOBS[q.k]}` : `cómo se hace mejor lo de ${SKILLS[q.k].name}`}.`);
   }
   const ft = fillText(w, e, tick); if (ft) out.push(ft);
+  const bt = brawlText(w, e, tick); if (bt) out.push(bt);
+  if (H.parted) out.push(`Se metió a separar una pelea ${H.parted === 1 ? 'una vez' : `${H.parted} veces`}.`);
   if (H.gave) out.push(`Le llevó comida a alguien que no podía ${H.gave === 1 ? 'una vez' : `${H.gave} veces`}.`);
   const th = Object.keys(H.thanks ?? {}).filter(o => w.has(+o, 'Person') && w.has(+o, 'Health')); if (th.length) out.push(`No se olvida de que ${th.slice(0, 2).map(o => nameOf(w, +o)).join(' y ')} ${th.length > 1 ? 'le dieron' : 'le dio'} una mano.`);
   if (H.watched) out.push(`Fue a mirar trabajar a los suyos ${H.watched === 1 ? 'una vez' : `${H.watched} veces`}.`);

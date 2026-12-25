@@ -8,6 +8,7 @@ import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { canShoot } from './bow.js?v=344';
 
 export const GAME = new Set(['rabbit', 'chicken', 'sheep', 'cow', 'deer', 'boar', 'goat', 'pig', 'cerdoli']);
 export const SMALL_GAME = new Set(['rabbit', 'chicken']);           // se cazan sin lanza (a pedradas o con lazo)
@@ -107,7 +108,7 @@ export function huntScore(ctx, e, o) {
   const famine = o.stored === 0 && o.carried === 0 && o.hunger < 0.45;
   const hour = clock?.hour ?? 12;
   if (!famine && (hour < 6 || hour > 17 || o.room < 4)) return 0;  // de día, y con lugar para traer la carne
-  const armed = hasSpear(w, e) || countOf(o.store, 'spear') > 0 || w.has(e, 'Soldier'), k = armed ? 1 : 0;
+  const armed = hasSpear(w, e) || countOf(o.store, 'spear') > 0 || canShoot(w, e, o.store) || w.has(e, 'Soldier'), k = armed ? 1 : 0;
   const c = v ? (v.game ??= {}) : {};
   if (tick - (c['t' + k] ?? -1e9) > 300) {
     c['t' + k] = tick;
