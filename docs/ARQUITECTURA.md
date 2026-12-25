@@ -57,6 +57,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Los que se queman | `burning.js` (llamas, humo, chamuscado); cuánto y hasta cuándo, `world/sear.js` (`singe`: `sear` y `aflame` en `Health`, en la criatura o en el cadáver). Un peligro nuevo que queme llama a `singe` |
 | Nidos de águila, buitre, garza y golondrina | `bird-nests.js` (capa de atrás y de adelante; lo llama `critters.js`) |
 | Que nada crezca sobre la roca | `world/bare-rock.js` (pasto y flores), `world/trees.js` (árboles y matas) |
+| Que árboles, matas y piedras no se encimen | `world/plant-room.js` (corre la mata), `plantable` en `world/trees.js` (lo que se planta) |
 | Frutales, matas útiles, girasoles y algodón sembrados | `plants.js` (árboles), `herbs.js` (matas e hileras), con lo que cuelga según `world/harvest.js` |
 | Flores, pasto, trigo | `flowers.js`, `grass.js`, `wheat.js` (lo pinta) y `farms.js` (lo ordena con quienes caminan) |
 | Agua: mar, orilla, olas, lagos y barro | `water.js` (`syncWater` rehace solo lo que cambió; `shoreAt` da la orilla a los demás) |
@@ -88,7 +89,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Trampa: las fichas se redibujan solas, y un `click` se pierde si el botón cambia entre apretar y soltar. Los botones `data-dip` se atienden al soltar, buscando qué hay debajo del dedo.
 - `render/borders.js` pinta la frontera: de lejos, un solo lienzo sobre los árboles; de cerca, por trozos de 12 casillas. Solo se rehace si cambia `grid.terrVersion`.
 
-### Biomas (v307)
+### Biomas (v308)
 
 - `biomeAt` (`world/biomes.js`) da el bioma por altura y humedad. Los especiales los pone después `classify` (`terrain.js`): los que trae la isla salen de `map.groves` (manchas elegidas en `placeGroves`) y los del pincel, de `map.painted` (un número de bioma por casilla; 0 es ninguno). Los dos se guardan; una partida vieja no los tiene y queda igual.
 - Un bioma nuevo va **al final** de `BIOMES`. Trampa: por eso el índice ya no dice la altura. No compares con `>= B.hills`; solo vale `>= FIRST_LAND`. Para "donde hay bosque", `isWood`.

@@ -107,7 +107,7 @@ Seis tonos por suelo, sacados del color del bioma con `hueShade`: el cuarto es e
 - **Los surcos** van cada 4 puntos, apenas torcidos y con terrones: muy lisos parecen tablas de madera.
 - **Los pétalos del suelo salen de cada cerezo en pie** (`syncPetals`): amontonados bajo las copas y sueltos en el borde. Los que caen por el aire son de `render/petals.js`.
 
-![Un cerezal en primavera, v307](img/cerezal.jpg)
+![Un cerezal en primavera, v308](img/cerezal.jpg)
 
 - **Nada de flores ni comida dibujadas en el suelo:** las flores de verdad las pone `drawFlowers`.
 

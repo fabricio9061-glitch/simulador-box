@@ -1,4 +1,4 @@
-// Biomas en orden de altura, salvo el cerezal, que se sumó al final (v307) para no correr los números de los demás: no compares
+// Biomas en orden de altura, salvo el cerezal, que se sumó al final (v308) para no correr los números de los demás: no compares
 // biomas con «mayor que» más allá de FIRST_LAND. El índice es el valor de map.bio. tag: el color en la leyenda y en la vista previa.
 export const BIOMES = [
   { id: 'deep',     name: 'Océano profundo', color: '#1b3a6b', water: true },
