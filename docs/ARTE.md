@@ -96,6 +96,10 @@ Seis tonos por suelo, sacados del color del bioma con `hueShade`: el cuarto es e
 - **La roca es de caras planas** con filo de luz arriba a la izquierda y grieta en sombra del otro lado. Con ruido suave parecía camuflaje.
 - **El volumen sale del vecino:** paredón oscuro bajo cada repisa, borde claro en el filo, sombra al pie y hacia el este.
 - **El ruido va girado** (`vnoise` de `ground.js`): derecho, los manchones se alinean con la pantalla y se nota la cuadrícula.
+![El trigo antes y ahora, v250](img/trigo-antes-y-ahora.jpg)
+
+- **Una planta que cubre el suelo no se arma por casilla:** cada mata sale de su lugar en el mundo (`render/wheat.js`), con color, alto y edad que cambian de a manchones. Por casilla se ven las filas y los cortes rectos.
+- **El trigo** llega al pecho de un aldeano (7 puntos más la espiga).
 - **Los surcos** van cada 4 puntos, apenas torcidos y con terrones: muy lisos parecen tablas de madera.
 - **Nada de flores ni comida dibujadas en el suelo:** las flores de verdad las pone `drawFlowers`.
 
