@@ -38,7 +38,7 @@ import { searNow } from '../world/sear.js';
 import { oreItems, drawOres, oreHides, underOre } from './ores.js?v=312';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=312';
+import * as CRITTERS from './critters.js?v=313';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
