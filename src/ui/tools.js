@@ -13,6 +13,11 @@ export const TOOLS = [
   { id: 'bolt', label: 'Rayo', color: '#f8d766', cat: 'god', god: 'bolt' },
   { id: 'tornado', label: 'Tornado', color: '#98806a', cat: 'god', god: 'tornado' },
   { id: 'rain', label: 'Lluvia', color: '#66728a', cat: 'god', god: 'rain' },
+  { id: 'dynamite', label: 'Dinamita', color: '#c0483a', cat: 'god', god: 'dynamite' },
+  { id: 'bomb', label: 'Bomba', color: '#4a5266', cat: 'god', god: 'bomb' },
+  { id: 'nuke', label: 'Bomba gigante', color: '#b9c43c', cat: 'god', god: 'nuke' },
+  { id: 'meteor', label: 'Meteorito', color: '#c8622e', cat: 'god', god: 'meteor' },
+  { id: 'shower', label: 'Lluvia de meteoritos', color: '#e88a3a', cat: 'god', god: 'shower' },
   { id: 'volcano', label: 'Volcán', color: '#5a4a44', cat: 'god', god: 'volcano' },
   { id: 'erupt', label: 'Erupción', color: '#ff8c1a', cat: 'god', god: 'erupt' },
   { id: 'farm',  label: 'Granja',   color: '#a0703c', cat: 'build', zone: 'farm' },
@@ -95,11 +100,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=323';
-import { townIcon } from './icons-town.js?v=323';
-import { landIcon } from './icons-land.js?v=323';
-import { iconHD } from './icons-hd.js?v=323';
-import { lifeIcon } from './icons-life.js?v=323';
+import { iconURL } from './icons.js?v=327';
+import { townIcon } from './icons-town.js?v=327';
+import { landIcon } from './icons-land.js?v=327';
+import { iconHD } from './icons-hd.js?v=327';
+import { lifeIcon } from './icons-life.js?v=327';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -109,6 +114,9 @@ const TIPS = {
   lower: 'Hunde el terreno para hacer lagos y mar', wet: 'Más humedad: crecen pasto y bosque', dry: 'Seca el suelo: el bosque pasa a pradera y a sabana',
   hand: 'Agarrá a cualquier criatura, llevala por el aire y soltala donde quieras', bolt: 'Cae un rayo donde toques: quema, prende fuego y espanta a todos los de alrededor',
   tornado: 'Un tornado que deambula: levanta criaturas por el aire, arranca árboles y voltea lo que es de madera', rain: 'Hace llover en todo el mundo (en invierno, nevar). Usala de nuevo para despejar',
+  dynamite: 'Dinamita con la mecha prendida: explota a los pocos segundos y deja un pozo', bomb: 'Una bomba que cae del cielo: voltea árboles y casas, y deja un cráter',
+  nuke: 'Arrasa todo alrededor y deja la tierra radiactiva: enferma al que se queda, y sana de a poco desde el borde. Con Bosque se limpia',
+  meteor: 'Cae prendido fuego, abre un cráter y deja una veta de hierro en el medio', shower: 'Una docena de meteoritos chicos, uno atrás del otro, alrededor de donde toques',
   desert: 'Pone desierto: dunas, cactus y calor. Alrededor de un lago nace un oasis. Con Bosque se saca',
   volcano: 'Levanta un volcán dormido donde hagas clic. Despierta solo, cada tantos días', erupt: 'Hace entrar en erupción al volcán más cercano al clic: la lava baja por la ladera',
   farm: 'Marca campos: los aldeanos aran, siembran y cosechan trigo', fence: 'Cerca de madera: encierra al ganado',
@@ -155,7 +163,7 @@ const TIPS = {
 };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t.id === 'human' ? ' key' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, god: 'divine', view: 'view' };
-const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, sequía y desierto', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia y volcanes',
+const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, sequía y desierto', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', view: 'Cámara, resumen, interfaz mínima y leyenda del mapa' };
 const BRUSHES = [1, 3, 6, 10];
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');   // celular (vertical u horizontal)
@@ -249,7 +257,7 @@ export function buildPanel(el, ui) {
         <div class="legend">${BIOMES.map(b => `<span><i style="background:${b.tag ?? b.color}"></i>${b.name}</span>`).join('')}</div>`;
     } else {
       const list = TOOLS.filter(t => t.cat === id);
-      body = `<div class="tiles" style="--cols:${Math.min(list.length, 9)}">${list.map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('')}</div>
+      body = `<div class="tiles${list.length > 8 ? ' long' : ''}" style="--cols:${list.length > 9 ? Math.min(9, Math.ceil(list.length / 2)) : list.length}">${list.map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('')}</div>
         ${CATS.find(c => c.id === id).brush ? `<div class="dfoot"><span>Pincel</span>${brushes()}</div>` : ''}`;
     }
     d.innerHTML = '<button class="grab" aria-label="Agrandar o achicar el menú" title="Ver todas juntas, o en una fila"></button>' + body; d.hidden = false; d.classList.remove('tall');

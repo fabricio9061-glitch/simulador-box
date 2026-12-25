@@ -68,7 +68,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Aguas bajas | `#3a86c8` | Colinas | `#7d8c4b` |
 | Playa | `#e8d58a` | Montaña | `#7b7f87` |
 | Sabana | `#b9c35b` | Nieve | `#f2f4f7` |
-| Desierto | `#dca764` | | |
+| Desierto | `#dca764` | Tierra radiactiva | `#8d8672` |
 | Cerezal (pasto) | `#7fb356` | Cerezal en la leyenda y la vista previa (`tag`) | `#eba6c0` |
 
 ### Agua, de la orilla a lo hondo (`src/render/water.js`)
@@ -218,6 +218,13 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - En la nieve quedan a la vista el hueco y la tierra más pisada.
 
+- **El cráter (v325)** es un tazón visto un poco de costado, no un círculo pintado: la pared de arriba a la izquierda queda en sombra, la de enfrente agarra luz, el borde se levanta y la tierra sale en lenguas. Con los días se achica y se suaviza.
+
+### Explosiones y tierra radiactiva (v325, `src/render/blasts.js`)
+
+- Una explosión son bolas que se inflan, se enfrían (blanco, amarillo, naranja, rojo) y terminan en humo tibio, nunca gris puro. El punto es el del suelo (8 por casilla) y va a 16 cuadros por segundo. El polvo corre al ras en una franja despareja, no en bolas sueltas.
+- La tierra radiactiva es ceniza `#8d8672` partida en placas, con musgo `#949c3e`. Los árboles son los que había, secos y color óxido. Nada de verde flúor: lo que brilla son pocas motas, de noche.
+
 ### El ícono del juego (v269)
 
 ![Ícono](../assets/icono/icono-192.png)
@@ -227,7 +234,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 ## Movimiento
 
 - **No hay cuadros dibujados: hay cuerpos físicos** (`render/body.js`). La mente pide una postura y el cuerpo la resuelve.
-- El pie se clava en el suelo y queda ahí mientras el cuerpo avanza (nunca patina). Las patas se doblan solas para alcanzarlo, también en una cuesta.
+- El pie se clava en el suelo y queda ahí mientras el cuerpo avanza (nunca patina, tampoco a x3 ni a x10: ver «Los pies no patinan»). Las patas se doblan solas para alcanzarlo, también en una cuesta.
 - La cola y el pelo largo tienen inercia y peso. La cabeza va con resorte hacia lo que mira.
 - Rengos, viejos, enfermos y con frío se mueven distinto.
 - Cada especie anda a su manera: el conejo a saltos, la hormiga de a tres patas, la serpiente ondulando.
@@ -262,6 +269,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Peces y tiburón nadando** (`render/from-above.js`, v258), **desde arriba**: lomo oscuro al medio, costados claros, un ojo a cada lado, aletas a los costados y cola que ondula; el cuerpo gira hacia el rumbo. Colores en `TOPS`, más vivos que de costado porque el agua los apaga, y otros más claros de noche (`NIGHT`). Nada de sombras finas abajo: parecían patas.
 - **Cómo se dobla el que nada** (`spine`, v274; desde la v299 solo la tortuga, los demás van con `follow`): el rumbo gira con un resorte; el cuerpo hace una sola curva hacia ese lado, de 0,95 radianes como mucho; encima, la onda, casi nula en la cabeza y grande en la cola, que se agranda y apura con el esfuerzo. `glide` reparte cada paso del mundo entre los cuadros, sin tironcitos.
 - **Una cría a cuestas la dibuja la madre** (`rider` en `critters.js`, v315): el cuerpo de ella deja en `c.carry` el punto y el ángulo de su lomo y la cría se pinta ahí, despierta, con una mano y una pata abrazando. Con posición propia queda flotando y parece arrastrada. Más clara y más chica que la madre, sobre el anca, para que se lean las dos.
+- **A toda velocidad, saltitos en vez de patinar** (v324, `stepBody` en `body.js`): las patas dan como mucho 6,5 ciclos por segundo. Cuando el cuerpo avanza más que eso (x3, x10), cada pata toca menos tiempo y vuela más, como al galope, y el cuerpo rebota un poco. Mientras un pie se ve en el suelo, está quieto. La garza hace lo mismo con 3 por segundo. No vuelvas a ponerle un tope a lo que avanzan los pies: eso era lo que los hacía patinar.
 - **Los pies no patinan** (`s.step` en `critter-rig.js`, v315): los pasos se cuentan en puntos del dibujo, así que un animal dibujado más chico (`SIZE`, `KID`) da más pasos para el mismo camino. Si lo que se achica son las medidas del cuerpo (`scaled`, `babyScaled`) y no el dibujo, el paso va sin dividir: los puntos miden lo mismo (v317). Y la panza lejos del suelo: con patas muy cortas parece que se arrastra.
 - **Dónde se dibuja el que nada** (`glide` y `worldTime`, v314; desde la v315, todas las criaturas de `grid.critters`): un paso del mundo atrás, entre los dos últimos pasos, según la hora del mundo y nunca según el reloj real. El resorte del rumbo también usa el tiempo del mundo; la cola, el reloj real, para que a x10 no vibre.
 - **El que nada va parejo** (`follow`, v299): peces, tiburón, ballena y cocodrilo avanzan siempre a la misma velocidad, sin envión ni paradas, y cada vértebra pasa por donde pasó la cabeza, así el cuerpo se curva sobre el camino de verdad. La onda no se corta nunca. Los impulsos de la v285 no gustaron. Marcas pocas y grandes, fijas al cuerpo: las chiquitas titilan.

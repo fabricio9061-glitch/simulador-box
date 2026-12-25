@@ -19,7 +19,7 @@ function unpackArray({ $t, b64 }) {
 
 // Lo que se guarda de la cuadrícula; lo demás (reservas, corrales) se recalcula al cargar.
 const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'built', 'plan', 'planHave', 'usedUntil', 'tree', 'treeCutUntil', 'cleared', 'planted', 'fish', 'wear', 'road', 'ore', 'oreLeft', 'quarry', 'lava', 'lavaHeat', 'basalt', 'ash', 'fertile', 'quench', 'flower', 'nectar', 'burnt', 'snag', 'fruit', 'fallen', 'herb', 'crop'];
-const GRID_LISTS = ['bushList', 'farmList', 'planList', 'oreList', 'lavaList', 'volcanoes', 'caves', 'hives', 'anthills', 'burrows', 'bearDens', 'swallowNests', 'rubs', 'claws', 'sowNests', 'filled', 'sunned', 'tidied', 'bushRoom'];
+const GRID_LISTS = ['bushList', 'farmList', 'planList', 'oreList', 'lavaList', 'volcanoes', 'caves', 'hives', 'anthills', 'burrows', 'bearDens', 'swallowNests', 'rubs', 'claws', 'sowNests', 'filled', 'sunned', 'tidied', 'bushRoom', 'craters'];
 // Datos de cada entidad que dependen de la tarea en curso: se vacían y la IA vuelve a decidir.
 const TRANSIENT = { Brain: b => ({ ...b, job: null, nextThink: 0, asleep: false, hibernating: false, inDen: false, den: null, litter: 0, burrow: null, label: 'Pensando', inside: false, inTavern: false, hold: null, protect: null, retreat: null, call: null, rutFoe: null, duel: null, playWith: null, chatWith: null, aware: null, alarm: null, curio: null, resting: false }), Mover: m => ({ path: [], run: false }),
   Livestock: l => ({ ...l, led: false, leader: null }), Boat: b => ({ ...b, crew: null, path: [], moving: false }), Sick: s => ({ ...s, doctor: null }) };
@@ -33,7 +33,7 @@ export function serialize({ params, map, grid, world, clock, stats, village }) {
   }
   return {
     v: SAVE_VERSION, savedAt: new Date().toISOString(), params, tick: clock.tick,
-    map: { W: map.W, H: map.H, seed: map.seed, elev: packArray(map.elev), moist: packArray(map.moist), volcanoes: grid.volcanoes ?? map.volcanoes ?? [], groves: map.groves ?? [], painted: map.painted && packArray(map.painted) },
+    map: { W: map.W, H: map.H, seed: map.seed, elev: packArray(map.elev), moist: packArray(map.moist), volcanoes: grid.volcanoes ?? map.volcanoes ?? [], groves: map.groves ?? [], painted: map.painted && packArray(map.painted), rad: map.rad && packArray(map.rad) },
     grid: Object.fromEntries([...GRID_ARRAYS.filter(k => grid[k]).map(k => [k, packArray(grid[k])]), ...GRID_LISTS.map(k => [k, grid[k]])]),
     world: { nextId: world.nextId, stores }, lakes: lakeLevels(grid), critters: packCritters(grid), bugs: packBugs(grid),   // patos, ranas, búhos... con sus parejas y crías
     stats, village: village && { ...village },   // chozas, centro, líder, aprobación y noticias
@@ -56,7 +56,7 @@ function renameOld(v) {
 export function deserialize(save, World) {
   if (save?.v !== SAVE_VERSION) throw new Error('Archivo de partida no válido o de otra versión');
   save = renameOld(save);
-  const map = { W: save.map.W, H: save.map.H, seed: save.map.seed, elev: unpackArray(save.map.elev), moist: unpackArray(save.map.moist), volcanoes: save.map.volcanoes ?? [], groves: save.map.groves ?? [], painted: save.map.painted ? unpackArray(save.map.painted) : null,
+  const map = { W: save.map.W, H: save.map.H, seed: save.map.seed, elev: unpackArray(save.map.elev), moist: unpackArray(save.map.moist), volcanoes: save.map.volcanoes ?? [], groves: save.map.groves ?? [], painted: save.map.painted ? unpackArray(save.map.painted) : null, rad: save.map.rad ? unpackArray(save.map.rad) : null,
     bio: new Uint8Array(save.map.W * save.map.H), stats: null };
   const world = new World();
   world.nextId = save.world.nextId;

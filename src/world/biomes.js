@@ -13,6 +13,7 @@ export const BIOMES = [
   { id: 'snow',     name: 'Nieve',           color: '#f2f4f7' },
   { id: 'cherry',   name: 'Cerezal',         color: '#7fb356', tag: '#eba6c0' },
   { id: 'desert',   name: 'Desierto',        color: '#dca764' },   // no sale de la altura y la humedad: lo pone classify (terrain.js)
+  { id: 'waste',    name: 'Tierra radiactiva', color: '#8d8672', tag: '#b9c43c' },   // la deja la bomba gigante (radiation.js); debajo sigue el bioma de antes (map.under)
 ];
 export const B = Object.fromEntries(BIOMES.map((b, i) => [b.id, i]));
 export const FIRST_LAND = B.beach;
