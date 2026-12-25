@@ -22,8 +22,8 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=324';
-import { irradiate, giveDose } from './radiation.js?v=324';
+import { fling } from './powers.js?v=325';
+import { irradiate, giveDose } from './radiation.js?v=325';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
@@ -92,7 +92,7 @@ function hurtAll(w, grid, rng, tick, x, y, S, kind, count) {
     if (b && !under) { b.asleep = false; b.nextThink = tick; remember(b, 'danger', x, y, tick, d < R ? 1 : 0.5); }
     if (big && d < R * 1.25) giveDose(H, (1 - d / (R * 1.25)) * (under || b?.inside ? 0.35 : 0.9));
     let k = under ? (d < S.hole * 0.8 ? 1.2 : 0) : harm(d) * (b?.inside ? 0.5 : 1); if (!k) continue;
-    H.hp -= H.max * k; singe(H, tick, Math.min(0.9, k), 30);
+    H.hp -= H.max * k; singe(H, tick, Math.min(0.9, k), wetAt(grid, tileAt(grid, p.x, p.y)) ? 0 : 30);
     if (H.hp <= 0) { H.cause = S.cause; count.dead++; if (w.has(e, 'Person')) count.people++; }
     else { H.cause = S.cause; if (k > 0.12 && !b?.inside && !under) push({ e }, p, d); if (k > 0.6) w.add(e, 'OnFire', { until: tick + 40 }); }
   }
@@ -103,7 +103,7 @@ function hurtAll(w, grid, rng, tick, x, y, S, kind, count) {
     if (big && d < R * 1.25 && !under) giveDose(c, (1 - d / (R * 1.25)) * 0.9);
     const k = under ? (d < S.hole * 0.8 && c.k !== 'bat' ? 1.2 : 0) : harm(d) * (c.k === 'whale' && !big ? 0.3 : (c.z ?? 0) > 1.5 && !big ? 0.6 : 1);
     if (!k) { if (!under && c.mi) scared(c, x, y, tick, null, 0.5); continue; }
-    c.vh = Math.max(0, (c.vh ?? 1) - k); singe(c, tick, Math.min(0.9, k), 30);
+    c.vh = Math.max(0, (c.vh ?? 1) - k); singe(c, tick, Math.min(0.9, k), wetAt(grid, tileAt(grid, c.x, c.y)) ? 0 : 30);   // en el agua no arde
     if (c.vh <= 0) { die(c, S.cause); count.dead++; continue; }
     if (c.mi) scared(c, x, y, tick, null, 1);
     if (k > 0.12 && c.k !== 'whale' && c.k !== 'shark' && c.k !== 'krill' && !(c.s === 'carried')) push({ c }, c, d);

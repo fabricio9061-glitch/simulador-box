@@ -1,46 +1,47 @@
+import { wetAt as inWater } from '../world/anywhere.js';
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=324';
+import { drawCave } from './caves.js?v=325';
 import { drawBearDen } from './bear-den.js';
 import { fruitLevel } from '../world/harvest.js';
-import { drawBorders } from './borders.js?v=324';
-import { drawWallPiece, GROUND } from './walls.js?v=324';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=324';
+import { drawBorders } from './borders.js?v=325';
+import { drawWallPiece, GROUND } from './walls.js?v=325';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=325';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=324';
+import { drawHoneyDrip } from './insects.js?v=325';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=324';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=324';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=325';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=325';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=324';
-import { humanRig, humanFar } from './rig-human.js?v=324';
-import { dressed } from './realm-cloth.js?v=324';
-import { drawFlag } from './flags.js?v=324';
+import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=325';
+import { humanRig, humanFar } from './rig-human.js?v=325';
+import { dressed } from './realm-cloth.js?v=325';
+import { drawFlag } from './flags.js?v=325';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=324';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=324';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=324';
+import { framed } from './build-kit.js?v=325';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=325';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=325';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js?v=324';
-import { tallItems, drawTall } from './flowers.js?v=324';
-import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=324';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=324';
+import { drawDead, heapFrame } from './dead.js?v=325';
+import { tallItems, drawTall } from './flowers.js?v=325';
+import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=325';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=325';
 import { searNow } from '../world/sear.js';
-import { markItems, drawMark } from './landmarks.js?v=324';
+import { markItems, drawMark } from './landmarks.js?v=325';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=324';
+import * as CRITTERS from './critters.js?v=325';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -805,7 +806,7 @@ function weather(w, e, grid, brain) {
 }
 
 // ¿Está en el agua? (el cuerpo flota)
-const wetAt = (grid, x, y) => { const i = Math.floor(y) * (grid?.w ?? 0) + Math.floor(x); return !!grid?.lakeWet?.[i]; };
+const wetAt = (grid, x, y) => !!grid && inWater(grid, Math.floor(y) * grid.w + Math.floor(x));   // lago, río o mar
 // El cuerpo de una criatura chica (pato, mono, jaguar...): del mismo tamaño que tenía viva.
 function deadCritter(ctx, cam, it, selected, timeMs, grid, vw, vh) {
   const t = TILE * cam.z, x = cam.x + it.x * t, y = cam.y + it.y * t, L = it.dead;
