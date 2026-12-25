@@ -1,45 +1,45 @@
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=312';
+import { drawCave } from './caves.js?v=319';
 import { drawBearDen } from './bear-den.js';
 import { fruitLevel } from '../world/harvest.js';
-import { drawBorders } from './borders.js?v=312';
-import { drawWallPiece, GROUND } from './walls.js?v=312';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=312';
+import { drawBorders } from './borders.js?v=319';
+import { drawWallPiece, GROUND } from './walls.js?v=319';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=319';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=312';
+import { drawHoneyDrip } from './insects.js?v=319';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=312';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=312';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=319';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=319';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=312';
-import { humanRig, humanFar } from './rig-human.js?v=312';
-import { dressed } from './realm-cloth.js?v=312';
-import { drawFlag } from './flags.js?v=312';
+import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=319';
+import { humanRig, humanFar } from './rig-human.js?v=319';
+import { dressed } from './realm-cloth.js?v=319';
+import { drawFlag } from './flags.js?v=319';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=312';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=312';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=312';
+import { framed } from './build-kit.js?v=319';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=319';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=319';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js?v=312';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=312';
+import { drawDead, heapFrame } from './dead.js?v=319';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=319';
 import { searNow } from '../world/sear.js';
-import { markItems, drawMark } from './landmarks.js?v=312';
-import { oreItems, drawOres, oreHides, underOre } from './ores.js?v=312';
+import { markItems, drawMark } from './landmarks.js?v=319';
+import { oreItems, drawOres, oreHides, underOre } from './ores.js?v=319';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=312';
+import * as CRITTERS from './critters.js?v=319';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -136,6 +136,8 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const q = w.get(e, 'Position'), m = w.get(e, 'Mover');
     let x = q.x, y = q.y;
     if (m?.lx != null && alpha < 1) { const dx = q.x - m.lx, dy = q.y - m.ly; if (dx * dx + dy * dy < 2) { x = m.lx + dx * alpha; y = m.ly + dy * alpha; } }
+    const pull = !m && alpha < 1 ? w.get(e, 'Carcass')?.pull : null;         // un cuerpo que alguien arrastra (croc-haul.js): parejo, como el que lo lleva
+    if (pull && pull.at === grid?.tickNow) { x = pull.x + (q.x - pull.x) * alpha; y = pull.y + (q.y - pull.y) * alpha; }
     const [du, dv] = settle(e, shifted.get(e), timeMs);
     drawPos.set(e, { ...q, x: x + du, y: y + dv, rx: x, ry: y });
   }

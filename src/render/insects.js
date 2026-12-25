@@ -3,7 +3,7 @@
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
-import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame } from './bug-frames.js?v=312';
+import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame } from './bug-frames.js?v=319';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
 
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -135,6 +135,13 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
       show(queenFrame(flap), x, y + S, b.dir < 0 ? -1 : 1);
     } else if (b.k === 'fly') {
       show(flyFrame(flying ? 1 : 0, flap), x, y + (flying ? S : 0), b.x < (b._ox ?? b.x) - 1e-3 ? (b._bf = -1) : b.x > (b._ox ?? b.x) + 1e-3 ? (b._bf = 1) : b._bf ?? 1, S * 0.8); b._ox = b.x;
+    } else if (b.k === 'caterpillar' && b.s === 'pupa') {                 // el capullo: colgado de un tallo doblado, se mueve apenas con el viento
+      const L = LARVA[(b.c ?? 0) % LARVA.length], s = S * 0.75, f = b.face ?? 1, w = Math.sin(timeMs / 900 + (b.ph ?? b.x * 7)) > 0.6 ? s * 0.4 : 0;
+      for (let q = 0; q < 11; q++) R(x - f * (3.4 - (q > 6 ? (q - 6) * 0.9 : 0)) * s, y - (q + 1) * s, s, s, q % 4 === 1 ? '#86a850' : '#5f7d3a');
+      R(x - f * 0.2 * s, y - 11 * s, s * 1.4, s, '#86a850'); R(x + w * 0.5, y - 10 * s, s * 0.6, s, '#e8e2cc');   // la punta del tallo y el hilo de seda
+      const X = x + w - s * 0.9;
+      for (let q = 0; q < 6; q++) { const W = [1.4, 2.4, 2.8, 2.6, 2, 1][q] * s; R(X + s * 1.2 - W / 2, y - (9 - q) * s, W, s, q % 2 ? '#8a7a48' : '#a8965a'); R(X + s * 1.2 - W / 2, y - (9 - q) * s, s * 0.7, s, '#d2c080'); }
+      R(X + s * 1.4, y - 7 * s, s * 0.7, s, L[0]); R(X + s * 1.4, y - 5 * s, s * 0.6, s, L[0]);   // por adentro ya asoma el color
     } else if (b.k === 'caterpillar') {                                   // oruga: segmentos que ondulan al arrastrarse
       const L = LARVA[(b.c ?? 0) % LARVA.length], f = b.face ?? 1, s = S * 0.75;
       for (let q = 0; q < 6; q++) {                                       // la onda corre de la cola a la cabeza, según lo que avanzó

@@ -6,10 +6,10 @@
 // · el águila, el buitre, el búho, la golondrina y el murciélago, en vuelo, vistos de frente: cada ala es un brazo con
 //   hombro, muñeca y punta; la mano va atrasada respecto del brazo (un resorte), así al aletear el ala se curva como una
 //   de verdad, al planear las puntas se flexionan con el aire, al girar se ladean y en picada se pliegan.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=312';
-import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=312';
-import { flesh } from './flesh.js?v=312';
-import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=312';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=319';
+import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=319';
+import { flesh } from './flesh.js?v=319';
+import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=319';
 
 // ------------------------------------------------------------- de costado (body.js, dos patas)
 const leg2 = (x, o) => [{ x, front: false, near: false, dx: 0.6, dy: o.dy, a: o.a, b: o.b, c: o.c ?? 0.4, w: o.w ?? 1, w2: 1, paw: o.paw ?? 3 },
@@ -123,7 +123,7 @@ export function duckBody(c, s, t, o) {
   if (mode === 'preen') look = [0, Math.sin(t * 11) > 0 ? 0.6 : 0, 0];
   if (mode === 'swim' && now(s, 'wag', t, 5, 14, 0.35) >= 0) B.swish = Math.sin(t * 40) > 0 ? 0.5 : -0.5;
   const wet = !c.land && !flying;
-  stepBody(B, P, { mode, step: s.step / (young ? 0.55 : 1), v: s.v * 32, run: mode === 'run', slope: c.land ? o?.slope ?? 0 : 0, look, gape: 0, tear: 0, wet: wet && mode !== 'dabble' }, s.dt);
+  stepBody(B, P, { mode, step: s.step, v: s.v * 32, run: mode === 'run', slope: c.land ? o?.slope ?? 0 : 0, look, gape: 0, tear: 0, wet: wet && mode !== 'dabble' }, s.dt);
   B.shut = mode === 'sleep' || mode === 'sleepL' || blink(s, t, 2, 7);
   const W = young ? 18 : 30, H = young ? 14 : 24, ox = W / 2, oy = young ? 12 : 20;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + mode + (flying || B.hurt ? Math.round(B.wing * 4) + ',' + Math.round(B.wingH * 4) : '');

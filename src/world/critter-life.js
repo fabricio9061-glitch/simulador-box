@@ -5,6 +5,7 @@
 // oso hormiguero carga la suya en el lomo, las golondrinas crían en los aleros y cada cueva tiene su colonia de
 // murciélagos, que crece en verano, pasa hambre si faltan insectos y pierde algunos en el invierno. También mueren de viejos.
 // Este módulo también guarda y carga las criaturas con la partida (packCritters / unpackCritters).
+import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -39,13 +40,13 @@ export const BAT_MAX = 30;
 export function feedYoung(grid, p, n) {
   for (const c of grid.critters ?? []) if (c.young && !c.gone && c.k === p.k && (c.mom === p || (c.nest && c.home === p.home))) fed(c, n);
 }
-// El pichón más hambriento del nido (o null): a él le lleva la presa el padre (una presa alimenta a uno, no a todos).
+// El pichón más hambriento del nido, o la madre que empolla (o null): a él le lleva la presa el padre (una presa alimenta a uno, no a todos).
 export function hungriestChick(grid, p, below = 0.85) {
   let best = null;
-  for (const c of grid.critters ?? []) if (c.young && c.nest && !c.gone && c.k === p.k && c.home === p.home && (c.vf ?? 1) < below && (!best || (c.vf ?? 1) < (best.vf ?? 1))) best = c;
+  for (const c of grid.critters ?? []) if (waitsFood(c, p) && (c.vf ?? 1) < below && (!best || (c.vf ?? 1) < (best.vf ?? 1))) best = c;
   return best;
 }
-export const hasNestlings = (grid, p) => (grid.critters ?? []).some(c => c.young && c.nest && !c.gone && c.k === p.k && c.home === p.home);
+export const hasNestlings = (grid, p) => (grid.critters ?? []).some(c => atNest(c, p));
 const homeXY = (grid, i) => [i % grid.w, (i / grid.w) | 0];
 const homeDist = (grid, a, b) => Math.hypot(a % grid.w - b % grid.w, ((a / grid.w) | 0) - ((b / grid.w) | 0));
 
@@ -299,9 +300,14 @@ const RAPTOR = {
   vulture: { lay: 2, fledge: [1, 4], leave: [2, 4], max: 1, minFood: 0.45 },
 };
 const CHICKS = {
-  owl: n => `Nacieron ${n === 1 ? 'un pichón' : `${n} pichones`} de búho en el hueco de un árbol: los padres les traen ratones de noche`,
+  owl: n => `Nacieron ${n === 1 ? 'un pichón' : `${n} pichones`} de búho en un nido viejo de ramas: los padres les traen ratones de noche`,
   eagle: n => `Nació ${n === 1 ? 'un aguilucho' : `${n} aguiluchos`} en el nido de las águilas`,
   vulture: () => 'Nació un pichón de buitre en el risco',
+};
+const LAID = {
+  owl: n => `Una hembra de búho puso ${n === 1 ? 'un huevo' : `${n} huevos`} en un nido viejo que dejó otra ave: ella los empolla y el macho le trae la comida`,
+  eagle: n => `El águila puso ${n === 1 ? 'un huevo' : `${n} huevos`} en su nido y se echó encima`,
+  vulture: () => 'Una pareja de buitres puso su huevo en el risco',
 };
 const YOUNG_LEAVE = {
   owl: 'Los búhos jóvenes dejaron a sus padres y salieron a buscar su propio territorio',
@@ -343,6 +349,11 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
       b.gone = true; b.left = true; news ??= 'Un búho joven buscó tres noches un árbol libre donde se oyeran ratones; en todos lados le contestaba un dueño o no se oía nada, así que se fue volando a buscar territorio lejos';
     }
   }
+  for (const f of birds) if (f.eggs && tick - f.eggs.at >= INCUBATE - 600) {   // nacen (el cuidado del nido, en brood.js)
+    const n = f.eggs.home === f.home ? f.eggs.n : 0;
+    for (let k = 0; k < n; k++) list.push(raptor(kind, f.home, rng() < 0.5 ? 'M' : 'F', grid, rng, tick, { young: true, nest: true, vf: 0.85 }));
+    f.eggs = null; f.sit = false; if (n) news ??= CHICKS[kind](n);
+  }
   if (season === 0 && sd === R.lay) for (const f of birds) {
     if (f.sex !== 'F' || f.young || !f.mate || f.floater || f.bredYear === env.year || breedBlockC(f)) continue;
     f.bredYear = env.year;
@@ -354,8 +365,8 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
       n = Math.min(n, got < 0.7 ? 0 : got < 1.2 ? 1 : got < 1.8 ? 2 : 3);   // (una pareja que come lo justo caza unos 0,7 por noche)
     }
     if (!n) { news ??= 'Una pareja de búhos no puso huevos este año: casi no encuentran ratones para cazar'; continue; }
-    for (let k = 0; k < n; k++) list.push(raptor(kind, f.home, rng() < 0.5 ? 'M' : 'F', grid, rng, tick, { young: true, nest: true, vf: 0.85 }));
-    news ??= CHICKS[kind](n);
+    f.eggs = { n, at: tick, home: f.home };
+    news ??= LAID[kind](n);
   }
   if (season === R.fledge[0] && sd >= R.fledge[1]) for (const c of birds) if (c.young && c.nest) c.nest = false;   // ya vuelan
   if (season === R.leave[0] && sd >= R.leave[1]) for (const c of birds) if (c.young && !c.nest) {
@@ -419,7 +430,7 @@ function anteaterDay(grid, rng, list, tick, env) {
     f.bredYear = env.year;
     if ((f.vf ?? 0.6) < 0.45 || breedBlockC(f) || all.some(c => c.mom === f)) continue;
     if (!all.some(m => m.sex === 'M' && !m.young && Math.hypot(m.x - f.x, m.y - f.y) < 90)) continue;
-    list.push(newAnteater(grid, rng, f.x, f.y, { young: true, mom: f, sex: rng() < 0.5 ? 'M' : 'F', born: tick, vf: 0.8, z: 0.42 }));
+    list.push(newAnteater(grid, rng, f.x, f.y, { young: true, mom: f, sex: rng() < 0.5 ? 'M' : 'F', born: tick, vf: 0.8, z: 0.24 }));
     news ??= 'Nació un osito hormiguero: viaja montado en el lomo de su madre';
   }
   return news;
@@ -504,6 +515,7 @@ export function packCritters(grid) {
     if (c.learn) o.learn = JSON.parse(JSON.stringify(c.learn));
     if (c.dad?.mi) o.dad = JSON.parse(JSON.stringify(c.dad));            // el padre de los huevos que lleva la tortuga de tierra
     if (c.pals) o.pals = { ...c.pals };                                  // a quién espulga más el mono (ai/critter-ethology.js)
+    if (c.eggs?.n) o.eggs = { ...c.eggs };                               // los del búho, el águila, el buitre y la garza
     if (c.lost) o.lost = { ...c.lost };                                  // la pata a la que le comieron el nido (va a poner de nuevo)
     if (c.taste) o.taste = JSON.parse(JSON.stringify(c.taste));         // sus gustos (y lo que copió de la madre y de los demás)         // lo que aprendió viviendo                // lo que recuerda (peligros, comida, agua)
     packDrink(c, o);

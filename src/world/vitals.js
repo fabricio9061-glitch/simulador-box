@@ -30,7 +30,7 @@ const MODES = {
   butterfly: (o, g) => [o.s === 'sit' && sip(o, g), o.s === 'sit'],
   hopper: (o, g) => [o.s === 'sit' && graze(o, g, 0.004), o.s === 'sit'],
   cricket: (o, g) => [o.s === 'sit' && graze(o, g, 0.003), o.s === 'sit'],
-  caterpillar: (o, g) => [graze(o, g, 0.004), true],
+  caterpillar: (o, g) => [o.s === 'pupa' || graze(o, g, 0.004), true],
   ant: o => [!!o.carry || (o.a?.food ?? 0) > 0.3, o.s === 'walk' && !o.carry && (o.p ?? 1) < 0.05],   // comen de lo que guarda el hormiguero
   fly: o => [false, o.s === 'rest'],                    // come de verdad en flies.js (carroña y néctar)
   eagle: o => [false, o.s === 'nest'],

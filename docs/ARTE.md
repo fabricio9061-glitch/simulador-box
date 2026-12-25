@@ -170,7 +170,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 ![Antes y desde la v265](img/nubes-fuego-iconos.jpg)
 
 - **Nubes** (`clouds.js`): muchos copos redondos; la altura y la luz de cada punto son las del copo más alto. Seis tonos, de `#8a9ac2` a `#fffdf6`, con el grano del suelo y el borde medio transparente. Todas las sombras van debajo de todas las nubes.
-- **Algas** (`algae.js`): crecen en manchones por ruido, no por casilla. Apagadas y a medio transparentar: opacas parecían arbolitos parados en el mar. En el mar no van donde rompe la ola.
+- **Algas** (`algae.js`): crecen en manchones por ruido, no por casilla. Apagadas y a medio transparentar: opacas parecían arbolitos parados en el mar. En el mar no van donde rompe la ola. Cada mata entra entera en el agua pintada (`placeIn`, con `inWater`), con un punto libre hasta la tierra (v313).
 - **Nenúfares** (`lilies.js`, v308): 32 puntos por casilla, como la rana que se les para encima. Hoja ovalada (alto 0,66 del ancho) con su tajo, nervios, canto claro arriba y sombra corta en el agua. Seis tonos, de `#1d4a40` a `#a4ca6a`; en otoño, otros seis amarillos y pardos. Tres de cada cuatro brotan pegadas a otra: repartidas parejo parecían puntitos.
 
 ![Nenúfares con una rana, v308](img/nenufares.jpg)
@@ -187,6 +187,12 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 ![Águila y golondrina, antes y desde la v271; garza y buitre](img/nidos-de-aves.jpg)
 
 - 32 puntos por casilla, como el cuerpo de las aves. Ramita por ramita (la golondrina, bolita de barro por bolita), sin contorno negro: con pocas líneas largas parecía una tabla.
+- **Nido del búho** (v318): los búhos no arman nido, usan uno viejo de otra ave. Es de ramas grises, chato y despeinado, con musgo. Siempre se ve en el árbol de los búhos que tienen territorio, y ellos duermen al lado, enteros.
+- **Huevos** (v318): blancos y redondos los del búho; crema con pintas los del águila; manchados de marrón los del buitre; celestes los de la garza; chiquitos con pintas los de la golondrina. Van en un huequito oscuro: sobre el pasto seco del forro no se distinguían.
+- **La presa que llevan al nido** (`drawCatch`, v318) cuelga floja de las garras y es la que cazaron (`o.ate`). La garza y el buitre la traen en el buche: no se ve.
+
+![Nido de búho, huevos, pichones, buitre, golondrina y el pozo de la serpiente](img/nidos-y-huevos.jpg)
+
 - Dos capas: el fondo y el hueco van detrás del ave, y la pared de adelante la tapa hasta el pecho. Así está adentro y no parada encima.
 
 ### Lo que cavan, juntan y pisan (`src/render/diggings.js`)
@@ -246,6 +252,9 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Pez de costado con contorno** (`render/fish.js`): cada especie en `FISHES` (lomo, costado, panza, aletas, dibujo). La misma pintura queda varada, flota muerta y es el ícono.
 - **Peces y tiburón nadando** (`render/from-above.js`, v258), **desde arriba**: lomo oscuro al medio, costados claros, un ojo a cada lado, aletas a los costados y cola que ondula; el cuerpo gira hacia el rumbo. Colores en `TOPS`, más vivos que de costado porque el agua los apaga, y otros más claros de noche (`NIGHT`). Nada de sombras finas abajo: parecían patas.
 - **Cómo se dobla el que nada** (`spine`, v274; desde la v299 solo la tortuga, los demás van con `follow`): el rumbo gira con un resorte; el cuerpo hace una sola curva hacia ese lado, de 0,95 radianes como mucho; encima, la onda, casi nula en la cabeza y grande en la cola, que se agranda y apura con el esfuerzo. `glide` reparte cada paso del mundo entre los cuadros, sin tironcitos.
+- **Una cría a cuestas la dibuja la madre** (`rider` en `critters.js`, v315): el cuerpo de ella deja en `c.carry` el punto y el ángulo de su lomo y la cría se pinta ahí, despierta, con una mano y una pata abrazando. Con posición propia queda flotando y parece arrastrada. Más clara y más chica que la madre, sobre el anca, para que se lean las dos.
+- **Los pies no patinan** (`s.step` en `critter-rig.js`, v315): los pasos se cuentan en puntos del dibujo, así que un animal dibujado más chico (`SIZE`, `KID`) da más pasos para el mismo camino. Si lo que se achica son las medidas del cuerpo (`scaled`, `babyScaled`) y no el dibujo, el paso va sin dividir: los puntos miden lo mismo (v317). Y la panza lejos del suelo: con patas muy cortas parece que se arrastra.
+- **Dónde se dibuja el que nada** (`glide` y `worldTime`, v314; desde la v315, todas las criaturas de `grid.critters`): un paso del mundo atrás, entre los dos últimos pasos, según la hora del mundo y nunca según el reloj real. El resorte del rumbo también usa el tiempo del mundo; la cola, el reloj real, para que a x10 no vibre.
 - **El que nada va parejo** (`follow`, v299): peces, tiburón, ballena y cocodrilo avanzan siempre a la misma velocidad, sin envión ni paradas, y cada vértebra pasa por donde pasó la cabeza, así el cuerpo se curva sobre el camino de verdad. La onda no se corta nunca. Los impulsos de la v285 no gustaron. Marcas pocas y grandes, fijas al cuerpo: las chiquitas titilan.
 - **Bajo el agua no hay contorno** (`s.soft` en `bake`) y el color se mezcla 22 a 38 % con el del agua (`wet`), más cuanto más hondo (el tiburón, 42 a 46 %). Peces y tiburón, además (v295, `s.soft = 'deep'`), dejan pasar el agua de verdad: `wet(color, tinte, opacidad)`, con el lomo casi entero (0,84 a 0,94), los costados menos (0,6 a 0,76) y las aletas y la cola a la mitad; tampoco llevan luz de borde. Nada de espuma en puntitos alrededor: parecen píxeles sueltos. De noche se usan los colores vivos. Elegido, siempre borde amarillo.
 - **Cocodrilo en el agua** (`caimanAbove`, v283): desde arriba, el cuerpo teñido y, secos, los ojos, la nariz y el lomo; acechando, solo ojos y nariz. Las patas van echadas hacia atrás, pegadas al cuerpo: abiertas parecía una lagartija. Dobla solo mientras avanza (`logTo` en `world/steer.js`). La boca se abre de arriba abajo: la mandíbula de arriba se ve más corta y la de abajo asoma; dos mitades en V parecen una cabeza partida.

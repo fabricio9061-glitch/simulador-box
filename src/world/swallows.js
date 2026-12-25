@@ -142,7 +142,16 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
     if (!day && b.s !== 'roost' && b.s !== 'home') { b.s = 'home'; b.prey = null; }
     else if (day && b.s === 'roost' && rng() < 0.5) { b.s = 'fly'; b.t = 0; b.tx = b.x + (rng() - 0.5) * 6; b.ty = b.y + 2; b.tz = 1.4; }
   }
-  // pichones: a principio del verano, si los padres comieron bien
+  // los huevos que ya cumplieron su día: nacen, si queda alguno de los padres
+  for (let j = 0; j < nests.length; j++) {
+    const n = nests[j];
+    if (!n.eggs || (!n.gone && tick - n.laid < TICKS_PER_DAY)) continue;
+    const chicks = n.gone || !birds.some(b => b.nest === j && !b.young) ? 0 : n.eggs;
+    n.eggs = 0;
+    for (let k = 0; k < chicks; k++) list.push({ k: 'swallow', nest: j, sex: rng() < 0.5 ? 'M' : 'F', young: true, inNest: true, x: n.x, y: n.y, z: n.z, s: 'roost', t: 0, face: 1, ph: rng() * 6, born: tick, vf: 0.7 });
+    if (chicks) news ??= `Nacieron ${chicks} pichones de golondrina en un nido de barro: asoman el pico pidiendo comida`;
+  }
+  // huevos: a principio del verano, si los padres comieron bien
   if (season === 1 && sd <= 2 && hour >= 10) for (let j = 0; j < nests.length; j++) {
     const n = nests[j];
     if (n.gone || n.bredYear === env.year) continue;
@@ -152,8 +161,8 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
     if (food < 0.35 || pa.some(b => b.sex === 'F' && breedBlockC(b))) continue;                                          // con hambre esperan a comer mejor
     n.bredYear = env.year;
     const chicks = clamp(2 + Math.floor(rng() * 3) - (food < 0.55 ? 1 : 0), 1, 4);
-    for (let k = 0; k < chicks; k++) list.push({ k: 'swallow', nest: j, sex: rng() < 0.5 ? 'M' : 'F', young: true, inNest: true, x: n.x, y: n.y, z: n.z, s: 'roost', t: 0, face: 1, ph: rng() * 6, born: tick, vf: 0.7 });
-    news ??= `Nacieron ${chicks} pichones de golondrina en un nido de barro: asoman el pico pidiendo comida`;
+    n.eggs = chicks; n.laid = tick;
+    news ??= `Una golondrina puso ${chicks === 1 ? 'un huevo' : `${chicks} huevos`} en su nido de barro`;
   }
   for (const b of birds) if (b.young && b.inNest && tick - (b.born ?? tick) > TICKS_PER_DAY * 2 && day) { b.inNest = false; b.s = 'fly'; b.tx = b.x; b.ty = b.y + 2; b.tz = 1.2; }   // ya vuelan
   return news;

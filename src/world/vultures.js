@@ -7,6 +7,7 @@ import { B } from './biomes.js';
 import { fed } from './vitals.js';
 import { clamp, fly3 } from './critters.js';
 import { hasNestlings } from './critter-life.js';
+import { broodStep } from './brood.js';
 import { decide } from '../ai/critter-brain.js';
 import { seenFromSky } from '../ai/larder.js';
 import { crowdedBy } from '../ai/spoils.js';
@@ -61,6 +62,7 @@ export function vultureStep(grid, rng, o, tick, env) {
     if (h < 0) { o.gone = true; return; }
     o.home = h;
   }
+  if (broodStep(o, cliffPerch(grid, o.home), cliffPerch(grid, o.home, true), fly3, 'nest')) { o.sun = false; return; }   // echada sobre los huevos
   if (bringStep(grid, o, cliffPerch(grid, o.home), fly3, fed, 0.12, true)) return;   // con el buche lleno, al nido
   const day = env.hour >= 8.5 && env.hour < 17.8 && !env.wet;
   o.sun = o.s === 'nest' && !env.wet && env.hour >= 7 && env.hour < 9.6 && o.z < 0.5;   // al sol de la mañana, con las alas abiertas

@@ -2,11 +2,14 @@
 // recién cuando la boca toca la comida. Acá están el paso final (arrimarse al costado y mirarla), el zarpazo con el que un
 // zorro o una serpiente atrapan algo chico, y el vuelo al nido con la comida para los pichones.
 import { SPECIES } from '../data/species.js';
+import { waitsFood } from './brood.js';
 import { bodyFood, muzzleOf, FEET } from '../ai/reach.js';
 
 // Del medio del cuerpo a la boca, en casillas (render: cada una con su tamaño).
 const MOUTH = { jaguar: 0.42, caiman: 0.58, vulture: 0.3, heron: 0.44, crab: 0.12, eagle: 0.2, owl: 0, monkey: 0.2 };
 export const mouthOf = o => (MOUTH[o.k] ?? 0.2) * (o.young ? 0.6 : 1);
+// El cuerpo que flota se ve acostado, un poco más arriba de donde apoya: ahí lo muerde el que se ve desde arriba (el cocodrilo).
+export const afloat = f => ({ x: f.x, y: f.y - 0.14, r: (f.r ?? 0) * 0.4 });
 export const meatAt = (w, e) => (w?.has(e, 'Carcass') ? bodyFood(w, e) : null);
 // Da un paso hacia el costado de la comida f ({ x, y, r }); true cuando ya la tiene en la boca. ok(x, y): por dónde puede ir.
 export function mouthTo(o, f, v, ok = null) {
@@ -39,7 +42,7 @@ export function pounceOn(w, grid, e, x, y, tick, chew = 0) {
 
 // La comida para los pichones viaja: el padre termina de cazar, vuela al nido y recién ahí se la da. o.kidMeal: cuánto les
 // lleva. all: la reparte entre todos (buitres y garzas, que la devuelven del buche); si no, es para el más hambriento.
-export const nestlings = (grid, o) => (grid.critters ?? []).filter(c => c.young && c.nest && !c.gone && c.k === o.k && c.home === o.home);
+export const nestlings = (grid, o) => (grid.critters ?? []).filter(c => waitsFood(c, o));   // los pichones, o la madre que empolla (brood.js)
 export function toNest(grid, o, then) {                                  // ¿tiene algo para llevar? Sale para el nido
   if (!(o.kidMeal > 0)) return false;
   if (!nestlings(grid, o).length) { o.kidMeal = 0; return false; }
