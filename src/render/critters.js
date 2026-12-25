@@ -12,13 +12,14 @@ import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=292';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
 import { fishFrame } from './fish.js?v=292';
+import { drawLeap, drawFlop } from './fish-leap.js?v=292';
 import { flooded } from './nests.js?v=292';
 import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide } from './from-above.js?v=292';
 import { swimChain, paintSwimmer } from './swimmers.js?v=292';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { TAD_LEGS } from '../world/pond-life.js';
+import { TAD_LEGS, LEAP } from '../world/pond-life.js';
 import { drawBirdNests, KIND as NESTS } from './bird-nests.js?v=292';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
@@ -676,8 +677,8 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
       continue;
     }
     const sp = c.sp ?? 0, L = grid.lakes?.[c.L], i = Math.floor(c.ry) * grid.w + Math.floor(c.rx), rank = grid.lakeRank?.[i] ?? 2;
-    const len = Math.max(4, Math.round(3 + 8 * (FISH_LEN[sp] ?? 0.7) * (c.sz ?? 1))), tall = len >= 10 ? 3 : 2;
-    const fast = c.s === 'chase' || c.s === 'flee', wag = Math.sin(timeMs / (fast ? 60 : 150) + (c.ph ?? 0) * 30) > 0 ? 1 : 0;
+    const len = Math.max(4, Math.round(3 + 8 * (FISH_LEN[sp] ?? 0.7) * (c.sz ?? 1)));
+    const fast = c.s === 'chase' || c.s === 'flee';
     if (!out) {                                                              // bajo el agua: desde arriba, girando hacia donde nada (from-above.js)
       const h0 = rank <= 1 ? 0 : rank === 2 ? 0.5 : 1, hd = HONDO.get(c), hondo = hd ? hd.v + (h0 - hd.v) * Math.min(1, Math.max(0, timeMs - hd.at) / 900) : h0;   // el color cambia de a poco al pasar a agua más honda: de golpe, titilaba
       HONDO.set(c, { v: hondo, at: timeMs });
@@ -687,10 +688,8 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
       ctx.globalAlpha = 1;
       continue;
     }
-    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(x0 - Math.floor(len / 2) * P, gy0 + (tall + 1) * P, len * P, P);   // la sombra en el suelo (o en el agua)
-    const img = fishFrame(sp, len, len >= 10 ? 2.4 : 1.7, { flick: c.dead ? 0 : wag ? 1 : -1, pick: picked, dead: c.dead });   // fuera del agua: el pez de costado, entero (fish.js)
-    ctx.save(); ctx.translate(x0, y0 + P); if (f < 0) ctx.scale(-1, 1);
-    ctx.drawImage(img, Math.round(-img.width / 2) * P, Math.round(-img.height / 2) * P, img.width * P, img.height * P);
-    ctx.restore();
+    const leap = { sp, L: Math.round(len * 2.4), U: t / (P / 2), p: P / 2, night: pace.dark > 0.45, pick: picked, fps: RIG.fps };   // fuera del agua (fish-leap.js)
+    if (c.s === 'jump') { const n = (c.jp ?? 0) * LEAP.n * LEAP.v; drawLeap(ctx, c, cam.x + (c.x - (c.jdx ?? 0) * n) * t, cam.y + (c.y - (c.jdy ?? 0) * n) * t, timeMs, leap); }
+    else drawFlop(ctx, c, x1, y1, timeMs, leap);
   }
 }

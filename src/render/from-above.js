@@ -58,7 +58,7 @@ function spine(c, x, y, ms, U, L, n, fast, { turn = fast ? 9 : 3.6, wave = 1, be
   return s;
 }
 // Un punto del cuerpo: u de 0 (hocico) a 1 (nacimiento de la cola), con su dirección.
-function at(P, u) {
+export function at(P, u) {
   const n = P.length - 1, k = Math.min(n - 1, Math.max(0, Math.floor(u * n))), f = u * n - k, a = P[k], b = P[k + 1];
   const z = P[Math.max(0, k - 1)], r = P[Math.min(n, k + 2)];             // la dirección va cambiando de a poco de un punto al otro: al doblarse, la piel no se abre
   const dx = (z[0] - b[0]) * (1 - f) + (a[0] - r[0]) * f, dy = (z[1] - b[1]) * (1 - f) + (a[1] - r[1]) * f, d = Math.hypot(dx, dy) || 1;
@@ -104,7 +104,7 @@ export const TOPS = [
 ];
 // De noche el velo azul se come los colores: los mismos, más claros y más vivos, para que se siga viendo de qué especie es.
 const vivid = (h, sat = 1.7, up = 34) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255], m = (c[0] + c[1] + c[2]) / 3; return '#' + c.map(v => Math.round(clamp((m + (v - m) * sat) * 1.25 + up, 0, 255)).toString(16).padStart(2, '0')).join(''); };
-const NIGHT = TOPS.map(F => ({ ...F, back: vivid(F.back), side: vivid(F.side), fin: vivid(F.fin), dark: vivid(F.dark) }));
+export const NIGHT = TOPS.map(F => ({ ...F, back: vivid(F.back), side: vivid(F.side), fin: vivid(F.fin), dark: vivid(F.dark) }));
 // El pez. L: largo en píxeles del dibujo, sin la cola; U: píxeles por casilla.
 export function fishAbove(c, x, y, ms, { sp = 0, L, U, fast, pick, night, tint = 0.3, fps = 30 }) {
   const s = spine(c, x, y, ms, U, L, 9, fast, { turn: fast ? 9 : 4.5, bend: 0.85, amp: 0.78, kick: c.kick ?? 0 }), F = (night ? NIGHT : TOPS)[sp] ?? TOPS[0], P = s.P, H = Math.max(1.3, L * F.w), D = Math.ceil(L * 1.9 + 8) | 1, mid = D / 2;
@@ -226,7 +226,7 @@ export function turtleAbove(c, x, y, ms, { U, pick, doze = false, night = false,
 // surf: asoma el lomo, seco; still: no se mueve (muerta, a la deriva).
 const WHALE = { back: '#4a5966', side: '#66788a', fin: '#3e4c59', dark: '#29343f', cal: '#d9d3bf', baleen: '#b09a74', mouth: '#5a3a3e', belly: '#8c99a3', white: '#dedacb' }, WL = 96, WD = 149, SEA = [32, 92, 128];
 const WET = new Map();
-function wet(h, k) {                                                       // un color visto a través del agua
+export function wet(h, k) {                                                       // un color visto a través del agua
   const id = h + k; let v = WET.get(id);
   if (!v) { const n = parseInt(h.slice(1), 16); WET.set(id, v = tones('#' + [n >> 16, (n >> 8) & 255, n & 255].map((x, i) => Math.round(x + (SEA[i] - x) * k).toString(16).padStart(2, '0')).join(''))); }
   return v;
