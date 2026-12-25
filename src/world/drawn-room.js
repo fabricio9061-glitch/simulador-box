@@ -5,8 +5,8 @@ import { fireSpot } from './camp-fire.js';
 
 // [x0, x1, y0, y1] en casillas alrededor del pie. Son las medidas del dibujo de verdad (entity-render.js), sin aire de más.
 const HOUSE = [-2, 2, -3, 1], TINY = [0, 0, -1, 0], MINE = [-2, 2, -1, 1];
-const BOX = { camp: [-2, 2, -2, 1], plaza: [-2, 2, -2, 2], well: TINY, pile: TINY, stash: TINY, memorial: TINY };
-export const drawnBox = st => st.hall ? [-3, 3, -4, 1] : BOX[st.kind] ?? HOUSE;
+const BOX = { camp: [-2, 2, -2, 1], plaza: [-2, 2, -2, 2], well: TINY, pile: TINY, stash: TINY, memorial: TINY }, TOMB = [-1, 1, -1, 0];
+export const drawnBox = st => st.hall ? [-3, 3, -4, 1] : st.kind === 'memorial' && st.rank && st.rank !== 'gov' ? TOMB : BOX[st.kind] ?? HOUSE;
 
 // Cada dibujo que hay en pie: { e, st, x, y, box }. La fogata del castillo va aparte, con su propio lugar.
 export function drawings(grid, w) {
@@ -26,6 +26,7 @@ export const inFront = d => ({ ...d, box: [d.box[0], d.box[1], d.box[3] + 1, d.b
 export function refreshCovered(grid, list) {
   const set = new Set(), front = new Set();
   for (const d of list) { eachTile(grid, d, i => set.add(i)); if (d.st.kind !== 'stash') eachTile(grid, inFront(d), i => front.add(i)); }
+  grid.roofs = list.filter(d => !d.fire && !(d.st.hall && d.st.kind === 'camp')).map(d => [d.x + d.box[0], d.x + d.box[1], d.y + d.box[2], d.y + d.box[3]]);   // para la fogata del castillo (camp-fire.js)
   grid.drawnOver = set; grid.drawnFront = front;
 }
 // ¿El dibujo de una construcción tapa esta casilla?

@@ -133,6 +133,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 
 ## Para revisar
 
+- **Lugar para el castillo (vNNN):** en 2026, 11 y 777, con 20 a 24 personas y 4 o 5 días, no quedó ningún edificio encimado; dos partidas de la v345 que lo tenían se acomodaron al abrirlas. Falta un pueblo de muchas semanas con muralla.
 - **Peleas, cuchillo, cuerda y arco (v345):** probado en 2026, 11 y 777 varios días, y en casos preparados: discutir, pegarse, que los separen, robar comida, cazar un pato y espantar un lobo. Sin ver: cazar con arco en tierra de otro reino, las piñas de un reclamo entre reinos (`Expel`) y cómo suena el arco.
 - **Emociones en la ficha (v344):** probadas en 2026 y 777 (computadora y celular). El asco, el aburrimiento y el orgullo salen poco: ver en una partida larga si hacen falta más motivos.
 - **Despedir a los muertos (v343):** probado en 2026, 11 y 777 con muertes de viejo, gripe, hambre, rayo y de quien manda; entierro, pira y guardar en el medio. Sin ver: el rey de un reino con varios pueblos, un cuerpo con lobos encima mientras alguien va a buscarlo, y muchos muertos juntos (una guerra o una bomba). El que muere muy lejos se entierra ahí nomás.
