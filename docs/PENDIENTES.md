@@ -12,35 +12,45 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-El 25 dic el dueño pausó todo ("vamos a pausar lo que quedó pendiente y dejarlo escrito en el main") para seguirlo desde otra cuenta. Quedaron tres pedidos. El 1 y el 2 están en la misma rama, **`claude/recursos-que-se-agotan`**, subida, sin pull request y sin fusionar. La rama ya junta la v302 de `main` y dice `VERSION = 303`: si `main` avanzó, tomá el número siguiente.
+El 25 dic el dueño pausó todo para seguirlo desde otra cuenta. Quedaron tres pedidos, cada uno en su rama, sin pull request y sin fusionar. Las tres salen de la v302. Dos ya dicen `VERSION = 303`: al publicar, tomá el número siguiente al de `main`.
 
-### 1. Los recursos se agotan y se pueden tocar
+### 1. Poder tocar rocas y minerales, y el borde de las plantas nuevas
 
-**Pidió:** "Las rocas y los recursos, minerales y frutas son recursos que se pueden agotar además no me deja seleccionar minerales piedras etc...".
+**Es lo que más le molesta: empezá por acá.** Rama **`claude/tocar-piedras`**, casi lista.
 
-**Qué pasaba:** las piedras sueltas y las vetas ya se gastaban, pero cualquier casilla de colina o de montaña volvía a dar piedra a los 4 días, para siempre. Tocar una piedra no hacía nada. La fruta ya baja al juntarla y madura por estación (v300): eso no se cambió.
+**Pidió:** "no me deja seleccionar minerales piedras etc...", y lo repitió: "sigo sin poder seleccionar los minerales ni rocas". También "se selecciona mal lo nuevo", con una captura del aloe adentro de un cuadrado amarillo más grande que la planta y corrido hacia arriba.
+
+**Hecho en la rama:**
+- Fichas de roca, hierro, oro y obsidiana, con cuánto queda y quién la está picando, y borde amarillo que sigue su forma. También la montaña y la ladera del volcán (`thingAt`, `oreNear`, `oreCard` y `sierraCard` en `src/main.js`; `rockPatch` en `src/render/diggings.js`).
+- Una criatura chica que pasa cerca ya no le roba el toque a la piedra: gana solo si está más cerca del dedo.
+- El borde de las plantas sigue su silueta (`src/render/pick-rim.js`, nuevo) y se tocan justo donde está el dibujo (`herbSeen` en `herbs.js`, `flowerSeen` en `flowers.js`). El girasol no tenía borde y ahora sí. Lo que no se ve en invierno no se puede tocar. La mata de bayas muestra una barra.
+
+**Comprobado:** hasta 8 piedras de cada clase, con tres zooms, tocando en PC (semilla 2026) y en celular simulado (semilla 11): abrieron todas, sin errores. La obsidiana se puso a mano. Se miraron de cerca los bordes de roca, hierro y oro en primavera, y los de las plantas y la prensa en verano e invierno: calzan.
+
+**Falta:**
+- `node herramientas/revisar.mjs`, también con `--comparar`.
+- Mirar el borde de la montaña y de la obsidiana, y las piedras con nieve y en celular. Las plantas, en otoño y de lejos.
+- Ver si el girasol y el algodón **sembrados en un campo** muestran borde al elegirlos.
+- `README.md`, `docs/ARTE.md`, sacar esto de acá y publicar.
+
+### 2. Que los recursos se agoten
+
+**Pidió:** "Las rocas y los recursos, minerales y frutas son recursos que se pueden agotar". Rama **`claude/recursos-que-se-agotan`**.
+
+**Ojo:** esa rama tiene también una copia anterior de la selección del punto 1. Publicá primero el 1; después juntá `main` en esta y, si chocan, quedate con lo de `main` en `thingAt`, `oreCard`, `herbs.js`, `flowers.js` y `pick-rim.js`. De acá sirve lo que sigue.
+
+**Qué pasa hoy:** las piedras sueltas y las vetas ya se gastan, pero cualquier casilla de colina o de montaña vuelve a dar piedra a los 4 días, para siempre. La fruta ya baja al juntarla y madura por estación (v300).
 
 **Hecho en la rama:**
 - `src/world/quarry.js` (nuevo): cada casilla de sierra da 4 cargas (8 de piedra) y no vuelve. Se pica desde el borde hacia adentro. `grid.quarry` lleva la cuenta y se guarda. Las colinas de pasto ya no dan piedra: solo lo que se ve como roca.
 - `findResource` (`src/world/build.js`) y `gather` (`src/ai/jobs/villager-jobs.js`) usan eso. Si no se puede llegar a una piedra, prueban con otra. Si se acabó cerca, el pueblo lo cuenta una vez en su crónica y deja de buscar por un rato (`noneLeft`).
-- El hueco de la cantera se pinta en el suelo (`quarry` y `quarryDig` en `src/render/diggings.js`).
-- Fichas de roca, hierro, oro, obsidiana y sierra, con cuánto queda (`thingAt`, `oreCard` y `sierraCard` en `src/main.js`). La mata de bayas ahora muestra una barra.
-
-**Comprobado:** tocando de verdad en PC y con pantalla de celular simulada, abren la ficha las cuatro clases de piedra y la sierra a medio picar o vacía. Con el mapa lejos, un animal al lado de la piedra gana el toque. Sin errores. Eso fue antes de juntar la v302 y de cambiar el borde de las plantas: repetilo.
+- El hueco de la cantera se pinta en el suelo (`quarry` y `quarryDig` en `src/render/diggings.js`), y la ficha de la sierra dice cuánto le queda.
 
 **Falta:**
-- Mirar de cerca cómo se ve el hueco de la cantera: la única captura cayó al lado de una veta de oro y no se entiende. Tampoco se miró la sierra elegida con el borde corregido, ni con nieve, ni con la placa (`--comparar`).
-- Simular 10 días o más en las semillas 2026, 11 y 777 con unos 12 aldeanos. Se cortó en el día 3, con el pueblo parejo con la v301 y sin nadie picando la sierra todavía. Hay que ver que alcance la piedra para casas, herrería y muralla, y que el aviso de "Se acabó" no moleste.
+- Mirar de cerca el hueco de la cantera: la única captura cayó al lado de una veta de oro y no se entiende.
+- Simular 10 días o más en las semillas 2026, 11 y 777 con unos 12 aldeanos. Se cortó en el día 3, sin nadie picando la sierra todavía. Hay que ver que alcance la piedra para casas, herrería y muralla, y que el aviso de "Se acabó" no moleste.
 - Guardar y volver a abrir una partida con canteras, y abrir una de antes.
 - El registro: `README.md`, `docs/ARQUITECTURA.md`, `docs/ARTE.md` y sacar esto de acá.
-
-### 2. El borde de las plantas nuevas
-
-**Pidió:** "se selecciona mal lo nuevo", con una captura del aloe adentro de un cuadrado amarillo más grande que la planta y corrido hacia arriba.
-
-**Hecho en la rama:** el borde sigue la silueta de la planta (`src/render/pick-rim.js`, nuevo) y se toca justo donde está el dibujo (`herbSeen` en `herbs.js`, `flowerSeen` en `flowers.js`). El girasol no tenía borde y ahora sí. Lo que no se ve en invierno ya no se puede tocar. En las capturas de verano, el borde calza en algodón, manzanilla, menta, aloe, girasol, frutales y prensa.
-
-**Falta:** mirarlo en otoño e invierno, de lejos y en celular, y los girasoles y el algodón **sembrados en un campo** (no se miró si muestran borde al elegirlos). Cuando un árbol tapa a otro, gana el de adelante: es lo que ya hacía.
 
 ### 3. Los nidos de pato, lejos del agua
 
@@ -52,14 +62,23 @@ El 25 dic el dueño pausó todo ("vamos a pausar lo que quedó pendiente y dejar
 - `src/world/duck-nest.js` (nuevo): la pata puntúa lugares a los que llega caminando, según reparo, suelo seco, pasto, cuánto van a caminar los patitos, los peligros que recuerda y su carácter. `backToWater` la lleva a ella y a los patitos al agua más cercana.
 - Ajustados `critters.js`, el pensamiento en `ai/inner.js` y la ficha en `main.js`.
 
-**Medido** solo en la semilla 2026, 6 días, sin errores: 12 nidos a entre 2,5 y 5 casillas del agua, todos en seco. En `main`: 8 nidos a entre 0,4 y 0,8, y 3 mojados.
+**Medido** en las semillas 2026, 11 y 777, 10 días, una corrida por isla, sin errores:
+
+| | Rama | `main` |
+|---|---|---|
+| Nidos | 20, a 2,5-4,4 casillas del agua | 22, a 0,2-0,7 |
+| Nidos mojados | 0 | 9 |
+| Patitos nacidos | 68 | 74 |
+| Nidos que llegaron a nacer | 12 de 20 | 16 de 22 |
+| Nidos comidos por cazadores | 6 | 3 |
+| Patitos en tierra al terminar | 9 de 51 | 11 de 58 |
+
+No nacen patitos de más, y todo nido que desapareció tuvo su causa (zorro, víbora, cerdo o la muerte de la madre). Que se coman más nidos puede ser azar o que lejos del agua haya más peligro: son pocos casos.
 
 **Falta:**
-- Probar las semillas 11 y 777, y mirar capturas de cerca (no se miró ninguna).
-- Ver por qué un nido de la 2026 (33.1, 59.5) desapareció sin que la pata llegara a echarse.
-- Ver si nacen demasiados patos: 52 patitos contra 23 en `main`, y 70 patos vivos contra 44. Es una sola corrida.
-- Comprobar que los patitos llegan al agua: al terminar, 14 de 47 estaban en tierra (en `main`, 7 de 22).
-- Decidir si `herramientas/nidos.cjs`, la prueba que se usó, queda o se borra: `node herramientas/nidos.cjs <carpeta> <semilla> <días> <prefijo de capturas>`. Tiene fija la ruta de Playwright y Chrome de la nube.
+- Mirar capturas de cerca: nadie las miró.
+- Seguir una nidada desde el nido hasta el agua.
+- Decidir si `herramientas/nidos.cjs`, la prueba que se usó, queda o se borra: `node herramientas/nidos.cjs <carpeta> <semilla> <días> <prefijo de capturas>`. Dice cómo termina cada nido y cuántos patos hay por día. Tiene fija la ruta de Playwright y Chrome de la nube.
 - `revisar.mjs`, traer `main`, versión, `README.md`, la frase del dueño en `REGLAS.md` y el pull request.
 
 Los nidos ya puestos en una partida quedan donde están hasta que nacen.
