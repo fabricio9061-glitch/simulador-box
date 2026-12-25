@@ -100,7 +100,7 @@ export function critterSwim(grid, c, tick) {
 export function ecsSwim(w, grid, tick) {
   const bio = grid.map.bio;
   for (const e of [...w.query('Mover', 'Position')]) {
-    const m = w.get(e, 'Mover'); if (!m.swim) continue;
+    const m = w.get(e, 'Mover'); if (!m.swim || m.aloft) continue;
     const p = w.get(e, 'Position'), i = Math.floor(p.y) * grid.w + Math.floor(p.x);
     if (i < 0 || i >= bio.length) continue;
     if (!m.swim) continue;                                              // (solo los que el agua agarró en tierra: los botes navegan solos)

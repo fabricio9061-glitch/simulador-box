@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v309 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v311 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v309 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v310 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -20,13 +20,13 @@ No queda ninguno. Con la v305 se terminaron los que el dueño había dejado en p
 - Logros y guardado en la nube de Steam, y pasar el repositorio a privado: propuestos, sin respuesta.
 - El programa de Windows: falta que diga si abre bien y conserva los mundos.
 - Marca registrada de "Wildmote": comprobarla antes de Steam.
-- En Modo Dios un reino ya no gana pueblos nuevos, salvo que gane una guerra a un pueblo rebelde: los que pone el jugador son reinos aparte y las colonias están apagadas. Entonces casi no habrá rebeliones en mundos nuevos. ¿Quiere que un reino que crece mande gente a fundar otros pueblos? No está activado porque antes pidió que no aparezcan pueblos que él no puso. (v298, preguntado, sin respuesta)
 - ¿Ya se ve bien el lugar de reunión, sin el cuadrado negro? (v296, sin respuesta)
 - ¿Saca también el límite por estación al soltar ranas, insectos y golondrinas? (v284, sin respuesta)
 - ¿Las mariposas y los demás bichos también se tienen que ahogar en el agua, como las moscas? (v292, sin respuesta)
 
 ## Ya decidido, no volver a preguntar
 
+- Los aldeanos pueden irse por su cuenta a fundar otro pueblo, siempre, sin una opción para apagarlo (v311).
 - Nombre: Wildmote. Ícono: la fogata.
 - Peces, tiburones, ballena y tortuga marina se ven desde arriba al nadar; el cocodrilo también (v283).
 - Reinos: cada grupo puesto lejos funda el suyo (v298); un reino puede tener varios pueblos, que se rebelan solos o porque los provoca el jugador (v267 a v277).
@@ -35,7 +35,8 @@ No queda ninguno. Con la v305 se terminaron los que el dueño había dejado en p
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
-- El desierto (v310): si le gusta cómo se ve, su tamaño y si hay pocos o muchos cactus. Se compararon 14 a 24 días en siete semillas, con y sin desierto: quedan parecidas las poblaciones, salvo los conejos (78 contra 145 en total; hay menos pradera). En las dos versiones algún mundo pierde las gallinas o los búhos dentro del año. Un pueblo adentro se miró 3 días. Todavía no tiene animales propios (camello, escorpión, lagartija): los que hay entran y salen.
+- El desierto (v312): si le gusta cómo se ve, su tamaño y si hay pocos o muchos cactus. Se compararon 14 a 24 días en siete semillas, con y sin desierto: quedan parecidas las poblaciones, salvo los conejos (78 contra 145 en total; hay menos pradera). En las dos versiones algún mundo pierde las gallinas o los búhos dentro del año. Un pueblo adentro se miró 3 días. Todavía no tiene animales propios (camello, escorpión, lagartija): los que hay entran y salen.
+- Divinidad (v310): si le gustan los poderes, su fuerza y los dibujos, y si la mano es cómoda con el dedo. Se levantó cada especie y se la soltó en tierra, lago, mar y roca; se probó con ratón, en celular simulado, y 3 días con tornados y rayos en las semillas 2026, 11 y 777. No se escucharon los sonidos (el trueno, el viento del tornado y el grito del que levantan), solo se comprobó que se piden. El krill y las crías que van a cuestas no se agarran sueltos (la cría viene con su madre).
 - El bioma de cerezos (v309): si le gusta el tamaño y la cantidad, y si quiere que el rosa dure más que la primavera. Se miró en las cuatro estaciones en la semilla 11, y se contaron 12 días con 6 aldeanos en las semillas 2026, 11 y 777, contra la versión anterior: gente y animales, parecidos. No se jugó un año entero con aldeanos.
 - Los nenúfares (v308): si le gustan y si hay pocos o muchos. En 6 días de primavera en las semillas 2026, 11 y 777 las ranas pasaron entre 13 y 26 % del tiempo posadas y quedaron 22 en total (23 sin nenúfares). El otoño y el invierno se miraron adelantando el reloj, no jugando hasta ahí. No se miró un segundo año entero.
 - La cantera y la piedra que se agota (v305): si le gusta cómo se ve y si la piedra dura lo justo. En 14 días con 12 aldeanos en las semillas 2026, 11 y 777 les alcanzó con las piedras sueltas y nadie tocó la sierra. Que la piquen se comprobó sacando las piedras sueltas y pidiendo un muro; falta verlo solo, en una partida larga.
@@ -118,4 +119,4 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 
 Ninguna está pedida; sirven para proponer si el dueño pregunta qué sigue:
 
-- Que los pueblos que pone el jugador usen el comercio, la diplomacia y las colonias que ya están programados (hoy se hacen con pueblos vecinos, apagados en Modo Dios).
+- Que los pueblos que pone el jugador usen el comercio y la diplomacia que ya están programados (hoy se hacen con pueblos vecinos, apagados en Modo Dios).

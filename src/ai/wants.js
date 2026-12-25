@@ -9,11 +9,12 @@ import { HUMAN_JOBS } from './jobs/human-jobs.js';
 import { VITAL_JOBS } from './jobs/vital-jobs.js';
 import { ETHOLOGY_JOBS } from './jobs/ethology-jobs.js';
 import { MIND_JOBS } from './jobs/mind-jobs.js';
+import { SETTLE_JOBS } from './jobs/settle-jobs.js';
 import { WANTS } from './critter-brain.js';
 import { mindOfC, sensesOf } from '../world/critter-mind.js';
 import { dangerAt } from './mind.js';
 
-const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS };
+const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS, ...SETTLE_JOBS };
 const pct = list => { const tot = list.reduce((t, [, s]) => t + Math.max(0, s), 0) || 1; return list.map(([k, s]) => [k, Math.round(Math.max(0, s) / tot * 100)]); };
 const lower = s => s ? s[0].toLowerCase() + s.slice(1) : s;
 // Animal grande o aldeano.

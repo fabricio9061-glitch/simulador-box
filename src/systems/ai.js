@@ -5,6 +5,7 @@ import { HUMAN_JOBS } from '../ai/jobs/human-jobs.js';
 import { VITAL_JOBS } from '../ai/jobs/vital-jobs.js';
 import { ETHOLOGY_JOBS } from '../ai/jobs/ethology-jobs.js';
 import { MIND_JOBS } from '../ai/jobs/mind-jobs.js';
+import { SETTLE_JOBS } from '../ai/jobs/settle-jobs.js';
 import { jobStarted, jobEnded } from '../ai/human-mind.js';
 import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';
@@ -14,7 +15,7 @@ import { asWalker, asAnyone } from '../world/height.js';
 import { spoilsTick } from '../ai/spoils.js';
 import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
-const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS };
+const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS, ...SETTLE_JOBS };
 
 // Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
 export function aiSystem(ctx) {
@@ -33,6 +34,16 @@ export function aiSystem(ctx) {
     if (ctx.byId) {                                               // cada aldeano piensa con su propia aldea
       const vid = w.get(e, 'Home')?.village ?? 0;
       ctx.village = ctx.byId[vid] ?? base; ctx.villagers = ctx.pop?.[vid] ?? people;
+    }
+    const M = w.get(e, 'Mover');
+    if (M?.aloft || M?.dropped) {                                 // en el aire, en la mano del jugador o en un tornado (world/powers.js): larga lo que hacía
+      if (brain.job) {
+        const p = w.get(e, 'Position'), { x, y } = p;
+        JOBS[brain.job.type].end?.(ctx, e, brain.job); jobEnded(ctx, e, brain.job, 'RUNNING'); brain.job = null;
+        p.x = x; p.y = y; M.path.length = 0;
+      }
+      M.dropped = 0;
+      if (M.aloft) { brain.asleep = brain.inDen = brain.inside = false; brain.nextThink = tick; brain.label = M.aloft.by === 'mano' ? '¡Algo lo levantó por el aire!' : M.aloft.by ? '¡Se lo lleva el tornado!' : '¡Cae!'; continue; }
     }
     if (tick >= brain.nextThink) {
       brain.nextThink = tick + 10 + Math.floor(rng() * 10);

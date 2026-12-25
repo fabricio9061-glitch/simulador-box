@@ -17,6 +17,7 @@ import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
+import { settleScore } from './jobs/settle-jobs.js';
 
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
@@ -59,6 +60,7 @@ export function humanMindScores(ctx, e, o) {
     for (const [k, q] of ys) if (o[k] > 0 && o[k] < 1) o[k] *= 1 + Math.max(-0.2, Math.min(0.25, (q.v / avg - 1) * 0.35)) * Math.max(0, 1 - (tick - q.at) / (6 * TPD));
   }
   if (o.Flee > 0 || o.FleeFire > 0 || o.Hide > 0 || o.Defend > 0 || o.Extinguish > 0 || o.Rescue > 0 || w.has(e, 'Sick') && w.get(e, 'Sick').severity > 0.3) return;
+  o.Settle = settleScore(ctx, e);                                        // se va con otros a fundar un pueblo (world/settlers.js)
   const fine = n.hunger > 0.4 && (n.thirst ?? 1) > 0.35 && n.energy > 0.2;
   if (stage === 'young') {                                               // con su madre o su padre al trabajo
     const a = w.get(e, 'Age');
@@ -161,6 +163,7 @@ export function humanThought(w, e, tick, fem) {
   switch (j?.type) {
     case 'BringFood': return j.fed ? `Comé tranquil${w.get(j.to, 'Sex')?.sex === 'F' ? 'a' : 'o'}, ${who(j.to)}: hoy por vos, mañana por mí.` : H?.thanks?.[j.to] ? `${who(j.to)} me ayudó cuando yo estaba mal: ahora le llevo comida.` : `${who(j.to)} no puede ir a buscar comida: le llevo algo.`;
     case 'Comfort': return w.has(j.to, 'Grief') ? `${who(j.to)} perdió a alguien: me quedo un rato a su lado.` : `Veo mal a ${who(j.to)}: voy a ver qué le pasa.`;
+    case 'Settle': return lifeStage(w, e) === 'young' ? '¿Falta mucho? Nos mudamos con mi familia.' : j.phase === 'go' ? 'Ya está, nos fuimos. Allá empezamos de cero, a nuestra manera.' : 'Junto lo que puedo cargar: hoy nos vamos a buscar un lugar propio.';
     case 'Watch': return `Miro cómo trabaja ${who(j.to)}: cuando sea grande quiero hacerlo igual.`;
   }
   if (H?.comfortedBy != null && tick - (H.comfortedAt ?? -1e9) < 200) return `${who(H.comfortedBy)} se quedó conmigo: me siento menos sol${fem ? 'a' : 'o'}.`;

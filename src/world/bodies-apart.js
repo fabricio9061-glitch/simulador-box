@@ -25,7 +25,7 @@ export function keepApart(w, grid, tick) {
   for (const e of w.query('Mover', 'Position', 'Species')) {
     if (w.has(e, 'Carcass') || !w.has(e, 'Health')) continue;
     const br = w.get(e, 'Brain'), job = br?.job;
-    if (br?.inDen || br?.inside || job?.leap || job?.pz) continue;
+    if (br?.inDen || br?.inside || job?.leap || job?.pz || w.get(e, 'Mover').aloft) continue;
     const p = w.get(e, 'Position'), m = w.get(e, 'Mover'), a = halfLong(w, e), go = m.path.length > 0;
     const b = { e, p, m, job, x: p.x, y: p.y, a, b: deep(a), go, fixed: !!(m.out || m.swim) || br?.asleep || job?.type === 'Contest' || job?.near || job?.seat || job?.seatAt != null || (go && m.path.length === 1 && !!m.path.spot) || tick < (m.freeTill ?? 0) };
     put(b); all.push(b);

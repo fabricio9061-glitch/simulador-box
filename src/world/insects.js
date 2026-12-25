@@ -521,6 +521,7 @@ export function insectSystem(w, grid, rng, tick) {
   news = mindTick(w, bugs, tick) ?? news;                               // cada uno con su propia mente y su propia vida (critter-mind.js)
   for (const b of bugs) {
     if (b.gone) continue;
+    if (b.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
     if (bugOut(grid, b)) continue;                                      // cayó al agua: patalea hasta la orilla (anywhere.js)
     if (b.k === 'fly' && b.s === 'float') { floatStep(grid, b, tick, rng); continue; }   // atrapada en el agua (fly-water.js)
     if (tiredRest(b, grid)) { if (b.k === 'fly') fallIn(grid, b); continue; }   // sin energía: posado en el suelo, descansando (tired.js)
@@ -856,6 +857,7 @@ function antStep(w, grid, rng, b, tick) {
     fly(b, b.tx ?? mx, b.ty ?? my, 0, 0.04);
     return;
   }
+  if (b.s === 'lost') { if (fly(b, mx, my, 0, 0.03)) { b.s = 'walk'; b.p = 0; } return; }   // la dejaron lejos: vuelve derecho a su hormiguero
   if (b.sc) { scoutStep(grid, rng, b, a, [mx, my], tick, (x, y) => foodAt(w, grid, x, y), (f, t) => f && (!t || t.kind === 'seeds' || RICH[f.kind] > RICH[t.kind] || (a.trail ?? 0) < 0.1)); return; }
   const t = a.target;
   if (!t) { b.dir = -1; b.p = Math.max(0, b.p - 0.05); }

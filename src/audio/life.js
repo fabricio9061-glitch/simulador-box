@@ -216,7 +216,8 @@ export function createSound(tilePx) {
     S.snow = snowCover(clock.tick); eng.snow.frequency.setTargetAtTime(18000 - 14500 * S.snow, eng.now, 0.8);
     const frozen = S.snow > 0.6;
     eng.loop('sea', low * Math.sqrt(sea) * (0.16 + 0.3 * near + wd.s * 0.12));
-    eng.loop('wind', low * (0.05 + 0.42 * wd.s ** 1.6 * (0.6 + rock) + high * 0.12 + (storm ? 0.15 : 0)));
+    let gust = 0; for (const T of grid.tornados ?? []) gust = Math.max(gust, clamp(1.5 - Math.hypot(T.x - V.x, T.y - V.y) / (V.half + 8), 0, 1));   // el rugido del tornado
+    eng.loop('wind', low * (gust * 0.9 + 0.05 + 0.42 * wd.s ** 1.6 * (0.6 + rock) + high * 0.12 + (storm ? 0.15 : 0)));
     eng.loop('leaves', low * wood * near * wd.s * (frozen ? 0.1 : 0.75));
     eng.loop('rain', low * (wet ? 0.3 + 0.25 * near : 0));
     if (!S.quiet && t > waveAt) { waveAt = t + 2.2 + Math.random() * 3.5; const s = pickOf(shore); if (s) foley('wave', s[0], s[1], 10, { gain: 0.8 + wd.s * 0.4, bus: 'nature', wait: 0, rate: 0.85 + Math.random() * 0.3 }); }

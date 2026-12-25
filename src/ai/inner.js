@@ -370,7 +370,8 @@ function doingText(w, o, i) {
 }
 const g = (fem, m, f) => fem ? f : m;
 // Está donde no se pisa: lo soltaron ahí, o el agua o la lava lo agarraron (world/anywhere.js, world/flood.js).
-const oddPlace = m => m?.swim > 1 ? (m.shore ? '¡Agua por todos lados! Nado hasta la orilla.' : 'No veo la orilla... no sé cuánto aguanto nadando.')
+const inAir = A => (A.by === 'mano' ? '¿Qué me agarró? ¡No toco el suelo!' : A.by ? '¡Todo da vueltas! ¡El viento me lleva!' : '¡Me caigo!');
+const oddPlace = m => m?.aloft ? inAir(m.aloft) : m?.swim > 1 ? (m.shore ? '¡Agua por todos lados! Nado hasta la orilla.' : 'No veo la orilla... no sé cuánto aguanto nadando.')
   : m?.out ? (m.run ? '¡Quema, quema! Tengo que salir de la lava.' : 'Acá no puedo quedarme: busco por dónde salir.') : '';
 // Animal grande. ctx: { w, tick }.
 export function thoughtE(w, e, tick) {
@@ -404,7 +405,7 @@ export function thoughtE(w, e, tick) {
     if (b.job?.label === 'Huyendo al medio de la manada') return `¡Vi ${al?.k ? aName(al.k) : 'a un cazador'} muy cerca! Corro al medio de los míos, entre ${g(fem, 'los otros', 'las otras')}.`;
     return `¡Vi ${al?.k ? aName(al.k) : 'a un cazador'} muy cerca! ¡Corro!`;
   }
-  if (cur === 'FleeFire') return '¡Fuego! Me alejo de las llamas.';
+  if (cur === 'FleeFire') { const l = b.job?.label ?? ''; return /tornado/.test(l) ? '¡Un tornado! Corro para el otro lado.' : /rayo/.test(l) ? '¡Qué estruendo! Me voy de acá.' : '¡Fuego! Me alejo de las llamas.'; }
   if (cur === 'Protect') return '¡Nadie toca a mi cría!';
   if (cur === 'Retreat') return 'Perdí. Mejor me voy.';
   if (b.waitWhy && tick - b.waitWhy.at < 120 && cur !== 'Drink') return `Tengo sed, pero vi ${b.waitWhy.k ? aName(b.waitWhy.k) : 'peligro'} en el agua y espero.`;
@@ -539,6 +540,7 @@ const CW = {
 };
 export function thoughtC(c, tick, top) {
   const fem = c.sex === 'F';
+  if (c.aloft) return inAir(c.aloft);
   if (c.tired) return `Estoy ${g(fem, 'rendido', 'rendida')}: me poso en el suelo hasta recuperarme.`;
   const st = spoilsThought(c);                                          // frente a otro por la comida (ai/spoils.js)
   if (st) return st;

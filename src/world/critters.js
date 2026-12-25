@@ -17,6 +17,7 @@ import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../a
 import { breedBlockC } from '../ai/vitality.js';
 import { fireRun } from './fire-life.js';
 import { lavaRun } from './lava-life.js';
+import { galeRun } from './tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
 import { SPECIES } from '../data/species.js';
@@ -224,13 +225,15 @@ export function critterSystem(w, grid, rng, tick) {
   for (const f of cs.flocks) flockStep(grid, rng, f);
   if (cs.flocks.some(f => f.done)) cs.flocks = cs.flocks.filter(f => !f.done);
   const from = [];                                                       // dónde estaba cada una antes de su paso (para que no atraviese nada)
-  for (const c of list) if (walker(c)) from.push(c, c.x, c.y);
+  for (const c of list) if (walker(c) && !c.aloft) from.push(c, c.x, c.y);
   for (const c of list) {
     if (c.gone || c.away || c.k === 'krill' || c.k === 'whale') continue;   // (los que migraron están lejos, en el sur; los del mar abierto: seaTick)
+    if (c.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
     if (critterSwim(grid, c, tick)) continue;                           // le hundieron el suelo: nada hasta la orilla
     if (critterOut(grid, c, tick)) continue;                            // lo soltaron donde no se pisa (lava, cumbre, un muro): sale por su cuenta
     if (lavaRun(grid, c, tick)) continue;                               // ¡lava!, o quedó parado sobre el cono del volcán: se va
     if (fireRun(grid, c, tick)) continue;                               // ¡fuego! deja todo y se aleja de las llamas
+    if (galeRun(grid, c, tick)) continue;                               // un tornado, o el rayo que cayó al lado (tornado.js)
     if (spoilStep(w, grid, rng, c, tick)) continue;                     // frente a otro por la comida, o esperando las sobras (ai/spoils.js)
     if (drinkStep(grid, rng, c, tick, env)) continue;                  // yendo a tomar agua (o tomando)
     if (bodyPause(c, tick)) continue;                                   // dudando, duro de miedo u olfateando: no avanza
