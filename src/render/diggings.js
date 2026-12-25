@@ -10,6 +10,7 @@ import { burrowLook } from '../world/warren.js';
 import { TILE } from './terrain-render.js';
 import { vnoise, lerpArr } from './noise.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
+import { QUARRY_LOADS } from '../world/quarry.js';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
@@ -155,6 +156,34 @@ export function seamAt(p, X, Y) {
   return 0;
 }
 
+// ---- la cantera: lo que le sacaron a la sierra ----
+// Un escalón cortado en la misma roca: la pared de atrás en sombra, el piso parejo y más claro, el filo de adelante con luz y unos
+// cascotes. Crece con cada carga y se junta con la casilla de al lado si también la picaron. to: hacia dónde sigue.
+function quarry({ cx, foot, stage, to, sd }) {
+  const cy = foot - 3.5, R = 1.6 + stage * 0.75, N = c => c * 4;
+  const reach = (x, y) => {                                              // qué tan adentro está el punto (0 en el medio, 1 en el borde)
+    let d = Math.hypot((x - cx) / (R + 0.6), (y - cy) / R);
+    for (const [a, b] of to) { const k = clamp01(((x - cx) * a + (y - cy) * b) / 4), q = Math.hypot((x - cx - N(a) * k) / (R + 0.6), (y - cy - N(b) * k) / R); if (q < d) d = q; }
+    return d + (vnoise(x / 2.7, y / 2.3, sd % 7) - 0.5) * 0.5;
+  };
+  return (X, Y) => {
+    const x = X + 0.5, y = Y + 0.5, d = reach(x, y);
+    if (d < 1) {
+      out.body = true;
+      const back = reach(x, y - 1) >= 1 ? 2 : reach(x, y - 2) >= 1 ? 1 : 0, rubble = hash(X >> 1, Y, sd + 3);
+      out.lift = back === 2 ? -3 : back ? -2.2 : reach(x - 1, y) >= 1 ? -1.6 : rubble < 0.12 ? 1.4 : rubble < 0.2 ? -1.5 : 0.5;
+    } else if (reach(x, y - 1) < 1) out.lift = 1.3;                      // el filo de adelante
+    else if (d < 1.5 && hash(X, Y, sd + 4) < 0.1) out.lift = 1.2;        // cascotes que quedaron afuera
+  };
+}
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// stage 0 sirve para el borde amarillo de una casilla de sierra que todavía nadie tocó.
+export function quarryDig(grid, i) {
+  const W = grid.w, x = i % W, y = (i / W) | 0, q = grid.quarry, n = Math.min(QUARRY_LOADS, q?.[i] ?? 0), to = n ? [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => q[i + a + b * W] > 0) : [];
+  const p = { cx: x * G + 4, foot: y * G + 7.5, stage: n || QUARRY_LOADS, to, sd: Math.floor(hash(x, y, 419) * 9999) };
+  return { key: 'qua' + i, sig: `${n}|${to.join(';')}`, make: quarry, p, x0: x * G - 3, x1: x * G + 11, y0: y * G - 3, y1: y * G + 11 };
+}
+
 // ---- qué hay en el suelo de este mundo ----
 // Dónde pisa cada piedra, apenas corrida de su casilla (world/solid.js y ores.js usan el mismo corrimiento).
 export const oreFoot = (x, y, s) => ({ cx: x * G + 4 + Math.round((hash(x, y, s + 78) - 0.5) * 6) / 2, foot: y * G + 7 + Math.round((hash(x, y, s + 80) - 0.5) * 7) / 2 });
@@ -169,6 +198,7 @@ export function gather(grid, tick) {
     const x = i % W, y = (i / W) | 0, left = grid.oreLeft[i] / ORE_HITS[kind], wear = left >= 1 ? 0 : left > 0.45 ? 1 : 2, rocky = onRock(grid, x, y);
     add('ore' + i, `${kind}${wear}${rocky}`, kind === ORE.OBSIDIAN ? shards : crop, { ...oreFoot(x, y, s), kind, wear, rocky, sd: seed(x, y) }, [14, 14, 16, 7]);
   }
+  if (grid.quarry) for (let i = 0; i < grid.quarry.length; i++) if (grid.quarry[i] && !grid.ore?.[i] && onRock(grid, i % W, (i / W) | 0)) list.push(quarryDig(grid, i));
   for (const a of grid.anthills ?? []) if (!a.dead) add(`ant${a.x},${a.y}`, '', anthill, { cx: a.x * G + 4.5, foot: a.y * G + 7, sd: seed(a.x, a.y) }, [10, 10, 7, 7]);
   for (const b of grid.burrows ?? []) {
     const L = burrowLook(b, tick), k = L.mouse ? 0.58 : L.fox ? 1.45 : 1, st = L.stage, sd = seed(b.x, b.y), p = { cx: b.x * G + 4, foot: b.y * G + 5.5, sd, side: (sd % 2 ? 1 : -1) * k, fresh: L.fresh || st < 3, broken: L.broken, fed: L.fed };

@@ -7,6 +7,7 @@ import { FIRST_LAND } from './biomes.js';
 import { initLakes } from './lakes.js';
 import { floatText, burst } from '../core/fx.js';
 import { die } from './critter-mind.js';
+import { dropQuarry } from './quarry.js';
 
 const LAND = new Set(['jaguar', 'monkey', 'anteater', 'crab', 'tortoise']);      // se mojan y nadan hasta la orilla
 const WATER = new Set(['pfish', 'tadpole', 'shark', 'duck', 'caiman', 'turtle', 'frog']);   // tienen lago (o mar) propio
@@ -25,6 +26,7 @@ export function terrainChanged(grid, world, tick = grid.tickNow ?? 0) {
     if (grid.ore?.[i]) { grid.ore[i] = 0; rocks++; }
   }
   if (rocks && grid.oreList) { grid.oreList = grid.oreList.filter(i => grid.ore[i]); grid.oreVersion = (grid.oreVersion ?? 0) + 1; }
+  dropQuarry(grid);
   for (const a of grid.anthills ?? []) if (!a.dead && wet(a.y * w + a.x)) {
     a.dead = true; a.flooded = true;
     floatText(a.x + 0.5, a.y - 0.4, `Se inundó el ${a.name}`, '#cfe8ff', 'event'); burst(a.x + 0.5, a.y + 0.5, 'splash');

@@ -16,6 +16,7 @@ import { findHarvest, plantOf } from '../world/harvest.js';
 import { foodIn, findFarmWork, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
 import { huntScore } from '../world/hunting.js';
 import { demand } from '../world/build.js';
+import { noneLeft } from '../world/quarry.js';
 import { workFactor } from '../world/society.js';
 import { hostilesNear, WEAPONS } from '../world/military.js';
 import { wantedRecipe } from '../world/workshops.js';
@@ -430,7 +431,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const want = item => demand(ctx.grid, item, ctx.village) - countOf(store, item) - countOf(inv, item);
   const smithy = ctx.village?.smithy != null, rich = ctx.village?.huts?.length >= 4;
   const plan = ctx.village?.plan, gt = goalTask(ctx.village), reserve = { wood: 10 + (plan && plan.left <= 12 ? plan.woodNeed : 0) + (gt === 'logger' ? 6 : 0), stone: 6 + (gt === 'miner' ? 20 : 0), iron: smithy ? 8 : 0, gold: rich ? 10 : 0, obsidian: 6 };   // obsidiana para tallar hachas y picos   // hierro para la herrería, oro como tesoro
-  const gatherScore = (item, me) => !adult || (room < 3 && job !== me) ? 0
+  const gatherScore = (item, me) => !adult || (room < 3 && job !== me) || (job !== me && noneLeft(ctx.village, item, ctx.tick)) ? 0
     : want(item) > 0 ? 0.31 : countOf(store, item) < reserve[item] ? (item === 'iron' || item === 'obsidian' ? 0.15 : 0.1) : 0;
   const buildJob = adult && (job === 'Build' || (ctx.grid.planList.length > 0
     && findPlan(ctx, e, Math.floor(p.x), Math.floor(p.y), inv, store) >= 0));

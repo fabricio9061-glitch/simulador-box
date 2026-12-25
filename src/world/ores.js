@@ -6,7 +6,7 @@ import { hash } from '../core/rng.js';
 export const ORE = { NONE: 0, ROCK: 1, IRON: 2, GOLD: 3, OBSIDIAN: 4 };   // la obsidiana solo aparece donde se enfría la lava
 export const ORE_ITEM = { 1: 'stone', 2: 'iron', 3: 'gold', 4: 'obsidian' };
 export const ORE_NAME = { 1: 'Roca', 2: 'Veta de hierro', 3: 'Veta de oro', 4: 'Obsidiana' };
-export const ORE_HITS = { 1: 3, 2: 5, 3: 3, 4: 4 };
+export const ORE_HITS = { 1: 3, 2: 5, 3: 3, 4: 4 };       // golpes que aguanta; cuánto da cada uno, en RESOURCES (build.js)
 const HITS = ORE_HITS;
 
 export function initOres(grid) {
