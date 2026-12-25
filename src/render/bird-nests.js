@@ -8,7 +8,7 @@ import { vnoise } from './noise.js';
 const TWIG = ['#33241e', '#4a3428', '#644832', '#80603f', '#9c7a50', '#b89866', '#d2b888'], GREY = ['#3a3432', '#524a44', '#6e645a', '#8a7f72', '#a69a8a', '#c0b6a4', '#d8d0c0'];
 const LINING = ['#8a7440', '#a88e50', '#c6ac68', '#dfca8c', '#f0e2b4'], MUD = ['#3c2c26', '#533e32', '#6c5240', '#876a50', '#a38464', '#bd9f7c', '#d4ba98'], DOWN = '#f4efe4', EGG = ['#7ea8a8', '#a4cac4', '#cfe6dc'];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const KIND = {                                                              // medio ancho, medio alto de la boca, cuánto cuelga, palitos
+export const KIND = {                                                              // medio ancho, medio alto de la boca, cuánto cuelga, palitos
   eagle: { rx: 17, ry: 4.6, deep: 9, n: 190, pal: TWIG, lining: 46 },
   heron: { rx: 13, ry: 3.6, deep: 5.5, n: 105, pal: TWIG, lining: 20 },
   vulture: { rx: 16, ry: 4.4, deep: 3.4, n: 90, pal: GREY, lining: 16 },
