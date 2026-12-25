@@ -4,6 +4,7 @@ import { initFarms } from './farm.js';
 import { initBuild, blocks } from './build.js';
 import { plantTrees } from './trees.js';
 import { initRoads, ROAD_MUL } from './roads.js';
+import { who } from './height.js';
 import { initVolcano, basaltGrass } from './volcano.js';
 
 // Costo de paso por bioma (Infinity = bloqueado). Lo leen A* y el movimiento.
@@ -48,6 +49,7 @@ export class Grid {
     if (blocks(this, i, gates)) return Infinity;
     if (this.lava && this.lava[i] > 0.02) return Infinity;            // lava fundida: nadie la cruza
     if (this.cone?.[i] === 1) return Infinity;                        // el cono del volcán: se lo rodea
+    if (this.height?.cliff[i] && !who.climb) return Infinity;          // paredón, o una repisa sin cuesta (height.js)
     const c = COST[this.map.bio[i]];
     if (c === Infinity && this.lakeWet && this.lakeId[i] >= 0 && !this.lakeWet[i]) return 2;   // lecho de lago seco: barro
     return c * (this.street?.[i] === 2 ? Math.min(0.6, ROAD_MUL[this.road[i]]) : ROAD_MUL[this.road[i]]);   // por un camino se va más rápido

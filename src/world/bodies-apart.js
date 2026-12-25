@@ -7,6 +7,7 @@
 // · Es un empujón más corto que un paso: nadie queda trabado. Los dormidos no se mueven: los acomoda el dibujo (render/spread.js).
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
+import { openWay } from './height.js';
 import { FEET, freeAt, walker } from './solid.js';
 
 // La mitad del largo del cuerpo, en casillas (medido en los dibujos).
@@ -58,6 +59,7 @@ export function keepApart(w, grid, tick) {
     const gates = m.gates ?? !!SPECIES[w.get(A.e, 'Species').id].opensGates;
     if (Math.floor(x) !== cx || Math.floor(y) !== cy) { if (grid.cost(Math.floor(x), Math.floor(y), gates) === Infinity) continue; }
     if (!freeAt(grid, w, x, y + FEET, 0.1) && freeAt(grid, w, p.x, p.y + FEET, 0.1)) continue;   // ni adentro de un tronco
+    if (!openWay(grid, p.x, p.y + FEET, x, y + FEET)) continue;             // ni por encima de un filo
     p.x = x; p.y = y;
   }
 }
