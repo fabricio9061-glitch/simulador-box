@@ -3,38 +3,37 @@ import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
 import { drawCave } from './caves.js?v=241';
 import { drawBearDen } from './bear-den.js';
-import { drawRoadsHD } from './roads.js';
-import { drawWallPiece, GROUND } from './walls.js?v=255';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=255';
+import { drawWallPiece, GROUND } from './walls.js?v=260';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=260';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=259';
+import { drawHoneyDrip } from './insects.js?v=260';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=259';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=259';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=260';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=260';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=243';
-import { humanRig, humanFar } from './rig-human.js?v=259';
+import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=260';
+import { humanRig, humanFar } from './rig-human.js?v=260';
 import { drawFlag } from './flags.js';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=255';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=255';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=255';
+import { framed } from './build-kit.js?v=260';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=260';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=260';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js?v=259';
-import { oreItems, drawOres } from './ores.js?v=255';
+import { drawDead, heapFrame } from './dead.js?v=260';
+import { oreItems, drawOres } from './ores.js?v=260';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=259';
+import * as CRITTERS from './critters.js?v=260';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -86,7 +85,6 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   rigSweep(timeMs);
   const dpr = ctx.getTransform().a || 1, vw = ctx.canvas.width / dpr, vh = ctx.canvas.height / dpr;   // en píxeles de la página, como la cámara
   if (grid?.terr) drawTerritory(ctx, grid, cam, vw, vh);
-  if (grid?.road) { if (cam.z >= HD_Z * 0.8) drawRoadsHD(ctx, grid, cam, vw, vh); else drawRoads(ctx, grid, cam, vw, vh); }
   if (grid?.farmList) drawFields(ctx, grid, cam, vw, vh, cam.z >= HD_Z, timeMs);
   for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'plaza') drawPlaza(ctx, cam, w.get(e, 'Position'), e === selected, vw, vh);   // plazas: empedrado al ras del suelo
   if (grid?.built) drawBuilds(ctx, grid, cam, vw, vh);
@@ -737,42 +735,6 @@ function drawPennant(ctx, x, y, s, color, timeMs) {
   ctx.fillStyle = color; for (let k = 0; k < 3; k++) ctx.fillRect(x + 0.5 * s + k * 2 * s, y - 13.5 * s + wave[k] * s, 2 * s, 5 * s);
 }
 
-// Caminos: sendero (pasto pisado), tierra y piedra. Cada casilla se une con sus vecinas para que el camino corra seguido.
-const ROAD_COL = [null, ['rgba(176,150,92,0.38)', 'rgba(150,124,74,0.3)'], ['#b8935e', '#9c7a4a'], ['#77706a', '#a9a092']];
-function drawRoads(ctx, grid, cam, vw, vh) {
-  const t = TILE * cam.z, u = t / 6, { road } = grid;
-  const x0 = Math.max(0, Math.floor(-cam.x / t) - 1), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
-  const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 1), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 1);
-  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    const i = ty * grid.w + tx, r = road[i];
-    if (!r) continue;
-    const x = cam.x + tx * t, y = cam.y + ty * t, [base, dark] = ROAD_COL[r], m = r === 3 ? 0 : u;
-    const nb = (dx, dy) => grid.inside(tx + dx, ty + dy) && road[i + dy * grid.w + dx] > 0;
-    ctx.fillStyle = base;
-    ctx.fillRect(x + m, y + m, t - 2 * m, t - 2 * m);
-    if (m) {                                                    // puentes hacia las vecinas: el camino no queda en cuadraditos
-      if (nb(-1, 0)) ctx.fillRect(x, y + m, m, t - 2 * m);
-      if (nb(1, 0)) ctx.fillRect(x + t - m, y + m, m, t - 2 * m);
-      if (nb(0, -1)) ctx.fillRect(x + m, y, t - 2 * m, m);
-      if (nb(0, 1)) ctx.fillRect(x + m, y + t - m, t - 2 * m, m);
-    }
-    if (cam.z < 1) continue;
-    const hsh = (i * 2654435761) >>> 0;
-    if (r === 3) {                                              // adoquines en hileras corridas
-      ctx.fillStyle = dark;
-      for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
-        const off = row % 2 ? u : 0, cx = x + off + col * 2 * u + 0.3 * u, cy = y + row * 2 * u + 0.3 * u;
-        if (cx + 1.5 * u > x + t) continue;
-        ctx.fillRect(cx, cy, 1.5 * u, 1.4 * u);
-      }
-      ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(x + ((hsh >> 3) % 4) * u + 0.3 * u, y + ((hsh >> 6) % 3) * 2 * u + 0.3 * u, 1.5 * u, 0.4 * u);
-    } else {                                                    // piedritas y huellas
-      ctx.fillStyle = dark;
-      ctx.fillRect(x + (1 + (hsh % 4)) * u, y + (1 + ((hsh >> 4) % 4)) * u, u * 0.8, u * 0.8);
-      if (r === 2) ctx.fillRect(x + (1 + ((hsh >> 8) % 4)) * u, y + (1 + ((hsh >> 12) % 4)) * u, u * 0.6, u * 0.6);
-    }
-  }
-}
 
 // Casillas de granja: zona marcada, tierra arada con surcos, brotes que crecen y trigo dorado.
 // Cercas, muros y puertas (se unen con sus vecinas) y los planos aún sin terminar, transparentes.

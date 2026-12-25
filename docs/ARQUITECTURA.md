@@ -52,10 +52,11 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 |---|---|
 | Suelo, arena, sierra, paredones de cuevas, ladera del volcán, tierra arada y manto de nieve | `ground.js` (`syncGround` rehace solo lo que cambió; `snowCanvas` pinta la nieve de a franjas; `syncFields` mira en cada cuadro qué campos cambiaron y repinta esas casillas) |
 | Árboles, matas, brotes, tocones y quemados | `plants.js` (de lejos, la misma lámina a la mitad: `plants-far.js`) |
+| Hormigueros, madrigueras, oseras, nidos, caminos, piedras y minerales | `diggings.js` (la forma de cada uno; `gather` los junta), `ground.js` (los pinta; `syncDigs` mira qué cambió) |
 | Flores, pasto, trigo | `flowers.js`, `grass.js`, `wheat.js` (lo pinta) y `farms.js` (lo ordena con quienes caminan) |
 | Agua: mar, orilla, olas, lagos y barro | `water.js` (`syncWater` rehace solo lo que cambió; `shoreAt` da la orilla a los demás) |
 | Forma de la sierra y del volcán (sin pintar) | `mountain.js`, `coneShape` de `volcano.js` |
-| Cráter y borde amarillo del volcán, lava, boca de las cuevas, piedras | `volcano.js`, `lava.js`, `caves.js`, `ores.js` |
+| Cráter y borde amarillo del volcán, lava, boca de las cuevas, orden y destello de las piedras | `volcano.js`, `lava.js`, `caves.js`, `ores.js` |
 | Cuerpo físico y luz de los animales | `body.js` (se mueve), `flesh.js` (lo pinta), `pixel-light.js`, `rig-kit.js` |
 | Animales de lejos, íconos y retrato de la ficha | `beastFrame` de `beasts.js` (los grandes), `portrait.js` (los chicos) |
 | Mamíferos y otros grandes | `beasts.js`, `bodies.js`, `primate.js` |
@@ -102,6 +103,10 @@ Lo que conviene saber:
 - **No está:** `getImageData` sobre el `ctx` de pantalla, recortes que no sean un rectángulo derecho, otros `filter` que `brightness(0)`, otras mezclas que `source-over` y `lighter`, degradés redondos corridos del centro. Si hace falta algo de eso, hacelo en tu lienzo propio, donde vale todo.
 - Los carteles van en `topCtx`, un lienzo 2D de verdad encima de todo.
 - `?sprites=2d` y `?sprites=placa` en la dirección fuerzan uno u otro. Sin placa de verdad se usa el 2D, así que en la nube hay que pedir `placa`. `__sb.gpu` dice cuánto costó el último cuadro (`calls`, `quads`, `uploads`).
+
+### Algo nuevo en el suelo
+
+Si alguien cava, amontona o gasta el suelo, no hagas un sprite: sumalo en `gather` de `diggings.js`, con una clave, una firma (cuando cambia, se repinta ese pedazo) y su forma. La forma contesta punto por punto con `say(material, tono)` o con `out.lift`. El borde amarillo sale solo con `drawDigPick`, y el pasto y las flores dejan libre su lugar con `dugAt`. Si tiene que taparle los pies a quien pasa por detrás, `rockSprite` recorta los mismos puntos.
 
 ## El sonido
 
@@ -157,6 +162,7 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 - **Quién come de cada cuerpo.** `ai/spoils.js` arma cada 6 ticks la mesa de cada cadáver mirando la tarea o el estado de cada uno. Una especie nueva que coma de un cuerpo tiene que sumarse a `tables`, a `HEFT` (cuánto impone) y a `WIDE`, y saltear con `blockedFrom` los cuerpos que ya dejó. Las disputas viven en `grid.spoils` y no se guardan; `c.spo` es solo la postura para el dibujo. `grid.eth.comida*` cuenta cuántas veces pasó cada cosa. Los tiburones van aparte (`sharkStep`: se turnan por tamaño).
 - **Comer de cerca.** Una tarea nueva que da de comer tiene que pasar por `closeIn` (`ai/reach.js`) y sumar hambre solo cuando devuelve `'there'`; una criatura chica usa `mouthTo` (`world/bite.js`). `path.spot` es el punto exacto de la última casilla donde se para (`systems/movement.js`). Los animales grandes se dibujan con los pies 0,35 casillas más abajo que su posición (`FEET`); las criaturas chicas, justo en ella: sin esa corrección la boca queda al lado de la presa y no encima. Al agregar una especie, sumá su medida a `MUZZLE` y `HALF`, o a `MOUTH`.
 - **Qué es roca.** Alrededor de las cuevas y del volcán se dibuja roca sobre casillas que en `map.bio` son pradera. Para saber si algo pisa roca se usa `onRock` o `rockIn` (`world/ground.js`), nunca el bioma solo.
+- **`ground.js` se importa siempre con el mismo `?v=`** (`main.js`, `grass.js`, `flowers.js`, `ores.js`, `wheat.js`, `bear-den.js`): con dos números habría dos suelos, y uno no sabría qué está cavado.
 - **`PAD` de `ground.js`** es lo que se calcula de más alrededor de cada pedazo. Tiene que cubrir lo más alto que un punto mira hacia el norte (el paredón de una cueva); si no, al pintar terreno queda una costura.
 - **Módulos en caché.** Si `main.js` empieza a usar algo nuevo de un módulo viejo sin subirle el `?v=N`, el juego publicado se rompe hasta que vence la caché. Pasó en la v144.
 - **Probar piezas sueltas no alcanza.** La v185 dejó el juego sin cargar por un nombre importado dos veces. Siempre abrir el juego entero después de unir con `main`.

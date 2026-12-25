@@ -41,7 +41,8 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Agua | 8 puntos por casilla | `render/water.js` |
 | Árboles | 32x48 (acacia 40x48), 5 formas por especie; de lejos, el mismo dibujo a la mitad | `render/plants.js`, `render/plants-far.js` |
 | Arbusto de bayas | 32x24, 3 formas | `render/plants.js` |
-| Piedras y minerales | cuadro de 20x20, 6 formas, 3 estados de gastado | `render/ores.js` |
+| Piedras y minerales | 8 puntos por casilla, unos 10 de ancho, 3 estados de gastado | `outcrop` en `render/diggings.js` |
+| Hormiguero / madriguera / osera | 8 / 5 / 11 puntos de alto | `gather` en `render/diggings.js` |
 
 - Todos los píxeles del mismo tamaño en pantalla: no agrandar un dibujo chico para que combine.
 - Los animales se dibujan de costado mirando a la **derecha**; el juego los da vuelta.
@@ -121,16 +122,29 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - **Las ramitas de un píxel no llevan borde** (`p.fine`): con borde se empastan.
 - **No estirar un cuadro:** si algo es más ancho, el cuadro es más ancho.
 
-### Piedras, de la sombra a la luz (`src/render/ores.js`)
+### Piedras y minerales (`outcrop` en `src/render/diggings.js`)
 
-| Material | Tonos |
+![Piedras y minerales, antes y desde la v259](img/minerales-en-la-roca.jpg)
+
+- **Son un pedazo de sierra que asoma:** un paredón chico con grietas y una tapa con luz, en los mismos tonos de la tabla del suelo (Sierra), 8 puntos por casilla, sin contorno y sin matitas al pie.
+- El mineral está adentro de la piedra: óxido en manchas que bajan por la cara, un filón de cuarzo con oro, lascas de vidrio.
+- Siete tonos por mineral, para que caigan en los mismos escalones que la roca:
+
+| Material | Tonos, de la sombra a la luz |
 |---|---|
-| Roca | `#4a4c5c` `#626573` `#7f828c` `#9d9fa4` `#bbbab6` `#d6d3c8` |
-| Hierro (óxido, en manchas) | `#5a2630` `#7d3530` `#a04a30` `#c0633a` `#d9834e` `#eba670` |
-| Oro (pepitas en cuarzo) | `#7d4a26` `#a86c26` `#d2962c` `#efbe3e` `#fbdd6a` `#fff3b0` |
-| Obsidiana (lascas filosas) | `#14101f` `#1f1930` `#2e2647` `#453a69` `#7568a6` `#c9c0f2` |
+| Óxido | `#3e2530` `#5a2f33` `#7a3f38` `#98543f` `#b46d4b` `#cd8c60` `#e2ad7e` |
+| Cuarzo | `#62607a` `#7d7b90` `#9b98a6` `#b8b4ba` `#d2cdca` `#e6e1d6` `#f6f1e4` |
+| Oro | `#6a4028` `#8a5626` `#b27a28` `#d49a30` `#ecbb42` `#f8d766` `#fff0a8` |
+| Obsidiana | `#15111f` `#211b31` `#31284b` `#493d6c` `#6f629c` `#a196cc` `#d3cbf2` |
 
-![Piedras y minerales](img/piedras.jpg)
+### Lo que cavan, juntan y pisan (`src/render/diggings.js`)
+
+![Hormigueros, madrigueras, oseras y nidos, antes y desde la v259](img/suelo-vivo-antes-y-ahora.jpg)
+
+- **No hay sprite:** cada obra dice qué queda a la vista en cada punto y `ground.js` lo pinta. El lomo de una madriguera es el pasto de ahí, con una rampa más ancha de sombra a luz (`P.turf`).
+- El pasto del borde cuelga sobre la tierra llana, pero no sobre lo que está levantado (`UP`): si no, le come la punta.
+- Tierra en manchas suaves, con poco grano suelto: con mucho parece ruido.
+- En la nieve quedan a la vista el hueco y la tierra más pisada.
 
 ## Movimiento
 
@@ -169,9 +183,9 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Peces y tiburón, antes y desde arriba, v258](img/peces-desde-arriba.jpg)
 
-- **Ballena nadando** (`whaleAbove`, v259), también desde arriba. No colea de costado como un pez: la cola, acostada, se acorta y se alarga. Cuanto más hondo, más teñida de agua; en la superficie, el lomo seco.
+- **Ballena nadando** (`whaleAbove`, v260), también desde arriba. No colea de costado como un pez: la cola, acostada, se acorta y se alarga. Cuanto más hondo, más teñida de agua; en la superficie, el lomo seco.
 
-![Ballena, antes y desde arriba, v259](img/ballena-desde-arriba.jpg)
+![Ballena, antes y desde arriba, v260](img/ballena-desde-arriba.jpg)
 
 - **Ballena de costado** (salto, asomada, varada, ícono): el borde entre lomo, costado y panza lo tuerce `tuft`; vientre con manchas claras; hocico redondo.
 - **Insectos** (`render/bug-frames.js`): cuadros hechos píxel por píxel, porque miden de 5 a 12. Cabeza, tórax y abdomen de tonos distintos y un píxel de luz arriba. En los íconos van al triple, enteros.

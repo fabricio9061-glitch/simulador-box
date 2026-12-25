@@ -4,8 +4,9 @@
 // casilla con flores de verdad (grid.flower): de ahí sacan néctar las abejas y las mariposas.
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=243';
-import { windAt } from './grass.js?v=243';
+import { half } from './plants.js?v=260';
+import { windAt } from './grass.js?v=260';
+import { dugAt } from './ground.js?v=260';
 import { onCliff } from './mountain.js?v=241';
 import { hash } from '../core/rng.js';
 import { FLOWERS, bloomOf } from '../world/insects.js';
@@ -67,7 +68,7 @@ export function drawFlowers(ctx, grid, cam, vw, vh, snowy, now = 0) {
   const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t)), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t));
   const bloom = FLOWERS.map((f, k) => (f ? bloomOf(grid, k) : 0)), seed = grid.map.seed ?? 0;
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    const i = ty * grid.w + tx, k = grid.flower[i]; if (!k || onCliff(grid.map, i)) continue;
+    const i = ty * grid.w + tx, k = grid.flower[i]; if (!k || dugAt(i) || onCliff(grid.map, i)) continue;
     const b = bloom[k], stage = FLOWERS[k].id === 'dandelion' && season === 2 ? 3 : b > 0.5 ? 2 : b > 0.15 ? 1 : 0;
     if (!hd && stage < 2) continue;
     const img = flowerTile(k, stage, Math.floor(hash(tx, ty, seed + 831) * 9), hd ? windAt(tx, ty, now / 1000) : 1);
