@@ -144,24 +144,9 @@ const BOAR_LEGS = {
   stepA: ['..fw......fw....', '.f..w....f..w...', '.f..w....f..w...', '.K..K....K..K...'],
   stepB: ['..wf......wf....', '.w..f....w..f...', '.w..f....w..f...', '.K..K....K..K...'],
 };
-const HUMAN_BODY = [
-  '......RRR.......',
-  '.....RRRRR......',
-  '.....RFFEF......',
-  '.....RFFFF......',
-  '......FFF.......',
-  '.....CCCCC......',
-  '.....CcCCF......',
-  '.....CcCCF......',
-];
-const HUMAN_LEGS = {
-  stand: ['......PPP.......', '......P.P.......', '......P.P.......', '......K.K.......'],
-  stepA: ['......PPP.......', '.....P...P......', '.....P...P......', '.....K...K......'],
-  stepB: ['......PPP.......', '......PP........', '......PP........', '......KK........'],
-};
 const SHAPES = { cow: { body: COW_BODY, legs: COW_LEGS }, wolf: { body: WOLF_BODY, legs: WOLF_LEGS }, fox: { body: WOLF_BODY, legs: WOLF_LEGS },
   rabbit: { body: RABBIT_BODY, legs: RABBIT_LEGS }, sheep: { body: SHEEP_BODY, legs: SHEEP_LEGS }, chicken: { body: CHICKEN_BODY, legs: CHICKEN_LEGS }, bear: { body: BEAR_BODY, legs: BEAR_LEGS },
-  deer: { body: DEER_BODY, legs: DEER_LEGS }, goat: { body: GOAT_BODY, legs: GOAT_LEGS }, boar: { body: BOAR_BODY, legs: BOAR_LEGS }, pig: { body: BOAR_BODY, legs: BOAR_LEGS }, human: { body: HUMAN_BODY, legs: HUMAN_LEGS } };
+  deer: { body: DEER_BODY, legs: DEER_LEGS }, goat: { body: GOAT_BODY, legs: GOAT_LEGS }, boar: { body: BOAR_BODY, legs: BOAR_LEGS }, pig: { body: BOAR_BODY, legs: BOAR_LEGS } };
 
 const mix = (hex, to, t) => {
   const a = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), b = [1, 3, 5].map(i => parseInt(to.slice(i, i + 2), 16));
@@ -175,7 +160,6 @@ function rows(species, sex, pose, blink) {
   if (species === 'cow' && sex === 'M') b = b.map(r => r.replace(/U/g, 'w'));            // el toro no tiene ubre
   if (species === 'cow' && sex === 'F') b = b.map(r => r.replace(/H/g, 'h'));            // la vaca, cuernos claros y cortos
   if (species === 'cow' && sex === 'F') b[0] = '...........h..h.';
-  if (species === 'human') return humanRows(sex, pose, blink);
   if (species === 'deer' && sex === 'F') b = b.map((r, i) => i < 2 ? '................' : r);   // la cierva no tiene astas
   const closed = blink || pose === 'lie';
   if (closed) b = b.map(r => r.replace('E', 'e'));
@@ -191,24 +175,8 @@ function rows(species, sex, pose, blink) {
   return [...b, ...l];
 }
 
-function humanRows(sex, pose, blink) {
-  let b = HUMAN_BODY.slice();
-  if (sex === 'F') { b[3] = '....RRFFFF......'; b[4] = '....RRFFF.......'; b[5] = '....RCCCCC......'; }   // pelo largo
-  if (blink) b = b.map(r => r.replace('E', 'e'));
-  if (pose === 'lie' || pose === 'dead') {                                  // acostado de lado
-    const eye = pose === 'dead' ? 'x' : 'e';
-    return ['................', '................', '................', '................', '................', '................',
-      '................', '..RRR...........', `.RRF${eye}FCCCCCPPPPK.`.slice(0, 16), '.RRFFFCCCCCPPPPK.'.slice(0, 16), '..wwwwwwwwwwwww..'.slice(0, 16), '................'];
-  }
-  return [...b, ...HUMAN_LEGS[pose]];
-}
-
 export const animalPalette = (species, look) => ({ wd: look.color ? mix(look.color, '#000000', 0.14) : undefined, ...palette(species, look) });
 function palette(species, look) {
-  if (species === 'human') {
-    return { R: look.hair, F: look.skin, E: '#1a1418', e: mix(look.skin, '#000000', 0.35), x: '#5a2020',
-      C: look.color, c: mix(look.color, '#000000', 0.25), P: '#3b3b55', K: '#2a2020', w: 'rgba(0,0,0,0.18)' };
-  }
   const color = look.color;
   const cow = species === 'cow', darkEye = cow || ['rabbit', 'bear', 'sheep', 'chicken', 'deer', 'goat', 'boar', 'pig', 'mouse'].includes(species);
   if (species === 'deer' || species === 'goat' || species === 'boar' || species === 'pig') {

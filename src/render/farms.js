@@ -3,6 +3,7 @@
 // el viento en ondas que cruzan el campo. De cerca, cada casilla de trigo se ordena con los aldeanos y animales,
 // así quien camina por el campo queda metido entre las espigas.
 import { cv, memo, painter, nz } from './hd.js';
+import { scarecrowFrame, SCARE_W, SCARE_H } from './scarecrow.js?v=248';
 import { half } from './plants.js?v=243';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
@@ -52,18 +53,6 @@ function cropArt(stage, v, f, side = 0) {
     return c;
   });
 }
-// Espantapájaros (en los campos grandes): palo, brazos de rama, camisa remendada y sombrero de paja.
-const scarecrowArt = () => memo('SCARECROW', () => {
-  const c = cv(14, 24), [, R] = painter(c);
-  R(6, 6, 2, 18, '#6e4826'); R(6, 6, 1, 18, '#8a5a2b');                                       // el palo
-  R(1, 10, 12, 1, '#7a5230'); R(1, 11, 12, 1, '#5e3d22');                                      // los brazos
-  R(3, 9, 8, 7, '#8a4a3a'); R(3, 9, 8, 1, '#a85c48'); R(5, 12, 2, 2, '#c9a46a'); R(9, 14, 1, 1, '#5e2e24');   // camisa con un parche
-  R(2, 10, 1, 2, '#e8c34f'); R(11, 10, 1, 2, '#e8c34f'); R(6, 16, 2, 1, '#e8c34f');          // paja que asoma
-  R(4, 3, 6, 5, '#e8d6a8'); R(5, 5, 1, 1, '#3a2616'); R(8, 5, 1, 1, '#3a2616'); R(6, 7, 2, 1, '#8a5a2b');   // cara de bolsa
-  R(2, 2, 10, 1, '#d8b452'); R(4, 0, 6, 2, '#c4a042'); R(4, 0, 6, 1, '#e8c34f');               // sombrero
-  return c;
-});
-
 const stageOf = (grid, i) => {
   if (grid.farm[i] === FARM.RIPE) return Math.min(1, grid.growth[i] / 3) > 0.6 ? 6 : 5;
   const g = grid.growth[i];
@@ -121,12 +110,16 @@ export function cropItems(grid, cam, vw, vh, list) {
     const tx = i % W, ty = (i / W) | 0, x = cam.x + tx * t, y = cam.y + ty * t;
     if (x < -t || y < -t || x > vw || y > vh + 2 * t) continue;
     list.push({ crop: i, x: tx, y: ty + 0.97 });
-    if (hash(tx, ty, 71) < 0.05 && tilled(grid, tx - 1, ty) && tilled(grid, tx + 1, ty) && tilled(grid, tx, ty - 1) && tilled(grid, tx, ty + 1)) list.push({ scare: i, x: tx, y: ty + 0.6 });
+    if (hash(tx, ty, 71) < 0.05 && tilled(grid, tx - 1, ty) && tilled(grid, tx + 1, ty) && tilled(grid, tx, ty - 1) && tilled(grid, tx, ty + 1)) list.push({ scare: i, x: tx, y: ty + 0.98 });   // delante del trigo de su casilla, detrás del de la de abajo
   }
 }
-export function drawCrop(ctx, cam, grid, it, timeMs, outlined, ink) {
+export function drawCrop(ctx, cam, grid, it, timeMs) {
   const t = TILE_OF(cam), x = cam.x + it.x * t, y = cam.y + Math.floor(it.y) * t;
-  if (it.scare != null) { const S = t / 16; ctx.drawImage(outlined(scarecrowArt(), ink), x + 1 * S, y - 16 * S, 16 * S, 26 * S); return; }
+  if (it.scare != null) {   // del tamaño de una persona: medio punto de los edificios
+    const S = t / 32, img = scarecrowFrame(Math.floor(hash(it.x, it.y | 0, 72) * 3), windFrame(it.x, it.y | 0, timeMs) % 3), foot = y + 0.72 * t;
+    ctx.fillStyle = 'rgba(20,16,30,0.24)'; ctx.fillRect(x + t / 2 - 3 * S, foot - S, 10 * S, 2 * S);
+    ctx.drawImage(img, x + t / 2 - (SCARE_W / 2 + 1) * S, foot - (SCARE_H + 1) * S, (SCARE_W + 2) * S, (SCARE_H + 2) * S); return;
+  }
   drawCropAt(ctx, grid, it.crop, x, y, t, timeMs);
 }
 function TILE_OF(cam) { return TILE * cam.z; }

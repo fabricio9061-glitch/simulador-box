@@ -164,6 +164,17 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - **Ballena:** el borde entre lomo, costado y panza lo tuerce `tuft`; vientre con manchas claras; hocico redondo.
 - **Insectos** (`render/bug-frames.js`): cuadros hechos píxel por píxel, porque miden de 5 a 12. Cabeza, tórax y abdomen de tonos distintos y un píxel de luz arriba. En los íconos van al triple, enteros.
 
+## Aldeanos (v248)
+
+![Aldeanos antes y ahora, v248](img/aldeanos-antes-y-ahora.jpg)
+
+- **La cabeza** se dibuja píxel por píxel (`FACE` de `render/rig-human.js`): 9x9 de costado, 8x9 de frente, 8x8 los chicos. Los ojos, de 1x2, sin blanco. Barba en `BEARD`.
+- **Cada uno es distinto** (`styleOf`): peinado, barba, pantalón y delantal salen de su semilla, `(e * 0.6180339) % 1`. Quien dibuje a un aldeano en otro lado (ficha, ícono, de lejos) usa `humanFrame` con esa semilla, así es el mismo.
+- **Ropa:** túnica corta con cinturón, pantalón de lana y botas; ellas, vestido hasta la bota que sigue a las piernas (`skirt`). Seis tonos por tela, hombros con luz.
+- **Lo que lleva puesto o cargado** se pinta dentro del cuerpo (`outfit` en `entity-render.js`), nunca como rectángulos encima.
+- **Los viejos** encanecen.
+- **El espantapájaros** (`render/scarecrow.js`) usa el grano de la gente, medio punto de los edificios.
+
 ## Muertos, fuego y noche
 
 - El muerto se dibuja con su propio cuerpo, tumbado y con las patas tiesas hacia arriba (con las patas abajo parecía echado). Sangre solo si lo mataron o lo comieron. Después costillas y huesos (`render/dead.js`).

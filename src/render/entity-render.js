@@ -4,7 +4,7 @@ import { drawCave } from './caves.js?v=241';
 import { drawBearDen } from './bear-den.js';
 import { drawRoadsHD } from './roads.js';
 import { drawWallPiece, GROUND } from './walls.js';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=244';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=248';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { wellFrame } from './well.js';
 import { drawHoneyDrip } from './insects.js?v=247';
@@ -19,9 +19,9 @@ import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=247';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
 import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=243';
-import { humanRig } from './rig-human.js?v=247';
+import { humanRig, humanFar } from './rig-human.js?v=248';
 import { drawFlag } from './flags.js';
-import { pxOval, HD_Z, BODY, BODY_FAR, CHIMNEY, villagerFrame, houseFrame, fireFrame } from './hd.js';
+import { pxOval, HD_Z, BODY, BODY_FAR, CHIMNEY, houseFrame, fireFrame } from './hd.js';
 import { hallFrame, buildingFrame, pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './buildings.js';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
@@ -142,7 +142,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   }
   const cssW = vw, cssH = vh;
   for (const e of list) {
-    if (typeof e === 'object') { if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t); continue; } if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave, denIn.get(`c${e.cave}`), timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs, outlined, INK); else drawTree(ctx, cam, e, timeMs, grid); continue; }
+    if (typeof e === 'object') { if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t); continue; } if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave, denIn.get(`c${e.cave}`), timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs); else drawTree(ctx, cam, e, timeMs, grid); continue; }
     if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la osera o la madriguera
     const p = posOf(e), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); continue; }
@@ -257,11 +257,12 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     } else blink = (timeMs + phase) % 3200 < 140;                             // parpadeo
     const swims = !!mover?.swim && species !== 'human' && !carcass && hasBody(species);   // lo agarró el agua: nada con el lomo y la cabeza afuera
     let img, dw, dh, iw, ih;                                                  // dw, dh: medida del animal; iw, ih: del lienzo que se dibuja
+    const wear = species === 'human' ? outfit(w, e, brain) : null;           // lo que lleva puesto o cargado: casco, corona, fardo, pasto, la caza
     if (hd && species === 'human' && (pose === 'lie' || pose === 'dead')) {   // aldeano acostado (dormido o muerto): el mismo cuerpo nuevo, acostado
       img = humanRig(p0, { x: rx, y: ry, t: timeMs / 1000, look, sex, young, old: lifeStage(w, e) === 'old', lie: pose === 'dead' ? 'dead' : 'sleep', pick: e === selected, seed: (e * 0.6180339) % 1, fps: 30 });
       dw = 32 * scale; dh = 16 * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
     } else if (hd && species === 'human' && !carcass) {                   // aldeano de cerca: cuerpo procedural (rig-human.js)
-      img = villagerRig(w, e, p0, rx, ry, look, sex, young, mover, brain, timeMs, grid, e === selected);
+      img = villagerRig(w, e, p0, rx, ry, look, sex, young, mover, brain, timeMs, grid, e === selected, wear);
       dw = 32 * scale; dh = 32 * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
     } else if (rigged) {
       img = hasBody(species)                                               // cuerpo físico (body.js, beasts.js): pies que pisan, cola con inercia
@@ -272,9 +273,11 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     } else if (species !== 'human' && hasBody(species)) {                 // de lejos: el mismo cuerpo, a la mitad
       img = half(beastFrame(species, { color: look.color, sex, young, shrink, pose: swims ? 'stand' : pose, q: (e * 0.6180339) % 1, pick: e === selected }));
       dw = 16 * shrink * scale; dh = 12 * shrink * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
+    } else if (species === 'human') {                                     // de lejos: el mismo aldeano, a la mitad
+      img = humanFar(look, sex, { young, old: lifeStage(w, e) === 'old', seed: (e * 0.6180339) % 1, pose, dir: pose === 'stand' || !mover?.path.length ? 'down' : farDir(p0, mover), pick: e === selected, ...wear });
+      dw = 16 * scale; dh = 13 * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
     } else {
-      const img0 = hd && species !== 'human' ? animalFrame(species, sex, look, pose, blink, young)
-        : hd ? humanHD(p0, g, sex, mover, brain, pose, frame, blink, timeMs + phase, grid?.w) : spriteFrame(species, sex, look, pose, blink);
+      const img0 = hd ? animalFrame(species, sex, look, pose, blink, young) : spriteFrame(species, sex, look, pose, blink);
       const im = shrink === 1 ? img0 : pixelScale(img0, shrink);
       dw = iw = im.width * scale; dh = ih = im.height * scale;
       img = outlined(im, e === selected ? PICK : INK);
@@ -322,49 +325,6 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       const bx = cx + (p.face < 0 ? -1 : 1) * dw * 0.22, byy = by - dh * 0.42;
       ctx.fillStyle = '#5e3d22'; ctx.fillRect(bx - scale, byy - scale, scale * 2, scale * 0.8);
       ctx.fillStyle = '#f2c94c'; ctx.fillRect(bx - scale * 0.7, byy - scale * 0.2, scale * 1.4, scale * 1.4);
-    }
-    const sol = w.get(e, 'Soldier');
-    if (sol && !carcass && pose !== 'lie') {                                // soldado: casco y arma al costado
-      const f = p.face < 0 ? -1 : 1, hx = cx - (hd ? 3.5 : 3) * u, hy = headTop - 0.6 * u + bob * scale, hw = hd ? 7 : 6;
-      ctx.fillStyle = INK; ctx.fillRect(hx - 0.5 * u, hy - 0.5 * u, (hw + 1) * u, 2.5 * u);
-      ctx.fillStyle = '#9ea3ad'; ctx.fillRect(hx, hy, hw * u, 1.5 * u);
-      if (sol.weapon) {
-        const wx = cx + f * dw * 0.38, top = by - dh * (sol.weapon === 'lanza' ? 1.15 : 0.8);
-        ctx.fillStyle = sol.weapon === 'lanza' ? '#7a5230' : '#c4c8cf'; ctx.fillRect(wx, top, scale, by - top - dh * 0.25);
-        ctx.fillStyle = sol.weapon === 'lanza' ? '#c4c8cf' : '#5e3d22';
-        if (sol.weapon === 'lanza') ctx.fillRect(wx - 0.5 * scale, top - 2 * scale, 2 * scale, 2 * scale);
-        else ctx.fillRect(wx - scale, by - dh * 0.3, 3 * scale, scale);
-      }
-    }
-    if (brain?.job?.type === 'Caravan' && brain.job.phase !== 'load' && !carcass && pose !== 'lie') {   // comerciante: fardo a la espalda
-      const f = p.face < 0 ? 1 : -1, sx = cx + f * dw * 0.2 - 1.75 * u, sy = by - dh * (hd ? 0.58 : 0.7) + bob * scale;
-      ctx.fillStyle = INK; ctx.fillRect(sx - 0.5 * u, sy - 0.5 * u, 4.5 * u, 4.5 * u);
-      ctx.fillStyle = '#c9a06a'; ctx.fillRect(sx, sy, 3.5 * u, 3.5 * u);
-      ctx.fillStyle = '#8a6239'; ctx.fillRect(sx, sy + 1.5 * u, 3.5 * u, 0.6 * u); ctx.fillRect(sx + 1.4 * u, sy, 0.6 * u, 3.5 * u);
-    }
-    if (brain?.job?.type === 'Fodder' && brain.job.phase === 'carry' && !carcass && pose !== 'lie') {   // un brazado de pasto recién cortado
-      const f = p.face < 0 ? -1 : 1, side = (p0.dir ?? 'down') === 'side', bx = cx + (side ? f * dw * 0.14 : 0), y0 = by - dh * (hd ? 0.33 : 0.42) + bob * scale;
-      const back = p0.dir === 'up';                                       // de espaldas, el cuerpo lo tapa: asoman las puntas a los lados
-      for (let k = -3; k <= 3; k++) { if (back && Math.abs(k) < 3) continue; ctx.fillStyle = k % 2 ? '#6fa83a' : '#93c050'; const h = (3 - Math.abs(k) * 0.35) * u; ctx.fillRect(bx + (k * 0.7 - 0.35) * u, y0 - h * 0.7, 0.8 * u, h); }
-      if (!back) ctx.fillStyle = '#c9a25a', ctx.fillRect(bx - 2 * u, y0, 4 * u, 0.6 * u);          // atado con una soga de paja
-    }
-    if (brain?.job?.type === 'HuntGame' && brain.job.phase === 'home' && !carcass && pose !== 'lie') {   // el cazador vuelve con la presa carneada al hombro
-      const inv = w.get(e, 'Inventory'), n = inv ? Object.values(inv.items).reduce((a, b) => a + b, 0) : 0, k = Math.min(1.3, 0.75 + n / 20);
-      const dir = p0.dir ?? 'down', side = dir === 'side', f = p.face < 0 ? 1 : -1;
-      // de costado, el atado va sobre el hombro y cuelga a la espalda; de frente apenas asoma arriba del hombro
-      const W = 4.5 * u * k, H = 2.6 * u * k, sx = side ? cx + f * dw * 0.16 - W / 2 : cx - W / 2 + 1.5 * u, sy = by - dh * (hd ? 0.66 : 0.75) + bob * scale + (dir === 'down' ? -0.8 * u : 0);
-      const blob = (x, y, w0, h0) => { ctx.fillRect(x + 0.6 * u, y, w0 - 1.2 * u, h0); ctx.fillRect(x, y + 0.6 * u, w0, h0 - 1.2 * u); };   // esquinas redondeadas
-      ctx.fillStyle = INK; blob(sx - 0.5 * u, sy - 0.5 * u, W + u, (dir === 'down' ? H * 0.5 : H) + u);
-      ctx.fillStyle = '#9a6a3c'; blob(sx, sy, W, dir === 'down' ? H * 0.5 : H);                       // cuero enrollado
-      if (dir !== 'down') { ctx.fillStyle = '#b5473a'; ctx.fillRect(sx + W - 1.4 * u, sy + 0.6 * u, 1.2 * u, H - 1.2 * u); ctx.fillStyle = '#7a4e2a'; ctx.fillRect(sx + W * 0.4, sy, 0.6 * u, H); }   // la carne asoma por la punta; la atadura
-      if ((inv?.items.bones ?? 0) > 0 && dir !== 'down') { ctx.fillStyle = '#ece3cf'; ctx.fillRect(sx - 1 * u, sy + 0.5 * u, 1.4 * u, 0.7 * u); }   // asoma un hueso
-      if ((inv?.items.feather ?? 0) > 0) { ctx.fillStyle = '#f4f1ea'; ctx.fillRect(sx + W * 0.3, sy - 1.2 * u, 0.7 * u, 1.4 * u); ctx.fillRect(sx + W * 0.55, sy - 0.9 * u, 0.7 * u, 1.1 * u); }   // plumas
-    }
-    if (w.has(e, 'Leader') && !carcass) {                                    // corona del líder
-      const kx = cx - 2 * u, ky = headTop - (pose === 'lie' ? -dh * 0.4 : 2.6 * u) + bob * scale;
-      ctx.fillStyle = INK; ctx.fillRect(kx - u * 0.5, ky - u * 0.5, u * 5, u * 2.5);
-      ctx.fillStyle = '#f2c94c'; ctx.fillRect(kx, ky + u, u * 4, u);
-      ctx.fillRect(kx, ky, u, u); ctx.fillRect(kx + 1.5 * u, ky, u, u); ctx.fillRect(kx + 3 * u, ky, u, u);
     }
     const sick = !carcass && w.get(e, 'Sick');
     if (sick && cam.z > 0.8) {                                                // enfermo: burbuja verde; en tratamiento, cruz roja
@@ -562,7 +522,13 @@ function drawTree(ctx, cam, it, timeMs, grid) {
   if (it.hv) drawHoneyDrip(ctx, it.hv, shape, cx - 17 * S * wide, bottom - 48 * S, S * wide * 34 / 32, S * 50 / 48, timeMs);
 }
 // Aldeano de cerca: lo que necesita su cuerpo procedural (hacia dónde va, qué hace, cómo está, qué mira, el terreno).
-function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, grid, picked) {
+// Lo que lleva puesto o cargado, dibujado con su cuerpo (rig-human.js).
+function outfit(w, e, brain) {
+  const sol = w.get(e, 'Soldier'), job = brain?.job, inv = w.get(e, 'Inventory')?.items;
+  const load = job?.type === 'Caravan' && job.phase !== 'load' ? 'pack' : job?.type === 'Fodder' && job.phase === 'carry' ? 'grass' : job?.type === 'HuntGame' && job.phase === 'home' ? 'game' : null;
+  return { helm: !!sol, crown: w.has(e, 'Leader'), sword: !!sol?.weapon && sol.weapon !== 'lanza', lance: sol?.weapon === 'lanza', load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0 };
+}
+function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, grid, picked, wear) {
   const next = mover?.path[0];
   if (next) {
     const dx = next[0] + 0.5 - p.x, dy = next[1] + 0.5 - p.y;
@@ -570,7 +536,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
   }
   const job = brain?.job, W = grid?.w;
   const act = job?.type === 'HuntGame' ? job.act ?? null : job?.type === 'Fodder' ? (job.phase === 'cut' ? toolAct(w, e, 'chop') : null) : !next && job ? workAct(w, e, job) : null;   // cazando: lanzazo o cuchillo
-  const spear = (w.get(e, 'Spear')?.uses ?? 0) > 0 || (job?.type === 'HuntGame' && w.has(e, 'Soldier'));
+  const spear = wear.lance || (w.get(e, 'Spear')?.uses ?? 0) > 0 || (job?.type === 'HuntGame' && w.has(e, 'Soldier'));
   if (act && job.tile >= 0 && W) p.face = Math.sign((job.tile % W) + 0.5 - p.x) || p.face;   // trabajando: de costado, mirando a la obra
   const face = p.face ?? 1, a = brain?.aware, tick = grid?.tickNow ?? 0;
   let lookAt = null;
@@ -586,7 +552,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     slope = (at(rx + 0.6) - at(rx - 0.6)) / 1.2 * 5.5 * face;
   }
   return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: p.dir ?? 'down', act, run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
-    tired, tense: mood?.stress ?? 0, lookAt, slope, pick: picked, seed: (e * 0.6180339) % 1, fps: 30, spear, sneak: !!mover?.sneak && !mover?.run });
+    tired, tense: mood?.stress ?? 0, lookAt, slope, pick: picked, seed: (e * 0.6180339) % 1, fps: 30, spear: spear && !wear.load, sneak: !!mover?.sneak && !mover?.run, ...wear });
 }
 // Aldeano 32x32: mira hacia donde camina (4 direcciones) y anima el trabajo (talar, picar, martillar).
 // Lo que tiene en la mano de verdad: sin hacha ni pico golpea con una piedra, y al arar se ve su azada.
@@ -599,21 +565,12 @@ function workAct(w, e, job) {
 }
 const MINES = new Set(['Mine', 'MineIron', 'MineGold', 'MineObsidian']);
 const ACT = { Chop: 'chop', Mine: 'pick', Build: 'hammer', Upgrade: 'hammer', Craft: 'hammer' };
-function humanHD(p, g, sex, mover, brain, pose, frame, blink, t, W) {
-  const look = g ?? { color: '#4f8a3c' };
-  if (pose === 'lie' || pose === 'dead') return villagerFrame(look, sex, 'side', 0, null, 0, pose);
-  const next = mover?.path[0];
-  if (next) {
-    const dx = next[0] + 0.5 - p.x, dy = next[1] + 0.5 - p.y;
-    if (Math.abs(dx) > 0.02 || Math.abs(dy) > 0.02) p.dir = Math.abs(dy) > Math.abs(dx) * 1.2 ? (dy > 0 ? 'down' : 'up') : 'side';
-  }
-  const job = brain?.job, act = !next && job ? ACT[job.type] : null;
-  if (act) {                                                     // trabajando: de costado, mirando a la obra
-    if (job.tile >= 0 && W) p.face = Math.sign((job.tile % W) + 0.5 - p.x) || p.face;
-    const ph = [0, 1, 2, 1][Math.floor(t / 170) % 4];
-    return villagerFrame(look, sex, 'side', 0, act, ph);
-  }
-  return villagerFrame(look, sex, p.dir ?? 'down', frame, null, 0, 'stand', blink);
+// Hacia dónde mira un aldeano visto de lejos, según a dónde camina.
+function farDir(p, mover) {
+  const n = mover?.path[0]; if (!n) return p.dir ?? 'down';
+  const dx = n[0] + 0.5 - p.x, dy = n[1] + 0.5 - p.y;
+  if (Math.abs(dx) > 0.02 || Math.abs(dy) > 0.02) { p.dir = Math.abs(dy) > Math.abs(dx) * 1.2 ? (dy > 0 ? 'down' : 'up') : 'side'; if (Math.abs(dx) > 0.02) p.face = dx > 0 ? 1 : -1; }
+  return p.dir ?? 'down';
 }
 // Inventario del almacén de la aldea (las zonas de acopio muestran lo que hay guardado).
 function storeOf(w) {
