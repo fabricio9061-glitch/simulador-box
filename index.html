@@ -6,6 +6,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>SimuladorBox</title>
 <link rel="preload" href="assets/fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/Tiny5.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* v144: paleta "Bosque" (verde muy oscuro + ámbar, bordes suaves, sin contornos negros). Letra: Tiny5 (pixel) para reloj, números y títulos; Inter para el resto. */
 :root{color-scheme:dark;--glass:rgba(20,29,24,.95);--glass-solid:rgba(20,29,24,.94);--line:rgba(214,232,196,.16);--ink:#eef3e4;--mute:#a9b79e;--acc:#e7b35a;--acc-ink:#2b1d05;--acc-soft:rgba(231,179,90,.22);--soft:rgba(230,240,220,.07);--soft2:rgba(230,240,220,.14);--aura:#7fe3ff;--aura-soft:rgba(127,227,255,.25);--danger:#ff6b6b;--birth:#5fd38d;--r:14px;--px:"Tiny5",system-ui,sans-serif}
@@ -521,6 +522,14 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 /* v230 — Menús: el principal al abrir el juego, el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones. */
 .at-home .stage>:not(canvas):not(.toast){display:none!important}
 .at-home .stage{pointer-events:none}
+/* Mientras cargan los archivos del juego (body.loading, puesto en el HTML): solo el título y «Cargando», nada de la interfaz. */
+.loading .stage{visibility:hidden}
+.menu[data-screen=load]{padding:0;display:block;background:#121a16}
+.mload{display:grid;gap:12px;width:min(330px,100%);font-size:15px;color:var(--mute)}
+.mload i{display:block;height:6px;border-radius:3px;overflow:hidden;background:rgba(214,232,196,.14)}
+.mload i::before{content:'';display:block;width:34%;height:100%;border-radius:3px;background:var(--acc);animation:mload 1.3s ease-in-out infinite alternate}
+@keyframes mload{from{transform:translateX(0)}to{transform:translateX(195%)}}
+.mload button{justify-self:start;min-height:42px;padding:0 16px;border:0;border-radius:10px;background:var(--acc);color:var(--acc-ink);font:600 15px Inter,sans-serif}
 .menu{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:rgba(9,15,12,.62);transition:background 160ms}
 .menu.peek{background:transparent}
 .menu.peek .mcard{opacity:.45}
@@ -619,7 +628,7 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
   .menu[data-screen=home]{background:linear-gradient(180deg,rgba(9,15,12,.78),rgba(9,15,12,.15) 38%,rgba(9,15,12,.25) 52%,rgba(9,15,12,.9))}
   .mhome{justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 11vh) 20px calc(env(safe-area-inset-bottom,0px) + 44px)}
   .mtitle{text-align:center}.mtitle h1{font-size:min(14vw,76px)}
-  .mhome nav{width:100%;max-width:420px;margin:0 auto}
+  .mhome nav,.mload{width:100%;max-width:420px;margin:0 auto}
   .mver{right:0;left:0;text-align:center;bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
   .mnew,.mpick{grid-template-columns:minmax(0,1fr)}
   .mmap{width:100%;max-height:34vh;aspect-ratio:auto;height:34vh}.mmap canvas{object-fit:contain}
@@ -704,7 +713,7 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 }
 </style>
 </head>
-<body>
+<body class="loading">
 <main class="stage" id="stage">
   <canvas id="cv"></canvas>
   <canvas id="gl" hidden></canvas>
@@ -758,8 +767,8 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
   <div class="tooltip" id="tooltip" hidden></div>
   <nav class="toolbar" id="toolbar" aria-label="Herramientas"></nav>
 </main>
-<div class="menu" id="menu" hidden></div>
+<div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Simulador<em>Box</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=257"></script>
+<script type="module" src="src/main.js?v=259" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>

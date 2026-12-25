@@ -60,7 +60,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Cuerpo físico y luz de los animales | `body.js` (se mueve), `flesh.js` (lo pinta), `pixel-light.js`, `rig-kit.js` |
 | Animales de lejos, íconos y retrato de la ficha | `beastFrame` de `beasts.js` (los grandes), `portrait.js` (los chicos) |
 | Mamíferos y otros grandes | `beasts.js`, `bodies.js`, `primate.js` |
-| Aves, agua, playa, insectos | `avian.js`, `rig-heron.js`, `young.js` (pichones), `feathers.js` (alas), `fish.js` (peces), `swimmers.js`, `rig-water.js`, `whale.js`, `shore-bodies.js`, `insects.js` y `bug-frames.js` |
+| Aves, agua, playa, insectos | `avian.js`, `rig-heron.js`, `young.js` (pichones), `feathers.js` (alas), `from-above.js` (peces y tiburón nadando, desde arriba), `fish.js` (peces de costado), `swimmers.js`, `rig-water.js`, `whale.js`, `shore-bodies.js`, `insects.js` y `bug-frames.js` |
 | Aldeanos | `rig-human.js` (`humanRig` el que se mueve, `humanFrame` quieto, `humanFar` de lejos) |
 | Espantapájaros | `scarecrow.js` |
 | Construcciones: materiales y piezas | `build-kit.js` |
@@ -145,6 +145,8 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`, `clock`, `cam`, `map`, `stats`, `simulate(ticks)`, `summon(x, y)` (un aldeano), `select(entidad, cosa)` y `paint(x, y, radio, tipo)`. `grid.eth` cuenta cuántas veces pasó cada conducta: sirve para encontrar las que nunca se disparan.
 
 `?jugar` en la dirección entra directo a un mundo, sin el menú.
+
+La pantalla de carga está escrita en `index.html` (no espera a ningún módulo) y se ve mientras `body` tenga la clase `loading`; la saca `menu.js` al mostrar el menú o entrar a un mundo.
 
 ## El programa de Windows
 

@@ -47,6 +47,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Se mueven con cuerpo físico, como en Rain World. Un trepador va siempre por el tronco, nunca en diagonal por el aire.
 - Las golondrinas anidan bajo el alero de una casa, en un peñasco o en un árbol; nunca en el volcán.
 - **Nombres que conoce cualquiera:** jaguar, cocodrilo, trucha, carpa, caballa, garza (no yaguareté, yacaré ni tararira). El macho de la vaca es el toro. Crías: ternero, lobito, osito, conejito, cervatillo, jabalí bebé.
+- **Los peces, vistos desde arriba** cuando nadan (2026-12-25), con los colores de su especie.
 
 ## A dónde va
 

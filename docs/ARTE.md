@@ -124,7 +124,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ### Piedras y minerales (`outcrop` en `src/render/diggings.js`)
 
-![Piedras y minerales, antes y desde la v257](img/minerales-en-la-roca.jpg)
+![Piedras y minerales, antes y desde la v259](img/minerales-en-la-roca.jpg)
 
 - **Son un pedazo de sierra que asoma:** un paredón chico con grietas y una tapa con luz, en los mismos tonos de la tabla del suelo (Sierra), 8 puntos por casilla, sin contorno y sin matitas al pie.
 - El mineral está adentro de la piedra: óxido en manchas que bajan por la cara, un filón de cuarzo con oro, lascas de vidrio.
@@ -139,7 +139,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ### Lo que cavan, juntan y pisan (`src/render/diggings.js`)
 
-![Hormigueros, madrigueras, oseras y nidos, antes y desde la v257](img/suelo-vivo-antes-y-ahora.jpg)
+![Hormigueros, madrigueras, oseras y nidos, antes y desde la v259](img/suelo-vivo-antes-y-ahora.jpg)
 
 - **No hay sprite:** cada obra dice qué queda a la vista en cada punto y `ground.js` lo pinta. El lomo de una madriguera es el pasto de ahí, con una rampa más ancha de sombra a luz (`P.turf`).
 - El pasto del borde cuelga sobre la tierra llana, pero no sobre lo que está levantado (`UP`): si no, le come la punta.
@@ -178,7 +178,11 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **Alas** (`render/feathers.js`): cobertoras claras arriba, remeras largas y oscuras abajo, la punta más oscura. Plegada (`wingFold`), abierta (`wingOpen`: las puntas se separan como dedos en águila y buitre), de piel con dedos (`wingSkin`, murciélago) y la cola en abanico (`tailFan`).
 - **Pichones:** cuerpo de plumón (`flesh` con pelaje suave), cabeza grande, pico corto.
-- **Peces** (`render/fish.js`): cada especie en `FISHES` (lomo, costado, panza, aletas, dibujo). La misma pintura nada, salta, queda varada y flota muerta.
+- **Peces fuera del agua** (`render/fish.js`), de costado: cada especie en `FISHES` (lomo, costado, panza, aletas, dibujo). La misma pintura salta, queda varada, flota muerta y es el ícono.
+- **Peces y tiburón nadando** (`render/from-above.js`, v258), **desde arriba**: lomo oscuro al medio, costados claros, un ojo a cada lado, aletas a los costados y cola que ondula; el cuerpo gira hacia el rumbo. Colores en `TOPS`, más vivos que de costado porque el agua los apaga, y otros más claros de noche (`NIGHT`). Nada de sombras finas abajo: parecían patas.
+
+![Peces y tiburón, antes y desde arriba, v258](img/peces-desde-arriba.jpg)
+
 - **Ballena:** el borde entre lomo, costado y panza lo tuerce `tuft`; vientre con manchas claras; hocico redondo.
 - **Insectos** (`render/bug-frames.js`): cuadros hechos píxel por píxel, porque miden de 5 a 12. Cabeza, tórax y abdomen de tonos distintos y un píxel de luz arriba. En los íconos van al triple, enteros.
 

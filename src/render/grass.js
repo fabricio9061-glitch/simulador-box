@@ -9,7 +9,7 @@ import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { HD_Z } from './hd.js';
 import { vnoise } from './noise.js';
 import { hueShade } from './pixel-light.js';
-import { dugAt } from './ground.js?v=257';
+import { dugAt } from './ground.js?v=259';
 import { onCrag, onCliff } from './mountain.js?v=241';
 
 // Cómo es el pasto de cada bioma: matas por casilla, alto máximo (píxeles de arte), color propio mezclado con el del suelo.

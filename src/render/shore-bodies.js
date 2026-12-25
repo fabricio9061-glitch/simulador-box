@@ -7,10 +7,10 @@
 // · La tortuga marina: el caparazón va encima de la columna y se inclina con ella; las aletas de adelante son patas largas
 //   que se estiran, se apoyan en la arena y tiran del cuerpo (las dos a la vez, como las de verdad), que se levanta un poco
 //   con cada brazada; las de atrás empujan; cavando el nido tiran arena; en el agua las aletas reman.
-import { newBody, stepBody, paintBody, bodyKey, mix, shade, px, R, line, voval, flesh, limb } from './body.js?v=257';
-import { tones } from './pixel-light.js?v=257';
-import { put, bake, now, blink, frac, clamp } from './rig-kit.js?v=257';
-import { lookOf } from './bodies.js?v=257';
+import { newBody, stepBody, paintBody, bodyKey, mix, shade, px, R, line, voval, flesh, limb } from './body.js?v=259';
+import { tones } from './pixel-light.js?v=259';
+import { put, bake, now, blink, frac, clamp } from './rig-kit.js?v=259';
+import { lookOf } from './bodies.js?v=259';
 
 // ---------------------------------------------------------------- rana
 const F_COL = { base: '#6bb544', back: '#478f34', belly: '#eee0a8', far: '#3c7a2e', near: '#5ba53c', paw: '#86c456', farPaw: '#4a8a38', limb: '#5ba53c', limb2: '#6bb544',

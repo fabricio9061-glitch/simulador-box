@@ -7,11 +7,11 @@
 // · el pichón de golondrina: con hambre estira el cuello y abre el pico pidiendo comida, más cuando algo le llama la
 //   atención (los padres que llegan); lleno, se acurruca y dormita;
 // · la cría del mono, prendida del lomo de la madre: mira lo mismo que mira la madre, se acomoda, parpadea y mueve la cola.
-import { SHARK_FIN2, SWCHICK2, MONKEY2 } from './critter-art.js';
-import { C, PI, clamp, frac, q, px, stamp, warp, tilt, bake, blink, line, put, origin } from './rig-kit.js?v=257';
-import { tones } from './pixel-light.js?v=257';
-import { flesh } from './flesh.js?v=257';
-import { paintFish } from './fish.js?v=257';
+import { SWCHICK2, MONKEY2 } from './critter-art.js';
+import { C, PI, clamp, q, px, stamp, bake, blink, line, put, origin } from './rig-kit.js?v=259';
+import { tones } from './pixel-light.js?v=259';
+import { flesh } from './flesh.js?v=259';
+import { paintFish } from './fish.js?v=259';
 
 const sub = (rows, x0, x1, y0, y1) => rows.slice(y0, y1 + 1).map(r => r.slice(x0, x1 + 1));
 
@@ -27,15 +27,15 @@ export function fishDraw(c, s, t) {
 }
 
 // ---- tiburón ----
-const SBW = 64, SBH = 22, SOX = 2, SOY = 2;
+const SBW = 64, SBH = 26, SOX = 2, SOY = 5;
 // Cuerpo físico, como los demás: una columna de vértebras (cadena) que no es un dibujo torcido. La onda del nado corre de
 // la cabeza a la cola y avanza según lo que nadó de verdad (más rápida y ancha cuando persigue); la cola tiene inercia:
 // al arrancar queda atrás y al frenar sigue de largo; el cuerpo se ve de costado bajo el agua, con el lomo oscuro y la panza
-// clara, la aleta pectoral que se abre al frenar, la cola con el lóbulo de arriba más largo, las branquias y el ojo; la
-// aleta de arriba (que asoma del agua) se echa atrás con la velocidad y se mece con el cuerpo.
+// clara, la aleta pectoral que se abre al frenar, la cola con el lóbulo de arriba más largo, las branquias y el ojo. Es el de
+// costado (varado, saltando, en los íconos); bajo el agua se lo ve desde arriba (from-above.js).
 const SH = { back: '#4b5b6b', base: '#738595', belly: '#e6eaec', fin: '#566777', dark: '#2a3440', eye: '#0e1218' };
 const SH_N = 14, SH_L = 54;
-const SH_R = i => { const u = i / (SH_N - 1); return u < 0.12 ? 1.6 + u * 18 : u < 0.4 ? 3.8 + (0.4 - u) * 1.2 : Math.max(0.8, 4.2 * (1 - (u - 0.4) / 0.6) ** 1.3); };
+const SH_R = i => { const u = i / (SH_N - 1); return u < 0.12 ? 1.8 + u * 28 : u < 0.4 ? 5 + (0.4 - u) * 1.2 : Math.max(0.8, 5.3 * (1 - (u - 0.4) / 0.6) ** 1.3); };
 export function sharkDraw(c, s, t) {
   const hunt = c.s === 'hunt', dt = clamp(s.dt, 0, 0.05);
   const v = (s.v ?? 0) * 32;                                             // píxeles del dibujo por segundo
@@ -59,6 +59,7 @@ export function sharkDraw(c, s, t) {
     const at = i => [P[i][0], P[i][1], SH_R(i)], [d2x, d2y, d2r] = at(9), [vx, vy, vr] = at(8);
     fin(d2x + 1.5, d2y - d2r + 0.6, d2x - 1.5, d2y - d2r + 0.6, d2x - 3, d2y - d2r - 2.6); fin(vx + 1.5, vy + vr - 0.8, vx - 1.5, vy + vr - 0.8, vx - 3, vy + vr + 2);   // la segunda de arriba y la de abajo
     flesh(P.map((_, i) => at(i)), { base: SH.base, back: SH.back, belly: SH.belly, backAt: -0.12, bellyAt: 0.34 }, { fur: { n: 0.12, e: 0, s: 5 } });
+    { const [x9, y9, r9] = at(5); fin(x9 + 4, y9 - r9 + 0.8, x9 - 3.5, y9 - r9 + 0.8, x9 - 4, y9 - r9 - 4.5); }   // la aleta del lomo, triangular
     const [px0, py0] = P[3], fa = 0.55 - brake * 0.6;                    // la pectoral: se abre para frenar
     fin(px0 + 2, py0 + 1.6, px0 - 2.2, py0 + 2.4, px0 - Math.cos(fa) * 9, py0 + 2 + Math.sin(fa) * 9);
     const [hx, hy] = P[0];
@@ -67,11 +68,7 @@ export function sharkDraw(c, s, t) {
     line(hx - 5, hy + 2 + gape, hx - 1, hy + 1.4, SH.dark);               // la boca (abierta cuando ataca)
     if (gape) { line(hx - 5, hy + 3, hx - 2, hy + 3, '#8a3038'); for (let k = 0; k < 3; k++) px(Math.round(hx - 5 + k * 1.6), Math.round(hy + 2.4), '#ffffff'); }
   });
-  // la aleta de arriba: se echa para atrás con la velocidad y se mece con la onda del cuerpo
-  const f = (s.fin ??= {}); f.t = s.t; f.fps = s.fps; f.pick = s.pick;
-  const lean = q(clamp(-(s.v ?? 0) * 0.08, -0.35, 0) + Math.sin(s.sw * 2 * PI - 1.6) * 0.06, 20);
-  const fin = bake(f, `${lean}`, 16, 15, () => { tilt(lean, 6); stamp(SHARK_FIN2, 1, 1); tilt(0); });
-  return { img, ax: SOX + 30, ay: SOY + 7, fin: { img: fin, ax: 7, ay: 13 } };
+  return { img, ax: SOX + 30, ay: SOY + 7 };
 }
 
 // ---- pichón de golondrina (en el nido) ----

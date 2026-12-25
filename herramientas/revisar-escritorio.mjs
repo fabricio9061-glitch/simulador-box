@@ -18,7 +18,7 @@ async function abrir() {
   const a = await _electron.launch({ executablePath: programa, args: [`--user-data-dir=${datos}`, ...(process.getuid?.() === 0 ? ['--no-sandbox'] : [])] });
   const p = await a.firstWindow();
   p.on('pageerror', e => errores.push(e.stack)); p.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
-  await p.waitForSelector('.mhome', { timeout: 60000 });
+  await p.waitForSelector('[data-screen=home] .mhome', { timeout: 60000 });
   return [a, p];
 }
 const cerrar = a => Promise.all([a.waitForEvent('close', { timeout: 40000 }), a.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].close(); })]);
