@@ -252,6 +252,7 @@ function turning(s) {
 export function raptorBody(c, s, t) {
   const vul = c.k === 'vulture', perch = vul ? c.s === 'nest' || c.s === 'eat' || c.s === 'wait' || (c.s === 'home' && s.z < 0.5) || (c.s === 'down' && s.z < 0.5) : c.s === 'nest' || c.s === 'eat';
   if (vul && c.sun && c.s === 'nest') return flyBody(c, s, t, 'vulture', { hz: 0, amp: 0.8, dive: false, turn: 0, glide: 0.5 });   // al sol de la mañana, con las alas abiertas de par en par
+  if (c.spo && s.z < 0.5) return flyBody(c, s, t, vul ? 'vulture' : 'eagle', { hz: c.spo.hit ? 3 : 0, amp: 0.8, dive: false, turn: 0, glide: 0.5 });   // tapa la comida con las alas abiertas (ai/spoils.js)
   if (!perch) {
     const climbing = c.s === 'climb' || (c.s === 'home' && s.vz > 0.05) || (!vul && c.s === 'home');
     return flyBody(c, s, t, vul ? 'vulture' : 'eagle', { hz: climbing ? (vul ? 1.6 : 2.2) : 0, amp: 0.8, dive: !vul && c.s === 'dive', turn: turning(s), glide: 1.2 });

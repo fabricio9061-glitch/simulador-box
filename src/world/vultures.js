@@ -1,6 +1,6 @@
 // Buitres: los carroñeros de la isla. Viven en colonia en los riscos de la montaña; de día planean muy alto en círculos
 // lentos buscando cadáveres (o siguen a otro buitre que bajó) y se los comen hasta dejar los huesos, así no se pudren
-// ni se llenan de moscas. Si un lobo, un oso o un zorro está comiendo, esperan a un costado. Al atardecer vuelven al
+// ni se llenan de moscas. Si otro más fuerte está comiendo, esperan a un costado (ai/spoils.js). Al atardecer vuelven al
 // risco. Crían un solo pichón por año y pueden pasar varios días sin comer, pero sin cadáveres se mueren de hambre.
 import { mouthTo, meatAt, toNest, bringStep } from './bite.js';
 import { B } from './biomes.js';
@@ -9,6 +9,7 @@ import { clamp, fly3 } from './critters.js';
 import { hasNestlings } from './critter-life.js';
 import { decide } from '../ai/critter-brain.js';
 import { seenFromSky } from '../ai/larder.js';
+import { crowdedBy } from '../ai/spoils.js';
 
 // Un risco para anidar: montaña (o colinas, si no hay), sin árboles ni lava ni casas cerca.
 export function cliffHome(grid, rng, near = null) {
@@ -64,9 +65,13 @@ export function vultureStep(grid, rng, o, tick, env) {
       if (!c || c.car.meat <= 0.3 || !seenFromSky(c.car)) { o.carc = null; if (!toNest(grid, o, 'climb')) o.s = 'climb'; return; }   // (la taparon: no llegan a la carne)
       const f = meatAt(w, o.carc);
       if (o.s === 'eat' && !mouthTo(o, f, 0.03)) return;                  // se acerca a los saltitos hasta tener la carne en el pico
-      if (o.s === 'wait' && Math.hypot(o.x - c.x, o.y - c.y) < 2) { fly3(o, c.x + o.side * 2.2, c.y + 0.4, 0, 0.05); return; }
+      if (o.s === 'wait') {                                               // cada uno en su lugar de la ronda, a los saltitos
+        const far = Math.hypot(o.x - c.x, o.y - c.y), u = o.ph % 1;
+        if (o.hop || far < 2 || far > 3.6) { o.hop = !fly3(o, c.x + (o.side || 1) * (2.3 + u * 0.8), c.y + 0.35 + (o.ph * 7 % 1 - 0.5) * 2, 0, 0.05); return; }
+        o.face = c.x >= o.x ? 1 : -1;
+      }
       if (tick % 20) return;
-      if (hunterAt(w, c.x, c.y, 1.8)) {                                  // un lobo o un oso comiendo: esperan a un costado
+      if (crowdedBy(w, o, o.carc)) {                                     // otro más fuerte comiendo (un lobo, un oso, un jaguar, un cocodrilo...): esperan a un costado
         if (o.s === 'eat') { o.s = 'wait'; o.side = o.x < c.x ? -1 : 1; }
         return;
       }
@@ -113,16 +118,7 @@ function findCarcass(w, grid, o) {
   for (const v of grid.critters) if (v.k === 'eagle' && !v.gone && v.s === 'eat' && v.meal != null && (w.get(v.meal, 'Carcass')?.meat ?? 0) > 1.5 && Math.hypot(v.x - o.x, v.y - o.y) < 70) return v.meal;   // también miran a las águilas: donde una bajó a comer, hay carne
   return null;
 }
-function hunterAt(w, x, y, r) {
-  for (const e of w.query('Species', 'Position', 'Health')) {
-    const id = w.get(e, 'Species').id;
-    if (id !== 'wolf' && id !== 'bear' && id !== 'fox') continue;
-    const p = w.get(e, 'Position');
-    if (Math.hypot(p.x - x, p.y - y) < r && !w.get(e, 'Brain')?.asleep) return e;
-  }
-  return null;
-}
 export const VULTURE_DOING = {
   nest: 'posado en su risco', soar: 'planeando muy alto en círculos, buscando cadáveres', climb: 'subiendo en círculos', home: 'volviendo al risco',
-  down: '¡bajando a un cadáver!', eat: 'comiendo carroña', wait: 'esperando a un costado que el lobo termine de comer',
+  down: '¡bajando a un cadáver!', eat: 'comiendo carroña', wait: 'esperando a un costado que el más fuerte termine de comer',
 };

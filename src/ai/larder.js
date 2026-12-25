@@ -11,14 +11,12 @@
 //   águila y búho: lo que no terminan lo dejan y vuelven (el búho guarda presas en una rama, sobre todo en invierno).
 //   tiburón: vuelve a morder lo que mató mientras flote.
 // Lo que queda tapado dura más (no le da el sol ni lo encuentran las moscas) y los buitres no lo ven desde arriba; los que
-// cazan con la nariz lo encuentran solo de más cerca. Cualquiera puede robarlo: el dueño, si está cerca, lo defiende (o se
-// lo deja al más fuerte).
+// cazan con la nariz lo encuentran solo de más cerca. Cualquiera puede robarlo: el dueño, si está cerca, lo defiende
+// (ai/spoils.js).
 import { TICKS_PER_DAY } from '../core/time.js';
 import { KG, NEED } from './diet.js';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
-import { mindOf } from './mind.js';
-import { kin } from './herd.js';
 
 export const KEEP = { wolf: 'stay', bear: 'cover', fox: 'bury', snake: 'whole', jaguar: 'drag', caiman: 'stash', eagle: 'perch', owl: 'perch', shark: 'circle' };
 const DAY = TICKS_PER_DAY;
@@ -80,45 +78,6 @@ export function biteC(o, car, bite) {
   return b;
 }
 
-// El dueño, cerca de su presa, ve si otro se la quiere comer. Al más chico lo echa; al más fuerte se la deja (y se acuerda).
-// Devuelve 'lost' si se la dejó, 'shoo' si echó a alguien, o null.
-export function guardKill(w, grid, ce, me, tick, rng) {
-  if (!w?.has(ce, 'Carcass')) return null;
-  const q = w.get(ce, 'Position'), my = strength(w, me), meId = me.ecs != null ? w.get(me.ecs, 'Species').id : me.k;
-  let out = null;
-  for (const o of w.query('Brain', 'Species', 'Position')) {
-    if (o === me.ecs) continue;
-    const b = w.get(o, 'Brain'), id = w.get(o, 'Species').id;
-    if (b.job?.type !== 'Hunt' || b.job.target !== ce) continue;
-    if (id === meId && (SPECIES[id]?.pack || (me.ecs != null && kin(w, me.ecs, o)))) continue;   // los de su manada (o su familia) comen con él
-    const p = w.get(o, 'Position'); if (Math.hypot(p.x - q.x, p.y - q.y) > 4) continue;
-    const them = strength(w, { ecs: o });
-    if (my >= them * 0.8 || (id === meId && my >= them * 0.6)) {          // lo echa
-      b.retreat = { x: q.x, y: q.y, until: tick + 220 }; (b.cooldown ??= {}).Hunt = tick + 400; b.fight = { k: meId, at: tick, role: 'robbed' };
-      b.job.giveUpAt = 0; b.job.target = null;
-      if (rng() < 0.5) floatText(p.x, p.y - 1, `¡${cap(A(meId))} lo echa de su presa!`, '#ffd890');
-      out = 'shoo';
-    } else {                                                             // el otro es más fuerte: se la deja
-      floatText(q.x, q.y - 1.2, `¡${cap(A(id))} le quitó la presa al ${NAME(meId)}!`, '#ffd890');
-      const car = w.get(ce, 'Carcass'); car.own = o; car.ownK = id; car.ownAt = tick;
-      return 'lost';
-    }
-  }
-  for (const v of grid?.critters ?? []) {                                // los buitres que bajaron: los espanta
-    if (v.k !== 'vulture' || v.gone || v.carc !== ce || (v.s !== 'eat' && v.s !== 'wait')) continue;
-    if (Math.hypot(v.x - q.x, v.y - q.y) > 3) continue;
-    v.s = 'climb'; v.carc = null; v.t = 0; out = 'shoo';
-    if (rng() < 0.3) floatText(v.x, v.y - 1, '¡Espanta a los buitres!', '#ffd890');
-  }
-  return out;
-}
-function strength(w, me) {
-  if (me.ecs != null) {
-    const e = me.ecs, id = w.get(e, 'Species').id, sp = SPECIES[id], h = w.get(e, 'Health');
-    return (sp.attack ?? 5) * (w.get(e, 'Genes')?.size ?? 1) * Math.sqrt((h?.max ?? 50) / 50) * Math.max(0.2, (h?.hp ?? 1) / (h?.max ?? 1)) * (0.7 + 0.6 * mindOf(w, e).bold);
-  }
-  return ({ jaguar: 40, caiman: 40, eagle: 8, owl: 4, shark: 60 }[me.k] ?? 10) * (me.vh ?? 1);
-}
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
 // Para la ficha del animal: su presa guardada, en palabras.

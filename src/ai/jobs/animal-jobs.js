@@ -24,7 +24,8 @@ import { scentTrail, nextScent, NOSE } from '../smell.js';
 import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { TERRITORY, marksNear, seekZone } from '../territory.js';
-import { fightBack, carcassRival } from '../fight.js';
+import { fightBack } from '../fight.js';
+import { SPOILS_JOBS, glaring } from '../spoils.js';
 import { KEEP, claim, myKill, forgetKill, uncover } from '../larder.js';
 import { DIG_NEST_JOBS } from './dig-nest.js';
 import { LARDER_JOBS, sleepByKill } from './larder-jobs.js';
@@ -152,6 +153,7 @@ export const JOBS = {
   ...Object.fromEntries(['DenDig', 'DenNest', 'DenTend', 'DenFood', 'DenStay', 'DenRoam', 'DenEat', 'DenHide'].map(k => [k, DJ(k)])),
   ...Object.fromEntries(['BearDig', 'BearBed', 'BearNurse', 'BearCub', 'BearCave', 'BearDuel'].map(k => [k, BJ(k)])),
   ...DIG_NEST_JOBS,                                                    // los huevos de tortuga enterrados (dig-nest.js)
+  ...SPOILS_JOBS,                                                       // defender la comida, esperar las sobras (ai/spoils.js)
   ...LARDER_JOBS,                                                       // lo que sobra de la presa (larder-jobs.js)
   Dig: WJ('Dig', 'Cavando su madriguera'),
   Hoard: WJ('Hoard', 'Juntando comida para guardar'),
@@ -675,7 +677,7 @@ export const JOBS = {
             if (KEEP[spId]) claim(w, t, b0, e, spId, ctx.tick);          // es suya: se acuerda de dónde quedó (ai/larder.js)
             if (carcass.hid) { uncover(carcass); job.label = 'Destapa su presa y come'; }
           }
-          if (ctx.tick >= (job.rivalAt ?? 0)) { job.rivalAt = ctx.tick + 30; const r = carcassRival(w, ctx.rng, ctx.tick, e, t, q); if (r) { if (r === 'FAIL') forgetKill(b0); return r; } }   // otro cazador comiendo lo mismo: el más fuerte se queda
+          if (glaring(job, ctx.tick)) { job.label = 'Le gruñe al que se le arrima'; return 'RUNNING'; }   // (ai/spoils.js)
           const n = w.get(e, 'Needs'), bite = Math.min(carcass.meat, 0.08);
           carcass.meat -= bite; n.hunger = Math.min(1, n.hunger + bite / (sp0.meal ?? 12));   // la serpiente y el zorro se llenan con presas chicas
           job.ate = (job.ate ?? 0) + bite;

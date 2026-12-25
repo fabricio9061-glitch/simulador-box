@@ -57,7 +57,8 @@ import { taste, ate, mealFrac, idOf } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { seaTick, seaLifeDay, initSeaLife, seaInfo, releaseSea, whaleBody, biteSpot } from './whales.js';
 import { kgOf as krillKgOf } from './krill.js';
-import { seenFromSky, claim, myKill, biteC, guardKill, killText } from '../ai/larder.js';
+import { seenFromSky, claim, myKill, biteC, killText } from '../ai/larder.js';
+import { blockedFrom, spoilStep, spoilsDoing } from '../ai/spoils.js';
 const DRINK_NAME = { monkey: 'Mono', tortoise: 'Tortuga de tierra', jaguar: 'Jaguar', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
@@ -218,6 +219,7 @@ export function critterSystem(w, grid, rng, tick) {
     if (c.gone || c.away || c.k === 'krill' || c.k === 'whale') continue;   // (los que migraron están lejos, en el sur; los del mar abierto: seaTick)
     if (critterSwim(grid, c, tick)) continue;                           // le hundieron el suelo: nada hasta la orilla
     if (fireRun(grid, c, tick)) continue;                               // ¡fuego! deja todo y se aleja de las llamas
+    if (spoilStep(w, grid, rng, c, tick)) continue;                     // frente a otro por la comida, o esperando las sobras (ai/spoils.js)
     if (drinkStep(grid, rng, c, tick, env)) continue;                  // yendo a tomar agua (o tomando)
     if (bodyPause(c, tick)) continue;                                   // dudando, duro de miedo u olfateando: no avanza
     if (c.k === 'duck') duckStep(grid, rng, c, tick, env);
@@ -1704,6 +1706,10 @@ export function critterNear(grid, x, y, r = 0.8) {
   return best;
 }
 export function critterInfo(grid, best) {
+  const html = infoText(grid, best), now = html && spoilsDoing(best);     // peleando por la comida o esperando las sobras: eso va primero
+  return now ? html.replace(/(<\/strong>)[^·]*/, `$1${now} `) : html;
+}
+function infoText(grid, best) {
   const dt = drinkText(best);
   if (dt) return `<strong>${DRINK_NAME[best.k] ?? 'Animal'}</strong>${dt} · Todos los animales toman agua: cuando tienen sed van hasta un lago o un río; si no encuentran, se mueren de sed`;
   if (best.k === 'stranded') {
@@ -2122,7 +2128,7 @@ function eaglePrey(grid, env, e) {
     if (d < bd) { bd = d; best = p; }
   }
   if (!best && hungry && w) for (const q of w.query('Carcass', 'Position')) {   // con hambre baja a la carroña (en invierno es lo que más come)
-    if (w.get(q, 'Carcass').meat <= 3 || (!seenFromSky(w.get(q, 'Carcass')) && e.kill?.kid !== w.get(q, 'Carcass').kid)) continue;   // tapada: no la ve (salvo la suya)
+    if (w.get(q, 'Carcass').meat <= 3 || blockedFrom(e, q, env.tick) || (!seenFromSky(w.get(q, 'Carcass')) && e.kill?.kid !== w.get(q, 'Carcass').kid)) continue;   // tapada: no la ve (salvo la suya)
     const p = w.get(q, 'Position'), d = Math.hypot(p.x - e.x, p.y - e.y);
     if (d < bd) { bd = d; best = { q, id: 'carrion', x: p.x, y: p.y }; }
   }
@@ -2172,7 +2178,6 @@ function eagleStep(grid, rng, o, tick, env) {
       const c = o.meal != null ? env.w?.get(o.meal, 'Carcass') : null;
       if (c && !mouthTo(o, meatAt(env.w, o.meal), 0.03)) return;
       if (c && o.t % 10 === 0) biteC(o, c, 0.25);
-      if (c && o.t % 40 === 0) guardKill(env.w, grid, o.meal, o, tick, rng);
       if (--o.t > 0 && (!c || ((o.vf ?? 1) < 0.98 && c.meat > 0.3))) return;
       if (c && c.meat > 1.5) claim(env.w, o.meal, o, o.e, 'eagle', tick);   // lo que no terminó: vuelve mañana
       o.meal = null; if (!toNest(grid, o, 'climb')) o.s = 'climb'; return;

@@ -28,7 +28,7 @@ import { parSnap } from './pond-life.js';
 import { learnHunt, huntSkill, fearOf } from '../ai/learning.js';
 import { fightBack, shunned, fearCost, passedBy } from '../ai/fight.js';
 import { contest, rivalOf, bond, defend } from '../ai/relations.js';
-import { claim, myKill, biteC, guardKill, cover, killText } from '../ai/larder.js';
+import { claim, myKill, biteC, cover, killText } from '../ai/larder.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const ECS_PREY = new Set(preyIn('caiman', Object.keys(SPECIES)).filter(b => b !== 'human'));   // (a una persona, aparte: más abajo)   // de la cadena alimentaria (foodweb.js)
@@ -174,7 +174,6 @@ export function caimanStep(w, grid, rng, o, tick, env) {
       const c = o.meal != null ? w?.get(o.meal, 'Carcass') : null;
       if (c && !mouthTo(o, meatAt(w, o.meal), 0.025, (x, y) => wetIn(grid, L, x, y) || grid.terrainPassable(Math.floor(x), Math.floor(y)))) return;   // las fauces en la presa
       if (c && tick % 40 === 0) { biteC(o, c, 1.5); if (c.meat <= 0) o.meal = null; }
-      if (c && tick % 60 === 0) guardKill(w, grid, o.meal, o, tick, rng);   // los buitres no se le acercan
       if (tick % 90 === 0 && wet) env.splash?.(o.x, o.y);
       if (--o.t > 0 && (!c || (o.vf ?? 1) < 0.98)) return;
       if (c && c.meat > 2) {                                            // lleno: lo que sobra lo deja en el agua de la orilla y se queda cerca
@@ -268,7 +267,6 @@ export function caimanStep(w, grid, rng, o, tick, env) {
       if (Math.hypot(own.x - o.x, own.y - o.y) < 1.6) { o.meal = own.e; o.s = 'eat'; o.t = 600; own.car.hid = Math.min(own.car.hid ?? 0, 0.3); return; }
       o.tx = own.x; o.ty = own.y; o.t = 200; o.toKill = true; return;
     }
-    guardKill(w, grid, own.e, o, tick, rng);
   }
   const hungry = (o.vf ?? 1) < 0.65 && !winter;
   const p = hungry ? findPrey(w, grid, o, L, env, tick) : null;
