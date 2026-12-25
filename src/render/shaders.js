@@ -216,6 +216,10 @@ export class Shaders {
       const p = world.get(e, 'Position'), f = 1 + Math.sin(now / 300 + e) * 0.03 + Math.sin(now / 97 + e * 3) * 0.02;
       this.#light(p.x, p.y + 0.3, 3.6 * k * f, 0.62, 0.39, 0.17, 0, v);
     }
+    if (dark > 0.02 && grid.coalMines?.length) for (const e of world.query('Person', 'Brain')) {   // el farol de la mina con gente adentro
+      const b = world.get(e, 'Brain'), m = b.inside && b.job?.type === 'MineCoal' && grid.coalMines.find(q => q.id === b.job.mine);
+      if (m) this.#light(m.x + 0.5, m.y + 0.7, 2.2, 0.4, 0.25, 0.11, 0, v);
+    }
     for (const i of grid.fireList ?? []) { const f = 0.85 + 0.15 * Math.sin(now / 70 + i * 1.7); this.#light(i % grid.w + 0.5, ((i / grid.w) | 0) + 0.2, 3.6 * f, 0.5 * f, 0.17 * f, 0.07 * f, 0.5, v); }
     const seen = new Set();                                          // lava: una luz cada 2x2 casillas
     for (const i of grid.lavaList ?? []) {

@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v332 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v334 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v332 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v334 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -12,10 +12,6 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-- **Que los aldeanos construyan minas y extraigan carbón** (25 dic: "que los aldeanos construyan minas y extraigan carbon"). Está terminado en la rama `claude/mina-de-carbon`, **sin publicar**, con `main` hasta la v331 y numerado v332.
-  - **Hecho:** vetas de carbón en las laderas, la mina (abrirla, trabajarla, agotarse), la ficha al tocarla, el carbón en la herrería y en el fogón de invierno, y los documentos. Cómo está armado: "Las minas de carbón" en `ARQUITECTURA.md` de la rama.
-  - **Falta:** 1) traer `main`; si el número 332 ya se usó, tomar el siguiente en `VERSION`, en todos los `?v=` y donde los documentos de la rama dicen v332. 2) correr `node herramientas/revisar.mjs`, también con `--celular`. 3) publicar, mandarle al dueño una captura y borrar esta entrada.
-  - **Probado y sin probar:** en la línea "Minas de carbón (v332)" de este archivo, en la rama. Las partidas largas se hicieron con `main` hasta la v327 (semilla 11) y la v329 (2026 y 777); con la v331 solo pruebas cortas.
 - **Que la tierra radiactiva tenga vida propia y deje secuelas, y poder pintarla desde Terreno.** Está terminada y probada en la rama `claude/tierra-radiactiva-viva` (**sin publicar**). Es lo más corto de esta lista: falta traer `main`, ponerle número y publicarla.
   - **El pedido** (25 dic): a la propuesta de darle vida propia y secuelas en los animales, "Si como chernobyl"; "recuerda agregar el bioma en terreno"; "Busca información en google sobre como la radiación afecta el ambiente como en chernobyl".
   - **Hecho en la rama:** la ficha «Radiactiva» en Terreno (lo pintado no sana solo; se limpia pintando otro bioma encima); con los días crecen hongo negro, setas, hojarasca, ajenjo, abedules ralos y pinos sin punta, y los troncos secos casi no se pudren; el animal que estuvo muy enfermo pierde pelo, ve menos y puede quedar sin cría; las crías pueden nacer con manchas blancas, oscuras, chicas y débiles o blancas, y se hereda. También corrige una mancha de color en el fondo de los cráteres y las ramas con nieve en primavera, que ya están en el juego publicado. README, REGLAS, ARTE, ARQUITECTURA y PENDIENTES ya están escritos en la rama.
@@ -92,6 +88,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 
 - Los reinos se disputan la fauna (v330): si le gusta y si pasa mucho o poco. Preparando el caso en las semillas 777, 2026 y 11 se vio cazar, pescar y llevarse un animal en tierra ajena, que los vean, el reclamo y la pelea, ganada por uno y por otro. Sin preparar nada, en 4 días de la semilla 777 se pelearon y terminaron en guerra por los animales; en la 11 solo se dieron cuenta de que la caza cercana era del vecino, y en la 2026 no pasó nada. Falta ver al rey empezar una guerra por la comida, el permiso del que la gana y la pesca en barco frente a la costa de otro.
 - Nada encimado (v328): si ya no ve nada mal. En las semillas 2026, 11 y 777, con pueblos de 2 a 4 días, no quedó nada encimado; una partida guardada de la v323 se acomodó al abrirla. No se mira la copa de un árbol sobre otro árbol, ni la gente y los animales (eso es `bodies-apart.js`). Falta un pueblo grande de muchos días, con murallas y castillo ganado jugando (el castillo se probó puesto a mano).
+- Minas de carbón (v334): si le gusta cómo se ven y si hay poco o mucho carbón. Se probó hasta el invierno (días 22 a 24) con 12 aldeanos en las semillas 2026, 11 y 777: en las tres abrieron su mina solos (entre los días 6 y 11), sacaron entre 16 y 52 de carbón y lo quemaron en invierno. La herrería con carbón, la veta agotada, el toque sobre la mina, guardar y cargar, y una partida sin carbón se probaron preparando el caso. Con dos reinos en las tres semillas (10 días): en la 2026 y la 777 abrieron mina; en la 11 todavía no. Un pueblo muy ocupado la dejaba días sin empezar: ahora, cuanto más se posterga, más pesa. Tocarla en celular simulado anda bien. **Falta:** una bomba al lado deja el cráter pero no daña la mina.
 - Las barras de abajo iguales (v327): si le gusta el modelo de Vida, a todo el ancho, para todas. Se probó en PC y en celular simulado, parado y acostado.
 - El almacén después de cargar (v331): con ese arreglo, un pueblo de una partida reabierta junta más comida que antes. Falta que el dueño diga si las suyas repuntan.
 - El botón «Planos» (v326): si con eso alcanza. Se probó en PC y en celular simulado, parado y acostado, con planos puestos a mano.

@@ -159,6 +159,8 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Una cantera al borde de la sierra, v305](img/cantera.jpg)
 
+- **El carbón** (v334) es un manto ancho y casi negro con otro más fino al lado, y unos pocos puntos claros que brillan. Con tonos parecidos a los de la sombra de la sierra no se distinguía de una grieta: por eso es más oscuro que toda la roca.
+- **La boca de la mina** (`mine.js`): dos postes y un travesaño de madera contra la roca oscura, rieles de madera y un montón de carbón al costado que crece. Con gente adentro, un farol prendido; agotada, tablas cruzadas.
 - La obsidiana son lascas de vidrio paradas (`shards`).
 - Siete tonos por mineral, para que caigan en los mismos escalones que la roca:
 
@@ -167,6 +169,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 | Óxido | `#33262f` `#4a3238` `#654042` `#7f4f45` `#98624f` `#b07c62` `#c69a7e` |
 | Cuarzo | `#4a4859` `#65636f` `#84818a` `#a29ea3` `#bcb7b5` `#d2ccc4` `#e8e2d6` |
 | Oro | `#54402f` `#7a5a30` `#a27a34` `#c89a3a` `#e2b94c` `#f2d676` `#fdf0b4` |
+| Carbón | `#08080c` `#0c0b11` `#121118` `#191922` `#23242e` `#3a3d4a` `#9aa2b6` |
 | Obsidiana | `#15111f` `#211b31` `#31284b` `#493d6c` `#6f629c` `#a196cc` `#d3cbf2` |
 
 ### Nubes, algas, fuego e íconos (v265)
