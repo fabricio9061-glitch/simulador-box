@@ -1,7 +1,7 @@
 import { BUILD, placePlan, bigKind } from './build.js';
 import { FARM } from './farm.js';
 import { canSettle } from './ground.js';
-import { findPath } from '../ai/pathfinding.js';
+import { chooseSite } from './townplan.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { makeBarracks } from './military.js';
@@ -56,19 +56,8 @@ export function spacious(grid, x, y) {
   }
   return true;
 }
-// Lugar para una choza: el más cercano al centro, en anillos, que se pueda alcanzar caminando.
-// Primero busca en una cuadrícula de 5x5 alrededor del centro: las casas quedan alineadas en cuadras, con calles de dos casillas entre ellas.
-const LATTICE = 5, onLattice = (dx, dy) => dx % LATTICE === 0 && dy % LATTICE === 0;
-export function hutSite(grid, center) {
-  const [cx, cy] = center;
-  for (const grid5 of [true, false]) for (let r = 5; r <= 22; r++) {   // desde 5: deja lugar al ayuntamiento
-    const ring = [];
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && (!grid5 || onLattice(dx, dy))) ring.push([cx + dx, cy + dy]);
-    ring.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
-    for (const [x, y] of ring) if (canHut(grid, x, y) && spacious(grid, x, y) && findPath(grid, cx, cy, x, y, { adjacent: true, maxNodes: 3000 })) return [x, y];
-  }
-  return null;
-}
+// Dónde va un edificio nuevo: lo piensa townplan.js según para qué es. Devuelve [x, y] (con .why, el motivo) o null.
+export const hutSite = (grid, village, kind = 'hut') => chooseSite(grid, village, kind, { fits: (x, y) => canHut(grid, x, y) && spacious(grid, x, y) });
 
 export function makeHut(w, grid, village, x, y) {
   const hut = w.create();
@@ -169,6 +158,7 @@ export function housingSystem(w, grid, village, tick) {
       else if (kind === BUILD.PLAZA) makePlaza(w, grid, village, x, y);
       else if (kind === BUILD.TAVERN) makeTavern(w, grid, village, x, y);
       else makeWorkshop(w, grid, village, x, y, kind);
+      if (village.whys?.[k]) { for (const e of w.query('Structure', 'Position')) { const p = w.get(e, 'Position'); if (Math.floor(p.x) === x && Math.floor(p.y) === y) w.get(e, 'Structure').why = village.whys[k]; } delete village.whys[k]; }
     }
     rehome(w, village);
   }
@@ -181,7 +171,7 @@ export function housingSystem(w, grid, village, tick) {
   const pending = grid.planList.filter(i => grid.plan[i] === BUILD.HUT && grid.planOwner[i] === (village.id ?? 0)).length;
   const camped = w.get(village.storage, 'Structure')?.kind !== 'stash';    // modo Dios: primero el campamento, después las chozas
   if (camped && village.auto !== false && people + 2 > beds + pending * BEDS_PER_HUT && pending < 1 + Math.floor(people / 12)) {   // un pueblo grande levanta varias a la vez; desde cero las traza el jugador
-    const site = hutSite(grid, village.center);
+    const site = hutSite(grid, village);
     if (site) placePlan(grid, site[0], site[1], BUILD.HUT, village.id ?? 0);
   }
 }

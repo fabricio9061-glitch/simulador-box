@@ -161,9 +161,8 @@ export function makeTavern(w, grid, village, x, y) {
 export const tavernOf = (w, v) => (alive(w, v?.tavern) ? v.tavern : null);
 export const drinksIn = (w, t) => { const inv = t != null ? w.get(t, 'Inventory') : null; return countOf(inv, 'mead') + countOf(inv, 'beer'); };
 // Lugar para la taberna: frente a la plaza si hay, si no cerca del centro.
-export function tavernSite(w, grid, village) {
-  const p = plazaOf(w, village), q = p != null ? w.get(p, 'Position') : null;
-  return (q && hutSite(grid, [Math.floor(q.x), Math.floor(q.y)])) ?? hutSite(grid, village.center);
+export function tavernSite(grid, village) {
+  return hutSite(grid, village, 'tavern');
 }
 
 // ---- cada tanto ----
@@ -244,7 +243,7 @@ export function commonsWant(w, grid, village, store, adults, pending) {
     const s = apiarySite(grid, village.center); if (s) return [BUILD.APIARY, s];
   }
   if (!tavernOf(w, village) && !pending(BUILD.TAVERN) && huts >= 6 && adults >= 8 && countOf(store, 'wood') >= 14 && (alive(w, village.apiary) || countOf(store, 'wheat') >= 30)) {
-    const s = tavernSite(w, grid, village); if (s) return [BUILD.TAVERN, s];
+    const s = tavernSite(grid, village); if (s) return [BUILD.TAVERN, s];
   }
   return null;
 }

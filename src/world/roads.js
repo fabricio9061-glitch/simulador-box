@@ -19,7 +19,7 @@ const wearable = (grid, i) => !grid.built[i] && !grid.blocked[i] && !grid.farm[i
 export function stepOn(grid, i) {
   const r = grid.road[i];
   if (r === ROAD.STONE || !wearable(grid, i)) return r;
-  const v = grid.wear[i] = Math.min(MAX_WEAR, grid.wear[i] + 1);
+  const v = grid.wear[i] = Math.min(MAX_WEAR, grid.wear[i] + (grid.street?.[i] === 1 ? 0.2 : 1));   // al lado de un sendero trazado (townplan.js) cuidan el pasto
   const lv = levelOf(v);
   if (lv > r) { grid.road[i] = lv; grid.grass[i] = Math.min(grid.grass[i], grid.grassMax(i) * (lv === ROAD.DIRT ? 0.1 : 0.5)); }
   return grid.road[i];
@@ -28,8 +28,9 @@ export function stepOn(grid, i) {
 // Cada cuarto de día el desgaste baja; donde ya no pasa nadie el camino se borra.
 export function roadSystem(grid, tick) {
   if (tick % STEP) return;
-  const { wear, road } = grid;
+  const { wear, road } = grid, street = grid.street;
   for (let i = 0; i < wear.length; i++) {
+    if (street?.[i] === 2 && wear[i] < TRAIL_AT + 3 && road[i] !== ROAD.STONE && wearable(grid, i)) { wear[i] = TRAIL_AT + 3; if (!road[i]) { road[i] = ROAD.TRAIL; grid.grass[i] = Math.min(grid.grass[i], grid.grassMax(i) * 0.5); } }   // los senderos del pueblo se mantienen
     if (!wear[i]) continue;
     if (road[i] === ROAD.STONE) { wear[i] = 0; continue; }
     wear[i] *= DECAY;
