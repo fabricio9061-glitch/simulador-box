@@ -1,4 +1,4 @@
-import { onCave } from './ground.js';
+import { onCave, onRock } from './ground.js';
 import { takePondFish } from './pond-life.js';
 import { lakeAt } from './lakes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -73,7 +73,7 @@ export function shoreSpot(grid, x, y, r = 22) {
 
 // Muelle: casilla de tierra libre con aguas bajas al lado (en una de las 4 direcciones).
 export function canDock(grid, x, y) {
-  if (!grid.terrainPassable(x, y) || onCave(grid, x, y, 1)) return false;
+  if (!grid.terrainPassable(x, y) || onCave(grid, x, y, 1) || onRock(grid, x, y)) return false;
   const i = y * grid.w + x;
   if (grid.blocked[i] || grid.built[i] || grid.plan[i] || grid.farm[i] !== FARM.NONE) return false;
   return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isWater(grid, x + dx, y + dy, [B.shallow]) && bigWater(grid, x + dx, y + dy));

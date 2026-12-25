@@ -4,7 +4,7 @@ import { B } from './biomes.js';
 import { FARM } from './farm.js';
 import { cutTree } from './trees.js';
 import { ROAD } from './roads.js';
-import { onCave } from './ground.js';
+import { onCave, onRock } from './ground.js';
 
 // Construcciones de una casilla: cercas, muros y puertas.
 // Un plano (plan) espera materiales; cuando los tiene, un aldeano lo construye.
@@ -60,7 +60,7 @@ export const blocks = (grid, i, gates) => {
 };
 
 export function placePlan(grid, x, y, kind, owner = 0) {
-  if (!grid.terrainPassable(x, y) || onCave(grid, x, y)) return false;   // encima de una cueva no se levanta nada
+  if (!grid.terrainPassable(x, y) || onCave(grid, x, y) || (kind !== BUILD.ROAD && onRock(grid, x, y))) return false;   // encima de una cueva o de la montaña no se levanta nada
   const i = y * grid.w + x;
   if (grid.blocked[i] || grid.farm[i] !== FARM.NONE || grid.built[i] === kind || grid.plan[i] === kind) return false;
   if (kind === BUILD.ROAD && grid.road[i] === ROAD.STONE) return false;
@@ -95,12 +95,12 @@ export function finishPlan(grid, i) {
   grid.planReserved.delete(i);
 }
 
-// Planos que quedaron bajo el agua se pierden.
+// Planos que quedaron bajo el agua o sobre roca se pierden.
 export function buildSystem(grid, tick) {
   if (tick % 50) return;
   for (let k = grid.planList.length - 1; k >= 0; k--) {
     const i = grid.planList[k];
-    if (!grid.terrainPassable(i % grid.w, (i / grid.w) | 0)) demolish(grid, i % grid.w, (i / grid.w) | 0);
+    if (!grid.terrainPassable(i % grid.w, (i / grid.w) | 0) || (grid.plan[i] !== BUILD.ROAD && onRock(grid, i % grid.w, (i / grid.w) | 0))) demolish(grid, i % grid.w, (i / grid.w) | 0);
   }
   for (let i = 0; i < grid.built.length; i++) if (grid.built[i] && !grid.terrainPassable(i % grid.w, (i / grid.w) | 0)) { grid.built[i] = 0; grid.buildVersion++; }
 }

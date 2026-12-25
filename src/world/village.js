@@ -2,7 +2,7 @@ import { B } from './biomes.js';
 import { spawnAnimal } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { planStartingFarm } from './farm.js';
-import { nearDen, canSettle } from './ground.js';
+import { nearDen, canSettle, campNear, rockIn } from './ground.js';
 
 // Funda una aldea: un almacén con bayas, tres chozas de dos camas y seis aldeanos adultos.
 // fromZero: solo un campamento (fogata y provisiones) y una pareja; el jugador traza las obras y trae más aldeanos.
@@ -10,11 +10,11 @@ export function foundVillage(w, grid, rng, fromZero = false, opts = {}) {
   const far = c => (opts.avoid ?? []).every(a => Math.hypot(a[0] - c[0], a[1] - c[1]) >= (opts.minDist ?? 0))
     && (!opts.near || Math.hypot(opts.near[0] - c[0], opts.near[1] - c[1]) <= opts.near[2]);
   let center = null;
-  if (opts.at) { if (!grid.passable(opts.at[0], opts.at[1])) return null; center = opts.at; }   // modo Dios: donde el jugador invocó al primero
+  if (opts.at) { if (!grid.passable(opts.at[0], opts.at[1])) return null; center = campNear(grid, ...opts.at); }   // modo Dios: donde el jugador invocó al primero, o el claro más cercano si es roca
   for (let k = 0; k < (opts.tries ?? 300) && !center; k++) {
     const c = grid.randomTile(rng, [B.meadow, B.savanna]);
     if (!c) break;
-    if (!far(c) || nearDen(grid, c[0], c[1], 9)) continue;
+    if (!far(c) || nearDen(grid, c[0], c[1], 9) || rockIn(grid, c[0], c[1], [-6, 6, -7, 5])) continue;
     let free = 0;                                   // buscar un claro con espacio alrededor
     for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) if (grid.passable(c[0] + dx, c[1] + dy)) free++;
     if (free >= (k < 200 ? 150 : 110)) center = c;
