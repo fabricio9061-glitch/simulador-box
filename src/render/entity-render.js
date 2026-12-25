@@ -93,7 +93,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   const sortBush = grid && cam.z >= HD_Z, bushItems = [];                                     // de cerca, los arbustos se ordenan con los árboles (no quedan debajo)
   if (grid) for (const i of grid.bushList) {                                  // arbustos de bayas
     if (grid.grassMax(i) === 0) continue;
-    if (sortBush) { bushItems.push({ bush: i, x: i % grid.w, y: ((i / grid.w) | 0) + 0.75 }); continue; }
+    if (sortBush) { bushItems.push({ bush: i, x: i % grid.w, y: ((i / grid.w) | 0) + BUSH_FOOT }); continue; }
     if (picked?.k === 'bush' && picked.i === i) drawBush(ctx, cam, grid, i, timeMs, vw, vh);   // de lejos ya están en la capa de árboles (plants-far.js): solo el elegido
   }
   for (const egg of w.query('Egg', 'Position')) {                            // nidos con huevos: pixel art del tamaño de las gallinas
@@ -142,13 +142,14 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   const FOOT = 0.2;                                                            // se ordena por los pies (dibujados 0.35 más abajo), contra el pie de cada cosa menos 0.15
   const yOf = e => (typeof e === 'object' ? e.y : posOf(e).y + (w.has(e, 'Species') ? FOOT : 0));
   list.sort((a, b) => yOf(a) - yOf(b));                                       // los de abajo tapan a los de arriba
-  // Quién está detrás de una copa: el árbol se vuelve medio transparente para que se lo vea (no lo "pisa").
+  // Quién está detrás de una copa o de una mata: se vuelve medio transparente para que se lo vea (no lo "pisa").
+  // Por cada uno: x, y, su lugar en el orden de dibujo (null: no aclara las matas, porque es una mata, vuela o está guardado) y su medio ancho.
   hidden.clear();
   if (grid && cam.z >= HD_Z) {
-    const addH = (x, y) => { const k = Math.floor(x) + Math.floor(y) * 4096; let a = hidden.get(k); if (!a) hidden.set(k, a = []); a.push(x, y); };
-    for (const e of list) if (typeof e !== 'object' && w.has(e, 'Species') && !w.has(e, 'Structure') && !w.get(e, 'Brain')?.inDen) { const q = posOf(e); addH(q.x, q.y); }
-    for (const e of list) if (typeof e === 'object' && e.bush != null) addH(e.x + 0.5, e.y - 0.3);   // los arbustos también se ven
-    for (const c of grid.critters ?? []) if (!c.gone && (c.z ?? 0) < 0.6 && c.k !== 'ring' && c.k !== 'pfish' && c.k !== 'tadpole') addH(c.x, c.y);
+    const addH = (x, y, ord, wide = 0.3) => { const k = Math.floor(x) + Math.floor(y) * 4096; let a = hidden.get(k); if (!a) hidden.set(k, a = []); a.push(x, y, ord, wide); };
+    for (const e of list) if (typeof e !== 'object' && w.has(e, 'Species') && !w.has(e, 'Structure') && !w.get(e, 'Brain')?.inDen) { const q = posOf(e); addH(q.x, q.y, w.get(e, 'Brain')?.inside ? null : yOf(e), bodyW(e)); }
+    for (const e of list) if (typeof e === 'object' && e.bush != null) addH(e.x + 0.5, e.y - 0.3, null);   // los arbustos también se ven
+    for (const c of grid.critters ?? []) if (!c.gone && (c.z ?? 0) < 0.6 && c.k !== 'ring' && c.k !== 'pfish' && c.k !== 'tadpole') addH(c.x, c.y, CRITTERS.sortedCritter(grid, c) ? c.y - 0.15 : c.z > 0.12 || c.climb || c.cp != null || c.s === 'roost' || c.s === 'hib' || c.s === 'hole' ? null : -1);   // -1: se dibuja antes que todo, siempre queda debajo
   }
   const cssW = vw, cssH = vh;
   for (const e of list) {
@@ -458,7 +459,7 @@ function swayFrame(img, k) {
   m.set(k, c);
   return c;
 }
-const hidden = new Map(), fades = new Map();
+const hidden = new Map(), fades = new Map(), BUSH_FOOT = 0.75;                 // BUSH_FOOT: a qué altura de su casilla se ordena una mata
 // Lo elegido que no es un animal (árbol, tocón, panal, cueva): se dibuja con el borde amarillo, como los animales.
 let picked = null;
 export function setPicked(t) { picked = t ?? null; }
@@ -467,13 +468,21 @@ function behindCanopy(it, cx) {                                   // ¿hay algú
   const base = it.y + 0.15;
   for (let ty = Math.floor(base - 2.6); ty <= Math.floor(it.y); ty++) for (let tx = Math.floor(cx - 1); tx <= Math.floor(cx + 1); tx++) {
     const a = hidden.get(tx + ty * 4096); if (!a) continue;
-    for (let i = 0; i < a.length; i += 2) if (a[i + 1] < it.y - 0.05 && a[i + 1] > base - 2.6 && Math.abs(a[i] - cx) < 0.95) return true;
+    for (let i = 0; i < a.length; i += 4) if (a[i + 1] < it.y - 0.05 && a[i + 1] > base - 2.6 && Math.abs(a[i] - cx) < 0.95) return true;
   }
   return false;
 }
-function canopyAlpha(it, cx, timeMs) {                            // se aclara y se vuelve a cerrar de a poco
-  const key = it.x * 4096 + it.y, f = fades.get(key), want = behindCanopy(it, cx) ? 0.42 : 1;
-  if (!f) { if (want === 1) return 1; fades.set(key, { a: 1, t: timeMs }); return canopyAlpha(it, cx, timeMs); }
+function behindBush(x, y) {                                       // ¿hay algún animal o aldeano tapado por la mata de la casilla (x, y)?
+  for (let ty = y - 1; ty <= y + 1; ty++) for (let tx = x - 2; tx <= x + 2; tx++) {
+    const a = hidden.get(tx + ty * 4096); if (!a) continue;
+    for (let i = 0; i < a.length; i += 4) if (a[i + 2] != null && a[i + 2] < y + BUSH_FOOT && a[i + 1] > y - 0.75 && a[i + 1] < y + 0.95 && Math.abs(a[i] - x - 0.5) < 0.8 + a[i + 3]) return true;
+  }
+  return false;
+}
+const canopyAlpha = (it, cx, timeMs) => fadeTo(it.x * 4096 + it.y, behindCanopy(it, cx) ? 0.42 : 1, timeMs);
+function fadeTo(key, want, timeMs) {                              // se aclara y se vuelve a cerrar de a poco
+  let f = fades.get(key);
+  if (!f) { if (want === 1) return 1; fades.set(key, f = { a: 1, t: timeMs }); }
   const k = 1 - Math.exp(-Math.max(0, Math.min(200, timeMs - f.t)) / 120);
   f.a += (want - f.a) * k; f.t = timeMs;
   if (want === 1 && f.a > 0.98) { fades.delete(key); return 1; }
@@ -489,8 +498,12 @@ function drawBush(ctx, cam, grid, i, timeMs, vw, vh) {
       const img = burntBushFrame(burnt <= BUSH_SPROUT, isPicked); standing(ctx, cam.z >= HD_Z * 0.8 ? img : half(img), sx, sy, TILE * cam.z / 16, cam.z >= HD_Z * 0.8 ? 1 : 2); return;
     }
     const u = TILE * cam.z / 16, x = i % grid.w, y = (i / grid.w) | 0, img = berryBushFrame(n, grid.season ?? 0, Math.floor(hash(x, y, 91) * 3), isPicked);
-    if (cam.z >= HD_Z * 0.8) swayDraw(ctx, img, sx - 17 * u, sy - 22 * u, 34 * u, 26 * u, u, { x, y }, timeMs, 0.45);
-    else standing(ctx, half(img), sx, sy, u, 2);
+    if (cam.z >= HD_Z * 0.8) {
+      const fa = cam.z >= HD_Z ? fadeTo(-1 - i, behindBush(x, y) ? 0.42 : 1, timeMs) : 1;
+      if (fa < 1) ctx.globalAlpha = fa;
+      swayDraw(ctx, img, sx - 17 * u, sy - 22 * u, 34 * u, 26 * u, u, { x, y }, timeMs, 0.45);
+      if (fa < 1) ctx.globalAlpha = 1;
+    } else standing(ctx, half(img), sx, sy, u, 2);
 }
 // Pega un dibujo con el pie en (x, y). k: píxeles de arte por cada píxel del dibujo (2 en los de lejos).
 function standing(ctx, img, x, y, S, k = 1) { ctx.drawImage(img, x - img.width / 2 * S * k, y + 4 * S - img.height * S * k, img.width * S * k, img.height * S * k); }
