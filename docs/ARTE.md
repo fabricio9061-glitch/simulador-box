@@ -184,7 +184,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - Rengos, viejos, enfermos y con frío se mueven distinto.
 - Cada especie anda a su manera: el conejo a saltos, la hormiga de a tres patas, la serpiente ondulando.
 - Pasto y árboles se mecen con el viento, corridos de a píxeles enteros.
-- Si algo tapa a una criatura o a un aldeano (la copa de un árbol, una mata de bayas), se vuelve transparente (0,42) de a poco. Si el animal está adelante, no.
+- Si algo tapa a una criatura o a un aldeano (la copa de un árbol, una mata de bayas), se vuelve transparente (0,42) de a poco. Si el animal está adelante, no. Tampoco si está en su nido o en una rama, ni por una mata detrás de la copa (v278).
 
 ![Animales en el juego, v217](img/animales.jpg)
 
