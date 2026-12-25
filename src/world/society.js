@@ -35,6 +35,7 @@ function kin(w, a, b) {
 function choose(w, grid, root, village, tick, exclude = null) {
   const cap = root && !isCapital(village) ? capitalOf(root, village) : null, king = cap?.leader, real = w.real ?? w;
   if (king == null || !real.has(king, 'Health')) return elect(w, village, tick, exclude, root);
+  exclude ??= village.rebel ?? null;
   const people = adults(w).filter(e => e !== exclude);
   if (!people.length) return null;
   const best = people.reduce((a, b) => (respect(w, b) > respect(w, a) ? b : a)), e = appoint(real, grid, root, village, king, best, exclude), kin = kinWord(real, king, e);
