@@ -6,15 +6,16 @@
 // Y si el cazador lo guardó (ai/larder.js), el montón que le echó encima lo tapa por el medio: asoman la cabeza y las
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
-import * as KIT from './rig-kit.js?v=246';
-import * as BODY from './body.js?v=246';
-import * as BEASTS from './beasts.js?v=246';
-import * as BIG from './bodies.js?v=246';
-import * as PRI from './primate.js?v=246';
-import * as AVI from './avian.js?v=246';
-import * as SHORE from './shore-bodies.js?v=246';
-import { critterRig } from './critter-rig.js?v=246';
-import { flesh, limb, voval, tuft } from './flesh.js?v=246';
+import * as KIT from './rig-kit.js?v=247';
+import * as BODY from './body.js?v=247';
+import * as BEASTS from './beasts.js?v=247';
+import * as BIG from './bodies.js?v=247';
+import * as PRI from './primate.js?v=247';
+import { paintFish } from './fish.js?v=247';
+import * as AVI from './avian.js?v=247';
+import * as SHORE from './shore-bodies.js?v=247';
+import { critterRig } from './critter-rig.js?v=247';
+import { flesh, limb, voval, tuft } from './flesh.js?v=247';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -161,16 +162,14 @@ function snake(o, st, rot, blood) {
   } };
 }
 // Un pez: de costado, panza para arriba.
-const FISH = [['#b0ceb6', '#22403f'], ['#808c54', '#2e3a20'], ['#bed6e4', '#28466e'], ['#96bec8', '#1e5060'], ['#aab2b4', '#3c464e']];
 function fish(o, st, rot) {
-  const L = Math.max(5, Math.round(3 + 8 * ([0.7, 1.25, 0.55, 0.95, 1.05][o.sp ?? 0] ?? 0.7) * (o.sz ?? 1))), h = L >= 10 ? 1.9 : 1.4;
-  const [b0, d0] = FISH[o.sp ?? 0] ?? FISH[0], k = [0.1, 0.3, 0.5][rot], b = mix(b0, '#6e6a54', k), d = mix(d0, '#6e6a54', k);
+  const L = Math.max(5, Math.round(3 + 8 * ([0.7, 1.25, 0.55, 0.95, 1.05][o.sp ?? 0] ?? 0.7) * (o.sz ?? 1))), h = L >= 10 ? 2.4 : 1.7, k = [0.08, 0.3, 0.5][rot];
   return { w: L, h: 4, paint: () => {
-    origin(GX, GY);
-    if (st >= 3) { line(-L / 2, -1.5, L / 2 - 2, -1.5, BONE, 1); for (let x = Math.ceil(-L / 2) + 1; x < L / 2 - 2; x += 2) R(x, -3, 1, 3, BONE); }
-    else { oval(0, -h, L / 2, h, b); R(Math.round(-L / 2 + 1), -1, L - 3, 1, d); R(Math.round(-L / 2 + 2), Math.round(-h * 2), Math.max(1, L - 4), 1, mix(b, '#ffffff', 0.4)); if (st) oval(0, -h, L * 0.18, h * 0.6, MEAT); }
-    oval(L / 2 - 1.5, -h, 1.5, h * 0.9, b); px(Math.round(L / 2 - 1), Math.round(-h), '#e8e4d4');
-    line(-L / 2, -h, -L / 2 - 2, -h - 1.5, d, 1); line(-L / 2, -h, -L / 2 - 2, -h + 1.2, d, 1);
+    origin(GX, GY - h);
+    if (st >= 3) {                                                        // la raspa: cabeza, espinas y cola
+      line(-L / 2, 0, L / 2 - 2, 0, BONE, 1); for (let x = Math.ceil(-L / 2) + 2; x < L / 2 - 2; x += 2) { const q = h * (0.5 + 0.5 * (x + L / 2) / L); line(x, -q, x + 0.6, q, BONED, 1); px(x, 0, BONE); }
+      voval(L / 2 - 1.4, 0, 1.7, h * 0.8, BONE); px(Math.round(L / 2 - 1.4), -1, '#5a4a40'); line(-L / 2, 0, -L / 2 - 2, -1.6, BONED, 1); line(-L / 2, 0, -L / 2 - 2, 1.4, BONED, 1);
+    } else { paintFish(L, h, { sp: o.sp, flip: true, dead: true, fade: c => mix(c, '#8a8468', k) }); if (st) voval(0, -h * 0.2, L * 0.17, h * 0.6, MEAT); }
     origin(0, 0);
   } };
 }
@@ -199,7 +198,8 @@ function flipped(id, o, st, rot, blood) {
     const a = wide * [0, 0.13, 0.2, 0.28, 0.36][st], b = tall * [0, 0.2, 0.28, 0.36, 0.42][st];
     for (const [x, y, c0] of pts) {                                       // lo comido, siempre adentro del cuerpo
       const X = x - mx, Y = y - y1 - 1, d = st ? ((X + 0.5) / a) ** 2 + ((Y + tall / 2) / b) ** 2 : 9;
-      px(X, Y, d < 1 ? (st >= 2 && (X % 3 === 0) && d < 0.8 ? BONE : d < 0.5 ? MEAT : MEATD) : mix(c0, '#6e6a54', k));
+      const rib = st >= 2 && d < 0.72 && ((X + Math.round(Y * 0.35)) % 3 + 3) % 3 === 0;   // costillas finas y algo curvas, sobre la carne oscura
+      px(X, Y, d < 1 ? (rib ? (Y + tall / 2 < 0 ? BONE : BONED) : st >= 4 ? '#3c2c2a' : d > 0.74 ? '#54191c' : Y + tall / 2 > b * 0.3 ? MEAT : MEATD) : mix(c0, '#6e6a54', k));
     }
     if (blood && !st) R(0, -Math.ceil(tall / 2), 2, 1, MEAT);
     origin(0, 0);

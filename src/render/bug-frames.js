@@ -1,0 +1,62 @@
+// Los insectos, cada uno en su lienzo chico (el mismo píxel que los demás animales): pocas posturas por especie, guardadas.
+// insects.js elige la postura según lo que hace el bicho en el mundo y la mueve; acá solo está cómo se ve.
+const KEPT = new Map();
+// Lienzo desde filas de letras. pal: letra → color. Se guarda por clave.
+function rows(key, list, pal) {
+  let c = KEPT.get(key);
+  if (c) return c;
+  const W = Math.max(...list.map(r => r.length)), H = list.length;
+  c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  list.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const v = pal[r[i]]; if (v) { x.fillStyle = v; x.fillRect(i, j, 1, 1); } } });
+  KEPT.set(key, c);
+  return c;
+}
+const WING = 'rgba(226,240,252,0.88)', WING2 = 'rgba(176,206,232,0.78)';
+
+// abeja: rayas, pecho peludo, dos pares de alas de vidrio
+const BEE = { Y: '#f4c436', y: '#d2922a', D: '#3a2616', F: '#e0a848', f: '#a8742e', K: '#241810', w: WING, v: WING2 };
+export const beeFrame = up => rows('bee' + up, up ? ['..vw...', '..vww..', '.YDYFf.', 'yDYDFFK', '.DyDfK.'] : ['.......', 'vww....', '.vYwFf.', 'yDYDFFK', '.DyDfK.'], BEE);
+
+// mosca: cuerpo gris azulado con brillo, ojo rojo grande
+const FLY = { G: '#5c6676', g: '#3a4250', k: '#23272f', r: '#b83a34', R: '#e2705e', w: WING, v: WING2 };
+export const flyFrame = (fly, up) => rows('fly' + fly + up, !fly ? ['vww...', 'gGwGR.', 'kgGgrr', '.k.k.k'] : up ? ['.vw...', '..ww..', 'gGGGR.', 'kgggrr'] : ['......', 'vwww..', 'gGGGR.', 'kgggrr'], FLY);
+
+// reina de las hormigas con alas (el vuelo nupcial)
+export const queenFrame = up => rows('queen' + up, up ? ['..vw....', '..vww...', '.AAaBbBa', 'aAAA.k.k'] : ['........', 'vwww....', '.AAaBbBa', 'aAAA.k.k'], { A: '#6a3c26', a: '#44241a', B: '#7c4a30', b: '#56301f', k: '#33190f', w: WING, v: WING2 });
+
+// mariposa vista de arriba: B = { wing, edge, dot }. open: 0 cerrada (de costado, hacia arriba) … 3 abierta del todo
+const lum = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) : v * k))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
+export function butterflyFrame(B, open) {
+  const key = 'bf' + B.wing + B.edge + open;
+  let c = KEPT.get(key);
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = 11; c.height = 9;
+  const x = c.getContext('2d'), P = (i, j, col) => { x.fillStyle = col; x.fillRect(i, j, 1, 1); }, hi = lum(B.wing, 1.35), lo = lum(B.wing, 0.78), body = '#33241c';
+  if (!open) {                                                              // cerradas: se ve la cara de abajo, más apagada, con la venita
+    for (const [j, a, b] of [[0, 3, 4], [1, 2, 5], [2, 2, 6], [3, 2, 6], [4, 3, 6], [5, 3, 5], [6, 4, 5]]) for (let i = a; i <= b; i++) P(i, j, i === a || j === 0 ? B.edge : (i + j) % 4 === 0 ? lo : lum(B.wing, 0.9));
+    P(3, 2, B.dot); P(4, 7, body); P(5, 7, body); P(6, 6, body); P(7, 5, body); P(8, 4, body);
+  } else {
+    const W = open + 1;
+    for (const sd of [-1, 1]) for (let i = 1; i <= W; i++) {
+      const f = i / W, X = 5 + sd * i, top = Math.round(3.4 - f * 2.6);
+      for (let j = top; j <= 4; j++) P(X, j, i === W && j < 4 ? B.edge : j === top ? (i > 1 ? B.edge : hi) : i === 1 ? lo : j === top + 1 ? hi : B.wing);   // el ala de adelante, con su borde
+      if (i > 1 && i === W - (open > 1 ? 1 : 0)) P(X, top + 1, B.dot);
+      if (i < W || open < 2) { const bot = i === 1 ? 6 : 7; for (let j = 5; j <= bot; j++) P(X, j, j === bot ? B.edge : i === 1 ? lo : B.wing); }   // la de atrás, redonda
+    }
+    for (let j = 2; j < 7; j++) P(5, j, j === 3 ? '#6a5040' : body);
+    P(4, 1, body); P(6, 1, body); P(3, 0, body); P(7, 0, body);           // las antenas
+  }
+  KEPT.set(key, c);
+  return c;
+}
+
+// saltamontes y grillo de costado (miran a la derecha): la pata grande doblada, a medio estirar o estirada
+const HOP = { a: '#4a6a24', G: '#8cc84a', g: '#6aa63a', d: '#467e28', W: '#a8b84e', w: '#84983a', b: '#dcdc8a', e: '#2a1a14', L: '#9ad458', l: '#5a9430', r: '#c06a4a' };
+const HOPY = { ...HOP, G: '#b0dc6c', g: '#90c850', d: '#689e3a', W: '#a4d060', w: '#90c850', L: '#c0e680' };
+const CRI = { a: '#6a4a34', G: '#7a5434', g: '#5c3e26', d: '#3c2818', W: '#9a7044', w: '#6e4c2e', b: '#b08a5c', e: '#140c08', L: '#8a6240', l: '#4a321f', r: '#2c1c10' };
+const FOLD = ['.........aa', '...L....a..', '..LlWWGGg..', '.LlWWwGGeG.', 'LlwwwgggGg.', 'l.lbbbbdl..', '.rr.d..d.d.'];
+const HALF = ['.........aa', '........a..', '..LLWWGGg..', 'LLlWWwGGeG.', 'lwwwwgggGg.', 'l..bbbbdl..', 'rr..d..d.d.'];
+const LONG = ['.........aa', '........a..', '....WWGGg..', '..LLWwGGeG.', 'LLllwgggGg.', 'l...bbbd.d.', 'r..........'];
+export const hopperFrame = (young, leg) => rows('hop' + (young ? 1 : 0) + leg, [FOLD, HALF, LONG][leg], young ? HOPY : HOP);
+export const cricketFrame = (leg, sing) => rows('cri' + leg + sing, sing ? [sing > 1 ? '..WWw....aa' : '.........aa', sing > 1 ? '...Lww..a..' : '..WWWw..a..', ...FOLD.slice(2)] : [FOLD, HALF, LONG][leg], CRI);

@@ -154,6 +154,16 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - **De lejos y en los íconos,** el mismo cuerpo: `beastFrame` y `portrait`, a la mitad (`half`). No dibujar aparte un ícono de una especie que ya tiene cuerpo.
 - **Nadando:** se corta el cuerpo a la altura del agua (`swimCut`) y se suman ondas cortadas, no un anillo entero.
 
+### Aves, agua e insectos (v247)
+
+![Aves y animales de agua antes y ahora, v247](img/aves-y-agua-antes-y-ahora.jpg)
+
+- **Alas** (`render/feathers.js`): cobertoras claras arriba, remeras largas y oscuras abajo, la punta más oscura. Plegada (`wingFold`), abierta (`wingOpen`: las puntas se separan como dedos en águila y buitre), de piel con dedos (`wingSkin`, murciélago) y la cola en abanico (`tailFan`).
+- **Pichones:** cuerpo de plumón (`flesh` con pelaje suave), cabeza grande, pico corto.
+- **Peces** (`render/fish.js`): cada especie en `FISHES` (lomo, costado, panza, aletas, dibujo). La misma pintura nada, salta, queda varada y flota muerta.
+- **Ballena:** el borde entre lomo, costado y panza lo tuerce `tuft`; vientre con manchas claras; hocico redondo.
+- **Insectos** (`render/bug-frames.js`): cuadros hechos píxel por píxel, porque miden de 5 a 12. Cabeza, tórax y abdomen de tonos distintos y un píxel de luz arriba. En los íconos van al triple, enteros.
+
 ## Muertos, fuego y noche
 
 - El muerto se dibuja con su propio cuerpo, tumbado y con las patas tiesas hacia arriba (con las patas abajo parecía echado). Sangre solo si lo mataron o lo comieron. Después costillas y huesos (`render/dead.js`).

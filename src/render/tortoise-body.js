@@ -4,9 +4,9 @@
 // · Patas para arriba: la cúpula en el suelo se hamaca, las patas buscan de dónde agarrarse y estira el cuello para hacer palanca.
 // · En invierno, enterrada: un montón de tierra con apenas un poco de caparazón a la vista.
 // La tortuguita recién nacida tiene la cabeza grande, el caparazón más redondo y las placas más claras.
-import { newBody, stepBody, paintBody, bodyKey, px, R, line, oval } from './body.js?v=246';
-import { bake, now, blink, origin } from './rig-kit.js?v=246';
-import { lookOf } from './bodies.js?v=246';
+import { newBody, stepBody, paintBody, bodyKey, px, R, line, oval } from './body.js?v=247';
+import { bake, now, blink, origin } from './rig-kit.js?v=247';
+import { lookOf } from './bodies.js?v=247';
 
 const COL = { base: '#a08c5c', back: '#847246', belly: '#c4b07a', far: '#6e5e3c', near: '#98845a', paw: '#847246', farPaw: '#5e5034',
   shell: '#a8742e', shellD: '#7c5222', shellL: '#c6923e', plate: '#e4b85c', seam: '#6a4620', edge: '#d0a04c', skin: '#caa84e', plastron: '#dcc07c', plastronD: '#b4924e', rim: '#4a3418' };
