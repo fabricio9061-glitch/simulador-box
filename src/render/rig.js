@@ -74,6 +74,7 @@ const OWN = {
 const AIR_OK = new Set(['Wander', 'Graze', 'Alert', 'Loaf', 'Investigate', 'Drink', 'EatBerries', 'Track', 'Hold', 'Regroup', 'Follow']);
 // Qué está haciendo, según su tarea (lo que se ve: no es lo mismo pastar que huir).
 export function activity(species, brain, mover) {
+  if (mover?.aloft) return 'held';                                      // por el aire (world/powers.js)
   const moving = mover?.path.length > 0;
   if (!brain) return moving ? 'walk' : 'idle';
   if (brain.asleep) return 'sleep';

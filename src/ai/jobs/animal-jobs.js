@@ -18,6 +18,7 @@ import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
+import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
 import { floatText, burst } from '../../core/fx.js';
 import { BEAR_JOBS, bearDen, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
@@ -485,6 +486,8 @@ export const JOBS = {
     start(ctx, e, job) {
       const { w, grid } = ctx, p = w.get(e, 'Position'), f = fireNear(grid, p.x, p.y, 8);
       if (f < 0) { job.ok = false; return; }
+      const g = gale(grid, p.x, p.y, 9);
+      job.label = g ? g.bolt ? '¡Huyendo del rayo!' : '¡Huyendo del tornado!' : null;
       const [x, y] = tileOf(p), path = escapePath(grid, x, y, (tx, ty) => { const q = fireNear(grid, tx + 0.5, ty + 0.5, 6); return q < 0 ? 6 : Math.hypot(q % grid.w - tx, ((q / grid.w) | 0) - ty); }, { gates: w.get(e, 'Mover').gates ?? !!SPECIES[w.get(e, 'Species').id].opensGates });
       w.get(e, 'Brain').hes = null;                                      // con el fuego encima no se duda
       job.ok = !!path; job.n = flames(grid, path);               // cuántas llamas tiene que cruzar sí o sí (si está rodeado)

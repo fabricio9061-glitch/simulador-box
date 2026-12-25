@@ -131,6 +131,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Entre dos cuerpos: `world/bodies-apart.js` (`keepApart`), justo después de `movementSystem`. Empuja menos que un paso, nunca saca a un quieto de su casilla y saltea a los que se nombran en su `job`. Una especie nueva necesita su medio largo en `LONG` (o `SMALL`): lo usa también el dibujo.
 - De cerca, piedras y criaturas de tierra se dibujan dentro de `drawEntities`, ordenadas por los pies con todo lo demás.
 
+### Los poderes (v310)
+
+- **Estar en el aire** es el estado `aloft` (en `Mover`, o en la criatura o el insecto): `{ by, z, … }`, con `by` = `'mano'`, el id de un tornado, `'nido'` (un pichón que vuelve) o `null` (cae). Lo mueve solo `airTick` (`src/world/powers.js`). Mientras dura no piensa ni camina: **todo sistema nuevo que mueva o lastime por estar en el suelo tiene que saltear a los que lo tienen**. `x, y` es su lugar en el suelo, justo debajo.
+- Al tocar el suelo, `settle` le da a cada especie el estado con el que sigue. **Una especie nueva necesita su caso ahí** (y su altura en `LOW`, para que la mano no la tape).
+- El tornado (`src/world/tornado.js`, `grid.tornados`) y el susto del rayo (`grid.boom`) espantan por `gale`: los animales grandes y la gente con la tarea `FleeFire` (`hazardNear` en `volcano.js`), las criaturas chicas con `galeRun`. Nada de eso se guarda en la partida.
+- La mano sigue al puntero en cada cuadro (`holdStep` en `main.js`), también en pausa. El dibujo del embudo, del rayo y de la mano está en `src/render/powers.js`.
+
 ### Cómo llega un sprite a la pantalla
 
 `draw()` en `main.js` le pasa a cada archivo de `render/` un `ctx`. Ese `ctx` puede ser el pincel de la placa de video (`gpu.js`, lo normal) o un lienzo 2D (si no hay placa). Los dos tienen los mismos métodos, así que **el dibujo se escribe una sola vez, como para un lienzo 2D**.

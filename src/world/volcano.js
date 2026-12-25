@@ -14,6 +14,7 @@ import { findPath } from '../ai/pathfinding.js';
 import { burst } from '../core/fx.js';
 import { singe } from './sear.js';
 import { lavaBurns, craterHeat } from './lava-life.js';
+import { gale } from './tornado.js';
 
 export const CONE_R = 7;                              // radio del cono en casillas
 export const LAVA_COOL = Math.round(TICKS_PER_DAY * 0.7);   // ticks que la lava sigue al rojo después de quedarse quieta
@@ -270,7 +271,7 @@ function emitAsh(grid, v, amount) {
 function burnBeings(w, grid) {
   for (const e of w.query('Health', 'Position')) {
     const p = w.get(e, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y), i = y * grid.w + x;
-    if (!grid.inside(x, y)) continue;
+    if (!grid.inside(x, y) || w.get(e, 'Mover')?.aloft) continue;
     let dmg = grid.lava[i] > 0.02 ? 25 : 0;
     if (!dmg && craterHeat(grid, p.x, p.y)) dmg = 5;                      // en la punta, con el volcán echando lava
     if (!dmg) for (const [dx, dy] of N8) { const j = i + dy * grid.w + dx; if (grid.inside(x + dx, y + dy) && grid.lava[j] > 0.3) { dmg = 0.8; break; } }
@@ -426,10 +427,12 @@ function refuge(grid, cx, cy, vol) {
   return null;
 }
 
-// ¿Peligro cerca? Fuego, lava, o un volcán en erupción (que se ve y se oye desde lejos). Devuelve la casilla o -1.
+// ¿Peligro cerca? Fuego, un tornado, lava, o un volcán en erupción (que se ve y se oye desde lejos). Devuelve la casilla o -1.
 export function hazardNear(grid, x, y, r) {
   const f = fireNear(grid, x, y, r);
   if (f >= 0) return f;
+  const g = gale(grid, x, y, r + 1);                                     // un tornado, o el rayo que recién cayó
+  if (g && grid.inside(Math.floor(g.x), Math.floor(g.y))) return Math.floor(g.y) * grid.w + Math.floor(g.x);
   const l = lavaNear(grid, x, y, r);
   return l >= 0 ? l : eruptingNear(grid, x, y, r + 9);
 }

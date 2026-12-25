@@ -3,8 +3,9 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame } from '../render/plants.js?v=309';
-import { houseFrame } from '../render/houses.js?v=309';
+import { half, treeFrame } from '../render/plants.js?v=310';
+import { houseFrame } from '../render/houses.js?v=310';
+import { GOD_ART } from './icons-god.js?v=310';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -151,11 +152,11 @@ const tree = (s, l, v) => half(treeFrame(s, l, v));
 function crater(p) { p.each((x, y) => { const d = Math.hypot((x + 0.5 - 20) / 5.6, (y + 0.5 - 13.5) / 2.2); return d < 0.72 ? [LAVA, 2.6 - (y - 13) * 0.6] : d < 1.15 ? [ROCK, y < 13 ? 2 : 5] : null; }); }
 
 const pics = new Map(), urls = new Map();
-function pic(id) { if (!pics.has(id)) { const p = new Pic(); ART[id](p); pics.set(id, p); } return pics.get(id); }
+function pic(id) { if (!pics.has(id)) { const p = new Pic(); (ART[id] ?? GOD_ART[id])(p, { clod }); pics.set(id, p); } return pics.get(id); }
 export const landCanvas = id => pic(id).c;
 // La dirección del ícono, o null si no hay uno con ese nombre.
 export function landIcon(id) {
-  if (!ART[id]) return null;
+  if (!ART[id] && !GOD_ART[id]) return null;
   if (!urls.has(id)) urls.set(id, pic(id).c.toDataURL());
   return urls.get(id);
 }
