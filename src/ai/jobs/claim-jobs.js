@@ -8,7 +8,8 @@ import { nameOf } from '../../world/family.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { bond } from '../../world/social.js';
 import { mindOf } from '../mind.js';
-import { SOME, force, log, offend, sentAway } from '../../world/claims.js?v=319';
+import { dropSite } from '../../world/encroach.js?v=321';
+import { SOME, force, log, offend, sentAway } from '../../world/claims.js?v=321';
 
 const spotOf = (w, e) => w.get(e, 'Position');
 export const CLAIM_JOBS = {
@@ -36,7 +37,7 @@ export const CLAIM_JOBS = {
       m.path.length = 0; m.run = false; w.get(o, 'Mover').path.length = 0;
       if (Math.abs(q.x - p.x) > 0.1) { p.face = q.x > p.x ? 1 : -1; q.face = -p.face; }
       A.held = tick + 5;                                                  // mientras le reclaman no sigue sacando
-      if (job.k++ === 0) { job.label = `Le reclama a ${nameOf(w, o)}: esa ${A.item === 'berries' ? 'mata' : 'tierra'} es de ${factionOf(ctx.village).name}`; floatText(p.x, p.y - 1.2, '¡Fuera de acá!', '#ffb08a', 'human'); }
+      if (job.k++ === 0) { job.label = `Le reclama a ${nameOf(w, o)}: ${A.item === 'berries' ? 'esa mata' : A.item === 'wheat' ? 'ese trigo' : 'esa tierra'} es de ${factionOf(ctx.village).name}`; floatText(p.x, p.y - 1.2, '¡Fuera de acá!', '#ffb08a', 'human'); }
       if (job.k < 35) return 'RUNNING';
       if (job.stand == null) {                                             // el otro lo piensa: ¿se va o se planta?
         job.stand = !w.has(o, 'Sick') && w.get(o, 'Health').hp > w.get(o, 'Health').max * 0.6 && mindOf(w, o).bold + (force(w, o) - force(w, e)) * 0.4 > 0.68;
@@ -57,6 +58,7 @@ export const CLAIM_JOBS = {
     },
     leave(ctx, e, o, fought) {
       const { w } = ctx, A = w.get(o, 'Brain').job.abroad;
+      if (A.item === 'land') { const ov = ctx.byId?.[w.get(o, 'Home')?.village ?? 0]; if (ov) { dropSite(w, ctx.grid, ov, A.i, ctx.tick, true); for (const v of [ctx.village, ov]) log(v, ctx.tick, `${nameOf(w, e)} echó a ${nameOf(w, o)}, de ${factionOf(ov).name}: la casa que hacían en tierra de ${factionOf(ctx.village).name} queda sin hacer`); } }
       sentAway(ctx, e, o); bond(w, o, e, -0.15, false);
       if (fought) this.fought(ctx, e, o, A, true);
     },

@@ -17,7 +17,7 @@ import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { expelScore } from '../world/claims.js?v=319';
+import { expelScore } from '../world/claims.js?v=321';
 import { settleScore } from './jobs/settle-jobs.js';
 
 const TPD = TICKS_PER_DAY;

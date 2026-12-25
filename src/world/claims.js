@@ -4,6 +4,8 @@
 //   tira del color de su reino (village.mines). Si dejan de ir o la veta se termina, el mojón se cae y la veta vuelve a ser de nadie.
 // · Sacar en tierra ajena: cada uno lo decide por lo suyo (daring): la necesidad, el coraje, si se llevan bien, si ya lo echaron.
 // · Si alguien del lugar lo ve, se ofende su reino y el que se anima va a echarlo. Si nadie lo ve, quedan las marcas y las encuentran después.
+// · Los campos: cada pueblo trabaja solo su lado. Con hambre y sin nada guardado, alguno se anima a llevarse trigo maduro del otro (findCropAcross, villager-jobs.js).
+//   Si la frontera se corre y se lleva un campo sembrado, el que lo pierde se ofende (loseFields). Construir del otro lado está en encroach.js.
 // Lo que un reino hace cuando le falta algo (comerciar, fundar, pelear) está en royal-needs.js.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
@@ -20,9 +22,9 @@ import { onRock, onCave } from './ground.js';
 
 const TPD = TICKS_PER_DAY, EDGE = 4, REACH = 3, IDLE = 8 * TPD;       // EDGE: hasta dónde llega el dueño sobre la roca; REACH: casillas alrededor de un mojón; IDLE: sin trabajarla, la veta se suelta
 export const VEIN = { 2: 'iron', 3: 'gold', 4: 'obsidian' };
-export const THE = { wood: 'la madera', stone: 'la piedra', iron: 'el hierro', gold: 'el oro', obsidian: 'la obsidiana', food: 'la comida', berries: 'las bayas' };
-export const SOME = { wood: 'madera', stone: 'piedra', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', food: 'comida', berries: 'bayas' };
-const HURT = { wood: 0.04, stone: 0.05, berries: 0.04, iron: 0.12, gold: 0.15, obsidian: 0.12 };   // cuánto ofende
+export const THE = { wood: 'la madera', stone: 'la piedra', iron: 'el hierro', gold: 'el oro', obsidian: 'la obsidiana', food: 'la comida', berries: 'las bayas', wheat: 'el trigo', land: 'la tierra', field: 'los campos' };
+export const SOME = { wood: 'madera', stone: 'piedra', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', food: 'comida', berries: 'bayas', wheat: 'trigo', land: 'tierra', field: 'campos sembrados' };
+const HURT = { wood: 0.04, stone: 0.05, berries: 0.04, iron: 0.12, gold: 0.15, obsidian: 0.12, wheat: 0.08, land: 0.12, field: 0.12 };   // cuánto ofende
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
 export function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text }); if (v.log.length > 30) v.log.shift(); }
 export function tell(root, vs, tick, text) { for (const v of new Set([...vs, root])) log(v, tick, text); }
@@ -71,13 +73,13 @@ export function respect(ctx, e, item) {
 }
 export function daring(ctx, e, item, tv) {
   const { w, tick, village: v } = ctx, m = mindOf(w, e), b = w.get(e, 'Brain'), st = v.storage != null ? w.get(v.storage, 'Inventory') : null, king = capitalOf(ctx.byId?.[0] ?? v, v), r = v.relations?.[tv.id ?? 0];
-  const have = item === 'berries' ? (v.lowFood ? 0 : 9) : countOf(st, item);
+  const have = item === 'berries' || item === 'wheat' ? (v.lowFood ? 0 : 9) : countOf(st, item);
   let d = 0.15 + m.bold * 0.5 + (have < 3 ? 0.25 : 0) + (king.need?.item === item ? 0.15 : 0) - Math.max(0, r?.opinion ?? 0) * 0.3;
   const t = v.leader != null && w.has(v.leader, 'Person') ? temperOf(w, v.leader) : null;
   if (t === 'tirano') d += 0.1; else if (t === 'generoso') d -= 0.12;
   if (b.chased && tick - b.chased.at < 3 * TPD) d -= 0.45;               // ya lo echaron una vez
   if (r?.state === 'war') d -= 0.25;                                     // en guerra ir solo es jugarse la vida
-  if ((w.get(e, 'Needs')?.hunger ?? 1) < 0.25 && item === 'berries') d += 0.4;
+  if ((w.get(e, 'Needs')?.hunger ?? 1) < 0.25 && (item === 'berries' || item === 'wheat')) d += 0.4;
   return d;
 }
 function price(ctx, e, item, tv) {
@@ -135,7 +137,7 @@ export function goAbroad(ctx, job, i, item) {
   const o = ctx.village && ctx.grid.claim ? foreignAt(ctx.grid, ctx.village, i) : -1, tv = o >= 0 ? ctx.byId?.[o] : null;
   if (!tv) return;
   job.abroad = { o, item, i, free: !!allowed(ctx.village, tv, item, ctx.tick) };
-  job.label = job.abroad.free ? `Sacando ${SOME[item]} en tierra de ${factionOf(tv).name}, con permiso` : `Sacando ${SOME[item]} en tierra de ${factionOf(tv).name}`;
+  job.label = item === 'land' ? `Construyendo en tierra de ${factionOf(tv).name}` : job.abroad.free ? `Sacando ${SOME[item]} en tierra de ${factionOf(tv).name}, con permiso` : `Sacando ${SOME[item]} en tierra de ${factionOf(tv).name}`;
 }
 // El reino dueño se ofende: baja la relación y queda anotado qué les sacaron.
 export function offend(w, root, tv, v, item, k = 1) {
@@ -155,9 +157,21 @@ const once = (v, key, tick, gap = TPD) => { const S = (v.saidAt ??= {}); if (tic
 const awake = (w, o) => { const b = w.get(o, 'Brain'); return b && !b.asleep && !b.inside && !b.inTavern; };
 const intruding = (w, o) => { const A = w.get(o, 'Brain')?.job?.abroad; return A && !A.free ? A : null; };
 
+// La frontera se corrió y un campo sembrado quedó del otro lado (lo anota territorySystem, kingdoms.js).
+function loseFields(w, grid, root, tick) {
+  const L = grid.fieldsLost; if (!L) return;
+  grid.fieldsLost = null;
+  for (const [key, n] of Object.entries(L)) {
+    const [a, b] = key.split('>').map(Number), tv = allVillages(root).find(t => (t.id ?? 0) === a), v = allVillages(root).find(t => (t.id ?? 0) === b);
+    if (!tv || !v || realmId(tv) === realmId(v) || tv.relations?.[b]?.state === 'ally') continue;
+    offend(w, root, tv, v, 'field', Math.min(2, 0.4 + n * 0.1)); tally(grid, 'pierdeCampo');
+    for (const t of [tv, v]) log(t, tick, `La frontera se corrió: ${factionOf(tv).name} perdió ${n === 1 ? 'una casilla sembrada' : `${n} casillas sembradas`}, que ahora son de ${factionOf(v).name}`);
+  }
+}
+
 export function claimSystem(w, grid, root, rng, tick) {
   if (!root) return;
-  if (tick % 100 === 0) refreshClaims(grid, root);
+  if (tick % 100 === 0) { refreshClaims(grid, root); loseFields(w, grid, root, tick); }
   if (tick % 20) return;
   const towns = allVillages(root), byId = id => towns.find(v => (v.id ?? 0) === id);
   if (tick % TPD === 0) { tidyMines(grid, root, tick); findTraces(w, root, rng, tick); }
@@ -178,7 +192,7 @@ export function claimSystem(w, grid, root, rng, tick) {
     A.seen = see; tally(grid, 'loVieron');
     offend(w, root, tv, v, A.item); bond(w, see, e, -0.2, false);
     floatText(w.get(see, 'Position').x, w.get(see, 'Position').y - 1, '¡Eh! ¡Eso es nuestro!', '#ffb08a', 'human');
-    if (once(tv, `${realmId(v)}${A.item}`, tick)) for (const t of [tv, v]) log(t, tick, `${nameOf(w, see)} vio a ${nameOf(w, e)}, de ${factionOf(v).name}, sacando ${SOME[A.item]} en tierra de ${factionOf(tv).name}`);
+    if (once(tv, `${realmId(v)}${A.item}`, tick)) for (const t of [tv, v]) log(t, tick, `${nameOf(w, see)} vio a ${nameOf(w, e)}, de ${factionOf(v).name}, ${A.item === 'land' ? 'construyendo' : `sacando ${SOME[A.item]}`} en tierra de ${factionOf(tv).name}`);
     // el que se anima (o el soldado que esté cerca) va a echarlo
     const guard = folk.filter(o => (w.get(o, 'Home').village ?? 0) === (tv.id ?? 0) && awake(w, o) && lifeStage(w, o) !== 'young' && (w.has(o, 'Soldier') || (o === see && mindOf(w, o).bold > 0.4)))
       .map(o => [o, Math.hypot(w.get(o, 'Position').x - p.x, w.get(o, 'Position').y - p.y)]).filter(q => q[1] < 18).sort((a, b) => a[1] - b[1])[0]?.[0];
