@@ -23,7 +23,7 @@ import { drawFlag } from './flags.js';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
 import { framed } from './build-kit.js?v=251';
 import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=251';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame } from './yard.js?v=251';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=251';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
@@ -578,7 +578,9 @@ function storeOf(w) {
 function drawPile(ctx, cam, p, inv, picked) {
   const S = TILE * cam.z / 16, n = k => inv?.items?.[k] ?? 0;
   const art = pileFrame(Math.min(3, Math.ceil(n('wood') / 8)), Math.min(3, Math.ceil(n('stone') / 6)), Math.min(2, Math.ceil((n('wheat') + n('seeds')) / 15)));
-  ctx.drawImage(build(art, cam.z, picked), cam.x + p.x * TILE * cam.z - 11 * S, cam.y + (p.y + 0.5) * TILE * cam.z - 21 * S, 22 * S, 22 * S);
+  const x = cam.x + p.x * TILE * cam.z - 11 * S, y = cam.y + (p.y + 0.5) * TILE * cam.z - 21 * S;
+  if (picked) ctx.drawImage(framed(pileGround(), true), x, y, 22 * S, 22 * S); else ctx.drawImage(pileGround(), x + S, y + S, 20 * S, 20 * S);
+  ctx.drawImage(build(art, cam.z, false), x, y, 22 * S, 22 * S);
 }
 // Muelle: la pasarela entra al agua hacia donde está el mar (o el lago), con sus pilotes y su sombra.
 function drawPier(ctx, cam, grid, p, picked, vw, vh) {

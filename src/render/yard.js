@@ -179,9 +179,13 @@ export const memorialFrame = (snow = 0) => made(`MEMO|${snow}`, () => {
   return a.done(snow, 2);
 });
 // ---- acopio (20x20): lo que hay guardado, a la vista: troncos apilados, piedras y bolsas sobre tierra pisada ----
+export const pileGround = () => made('PILE', () => {                            // al ras del suelo: sin borde, para que no parezca un montículo
+  const a = new Art(20, 20);
+  for (let y = 5; y < 20; y++) for (let x = 0; x < 20; x++) { const e = ((x - 9.5) / 9.6) ** 2 + ((y - 12.5) / 7) ** 2; if (e + (vnoise(x / 2.4, y / 1.8, 3) - 0.5) * 1.3 < 0.62) a.put(x, y, M.soil, 3.4 + (vnoise(x / 2.4, y / 2, 9) > 0.6 ? 0.7 : 0)); }
+  return a.done();
+});
 export const pileFrame = (logs, stones, sacks) => made(`PILE|${logs}|${stones}|${sacks}`, () => {
   const a = new Art(20, 20);
-  for (let y = 5; y < 20; y++) for (let x = 0; x < 20; x++) { const e = ((x - 9.5) / 9.6) ** 2 + ((y - 12.5) / 7) ** 2 + (vnoise(x / 3, y / 2, 3) - 0.5) * 0.7; if (e < 0.9) a.put(x, y, M.soil, 3.4 + (vnoise(x / 2.4, y / 2, 9) > 0.6 ? 0.7 : 0)); }
   for (let k = 0; k < sacks; k++) sack(a, 11 - k * 7, 1 + k);
   for (let k = 0; k < logs; k++) timber(a, 1 + (k === 2 ? 2 : 0) + (k === 1 ? 1 : 0), 15 - k * 3, 11, 3 - (k & 1) * 0.4);
   for (let k = 0; k < stones; k++) boulder(a, [13, 14, 9][k], [15, 11, 17][k], [6, 5, 5][k], [4, 4, 3][k], k + 2);
