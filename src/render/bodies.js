@@ -2,9 +2,9 @@
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
 // Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el jaguar lleva rosetas sueltas, al azar,
 // distintas en cada uno.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval } from './body.js';
-import { motion, bake, now, blink, clamp } from './rig-kit.js';
-import { babyScaled } from './young.js';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=246';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=246';
+import { babyScaled } from './young.js?v=246';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo
@@ -14,23 +14,6 @@ export function wolfPal(color) {
   const base = color ?? '#8a8a8c';
   return { base, back: shade(base, 0.72), belly: mix(base, '#e8e0cf', 0.55), under: mix(base, '#e8e0cf', 0.35), far: shade(base, 0.78), near: mix(base, '#e8e0cf', 0.18),
     paw: mix(base, '#e8e0cf', 0.4), farPaw: shade(base, 0.7), muzzle: mix(base, '#efe7d6', 0.6), dark: shade(base, 0.42), rim: shade(base, 0.38) };
-}
-export function wolfHead(B, P, x, y, a) {
-  const c = P.col, g = B.gape;
-  const [ex, ey] = rot(a * 0.5, -1.2, -1.6);
-  const ea = B.mode === 'run' || B.mode === 'flee' || B.mode === 'bite' ? -2.75 : B.earA ?? -1.95;   // orejas atrás al correr
-  line(x + ex, y + ey, x + ex + Math.cos(ea) * 3, y + ey + Math.sin(ea) * 3, c.back, 2);
-  line(x + ex + 1, y + ey, x + ex + 1 + Math.cos(ea + 0.15) * 2.2, y + ey + Math.sin(ea + 0.15) * 2.2, c.base, 1);
-  voval(x, y, 3, 2.6, c.base);
-  R(Math.round(x - 1), Math.round(y - 2.6), 3, 1, c.back);
-  px(Math.round(x + 0.5), Math.round(y + 1.5), c.muzzle);
-  if (g > 0.15) snout(x + 0.6, y + 1.1, a + g * 0.7, 3.4, 1.4, 1, c.belly);   // la mandíbula abierta
-  const tip = snout(x + 1.4, y + 0.4, a - g * 0.35, 3.8, 2.6, 1.6, c.muzzle);
-  px(Math.round(tip[0]), Math.round(tip[1] - 0.6), c.dark);               // la nariz
-  if (g > 0.15) { const m = rot(a + g * 0.2, 2.4, 0.9); px(Math.round(x + m[0]), Math.round(y + m[1]), '#6a2a2a'); }
-  const [ix, iy] = rot(a * 0.6, 1.2, -0.7);
-  if (B.shut) R(Math.round(x + ix - 0.5), Math.round(y + iy), 2, 1, c.back);
-  else { px(Math.round(x + ix), Math.round(y + iy), '#1d1712'); px(Math.round(x + ix - 1), Math.round(y + iy), mix(c.base, '#d9b24a', 0.5)); }
 }
 export const WOLF = {
   hipX: -6, shX: 6, hipH: 8.6, shH: 9.2, r: [3.3, 3.2, 3.7, 4.2], neck: [2, -3], neckR: 2.4, headR: 2.6,
@@ -55,7 +38,6 @@ export const WOLF = {
     sleep: { h: 0.26, f: 0.27, legs: 'fold', fx: [2, 4.5], head: [2, 4.5], snout: 0.6, sag: -1.2, tail: W_TAIL.curl, tailFront: true },
     swim: { h: 0.55, f: 0.6, legs: 'paddle', head: [2, -3], snout: 0.05, tail: W_TAIL.run },
   },
-  head: wolfHead,
 };
 export const WOLF_MODE = { sleep: 'sleep', lie: 'lie', hes: 'alert', flee: 'flee', alert: 'alert', stare: 'alert', chase: 'run', stalk: 'stalk', tear: 'eat', bite: 'bite',
   walk: 'walk', run: 'run', drink: 'drink', dig: 'dig', graze: 'sniff', root: 'sniff', sniff: 'sniff', track: 'sniff', air: 'alert', idle: 'stand', eat: 'eat', butt: 'bite', peck: 'stand' };
@@ -92,41 +74,44 @@ export function lookOf(s, t, mode, nerv = 0.5) {
 // ---------------------------------------------------------------- jaguar
 const J_TAIL = { rest: [2.75, 2.15, 1.85, 1.65, 1.45, 1.0, 0.5], run: [2.95, 2.85, 2.8, 2.9, 3.3, 3.8, 4.2], stalk: [2.95, 2.9, 2.85, 2.8, 2.7, 2.5, 2.2],
   lie: [2.6, 2.9, 3.05, 3.15, 3.4, 3.8, 4.3], hang: [2.4, DOWN, DOWN, DOWN, DOWN, 1.4, 1.2], trunk: [3.0, 3.1, 3.2, 3.2, 3.15, 3.0, 2.8], sleep: [2.5, 2.2, 1.6, 0.9, 0.3, 0.1, 0.0] };
-const J_COL = { base: '#d9a441', back: '#c38a2c', belly: '#f1e2bf', under: '#e2c68c', spot: '#3d2614', far: '#b9862f', near: '#dcab4c', paw: '#ecd7a8', farPaw: '#a87a2c',
-  muzzle: '#f3e6c6', dark: '#3d2614', rim: '#5b3a18', ring: '#a8742a' };
+const J_COL = { base: '#dca040', back: '#cc8c34', belly: '#f3e4c0', bellyAt: 0.62, spot: '#4a2e1c', far: '#a87434', near: '#dca040', paw: '#f0dcb0', farPaw: '#8e6636',
+  muzzle: '#f6ead0', dark: '#3d2618', rim: '#5b3a18', ring: '#b8782e' };
 function jagSpots(seed) {                                                // rosetas sueltas, al azar, propias de cada uno
   let r = Math.floor(seed * 1e6) || 7;
   const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  const S = [];
-  for (let i = 0; i < 11; i++) S.push([1 + rnd() * 15, -0.75 + rnd() * 1.2, 2.2 + rnd() * 1.4, J_COL.ring]);
-  for (let i = 0; i < 6; i++) S.push([rnd() * 16, 0.1 + rnd() * 0.5, 0.8, null]);   // y puntitos más chicos en los flancos
+  const S = [];                                                          // en dos hileras corridas y desparejas: nunca se tocan ni parecen rayas
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 5; i++) if (rnd() > 0.08) S.push([0.8 + i * 3.7 + j * 1.8 + (rnd() - 0.5) * 0.9, -0.66 + j * 0.84 + (rnd() - 0.5) * 0.12, 1.3 + rnd() * 0.8, J_COL.ring]);
   return S;
 }
 function jagHead(B, P, x, y, a) {
-  const c = P.col, g = B.gape;
-  const [ex, ey] = rot(a * 0.4, -1.4, -2.2);
-  const back = B.mode === 'run' || B.mode === 'leap' || B.mode === 'stalk';
-  oval(x + ex - (back ? 0.6 : 0), y + ey, 1.1, 1.1, c.back);             // orejas redondas
-  px(Math.round(x + ex - (back ? 0.6 : 0)), Math.round(y + ey), c.dark);
-  voval(x, y, 3.1, 2.7, c.base);
-  if (g > 0.15) snout(x + 0.5, y + 1.3, a + g * 0.75, 2.6, 1.8, 1.4, c.belly);
-  const tip = snout(x + 1.4, y + 0.5, a - g * 0.3, 2.3, 2.8, 2.2, c.muzzle);
-  px(Math.round(tip[0]), Math.round(tip[1] - 0.8), '#6b3a2e');
-  if (g > 0.15) { const m = rot(a + g * 0.2, 2.6, 1.2); px(Math.round(x + m[0]), Math.round(y + m[1]), '#7a2a24'); px(Math.round(x + m[0] + 1), Math.round(y + m[1] - 1), '#f4f1ea'); }
-  px(Math.round(x - 1.5), Math.round(y - 1), c.dark); px(Math.round(x - 0.5), Math.round(y - 2), c.dark); px(Math.round(x - 2), Math.round(y + 1), c.dark);   // pintitas de la cara
-  const [ix, iy] = rot(a * 0.6, 1.3, -0.8);
-  if (B.shut) R(Math.round(x + ix - 0.5), Math.round(y + iy), 2, 1, c.back);
-  else { px(Math.round(x + ix), Math.round(y + iy), '#1d1712'); px(Math.round(x + ix - 1), Math.round(y + iy), '#e8c040'); }
+  const c = P.col, g = B.gape, back = B.mode === 'run' || B.mode === 'leap' || B.mode === 'stalk', at = (u, v) => { const [p, q] = rot(a * 0.5, u, v); return [Math.round(x + p - 0.5), Math.round(y + q - 0.5)]; };
+  const [ex, ey] = rot(a * 0.4, -1.6, -2.1);
+  voval(x + ex + 2.6, y + ey - 0.3, 1.1, 1.1, c.far);                    // la oreja del otro lado
+  if (g > 0.15) snout(x + 0.5, y + 1.4, a + g * 0.75, 2.8, 2, 1.6, c.belly, -0.3);
+  voval(x, y, 3.2, 2.8, { base: c.base, back: c.base, belly: c.belly, bellyAt: 0.45 }, { seam: true });
+  const tip = snout(x + 1.3, y + 0.6, a - g * 0.3, 2.6, 3.2, 2.6, c.muzzle);   // hocico corto y ancho
+  const [nx, ny] = rot(a, 0.8, -0.9); px(Math.round(tip[0] + nx - 0.5), Math.round(tip[1] + ny - 0.5), '#8a4a42');
+  if (g > 0.15) { const m = rot(a + g * 0.2, 2.8, 1.2); px(Math.round(x + m[0]), Math.round(y + m[1]), '#7a2a24'); px(Math.round(x + m[0] + 1), Math.round(y + m[1] - 1), '#f4f1ea'); }
+  for (const [u, v] of [[-1.6, -0.4], [-0.2, -1.8], [-2, 1.2], [0.2, 1.4]]) px(...at(u, v), c.dark);   // pintitas de la cara
+  voval(x + ex - (back ? 0.8 : 0), y + ey, 1.3, 1.3, c.back); px(Math.round(x + ex - (back ? 0.8 : 0) - 0.4), Math.round(y + ey - 0.2), c.dark);   // orejas redondas
+  const [ix, iy] = at(1.5, -0.4);
+  if (B.shut) R(ix - 1, iy, 2, 1, c.dark); else { px(ix - 1, iy, '#f0d050'); px(ix, iy, '#1d1712'); }
+}
+// Las manchas que siguen por la paleta, el muslo y el cuello.
+function jagMarks(B, P) {
+  const c = P.col, k = P.legs[0].a / 3.1, dot = (x, y) => px(Math.round(x - 0.5), Math.round(y - 0.5), c.dark);
+  B.legs.forEach((L, i) => { const J = P.legs[i]; if (!J.near) return; const [x, y] = L.top, dx = L.fx - x, dy = L.fy - y; dot(x + dx * 0.12 - 1.4 * k, y + dy * 0.14); dot(x + dx * 0.3 + 1 * k, y + dy * 0.34); if (k > 0.8) { dot(x + dx * 0.5 - 0.8, y + dy * 0.52); } });
+  const [sx, sy] = B.spine[3], [hx, hy] = B.nb; dot(sx + (hx - sx) * 0.5 - 0.5, sy + (hy - sy) * 0.5 - 1.2 * k); dot(hx, hy + 1.2 * k);
 }
 const JAG = {
-  hipX: -6.5, shX: 6, hipH: 8.6, shH: 8.8, r: [3.6, 3.5, 3.7, 4], neck: [2, -2.5], neckR: 2.6, headR: 2.7,
-  legs: [{ x: -6, front: false, near: false, dx: 0.5, dy: 1.5, a: 3.1, b: 3.3, c: 2.2 }, { x: -6.5, front: false, near: true, dx: -0.5, dy: 1.5, a: 3.1, b: 3.3, c: 2.2 },
-    { x: 6.5, front: true, near: false, dx: 0.5, dy: 2, a: 3.2, b: 3.2, c: 1.6, paw: 3 }, { x: 6, front: true, near: true, dx: -0.5, dy: 2, a: 3.2, b: 3.2, c: 1.6, paw: 3 }],
+  hipX: -6.5, shX: 6, hipH: 8.6, shH: 8.8, r: [3.8, 3.4, 3.8, 4.1], bk: [0.04, 0.1, 0, 0.02], neck: [2, -2.5], neckR: 2.9, headR: 2.7, neckCol: { bellyAt: 0.5 }, fur: { n: 0.12, s: 2 },
+  legs: [{ x: -6, front: false, near: false, dx: 0.5, dy: 1.5, a: 3.1, b: 3.3, c: 2.2, m: 5, paw: 3, w: 3, w2: 2 }, { x: -6.5, front: false, near: true, dx: -0.5, dy: 1.5, a: 3.1, b: 3.3, c: 2.2, m: 5, paw: 3, w: 3, w2: 2 },
+    { x: 6.5, front: true, near: false, dx: 0.5, dy: 2, a: 3.2, b: 3.2, c: 1.6, paw: 3, m: 4, w: 3, w2: 2 }, { x: 6, front: true, near: true, dx: -0.5, dy: 2, a: 3.2, b: 3.2, c: 1.6, paw: 3, m: 4, w: 3, w2: 2 }],
   gaits: { walk: { duty: 0.65, offs: [0, 0.5, 0.25, 0.75], stride: 5, lift: 1.3, bob: 0.5 }, stalk: { duty: 0.82, offs: [0, 0.5, 0.25, 0.75], stride: 2.4, lift: 0.9, bob: 0 },
     run: { duty: 0.38, offs: [0, 0.12, 0.5, 0.62], stride: 12, lift: 3, bob: 1.4, beats: 1, flex: 2.4, rock: 1.3 },
     climb: { duty: 0.58, offs: [0, 0.14, 0.5, 0.64], stride: 4, lift: 1.7, bob: 0.7, beats: 1, flex: 1.5 },   // tronco arriba: las manos agarran, las patas de atrás empujan
     back: { duty: 0.7, offs: [0, 0.5, 0.25, 0.75], stride: 2.6, lift: 1.2, bob: 0.3 } },   // tronco abajo, de cola: una pata por vez
-  tail: { root: [-3, -1.6], n: 7, len: 2.1, w: [2, 2, 2, 1, 1, 1, 1], rest: J_TAIL.rest, k: 6, grav: 30, col: (i, n) => (i === n ? J_COL.dark : i >= n - 2 && i % 2 ? J_COL.dark : J_COL.base) },
+  tail: { root: [-3, -1.6], n: 7, len: 2.1, w: [2, 2, 2, 2, 2, 2, 2], rest: J_TAIL.rest, k: 6, grav: 30, col: (i, n) => (i === n || i === n - 2 ? J_COL.dark : J_COL.base) },
   pose: {
     stand: { h: 1, f: 1, head: [2, -1], snout: 0.15 },
     walk: { h: 0.97, f: 0.95, head: [3, 0], snout: 0.2 },                  // camina con la cabeza más baja que la cruz
@@ -196,7 +181,7 @@ export function jaguarBody(c, s, t, o) {
   const W = 50, H = mode === 'rear' ? 40 : 34, ox = 25, oy = mode === 'rear' ? 38 : up || cp ? 19 : 32;   // en el árbol, lugar para la cola que cuelga
   const key = bodyKey(B) + (B.shut ? 1 : 0) + mode;
   const img = bake(s, key, W, H, () => {
-    paintBody(B, P, ox, oy, mode === 'eat' ? { over: () => prey(B, ox, oy) } : null);
+    paintBody(B, P, ox, oy, { over: () => { jagMarks(B, P); if (mode === 'eat') prey(B, ox, oy); } });
   }, J_COL.rim);
   return { img, ax: ox, ay: oy, tilt };
 }
@@ -207,27 +192,28 @@ function prey(B, ox, oy) {                                                // lo 
 
 // ---------------------------------------------------------------- cocodrilo
 const C_TAIL = { rest: [3.14, 3.14, 3.14, 3.14, 3.14, 3.14, 3.14, 3.14], swim: [3.1, 3.12, 3.14, 3.16, 3.14, 3.12, 3.14, 3.16], curl: [3.0, 2.8, 2.5, 2.2, 2.0, 1.8, 1.7, 1.6] };
-const C_COL = { base: '#5f6b3a', back: '#48532b', belly: '#8f9660', far: '#46502b', near: '#6a7642', paw: '#4b5530', farPaw: '#3d4626',
-  muzzle: '#5f6b3a', jaw: '#bdb682', jawWet: '#6f7a48', scute: '#3a4322', eye: '#d8c23a', rim: '#2c3320', bellyAt: 0.8 };
+const C_COL = { base: '#69753c', back: '#566232', belly: '#c4bc82', far: '#4a5630', near: '#69753c', paw: '#4b5530', farPaw: '#3d4626',
+  muzzle: '#69753c', jaw: '#d8cc94', jawWet: '#7c8650', scute: '#3c4626', scuteL: '#94a058', spot: '#505c30', eye: '#ecc83a', rim: '#2c3320', bellyAt: 0.55 };
 const C_YOUNG = { ...C_COL, base: '#6e6a34', back: '#3e3e1e', near: '#7a7640', scute: '#d8c048', band: '#c8b040', jaw: '#e0d6a0', eye: '#e8d040', rim: '#2c2c16' };
 function caimanHead(B, P, x, y, a) {
   const c = P.col, g = B.gape, jaw = B.wet && g < 0.2 ? c.jawWet : c.jaw;   // en el agua, con la boca cerrada, la mandíbula clara casi no se ve
-  voval(x, y, 2.8, 2, c.base);
   const sl = P.baby ? 0.62 : 1;                                          // el cocodrilito: hocico corto y ojo grande
-  const lo = snout(x + 0.5, y + 1.1, a + g * 0.35, 7 * sl, 1.8, 1.2, jaw);   // la mandíbula
+  voval(x, y, 3, 2.1, { base: c.base, belly: jaw, bellyAt: 0.55 }, { seam: true });
+  const lo = snout(x + 0.4, y + 1.3, a + g * 0.35, 7.2 * sl, 2, 1.2, jaw, 0.1);   // la mandíbula, clara
   if (g > 0.2) {                                                          // la boca abierta: rosada adentro, con los dientes
-    snout(x + 1, y + 0.4, a + g * 0.1, 5.2, 1, 0.8, '#c98a7a');
-    for (let k = 2; k <= 6; k += 2) { const p = rot(a + g * 0.3, k, 0); px(Math.round(x + 0.5 + p[0]), Math.round(y + 0.2 + p[1]), '#f2efe0'); }
+    snout(x + 1, y + 0.4, a + g * 0.1, 5.4 * sl, 1.6, 1, '#d08a7c');
+    for (let k = 2; k <= 6 * sl; k += 2) { const p = rot(a + g * 0.35, k, -0.6); px(Math.round(x + 0.5 + p[0]), Math.round(y + 0.6 + p[1]), '#fbf6e4'); const q = rot(a - g * 0.45, k + 0.6, 1.2); px(Math.round(x + 0.5 + q[0]), Math.round(y - 0.4 + q[1]), '#fbf6e4'); }
   }
-  const up = snout(x + 0.8, y - 0.1, a - g * 0.45, 7.5 * sl, 2.6, 1.7, c.base);   // el hocico largo y chato
-  px(Math.round(up[0] - 0.5), Math.round(up[1] - 1), c.back);             // la nariz, arriba en la punta
+  const ua = a - g * 0.45, up = snout(x + 0.8, y - 0.2, ua, 7.4 * sl, 2.8, 1.8, c.base);   // el hocico largo y chato
+  if (g <= 0.2) for (const k of [3, 5, 6.6]) { const q = rot(ua, k * sl + 0.8, 1.2); px(Math.round(x + q[0]), Math.round(y + q[1] - 0.4), '#f6efd2'); }   // los dientes que asoman con la boca cerrada
+  px(Math.round(up[0] - 0.5), Math.round(up[1] - 1.4), c.scuteL ?? c.back); px(Math.round(up[0] + 0.4), Math.round(up[1] - 0.6), c.scute);   // la nariz, arriba en la punta
   px(Math.round(lo[0]), Math.round(lo[1]), jaw);
-  oval(x + 0.3, y - 1.5, P.baby ? 1.6 : 1.2, P.baby ? 1.3 : 0.9, c.back);   // el ojo, en una loma arriba de la cabeza
-  if (B.shut) px(Math.round(x + 0.3), Math.round(y - 2), c.back);
-  else { px(Math.round(x + 0.3), Math.round(y - 2), c.eye); px(Math.round(x + 1.3), Math.round(y - 2), '#1a160e'); }
+  voval(x + 0.2, y - 1.6, P.baby ? 1.7 : 1.5, P.baby ? 1.4 : 1.2, c.back);   // el ojo, en una loma arriba de la cabeza
+  if (B.shut) px(Math.round(x + 0.3), Math.round(y - 2), c.scute);
+  else { px(Math.round(x + 0.2), Math.round(y - 2), c.eye); px(Math.round(x + 1.2), Math.round(y - 2), '#1a160e'); }
 }
 const CAI = {
-  hipX: -9, shX: 5, hipH: 4.4, shH: 4.4, r: [3, 3.4, 3.4, 2.9], neck: [2.4, -0.4], neckR: 2.2, headR: 1.8,
+  hipX: -9, shX: 5, hipH: 4.4, shH: 4.4, fur: { n: 0.3, s: 1.3 }, r: [3, 3.4, 3.4, 2.9], neck: [2.4, -0.4], neckR: 2.2, headR: 1.8,
   legs: [{ x: -8, front: false, near: false, dx: 0.5, dy: 0.5, a: 2.4, b: 2.4, c: 1.2, w: 2, w2: 2 }, { x: -8.5, front: false, near: true, dx: -0.5, dy: 0.5, a: 2.4, b: 2.4, c: 1.2, w: 2, w2: 2 },
     { x: 5.5, front: true, near: false, dx: 0.5, dy: 0.8, a: 2.3, b: 2.3, c: 1, w: 2, w2: 2 }, { x: 5, front: true, near: true, dx: -0.5, dy: 0.8, a: 2.3, b: 2.3, c: 1, w: 2, w2: 2 }],
   gaits: { walk: { duty: 0.72, offs: [0, 0.5, 0.25, 0.75], stride: 3.5, lift: 0.9, bob: 0.3 }, run: { duty: 0.55, offs: [0, 0.5, 0.5, 0], stride: 5.5, lift: 1.2, bob: 0.4 } },
@@ -248,14 +234,17 @@ const CAI = {
 };
 // las escamas del lomo: una fila de escudos que siguen la columna y la cola
 function scutes(B, P) {
-  const S = B.spine;
-  for (let k = 0; k < S.length - 1; k++) {
-    const [ax, ay] = S[k], [bx, by] = S[k + 1], n = Math.ceil(Math.hypot(bx - ax, by - ay) / 2);
-    for (let i = 0; i < n; i++) { const f = i / n, r = P.r[k] + (P.r[k + 1] - P.r[k]) * f; px(Math.round(ax + (bx - ax) * f), Math.round(ay + (by - ay) * f - r + 0.2), P.col.scute); }
+  const S = B.spine, c = P.col, T = B.tail;
+  for (let k = 0, n = 0; k < S.length - 1; k++) {                         // escudos: uno sí, uno no, con el filo claro
+    const [ax, ay] = S[k], [bx, by] = S[k + 1], m = Math.ceil(Math.hypot(bx - ax, by - ay));
+    for (let i = 0; i < m; i++, n++) {
+      const f = i / m, r = P.r[k] + (P.r[k + 1] - P.r[k]) * f, x = Math.round(ax + (bx - ax) * f), y = Math.round(ay + (by - ay) * f - r - 0.1);
+      if (n % 3 === 0) { px(x, y - 1, c.scute); px(x, y, c.scuteL ?? c.base); } else if (n % 3 === 1) px(x, y, c.scute);
+      if (n % 4 === 2) px(x, y + 2, c.scute);
+    }
   }
-  const T = B.tail;
-  for (let i = 1; i < Math.min(T.length, 6); i++) px(Math.round(T[i].x), Math.round(T[i].y - P.tail.w[i - 1] / 2 - 0.3), P.col.scute);
-  if (P.baby) for (let i = 1; i < T.length; i += 2) { const w = P.tail.w[i - 1] ?? 1; for (let j = 0; j < w; j++) px(Math.round(T[i].x), Math.round(T[i].y - w / 2 + j), P.col.band); }   // las bandas amarillas de la cola
+  for (let i = 1; i < T.length - 1; i++) { const w = P.tail.w[i - 1] ?? 1, x = Math.round(T[i].x), y = Math.round(T[i].y - w / 2 - 0.6); px(x, y, c.scute); if (i < 6) px(x + 1, y, c.scuteL ?? c.base); if (w > 2) px(x, y + 2, c.spot ?? c.scute); }   // la cresta de la cola
+  if (P.baby) for (let i = 1; i < T.length; i += 2) { const w = P.tail.w[i - 1] ?? 1; for (let j = 0; j < w; j++) px(Math.round(T[i].x), Math.round(T[i].y - w / 2 + j), c.band); }   // las bandas amarillas de la cola
 }
 export function caimanBody(c, s, t, o) {
   const wet = !!o?.wet, P0 = CAI;
@@ -274,7 +263,7 @@ export function caimanBody(c, s, t, o) {
   const look = mode === 'eat' ? [0, 0, tear * 0.25] : [0, 0, 0];         // comiendo: sacude la cabeza
   stepBody(B, P, { mode, step: s.step, v: s.v * 32, run: mode === 'run', slope: wet ? 0 : o?.slope ?? 0, look, gape, wet }, s.dt);
   B.shut = blink(s, t, 3, 10); B.wet = wet;
-  const W = 64, H = 15, ox = 34, oy = 13;
+  const W = 64, H = 17, ox = 34, oy = 15;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + (wet ? 'w' : '');
   const img = bake(s, key, W, H, () => paintBody(B, P, ox, oy, { over: () => scutes(B, P) }), C_COL.rim);
   const tip = B.head[0] + Math.cos(B.ha) * 8;
@@ -287,22 +276,22 @@ export function caimanBody(c, s, t, o) {
 // cruza el hombro. Camina sobre los nudillos (las manos dobladas, para no gastar las garras), barriendo el suelo con el
 // hocico; en el hormiguero rasca con una mano una y otra vez y mete el hocico sacando la lengua; duerme tapado con la cola.
 const A_TAIL = { rest: [2.75, 2.85, 2.95, 3.05, 3.1, 3.15], run: [2.9, 2.95, 3.0, 3.05, 3.1, 3.1], curl: [2.3, 1.6, 0.8, 0.3, 0.0, -0.2] };
-const A_COL = { base: '#8a7a68', back: '#6e6252', belly: '#a89884', far: '#6e6252', near: '#d8cfbf', paw: '#3a3028', farPaw: '#2e2620', muzzle: '#5a5046', dark: '#2a2420', rim: '#3e352c', fur: '#4a4038' };
+const A_COL = { base: '#94826e', back: '#766656', belly: '#6a5a4c', far: '#5c4e44', near: '#94826e', limb: '#e2d8c6', limb2: '#e2d8c6', sock: '#4a3c36', farSock: '#3a302c', paw: '#2e2624', farPaw: '#241e1e', muzzle: '#86766a', dark: '#2c2426', rim: '#3e352c', fur: '#5e4e44', white: '#f2ead8' };
 function antHead(B, P, x, y, a) {
   const c = P.col;
-  oval(x - 0.8, y - 1.8, 0.9, 0.9, c.back);                                // la orejita
-  voval(x, y, 2, 1.8, c.base);
-  const tip = snout(x + 1.2, y + 0.2, a, 6.5, 1.8, 1.1, c.muzzle);         // el hocico en tubo
+  voval(x, y, 2.1, 1.9, c.base, { seam: true });
+  const tip = snout(x + 1, y + 0.2, a, P.baby ? 4 : 6.8, 2.2, 1.2, c.muzzle);   // el hocico en tubo
   px(Math.round(tip[0]), Math.round(tip[1]), c.dark);
+  voval(x - 1, y - 1.7, 1.2, 1.1, c.back);                                 // la orejita
   if (B.tongue) line(tip[0], tip[1] + 0.5, tip[0] + Math.cos(a) * 2.5, tip[1] + 0.5 + Math.sin(a) * 2.5, '#d86a7a', 1);
   if (B.shut) px(Math.round(x + 0.3), Math.round(y - 0.4), c.back); else px(Math.round(x + 0.3), Math.round(y - 0.4), '#1a1410');
 }
 const ANT = {
-  hipX: -7, shX: 6, hipH: 6.4, shH: 7, r: [3.4, 3.3, 3.5, 3.6], neck: [2, -1], neckR: 2.2, headR: 1.9,
+  hipX: -7, shX: 6, hipH: 6.4, shH: 7, r: [3.6, 3.5, 3.7, 3.7], bk: [0, 0, 0.05, 0.1], neck: [2, -1], neckR: 2.3, fur: { n: 0.32, e: 0.45, s: 1.8 }, headR: 1.9,
   legs: [{ x: -7, front: false, near: false, dx: 0.5, dy: 1.5, a: 2.4, b: 2.4, c: 1.6, w: 2, w2: 2 }, { x: -7.5, front: false, near: true, dx: -0.5, dy: 1.5, a: 2.4, b: 2.4, c: 1.6, w: 2, w2: 2 },
     { x: 6.5, front: true, near: false, dx: 0.5, dy: 1.5, a: 2.5, b: 2.5, c: 1.4, w: 2, w2: 2, paw: 2 }, { x: 6, front: true, near: true, dx: -0.5, dy: 1.5, a: 2.5, b: 2.5, c: 1.4, w: 3, w2: 2, paw: 2 }],
   gaits: { walk: { duty: 0.7, offs: [0, 0.5, 0.25, 0.75], stride: 3.6, lift: 1, bob: 0.3 }, run: { duty: 0.5, offs: [0, 0.5, 0.5, 0], stride: 6, lift: 1.5, bob: 0.6 } },
-  tail: { root: [-3, -2], n: 6, len: 1.9, w: [4, 5, 6, 6, 5, 3], rest: A_TAIL.rest, k: 5, grav: 25, col: () => A_COL.fur },
+  tail: { root: [-3, -2], n: 6, len: 1.9, w: [4, 6, 8, 8, 6, 3], rest: A_TAIL.rest, k: 5, grav: 25, bush: true, col: () => A_COL.fur },
   pose: {
     stand: { h: 1, f: 1, head: [2, 1], snout: 0.35 },
     walk: { h: 1, f: 0.96, head: [3, 2.5], snout: 0.55 },                  // barre el suelo con el hocico
@@ -313,9 +302,11 @@ const ANT = {
   head: antHead,
 };
 function antStripe(B, P) {                                                // la franja negra (con borde blanco) del hombro
-  const [x0, y0] = B.spine[3], [x1, y1] = B.spine[2], r = P.r[3];
-  line(x0 - 0.5, y0 - r + 1, x1 - 2, y1 + 1, P.col.near, 2);
-  line(x0 - 1.5, y0 - r + 1.5, x1 - 3, y1 + 1.5, P.col.dark, 2);
+  const [x0, y0] = B.spine[3], [x1, y1] = B.spine[1], r = P.r[3], n = 9, c = P.col;
+  for (let i = 0; i <= n; i++) {                                          // nace ancha en el pecho y termina en punta sobre el lomo
+    const f = i / n, x = x0 + 1.2 + (x1 - x0) * f * 0.95, y = y0 + r * (0.75 - f * 1.35) + (y1 - y0) * f, w = Math.max(1, Math.round((1 - f) * r * 0.95));
+    R(Math.round(x), Math.round(y - w / 2) - 1, 1, 1, c.white); R(Math.round(x), Math.round(y - w / 2), 1, w, c.dark); if (f < 0.75) R(Math.round(x), Math.round(y - w / 2) + w, 1, 1, c.white);
+  }
 }
 export function anteaterBody(c, s, t, o) {
   const P = c.young ? babyScaled(ANT, 0.8, 'ant') : ANT, B = s.body ??= newBody(P), moving = s.v > 0.03;   // la cría: hocico corto, cabeza grande
@@ -329,7 +320,7 @@ export function anteaterBody(c, s, t, o) {
   stepBody(B, s.P, { mode, step: s.step, v: s.v * 32, run: mode === 'run', slope: o?.slope ?? 0, look: [0, 0, 0], tear }, s.dt);
   if (mode === 'dig') { const L = B.legs[3], u = (t * 3 + s.q) % 1; L.fx += 1 + (u < 0.5 ? u * 4 : (1 - u) * 4); L.fy -= u < 0.5 ? 2 * u * 2 : 2 * (1 - u) * 2; }   // rasca con la mano
   B.shut = mode === 'sleep' || blink(s, t, 2, 7);
-  const W = 50, H = 22, ox = 25, oy = 21;
+  const W = 54, H = 24, ox = 27, oy = 23;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + (B.tongue ? 1 : 0) + mode;
   const img = bake(s, key, W, H, () => paintBody(B, s.P, ox, oy, { over: () => antStripe(B, s.P) }), A_COL.rim);
   return { img, ax: ox, ay: oy };
@@ -337,7 +328,7 @@ export function anteaterBody(c, s, t, o) {
 
 // Los mismos cuerpos, para cuando se mueren (dead.js).
 export const DEAD = {
-  jaguar: (y, q) => { const k = y ? 0.55 : 1, P = y ? babyScaled(JAG, k, 'jag') : JAG; return { ...P, col: J_COL, spots: jagSpots(q).map(([u, v, r, c]) => [u * k, v, r * k, c]) }; },
+  jaguar: (y, q) => { const k = y ? 0.55 : 1, P = y ? babyScaled(JAG, k, 'jag') : JAG; return { ...P, over: jagMarks, col: J_COL, spots: jagSpots(q).map(([u, v, r, c]) => [u * k, v, r * k, c]) }; },
   caiman: y => ({ ...CAI, col: y ? C_YOUNG : C_COL, baby: y, over: scutes }),
   anteater: y => ({ ...(y ? babyScaled(ANT, 0.8, 'ant') : ANT), col: A_COL, over: antStripe }),
 };
