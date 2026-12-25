@@ -14,8 +14,8 @@
 import { TILE } from './terrain-render.js';
 import { planktonAt, seaOf, CELL } from '../world/plankton.js';
 import { hash } from '../core/rng.js';
-import { tuft } from './flesh.js?v=297';
-import { whaleAbove } from './from-above.js?v=297';
+import { tuft } from './flesh.js?v=298';
+import { whaleAbove } from './from-above.js?v=298';
 
 const ABOVE = true;
 
@@ -163,21 +163,14 @@ export function drawWhale(ctx, c, x, y, S, timeMs, picked, dark) {
   if (c.s === 'slap') slapOf(ctx, x - face * (L * 0.5) * P, y, P, timeMs);
 }
 // Nadando, desde arriba: gira hacia donde va, con el rumbo de verdad (hx, hy). Más hondo, más tapada por el agua; en la
-// superficie, el lomo seco y el agua que se abre a los costados.
+// superficie asoma solo el medio del lomo, seco, y los costados, las aletas y la cola siguen hundidos (v297).
 function drawAbove(ctx, c, m, x, y, P, S, timeMs, picked, depth, tint) {
-  const dead = c.k === 'stranded', belly = dead || c.s === 'belly', surf = dead || depth < 0.12;
-  const r = whaleAbove(c, c.rx ?? c.x, c.ry ?? c.y, timeMs, { U: TILE_PX(S) / P, pick: picked, open: m.open, belly, tint: surf ? 0.35 : tint, surf, still: dead, seed: m.seed ??= Math.floor(Math.random() * 1e6) });
+  const dead = c.k === 'stranded', belly = dead || c.s === 'belly', surf = dead ? 1 : Math.max(0, Math.min(1, (0.14 - depth) / 0.1));   // sale y se hunde de a poco
+  const r = whaleAbove(c, c.rx ?? c.x, c.ry ?? c.y, timeMs, { U: TILE_PX(S) / P, pick: picked, open: m.open, belly, tint: dead ? 0.35 : tint, surf, still: dead, seed: m.seed ??= Math.floor(Math.random() * 1e6) });
   const X = v => Math.round(x + v * P), Y = v => Math.round(y + v * P), w = Math.ceil(r.img.width * P);
-  ctx.globalAlpha = surf ? 0.96 : picked ? 0.95 : Math.max(0.5, 0.94 - depth * 0.6);
+  ctx.globalAlpha = picked ? 1 : Math.max(0.55, 1 - depth * 0.6);
   ctx.drawImage(r.img, X(-r.ax), Y(-r.ay), w, w);
   ctx.globalAlpha = 1;
-  if (surf) {                                                             // la espuma finita que corre pegada al cuerpo
-    ctx.fillStyle = 'rgba(230,244,255,0.5)';
-    for (let k = 0; k < 12; k++) {
-      const sd = k % 2 ? 1 : -1, f = frac(k * 0.17 + timeMs / 5200 + (c.ph ?? 0)), i = Math.min(r.P.length - 2, Math.floor(f * (r.P.length - 1))), [x0, y0] = r.P[i], [x1, y1] = r.P[i + 1], d = Math.hypot(x1 - x0, y1 - y0) || 1, o = sd * (17 * Math.sin(Math.PI * Math.min(1, 0.22 + f * 0.8)) + 3);
-      ctx.fillRect(X(x0 - (y1 - y0) / d * o), Y(y0 + (x1 - x0) / d * o), Math.ceil((2 + k % 3) * P), Math.ceil(P));
-    }
-  }
   if (dead && c.meat0 && c.meat < c.meat0) wounds(ctx, c, x, y, P);
   if (c.spout != null && c.k === 'whale') spoutOf(ctx, c, m, X(r.blow[0]), Y(r.blow[1]), P, timeMs);
   if (c.s === 'slap') slapOf(ctx, X(r.tail[0]), Y(r.tail[1]), P, timeMs);

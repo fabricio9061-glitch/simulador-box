@@ -1,10 +1,10 @@
 // Los que nadan bajo el agua, vistos desde arriba: peces, tiburón, tortuga marina y ballena. Se ve el lomo, las aletas abiertas a los costados y la
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
-import { put, bake, origin, clamp } from './rig-kit.js?v=297';
-import { tones } from './pixel-light.js?v=297';
-import { tuft } from './flesh.js?v=297';
-import { SEA_COL } from './sea-turtle.js?v=297';
+import { put, bake, origin, clamp } from './rig-kit.js?v=298';
+import { tones } from './pixel-light.js?v=298';
+import { tuft } from './flesh.js?v=298';
+import { SEA_COL } from './sea-turtle.js?v=298';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;
@@ -233,7 +233,7 @@ export function turtleAbove(c, x, y, ms, { U, pick, doze = false, night = false,
 // las aletas del pecho como paletas y la cola acostada, que se ve entera. Como la mueve de arriba abajo, desde acá no colea
 // de costado: la cola se acorta y se alarga. Al girar, el cuerpo se curva.
 // open: boca abierta (0 … 1), se ven las barbas a los dos lados; belly: panza arriba; tint: cuánto la tapa el agua (0 … 1);
-// surf: asoma el lomo, seco; still: no se mueve (muerta, a la deriva).
+// surf: cuánto asoma el lomo, seco (0 … 1); lo demás sigue hundido, como en el cocodrilo; still: no se mueve (muerta, a la deriva).
 const WHALE = { back: '#4a5966', side: '#66788a', fin: '#3e4c59', dark: '#29343f', cal: '#d9d3bf', baleen: '#b09a74', mouth: '#5a3a3e', belly: '#8c99a3', white: '#dedacb' }, WL = 96, WD = 149, SEA = [32, 92, 128];
 const WET = new Map();
 // k: cuánto lo tiñe el agua; a: cuánto se ve (menos de 1, se transparenta el agua de verdad que tiene al lado, con sus olas).
@@ -244,30 +244,32 @@ export function wet(h, k, a = 1) {                                         // un
   return v;
 }
 const WW = (u, open) => (u < 0.2 ? 2 + 14 * Math.sin(u / 0.2 * Math.PI / 2) ** 0.62 : u < 0.42 ? 16 : Math.max(2.2, 16 * Math.cos((u - 0.42) / 0.58 * Math.PI / 2) ** 0.9)) * (1 + (u < 0.3 ? open * 0.16 : 0));
-export function whaleAbove(c, x, y, ms, { U, pick, open = 0, belly = false, tint = 0, surf = false, still = false, seed = 1 }) {
+export function whaleAbove(c, x, y, ms, { U, pick, open = 0, belly = false, tint = 0, surf = 0, still = false, seed = 1 }) {
   const s = spine(c, x, y, ms, U, WL, 12, false, { turn: 1, wave: still ? 0 : 0.25, trail: 1.1 }), P = s.P, mid = WD / 2;
-  s.pick = pick; s.t = ms / 1000; s.fps = 20; s.soft = !surf;
+  s.pick = pick; s.t = ms / 1000; s.fps = 20; s.soft = 'deep';
   s.beat = (s.beat ?? 0) + (still ? 0 : (0.6 + Math.min(2.4, Math.hypot(s.vx, s.vy) * 3)) * Math.min(0.1, s.t - (s.bt2 ?? s.t))); s.bt2 = s.t;
-  const beat = Math.round(Math.sin(s.beat * 2) * 5) / 5, op = Math.round(open * 4) / 4, k = Math.round(tint * 8) / 8;
-  const key = `${P.map(p => `${Math.round(p[0])},${Math.round(p[1])}`).join()}|${beat}|${op}|${k}|${belly ? 1 : 0}${surf ? 1 : 0}`;
+  const beat = Math.round(Math.sin(s.beat * 2) * 5) / 5, op = Math.round(open * 4) / 4, k = Math.round(tint * 8) / 8, out = Math.round(surf * 5) / 5;
+  const key = `${P.map(p => `${Math.round(p[0])},${Math.round(p[1])}`).join()}|${beat}|${op}|${k}|${belly ? 1 : 0}${out}`;
   const img = bake(s, key, WD, WD, () => {
     origin(mid, mid);
-    const T = n => wet(WHALE[n], k), top = n => wet(WHALE[n], surf ? 0 : k), F = T('fin');
+    const T = n => wet(WHALE[n], k, 0.92), low = n => wet(WHALE[n], Math.min(0.85, k + 0.06), 0.68), F = wet(WHALE.fin, Math.min(0.85, k + 0.08), 0.52);   // el lomo, los costados y lo más hundido: aletas y cola
+    const dry = u => u < 0.64 ? out * 0.62 * Math.sin((u + 0.04) / 0.68 * Math.PI) ** 0.5 : 0;   // hasta dónde llega lo que asoma: de la cabeza al medio del lomo
+    const top = (n, u, v) => Math.abs(v) < dry(u) ? tones(WHALE[n]) : T(n);
     flukes(P, 15 + beat * 3.5, 18, F);
     for (const sd of [-1, 1]) paddle(P, 0.31, WW(0.31, 0) * 0.85, sd, 19, 0.75 + beat * 0.08, F);
     hull(P, WL, u => WW(u, op), (u, v) => {
       const V = Math.abs(v), n = tuft(u * 26, v * 5 + 5);
-      if (belly) return tuft(u * 11 + seed % 50, v * 2.4) > 0.05 && V < 0.8 ? T('white') : T('belly');
-      if (op > 0 && u < 0.27 && V > 0.42) return V > 0.86 ? T('side') : V < 0.72 ? T(Math.floor(u * WL) % 2 ? 'baleen' : 'dark') : T('mouth');   // la boca abierta: las barbas a los costados
-      if (V + n * 0.12 > 0.74) return T('side');
-      return V < 0.55 + n * 0.1 ? top(n > 0.42 ? 'side' : 'back') : T('back');
+      if (belly) return tuft(u * 11 + seed % 50, v * 2.4) > 0.05 && V < 0.8 ? top('white', u, v) : V > 0.7 ? low('belly') : top('belly', u, v);
+      if (op > 0 && u < 0.27 && V > 0.42) return V > 0.86 ? low('side') : V < 0.72 ? T(Math.floor(u * WL) % 2 ? 'baleen' : 'dark') : T('mouth');   // la boca abierta: las barbas a los costados
+      if (V + n * 0.12 > 0.74) return low('side');
+      return top(V < 0.55 + n * 0.1 && n > 0.42 ? 'side' : 'back', u, v + n * 0.05);
     });
     if (!belly) {
-      const spot = (u, v, w, h) => { const [px, py, ax, ay] = at(P, u), W = WW(u, 0), r = tuft(u * 90, v * 9 + seed % 31); for (let i = -w; i <= w; i += 0.5) for (let j = -h; j <= h; j += 0.5) if ((i / w) ** 2 + (j / h) ** 2 < 0.85 + r * 0.3) put(px + ax * i - ay * (v * W + j), py + ay * i + ax * (v * W + j), top('cal')[i * ay + j * ax > h * 0.3 ? 2 : j < 0 ? 4 : 3]); };
+      const spot = (u, v, w, h) => { const [px, py, ax, ay] = at(P, u), W = WW(u, 0), r = tuft(u * 90, v * 9 + seed % 31); for (let i = -w; i <= w; i += 0.5) for (let j = -h; j <= h; j += 0.5) if ((i / w) ** 2 + (j / h) ** 2 < 0.85 + r * 0.3) put(px + ax * i - ay * (v * W + j), py + ay * i + ax * (v * W + j), top('cal', u, v)[i * ay + j * ax > h * 0.3 ? 2 : j < 0 ? 4 : 3]); };
       spot(0.03, 0, 2.6, 2.4); spot(0.085, 0.05, 1.5, 1.2);                // las callosidades: la de la punta, las del medio y las de arriba de los ojos
       for (const sd of [-1, 1]) { spot(0.2, sd * 0.68, 1.7, 1); spot(0.12 + (seed % 5) * 0.006, sd * 0.5, 1.1, 0.8); if ((seed >> 2) % 3) spot(0.07, sd * 0.62, 1, 0.8); }
-      for (const sd of [-1, 1]) { const [bx, by, ax, ay] = at(P, 0.225); for (let q = 0; q < 4; q += 0.5) put(bx - ax * q - ay * sd * (1 + q * 0.5), by - ay * q + ax * sd * (1 + q * 0.5), top('dark')[1]); }   // los dos orificios, en V
-      for (let u = 0.52; u < 0.92; u += 0.004) { const [px, py] = at(P, u); if (tuft(u * 60, 3) > -0.1) put(px, py, top('side')[4]); }   // el espinazo, donde el cuerpo se afina
+      for (const sd of [-1, 1]) { const [bx, by, ax, ay] = at(P, 0.225); for (let q = 0; q < 4; q += 0.5) put(bx - ax * q - ay * sd * (1 + q * 0.5), by - ay * q + ax * sd * (1 + q * 0.5), top('dark', 0.225, 0)[1]); }   // los dos orificios, en V
+      for (let u = 0.52; u < 0.92; u += 0.004) { const [px, py] = at(P, u); if (tuft(u * 60, 3) > -0.1) put(px, py, T('side')[4]); }   // el espinazo, donde el cuerpo se afina
     }
     origin(0, 0);
   });
