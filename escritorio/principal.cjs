@@ -12,7 +12,7 @@ const JUEGO = fs.existsSync(path.join(__dirname, 'juego')) ? path.join(__dirname
 const ORIGEN = 'juego://simuladorbox';
 const ESPERA_AL_CERRAR = 15000;                                        // guardar un mundo grande puede tardar unos segundos
 
-app.setName('SimuladorBox');                                           // de acá sale %APPDATA%\SimuladorBox
+app.setName('SimuladorBox');                                           // el nombre viejo, a propósito: de acá sale %APPDATA%\SimuladorBox, donde ya hay mundos guardados
 app.commandLine.appendSwitch('force_high_performance_gpu');            // en notebooks con dos placas de video, la buena
 // Un origen propio y fijo: con file:// no andan los módulos, y sin origen fijo se perderían las opciones guardadas.
 protocol.registerSchemesAsPrivileged([{ scheme: 'juego', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
@@ -43,7 +43,7 @@ function abrir() {
   const v = leerVentana(), medidas = [v.x, v.y, v.width, v.height].every(Number.isFinite) ? { x: v.x, y: v.y, width: v.width, height: v.height } : { width: 1280, height: 800 };
   ventana = new BrowserWindow({
     ...medidas, minWidth: 800, minHeight: 560, fullscreen: v.completa !== false, show: false,
-    title: 'SimuladorBox', backgroundColor: '#121a16', icon: path.join(__dirname, 'icono.png'),
+    title: 'Wildmote', backgroundColor: '#121a16', icon: path.join(__dirname, 'icono.png'),
     webPreferences: { preload: path.join(__dirname, 'puente.cjs'), spellcheck: false, autoplayPolicy: 'no-user-gesture-required' },
   });
   ventana.once('ready-to-show', () => ventana.show());
@@ -58,7 +58,7 @@ function abrir() {
   });
   web.on('render-process-gone', (_, d) => {
     if (cerrando || d.reason === 'clean-exit') return;
-    dialog.showMessageBoxSync(ventana, { type: 'error', title: 'SimuladorBox', message: 'El juego se cortó.', detail: 'Se abre de nuevo con el último guardado automático.', buttons: ['Abrir de nuevo'] });
+    dialog.showMessageBoxSync(ventana, { type: 'error', title: 'Wildmote', message: 'El juego se cortó.', detail: 'Se abre de nuevo con el último guardado automático.', buttons: ['Abrir de nuevo'] });
     web.reload();
   });
   // Cerrar: primero se guarda. Si no se pudo, decide quien juega.
@@ -68,7 +68,7 @@ function abrir() {
     if (cerrando) return;
     cerrando = true; recordarVentana();
     if (cargado && !await guardarAntes()) {
-      const r = dialog.showMessageBoxSync(ventana, { type: 'warning', title: 'SimuladorBox', message: 'No se pudo guardar la partida.', detail: 'Si cerrás ahora, se pierde lo que pasó desde el último guardado.', buttons: ['Volver al juego', 'Cerrar igual'], defaultId: 0, cancelId: 0 });
+      const r = dialog.showMessageBoxSync(ventana, { type: 'warning', title: 'Wildmote', message: 'No se pudo guardar la partida.', detail: 'Si cerrás ahora, se pierde lo que pasó desde el último guardado.', buttons: ['Volver al juego', 'Cerrar igual'], defaultId: 0, cancelId: 0 });
       if (r === 0) { cerrando = false; return; }
     }
     await partidas.terminar();

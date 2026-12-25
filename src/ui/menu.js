@@ -1,6 +1,6 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js';
+import { iconURL } from './icons.js?v=274';
 import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=242';
 import { list, get, newest, nameFor } from '../core/worlds.js?v=237';
 import { generateTerrain, classify } from '../world/terrain.js';
@@ -34,7 +34,7 @@ export function buildMenu(el, ui) {
   const SCREENS = {
     home() {
       const all = list(), last = all[0];
-      return `<div class="mhome"><div class="mtitle"><h1>Simulador<em>Box</em></h1></div><nav>
+      return `<div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><nav>
         ${last ? big('continue', 'Continuar', `${esc(last.name)} · ${facts(last[newest(last)])}`, true) : ''}
         ${big('new', 'Mundo nuevo', '', !last)}
         ${all.length ? big('worlds', 'Mis mundos', plural(all.length, 'guardado', 'guardados')) : big('import', 'Abrir archivo')}

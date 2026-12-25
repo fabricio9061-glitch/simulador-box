@@ -1,9 +1,9 @@
 {
-  "name": "simuladorbox",
-  "productName": "SimuladorBox",
+  "name": "wildmote",
+  "productName": "Wildmote",
   "version": "0.0.0",
   "private": true,
-  "description": "SimuladorBox para Windows",
+  "description": "Wildmote para Windows",
   "main": "principal.cjs",
   "scripts": {
     "jugar": "electron .",

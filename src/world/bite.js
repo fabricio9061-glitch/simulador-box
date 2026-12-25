@@ -14,7 +14,7 @@ export function mouthTo(o, f, v, ok = null) {
   let tx = f.x + s * L, ty = f.y + 0.03;
   if (ok && !ok(tx, ty)) { if (ok(f.x - s * L, ty)) tx = f.x - s * L; else { tx = f.x; ty = f.y; } }   // de ese lado no se puede: del otro, o encima
   const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
-  if (d <= Math.max(v, 0.04)) { o.x = tx; o.y = ty; if (Math.abs(f.x - tx) > 0.02) o.face = f.x > tx ? 1 : -1; return true; }
+  if (d <= Math.max(v, 0.04)) { o.x = tx; o.y = ty; if (Math.abs(f.x - tx) > 0.02) { o.face = f.x > tx ? 1 : -1; if (o.hx != null) { o.hx = o.face; o.hy = 0; } } return true; }   // el que se ve desde arriba en el agua, también de frente a la presa
   o.x += dx / d * v; o.y += dy / d * v; o.hx = dx / d; o.hy = dy / d;
   if (Math.abs(dx) > d * 0.2) o.face = dx > 0 ? 1 : -1;
   return false;

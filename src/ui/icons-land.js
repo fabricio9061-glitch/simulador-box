@@ -2,8 +2,8 @@
 // árboles y la casa de verdad en chiquito. Sin contorno negro: el borde es la sombra de cada cosa.
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame } from '../render/plants.js?v=264';
-import { houseFrame } from '../render/houses.js?v=264';
+import { half, treeFrame } from '../render/plants.js?v=274';
+import { houseFrame } from '../render/houses.js?v=274';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -84,7 +84,22 @@ const ART = {
       return m > 0.7 && land > 0.16 ? [ROCK, 3.5 + (vnoise(x / 1.6, y / 1.6, 8) - 0.5) * 5] : [GRASS, 2.8 + (vnoise(x / 1.9, y / 1.6, 64) - 0.5) * (m < 0.45 ? 5.5 : 2) - (m < 0.45 ? 1.2 : 0)];
     });
   },
-  farm(p) { clod(p); p.put(half(houseFrame(1)), 4, 3); for (let i = 0; i < 7; i++) { p.dot(28 + i, 32 - (i >> 2), WHEAT, 2 + i % 3); p.dot(28 + i, 31 - (i >> 2) - (i & 1), WHEAT, 4); } },
+  farm(p) {                                                                 // tierra arada con surcos y tres hileras de trigo maduro
+    clod(p, GRASS, { top: (x, y, u, v) => (Math.hypot(u / 0.88, v / 0.86) < 1 ? [EARTH, 2.2 + Math.sin(y * 1.9 + x * 0.12) * 1.1 + (hash(x, y, 61) - 0.5) * 0.9] : null) });
+    for (const [y, x0, x1] of [[23, 9, 31], [28, 6, 34], [33, 10, 30]]) for (let x = x0; x <= x1; x += 2) {
+      const h = 10 + Math.round(hash(x, y, 62) * 3), lean = hash(x, y, 63) > 0.6 ? 1 : 0;
+      for (let j = 0; j < h; j++) { const ear = j > h - 6; p.dot(x + (j > h / 2 ? lean : 0), y - j, WHEAT, ear ? 4 - (j & 1) : 1 + j * 0.25); if (ear && j < h - 1) p.dot(x + 1 + lean, y - j, WHEAT, 2 + (j & 1)); }
+    }
+  },
+  road(p) {                                                                 // un camino de piedras que cruza el pasto
+    clod(p, GRASS, { top: (x, y, u, v) => { const m = u + v * 0.45 + (vnoise(y / 3, 2, 64) - 0.5) * 0.12; return Math.abs(m) < 0.36 ? cracks(x * 1.5, y * 1.5) ? [EARTH, 2] : [ROCK, 4.2 - m * 2 + (hash(x >> 2, y >> 1, 65) - 0.5) * 1.6] : null; } });
+  },
+  erase(p) {                                                                // una maza sobre los escombros
+    clod(p); for (const [x, y, r, s] of [[11, 27, 5, 1], [19, 30, 4.4, 2], [27, 28, 5, 3], [16, 25, 3.6, 4]]) puff(p, x, y, r, ROCK, s + 90);
+    for (let i = 0; i < 20; i++) for (let k = -1; k < 2; k++) p.dot(13 + i + k, 25 - i, WOOD, 3 - k * 1.2);
+    p.each((x, y) => { const a = (x - 29 + (y - 8)) / 1.42, b = (x - 29 - (y - 8)) / 1.42; return Math.abs(a) < 8 && Math.abs(b) < 4.4 ? [ROCK, 4.4 - a * 0.22 - (b < -3 ? -1.2 : b > 2.8 ? 1.8 : 0) - (Math.abs(a) > 6.6 ? 0.8 : 0)] : null; });
+  },
+  home(p) { clod(p); p.put(half(houseFrame(1)), 4, 3); for (let i = 0; i < 7; i++) { p.dot(28 + i, 32 - (i >> 2), WHEAT, 2 + i % 3); p.dot(28 + i, 31 - (i >> 2) - (i & 1), WHEAT, 4); } },
   speed(p) {                                                                // reloj de arena
     p.each((x, y) => {
       const u = x + 0.5 - 20, v = y + 0.5 - 20, q = Math.abs(v);

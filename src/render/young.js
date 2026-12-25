@@ -5,8 +5,8 @@
 // · nestling: los pichones en el nido (búho, águila, buitre, garza, golondrina): bola de plumón con la cabeza grande,
 //   el pico de su especie, muñones de ala que sacuden; piden comida con el pico abierto estirando el cuello cuando tienen
 //   hambre o cuando llega un padre; dormitan; de noche, duermen.
-import { R, px, line, bake, blink } from './rig-kit.js?v=264';
-import { flesh, voval } from './flesh.js?v=264';
+import { R, px, line, bake, blink } from './rig-kit.js?v=274';
+import { flesh, voval } from './flesh.js?v=274';
 
 const BABY = new Map();
 export function babyScaled(P, k, key) {
@@ -34,8 +34,6 @@ const NEST = {
   heron: { down: '#a2a8b2', dn: '#7e8690', face: '#bcc2ca', beak: '#d8b040', eye: 1, crest: true, long: true, nest: true },
   swallow: { down: '#5a6272', dn: '#3e4452', face: '#c89a8a', beak: '#3a3030', gape: '#f2d040', eye: 1, nest: false, small: true },
 };
-const TWIG = ['#6a4a2a', '#8a6a42', '#5a3c22', '#a07c4c'];
-const tw = (i, y) => TWIG[[0, 1, 0, 2, 1, 0][(Math.floor((i + y * 3) / 3) + y) % 6]];   // ramitas tendidas de costado, no un damero
 export function nestling(c, s, t) {
   const N = NEST[c.k] ?? NEST.eagle, hungry = (c.vf ?? 1) < 0.9;
   const night = c.s === 'sleep' || c.s === 'roost' && !hungry && Math.sin(t * 0.25 + s.q * 7) > 0.6;
@@ -46,10 +44,7 @@ export function nestling(c, s, t) {
   const key = `${c.k}${beg ? 1 : 0}${up}${doze ? 1 : 0}${flapW}${br}${shut ? 1 : 0}${look}`;
   const sm = N.small ? 0.7 : 1, W = 18, H = 16, cx = 9, gy = 15;
   const img = bake(s, key, W, H, () => {
-    const by = gy - (N.nest ? 4 : 2) - 3 * sm - br * 0.3;
-    if (N.nest) for (let i = 1; i < 17; i++) {                            // la parte de atrás del nido (ramitas)
-      const yy = gy - 4 + Math.round(Math.abs(i - 9) * 0.18); px(i, yy, tw(i, 0)); px(i, yy + 1, tw(i, 1));
-    }
+    const by = gy - (N.nest ? 1 : 2) - 3 * sm - br * 0.3;
     // el cuerpo: bola de plumón, más clara arriba a la izquierda, con pelusa suelta en el borde
     const rx = 4.4 * sm, ry = 3.6 * sm;
     flesh([[cx - 0.8, by + 0.2, ry], [cx + 0.8, by, ry]], { base: N.down, belly: N.dn, bellyAt: 0.4 }, { fur: { n: 0.5, e: 0.9, s: 1.3 }, u: s.q * 9 });   // plumón: mechones que asoman
@@ -75,13 +70,6 @@ export function nestling(c, s, t) {
       if (N.cere) px(bx0, byy - 1, N.cere);
       px(bx0, byy, N.beak); px(bx0 + 1, byy + 1, N.beak);
       if (beg) { px(bx0, byy + 2, N.beak); px(bx0 + 1, byy + 1, '#c0402a'); }
-    }
-    if (N.nest) for (let i = 0; i < 18; i++) {                            // el borde de adelante del nido tapa la panza
-      const e = Math.abs(i - 8.5) / 8.5; if (e > 0.98) continue;
-      const top = gy - 3 + Math.round(e * e * 1.5), bot = gy - Math.round(e * e * 2.5);   // un cuenco: borde de arriba casi recto, la panza redonda
-      for (let y = top; y <= bot; y++) px(i, y, y === top ? (tw(i, y) === TWIG[2] ? TWIG[1] : TWIG[3]) : y === bot ? TWIG[2] : tw(i, y));
-      if (i % 5 === 2) px(i, top - 1, TWIG[1]);                              // una ramita que asoma
-      if (i === 0 || i === 17) px(i, top, TWIG[3]);
     }
   }, N.dn === '#3e4452' ? '#2a2e38' : '#7a7266');
   return { img, ax: cx, ay: gy };
