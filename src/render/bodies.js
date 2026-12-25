@@ -2,9 +2,9 @@
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
 // Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el jaguar lleva rosetas sueltas, al azar,
 // distintas en cada uno.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=315';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=315';
-import { babyScaled } from './young.js?v=315';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=316';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=316';
+import { babyScaled } from './young.js?v=316';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo
@@ -262,6 +262,7 @@ export function caimanBody(c, s, t, o) {
   let gape = 0, tear = 0;
   if (c.spo) { mode = c.spo.hit ? 'lunge' : wet ? 'float' : 'stand'; gape = 0.9; }   // defiende su comida: las fauces abiertas de par en par (ai/spoils.js)
   else if (st === 'lunge') gape = 1;
+  else if (st === 'drag') gape = 0.3;                                    // con la presa apretada entre los dientes
   else if (st === 'bask') gape = Math.sin(t * 0.18 + s.q * 6) > 0.1 ? 0.8 : 0;   // al sol, con la boca abierta (así se refresca)
   else if (st === 'eat') { gape = Math.sin(t * 5 + s.q * 3) > 0.2 ? 0.8 : 0.1; tear = Math.sin(t * 5 + s.q * 3); }
   const look = mode === 'eat' ? [0, 0, tear * 0.25] : [0, 0, 0];         // comiendo: sacude la cabeza

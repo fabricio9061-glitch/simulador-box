@@ -7,6 +7,8 @@ import { bodyFood, muzzleOf, FEET } from '../ai/reach.js';
 // Del medio del cuerpo a la boca, en casillas (render: cada una con su tamaño).
 const MOUTH = { jaguar: 0.42, caiman: 0.58, vulture: 0.3, heron: 0.44, crab: 0.12, eagle: 0.2, owl: 0, monkey: 0.2 };
 export const mouthOf = o => (MOUTH[o.k] ?? 0.2) * (o.young ? 0.6 : 1);
+// El cuerpo que flota se ve acostado, un poco más arriba de donde apoya: ahí lo muerde el que se ve desde arriba (el cocodrilo).
+export const afloat = f => ({ x: f.x, y: f.y - 0.14, r: (f.r ?? 0) * 0.4 });
 export const meatAt = (w, e) => (w?.has(e, 'Carcass') ? bodyFood(w, e) : null);
 // Da un paso hacia el costado de la comida f ({ x, y, r }); true cuando ya la tiene en la boca. ok(x, y): por dónde puede ir.
 export function mouthTo(o, f, v, ok = null) {
