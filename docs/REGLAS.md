@@ -60,7 +60,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - **Tapan las madrigueras que les traen problemas** (aprobado el 25 dic 2026), y solo esas: las que nadie vio molestar se dejan en paz. Nadie queda enterrado: primero salen todos. Cada aldeano decide, y a algunos les da pena, sobre todo si hay crías (v323).
 - Los reinos compiten por los recursos: "Sacar recursos en tierra ajena traería conflictos. que compitan por recursos" (25 dic 2026). El conflicto sale de hechos que se ven (alguien sacó algo y lo vieron), nunca de incidentes inventados.
 - **La fauna también se disputa** (25 dic: "que se disputen por la fauna ya que tambien son recursos"; "si un rojo busca un cerdo en el lado azul y un azul lo ve se molestaria"). El animal es del lugar donde está en ese momento, y alcanza con que lo vean buscándolo (v330).
-- **El que tiene casa duerme en su casa** (25 dic, con el rey de mañana y con 16 % de energía: "entro en su casa y no descanso durmio en el suelo teniendo casa"): entra, descansa hasta reponerse y recién ahí sale. Lo deciden `bedtime` y `headHome` en `src/ai/bedtime.js` (v336).
+- **El que tiene casa duerme en su casa** (25 dic, con el rey de mañana y con 16 % de energía: "entro en su casa y no descanso durmio en el suelo teniendo casa"): entra, descansa hasta reponerse y recién ahí sale. Lo deciden `bedtime` y `headHome` en `src/ai/bedtime.js` (v337).
 - **Construir en la tierra del otro le saca ese pedazo de frontera** (25 dic: "al construir sobre el otro territorio pierda frontera"). También aprobó que perder un campo sembrado ofenda y que un aldeano con hambre pueda robar trigo del otro lado (v321).
 
 ## Los animales
@@ -100,6 +100,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 - Todo en español rioplatense (vos). Textos cortos.
 - Tiene que andar cómoda en **celular y en PC**. En los dos los menús son bajos: nada que tape media pantalla (2026-12-24, lo pidió primero para el celular y después para la PC).
+- **Todas las fichas tienen el mismo estilo** (25 dic, con capturas de la ficha de un aldeano, de barras largas, y la de una vaca, de cuadros: "hay que actualizar esto con un mismo estilo para todo general"). Se tomó como modelo la de la vaca; eso no lo eligió él. Una ficha nueva usa las mismas piezas (`src/ui/card.js`).
 - **Todas las barras de abajo son iguales** (25 dic: "Todas las barras de abajo deberian ser iguales no diferentes"): mismo ancho, alto, fichas y forma de deslizarse. Una pestaña nueva usa la misma fila (`strip` en `src/ui/tools.js`). Se tomó como modelo la de Vida; eso no lo eligió él.
 - **Sin emojis como íconos:** dibujos pixel art propios. También los estados sobre la cabeza (25 dic, con una captura de la nube y la carita verde viejas: "hay que actualizar esos estados"): todos de la misma familia, en `render/status-icons.js`.
 - Paleta Bosque, pocos íconos, sin agrupar animales por bioma. Medidas en [ARTE.md](ARTE.md).
