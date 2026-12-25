@@ -2,13 +2,48 @@
 
 Última revisión: 2026-12-25, con la v279 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
-## En marcha
+## Pedidos del dueño sin hacer
 
-| Qué | Qué pidió el dueño | Estado |
-|---|---|---|
-| Volver al cocodrilo **visto desde arriba** en el agua | 2026-12-25, sobre la captura de la boca nueva (v275): "Esto me gusta mas deja los cocodrilos asi". Lo escribió **después** de pedir el anterior, así que vale esto. | Sin empezar. La v279 lo sacó. El dibujo está entero en `git show a32c9d2` (la v276): `caimanAbove`, `limb` y `jaws` en `src/render/from-above.js`; `drawCaiman`, `crocWet` y `along` en `src/render/critters.js` (se llama con `t`); la presa en las fauces según `hx, hy` en `src/world/caimans.js`; y tocarlo a lo largo del cuerpo en `critterNear` de `src/world/critters.js`. Traer solo eso, sin pisar lo que cambió después. En su video se veía que gira en el lugar como una aguja: convendría que gire solo si avanza, y patas más pegadas al cuerpo. |
-| Que los peces naden más natural | 2026-12-25: "Trata de mejorar la animación de los peces nadando porque se vea más natural" | A medias, en la rama `claude/project-thread-1hedbv` (último commit, sin publicar). En su video iban duros, casi sin mover la cola, muy lentos, y las manchas titilaban. **Hecho:** envión de coletazos y deslizamiento, camino un poco curvo (`steer.js`), cola que ondula y remata el coletazo, aletas que se pliegan, manchas grandes y fijas (`from-above.js`), y nadan más rápido (`pond-life.js`). **Falta:** mirarlo de cerca cuadro por cuadro, probar varios días en las semillas 2026, 11 y 777 (nadan más rápido y puede cambiar la caza), correr `revisar.mjs`, número de versión, README y `ARTE.md`. |
-| Zorro durmiendo sobre el agua, y hormigueros | 2026-12-25: "Aca hay dos errores el zorro durmiendo sobre el agua y los hormigueros no se sienten integrados con el suelo ademas que son mas grande que un arbol" | Sin empezar en esta rama. Los hormigueros se dibujan en `src/render/diggings.js`. |
+**Empezá por acá, en este orden** (25 dic 2026, con la v279 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+
+**Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
+
+> Seguí con este proyecto. Leé AGENTS.md y docs/ (REGLAS, ARTE, PENDIENTES, ARQUITECTURA) y hacé lo que está en "Pedidos del dueño sin hacer", en orden. Publicá cada versión terminada sin preguntarme.
+
+El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
+
+1. **Cocodrilo en el agua: volver al visto desde arriba de la v276.** La v279 volvió al de costado porque había dicho que no le gustaba, pero después marcó la captura de abajo y escribió: "Esto me gusta más, deja los cocodrilos así". Vale lo último. El dibujo está entero en `git show a32c9d2` (la v276): `caimanAbove`, `limb` y `jaws` en `src/render/from-above.js`; `drawCaiman`, `crocWet` y `along` en `src/render/critters.js` (se llama con `t`); la presa en las fauces según `hx, hy` en `src/world/caimans.js`; y tocarlo a lo largo del cuerpo en `critterNear` de `src/world/critters.js`. Traer solo eso, sin pisar lo que cambió después. Corregir a la vez lo que se veía mal en su video: giraba en el lugar como una aguja, y las patas abiertas lo hacían parecer una lagartija: que gire solo si avanza, y patas más pegadas al cuerpo. En tierra sigue de costado.
+
+   ![El cocodrilo que quiere: v276, desde arriba](img/cocodrilo-desde-arriba.jpg)
+2. **Peces nadando más natural.** La v274 no alcanzó. En su video van duros, casi sin mover la cola, muy lentos, y las manchas titilan. Hace falta un coletazo que se note, envión y deslizamiento, curvas suaves y un dibujo más limpio. Mirarlo en secuencia, no en fotos sueltas.
+
+   **A medias en la rama `claude/project-thread-1hedbv`**, sin publicar. Hecho: envión y deslizamiento, camino un poco curvo (`steer.js`), cola que remata el coletazo, manchas grandes y fijas (`from-above.js`) y más velocidad (`pond-life.js`). Falta: mirarlo cuadro por cuadro, varios días en las semillas 2026, 11 y 777 (nadar más rápido puede cambiar la caza), `revisar.mjs`, número de versión, README y `ARTE.md`.
+3. **Muros.** Sobre la primera captura: "Acá hicieron un desastre con los muros". Sobre la segunda: "¿Por qué rodean una cueva con muros? No tiene sentido". Hay un recinto alrededor de una cueva, tramos sueltos y muros dobles. Tiene que quedar un solo contorno limpio que encierre casas, campos y corrales; la cueva queda afuera, o la roca sirve de muro.
+
+   ![Muros enredados, tramos sueltos y dobles](img/muros-mal.jpg)
+
+   ![Muralla que rodea una cueva](img/muros-cueva-mal.jpg)
+4. **Hormigueros.** "No se sienten integrados con el suelo, además son más grandes que un árbol". En su captura uno llega casi hasta la copa del pino de al lado. Achicarlos mucho e integrarlos a la tierra (la v259 y la v262 no alcanzaron). Se dibujan en `src/render/diggings.js`.
+5. **Zorro durmiendo sobre el agua** de un lago. Ningún animal de tierra tiene que acostarse en el agua: revisar todas las especies, y también la orilla.
+6. **Pichones fuera del nido.** En la captura (arriba, el nido de águila), los polluelos se dibujan fuera. Tienen que quedar adentro, tapados en parte por el borde.
+
+   ![Pichones dibujados fuera del nido](img/pichones-fuera-del-nido.jpg)
+7. **Logros.** Hay 40 programados, con medallas, aviso y pantalla, pero todavía no están en `main`. Falta comprobar que se puedan ganar los de pueblo grande, muralla y herencia, y publicarlos. 
+
+   **Sin terminar en la rama `claude/project-thread-r61kqp`** (`src/core/achievements.js`, `src/world/feats.js`, `src/ui/medals.js` y la pantalla en `menu.js`). Unirla con `main` antes de seguir.
+
+## Preguntas abiertas para el dueño
+
+- Tutorial corto para Steam: propuesto, sin respuesta.
+- Logros y guardado en la nube de Steam, y pasar el repositorio a privado: propuestos, sin respuesta.
+- El programa de Windows: falta que diga si abre bien y conserva los mundos.
+- Marca registrada de "Wildmote": comprobarla antes de Steam.
+
+## Ya decidido, no volver a preguntar
+
+- Nombre: Wildmote. Ícono: la fogata.
+- Peces, tiburones, ballena y tortuga marina se ven desde arriba al nadar; el cocodrilo también (pedido 1).
+- Reinos: una capital con rey, varios pueblos del mismo color, y rebeliones que provoca el jugador o salen solas (v267 a v277).
 
 ## Sin probar en aparatos de verdad
 
@@ -20,18 +55,17 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - El agua nueva (v236): si le gusta y si anda fluida. En la nube, sin placa de video, una pantalla de PC cuesta algo más que antes; en tamaño celular, casi igual.
 - Comer pegado a la comida (v245): si así se ve bien. En la nube se midió la distancia de cada bocado en tres islas y se miró de cerca a casi todas las especies; las aves llevando comida al nido, el jaguar comiendo y las crías mamando se comprobaron en los datos o en el código, no en una captura.
 - El trigo que nace del suelo (v250): si le gusta. Con 260 casillas a la vista, el dibujo con placa cuesta lo mismo que antes; sin placa, unos 6 ms más por cuadro en la nube. Falta el celular.
-- Todo sale del suelo (v259): si le gustan los hormigueros, las madrigueras y los caminos. La osera vieja, el camino de piedra y la obsidiana se miraron en escenas armadas.
+- Todo sale del suelo (v259): si le gustan las madrigueras y los caminos (los hormigueros no: pedido 4). La osera vieja, el camino de piedra y la obsidiana se miraron en escenas armadas.
 - Nubes, algas, fuego, banderas e íconos (v265): si le gustan. El incendio, el castillo y los lagos llenos de algas se miraron en escenas armadas.
 - La ola en la cueva del cangrejo (v276): si le gusta.
-- Cómo nadan los peces (v274): pidió que se vea más natural. Probado casi tres días en las semillas 2026, 11 y 777: cazan y comen como antes.
-- Nidos de aves, íconos chicos y roca limpia (v270 a v272): si le gustan. Los pichones y los huevos se miraron en escenas armadas.
+- Nidos de aves, íconos chicos y roca limpia (v270 a v272): si le gustan. Los pichones quedan fuera del nido: ver el pedido 6.
 - Minerales en la roca (v262): los de la v259 no le gustaron ("siguen sin verse bien integrados"). Falta su palabra sobre los nuevos. Los nidos de pasto sí le gustaron; el nido feo era el de las aves (v271).
 - Defender la comida (v255): si la espera, las amenazas y las peleas le parecen naturales, o quiere más o menos peleas. Todos los encuentros salen solos en las simulaciones; las capturas de cerca son de encuentros armados a propósito.
 - El ícono nuevo (v269): verlo en un iPhone de verdad. El atajo viejo no cambia solo, hay que agregarlo de nuevo. El nombre nuevo, Wildmote (v273): antes de Steam hay que buscar si es marca registrada; solo se miró que no hubiera otro juego en la web.
 - Castillos en tierra firme (v268): en una partida vieja el castillo mojado se corre al claro más cercano y se mudan las casas que estorban; si no hay lugar a 20 casillas, se queda.
 - Las rebeliones (v277): si pasan muy seguido o muy poco, y si las guerras le parecen justas. La rebelión sola se probó con un rey tirano y un pueblo que vivía mal a propósito (tardó unos 5 días); falta ver cuántas salen solas en una partida de años y con tres pueblos o más.
 - El reino, la corona, la vincha y la línea entre pueblos (v267): si le gustan. Se probó con dos pueblos; falta mirar tres o más, y una partida de varios años con herencias.
-- El pueblo planeado, la muralla y la frontera nuevas (v261): si le gustan. Un pueblo de una partida vieja conserva sus casas donde están; lo ordenado es lo que se construye desde ahora. Falta sentir en el celular si se nota cuando la frontera cambia. En 14 días de juego la semilla 777 cerró la empalizada, la 11 hizo dos tercios y en la 2026 un incendio la frenó; cerrada la empalizada, en la 777 desarmaron la vieja y empezaron a pasarla a piedra. Con mucha gente enferma o sin techo la muralla casi no avanza: es a propósito.
+- El pueblo planeado y la frontera nuevos (v261): si le gustan (la muralla no: pedido 3). Un pueblo de una partida vieja conserva sus casas donde están; lo ordenado es lo que se construye desde ahora. Falta sentir en el celular si se nota cuando la frontera cambia. En 14 días de juego la semilla 777 cerró la empalizada, la 11 hizo dos tercios y en la 2026 un incendio la frenó; cerrada la empalizada, en la 777 desarmaron la vieja y empezaron a pasarla a piedra. Con mucha gente enferma o sin techo la muralla casi no avanza: es a propósito.
 - Nada sobre la montaña (v256): el campamento o castillo de una partida vieja que ya estaba sobre roca se queda donde está; todo lo demás se muda.
 - Los campos integrados al suelo (v244): si le gustan. Arar una casilla repinta un pedacito (unos 5 ms en la nube); falta sentirlo en el celular.
 - Las cuevas y el volcán integrados a la montaña (v241): si ahora sí le gustan.
