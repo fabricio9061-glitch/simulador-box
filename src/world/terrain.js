@@ -71,6 +71,11 @@ export function classify(map, sea) {
     map.bio[i] = b;
   }
   layDesert(map);                                                      // el desierto va aparte: hace falta saber dónde quedó el agua, por los oasis
+  map.under = null;
+  if (map.rad) {                                                       // la tierra radiactiva, encima de todo menos la sierra: abajo sigue lo que había
+    map.under = map.bio.slice();
+    for (let i = 0; i < map.bio.length; i++) if (map.rad[i] && map.bio[i] >= FIRST_LAND && map.bio[i] !== B.mountain && map.bio[i] !== B.snow) map.bio[i] = B.waste;
+  }
   for (const b of map.bio) {
     counts[b]++;
     if (b >= FIRST_LAND) land++;
@@ -92,6 +97,7 @@ export function brush(map, tx, ty, radius, kind) {
     const d = Math.hypot(x - tx, y - ty) / radius;
     if (d > 1) continue;
     const w = 1 - d * d, i = y * map.W + x;
+    if (kind === 'wet' && map.rad) map.rad[i] = 0;                       // Bosque también limpia la radiación
     if (!amt && map.painted) {
       if (paint) { if (d < 0.8 + hash(x, y, 63) * 0.2) map.painted[i] = paint; }   // el borde, mordido
       else if (kind === 'wet' || map.painted[i] !== B.desert) map.painted[i] = PLAIN;   // Bosque saca lo pintado; más sequía no saca un desierto

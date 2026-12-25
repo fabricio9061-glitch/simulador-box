@@ -500,6 +500,7 @@ button,select,input{touch-action:manipulation}
   .tile{flex:1 0 auto;width:auto;min-width:58px;min-height:62px;padding:4px 5px 5px}
   .tiles.many .tile{flex:0 0 auto;min-width:64px}
   .tiles:not(.many) .tile{flex:1 1 0;min-width:0;padding:4px 1px 5px}
+  .tiles.long:not(.many) .tile{flex:0 0 auto;min-width:62px;padding:4px 5px 5px}      /* muchas: se corren con el dedo, como en Vida */
   .tiles:not(.many) .tile img{width:40px;height:40px;margin:0}      /* estos dibujos llenan todo el cuadro */
   .tile span{white-space:nowrap}
   .dfoot,.legend{display:none}                                      /* el tamaño del pincel sale al elegir la herramienta */
@@ -796,6 +797,6 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 </main>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=321" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=322" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>

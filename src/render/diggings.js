@@ -10,6 +10,7 @@ import { burrowLook } from '../world/warren.js';
 import { TILE } from './terrain-render.js';
 import { vnoise, lerpArr } from './noise.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
+import { craterAge } from '../world/bombs.js?v=322';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
@@ -98,6 +99,25 @@ function bed({ cx, foot, rx, ry, sd }) {
   };
 }
 
+// El cráter de una explosión: un tazón hundido visto un poco de costado. La luz viene de arriba a la izquierda, así que esa pared queda
+// en sombra y la de enfrente se ilumina. Alrededor, el borde levantado y la tierra que voló, en lenguas. old: de 0 (nuevo) a 1 (tapado).
+function crater({ cx, foot, R, old, sd, filled }) {
+  const ry = R * 0.74, soft = 1 - old * 0.75;
+  return (X, Y) => {
+    if (filled?.has((Y >> 3) * 4096 + (X >> 3))) return;
+    const u = (X + 0.5 - cx) / R, v = (Y + 0.5 - foot) / ry, a = Math.atan2(v, u), n1 = vnoise(X / 6, Y / 5, sd) - 0.5, n2 = vnoise(X / 2.2, Y / 1.8, sd + 1) - 0.5;
+    const r = Math.hypot(u, v) + n1 * 0.22 + (vnoise(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + 9, sd + 2) - 0.5) * 0.2, sun = (u * 0.75 + v * 0.66) / (Math.hypot(u, v) + 0.01);   // sun: 1 en la pared que mira a la luz
+    if (r < 1) {
+      const wall = Math.sin(Math.min(1, r) ** 1.5 * Math.PI) * 1.15, ledge = Math.abs(((r * 4.2 + n1) % 1 + 1) % 1 - 0.5) < 0.16 && r > 0.45 ? -0.6 : 0;   // ledge: las capas de tierra que quedan a la vista
+      const t = 1.7 + r * 0.9 + sun * wall * 2 * soft + (ledge + n2 * 1.3) * soft + old;
+      return r < 0.5 + n1 * 0.3 ? say(M.WET | UP, t) : say(M.EARTH | UP, t);
+    }
+    if (r < 1.2) return old > 0.6 && n2 > 0 ? undefined : say(M.EARTH | UP, 3.1 - sun * 1.5 * soft + (r < 1.07 ? 0.7 : 0) + n2 * 1.2);   // el borde: ahora mira a la luz el lado de arriba a la izquierda
+    const reach = 1.3 + (vnoise(Math.cos(a) * 5 + 20, Math.sin(a) * 5 + 20, sd + 3) - 0.25) * 1.1 * (1 - old);     // las lenguas de tierra que voló
+    if (r < reach && n2 + 0.5 > (r - 1.1) * 0.9) return say(M.EARTH, 2.6 + n2 * 1.8 - sun * 0.5, false);
+    if (r < 1.34 && sun > 0) out.lift = -1.1 * soft;                                                              // su sombra, hacia abajo a la derecha
+  };
+}
 // La obsidiana: lascas de vidrio negro paradas, que quedaron donde se enfrió la lava.
 function shards({ cx, foot, wear, sd }) {
   const r = k => hash(sd, k, 21), side = r(1) > 0.5 ? 1 : -1, big = (0.82 + r(2) * 0.36) * (1 - wear * 0.14);
@@ -214,6 +234,10 @@ export function gather(grid, tick) {
     if (!n || old > 7) continue;
     const gone = Math.max(0, Math.floor((old - 3) * 2) / 9);              // se va deshaciendo de a medio día
     add(`sow${b.x},${b.y}`, `${n}|${gone}`, bed, { nest: true, cx: b.x * G + 4, foot: b.y * G + 5.5, rx: 4 + n * 0.55, ry: 2.9 + n * 0.36, thin: gone, sd: seed(b.x, b.y) }, [12, 12, 9, 9]);
+  }
+  for (const c of grid.craters ?? []) {
+    const old = Math.floor(craterAge(c, tick) * 8) / 8, R = c.r * G * (1 - old * 0.3), filled = new Set(c.fill.map(i => ((i / W) | 0) * 4096 + i % W));
+    add(`crt${c.seed}|${c.at}`, `${old}|${c.fill.length}`, crater, { cx: Math.round(c.x * G), foot: Math.round(c.y * G), R, old, filled, sd: c.seed }, [R * 2.1, R * 2.1, R * 1.6, R * 1.6]);
   }
   const w = grid._w;
   if (w && grid.season === 3) for (const e of w.query('Brain', 'Species', 'Position')) {   // la serpiente que hiberna: el pozo donde se metió

@@ -1,46 +1,46 @@
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=319';
+import { drawCave } from './caves.js?v=322';
 import { drawBearDen } from './bear-den.js';
 import { fruitLevel } from '../world/harvest.js';
-import { drawBorders } from './borders.js?v=319';
-import { drawWallPiece, GROUND } from './walls.js?v=319';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=319';
+import { drawBorders } from './borders.js?v=322';
+import { drawWallPiece, GROUND } from './walls.js?v=322';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=322';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=320';
+import { drawHoneyDrip } from './insects.js?v=322';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=319';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=320';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=322';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=322';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=319';
-import { humanRig, humanFar } from './rig-human.js?v=319';
-import { dressed } from './realm-cloth.js?v=319';
-import { drawFlag } from './flags.js?v=319';
+import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=322';
+import { humanRig, humanFar } from './rig-human.js?v=322';
+import { dressed } from './realm-cloth.js?v=322';
+import { drawFlag } from './flags.js?v=322';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=319';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=319';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=319';
+import { framed } from './build-kit.js?v=322';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=322';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=322';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js?v=320';
-import { tallItems, drawTall } from './flowers.js?v=320';
-import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=320';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=319';
+import { drawDead, heapFrame } from './dead.js?v=322';
+import { tallItems, drawTall } from './flowers.js?v=322';
+import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=322';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=322';
 import { searNow } from '../world/sear.js';
-import { markItems, drawMark } from './landmarks.js?v=319';
+import { markItems, drawMark } from './landmarks.js?v=322';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=320';
+import * as CRITTERS from './critters.js?v=322';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -396,7 +396,7 @@ function drawPlaza(ctx, cam, p, picked, vw, vh) {
   if (picked) { ctx.strokeStyle = PICK; ctx.lineWidth = Math.max(1, cam.z * 0.8); ctx.beginPath(); ctx.arc(x + 2.5 * t, y + 2.5 * t, 2.42 * t, 0, Math.PI * 2); ctx.stroke(); }
 }
 // Fogata animada: llamas de 4 cuadros, chispas y humo.
-const BURNT = new Set(['lava', 'fuego']);                               // de qué murió el que queda carbonizado
+const BURNT = new Set(['lava', 'fuego', 'explosión', 'meteorito']);                               // de qué murió el que queda carbonizado
 const fireAt = new Map();
 function drawFire(ctx, p, x, bottom, S, t, e) {
   const f = Math.floor(t / 140) % 4;
@@ -524,7 +524,7 @@ function drawBush(ctx, cam, grid, i, timeMs, vw, vh) {
     const sx = cam.x + ((i % grid.w) + 0.5) * TILE * cam.z, sy = cam.y + (((i / grid.w) | 0) + 0.85) * TILE * cam.z;
     const m = 10 + 2 * TILE * cam.z;
     if (sx < -m || sy < -m || sx > vw + m || sy > vh + m) return;
-    const n = Math.floor(grid.berries[i]), burnt = grid.burnt?.[i] ?? 0, isPicked = picked?.k === 'bush' && picked.i === i;
+    const n = Math.floor(grid.berries[i]), burnt = grid.map.rad?.[i] ? BUSH_CHAR + 1 : grid.burnt?.[i] ?? 0, isPicked = picked?.k === 'bush' && picked.i === i;
     if (burnt > BUSH_CHAR) {                                                  // quemado: ramitas negras (rebrota a la semana)
       const img = burntBushFrame(burnt <= BUSH_SPROUT, isPicked); standing(ctx, cam.z >= HD_Z * 0.8 ? img : half(img), sx, sy, TILE * cam.z / 16, cam.z >= HD_Z * 0.8 ? 1 : 2); return;
     }

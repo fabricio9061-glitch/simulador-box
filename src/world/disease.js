@@ -7,12 +7,15 @@ import { lifeStage } from '../entities/spawn.js';
 export const DISEASES = {
   gripe: { name: 'gripe', grow: 0.12, rest: 0.45, damage: 0.45, contagious: true },
   infeccion: { name: 'infección', grow: 0.25, rest: 0.32, damage: 0.6, contagious: false },
+  radiacion: { name: 'radiación', grow: -0.06, rest: 0.2, damage: 0.5, contagious: false },   // empeora solo mientras sigue ahí: de la tierra que deja la bomba gigante (radiation.js)
 };
 const BITES = ['lobo', 'oso', 'zorro'], STEP = 20, DT = STEP / TICKS_PER_DAY;
 
 export const sickOf = (w, e) => w.get(e, 'Sick');
 export const sickLabel = s => `${DISEASES[s.kind].name} ${Math.round(s.severity * 100)}%`;
 
+// Para radiation.js: true si recién se enferma.
+export function fallIll(w, e, kind, tick, severity) { if (w.has(e, 'Sick')) return false; infect(w, e, kind, tick, null, severity); return true; }
 function infect(w, e, kind, tick, village, severity) {
   if (w.has(e, 'Sick')) return;
   w.add(e, 'Sick', { kind, severity, since: tick, treatedUntil: 0, doctor: null });

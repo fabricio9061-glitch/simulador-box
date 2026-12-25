@@ -17,13 +17,13 @@ import { B, BIOMES, RGB, FIRST_LAND } from '../world/biomes.js';
 import { vnoise as grid2, lerpArr } from './noise.js';
 import { noiseAt } from './lava-texture.js?v=232';
 import { hueShade } from './pixel-light.js';
-import { coneShape, coneSeed } from './volcano.js?v=319';
+import { coneShape, coneSeed } from './volcano.js?v=322';
 import { FARM } from '../world/farm.js';
 import { treeAt } from '../world/trees.js';
 import { slopeAt, RAMP_R } from '../world/height.js';
 import { onRock } from '../world/ground.js';
-import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=319';
-import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=319';
+import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=322';
+import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=322';
 
 export { GX };
 const PAD_ROCK = 26;                                           // puntos de más que se calculan alrededor: lo más alto que puede ser un paredón
@@ -43,6 +43,8 @@ SOIL[B.forest] = ramp(RGB[B.forest], [0.74, 0.85, 0.93, 1, 1.06, 1.13]);
 SOIL[B.desert] = ramp(RGB[B.desert], [0.68, 0.8, 0.91, 1, 1.09, 1.18, 1.27]);
 SOIL[B.cherry] = ramp(RGB[B.cherry], [0.76, 0.86, 0.94, 1, 1.06, 1.12]);
 SOIL[B.hills] = ramp(RGB[B.hills], [0.75, 0.86, 0.93, 1, 1.06, 1.13]);
+SOIL[B.waste] = ramp(RGB[B.waste], [0.62, 0.76, 0.88, 1, 1.1, 1.2]);
+const SICK = ramp([148, 156, 62], [0.6, 0.78, 0.94, 1.12, 1.32]);                                 // el musgo enfermo de la tierra radiactiva
 const EARTH = [[96, 72, 52], [122, 94, 64], [146, 115, 78], [168, 136, 94]];                         // tierra pelada
 const DUST = [[142, 128, 74], [160, 142, 86], [176, 156, 98], [192, 172, 114]];                           // peladar de la sabana y la colina, casi del color del pasto
 const LITTER = [[86, 68, 40], [122, 88, 44], [156, 112, 50], [184, 142, 66]];                         // hojas secas
@@ -65,7 +67,7 @@ const sandyB = b => b === B.beach || b === B.desert, P = {
   trail: SOIL.map(r => HEAP.map((c, t) => pack(mix(c, r[t], 0.42)))), hole: HOLE.map(pack), scree: ROCK.map(c => pack(mix(c, [142, 112, 82].map(v => v * (0.3 + (c[0] / 186) * 0.95)), 0.55))), cobble: ROCK.map(c => pack(mix(c, [158, 138, 104], 0.24))), straw: STRAW.map(pack), root: ROOT.map(pack), bone: BONE.map(pack),
   rust: RUST.map(pack), quartz: QUARTZ.map(pack), gold: GOLD.map(pack), glass: GLASS.map(pack),
   clay: [[132, 88, 62], [176, 128, 90], [200, 154, 110], [214, 172, 126], [226, 190, 146]].map(pack), gravel: [[92, 62, 58], [124, 84, 68], [152, 108, 82], [178, 134, 100], [202, 162, 124], [224, 192, 152]].map(pack),   // barro partido y pedregal del desierto
-  shell: SHELL.map(pack), wrack: WRACK.map(pack), wood: WOOD.map(pack),
+  sick: SICK.map(pack), shell: SHELL.map(pack), wrack: WRACK.map(pack), wood: WOOD.map(pack),
   moss: SOIL.map(r => r.map((c, t) => pack(mix(c, ROCK[clamp(t + 1, 0, 6)], 0.28)))),                 // pasto que crece en la roca
   blend: SOIL.map(a => SOIL.map(b => a.map((c, t) => pack(mix(c, b[Math.min(t, b.length - 1)], 0.5))))),                       // el medio tono entre dos pastos
 };
@@ -345,6 +347,16 @@ function desertAt(X, Y, s, t, shade, fine, m) {
   return R[clamp(Math.round(t), 0, 6)];
 }
 
+// La tierra radiactiva: ceniza apelmazada que se partió en placas, con manchones de musgo amarillento y charcos secos oscuros.
+function wasteAt(X, Y, s, t, shade, fine, m) {
+  const moss = vnoise(X / 19, Y / 14, s + 160) + (vnoise(X / 5, Y / 4, s + 161) - 0.5) * 0.34, dark = vnoise(X / 24 + 40, Y / 17, s + 162) + (vnoise(X / 6, Y / 5, s + 163) - 0.5) * 0.2;
+  if (moss > 0.67) return P.sick[clamp(Math.round(2 + (moss - 0.75) * 5 + (vnoise(X / 2.6, Y / 2.2, s + 164) - 0.5) * 2.4 - shade), 0, 4)];
+  const pl = slabAt(X * 0.9, Y * 0.9, s + 165), crack = m > 0.3 && vnoise(X / 26, Y / 20, s + 166) > 0.36;
+  t += (vnoise(X / 6, Y / 4.6, s + 167) - 0.5) * 1.6 + (moss > 0.62 ? -1 : 0) - (dark > 0.64 ? 1.2 : 0) + (crack ? (pl.id - 0.5) * 0.9 : 0);
+  if (crack && pl.rim) t += pl.rim < 0 ? -1.7 : 0.7;
+  return P.soil[B.waste][clamp(Math.round(t), 0, 5)];
+}
+
 const around = (a, x, y) => { for (let v = Math.max(0, y - 1); v <= Math.min(H - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(W - 1, x + 1); u++) if (a[v * W + u]) return true; return false; };
 // Cuánto campo hay en un punto, con el borde torcido. El trigo (wheat.js) usa la misma cuenta y por eso llena justo la tierra arada.
 export const plowAt = (a, W, H, fx, fy, s) => lerpArr(a, W, H, fx + (vnoise(fx * 1.5, fy * 1.5, s + 100) - 0.5) * 0.55 + (vnoise(fx * 4, fy * 4, s + 101) - 0.5) * 0.3, fy + (vnoise(fx * 1.5, fy * 1.5, s + 102) - 0.5) * 0.55 + (vnoise(fx * 4, fy * 4, s + 103) - 0.5) * 0.3);
@@ -605,6 +617,7 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     if (L < 0.57 + (mid - 0.5) * 0.12) { px[out] = P.earth[clamp(Math.round(1.6 + (fine - 0.5) * 2.4 - shade), 0, 3)]; continue; }
     // el filo del pasto, justo donde cae a la arena, agarra luz
     if (k === B.desert) { px[out] = desertAt(X, Y, s, t - (big - 0.5) * 1.2, shade, fine, edge[o]); continue; }
+    if (k === B.waste) { const m = edge[o], k2 = other[o]; px[out] = !sandy(k2) && P.blend[k][k2] && m < 0.13 + (mid - 0.5) * 0.2 ? P.blend[k][k2][clamp(Math.round(t), 0, 5)] : wasteAt(X, Y, s, t - (big - 0.5), shade, fine, m); continue; }
     if (sandy(kind[o + bw]) || sandy(kind[o - 1])) t += 0.9; else if (sandy(kind[o + 1])) t -= 1;
     t += (mid - 0.5) * 1.5 + (dune > 0.085 ? -0.6 : dune < -0.085 ? 0.6 : 0);
     let bare = 0, motif = null;

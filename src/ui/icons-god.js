@@ -6,6 +6,9 @@ const hx = s => s.split(' ').map(c => '#' + c);
 const SKIN = hx('8a5a50 b0785f d09a76 e6be94 f5dcb6 fff3da'), LIGHT = hx('d49a30 ecbb42 f8d766 fff0a8 fffbe6'), CUFF = hx('8a5626 b27a28 d49a30 ecbb42 f8d766'), WOOL = hx('8f8aa0 b9b4bf dcd6d2 f2eee6 ffffff'), FACE = hx('3c3038 5a4a4c 78645e');
 const STORM = hx('3a4258 4c5670 66728a 8792a4 aeb6c0 d2d6d6'), DUST = hx('5e4c48 7a6458 98806a b69c80 cfba9a e4d6bc'), BOLT = hx('ecbb42 f8d766 fff0a8 ffffff'), RAIN = hx('3f7fb0 6cabd0 a8d4e4'), GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258');
 
+const RED = hx('6a2434 93303a b8443c d6644a ec9268 f8bf94'), PAPER = hx('8a6446 b58e60 dcbd88 f4e2b4'), STEEL = hx('272c40 384056 4e5870 6c778e 929db0 c2cad4'), BAND = hx('8a4a26 b8702c dc9a38 f2c456 fbe28c fff3c0');
+const FIRE = hx('5e2a3a 963c36 cc5c32 ee8e3a fac65a fff0b0'), ROCK = hx('2e2630 4a3a3e 6a5450 8e7466 b49a84'), SICK = hx('5c5a4c 78745e 8d8672 a8a45a c0c45c');
+
 // Un dedo (o la palma): cápsula de (x0, y0) a (x1, y1) con radio r0 a r1, con la luz arriba a la izquierda.
 function limb(p, pal, x0, y0, x1, y1, r0, r1 = r0, t = 3) {
   const dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy || 1;
@@ -38,6 +41,23 @@ function sheep(p, x, y) {
   limb(p, FACE, x + 6.6, y - 1.4, x + 8.6, y + 0.4, 2.2, 1.7, 1.4);
 }
 
+// Una bomba parada de punta: el cuerpo, la franja y las aletas de la cola.
+function shell(p, cx, cy, rx, ry, pal, band) {
+  for (const s of [-1, 1]) limb(p, pal, cx, cy - ry + 1, cx + s * rx * 0.85, cy - ry - 3.4, 1.8, 2.4, s < 0 ? 3 : 1.4);
+  limb(p, pal, cx, cy - ry + 2, cx, cy - ry - 4, 1.7, 2, 2.4);
+  p.each((x, y) => { const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry, d = u * u + (v > 0 ? v * v : Math.abs(v) ** 2.6); return d > 1 ? null : [v > 0.16 && v < 0.4 ? band : pal, 2.8 - u * 2.2 - v * 0.5 - (d > 0.7 && u > 0 ? 0.7 : 0)]; });
+  p.dot(Math.round(cx - rx * 0.45), Math.round(cy - ry * 0.35), pal, 5); p.dot(Math.round(cx - rx * 0.45), Math.round(cy - ry * 0.2), pal, 5);
+}
+// Un meteorito que baja hacia la izquierda, con la cola de fuego atrás.
+function comet(p, x, y, r, len) {
+  p.each((X, Y) => {
+    const a = X + 0.5 - x, b = y - Y - 0.5, k = (a + b) * 0.707 / len, side = (a - b) * 0.707; if (k < 0 || k > 1) return null;
+    const w = r * 1.12 * (1 - k) ** 0.8 + (vnoise(X / 2, Y / 2, 5) - 0.5) * 2.2, q = Math.abs(side) / Math.max(0.1, w);
+    return q < 1 ? [FIRE, 5 - q * 2.2 - k * 2.6] : null;
+  });
+  p.each((X, Y) => { const u = (X + 0.5 - x) / r, v = (Y + 0.5 - y) / r, d = Math.hypot(u, v) + (vnoise(X / 1.8, Y / 1.8, 7) - 0.5) * 0.3; return d < 1 ? [ROCK, 2.2 + u * 1.3 - v * 1.2 + (vnoise(X / 1.6, Y / 1.6, 8) - 0.5) * 2] : null; });
+}
+
 export const GOD_ART = {
   divine(p) { glow(p, 20, 20, 13); hand(p, 0, 3, false); },
   hand(p, { clod }) { clod(p, undefined, { cy: 33, ry: 4.6, deep: 3 }); sheep(p, 19, 25.5); hand(p, 0, -5, true); },
@@ -60,6 +80,21 @@ export const GOD_ART = {
     for (const [x, y, r] of [[13, 33, 3], [25, 33, 3.2], [19, 34, 3.4]]) limb(p, DUST, x, y, x, y, r, r, 3.4);
     for (const [x, y] of [[33, 20], [8, 24], [30, 27]]) { p.dot(x, y, GRASS, 1); p.dot(x + 1, y, GRASS, 3); }
   },
+  dynamite(p, { clod }) {
+    clod(p, undefined, { cy: 32, ry: 5, deep: 3 });
+    for (const [x, t] of [[13, 2.4], [25, 2], [19, 3.2]]) { limb(p, RED, x, 15, x, 30, 3.4, 3.4, t); limb(p, PAPER, x, 14, x, 14.4, 2.7, 2.7, 2.4); }
+    p.each((x, y) => (y > 21 && y < 25 && x > 9 && x < 29 ? [PAPER, 1.6 + (x < 14 ? 1 : 0) - (y > 23 ? 1 : 0)] : null));
+    limb(p, FACE, 19, 13, 22, 8, 0.9, 0.9, 1.6); limb(p, FACE, 22, 8, 27, 7, 0.9, 0.7, 1.6); glow(p, 29, 6.5, 2.6);
+  },
+  bomb(p, { clod }) { clod(p, undefined, { cy: 33, ry: 4.6, deep: 3 }); shell(p, 20, 16, 8, 11, STEEL, BAND); },
+  nuke(p, { clod }) {                                                      // la nube con forma de hongo, sobre la tierra gris
+    clod(p, SICK, { cy: 32, ry: 5.6, deep: 3 });
+    for (const [x, y, r] of [[14, 32, 3.6], [26, 32, 3.6], [20, 33, 4]]) limb(p, FIRE, x, y, x, y, r, r, 1.8);
+    limb(p, FIRE, 20, 16, 20, 31, 3.6, 4.2, 2.6);
+    for (const [x, y, r, t] of [[9, 13, 5.4, 1.6], [31, 13, 5.4, 1.4], [14, 8.5, 6, 2.6], [26, 8.5, 6, 2.2], [20, 13.6, 7, 3.2], [20, 6.6, 6, 3.4]]) p.each((X, Y) => { const u = (X + 0.5 - x) / r, v = (Y + 0.5 - y) / r, d = Math.hypot(u, v) + (vnoise(X / 2, Y / 2, 9) - 0.5) * 0.3; return d < 1 ? [FIRE, t - u * 0.9 - v * 1.5] : null; });
+  },
+  meteor(p, { clod }) { clod(p, undefined, { cy: 33, ry: 4.6, deep: 3 }); comet(p, 15, 23, 7.6, 21); },
+  shower(p, { clod }) { clod(p, undefined, { cy: 33, ry: 4.6, deep: 3 }); comet(p, 25, 12, 3.2, 9); comet(p, 8, 14, 3.4, 10); comet(p, 19, 25, 4.8, 14); },
   rain(p, { clod }) {
     clod(p, undefined, { cy: 32, ry: 5, deep: 3 });
     for (const [x, y] of [[9, 19], [15, 23], [21, 18], [27, 23], [32, 18], [11, 27], [19, 29], [29, 29], [24, 28]]) for (let j = 0; j < 4; j++) p.dot(x - (j >> 1), y + j, RAIN, j / 1.6);

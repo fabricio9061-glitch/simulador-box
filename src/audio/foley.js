@@ -38,6 +38,14 @@ const ONE = {
     return v ? mix([[0, hiss({ dur: 0.5, amp: [[0, 0], [0.004, 1], [0.08, 0.5], [0.14, 0.8], [0.5, 0]], bands: [[1500, 0.5, 1], [4200, 0.6, 0.7]] }, r), 0.8], [0.05, roll(4.6, 1.5)]]) : roll(5.2, 1);
   },
   boom: r => mix([[0, strike({ dur: 1.6, modes: [[38, 0.7, 1.4], [61, 0.45, 0.8]], bend: 0.8, click: [260, 0.6, 0.25, 2] }, r)], [0.05, hiss({ dur: 1.5, brown: 1, amp: [[0, 0], [0.05, 1], [1.5, 0]], bands: [[130, 0.6, 1.4], [480, 0.7, 0.5]] }, r)], ...scatter(r, 1.5, 12, () => [tick(r, r.in(700, 2600), 0.04), r.in(0.1, 0.3)])]),
+  blast: (r, v) => {                                                      // una explosión. v 0: dinamita; 1: bomba o meteorito; 2: la gigante, que retumba largo
+    const dur = [1.1, 2.4, 6.5][v], roll = hiss({ dur, brown: 1, amp: spread(dur, [0, 1, 0.6, 0.7, 0.35, 0.4, 0.15, 0]), bands: [[70, 0.6, 1.8], [190, 0.6, 0.8]] }, r);
+    return mix([[0, hiss({ dur: 0.4, amp: [[0, 0], [0.003, 1], [0.07, 0.4], [0.4, 0]], bands: [[1100, 0.5, 1], [3600, 0.6, 0.6]] }, r), 0.8],
+      [0, strike({ dur: Math.min(2, dur), modes: [[v ? 34 : 58, 0.5 + v * 0.3, 1.6], [v ? 57 : 96, 0.3, 0.8]], bend: 0.9, click: [240, 0.6, 0.2, 2] }, r)], [0.04, roll, 0.7 + v * 0.3],
+      ...scatter(r, 0.6 + v * 0.8, 14, () => [tick(r, r.in(600, 2600), 0.03), r.in(0.05, 0.22)]).map(([t, b, g]) => [t + 0.35, b, g])]);
+  },
+  whistle: r => tone({ dur: 1.9, f0: [[0, 1500], [1.9, 420]], amp: [[0, 0], [0.4, 0.25], [1.7, 0.6], [1.9, 0]] }, r),       // algo pesado que cae
+  fuse: r => hiss({ dur: 2.4, amp: [[0, 0], [0.05, 0.6], [2.2, 0.8], [2.4, 0]], bands: [[5200, 0.9, 1], [8600, 1, 0.5]] }, r),   // la mecha
   steps: (r, v) => {                                                      // v: 0 pasto, 1 arena, 2 nieve, 3 piedra, 4 agua
     if (v === 3) return strike({ dur: 0.1, modes: [[210, 0.025, 0.6]], click: [1500, 0.8, 0.012, 0.8] }, r);
     if (v === 4) return hiss({ dur: 0.18, amp: env(0.18, 0.02, 0.12), bands: [[950, 0.8, 1], [2600, 1, 0.4]] }, r);

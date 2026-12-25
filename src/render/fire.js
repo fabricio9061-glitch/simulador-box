@@ -16,7 +16,7 @@ const TX = 8;                                                   // puntos por ca
 const CHAR = [[38, 32, 38], [52, 44, 46], [70, 59, 56]], ASH = [[92, 85, 86], [116, 108, 106]], STICK = [122, 92, 66], SCORCH = [[104, 86, 50], [82, 70, 42]];
 let layer = null, layerSum = -1, layerAt = 0, layerGrid = null;
 function burntSum(grid) {
-  let s = 0;
+  let s = (grid.craters?.length ?? 0) * 0.37;
   for (let i = 0; i < grid.burnt.length; i++) s += grid.burnt[i];
   for (const i of grid.fireList ?? []) s += 7 + (i % 97);
   return s;
@@ -41,7 +41,7 @@ function buildLayer(grid) {
     const i = y * G + x; let m = raw(i), nb = 0, cnt = 0;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= G || Y >= grid.h) continue; const r = raw(Y * G + X); if (r > 0.05) { nb = Math.max(nb, r); cnt++; } }
     if (cnt >= 2) m = Math.max(m, nb * 0.8); else if (cnt) m = Math.max(m, nb * 0.45);
-    if (grid.map.bio[i] < FIRST_LAND) m = 0;                     // nada de carbón sobre el agua
+    if (grid.map.bio[i] < FIRST_LAND || grid.craterAt?.[i]) m = 0;                     // nada de carbón sobre el agua
     dil[i] = m;
   }
   const val = i => dil[i];

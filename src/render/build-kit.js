@@ -4,7 +4,7 @@
 // (tejas, tablas, piedras de distinto tamaño) y el detalle se marca donde hace falta, no en toda la pared como una grilla.
 import { readPixels } from './read-pixels.js';
 import { vnoise } from './noise.js';
-import { hueShade, tones } from './pixel-light.js?v=319';
+import { hueShade, tones } from './pixel-light.js?v=322';
 import { outlined } from './sprites.js';
 
 const P = s => s.split(' ').map(h => { const n = parseInt(h, 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; });

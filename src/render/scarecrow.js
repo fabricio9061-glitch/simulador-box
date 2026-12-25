@@ -2,9 +2,9 @@
 // Un palo clavado en la tierra y una rama cruzada; encima, una camisa vieja remendada que cuelga de los brazos, la cabeza
 // de bolsa rellena atada con una soga, ojos de botón, la boca cosida y un sombrero de paja torcido. Le asoma la paja por
 // las mangas, el cuello y el ruedo. Con el viento se mecen la camisa y la paja, no el palo.
-import { R, line, bake } from './rig-kit.js?v=319';
-import { limb, voval, tuft } from './flesh.js?v=319';
-import { hueShadeHex } from './pixel-light.js?v=319';
+import { R, line, bake } from './rig-kit.js?v=322';
+import { limb, voval, tuft } from './flesh.js?v=322';
+import { hueShadeHex } from './pixel-light.js?v=322';
 
 const ramp = c => [0.46, 0.62, 0.81, 1, 1.15, 1.32].map(k => (k === 1 ? c : hueShadeHex(c, k)));
 const WOOD = ramp('#80593a'), HAY = ramp('#dcb652'), BAG = '#d8bf8c', BAGS = ramp(BAG), SHIRTS = ['#8e4a40', '#4f6a86', '#6f7a44'];
