@@ -22,7 +22,7 @@ export const FOODWEB = {
   pig: { name: 'Cerdo', level: 1, eats: ['pasto', 'bayas', 'cultivos', 'huevos', 'carroña', 'caterpillar', 'cricket'] },   // come de todo (bichos: casi nunca)
   boar: { name: 'Jabalí', level: 1, eats: ['pasto', 'bayas', 'cultivos', 'huevos', 'carroña', 'caterpillar', 'cricket'] },   // come de todo, como el cerdo (bichos: casi nunca)
   tadpole: { name: 'Renacuajo', level: 1, eats: ['algas'] },
-  carpa: { name: 'Carpa', level: 1, eats: ['algas', 'tadpole'], kind: 'pfish', sp: 0 },
+  carpa: { name: 'Carpa', level: 1, eats: ['algas', 'tadpole', 'fly'], kind: 'pfish', sp: 0 },
   sardina: { name: 'Sardina', level: 1, eats: ['algas', 'plancton', 'krill'], kind: 'pfish', sp: 2 },   // cuela plancton (y alguna larva de krill)
   krill: { name: 'Krill', level: 1, eats: ['plancton'] },
   lisa: { name: 'Lisa', level: 1, eats: ['algas'], kind: 'pfish', sp: 4 },
@@ -49,7 +49,7 @@ export const FOODWEB = {
   snake: { name: 'Serpiente', level: 3, eats: ['mouse', 'rabbit', 'chicken', 'frog', 'duck', 'crab', 'tortoise', 'huevos'] },   // a una persona la muerde solo para defenderse
   owl: { name: 'Búho', level: 3, eats: ['mouse', 'rabbit', 'frog', 'bat', 'swallow', 'cricket', 'hopper'] },
   heron: { name: 'Garza', level: 3, eats: ['frog', 'tadpole', 'carpa', 'trucha'] },   // la cazadora de ranas: las prefiere; si no hay, un pez de la orilla
-  trucha: { name: 'Trucha', level: 3, eats: ['carpa', 'tadpole', 'frog'], kind: 'pfish', sp: 1 },
+  trucha: { name: 'Trucha', level: 3, eats: ['carpa', 'tadpole', 'frog', 'fly'], kind: 'pfish', sp: 1 },
   caballa: { name: 'Caballa', level: 3, eats: ['sardina', 'krill'], kind: 'pfish', sp: 3 },
   // 4 · superpredadores
   wolf: { name: 'Lobo', level: 4, eats: ['cow', 'sheep', 'goat', 'deer', 'rabbit', 'boar', 'pig', 'duck', 'crab', 'carroña', 'fox'] },   // al zorro lo mata si lo agarra (le compite la comida)

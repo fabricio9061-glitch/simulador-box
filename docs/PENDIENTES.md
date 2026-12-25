@@ -31,6 +31,7 @@ No queda ninguno (25 dic, v291).
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Las moscas en el agua (v292): si le gusta cómo patalean y cuántas se salvan. Las capturas de cerca son de moscas puestas a propósito sobre el lago; solas caen pocas, porque la mayoría vuela cerca de la orilla. Las mariposas y otros bichos todavía no se ahogan así.
 - Pichones adentro del nido (v291): si ahora le gustan. Se miraron en nidos armados para la prueba, con los padres al lado.
 - Sin textos sobre el mapa (v289): si extraña alguno. Los topetazos, empujones y caídas que ahora suenan no se escucharon, solo se comprobó que se piden.
 - Nadie se acuesta en el agua (v288): se midió un día entero en las semillas 2026, 11 y 777 (antes, 8, 73 y 75 veces echados con el cuerpo mojado; ahora, 0 o 1, mientras se levantan). No se probó un lago que sube de noche con una manada dormida. Los que ya tenían el nido en la orilla lo conservan.

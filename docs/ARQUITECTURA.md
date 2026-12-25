@@ -42,6 +42,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Conductas propias de especies grandes | `ai/ethology.js`, `ai/jobs/ethology-jobs.js` |
 | Conductas propias de las chicas | `ai/critter-ethology.js`, `ai/wild-ethology.js` |
 | Arrimarse a la comida antes de morder | `ai/reach.js` (animales grandes y aldeanos), `world/bite.js` (criaturas chicas y comida al nido) |
+| La mosca con la lluvia y el agua (y qué flota para los peces) | `world/fly-water.js` |
 | Defender la comida, esperar las sobras | `ai/spoils.js` |
 | Oler y desenterrar nidos | `ai/jobs/dig-nest.js` |
 | Aldeanos | `ai/human-mind.js`, `ai/jobs/villager-jobs.js`, `world/tasks.js` |

@@ -549,6 +549,9 @@ export function thoughtC(c, tick, top) {
   if (c.k === 'duck' && c.lost && !c.eggs && !c.young) return c.lost.by === 'fuego' ? 'Se me quemó el nido con los huevos: voy a hacer otro en otro lado.' : `${c.lost.by ? `${aName(c.lost.by)[0].toUpperCase()}${aName(c.lost.by).slice(1)} se comió` : 'Se comieron'} mis huevos: voy a hacer otro nido en otro lado, más escondido.`;
   if (c.k === 'frog' && (c.dispU ?? 0) > tick) return 'En mi laguna no encontraba qué comer: me voy lejos, siempre para el mismo lado, a ver si doy con otra. Cazo lo que veo por el camino.';
   if (c.k === 'frog' && c.found && tick - c.found < 600) return '¡Encontré otra laguna! Me quedo a vivir acá.';
+  if (c.k === 'fly' && c.s === 'float') return c.bank ? '¡Caí al agua! Se me pegaron las alas: pataleo hasta la orilla.' : '¡Caí al agua! Se me pegaron las alas y no veo la orilla.';
+  if (c.k === 'fly' && c.dryAt > tick) return 'Casi me ahogo. Me seco las alas antes de volar.';
+  if (c.k === 'fly' && c.perch) return c.s === 'rest' ? 'Acá estoy seca y a resguardo: espero.' : c.rainAt != null ? 'Llueve: una gota me tira al suelo. Me voy abajo de unas hojas.' : 'Se hace de noche: busco un lugar seco donde posarme.';
   if (c.k === 'fly' && c.why && c.home && Math.hypot(c.home.x - c.x, c.home.y - c.y) > 3) return c.why === 'full' ? 'El agua de acá ya está llena de larvas: me voy a poner mis huevos a otra laguna.' : 'En esta agua no quedan algas para mis larvas: me voy a poner mis huevos a otra laguna.';
   if (c.out && c.offWay) return 'Acá no puedo quedarme: salgo como sea.';
   if (c.lavaRun > tick) return '¡Quema! Me voy de acá, lejos de la lava.';

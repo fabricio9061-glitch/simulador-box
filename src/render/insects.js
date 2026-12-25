@@ -3,7 +3,7 @@
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
-import { beeFrame, flyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame } from './bug-frames.js?v=291';
+import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame } from './bug-frames.js?v=292';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
 
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -29,7 +29,7 @@ export function drawHivesFar(ctx, grid, cam) {
 // layer 'ground': los que van por el suelo (hormigas, saltamontes, mariposas posadas), antes que árboles y animales, que los tapan.
 // layer 'air': los que vuelan, encima de todo.
 const lastMs = { ground: 0, air: 0 };
-const onGround = b => (b.k === 'ant' && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit');
+const onGround = b => b.s === 'float' || (b.k === 'ant' && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit');
 // Orugas: de qué colores según la mariposa que van a ser (monarca, blanca de la col, azul, ...).
 const LARVA = [['#f2e8c8', '#1a1a1a', '#f2c230'], ['#8cc850', '#5a9a30', '#f2e070'], ['#7ab0a0', '#4a7a6a', '#e8f2ff'], ['#c8a060', '#8a6a3a', '#f2e8c8']];
 // pick: el insecto elegido por el jugador, que se dibuja con un borde amarillo alrededor (como todas las criaturas).
@@ -49,7 +49,7 @@ function gait(b, dt) {
 }
 export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pick = null) {
   const bugs = grid.bugs;
-  if (!bugs?.length || cam.z < HD_Z * 0.8) { lastMs[layer] = timeMs; return; }
+  if ((!bugs?.length && !grid.drift?.length) || cam.z < HD_Z * 0.8) { lastMs[layer] = timeMs; return; }
   const dt = Math.min(200, timeMs - lastMs[layer]); lastMs[layer] = timeMs;
   const k = 1 - Math.exp(-dt / 70), t = TILE * cam.z, S = t / 32, u = Math.max(1, Math.round(S));   // el mismo tamaño de píxel que los demás animales
   let over = null, ox = 0, oy = 0;                                       // over: todo de un color (el borde amarillo), corrido ox, oy
@@ -77,6 +77,21 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     }
     one(b);
   }
+  if (layer === 'ground') for (const d of grid.drift ?? []) if (!d.gone) wet(d, cam.x + d.x * t, cam.y + d.y * t);
+  // en el agua: el cuerpo aplastado contra la superficie y las onditas que hace al patalear (las que sienten los peces)
+  function wet(b, x, y) {
+    if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) return;
+    const left = b.dead ? 0 : 1 - Math.min(1, (b.wt ?? 0) / 170), T = timeMs / 1000 + (b.ph ?? 0), kick = !b.dead && Math.sin(T * 2.3) > -0.3 - left * 0.5;
+    if (!over && !b.dead) for (let q = 0; q < 2; q++) {
+      const p = frac(T * 0.7 + q / 2), r = (3 + p * 9) * S, n = 8 + Math.round(p * 6);
+      ctx.fillStyle = `rgba(214,238,248,${((1 - p) * (0.25 + left * 0.35)).toFixed(2)})`;
+      for (let j = 0; j < n; j++) { const a = (j + 0.5) / n * Math.PI * 2; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - S + Math.sin(a) * r * 0.5), Math.ceil(S), u); }
+    }
+    const bob = Math.round(Math.sin(T * 1.7)) * 0.5 * S, jig = kick ? Math.round(Math.sin(timeMs / 60)) * 0.5 * S : 0;
+    ctx.save(); if (b.dead) ctx.globalAlpha *= Math.min(0.85, Math.max(0, (b.until - (grid.tickNow ?? 0)) / 100));
+    show(wetFlyFrame(kick ? Math.floor(timeMs / 70) % 2 : 0, b.dead), x + jig, y + bob, b.face ?? 1, S * 0.8);
+    ctx.restore();
+  }
   function one(b) {
     if (b.k === 'ant' && b.s !== 'wing') {                                // hormiga: dos puntitos oscuros (sin sombra ni suavizado: van pegadas al suelo)
       const x = cam.x + b.x * t, y = cam.y + b.y * t, s = S * 0.9;
@@ -95,6 +110,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     }
     const sx = cam.x + b.rx * t, gy = cam.y + b.ry * t;
     if (sx < -20 || sx > vw + 20 || gy < -40 || gy > vh + 40) return;
+    if (b.s === 'float') return wet(b, sx, gy);
     const flying = b.rz > 0.08, ph = timeMs / 1000 * 6 + (b.ph ?? 0);
     let wx = 0, wz = 0;
     if (flying && b.k !== 'hopper' && b.k !== 'cricket') { wx = Math.sin(ph * 1.3) * 0.08; wz = Math.cos(ph * 1.7) * 0.05; }   // vuelo zigzagueante

@@ -58,6 +58,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Las golondrinas anidan bajo el alero de una casa, en un peñasco o en un árbol; nunca en el volcán.
 - **Nombres que conoce cualquiera:** jaguar, cocodrilo, trucha, carpa, caballa, garza (no yaguareté, yacaré ni tararira). El macho de la vaca es el toro. Crías: ternero, lobito, osito, conejito, cervatillo, jabalí bebé.
 - **Los peces, vistos desde arriba** cuando nadan (2026-12-25), con los colores de su especie.
+- **Una mosca no se para en el agua** (2026-12-25: "Moscas sobre el agua mientras llueven deberían morir ahogadas o ser comidas para peces"; "No es una regla. Es algo lógico natural. Busca el comportamiento lógico de una mosca en google y agrégalo a su mente"). Vale para todos: la conducta sale de la mente del animal y de lo que le pasa al cuerpo, no de una prohibición.
 - **El agua moja lo que toca** (2026-12-25, por el nido del cangrejo): si una ola llega a algo, se lo ve cubrirse, llenarse y escurrir.
 - **Nadan con naturalidad** (2026-12-25: "Los peces tienen un movimiento extraño nada natural"): giran de a poco, aceleran, se dejan ir y frenan. Se ven **metidos en el agua, como el cocodrilo**: teñidos y sin contorno duro. El **cocodrilo, desde arriba cuando está en el agua** y de costado en tierra (2026-12-25, sobre el dibujo de la v275: "Esto me gusta mas deja los cocodrilos asi"). Así está desde la v283. Es largo: **dobla solo si avanza**, nunca gira en el lugar.
 

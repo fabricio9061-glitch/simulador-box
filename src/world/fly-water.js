@@ -1,0 +1,94 @@
+// La mosca, la lluvia y el agua. Nada le prohíbe el agua: la evita ella, y si cae le pasa lo que le pasa a una de verdad.
+// · Su mente (shelter, seek): siente venir la lluvia y se va a esconder abajo de un árbol, una mata o el pasto. La nerviosa sale
+//   enseguida; la valiente se demora y se arriesga. Elige dónde apoyarse mirando qué está seco y lejos de donde ya la pasó mal.
+// · La lluvia (rainHit): una gota pesa muchísimo más que ella. En el aire no la mata, pero la empuja para abajo varios cuerpos: sobre
+//   la tierra se recupera; volando bajo sobre el agua, termina en el agua (así se ahogan los mosquitos: Dickerson y Hu, 2012).
+// · En el agua (floatStep): las alas mojadas se le pegan a la superficie y no puede despegar. Patalea y avanza de a poquito (como las
+//   abejas: Roh y Gharib, 2019). Si la orilla está cerca, sale, se seca las alas y se acuerda del susto; si no, se cansa y se ahoga.
+// · Las onditas que hace al patalear las sienten los peces con el costado del cuerpo (pond-life.js) y suben a comérsela.
+//   El cuerpo de la ahogada (grid.drift) queda flotando un rato: también lo come un pez, o se hunde.
+import { remember, dangerAt } from '../ai/mind.js';
+import { mindOfC, die } from './critter-mind.js';
+import { tileAt, wetAt } from './anywhere.js';
+import { burst } from '../core/fx.js';
+
+const TIRES = 170;                                                      // ticks que aguanta pataleando
+const KICK = 0.009;                                                     // casillas por tick con las alas mojadas
+const SINKS = 500;                                                      // ticks que flota el cuerpo
+const HIT = 0.12;                                                       // chance por tick de que una gota le pegue de lleno
+export const overWater = (grid, b) => wetAt(grid, tileAt(grid, b.x, b.y));
+const dry = (grid, x, y) => grid.inside(x, y) && !wetAt(grid, y * grid.w + x) && (grid.terrainPassable?.(x, y) ?? true) && !((grid.lava?.[y * grid.w + x] ?? 0) > 0);
+
+// El lugar seco donde se quiere esconder, cerca de (x, y). null si no ve ninguno.
+export function shelter(grid, b, x, y, tick, rng, r = 6) {
+  const X = Math.floor(x), Y = Math.floor(y); let best = null, bs = 1e9;
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    const d = Math.hypot(dx, dy); if (d > r + 0.5 || !dry(grid, X + dx, Y + dy)) continue;
+    const i = (Y + dy) * grid.w + X + dx, cover = grid.tree?.[i] || grid.bush?.[i] ? 1.6 : Math.min(1, grid.grass?.[i] ?? 0) * 0.8;   // abajo de las hojas no le pegan las gotas
+    const s = d - cover + (b.mem?.danger ? dangerAt(b, X + dx, Y + dy, tick) * 2 : 0) + rng() * 0.6;
+    if (s < bs) { bs = s; best = [X + dx + 0.2 + rng() * 0.6, Y + dy + 0.3 + rng() * 0.5]; }
+  }
+  return best;
+}
+// ¿Ya decidió esconderse? Desde que siente la lluvia, la valiente e inquieta tarda más que la nerviosa.
+export function takesCover(b, tick) {
+  if (b.rainAt == null) b.rainAt = tick;
+  const m = mindOfC(b);
+  return tick - b.rainAt >= Math.max(0, m.bold * 25 + m.active * 10 - m.nervous * 25);
+}
+// Quieta y a resguardo: vuela alto hasta su reparo y recién ahí baja. true si ya está posada.
+export function settle(grid, b, tick, rng, near, move) {
+  const i = b.perch && tileAt(grid, b.perch[0], b.perch[1]);
+  if (!b.perch || wetAt(grid, i)) {                                       // todavía no eligió, o el agua subió hasta ahí
+    if ((b.seekAt ?? 0) > tick) { b.z = Math.max(b.z, 0.3); return false; }
+    b.seekAt = tick + 15;
+    b.perch = (near && shelter(grid, b, near[0], near[1], tick, rng, 4)) ?? shelter(grid, b, b.x, b.y, tick, rng) ?? shelter(grid, b, b.x, b.y, tick, rng, 14);
+    if (!b.perch) { b.z = Math.max(b.z, 0.3); return false; }            // agua por todos lados: sigue en el aire mientras pueda
+  }
+  const [x, y] = b.perch, there = Math.hypot(x - b.x, y - b.y) < 0.15;
+  move(b, x, y, there ? 0.02 : 0.45, there ? 0.05 : 0.11);
+  b.s = there && b.z < 0.05 ? 'rest' : 'buzz';
+  return b.s === 'rest';
+}
+// Una gota le pega en vuelo: la tira para abajo.
+export function rainHit(b, rng) {
+  if (b.z > 0.08 && rng() < HIT) b.z = Math.max(0, b.z - 0.3 - rng() * 0.5);
+}
+// Tocó el agua: se moja y queda pegada.
+export function fallIn(grid, b) {
+  if (b.z > 0.03 || b.s === 'float' || !overWater(grid, b)) return false;
+  b.s = 'float'; b.z = 0; b.wt = 0; b.perch = b.bank = null; b.tired = false; b.L = grid.lakeId?.[tileAt(grid, b.x, b.y)] ?? -1;
+  burst(b.x, b.y, 'splash');
+  return true;
+}
+// Un tick en el agua.
+export function floatStep(grid, b, tick, rng) {
+  const i = tileAt(grid, b.x, b.y);
+  if (i >= 0 && !wetAt(grid, i)) {                                       // llegó a la orilla (o el agua bajó): se seca las alas y no se olvida
+    remember(b, 'danger', b.x, b.y, tick, 0.8, 'agua');
+    b.s = 'rest'; b.z = 0.02; b.dryAt = tick + 90 + Math.floor(rng() * 60); b.wt = null; b.bank = null;
+    return;
+  }
+  b.L = grid.lakeId?.[i] ?? -1; b.z = 0;
+  const left = 1 - (b.wt ?? 0) / TIRES;
+  if (left <= 0) {
+    die(b, 'ahogada');
+    (grid.drift ??= []).push({ k: 'fly', dead: true, x: b.x, y: b.y, L: b.L, ph: b.ph, face: b.face ?? 1, until: tick + SINKS });
+    return;
+  }
+  b.wt = (b.wt ?? 0) + 1;
+  if (b.wt % 40 === 1) b.bank = shelter(grid, b, b.x, b.y, tick, rng, 3);   // busca dónde está la orilla
+  const a = b.bank ? Math.atan2(b.bank[1] - b.y, b.bank[0] - b.x) + (rng() - 0.5) * 1.2 : tick * 0.05 + (b.ph ?? 0), v = KICK * (0.35 + left * 0.65);
+  b.x += Math.cos(a) * v; b.y += Math.sin(a) * v; b.face = Math.cos(a) >= 0 ? 1 : -1;
+}
+// Los cuerpos que flotan: se hunden, se los comen o el agua se fue.
+export function driftStep(grid, tick) {
+  if (grid.drift?.length) grid.drift = grid.drift.filter(d => !d.gone && tick < d.until && overWater(grid, d));
+}
+// Los bichos que flotan en cada lago, para los peces.
+export function afloat(grid) {
+  const by = new Map(), put = b => { const l = by.get(b.L); if (l) l.push(b); else by.set(b.L, [b]); };
+  for (const b of grid.bugs ?? []) if (b.s === 'float' && !b.gone) put(b);
+  for (const d of grid.drift ?? []) if (!d.gone) put(d);
+  return by;
+}
