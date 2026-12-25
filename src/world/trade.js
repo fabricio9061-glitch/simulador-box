@@ -12,7 +12,7 @@ import { dockWater, seaRoute } from './fishing.js';
 // Si las dos aldeas tienen muelle y se llega por agua, la aldea arma un barco de carga que lleva el doble (16).
 export const LOAD = 8;
 const KEEP = 2;                                              // lo que el otro no entrega aunque se lo pidan
-const GOODS = ['wood', 'stone', 'iron', 'gold', 'obsidian', 'berries', 'wheat', 'bread', 'fish', 'meat', 'wool', 'milk', 'apple', 'orange', 'walnut', 'coconut', 'date', 'oil', 'cotton'];
+const GOODS = ['wood', 'stone', 'iron', 'gold', 'obsidian', 'coal', 'berries', 'wheat', 'bread', 'fish', 'meat', 'wool', 'milk', 'apple', 'orange', 'walnut', 'coconut', 'date', 'oil', 'cotton'];
 const store = (w, v) => (v.storage != null ? w.get(v.storage, 'Inventory') : null);
 const spare = (inv, k) => countOf(inv, k) - (k === 'wood' || k === 'stone' ? 20 : 12);   // lo que sobra después de una reserva
 const short = (inv, k) => countOf(inv, k) < (k === 'wood' || k === 'stone' ? 12 : 8);
