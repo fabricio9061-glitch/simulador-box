@@ -11,9 +11,9 @@
 // · La cabeza: va con un resorte hacia donde mira la mente (adelante, arriba si algo la alarmó, abajo a comer o tomar
 //   agua) y el cuello se estira entre los hombros y la cabeza.
 // Todo en píxeles del dibujo, mirando a la derecha (x adelante, y abajo, el suelo en y = 0 bajo el centro del cuerpo).
-import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=311';
-import { hueShadeHex } from './pixel-light.js?v=311';
-import { flesh, limb, voval } from './flesh.js?v=311';
+import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=310';
+import { hueShadeHex } from './pixel-light.js?v=310';
+import { flesh, limb, voval } from './flesh.js?v=310';
 
 // ---- colores ----
 const hex2 = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
