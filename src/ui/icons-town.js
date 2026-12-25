@@ -29,6 +29,7 @@ const ART = {
 };
 for (const k of ['storage', 'granary', 'barracks', 'mill', 'smithy', 'healer', 'apiary', 'tavern']) ART[k] = color => small(buildingFrame(k, color));
 
+export const townCanvas = (id, color) => ART[id](color);
 const urls = new Map();
 // color: el de la aldea, para la bandera del castillo y del cuartel.
 export function townIcon(id, color) {

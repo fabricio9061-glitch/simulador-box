@@ -149,6 +149,7 @@ function crater(p) { p.each((x, y) => { const d = Math.hypot((x + 0.5 - 20) / 5.
 
 const pics = new Map(), urls = new Map();
 function pic(id) { if (!pics.has(id)) { const p = new Pic(); ART[id](p); pics.set(id, p); } return pics.get(id); }
+export const landCanvas = id => pic(id).c;
 // La dirección del ícono, o null si no hay uno con ese nombre.
 export function landIcon(id) {
   if (!ART[id]) return null;

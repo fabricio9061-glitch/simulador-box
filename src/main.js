@@ -2,8 +2,8 @@ import { killText, carcassText } from './ai/larder.js';
 import { critName } from './world/remains.js';
 import { drawClouds } from './render/clouds.js?v=266';
 import { iconURL, iconCanvas } from './ui/icons.js?v=272';
-import { landIcon } from './ui/icons-land.js?v=272';
-import { townIcon } from './ui/icons-town.js?v=272';
+import { landIcon } from './ui/icons-land.js?v=274';
+import { townIcon } from './ui/icons-town.js?v=274';
 import { lessonsText } from './ai/learning.js';
 import { relationsText } from './ai/relations.js';
 import { humanMindText } from './ai/human-mind.js';
@@ -129,15 +129,18 @@ import { beastFrame } from './render/beasts.js?v=272';
 import { Camera } from './render/camera.js';
 import { Shaders } from './render/shaders.js?v=266';
 import { GpuPainter } from './render/gpu.js?v=240';
-import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=272';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=274';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { serialize, deserialize } from './core/save.js';
 import * as worlds from './core/worlds.js?v=237';
 import { settings, setSetting } from './core/settings.js?v=242';
 import { createSound } from './audio/life.js?v=264';
-import { buildMenu } from './ui/menu.js?v=273';
+import { buildMenu } from './ui/menu.js?v=274';
+import { check as checkFeats } from './world/feats.js?v=274';
+import * as feats from './core/achievements.js?v=274';
+import { medal } from './ui/medals.js?v=274';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 273;
+export const VERSION = 274;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -389,6 +392,7 @@ function simulate() {
   if (grid.lakeFlooded) { grid.lakeFlooded = false; rescueStranded(world, grid); }
   if (grid.coneDirty) { grid.coneDirty = false; clearConeOfBeings(world, grid); }   // nadie queda parado sobre el cono de un volcán   // el agua volvió: nadie queda parado adentro
   const fire = fireSystem(grid, rng, tick, world);
+  if (fire?.struck != null && playing) feats.did('rayo');
   if (fire?.struck != null) note('¡Un rayo de la tormenta prendió fuego el bosque seco!');
   if (fire?.hearth) note(`¡Una chispa del fogón prendió fuego ${fire.hearth.kind === 'hut' ? 'una choza' : 'un edificio'}!`);
   for (const n of fire?.news ?? []) note(n);
@@ -440,6 +444,7 @@ function simulate() {
   if (village) memorialSystem(world, grid, village, tick);
   if (tick % (TICKS_PER_DAY / 4) === 0) stats.history.push(popSample(tick));   // cada 6 horas de juego (480 puntos: 4 meses)
   if (stats.history.length > 480) stats.history.shift();
+  if (tick % 120 === 0) lookFeats();
 }
 // Cuántos hay de cada especie ahora, para el gráfico de poblaciones.
 const ANIMALS = ['cow', 'wolf', 'sheep', 'chicken', 'rabbit', 'fox', 'bear', 'deer', 'goat', 'boar', 'pig', 'mouse', 'snake', 'human'];
@@ -1011,9 +1016,10 @@ let last = performance.now(), uiTimer = 0;
 const setText = (id, text) => { const el = $(id); if (el.textContent !== text) el.textContent = text; };   // solo si cambió: escribir lo mismo rehace la página
 function frame(now) {
   if (!menu.isOpen) watchSpeed(now - last);
+  const step = now - last;
   const ticks = menu.isOpen && !(menu.atHome && wild) ? 0 : clock.advance(now - last);   // con el menú abierto el mundo espera (el de muestra, sin partida, sí vive)
   last = now;
-  if (terrainDirty) { terrainDirty = false; classify(map, params.sea); map.version = (map.version ?? 0) + 1; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); hoverAgain?.(); showStats(); }
+  if (terrainDirty) { terrainDirty = false; const dry = tool.brush === 'raise' ? landTiles() : 0; classify(map, params.sea); if (dry) { feats.did('tierra', landTiles() - dry); lookFeats(); } map.version = (map.version ?? 0) + 1; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); hoverAgain?.(); showStats(); }
   // Cada sistema ve cada tick (los que corren cada N ticks no se saltean). Si el equipo no llega (x10 en un mundo lleno), se
   // deja para después en vez de trabar la pantalla: el mundo avanza un poco más lento, pero se mueve parejo.
   const t0 = performance.now();
@@ -1023,6 +1029,7 @@ function frame(now) {
   setText('clockTxt', clock.label()); setText('seasonTxt', SEASONS[seasonIndex(clock.tick)].name);
   const wx = grid?.weather === 'rain' || grid?.weather === 'snow' ? grid.weather : '';   // lluvia o nieve: icono pixel junto al reloj
   if ($('wx').dataset.w !== wx) { $('wx').dataset.w = wx; $('wx').hidden = !wx; if (wx) { $('wx').src = iconURL(wx); $('wx').title = wx === 'rain' ? 'Lluvia' : 'Nieve'; } }
+  showFeat(step);
   if (now - uiTimer > 200) { uiTimer = now; checkNews(); showPanel(); showPopulation(); if (!$('summary').hidden) drawPop(); }
   if (menu.atHome) homeView(now);
   draw();
@@ -1100,7 +1107,7 @@ function godAt(sx, sy) {
   } else {
     const v = nearestVolcano(grid, tx, ty, 30);
     if (!v) { toast('No hay ningún volcán cerca: levantá uno con la herramienta Volcán'); return; }
-    if (!triggerEruption(v, clock.tick)) toast(`El ${v.name} ya está en erupción`);
+    if (!triggerEruption(v, clock.tick)) toast(`El ${v.name} ya está en erupción`); else { feats.did('erupcion'); lookFeats(); }
   }
 }
 stage.addEventListener('pointermove', e => {
@@ -1164,15 +1171,15 @@ stage.addEventListener('pointerup', e => {
   if (!wasPinch && dragging && !panOnly && moved < (e.pointerType === 'mouse' ? 5 : 12)) {   // clic sin arrastrar = seleccionar o soltar
     const x = e.offsetX, y = e.offsetY;
     if (tool.id === 'move') selectAt(x, y);
-    else if (tool.spawn) spawnAt(x, y);
     else if (tool.god) godAt(x, y);
-    else if (isDrop(tool)) bugTool(x, y, true);
+    else if (isDrop(tool)) { const ids = world.nextId; if (tool.spawn) spawnAt(x, y); else bugTool(x, y, true); if (world.nextId > ids && !NOT_FREED.has(tool.id)) { feats.freed(tool.id); lookFeats(); } }
   }
   if (!wasPinch) startStroke();                                     // un toque corto también pinta
   dragging = false;
 });
 stage.addEventListener('pointercancel', e => { endTouch(e); dropWaiting(); dragging = false; });
 stage.addEventListener('wheel', e => { if (e.target.closest('.summary, .toolbar, .panel')) return; e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
+const landTiles = () => { let n = 0; for (const b of map.bio) if (b >= FIRST_LAND) n++; return n; };
 function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, brushSize, tool.brush); terrainDirty = true; sound.brush(tool.brush); }
 // Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
 function zoneAt(sx, sy) {
@@ -1300,7 +1307,7 @@ function summonVillager(tx, ty) {
   put(world.get(e, 'Inventory'), 'berries', 3);
   paintFactions(world, village);
   burst(spot[0] + 0.5, spot[1] + 0.3, 'dust');
-  sound.chime(first);
+  sound.chime(first); feats.did('persona');
   if (founded) toast(`Lejos de todo pueblo, este aldeano funda ${town.faction.name}, un pueblo más del ${realmName(capitalOf(village, town))}. Poné más aldeanos cerca para que crezca`, 4500);
   if (first) { toast('Llegó tu primer aldeano: necesita comida y juntar madera para armar el campamento', 4500); tools.refresh(); (village.log ??= []).push({ day: clock.day, text: `La vida humana llegó al mundo: ${nameOf(world, e)}` }); seenLog = village.log.at(-1); }
   villagers = count('human'); showPopulation();
@@ -1746,6 +1753,29 @@ function toast(text, ms = 2200) {
   const t = $('toast'); t.textContent = text; t.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
+// ---- logros ----
+// El mundo se mira cada 12 segundos de juego (y al soltar, levantar tierra o despertar un volcán). Los carteles salen de a uno.
+const NOT_FREED = new Set(['hive', 'anthill']);                 // un panal o un hormiguero no es un ser
+const ALL_KINDS = GROUPS.filter(g => g.id !== 'small').flatMap(g => g.series.map(q => q[0])).filter(k => k !== 'human' && k !== 'plankton');   // los insectos faltan todos los inviernos: no cuentan
+let featQueue = [], featLeft = 0;                                       // cuánto le queda al cartel, en milisegundos (contados de a cuadros: si el juego se traba, no se pierde)
+function lookFeats() {
+  if (!playing) return;                                                  // el mundo de muestra del menú no gana nada
+  const fresh = checkFeats({ world, grid, village, stats, params, clock, missing: () => { const n = popSample(clock.tick); return ALL_KINDS.filter(k => !(n[k] > 0)).length; } });
+  if (!fresh.length) return;
+  if (fresh.length > 3) featQueue.push({ a: fresh.reduce((m, a) => (a.tier > m.tier ? a : m)), many: fresh.length }); else for (const a of fresh) featQueue.push({ a });   // al abrir una partida ya crecida llegan juntos: un solo cartel
+}
+function showFeat(dt) {
+  const el = $('feat');
+  if (menu.isOpen) return;
+  if (featLeft > 0) { featLeft -= Math.min(dt, 100); return; }
+  if (!el.hidden) { el.hidden = true; featLeft = 350; return; }
+  if (!featQueue.length) return;
+  const { a, many } = featQueue.shift();
+  el.innerHTML = `<img src="${medal(a)}" alt=""><span><small>${many ? 'Ya los tenías hechos' : 'Logro ganado'}</small><b>${many ? `${many} logros ganados` : a.name}</b><i>${many ? 'Con lo que pasó en este mundo' : a.text}</i></span>`;
+  el.hidden = false; featLeft = 6000; sound.chime(a.tier > 1);
+}
+$('feat').onclick = () => { featLeft = 0; $('feat').hidden = true; openPause(); menu.feats(); };
+setInterval(feats.flush, 5000);
 const desk = window.escritorio, PLACE = desk ? 'la compu' : 'este navegador';   // desk: el programa de Windows (escritorio/)
 const snapshot = () => serialize({ params, map, grid, world, clock, stats, village });
 let playing = false, wild = false;                                    // playing: hay una partida en curso (si no, el mundo del fondo del menú no se guarda)
@@ -1816,7 +1846,7 @@ setInterval(() => {                                                    // guarda
   savedAt = performance.now(); saveGame('auto');
 }, 5000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame('auto'); });   // en el celular, cambiar de aplicación puede ser el último aviso
-window.addEventListener('pagehide', () => { saveGame('auto', true); });
+window.addEventListener('pagehide', () => { feats.flush(); saveGame('auto', true); });
 desk?.alCerrar(async () => !playing || await saveGame('auto'));        // el programa de Windows espera a que termine antes de cerrarse
 
 // ---- menús ----
@@ -1831,6 +1861,7 @@ function openPause() {
   tools.pick('move'); tools.close(); closeSides(); radial.close(); $('toast').hidden = true; menu.pause();
 }
 function openHome() {
+  featQueue = []; $('feat').hidden = true;
   playing = false; selected = null; thing = null; showPanel(); showScent = false; $('toast').hidden = true;
   if (document.body.classList.contains('minimal')) toggleMinimal();
   menu.home();
