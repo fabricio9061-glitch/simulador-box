@@ -13,7 +13,7 @@ export function spawnAnimal(w, rng, speciesId, x, y, { ageFrac = 0.3, genes = nu
   w.add(e, 'Sex', { sex: sex ?? (rng() < 0.5 ? 'M' : 'F') });
   w.add(e, 'Age', {
     ticks: Math.floor(ageFrac * sp.maxAgeDays * TICKS_PER_DAY),
-    max: Math.floor(sp.maxAgeDays * TICKS_PER_DAY * (1 + rng.gauss() * 0.1)),
+    max: Math.floor(sp.maxAgeDays * TICKS_PER_DAY * (1 + rng.gauss() * 0.1) * (genes?.frail ?? 1)),   // frail: secuela de la radiación (world/mutants.js)
   });
   w.add(e, 'Genes', genes ?? randomGenes(sp, rng));
   w.add(e, 'Health', { hp: sp.maxHp, max: sp.maxHp });

@@ -6,7 +6,7 @@ import { FIRST_LAND } from '../world/biomes.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { fruitLevel, fruitSum } from '../world/harvest.js';
 import { treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
-import { half, foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=335';
+import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=336';
 
 const G = 8;                                                              // puntos por casilla
 let layer = null;
@@ -27,7 +27,7 @@ export function farTrees(map, grid) {
     else if (left <= SAPLING_TICKS) img = saplingFrame(shape, leaves, left < SAPLING_TICKS / 2 ? 1 : 0);
     else if (left <= ROT_TICKS) continue;                                  // el tocón ya se pudrió
     else img = grid.snag?.[i] ? snagFrame(grid.snag[i] === 1, Math.floor(hash(x, y, 91) * 3)) : stumpFrame(shape, season === 3);
-    items.push([Math.round((x + 0.5 + (hash(x, y, 77) - 0.5) * 5 / 16) * G), Math.round((y + 1) * G), half(img), grid.tree[i] && bio[i + 1] >= FIRST_LAND ? half(shadowFrame(shape, leaves === 'bare')) : null]);
+    items.push([Math.round((x + 0.5 + (hash(x, y, 77) - 0.5) * 5 / 16) * G), Math.round((y + 1) * G), half(img), grid.tree[i] && bio[i + 1] >= FIRST_LAND ? half(shadowFrame(shape, isBare(leaves))) : null]);
   }
   for (const i of grid.bushList) {
     if (grid.grassMax(i) === 0) continue;

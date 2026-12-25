@@ -29,6 +29,7 @@ const LEAF = {
   apple0: P('2a4a3a 3d6c3c 5a8f42 7cb04c a3cc62 cfe58e'), apple1: P('1f4238 2c5e3a 417e3e 5e9c46 86b952 b4d472'), blossom: P('7a4668 a8628a d088a8 eaacc2 f8cfdc fff0f2'),
   citrus: P('123a34 1c5238 2a6e3c 3f8c42 62ab4a 96cc62'), olive: P('34483e 4c6350 6a8064 8a9e7a acba94 d2dab8'), banana: P('1b4038 28603c 3a7f3e 5a9f45 86c058 b6da7c'),
   mesquite0: P('3a4a34 566a3c 78904a 9cb25a c0ce74 dfe59c'), mesquite1: P('34423a 4c5c3c 6a7c46 8c9c56 b0ba6e d4d696'), date: P('24443e 3a6248 5a8452 82a662 b0c67e dbe2a6'),
+  sickly: P('4c4a36 6e6a3e 94894a b5a656 d0c274 e8dea0'), forked: P('26332e 3a4a36 58683e 7b8447 a29f58 c8bf7c'),
   scorch: P('33222a 54302a 7e4628 a8642c cc8a3e e8b45e'), char: P('1a1519 28201f 392d2a 4d3f3a 65554e 80706a'),
 };
 const BARK = {
@@ -45,8 +46,10 @@ const FRUIT_LEAF = {                                                        // l
   orange: ['citrus', 'citrus', 'citrus', 'citrus*'], olive: ['olive', 'olive', 'olive', 'olive*'], banana: ['banana', 'banana', 'banana', 'banana*'], mesquite: ['mesquite0', 'mesquite1', 'mesquite1', 'mesquite1'], date: ['date', 'date', 'date', 'date'], saguaro: ['saguaro+', 'saguaro', 'saguaro', 'saguaro'],
 };
 export function foliage(leaves, season, h) {
-  if (leaves === 'dead') return h < 0.3 ? 'bare' : h < 0.78 ? 'rust' : 'red';   // seco de pie, en cualquier estación
+  if (leaves === 'dead') return h < 0.3 ? season === 3 ? 'bare' : 'snag' : h < 0.78 ? 'rust' : 'red';   // seco de pie, en cualquier estación
   if (leaves === 'withered') return h < 0.6 ? 'rust' : 'scorch';       // pino y acacia: no tienen dibujo pelado, se les seca la hoja encima
+  if (leaves === 'sickly') return season === 3 ? 'bare' : season === 2 ? 'rust' : 'sickly';   // los que crecen después en la tierra radiactiva
+  if (leaves === 'forked') return season === 3 ? 'forked*' : 'forked';
   if (FRUIT_LEAF[leaves]) return FRUIT_LEAF[leaves][season];
   const kind = leaves === 'autumn' ? 'maple' : leaves;                 // el que en otoño se pone rojo
   if (kind === 'pine') return season === 3 ? 'pine*' : 'pine';           // el asterisco: con nieve encima
@@ -346,8 +349,16 @@ function drawBare(p, rnd, shape, pal, twig, levels, snow) {               // ram
   p.fine = 27; if (snow) settleSnow(p, 0.4);
   trunk(p, rnd, 16, 27, 45, birch ? 2.6 : 3.6, birch ? 3.6 : 6, pal, birch ? 'birch' : 'groove');
 }
+export const isBare = leaves => leaves === 'bare' || leaves === 'snag';                // 'snag': seco de pie, sin hojas y sin nieve encima
 function drawTreePic(shape, leaves, v, hive, much = 0) {
   const rnd = seeded(seedOf(shape, v)), snow = leaves.endsWith('*'), pal = LEAF[snow ? leaves.slice(0, -1) : leaves] ?? LEAF.green1, bark = barkOf(shape, leaves);
+  if (shape === 'pine' && leaves.startsWith('forked')) {                    // sin punta que mande: varias guías cortas, torcidas y tupidas
+    const p = pic(32, 48), tops = [[8, 30, 4.4], [24, 27, 4.4], [13, 21, 4.6], [19, 24 + v % 3 * 2, 4.4]];
+    trunk(p, rnd, 16, 36, 45, 3.4, 5, bark, 'scale');
+    for (const [x, y] of tops) bough(p, rnd, 16, 38, Math.atan2(y - 34, x - 16), 9, 2, 0, bark);
+    crown(p, [...tops.map(([x, y, r]) => [x, y + 3, r, 7]), [16, 36, 8.5, 4.6], [10, 37, 5, 4], [22, 36, 5, 4]], pal, rnd, { tuft: 'point', gap: 2.1, top: 14, bottom: 42, snow: snow ? 0.7 : 0 });
+    return p;
+  }
   if (shape === 'pine') { const p = pic(32, 48); drawPine(p, rnd, pal, bark, snow, v); return p; }
   if (shape === 'palm') { const p = pic(32, 48); drawPalm(p, rnd, pal, bark, snow, v, much); return p; }
   if (shape === 'saguaro') { const p = pic(32, 48); drawSaguaro(p, v, leaves.includes('-'), leaves.includes('+'), much, leaves === 'char'); return p; }
@@ -363,19 +374,19 @@ function drawTreePic(shape, leaves, v, hive, much = 0) {
   }
   const p = pic(32, 48);
   if (shape === 'bush') {                                                    // mata alta de la pradera, sin tronco
-    if (leaves === 'bare') { for (const [x, a] of [[14, -2.2], [16, -1.6], [18, -1], [15, -1.9], [17, -1.25]]) bough(p, rnd, x, 45, a, 6, 1.4, 2, BARK.twig, 0.45, 0.05); p.fine = 44; settleSnow(p, 0.6); return p; }
+    if (isBare(leaves)) { for (const [x, a] of [[14, -2.2], [16, -1.6], [18, -1], [15, -1.9], [17, -1.25]]) bough(p, rnd, x, 45, a, 6, 1.4, 2, BARK.twig, 0.45, 0.05); p.fine = 44; if (leaves === 'bare') settleSnow(p, 0.6); return p; }
     crown(p, [[16, 41, 10, 4.5], [8, 40, 5.5, 5], [24, 40, 5.5, 5], [20, 35, 6, 5], [12, 34, 6, 5]], pal, rnd, { gap: 2.4, top: 28, bottom: 46 }); return p;
   }
   const birch = shape === 'birch', twigs = birch ? BARK.twig : BARK[leaves === 'char' ? 'char' : 'oak'];
-  if (ORCHARD[shape] && leaves !== 'bare') {
+  if (ORCHARD[shape] && !isBare(leaves)) {
     const old = shape === 'olive' || shape === 'mesquite', thick = shape === 'walnut' || old, set = ORCHARD[shape];
     trunk(p, rnd, 16, 27, 45, thick ? 5 : 3.4, thick ? 7 : 5, bark, 'groove', old ? y => Math.sin((y + v * 5) / 3.4) * 1.3 : undefined);
     bough(p, rnd, 14, 34, -2.4, 10, 2, 0, bark); bough(p, rnd, 17, 33, -0.8, 10, 2, 0, bark);
     crown(p, set[v % set.length], pal, rnd, { tuft: old ? 'small' : shape === 'cherry' ? 'point' : 'round', gap: old ? 2.1 : 2.7, top: shape === 'walnut' ? 2 : 8, bottom: 34, snow: snow ? 0.6 : 0 });
     if (leaves === 'apple0') for (let k = 0; k < 90; k++) { const x = 3 + Math.floor(rnd() * 27), y = 10 + Math.floor(rnd() * 22); if (p.at(x, y) && p.at(x + 1, y + 1)) { p.put(x, y, P('fff8f4')[0]); if (k % 2) p.put(x + 1, y, P('f6c8d2')[0]); if (k % 3 === 0) p.put(x, y + 1, P('f0dce0')[0]); } }   // en flor
     if (much && ripe[shape]) hang(p, shape, v, much);
-  } else if (leaves === 'bare') {
-    drawBare(p, rnd, shape, bark, birch ? BARK.twig : bark, 2, true);
+  } else if (isBare(leaves)) {
+    drawBare(p, rnd, shape, bark, birch ? BARK.twig : bark, 2, leaves === 'bare');
   } else {
     trunk(p, rnd, 16, 27, 45, birch ? 2.6 : 4, birch ? 3.6 : 6, bark, birch ? 'birch' : 'groove');
     bough(p, rnd, 14, 33, -2.3, 9, birch ? 1 : 2, 0, twigs); bough(p, rnd, 17, 32, -0.85, 9, birch ? 1 : 2, 0, twigs);
@@ -406,7 +417,7 @@ function spill(p, cx, cy, rx, ry, C) {                                       // 
 }
 // stage 0: brote recién salido; 1: arbolito con la forma de su especie.
 export const saplingFrame = (shape = 'oak', leaves = 'green0', stage = 0, pick = false) => frame(`Y|${shape}|${leaves}|${stage}`, pick, () => {
-  const p = pic(32, 32), rnd = seeded(seedOf(shape, 5 + stage)), snow = leaves.endsWith('*'), bare = leaves === 'bare', pal = LEAF[snow ? leaves.slice(0, -1) : leaves] ?? LEAF.green0, bark = barkOf(shape, leaves);
+  const p = pic(32, 32), rnd = seeded(seedOf(shape, 5 + stage)), snow = leaves.endsWith('*'), bare = isBare(leaves), pal = LEAF[snow ? leaves.slice(0, -1) : leaves] ?? LEAF.green0, bark = barkOf(shape, leaves);
   spill(p, 16, 29, stage ? 6 : 5, 2, DIRT);
   const y0 = stage ? 15 : 22;
   if (shape === 'pine') {

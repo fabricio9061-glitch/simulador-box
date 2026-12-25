@@ -93,6 +93,7 @@ export function sightOf(w, e, mind = mindOf(w, e)) {
   else if (job?.type === 'Alert') r *= 1.15;
   else if (m?.path.length) r *= 0.9;
   if (night && !sp.nocturnal) r *= 0.7;
+  if (w.get(e, 'Health')?.scar) r *= 1 - 0.4 * w.get(e, 'Health').scar;    // se salvó de la radiación, pero le quedaron cataratas
   return w.has(e, 'Vital') ? r * senseMul(w, e) : r;                  // el viejo ve menos; el conejo con mixomatosis, casi nada
 }
 // ¿e se da cuenta de o (a distancia d)? 0: no; 1: lo ve; 2: lo oye.

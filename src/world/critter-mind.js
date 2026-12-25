@@ -22,6 +22,7 @@ import { SEASON_DAYS } from './seasons.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
+import { radBorn } from './mutants.js?v=336';
 import { survivedC } from '../ai/inner.js';
 
 // Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.
@@ -144,6 +145,7 @@ export function adopt(w, c, list, tick) {
   if (fresh && c.born != null) lifeLog.births.push(c.k);
   const seed = c.e * 7919 + (++seq);
   c.mi = ps ? inheritMi(ps[0].mi, ps[1].mi, seed) : randomMi(seed);
+  if (ps) radBorn(c, ps);                                                 // las secuelas de la radiación
   if (ps) teach(c, ps[0], tick);                                          // aprende de la madre sus miedos y lo que sabe cazar
   if (ps && ps[0].mem) for (const kind of ['water', 'food', 'danger'])   // nace sabiendo lo que sabe la madre (más borroso)
     for (const m of ps[0].mem[kind] ?? []) { const v = strength(m, kind, tick) * (kind === 'danger' ? 0.5 : 0.7); if (v > 0.1) remember(c, kind, m.x, m.y, tick, v, m.k); }
@@ -173,7 +175,7 @@ export function headingC(c) {
 }
 export function sightC(c, night) {
   const S = sensesOf(c), m = mindOfC(c);
-  return S.sight * (0.85 + 0.3 * m.nervous) * (night && !S.noct ? 0.6 : 1);
+  return S.sight * (0.85 + 0.3 * m.nervous) * (night && !S.noct ? 0.6 : 1) * (1 - 0.4 * (c.scar ?? 0));   // scar: cataratas que deja la radiación
 }
 // Hasta dónde oye a alguien que corre (o algo con ese ruido).
 export function hearC(c, noise = 7) {

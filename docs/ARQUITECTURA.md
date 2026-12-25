@@ -173,6 +173,9 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `src/world/bombs.js`: `drop` pone algo en `grid.falling` (va por ticks y no se guarda); al llegar, `explode` lastima, voltea, prende y abre un cráter en `grid.craters` (se guarda). `BOMBS` tiene el tamaño de cada una. `grid.boom` lleva su radio (`r`) y su clase (`k`) para `gale`.
 - `grid.craterAt` marca las casillas de cráter: sin pasto, sin carbón encima y sin plantas. Si alguien construye o ara ahí, esa parte queda rellenada (`fill`). El dibujo es la forma `crater` de `diggings.js`.
 - `src/world/radiation.js`: `map.rad` son los días que le quedan a cada casilla (se guarda). `classify` pone el bioma `waste` encima y deja el de antes en `map.under`: **para saber qué árbol va, no mires `map.bio` en tierra radiactiva**, usá `wildTreeKind`. Los seres juntan `dose` y se enferman de `radiacion` (`ILLS` y `DISEASES`). `exodus` muda al pueblo con la misma evacuación del volcán (`v.evac.rad`).
+- `src/world/waste-life.js` (v336): cada medio día. `map.radDays` son los días que lleva envenenada cada casilla y `map.wild` lo que le creció (`WILD` en `trees.js`); los dos se guardan. Pintada desde Terreno vale `RAD_PAINTED` (255) y no baja nunca: al usar `rad` como fuerza, ponele tope.
+- `src/world/mutants.js` (v336): `genes.mut` (en los bichos chicos, `c.mut`) es la marca de nacimiento y se hereda; `scar` es la secuela del que estuvo muy enfermo (ve menos, puede quedar estéril). La gente no lleva marcas.
+- En el dibujo del suelo, un tono NaN deja la casilla transparente: cuidado con elevar un número negativo (así quedó un agujerito en los cráteres de la v325 a la v330).
 - `src/render/blasts.js`: lo que cae, la explosión (`grid.blasts`, en tiempo real), el temblor y las motas de noche.
 
 ### Cómo llega un sprite a la pantalla
