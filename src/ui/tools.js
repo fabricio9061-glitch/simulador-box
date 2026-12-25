@@ -6,6 +6,7 @@ export const TOOLS = [
   { id: 'raise', label: 'Levantar', color: '#7d8c4b', cat: 'terrain', brush: 'raise' },
   { id: 'lower', label: 'Hundir',   color: '#2459a0', cat: 'terrain', brush: 'lower' },
   { id: 'wet',   label: 'Bosque',   color: '#3f8a34', cat: 'terrain', brush: 'wet' },
+  { id: 'cherry', label: 'Cerezos', color: '#eba6c0', cat: 'terrain', brush: 'cherry' },
   { id: 'dry',   label: 'Sequía',   color: '#b9c35b', cat: 'terrain', brush: 'dry' },
   { id: 'volcano', label: 'Volcán', color: '#5a4a44', cat: 'terrain', god: 'volcano' },
   { id: 'erupt', label: 'Erupción', color: '#ff8c1a', cat: 'terrain', god: 'erupt' },
@@ -88,11 +89,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=305';
-import { townIcon } from './icons-town.js?v=305';
-import { landIcon } from './icons-land.js?v=305';
-import { iconHD } from './icons-hd.js?v=305';
-import { lifeIcon } from './icons-life.js?v=305';
+import { iconURL } from './icons.js?v=306';
+import { townIcon } from './icons-town.js?v=306';
+import { landIcon } from './icons-land.js?v=306';
+import { iconHD } from './icons-hd.js?v=306';
+import { lifeIcon } from './icons-life.js?v=306';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -236,7 +237,7 @@ export function buildPanel(el, ui) {
         <div class="strip"><button class="sarr" data-sarr="-1" aria-label="Ver los anteriores">‹</button><div class="tiles many"></div><button class="sarr" data-sarr="1" aria-label="Ver los que siguen">›</button></div><p class="empty" hidden>No hay ninguna especie con ese nombre</p>`;
     } else if (id === 'view') {
       body = `<div class="tiles" style="--cols:${ui.viewButtons.length}">${ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${landIcon(v.icon) ?? iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join('')}</div>
-        <div class="legend">${BIOMES.map(b => `<span><i style="background:${b.color}"></i>${b.name}</span>`).join('')}</div>`;
+        <div class="legend">${BIOMES.map(b => `<span><i style="background:${b.tag ?? b.color}"></i>${b.name}</span>`).join('')}</div>`;
     } else {
       const list = TOOLS.filter(t => t.cat === id);
       body = `<div class="tiles" style="--cols:${Math.min(list.length, 9)}">${list.map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('')}</div>

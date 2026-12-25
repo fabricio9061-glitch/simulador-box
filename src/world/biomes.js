@@ -1,4 +1,5 @@
-// Biomas en orden de altura. El índice es el valor guardado en map.bio.
+// Biomas en orden de altura, salvo el cerezal, que se sumó al final (v306) para no correr los números de los demás: no compares
+// biomas con «mayor que» más allá de FIRST_LAND. El índice es el valor de map.bio. tag: el color en la leyenda y en la vista previa.
 export const BIOMES = [
   { id: 'deep',     name: 'Océano profundo', color: '#1b3a6b', water: true },
   { id: 'ocean',    name: 'Océano',          color: '#2459a0', water: true },
@@ -10,12 +11,16 @@ export const BIOMES = [
   { id: 'hills',    name: 'Colinas',         color: '#7d8c4b' },
   { id: 'mountain', name: 'Montaña',         color: '#7b7f87' },
   { id: 'snow',     name: 'Nieve',           color: '#f2f4f7' },
+  { id: 'cherry',   name: 'Cerezal',         color: '#7fb356', tag: '#eba6c0' },
 ];
 export const B = Object.fromEntries(BIOMES.map((b, i) => [b.id, i]));
 export const FIRST_LAND = B.beach;
 export const RGB = BIOMES.map(b => [1, 3, 5].map(i => parseInt(b.color.slice(i, i + 2), 16)));
 
-// Elige bioma por altura e humedad.
+export const TAG = BIOMES.map(b => b.tag && [1, 3, 5].map(i => parseInt(b.tag.slice(i, i + 2), 16)));
+export const isWood = b => b === B.forest || b === B.cherry;                // donde hay sombra de árboles: el que busca bosque también vive en el cerezal
+
+// Elige bioma por altura e humedad. (El cerezal no sale de acá: lo pone classify, en terrain.js.)
 export function biomeAt(e, m, sea) {
   if (e < sea - 0.16) return B.deep;
   if (e < sea - 0.05) return B.ocean;

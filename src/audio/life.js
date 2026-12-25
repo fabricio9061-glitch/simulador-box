@@ -11,7 +11,7 @@ import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
 import { settings } from '../core/settings.js?v=242';
-import { B, FIRST_LAND } from '../world/biomes.js';
+import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dozing } from '../world/critter-mind.js';
@@ -209,7 +209,7 @@ export function createSound(tilePx) {
       if (x < 0 || y < 0 || x >= W || y >= H) { sea++; continue; }
       const i = y * W + x, b = map.bio[i], lk = grid.lakeId?.[i] >= 0;
       if (lk) { if (!grid.lakeWet || grid.lakeWet[i]) lake.push([x, y]); } else if (b < FIRST_LAND) { sea++; if (b === B.shallow) shore.push([x, y]); }
-      if (b === B.forest || grid.tree?.[i]) wood++; if (b >= B.hills) rock++;
+      if (isWood(b) || grid.tree?.[i]) wood++; if (b === B.hills || b === B.mountain || b === B.snow) rock++;
     }
     sea /= n; wood /= n; rock /= n;
     const low = S.home ? 0 : S.quiet ? 0.35 : 1, near = clamp(14 / V.h, 0.25, 1), wd = grid.wind ?? windAt(grid, clock.tick), storm = grid.storm && clock.tick >= grid.storm.from && clock.tick < grid.storm.until, high = clamp(V.half / 90, 0, 1), wet = grid.weather === 'rain' && !S.snowing;
@@ -283,7 +283,7 @@ export function createSound(tilePx) {
         speak(id, b.asleep ? 'sleep' : id === 'human' ? (Math.random() < 0.6 ? 'hello' : 'call') : 'call', whoE(o), p.x, p.y, { loud: V.h * 0.9, gain: 0.85, force: true });
       } else if (o?.k && !o.gone && !o.dead && callOf(o.k, 'call')) speak(o.k, 'call', whoC(o), ...at(o), { loud: V.h * 0.85, gain: 0.8, force: true });
     },
-    brush(kind) { const t = sec(); if (t < brushAt) return; brushAt = t + 0.16; ui(kind === 'lower' ? 'splash' : kind === 'wet' ? 'rustle' : 'earth', 0.3); },
+    brush(kind) { const t = sec(); if (t < brushAt) return; brushAt = t + 0.16; ui(kind === 'lower' ? 'splash' : kind === 'wet' || kind === 'cherry' ? 'rustle' : 'earth', 0.3); },
     chime(big) {                                                          // llegó un aldeano: unas notas de kalimba que suben
       if (!eng.on) return;
       (big ? [62, 66, 69, 74, 78, 81] : [74, 81]).forEach((m, i) => eng.play({ t: 'note', id: 'kalimba', midi: m }, { at: eng.now + 0.25 + i * (big ? 0.13 : 0.09), gain: big ? 0.32 : 0.22, pan: (i % 2 ? 0.2 : -0.2), bus: 'ui', send: eng.bus.echoMusic, echo: 0.5, late: 2, must: true }));
