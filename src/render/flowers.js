@@ -4,10 +4,10 @@
 // casilla con flores de verdad (grid.flower): de ahí sacan néctar las abejas y las mariposas.
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=298';
-import { windAt } from './grass.js?v=298';
-import { dugAt } from './ground.js?v=298';
-import { onCliff } from './mountain.js?v=298';
+import { half } from './plants.js?v=299';
+import { windAt } from './grass.js?v=299';
+import { dugAt } from './ground.js?v=299';
+import { onCliff } from './mountain.js?v=299';
 import { hash } from '../core/rng.js';
 import { FLOWERS, bloomOf } from '../world/insects.js';
 

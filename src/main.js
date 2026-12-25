@@ -1,16 +1,16 @@
 import { killText, carcassText } from './ai/larder.js';
 import { critName } from './world/remains.js';
-import { drawClouds } from './render/clouds.js?v=298';
-import { iconURL, iconCanvas } from './ui/icons.js?v=298';
-import { landIcon } from './ui/icons-land.js?v=298';
-import { townIcon } from './ui/icons-town.js?v=298';
+import { drawClouds } from './render/clouds.js?v=299';
+import { iconURL, iconCanvas } from './ui/icons.js?v=299';
+import { landIcon } from './ui/icons-land.js?v=299';
+import { townIcon } from './ui/icons-town.js?v=299';
 import { lessonsText } from './ai/learning.js';
 import { relationsText } from './ai/relations.js';
 import { humanMindText } from './ai/human-mind.js';
 import { critterEthText } from './ai/critter-ethology.js';
 import { bodyText } from './ai/body.js';
-import { iconHD, fitIcon } from './ui/icons-hd.js?v=298';
-import { lifeIcon } from './ui/icons-life.js?v=298';
+import { iconHD, fitIcon } from './ui/icons-hd.js?v=299';
+import { lifeIcon } from './ui/icons-life.js?v=299';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
@@ -21,11 +21,11 @@ import { dangerSystem } from './world/danger.js';
 import { World } from './core/ecs.js';
 import { weatherSystem, snowCover, SEASONS, seasonIndex, growMul } from './world/seasons.js';
 import { drawWeather, drawStorm, drawNightLights, drawDangers } from './render/weather.js';
-import { drawBurnt, drawFires } from './render/fire.js?v=298';
+import { drawBurnt, drawFires } from './render/fire.js?v=299';
 import { fireSystem } from './world/fire.js';
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
-import { drawVolcanoes, drawCraters } from './render/volcano.js?v=298';
-import { drawLava } from './render/lava.js?v=298';
+import { drawVolcanoes, drawCraters } from './render/volcano.js?v=299';
+import { drawLava } from './render/lava.js?v=299';
 import { initOres, ORE_NAME } from './world/ores.js';
 import { initCaves, caveAt } from './world/caves.js';
 import { tidyGround } from './world/spacing.js';
@@ -33,8 +33,8 @@ import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, place
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { commonsSystem, canPlaza } from './world/commons.js';
-import { drawFlowers } from './render/flowers.js?v=298';
-import { drawHivesFar, drawBugs } from './render/insects.js?v=298';
+import { drawFlowers } from './render/flowers.js?v=299';
+import { drawHivesFar, drawBugs } from './render/insects.js?v=299';
 import { burrowAt } from './world/burrows.js';
 import { warrenSystem, warrenText, burrowCard } from './world/warren.js';
 import { denText } from './world/fox-den.js';
@@ -46,9 +46,9 @@ import { shoalText } from './world/pond-life.js';
 import { duckText } from './world/critters.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
-import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=298';
+import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=299';
 import { planktonMean } from './world/plankton.js';
-import { drawAlgae } from './render/algae.js?v=298';
+import { drawAlgae } from './render/algae.js?v=299';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
 import { thoughtE, thoughtP, thoughtC, planText, mapText, driftText } from './ai/inner.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
@@ -85,9 +85,9 @@ import { farmSystem, zoneFarm, FARM, expandFarms, GROW_DAYS, ROT_DAYS, cropHurt 
 import { treeSystem, plantTrees, treeAt, SAPLING_TICKS, ROT_TICKS } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
-import { societySystem, temperLabel } from './world/society.js';
-import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js';
-import { setRealms, joinRealm, townsOf, capitalOf, capitalsOf, isCapital, realmId, realmName, rankLabel, crownSystem } from './world/realm.js';
+import { societySystem, temperLabel } from './world/society.js?v=299';
+import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=299';
+import { setRealms, freeStrangers, foundRealm, townsOf, capitalsOf, isCapital, realmId, realmName, rankLabel, crownSystem } from './world/realm.js?v=299';
 import { workshopSystem, spoilSystem } from './world/workshops.js';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { memorialSystem, killedBy } from './world/memorial.js';
@@ -117,34 +117,34 @@ import { bareRock } from './world/bare-rock.js';
 import { deathSystem } from './systems/death.js';
 import { TILE } from './render/terrain-render.js?v=239';
 import { farTrees, bushSum } from './render/plants-far.js?v=243';
-import { drawEntities, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=298';
-import { drawOres } from './render/ores.js?v=298';
+import { drawEntities, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=299';
+import { drawOres } from './render/ores.js?v=299';
 import { raiseHeights, offWalls } from './world/height.js';
 import { onFoot } from './world/solid.js';
-import { syncGround, syncFields, syncDigs, digOf, groundCanvas, snowCanvas } from './render/ground.js?v=298';
-import { drawNests } from './render/nests.js?v=298';
-import { drawDigPick } from './render/diggings.js?v=298';
-import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=298';
-import { drawGrass } from './render/grass.js?v=298';
+import { syncGround, syncFields, syncDigs, digOf, groundCanvas, snowCanvas } from './render/ground.js?v=299';
+import { drawNests } from './render/nests.js?v=299';
+import { drawDigPick } from './render/diggings.js?v=299';
+import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=299';
+import { drawGrass } from './render/grass.js?v=299';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z } from './render/hd.js';
-import { humanFrame } from './render/rig-human.js?v=298';
-import { beastFrame } from './render/beasts.js?v=298';
+import { humanFrame } from './render/rig-human.js?v=299';
+import { beastFrame } from './render/beasts.js?v=299';
 import { Camera } from './render/camera.js';
-import { Shaders } from './render/shaders.js?v=298';
+import { Shaders } from './render/shaders.js?v=299';
 import { GpuPainter } from './render/gpu.js?v=240';
-import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=298';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=299';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { serialize, deserialize } from './core/save.js';
 import * as worlds from './core/worlds.js?v=237';
 import { settings, setSetting } from './core/settings.js?v=242';
-import { createSound } from './audio/life.js?v=298';
-import { buildMenu } from './ui/menu.js?v=298';
-import { check as checkFeats } from './world/feats.js?v=298';
-import * as feats from './core/achievements.js?v=298';
-import { medal } from './ui/medals.js?v=298';
+import { createSound } from './audio/life.js?v=299';
+import { buildMenu } from './ui/menu.js?v=299';
+import { check as checkFeats } from './world/feats.js?v=299';
+import * as feats from './core/achievements.js?v=299';
+import { medal } from './ui/medals.js?v=299';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 298;
+export const VERSION = 299;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -1300,7 +1300,7 @@ function dropped(e, tx, ty, who) {
 // Invocar un aldeano: aparece con una nubecita de polvo (sin rayos de luz). El primero funda el lugar de reunión.
 // Llega con 3 bayas en la mano y nada más: el lugar donde aparece es solo un punto de reunión en el suelo.
 // Con 8 de madera juntada, los aldeanos arman ahí el campamento con su fogata. Se alternan hombre y mujer.
-// Aldeas que puso el jugador lejos de las que ya hay: cada una con su nombre y del mismo reino que la más cercana.
+// Aldeas que puso el jugador lejos de las que ya hay: cada una con su nombre y su propio reino: no conocen al rey de las otras.
 const NEW_TOWNS = ['Brisaclara', 'Sauceda', 'Altamira', 'Robledal', 'Fuentesol', 'Lomaverde', 'Villacorza', 'Peñaroja', 'Valleluz', 'Arroyuelo'];
 const FAR_FROM_TOWN = 26;                                             // más lejos que esto de toda aldea: el aldeano funda otra
 function townFor(tx, ty) {
@@ -1316,12 +1316,10 @@ function newTown(tx, ty) {
   v.faction = { name: NEW_TOWNS.find(n => !used.has(n)) ?? `Aldea ${id + 1}` };
   v.auto = true; v.founded = clock.tick; v.colonyAt = clock.tick;
   village.rivals.push(v);
-  let home = village;                                                   // el pueblo nuevo es del reino más cercano
-  for (const t of towns) if (Math.hypot(t.center[0] - tx, t.center[1] - ty) < Math.hypot(home.center[0] - tx, home.center[1] - ty)) home = t;
-  joinRealm(village, v, capitalOf(village, home));
+  foundRealm(village, v, clock.tick);
   territorySystem(grid, village, clock.tick, true);
-  (v.log ??= []).push({ day: clock.day, text: `Fundaron ${v.faction.name}, un pueblo del ${realmName(capitalOf(village, v))}` });
-  (village.log ??= []).push({ day: clock.day, text: `El ${realmName(capitalOf(village, v))} tiene un pueblo nuevo: ${v.faction.name}` });
+  (v.log ??= []).push({ day: clock.day, text: `Nace el ${realmName(v)}` });
+  (village.log ??= []).push({ day: clock.day, text: `Lejos de acá nace otro reino: el ${realmName(v)}` }); seenLog = village.log.at(-1);
   return v;
 }
 function summonVillager(px, py) {
@@ -1352,7 +1350,7 @@ function summonVillager(px, py) {
   paintFactions(world, village);
   burst(spot[0] + 0.5, spot[1] + 0.3, 'dust');
   sound.chime(first); feats.did('persona');
-  if (founded) toast(`Lejos de todo pueblo, este aldeano funda ${town.faction.name}, un pueblo más del ${realmName(capitalOf(village, town))}. Poné más aldeanos cerca para que crezca`, 4500);
+  if (founded) toast(`Lejos de todo pueblo, este aldeano funda el ${realmName(town)}, con su propia corona. Poné más aldeanos cerca para que crezca`, 4500);
   if (first) { toast('Llegó tu primer aldeano: necesita comida y juntar madera para armar el campamento', 4500); tools.refresh(); (village.log ??= []).push({ day: clock.day, text: `La vida humana llegó al mundo: ${nameOf(world, e)}` }); seenLog = village.log.at(-1); }
   if (odd) dropped(e, px, py, nameOf(world, e));
   villagers = count('human'); showPopulation();
@@ -1846,7 +1844,7 @@ function loadGame(data, quiet = false) {
     map = s.map; classify(map, params.sea);
     grid = new Grid(map); s.applyGrid(grid);
     world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village; selected = null; thing = null; treesDrawn = -1;
-    if (village) { setRealms(village); territorySystem(grid, village, 0, true); paintFactions(world, village); }
+    if (village) { setRealms(village); freeStrangers(world, village, clock.tick); territorySystem(grid, village, 0, true); paintFactions(world, village); }
     if (!grid.fish) initFish(grid);
     if (!grid.ore) initOres(grid);
     map.caves = grid.caves;                                            // para que el terreno pinte la roca alrededor
