@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v280 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v281 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -28,10 +28,6 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 6. **Pichones fuera del nido.** En la captura (arriba, el nido de águila), los polluelos se dibujan fuera. Tienen que quedar adentro, tapados en parte por el borde.
 
    ![Pichones dibujados fuera del nido](img/pichones-fuera-del-nido.jpg)
-7. **Errores junto a la lava** (25 dic, mandó la captura con la palabra "Bug"). Se ven dos cosas: un animal gris pegado al borde de la lava, sin quemarse ni huir, y una línea amarilla escalonada y cortada que cruza el volcán (parece el borde de selección). Falta que diga cuál le molesta; se corrigen los dos.
-
-   ![Animal gris y línea amarilla junto a la lava](img/animal-en-la-lava.jpg)
-
 ## Preguntas abiertas para el dueño
 
 - Tutorial corto para Steam: propuesto, sin respuesta.
@@ -49,6 +45,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la palabra del dueño, que juega también en un iPhone:
 
+- La lava quema a todos (v281): si le parece bien cuánto aguantan. Se probó poniendo cada especie en la punta, al lado y adentro de la lava, y un día de juego en las semillas 2026, 11 y 777; falta verlo en erupciones que salgan solas en una partida larga. Con incendios quedan las cuentas viejas de `fire-life.js`: los monos arriba de un árbol y las casillas con casas se tratan distinto que con la lava.
 - Velocidad del juego y de los shaders, de cerca, de lejos y a x10 (v221, v227).
 - El menú bajo y el buscador con el teclado del teléfono abierto (v226, v228).
 - El volcán, la lava y las oseras en el celular (v225, v229, v232).

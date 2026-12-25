@@ -543,6 +543,7 @@ export function thoughtC(c, tick, top) {
   if (c.k === 'frog' && (c.dispU ?? 0) > tick) return 'En mi laguna no encontraba qué comer: me voy lejos, siempre para el mismo lado, a ver si doy con otra. Cazo lo que veo por el camino.';
   if (c.k === 'frog' && c.found && tick - c.found < 600) return '¡Encontré otra laguna! Me quedo a vivir acá.';
   if (c.k === 'fly' && c.why && c.home && Math.hypot(c.home.x - c.x, c.home.y - c.y) > 3) return c.why === 'full' ? 'El agua de acá ya está llena de larvas: me voy a poner mis huevos a otra laguna.' : 'En esta agua no quedan algas para mis larvas: me voy a poner mis huevos a otra laguna.';
+  if (c.lavaRun > tick) return '¡Quema! Me voy de acá, lejos de la lava.';
   const recent = (c.mem?.danger ?? []).find(m => tick - m.at < 120);
   if (c.k === 'frog' && c.srch && !(recent && top === 'Hide')) return 'No veo bichos por acá: recorro la orilla mirando, a ver si encuentro.';
   if (recent && (top === 'Hide' || c.pose?.k === 'freeze' || c.look?.until > tick)) return `¡Algo me asustó${recent.k ? `: ${aName(recent.k)}` : ''}! Me pongo a salvo.`;
