@@ -53,6 +53,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Las golondrinas anidan bajo el alero de una casa, en un peñasco o en un árbol; nunca en el volcán.
 - **Nombres que conoce cualquiera:** jaguar, cocodrilo, trucha, carpa, caballa, garza (no yaguareté, yacaré ni tararira). El macho de la vaca es el toro. Crías: ternero, lobito, osito, conejito, cervatillo, jabalí bebé.
 - **Los peces, vistos desde arriba** cuando nadan (2026-12-25), con los colores de su especie.
+- **El agua moja lo que toca** (2026-12-25, por el nido del cangrejo): si una ola llega a algo, se lo ve cubrirse, llenarse y escurrir.
 - **Nadan con naturalidad** (2026-12-25: "Los peces tienen un movimiento extraño nada natural"): giran de a poco, aceleran, se dejan ir y frenan. Se ven **metidos en el agua, como el cocodrilo**: teñidos y sin contorno duro. El cocodrilo, **desde arriba cuando está en el agua**; en tierra, de costado.
 
 ## A dónde va
