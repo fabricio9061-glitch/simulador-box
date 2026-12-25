@@ -62,7 +62,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Cuerpo físico y luz de los animales | `body.js` (se mueve), `flesh.js` (lo pinta), `pixel-light.js`, `rig-kit.js` |
 | Animales de lejos, íconos y retrato de la ficha | `beastFrame` de `beasts.js` (los grandes), `portrait.js` (los chicos) |
 | Mamíferos y otros grandes | `beasts.js`, `bodies.js`, `primate.js` |
-| Aves, agua, playa, insectos | `avian.js`, `rig-heron.js`, `young.js` (pichones), `feathers.js` (alas), `from-above.js` (peces, tiburón, tortuga marina y ballena nadando, desde arriba), `fish.js` (peces de costado), `swimmers.js`, `rig-water.js`, `whale.js`, `shore-bodies.js` (rana y cangrejo), `sea-turtle.js` y `tortoise-body.js` (con el caparazón de `carapace.js`), `insects.js` y `bug-frames.js` |
+| Aves, agua, playa, insectos | `avian.js`, `rig-heron.js`, `young.js` (pichones), `feathers.js` (alas), `from-above.js` (peces, tiburón, tortuga marina y ballena nadando, desde arriba; cómo giran: `world/steer.js`), `fish.js` (peces de costado), `swimmers.js`, `rig-water.js`, `whale.js`, `shore-bodies.js` (rana y cangrejo), `sea-turtle.js` y `tortoise-body.js` (con el caparazón de `carapace.js`), `insects.js` y `bug-frames.js` |
 | Aldeanos | `rig-human.js` (`humanRig` el que se mueve, `humanFrame` quieto, `humanFar` de lejos) |
 | Espantapájaros | `scarecrow.js` |
 | Construcciones: materiales y piezas | `build-kit.js` |
@@ -81,6 +81,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Trampa: la muralla tiene que contar también los edificios **en obra** (`buildingsOf`), o pasa por encima de uno que todavía no se levantó.
 - `world/gates.js` (`openWays`) corre al trazar la muralla y una vez por día: si desde el centro hay tierra (60 casillas o más) o un pueblo del reino al que no se llega, pone un portón donde menos muralla hay que cruzar. Trampa: dos murallas pegadas necesitan un portón en cada una, enfrentados.
 - `world/realm.js` es el reino: `village.realm` es el id de la capital, `rankIn` dice si alguien es rey, gobernador o líder, y `appoint` y `heirOf` eligen quién sigue. La diplomacia y las guerras son entre capitales (`capitalsOf`); `tieRealms` copia el resultado a los demás pueblos.
+- `world/revolt.js` son las rebeliones: `loyaltyGoal` junta los motivos, `wantsOut` es la opinión de cada uno, `secede` separa el pueblo y `settle` cierra la guerra. `v.brokeFrom` es el reino del que se fue mientras dura esa guerra. Para que haya más o menos rebeliones se tocan los pesos de `loyaltyGoal`.
+- Trampa: las fichas se redibujan solas, y un `click` se pierde si el botón cambia entre apretar y soltar. Los botones `data-dip` se atienden al soltar, buscando qué hay debajo del dedo.
 - `render/borders.js` pinta la frontera: de lejos, un solo lienzo sobre los árboles; de cerca, por trozos de 12 casillas. Solo se rehace si cambia `grid.terrVersion`.
 
 ### Lugar en el suelo
@@ -160,6 +162,14 @@ En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`
 `?jugar` en la dirección entra directo a un mundo, sin el menú.
 
 La pantalla de carga está escrita en `index.html` (no espera a ningún módulo) y se ve mientras `body` tenga la clase `loading`; la saca `menu.js` al mostrar el menú o entrar a un mundo.
+
+## Los logros
+
+- `core/achievements.js`: la lista (`LIST`) y lo ganado (`state`, en localStorage, clave `simuladorbox.logros`). No importa nada del mundo. Los `id` no se cambian: con ellos se pierden o se guardan las medallas, y son los que se van a cargar en Steam.
+- `world/feats.js`: los hechos que mira cada logro. Solo lee el mundo, una vez cada 120 ticks (unos 0,1 ms). Lo que hace quien juega se anota con `did` y `freed` desde `main.js`. Lo que hay que recordar de un mundo (quién reinaba, cómo empezó el invierno) va en `stats.feats`, que se guarda con la partida.
+- `ui/medals.js`: cada medalla se arma con los sprites del juego.
+- **Agregar uno:** su renglón en `LIST`, su hecho en `facts` si no existe, y su escena en `ART`. Tiene que mirar algo que pasó de verdad.
+- **Trampa:** importar `world/build.js` antes que el resto del juego da error por un ciclo de imports; por eso la lista y los hechos están separados.
 
 ## El programa de Windows
 

@@ -31,7 +31,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - La muralla encierra casas, campos y corrales, y tiene forma de pueblo, no de cuadrado.
 - **El pueblo tiene orden** (25 dic: "hay que trabajar en la inteligencia de los aldeanos para colocar sus muros, sus construcciones"). Casas en fila y unidas por caminos con la fogata, un campo compacto y no parches sueltos, muralla de tramos derechos que se apoya en el agua, y nada encimado con ella. Una casa hecha no se muda.
 - **Las fronteras siguen el terreno** (25 dic: "hay que trabajar en cómo se delinean las fronteras"): ríos, costa y montaña, con una línea curva, nunca en escalones. Se tienen que ver también sobre el bosque.
-- **Reinos** (25 dic: "ahí hay un rey y lo demás son pueblos"; "puedo hacer que se revolucione pero al rey no les gusta eso"): un rey con varios pueblos del mismo color, y pueblos que se pueden rebelar. Mandó capturas de WorldBox como referencia: sirven las ideas, nunca su arte, sus diseños ni sus números. Desde la v267, el pueblo que pone quien juega se suma al reino del pueblo más cercano.
+- **Reinos** (25 dic: "ahí hay un rey y lo demás son pueblos"; "puedo hacer que se revolucione pero al rey no les gusta eso"): un rey con varios pueblos del mismo color, y pueblos que se pueden rebelar. Mandó capturas de WorldBox como referencia: sirven las ideas, nunca su arte, sus diseños ni sus números. Desde la v267, el pueblo que pone quien juega se suma al reino del pueblo más cercano. La capital nunca se rebela, y al rey no le gusta que lo hagan: reacciona.
 - Osos y lobos pueden atacar aldeanos; el jaguar, rara vez. La gente armada se defiende y puede ganar.
 - Lo que da un animal cazado tiene que servir para algo.
 
@@ -47,12 +47,14 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Cada uno tiene gustos, carácter heredado, memoria, relaciones y aprende de lo que le pasa y de mirar a otros. Las crías aprenden de la madre pero deciden solas.
 - **Para comer hay que estar pegado a la comida** (2026-12-24: "los animales comen sin estar cerca de su presa"). Vale para todas las especies, chicas y grandes, y para los aldeanos: primero llega, la toca con la boca y recién ahí come. Lo que se lleva a las crías viaja con el padre.
 - **La comida se defiende** (2026-12-25: "¿Los carnívoros no son territoriales con la comida?"). Dos cazadores que no son de los suyos no comen juntos del mismo cuerpo: primero se amenazan, pelean si el otro insiste, y el más débil espera lejos las sobras. Solo comparten la familia, la manada, la piara y la colonia.
-- **Lo que tapa a un animal se aclara** (2026-12-25: "¿No se debería difuminar el árbol de bayas si algún animal pasa por detrás?"). Copas y matas de bayas, también con los aldeanos.
+- **Lo que tapa a un animal se aclara** (2026-12-25: "¿No se debería difuminar el árbol de bayas si algún animal pasa por detrás?"). Copas y matas de bayas, también con los aldeanos. **Y solo por eso** (25 dic: "si hay aves en su nido pone el árbol traslúcido"): un ave en su nido no está detrás, y el árbol queda entero.
 - El cuerpo muestra lo que piensa (duda, se pone alerta, olfatea).
 - Se mueven con cuerpo físico, como en Rain World. Un trepador va siempre por el tronco, nunca en diagonal por el aire.
 - Las golondrinas anidan bajo el alero de una casa, en un peñasco o en un árbol; nunca en el volcán.
 - **Nombres que conoce cualquiera:** jaguar, cocodrilo, trucha, carpa, caballa, garza (no yaguareté, yacaré ni tararira). El macho de la vaca es el toro. Crías: ternero, lobito, osito, conejito, cervatillo, jabalí bebé.
 - **Los peces, vistos desde arriba** cuando nadan (2026-12-25), con los colores de su especie.
+- **El agua moja lo que toca** (2026-12-25, por el nido del cangrejo): si una ola llega a algo, se lo ve cubrirse, llenarse y escurrir.
+- **Nadan con naturalidad** (2026-12-25: "Los peces tienen un movimiento extraño nada natural"): giran de a poco, aceleran, se dejan ir y frenan. Se ven **metidos en el agua, como el cocodrilo**: teñidos y sin contorno duro. El **cocodrilo, siempre de costado**, también en el agua (2026-12-25: se probó desde arriba y dijo "No me gusta como se ven los cocodrilos quizás haya volver al modelo anterior").
 
 ## A dónde va
 

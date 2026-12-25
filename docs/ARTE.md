@@ -149,6 +149,8 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **Íconos chicos** (`ui/icons.js`, v270): 16x16 (engranaje, pantalla y dado, 20x20), luz de arriba a la izquierda y sin contorno negro. Un edificio en su ficha es su propio dibujo a la mitad (`townIcon`), nunca un ícono aparte.
 
+- **Medallas de los logros** (`ui/medals.js`, v280): 48x48, aro redondeado de bronce, plata u oro con seis tonos, y adentro un cielo de tres franjas, una lomita y los sprites del juego. Sin ganar, la misma medalla en los verdes grises del panel.
+
 ### Nidos de aves (`src/render/bird-nests.js`, v271)
 
 ![Águila y golondrina, antes y desde la v271; garza y buitre](img/nidos-de-aves.jpg)
@@ -184,7 +186,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - Rengos, viejos, enfermos y con frío se mueven distinto.
 - Cada especie anda a su manera: el conejo a saltos, la hormiga de a tres patas, la serpiente ondulando.
 - Pasto y árboles se mecen con el viento, corridos de a píxeles enteros.
-- Si algo tapa a una criatura o a un aldeano (la copa de un árbol, una mata de bayas), se vuelve transparente (0,42) de a poco. Si el animal está adelante, no.
+- Si algo tapa a una criatura o a un aldeano (la copa de un árbol, una mata de bayas), se vuelve transparente (0,42) de a poco. Si el animal está adelante, no. Tampoco si está en su nido o en una rama, ni por una mata detrás de la copa (v278).
 
 ![Animales en el juego, v217](img/animales.jpg)
 
@@ -210,6 +212,12 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Pichones:** cuerpo de plumón (`flesh` con pelaje suave), cabeza grande, pico corto.
 - **Peces fuera del agua** (`render/fish.js`), de costado: cada especie en `FISHES` (lomo, costado, panza, aletas, dibujo). La misma pintura salta, queda varada, flota muerta y es el ícono.
 - **Peces y tiburón nadando** (`render/from-above.js`, v258), **desde arriba**: lomo oscuro al medio, costados claros, un ojo a cada lado, aletas a los costados y cola que ondula; el cuerpo gira hacia el rumbo. Colores en `TOPS`, más vivos que de costado porque el agua los apaga, y otros más claros de noche (`NIGHT`). Nada de sombras finas abajo: parecían patas.
+- **Cómo se dobla el que nada** (`spine`, v274): nada de soga. El rumbo gira con un resorte; el cuerpo hace una sola curva hacia ese lado, de 0,95 radianes como mucho; encima, la onda, casi nula en la cabeza y grande en la cola, que se agranda y apura con el esfuerzo. `glide` reparte cada paso del mundo entre los cuadros, sin tironcitos.
+- **Bajo el agua no hay contorno** (`s.soft` en `bake`) y el color se mezcla 22 a 38 % con el del agua (`wet`), más cuanto más hondo; de noche se usan los colores vivos. Elegido, siempre borde amarillo.
+- **Cocodrilo en el agua:** de costado, medio hundido: el cuerpo apagado bajo el agua y, encima, la franja de arriba nítida (ojos, nariz, lomo). El dibujo desde arriba (v274 a v276) no le gustó al dueño: no volver a hacerlo.
+- **La ola pasa por encima de lo que está en la arena** (v276): lo que se dibuja después del mar usa `washAt` (¿llegó la ola hasta acá?) y `washOver` (pinta esa agua encima). La cueva del cangrejo se llena en 0,3 s, se vacía en 2,6 y la arena se seca en 11.
+
+![Los peces antes y desde la v274](img/nadar-desde-arriba.jpg)
 
 ![Peces y tiburón, antes y desde arriba, v258](img/peces-desde-arriba.jpg)
 

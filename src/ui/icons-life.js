@@ -2,7 +2,7 @@
 // dibujados con el mismo estilo que la vaca, el zorro o el ciervo: de costado mirando a la derecha, colores planos con una
 // sombra (las patas de atrás más oscuras), sin contorno, ojo de 2x2 con brillo y apoyados abajo (fila 22-23).
 import { fitIcon } from './icons-hd.js?v=146';
-import { portrait } from '../render/portrait.js?v=272';
+import { portrait } from '../render/portrait.js?v=279';
 
 const K = '#1c1612', WHITE = '#f4f1ea';
 const eye = (R, x, y) => { R(x, y, 2, 2, K); R(x, y, 1, 1, '#ffffff'); };

@@ -7,6 +7,7 @@
 // no come: pasa el frío en el fondo y solo sale al mediodía a tomar sol. En verano la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los cocodrilitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
+import { glideTo } from './steer.js';
 import { mouthTo, meatAt } from './bite.js';
 import { FEET } from '../ai/reach.js';
 import { ferryStep, hatchlingCry } from '../ai/critter-ethology.js';
@@ -42,12 +43,16 @@ const landAt = (grid, x, y) => { const i = tileOf(grid, x, y); return i >= 0 && 
 export const caimanLake = L => !L.sea && L.size >= 45 && (L.spring || L.size >= 90) && L.level > 25;
 export const caimanRoom = L => Math.max(2, Math.min(4, Math.floor(L.size / 90)));   // un superpredador: pocos por laguna (pirámide trófica)
 
+// En el agua gira despacio, como un tronco que nada; cuando ataca, de un coletazo (steer.js). En tierra camina derecho.
+let G = null;                                                            // la grilla de este paso (caimanStep)
+const wetAt = (x, y) => !!G?.lakeWet?.[tileOf(G, x, y)];
 function move(c, tx, ty, v) {
+  if (wetAt(c.x, c.y)) return glideTo(c, tx, ty, v, Math.max(0.03, Math.min(0.4, v * 3.2)), wetAt);
   v *= c.sk ?? 1;                                                        // rengo, enfermo o viejo: más lento (ai/vitality.js)
   const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
   if (d <= v) { c.x = tx; c.y = ty; return true; }
   c.x += dx / d * v; c.y += dy / d * v;
-  if (Math.abs(dx) > d * 0.25) c.face = dx > 0 ? 1 : -1;
+  c.hx = dx / d; c.hy = dy / d; if (Math.abs(dx) > d * 0.25) c.face = dx > 0 ? 1 : -1;
   return false;
 }
 function say(grid, key, tick, wait, x, y, text, color = '#d8f0b0') {
@@ -138,6 +143,7 @@ function nearWet(grid, L, x, y) {                                       // el ag
   return best == null ? null : [best % grid.w + 0.5, ((best / grid.w) | 0) + 0.5];
 }
 export function caimanStep(w, grid, rng, o, tick, env) {
+  G = grid;
   const L = grid.lakes[o.L];
   if (o.s === 'trek') {                                                 // caminando por tierra hasta el agua (lo soltaron lejos)
     if (!L) {                                                           // no hay lago: busca agua sin encontrar

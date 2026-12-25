@@ -9,6 +9,7 @@
 //   tortuguitas, de noche, y corren hacia el agua: los cangrejos, los zorros y las águilas se comen algunas. Las que llegan
 //   al mar pasan años afuera y casi todas mueren; las pocas que sobreviven vuelven a la misma playa ya grandes. El calor de
 //   la arena decide si salen machos o hembras. Los zorros, los jabalíes y las serpientes desentierran nidos.
+import { glideTo } from './steer.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { mouthTo, meatAt, pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -39,6 +40,8 @@ function move(c, tx, ty, v) {
   if (Math.abs(dx) > d * 0.2) c.face = dx > 0 ? 1 : -1;
   return false;
 }
+// La tortuga marina en el agua: gira con las aletas, de a poco (steer.js).
+const paddle = (grid, o, tx, ty, v) => glideTo(o, tx, ty, v, 0.07, (x, y) => { const i = Math.floor(y) * grid.w + Math.floor(x); return !!grid.lakeWet?.[i]; });
 function say(grid, key, tick, wait, x, y, text, color = '#f4e8c8') {
   const cs = grid.critterState, at = cs.said[key] ?? -1e9;
   if (tick < at) return;
@@ -259,7 +262,7 @@ export function turtleStep(w, grid, rng, o, tick, env) {
           }
         }
       }
-      if (move(o, o.tx, o.ty, o.want === 'Graze' ? 0.006 : o.want === 'Hunt' ? 0.016 : 0.01) || --o.t <= 0) {   // qué hace ahora: el mismo cerebro que todos
+      if (paddle(grid, o, o.tx, o.ty, o.want === 'Graze' ? 0.006 : o.want === 'Hunt' ? 0.016 : 0.01) || --o.t <= 0) {   // qué hace ahora: el mismo cerebro que todos
         let fish = null, fd = 3;                                          // un pez chico al alcance
         if ((o.vf ?? 1) < 0.75) for (const c of grid.critters) if (c.k === 'pfish' && !c.gone && c.L === sea.id && (c.sp === 2 || c.sp === 4)) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < fd) { fd = d; fish = c; } }
         const want = decide(o, tick, rng, { can: ['Graze', 'Rest', 'Explore', ...(fish ? ['Hunt'] : [])], food: algaeOf(grid, sea) > 0.05 ? 1 : 0, prey: fish ? 1 - fd / 3 : 0, huntBelow: 0.75 });   // algas de la costa y algún pez
@@ -272,7 +275,7 @@ export function turtleStep(w, grid, rng, o, tick, env) {
       }
       return;
     }
-    case 'out': if (move(o, o.tx, o.ty, 0.012)) { o.s = 'crawl'; } return;          // nada hasta la orilla
+    case 'out': if (paddle(grid, o, o.tx, o.ty, 0.012)) { o.s = 'crawl'; } return;          // nada hasta la orilla
     case 'crawl':                                                        // se arrastra por la arena, despacio
       if (move(o, o.nx, o.ny, 0.005)) { if (o.sun) { o.s = 'bask'; o.t = 600 + Math.floor(rng() * 500); tally(grid, 'tortugaSol'); } else { o.s = 'dig'; o.t = 500 + Math.floor(rng() * 200); } }
       return;

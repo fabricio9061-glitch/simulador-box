@@ -20,7 +20,7 @@ import { hueShade } from './pixel-light.js';
 import { coneShape, coneSeed } from './volcano.js?v=241';
 import { caveSeed } from '../world/caves.js';
 import { FARM } from '../world/farm.js';
-import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=264';
+import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=279';
 import { rockMass, rockHeight, snowMass, nearRock, footBiome } from './mountain.js?v=241';
 
 export const GX = 8;                                      // puntos por casilla
@@ -75,7 +75,7 @@ let till = null, zone = null, fields = new Set(), rained = false;   // por casil
 const stale = new Set(), staleSnow = new Set();            // casillas que cambiaron y falta repintar, en el suelo y en la nieve
 // ---- lo que cavaron, juntaron o gastaron en el suelo (diggings.js) ----
 let digs = new Map(), crags = [], roadsOf = null, roadWas = null, stoneRoad = null, dug = null, digsAt = 0, digsTick = -1;
-export const digOf = key => digs.get(key), digList = () => digs.values();
+export const digOf = key => digs.get(key), digEntries = () => digs.entries();
 const VEIN = { [DIG.RUST]: P.rust, [DIG.QUARTZ]: P.quartz, [DIG.GOLD]: P.gold, [DIG.GLASS]: P.glass };
 // Una piedra suelta, recortada del suelo ya pintado: los mismos puntos, para taparle los pies a quien pasa por detrás.
 export function rockSprite(w, white) {
