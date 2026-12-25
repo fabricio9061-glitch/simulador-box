@@ -283,6 +283,7 @@ function dockFoot(grid, p) {                                          // la casi
 }
 
 // ---- hasta dónde llega el pueblo ----
+// Solo da tierra lo que está en pie: un plano o una obra a medio hacer no suma nada hasta que se termina (v333).
 // La frontera se camina: crece con cada vivienda y se detiene en el agua y en la roca. Si a pocos pasos hay un río o una sierra,
 // llega hasta ahí, porque es un límite que se ve y se defiende solo. Donde dos pueblos se tocan, el lugar es del que lo tiene más cerca.
 export function claimLand(grid, villages, radius) {
@@ -293,8 +294,10 @@ export function claimLand(grid, villages, radius) {
     const R = radius(v), { D } = landField(grid, v.center, R + 6), id = v.id ?? 0, m = wallMask(grid, v);
     for (let i = 0; i < n; i++) if (D[i] <= R + (wall[i] <= 3 ? 6 : 0)) give(i, id, D[i] / R);
     const around = (i, r, near) => { const x = i % W, y = (i / W) | 0; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (grid.inside(x + dx, y + dy) && dx * dx + dy * dy <= r * r + 1 && solidLand(grid, x + dx, y + dy)) give(i + dy * W + dx, id, near + Math.hypot(dx, dy) * 0.01); };   // entre dos edificios, el más cercano
-    if (m) for (let i = 0; i < n; i++) if (m[i]) around(i, 3, 0.2);               // la muralla siempre queda adentro
-    if (w) for (const [x, y, , e] of buildingsOf(grid, v)) if (e != null || !v.grabs?.some(g => g.i === y * W + x)) { around(y * W + x, 4, 0.1); homes.set(y * W + x, id); }   // una obra en tierra ajena no la gana hasta estar terminada (encroach.js)
+    const ring = (v.wallTiles ?? []).filter(i => WALLS.has(grid.built[i])), planned = (v.wallTiles ?? []).filter(i => !WALLS.has(grid.built[i]) && WALLS.has(grid.plan[i])).length;
+    if (m && planned <= ring.length * 0.25) { for (let i = 0; i < n; i++) if (m[i]) around(i, 3, 0.2); }   // la muralla en pie, con todo lo que encierra, siempre queda adentro
+    else for (const i of ring) around(i, 3, 0.2);                                 // a medio hacer: solo los tramos levantados
+    if (w) for (const [x, y, , e] of buildingsOf(grid, v)) if (e != null) { around(y * W + x, 4, 0.1); homes.set(y * W + x, id); }   // sin entidad es una obra: todavía no da tierra
   }
   for (let pass = 0; pass < 3; pass++) {                                     // sin dientes ni islitas: cada casilla sigue a la mayoría de sus vecinas de tierra
     const next = terr.slice();
