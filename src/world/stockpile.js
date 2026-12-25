@@ -6,7 +6,7 @@ import { onCave } from './ground.js';
 export function canPile(grid, x, y) {
   if (!grid.inside(x, y) || !grid.terrainPassable(x, y) || onCave(grid, x, y)) return false;
   const i = y * grid.w + x;
-  return !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === FARM.NONE;
+  return !grid.blocked[i] && !grid.ore?.[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === FARM.NONE;
 }
 
 export function makePile(w, grid, village, x, y) {

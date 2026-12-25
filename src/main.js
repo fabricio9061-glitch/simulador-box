@@ -47,7 +47,7 @@ import { shoalText } from './world/pond-life.js';
 import { duckText } from './world/critters.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
-import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=247';
+import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=251';
 import { planktonMean } from './world/plankton.js';
 import { drawAlgae } from './render/algae.js';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
@@ -112,8 +112,8 @@ import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
 import { TILE } from './render/terrain-render.js?v=239';
 import { farTrees, bushSum } from './render/plants-far.js?v=243';
-import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=250';
-import { drawOres } from './render/ores.js';
+import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=251';
+import { drawOres } from './render/ores.js?v=251';
 import { syncGround, syncFields, groundCanvas, snowCanvas } from './render/ground.js?v=250';
 import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=239';
 import { drawGrass } from './render/grass.js?v=243';
@@ -132,7 +132,7 @@ import { createSound } from './audio/life.js?v=249';
 import { buildMenu } from './ui/menu.js?v=242';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 250;
+export const VERSION = 251;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -657,7 +657,7 @@ function draw() {
   drawVolcanoes(ctx, grid, cam, now, vw, vh, clock.darkness(), thing?.k === 'volcano' ? thing.o : null);     // conos, roca volcánica y ceniza
   drawLava(ctx, grid, cam, now, vw, vh);
   drawCraters(ctx, grid, cam, now, vw, vh, clock.darkness());
-  drawOres(ctx, grid, cam, now, vw, vh, snowy);
+  if (cam.z < HD_Z) drawOres(ctx, grid, cam, now, vw, vh, snowy);            // de cerca se ordenan con árboles y animales (drawEntities)
   drawFlowers(ctx, grid, cam, vw, vh, snowy, now);
   drawAnthills(ctx, grid, cam, vw, vh, snowy, thing?.k === 'anthill' ? thing.o : null);
   drawSowNests(ctx, grid, cam, vw, vh, clock.tick);

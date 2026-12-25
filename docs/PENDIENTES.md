@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v250 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v251 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## En marcha
 
@@ -39,6 +39,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 
 ## Para revisar
 
+- **Colisiones (v251).** En las semillas 2026, 11 y 777, el tiempo que alguien pasa encima de un objeto bajó del 5 o 6 % a menos del 0,4 %; lo que queda es casi todo la tortuga que duerme debajo de su mata, a propósito. Quien queda trabado cruza el objeto como salida de emergencia: si se ve seguido en una especie, hay que corregir su destino.
 - **Osos y cuevas (v235).** Cada oso elige cueva o cavar, y puede pelear por la misma (`src/world/bear-cave.js`). En las semillas 2026, 11 y 777, de un otoño al final del segundo invierno, no murió ningún oso: hubo de 0 a 4 desafíos por isla y solo en la 2026 llegaron a los golpes. Las muertes salieron solo en peleas provocadas, y más en invierno. Una madre con cría en la cueva: el macho la olió y se fue; la pelea contra ella no se vio nunca. Si al dueño le parecen pocas peleas, se ajusta con los umbrales de `nerve` en ese archivo.
 - **Mínimo de 2 parejas.** La regla pide que ninguna especie se pierda. La v201 sacó los topes y la protección de las especies casi extintas. Algunas reciben animales de afuera cuando quedan pocos (`arrivals` en `src/world/critter-life.js`), pero en simulaciones de la v202 conejos y búhos quedaron en 2 o 3 en alguna isla. Falta medirlo en la versión actual y, si pasa, resolverlo sin fórmulas que cuenten animales.
 - **Conejos, ratones y búhos** suben y bajan mucho de un año a otro según la isla. Con grupos de 2 a 10 animales pesa el azar: comparar tres semillas y las causas de muerte (`stats.deathsOf`), no un solo número.

@@ -69,6 +69,16 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 `world/ground.js` dice dónde no se puede arar ni construir. `world/spacing.js` separa piedras, vetas y hormigueros: sus dibujos (20 px) son más anchos que la casilla (16), así que dos en casillas pegadas se pisan. `tidyGround` corre una vez por mundo (`grid.tidied`).
 
+### Colisiones
+
+`world/solid.js` da a cada objeto su **huella**: dónde se apoya su dibujo en el suelo (elipse o rectángulo). Se compara con los pies del que pasa (`Position.y + 0.35` en animales grandes y aldeanos; `c.y` en criaturas chicas).
+
+- `findPath` paga de más por esas casillas (`solidCost`), pero **`grid.passable` no cambia**: ahí impasable quiere decir agua, cerca o lava, y media docena de sistemas lo usan para saber si alguien se ahoga.
+- Al andar, `slide` lleva el cuerpo por el borde de la huella. Lo llama `movement.js`, y para las criaturas chicas `critterSystem`, después de que cada una dio su paso.
+- Quien lleva mucho rato pegado a algo lo cruza (`sol.ghost`): es la salida de emergencia para que nadie quede trabado. Si una especie la usa seguido, su destino está cayendo adentro de un objeto: corregí el destino.
+- Un objeto nuevo que ocupe lugar necesita su huella en `tileShape` (una casilla) o `bigShapes` (varias). Si cambia el dibujo de algo, revisá que la huella siga a su pie.
+- De cerca, piedras y criaturas de tierra se dibujan dentro de `drawEntities`, ordenadas por los pies con todo lo demás.
+
 ### Cómo llega un sprite a la pantalla
 
 `draw()` en `main.js` le pasa a cada archivo de `render/` un `ctx`. Ese `ctx` puede ser el pincel de la placa de video (`gpu.js`, lo normal) o un lienzo 2D (si no hay placa). Los dos tienen los mismos métodos, así que **el dibujo se escribe una sola vez, como para un lienzo 2D**.
