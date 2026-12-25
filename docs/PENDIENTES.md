@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v304 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v305 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v304 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v305 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -12,26 +12,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-El 25 dic el dueño pausó todo para seguirlo desde otra cuenta. Queda un pedido, en su rama, sin pull request y sin fusionar. Sale de la v302: al publicar, tomá el número siguiente al de `main`.
-
-### 1. Que los recursos se agoten
-
-**Pidió:** "Las rocas y los recursos, minerales y frutas son recursos que se pueden agotar". Rama **`claude/recursos-que-se-agotan`**.
-
-**Ojo:** esa rama tiene también una copia anterior de la selección, que ya se publicó en la v303. Al juntar `main`, si chocan, quedate con lo de `main` en `thingAt`, `oreCard`, `herbs.js`, `flowers.js` y `pick-rim.js`.
-
-**Qué pasa hoy:** las piedras sueltas y las vetas ya se gastan, pero cualquier casilla de colina o de montaña vuelve a dar piedra a los 4 días, para siempre. La fruta ya baja al juntarla y madura por estación (v300).
-
-**Hecho en la rama:**
-- `src/world/quarry.js` (nuevo): cada casilla de sierra da 4 cargas (8 de piedra) y no vuelve. Se pica desde el borde hacia adentro. `grid.quarry` lleva la cuenta y se guarda. Las colinas de pasto ya no dan piedra: solo lo que se ve como roca.
-- `findResource` (`src/world/build.js`) y `gather` (`src/ai/jobs/villager-jobs.js`) usan eso. Si no se puede llegar a una piedra, prueban con otra. Si se acabó cerca, el pueblo lo cuenta una vez en su crónica y deja de buscar por un rato (`noneLeft`).
-- El hueco de la cantera se pinta en el suelo (`quarry` y `quarryDig` en `src/render/diggings.js`), y la ficha de la sierra dice cuánto le queda.
-
-**Falta:**
-- Mirar de cerca el hueco de la cantera: la única captura cayó al lado de una veta de oro y no se entiende.
-- Simular 10 días o más en las semillas 2026, 11 y 777 con unos 12 aldeanos. Se cortó en el día 3, sin nadie picando la sierra todavía. Hay que ver que alcance la piedra para casas, herrería y muralla, y que el aviso de "Se acabó" no moleste.
-- Guardar y volver a abrir una partida con canteras, y abrir una de antes.
-- El registro: `README.md`, `docs/ARQUITECTURA.md`, `docs/ARTE.md` y sacar esto de acá.
+No queda ninguno. Con la v305 se terminaron los que el dueño había dejado en pausa el 25 dic.
 
 ## Preguntas abiertas para el dueño
 
@@ -54,6 +35,7 @@ El 25 dic el dueño pausó todo para seguirlo desde otra cuenta. Queda un pedido
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- La cantera y la piedra que se agota (v305): si le gusta cómo se ve y si la piedra dura lo justo. En 14 días con 12 aldeanos en las semillas 2026, 11 y 777 les alcanzó con las piedras sueltas y nadie tocó la sierra. Que la piquen se comprobó sacando las piedras sueltas y pidiendo un muro; falta verlo solo, en una partida larga.
 - Tocar rocas, minerales, plantas nuevas y campos (v303): si ahora elige bien con el dedo. Se probó tocando en PC y en celular simulado, en primavera, otoño e invierno, en las semillas 2026, 11 y 777. Un animal, un bicho o un árbol que está justo encima gana el toque.
 - Los nidos de pato en suelo seco (v304): si le gusta a qué distancia quedan. Se contaron 10 días en las semillas 2026, 11 y 777: nacieron 22, 25 y 27 patitos (antes, 32 y 23 en la 2026 y la 11) y todos llegaron al agua, casi siempre en menos de 2 minutos de juego a x1; alguna nidada tarda hasta 5, y antes también pasaba. Falta el segundo año.
 - El bananero nuevo y la orilla sin árboles (v302): si ahora le gusta. Se miró en primavera en la semilla 2026; los campos se contaron 3 días en las semillas 2026, 11 y 777, sin ningún cultivo tapado.

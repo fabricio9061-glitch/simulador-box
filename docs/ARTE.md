@@ -138,6 +138,10 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **Son un pedazo de sierra que asoma, no una piedra dibujada:** `cropOf` solo dice qué forma tiene y `ground.js` la levanta y la pinta como a los paredones y las cuevas (grietas, lajas, filo de luz, sombra). El pasto crece contra el pie y hay cascotes alrededor.
 - **La veta corre por la roca** (`seamAt`): pinta igual el corte, la tapa y la sierra de alrededor, y se pierde de a poco. El oro es un hilo de un punto con cuarzo al costado; el hierro, capas de óxido de bordes limpios. Lo que no funcionó: una piedra entera manchada de naranja o de amarillo (v259), y las vetas con puntitos al azar, que parecen ruido.
+- **La cantera** (v305, `pit` en `ground.js`): un solo hueco aunque piquen varias casillas. Atrás, un corte bajo de 3 puntos en tonos 0 a 2 con filo de luz encima; el piso, parejo, mezcla la roca con polvo de tierra (`P.scree`). La primera versión solo subía y bajaba la luz de la roca: se perdía entre las grietas.
+
+![Una cantera al borde de la sierra, v305](img/cantera.jpg)
+
 - La obsidiana son lascas de vidrio paradas (`shards`).
 - Siete tonos por mineral, para que caigan en los mismos escalones que la roca:
 
