@@ -187,6 +187,10 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **Íconos chicos** (`ui/icons.js`, v270): 16x16 (engranaje, pantalla y dado, 20x20), luz de arriba a la izquierda y sin contorno negro. Un edificio en su ficha es su propio dibujo a la mitad (`townIcon`), nunca un ícono aparte.
 
+- **Íconos de estado** (`render/status-icons.js`, v335): hasta 13x13 más el borde, con el punto del cuerpo del que lo lleva (de lejos, a 0,62). El borde se pone solo: el color que toca, por 0,42. Ánimo, siempre una nube o el remolino; salud, un objeto. Nada de caritas ni cruz roja. Un estado nuevo va en `ART` y en `statesOf`, y la ficha usa el mismo con `stateURL`.
+
+![Íconos de estado, v335](img/iconos-estado.png)
+
 - **Medallas de los logros** (`ui/medals.js`, v280): 48x48, aro redondeado de bronce, plata u oro con seis tonos, y adentro un cielo de tres franjas, una lomita y los sprites del juego. Sin ganar, la misma medalla en los verdes grises del panel.
 
 ### Nidos de aves (`src/render/bird-nests.js`, v271)
