@@ -158,6 +158,10 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **Nubes** (`clouds.js`): muchos copos redondos; la altura y la luz de cada punto son las del copo más alto. Seis tonos, de `#8a9ac2` a `#fffdf6`, con el grano del suelo y el borde medio transparente. Todas las sombras van debajo de todas las nubes.
 - **Algas** (`algae.js`): crecen en manchones por ruido, no por casilla. Apagadas y a medio transparentar: opacas parecían arbolitos parados en el mar. En el mar no van donde rompe la ola.
+- **Nenúfares** (`lilies.js`, v306): 32 puntos por casilla, como la rana que se les para encima. Hoja ovalada (alto 0,66 del ancho) con su tajo, nervios, canto claro arriba y sombra corta en el agua. Seis tonos, de `#1d4a40` a `#a4ca6a`; en otoño, otros seis amarillos y pardos. Tres de cada cuatro brotan pegadas a otra: repartidas parejo parecían puntitos.
+
+![Nenúfares con una rana, v306](img/nenufares.jpg)
+
 - **Fuego** (`fire.js`): lenguas finas, seis tonos, lo de afuera rojo y transparente, y el pie desparejo. La luz naranja sobre el pasto da verde flúo: por eso lleva poco verde.
 - **Íconos de Terreno y Ver** (`ui/icons-land.js`): 40x40, un terrón cortado de la isla con los tonos del suelo, y los árboles y la casa de verdad a la mitad.
 

@@ -21,6 +21,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Los mundos nuevos empiezan **sin personas**. Aldeanos y pueblos solo aparecen si quien juega los pone (Vida → Aldeano). No llegan pueblos solos.
 - Los aldeanos construyen todo ellos. No hay pestaña Construir.
 - Los lagos son siempre de agua dulce y con peces limitados. El mar es salado y siempre tiene peces.
+- **Hay nenúfares en los lagos, y las ranas se posan en ellos** (25 dic: "Agrega nenúfares en los lagos para que las ranas puedan posarse también").
 - Los lagos no se vacían rápido, y el pasto se ve en el mapa y se nota cuando lo comen.
 - **Ningún edificio pisa el agua** (24 dic: "medio castillo está sobre el agua"): cuenta todo el dibujo, no solo el pie. Los muelles sí van en el agua.
 - **Nada se construye sobre la montaña** (24 dic): ni casas, molino, corrales, vallas, campos o pozos. Cuenta toda la roca que se ve, también la que rodea las cuevas y el volcán. Las capturas armadas a mano tienen que cumplir lo mismo.
