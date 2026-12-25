@@ -29,10 +29,12 @@ const far = (w, e, x, y) => { const p = w.get(e, 'Position'); return Math.hypot(
 const count = (grid, k, n = 1) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + n; };
 const say = (ctx, text) => (ctx.village.log ??= []).push({ day: Math.floor(ctx.tick / TPD) + 1, text });
 
-// Dónde se junta el grupo: sobre el camino que hace el primero, unos pasos antes de la cueva. Si el rodeo es enorme, no vale la pena.
+// Dónde se junta el grupo: unos pasos antes de la cueva o, si queda lejos, a la salida del pueblo, sobre el camino del primero (así van
+// todos juntos y no se les va el día esperando allá). Si el rodeo es enorme, no vale la pena.
 function meeting(ctx, e, o) {
   const path = findPath(ctx.grid, ...tileOf(ctx.w.get(e, 'Position')), o.x, o.y, { gates: true, maxNodes: 6000, adjacent: true });
   if (!path || path.length > 70) return null;
+  if (path.length > 24) return path[8];
   for (let k = path.length - 1; k >= 0; k--) if (Math.hypot(path[k][0] - o.x, path[k][1] - o.y) >= 7) return path[k];
   return tileOf(ctx.w.get(e, 'Position'));                                // ya está al lado
 }

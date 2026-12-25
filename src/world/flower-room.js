@@ -1,6 +1,7 @@
 // Que las flores no nazcan encimadas. El girasol llega hasta la casilla de arriba y el dibujo de una mata o de un tronco se sale de la
 // suya, así que pegados quedan clavados uno en el otro. Las flores bajas solo se pisan con una mata que tengan al lado o justo adelante.
 import { hash } from '../core/rng.js';
+import { underBuildings } from './ground.js';
 
 export const isTall = kind => kind === 5;                                 // el girasol, en FLOWERS (insects.js)
 
@@ -11,6 +12,7 @@ export function flowerClash(grid, i, kind) {
   if (bush[i - 1] || bush[i + 1] || bush[i + W]) return true;
   if (!isTall(kind)) return isTall(flower[i + W]);                         // la cabeza del girasol de adelante le quedaría encima
   for (const d of [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1]) if (tree[i + d] || bush[i + d]) return true;
+  if (underBuildings(grid, i)) return true;                               // el dibujo de una casa es mucho más ancho y alto que su pie
   for (const d of [-W, -1, 1, W]) if (ore?.[i + d] || herb?.[i + d]) return true;
   for (const d of [-W, -1, 1]) if (built[i + d] || farm[i + d]) return true;
   if (isTall(flower[i - W]) || isTall(flower[i - 1])) return true;           // una flor baja detrás no frena al girasol: le hace sombra y se va ella

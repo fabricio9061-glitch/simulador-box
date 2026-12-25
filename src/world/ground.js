@@ -71,7 +71,7 @@ export function buildingTiles(grid, air = 0, w = grid._cw) {
   }
   return set;
 }
-function underBuildings(grid, i) {
+export function underBuildings(grid, i) {
   const now = grid.tickNow ?? 0, n = (grid.buildVersion ?? 0) * 1e4 + (grid.planList?.length ?? 0), C = grid.roofsAt;
   if (C && C.w === grid._cw && C.n === n && now >= C.at && now - C.at < 100) return C.set.has(i);
   const set = buildingTiles(grid, 1);

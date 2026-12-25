@@ -2055,6 +2055,7 @@ function loadGame(data, quiet = false) {
     bareRock(grid);                                                           // ni flores ni pasto, de antes de la v272
     spaceBushes(grid);                                                        // ni matas de bayas encimadas con un árbol, de antes de la v307
     initHarvest(grid);                                                        // y de antes de los frutales y las matas útiles (v300)
+    grid._cw = world;                                                         // para saber dónde están las casas
     spaceFlowers(grid, canFlower); sowSunflowers(grid);                                  // y flores encimadas con troncos, matas o entre sí, de antes de la v320
     rescueStranded(world, grid); offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
     rng = makeRng(params.seed * 7919 + clock.tick);
