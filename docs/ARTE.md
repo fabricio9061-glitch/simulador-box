@@ -124,7 +124,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ### Piedras y minerales (`cropOf` y `seamAt` en `src/render/diggings.js`)
 
-![Piedras y minerales, v259 y v261](img/minerales-en-la-roca.jpg)
+![Piedras y minerales, v259 y v262](img/minerales-en-la-roca.jpg)
 
 - **Son un pedazo de sierra que asoma, no una piedra dibujada:** `cropOf` solo dice qué forma tiene y `ground.js` la levanta y la pinta como a los paredones y las cuevas (grietas, lajas, filo de luz, sombra). El pasto crece contra el pie y hay cascotes alrededor.
 - **La veta corre por la roca** (`seamAt`): pinta igual el corte, la tapa y la sierra de alrededor, y se pierde de a poco. El oro es un hilo de un punto con cuarzo al costado; el hierro, capas de óxido de bordes limpios. Lo que no funcionó: una piedra entera manchada de naranja o de amarillo (v259), y las vetas con puntitos al azar, que parecen ruido.
@@ -143,7 +143,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 ![Hormigueros, madrigueras, oseras y nidos, antes y desde la v259](img/suelo-vivo-antes-y-ahora.jpg)
 
 - **No hay sprite:** cada obra dice qué queda a la vista en cada punto y `ground.js` lo pinta. El lomo de una madriguera es el pasto de ahí, con una rampa más ancha de sombra a luz (`P.turf`).
-![Nido de pasto, v259 y v261](img/nido-antes-y-ahora.jpg)
+![Nido de pasto, v259 y v262](img/nido-antes-y-ahora.jpg)
 
 - **Un nido de pasto** se hace brizna por brizna, con el grano del pasto y no el del suelo (`nests.js`): curvas que siguen la vuelta, la ronda con luz de un lado y el hueco en sombra. El suelo solo pone el lugar pisado (`bed`). Con el grano del suelo quedaba una mancha marrón y amarilla (v259).
 - El pasto del borde cuelga sobre la tierra llana, pero no sobre lo que está levantado (`UP`): si no, le come la punta.
@@ -232,6 +232,12 @@ Cómo se dibujan (v252, `render/build-kit.js`):
 ![Construcciones antes y ahora](img/construcciones-antes-y-ahora.jpg)
 
 El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redonda con fogón y aire entre las casas.
+
+### Fronteras (v261)
+
+- Una curva suave entre casillas, nunca en escalones. Donde el límite es agua o roca no hay línea.
+- De cerca: 16 puntos por casilla, línea de 2 puntos del color del pueblo y una franja translúcida hacia adentro (0,36 y después 0,16).
+- De lejos: 8 puntos por casilla, encima de los árboles, línea entera y un tinte de 0,14 en todo el territorio.
 
 ## Interfaz
 

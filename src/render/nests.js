@@ -3,7 +3,7 @@
 // otras, la ronda levantada con luz de un lado y sombra del otro, el hueco oscuro, y algunas sueltas que se pierden en el pasto.
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
-import { digList, GX } from './ground.js?v=261';
+import { digList, GX } from './ground.js?v=262';
 
 const TONES = ['#4a3c2a', '#665232', '#867040', '#a68e50', '#c4ac66', '#dcc884', '#efe2ac'], MUD = ['#4e3a2c', '#664c36', '#7e6044'], GREEN = ['#5f7d3a', '#7f9c48'];
 function paint(p) {

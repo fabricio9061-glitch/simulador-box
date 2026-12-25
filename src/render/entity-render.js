@@ -3,8 +3,9 @@ import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
 import { drawCave } from './caves.js?v=241';
 import { drawBearDen } from './bear-den.js';
+import { drawBorders } from './borders.js';
 import { drawWallPiece, GROUND } from './walls.js?v=260';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=261';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=262';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { drawHoneyDrip } from './insects.js?v=260';
 import { TILE } from './terrain-render.js';
@@ -30,7 +31,7 @@ import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
 import { drawDead, heapFrame } from './dead.js?v=260';
-import { oreItems, drawOres } from './ores.js?v=261';
+import { oreItems, drawOres } from './ores.js?v=262';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
 import * as CRITTERS from './critters.js?v=260';
@@ -84,7 +85,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   const white = snowCover(grid?.tickNow ?? 0); snowy = white < 0.15 ? 0 : white < 0.5 ? 0.4 : white < 0.85 ? 0.7 : 1;
   rigSweep(timeMs);
   const dpr = ctx.getTransform().a || 1, vw = ctx.canvas.width / dpr, vh = ctx.canvas.height / dpr;   // en píxeles de la página, como la cámara
-  if (grid?.terr) drawTerritory(ctx, grid, cam, vw, vh);
+  if (grid?.terr) drawBorders(ctx, grid, cam, vw, vh);
   if (grid?.farmList) drawFields(ctx, grid, cam, vw, vh, cam.z >= HD_Z, timeMs);
   for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'plaza') drawPlaza(ctx, cam, w.get(e, 'Position'), e === selected, vw, vh);   // plazas: empedrado al ras del suelo
   if (grid?.built) drawBuilds(ctx, grid, cam, vw, vh);
@@ -703,26 +704,6 @@ export function drawFloaters(ctx, cam, now) {
     ctx.fillStyle = f.color; ctx.fillText(f.text, x, y);
   }
   ctx.globalAlpha = 1; ctx.textAlign = 'start';
-}
-
-// Territorio de cada reino: un tinte muy suave y una línea de su color en el borde.
-function drawTerritory(ctx, grid, cam, vw, vh) {
-  const t = TILE * cam.z, { terr } = grid, cols = grid.terrColors ?? [], lw = Math.max(2, t * 0.16);
-  const x0 = Math.max(0, Math.floor(-cam.x / t) - 1), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
-  const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 1), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 1);
-  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    const i = ty * grid.w + tx, o = terr[i];
-    if (o < 0) continue;
-    const x = cam.x + tx * t, y = cam.y + ty * t, col = cols[o] ?? '#ffffff';
-    ctx.globalAlpha = 0.1; ctx.fillStyle = col; ctx.fillRect(x, y, t, t);
-    ctx.globalAlpha = 0.85;
-    const other = (dx, dy) => !grid.inside(tx + dx, ty + dy) ? false : terr[i + dy * grid.w + dx] !== o && grid.terrainPassable(tx + dx, ty + dy);
-    if (other(-1, 0)) ctx.fillRect(x, y, lw, t);
-    if (other(1, 0)) ctx.fillRect(x + t - lw, y, lw, t);
-    if (other(0, -1)) ctx.fillRect(x, y, t, lw);
-    if (other(0, 1)) ctx.fillRect(x, y + t - lw, t, lw);
-  }
-  ctx.globalAlpha = 1;
 }
 
 // Estandarte ondeando en 3 cuadros, con el color del reino.
