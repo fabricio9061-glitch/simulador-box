@@ -1,8 +1,8 @@
 // Las plumas: el ala plegada sobre el flanco y el ala abierta en vuelo (las usa avian.js y rig-heron.js).
 // Como el pelaje de flesh.js, nada de rayas parejas: tres capas de plumas (las chicas del hombro, claras; las del medio; las
 // largas de vuelo, oscuras), cada una con su borde y apoyada sobre la siguiente. C: { cov, wing, tip, spec (el espejo del pato) }.
-import { put } from './rig-kit.js?v=347';
-import { tones } from './pixel-light.js?v=347';
+import { put } from './rig-kit.js?v=348';
+import { tones } from './pixel-light.js?v=348';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 

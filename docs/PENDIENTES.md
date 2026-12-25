@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v347 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v348 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -38,6 +38,7 @@ Todo lo pedido hasta el 25 de diciembre está publicado. Lo que sigue son ideas 
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Los monos y la fruta (v348): si le gusta cómo se ve y si comen mucho o poco. Se probó 10 días en las semillas 2026 (dos veces), 11 y 777: comieron cerezas, naranjas, bananas y manzanas, y no se murió ninguno. Con aldeanos que cosechan los mismos árboles y en invierno no se probó. La nuez y el coco no los comen del árbol, porque son duros.
 - Jabalíes bravos y madres que defienden (v347): si los ve tan agresivos como los imagina, o les falta o les sobra. Se probó con encuentros armados en 11 especies y con ocho días en las semillas 2026, 11 y 777 con 12 aldeanos. Los encuentros con personas dependen de cuán cerca del pueblo vivan los jabalíes: en unas islas pasan seguido y en otras casi nunca. Falta ver de cerca, en una partida normal, a la mona, la osa hormiguera, la jaguar y la garza defendiendo a los suyos, y al cerdolí de varias generaciones. Guardias y aldeanos contra animales: probado con jabalí, vaca, lobo, oso, zorro, jaguar y pato; falta contra el cocodrilo y el águila, y en un pueblo grande con cuartel.
 - La tierra radiactiva con vida propia y las secuelas (v339): si le gustan las plantas, las marcas de los animales y cuántas crías nacen distintas. Se probó en las semillas 2026, 11 y 777 unos 3 días de juego con la tierra ya envejecida a mano; pintarla y limpiarla en PC y en celular simulado; y guardar y cargar. Los nacimientos con marcas se vieron solos, con los padres marcados a mano. También 12 días seguidos, hasta el otoño, con una bomba gigante y un parche pintado en cada isla: crece día por día, la de la bomba se achica y la pintada queda igual, y nacieron solos entre 1 y 3 animales con marcas por isla. Falta el invierno, verla sanar del todo y varias generaciones de animales adentro.
 - Los íconos de estado (v335; desde la v342 solo en la ficha): si le gustan y si se entiende qué quiere decir cada uno.

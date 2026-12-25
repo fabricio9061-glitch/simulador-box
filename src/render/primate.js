@@ -9,9 +9,10 @@
 //   por vez, según lo que sube;
 // · de rama en rama vuela estirado, las manos adelante para agarrarse y la cola atrás;
 // · duerme hecho un bollo con la cabeza en las rodillas; toma agua agachado.
-import { newBody, stepBody, paintBody, bodyKey, px, R, voval, line } from './body.js?v=347';
-import { bake, now, blink, frac } from './rig-kit.js?v=347';
-import { lookOf } from './bodies.js?v=347';
+import { newBody, stepBody, paintBody, bodyKey, px, R, voval, line } from './body.js?v=348';
+import { bake, now, blink, frac } from './rig-kit.js?v=348';
+import { lookOf } from './bodies.js?v=348';
+import { GOOD_COLOR } from '../data/harvest.js';
 
 const M_COL = { base: '#7a5234', back: '#5c3c2a', belly: '#b08a5e', far: '#4a3226', near: '#7a5234', limb2: '#6a4630', tail: '#6a4630', paw: '#c49a72', farPaw: '#7a5a44',
   face: '#dcb48c', faceL: '#f0d4ae', faceD: '#9a6e50', dark: '#2e2018', rim: '#2a1c12', bellyAt: 0.6 };
@@ -52,6 +53,13 @@ const MONKEY = {
   },
   head: monkeyHead,
 };
+// Lo que tiene en la mano: la banana larga y curva, un brote, un racimito de bayas o una fruta redonda de su color.
+function held(k, x, y) {
+  if (k === 'banana') { px(x - 1, y - 1, '#7a5a24'); R(x - 1, y, 2, 1, '#f2d24c'); R(x, y + 1, 3, 1, '#f2d24c'); px(x, y, '#fbeb94'); px(x + 2, y, '#c49a2c'); return; }
+  if (k === 'leaf') { px(x, y + 1, '#2f6b3a'); R(x, y, 2, 1, '#5a9f45'); px(x + 1, y - 1, '#86c058'); return; }
+  if (k === 'berries') { px(x, y, '#c0405e'); px(x + 1, y + 1, '#8a2440'); px(x + 1, y, '#e0708a'); return; }
+  R(x, y, 2, 2, GOOD_COLOR[k] ?? '#d04a3a'); px(x, y, '#ffe0b8'); px(x + 1, y - 1, '#3a8048');
+}
 export function monkeyBody(c, s, t) {
   const B = (s.body ??= newBody(MONKEY));
   if (!s.P) s.P = { ...MONKEY, col: M_COL };
@@ -74,7 +82,7 @@ export function monkeyBody(c, s, t) {
         const u = frac(t / (1.4 + s.q * 0.8) + s.q * 7);
         if (u < 0.35) reach = { 3: [hx + 1.5, hy + 1.5] };              // la fruta a la boca
         else { reach = { 3: [hx + 1, hy + 4] }; gape = Math.sin(t * 14) > 0 ? 0.5 : 0; }   // mastica con la fruta en la mano
-        s.fruit = true;
+        s.fruit = c.fr ?? false;                                         // lo que de verdad está comiendo (world/monkeys.js)
       }
     } else if (!s.att && now(s, 'scr', t, 7, 16, 1.3) >= 0) reach = { 3: [hx - 0.5, hy - 2.5 + (Math.sin(t * 22) > 0 ? 1 : 0)] };   // se rasca la cabeza
     else if (!s.att && now(s, 'groom', t, 9, 20, 2.5) >= 0) { reach = { 3: [hx + 0.5, hy + 5 + Math.sin(t * 9)] }; }   // se espulga la panza
@@ -95,10 +103,10 @@ export function monkeyBody(c, s, t) {
   }
   const W = 36, H = 40, ox = 18, oy = 28;
   const fruit = s.fruit && reach ? reach[3] : null;
-  const key = bodyKey(B) + (B.shut ? 1 : 0) + mode + (c.crack != null ? 'n' : '') + (fruit ? 'f' + Math.round(fruit[0]) + ',' + Math.round(fruit[1]) : '');
+  const key = bodyKey(B) + (B.shut ? 1 : 0) + mode + (c.crack != null ? 'n' : '') + (fruit ? 'f' + s.fruit + Math.round(fruit[0]) + ',' + Math.round(fruit[1]) : '');
   const img = bake(s, key, W, H, () => paintBody(B, P, ox, oy, { over: () => {
     if (c.crack != null) { const S = B.legs[3], N = B.legs[2]; R(Math.round(N.fx), Math.round(N.fy) - 1, 2, 2, '#a86a34'); R(Math.round(S.fx) - 1, Math.round(S.fy) - 2, 3, 2, '#9aa0a8'); px(Math.round(S.fx), Math.round(S.fy) - 3, '#c4c9d0'); }   // la piedra y el fruto
-    if (fruit) { const L = B.legs[3], x = Math.round(L.fx), y = Math.round(L.fy - 2); R(x, y, 2, 2, '#d04a3a'); px(x, y, '#f07858'); px(x + 1, y - 1, '#3a8048'); }   // la fruta en la mano
+    if (fruit) { const L = B.legs[3], x = Math.round(L.fx), y = Math.round(L.fy - 2); held(s.fruit, x, y); }   // la fruta en la mano
   } }), M_COL.rim);
   return { img, ax: ox, ay: oy, tilt };
 }
