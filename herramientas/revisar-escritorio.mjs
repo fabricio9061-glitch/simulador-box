@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const { _electron } = createRequire(import.meta.url)('playwright');
 const SALIDA = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../escritorio/salida');
-const programa = process.argv[2] ?? [`SimuladorBox-win32-x64/SimuladorBox.exe`, 'SimuladorBox-linux-x64/SimuladorBox'].map(f => path.join(SALIDA, f)).find(f => existsSync(f) && f.endsWith('.exe') === (process.platform === 'win32'));
+const programa = process.argv[2] ?? [`Wildmote-win32-x64/Wildmote.exe`, 'Wildmote-linux-x64/Wildmote'].map(f => path.join(SALIDA, f)).find(f => existsSync(f) && f.endsWith('.exe') === (process.platform === 'win32'));
 const datos = await mkdtemp(path.join(os.tmpdir(), 'sb-escritorio-')), partidas = path.join(datos, 'partidas'), errores = [];
 const ver = (bien, que) => { console.log(bien ? '  bien ' : '  MAL  ', que); if (!bien) errores.push(que); };
 async function abrir() {
