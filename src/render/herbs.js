@@ -1,0 +1,135 @@
+// Las matas que sirven (algodón, manzanilla, menta y aloe), los girasoles y el algodón de los campos, y la fruta caída al pie de los
+// árboles. A la escala de los demás sprites: 16 píxeles por casilla, con luz de arriba a la izquierda y sombra al pie. Lo que se ve en
+// cada mata es lo que tiene de verdad (grid.fruit): los capullos abiertos, las flores o las hojas que todavía no juntaron.
+import { TILE } from './terrain-render.js';
+import { HD_Z } from './hd.js';
+import { half } from './plants.js?v=312';
+import { windAt } from './grass.js?v=312';
+import { FARM } from '../world/farm.js';
+import { hash } from '../core/rng.js';
+import { plantOf, fruitLevel } from '../world/harvest.js';
+import { rimOf } from './pick-rim.js';
+
+const UP = 14, GREEN = ['#22503a', '#35703c', '#52963f', '#84bc50', '#b6d870'], DRY = ['#4c3a30', '#6e5238', '#957444', '#b8985a', '#d6bc7c'];
+const memo = new Map(), kept = (k, f) => { let c = memo.get(k); if (!c) memo.set(k, c = f()); return c; };
+function sheet(draw) {
+  const c = document.createElement('canvas'); c.width = 16; c.height = 16 + UP; const x = c.getContext('2d');
+  draw((a, b, col, w = 1, h = 1) => { x.fillStyle = col; x.fillRect(Math.round(a), Math.round(b) + UP, w, h); }); return c;
+}
+const SHADE = 'rgba(24,34,44,.3)';
+// Un capullo de algodón abierto: tres motas blancas y las puntas secas de la cáscara abajo.
+const boll = (R, x, y) => { R(x, y, '#ffffff', 2); R(x - 1, y + 1, '#fbfaf4', 3); R(x + 2, y + 1, '#d2d4e2'); R(x, y + 2, '#c6c8da', 2); R(x - 1, y + 2, '#7a5a3a'); R(x + 2, y + 2, '#5c4230'); };
+// Mata de algodón con el pie en (x, y). h: alto · bolls: capullos abiertos · dry: hojas de otoño.
+function cottonBush(R, x, y, h, bolls, dry, r, lean) {
+  const C = dry ? DRY : GREEN; R(x - 3, y, SHADE, 7);
+  for (let q = 0; q < h; q++) R(x + lean(q), y - q, q < 3 ? '#5a4030' : '#7a5a3c');
+  const arms = [[-3, 0.35], [3, 0.42], [-4, 0.62], [4, 0.68], [-2, 0.88], [2, 0.92], [0, 1]].filter(a => h * a[1] > 2);
+  for (const [dx, f] of arms) { const ay = y - Math.round(h * f), w = Math.round(dx * Math.min(1, h / 9)) + lean(h * f); R(x + w, ay, C[3], 2); R(x + w - 1, ay + 1, C[2], 3); R(x + w + 1, ay + 1, C[1]); R(x + w, ay + 2, C[1], 2); R(x + w - (dx < 0 ? 1 : 0), ay, C[4]); if (Math.abs(dx) > 1) R(x + Math.round(w / 2), ay + 2, '#5a4030'); }
+  arms.slice().reverse().slice(0, bolls).forEach(([dx, f], k) => boll(R, x + Math.round(dx * Math.min(1, h / 9)) + lean(h * f), y - Math.round(h * f) + (k + r & 1)));
+}
+function herbTile(id, lv, v, fr, dry) {
+  return kept(`${id}|${lv}|${v}|${fr}|${dry}`, () => sheet(R => {
+    const r = n => hash(n, v, 57), lean = q => Math.round((fr - 1) * (q / 11) ** 2 * 1.3);
+    if (id === 'cotton') { cottonBush(R, 8, 13, 10 + v % 3, [0, 2, 4, 7][lv], dry, v, lean); return; }
+    if (id === 'aloe') {                                                   // roseta de hojas gruesas en punta; con todas las hojas, la vara con flores
+      const A = ['#1f4a48', '#2f6a5a', '#4c8f70', '#7cb88c', '#b4dcae'], n = [3, 5, 7, 9][lv]; R(3, 13, SHADE, 11); R(5, 14, SHADE, 7);
+      if (lv === 3 && v % 3 === 0) { for (let q = 0; q < 13; q++) R(8 + lean(q), 11 - q, '#8a6a4a'); for (let q = 0; q < 5; q++) { R(7 + lean(12), -1 - q + 2, q % 2 ? '#f28a4a' : '#d8583a', 3 - (q >> 1)); } }
+      for (const [a, len] of [[0, 9], [-0.5, 9], [0.5, 9], [-0.95, 8], [0.95, 8], [-1.35, 7], [1.35, 7], [-0.25, 6], [0.28, 6]].slice(0, n)) for (let t = 0; t <= len; t++) {
+        const x = 8 + Math.sin(a) * t, y = 13 - Math.cos(a) * t * 0.95, w = t < len * 0.4 ? 3 : t < len * 0.8 ? 2 : 1; R(x - (w >> 1), y, A[t > len - 2 ? 3 : 2], w); R(x - (w >> 1), y, A[a > 0.6 ? 2 : 4 - (t < 2 ? 1 : 0)]); if (w > 1) R(x - (w >> 1) + w - 1, y, A[a < -0.3 ? 1 : 0]);
+      }
+      return;
+    }
+    if (id === 'nopal') {                                                  // pencas ovaladas, una sobre otra; las tunas van en el canto de las de arriba
+      const N = ['#1f4640', '#2f6650', '#4a8a5c', '#74ad6a', '#a8d088'], T = ['#8a1e4a', '#d8447a', '#ff9ab0'], tops = []; R(2, 13, SHADE, 13); R(4, 14, SHADE, 9);
+      const pad = (x, y, w, h, a) => { for (let j = -h; j <= h; j++) for (let i = -w - 2; i <= w + 2; i++) { const u = (i - j * a) / w, k = j / h; if (u * u + k * k > 1) continue; const d = 2.5 - u * 1.1 - k * 1.1 + (u * u + k * k > 0.6 && u + k < -0.3 ? 0.9 : 0); R(x + i, y + j, N[Math.max(0, Math.min(4, Math.round(d)))]); if ((i + j * 2 + 40) % 4 === 0 && (j + 40) % 2 === 0 && u * u + k * k < 0.7) R(x + i, y + j, '#f0e8c4'); } tops.push([x + Math.round(-h * a), y - h]); };
+      const L = v % 2 ? 1 : -1;
+      pad(8, 10, 3, 4, 0); pad(8 - L * 4, 8, 2.6, 3.4, L * 0.35); pad(8 + L * 4, 6, 2.8, 3.6, -L * 0.35); pad(8, 3, 2.8, 3.8, v % 3 === 0 ? 0.2 : -0.1);
+      if (v % 3) pad(8 + L * 6, 0, 2.2, 3, -L * 0.3); if (v % 3 === 2) pad(8 - L * 3, -2, 2.2, 3, L * 0.4);
+      const at = tops.slice(1).reverse().flatMap(([x, y]) => [[x, y - 1], [x - 2, y], [x + 2, y]]).slice(0, [0, 3, 6, 9][lv]);
+      for (const [x, y] of at) { R(x, y - 1, T[2]); R(x + 1, y - 1, T[1]); R(x, y, T[1]); R(x + 1, y, T[0]); }
+      return;
+    }
+    if (id === 'barrel') {                                                 // barril de costillas, con espinas rojizas y la corona de frutos amarillos
+      const N = ['#234238', '#37604a', '#54825a', '#80a86c', '#b2cc8c'], w = 4 + v % 2 * 0.6, h = 4.6 + v % 3 * 0.5, cy = 13.5 - h; R(3, 13, SHADE, 12); R(5, 14, SHADE, 8);
+      for (let j = -Math.ceil(h); j <= h; j++) for (let i = -5; i <= 5; i++) { const u = i / w, k = j / h; if (u * u + k * k > 1.02) continue; const rib = Math.abs(Math.round(Math.asin(Math.max(-1, Math.min(1, u))) * 5)) % 2; R(8 + i, cy + j, N[Math.max(0, Math.min(4, Math.round(2.7 - u * 1.3 - k * 1.1 - rib * 0.9)))]); if (!rib && (Math.round(cy + j) + (i & 1)) % 2 === 0) R(8 + i, cy + j, i < 1 ? '#f0c8a0' : '#b4604a'); }
+      for (const [i, j] of [[-1, 0], [1, 0], [0, 1], [-2, 1], [2, 1], [0, -1]].slice(0, lv * 2)) { R(8 + i, cy - h + j, '#ffe88a'); R(8 + i, cy - h + j + 1, '#d89c2c'); }
+      if (!lv) R(7, cy - h, '#e8a090', 3);
+      return;
+    }
+    const n = id === 'mint' ? 5 : 6, spots = Array.from({ length: n }, (_, k) => [2 + Math.floor((k + r(k) * 0.8) / n * 12), 6 + Math.floor(((k * 0.618 + r(k + 9) * 0.4) % 1) * 8), k]).sort((a, b) => a[1] - b[1]);
+    for (const [x, y, k] of spots) {
+      if (id === 'mint') {                                                 // tallitos con hojas de a pares, cortas si la cosecharon
+        const h = 3 + lv + (r(k + 20) < 0.5 ? 1 : 0), M = ['#17483a', '#23694a', '#3a9058', '#6cc07a', '#aee6a2']; R(x - 1, y, SHADE, 4);
+        for (let q = 0; q < h; q++) { const X = x + lean(q * 1.5); R(X, y - q, M[1]); if (q % 2 === 1) { R(X - 2, y - q, M[3], 2); R(X - 2, y - q + 1, M[2]); R(X + 1, y - q, M[2], 2); R(X + 2, y - q + 1, M[1]); } }
+        const X = x + lean(h * 1.5); R(X - 1, y - h, M[4]); R(X, y - h, M[3]); R(X + 1, y - h, M[2]); if (lv === 3 && k % 2) { R(X, y - h - 1, '#c8a4ec'); R(X, y - h - 2, '#a47ad4'); }
+        continue;
+      }
+      const h = 4 + (r(k + 20) < 0.5 ? 1 : 0), X = x + lean(h * 1.8); R(x - 1, y, SHADE, 3);   // manzanilla: hojas finitas y margaritas chicas con el centro alto
+      R(x - 1, y - 1, GREEN[3]); R(x + 1, y - 2, GREEN[2]); R(x - 2, y - 2, GREEN[2]); R(x + 2, y - 1, GREEN[1]); for (let q = 0; q < h; q++) R(x + lean(q * 1.8), y - q, GREEN[q < 2 ? 1 : 2]);
+      if (k < [0, 2, 4, 6][lv]) { R(X - 1, y - h, '#fffdf4', 3); R(X, y - h - 1, '#fff2b0'); R(X, y - h, '#f4c030'); R(X, y - h + 1, '#c8cce0'); R(X + 1, y - h + 1, '#aeb4cc'); } else R(X, y - h, GREEN[4]);
+    }
+  }));
+}
+
+// ---- los campos de girasol y de algodón: hileras derechas ----
+// g: 0 a 1 mientras crece; 1 en adelante, maduro. row: 0 la hilera de atrás, 1 la de adelante.
+function rowTile(crop, stage, v, row, fr) {
+  return kept(`R${crop}|${stage}|${v}|${row}|${fr}`, () => sheet(R => {
+    const y = row ? 14 : 6, lean = q => Math.round((fr - 0.5) * (q / 12) ** 2 * 1.6);
+    if (crop === 2) { for (const x of [4, 12]) { const j = Math.round((hash(x, v, 61) - 0.5) * 2); if (stage === 0) { R(x + j, y, GREEN[2]); R(x + j - 1, y - 1, GREEN[3]); R(x + j + 1, y - 1, GREEN[3]); } else cottonBush(R, x + j, y, [0, 3, 5, 7, 9, 9, 9][stage], stage < 5 ? 0 : stage === 5 ? 4 : 7, stage === 6, v + x, q => lean(q * 0.7)); } return; }
+    for (const x0 of [2, 7, 13]) {
+      const x = x0 + Math.round((hash(x0, v, 62) - 0.5) * 2), h = [1, 3, 6, 9, 11, 12, 11][stage] + (hash(x0, v, 63) < 0.4 ? -1 : 0), X = x + lean(h), ripe = stage === 6, C = ripe ? DRY : GREEN;
+      R(x - 1, y, SHADE, 4);
+      for (let q = 0; q < h; q++) R(x + lean(q), y - q, C[q < 2 ? 1 : 2]);
+      if (stage === 0) { R(x - 1, y - 1, GREEN[3]); R(x + 1, y - 1, GREEN[3]); continue; }
+      for (let q = 2, s = v & 1 ? 1 : -1; q < h - 2; q += 2, s = -s) { const l = x + lean(q); R(l + (s < 0 ? -3 : 1), y - q, C[s < 0 ? 3 : 2], 3); R(l + (s < 0 ? -2 : 1), y - q + 1, C[1], 2); }
+      const t = y - h;
+      if (stage < 4) { R(X - 1, t, C[3], 3); R(X, t - 1, C[4]); continue; }
+      if (stage === 4) { R(X - 1, t - 1, '#7a9a3c', 3, 2); R(X, t - 1, '#e6c43c'); continue; }
+      const D = ripe ? ['#8a6a34', '#a88a44', '#6a4e30'] : ['#fbd84c', '#fdea86', '#d8962c'];            // en flor mira al sol; maduro, agacha la cabeza cargada de semillas
+      const o = ripe ? 1 : 0; R(X - 1, t - 3 + o, D[1], 3); R(X - 2, t - 2 + o, D[0], 5, 3); R(X - 1, t + 1 + o, D[2], 3); R(X - 2, t + o, D[2], 1); R(X + 2, t + o, D[2]);
+      R(X - 1, t - 2 + o, '#6b3f26', 3, 3); R(X, t - 1 + o, '#40262a', 2, 2); if (ripe) { R(X - 1, t - 1, '#c8b088'); R(X + 1, t, '#c8b088'); }
+    }
+  }));
+}
+export function drawRow(ctx, grid, i, row, x, y, t, fr, far = false) {
+  const g = grid.growth[i], ripe = grid.farm[i] === FARM.RIPE, tx = i % grid.w, ty = (i / grid.w) | 0, q = g + (hash(tx, ty, 64) - 0.5) * 0.08;
+  const stage = ripe ? 6 : q < 0.1 ? 0 : q < 0.28 ? 1 : q < 0.48 ? 2 : q < 0.66 ? 3 : q < 0.8 ? 4 : 5, S = t / 16;
+  if ((grid.cropHurt?.get(i) ?? 0) > (row ? 0.75 : 0.45)) return;            // esa hilera se la comieron
+  const img = rowTile(grid.crop[i], stage, Math.floor(hash(tx, ty, 65) * 4), row, fr);
+  ctx.drawImage(far ? half(img) : img, x, y - UP * S, t, t + UP * S);
+}
+
+// ---- al ras del suelo: las matas silvestres o plantadas y la fruta caída ----
+const FALL = { apple: ['#e2553c', '#8a2434'], cherry: ['#d23a50', '#701634'], orange: ['#f2952e', '#a8521c'], walnut: ['#b08a52', '#5c4230'], banana: ['#ecca48', '#94701c'], coconut: ['#94704c', '#4a3228'], tuna: ['#d8447a', '#8a1e4a'], pitaya: ['#e24a5a', '#7a1a36'], biznaga: ['#f0cc50', '#a87824'], date: ['#c07a30', '#6e3a1e'] };
+// Cuál es el dibujo de una mata y cuánto está corrida de su casilla, en píxeles de arte. null: ahora no se ve.
+function herbArt(grid, i, snowy, fr) {
+  const p = plantOf(grid, i), season = grid.season ?? 0, tx = i % grid.w, ty = (i / grid.w) | 0, seed = grid.map.seed ?? 0;
+  if (!p?.herb || ((p.id === 'chamomile' || p.id === 'mint') && (season === 3 || snowy > 0.5))) return null;   // la manzanilla y la menta pasan el invierno bajo tierra
+  return { img: herbTile(p.id, fruitLevel(grid, i), Math.floor(hash(tx, ty, seed + 961) * 6), fr, p.id === 'cotton' && season >= 2),
+    dx: Math.round((hash(tx, ty, seed + 962) - 0.5) * 6), dy: Math.round((hash(tx, ty, seed + 963) - 0.5) * 4) };
+}
+// Qué parte del mapa ocupa el dibujo de la mata, en casillas (para tocarla).
+export function herbSeen(grid, i, snowy) {
+  const a = herbArt(grid, i, snowy, 1); if (!a) return null;
+  const b = rimOf(a.img), tx = i % grid.w, ty = (i / grid.w) | 0;
+  return { x0: tx + (a.dx + b.x0) / 16, x1: tx + (a.dx + b.x1) / 16, y0: ty + (a.dy - UP + b.y0) / 16, y1: ty + (a.dy - UP + b.y1) / 16 };
+}
+export function drawHerbs(ctx, grid, cam, vw, vh, snowy, now = 0, picked = -1) {
+  if (!grid.plantList || cam.z < 1.1) return;
+  const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8, W = grid.w;
+  for (const i of grid.plantList) {
+    const tx = i % W, ty = (i / W) | 0, x = cam.x + tx * t, y = cam.y + ty * t; if (x < -t || y < -t || x > vw + t || y > vh + 2 * t) continue;
+    if (grid.tree[i] || (grid.fallen[i] >= 1 && FALL[plantOf(grid, i)?.item])) {
+      const n = Math.floor(grid.fallen[i]), C = FALL[plantOf(grid, i)?.item]; if (!n || !C || !hd || snowy > 0.6) { if (grid.tree[i]) continue; } else {
+      const big = plantOf(grid, i).item === 'coconut' ? 3 : 2;
+      for (let k = 0; k < n; k++) { const a = hash(tx + k, ty, 71) * 6.28, d = 5 + hash(tx, ty + k, 72) * 6, X = x + (8 + Math.round(Math.cos(a) * d)) * S, Y = y + (15 + Math.round(Math.sin(a) * d * 0.45)) * S; ctx.fillStyle = 'rgba(20,28,40,.3)'; ctx.fillRect(X, Y + (big - 1) * S, (big + 1) * S, S); ctx.fillStyle = C[1]; ctx.fillRect(X, Y, big * S, big * S); ctx.fillStyle = C[0]; ctx.fillRect(X, Y, (big - 1) * S, (big - 1) * S); }
+      }
+      if (grid.tree[i]) continue;
+    }
+    const a = herbArt(grid, i, snowy, hd ? windAt(tx, ty, now / 1000) : 1); if (!a) continue;
+    const X = x + a.dx * S, Y = y + (a.dy - UP) * S;
+    ctx.drawImage(hd || i === picked ? a.img : half(a.img), X, Y, t, t + UP * S);
+    if (i === picked) { const r = rimOf(a.img).c; ctx.drawImage(r, X - S, Y - S, r.width * S, r.height * S); }
+  }
+}

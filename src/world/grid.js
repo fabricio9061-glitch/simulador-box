@@ -4,18 +4,21 @@ import { initFarms } from './farm.js';
 import { initBuild, blocks } from './build.js';
 import { plantTrees } from './trees.js';
 import { initRoads, ROAD_MUL } from './roads.js';
+import { who } from './height.js';
 import { initVolcano, basaltGrass } from './volcano.js';
 
 // Costo de paso por bioma (Infinity = bloqueado). Lo leen A* y el movimiento.
 const COST = [];
 COST[B.deep] = Infinity; COST[B.ocean] = Infinity; COST[B.shallow] = Infinity;
 COST[B.beach] = 1; COST[B.savanna] = 1.2; COST[B.meadow] = 1; COST[B.forest] = 1.8;
-COST[B.hills] = 1.5; COST[B.mountain] = 3.5; COST[B.snow] = Infinity;
+COST[B.hills] = 1.5; COST[B.mountain] = 3.5; COST[B.snow] = Infinity; COST[B.cherry] = 1.4;
+COST[B.desert] = 1.35;                                  // la arena suelta cansa
 
 // Pasto máximo que puede tener una casilla según su bioma.
 const GRASS_MAX = new Array(COST.length).fill(0);
 GRASS_MAX[B.beach] = 0.1; GRASS_MAX[B.savanna] = 0.6; GRASS_MAX[B.meadow] = 1;
-GRASS_MAX[B.forest] = 0.45; GRASS_MAX[B.hills] = 0.5;
+GRASS_MAX[B.forest] = 0.45; GRASS_MAX[B.hills] = 0.5; GRASS_MAX[B.cherry] = 0.7;
+GRASS_MAX[B.desert] = 0.12;
 
 export const BERRY_MAX = 5;
 
@@ -29,7 +32,7 @@ export class Grid {
     this.bushList = [];
     for (let i = 0; i < this.grass.length; i++) {
       const b = map.bio[i], r = hash(i % this.w, (i / this.w) | 0, map.seed + 4242);
-      if ((b === B.forest && r < 0.07) || (b === B.meadow && r < 0.025)) { this.bushList.push(i); this.berries[i] = BERRY_MAX; }
+      if ((b === B.forest && r < 0.07) || ((b === B.meadow || b === B.cherry) && r < 0.025)) { this.bushList.push(i); this.berries[i] = BERRY_MAX; }
     }
     this.bush = new Uint8Array(this.w * this.h);
     for (const i of this.bushList) this.bush[i] = 1;
@@ -48,6 +51,7 @@ export class Grid {
     if (blocks(this, i, gates)) return Infinity;
     if (this.lava && this.lava[i] > 0.02) return Infinity;            // lava fundida: nadie la cruza
     if (this.cone?.[i] === 1) return Infinity;                        // el cono del volcán: se lo rodea
+    if (this.height?.cliff[i] && !who.climb) return Infinity;          // paredón, o una repisa sin cuesta (height.js)
     const c = COST[this.map.bio[i]];
     if (c === Infinity && this.lakeWet && this.lakeId[i] >= 0 && !this.lakeWet[i]) return 2;   // lecho de lago seco: barro
     return c * (this.street?.[i] === 2 ? Math.min(0.6, ROAD_MUL[this.road[i]]) : ROAD_MUL[this.road[i]]);   // por un camino se va más rápido

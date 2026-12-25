@@ -3,20 +3,21 @@ import { growMul } from './seasons.js';
 import { B } from './biomes.js';
 import { ashMul } from './volcano.js';
 import { treeAt } from './trees.js';
-import { canPlow } from './ground.js';
+import { canPlow, byStone } from './ground.js';
 import { growField } from './townplan.js';
 
 // Estados de una casilla de granja.
 export const FARM = { NONE: 0, ZONED: 1, TILLED: 2, SOWN: 3, RIPE: 4 };
 export const GROW_DAYS = 8;           // de semilla a cosecha
 export const ROT_DAYS = 3;            // maduro sin cosechar, se pierde
-const GROW_SPEED = { [B.meadow]: 1.15, [B.savanna]: 0.8, [B.beach]: 0.5, [B.hills]: 0.85, [B.forest]: 0.9 };
+const GROW_SPEED = { [B.meadow]: 1.15, [B.savanna]: 0.8, [B.beach]: 0.5, [B.hills]: 0.85, [B.forest]: 0.9, [B.cherry]: 1 };
 
 // Agrega a la cuadrícula los datos de cultivo.
 export function initFarms(grid) {
   const n = grid.w * grid.h;
   grid.farm = new Uint8Array(n);          // estado
   grid.growth = new Float32Array(n);      // 0..1 mientras crece; tras madurar, cuenta días hasta pudrirse
+  grid.crop = new Uint8Array(n);          // qué se sembró: 0 trigo, 1 girasol, 2 algodón (data/harvest.js)
   grid.farmList = [];                     // índices con zona de granja
   grid.farmReserved = new Map();          // casilla -> aldeano que está trabajando en ella
 }
@@ -57,7 +58,7 @@ export function farmSystem(grid, tick) {
   const step = 20 / (GROW_DAYS * TICKS_PER_DAY) * growMul(grid);   // estación y lluvia
   for (let k = grid.farmList.length - 1; k >= 0; k--) {
     const i = grid.farmList[k];
-    if (!grid.passable(i % grid.w, (i / grid.w) | 0)) {             // quedó bajo el agua al pintar
+    if (!grid.passable(i % grid.w, (i / grid.w) | 0) || (grid.farm[i] <= FARM.TILLED && byStone(grid, i))) {   // quedó bajo el agua al pintar, o pegado a una piedra que lo tapa
       grid.farm[i] = FARM.NONE; grid.farmList.splice(k, 1); continue;
     }
     if (grid.cropHurt?.has(i) && grid.farm[i] !== FARM.SOWN && grid.farm[i] !== FARM.RIPE) grid.cropHurt.delete(i);   // cosechado o perdido: arranca de cero

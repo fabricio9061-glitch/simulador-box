@@ -1,8 +1,10 @@
+import { GOOD_NAMES } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { cutTree, uprootStump, ROT_TICKS, treeAt } from './trees.js';
+import { cutTree, uprootStump, ROT_TICKS, treeAt, isCactus } from './trees.js';
 import { seasonIndex } from './seasons.js';
 import { FARM } from './farm.js';
 import { BUILD, placePlan } from './build.js';
+import { singe } from './sear.js';
 import { burnCritters } from './fire-life.js';
 
 // Incendios: en verano, durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
@@ -25,10 +27,10 @@ const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
 // No arden: el pozo, las tumbas, los montones y el castillo. La herrería y las casas de piedra arden poco (el techo y las vigas).
 // El almacén y el campamento se queman pero no se pierden: arde parte de lo guardado.
 const FIREPROOF = new Set(['memorial', 'stash', 'pile', 'well', 'plaza']);
-const STONE = new Set(['smithy']), STORE = new Set(['storage', 'camp']);
+const STONE = new Set(['smithy', 'press']), STORE = new Set(['storage', 'camp']);
 const SMALL = new Set(['dock', 'pile', 'stash', 'memorial', 'well', 'plaza']);
-const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN };
-const ART = { hut: 'la choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', dock: 'el muelle', apiary: 'el colmenar', tavern: 'la taberna' };
+const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, press: BUILD.PRESS };
+const ART = { hut: 'la choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', dock: 'el muelle', apiary: 'el colmenar', tavern: 'la taberna', press: 'la prensa de aceite' };
 
 // Casilla → edificio (solo se arma mientras hay fuego). Los edificios grandes ocupan en el dibujo unas 3 casillas de ancho
 // y 3 de alto sobre su casilla: el fuego que llega a cualquiera de ellas los prende.
@@ -47,7 +49,7 @@ export function structures(w, grid) {
 // Pasto alto y seco: arde rápido y lleva el fuego de un lado a otro (no en invierno ni con el pasto corto o verde de lluvia).
 const dryGrass = (grid, i, tick) => seasonIndex(tick) !== 3 && grid.weather !== 'rain' && grid.weather !== 'snow' && (grid.grassMax?.(i) ?? 0) > 0 && grid.grass[i] > grid.grassMax(i) * 0.6 && !grid.burnt?.[i];
 export function fuelAt(grid, i, tick, structAt) {
-  if (grid.tree[i]) return 'tree';
+  if (grid.tree[i]) return isCactus(grid, i) ? null : 'tree';               // un cactus es casi todo agua: no arde
   if (grid.bush?.[i] && !charredBush(grid, i)) return 'bush';
   const s = structAt?.get(i);
   if (s && !s.fireproof && !(s.store && tick - (s.st.scorched ?? -1e9) < TICKS_PER_DAY)) return s.stone ? 'stone' : 'house';
@@ -60,7 +62,7 @@ export function fuelAt(grid, i, tick, structAt) {
 function setFire(grid, i, kind) { grid.fire[i] = FUEL[kind]; (grid.fireMax ??= new Uint16Array(grid.w * grid.h))[i] = FUEL[kind]; }
 
 export function ignite(grid, i, tick, kind = 'tree') {
-  if (!grid.fire || grid.fire[i] || (kind === 'tree' && !grid.tree[i])) return false;
+  if (!grid.fire || grid.fire[i] || (kind === 'tree' && (!grid.tree[i] || isCactus(grid, i)))) return false;
   setFire(grid, i, kind); (grid.fireList ??= []).push(i); grid.fireSince ??= tick;
   return true;
 }
@@ -110,7 +112,7 @@ function consume(w, grid, i, tick, s, news) {
       if (tick - (s.st.scorched ?? -1e9) < TICKS_PER_DAY) return;
       s.st.scorched = tick;
       const inv = w.get(s.e, 'Inventory');
-      for (const k of ['wood', 'wheat', 'berries', 'seeds', 'bread', 'hide', 'wool', 'meat']) { const n = inv?.items?.[k] ?? 0; if (n >= 2) inv.items[k] -= Math.ceil(n * 0.5); }
+      for (const k of ['wood', 'wheat', 'berries', 'seeds', 'bread', 'hide', 'wool', 'meat', ...Object.keys(GOOD_NAMES)]) { const n = inv?.items?.[k] ?? 0; if (n >= 2) inv.items[k] -= Math.ceil(n * 0.5); }
       news.push(`El fuego alcanzó ${s.st.kind === 'camp' ? 'el campamento' : 'el almacén'} y quemó la mitad de lo guardado`);
       return;
     }
@@ -133,13 +135,13 @@ function consume(w, grid, i, tick, s, news) {
 function burnBeings(w, grid, burning, tick) {
   const hurt = [];
   for (const e of w.query('Health', 'Position')) {
-    if (w.get(e, 'Brain')?.inDen) continue;                            // bajo tierra (madriguera terminada) o en la cueva: el fuego pasa por arriba
+    if (w.get(e, 'Brain')?.inDen || w.get(e, 'Mover')?.aloft) continue;   // en el aire; o bajo tierra (madriguera terminada) o en la cueva: el fuego pasa por arriba
     const p = w.get(e, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y), i = y * grid.w + x, h = w.get(e, 'Health');
     let dmg = burning.has(i) ? 7 : 0;
     if (!dmg) for (const [dx, dy] of N4) if (burning.has(i + dy * grid.w + dx)) { dmg = 1.2; break; }
     const on = w.get(e, 'OnFire');
     if (on) {
-      if (on.until <= tick || !grid.passable(x, y)) w.remove(e, 'OnFire');   // se apagó o se metió al agua
+      if (on.until <= tick || !grid.passable(x, y)) { w.remove(e, 'OnFire'); h.aflame = 0; }   // se apagó o se metió al agua
       else dmg += 1.5;
     }
     if (!dmg) continue;
@@ -147,6 +149,7 @@ function burnBeings(w, grid, burning, tick) {
     dmg *= h.max / 100;                                                // proporcional al tamaño: un conejo dura lo mismo que un oso
     h.hp -= dmg; if (h.hp <= 0) h.cause = 'fuego';
     if (burning.has(i) && !on) w.add(e, 'OnFire', { until: tick + 60 });
+    if (dmg > 0 && w.has(e, 'OnFire')) singe(h, tick, burning.has(i) ? 0.25 : 0.05);
     hurt.push(e);
   }
   return hurt;

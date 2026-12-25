@@ -9,13 +9,14 @@ export function tiredRest(o, grid) {
   if (o.ve == null || o.gone) return false;
   if (!o.tired) { if (o.ve >= TIRED_AT || o.s === 'in' || o.s === 'hib') return false; o.tired = true; o.tx = o.ty = undefined; }
   else if (o.ve >= RESTED_AT) { o.tired = false; return false; }
-  if (DOWN[o.k]) o.s = DOWN[o.k];
+  if (DOWN[o.k]) o.s = o.k === 'fly' && !land(grid, o.x, o.y) ? 'buzz' : DOWN[o.k];
   if (!land(grid, o.x, o.y)) {                                           // sobre el agua no se puede posar: aletea como puede hasta la orilla
     if (o.lx == null || !land(grid, o.lx, o.ly)) {
       o.lx = null;
       for (let r = 1; r <= 4 && o.lx == null; r++) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, x = o.x + Math.cos(a) * r, y = o.y + Math.sin(a) * r; if (land(grid, x, y)) { o.lx = x; o.ly = y; break; } }
     }
     if (o.lx != null) { const dx = o.lx - o.x, dy = o.ly - o.y, d = Math.hypot(dx, dy) || 1; o.x += dx / d * Math.min(d, 0.03); o.y += dy / d * Math.min(d, 0.03); }
+    if (o.k === 'fly') o.z = Math.max(0, (o.z ?? 0) - 0.006);              // y cada vez más bajo: si no llega, cae al agua (fly-water.js)
     return true;
   }
   o.lx = null;

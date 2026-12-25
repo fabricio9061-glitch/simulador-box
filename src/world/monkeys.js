@@ -4,13 +4,14 @@
 // sube a los árboles; a las crías y a los que están en el suelo los caza el águila. Cada hembra bien comida tiene una cría
 // por año, en primavera, que viaja colgada del lomo de la madre hasta la primavera siguiente. En invierno hay poca comida:
 // los flacos pasan hambre. Si la tropa crece mucho, en otoño algunos jóvenes se van a formar otra en otro bosque.
+import { plantOf } from './harvest.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { B } from './biomes.js';
+import { B, isWood } from './biomes.js';
 import { clamp, perchOf } from './critters.js';
 import { treeAt } from './trees.js';
 import { treeJitter } from './insects.js';
@@ -33,6 +34,8 @@ function browse(grid, o, tick, season) {
   let t = -1;
   for (let dy = -1; dy <= 1 && t < 0; dy++) for (let dx = -1; dx <= 1; dx++) { const x = Math.floor(o.x) + dx, y = Math.floor(o.y + 0.6) + dy, i = y * grid.w + x; if (grid.inside(x, y) && grid.tree[i]) { t = i; break; } }
   if (t < 0) return false;
+  const p = plantOf(grid, t);                                              // en un frutal come la fruta de verdad (la que después no juntan los aldeanos)
+  if (p?.tree && p.item !== 'olive' && grid.fruit[t] >= 1) { grid.fruit[t] -= 0.02; return true; }
   const used = B.m.get(t) ?? 0;
   if (used >= EAT_TREE[season] * 0.6) return false;
   B.m.set(t, used + 0.03);
@@ -61,7 +64,8 @@ function say(grid, key, tick, wait, x, y, text, color = '#f2e0b8') {
   cs.said[key] = tick + wait;
   floatText(x, y, text, color);
 }
-const monkeyTree = (grid, i) => !!grid.tree[i] && !grid.fire?.[i] && treeAt(grid, i)?.[0] !== 'palm';
+const SPINY = new Set(['palm', 'saguaro', 'date']);
+const monkeyTree = (grid, i) => !!grid.tree[i] && !grid.fire?.[i] && !SPINY.has(treeAt(grid, i)?.[0]);
 // Un árbol cerca de (x, y) (radio r), o -1.
 function treeNear(grid, rng, x, y, r) {
   for (let k = 0; k < 30; k++) {
@@ -167,10 +171,10 @@ function branch(grid, i, o) {
 // Bosque para monos: casillas de bosque con árbol (cuántas hay, y un punto al azar).
 function forestSample(grid, rng, n = 400) {
   const out = []; const { bio } = grid.map;
-  for (let k = 0; k < n; k++) { const i = Math.floor(rng() * bio.length); if (bio[i] === B.forest && monkeyTree(grid, i)) out.push(i); }
+  for (let k = 0; k < n; k++) { const i = Math.floor(rng() * bio.length); if (isWood(bio[i]) && monkeyTree(grid, i)) out.push(i); }
   return out;
 }
-export const monkeyRoom = grid => { let n = 0; const { bio } = grid.map; for (let i = 0; i < bio.length; i += 7) if (bio[i] === B.forest && grid.tree[i]) n++; return clamp(Math.round(n * 7 / 70), 0, 40); };
+export const monkeyRoom = grid => { let n = 0; const { bio } = grid.map; for (let i = 0; i < bio.length; i += 7) if (isWood(bio[i]) && grid.tree[i]) n++; return clamp(Math.round(n * 7 / 70), 0, 40); };
 
 export function newMonkey(rng, troop, x, y, z, extra = {}) {
   return { k: 'monkey', troop, x, y, z, s: 'tree', t: Math.floor(rng() * 100), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x, ty: y, tz: z, ...extra };

@@ -1,4 +1,5 @@
 import { animalFrame } from './hd-animals.js';
+import { readPixels } from './read-pixels.js';
 import { outlineOf, rimOf } from './pixel-light.js';
 // Sprites pixel art de 16x12 mirando a la derecha, armados con letras.
 // Cada especie tiene un cuerpo (filas 0-7) y patas (filas 8-11) que cambian por cuadro.
@@ -246,7 +247,7 @@ export function outlined(src, color) {
 export function toneOutlined(src) {
   const w = src.width, h = src.height, c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2;
   const x = c.getContext('2d'); x.drawImage(src, 1, 1);
-  const img = x.getImageData(0, 0, w + 2, h + 2), d = img.data, W = w + 2, out = new Uint8ClampedArray(d);
+  const img = readPixels(x), d = img.data, W = w + 2, out = new Uint8ClampedArray(d);
   // el borde sale del color de la parte de al lado, oscuro y frío, y más claro arriba (pixel-light.js); el cuerpo, con luz de borde
   const P = new Uint32Array(d.buffer), O = new Uint32Array(out.buffer);
   for (let y = 0; y < h + 2; y++) for (let i = 0; i < W; i++) {

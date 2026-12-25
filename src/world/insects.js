@@ -10,6 +10,7 @@ import { antSoil, antSpot, antSpotNear, clearing } from './spacing.js';
 import { dance, scoutStep } from '../ai/critter-ethology.js';
 import { bindColony, transfer, leave, enter, disband } from './colony-members.js';
 import { nibbleCrop } from './farm.js';
+import { bugOut } from './anywhere.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { hash } from '../core/rng.js';
 import { valueNoise } from './noise.js';
@@ -22,22 +23,24 @@ import { floatText } from '../core/fx.js';
 import { bugLifeStep } from './insect-life.js';
 import { flyStep, flyLife } from './flies.js';
 import { tiredRest } from './tired.js';
+import { fallIn, floatStep, driftStep } from './fly-water.js';
 import { mindTick, release, die, notices, fleeScale, scared, mindOfC } from './critter-mind.js';
 import { remember, bestMemory, dangerAt } from '../ai/mind.js';
 
 // bloom: cuánto florece en primavera, verano, otoño, invierno.
 export const FLOWERS = [null,
   { id: 'poppy', name: 'amapolas', bloom: [0.7, 1, 0.15, 0], biomes: [B.meadow, B.savanna] },
-  { id: 'daisy', name: 'margaritas', bloom: [1, 0.8, 0.4, 0], biomes: [B.meadow, B.hills, B.forest] },
+  { id: 'daisy', name: 'margaritas', bloom: [1, 0.8, 0.4, 0], biomes: [B.meadow, B.hills, B.forest, B.cherry] },
   { id: 'dandelion', name: 'dientes de león', bloom: [1, 0.6, 0.3, 0], biomes: [B.meadow, B.savanna, B.hills] },
   { id: 'lavender', name: 'lavandas', bloom: [0.2, 1, 0.5, 0], biomes: [B.savanna, B.hills] },
   { id: 'sunflower', name: 'girasoles', bloom: [0, 1, 0.7, 0], biomes: [B.savanna, B.meadow] },
-  { id: 'bluebell', name: 'campanillas', bloom: [1, 0.4, 0, 0], biomes: [B.forest] },
+  { id: 'bluebell', name: 'campanillas', bloom: [1, 0.4, 0, 0], biomes: [B.forest, B.cherry] },
   { id: 'heather', name: 'brezos', bloom: [0, 0.6, 1, 0], biomes: [B.hills] },
+  { id: 'marigold', name: 'flores del desierto', bloom: [1, 0.35, 0.4, 0], biomes: [B.desert], thirsty: true },   // esperan la lluvia para abrirse todas juntas
 ];
 const BY_BIOME = {};
 FLOWERS.forEach((f, k) => { if (f) for (const b of f.biomes) (BY_BIOME[b] ??= []).push(k); });
-const DENSITY = { [B.meadow]: 0.5, [B.savanna]: 0.58, [B.hills]: 0.6, [B.forest]: 0.6 };   // umbral del ruido: más bajo, más flores
+const DENSITY = { [B.meadow]: 0.5, [B.savanna]: 0.58, [B.hills]: 0.6, [B.forest]: 0.6, [B.cherry]: 0.56, [B.desert]: 0.62 };   // umbral del ruido: más bajo, más flores
 export const HONEY_MAX = 15, BEES_MAX = 30;
 // Colmenas del colmenar de la aldea: en canastos de paja, cuidadas; guardan más miel y se cosechan más seguido.
 export const KEPT_MAX = 24, KEPT_SLOTS = 3;
@@ -52,7 +55,7 @@ export const BUTTERFLIES = [
   { name: 'Mariposa azul', wing: '#6aa8f0', edge: '#24406e', dot: '#e8f2ff' },
   { name: 'Mariposa limonera', wing: '#f2e05a', edge: '#a08a1a', dot: '#d8822a' },
 ];
-const BROAD = new Set(['oak', 'birch', 'acacia']);                    // los panales cuelgan de árboles de hoja, no de pinos ni palmeras
+const BROAD = new Set(['oak', 'birch', 'acacia', 'apple', 'cherry', 'orange', 'walnut', 'olive', 'mesquite']);                    // los panales cuelgan de árboles de hoja, no de pinos ni palmeras
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
 // Cuánto florece hoy una especie: el último día y medio de cada estación se va pareciendo a la siguiente.
@@ -60,13 +63,14 @@ export function bloomOf(grid, kind) {
   const F = FLOWERS[kind];
   if (!F) return 0;
   const s = grid.season ?? 0, d = ((grid.tickNow ?? 0) / TICKS_PER_DAY) % SEASON_DAYS, f = Math.max(0, (d - (SEASON_DAYS - 1.5)) / 1.5);
-  return F.bloom[s] + (F.bloom[(s + 1) % 4] - F.bloom[s]) * f;
+  const wet = !F.thirsty || grid.weather === 'rain' || (grid.dryDays ?? 0) < 3 ? 1 : 0.3;
+  return wet * (F.bloom[s] + (F.bloom[(s + 1) % 4] - F.bloom[s]) * f);
 }
 export function canFlower(grid, i, kind) {
   if (!FLOWERS[kind]?.biomes.includes(grid.map.bio[i])) return false;
   if (grid.caves && atRock(grid, i % grid.w, (i / grid.w) | 0)) return false;   // entre las piedras no: se ve la roca, aunque abajo sea pradera
   return !grid.tree[i] && !grid.bush[i] && !grid.farm[i] && !grid.built[i] && !grid.plan[i] && !grid.road?.[i] && !grid.blocked[i]
-    && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !(grid.lakeId?.[i] >= 0) && !grid.fire?.[i] && !grid.cone?.[i] && !grid.ore?.[i] && !(grid.burnt?.[i] > 30);
+    && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !(grid.lakeId?.[i] >= 0) && !grid.fire?.[i] && !grid.cone?.[i] && !grid.ore?.[i] && !(grid.burnt?.[i] > 30) && !grid.herb?.[i];
 }
 const kindFor = (grid, x, y) => {
   const c = BY_BIOME[grid.map.bio[y * grid.w + x]];
@@ -181,7 +185,19 @@ export function placeHive(grid, x, y) {
     if (d >= bd || !grid.inside(tx, ty) || !hiveTree(grid, ty * grid.w + tx) || hiveAt(grid, tx, ty)) continue;
     bd = d; best = [tx, ty];
   }
-  return best ? newHive(grid, best[0], best[1], Math.random, 12, 3) : null;
+  if (best) return newHive(grid, best[0], best[1], Math.random, 12, 3);
+  // sin árbol a mano: el enjambre sale de donde se lo soltó y vuela al árbol de hoja libre más cercano
+  bd = Infinity;
+  for (let i = 0; i < grid.w * grid.h; i++) {
+    const tx = i % grid.w, ty = (i / grid.w) | 0, d = Math.hypot(tx - x, ty - y);
+    if (d < bd && hiveTree(grid, i) && !hiveAt(grid, tx, ty)) { bd = d; best = [tx, ty]; }
+  }
+  if (!best) return null;
+  const h = newHive(grid, best[0], best[1], Math.random, 12, 3);
+  bindHive(grid, h);
+  for (let k = 0; k < 12; k++) if (!leave(h, grid.bugs ??= [], () => ({ s: 'back', x: x + 0.2 + Math.random() * 0.6, y: y + 0.3 + Math.random() * 0.4, z: 1, extra: true }))) break;
+  h.flew = bd;
+  return h;
 }
 // Panal con miel a menos de maxDist (para los osos). minHoney: cuánta miel tiene que tener.
 export function hiveNear(grid, x, y, maxDist, minHoney = 2) {
@@ -438,7 +454,7 @@ function chirp(grid, rng, bugs, tick) {
 // El bicho más cercano para una gallina (o un pato): saltamontes, grillo, oruga u hormiga.
 const PECKABLE = new Set(['hopper', 'cricket', 'caterpillar']);
 // Posada en el suelo (descansando o rendida), al alcance de un pico.
-const grounded = b => (b.s === 'sit' || b.s === 'rest' || b.tired) && (b.z ?? 0) < 0.15;
+const grounded = b => (b.s === 'sit' || b.s === 'rest' || b.s === 'float' || b.tired) && (b.z ?? 0) < 0.15;
 export function bugToPeck(grid, x, y, r, only = null) {
   let best = null, bd = r;
   for (const b of grid.bugs ?? []) {
@@ -493,7 +509,7 @@ export function insectSystem(w, grid, rng, tick) {
   const season = grid.season ?? 0, hour = hourOf(tick), wet = grid.weather === 'rain' || grid.weather === 'snow';
   const beeTime = season !== 3 && !wet && hour >= 7 && hour < 19.5;
   const butterTime = season !== 3 && !wet && hour >= 8 && hour < 18.5;
-  const flyEnv = { season, hour, wet };
+  const flyEnv = { season, hour, wet, rain: grid.weather === 'rain' };
   const hopDay = hour >= 6 && hour < 20 && !wet;
   let news = null;
   if (tick % 25 === 0) flowerPass(grid, rng, tick);
@@ -505,16 +521,20 @@ export function insectSystem(w, grid, rng, tick) {
   news = mindTick(w, bugs, tick) ?? news;                               // cada uno con su propia mente y su propia vida (critter-mind.js)
   for (const b of bugs) {
     if (b.gone) continue;
-    if (tiredRest(b, grid)) continue;                                   // sin energía: posado en el suelo, descansando (tired.js)
+    if (b.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
+    if (bugOut(grid, b)) continue;                                      // cayó al agua: patalea hasta la orilla (anywhere.js)
+    if (b.k === 'fly' && b.s === 'float') { floatStep(grid, b, tick, rng); continue; }   // atrapada en el agua (fly-water.js)
+    if (tiredRest(b, grid)) { if (b.k === 'fly') fallIn(grid, b); continue; }   // sin energía: posado en el suelo, descansando (tired.js)
     if (b.k === 'bee') beeStep(grid, rng, b, tick, beeTime);
     else if (b.k === 'butterfly') butterflyStep(grid, rng, b, tick, butterTime);
-    else if (b.k === 'fly') flyStep(w, grid, rng, b, tick, flyEnv);
+    else if (b.k === 'fly') { flyStep(w, grid, rng, b, tick, flyEnv); if (!b.gone) fallIn(grid, b); }
     else if (b.k === 'ant') antStep(w, grid, rng, b, tick);
     else if (b.k === 'caterpillar') caterpillarStep(grid, rng, b, tick);
     else if (b.k === 'cricket') hopperStep(grid, rng, b, tick, !hopDay && !wet);   // el grillo come y salta de noche
     else hopperStep(grid, rng, b, tick, hopDay);
   }
   if (!hopDay && !wet && season !== 3 && tick % 40 === 0) chirp(grid, rng, bugs, tick);
+  if (tick % 10 === 0) driftStep(grid, tick);
   if (tick % 10 === 0) reactions(w, grid, rng, bugs, tick);
   if (tick % 50 === 0) {
     news = hiveCare(grid, rng, tick) ?? news;
@@ -653,6 +673,7 @@ function reactions(w, grid, rng, bugs, tick) {
   }
   const flyCount = new Map();
   for (const b of bugs) {
+    if (b.s === 'float') continue;                                       // atrapada en el agua: no puede levantar vuelo
     if (b.k === 'fly' && b.home?.t === 'carcass' && !b.gone) flyCount.set(b.home.e, (flyCount.get(b.home.e) ?? 0) + 1);
     const fly = b.k === 'butterfly' || b.k === 'fly';
     if ((b.k !== 'hopper' && b.k !== 'cricket' && b.k !== 'caterpillar' && !(fly && grounded(b))) || b.gone) continue;
@@ -733,7 +754,7 @@ export function bugInfo(grid, best) {
   if (best.k === 'butterfly') return `<strong>${BUTTERFLIES[best.c].name}</strong>${butterflyDoing(grid, best)} · Toma néctar y de paso poliniza las flores. Vive pocos días; posada, la cazan las ranas, los patos, las gallinas y las golondrinas`;
   if (best.k === 'ant') return best.s === 'wing' ? `<strong>Reina alada</strong>Vuelo nupcial: sale del ${best.a.name} a fundar un hormiguero nuevo`
     : `<strong>Hormiga obrera</strong>Del ${best.a.name} · ${best.s === 'swarm' ? '¡defendiendo el hormiguero!' : best.sc ? (best.sc.back ? (best.sc.found ? 'encontró comida: vuelve dejando rastro' : 'vuelve al nido sin nada') : 'explorando sola, buscando comida') : best.carry ? `llevando ${FOOD_OF[best.a.target?.kind] ?? 'comida'} al hormiguero` : best.a.target ? `yendo a buscar ${FOOD_OF[best.a.target.kind]}` : 'explorando'}`;
-  if (best.k === 'fly') return `<strong>Mosca</strong>${best.s === 'rest' ? 'posada, quieta' : best.home?.t === 'carcass' ? 'sobre un cadáver: come la carne y pone ahí sus huevos' : best.home?.t === 'herd' ? 'alrededor del ganado: le chupa el sudor y la sangre' : best.home?.t === 'shore' ? (best.why && Math.hypot(best.home.x - best.x, best.home.y - best.y) > 3 ? `volando a otra laguna a poner sus huevos: ${best.why === 'full' ? 'el agua de donde estaba ya tiene demasiadas larvas' : 'en el agua de donde estaba no quedan algas para las larvas'}` : best.sex === 'F' && best.sp ? 'en la nubecita de la orilla: ya se apareó y pone sus huevos en el agua, donde las larvas comen algas' : 'en la nubecita de la orilla: sus larvas crecen en el agua comiendo algas') : 'buscando dónde comer'} · Vive pocos días. La cazan las ranas, las golondrinas y los murciélagos`;
+  if (best.k === 'fly') return `<strong>Mosca</strong>${best.s === 'float' ? '¡cayó al agua! Tiene las alas pegadas a la superficie y patalea para llegar a la orilla' : best.dryAt > (grid.tickNow ?? 0) ? 'salió del agua: se está secando las alas' : best.s === 'rest' ? (grid.weather === 'rain' ? 'escondida de la lluvia' : 'posada, quieta') : best.perch ? 'volando a esconderse' : best.home?.t === 'carcass' ? 'sobre un cadáver: come la carne y pone ahí sus huevos' : best.home?.t === 'herd' ? 'alrededor del ganado: le chupa el sudor y la sangre' : best.home?.t === 'shore' ? (best.why && Math.hypot(best.home.x - best.x, best.home.y - best.y) > 3 ? `volando a otra laguna a poner sus huevos: ${best.why === 'full' ? 'el agua de donde estaba ya tiene demasiadas larvas' : 'en el agua de donde estaba no quedan algas para las larvas'}` : best.sex === 'F' && best.sp ? 'en la nubecita de la orilla: ya se apareó y pone sus huevos en el agua, donde las larvas comen algas' : 'en la nubecita de la orilla: sus larvas crecen en el agua comiendo algas') : 'buscando dónde comer'} · Vive pocos días. La cazan las ranas, las golondrinas y los murciélagos; si cae al agua, se la comen los peces`;
   if (best.k === 'caterpillar') return `<strong>Oruga de ${BUTTERFLIES[best.c ?? 0].name.toLowerCase()}</strong>comiendo hojas y pasto · En unos días se encierra en un capullo y sale mariposa. Las gallinas y los patos se las comen`;
   if (best.k === 'cricket') return `<strong>Grillo</strong>${(best.sing ?? 0) > (grid.tickNow ?? 0) - 200 && best.s === 'sit' ? 'cantando: frota las alas para llamar a las hembras' : best.s === 'hop' ? 'saltando' : 'escondido en el pasto'} · De noche canta y come; lo cazan las gallinas y las ranas`;
   return `<strong>Saltamontes${best.young ? ' (ninfa)' : ''}</strong>${DOING.hopper[best.s]} · si alguien se acerca, salta lejos; las gallinas y las ranas se los comen`;
@@ -749,7 +770,7 @@ export function releaseBugs(grid, kind, x, y, tick, rng = Math.random) {
   for (let k = 0; k < (kind === 'butterfly' ? 3 : 5); k++) {
     const bx = x + 0.5 + (rng() - 0.5) * 2, by = y + 0.5 + (rng() - 0.5) * 2;
     if (kind === 'butterfly') bugs.push({ ...MAKE.butterfly(bx, by, null, tick, rng), z: 0.5, s: 'fly', tx: bx + (rng() - 0.5) * 4, ty: by + (rng() - 0.5) * 4, alt: 0.6 });
-    else bugs.push({ ...MAKE.hopper(bx, by, null, tick, rng), young: false });
+    else bugs.push({ ...MAKE.hopper(bx, by, null, tick, rng), young: false, out: 1 });
   }
 }
 
@@ -787,8 +808,8 @@ export function initAnthills(grid) {
 }
 // Hormiguero puesto a mano: en la casilla tocada o en la tierra limpia más cercana.
 export function placeAnthill(grid, x, y) {
-  if ((grid.anthills ?? []).some(a => Math.hypot(a.x - x, a.y - y) < 3)) return null;
-  const at = antSpotNear(grid, x, y);
+  let at = antSpotNear(grid, x, y);
+  for (let r = 12; !at && r < Math.max(grid.w, grid.h) * 2; r *= 2) at = antSpotNear(grid, x, y, r);   // la reina alada vuela hasta la tierra buena más cercana
   return at ? newAnthill(grid, at[0], at[1], 12, 3) : null;
 }
 export function anthillText(a) {
@@ -836,6 +857,7 @@ function antStep(w, grid, rng, b, tick) {
     fly(b, b.tx ?? mx, b.ty ?? my, 0, 0.04);
     return;
   }
+  if (b.s === 'lost') { if (fly(b, mx, my, 0, 0.03)) { b.s = 'walk'; b.p = 0; } return; }   // la dejaron lejos: vuelve derecho a su hormiguero
   if (b.sc) { scoutStep(grid, rng, b, a, [mx, my], tick, (x, y) => foodAt(w, grid, x, y), (f, t) => f && (!t || t.kind === 'seeds' || RICH[f.kind] > RICH[t.kind] || (a.trail ?? 0) < 0.1)); return; }
   const t = a.target;
   if (!t) { b.dir = -1; b.p = Math.max(0, b.p - 0.05); }

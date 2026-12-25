@@ -42,6 +42,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Conductas propias de especies grandes | `ai/ethology.js`, `ai/jobs/ethology-jobs.js` |
 | Conductas propias de las chicas | `ai/critter-ethology.js`, `ai/wild-ethology.js` |
 | Arrimarse a la comida antes de morder | `ai/reach.js` (animales grandes y aldeanos), `world/bite.js` (criaturas chicas y comida al nido) |
+| La mosca con la lluvia y el agua (y qué flota para los peces) | `world/fly-water.js` |
 | Defender la comida, esperar las sobras | `ai/spoils.js` |
 | Oler y desenterrar nidos | `ai/jobs/dig-nest.js` |
 | Aldeanos | `ai/human-mind.js`, `ai/jobs/villager-jobs.js`, `world/tasks.js` |
@@ -53,8 +54,11 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Suelo, arena, sierra, paredones de cuevas, ladera del volcán, tierra arada y manto de nieve | `ground.js` (`syncGround` rehace solo lo que cambió; `snowCanvas` pinta la nieve de a franjas; `syncFields` mira en cada cuadro qué campos cambiaron y repinta esas casillas) |
 | Árboles, matas, brotes, tocones y quemados | `plants.js` (de lejos, la misma lámina a la mitad: `plants-far.js`) |
 | Hormigueros, madrigueras, oseras, nidos, caminos, piedras y minerales | `diggings.js` (la forma de cada uno; `gather` los junta), `ground.js` (los pinta; `syncDigs` mira qué cambió), `nests.js` (las briznas de los nidos de pasto) |
+| Los que se queman | `burning.js` (llamas, humo, chamuscado); cuánto y hasta cuándo, `world/sear.js` (`singe`: `sear` y `aflame` en `Health`, en la criatura o en el cadáver). Un peligro nuevo que queme llama a `singe` |
 | Nidos de águila, buitre, garza y golondrina | `bird-nests.js` (capa de atrás y de adelante; lo llama `critters.js`) |
 | Que nada crezca sobre la roca | `world/bare-rock.js` (pasto y flores), `world/trees.js` (árboles y matas) |
+| Que árboles, matas y piedras no se encimen | `world/plant-room.js` (corre la mata), `plantable` en `world/trees.js` (lo que se planta) |
+| Frutales, matas útiles, girasoles y algodón sembrados | `plants.js` (árboles), `herbs.js` (matas e hileras), con lo que cuelga según `world/harvest.js` |
 | Flores, pasto, trigo | `flowers.js`, `grass.js`, `wheat.js` (lo pinta) y `farms.js` (lo ordena con quienes caminan) |
 | Agua: mar, orilla, olas, lagos y barro | `water.js` (`syncWater` rehace solo lo que cambió; `shoreAt` da la orilla a los demás) |
 | Forma de la sierra y del volcán (sin pintar) | `mountain.js`, `coneShape` de `volcano.js` |
@@ -77,28 +81,70 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - `world/townplan.js` decide todos los lugares. `landField` mide la distancia **caminando** desde el centro, sin cruzar agua ni roca; de ahí salen los puntajes de `chooseSite` (edificios), `chooseField` y `growField` (campos), los caminos (`streetSystem`) y el territorio (`claimLand`). Para cambiar dónde va algo se toca ese puntaje, no cada sistema.
 - `grid.street`: 2 es camino, 1 es el costado. No se guarda; se rehace con `village.streets`.
-- `world/town.js` busca la muralla más corta (corte mínimo, en cuadras de 4 casillas) que deja adentro lo que hay y lo que falta. El agua no cuesta, la muralla ya hecha cuesta la mitad. Después `smooth` saca pasillos y muescas. `village.wallMask` guarda lo de adentro; `village.oldWall`, los tramos viejos que se desarman al terminar la nueva.
+- `world/town.js` busca la muralla más corta (corte mínimo, en cuadras de 4 casillas) que deja adentro lo que hay y lo que falta. El agua no cuesta, la muralla ya hecha cuesta la mitad. Después `tidy` deja un solo contorno (v286): la roca grande queda afuera y hace de muro, salvo que el pueblo la rodee casi entera (entonces queda adentro, sin muralla propia); tapa entradas angostas y rincones, y saca lo que no está unido al centro. Entre dos pueblos del mismo reino que se tocan no hay tramo (`kin`, `realmMates`). `village.wallMask` guarda lo de adentro. Lo que no es del trazado nuevo se desarma en el momento y el material vuelve al almacén. Si cambia la forma de trazar, subí `RULE`: las partidas viejas se vuelven a trazar solas.
 - Trampa: la muralla tiene que contar también los edificios **en obra** (`buildingsOf`), o pasa por encima de uno que todavía no se levantó.
 - `world/gates.js` (`openWays`) corre al trazar la muralla y una vez por día: si desde el centro hay tierra (60 casillas o más) o un pueblo del reino al que no se llega, pone un portón donde menos muralla hay que cruzar. Trampa: dos murallas pegadas necesitan un portón en cada una, enfrentados.
-- `world/realm.js` es el reino: `village.realm` es el id de la capital, `rankIn` dice si alguien es rey, gobernador o líder, y `appoint` y `heirOf` eligen quién sigue. La diplomacia y las guerras son entre capitales (`capitalsOf`); `tieRealms` copia el resultado a los demás pueblos.
+- `world/realm.js` es el reino: `foundRealm` hace de un pueblo un reino aparte (los que pone quien juega y los que se rebelan) y `joinRealm` lo suma a otro (los que se fundan en buenos términos, ver `settlers.js`, y los rendidos). `village.realm` es el id de la capital, `rankIn` dice si alguien es rey, gobernador o líder, y `appoint` y `heirOf` eligen quién sigue. La diplomacia y las guerras son entre capitales (`capitalsOf`); `tieRealms` copia el resultado a los demás pueblos.
 - `world/revolt.js` son las rebeliones: `loyaltyGoal` junta los motivos, `wantsOut` es la opinión de cada uno, `secede` separa el pueblo y `settle` cierra la guerra. `v.brokeFrom` es el reino del que se fue mientras dura esa guerra. Para que haya más o menos rebeliones se tocan los pesos de `loyaltyGoal`.
+- `world/settlers.js` son los que se van a fundar otro pueblo. `brain.leave` guarda las ganas de cada adulto (`w`, 0 a 1) y sus motivos; `leaveGoal` los junta, `party` arma el grupo, `chooseSite` elige el lugar y `settle` lo funda cuando llega el primero. El viaje es `village.trek` y lo caminan con la tarea `Settle` (`ai/jobs/settle-jobs.js`). Para que se vayan más o menos seguido se tocan los pesos de `leaveGoal` y `DECIDED`. Como mucho 10 pueblos en el mapa por esta vía. Reemplaza a las colonias viejas, que mudaban a la gente de golpe.
+- Trampa: `lavaNear` y `eruptingNear` devuelven una casilla o **-1**, que en un `if` cuenta como sí: hay que comparar con `>= 0`.
 - Trampa: las fichas se redibujan solas, y un `click` se pierde si el botón cambia entre apretar y soltar. Los botones `data-dip` se atienden al soltar, buscando qué hay debajo del dedo.
 - `render/borders.js` pinta la frontera: de lejos, un solo lienzo sobre los árboles; de cerca, por trozos de 12 casillas. Solo se rehace si cambia `grid.terrVersion`.
 
+### Biomas (v309)
+
+- `biomeAt` (`world/biomes.js`) da el bioma por altura y humedad. Los especiales los pone después `classify` (`terrain.js`): los que trae la isla salen de `map.groves` (manchas elegidas en `placeGroves`) y los del pincel, de `map.painted` (un número de bioma por casilla; 0 es ninguno). Los dos se guardan; una partida vieja no los tiene y queda igual.
+- Un bioma nuevo va **al final** de `BIOMES`. Trampa: por eso el índice ya no dice la altura. No compares con `>= B.hills`; solo vale `>= FIRST_LAND`. Para "donde hay bosque", `isWood`.
+- Para sumar uno hay que darle valor en cada tabla por bioma (`grep -rn "B.cherry" src` las muestra todas): si falta en `COST` o en `bear-den.js` la cuenta da `NaN`.
+
+### Lo que dan las plantas (v300)
+
+- `data/harvest.js` es la tabla: qué da cada planta, cuándo madura, qué se hace con eso. Para sumar una especie se empieza por ahí.
+- `world/harvest.js` lleva la cuenta en la grilla: `fruit` (lo que cuelga), `fallen` (lo caído), `herb` (matas útiles) y `crop` (qué se sembró en cada casilla de campo). Se guardan. `plantK` y `plantList` se deducen de los árboles y no se guardan. Una partida vieja, sin esos datos, los arma al cargar (`initHarvest`).
+- El pueblo decide qué falta (`wantOf`), dónde plantar (`orchardPlan`) y qué sembrar (`cropFor`). Los trabajos son `PickFruit` y `PlantOrchard`, en `ai/jobs/villager-jobs.js`; el aceite es una receta más de `world/workshops.js`.
+- `world/harvest.js` y `world/insects.js` se importan entre sí: no uses constantes del otro al cargar el módulo, solo adentro de funciones.
+
+### El desierto (`world/desert.js`)
+
+- No sale de la altura y la humedad. `map.painted` guarda el bioma puesto en cada casilla (con el pincel, o el desierto con que nace la isla) y se guarda con la partida. `classify` lo aplica; `layDesert` va al final porque necesita saber dónde quedó el agua dulce para poner los oasis (`map.oasis`, que se deduce y no se guarda).
+- Una partida de antes no tiene desierto: aparece solo si lo pintan. `growCacti` pone y saca las matas del desierto después de pintar.
+- El clima: `dryAir` (cuánta más sed da) y `blazing` (el mediodía quema, y los animales buscan sombra) se usan en `systems/needs.js`, `ai/utility.js` y `ai/herd.js`.
+
+### Lo que se saca de la roca (v305)
+
+- Las piedras sueltas y las vetas tienen golpes contados (`grid.oreLeft`, `world/ores.js`). La sierra, 4 cargas por casilla (`grid.quarry`, `world/quarry.js`). Las dos se guardan y no vuelven; el volcán puede dejar piedra y obsidiana nuevas.
+- `findResource` (`build.js`) prefiere la piedra suelta; si no, una casilla de sierra con entrada (`canQuarry`: al borde o al lado de una ya vaciada). Si no hay por dónde llegar, la saltea un cuarto de día. `foundNone` anota en la crónica que se acabó, una sola vez.
+- El hueco es solo dibujo (`pitAt` en `render/ground.js`): no cambia la altura ni los paredones que frenan.
+
+### Nenúfares (v308)
+
+- `world/lilies.js`: cada mata está en `critterState.lily` (lugar, tamaño) y se guarda. Las hojas salen del número de la mata y no se guardan; `lilyPads` da las que hay ahora (agua, época y tamaño de la mata).
+- Una rana posada tiene `pad` (el número de su hoja) y está sobre una casilla de agua: quien pregunte si una rana está en el agua tiene que mirar `pad` primero. `hopTo(..., pad)` la lleva; cualquier otro salto la saca. Si la hoja desaparece, `frogStep` la mete al agua.
+- `render/lilies.js` corre cada hoja (`sx`, `sy`) con el vaivén y con quien nada; el dibujo de la rana suma lo mismo.
+
 ### Lugar en el suelo
 
-`world/ground.js` dice dónde no se puede arar ni construir. `world/dry-land.js` dice si el dibujo entero de un edificio queda en seco (`CASTLE`, `HOUSE`). `world/spacing.js` separa piedras, vetas y hormigueros: sus dibujos (20 px) son más anchos que la casilla (16), así que dos en casillas pegadas se pisan. `tidyGround` corre una vez por mundo (`grid.tidied`).
+`world/ground.js` dice dónde no se puede arar ni construir. `world/dry-land.js` dice si el dibujo entero de un edificio queda en seco (`CASTLE`, `HOUSE`). `world/waterline.js` dice dónde se ve el agua (la orilla dibujada se mete hasta media casilla en la tierra: `grid.passable` no alcanza) y `ai/dry-bed.js` levanta al que se echó mojándose; si un trabajo nuevo deja a alguien echado, elegí el lugar con `dryFor`. Si cambia la curva de `shoreAt` (`render/water.js`), cambiá también `landAt`. `world/duck-nest.js` elige dónde anida la pata (el puntaje está en `nestSpot`) y la devuelve al agua (`backToWater`). `world/spacing.js` separa piedras, vetas y hormigueros: sus dibujos (20 px) son más anchos que la casilla (16), así que dos en casillas pegadas se pisan. `tidyGround` corre una vez por mundo (`grid.tidied`).
 
 ### Colisiones
 
 `world/solid.js` da a cada objeto su **huella**: dónde se apoya su dibujo en el suelo (elipse o rectángulo). Se compara con los pies del que pasa (`Position.y + 0.35` en animales grandes y aldeanos; `c.y` en criaturas chicas).
 
+- **Hay dos clases de animales y todo peligro va en las dos.** Los grandes y la gente tienen `Position` y `Mover` (la lava los quema en `burnBeings`, `volcano.js`); las criaturas chicas (`grid.critters`: oso hormiguero, mono, jaguar, aves...) no, y van por `lava-life.js` y `fire-life.js`. Un sistema que recorre `Position` se las saltea.
+- **Soltar en un lugar que no se pisa** (`src/world/anywhere.js`): la marca `out` (en `Mover` o en la criatura) y `swim` (en `Mover`) dicen que está saliendo solo. Mientras la tengan no piensa, no choca y nadie lo empuja; no lo teletransportes a tierra (`rescueStranded` ya los saltea).
 - `findPath` paga de más por esas casillas (`solidCost`), pero **`grid.passable` no cambia**: ahí impasable quiere decir agua, cerca o lava, y media docena de sistemas lo usan para saber si alguien se ahoga.
 - Al andar, `slide` lleva el cuerpo por el borde de la huella. Lo llama `movement.js`, y para las criaturas chicas `critterSystem`, después de que cada una dio su paso.
 - Quien lleva mucho rato pegado a algo lo cruza (`sol.ghost`): es la salida de emergencia para que nadie quede trabado. Si una especie la usa seguido, su destino está cayendo adentro de un objeto: corregí el destino.
 - Un objeto nuevo que ocupe lugar necesita su huella en `tileShape` (una casilla) o `bigShapes` (varias). Si cambia el dibujo de algo, revisá que la huella siga a su pie.
 - Entre dos cuerpos: `world/bodies-apart.js` (`keepApart`), justo después de `movementSystem`. Empuja menos que un paso, nunca saca a un quieto de su casilla y saltea a los que se nombran en su `job`. Una especie nueva necesita su medio largo en `LONG` (o `SMALL`): lo usa también el dibujo.
 - De cerca, piedras y criaturas de tierra se dibujan dentro de `drawEntities`, ordenadas por los pies con todo lo demás.
+
+### Los poderes (v310)
+
+- **Estar en el aire** es el estado `aloft` (en `Mover`, o en la criatura o el insecto): `{ by, z, … }`, con `by` = `'mano'`, el id de un tornado, `'nido'` (un pichón que vuelve) o `null` (cae). Lo mueve solo `airTick` (`src/world/powers.js`). Mientras dura no piensa ni camina: **todo sistema nuevo que mueva o lastime por estar en el suelo tiene que saltear a los que lo tienen**. `x, y` es su lugar en el suelo, justo debajo.
+- Al tocar el suelo, `settle` le da a cada especie el estado con el que sigue. **Una especie nueva necesita su caso ahí** (y su altura en `LOW`, para que la mano no la tape).
+- El tornado (`src/world/tornado.js`, `grid.tornados`) y el susto del rayo (`grid.boom`) espantan por `gale`: los animales grandes y la gente con la tarea `FleeFire` (`hazardNear` en `volcano.js`), las criaturas chicas con `galeRun`. Nada de eso se guarda en la partida.
+- La mano sigue al puntero en cada cuadro (`holdStep` en `main.js`), también en pausa. El dibujo del embudo, del rayo y de la mano está en `src/render/powers.js`.
 
 ### Cómo llega un sprite a la pantalla
 
@@ -122,6 +168,10 @@ Lo que conviene saber:
 ### Algo nuevo en el suelo
 
 Si alguien cava, amontona o gasta el suelo, no hagas un sprite: sumalo en `gather` de `diggings.js`, con una clave, una firma (cuando cambia, se repinta ese pedazo) y su forma. La forma contesta punto por punto con `say(material, tono)` o con `out.lift`. El borde amarillo sale solo con `drawDigPick`, y el pasto y las flores dejan libre su lugar con `dugAt`. Si tiene que taparle los pies a quien pasa por detrás, `rockSprite` recorta los mismos puntos.
+
+### Leer píxeles de un lienzo
+
+Nunca `getImageData` directo: usá `readPixels` de `render/read-pixels.js`, y `alike` para comparar dos colores. Los navegadores con protección de privacidad devuelven los píxeles apenas cambiados, y un punto vacío llega con transparencia 1: preguntar `if (v)` da que sí en todo el cuadro y el borde sale como un tramado negro (v296). En un navegador común no se nota: para probarlo hay que envolver `CanvasRenderingContext2D.prototype.getImageData` y sumarle ese ruido antes de abrir el juego.
 
 ## El sonido
 
@@ -163,6 +213,14 @@ En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`
 
 La pantalla de carga está escrita en `index.html` (no espera a ningún módulo) y se ve mientras `body` tenga la clase `loading`; la saca `menu.js` al mostrar el menú o entrar a un mundo.
 
+## Los logros
+
+- `core/achievements.js`: la lista (`LIST`) y lo ganado (`state`, en localStorage, clave `simuladorbox.logros`). No importa nada del mundo. Los `id` no se cambian: con ellos se pierden o se guardan las medallas, y son los que se van a cargar en Steam.
+- `world/feats.js`: los hechos que mira cada logro. Solo lee el mundo, una vez cada 120 ticks (unos 0,1 ms). Lo que hace quien juega se anota con `did` y `freed` desde `main.js`. Lo que hay que recordar de un mundo (quién reinaba, cómo empezó el invierno) va en `stats.feats`, que se guarda con la partida.
+- `ui/medals.js`: cada medalla se arma con los sprites del juego.
+- **Agregar uno:** su renglón en `LIST`, su hecho en `facts` si no existe, y su escena en `ART`. Tiene que mirar algo que pasó de verdad.
+- **Trampa:** importar `world/build.js` antes que el resto del juego da error por un ciclo de imports; por eso la lista y los hechos están separados.
+
 ## El programa de Windows
 
 `escritorio/` envuelve el mismo juego: no hay una versión aparte. `principal.cjs` abre la ventana y sirve los archivos con la dirección propia `juego://simuladorbox/`; `partidas.cjs` escribe las partidas; `puente.cjs` le da al juego `window.escritorio`. En la web eso no existe, y por ahí se bifurca lo poco que cambia (`core/worlds.js`, `main.js`, `ui/menu.js`).
@@ -176,6 +234,7 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 
 - **Quién come de cada cuerpo.** `ai/spoils.js` arma cada 6 ticks la mesa de cada cadáver mirando la tarea o el estado de cada uno. Una especie nueva que coma de un cuerpo tiene que sumarse a `tables`, a `HEFT` (cuánto impone) y a `WIDE`, y saltear con `blockedFrom` los cuerpos que ya dejó. Las disputas viven en `grid.spoils` y no se guardan; `c.spo` es solo la postura para el dibujo. `grid.eth.comida*` cuenta cuántas veces pasó cada cosa. Los tiburones van aparte (`sharkStep`: se turnan por tamaño).
 - **Comer de cerca.** Una tarea nueva que da de comer tiene que pasar por `closeIn` (`ai/reach.js`) y sumar hambre solo cuando devuelve `'there'`; una criatura chica usa `mouthTo` (`world/bite.js`). `path.spot` es el punto exacto de la última casilla donde se para (`systems/movement.js`). Los animales grandes se dibujan con los pies 0,35 casillas más abajo que su posición (`FEET`); las criaturas chicas, justo en ella: sin esa corrección la boca queda al lado de la presa y no encima. Al agregar una especie, sumá su medida a `MUZZLE` y `HALF`, o a `MOUTH`.
+- **La altura** (`world/height.js`, en `grid.height`). Sale de los mismos escalones que pinta `ground.js`: si cambiás la forma de la sierra, hacelo en `mountain.js`, donde la leen los dos. `raiseHeights` va después de `initCaves` y antes de `syncGround`. Para moverse en línea recta no alcanza con mirar `passable`: usá `openWay` (en coordenadas de los pies: los grandes suman `FEET`). Las criaturas chicas que van derecho dan la vuelta solas (`critterWall` en `solid.js`). `who` dice quién busca camino (la cabra trepa): se pone con `asWalker` y se saca con `asAnyone`. No se guarda con la partida, se rehace; `offWalls` corre a un lado al que quedó encima de un paredón. `wall` es lo que frena y `tight`, lo mismo con el ancho de un cuerpo: los lugares para pararse y los pasos salen de `tight`.
 - **Qué es roca.** Alrededor de las cuevas y del volcán se dibuja roca sobre casillas que en `map.bio` son pradera. Para saber si algo pisa roca se usa `onRock` o `rockIn` (`world/ground.js`), nunca el bioma solo.
 - **`ground.js` se importa siempre con el mismo `?v=`** (`main.js`, `grass.js`, `flowers.js`, `ores.js`, `wheat.js`, `bear-den.js`): con dos números habría dos suelos, y uno no sabría qué está cavado.
 - **`PAD` de `ground.js`** es lo que se calcula de más alrededor de cada pedazo. Tiene que cubrir lo más alto que un punto mira hacia el norte (el paredón de una cueva); si no, al pintar terreno queda una costura.

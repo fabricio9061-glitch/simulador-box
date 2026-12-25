@@ -14,6 +14,7 @@ import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { ringOf } from './critters.js';
 import { eatAlgae, algaeOf } from './algae.js';
+import { settle, takesCover, rainHit, shelter, overWater } from './fly-water.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const GRAZERS = new Set(['cow', 'sheep', 'goat', 'deer', 'boar', 'pig']);
@@ -132,15 +133,22 @@ export function flyStep(w, grid, rng, b, tick, env) {
   if (tick > b.dies) { die(b, 'vejez'); return; }
   if (env.season === 3 && rng() < 0.003) { die(b, 'frío'); return; }
   const shore = b.home?.t === 'shore';
-  const awake = !env.wet && (shore ? true : env.hour >= 6.5 && env.hour < 21);   // las de la orilla andan también de noche (como los mosquitos)
+  if (!env.wet) b.rainAt = null;
+  if (env.rain) rainHit(b, rng);
+  if (b.dryAt > tick) { b.s = 'rest'; b.z = 0.02; return; }               // salió del agua: se seca y se limpia las alas antes de volar
+  const awake = !(env.wet && takesCover(b, tick)) && (shore ? true : env.hour >= 6.5 && env.hour < 21);   // las de la orilla andan también de noche (como los mosquitos)
   let pos = homePos(w, grid, b.home);
   if (!pos && (tick + Math.floor(b.ph * 100)) % 30 === 0) { b.home = findHome(w, grid, b, rng); pos = homePos(w, grid, b.home); }
   if (!awake) {                                                          // posada quieta (de noche o con lluvia)
-    if (b.s !== 'rest') { b.s = 'rest'; b.t = 0; }
-    if (pos) move(b, pos[0] + b.ox, pos[1] + b.oy + 0.4, 0.02, 0.05); else b.z = Math.max(0.02, b.z - 0.02);
+    settle(grid, b, tick, rng, overWater(grid, b) ? null : pos, move);   // si la agarra sobre el agua, al reparo más cercano; si no, cerca de su lugar (fly-water.js)
     return;
   }
   if (b.s === 'rest') b.s = 'buzz';
+  b.perch = null;
+  if ((b.ve ?? 1) < 0.12 && overWater(grid, b)) {                         // siente que no le da el cuerpo para seguir sobre el agua: se va a la orilla
+    if (!b.bank || tick % 40 === 0) b.bank = shelter(grid, b, b.x, b.y, tick, rng, 10);
+    if (b.bank) { move(b, b.bank[0], b.bank[1], 0.35, 0.09); return; }
+  } else b.bank = null;
   if (!pos) {                                                            // sin lugar: vaga buscando
     if (--b.t <= 0) { b.ox = (rng() - 0.5) * 6; b.oy = (rng() - 0.5) * 6; b.t = 30 + Math.floor(rng() * 40); b.tx = b.x + b.ox; b.ty = b.y + b.oy; }
     move(b, b.tx ?? b.x, b.ty ?? b.y, 0.8, 0.08);
@@ -151,7 +159,10 @@ export function flyStep(w, grid, rng, b, tick, env) {
     const r = shore ? 1.8 : b.home.t === 'carcass' ? 1.1 : 1.4;
     b.ox = (rng() - 0.5) * r; b.oy = (rng() - 0.5) * r * 0.6 - (b.home.t === 'herd' ? 0.2 : 0); b.oz = land ? 0.05 : shore ? 0.25 + rng() * 0.6 : 0.2 + rng() * 0.8;
     b.t = land ? 30 + Math.floor(rng() * 50) : 3 + Math.floor(rng() * 12);
-    if (shore && rng() < 0.01) { b.home.x += (rng() - 0.5) * 3; b.home.y += (rng() - 0.5) * 2; }   // la nubecita se corre por la orilla
+    if (shore && rng() < 0.01) {                                         // la nubecita se corre por la orilla: no se mete lago adentro
+      const x = b.home.x + (rng() - 0.5) * 3, y = b.home.y + (rng() - 0.5) * 2;
+      if (shelter(grid, b, x, y, tick, rng, 1)) { b.home.x = x; b.home.y = y; } else { const at = shelter(grid, b, b.home.x, b.home.y, tick, rng, 8); if (at) [b.home.x, b.home.y] = at; }
+    }
   }
   move(b, pos[0] + b.ox, pos[1] + b.oy, b.oz, shore ? 0.09 : 0.16);
   if ((tick + Math.floor(b.ph * 100)) % 20 === 0 && (b.vf ?? 1) < 0.85) eat(w, grid, b, rng);
@@ -173,7 +184,7 @@ export function flyLife(w, grid, rng, tick, env) {
     }
     bl.flies = 0;
   }
-  const flies = bugs.filter(b => b.k === 'fly' && !b.gone);
+  const flies = bugs.filter(b => b.k === 'fly' && !b.gone && b.s !== 'float');
   const larvae = new Map();                                              // larvas que ya hay en cada lugar (huevos puestos que todavía no salieron)
   for (const e of eggs) if (!e.done) { const k = homeKey(e.home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + e.n); }
   const snap = o => (o?.mi ? { e: o.e, mi: o.mi, gen: o.gen ?? 0 } : null);

@@ -2,11 +2,11 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=279';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=279';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=279';
-import { babyScaled, chickPal } from './young.js?v=279';
-import { activity } from './rig.js?v=279';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=312';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=312';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=312';
+import { babyScaled, chickPal } from './young.js?v=312';
+import { activity } from './rig.js?v=312';
 import { SPECIES } from '../data/species.js';
 
 const CREAM = '#f1ead8';
@@ -94,6 +94,7 @@ function poses(T, o = {}) {
     reach: { h: 1, f: 1.06, head: [3, -4], snout: -0.3 },                                                            // las hojas de las ramas bajas
     crow: { h: 1, f: 1.12, head: [1.2, -4.5], snout: -0.75, fast: true }, proud: { h: 1, f: 1.08, head: [0.6, -3.6], snout: -0.1 },
     wash: { h: 0.62, f: 1.5, dx: [0.5, -2.5], legs: 'rear', hand: [3, 0], head: [1.2, -1.2], snout: 0.75 },            // sentado: las manos a la cara
+    held: { h: 1, f: 0.96, legs: 'hang', head: [1.6, 1], snout: 0.35, tail: T.low ?? T.rest },                        // por el aire: las patas colgando
     swim: { h: 0.55, f: 0.6, legs: 'paddle', head: [2, -3], snout: 0.05, tail: T.run },
   };
 }
@@ -312,7 +313,7 @@ function patches(q, n, a, b) { const r = rng(q), S = []; for (let i = 0; i < n; 
 function streaks(q) { const r = rng(q), S = []; for (let j = 0; j < 2; j++) for (let i = 0; i < 5; i++) S.push([2 + i * 4.4 + j * 2 + r(), -0.5 + j * 0.62, 1.5, null]); return S; }   // el jabalí bebé: pintas claras en hileras
 function dots(q, n) { const r = rng(q), S = []; for (let i = 0; i < n; i++) S.push([3 + r() * 13, -0.55 + r() * 0.5, 0.5, null]); return S; }
 
-const MODE = { ...WOLF_MODE, snarl: 'bite', graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat', low: 'low', listen: 'listen', leap: 'leap', rear: 'rear', rub: 'rear', scrape: 'stand', lick: 'lick', reach: 'reach', crow: 'crow', proud: 'proud', wash: 'wash', dust: 'lie', feed: 'eat' };
+const MODE = { ...WOLF_MODE, held: 'held', snarl: 'bite', graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat', low: 'low', listen: 'listen', leap: 'leap', rear: 'rear', rub: 'rear', scrape: 'stand', lick: 'lick', reach: 'reach', crow: 'crow', proud: 'proud', wash: 'wash', dust: 'lie', feed: 'eat' };
 export const hasBody = sp => !!B[sp] || sp === 'snake';
 
 // El cuadro del animal (con su borde: un tono oscuro de su color, o amarillo si está elegido), centrado en el animal y con

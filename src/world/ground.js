@@ -2,7 +2,7 @@
 // construir, los aldeanos miran qué hay: nadie ara encima de la cueva de un oso ni levanta la casa al lado de su puerta.
 import { B } from './biomes.js';
 import { CASTLE, CASTLE_AIR, HOUSE, waterIn } from './dry-land.js';
-import { nearRock, rockMass } from '../render/mountain.js?v=241';   // la forma de la sierra (cuentas, no dibujo)
+import { nearRock, rockMass } from '../render/mountain.js?v=312';   // la forma de la sierra (cuentas, no dibujo)
 import { findPath } from '../ai/pathfinding.js';
 
 // El dibujo de la cueva ocupa 5 casillas de ancho y 3 de alto (de c.y - 2 a c.y), con la boca hacia abajo.
@@ -79,11 +79,13 @@ function underBuildings(grid, i) {
   return set.has(i);
 }
 
-const ARABLE = new Set([B.savanna, B.meadow, B.forest, B.hills]);           // tierra: ni arena, ni roca de montaña
-// ¿Se puede arar esta casilla? Tampoco debajo de una casa, la hoguera o la plaza.
-export function canPlow(grid, x, y) {
+const ARABLE = new Set([B.savanna, B.meadow, B.forest, B.hills, B.cherry]);           // tierra: ni arena, ni roca de montaña
+// Una piedra o una veta se dibuja más ancha y alta que su casilla: al costado o justo atrás taparía el cultivo.
+export const byStone = (grid, i) => !!grid.ore && [0, 1, -1, grid.w, -grid.w, grid.w + 1, grid.w - 1].some(d => grid.ore[i + d]);
+// ¿Se puede arar esta casilla? Tampoco debajo de una casa, la hoguera o la plaza, ni pegado a una piedra.
+export function canPlow(grid, x, y, crop = true) {           // crop: false para un corral, que sí puede tener una piedra al lado
   const i = y * grid.w + x;
-  return !underBuildings(grid, i) && ARABLE.has(grid.map.bio[i]) && !grid.ore?.[i] && !grid.basalt?.[i] && !dryLake(grid, i) && !onCave(grid, x, y, 1) && !onRock(grid, x, y) && !homes(grid).has(i);
+  return !underBuildings(grid, i) && ARABLE.has(grid.map.bio[i]) && !(crop ? byStone(grid, i) : grid.ore?.[i]) && !grid.basalt?.[i] && !dryLake(grid, i) && !onCave(grid, x, y, 1) && !onRock(grid, x, y) && !homes(grid).has(i);
 }
 // ¿Entra un edificio con el pie en (x, y)? Su dibujo tapa 5 casillas de ancho y 4 de alto.
 export function canSettle(grid, x, y) {
@@ -107,37 +109,4 @@ export function campNear(grid, x, y, reach = 24, free = null) {
   }
   if (free) return null;
   return [x, y];                                                            // pura montaña alrededor: se quedan donde están
-}
-
-// La muralla tampoco sube a la roca: la bordea del lado del pueblo. Un peñasco suelto entre las casas queda adentro.
-export function carveRock(grid, m, [x0, y0, x1, y1]) {
-  const W = grid.w, queue = [], rock = (x, y) => m[y * W + x] && onRock(grid, x, y);
-  const out = (x, y) => { m[y * W + x] = 0; queue.push([x, y]); };
-  const edge = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy) && !m[(y + dy) * W + x + dx]) return true; return false; };
-  const start = [];
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (rock(x, y) && edge(x, y)) start.push([x, y]);
-  for (const [x, y] of start) if (m[y * W + x]) out(x, y);
-  while (queue.length) {
-    const [x, y] = queue.pop();
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy) && rock(x + dx, y + dy)) out(x + dx, y + dy);
-  }
-}
-
-// La muralla no pasa por encima de una cueva ni la deja adentro: se mete hacia el pueblo y la rodea por fuera.
-// m: casillas de adentro; keep: casillas del pueblo (casas y campos) que tienen que quedar adentro.
-export function carveDens(grid, m, box, [cx, cy], keep) {
-  const [x0, y0, x1, y1] = box, W = grid.w;
-  for (const c of [...(grid.caves ?? []), ...(grid.bearDens ?? [])]) {
-    const d = Math.hypot(c.x - cx, c.y - cy);
-    if (d < 7 || c.x < x0 - 4 || c.x > x1 + 4 || c.y < y0 - 4 || c.y > y1 + 4) continue;
-    const ux = (c.x - cx) / d, uy = (c.y - cy) / d, out = [];
-    let ok = true;
-    for (let y = y0; y <= y1 && ok; y++) for (let x = x0; x <= x1; x++) {
-      const i = y * W + x, rx = x - cx, ry = y - cy;
-      if (!m[i] || !(inCave(c, x, y, 3, 1, 3) || (rx * ux + ry * uy >= d && Math.abs(rx * uy - ry * ux) <= 3.5))) continue;   // la cueva y lo que queda detrás
-      if (keep.has(i)) { ok = false; break; }
-      out.push(i);
-    }
-    if (ok) for (const i of out) m[i] = 0;
-  }
 }

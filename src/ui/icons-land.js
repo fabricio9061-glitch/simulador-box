@@ -1,14 +1,17 @@
 // Íconos de Terreno y de Ver, 40x40, con el mismo arte que el mapa: un terrón cortado de la isla con su pasto, su roca o su agua, y los
 // árboles y la casa de verdad en chiquito. Sin contorno negro: el borde es la sombra de cada cosa.
+import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame } from '../render/plants.js?v=279';
-import { houseFrame } from '../render/houses.js?v=279';
+import { half, treeFrame } from '../render/plants.js?v=312';
+import { houseFrame } from '../render/houses.js?v=312';
+import { GOD_ART } from './icons-god.js?v=312';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
 const EDGE = hx('46587a'), ROCK = hx('2b2935 3a3844 4e4c57 66646c 817e82 9d9896 bab4ac'), WATER = hx('1e4a72 245882 2c6993 367ca0 4690aa 80b8ac'), GOLD = hx('8a5626 b27a28 d49a30 ecbb42 f8d766 fff0a8'), LAVA = hx('8e2a24 c8442a ee7a2e fbb040 fde07a fff6cc');
 const WHEAT = hx('8a6428 b0843a cfa048 e4bc5c f2d47c'), WOOD = hx('4e3428 6e4a34 8e6444 ac8058 c89c70'), GLASS = hx('6f94a8 9cc0cc c8e0e2 eef8f4'), FUR = hx('4a3028 684434 885c40 a87850 c49668'), SCENT = hx('7a4aa0 a06ac4 c89ae4'), PAPER = hx('8e9ec2 c4cede eef0ec ffffff');
+const BLOOM = hx('be7e8e d89aac ecb6c6 f8d4de');
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 class Pic {
@@ -56,8 +59,14 @@ const ART = {
     arrow(p, 20, 6, false);
   },
   wet(p) { clod(p); [['oak', 'green0', 0, 9, -1], ['pine', 'green0', 1, 0, 3], ['oak', 'green1', 2, 21, 4], ['oak', 'green0', 3, 10, 9]].forEach(([s, l, v, x, y]) => p.put(tree(s, l, v), x + 3, y)); },
+  cherry(p) { clod(p, GRASS, { top: (x, y) => (vnoise(x / 2.4, y / 1.8, 12) > 0.56 ? [BLOOM, 2 + (vnoise(x / 1.5, y, 13) - 0.5) * 3] : null) }); [['cherry', 'blossom', 0, 9, -1], ['cherry', 'blossom', 1, 0, 5], ['cherry', 'blossom', 2, 19, 6]].forEach(([s, l, v, x, y]) => p.put(tree(s, l, v), x + 3, y)); },
   dry(p) {
     clod(p, SAND, { top: (x, y, u, v) => (cracks(x, y) ? [EARTH, 2.4] : null) }); p.put(tree('acacia', 'dry', 1), 3, 7); sun(p, 31, 8, 4);
+  },
+  desert(p) {                                                               // dos dunas con su cara en sombra, un cactus gigante y el sol
+    const D = hx('96603c b87e4a cf9556 dca764 ecbf7c f8d898'), side = hx('6e4434 8a583c a87048 c08a58 d6a468');
+    clod(p, D, { side, top: (x, y, u) => { const f = (y - 20 + (vnoise(x / 9, 2, 33) - 0.5) * 9 + u * 2) / 6.5, k = f - Math.floor(f); return [D, k < 0.68 ? 2.2 + k * 3 : k < 0.8 ? 5 : 0.6 + (k - 0.8) * 6]; } });
+    sun(p, 32, 8, 4); p.put(tree('saguaro', 'saguaro', 0), 6, 4); p.put(tree('saguaro', 'saguaro', 3), 20, 11);
   },
   volcano(p) { clod(p); hill(p, 20, 30, 18, 25, { peak: 0.85, crater: 8 }); crater(p); puff(p, 22, 5, 4.5, PAPER, 41); puff(p, 17, 8, 3, PAPER, 42); },
   erupt(p) {
@@ -140,7 +149,7 @@ const ART = {
       const foot = j >= 17 && i >= 5 + tail && i <= 9.5 + tail;                    // la cola
       return i <= right && (j < 17 || i < 23 - j) || foot ? [PAPER, i === 0 ? 3 : (foot && j > 19 ? i > 8.5 + tail : i > right - 1.6) ? 0 : foot && j > 16 && j < 20 ? 1.4 : 2.4] : null;
     });
-    const d = p.x.getImageData(0, 0, N, N).data, on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && d[(y * N + x) * 4 + 3];
+    const d = readPixels(p.x).data, on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && d[(y * N + x) * 4 + 3];
     p.each((x, y) => (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) ? [EDGE, 0] : null));   // un filo azulado: se ve también sobre el botón amarillo
   },
 };
@@ -148,10 +157,11 @@ const tree = (s, l, v) => half(treeFrame(s, l, v));
 function crater(p) { p.each((x, y) => { const d = Math.hypot((x + 0.5 - 20) / 5.6, (y + 0.5 - 13.5) / 2.2); return d < 0.72 ? [LAVA, 2.6 - (y - 13) * 0.6] : d < 1.15 ? [ROCK, y < 13 ? 2 : 5] : null; }); }
 
 const pics = new Map(), urls = new Map();
-function pic(id) { if (!pics.has(id)) { const p = new Pic(); ART[id](p); pics.set(id, p); } return pics.get(id); }
+function pic(id) { if (!pics.has(id)) { const p = new Pic(); (ART[id] ?? GOD_ART[id])(p, { clod }); pics.set(id, p); } return pics.get(id); }
+export const landCanvas = id => pic(id).c;
 // La dirección del ícono, o null si no hay uno con ese nombre.
 export function landIcon(id) {
-  if (!ART[id]) return null;
+  if (!ART[id] && !GOD_ART[id]) return null;
   if (!urls.has(id)) urls.set(id, pic(id).c.toDataURL());
   return urls.get(id);
 }

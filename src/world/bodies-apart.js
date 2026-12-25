@@ -7,6 +7,7 @@
 // · Es un empujón más corto que un paso: nadie queda trabado. Los dormidos no se mueven: los acomoda el dibujo (render/spread.js).
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
+import { openWay } from './height.js';
 import { FEET, freeAt, walker } from './solid.js';
 
 // La mitad del largo del cuerpo, en casillas (medido en los dibujos).
@@ -24,9 +25,9 @@ export function keepApart(w, grid, tick) {
   for (const e of w.query('Mover', 'Position', 'Species')) {
     if (w.has(e, 'Carcass') || !w.has(e, 'Health')) continue;
     const br = w.get(e, 'Brain'), job = br?.job;
-    if (br?.inDen || br?.inside || job?.leap || job?.pz) continue;
+    if (br?.inDen || br?.inside || job?.leap || job?.pz || w.get(e, 'Mover').aloft) continue;
     const p = w.get(e, 'Position'), m = w.get(e, 'Mover'), a = halfLong(w, e), go = m.path.length > 0;
-    const b = { e, p, m, job, x: p.x, y: p.y, a, b: deep(a), go, fixed: br?.asleep || job?.type === 'Contest' || job?.near || job?.seat || job?.seatAt != null || (go && m.path.length === 1 && !!m.path.spot) || tick < (m.freeTill ?? 0) };
+    const b = { e, p, m, job, x: p.x, y: p.y, a, b: deep(a), go, fixed: !!(m.out || m.swim) || br?.asleep || job?.type === 'Contest' || job?.near || job?.seat || job?.seatAt != null || (go && m.path.length === 1 && !!m.path.spot) || tick < (m.freeTill ?? 0) };
     put(b); all.push(b);
   }
   for (const c of grid.critters ?? []) if (walker(c) && SMALL[c.k]) {      // las criaturas chicas andan con su propio código: acá cuentan como algo que se rodea
@@ -58,6 +59,7 @@ export function keepApart(w, grid, tick) {
     const gates = m.gates ?? !!SPECIES[w.get(A.e, 'Species').id].opensGates;
     if (Math.floor(x) !== cx || Math.floor(y) !== cy) { if (grid.cost(Math.floor(x), Math.floor(y), gates) === Infinity) continue; }
     if (!freeAt(grid, w, x, y + FEET, 0.1) && freeAt(grid, w, p.x, p.y + FEET, 0.1)) continue;   // ni adentro de un tronco
+    if (!openWay(grid, p.x, p.y + FEET, x, y + FEET)) continue;             // ni por encima de un filo
     p.x = x; p.y = y;
   }
 }

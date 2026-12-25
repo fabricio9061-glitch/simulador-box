@@ -1,37 +1,85 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v279 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v311 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
-## En marcha
+## Pedidos del dueño sin hacer
 
-| Qué | Qué pidió el dueño | Estado |
-|---|---|---|
-| Volver al cocodrilo **visto desde arriba** en el agua | 2026-12-25, sobre la captura de la boca nueva (v275): "Esto me gusta mas deja los cocodrilos asi". Lo escribió **después** de pedir el anterior, así que vale esto. | Sin empezar. La v279 lo sacó. El dibujo está entero en `git show a32c9d2` (la v276): `caimanAbove`, `limb` y `jaws` en `src/render/from-above.js`; `drawCaiman`, `crocWet` y `along` en `src/render/critters.js` (se llama con `t`); la presa en las fauces según `hx, hy` en `src/world/caimans.js`; y tocarlo a lo largo del cuerpo en `critterNear` de `src/world/critters.js`. Traer solo eso, sin pisar lo que cambió después. En su video se veía que gira en el lugar como una aguja: convendría que gire solo si avanza, y patas más pegadas al cuerpo. |
-| Que los peces naden más natural | 2026-12-25: "Trata de mejorar la animación de los peces nadando porque se vea más natural" | A medias, en la rama `claude/project-thread-1hedbv` (último commit, sin publicar). En su video iban duros, casi sin mover la cola, muy lentos, y las manchas titilaban. **Hecho:** envión de coletazos y deslizamiento, camino un poco curvo (`steer.js`), cola que ondula y remata el coletazo, aletas que se pliegan, manchas grandes y fijas (`from-above.js`), y nadan más rápido (`pond-life.js`). **Falta:** mirarlo de cerca cuadro por cuadro, probar varios días en las semillas 2026, 11 y 777 (nadan más rápido y puede cambiar la caza), correr `revisar.mjs`, número de versión, README y `ARTE.md`. |
-| Zorro durmiendo sobre el agua, y hormigueros | 2026-12-25: "Aca hay dos errores el zorro durmiendo sobre el agua y los hormigueros no se sienten integrados con el suelo ademas que son mas grande que un arbol" | Sin empezar en esta rama. Los hormigueros se dibujan en `src/render/diggings.js`. |
+**Empezá por acá, en este orden** (25 dic 2026, con la v310 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+
+**Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
+
+> Seguí con este proyecto. Leé AGENTS.md y docs/ (REGLAS, ARTE, PENDIENTES, ARQUITECTURA) y hacé lo que está en "Pedidos del dueño sin hacer", en orden. Publicá cada versión terminada sin preguntarme.
+
+El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
+
+No queda ninguno. Con la v305 se terminaron los que el dueño había dejado en pausa el 25 dic.
+
+## Preguntas abiertas para el dueño
+
+- Tutorial corto para Steam: propuesto, sin respuesta.
+- Logros y guardado en la nube de Steam, y pasar el repositorio a privado: propuestos, sin respuesta.
+- El programa de Windows: falta que diga si abre bien y conserva los mundos.
+- Marca registrada de "Wildmote": comprobarla antes de Steam.
+- ¿Ya se ve bien el lugar de reunión, sin el cuadrado negro? (v296, sin respuesta)
+- ¿Saca también el límite por estación al soltar ranas, insectos y golondrinas? (v284, sin respuesta)
+- ¿Las mariposas y los demás bichos también se tienen que ahogar en el agua, como las moscas? (v292, sin respuesta)
+
+## Ya decidido, no volver a preguntar
+
+- Los aldeanos pueden irse por su cuenta a fundar otro pueblo, siempre, sin una opción para apagarlo (v311).
+- Nombre: Wildmote. Ícono: la fogata.
+- Peces, tiburones, ballena y tortuga marina se ven desde arriba al nadar; el cocodrilo también (v283).
+- Reinos: cada grupo puesto lejos funda el suyo (v298); un reino puede tener varios pueblos, que se rebelan solos o porque los provoca el jugador (v267 a v277).
 
 ## Sin probar en aparatos de verdad
 
-Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la palabra del dueño, que juega también en un iPhone:
+Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- El desierto (v312): si le gusta cómo se ve, su tamaño y si hay pocos o muchos cactus. Se compararon 14 a 24 días en siete semillas, con y sin desierto: quedan parecidas las poblaciones, salvo los conejos (78 contra 145 en total; hay menos pradera). En las dos versiones algún mundo pierde las gallinas o los búhos dentro del año. Un pueblo adentro se miró 3 días. Todavía no tiene animales propios (camello, escorpión, lagartija): los que hay entran y salen.
+- Divinidad (v310): si le gustan los poderes, su fuerza y los dibujos, y si la mano es cómoda con el dedo. Se levantó cada especie y se la soltó en tierra, lago, mar y roca; se probó con ratón, en celular simulado, y 3 días con tornados y rayos en las semillas 2026, 11 y 777. No se escucharon los sonidos (el trueno, el viento del tornado y el grito del que levantan), solo se comprobó que se piden. El krill y las crías que van a cuestas no se agarran sueltos (la cría viene con su madre).
+- El bioma de cerezos (v309): si le gusta el tamaño y la cantidad, y si quiere que el rosa dure más que la primavera. Se miró en las cuatro estaciones en la semilla 11, y se contaron 12 días con 6 aldeanos en las semillas 2026, 11 y 777, contra la versión anterior: gente y animales, parecidos. No se jugó un año entero con aldeanos.
+- Los nenúfares (v308): si le gustan y si hay pocos o muchos. En 6 días de primavera en las semillas 2026, 11 y 777 las ranas pasaron entre 13 y 26 % del tiempo posadas y quedaron 22 en total (23 sin nenúfares). El otoño y el invierno se miraron adelantando el reloj, no jugando hasta ahí. No se miró un segundo año entero.
+- La cantera y la piedra que se agota (v305): si le gusta cómo se ve y si la piedra dura lo justo. En 14 días con 12 aldeanos en las semillas 2026, 11 y 777 les alcanzó con las piedras sueltas y nadie tocó la sierra. Que la piquen se comprobó sacando las piedras sueltas y pidiendo un muro; falta verlo solo, en una partida larga.
+- Tocar rocas, minerales, plantas nuevas y campos (v303): si ahora elige bien con el dedo. Se probó tocando en PC y en celular simulado, en primavera, otoño e invierno, en las semillas 2026, 11 y 777. Un animal, un bicho o un árbol que está justo encima gana el toque.
+- Los nidos de pato en suelo seco (v304): si le gusta a qué distancia quedan. Se contaron 10 días en las semillas 2026, 11 y 777: nacieron 22, 25 y 27 patitos (antes, 32 y 23 en la 2026 y la 11) y todos llegaron al agua, casi siempre en menos de 2 minutos de juego a x1; alguna nidada tarda hasta 5, y antes también pasaba. Falta el segundo año.
+- El bananero nuevo y la orilla sin árboles (v302): si ahora le gusta. Se miró en primavera en la semilla 2026; los campos se contaron 3 días en las semillas 2026, 11 y 777, sin ningún cultivo tapado.
+- Frutales, algodón, medicinales y aceite (v300): si le gustan los dibujos y si hay pocas o muchas plantas. Se probó 18 días en las semillas 2026, 11 y 777 (población pareja con la versión anterior en la 2026) y una partida guardada antes. Los olivos silvestres se sumaron después de esa prueba, y se volvió a mirar solo el otoño (6 días). El aceite llega tarde: hacen falta 3 chozas, 6 de piedra y 6 aceitunas o semillas de girasol, y la prensa suele levantarse entrado el primer otoño o más tarde. No se miró un segundo año entero ni cómo anda en un celular de verdad.
+- El tramado negro de las construcciones (v296): que en el navegador del dueño ya no aparezca. Se reprodujo igual que en su captura imitando el ruido de privacidad (un punto cada tanto cambiado en 1), no con su navegador. Uno que devuelva colores totalmente al azar al leer un lienzo seguiría viéndose mal.
+- Las moscas en el agua (v292): si le gusta cómo patalean y cuántas se salvan. Las capturas de cerca son de moscas puestas a propósito sobre el lago; solas caen pocas, porque la mayoría vuela cerca de la orilla. Las mariposas y otros bichos todavía no se ahogan así.
+- Pichones adentro del nido (v291): si ahora le gustan. Se miraron en nidos armados para la prueba, con los padres al lado.
+- Sin textos sobre el mapa (v289): si extraña alguno. Los topetazos, empujones y caídas que ahora suenan no se escucharon, solo se comprobó que se piden.
+- Nadie se acuesta en el agua (v288): se midió un día entero en las semillas 2026, 11 y 777 (antes, 8, 73 y 75 veces echados con el cuerpo mojado; ahora, 0 o 1, mientras se levantan). No se probó un lago que sube de noche con una manada dormida. Los que ya tenían el nido en la orilla lo conservan.
+- Hormigueros chicos (v287): si ahora le gustan. En invierno no se miraron.
+- La muralla de un solo contorno (v286): si ahora le gusta. Se probó con dos pueblos en las semillas 2026, 11 y 777, también arreglando murallas viejas. Levantarla lleva días: la gente enferma o sin techo tiene otras urgencias, y mientras tanto se ve a medio hacer. El cierre de la frontera cuando un pueblo se rebela se probó cambiándolo de reino a mano.
+- Las ballenas hundidas (v297): vio la captura y le gustó; falta que las vea en el juego.
+- Los peces y el tiburón hundidos (v295): si ahora sí parecen bajo el agua y si no se pierden de vista, sobre todo de lejos y de noche. Se miraron en escenas armadas, de día y de noche.
+- El salto de los peces (v294): si ahora le gusta. Se miraron las cinco especies cuadro por cuadro, puestas a saltar a propósito.
+- La altura (v290, redibujada en la v293): si ahora se entiende qué es pared y qué es cuesta, si hay pocas o muchas y si le gusta que solo la cabra trepe. En 10 días en las semillas 2026, 11 y 777 no se perdió ninguna especie y nadie quedó encerrado; cada tanto alguno cruza un filo como salida de emergencia (`grid.eth.paredonCruzado`). Algún animal chico todavía puede pisar el borde de un paredón. El cono del volcán sigue sin pisarse, como antes. Mientras se pinta terreno, las cuestas se recalculan dos veces por segundo (unos 0,1 s en la nube cada vez): falta sentirlo en el celular.
+- Cómo se ven quemarse (v284): si le gusta el tamaño de las llamas y que el que se salva quede chamuscado un día y medio. Las llamas de un animal no dan luz de noche.
+- Soltar donde quieras (v284): si le parece bien cuánto aguantan en la lava (en un charco ancho mueren todos los que caminan; de un hilo angosto pueden salir quemados). Se probó cada opción de Vida en lava, mar adentro, orilla, lago, cumbre y cono, y 3 días en las semillas 2026, 11 y 777. Siguen sin poder soltarse por la estación: insectos y ranas en invierno, golondrinas en otoño e invierno. Falta que diga si también quiere eso.
+- El cocodrilo desde arriba, otra vez (v283): si así gira y nada bien, con las patas más pegadas. Desde la v299 va a la deriva sin parar.
+- La lava quema a todos (v281): si le parece bien cuánto aguantan. Se probó poniendo cada especie en la punta, al lado y adentro de la lava, y un día de juego en las semillas 2026, 11 y 777; falta verlo en erupciones que salgan solas en una partida larga. Con incendios quedan las cuentas viejas de `fire-life.js`: los monos arriba de un árbol y las casillas con casas se tratan distinto que con la lava.
 - Velocidad del juego y de los shaders, de cerca, de lejos y a x10 (v221, v227).
 - El menú bajo y el buscador con el teclado del teléfono abierto (v226, v228).
 - El volcán, la lava y las oseras en el celular (v225, v229, v232).
 - El agua nueva (v236): si le gusta y si anda fluida. En la nube, sin placa de video, una pantalla de PC cuesta algo más que antes; en tamaño celular, casi igual.
 - Comer pegado a la comida (v245): si así se ve bien. En la nube se midió la distancia de cada bocado en tres islas y se miró de cerca a casi todas las especies; las aves llevando comida al nido, el jaguar comiendo y las crías mamando se comprobaron en los datos o en el código, no en una captura.
 - El trigo que nace del suelo (v250): si le gusta. Con 260 casillas a la vista, el dibujo con placa cuesta lo mismo que antes; sin placa, unos 6 ms más por cuadro en la nube. Falta el celular.
-- Todo sale del suelo (v259): si le gustan los hormigueros, las madrigueras y los caminos. La osera vieja, el camino de piedra y la obsidiana se miraron en escenas armadas.
+- Todo sale del suelo (v259): si le gustan las madrigueras y los caminos (los hormigueros se rehicieron en la v287). La osera vieja, el camino de piedra y la obsidiana se miraron en escenas armadas.
 - Nubes, algas, fuego, banderas e íconos (v265): si le gustan. El incendio, el castillo y los lagos llenos de algas se miraron en escenas armadas.
 - La ola en la cueva del cangrejo (v276): si le gusta.
-- Cómo nadan los peces (v274): pidió que se vea más natural. Probado casi tres días en las semillas 2026, 11 y 777: cazan y comen como antes.
-- Nidos de aves, íconos chicos y roca limpia (v270 a v272): si le gustan. Los pichones y los huevos se miraron en escenas armadas.
+- Nidos de aves, íconos chicos y roca limpia (v270 a v272): si le gustan. Los pichones se corrigieron en la v291.
 - Minerales en la roca (v262): los de la v259 no le gustaron ("siguen sin verse bien integrados"). Falta su palabra sobre los nuevos. Los nidos de pasto sí le gustaron; el nido feo era el de las aves (v271).
 - Defender la comida (v255): si la espera, las amenazas y las peleas le parecen naturales, o quiere más o menos peleas. Todos los encuentros salen solos en las simulaciones; las capturas de cerca son de encuentros armados a propósito.
+- Logros (v280): si le gustan la lista, los nombres y las medallas; los eligió la IA, él solo pidió "agregar logros". Falta ver ganarse solos, en una partida larga: 60 habitantes, muralla de piedra terminada, corona que pasa a quien hereda y nieto (se comprobaron armando la situación a mano). El de 3 pueblos no se comprobó de ninguna forma. En 24 a 32 días de juego se ganaron solos unos 17. Si alguno sale muy pronto o nunca, se ajusta el número en `LIST` de `src/core/achievements.js`.
+- Los logros se guardan en cada aparato: no pasan solos del celular a la PC ni van en "Descargar una copia".
 - El ícono nuevo (v269): verlo en un iPhone de verdad. El atajo viejo no cambia solo, hay que agregarlo de nuevo. El nombre nuevo, Wildmote (v273): antes de Steam hay que buscar si es marca registrada; solo se miró que no hubiera otro juego en la web.
 - Castillos en tierra firme (v268): en una partida vieja el castillo mojado se corre al claro más cercano y se mudan las casas que estorban; si no hay lugar a 20 casillas, se queda.
 - Las rebeliones (v277): si pasan muy seguido o muy poco, y si las guerras le parecen justas. La rebelión sola se probó con un rey tirano y un pueblo que vivía mal a propósito (tardó unos 5 días); falta ver cuántas salen solas en una partida de años y con tres pueblos o más.
+- La ropa del reino (v301): si le gusta. Se miró con 22 reinos en un mapa grande (3 grupos contra 22: simular cuesta cerca de 50 % más en la nube); falta el celular y una partida larga.
+- Un reino por grupo (v298): si le gusta. Se probó con tres grupos en las semillas 2026, 11 y 777 durante 10 días, y abriendo una partida de la v295. Falta ver guerras y alianzas entre reinos grandes en una partida larga.
 - El reino, la corona, la vincha y la línea entre pueblos (v267): si le gustan. Se probó con dos pueblos; falta mirar tres o más, y una partida de varios años con herencias.
-- El pueblo planeado, la muralla y la frontera nuevas (v261): si le gustan. Un pueblo de una partida vieja conserva sus casas donde están; lo ordenado es lo que se construye desde ahora. Falta sentir en el celular si se nota cuando la frontera cambia. En 14 días de juego la semilla 777 cerró la empalizada, la 11 hizo dos tercios y en la 2026 un incendio la frenó; cerrada la empalizada, en la 777 desarmaron la vieja y empezaron a pasarla a piedra. Con mucha gente enferma o sin techo la muralla casi no avanza: es a propósito.
+- El pueblo planeado y la frontera nuevos (v261): si le gustan (la muralla se rehízo en la v286). Un pueblo de una partida vieja conserva sus casas donde están; lo ordenado es lo que se construye desde ahora. Falta sentir en el celular si se nota cuando la frontera cambia. En 14 días de juego la semilla 777 cerró la empalizada, la 11 hizo dos tercios y en la 2026 un incendio la frenó; cerrada la empalizada, en la 777 desarmaron la vieja y empezaron a pasarla a piedra. Con mucha gente enferma o sin techo la muralla casi no avanza: es a propósito.
 - Nada sobre la montaña (v256): el campamento o castillo de una partida vieja que ya estaba sobre roca se queda donde está; todo lo demás se muda.
 - Los campos integrados al suelo (v244): si le gustan. Arar una casilla repinta un pedacito (unos 5 ms en la nube); falta sentirlo en el celular.
 - Las cuevas y el volcán integrados a la montaña (v241): si ahora sí le gustan.
@@ -51,7 +99,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 
 ## Falta hacer
 
-- **Publicar en Steam** (meta del dueño, 2026-12-24). Hecho: el programa de Windows (v237) y los sprites en la placa de video (v240). Propuesto, sin respuesta: tutorial, logros y guardado en la nube de Steam (la carpeta `partidas` ya está lista para eso). Lo que se paga, la cuenta de Steam y pasar el repositorio a privado los decide él. El `.exe` no está firmado: fuera de Steam, Windows muestra un aviso la primera vez.
+- **Publicar en Steam** (meta del dueño, 2026-12-24). Hecho: el programa de Windows (v237) y los sprites en la placa de video (v240). Los logros están en el juego desde la v280; falta cargarlos en Steam (mismos `id`) y avisarle cuando se gana uno. Propuesto, sin respuesta: tutorial y guardado en la nube de Steam (la carpeta `partidas` ya está lista para eso). Lo que se paga, la cuenta de Steam y pasar el repositorio a privado los decide él. El `.exe` no está firmado: fuera de Steam, Windows muestra un aviso la primera vez.
 - **Hachas y picos:** el aldeano todavía los toma del almacén sin caminar hasta ahí (`src/ai/jobs/villager-jobs.js`). La azada y la lanza sí se van a buscar.
 - **Zorros:** que la madre mude a los cachorros en la boca cuando le molestan la madriguera (idea, no pedido).
 
@@ -63,6 +111,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - **Mínimo de 2 parejas.** La regla pide que ninguna especie se pierda. La v201 sacó los topes y la protección de las especies casi extintas. Algunas reciben animales de afuera cuando quedan pocos (`arrivals` en `src/world/critter-life.js`), pero en simulaciones de la v202 conejos y búhos quedaron en 2 o 3 en alguna isla. Falta medirlo en la versión actual y, si pasa, resolverlo sin fórmulas que cuenten animales.
 - **Conejos, ratones y búhos** suben y bajan mucho de un año a otro según la isla. Con grupos de 2 a 10 animales pesa el azar: comparar tres semillas y las causas de muerte (`stats.deathsOf`), no un solo número.
 - **Tortugas de tierra (v231).** Después de dos años quedan 12 en la semilla 2026 y 16 en la 11 (empiezan 6). La 777 se probó solo 24 días y falta mirar del tercer año en adelante, cuando las primeras crías ya se reproducen. Que el águila suelte una sobre las piedras se comprobó forzándolo: por su cuenta no pasó en dos años.
+- **Orilla y cardumen (probado y no publicado).** Con la v299 aprobada se probó que los peces vean la orilla antes de llegar, se separen y copien el rumbo del vecino. Casi no se notaba (encimados: de 8 % a 7 % del tiempo) y doblaban un 40 % más seguido, así que no se subió. Solo si el dueño lo pide.
 - **Ballena muerta.** En la v202 casi nadie la comía. Después se sumó que los tiburones coman por turnos (v217) y que los muertos tengan su dibujo (v219). Falta comprobar en una simulación larga que alimente de verdad a los carroñeros.
 - **Krill.** Desde la v206 cada punto es un krill con su vida que además vale por miles iguales a él. El dueño había rechazado las "nubes de kilos"; no volver a eso.
 
@@ -70,4 +119,4 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 
 Ninguna está pedida; sirven para proponer si el dueño pregunta qué sigue:
 
-- Que los pueblos que pone el jugador usen el comercio, la diplomacia y las colonias que ya están programados (hoy se hacen con pueblos vecinos, apagados en Modo Dios).
+- Que los pueblos que pone el jugador usen el comercio y la diplomacia que ya están programados (hoy se hacen con pueblos vecinos, apagados en Modo Dios).

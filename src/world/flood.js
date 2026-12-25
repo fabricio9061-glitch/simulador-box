@@ -7,6 +7,7 @@ import { FIRST_LAND } from './biomes.js';
 import { initLakes } from './lakes.js';
 import { floatText, burst } from '../core/fx.js';
 import { die } from './critter-mind.js';
+import { dropQuarry } from './quarry.js';
 
 const LAND = new Set(['jaguar', 'monkey', 'anteater', 'crab', 'tortoise']);      // se mojan y nadan hasta la orilla
 const WATER = new Set(['pfish', 'tadpole', 'shark', 'duck', 'caiman', 'turtle', 'frog']);   // tienen lago (o mar) propio
@@ -25,6 +26,7 @@ export function terrainChanged(grid, world, tick = grid.tickNow ?? 0) {
     if (grid.ore?.[i]) { grid.ore[i] = 0; rocks++; }
   }
   if (rocks && grid.oreList) { grid.oreList = grid.oreList.filter(i => grid.ore[i]); grid.oreVersion = (grid.oreVersion ?? 0) + 1; }
+  dropQuarry(grid);
   for (const a of grid.anthills ?? []) if (!a.dead && wet(a.y * w + a.x)) {
     a.dead = true; a.flooded = true;
     floatText(a.x + 0.5, a.y - 0.4, `Se inundó el ${a.name}`, '#cfe8ff', 'event'); burst(a.x + 0.5, a.y + 0.5, 'splash');
@@ -68,7 +70,7 @@ const DROWN = 900;
 const inWater = (grid, i) => i >= 0 && (grid.lakeId?.[i] ?? -1) >= 0 && !!grid.lakeWet?.[i];   // agua de verdad (el fondo de un lago seco se camina)
 function shoreDir(grid, x, y) {
   const w = grid.w;
-  for (let r = 1; r <= 24; r++) {
+  for (let r = 1; r <= 60; r++) {
     let best = null, bd = 1e9;
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
@@ -98,14 +100,16 @@ export function critterSwim(grid, c, tick) {
 export function ecsSwim(w, grid, tick) {
   const bio = grid.map.bio;
   for (const e of [...w.query('Mover', 'Position')]) {
-    const m = w.get(e, 'Mover'); if (!m.swim) continue;
+    const m = w.get(e, 'Mover'); if (!m.swim || m.aloft) continue;
     const p = w.get(e, 'Position'), i = Math.floor(p.y) * grid.w + Math.floor(p.x);
     if (i < 0 || i >= bio.length) continue;
     if (!m.swim) continue;                                              // (solo los que el agua agarró en tierra: los botes navegan solos)
-    if (!inWater(grid, i)) { m.swim = 0; burst(p.x, p.y, 'splash'); continue; }
+    if (!inWater(grid, i)) { m.swim = 0; m.out = 1; burst(p.x, p.y, 'splash'); continue; }
     if (m.swim === 25 && tick - (m.swimSaid ?? -1e9) > 2400) { m.swimSaid = tick; floatText(p.x, p.y - 0.6, '¡Al agua! Nada hasta la orilla', '#cfe8ff'); }
     m.swim++; m.path.length = 0; m.vx = m.vy = 0;
-    if (m.swim % 30 === 1) m.shore = shoreDir(grid, p.x, p.y);
+    if (m.swim % 30 === 1 || m.swim === 2) m.shore = shoreDir(grid, p.x, p.y);
+    const b = w.get(e, 'Brain');
+    if (b) { b.asleep = false; b.nextThink = Math.max(b.nextThink, tick + 2); b.label = m.shore ? 'Nada hacia la orilla' : 'Nada, pero no ve la orilla'; }
     const s = m.shore;
     if (s) { const dx = s[0] - p.x, dy = s[1] - p.y, d = Math.hypot(dx, dy) || 1; m.lx = p.x; m.ly = p.y; p.x += dx / d * 0.03; p.y += dy / d * 0.03; }
     const H = w.get(e, 'Health');

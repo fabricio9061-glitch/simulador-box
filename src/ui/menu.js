@@ -1,10 +1,12 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=279';
+import { iconURL } from './icons.js?v=312';
 import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=242';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=312';
+import { medal } from './medals.js?v=312';
 import { list, get, newest, nameFor } from '../core/worlds.js?v=237';
 import { generateTerrain, classify } from '../world/terrain.js';
-import { RGB, FIRST_LAND } from '../world/biomes.js';
+import { RGB, TAG, FIRST_LAND } from '../world/biomes.js';
 
 const TOUCH = matchMedia('(pointer:coarse)');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);   // el nombre lo escribe quien juega, o viene en un archivo
@@ -38,6 +40,7 @@ export function buildMenu(el, ui) {
         ${last ? big('continue', 'Continuar', `${esc(last.name)} · ${facts(last[newest(last)])}`, true) : ''}
         ${big('new', 'Mundo nuevo', '', !last)}
         ${all.length ? big('worlds', 'Mis mundos', plural(all.length, 'guardado', 'guardados')) : big('import', 'Abrir archivo')}
+        ${big('feats', 'Logros', `${count()} de ${total}`)}
         ${big('options', 'Opciones')}
         ${ui.desk ? big('quit', 'Salir del juego') : ''}</nav><span class="mver">v${ui.version}</span></div>`;
     },
@@ -47,6 +50,7 @@ export function buildMenu(el, ui) {
         ${big('resume', 'Seguir jugando', '', true)}
         ${big('save', 'Guardar', back ? `Último: día ${back.day}, ${ago(back.savedAt)}` : 'Deja un punto al que podés volver')}
         ${back ? (sure === 'restore' ? ask('restore', `¿Volver al día ${back.day}? Se pierde lo que pasó después.`, 'Volver') : big('sure:restore', 'Volver a lo guardado', `Día ${back.day}`)) : ''}
+        ${big('feats', 'Logros', `${count()} de ${total}`)}
         ${big('options', 'Opciones')}
         ${big('export', 'Descargar una copia', 'Un archivo para llevar a otro equipo')}
         ${big('exit', 'Salir al menú principal', 'Se guarda solo')}</div></section>`;
@@ -71,13 +75,24 @@ export function buildMenu(el, ui) {
           ${sure === w.id ? ask('delete:' + w.id, '¿Borrarlo para siempre?', 'Borrar') : `<div class="mact"><button class="mb main" data-go="open:${w.id}">Jugar</button><button class="mb" data-go="sure:${w.id}">Borrar</button></div>`}</article>`;
       }).join('')}</div>` : '<p class="mempty">Todavía no hay mundos guardados.</p>', '<button class="mbtn" data-go="import"><b>Abrir archivo</b></button>');
     },
+    feats() {
+      const bar = (n, of) => `<span class="mbar"><i style="width:${Math.round(n / of * 100)}%"></i></span>`;
+      const one = a => {
+        const g = feats.got[a.id], hidden = a.group === 'secret' && !g, n = progress(a);
+        const foot = g ? `<em>${esc(g.world)}${g.world ? ' · ' : ''}día ${g.day}</em>` : a.goal ? `${bar(n, a.goal)}<em>${n} de ${a.goal}</em>` : '';
+        return `<li class="${g ? 'won' : ''}"><img src="${medal(a, !!g)}" alt=""><div><b>${hidden ? 'Secreto' : a.name}</b><p>${hidden ? 'Se descubre cuando pasa' : a.text}</p>${foot ? `<div class="mfoot">${foot}</div>` : ''}</div></li>`;
+      };
+      return card('Logros', `<div class="mall"><b>${count()} de ${total}</b>${bar(count(), total)}</div>${FEAT_GROUPS.map(([id, name]) => {
+        const all = FEATS.filter(a => a.group === id);
+        return `<h3 class="msub">${name} <small>${all.filter(a => has(a.id)).length} de ${all.length}</small></h3><ul class="mfeats">${all.map(one).join('')}</ul>`;
+      }).join('')}`, '', 'wide');
+    },
     options() {
       const s = settings, inGame = base === 'pause', w = ui.current();
       const body = {
         gfx: () => line('Shaders', ui.shaders.slow ? 'Se apagaron solos porque el juego iba lento. Podés prenderlos igual' : 'Sol y sombras, agua que brilla, bruma y noche con luces', sw('shaders', ui.shaders.on))
           + line('Calidad del dibujo', s.quality === 'auto' ? 'Automática: la baja sola si el juego anda lento' : 'Más baja va más fluido, más alta se ve más nítido', seg('quality', s.quality, [['auto', 'Automática'], ['high', 'Alta'], ['mid', 'Media'], ['low', 'Baja']]), true)
           + line('Nubes', 'Las que pasan por encima del mapa', sw('clouds', s.clouds))
-          + line('Textos en el mapa', 'Lo que dicen los animales y la gente, y los +1 de lo que juntan', sw('texts', s.texts))
           + `<div class="mpc">${line('Tamaño de los menús', '', seg('ui', s.ui, [[100, 'Normal'], [115, 'Grande'], [130, 'Muy grande']]), true)}</div>`
           + (ui.fullscreen.can ? line('Pantalla completa', '', sw('full', ui.fullscreen.on)) : ''),
         sound: () => line('Sonido', TOUCH.matches ? 'Si no se oye nada, fijate que el teléfono no esté en silencio' : 'También con la tecla M', sw('sound', !s.mute))
@@ -129,7 +144,7 @@ export function buildMenu(el, ui) {
       for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
         const isLand = bio[i] >= FIRST_LAND; land += isLand;
         const k = isLand ? 1 + Math.max(-0.25, Math.min(0.25, (elev[i] - elev[Math.max(0, i - W - 1)]) * 9)) : 1;
-        for (let c = 0; c < 3; c++) im.data[i * 4 + c] = RGB[bio[i]][c] * k;
+        for (let c = 0; c < 3; c++) im.data[i * 4 + c] = (TAG[bio[i]] ?? RGB[bio[i]])[c] * k;
         im.data[i * 4 + 3] = 255;
       }
       ctx.putImageData(im, 0, 0);
@@ -145,7 +160,7 @@ export function buildMenu(el, ui) {
     if (act === 'nosure') show(screen, false);
     else if (act === 'back') back();
     else if (act === 'new') { draft = freshDraft(); show('new'); }
-    else if (act === 'worlds' || act === 'options') show(act);
+    else if (act === 'worlds' || act === 'options' || act === 'feats') show(act);
     else if (act === 'dice') { draft.seed = Math.floor(Math.random() * 99999); el.querySelector('#mseed').value = draft.seed; el.querySelector('#mname').placeholder = nameFor(draft.seed); preview(); }
     else if (act === 'create') ui.onCreate({ ...draft, name: draft.name.trim() || nameFor(draft.seed) });
     else if (act === 'continue') ui.onOpen(list()[0].id);
@@ -208,6 +223,7 @@ export function buildMenu(el, ui) {
   return {
     home() { base = 'home'; sure = null; show('home'); },
     pause() { base = 'pause'; sure = null; show('pause'); },
+    feats() { if (base) show('feats'); },
     wait() { show('wait'); },
     close() { base = null; show(null); },
     get isOpen() { return !!screen; }, get atHome() { return base === 'home'; },

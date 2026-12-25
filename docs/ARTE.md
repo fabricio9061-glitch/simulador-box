@@ -42,7 +42,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Árboles | 32x48 (acacia 40x48), 5 formas por especie; de lejos, el mismo dibujo a la mitad | `render/plants.js`, `render/plants-far.js` |
 | Arbusto de bayas | 32x24, 3 formas | `render/plants.js` |
 | Piedras y minerales | 8 puntos por casilla, unos 14 de ancho, 3 estados de gastado | `cropOf` en `render/diggings.js` |
-| Hormiguero / madriguera / osera | 8 / 5 / 11 puntos de alto | `gather` en `render/diggings.js` |
+| Hormiguero / madriguera / osera | 4 / 5 / 11 puntos de alto (el hormiguero, unos 7 de ancho: menos de una casilla) | `gather` en `render/diggings.js` |
 
 - Todos los píxeles del mismo tamaño en pantalla: no agrandar un dibujo chico para que combine.
 - Los animales se dibujan de costado mirando a la **derecha**; el juego los da vuelta.
@@ -56,7 +56,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 - **Contorno:** sale del color de la parte que toca. Luz por 0,5 arriba y por 0,36 abajo; si la parte ya es oscura, por 0,75 y 0,6. Lo hace `lightAndOutline`.
 - **Brillo de borde:** un píxel por 1,14 en el lomo y la cabeza, donde da el cielo.
 - **Degradés:** pocos tonos planos (5 o 6 por material) con tramado de un píxel donde se juntan. Sin difuminar.
-- **Elegido:** el contorno pasa a amarillo.
+- **Elegido:** el contorno pasa a amarillo (`#f2c94c`) y sigue la silueta, nunca un cuadrado: `rimOf` (`pick-rim.js`) para una planta baja, `drawDigPick` (`diggings.js`) para lo que es parte del suelo, la roca y los campos.
 - **Construcciones:** cada punto guarda material y tono (`Art` en `render/build-kit.js`). La luz se suma por capas con `add` (sombra del alero, pie húmedo) y al final cae en uno de los seis tonos del material `M`: no hace falta retocar colores después.
 
 ### Colores base de los biomas (`src/world/biomes.js`)
@@ -68,6 +68,8 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Aguas bajas | `#3a86c8` | Colinas | `#7d8c4b` |
 | Playa | `#e8d58a` | Montaña | `#7b7f87` |
 | Sabana | `#b9c35b` | Nieve | `#f2f4f7` |
+| Desierto | `#dca764` | | |
+| Cerezal (pasto) | `#7fb356` | Cerezal en la leyenda y la vista previa (`tag`) | `#eba6c0` |
 
 ### Agua, de la orilla a lo hondo (`src/render/water.js`)
 
@@ -87,6 +89,8 @@ Seis tonos por suelo, sacados del color del bioma con `hueShade`: el cuarto es e
 | Tierra húmeda | `#604834` `#7a5e40` `#92734e` `#a8885e` |
 | Peladar seco | `#8e804a` `#a08e56` `#b09c62` `#c0ac72` |
 | Hojarasca | `#564428` `#7a582c` `#9c7032` `#b88e42` |
+| Pétalos en el suelo (primavera) | `#be7e8e` `#d89aac` `#ecb6c6` `#f8d4de` |
+| Hojas caídas de cerezo (otoño) | `#70302c` `#963e2e` `#ba5634` `#d67a46` |
 | Tierra arada (`TILL`, mezclada con el color del bioma) | `#3e2624` `#543528` `#6c462c` `#845936` `#9c6e44` `#b88a5a` |
 
 ![Suelo antes y ahora, v239](img/suelo-antes-y-ahora.jpg)
@@ -102,7 +106,18 @@ Seis tonos por suelo, sacados del color del bioma con `hueShade`: el cuarto es e
 - **Una planta que cubre el suelo no se arma por casilla:** cada mata sale de su lugar en el mundo (`render/wheat.js`), con color, alto y edad que cambian de a manchones. Por casilla se ven las filas y los cortes rectos.
 - **El trigo** llega al pecho de un aldeano (7 puntos más la espiga).
 - **Los surcos** van cada 4 puntos, apenas torcidos y con terrones: muy lisos parecen tablas de madera.
+- **Los pétalos del suelo salen de cada cerezo en pie** (`syncPetals`): amontonados bajo las copas y sueltos en el borde. Los que caen por el aire son de `render/petals.js`.
+
+![Un cerezal en primavera, v309](img/cerezal.jpg)
+
 - **Nada de flores ni comida dibujadas en el suelo:** las flores de verdad las pone `drawFlowers`.
+
+![Una oveja rodea el paredón y sube por la cuesta, v290](img/cuesta.jpg)
+
+![La sierra antes (izquierda) y ahora (derecha), de día y de noche, v293](img/altura-antes-y-ahora.jpg)
+
+- **La altura (2.5D) se lee por el valor, no por el detalle** (v293). Tapa: tonos 3 a 6 de la roca, un poco más clara por escalón. Paredón: tonos 0 a 2, con vetas paradas. Filo: el tono más claro, una línea seguida. Al pie, sombra corta y pareja. Si las vetas del paredón llegan al tono de la tapa, o le crece pasto en el medio, parece una pendiente que se puede bajar. Referencias: [Slynyrd 43](https://slynyrd.com/blog/2023/3/26/pixelblog-43-top-down-tiles-part-2) (sombra corta e igual para todo, contraste para que se lea), [Tiny Swords](https://pixelfrog-assets.itch.io/tiny-swords/devlog/1138989/tilemap-guide) (cada nivel con su color y sombra debajo) y [desniveles en un mundo de casillas](https://blakecrosley.com/pt-BR/blog/pixel-art-elevation-ledges-bridges) (pared que frena y escalera que la corta).
+- **Cuestas** (v290, `ramp` en `ground.js`): escalones bajos de roca gastada con tierra pisada (`P.scree`, roca mezclada con tierra), abiertos en abanico abajo y deshechos en las puntas. Un parche marrón parejo parecía un cajón apoyado sobre la roca.
 
 ### Árboles y plantas (`src/render/plants.js`, `flowers.js`, `grass.js`, `farms.js`)
 
@@ -117,9 +132,17 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Árboles antes y ahora, v243](img/arboles-antes-y-ahora.jpg)
 
+- **El desierto** (`desertAt` en `ground.js`): arena con dunas de lomo claro y caída en sombra, pedregal y barro partido, en siete tonos sacados del color del bioma. No cuaja la nieve, tampoco en el oasis (`warmAt`).
+- **El cactus gigante** (`drawSaguaro`) es un cilindro con costillas y espinas salteadas, apenas más claras que el verde: en filas parejas y blancas parecían una trama. Se arruga cuando hace días que no llueve, florece en primavera y no se mueve con el viento. La flor de la punta va suelta; una franja blanca corrida se leía como nieve.
+
+![El desierto](img/desierto.jpg)
+
 - **La copa son bochas de penachos**, no una mancha con ruido: cada penacho tiene lomo claro y base oscura, y se dibujan de arriba hacia abajo (`crown`). La bocha de adelante le hace sombra a la de atrás.
 - **El color sigue a la estación** (`foliage`): claro en primavera, hondo en verano, cada árbol con su tono en otoño, ramas peladas con nieve en invierno. En primavera y verano no hay árboles naranjas.
 - **Las ramitas de un píxel no llevan borde** (`p.fine`): con borde se empastan.
+- **La fruta cuelga y se cuenta** (`hang`, v300): el dibujo muestra cuánta tiene de verdad ese árbol (`fruitLevel`, de 0 a 3) y cambia cuando la juntan. Va repartida por la copa, de 2x2 (una sola las olivas y las cerezas) con una luz arriba a la izquierda. Los colores de cada fruta están en `src/data/harvest.js`.
+- **Cada frutal se reconoce sin fruta:** el olivo es gris verdoso y de tronco torcido, el bananero es un tallo de vainas pardas con hojas anchas, rajadas, que se arquean (`drawBanana`; al dueño no le gustó el primero, verde claro y sin sombra: "no concuerda con los sprites de otros árboles"), el naranjo tiene la copa redonda y oscura.
+- **Las matas útiles** (`src/render/herbs.js`) son bajas, del alto del pasto: motas blancas el algodón, flor blanca con centro amarillo la manzanilla, hojas en espiga la menta, roseta de puntas el aloe. En el campo, girasoles y algodón van en hileras y se ordenan con quien camina, como el trigo.
 - **No estirar un cuadro:** si algo es más ancho, el cuadro es más ancho.
 
 ### Piedras y minerales (`cropOf` y `seamAt` en `src/render/diggings.js`)
@@ -128,6 +151,10 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **Son un pedazo de sierra que asoma, no una piedra dibujada:** `cropOf` solo dice qué forma tiene y `ground.js` la levanta y la pinta como a los paredones y las cuevas (grietas, lajas, filo de luz, sombra). El pasto crece contra el pie y hay cascotes alrededor.
 - **La veta corre por la roca** (`seamAt`): pinta igual el corte, la tapa y la sierra de alrededor, y se pierde de a poco. El oro es un hilo de un punto con cuarzo al costado; el hierro, capas de óxido de bordes limpios. Lo que no funcionó: una piedra entera manchada de naranja o de amarillo (v259), y las vetas con puntitos al azar, que parecen ruido.
+- **La cantera** (v305, `pit` en `ground.js`): un solo hueco aunque piquen varias casillas. Atrás, un corte bajo de 3 puntos en tonos 0 a 2 con filo de luz encima; el piso, parejo, mezcla la roca con polvo de tierra (`P.scree`). La primera versión solo subía y bajaba la luz de la roca: se perdía entre las grietas.
+
+![Una cantera al borde de la sierra, v305](img/cantera.jpg)
+
 - La obsidiana son lascas de vidrio paradas (`shards`).
 - Siete tonos por mineral, para que caigan en los mismos escalones que la roca:
 
@@ -144,10 +171,16 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **Nubes** (`clouds.js`): muchos copos redondos; la altura y la luz de cada punto son las del copo más alto. Seis tonos, de `#8a9ac2` a `#fffdf6`, con el grano del suelo y el borde medio transparente. Todas las sombras van debajo de todas las nubes.
 - **Algas** (`algae.js`): crecen en manchones por ruido, no por casilla. Apagadas y a medio transparentar: opacas parecían arbolitos parados en el mar. En el mar no van donde rompe la ola.
+- **Nenúfares** (`lilies.js`, v308): 32 puntos por casilla, como la rana que se les para encima. Hoja ovalada (alto 0,66 del ancho) con su tajo, nervios, canto claro arriba y sombra corta en el agua. Seis tonos, de `#1d4a40` a `#a4ca6a`; en otoño, otros seis amarillos y pardos. Tres de cada cuatro brotan pegadas a otra: repartidas parejo parecían puntitos.
+
+![Nenúfares con una rana, v308](img/nenufares.jpg)
+
 - **Fuego** (`fire.js`): lenguas finas, seis tonos, lo de afuera rojo y transparente, y el pie desparejo. La luz naranja sobre el pasto da verde flúo: por eso lleva poco verde.
 - **Íconos de Terreno y Ver** (`ui/icons-land.js`): 40x40, un terrón cortado de la isla con los tonos del suelo, y los árboles y la casa de verdad a la mitad.
 
 - **Íconos chicos** (`ui/icons.js`, v270): 16x16 (engranaje, pantalla y dado, 20x20), luz de arriba a la izquierda y sin contorno negro. Un edificio en su ficha es su propio dibujo a la mitad (`townIcon`), nunca un ícono aparte.
+
+- **Medallas de los logros** (`ui/medals.js`, v280): 48x48, aro redondeado de bronce, plata u oro con seis tonos, y adentro un cielo de tres franjas, una lomita y los sprites del juego. Sin ganar, la misma medalla en los verdes grises del panel.
 
 ### Nidos de aves (`src/render/bird-nests.js`, v271)
 
@@ -185,6 +218,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - Cada especie anda a su manera: el conejo a saltos, la hormiga de a tres patas, la serpiente ondulando.
 - Pasto y árboles se mecen con el viento, corridos de a píxeles enteros.
 - Si algo tapa a una criatura o a un aldeano (la copa de un árbol, una mata de bayas), se vuelve transparente (0,42) de a poco. Si el animal está adelante, no. Tampoco si está en su nido o en una rama, ni por una mata detrás de la copa (v278).
+- **Las piedras y vetas** hacen lo mismo (0,5; v306). La piedra está pintada en el suelo: aclarar solo su recorte deja al animal como parado encima. Por eso va debajo un pedazo de suelo liso de al lado con la forma de la piedra (`underRock` en `ground.js`).
 
 ![Animales en el juego, v217](img/animales.jpg)
 
@@ -208,18 +242,22 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 - **Alas** (`render/feathers.js`): cobertoras claras arriba, remeras largas y oscuras abajo, la punta más oscura. Plegada (`wingFold`), abierta (`wingOpen`: las puntas se separan como dedos en águila y buitre), de piel con dedos (`wingSkin`, murciélago) y la cola en abanico (`tailFan`).
 - **Pichones:** cuerpo de plumón (`flesh` con pelaje suave), cabeza grande, pico corto.
-- **Peces fuera del agua** (`render/fish.js`), de costado: cada especie en `FISHES` (lomo, costado, panza, aletas, dibujo). La misma pintura salta, queda varada, flota muerta y es el ícono.
+- **Peces saltando o en la orilla** (`render/fish-leap.js`, v294): los colores de `TOPS` sin teñir, la panza de `FISHES`, sin contorno, al píxel fino de los que nadan. La columna se apoya en la curva del vuelo (`LEAP` en `pond-life.js`), así que el cuerpo se dobla solo; lo que está bajo la superficie se pinta teñido.
+- **Pez de costado con contorno** (`render/fish.js`): cada especie en `FISHES` (lomo, costado, panza, aletas, dibujo). La misma pintura queda varada, flota muerta y es el ícono.
 - **Peces y tiburón nadando** (`render/from-above.js`, v258), **desde arriba**: lomo oscuro al medio, costados claros, un ojo a cada lado, aletas a los costados y cola que ondula; el cuerpo gira hacia el rumbo. Colores en `TOPS`, más vivos que de costado porque el agua los apaga, y otros más claros de noche (`NIGHT`). Nada de sombras finas abajo: parecían patas.
-- **Cómo se dobla el que nada** (`spine`, v274): nada de soga. El rumbo gira con un resorte; el cuerpo hace una sola curva hacia ese lado, de 0,95 radianes como mucho; encima, la onda, casi nula en la cabeza y grande en la cola, que se agranda y apura con el esfuerzo. `glide` reparte cada paso del mundo entre los cuadros, sin tironcitos.
-- **Bajo el agua no hay contorno** (`s.soft` en `bake`) y el color se mezcla 22 a 38 % con el del agua (`wet`), más cuanto más hondo; de noche se usan los colores vivos. Elegido, siempre borde amarillo.
-- **Cocodrilo en el agua:** de costado, medio hundido: el cuerpo apagado bajo el agua y, encima, la franja de arriba nítida (ojos, nariz, lomo). Así está desde la v279, pero el dueño prefirió después el dibujo desde arriba de la v275: hay que volver a ese (ver PENDIENTES). La boca se abre de arriba abajo: la mandíbula de arriba se ve más corta y la de abajo asoma; dos mitades en V parecen una cabeza partida.
+- **Cómo se dobla el que nada** (`spine`, v274; desde la v299 solo la tortuga, los demás van con `follow`): el rumbo gira con un resorte; el cuerpo hace una sola curva hacia ese lado, de 0,95 radianes como mucho; encima, la onda, casi nula en la cabeza y grande en la cola, que se agranda y apura con el esfuerzo. `glide` reparte cada paso del mundo entre los cuadros, sin tironcitos.
+- **El que nada va parejo** (`follow`, v299): peces, tiburón, ballena y cocodrilo avanzan siempre a la misma velocidad, sin envión ni paradas, y cada vértebra pasa por donde pasó la cabeza, así el cuerpo se curva sobre el camino de verdad. La onda no se corta nunca. Los impulsos de la v285 no gustaron. Marcas pocas y grandes, fijas al cuerpo: las chiquitas titilan.
+- **Bajo el agua no hay contorno** (`s.soft` en `bake`) y el color se mezcla 22 a 38 % con el del agua (`wet`), más cuanto más hondo (el tiburón, 42 a 46 %). Peces y tiburón, además (v295, `s.soft = 'deep'`), dejan pasar el agua de verdad: `wet(color, tinte, opacidad)`, con el lomo casi entero (0,84 a 0,94), los costados menos (0,6 a 0,76) y las aletas y la cola a la mitad; tampoco llevan luz de borde. Nada de espuma en puntitos alrededor: parecen píxeles sueltos. De noche se usan los colores vivos. Elegido, siempre borde amarillo.
+- **Cocodrilo en el agua** (`caimanAbove`, v283): desde arriba, el cuerpo teñido y, secos, los ojos, la nariz y el lomo; acechando, solo ojos y nariz. Las patas van echadas hacia atrás, pegadas al cuerpo: abiertas parecía una lagartija. Dobla solo mientras avanza (`logTo` en `world/steer.js`). La boca se abre de arriba abajo: la mandíbula de arriba se ve más corta y la de abajo asoma; dos mitades en V parecen una cabeza partida.
+
+![El cocodrilo en el agua](img/cocodrilo-desde-arriba.jpg)
 - **La ola pasa por encima de lo que está en la arena** (v276): lo que se dibuja después del mar usa `washAt` (¿llegó la ola hasta acá?) y `washOver` (pinta esa agua encima). La cueva del cangrejo se llena en 0,3 s, se vacía en 2,6 y la arena se seca en 11.
 
 ![Los peces antes y desde la v274](img/nadar-desde-arriba.jpg)
 
 ![Peces y tiburón, antes y desde arriba, v258](img/peces-desde-arriba.jpg)
 
-- **Ballena nadando** (`whaleAbove`, v260), también desde arriba. No colea de costado como un pez: la cola, acostada, se acorta y se alarga. Cuanto más hondo, más teñida de agua; en la superficie, el lomo seco.
+- **Ballena nadando** (`whaleAbove`, v260), también desde arriba. No colea de costado como un pez: la cola, acostada, se acorta y se alarga. Cuanto más hondo, más teñida de agua. Desde la v297, costados, aletas y cola dejan pasar el agua (0,68 y 0,52) y no lleva contorno; al respirar asoma de a poco (`surf`, de 0 a 1) solo el medio del lomo, seco, de la cabeza a la mitad del cuerpo.
 
 ![Ballena, antes y desde arriba, v260](img/ballena-desde-arriba.jpg)
 
@@ -236,6 +274,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 - **La cabeza** se dibuja píxel por píxel (`FACE` de `render/rig-human.js`): 9x9 de costado, 8x9 de frente, 8x8 los chicos. Los ojos, de 1x2, sin blanco. Barba en `BEARD`.
 - **Cada uno es distinto** (`styleOf`): peinado, barba, pantalón y delantal salen de su semilla, `(e * 0.6180339) % 1`. Quien dibuje a un aldeano en otro lado (ficha, ícono, de lejos) usa `humanFrame` con esa semilla, así es el mismo.
+- **El color de la túnica o el vestido es el del reino** (v301): lo da `dressed` (`realm-cloth.js`). Quien dibuje a un aldeano le pasa sus genes por ahí. Los 24 colores están en `COLORS` de `world/realm.js`: uno nuevo tiene que distinguirse de todos en la ropa y en la frontera.
 - **Ropa:** túnica corta con cinturón, pantalón de lana y botas; ellas, vestido hasta la bota que sigue a las piernas (`skirt`). Seis tonos por tela, hombros con luz.
 - **Lo que lleva puesto o cargado** se pinta dentro del cuerpo (`outfit` en `entity-render.js`), nunca como rectángulos encima.
 - **Los viejos** encanecen.
@@ -245,6 +284,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 - El muerto se dibuja con su propio cuerpo, tumbado y con las patas tiesas hacia arriba (con las patas abajo parecía echado). Sangre solo si lo mataron o lo comieron. Después costillas y huesos (`render/dead.js`).
 - La llama depende de lo que arde: baja en el pasto, en la copa y al pie del árbol, grande en las casas.
+- **Un ser que se quema** (`render/burning.js`, v284): lenguas sueltas con el punto del animal, las altas detrás y las bajas adelante, más rojas que las del incendio y con el borde bordó (`#70161e`), porque sobre la lava amarilla la llama amarilla se pierde. Lo que más se nota es el cuerpo, que se pone negro por manchones (`charred`). Achicar los cuadros del incendio no sirvió: quedaban bolas.
 - La lava es un río, no una mancha: el centro corre rápido y claro, los costados se enfrían en rojo, la costra flota y al final queda roca oscura con grietas encendidas (`render/lava.js`).
 - El agua tiene cuerpo, igual que la lava (`render/water.js`). La orilla es redondeada y despareja; cerca se ve el fondo y hacia lo hondo cambia por manchas de color, no por puntitos. La cresta de una ola es una línea finita con la cara en sombra, nunca una mancha. Las olas del mar rompen y mojan la arena; en los lagos el agua solo lame la orilla.
 - Humo y vapor son bocanadas redondas, no cuadrados.

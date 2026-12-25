@@ -10,7 +10,7 @@ import { hutSite } from './housing.js';
 
 const SHAPE = { well: [0, 0, -1, 0], plaza: [-2, 2, -2, 2] }, ART = [-1, 1, -2, 0];                // lo que se mira si pisa roca
 const WALLS = new Set([BUILD.WALL, BUILD.PALISADE]);
-const MOVABLE = new Set(['hut', 'barracks', 'mill', 'smithy', 'healer', 'granary', 'tavern']);
+const MOVABLE = new Set(['hut', 'barracks', 'mill', 'smithy', 'healer', 'granary', 'tavern', 'press']);
 const covers = (c, x, y) => Math.abs(x - c.x) <= 3 && y >= c.y - 2 && y <= c.y + 3;   // el dibujo del edificio tapa la cueva
 
 // Los cultivos que habían quedado debajo de una casa, la hoguera o el pozo se levantan.

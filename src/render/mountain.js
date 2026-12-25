@@ -3,6 +3,9 @@
 import { hash } from '../core/rng.js';
 import { B, FIRST_LAND } from '../world/biomes.js';
 import { vnoise as grid2, lerpArr } from './noise.js';
+import { caveSeed } from '../world/caves.js';
+
+export const GX = 8;                                      // puntos por casilla
 
 const vnoise = (x, y, k) => grid2(x * 0.82 + y * 0.57, y * 0.82 - x * 0.57, k);   // girado: que las lomas no queden alineadas con la pantalla
 export const isRock = b => b === B.mountain || b === B.snow;
@@ -83,13 +86,46 @@ export function rockMass(map, fx, fy) {
   return lerpArr(F.rock, F.W, F.H, ux, uy) + (vnoise(fx * 1.6, fy * 1.6, s + 810) - 0.5) * 0.3 + (vnoise(fx * 4, fy * 4, s + 811) - 0.5) * 0.12;
 }
 // Altura de la roca en un punto: el pie es bajo y el corazón de la sierra alto, con crestas que se ramifican.
+// (Poca arruga chica: repisas amplias y paredones de corrido se leen; muchos escaloncitos sueltos parecían una pendiente.)
 export function rockHeight(map, sea, fx, fy) {
   const F = fields(map), s = F.seed, d = lerpArr(F.dist, F.W, F.H, fx, fy);
   const base = 1 - Math.exp(-Math.max(0, d - 0.3) / 3.2);
   const e = Math.max(0, (lerpArr(map.elev, F.W, F.H, fx, fy) - sea) / (1 - sea) - 0.56);
   const wx = fx + (vnoise(fx / 3, fy / 3, s + 801) - 0.5) * 2, wy = fy + (vnoise(fx / 3, fy / 3, s + 802) - 0.5) * 2;
   const r1 = 1 - Math.abs(2 * vnoise(wx / 2.7, wy / 2.7, s + 803) - 1), r2 = 1 - Math.abs(2 * vnoise(wx / 1.2, wy / 1.2, s + 804) - 1);
-  return base * 0.9 + e * 1.3 + (r1 * r1 * 0.55 + r2 * r2 * 0.14) * Math.min(1, base * 1.5 + 0.2);
+  return base * 0.9 + e * 1.3 + (r1 * r1 * 0.5 + r2 * r2 * 0.05) * Math.min(1, base * 1.5 + 0.2);
 }
 // Cuánta nieve eterna hay en un punto (más de 0,5: cumbre nevada).
 export function snowMass(map, fx, fy) { const F = fields(map); return lerpArr(F.snow, F.W, F.H, fx, fy); }
+// En qué escalón está un punto de la sierra según su altura. 0 es el suelo de abajo.
+export const stepOf = (h, fx, fy, s) => 1 + Math.max(0, Math.min(5, Math.floor((h + (vnoise(fx * 3, fy * 3, s + 46) - 0.5) * 0.1) * 1.75)));
+// Cuánto mide el paredón de un escalón en la columna X (en puntos).
+export const tallAt = (X, s) => 7 + Math.round((vnoise(X / 6, 3, s + 52) - 0.4) * 4);
+// Las astillas de roca de un par de puntos se borran: sueltas parecían rayas negras.
+export function dropChips(level, mass, bw, bh) {
+  const drop = [], R4 = 4;
+  for (let y = R4; y < bh - R4; y++) for (let x = R4; x < bw - R4; x++) { const o = y * bw + x; if (level[o] && mass[o] < 0.7 && (level[o - R4] ? 1 : 0) + (level[o + R4] ? 1 : 0) + (level[o - R4 * bw] ? 1 : 0) + (level[o + R4 * bw] ? 1 : 0) < 3) drop.push(o); }
+  for (const o of drop) level[o] = 0;
+}
+
+// El paredón donde se abre cada cueva: un corte alto de la misma sierra, que se va achicando a los costados hasta perderse en la
+// ladera. Marca cuánto baja cada punto desde el filo (wall) y cuánto mide el corte ahí (wallH). La boca la pone caves.js encima.
+export const MOUTH_H = [9, 12, 7];                                // alto de la boca según su forma (arco, grieta, baja)
+export function caveWalls(map, crags, OX, OY, bw, bh, level, mass, shore, wall, wallH) {
+  for (const c of [...(map.caves ?? []), ...crags]) {
+    const crag = c.z != null, mx = crag ? c.x * GX : (c.x + 0.5) * GX, my = crag ? c.y * GX + 1 : (c.y + 1) * GX, sd = crag ? Math.floor(hash(c.x, c.y, 94) * 9999) : caveSeed({ map }, c), high = crag ? c.z * GX + 3 : MOUTH_H[sd % 3] + 8, left = crag ? 11 + hash(c.x, c.y, 95) * 3 : 30 + hash(c.x, c.y, 95) * 14, right = crag ? 11 + hash(c.x, c.y, 96) * 3 : 30 + hash(c.x, c.y, 96) * 14, blunt = crag ? 4.5 : 1.7;   // un peñasco suelto: angosto y de costados parados
+    if (mx + 46 < OX || mx - 46 > OX + bw || my + 12 < OY || my - 50 > OY + bh) continue;
+    for (let X = Math.max(OX, Math.floor(mx - left)); X < Math.min(OX + bw, mx + right); X++) {
+      const u = Math.abs(X - mx) / (X < mx ? left : right), out = Math.min(1, u * 2.5);
+      const foot = Math.round(my - u ** 1.6 * (crag ? 3 : 9) + (vnoise(X / 7, 2, sd + 1) - 0.5) * 7 * out), H1 = Math.round(high * (1 - u ** blunt) + (vnoise(X / 6, 9, sd + 2) - 0.4) * 7 * (0.4 + out) + 3 * (1 - u));
+      if (H1 < 3) continue;
+      const back = H1 + 4 + (1 - u * u) * (crag ? 4 : 9) + (vnoise(X / 5, 4, sd + 3) - 0.5) * 8, below = foot - OY >= 0 && foot < OY + bh ? level[(foot - OY) * bw + X - OX] : 0;
+      for (let k = 1; k <= back; k++) {
+        const Y = foot - k, o = (Y - OY) * bw + X - OX;
+        if (Y < OY || Y >= OY + bh || shore[o] < 0.55) continue;
+        if (k <= H1) { wall[o] = H1 - k + 1; wallH[o] = H1; level[o] = below; mass[o] = Math.max(mass[o], 0.8); }
+        else if (level[o] <= below) { level[o] = below + 1; mass[o] = Math.max(mass[o], 0.8); }                 // arriba del filo sigue la montaña
+      }
+    }
+  }
+}

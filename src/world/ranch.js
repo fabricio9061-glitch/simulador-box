@@ -133,7 +133,7 @@ export function planPens(w, grid, village, tick, adults) {
   const free = (x, y) => {
     if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) return false;
     const i = y * grid.w + x;
-    return canPlow(grid, x, y) && !nearDen(grid, x, y) && !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === 0 && !(grid.road?.[i] > 1) && grid.street?.[i] !== 2;
+    return canPlow(grid, x, y, false) && !nearDen(grid, x, y) && !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === 0 && !(grid.road?.[i] > 1) && grid.street?.[i] !== 2;
   };
   const { D } = landField(grid, village.center, 40, village.id ?? 0), mask = wallMask(grid, village), homes = buildingsOf(grid, village), G = grid.w, spots = [];
   for (let oy = cy - 30; oy <= cy + 30; oy++) for (let ox = cx - 30; ox <= cx + 30; ox++) {   // cerca caminando, con pasto, sin comerse el campo ni la calle

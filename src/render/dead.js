@@ -6,16 +6,18 @@
 // Y si el cazador lo guardó (ai/larder.js), el montón que le echó encima lo tapa por el medio: asoman la cabeza y las
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
-import * as KIT from './rig-kit.js?v=279';
-import * as BODY from './body.js?v=279';
-import * as BEASTS from './beasts.js?v=279';
-import * as BIG from './bodies.js?v=279';
-import * as PRI from './primate.js?v=279';
-import { paintFish } from './fish.js?v=279';
-import * as AVI from './avian.js?v=279';
-import * as SHORE from './shore-bodies.js?v=279';
-import { critterRig } from './critter-rig.js?v=279';
-import { flesh, limb, voval, tuft } from './flesh.js?v=279';
+import { readPixels } from './read-pixels.js';
+import * as KIT from './rig-kit.js?v=312';
+import * as BODY from './body.js?v=312';
+import * as BEASTS from './beasts.js?v=312';
+import * as BIG from './bodies.js?v=312';
+import * as PRI from './primate.js?v=312';
+import { paintFish } from './fish.js?v=312';
+import * as AVI from './avian.js?v=312';
+import * as SHORE from './shore-bodies.js?v=312';
+import { critterRig } from './critter-rig.js?v=312';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=312';
+import { flesh, limb, voval, tuft } from './flesh.js?v=312';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -32,7 +34,7 @@ export function stageOf(car) {
   return f > 0.93 ? 0 : f > 0.68 ? 1 : f > 0.38 ? 2 : f > 0.14 ? 3 : 4;
 }
 const rotOf = (car, tick) => { const d = (car.rotAt - tick) / TICKS_PER_DAY; return d < 0.6 ? 2 : d < 1.4 ? 1 : 0; };
-const CALM = new Set(['vejez', 'edad', 'hambre', 'sed', 'frío', 'enfermedad', 'ahogado', 'ahogada', 'fuego', 'hielo', 'sequía', 'sin agua', 'fuera del agua', 'agua dulce', 'huérfano', 'lava', 'parto', 'otra', 'fiebre', 'infección', 'sarna', 'tristeza']);
+const CALM = new Set(['vejez', 'edad', 'hambre', 'sed', 'frío', 'enfermedad', 'ahogado', 'ahogada', 'fuego', 'hielo', 'sequía', 'sin agua', 'fuera del agua', 'agua dulce', 'huérfano', 'lava', 'parto', 'otra', 'rayo', 'caída', 'fiebre', 'infección', 'sarna', 'tristeza']);
 export const bloody = car => !CALM.has(car.cause) || stageOf(car) > 0;
 
 // El cuadro del muerto. o: { species o k, color, sex, young, shrink, seed, sp, sz, car, tick, pick }
@@ -51,7 +53,7 @@ export function deadFrame(o) {
     if (hid > 0.05) heap(car.how ?? 'soil', hid, body.w, body.h, lcg(o.seed * 31 + 7));
     origin(0, 0);
   });
-  CACHE.set(key, f = { img, ax: GX, ay: GY, w: body.w, k: body.k ?? 1 });
+  CACHE.set(key, f = { img, ax: GX, ay: GY, w: body.w, h: body.h, k: body.k ?? 1 });
   return f;
 }
 
@@ -184,7 +186,7 @@ function flipped(id, o, st, rot, blood) {
   try {
     let r; for (let i = 0; i < 12; i++) r = critterRig(c, 5, 5, z, 1000 + i * 50, { fps: 60, tick: 0 });
     dens = r.k ?? 1;
-    const im = r.img, d = new Uint32Array(im.getContext('2d').getImageData(0, 0, im.width, im.height).data.buffer), w = im.width, h = im.height;
+    const im = r.img, d = new Uint32Array(readPixels(im.getContext('2d')).data.buffer), w = im.width, h = im.height;
     const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[y * w + x] >>> 24 > 120 ? d[y * w + x] : 0);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const v = at(x, y); if (!v || !at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1)) continue;
@@ -268,13 +270,17 @@ export function drawDead(ctx, o, x, y, S, face, wet, timeMs, pxOval) {
     ctx.fillStyle = 'rgba(0,0,0,0.22)'; pxOval(ctx, x + S, y - 0.4 * S, f.w * 0.52 * S, 2 * S, S);
     if (bloody(car) && !(car.hid > 0.3) && o.species !== 'human') { ctx.fillStyle = 'rgba(112,28,24,0.5)'; pxOval(ctx, x + face * f.w * 0.16 * S, y - 0.2 * S, f.w * 0.26 * S, 1.6 * S, S); }
   }
+  // Quemado: carbonizado; si todavía arde, con llamas.
+  const tick = o.tick ?? 0, lit = !wet && car.aflame > tick, seed = Math.floor(o.seed * 97), img = car.cause === 'lava' || car.cause === 'fuego' || car.cause === 'rayo' ? charred(f.img, 1, o.seed) : f.img;
+  if (lit) { flamesBehind(ctx, x, y, f.w, f.h, S, timeMs, seed); if (o.at) burnSmoke(car, o.at.x, o.at.y, f.w / 16, timeMs); }
   const w = f.img.width, h = f.ay + 2 - cut, sink = car.how === 'water' && car.hid ? 0.55 : 1;
   ctx.save();
   ctx.globalAlpha = sink;
   ctx.translate(Math.round(x), Math.round(y + up));
   if (face < 0) ctx.scale(-1, 1);
-  ctx.drawImage(f.img, 0, 0, w, h, -Math.round((f.ax + 1) * S), -Math.round((h - 1) * S), Math.ceil(w * S), Math.ceil(h * S));
+  ctx.drawImage(img, 0, 0, w, h, -Math.round((f.ax + 1) * S), -Math.round((h - 1) * S), Math.ceil(w * S), Math.ceil(h * S));
   ctx.restore();
+  if (lit) flamesFront(ctx, x, y, f.w, f.h, S, timeMs, seed);
 }
 // Solo el montón, para tapar a un aldeano (su cuerpo acostado lo dibuja rig-human.js).
 const HEAPS = new Map();

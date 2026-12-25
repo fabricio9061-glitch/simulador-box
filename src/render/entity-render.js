@@ -1,54 +1,58 @@
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=279';
+import { drawCave } from './caves.js?v=312';
 import { drawBearDen } from './bear-den.js';
-import { drawBorders } from './borders.js?v=279';
-import { drawWallPiece, GROUND } from './walls.js?v=279';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=279';
+import { fruitLevel } from '../world/harvest.js';
+import { drawBorders } from './borders.js?v=312';
+import { drawWallPiece, GROUND } from './walls.js?v=312';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=312';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=279';
+import { drawHoneyDrip } from './insects.js?v=312';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
-import { floaters, particles, burst, beams } from '../core/fx.js';
+import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=279';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=279';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=312';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=312';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=279';
-import { humanRig, humanFar } from './rig-human.js?v=279';
-import { drawFlag } from './flags.js?v=279';
+import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=312';
+import { humanRig, humanFar } from './rig-human.js?v=312';
+import { dressed } from './realm-cloth.js?v=312';
+import { drawFlag } from './flags.js?v=312';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=279';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=279';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=279';
+import { framed } from './build-kit.js?v=312';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=312';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=312';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js?v=279';
-import { oreItems, drawOres } from './ores.js?v=279';
+import { drawDead, heapFrame } from './dead.js?v=312';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=312';
+import { searNow } from '../world/sear.js';
+import { oreItems, drawOres, oreHides, underOre } from './ores.js?v=312';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=279';
+import * as CRITTERS from './critters.js?v=312';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
 
 const TICKS_HALF_DAY = TICKS_PER_DAY / 2;
 // El plano se ve como el edificio terminado, transparente (el muelle y la plaza tienen su propio dibujo).
-const PLAN_ART = { 5: 'barracks', 6: 'mill', 7: 'smithy', 9: 'healer', 12: 'granary', 13: 'apiary', 15: 'tavern' };
+const PLAN_ART = { 5: 'barracks', 6: 'mill', 7: 'smithy', 9: 'healer', 12: 'granary', 13: 'apiary', 15: 'tavern', 16: 'press' };
 // Una construcción con su borde (dorado si está elegida); de lejos, el mismo dibujo a la mitad.
 const build = (art, z, picked) => { const c = framed(art, picked); return z < HD_Z && !picked ? half(c) : c; };
 let snowy = 0;                                                                // cuánta nieve hay en los techos: 0, 0.4, 0.7 o 1
 const PIXEL = TILE / 8;
 // Dónde se dibujó cada ser corrido de su casilla (para que al tocarlo se elija el que se ve).
 export let drawnAt = new Map();
-const BUILDINGS = new Set(['barracks', 'smithy', 'mill', 'healer', 'storage', 'granary', 'apiary', 'tavern']);
+const BUILDINGS = new Set(['barracks', 'smithy', 'mill', 'healer', 'storage', 'granary', 'apiary', 'tavern', 'press']);
 // Copia achicada píxel a píxel (vecino más cercano), para dibujar crías y animales chicos con el mismo tamaño de píxel.
 const shrunk = new WeakMap();
 function pixelScale(src, f) {
@@ -141,11 +145,11 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     for (const c of grid.critters ?? []) if (CRITTERS.sortedCritter(grid, c)) list.push({ critter: c, x: c.x, y: c.y - 0.15 });
   }
   const FOOT = 0.2;                                                            // se ordena por los pies (dibujados 0.35 más abajo), contra el pie de cada cosa menos 0.15
-  const yOf = e => (typeof e === 'object' ? e.y : posOf(e).y + (w.has(e, 'Species') ? FOOT : 0));
+  const yOf = e => (typeof e === 'object' ? e.y : posOf(e).y + (w.has(e, 'Species') ? w.get(e, 'Mover')?.aloft ? 3 : FOOT : 0));   // en el aire: delante de todo lo que tiene al lado
   list.sort((a, b) => yOf(a) - yOf(b));                                       // los de abajo tapan a los de arriba
-  // Quién está detrás de una copa o de una mata: se vuelve medio transparente para que se lo vea (no lo "pisa").
+  // Quién está detrás de una copa, de una mata o de una piedra: se vuelve medio transparente para que se lo vea (no lo "pisa").
   // Solo por animales y aldeanos: una mata detrás de la copa no cuenta, si no el árbol queda transparente para siempre.
-  // Por cada uno: x, y, su lugar en el orden de dibujo (null: no aclara las matas, porque está trepado o en su cueva) y su medio ancho.
+  // Por cada uno: x, y, su lugar en el orden de dibujo (null: no aclara las matas ni las piedras, porque está trepado o en su cueva) y su medio ancho.
   hidden.clear();
   if (grid && cam.z >= HD_Z) {
     const addH = (x, y, ord, wide = 0.3) => { const k = Math.floor(x) + Math.floor(y) * 4096; let a = hidden.get(k); if (!a) hidden.set(k, a = []); a.push(x, y, ord, wide); };
@@ -153,9 +157,13 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     // Lo que está en su nido o en una rama se dibuja delante de la copa: no la aclara. Tampoco un murciélago guardado, que no se ve.
     for (const c of grid.critters ?? []) if (!c.gone && !CRITTERS.isAir(c) && (c.z ?? 0) < 0.6 && c.k !== 'ring' && c.k !== 'pfish' && c.k !== 'tadpole') addH(c.x, c.y, CRITTERS.sortedCritter(grid, c) ? c.y - 0.15 : c.z > 0.12 || c.climb || c.cp != null || c.s === 'roost' || c.s === 'hib' || c.s === 'hole' ? null : -1);   // -1: se dibuja antes que todo, siempre queda debajo
   }
+  if (cam.z >= HD_Z) for (const e of list) if (e.ore != null) {                // primero el suelo de abajo: así se lo ve detrás de la piedra y no parado encima
+    const who = behindOre(e); e.fa = fadeTo(`o${e.ore}`, who ? 0.5 : 1, timeMs);
+    if (e.fa < 1 && who !== 'flat') underOre(ctx, cam, e.ore, snowCover(grid.tickNow ?? 0), Math.min(1, (1 - e.fa) * 2));
+  }
   const cssW = vw, cssH = vh;
   for (const e of list) {
-    if (typeof e === 'object') { if (e.ore != null) { drawOres(ctx, grid, cam, timeMs, vw, vh, snowCover(grid.tickNow ?? 0), e.ore); continue; } if (e.critter) { CRITTERS.drawCritters(ctx, grid, cam, vw, vh, timeMs, 0, 'ground', null, e.critter); continue; } if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t, snowy); continue; } if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave, denIn.get(`c${e.cave}`), timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs); else drawTree(ctx, cam, e, timeMs, grid); continue; }
+    if (typeof e === 'object') { if (e.ore != null) { drawOres(ctx, grid, cam, timeMs, vw, vh, snowCover(grid.tickNow ?? 0), e.ore, e.fa ?? 1); continue; } if (e.critter) { CRITTERS.drawCritters(ctx, grid, cam, vw, vh, timeMs, 0, 'ground', null, e.critter); continue; } if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t, snowy); continue; } if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave, denIn.get(`c${e.cave}`), timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs); else drawTree(ctx, cam, e, timeMs, grid); continue; }
     if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la osera o la madriguera
     const p = posOf(e), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); continue; }
@@ -245,14 +253,15 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     // y una vaca el largo de un cuarto de casa). Crías y especies chicas se achican en el dibujo, no en el píxel.
     const shrink = (young ? 0.65 : 1) * (SPECIES[species].scale ?? 1), scale = PIXEL * cam.z * (hd ? 0.5 * BODY : BODY_FAR);
     const phase = (e * 977) % 3000;                                           // cada animal con su propio ritmo
-    const cx = cam.x + p.x * TILE * cam.z, by = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z;
+    const air = mover?.aloft, high = air ? (air.lz + (air.z - air.lz) * Math.min(1, alpha)) * TILE * cam.z : 0;   // lo levantaron (world/powers.js): su sombra queda en el suelo
+    const cx = cam.x + p.x * TILE * cam.z, floor = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z, by = floor - high;
     if (cx < -100 || cx > cssW + 100 || by < -60 || by > cssH + 160) continue;   // fuera de la pantalla: no se dibuja (ni se anima)
     if (carcass && species !== 'human') {                                     // muerto: su cuerpo tirado, entero o comido, tapado si lo taparon (dead.js)
       const face0 = w.get(e, 'Position').face ?? 1;
-      drawDead(ctx, { species, sex, young, shrink, color: g?.color, seed: (e * 0.6180339) % 1, car: carcass, tick: grid?.tickNow ?? 0, pick: e === selected }, cx, by, TILE * cam.z / 16 * BODY * (hd ? 1 : 1.15), face0, wetAt(grid, p.x, p.y), timeMs, pxOval);
+      drawDead(ctx, { species, sex, young, shrink, color: g?.color, seed: (e * 0.6180339) % 1, car: carcass, tick: grid?.tickNow ?? 0, pick: e === selected, at: p }, cx, by, TILE * cam.z / 16 * BODY * (hd ? 1 : 1.15), face0, wetAt(grid, p.x, p.y), timeMs, pxOval);
       continue;
     }
-    const p0 = w.get(e, 'Position'), rx = p.rx ?? p.x, ry = p.ry ?? p.y, look = g ?? { color: '#999999' };
+    const p0 = w.get(e, 'Position'), rx = p.rx ?? p.x, ry = p.ry ?? p.y, look = species === 'human' ? dressed(w, e, g ?? { color: '#999999' }, grid) : g ?? { color: '#999999' };
     const rigged = hd && species !== 'human' && !carcass;                    // de cerca, los animales vivos tienen cuerpo procedural (rig.js)
     let pose = 'stand', blink = false, bob = 0, frame = 0;
     if (carcass) pose = 'dead';
@@ -262,7 +271,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       pose = f === 0 ? 'stepA' : f === 2 ? 'stepB' : 'stand';
       bob = hd && species === 'human' ? 0 : f % 2 ? 0 : -1; frame = f === 0 ? 1 : f === 2 ? 3 : 0;
     } else blink = (timeMs + phase) % 3200 < 140;                             // parpadeo
-    const swims = !!mover?.swim && species !== 'human' && !carcass && hasBody(species);   // lo agarró el agua: nada con el lomo y la cabeza afuera
+    const swims = !!mover?.swim && species !== 'human' && !carcass && !air && hasBody(species);   // lo agarró el agua: nada con el lomo y la cabeza afuera
     let img, dw, dh, iw, ih;                                                  // dw, dh: medida del animal; iw, ih: del lienzo que se dibuja
     const wear = species === 'human' ? outfit(w, e, brain) : null;           // lo que lleva puesto o cargado: casco, corona, fardo, pasto, la caza
     if (hd && species === 'human' && (pose === 'lie' || pose === 'dead')) {   // aldeano acostado (dormido o muerto): el mismo cuerpo nuevo, acostado
@@ -300,31 +309,31 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       wave(-w0 + (k & 1) * scale, 0, w0 * 0.7, 0.55); wave(w0 * 0.05, 0, w0 * 0.55, 0.5); wave(-w0 * 1.1 - k * scale, 1.6, w0 * 0.9, 0.22); wave(w0 * 0.2 + k * scale, 1.6, w0 * 0.6, 0.25);
       continue;
     }
+    const far = air ? Math.max(0.45, 1 - air.z * 0.22) : 1;                   // más alto, sombra más chica
     ctx.fillStyle = 'rgba(0,0,0,0.25)';                                       // sombra, corrida hacia el sureste
-    pxOval(ctx, cx + scale, by + scale * 0.6, dw * 0.38, dh * 0.1, scale);
+    pxOval(ctx, cx + scale, floor + scale * 0.6, dw * 0.38 * far, dh * 0.1 * far, scale);
     const home = species === 'human' && !carcass && w.get(e, 'Home');
-    if (home && grid?.terrColors && cam.z > 0.9) {                          // anillo con el color de su reino a los pies
+    if (home && !air && grid?.terrColors && cam.z > 0.9) {                          // anillo con el color de su reino a los pies
       ctx.fillStyle = grid.terrColors[home.village ?? 0]; ctx.globalAlpha = 0.9;
       pxOval(ctx, cx, by + scale * 0.3, dw * 0.3, dh * 0.08, hd ? scale * 2 : scale, false); ctx.globalAlpha = 1;
     }
     if (carcass) { ctx.fillStyle = 'rgba(122,32,26,0.55)'; pxOval(ctx, cx, by, dw * 0.3, dh * 0.08, scale); }
+    // Quemándose: las llamas de atrás, el cuerpo chamuscado y, después, las de adelante (burning.js).
+    const nowT = grid?.tickNow ?? 0, H = carcass ? null : w.get(e, 'Health'), burnt = carcass ? (BURNT.has(carcass.cause) ? 1 : 0) : searNow(H, nowT), lit = (carcass ?? H)?.aflame > nowT && !wetAt(grid, p.x, p.y);
+    const lying = pose === 'lie' || pose === 'dead', fw = species === 'human' ? (lying ? 22 : 11) * (young ? 0.7 : 1) : dw / scale * 0.72, fh = species === 'human' ? (lying ? 8 : 21) * (young ? 0.7 : 1) : dh / scale * 0.62;
+    if (burnt) img = charred(img, burnt, (e * 0.6180339) % 1);
+    if (lit) { flamesBehind(ctx, cx, by, fw, fh, scale, timeMs, e % 97); burnSmoke(H ?? carcass, p.x, p.y, fw * scale / (TILE * cam.z), timeMs); }
     ctx.save();
     ctx.translate(cx, by - ih + bob * scale - (carcass ? 0 : (brain?.job?.pz ?? 0) * TILE * cam.z));   // (en el aire: el salto del zorro y los del conejo)
     if (p.face < 0) ctx.scale(-1, 1);
+    if (air) { const a = air.by === 'mano' ? Math.sin(timeMs / 230 + e) * 0.07 : air.by ? Math.sin(air.ang * 1.3) * 0.6 : 0; ctx.translate(0, ih * 0.4); ctx.rotate(a); ctx.translate(0, -ih * 0.4); }   // se hamaca en la mano y da vueltas en el tornado
     ctx.globalAlpha = carcass ? (carcass.how === 'water' && carcass.hid ? 0.45 : carcass.how === 'buried' && (carcass.hid ?? 0) > 0.6 ? 0 : 1) : 1;   // enterrado no se ve; en el agua, apenas
     ctx.drawImage(img, -iw / 2 - scale, -scale, iw + 2 * scale, ih + 2 * scale);
     ctx.restore();
+    if (lit) flamesFront(ctx, cx, by, fw, fh, scale, timeMs, e % 97);
     if (carcass?.hid > 0.05 && carcass.how !== 'water') {                 // tapado con tierra, ramas u hojas (ai/larder.js): el montón, por el medio del cuerpo
       const f = heapFrame(carcass.how ?? 'soil', carcass.hid, 24, 9, (e * 0.6180339) % 1), q = TILE * cam.z / 16 * BODY;
       ctx.drawImage(f.img, Math.round(cx - (f.ax + 1) * q), Math.round(by - f.ay * q), Math.ceil(f.img.width * q), Math.ceil(f.img.height * q));
-    }
-    if (w.has(e, 'OnFire') && !carcass) {                                  // prendido fuego: llamitas sobre el cuerpo y humo
-      const fu = Math.max(1, scale * 2), fl = Math.floor((timeMs + phase) / 90) % 3;
-      for (const [k, col] of [[0, '#d23a4a'], [1, '#f2a65a'], [2, '#f2d27a']]) {
-        const wd = (3 - k) * fu * 1.4, ht = (2.2 + fl * 0.6 - k * 0.5) * fu;
-        ctx.fillStyle = col; ctx.fillRect(cx - wd / 2 + ((fl + k) % 2 ? fu * 0.4 : -fu * 0.4), by - dh * 0.55 - ht - k * fu, wd, ht);
-      }
-      if (timeMs - (fireAt.get(e) ?? 0) > 260) { fireAt.set(e, timeMs); burst(p.x, p.y - 0.4, 'smoke'); }
     }
     const fishAt = brain?.job && (brain.job.type === 'FishShore' && brain.job.phase === 'cast' ? brain.job.water : brain.job.type === 'FishBoat' && brain.job.phase === 'fish' ? brain.job.spot : null);
     if (fishAt && !carcass) drawLine(ctx, cam, cx, by - dh * 0.7, p, fishAt, scale, timeMs + phase);
@@ -382,6 +391,7 @@ function drawPlaza(ctx, cam, p, picked, vw, vh) {
   if (picked) { ctx.strokeStyle = PICK; ctx.lineWidth = Math.max(1, cam.z * 0.8); ctx.beginPath(); ctx.arc(x + 2.5 * t, y + 2.5 * t, 2.42 * t, 0, Math.PI * 2); ctx.stroke(); }
 }
 // Fogata animada: llamas de 4 cuadros, chispas y humo.
+const BURNT = new Set(['lava', 'fuego']);                               // de qué murió el que queda carbonizado
 const fireAt = new Map();
 function drawFire(ctx, p, x, bottom, S, t, e) {
   const f = Math.floor(t / 140) % 4;
@@ -411,12 +421,12 @@ function wallItems(grid, cam, vw, vh, list) {
   }
 }
 function treeItems(grid, cam, vw, vh, list) {
-  const t = TILE * cam.z, now = grid.tickNow ?? 0, season = grid.season ?? 0, leavesOf = (kind, x, y) => foliage(kind[1], season, hash(x, y, (grid.map.seed ?? 0) + 5)), hives = new Map((grid.hives ?? []).map(h => [h.y * grid.w + h.x, h]));
+  const t = TILE * cam.z, now = grid.tickNow ?? 0, season = grid.season ?? 0, parched = (grid.dryDays ?? 0) >= 4, leavesOf = (kind, x, y) => (parched && kind[0] === 'saguaro' ? '-' : '') + foliage(kind[1], season, hash(x, y, (grid.map.seed ?? 0) + 5)), hives = new Map((grid.hives ?? []).map(h => [h.y * grid.w + h.x, h]));
   const x0 = Math.max(0, Math.floor(-cam.x / t) - 2), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
   const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 2), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 3);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * grid.w + tx;
-    if (grid.tree[i]) { const k = treeAt(grid, i), burn = grid.fire?.[i]; if (k) list.push({ x: tx, y: ty + 0.85, hv: hives.get(i), k: [k[0], burn ? (burn > 200 ? 'scorch' : 'char') : leavesOf(k, tx, ty)] }); continue; }   // hv: panal colgado   // el que arde se tuesta y se ennegrece
+    if (grid.tree[i]) { const k = treeAt(grid, i), burn = grid.fire?.[i]; if (k) list.push({ x: tx, y: ty + 0.85, much: burn ? 0 : fruitLevel(grid, i), hv: hives.get(i), k: [k[0], burn ? (burn > 200 ? 'scorch' : 'char') : leavesOf(k, tx, ty)] }); continue; }   // hv: panal colgado   // el que arde se tuesta y se ennegrece
     const until = grid.treeCutUntil[i];
     if (!until || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i]) continue;
     const kind = treeAt(grid, i); if (!kind) continue;
@@ -481,6 +491,16 @@ function behindBush(x, y) {                                       // ¿hay algú
   }
   return false;
 }
+// ¿Hay algún animal o aldeano tapado por esta piedra o este mineral? 'flat': hay uno a ras del suelo, que ya está dibujado.
+function behindOre(it) {
+  const y0 = Math.floor(it.y); let who = null;
+  for (let ty = y0 - 2; ty <= y0 + 1; ty++) for (let tx = it.x - 2; tx <= it.x + 2; tx++) {
+    const a = hidden.get(tx + ty * 4096); if (!a) continue;
+    // a[i + 2] es el orden de dibujo, 0,15 más arriba de los pies; los de -1 (a ras del suelo) pisan en su y
+    for (let i = 0; i < a.length; i += 4) if (a[i + 2] != null && a[i + 2] < it.y && oreHides(it.ore, a[i], a[i + 2] < 0 ? a[i + 1] : a[i + 2] + 0.15, 0.1 + a[i + 3] / 2)) { if (a[i + 2] < 0) return 'flat'; who = 'up'; }
+  }
+  return who;
+}
 const canopyAlpha = (it, cx, timeMs) => fadeTo(it.x * 4096 + it.y, behindCanopy(it, cx) ? 0.42 : 1, timeMs);
 function fadeTo(key, want, timeMs) {                              // se aclara y se vuelve a cerrar de a poco
   let f = fades.get(key);
@@ -522,10 +542,10 @@ function drawTree(ctx, cam, it, timeMs, grid) {
   if (it.snag) { put(snagFrame(it.snag === 1, Math.floor(hash(it.x, it.y | 0, 91) * 3), it.hot, pick)); return; }
   const [shape, leaves] = it.k, shade = shadowFrame(shape, leaves === 'bare');
   ctx.drawImage(shade, cx + (4 - shade.width / 2) * S, bottom - (1.5 + shade.height / 2) * S, shade.width * S, shade.height * S);
-  const img = treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), !!it.hv, pick), w = img.width * S;
+  const img = treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), !!it.hv, pick, it.much), w = img.width * S;
   const fa = canopyAlpha(it, it.x + 0.5 + jit / (TILE * cam.z), timeMs);
   if (fa < 1) ctx.globalAlpha = fa;
-  swayDraw(ctx, img, cx - w / 2, bottom - 48 * S, w, 50 * S, S, it, timeMs, shape === 'pine' ? 0.6 : 1);
+  swayDraw(ctx, img, cx - w / 2, bottom - 48 * S, w, 50 * S, S, it, timeMs, shape === 'saguaro' ? 0 : shape === 'pine' ? 0.6 : 1);
   if (fa < 1) ctx.globalAlpha = 1;
   const wide = shape === 'acacia' ? 1.2 : 1;                                 // el ancho con que HIVE_AT mide la boca del panal
   if (it.hv) drawHoneyDrip(ctx, it.hv, shape, cx - 17 * S * wide, bottom - 48 * S, S * wide * 34 / 32, S * 50 / 48, timeMs);
@@ -560,7 +580,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     const at = x => { x = Math.min(Wd - 1.001, Math.max(0, x - 0.5)); const i = Math.floor(x), f = x - i; return E[yy * Wd + i] * (1 - f) + E[yy * Wd + Math.min(Wd - 1, i + 1)] * f; };
     slope = (at(rx + 0.6) - at(rx - 0.6)) / 1.2 * 5.5 * face;
   }
-  return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: p.dir ?? 'down', act, run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
+  return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', held: !!mover?.aloft, act: mover?.aloft ? null : act, run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
     tired, tense: mood?.stress ?? 0, lookAt, slope, pick: picked, seed: (e * 0.6180339) % 1, fps: 30, spear: spear && !wear.load, sneak: !!mover?.sneak && !mover?.run, ...wear });
 }
 // Aldeano 32x32: mira hacia donde camina (4 direcciones) y anima el trabajo (talar, picar, martillar).
@@ -686,27 +706,6 @@ export function drawParticles(ctx, cam, now) {
   }
   ctx.globalAlpha = 1;
 }
-// Textos flotantes ("¡Pez!", "+3 madera"): suben y se desvanecen en 1,5 s.
-// Los de los animales ("¡Topetazo!", "¡Paz!") solo se leen de cerca: con la isla entera a la vista no se ven,
-// y aparecen de a poco al acercar la cámara. Los de la gente y los avisos (inundaciones) se ven siempre.
-const NEAR_FROM = 2.2, NEAR_FULL = 3.2;   // zoom donde empiezan a asomar / se ven del todo (la isla entera es ~1,2)
-export function drawFloaters(ctx, cam, now) {
-  const near = Math.max(0, Math.min(1, (cam.z - NEAR_FROM) / (NEAR_FULL - NEAR_FROM)));
-  ctx.textAlign = 'center';
-  ctx.font = `bold ${Math.max(11, Math.round(5 * cam.z))}px "Tiny5", sans-serif`;
-  for (let k = floaters.length - 1; k >= 0; k--) {
-    const f = floaters[k], age = (now - f.born) / 1500;
-    if (age >= 1) { floaters.splice(k, 1); continue; }
-    const x = cam.x + f.x * TILE * cam.z, y = cam.y + f.y * TILE * cam.z - age * 1.2 * TILE * cam.z;
-    const a = (1 - age * age) * (f.who === 'animal' ? near : 1);
-    if (a <= 0.02) continue;
-    ctx.globalAlpha = a;
-    ctx.fillStyle = '#1b1712'; ctx.fillText(f.text, x + 1, y + 1);
-    ctx.fillStyle = f.color; ctx.fillText(f.text, x, y);
-  }
-  ctx.globalAlpha = 1; ctx.textAlign = 'start';
-}
-
 // Estandarte ondeando en 3 cuadros, con el color del reino.
 function drawPennant(ctx, x, y, s, color, timeMs) {
   const f = Math.floor(timeMs / 220) % 3;
@@ -802,5 +801,5 @@ function deadCritter(ctx, cam, it, selected, timeMs, grid, vw, vh) {
   const t = TILE * cam.z, x = cam.x + it.x * t, y = cam.y + it.y * t, L = it.dead;
   if (x < -80 || x > vw + 80 || y < -60 || y > vh + 80) return;
   const S = t / 16 * BODY * (cam.z < HD_Z * 0.8 ? 1.4 : 1) * (CRITTERS.SIZE?.[L.k] ?? 1);
-  drawDead(ctx, { k: L.k, sex: L.sex, young: L.young, sz: L.sz, sp: L.sp, seed: L.seed ?? 0.5, car: it.car, tick: grid?.tickNow ?? 0, pick: it.e != null && it.e === selected }, x, y, S, it.face, wetAt(grid, it.x, it.y), timeMs, pxOval);
+  drawDead(ctx, { k: L.k, sex: L.sex, young: L.young, sz: L.sz, sp: L.sp, seed: L.seed ?? 0.5, car: it.car, tick: grid?.tickNow ?? 0, pick: it.e != null && it.e === selected, at: it }, x, y, S, it.face, wetAt(grid, it.x, it.y), timeMs, pxOval);
 }

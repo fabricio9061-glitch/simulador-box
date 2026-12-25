@@ -4,12 +4,14 @@ import { stepOn, ROAD } from '../world/roads.js';
 import { burst } from '../core/fx.js';
 import { speedMul } from '../ai/vitality.js';
 import { warmth } from '../ai/ethology.js';
+import { asWalker, asAnyone, grade, onWall, openWay, who } from '../world/height.js';
 import { FEET, slide, solidCost, spotBeside } from '../world/solid.js';
 
 // Locomoción. Cada ser tiene rumbo y velocidad propios (Mover.vx, vy): no salta de centro en centro de casilla, sino que
 // dobla de a poco, acelera y frena, corta las esquinas del camino cuando puede, se abre de los que tiene al lado y camina
 // con un vaivén propio (nadie camina igual). Al llegar se detiene en su lugar dentro de la casilla, no todos en el centro.
 // Nunca pisa una casilla por donde no se pasa: si el atajo lo mete en una, vuelve a la línea del camino.
+// Junto a un paredón va justo por la línea del camino, que ya se sabe libre (world/height.js); en las cuestas cambia el paso.
 // Tampoco atraviesa los objetos: se desliza alrededor de la huella de cada uno (world/solid.js).
 const hashE = (e, k) => { const s = Math.sin(e * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 // Dónde se para cada uno dentro de la casilla (siempre el mismo lugar para el mismo ser); si ahí hay un tronco, una piedra o una mata, adelante.
@@ -30,7 +32,7 @@ function collide(w, grid, e, m, p, x0, y0, sp, gates, tick) {
   const q = slide(grid, w, m, x0, y0 + FEET, p.x, p.y + FEET, girth(w, e, sp, id), tick, skip);
   if (!q.hit) return null;
   const qy = q.y - FEET;
-  if (grid.cost(Math.floor(q.x), Math.floor(qy), gates) === Infinity) { p.x = x0; p.y = y0; } else { p.x = q.x; p.y = qy; }
+  if (grid.cost(Math.floor(q.x), Math.floor(qy), gates) === Infinity || (id !== 'goat' && !openWay(grid, x0, y0 + FEET, q.x, q.y))) { p.x = x0; p.y = y0; } else { p.x = q.x; p.y = qy; }
   return q.hit;
 }
 
@@ -43,6 +45,7 @@ export function movementSystem(w, grid, tick = 0) {
   }
   for (const e of w.query('Mover', 'Position')) {
     const m = w.get(e, 'Mover'), p = w.get(e, 'Position');
+    if (m.aloft) continue;                                            // en el aire: lo mueve world/powers.js
     m.lx = p.x; m.ly = p.y;                                           // dónde estaba antes de este tick (para dibujarlo en el medio)
     if (m.path.length && w.get(e, 'Brain')?.asleep) m.path.length = 0;  // dormido no camina (ni lo siguen sus crías)
     const br = w.get(e, 'Brain');
@@ -50,25 +53,36 @@ export function movementSystem(w, grid, tick = 0) {
     if (!m.path.length || br?.hes) {                                  // (el que duda se frena un momento: ai/utility.js)                                             // sin camino: frena (no queda deslizándose)
       m.run = false;
       m.from = null;
-      if (!m.path.length && w.has(e, 'Health')) collide(w, grid, e, m, p, p.x, p.y, SPECIES[w.get(e, 'Species').id], true, tick);   // quedó metido en algo (lo soltaron ahí, creció un árbol): sale de a poco
+      if (!m.path.length && !m.out && !m.swim && tick % 20 === e % 20 && !br?.inDen && !br?.inside && w.has(e, 'Health') && !w.has(e, 'Carcass') && w.get(e, 'Species').id !== 'goat' && grid.height?.cliff[Math.floor(p.y) * grid.w + Math.floor(p.x)] && grid.terrainPassable(Math.floor(p.x), Math.floor(p.y))) m.out = 1;   // quedó en medio de un paredón: baja como puede (anywhere.js)
+      if (!m.path.length && !m.out && !m.swim && w.has(e, 'Health')) collide(w, grid, e, m, p, p.x, p.y, SPECIES[w.get(e, 'Species').id], true, tick);   // quedó metido en algo (lo soltaron ahí, creció un árbol): sale de a poco
+      if (!m.path.length && !m.out && !m.swim && !br?.inDen && !br?.inside && !br?.job?.leap && w.get(e, 'Species').id !== 'goat' && onWall(grid, p.x, p.y + FEET)) {   // quedó pisando el filo: se acomoda en lo firme de su casilla
+        const i = Math.floor(p.y + FEET) * grid.w + Math.floor(p.x), H = grid.height, dx = H.sx[i] - p.x, dy = H.sy[i] - FEET - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(d, 0.03);
+        if (!H.cliff[i]) { p.x += dx / d * k; p.y += dy / d * k; }
+      }
       if (m.vx || m.vy) { m.vx *= 0.5; m.vy *= 0.5; if (Math.abs(m.vx) + Math.abs(m.vy) < 0.002) m.vx = m.vy = 0; }
       continue;
     }
+    asWalker(w, e);
     const sp = SPECIES[w.get(e, 'Species').id], g = w.get(e, 'Genes'), gates = m.gates ?? !!sp.opensGates;
     let [nx, ny] = m.path[0];
     const cost = grid.cost(nx, ny, gates);
     if (cost === Infinity) { m.path.length = 0; m.blocked = true; m.vx = m.vy = 0; continue; }   // alguien pintó agua en el camino
     const stage = lifeStage(w, e), ageMul = stage === 'young' ? 0.85 : stage === 'old' && !w.has(e, 'Vital') ? 0.85 : 1;   // las crías son más lentas (los viejos, según cuánto se gastaron: ai/vitality.js)
-    const speed = (m.run ? sp.run : sp.walk) * (g?.speed ?? 1) * ageMul * (w.has(e, 'Sick') ? 0.5 : 1) * (w.has(e, 'Vital') ? speedMul(w, e, m.run) : 1) * warmth(br, tick) * (m.sneak && !m.run ? 0.55 : 1) / Math.sqrt(cost);   // rengo, enfermo o viejo: más lento (ai/vitality.js)   // acechando: pasos cortos   // enfermo: a media marcha
+    const here = Math.floor(p.y + FEET) * grid.w + Math.floor(p.x), H = grid.height, tight = !!H && !!(H.near[here] || H.near[ny * grid.w + nx]);
+    const climb = tight ? slopeStep(w, e, grid, here, nx + 0.5 - p.x, ny + 0.5 - p.y) : 1;
+    const speed = climb * (m.run ? sp.run : sp.walk) * (g?.speed ?? 1) * ageMul * (w.has(e, 'Sick') ? 0.5 : 1) * (w.has(e, 'Vital') ? speedMul(w, e, m.run) : 1) * warmth(br, tick) * (m.sneak && !m.run ? 0.55 : 1) / Math.sqrt(cost);   // rengo, enfermo o viejo: más lento (ai/vitality.js)   // acechando: pasos cortos   // enfermo: a media marcha
     // la casilla que sigue: si ya está cerca y hay otra después, la da por pasada (así redondea las esquinas)
     let last = m.path.length === 1;
     let tx = nx + 0.5, ty = ny + 0.5;
-    if (last) { if (m.path.spot) [tx, ty] = m.path.spot; else { const [ox, oy] = restSpot(e, grid, nx, ny); tx = nx + ox; ty = ny + oy; } }
-    if (!last && Math.hypot(tx - p.x, ty - p.y) < (solid?.(ny * grid.w + nx) ? 1.05 : 0.5)) {
+    const mid = () => { if (tight) { tx = H.sx[ny * grid.w + nx]; ty = H.sy[ny * grid.w + nx] - FEET; } };
+    const rest = () => { if (m.path.spot) [tx, ty] = m.path.spot; else { const [ox, oy] = restSpot(e, grid, nx, ny); tx = nx + ox; ty = ny + oy; } if (tight && !who.climb && (onWall(grid, tx, ty + FEET) || !openWay(grid, H.sx[ny * grid.w + nx], H.sy[ny * grid.w + nx], tx, ty + FEET))) mid(); };   // del otro lado del filo no se para
+    mid();
+    if (last) rest();
+    if (!last && Math.hypot(tx - p.x, ty - p.y) < (tight ? 0.1 : solid?.(ny * grid.w + nx) ? 1.05 : 0.5)) {
       m.path.shift();
       [nx, ny] = m.path[0]; last = m.path.length === 1;
-      tx = nx + 0.5; ty = ny + 0.5;
-      if (last) { if (m.path.spot) [tx, ty] = m.path.spot; else { const [ox, oy] = restSpot(e, grid, nx, ny); tx = nx + ox; ty = ny + oy; } }
+      tx = nx + 0.5; ty = ny + 0.5; mid();
+      if (last) rest();
       if (grid.cost(nx, ny, gates) === Infinity) { m.path.length = 0; m.blocked = true; m.vx = m.vy = 0; continue; }
     }
     // nadie se mete caminando en las llamas: frena y piensa por dónde ir (el que ya se está quemando sale como sea)
@@ -84,13 +98,13 @@ export function movementSystem(w, grid, tick = 0) {
       continue;
     }
     // apunta un poco hacia la casilla siguiente (curva suave en vez de quiebre)
-    if (!last && m.path.length > 1) {
+    if (!tight && !last && m.path.length > 1) {
       const [ax, ay] = m.path[1], k = Math.max(0, Math.min(0.45, 0.9 - d));
       dx += (ax + 0.5 - tx) * k; dy += (ay + 0.5 - ty) * k;
     }
     let dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
     // vaivén propio al caminar (no al correr ni en el último tramo)
-    if (!m.run && !last) {
+    if (!tight && !m.run && !last) {
       const a = Math.sin(tick * (0.05 + hashE(e, 3) * 0.04) + e * 1.7) * (0.12 + hashE(e, 4) * 0.16), c = Math.cos(a), s = Math.sin(a);
       [dx, dy] = [dx * c - dy * s, dx * s + dy * c];
     }
@@ -105,7 +119,7 @@ export function movementSystem(w, grid, tick = 0) {
         else if (rd <= 0.0001) { sx += hashE(e, 5) - 0.5; sy += hashE(e, 6) - 0.5; }
       }
     }
-    if (sx || sy) { dx += sx * 0.6; dy += sy * 0.6; dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl; }
+    if ((sx || sy) && !tight) { dx += sx * 0.6; dy += sy * 0.6; dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl; }
     // acelera hacia donde quiere ir (gira de a poco)
     const want = last ? Math.min(speed, d * 0.5 + speed * 0.25) : speed;   // frena al llegar
     const acc = m.run ? 0.45 : 0.3;
@@ -114,6 +128,16 @@ export function movementSystem(w, grid, tick = 0) {
     const v = Math.hypot(m.vx, m.vy);
     if (v > speed * 1.05) { m.vx *= speed * 1.05 / v; m.vy *= speed * 1.05 / v; }
     let px = p.x + m.vx, py = p.y + m.vy;
+    // el envión lo llevaba contra el paredón: sigue por la línea del camino. Si ni así pasa (lo soltaron ahí), lo baja como puede
+    if (tight && !who.climb && !openWay(grid, p.x, p.y + FEET, px, py + FEET)) {
+      let bx = tx - p.x, by = ty - p.y, bd = Math.hypot(bx, by) || 1, st = Math.min(speed, bd), ok = openWay(grid, p.x, p.y + FEET, p.x + bx / bd * st, p.y + by / bd * st + FEET);
+      if (!ok && !H.cliff[here]) {                                       // desde este rincón no se ve la línea: primero vuelve al lugar firme de su casilla
+        const cx = H.sx[here] - p.x, cy = H.sy[here] - FEET - p.y, cd = Math.hypot(cx, cy);
+        if (cd > 0.02 && openWay(grid, p.x, p.y + FEET, H.sx[here], H.sy[here])) { bx = cx; by = cy; bd = cd; st = Math.min(speed, bd); ok = true; }
+      }
+      m.vx = bx / bd * st * (ok ? 1 : 0.35); m.vy = by / bd * st * (ok ? 1 : 0.35); px = p.x + m.vx; py = p.y + m.vy;
+      if (!ok && !onWall(grid, p.x, p.y + FEET)) count(grid, 'paredonCruzado');
+    }
     if (grid.cost(Math.floor(px), Math.floor(py), gates) === Infinity) {   // el atajo pisa algo que no se pasa
       if (grid.cost(Math.floor(px), Math.floor(p.y), gates) !== Infinity) py = p.y;
       else if (grid.cost(Math.floor(p.x), Math.floor(py), gates) !== Infinity) px = p.x;
@@ -134,6 +158,19 @@ export function movementSystem(w, grid, tick = 0) {
     if (v > 0.006) m.hd = Math.atan2(m.vy, m.vx);                      // hacia dónde mira (para la vista)
     stepped(w, grid, e, m, p);
   }
+  asAnyone();
+}
+const count = (grid, k) => { grid.eth ??= {}; grid.eth[k] = (grid.eth[k] ?? 0) + 1; };
+// Cuesta arriba se va a poco más de la mitad y se gasta el triple de energía; cuesta abajo, con cuidado. Quien trepa un paredón, despacio.
+function slopeStep(w, e, grid, i, dx, dy) {
+  if (who.climb && onWall(grid, w.get(e, 'Position').x, w.get(e, 'Position').y + FEET)) return 0.35;
+  const d = Math.hypot(dx, dy) || 1, g = grade(grid, i, dx / d, dy / d);
+  if (g > 0.3) {
+    const n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
+    if (n && sp.energyDays) n.energy = Math.max(0.02, n.energy - 2 * g / (sp.energyDays * 3600));
+    return who.climb ? 0.9 : 1 - 0.45 * g;
+  }
+  return g < -0.3 ? 0.85 : 1;
 }
 
 // Al pisar una casilla nueva: los aldeanos gastan el pasto y forman caminos (y levantan polvo).

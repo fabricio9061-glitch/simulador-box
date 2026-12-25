@@ -6,7 +6,7 @@ import { hash } from '../core/rng.js';
 export const ORE = { NONE: 0, ROCK: 1, IRON: 2, GOLD: 3, OBSIDIAN: 4 };   // la obsidiana solo aparece donde se enfría la lava
 export const ORE_ITEM = { 1: 'stone', 2: 'iron', 3: 'gold', 4: 'obsidian' };
 export const ORE_NAME = { 1: 'Roca', 2: 'Veta de hierro', 3: 'Veta de oro', 4: 'Obsidiana' };
-export const ORE_HITS = { 1: 3, 2: 5, 3: 3, 4: 4 };
+export const ORE_HITS = { 1: 3, 2: 5, 3: 3, 4: 4 };       // golpes que aguanta; cuánto da cada uno, en RESOURCES (build.js)
 const HITS = ORE_HITS;
 
 export function initOres(grid) {
@@ -37,7 +37,7 @@ export function initOres(grid) {
   // Rocas sueltas: salpicadas en colinas, sabana y pradera, más en las colinas.
   for (let i = 0; i < n; i++) {
     const b = bio[i], x = i % w, y = (i / w) | 0, r = rnd(5, x, y);
-    if ((b === B.hills && r > 0.93) || ((b === B.meadow || b === B.savanna) && r > 0.985) || (b === B.forest && r > 0.992)) set(i, ORE.ROCK);
+    if ((b === B.hills && r > 0.93) || ((b === B.meadow || b === B.savanna || b === B.desert) && r > 0.985) || ((b === B.forest || b === B.cherry) && r > 0.992)) set(i, ORE.ROCK);
   }
 }
 

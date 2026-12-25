@@ -13,6 +13,7 @@
 // · Frío y calor: al mediodía de verano todos buscan sombra; los lobos, los zorros y los osos jadean con la boca abierta;
 //   el jabalí y el chancho, que no transpiran, se revuelcan en el barro de la orilla (y el barro además les saca los
 //   bichos). En las noches de invierno los de manada duermen apiñados (gastan menos) y el que queda solo con la nieve tiembla.
+import { blazing } from '../world/desert.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
@@ -256,7 +257,8 @@ export const cold = grid => (grid.season ?? 0) === 3 || grid.weather === 'snow';
 const PANT = new Set(['wolf', 'fox', 'bear', 'boar', 'pig', 'chicken']);
 // ¿Jadea? Con calor y al sol (o después de correr con calor). Para dibujar.
 export function panting(w, e, grid, hour) {
-  if (!hot(grid, hour) || !PANT.has(w.get(e, 'Species').id)) return false;
+  const at = w.get(e, 'Position');
+  if (!(hot(grid, hour) || blazing(grid, at.x, at.y, hour)) || !PANT.has(w.get(e, 'Species').id)) return false;
   const b = w.get(e, 'Brain'), p = w.get(e, 'Position');
   if (b?.mudUntil > (grid.tickNow ?? 0)) return false;
   const i = Math.floor(p.y) * grid.w + Math.floor(p.x);

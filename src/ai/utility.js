@@ -4,6 +4,7 @@ import { FARM } from '../world/farm.js';
 import { SPECIES } from '../data/species.js';
 import { nearestFire, fireNear } from '../world/fire.js';
 import { lavaNear, eruptingNear, volcanoActive } from '../world/volcano.js';
+import { gale } from '../world/tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
 import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf, sitting, reactTo } from './senses.js';
@@ -11,9 +12,12 @@ import { mindOf, fleeDistance, charging, alarmFresh, alarmNow, applyWhims, tidyM
 import { canBreed, eggsOf } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, total } from '../entities/inventory.js';
+import { GOOD_FOODS } from '../data/harvest.js';
+import { findHarvest, plantOf } from '../world/harvest.js';
 import { foodIn, findFarmWork, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
 import { huntScore } from '../world/hunting.js';
 import { demand } from '../world/build.js';
+import { noneLeft } from '../world/quarry.js';
 import { workFactor } from '../world/society.js';
 import { hostilesNear, WEAPONS } from '../world/military.js';
 import { wantedRecipe } from '../world/workshops.js';
@@ -34,7 +38,7 @@ import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 
-const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul'];
+const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
 let anglersAt = -1, anglers = 0;
 const anglerCount = (w, tick) => {
@@ -171,7 +175,7 @@ function larderScore(ctx, e, n, kill) {
   if (d > 25 || tick - (b.kill?.at ?? tick) > 3 * TICKS_PER_DAY) return 0;
   return (cur ? 0.62 : 0.45) * (0.75 + 0.5 * bold) * (style === 'cover' ? 1.2 : 1) * Math.min(1, kill.car.meat / 6);
 }
-// ¿Hay una mata con frutos maduros a pocos pasos? (los que pastan no van lejos a buscarlos). Se mira cada tanto.
+// ¿Hay una mata con frutos maduros, o fruta caída al pie de un árbol, a pocos pasos? (los que pastan no van lejos a buscarlos). Se mira cada tanto.
 export const RIPE = 2, RIPE_R = 8;
 function ripeNear(ctx, e) {
   const b = ctx.w.get(e, 'Brain');
@@ -181,7 +185,7 @@ function ripeNear(ctx, e) {
   let ok = false;
   for (let dy = -RIPE_R; dy <= RIPE_R && !ok; dy++) for (let dx = -RIPE_R; dx <= RIPE_R; dx++) {
     const x = cx + dx, y = cy + dy;
-    if (x >= 0 && y >= 0 && x < grid.w && y < grid.h && grid.berries[y * grid.w + x] >= RIPE) { ok = true; break; }
+    if (x >= 0 && y >= 0 && x < grid.w && y < grid.h && (grid.berries[y * grid.w + x] >= RIPE || grid.fallen?.[y * grid.w + x] >= RIPE)) { ok = true; break; }
   }
   b.ripe = ok; b.ripeAt = ctx.tick + 40;
   return ok;
@@ -266,7 +270,7 @@ function animalLife(ctx, e, sp, n, restTime, milk) {
     o.Regroup = call && n.hunger > 0.3 ? 0.55 : (n.social ?? 1) < lonely ? (need(n.social ?? 1) * 1.3 + 0.15) * Math.min(1, Math.max(0.1, (n.hunger - 0.2) / 0.5)) : 0;   // con hambre, primero come
   }
   // Refugio de la lluvia, la nieve o el calor, si no tiene hambre ni sed.
-  const why = sp.shelter && wild ? shelterReason(grid, ctx.clock.hour) : null;
+  const why = sp.shelter && wild ? shelterReason(grid, ctx.clock.hour, w.get(e, 'Position')) : null;
   o.Shelter = why && n.hunger > 0.55 && (n.thirst ?? 1) > 0.5 && n.energy > 0.15 ? (job === 'Shelter' ? 0.42 : why === 'calor' && sp.diet !== 'grass' ? 0.36 : 0.32) : 0;   // con calor, todos a la sombra (el cazador, a echarse)
   // El jabalí y el chancho no transpiran: con calor se revuelcan en el barro de la orilla (ai/jobs/vital-jobs.js: Wallow).
   o.Wallow = sp.wallows && wild && hot(grid, ctx.clock.hour) && n.hunger > 0.4 && (n.thirst ?? 1) > 0.25 && (job === 'Wallow' || tick >= (b.mudUntil ?? 0) && tick >= (b.wallowAt ?? 0)) ? (job === 'Wallow' ? 0.6 : 0.46) : 0;
@@ -315,7 +319,7 @@ export const hibernating = (ctx, e) => {
 // Fuego: los niños y los animales huyen apenas lo ven cerca; los adultos solo si están pegados a las llamas
 // o heridos (los que lo están apagando aguantan más, pero se retiran si se queman mucho).
 function fleeFire(ctx, e, stage, hp) {
-  if (!ctx.grid.fireList?.length && !volcanoActive(ctx.grid)) return 0;
+  if (!ctx.grid.fireList?.length && !volcanoActive(ctx.grid) && !ctx.grid.tornados?.length && !ctx.grid.boom) return 0;
   const p = ctx.w.get(e, 'Position'), job = ctx.w.get(e, 'Brain').job?.type;
   if (job === 'FleeFire') return 3.2;
   const weak = stage === 'young' || !ctx.w.has(e, 'Person') || (hp && hp.hp < hp.max * 0.45);
@@ -323,6 +327,7 @@ function fleeFire(ctx, e, stage, hp) {
   let around = 0;                                                        // lo están rodeando las llamas: sale antes de quedar encerrado
   if (job === 'Extinguish') for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (g.fire?.[(Math.floor(p.y) + dy) * g.w + Math.floor(p.x) + dx]) around++;
   const r = weak ? 5 : job === 'Extinguish' && around < 3 ? 0.9 : 2.2;
+  if (gale(g, p.x, p.y, 5)) return 3.2;                                 // un tornado, o un rayo que cayó al lado
   if (fireNear(g, p.x, p.y, r) >= 0 || eruptingNear(g, p.x, p.y, r + 9) >= 0) return 3.2;   // fuego o un volcán en erupción: por encima de dormir o de cualquier otra cosa
   // La lava: mientras el volcán echa, avanza y la huyen de lejos. Después queda quieta enfriándose: la ven quieta, y solo
   // no se le arriman (así pueden ir a tomar a un lago que quedó cerca de la colada, en vez de huir cada vez que se acercan).
@@ -428,7 +433,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const want = item => demand(ctx.grid, item, ctx.village) - countOf(store, item) - countOf(inv, item);
   const smithy = ctx.village?.smithy != null, rich = ctx.village?.huts?.length >= 4;
   const plan = ctx.village?.plan, gt = goalTask(ctx.village), reserve = { wood: 10 + (plan && plan.left <= 12 ? plan.woodNeed : 0) + (gt === 'logger' ? 6 : 0), stone: 6 + (gt === 'miner' ? 20 : 0), iron: smithy ? 8 : 0, gold: rich ? 10 : 0, obsidian: 6 };   // obsidiana para tallar hachas y picos   // hierro para la herrería, oro como tesoro
-  const gatherScore = (item, me) => !adult || (room < 3 && job !== me) ? 0
+  const gatherScore = (item, me) => !adult || (room < 3 && job !== me) || (job !== me && noneLeft(ctx.village, item, ctx.tick)) ? 0
     : want(item) > 0 ? 0.31 : countOf(store, item) < reserve[item] ? (item === 'iron' || item === 'obsidian' ? 0.15 : 0.1) : 0;
   const buildJob = adult && (job === 'Build' || (ctx.grid.planList.length > 0
     && findPlan(ctx, e, Math.floor(p.x), Math.floor(p.y), inv, store) >= 0));
@@ -463,14 +468,28 @@ function villagerOptions(ctx, e, sp, n, restTime) {
       && Object.entries(ctx.village?.upgradeNeed ?? {}).every(([k, n]) => countOf(store, k) + countOf(inv, k) >= n))) ? 0.32 : 0,
     EatStored: hungry && (carried > 0 || stored > 0) ? need(n.hunger) * 1.6 + 0.25 : 0,
     Forage: !adult || (inv && total(inv) >= inv.cap) ? 0 : (hungry && stored === 0 && carried === 0) ? 1.2 : lowStock ? 0.36 : 0.05,
+    PickFruit: !adult || !inv ? 0 : pickScore(ctx, e, { job, n, store, people, stored, carried, room, lowStock }),
+    PlantOrchard: adult && room >= 1 && (job === 'PlantOrchard' || (ctx.village?.orchardPlan && ctx.village.orchardBy == null && home?.storage != null)) && !(hungry && stored === 0) ? 0.3 : 0,   // un frutal nuevo de lo que ya juntaron
     Farm: !farmJob ? 0 : ripe && hungry && stored === 0 && carried === 0 ? 1.3 : ripe && lowStock ? 0.6 : 0.34,   // cosechar lo maduro antes que pasar hambre                             // la granja va antes que recolectar si no falta comida
     // Miel de un panal silvestre: se ahúma y se saca lo que sobra (en otoño se les deja para el invierno).
     Honey: adult && room >= 3 && (job === 'Honey' || (ctx.grid.hives?.length && hiveForHarvest(ctx.grid, p.x, p.y, 30, ctx.tick, e))) ? (lowStock ? 0.3 : 0.17) : 0,
-    Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['Honey', 'Build', 'Upgrade', 'Craft', 'FishShore', 'FishBoat', 'Tame', 'Feed', 'Fodder', 'Milk', 'Shear', 'CollectEgg', 'Butcher', 'HuntGame'].includes(job) && !busy ? 0.25 : 0,
+    Haul: carriedAll >= (inv?.cap ?? 8) ? 0.6 : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['PickFruit', 'PlantOrchard', 'Honey', 'Build', 'Upgrade', 'Craft', 'FishShore', 'FishBoat', 'Tame', 'Feed', 'Fodder', 'Milk', 'Shear', 'CollectEgg', 'Butcher', 'HuntGame'].includes(job) && !busy ? 0.25 : 0,
     HuntGame: huntScore(ctx, e, { adult, busy, job, stored, carried, hunger: n.hunger, lowStock, people, store, room }),   // cazar: más cuanto menos comida hay (world/hunting.js)
     Rest: n.energy < 0.05 ? 2.5 : n.energy < 0.12 ? 1.6 : restTime ? 0.45 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,
     ...humanNeeds(ctx, e, n, job, adult),
   };
+}
+
+// Ganas de ir a cosechar: según lo que falta en el almacén y lo que hay maduro a mano. Se piensa cada tanto, no en cada paso.
+function pickScore(ctx, e, { job, n, store, people, stored, carried, room, lowStock }) {
+  const b = ctx.w.get(e, 'Brain'), starving = n.hunger < 0.35 && stored === 0 && carried === 0;
+  if (job === 'PickFruit') return starving ? 1.18 : 0.3;
+  if (room < 3 || (!store && !starving)) return 0;
+  if (!(b.pickAt > ctx.tick) || b.pickHungry !== starving) {
+    const p = ctx.w.get(e, 'Position'), f = findHarvest(ctx.grid, Math.floor(p.x), Math.floor(p.y), { store, people, foodOnly: starving, self: e, tick: ctx.tick });
+    b.pickAt = ctx.tick + 60; b.pickHungry = starving; b.pickWant = f?.want ?? 0; b.pickEat = !!f && !!GOOD_FOODS[plantOf(ctx.grid, f.i).item];
+  }
+  return !b.pickWant ? 0 : starving ? 1.18 : lowStock && b.pickEat ? 0.37 : 0.08 + 0.22 * b.pickWant;
 }
 
 // Sed, higiene, diversión y calor (ver world/human-needs.js).
@@ -499,7 +518,7 @@ export function think(ctx, e) {
   }
   planScores(ctx, e, scores);                                     // su plan de varios pasos (ai/inner.js)
   const current = brain.job?.type;
-  const INERTIA = { Fodder: 0.3, Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Larder: 0.3, Scraps: 0.25, Flee: 0.4, EatStored: 0.4, Forage: 0.2, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, DenDig: 0.25, DenTend: 0.35, DenFood: 0.4, DenEat: 0.3, DenHide: 0.4, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, Convalesce: 0.4, Wallow: 0.3, HoleUp: 0.2, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4, BringFood: 0.4, Comfort: 0.25 };           // no abandonar una persecución a medias
+  const INERTIA = { Fodder: 0.3, Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Larder: 0.3, Scraps: 0.25, Flee: 0.4, EatStored: 0.4, Forage: 0.2, PickFruit: 0.3, PlantOrchard: 0.4, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, DenDig: 0.25, DenTend: 0.35, DenFood: 0.4, DenEat: 0.3, DenHide: 0.4, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, Convalesce: 0.4, Wallow: 0.3, HoleUp: 0.2, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4, BringFood: 0.4, Comfort: 0.25 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   if (current === 'Build' && brain.job.phase === 'go' && scores.Build > 0) for (const j of WORK) if (j !== 'Build' && scores[j] >= scores.Build) scores[j] = scores.Build - 0.01;   // con el material en la mano termina la obra antes de ponerse con otro trabajo
   let best = 'Wander', top = -1, second = -1;

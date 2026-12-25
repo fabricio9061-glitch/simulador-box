@@ -2,6 +2,7 @@
 // distancia, cuántos pueblos tiene el rey, cómo se vive, el carácter del rey y si gobierna alguien de su familia. Cada adulto además
 // piensa por su cuenta (wantsOut). Con la lealtad por el piso y la mayoría en contra durante un día, el pueblo se separa: color propio,
 // rey propio. El rey viejo primero intenta calmarlos; si se van, casi siempre declara la guerra. La capital nunca se rebela.
+import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -12,10 +13,9 @@ import { temperOf } from './society.js';
 import { relation, setState } from './diplomacy.js';
 import { countOf } from '../entities/inventory.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
-import { capitalOf, isCapital, joinRealm, kinWord, moveTo, rankLabel, realmId, realmName, tieRealms, townsOf } from './realm.js';
+import { capitalOf, foundRealm, isCapital, joinRealm, kinWord, moveTo, rankLabel, realmId, realmName, tieRealms, townsOf } from './realm.js?v=312';
 
 const STEP = 300, YOUNG = 6 * TICKS_PER_DAY, REST = 5 * TICKS_PER_DAY, MIN_ADULTS = 4;
-const COLORS = ['#3d7bd9', '#8a4fd0', '#3f9a5a', '#e08a2e', '#2fa6a0', '#d65fa0', '#7a5a3a', '#e6c53c', '#5a6b86', '#a8c94a'];
 const SHOUTS = ['¡Basta!', '¡Fuera el rey!', '¡Queremos ser libres!', '¡Acá mandamos nosotros!'];
 
 function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); if (v.log.length > 30) v.log.shift(); }
@@ -74,7 +74,7 @@ function answer(w, root, v, cap, king, tick) {
   if (temperOf(w, king) === 'tirano') { tell(root, [v, cap], tick, `A ${theKing(w, king)} no le gustó que ${name} se queje: no piensa darle nada`); return; }
   if (v.incited != null || !from || !to || foodIn(from) < 30) { tell(root, [v, cap], tick, `A ${theKing(w, king)} no le gustan los rumores que llegan de ${name}`); return; }
   let left = 12;
-  for (const k of ['bread', 'wheat', 'berries', 'fish', 'meat']) { const n = Math.min(left, countOf(from, k)); if (n > 0) { from.items[k] -= n; to.items[k] = (to.items[k] ?? 0) + n; left -= n; } }
+  for (const k of ['bread', 'wheat', 'berries', 'fish', 'meat', ...GOOD_FOOD_LIST]) { const n = Math.min(left, countOf(from, k)); if (n > 0) { from.items[k] -= n; to.items[k] = (to.items[k] ?? 0) + n; left -= n; } }
   v.calmUntil = tick + 3 * TICKS_PER_DAY;
   tell(root, [v, cap], tick, `${upper(theKing(w, king))} mandó ${12 - left} de comida a ${name} para que se calmen`);
 }
@@ -94,10 +94,8 @@ export function secede(w, grid, root, v, rng, tick) {
     if (e === gov) { w.remove(e, 'Leader'); v.leader = null; }
     moveTo(w, cap, e);
   }
-  const used = new Set(allVillages(root).map(t => factionOf(t).color));
-  v.realm = v.id ?? 0; v.crowned = true; v.mother = null; v.raid = null;
-  v.faction = { name, color: COLORS.find(c => !used.has(c)) ?? COLORS[(v.id ?? 0) % COLORS.length] };
-  v.incited = v.unrest = v.calmUntil = v.kingAt = null; v.loyalty = null; v.sacked = cap.sacked = 0; v.freeAt = cap.lostAt = tick;
+  foundRealm(root, v, tick);
+  v.sacked = cap.sacked = 0; v.freeAt = cap.lostAt = tick;
   for (const t of allVillages(root)) if (t !== v) for (const [a, b] of [[v, t], [t, v]]) Object.assign(relation(a, b.id ?? 0), { opinion: t === cap ? -0.9 : 0, state: 'neutral', seeded: true, since: tick, peaceAt: null });
   let head = '';
   if (v.leader != null && w.has(v.leader, 'Leader')) { w.get(v.leader, 'Leader').rank = 'king'; head = ` con ${nameOf(w, v.leader)} como ${rankLabel(w, v.leader, 'king')}`; }

@@ -3,7 +3,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { childrenOf, nameOf } from './family.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { factionOf } from './kingdoms.js';
-import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js';
+import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=312';
 
 // Orden social: quien manda (votado, heredero o nombrado por el rey, ver realm.js), su carácter y la aprobación del pueblo.
 // carácter: justo (+aprobación), generoso (mucha aprobación, se trabaja un poco menos), tirano (-aprobación, se trabaja más).
@@ -58,9 +58,11 @@ function elect(w, village, tick, exclude = null, root = null) {
   }
   const [winner, n] = [...votes].sort((a, b) => b[1] - a[1])[0];
   setLeader(w, village, winner, rankIn(w, root, village));
-  log(village, tick, `${nameOf(w, winner)} fue ${w.get(winner, 'Sex').sex === 'F' ? 'elegida' : 'elegido'} ${rankLabel(w, winner)} con ${n} de ${people.length} votos (${temperLabel(w, winner)})`);
+  if (people.length === 1 && w.get(winner, 'Leader').rank === 'king') log(village, tick, `${nameOf(w, winner)} se coronó ${rankLabel(w, winner)} de ${factionOf(village).name}`);   // vive solo: no hay nadie más que vote
+  else log(village, tick, `${nameOf(w, winner)} fue ${w.get(winner, 'Sex').sex === 'F' ? 'elegida' : 'elegido'} ${rankLabel(w, winner)} con ${n} de ${people.length} votos (${temperLabel(w, winner)})`);
   return winner;
 }
+export { setLeader as seatLeader };                           // quien guía a los que fundan un pueblo queda al mando (settlers.js)
 function setLeader(w, village, e, rank = 'leader') {
   if (village.leader != null) w.remove(village.leader, 'Leader');
   village.leader = e; village.leaderName = e != null ? nameOf(w, e) : null;   // el nombre queda aunque el cuerpo desaparezca

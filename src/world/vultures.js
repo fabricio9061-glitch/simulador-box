@@ -27,6 +27,14 @@ export function cliffHome(grid, rng, near = null) {
     for (let dy = -5; dy <= 5 && !built; dy++) for (let dx = -5; dx <= 5; dx++) if (grid.inside(x + dx, y + dy) && grid.built[(y + dy) * grid.w + x + dx]) { built = true; break; }
     if (!built && !oreBy(grid, i)) return i;
   }
+  if (near) {                                                           // lo soltó el jugador y al azar no salió ninguno: la roca pelada más cercana de todo el mapa
+    let best = -1, bd = Infinity;
+    for (let i = 0; i < grid.w * grid.h; i++) {
+      if (grid.map.bio[i] !== B.mountain || grid.tree[i] || grid.built[i] || (grid.lava?.[i] ?? 0) > 0.02 || grid.cone?.[i]) continue;
+      const d = Math.hypot(i % grid.w - near[0], ((i / grid.w) | 0) - near[1]) + (oreBy(grid, i) ? 40 : 0); if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+  }
   return -1;
 }
 const goodCliff = (grid, i) => { const x = i % grid.w, y = (i / grid.w) | 0; let rock = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = (y + dy) * grid.w + x + dx; if (!grid.inside(x + dx, y + dy)) continue; if (grid.tree[j]) return false; if (grid.map.bio[j] === B.mountain) rock++; } return rock >= 6; };

@@ -1,4 +1,5 @@
 // Cómo hace cada especie lo suyo (cuándo le dan ganas y de dónde sale: ai/ethology.js).
+import { dryFor } from '../dry-bed.js';
 import { findPath } from '../pathfinding.js';
 import { SPECIES } from '../../data/species.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
@@ -39,12 +40,13 @@ function beside(ctx, e, o, job, near = 1.35) {
   return false;
 }
 // El mejor lugar a menos de r casillas según score(x, y).
-function pick(ctx, e, r, score) {
+function pick(ctx, e, r, score, bed = false) {                             // bed: es para echarse ahí, así que en seco
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
+  const dry = bed ? dryFor(ctx.w, e, ctx.grid) : null;
   let best = null, bs = -1e9;
   for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     const tx = x + dx, ty = y + dy;
-    if (!ctx.grid.inside(tx, ty) || !ctx.grid.passable(tx, ty, false)) continue;
+    if (!ctx.grid.inside(tx, ty) || !ctx.grid.passable(tx, ty, false) || (dry && !dry(tx, ty))) continue;
     const s = score(tx, ty, Math.hypot(dx, dy));
     if (s > bs) { bs = s; best = [tx, ty]; }
   }
@@ -64,7 +66,7 @@ export const ETHOLOGY_JOBS = {
     label: 'Echada entre el pasto, sin moverse',
     start(ctx, e, job) {
       const { w, grid } = ctx, sp = SPECIES[w.get(e, 'Species').id], mom = w.get(e, 'Family')?.mother, nest = w.has(mom, 'Brain') ? w.get(mom, 'Brain').farrow : null, b = w.get(e, 'Brain');
-      const s = nest ? [nest.x, nest.y] : pick(ctx, e, 4, (x, y, d) => (coverAt(grid, sp, x, y) ? 1.2 : 0) + shelterAt(grid, x, y) + grid.grass[y * grid.w + x] * 0.8 - d * 0.15 - dangerAt(b, x, y) * 0.6);
+      const s = nest ? [nest.x, nest.y] : pick(ctx, e, 4, (x, y, d) => (coverAt(grid, sp, x, y) ? 1.2 : 0) + shelterAt(grid, x, y) + grid.grass[y * grid.w + x] * 0.8 - d * 0.15 - dangerAt(b, x, y) * 0.6, true);
       job.nest = !!nest;
       job.ok = !!s && goTo(ctx, e, s[0], s[1], { maxNodes: 400 });
       job.label = nest ? 'Va al nido' : 'Busca dónde esconderse';
@@ -112,7 +114,7 @@ export const ETHOLOGY_JOBS = {
       if (!b.farrow) {
         const others = groupOf(w, e, 14).map(o => w.get(o, 'Position'));
         const s = pick(ctx, e, 9, (x, y, d) => (coverAt(grid, sp, x, y) ? 1.5 : 0) + shelterAt(grid, x, y) * 1.2 + around(grid, x, y) * 1.6 - d * 0.04 - dangerAt(b, x, y) * 1.5
-          - others.reduce((t, q) => t + Math.max(0, 5 - Math.hypot(q.x - x, q.y - y)) * 0.25, 0) - (grid.farm[y * grid.w + x] ? 5 : 0));
+          - others.reduce((t, q) => t + Math.max(0, 5 - Math.hypot(q.x - x, q.y - y)) * 0.25, 0) - (grid.farm[y * grid.w + x] ? 5 : 0), true);
         if (!s) { job.ok = false; return; }
         b.farrow = { x: s[0], y: s[1], n: 0, at: ctx.tick };
         (grid.sowNests ??= []).push({ x: s[0], y: s[1], n: 0, at: ctx.tick });
@@ -289,7 +291,7 @@ export const ETHOLOGY_JOBS = {
   DustBath: {
     label: 'Busca tierra suelta para bañarse',
     start(ctx, e, job) {
-      const { grid } = ctx, s = pick(ctx, e, 5, (x, y, d) => -(grid.grass[y * grid.w + x] ?? 0) * 2 - d * 0.08 - (grid.lakeWet?.[y * grid.w + x] ? 5 : 0));
+      const { grid } = ctx, s = pick(ctx, e, 5, (x, y, d) => -(grid.grass[y * grid.w + x] ?? 0) * 2 - d * 0.08 - (grid.lakeWet?.[y * grid.w + x] ? 5 : 0), true);
       job.t = 0; job.ok = !!s && goTo(ctx, e, s[0], s[1], { maxNodes: 400 });
     },
     step(ctx, e, job) {
@@ -363,7 +365,7 @@ export const ETHOLOGY_JOBS = {
     label: 'Busca un lugar al sol',
     start(ctx, e, job) {
       const { w, grid } = ctx, b = w.get(e, 'Brain');
-      const s = pick(ctx, e, 6, (x, y, d) => -shelterAt(grid, x, y) * 2 - (grid.grass[y * grid.w + x] ?? 0) * 0.6 - d * 0.08 - dangerAt(b, x, y) - (grid.lakeWet?.[y * grid.w + x] ? 5 : 0));
+      const s = pick(ctx, e, 6, (x, y, d) => -shelterAt(grid, x, y) * 2 - (grid.grass[y * grid.w + x] ?? 0) * 0.6 - d * 0.08 - dangerAt(b, x, y) - (grid.lakeWet?.[y * grid.w + x] ? 5 : 0), true);
       job.t = 0; job.ok = !!s && goTo(ctx, e, s[0], s[1], { maxNodes: 500 });
     },
     step(ctx, e, job) {

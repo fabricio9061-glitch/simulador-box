@@ -1,12 +1,13 @@
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { dryAir } from '../world/desert.js';
 import { hungerMul, tireMul, healMul } from '../ai/vitality.js';
 
 // Hambre y energía bajan con el tiempo; dormir recupera energía. Vacías, dañan la salud.
 // En invierno el cuerpo de los que comen pasto gasta menos: se mueven poco y bajan el ritmo (el ciervo de verdad baja
 // mucho el ritmo del corazón en las noches de invierno); el ratón, dormido en su nido, se adormece del todo y casi no gasta.
 const WINTER_SAVE = 0.7, TORPOR = 0.3;
-export function needsSystem(w, rainNow = false, season = 0) {
+export function needsSystem(w, rainNow = false, season = 0, grid = null, night = false) {
   for (const e of w.query('Needs', 'Species')) {
     const n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
     const g = w.get(e, 'Genes'), brain = w.get(e, 'Brain'), running = w.get(e, 'Mover')?.run;
@@ -26,7 +27,7 @@ export function needsSystem(w, rainNow = false, season = 0) {
       n.energy -= energyRate * (running ? 2.5 : 1) * (vit ? tireMul(w, e) : 1);
     }
     if (sp.thirstDays && !w.get(e, 'Livestock')?.penned) {               // sed (el ganado del corral toma del bebedero)
-      n.thirst = Math.max(0, (n.thirst ?? 1) - 1 / (sp.thirstDays * TICKS_PER_DAY) * (brain.hibernating ? 0.1 : brain.asleep ? 0.4 : running ? 1.6 : 1));   // hibernando casi no pierde agua (la saca de la grasa)
+      n.thirst = Math.max(0, (n.thirst ?? 1) - 1 / (sp.thirstDays * TICKS_PER_DAY) * (brain.hibernating ? 0.1 : brain.asleep ? 0.4 : running ? 1.6 : 1) * (grid && !brain.hibernating && !brain.inside && w.has(e, 'Position') ? dryAir(grid, w.get(e, 'Position').x, w.get(e, 'Position').y, night) : 1));   // hibernando casi no pierde agua (la saca de la grasa)
       if (rainNow && n.thirst < 1) n.thirst = Math.min(1, n.thirst + 0.4 / TICKS_PER_DAY);   // con lluvia lamen charcos y pasto mojado
     } else if (n.thirst != null) n.thirst = 1;
     n.hunger = Math.max(0, n.hunger); n.energy = Math.max(0, n.energy);

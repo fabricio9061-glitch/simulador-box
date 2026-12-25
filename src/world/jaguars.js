@@ -14,7 +14,7 @@ import { SEASON_DAYS } from './seasons.js';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { B } from './biomes.js';
+import { B, isWood } from './biomes.js';
 import { clamp, waterBeside } from './critters.js';
 import { catTree, treeUnder, startClimb, startDown, climbStep, climbing, letGo, LIMB_Z } from './cat-climb.js';
 import { clawWant, clawMark, readClaws, tally } from '../ai/wild-ethology.js';
@@ -70,7 +70,8 @@ function restTree(grid, rng, x, y, r) {
   }
   return best;
 }
-export const jaguarRoom = grid => { let n = 0; const { bio } = grid.map; for (let i = 0; i < bio.length; i += 7) if (bio[i] === B.forest && grid.tree[i]) n++; return clamp(Math.floor(n * 7 / 700), 0, 4); };
+// El cerezal es más ralo que el bosque: cada árbol suyo cuenta un poco más, así da el mismo lugar por casilla.
+export const jaguarRoom = grid => { let n = 0; const { bio } = grid.map; for (let i = 0; i < bio.length; i += 7) if (isWood(bio[i]) && grid.tree[i]) n += bio[i] === B.cherry ? 1.35 : 1; return clamp(Math.floor(n * 7 / 700), 0, 4); };
 export function newJaguar(rng, x, y, extra = {}) {
   return { k: 'jaguar', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x, ty: y, tz: 0, hx: x, hy: y, ...extra };
 }
@@ -466,7 +467,7 @@ export function jaguarDay(w, grid, rng, list, tick, env, cs) {
 export function initJaguars(grid, rng, list, tick, env, cs) {
   if (jaguarRoom(grid) < 2) return;
   const pts = []; const { bio } = grid.map;
-  for (let k = 0; k < 3000 && pts.length < 80; k++) { const i = Math.floor(rng() * bio.length); if (bio[i] === B.forest && grid.terrainPassable(i % grid.w, (i / grid.w) | 0)) pts.push(i); }
+  for (let k = 0; k < 3000 && pts.length < 80; k++) { const i = Math.floor(rng() * bio.length); if (isWood(bio[i]) && grid.terrainPassable(i % grid.w, (i / grid.w) | 0)) pts.push(i); }
   if (pts.length < 2) return;
   const a = pts[0], b = pts.reduce((best, i) => Math.hypot(i % grid.w - a % grid.w, ((i / grid.w) | 0) - ((a / grid.w) | 0)) > Math.hypot(best % grid.w - a % grid.w, ((best / grid.w) | 0) - ((a / grid.w) | 0)) ? i : best, pts[1]);
   for (const [i, sex] of [[a, 'M'], [b, 'F']]) {

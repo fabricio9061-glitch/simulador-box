@@ -1,5 +1,7 @@
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
-import { closeIn, besideLive, bodyFood, bushFood } from '../reach.js';
+import { GOOD_FOODS, GOOD_ONE, GOOD_COLOR, PLANTS, CROPS, REMEDY_TEXT } from '../../data/harvest.js';
+import { findHarvest, plantOf, plantIt, cropFor, remedyFor } from '../../world/harvest.js';
+import { closeIn, besideLive, bodyFood, bushFood, treeFood, spotFood } from '../reach.js';
 import { findPath } from '../pathfinding.js';
 import { taste } from '../diet.js';
 import { HUMAN_FOODS } from '../social.js';
@@ -30,20 +32,21 @@ import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
+import { digQuarry, foundNone, tookSome } from '../../world/quarry.js';
 import { HOES, hoeOf, canTill, takeHoe, returnHoe, keepMadeHoe } from '../../world/hoe.js';
 import { hiveForHarvest, honeyToTake, stirHive } from '../../world/insects.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
-const ITEM_COLOR = { mead: '#f2b632', beer: '#e8c070', honey: '#f2b632', wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c' };
-const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada de hueso', whoe: 'azada de madera', ihoe: 'azada de hierro', egg: 'huevo', spear: 'lanza', bones: 'hueso', feather: 'pluma', coat: 'abrigo' };
+const ITEM_COLOR = { mead: '#f2b632', beer: '#e8c070', honey: '#f2b632', wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c', ...GOOD_COLOR };
+const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada de hueso', whoe: 'azada de madera', ihoe: 'azada de hierro', egg: 'huevo', spear: 'lanza', bones: 'hueso', feather: 'pluma', coat: 'abrigo', ...GOOD_ONE };
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
-import { KINDS, ITEM_NAMES, RESOURCES, findResource, regrowTicks, finishPlan, bigKind, BUILD } from '../../world/build.js';
+import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, BUILD } from '../../world/build.js';
 
-export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28 };   // grasa: llena mucho y no se echa a perder
-const EAT_ORDER = ['fish', 'meat', 'milk', 'egg', 'bread', 'berries', 'honey', 'fat', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
+export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // grasa: llena mucho y no se echa a perder
+const EAT_ORDER = ['fish', 'meat', 'milk', 'egg', 'cherry', 'banana', 'bread', 'pitaya', 'tuna', 'berries', 'orange', 'apple', 'coconut', 'biznaga', 'walnut', 'date', 'honey', 'oil', 'fat', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
 const WORK_TICKS = { till: 40, sow: 20, harvest: 30 };
 const WORK_LABEL = { till: 'Arando', sow: 'Sembrando', harvest: 'Cosechando' };
 
@@ -109,7 +112,8 @@ function nextStretch({ grid, village }, e, i, kind) {
 export function findPlan(ctx, e, x, y, carry, store) {
   const { grid } = ctx;
   let best = -1, bd = Infinity;
-  const vid = ctx.village?.id ?? 0;
+  const vid = ctx.village?.id ?? 0, W = grid.w, walls = i => STRETCH.has(grid.built[i]) || grid.built[i] === BUILD.GATE;
+  const begun = (ctx.village?.wallTiles ?? []).some(walls), joins = i => [1, -1, W, -W, W + 1, W - 1, 1 - W, -1 - W].some(d => walls(i + d));
   for (const i of grid.planList) {
     if (grid.planOwner[i] !== vid) continue;                       // cada aldea construye sus propios planos
     const r = grid.planReserved.get(i);
@@ -117,7 +121,7 @@ export function findPlan(ctx, e, x, y, carry, store) {
     if (!planClear(grid, i)) continue;                              // primero hay que despejar el lugar
     const k = KINDS[grid.plan[i]], missing = k.need - grid.planHave[i];
     if (missing > 0 && countOf(carry, k.item) + countOf(store, k.item) < 1) continue;
-    const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) * (grid.plan[i] === BUILD.HUT ? 0.35 : grid.plan[i] === BUILD.FENCE ? 0.5 : 1) + (grid.plan[i] === BUILD.PALISADE || grid.plan[i] === BUILD.WALL ? 12 : 0);   // primero las casas (sin cama no nacen chicos), después el corral, y la muralla al final
+    const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) * (grid.plan[i] === BUILD.HUT ? 0.35 : grid.plan[i] === BUILD.FENCE ? 0.5 : 1) + (grid.plan[i] === BUILD.PALISADE || grid.plan[i] === BUILD.WALL ? (begun && !joins(i) ? 30 : 12) : 0);   // la muralla crece de corrido, sin tramos sueltos; primero las casas (sin cama no nacen chicos), después el corral, y la muralla al final
     if (d < bd) { bd = d; best = i; }
   }
   return best;
@@ -129,10 +133,11 @@ const gather = item => ({
   start(ctx, e, job) {
     const { w, grid, tick } = ctx, [x, y] = posOf(w, e);
     job.tile = findResource(grid, item, x, y, tick);
-    if (job.tile < 0) { job.ok = false; return; }
+    if (job.tile < 0) { job.ok = false; foundNone(ctx.village, item, tick, Math.floor(tick / TICKS_PER_DAY) + 1, TICKS_PER_DAY / 4); return; }
     grid.usedUntil[job.tile] = tick + 400;                       // reservada mientras trabaja
     askEscort(ctx, e, job.tile);                                 // si es zona de lobos, pide que alguien lo acompañe
     job.ok = goTo(ctx, e, job.tile % grid.w, (job.tile / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
+    if (!job.ok) { grid.usedUntil[job.tile] = tick + TICKS_PER_DAY / 4; grid.escortReq?.delete(e); job.tile = -1; return; }   // no hay por dónde llegar: la próxima prueba con otra
     job.left = Math.round(RESOURCES[item].ticks * pace(w, e, item === 'wood' ? 'wood' : 'mine'));   // con práctica, más rápido
     const tool = TOOL_FOR[item], st = w.get(e, 'Home')?.storage, mine = w.get(e, 'Tool');
     if (!(mine?.kind === tool) && st != null && take(w.get(st, 'Inventory'), tool, 1)) w.add(e, 'Tool', { kind: tool, uses: TOOL_USES });   // pasa por el almacén a buscar herramienta
@@ -156,7 +161,8 @@ const gather = item => ({
       if (v?.center && Math.hypot(tx - v.center[0], ty - v.center[1]) <= (v.coreR ?? 10)) uprootStump(ctx.grid, job.tile);   // en el pueblo sacan también la raíz
     }
     else if (ctx.grid.ore?.[job.tile]) { mineOre(ctx.grid, job.tile); ctx.grid.usedUntil[job.tile] = 0; }   // el yacimiento se gasta y no vuelve
-    else ctx.grid.usedUntil[job.tile] = ctx.tick + regrowTicks(item);
+    else { digQuarry(ctx.grid, job.tile); ctx.grid.usedUntil[job.tile] = 0; }   // la sierra también: queda el hueco
+    tookSome(ctx.village, item);
     job.done = true;
     return 'DONE';
   },
@@ -780,7 +786,7 @@ export const VILLAGER_JOBS = {
         return job.ok ? 'RUNNING' : 'FAIL';
       }
       if (job.work === 'till' && !hoeOf(w, e)) return 'FAIL';
-      job.label = WORK_LABEL[job.work] + (arrived(ctx, e) ? '' : ' (yendo)');
+      job.label = WORK_LABEL[job.work] + (job.work === 'harvest' && grid.crop[i] ? ` ${CROPS[grid.crop[i]].name}` : '') + (arrived(ctx, e) ? '' : ' (yendo)');
       if (!arrived(ctx, e)) return 'RUNNING';
       if (job.left % 20 === 0 && job.work === 'till') burst(...tileMid(grid, i, 0.7), 'soil', ctx.rng);
       if (--job.left > 0) return 'RUNNING';
@@ -790,11 +796,13 @@ export const VILLAGER_JOBS = {
         grid.farm[i] = FARM.TILLED; if (cutTree(grid, i, ctx.tick)) put(w.get(e, 'Inventory'), 'wood', 1); }   // arar despeja el árbol
       else if (job.work === 'sow') {
         const st = w.get(e, 'Home')?.storage;
-        if (st == null || !take(w.get(st, 'Inventory'), 'seeds', 1)) return 'FAIL';
-        grid.farm[i] = FARM.SOWN; grid.growth[i] = 0;
-      } else {                                                          // cosechar: trigo y semillas
-        const inv = w.get(e, 'Inventory');
-        put(inv, 'wheat', 5); put(inv, 'seeds', 2); plus(...tileMid(grid, i, 0), 5, 'wheat');
+        const store = st != null ? w.get(st, 'Inventory') : null, k = store ? cropFor(grid, i, store, ctx.villagers ?? 6) : 0;   // trigo, girasoles o algodón (world/harvest.js)
+        if (!store || !take(store, CROPS[k].seed, 1)) return 'FAIL';
+        grid.crop[i] = k; grid.farm[i] = FARM.SOWN; grid.growth[i] = 0;
+      } else {                                                          // cosechar: lo que se sembró y sus semillas
+        const inv = w.get(e, 'Inventory'), out = Object.entries(CROPS[grid.crop[i]].out);
+        for (const [k, n] of out) put(inv, k, n);
+        plus(...tileMid(grid, i, 0), out[0][1], out[0][0]);
         grid.farm[i] = FARM.TILLED; grid.growth[i] = 0;
       }
       practice(ctx, e, 'farm', 0.02);
@@ -832,6 +840,80 @@ export const VILLAGER_JOBS = {
       return total(inv) >= inv.cap ? 'DONE' : 'RUNNING';
     },
     end(ctx, e, job) { if (job.bush >= 0 && ctx.grid.bushReserved?.get(job.bush) === e) ctx.grid.bushReserved.delete(job.bush); ctx.grid.escortReq?.delete(e); },
+  },
+
+  // Cosechar un frutal, un girasol, algodón o una mata medicinal: va hasta la planta y saca de a uno lo que de verdad tiene.
+  // El bananero da un solo cacho por tallo: se lo corta entero y del pie sale otro (world/harvest.js).
+  PickFruit: {
+    label: 'Juntando fruta',
+    start(ctx, e, job) {
+      const { w, grid, tick } = ctx, [x, y] = posOf(w, e), n = w.get(e, 'Needs'), st = w.get(e, 'Home')?.storage, store = st != null ? w.get(st, 'Inventory') : null;
+      const f = findHarvest(grid, x, y, { store, people: ctx.villagers ?? 6, foodOnly: n.hunger < 0.35 && !foodIn(store), self: e, tick });
+      job.tile = f?.i ?? -1;
+      if (!f) { job.ok = false; return; }
+      (grid.pickReserved ??= new Map()).set(f.i, e);
+      const p = plantOf(grid, f.i); job.label = p.verb; job.item = p.item; job.next = 0; job.got = 0;
+      askEscort(ctx, e, f.i);
+      job.ok = goTo(ctx, e, f.i % grid.w, (f.i / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e) && !job.near) return 'RUNNING';
+      const { grid, w, tick } = ctx, i = job.tile, p = plantOf(grid, i), inv = w.get(e, 'Inventory');
+      if (!p || p.item !== job.item || (p.tree && !grid.tree[i])) return job.got ? 'DONE' : 'FAIL';   // la talaron o se quemó
+      const [mx, my] = tileMid(grid, i, 0.7), at = closeIn(ctx, e, p.tree ? treeFood(grid, i) : spotFood(mx, my, 0.12), job);
+      if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
+      if (tick < job.next) return 'RUNNING';
+      const first = !job.next;
+      job.next = tick + Math.round((p.stalk ? 60 : 13) * pace(w, e, 'gather'));
+      if (first) return 'RUNNING';
+      const n = w.get(e, 'Needs'), take1 = () => { if (grid.fruit[i] < 1) return false; grid.fruit[i] -= 1; return true; };
+      if (ctx.rng() < 0.4) burst(mx, my - (p.tree ? 0.9 : 0.1), 'leaf', ctx.rng);
+      if (p.stalk) {
+        let c = 0; while (total(inv) < inv.cap && take1()) { put(inv, p.item, 1); c++; }
+        if (c) { plus(mx, my - 1, c, p.item); practice(ctx, e, 'gather', 0.03); job.got += c; grid.fruit[i] = 0; cutTree(grid, i, tick, 2); }
+        return c ? 'DONE' : 'FAIL';
+      }
+      if (GOOD_FOODS[p.item] && n.hunger < 0.35 && grid.fruit[i] >= 1) { take1(); n.hunger = Math.min(1, n.hunger + GOOD_FOODS[p.item]); n.thirst = Math.min(1, (n.thirst ?? 1) + 0.04); job.got++; return 'RUNNING'; }   // con hambre, se la come ahí mismo
+      if (total(inv) >= inv.cap || !take1()) { if (job.got) plus(mx, my - 1, job.got, p.item); return job.got ? 'DONE' : 'FAIL'; }
+      put(inv, p.item, 1); job.got++;
+      if (ctx.rng() < 0.3) practice(ctx, e, 'gather', 0.01);
+      return 'RUNNING';
+    },
+    end(ctx, e, job) { if (job.tile >= 0 && ctx.grid.pickReserved?.get(job.tile) === e) ctx.grid.pickReserved.delete(job.tile); ctx.grid.escortReq?.delete(e); },
+  },
+
+  // Plantar el monte de frutales y las matas medicinales: saca del almacén una fruta (o un gajo) de las que juntaron y la planta
+  // en hilera afuera del pueblo. Qué y dónde lo piensa orchardPlan (world/harvest.js) según lo que tienen y lo que les falta.
+  PlantOrchard: {
+    label: 'Plantando un frutal',
+    start(ctx, e, job) {
+      const { w, village } = ctx, plan = village?.orchardPlan; job.st = w.get(e, 'Home')?.storage;
+      if (!plan || job.st == null || (village.orchardBy != null && village.orchardBy !== e && w.get(village.orchardBy, 'Brain')?.job?.type === 'PlantOrchard')) { job.ok = false; return; }
+      village.orchardBy = e; job.tile = plan.i; job.k = plan.k; job.left = Math.round(45 * pace(w, e, 'farm'));
+      const p = PLANTS[plan.k]; job.item = p.item; job.phase = 'fetch'; job.label = `Buscando qué plantar: ${p.name.toLowerCase()}`;
+      job.ok = goTo(ctx, e, ...posOf(w, job.st), { adjacent: true, maxNodes: 4000 });
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      const { w, grid, village } = ctx, inv = w.get(e, 'Inventory'), i = job.tile, p = PLANTS[job.k];
+      if (job.phase === 'fetch') {
+        if (!take(w.get(job.st, 'Inventory'), job.item, 1)) return 'FAIL';
+        put(inv, job.item, 1); job.phase = 'plant'; job.label = `Plantando ${p.herb ? '' : 'un '}${p.name.toLowerCase()}`;
+        job.ok = goTo(ctx, e, i % grid.w, (i / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
+        return job.ok ? 'RUNNING' : 'FAIL';
+      }
+      const [mx, my] = tileMid(grid, i, 0.7); w.get(e, 'Position').face = Math.sign(mx - w.get(e, 'Position').x) || 1;
+      if (job.left % 15 === 0) burst(mx, my, 'soil', ctx.rng);
+      if (--job.left > 0) return 'RUNNING';
+      village.orchardPlan = null;
+      if (!plantIt(grid, village, i, job.k, ctx.tick) || !take(inv, job.item, 1)) return 'FAIL';
+      burst(mx, my, 'leaf', ctx.rng); practice(ctx, e, 'farm', 0.03);
+      if (village.plantedCount === 1 || (p.tree && !(village.plantedKinds ??= []).includes(p.id))) { (village.plantedKinds ??= []).push(p.id); (village.log ??= []).push({ day: Math.floor(ctx.tick / TICKS_PER_DAY) + 1, text: `${nameOf(w, e)} plantó ${p.herb ? '' : 'el primer '}${p.name.toLowerCase()} de la aldea` }); }
+      return 'DONE';
+    },
+    end(ctx, e) { if (ctx.village?.orchardBy === e) ctx.village.orchardBy = null; },
   },
 
   // Miel de un panal silvestre: va, lo ahúma para calmar a las abejas y saca solo lo que sobra. Alguna picadura cae igual.
@@ -1289,24 +1371,32 @@ export const VILLAGER_JOBS = {
       job.patient = patientFor(w, e, tick);
       if (job.patient == null) { job.ok = false; return; }
       w.get(job.patient, 'Sick').doctor = e;
-      job.ok = goTo(ctx, e, ...posOf(w, job.patient), { adjacent: true, maxNodes: 6000 });
       job.left = 150;
+      const st = w.get(e, 'Home')?.storage, cure = st != null ? remedyFor(w.get(st, 'Inventory'), w.get(job.patient, 'Sick').kind) : null;   // si hay un remedio que sirva para eso, primero lo busca
+      if (cure) { job.st = st; job.cure = cure; job.phase = 'fetch'; job.label = `Preparando ${REMEDY_TEXT[cure]} para ${nameOf(w, job.patient)}`; job.ok = goTo(ctx, e, ...posOf(w, st), { adjacent: true, maxNodes: 6000 }); if (job.ok) return; job.cure = job.phase = null; }
+      job.ok = goTo(ctx, e, ...posOf(w, job.patient), { adjacent: true, maxNodes: 6000 });
       job.label = `Yendo a atender a ${nameOf(w, job.patient)}`;
     },
     step(ctx, e, job) {
       const { w, tick } = ctx;
       if (!job.ok || !w.has(job.patient, 'Sick') || !w.has(job.patient, 'Health')) return 'FAIL';
+      if (job.phase === 'fetch') {
+        if (!arrived(ctx, e)) return 'RUNNING';
+        if (!take(w.get(job.st, 'Inventory'), job.cure, 1)) job.cure = null;                  // otro se llevó lo último: atiende igual, sin remedio
+        job.phase = null;
+      }
       const q = w.get(job.patient, 'Position'), p = w.get(e, 'Position');
       if (Math.hypot(q.x - p.x, q.y - p.y) > 2.2) {                    // el paciente se movió: lo sigue
         if (!w.get(e, 'Mover').path.length) job.ok = goTo(ctx, e, Math.floor(q.x), Math.floor(q.y), { adjacent: true, maxNodes: 6000 });
         return 'RUNNING';
       }
       w.get(e, 'Mover').path.length = 0;
-      job.label = `Atendiendo a ${nameOf(w, job.patient)}`;
+      job.label = `Atendiendo a ${nameOf(w, job.patient)}${job.cure ? ` con ${REMEDY_TEXT[job.cure]}` : ''}`;
       if (job.left % 30 === 0) burst(q.x, q.y - 0.6, 'heal', ctx.rng);
       if (--job.left > 0) return 'RUNNING';
       const s = w.get(job.patient, 'Sick');
-      s.treatedUntil = tick + Math.round(1.5 * TICKS_PER_DAY); s.severity = Math.max(0, s.severity - 0.2);
+      s.treatedUntil = tick + Math.round((job.cure ? 2 : 1.5) * TICKS_PER_DAY); s.severity = Math.max(0, s.severity - (job.cure ? 0.35 : 0.2));   // con el remedio justo mejora más y por más tiempo
+      if (job.cure && ctx.village) ctx.village.cured = (ctx.village.cured ?? 0) + 1;
       floatText(q.x, q.y - 1, 'Tratado', '#8fd45f');
       job.done = true;
       return 'DONE';

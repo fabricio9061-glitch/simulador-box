@@ -10,7 +10,7 @@ import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { mobStep } from '../ai/critter-ethology.js';
-import { B } from './biomes.js';
+import { B, isWood } from './biomes.js';
 // El nido de barro necesita una pared: el alero de una casa o la cara de un peñasco (en un árbol no se sostiene).
 const rockNest = (x, y) => ({ x: x + 0.5, y: y + 0.7, z: ROCK_Z, on: 'rock' });
 const ROCK_Z = 0.9;
@@ -49,7 +49,7 @@ function nestSpot(grid, w, rng) {
     if (volcanic(grid, x, y)) continue;
     if (grid.tree[i] && rng() < 0.5 && free(x + 0.5, y + 0.55)) return treeNest(x, y);
     if ((bio === B.mountain || bio === B.hills) && !grid.tree[i]) {
-      const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => grid.inside(x + dx, y + dy) && grid.map.bio[(y + dy) * grid.w + x + dx] <= B.forest && grid.map.bio[(y + dy) * grid.w + x + dx] >= B.savanna);
+      const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const b = grid.inside(x + dx, y + dy) ? grid.map.bio[(y + dy) * grid.w + x + dx] : B.deep; return b === B.savanna || b === B.meadow || isWood(b); });
       if ((near || k > 200) && !grid.ore?.[y * grid.w + x] && !grid.ore?.[y * grid.w + x + 1] && !grid.ore?.[y * grid.w + x - 1] && free(x + 0.5, y + 0.7)) return rockNest(x, y);
     }
   }
@@ -220,6 +220,7 @@ export function releaseSwallows(grid, w, rng, list, x, y) {
     const tx = x + dx, ty = y + dy, d = Math.hypot(dx, dy), i = ty * grid.w + tx;
     if (d < bd && grid.inside(tx, ty) && !volcanic(grid, tx, ty) && (grid.tree[i] || grid.map.bio[i] === B.mountain || grid.map.bio[i] === B.hills)) { bd = d; best = grid.tree[i] ? treeNest(tx, ty) : rockNest(tx, ty); }
   }
+  if (!best && !(grid.passable(x, y) && !volcanic(grid, x, y))) best = near;   // en el agua o en el volcán no hay dónde pegar el barro: vuelan al mejor lugar que haya
   return settlePair(grid, w, rng, list, best ?? rockNest(x, y), [x + 0.5, y + 0.5]);
 }
 export function swallowText(grid, b) {

@@ -3,7 +3,7 @@
 import { B } from './biomes.js';
 
 const NAMES = ['del Trébol', 'del Sauce', 'de la Loma', 'del Claro', 'de las Piedras', 'del Pasto Alto', 'Vieja', 'Escondida', 'del Arroyo', 'de la Zarza', 'Honda', 'del Roble'];
-const GOOD = new Set([B.meadow, B.savanna, B.hills, B.forest]);
+const GOOD = new Set([B.meadow, B.savanna, B.hills, B.forest, B.cherry, B.desert]);
 
 export const burrowList = grid => (grid.burrows ??= []);
 // La madriguera más cercana a (x, y) dentro de r casillas: índice o -1.

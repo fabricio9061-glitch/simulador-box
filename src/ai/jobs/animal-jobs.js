@@ -1,5 +1,8 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
+import { GOOD_NAMES } from '../../data/harvest.js';
+import { fallenNear, plantOf } from '../../world/harvest.js';
+import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
@@ -12,9 +15,10 @@ import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { B } from '../../world/biomes.js';
+import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
+import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
 import { floatText, burst } from '../../core/fx.js';
 import { BEAR_JOBS, bearDen, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
@@ -36,6 +40,7 @@ import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNe
 import { fleeLabel, survivedE, huntedWellE, alarmClass } from '../inner.js';
 import { yielders, yieldAt, recruit, huntersOn, flankTarget, PACK_HELP, followSpot, disperseSpot, refuses, huddleSpot } from '../herd.js';
 import { senescence } from '../vitality.js';
+import { dryFor } from '../dry-bed.js';
 import { mousing } from './ethology-jobs.js';
 import { closeIn, closeTo, bodyFood, spotFood, bushFood, treeFood, biteReach, lunge, FEET } from '../reach.js';
 import { remember1v1 } from '../rank.js';
@@ -199,7 +204,7 @@ export const JOBS = {
       if ((isBurrower(w.get(e, 'Species').id) || sleepsInDen(ctx, e)) && goToBurrow(ctx, e, job, x, y)) return;   // conejos y ratones: a su madriguera (si no tienen, duermen bajo una mata)
       const hs = !w.has(e, 'Livestock') ? huddleSpot(w, e, grid) : null;   // en invierno, los de manada duermen apiñados (ai/herd.js)
       if (hs) { job.spot = hs; job.huddle = true; job.going = (hs[0] !== x || hs[1] !== y) && goTo(ctx, e, hs[0], hs[1], { maxNodes: 300 }); return; }
-      const good = i => sp.shelter === 'tree' ? grid.tree[i] : sp.shelter === 'bush' ? grid.bush[i] || grid.tree[i] : grid.map.bio[i] === B.forest || grid.tree[i];
+      const good = i => sp.shelter === 'tree' ? grid.tree[i] : sp.shelter === 'bush' ? grid.bush[i] || grid.tree[i] : isWood(grid.map.bio[i]) || grid.tree[i];
       // Cada uno busca su lugar: si al pie de ese árbol ya duerme (o va a dormir) otro, prefiere el de al lado.
       const taken = new Map();
       for (const o of w.query('Brain', 'Position')) {
@@ -207,12 +212,13 @@ export const JOBS = {
         const b = w.get(o, 'Brain'), t = b.job?.type === 'Sleep' && b.job.spot ? b.job.spot : b.asleep ? tileOf(w.get(o, 'Position')) : null;
         if (t) taken.set(t[1] * grid.w + t[0], (taken.get(t[1] * grid.w + t[0]) ?? 0) + 1);
       }
+      const dry = dryFor(w, e, grid);                                     // nunca con el cuerpo en el agua
       let best = null, bd = 1e9;
       for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
         const tx = x + dx, ty = y + dy, d = Math.hypot(dx, dy);
         if (d >= 7 || !grid.inside(tx, ty) || !good(ty * grid.w + tx)) continue;
         const sx = tx, sy = ty + 1;                                         // al pie del árbol o la mata, del lado de la sombra
-        if (!grid.inside(sx, sy) || !grid.passable(sx, sy)) continue;
+        if (!grid.inside(sx, sy) || !grid.passable(sx, sy) || !dry(sx, sy)) continue;
         const score = d + 3 * (taken.get(sy * grid.w + sx) ?? 0) + dangerAt(w.get(e, 'Brain'), sx, sy) * 4;   // no se echa donde lo asustaron
         if (score < bd) { best = [sx, sy]; bd = score; }
       }
@@ -322,21 +328,24 @@ export const JOBS = {
         const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y);
         if (d < bd) { bd = d; best = i; }
       }
+      const f = fallenNear(grid, x, y, bd, browse ? RIPE : 1);              // o fruta caída al pie de un árbol, si queda más cerca
+      if (f >= 0) { best = f; job.fruit = plantOf(grid, f).item; }
       job.bush = best; job.next = 0;
       job.ok = best >= 0 && goTo(ctx, e, best % grid.w, (best / grid.w) | 0, { adjacent: true, maxNodes: 1500 });
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e) && !job.near) return 'RUNNING';
-      const { grid, w, tick } = ctx, n = w.get(e, 'Needs'), at = closeIn(ctx, e, bushFood(grid, job.bush), job);   // el hocico entre las ramas
+      const { grid, w, tick } = ctx, n = w.get(e, 'Needs'), at = closeIn(ctx, e, job.fruit ? treeFood(grid, job.bush) : bushFood(grid, job.bush), job);   // el hocico entre las ramas
       if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
-      job.label = w.get(e, 'Species').id === 'chicken' ? 'Picoteando los frutos de la mata' : 'Comiendo bayas';
-      if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', job.bush % grid.w, (job.bush / grid.w) | 0, tick, 0.8, 'bayas'); }
+      job.label = w.get(e, 'Species').id === 'chicken' ? (job.fruit ? 'Picoteando fruta caída' : 'Picoteando los frutos de la mata') : job.fruit ? `Comiendo ${GOOD_NAMES[job.fruit]} del suelo` : 'Comiendo bayas';
+      if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', job.bush % grid.w, (job.bush / grid.w) | 0, tick, 0.8, job.fruit ? GOOD_NAMES[job.fruit] : 'bayas'); }
       if (tick < job.next) return 'RUNNING';
       job.next = tick + 15;
       const sp = SPECIES[w.get(e, 'Species').id], k = Math.min(1, sp.bite ?? 1);   // el ratón come un poquito de cada mora y se llena igual
-      if (grid.berries[job.bush] < k) return 'DONE';
-      grid.berries[job.bush] -= k; n.hunger = Math.min(1, n.hunger + 0.08);
+      const from = job.fruit ? grid.fallen : grid.berries;
+      if (from[job.bush] < k) return 'DONE';
+      from[job.bush] -= k; n.hunger = Math.min(1, n.hunger + 0.08);
       if (sp.greenWater) n.thirst = Math.min(1, (n.thirst ?? 1) + 0.04 * sp.greenWater);   // la fruta también moja
       return n.hunger >= 0.95 ? 'DONE' : 'RUNNING';
     },
@@ -477,6 +486,8 @@ export const JOBS = {
     start(ctx, e, job) {
       const { w, grid } = ctx, p = w.get(e, 'Position'), f = fireNear(grid, p.x, p.y, 8);
       if (f < 0) { job.ok = false; return; }
+      const g = gale(grid, p.x, p.y, 9);
+      job.label = g ? g.bolt ? '¡Huyendo del rayo!' : '¡Huyendo del tornado!' : null;
       const [x, y] = tileOf(p), path = escapePath(grid, x, y, (tx, ty) => { const q = fireNear(grid, tx + 0.5, ty + 0.5, 6); return q < 0 ? 6 : Math.hypot(q % grid.w - tx, ((q / grid.w) | 0) - ty); }, { gates: w.get(e, 'Mover').gates ?? !!SPECIES[w.get(e, 'Species').id].opensGates });
       w.get(e, 'Brain').hes = null;                                      // con el fuego encima no se duda
       job.ok = !!path; job.n = flames(grid, path);               // cuántas llamas tiene que cruzar sí o sí (si está rodeado)
@@ -641,12 +652,12 @@ export const JOBS = {
       if (t == null || !w.has(t, 'Position') || w.get(t, 'Livestock')?.penned || w.get(t, 'Brain')?.inDen) return 'FAIL';   // se metió en la madriguera
       if (job.back && !w.has(t, 'Carcass')) { forgetKill(w.get(e, 'Brain')); return 'FAIL'; }
       const p = w.get(e, 'Position'), q = w.get(t, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
-      const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), touching = Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1;
+      const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), touching = Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1 && openWay(ctx.grid, p.x, p.y + FEET, q.x, q.y + FEET);   // con un paredón en el medio no lo alcanza
       const mover = w.get(e, 'Mover'), carcass = w.get(t, 'Carcass');
       job.label = job.back && !touching ? job.label : carcass ? 'Comiendo' : 'Cazando';
       const sp0 = SPECIES[w.get(e, 'Species').id];
       if (w.get(e, 'Species').id === 'fox') { const r = mousing(ctx, e, t, d, job); if (r) return r; }   // al ratón lo caza de oído, saltando
-      if (!touching && !carcass && sp0.strike && d <= sp0.strike && ctx.tick >= job.nextBite) {   // la serpiente ataca de golpe desde donde está
+      if (!touching && !carcass && sp0.strike && d <= sp0.strike && openWay(ctx.grid, p.x, p.y + FEET, q.x, q.y + FEET) && ctx.tick >= job.nextBite) {   // la serpiente ataca de golpe desde donde está
         const l = Math.max(0.3, d - 0.5);
         p.x += (q.x - p.x) / d * l; p.y += (q.y - p.y) / d * l; p.face = q.x >= p.x ? 1 : -1;   // se estira hasta la presa
         mover.path.length = 0;
@@ -829,7 +840,7 @@ export const JOBS = {
       job.ok = !!best && goTo(ctx, e, best[0], best[1], { maxNodes: 500 });
     },
     step(ctx, e, job) {
-      const { w, grid, tick } = ctx, why = shelterReason(grid, ctx.clock.hour), b = w.get(e, 'Brain');
+      const { w, grid, tick } = ctx, why = shelterReason(grid, ctx.clock.hour, w.get(e, 'Position')), b = w.get(e, 'Brain');
       if (!job.here && !job.ok) { (b.cooldown ??= {}).Shelter = tick + 500; return 'DONE'; }   // no hay dónde: aguanta afuera un rato
       if (!why) return 'DONE';
       if (++job.t > job.max) { (b.cooldown ??= {}).Shelter = tick + 150 + Math.floor(ctx.rng() * 250); return 'DONE'; }
@@ -927,9 +938,10 @@ export const JOBS = {
         const p = w.get(e, 'Position'), px = Math.floor(p.x), py = Math.floor(p.y);   // pie de un árbol, donde las ramas la cubren desde arriba), cerca, donde no vio peligro
         const sp = SPECIES[w.get(e, 'Species').id], wat = bestMemory(b, 'water', px, py, 40, tick);   // y no muy lejos del agua que conoce (va a salir a tomar)
         let best = null, bs = -1e9;
+        const dry = dryFor(w, e, grid);
         for (let k = 0; k < 60; k++) {
           const x = px + Math.floor((rng() - 0.5) * 13), y = py + Math.floor((rng() - 0.5) * 13);
-          if (!grid.inside(x, y) || !grid.passable(x, y, false) || grid.built[y * grid.w + x] || grid.tree[y * grid.w + x] || grid.bush[y * grid.w + x]) continue;
+          if (!grid.inside(x, y) || !dry(x, y) || !grid.passable(x, y, false) || grid.built[y * grid.w + x] || grid.tree[y * grid.w + x] || grid.bush[y * grid.w + x]) continue;
           const sc = (coverAt(grid, sp, x, y) ? 2.5 : 0) + shelterAt(grid, x, y) * 2 - Math.hypot(x - px, y - py) / 6 - dangerAt(b, x, y, tick) * 1.5 + rng() * 0.3
             - (wat ? Math.max(0, Math.hypot(x - wat.x, y - wat.y) - 6) / 10 : 0);
           if (sc > bs) { bs = sc; best = [x, y]; }

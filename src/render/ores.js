@@ -4,8 +4,8 @@
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { ORE } from '../world/ores.js';
-import { digOf, rockSprite, GX } from './ground.js?v=279';
-import { oreFoot } from './diggings.js?v=279';
+import { digOf, rockSprite, underRock, GX } from './ground.js?v=312';
+import { oreFoot, digAt } from './diggings.js?v=312';
 
 // Las piedras a la vista, para ordenarlas con árboles, animales y casas: lo que pasa por detrás queda tapado (entity-render.js).
 export function oreItems(grid, cam, vw, vh, list) {
@@ -15,8 +15,31 @@ export function oreItems(grid, cam, vw, vh, list) {
     if (grid.ore[i] && sx > -2 * t && sy > -2 * t && sx < vw + t && sy < vh + t) list.push({ ore: i, x, y: oreFoot(x, y, seed).foot / GX - 0.16 });
   }
 }
+// Hasta dónde llega la piedra en cada columna (en puntos del suelo): lo que hay entre la punta y el pie queda tapado.
+function topsOf(w) {
+  if (w.tops) return w.tops;
+  const tops = w.tops = [];
+  for (let X = w.x0; X <= w.x1; X++) { let y = w.y0; while (y <= w.y1 && !digAt(w, X, y, false).body) y++; tops.push(y > w.y1 ? Infinity : y); }
+  return tops;
+}
+// ¿La piedra de la casilla i tapa a quien pisa en (x, feet)? half: su medio ancho. Rozarle los pies no cuenta: tiene que taparle un cuarto de casilla.
+export function oreHides(i, x, feet, half) {
+  const w = digOf('ore' + i); if (!w) return false;
+  const tops = topsOf(w), a = Math.max(w.x0, Math.floor((x - half) * GX)), b = Math.min(w.x1, Math.floor((x + half) * GX));
+  let n = 0;
+  for (let X = a; X <= b; X++) if (feet * GX - tops[X - w.x0] >= 2 && ++n > 1) return true;
+  return false;
+}
+// Lo de abajo de una piedra que se aclara, antes de dibujar a los que caminan. a: cuánto se ve (1, del todo).
+export function underOre(ctx, cam, i, snowy, a) {
+  const w = digOf('ore' + i); if (!w) return;
+  const s = TILE * cam.z / GX, put = c => c && ctx.drawImage(c, cam.x + w.x0 * s, cam.y + w.y0 * s, c.width * s, c.height * s);
+  ctx.globalAlpha = a; put(underRock(w, i, false));
+  if (snowy > 0) { ctx.globalAlpha = a * snowy; put(underRock(w, i, true)); }
+  ctx.globalAlpha = 1;
+}
 // only: una sola piedra, la que toca en el orden de dibujo. Sin ella (de lejos) la piedra ya está en el suelo: van solo los destellos.
-export function drawOres(ctx, grid, cam, now, vw, vh, snowy = 0, only = null) {
+export function drawOres(ctx, grid, cam, now, vw, vh, snowy = 0, only = null, fa = 1) {
   if (!grid.oreList?.length) return;
   const t = TILE * cam.z, s = t / GX, seed = grid.map.seed ?? 1;
   for (const i of only != null ? [only] : grid.oreList) {
@@ -25,8 +48,9 @@ export function drawOres(ctx, grid, cam, now, vw, vh, snowy = 0, only = null) {
     const w = only != null && digOf('ore' + i);
     if (w) {
       const put = c => ctx.drawImage(c, cam.x + w.x0 * s, cam.y + w.y0 * s, c.width * s, c.height * s);
-      put(rockSprite(w, false));
-      if (snowy > 0) { ctx.globalAlpha = snowy; put(rockSprite(w, true)); ctx.globalAlpha = 1; }
+      ctx.globalAlpha = fa; put(rockSprite(w, false));                          // fa: medio transparente si tapa a alguien (entity-render.js)
+      if (snowy > 0) { ctx.globalAlpha = snowy * fa; put(rockSprite(w, true)); }
+      ctx.globalAlpha = 1;
     }
     if (kind >= ORE.GOLD && cam.z > 1.2) {                                   // destello del oro y del vidrio
       const ph = (now / 900 + hash(tx, ty, seed + 79) * 6) % 6;

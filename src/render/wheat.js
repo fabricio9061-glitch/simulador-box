@@ -7,8 +7,8 @@
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
-import { half } from './plants.js?v=279';
-import { plowAt } from './ground.js?v=279';
+import { half } from './plants.js?v=312';
+import { plowAt } from './ground.js?v=312';
 
 export const PHASES = 6;
 const FW = 32, FH = 32, MX = 8, UP = 18;                 // cuadro de cada franja, margen a los costados y lugar arriba para las espigas
@@ -44,10 +44,10 @@ const live = new Set(), sheets = new Map();
 export function syncWheat(g) {
   if (g !== grid || g.map !== map) { grid = g; map = g.map; W = g.w; H = g.h; sown = new Float32Array(W * H); age = new Float32Array(W * H); live.clear(); sheets.clear(); }
   for (const i of g.farmList) {
-    const f = g.farm[i]; if (f < FARM.SOWN) continue;
+    const f = g.farm[i]; if (f < FARM.SOWN || g.crop[i]) continue;      // girasoles y algodón van aparte (herbs.js)
     sown[i] = 1; live.add(i); age[i] = f === FARM.RIPE ? 1 + Math.min(1, g.growth[i] / 3) : Math.min(1, g.growth[i]);
   }
-  for (const i of live) if (g.farm[i] < FARM.SOWN) { sown[i] = age[i] = 0; live.delete(i); sheets.delete(i); }
+  for (const i of live) if (g.farm[i] < FARM.SOWN || g.crop[i]) { sown[i] = age[i] = 0; live.delete(i); sheets.delete(i); }
 }
 const at = (a, x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : a[y * W + x];
 const hurt = i => Math.min(5, Math.round((grid.cropHurt?.get(i) ?? 0) * 5));
