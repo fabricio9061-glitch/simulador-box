@@ -1,6 +1,6 @@
 // Las minas de carbón. El carbón corre por adentro de la sierra y asoma en algunas laderas como franjas negras (ORE.COAL, ores.js).
 // A diferencia del hierro no se lo pica de afuera: el pueblo abre una boca al pie de la montaña y saca la veta por adentro.
-// · grid.coalMines: { id, x, y, v, name, wood, prog, got, log }. x, y es la casilla de la boca; v, el pueblo. No es un edificio: la roca la
+// · grid.coalMines: { id, x, y, v, name, since, wood, prog, got, log }. x, y es la casilla de la boca; v, el pueblo. No es un edificio: la roca la
 //   pinta el terreno (crags en render/ground.js) y la boca, render/mine.js.
 // · No tiene una cuenta propia de carbón: cada carga sale de una veta que se ve a REACH casillas (grid.oreLeft). Cuando se terminan, la mina
 //   queda agotada y clausurada, y hay que buscar otra ladera.
@@ -130,7 +130,7 @@ export function mineSystem(w, grid, village, tick) {
   village.mineTry = tick + TPD * (at ? 0.5 : 2);
   if (!at) return;
   const l = list(grid), id = l.reduce((n, m) => Math.max(n, m.id), 0) + 1, name = NAMES[Math.floor(hash(at[0], at[1], (grid.map.seed ?? 1) + 934) * NAMES.length)];
-  const m = { id, x: at[0], y: at[1], v: village.id ?? 0, name, wood: 0, prog: 0, got: 0, log: [] };
+  const m = { id, x: at[0], y: at[1], v: village.id ?? 0, name, since: tick, wood: 0, prog: 0, got: 0, log: [] };
   l.push(m); mineNote(m, tick, 'Quien manda eligió el lugar');
   tell(village, tick, `Vieron carbón en la ladera y el líder mandó abrir una mina: ${name}`);
 }
@@ -158,7 +158,8 @@ export function mineScore(ctx, e, { job, store, room, inv }) {
   if (!m) return 0;
   const on = job === 'MineCoal';
   if (!on && minersOf(w, m).length >= CREW) return 0;
-  if (m.prog < 1) return on || (m.wood > m.prog * MINE_WOOD + 0.01) || countOf(store, 'wood') + countOf(inv, 'wood') > 0 && room > 0 ? 0.3 : 0;
+  // lo mandado se posterga unos días si hay otra cosa que hacer, pero cada día que pasa pesa más: si no, un pueblo ocupado no la empieza nunca
+  if (m.prog < 1) return on || (m.wood > m.prog * MINE_WOOD + 0.01) || countOf(store, 'wood') + countOf(inv, 'wood') > 0 && room > 0 ? 0.3 + Math.min(0.2, (ctx.tick - (m.since ?? ctx.tick)) / TPD * 0.08) : 0;
   const have = countOf(store, 'coal'), goal = coalGoal(w, village);
   if (!on && (room < COAL_LOAD || (inv && total(inv) > inv.cap / 2) || have >= goal)) return 0;
   const cold = (village.plan?.left ?? 99) <= 8;                              // se viene el invierno
