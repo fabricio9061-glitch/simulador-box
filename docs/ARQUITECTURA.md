@@ -89,6 +89,12 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Trampa: las fichas se redibujan solas, y un `click` se pierde si el botón cambia entre apretar y soltar. Los botones `data-dip` se atienden al soltar, buscando qué hay debajo del dedo.
 - `render/borders.js` pinta la frontera: de lejos, un solo lienzo sobre los árboles; de cerca, por trozos de 12 casillas. Solo se rehace si cambia `grid.terrVersion`.
 
+### Biomas (v309)
+
+- `biomeAt` (`world/biomes.js`) da el bioma por altura y humedad. Los especiales los pone después `classify` (`terrain.js`): los que trae la isla salen de `map.groves` (manchas elegidas en `placeGroves`) y los del pincel, de `map.painted` (un número de bioma por casilla; 0 es ninguno). Los dos se guardan; una partida vieja no los tiene y queda igual.
+- Un bioma nuevo va **al final** de `BIOMES`. Trampa: por eso el índice ya no dice la altura. No compares con `>= B.hills`; solo vale `>= FIRST_LAND`. Para "donde hay bosque", `isWood`.
+- Para sumar uno hay que darle valor en cada tabla por bioma (`grep -rn "B.cherry" src` las muestra todas): si falta en `COST` o en `bear-den.js` la cuenta da `NaN`.
+
 ### Lo que dan las plantas (v300)
 
 - `data/harvest.js` es la tabla: qué da cada planta, cuándo madura, qué se hace con eso. Para sumar una especie se empieza por ahí.
@@ -125,7 +131,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Entre dos cuerpos: `world/bodies-apart.js` (`keepApart`), justo después de `movementSystem`. Empuja menos que un paso, nunca saca a un quieto de su casilla y saltea a los que se nombran en su `job`. Una especie nueva necesita su medio largo en `LONG` (o `SMALL`): lo usa también el dibujo.
 - De cerca, piedras y criaturas de tierra se dibujan dentro de `drawEntities`, ordenadas por los pies con todo lo demás.
 
-### Los poderes (v309)
+### Los poderes (v310)
 
 - **Estar en el aire** es el estado `aloft` (en `Mover`, o en la criatura o el insecto): `{ by, z, … }`, con `by` = `'mano'`, el id de un tornado, `'nido'` (un pichón que vuelve) o `null` (cae). Lo mueve solo `airTick` (`src/world/powers.js`). Mientras dura no piensa ni camina: **todo sistema nuevo que mueva o lastime por estar en el suelo tiene que saltear a los que lo tienen**. `x, y` es su lugar en el suelo, justo debajo.
 - Al tocar el suelo, `settle` le da a cada especie el estado con el que sigue. **Una especie nueva necesita su caso ahí** (y su altura en `LOW`, para que la mano no la tape).

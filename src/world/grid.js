@@ -11,12 +11,12 @@ import { initVolcano, basaltGrass } from './volcano.js';
 const COST = [];
 COST[B.deep] = Infinity; COST[B.ocean] = Infinity; COST[B.shallow] = Infinity;
 COST[B.beach] = 1; COST[B.savanna] = 1.2; COST[B.meadow] = 1; COST[B.forest] = 1.8;
-COST[B.hills] = 1.5; COST[B.mountain] = 3.5; COST[B.snow] = Infinity;
+COST[B.hills] = 1.5; COST[B.mountain] = 3.5; COST[B.snow] = Infinity; COST[B.cherry] = 1.4;
 
 // Pasto máximo que puede tener una casilla según su bioma.
 const GRASS_MAX = new Array(COST.length).fill(0);
 GRASS_MAX[B.beach] = 0.1; GRASS_MAX[B.savanna] = 0.6; GRASS_MAX[B.meadow] = 1;
-GRASS_MAX[B.forest] = 0.45; GRASS_MAX[B.hills] = 0.5;
+GRASS_MAX[B.forest] = 0.45; GRASS_MAX[B.hills] = 0.5; GRASS_MAX[B.cherry] = 0.7;
 
 export const BERRY_MAX = 5;
 
@@ -30,7 +30,7 @@ export class Grid {
     this.bushList = [];
     for (let i = 0; i < this.grass.length; i++) {
       const b = map.bio[i], r = hash(i % this.w, (i / this.w) | 0, map.seed + 4242);
-      if ((b === B.forest && r < 0.07) || (b === B.meadow && r < 0.025)) { this.bushList.push(i); this.berries[i] = BERRY_MAX; }
+      if ((b === B.forest && r < 0.07) || ((b === B.meadow || b === B.cherry) && r < 0.025)) { this.bushList.push(i); this.berries[i] = BERRY_MAX; }
     }
     this.bush = new Uint8Array(this.w * this.h);
     for (const i of this.bushList) this.bush[i] = 1;

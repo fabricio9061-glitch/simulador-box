@@ -15,7 +15,7 @@ import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { B } from '../../world/biomes.js';
+import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
@@ -204,7 +204,7 @@ export const JOBS = {
       if ((isBurrower(w.get(e, 'Species').id) || sleepsInDen(ctx, e)) && goToBurrow(ctx, e, job, x, y)) return;   // conejos y ratones: a su madriguera (si no tienen, duermen bajo una mata)
       const hs = !w.has(e, 'Livestock') ? huddleSpot(w, e, grid) : null;   // en invierno, los de manada duermen apiñados (ai/herd.js)
       if (hs) { job.spot = hs; job.huddle = true; job.going = (hs[0] !== x || hs[1] !== y) && goTo(ctx, e, hs[0], hs[1], { maxNodes: 300 }); return; }
-      const good = i => sp.shelter === 'tree' ? grid.tree[i] : sp.shelter === 'bush' ? grid.bush[i] || grid.tree[i] : grid.map.bio[i] === B.forest || grid.tree[i];
+      const good = i => sp.shelter === 'tree' ? grid.tree[i] : sp.shelter === 'bush' ? grid.bush[i] || grid.tree[i] : isWood(grid.map.bio[i]) || grid.tree[i];
       // Cada uno busca su lugar: si al pie de ese árbol ya duerme (o va a dormir) otro, prefiere el de al lado.
       const taken = new Map();
       for (const o of w.query('Brain', 'Position')) {

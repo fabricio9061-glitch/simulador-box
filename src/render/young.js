@@ -5,8 +5,8 @@
 // · nestling: los pichones en el nido (búho, águila, buitre, garza, golondrina): bola de plumón con la cabeza grande,
 //   el pico de su especie, muñones de ala que sacuden; piden comida con el pico abierto estirando el cuello cuando tienen
 //   hambre o cuando llega un padre; dormitan; de noche, duermen.
-import { R, px, line, bake, blink } from './rig-kit.js?v=309';
-import { flesh, voval } from './flesh.js?v=309';
+import { R, px, line, bake, blink } from './rig-kit.js?v=310';
+import { flesh, voval } from './flesh.js?v=310';
 
 const BABY = new Map();
 export function babyScaled(P, k, key) {
