@@ -3,8 +3,6 @@
 import { TILE } from './terrain-render.js';
 import { digOf } from './ground.js?v=335';
 import { drawDigPick } from './diggings.js?v=335';
-import { BODY } from './hd.js';
-import { drawZ } from './status-icons.js?v=335';
 
 // who: { zz: cuántos duermen adentro, dig: si hay uno cavando }.
 export function drawBearDen(ctx, cam, grid, o, who, timeMs, sel = false) {
@@ -19,6 +17,11 @@ export function drawSleepers(ctx, grid, cx, foot, S, timeMs) {
     ctx.globalAlpha = 0.4 * Math.sin(t * Math.PI); ctx.fillStyle = '#ffffff';
     ctx.fillRect(Math.round((cx + Math.sin(t * 5 + k) * 2 * S) / S) * S - r / 2, foot - (9 + t * 14) * S, r, r);
   }
-  ctx.globalAlpha = 1; drawZ(ctx, cx + 8 * S, foot - 16 * S, S * BODY * 1.5, timeMs, 1, true);
+  ctx.fillStyle = '#e8f0ff'; ctx.strokeStyle = '#1a1830'; ctx.lineWidth = Math.max(1, S * 0.8); ctx.textAlign = 'center';
+  for (let k = 0; k < 3; k++) {                                          // "z" que suben y se desvanecen
+    const t = (timeMs / 2600 + k / 3) % 1;
+    ctx.globalAlpha = Math.sin(t * Math.PI); ctx.font = `700 ${Math.max(7, (6 + k * 2 + t * 3) * S)}px "Pixelify Sans", sans-serif`;
+    ctx.strokeText('z', cx + (8 + t * 9 + k * 2) * S, foot - (18 + t * 22) * S); ctx.fillText('z', cx + (8 + t * 9 + k * 2) * S, foot - (18 + t * 22) * S);
+  }
   ctx.restore();
 }

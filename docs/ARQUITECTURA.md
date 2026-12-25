@@ -73,7 +73,6 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Mamíferos y otros grandes | `beasts.js`, `bodies.js`, `primate.js` |
 | Aves, agua, playa, insectos | `avian.js`, `rig-heron.js`, `young.js` (pichones), `feathers.js` (alas), `from-above.js` (peces, tiburón, tortuga marina y ballena nadando, desde arriba; cómo giran: `world/steer.js`), `fish.js` (peces de costado), `swimmers.js`, `rig-water.js`, `whale.js`, `shore-bodies.js` (rana y cangrejo), `sea-turtle.js` y `tortoise-body.js` (con el caparazón de `carapace.js`), `insects.js` y `bug-frames.js` |
 | Aldeanos | `rig-human.js` (`humanRig` el que se mueve, `humanFrame` quieto, `humanFar` de lejos) |
-| Lo que le pasa a alguien, sobre la cabeza (enfermo, nervioso, en crisis, dormido) | `status-icons.js` (`statesOf` decide cuáles; se juntan con `pushStates` y se dibujan al final con `drawStates`) |
 | Espantapájaros | `scarecrow.js` |
 | Construcciones: materiales y piezas | `build-kit.js` |
 | Casas, talleres, molino y ayuntamiento | `houses.js`, `flags.js` |
@@ -99,6 +98,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Trampa: en guerra, el roce de frontera y los robos no bajan la opinión; si no, dos vecinos no firman nunca la paz.
 - `world/settlers.js` son los que se van a fundar otro pueblo. `brain.leave` guarda las ganas de cada adulto (`w`, 0 a 1) y sus motivos; `leaveGoal` los junta, `party` arma el grupo, `chooseSite` elige el lugar y `settle` lo funda cuando llega el primero. El viaje es `village.trek` y lo caminan con la tarea `Settle` (`ai/jobs/settle-jobs.js`). Para que se vayan más o menos seguido se tocan los pesos de `leaveGoal` y `DECIDED`. Como mucho 10 pueblos en el mapa por esta vía. Reemplaza a las colonias viejas, que mudaban a la gente de golpe.
 - Trampa: `lavaNear` y `eruptingNear` devuelven una casilla o **-1**, que en un `if` cuenta como sí: hay que comparar con `>= 0`.
+- **La ficha es una sola** (v335). `main.js` arma `{ img, title, sub, tags, act, tiles, secs, body }` y `setPanel` de `ui/card.js` la dibuja. Cuadros: `livingTiles` para un ser vivo, `res(ícono, nombre, valor, color, número, qué significa)` para una cosa. Secciones: `sec(clave, nombre, resumen, html)`; `body` pasa a ser «Qué es». El retrato de árboles, matas, cuevas y mojones sale de su propio dibujo (`ui/card-pics.js`). Ya no existe `withBars`: una rama vieja que lo use tiene que pasar a `withTiles` con `res`.
 - Trampa: las fichas se redibujan solas, y un `click` se pierde si el botón cambia entre apretar y soltar. Los botones `data-dip` se atienden al soltar, buscando qué hay debajo del dedo.
 - `render/borders.js` pinta la frontera: de lejos, un solo lienzo sobre los árboles; de cerca, por trozos de 12 casillas. Solo se rehace si cambia `grid.terrVersion`.
 

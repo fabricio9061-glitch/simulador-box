@@ -9,7 +9,6 @@ import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
 import { critterRig, putRig, sear, KID } from './critter-rig.js?v=335';
 import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=335';
-import { drawState } from './status-icons.js?v=335';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
 import { fishFrame } from './fish.js?v=335';
@@ -158,6 +157,19 @@ function lean(c, grid, face) {
 // así todas las criaturas se ven, se pueden tocar y se resaltan con cualquier zoom.
 const onCrop = (grid, c) => (grid.farm?.[Math.floor(c.y) * grid.w + Math.floor(c.x)] ?? 0) >= 2;
 const frogWet = (grid, c) => { if (c.aloft) return false; const i = Math.floor(c.y) * grid.w + Math.floor(c.x); return c.s === 'hib' || ((grid.lakeId?.[i] ?? -1) >= 0 && !!grid.lakeWet?.[i]); };   // bajo el agua solo si hay agua
+// Lo que se le nota a la criatura enferma o lastimada (ai/vitality.js): gotitas verdes que suben si está enferma,
+// una venda si tiene una herida fea. Como en los demás animales: lo que le pasa al cuerpo se ve.
+function sickMark(ctx, x, y, S, tm, V) {
+  const P = Math.max(1, Math.round(S * 0.8)), X = Math.round(x), Y = Math.round(y);
+  if (V.ill?.sev > 0.25) {
+    const k = (tm / 260) % 4;
+    ctx.fillStyle = 'rgba(150,200,110,0.85)';
+    ctx.fillRect(X - 2 * P, Math.round(Y - k * P), P, P); ctx.fillRect(X + P, Math.round(Y - ((k + 2) % 4) * P), P, P);
+  } else {
+    ctx.fillStyle = '#f2ead8'; ctx.fillRect(X - P, Y, 3 * P, P); ctx.fillRect(X, Y - P, P, 3 * P);
+    ctx.fillStyle = '#d05050'; ctx.fillRect(X, Y, P, P);
+  }
+}
 // La rama gruesa donde se echa el jaguar: sale del tronco hacia el lado al que mira y se afina entre las hojas. Aparece a
 // medida que el jaguar llega a la copa (abajo no hace falta) y se queda quieta: él camina sobre ella.
 const LIMBS = new Map();
@@ -281,7 +293,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
     const bob = !far && V?.injury && V.injury.sev > 0.12 && moving ? Math.max(0, Math.sin(timeMs / 110 + c.ph * 5)) * V.injury.sev * 1.6 * S : 0;   // renguea: cabecea al andar
     const x = cam.x + c.rx * t, gy = cam.y + c.ry * t, y = gy - c.rz * t + bob;
     if (x < -40 || x > vw + 40 || y < -40 || gy > vh + 40) continue;
-    if (!far && V && (V.ill?.sev > 0.25 || V.injury?.sev > 0.25)) drawState(ctx, V.ill?.sev > 0.25 ? 'infeccion' : 'herido', x, y - 11 * S, Math.max(S, SB * 0.6), timeMs + c.ph * 900);   // enfermo o lastimado: se le nota arriba
+    if (!far && V && (V.ill?.sev > 0.25 || V.injury?.sev > 0.25)) sickMark(ctx, x, y - 11 * S, S, timeMs + c.ph * 900, V);   // enfermo o lastimado: se le nota arriba
     const face = c.face ?? 1, tl = lean(c, grid, face);
     if (c.s === 'bring' && !far && (c.k === 'owl' || c.k === 'eagle')) drawCatch(ctx, x, y + (c.k === 'owl' ? 4 : 5) * S, S, c.ate, face);   // la presa, entre las garras
     burnStart(ctx, grid, c, x, y, S, timeMs, lit);                       // si se está quemando: las llamas de atrás y lo chamuscado
