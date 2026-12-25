@@ -113,7 +113,7 @@ import { deathSystem } from './systems/death.js';
 import { TILE } from './render/terrain-render.js?v=239';
 import { farTrees, bushSum } from './render/plants-far.js?v=243';
 import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=252';
-import { drawOres } from './render/ores.js?v=251';
+import { drawOres } from './render/ores.js?v=252';
 import { syncGround, syncFields, groundCanvas, snowCanvas } from './render/ground.js?v=250';
 import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=239';
 import { drawGrass } from './render/grass.js?v=243';

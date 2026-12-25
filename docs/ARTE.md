@@ -33,7 +33,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Tamaño de cada especie grande | `scale` | `data/species.js` |
 | Aldeanos | 32x32 | `render/rig-human.js` |
 | Animales grandes | 32x24 | `render/beasts.js` |
-| Casas | 64x64 | `render/hd.js`, `render/buildings.js` |
+| Casas y talleres (castillo) | 64x64, pie en la fila 58 (96x96, pie en la 88) | `render/houses.js` |
 | Grano del suelo, la sierra y el volcán, con cualquier zoom | 8 puntos por casilla (`GX`) | `render/ground.js`, `render/volcano.js` |
 | Paredón de la sierra | 5 a 11 puntos de alto | `tall` en `render/ground.js` |
 | Paredón de una cueva | 15 a 20 puntos de alto en la boca, y baja hacia los costados | `caveWalls` en `render/ground.js` |
@@ -56,7 +56,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 - **Brillo de borde:** un píxel por 1,14 en el lomo y la cabeza, donde da el cielo.
 - **Degradés:** pocos tonos planos (5 o 6 por material) con tramado de un píxel donde se juntan. Sin difuminar.
 - **Elegido:** el contorno pasa a amarillo.
-- **Construcciones:** luz desde arriba, pie más oscuro donde tocan el suelo, manchas suaves de uso. `memo()` de `render/hd.js` lo aplica solo (`deInk` y `relight`). Ojo: `deInk` cambia los colores parecidos a los de la lista `INKS`; para un hueco que deba quedar oscuro usá un azulado como `#2f3640`.
+- **Construcciones:** cada punto guarda material y tono (`Art` en `render/build-kit.js`). La luz se suma por capas con `add` (sombra del alero, pie húmedo) y al final cae en uno de los seis tonos del material `M`: no hace falta retocar colores después.
 
 ### Colores base de los biomas (`src/world/biomes.js`)
 
@@ -192,7 +192,20 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Construcciones](img/construcciones.jpg)
 
-Choza de paja, casa de madera y casa de piedra con techo rojo. Cada taller tiene techo y detalle propios que dicen qué es. El ayuntamiento es un castillo de piedra con torres de techo rojo y banderas del reino que flamean. El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redonda con fogón y aire entre las casas.
+Choza de paja, casa de madera y casa de piedra con techo rojo. Cada taller tiene techo y detalle propios que dicen qué es. El ayuntamiento es un castillo de piedra con torres de techo rojo y banderas del reino que flamean. 
+
+Cómo se dibujan (v252, `render/build-kit.js`):
+
+- Techos, paredes y piedras tienen piezas de ancho desparejo, y la junta se marca donde hace falta. Nada de grillas parejas ni rayas de punta a punta.
+- Paja: capas de 6 puntos con el borde de abajo roto y en sombra. Tejas: medias cañas con la punta redonda. Piedra de campo: cantos redondeados sin hileras. Sillar (castillo y murallas): bloques largos con la junta apenas más oscura.
+- Frente con luz arriba a la izquierda, costado dos tonos más oscuro, sombra del alero de 3 filas, pie húmedo. El borde (`framed`) es el tono oscuro de la parte que toca, y al pie no lleva: la casa sale del suelo.
+- Lo que da al cielo se pinta con `roof` o se marca con `sky`: ahí se junta la nieve en invierno (4 pasos, según `snowCover`).
+- Las murallas y cercas se unen entre casillas: hiladas, sogas y travesaños caen siempre en las mismas filas, y la piedra que cruza lleva el mismo tono a los dos lados.
+- De lejos, el mismo dibujo a la mitad (`half`), nunca otro.
+
+![Construcciones antes y ahora](img/construcciones-antes-y-ahora.jpg)
+
+El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redonda con fogón y aire entre las casas.
 
 ## Interfaz
 
