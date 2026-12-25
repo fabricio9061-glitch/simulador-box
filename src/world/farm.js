@@ -10,7 +10,7 @@ import { growField } from './townplan.js';
 export const FARM = { NONE: 0, ZONED: 1, TILLED: 2, SOWN: 3, RIPE: 4 };
 export const GROW_DAYS = 8;           // de semilla a cosecha
 export const ROT_DAYS = 3;            // maduro sin cosechar, se pierde
-const GROW_SPEED = { [B.meadow]: 1.15, [B.savanna]: 0.8, [B.beach]: 0.5, [B.hills]: 0.85, [B.forest]: 0.9 };
+const GROW_SPEED = { [B.meadow]: 1.15, [B.savanna]: 0.8, [B.beach]: 0.5, [B.hills]: 0.85, [B.forest]: 0.9, [B.cherry]: 1 };
 
 // Agrega a la cuadrícula los datos de cultivo.
 export function initFarms(grid) {

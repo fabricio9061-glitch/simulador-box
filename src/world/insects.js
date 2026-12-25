@@ -30,17 +30,17 @@ import { remember, bestMemory, dangerAt } from '../ai/mind.js';
 // bloom: cuánto florece en primavera, verano, otoño, invierno.
 export const FLOWERS = [null,
   { id: 'poppy', name: 'amapolas', bloom: [0.7, 1, 0.15, 0], biomes: [B.meadow, B.savanna] },
-  { id: 'daisy', name: 'margaritas', bloom: [1, 0.8, 0.4, 0], biomes: [B.meadow, B.hills, B.forest] },
+  { id: 'daisy', name: 'margaritas', bloom: [1, 0.8, 0.4, 0], biomes: [B.meadow, B.hills, B.forest, B.cherry] },
   { id: 'dandelion', name: 'dientes de león', bloom: [1, 0.6, 0.3, 0], biomes: [B.meadow, B.savanna, B.hills] },
   { id: 'lavender', name: 'lavandas', bloom: [0.2, 1, 0.5, 0], biomes: [B.savanna, B.hills] },
   { id: 'sunflower', name: 'girasoles', bloom: [0, 1, 0.7, 0], biomes: [B.savanna, B.meadow] },
-  { id: 'bluebell', name: 'campanillas', bloom: [1, 0.4, 0, 0], biomes: [B.forest] },
+  { id: 'bluebell', name: 'campanillas', bloom: [1, 0.4, 0, 0], biomes: [B.forest, B.cherry] },
   { id: 'heather', name: 'brezos', bloom: [0, 0.6, 1, 0], biomes: [B.hills] },
   { id: 'marigold', name: 'flores del desierto', bloom: [1, 0.35, 0.4, 0], biomes: [B.desert], thirsty: true },   // esperan la lluvia para abrirse todas juntas
 ];
 const BY_BIOME = {};
 FLOWERS.forEach((f, k) => { if (f) for (const b of f.biomes) (BY_BIOME[b] ??= []).push(k); });
-const DENSITY = { [B.meadow]: 0.5, [B.savanna]: 0.58, [B.hills]: 0.6, [B.forest]: 0.6, [B.desert]: 0.62 };   // umbral del ruido: más bajo, más flores
+const DENSITY = { [B.meadow]: 0.5, [B.savanna]: 0.58, [B.hills]: 0.6, [B.forest]: 0.6, [B.cherry]: 0.56, [B.desert]: 0.62 };   // umbral del ruido: más bajo, más flores
 export const HONEY_MAX = 15, BEES_MAX = 30;
 // Colmenas del colmenar de la aldea: en canastos de paja, cuidadas; guardan más miel y se cosechan más seguido.
 export const KEPT_MAX = 24, KEPT_SLOTS = 3;

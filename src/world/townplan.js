@@ -9,7 +9,7 @@ import { FARM } from './farm.js';
 import { dangerAt } from './danger.js';
 import { canPlow, onCave, onRock } from './ground.js';
 
-const EFFORT = { [B.beach]: 1.2, [B.savanna]: 1, [B.meadow]: 1, [B.forest]: 1.2, [B.hills]: 1.25, [B.desert]: 1.5 };   // lo que cuesta andar y vivir ahí
+const EFFORT = { [B.beach]: 1.2, [B.savanna]: 1, [B.meadow]: 1, [B.forest]: 1.2, [B.hills]: 1.25, [B.cherry]: 1.1, [B.desert]: 1.5 };   // lo que cuesta andar y vivir ahí
 export const solidLand = (grid, x, y) => grid.terrainPassable(x, y) && !onRock(grid, x, y);
 
 // Distancia caminando desde el centro a cada casilla (Infinity: no se llega por tierra). Devuelve { D, prev }.

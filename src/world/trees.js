@@ -17,6 +17,7 @@ export function treeFor(b, r, r2, r3 = 1) {
 }
 function woodFor(b, r, r2) {
   if (b === B.forest) return r < 0.55 ? (r2 < 0.55 ? ['oak', 'green'] : r2 < 0.85 ? ['birch', 'birch'] : ['oak', 'autumn']) : null;
+  if (b === B.cherry) return r < 0.4 ? (r2 < 0.88 ? KIND.cherry : r2 < 0.95 ? ['birch', 'birch'] : ['oak', 'green']) : null;   // cerezos con claros, y algún otro mezclado
   if (b === B.meadow) return r < 0.06 ? (r2 < 0.6 ? ['oak', 'green'] : r2 < 0.8 ? ['birch', 'birch'] : ['bush', 'green']) : null;
   if (b === B.savanna) return r < 0.07 ? (r2 < 0.5 ? ['acacia', 'acacia'] : r2 < 0.75 ? ['oak', 'autumn'] : ['oak', 'gold']) : null;
   if (b === B.hills) return r < 0.22 ? (r2 < 0.75 ? ['pine', 'pine'] : ['oak', 'autumn']) : null;
@@ -106,7 +107,7 @@ export function stumpsIn(grid, v, tick) {
 }
 // Tierra donde agarra una planta: ni roca, ni pegada a una piedra, ni tapando una cueva.
 export const plantable = (grid, x, y) => grid.inside(x, y) && grid.terrainPassable(x, y) && !nearDen(grid, x, y, 3) && !onRock(grid, x, y) && !onStone(grid, y * grid.w + x) && !onShore(grid, y * grid.w + x);
-const PLANT_FOR = { [B.forest]: [1, 2], [B.meadow]: [1, 4], [B.savanna]: [4], [B.hills]: [3] };
+const PLANT_FOR = { [B.forest]: [1, 2], [B.meadow]: [1, 4], [B.savanna]: [4], [B.hills]: [3], [B.cherry]: [1, 2] };
 // Lugar para plantar un árbol: fuera del pueblo, en el anillo de afuera, en tierra libre.
 export function plantSpot(grid, v, rng) {
   const [cx, cy] = v.center, R = v.coreR ?? 10, W = grid.w;

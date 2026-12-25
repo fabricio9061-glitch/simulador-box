@@ -17,7 +17,7 @@ import { pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
 import { floatText, burst } from '../core/fx.js';
-import { B } from './biomes.js';
+import { B, isWood } from './biomes.js';
 import { fed } from './vitals.js';
 import { clamp, hunterName, nearestLand } from './critters.js';
 import { scared, attacked, die, notices, fleeScale, mindOfC } from './critter-mind.js';
@@ -403,7 +403,7 @@ export function initTortoises(grid, rng, list, tick) {
   const spots = [];
   for (let k = 0; k < 400; k++) {
     const x = 3 + Math.floor(rng() * (grid.w - 6)), y = 3 + Math.floor(rng() * (grid.h - 6)), i = y * grid.w + x;
-    if (!grid.passable(x, y, false) || grid.built?.[i] || grid.farm?.[i] || (grid.map.bio[i] !== B.meadow && grid.map.bio[i] !== B.forest)) continue;
+    if (!grid.passable(x, y, false) || grid.built?.[i] || grid.farm?.[i] || (grid.map.bio[i] !== B.meadow && !isWood(grid.map.bio[i]))) continue;
     let s = 0; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const j = tile(grid, x + dx, y + dy); if (j >= 0) s += (grid.grass[j] ?? 0) + (grid.bush[j] ? 3 : 0) - (grid.built?.[j] ? 5 : 0); }
     spots.push([s, x, y]);
   }
