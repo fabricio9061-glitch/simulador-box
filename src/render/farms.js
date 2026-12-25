@@ -1,8 +1,8 @@
 // Los campos: estacas y cordel en los recién marcados, el espantapájaros, y en qué orden se dibuja el trigo (que se pinta en
 // wheat.js). De cerca, cada casilla de trigo se ordena con los aldeanos y animales, así quien camina por el campo queda metido
 // entre las espigas. La tierra arada la pinta ground.js.
-import { drawRow } from './herbs.js?v=305';
-import { syncWheat, wheatFrame, drawWheat } from './wheat.js?v=305';
+import { drawRow } from './herbs.js?v=306';
+import { syncWheat, wheatFrame, drawWheat } from './wheat.js?v=306';
 import { scarecrowFrame, SCARE_W, SCARE_H } from './scarecrow.js?v=305';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';

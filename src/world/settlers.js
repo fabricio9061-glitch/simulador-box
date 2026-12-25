@@ -16,7 +16,7 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=305';
+import { temperOf, seatLeader } from './society.js?v=308';
 import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=305';
 import { relation } from './diplomacy.js';
 
@@ -58,6 +58,7 @@ export function leaveGoal(w, root, v, e, tick, people, adults) {
   tie(Math.min(0.18, pals.length * 0.05), pals.length ? `acá tiene a ${first(pals[0])}` : '');
   if (f.mother != null && lives(w, f.mother, v)) tie(0.1, 'acá vive su madre');
   if (lifeStage(w, e) === 'old') tie(0.3, `ya está ${F ? 'vieja' : 'viejo'} para empezar de nuevo`);
+  if (L === e) tie(0.4, 'tiene un pueblo a su cargo');
   if (w.has(e, 'Grief')) tie(0.1, 'está de duelo');
   if (adults < 8) tie((8 - adults) * 0.08, 'son pocos y acá lo necesitan'.replace('lo', F ? 'la' : 'lo'));
   if (tick - (v.founded ?? v.since ?? -1e9) < YOUNG) tie(0.25, 'el pueblo recién empieza');
