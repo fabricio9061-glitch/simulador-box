@@ -25,6 +25,7 @@ import { flyStep, flyLife } from './flies.js';
 import { tiredRest } from './tired.js';
 import { fallIn, floatStep, driftStep } from './fly-water.js';
 import { mindTick, release, die, notices, fleeScale, scared, mindOfC } from './critter-mind.js';
+import { flowerClash } from './flower-room.js';
 import { remember, bestMemory, dangerAt } from '../ai/mind.js';
 
 // bloom: cuánto florece en primavera, verano, otoño, invierno.
@@ -70,7 +71,8 @@ export function canFlower(grid, i, kind) {
   if (!FLOWERS[kind]?.biomes.includes(grid.map.bio[i])) return false;
   if (grid.caves && atRock(grid, i % grid.w, (i / grid.w) | 0)) return false;   // entre las piedras no: se ve la roca, aunque abajo sea pradera
   return !grid.tree[i] && !grid.bush[i] && !grid.farm[i] && !grid.built[i] && !grid.plan[i] && !grid.road?.[i] && !grid.blocked[i]
-    && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !(grid.lakeId?.[i] >= 0) && !grid.fire?.[i] && !grid.cone?.[i] && !grid.ore?.[i] && !(grid.burnt?.[i] > 30) && !grid.herb?.[i];
+    && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !(grid.lakeId?.[i] >= 0) && !grid.fire?.[i] && !grid.cone?.[i] && !grid.ore?.[i] && !(grid.burnt?.[i] > 30) && !grid.herb?.[i]
+    && !flowerClash(grid, i, kind);
 }
 const kindFor = (grid, x, y) => {
   const c = BY_BIOME[grid.map.bio[y * grid.w + x]];

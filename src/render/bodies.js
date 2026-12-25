@@ -35,7 +35,7 @@ export const WOLF = {
     drink: { h: 0.95, f: 0.78, fx: [0, 2.5], head: [4, 9], snout: 1.25, ground: true },
     bite: { h: 0.9, f: 0.85, head: [5, 0], snout: 0.15, fast: true, tail: W_TAIL.stalk },
     lie: { h: 0.3, f: 0.36, legs: 'fold', fx: [2, 4], head: [1, -1], snout: 0.15, tail: W_TAIL.lie },
-    sleep: { h: 0.26, f: 0.27, legs: 'fold', fx: [2, 4.5], head: [2, 4.5], snout: 0.6, sag: -1.2, tail: W_TAIL.curl, tailFront: true },
+    sleep: { h: 0.4, f: 0.28, legs: 'fold', fx: [2, 5], head: [4.5, 20], snout: 0.12, ground: true, sag: -0.6, tail: W_TAIL.curl, tailFront: true },
     swim: { h: 0.55, f: 0.6, legs: 'paddle', head: [2, -3], snout: 0.05, tail: W_TAIL.run },
   },
 };
