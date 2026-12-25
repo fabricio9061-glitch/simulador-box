@@ -7,25 +7,25 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig, sear } from './critter-rig.js?v=312';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=312';
+import { critterRig, putRig, sear } from './critter-rig.js?v=314';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=314';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
-import { fishFrame } from './fish.js?v=312';
-import { drawLeap, drawFlop } from './fish-leap.js?v=312';
-import { flooded } from './nests.js?v=313';
-import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide } from './from-above.js?v=312';
-import { swimChain, paintSwimmer } from './swimmers.js?v=312';
+import { fishFrame } from './fish.js?v=314';
+import { drawLeap, drawFlop } from './fish-leap.js?v=314';
+import { flooded } from './nests.js?v=314';
+import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide, worldTime } from './from-above.js?v=314';
+import { swimChain, paintSwimmer } from './swimmers.js?v=314';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP } from '../world/pond-life.js';
-import { drawBirdNests, KIND as NESTS } from './bird-nests.js?v=312';
+import { drawBirdNests, KIND as NESTS } from './bird-nests.js?v=314';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawLilies } from './lilies.js?v=312';
+import { drawLilies } from './lilies.js?v=314';
 import { padBy } from '../world/lilies.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=312';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=314';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -196,6 +196,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   const list = grid.critters;
   if (one) { drawEach(ctx, grid, cam, vw, vh, timeMs, pace.dark, layer, [one], pace.k); return; }   // le toca en el orden de dibujo (entity-render.js)
   const dt = Math.min(200, timeMs - last[layer]); last[layer] = timeMs;
+  worldTime((grid.tickNow ?? 0) + (grid.tickAlpha ?? 0));
   PICKED = RIG.pick = pick?.k === 'critter' ? pick.o : null;
   if (layer === 'ground' && pick?.k === 'swimfish' && cam.z >= HD_Z * 0.8) drawSchools(ctx, grid, cam, TILE * cam.z, vw, vh, timeMs, dark, pick.o);
   else if (layer === 'ground' && cam.z >= HD_Z * 0.8) drawSchools(ctx, grid, cam, TILE * cam.z, vw, vh, timeMs, dark);
@@ -222,7 +223,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
 const pace = { k: 1, hold: false, dark: 0 };
 export const sortedCritter = (grid, c) => !c.gone && !(c.z > 0.12) && c.cp == null && !c.climb && SORTED.has(c.k) && !(c.k === 'owl' && c.s === 'roost') && !(c.young && c.mom && c.k !== 'jaguar') && !onCrop(grid, c)
   && grid.passable(Math.floor(c.x), Math.floor(c.y));
-const SWIMS = new Set(['shark', 'whale', 'turtle', 'caiman']);
+const SWIMS = new Set(['shark', 'whale', 'turtle', 'caiman', 'duck']);
 const SORTED = new Set(['duck', 'frog', 'heron', 'tortoise', 'turtle', 'anteater', 'crab', 'monkey', 'jaguar', 'caiman', 'owl', 'eagle', 'vulture']);
 function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
   const far = cam.z < HD_Z * 0.8, t = TILE * cam.z, SB = t / 16 * BODY * (far ? FAR : 1), all = list === grid.critters;
@@ -271,7 +272,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
     }
     const cx = c.x + (c.ox ?? 0), cy = c.y + (c.oy ?? 0), cz = c.z + (c.oz ?? 0);   // corrido si comparte lugar con otro
     if (c.rx == null || Math.abs(c.rx - cx) > 3 || Math.abs(c.ry - cy) > 3) { c.rx = cx; c.ry = cy; c.rz = cz; }
-    else if (SWIMS.has(c.k)) { const q = glide(c, cx, cy, timeMs); c.rx = q.rx; c.ry = q.ry; c.rz += (cz - c.rz) * k; }   // los que nadan: parejo de un paso al otro, sin tironcitos
+    else if (SWIMS.has(c.k)) { const q = glide(c, cx, cy); c.rx = q.rx; c.ry = q.ry; c.rz += (cz - c.rz) * k; }   // los que nadan: parejo de un paso al otro, sin tironcitos
     else { c.rx += (cx - c.rx) * k; c.ry += (cy - c.ry) * k; c.rz += (cz - c.rz) * k; }
     const V = c.vt, moving = Math.abs(cx - c.rx) + Math.abs(cy - c.ry) > 0.002;
     const bob = !far && V?.injury && V.injury.sev > 0.12 && moving ? Math.max(0, Math.sin(timeMs / 110 + c.ph * 5)) * V.injury.sev * 1.6 * S : 0;   // renguea: cabecea al andar
@@ -664,7 +665,7 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
       continue;
     }
     if (c.k !== 'pfish' && c.k !== 'tadpole') continue;
-    { const q = glide(c, c.x, c.y, timeMs); c.rx = q.rx; c.ry = q.ry; }   // parejo de un paso al otro, sin tironcitos
+    { const q = glide(c, c.x, c.y); c.rx = q.rx; c.ry = q.ry; }   // parejo de un paso al otro, sin tironcitos
     if (c.k === 'pfish' && c.aloft) continue;                             // en el aire: lo dibuja drawEach
     if (c.hide > 0) continue;                                             // está en el aire (saltó)
     const out = c.k === 'pfish' && (c.s === 'jump' || c.s === 'flop');    // fuera del agua: se ve entero, en el aire o coleteando en la orilla
