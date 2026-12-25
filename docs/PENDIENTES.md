@@ -29,8 +29,6 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
    ![Pichones dibujados fuera del nido](img/pichones-fuera-del-nido.jpg)
 
-   **Sin terminar en la rama `claude/project-thread-r61kqp`** (`src/core/achievements.js`, `src/world/feats.js`, `src/ui/medals.js` y la pantalla en `menu.js`). Unirla con `main` antes de seguir.
-
 ## Preguntas abiertas para el dueño
 
 - Tutorial corto para Steam: propuesto, sin respuesta.
