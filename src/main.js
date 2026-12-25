@@ -149,7 +149,7 @@ import * as feats from './core/achievements.js?v=303';
 import { medal } from './ui/medals.js?v=303';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 303;
+export const VERSION = 304;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -1412,7 +1412,7 @@ function clutchCard(t) {
     if (o.gone || !o.eggs) return null;
     const near = Math.hypot(o.x - o.nx, o.y - o.ny) < 0.8;
     return withBars({ img: pic2('duck'), title: 'Nido de pato', act: `${o.eggs} huevos · ${days(o.hatch)}`,
-      body: `<p>La pata armó el nido en el pasto de la orilla, con plumas de su pecho, y lo empolla ella sola. ${near ? 'Ahora está sentada encima, dándoles calor.' : 'Ahora salió a comer: los huevos quedaron tapados con plumón.'} Cuando nacen, los patitos la siguen al agua el mismo día.</p>` }, bar(o.laid ?? o.hatch - 3 * TICKS_PER_DAY, o.hatch));
+      body: `<p>La pata armó el nido entre el pasto, en suelo seco, con plumas de su pecho, y lo empolla ella sola. ${near ? 'Ahora está sentada encima, dándoles calor.' : 'Ahora salió a comer: los huevos quedaron tapados con plumón.'} Cuando nacen, los patitos la siguen al agua el mismo día.</p>` }, bar(o.laid ?? o.hatch - 3 * TICKS_PER_DAY, o.hatch));
   }
   if (t.kind === 'caiman') {
     if (o.gone || !o.nest) return null;

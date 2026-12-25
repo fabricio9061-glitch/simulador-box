@@ -64,6 +64,7 @@ import { seenFromSky, claim, myKill, biteC, killText } from '../ai/larder.js';
 import { blockedFrom, spoilStep, spoilsDoing } from '../ai/spoils.js';
 import { logTo } from './steer.js';
 import { dryBody, dryNear } from './waterline.js';
+import { nestSpot, backToWater } from './duck-nest.js';
 const DRINK_NAME = { monkey: 'Mono', tortoise: 'Tortuga de tierra', jaguar: 'Jaguar', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
@@ -342,7 +343,7 @@ function duckStep(grid, rng, d, tick, env) {
   switch (d.s) {
     case 'decoy': {                                                    // finge el ala rota (ai/critter-ethology.js); al final vuela y vuelve al agua
       if (!decoyStep(env.w, grid, rng, d, tick)) return;
-      const p = waterNear(grid, L, d.x, d.y, 3, rng) ?? (L.tiles?.length ? [L.tiles[0] % grid.w + 0.5, ((L.tiles[0] / grid.w) | 0) + 0.5] : null);
+      const p = backToWater(grid, L, d.x, d.y) ?? (L.tiles?.length ? [L.tiles[0] % grid.w + 0.5, ((L.tiles[0] / grid.w) | 0) + 0.5] : null);
       if (!p) { d.s = 'idle'; d.t = 30; return; }
       d.s = 'fly'; d.sx = d.x; d.sy = d.y; [d.tx, d.ty] = p; d.p = 0; d.z0 = 0; d.hz = 1.3; d.dur = clamp(Math.round(Math.hypot(p[0] - d.x, p[1] - d.y) / 0.1), 20, 120);
       say(grid, `q${d.L}`, tick, 60, d.x, d.y - 0.8, '¡Cuac! ¡Cuac!', '#eaf2d0');
@@ -364,13 +365,13 @@ function duckStep(grid, rng, d, tick, env) {
     case 'rest': case 'sleep':
       if (env.night) { if (d.s === 'sleep' && rng() < 0.01) { d.x += (rng() - 0.5) * 0.05; d.y += (rng() - 0.5) * 0.03; } return; }
       if (d.s === 'rest' && !here) {                                  // amaneció: de la orilla al agua
-        const p = waterNear(grid, L, d.x, d.y, 2, rng);
+        const p = backToWater(grid, L, d.x, d.y);
         if (p) { d.s = 'go'; d.tx = p[0]; d.ty = p[1]; d.v = 0.015; d.then = 'idle'; } else d.s = 'idle';
       } else d.s = 'idle';
       return;
     case 'forage': {                                                   // en la orilla: hormigas, grillos, saltamontes, orugas y alguna ranita
       if (env.night || --d.t <= 0) {
-        const p = waterNear(grid, L, d.x, d.y, 3, rng);
+        const p = backToWater(grid, L, d.x, d.y);
         if (p) { d.s = 'go'; d.tx = p[0]; d.ty = p[1]; d.v = 0.015; d.then = 'idle'; } else d.s = 'idle';
         return;
       }
@@ -387,11 +388,11 @@ function duckStep(grid, rng, d, tick, env) {
       }
       return;
     }
-    case 'brood': {                                                    // echada sobre los huevos, en el nido de la orilla
+    case 'brood': {                                                    // echada sobre los huevos, en el nido
       if (!d.eggs) { d.s = 'idle'; d.t = 10; return; }
       if (tick >= d.hatch) { hatchDucks(grid, rng, d, L, tick); return; }
       if (!env.night && (d.vf ?? 1) < 0.45 && rng() < 0.004) {           // con hambre deja el nido un rato a comer (los huevos aguantan)
-        const p = waterNear(grid, L, d.x, d.y, 3, rng);
+        const p = backToWater(grid, L, d.x, d.y);
         if (p) { d.s = 'go'; d.tx = p[0]; d.ty = p[1]; d.v = 0.015; d.then = 'idle'; d.offAt = tick; }
       }
       return;
@@ -403,7 +404,7 @@ function duckStep(grid, rng, d, tick, env) {
   }
   if (--d.t > 0) return;                                               // idle / dabble terminado: qué hace ahora
   if (!here) {                                                         // quedó en tierra (el lago bajó): vuelve al agua
-    const p = waterNear(grid, L, d.x, d.y, 3, rng);
+    const p = backToWater(grid, L, d.x, d.y);
     if (p) { d.s = 'go'; d.tx = p[0]; d.ty = p[1]; d.v = 0.02; d.then = 'idle'; } else d.t = 40;
     return;
   }
@@ -529,22 +530,7 @@ function underStep(grid, rng, d) {
 }
 
 // ---- el nido de la pata ----
-// Lo hace en tierra pegada al agua, en lo más tapado que encuentra (pasto alto, matas), no muy lejos, y lejos de donde vio u
-// olió a un zorro o de donde le comieron otro nido.
-function nestSpot(grid, rng, m, L, tick, avoid) {
-  if (L.sea) return null;                                                // (las de mar: en la playa, al lado: landBeside)
-  const ring = ringOf(grid, L).tiles;
-  let best = null, bs = -1e9;
-  for (let k = 0; k < 40 && ring.length; k++) {
-    const i = ring[Math.floor(rng() * ring.length)], tx = i % grid.w, ty = (i / grid.w) | 0;
-    if (grid.lakeWet?.[i] || grid.map.bio[i] < FIRST_LAND) continue;
-    const [x, y] = pointIn(grid, i, rng), d = Math.hypot(x - m.x, y - m.y);
-    if (d > 25) continue;
-    const sc = shelterAt(grid, tx, ty) * 1.5 - d / 15 - dangerAt(m, x, y, tick) * 1.2 - (avoid && Math.hypot(x - avoid.x, y - avoid.y) < 6 ? 2 : 0) + rng() * 0.3;
-    if (sc > bs) { bs = sc; best = [x, y]; }
-  }
-  return best;
-}
+// Dónde lo hace, lo elige ella: duck-nest.js.
 function layNest(m, spot, dad, tick, eggs) {
   m.nx = spot[0]; m.ny = spot[1]; m.eggs = eggs; m.laid = tick; m.hatch = tick + 3 * TICKS_PER_DAY;
   m.dad = dad?.e ?? -1;
@@ -611,8 +597,12 @@ function hatchDucks(grid, rng, m, L, tick) {
   }
   say(grid, `q${m.L}`, tick, 300, m.x, m.y - 0.8, `¡Nacieron ${m.eggs} patitos!`, '#eaf2d0');
   m.eggs = 0; m.nx = m.ny = m.hatch = m.laid = undefined;
-  const p = waterNear(grid, L, m.x, m.y, 3, rng);
-  if (p) { m.s = 'go'; m.tx = p[0]; m.ty = p[1]; m.v = 0.01; m.then = 'idle'; } else { m.s = 'idle'; m.t = 30; }
+  const p = backToWater(grid, L, m.x, m.y);
+  if (p) {                                                              // y sigue un poco agua adentro, para que entre toda la fila
+    const far = Math.hypot(p[0] - m.x, p[1] - m.y) || 1, ux = (p[0] - m.x) / far, uy = (p[1] - m.y) / far;
+    for (let k = 0; k < 5 && duckWater(grid, p[0] + ux * 0.5, p[1] + uy * 0.5); k++) { p[0] += ux * 0.5; p[1] += uy * 0.5; }
+    m.s = 'go'; m.tx = p[0]; m.ty = p[1]; m.v = 0.01; m.then = 'idle';
+  } else { m.s = 'idle'; m.t = 30; }
 }
 // Patito: va en fila detrás de su madre (o del hermano de adelante) y hace lo mismo que ella.
 // El patito tiene su propia cabeza: va detrás de la madre (o del hermano de adelante), pero el curioso se aparta a
@@ -642,7 +632,13 @@ function duckling(grid, d, env) {
     if (duckWater(grid, x, y)) { d.own = { x, y, t: 60 + Math.floor(Math.random() * (80 + curious * 160)) }; return; }
   }
   const gap = lead.young ? 0.38 : 0.5, hx = lead.hx ?? 1, hy = lead.hy ?? 0;
-  const tx = lead.x - hx * gap, ty = lead.y - hy * gap, dist = Math.hypot(tx - d.x, ty - d.y);
+  let tx = lead.x - hx * gap, ty = lead.y - hy * gap;
+  if (!mom.land && duckWater(grid, mom.x, mom.y) && !duckWater(grid, tx, ty)) {   // ella ya nada y el lugar de la fila cae en la orilla: entra al agua, a su lado
+    const a = (d.e ?? 0) * 2.4;
+    tx = mom.x + Math.cos(a) * 0.4; ty = mom.y + Math.sin(a) * 0.25;
+    if (!duckWater(grid, tx, ty)) { tx = mom.x; ty = mom.y; }
+  }
+  const dist = Math.hypot(tx - d.x, ty - d.y);
   const hurry = scared || (d.peep ?? -1e9) > tick - 80 ? 1.6 : 1;
   if (dist > 0.04) move(d, tx, ty, Math.min(0.045 * hurry, (0.012 + dist * 0.25) * (0.8 + bold * 0.4)));
   if (tick % 30 === ((d.e ?? 0) % 30) && !d.land) {                    // una trucha grande desde abajo: se come patitos
@@ -679,7 +675,7 @@ function orphan(grid, d, env) {
     if (!d.alone) { d.alone = true; floatText(d.x, d.y - 0.4, '¡pío pío!', '#fff3b0'); }
   }
   if (d.land) {                                                         // en la orilla: vuelve al agua (ahí está más seguro)
-    const L = grid.lakes?.[d.L], p = L && waterNear(grid, L, d.x, d.y, 2, Math.random);
+    const L = grid.lakes?.[d.L], p = L && backToWater(grid, L, d.x, d.y);
     if (p) move(d, p[0], p[1], 0.02);
     d.s = 'swim'; return;
   }
@@ -877,7 +873,7 @@ function duckDay(grid, rng, list, env, cs) {
     const before = born, crowd = Math.min(1, duckCap(L) * 1.2 / here.length);   // lago lleno: menos nidos y menos comida
     for (const m of moms.slice(0, dads * 2)) {
       if (rng() > 0.7 * crowd || m.eggs || breedBlockC(m)) continue;
-      let land = nestSpot(grid, rng, m, L, env.tick, null) ?? landBeside(grid, m.x, m.y, rng);   // el nido, en tierra: lo más tapado de la orilla, cerca del agua
+      let land = nestSpot(grid, rng, m, L, env.tick, null) ?? landBeside(grid, m.x, m.y, rng);   // el nido: donde ella elige, y si no hay otro lugar, en la orilla
       if (!land && !L.sea) {                                              // si ahí no hay lugar, busca por la orilla del lago
         const ring = ringOf(grid, L).tiles;
         let bd = 12;
@@ -892,7 +888,7 @@ function duckDay(grid, rng, list, env, cs) {
     if (born > before) lakes.push(L.sea ? '' : L.name);
   }
   if (!born) return again ? `Una pata a la que le comieron el nido hizo otro en otro lado, más escondido, y puso ${again} huevos` : null;
-  return `Las patas ${lakes.length === 1 ? (lakes[0] ? `del ${lakes[0]}` : 'de la costa') : `de ${lakes.length} lagos`} hicieron sus nidos en la orilla y pusieron ${born} huevos: los empollan tres días`;
+  return `Las patas ${lakes.length === 1 ? (lakes[0] ? `del ${lakes[0]}` : 'de la costa') : `de ${lakes.length} lagos`} hicieron sus nidos entre el pasto y pusieron ${born} huevos: los empollan tres días`;
 }
 
 // ---- ranas ----
@@ -1681,7 +1677,7 @@ function flee(grid, rng, d, from, tick) {
   if (!L) return;
   const ax = d.x - from.x, ay = d.y - from.y, al = Math.hypot(ax, ay) || 1;
   if (d.land || d.s === 'rest' || (d.s === 'go' && d.then === 'rest')) {
-    const p = waterNear(grid, L, d.x + ax / al, d.y + ay / al, 2, rng);
+    const p = backToWater(grid, L, d.x + ax / al, d.y + ay / al);
     if (p) { d.s = 'go'; d.tx = p[0]; d.ty = p[1]; d.v = 0.05; d.then = 'idle'; }
   } else {
     const p = waterNear(grid, L, d.x + ax / al * 7, d.y + ay / al * 7, 3, rng);
@@ -1697,7 +1693,7 @@ function flee(grid, rng, d, from, tick) {
 const DUCK_DOING = {
   swim: 'nadando', idle: 'flotando y acicalándose las plumas', dabble: 'con la cola para arriba, buscando algas, renacuajos y carpitas en el fondo',
   sleep: 'durmiendo en el agua con la cabeza bajo el ala', rest: 'durmiendo en la orilla', fly: '¡levantó vuelo!',
-  forage: 'en la orilla, picoteando hormigas, grillos, saltamontes y orugas', brood: 'empollando sus huevos en el nido, entre el pasto de la orilla',
+  forage: 'en la orilla, picoteando hormigas, grillos, saltamontes y orugas', brood: 'empollando sus huevos en el nido, entre el pasto',
   decoy: 'arrastrándose con un ala caída: finge estar herida para llevarse al cazador lejos de los suyos',
   under: '¡se zambulló! Nada bajo el agua para salir más allá, lejos del águila',
 };
