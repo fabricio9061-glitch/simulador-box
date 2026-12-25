@@ -12,16 +12,17 @@
 import { TILE } from './terrain-render.js';
 import { planktonAt, seaOf, CELL } from '../world/plankton.js';
 import { hash } from '../core/rng.js';
+import { tuft } from './flesh.js?v=247';
 
 const PICK = [242, 201, 76];
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-const COL = { back: hex('#20272f'), base: hex('#2e3842'), side: hex('#3c4854'), belly: hex('#6a7682'), white: hex('#c9c6b8'), cal: hex('#d6d0bc'), calD: hex('#a8a290'), lip: hex('#151a20'), baleen: hex('#a08c6a'), baleenD: hex('#6e5e46'), eye: hex('#0c0f12'), rim: hex('#141a20'), mouth: hex('#5a2e34') };
+const COL = { back: hex('#46545f'), base: hex('#394651'), side: hex('#2c3742'), belly: hex('#7d8b95'), white: hex('#dedacb'), hi: hex('#61727e'), glow: hex('#85959e'), deep: hex('#222b34'), cal: hex('#d6d0bc'), calD: hex('#a8a290'), lip: hex('#151a20'), baleen: hex('#a08c6a'), baleenD: hex('#6e5e46'), eye: hex('#0c0f12'), rim: hex('#141a20'), mouth: hex('#5a2e34') };
 const WATER = [32, 92, 128];
 
 // ---- el cuerpo ----
 const N = 18, L = 112, PADX = 10, PADY = 16, FW = L + PADX * 2 + 6, FH = 58;
 // grosor (radio) a lo largo del cuerpo: u = 0 la cabeza (adelante), 1 la cola
-const R = u => u < 0.05 ? 9 + u * 60 : u < 0.32 ? 12 + Math.sin((u - 0.05) / 0.27 * Math.PI / 2) * 1.5 : u < 0.62 ? 13.5 - (u - 0.32) * 6 : u < 0.92 ? Math.max(1.6, 11.7 * (1 - (u - 0.62) / 0.3) ** 1.25) : 1.6;
+const R = u => u < 0.05 ? 10.4 + u * 32 : u < 0.32 ? 12 + Math.sin((u - 0.05) / 0.27 * Math.PI / 2) * 1.5 : u < 0.62 ? 13.5 - (u - 0.32) * 6 : u < 0.92 ? Math.max(1.6, 11.7 * (1 - (u - 0.62) / 0.3) ** 1.25) : 1.6;
 const memo = new WeakMap();
 function canvasFor(c) {
   let m = memo.get(c);
@@ -45,9 +46,15 @@ function paint(m, wave, amp, open, tint, pick, roll) {
   const [tx, ty] = P[N - 1], [qx, qy] = P[N - 3], a = Math.atan2(ty - qy, tx - qx);
   for (const s of [-1, 1]) for (let k = 0; k <= 16; k++) {
     const f = k / 16, len = 15 * f, spread = 0.95 * s, ang = a + spread * (0.55 + f * 0.45);
-    const x = tx + Math.cos(ang) * len, y = ty + Math.sin(ang) * len * 0.75, th = Math.max(0.6, 3.2 * (1 - f) + 0.6);
-    for (let j = -th; j <= th; j += 0.5) set(x + Math.cos(a) * j * 0.4, y + j * 0.5, 1, s > 0 ? 2 : 1);
+    const x = tx + Math.cos(ang) * len, y = ty + Math.sin(ang) * len * 0.75, th = Math.max(0.7, 4.4 * (1 - f) + 0.7);
+    for (let j = -th; j <= th; j += 0.5) set(x + Math.cos(a) * j * 0.4, y + j * 0.5, 1, j < -th * 0.4 ? 11 : s > 0 ? 2 : j > th * 0.5 ? 2 : 1);
   }
+  const skin = (u, v) => {                                                 // el tono de la piel: manchones que siguen el cuerpo, así el corte entre tonos no es una raya
+    const n = tuft(u * 15, v * 2.2 + 5), w = v + n * 0.13;
+    const tone = w < -0.86 ? (n > 0.1 ? 12 : 11) : w < -0.6 ? 11 : w < -0.28 ? 0 : w < 0.1 ? 1 : w < 0.42 ? 2 : w < 0.56 ? 13 : 3;   // el brillo del lomo, el lomo, el costado, la sombra, la panza
+    return tone === 3 && tuft(u * 9 + (m.seed ?? 0) % 50, v * 3) > 0.12 ? 4 : tone;   // manchas claras de la panza
+  };
+  for (let dx = 0; dx <= 8; dx += 0.5) { const r = 10.5 * Math.sqrt(1 - (dx / 8.2) ** 2); for (let dy = -r; dy <= r; dy += 0.5) set(P[0][0] + dx, P[0][1] + dy, 2, skin(-dx / L, dy / 10.5)); }   // la punta redonda del hocico
   // el cuerpo, rodaja por rodaja
   for (let i = 0; i < N - 1; i++) {
     const [x0, y0] = P[i], [x1, y1] = P[i + 1];
@@ -55,8 +62,7 @@ function paint(m, wave, amp, open, tint, pick, roll) {
       const f = k / 7, x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f, u = (i + f) / (N - 1), r = R(u);
       for (let dy = -r; dy <= r; dy += 0.5) {
         const v = dy / r;                                                // -1 lomo, 1 panza
-        let tone = v < -0.55 ? 0 : v < 0.15 ? 1 : v < 0.6 ? 2 : 3;      // lomo, costado, abajo, panza
-        if (tone === 3 && hash(Math.round(x / 3), Math.round((y + dy) / 2), 7) > 0.55) tone = 4;   // manchas claras de la panza
+        const tone = skin(u, v);
         set(x, y + dy, 2, tone);
         set(x + 0.5, y + dy, 2, tone);
       }
@@ -84,12 +90,12 @@ function paint(m, wave, amp, open, tint, pick, roll) {
   for (let k = 0; k < 4; k++) { const x = hx - 3 - hash(seed, k, 11) * 8, y = lipY(x) + 2 + open * 4; set(x, y, 4, 8); set(x + 1, y, 4, 9); }
   set(hx + 1, hy - 3, 4, 8); set(hx + 2, hy - 2, 4, 8);
   // el ojo, justo arriba de la comisura de la boca
-  const ex = h2x - 2, ey = lipY(h2x - 2) - 1.5; set(ex, ey, 5, 10); set(ex + 1, ey, 5, 10);
+  const ex = h2x - 2, ey = lipY(h2x - 2) - 1.5; for (const [a2, b2] of [[-1, 0], [0, -1], [1, -1], [2, 0], [0, 1], [1, 1]]) set(ex + a2, ey + b2, 5, 11); set(ex, ey, 6, 10); set(ex + 1, ey, 6, 10); set(ex, ey, 6, 10);
   // la aleta del pecho: ancha como una paleta, detrás de la comisura, hacia abajo
   const [fx, fy] = P[5], fa = 1.15 + Math.sin(wave * 0.7) * 0.12 + roll * 0.4;
-  for (let k = 0; k < 13; k++) { const f = k / 12, x = fx - Math.cos(fa) * 13 * f, y = fy + 6 + Math.sin(fa) * 13 * f * 0.8, th = 3 - f * 1.6; for (let j = -th; j <= th; j += 0.5) set(x + j * 0.6, y, 3, 1); }
+  for (let k = 0; k < 13; k++) { const f = k / 12, x = fx - Math.cos(fa) * 13 * f, y = fy + 6 + Math.sin(fa) * 13 * f * 0.8, th = 4.6 * Math.sin(Math.PI * (0.3 + f * 0.62)); for (let j = -th; j <= th; j += 0.5) set(x + j * 0.6, y, 3, j > th * 0.45 ? 11 : j < -th * 0.5 ? 13 : 1); }
   // colores (tapados por el agua según la profundidad), sombreado y borde con su tono oscuro (o amarillo, si está elegida)
-  const tones = [COL.back, COL.base, COL.side, COL.belly, COL.white, COL.lip, COL.baleen, COL.baleenD, COL.cal, COL.calD, COL.eye].map(c => mix(c, WATER, tint));
+  const tones = [COL.back, COL.base, COL.side, COL.belly, COL.white, COL.lip, COL.baleen, COL.baleenD, COL.cal, COL.calD, COL.eye, COL.hi, COL.glow, COL.deep].map(c => mix(c, WATER, tint));
   const rim = pick ? PICK : mix(COL.rim, WATER, tint * 0.8);
   const pix = m.pix; pix.fill(0);
   for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {

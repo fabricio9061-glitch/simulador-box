@@ -58,7 +58,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Cuerpo físico y luz de los animales | `body.js` (se mueve), `flesh.js` (lo pinta), `pixel-light.js`, `rig-kit.js` |
 | Animales de lejos, íconos y retrato de la ficha | `beastFrame` de `beasts.js` (los grandes), `portrait.js` (los chicos) |
 | Mamíferos y otros grandes | `beasts.js`, `bodies.js`, `primate.js` |
-| Aves, agua, playa, insectos | `avian.js`, `swimmers.js`, `rig-water.js`, `whale.js`, `shore-bodies.js`, `insects.js` |
+| Aves, agua, playa, insectos | `avian.js`, `rig-heron.js`, `young.js` (pichones), `feathers.js` (alas), `fish.js` (peces), `swimmers.js`, `rig-water.js`, `whale.js`, `shore-bodies.js`, `insects.js` y `bug-frames.js` |
 | Aldeanos | `rig-human.js` |
 | Edificios | `hd.js`, `buildings.js`, `walls.js`, `well.js`, `flags.js` |
 | Luz, reflejos y noche | `shaders.js`, `weather.js` |

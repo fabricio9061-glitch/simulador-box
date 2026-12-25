@@ -7,22 +7,23 @@
 // · La tortuga marina: el caparazón va encima de la columna y se inclina con ella; las aletas de adelante son patas largas
 //   que se estiran, se apoyan en la arena y tiran del cuerpo (las dos a la vez, como las de verdad), que se levanta un poco
 //   con cada brazada; las de atrás empujan; cavando el nido tiran arena; en el agua las aletas reman.
-import { newBody, stepBody, paintBody, bodyKey, mix, shade, px, R, line, oval } from './body.js?v=246';
-import { bake, now, blink, frac, clamp } from './rig-kit.js?v=246';
-import { lookOf } from './bodies.js?v=246';
+import { newBody, stepBody, paintBody, bodyKey, mix, shade, px, R, line, voval, flesh, limb } from './body.js?v=247';
+import { tones } from './pixel-light.js?v=247';
+import { put, bake, now, blink, frac, clamp } from './rig-kit.js?v=247';
+import { lookOf } from './bodies.js?v=247';
 
 // ---------------------------------------------------------------- rana
-const F_COL = { base: '#5aa83c', back: '#3a7a2c', belly: '#e8d8a0', far: '#3a7a2c', near: '#4e9a34', paw: '#4e9a34', farPaw: '#356a28',
-  spot: '#2f6a24', rim: '#24521c', bellyAt: 0.45 };
+const F_COL = { base: '#6bb544', back: '#478f34', belly: '#eee0a8', far: '#3c7a2e', near: '#5ba53c', paw: '#86c456', farPaw: '#4a8a38', limb: '#5ba53c', limb2: '#6bb544',
+  spot: '#2f6e2a', rim: '#24521c', bellyAt: 0.4 };
 function frogHead(B, P, x, y, a) {
   const c = P.col, th = B.throat ?? 0, sac = B.sac ?? 0;
-  if (sac) { oval(x + 0.6, y + 1.6, sac, sac * 0.8, '#efe6c4'); px(Math.round(x + 0.6), Math.round(y + 1.2), '#ffffff'); }   // el buche inflado
-  oval(x, y, 2.6, 1.6, c.base);                                           // cabeza ancha y chata
-  R(Math.round(x - 1.5), Math.round(y + 0.6 + th * 0.5), 4, 1, c.belly);  // la garganta, que sube y baja
-  R(Math.round(x - 1), Math.round(y + 0.3), 4, 1, c.rim);                 // la boca, de oreja a oreja
-  const ex = Math.round(x - 0.2), ey = Math.round(y - 1.8 + (B.shut ? 1 : 0));   // el ojo saltón, arriba (se hunde al parpadear)
-  R(ex - 1, ey, 3, 2, c.back); px(ex, ey, '#f2d060'); if (!B.shut) px(ex, ey, '#141018');
-  if (!B.shut) px(ex + 1, ey, '#f2d060');
+  if (sac) { voval(x + 0.8, y + 1.7, sac * 1.05, sac * 0.9, '#f2e9c8', { bias: 0.2 }); px(Math.round(x + 1), Math.round(y + 1), '#ffffff'); }   // el buche inflado
+  voval(x + 0.3, y + 0.2, 3, 2.1, { base: c.base, back: c.back, belly: c.belly, backAt: -0.55, bellyAt: 0.3 });   // cabeza ancha y chata, la garganta clara
+  if (th) R(Math.round(x - 0.5), Math.round(y + 1.8), 3, 1, c.belly);     // la garganta, que sube y baja
+  line(Math.round(x - 1), Math.round(y + 0.7), Math.round(x + 2.4), Math.round(y + 0.4), '#2f6426');   // la boca, de oreja a oreja
+  const ex = Math.round(x), ey = Math.round(y - 2.3 + (B.shut ? 1 : 0));   // el ojo saltón, arriba (se hunde al parpadear)
+  voval(ex + 0.5, ey + 1, 1.7, 1.5, c.base, { bias: 0.2 });
+  if (!B.shut) { px(ex, ey, '#f6d65e'); px(ex + 1, ey, '#141018'); px(ex, ey + 1, '#d89a34'); } else R(ex, ey + 1, 2, 1, c.back);
 }
 const FROG = {
   hipX: -2.2, shX: 1.6, hipH: 1.8, shH: 3.4, r: [2.6, 2.7, 2.4, 2], neck: [0.8, -0.6], neckR: 1.7, headR: 1.8,
@@ -63,31 +64,33 @@ export function frogBody(c, s, t) {
   const W = 22, H = 16, ox = 11, oy = 14;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + B.throat + B.sac;
   const stub = c.young && (c.born == null || (c.age ?? 0) < 3 * 3600);    // la ranita recién salida del agua: con el muñón de la cola
-  const img = bake(s, key + (stub ? 't' : ''), W, H, () => paintBody(B, s.P, ox, oy, stub ? { over: () => { const [hx, hy] = B.spine[0]; R(Math.round(hx - 3), Math.round(hy), 3, 1, F_COL.base); px(Math.round(hx - 4), Math.round(hy), F_COL.back); } } : null), F_COL.rim);
+  const img = bake(s, key + (stub ? 't' : ''), W, H, () => paintBody(B, s.P, ox, oy, stub ? { over: () => { const [hx, hy] = B.spine[0]; R(Math.round(hx - 3), Math.round(hy), 3, 1, F_COL.near); px(Math.round(hx - 4), Math.round(hy), F_COL.back); } } : null), F_COL.rim);
   return { img, ax: ox, ay: oy };
 }
 
 // ---------------------------------------------------------------- tortuga marina
-const T_COL = { base: '#7c8f86', back: '#5e6e66', belly: '#c8d0b8', far: '#4e5e58', near: '#7c8f86', paw: '#6a7c74', farPaw: '#4e5e58',
-  shell: '#7a5a32', shellD: '#5a4024', shellL: '#8e7244', scute: '#4a3420', rim: '#3a3022' };
-const T_YOUNG = { ...T_COL, base: '#4e5a54', back: '#3a4440', near: '#4e5a54', paw: '#46524c', shell: '#4a3a26', shellD: '#34281a', shellL: '#5e4a30', scute: '#2a2016', rim: '#22201a' };
+// piel verde agua con escamas claras; caparazón de placas pardas, cada una con su luz, y el borde de placas chicas
+const T_COL = { base: '#86a08c', back: '#5f7a6c', belly: '#dcdcb4', spot: '#5a7466', far: '#546c60', near: '#7d9884', sock: '#9ab09a', farSock: '#5f786a', paw: '#9ab09a', farPaw: '#5f786a',
+  shell: '#94672f', shellD: '#6c4824', shellL: '#c08d48', scute: '#523618', edge: '#a98044', rim: '#3a3022' };
+const T_YOUNG = { ...T_COL, base: '#5a6a64', back: '#3e4a48', spot: '#3e4a48', near: '#5a6a64', sock: '#8a968a', paw: '#8a968a', shell: '#5c4830', shellD: '#3e3022', shellL: '#7a6240', scute: '#2e2318', edge: '#7a6648', rim: '#22201a' };
 function turtleHead(B, P, x, y, a) {
   const c = P.col, h = P.hs ?? 1;
-  oval(x, y, 1.9 * h, 1.5 * h, c.base);
-  R(Math.round(x - 1), Math.round(y - 1.4), 2, 1, c.back);                // las escamas de arriba de la cabeza
-  oval(x + 1.6 + Math.cos(a) * 0.4, y + 0.3 + Math.sin(a) * 0.4, 1, 0.9, c.base);   // el pico
-  px(Math.round(x + 2.2), Math.round(y + 0.6), c.far);
-  if (B.shut) R(Math.round(x), Math.round(y - 0.4), 2, 1, c.far); else px(Math.round(x + 0.6), Math.round(y - 0.4), '#141018');
+  voval(x + 1.7 + Math.cos(a) * 0.4, y + 0.5 + Math.sin(a) * 0.4, 1.4, 1.1, c.sock);   // el pico
+  voval(x, y, 2.4 * h, 1.9 * h, { base: c.base, back: c.back, belly: c.belly, backAt: -0.35, bellyAt: 0.45 }, { seam: true });
+  px(Math.round(x - 1), Math.round(y - 1), c.sock); px(Math.round(x + 2.4), Math.round(y + 0.8), c.far);
+  if (B.shut) R(Math.round(x), Math.round(y - 0.5), 2, 1, c.far); else { px(Math.round(x + 0.6), Math.round(y - 0.5), '#141018'); px(Math.round(x - 0.4), Math.round(y - 0.5), c.sock); }
 }
 function shell(B, P) {                                                    // el caparazón, encima de la columna e inclinado con ella
-  const c = P.col, [hx, hy] = B.spine[0], [sx, sy] = B.spine[3], a = Math.atan2(sy - hy, sx - hx), mx = (hx + sx) / 2, my = (hy + sy) / 2 + 1;
-  const ca = Math.cos(a), sa = Math.sin(a), L = 7.4, Hh = 4.2;
-  for (let j = -Hh - 1; j <= 1.5; j += 0.5) for (let i = -L - 1; i <= L + 1; i += 0.5) {
-    const u = i / L, v = -j / Hh;
-    if (v < -0.2 || u * u + v * v > 1) continue;                          // media cúpula, con el borde un poco por debajo
-    const X = mx + i * ca - j * sa, Y = my + i * sa + j * ca;
-    const scute = Math.abs(Math.sin(u * 5.2)) < 0.18 && v > 0.12 || (v > 0.5 && v < 0.6);
-    R(Math.round(X), Math.round(Y), 1, 1, v < 0.05 ? c.shellL : scute ? c.scute : v > 0.75 ? c.shellD : c.shell);
+  const c = P.col, [hx, hy] = B.spine[0], [sx, sy] = B.spine[3], a = Math.atan2(sy - hy, sx - hx), mx = (hx + sx) / 2, my = (hy + sy) / 2 + 1.4;
+  const ca = Math.cos(a), sa = Math.sin(a), L = 8, Hh = 5, S = tones(c.shell), E = tones(c.edge), G = tones(c.scute);
+  for (let Y = Math.floor(my - Hh - 3); Y <= my + 4; Y++) for (let X = Math.floor(mx - L - 2); X <= mx + L + 2; X++) {
+    const qx = X + 0.5 - mx, qy = Y + 0.5 - my, i = qx * ca + qy * sa, j = -qx * sa + qy * ca, u = i / L, v = -j / Hh;   // u: -1 cola … 1 cabeza; v: 0 borde … 1 lomo
+    const taper = u < 0 ? 1 : 1 + u * 0.12;                               // más alto adelante, en punta hacia la cola
+    if (v < -0.26 || u * u + (v / taper) ** 2 > 1) continue;
+    if (v < 0.08) { put(X, Y, E[(Math.floor(i / 2.3 + 20) & 1 ? 0 : 1) + (v > -0.1 ? 3 : 2)]); continue; }   // las placas del borde
+    const w = Math.sqrt(Math.max(0.05, 1 - (v / taper) ** 2)), k = u / w * 2.1 + (v > 0.62 ? 0.5 : 0), f = k - Math.floor(k), seam = f < 0.14 || (v > 0.56 && v < 0.68);   // la fila del costado y la del lomo, a contrapaso
+    const lit = v * 0.75 + (0.5 - Math.abs(f - 0.45)) * 0.5 + u * 0.12;
+    put(X, Y, seam ? G[lit > 0.6 ? 4 : 3] : S[lit > 0.88 ? 5 : lit > 0.62 ? 4 : lit > 0.34 ? 3 : 2]);
   }
 }
 const TURTLE = {
@@ -108,7 +111,7 @@ const TURTLE = {
     swim: { h: 1, f: 1, legs: 'paddle', head: [1.6, -0.6], snout: 0 },
     breath: { h: 1, f: 1.2, legs: 'paddle', head: [2.4, -2.2], snout: -0.3 },
   },
-  head: turtleHead,
+  head: turtleHead, spots: [[2, 0, 0.7], [8, -0.2, 0.7]],
 };
 export function turtleBody(c, s, t, o) {
   const wet = !!o?.wet, B = (s.body ??= newBody(TURTLE));
@@ -133,7 +136,7 @@ export function turtleBody(c, s, t, o) {
 // del otro lado; van de a cuatro alternadas (1 y 3 de un lado con 2 y 4 del otro), así nunca se cae. El caparazón baja un
 // poquito cuando las patas que pisan cargan el peso. Las pinzas son brazos: escarbando, una baja a la arena y sube a la
 // boca, y después la otra; persiguiendo, las dos arriba abriendo y cerrando. Los ojos, en sus palitos, cada uno por su lado.
-const K_COL = { shell: '#c8502e', shellD: '#9a3a22', shellL: '#e8845a', leg: '#b8462a', legD: '#8a3220', claw: '#d0603a', eye: '#141018', rim: '#5a2414' };
+const K_COL = { shell: '#d2572f', shellD: '#96371f', shellL: '#f09058', belly: '#e8a070', leg: '#c04c2a', legD: '#8c3420', claw: '#da6638', tip: '#f4c49a', eye: '#141018', rim: '#5a2414' };
 const K_HIP = [[2.6, -3.4], [3.2, -3.1], [3.6, -2.7], [3.8, -2.2]], K_REST = [6, 8, 9.8, 11.2], K_GROUP = [0, 1, 0, 1];
 function ik2(x0, y0, x1, y1, a, b, side) {                                // rodilla arriba y hacia afuera
   let dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 0.001;
@@ -185,20 +188,20 @@ export function crabBody(c, s, t) {
       const x = Math.round(ox + k * 1.4), y = Math.round(oy - 8 + by + e);
       line(x, y + 1, x, oy - 5 + by, K_COL.legD, 1); px(x, y, K_COL.eye);
     }
-    oval(ox, oy - 3.6 + by, 4.6, 2.5, K_COL.shell);                      // el caparazón
-    R(ox - 3, Math.round(oy - 5.5 + by), 6, 1, K_COL.shellL);
-    R(ox - 4, Math.round(oy - 2 + by), 8, 1, K_COL.shellD);
+    voval(ox, oy - 3.4 + by, 5, 2.9, { base: K_COL.shell, back: K_COL.shellL, belly: K_COL.shellD, backAt: -0.45, bellyAt: 0.55 });   // el caparazón
+    px(ox - 3, Math.round(oy - 4 + by), K_COL.shellL); px(ox + 1, Math.round(oy - 4 + by), K_COL.shellD); px(ox - 2, Math.round(oy - 4 + by), K_COL.shellD);
+    R(ox - 1, Math.round(oy - 2.4 + by), 2, 1, K_COL.belly);              // la boca
     for (let k = 0; k < 2; k++) {                                       // los brazos y las pinzas
       const sd = k ? 1 : -1, x0 = ox + sd * 3.6, y0 = oy - 3.4 + by, [cx, cy] = s.cl[k], tx = ox + cx, ty = oy + cy + by * 0.5;
       const [kx, ky] = ik2(x0, y0, tx, ty, 2.4, 2.6, sd > 0 ? 1 : -1);
       line(x0, y0, kx, ky, K_COL.leg, 1); line(kx, ky, tx, ty, K_COL.leg, 1);
       if (k === big) {                                                  // la grande: el doble, más clara
-        oval(tx, ty, 2.8, 1.9, K_COL.claw); R(Math.round(tx - 1), Math.round(ty - 1), 3, 1, K_COL.shellL);
-        line(tx + sd * 1, ty - 1.5, tx + sd * 3.4, ty - 2.4 - open[k], '#f0b088', 1); line(tx + sd * 1.6, ty + 0.4, tx + sd * 3.8, ty - 0.6, '#f0b088', 1);
+        voval(tx, ty, 3, 2.1, { base: K_COL.claw, back: K_COL.shellL }, { seam: true });
+        line(tx + sd * 1, ty - 1.5, tx + sd * 3.4, ty - 2.4 - open[k], K_COL.tip, 1); line(tx + sd * 1.6, ty + 0.4, tx + sd * 3.8, ty - 0.6, K_COL.tip, 1);
         continue;
       }
-      oval(tx, ty, 1.8, 1.3, K_COL.claw);
-      px(Math.round(tx + sd * 0.8), Math.round(ty - 1.2 - open[k]), K_COL.claw);   // el dedo de arriba (se abre)
+      voval(tx, ty, 2.1, 1.5, { base: K_COL.claw, back: K_COL.shellL });
+      px(Math.round(tx + sd * 0.8), Math.round(ty - 1.2 - open[k]), K_COL.tip);   // el dedo de arriba (se abre)
       px(Math.round(tx + sd * 1.2), Math.round(ty - 0.2), K_COL.shellD);
     }
   }, K_COL.rim);

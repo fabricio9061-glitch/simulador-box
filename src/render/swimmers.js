@@ -28,8 +28,13 @@ export function swimChain(c, hx, hy, n, seg, dt, fast, f) {
   });
 }
 // Pinta la cadena: ancho por punto (en píxeles del dibujo), con el lomo oscuro y la aleta de la cola.
-export function paintSwimmer(ctx, pts, widths, cam, t, P, body, back, tailW = 2) {
+export function paintSwimmer(ctx, pts, widths, cam, t, P, body, back, tailW = 2, fin = null) {
   const snap = v => Math.round(v / P) * P, n = pts.length;
+  if (fin && n > 3) {                                                     // las aletas de los costados, abiertas y un poco para atrás
+    const [x0, y0] = pts[1], [x1, y1] = pts[2], d = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / d, uy = (y1 - y0) / d, w = widths[1] / 2 + 0.5;
+    ctx.fillStyle = fin;
+    for (const sd of [-1, 1]) for (let k = 0; k < 2; k++) { const x = cam.x + x0 * t + (ux * k * 0.9 - uy * sd * (w + k * 0.8)) * P, y = cam.y + y0 * t + (uy * k * 0.9 + ux * sd * (w + k * 0.8)) * P; ctx.fillRect(snap(x - P / 2), snap(y - P / 2), P, P); }
+  }
   ctx.fillStyle = body;
   for (let i = 0; i < n - 1; i++) {
     const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], w = widths[i], steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * t / P));

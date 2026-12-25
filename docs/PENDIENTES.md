@@ -1,12 +1,12 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-24, con la v246 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v247 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## En marcha
 
 | Qué | Qué pidió el dueño | Estado |
 |---|---|---|
-| Redibujar todos los animales | "Vamos actualizando todos los sprites", al nivel de la lava y los árboles | v246: los de tierra. Siguen aves, agua y orilla, y después insectos, con sus muertos e íconos |
+| (nada por ahora) | | Los animales terminaron en la v247. En «actualizar todos los sprites» siguen aldeanos y construcciones |
 
 ## Sin probar en aparatos de verdad
 
@@ -21,7 +21,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - Las cuevas y el volcán integrados a la montaña (v241): si ahora sí le gustan.
 - El suelo, la arena y las montañas nuevos (v239): si le gustan y si el celular los arma rápido al abrir un mundo (en la nube, medio segundo).
 - Los árboles y las plantas nuevos (v243): si le gustan, y si está de acuerdo con que ya no haya árboles naranjas en primavera y verano.
-- Los animales de tierra nuevos (v246): si le gustan.
+- Los animales nuevos (de tierra v246; aves, agua e insectos v247): si le gustan.
 - El aspecto de los shaders o los quiere más fuertes o más suaves.
 
 - Los sprites en la placa de video (v240): en la nube no hay placa. Se comprobó que la imagen es la misma y que el procesador trabaja mucho menos; falta ver los cuadros por segundo en el iPhone y en una PC, de cerca, de lejos y con muchos animales.
@@ -31,7 +31,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 ## Falta hacer
 
 - **Publicar en Steam** (meta del dueño, 2026-12-24). Hecho: el programa de Windows (v237) y los sprites en la placa de video (v240). Propuesto, sin respuesta: tutorial, logros y guardado en la nube de Steam (la carpeta `partidas` ya está lista para eso). Lo que se paga, la cuenta de Steam y pasar el repositorio a privado los decide él. El `.exe` no está firmado: fuera de Steam, Windows muestra un aviso la primera vez.
-- **Actualizar todos los sprites** al nivel de la lava y el agua nuevas (pedido el 2026-12-24, después del agua). Va por grupos. Hecho: suelo, arena y montañas (v239), cuevas y volcán (v241), árboles y plantas (v243; las algas quedaron como estaban), animales de tierra (v246). Faltan los demás (aves, animales de agua, insectos, edificios, personas, objetos).
+- **Actualizar todos los sprites** al nivel de la lava y el agua nuevas (pedido el 2026-12-24, después del agua). Va por grupos. Hecho: suelo, arena y montañas (v239), cuevas y volcán (v241), árboles y plantas (v243; las algas quedaron como estaban), todos los animales (v246 y v247). Faltan aldeanos, edificios y objetos.
 - **Hachas y picos:** el aldeano todavía los toma del almacén sin caminar hasta ahí (`src/ai/jobs/villager-jobs.js`). La azada y la lanza sí se van a buscar.
 - **Zorros:** que la madre mude a los cachorros en la boca cuando le molestan la madriguera (idea, no pedido).
 
