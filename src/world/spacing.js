@@ -15,7 +15,7 @@ const busy = (grid, i) => grid.tree[i] || grid.treeCutUntil?.[i] || grid.bush[i]
   || grid.lakeId?.[i] >= 0 || grid.lava?.[i] > 0.02 || grid.basalt?.[i] || grid.cone?.[i];
 
 // ---- hormigueros ----
-const ANT_BIOMES = new Set([B.meadow, B.savanna, B.hills, B.forest]);
+const ANT_BIOMES = new Set([B.meadow, B.savanna, B.hills, B.forest, B.desert]);
 // ¿La tierra sirve para que el hormiguero siga vivo? (si le construyen, aran o inundan encima, se muere)
 export const antSoil = (grid, i) => ANT_BIOMES.has(grid.map.bio[i]) && !grid.tree[i] && !grid.bush[i] && !grid.farm[i] && !grid.built[i] && !grid.plan[i]
   && !grid.road?.[i] && !grid.blocked[i] && !(grid.lakeId?.[i] >= 0) && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !grid.cone?.[i];
@@ -37,7 +37,7 @@ export function antSpotNear(grid, x, y, r = 6, gap = 3, self = null) {
 }
 
 // ---- piedras y vetas ----
-const HOME = { [ORE.ROCK]: new Set([B.meadow, B.savanna, B.hills, B.forest]), [ORE.IRON]: new Set([B.hills, B.mountain]), [ORE.GOLD]: new Set([B.mountain]) };
+const HOME = { [ORE.ROCK]: new Set([B.meadow, B.savanna, B.hills, B.forest, B.desert]), [ORE.IRON]: new Set([B.hills, B.mountain]), [ORE.GOLD]: new Set([B.mountain]) };
 // Cuánto la tapan los árboles de adelante: el de justo abajo la esconde casi entera.
 function hidden(grid, x, y) {
   let n = 0;

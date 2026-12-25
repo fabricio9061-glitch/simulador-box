@@ -196,7 +196,7 @@ export function createSound(tilePx) {
       if (s.x != null) s.d += Math.hypot(p.x - s.x, p.y - s.y); s.x = p.x; s.y = p.y;
       const sc = SPECIES[s.id]?.scale ?? 1; if (sc < 0.6) continue;
       if (s.d < (s.id === 'human' ? 0.32 : 0.36 * sc) * (mv.run ? 1.5 : 1)) continue; s.d = 0;
-      const i = Math.floor(p.y) * S.grid.w + Math.floor(p.x), bio = S.map.bio[i], v = bio < FIRST_LAND ? 4 : S.snow > 0.4 ? 2 : bio === B.beach ? 1 : bio === B.mountain || S.grid.road?.[i] ? 3 : 0;
+      const i = Math.floor(p.y) * S.grid.w + Math.floor(p.x), bio = S.map.bio[i], v = bio < FIRST_LAND ? 4 : S.snow > 0.4 ? 2 : bio === B.beach || bio === B.desert ? 1 : bio === B.mountain || S.grid.road?.[i] ? 3 : 0;
       foley(mv.run && HOOF.has(s.id) ? 'hoof' : 'steps', p.x, p.y, mv.run ? 4.5 : 2.6, { v, gain: 0.6, wait: 0.05 });
     }
   }
@@ -209,7 +209,7 @@ export function createSound(tilePx) {
       if (x < 0 || y < 0 || x >= W || y >= H) { sea++; continue; }
       const i = y * W + x, b = map.bio[i], lk = grid.lakeId?.[i] >= 0;
       if (lk) { if (!grid.lakeWet || grid.lakeWet[i]) lake.push([x, y]); } else if (b < FIRST_LAND) { sea++; if (b === B.shallow) shore.push([x, y]); }
-      if (b === B.forest || grid.tree?.[i]) wood++; if (b >= B.hills) rock++;
+      if (b === B.forest || grid.tree?.[i]) wood++; if (b >= B.hills && b <= B.snow) rock++;
     }
     sea /= n; wood /= n; rock /= n;
     const low = S.home ? 0 : S.quiet ? 0.35 : 1, near = clamp(14 / V.h, 0.25, 1), wd = grid.wind ?? windAt(grid, clock.tick), storm = grid.storm && clock.tick >= grid.storm.from && clock.tick < grid.storm.until, high = clamp(V.half / 90, 0, 1), wet = grid.weather === 'rain' && !S.snowing;

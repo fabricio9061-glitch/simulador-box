@@ -36,7 +36,7 @@ import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { commonsSystem, canPlaza } from './world/commons.js';
 import { drawHerbs, herbSeen } from './render/herbs.js?v=305';
-import { initHarvest, harvestSystem, plantOf, fruitLevel } from './world/harvest.js';
+import { initHarvest, growCacti, harvestSystem, plantOf, fruitLevel } from './world/harvest.js';
 import { PLANTS, CROPS, GOODS, GOOD_NAMES, GOOD_ONE, GOOD_FOOD_LIST, FRUIT_SHAPES } from './data/harvest.js';
 import { drawFlowers, flowerSeen } from './render/flowers.js?v=305';
 import { drawHivesFar, drawBugs } from './render/insects.js?v=305';
@@ -211,7 +211,7 @@ function populate() {
   const g = Math.max(2, Math.round(2 * scale));
   for (const [id, biomes] of [['cow', [B.meadow, B.savanna]], ['sheep', [B.hills, B.meadow]], ['chicken', [B.savanna, B.meadow]],
     ['rabbit', [B.meadow, B.savanna, B.forest]], ['wolf', [B.forest, B.hills]], ['fox', [B.forest, B.meadow]], ['bear', [B.hills, B.mountain, B.forest]],
-    ['deer', [B.forest, B.meadow]], ['goat', [B.hills, B.mountain]], ['boar', [B.forest]], ['pig', [B.meadow, B.forest]], ['mouse', [B.meadow, B.savanna, B.forest]], ['snake', [B.savanna, B.meadow, B.hills]]])
+    ['deer', [B.forest, B.meadow]], ['goat', [B.hills, B.mountain]], ['boar', [B.forest]], ['pig', [B.meadow, B.forest]], ['mouse', [B.meadow, B.savanna, B.forest, B.desert]], ['snake', [B.desert, B.savanna]]])
     herd(id, ['wolf', 'fox', 'bear', 'snake'].includes(id) ? 2 : id === 'mouse' ? 6 : 4, biomes, ['wolf', 'fox', 'bear', 'snake'].includes(id) ? 2 : id === 'mouse' ? g + 1 : g);   // presas: manadas de 2 parejas
 }
 // La cantidad de fauna es con cuántos animales empieza la isla (no hay topes: después los frena lo que viven). Si el
@@ -455,7 +455,7 @@ function simulate() {
   if (village) villageSystems(tick, towns);
   ranchSystem(world, grid, tick);
   roadSystem(grid, tick);
-  needsSystem(world, grid.weather === 'rain', grid.season ?? 0);
+  needsSystem(world, grid.weather === 'rain', grid.season ?? 0, grid, clock.isNight);
   vitalitySystem(sim);                                           // estrés, heridas, enfermedades y vejez de los animales (ai/vitality.js)
   { const rn = rankSystem(world, tick, floatText); if (rn) note(rn); }   // se cruzan los de un grupo: ceden o se miden (ai/rank.js)
   animalLifeSystem(world, grid, rng, tick, clock.isNight);     // compañía, grasa, crías amenazadas y aullidos
@@ -1068,7 +1068,7 @@ function frame(now) {
   const step = now - last;
   const ticks = menu.isOpen && !(menu.atHome && wild) ? 0 : clock.advance(now - last);   // con el menú abierto el mundo espera (el de muestra, sin partida, sí vive)
   last = now;
-  if (terrainDirty) { terrainDirty = false; const dry = tool.brush === 'raise' ? landTiles() : 0; classify(map, params.sea); if (dry) { feats.did('tierra', landTiles() - dry); lookFeats(); } map.version = (map.version ?? 0) + 1; heightsDue = true; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); hoverAgain?.(); showStats(); }
+  if (terrainDirty) { terrainDirty = false; const dry = tool.brush === 'raise' ? landTiles() : 0; classify(map, params.sea); if (dry) { feats.did('tierra', landTiles() - dry); lookFeats(); } map.version = (map.version ?? 0) + 1; heightsDue = true; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); growCacti(grid); hoverAgain?.(); showStats(); }
   if (heightsDue && now - heightsAt > 500) { heightsDue = false; heightsAt = now; raiseHeights(grid, params.sea); syncGround(map, params.sea, grid); }   // las cuestas y paredones, a lo sumo dos veces por segundo mientras se pinta
   // Cada sistema ve cada tick (los que corren cada N ticks no se saltean). Si el equipo no llega (x10 en un mundo lleno), se
   // deja para después en vez de trabar la pantalla: el mundo avanza un poco más lento, pero se mueve parejo.
@@ -1206,7 +1206,7 @@ function showInfo(sx, sy) {
       $('info').innerHTML = lk.sea ? `<strong>Mar</strong>Agua salada · No potable` :
         `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable · ${lk.fish > 0 ? `${Math.floor(lk.fish)} peces` : 'sin peces'}`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}${lk.spring ? (lk.level < 30 ? ' · lo alimentan vertientes: no se seca del todo' : '') : ' · sin vertiente: vive de la lluvia, en una seca se seca'}`;
     } else
-    $('info').innerHTML = `<strong>${BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${cave}${bees}${volcText}${farm}${build}${pen}`;
+    $('info').innerHTML = `<strong>${map.oasis?.[i] ? 'Oasis' : BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${cave}${bees}${volcText}${farm}${build}${pen}`;
     flashInfo();
   }
 }
@@ -1519,14 +1519,14 @@ function treeHit(wx, wy) {
   }
   return herb && (!best || herb.ty >= best.ty) ? herb : best;
 }
-const TREE_NAME = { oak: 'Roble', birch: 'Abedul', pine: 'Pino', acacia: 'Acacia', palm: 'Cocotero', bush: 'Arbusto', ...Object.fromEntries(PLANTS.filter(p => p?.tree).map(p => [p.id, p.name])) };
+const TREE_NAME = { oak: 'Roble', birch: 'Abedul', pine: 'Pino', acacia: 'Acacia', palm: 'Cocotero', mesquite: 'Mezquite', bush: 'Arbusto', ...Object.fromEntries(PLANTS.filter(p => p?.tree).map(p => [p.id, p.name])) };
 // Lo que le cuelga a una planta ahora mismo, en palabras.
 const GOT = i => { const p = plantOf(grid, i), n = Math.floor(grid.fruit?.[i] ?? 0); return !p ? '' : n ? `${n} ${n === 1 ? GOOD_ONE[p.item] : GOOD_NAMES[p.item]}` : ''; };
 const plantText = p => `<p>${p.about} ${p.when}. ${p.use}</p>`;
 const plantBar = i => { const p = plantOf(grid, i); return p ? [[GOOD_NAMES[p.item][0].toUpperCase() + GOOD_NAMES[p.item].slice(1), grid.fruit[i] / p.max, GOODS[p.item].color]] : []; };
 function herbCard(i) {
   const p = grid.tree[i] ? null : plantOf(grid, i); if (!p) return null;
-  return withBars({ title: p.name, act: GOT(i) ? `Tiene ${GOT(i)}` : (grid.season ?? 0) === 3 ? 'Descansa en invierno' : 'Nada para juntar ahora: está creciendo', body: `${plantText(p)}<p>${grid.herb[i] ? 'Se cosecha sin arrancarla y vuelve a crecer de la raíz. Los aldeanos también la plantan cerca del pueblo.' : 'Crece solo en la pradera. Con las semillas, los aldeanos también lo siembran en el campo.'}</p>` }, plantBar(i));
+  return withBars({ title: p.name, act: GOT(i) ? `Tiene ${GOT(i)}` : (grid.season ?? 0) === 3 ? 'Descansa hasta que vuelva el calor' : 'Nada para juntar ahora: está creciendo', body: `${plantText(p)}<p>${grid.herb[i] ? 'Se cosecha sin arrancarla y vuelve a crecer de la raíz. Los aldeanos también la plantan cerca del pueblo.' : 'Crece solo en la pradera. Con las semillas, los aldeanos también lo siembran en el campo.'}</p>` }, plantBar(i));
 }
 function treeCard(i) {
   const kind = treeAt(grid, i); if (!kind) return null;
@@ -1537,7 +1537,7 @@ function treeCard(i) {
     if (fp) return withBars({ title: name, act: fire ? '¡Se está quemando!' : `${GOT(i) ? `Tiene ${GOT(i)}` : 'Sin fruta ahora'} · ${grid.planted?.[i] ? 'lo plantaron los aldeanos' : 'silvestre'}`,
       body: `${plantText(fp)}<p>Los aldeanos cosechan lo que falta en el almacén y guardan algunas para plantar más.${fp.item === 'olive' ? '' : ' La que se cae al pie la comen ciervos, jabalíes, osos, zorros, ratones y tortugas, y los monos comen la del árbol.'}${hive ? ` Tiene un panal colgado (${hive.name}).` : ''}</p>` }, plantBar(i));
     return { title: name, act: fire ? '¡Se está quemando!' : grid.planted?.[i] ? 'Lo plantaron los aldeanos' : 'Silvestre',
-      body: `<p>${{ oak: 'Árbol de hoja ancha que cambia de color en otoño y pierde las hojas en invierno.', birch: 'Tronco blanco y hojas finas que tiemblan con el viento.', pine: 'Siempre verde: aguanta el frío y la nieve de las lomas.', acacia: 'Copa ancha y plana que da sombra en la sabana seca.', palm: 'Crece en la arena, cerca del mar.' }[kind[0]] ?? ''} Talado da 4 de madera; el tocón rebrota solo si no lo arrancan.${hive ? ` Tiene un panal colgado (${hive.name}).` : ''} Los pájaros se posan en él, los monos trepan y los animales buscan su sombra.</p>` };
+      body: `<p>${{ oak: 'Árbol de hoja ancha que cambia de color en otoño y pierde las hojas en invierno.', birch: 'Tronco blanco y hojas finas que tiemblan con el viento.', pine: 'Siempre verde: aguanta el frío y la nieve de las lomas.', acacia: 'Copa ancha y plana que da sombra en la sabana seca.', palm: 'Crece en la arena, cerca del mar.', mesquite: 'Árbol bajo del desierto. Sus raíces bajan muchísimo hasta encontrar agua, y a su sombra crecen los cactus chicos.' }[kind[0]] ?? ''} Talado da 4 de madera; el tocón rebrota solo si no lo arrancan.${hive ? ` Tiene un panal colgado (${hive.name}).` : ''} Los pájaros se posan en él, los monos trepan y los animales buscan su sombra.</p>` };
   }
   if (grid.snag?.[i] && left > ROT_TICKS) return { title: `${name} quemado`, act: 'Carbonizado, todavía en pie', body: `<p>El fuego le quemó las hojas y la corteza. Va a caerse y pudrirse; en unos ${days(left)} brota uno nuevo de la tierra quemada, que queda fértil.</p>` };
   if (grid.snag?.[i]) return { title: `Tronco quemado de ${name.toLowerCase()}`, act: `Brota uno nuevo en ${days(left - SAPLING_TICKS)}`, body: '<p>Lo que quedó del árbol quemado, tirado en la ceniza. Se va deshaciendo hasta que brota un arbolito.</p>' };

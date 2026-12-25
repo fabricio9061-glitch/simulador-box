@@ -39,6 +39,23 @@ function herbTile(id, lv, v, fr, dry) {
       }
       return;
     }
+    if (id === 'nopal') {                                                  // pencas ovaladas, una sobre otra; las tunas van en el canto de las de arriba
+      const N = ['#1f4640', '#2f6650', '#4a8a5c', '#74ad6a', '#a8d088'], T = ['#8a1e4a', '#d8447a', '#ff9ab0'], tops = []; R(2, 13, SHADE, 13); R(4, 14, SHADE, 9);
+      const pad = (x, y, w, h, a) => { for (let j = -h; j <= h; j++) for (let i = -w - 2; i <= w + 2; i++) { const u = (i - j * a) / w, k = j / h; if (u * u + k * k > 1) continue; const d = 2.5 - u * 1.1 - k * 1.1 + (u * u + k * k > 0.6 && u + k < -0.3 ? 0.9 : 0); R(x + i, y + j, N[Math.max(0, Math.min(4, Math.round(d)))]); if ((i + j * 2 + 40) % 4 === 0 && (j + 40) % 2 === 0 && u * u + k * k < 0.7) R(x + i, y + j, '#f0e8c4'); } tops.push([x + Math.round(-h * a), y - h]); };
+      const L = v % 2 ? 1 : -1;
+      pad(8, 10, 3, 4, 0); pad(8 - L * 4, 8, 2.6, 3.4, L * 0.35); pad(8 + L * 4, 6, 2.8, 3.6, -L * 0.35); pad(8, 3, 2.8, 3.8, v % 3 === 0 ? 0.2 : -0.1);
+      if (v % 3) pad(8 + L * 6, 0, 2.2, 3, -L * 0.3); if (v % 3 === 2) pad(8 - L * 3, -2, 2.2, 3, L * 0.4);
+      const at = tops.slice(1).reverse().flatMap(([x, y]) => [[x, y - 1], [x - 2, y], [x + 2, y]]).slice(0, [0, 3, 6, 9][lv]);
+      for (const [x, y] of at) { R(x, y - 1, T[2]); R(x + 1, y - 1, T[1]); R(x, y, T[1]); R(x + 1, y, T[0]); }
+      return;
+    }
+    if (id === 'barrel') {                                                 // barril de costillas, con espinas rojizas y la corona de frutos amarillos
+      const N = ['#234238', '#37604a', '#54825a', '#80a86c', '#b2cc8c'], w = 4 + v % 2 * 0.6, h = 4.6 + v % 3 * 0.5, cy = 13.5 - h; R(3, 13, SHADE, 12); R(5, 14, SHADE, 8);
+      for (let j = -Math.ceil(h); j <= h; j++) for (let i = -5; i <= 5; i++) { const u = i / w, k = j / h; if (u * u + k * k > 1.02) continue; const rib = Math.abs(Math.round(Math.asin(Math.max(-1, Math.min(1, u))) * 5)) % 2; R(8 + i, cy + j, N[Math.max(0, Math.min(4, Math.round(2.7 - u * 1.3 - k * 1.1 - rib * 0.9)))]); if (!rib && (Math.round(cy + j) + (i & 1)) % 2 === 0) R(8 + i, cy + j, i < 1 ? '#f0c8a0' : '#b4604a'); }
+      for (const [i, j] of [[-1, 0], [1, 0], [0, 1], [-2, 1], [2, 1], [0, -1]].slice(0, lv * 2)) { R(8 + i, cy - h + j, '#ffe88a'); R(8 + i, cy - h + j + 1, '#d89c2c'); }
+      if (!lv) R(7, cy - h, '#e8a090', 3);
+      return;
+    }
     const n = id === 'mint' ? 5 : 6, spots = Array.from({ length: n }, (_, k) => [2 + Math.floor((k + r(k) * 0.8) / n * 12), 6 + Math.floor(((k * 0.618 + r(k + 9) * 0.4) % 1) * 8), k]).sort((a, b) => a[1] - b[1]);
     for (const [x, y, k] of spots) {
       if (id === 'mint') {                                                 // tallitos con hojas de a pares, cortas si la cosecharon
@@ -84,7 +101,7 @@ export function drawRow(ctx, grid, i, row, x, y, t, fr, far = false) {
 }
 
 // ---- al ras del suelo: las matas silvestres o plantadas y la fruta caída ----
-const FALL = { apple: ['#e2553c', '#8a2434'], cherry: ['#d23a50', '#701634'], orange: ['#f2952e', '#a8521c'], walnut: ['#b08a52', '#5c4230'], banana: ['#ecca48', '#94701c'], coconut: ['#94704c', '#4a3228'] };
+const FALL = { apple: ['#e2553c', '#8a2434'], cherry: ['#d23a50', '#701634'], orange: ['#f2952e', '#a8521c'], walnut: ['#b08a52', '#5c4230'], banana: ['#ecca48', '#94701c'], coconut: ['#94704c', '#4a3228'], tuna: ['#d8447a', '#8a1e4a'], pitaya: ['#e24a5a', '#7a1a36'], biznaga: ['#f0cc50', '#a87824'], date: ['#c07a30', '#6e3a1e'] };
 // Cuál es el dibujo de una mata y cuánto está corrida de su casilla, en píxeles de arte. null: ahora no se ve.
 function herbArt(grid, i, snowy, fr) {
   const p = plantOf(grid, i), season = grid.season ?? 0, tx = i % grid.w, ty = (i / grid.w) | 0, seed = grid.map.seed ?? 0;
@@ -103,11 +120,12 @@ export function drawHerbs(ctx, grid, cam, vw, vh, snowy, now = 0, picked = -1) {
   const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8, W = grid.w;
   for (const i of grid.plantList) {
     const tx = i % W, ty = (i / W) | 0, x = cam.x + tx * t, y = cam.y + ty * t; if (x < -t || y < -t || x > vw + t || y > vh + 2 * t) continue;
-    if (grid.tree[i]) {
-      const n = Math.floor(grid.fallen[i]), C = FALL[plantOf(grid, i)?.item]; if (!n || !C || !hd || snowy > 0.6) continue;
+    if (grid.tree[i] || (grid.fallen[i] >= 1 && FALL[plantOf(grid, i)?.item])) {
+      const n = Math.floor(grid.fallen[i]), C = FALL[plantOf(grid, i)?.item]; if (!n || !C || !hd || snowy > 0.6) { if (grid.tree[i]) continue; } else {
       const big = plantOf(grid, i).item === 'coconut' ? 3 : 2;
       for (let k = 0; k < n; k++) { const a = hash(tx + k, ty, 71) * 6.28, d = 5 + hash(tx, ty + k, 72) * 6, X = x + (8 + Math.round(Math.cos(a) * d)) * S, Y = y + (15 + Math.round(Math.sin(a) * d * 0.45)) * S; ctx.fillStyle = 'rgba(20,28,40,.3)'; ctx.fillRect(X, Y + (big - 1) * S, (big + 1) * S, S); ctx.fillStyle = C[1]; ctx.fillRect(X, Y, big * S, big * S); ctx.fillStyle = C[0]; ctx.fillRect(X, Y, (big - 1) * S, (big - 1) * S); }
-      continue;
+      }
+      if (grid.tree[i]) continue;
     }
     const a = herbArt(grid, i, snowy, hd ? windAt(tx, ty, now / 1000) : 1); if (!a) continue;
     const X = x + a.dx * S, Y = y + (a.dy - UP) * S;

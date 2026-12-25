@@ -269,7 +269,7 @@ function animalLife(ctx, e, sp, n, restTime, milk) {
     o.Regroup = call && n.hunger > 0.3 ? 0.55 : (n.social ?? 1) < lonely ? (need(n.social ?? 1) * 1.3 + 0.15) * Math.min(1, Math.max(0.1, (n.hunger - 0.2) / 0.5)) : 0;   // con hambre, primero come
   }
   // Refugio de la lluvia, la nieve o el calor, si no tiene hambre ni sed.
-  const why = sp.shelter && wild ? shelterReason(grid, ctx.clock.hour) : null;
+  const why = sp.shelter && wild ? shelterReason(grid, ctx.clock.hour, w.get(e, 'Position')) : null;
   o.Shelter = why && n.hunger > 0.55 && (n.thirst ?? 1) > 0.5 && n.energy > 0.15 ? (job === 'Shelter' ? 0.42 : why === 'calor' && sp.diet !== 'grass' ? 0.36 : 0.32) : 0;   // con calor, todos a la sombra (el cazador, a echarse)
   // El jabalí y el chancho no transpiran: con calor se revuelcan en el barro de la orilla (ai/jobs/vital-jobs.js: Wallow).
   o.Wallow = sp.wallows && wild && hot(grid, ctx.clock.hour) && n.hunger > 0.4 && (n.thirst ?? 1) > 0.25 && (job === 'Wallow' || tick >= (b.mudUntil ?? 0) && tick >= (b.wallowAt ?? 0)) ? (job === 'Wallow' ? 0.6 : 0.46) : 0;

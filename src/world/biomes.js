@@ -10,6 +10,8 @@ export const BIOMES = [
   { id: 'hills',    name: 'Colinas',         color: '#7d8c4b' },
   { id: 'mountain', name: 'Montaña',         color: '#7b7f87' },
   { id: 'snow',     name: 'Nieve',           color: '#f2f4f7' },
+  { id: 'cherry',   name: 'Cerezos',         color: '#86b45c' },
+  { id: 'desert',   name: 'Desierto',        color: '#dca764' },   // no sale de la altura y la humedad: lo pone classify (terrain.js)
 ];
 export const B = Object.fromEntries(BIOMES.map((b, i) => [b.id, i]));
 export const FIRST_LAND = B.beach;

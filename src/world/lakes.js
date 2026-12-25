@@ -34,7 +34,7 @@ export function initLakes(grid) {
     }
     const sea = border || tiles.length > N * 0.06;
     const fishMax = sea ? 0 : Math.min(30, Math.round(tiles.length * 0.2));   // peces que caben en el lago (pond-life.js: cada uno es un pez de verdad)
-    const spring = !sea && (tiles.length >= 40 || hash(tiles[0], 7, map.seed) < 0.35);   // ¿tiene vertiente? los charcos sin vertiente se secan en verano
+    const spring = !sea && (tiles.length >= 40 || hash(tiles[0], 7, map.seed) < 0.35 || (map.oasis && tiles.some(i => map.oasis[i + 1] || map.oasis[i - 1] || map.oasis[i + W] || map.oasis[i - W])));   // ¿tiene vertiente? los charcos sin vertiente se secan en verano
     lakes.push({ id: k, sea, tiles, size: tiles.length, level: 100, maxRank: 0, shown: -1, fishMax, fish: fishMax, spring,
       name: sea ? 'Mar' : `${tiles.length < 30 ? 'Estanque' : 'Lago'} ${NAMES[Math.floor(hash(tiles[0], tiles.length, map.seed) * NAMES.length)]}` });
   }

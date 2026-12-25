@@ -414,7 +414,7 @@ function wallItems(grid, cam, vw, vh, list) {
   }
 }
 function treeItems(grid, cam, vw, vh, list) {
-  const t = TILE * cam.z, now = grid.tickNow ?? 0, season = grid.season ?? 0, leavesOf = (kind, x, y) => foliage(kind[1], season, hash(x, y, (grid.map.seed ?? 0) + 5)), hives = new Map((grid.hives ?? []).map(h => [h.y * grid.w + h.x, h]));
+  const t = TILE * cam.z, now = grid.tickNow ?? 0, season = grid.season ?? 0, parched = (grid.dryDays ?? 0) >= 4, leavesOf = (kind, x, y) => (parched && kind[0] === 'saguaro' ? '-' : '') + foliage(kind[1], season, hash(x, y, (grid.map.seed ?? 0) + 5)), hives = new Map((grid.hives ?? []).map(h => [h.y * grid.w + h.x, h]));
   const x0 = Math.max(0, Math.floor(-cam.x / t) - 2), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
   const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 2), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 3);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
@@ -528,7 +528,7 @@ function drawTree(ctx, cam, it, timeMs, grid) {
   const img = treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), !!it.hv, pick, it.much), w = img.width * S;
   const fa = canopyAlpha(it, it.x + 0.5 + jit / (TILE * cam.z), timeMs);
   if (fa < 1) ctx.globalAlpha = fa;
-  swayDraw(ctx, img, cx - w / 2, bottom - 48 * S, w, 50 * S, S, it, timeMs, shape === 'pine' ? 0.6 : 1);
+  swayDraw(ctx, img, cx - w / 2, bottom - 48 * S, w, 50 * S, S, it, timeMs, shape === 'saguaro' ? 0 : shape === 'pine' ? 0.6 : 1);
   if (fa < 1) ctx.globalAlpha = 1;
   const wide = shape === 'acacia' ? 1.2 : 1;                                 // el ancho con que HIVE_AT mide la boca del panal
   if (it.hv) drawHoneyDrip(ctx, it.hv, shape, cx - 17 * S * wide, bottom - 48 * S, S * wide * 34 / 32, S * 50 / 48, timeMs);

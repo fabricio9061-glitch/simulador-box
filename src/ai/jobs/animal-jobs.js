@@ -837,7 +837,7 @@ export const JOBS = {
       job.ok = !!best && goTo(ctx, e, best[0], best[1], { maxNodes: 500 });
     },
     step(ctx, e, job) {
-      const { w, grid, tick } = ctx, why = shelterReason(grid, ctx.clock.hour), b = w.get(e, 'Brain');
+      const { w, grid, tick } = ctx, why = shelterReason(grid, ctx.clock.hour, w.get(e, 'Position')), b = w.get(e, 'Brain');
       if (!job.here && !job.ok) { (b.cooldown ??= {}).Shelter = tick + 500; return 'DONE'; }   // no hay dónde: aguanta afuera un rato
       if (!why) return 'DONE';
       if (++job.t > job.max) { (b.cooldown ??= {}).Shelter = tick + 150 + Math.floor(ctx.rng() * 250); return 'DONE'; }

@@ -33,7 +33,7 @@ export function serialize({ params, map, grid, world, clock, stats, village }) {
   }
   return {
     v: SAVE_VERSION, savedAt: new Date().toISOString(), params, tick: clock.tick,
-    map: { W: map.W, H: map.H, seed: map.seed, elev: packArray(map.elev), moist: packArray(map.moist), volcanoes: grid.volcanoes ?? map.volcanoes ?? [] },
+    map: { W: map.W, H: map.H, seed: map.seed, elev: packArray(map.elev), moist: packArray(map.moist), painted: map.painted ? packArray(map.painted) : undefined, volcanoes: grid.volcanoes ?? map.volcanoes ?? [] },
     grid: Object.fromEntries([...GRID_ARRAYS.filter(k => grid[k]).map(k => [k, packArray(grid[k])]), ...GRID_LISTS.map(k => [k, grid[k]])]),
     world: { nextId: world.nextId, stores }, lakes: lakeLevels(grid), critters: packCritters(grid), bugs: packBugs(grid),   // patos, ranas, búhos... con sus parejas y crías
     stats, village: village && { ...village },   // chozas, centro, líder, aprobación y noticias
@@ -56,7 +56,7 @@ function renameOld(v) {
 export function deserialize(save, World) {
   if (save?.v !== SAVE_VERSION) throw new Error('Archivo de partida no válido o de otra versión');
   save = renameOld(save);
-  const map = { W: save.map.W, H: save.map.H, seed: save.map.seed, elev: unpackArray(save.map.elev), moist: unpackArray(save.map.moist), volcanoes: save.map.volcanoes ?? [],
+  const map = { W: save.map.W, H: save.map.H, seed: save.map.seed, elev: unpackArray(save.map.elev), moist: unpackArray(save.map.moist), painted: save.map.painted ? unpackArray(save.map.painted) : null, volcanoes: save.map.volcanoes ?? [],
     bio: new Uint8Array(save.map.W * save.map.H), stats: null };
   const world = new World();
   world.nextId = save.world.nextId;

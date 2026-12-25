@@ -18,6 +18,7 @@ const KIND = {
   [B.savanna]: { n: 3, h: 9, tint: [196, 190, 96], mix: 0.45 },
   [B.forest]: { n: 2, h: 5, tint: [64, 132, 52], mix: 0.3 },
   [B.hills]: { n: 3, h: 4, tint: [128, 146, 76], mix: 0.3 },
+  [B.desert]: { n: 1, h: 6, tint: [168, 148, 84], mix: 0.7 },
   [B.beach]: { n: 1, h: 4, tint: [170, 178, 96], mix: 0.6 },
 };
 const SEASON_TINT = [[86, 176, 70, 0.18], null, [196, 168, 86, 0.38], [168, 156, 116, 0.55]];   // primavera más verde, otoño dorado, invierno seco
@@ -116,7 +117,7 @@ function farLayer(grid, now) {
     const q = level(grid, i), b = grid.map.bio[i];
     if (q < 0 && grid.grassMax(i) < 0.2 || onCrag(grid.map, i)) continue;
     if (onCrag(grid.map, i) && hash(tx, ty, seed + 949) > 0.2) continue;                  // roca de una cueva: solo en las grietas
-    if ((b === B.beach || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
+    if ((b === B.beach || b === B.desert || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
     let pal = pals.get(b);
     if (!pal) {
       const k = KIND[b], st = SEASON_TINT[season];
@@ -190,7 +191,7 @@ function list(grid, c, cx, cy) {
     if (q <= 1 && !crag && grid.grassMax(i) >= 0.2) out.push({ img: bare(b, season, q < 0 ? 3 : q === 0 ? 2 : 1, Math.floor(hash(tx, ty, seed + 948) * 4)), x: X - M, y: Y - M });
     if (q < 0 || onCliff(grid.map, i)) continue;
     if (crag && hash(tx, ty, seed + 949) > 0.2) continue;                               // roca de una cueva: solo en las grietas
-    if ((b === B.beach || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
+    if ((b === B.beach || b === B.desert || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
     const v = Math.floor(hash(tx, ty, seed + 944) * VARIANTS);
     const ox = Math.round((hash(tx, ty, seed + 946) - 0.5) * 6), oy = Math.round((hash(tx, ty, seed + 947) - 0.5) * 4);   // que no se note la grilla
     tufts.push({ img: null, b, q, v, tx, ty, x: X + ox, y: Y - PAD + oy });

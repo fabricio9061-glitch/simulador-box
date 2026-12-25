@@ -12,6 +12,7 @@ import { countOf } from '../entities/inventory.js';
 import { treeAt, plantable, SAPLING_TICKS } from './trees.js';
 import { FLOWERS } from './insects.js';
 import { dangerAt } from './danger.js';
+import { wildCactus, settleDesert } from './desert.js';
 
 const STEP = 50;
 export const FALLEN_MAX = 6;
@@ -53,10 +54,21 @@ export function initHarvest(grid) {
       if (grid.flower?.[i]) { grid.flower[i] = 0; grid.flowerCount--; }
     }
   }
+  growCacti(grid);
   if (!grid.fruit) {
     grid.fruit = new Float32Array(n); index(grid);
     for (const i of grid.plantList) { const p = plantOf(grid, i); grid.fruit[i] = Math.min(p.max, (season === 0 ? p.start : p.grow[season] * 3) * (0.6 + hash(i % grid.w, (i / grid.w) | 0, s + 953) * 0.8)); }
   } else index(grid);
+}
+
+// Nopales y biznagas del desierto. Se llama también al pintar terreno: aparecen y desaparecen con él.
+export function growCacti(grid) {
+  settleDesert(grid);
+  for (let i = 0; i < grid.herb.length; i++) {
+    const h = wildCactus(grid.map, i); if (!h || grid.herb[i] || !canHerb(grid, i)) continue;
+    grid.herb[i] = h; if (grid.flower?.[i]) { grid.flower[i] = 0; grid.flowerCount--; }
+  }
+  if (grid.fruit) grid.plantV = -1;                                         // rehacer la lista de plantas
 }
 
 export function harvestSystem(grid, rng, tick) {
@@ -69,7 +81,7 @@ export function harvestSystem(grid, rng, tick) {
     const own = 0.75 + hash(i % grid.w, (i / grid.w) | 0, 954) * 0.5;                       // cada planta a su ritmo
     if (!(grid.ash?.[i] > 25) && !(grid.burnt?.[i] > 30)) grid.fruit[i] = Math.min(p.max, grid.fruit[i] + p.grow[s] * own * dt);
     if (grid.fruit[i] > 0 && p.fall[s]) {
-      if (p.tree && p.item !== 'olive') { if (rng() < grid.fruit[i] * p.fall[s] * dt) { grid.fruit[i] = Math.max(0, grid.fruit[i] - 1); grid.fallen[i] = Math.min(FALLEN_MAX, grid.fallen[i] + 1); } }   // se cae de a una, entera
+      if ((p.tree && p.item !== 'olive') || p.drops) { if (rng() < grid.fruit[i] * p.fall[s] * dt) { grid.fruit[i] = Math.max(0, grid.fruit[i] - 1); grid.fallen[i] = Math.min(FALLEN_MAX, grid.fallen[i] + 1); } }   // se cae de a una, entera
       else grid.fruit[i] = Math.max(0, grid.fruit[i] * (1 - p.fall[s] * dt));
     }
     if (grid.fallen[i] > 0) grid.fallen[i] = Math.max(0, grid.fallen[i] - 0.35 * dt);       // al pie se pudre
@@ -91,12 +103,12 @@ export function eatFallen(grid, i, k) { const n = Math.min(k, grid.fallen?.[i] ?
 // La planta con más fruta caída cerca de (x, y), o -1.
 export function fallenNear(grid, x, y, r, min = 1) {
   let best = -1, bd = r;
-  for (const i of grid.plantList ?? []) if (grid.fallen[i] >= min && grid.tree[i]) { const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y); if (d < bd) { bd = d; best = i; } }
+  for (const i of grid.plantList ?? []) if (grid.fallen[i] >= min && (grid.tree[i] || plantOf(grid, i)?.drops)) { const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y); if (d < bd) { bd = d; best = i; } }
   return best;
 }
 
 // ---- lo que decide un aldeano ----
-const FOOD_GOAL = { cherry: 1, banana: 1.5, apple: 2.5, orange: 2, coconut: 1.5, walnut: 2.5 };
+const FOOD_GOAL = { pitaya: 1.5, tuna: 1.5, biznaga: 0.5, date: 2.5, cherry: 1, banana: 1.5, apple: 2.5, orange: 2, coconut: 1.5, walnut: 2.5 };
 // Cuánto le falta de esto a la aldea (0 a 1): fruta según cuánta gente hay, y un poco de lo demás para el aceite, la ropa y los remedios.
 export function wantOf(store, item, people) {
   const goal = FOOD_GOAL[item] ? 4 + FOOD_GOAL[item] * people : item === 'olive' || item === 'sunseed' ? 12 + people : item === 'cotton' ? 6 + people * 0.5 : 4 + people * 0.25;

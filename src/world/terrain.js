@@ -2,6 +2,7 @@ import { fbm } from './noise.js';
 import { hash } from '../core/rng.js';
 import { BIOMES, B, FIRST_LAND, biomeAt } from './biomes.js';
 import { placeVolcanoes } from './volcano.js';
+import { placeDesert, layDesert } from './desert.js';
 
 export const SIZES = [[96, 72], [160, 120], [240, 180]];
 
@@ -30,6 +31,7 @@ export function generateTerrain({ seed, sea, shape, size }) {
   const map = { W, H, seed, elev, moist, bio, stats: null };
   placeVolcanoes(map, sea);                                            // volcanes: raros, en lo alto
   carveLakes(map, sea);
+  placeDesert(map, sea);
   classify(map, sea);
   return map;
 }
@@ -38,9 +40,10 @@ export function generateTerrain({ seed, sea, shape, size }) {
 export function classify(map, sea) {
   const counts = new Array(BIOMES.length).fill(0);
   let land = 0;
-  for (let i = 0; i < map.W * map.H; i++) {
-    const b = biomeAt(map.elev[i], map.moist[i], sea);
-    map.bio[i] = b; counts[b]++;
+  for (let i = 0; i < map.W * map.H; i++) map.bio[i] = biomeAt(map.elev[i], map.moist[i], sea);
+  layDesert(map);
+  for (const b of map.bio) {
+    counts[b]++;
     if (b >= FIRST_LAND) land++;
   }
   const pct = n => Math.round(n / (map.W * map.H) * 100);
@@ -48,16 +51,20 @@ export function classify(map, sea) {
   return map.stats;
 }
 
-// Pincel circular: kind = 'raise' | 'lower' | 'wet' | 'dry'.
+// Pincel circular: kind = 'raise' | 'lower' | 'wet' | 'dry', o el nombre de un bioma que se pinta ('desert').
 export function brush(map, tx, ty, radius, kind) {
+  const paints = B[kind];
+  if (paints) map.painted ??= new Uint8Array(map.W * map.H);
   const amt = { raise: 0.035, lower: -0.035 }[kind];
   for (let y = ty - radius; y <= ty + radius; y++) for (let x = tx - radius; x <= tx + radius; x++) {
     if (x < 0 || y < 0 || x >= map.W || y >= map.H) continue;
     const d = Math.hypot(x - tx, y - ty) / radius;
     if (d > 1) continue;
     const w = 1 - d * d, i = y * map.W + x;
-    if (amt) map.elev[i] = Math.max(0, Math.min(1, map.elev[i] + amt * w));
+    if (paints) { if (d < 0.8 + hash(x, y, 63) * 0.2) map.painted[i] = paints; }
+    else if (amt) map.elev[i] = Math.max(0, Math.min(1, map.elev[i] + amt * w));
     else map.moist[i] = Math.max(0, Math.min(1, map.moist[i] + (kind === 'wet' ? 0.06 : -0.06) * w));
+    if (kind === 'wet' && map.painted?.[i] === B.desert && d < 0.9) map.painted[i] = 0;       // donde vuelve la humedad se termina el desierto
   }
 }
 

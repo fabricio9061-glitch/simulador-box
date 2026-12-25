@@ -38,6 +38,8 @@ SOIL[B.beach] = ramp(RGB[B.beach], [0.8, 0.88, 0.94, 1, 1.12, 1.3]);
 SOIL[B.savanna] = ramp(RGB[B.savanna], [0.78, 0.87, 0.94, 1, 1.05, 1.11]);
 SOIL[B.meadow] = ramp(RGB[B.meadow], [0.77, 0.87, 0.94, 1, 1.05, 1.11]);
 SOIL[B.forest] = ramp(RGB[B.forest], [0.74, 0.85, 0.93, 1, 1.06, 1.13]);
+SOIL[B.desert] = ramp(RGB[B.desert], [0.68, 0.8, 0.91, 1, 1.09, 1.18, 1.27]);
+SOIL[B.cherry] = ramp(RGB[B.cherry], [0.77, 0.87, 0.94, 1, 1.05, 1.11]);
 SOIL[B.hills] = ramp(RGB[B.hills], [0.75, 0.86, 0.93, 1, 1.06, 1.13]);
 const EARTH = [[96, 72, 52], [122, 94, 64], [146, 115, 78], [168, 136, 94]];                         // tierra pelada
 const DUST = [[142, 128, 74], [160, 142, 86], [176, 156, 98], [192, 172, 114]];                           // peladar de la sabana y la colina, casi del color del pasto
@@ -51,17 +53,18 @@ const hexes = l => l.split(' ').map(h => { const n = parseInt(h, 16); return [n 
 const RUST = hexes('33262f 4a3238 654042 7f4f45 98624f b07c62 c69a7e'), QUARTZ = hexes('4a4859 65636f 84818a a29ea3 bcb7b5 d2ccc4 e8e2d6'), GOLD = hexes('54402f 7a5a30 a27a34 c89a3a e2b94c f2d676 fdf0b4'), GLASS = hexes('15111f 211b31 31284b 493d6c 6f629c a196cc d3cbf2');
 const SHELL = [[250, 240, 226], [226, 170, 150]], WRACK = [[148, 130, 80], [162, 142, 90]], WOOD = [[120, 88, 58], [176, 142, 100]];
 const burnt = (c, t) => mix(c, [142, 84, 62].map(q => Math.min(255, q * (0.42 + t * 0.15))), 0.34), old = c => mix(c, [34, 30, 38], 0.5);   // roca del volcán: con óxido, y la colada vieja
-const P = {
+const sandyB = b => b === B.beach || b === B.desert, P = {
   red: ROCK.map((c, t) => pack(burnt(c, t))), redder: ROCK.map((c, t) => pack(mix(burnt(c, t), [150, 78, 54].map(q => Math.min(255, q * (0.42 + t * 0.15))), 0.4))), old: ROCK.map(c => pack(old(c))),
   soil: SOIL.map(r => r.map(pack)), earth: EARTH.map(pack), dust: DUST.map(pack), litter: LITTER.map(pack), rock: ROCK.map(pack), snow: SNOW.map(pack),
-  till: SOIL.map((r, b) => TILL.map((c, t) => pack(mix(c, r[t], b === B.beach ? 0.42 : b === B.savanna ? 0.24 : 0.1)))),   // cada campo tira al color de su tierra
-  dig: SOIL.map((r, b) => HEAP.map((c, t) => pack(mix(c, r[t], b === B.beach ? 0.45 : 0.12)))), wet: SOIL.map((r, b) => HEAP.map((c, t) => pack(mix(c.map((v, j) => v * [0.8, 0.76, 0.76][j]), r[t], b === B.beach ? 0.4 : 0.06)))),
+  till: SOIL.map((r, b) => TILL.map((c, t) => pack(mix(c, r[t], sandyB(b) ? 0.42 : b === B.savanna ? 0.24 : 0.1)))),   // cada campo tira al color de su tierra
+  dig: SOIL.map((r, b) => HEAP.map((c, t) => pack(mix(c, r[t], sandyB(b) ? 0.45 : 0.12)))), wet: SOIL.map((r, b) => HEAP.map((c, t) => pack(mix(c.map((v, j) => v * [0.8, 0.76, 0.76][j]), r[t], sandyB(b) ? 0.4 : 0.06)))),
   turf: SOIL.map((r, b) => ramp(RGB[b === B.beach ? B.savanna : b] ?? r[3], [0.5, 0.62, 0.75, 0.87, 0.97, 1.06, 1.17, 1.3]).map(pack)),   // el pasto de un lomo: más sombra y más luz que el llano
   trail: SOIL.map(r => HEAP.map((c, t) => pack(mix(c, r[t], 0.42)))), hole: HOLE.map(pack), scree: ROCK.map(c => pack(mix(c, [142, 112, 82].map(v => v * (0.3 + (c[0] / 186) * 0.95)), 0.55))), cobble: ROCK.map(c => pack(mix(c, [158, 138, 104], 0.24))), straw: STRAW.map(pack), root: ROOT.map(pack), bone: BONE.map(pack),
   rust: RUST.map(pack), quartz: QUARTZ.map(pack), gold: GOLD.map(pack), glass: GLASS.map(pack),
+  clay: [[132, 88, 62], [176, 128, 90], [200, 154, 110], [214, 172, 126], [226, 190, 146]].map(pack), gravel: [[92, 62, 58], [124, 84, 68], [152, 108, 82], [178, 134, 100], [202, 162, 124], [224, 192, 152]].map(pack),   // barro partido y pedregal del desierto
   shell: SHELL.map(pack), wrack: WRACK.map(pack), wood: WOOD.map(pack),
   moss: SOIL.map(r => r.map((c, t) => pack(mix(c, ROCK[clamp(t + 1, 0, 6)], 0.28)))),                 // pasto que crece en la roca
-  blend: SOIL.map(a => SOIL.map(b => a.map((c, t) => pack(mix(c, b[t], 0.5))))),                       // el medio tono entre dos pastos
+  blend: SOIL.map(a => SOIL.map(b => a.map((c, t) => pack(mix(c, b[Math.min(t, b.length - 1)], 0.5))))),                       // el medio tono entre dos pastos
 };
 
 let map = null, seaLvl = 0, W = 0, H = 0, bioWas = null, elevWas = null, placesWas = '';
@@ -215,6 +218,7 @@ function stampAt(X, Y, cw, ch, s, odds, kinds) {
   const c = y >= 0 && y < g.length && x >= 0 ? g[y][x] : undefined;
   return c && c !== '.' ? c : null;
 }
+const sandy = sandyB;                                        // arena: ahí no cuelga el pasto
 const STONES = [P.rock, P.red, P.redder, P.old];              // la roca según lo que le pasó: sana, con óxido, muy oxidada, colada vieja
 const STONE_T = { h: 6, l: 5, m: 4, d: 2 };
 
@@ -262,6 +266,30 @@ function outcrops(OX, OY, bw, bh, level, mass, shore, wall, wallH, loose, vein, 
   }
 }
 
+// El desierto en un punto. Tres suelos que se funden: dunas (la cara del viento sube suave y la otra cae en sombra, con la cresta
+// torcida que nace y se pierde), pedregal (la arena voló y quedaron las piedras) y barro partido donde alguna vez hubo agua.
+function desertAt(X, Y, s, t, shade, fine, m) {
+  const R = P.soil[B.desert], zone2 = vnoise(X / 70, Y / 52, s + 140) + (vnoise(X / 9, Y / 7, s + 141) - 0.5) * 0.12, sea = clamp((zone2 - 0.36) * 7, 0, 1) * clamp(0.35 + m * 1.1, 0, 1);
+  if (sea > 0.02) {
+    const long = vnoise(X / 38, Y / 26, s + 142), u = (Y * 0.92 + X * 0.3 + (long - 0.5) * 46 + (vnoise(X / 11, Y / 9, s + 143) - 0.5) * 5) / 23, f = u - Math.floor(u);
+    const tall = sea * clamp((vnoise(X / 24 + Math.floor(u) * 7.3, Math.floor(u) * 3.1, s + 144) - 0.26) * 3.2, 0, 1), crest = 0.7;
+    let d = f < crest ? -0.35 + f / crest * 1.75 : f < crest + 0.05 ? 2.6 : -2.5 + (f - crest - 0.05) / 0.25 * 2.1;
+    if (f < crest - 0.06 && tall > 0.15) { const w = Math.sin((Y + X * 0.42 + (vnoise(X / 8, Y / 8, s + 145) - 0.5) * 7) * 1.7); d += w > 0.78 ? 0.55 : w < -0.8 ? -0.5 : 0; }   // las ondas chicas que dibuja el viento
+    t += d * tall;
+  }
+  if (sea < 0.55) {
+    const clay = vnoise(X / 21, Y / 15, s + 146) + (vnoise(X / 6, Y / 5, s + 147) - 0.5) * 0.16;
+    if (clay > 0.71 && m > 0.35) {                                         // barro partido: placas claras con la grieta en sombra
+      const pl = slabAt(X * 1.35, Y * 1.35, s + 148);
+      return P.clay[clamp(Math.round(pl.rim ? (pl.rim < 0 ? 0 : 3.4) : 2.1 + (pl.id - 0.5) * 1.5 - shade), 0, 4)];
+    }
+    const c = stampAt(X, Y, 7, 6, s + 149, 0.1 + (0.55 - sea) * 0.5 * clamp((vnoise(X / 17, Y / 13, s + 150) - 0.35) * 3, 0, 1), ['stone2', 'leaf2', 'stone2', 'stone', 'leaf2']);
+    if (c) return P.gravel[clamp((STONE_T[c] ?? 4) - (shade > 1 ? 1 : 0) - 1, 0, 5)];
+    t += (vnoise(X / 5, Y / 3.6, s + 151) - 0.5) * 1.5 - (0.55 - sea) * 0.7 + (fine > 0.8 ? -0.8 : 0);
+  }
+  return R[clamp(Math.round(t), 0, 6)];
+}
+
 const around = (a, x, y) => { for (let v = Math.max(0, y - 1); v <= Math.min(H - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(W - 1, x + 1); u++) if (a[v * W + u]) return true; return false; };
 // Cuánto campo hay en un punto, con el borde torcido. El trigo (wheat.js) usa la misma cuenta y por eso llena justo la tierra arada.
 export const plowAt = (a, W, H, fx, fy, s) => lerpArr(a, W, H, fx + (vnoise(fx * 1.5, fy * 1.5, s + 100) - 0.5) * 0.55 + (vnoise(fx * 4, fy * 4, s + 101) - 0.5) * 0.3, fy + (vnoise(fx * 1.5, fy * 1.5, s + 102) - 0.5) * 0.55 + (vnoise(fx * 4, fy * 4, s + 103) - 0.5) * 0.3);
@@ -273,7 +301,7 @@ function pitAt(q, X, Y, s) {
 }
 const TILLED_AT = 0.4;                                    // desde cuánta tierra arada alrededor el punto es surco (un poco afuera de la casilla)
 
-const count = new Float32Array(10);
+const LAST = RGB.length - 1, count = new Float32Array(RGB.length);
 function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
   const { elev, seed } = map, s = seed ?? 1, OX = tx0 * GX - PAD, OY = ty0 * GX - PAD, bw = (tx1 - tx0 + 1) * GX + PAD * 2, bh = (ty1 - ty0 + 1) * GX + PAD * 2;
   const kind = new Uint8Array(bw * bh), other = new Uint8Array(bw * bh), level = new Uint8Array(bw * bh), rh = new Float32Array(bw * bh), mass = new Float32Array(bw * bh), edge = new Float32Array(bw * bh).fill(1), cone = new Uint8Array(bw * bh), tilt = new Float32Array(bw * bh), shore = new Float32Array(bw * bh).fill(1), lie = new Float32Array(bw * bh), field = new Float32Array(bw * bh), marked = new Uint8Array(bw * bh);
@@ -298,7 +326,7 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
       count[k] += ux * uy;
     }
     let k = i0, k2 = i0, m = 1;
-    if (!same) { k = B.beach; for (let q = B.beach; q <= B.hills; q++) if (count[q] > count[k]) k = q; k2 = k === B.beach ? B.savanna : B.beach; for (let q = B.beach; q <= B.hills; q++) if (q !== k && count[q] > count[k2]) k2 = q; m = count[k] - count[k2]; }
+    if (!same) { k = B.beach; for (let q = B.beach; q <= LAST; q++) if (count[q] > count[k]) k = q; k2 = k === B.beach ? B.savanna : B.beach; for (let q = B.beach; q <= LAST; q++) if (q !== k && count[q] > count[k2]) k2 = q; m = count[k] - count[k2]; }
     if (L < 0.62 && !lakeSide[ty * W + tx] && L + (vnoise(fx * 1.4, fy * 1.4, s + 45) - 0.5) * 0.14 < 0.6) { k = B.beach; m = 1; }   // junto al mar siempre hay una franja de arena
     kind[o] = k; other[o] = k2; edge[o] = m;
     // campos: cuánta tierra arada hay alrededor, con el borde torcido y las esquinas redondeadas
@@ -413,7 +441,7 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
       if (white) { if (up === 1 || (t > 2.7 && fine > 0.56)) px[out] = P.snow[up === 1 ? 3 : 2]; continue; }
       t += lift[o] * 0.6 - tilt[o] * 0.7;
       px[out] = ink(t, 0, 5);
-      if (loose[o] && !q && k !== B.beach && up > H1 - hash(X, 7, s + 114) * 1.9 && H1 > 2) { px[out] = P.soil[k][up >= H1 ? 1 : 2]; continue; }   // el pasto crece contra el pie
+      if (loose[o] && !q && !sandy(k) && up > H1 - hash(X, 7, s + 114) * 1.9 && H1 > 2) { px[out] = P.soil[k][up >= H1 ? 1 : 2]; continue; }   // el pasto crece contra el pie
       if (!vein[o] && q < 3 && up > 1 && (loose[o] || up < 4) && vnoise(X / 4, Y / 3.2, s + 58) + (fine - 0.5) * 0.12 > 0.78 + v * 0.1 + (loose[o] ? 0.1 : 0)) px[out] = P.moss[k][clamp(Math.round(t) - 1, 0, 5)];
       continue;
     }
@@ -471,7 +499,7 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
         continue;
       }
       const crumbly = d !== DIG.TURF && (d === DIG.EARTH || d === DIG.WET || d >= DIG.DIRT);
-      if (crumbly && !raised && k !== B.beach) {                                      // el pasto del borde cuelga sobre la tierra
+      if (crumbly && !raised && !sandy(k)) {                                      // el pasto del borde cuelga sobre la tierra
         const grassy = n => !mat[o - n * bw] || mat[o - n * bw] === DIG.TURF, top = grassy(1) ? 1 : grassy(2) ? 2 : 0, blades = hash(X, Y - top, s + 104) * 2.7;
         if (top && top <= blades) { px[out] = R0[clamp(Math.round((top + 1 > blades ? 1 : 2) + lift[o - top * bw] * 0.4), 0, 5)]; continue; }
       }
@@ -482,6 +510,7 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     }
     const talus = mass[o] > 0.26 ? (mass[o] - 0.22) * 1.5 + (up ? 0.12 : 0) : 0;                              // piedras caídas al pie de la sierra
     const rockBit = talus ? stampAt(X, Y, 7, 6, s + 60, clamp(talus, 0, 0.6), ['stone2', 'stone', 'stone2', 'stone3', 'stone']) : null;
+    if (white && k === B.desert) continue;                                                                       // en el desierto no cuaja la nieve
     if (white) {
       if (rockBit === 'm' || rockBit === 'd') continue;
       if (vnoise(X / 9, Y / 9, s + 61) + (fine - 0.5) * 0.25 < (k === B.forest ? 0.2 : 0.15)) continue;      // algún claro de tierra
@@ -494,12 +523,12 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     if (field[o] > 0.13 && hash(X, Y, s + 108) < (field[o] - 0.1) * 0.75 && L > 0.6) { px[out] = P.till[k][clamp(Math.round(2.6 + (fine - 0.5) * 3 - shade - (rained ? 1 : 0)), 0, 5)]; continue; }   // terrones que saltaron afuera
     const R = R0;
     // Borde del pasto sobre la arena o la tierra: filo que cuelga, y su sombra
-    if (k === B.beach) {
+    if (sandy(k)) {
       const fringe = hash(X, 5, s + 62) * 2.6;
-      let over = 0; for (let n = 1; n <= 4; n++) { const g = kind[o - n * bw]; if (g > B.beach && !level[o - n * bw]) { over = n; break; } }
+      let over = 0; for (let n = 1; n <= 4; n++) { const g = kind[o - n * bw]; if (g > B.beach && !sandy(g) && !level[o - n * bw]) { over = n; break; } }
       if (over && over <= fringe) { px[out] = P.soil[kind[o - over * bw]][over + 1 > fringe ? 1 : 2]; continue; }
       if (over && over <= fringe + 1.6) shade = Math.max(shade, 1.5);
-      else if (kind[o - 1] > B.beach) shade = Math.max(shade, 1);
+      else if (kind[o - 1] > B.beach && !sandy(kind[o - 1])) shade = Math.max(shade, 1);
     }
     let t = 3 + hill + (big - 0.5) * 2 - shade;
     if (k === B.beach) {
@@ -520,7 +549,8 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     // orilla de lago: tierra húmeda bajo el filo del pasto
     if (L < 0.57 + (mid - 0.5) * 0.12) { px[out] = P.earth[clamp(Math.round(1.6 + (fine - 0.5) * 2.4 - shade), 0, 3)]; continue; }
     // el filo del pasto, justo donde cae a la arena, agarra luz
-    if (kind[o + bw] === B.beach || kind[o - 1] === B.beach) t += 0.9; else if (kind[o + 1] === B.beach) t -= 1;
+    if (k === B.desert) { px[out] = desertAt(X, Y, s, t - (big - 0.5) * 1.2, shade, fine, edge[o]); continue; }
+    if (sandy(kind[o + bw]) || sandy(kind[o - 1])) t += 0.9; else if (sandy(kind[o + 1])) t -= 1;
     t += (mid - 0.5) * 1.5 + (dune > 0.085 ? -0.6 : dune < -0.085 ? 0.6 : 0);
     let bare = 0, motif = null;
     if (marked[o]) t += vnoise(X / 3, Y / 2.4, s + 109) > 0.5 ? -0.9 : 0.5;      // campo marcado: pasto pisado
@@ -550,7 +580,7 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     if (motif) t += motif === 'l' ? 1.3 : -1.5;
     t = clamp(Math.round(t), 0, 5);
     const m = edge[o], k2 = other[o];                                      // entre dos pastos: un medio tono desparejo y matas de uno dentro del otro
-    px[out] = k2 !== B.beach && m < 0.16 + (fine - 0.5) * 0.16 ? P.blend[k][k2][t] : R[t];
+    px[out] = !sandy(k2) && m < 0.16 + (fine - 0.5) * 0.16 ? P.blend[k][k2][t] : R[t];
   }
   ctx.putImageData(img, tx0 * GX, ty0 * GX);
   for (const w of digs.values()) if (w.p.kind && w.x1 >= tx0 * GX && w.x0 < (tx1 + 1) * GX && w.y1 >= ty0 * GX && w.y0 < (ty1 + 1) * GX) w[white ? 'cutSnow' : 'cut'] = null;

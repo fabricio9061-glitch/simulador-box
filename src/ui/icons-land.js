@@ -60,6 +60,11 @@ const ART = {
   dry(p) {
     clod(p, SAND, { top: (x, y, u, v) => (cracks(x, y) ? [EARTH, 2.4] : null) }); p.put(tree('acacia', 'dry', 1), 3, 7); sun(p, 31, 8, 4);
   },
+  desert(p) {                                                               // dos dunas con su cara en sombra, un cactus gigante y el sol
+    const D = hx('96603c b87e4a cf9556 dca764 ecbf7c f8d898'), side = hx('6e4434 8a583c a87048 c08a58 d6a468');
+    clod(p, D, { side, top: (x, y, u) => { const f = (y - 20 + (vnoise(x / 9, 2, 33) - 0.5) * 9 + u * 2) / 6.5, k = f - Math.floor(f); return [D, k < 0.68 ? 2.2 + k * 3 : k < 0.8 ? 5 : 0.6 + (k - 0.8) * 6]; } });
+    sun(p, 32, 8, 4); p.put(tree('saguaro', 'saguaro', 0), 6, 4); p.put(tree('saguaro', 'saguaro', 3), 20, 11);
+  },
   volcano(p) { clod(p); hill(p, 20, 30, 18, 25, { peak: 0.85, crater: 8 }); crater(p); puff(p, 22, 5, 4.5, PAPER, 41); puff(p, 17, 8, 3, PAPER, 42); },
   erupt(p) {
     clod(p); hill(p, 20, 30, 18, 25, { peak: 0.85, crater: 8 }); crater(p);

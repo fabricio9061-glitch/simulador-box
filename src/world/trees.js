@@ -6,7 +6,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 // Árboles del mapa: cuál crece en cada bioma, cuáles se talaron y cuándo vuelven a crecer.
 // Devuelve [forma, follaje] o null. r, r2 y r3 son números al azar fijos de la casilla; r3 dice cuáles de esos árboles son frutales
 // (qué da cada uno: data/harvest.js). Así un mundo de antes tiene los mismos árboles en los mismos lugares, y algunos dan fruta.
-const KIND = Object.fromEntries(['apple', 'cherry', 'orange', 'walnut', 'olive', 'banana', 'palm'].map(k => [k, [k, k]]));
+const KIND = Object.fromEntries(['apple', 'cherry', 'orange', 'walnut', 'olive', 'banana', 'palm', 'saguaro', 'date', 'mesquite'].map(k => [k, [k, k]]));
 const WILD_FRUIT = {                                                       // bioma: [hasta qué r3, cuál]
   [B.forest]: [[0.04, 'apple'], [0.07, 'cherry'], [0.11, 'walnut']], [B.meadow]: [[0.14, 'apple'], [0.24, 'cherry'], [0.36, 'orange'], [0.46, 'olive'], [0.52, 'banana']],
   [B.savanna]: [[0.45, 'olive'], [0.57, 'orange']], [B.hills]: [[0.2, 'olive'], [0.27, 'walnut']], [B.beach]: [[0.35, 'banana']],
@@ -22,12 +22,13 @@ function woodFor(b, r, r2) {
   if (b === B.hills) return r < 0.22 ? (r2 < 0.75 ? ['pine', 'pine'] : ['oak', 'autumn']) : null;
   if (b === B.mountain) return r < 0.05 ? ['pine', 'pine'] : null;
   if (b === B.beach) return r < 0.03 ? KIND.palm : null;
+  if (b === B.desert) return r < 0.075 ? (r2 < 0.68 ? KIND.saguaro : KIND.mesquite) : null;
   return null;
 }
-export const wildTreeKind = (map, i) => treeFor(map.bio[i], hash(i % map.W, (i / map.W) | 0, map.seed + 5), hash(i % map.W, (i / map.W) | 0, map.seed + 6), hash(i % map.W, (i / map.W) | 0, map.seed + 9));
+export const wildTreeKind = (map, i) => map.oasis?.[i] ? (hash(i % map.W, (i / map.W) | 0, map.seed + 5) < (map.oasis[i] === 2 ? 0.3 : 0.12) ? KIND.date : null) : treeFor(map.bio[i], hash(i % map.W, (i / map.W) | 0, map.seed + 5), hash(i % map.W, (i / map.W) | 0, map.seed + 6), hash(i % map.W, (i / map.W) | 0, map.seed + 9));
 
 // Árboles que plantan los aldeanos (fuera del pueblo): forma y follaje fijos por tipo. Del 5 en adelante, los frutales del monte.
-export const PLANTED = [null, ['oak', 'green'], ['birch', 'birch'], ['pine', 'pine'], ['oak', 'autumn'], KIND.apple, KIND.cherry, KIND.orange, KIND.walnut, KIND.olive, KIND.banana, KIND.palm];
+export const PLANTED = [null, ['oak', 'green'], ['birch', 'birch'], ['pine', 'pine'], ['oak', 'autumn'], KIND.apple, KIND.cherry, KIND.orange, KIND.walnut, KIND.olive, KIND.banana, KIND.palm, KIND.saguaro, KIND.date];
 export const inOrchard = (grid, i) => grid.planted?.[i] >= 5;              // frutal plantado a propósito: no se tala para limpiar
 // Sobre la roca pelada no hay tierra para las raíces: cuenta la roca que se ve, también la de los peñascos de cuevas y volcanes.
 const bareRock = (grid, i) => !!grid.caves && onRock(grid, i % grid.w, (i / grid.w) | 0);
@@ -41,6 +42,8 @@ export const treeAt = (grid, i) => bareRock(grid, i) ? null : grid.planted?.[i] 
 export const treeKind = (map, i) => wildTreeKind(map, i);
 
 export const REGROW_DAYS = 8;
+const CACTUS_DAYS = 48;                              // el cactus gigante crece lentísimo: talado, tarda dos años del juego
+export const isCactus = (grid, i) => treeAt(grid, i)?.[0] === 'saguaro';
 const HALF_DAY = TICKS_PER_DAY / 2;
 export const SAPLING_TICKS = 2 * TICKS_PER_DAY;   // los últimos 2 días el tocón ya muestra un brote
 export const ROT_TICKS = (REGROW_DAYS - 3) * TICKS_PER_DAY;   // a los 3 días el tocón se pudre y queda tierra hasta que brota
@@ -64,6 +67,7 @@ export function plantTrees(grid, grow = true) {
 
 export function cutTree(grid, i, tick, days = REGROW_DAYS) {
   if (!grid.tree[i]) return false;
+  if (isCactus(grid, i)) days = Math.max(days, CACTUS_DAYS);
   grid.tree[i] = 0; grid.treeCutUntil[i] = tick + days * TICKS_PER_DAY; grid.treeVersion++;
   if (grid.snag) grid.snag[i] = 0;                                     // si el fuego lo voltea, fire.js lo marca como quemado
   return true;

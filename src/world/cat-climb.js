@@ -18,7 +18,7 @@ const PULL = [0.075, 0.06, 0.035, 0.012, 0, 0], EASE = [0.045, 0.055, 0.035, 0.0
 const smooth = k => k * k * (3 - 2 * k);
 
 // Un árbol que aguanta a un felino: ni palmera ni arbusto, y que no se esté quemando.
-export const catTree = (grid, i) => { const k = grid.tree[i] && !grid.fire?.[i] ? treeAt(grid, i)?.[0] : null; return !!k && k !== 'palm' && k !== 'bush'; };
+export const catTree = (grid, i) => { const k = grid.tree[i] && !grid.fire?.[i] ? treeAt(grid, i)?.[0] : null; return !!k && k !== 'palm' && k !== 'date' && k !== 'saguaro' && k !== 'bush'; };
 export function trunkOf(grid, i) { const x = i % grid.w, y = (i / grid.w) | 0; return [x + 0.5 + treeJitter(x, y), y + 0.98]; }
 // El árbol en cuyo tronco o ramas está (x, y).
 export function treeUnder(grid, x, y) {
