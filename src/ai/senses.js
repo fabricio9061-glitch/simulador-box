@@ -221,7 +221,7 @@ export const preyNear = (w, e, r, tick) => {
   // Y nota quién está flojo (rengo, enfermo, viejo, cría): ese le cuesta menos (ai/vitality.js), como los lobos que prueban la manada.
   const like = mine ? o => { const id = w.get(o, 'Species').id; return Math.max(0.15, Math.min(1.8, taste(b, id, me) || 0.4) * (0.75 + 0.5 * huntSkill(b, id, 0.4)) / fearCost(b, id, t)) * frailty(w, o); } : null;
   return nearest(w, e, r, o => {
-    if (!alive(w, o) || !isPredatorOf(w, e, o) || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.inDen || roosting(w, o)) return false;
+    if (!alive(w, o) || !isPredatorOf(w, e, o) || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.inDen || (w.has(o, 'Person') && w.get(o, 'Brain')?.inside) || roosting(w, o)) return false;
     if (mine && shunned(b, w.get(o, 'Species').id, t, starving)) { passedBy(b, w.get(o, 'Species').id, t); return false; }   // le tomó miedo: la deja pasar
     if (mine && !starving && b.spotted?.some(s => s.e === o && t < s.until)) return false;   // esa lo vio venir hace un rato: la deja
     if (risky(w.get(o, 'Species').id) && hunger > RISKY_HUNGER) return false;   // otro cazador: solo con mucha hambre

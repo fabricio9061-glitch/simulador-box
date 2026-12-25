@@ -22,8 +22,8 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=337';
-import { irradiate, giveDose } from './radiation.js?v=337';
+import { fling } from './powers.js?v=338';
+import { irradiate, giveDose } from './radiation.js?v=338';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
