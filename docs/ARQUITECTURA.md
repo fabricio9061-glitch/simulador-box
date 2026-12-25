@@ -147,7 +147,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Una casilla en diagonal puede quedar a más de 1,9 del cuerpo: al llegar se compara con `NEAR`, no con 1,5.
 - El cementerio es `village.graves`. La tumba es una `Structure` de clase `memorial`, con `rite`, `rank` y `went`.
 
-### Peleas y objetos hechos a mano (vNNN)
+### Peleas y objetos hechos a mano (v345)
 
 - `world/brawl.js`: lo que le hicieron a cada uno (`brain.hum.wrong`: robo, celos, golpe), cuánta bronca le tiene al otro (`rage`) y si lo encara. Las tareas (`Brawl`, `PartFight`, `Filch`) están en `ai/jobs/brawl-jobs.js`. Las peleas en curso, en `grid.brawls`.
 - **Nadie contagia una crisis a golpes.** En la prueba de la semilla 11 una sola furia dejó a los 14 con moretones y 12 crisis: pegaba sin parar y cada golpe subía el estrés del otro hasta hacerlo estallar. Ahora la furia se gasta en cinco golpes, los demás pueden ir a agarrarlo (`rampage`, `job.held`) y un golpe no lleva el estrés más allá de 0,8.

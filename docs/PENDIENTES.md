@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v344 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v345 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v344 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v345 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -133,7 +133,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 
 ## Para revisar
 
-- **Peleas, cuchillo, cuerda y arco (vNNN):** probado en 2026, 11 y 777 varios días, y en casos preparados: discutir, pegarse, que los separen, robar comida, cazar un pato y espantar un lobo. Sin ver: cazar con arco en tierra de otro reino, las piñas de un reclamo entre reinos (`Expel`) y cómo suena el arco.
+- **Peleas, cuchillo, cuerda y arco (v345):** probado en 2026, 11 y 777 varios días, y en casos preparados: discutir, pegarse, que los separen, robar comida, cazar un pato y espantar un lobo. Sin ver: cazar con arco en tierra de otro reino, las piñas de un reclamo entre reinos (`Expel`) y cómo suena el arco.
 - **Emociones en la ficha (v344):** probadas en 2026 y 777 (computadora y celular). El asco, el aburrimiento y el orgullo salen poco: ver en una partida larga si hacen falta más motivos.
 - **Despedir a los muertos (v343):** probado en 2026, 11 y 777 con muertes de viejo, gripe, hambre, rayo y de quien manda; entierro, pira y guardar en el medio. Sin ver: el rey de un reino con varios pueblos, un cuerpo con lobos encima mientras alguien va a buscarlo, y muchos muertos juntos (una guerra o una bomba). El que muere muy lejos se entierra ahí nomás.
 - **Rendirse en la guerra (v340).** La misma guerra, a propósito, entre dos pueblos de 15, con y sin el cambio: a los dos días de pelea, 9 y 8 muertos sin él y ninguno con él (semillas 2026 y 777). Falta ver una partida de años, si las guerras quedaron demasiado blandas y qué hace uno muy valiente rodeado. Sin ver todavía: que alguien use el permiso para sacar oro en la tierra del vencido, y el mojón en invierno y en el celular.

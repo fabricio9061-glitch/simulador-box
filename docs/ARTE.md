@@ -319,7 +319,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Ropa:** túnica corta con cinturón, pantalón de lana y botas; ellas, vestido hasta la bota que sigue a las piernas (`skirt`). Seis tonos por tela, hombros con luz.
 - **Lo que lleva puesto o cargado** se pinta dentro del cuerpo (`outfit` en `entity-render.js`), nunca como rectángulos encima.
 - **Los viejos** encanecen.
-- **Pelea y arco** (vNNN, `rig-human.js`): la piña es un gesto de 9 ticks que marca la simulación (`brain.swing`), no el reloj; con la guardia alta entre golpe y golpe. El moretón es un ojo morado y la mejilla hinchada, y dura día y medio. El arco va cruzado en la espalda con las plumas a la vista; tensado, la cuerda hace una V. La postura de tirar es `bow`; la de cabeza baja, `head`.
+- **Pelea y arco** (v345, `rig-human.js`): la piña es un gesto de 9 ticks que marca la simulación (`brain.swing`), no el reloj; con la guardia alta entre golpe y golpe. El moretón es un ojo morado y la mejilla hinchada, y dura día y medio. El arco va cruzado en la espalda con las plumas a la vista; tensado, la cuerda hace una V. La postura de tirar es `bow`; la de cabeza baja, `head`.
 - **El espantapájaros** (`render/scarecrow.js`) usa el grano de la gente, medio punto de los edificios.
 
 ## Muertos, fuego y noche

@@ -2,31 +2,31 @@
 // del arte (16 píxeles por casilla). De cerca se ven enteros; de media distancia, los patos son puntitos sobre el lago.
 // layer 'ground': lo que está en el agua o en la orilla (antes que árboles y animales, que lo tapan).
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
-import { markOf } from './marks.js?v=344';
+import { markOf } from './marks.js?v=345';
 import { spreadOut } from './spread.js';
 import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig, sear, KID } from './critter-rig.js?v=344';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=344';
+import { critterRig, putRig, sear, KID } from './critter-rig.js?v=345';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=345';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
-import { fishFrame } from './fish.js?v=344';
-import { drawLeap, drawFlop } from './fish-leap.js?v=344';
-import { flooded } from './nests.js?v=344';
-import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=344';
-import { swimChain, paintSwimmer } from './swimmers.js?v=344';
+import { fishFrame } from './fish.js?v=345';
+import { drawLeap, drawFlop } from './fish-leap.js?v=345';
+import { flooded } from './nests.js?v=345';
+import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=345';
+import { swimChain, paintSwimmer } from './swimmers.js?v=345';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP } from '../world/pond-life.js';
-import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=344';
+import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=345';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawLilies } from './lilies.js?v=344';
+import { drawLilies } from './lilies.js?v=345';
 import { padBy } from '../world/lilies.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=344';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=345';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
