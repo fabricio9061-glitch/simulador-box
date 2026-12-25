@@ -6,16 +6,16 @@
 // Y si el cazador lo guardó (ai/larder.js), el montón que le echó encima lo tapa por el medio: asoman la cabeza y las
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
-import * as KIT from './rig-kit.js?v=276';
-import * as BODY from './body.js?v=276';
-import * as BEASTS from './beasts.js?v=276';
-import * as BIG from './bodies.js?v=276';
-import * as PRI from './primate.js?v=276';
-import { paintFish } from './fish.js?v=276';
-import * as AVI from './avian.js?v=276';
-import * as SHORE from './shore-bodies.js?v=276';
-import { critterRig } from './critter-rig.js?v=276';
-import { flesh, limb, voval, tuft } from './flesh.js?v=276';
+import * as KIT from './rig-kit.js?v=279';
+import * as BODY from './body.js?v=279';
+import * as BEASTS from './beasts.js?v=279';
+import * as BIG from './bodies.js?v=279';
+import * as PRI from './primate.js?v=279';
+import { paintFish } from './fish.js?v=279';
+import * as AVI from './avian.js?v=279';
+import * as SHORE from './shore-bodies.js?v=279';
+import { critterRig } from './critter-rig.js?v=279';
+import { flesh, limb, voval, tuft } from './flesh.js?v=279';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
