@@ -23,7 +23,7 @@ export function setState(root, a, b, state, tick, why = '') {
   ra.state = rb.state = state; ra.since = rb.since = tick;
   const A = factionOf(a).name, B = factionOf(b).name;
   const text = state === 'war' ? `${A} y ${B} están en guerra${why}` : state === 'ally' ? `${A} y ${B} firmaron una alianza`
-    : prev === 'war' ? `${A} y ${B} firmaron la paz` : `${A} y ${B} rompieron su alianza`;
+    : prev === 'war' ? `${A} y ${B} firmaron la paz${why}` : `${A} y ${B} rompieron su alianza`;
   log(a, tick, text); log(b, tick, text);
   if (state !== 'war') { a.raid = a.raid?.target === (b.id ?? 0) ? null : a.raid; b.raid = b.raid?.target === (a.id ?? 0) ? null : b.raid; }
   return true;
@@ -71,16 +71,20 @@ export function diplomacySystem(w, grid, root, rng, tick) {
     }
     const kin = a.brokeFrom !== (b.id ?? 0) && b.brokeFrom !== (a.id ?? 0) && (a.mother === (b.id ?? 0) || b.mother === (a.id ?? 0));   // una colonia y su madre: lazos de sangre, nunca se pelean
     if (kin) d += 0.04;
+    let lost = 0;
     if (ra.state === 'war') {
       d += 0.025 + 0.01 * Math.min(4, (tick - ra.since) / TICKS_PER_DAY);   // cansancio de guerra
       const weak = Math.min(pop[a.id ?? 0] ?? 0, pop[b.id ?? 0] ?? 0);
       if (weak < 6) d += 0.04 * (6 - weak) / 3;                              // un pueblo diezmado pide la paz
+      ra.host ??= rb.host = { [a.id ?? 0]: pop[a.id ?? 0] ?? 0, [b.id ?? 0]: pop[b.id ?? 0] ?? 0 };   // con cuánta gente entró cada uno
+      lost = Math.max(...[a, b].map(v => 1 - (pop[v.id ?? 0] ?? 0) / Math.max(1, ra.host[v.id ?? 0] ?? 0)));
+      if (lost > 0.1) d += 0.35 * lost;                                      // cuantos más muertos, menos ganas de seguir
     }
     if (ra.state === 'ally') d += 0.01;
     ra.opinion = rb.opinion = Math.max(kin ? 0.3 : -1, Math.min(1, ra.opinion + d));
     const age = tick - ra.since;
-    if (ra.state === 'neutral' && ra.opinion < -0.6 && Math.min(pop[a.id ?? 0] ?? 0, pop[b.id ?? 0] ?? 0) >= HOST) setState(root, a, b, 'war', tick, overWhat(a, b, ra, rb));
-    else if (ra.state === 'war' && ra.opinion > -0.15 && age > 3 * TICKS_PER_DAY) { setState(root, a, b, 'neutral', tick); ra.peaceAt = rb.peaceAt = tick; }
+    if (ra.state === 'neutral' && ra.opinion < -0.6 && !enemiesOf(a).length && !enemiesOf(b).length && Math.min(pop[a.id ?? 0] ?? 0, pop[b.id ?? 0] ?? 0) >= HOST) setState(root, a, b, 'war', tick, overWhat(a, b, ra, rb));
+    else if (ra.state === 'war' && ra.opinion > -0.15 && age > (lost > 0.2 ? 1 : 3) * TICKS_PER_DAY) { setState(root, a, b, 'neutral', tick, lost > 0.2 ? ': ya enterraron a demasiada gente' : ''); ra.host = rb.host = null; ra.peaceAt = rb.peaceAt = tick; }
     else if (ra.state === 'neutral' && ra.opinion > 0.55) setState(root, a, b, 'ally', tick);
     else if (ra.state === 'ally' && ra.opinion < 0.2) setState(root, a, b, 'neutral', tick);
   }
