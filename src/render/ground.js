@@ -20,7 +20,7 @@ import { hueShade } from './pixel-light.js';
 import { coneShape, coneSeed } from './volcano.js?v=241';
 import { caveSeed } from '../world/caves.js';
 import { FARM } from '../world/farm.js';
-import { gather, digAt, roadsIn, M as DIG, UP } from './diggings.js?v=259';
+import { gather, digAt, roadsIn, M as DIG, UP } from './diggings.js?v=260';
 import { rockMass, rockHeight, snowMass, nearRock, footBiome } from './mountain.js?v=241';
 
 export const GX = 8;                                      // puntos por casilla

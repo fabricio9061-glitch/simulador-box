@@ -3,8 +3,8 @@
 // trozos de sprite), el borde oscuro, los relojes al azar de cada criatura y el seguimiento de cuánto se movió.
 // Todo mira a la derecha; al dibujar se da vuelta si mira a la izquierda. Una casilla son 32 píxeles del dibujo.
 import { HDPAL } from './critter-art.js';
-import { rgba } from './rig.js?v=259';
-import { lightAndOutline } from './pixel-light.js?v=259';
+import { rgba } from './rig.js?v=260';
+import { lightAndOutline } from './pixel-light.js?v=260';
 
 export const C = HDPAL;
 export const TAU = Math.PI * 2, PI = Math.PI;
@@ -14,7 +14,7 @@ export const rnd = (a, b) => a + Math.random() * (b - a);
 export const q = (v, n = 10) => Math.round(v * n) / n;                  // redondeado (para que los cuadros se repitan)
 
 // ---- el lienzo ----
-const BW = 72, BH = 72, buf = new Uint32Array(BW * BH);
+const BW = 152, BH = 152, buf = new Uint32Array(BW * BH);
 let FW = 0, FH = 0, shear = 0, sx0 = 0, OX = 0, OY = 0;
 // Origen del dibujo: para lienzos más grandes que el cuerpo (una lanza larga), el cuerpo se dibuja corrido (x, y).
 export function origin(x = 0, y = 0) { OX = x; OY = y; }

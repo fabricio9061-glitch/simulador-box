@@ -9,10 +9,15 @@
 //   borrosa cuanto más hondo está; en la superficie asoma el lomo con el agua que le corre por los costados, y al respirar
 //   sopla el chorro en V. Comiendo, abre la boca y se ven las barbas. Salta fuera del agua entera. Borde: su propio tono
 //   oscuro (sin negro de dibujo).
+//   Nadando se la ve desde arriba (from-above.js), como a los peces y al tiburón; este dibujo de costado es el del salto, la
+//   asomada, la varada y el ícono. Para volver a verla siempre de costado: ABOVE en false (y sacar el caso de la ballena de bodyDist, en world/critters.js, que es dónde se la toca).
 import { TILE } from './terrain-render.js';
 import { planktonAt, seaOf, CELL } from '../world/plankton.js';
 import { hash } from '../core/rng.js';
-import { tuft } from './flesh.js?v=259';
+import { tuft } from './flesh.js?v=260';
+import { whaleAbove } from './from-above.js?v=260';
+
+const ABOVE = true;
 
 const PICK = [242, 201, 76];
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -121,6 +126,7 @@ export function drawWhale(ctx, c, x, y, S, timeMs, picked, dark) {
   m.open += (want - m.open) * Math.min(1, dt * 3);
   const air = c.s === 'breach' || c.s === 'beached' || (c.k === 'stranded' && !c.afloat);
   const depth = air ? 0 : Math.max(0, c.dp ?? 0), tint = air ? 0 : Math.min(0.78, 0.32 + depth * 0.6);
+  if (ABOVE && !air && c.s !== 'spy') return drawAbove(ctx, c, m, x, y, P, S, timeMs, picked, depth, tint);
   const roll = c.s === 'rest' ? 0.3 : 0;
   const key = `${Math.round(m.sw * 6)},${Math.round(amp * 2)},${Math.round(m.open * 4)},${Math.round(tint * 8)},${picked ? 1 : 0}`;
   if (key !== m.key && (t - (m.bt ?? -1) > 1 / 20 || picked !== m.pk)) { paint(m, m.sw, amp, m.open, tint, picked, roll); m.key = key; m.bt = t; m.pk = picked; }
@@ -151,17 +157,41 @@ export function drawWhale(ctx, c, x, y, S, timeMs, picked, dark) {
     for (let k = 0; k < 7; k++) { const ph = (timeMs / 260 + k * 1.7 + c.ph * 3) % 6; ctx.fillRect(Math.round((-PADX - L * 0.45 + 14 + k * 13 + ph) * P), wl - Math.ceil(P), Math.ceil((3 + (k % 3)) * P), Math.ceil(P)); }
   }
   ctx.restore();
-  if (c.k === 'stranded' && c.meat0 && c.meat < c.meat0) {               // lo que ya le comieron: la carne roja a la vista
-    const n = Math.round((1 - c.meat / c.meat0) * 9), sd = (c.bid ?? 1) % 997;
-    for (let k = 0; k < n; k++) { ctx.fillStyle = k % 2 ? '#9c3b3f' : '#c25a58'; ctx.fillRect(Math.round(x + (hash(k, 7, sd) - 0.5) * L * 0.7 * P), Math.round(y - (3 + hash(k, 8, sd) * 6) * P), Math.ceil((3 + hash(k, 9, sd) * 4) * P), Math.ceil(2 * P)); }
-  }
-  if (c.spout != null && c.k === 'whale') spoutOf(ctx, c, m, x, y, P, face, ax, ay, timeMs);
+  if (c.k === 'stranded' && c.meat0 && c.meat < c.meat0) wounds(ctx, c, x, y, P);
+  if (c.spout != null && c.k === 'whale') spoutOf(ctx, c, m, x + face * ((m.blow?.[0] ?? 90) - ax) * P, y + ((m.blow?.[1] ?? 14) - ay) * P, P, timeMs);
   if (c.s === 'breach' && (c.jp ?? 0) > 0.85) { ctx.fillStyle = 'rgba(235,246,255,0.8)'; for (let k = 0; k < 14; k++) ctx.fillRect(Math.round(x + (hash(k, 1, 3) - 0.5) * 60 * P), Math.round(y - hash(k, 2, 3) * 14 * P), Math.ceil(2 * P), Math.ceil(2 * P)); }
-  if (c.s === 'slap') {                                                   // la cola golpea el agua: salpica
-    const ph = (timeMs / 180) % 4, sx = x - face * (L * 0.5) * P;
-    ctx.fillStyle = 'rgba(235,246,255,0.75)';
-    for (let k = 0; k < 8; k++) ctx.fillRect(Math.round(sx + (k - 4) * 3 * P), Math.round(y - (ph * 2 + (k % 3) * 2) * P), Math.ceil(2 * P), Math.ceil(2 * P));
+  if (c.s === 'slap') slapOf(ctx, x - face * (L * 0.5) * P, y, P, timeMs);
+}
+// Nadando, desde arriba: gira hacia donde va, con el rumbo de verdad (hx, hy). Más hondo, más tapada por el agua; en la
+// superficie, el lomo seco y el agua que se abre a los costados.
+function drawAbove(ctx, c, m, x, y, P, S, timeMs, picked, depth, tint) {
+  const dead = c.k === 'stranded', belly = dead || c.s === 'belly', surf = dead || depth < 0.12;
+  const r = whaleAbove(c, c.x, c.y, timeMs, { U: TILE_PX(S) / P, pick: picked, open: m.open, belly, tint: surf ? 0.35 : tint, surf, still: dead, seed: m.seed ??= Math.floor(Math.random() * 1e6) });
+  const X = v => Math.round(x + v * P), Y = v => Math.round(y + v * P), w = Math.ceil(r.img.width * P);
+  ctx.globalAlpha = surf ? 0.96 : picked ? 0.95 : Math.max(0.5, 0.94 - depth * 0.6);
+  ctx.drawImage(r.img, X(-r.ax), Y(-r.ay), w, w);
+  ctx.globalAlpha = 1;
+  if (surf) {                                                             // la espuma finita que corre pegada al cuerpo
+    ctx.fillStyle = 'rgba(230,244,255,0.5)';
+    for (let k = 0; k < 12; k++) {
+      const sd = k % 2 ? 1 : -1, f = frac(k * 0.17 + timeMs / 5200 + (c.ph ?? 0)), i = Math.min(r.P.length - 2, Math.floor(f * (r.P.length - 1))), [x0, y0] = r.P[i], [x1, y1] = r.P[i + 1], d = Math.hypot(x1 - x0, y1 - y0) || 1, o = sd * (17 * Math.sin(Math.PI * Math.min(1, 0.22 + f * 0.8)) + 3);
+      ctx.fillRect(X(x0 - (y1 - y0) / d * o), Y(y0 + (x1 - x0) / d * o), Math.ceil((2 + k % 3) * P), Math.ceil(P));
+    }
   }
+  if (dead && c.meat0 && c.meat < c.meat0) wounds(ctx, c, x, y, P);
+  if (c.spout != null && c.k === 'whale') spoutOf(ctx, c, m, X(r.blow[0]), Y(r.blow[1]), P, timeMs);
+  if (c.s === 'slap') slapOf(ctx, X(r.tail[0]), Y(r.tail[1]), P, timeMs);
+}
+// Lo que ya le comieron: la carne roja a la vista.
+function wounds(ctx, c, x, y, P) {
+  const n = Math.round((1 - c.meat / c.meat0) * 9), sd = (c.bid ?? 1) % 997;
+  for (let k = 0; k < n; k++) { ctx.fillStyle = k % 2 ? '#9c3b3f' : '#c25a58'; ctx.fillRect(Math.round(x + (hash(k, 7, sd) - 0.5) * L * 0.7 * P), Math.round(y - (3 + hash(k, 8, sd) * 6) * P), Math.ceil((3 + hash(k, 9, sd) * 4) * P), Math.ceil(2 * P)); }
+}
+// La cola golpea el agua: salpica.
+function slapOf(ctx, sx, y, P, timeMs) {
+  const ph = (timeMs / 180) % 4;
+  ctx.fillStyle = 'rgba(235,246,255,0.75)';
+  for (let k = 0; k < 8; k++) ctx.fillRect(Math.round(sx + (k - 4) * 3 * P), Math.round(y - (ph * 2 + (k % 3) * 2) * P), Math.ceil(2 * P), Math.ceil(2 * P));
 }
 // Asomada: parada en el agua, la cabeza afuera hasta el ojo. Sube, mira un rato girando apenas y se hunde derecha.
 function drawSpy(ctx, c, m, x, y, P, face, timeMs, picked) {
@@ -204,12 +234,11 @@ function dryOf(c, m, picked) {
   return m.dry;
 }
 // El soplido en V: dos chorros que salen de los orificios de arriba de la cabeza, suben, se abren y se deshacen en el aire.
-function spoutOf(ctx, c, m, x, y, P, face, ax, ay, timeMs) {
+function spoutOf(ctx, c, m, bx, by, P, timeMs) {
   const tick = c._sp ?? -1;
   if (c.spout !== tick) { c._sp = c.spout; m.spMs = timeMs; }
   const age = (timeMs - (m.spMs ?? -1e9)) / 1000;
   if (age < 0 || age > 2.2) return;
-  const bx = x + face * ((m.blow?.[0] ?? 90) - ax) * P, by = y + ((m.blow?.[1] ?? 14) - ay) * P;
   const H = (c.young ? 16 : 30) * P * Math.min(1, age * 3.5), fade = age < 0.7 ? 0.85 : Math.max(0, 0.85 - (age - 0.7) / 1.5);
   for (let k = 0; k < 46; k++) {
     const side = k % 2 ? 1 : -1, f = hash(k, 3, 7), h = f * H, spread = (0.25 + f * 0.55) * side * (c.young ? 0.6 : 1), dx = h * spread + (hash(k, 5, 7) - 0.5) * 3 * P * f;
