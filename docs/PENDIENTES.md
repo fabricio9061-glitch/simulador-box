@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v293 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v300 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -12,7 +12,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-No queda ninguno (25 dic, v291).
+No queda ninguno (25 dic, v300).
 
 ## Preguntas abiertas para el dueño
 
@@ -31,6 +31,7 @@ No queda ninguno (25 dic, v291).
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Frutales, algodón, medicinales y aceite (v300): si le gustan los dibujos y si hay pocas o muchas plantas. Se probó 18 días en las semillas 2026, 11 y 777 (población pareja con la versión anterior en la 2026) y una partida guardada antes. Los olivos silvestres se sumaron después de esa prueba, y se volvió a mirar solo el otoño (6 días). El aceite llega tarde: hacen falta 3 chozas, 6 de piedra y 6 aceitunas o semillas de girasol, y la prensa suele levantarse entrado el primer otoño o más tarde. No se miró un segundo año entero ni cómo anda en un celular de verdad.
 - Las moscas en el agua (v292): si le gusta cómo patalean y cuántas se salvan. Las capturas de cerca son de moscas puestas a propósito sobre el lago; solas caen pocas, porque la mayoría vuela cerca de la orilla. Las mariposas y otros bichos todavía no se ahogan así.
 - Pichones adentro del nido (v291): si ahora le gustan. Se miraron en nidos armados para la prueba, con los padres al lado.
 - Sin textos sobre el mapa (v289): si extraña alguno. Los topetazos, empujones y caídas que ahora suenan no se escucharon, solo se comprobó que se piden.

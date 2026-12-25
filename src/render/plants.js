@@ -253,7 +253,7 @@ function hang(p, shape, v, much) {
   for (const [x, y] of spots.slice(0, Math.ceil(spots.length * [0, 0.3, 0.6, 1][much]))) {
     if (big) { for (const [a, b, c] of [[0, 0, 2], [1, 0, 2], [0, 1, 1], [1, 1, 1], [2, 1, 0], [1, 2, 0], [0, 2, 0], [2, 0, 1]]) p.put(x + a, y + b, C[c]); p.put(x, y, C[3]); }
     else if (shape === 'cherry') { p.put(x, y, C[3]); p.put(x + 1, y, C[1]); p.put(x, y + 1, C[1]); p.put(x + 2, y + 1, C[2]); p.put(x + 2, y + 2, C[0]); }
-    else { p.put(x, y, C[shape === 'olive' ? 2 : 3]); p.put(x + 1, y, C[1]); p.put(x, y + 1, C[1]); p.put(x + 1, y + 1, C[0]); }
+    else { p.put(x, y, C[3]); p.put(x + 1, y, C[1]); p.put(x, y + 1, C[1]); p.put(x + 1, y + 1, C[0]); }
   }
 }
 // Bananero: tallo gordo de vainas, hojas enormes que se arquean y se rajan con el viento, y el cacho colgando con su flor morada.

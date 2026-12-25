@@ -8,8 +8,8 @@ import { TICKS_PER_DAY } from '../core/time.js';
 // (qué da cada uno: data/harvest.js). Así un mundo de antes tiene los mismos árboles en los mismos lugares, y algunos dan fruta.
 const KIND = Object.fromEntries(['apple', 'cherry', 'orange', 'walnut', 'olive', 'banana', 'palm'].map(k => [k, [k, k]]));
 const WILD_FRUIT = {                                                       // bioma: [hasta qué r3, cuál]
-  [B.forest]: [[0.04, 'apple'], [0.07, 'cherry'], [0.11, 'walnut']], [B.meadow]: [[0.14, 'apple'], [0.24, 'cherry'], [0.36, 'orange']],
-  [B.savanna]: [[0.26, 'olive'], [0.36, 'orange']], [B.hills]: [[0.08, 'olive'], [0.14, 'walnut']], [B.beach]: [[0.35, 'banana']],
+  [B.forest]: [[0.04, 'apple'], [0.07, 'cherry'], [0.11, 'walnut']], [B.meadow]: [[0.14, 'apple'], [0.24, 'cherry'], [0.36, 'orange'], [0.46, 'olive']],
+  [B.savanna]: [[0.45, 'olive'], [0.57, 'orange']], [B.hills]: [[0.2, 'olive'], [0.27, 'walnut']], [B.beach]: [[0.35, 'banana']],
 };
 export function treeFor(b, r, r2, r3 = 1) {
   const t = woodFor(b, r, r2), f = t && WILD_FRUIT[b]?.find(q => r3 < q[0]);

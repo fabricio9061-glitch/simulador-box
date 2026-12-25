@@ -126,7 +126,7 @@ export function orchardPlan(grid, v, store, people, tick) {
   for (const i of grid.plantList) if (Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) < R + 14) { const p = grid.plantK[i]; near[p] = (near[p] ?? 0) + 1; }
   for (const j of v.orchard ?? []) if (!grid.tree[j] && grid.treeCutUntil[j] > tick) { const k = PLANT_OF[treeAt(grid, j)?.[0]]; near[k] = (near[k] ?? 0) + 1; }   // los recién plantados también cuentan
   const goal = p => (p.herb ? (p.cure && v.healer == null ? 2 : 4) : 3) + people / (p.item === 'olive' ? 3 : 5);
-  const opts = Object.keys(FROM_ITEM).filter(it => PLANTS[FROM_ITEM[it]].land && countOf(store, it) >= 3).map(it => [FROM_ITEM[it], (near[FROM_ITEM[it]] ?? 0) / goal(PLANTS[FROM_ITEM[it]])]).filter(o => o[1] < 1).sort((a, b) => a[1] - b[1]);
+  const opts = Object.keys(FROM_ITEM).filter(it => PLANTS[FROM_ITEM[it]].land && countOf(store, it) >= 2).map(it => [FROM_ITEM[it], (near[FROM_ITEM[it]] ?? 0) / goal(PLANTS[FROM_ITEM[it]])]).filter(o => o[1] < 1).sort((a, b) => a[1] - b[1]);
   for (const [k] of opts) { const i = orchardSpot(grid, v, PLANTS[k], cx, cy, R); if (i >= 0) return { i, k }; }
   return null;
 }
