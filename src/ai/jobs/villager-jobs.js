@@ -92,6 +92,19 @@ export function findFarmWork(ctx, e, x, y, seedsAvailable) {
   return best;
 }
 
+const STRETCH = new Set([BUILD.PALISADE, BUILD.WALL]);
+// El plano igual más cercano a pocos pasos de la casilla recién terminada.
+function nextStretch({ grid, village }, e, i, kind) {
+  const W = grid.w, x = i % W, y = (i / W) | 0;
+  let best = -1, bd = Infinity;
+  for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+    const j = (y + dy) * W + x + dx, d = Math.hypot(dx, dy);
+    if (d >= bd || !grid.inside(x + dx, y + dy) || grid.plan[j] !== kind || grid.planOwner[j] !== (village?.id ?? 0) || (grid.planReserved.has(j) && grid.planReserved.get(j) !== e) || !planClear(grid, j)) continue;
+    bd = d; best = j;
+  }
+  return best;
+}
+
 // Plano más cercano que se pueda avanzar con lo que hay (en la mano o en el almacén).
 export function findPlan(ctx, e, x, y, carry, store) {
   const { grid } = ctx;
@@ -104,7 +117,7 @@ export function findPlan(ctx, e, x, y, carry, store) {
     if (!planClear(grid, i)) continue;                              // primero hay que despejar el lugar
     const k = KINDS[grid.plan[i]], missing = k.need - grid.planHave[i];
     if (missing > 0 && countOf(carry, k.item) + countOf(store, k.item) < 1) continue;
-    const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) * (grid.plan[i] === BUILD.HUT ? 0.35 : grid.plan[i] === BUILD.FENCE ? 0.5 : 1);   // primero las casas (sin cama no nacen chicos), después el corral
+    const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) * (grid.plan[i] === BUILD.HUT ? 0.35 : grid.plan[i] === BUILD.FENCE ? 0.5 : 1) + (grid.plan[i] === BUILD.PALISADE || grid.plan[i] === BUILD.WALL ? 12 : 0);   // primero las casas (sin cama no nacen chicos), después el corral, y la muralla al final
     if (d < bd) { bd = d; best = i; }
   }
   return best;
@@ -673,7 +686,8 @@ export const VILLAGER_JOBS = {
       const inv = w.get(e, 'Inventory');
       if (job.phase === 'fetch') {
         const missing = k.need - grid.planHave[i] - countOf(inv, k.item);
-        put(inv, k.item, take(w.get(job.st, 'Inventory'), k.item, Math.max(0, missing)));
+        const store = w.get(job.st, 'Inventory'), room = inv.cap - Object.values(inv.items).reduce((a, n) => a + n, 0), more = STRETCH.has(job.kind) ? k.need * 4 : 0;
+        put(inv, k.item, take(store, k.item, Math.max(0, missing, Math.min(missing + more, room))));   // para la muralla llevan material para varios tramos
         job.phase = 'go';
         job.ok = this.toSite(ctx, e, job);
         return 'RUNNING';
@@ -686,6 +700,14 @@ export const VILLAGER_JOBS = {
       practice(ctx, e, 'build', bigKind(job.kind) ? 0.06 : 0.015);
       if (bigKind(job.kind)) { burst(...tileMid(grid, i, 0.5), 'dust', ctx.rng); burst(...tileMid(grid, i, 0.2), 'dust', ctx.rng); floatText(...tileMid(grid, i, -0.6), '¡Terminado!', '#f2c94c'); }
       if (job.kind !== 3 && job.kind !== BUILD.ROAD) evict(w, grid, i);
+      if (STRETCH.has(job.kind) && (job.done = (job.done ?? 0) + 1) < 5 && countOf(inv, k.item) >= k.need) {   // le queda material: sigue con el tramo de al lado
+        const n = nextStretch(ctx, e, i, job.kind);
+        if (n >= 0) {
+          grid.planReserved.delete(i); grid.planReserved.set(n, e); job.tile = n; job.left = Math.round(k.ticks * pace(w, e, 'build'));
+          job.ok = this.toSite(ctx, e, job);
+          return 'RUNNING';
+        }
+      }
       return 'DONE';
     },
     end(ctx, e, job) { if (job.tile >= 0 && ctx.grid.planReserved.get(job.tile) === e) ctx.grid.planReserved.delete(job.tile); },

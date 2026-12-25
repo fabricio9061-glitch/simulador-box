@@ -4,6 +4,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
 import { layEgg } from '../systems/reproduction.js';
 import { canPlow, nearDen } from './ground.js';
+import { landField, wallMask, buildingsOf, behindDen } from './townplan.js';
 
 export const KEEP_CHICKENS = 8;   // con menos gallinas que esto, los huevos fecundados se dejan empollar
 
@@ -120,7 +121,7 @@ export function penWithRoom(grid, x, y) {
 }
 
 // La aldea traza sola un corral (cerca con una puerta) cuando ya tiene gente para cuidarlo, y otro más cuando se llena.
-// El sitio: un rectángulo libre de 7x6 casillas cerca del pueblo, con la puerta mirando al centro.
+// El sitio: un rectángulo libre de 7x6 casillas cerca del pueblo y lejos de las camas, con la puerta mirando al centro.
 export function planPens(w, grid, village, tick, adults) {
   if (tick % 300 || village.auto === false || !village.center || adults < 4 || (village.huts?.length ?? 0) < 2) return null;
   const vid = village.id ?? 0, [cx, cy] = village.center;
@@ -132,11 +133,20 @@ export function planPens(w, grid, village, tick, adults) {
   const free = (x, y) => {
     if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) return false;
     const i = y * grid.w + x;
-    return canPlow(grid, x, y) && !nearDen(grid, x, y) && !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === 0 && !grid.road?.[i];
+    return canPlow(grid, x, y) && !nearDen(grid, x, y) && !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === 0 && !(grid.road?.[i] > 1) && grid.street?.[i] !== 2;
   };
-  const r0 = Math.max(7, Math.round((village.coreR ?? 10) + 1));              // pegado al pueblo: la muralla lo va a encerrar
-  for (let r = r0; r <= r0 + 22; r += 2) for (let k = 0; k < 24; k++) {
-    const a = k / 24 * Math.PI * 2 + r, ox = Math.round(cx + Math.cos(a) * r - W / 2), oy = Math.round(cy + Math.sin(a) * r - H / 2);
+  const { D } = landField(grid, village.center, 40, village.id ?? 0), mask = wallMask(grid, village), homes = buildingsOf(grid, village), G = grid.w, spots = [];
+  for (let oy = cy - 30; oy <= cy + 30; oy++) for (let ox = cx - 30; ox <= cx + 30; ox++) {   // cerca caminando, con pasto, sin comerse el campo ni la calle
+    const mx = ox + 3, my = oy + 3, d = grid.inside(mx, my) ? D[my * G + mx] : Infinity;
+    if (d === Infinity || d < 7) continue;
+    let s = d + (mask && !mask[my * G + mx] ? 8 : 0) + behindDen(grid, village.center, mx, my), home = Infinity;
+    for (const [x, y, kind] of homes) { const g = Math.max(Math.abs(x - mx), Math.abs(y - my)); home = Math.min(home, g); if (kind === 'hut' && g < 7) s += (7 - g) * 3; }   // el olor, lejos de las camas
+    if (home > 10) s += (home - 10) * 2;
+    for (const [x, y] of village.fields ?? []) s += Math.max(0, 11 - Math.hypot(x - mx, y - my)) * 4;
+    for (const p of mine) s += Math.max(0, Math.hypot(p.gate % G - mx, ((p.gate / G) | 0) - my) - 9) * 0.4;   // un corral al lado del otro
+    spots.push([s - (grid.grassMax(my * G + mx) > 0.8 ? 3 : 0), ox, oy]);
+  }
+  for (const [, ox, oy] of spots.sort((a, b) => a[0] - b[0])) {
     let ok = true;
     for (let y = oy - 1; y <= oy + H && ok; y++) for (let x = ox - 1; x <= ox + W && ok; x++) if (!free(x, y)) ok = false;   // con una casilla de aire alrededor
     if (!ok) continue;

@@ -81,7 +81,7 @@ export function militarySystem(w, grid, village, tick) {
   if (!hasBarracks) village.barracks = null;
   const planned = grid.planList.some(i => grid.plan[i] === BUILD.BARRACKS && grid.planOwner[i] === (village.id ?? 0));
   if (soldiers.length && !hasBarracks && !planned && village.auto !== false) {                    // el líder ordena levantar un cuartel
-    const site = hutSite(grid, village.center);
-    if (site && placePlan(grid, site[0], site[1], BUILD.BARRACKS, village.id ?? 0)) log(village, tick, 'El líder ordenó construir un cuartel');
+    const site = hutSite(grid, village, 'barracks');
+    if (site && placePlan(grid, site[0], site[1], BUILD.BARRACKS, village.id ?? 0)) { (village.whys ??= {})[site[1] * grid.w + site[0]] = site.why; log(village, tick, `El líder ordenó construir un cuartel, ${site.why}`); }
   }
 }
