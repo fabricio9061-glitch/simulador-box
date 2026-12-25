@@ -10,7 +10,7 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=332';
+import { settings } from '../core/settings.js?v=334';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -271,6 +271,11 @@ export function createSound(tilePx) {
       if (s.grid !== isle) { isle = s.grid; heard.length = 0; }          // mundo nuevo: lo que pasó mientras se armaba no se oye
       events();   // en el menú principal y al crear un mundo suena solo la música: la isla de atrás es un fondo
       if (s.grid.bolt && s.grid.bolt !== bolt && !S.quiet) { const i = s.grid.bolt.i, x = i % s.map.W, p = clamp((x - V.x) / V.hw, -1, 1); eng.play({ t: 'foley', id: 'thunder', v: 1 }, { gain: 0.95, pan: p * 0.5, bus: 'nature', must: true, late: 2 }); } bolt = s.grid.bolt;
+      if (s.grid.balance && !s.grid.balance.heard && !S.quiet) {          // la balanza: tres campanadas graves y una lluvia de notas que se apaga
+        s.grid.balance.heard = true;
+        [[38, 0, 0.6], [45, 0.9, 0.42], [38, 2.2, 0.5]].forEach(([midi, at, gain]) => eng.play({ t: 'note', id: 'bell', midi }, { at: eng.now + at, gain, bus: 'nature', send: eng.bus.echoMusic, echo: 0.6, late: 3, must: true }));
+        [86, 81, 78, 74, 69, 66, 62].forEach((midi, i) => eng.play({ t: 'note', id: 'kalimba', midi }, { at: eng.now + 1 + i * 0.42, gain: 0.16 - i * 0.012, pan: i % 2 ? 0.5 : -0.5, bus: 'nature', send: eng.bus.echoMusic, echo: 0.7, late: 3 }));
+      }
       for (const b of s.grid.blasts ?? []) if (!b.heard) {                // cada explosión, según el tamaño y lo lejos que está
         b.heard = true; if (S.quiet && b.t == null) continue;
         const d = Math.hypot((b.x - V.x) / V.hw, (b.y - V.y) / V.hh), big = b.k === 'nuke';

@@ -58,7 +58,24 @@ function comet(p, x, y, r, len) {
   p.each((X, Y) => { const u = (X + 0.5 - x) / r, v = (Y + 0.5 - y) / r, d = Math.hypot(u, v) + (vnoise(X / 1.8, Y / 1.8, 7) - 0.5) * 0.3; return d < 1 ? [ROCK, 2.2 + u * 1.3 - v * 1.2 + (vnoise(X / 1.6, Y / 1.6, 8) - 0.5) * 2] : null; });
 }
 
+// La balanza de oro. tilt: cuántos puntos baja el platillo izquierdo (y sube el otro). En uno hay un brote; en el otro, luz.
+function scale(p, tilt) {
+  const arm = x => 9.5 - (x - 20) / 13 * tilt;                             // la altura del brazo en cada columna
+  limb(p, CUFF, 20, 9, 20, 32, 1.7, 1.9, 2.6); limb(p, CUFF, 13, 35, 27, 35, 2.2, 2.2, 2.4); limb(p, CUFF, 16, 32.6, 24, 32.6, 1.6, 1.6, 3);
+  limb(p, CUFF, 7, arm(7), 33, arm(33), 1.5, 1.5, 3); limb(p, LIGHT, 20, 6.4, 20, 6.4, 3, 3, 2.6);
+  for (const [cx, sprout] of [[8, true], [32, false]]) {
+    const top = Math.round(arm(cx)) + 1, y = top + 11;
+    for (let j = 0; j < 11; j++) for (const s of [-1, 1]) p.dot(Math.round(cx - 0.5 + s * j * 0.55), top + j, CUFF, 1.4);   // las cadenas
+    if (sprout) { limb(p, GRASS, cx, y, cx, y - 5, 0.9, 0.8, 1.4); limb(p, GRASS, cx - 0.6, y - 4, cx - 3.6, y - 6.6, 1.2, 1.7, 2.8); limb(p, GRASS, cx + 0.6, y - 5, cx + 3.4, y - 8, 1.1, 1.6, 3.4); }
+    else { limb(p, LIGHT, cx, y - 2, cx, y - 2, 2.8, 2.8, 3.4); for (const [a, b] of [[-3, -5], [2, -7], [0, -9], [4, -4]]) p.dot(cx + a, y + b, LIGHT, 3); }
+    p.each((x, Y) => { const u = (x + 0.5 - cx) / 7, v = Y + 0.5 - y; return Math.abs(u) < 1 && v > 0 && v < 1.2 + 3.4 * Math.sqrt(1 - u * u) ? [CUFF, v < 1.2 ? 4 : 2.6 - u * 1.5 - v * 0.3] : null; });
+  }
+}
+export const TILTS = [-5, -3, 0, 3, 5];
+
 export const GOD_ART = {
+  balance(p) { scale(p, 3); },
+  ...Object.fromEntries(TILTS.map((t, i) => ['balance' + i, p => scale(p, t)])),
   divine(p) { glow(p, 20, 20, 13); hand(p, 0, 3, false); },
   hand(p, { clod }) { clod(p, undefined, { cy: 33, ry: 4.6, deep: 3 }); sheep(p, 19, 25.5); hand(p, 0, -5, true); },
   handOpen(p) { hand(p, 0, 0, false); },
