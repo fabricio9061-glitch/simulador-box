@@ -104,9 +104,9 @@ Seis tonos por suelo, sacados del color del bioma con `hueShade`: el cuarto es e
 - **Los surcos** van cada 4 puntos, apenas torcidos y con terrones: muy lisos parecen tablas de madera.
 - **Nada de flores ni comida dibujadas en el suelo:** las flores de verdad las pone `drawFlowers`.
 
-![Una oveja rodea el paredón y sube por la cuesta, v288](img/cuesta.jpg)
+![Una oveja rodea el paredón y sube por la cuesta, v289](img/cuesta.jpg)
 
-- **Cuestas** (v288, `ramp` en `ground.js`): escalones bajos de roca gastada con tierra pisada (`P.scree`, roca mezclada con tierra), abiertos en abanico abajo y deshechos en las puntas. Un parche marrón parejo parecía un cajón apoyado sobre la roca.
+- **Cuestas** (v289, `ramp` en `ground.js`): escalones bajos de roca gastada con tierra pisada (`P.scree`, roca mezclada con tierra), abiertos en abanico abajo y deshechos en las puntas. Un parche marrón parejo parecía un cajón apoyado sobre la roca.
 
 ### Árboles y plantas (`src/render/plants.js`, `flowers.js`, `grass.js`, `farms.js`)
 

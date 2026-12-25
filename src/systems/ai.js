@@ -12,6 +12,7 @@ import { senseGrid } from '../ai/senses.js';
 import { fightGrid, snakeGuard } from '../ai/fight.js';
 import { asWalker, asAnyone } from '../world/height.js';
 import { spoilsTick } from '../ai/spoils.js';
+import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
 const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS };
 
@@ -45,8 +46,10 @@ export function aiSystem(ctx) {
     if (!brain.job) continue;
     const job = brain.job, def = JOBS[job.type], mv = w.get(e, 'Mover');
     const cut = mv?.fire; if (cut) mv.fire = false;                // las llamas le cortaron el paso: no llegó (no es que haya terminado)
+    if (!cut && headingDry(w, e, brain, job)) continue;            // se levantó porque se mojaba: primero, a lo seco
     const r = cut ? 'FAIL' : def.step(ctx, e, job);
     brain.label = job.label ?? def.label;
+    if (r === 'RUNNING' && leaveWetBed(ctx, e, brain, job)) brain.label = 'Se corre de la orilla: se estaba mojando';
     if (r !== 'RUNNING') { def.end?.(ctx, e, job); jobEnded(ctx, e, job, r);
       if (r === 'FAIL' && job.type !== 'FleeFire') (brain.cooldown ??= {})[job.type] = tick + 60;   // no reintentar enseguida (escapar del fuego, siempre)
       brain.job = null; brain.nextThink = tick;
