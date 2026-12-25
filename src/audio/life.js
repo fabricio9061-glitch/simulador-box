@@ -10,7 +10,7 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=345';
+import { settings } from '../core/settings.js?v=344';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -124,7 +124,7 @@ export function createSound(tilePx) {
     if (b.inside) return null;
     if (b.asleep) return ['sleep', 4.5, 2.6];
     if (job === 'Flee' || job === 'FleeFire' || job === 'Hide' || job === 'Evacuate') return ['alarm', 6, 14];
-    if (job === 'Defend' || job === 'Raid' || job === 'Expel') return ['shout', 4, 13];
+    if (job === 'Defend' || job === 'Stand' || job === 'Raid' || job === 'Expel') return ['shout', 4, 13];
     if (mood?.break) return [mood.break.kind === 'furia' ? 'shout' : 'cry', 5, 7];
     if (job === 'Mourn' || w.has(e, 'Grief')) return ['cry', 11, 5];
     if (w.has(e, 'Sick')) return ['cough', 9, 5];

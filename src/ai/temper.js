@@ -54,17 +54,17 @@ const SENSE_EVERY = 10, FORGET = 7 * TICKS_PER_DAY;
 
 // ---- cada uno, sea animal grande (número de entidad) o criatura (objeto) ----
 const isE = x => typeof x === 'number';
-const idOf = (w, x) => isE(x) ? w.get(x, 'Species')?.id : x.k;
-const at = (w, x) => isE(x) ? w.get(x, 'Position') : x;
+export const idOf = (w, x) => isE(x) ? w.get(x, 'Species')?.id : x.k;
+export const at = (w, x) => isE(x) ? w.get(x, 'Position') : x;
 const holder = (w, x) => isE(x) ? w.get(x, 'Brain') : x;
 const mindX = (w, x) => isE(x) ? mindOf(w, x) : mindOfC(x);
 const sexX = (w, x) => isE(x) ? w.get(x, 'Sex')?.sex : x.sex;
 const youngX = (w, x) => isE(x) ? lifeStage(w, x) === 'young' : !!x.young;
 const sizeX = (w, x) => isE(x) ? w.get(x, 'Genes')?.size ?? 1 : x.sz ?? 1;
 const hpX = (w, x) => { if (!isE(x)) return x.vh ?? 1; const h = w.get(x, 'Health'); return h ? Math.max(0, h.hp / h.max) : 0; };
-const aliveX = (w, x) => x != null && (isE(x) ? w.has(x, 'Health') && w.has(x, 'Position') && !w.has(x, 'Carcass') && w.get(x, 'Health').hp > 0 : !x.gone && !x.away);
-const keyOf = x => isE(x) ? x : x.e;
-const byKey = (w, k) => w.has(k, 'Critter') ? w.get(k, 'Critter') : k;
+export const aliveX = (w, x) => x != null && (isE(x) ? w.has(x, 'Health') && w.has(x, 'Position') && !w.has(x, 'Carcass') && w.get(x, 'Health').hp > 0 : !x.gone && !x.away);
+export const keyOf = x => isE(x) ? x : x.e;
+export const byKey = (w, k) => w.has(k, 'Critter') ? w.get(k, 'Critter') : k;
 const isP = (w, x) => isE(x) && w.has(x, 'Person');
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 // La sangre de jabalí que lleva (el cerdolí, según sus padres).
@@ -127,10 +127,10 @@ function might(w, x) {
 function side(w, x, id) {                                                // con los suyos que andan al lado
   let s = might(w, x), n = 0; const p = at(w, x);
   if (id !== 'human' && !DEFENSE[id]?.ally) return s;
-  for (const o of V.list) if (o.k !== keyOf(x) && n < 3 && (id === 'human' ? o.person && !o.child : kindred(o.id, id)) && dist(o.p, p) < 4) { n++; s += 0.4 * might(w, o.x); }
+  for (const o of V.list) if (o.k !== keyOf(x) && n < 3 && (id === 'human' ? o.person && !o.child : kindred(o.id, id)) && dist(o.p, p) < 4 && aliveX(w, o.x)) { n++; s += 0.4 * might(w, o.x); }
   return s;
 }
-function fearFor(w, x, foe, tick, care) {
+export function fearFor(w, x, foe, tick, care) {
   const m = mindX(w, x), H = holder(w, x), r = side(w, foe, idOf(w, foe)) / Math.max(0.1, side(w, x, idOf(w, x))), hp = hpX(w, x);
   const preys = !isP(w, foe) && eats(idOf(w, foe), idOf(w, x)) && r > 0.9 ? 0.3 : 0;                       // uno grande que se come a los de su especie impone más
   const f = clamp(0.3 + preys + 0.28 * Math.log2(r), 0, 1.6) * (1.25 - 0.7 * m.bold) + 0.35 * fearOf(H, idOf(w, foe), tick) + (hp < 0.6 ? (0.6 - hp) * 1.5 : 0);
@@ -243,7 +243,7 @@ function heatNear(w, x, tick) {
   if (!rutting(w, x, tick)) return false;
   const p = w.get(x, 'Position'), id = idOf(w, x);
   if (w.get(x, 'Brain').mem?.smell?.some(q => q.s === 'mate' && tick - q.at < 300 && dist(q, p) < 9)) return true;
-  return V.list.some(o => isE(o.x) && kindred(o.id, id) && sexX(w, o.x) === 'F' && dist(o.p, p) < 9 && !w.has(o.x, 'Livestock') && inHeat(w, o.x, tick));
+  return V.list.some(o => isE(o.x) && aliveX(w, o.x) && kindred(o.id, id) && sexX(w, o.x) === 'F' && dist(o.p, p) < 9 && !w.has(o.x, 'Livestock') && inHeat(w, o.x, tick));
 }
 // Algo se lo hizo sentir de golpe: le dolió, o ve que se le tiran encima a la cría.
 export function provoke(w, x, foe, amount, tick, why, kid = null) {
@@ -295,12 +295,14 @@ export function temperScores(ctx, e, o) {
 }
 // ¿Ese animal le está haciendo frente a esta persona? (para que la gente se aparte: ai/senses.js)
 export function menacing(w, o, person) {
-  const b = w.get(o, 'Brain'); if (b?.ire?.foe !== person || !(b.job?.type === 'Charge' || b.job?.type === 'Threaten')) return false;
+  const b = w.get(o, 'Brain');
+  if (b && !b.asleep && !w.has(o, 'Livestock') && chasedMe(w, person, o, V.at) && armedOf(w, person) < 1 && dist(w.get(o, 'Position'), w.get(person, 'Position')) < 5) return true;   // ya lo corrió una vez: no se le arrima de nuevo
+  if (b?.ire?.foe !== person || !(b.job?.type === 'Charge' || b.job?.type === 'Threaten')) return false;
   const j = w.get(person, 'Brain')?.job;                                 // el cazador con lanza que lo venía a buscar aguanta el amague, no la embestida
   return !(j?.type === 'HuntGame' && b.job.type === 'Threaten' && armedOf(w, person) >= 1);
 }
 // ¿Ese bicho lo corrió hace poco? (la persona se acuerda y no lo elige para domar)
-export const chasedMe = (w, person, animal, tick) => (w.get(person, 'Brain')?.chased?.[animal] ?? -1e9) > tick - 3 * TICKS_PER_DAY;
+export const chasedMe = (w, person, animal, tick) => (w.get(person, 'Brain')?.ranFrom?.[animal] ?? -1e9) > tick - 3 * TICKS_PER_DAY;
 
 // ---- andar solo ----
 // Cuánto le pesa la compañía a un jabalí macho grande (0: nada, 1: quiere estar solo). Con la hembra en celo cerca se le
@@ -354,6 +356,7 @@ function strike(w, grid, rng, tick, x, foe, I) {
   burst(q.x, q.y - 0.3, 'dust'); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070');
   count(grid, `${duel ? 'duelo' : 'embiste'}:${id}>${fid}`); if (dead) count(grid, `mata:${id}>${fid}`);
   if (!isE(x)) x.hitAt = tick; else if (H.job) H.job.hitAt = tick;
+  if (isE(x) && isP(w, foe)) H.gored = tick;                              // le acaba de dar a una persona (ai/stand.js)
   I.v -= duel ? 0.05 : 0.26 + 0.1 * (1 - mindX(w, x).bold);               // se descarga
   if (dead) { H.ire = null; return; }
   if (isP(w, foe)) hurtPerson(w, grid, tick, x, foe, I);
@@ -362,8 +365,8 @@ function strike(w, grid, rng, tick, x, foe, I) {
 function hurtPerson(w, grid, tick, x, foe, I) {
   const q = w.get(foe, 'Position'), b = w.get(foe, 'Brain'), id = idOf(w, x), a = armedOf(w, foe);
   noteDanger(grid, Math.floor(q.x), Math.floor(q.y), id, tick, true); spook(w, grid, foe, x, tick, true);
-  if (b) { remember(b, 'danger', Math.floor(q.x), Math.floor(q.y), tick, 1, id); learnHurt(b, id, 0.35, tick, false, false); (b.chased ??= {})[keyOf(x)] = tick; }
-  if (a > 0) {                                                           // con algo en la mano, le devuelve el golpe
+  if (b) { remember(b, 'danger', Math.floor(q.x), Math.floor(q.y), tick, 1, id); learnHurt(b, id, 0.35, tick, false, false); (b.ranFrom ??= {})[keyOf(x)] = tick; }
+  if (a > 0 && b?.job?.type !== 'Stand') {                                // con algo en la mano, le devuelve el golpe
     const hit = strikeBack(a) * 0.4, H = holder(w, x), h = isE(x) ? w.get(x, 'Health') : null;
     hurtF(w, x, hit * (h ? h.max : BODY[x.k] ?? 10), 'una persona'); I.hurt = (I.hurt ?? 0) + hit * 1.4;
     note(H, foe, -1, 0.5, tick); learnFear(H, 'human', 0.15, tick);
@@ -374,7 +377,7 @@ function spook(w, grid, e, x, tick, hurt) {
   const p = w.get(e, 'Position'), b = w.get(e, 'Brain'), q = at(w, x); if (!b || b.asleep || b.inside) return;
   if (tick >= (b.shoutAt ?? 0)) { floatText(p.x, p.y - 1, hurt ? '¡Auxilio!' : '¡Cuidado!', '#ff8a7a'); b.shoutAt = tick + 300;
     for (const o of w.query('Person', 'Brain', 'Position')) if (o !== e && dist(w.get(o, 'Position'), p) < 10) { const ob = w.get(o, 'Brain'); ob.alertUntil = tick + 200; ob.alertAt = [Math.floor(q.x), Math.floor(q.y)]; } }
-  (b.chased ??= {})[keyOf(x)] = tick;
+  (b.ranFrom ??= {})[keyOf(x)] = tick;
   if (!isE(x)) runFrom(w, grid, e, q);
 }
 function runFrom(w, grid, e, q) {
@@ -402,6 +405,17 @@ function hurtBeast(w, grid, rng, tick, x, foe, I, frac, duel) {
   F.ire = null; giveWay(w, grid, foe, p, tick);
   floatText(q.x, q.y - 1.4, '¡Huye!', '#c8c8c8');
   if (isE(x)) driftE(w, x, 'bold', 0.015, 'corrió a uno que lo molestaba', tick); else driftC(x, 'bold', 0.015, 'corrió a uno que la molestaba', tick);
+}
+// Una persona le devolvió el golpe (ai/stand.js): le duele, le toma miedo y le guarda rencor. true: se va.
+export function handled(w, grid, rng, x, person, frac, tick) {
+  const H = holder(w, x), p = at(w, person), kid = H.ire?.kid != null;
+  learnFear(H, 'human', 0.1, tick); note(H, person, -1, 0.25, tick);
+  if (!H.ire) provoke(w, x, person, 0.3, tick, 'dolor');
+  const I = H.ire; if (!I) return true;
+  I.foe = person; I.hurt = (I.hurt ?? 0) + frac * 1.8;
+  I.fear = fearFor(w, x, person, tick, I.care ?? 0) + I.hurt;
+  if (I.fear < I.v + (kid ? 0.2 : 0) && hpX(w, x) > 0.35 || rng() < 0.15) return false;
+  H.ire = null; giveWay(w, grid, x, p, tick); return true;
 }
 function giveWay(w, grid, foe, p, tick) {                                 // suelta lo que hacía y se aleja
   if (isE(foe)) { const b = w.get(foe, 'Brain'); b.retreat = { x: p.x, y: p.y, until: tick + 200 }; b.protect = null; (b.cooldown ??= {}).Hunt = tick + 600; b.nextThink = tick; return; }

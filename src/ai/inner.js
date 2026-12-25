@@ -33,6 +33,7 @@ import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youn
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
+import { standThought } from './stand.js';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
@@ -144,7 +145,7 @@ export function rallyTick(ctx) {
 }
 
 // ---------------- planes de varios pasos ----------------
-const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Defend', 'Rescue', 'Evacuate', 'Hold']);
+const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Defend', 'Stand', 'Rescue', 'Evacuate', 'Hold']);
 const PL_OF = { sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', cow: 'las vacas', boar: 'los jabalíes', pig: 'los cerdos', cerdoli: 'los cerdolíes', chicken: 'las gallinas' };
 const STEP = {
   PickFruit: 'cosechar los frutales',
@@ -533,6 +534,7 @@ export function thoughtP(w, e, tick) {
     case 'Rescue': return '¡Hay un chico en el fuego! Lo saco.';
     case 'Expel': return 'Eso es nuestro: voy a decirle que se vaya.';
     case 'Defend': return '¡A defender la aldea!';
+    case 'Stand': return standThought(w, e) ?? '¡Acá no pasa!';
     case 'Mourn': return 'Extraño a quien se fue...';
   }
   const label = b.label ? lc(b.label) : '';

@@ -9,7 +9,7 @@ import { SETTLE_JOBS } from '../ai/jobs/settle-jobs.js';
 import { FILL_JOBS } from '../ai/jobs/fill-jobs.js';
 import { FAREWELL_JOBS } from '../ai/jobs/farewell-jobs.js';
 import { COAL_JOBS } from '../ai/jobs/coal-jobs.js';
-import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=345';
+import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=344';
 import { jobStarted, jobEnded } from '../ai/human-mind.js';
 import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';
@@ -17,10 +17,11 @@ import { senseGrid } from '../ai/senses.js';
 import { fightGrid, snakeGuard } from '../ai/fight.js';
 import { asWalker, asAnyone } from '../world/height.js';
 import { spoilsTick } from '../ai/spoils.js';
+import { STAND_JOBS } from '../ai/stand.js';
 import { temperTick, TEMPER_JOBS } from '../ai/temper.js';
 import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
-const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...FAREWELL_JOBS, ...TEMPER_JOBS };
+const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...FAREWELL_JOBS, ...TEMPER_JOBS, ...STAND_JOBS };
 
 // Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
 export function aiSystem(ctx) {

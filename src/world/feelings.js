@@ -60,6 +60,7 @@ export function emotionOf(w, e, tick) {
   if (b.yielded && tick - b.yielded.at < 400) add('miedo', 0.6 * (1.3 - 0.5 * m.bold), 'lo hirieron en la guerra y se rindió');
   if (j === 'Expel') add('enojo', 0.8, 'alguien vino a sacar lo que es de su pueblo');
   if ((j === 'Defend' || j === 'Raid') && b.job.next > tick - 60) add('enojo', 0.8, 'está peleando');
+  if (j === 'Stand') add('enojo', 0.9, b.job.who === e ? 'un animal lo atacó' : 'un animal atacó a uno de los suyos');
   if (j === 'FillDen') add('enojo', 0.35 + 0.2 * m.bold, 'esos animales le traen problemas al pueblo');
   if (mood?.break?.kind === 'furia') add('enojo', 0.9, 'no aguanta más');
   if (g) add('duelo', ['Mourn', 'Farewell', 'Bury'].includes(j) ? 0.95 : 0.55, `perdió a ${g.of}`);
