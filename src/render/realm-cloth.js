@@ -1,7 +1,7 @@
 // La ropa de cada aldeano es del color de su reino: la túnica o el vestido se tiñen con el mismo color del estandarte y la frontera.
 // Cada uno tiene su tintada, apenas más clara u oscura, para que un pueblo no parezca una fila de iguales. Si el pueblo cambia de
 // reino (una rebelión, una rendición), la ropa cambia con él. Al que murió se lo ve con lo que llevaba puesto (Carcass.town).
-import { hueShadeHex } from './pixel-light.js?v=324';
+import { hueShadeHex } from './pixel-light.js?v=325';
 
 const TINT = [0.9, 1, 1, 1.1], dyed = new Map();
 export function dressed(w, e, look, grid) {

@@ -1,9 +1,10 @@
 // Los campos: estacas y cordel en los recién marcados, el espantapájaros, y en qué orden se dibuja el trigo (que se pinta en
 // wheat.js). De cerca, cada casilla de trigo se ordena con los aldeanos y animales, así quien camina por el campo queda metido
 // entre las espigas. La tierra arada la pinta ground.js.
-import { drawRow } from './herbs.js?v=324';
-import { syncWheat, wheatFrame, drawWheat } from './wheat.js?v=324';
-import { scarecrowFrame, SCARE_W, SCARE_H } from './scarecrow.js?v=324';
+import { settings } from '../core/settings.js?v=325';
+import { drawRow } from './herbs.js?v=325';
+import { syncWheat, wheatFrame, drawWheat } from './wheat.js?v=325';
+import { scarecrowFrame, SCARE_W, SCARE_H } from './scarecrow.js?v=325';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
 import { TILE } from './terrain-render.js';
@@ -26,7 +27,7 @@ export function drawFields(ctx, grid, cam, vw, vh, hd, timeMs) {
   for (const i of inOrder(grid)) {
     const tx = i % W, ty = (i / W) | 0, x = cam.x + tx * t, y = cam.y + ty * t, st = grid.farm[i];
     if (x < -t || y < -t || x > vw || y > vh + t) continue;
-    if (st === FARM.ZONED) drawZoned(ctx, grid, tx, ty, x, y, t);
+    if (st === FARM.ZONED) { if (settings.plans) drawZoned(ctx, grid, tx, ty, x, y, t); }
     else if (!hd && st >= FARM.SOWN) for (const row of [0, 1]) grid.crop[i] ? drawRow(ctx, grid, i, row, x, y, t, 1, true) : drawWheat(ctx, i, row, x, y, t, timeMs, true);
   }
 }

@@ -1,10 +1,10 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=324';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=324';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=324';
-import { medal } from './medals.js?v=324';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=324';
+import { iconURL } from './icons.js?v=325';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=325';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=325';
+import { medal } from './medals.js?v=325';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=325';
 import { generateTerrain, classify } from '../world/terrain.js';
 import { RGB, TAG, FIRST_LAND } from '../world/biomes.js';
 
@@ -107,7 +107,7 @@ export function buildMenu(el, ui) {
             <p class="mnote">Semilla <b>${Number(w.seed)}</b> · ${SIZE[w.size]} · ${shapeName(w.shape)}<br>${ui.landText()}</p>` : ''),
         keys: () => `<dl class="mkeys">${(TOUCH.matches
           ? [['Arrastrar', 'Mover el mapa'], ['Dos dedos', 'Acercar y alejar'], ['Tocar un animal', 'Ver su ficha'], ['Mantener apretado', 'Menú rápido'], ['Tocar con algo en la mano', 'Soltarlo ahí']]
-          : [['Arrastrar, WASD o flechas', 'Mover el mapa'], ['Rueda, + y −', 'Acercar y alejar'], ['Clic', 'Ver la ficha'], ['Clic derecho', 'Menú rápido'], ['Espacio', 'Pausa'], ['1, 2, 3', 'Velocidad x1, x3 y x10'], ['F', 'Ver todo el mundo'], ['V', 'Ir a la aldea'], ['O', 'Olores'], ['L', 'Shaders'], ['M', 'Prender o apagar el sonido'], ['H', 'Esconder los menús'], ...(ui.desk ? [['F11 o Alt + Enter', 'Pantalla completa']] : []), ['Ctrl + S', 'Guardar'], ['Esc', 'Soltar, cerrar o abrir el menú']]).map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl>`,
+          : [['Arrastrar, WASD o flechas', 'Mover el mapa'], ['Rueda, + y −', 'Acercar y alejar'], ['Clic', 'Ver la ficha'], ['Clic derecho', 'Menú rápido'], ['Espacio', 'Pausa'], ['1, 2, 3', 'Velocidad x1, x3 y x10'], ['F', 'Ver todo el mundo'], ['V', 'Ir a la aldea'], ['O', 'Olores'], ['P', 'Mostrar o esconder los planos'], ['L', 'Shaders'], ['M', 'Prender o apagar el sonido'], ['H', 'Esconder los menús'], ...(ui.desk ? [['F11 o Alt + Enter', 'Pantalla completa']] : []), ['Ctrl + S', 'Guardar'], ['Esc', 'Soltar, cerrar o abrir el menú']]).map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join('')}</dl>`,
       }[tab]();
       return card('Opciones', `<div class="mtabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${l}</button>`).join('')}</div><div class="mopts">${body}</div>`,
         '<button class="mlink" data-go="defaults">Volver a las opciones de fábrica</button>', 'opts');
