@@ -95,6 +95,12 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - El pueblo decide qué falta (`wantOf`), dónde plantar (`orchardPlan`) y qué sembrar (`cropFor`). Los trabajos son `PickFruit` y `PlantOrchard`, en `ai/jobs/villager-jobs.js`; el aceite es una receta más de `world/workshops.js`.
 - `world/harvest.js` y `world/insects.js` se importan entre sí: no uses constantes del otro al cargar el módulo, solo adentro de funciones.
 
+### Lo que se saca de la roca (v305)
+
+- Las piedras sueltas y las vetas tienen golpes contados (`grid.oreLeft`, `world/ores.js`). La sierra, 4 cargas por casilla (`grid.quarry`, `world/quarry.js`). Las dos se guardan y no vuelven; el volcán puede dejar piedra y obsidiana nuevas.
+- `findResource` (`build.js`) prefiere la piedra suelta; si no, una casilla de sierra con entrada (`canQuarry`: al borde o al lado de una ya vaciada). Si no hay por dónde llegar, la saltea un cuarto de día. `foundNone` anota en la crónica que se acabó, una sola vez.
+- El hueco es solo dibujo (`pitAt` en `render/ground.js`): no cambia la altura ni los paredones que frenan.
+
 ### Lugar en el suelo
 
 `world/ground.js` dice dónde no se puede arar ni construir. `world/dry-land.js` dice si el dibujo entero de un edificio queda en seco (`CASTLE`, `HOUSE`). `world/waterline.js` dice dónde se ve el agua (la orilla dibujada se mete hasta media casilla en la tierra: `grid.passable` no alcanza) y `ai/dry-bed.js` levanta al que se echó mojándose; si un trabajo nuevo deja a alguien echado, elegí el lugar con `dryFor`. Si cambia la curva de `shoreAt` (`render/water.js`), cambiá también `landAt`. `world/duck-nest.js` elige dónde anida la pata (el puntaje está en `nestSpot`) y la devuelve al agua (`backToWater`). `world/spacing.js` separa piedras, vetas y hormigueros: sus dibujos (20 px) son más anchos que la casilla (16), así que dos en casillas pegadas se pisan. `tidyGround` corre una vez por mundo (`grid.tidied`).

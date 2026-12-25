@@ -17,11 +17,11 @@ import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { vnoise as grid2, lerpArr } from './noise.js';
 import { noiseAt } from './lava-texture.js?v=232';
 import { hueShade } from './pixel-light.js';
-import { coneShape, coneSeed } from './volcano.js?v=303';
+import { coneShape, coneSeed } from './volcano.js?v=305';
 import { FARM } from '../world/farm.js';
 import { slopeAt, RAMP_R } from '../world/height.js';
-import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=303';
-import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=303';
+import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=305';
+import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=305';
 
 export { GX };
 const PAD_ROCK = 26;                                           // puntos de más que se calculan alrededor: lo más alto que puede ser un paredón
@@ -265,6 +265,12 @@ function outcrops(OX, OY, bw, bh, level, mass, shore, wall, wallH, loose, vein, 
 const around = (a, x, y) => { for (let v = Math.max(0, y - 1); v <= Math.min(H - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(W - 1, x + 1); u++) if (a[v * W + u]) return true; return false; };
 // Cuánto campo hay en un punto, con el borde torcido. El trigo (wheat.js) usa la misma cuenta y por eso llena justo la tierra arada.
 export const plowAt = (a, W, H, fx, fy, s) => lerpArr(a, W, H, fx + (vnoise(fx * 1.5, fy * 1.5, s + 100) - 0.5) * 0.55 + (vnoise(fx * 4, fy * 4, s + 101) - 0.5) * 0.3, fy + (vnoise(fx * 1.5, fy * 1.5, s + 102) - 0.5) * 0.55 + (vnoise(fx * 4, fy * 4, s + 103) - 0.5) * 0.3);
+// Cuánto le sacaron a la roca en un punto (desde 0,5 es hueco): junta las casillas picadas de alrededor, así dos vecinas son una sola cantera.
+function pitAt(q, X, Y, s) {
+  const x = (X + 0.5 + (vnoise(X / 3.4, Y / 3.4, s + 131) - 0.5) * 3.4) / GX - 0.5, y = (Y + 0.5 + (vnoise(X / 3.4, Y / 3.4, s + 132) - 0.5) * 2.8) / GX - 0.5, x0 = Math.floor(x), y0 = Math.floor(y), a = x - x0, b = y - y0;
+  const at = (i, j) => { const n = i < 0 || j < 0 || i >= W || j >= H ? 0 : q[j * W + i]; return n ? 0.55 + n * 0.14 : 0; };
+  return (at(x0, y0) * (1 - a) + at(x0 + 1, y0) * a) * (1 - b) + (at(x0, y0 + 1) * (1 - a) + at(x0 + 1, y0 + 1) * a) * b;
+}
 const TILLED_AT = 0.4;                                    // desde cuánta tierra arada alrededor el punto es surco (un poco afuera de la casilla)
 
 const count = new Float32Array(10);
@@ -341,6 +347,19 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
       ramp[o] = d > wide - 1.1 || end > 4 ? 2 : 1; rampT[o] = t - d * d * 0.09 * (r.up < 0 ? -1 : 1);
     }
   }
+  // La cantera: 1 es piso; 2, 3 y 4, el corte del fondo (de abajo hacia arriba); 5, el filo de luz de encima
+  const pit = new Uint8Array(bw * bh), quarry = roadsOf?.map === map ? roadsOf.quarry : null;
+  if (quarry) {
+    const near = new Uint8Array(W * H); let any = false;
+    for (let ty = Math.max(0, (OY >> 3) - 1); ty <= Math.min(H - 1, ((OY + bh) >> 3) + 1); ty++) for (let tx = Math.max(0, (OX >> 3) - 1); tx <= Math.min(W - 1, ((OX + bw) >> 3) + 1); tx++) if (quarry[ty * W + tx]) { any = true; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const x = tx + a, y = ty + b; if (x >= 0 && y >= 0 && x < W && y < H) near[y * W + x] = 1; } }
+    if (any) {
+      for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const X = OX + x, Y = OY + y; if (X >= 0 && Y >= 0 && X < W * GX && Y < H * GX && near[(Y >> 3) * W + (X >> 3)] && !loose[y * bw + x] && !ramp[y * bw + x] && pitAt(quarry, X, Y, s) > 0.5) pit[y * bw + x] = 1; }
+      for (let y = bh - 5; y >= 1; y--) for (let x = 0; x < bw; x++) {       // el corte: las tres primeras filas contra la roca de atrás
+        const o = y * bw + x; if (pit[o] !== 1 || pit[o - bw] || mass[o - bw] < 0.3) continue;
+        pit[o - bw] = 5; for (let n = 0; n < 3; n++) if (pit[o + n * bw] === 1) pit[o + n * bw] = 4 - n; else break;
+      }
+    }
+  }
   // 2. Pintarlo
   const cw = bw - PAD * 2, chh = bh - PAD * 2, cv = white ? snow : ground, ctx = cv.getContext('2d'), img = ctx.createImageData(cw, chh), px = new Uint32Array(img.data.buffer);
   for (let y = PAD; y < bh - PAD; y++) for (let x = PAD; x < bw - PAD; x++) {
@@ -367,6 +386,18 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
         if (white) { if (g > 3.5 || (dirt && fine > 0.55)) continue; px[out] = P.snow[clamp(Math.round(t - 0.8), 0, 4)]; continue; }
         px[out] = (dirt && !rim ? P.scree : P.rock)[clamp(Math.round(t), 1, 6)]; continue;
       }
+    }
+    if (pit[o] && (!face || pit[o] === 5) && !cave && L > 0.57) {
+      // cantera: el corte parado en sombra, con las marcas del pico, y un piso parejo de roca recién partida con polvo y cascotes
+      const c = pit[o], mark = hash(X, 3, s + 133);
+      if (c === 5) { px[out] = white ? P.snow[4] : P.rock[6]; continue; }
+      if (c > 1) { if (white && c === 2 && fine > 0.5) px[out] = P.snow[1]; else px[out] = P.rock[clamp(Math.round((c === 4 ? 1.7 : c === 3 ? 1.2 : 0.7) + (mark < 0.3 ? -0.8 : mark > 0.75 ? 0.7 : 0)), 0, 2)]; continue; }
+      const under = pit[o - bw] > 1 && pit[o - bw] < 5, west = !pit[o - 1], south = !pit[o + bw];
+      let t = 4.7 + (big - 0.5) * 0.6 + (mid - 0.5) * 0.9 - (under || west ? 1.5 : 0) - (foot || cast ? 1.2 : 0) + (south && mass[o] > 0.4 ? 0.9 : 0);
+      const chip = stampAt(X, Y, 6, 5, s + 134, 0.34, ['stone2', 'stone3', 'stone2']);
+      if (white) { if (chip === 'm' || chip === 'd') px[out] = P.rock[2]; else px[out] = P.snow[clamp(Math.round(t - 2.2), 0, 3)]; continue; }
+      if (chip) { px[out] = P.rock[clamp(STONE_T[chip], 0, 6)]; continue; }
+      px[out] = (vnoise(X / 5, Y / 4, s + 135) > 0.45 ? P.scree : P.rock)[clamp(Math.round(t), 1, 6)]; continue;
     }
     if (face) {
       // paredón: columnas de roca partidas por grietas; arriba agarra luz y abajo se hunde en la sombra

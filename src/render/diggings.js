@@ -155,6 +155,11 @@ export function seamAt(p, X, Y) {
   return 0;
 }
 
+// La cantera: lo que le sacaron a la sierra. No tiene forma propia, la calcula ground.js con las casillas de alrededor (pitAt), para que
+// varias picadas juntas sean un solo hueco. Acá solo se avisa qué pedazo hay que volver a pintar.
+const nothing = () => () => {};
+const quarryDig = (grid, i) => { const x = i % grid.w, y = (i / grid.w) | 0; return { key: 'qua' + i, sig: String(grid.quarry[i]), make: nothing, p: {}, x0: x * G - 5, x1: x * G + 12, y0: y * G - 5, y1: y * G + 14 }; };
+
 // Un pedazo de sierra sin nada especial: no se dibuja, sirve solo para el borde amarillo del que se tocó.
 export function rockPatch(grid, i) {
   const x = i % grid.w, y = (i / grid.w) | 0, cx = x * G + 4, cy = y * G + 4, sd = Math.floor(hash(x, y, 419) * 9999);
@@ -184,6 +189,7 @@ export function gather(grid, tick) {
     const x = i % W, y = (i / W) | 0, left = grid.oreLeft[i] / ORE_HITS[kind], wear = left >= 1 ? 0 : left > 0.45 ? 1 : 2, rocky = onRock(grid, x, y);
     add('ore' + i, `${kind}${wear}${rocky}`, kind === ORE.OBSIDIAN ? shards : crop, { ...oreFoot(x, y, s), kind, wear, rocky, sd: seed(x, y) }, [14, 14, 16, 7]);
   }
+  if (grid.quarry) for (let i = 0; i < grid.quarry.length; i++) if (grid.quarry[i] && !grid.ore?.[i] && onRock(grid, i % W, (i / W) | 0)) list.push(quarryDig(grid, i));
   for (const a of grid.anthills ?? []) if (!a.dead) add(`ant${a.x},${a.y}`, '', anthill, { cx: a.x * G + 4.5, foot: a.y * G + 7, sd: seed(a.x, a.y) }, [10, 10, 7, 7]);
   for (const b of grid.burrows ?? []) {
     const L = burrowLook(b, tick), k = L.mouse ? 0.58 : L.fox ? 1.45 : 1, st = L.stage, sd = seed(b.x, b.y), p = { cx: b.x * G + 4, foot: b.y * G + 5.5, sd, side: (sd % 2 ? 1 : -1) * k, fresh: L.fresh || st < 3, broken: L.broken, fed: L.fed };

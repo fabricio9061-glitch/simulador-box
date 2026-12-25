@@ -32,6 +32,7 @@ import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
+import { digQuarry, foundNone, tookSome } from '../../world/quarry.js';
 import { HOES, hoeOf, canTill, takeHoe, returnHoe, keepMadeHoe } from '../../world/hoe.js';
 import { hiveForHarvest, honeyToTake, stirHive } from '../../world/insects.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
@@ -42,7 +43,7 @@ const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
-import { KINDS, ITEM_NAMES, RESOURCES, findResource, regrowTicks, finishPlan, bigKind, BUILD } from '../../world/build.js';
+import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, BUILD } from '../../world/build.js';
 
 export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // grasa: llena mucho y no se echa a perder
 const EAT_ORDER = ['fish', 'meat', 'milk', 'egg', 'cherry', 'banana', 'bread', 'berries', 'orange', 'apple', 'coconut', 'walnut', 'honey', 'oil', 'fat', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
@@ -132,10 +133,11 @@ const gather = item => ({
   start(ctx, e, job) {
     const { w, grid, tick } = ctx, [x, y] = posOf(w, e);
     job.tile = findResource(grid, item, x, y, tick);
-    if (job.tile < 0) { job.ok = false; return; }
+    if (job.tile < 0) { job.ok = false; foundNone(ctx.village, item, tick, Math.floor(tick / TICKS_PER_DAY) + 1, TICKS_PER_DAY / 4); return; }
     grid.usedUntil[job.tile] = tick + 400;                       // reservada mientras trabaja
     askEscort(ctx, e, job.tile);                                 // si es zona de lobos, pide que alguien lo acompañe
     job.ok = goTo(ctx, e, job.tile % grid.w, (job.tile / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
+    if (!job.ok) { grid.usedUntil[job.tile] = tick + TICKS_PER_DAY / 4; grid.escortReq?.delete(e); job.tile = -1; return; }   // no hay por dónde llegar: la próxima prueba con otra
     job.left = Math.round(RESOURCES[item].ticks * pace(w, e, item === 'wood' ? 'wood' : 'mine'));   // con práctica, más rápido
     const tool = TOOL_FOR[item], st = w.get(e, 'Home')?.storage, mine = w.get(e, 'Tool');
     if (!(mine?.kind === tool) && st != null && take(w.get(st, 'Inventory'), tool, 1)) w.add(e, 'Tool', { kind: tool, uses: TOOL_USES });   // pasa por el almacén a buscar herramienta
@@ -159,7 +161,8 @@ const gather = item => ({
       if (v?.center && Math.hypot(tx - v.center[0], ty - v.center[1]) <= (v.coreR ?? 10)) uprootStump(ctx.grid, job.tile);   // en el pueblo sacan también la raíz
     }
     else if (ctx.grid.ore?.[job.tile]) { mineOre(ctx.grid, job.tile); ctx.grid.usedUntil[job.tile] = 0; }   // el yacimiento se gasta y no vuelve
-    else ctx.grid.usedUntil[job.tile] = ctx.tick + regrowTicks(item);
+    else { digQuarry(ctx.grid, job.tile); ctx.grid.usedUntil[job.tile] = 0; }   // la sierra también: queda el hueco
+    tookSome(ctx.village, item);
     job.done = true;
     return 'DONE';
   },

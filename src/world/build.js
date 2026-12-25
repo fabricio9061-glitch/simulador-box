@@ -1,11 +1,11 @@
 import { dangerAt } from './danger.js';
-import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { FARM } from './farm.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { cutTree, inOrchard } from './trees.js';
 import { ROAD } from './roads.js';
 import { onCave, onRock } from './ground.js';
+import { canQuarry } from './quarry.js';
 
 // Construcciones de una casilla: cercas, muros y puertas.
 // Un plano (plan) espera materiales; cuando los tiene, un aldeano lo construye.
@@ -33,13 +33,13 @@ export const KINDS = {
 };
 export const ITEM_NAMES = { honey: 'miel', berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', mead: 'hidromiel', beer: 'cerveza', spear: 'lanzas', hoe: 'azadas de piedra', bhoe: 'azadas de hueso', whoe: 'azadas de madera', ihoe: 'azadas de hierro', fat: 'grasa', feather: 'plumas', coat: 'abrigos', ...GOOD_NAMES };
 
-// Recursos naturales: madera en bosques, piedra en colinas y montañas. Se agotan unos días tras usarlos.
+// Recursos naturales. El árbol talado rebrota; la piedra y los minerales salen de rocas, vetas y sierra que se ven, y no vuelven (quarry.js).
 export const RESOURCES = {
-  wood: { biomes: [B.forest], amount: 4, ticks: 50, regrowDays: 6, label: 'Talando árboles' },
-  stone: { biomes: [B.hills, B.mountain], ore: 1, amount: 2, ticks: 70, regrowDays: 4, label: 'Picando piedra' },
-  iron: { biomes: [], ore: 2, amount: 2, ticks: 100, regrowDays: 0, label: 'Picando hierro' },
-  gold: { biomes: [], ore: 3, amount: 1, ticks: 120, regrowDays: 0, label: 'Buscando oro' },
-  obsidian: { biomes: [], ore: 4, amount: 1, ticks: 90, regrowDays: 0, label: 'Picando obsidiana' },
+  wood: { amount: 4, ticks: 50, label: 'Talando árboles' },
+  stone: { ore: 1, amount: 2, ticks: 70, label: 'Picando piedra' },
+  iron: { ore: 2, amount: 2, ticks: 100, label: 'Picando hierro' },
+  gold: { ore: 3, amount: 1, ticks: 120, label: 'Buscando oro' },
+  obsidian: { ore: 4, amount: 1, ticks: 90, label: 'Picando obsidiana' },
 };
 
 export function initBuild(grid) {
@@ -135,16 +135,17 @@ export function findResource(grid, item, x, y, tick, maxDist = 45) {
     for (let tx = Math.max(0, x - r); tx <= Math.min(grid.w - 1, x + r); tx++) {
       const i = ty * grid.w + tx;
       const ore = res.ore && grid.ore?.[i] === res.ore;              // yacimiento: roca suelta, hierro u oro
-      const ok = item === 'wood' ? grid.tree[i] : ore || res.biomes.includes(grid.map.bio[i]);   // madera: solo donde hay un árbol en pie
+      const ok = item === 'wood' ? grid.tree[i] : ore || item === 'stone';   // madera: solo donde hay un árbol en pie
       if (!ok || grid.usedUntil[i] > tick || grid.built[i] || grid.plan[i]) continue;
       let d = Math.hypot(tx - x, ty - y) - (ore ? 6 : 0) + dangerAt(grid, tx, ty, tick);   // las rocas sueltas quedan a mano; donde hubo lobos, mejor no
       if (item === 'wood' && nearHouse(grid, tx, ty)) d -= 8;          // cortafuegos: primero los árboles pegados a las casas
       if (hives?.has(i)) d += 30;
       if (fruit?.[i]) { if (inOrchard(grid, i)) continue; d += 30; }
-      if (d < bd) { bd = d; best = i; }
+      if (d < bd && (ore || item === 'wood' || canQuarry(grid, i))) { bd = d; best = i; }   // sin rocas sueltas a mano, la sierra: solo donde le queda piedra
     }
   }
   return best;
 }
 
-export const regrowTicks = item => RESOURCES[item].regrowDays * TICKS_PER_DAY;
+// Ya no se usa: la piedra no vuelve. Queda para que un villager-jobs.js de la v303 guardado en el navegador no rompa la carga (se puede borrar en unas versiones).
+export const regrowTicks = () => 14400;

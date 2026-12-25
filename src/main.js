@@ -1,16 +1,16 @@
 import { killText, carcassText } from './ai/larder.js';
 import { critName } from './world/remains.js';
-import { drawClouds } from './render/clouds.js?v=303';
-import { iconURL, iconCanvas } from './ui/icons.js?v=303';
-import { landIcon } from './ui/icons-land.js?v=303';
-import { townIcon } from './ui/icons-town.js?v=303';
+import { drawClouds } from './render/clouds.js?v=305';
+import { iconURL, iconCanvas } from './ui/icons.js?v=305';
+import { landIcon } from './ui/icons-land.js?v=305';
+import { townIcon } from './ui/icons-town.js?v=305';
 import { lessonsText } from './ai/learning.js';
 import { relationsText } from './ai/relations.js';
 import { humanMindText } from './ai/human-mind.js';
 import { critterEthText } from './ai/critter-ethology.js';
 import { bodyText } from './ai/body.js';
-import { iconHD, fitIcon } from './ui/icons-hd.js?v=303';
-import { lifeIcon } from './ui/icons-life.js?v=303';
+import { iconHD, fitIcon } from './ui/icons-hd.js?v=305';
+import { lifeIcon } from './ui/icons-life.js?v=305';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
@@ -21,12 +21,13 @@ import { dangerSystem } from './world/danger.js';
 import { World } from './core/ecs.js';
 import { weatherSystem, snowCover, SEASONS, seasonIndex, growMul } from './world/seasons.js';
 import { drawWeather, drawStorm, drawNightLights, drawDangers } from './render/weather.js';
-import { drawBurnt, drawFires } from './render/fire.js?v=303';
+import { drawBurnt, drawFires } from './render/fire.js?v=305';
 import { fireSystem } from './world/fire.js';
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
-import { drawVolcanoes, drawCraters } from './render/volcano.js?v=303';
-import { drawLava } from './render/lava.js?v=303';
+import { drawVolcanoes, drawCraters } from './render/volcano.js?v=305';
+import { drawLava } from './render/lava.js?v=305';
 import { initOres, ORE, ORE_NAME, ORE_ITEM, ORE_HITS } from './world/ores.js';
+import { isSierra as canDig, quarryLeft, QUARRY_LOADS } from './world/quarry.js';
 import { onRock, onCave } from './world/ground.js';
 import { initCaves, caveAt } from './world/caves.js';
 import { tidyGround } from './world/spacing.js';
@@ -34,11 +35,11 @@ import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, place
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { commonsSystem, canPlaza } from './world/commons.js';
-import { drawHerbs, herbSeen } from './render/herbs.js?v=303';
+import { drawHerbs, herbSeen } from './render/herbs.js?v=305';
 import { initHarvest, harvestSystem, plantOf, fruitLevel } from './world/harvest.js';
 import { PLANTS, CROPS, GOODS, GOOD_NAMES, GOOD_ONE, GOOD_FOOD_LIST, FRUIT_SHAPES } from './data/harvest.js';
-import { drawFlowers, flowerSeen } from './render/flowers.js?v=303';
-import { drawHivesFar, drawBugs } from './render/insects.js?v=303';
+import { drawFlowers, flowerSeen } from './render/flowers.js?v=305';
+import { drawHivesFar, drawBugs } from './render/insects.js?v=305';
 import { burrowAt } from './world/burrows.js';
 import { warrenSystem, warrenText, burrowCard } from './world/warren.js';
 import { denText } from './world/fox-den.js';
@@ -50,9 +51,9 @@ import { shoalText } from './world/pond-life.js';
 import { duckText } from './world/critters.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
-import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=303';
+import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=305';
 import { planktonMean } from './world/plankton.js';
-import { drawAlgae } from './render/algae.js?v=303';
+import { drawAlgae } from './render/algae.js?v=305';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
 import { thoughtE, thoughtP, thoughtC, planText, mapText, driftText } from './ai/inner.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
@@ -89,9 +90,9 @@ import { farmSystem, zoneFarm, FARM, expandFarms, GROW_DAYS, ROT_DAYS, cropHurt 
 import { treeSystem, plantTrees, treeAt, SAPLING_TICKS, ROT_TICKS } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
-import { societySystem, temperLabel } from './world/society.js?v=303';
-import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=303';
-import { TOWN_NAMES, setRealms, freeStrangers, foundRealm, townsOf, capitalsOf, isCapital, realmId, realmName, rankLabel, crownSystem } from './world/realm.js?v=303';
+import { societySystem, temperLabel } from './world/society.js?v=305';
+import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=305';
+import { TOWN_NAMES, setRealms, freeStrangers, foundRealm, townsOf, capitalsOf, isCapital, realmId, realmName, rankLabel, crownSystem } from './world/realm.js?v=305';
 import { workshopSystem, spoilSystem } from './world/workshops.js';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { memorialSystem, killedBy } from './world/memorial.js';
@@ -118,38 +119,38 @@ import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { ecsOut, landedOn } from './world/anywhere.js';
 import { bareRock } from './world/bare-rock.js';
-import { deathSystem } from './systems/death.js?v=303';
+import { deathSystem } from './systems/death.js?v=305';
 import { TILE } from './render/terrain-render.js?v=239';
-import { farTrees, bushSum } from './render/plants-far.js?v=303';
-import { drawEntities, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=303';
-import { drawOres } from './render/ores.js?v=303';
+import { farTrees, bushSum } from './render/plants-far.js?v=305';
+import { drawEntities, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=305';
+import { drawOres } from './render/ores.js?v=305';
 import { raiseHeights, offWalls } from './world/height.js';
 import { onFoot } from './world/solid.js';
-import { syncGround, syncFields, syncDigs, digOf, rockSprite, groundCanvas, snowCanvas } from './render/ground.js?v=303';
-import { drawNests } from './render/nests.js?v=303';
-import { drawDigPick, rockPatch, fieldPatch } from './render/diggings.js?v=303';
-import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=303';
-import { drawGrass } from './render/grass.js?v=303';
+import { syncGround, syncFields, syncDigs, digOf, rockSprite, groundCanvas, snowCanvas } from './render/ground.js?v=305';
+import { drawNests } from './render/nests.js?v=305';
+import { drawDigPick, rockPatch, fieldPatch } from './render/diggings.js?v=305';
+import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=305';
+import { drawGrass } from './render/grass.js?v=305';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z } from './render/hd.js';
-import { humanFrame } from './render/rig-human.js?v=303';
-import { dressed } from './render/realm-cloth.js?v=303';
-import { beastFrame } from './render/beasts.js?v=303';
+import { humanFrame } from './render/rig-human.js?v=305';
+import { dressed } from './render/realm-cloth.js?v=305';
+import { beastFrame } from './render/beasts.js?v=305';
 import { Camera } from './render/camera.js';
-import { Shaders } from './render/shaders.js?v=303';
+import { Shaders } from './render/shaders.js?v=305';
 import { GpuPainter } from './render/gpu.js?v=240';
-import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=303';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=305';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { serialize, deserialize } from './core/save.js';
 import * as worlds from './core/worlds.js?v=237';
 import { settings, setSetting } from './core/settings.js?v=242';
-import { createSound } from './audio/life.js?v=303';
-import { buildMenu } from './ui/menu.js?v=303';
-import { check as checkFeats } from './world/feats.js?v=303';
-import * as feats from './core/achievements.js?v=303';
-import { medal } from './ui/medals.js?v=303';
+import { createSound } from './audio/life.js?v=305';
+import { buildMenu } from './ui/menu.js?v=305';
+import { check as checkFeats } from './world/feats.js?v=305';
+import * as feats from './core/achievements.js?v=305';
+import { medal } from './ui/medals.js?v=305';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 304;
+export const VERSION = 305;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -1486,9 +1487,14 @@ function oreCard(i) {
 const isSierra = (grid, i) => { const x = i % grid.w, y = (i / grid.w) | 0; return onRock(grid, x, y) && !grid.ore?.[i] && !grid.cone?.[i] && !onCave(grid, x, y); };
 function sierraCard(i) {
   if (!isSierra(grid, i)) return null;
-  const who = minedBy(i), lava = !!grid.basalt?.[i];
-  return { title: lava ? 'Roca volcánica' : 'Roca de la sierra', act: who ? `La está picando ${who}` : lava ? 'Lava que se enfrió' : `Altura ${Math.max(0, Math.round((map.elev[i] - params.sea) / (1 - params.sea) * 3200))} m`,
-    body: lava ? '<p>Quedó donde pasó la lava. Con el tiempo se cubre de tierra y vuelve a crecer el pasto.</p>' : '<p>La piedra de la montaña. Los aldeanos la pican para hacer casas, caminos, murallas y herramientas. Las franjas rojizas son hierro y los hilos amarillos, oro.</p>' };
+  const who = minedBy(i), lava = !!grid.basalt?.[i], high = `Altura ${Math.max(0, Math.round((map.elev[i] - params.sea) / (1 - params.sea) * 3200))} m`;
+  if (lava) return { title: 'Roca volcánica', act: 'Lava que se enfrió', body: '<p>Quedó donde pasó la lava. Con el tiempo se cubre de tierra y vuelve a crecer el pasto.</p>' };
+  const what = '<p>La piedra de la montaña. Las franjas rojizas son hierro y los hilos amarillos, oro.</p>';
+  if (!canDig(grid, i)) return { title: 'Roca de la sierra', act: high, body: what };
+  const left = quarryLeft(grid, i), n = left * RESOURCES.stone.amount;
+  return withBars({ title: left === QUARRY_LOADS ? 'Roca de la sierra' : left ? 'Cantera' : 'Cantera agotada',
+    act: left ? `Quedan ${n} de piedra acá · ${who ? `la está picando ${who}` : left < QUARRY_LOADS ? 'ya le sacaron una parte' : high.toLowerCase()}` : 'No queda piedra para sacar',
+    body: `${what}<p>Los aldeanos la pican desde el borde hacia adentro, cuando no les quedan piedras sueltas a mano. Lo que sacan no vuelve a crecer.</p>` }, [['Piedra', left / QUARRY_LOADS, ORE_CARD[ORE.ROCK][0]]]);
 }
 // El árbol (o lo que queda de él) tocado: la copa ocupa unas 2,5 casillas arriba del pie; el más de adelante gana.
 function treeHit(wx, wy) {
