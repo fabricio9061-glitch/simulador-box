@@ -3,10 +3,9 @@ import { spreadOut } from './spread.js';
 import { drawCave } from './caves.js?v=241';
 import { drawBearDen } from './bear-den.js';
 import { drawRoadsHD } from './roads.js';
-import { drawWallPiece, GROUND } from './walls.js';
+import { drawWallPiece, GROUND } from './walls.js?v=249';
 import { drawFields, cropItems, drawCrop } from './farms.js?v=248';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { wellFrame } from './well.js';
 import { drawHoneyDrip } from './insects.js?v=247';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
@@ -21,25 +20,28 @@ import { panting, shivering } from '../ai/herd.js';
 import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=243';
 import { humanRig, humanFar } from './rig-human.js?v=248';
 import { drawFlag } from './flags.js';
-import { pxOval, HD_Z, BODY, BODY_FAR, CHIMNEY, houseFrame, fireFrame } from './hd.js';
-import { hallFrame, buildingFrame, pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './buildings.js';
+import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
+import { framed } from './build-kit.js?v=249';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=249';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame } from './yard.js?v=249';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
 import { drawDead, heapFrame } from './dead.js?v=247';
-import { stoneChunk } from './ores.js';
+import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
 import * as CRITTERS from './critters.js?v=247';
-import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
+import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
 
-const HUT_ART = { 1: 'hut', 2: 'house', 3: 'stonehouse' };
 const TICKS_HALF_DAY = TICKS_PER_DAY / 2;
-const PLAN_ART = { 4: 'hut', 5: 'barracks', 6: 'mill', 7: 'smithy', 8: 'dock', 9: 'healer', 12: 'storage', 13: 'hut', 14: 'camp', 15: 'house' };
-// De cerca, el plano se ve como el edificio terminado, transparente (el muelle y la plaza tienen su propio dibujo).
-const PLAN_HD = { 5: 'barracks', 6: 'mill', 7: 'smithy', 9: 'healer', 12: 'granary', 13: 'apiary', 15: 'tavern' };
+// El plano se ve como el edificio terminado, transparente (el muelle y la plaza tienen su propio dibujo).
+const PLAN_ART = { 5: 'barracks', 6: 'mill', 7: 'smithy', 9: 'healer', 12: 'granary', 13: 'apiary', 15: 'tavern' };
+// Una construcción con su borde (dorado si está elegida); de lejos, el mismo dibujo a la mitad.
+const build = (art, z, picked) => { const c = framed(art, picked); return z < HD_Z && !picked ? half(c) : c; };
+let snowy = 0;                                                                // cuánta nieve hay en los techos: 0, 0.4, 0.7 o 1
 const PIXEL = TILE / 8;
 // Dónde se dibujó cada ser corrido de su casilla (para que al tocarlo se elija el que se ve).
 export let drawnAt = new Map();
@@ -77,6 +79,7 @@ function settle(e, off, tMs) {
 // alpha: cuánto pasó del tick actual al siguiente (0..1), para dibujar a cada uno entre donde estaba y donde está.
 export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   ctx.imageSmoothingEnabled = false;
+  const white = snowCover(grid?.tickNow ?? 0); snowy = white < 0.15 ? 0 : white < 0.5 ? 0.4 : white < 0.85 ? 0.7 : 1;
   rigSweep(timeMs);
   const dpr = ctx.getTransform().a || 1, vw = ctx.canvas.width / dpr, vh = ctx.canvas.height / dpr;   // en píxeles de la página, como la cámara
   if (grid?.terr) drawTerritory(ctx, grid, cam, vw, vh);
@@ -142,14 +145,14 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   }
   const cssW = vw, cssH = vh;
   for (const e of list) {
-    if (typeof e === 'object') { if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t); continue; } if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave, denIn.get(`c${e.cave}`), timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs); else drawTree(ctx, cam, e, timeMs, grid); continue; }
+    if (typeof e === 'object') { if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t, snowy); continue; } if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave, denIn.get(`c${e.cave}`), timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs); else drawTree(ctx, cam, e, timeMs, grid); continue; }
     if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la osera o la madriguera
     const p = posOf(e), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); continue; }
     if (st?.kind === 'pile') { drawPile(ctx, cam, p, storeOf(w), e === selected); continue; }
     if (st?.kind === 'plaza') {                                               // el fogón en el medio de la plaza
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, cy = cam.y + p.y * TILE * cam.z, f = Math.floor(timeMs / 140) % 4;
-      ctx.drawImage(outlined(firePitFrame(!!st.lit, f), e === selected ? PICK : INK), cx - 17 * S, cy - 25 * S, 34 * S, 34 * S);
+      ctx.drawImage(build(firePitFrame(!!st.lit, f), cam.z, e === selected), cx - 17 * S, cy - 25 * S, 34 * S, 34 * S);
       if (st.lit && timeMs - (fireAt.get(e) ?? 0) > 240) { fireAt.set(e, timeMs); burst(p.x, p.y - 0.9, Math.random() < 0.55 ? 'ember' : 'smoke'); }
       continue;
     }
@@ -157,7 +160,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       pxOval(ctx, cx + 2 * S, by - 0.5 * S, 10 * S, 2.6 * S, S);
-      ctx.drawImage(outlined(wellFrame(), e === selected ? PICK : INK), cx - 10 * S, by - 26 * S, 20 * S, 26 * S);
+      ctx.drawImage(build(wellFrame(snowy), cam.z, e === selected), cx - 10 * S, by - 26 * S, 20 * S, 26 * S);
       continue;
     }
     if (st?.kind === 'stash') { drawPile(ctx, cam, p, w.get(e, 'Inventory'), e === selected); continue; }   // modo Dios: lugar de reunión antes del campamento
@@ -165,11 +168,11 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 1.2) * TILE * cam.z;   // misma escala de píxel que todo
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath(); ctx.moveTo(cx - 44 * S, by - 6 * S); ctx.lineTo(cx + 46 * S, by - 6 * S); ctx.lineTo(cx + 56 * S, by + 5 * S); ctx.lineTo(cx - 34 * S, by + 5 * S); ctx.fill();
-      ctx.drawImage(outlined(hallFrame(st.color), e === selected ? PICK : INK), cx - 48 * S, by - 92 * S, 96 * S, 96 * S);
+      ctx.drawImage(build(hallFrame(st.color, snowy), cam.z, e === selected), cx - 48 * S, by - 92 * S, 96 * S, 96 * S);
       { const x0 = cx - 48 * S, y0 = by - 92 * S, tt = timeMs / 1000;           // las banderas flamean
         drawFlag(ctx, x0 + 53 * S, y0 + 2 * S, S, st.color ?? '#e0843a', tt, 9, 6, e % 7);
         for (const [tx, k] of [[14, 1], [82, 2]]) drawFlag(ctx, x0 + (tx + 2) * S, y0 + 16 * S, S, st.color ?? '#e0843a', tt, 5, 3, e % 7 + k, null); }
-      if (st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(outlined(cartFrame(), INK), cx + 44 * S, by - 30 * S, 40 * S, 32 * S);   // mercader de visita
+      if (st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(build(cartFrame(snowy), cam.z), cx + 44 * S, by - 30 * S, 40 * S, 32 * S);   // mercader de visita
       if (st.kind === 'camp') {                                              // la fogata va al costado del castillo, en tierra firme
         const [fx, fy] = fireSpot(grid, p);
         drawFire(ctx, p, cam.x + fx * TILE * cam.z, cam.y + fy * TILE * cam.z, S * 0.9, timeMs, e);
@@ -180,17 +183,17 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.9) * TILE * cam.z, f = Math.floor(timeMs / 140) % 4;
       ctx.fillStyle = 'rgba(0,0,0,0.2)';
       pxOval(ctx, cx, by - 2 * S, 30 * S, 5 * S, S);
-      ctx.drawImage(outlined(campFrame(f), e === selected ? PICK : INK), cx - 32 * S, by - 46 * S, 64 * S, 48 * S);
+      ctx.drawImage(build(campFrame(f, snowy), cam.z, e === selected), cx - 32 * S, by - 46 * S, 64 * S, 48 * S);
       if (st.color) drawPennant(ctx, cx + 6 * S, by - 40 * S, S * 0.9, st.color, timeMs);
-      if (st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(outlined(cartFrame(), INK), cx + 30 * S, by - 30 * S, 40 * S, 32 * S);   // mercader de visita
+      if (st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(build(cartFrame(snowy), cam.z), cx + 30 * S, by - 30 * S, 40 * S, 32 * S);   // mercader de visita
       if (timeMs - (fireAt.get(e) ?? 0) > 260) { fireAt.set(e, timeMs); burst(p.x - 1.25, p.y - 1.4, Math.random() < 0.6 ? 'ember' : 'smoke'); }
       continue;
     }
-    if (st?.kind === 'hut' && cam.z >= HD_Z) {                               // casa grande 64x64
+    if (st?.kind === 'hut') {                               // casa grande 64x64
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.9) * TILE * cam.z;
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath(); ctx.moveTo(cx - 26 * S, by - 4 * S); ctx.lineTo(cx + 28 * S, by - 4 * S); ctx.lineTo(cx + 36 * S, by + 4 * S); ctx.lineTo(cx - 18 * S, by + 4 * S); ctx.fill();
-      ctx.drawImage(outlined(houseFrame(st.level ?? 1), e === selected ? PICK : INK), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
+      ctx.drawImage(build(houseFrame(st.level ?? 1, snowy), cam.z, e === selected), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
       const ch = CHIMNEY[st.level ?? 1], hour = ((grid?.tickNow ?? 0) % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
       if (ch && st.owners?.length && (st.lit || (hour >= 6 && hour < 7.5) || (hour >= 18 && hour < 21)) && timeMs - (fireAt.get(e) ?? 0) > 450) {   // humo: hogar prendido o cocinando
         fireAt.set(e, timeMs);
@@ -203,7 +206,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.beginPath(); ctx.moveTo(cx - 28 * S, by - 4 * S); ctx.lineTo(cx + 30 * S, by - 4 * S); ctx.lineTo(cx + 38 * S, by + 4 * S); ctx.lineTo(cx - 20 * S, by + 4 * S); ctx.fill();
       const spin = st.kind === 'mill' ? Math.floor(timeMs / 180) % 4 : 0;   // las aspas del molino giran con el viento
-      ctx.drawImage(outlined(buildingFrame(st.kind, st.color ?? grid?.terrColors?.[st.village ?? 0] ?? '#d23a4a', spin), e === selected ? PICK : INK), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
+      ctx.drawImage(build(buildingFrame(st.kind, st.color ?? grid?.terrColors?.[st.village ?? 0] ?? '#d23a4a', spin, snowy), cam.z, e === selected), cx - 33 * S, by - 62 * S, 66 * S, 66 * S);
       if (st.kind === 'smithy' && timeMs - (fireAt.get(e) ?? 0) > 520) {       // humo de la fragua
         const hour = ((grid?.tickNow ?? 0) % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
         if (hour >= 7 && hour < 19) { fireAt.set(e, timeMs); burst(p.x + (-33 + SMITHY_CHIMNEY[0] * 66 / 64) / 16, p.y + 0.9 + (-62 + SMITHY_CHIMNEY[1] * 66 / 64) / 16, 'smoke'); }
@@ -213,20 +216,14 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
         if (hour >= 17 || hour < 1 || (grid?.season ?? 0) === 3) { fireAt.set(e, timeMs); burst(p.x + (-33 + TAVERN_CHIMNEY[0] * 66 / 64) / 16, p.y + 0.9 + (-62 + TAVERN_CHIMNEY[1] * 66 / 64) / 16, 'smoke'); }
       }
       if (st.color && st.kind === 'storage') drawPennant(ctx, cx + 30 * S, by - 4 * S, PIXEL * cam.z * 0.9, st.color, timeMs);
-      if (st.kind === 'storage' && st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(outlined(cartFrame(), INK), cx + 34 * S, by - 30 * S, 40 * S, 32 * S);
+      if (st.kind === 'storage' && st.merchantUntil > (grid?.tickNow ?? 0)) ctx.drawImage(build(cartFrame(snowy), cam.z), cx + 34 * S, by - 30 * S, 40 * S, 32 * S);
       continue;
     }
     if (st?.kind === 'dock') continue;                                       // el muelle ya se dibujó al ras del agua
-    if (st) {                                                                 // choza o almacén
-      const s = PIXEL * cam.z * (st.kind === 'dock' ? 1.1 : st.kind === 'memorial' ? 1.2 : 1.6), img = outlined(structureFrame(st.kind === 'hut' ? HUT_ART[st.level ?? 1] : st.kind), e === selected ? PICK : INK);
-      const cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
-      ctx.fillStyle = 'rgba(0,0,0,0.22)';                                     // sombra hacia el sureste
-      ctx.beginPath();
-      ctx.moveTo(cx - 6 * s, by - 2 * s); ctx.lineTo(cx + 7 * s, by - 2 * s); ctx.lineTo(cx + 10 * s, by + 1.5 * s); ctx.lineTo(cx - 3 * s, by + 1.5 * s);
-      ctx.fill();
-      ctx.drawImage(img, cx - 9 * s, by - 11 * s, 18 * s, 14 * s);
-      if (st.color && (st.kind === 'storage' || st.kind === 'camp')) drawPennant(ctx, cx + 8 * s, by - 2 * s, s * 0.9, st.color, timeMs);
-      if (st.kind === 'camp') drawFire(ctx, p, cx - 4.5 * s, by - 1.2 * s, s * 13 / 32, timeMs, e);
+    if (st) {                                                                 // el memorial de alguien
+      const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
+      ctx.fillStyle = 'rgba(0,0,0,0.2)'; pxOval(ctx, cx + 2 * S, by - S, 8 * S, 2 * S, S);
+      ctx.drawImage(build(memorialFrame(snowy), cam.z, e === selected), cx - 11 * S, by - 21 * S, 22 * S, 22 * S);
       continue;
     }
     if (w.get(e, 'Brain')?.inside && e !== selected) continue;              // durmiendo dentro de su casa
@@ -371,7 +368,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
 function drawPlaza(ctx, cam, p, picked, vw, vh) {
   const t = TILE * cam.z, x = cam.x + (Math.floor(p.x) - 2) * t, y = cam.y + (Math.floor(p.y) - 2) * t;
   if (x > vw || y > vh || x + 5 * t < 0 || y + 5 * t < 0) return;
-  ctx.drawImage(plazaFrame(), x, y, 5 * t, 5 * t);
+  ctx.drawImage(cam.z < HD_Z ? half(plazaFrame()) : plazaFrame(), x, y, 5 * t, 5 * t);
   if (picked) { ctx.strokeStyle = PICK; ctx.lineWidth = Math.max(1, cam.z * 0.8); ctx.beginPath(); ctx.arc(x + 2.5 * t, y + 2.5 * t, 2.42 * t, 0, Math.PI * 2); ctx.stroke(); }
 }
 // Fogata animada: llamas de 4 cuadros, chispas y humo.
@@ -388,7 +385,7 @@ function fireSpot(grid, p) {
 }
 function drawFire(ctx, p, x, bottom, S, t, e) {
   const f = Math.floor(t / 140) % 4;
-  ctx.drawImage(outlined(fireFrame(f), '#3a1a10'), x - 17 * S, bottom - 32 * S, 34 * S, 34 * S);
+  ctx.drawImage(build(bonfire(f), S * 16 / TILE), x - 17 * S, bottom - 32 * S, 34 * S, 34 * S);
   if (t - (fireAt.get(e) ?? 0) > 260) { fireAt.set(e, t); burst(p.x - 0.55, p.y - 0.6, Math.random() < 0.6 ? 'ember' : 'smoke'); }
 }
 // Huevo en su nidito de paja (7x5): cáscara crema con sombra a la derecha y contorno oscuro, como el resto del arte.
@@ -579,26 +576,9 @@ function storeOf(w) {
 }
 // Zona de acopio: tierra marcada con esquinas y pilas de troncos, piedras y bolsas según lo guardado.
 function drawPile(ctx, cam, p, inv, picked) {
-  const t = TILE * cam.z, u = t / 6, x = cam.x + (p.x - 0.5) * t, y = cam.y + (p.y - 0.5) * t;
-  const n = k => inv?.items?.[k] ?? 0;
-  ctx.fillStyle = 'rgba(120,90,50,0.35)'; ctx.fillRect(x, y, t, t);
-  ctx.fillStyle = picked ? '#f2c94c' : '#5e3d22';
-  for (const [a, b] of [[0, 0], [5, 0], [0, 5], [5, 5]]) ctx.fillRect(x + a * u, y + b * u, u, u);
-  const logs = Math.min(3, Math.ceil(n('wood') / 8)), stones = Math.min(3, Math.ceil(n('stone') / 6)), sacks = Math.min(2, Math.ceil((n('wheat') + n('seeds')) / 15));
-  for (let k = 0; k < logs; k++) {                                          // troncos apilados
-    const ly = y + (3.6 - k * 0.9) * u, lx = x + (0.8 + (k % 2) * 0.3) * u;
-    ctx.fillStyle = '#7a5230'; ctx.fillRect(lx, ly, 2.6 * u, 0.9 * u);
-    ctx.fillStyle = '#d6aa6e'; ctx.fillRect(lx + 2.6 * u, ly, 0.6 * u, 0.9 * u);
-  }
-  for (let k = 0; k < stones; k++) {                                        // piedras
-    const sx = x + (3.4 + (k % 2) * 1.1) * u, sy = y + (3.8 - (k >> 1) * 1) * u;
-    ctx.drawImage(stoneChunk(k), sx - 0.3 * u, sy - 0.5 * u, 7 * t / 16, 6 * t / 16);
-  }
-  for (let k = 0; k < sacks; k++) {                                         // bolsas de trigo
-    const sx = x + (3.6 + k * 1.2) * u, sy = y + 1 * u;
-    ctx.fillStyle = '#d8c49a'; ctx.fillRect(sx, sy, 1.1 * u, 1.5 * u);
-    ctx.fillStyle = '#8a6a3a'; ctx.fillRect(sx + 0.3 * u, sy - 0.3 * u, 0.5 * u, 0.4 * u);
-  }
+  const S = TILE * cam.z / 16, n = k => inv?.items?.[k] ?? 0;
+  const art = pileFrame(Math.min(3, Math.ceil(n('wood') / 8)), Math.min(3, Math.ceil(n('stone') / 6)), Math.min(2, Math.ceil((n('wheat') + n('seeds')) / 15)));
+  ctx.drawImage(build(art, cam.z, picked), cam.x + p.x * TILE * cam.z - 11 * S, cam.y + (p.y + 0.5) * TILE * cam.z - 21 * S, 22 * S, 22 * S);
 }
 // Muelle: la pasarela entra al agua hacia donde está el mar (o el lago), con sus pilotes y su sombra.
 function drawPier(ctx, cam, grid, p, picked, vw, vh) {
@@ -607,7 +587,7 @@ function drawPier(ctx, cam, grid, p, picked, vw, vh) {
   const cx = cam.x + (x + 0.5) * TILE * cam.z, cy = cam.y + (y + 0.5) * TILE * cam.z, ox = cx - art.ax * S, oy = cy - art.ay * S;
   if (ox > vw || oy > vh || ox + art.c.width * S < 0 || oy + art.c.height * S < 0) return;
   ctx.drawImage(art.u, ox, oy, art.c.width * S, art.c.height * S);                        // sombra sobre el agua y espuma en los pilotes
-  ctx.drawImage(outlined(art.c, picked ? PICK : INK), ox - S, oy - S, (art.c.width + 2) * S, (art.c.height + 2) * S);
+  ctx.drawImage(build(art.c, cam.z, picked), ox - S, oy - S, (art.c.width + 2) * S, (art.c.height + 2) * S);
 }
 // Barco: balsa, bote de pesca o barco de carga; se mece, deja una estela mientras navega y lleva el color de su aldea.
 function drawBoat(ctx, cam, p, boat, timeMs, picked, color) {
@@ -628,7 +608,7 @@ function drawBoat(ctx, cam, p, boat, timeMs, picked, color) {
   }
   ctx.save(); ctx.translate(Math.round(cx), Math.round(wy + rock));
   if (p.face < 0) ctx.scale(-1, 1);
-  ctx.drawImage(outlined(art.c, picked ? PICK : INK), (-art.ax - 1) * S, (-art.ay - 1) * S, (art.c.width + 2) * S, (art.c.height + 2) * S);
+  ctx.drawImage(build(art.c, cam.z, picked), (-art.ax - 1) * S, (-art.ay - 1) * S, (art.c.width + 2) * S, (art.c.height + 2) * S);
   ctx.fillStyle = 'rgba(230,242,252,0.7)';                                       // la línea de flotación, con espuma que va y viene
   const ph = Math.floor(timeMs / 300) % 3;
   for (let k = -art.ax + 3 + ph; k < len - art.ax - 4; k += 3) ctx.fillRect(k * S, -0.5 * S, 2 * S, S);
@@ -782,7 +762,6 @@ function drawRoads(ctx, grid, cam, vw, vh) {
 
 // Casillas de granja: zona marcada, tierra arada con surcos, brotes que crecen y trigo dorado.
 // Cercas, muros y puertas (se unen con sus vecinas) y los planos aún sin terminar, transparentes.
-const WALLISH = v => v === 1 || v === 2 || v === 3 || v === 11;
 function drawBuilds(ctx, grid, cam, vw, vh) {
   const t = TILE * cam.z, u = t / 6;
   const x0 = Math.max(0, Math.floor(-cam.x / t) - 1), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
@@ -790,11 +769,10 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * grid.w + tx, plan = grid.plan[i], kind = plan || grid.built[i];
     if (!kind || (!plan && kind === 14)) continue;                           // el empedrado de la plaza ya se dibujó
-    const at = (dx, dy) => { const j = i + dy * grid.w + dx; return grid.inside(tx + dx, ty + dy) && (WALLISH(grid.built[j]) || WALLISH(grid.plan[j])); };
     const x = cam.x + tx * t, y = cam.y + ty * t;
-    if (GROUND[kind] && cam.z >= HD_Z * 0.8) {                  // de cerca: el arte nuevo (las terminadas se ordenan con los demás)
+    if (GROUND[kind]) {                                       // de cerca, las terminadas se ordenan con los demás
       if (!plan && cam.z >= HD_Z) continue;
-      ctx.globalAlpha = plan ? 0.45 : 1; drawWallPiece(ctx, grid, i, kind, x, y, t); ctx.globalAlpha = 1;
+      ctx.globalAlpha = plan ? 0.45 : 1; drawWallPiece(ctx, grid, i, kind, x, y, t, snowy); ctx.globalAlpha = 1;
       if (plan) { ctx.strokeStyle = 'rgba(242,201,76,0.8)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.strokeRect(x + 0.5, y + 0.5, t - 1, t - 1); ctx.setLineDash([]); }
       continue;
     }
@@ -806,15 +784,13 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
       continue;
     }
     if (bigKind(kind)) {                                      // choza o cuartel en obra: armazón que se llena con la madera entregada
-      const dock = kind === 8, s = PIXEL * cam.z * (dock ? 1.1 : 1.6), cx = x + t / 2, by = y + t;
+      const dock = kind === 8, cx = x + t / 2;
       const k = plan ? grid.planHave[i] / KINDS[kind].need : 1;
       ctx.globalAlpha = 0.3 + 0.5 * k;
-      const S = t / 16, hd = cam.z >= HD_Z;
+      const S = t / 16;
       if (dock) { const pr = pierOf(grid, tx, ty), art = pierFrame(pr?.dir ?? 'S', pr?.len ?? 1); ctx.drawImage(art.c, x + t / 2 - art.ax * S, y + t / 2 - art.ay * S, art.c.width * S, art.c.height * S); }   // la pasarela, a medio hacer
       else if (kind === 14) { ctx.drawImage(plazaFrame(), x - 2 * t, y - 2 * t, 5 * t, 5 * t); ctx.drawImage(firePitFrame(false), x + t / 2 - 17 * S, y + t / 2 - 25 * S, 34 * S, 34 * S); }   // plaza: el empedrado y el fogón
-      else if (hd && kind === 4) ctx.drawImage(houseFrame(1), cx - 33 * S, y + 0.9 * t + t / 2 - 62 * S, 66 * S, 66 * S);
-      else if (hd && PLAN_HD[kind]) ctx.drawImage(buildingFrame(PLAN_HD[kind], grid.terrColors?.[grid.planOwner[i]] ?? '#d23a4a'), cx - 33 * S, y + 0.9 * t + t / 2 - 62 * S, 66 * S, 66 * S);
-      else ctx.drawImage(structureFrame(PLAN_ART[kind]), cx - 9 * s, by - 11 * s, 18 * s, 14 * s);
+      else { const art = kind === 4 ? houseFrame(1) : buildingFrame(PLAN_ART[kind] ?? 'storage', grid.terrColors?.[grid.planOwner[i]] ?? '#d23a4a'); ctx.drawImage(build(art, cam.z), cx - 33 * S, y + 0.9 * t + t / 2 - 62 * S, 66 * S, 66 * S); }
       ctx.globalAlpha = 1;
       ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = Math.max(1, cam.z); ctx.setLineDash([4, 3]);
       if (dock) ctx.strokeRect(x + 1, y + 1, t - 2, t - 2);
@@ -823,91 +799,7 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
       ctx.setLineDash([]);
       continue;
     }
-    if (kind === 1) {                                         // cerca: postes y dos travesaños hacia las vecinas
-      const rail = (x2, y2, w2, h2) => { ctx.fillStyle = '#8a5a2b'; ctx.fillRect(x2, y2, w2, h2); };
-      for (const ry of [1.2, 3]) {
-        if (at(-1, 0)) rail(x, y + ry * u, t / 2, u * 0.8);
-        if (at(1, 0)) rail(x + t / 2, y + ry * u, t / 2, u * 0.8);
-      }
-      if (at(0, -1)) rail(x + 2.4 * u, y - u, u * 0.9, t / 2 + u);
-      if (at(0, 1)) rail(x + 2.4 * u, y + t / 2, u * 0.9, t / 2);
-      ctx.fillStyle = '#6b4221'; ctx.fillRect(x + 2.2 * u, y - u, u * 1.4, u * 5.5);
-      ctx.fillStyle = '#a8743f'; ctx.fillRect(x + 2.2 * u, y - u, u * 1.4, u * 0.6);
-    } else if (kind === 11) {                                 // empalizada: troncos parados con punta y atalayas de madera
-      const L = at(-1, 0), Rt = at(1, 0), U = at(0, -1), D = at(0, 1), n = L + Rt + U + D;
-      const horiz = L || Rt, vert = U || D;
-      const tower = n <= 1 || (tx * 7 + ty * 13) % 9 === 0;          // atalayas salteadas (la muralla puede ser escalonada)
-      if (vert && !horiz) {                                   // tramo norte-sur: se ven las puntas desde arriba
-        const top = U ? -2 * u : 0;
-        ctx.fillStyle = '#4a3020'; ctx.fillRect(x + 1.4 * u, y + top, 3.2 * u, t - top);
-        for (let k = 0; k < 3; k++) { ctx.fillStyle = '#8a5a2b'; ctx.fillRect(x + 1.8 * u, y + k * 2 * u + 0.2 * u, 2.4 * u, 1.6 * u); ctx.fillStyle = '#b07a44'; ctx.fillRect(x + 1.8 * u, y + k * 2 * u + 0.2 * u, 2.4 * u, 0.5 * u); }
-      } else {                                                // tramo este-oeste: tres troncos con punta
-        for (let k = 0; k < 3; k++) {
-          const sx = x + k * 2 * u, h = (k + tx) % 2 ? 0.6 * u : 0;
-          ctx.fillStyle = '#4a3020'; ctx.fillRect(sx, y - 2 * u + h, 2 * u, t + 2 * u - h);
-          ctx.fillStyle = '#8a5a2b'; ctx.fillRect(sx + 0.3 * u, y - 1.6 * u + h, 1.4 * u, t + 1.4 * u - h);
-          ctx.fillStyle = '#b07a44'; ctx.fillRect(sx + 0.3 * u, y - 1.6 * u + h, 0.5 * u, t + 1.4 * u - h);
-          ctx.fillStyle = '#4a3020'; ctx.fillRect(sx + 0.6 * u, y - 2.8 * u + h, 0.8 * u, 1.2 * u);
-        }
-        ctx.fillStyle = '#5e3d22'; ctx.fillRect(x, y + 1.2 * u, t, 0.8 * u);   // atadura
-      }
-      if (tower) {                                            // atalaya: cuatro postes, plataforma y techito de tablas
-        ctx.fillStyle = '#3a2616'; ctx.fillRect(x - 0.3 * u, y - 7 * u, 0.9 * u, t + 7 * u); ctx.fillRect(x + t - 0.6 * u, y - 7 * u, 0.9 * u, t + 7 * u);
-        ctx.fillStyle = '#6b4221'; ctx.fillRect(x - 0.8 * u, y - 5 * u, t + 1.6 * u, 1.6 * u);
-        ctx.fillStyle = '#a8743f'; ctx.fillRect(x - 0.8 * u, y - 5 * u, t + 1.6 * u, 0.5 * u);
-        for (let j = 0; j < 3; j++) { const w = (3 + j * 2.4) * u; ctx.fillStyle = j === 2 ? '#5e3d22' : '#8a5a2b'; ctx.fillRect(x + t / 2 - w / 2, y - 10 * u + j * u, w, u); }
-      }
-    } else if (kind === 2) {                                  // muro: revoque crema, techo rojo y torres en esquinas y cada tanto
-      const L = at(-1, 0), Rt = at(1, 0), U = at(0, -1), D = at(0, 1), n = L + Rt + U + D;
-      const horiz = L || Rt, vert = U || D;
-      const tower = n <= 1 || (tx * 7 + ty * 13) % 7 === 0;          // torres salteadas a lo largo de la muralla
-      if (vert && !horiz) {                                   // tramo norte-sur: se ve el techo rojo desde arriba
-        const top = U ? -3 * u : -u;
-        ctx.fillStyle = '#efe2c4'; ctx.fillRect(x + 0.8 * u, y + top, 4.4 * u, t - top + (D ? 0 : -0.4 * u));
-        ctx.fillStyle = '#ea8a3c'; ctx.fillRect(x + 1.4 * u, y + top, 3.2 * u, t - top - (D ? 0 : 1.4 * u));
-        ctx.fillStyle = '#a4521f'; ctx.fillRect(x + 3.8 * u, y + top, 0.8 * u, t - top - (D ? 0 : 1.4 * u));
-      } else {                                                // tramo este-oeste: frente crema con ventanitas y techo rojo
-        const l = L ? 0 : 0.4 * u, r = Rt ? 0 : 0.4 * u;
-        ctx.fillStyle = '#efe2c4'; ctx.fillRect(x + l, y - 2 * u, t - l - r, t + 2 * u);
-        ctx.fillStyle = '#9ea3ad'; ctx.fillRect(x + l, y + 4.6 * u, t - l - r, 1.4 * u);
-        ctx.fillStyle = '#3a2616'; ctx.fillRect(x + 2.4 * u, y + 1.2 * u, 1.2 * u, 1.8 * u);
-        ctx.fillStyle = '#ea8a3c'; ctx.fillRect(x + l, y - 3.4 * u, t - l - r, 1.8 * u);
-        ctx.fillStyle = '#a4521f'; ctx.fillRect(x + l, y - 1.6 * u, t - l - r, 0.5 * u);
-      }
-      if (tower) {                                            // torre: pilar crema más alto con techo cónico rojo
-        ctx.fillStyle = 'rgba(11,17,34,0.55)'; ctx.fillRect(x - 0.9 * u, y - 5.9 * u, t + 1.8 * u, t + 6.3 * u);
-        ctx.fillStyle = '#efe2c4'; ctx.fillRect(x - 0.5 * u, y - 5.5 * u, t + u, t + 5.5 * u);
-        ctx.fillStyle = '#d8c69e'; ctx.fillRect(x + t - 0.5 * u, y - 5.5 * u, u, t + 5.5 * u);
-        ctx.fillStyle = '#9ea3ad'; ctx.fillRect(x - 0.5 * u, y + 4.6 * u, t + u, 1.4 * u);
-        ctx.fillStyle = '#3a2616'; ctx.fillRect(x + 2.3 * u, y - 2.6 * u, 1.4 * u, 2 * u); ctx.fillRect(x + 2.3 * u, y + 1.4 * u, 1.4 * u, 1.6 * u);
-        for (let j = 0; j < 6; j++) {
-          const w = (1.2 + j * 1.25) * u;
-          ctx.fillStyle = 'rgba(11,17,34,0.55)'; ctx.fillRect(x + t / 2 - w / 2 - 0.4 * u, y - 11.5 * u + j * u, w + 0.8 * u, u);
-          ctx.fillStyle = j === 5 ? '#a4521f' : '#ea8a3c'; ctx.fillRect(x + t / 2 - w / 2, y - 11.5 * u + j * u, w, u);
-        }
-      }
-    } else {                                                  // puerta
-      const vertical = at(0, -1) || at(0, 1);
-      const walled = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => grid.inside(tx + dx, ty + dy) && (grid.built[i + dy * grid.w + dx] === 2 || grid.plan[i + dy * grid.w + dx] === 2));
-      if (walled && !vertical) {                              // portón de muralla: arco crema, puerta de madera y frontón rojo
-        ctx.fillStyle = '#efe2c4'; ctx.fillRect(x - 0.4 * u, y - 3 * u, t + 0.8 * u, t + 3 * u);
-        ctx.fillStyle = '#3a2616'; ctx.fillRect(x + 0.8 * u, y - 0.2 * u, 4.4 * u, 6.2 * u);
-        ctx.fillStyle = '#a8743f'; ctx.fillRect(x + 1.2 * u, y + 0.4 * u, 3.6 * u, 5.6 * u);
-        ctx.fillStyle = '#6b4221'; ctx.fillRect(x + 2.8 * u, y + 0.4 * u, 0.4 * u, 5.6 * u);
-        for (let j = 0; j < 4; j++) { const w = (2 + j * 2) * u; ctx.fillStyle = j === 3 ? '#a4521f' : '#ea8a3c'; ctx.fillRect(x + t / 2 - w / 2, y - 6 * u + j * u, w, u); }
-        ctx.fillStyle = '#56b0d6'; ctx.fillRect(x + 2.4 * u, y - 4.6 * u, 1.2 * u, 1.2 * u);
-      } else {
-        ctx.fillStyle = '#6b4221';
-        if (vertical) { ctx.fillRect(x + 1.6 * u, y - u, u * 2.8, t + u); ctx.fillStyle = '#c58b4a'; ctx.fillRect(x + 2 * u, y - 0.6 * u, u * 2, t); }
-        else { ctx.fillRect(x, y + 0.4 * u, t, u * 4.6); ctx.fillStyle = '#c58b4a'; ctx.fillRect(x + 0.4 * u, y + 0.8 * u, t - 0.8 * u, u * 3.6);
-          ctx.fillStyle = '#8a5a2b'; for (const k of [1.9, 3.9]) ctx.fillRect(x + k * u, y + 0.8 * u, u * 0.3, u * 3.6); }
-      }
-    }
     ctx.globalAlpha = 1;
-    if (plan) {                                               // marco del plano
-      ctx.strokeStyle = 'rgba(242,201,76,0.8)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
-      ctx.strokeRect(x + 0.5, y + 0.5, t - 1, t - 1); ctx.setLineDash([]);
-    }
   }
 }
 
