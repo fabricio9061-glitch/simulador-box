@@ -2,8 +2,8 @@
 // escala de los demás sprites, 16 puntos por casilla, con luz de arriba a la izquierda. Los árboles nuevos están en plants.js.
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=337';
-import { windAt } from './grass.js?v=337';
+import { half } from './plants.js?v=339';
+import { windAt } from './grass.js?v=339';
 import { vnoise } from './noise.js';
 import { hash } from '../core/rng.js';
 import { WILD } from '../world/trees.js';

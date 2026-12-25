@@ -17,6 +17,7 @@ import { fearOf } from './learning.js';
 import { lifeStage } from '../entities/spawn.js';
 import { deposit, smellAround, windAt, dirWord, initScent, scentReady, scentWeather, BODY, MARK, CARRION, SMOKE, NEST, HEAT } from '../world/scent.js';
 import { inHeat } from '../systems/reproduction.js';
+import { crossable } from '../data/cerdoli.js';
 import { attend } from '../world/critter-mind.js';
 import { smellAir } from './body.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -25,7 +26,7 @@ import { lyingLow } from './ethology.js';
 
 // Hasta dónde huele (casillas, con un olor fuerte y sin viento). 0: no huele (o no le sirve).
 export const NOSE = {
-  bear: 14, wolf: 13, boar: 11, fox: 11, pig: 9, deer: 9, goat: 7, snake: 6, rabbit: 6, mouse: 6, cow: 6, sheep: 6, chicken: 1.5, human: 2.5,
+  bear: 14, wolf: 13, boar: 11, fox: 11, pig: 9, cerdoli: 10, deer: 9, goat: 7, snake: 6, rabbit: 6, mouse: 6, cow: 6, sheep: 6, chicken: 1.5, human: 2.5,
   anteater: 10, jaguar: 8, caiman: 6, monkey: 3, crab: 3, turtle: 2.5, tortoise: 4, bat: 2, duck: 1.5, frog: 1.2, heron: 1.2, owl: 1, eagle: 1, swallow: 1, vulture: 18, whale: 0.1,
 };
 const ONLY = { vulture: [CARRION, SMOKE] };                              // el buitre: la carroña (y el humo)
@@ -37,7 +38,7 @@ const CRIT_S = { crab: 0.35, frog: 0.35, duck: 0.45, monkey: 0.6, jaguar: 0.85, 
   heron: 0.45, swallow: 0.25, bat: 0.3, pfish: 0.3, tadpole: 0.12, shark: 0.6, stranded: 0.5, whale: 0.9, krill: 0.04 };
 const BUG_S = { ant: 0.22, bee: 0.12, butterfly: 0.1, fly: 0.1, hopper: 0.12, cricket: 0.12, caterpillar: 0.12 };
 // Los que marcan su territorio (orina, raspones en los árboles): olor fuerte que dura días.
-const MARKERS = new Set(['wolf', 'fox', 'bear', 'jaguar', 'boar']);
+const MARKERS = new Set(['wolf', 'fox', 'bear', 'jaguar', 'boar', 'cerdoli']);
 // Las aves y los murciélagos en el aire no dejan rastro en el suelo.
 const GROUNDED = new Set(['walk', 'eat', 'sit', 'idle', 'nest', 'wade', 'dabble', 'swim', 'forage', 'rest', 'sleep', 'brood', 'pick', 'float', 'go', 'graze', 'crawl', 'dig', 'hole', 'bask', 'stalk', 'play', 'climb', 'under', 'beached']);
 const FLYERS = new Set(['owl', 'eagle', 'vulture', 'swallow', 'bat', 'heron', 'duck']);
@@ -143,6 +144,7 @@ function gather(grid, x, y, reach, me, myE, fam, tick, wd, learner, w, types, ma
     if (o.id === myE) return;
     let cls = null, rel = null;
     if (o.t === HEAT && o.k === me) { if (!male) return; cls = 'mate'; rel = 'hembra en celo'; }   // una hembra de su especie en celo
+    else if (o.t === HEAT && crossable(o.k, me)) { if (!male) return; cls = 'cross'; }                  // la de una cerda, para el jabalí (y al revés)
     else if (o.k === me && o.t !== CARRION && o.t !== SMOKE && o.t !== NEST) {
       if (fam && o.id === fam.mother) { cls = 'kin'; rel = 'madre'; }
       else if (fam && o.id === fam.partner) { cls = 'kin'; rel = 'pareja'; }
@@ -200,6 +202,7 @@ function sniffECS(w, grid, e, tick, wd) {
   const male = id !== 'human' && w.get(e, 'Sex')?.sex === 'M' && !w.has(e, 'Livestock');
   const fam = w.get(e, 'Family'), best = gather(grid, p.x, p.y, reach, id, e, fam, tick, wd, b, w, null, male);
   if (best.mate) b.heat = { x: Math.round(best.mate.x * 10) / 10, y: Math.round(best.mate.y * 10) / 10, id: best.mate.id, at: tick, dep: best.mate.at };   // le llegó el olor de una hembra en celo: sabe hacia dónde ir
+  if (best.cross) b.heatX = { x: Math.round(best.cross.x * 10) / 10, y: Math.round(best.cross.y * 10) / 10, id: best.cross.id, at: tick, dep: best.cross.at };
   for (const cls of SAVED) if (best[cls] && best[cls].i > 0.12) note(b, cls, best[cls], tick);
   if (best.rival && best.rival.i > 0.1 && (TERRITORY[id] || NEST_ZONE[id]) && !w.has(e, 'Livestock')) noteMark(b, best.rival.x, best.rival.y, tick, best.rival.id);   // dónde marcó un rival (ai/territory.js)
   keep(b, best, tick);

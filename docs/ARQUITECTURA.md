@@ -47,7 +47,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Defender la comida, esperar las sobras | `ai/spoils.js` |
 | El cocodrilo que arrastra su presa al agua, o sale a buscarla | `world/croc-haul.js`. Un cuerpo que alguien arrastra anota su lugar anterior en `car.pull`, y así `entity-render.js` lo mueve parejo |
 | Oler y desenterrar nidos | `ai/jobs/dig-nest.js` |
-| Aldeanos | `ai/human-mind.js`, `ai/jobs/villager-jobs.js`, `world/tasks.js` |
+| Aldeanos | `ai/human-mind.js`, `ai/bedtime.js` (el sueño: `bedtime` corre al final de `think` y pone por debajo de `Rest` lo que puede esperar; una tarea nueva que no pueda esperar va en su lista `URGENT`), `ai/jobs/villager-jobs.js`, `world/tasks.js` |
 
 ### Dónde está cada parte del dibujo
 
@@ -235,6 +235,10 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 5. Mente, sed, crías, olor, fuego, inundación y restos: buscá otra especie parecida con `grep -rn "'turtle'" src` y revisá cada lugar donde aparece.
 6. Botón en `ui/tools.js`, ícono (los grandes salen solos de su cuerpo; los chicos, sumándolos a `POSE` de `render/portrait.js`), grupo en `render/chart.js`, ficha.
 7. Simular un año en tres semillas: tiene que comer, criar y ser cazada.
+
+### El cerdolí y las cruzas (v338)
+
+`data/cerdoli.js` tiene la especie entera y las reglas de la cruza, y `main.js` lo importa primero: suma el cerdolí a `SPECIES`, `FOODWEB` y las presas antes de que otro módulo arme sus listas. `genes.blood` va de 0 (cerdo) a 1 (jabalí) y `offspring` dice qué nace. Para preguntar "¿es de los suyos?" (manada, juegos, contagio, peleas) usá `kindred(a, b)`, no `id === id`: el cerdolí anda con cerdos y con jabalíes. `Family.mix` guarda las especies de la madre y del padre, y `grid.eth.cruza` cuenta las cruzas de las que nació un cerdolí.
 
 ## Probar
 

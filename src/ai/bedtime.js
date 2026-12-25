@@ -1,0 +1,70 @@
+// El sueño de los aldeanos: cuándo dejan todo para irse a dormir, cuánto duermen y dónde.
+// · El cansado deja las tareas que pueden esperar y sale para su casa con fuerzas para llegar (cuenta lo que le falta de camino).
+// · El que se durmió no se levanta por cualquier cosa: duerme hasta reponerse. Lo despiertan el fuego, un ataque, el hambre o la sed de verdad.
+// · Con casa, se duerme en casa: al que lo venció el sueño en el camino se echa, junta fuerzas y termina de llegar.
+import { findPath } from './pathfinding.js';
+import { tileOf } from './senses.js';
+
+const DRAIN = 0.0045;                                                    // energía que gasta caminar una casilla
+const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta
+const NAP = 0.65, FULL = 0.95;                                           // de día duerme hasta acá; de noche, hasta acá
+// Lo que no espera a que duerma.
+const URGENT = new Set(['Rest', 'Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Protect', 'Rescue', 'Extinguish', 'Evacuate', 'SickBed', 'Breakdown', 'Expel']);
+const AWAY = new Set(['FishBoat', 'Caravan', 'Raid']);                   // en alta mar o en la guerra no se vuelve a mitad de camino
+const FEED = new Set(['EatStored', 'Forage', 'PickFruit', 'HuntGame', 'Farm', 'FishShore']);
+
+export const homeOf = (w, e) => { const h = w.get(e, 'Home')?.hut; return h != null && w.has(h, 'Structure') && w.has(h, 'Position') ? h : null; };
+const gapTo = (w, e, h) => { const p = w.get(e, 'Position'), q = w.get(h, 'Position'); return Math.hypot(p.x - q.x, p.y - q.y); };
+export const beside = (w, e, h) => h != null && w.has(h, 'Structure') && gapTo(w, e, h) <= NEAR;
+export const atHome = (w, e) => beside(w, e, homeOf(w, e));
+const onTrek = (ctx, e) => !!ctx.village?.trek?.go && ctx.village.trek.members.includes(e);   // se está mudando: no desanda el viaje para volver a la casa vieja
+
+const freezing = ctx => (ctx.grid.season ?? 0) === 3;                     // en invierno, dormir afuera mata: llega a casa aunque sea arrastrándose
+
+// ¿Todavía le falta dormir? (el que está dormido)
+export const sleepy = (n, night) => n.energy < (night ? FULL : NAP);
+
+// Desde think(), con todas las ganas ya puestas: si le toca dormir, lo que puede esperar queda por debajo de Rest.
+export function bedtime(ctx, e, S) {
+  if (!(S.Rest > 0)) return;
+  const { w, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), job = b.job?.type, asleep = job === 'Rest' && b.asleep, thirst = n.thirst ?? 1;
+  if (asleep) { if (b.inside && atHome(w, e)) S.Flee = 0; if (!sleepy(n, clock.isNight)) return; }   // con la puerta cerrada, el lobo queda afuera
+  else {
+    const h = homeOf(w, e), late = clock.hour >= 21.5 || clock.hour < 5;
+    if (n.energy >= (late ? 0.75 : 0.15 + (h != null ? Math.min(0.2, gapTo(w, e, h) * DRAIN * 1.5) : 0))) return;
+  }
+  const hungry = n.hunger < (asleep ? 0.12 : 0.3), dry = thirst < (asleep ? 0.12 : 0.3), cold = !b.inside && (n.warm ?? 1) < 0.15;
+  const spent = n.energy < (asleep ? 0.5 : 0.15);                        // el soldado rendido no sirve para pelear: que vayan los otros
+  for (const k of Object.keys(S)) {
+    if ((URGENT.has(k) && !(k === 'Defend' && spent)) || S[k] < S.Rest || (AWAY.has(k) && k === job)) continue;
+    if ((k === 'DrinkWater' && dry) || (hungry && FEED.has(k)) || (k === 'WarmUp' && cold) || (k === 'TreatPatient' && !asleep && n.energy > 0.12)) continue;
+    S[k] = S.Rest - 0.01;
+  }
+}
+
+// Sale para su casa. Devuelve true si va en camino (o ya está en la puerta).
+export function headHome(ctx, e, spare = 0.12) {
+  const { w, tick } = ctx, b = w.get(e, 'Brain'), h = homeOf(w, e), m = w.get(e, 'Mover');
+  if (h == null || !m || (onTrek(ctx, e) && gapTo(w, e, h) > 15)) return false;
+  if (gapTo(w, e, h) < 1.6) { m.path = []; return true; }                 // ya está en la puerta
+  if (tick < (b.noRouteHomeUntil ?? 0)) return false;
+  const [x, y] = tileOf(w.get(e, 'Position')), [hx, hy] = tileOf(w.get(h, 'Position'));
+  const path = findPath(ctx.grid, x, y, hx, hy, { adjacent: true, maxNodes: 20000 });
+  if (!path && !atHome(w, e)) { b.noRouteHomeUntil = tick + 400; return false; }   // no repetir la búsqueda enseguida
+  if (path && !freezing(ctx) && path.length * DRAIN > w.get(e, 'Needs').energy + spare) return false;   // está demasiado lejos: primero duerme acá
+  m.path = path ?? [];
+  return true;
+}
+// Un paso del camino a casa: 'go' (sigue), 'in' (llegó) o 'drop' (no da más o no hay cómo pasar: se echa donde está).
+export function walkHome(ctx, e, job) {
+  const { w, tick } = ctx, m = w.get(e, 'Mover'), p = w.get(e, 'Position');
+  if (!m.path.length) {
+    if (atHome(w, e)) return 'in';
+    return (job.tries = (job.tries ?? 0) + 1) <= 3 && headHome(ctx, e) ? 'go' : 'drop';   // algo le cortó el paso: busca otro camino
+  }
+  if (w.get(e, 'Needs').energy <= 0.01 && m.path.length > 30 && !freezing(ctx)) { m.path = []; return 'drop'; }
+  const s = job.seen;
+  if (!s || Math.hypot(p.x - s[0], p.y - s[1]) > 0.6) job.seen = [p.x, p.y, tick];
+  else if (tick - s[2] > 150) { m.path = []; job.seen = null; return atHome(w, e) ? 'in' : 'go'; }   // hace rato que no avanza
+  return 'go';
+}

@@ -8,6 +8,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { denCold } from './bear-den.js';
+import { kindred } from '../data/cerdoli.js';
 
 // Especies que viven en grupo: les hace falta la compañía de los suyos. Los lobos, de su manada.
 export const social = sp => !!(sp.herd || sp.pack);
@@ -98,7 +99,7 @@ export function herdCenter(w, e, r) {
   const id = w.get(e, 'Species').id, p = w.get(e, 'Position');
   let sx = 0, sy = 0, k = 0;
   for (const o of w.query('Species', 'Position', 'Health')) {
-    if (o === e || w.get(o, 'Species').id !== id || w.get(o, 'Livestock')?.penned) continue;
+    if (o === e || !kindred(w.get(o, 'Species').id, id) || w.get(o, 'Livestock')?.penned) continue;
     const q = w.get(o, 'Position');
     if (Math.abs(q.x - p.x) > r || Math.abs(q.y - p.y) > r) continue;
     sx += q.x; sy += q.y; k++;
@@ -109,11 +110,11 @@ export function herdCenter(w, e, r) {
 // El grupo de su especie más cercano que llega a oír: el que se quedó solo llama (cacarea, bala, muge) y va hacia los que
 // le contestan. Más lejos que eso no sabe dónde andan (el lobo, con el aullido, se oye de lejos). Entre los que oye, el que
 // tiene más compañeros alrededor, pesando la distancia.
-export const CONTACT = { wolf: 45, deer: 20, cow: 22, goat: 18, sheep: 18, pig: 16, boar: 16, chicken: 16 };
+export const CONTACT = { wolf: 45, deer: 20, cow: 22, goat: 18, sheep: 18, pig: 16, cerdoli: 16, boar: 16, chicken: 16 };
 export function nearestGroup(w, e) {
   const id = w.get(e, 'Species').id, p = w.get(e, 'Position'), mates = [], R = CONTACT[id] ?? 18;
   for (const o of w.query('Species', 'Position', 'Health')) {
-    if (o === e || w.get(o, 'Species').id !== id || w.get(o, 'Livestock')?.penned) continue;
+    if (o === e || !kindred(w.get(o, 'Species').id, id) || w.get(o, 'Livestock')?.penned) continue;
     const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d < R) mates.push([q.x, q.y, d]);
   }
@@ -166,7 +167,7 @@ export function rivalNear(w, e, tick) {
   const id = w.get(e, 'Species').id, p = w.get(e, 'Position');
   let best = null, bd = 10;
   for (const o of w.query('Species', 'Position', 'Health', 'Sex')) {
-    if (o === e || w.get(o, 'Species').id !== id || w.get(o, 'Sex').sex !== 'M' || w.has(o, 'Livestock')) continue;
+    if (o === e || !kindred(w.get(o, 'Species').id, id) || w.get(o, 'Sex').sex !== 'M' || w.has(o, 'Livestock')) continue;
     const ob = w.get(o, 'Brain'), h = w.get(o, 'Health');
     if (!ob || ob.asleep || lifeStage(w, o) !== 'adult' || h.hp < h.max * 0.6 || tick < (ob.rutUntil ?? 0) || ob.job?.type === 'Rut') continue;
     const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
@@ -180,7 +181,7 @@ export function playmateNear(w, e) {
   const id = w.get(e, 'Species').id, p = w.get(e, 'Position');
   let best = null, bd = 7;
   for (const o of w.query('Species', 'Position', 'Health', 'Age')) {
-    if (o === e || w.get(o, 'Species').id !== id || lifeStage(w, o) !== 'young' || w.get(o, 'Brain')?.asleep) continue;
+    if (o === e || !kindred(w.get(o, 'Species').id, id) || lifeStage(w, o) !== 'young' || w.get(o, 'Brain')?.asleep) continue;
     const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d < bd) { bd = d; best = o; }
   }

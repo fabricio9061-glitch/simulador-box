@@ -15,6 +15,7 @@ export const LIST = [
   { id: 'viejo', group: 'wild', tier: 1, name: 'Una vida entera', text: 'Que un animal llegue a morir de viejo', test: f => f.oldAge > 0 },
   { id: 'osera', group: 'wild', tier: 1, name: 'Casa propia', text: 'Que un oso termine de cavar su osera', test: f => f.eth.oseraLista > 0 },
   { id: 'nuez', group: 'wild', tier: 2, name: 'El inventor', text: 'Que un mono descubra solo cómo partir una nuez', test: f => f.eth.inventaNuez > 0 },
+  { id: 'cerdoli', group: 'wild', tier: 2, name: 'Ni cerdo ni jabalí', text: 'Que un jabalí y un cerdo tengan cría: el cerdolí', test: f => f.eth.cruza > 0 },
   { id: 'ballenita', group: 'wild', tier: 2, name: 'La más grande', text: 'Que nazca una ballena', test: f => f.births.whale > 0 },
   { id: 'duelo', group: 'wild', tier: 3, name: 'Duelo en la orilla', text: 'Que un jaguar cace un cocodrilo', test: f => f.deathsOf.caiman?.jaguar > 0 },
   { id: 'anio', group: 'wild', tier: 1, name: 'Cuatro estaciones', text: `Que un mundo cumpla un año (${YEAR} días)`, goal: YEAR, test: f => f.days },

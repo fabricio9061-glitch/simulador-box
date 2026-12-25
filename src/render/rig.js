@@ -42,6 +42,7 @@ const SP = {
   goat: { walk: [WALK, 4, 1], run: [TROT, 6, 2], breath: 2.4, nerv: 0.6, tail: 'wag', ears: true },
   boar: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.6, nerv: 0.5, tail: 'chain', a0: Math.PI, wiggle: true },
   pig: { walk: [TROT, 4, 1], run: [GALLOP, 5, 2], breath: 2.8, nerv: 0.3, tail: 'chain', a0: Math.PI, wiggle: true },
+  cerdoli: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.7, nerv: 0.6, tail: 'chain', a0: Math.PI, wiggle: true },
   bear: { walk: [AMBLE, 5, 1], run: [GALLOP, 7, 2], breath: 3.6, nerv: 0.2 },
 };
 
@@ -95,10 +96,10 @@ export function activity(species, brain, mover) {
     return job.phase === 'dig' ? 'dig' : job.alert ? 'alert' : 'lie';
   }
   if (moving) return mover.run ? 'run' : 'walk';
-  if (ty === 'Graze') return species === 'chicken' ? 'peck' : species === 'boar' || species === 'pig' ? 'root' : 'graze';
+  if (ty === 'Graze') return species === 'chicken' ? 'peck' : species === 'boar' || species === 'pig' || species === 'cerdoli' ? 'root' : 'graze';
   if (ty === 'Drink') return 'drink';
   if (ty === 'EatBerries' || ty === 'RaidHive' || ty === 'Root') return ty === 'Root' && job.near ? 'tear' : 'eat';
-  if (ty === 'RaidBurrow') return species === 'boar' || species === 'pig' ? 'root' : 'sniff';   // hoza o escarba la madriguera con la nariz en el suelo
+  if (ty === 'RaidBurrow') return species === 'boar' || species === 'pig' || species === 'cerdoli' ? 'root' : 'sniff';   // hoza o escarba la madriguera con la nariz en el suelo
   if (ty === 'Rut') return 'butt';
   if (ty === 'Hold' || ty === 'Protect') return 'alert';
   if (ty === 'Alert') return 'stare';
@@ -213,7 +214,7 @@ export function animalRig(e, o) {
     case 'walk':
       if (Math.random() < dt * 0.15) s.lookAt = t;                       // caminando mira menos, pero a veces mira
       lookAround(0.5, false);
-      if (sp === 'wolf' || sp === 'fox' || sp === 'bear' || sp === 'boar' || sp === 'pig') {   // olfatea el suelo de a ratos
+      if (sp === 'wolf' || sp === 'fox' || sp === 'bear' || sp === 'boar' || sp === 'pig' || sp === 'cerdoli') {   // olfatea el suelo de a ratos
         if (t >= s.sniffAt) { s.sniffUntil = t + rnd(0.6, 1.6); s.sniffAt = t + rnd(2, 7); }
         if (t < s.sniffUntil) { tx = 1; ty = Math.round(down[1] * 0.5); ts = down[2] * 0.5; }
       }

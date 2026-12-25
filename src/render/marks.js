@@ -2,7 +2,7 @@
 // así el borde, los ojos y las sombras del dibujo siguen estando.
 import { vnoise } from './noise.js';
 
-const SIDE = 96, HAIR = new Set(['cow', 'sheep', 'wolf', 'bear', 'deer', 'goat', 'boar', 'pig', 'fox', 'rabbit', 'mouse', 'jaguar', 'monkey', 'anteater', 'bat']), sheets = new Map();
+const SIDE = 96, HAIR = new Set(['cow', 'sheep', 'wolf', 'bear', 'deer', 'goat', 'boar', 'pig', 'cerdoli', 'fox', 'rabbit', 'mouse', 'jaguar', 'monkey', 'anteater', 'bat']), sheets = new Map();
 // Un cuadro de manchones de un solo color. cut: cuánto del cuerpo cubre (más bajo, más).
 function sheet(col, cut, s) {
   const key = `${col}|${cut}|${s}`; let c = sheets.get(key);

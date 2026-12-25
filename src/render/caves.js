@@ -7,10 +7,10 @@ import { vnoise } from './noise.js';
 import { outlined } from './sprites.js';
 import { hash } from '../core/rng.js';
 import { RGB } from '../world/biomes.js';
-import { footBiome } from './mountain.js?v=337';
+import { footBiome } from './mountain.js?v=339';
 import { snowCover } from '../world/seasons.js';
 import { caveSeed } from '../world/caves.js';
-import { drawSleepers } from './bear-den.js?v=337';
+import { drawSleepers } from './bear-den.js?v=339';
 
 const ROCK = [[43, 41, 53], [58, 56, 68], [78, 76, 87], [102, 100, 108], [129, 126, 130], [157, 152, 150]], DEEP = [[17, 15, 21], [25, 22, 30], [36, 33, 42], [50, 47, 58]];
 const DIRT = [[150, 124, 86], [128, 103, 70], [106, 84, 58]], SNOW = [[244, 247, 252], [222, 230, 244]], STRAW = [[206, 178, 104], [176, 144, 78], [150, 108, 56]];

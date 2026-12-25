@@ -19,6 +19,7 @@ import { BOATS, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, dockWate
 import { floatText as fxText, burst } from '../../core/fx.js';
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');   // textos de la gente: se ven con cualquier zoom
 import { childInFire } from '../utility.js';
+import { headHome, walkHome, beside } from '../bedtime.js';
 import { dangerAt } from '../../world/danger.js';
 import { practice, pace, skill } from '../../world/skills.js';
 import { leftOn, pickPrey, hasSpear, hitChance, spearDamage, SPEAR_USES, THROW, SMALL_GAME, FIGHTS_BACK, partsOf, PART_ORDER } from '../../world/hunting.js';
@@ -42,8 +43,8 @@ const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada d
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
-import { grabAt } from '../../world/encroach.js?v=337';
-import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=337';
+import { grabAt } from '../../world/encroach.js?v=339';
+import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=339';
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, BUILD } from '../../world/build.js';
@@ -391,7 +392,7 @@ export const VILLAGER_JOBS = {
               floatText(px, py - 1, 'Herido', '#e8a070');
               const fb = FIGHTS_BACK[w.get(P, 'Species').id];             // herido, el jabalí (o el toro) puede embestir
               if (fb && w.get(P, 'Sex')?.sex === 'M' && d < 2.5 && rng() < 0.45) {
-                const eh = w.get(e, 'Health'); eh.hp -= fb * (0.6 + rng() * 0.8); if (eh.hp <= 0) eh.cause = w.get(P, 'Species').id === 'boar' ? 'jabalí' : name;
+                const eh = w.get(e, 'Health'); eh.hp -= fb * (0.6 + rng() * 0.8); if (eh.hp <= 0) eh.cause = w.get(P, 'Species').id === 'boar' ? 'jabalí' : w.get(P, 'Species').id === 'cerdoli' ? 'cerdolí' : name;
                 floatText(ex, ey - 1, `¡Lo embistió ${THE(w, P)}!`, '#ff7a6a');
                 practice(ctx, e, 'hunt', 0.02);
               }
@@ -1407,6 +1408,7 @@ export const VILLAGER_JOBS = {
       const { w, village } = ctx, hut = w.get(e, 'Home')?.hut;
       const bed = (village?.healers ?? []).find(h => w.has(h, 'Structure')) ?? (hut != null && w.has(hut, 'Structure') ? hut : null);
       job.going = bed != null && goTo(ctx, e, ...posOf(w, bed), { adjacent: true, maxNodes: 6000 });
+      job.bed = bed;
       job.place = bed != null && w.get(bed, 'Structure').kind === 'healer' ? 'en la casa de sanación' : 'en cama';
     },
     step(ctx, e, job) {
@@ -1416,10 +1418,10 @@ export const VILLAGER_JOBS = {
         if (n.energy > 0.03 && job.walk < 600) return 'RUNNING';
         job.going = false; w.get(e, 'Mover') && (w.get(e, 'Mover').path = []);
       }
-      if (!brain.asleep) { brain.asleep = true; job.label = `Enfermo de ${DISEASES[s?.kind ?? 'gripe'].name}, ${job.place}`; }
+      if (!brain.asleep) { brain.asleep = true; brain.inside = !!job.going && beside(w, e, job.bed); job.label = `Enfermo de ${DISEASES[s?.kind ?? 'gripe'].name}, ${job.place}`; }
       return !s || s.severity < 0.12 || n.hunger < 0.3 ? 'DONE' : 'RUNNING';
     },
-    end(ctx, e) { ctx.w.get(e, 'Brain').asleep = false; },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.inside = false; },
   },
 
   // Sanador: va hasta el enfermo más grave, lo trata un rato y queda en tratamiento un día y medio.
@@ -1714,26 +1716,20 @@ export const VILLAGER_JOBS = {
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; ctx.w.get(e, 'Mover').run = false; },
   },
 
-  Rest: {
+  Rest: {                                                          // cuándo y cuánto: ai/bedtime.js
     label: 'Yendo a dormir',
-    start(ctx, e, job) {
-      const hut = ctx.w.get(e, 'Home')?.hut;
-      job.going = false;
-      const brain = ctx.w.get(e, 'Brain');
-      if (hut != null && ctx.w.has(hut, 'Structure') && !(ctx.tick < brain.noRouteHomeUntil)) {
-        const [hx, hy] = posOf(ctx.w, hut);
-        job.going = goTo(ctx, e, hx, hy, { adjacent: true, maxNodes: 8000 });
-        if (!job.going) brain.noRouteHomeUntil = ctx.tick + 400;      // no repetir la búsqueda enseguida
-      }
-    },
+    start(ctx, e, job) { job.going = headHome(ctx, e); },
     step(ctx, e, job) {
-      const { w, clock } = ctx, brain = w.get(e, 'Brain'), n = w.get(e, 'Needs');
-      job.walk = (job.walk ?? 0) + 1;
-      if (job.going && !arrived(ctx, e)) {                         // agotado o el camino se hace eterno: duerme donde está
-        if (n.energy > 0.03 && job.walk < 600) return 'RUNNING';
-        job.going = false; w.get(e, 'Mover') && (w.get(e, 'Mover').path = []);
+      const { w, clock, tick } = ctx, brain = w.get(e, 'Brain'), n = w.get(e, 'Needs');
+      if (!brain.asleep) {
+        if (job.going) { const r = walkHome(ctx, e, job); if (r === 'go') return 'RUNNING'; job.going = r === 'in'; }
+        brain.asleep = true; brain.inside = job.going; job.label = job.going ? 'Durmiendo en su casa' : 'Durmiendo al aire libre';   // en casa, entra y no se lo ve
       }
-      if (!brain.asleep) { brain.asleep = true; brain.inside = !!job.going; job.label = job.going ? 'Durmiendo en su casa' : 'Durmiendo al aire libre'; }   // en casa, entra y no se lo ve
+      if (job.going && !brain.inside) { job.going = false; job.label = 'Durmiendo al aire libre'; }   // se quedó sin casa (un incendio, una bomba)
+      if (!job.going && n.energy > 0.2 && (tick + e) % 60 === 0 && headHome(ctx, e, -0.05)) {   // tiene casa y ya le dan las piernas: se levanta y termina de llegar
+        brain.asleep = false; job.going = true; job.tries = 0; job.seen = null; job.label = 'Volviendo a su casa a dormir';
+        return 'RUNNING';
+      }
       const sp = SPECIES[w.get(e, 'Species').id], restTime = sp.nocturnal ? !clock.isNight : clock.isNight;
       return n.energy >= 0.98 && !restTime ? 'DONE' : n.energy >= 1 && n.hunger < 0.3 ? 'DONE' : 'RUNNING';
     },

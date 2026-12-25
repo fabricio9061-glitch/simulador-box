@@ -265,6 +265,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Manchas** en coordenadas del cuerpo (`spots`: a lo largo, a lo alto, radio), así se doblan con él. Salen de `s.q`, propio de cada animal: son las mismas de cerca, de lejos y muerto.
 - **Contorno:** el color de la parte de al lado, oscurecido (`edgeOf`), más suave que en las piedras. Nunca negro.
 - **Cabeza:** se diseña en píxeles finales y no se achica con la especie, para que ojo, hocico y oreja se lean siempre. Rasgo propio de cada una: antifaz del lobo, colmillo del jabalí, cuernos, astas, cresta.
+- **Cerdolí** (v338): entre el jabalí y el cerdo en todo. Cuerpo panzón con crin corta solo en la cruz, oreja caída chica, jeta rosada apagada, pezuña oscura, colmillo chico el macho. Pelo `#7a5d4c`, `#66503f`, `#8c6c5a` o `#58463c`; algo más de la mitad tiene manchas `#c8a08c` mezcladas con su color.
 - **De lejos y en los íconos,** el mismo cuerpo: `beastFrame` y `portrait`, a la mitad (`half`). No dibujar aparte un ícono de una especie que ya tiene cuerpo.
 - **Nadando:** se corta el cuerpo a la altura del agua (`swimCut`) y se suman ondas cortadas, no un anillo entero.
 

@@ -60,6 +60,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - **Tapan las madrigueras que les traen problemas** (aprobado el 25 dic 2026), y solo esas: las que nadie vio molestar se dejan en paz. Nadie queda enterrado: primero salen todos. Cada aldeano decide, y a algunos les da pena, sobre todo si hay crías (v323).
 - Los reinos compiten por los recursos: "Sacar recursos en tierra ajena traería conflictos. que compitan por recursos" (25 dic 2026). El conflicto sale de hechos que se ven (alguien sacó algo y lo vieron), nunca de incidentes inventados.
 - **La fauna también se disputa** (25 dic: "que se disputen por la fauna ya que tambien son recursos"; "si un rojo busca un cerdo en el lado azul y un azul lo ve se molestaria"). El animal es del lugar donde está en ese momento, y alcanza con que lo vean buscándolo (v330).
+- **El que tiene casa duerme en su casa** (25 dic, con el rey de mañana y con 16 % de energía: "entro en su casa y no descanso durmio en el suelo teniendo casa"): entra, descansa hasta reponerse y recién ahí sale. Lo deciden `bedtime` y `headHome` en `src/ai/bedtime.js` (v337).
 - **Construir en la tierra del otro le saca ese pedazo de frontera** (25 dic: "al construir sobre el otro territorio pierda frontera"). También aprobó que perder un campo sembrado ofenda y que un aldeano con hambre pueda robar trigo del otro lado (v321).
 
 ## Los animales
@@ -76,6 +77,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - El cuerpo muestra lo que piensa (duda, se pone alerta, olfatea).
 - Se mueven con cuerpo físico, como en Rain World. Un trepador va siempre por el tronco, nunca en diagonal por el aire.
 - Las golondrinas anidan bajo el alero de una casa, en un peñasco o en un árbol; nunca en el volcán.
+- **El jabalí y el cerdo se cruzan, y nace el cerdolí** (25 dic: "Estaria bueno agregar un cruce y que sea como un logro"; "Sin tiempos tan exagerados como esos", por los 115 días de preñez de la realidad). La preñez y la cría van al ritmo de los demás animales del juego.
 - **Nombres que conoce cualquiera:** jaguar, cocodrilo, trucha, carpa, caballa, garza (no yaguareté, yacaré ni tararira). El macho de la vaca es el toro. Crías: ternero, lobito, osito, conejito, cervatillo, jabalí bebé.
 - **Los peces, vistos desde arriba** cuando nadan (2026-12-25), con los colores de su especie.
 - **Una mosca no se para en el agua** (2026-12-25: "Moscas sobre el agua mientras llueven deberían morir ahogadas o ser comidas para peces"; "No es una regla. Es algo lógico natural. Busca el comportamiento lógico de una mosca en google y agrégalo a su mente"). Vale para todos: la conducta sale de la mente del animal y de lo que le pasa al cuerpo, no de una prohibición.

@@ -52,6 +52,7 @@ export const TOOLS = [
   { id: 'snake', label: 'Serpiente', color: '#7a5a30', cat: 'life', role: 'hunt', spawn: 'snake' },
   { id: 'deer',  label: 'Ciervo',   color: '#a8703f', cat: 'life', role: 'wild', spawn: 'deer' },
   { id: 'boar',  label: 'Jabalí',   color: '#5a4434', cat: 'life', role: 'wild', spawn: 'boar' },
+  { id: 'cerdoli', label: 'Cerdolí', color: '#7a5d4c', cat: 'life', role: 'wild', spawn: 'cerdoli' },
   { id: 'bear',  label: 'Oso',      color: '#6b4a2e', cat: 'life', role: 'hunt', spawn: 'bear' },
   { id: 'wolf',  label: 'Lobo',     color: '#8d9299', cat: 'life', role: 'hunt', spawn: 'wolf' },
   { id: 'bat', label: 'Murciélagos', color: '#6a5446', cat: 'life', role: 'wild', bug: 'bat' },
@@ -102,11 +103,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=337';
-import { townIcon } from './icons-town.js?v=337';
-import { landIcon } from './icons-land.js?v=337';
-import { iconHD } from './icons-hd.js?v=337';
-import { lifeIcon } from './icons-life.js?v=337';
+import { iconURL } from './icons.js?v=339';
+import { townIcon } from './icons-town.js?v=339';
+import { landIcon } from './icons-land.js?v=339';
+import { iconHD } from './icons-hd.js?v=339';
+import { lifeIcon } from './icons-life.js?v=339';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -141,6 +142,7 @@ const TIPS = {
   deer: 'Ciervos: andan en manada por el bosque, pastan y comen bayas de las matas, y huyen rápido; los cazan lobos, osos y aldeanos', goat: 'Cabras: trepan colinas y montañas; se doman y dan leche',
   boar: 'Jabalíes: hozan en el bosque y comen bayas; las crías tienen rayas',
   pig: 'Cerdos: comen de todo, hozan y se revuelcan en el barro; se doman y viven en el corral',
+  cerdoli: 'Cerdolíes: la cruza de jabalí y cerdo. Nacen solos si un jabalí y un cerdo se encuentran; andan más cerca de los pueblos y hozan los campos',
   flowers: 'Flores silvestres: florecen según la estación y dan néctar a las abejas y las mariposas, que las polinizan',
   hive: 'Panal en un árbol de hoja: sus abejas juntan néctar y hacen miel. Los osos la roban y los aldeanos la cosechan',
   butterfly: 'Mariposas: revolotean de flor en flor tomando néctar',

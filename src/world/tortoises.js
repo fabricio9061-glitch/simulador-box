@@ -36,7 +36,7 @@ const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 export const TORT_NEST_DAYS = 7;                                         // días que tardan los huevos en nacer
 const GROWN = 2 * YEAR;                                                 // edad en que ya puede criar
 const WALK = 0.011, HURRY = 0.017;
-const RAIDERS = { fox: 'Un zorro', boar: 'Un jabalí', snake: 'Una serpiente', bear: 'Un oso' };   // los que desentierran nidos
+const RAIDERS = { fox: 'Un zorro', boar: 'Un jabalí', cerdoli: 'Un cerdolí', snake: 'Una serpiente', bear: 'Un oso' };   // los que desentierran nidos
 const HARMLESS = new Set(['fox', 'wolf', 'snake', 'bear']);             // a una grande adentro del caparazón no le pueden hacer nada
 
 export function newTortoise(rng, x, y, sex, extra = {}) {

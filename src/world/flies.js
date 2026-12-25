@@ -17,7 +17,7 @@ import { eatAlgae, algaeOf } from './algae.js';
 import { settle, takesCover, rainHit, shelter, overWater } from './fly-water.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
-const GRAZERS = new Set(['cow', 'sheep', 'goat', 'deer', 'boar', 'pig']);
+const GRAZERS = new Set(['cow', 'sheep', 'goat', 'deer', 'boar', 'pig', 'cerdoli']);
 const sexOf = rng => (rng() < 0.5 ? 'M' : 'F');
 const nextSpring = (tick, rng) => (Math.floor(tick / YEAR) + 1) * YEAR + Math.floor((0.5 + rng() * 2) * DAY);
 

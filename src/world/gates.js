@@ -2,7 +2,7 @@
 // que la muralla separa. Donde no se puede, se abre un portón en el lugar más corto (si hay dos murallas pegadas, uno en cada una, enfrentados).
 import { BUILD, placePlan } from './build.js';
 import { allVillages } from './kingdoms.js';
-import { sameRealm } from './realm.js?v=337';
+import { sameRealm } from './realm.js?v=339';
 
 const POCKET = 60, THICK = 4;                                 // un rincón de menos de 60 casillas no necesita portón; hasta 4 murallas seguidas
 const isWall = k => k === BUILD.PALISADE || k === BUILD.WALL;

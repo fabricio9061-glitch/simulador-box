@@ -3,12 +3,13 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=337';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=339';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
 import { seasonIndex } from '../world/seasons.js';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder } from '../ai/territory.js';
+import { offspring } from '../data/cerdoli.js';
 
 // No hay topes por especie ni cuentas de la isla: ningún animal sabe cuántos hay. Los frena lo que viven ellos: la
 // comida que encuentran (con hambre no entran en celo), el lugar en su madriguera, las marcas de otros en su zona y los
@@ -114,7 +115,7 @@ export function conceive(w, mom, dad, tick) {
   const sp = SPECIES[w.get(mom, 'Species').id], Y = 24 * TICKS_PER_DAY;
   // La osa: aunque quede preñada en verano, la cría recién empieza a crecer en otoño y nace en pleno invierno, en la osera.
   const due = sp.winterBirth ? Math.floor(tick / Y) * Y + (18 + sp.winterBirth + (mom % 5) * 0.2) * TICKS_PER_DAY : tick + sp.gestationDays * TICKS_PER_DAY;
-  w.add(mom, 'Pregnancy', { since: tick, dueAt: due, father: { ...w.get(dad, 'Genes') }, fatherId: dad });
+  w.add(mom, 'Pregnancy', { since: tick, dueAt: due, father: { ...w.get(dad, 'Genes') }, fatherId: dad, dadKind: w.get(dad, 'Species').id });
 }
 
 // Huevo: entidad quieta en el nido. Fecundado, eclosiona a los hatchDays; si no, solo sirve de comida.
@@ -180,14 +181,19 @@ export function reproductionSystem(ctx, stats) {
     }
     for (let i = 0; i < n; i++) {
       const x = Math.floor(p.x), y = Math.floor(p.y);                       // nace junto a la madre, nunca al otro lado del agua
-      const baby = spawnAnimal(w, rng, id, x, y, { ageFrac: 0, genes: bear(w, mom, preg, sp, rng), mother: mom });
+      const dadKind = preg.dadKind ?? id, kid = offspring(id, dadKind, w.get(mom, 'Genes'), preg.father), ksp = SPECIES[kid.id];   // de jabalí y cerdo nace un cerdolí
+      const genes = bear(w, mom, preg, ksp, rng);
+      if (kid.blood != null) genes.blood = kid.blood;
+      if (kid.id !== id || kid.id !== dadKind) genes.color = ksp.colors[Math.floor(rng() * ksp.colors.length)];   // el pelaje de lo que es, no el de un solo padre
+      const baby = spawnAnimal(w, rng, kid.id, x, y, { ageFrac: 0, genes, mother: mom });
       if (id !== 'human') teachYoung(w.get(mom, 'Brain'), w.get(baby, 'Brain'), tick);   // nace sabiendo lo que sabe la madre
       stressedMother(w, mom, baby);                                         // madre con estrés de días: cría más nerviosa
       w.get(baby, 'Family').father = preg.fatherId ?? null;
+      if (dadKind !== id) { w.get(baby, 'Family').mix = [id, dadKind]; const E = (grid.eth ??= {}); if (kid.id === 'cerdoli') E.cruza = (E.cruza ?? 0) + 1; }
       if (w.has(mom, 'Livestock')) w.add(baby, 'Livestock', { milk: 0, led: false });   // nace en el corral
       const home = w.get(mom, 'Home');
       if (home) assignHome(w, { huts: [], storage: home.storage, id: home.village ?? 0 }, baby, home.hut);   // vive en la choza de su madre
-      stats.births[id] = (stats.births[id] ?? 0) + 1;
+      stats.births[kid.id] = (stats.births[kid.id] ?? 0) + 1;
     }
     w.get(mom, 'Family').children += n;
     if (w.has(preg.fatherId, 'Family')) w.get(preg.fatherId, 'Family').children += n;
