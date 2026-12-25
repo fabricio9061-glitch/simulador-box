@@ -4,8 +4,8 @@
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { ORE } from '../world/ores.js';
-import { digOf, rockSprite, underRock, GX } from './ground.js?v=331';
-import { oreFoot, digAt } from './diggings.js?v=331';
+import { digOf, rockSprite, underRock, GX } from './ground.js?v=334';
+import { oreFoot, digAt } from './diggings.js?v=334';
 
 // Las piedras a la vista, para ordenarlas con árboles, animales y casas: lo que pasa por detrás queda tapado (entity-render.js).
 export function oreItems(grid, cam, vw, vh, list) {
@@ -57,7 +57,7 @@ export function drawOres(ctx, grid, cam, now, vw, vh, snowy = 0, only = null, fa
       if (snowy > 0) { ctx.globalAlpha = snowy * fa; put(rockSprite(w, true)); }
       ctx.globalAlpha = 1;
     }
-    if (kind >= ORE.GOLD && cam.z > 1.2) {                                   // destello del oro y del vidrio
+    if ((kind === ORE.GOLD || kind === ORE.OBSIDIAN) && cam.z > 1.2) {                                   // destello del oro y del vidrio
       const ph = (now / 900 + hash(tx, ty, seed + 79) * 6) % 6;
       if (ph < 0.6) {
         const f = oreFoot(tx, ty, seed), gx = cam.x + (Math.round(f.cx) - 2 + ((hash(tx, ty, seed + 81) * 5) | 0)) * s, gy = cam.y + (Math.round(f.foot) - 5) * s, n = ph > 0.15 && ph < 0.45 ? 1 : 0;

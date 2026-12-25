@@ -32,6 +32,7 @@ import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
+import { coalForge } from '../../world/coal-mine.js';
 import { digQuarry, foundNone, tookSome } from '../../world/quarry.js';
 import { HOES, hoeOf, canTill, takeHoe, returnHoe, keepMadeHoe } from '../../world/hoe.js';
 import { hiveForHarvest, honeyToTake, stirHive } from '../../world/insects.js';
@@ -41,8 +42,8 @@ const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada d
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
-import { grabAt } from '../../world/encroach.js?v=331';
-import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=331';
+import { grabAt } from '../../world/encroach.js?v=334';
+import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=334';
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, BUILD } from '../../world/build.js';
@@ -1241,10 +1242,11 @@ export const VILLAGER_JOBS = {
       job.recipe = wantedRecipe(w, village ?? {}, store, adults);
       const r = RECIPES[job.recipe], at = r && village?.[r.at];
       if (!r || at == null || !w.has(at, 'Structure') || Object.entries(r.cost).some(([k, n]) => countOf(store, k) < n)) { job.ok = false; return; }
-      for (const [k, n] of Object.entries(r.cost)) take(store, k, n);
-      job.paid = r.cost; job.st = st;
+      const hot = coalForge(store, r), cost = hot ?? r.cost;               // con carbón, dos del mismo hierro (world/coal-mine.js)
+      for (const [k, n] of Object.entries(cost)) take(store, k, n);
+      job.paid = cost; job.st = st; job.twice = !!hot;
       job.ok = goTo(ctx, e, ...posOf(w, at), { adjacent: true, maxNodes: 4000 });
-      job.left = r.ticks; job.label = r.label;
+      job.left = Math.round(r.ticks * (hot ? 1.4 : 1)); job.label = hot ? `${r.label} con fuego de carbón` : r.label;
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
@@ -1253,9 +1255,10 @@ export const VILLAGER_JOBS = {
       if (job.left % 30 === 0) burst(...posF(ctx.w, e), r.at === 'smithy' ? 'spark' : r.at === 'tavern' ? 'foam' : 'dust', ctx.rng);
       if (--job.left > 0) return 'RUNNING';
       if (r.boat) { if (makeBoat(ctx.w, ctx.grid, ctx.village[r.at], r.boat)) floatText(...posF(ctx.w, e), `¡${BOATS[r.boat].name}!`, '#f2c94c'); }
-      else for (const [k, n] of Object.entries(r.out)) {
+      else for (const [k, n0] of Object.entries(r.out)) {
+        const n = n0 * (job.twice ? 2 : 1);
         const at = ctx.village?.[r.at], into = r.into && at != null && ctx.w.has(at, 'Inventory') ? ctx.w.get(at, 'Inventory') : ctx.w.get(e, 'Inventory');   // la bebida queda en las barricas de la taberna
-        if (!keepMadeHoe(ctx.w, e, k)) put(into, k, n);                    // la azada recién hecha se la queda en la mano
+        const kept = keepMadeHoe(ctx.w, e, k) ? 1 : 0; if (n > kept) put(into, k, n - kept);                    // la azada recién hecha se la queda en la mano
         const [x, y] = posF(ctx.w, e); plus(x, y - 1, n, k);
       }
       job.done = true;

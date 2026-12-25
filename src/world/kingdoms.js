@@ -1,5 +1,5 @@
 import { foundVillage } from './village.js';
-import { claimLand } from './townplan.js';
+import { claimLand, buildingsOf } from './townplan.js';
 
 // Las aldeas: la primera del jugador y las demás, cada una con su nombre, su estandarte y su territorio. De qué reino es cada una: realm.js.
 // Cada aldeano pertenece a una aldea (Home.village). Los sistemas de aldea ven solo a su gente (scoped),
@@ -47,9 +47,13 @@ export function foundRivals(w, grid, rng, village, count = 2) {
 
 // Territorio: lo que se camina desde el centro, más cuantas más viviendas; se detiene en ríos y montañas (claimLand, townplan.js).
 export const territoryRadius = v => Math.min(48, 12 + (v.huts?.length ?? 0) * 1.6);   // crece con cada vivienda
+const standing = (grid, v) => {                                        // lo que ya está en pie: cuando se termina una obra o un tramo de muralla, la frontera se rehace
+  const ring = v.wallTiles ?? [], up = ring.reduce((n, i) => n + (grid.built[i] ? 1 : 0), 0);
+  return `${buildingsOf(grid, v).filter(b => b[3] != null).length}/${ring.length ? Math.floor(up / ring.length * 10) : 0}`;
+};
 export function territorySystem(grid, village, tick, force = false, redo = false) {      // redo: aunque la clave sea la misma (una casa nueva del otro lado, encroach.js)
   if (!force && tick % 600) return;
-  const towns = allVillages(village), key = towns.map(v => `${v.id ?? 0}:${v.center}:${territoryRadius(v)}:${v.wallMask?.length ?? 0}:${v.realm ?? ''}:${factionOf(v).color}`).join('|') + `|${grid.map.version ?? 0}|${Math.floor(tick / 3600)}`;
+  const towns = allVillages(village), key = towns.map(v => `${v.id ?? 0}:${v.center}:${territoryRadius(v)}:${v.wallMask?.length ?? 0}:${standing(grid, v)}:${v.realm ?? ''}:${factionOf(v).color}`).join('|') + `|${grid.map.version ?? 0}|${Math.floor(tick / 3600)}`;
   if (grid.terr && grid.terrKey === key && !redo) return;                      // no cambió nada: la cuenta es larga
   grid.terrKey = key;
   const terr = claimLand(grid, towns, territoryRadius), old = grid.terr;

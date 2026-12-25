@@ -18,6 +18,7 @@ import { foodIn, findFarmWork, findPlan, wildCowNear, openEscort } from './jobs/
 import { huntScore } from '../world/hunting.js';
 import { demand } from '../world/build.js';
 import { noneLeft } from '../world/quarry.js';
+import { mineScore } from '../world/coal-mine.js';
 import { workFactor } from '../world/society.js';
 import { hostilesNear, WEAPONS } from '../world/military.js';
 import { wantedRecipe } from '../world/workshops.js';
@@ -40,7 +41,7 @@ import { humanMindScores } from './human-mind.js';
 import { fillScore } from '../world/den-trouble.js';
 import { kindred } from '../data/cerdoli.js';
 
-const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Build', 'Chop', 'Mine', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul'];
+const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Build', 'Chop', 'Mine', 'MineCoal', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
 let anglersAt = -1, anglers = 0;
 const anglerCount = (w, tick) => {
@@ -432,7 +433,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const ripe = adult && ((tile >= 0 && ctx.grid.farm[tile] === FARM.RIPE) || ctx.grid.farmList.some(i => ctx.grid.farm[i] === FARM.RIPE && Math.max(0, ctx.grid.terr?.[i] ?? 0) === vid));   // lo maduro del vecino no cuenta, salvo que se anime a ir por eso
   const farmJob = adult && carriedAll < (inv?.cap ?? 8) && (job === 'Farm' || tile >= 0);
   // Construcción: madera y piedra según lo que piden los planos, más una pequeña reserva.
-  const room = inv ? inv.cap - carriedAll : 0, busy = job === 'Chop' || job === 'Mine' || job === 'MineIron' || job === 'MineGold' || job === 'MineObsidian';
+  const room = inv ? inv.cap - carriedAll : 0, busy = job === 'Chop' || job === 'Mine' || job === 'MineIron' || job === 'MineGold' || job === 'MineObsidian' || job === 'MineCoal';
   const want = item => demand(ctx.grid, item, ctx.village) - countOf(store, item) - countOf(inv, item);
   const smithy = ctx.village?.smithy != null, rich = ctx.village?.huts?.length >= 4;
   const plan = ctx.village?.plan, gt = goalTask(ctx.village), reserve = { wood: 10 + (plan && plan.left <= 12 ? plan.woodNeed : 0) + (gt === 'logger' ? 6 : 0), stone: 6 + (gt === 'miner' ? 20 : 0), iron: smithy ? 8 : 0, gold: rich ? 10 : 0, obsidian: 6 };
@@ -468,6 +469,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     MineIron: gatherScore('iron', 'MineIron') * (ctx.grid.oreList?.length ? 1.2 : 0),
     MineGold: gatherScore('gold', 'MineGold') * (ctx.grid.oreList?.length ? 0.9 : 0),
     MineObsidian: (ctx.grid.obsidianCount ?? 0) > 0 ? gatherScore('obsidian', 'MineObsidian') : 0,   // obsidiana: solo donde se enfrió la lava
+    MineCoal: adult && inv ? mineScore(ctx, e, { job, store, room, inv }) : 0,   // abrir la mina de carbón o bajar a trabajar
     Build: !buildJob ? 0 : home && (home.hut == null || !w.has(home.hut, 'Structure')) && ctx.grid.planList.some(i => ctx.grid.plan[i] === 4) ? 0.6 : 0.33,   // sin techo: primero levantar la casa
     Upgrade: adult && (job === 'Upgrade' || (ctx.village?.upgrading != null && (ctx.village?.upgradeBy == null || ctx.village?.upgradeBy === e)
       && Object.entries(ctx.village?.upgradeNeed ?? {}).every(([k, n]) => countOf(store, k) + countOf(inv, k) >= n))) ? 0.32 : 0,
@@ -523,7 +525,7 @@ export function think(ctx, e) {
   }
   planScores(ctx, e, scores);                                     // su plan de varios pasos (ai/inner.js)
   const current = brain.job?.type;
-  const INERTIA = { Fodder: 0.3, Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Larder: 0.3, Scraps: 0.25, Flee: 0.4, EatStored: 0.4, Forage: 0.2, PickFruit: 0.3, PlantOrchard: 0.4, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, DenDig: 0.25, DenTend: 0.35, DenFood: 0.4, DenEat: 0.3, DenHide: 0.4, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, Convalesce: 0.4, Wallow: 0.3, HoleUp: 0.2, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4, BringFood: 0.4, Comfort: 0.25, FillDen: 0.4 };           // no abandonar una persecución a medias
+  const INERTIA = { Fodder: 0.3, Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Larder: 0.3, Scraps: 0.25, Flee: 0.4, EatStored: 0.4, Forage: 0.2, PickFruit: 0.3, PlantOrchard: 0.4, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, MineCoal: 0.35, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, DenDig: 0.25, DenTend: 0.35, DenFood: 0.4, DenEat: 0.3, DenHide: 0.4, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, Convalesce: 0.4, Wallow: 0.3, HoleUp: 0.2, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4, BringFood: 0.4, Comfort: 0.25, FillDen: 0.4 };           // no abandonar una persecución a medias
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   if (current === 'Build' && brain.job.phase === 'go' && scores.Build > 0) for (const j of WORK) if (j !== 'Build' && scores[j] >= scores.Build) scores[j] = scores.Build - 0.01;   // con el material en la mano termina la obra antes de ponerse con otro trabajo
   let best = 'Wander', top = -1, second = -1;

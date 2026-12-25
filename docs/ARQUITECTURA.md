@@ -93,7 +93,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `world/revolt.js` son las rebeliones: `loyaltyGoal` junta los motivos, `wantsOut` es la opinión de cada uno, `secede` separa el pueblo y `settle` cierra la guerra. `v.brokeFrom` es el reino del que se fue mientras dura esa guerra. Para que haya más o menos rebeliones se tocan los pesos de `loyaltyGoal`.
 - `world/claims.js` dice de quién es cada casilla (`grid.claim`: el territorio, 4 casillas más y 3 alrededor de cada mojón de `village.mines`), cuánto respeta cada uno lo ajeno (`respect`, `daring`) y qué pasa si lo ven (`claimSystem`, `offend`). El reclamo es `ai/jobs/claim-jobs.js` (Expel) y el mojón se dibuja en `render/landmarks.js`. `world/royal-needs.js` es la decisión diaria del rey: `wants` dice cuánto hace falta, `decide` puntúa comerciar, fundar o pelear, y `settleWars` cierra la guerra. Para que haya más o menos conflictos se tocan `daring` y los puntajes de `decide`.
 - La fauna ajena también pasa por `claims.js`: `trackAbroad` se llama en cada paso de una tarea que persigue a un animal (`HuntGame`, `Tame`) porque la presa se mueve, y `goAbroad` en las de lugar fijo (`FishShore`, `FishBoat`). `pickPrey`, `shoreSpot`, `seaSpot` y `wildCowNear` reciben cuánto respeta esa persona lo ajeno (`bar`). Una tarea nueva que saque animales tiene que hacer lo mismo, y parar mientras `job.abroad.held`.
-- `world/encroach.js` es construir del otro lado de la frontera: `landHunger` son las ganas de quien manda (umbral 0,55), `landSite` elige el lugar (a 5 casillas de lo propio como mucho) y `village.grabs` anota las obras sin terminar. `claimLand` no le da la tierra a una obra que está en `grabs`; terminada la casa, sí, y se rehace la frontera. `territorySystem` anota en `grid.fieldsLost` los campos sembrados que cambian de reino y `claims.js` ofende al que los pierde. Para que pase más o menos se tocan los pesos de `landHunger`.
+- `world/encroach.js` es construir del otro lado de la frontera: `landHunger` son las ganas de quien manda (umbral 0,55), `landSite` elige el lugar (a 5 casillas de lo propio como mucho) y `village.grabs` anota las obras sin terminar. `claimLand` no le da tierra a ninguna obra (v333): `buildingsOf` devuelve también los planos, sin entidad, y ahí se saltean; terminada la casa, sí, y se rehace la frontera (`standing` en `kingdoms.js` avisa que algo se terminó). `territorySystem` anota en `grid.fieldsLost` los campos sembrados que cambian de reino y `claims.js` ofende al que los pierde. Para que pase más o menos se tocan los pesos de `landHunger`.
 - Trampa: `grid.farmList` tiene los campos de todos los pueblos. Para contar o trabajar los de uno hay que mirar `grid.terr`.
 - Trampa: en guerra, el roce de frontera y los robos no bajan la opinión; si no, dos vecinos no firman nunca la paz.
 - `world/settlers.js` son los que se van a fundar otro pueblo. `brain.leave` guarda las ganas de cada adulto (`w`, 0 a 1) y sus motivos; `leaveGoal` los junta, `party` arma el grupo, `chooseSite` elige el lugar y `settle` lo funda cuando llega el primero. El viaje es `village.trek` y lo caminan con la tarea `Settle` (`ai/jobs/settle-jobs.js`). Para que se vayan más o menos seguido se tocan los pesos de `leaveGoal` y `DECIDED`. Como mucho 10 pueblos en el mapa por esta vía. Reemplaza a las colonias viejas, que mudaban a la gente de golpe.
@@ -126,6 +126,15 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `findResource` (`build.js`) prefiere la piedra suelta; si no, una casilla de sierra con entrada (`canQuarry`: al borde o al lado de una ya vaciada). Si no hay por dónde llegar, la saltea un cuarto de día. `foundNone` anota en la crónica que se acabó, una sola vez.
 - El hueco es solo dibujo (`pitAt` en `render/ground.js`): no cambia la altura ni los paredones que frenan.
 
+### Las minas de carbón (v334)
+
+- `world/coal-mine.js` tiene todo: las vetas (`layCoal`, una vez por mundo, también en partidas viejas: `grid.coalLaid`), dónde entra una boca (`mouthFits`, `mineSite`), cuándo la quieren (`mineSystem`, `coalGoal`), las ganas de cada uno (`mineScore`) y la ficha. El trabajo es `MineCoal` (`ai/jobs/coal-jobs.js`).
+- Las minas viven en `grid.coalMines` (se guarda) y no son edificios. Ojo: `village.mines` es otra cosa, las vetas con mojón de `claims.js`.
+- La mina no lleva cuenta propia: cada carga sale de una veta a la vista a menos de `REACH` casillas (`grid.oreLeft`). Cuando no queda, se clausura.
+- El carbón no se pica de afuera: `ORE.COAL` está en `oreList` con los demás minerales, así que **lo que busque mineral para picar tiene que mirar de qué clase es**.
+- Usos: `coalForge` (herrería) y `burn` en `winter.js` (fogón; `v.embers` guarda la media carga que sobra).
+- La roca alrededor de la boca la levanta `ground.js`, como a las cuevas; `render/mine.js` dibuja la entrada, los rieles y el montón. Al que está adentro (`brain.inside`) no se lo dibuja ni se lo toca: se toca la mina.
+
 ### Nenúfares (v308)
 
 - `world/lilies.js`: cada mata está en `critterState.lily` (lugar, tamaño) y se guarda. Las hojas salen del número de la mata y no se guardan; `lilyPads` da las que hay ahora (agua, época y tamaño de la mata).
@@ -155,6 +164,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Al tocar el suelo, `settle` le da a cada especie el estado con el que sigue. **Una especie nueva necesita su caso ahí** (y su altura en `LOW`, para que la mano no la tape).
 - El tornado (`src/world/tornado.js`, `grid.tornados`) y el susto del rayo (`grid.boom`) espantan por `gale`: los animales grandes y la gente con la tarea `FleeFire` (`hazardNear` en `volcano.js`), las criaturas chicas con `galeRun`. Nada de eso se guarda en la partida.
 - La mano sigue al puntero en cada cuadro (`holdStep` en `main.js`), también en pausa. El dibujo del embudo, del rayo y de la mano está en `src/render/powers.js`.
+
+- **La balanza** (v332, `src/world/balance.js`): elige a todos al tocar y la onda (`grid.balance`) los va alcanzando. Causa de muerte `balanza`: no deja cuerpo (`death.js`, `remains.js`). Una criatura nueva que viva fuera de `grid.critters`, `grid.bugs`, los nidos o las entidades con `Health` hay que sumarla en `everyone`. No se guarda: `endBalance` la termina antes de guardar.
 
 ### Bombas, meteoritos y radiación (v325)
 

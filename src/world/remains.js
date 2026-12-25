@@ -18,6 +18,7 @@ const SCRAP = 320;
 
 export function leaveRemains(w, grid, c, tick) {
   const meat = MEAT[c.k], cause = c._H?.cause ?? 'otra';
+  if (cause === 'balanza') return;                                       // se hizo luz (balance.js)
   if (!meat || !grid || c.bodied || c.x == null || c.s === 'away' || c.away || c.s === 'egg') return;
   const size = (c.sz ?? 1) * (c.young ? 0.45 : 1), look = { k: c.k, sex: c.sex, young: !!c.young, sz: c.sz ?? 1, sp: c.sp ?? 0, seed: ((c.ph ?? 0.5) * 7.13) % 1 };
   const face = (c.face ?? 1) < 0 ? -1 : 1, x = c.x, y = c.y;

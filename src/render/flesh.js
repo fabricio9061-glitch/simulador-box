@@ -4,8 +4,8 @@
 // · El pelaje no es una textura encima: es un ruido grueso pegado al cuerpo (camina con él) que corre el borde entre un tono
 //   y otro y despareja la silueta, así el corte entre luz y sombra cae en mechones y no en una raya.
 // · Una parte que está adelante (la pata, la cabeza) le hace sombra a la que tiene atrás: se separan sin dibujar una línea.
-import { R, put, peek, line } from './rig-kit.js?v=331';
-import { tones, dimOf } from './pixel-light.js?v=331';
+import { R, put, peek, line } from './rig-kit.js?v=334';
+import { tones, dimOf } from './pixel-light.js?v=334';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // Ruido suave en dos dimensiones, -1 a 1, siempre el mismo.
