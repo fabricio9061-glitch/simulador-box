@@ -75,10 +75,9 @@ function anthill({ cx, foot, sd }) {
   };
 }
 // Un montoncito donde enterraron huevos. own: es la misma arena, apenas movida; si no, tierra. tracks: las huellas de las aletas.
-function cache({ cx, foot, rx, ry, own, tracks, hole, sd }) {
+function cache({ cx, foot, rx, ry, own, tracks, sd }) {
   return (X, Y) => {
     const u = X + 0.5 - cx, v = foot - Y - 0.5, n1 = vnoise(X / 2.4, Y / 2, sd) - 0.5, h = hash(X, Y, sd + 2) - 0.5, r = (u / rx) ** 2 + (v / ry) ** 2 + n1 * 0.6;
-    if (hole && Math.abs(u) < 1.2 && v > -0.6 && v < 1) return say(M.HOLE, 1);
     if (r < 1) {
       const L = -u / rx * 0.8 + v / ry * 1.1;
       if (!own) return say(M.WET | UP, 2.7 + L + h * 2);
@@ -88,6 +87,8 @@ function cache({ cx, foot, rx, ry, own, tracks, hole, sd }) {
     if (tracks && v < -ry && v > -14) { const a = Math.abs(u + Math.sin(v / 5) * 1.5), q = ((v % 3) + 3) % 3; if ((a > 1.7 && a < 3.4 && q < 1.6) || a < 0.6) out.lift = -1.1; }
   };
 }
+// La cueva del cangrejo es más chica que el grano del suelo (un hoyo salía cuadrado): la pinta entera nests.js, con grano más fino.
+const crabHole = ({ cx, foot }) => (X, Y) => { out.body = ((X + 0.5 - cx) / 2.6) ** 2 + ((foot - Y - 0.5) / 1.8) ** 2 < 1; };
 // Un nido de pasto: acá solo queda el lugar pisado, con el pasto aplastado y algo de tierra. Las briznas las pone nests.js.
 function bed({ cx, foot, rx, ry, sd }) {
   return (X, Y) => {
@@ -198,7 +199,7 @@ export function gather(grid, tick) {
   for (const n of cs?.turtleNests ?? []) add(`tur${n.x},${n.y}`, '', cache, { cx: n.x * G, foot: n.y * G, rx: 4.6, ry: 2.6, own: true, tracks: true, sd: seed(n.x, n.y) }, [8, 8, 5, 15]);
   for (const c of grid.critters ?? []) {
     if (c.gone || !NESTY(c)) continue;
-    if (c.k === 'crab') { const x = c.home % W, y = (c.home / W) | 0; add(`cra${c.home}`, c.plug ? 1 : 0, cache, { cx: x * G + 4, foot: y * G + 5, rx: 2.9, ry: 1.7, own: true, hole: !c.plug, sd: seed(x, y) }, [5, 5, 4, 4]); }
+    if (c.k === 'crab') { const x = c.home % W, y = (c.home / W) | 0, wet = i => !!grid.lakeWet?.[i]; add(`cra${c.home}`, c.plug ? 1 : 0, crabHole, { crab: true, side: wet(c.home + 1) || wet(c.home + 1 + W) ? -1 : wet(c.home - 1) || wet(c.home - 1 + W) ? 1 : 0, plug: !!c.plug, cx: x * G + 4, foot: y * G + 5, sd: seed(x, y) }, [5, 5, 4, 4]); }
     else if (c.k === 'duck') add(`duc${c.nx},${c.ny}`, '', bed, { nest: true, cx: c.nx * G, foot: c.ny * G - 1, rx: 4.4, ry: 3, sd: seed(c.nx, c.ny) }, [8, 8, 6, 6]);
     else add(`cai${c.nest.x},${c.nest.y}`, '', bed, { nest: true, cx: c.nest.x * G, foot: c.nest.y * G - 1, rx: 6, ry: 4, heap: true, sd: seed(c.nest.x, c.nest.y) }, [10, 10, 8, 8]);
   }
