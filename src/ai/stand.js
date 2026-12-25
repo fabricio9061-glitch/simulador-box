@@ -67,7 +67,7 @@ export function standScore(ctx, e, o) {
   b.stand = pick; o.Flee = 0; o.Hide = 0;
   return 1.8 + 0.5 * Math.min(1, best);
 }
-const HOLD = a => a >= 1 ? 'con el arma en la mano' : a > 0 ? 'con la herramienta en la mano' : 'a palos y pedradas';
+const HOLD = a => a >= 1 ? 'con el arma en la mano' : a > 0 ? 'con la herramienta en la mano' : 'a las piñas';
 export const STAND_JOBS = {
   Stand: {
     label: 'Se planta',
@@ -101,7 +101,7 @@ export const STAND_JOBS = {
       hit(w, grid, rng, tick, e, X, job);
       return 'RUNNING';
     },
-    end(ctx, e) { ctx.w.get(e, 'Mover').run = false; ctx.w.get(e, 'Brain').stand = null; },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); ctx.w.get(e, 'Mover').run = false; b.stand = null; b.swing = null; },
   },
 };
 function hit(w, grid, rng, tick, e, X, job) {
@@ -109,6 +109,7 @@ function hit(w, grid, rng, tick, e, X, job) {
   const id = idOf(w, X), max = typeof X === 'number' ? w.get(X, 'Health').max : BODY[id] ?? 10, q = at(w, X), sol = w.get(e, 'Soldier');
   const blow = (sol ? attackOf(sol) : 4 + 9 * Math.min(1.4, job.a)) * (0.7 + 0.6 * rng()) * (w.get(e, 'Genes')?.size ?? 1), dmg = max < 15 ? Math.min(blow, max * 0.3) : blow, dead = hurtF(w, X, dmg, sol ? 'soldados' : 'los aldeanos');
   if (sol) sol.xp += dead ? 10 : 1; if (sol && dead) sol.kills++;
+  if (!job.a) w.get(e, 'Brain').swing = tick - 3;                       // sin nada en la mano: a las piñas
   burst(q.x, q.y - 0.3, 'dust'); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070'); count(grid, `golpea:${id}`);
   if (!dead && !handled(w, grid, rng, X, e, dmg / max, tick)) return;    // aguanta y sigue
   count(grid, `${dead ? 'loMatan' : 'loCorren'}:${id}`);

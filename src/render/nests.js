@@ -4,8 +4,8 @@
 // También la cueva del cangrejo, que necesita un grano más fino que el del suelo.
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
-import { digEntries, GX } from './ground.js?v=346';
-import { washAt, washOver, inWater } from './water.js?v=346';
+import { digEntries, GX } from './ground.js?v=347';
+import { washAt, washOver, inWater } from './water.js?v=347';
 
 const TONES = ['#4a3c2a', '#665232', '#867040', '#a68e50', '#c4ac66', '#dcc884', '#efe2ac'], MUD = ['#4e3a2c', '#664c36', '#7e6044'], GREEN = ['#5f7d3a', '#7f9c48'];
 function paint(p) {

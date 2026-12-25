@@ -7,10 +7,10 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { mindOf } from '../mind.js';
-import { force } from '../../world/claims.js?v=346';
+import { force } from '../../world/claims.js?v=347';
 import { openWay } from '../../world/height.js';
 import { FEET } from '../../world/solid.js';
-import { SWING, WHY, blow, fit, foodOn, filchFrom, gap, humOf, rage, swing, tally, toPart, wrong } from '../../world/brawl.js?v=346';
+import { SWING, WHY, blow, fit, foodOn, filchFrom, gap, humOf, rage, swing, tally, toPart, wrong } from '../../world/brawl.js?v=347';
 
 const TPD = TICKS_PER_DAY, NEAR = 0.8;                                    // NEAR: a esa distancia se alcanzan con el puño
 const posOf = (w, e) => w.get(e, 'Position');
