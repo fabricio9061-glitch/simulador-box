@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v317 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v318 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -12,7 +12,13 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-No queda ninguno. Con la v305 se terminaron los que el dueño había dejado en pausa el 25 dic.
+1. **Que los aldeanos tapen las madrigueras que les traen problemas** (aprobado el 25 dic). A medias y **sin fusionar**, en la rama `claude/project-thread-334ote`.
+   - **Cómo tiene que ser:** solo si molestan (comen del campo, rondan el corral, o el oso se mete en el pueblo). Un aldeano va, espanta a los de adentro y tapa la boca con tierra; si tiene hambre puede cazar al que sale. Los animales escapan y cavan otra más lejos. Con un zorro o un oso adentro van armados o en grupo. Cada uno decide, y a algunos les da pena, sobre todo si hay crías.
+   - **Qué hay:** `src/world/den-trouble.js` (el daño, quién la vio, qué opina cada uno, el grupo) y `src/ai/jobs/fill-jobs.js` (el trabajo), más los enganches en la simulación, el guardado, el sonido y el dibujo.
+   - **Qué anduvo, en escenas armadas** (madriguera y daño puestos a mano): conejos y ratones (2026), un aldeano que oyó crías y la dejó en paz (2026), zorro con crías (2026) y oso en grupo de cuatro (2026 y 11). Conejos y ratones cavaron otras a entre 14 y 22 casillas.
+   - **Qué falla:** en partidas normales, hasta el día 13 o 14 (2026, 11 y 777), **no taparon ninguna**. El daño de conejos y ratones que se vio no pasó de 0,35 y se actúa desde 1 (`ENOUGH` en `den-trouble.js`): hay que ajustar esa cuenta. En la 777 un oso pasó el límite, la gente quería ir y no lo hizo: falta ver por qué. En la escena del zorro de la 777 el grupo esperó y desistió.
+   - **Sin probar:** el dibujo corregido de la boca tapada, que el oso o la madre corran a la gente, cazar al conejo que sale, guardar y cargar, y el celular.
+   - **Para publicar:** número de versión, `?v=` de `diggings.js` y `entity-render.js` en todos los que los importan, README, REGLAS y ARQUITECTURA.
 
 ## Preguntas abiertas para el dueño
 
