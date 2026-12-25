@@ -5,7 +5,8 @@
 // · nestling: los pichones en el nido (búho, águila, buitre, garza, golondrina): bola de plumón con la cabeza grande,
 //   el pico de su especie, muñones de ala que sacuden; piden comida con el pico abierto estirando el cuello cuando tienen
 //   hambre o cuando llega un padre; dormitan; de noche, duermen.
-import { R, px, oval, line, bake, blink } from './rig-kit.js?v=246';
+import { R, px, line, bake, blink } from './rig-kit.js?v=247';
+import { flesh, voval } from './flesh.js?v=247';
 
 const BABY = new Map();
 export function babyScaled(P, k, key) {
@@ -51,16 +52,15 @@ export function nestling(c, s, t) {
     }
     // el cuerpo: bola de plumón, más clara arriba a la izquierda, con pelusa suelta en el borde
     const rx = 4.4 * sm, ry = 3.6 * sm;
-    oval(cx, by, rx, ry, N.dn); oval(cx - 0.6, by - 0.6, rx - 0.8, ry - 0.8, N.down);
-    for (let a = 0; a < 10; a++) { const an = a / 10 * Math.PI * 2 + s.q; if (Math.sin(an) > 0.6) continue; px(Math.round(cx + Math.cos(an) * (rx + 0.6)), Math.round(by + Math.sin(an) * (ry + 0.5)), a % 3 ? N.down : N.dn); }   // pelusa
+    flesh([[cx - 0.8, by + 0.2, ry], [cx + 0.8, by, ry]], { base: N.down, belly: N.dn, bellyAt: 0.4 }, { fur: { n: 0.5, e: 0.9, s: 1.3 }, u: s.q * 9 });   // plumón: mechones que asoman
     // los muñones de ala (los sacude de vez en cuando)
     line(Math.round(cx - rx + 1), Math.round(by - (flapW ? 2 : 0)), Math.round(cx - rx - (flapW ? 1 : 0)), Math.round(by + 1 - (flapW ? 3 : 0)), N.dn);
     // la cabeza, grande para el cuerpo; pidiendo, estira el cuello para arriba
     const hr = (N.disc ? 3.1 : 2.6) * sm, hx = cx + 1.2 * sm + look * 0.6, hy = by - ry - hr * 0.55 - up - (doze ? -1.2 : 0);
     if (up) { R(Math.round(hx - 1), Math.round(hy + hr - 1), 2, up + 1, N.down); }
-    oval(hx, hy, hr, hr * 0.95, N.disc ? N.dn : N.face === N.down ? N.down : N.dn);
-    if (N.disc) oval(hx + 0.4, hy + 0.2, hr - 0.7, hr - 0.9, N.face);    // el disco de la cara del búho
-    else if (N.face !== N.down) oval(hx + 0.6, hy, hr - 0.8, hr - 0.9, N.face);
+    voval(hx, hy, hr, hr * 0.95, N.face === N.down ? N.down : N.dn, { seam: true });
+    if (N.disc) voval(hx + 0.4, hy + 0.2, hr - 0.6, hr - 0.8, N.face, { bias: 0.3 });   // el disco de la cara del búho
+    else if (N.face !== N.down) voval(hx + 0.6, hy, hr - 0.7, hr - 0.8, N.face, { bias: 0.15 });
     if (N.crest) { px(Math.round(hx - 1), Math.round(hy - hr - 0.5), N.down); px(Math.round(hx), Math.round(hy - hr - 1), N.dn); px(Math.round(hx + 1), Math.round(hy - hr - 0.5), N.down); }   // el plumón de punta en la coronilla
     if (N.mask) px(Math.round(hx + 0.6), Math.round(hy - 0.3), N.mask);
     // los ojos

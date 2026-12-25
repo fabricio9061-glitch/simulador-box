@@ -7,23 +7,23 @@
 // · el pichón de golondrina: con hambre estira el cuello y abre el pico pidiendo comida, más cuando algo le llama la
 //   atención (los padres que llegan); lleno, se acurruca y dormita;
 // · la cría del mono, prendida del lomo de la madre: mira lo mismo que mira la madre, se acomoda, parpadea y mueve la cola.
-import { FISH2, SHARK_FIN2, SWCHICK2, MONKEY2 } from './critter-art.js';
-import { C, PI, clamp, frac, q, px, stamp, warp, tilt, bake, blink, line, oval, tri } from './rig-kit.js?v=246';
+import { SHARK_FIN2, SWCHICK2, MONKEY2 } from './critter-art.js';
+import { C, PI, clamp, frac, q, px, stamp, warp, tilt, bake, blink, line, put, origin } from './rig-kit.js?v=247';
+import { tones } from './pixel-light.js?v=247';
+import { flesh } from './flesh.js?v=247';
+import { paintFish } from './fish.js?v=247';
 
 const sub = (rows, x0, x1, y0, y1) => rows.slice(y0, y1 + 1).map(r => r.slice(x0, x1 + 1));
 
 // ---- pez que salta ----
-// El dibujo mira a la derecha; la columna 0 es la cola. Cada columna baja según la curva del cuerpo.
-const FIW = 15, FIH = 12, FOX = 1, FOY = 3;
+// El dibujo mira a la derecha (fish.js).
+const FIW = 22, FIH = 18;
 export function fishDraw(c, s, t) {
-  const sea = !!c.sea, rows = sea ? FISH2.sea : FISH2.lake, p = c.p ?? 0.5;
+  const sp = c.sp ?? (c.sea ? 3 : 0), p = c.p ?? 0.5;
   const arch = q(clamp((p - 0.5) * 2.2, -1.2, 1.2), 4);                 // subiendo: la cola abajo; cayendo: la cola arriba
   const flick = Math.round(Math.sin(t * 38 + s.q * 9) * 1.4);            // la cola coletea en el aire
-  const key = `${sea ? 1 : 0}${arch},${flick}`;
-  const img = bake(s, key, FIW, FIH, () => {
-    warp(rows, FOX, FOY, i => Math.round(arch * ((10 - Math.min(10, i)) / 10) ** 2 * 3) + (i < 3 ? flick : 0));
-  });
-  return { img, ax: FOX + 6, ay: FOY + 6 };
+  const img = bake(s, `${sp}${arch},${flick}`, FIW, FIH, () => { origin(12, 9); paintFish(12, 2.9, { sp, arch, flick }); origin(0, 0); });
+  return { img, ax: 11, ay: 10 };
 }
 
 // ---- tiburón ----
@@ -33,7 +33,7 @@ const SBW = 64, SBH = 22, SOX = 2, SOY = 2;
 // al arrancar queda atrás y al frenar sigue de largo; el cuerpo se ve de costado bajo el agua, con el lomo oscuro y la panza
 // clara, la aleta pectoral que se abre al frenar, la cola con el lóbulo de arriba más largo, las branquias y el ojo; la
 // aleta de arriba (que asoma del agua) se echa atrás con la velocidad y se mece con el cuerpo.
-const SH = { back: '#3e4c5c', base: '#5a6a7a', belly: '#c8d0d8', fin: '#4a5a6a', dark: '#2a3440', eye: '#0e1218' };
+const SH = { back: '#4b5b6b', base: '#738595', belly: '#e6eaec', fin: '#566777', dark: '#2a3440', eye: '#0e1218' };
 const SH_N = 14, SH_L = 54;
 const SH_R = i => { const u = i / (SH_N - 1); return u < 0.12 ? 1.6 + u * 18 : u < 0.4 ? 3.8 + (0.4 - u) * 1.2 : Math.max(0.8, 4.2 * (1 - (u - 0.4) / 0.6) ** 1.3); };
 export function sharkDraw(c, s, t) {
@@ -51,25 +51,21 @@ export function sharkDraw(c, s, t) {
   const key = P.map(p => Math.round(p[1] * 2)).join(',') + (brake > 0.4 ? 'b' : '') + gape;
   const img = bake(s, key, SBW, SBH, () => {
     const [tx, ty] = P[SH_N - 1], [qx, qy] = P[SH_N - 3], a = Math.atan2(ty - qy, tx - qx);
-    const lobe = (ang, len, col) => line(tx, ty, tx + Math.cos(a + ang) * len, ty + Math.sin(a + ang) * len, col, 2);
-    lobe(-0.95, 8, SH.fin); lobe(0.8, 5, SH.fin);                       // la cola: el lóbulo de arriba más largo
-    for (let i = 0; i < SH_N - 1; i++) {                                 // el cuerpo, vértebra por vértebra
-      const [x0, y0] = P[i], [x1, y1] = P[i + 1];
-      for (let k = 0; k < 4; k++) { const f = k / 4, r = SH_R(i + f); oval(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, r, r, SH.base); }
-    }
-    for (let i = 0; i < SH_N - 1; i++) {                                 // el lomo oscuro y la panza clara
-      const [x, y] = P[i], r = SH_R(i);
-      line(x - seg / 2, y - r + 0.6, x + seg / 2, y - r + 0.6, SH.back, Math.max(1, Math.round(r * 0.6)));
-      if (i < SH_N * 0.6) line(x - seg / 2, y + r * 0.55, x + seg / 2, y + r * 0.55, SH.belly, Math.max(1, Math.round(r * 0.5)));
-    }
-    const [dx2, dy2] = P[Math.round(SH_N * 0.68)]; tri(dx2 - 1, dy2 - SH_R(SH_N * 0.68), dx2 - 3, dy2 - SH_R(SH_N * 0.68) - 2.5, dx2 + 1, dy2 - SH_R(SH_N * 0.68), SH.fin);   // la segunda aleta de arriba
+    const T = tones(SH.fin);
+    // una aleta: nace en un tramo de A a B y termina en punta; el borde de adelante con luz, el de atrás en sombra
+    const fin = (ax, ay, bx2, by2, px1, py1, C = T) => { const n = Math.ceil(Math.hypot(px1 - ax, py1 - ay) * 1.8); for (let i = 0; i <= n; i++) { const f = i / n, bow = Math.sin(f * PI) * 0.16, x0 = ax + (px1 - ax) * f, y0 = ay + (py1 - ay) * f, x1 = bx2 + (px1 - bx2) * f + (x0 - bx2) * bow, y1 = by2 + (py1 - by2) * f + (y0 - by2) * bow, m = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.5)); for (let k = 0; k <= m; k++) put(x0 + (x1 - x0) * k / m, y0 + (y1 - y0) * k / m, C[k / m < 0.25 ? 4 : k / m > 0.75 ? 2 : 3]); } };
+    const up = (ang, len) => [tx + Math.cos(a + ang) * len, ty + Math.sin(a + ang) * len];
+    fin(tx + 2.5, ty - 0.8, tx - 0.5, ty + 0.6, ...up(0.95, 9)); fin(tx + 2.5, ty + 0.6, tx - 0.5, ty, ...up(-0.85, 6));   // la cola: el lóbulo de arriba más largo
+    const at = i => [P[i][0], P[i][1], SH_R(i)], [d2x, d2y, d2r] = at(9), [vx, vy, vr] = at(8);
+    fin(d2x + 1.5, d2y - d2r + 0.6, d2x - 1.5, d2y - d2r + 0.6, d2x - 3, d2y - d2r - 2.6); fin(vx + 1.5, vy + vr - 0.8, vx - 1.5, vy + vr - 0.8, vx - 3, vy + vr + 2);   // la segunda de arriba y la de abajo
+    flesh(P.map((_, i) => at(i)), { base: SH.base, back: SH.back, belly: SH.belly, backAt: -0.12, bellyAt: 0.34 }, { fur: { n: 0.12, e: 0, s: 5 } });
     const [px0, py0] = P[3], fa = 0.55 - brake * 0.6;                    // la pectoral: se abre para frenar
-    tri(px0, py0 + 2, px0 - Math.cos(fa) * 7, py0 + 2 + Math.sin(fa) * 7, px0 - 3, py0 + 3.5, SH.fin);
+    fin(px0 + 2, py0 + 1.6, px0 - 2.2, py0 + 2.4, px0 - Math.cos(fa) * 9, py0 + 2 + Math.sin(fa) * 9);
     const [hx, hy] = P[0];
-    for (let g = 0; g < 3; g++) line(hx - 8 - g * 2, hy - 0.5, hx - 8 - g * 2, hy + 1, SH.back);   // las branquias
-    px(Math.round(hx - 3), Math.round(hy - 1), SH.eye);
-    line(hx - 4, hy + 1.6 + gape, hx, hy + 1, SH.dark);                   // la boca (abierta cuando ataca)
-    if (gape) { line(hx - 4, hy + 2.5, hx - 1, hy + 2.5, '#e8e4dc'); }
+    for (let g = 0; g < 4; g++) line(hx - 8 - g * 1.6, hy - 0.8, hx - 8.6 - g * 1.6, hy + 1, g & 1 ? SH.back : SH.dark);   // las branquias
+    px(Math.round(hx - 3), Math.round(hy - 1), SH.eye); px(Math.round(hx - 4), Math.round(hy - 2), SH.dark); px(Math.round(hx + 0.6), Math.round(hy - 0.6), SH.dark);
+    line(hx - 5, hy + 2 + gape, hx - 1, hy + 1.4, SH.dark);               // la boca (abierta cuando ataca)
+    if (gape) { line(hx - 5, hy + 3, hx - 2, hy + 3, '#8a3038'); for (let k = 0; k < 3; k++) px(Math.round(hx - 5 + k * 1.6), Math.round(hy + 2.4), '#ffffff'); }
   });
   // la aleta de arriba: se echa para atrás con la velocidad y se mece con la onda del cuerpo
   const f = (s.fin ??= {}); f.t = s.t; f.fps = s.fps; f.pick = s.pick;
