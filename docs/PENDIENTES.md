@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v336 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v337 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v336 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v337 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -80,7 +80,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
-- La tierra radiactiva con vida propia y las secuelas (v336): si le gustan las plantas, las marcas de los animales y cuántas crías nacen distintas. Se probó en las semillas 2026, 11 y 777 unos 3 días de juego con la tierra ya envejecida a mano; pintarla y limpiarla en PC y en celular simulado; y guardar y cargar. Los nacimientos con marcas se vieron solos, con los padres marcados a mano. También 12 días seguidos, hasta el otoño, con una bomba gigante y un parche pintado en cada isla: crece día por día, la de la bomba se achica y la pintada queda igual, y nacieron solos entre 1 y 3 animales con marcas por isla. Falta el invierno, verla sanar del todo y varias generaciones de animales adentro.
+- La tierra radiactiva con vida propia y las secuelas (v337): si le gustan las plantas, las marcas de los animales y cuántas crías nacen distintas. Se probó en las semillas 2026, 11 y 777 unos 3 días de juego con la tierra ya envejecida a mano; pintarla y limpiarla en PC y en celular simulado; y guardar y cargar. Los nacimientos con marcas se vieron solos, con los padres marcados a mano. También 12 días seguidos, hasta el otoño, con una bomba gigante y un parche pintado en cada isla: crece día por día, la de la bomba se achica y la pintada queda igual, y nacieron solos entre 1 y 3 animales con marcas por isla. Falta el invierno, verla sanar del todo y varias generaciones de animales adentro.
 - Los íconos de estado (v335): si le gustan y si se entiende qué quiere decir cada uno. Se miraron todos juntos con estados puestos a mano, de cerca, de lejos, en celular simulado y con la placa de video; también en un pueblo de 27, casi todos con algún estado, y en la ficha, en PC y en celular simulado.
 - Los reinos se disputan la fauna (v330): si le gusta y si pasa mucho o poco. Preparando el caso en las semillas 777, 2026 y 11 se vio cazar, pescar y llevarse un animal en tierra ajena, que los vean, el reclamo y la pelea, ganada por uno y por otro. Sin preparar nada, en 4 días de la semilla 777 se pelearon y terminaron en guerra por los animales; en la 11 solo se dieron cuenta de que la caza cercana era del vecino, y en la 2026 no pasó nada. Falta ver al rey empezar una guerra por la comida, el permiso del que la gana y la pesca en barco frente a la costa de otro.
 - Nada encimado (v328): si ya no ve nada mal. En las semillas 2026, 11 y 777, con pueblos de 2 a 4 días, no quedó nada encimado; una partida guardada de la v323 se acomodó al abrirla. No se mira la copa de un árbol sobre otro árbol, ni la gente y los animales (eso es `bodies-apart.js`). Falta un pueblo grande de muchos días, con murallas y castillo ganado jugando (el castillo se probó puesto a mano).
@@ -113,6 +113,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Los que nadan a x10 (v314): si ya no saltan en su teléfono. Se midió cuadro por cuadro a x1, x3 y x10, y a x10 también con 20 y 30 cuadros por segundo, siempre en un navegador de escritorio.
 - Hormigueros chicos (v287): si ahora le gustan. En invierno no se miraron.
 - La lápida de un aldeano muerto junto al campamento puede quedar encimada con la carpa: `memorial.js` busca lugar con `canPile` y no pasa por la regla de «nada encimado». Salió una vez en la semilla 11.
+- Las fichas con el mismo estilo (v336): se abrieron más de cien, en PC y en pantalla de celular simulada. Falta un teléfono de verdad y que el dueño diga si le gusta el modelo de la vaca para todo.
 - La frontera solo con lo construido (v333): se probó con una casa y con una muralla armadas a mano y en partidas de 3 y 6 días. Falta ver una muralla que levanten los aldeanos solos, con la frontera creciendo por tramos.
 - La muralla de un solo contorno (v286): si ahora le gusta. Se probó con dos pueblos en las semillas 2026, 11 y 777, también arreglando murallas viejas. Levantarla lleva días: la gente enferma o sin techo tiene otras urgencias, y mientras tanto se ve a medio hacer. El cierre de la frontera cuando un pueblo se rebela se probó cambiándolo de reino a mano.
 - Las ballenas hundidas (v297): vio la captura y le gustó; falta que las vea en el juego.
