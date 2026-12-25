@@ -57,6 +57,6 @@ export function clearDens(w, grid, villages) {
     grid.blocked[y * W + x] = 0; grid.blocked[at[1] * W + at[0]] = 1;
     p.x = at[0] + 0.5; p.y = at[1] + 0.5; grid.buildVersion++; n++;
   }
-  if (walls) for (const v of villages) if (v.walled && v.center) planWalls(w, grid, v);   // la muralla se cierra por el borde de la montaña
+  if (walls) for (const v of villages) if (v.walled && v.center) planWalls(w, grid, v, villages[0]);   // la muralla se cierra por el borde de la montaña
   return n;
 }

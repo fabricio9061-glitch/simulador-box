@@ -30,7 +30,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - La muralla encierra casas, campos y corrales, y tiene forma de pueblo, no de cuadrado.
 - **El pueblo tiene orden** (25 dic: "hay que trabajar en la inteligencia de los aldeanos para colocar sus muros, sus construcciones"). Casas en fila y unidas por caminos con la fogata, un campo compacto y no parches sueltos, muralla de tramos derechos que se apoya en el agua, y nada encimado con ella. Una casa hecha no se muda.
 - **Las fronteras siguen el terreno** (25 dic: "hay que trabajar en cómo se delinean las fronteras"): ríos, costa y montaña, con una línea curva, nunca en escalones. Se tienen que ver también sobre el bosque.
-- **Reinos** (25 dic: "ahí hay un rey y lo demás son pueblos"; "puedo hacer que se revolucione pero al rey no les gusta eso"): un rey con varios pueblos del mismo color, y pueblos que se pueden rebelar. Mandó capturas de WorldBox como referencia: sirven las ideas, nunca su arte, sus diseños ni sus números.
+- **Reinos** (25 dic: "ahí hay un rey y lo demás son pueblos"; "puedo hacer que se revolucione pero al rey no les gusta eso"): un rey con varios pueblos del mismo color, y pueblos que se pueden rebelar. Mandó capturas de WorldBox como referencia: sirven las ideas, nunca su arte, sus diseños ni sus números. Desde la v267, el pueblo que pone quien juega se suma al reino del pueblo más cercano.
 - Osos y lobos pueden atacar aldeanos; el jaguar, rara vez. La gente armada se defiende y puede ganar.
 - Lo que da un animal cazado tiene que servir para algo.
 

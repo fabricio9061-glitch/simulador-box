@@ -250,6 +250,7 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 
 ### Fronteras (v261)
 
+- Un reino, un solo borde (v267): la línea fuerte rodea todos sus pueblos; entre un pueblo y otro va una línea a rayas, más clara y sin franja.
 - Una curva suave entre casillas, nunca en escalones. Donde el límite es agua o roca no hay línea.
 - De cerca: 16 puntos por casilla, línea de 2 puntos del color del pueblo y una franja translúcida hacia adentro (0,36 y después 0,16).
 - De lejos: 8 puntos por casilla, encima de los árboles, línea entera y un tinte de 0,14 en todo el territorio.

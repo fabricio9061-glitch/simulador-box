@@ -2,8 +2,10 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { childrenOf, nameOf } from './family.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
+import { factionOf } from './kingdoms.js';
+import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js';
 
-// Orden social: un líder elegido por votación (o heredero), su carácter y la aprobación del pueblo.
+// Orden social: quien manda (votado, heredero o nombrado por el rey, ver realm.js), su carácter y la aprobación del pueblo.
 // carácter: justo (+aprobación), generoso (mucha aprobación, se trabaja un poco menos), tirano (-aprobación, se trabaja más).
 export const TEMPERS = {
   justo: { label: 'justo', approval: 0.05, work: 1 },
@@ -29,7 +31,19 @@ function kin(w, a, b) {
   const fa = w.get(a, 'Family'), fb = w.get(b, 'Family');
   return fa.partner === b || fa.mother === b || fa.father === b || fb.mother === a || fb.father === a || (fa.mother != null && fa.mother === fb.mother);
 }
-function elect(w, village, tick, exclude = null) {
+// En un pueblo del reino decide el rey; en la capital (o si el reino está sin rey) se vota.
+function choose(w, grid, root, village, tick, exclude = null) {
+  const cap = root && !isCapital(village) ? capitalOf(root, village) : null, king = cap?.leader, real = w.real ?? w;
+  if (king == null || !real.has(king, 'Health')) return elect(w, village, tick, exclude, root);
+  const people = adults(w).filter(e => e !== exclude);
+  if (!people.length) return null;
+  const best = people.reduce((a, b) => (respect(w, b) > respect(w, a) ? b : a)), e = appoint(real, grid, root, village, king, best, exclude), kin = kinWord(real, king, e);
+  setLeader(w, village, e, 'gov');
+  const text = `${rankLabel(real, king) === 'reina' ? 'La reina' : rankLabel(real, king) === 'rey' ? 'El rey' : 'El líder'} ${nameOf(real, king)} nombró ${rankLabel(real, e, 'gov')} de ${factionOf(village).name} a ${kin ? `${kin}, ` : ''}${nameOf(real, e)}`;
+  log(village, tick, text); log(cap, tick, text);
+  return e;
+}
+function elect(w, village, tick, exclude = null, root = null) {
   const people = adults(w).filter(e => e !== exclude);
   if (!people.length) return null;
   const votes = new Map();
@@ -42,14 +56,14 @@ function elect(w, village, tick, exclude = null) {
     votes.set(best, (votes.get(best) ?? 0) + 1);
   }
   const [winner, n] = [...votes].sort((a, b) => b[1] - a[1])[0];
-  setLeader(w, village, winner);
-  log(village, tick, `${nameOf(w, winner)} fue ${w.get(winner, 'Sex').sex === 'F' ? 'elegida' : 'elegido'} líder con ${n} de ${people.length} votos (${temperLabel(w, winner)})`);
+  setLeader(w, village, winner, rankIn(w, root, village));
+  log(village, tick, `${nameOf(w, winner)} fue ${w.get(winner, 'Sex').sex === 'F' ? 'elegida' : 'elegido'} ${rankLabel(w, winner)} con ${n} de ${people.length} votos (${temperLabel(w, winner)})`);
   return winner;
 }
-function setLeader(w, village, e) {
+function setLeader(w, village, e, rank = 'leader') {
   if (village.leader != null) w.remove(village.leader, 'Leader');
   village.leader = e; village.leaderName = e != null ? nameOf(w, e) : null;   // el nombre queda aunque el cuerpo desaparezca
-  if (e != null) w.add(e, 'Leader', { since: 0 });
+  if (e != null) { w.add(e, 'Leader', { since: 0, rank }); const f = w.get(e, 'Family'); village.leaderFamily = f && { mother: f.mother, father: f.father }; }
   village.lowSince = null;
 }
 
@@ -74,17 +88,27 @@ function targetApproval(w, village) {
   return Math.max(0, Math.min(1, t));
 }
 
-export function societySystem(w, village, tick) {
+export function societySystem(w, village, tick, root = null, grid = null) {
   if (!village || tick % 300) return;
   village.approval ??= 0.6;
   const leader = village.leader;
-  if (leader != null && !w.has(leader, 'Health')) {                  // murió el líder: hereda un hijo adulto si el pueblo lo acepta
+  const moved = leader != null && w.has(leader, 'Health') && (w.get(leader, 'Home')?.village ?? 0) !== (village.id ?? 0);   // se fue a otro pueblo (a heredar la corona)
+  if (moved) { village.leader = null; choose(w, grid, root, village, tick); }
+  else if (leader != null && !w.has(leader, 'Health')) {             // murió quien mandaba: en la capital hereda su familia si el pueblo lo acepta; en los demás nombra el rey
     const name = village.leaderName ?? nameOf(w, leader);
-    const heir = childrenOf(w, leader).filter(c => w.has(c, 'Home') && lifeStage(w, c) !== 'young').sort((a, b) => w.get(b, 'Age').ticks - w.get(a, 'Age').ticks)[0];
+    const rank = rankIn(w, root, village), was = { king: '', gov: 'que gobernaba el pueblo', leader: 'el líder' }[rank], real = w.real ?? w;
+    const heir = root ? (rank === 'gov' ? null : heirOf(real, root, village, leader)) : childrenOf(w, leader).filter(c => w.has(c, 'Home') && lifeStage(w, c) !== 'young')[0] ?? null;
     village.leader = null;
-    if (heir != null && village.approval >= 0.5) { setLeader(w, village, heir); log(village, tick, `Murió ${name}; ${w.get(heir, 'Sex').sex === 'F' ? 'su hija' : 'su hijo'} ${nameOf(w, heir)} hereda el liderazgo`); }
-    else { log(village, tick, `Murió ${name}, el líder; la aldea vota de nuevo`); elect(w, village, tick); }
-  } else if (leader == null) elect(w, village, tick);
+    if (heir != null && village.approval >= 0.5) {
+      const from = w.get(heir, 'Home').village ?? 0;
+      if (from !== (village.id ?? 0)) moveTo(real, village, heir);         // vivía en otro pueblo del reino: vuelve a la capital
+      const other = w.get(heir, 'Leader') != null; if (other) w.remove(heir, 'Leader');
+      setLeader(w, village, heir, rank);
+      const kin = childrenOf(w, leader).includes(heir) ? (w.get(heir, 'Sex').sex === 'F' ? 'su hija' : 'su hijo') : w.get(heir, 'Sex').sex === 'F' ? 'su hermana' : 'su hermano';
+      log(village, tick, `Murió ${name}; ${kin} ${nameOf(w, heir)} ${rank === 'king' ? `hereda la corona y es ${w.get(heir, 'Sex').sex === 'F' ? 'la nueva reina' : 'el nuevo rey'}` : 'hereda el liderazgo'}`);
+    }
+    else { log(village, tick, rank === 'king' ? `Murió ${name} sin nadie que heredara la corona: la capital vota` : rank === 'gov' ? `Murió ${name}, ${was}` : `Murió ${name}, ${was}; la aldea vota de nuevo`); choose(w, grid, root, village, tick); }
+  } else if (leader == null) choose(w, grid, root, village, tick);
   village.approval += (targetApproval(w, village) - village.approval) * 0.25;
   if (village.approval < 0.25) {                                      // descontento: si dura 2 días, revuelta
     village.lowSince ??= tick;
@@ -92,7 +116,7 @@ export function societySystem(w, village, tick) {
       const old = village.leader;
       log(village, tick, `Revuelta: la aldea depuso a ${village.leaderName}`);
       setLeader(w, village, null);
-      elect(w, village, tick, old);
+      choose(w, grid, root, village, tick, old);
       village.approval = 0.45;
     }
   } else village.lowSince = null;

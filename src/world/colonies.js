@@ -4,15 +4,15 @@ import { foundVillage } from './village.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { relation } from './diplomacy.js';
 import { childrenOf, nameOf } from './family.js';
+import { joinRealm, capitalOf } from './realm.js';
 
 // Colonias: cuando una aldea se llena (12 habitantes y 5 casas), una pareja joven (dos si son 16 o más) se va con sus hijos y
-// provisiones a fundar un pueblo nuevo a unas 30-50 casillas. La colonia tiene su propio nombre y un color parecido
-// al de su madre, crece sola y empieza aliada con ella. Como mucho 7 aldeas en el mapa, y una colonia cada 12 días por aldea.
+// provisiones a fundar un pueblo nuevo a unas 30-50 casillas. La colonia tiene su propio nombre, crece sola
+// y es del mismo reino que su madre. Como mucho 7 aldeas en el mapa, y una colonia cada 12 días por aldea.
 const PEOPLE = 12, HUTS = 5, MAX_TOWNS = 7, EVERY = 12 * TICKS_PER_DAY;
 const NAMES = ['Brisaclara', 'Sauceda', 'Altamira', 'Robledal', 'Fuentesol', 'Lomaverde', 'Villacorza', 'Peñaroja', 'Valleluz', 'Arroyuelo'];
 
 function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); if (v.log.length > 30) v.log.shift(); }
-const shade = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + 255 * k).toString(16).padStart(2, '0')).join('');
 
 // Parejas que pueden irse: los dos adultos, sanos, sin cargo (ni líder ni soldado) y viviendo en esta aldea.
 function settlersOf(w, v, rng, pairsMax) {
@@ -56,7 +56,7 @@ export function colonySystem(w, grid, root, rng, tick, pop = []) {
     if (!c) { v.colonyAt = tick; continue; }                         // sin lugar: se quedan y vuelven a buscar casa
     const used = new Set(towns.map(t => factionOf(t).name));
     const mother = factionOf(v);
-    c.faction = { name: NAMES.find(n => !used.has(n)) ?? `Nueva ${mother.name}`, color: shade(mother.color, 0.38) };
+    c.faction = { name: NAMES.find(n => !used.has(n)) ?? `Nueva ${mother.name}`, color: mother.color };
     c.mother = v.id ?? 0;
     // provisiones que se llevan del almacén
     const from = w.get(v.storage, 'Inventory').items, to = w.get(c.storage, 'Inventory').items;
@@ -71,6 +71,7 @@ export function colonySystem(w, grid, root, rng, tick, pop = []) {
       const o = relation(t, v.id ?? 0).opinion * 0.5, a = relation(t, id), b = relation(c, t.id ?? 0);
       a.opinion = b.opinion = o; a.seeded = b.seeded = true;
     }
+    joinRealm(root, c, capitalOf(root, v));
     v.colonyAt = c.colonyAt = c.founded = tick;
     const adults = settlers.filter(e => lifeStage(w, e) === 'adult').map(e => nameOf(w, e));
     const text = `${adults.join(', ')} partieron de ${mother.name} y fundaron la colonia de ${c.faction.name}`;
