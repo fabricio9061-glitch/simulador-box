@@ -59,13 +59,13 @@ export function waterNav(grid, kinds) {
 }
 
 // Pesca desde la orilla: casilla de aguas bajas con peces junto a tierra firme, cerca de (x, y).
-export function shoreSpot(grid, x, y, r = 22) {
+export function shoreSpot(grid, x, y, r = 22, bar = null) {      // bar: cuánto respeta el agua de otro reino (claims.js)
   let best = null, bd = Infinity;
   for (let ty = Math.max(1, y - r); ty <= Math.min(grid.h - 2, y + r); ty++) for (let tx = Math.max(1, x - r); tx <= Math.min(grid.w - 2, x + r); tx++) {
     const i = ty * grid.w + tx;
     if (grid.map.bio[i] !== B.shallow || fishAt(grid, i) < 1) continue;
-    const d = Math.hypot(tx - x, ty - y);
-    if (d >= bd) continue;
+    let d = Math.hypot(tx - x, ty - y);
+    if (d >= bd || (bar && (d += bar(i)) >= bd)) continue;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (grid.passable(tx + dx, ty + dy)) { best = { water: [tx, ty], land: [tx + dx, ty + dy] }; bd = d; break; }
   }
   return best;
@@ -151,12 +151,12 @@ export function makeBoat(w, grid, dock, kind) {
 }
 
 // Lugar de pesca para un barco: agua de su tipo con peces, lejos de la orilla, dentro de su alcance y alcanzable.
-export function seaSpot(grid, boat, rng) {
+export function seaSpot(grid, boat, rng, bar = null) {
   const def = BOATS[boat.kind], [hx, hy] = boat.home, nav = waterNav(grid, def.water);
   for (let k = 0; k < 30; k++) {
     const a = rng() * Math.PI * 2, r = def.range * (0.4 + rng() * 0.6);
     const x = Math.round(hx + Math.cos(a) * r), y = Math.round(hy + Math.sin(a) * r);
-    if (!isWater(grid, x, y, def.water) || fishAt(grid, y * grid.w + x) < 2) continue;
+    if (!isWater(grid, x, y, def.water) || fishAt(grid, y * grid.w + x) < 2 || (bar && bar(y * grid.w + x) === Infinity)) continue;
     const path = findPath(nav, hx, hy, x, y, { maxNodes: 5000 });
     if (path) return { at: [x, y], path };
   }

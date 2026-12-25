@@ -65,7 +65,7 @@ export function clearFront(grid, m, tick) {
   return n;
 }
 
-// Pone las vetas, una vez por mundo (se guarda en grid.coalLaid); también en las partidas de antes de la v330. Van al lado de donde entra
+// Pone las vetas, una vez por mundo (se guarda en grid.coalLaid); también en las partidas de antes de la v332. Van al lado de donde entra
 // una boca: así toda veta que se ve se puede trabajar.
 export function layCoal(grid) {
   if (grid.coalLaid || !grid.ore) return 0;

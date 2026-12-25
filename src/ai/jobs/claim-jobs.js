@@ -8,9 +8,10 @@ import { nameOf } from '../../world/family.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { bond } from '../../world/social.js';
 import { mindOf } from '../mind.js';
-import { dropSite } from '../../world/encroach.js?v=331';
-import { SOME, force, log, offend, sentAway } from '../../world/claims.js?v=331';
+import { dropSite } from '../../world/encroach.js?v=332';
+import { SOME, THE, force, log, offend, sentAway } from '../../world/claims.js?v=332';
 
+const over = k => (k === 'game' || k === 'fish' ? THE[k] : SOME[k]);            // "se pelearon por la caza"
 const spotOf = (w, e) => w.get(e, 'Position');
 export const CLAIM_JOBS = {
   Expel: {
@@ -37,12 +38,12 @@ export const CLAIM_JOBS = {
       m.path.length = 0; m.run = false; w.get(o, 'Mover').path.length = 0;
       if (Math.abs(q.x - p.x) > 0.1) { p.face = q.x > p.x ? 1 : -1; q.face = -p.face; }
       A.held = tick + 5;                                                  // mientras le reclaman no sigue sacando
-      if (job.k++ === 0) { job.label = `Le reclama a ${nameOf(w, o)}: ${A.item === 'berries' ? 'esa mata' : A.item === 'wheat' ? 'ese trigo' : 'esa tierra'} es de ${factionOf(ctx.village).name}`; floatText(p.x, p.y - 1.2, '¡Fuera de acá!', '#ffb08a', 'human'); }
+      if (job.k++ === 0) { job.label = `Le reclama a ${nameOf(w, o)}: ${A.item === 'berries' ? 'esa mata' : A.item === 'wheat' ? 'ese trigo' : A.item === 'game' || A.item === 'tame' ? 'ese animal' : A.item === 'fish' ? 'esta orilla' : 'esa tierra'} es de ${factionOf(ctx.village).name}`; floatText(p.x, p.y - 1.2, '¡Fuera de acá!', '#ffb08a', 'human'); }
       if (job.k < 35) return 'RUNNING';
       if (job.stand == null) {                                             // el otro lo piensa: ¿se va o se planta?
         job.stand = !w.has(o, 'Sick') && w.get(o, 'Health').hp > w.get(o, 'Health').max * 0.6 && mindOf(w, o).bold + (force(w, o) - force(w, e)) * 0.4 > 0.68;
         if (!job.stand) { this.leave(ctx, e, o, false); return 'DONE'; }
-        job.label = `Peleando con ${nameOf(w, o)} por ${SOME[A.item]}`; job.next = tick; job.hits = 0;
+        job.label = `Peleando con ${nameOf(w, o)} por ${over(A.item)}`; job.next = tick; job.hits = 0;
         (grid.eth ??= {}).peleaPorTierra = (grid.eth.peleaPorTierra ?? 0) + 1;
       }
       if (tick < job.next) return 'RUNNING';
@@ -65,7 +66,7 @@ export const CLAIM_JOBS = {
     fought(ctx, e, o, A, won) {
       const { w, tick, village } = ctx, ov = ctx.byId?.[w.get(o, 'Home')?.village ?? 0]; if (!ov) return;
       offend(w, ctx.byId[0] ?? village, village, ov, A.item, 0.6);
-      for (const v of [village, ov]) log(v, tick, `${nameOf(w, e)} y ${nameOf(w, o)}, de ${factionOf(ov).name}, se pelearon por ${SOME[A.item]}: ${won ? `${nameOf(w, o)} se fue golpeado`.replace('golpeado', w.get(o, 'Sex')?.sex === 'F' ? 'golpeada' : 'golpeado') : `${nameOf(w, o)} no se dejó echar`}`);
+      for (const v of [village, ov]) log(v, tick, `${nameOf(w, e)} y ${nameOf(w, o)}, de ${factionOf(ov).name}, se pelearon por ${over(A.item)}: ${won ? `${nameOf(w, o)} se fue golpeado`.replace('golpeado', w.get(o, 'Sex')?.sex === 'F' ? 'golpeada' : 'golpeado') : `${nameOf(w, o)} no se dejó echar`}`);
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.expel = null; ctx.w.get(e, 'Mover').run = false; (b.cooldown ??= {}).Expel = ctx.tick + TICKS_PER_DAY / 40; },
   },

@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v330 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v332 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v328 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v332 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -12,7 +12,61 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-(Nada pendiente: se hizo todo lo de esta lista.)
+- **Que los aldeanos construyan minas y extraigan carbón** (25 dic: "que los aldeanos construyan minas y extraigan carbon"). Está terminado en la rama `claude/minas-de-carbon`, **sin publicar**, con `main` hasta la v331 y numerado v332.
+  - **Hecho:** vetas de carbón en las laderas, la mina (abrirla, trabajarla, agotarse), la ficha al tocarla, el carbón en la herrería y en el fogón de invierno, y los documentos. Cómo está armado: "Las minas de carbón" en `ARQUITECTURA.md`.
+  - **Falta:** 1) traer `main`; si el número 332 ya se usó, tomar el siguiente en `VERSION`, en todos los `?v=` y donde los documentos de la rama dicen v332. 2) correr `node herramientas/revisar.mjs`, también con `--celular`. 3) publicar, mandarle al dueño una captura y borrar esta entrada.
+  - **Probado y sin probar:** en la línea "Minas de carbón (v332)" de más abajo. Las partidas largas se hicieron con `main` hasta la v327 (semilla 11) y la v329 (2026 y 777); con la v331 solo pruebas cortas.
+- **Que la tierra radiactiva tenga vida propia y deje secuelas, y poder pintarla desde Terreno.** Está terminada y probada en la rama `claude/tierra-radiactiva-viva` (**sin publicar**). Es lo más corto de esta lista: falta traer `main`, ponerle número y publicarla.
+  - **El pedido** (25 dic): a la propuesta de darle vida propia y secuelas en los animales, "Si como chernobyl"; "recuerda agregar el bioma en terreno"; "Busca información en google sobre como la radiación afecta el ambiente como en chernobyl".
+  - **Hecho en la rama:** la ficha «Radiactiva» en Terreno (lo pintado no sana solo; se limpia pintando otro bioma encima); con los días crecen hongo negro, setas, hojarasca, ajenjo, abedules ralos y pinos sin punta, y los troncos secos casi no se pudren; el animal que estuvo muy enfermo pierde pelo, ve menos y puede quedar sin cría; las crías pueden nacer con manchas blancas, oscuras, chicas y débiles o blancas, y se hereda. También corrige una mancha de color en el fondo de los cráteres y las ramas con nieve en primavera, que ya están en el juego publicado. README, REGLAS, ARTE, ARQUITECTURA y PENDIENTES ya están escritos en la rama.
+  - **Falta:** 1) traer `main`. La rama se numeró v331 y ese número ya lo usó otra versión: tomá el siguiente libre y cambialo en `VERSION`, en todos los `?v=` y donde los documentos de la rama dicen v331. Los choques van a ser casi todos por el `?v=`: igualalos en las tres versiones de cada archivo antes de juntar. 2) correr `node herramientas/revisar.mjs`, también con `--celular`. 3) publicar, mandarle al dueño una captura y borrar esta entrada.
+  - **Probado, con `main` hasta la v330:** `revisar.mjs` en PC y celular, sin errores; 3 días en las semillas 2026, 11 y 777 con la tierra envejecida a mano, con crías marcadas que nacieron solas; pintar en PC y celular, y limpiar en PC; guardar y cargar, y una partida sin los datos nuevos; que sane; y un pueblo que se muda. **Sin probar:** una partida larga, varias generaciones, el otoño y el invierno, y un aparato de verdad.
+  - **Lo que se averiguó de Chernóbil:** los pinos murieron enseguida y quedaron color óxido, y el abedul aguanta más ([bosques](https://en.wikipedia.org/wiki/Nuclear_fallout_effects_on_an_ecosystem)); los que rebrotan pierden la punta y quedan bajos y tupidos ([pinos](https://journals.nubip.edu.ua/index.php/Biologiya/article/view/11703)); hojas y troncos casi no se pudren ([Smithsonian](https://www.smithsonianmag.com/science-nature/forests-around-chernobyl-arent-decaying-properly-180950075/)); hay menos abejorros, mariposas y arañas ([insectos](https://pmc.ncbi.nlm.nih.gov/articles/PMC2679916)); las golondrinas tienen manchas blancas y sobreviven menos ([golondrinas](https://pmc.ncbi.nlm.nih.gov/articles/PMC1994720)); hay hongo negro y ranas más oscuras, y volvieron lobos, jabalíes y caballos porque no hay gente ([PopSci](https://www.popsci.com/environment/40-years-on-from-the-disaster-why-there-are-foxes-bears-and-bison-again-around-chernobyl/)). Los hongos que brillan no salen de ahí: no van.
+- **Que las guerras entre reinos no se junten ni vacíen los pueblos.** Está a medias en la rama `claude/menos-guerras` (sale de la v331, sin número de versión y **sin publicar**): seguí desde ahí.
+  - **Por qué:** el dueño pidió comprobar en partidas largas que los reinos compiten bien por los recursos. Compiten, pero se pasan. Medido con cuatro reinos de 12 personas, a unas 30 casillas, en las semillas 2026, 11 y 777 (código de la v323, de 16 a 22 días): hasta tres guerras a la vez en la 2026 y la gente bajó de 48 a 34 o 36 en la 2026 y la 777, y a 44 en la 11. En la 777, 16 muertes fueron por la guerra. Casi todos los reyes viven pendientes del oro y una reina fue a la guerra por eso.
+  - **Hecho en la rama** (`src/world/diplomacy.js` y `src/world/royal-needs.js`): un reino en guerra no empieza otra; las bajas apuran la paz, que con más de un 20 % de la gente perdida puede firmarse al día en vez de a los tres; y por oro casi nadie va a la guerra, salvo un tirano.
+  - **Falta:** medirlo. La prueba con la v331 (que ya trae la disputa por la fauna, v330) se cortó en los días 8 a 10 y no alcanza para decir si mejora. En la 777, el pueblo de Valdoro bajó de 12 a 3 personas en los días 6 a 8 con el cambio y también sin él: **lo hecho no frena una primera guerra tan dura**. Mirá por qué mueren tantos tan rápido y si conviene que los reyes esperen más para la primera guerra o que manden menos ataques. Después, las tres semillas hasta el día 18, comparadas con `main`, `revisar.mjs`, número de versión y publicar.
+  - **Ya se vio andar solo:** robos, dueños que echan a intrusos que se van sin pelear (3 en la 777), campos y tierra que cambian de lado, guerras por oro y por comida, y el permiso para sacar oro en la tierra del vencido (2026, día 15). **No se vio:** que alguien use ese permiso, el mojón en invierno y en el celular, y el rendimiento con muchos pueblos.
+  - **Ojo:** las partidas guardadas antes de la v331 pasaban hambre de más al abrirlas (el almacén no aceptaba nada). No compares con mediciones hechas así.
+
+### Que los aldeanos despidan a sus muertos (rama `claude/despedir-a-los-muertos`)
+
+**Lo que pidió** (25 dic, con la captura de un aldeano parado al lado de un cadáver sin reaccionar): "que hacen con los cadaveres los queman los entierran vio el cadaver y lo dejo ahi se lo comen los animales ? no sintio tristesa o algo asco miedo etc sentimientos humanos". El muerto era el rey y lo mató un rayo que tiró él: "queria probar si tenia una sprite special al morir quemado".
+
+**Qué pasa hoy en `main`:** el cuerpo de una persona es carne (`Carcass`, `human: true`): se lo comen los carnívoros y los carroñeros o se pudre en 3 días. Ningún aldeano reacciona a verlo. El duelo (`Grief`, 3 días, en `world/family.js`) le cae a la familia en el acto, aunque no lo sepa. La lápida (`world/memorial.js`) aparece sola y solo si lo mató un lobo, un oso o un zorro.
+
+**Hecho en la rama, sin probar** (un commit, sin número de versión): el aldeano que muere por un rayo se ve quemado (`'rayo'` en `BURNT` de `render/entity-render.js` y en `burntBody` de `world/sear.js`), y el charco de sangre sale solo si hubo herida (`bloody` de `render/dead.js`). Falta mirarlo con `__sb.god('bolt', x, y)` sobre un aldeano, de cerca y de lejos, y con uno muerto de viejo.
+
+**Falta todo lo demás.** Tiene que salir de la mente de cada uno, no de una regla de la aldea:
+
+1. **Sentir.** El que ve el cuerpo (o se entera charlando) siente pena, miedo o asco según quién era para él (familia, amigo, rival, rey), cómo murió, cuánto lleva ahí y su carácter (`mindOf`). La familia hace duelo cuando se entera, no antes. Se tiene que ver en el cuerpo (arrodillarse, taparse la cara, alejarse), en lo que piensa, en la ficha y en el estrés.
+2. **Enterrar o quemar.** Alguien se decide, lo lleva y otros ayudan; cada uno se inclina por una cosa o la otra según lo que vio hacer y el caso (enfermedad, invierno, lluvia, madera en el almacén: la madera se gasta de verdad). Mientras lo llevan, ningún animal lo come. Si nadie se anima, sigue como hoy.
+3. **La despedida.** Van los que lo querían, y les alivia el duelo. La del rey junta a todo el pueblo y deja una tumba distinta.
+4. **El rayo.** Idea nuestra, no de él: a unos les da miedo y otros lo toman como una señal.
+
+**Diseño pensado, sin escribir** (se puede cambiar): un archivo `world/farewell.js` (qué siente y qué quiere cada uno) y otro `ai/jobs/farewell-jobs.js` (reaccionar, llevar y enterrar, despedir), con el mismo esquema que `world/den-trouble.js` y `ai/jobs/fill-jobs.js`. Las ganas entran en `ai/utility.js`, los trabajos en `systems/ai.js` y los pensamientos en `ai/human-mind.js`. La tumba puede ser una `Structure` de tipo `memorial`, que ya esquivan los demás sistemas.
+
+**Trampas que ya vi leyendo el código:**
+- `deathSystem` le saca `Person` al muerto: hay que guardar antes en el `Carcass` su nombre, rango, pueblo, familia y quién lo quería. Por eso la ficha del cadáver no dice quién era y «extraña a…» muestra «?».
+- La boca o el fuego terminan con el cuerpo (`meat <= 0` o `rotAt`): si desaparece sin entierro, la familia igual se tiene que enterar.
+- Los que comen cadáveres se fijan cada uno por su lado (`carcassNear` en `ai/senses.js`, buitres, jaguar, cocodrilo, águila, cangrejo, moscas): protegerlo en un solo lugar no alcanza.
+- `memorialSystem` recibe solo el pueblo principal; con varios reinos hay que usar el del muerto.
+- Un cuerpo que alguien arrastra se mueve parejo con `car.pull` (ver `world/croc-haul.js`).
+
+**Probar:** muerte de viejo, por un lobo y del rey por un rayo; que lo entierren y que lo quemen; de noche, lejos del pueblo y con un lobo encima del cuerpo; guardar y cargar en el medio; varios días en las semillas 2026, 11 y 777.
+
+- **Peleas a golpes, cuchillo, cuerda y arco con flechas** (25 dic: "Entre aldeanos pueden pelear a golpes no necesitan armas tambien podriamos agregar mas objetos que se puedan hacer con los recursos que hay en el mundo como espadas cuchillos arcos etc"; aprobado con "Arranca"). **A medias en la rama `claude/peleas-y-objetos`**, con `main` hasta la v330 adentro. No está publicada.
+  - **Reglas acordadas:** se pelean por enojo, celos, un robo o un reclamo. Casi siempre termina cuando uno afloja, con moretones y rencor, y los amigos los separan. El arma queda para la guerra o para el que perdió la cabeza. Cada objeto nuevo sirve para algo y sale de lo que ya hay. Los motivos salen de la mente de cada uno, y no hay textos flotantes.
+  - **Hecho:** peleas (`src/world/brawl.js`, `src/ai/jobs/brawl-jobs.js`): discutir, pegarse, aflojar, separar, moretones en la cara, celos, robar comida con hambre. Cuchillo, cuerda (algodón, cuero o corteza), arco, flechas (piedra, hueso, obsidiana o madera) y red de pesca (`src/world/bow.js`, `src/ai/jobs/bow-jobs.js`, `src/render/arrows.js`, recetas en `src/world/workshops.js`). Con arco cazan, defienden el pueblo del lobo y le tiran a los patos; juntan plumas en la orilla y buscan las flechas erradas. Dibujos en `rig-human.js`; sonido del arco en `foley.js`.
+  - **Visto andando:** antes de juntar con la v330, en casos preparados: discutir y pegarse, un amigo que los separa, matar un lobo a flechazos, cazar un pato. Después de juntar, en las semillas 2026, 11 y 777, con materiales y rencores puestos a mano: hacen arcos y flechas, discuten, se pelean y los separan, sin errores.
+  - **Falta, en este orden:**
+    1. Traer `main` y tomar el número siguiente (la rama dice 331, que ya está usado): `VERSION` y todos los `?v=331`, un solo número para todos los módulos.
+    2. Correr 12 días normales en 2026, 11 y 777 (`node herramientas/pruebas-peleas/days.mjs semilla 12 14`). Antes del último ajuste casi no había peleas solas: por eso el roce entre caracteres que chocan pasó de 0,015 a 0,035 (`src/world/social.js`), y eso **no se probó**. Tiene que haber algunas peleas, no todos los días.
+    3. En la semilla 11, una crisis de furia (`Breakdown`, `villager-jobs.js`) dejó a 9 de 14 con moretones. Mirar si es demasiado y si las crisis se contagian.
+    4. Ver el robo de comida (nunca se lo vio pasar en la prueba `s3.mjs`), ir a buscar la flecha errada, la red, carnear con cuchillo y las piñas de un reclamo entre reinos (`Expel`).
+    5. Probar lo que se tocó al juntar y no se corrió en su caso: cazar y tirarle a un pato en tierra de otro reino (`trackAbroad` en `HuntGame` y `ShootBird`). El sonido del arco tampoco se escuchó.
+    6. Mirar de cerca el arco en la espalda, abrir una partida guardada vieja, `revisar.mjs`, capturas sin nada encimado, y el registro (README, REGLAS, ARTE, ARQUITECTURA). Sacar `herramientas/pruebas-peleas/` si no se quiere conservar (necesita Playwright).
+  - **Para más adelante, en otra versión:** escudo (madera y cuero) y espada de hierro para los soldados; barro cocido de la orilla para vasijas que guardan más comida y para ladrillos.
 
 ## Preguntas abiertas para el dueño
 
@@ -36,8 +90,11 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Los reinos se disputan la fauna (v330): si le gusta y si pasa mucho o poco. Preparando el caso en las semillas 777, 2026 y 11 se vio cazar, pescar y llevarse un animal en tierra ajena, que los vean, el reclamo y la pelea, ganada por uno y por otro. Sin preparar nada, en 4 días de la semilla 777 se pelearon y terminaron en guerra por los animales; en la 11 solo se dieron cuenta de que la caza cercana era del vecino, y en la 2026 no pasó nada. Falta ver al rey empezar una guerra por la comida, el permiso del que la gana y la pesca en barco frente a la costa de otro.
 - Nada encimado (v328): si ya no ve nada mal. En las semillas 2026, 11 y 777, con pueblos de 2 a 4 días, no quedó nada encimado; una partida guardada de la v323 se acomodó al abrirla. No se mira la copa de un árbol sobre otro árbol, ni la gente y los animales (eso es `bodies-apart.js`). Falta un pueblo grande de muchos días, con murallas y castillo ganado jugando (el castillo se probó puesto a mano).
+- Minas de carbón (v332): si le gusta cómo se ven y si hay poco o mucho carbón. Se probó hasta el invierno (días 22 a 24) con 12 aldeanos en las semillas 2026, 11 y 777: en las tres abrieron su mina solos (entre los días 6 y 11), sacaron entre 16 y 52 de carbón y lo quemaron en invierno. La herrería con carbón, la veta agotada, el toque sobre la mina, guardar y cargar, y una partida sin carbón se probaron preparando el caso. **Sin probar:** varios reinos con mina a la vez, una bomba sobre la mina, y tocarla en un celular.
 - Las barras de abajo iguales (v327): si le gusta el modelo de Vida, a todo el ancho, para todas. Se probó en PC y en celular simulado, parado y acostado.
+- El almacén después de cargar (v331): con ese arreglo, un pueblo de una partida reabierta junta más comida que antes. Falta que el dueño diga si las suyas repuntan.
 - El botón «Planos» (v326): si con eso alcanza. Se probó en PC y en celular simulado, parado y acostado, con planos puestos a mano.
 - Bombas, meteoritos y tierra radiactiva (v325): si le gusta cómo se ven, su fuerza, cómo suenan (acá no se pueden escuchar) y cuánto dura la radiación. Se probó cada una en tierra, agua, roca y arena en las semillas 2026, 11 y 777, unos 4 días; un pueblo de 9 con bomba común y otro con la gigante (se mudaron los que quedaron); guardar y cargar, y el celular simulado. Falta una partida larga: ver un cráter y la radiación sanar solos día por día.
 - Tapar madrigueras (v323): si le gusta y si pasa mucho o poco. En partidas normales de las semillas 2026, 11 y 777, entre los días 12 y 18, en la 2026 taparon solas dos o tres ratoneras y una osera; en la 11 y la 777 ninguna molestó lo suficiente. Con el daño puesto a mano se vio el zorro, los conejos, los ratones, la osera con el oso adentro y la pelea (el oso herido se fue y un aldeano salió lastimado), y guardar y cargar con una recién tapada. Falta ver que la madre pelee por sus crías, cazar al conejo que sale y el celular de verdad. Cuánto daño hace falta es `ENOUGH`, y cuántas ganas dan de ir, `CALL`, en `src/world/den-trouble.js`.

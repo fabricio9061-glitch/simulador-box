@@ -6,11 +6,13 @@
 // · Si alguien del lugar lo ve, se ofende su reino y el que se anima va a echarlo. Si nadie lo ve, quedan las marcas y las encuentran después.
 // · Los campos: cada pueblo trabaja solo su lado. Con hambre y sin nada guardado, alguno se anima a llevarse trigo maduro del otro (findCropAcross, villager-jobs.js).
 //   Si la frontera se corre y se lleva un campo sembrado, el que lo pierde se ofende (loseFields). Construir del otro lado está en encroach.js.
+// · La fauna también es del lugar donde está: cazar, pescar o llevarse un animal para el corral en tierra ajena es sacarle algo al otro. El animal se
+//   mueve, así que se mira a cada paso dónde está (trackAbroad); si la presa cruza la frontera, el cazador decide si la sigue.
 // Lo que un reino hace cuando le falta algo (comerciar, fundar, pelear) está en royal-needs.js.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, capitalOf } from './realm.js?v=331';
-import { temperOf } from './society.js?v=331';
+import { realmId, capitalOf } from './realm.js?v=332';
+import { temperOf } from './society.js?v=332';
 import { relation } from './diplomacy.js';
 import { bond } from './social.js';
 import { nameOf } from './family.js';
@@ -22,9 +24,12 @@ import { onRock, onCave } from './ground.js';
 
 const TPD = TICKS_PER_DAY, EDGE = 4, REACH = 3, IDLE = 8 * TPD;       // EDGE: hasta dónde llega el dueño sobre la roca; REACH: casillas alrededor de un mojón; IDLE: sin trabajarla, la veta se suelta
 export const VEIN = { 2: 'iron', 3: 'gold', 4: 'obsidian' };
-export const THE = { wood: 'la madera', stone: 'la piedra', iron: 'el hierro', gold: 'el oro', obsidian: 'la obsidiana', food: 'la comida', berries: 'las bayas', wheat: 'el trigo', land: 'la tierra', field: 'los campos' };
-export const SOME = { wood: 'madera', stone: 'piedra', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', food: 'comida', berries: 'bayas', wheat: 'trigo', land: 'tierra', field: 'campos sembrados' };
-const HURT = { wood: 0.04, stone: 0.05, berries: 0.04, iron: 0.12, gold: 0.15, obsidian: 0.12, wheat: 0.08, land: 0.12, field: 0.12 };   // cuánto ofende
+export const THE = { wood: 'la madera', stone: 'la piedra', iron: 'el hierro', gold: 'el oro', obsidian: 'la obsidiana', food: 'la comida', berries: 'las bayas', wheat: 'el trigo', land: 'la tierra', field: 'los campos', game: 'la caza', fish: 'la pesca', tame: 'el ganado suelto' };
+export const SOME = { wood: 'madera', stone: 'piedra', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', food: 'comida', berries: 'bayas', wheat: 'trigo', land: 'tierra', field: 'campos sembrados', game: 'animales', fish: 'peces', tame: 'animales' };
+const HURT = { wood: 0.04, stone: 0.05, berries: 0.04, iron: 0.12, gold: 0.15, obsidian: 0.12, wheat: 0.08, land: 0.12, field: 0.12, game: 0.09, fish: 0.05, tame: 0.09 };   // cuánto ofende
+const LIVING = new Set(['berries', 'wheat', 'game', 'fish', 'tame']), EAT = new Set(['berries', 'wheat', 'game', 'fish']);
+const DOING = { land: 'construyendo', game: 'cazando', fish: 'pescando', tame: 'llevándose animales' }, doing = item => DOING[item] ?? `sacando ${SOME[item]}`;
+const BEAST = new Set(['game', 'tame']);
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
 export function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text }); if (v.log.length > 30) v.log.shift(); }
 export function tell(root, vs, tick, text) { for (const v of new Set([...vs, root])) log(v, tick, text); }
@@ -54,7 +59,7 @@ export const claimAt = (grid, i) => grid.claim?.[i] ?? -1;
 const realmOf = (grid, id) => grid.terrRealm?.[id] ?? id;
 // El pueblo dueño si es de otro reino; si no, -1.
 export function foreignAt(grid, v, i) { const o = claimAt(grid, i); return o >= 0 && realmOf(grid, o) !== realmId(v) ? o : -1; }
-const allowed = (v, tv, item, tick) => { const r = tv.relations?.[v.id ?? 0]; return r?.state === 'ally' || (r?.rights && r.rights.until > tick && (r.rights.item === item)); };
+const allowed = (v, tv, item, tick) => { const r = tv.relations?.[v.id ?? 0]; return r?.state === 'ally' || (r?.rights && r.rights.until > tick && (r.rights.item === item || (r.rights.item === 'food' && EAT.has(item)))); };
 
 // ---- animarse o no ----
 // Cuánto más lejos le parece lo ajeno (Infinity: no lo toca). null si no hay otro reino: así no cuesta nada.
@@ -73,19 +78,19 @@ export function respect(ctx, e, item) {
 }
 export function daring(ctx, e, item, tv) {
   const { w, tick, village: v } = ctx, m = mindOf(w, e), b = w.get(e, 'Brain'), st = v.storage != null ? w.get(v.storage, 'Inventory') : null, king = capitalOf(ctx.byId?.[0] ?? v, v), r = v.relations?.[tv.id ?? 0];
-  const have = item === 'berries' || item === 'wheat' ? (v.lowFood ? 0 : 9) : countOf(st, item);
+  const have = LIVING.has(item) ? (v.lowFood ? 0 : item === 'game' ? countOf(st, 'meat') : item === 'fish' ? countOf(st, 'fish') : 9) : countOf(st, item);
   let d = 0.15 + m.bold * 0.5 + (have < 3 ? 0.25 : 0) + (king.need?.item === item ? 0.15 : 0) - Math.max(0, r?.opinion ?? 0) * 0.3;
   const t = v.leader != null && w.has(v.leader, 'Person') ? temperOf(w, v.leader) : null;
   if (t === 'tirano') d += 0.1; else if (t === 'generoso') d -= 0.12;
   if (b.chased && tick - b.chased.at < 3 * TPD) d -= 0.45;               // ya lo echaron una vez
   if (r?.state === 'war') d -= 0.25;                                     // en guerra ir solo es jugarse la vida
-  if ((w.get(e, 'Needs')?.hunger ?? 1) < 0.25 && (item === 'berries' || item === 'wheat')) d += 0.4;
+  if ((w.get(e, 'Needs')?.hunger ?? 1) < 0.25 && EAT.has(item)) d += 0.4;
   return d;
 }
 function price(ctx, e, item, tv) {
   if (!tv) return 0;
   if (allowed(ctx.village, tv, item, ctx.tick)) return 8;                // entre aliados se convida, pero primero lo propio
-  return daring(ctx, e, item, tv) > 0.55 ? 22 : Infinity;
+  return daring(ctx, e, item, tv) > 0.55 ? (BEAST.has(item) ? 10 : 22) : Infinity;                        // un animal suelto no parece tan de otro como una veta
 }
 // Cerca solo quedaba lo ajeno y no se animó. Se cuenta una vez cada tanto, y el rey se entera (royal-needs.js).
 export function coveted(ctx, item, o) {
@@ -137,8 +142,18 @@ export function goAbroad(ctx, job, i, item) {
   const o = ctx.village && ctx.grid.claim ? foreignAt(ctx.grid, ctx.village, i) : -1, tv = o >= 0 ? ctx.byId?.[o] : null;
   if (!tv) return;
   job.abroad = { o, item, i, free: !!allowed(ctx.village, tv, item, ctx.tick) };
-  job.label = item === 'land' ? `Construyendo en tierra de ${factionOf(tv).name}` : job.abroad.free ? `Sacando ${SOME[item]} en tierra de ${factionOf(tv).name}, con permiso` : `Sacando ${SOME[item]} en tierra de ${factionOf(tv).name}`;
+  job.label = DOING[item] ? `${doing(item)[0].toUpperCase()}${doing(item).slice(1)} en tierra de ${factionOf(tv).name}${job.abroad.free ? ', con permiso' : ''}` : job.abroad.free ? `Sacando ${SOME[item]} en tierra de ${factionOf(tv).name}, con permiso` : `Sacando ${SOME[item]} en tierra de ${factionOf(tv).name}`;
 }
+// Lo mismo para lo que camina: i es dónde está el animal ahora. Devuelve false si acaba de meterse en tierra ajena y no se anima a seguirlo.
+export function trackAbroad(ctx, e, job, i, item) {
+  const o = ctx.village && ctx.grid.claim ? foreignAt(ctx.grid, ctx.village, i) : -1;
+  if (o < 0) { job.abroad = null; return true; }
+  if (job.abroad?.o === o) { job.abroad.i = i; return true; }
+  if (respect(ctx, e, item)?.(i) === Infinity) { coveted(ctx, item, o); return false; }
+  goAbroad(ctx, job, i, item);
+  return true;
+}
+export const abroadText = (ctx, job) => (job.abroad ? ` en tierra de ${factionOf(ctx.byId?.[job.abroad.o]).name}${job.abroad.free ? ', con permiso' : ''}` : '');
 // El reino dueño se ofende: baja la relación y queda anotado qué les sacaron.
 export function offend(w, root, tv, v, item, k = 1) {
   const A = capitalOf(root, tv), B = capitalOf(root, v), ra = relation(A, B.id ?? 0), rb = relation(B, A.id ?? 0), t = A.leader != null && w.has(A.leader, 'Person') ? temperOf(w, A.leader) : null;
@@ -180,7 +195,7 @@ export function claimSystem(w, grid, root, rng, tick) {
   for (const e of w.query('Person', 'Brain', 'Home')) {
     const A = intruding(w, e); if (!A || A.seen) continue;
     const p = w.get(e, 'Position'), tv = byId(A.o), v = byId(w.get(e, 'Home').village ?? 0);
-    if (!tv || !v || Math.hypot(A.i % grid.w + 0.5 - p.x, ((A.i / grid.w) | 0) + 0.5 - p.y) > 3) continue;   // pasar no ofende a nadie: tiene que estar sacando
+    if (!tv || !v || Math.hypot(A.i % grid.w + 0.5 - p.x, ((A.i / grid.w) | 0) + 0.5 - p.y) > 3 && !(BEAST.has(A.item) && realmOf(grid, claimAt(grid, Math.floor(p.y) * grid.w + Math.floor(p.x))) === realmId(tv))) continue;   // pasar no ofende a nadie: tiene que estar sacando, o andar detrás de un animal de ahí
     folk ??= [...w.query('Person', 'Brain', 'Home', 'Position')];
     let see = null, sd = 11;
     for (const o of folk) {
@@ -192,8 +207,9 @@ export function claimSystem(w, grid, root, rng, tick) {
     A.seen = see; tally(grid, 'loVieron');
     offend(w, root, tv, v, A.item); bond(w, see, e, -0.2, false);
     floatText(w.get(see, 'Position').x, w.get(see, 'Position').y - 1, '¡Eh! ¡Eso es nuestro!', '#ffb08a', 'human');
-    if (once(tv, `${realmId(v)}${A.item}`, tick)) for (const t of [tv, v]) log(t, tick, `${nameOf(w, see)} vio a ${nameOf(w, e)}, de ${factionOf(v).name}, ${A.item === 'land' ? 'construyendo' : `sacando ${SOME[A.item]}`} en tierra de ${factionOf(tv).name}`);
+    if (once(tv, `${realmId(v)}${A.item}`, tick)) for (const t of [tv, v]) log(t, tick, `${nameOf(w, see)} vio a ${nameOf(w, e)}, de ${factionOf(v).name}, ${doing(A.item)} en tierra de ${factionOf(tv).name}`);
     // el que se anima (o el soldado que esté cerca) va a echarlo
+    if (A.sea) continue;                                                   // está en un barco: desde la orilla no lo alcanzan
     const guard = folk.filter(o => (w.get(o, 'Home').village ?? 0) === (tv.id ?? 0) && awake(w, o) && lifeStage(w, o) !== 'young' && (w.has(o, 'Soldier') || (o === see && mindOf(w, o).bold > 0.4)))
       .map(o => [o, Math.hypot(w.get(o, 'Position').x - p.x, w.get(o, 'Position').y - p.y)]).filter(q => q[1] < 18).sort((a, b) => a[1] - b[1])[0]?.[0];
     if (guard != null) w.get(guard, 'Brain').expel = { who: e, until: tick + 500 };
@@ -207,7 +223,7 @@ function findTraces(w, root, rng, tick) {
     if (rng() < 0.5) continue;                                             // hoy nadie pasó por ahí
     const [item, n] = Object.entries(items).sort((a, b) => b[1] * (HURT[b[0]] ?? 0) - a[1] * (HURT[a[0]] ?? 0))[0];
     offend(w, root, tv, v, item, Math.min(2, 0.4 + n * 0.2)); delete tv.traces[by];
-    for (const t of [tv, v]) log(t, tick, `En ${factionOf(tv).name} encontraron rastros: alguien de ${factionOf(v).name} les estuvo sacando ${SOME[item]}`);
+    for (const t of [tv, v]) log(t, tick, `En ${factionOf(tv).name} encontraron rastros: alguien de ${factionOf(v).name} ${DOING[item] ? `anduvo ${doing(item)} en su tierra` : `les estuvo sacando ${SOME[item]}`}`);
   }
 }
 
@@ -224,8 +240,13 @@ export const force = (w, e) => { const h = w.get(e, 'Health'), s = w.get(e, 'Sol
 export function sentAway(ctx, e, o) {
   const { w, tick, grid } = ctx, b = w.get(o, 'Brain'), A = b.job?.abroad, inv = w.get(o, 'Inventory'), mine = w.get(e, 'Inventory');
   if (!A) return;
-  const n = Math.min(2, countOf(inv, A.item), mine ? Math.max(0, mine.cap - Object.values(mine.items).reduce((a, c) => a + c, 0)) : 0);
-  if (n > 0) { take(inv, A.item, n); put(mine, A.item, n); }
+  const what = A.item === 'game' ? 'meat' : A.item, J = b.job;
+  if (BEAST.has(A.item) && J.prey != null && w.has(J.prey, 'Carcass')) {      // la presa queda para los del lugar
+    const ov = ctx.byId?.[w.get(o, 'Home')?.village ?? 0]; if (ov?.kills) ov.kills = ov.kills.filter(k => k !== J.prey);
+    if (ctx.village && !(ctx.village.kills ??= []).includes(J.prey)) ctx.village.kills.push(J.prey);
+  }
+  const n = Math.min(2, countOf(inv, what), mine ? Math.max(0, mine.cap - Object.values(mine.items).reduce((a, c) => a + c, 0)) : 0);
+  if (n > 0) { take(inv, what, n); put(mine, what, n); }
   b.job.ok = false; b.chased = { at: tick, by: A.o }; tally(grid, 'loEchan');
 }
 export const grudgeText = r => { const t = Object.entries(r?.taken ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 2); return t.map(([k, n]) => `${SOME[k] ?? k} ${n} ${n === 1 ? 'vez' : 'veces'}`).join(' y '); };

@@ -1,7 +1,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { temperOf } from './society.js';
-import { capitalsOf, tieRealms, realmId } from './realm.js?v=331';
+import { capitalsOf, tieRealms, realmId } from './realm.js?v=332';
 
 // Diplomacia entre reinos. Cada aldea guarda su relación con las demás: opinión de -1 a 1 y estado
 // (aliado, neutral o guerra). La opinión baja cuando los territorios se tocan y con líderes tiranos,
@@ -30,7 +30,7 @@ export function setState(root, a, b, state, tick, why = '') {
 }
 
 // Si vienen de sacarse cosas en la tierra del otro, la guerra es por eso.
-const THING = { wood: 'madera', stone: 'piedra', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', coal: 'carbón', berries: 'bayas', wheat: 'trigo' };
+const THING = { wood: 'madera', stone: 'piedra', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', coal: 'carbón', berries: 'bayas', wheat: 'trigo', game: 'animales', fish: 'peces', tame: 'animales' };
 function overWhat(a, b, ra, rb) {
   const n = r => Object.values(r.taken ?? {}).reduce((x, y) => x + y, 0), [v, o, r] = n(ra) >= n(rb) ? [a, b, ra] : [b, a, rb];
   if (n(r) < 2) return '';

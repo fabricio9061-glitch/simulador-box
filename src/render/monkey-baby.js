@@ -1,6 +1,6 @@
 // La cría del mono en el lomo de la madre (la madre deja en c.carry dónde y con qué ángulo va: primate.js).
-import { px, R, voval, line } from './body.js?v=331';
-import { bake, blink } from './rig-kit.js?v=331';
+import { px, R, voval, line } from './body.js?v=332';
+import { bake, blink } from './rig-kit.js?v=332';
 
 // La cría (de pocos meses) prendida del lomo de la madre: panza contra el pelo, brazos y piernas abrazando, la cola
 // enroscada en la base de la cola de la madre. Va echada a lo largo de la columna de ella (el dibujo se gira con ese
