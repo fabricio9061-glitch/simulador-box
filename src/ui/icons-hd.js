@@ -1,3 +1,4 @@
+import { readPixels } from '../render/read-pixels.js';
 // Iconos de 24x24 de las criaturas chicas (patos, ranas, búho, águila...), con el mismo detalle que los de los animales
 // grandes: sombreados y con contorno oscuro. Se recortan al dibujo y se centran en un cuadrado, igual que los otros.
 export const PAL = {
@@ -586,7 +587,7 @@ export function rowsCanvas(rows) {
 // ni estirado para llenar el cuadro (antes el cocodrilo salía finito y la rana o el búho con caras enormes).
 export const ICON_BOX = 40;
 export function fitIcon(src) {
-  const W = src.width, H = src.height, d = src.getContext('2d').getImageData(0, 0, W, H).data;
+  const W = src.width, H = src.height, d = readPixels(src.getContext('2d')).data;
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   if (x1 < 0) return src.toDataURL();

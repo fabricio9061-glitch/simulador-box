@@ -127,6 +127,10 @@ Lo que conviene saber:
 
 Si alguien cava, amontona o gasta el suelo, no hagas un sprite: sumalo en `gather` de `diggings.js`, con una clave, una firma (cuando cambia, se repinta ese pedazo) y su forma. La forma contesta punto por punto con `say(material, tono)` o con `out.lift`. El borde amarillo sale solo con `drawDigPick`, y el pasto y las flores dejan libre su lugar con `dugAt`. Si tiene que taparle los pies a quien pasa por detrás, `rockSprite` recorta los mismos puntos.
 
+### Leer píxeles de un lienzo
+
+Nunca `getImageData` directo: usá `readPixels` de `render/read-pixels.js`, y `alike` para comparar dos colores. Los navegadores con protección de privacidad devuelven los píxeles apenas cambiados, y un punto vacío llega con transparencia 1: preguntar `if (v)` da que sí en todo el cuadro y el borde sale como un tramado negro (v296). En un navegador común no se nota: para probarlo hay que envolver `CanvasRenderingContext2D.prototype.getImageData` y sumarle ese ruido antes de abrir el juego.
+
 ## El sonido
 
 No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`worker.js`), se guarda en memoria y se toca.
