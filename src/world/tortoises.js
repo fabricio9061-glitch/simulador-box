@@ -27,6 +27,7 @@ import { contest, rivalOf } from '../ai/relations.js';
 import { ate } from '../ai/diet.js';
 import { groundVia } from './ground-path.js';
 import { shelterAt } from './animal-life.js';
+import { dryBody, dryNear, dryTile } from './waterline.js';
 import { parSnap } from './pond-life.js';
 import { beachOf } from './shore-life.js';
 import { tally } from '../ai/wild-ethology.js';
@@ -82,8 +83,11 @@ function pick(grid, rng, x, y, r, n, score) {
   }
   return best;
 }
+const LONG = 0.24;                                                         // medio largo del caparazón
 const shade = (grid, x, y) => shelterAt(grid, Math.floor(x), Math.floor(y));
-const underBush = (grid, rng, o, r = 6) => pick(grid, rng, o.x, o.y, r, 40, (i, x, y) => (grid.built?.[i] ? 0 : Math.max(0, shelterAt(grid, x, y) - 0.3)));
+const underBush = (grid, rng, o, r = 6) => pick(grid, rng, o.x, o.y, r, 40, (i, x, y) => (grid.built?.[i] || !dryTile(grid, x, y, LONG, 0.1) ? 0 : Math.max(0, shelterAt(grid, x, y) - 0.3)));
+// El lugar seco más cercano, si está donde la moja el agua (null: ya está en seco).
+const toDry = (grid, o) => { const p = dryBody(grid, o.x, o.y, LONG) ? null : dryNear(grid, o.x, o.y, LONG, (x, y) => grid.passable(x, y, false), 6, 0); return p && [p[0] + 0.5, p[1] + 0.5]; };
 
 // ---- cada tick ----
 export function tortoiseStep(grid, rng, o, tick, env) {
@@ -102,7 +106,7 @@ export function tortoiseStep(grid, rng, o, tick, env) {
   }
   const cold = env.season === 3 || (env.season === 2 && env.sd >= SEASON_DAYS - 1);
   if (cold) {                                                            // se viene el invierno: busca una mata y se entierra
-    if (o.s !== 'burrow' && o.s !== 'digin') { const p = underBush(grid, rng, o, 9) ?? [o.x, o.y]; if (!goTo(grid, o, p[0], p[1])) { o.tx = o.x; o.ty = o.y; o.via = null; } o.s = 'burrow'; }
+    if (o.s !== 'burrow' && o.s !== 'digin') { const p = underBush(grid, rng, o, 9) ?? toDry(grid, o) ?? [o.x, o.y]; if (!goTo(grid, o, p[0], p[1])) { o.tx = o.x; o.ty = o.y; o.via = null; } o.s = 'burrow'; }
     if (o.s === 'burrow') { if (stride(grid, o, WALK, tick)) { o.s = 'digin'; o.t = 260; } return; }
     if (o.t % 40 === 0) burst(o.x, o.y + 0.1, 'dust');
     if (--o.t <= 0) { o.s = 'hib'; o.pose = null; tally(grid, 'tortugaEntierra'); }
@@ -111,7 +115,7 @@ export function tortoiseStep(grid, rng, o, tick, env) {
   const dark = env.hour < 6.5 || env.hour >= 19.5;
   if (o.s === 'sleep') { if (!dark && env.hour >= 6.5 + (o.ph % 1)) { o.s = env.wet ? 'walk' : 'bask'; o.t = 500; } return; }
   if (dark && o.s !== 'bed' && o.s !== 'dig') {                          // de noche duerme abajo de una mata, o donde esté
-    const p = shade(grid, o.x, o.y) >= 0.6 ? null : underBush(grid, rng, o, 6);
+    const wet = toDry(grid, o), p = !wet && shade(grid, o.x, o.y) >= 0.6 ? null : underBush(grid, rng, o, 6) ?? wet;
     if (p && goTo(grid, o, p[0], p[1])) o.s = 'bed'; else o.s = 'sleep';
     return;
   }

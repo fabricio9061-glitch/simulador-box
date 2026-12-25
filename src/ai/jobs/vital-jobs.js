@@ -3,6 +3,7 @@
 // echa. Así hacen los animales enfermos de verdad: se mueven poco, duermen más y se alejan del grupo (eso además protege
 // a la manada del contagio). El rengo hace lo mismo para descansar la pata; el viejo, para recuperar el aliento.
 // Se levanta si tiene hambre o sed de verdad, o si se curó.
+import { dryFor } from '../dry-bed.js';
 import { findPath } from '../pathfinding.js';
 import { SPECIES } from '../../data/species.js';
 import { tileOf } from '../senses.js';
@@ -31,10 +32,11 @@ function spot(ctx, e, apart) {
     const q = w.get(o, 'Position');
     if (Math.abs(q.x - p.x) < 12 && Math.abs(q.y - p.y) < 12) others.push(q);
   }
+  const dry = dryFor(w, e, grid);
   let best = null, bs = -Infinity;
   for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) {
     const tx = x + dx, ty = y + dy, d = Math.hypot(dx, dy);
-    if (d > 7 || !grid.inside(tx, ty) || !grid.passable(tx, ty)) continue;
+    if (d > 7 || !grid.inside(tx, ty) || !grid.passable(tx, ty) || !dry(tx, ty)) continue;
     let near = 0;
     for (const q of others) { const k = Math.hypot(q.x - tx, q.y - ty); if (k < 4) near += (4 - k) / 4; }
     const s = shelterAt(grid, tx, ty) * 1.2 - dangerAt(b, tx, ty) * 1.5 - d * 0.08 - near * (apart ? 0.6 : 0.05);
