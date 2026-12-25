@@ -207,6 +207,12 @@ Cómo se dibujan (v252, `render/build-kit.js`):
 
 El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redonda con fogón y aire entre las casas.
 
+### Fronteras (v257)
+
+- Una curva suave entre casillas, nunca en escalones. Donde el límite es agua o roca no hay línea.
+- De cerca: 16 puntos por casilla, línea de 2 puntos del color del pueblo y una franja translúcida hacia adentro (0,36 y después 0,16).
+- De lejos: 8 puntos por casilla, encima de los árboles, línea entera y un tinte de 0,14 en todo el territorio.
+
 ## Interfaz
 
 | Uso | Valor |

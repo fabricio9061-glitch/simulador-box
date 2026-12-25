@@ -52,7 +52,7 @@ export function clearDens(w, grid, villages) {
       continue;
     }
     if (!MOVABLE.has(st.kind) || !(rock || (grid.caves ?? []).some(c => covers(c, x, y)))) continue;
-    const at = v?.center && hutSite(grid, v.center);
+    const at = v?.center && hutSite(grid, v, st.kind);
     if (!at) continue;
     grid.blocked[y * W + x] = 0; grid.blocked[at[1] * W + at[0]] = 1;
     p.x = at[0] + 0.5; p.y = at[1] + 0.5; grid.buildVersion++; n++;

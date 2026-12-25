@@ -66,8 +66,17 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Casas, talleres, molino y ayuntamiento | `houses.js`, `flags.js` |
 | Campamento, fogones, carreta, pozo, plaza, muelles, barcos, acopio, memorial | `yard.js` |
 | Cercas, puertas, empalizadas y murallas | `walls.js` |
+| Territorio y fronteras | `borders.js` |
 | Luz, reflejos y noche | `shaders.js`, `weather.js` |
 | Quién pinta: la placa de video o el lienzo 2D | `gpu.js` (se elige en `setGpu` de `main.js`) |
+
+### Cómo se planea un pueblo
+
+- `world/townplan.js` decide todos los lugares. `landField` mide la distancia **caminando** desde el centro, sin cruzar agua ni roca; de ahí salen los puntajes de `chooseSite` (edificios), `chooseField` y `growField` (campos), los caminos (`streetSystem`) y el territorio (`claimLand`). Para cambiar dónde va algo se toca ese puntaje, no cada sistema.
+- `grid.street`: 2 es camino, 1 es el costado. No se guarda; se rehace con `village.streets`.
+- `world/town.js` busca la muralla más corta (corte mínimo, en cuadras de 4 casillas) que deja adentro lo que hay y lo que falta. El agua no cuesta, la muralla ya hecha cuesta la mitad. Después `smooth` saca pasillos y muescas. `village.wallMask` guarda lo de adentro; `village.oldWall`, los tramos viejos que se desarman al terminar la nueva.
+- Trampa: la muralla tiene que contar también los edificios **en obra** (`buildingsOf`), o pasa por encima de uno que todavía no se levantó.
+- `render/borders.js` pinta la frontera: de lejos, un solo lienzo sobre los árboles; de cerca, por trozos de 12 casillas. Solo se rehace si cambia `grid.terrVersion`.
 
 ### Lugar en el suelo
 

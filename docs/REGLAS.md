@@ -26,6 +26,9 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Las piedras, las vetas y los hormigueros no se enciman entre sí ni con cuevas, matas o árboles (24 dic). Los acomoda `src/world/spacing.js`.
 - **Cada objeto tiene colisión** (24 dic): nadie camina a través de árboles, piedras, matas, hormigueros, pozo, casas ni paredones; los rodea. Eso nunca deja encerrado a un animal ni le quita la regla de poder soltarlo en cualquier lugar: si cae sobre algo, sale caminando. Tampoco se enciman dos seres (25 dic), salvo que se busquen: cazar, pelear, amamantar, ordeñar.
 - La muralla encierra casas, campos y corrales, y tiene forma de pueblo, no de cuadrado.
+- **El pueblo tiene orden** (25 dic: "hay que trabajar en la inteligencia de los aldeanos para colocar sus muros, sus construcciones"). Casas en fila y unidas por caminos con la fogata, un campo compacto y no parches sueltos, muralla de tramos derechos que se apoya en el agua, y nada encimado con ella. Una casa hecha no se muda.
+- **Las fronteras siguen el terreno** (25 dic: "hay que trabajar en cómo se delinean las fronteras"): ríos, costa y montaña, con una línea curva, nunca en escalones. Se tienen que ver también sobre el bosque.
+- **Reinos** (25 dic: "ahí hay un rey y lo demás son pueblos"; "puedo hacer que se revolucione pero al rey no les gusta eso"): un rey con varios pueblos del mismo color, y pueblos que se pueden rebelar. Mandó capturas de WorldBox como referencia: sirven las ideas, nunca su arte, sus diseños ni sus números.
 - Osos y lobos pueden atacar aldeanos; el jaguar, rara vez. La gente armada se defiende y puede ganar.
 - Lo que da un animal cazado tiene que servir para algo.
 

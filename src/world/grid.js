@@ -50,7 +50,7 @@ export class Grid {
     if (this.cone?.[i] === 1) return Infinity;                        // el cono del volcán: se lo rodea
     const c = COST[this.map.bio[i]];
     if (c === Infinity && this.lakeWet && this.lakeId[i] >= 0 && !this.lakeWet[i]) return 2;   // lecho de lago seco: barro
-    return c * ROAD_MUL[this.road[i]];   // por un camino se va más rápido
+    return c * (this.street?.[i] === 2 ? Math.min(0.6, ROAD_MUL[this.road[i]]) : ROAD_MUL[this.road[i]]);   // por un camino se va más rápido
   }
   passable(x, y, gates = true) { return this.cost(x, y, gates) !== Infinity; }
   terrainPassable(x, y) {

@@ -98,6 +98,7 @@ import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
 import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, bigKind, BUILD } from './world/build.js';
 import { roadSystem, roadCounts } from './world/roads.js';
 import { townSystem } from './world/town.js';
+import { streetSystem } from './world/townplan.js';
 import { colonySystem } from './world/colonies.js';
 import { tradeSystem } from './world/trade.js';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
@@ -113,7 +114,7 @@ import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
 import { TILE } from './render/terrain-render.js?v=239';
 import { farTrees, bushSum } from './render/plants-far.js?v=243';
-import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=255';
+import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=257';
 import { drawOres } from './render/ores.js?v=255';
 import { syncGround, syncFields, groundCanvas, snowCanvas } from './render/ground.js?v=255';
 import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=239';
@@ -133,7 +134,7 @@ import { createSound } from './audio/life.js?v=255';
 import { buildMenu } from './ui/menu.js?v=242';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 256;
+export const VERSION = 257;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -584,7 +585,8 @@ function villageSystems(tick, towns) {
     healerSystem(sw, v, tick);
     stressSystem(sw, v, rng, tick);
     townSystem(sw, grid, v, tick);
-    if (tick % TICKS_PER_DAY === TICKS_PER_DAY / 2 && v.auto !== false) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0, rng);   // campos de trigo alrededor
+    streetSystem(sw, grid, v, tick);
+    if (tick % TICKS_PER_DAY === TICKS_PER_DAY / 2 && v.auto !== false) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0);   // campos de trigo alrededor
   }
 }
 // Modo Dios: cuando el lugar de reunión junta 8 de madera y hay un adulto al lado, arman el campamento con fogata.
@@ -920,7 +922,7 @@ function showPanel() {
         well: 'El pozo de la aldea: aquí vienen a tomar agua y a lavarse. En primavera y verano, si hay un lago cerca, prefieren bañarse ahí.',
         dock: `Aquí se arman balsas (6 de madera) y botes de pesca (12 de madera y 2 de lana). ${boatsText()}` }[st.kind] ?? '';
       const first = what.indexOf('. ');                              // la primera frase a la vista; el resto, en el detalle
-      setPanel(el, { img, title: st.name, act: null, head: `<p class="lead">${first > 0 ? what.slice(0, first + 1) : what}</p>`, body: first > 0 ? `<p>${what.slice(first + 2)}</p>` : null });
+      setPanel(el, { img, title: st.name, act: st.why ? `Lo pusieron acá: ${st.why}` : null, head: `<p class="lead">${first > 0 ? what.slice(0, first + 1) : what}</p>`, body: first > 0 ? `<p>${what.slice(first + 2)}</p>` : null });
     }
     else {
       const up = st.upgrade, lv = up && LEVELS[up.to];

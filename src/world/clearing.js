@@ -30,6 +30,7 @@ export function planClear(grid, i) {
 export function clutterIn(w, grid, v) {
   const vid = v.id ?? 0, [cx, cy] = v.center, R = v.coreR ?? 10, block = new Set(), rest = new Set();
   for (const i of grid.planList) if (grid.planOwner[i] === vid) eachIn(grid, i, planBox(grid.plan[i]), j => { if (dirty(grid, j)) block.add(j); });
+  for (const i of v.streets ?? []) if (dirty(grid, i)) rest.add(i);                  // un sendero trazado entre los árboles
   for (const i of grid.farmList) {
     if (grid.farm[i] !== 1 || !dirty(grid, i)) continue;                         // campo marcado y sin arar
     if (Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) < R + 16) block.add(i);

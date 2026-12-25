@@ -117,7 +117,10 @@ export function demand(grid, item, village = null) {
 function nearHouse(grid, x, y) {
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
     const tx = x + dx, ty = y + dy;
-    if ((dx || dy) && grid.inside(tx, ty) && grid.blocked[ty * grid.w + tx] && !grid.tree[ty * grid.w + tx] && grid.terrainPassable(tx, ty)) return true;
+    if (!(dx || dy) || !grid.inside(tx, ty)) continue;
+    const j = ty * grid.w + tx, k = grid.built[j] || grid.plan[j];
+    if (grid.blocked[j] && !grid.tree[j] && grid.terrainPassable(tx, ty)) return true;
+    if (Math.abs(dx) < 2 && Math.abs(dy) < 2 && (k === BUILD.PALISADE || k === BUILD.WALL)) return true;   // franja limpia junto a la muralla: para ver quién viene y que nadie trepe
   }
   return false;
 }

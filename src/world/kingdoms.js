@@ -1,4 +1,5 @@
 import { foundVillage } from './village.js';
+import { claimLand } from './townplan.js';
 
 // Reinos: la aldea del jugador y 2 aldeas vecinas que crecen solas, cada una con su color, su estandarte y su territorio.
 // Cada aldeano pertenece a una aldea (Home.village). Los sistemas de aldea ven solo a su gente (scoped),
@@ -44,23 +45,16 @@ export function foundRivals(w, grid, rng, village, count = 2) {
   return village.rivals;
 }
 
-// Territorio: cada aldea domina un radio que crece con sus viviendas; donde se pisan, gana la más cercana (relativo al radio).
-export const territoryRadius = v => Math.min(48, 10 + (v.huts?.length ?? 0) * 2);   // crece con cada vivienda
+// Territorio: lo que se camina desde el centro, más cuantas más viviendas; se detiene en ríos y montañas (claimLand, townplan.js).
+export const territoryRadius = v => Math.min(48, 12 + (v.huts?.length ?? 0) * 1.6);   // crece con cada vivienda
 export function territorySystem(grid, village, tick, force = false) {
   if (!force && tick % 600) return;
-  const W = grid.w, n = W * grid.h;
-  if (!grid.terr) grid.terr = new Int8Array(n);
-  const terr = grid.terr, best = new Float32Array(n).fill(2);
-  terr.fill(-1);
-  for (const v of allVillages(village)) {
-    if (!v.center) continue;
-    const [cx, cy] = v.center, R = territoryRadius(v), r = Math.ceil(R);
-    for (let y = Math.max(0, cy - r); y <= Math.min(grid.h - 1, cy + r); y++) for (let x = Math.max(0, cx - r); x <= Math.min(W - 1, cx + r); x++) {
-      const d = Math.hypot(x - cx, y - cy) / R, i = y * W + x;
-      if (d <= 1 && d < best[i] && grid.terrainPassable(x, y)) { best[i] = d; terr[i] = v.id ?? 0; }
-    }
-  }
-  grid.terrVersion = (grid.terrVersion ?? 0) + 1;
+  const towns = allVillages(village), key = towns.map(v => `${v.id ?? 0}:${v.center}:${territoryRadius(v)}:${v.wallMask?.length ?? 0}`).join('|') + `|${grid.map.version ?? 0}|${Math.floor(tick / 3600)}`;
+  if (grid.terr && grid.terrKey === key) return;                      // no cambió nada: la cuenta es larga
+  grid.terrKey = key;
+  const terr = claimLand(grid, towns, territoryRadius), old = grid.terr;
+  grid.terr = terr;
+  if (!old || terr.some((o, i) => o !== old[i])) grid.terrVersion = (grid.terrVersion ?? 0) + 1;
   grid.terrColors = [];
   for (const v of allVillages(village)) grid.terrColors[v.id ?? 0] = factionOf(v).color;
 }
