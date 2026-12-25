@@ -141,6 +141,8 @@ En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`
 
 `?jugar` en la dirección entra directo a un mundo, sin el menú.
 
+La pantalla de carga está escrita en `index.html` (no espera a ningún módulo) y se ve mientras `body` tenga la clase `loading`; la saca `menu.js` al mostrar el menú o entrar a un mundo.
+
 ## El programa de Windows
 
 `escritorio/` envuelve el mismo juego: no hay una versión aparte. `principal.cjs` abre la ventana y sirve los archivos con la dirección propia `juego://simuladorbox/`; `partidas.cjs` escribe las partidas; `puente.cjs` le da al juego `window.escritorio`. En la web eso no existe, y por ahí se bifurca lo poco que cambia (`core/worlds.js`, `main.js`, `ui/menu.js`).
