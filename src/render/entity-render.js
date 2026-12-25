@@ -1,39 +1,40 @@
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
+import { halfLong } from '../world/bodies-apart.js';
 import { drawCave } from './caves.js?v=241';
 import { drawBearDen } from './bear-den.js';
 import { drawRoadsHD } from './roads.js';
-import { drawWallPiece, GROUND } from './walls.js?v=254';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=254';
+import { drawWallPiece, GROUND } from './walls.js?v=255';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=255';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=254';
+import { drawHoneyDrip } from './insects.js?v=255';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=254';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=254';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=255';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=255';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
 import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=243';
-import { humanRig, humanFar } from './rig-human.js?v=254';
+import { humanRig, humanFar } from './rig-human.js?v=255';
 import { drawFlag } from './flags.js';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=254';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=254';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=254';
+import { framed } from './build-kit.js?v=255';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=255';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=255';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js?v=254';
-import { oreItems, drawOres } from './ores.js?v=254';
+import { drawDead, heapFrame } from './dead.js?v=255';
+import { oreItems, drawOres } from './ores.js?v=255';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=254';
+import * as CRITTERS from './critters.js?v=255';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -120,8 +121,9 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (w.get(e, 'Mover')?.path.length || w.has(e, 'Carcass') || b?.job?.near || b?.job?.seat || b?.job?.type === 'Contest') continue;   // (el que come se queda pegado a su comida, y el cuerpo, donde cayó)
     still.push(e);
   }
-  const bodyW = e => { const id = w.get(e, 'Species').id, young = w.has(e, 'Age') && lifeStage(w, e) === 'young'; return id === 'human' ? 0.42 : Math.max(0.3, 0.62 * (young ? 0.65 : 1) * (SPECIES[id]?.scale ?? 1)); };
-  const shifted = spreadOut(still, e => { const q = w.get(e, 'Position'); return [q.x, q.y]; }, e => { const k = bodyW(e); return [k, Math.max(0.22, k * 0.45)]; }, e => e);
+  const bodyW = e => halfLong(w, e) * 2;
+  const bodySize = e => { const k = bodyW(e) * 1.2; return [k, Math.max(0.22, k * 0.36)]; };   // (spreadOut deja que se tapen un poco: 0.8)
+  const shifted = spreadOut(still, e => { const q = w.get(e, 'Position'); return [q.x, q.y]; }, bodySize, e => e);
   // Dónde se dibuja cada uno: entre su lugar del tick anterior y el de ahora (el mundo avanza 10 veces por segundo y la pantalla
   // 60: así se mueven parejo, sin saltitos), más el corrimiento de los que están quietos juntos, que se acomodan de a poco.
   const drawPos = new Map();
