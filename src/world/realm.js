@@ -27,12 +27,27 @@ export const rankLabel = (w, e, rank = w.get(e, 'Leader')?.rank ?? 'leader') => 
 
 function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); if (v.log.length > 30) v.log.shift(); }
 
+// Nombres de los pueblos que se fundan (el primero es Valdoro).
+export const TOWN_NAMES = ['Brisaclara', 'Sauceda', 'Altamira', 'Robledal', 'Fuentesol', 'Lomaverde', 'Villacorza', 'Peñaroja', 'Valleluz', 'Arroyuelo', 'Montenegro', 'Riosanto',
+  'Campoalegre', 'Piedralba', 'Vallehondo', 'Aguamansa', 'Trigales', 'Nogalera', 'Cerroviejo', 'Marisma', 'Dosríos', 'Espinar', 'Lunaria', 'Zarzal', 'Olmeda', 'Calderas', 'Ventisca', 'Juncal'];
+// 24 colores que no se confunden ni en la ropa ni en la frontera (con el rojo de Valdoro). El reino nuevo toma, de los libres, el más distinto a los
+// que ya están; si no queda ninguno libre, repite el del reino que le queda más lejos en el mapa.
+export const COLORS = ['#c4473d', '#3d7bd9', '#8a4fd0', '#3f9a5a', '#e08a2e', '#2fa6a0', '#d65fa0', '#7a5a3a', '#e6c53c', '#5a6b86', '#a8c94a', '#27348b',
+  '#8fd8ee', '#64285f', '#b9a5ee', '#1f5a3a', '#8c1f35', '#efe4c4', '#2c2f3a', '#f29b8e', '#b52c93', '#7fe0b0', '#77802c', '#a9adb5'];
+const GRASSY = ['#3f9a5a', '#1f5a3a', '#77802c', '#a8c94a'];                // de lejos se pierden en el pasto y el bosque: quedan para el final
+const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const unlike = (a, b) => { const [r, g, l] = rgb(a), [s, h, m] = rgb(b), t = (r + s) / 512; return Math.sqrt((2 + t) * (r - s) ** 2 + 4 * (g - h) ** 2 + (3 - t) * (l - m) ** 2); };   // distancia a ojo (redmean)
+function freshColor(root, v) {
+  const others = allVillages(root).filter(t => t !== v), used = new Set(others.map(t => factionOf(t).color)), left = COLORS.filter(c => !used.has(c)), bright = left.filter(c => !GRASSY.includes(c)), free = bright.length ? bright : left;
+  const best = (list, f) => list.reduce((a, b) => (f(b) > f(a) ? b : a));
+  if (free.length) return best(free, c => Math.min(...[...used].map(u => unlike(c, u))));
+  const far = c => Math.min(...others.filter(t => factionOf(t).color === c).map(t => (t.center && v.center ? Math.hypot(t.center[0] - v.center[0], t.center[1] - v.center[1]) : 0)));
+  return best(COLORS, far);
+}
 // Un pueblo que no le debe nada a nadie es un reino aparte: él es la capital, con un color que nadie usa. A los demás todavía no los conoce.
-const COLORS = ['#3d7bd9', '#8a4fd0', '#3f9a5a', '#e08a2e', '#2fa6a0', '#d65fa0', '#7a5a3a', '#e6c53c', '#5a6b86', '#a8c94a'];
 export function foundRealm(root, v, tick) {
-  const used = new Set(allVillages(root).filter(t => t !== v).map(t => factionOf(t).color));
   v.realm = v.id ?? 0; v.crowned = true; v.mother = null; v.raid = null;
-  v.faction = { name: factionOf(v).name, color: COLORS.find(c => !used.has(c)) ?? COLORS[(v.id ?? 0) % COLORS.length] };
+  v.faction = { name: factionOf(v).name, color: freshColor(root, v) };
   v.incited = v.unrest = v.calmUntil = v.kingAt = v.loyalty = null;
   for (const t of allVillages(root)) if (t !== v) for (const [a, b] of [[v, t], [t, v]]) (a.relations ??= {})[b.id ?? 0] = { opinion: 0, state: 'neutral', since: tick };
 }
