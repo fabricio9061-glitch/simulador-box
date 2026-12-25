@@ -11,7 +11,7 @@ import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { allVillages, factionOf, territoryRadius } from './kingdoms.js';
 import { capitalsOf, realmId, realmName, rankLabel, tieRealms, townsOf } from './realm.js?v=339';
 import { temperOf } from './society.js?v=339';
-import { relation, setState } from './diplomacy.js';
+import { relation, setState, enemiesOf } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { demand } from './build.js';
 import { GAME, knownGame } from './hunting.js';
@@ -117,9 +117,9 @@ function decide(w, grid, root, cap, king, temper, { item, v }, mine, rng, tick) 
     if (r.state !== 'war' && stock) opts.push({ plan: 'trade', u, c, s: 0.45 + r.opinion * 0.6 + (r.state === 'ally' ? 0.2 : 0) + (temper === 'generoso' ? 0.15 : temper === 'tirano' ? -0.2 : 0) - late('trade') });
     const kin = cap.mother === (c.id ?? 0) || c.mother === (cap.id ?? 0), young = [cap, c].some(t => t.founded != null && tick - t.founded < 8 * TPD), truce = r.peaceAt != null && tick - r.peaceAt < 6 * TPD;
     const foes = townsOf(root, c.id ?? 0), folk = Math.min(count(w, mine, () => true), count(w, foes, () => true));
-    if (r.state !== 'neutral' || kin || young || truce || folk < HOST || r.opinion > 0.2) continue;
+    if (r.state !== 'neutral' || enemiesOf(cap).length || kin || young || truce || folk < HOST || r.opinion > 0.2) continue;
     const edge = Math.max(-0.25, Math.min(0.25, (might(w, mine) / Math.max(1, might(w, foes)) - 1) * 0.4)), robbed = Math.min(0.15, Object.values(r.taken ?? {}).reduce((a, b) => a + b, 0) * 0.03);
-    opts.push({ plan: 'war', u, c, s: 0.12 - r.opinion * 0.6 + edge + robbed + (temper === 'tirano' ? 0.3 : temper === 'generoso' ? -0.35 : 0) + (item === 'food' ? 0.1 : 0) - late('war') });
+    opts.push({ plan: 'war', u, c, s: 0.12 - r.opinion * 0.6 + edge + robbed + (temper === 'tirano' ? 0.3 : temper === 'generoso' ? -0.35 : 0) + (item === 'food' ? 0.1 : item === 'gold' && temper !== 'tirano' ? -0.3 : 0) - late('war') });
   }
   const spots = freeVeins(grid, root, cap, item);
   if (spots.length) opts.push({ plan: 'settle', spots, s: 0.5 - Math.max(0, mine.length - 2) * 0.1 - late('settle') });
