@@ -43,10 +43,10 @@ const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada d
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
-import { grabAt } from '../../world/encroach.js?v=340';
-import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=340';
+import { grabAt } from '../../world/encroach.js?v=341';
+import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=341';
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
-import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
+import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, BUILD } from '../../world/build.js';
 
 export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // grasa: llena mucho y no se echa a perder
@@ -1287,6 +1287,7 @@ export const VILLAGER_JOBS = {
       const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), [cx, cy] = ctx.village.center;
       if (Math.hypot(q.x - cx, q.y - cy) > GUARD_RADIUS + 6) return 'DONE';     // se alejó de la aldea: no lo persigue
       if (w.get(t, 'Brain')?.job?.type === 'Flee') { job.label = 'Ahuyentó a un lobo'; return 'DONE'; }   // huye herido: misión cumplida
+      if (w.has(t, 'Person') && yielded(w, t, tick)) { job.label = `Dejó ir a ${nameOf(w, t)}, que se rindió`; return 'DONE'; }
       job.label = w.has(t, 'Person') ? `Peleando contra ${nameOf(w, t)}, del reino enemigo` : `Peleando contra ${w.get(t, 'Sex')?.sex === 'F' ? 'una' : 'un'} ${displayName(w, t).toLowerCase()}`;
       if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1) {
         mover.path.length = 0; mover.run = false;
@@ -1303,7 +1304,8 @@ export const VILLAGER_JOBS = {
           const me = w.get(e, 'Health'); me.hp -= bite; me.cause = human ? 'guerra' : 'lobo';
           if (human) h.cause = 'guerra';
           if (h.hp <= 0) { s.kills++; s.xp += 10; return 'DONE'; }
-          if (human && me.hp < me.max * 0.25) { job.label = 'Herido, se retira de la pelea'; return 'DONE'; }   // contra gente no pelea hasta morir
+          if (foe && giveUp(w, t, e, tick)) { job.label = `Dejó ir a ${nameOf(w, t)}, que se rindió`; return 'DONE'; }
+          if (human && (giveUp(w, e, t, tick) || me.hp < me.max * 0.25)) { job.label = 'Herido, se retira de la pelea'; return 'DONE'; }   // contra gente no pelea hasta morir
         }
         return 'RUNNING';
       }
@@ -1543,7 +1545,7 @@ export const VILLAGER_JOBS = {
       for (const o of w.query('Person', 'Health', 'Home')) {
         if ((w.get(o, 'Home').village ?? 0) !== enemy) continue;
         const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
-        if (d < fd && (w.has(o, 'Soldier') || w.get(o, 'Health').hp > w.get(o, 'Health').max * 0.3)) { fd = d; foe = o; }
+        if (d < fd && !yielded(w, o, tick) && (w.has(o, 'Soldier') || w.get(o, 'Health').hp > w.get(o, 'Health').max * 0.3)) { fd = d; foe = o; }
       }
       if (foe != null) {
         job.label = `Peleando contra ${nameOf(w, foe)}`;
@@ -1556,7 +1558,8 @@ export const VILLAGER_JOBS = {
           if (h.hp <= 0) { s.kills++; s.xp += 10; floatText(...posF(w, foe), '¡Caído!', '#ff8a7a'); }
           burst(p.x, p.y - 0.4, 'dust', ctx.rng);
         }
-        if (w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.3) { village.raid = null; return 'DONE'; }   // herido: se retira
+        if (w.has(foe, 'Soldier')) giveUp(w, foe, e, tick);
+        if (giveUp(w, e, foe, tick) || w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.3) { village.raid = null; job.label = 'Herido, se vuelve a su casa'; return 'DONE'; }   // y si uno cae, los demás se vuelven con él
         return 'RUNNING';
       }
       if (job.phase === 'go') {

@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v339 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v341 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v339 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v341 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -12,12 +12,9 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-- **Que las guerras entre reinos no se junten ni vacíen los pueblos.** Está a medias en la rama `claude/menos-guerras` (sale de la v331, sin número de versión y **sin publicar**): seguí desde ahí.
-  - **Por qué:** el dueño pidió comprobar en partidas largas que los reinos compiten bien por los recursos. Compiten, pero se pasan. Medido con cuatro reinos de 12 personas, a unas 30 casillas, en las semillas 2026, 11 y 777 (código de la v323, de 16 a 22 días): hasta tres guerras a la vez en la 2026 y la gente bajó de 48 a 34 o 36 en la 2026 y la 777, y a 44 en la 11. En la 777, 16 muertes fueron por la guerra. Casi todos los reyes viven pendientes del oro y una reina fue a la guerra por eso.
-  - **Hecho en la rama** (`src/world/diplomacy.js` y `src/world/royal-needs.js`): un reino en guerra no empieza otra; las bajas apuran la paz, que con más de un 20 % de la gente perdida puede firmarse al día en vez de a los tres; y por oro casi nadie va a la guerra, salvo un tirano.
-  - **Falta:** medirlo. La prueba con la v331 (que ya trae la disputa por la fauna, v330) se cortó en los días 8 a 10 y no alcanza para decir si mejora. En la 777, el pueblo de Valdoro bajó de 12 a 3 personas en los días 6 a 8 con el cambio y también sin él: **lo hecho no frena una primera guerra tan dura**. Mirá por qué mueren tantos tan rápido y si conviene que los reyes esperen más para la primera guerra o que manden menos ataques. Después, las tres semillas hasta el día 18, comparadas con `main`, `revisar.mjs`, número de versión y publicar.
-  - **Ya se vio andar solo:** robos, dueños que echan a intrusos que se van sin pelear (3 en la 777), campos y tierra que cambian de lado, guerras por oro y por comida, y el permiso para sacar oro en la tierra del vencido (2026, día 15). **No se vio:** que alguien use ese permiso, el mojón en invierno y en el celular, y el rendimiento con muchos pueblos.
-  - **Ojo:** las partidas guardadas antes de la v331 pasaban hambre de más al abrirlas (el almacén no aceptaba nada). No compares con mediciones hechas así.
+### Que se vea lo que siente cada uno, en la ficha
+
+**Lo que pidió** (25 dic, mirando los íconos de estado): "Habria que agregar estados de felicidad tristeza emociones en general etc" y después "Que todas las criaturas muestren sus estados en la tarjetas no arriba de su cabeza". Las emociones están dibujadas (diez) y salen de lo que vive cada uno, pero esperan a que los estados pasen a la ficha. Si no quedó publicado, hay que rehacerlo: `world/feelings.js` (qué siente y por qué) y los dibujos en `render/status-icons.js`.
 
 ### Que los aldeanos despidan a sus muertos (rama `claude/despedir-a-los-muertos`)
 
@@ -175,6 +172,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 
 ## Para revisar
 
+- **Rendirse en la guerra (v340).** La misma guerra, a propósito, entre dos pueblos de 15, con y sin el cambio: a los dos días de pelea, 9 y 8 muertos sin él y ninguno con él (semillas 2026 y 777). Falta ver una partida de años, si las guerras quedaron demasiado blandas y qué hace uno muy valiente rodeado. Sin ver todavía: que alguien use el permiso para sacar oro en la tierra del vencido, y el mojón en invierno y en el celular.
 - **Dormir en casa (v337).** Medido con 8 y 12 aldeanos en las semillas 2026, 11, 777 y 5, de 6 días de primavera y verano y 4 de invierno (saltando el otoño): casi desapareció el tiempo con menos de 12 % de energía y dormir en el suelo teniendo casa, salvo de viaje. Sin probar: un año entero seguido, y las guerras largas (el soldado rendido ahora duerme en vez de pelear).
 - **Cuerpos que no se enciman (v254).** Entre grandes y aldeanos está hecho. Las criaturas chicas (patos, jaguares, tortugas) cuentan como algo que se rodea, pero entre ellas solo las acomoda el dibujo cuando están quietas. Varios lobos comiendo del mismo cuerpo todavía se tapan un poco.
 - **Colisiones (v251).** En las semillas 2026, 11 y 777, el tiempo que alguien pasa encima de un objeto bajó del 5 o 6 % a menos del 0,4 %; lo que queda es casi todo la tortuga que duerme debajo de su mata, a propósito. Quien queda trabado cruza el objeto como salida de emergencia: si se ve seguido en una especie, hay que corregir su destino.

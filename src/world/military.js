@@ -4,6 +4,8 @@ import { BUILD, placePlan } from './build.js';
 import { hutSite } from './housing.js';
 import { nameOf } from './family.js';
 import { atWar, enemiesOf } from './diplomacy.js';
+import { mindOf } from '../ai/mind.js';
+import { floatText } from '../core/fx.js';
 
 // Ejército de la aldea: el líder alista soldados cuando hay lobos cerca o la aldea crece,
 // manda levantar un cuartel, y los soldados entrenan, se arman, patrullan y defienden.
@@ -17,6 +19,19 @@ export const attackOf = s => 10 + (s.weapon ? WEAPONS[s.weapon].attack : 0) + Ma
 export const defenseOf = s => Math.min(0.5, 0.1 + s.xp / 300);        // parte del daño que se evita
 export const HOSTILE = ['wolf', 'bear'];             // los zorros no atacan personas
 export const GUARD_RADIUS = 14;
+
+// Rendirse. Contra gente casi nadie pelea hasta morir: el soldado malherido baja las armas, cada uno a su altura (el valiente aguanta
+// más y alguno muy valiente no se rinde nunca), y el otro lo deja irse, salvo que sea duro y sin compasión. Queda en brain.yielded
+// y dura hasta que se cura o pasan dos días: mientras tanto nadie lo toma por enemigo y él no vuelve a la guerra.
+export const yielded = (w, e, tick) => { const y = w.get(e, 'Brain')?.yielded; if (!y) return false; const h = w.get(e, 'Health'); return tick - y.at < 2 * TICKS_PER_DAY && h.hp < h.max * 0.8; };
+const ruthless = (w, e) => { const m = mindOf(w, e); return m.social < 0.3 && m.bold > 0.6; };
+export function giveUp(w, e, foe, tick) {
+  const h = w.get(e, 'Health'), b = w.get(e, 'Brain'), bold = mindOf(w, e).bold;
+  if (!b || h.hp <= 0 || yielded(w, e, tick) || bold > 0.88 || h.hp > h.max * (0.5 - 0.2 * bold) || (foe != null && ruthless(w, foe))) return false;
+  b.yielded = { at: tick, to: foe ?? null };
+  const p = w.get(e, 'Position'); floatText(p.x, p.y - 1, '¡Me rindo!', '#f4e6c8', 'people');
+  return true;
+}
 
 // Enemigos despiertos cerca de la aldea. Se calcula una vez cada 10 ticks.
 export function hostilesNear(w, village, tick = 0) {
@@ -35,6 +50,7 @@ export function hostilesNear(w, village, tick = 0) {
       if (!atWar(village, real.get(e, 'Home').village ?? 0)) continue;
       const h = real.get(e, 'Health');
       if (!real.has(e, 'Soldier') && h.hp < h.max * 0.35) continue;      // un civil malherido ya no es amenaza
+      if (yielded(real, e, tick)) continue;                              // ni un soldado que se rindió
       const p = real.get(e, 'Position');
       if (Math.hypot(p.x - cx, p.y - cy) < GUARD_RADIUS + 4) list.push(e);
     }
@@ -63,7 +79,8 @@ export function militarySystem(w, grid, village, tick) {
   if (threat) village.threatUntil = tick + 2 * TICKS_PER_DAY;          // recuerda que hubo lobos
   const adults = [...w.query('Person', 'Health', 'Home')].filter(e => lifeStage(w, e) !== 'young');
   const soldiers = adults.filter(e => w.has(e, 'Soldier'));
-  const war = enemiesOf(village).length > 0, alert = (village.threatUntil ?? 0) > tick || war;
+  const foes = enemiesOf(village), bled = foes.some(k => (village.relations[k].lost ?? 0) > 0.15);   // con tantos muertos, nadie más quiere ir
+  const war = foes.length > 0 && !bled, alert = (village.threatUntil ?? 0) > tick || foes.length > 0;
   const want = adults.length < (war ? 4 : 8) ? 0 : Math.max(alert ? 1 : 0, Math.floor(adults.length / (war ? 3 : 6)));   // una aldea chica no puede mantener soldados; en guerra se alistan más
   if (soldiers.length < want) {                                          // alistar al más sano, que no sea el líder ni esté embarazada
     const pick = adults.filter(e => !w.has(e, 'Soldier') && !w.has(e, 'Leader') && !w.has(e, 'Pregnancy'))
