@@ -10,11 +10,10 @@ import { burrowLook } from '../world/warren.js';
 import { TILE } from './terrain-render.js';
 import { vnoise, lerpArr } from './noise.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
-import { B } from '../world/biomes.js';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
-export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
-  ROCK: 12, RUST: 13, QUARTZ: 14, GOLD: 15, GLASS: 16, MOSS: 17 };      // de ROCK en adelante: piedras y minerales
+export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11, HAY: 16,
+  RUST: 12, QUARTZ: 13, GOLD: 14, GLASS: 15 };      // de RUST en adelante: minerales
 export const UP = 32;                                     // se suma al material de lo que está levantado: el pasto de alrededor no le cuelga encima
 // Lo que contesta cada forma en un punto: m, el material; t, el tono (2,5 es el del medio); lift, cuánta luz gana o pierde el suelo de
 // siempre porque ahí se levanta; body, si es parte de la cosa (para el borde amarillo).
@@ -62,9 +61,9 @@ function anthill({ cx, foot, sd }) {
     const u = X + 0.5 - cx, v = foot - Y - 0.5, n1 = vnoise(X / 2.6, Y / 2.2, sd) - 0.5, h = hash(X, Y, sd + 2) - 0.5;
     const wide = 1.7 + (7.6 - v) * 0.6;                                     // el cono, que se abre hacia el pie
     if (v > 0 && v < 7.6 && Math.abs(u + n1 * (v < 5 ? 1.4 : 0)) < wide) {
-      if (v > 5.9 && v < 6.9 && Math.abs(u) < 1.1) return say(M.HOLE, 0);                                                    // el cráter
+      if (v > 5.4 && v < 6.4 && Math.abs(u) < 1.1) return say(M.HOLE, 2);                                                    // el cráter, con el borde de atrás a la luz
       const lit = -u / wide;
-      return say(M.EARTH | UP, 3 + lit * 1.7 + (v > 6.9 ? 1.3 : v > 5 && v < 6 ? 0.8 : 0) + h * 1.5 - (v < 1 ? 0.6 : 0));
+      return say(M.EARTH | UP, 2.7 + lit * 1.6 + (v > 6.4 ? 0.9 : v > 4.4 && v < 5.4 ? 0.7 : 0) + n1 * 1.8 + h * 1.7 - (v < 1.6 ? 0.6 : 0));
     }
     const a = (u / 7.4) ** 2 + ((v - 0.8) / 3) ** 2 + n1 * 0.9;                   // el claro de tierra fina alrededor
     if (a < 1) return say(M.EARTH, (u > 2 && v > -0.6 && u < 8 - v ? 1.4 : 2.9) + n1 * 1.4 + h * 0.8);
@@ -89,59 +88,76 @@ function cache({ cx, foot, rx, ry, own, tracks, hole, sd }) {
     if (tracks && v < -ry && v > -14) { const a = Math.abs(u + Math.sin(v / 5) * 1.5), q = ((v % 3) + 3) % 3; if ((a > 1.7 && a < 3.4 && q < 1.6) || a < 0.6) out.lift = -1.1; }
   };
 }
-// Un nido de pasto arrancado: la ronda de briznas acostadas y el hueco aplastado. heap: un montículo sin hueco. thin: cuánto se deshizo.
+// Un nido de pasto arrancado: un rodete de briznas trenzadas alrededor de un hueco con el fondo blando. Las briznas siguen la vuelta y
+// las de afuera se abren sobre el pasto pisado. heap: un montículo sin hueco. thin: cuánto se deshizo.
 function straw({ cx, foot, rx, ry, heap, thin = 0, sd }) {
   return (X, Y) => {
-    const u = X + 0.5 - cx, v = foot - Y - 0.5, n1 = vnoise(X / 2.6, Y / 2, sd) - 0.5, blade = hash((X + (Y & 1)) >> 1, Y, sd + 3) - 0.5, h = hash(X, Y, sd + 2) - 0.5;
-    const r = (u / rx) ** 2 + (v / ry) ** 2 + n1 * 0.35 + h * 0.3;
-    if (thin && h + 0.5 < thin) return;
-    if (r < 1) {
-      if (heap && vnoise(X / 2.6, Y / 2, sd + 4) > 0.68) return say(M.WET, 2.4 - u / rx + v / ry + h * 2);                  // barro que asoma entre el pasto
-      if (!heap && r < 0.34) return say(M.STRAW, 0.8 + blade * 1.6 + (v < 0 ? 0.5 : -0.3));
-      return say(M.STRAW, 2.7 + (heap ? -u / rx * 1.1 + v / ry * 1.5 : -u / rx * 0.6 + (v > 0 ? 0.5 : -0.3)) + blade * 2.4);
-    }
-    if (r < 1.7 && blade + 0.5 < (1.7 - r) * 0.3) return say(M.STRAW, 2 + blade * 4, false);
-    if (r < 1.35) { out.lift = -0.9; out.body = false; }                                                                  // el pasto de alrededor, pisado
+    const u = X + 0.5 - cx, v = foot - Y - 0.5, h = hash(X, Y, sd + 2), a = Math.atan2(v / ry, u / rx), n1 = vnoise(X / 2.5, Y / 2.2, sd) - 0.5, r = Math.hypot(u / rx, v / ry) + n1 * 0.16;
+    const braid = vnoise(a * 4.5 + r * 2.5 + 20, r * 5, sd + 3), tip = 0.92 + (hash(Math.floor(a * (rx + ry) * 1.7 + 90), 1, sd + 4) - 0.5) * 0.5;   // briznas que siguen la vuelta; tip: hasta dónde llega cada una
+    if (r > 1.6 || (thin && h < thin * (0.6 + r * 0.6))) return;
+    const lit = (-u / rx * 0.75 + v / ry * 0.65) / Math.max(0.5, r);                                       // de qué lado mira
+    if (heap && r < tip) return say(vnoise(X / 2.2, Y / 1.8, sd + 5) > 0.7 ? M.WET : M.HAY, 2.6 + lit * 1.5 * r + (1 - r) * 0.9 + (braid - 0.5) * 3.2);
+    if (r < 0.5) return say(M.HAY, (v > 0 ? 0.2 : 1.1) - u / rx + (h > 0.75 ? 1.3 : 0));                    // el hueco: en sombra contra el borde de atrás, con pajitas sueltas
+    if (r < tip) return say(M.HAY, 3.1 + (r < 0.7 ? -lit * 0.8 : lit * 1.5) + (braid - 0.5) * 3.2 + (h - 0.5) * 0.7);          // el rodete: por afuera mira a la luz un lado, por adentro el otro
+    if (r < 1.5) { out.lift = r < 1.2 ? -1 : (h - 0.5) * 1.2; out.body = false; }                                                        // el pasto de alrededor, pisado
   };
 }
 
-// Un afloramiento: la misma roca de la sierra que asoma. Cada bloque es una repisa chica: paredón adelante, con sus grietas, y tapa con
-// luz arriba. El mineral es parte de esa piedra: vetas de óxido que bajan por la cara, o un filón de cuarzo con oro.
-// La obsidiana son lascas de vidrio. wear: 0 entera, 1 picada, 2 casi agotada. moss: cuánto musgo le crece arriba.
-function outcrop({ cx, foot, kind, wear, moss, sd }) {
-  const r = k => hash(sd, k, 21), side = r(1) > 0.5 ? 1 : -1, glass = kind === ORE.OBSIDIAN, k = 1 - wear * 0.14, big = (0.82 + r(2) * 0.36) * k;
-  const B0 = glass   // [centro, pie, medio ancho, alto del paredón, fondo de la tapa]
-    ? [[-side * 3, 1, 1.5, 4.5 + r(3) * 2, side], [side * 2.9, 0.6, 1.4, 3.5 + r(4) * 2, -side], [0, 0, 2.1, 7.5 + r(5) * 2, side * 0.6]]
-    : [[-side * 2.7, 1.2, 2.5 + r(3), 2.6 + r(4), 2.2], [side * 3.4, 0.6, 1.8 + r(5) * 0.8, 1.7 + r(6), 1.7], [side * 0.5, 0, 3.6 + r(7) * 0.7, 3.2 + r(8) * 1.2, 2.9]];
-  const blocks = B0.slice(wear > 1 ? 1 : 0).map(([a, b, w, h, d]) => [a * big, b, w * big, h * big, glass ? d : d * big]);
-  const slant = 0.5 + r(9) * 0.5, off = (r(10) - 0.5) * 2;
+// La obsidiana: lascas de vidrio negro paradas, que quedaron donde se enfrió la lava.
+function shards({ cx, foot, wear, sd }) {
+  const r = k => hash(sd, k, 21), side = r(1) > 0.5 ? 1 : -1, big = (0.82 + r(2) * 0.36) * (1 - wear * 0.14);
+  const blades = [[-side * 3, 1, 1.5, 4.5 + r(3) * 2, side], [side * 2.9, 0.6, 1.4, 3.5 + r(4) * 2, -side], [0, 0, 2.1, 7.5 + r(5) * 2, side * 0.6]].slice(wear > 1 ? 1 : 0).map(([a, b, w, h, d]) => [a * big, b, w * big, h * big, d]);   // [centro, pie, medio ancho, alto, inclinación]
   return (X, Y) => {
-    const u0 = X + 0.5 - cx, v0 = foot - Y - 0.5, h = hash(X, Y, sd + 2) - 0.5, n1 = vnoise(X / 2.2, 5, sd + 1) - 0.5;
-    for (let q = blocks.length - 1; q >= 0; q--) {
-      const [a, b, w, H, D] = blocks[q], u = u0 - a, v = v0 - b;
-      if (glass) {
-        const e = v / H, half = w * (1 - e) + 0.35, m = u - D * e; if (v < 0 || e >= 1 || Math.abs(m) > half) continue;
-        return say(M.GLASS, m < -half * 0.4 ? 3.6 + h : m < half * 0.25 ? (hash(Y, q, sd) > 0.5 ? 2.2 : 4.4) : 0.6 + h);
-      }
-      const e = Math.abs(u) / w; if (v < 0 || e >= 1) continue;
-      let top = H * (1 - e ** 4 * 0.45) + n1 * 1.1; const cut = wear && q === blocks.length - 1 && u * side > w * 0.15; if (cut) top *= 0.55;   // lo que ya le sacaron
-      const back = top + D * Math.sqrt(1 - e * e);
-      if (v >= back) continue;
-      const face = v < top, col = vnoise((X + v * 0.2) / 1.7, Y / 9, sd + 4), colL = vnoise((X - 1 + v * 0.2) / 1.7, Y / 9, sd + 4);
-      let t = face ? 2.5 + (col - colL) * 5 - u / w * 0.9 - (1 - v / top) * 0.9 + (top - v < 1 ? 1.2 : 0) : 4.5 + (vnoise(X / 2.4, Y / 1.7, sd + 5 + q) - 0.5) * 1.1 + (back - v < 1 || u < -w + 1.2 ? 0.8 : 0) - (u > w - 1.1 ? 0.9 : 0);
-      if (cut) t += 0.9;
-      if (kind === ORE.IRON) { const f = vnoise((X + v * 0.35) / 1.9, Y / 5.5, sd + 6) + (face ? 0.06 : -0.02); if (f > 0.57) return say(M.RUST, t - (f < 0.64 ? 0.9 : 0.2)); }
-      if (kind === ORE.GOLD) {
-        const f = Math.abs(u0 * slant * side + v0 - 3.3 * big - off + n1 * 1.6);
-        if (f < 1.75) return hash(X, Y, sd + 7) < (f < 0.9 ? 0.62 : 0.3) ? say(M.GOLD, t - 0.2 + h * 1.4) : say(M.QUARTZ, t);
-      }
-      if (moss && !face && !cut && vnoise(X / 2.6, Y / 2, sd + 8) < moss) return say(M.MOSS, t - 1);
-      return say(M.ROCK, t);
+    const u0 = X + 0.5 - cx, v0 = foot - Y - 0.5, h = hash(X, Y, sd + 2) - 0.5;
+    for (let q = blades.length - 1; q >= 0; q--) {
+      const [a, b, w, H, D] = blades[q], v = v0 - b, e = v / H, half = w * (1 - e) + 0.35, m = u0 - a - D * e;
+      if (v >= 0 && e < 1 && Math.abs(m) <= half) return say(M.GLASS, m < -half * 0.4 ? 3.6 + h : m < half * 0.25 ? (hash(Y, q, sd) > 0.5 ? 2.2 : 4.4) : 0.6 + h);
     }
     const g = (u0 / (6.6 * big)) ** 2 + ((v0 + 0.3) / 2.6) ** 2;                 // alrededor: la sombra y las lascas caídas
-    if (g < 1.9 && v0 < 2 && h + 0.5 < (1.9 - g) * (0.12 + wear * 0.13)) return say(glass ? M.GLASS : kind === ORE.IRON && h > -0.42 && h < -0.36 ? M.RUST : kind === ORE.GOLD && h < -0.44 ? M.GOLD : M.ROCK, 3.4 + h * 4, false);
+    if (g < 1.9 && v0 < 2 && h + 0.5 < (1.9 - g) * (0.12 + wear * 0.13)) return say(M.GLASS, 3.4 + h * 4, false);
     if (g < 1 && v0 < 1.2) { out.lift = u0 > -2 ? -1.3 : -0.8; out.body = false; }
   };
+}
+
+// ---- piedras y vetas ----
+// Una piedra no tiene dibujo: es un pedazo de sierra que asoma. Acá solo se dice qué forma tiene (por cada columna, dónde pisa, cuánto
+// mide el corte y hasta dónde llega la tapa), y ground.js la levanta y la pinta con la misma cuenta que los paredones y las cuevas.
+export function cropOf(p) {
+  if (p.blocks) return p.blocks;
+  const r = k => hash(p.sd, k, 21), side = r(1) > 0.5 ? 1 : -1, k = (0.86 + r(2) * 0.34) * (1 - p.wear * 0.13), low = p.rocky ? 0.8 : 1;
+  // [centro, pie, medio ancho, alto del corte, fondo de la tapa], de atrás para adelante
+  const B0 = [[side * 1.2, 0.3, 5.2 + r(7) * 1.2, (4.6 + r(8) * 2) * low, 4.6], [-side * 3.8, 0, 3.2 + r(3) * 1.4, (2 + r(4) * 1.2) * low, 3.2], [side * 5.2, 0, 2.2 + r(5), (1.4 + r(6)) * low, 2.4]];
+  p.blocks = B0.slice(0, p.wear > 1 ? 2 : 3).map(([a, b, w, h, d], q) => {
+    const cx = p.cx + a * k, wide = w * k, high = h * (1 - p.wear * (q ? 0.1 : 0.24)), cols = new Map();
+    for (let X = Math.floor(cx - wide); X <= Math.ceil(cx + wide); X++) {
+      const u = Math.abs(X + 0.5 - cx) / wide; if (u >= 1) continue;
+      const cut = p.wear && !q && (X - cx) * side > wide * (0.35 - p.wear * 0.2) ? 0.5 : 1;                                   // lo que ya le sacaron
+      const H = Math.max(1, Math.round(high * (1 - u ** 3.2 * 0.75) * cut + (vnoise(X / 2.4, q * 7, p.sd + 1) - 0.5) * 1.8));
+      cols.set(X, [Math.round(p.foot - b + (1 - u * u) * 1.2 + (vnoise(X / 2.8, q * 5, p.sd + 3) - 0.5) * 1.6), H, H + Math.max(1, Math.round(d * k * Math.sqrt(1 - u * u) + (vnoise(X / 2, q * 9, p.sd + 5) - 0.4) * 1.8))]);
+    }
+    return cols;
+  });
+  return p.blocks;
+}
+const inCrop = (p, X, Y) => cropOf(p).some(c => { const q = c.get(X); return q && Y < q[0] && Y >= q[0] - q[2]; });
+const crop = p => (X, Y) => { out.body = inCrop(p, X, Y); };
+// La veta: corre por adentro de la roca, así que pinta por igual el corte, la tapa y la sierra de alrededor, y se pierde de a poco.
+// Contesta qué mineral hay en el punto (0 si es roca pelada) y en out.t cuánto más claro u oscuro es que la roca de ahí.
+export const seamTone = () => out.t;
+export function seamAt(p, X, Y) {
+  if (p.kind !== ORE.IRON && p.kind !== ORE.GOLD) return 0;
+  const u = X + 0.5 - p.cx, v = p.foot - Y - 3.5, sd = p.sd, far = Math.hypot(u / (p.rocky ? 12 : 9), v / (p.rocky ? 8 : 7)) + p.wear * 0.12;
+  if (far > 1.15) return 0;
+  const tilt = (hash(sd, 9, 21) > 0.5 ? 1 : -1) * (0.3 + hash(sd, 10, 21) * 0.45), w = (vnoise(X / 5.5, Y / 5, sd + 6) - 0.5) * 4.6, d = v - u * tilt + w, h = hash(X, Y, sd + 7);
+  if (p.kind === ORE.IRON) {                                             // capas de óxido, más anchas cerca del medio, con el corazón más vivo
+    const band = Math.abs(((d + 38.6) % 5.6) - 2.8), wide = 1.9 * (1 - far * 0.8) + (vnoise(X / 3.4, Y / 3, sd + 8) - 0.5) * 1.6;
+    if (band > wide || (far > 0.85 && h < (far - 0.85) * 3)) return 0;
+    out.t = band < wide * 0.45 ? 0.5 : -0.4; return M.RUST;
+  }
+  const d2 = v + u * (tilt + 0.75 * Math.sign(tilt)) - 1.5 + w * 0.8, a = Math.min(Math.abs(d), u * tilt > -1 ? Math.abs(d2) + 0.12 : 9);   // un hilo de oro que se abre en dos, con el cuarzo al costado
+  if (a < 0.62 && h > (far - 0.45) * 1.5) { out.t = h > 0.72 ? 1.3 : 0.2; return M.GOLD; }
+  if (a < 1.35 && far < 0.85 && h > 0.25 + far * 0.4) { out.t = 0.1; return M.QUARTZ; }
+  return 0;
 }
 
 // ---- qué hay en el suelo de este mundo ----
@@ -152,11 +168,11 @@ export function gather(grid, tick) {
   const list = [], W = grid.w;
   const add = (key, sig, make, p, [l, r, up, down]) => list.push({ key, sig: `${sig}|${p.cx}|${p.foot}`, make, p, x0: Math.floor(p.cx - l), x1: Math.ceil(p.cx + r), y0: Math.floor(p.foot - up), y1: Math.ceil(p.foot + down) });
   const seed = (x, y) => Math.floor(hash(Math.floor(x * 8), Math.floor(y * 8), 417) * 9999);
-  const s = grid.map.seed ?? 1, bio = grid.map.bio;
+  const s = grid.map.seed ?? 1;
   for (const i of grid.oreList ?? []) {
     const kind = grid.ore[i]; if (!kind) continue;
-    const x = i % W, y = (i / W) | 0, left = grid.oreLeft[i] / ORE_HITS[kind], wear = left >= 1 ? 0 : left > 0.45 ? 1 : 2, b = bio[i], moss = kind !== ORE.ROCK || grid.basalt?.[i] || onRock(grid, x, y) ? 0 : b === B.forest ? 0.46 : b === B.meadow ? 0.38 : b === B.hills ? 0.3 : 0;
-    add('ore' + i, `${kind}${wear}${moss}`, outcrop, { ...oreFoot(x, y, s), kind, wear, moss, sd: seed(x, y) }, [10, 10, 12, 6]);
+    const x = i % W, y = (i / W) | 0, left = grid.oreLeft[i] / ORE_HITS[kind], wear = left >= 1 ? 0 : left > 0.45 ? 1 : 2, rocky = onRock(grid, x, y);
+    add('ore' + i, `${kind}${wear}${rocky}`, kind === ORE.OBSIDIAN ? shards : crop, { ...oreFoot(x, y, s), kind, wear, rocky, sd: seed(x, y) }, [14, 14, 16, 7]);
   }
   for (const a of grid.anthills ?? []) if (!a.dead) add(`ant${a.x},${a.y}`, '', anthill, { cx: a.x * G + 4, foot: a.y * G + 7, sd: seed(a.x, a.y) }, [20, 20, 13, 13]);
   for (const b of grid.burrows ?? []) {
@@ -181,7 +197,7 @@ export function gather(grid, tick) {
     const old = (tick - b.at) / TICKS_PER_DAY, n = Math.min(6, b.n);
     if (!n || old > 7) continue;
     const gone = Math.max(0, Math.floor((old - 3) * 2) / 9);              // se va deshaciendo de a medio día
-    add(`sow${b.x},${b.y}`, `${n}|${gone}`, straw, { cx: b.x * G + 4, foot: b.y * G + 5.5, rx: 3.4 + n * 0.55, ry: 1.9 + n * 0.28, thin: gone, sd: seed(b.x, b.y) }, [11, 11, 6, 6]);
+    add(`sow${b.x},${b.y}`, `${n}|${gone}`, straw, { cx: b.x * G + 4, foot: b.y * G + 5.5, rx: 4 + n * 0.55, ry: 2.9 + n * 0.36, thin: gone, sd: seed(b.x, b.y) }, [12, 12, 9, 9]);
   }
   const cs = grid.critterState;
   for (const n of cs?.tortNests ?? []) add(`tor${n.x},${n.y}`, '', cache, { cx: n.x * G, foot: n.y * G, rx: 3.4, ry: 1.9, sd: seed(n.x, n.y) }, [6, 6, 4, 4]);
@@ -189,8 +205,8 @@ export function gather(grid, tick) {
   for (const c of grid.critters ?? []) {
     if (c.gone || !NESTY(c)) continue;
     if (c.k === 'crab') { const x = c.home % W, y = (c.home / W) | 0; add(`cra${c.home}`, c.plug ? 1 : 0, cache, { cx: x * G + 4, foot: y * G + 5, rx: 2.9, ry: 1.7, own: true, hole: !c.plug, sd: seed(x, y) }, [5, 5, 4, 4]); }
-    else if (c.k === 'duck') add(`duc${c.nx},${c.ny}`, '', straw, { cx: c.nx * G, foot: c.ny * G - 1, rx: 4.2, ry: 2.2, sd: seed(c.nx, c.ny) }, [8, 8, 4, 4]);
-    else add(`cai${c.nest.x},${c.nest.y}`, '', straw, { cx: c.nest.x * G, foot: c.nest.y * G - 1, rx: 5.6, ry: 3.3, heap: true, sd: seed(c.nest.x, c.nest.y) }, [10, 10, 6, 6]);
+    else if (c.k === 'duck') add(`duc${c.nx},${c.ny}`, '', straw, { cx: c.nx * G, foot: c.ny * G - 1, rx: 4.4, ry: 3, sd: seed(c.nx, c.ny) }, [8, 8, 6, 6]);
+    else add(`cai${c.nest.x},${c.nest.y}`, '', straw, { cx: c.nest.x * G, foot: c.nest.y * G - 1, rx: 6, ry: 4, heap: true, sd: seed(c.nest.x, c.nest.y) }, [10, 10, 8, 8]);
   }
   return list;
 }

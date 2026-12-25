@@ -30,7 +30,7 @@ import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
 import { drawDead, heapFrame } from './dead.js?v=259';
-import { oreItems, drawOres } from './ores.js?v=259';
+import { oreItems, drawOres } from './ores.js?v=260';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
 import * as CRITTERS from './critters.js?v=259';
