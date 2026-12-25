@@ -5,7 +5,7 @@ import { canHut, spacious } from './housing.js';
 import { landField, chooseSite, wallMask, packMask, solidLand, buildingsOf } from './townplan.js';
 import { onRock } from './ground.js';
 import { allVillages, villageById } from './kingdoms.js';
-import { sameRealm } from './realm.js?v=312';
+import { sameRealm } from './realm.js?v=313';
 import { openWays } from './gates.js';
 
 // El pueblo crece: con 4 viviendas y 8 habitantes el almacén pasa a ser el ayuntamiento (un castillo en el centro),

@@ -1,23 +1,29 @@
 // Los que nadan bajo el agua, vistos desde arriba: peces, tiburón, tortuga marina y ballena. Se ve el lomo, las aletas abiertas a los costados y la
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
-import { put, bake, origin, clamp } from './rig-kit.js?v=312';
-import { tones } from './pixel-light.js?v=312';
-import { tuft } from './flesh.js?v=312';
-import { SEA_COL } from './sea-turtle.js?v=312';
+import { put, bake, origin, clamp } from './rig-kit.js?v=313';
+import { tones } from './pixel-light.js?v=313';
+import { tuft } from './flesh.js?v=313';
+import { SEA_COL } from './sea-turtle.js?v=313';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;
-// Dónde dibujarla: el mundo avanza a pasos (unos 10 por segundo) y acá se recorre cada paso parejo, sin tironcitos.
-export function glide(c, x, y, ms) {
+// La hora del mundo, en pasos con decimales (paso actual + cuánto falta para el siguiente). La pone drawCritters en cada cuadro.
+let world = 0;
+export const worldTime = t => { world = t; };
+// Dónde dibujarla. El mundo avanza a pasos (10 por segundo a x1, 100 a x10) y se dibuja un paso atrás, en el punto exacto entre los
+// dos últimos que se vieron: así va parejo a cualquier velocidad. No medirlo con el reloj real: a x10 hay un paso nuevo en cada
+// cuadro, el recorrido volvía a empezar siempre y la criatura quedaba clavada hasta que saltaba.
+export function glide(c, x, y) {
+  const n = Math.floor(world);
   let s = GL.get(c);
-  if (!s || Math.abs(s.rx - x) > 2.5 || Math.abs(s.ry - y) > 2.5) { GL.set(c, s = { x, y, fx: x, fy: y, rx: x, ry: y, at: ms, gap: 100 }); return s; }
-  if (x !== s.x || y !== s.y) {
-    const g = ms - s.at; if (g < 260) s.gap += (Math.max(12, g) - s.gap) * 0.3;
-    s.at = ms; s.fx = s.rx; s.fy = s.ry; s.x = x; s.y = y;
-  }
-  const k = Math.min(1, (ms - s.at) / (s.gap * 1.15));
-  s.rx = s.fx + (s.x - s.fx) * k; s.ry = s.fy + (s.y - s.fy) * k;
+  if (!s || n < s.n) { GL.set(c, s = { n, x, y, pn: n - 1, px: x, py: y, rx: x, ry: y }); return s; }
+  if (n > s.n) { s.pn = s.n; s.px = s.x; s.py = s.y; s.n = n; }
+  s.x = x; s.y = y;
+  const d = Math.hypot(x - s.px, y - s.py), gap = s.n - s.pn;
+  if (d > 0.5 && d > gap * 0.6) { s.px = x; s.py = y; }                    // apareció en otro lado (lo soltaron, salió de su cueva): no lo recorre
+  const k = clamp((world - 1 - s.pn) / gap, 0, 1);
+  s.rx = s.px + (x - s.px) * k; s.ry = s.py + (y - s.py) * k;
   return s;
 }
 // La columna de la criatura en píxeles del dibujo, con el centro del cuerpo en (0, 0). U: píxeles por casilla; L: largo sin la
@@ -30,15 +36,16 @@ function spine(c, x, y, ms, U, L, n, fast, { turn = fast ? 9 : 3.6, wave = 1, be
   let s = ST.get(c);
   if (!s) ST.set(c, s = { t: ms, x, y, a: Math.atan2(c.hy ?? 0, c.hx ?? c.face ?? 1), w: 0, k: 0, v: 0, vx: 0, vy: 0, f: Math.random() * 6, e: 0.2 });
   const dt = clamp((ms - s.t) / 1000, 0, 0.1), dx = x - s.x, dy = y - s.y;
+  const td = Math.max(dt, clamp((world - (s.wt ?? world)) / 10, 0, 0.6)); s.wt = world;   // lo que pasó en el mundo: a x10 dobla y avanza diez veces más rápido, y el cuerpo tiene que seguirlo
   s.t = ms; s.x = x; s.y = y;
   if (dt > 0) {
-    const q = Math.min(1, dt * 7), was = s.v;
-    if (dx * dx + dy * dy < 4) { s.vx += (dx / dt - s.vx) * q; s.vy += (dy / dt - s.vy) * q; }
+    const q = Math.min(1, td * 7), was = s.v;
+    if (dx * dx + dy * dy < 4) { s.vx += (dx / td - s.vx) * q; s.vy += (dy / td - s.vy) * q; }
     s.v = Math.hypot(s.vx, s.vy);
     const to = c.hx != null ? Math.atan2(c.hy ?? 0, c.hx) : s.v > 0.06 ? Math.atan2(s.vy, s.vx) : s.a, o = fast ? 15 : 8;
-    for (let k = 0, m = Math.ceil(dt * 90); k < m; k++) { const h = dt / m; s.w = clamp(s.w + (turnTo(to - s.a) * o * o - 2 * o * s.w) * h, -turn, turn); s.a += s.w * h; }
-    const len = L / U, b = s.v / len, push = Math.max(0, (s.v - was) / dt) / len;   // b: largos de cuerpo por segundo; push: el envión
-    s.k += (clamp(s.w * Math.min(0.5, 1 / Math.max(0.1, b)), -bend, bend) - s.k) * Math.min(1, dt * 8);
+    for (let k = 0, m = Math.ceil(td * 60); k < m; k++) { const h = td / m; s.w = clamp(s.w + (turnTo(to - s.a) * o * o - 2 * o * s.w) * h, -turn, turn); s.a += s.w * h; }
+    const len = L / U, b = s.v / len, push = Math.max(0, (s.v - was) / td) / len;   // b: largos de cuerpo por segundo; push: el envión
+    s.k += (clamp(s.w * Math.min(0.5, 1 / Math.max(0.1, b)), -bend, bend) - s.k) * Math.min(1, td * 8);
     s.e += (clamp((fast ? 0.7 : base) + b * 0.4 + push * 0.5, 0, 1) - s.e) * Math.min(1, dt * 6);
     s.f += dt * TAU * Math.min(5, 0.35 + b * 1.2 + s.e * 0.9 + (fast ? 1.6 : 0));
   }

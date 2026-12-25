@@ -1,8 +1,8 @@
 // El pez de costado: el varado, el muerto y el del ícono son todos este mismo dibujo. (El que salta o coletea: fish-leap.js.)
 // (Bajo el agua, visto desde arriba, lo pinta swimmers.js.)
-import { R, px, line, put, bake, origin } from './rig-kit.js?v=312';
-import { tones } from './pixel-light.js?v=312';
-import { flesh } from './flesh.js?v=312';
+import { R, px, line, put, bake, origin } from './rig-kit.js?v=313';
+import { tones } from './pixel-light.js?v=313';
+import { flesh } from './flesh.js?v=313';
 
 // mojarra, trucha, sardina, caballa y lubina, cada una con su lomo, su costado, su panza y su dibujo
 export const FISHES = [
