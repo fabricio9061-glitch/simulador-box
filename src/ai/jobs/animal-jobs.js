@@ -650,7 +650,7 @@ export const JOBS = {
     step(ctx, e, job) {
       if (job.egg != null) return eatEgg(ctx, e, job);
       const { w } = ctx, t = job.target;
-      if (t == null || !w.has(t, 'Position') || w.get(t, 'Livestock')?.penned || w.get(t, 'Brain')?.inDen) return 'FAIL';   // se metió en la madriguera
+      if (t == null || !w.has(t, 'Position') || w.get(t, 'Livestock')?.penned || w.get(t, 'Brain')?.inDen || (w.has(t, 'Person') && w.get(t, 'Brain')?.inside && !w.has(t, 'Carcass'))) return 'FAIL';   // se metió en la madriguera, o entró a su casa
       if (job.back && !w.has(t, 'Carcass')) { forgetKill(w.get(e, 'Brain')); return 'FAIL'; }
       const p = w.get(e, 'Position'), q = w.get(t, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
       const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), touching = Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1 && openWay(ctx.grid, p.x, p.y + FEET, q.x, q.y + FEET);   // con un paredón en el medio no lo alcanza

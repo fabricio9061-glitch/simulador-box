@@ -47,7 +47,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Defender la comida, esperar las sobras | `ai/spoils.js` |
 | El cocodrilo que arrastra su presa al agua, o sale a buscarla | `world/croc-haul.js`. Un cuerpo que alguien arrastra anota su lugar anterior en `car.pull`, y así `entity-render.js` lo mueve parejo |
 | Oler y desenterrar nidos | `ai/jobs/dig-nest.js` |
-| Aldeanos | `ai/human-mind.js`, `ai/jobs/villager-jobs.js`, `world/tasks.js` |
+| Aldeanos | `ai/human-mind.js`, `ai/bedtime.js` (el sueño: `bedtime` corre al final de `think` y pone por debajo de `Rest` lo que puede esperar; una tarea nueva que no pueda esperar va en su lista `URGENT`), `ai/jobs/villager-jobs.js`, `world/tasks.js` |
 
 ### Dónde está cada parte del dibujo
 

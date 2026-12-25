@@ -15,7 +15,7 @@ export function settleScore(ctx, e) {
   const T = ctx.village?.trek;
   if (!T || !T.members.includes(e)) return 0;
   const n = ctx.w.get(e, 'Needs'), hour = ctx.clock.hour;
-  if (n.energy < 0.12 || (!T.go && !T.ready.includes(e) && (hour < 5 || hour > 16 || (n.energy < 0.5 && ctx.tick - T.at < 600)))) return 0;   // antes de salir termina de dormir
+  if (n.energy < (ctx.w.get(e, 'Brain').asleep ? 0.5 : 0.12) || (!T.go && !T.ready.includes(e) && (hour < 5 || hour > 16 || (n.energy < 0.5 && ctx.tick - T.at < 600)))) return 0;   // antes de salir termina de dormir
   return 1.15;
 }
 
