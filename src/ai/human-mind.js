@@ -17,6 +17,7 @@ import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
+import { expelScore } from '../world/claims.js?v=319';
 import { settleScore } from './jobs/settle-jobs.js';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 
@@ -60,6 +61,7 @@ export function humanMindScores(ctx, e, o) {
     const avg = ys.reduce((s, [, q]) => s + q.v, 0) / ys.length || 0.001;
     for (const [k, q] of ys) if (o[k] > 0 && o[k] < 1) o[k] *= 1 + Math.max(-0.2, Math.min(0.25, (q.v / avg - 1) * 0.35)) * Math.max(0, 1 - (tick - q.at) / (6 * TPD));
   }
+  o.Expel = o.Flee > 0 || o.FleeFire > 0 ? 0 : expelScore(ctx, e, job === 'Expel');   // echar a quien vino a sacar algo (world/claims.js)
   if (o.Flee > 0 || o.FleeFire > 0 || o.Hide > 0 || o.Defend > 0 || o.Extinguish > 0 || o.Rescue > 0 || w.has(e, 'Sick') && w.get(e, 'Sick').severity > 0.3) return;
   o.Settle = settleScore(ctx, e);                                        // se va con otros a fundar un pueblo (world/settlers.js)
   const fine = n.hunger > 0.4 && (n.thirst ?? 1) > 0.35 && n.energy > 0.2;

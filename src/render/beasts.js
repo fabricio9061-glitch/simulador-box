@@ -2,11 +2,11 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=317';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=317';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=317';
-import { babyScaled, chickPal } from './young.js?v=317';
-import { activity } from './rig.js?v=317';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=319';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=320';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=319';
+import { babyScaled, chickPal } from './young.js?v=319';
+import { activity } from './rig.js?v=319';
 import { SPECIES } from '../data/species.js';
 
 const CREAM = '#f1ead8';
@@ -46,6 +46,7 @@ function head(h) {
     if (kind !== 'side' && kind !== 'droop' && kind !== 'flop') ear(true);
     h.behind?.(B, P, x, y, a);
     if (g > 0.15) { snout(x + sx - 0.5, y + sy + 1, a + g * 0.7, len * 0.85, w1, w1 * 0.8, c.jaw ?? c.muzzle, -0.5); }
+    if (B.mode === 'sleep') voval(x - 0.9, y - 0.3, h.sk[0] + 0.5, h.sk[1] + 0.4, shade(skin, 0.74));   // la sombra que despega la cabeza del lomo: dormido, los dos son del mismo color
     voval(x, y, h.sk[0], h.sk[1], { base: skin, back: c.crown ?? skin, belly: c.cheek ?? skin, backAt: -0.45, bellyAt: 0.35 }, { seam: true });   // el cráneo
     // el hocico: nace del cráneo con su color y la punta es de otro (rosada, blanca, negra)
     const ha = a - g * 0.3, tk = h.tip ?? 0.6, mx = x + sx + Math.cos(ha) * len * (1 - tk), my = y + sy + Math.sin(ha) * len * (1 - tk);
@@ -58,7 +59,7 @@ function head(h) {
     if (g > 0.15) { const m = rot(a + g * 0.2, len * 0.6, 1); px(Math.round(x + sx + m[0]), Math.round(y + sy + m[1]), '#6a2a2a'); }
     if (kind === 'big') ear(false);                                       // (el ratón: la oreja no le tapa el ojo)
     const [ix, iy] = rot(a * 0.5, h.eye[0], h.eye[1]), IX = Math.round(x + ix - 0.5), IY = Math.round(y + iy - 0.5);
-    if (B.shut) R(IX - 1, IY, 2, 1, c.lid ?? c.back);
+    if (B.shut) R(IX - 1, IY, 2, 1, B.mode === 'sleep' ? shade(skin, 0.42) : c.lid ?? c.back);
     else { if (h.iris) px(IX - 1, IY, h.iris); px(IX, IY, h.eyeC ?? '#1d1712'); if (h.tall) { px(IX, IY + 1, h.eyeC ?? '#1d1712'); px(IX - 1, IY, h.glint ?? '#ffffff'); } }
     if (kind !== 'big') ear(false);
     h.extra?.(B, P, x, y, a, tip);
@@ -84,7 +85,8 @@ function poses(T, o = {}) {
     bite: { h: 0.9, f: 0.85, head: [5, 0], snout: 0.15, fast: true, tail: T.low ?? T.rest },
     butt: { h: 0.92, f: 0.84, head: [4, 3], snout: 0.8, fast: true },
     lie: { h: 0.3, f: 0.36, legs: 'fold', fx: [2, 4], head: o.lieHead ?? [1, -1], snout: 0.2, tail: T.lie ?? T.rest },
-    sleep: { h: 0.27, f: 0.29, legs: 'fold', fx: [2, 4.5], head: [2, 4], snout: 0.6, sag: -0.8, tail: T.curl ?? T.lie ?? T.rest, tailFront: !!T.curl },
+    // dormido: el anca más alta que los hombros, la cabeza apoyada en el suelo por delante del pecho y las manos estiradas al lado
+    sleep: { h: o.sh ?? 0.5, f: o.sf ?? 0.3, legs: 'fold', fx: [2.5, 5], head: [o.sx ?? 5, 20], snout: 0.12, ground: true, sag: -0.4, tail: T.curl ?? T.lie ?? T.rest, tailFront: !!T.curl },
     // lo propio de cada especie (ai/ethology.js)
     low: { h: 0.27, f: 0.28, legs: 'fold', fx: [2, 4.5], head: [4, 3], snout: 0.15, tail: T.lie ?? T.rest },          // la cría escondida: chata, el cuello estirado
     listen: { h: 0.98, f: 1.02, head: [2.5, -2], snout: 0.65, tail: T.low ?? T.rest },                                // el zorro que oye un ratón: tieso, la nariz hacia el ruido

@@ -1,9 +1,10 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
+import { isTall } from '../world/flower-room.js';
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
-import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame } from './bug-frames.js?v=317';
+import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame } from './bug-frames.js?v=319';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
 
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -29,7 +30,7 @@ export function drawHivesFar(ctx, grid, cam) {
 // layer 'ground': los que van por el suelo (hormigas, saltamontes, mariposas posadas), antes que árboles y animales, que los tapan.
 // layer 'air': los que vuelan, encima de todo.
 const lastMs = { ground: 0, air: 0 };
-const onGround = b => b.s === 'float' || (b.k === 'ant' && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit');
+const onGround = (b, grid) => b.s === 'float' || (b.k === 'ant' && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit' && !isTall(grid.flower?.[b.f]));   // la posada en un girasol va encima: el girasol se dibuja con los árboles
 // Orugas: de qué colores según la mariposa que van a ser (monarca, blanca de la col, azul, ...).
 const LARVA = [['#f2e8c8', '#1a1a1a', '#f2c230'], ['#8cc850', '#5a9a30', '#f2e070'], ['#7ab0a0', '#4a7a6a', '#e8f2ff'], ['#c8a060', '#8a6a3a', '#f2e8c8']];
 // pick: el insecto elegido por el jugador, que se dibuja con un borde amarillo alrededor (como todas las criaturas).
@@ -63,7 +64,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
   };
   for (const b of bugs) {
     if (b.k === 'bee' && b.s === 'in') { b.rx = null; continue; }
-    if (onGround(b) !== (layer === 'ground')) continue;
+    if (onGround(b, grid) !== (layer === 'ground')) continue;
     if (!(b.k === 'ant' && b.s !== 'wing')) {
       if (b.rx == null || Math.abs(b.rx - b.x) > 3 || Math.abs(b.ry - b.y) > 3) { b.rx = b.x; b.ry = b.y; b.rz = b.z; }
       else { b.rx += (b.x - b.rx) * k; b.ry += (b.y - b.ry) * k; b.rz += (b.z - b.rz) * k; }

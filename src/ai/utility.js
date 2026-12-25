@@ -434,9 +434,11 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const room = inv ? inv.cap - carriedAll : 0, busy = job === 'Chop' || job === 'Mine' || job === 'MineIron' || job === 'MineGold' || job === 'MineObsidian';
   const want = item => demand(ctx.grid, item, ctx.village) - countOf(store, item) - countOf(inv, item);
   const smithy = ctx.village?.smithy != null, rich = ctx.village?.huts?.length >= 4;
-  const plan = ctx.village?.plan, gt = goalTask(ctx.village), reserve = { wood: 10 + (plan && plan.left <= 12 ? plan.woodNeed : 0) + (gt === 'logger' ? 6 : 0), stone: 6 + (gt === 'miner' ? 20 : 0), iron: smithy ? 8 : 0, gold: rich ? 10 : 0, obsidian: 6 };   // obsidiana para tallar hachas y picos   // hierro para la herrería, oro como tesoro
+  const plan = ctx.village?.plan, gt = goalTask(ctx.village), reserve = { wood: 10 + (plan && plan.left <= 12 ? plan.woodNeed : 0) + (gt === 'logger' ? 6 : 0), stone: 6 + (gt === 'miner' ? 20 : 0), iron: smithy ? 8 : 0, gold: rich ? 10 : 0, obsidian: 6 };
+  const order = ctx.village?.order; if (order && reserve[order.item] != null && order.until > ctx.tick) reserve[order.item] += 9;   // un encargo: otro pueblo lo pidió (world/royal-needs.js)   // obsidiana para tallar hachas y picos   // hierro para la herrería, oro como tesoro
+  const urged = item => (order?.item === item && order.until > ctx.tick) || (ctx.village?.urge?.item === item && ctx.village.urge.until > ctx.tick);
   const gatherScore = (item, me) => !adult || (room < 3 && job !== me) || (job !== me && noneLeft(ctx.village, item, ctx.tick)) ? 0
-    : want(item) > 0 ? 0.31 : countOf(store, item) < reserve[item] ? (item === 'iron' || item === 'obsidian' ? 0.15 : 0.1) : 0;
+    : want(item) > 0 || (urged(item) && countOf(store, item) < reserve[item]) ? 0.31 : countOf(store, item) < reserve[item] ? (item === 'iron' || item === 'obsidian' ? 0.15 : 0.1) : 0;
   const buildJob = adult && (job === 'Build' || (ctx.grid.planList.length > 0
     && findPlan(ctx, e, Math.floor(p.x), Math.floor(p.y), inv, store) >= 0));
   // Ganadería: domar si hay lugar en un corral, dar de comer, ordeñar y carnear.

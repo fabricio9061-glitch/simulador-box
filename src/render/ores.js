@@ -4,8 +4,8 @@
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { ORE } from '../world/ores.js';
-import { digOf, rockSprite, underRock, GX } from './ground.js?v=318';
-import { oreFoot, digAt } from './diggings.js?v=318';
+import { digOf, rockSprite, underRock, GX } from './ground.js?v=319';
+import { oreFoot, digAt } from './diggings.js?v=319';
 
 // Las piedras a la vista, para ordenarlas con árboles, animales y casas: lo que pasa por detrás queda tapado (entity-render.js).
 export function oreItems(grid, cam, vw, vh, list) {
@@ -29,6 +29,11 @@ export function oreHides(i, x, feet, half) {
   let n = 0;
   for (let X = a; X <= b; X++) if (feet * GX - tops[X - w.x0] >= 2 && ++n > 1) return true;
   return false;
+}
+// ¿El cuerpo de quien pisa en (x, feet) cae sobre el dibujo de la piedra, aunque sea de refilón?
+export function oreTouches(i, x, feet, half) {
+  const w = digOf('ore' + i);
+  return !!w && (x + half) * GX >= w.x0 && (x - half) * GX <= w.x1 + 1 && feet * GX >= w.y0 && (feet - 0.8) * GX <= w.y1 + 1;
 }
 // Lo de abajo de una piedra que se aclara, antes de dibujar a los que caminan. a: cuánto se ve (1, del todo).
 export function underOre(ctx, cam, i, snowy, a) {

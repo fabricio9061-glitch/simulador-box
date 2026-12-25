@@ -11,6 +11,7 @@ import { dockWater, seaRoute } from './fishing.js';
 // El comercio mejora la relación entre los dos reinos, y de tanto ir y venir se forman caminos entre las aldeas.
 // Si las dos aldeas tienen muelle y se llega por agua, la aldea arma un barco de carga que lleva el doble (16).
 export const LOAD = 8;
+const KEEP = 2;                                              // lo que el otro no entrega aunque se lo pidan
 const GOODS = ['wood', 'stone', 'iron', 'gold', 'obsidian', 'berries', 'wheat', 'bread', 'fish', 'meat', 'wool', 'milk', 'apple', 'orange', 'walnut', 'coconut', 'date', 'oil', 'cotton'];
 const store = (w, v) => (v.storage != null ? w.get(v.storage, 'Inventory') : null);
 const spare = (inv, k) => countOf(inv, k) - (k === 'wood' || k === 'stone' ? 20 : 12);   // lo que sobra después de una reserva
@@ -49,10 +50,16 @@ export function tradeSystem(w, root, rng, tick, grid = null) {
       if (u === v || relation(v, u.id ?? 0).state === 'war') continue;
       const theirs = store(w, u);
       if (!theirs) continue;
+      const want = v.wish && v.wish.from === (u.id ?? 0) && v.wish.until > tick ? v.wish.item : null;   // vino a buscar algo que falta (royal-needs.js): el otro acepta lo que le ofrezcan
+      if (want && countOf(theirs, want) - KEEP >= 3) for (const give of GOODS) {
+        const n = Math.min(LOAD, spare(mine, give)); if (give === want || n < 4) continue;
+        const score = 5 + rng() + (short(theirs, give) ? 1 : 0) + n / LOAD;
+        if (!best || score > best.score) best = { u, give, get: want, score, n };
+      }
       for (const give of GOODS) {
         if (spare(mine, give) < LOAD || !wants(theirs, mine, give)) continue;
         for (const get of GOODS) {
-          if (get === give || spare(theirs, get) < LOAD || countOf(mine, get) > 2 * countOf(theirs, get)) continue;   // a cambio, lo que al otro le sobre (mejor si nos falta)
+          if (get === give || get === want || spare(theirs, get) < LOAD || countOf(mine, get) > 2 * countOf(theirs, get)) continue;   // a cambio, lo que al otro le sobre (mejor si nos falta)
           const score = rng() + (wants(mine, theirs, get) ? 1 : 0) + (relation(v, u.id ?? 0).state === 'ally' ? 0.5 : 0);
           if (!best || score > best.score) best = { u, give, get, score };
         }
@@ -64,8 +71,8 @@ export function tradeSystem(w, root, rng, tick, grid = null) {
     if (!pool.length) continue;
     const trader = pool[Math.floor(rng() * pool.length)];
     const ship = idleShip(w, v), port = ship != null ? bySea(w, grid, v, best.u) : null;
-    const sea = port != null ? { ship, port } : null, load = sea && spare(mine, best.give) >= 2 * LOAD ? 2 * LOAD : LOAD;
-    v.caravan = { to: best.u.id ?? 0, give: best.give, get: best.get, trader, until: tick + (sea ? 3 : 2) * TICKS_PER_DAY, load, sea };
+    const sea = port != null ? { ship, port } : null, load = sea && spare(mine, best.give) >= 2 * LOAD ? 2 * LOAD : best.n ?? LOAD;
+    v.caravan = { to: best.u.id ?? 0, give: best.give, get: best.get, trader, until: tick + (sea ? 3 : 2) * TICKS_PER_DAY, load, sea, asked: best.n != null };
     log(v, tick, sea ? `${nameOf(w, trader)} zarpó en el barco de carga hacia ${factionOf(best.u).name}` : `${nameOf(w, trader)} salió en caravana hacia ${factionOf(best.u).name}`);
   }
 }
@@ -75,8 +82,9 @@ export function closeDeal(w, v, u, inv, tick) {
   const c = v.caravan, theirs = store(w, u);
   const n = c.load ?? LOAD, given = Math.min(n, countOf(inv, c.give));
   if (given) { inv.items[c.give] -= given; theirs.items[c.give] = (theirs.items[c.give] ?? 0) + given; }
-  const got = Math.min(given, Math.max(0, countOf(theirs, c.get)));   // uno por uno: si no llevó nada, no trae nada
+  const got = Math.min(given, Math.max(0, countOf(theirs, c.get) - (c.asked ? KEEP : 0)));   // uno por uno: si no llevó nada, no trae nada
   if (got) { theirs.items[c.get] -= got; inv.items[c.get] = (inv.items[c.get] ?? 0) + got; }
+  if (c.asked && got) { v.wish = null; u.order = null; }
   const r1 = relation(v, u.id ?? 0), r2 = relation(u, v.id ?? 0);
   r1.opinion = r2.opinion = Math.min(1, r1.opinion + 0.08);
   return { given, got };

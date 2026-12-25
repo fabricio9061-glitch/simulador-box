@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v318 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v320 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v310 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v320 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -22,6 +22,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 ## Preguntas abiertas para el dueño
 
+- ¿Quiere camellos, escorpiones y lagartijas en el desierto? (25 dic, preguntado, sin respuesta)
 - Tutorial corto para Steam: propuesto, sin respuesta.
 - Logros y guardado en la nube de Steam, y pasar el repositorio a privado: propuestos, sin respuesta.
 - El programa de Windows: falta que diga si abre bien y conserva los mundos.
@@ -41,6 +42,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Los reinos compiten por recursos (v319, rama `claude/project-thread-dxttud`, publicada): si le gusta y si hay pocos o muchos conflictos. Se vio, preparando el caso en la semilla 11: robo visto, reclamo y pelea; veta marcada con mojón; trato por hierro cumplido; pueblo nuevo fundado junto a la veta; guerra por hierro con saqueo; y guerra que termina en paz. Una partida guardada de la v318 abre bien. **Falta comprobar:** que el que gana la guerra quede con permiso para sacar en la tierra del vencido (`settleWars`, está escrito y nunca se vio pasar), que alguien se vaya cuando lo echan sin pelear, partidas de muchos días después de juntarlo con la v318 (antes se jugaron 8 a 10 días en 2026, 11 y 777; después, 2 días en 2026 y 777), el mojón en invierno y en el celular, y el rendimiento con muchos pueblos.
 - El desierto (v312): si le gusta cómo se ve, su tamaño y si hay pocos o muchos cactus. Se compararon 14 a 24 días en siete semillas, con y sin desierto: quedan parecidas las poblaciones, salvo los conejos (78 contra 145 en total; hay menos pradera). En las dos versiones algún mundo pierde las gallinas o los búhos dentro del año. Un pueblo adentro se miró 3 días. Todavía no tiene animales propios (camello, escorpión, lagartija): los que hay entran y salen.
 - Divinidad (v310): si le gustan los poderes, su fuerza y los dibujos, y si la mano es cómoda con el dedo. Se levantó cada especie y se la soltó en tierra, lago, mar y roca; se probó con ratón, en celular simulado, y 3 días con tornados y rayos en las semillas 2026, 11 y 777. No se escucharon los sonidos (el trueno, el viento del tornado y el grito del que levantan), solo se comprobó que se piden. El krill y las crías que van a cuestas no se agarran sueltos (la cría viene con su madre).
 - El bioma de cerezos (v309): si le gusta el tamaño y la cantidad, y si quiere que el rosa dure más que la primavera. Se miró en las cuatro estaciones en la semilla 11, y se contaron 12 días con 6 aldeanos en las semillas 2026, 11 y 777, contra la versión anterior: gente y animales, parecidos. No se jugó un año entero con aldeanos.
@@ -78,6 +80,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Todo sale del suelo (v259): si le gustan las madrigueras y los caminos (los hormigueros se rehicieron en la v287). La osera vieja, el camino de piedra y la obsidiana se miraron en escenas armadas.
 - Nubes, algas, fuego, banderas e íconos (v265): si le gustan. El incendio, el castillo y los lagos llenos de algas se miraron en escenas armadas.
 - La ola en la cueva del cangrejo (v276): si le gusta.
+- Girasoles sin encimar y animales dormidos (v320): si ahora le gustan. **Falta:** quedan muchos menos girasoles que antes (a los 8 días, 2 casillas contra 31 en la semilla 2026, y unas 11 contra más de 40 en la 11 y la 777), porque iban en manchones pegados. Buscarles lugar más lejos (`reach` 20 en `spaceFlowers`) no alcanzó: hay que mirar cuántos se pierden con los días (`flowerPass` y `seedFlower` en `insects.js`) y que al sembrarse busquen un claro. Se probó encimando 40 a propósito y acomodándolos (0 encimados); no se cargó una partida guardada vieja de verdad. El animal medio borrado al lado de una piedra se arregló por lo que se leyó en el código, sin repetir la escena de su captura. No se miraron de cerca los dormidos de las especies chicas (`critters`).
 - Nidos de búho, huevos, capullos y el pozo de la serpiente (v318): si le gustan. Las capturas son escenas armadas; la cría se contó 11 días en las semillas 2026, 11 y 777 (nacen y vuelan pichones de las cuatro aves, con tantas muertes de hambre como antes o menos).
 - Nidos de aves, íconos chicos y roca limpia (v270 a v272): si le gustan. Los pichones se corrigieron en la v291.
 - Minerales en la roca (v262): los de la v259 no le gustaron ("siguen sin verse bien integrados"). Falta su palabra sobre los nuevos. Los nidos de pasto sí le gustaron; el nido feo era el de las aves (v271).
