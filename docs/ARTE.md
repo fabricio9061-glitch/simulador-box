@@ -164,7 +164,11 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **Alas** (`render/feathers.js`): cobertoras claras arriba, remeras largas y oscuras abajo, la punta más oscura. Plegada (`wingFold`), abierta (`wingOpen`: las puntas se separan como dedos en águila y buitre), de piel con dedos (`wingSkin`, murciélago) y la cola en abanico (`tailFan`).
 - **Pichones:** cuerpo de plumón (`flesh` con pelaje suave), cabeza grande, pico corto.
-- **Peces** (`render/fish.js`): cada especie en `FISHES` (lomo, costado, panza, aletas, dibujo). La misma pintura nada, salta, queda varada y flota muerta.
+- **Peces fuera del agua** (`render/fish.js`), de costado: cada especie en `FISHES` (lomo, costado, panza, aletas, dibujo). La misma pintura salta, queda varada, flota muerta y es el ícono.
+- **Peces y tiburón nadando** (`render/from-above.js`, v258), **desde arriba**: lomo oscuro al medio, costados claros, un ojo a cada lado, aletas a los costados y cola que ondula; el cuerpo gira hacia el rumbo. Colores en `TOPS`, más vivos que de costado porque el agua los apaga, y otros más claros de noche (`NIGHT`). Nada de sombras finas abajo: parecían patas.
+
+![Peces y tiburón, antes y desde arriba, v258](img/peces-desde-arriba.jpg)
+
 - **Ballena:** el borde entre lomo, costado y panza lo tuerce `tuft`; vientre con manchas claras; hocico redondo.
 - **Insectos** (`render/bug-frames.js`): cuadros hechos píxel por píxel, porque miden de 5 a 12. Cabeza, tórax y abdomen de tonos distintos y un píxel de luz arriba. En los íconos van al triple, enteros.
 
