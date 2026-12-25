@@ -1,6 +1,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { temperOf } from './society.js';
+import { capitalsOf, tieRealms, realmId } from './realm.js';
 
 // Diplomacia entre reinos. Cada aldea guarda su relación con las demás: opinión de -1 a 1 y estado
 // (aliado, neutral o guerra). La opinión baja cuando los territorios se tocan y con líderes tiranos,
@@ -30,8 +31,9 @@ export function setState(root, a, b, state, tick) {
 
 // Cuántas casillas de borde comparten dos territorios (roces de frontera).
 function contact(grid, aId, bId) {
-  const t = grid.terr, W = grid.w;
-  if (!t) return 0;
+  const R = grid.terrRealm ?? [], W = grid.w;
+  if (!grid.terr) return 0;
+  const t = Int8Array.from(grid.terr, v => (v < 0 ? -1 : R[v] ?? v));     // cuenta todo el reino, no solo la capital
   let n = 0;
   for (let i = 0; i < t.length; i++) {
     if (t[i] !== aId) continue;
@@ -43,8 +45,8 @@ function contact(grid, aId, bId) {
 
 export function diplomacySystem(w, grid, root, rng, tick) {
   if (!root || tick % STEP) return;
-  const towns = allVillages(root), pop = {};
-  for (const e of w.query('Person', 'Home')) { const id = w.get(e, 'Home').village ?? 0; pop[id] = (pop[id] ?? 0) + 1; }
+  const all = allVillages(root), towns = capitalsOf(root), pop = {}, of = Object.fromEntries(all.map(v => [v.id ?? 0, realmId(v)]));   // los tratos son entre reyes
+  for (const e of w.query('Person', 'Home')) { const id = of[w.get(e, 'Home').village ?? 0] ?? 0; pop[id] = (pop[id] ?? 0) + 1; }
   for (let i = 0; i < towns.length; i++) for (let j = i + 1; j < towns.length; j++) {
     const a = towns[i], b = towns[j], ra = relation(a, b.id ?? 0), rb = relation(b, a.id ?? 0);
     if (ra.opinion === 0 && !ra.seeded) { ra.opinion = rb.opinion = (rng() - 0.5) * 0.4; ra.seeded = rb.seeded = true; }
@@ -78,15 +80,16 @@ export function diplomacySystem(w, grid, root, rng, tick) {
     else if (ra.state === 'neutral' && ra.opinion > 0.55) setState(root, a, b, 'ally', tick);
     else if (ra.state === 'ally' && ra.opinion < 0.2) setState(root, a, b, 'neutral', tick);
   }
+  tieRealms(root);
   // En guerra, una vez por día el líder manda a sus soldados a saquear al enemigo.
   if (tick % TICKS_PER_DAY) return;
-  for (const v of towns) {
+  for (const v of all) {
     const foes = enemiesOf(v);
     if (!foes.length || (v.raid && v.raid.until > tick)) continue;
     let soldiers = 0;
     for (const e of w.query('Soldier', 'Health', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (v.id ?? 0)) soldiers++;
     if (soldiers < 2) continue;
-    const target = foes[Math.floor(rng() * foes.length)], tv = towns.find(x => (x.id ?? 0) === target);
+    const target = foes[Math.floor(rng() * foes.length)], tv = all.find(x => (x.id ?? 0) === target);
     if (!tv) continue;
     v.raid = { target, until: tick + TICKS_PER_DAY };
     log(v, tick, `El líder mandó a ${soldiers} soldados a atacar ${factionOf(tv).name}`);
@@ -98,12 +101,13 @@ export function playerOrder(root, otherId, order, tick) {
   const b = allVillages(root).find(v => (v.id ?? 0) === otherId);
   if (!b || b === root) return null;
   const r = relation(root, otherId);
-  if (order === 'war') { setState(root, root, b, 'war', tick); r.opinion = relation(b, 0).opinion = Math.min(r.opinion, -0.6); return `Declaraste la guerra a ${factionOf(b).name}`; }
+  const done = text => { tieRealms(root); return text; };
+  if (order === 'war') { setState(root, root, b, 'war', tick); r.opinion = relation(b, 0).opinion = Math.min(r.opinion, -0.6); return done(`Declaraste la guerra a ${factionOf(b).name}`); }
   if (order === 'peace') {
     if (r.state !== 'war') return null;
     if (r.opinion < -0.45) return `${factionOf(b).name} rechazó la paz: todavía está muy enojado`;
     r.opinion = relation(b, 0).opinion = Math.max(r.opinion, -0.1);
-    setState(root, root, b, 'neutral', tick); r.peaceAt = relation(b, 0).peaceAt = tick; return `Firmaste la paz con ${factionOf(b).name}`;
+    setState(root, root, b, 'neutral', tick); r.peaceAt = relation(b, 0).peaceAt = tick; return done(`Firmaste la paz con ${factionOf(b).name}`);
   }
   if (order === 'gift') {                                         // regalo: 10 de comida del almacén mejora la relación
     r.opinion = relation(b, 0).opinion = Math.min(1, r.opinion + 0.2);

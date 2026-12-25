@@ -3,7 +3,7 @@ import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
 import { drawCave } from './caves.js?v=241';
 import { drawBearDen } from './bear-den.js';
-import { drawBorders } from './borders.js';
+import { drawBorders } from './borders.js?v=262';
 import { drawWallPiece, GROUND } from './walls.js?v=260';
 import { drawFields, cropItems, drawCrop } from './farms.js?v=260';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -19,7 +19,7 @@ import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=260';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
 import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=260';
-import { humanRig, humanFar } from './rig-human.js?v=260';
+import { humanRig, humanFar } from './rig-human.js?v=262';
 import { drawFlag } from './flags.js';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
 import { framed } from './build-kit.js?v=260';
@@ -534,7 +534,7 @@ function drawTree(ctx, cam, it, timeMs, grid) {
 function outfit(w, e, brain) {
   const sol = w.get(e, 'Soldier'), job = brain?.job, inv = w.get(e, 'Inventory')?.items;
   const load = job?.type === 'Caravan' && job.phase !== 'load' ? 'pack' : job?.type === 'Fodder' && job.phase === 'carry' ? 'grass' : job?.type === 'HuntGame' && job.phase === 'home' ? 'game' : null;
-  return { helm: !!sol, crown: w.has(e, 'Leader'), sword: !!sol?.weapon && sol.weapon !== 'lanza', lance: sol?.weapon === 'lanza', load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0 };
+  return { helm: !!sol, crown: w.has(e, 'Leader') ? (w.get(e, 'Leader').rank === 'gov' ? 2 : 1) : 0, sword: !!sol?.weapon && sol.weapon !== 'lanza', lance: sol?.weapon === 'lanza', load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0 };
 }
 function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, grid, picked, wear) {
   const next = mover?.path[0];

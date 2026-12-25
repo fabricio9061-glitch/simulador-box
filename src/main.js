@@ -84,6 +84,7 @@ import { treeSystem, plantTrees, treeAt, SAPLING_TICKS, ROT_TICKS } from './worl
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
 import { societySystem, temperLabel } from './world/society.js';
+import { setRealms, joinRealm, townsOf, capitalOf, capitalsOf, isCapital, realmId, realmName, rankLabel, crownSystem } from './world/realm.js';
 import { workshopSystem, spoilSystem } from './world/workshops.js';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { memorialSystem, killedBy } from './world/memorial.js';
@@ -111,7 +112,7 @@ import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
 import { TILE } from './render/terrain-render.js?v=239';
 import { farTrees, bushSum } from './render/plants-far.js?v=243';
-import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=261';
+import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=262';
 import { drawOres } from './render/ores.js?v=260';
 import { syncGround, syncFields, syncDigs, digOf, groundCanvas, snowCanvas } from './render/ground.js?v=260';
 import { drawDigPick } from './render/diggings.js?v=260';
@@ -119,7 +120,7 @@ import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } f
 import { drawGrass } from './render/grass.js?v=260';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z } from './render/hd.js';
-import { humanFrame } from './render/rig-human.js?v=260';
+import { humanFrame } from './render/rig-human.js?v=262';
 import { beastFrame } from './render/beasts.js?v=260';
 import { Camera } from './render/camera.js';
 import { Shaders } from './render/shaders.js?v=240';
@@ -132,7 +133,7 @@ import { createSound } from './audio/life.js?v=260';
 import { buildMenu } from './ui/menu.js?v=257';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 261;
+export const VERSION = 262;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -262,20 +263,24 @@ function setCount(id, n) {
   el.textContent = n;
   const box = el.parentElement; box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
 }
-function kingdomsText() {
-  const rows = allVillages(village).map(v => {
-    const f = factionOf(v), n = popByVillage[v.id ?? 0] ?? 0, mine = (v.id ?? 0) === 0;
-    const wall = v.stoneWalls ? 'muralla de piedra' : v.walled ? 'empalizada' : 'sin muralla';
+function kingdomsText() {                                       // cada reino con su rey, y debajo sus pueblos con quien los gobierna
+  const caps = village ? capitalsOf(village) : [], pop = v => popByVillage[v.id ?? 0] ?? 0;
+  if (!caps.length || (caps.length === 1 && townsOf(village, realmId(caps[0])).length === 1)) return '';
+  return caps.map(c => {
+    const towns = townsOf(village, realmId(c)), L = c.leader != null && world.has(c.leader, 'Leader') ? c.leader : null, mine = c === village;
     let dip = '';
     if (!mine) {                                                   // relación con tu reino y órdenes
-      const r = relation(village, v.id), op = Math.round((r.opinion + 1) * 50);
-      const btn = (o, t) => `<button class="dip" data-dip="${o}:${v.id}">${t}</button>`;
+      const r = relation(village, c.id), op = Math.round((r.opinion + 1) * 50);
+      const btn = (o, t) => `<button class="dip" data-dip="${o}:${c.id}">${t}</button>`;
       dip = `<br><span class="rel ${r.state}">${STATES[r.state]}</span> ${bar(op / 100, op >= 60 ? '#5fae3e' : op >= 35 ? '#f2c94c' : '#e05d5d')} `
         + (r.state === 'war' ? btn('peace', 'Pedir paz') : btn('gift', 'Regalo (10 comida)') + btn('war', 'Guerra'));
     }
-    return `<dt class="kd"><span class="swatch" style="background:${f.color}"></span>${f.name}${mine ? ' (vos)' : ''}${v.mother != null ? ` <small>colonia de ${factionOf(allVillages(village).find(m => (m.id ?? 0) === v.mother)).name}</small>` : ''}</dt><dd class="kd">${n} hab. · ${v.huts.length} casas · ${wall}${v.leaderName ? ` · líder ${v.leaderName}` : ''}${dip}</dd>`;
-  });
-  return rows.length > 1 ? rows.join('') : '';
+    const rows = towns.map(v => {
+      const wall = v.stoneWalls ? 'muralla de piedra' : v.walled ? 'empalizada' : 'sin muralla', g = v !== c && v.leader != null && world.has(v.leader, 'Leader') ? ` · ${rankLabel(world, v.leader)} ${nameOf(world, v.leader)}` : '';
+      return `<li><b>${factionOf(v).name}</b>${v === c ? ' (capital)' : ''} · ${pop(v)} hab. · ${v.huts.length} ${v.huts.length === 1 ? 'casa' : 'casas'} · ${wall}${g}</li>`;
+    }).join('');
+    return `<dt class="kd"><span class="swatch" style="background:${factionOf(c).color}"></span>${realmName(c)}</dt><dd class="kd">${L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)} · ` : ''}${towns.reduce((a, v) => a + pop(v), 0)} hab. en ${towns.length} ${towns.length === 1 ? 'pueblo' : 'pueblos'}${dip}<ul class="chron">${rows}</ul></dd>`;
+  }).join('');
 }
 $('villageInfo').addEventListener('click', ev => {              // órdenes de diplomacia
   const b = ev.target.closest('[data-dip]');
@@ -300,7 +305,7 @@ function leaderText() {
   const bk = village.barracks != null && world.has(village.barracks, 'Structure');
   const pl = village.plan, winterRow = pl ? `<dt>Invierno</dt><dd>${pl.left ? `en ${pl.left} días` : 'ahora'} · comida ${pl.food}/${pl.foodNeed} · leña ${pl.wood}/${pl.woodNeed}${village.cold ? ` · <b style="color:#e05d5d">${village.cold} con frío</b>` : ''}</dd>` : '';
   const goalRow = goalText(village) ? `<dt>Meta</dt><dd>${goalText(village)}</dd>` : '';
-  return `${goalRow}${winterRow}<dt>Líder</dt><dd>${who}</dd><dt>Ejército</dt><dd>${soldiers} ${soldiers === 1 ? 'soldado' : 'soldados'} · ${bk ? 'con cuartel' : 'sin cuartel'}</dd><dt>Aprobación</dt><dd>${bar(ap / 100, ap >= 50 ? '#5fae3e' : ap >= 25 ? '#f2c94c' : '#e05d5d')} ${ap}%</dd>${news}`;
+  return `${goalRow}${winterRow}<dt>${l != null && world.has(l, 'Leader') ? cap(rankLabel(world, l)) : 'Líder'}</dt><dd>${who}</dd><dt>Ejército</dt><dd>${soldiers} ${soldiers === 1 ? 'soldado' : 'soldados'} · ${bk ? 'con cuartel' : 'sin cuartel'}</dd><dt>Aprobación</dt><dd>${bar(ap / 100, ap >= 50 ? '#5fae3e' : ap >= 25 ? '#f2c94c' : '#e05d5d')} ${ap}%</dd>${news}`;
 }
 let seenLog;
 function checkNews() {                                     // aviso cuando pasa algo en la aldea (el diario guarda 30: se compara la última entrada)
@@ -310,7 +315,7 @@ function checkNews() {                                     // aviso cuando pasa 
 }
 // Crónica de los reinos: los hechos grandes de todas las aldeas (guerras, paces, alianzas, colonias, líderes, incendios),
 // guardados para siempre (hasta 200) en la aldea del jugador.
-const EPIC = /volc|erupción|lava|guerra|paz|alianza|colonia|líder|lider|incendio|rayo|ayuntamiento|muralla|empalizada|murió|puerto|barco de carga/i, NOISE = /mandó|ordenó|saquearon|zarpó|salió en caravana/;
+const EPIC = /volc|erupción|lava|guerra|paz|alianza|colonia|líder|lider|coron|\brey\b|reina|\breino\b|gobern|incendio|rayo|ayuntamiento|muralla|empalizada|murió|puerto|barco de carga/i, NOISE = /mandó|ordenó|se propuso|calculó|aprendió|Meta |amplió|amplían|Desarmaron|saquearon|zarpó|salió en caravana/;
 function chronicleSystem() {
   const out = (village.chronicle ??= []);
   for (const v of allVillages(village)) for (const n of v.log ?? []) {
@@ -552,6 +557,7 @@ function villageSystems(tick, towns) {
   if (tick % 100 === 0) for (const v of allVillages(village)) campfire(tick, v);
   territorySystem(grid, village, tick);
   if (tick % 600 === 0) paintFactions(world, village);
+  if (tick % 300 === 0) crownSystem(world, village, tick);
   diplomacySystem(world, grid, village, rng, tick);
   tradeSystem(world, village, rng, tick, grid);
   if (tick % 100 === 0) chronicleSystem();
@@ -560,7 +566,7 @@ function villageSystems(tick, towns) {
     const sw = scoped(world, v.id ?? 0);
     housingSystem(sw, grid, v, tick);
     familySystem(sw, tick);
-    societySystem(sw, v, tick);
+    societySystem(sw, v, tick, village, grid);
     militarySystem(sw, grid, v, tick);
     workshopSystem(sw, grid, v, tick);
     const spoil = spoilSystem(sw, v, tick);                       // la comida guardada se echa a perder de a poco
@@ -582,7 +588,7 @@ function villageSystems(tick, towns) {
     diseaseSystem(sw, v, rng, tick);
     healerSystem(sw, v, tick);
     stressSystem(sw, v, rng, tick);
-    townSystem(sw, grid, v, tick);
+    townSystem(sw, grid, v, tick, village);
     streetSystem(sw, grid, v, tick);
     if (tick % TICKS_PER_DAY === TICKS_PER_DAY / 2 && v.auto !== false) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0);   // campos de trigo alrededor
   }
@@ -704,14 +710,14 @@ function draw() {
   if (showScent) { const tb = $('pop')?.getBoundingClientRect(); drawWindBadge(top, grid.wind ?? windAt(grid, clock.tick), tb?.width ? tb.right : vw - 12, tb?.height ? tb.bottom + 8 : 60); }   // el viento, debajo del contador
   drawTownLabels(top, vw, vh);
 }
-// Cartel de cada pueblo sobre su centro: estrella (el tuyo), color del reino, nombre y habitantes.
+// Cartel de cada pueblo sobre su centro: corona (la capital), color del reino, nombre y habitantes.
 function drawTownLabels(ctx, vw, vh) {
   if (document.body.classList.contains('minimal')) return;
   const t = TILE * cam.z;
   ctx.font = '600 13px "Tiny5", sans-serif'; ctx.textBaseline = 'middle';
   for (const v of allVillages(village)) {
     if (!v.center) continue;
-    const f = factionOf(v), mine = (v.id ?? 0) === 0, n = popByVillage[v.id ?? 0] ?? (mine ? villagers : 0);
+    const f = factionOf(v), mine = isCapital(v), n = popByVillage[v.id ?? 0] ?? (mine ? villagers : 0);
     const x = cam.x + (v.center[0] + 0.5) * t, y = cam.y + (v.center[1] - 2.2) * t - 8;
     if (x < -120 || y < -30 || x > vw + 120 || y > vh + 30) continue;
     const name = f.name, num = String(n), w1 = ctx.measureText(name).width, w2 = ctx.measureText(num).width, pad = 8, star = mine ? 18 : 0;
@@ -719,7 +725,7 @@ function drawTownLabels(ctx, vw, vh) {
     ctx.fillStyle = 'rgba(10,9,24,.78)'; ctx.strokeStyle = mine ? 'rgba(245,196,81,.85)' : 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.roundRect(lx, ly, w, h, 6); ctx.fill(); ctx.stroke();
     let cx = lx + pad;
-    if (mine) { ctx.imageSmoothingEnabled = false; ctx.drawImage(iconCanvas('star'), cx, Math.round(y - 6), 12, 12); cx += star; }
+    if (mine) { ctx.imageSmoothingEnabled = false; ctx.drawImage(iconCanvas('crown'), cx, Math.round(y - 6), 12, 12); cx += star; }
     ctx.fillStyle = f.color; ctx.fillRect(cx, y - 4, 8, 8); cx += 12;
     ctx.fillStyle = '#f6f0e0'; ctx.fillText(name, cx, y + 1); cx += w1 + 8;
     ctx.fillStyle = '#f5c451'; ctx.fillText(num, cx, y + 1);
@@ -735,7 +741,7 @@ const FARM_TEXT = ['', 'granja por arar', 'tierra arada', 'sembrado', 'trigo mad
 // Retrato del aldeano: la cara de su propio cuerpo, ampliada al triple.
 const portraits = new Map();
 function portraitOf(e) {
-  const g = world.get(e, 'Genes') ?? {}, sex = world.get(e, 'Sex')?.sex ?? 'F', stage = lifeStage(world, e), young = stage === 'young', old = stage === 'old', crown = world.has(e, 'Leader'), helm = !!world.get(e, 'Soldier');
+  const g = world.get(e, 'Genes') ?? {}, sex = world.get(e, 'Sex')?.sex ?? 'F', stage = lifeStage(world, e), young = stage === 'young', old = stage === 'old', crown = world.has(e, 'Leader') ? (world.get(e, 'Leader').rank === 'gov' ? 2 : 1) : 0, helm = !!world.get(e, 'Soldier');
   const key = [e, g.color, g.hair, g.skin, sex, stage, crown, helm].join('|');
   let url = portraits.get(key);
   if (!url) {
@@ -824,11 +830,13 @@ function animalPic(e) {
   if (!animalPics.has(key)) { try { animalPics.set(key, icon(id, sex, { color: g.color ?? SPECIES[id].colors?.[0] ?? '#a08060' }, young, q)); } catch { animalPics.set(key, icons[id] ?? null); } }
   return animalPics.get(key);
 }
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const townNote = e => { const v = villageById(village, world.get(e, 'Home')?.village ?? 0), rank = world.get(e, 'Leader').rank; return rank === 'king' ? ` del ${realmName(v)}` : rank === 'gov' ? ` de ${factionOf(v).name}` : ''; };
 function personPanel(el, e) {
   const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), a = world.get(e, 'Age'), fam = world.get(e, 'Family');
   const young = lifeStage(world, e) === 'young', male = world.get(e, 'Sex').sex === 'M';
   const who = male ? (young ? 'Niño' : 'Hombre') : (young ? 'Niña' : 'Mujer'), sol = world.get(e, 'Soldier'), g = world.get(e, 'Grief'), mood = world.get(e, 'Mood');
-  const tags = [world.has(e, 'Leader') ? `<span class="tag gold">${ico('crown')}Líder</span>` : '', sol ? `<span class="tag">${ico('sword')}${rankOf(sol)}</span>` : '',
+  const tags = [world.has(e, 'Leader') ? `<span class="tag gold">${ico(world.get(e, 'Leader').rank === 'gov' ? 'star' : 'crown')}${cap(rankLabel(world, e))}${townNote(e)}</span>` : '', sol ? `<span class="tag">${ico('sword')}${rankOf(sol)}</span>` : '',
     world.has(e, 'Pregnancy') ? '<span class="tag pink">Embarazada</span>' : '',
     world.has(e, 'Healer') ? `<span class="tag green">${ico('heal')}Sanador${male ? '' : 'a'}</span>` : '',
     world.has(e, 'Sick') ? `<span class="tag red">${ico('sick')}Enfermo: ${sickLabel(world.get(e, 'Sick'))}${world.get(e, 'Sick').treatedUntil > clock.tick ? ' · tratado' : ''}</span>` : '', g ? `<span class="tag blue">${ico('tear')}De duelo por ${g.of}</span>` : '',
@@ -1241,9 +1249,8 @@ function spawnAt(sx, sy) {
 // Invocar un aldeano: aparece con una nubecita de polvo (sin rayos de luz). El primero funda el lugar de reunión.
 // Llega con 3 bayas en la mano y nada más: el lugar donde aparece es solo un punto de reunión en el suelo.
 // Con 8 de madera juntada, los aldeanos arman ahí el campamento con su fogata. Se alternan hombre y mujer.
-// Aldeas que puso el jugador lejos de las que ya hay: cada una con su nombre y color, aliadas con las demás.
+// Aldeas que puso el jugador lejos de las que ya hay: cada una con su nombre y del mismo reino que la más cercana.
 const NEW_TOWNS = ['Brisaclara', 'Sauceda', 'Altamira', 'Robledal', 'Fuentesol', 'Lomaverde', 'Villacorza', 'Peñaroja', 'Valleluz', 'Arroyuelo'];
-const TOWN_COLORS = ['#d9a03a', '#3aa88a', '#d05a9a', '#6a8ad0', '#9ab040', '#c8703a', '#5ab0c8'];
 const FAR_FROM_TOWN = 26;                                             // más lejos que esto de toda aldea: el aldeano funda otra
 function townFor(tx, ty) {
   let best = null, bd = Infinity;
@@ -1255,16 +1262,15 @@ function newTown(tx, ty) {
   const v = foundVillage(world, grid, rng, true, { at: [tx, ty], settlers: [], bare: true, id });
   if (!v) return null;
   const used = new Set(towns.map(t => factionOf(t).name));
-  v.faction = { name: NEW_TOWNS.find(n => !used.has(n)) ?? `Aldea ${id + 1}`, color: TOWN_COLORS[(id - 1) % TOWN_COLORS.length] };
+  v.faction = { name: NEW_TOWNS.find(n => !used.has(n)) ?? `Aldea ${id + 1}` };
   v.auto = true; v.founded = clock.tick; v.colonyAt = clock.tick;
   village.rivals.push(v);
-  for (const t of towns) {                                              // los pueblos que pone el jugador empiezan en paz entre ellos
-    const a = relation(t, id), b = relation(v, t.id ?? 0);
-    a.opinion = b.opinion = 0.6; a.state = b.state = 'ally'; a.since = b.since = clock.tick; a.seeded = b.seeded = true;
-  }
+  let home = village;                                                   // el pueblo nuevo es del reino más cercano
+  for (const t of towns) if (Math.hypot(t.center[0] - tx, t.center[1] - ty) < Math.hypot(home.center[0] - tx, home.center[1] - ty)) home = t;
+  joinRealm(village, v, capitalOf(village, home));
   territorySystem(grid, village, clock.tick, true);
-  (v.log ??= []).push({ day: clock.day, text: `Fundaron la aldea de ${v.faction.name}` });
-  (village.log ??= []).push({ day: clock.day, text: `Unos aldeanos fundaron una aldea nueva lejos de acá: ${v.faction.name}` });
+  (v.log ??= []).push({ day: clock.day, text: `Fundaron ${v.faction.name}, un pueblo del ${realmName(capitalOf(village, v))}` });
+  (village.log ??= []).push({ day: clock.day, text: `El ${realmName(capitalOf(village, v))} tiene un pueblo nuevo: ${v.faction.name}` });
   return v;
 }
 function summonVillager(tx, ty) {
@@ -1291,7 +1297,7 @@ function summonVillager(tx, ty) {
   paintFactions(world, village);
   burst(spot[0] + 0.5, spot[1] + 0.3, 'dust');
   sound.chime(first);
-  if (founded) toast(`Lejos de todo pueblo, este aldeano empieza una aldea nueva: ${town.faction.name}. Poné más aldeanos cerca para que crezca`, 4500);
+  if (founded) toast(`Lejos de todo pueblo, este aldeano funda ${town.faction.name}, un pueblo más del ${realmName(capitalOf(village, town))}. Poné más aldeanos cerca para que crezca`, 4500);
   if (first) { toast('Llegó tu primer aldeano: necesita comida y juntar madera para armar el campamento', 4500); tools.refresh(); (village.log ??= []).push({ day: clock.day, text: `La vida humana llegó al mundo: ${nameOf(world, e)}` }); seenLog = village.log.at(-1); }
   villagers = count('human'); showPopulation();
   return e;
@@ -1761,7 +1767,7 @@ function loadGame(data, quiet = false) {
     map = s.map; classify(map, params.sea);
     grid = new Grid(map); s.applyGrid(grid);
     world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village; selected = null; thing = null; treesDrawn = -1;
-    if (village) { territorySystem(grid, village, 0, true); paintFactions(world, village); }
+    if (village) { setRealms(village); territorySystem(grid, village, 0, true); paintFactions(world, village); }
     if (!grid.fish) initFish(grid);
     if (!grid.ore) initOres(grid);
     map.caves = grid.caves;                                            // para que el terreno pinte la roca alrededor

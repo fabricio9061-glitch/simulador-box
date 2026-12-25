@@ -4,6 +4,7 @@ import { BUILD, placePlan, demolish } from './build.js';
 import { canHut, spacious } from './housing.js';
 import { landField, chooseSite, wallMask, packMask, solidLand, buildingsOf } from './townplan.js';
 import { carveDens, carveRock, onRock } from './ground.js';
+import { openWays } from './gates.js';
 
 // El pueblo crece: con 4 viviendas y 8 habitantes el almacén pasa a ser el ayuntamiento (un castillo en el centro),
 // y con 14 habitantes (10 adultos) y techo para casi todos la aldea traza una empalizada de madera, con pocos portones,
@@ -190,7 +191,7 @@ function pickGates(grid, mask, ring, onRing, [cx, cy]) {
   return gates;
 }
 
-export function planWalls(w, grid, village) {
+export function planWalls(w, grid, village, root = village) {
   const mask = townMask(w, grid, village), ring = outline(grid, mask), W = grid.w, owner = village.id ?? 0;
   const onRing = new Set(ring), [cx, cy] = village.center, gates = pickGates(grid, mask, ring, onRing, village.center);
   // si la montaña parte el pueblo en dos, cada parte cerrada tiene su portón
@@ -223,10 +224,11 @@ export function planWalls(w, grid, village) {
   }
   village.wallTiles = ring; village.gates = [...gates]; village.wallMask = packMask(mask.m);
   village.wallFor = covered(w, grid, village);
+  openWays(grid, village, root);
   return { n };
 }
 
-export function townSystem(w, grid, village, tick) {
+export function townSystem(w, grid, village, tick, root = village) {
   if (!village || tick % 600) return;
   const st = village.storage != null && w.get(village.storage, 'Structure')?.kind !== 'stash' && w.get(village.storage, 'Structure');
   const huts = village.huts.length;
@@ -241,7 +243,7 @@ export function townSystem(w, grid, village, tick) {
   let beds = 0; for (const h of village.huts) beds += w.get(h, 'Structure')?.beds ?? 0;
   if (!village.walled && huts >= 4 && people >= WALL_PEOPLE && adults >= WALL_ADULTS && beds >= adults * 0.8) {   // primero un techo para cada uno
     village.walled = true;
-    if (planWalls(w, grid, village).n) log(village, tick, 'La aldea trazó una empalizada de madera siguiendo la forma del pueblo');
+    if (planWalls(w, grid, village, root).n) log(village, tick, 'La aldea trazó una empalizada de madera siguiendo la forma del pueblo');
     return;
   }
   if (village.oldWall?.length && !wallsPending) {                       // la nueva ya está cerrada: sacan los tramos viejos y guardan los palos
@@ -255,11 +257,12 @@ export function townSystem(w, grid, village, tick) {
     const outside = covered(w, grid, village).filter(e => { const [x, y] = posOf(w, e); return mask ? out(y * grid.w + x) && !inside.has(e) : !inside.has(e); });
     const grown = mask ? fieldTiles(grid, village).filter(out).length : 0;
     if (outside.length || grown > 8) {                        // casas nuevas afuera, o campos y corrales que quedaron afuera
-      const r = planWalls(w, grid, village);
+      const r = planWalls(w, grid, village, root);
       if (r.n) log(village, tick, outside.length ? `El pueblo creció fuera de la muralla: la amplían para cubrir ${outside.length > 1 ? `${outside.length} edificios nuevos` : 'un edificio nuevo'}`
         : 'La aldea amplió la muralla para proteger los campos y el ganado');
     }
   }
+  if (village.walled && tick % TICKS_PER_DAY === 0 && openWays(grid, village, root)) log(village, tick, 'Abrieron un portón nuevo en la muralla: había tierra a la que no se podía llegar caminando');
   const store = village.storage != null ? w.get(village.storage, 'Inventory') : null;
   if (village.walled && !wallsPending && (village.stoneWalls ? tick % TICKS_PER_DAY === 0 : people >= STONE_PEOPLE) && (store?.items.stone ?? 0) >= 20) {   // cerrada la empalizada, pasa a ser de piedra
     const first = !village.stoneWalls; village.stoneWalls = true;
