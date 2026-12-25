@@ -28,13 +28,13 @@ const HABIT = {
 const LOUD = { howl: 34, crow: 24, alarm: 1.5, angry: 1.5, love: 1.5, hurt: 1.3, sleep: 0.35, baby: 0.9, happy: 0.8, blow: 0.8 };   // howl y crow: casillas; los demás multiplican
 const FLEEING = new Set(['flee', 'leave', 'angry', 'scatter']), EATING = new Set(['eat', 'graze', 'feed', 'sip', 'pick', 'dabble', 'forage']);
 const HOOF = new Set(['cow', 'deer', 'goat', 'boar', 'pig', 'sheep']);
-// Lo que dicen los textos del mapa: quién lo dice y cómo suena. El primero que coincide.
+// Lo que dicen (floatText, en core/fx.js; no se escribe en el mapa): quién lo dice y cómo suena. El primero que coincide.
 const SAID = [
   [/^¡Auuu/, 'wolf', 'howl'], [/^¡Kikirik/, 'chicken', 'crow'], [/^¡Kiii! ¡Kiii/, 'chicken', 'alarm'], [/^¡Coo|^¡Co-c/, 'chicken', 'alarm'], [/^Coc/, 'chicken', 'call'], [/^¡Cloc|^¡Cocor/, 'chicken', 'happy'],
   [/^¡?Muu|^¡Mu!/, 'cow', 'call'], [/^¡?[Bb][eé]+/, 'sheep|goat', 'call'], [/^¡?Me[eé-]/, 'goat', 'call'], [/^¡Fff/, 'deer', 'alarm'], [/^I+u*\.\.\.|^¡Mmh/, 'deer', 'call'], [/^¡Pum, pum!|^¡Pum!/, 'rabbit', 'alarm'], [/^¡Ii+!/, 'mouse', 'alarm'],
   [/^¡Oinc|^Oinc|^¡Gro|^¡Grrr-oinc|^Grru/, 'pig|boar', 'call'], [/^¡GRA/, 'bear', 'angry'], [/^¡Grrr/, 'wolf|fox|bear', 'angry'], [/^¡Rrraa/, 'jaguar', 'angry'], [/^¡Jjjss/, 'caiman', 'angry'], [/^¡Sss/, 'snake', 'angry'], [/^¡Cuac/, 'duck', 'call'], [/^¡p[ií]o/i, 'duck|swallow|chicken', 'baby'], [/^croac|^croaaa/, 'frog', 'call'],
   [/^¡Uh-uuh|^uh-uuh/, 'owl', 'call'], [/^¡Kek|^¡Uh-uh/, 'monkey', 'alarm'], [/^¡Uuuh/, 'monkey', 'happy'], [/^¡Craaa/, 'heron|eagle|vulture', 'call'], [/^¡Kiii!/, 'eagle', 'call'], [/^¡Uuuup/, 'whale', 'call'], [/^¡Tsii/, 'bat|swallow', 'alarm'], [/^¡ñeu/, 'caiman', 'baby'], [/^cri-cri/, 'cricket', 'call'], [/^¡Bzzz/, 'bee', 'call'],
-  [/^¡Clac/, '*', 'antlers'], [/^¡Toc/, '*', 'shell'],
+  [/^¡(Clac|Topetazo|Cabezazo|Choque de astas)/, '*', 'antlers'], [/^¡Empuj/, '*', 'punch'], [/^¡Cayó en la orilla/, '*', 'splash'], [/^¡Toc/, '*', 'shell'],
 ];
 const SAID_BY = [
   [/^¡Cuidado, |^¡Un (oso|zorro|jaguar)!|^¡Auxilio|^¡Cuidado!/, 'alarm'], [/^¡Ay|^¡Demasiadas/, 'hurt'], [/^¡Salud|^¡Te toqué/, 'laugh'], [/^♪/, 'sing'], [/^¡Pez|^¡Cazó|^¡Terminado|^¡A salvo|^¡Te acomp/, 'hello'], [/^Gracias|^Estoy acá|^Ya va a|^Contame|^¡Cuidado por/, 'call'],

@@ -1,9 +1,9 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=288';
+import { iconURL } from './icons.js?v=289';
 import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=242';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=288';
-import { medal } from './medals.js?v=288';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=289';
+import { medal } from './medals.js?v=289';
 import { list, get, newest, nameFor } from '../core/worlds.js?v=237';
 import { generateTerrain, classify } from '../world/terrain.js';
 import { RGB, FIRST_LAND } from '../world/biomes.js';
@@ -93,7 +93,6 @@ export function buildMenu(el, ui) {
         gfx: () => line('Shaders', ui.shaders.slow ? 'Se apagaron solos porque el juego iba lento. Podés prenderlos igual' : 'Sol y sombras, agua que brilla, bruma y noche con luces', sw('shaders', ui.shaders.on))
           + line('Calidad del dibujo', s.quality === 'auto' ? 'Automática: la baja sola si el juego anda lento' : 'Más baja va más fluido, más alta se ve más nítido', seg('quality', s.quality, [['auto', 'Automática'], ['high', 'Alta'], ['mid', 'Media'], ['low', 'Baja']]), true)
           + line('Nubes', 'Las que pasan por encima del mapa', sw('clouds', s.clouds))
-          + line('Textos en el mapa', 'Lo que dicen los animales y la gente, y los +1 de lo que juntan', sw('texts', s.texts))
           + `<div class="mpc">${line('Tamaño de los menús', '', seg('ui', s.ui, [[100, 'Normal'], [115, 'Grande'], [130, 'Muy grande']]), true)}</div>`
           + (ui.fullscreen.can ? line('Pantalla completa', '', sw('full', ui.fullscreen.on)) : ''),
         sound: () => line('Sonido', TOUCH.matches ? 'Si no se oye nada, fijate que el teléfono no esté en silencio' : 'También con la tecla M', sw('sound', !s.mute))
