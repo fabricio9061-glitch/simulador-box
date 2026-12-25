@@ -55,6 +55,8 @@ import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
 import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=308';
 import { planktonMean } from './world/plankton.js';
 import { drawAlgae } from './render/algae.js?v=308';
+import { lilyAt, lilyPic } from './render/lilies.js?v=308';
+import { lilyInfo } from './world/lilies.js';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
 import { thoughtE, thoughtP, thoughtC, planText, mapText, driftText } from './ai/inner.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
@@ -120,6 +122,7 @@ import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { ecsOut, landedOn } from './world/anywhere.js';
 import { bareRock } from './world/bare-rock.js';
+import { spaceBushes } from './world/plant-room.js';
 import { deathSystem } from './systems/death.js?v=308';
 import { TILE } from './render/terrain-render.js?v=239';
 import { farTrees, bushSum } from './render/plants-far.js?v=308';
@@ -172,7 +175,7 @@ let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null, thing = nul
 function regenerate() {
   treesDrawn = -1;
   map = generateTerrain(params);
-  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); plantTrees(grid, false); raiseHeights(grid, params.sea); syncGround(map, params.sea, grid); initFlowers(grid); bareRock(grid); initHarvest(grid); initHives(grid); initAnthills(grid); rng = makeRng(params.seed * 7919 + 1);
+  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); plantTrees(grid, false); spaceBushes(grid); raiseHeights(grid, params.sea); syncGround(map, params.sea, grid); initFlowers(grid); bareRock(grid); initHarvest(grid); initHives(grid); initAnthills(grid); rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
@@ -1070,7 +1073,7 @@ function frame(now) {
   const step = now - last;
   const ticks = menu.isOpen && !(menu.atHome && wild) ? 0 : clock.advance(now - last);   // con el menú abierto el mundo espera (el de muestra, sin partida, sí vive)
   last = now;
-  if (terrainDirty) { terrainDirty = false; const dry = tool.brush === 'raise' ? landTiles() : 0; classify(map, params.sea); if (dry) { feats.did('tierra', landTiles() - dry); lookFeats(); } map.version = (map.version ?? 0) + 1; heightsDue = true; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); growCacti(grid); hoverAgain?.(); showStats(); }
+  if (terrainDirty) { terrainDirty = false; const dry = tool.brush === 'raise' ? landTiles() : 0; classify(map, params.sea); if (dry) { feats.did('tierra', landTiles() - dry); lookFeats(); } map.version = (map.version ?? 0) + 1; heightsDue = true; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); growCacti(grid); spaceBushes(grid); hoverAgain?.(); showStats(); }
   if (heightsDue && now - heightsAt > 500) { heightsDue = false; heightsAt = now; raiseHeights(grid, params.sea); syncGround(map, params.sea, grid); }   // las cuestas y paredones, a lo sumo dos veces por segundo mientras se pinta
   // Cada sistema ve cada tick (los que corren cada N ticks no se saltean). Si el equipo no llega (x10 en un mundo lleno), se
   // deja para después en vez de trabar la pantalla: el mundo avanza un poco más lento, pero se mueve parejo.
@@ -1454,7 +1457,8 @@ function thingAt(sx, sy) {
   { const od = bearDenAt(grid, wx, wy, Math.max(1.1, r)); if (od) return { k: 'osera', o: od, d: Math.hypot(od.x + 0.5 - wx, od.y + 0.35 - wy) }; }
   const ck = (grid.caves ?? []).findIndex(c => near(c.x + 0.5, c.y + 0.2, 1.4)); if (ck >= 0) return { k: 'cave', o: grid.caves[ck], i: ck };
   const vn = nearestVolcano(grid, wx, wy, CONE_R * 0.75); if (vn) return { k: 'volcano', o: vn };
-  { const tr = treeHit(wx, wy); if (tr) return tr; }                  // árboles, tocones, brotes, quemados y arbustos de bayas
+  { const tr = treeHit(wx, wy); if (tr) return tr; }
+  { const l = lilyAt(grid, wx, wy, Math.min(0.5, r * 0.3)); if (l) return { k: 'lily', o: l.c, d: l.d + 0.3 }; }                  // árboles, tocones, brotes, quemados y arbustos de bayas
   { const o = oreNear(wx, wy, Math.min(r, 2.2)); if (o) return o; }   // de lejos la piedra es más chica que el dedo
   const fx = Math.floor(wx), fy = Math.floor(wy);                   // un campo de trigo (si no hay nada más cerca)
   if (grid.inside(fx, fy) && grid.farm?.[fy * grid.w + fx]) return { k: 'farm', i: fy * grid.w + fx };
@@ -1720,6 +1724,11 @@ function thingCard(t) {
   if (t.k === 'farm') return farmCard(t.i);
   if (t.k === 'tree') return treeCard(t.i);
   if (t.k === 'herb') return herbCard(t.i);
+  if (t.k === 'lily') {
+    const l = lilyInfo(grid, o, clock.tick), many = (n, a, b) => `${n} ${n === 1 ? a : b}`; if (!l.leaves) return null;
+    return { img: lilyPic(), title: 'Nenúfares', act: `${many(l.leaves, 'hoja', 'hojas')}${l.flowers ? ` · ${many(l.flowers, 'flor', 'flores')}${l.open ? '' : ' (cerradas hasta la mañana)'}` : l.faded ? ' · se le secan con el frío' : ''}${l.frogs ? ` · ${many(l.frogs, 'rana posada', 'ranas posadas')}` : ''}`,
+      body: `<p>Tiene la raíz en el barro del fondo, donde el agua es baja, y las hojas flotan. Las ranas se suben a descansar, a cantar y a cazar lo que vuela sobre el agua.</p><p>Crece en primavera y verano. En invierno las hojas se pudren y queda la raíz, que rebrota. Los patos llevan las semillas de un lago a otro.</p>` };
+  }
   if (t.k === 'bush') { const n = Math.floor(grid.berries[t.i] ?? 0); return withBars({ title: 'Arbusto de bayas', act: n ? `${n} ${n === 1 ? 'racimo maduro' : 'racimos maduros'}` : 'Sin bayas ahora: vuelven a madurar', body: '<p>Las bayas las comen los aldeanos, los osos, los zorros, los pájaros y las hormigas. Se vuelven a llenar de a poco.</p>' }, [['Bayas', (grid.berries[t.i] ?? 0) / BERRY_MAX, '#d8485a']]); }
   if (t.k === 'volcano') {
     const st = { dormant: 'Dormido', rumbling: 'Retumba: se viene una erupción', erupting: '¡En erupción!' }[o.state] ?? '';
@@ -1936,6 +1945,7 @@ function loadGame(data, quiet = false) {
     tidyGround(grid, world);                                                  // piedras y hormigueros encimados de antes de la v238
     plantTrees(grid, false);                                                  // y árboles que crecían sobre la roca, de antes de la v266
     bareRock(grid);                                                           // ni flores ni pasto, de antes de la v272
+    spaceBushes(grid);                                                        // ni matas de bayas encimadas con un árbol, de antes de la v307
     initHarvest(grid);                                                        // y de antes de los frutales y las matas útiles (v300)
     rescueStranded(world, grid); offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
     rng = makeRng(params.seed * 7919 + clock.tick);

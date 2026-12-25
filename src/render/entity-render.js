@@ -35,7 +35,7 @@ import { hash } from '../core/rng.js';
 import { drawDead, heapFrame } from './dead.js?v=308';
 import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=308';
 import { searNow } from '../world/sear.js';
-import { oreItems, drawOres } from './ores.js?v=308';
+import { oreItems, drawOres, oreHides, underOre } from './ores.js?v=308';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
 import * as CRITTERS from './critters.js?v=308';
@@ -147,9 +147,9 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   const FOOT = 0.2;                                                            // se ordena por los pies (dibujados 0.35 más abajo), contra el pie de cada cosa menos 0.15
   const yOf = e => (typeof e === 'object' ? e.y : posOf(e).y + (w.has(e, 'Species') ? FOOT : 0));
   list.sort((a, b) => yOf(a) - yOf(b));                                       // los de abajo tapan a los de arriba
-  // Quién está detrás de una copa o de una mata: se vuelve medio transparente para que se lo vea (no lo "pisa").
+  // Quién está detrás de una copa, de una mata o de una piedra: se vuelve medio transparente para que se lo vea (no lo "pisa").
   // Solo por animales y aldeanos: una mata detrás de la copa no cuenta, si no el árbol queda transparente para siempre.
-  // Por cada uno: x, y, su lugar en el orden de dibujo (null: no aclara las matas, porque está trepado o en su cueva) y su medio ancho.
+  // Por cada uno: x, y, su lugar en el orden de dibujo (null: no aclara las matas ni las piedras, porque está trepado o en su cueva) y su medio ancho.
   hidden.clear();
   if (grid && cam.z >= HD_Z) {
     const addH = (x, y, ord, wide = 0.3) => { const k = Math.floor(x) + Math.floor(y) * 4096; let a = hidden.get(k); if (!a) hidden.set(k, a = []); a.push(x, y, ord, wide); };
@@ -157,9 +157,13 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     // Lo que está en su nido o en una rama se dibuja delante de la copa: no la aclara. Tampoco un murciélago guardado, que no se ve.
     for (const c of grid.critters ?? []) if (!c.gone && !CRITTERS.isAir(c) && (c.z ?? 0) < 0.6 && c.k !== 'ring' && c.k !== 'pfish' && c.k !== 'tadpole') addH(c.x, c.y, CRITTERS.sortedCritter(grid, c) ? c.y - 0.15 : c.z > 0.12 || c.climb || c.cp != null || c.s === 'roost' || c.s === 'hib' || c.s === 'hole' ? null : -1);   // -1: se dibuja antes que todo, siempre queda debajo
   }
+  if (cam.z >= HD_Z) for (const e of list) if (e.ore != null) {                // primero el suelo de abajo: así se lo ve detrás de la piedra y no parado encima
+    const who = behindOre(e); e.fa = fadeTo(`o${e.ore}`, who ? 0.5 : 1, timeMs);
+    if (e.fa < 1 && who !== 'flat') underOre(ctx, cam, e.ore, snowCover(grid.tickNow ?? 0), Math.min(1, (1 - e.fa) * 2));
+  }
   const cssW = vw, cssH = vh;
   for (const e of list) {
-    if (typeof e === 'object') { if (e.ore != null) { drawOres(ctx, grid, cam, timeMs, vw, vh, snowCover(grid.tickNow ?? 0), e.ore); continue; } if (e.critter) { CRITTERS.drawCritters(ctx, grid, cam, vw, vh, timeMs, 0, 'ground', null, e.critter); continue; } if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t, snowy); continue; } if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave, denIn.get(`c${e.cave}`), timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs); else drawTree(ctx, cam, e, timeMs, grid); continue; }
+    if (typeof e === 'object') { if (e.ore != null) { drawOres(ctx, grid, cam, timeMs, vw, vh, snowCover(grid.tickNow ?? 0), e.ore, e.fa ?? 1); continue; } if (e.critter) { CRITTERS.drawCritters(ctx, grid, cam, vw, vh, timeMs, 0, 'ground', null, e.critter); continue; } if (e.dead) { deadCritter(ctx, cam, e, selected, timeMs, grid, cssW, cssH); continue; } if (e.bush != null) { drawBush(ctx, cam, grid, e.bush, timeMs, vw, vh); continue; } if (e.wall != null) { const t = TILE * cam.z; drawWallPiece(ctx, grid, e.wall, e.kind, cam.x + (e.wall % grid.w) * t, cam.y + ((e.wall / grid.w) | 0) * t, t, snowy); continue; } if (e.osera) drawBearDen(ctx, cam, grid, e.osera, denIn.get(e.osera.id), timeMs, picked?.k === 'osera' && picked.o === e.osera); else if (e.cave != null) drawCave(ctx, cam, grid, e, picked?.k === 'cave' && picked.i === e.cave, denIn.get(`c${e.cave}`), timeMs); else if (e.crop != null || e.scare != null) drawCrop(ctx, cam, grid, e, timeMs); else drawTree(ctx, cam, e, timeMs, grid); continue; }
     if (w.get(e, 'Brain')?.inDen) continue;                                   // durmiendo dentro de la osera o la madriguera
     const p = posOf(e), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat');
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); continue; }
@@ -483,6 +487,16 @@ function behindBush(x, y) {                                       // ¿hay algú
     for (let i = 0; i < a.length; i += 4) if (a[i + 2] != null && a[i + 2] < y + BUSH_FOOT && a[i + 1] > y - 0.75 && a[i + 1] < y + 0.95 && Math.abs(a[i] - x - 0.5) < 0.8 + a[i + 3]) return true;
   }
   return false;
+}
+// ¿Hay algún animal o aldeano tapado por esta piedra o este mineral? 'flat': hay uno a ras del suelo, que ya está dibujado.
+function behindOre(it) {
+  const y0 = Math.floor(it.y); let who = null;
+  for (let ty = y0 - 2; ty <= y0 + 1; ty++) for (let tx = it.x - 2; tx <= it.x + 2; tx++) {
+    const a = hidden.get(tx + ty * 4096); if (!a) continue;
+    // a[i + 2] es el orden de dibujo, 0,15 más arriba de los pies; los de -1 (a ras del suelo) pisan en su y
+    for (let i = 0; i < a.length; i += 4) if (a[i + 2] != null && a[i + 2] < it.y && oreHides(it.ore, a[i], a[i + 2] < 0 ? a[i + 1] : a[i + 2] + 0.15, 0.1 + a[i + 3] / 2)) { if (a[i + 2] < 0) return 'flat'; who = 'up'; }
+  }
+  return who;
 }
 const canopyAlpha = (it, cx, timeMs) => fadeTo(it.x * 4096 + it.y, behindCanopy(it, cx) ? 0.42 : 1, timeMs);
 function fadeTo(key, want, timeMs) {                              // se aclara y se vuelve a cerrar de a poco

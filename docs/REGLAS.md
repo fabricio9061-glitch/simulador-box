@@ -22,6 +22,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Los aldeanos construyen todo ellos. No hay pestaña Construir.
 - Los lagos son siempre de agua dulce y con peces limitados. El mar es salado y siempre tiene peces.
 - **Hay desierto, con cactus, y se pone desde Terreno** (25 dic: "agrega el bioma desierto con captus", y pidió mirar cómo son los de verdad). Por eso no es solo arena: tiene pedregal, barro partido, oasis y plantas que guardan agua.
+- **Hay nenúfares en los lagos, y las ranas se posan en ellos** (25 dic: "Agrega nenúfares en los lagos para que las ranas puedan posarse también").
 - Los lagos no se vacían rápido, y el pasto se ve en el mapa y se nota cuando lo comen.
 - **Ningún edificio pisa el agua** (24 dic: "medio castillo está sobre el agua"): cuenta todo el dibujo, no solo el pie. Los muelles sí van en el agua.
 - **Nada se construye sobre la montaña** (24 dic): ni casas, molino, corrales, vallas, campos o pozos. Cuenta toda la roca que se ve, también la que rodea las cuevas y el volcán. Las capturas armadas a mano tienen que cumplir lo mismo.
@@ -57,7 +58,8 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Cada uno tiene gustos, carácter heredado, memoria, relaciones y aprende de lo que le pasa y de mirar a otros. Las crías aprenden de la madre pero deciden solas.
 - **Para comer hay que estar pegado a la comida** (2026-12-24: "los animales comen sin estar cerca de su presa"). Vale para todas las especies, chicas y grandes, y para los aldeanos: primero llega, la toca con la boca y recién ahí come. Lo que se lleva a las crías viaja con el padre.
 - **La comida se defiende** (2026-12-25: "¿Los carnívoros no son territoriales con la comida?"). Dos cazadores que no son de los suyos no comen juntos del mismo cuerpo: primero se amenazan, pelean si el otro insiste, y el más débil espera lejos las sobras. Solo comparten la familia, la manada, la piara y la colonia.
-- **Lo que tapa a un animal se aclara** (2026-12-25: "¿No se debería difuminar el árbol de bayas si algún animal pasa por detrás?"). Copas y matas de bayas, también con los aldeanos. **Y solo por eso** (25 dic: "si hay aves en su nido pone el árbol traslúcido"): un ave en su nido no está detrás, y el árbol queda entero.
+- **Los árboles y los arbustos no nacen encimados** (25 dic, con una captura de un olivo clavado en una mata: "Sobre posición"). Tampoco en las partidas guardadas. Lo decide `bushClash` en `src/world/plant-room.js`.
+- **Lo que tapa a un animal se aclara** (2026-12-25: "¿No se debería difuminar el árbol de bayas si algún animal pasa por detrás?"). Copas, matas de bayas, **piedras y minerales** (25 dic: "Si un animal pasa por detrás de alguna roca o mineral se debería transparentar"), también con los aldeanos. **Y solo por eso** (25 dic: "si hay aves en su nido pone el árbol traslúcido"): un ave en su nido no está detrás, y el árbol queda entero.
 - El cuerpo muestra lo que piensa (duda, se pone alerta, olfatea).
 - Se mueven con cuerpo físico, como en Rain World. Un trepador va siempre por el tronco, nunca en diagonal por el aire.
 - Las golondrinas anidan bajo el alero de una casa, en un peñasco o en un árbol; nunca en el volcán.
