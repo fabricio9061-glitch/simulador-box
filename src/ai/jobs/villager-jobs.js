@@ -41,7 +41,8 @@ const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada d
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
-import { respect, coveted, goAbroad, tookAbroad, toMark, mark } from '../../world/claims.js?v=319';
+import { grabAt } from '../../world/encroach.js?v=321';
+import { respect, coveted, goAbroad, tookAbroad, foreignAt, toMark, mark } from '../../world/claims.js?v=321';
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, BUILD } from '../../world/build.js';
@@ -93,6 +94,20 @@ export function findFarmWork(ctx, e, x, y, seedsAvailable) {
     const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) - (work === 'harvest' ? 6 : 0);   // cosechar primero
     if (d < bd) { bd = d; best = i; }
   }
+  const across = best >= 0 && grid.farm[best] === FARM.RIPE ? -1 : findCropAcross(ctx, e, x, y);
+  return across >= 0 ? across : best;
+}
+// Con hambre, nada en el almacén y nada maduro en lo suyo: el que se anima va por el trigo del otro reino (world/claims.js).
+function findCropAcross(ctx, e, x, y) {
+  const { grid, w } = ctx, st = w.get(e, 'Home')?.storage, inv = w.get(e, 'Inventory');
+  if (!grid.claim || !((w.get(e, 'Needs')?.hunger ?? 1) < 0.55) || foodIn(inv) > 0 || foodIn(st != null ? w.get(st, 'Inventory') : null) >= (ctx.villagers ?? 6)) return -1;
+  const bar = respect(ctx, e, 'wheat'); if (!bar) return -1;
+  let best = -1, bd = 45;
+  for (const i of grid.farmList) {
+    if (grid.farm[i] !== FARM.RIPE || grid.crop[i] || (grid.farmReserved.get(i) ?? e) !== e || foreignAt(grid, ctx.village, i) < 0) continue;
+    const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) + bar(i);
+    if (d < bd) { bd = d; best = i; }
+  }
   return best;
 }
 
@@ -119,6 +134,7 @@ export function findPlan(ctx, e, x, y, carry, store) {
     if (grid.planOwner[i] !== vid) continue;                       // cada aldea construye sus propios planos
     const r = grid.planReserved.get(i);
     if (r != null && r !== e) continue;
+    if (grabAt(ctx.village, i) && respect(ctx, e, 'land')?.(i) === Infinity) continue;   // está en tierra de otro reino y no se anima
     if (!planClear(grid, i)) continue;                              // primero hay que despejar el lugar
     const k = KINDS[grid.plan[i]], missing = k.need - grid.planHave[i];
     if (missing > 0 && countOf(carry, k.item) + countOf(store, k.item) < 1) continue;
@@ -691,6 +707,7 @@ export const VILLAGER_JOBS = {
       job.phase = missing > countOf(inv, k.item) && store ? 'fetch' : 'go';
       job.ok = job.phase === 'fetch' ? goTo(ctx, e, ...posOf(w, job.st), { adjacent: true, maxNodes: 4000 }) : this.toSite(ctx, e, job);
       job.left = Math.round(k.ticks * pace(w, e, 'build'));
+      if (job.ok && grabAt(ctx.village, job.tile)) goAbroad(ctx, job, job.tile, 'land');
     },
     toSite(ctx, e, job) {
       const g = ctx.grid;
@@ -702,6 +719,8 @@ export const VILLAGER_JOBS = {
       if (grid.plan[i] !== job.kind) return 'FAIL';                   // lo derribaron
       const name = k.name.toLowerCase();
       job.label = job.phase === 'fetch' ? `Buscando ${ITEM_NAMES[k.item]} para ${k.art} ${name}` : `Construyendo ${k.art} ${name}`;
+      if (job.abroad?.held > ctx.tick) return 'RUNNING';              // le están reclamando
+      if (job.abroad && job.phase === 'go') job.label += ` en tierra de ${factionOf(ctx.byId?.[job.abroad.o]).name}`;
       if (!arrived(ctx, e)) return 'RUNNING';
       const inv = w.get(e, 'Inventory');
       if (job.phase === 'fetch') {
@@ -786,10 +805,12 @@ export const VILLAGER_JOBS = {
         return;
       }
       job.ok = goTo(ctx, e, job.tile % grid.w, (job.tile / grid.w) | 0, { maxNodes: 4000 });
+      if (job.ok && job.work === 'harvest') goAbroad(ctx, job, job.tile, 'wheat');
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
       const { w, grid } = ctx, i = job.tile;
+      if (job.abroad?.held > ctx.tick) return 'RUNNING';
       if (farmWork(grid, i) !== job.work) return 'FAIL';               // alguien la cambió
       if (job.phase === 'fetch') {
         if (!arrived(ctx, e)) return 'RUNNING';
@@ -800,7 +821,7 @@ export const VILLAGER_JOBS = {
         return job.ok ? 'RUNNING' : 'FAIL';
       }
       if (job.work === 'till' && !hoeOf(w, e)) return 'FAIL';
-      job.label = WORK_LABEL[job.work] + (job.work === 'harvest' && grid.crop[i] ? ` ${CROPS[grid.crop[i]].name}` : '') + (arrived(ctx, e) ? '' : ' (yendo)');
+      if (!job.abroad) job.label = WORK_LABEL[job.work] + (job.work === 'harvest' && grid.crop[i] ? ` ${CROPS[grid.crop[i]].name}` : '') + (arrived(ctx, e) ? '' : ' (yendo)');
       if (!arrived(ctx, e)) return 'RUNNING';
       if (job.left % 20 === 0 && job.work === 'till') burst(...tileMid(grid, i, 0.7), 'soil', ctx.rng);
       if (--job.left > 0) return 'RUNNING';
@@ -818,6 +839,7 @@ export const VILLAGER_JOBS = {
         for (const [k, n] of out) put(inv, k, n);
         plus(...tileMid(grid, i, 0), out[0][1], out[0][0]);
         grid.farm[i] = FARM.TILLED; grid.growth[i] = 0;
+        tookAbroad(ctx, e, job);
       }
       practice(ctx, e, 'farm', 0.02);
       return 'DONE';

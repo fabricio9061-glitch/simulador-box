@@ -47,13 +47,17 @@ export function foundRivals(w, grid, rng, village, count = 2) {
 
 // Territorio: lo que se camina desde el centro, más cuantas más viviendas; se detiene en ríos y montañas (claimLand, townplan.js).
 export const territoryRadius = v => Math.min(48, 12 + (v.huts?.length ?? 0) * 1.6);   // crece con cada vivienda
-export function territorySystem(grid, village, tick, force = false) {
+export function territorySystem(grid, village, tick, force = false, redo = false) {      // redo: aunque la clave sea la misma (una casa nueva del otro lado, encroach.js)
   if (!force && tick % 600) return;
   const towns = allVillages(village), key = towns.map(v => `${v.id ?? 0}:${v.center}:${territoryRadius(v)}:${v.wallMask?.length ?? 0}:${v.realm ?? ''}:${factionOf(v).color}`).join('|') + `|${grid.map.version ?? 0}|${Math.floor(tick / 3600)}`;
-  if (grid.terr && grid.terrKey === key) return;                      // no cambió nada: la cuenta es larga
+  if (grid.terr && grid.terrKey === key && !redo) return;                      // no cambió nada: la cuenta es larga
   grid.terrKey = key;
   const terr = claimLand(grid, towns, territoryRadius), old = grid.terr;
   grid.terr = terr;
+  if (old) for (const i of grid.farmList) {                             // campos sembrados que cambian de reino: el que los pierde se ofende (claims.js)
+    const a = old[i], b = terr[i], R = grid.terrRealm ?? [];
+    if (a >= 0 && b >= 0 && a !== b && grid.farm[i] >= 3 && (R[a] ?? a) !== (R[b] ?? b)) { const k = `${a}>${b}`, L = (grid.fieldsLost ??= {}); L[k] = (L[k] ?? 0) + 1; }
+  }
   if (!old || terr.some((o, i) => o !== old[i])) grid.terrVersion = (grid.terrVersion ?? 0) + 1;
   grid.terrColors = []; grid.terrRealm = [];                            // terrRealm: de qué reino es cada pueblo
   for (const v of allVillages(village)) { grid.terrColors[v.id ?? 0] = factionOf(v).color; grid.terrRealm[v.id ?? 0] = v.realm ?? v.id ?? 0; }

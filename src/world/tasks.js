@@ -31,6 +31,7 @@ function needs(w, grid, v, tick) {
   const vid = v.id ?? 0, [cx, cy] = v.center, store = v.storage != null ? w.get(v.storage, 'Inventory') : null;
   let fields = 0, till = 0;
   for (const i of grid.farmList) {
+    if (Math.max(0, grid.terr?.[i] ?? 0) !== vid) continue;    // los campos del vecino los trabaja el vecino
     if (Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) > 40) continue;
     const f = grid.farm[i];
     if (f === FARM.ZONED) till++;

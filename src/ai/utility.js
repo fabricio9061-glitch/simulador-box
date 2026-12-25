@@ -425,9 +425,9 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const hungry = n.hunger < (job === 'EatStored' ? 0.95 : 0.55);
   const lowStock = stored < people * ((ctx.grid.season ?? 0) === 2 ? 18 : 8) || (ctx.village?.plan?.urgency ?? 0) > 0.3;   // reserva: 8 comidas por aldeano, más en otoño, y lo que pide el plan de invierno
   const p = w.get(e, 'Position');
-  const ripe = adult && ctx.grid.farmList.some(i => ctx.grid.farm[i] === FARM.RIPE);
-  const farmJob = adult && carriedAll < (inv?.cap ?? 8) && (job === 'Farm'
-    || findFarmWork(ctx, e, Math.floor(p.x), Math.floor(p.y), countOf(store, 'seeds') > 0) >= 0);
+  const vid = ctx.village?.id ?? 0, tile = adult && carriedAll < (inv?.cap ?? 8) && job !== 'Farm' ? findFarmWork(ctx, e, Math.floor(p.x), Math.floor(p.y), countOf(store, 'seeds') > 0) : -1;
+  const ripe = adult && ((tile >= 0 && ctx.grid.farm[tile] === FARM.RIPE) || ctx.grid.farmList.some(i => ctx.grid.farm[i] === FARM.RIPE && Math.max(0, ctx.grid.terr?.[i] ?? 0) === vid));   // lo maduro del vecino no cuenta, salvo que se anime a ir por eso
+  const farmJob = adult && carriedAll < (inv?.cap ?? 8) && (job === 'Farm' || tile >= 0);
   // Construcción: madera y piedra según lo que piden los planos, más una pequeña reserva.
   const room = inv ? inv.cap - carriedAll : 0, busy = job === 'Chop' || job === 'Mine' || job === 'MineIron' || job === 'MineGold' || job === 'MineObsidian';
   const want = item => demand(ctx.grid, item, ctx.village) - countOf(store, item) - countOf(inv, item);
