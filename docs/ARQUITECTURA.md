@@ -126,6 +126,15 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `findResource` (`build.js`) prefiere la piedra suelta; si no, una casilla de sierra con entrada (`canQuarry`: al borde o al lado de una ya vaciada). Si no hay por dónde llegar, la saltea un cuarto de día. `foundNone` anota en la crónica que se acabó, una sola vez.
 - El hueco es solo dibujo (`pitAt` en `render/ground.js`): no cambia la altura ni los paredones que frenan.
 
+### Las minas de carbón (v332)
+
+- `world/coal-mine.js` tiene todo: las vetas (`layCoal`, una vez por mundo, también en partidas viejas: `grid.coalLaid`), dónde entra una boca (`mouthFits`, `mineSite`), cuándo la quieren (`mineSystem`, `coalGoal`), las ganas de cada uno (`mineScore`) y la ficha. El trabajo es `MineCoal` (`ai/jobs/coal-jobs.js`).
+- Las minas viven en `grid.coalMines` (se guarda) y no son edificios. Ojo: `village.mines` es otra cosa, las vetas con mojón de `claims.js`.
+- La mina no lleva cuenta propia: cada carga sale de una veta a la vista a menos de `REACH` casillas (`grid.oreLeft`). Cuando no queda, se clausura.
+- El carbón no se pica de afuera: `ORE.COAL` está en `oreList` con los demás minerales, así que **lo que busque mineral para picar tiene que mirar de qué clase es**.
+- Usos: `coalForge` (herrería) y `burn` en `winter.js` (fogón; `v.embers` guarda la media carga que sobra).
+- La roca alrededor de la boca la levanta `ground.js`, como a las cuevas; `render/mine.js` dibuja la entrada, los rieles y el montón. Al que está adentro (`brain.inside`) no se lo dibuja ni se lo toca: se toca la mina.
+
 ### Nenúfares (v308)
 
 - `world/lilies.js`: cada mata está en `critterState.lily` (lugar, tamaño) y se guarda. Las hojas salen del número de la mata y no se guardan; `lilyPads` da las que hay ahora (agua, época y tamaño de la mata).

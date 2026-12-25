@@ -2,16 +2,17 @@
 // construir, los aldeanos miran qué hay: nadie ara encima de la cueva de un oso ni levanta la casa al lado de su puerta.
 import { B } from './biomes.js';
 import { CASTLE, CASTLE_AIR, HOUSE, waterIn } from './dry-land.js';
-import { nearRock, rockMass } from '../render/mountain.js?v=331';   // la forma de la sierra (cuentas, no dibujo)
+import { nearRock, rockMass } from '../render/mountain.js?v=332';   // la forma de la sierra (cuentas, no dibujo)
 import { findPath } from '../ai/pathfinding.js';
 
 // El dibujo de la cueva ocupa 5 casillas de ancho y 3 de alto (de c.y - 2 a c.y), con la boca hacia abajo.
 const inCave = (c, x, y, side, up, down) => Math.abs(x - c.x) <= side && y >= c.y - 2 - up && y <= c.y + down;
 // ¿La casilla es parte de una cueva, de la osera de un oso o de su entrada? pad: casillas de aire alrededor.
 export const onCave = (grid, x, y, pad = 0) => (grid.caves ?? []).some(c => inCave(c, x, y, 2 + pad, pad, 2 + pad))
+  || (grid.coalMines ?? []).some(c => inCave(c, x, y, 1 + pad, pad, 1 + pad))
   || (grid.bearDens ?? []).some(c => Math.abs(x - c.x) <= 1 + pad && y >= c.y - 1 - pad && y <= c.y + 1 + pad);
 // ¿Está demasiado cerca de una cueva o de una osera para vivir? (el oso sale por ahí)
-export const nearDen = (grid, x, y, r = 6) => [grid.caves, grid.bearDens].some(l => (l ?? []).some(c => Math.abs(x - c.x) <= r && Math.abs(y - c.y) <= r));
+export const nearDen = (grid, x, y, r = 6) => [grid.caves, grid.bearDens, grid.coalMines].some(l => (l ?? []).some(c => Math.abs(x - c.x) <= r && Math.abs(y - c.y) <= r));
 
 // Roca: la montaña, la nieve de las cumbres y la lava enfriada, y también los peñascos que se dibujan alrededor de las cuevas y del
 // volcán aunque la casilla sea pradera: cuenta lo que se ve. Encima no se levanta nada (sí se camina y se pica piedra).
