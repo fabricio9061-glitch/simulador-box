@@ -156,7 +156,7 @@ import { beastFrame } from './render/beasts.js?v=326';
 import { Camera } from './render/camera.js';
 import { Shaders } from './render/shaders.js?v=326';
 import { GpuPainter } from './render/gpu.js?v=326';
-import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=326';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=327';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { serialize, deserialize } from './core/save.js';
 import * as worlds from './core/worlds.js?v=326';
 import { settings, setSetting } from './core/settings.js?v=326';
@@ -167,7 +167,7 @@ import * as feats from './core/achievements.js?v=326';
 import { medal } from './ui/medals.js?v=326';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 326;
+export const VERSION = 327;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)

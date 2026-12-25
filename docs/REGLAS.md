@@ -95,6 +95,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 - Todo en español rioplatense (vos). Textos cortos.
 - Tiene que andar cómoda en **celular y en PC**. En los dos los menús son bajos: nada que tape media pantalla (2026-12-24, lo pidió primero para el celular y después para la PC).
+- **Todas las barras de abajo son iguales** (25 dic: "Todas las barras de abajo deberian ser iguales no diferentes"): mismo ancho, alto, fichas y forma de deslizarse. Una pestaña nueva usa la misma fila (`strip` en `src/ui/tools.js`). Se tomó como modelo la de Vida; eso no lo eligió él.
 - **Sin emojis como íconos:** dibujos pixel art propios.
 - Paleta Bosque, pocos íconos, sin agrupar animales por bioma. Medidas en [ARTE.md](ARTE.md).
 - **Hay una sección de poderes, «Divinidad», en la barra de abajo** (25 dic: "donde yo como god pueda por ejemplo seleccionar tocar agarrar a una criatura y la pueda arrastrar o también lanzar un rayo crear un tornado etc"). Todo poder nuevo va ahí. Se puede agarrar a cualquiera y soltarlo en cualquier lado; sigue siendo el mismo y reacciona solo.
