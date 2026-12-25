@@ -2165,7 +2165,7 @@ function rockNear(grid, x, y, r) {
   return best;
 }
 function eagleStep(grid, rng, o, tick, env) {
-  if (o.young && o.nest) { if (owlTree(grid, o.home)) { [o.x, o.y, o.z] = perchOf(grid, o.home); o.x += 0.05; o.s = 'nest'; } else o.gone = true; return; }   // el aguilucho no sale del nido
+  if (o.young && o.nest) { if (owlTree(grid, o.home)) { [o.x, o.y, o.z] = perchOf(grid, o.home); o.x = (o.x + perchOf(grid, o.home, true)[0]) / 2; o.s = 'nest'; } else o.gone = true; return; }   // el aguilucho no sale del nido
   if (!owlTree(grid, o.home)) {                                        // talaron o quemaron el árbol del nido
     let h = eagleHome(grid, rng, new Set());
     if (h < 0) h = nearTree(grid, o.x, o.y);
