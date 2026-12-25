@@ -12,7 +12,7 @@
 import { TILE } from './terrain-render.js';
 import { planktonAt, seaOf, CELL } from '../world/plankton.js';
 import { hash } from '../core/rng.js';
-import { tuft } from './flesh.js?v=255';
+import { tuft } from './flesh.js?v=257';
 
 const PICK = [242, 201, 76];
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];

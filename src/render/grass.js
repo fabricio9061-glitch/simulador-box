@@ -9,6 +9,7 @@ import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { HD_Z } from './hd.js';
 import { vnoise } from './noise.js';
 import { hueShade } from './pixel-light.js';
+import { dugAt } from './ground.js?v=257';
 import { onCrag, onCliff } from './mountain.js?v=241';
 
 // Cómo es el pasto de cada bioma: matas por casilla, alto máximo (píxeles de arte), color propio mezclado con el del suelo.
@@ -93,7 +94,7 @@ function bare(bio, season, a, v) {
 // ¿Esta casilla muestra pasto? (tierra con pasto que no es camino, sembrado ni construcción)
 function grassy(grid, i) {
   const b = grid.map.bio[i];
-  if (b < FIRST_LAND || !KIND[b] || grid.road?.[i] || grid.farm?.[i] || grid.built?.[i] || grid.blocked?.[i]) return 0;
+  if (dugAt(i) || b < FIRST_LAND || !KIND[b] || grid.road?.[i] || grid.farm?.[i] || grid.built?.[i] || grid.blocked?.[i]) return 0;
   if ((grid.wear?.[i] ?? 0) > 0.6 || grid.cone?.[i] || (grid.lava?.[i] ?? 0) > 0.02) return 0;
   return 1;
 }

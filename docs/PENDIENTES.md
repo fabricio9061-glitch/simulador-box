@@ -1,12 +1,12 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v256 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v257 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## En marcha
 
 | Qué | Qué pidió el dueño | Estado |
 |---|---|---|
-| (nada por ahora) | | |
+| Sprites viejos que quedan | "¿Te quedaron sprites por actualizar?" (25 dic) | Falta revisar fuego (`fire.js`), algas, nubes, banderas e íconos del menú, y rehacer los que desentonen |
 
 ## Sin probar en aparatos de verdad
 
@@ -18,6 +18,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - El agua nueva (v236): si le gusta y si anda fluida. En la nube, sin placa de video, una pantalla de PC cuesta algo más que antes; en tamaño celular, casi igual.
 - Comer pegado a la comida (v245): si así se ve bien. En la nube se midió la distancia de cada bocado en tres islas y se miró de cerca a casi todas las especies; las aves llevando comida al nido, el jaguar comiendo y las crías mamando se comprobaron en los datos o en el código, no en una captura.
 - El trigo que nace del suelo (v250): si le gusta. Con 260 casillas a la vista, el dibujo con placa cuesta lo mismo que antes; sin placa, unos 6 ms más por cuadro en la nube. Falta el celular.
+- Todo sale del suelo (v257): si le gustan los hormigueros, las madrigueras, los caminos y las piedras. La osera vieja, el camino de piedra, los nidos y la obsidiana se miraron en escenas armadas.
 - Defender la comida (v255): si la espera, las amenazas y las peleas le parecen naturales, o quiere más o menos peleas. Todos los encuentros salen solos en las simulaciones; las capturas de cerca son de encuentros armados a propósito.
 - Nada sobre la montaña (v256): el campamento o castillo de una partida vieja que ya estaba sobre roca se queda donde está; todo lo demás se muda.
 - Los campos integrados al suelo (v244): si le gustan. Arar una casilla repinta un pedacito (unos 5 ms en la nube); falta sentirlo en el celular.
