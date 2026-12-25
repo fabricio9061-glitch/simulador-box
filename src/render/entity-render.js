@@ -1,42 +1,42 @@
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=287';
+import { drawCave } from './caves.js?v=292';
 import { drawBearDen } from './bear-den.js';
-import { drawBorders } from './borders.js?v=287';
-import { drawWallPiece, GROUND } from './walls.js?v=287';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=287';
+import { drawBorders } from './borders.js?v=292';
+import { drawWallPiece, GROUND } from './walls.js?v=292';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=292';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=288';
+import { drawHoneyDrip } from './insects.js?v=292';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
-import { floaters, particles, burst, beams } from '../core/fx.js';
+import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=287';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=287';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=292';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=292';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=287';
-import { humanRig, humanFar } from './rig-human.js?v=287';
-import { drawFlag } from './flags.js?v=287';
+import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=292';
+import { humanRig, humanFar } from './rig-human.js?v=292';
+import { drawFlag } from './flags.js?v=292';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=287';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=287';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=287';
+import { framed } from './build-kit.js?v=292';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=292';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=292';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js?v=287';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=287';
+import { drawDead, heapFrame } from './dead.js?v=292';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=292';
 import { searNow } from '../world/sear.js';
-import { oreItems, drawOres } from './ores.js?v=287';
+import { oreItems, drawOres } from './ores.js?v=292';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=287';
+import * as CRITTERS from './critters.js?v=292';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -687,27 +687,6 @@ export function drawParticles(ctx, cam, now) {
   }
   ctx.globalAlpha = 1;
 }
-// Textos flotantes ("¡Pez!", "+3 madera"): suben y se desvanecen en 1,5 s.
-// Los de los animales ("¡Topetazo!", "¡Paz!") solo se leen de cerca: con la isla entera a la vista no se ven,
-// y aparecen de a poco al acercar la cámara. Los de la gente y los avisos (inundaciones) se ven siempre.
-const NEAR_FROM = 2.2, NEAR_FULL = 3.2;   // zoom donde empiezan a asomar / se ven del todo (la isla entera es ~1,2)
-export function drawFloaters(ctx, cam, now) {
-  const near = Math.max(0, Math.min(1, (cam.z - NEAR_FROM) / (NEAR_FULL - NEAR_FROM)));
-  ctx.textAlign = 'center';
-  ctx.font = `bold ${Math.max(11, Math.round(5 * cam.z))}px "Tiny5", sans-serif`;
-  for (let k = floaters.length - 1; k >= 0; k--) {
-    const f = floaters[k], age = (now - f.born) / 1500;
-    if (age >= 1) { floaters.splice(k, 1); continue; }
-    const x = cam.x + f.x * TILE * cam.z, y = cam.y + f.y * TILE * cam.z - age * 1.2 * TILE * cam.z;
-    const a = (1 - age * age) * (f.who === 'animal' ? near : 1);
-    if (a <= 0.02) continue;
-    ctx.globalAlpha = a;
-    ctx.fillStyle = '#1b1712'; ctx.fillText(f.text, x + 1, y + 1);
-    ctx.fillStyle = f.color; ctx.fillText(f.text, x, y);
-  }
-  ctx.globalAlpha = 1; ctx.textAlign = 'start';
-}
-
 // Estandarte ondeando en 3 cuadros, con el color del reino.
 function drawPennant(ctx, x, y, s, color, timeMs) {
   const f = Math.floor(timeMs / 220) % 3;

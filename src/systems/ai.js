@@ -10,7 +10,9 @@ import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';
 import { senseGrid } from '../ai/senses.js';
 import { fightGrid, snakeGuard } from '../ai/fight.js';
+import { asWalker, asAnyone } from '../world/height.js';
 import { spoilsTick } from '../ai/spoils.js';
+import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
 const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS };
 
@@ -27,6 +29,7 @@ export function aiSystem(ctx) {
   if (tick % 300 === 150) driftTick(ctx);                         // el carácter cambia de a poco con la vida (ai/inner.js)
   for (const e of [...w.query('Brain')]) {
     const brain = w.get(e, 'Brain');
+    asWalker(w, e);                                               // por dónde puede ir depende de quién es y cómo está
     if (ctx.byId) {                                               // cada aldeano piensa con su propia aldea
       const vid = w.get(e, 'Home')?.village ?? 0;
       ctx.village = ctx.byId[vid] ?? base; ctx.villagers = ctx.pop?.[vid] ?? people;
@@ -43,11 +46,14 @@ export function aiSystem(ctx) {
     if (!brain.job) continue;
     const job = brain.job, def = JOBS[job.type], mv = w.get(e, 'Mover');
     const cut = mv?.fire; if (cut) mv.fire = false;                // las llamas le cortaron el paso: no llegó (no es que haya terminado)
+    if (!cut && headingDry(w, e, brain, job)) continue;            // se levantó porque se mojaba: primero, a lo seco
     const r = cut ? 'FAIL' : def.step(ctx, e, job);
     brain.label = job.label ?? def.label;
+    if (r === 'RUNNING' && leaveWetBed(ctx, e, brain, job)) brain.label = 'Se corre de la orilla: se estaba mojando';
     if (r !== 'RUNNING') { def.end?.(ctx, e, job); jobEnded(ctx, e, job, r);
       if (r === 'FAIL' && job.type !== 'FleeFire') (brain.cooldown ??= {})[job.type] = tick + 60;   // no reintentar enseguida (escapar del fuego, siempre)
       brain.job = null; brain.nextThink = tick;
     }
   }
+  asAnyone();
 }
