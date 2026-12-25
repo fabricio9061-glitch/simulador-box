@@ -14,7 +14,7 @@ JavaScript puro con módulos ES. No hay dependencias, compilación ni pruebas un
 | `src/systems/` | Lo que corre para todos: hambre, edad, movimiento, crías, muerte |
 | `src/render/` | Todo el dibujo |
 | `src/audio/` | Música, voces y sonidos, hechos con código |
-| `src/ui/` | Herramientas, menú e íconos (`icons-land.js`: los de Terreno y Ver, hechos con los dibujos del mapa) |
+| `src/ui/` | Herramientas, menú e íconos (`icons-land.js`: los de Terreno y Ver, hechos con los dibujos del mapa; `icons-town.js`: los edificios de verdad a la mitad; `icons.js`: los chicos) |
 | `herramientas/` | Pruebas automáticas |
 | `escritorio/` | El programa de Windows (Electron) y cómo se arma |
 
@@ -53,6 +53,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Suelo, arena, sierra, paredones de cuevas, ladera del volcán, tierra arada y manto de nieve | `ground.js` (`syncGround` rehace solo lo que cambió; `snowCanvas` pinta la nieve de a franjas; `syncFields` mira en cada cuadro qué campos cambiaron y repinta esas casillas) |
 | Árboles, matas, brotes, tocones y quemados | `plants.js` (de lejos, la misma lámina a la mitad: `plants-far.js`) |
 | Hormigueros, madrigueras, oseras, nidos, caminos, piedras y minerales | `diggings.js` (la forma de cada uno; `gather` los junta), `ground.js` (los pinta; `syncDigs` mira qué cambió), `nests.js` (las briznas de los nidos de pasto) |
+| Nidos de águila, buitre, garza y golondrina | `bird-nests.js` (capa de atrás y de adelante; lo llama `critters.js`) |
+| Que nada crezca sobre la roca | `world/bare-rock.js` (pasto y flores), `world/trees.js` (árboles y matas) |
 | Flores, pasto, trigo | `flowers.js`, `grass.js`, `wheat.js` (lo pinta) y `farms.js` (lo ordena con quienes caminan) |
 | Agua: mar, orilla, olas, lagos y barro | `water.js` (`syncWater` rehace solo lo que cambió; `shoreAt` da la orilla a los demás) |
 | Forma de la sierra y del volcán (sin pintar) | `mountain.js`, `coneShape` de `volcano.js` |
@@ -77,6 +79,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `grid.street`: 2 es camino, 1 es el costado. No se guarda; se rehace con `village.streets`.
 - `world/town.js` busca la muralla más corta (corte mínimo, en cuadras de 4 casillas) que deja adentro lo que hay y lo que falta. El agua no cuesta, la muralla ya hecha cuesta la mitad. Después `smooth` saca pasillos y muescas. `village.wallMask` guarda lo de adentro; `village.oldWall`, los tramos viejos que se desarman al terminar la nueva.
 - Trampa: la muralla tiene que contar también los edificios **en obra** (`buildingsOf`), o pasa por encima de uno que todavía no se levantó.
+- `world/gates.js` (`openWays`) corre al trazar la muralla y una vez por día: si desde el centro hay tierra (60 casillas o más) o un pueblo del reino al que no se llega, pone un portón donde menos muralla hay que cruzar. Trampa: dos murallas pegadas necesitan un portón en cada una, enfrentados.
+- `world/realm.js` es el reino: `village.realm` es el id de la capital, `rankIn` dice si alguien es rey, gobernador o líder, y `appoint` y `heirOf` eligen quién sigue. La diplomacia y las guerras son entre capitales (`capitalsOf`); `tieRealms` copia el resultado a los demás pueblos.
 - `render/borders.js` pinta la frontera: de lejos, un solo lienzo sobre los árboles; de cerca, por trozos de 12 casillas. Solo se rehace si cambia `grid.terrVersion`.
 
 ### Lugar en el suelo

@@ -17,7 +17,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 - **Las cuevas y el volcán son parte de la montaña** (24 dic): los forma la misma roca del terreno, nunca un dibujo apoyado encima.
 - **Los cultivos son parte del suelo** (24 dic): la tierra arada y el trigo salen del terreno, no son un dibujo apoyado encima ni casillas repetidas.
-- **Todo lo que está en el suelo sale del suelo** (25 dic): hormigueros, madrigueras, nidos y caminos. Y **las piedras y minerales son parte de la misma roca** que las cuevas y montañas, que le quedaron "hermosas": esas son la referencia, no se cambian. Una piedra manchada de color no alcanza: la veta tiene que correr por adentro de la montaña.
+- **Todo lo que está en el suelo sale del suelo** (25 dic): hormigueros, madrigueras, nidos y caminos. Y **las piedras y minerales son parte de la misma roca** que las cuevas y montañas, que le quedaron "hermosas": esas son la referencia, no se cambian. Una piedra manchada de color no alcanza: la veta tiene que correr por adentro de la montaña. Los nidos de pasto (v262) le gustaron: no se cambian.
 - Los mundos nuevos empiezan **sin personas**. Aldeanos y pueblos solo aparecen si quien juega los pone (Vida → Aldeano). No llegan pueblos solos.
 - Los aldeanos construyen todo ellos. No hay pestaña Construir.
 - Los lagos son siempre de agua dulce y con peces limitados. El mar es salado y siempre tiene peces.
@@ -25,12 +25,12 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - **Nada se construye sobre la montaña** (24 dic): ni casas, molino, corrales, vallas, campos o pozos. Cuenta toda la roca que se ve, también la que rodea las cuevas y el volcán. Las capturas armadas a mano tienen que cumplir lo mismo.
 - Nada se siembra ni se construye encima de cuevas, madrigueras, nidos, hormigueros, casas u hogueras. Todo lo nuevo que ocupe lugar pasa por `src/world/ground.js`.
 - Las piedras, las vetas y los hormigueros no se enciman entre sí ni con cuevas, matas o árboles (24 dic). Los acomoda `src/world/spacing.js`.
-- **Los árboles no crecen sobre la roca** (24 dic: "Algunos árboles están sobre rocas"): ni en la sierra, ni en el peñasco de una cueva o un volcán, ni pegados a una piedra. Lo decide `treeAt` en `src/world/trees.js`.
+- **Los árboles no crecen sobre la roca** (24 dic: "Algunos árboles están sobre rocas"): ni en la sierra, ni en el peñasco de una cueva o un volcán, ni pegados a una piedra. Lo decide `treeAt` en `src/world/trees.js`. **Tampoco flores ni pasto** (25 dic: "Hay flores también sobre la roca"), ni al pie de la pared: lo decide `atRock` en `src/world/bare-rock.js`.
 - **Cada objeto tiene colisión** (24 dic): nadie camina a través de árboles, piedras, matas, hormigueros, pozo, casas ni paredones; los rodea. Eso nunca deja encerrado a un animal ni le quita la regla de poder soltarlo en cualquier lugar: si cae sobre algo, sale caminando. Tampoco se enciman dos seres (25 dic), salvo que se busquen: cazar, pelear, amamantar, ordeñar.
 - La muralla encierra casas, campos y corrales, y tiene forma de pueblo, no de cuadrado.
 - **El pueblo tiene orden** (25 dic: "hay que trabajar en la inteligencia de los aldeanos para colocar sus muros, sus construcciones"). Casas en fila y unidas por caminos con la fogata, un campo compacto y no parches sueltos, muralla de tramos derechos que se apoya en el agua, y nada encimado con ella. Una casa hecha no se muda.
 - **Las fronteras siguen el terreno** (25 dic: "hay que trabajar en cómo se delinean las fronteras"): ríos, costa y montaña, con una línea curva, nunca en escalones. Se tienen que ver también sobre el bosque.
-- **Reinos** (25 dic: "ahí hay un rey y lo demás son pueblos"; "puedo hacer que se revolucione pero al rey no les gusta eso"): un rey con varios pueblos del mismo color, y pueblos que se pueden rebelar. Mandó capturas de WorldBox como referencia: sirven las ideas, nunca su arte, sus diseños ni sus números.
+- **Reinos** (25 dic: "ahí hay un rey y lo demás son pueblos"; "puedo hacer que se revolucione pero al rey no les gusta eso"): un rey con varios pueblos del mismo color, y pueblos que se pueden rebelar. Mandó capturas de WorldBox como referencia: sirven las ideas, nunca su arte, sus diseños ni sus números. Desde la v267, el pueblo que pone quien juega se suma al reino del pueblo más cercano.
 - Osos y lobos pueden atacar aldeanos; el jaguar, rara vez. La gente armada se defiende y puede ganar.
 - Lo que da un animal cazado tiene que servir para algo.
 

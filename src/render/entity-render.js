@@ -3,11 +3,11 @@ import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
 import { drawCave } from './caves.js?v=266';
 import { drawBearDen } from './bear-den.js';
-import { drawBorders } from './borders.js';
+import { drawBorders } from './borders.js?v=267';
 import { drawWallPiece, GROUND } from './walls.js?v=264';
 import { drawFields, cropItems, drawCrop } from './farms.js?v=264';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=264';
+import { drawHoneyDrip } from './insects.js?v=270';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
@@ -15,11 +15,11 @@ import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
 import { animalRig, walkPhase, rigSweep } from './rig.js?v=264';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=264';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=270';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
 import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=264';
-import { humanRig, humanFar } from './rig-human.js?v=264';
+import { humanRig, humanFar } from './rig-human.js?v=267';
 import { drawFlag } from './flags.js?v=266';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
 import { framed } from './build-kit.js?v=264';
@@ -30,11 +30,11 @@ import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js?v=264';
+import { drawDead, heapFrame } from './dead.js?v=270';
 import { oreItems, drawOres } from './ores.js?v=264';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=264';
+import * as CRITTERS from './critters.js?v=270';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -534,7 +534,7 @@ function drawTree(ctx, cam, it, timeMs, grid) {
 function outfit(w, e, brain) {
   const sol = w.get(e, 'Soldier'), job = brain?.job, inv = w.get(e, 'Inventory')?.items;
   const load = job?.type === 'Caravan' && job.phase !== 'load' ? 'pack' : job?.type === 'Fodder' && job.phase === 'carry' ? 'grass' : job?.type === 'HuntGame' && job.phase === 'home' ? 'game' : null;
-  return { helm: !!sol, crown: w.has(e, 'Leader'), sword: !!sol?.weapon && sol.weapon !== 'lanza', lance: sol?.weapon === 'lanza', load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0 };
+  return { helm: !!sol, crown: w.has(e, 'Leader') ? (w.get(e, 'Leader').rank === 'gov' ? 2 : 1) : 0, sword: !!sol?.weapon && sol.weapon !== 'lanza', lance: sol?.weapon === 'lanza', load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0 };
 }
 function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, grid, picked, wear) {
   const next = mover?.path[0];

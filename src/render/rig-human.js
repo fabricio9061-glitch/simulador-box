@@ -85,7 +85,7 @@ function face(P, st, o, view, x, y, q = {}) {
   map(rows, x, y, C, q.flip, q.turn);
   if (q.lookX && view === 'down' && !q.bl) for (const i of [2, 5]) { R(x + i, y + eyes, 1, 2, C.s); R(x + i + q.lookX, y + eyes, 1, 2, C.e); }
   if (st.beard && view !== 'up') map(BEARD[view][st.beard - 1], x, y + 5, C, q.flip, q.turn);
-  if (!q.turn && o.helm) helm(x, y, W, view, q.flip); else if (!q.turn && o.crown) crown(x, y, view, q.flip);
+  if (!q.turn && o.helm) helm(x, y, W, view, q.flip); else if (!q.turn && o.crown) (o.crown === 2 ? circlet : crown)(x, y, view, q.flip);
 }
 const IRON = ramp('#9aa2ae'), GOLD = ramp('#e2ae3c');
 function helm(x, y, W, view, flip) {                                       // casco de hierro con nasal y remaches
@@ -100,6 +100,12 @@ function crown(x, y, view) {                                              // cor
   R(x0, y, w, 2, GOLD[3]); R(x0, y + 1, w, 1, GOLD[1]); R(x0, y, 2, 1, GOLD[2]); R(x0 + 2, y, 2, 1, GOLD[5]);
   for (const a of [0, 3, w - 1]) { R(x0 + a, y - 2, 1, 2, GOLD[4]); R(x0 + a, y - 2, 1, 1, GOLD[5]); }
   R(x0 + (w >> 1), y, 1, 1, '#c8323e');
+}
+
+function circlet(x, y, view) {                                            // quien gobierna un pueblo en nombre del rey: una vincha de plata
+  const w = view === 'side' ? 7 : 8;
+  R(x, y + 1, w, 1, IRON[4]); R(x, y + 2, w, 1, IRON[2]); R(x + 1, y + 1, 2, 1, IRON[5]);
+  if (view !== 'up') R(x + (view === 'side' ? 5 : 3), y + 1, view === 'side' ? 1 : 2, 1, '#4a86d8');
 }
 
 const HOE = { hoe: '#8d9098', ihoe: '#8e95a0', bhoe: '#dccfae', whoe: '#8f6134' };
@@ -119,7 +125,7 @@ export function humanRig(key, o) {
   const s = motion(key, o.x, o.y, 0, o.t);
   s.pick = o.pick; s.fps = o.fps ?? 30;
   const st = styleOf(o), P = pal(o.look, o, o.lie === 'dead'), B = build(o.young, o.old, o.sex === 'F'), long = o.sex === 'F' && st.hair !== 'bun', side = o.dir === 'side' || !!o.act;
-  const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id].join('|'), gear = [o.helm ? 1 : 0, o.crown ? 1 : 0, o.sword ? 1 : 0, o.load ?? '', o.feather ? 1 : 0, o.bones ? 1 : 0].join('|');
+  const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id].join('|'), gear = [o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, o.load ?? '', o.feather ? 1 : 0, o.bones ? 1 : 0].join('|');
   if (o.lie) {                                                        // acostado: dormido (respira) o muerto (quieto, pálido)
     const dead = o.lie === 'dead', breathe = dead ? 0 : Math.sin((o.t + (o.seed ?? 0) * 7) * 1.1) > 0.3 ? 1 : 0;
     return bake(s, ['lie', dead ? 1 : 0, breathe, who].join('|'), 32, 32, () => lieView(P, B, st, o, breathe));
@@ -145,7 +151,7 @@ export function humanRig(key, o) {
 // El mismo cuerpo, quieto: para los íconos, la ficha y el mapa de lejos (a la mitad, humanFar). pose: stand | stepA | stepB | lie | dead.
 const STILLS = new Map();
 export function humanFrame(look, sex, o = {}) {
-  const key = [look.color, look.hair, look.skin, sex, o.dir ?? 'down', o.pose ?? 'stand', o.young ? 1 : 0, o.old ? 1 : 0, (o.seed ?? 0.37).toFixed(4), o.pick ? 1 : 0, o.helm ? 1 : 0, o.crown ? 1 : 0, o.load ?? ''].join('|');
+  const key = [look.color, look.hair, look.skin, sex, o.dir ?? 'down', o.pose ?? 'stand', o.young ? 1 : 0, o.old ? 1 : 0, (o.seed ?? 0.37).toFixed(4), o.pick ? 1 : 0, o.helm ? 1 : 0, +(o.crown ?? 0), o.load ?? ''].join('|');
   let c = STILLS.get(key);
   if (c) return c;
   if (STILLS.size > 900) STILLS.clear();

@@ -1,4 +1,4 @@
-// Fronteras: una franja translúcida del color del pueblo con el borde marcado, curva como la dibujaría un mapa. Donde el límite es
+// Fronteras: una franja translúcida del color del reino con el borde marcado, y entre dos pueblos del mismo reino, una línea fina y suave; curva como la dibujaría un mapa. Donde el límite es
 // un río, el mar o la sierra no hay línea: el propio terreno lo marca (world/townplan.js decide hasta dónde llega cada pueblo).
 // De cerca se pinta por trozos a 16 píxeles por casilla, con el mismo píxel que el terreno; de lejos, un solo lienzo de todo el
 // mapa que además tiñe el territorio. Los dos se rehacen solo cuando la frontera cambia.
@@ -11,10 +11,10 @@ const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
 const cache = new Map();
 let of = null, version = -1, look = '', F = null, far = null;
 
-// Para cada pueblo, un campo suave que vale 1 adentro y 0 afuera, por el centro de las casillas. El agua y la roca toman el dueño
+// Para cada reino (y cada pueblo de un reino con varios), un campo suave que vale 1 adentro y 0 afuera, por el centro de las casillas. El agua y la roca toman el dueño
 // de la tierra más cercana, así ahí nunca aparece un borde.
 function prepare(grid) {
-  const W = grid.w, H = grid.h, n = W * H, own = Int8Array.from(grid.terr), land = new Uint8Array(n), known = new Uint8Array(n), q = [];
+  const W = grid.w, H = grid.h, n = W * H, own = Int8Array.from(grid.terr), R = grid.terrRealm ?? [], land = new Uint8Array(n), known = new Uint8Array(n), q = [];
   for (let i = 0; i < n; i++) if (grid.terrainPassable(i % W, (i / W) | 0) && !onRock(grid, i % W, (i / W) | 0)) { land[i] = 1; known[i] = 1; q.push(i); }
   const dist = new Uint8Array(n);
   for (let k = 0; k < q.length; k++) {
@@ -22,15 +22,20 @@ function prepare(grid) {
     for (const j of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < n && !known[j]) { known[j] = 1; own[j] = own[i]; dist[j] = dist[i] + 1; q.push(j); }
   }
   const G = [1, 4, 6, 4, 1], towns = [];
-  for (const id of new Set(grid.terr)) {
-    if (id < 0) continue;
+  const ids = [...new Set(grid.terr)].filter(id => id >= 0), realm = id => (id < 0 ? -1 : R[id] ?? id), sets = [];
+  for (const r of new Set(ids.map(realm))) {
+    const mine = ids.filter(id => realm(id) === r);
+    sets.push([mine[0], new Set(mine), false]);
+    if (mine.length > 1) for (const id of mine) sets.push([id, new Set([id]), true, r]);
+  }
+  for (const [id, set, inner, r] of sets) {
     const tmp = new Float32Array(n), f = new Float32Array(n);
     let x0 = W, x1 = 0, y0 = H, y1 = 0;
-    for (let i = 0; i < n; i++) if (grid.terr[i] === id) { const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    for (let i = 0; i < n; i++) if (set.has(grid.terr[i])) { const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const at = (x, y) => Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x));
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0; for (let k = -2; k <= 2; k++) if (own[at(x + k, y)] === id) s += G[k + 2]; tmp[y * W + x] = s / 16; }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0; for (let k = -2; k <= 2; k++) if (set.has(own[at(x + k, y)])) s += G[k + 2]; tmp[y * W + x] = s / 16; }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0; for (let k = -2; k <= 2; k++) s += tmp[at(x, y + k)] * G[k + 2]; f[y * W + x] = s / 16; }
-    towns.push({ id, f, box: [x0 - 1, y0 - 1, x1 + 1, y1 + 1], col: hex(grid.terrColors?.[id] ?? '#ffffff') });
+    towns.push({ id, f, inner, all: inner ? towns.find(t => !t.inner && realm(t.id) === r).f : null, box: [x0 - 1, y0 - 1, x1 + 1, y1 + 1], col: hex(grid.terrColors?.[id] ?? '#ffffff') });
   }
   return { towns, land, W, H };
 }
@@ -45,6 +50,17 @@ function paint(cx, cy, cw, ch, res, tint) {
     for (let py = 0; py < h + 2; py++) for (let px = 0; px < w + 2; px++) {   // entre casilla y casilla, parejo
       const u = cx + (px - 0.5) / res - 0.5, v = cy + (py - 0.5) / res - 0.5, x = Math.floor(u), y = Math.floor(v), a = u - x, b = v - y;
       V[py * (w + 2) + px] = (at(x, y) * (1 - a) + at(x + 1, y) * a) * (1 - b) + (at(x, y + 1) * (1 - a) + at(x + 1, y + 1) * a) * b;
+    }
+    if (t.inner) {                                                          // entre pueblos hermanos: rayitas, solo donde los dos lados son del reino
+      const [r, g, b] = t.col;
+      for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+        const o = (py + 1) * (w + 2) + px + 1, f = V[o], u = cx + ((px / res) | 0), v = cy + ((py / res) | 0);
+        if (f < 0.5 || f > 0.75 || !land[v * W + u] || t.all[v * W + u] < 0.9 || ((((cx * res + px + cy * res + py) / (4 * k)) | 0) % 3 === 0)) continue;
+        const s = Math.hypot(V[o + 1] - V[o - 1], V[o + w + 2] - V[o - w - 2]) / 2, q = (py * w + px) * 4;
+        if (s < 1e-4 || (f - 0.5) / s > (tint ? 1.8 : 1.5)) continue;
+        d[q] = r * 0.6 + 100; d[q + 1] = g * 0.6 + 100; d[q + 2] = b * 0.6 + 100; d[q + 3] = tint ? 255 : 215; any = true;
+      }
+      continue;
     }
     const [r, g, bl] = t.col, line = tint ? 2.4 : 2, band = 10 * k, soft = 22 * k;
     for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
@@ -66,7 +82,7 @@ function paint(cx, cy, cw, ch, res, tint) {
 }
 
 export function drawBorders(ctx, grid, cam, vw, vh, budget = 4) {
-  const cols = (grid.terrColors ?? []).join();
+  const cols = (grid.terrColors ?? []).join() + '|' + (grid.terrRealm ?? []).join();
   if (of !== grid || version !== grid.terrVersion || look !== cols) { of = grid; version = grid.terrVersion; look = cols; F = prepare(grid); far = null; for (const e of cache.values()) e.old = true; }
   if (!F.towns.length) return;
   const t = TILE * cam.z;

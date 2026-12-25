@@ -1,7 +1,7 @@
 import { foundVillage } from './village.js';
 import { claimLand } from './townplan.js';
 
-// Reinos: la aldea del jugador y 2 aldeas vecinas que crecen solas, cada una con su color, su estandarte y su territorio.
+// Las aldeas: la primera del jugador y las demás, cada una con su nombre, su estandarte y su territorio. De qué reino es cada una: realm.js.
 // Cada aldeano pertenece a una aldea (Home.village). Los sistemas de aldea ven solo a su gente (scoped),
 // y los trabajos se filtran por aldea: cada una construye sus planos y cultiva los campos de su territorio.
 export const FACTIONS = [
@@ -49,14 +49,14 @@ export function foundRivals(w, grid, rng, village, count = 2) {
 export const territoryRadius = v => Math.min(48, 12 + (v.huts?.length ?? 0) * 1.6);   // crece con cada vivienda
 export function territorySystem(grid, village, tick, force = false) {
   if (!force && tick % 600) return;
-  const towns = allVillages(village), key = towns.map(v => `${v.id ?? 0}:${v.center}:${territoryRadius(v)}:${v.wallMask?.length ?? 0}`).join('|') + `|${grid.map.version ?? 0}|${Math.floor(tick / 3600)}`;
+  const towns = allVillages(village), key = towns.map(v => `${v.id ?? 0}:${v.center}:${territoryRadius(v)}:${v.wallMask?.length ?? 0}:${v.realm ?? ''}:${factionOf(v).color}`).join('|') + `|${grid.map.version ?? 0}|${Math.floor(tick / 3600)}`;
   if (grid.terr && grid.terrKey === key) return;                      // no cambió nada: la cuenta es larga
   grid.terrKey = key;
   const terr = claimLand(grid, towns, territoryRadius), old = grid.terr;
   grid.terr = terr;
   if (!old || terr.some((o, i) => o !== old[i])) grid.terrVersion = (grid.terrVersion ?? 0) + 1;
-  grid.terrColors = [];
-  for (const v of allVillages(village)) grid.terrColors[v.id ?? 0] = factionOf(v).color;
+  grid.terrColors = []; grid.terrRealm = [];                            // terrRealm: de qué reino es cada pueblo
+  for (const v of allVillages(village)) { grid.terrColors[v.id ?? 0] = factionOf(v).color; grid.terrRealm[v.id ?? 0] = v.realm ?? v.id ?? 0; }
 }
 // Colores y estandartes: se guardan en la estructura del almacén para que el dibujo no dependa de la aldea.
 export function paintFactions(w, village) {
