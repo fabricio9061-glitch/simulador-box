@@ -20,12 +20,13 @@ No queda ninguno (25 dic, v291).
 - Logros y guardado en la nube de Steam, y pasar el repositorio a privado: propuestos, sin respuesta.
 - El programa de Windows: falta que diga si abre bien y conserva los mundos.
 - Marca registrada de "Wildmote": comprobarla antes de Steam.
+- En Modo Dios un reino ya no gana pueblos nuevos, salvo que gane una guerra a un pueblo rebelde: los que pone el jugador son reinos aparte y las colonias están apagadas. Entonces casi no habrá rebeliones en mundos nuevos. ¿Quiere que un reino que crece funde pueblos propios? (v298, preguntado)
 
 ## Ya decidido, no volver a preguntar
 
 - Nombre: Wildmote. Ícono: la fogata.
 - Peces, tiburones, ballena y tortuga marina se ven desde arriba al nadar; el cocodrilo también (v283).
-- Reinos: una capital con rey, varios pueblos del mismo color, y rebeliones que provoca el jugador o salen solas (v267 a v277).
+- Reinos: cada grupo puesto lejos funda el suyo (v298); un reino puede tener varios pueblos, que se rebelan solos o porque los provoca el jugador (v267 a v277).
 
 ## Sin probar en aparatos de verdad
 
@@ -64,6 +65,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - El ícono nuevo (v269): verlo en un iPhone de verdad. El atajo viejo no cambia solo, hay que agregarlo de nuevo. El nombre nuevo, Wildmote (v273): antes de Steam hay que buscar si es marca registrada; solo se miró que no hubiera otro juego en la web.
 - Castillos en tierra firme (v268): en una partida vieja el castillo mojado se corre al claro más cercano y se mudan las casas que estorban; si no hay lugar a 20 casillas, se queda.
 - Las rebeliones (v277): si pasan muy seguido o muy poco, y si las guerras le parecen justas. La rebelión sola se probó con un rey tirano y un pueblo que vivía mal a propósito (tardó unos 5 días); falta ver cuántas salen solas en una partida de años y con tres pueblos o más.
+- Un reino por grupo (v298): si le gusta. Se probó con tres grupos en las semillas 2026, 11 y 777 durante 10 días, y abriendo una partida de la v295. Falta ver guerras y alianzas entre reinos grandes en una partida larga.
 - El reino, la corona, la vincha y la línea entre pueblos (v267): si le gustan. Se probó con dos pueblos; falta mirar tres o más, y una partida de varios años con herencias.
 - El pueblo planeado y la frontera nuevos (v261): si le gustan (la muralla se rehízo en la v286). Un pueblo de una partida vieja conserva sus casas donde están; lo ordenado es lo que se construye desde ahora. Falta sentir en el celular si se nota cuando la frontera cambia. En 14 días de juego la semilla 777 cerró la empalizada, la 11 hizo dos tercios y en la 2026 un incendio la frenó; cerrada la empalizada, en la 777 desarmaron la vieja y empezaron a pasarla a piedra. Con mucha gente enferma o sin techo la muralla casi no avanza: es a propósito.
 - Nada sobre la montaña (v256): el campamento o castillo de una partida vieja que ya estaba sobre roca se queda donde está; todo lo demás se muda.
