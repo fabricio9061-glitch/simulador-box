@@ -136,7 +136,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - Rengos, viejos, enfermos y con frío se mueven distinto.
 - Cada especie anda a su manera: el conejo a saltos, la hormiga de a tres patas, la serpiente ondulando.
 - Pasto y árboles se mecen con el viento, corridos de a píxeles enteros.
-- Si algo tapa a una criatura (la copa de un árbol), se vuelve transparente.
+- Si algo tapa a una criatura o a un aldeano (la copa de un árbol, una mata de bayas), se vuelve transparente (0,42) de a poco. Si el animal está adelante, no.
 
 ![Animales en el juego, v217](img/animales.jpg)
 
