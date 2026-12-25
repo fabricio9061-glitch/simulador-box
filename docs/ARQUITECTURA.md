@@ -55,7 +55,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Agua: mar, orilla, olas, lagos y barro | `water.js` (`syncWater` rehace solo lo que cambió; `shoreAt` da la orilla a los demás) |
 | Forma de la sierra y del volcán (sin pintar) | `mountain.js`, `coneShape` de `volcano.js` |
 | Cráter y borde amarillo del volcán, lava, boca de las cuevas, piedras | `volcano.js`, `lava.js`, `caves.js`, `ores.js` |
-| Cuerpo físico y luz de los animales | `body.js`, `pixel-light.js`, `rig-kit.js` |
+| Cuerpo físico y luz de los animales | `body.js` (se mueve), `flesh.js` (lo pinta), `pixel-light.js`, `rig-kit.js` |
+| Animales de lejos, íconos y retrato de la ficha | `beastFrame` de `beasts.js` (los grandes), `portrait.js` (los chicos) |
 | Mamíferos y otros grandes | `beasts.js`, `bodies.js`, `primate.js` |
 | Aves, agua, playa, insectos | `avian.js`, `swimmers.js`, `rig-water.js`, `whale.js`, `shore-bodies.js`, `insects.js` |
 | Aldeanos | `rig-human.js` |
@@ -104,6 +105,8 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 - Para escuchar uno solo: `node herramientas/escuchar.mjs sheep:call human:laugh foley:chop musica:luna`.
 - **Trampas:** el navegador no deja sonar nada hasta el primer toque o tecla (`unlock`). `settings.js` tiene que importarse con el mismo `?v=` en `main.js`, `menu.js` y `life.js`, o habría dos copias de las opciones. En un nodo de audio, `stop()` antes de `start()` da error.
 
+**Versiones de los módulos del cuerpo.** Los de `render/` que dibujan animales se importan entre sí con `?v=N`, todos con el mismo número. Si cambiás uno, cambiá el número en todos los que lo importan: con dos números distintos el navegador carga dos copias, y `rig-kit.js` guarda ahí el lienzo donde se está pintando.
+
 ## Agregar una especie
 
 1. Buscar cómo vive de verdad.
@@ -111,7 +114,7 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 3. Si es grande, `data/species.js`; si es chica, su archivo en `world/`, sumado a `world/critters.js`. La tortuga de tierra (v231, `world/tortoises.js`) es un buen ejemplo.
 4. Cuerpo en `render/` con `body.js`: adulto, cría, dormido, muerto (`dead.js`) y elegido.
 5. Mente, sed, crías, olor, fuego, inundación y restos: buscá otra especie parecida con `grep -rn "'turtle'" src` y revisá cada lugar donde aparece.
-6. Botón en `ui/tools.js`, ícono en `ui/icons-life.js`, grupo en `render/chart.js`, ficha.
+6. Botón en `ui/tools.js`, ícono (los grandes salen solos de su cuerpo; los chicos, sumándolos a `POSE` de `render/portrait.js`), grupo en `render/chart.js`, ficha.
 7. Simular un año en tres semillas: tiene que comer, criar y ser cazada.
 
 ## Probar

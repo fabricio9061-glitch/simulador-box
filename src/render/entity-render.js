@@ -7,19 +7,19 @@ import { drawWallPiece, GROUND } from './walls.js';
 import { drawFields, cropItems, drawCrop } from './farms.js?v=244';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { wellFrame } from './well.js';
-import { drawHoneyDrip } from './insects.js?v=243';
+import { drawHoneyDrip } from './insects.js?v=246';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js';
-import { beastBody, hasBody } from './beasts.js';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=246';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=246';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
 import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=243';
-import { humanRig } from './rig-human.js';
+import { humanRig } from './rig-human.js?v=246';
 import { drawFlag } from './flags.js';
 import { pxOval, HD_Z, BODY, BODY_FAR, CHIMNEY, villagerFrame, houseFrame, fireFrame } from './hd.js';
 import { hallFrame, buildingFrame, pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './buildings.js';
@@ -27,10 +27,10 @@ import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js';
+import { drawDead, heapFrame } from './dead.js?v=246';
 import { stoneChunk } from './ores.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js';
+import * as CRITTERS from './critters.js?v=246';
 import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -255,6 +255,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       pose = f === 0 ? 'stepA' : f === 2 ? 'stepB' : 'stand';
       bob = hd && species === 'human' ? 0 : f % 2 ? 0 : -1; frame = f === 0 ? 1 : f === 2 ? 3 : 0;
     } else blink = (timeMs + phase) % 3200 < 140;                             // parpadeo
+    const swims = !!mover?.swim && species !== 'human' && !carcass && hasBody(species);   // lo agarró el agua: nada con el lomo y la cabeza afuera
     let img, dw, dh, iw, ih;                                                  // dw, dh: medida del animal; iw, ih: del lienzo que se dibuja
     if (hd && species === 'human' && (pose === 'lie' || pose === 'dead')) {   // aldeano acostado (dormido o muerto): el mismo cuerpo nuevo, acostado
       img = humanRig(p0, { x: rx, y: ry, t: timeMs / 1000, look, sex, young, old: lifeStage(w, e) === 'old', lie: pose === 'dead' ? 'dead' : 'sleep', pick: e === selected, seed: (e * 0.6180339) % 1, fps: 30 });
@@ -264,10 +265,13 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       dw = 32 * scale; dh = 32 * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
     } else if (rigged) {
       img = hasBody(species)                                               // cuerpo físico (body.js, beasts.js): pies que pisan, cola con inercia
-        ? beastBody(e, { species, color: look.color, sex, young, shrink, x: rx, y: ry, run: !!mover?.run, brain, mover, mind: g?.mind, t: timeMs, pick: e === selected, face: p0.face ?? 1, vital: weather(w, e, grid, brain) })
+        ? beastBody(e, { species, color: look.color, sex, young, shrink, x: rx, y: ry, run: !!mover?.run, wet: swims, brain, mover, mind: g?.mind, t: timeMs, pick: e === selected, face: p0.face ?? 1, vital: weather(w, e, grid, brain) })
         : animalRig(e, { species, sex, look, young, shrink, x: rx, y: ry, run: !!mover?.run, brain, mover, mind: g?.mind, t: timeMs, ink: e === selected ? PICK : INK });
       dw = Math.round(ANIMAL_W * shrink) * scale; dh = Math.round(ANIMAL_H * shrink) * scale;
       iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;            // con margen para la cabeza estirada y la cola
+    } else if (species !== 'human' && hasBody(species)) {                 // de lejos: el mismo cuerpo, a la mitad
+      img = half(beastFrame(species, { color: look.color, sex, young, shrink, pose: swims ? 'stand' : pose, q: (e * 0.6180339) % 1, pick: e === selected }));
+      dw = 16 * shrink * scale; dh = 12 * shrink * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
     } else {
       const img0 = hd && species !== 'human' ? animalFrame(species, sex, look, pose, blink, young)
         : hd ? humanHD(p0, g, sex, mover, brain, pose, frame, blink, timeMs + phase, grid?.w) : spriteFrame(species, sex, look, pose, blink);
@@ -277,6 +281,15 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     }
     p.face = p0.face;
     const u = hd ? scale * 2 : scale, headTop = hd ? by - dh + 3 * scale : by - dh;   // medida para casco y corona
+    if (swims) {                                                          // lo que está bajo el agua no se ve, y alrededor se abren unas ondas cortadas
+      const cut = Math.round(swimCut(species, shrink) * (hd ? 1 : 0.7)), n = img.height - cut, w0 = dw * 0.36, k = Math.floor(timeMs / 220 + e) % 4;
+      const wave = (dx, dy, len, a) => { ctx.fillStyle = `rgba(214,236,246,${a})`; ctx.fillRect(Math.round(cx + p.face * dx), Math.round(by + dy * scale), Math.round(len), Math.ceil(scale)); };
+      wave(-w0 * 1.25 - k * scale, -1, w0 * 0.5, 0.3); wave(w0 * 0.7 + (3 - k) * scale, -1, w0 * 0.45, 0.35);
+      ctx.save(); ctx.translate(cx, by); if (p.face < 0) ctx.scale(-1, 1);
+      ctx.drawImage(img, 0, 0, img.width, n, -iw / 2 - scale, -n * scale, iw + 2 * scale, n * scale); ctx.restore();
+      wave(-w0 + (k & 1) * scale, 0, w0 * 0.7, 0.55); wave(w0 * 0.05, 0, w0 * 0.55, 0.5); wave(-w0 * 1.1 - k * scale, 1.6, w0 * 0.9, 0.22); wave(w0 * 0.2 + k * scale, 1.6, w0 * 0.6, 0.25);
+      continue;
+    }
     ctx.fillStyle = 'rgba(0,0,0,0.25)';                                       // sombra, corrida hacia el sureste
     pxOval(ctx, cx + scale, by + scale * 0.6, dw * 0.38, dh * 0.1, scale);
     const home = species === 'human' && !carcass && w.get(e, 'Home');

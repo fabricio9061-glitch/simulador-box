@@ -7,7 +7,7 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, FROG2, OWL2, SHARK2, FISH2 } from './critter-art.js';
-import { critterRig, putRig } from './critter-rig.js';
+import { critterRig, putRig } from './critter-rig.js?v=246';
 import { trunkOf } from '../world/cat-climb.js';
 import { swimChain, paintSwimmer } from './swimmers.js';
 import { hash } from '../core/rng.js';

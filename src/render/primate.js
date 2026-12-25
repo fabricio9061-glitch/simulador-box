@@ -9,20 +9,19 @@
 //   por vez, según lo que sube;
 // · de rama en rama vuela estirado, las manos adelante para agarrarse y la cola atrás;
 // · duerme hecho un bollo con la cabeza en las rodillas; toma agua agachado.
-import { newBody, stepBody, paintBody, bodyKey, px, R, oval, line } from './body.js';
-import { bake, now, blink, frac } from './rig-kit.js';
-import { lookOf } from './bodies.js';
+import { newBody, stepBody, paintBody, bodyKey, px, R, voval, line } from './body.js?v=246';
+import { bake, now, blink, frac } from './rig-kit.js?v=246';
+import { lookOf } from './bodies.js?v=246';
 
-const M_COL = { base: '#6a4a30', back: '#4a3220', belly: '#8a6a48', far: '#3e2a1a', near: '#5a3e28', paw: '#2e2018', farPaw: '#241810',
-  face: '#d8b890', faceD: '#b8946a', dark: '#2e2018', rim: '#2a1c12', bellyAt: 0.6 };
+const M_COL = { base: '#7a5234', back: '#5c3c2a', belly: '#b08a5e', far: '#4a3226', near: '#7a5234', limb2: '#6a4630', tail: '#6a4630', paw: '#c49a72', farPaw: '#7a5a44',
+  face: '#dcb48c', faceL: '#f0d4ae', faceD: '#9a6e50', dark: '#2e2018', rim: '#2a1c12', bellyAt: 0.6 };
 function monkeyHead(B, P, x, y, a) {
   const c = P.col;
-  oval(x - 1.6, y + 0.1, 1, 1.1, c.faceD);                                // la oreja
-  oval(x, y, 2.7, 2.5, c.base);                                           // la cabeza
-  R(Math.round(x - 2), Math.round(y - 2.4), 3, 1, c.back);                // el pelo de arriba
-  const fx = x + 1 + Math.cos(a) * 0.4, fy = y + 0.5 + Math.sin(a) * 0.6;
-  oval(fx, fy, 1.7, 1.7, c.face);                                         // la cara pelada, clara
-  oval(fx + 0.9, fy + 0.9, 1, 0.8, c.faceD);                              // el hocico
+  voval(x, y, 2.9, 2.7, { base: c.base, back: c.back, backAt: -0.35 }, { seam: true });   // la cabeza
+  const fx = x + 1.1 + Math.cos(a) * 0.4, fy = y + 0.5 + Math.sin(a) * 0.6;
+  voval(fx, fy, 1.9, 1.8, c.face);                                        // la cara pelada, clara
+  voval(fx + 0.9, fy + 0.9, 1.3, 1.1, c.faceL); px(Math.round(fx + 1.2), Math.round(fy + 0.2), c.faceD);   // el hocico y la nariz
+  voval(x - 1.8, y + 0.2, 1.2, 1.3, c.face); px(Math.round(x - 2.2), Math.round(y), c.faceD);   // la oreja
   if (B.gape > 0.3) px(Math.round(fx + 1), Math.round(fy + 1.5), '#6a2a2a');   // mastica
   if (B.shut) R(Math.round(fx), Math.round(fy - 0.6), 2, 1, c.faceD);
   else px(Math.round(fx + 0.4), Math.round(fy - 0.6), '#141018');
@@ -30,14 +29,14 @@ function monkeyHead(B, P, x, y, a) {
 const Q_TAIL = { rest: [-2.5, -2.2, -1.9, -1.5, -1.0, -0.4, 0.3, 1.0], run: [2.9, 3.0, 3.1, 3.15, 3.2, 3.2, 3.2, 3.2],
   hang: [1.75, 1.65, 1.6, 1.55, 1.55, 1.55, 1.6, 1.8], floor: [2.9, 3.0, 3.1, 3.1, 3.0, -2.6, -2.0, -1.4], curl: [2.6, 2.0, 1.2, 0.4, -0.4, -1.2, -2.0, -2.6] };
 const MONKEY = {
-  hipX: -4, shX: 4, hipH: 5.4, shH: 6.4, r: [2.8, 2.9, 3, 3.1], neck: [1.6, -2.2], neckR: 1.9, headR: 2.6,
+  hipX: -4, shX: 4, hipH: 5.4, shH: 6.4, r: [2.8, 2.9, 3, 3.1], neck: [1.6, -2.2], neckR: 1.9, headR: 2.6, fur: { n: 0.24, e: 0.25, s: 1.7 },
   legs: [{ x: -3.5, front: false, near: false, dx: 0.5, dy: 1, a: 3, b: 3, c: 1.6, w: 2, w2: 1, paw: 2 },
     { x: -4, front: false, near: true, dx: -0.5, dy: 1, a: 3, b: 3, c: 1.6, w: 2, w2: 1, paw: 2 },
     { x: 4.5, front: true, near: false, dx: 0.5, dy: 1.2, a: 3.6, b: 3.6, c: 0.9, w: 1, w2: 1, paw: 2 },
     { x: 4, front: true, near: true, dx: -0.5, dy: 1.2, a: 3.6, b: 3.6, c: 0.9, w: 2, w2: 1, paw: 2 }],
   gaits: { walk: { duty: 0.65, offs: [0, 0.5, 0.25, 0.75], stride: 4.5, lift: 1.4, bob: 0.5 },
     run: { duty: 0.42, offs: [0, 0.1, 0.5, 0.6], stride: 8, lift: 2.6, bob: 1.2, beats: 1, flex: 1.4, rock: 1 } },
-  tail: { root: [-2.4, -1.2], n: 8, len: 1.7, w: [2, 1, 1, 1, 1, 1, 1, 1], rest: Q_TAIL.rest, k: 6, grav: 25 },
+  tail: { root: [-2.4, -1.2], n: 8, len: 1.7, w: [2, 2, 2, 2, 1, 1, 1, 1], rest: Q_TAIL.rest, k: 6, grav: 25 },
   pose: {
     stand: { h: 1, f: 1, head: [2, -2], snout: 0.1 },
     walk: { h: 1, f: 1, head: [2.5, -1.5], snout: 0.15 },
