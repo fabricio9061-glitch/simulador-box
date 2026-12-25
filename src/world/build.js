@@ -146,3 +146,6 @@ export function findResource(grid, item, x, y, tick, maxDist = 45) {
   }
   return best;
 }
+
+// Ya no se usa: la piedra no vuelve. Queda para que un villager-jobs.js de la v303 guardado en el navegador no rompa la carga (se puede borrar en unas versiones).
+export const regrowTicks = () => 14400;

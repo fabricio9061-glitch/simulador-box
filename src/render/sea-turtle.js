@@ -2,10 +2,10 @@
 // aletas de adelante son patas largas que se estiran, se apoyan en la arena y tiran del cuerpo (las dos a la vez, como las de
 // verdad), que se levanta un poco con cada brazada; las de atrás empujan; cavando el nido tiran arena.
 // Nadando se la ve desde arriba, como a los peces: turtleAbove, en from-above.js.
-import { newBody, stepBody, bodyKey, px, R, voval, flesh } from './body.js?v=303';
-import { bake, now, blink, origin, put } from './rig-kit.js?v=303';
-import { tones } from './pixel-light.js?v=303';
-import { carapace, K } from './carapace.js?v=303';
+import { newBody, stepBody, bodyKey, px, R, voval, flesh } from './body.js?v=304';
+import { bake, now, blink, origin, put } from './rig-kit.js?v=304';
+import { tones } from './pixel-light.js?v=304';
+import { carapace, K } from './carapace.js?v=304';
 
 // piel verde agua con escamas oscuras de borde claro; placas pardas que se aclaran al medio
 export const SEA_COL = { base: '#7fa58e', back: '#54796a', belly: '#e2e0b8', far: '#4e7062', scale: '#3f6256', pale: '#bcd0b0', beak: '#d8cfa0', ink: '#141a18',

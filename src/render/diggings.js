@@ -10,7 +10,6 @@ import { burrowLook } from '../world/warren.js';
 import { TILE } from './terrain-render.js';
 import { vnoise, lerpArr } from './noise.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
-import { QUARRY_LOADS } from '../world/quarry.js';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
@@ -156,32 +155,24 @@ export function seamAt(p, X, Y) {
   return 0;
 }
 
-// ---- la cantera: lo que le sacaron a la sierra ----
-// Un escalón cortado en la misma roca: la pared de atrás en sombra, el piso parejo y más claro, el filo de adelante con luz y unos
-// cascotes. Crece con cada carga y se junta con la casilla de al lado si también la picaron. to: hacia dónde sigue.
-function quarry({ cx, foot, stage, to, sd }) {
-  const cy = foot - 3.5, R = 1.6 + stage * 0.75, N = c => c * 4;
-  const reach = (x, y) => {                                              // qué tan adentro está el punto (0 en el medio, 1 en el borde)
-    let d = Math.hypot((x - cx) / (R + 0.6), (y - cy) / R);
-    for (const [a, b] of to) { const k = clamp01(((x - cx) * a + (y - cy) * b) / 4), q = Math.hypot((x - cx - N(a) * k) / (R + 0.6), (y - cy - N(b) * k) / R); if (q < d) d = q; }
-    return d + (vnoise(x / 2.7, y / 2.3, sd % 7) - 0.5) * 0.5;
-  };
-  return (X, Y) => {
-    const x = X + 0.5, y = Y + 0.5, d = reach(x, y);
-    if (d < 1) {
-      out.body = true;
-      const back = reach(x, y - 1) >= 1 ? 2 : reach(x, y - 2) >= 1 ? 1 : 0, rubble = hash(X >> 1, Y, sd + 3);
-      out.lift = back === 2 ? -3 : back ? -2.2 : reach(x - 1, y) >= 1 ? -1.6 : rubble < 0.12 ? 1.4 : rubble < 0.2 ? -1.5 : 0.5;
-    } else if (reach(x, y - 1) < 1) out.lift = 1.3;                      // el filo de adelante
-    else if (d < 1.5 && hash(X, Y, sd + 4) < 0.1) out.lift = 1.2;        // cascotes que quedaron afuera
-  };
+// La cantera: lo que le sacaron a la sierra. No tiene forma propia, la calcula ground.js con las casillas de alrededor (pitAt), para que
+// varias picadas juntas sean un solo hueco. Acá solo se avisa qué pedazo hay que volver a pintar.
+const nothing = () => () => {};
+const quarryDig = (grid, i) => { const x = i % grid.w, y = (i / grid.w) | 0; return { key: 'qua' + i, sig: String(grid.quarry[i]), make: nothing, p: {}, x0: x * G - 5, x1: x * G + 12, y0: y * G - 5, y1: y * G + 14 }; };
+
+// Un pedazo de sierra sin nada especial: no se dibuja, sirve solo para el borde amarillo del que se tocó.
+export function rockPatch(grid, i) {
+  const x = i % grid.w, y = (i / grid.w) | 0, cx = x * G + 4, cy = y * G + 4, sd = Math.floor(hash(x, y, 419) * 9999);
+  const make = () => (X, Y) => { out.body = Math.hypot((X + 0.5 - cx) / 5.2, (Y + 0.5 - cy) / 4.6) + (vnoise(X / 2.7, Y / 2.3, sd % 7) - 0.5) * 0.5 < 1; };
+  return { make, p: {}, x0: cx - 8, x1: cx + 8, y0: cy - 8, y1: cy + 8 };
 }
-const clamp01 = v => Math.max(0, Math.min(1, v));
-// alone: la casilla entera y sola, para el borde amarillo de la elegida (también si todavía nadie la picó).
-export function quarryDig(grid, i, alone = false) {
-  const W = grid.w, x = i % W, y = (i / W) | 0, q = grid.quarry, n = Math.min(QUARRY_LOADS, q?.[i] ?? 0), to = n && !alone ? [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => q[i + a + b * W] > 0) : [];
-  const p = { cx: x * G + 4, foot: y * G + 7.5, stage: alone ? QUARRY_LOADS : n, to, sd: Math.floor(hash(x, y, 419) * 9999) };
-  return { key: 'qua' + i, sig: `${n}|${to.join(';')}`, make: quarry, p, x0: x * G - 3, x1: x * G + 11, y0: y * G - 3, y1: y * G + 11 };
+// Lo mismo para un campo entero: tiles es el conjunto de sus casillas; up, cuántos puntos sobresalen las plantas de la primera fila.
+export function fieldPatch(grid, tiles, up = 0) {
+  const W = grid.w; let x0 = W, y0 = grid.h, x1 = 0, y1 = 0;
+  for (const i of tiles) { const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const has = (x, y) => x >= 0 && x < W && tiles.has(Math.floor(y) * W + Math.floor(x));
+  const make = () => (X, Y) => { const x = (X + 0.5 + (vnoise(X / 3.1, Y / 3.1, 5) - 0.5) * 2.4) / G, y = Y + 0.5 + (vnoise(X / 3.1, Y / 3.1, 9) - 0.5) * 2.4; out.body = has(x, y / G) || has(x, (y + up) / G); };   // el canto desparejo, como el de la tierra arada
+  return { make, p: {}, x0: x0 * G - 3, x1: x1 * G + G + 3, y0: y0 * G - 3 - up, y1: y1 * G + G + 3 };
 }
 
 // ---- qué hay en el suelo de este mundo ----
