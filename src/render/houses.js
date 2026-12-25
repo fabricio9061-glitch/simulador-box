@@ -2,7 +2,7 @@
 // arriba, y el techo con volumen y un alero que da sombra. Las piezas y los materiales están en build-kit.js.
 // Medidas que usan otros archivos y no cambian: casas y talleres 64x64, castillo 96x96, el pie en la fila 58 (88 en el castillo).
 import { SKEP_MOUTHS } from '../world/commons.js';
-import { Art, M, dye, made, nz, thatch, shakes, tiles, rubble, ashlar, plaster, planks, logs, walls, gable, gableEnd, tower, cone, door, win, flowers, sideWin, footing, chimney, crate, barrel, sack, blaze } from './build-kit.js?v=344';
+import { Art, M, dye, made, nz, thatch, shakes, tiles, rubble, ashlar, plaster, planks, logs, walls, gable, gableEnd, tower, cone, door, win, flowers, sideWin, footing, chimney, crate, barrel, sack, blaze } from './build-kit.js?v=345';
 import { vnoise } from './noise.js';
 
 export const CHIMNEY = { 2: [36, 9], 3: [35, 7] };                             // boca de cada chimenea en el dibujo (para el humo)

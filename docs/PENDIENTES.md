@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v344 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v345 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v344 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v345 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -12,18 +12,9 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-- **Peleas a golpes, cuchillo, cuerda y arco con flechas** (25 dic: "Entre aldeanos pueden pelear a golpes no necesitan armas tambien podriamos agregar mas objetos que se puedan hacer con los recursos que hay en el mundo como espadas cuchillos arcos etc"; aprobado con "Arranca"). **A medias en la rama `claude/peleas-y-objetos`**, con `main` hasta la v330 adentro. No está publicada.
-  - **Reglas acordadas:** se pelean por enojo, celos, un robo o un reclamo. Casi siempre termina cuando uno afloja, con moretones y rencor, y los amigos los separan. El arma queda para la guerra o para el que perdió la cabeza. Cada objeto nuevo sirve para algo y sale de lo que ya hay. Los motivos salen de la mente de cada uno, y no hay textos flotantes.
-  - **Hecho:** peleas (`src/world/brawl.js`, `src/ai/jobs/brawl-jobs.js`): discutir, pegarse, aflojar, separar, moretones en la cara, celos, robar comida con hambre. Cuchillo, cuerda (algodón, cuero o corteza), arco, flechas (piedra, hueso, obsidiana o madera) y red de pesca (`src/world/bow.js`, `src/ai/jobs/bow-jobs.js`, `src/render/arrows.js`, recetas en `src/world/workshops.js`). Con arco cazan, defienden el pueblo del lobo y le tiran a los patos; juntan plumas en la orilla y buscan las flechas erradas. Dibujos en `rig-human.js`; sonido del arco en `foley.js`.
-  - **Visto andando:** antes de juntar con la v330, en casos preparados: discutir y pegarse, un amigo que los separa, matar un lobo a flechazos, cazar un pato. Después de juntar, en las semillas 2026, 11 y 777, con materiales y rencores puestos a mano: hacen arcos y flechas, discuten, se pelean y los separan, sin errores.
-  - **Falta, en este orden:**
-    1. Traer `main` y tomar el número siguiente (la rama dice 331, que ya está usado): `VERSION` y todos los `?v=331`, un solo número para todos los módulos.
-    2. Correr 12 días normales en 2026, 11 y 777 (`node herramientas/pruebas-peleas/days.mjs semilla 12 14`). Antes del último ajuste casi no había peleas solas: por eso el roce entre caracteres que chocan pasó de 0,015 a 0,035 (`src/world/social.js`), y eso **no se probó**. Tiene que haber algunas peleas, no todos los días.
-    3. En la semilla 11, una crisis de furia (`Breakdown`, `villager-jobs.js`) dejó a 9 de 14 con moretones. Mirar si es demasiado y si las crisis se contagian.
-    4. Ver el robo de comida (nunca se lo vio pasar en la prueba `s3.mjs`), ir a buscar la flecha errada, la red, carnear con cuchillo y las piñas de un reclamo entre reinos (`Expel`).
-    5. Probar lo que se tocó al juntar y no se corrió en su caso: cazar y tirarle a un pato en tierra de otro reino (`trackAbroad` en `HuntGame` y `ShootBird`). El sonido del arco tampoco se escuchó.
-    6. Mirar de cerca el arco en la espalda, abrir una partida guardada vieja, `revisar.mjs`, capturas sin nada encimado, y el registro (README, REGLAS, ARTE, ARQUITECTURA). Sacar `herramientas/pruebas-peleas/` si no se quiere conservar (necesita Playwright).
-  - **Para más adelante, en otra versión:** escudo (madera y cuero) y espada de hierro para los soldados; barro cocido de la orilla para vasijas que guardan más comida y para ladrillos.
+Todo lo pedido hasta el 25 de diciembre está publicado. Lo que sigue son ideas ya habladas, sin empezar:
+
+- **Más objetos, en otra versión:** escudo (madera y cuero) y espada de hierro para los soldados; barro cocido de la orilla para vasijas que guardan más comida y para ladrillos.
 
 ## Preguntas abiertas para el dueño
 
@@ -81,7 +72,6 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - El oso hormiguero con su cría a cuestas (v315): si ahora le parece natural. Se miró caminando, escarbando, durmiendo y dando la vuelta, en una escena armada.
 - Los que nadan a x10 (v314): si ya no saltan en su teléfono. Se midió cuadro por cuadro a x1, x3 y x10, y a x10 también con 20 y 30 cuadros por segundo, siempre en un navegador de escritorio.
 - Hormigueros chicos (v287): si ahora le gustan. En invierno no se miraron.
-- La lápida de un aldeano muerto junto al campamento puede quedar encimada con la carpa: `memorial.js` busca lugar con `canPile` y no pasa por la regla de «nada encimado». Salió una vez en la semilla 11.
 - Las fichas con el mismo estilo (v336): se abrieron más de cien, en PC y en pantalla de celular simulada. Falta un teléfono de verdad y que el dueño diga si le gusta el modelo de la vaca para todo.
 - Las secciones nuevas de la ficha y los estados como etiquetas (v342): se abrieron unas cuarenta con todo desplegado, en PC y en celular simulado, parado y acostado. Falta un teléfono de verdad y que el dueño diga si así se entiende. Los oseznos que duermen dentro de la cueva ya no tienen zetas: se sabe tocando la cueva.
 - La frontera solo con lo construido (v333): se probó con una casa y con una muralla armadas a mano y en partidas de 3 y 6 días. Falta ver una muralla que levanten los aldeanos solos, con la frontera creciendo por tramos.
@@ -143,6 +133,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 
 ## Para revisar
 
+- **Peleas, cuchillo, cuerda y arco (v345):** probado en 2026, 11 y 777 varios días, y en casos preparados: discutir, pegarse, que los separen, robar comida, cazar un pato y espantar un lobo. Sin ver: cazar con arco en tierra de otro reino, las piñas de un reclamo entre reinos (`Expel`) y cómo suena el arco.
 - **Emociones en la ficha (v344):** probadas en 2026 y 777 (computadora y celular). El asco, el aburrimiento y el orgullo salen poco: ver en una partida larga si hacen falta más motivos.
 - **Despedir a los muertos (v343):** probado en 2026, 11 y 777 con muertes de viejo, gripe, hambre, rayo y de quien manda; entierro, pira y guardar en el medio. Sin ver: el rey de un reino con varios pueblos, un cuerpo con lobos encima mientras alguien va a buscarlo, y muchos muertos juntos (una guerra o una bomba). El que muere muy lejos se entierra ahí nomás.
 - **Rendirse en la guerra (v340).** La misma guerra, a propósito, entre dos pueblos de 15, con y sin el cambio: a los dos días de pelea, 9 y 8 muertos sin él y ninguno con él (semillas 2026 y 777). Falta ver una partida de años, si las guerras quedaron demasiado blandas y qué hace uno muy valiente rodeado. Sin ver todavía: que alguien use el permiso para sacar oro en la tierra del vencido, y el mojón en invierno y en el celular.

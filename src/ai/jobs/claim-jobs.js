@@ -8,8 +8,9 @@ import { nameOf } from '../../world/family.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { bond } from '../../world/social.js';
 import { mindOf } from '../mind.js';
-import { dropSite } from '../../world/encroach.js?v=344';
-import { SOME, THE, force, log, offend, sentAway } from '../../world/claims.js?v=344';
+import { dropSite } from '../../world/encroach.js?v=345';
+import { blow, swing } from '../../world/brawl.js?v=345';
+import { SOME, THE, force, log, offend, sentAway } from '../../world/claims.js?v=345';
 
 const over = k => (k === 'game' || k === 'fish' ? THE[k] : SOME[k]);            // "se pelearon por la caza"
 const spotOf = (w, e) => w.get(e, 'Position');
@@ -43,13 +44,14 @@ export const CLAIM_JOBS = {
       if (job.stand == null) {                                             // el otro lo piensa: ¿se va o se planta?
         job.stand = !w.has(o, 'Sick') && w.get(o, 'Health').hp > w.get(o, 'Health').max * 0.6 && mindOf(w, o).bold + (force(w, o) - force(w, e)) * 0.4 > 0.68;
         if (!job.stand) { this.leave(ctx, e, o, false); return 'DONE'; }
-        job.label = `Peleando con ${nameOf(w, o)} por ${over(A.item)}`; job.next = tick; job.hits = 0;
+        job.label = `Peleando con ${nameOf(w, o)} por ${over(A.item)}`; job.next = tick + 6; job.hits = 0;
         (grid.eth ??= {}).peleaPorTierra = (grid.eth.peleaPorTierra ?? 0) + 1;
       }
+      if (tick === job.next - 4) { job.turn = rng() < force(w, e) / (force(w, e) + force(w, o)) ? o : e; swing(w, job.turn === o ? e : o, tick); }   // quién recibe la próxima: el otro ya levanta el puño
       if (tick < job.next) return 'RUNNING';
       job.next = tick + 22; job.hits++;
-      const mine = force(w, e), his = force(w, o), hit = rng() < mine / (mine + his) ? o : e, h = w.get(hit, 'Health'), at = spotOf(w, hit);
-      h.hp = Math.max(h.max * 0.3, h.hp - h.max * 0.09); h.cause = 'pelea'; job[hit] = (job[hit] ?? 0) + 1;
+      const hit = job.turn ?? o, at = spotOf(w, hit);
+      blow(w, hit === o ? e : o, hit, tick, 0.09); job[hit] = (job[hit] ?? 0) + 1;
       burst(at.x, at.y - 0.5, 'dust', rng); floatText(at.x, at.y - 1, '¡Pum!', '#ff8a7a');
       if ((job[o] ?? 0) >= 3) { this.leave(ctx, e, o, true); return 'DONE'; }
       if ((job[e] ?? 0) >= 3) {                                           // no pudo con él

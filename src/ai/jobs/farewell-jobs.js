@@ -53,7 +53,7 @@ export const FAREWELL_JOBS = {
         w.get(e, 'Mover').run = s.k === 'miedo';
       } else if (s.k === 'señal' && far(w, e, p.x, p.y) > 3.5) goTo(ctx, e, ...tileOf(p), { adjacent: true });
       job.label = { pena: near ? `Llora a ${who}` : `Se apena por ${who}`, miedo: `Se asustó al ver el cuerpo de ${who}`, asco: 'Le da asco el cuerpo: se tapa la nariz', señal: `Mira al cielo: cree que el rayo fue una señal`, nada: `Mira el cuerpo de ${who} sin decir nada` }[s.k];
-      job.act0 = { pena: near ? 'grieve' : 'bow', miedo: null, asco: 'cover', señal: 'grieve', nada: null }[s.k];
+      job.act0 = { pena: near ? 'grieve' : 'head', miedo: null, asco: 'cover', señal: 'grieve', nada: null }[s.k];
     },
     step(ctx, e, job) {
       const { w } = ctx;
@@ -140,7 +140,7 @@ export const FAREWELL_JOBS = {
         f.open = true; f.t ??= 0; job.label = `Espera a los que quieren despedir a ${W.name}`;
         job.stand ??= standAt(ctx, e, job.dead, [sx, sy]);
         if (!settle(ctx, e, job, sx)) return 'RUNNING';
-        job.act = 'bow';
+        job.act = 'head';
         const here = present(ctx, job.dead, e).filter(o => w.get(o, 'Brain').job.here).length;
         if (++f.t < 60 || (here < f.need && f.t < (heads(W) ? 420 : 300))) return 'RUNNING';
         f.phase = 'bye'; f.t = 0;
@@ -149,7 +149,7 @@ export const FAREWELL_JOBS = {
         job.stand ??= standAt(ctx, e, job.dead, [sx, sy]);
         if (!settle(ctx, e, job, sx)) return 'RUNNING';
         const T = ++f.t, calm = heads(W) ? 200 : 110, long = f.kind === 'burn' ? 320 : 100;
-        job.label = `Despide a ${W.name}`; job.act = T > calm && f.kind === 'bury' && T < calm + long ? (hoeOf(w, e) ? 'hoe-' + hoeOf(w, e).kind : 'rock') : 'bow';
+        job.label = `Despide a ${W.name}`; job.act = T > calm && f.kind === 'bury' && T < calm + long ? (hoeOf(w, e) ? 'hoe-' + hoeOf(w, e).kind : 'rock') : 'head';
         if (T === calm) { if (f.kind === 'burn') { c.aflame = tick + long; f.lit = true; } else { q.x = sx + 0.5; q.y = sy + 0.5; } }
         if (T > calm && f.kind === 'bury') { f.fill = (T - calm) / long; if (tick % 14 === 0) burst(sx + 0.5, sy + 0.8, 'soil', rng); }
         if (T < calm + long) return 'RUNNING';
@@ -178,12 +178,12 @@ export const FAREWELL_JOBS = {
       const { w, tick } = ctx;
       if (!job.ok) return 'FAIL';
       if (job.over) {                                                       // ya terminó: el que lo quería se queda un poco más
-        job.label = `Se queda un rato junto a la tumba de ${job.name}`; job.act = isKin(job.rel) ? 'grieve' : 'bow';
+        job.label = `Se queda un rato junto a la tumba de ${job.name}`; job.act = isKin(job.rel) ? 'grieve' : 'head';
         return tick - job.over < (isKin(job.rel) ? 160 : 30) ? 'RUNNING' : 'DONE';
       }
       const f = w.get(job.dead, 'Carcass')?.fare; if (!f?.open) return 'FAIL';
       if (!settle(ctx, e, job, job.site[0])) return 'RUNNING';
-      job.here = true; job.label = `Despide a ${job.name}`; job.act = isKin(job.rel) && mindOf(w, e).bold < 0.7 ? 'grieve' : 'bow';
+      job.here = true; job.label = `Despide a ${job.name}`; job.act = isKin(job.rel) && mindOf(w, e).bold < 0.7 ? 'grieve' : 'head';
       return 'RUNNING';
     },
     end(ctx, e, job) { ctx.w.get(e, 'Mover').run = false; job.act = null; },

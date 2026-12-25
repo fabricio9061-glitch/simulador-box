@@ -6,7 +6,7 @@ export function armedOf(w, e) {
   const s = w.get(e, 'Soldier');
   if (s) return s.weapon === 'espada' ? 2 : s.weapon === 'lanza' ? 1.5 : 1;
   if ((w.get(e, 'Spear')?.uses ?? 0) > 0) return 1.2;                 // lanza de caza
-  return w.get(e, 'Tool') ? 0.6 : 0;
+  return w.get(e, 'Tool') || (w.get(e, 'Knife')?.uses ?? 0) > 0 ? 0.6 : 0;   // con una herramienta o un cuchillo
 }
 // Daño que le hace al animal que lo ataca (por cada golpe que se cruza).
 export const strikeBack = a => a >= 1.5 ? 0.45 : a >= 1 ? 0.3 : a > 0 ? 0.15 : 0.05;
