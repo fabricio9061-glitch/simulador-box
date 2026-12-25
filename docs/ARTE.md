@@ -42,7 +42,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Árboles | 32x48 (acacia 40x48), 5 formas por especie; de lejos, el mismo dibujo a la mitad | `render/plants.js`, `render/plants-far.js` |
 | Arbusto de bayas | 32x24, 3 formas | `render/plants.js` |
 | Piedras y minerales | 8 puntos por casilla, unos 14 de ancho, 3 estados de gastado | `cropOf` en `render/diggings.js` |
-| Hormiguero / madriguera / osera | 8 / 5 / 11 puntos de alto | `gather` en `render/diggings.js` |
+| Hormiguero / madriguera / osera | 4 / 5 / 11 puntos de alto (el hormiguero, unos 7 de ancho: menos de una casilla) | `gather` en `render/diggings.js` |
 
 - Todos los píxeles del mismo tamaño en pantalla: no agrandar un dibujo chico para que combine.
 - Los animales se dibujan de costado mirando a la **derecha**; el juego los da vuelta.

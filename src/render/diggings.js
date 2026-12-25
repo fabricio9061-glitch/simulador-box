@@ -54,23 +54,23 @@ function den(o) {
     if (rx && u > 0 && v > -1 && ((u - 2) / rx) ** 2 + (v / ry) ** 2 < 1) { out.m = 0; out.lift = -2; out.body = false; }  // la sombra hacia el este
   };
 }
-// Hormiguero: un claro de tierra fina, el cono de granitos con su cráter, y las sendas gastadas por donde van y vienen.
+// Hormiguero: un bultito de granos de la misma tierra, no más alto que el pasto, con el agujero arriba. Alrededor quedan los granos que
+// van sacando, cada vez más ralos entre el pasto, y unas sendas finas por donde van y vienen. Nada tiene borde: se pierde en el suelo.
 function anthill({ cx, foot, sd }) {
-  const paths = [0, 1, 2].map(k => { const a = (k + hash(k, 1, sd) * 0.8) * 2.09 + hash(9, 1, sd) * 6; return [Math.cos(a), Math.sin(a) * 0.62, 11 + hash(k, 2, sd) * 7, k]; });
+  const turn = hash(9, 1, sd) * 6, wide = 3.3 + hash(5, 1, sd) * 0.7;
+  const paths = [0, 1, 2].map(k => { const a = turn + (k + hash(k, 1, sd) * 0.8) * 2.09; return [Math.cos(a), Math.sin(a) * 0.62, 5 + hash(k, 2, sd) * 4, k]; });
   return (X, Y) => {
-    const u = X + 0.5 - cx, v = foot - Y - 0.5, n1 = vnoise(X / 2.6, Y / 2.2, sd) - 0.5, h = hash(X, Y, sd + 2) - 0.5;
-    const wide = 1.7 + (7.6 - v) * 0.6;                                     // el cono, que se abre hacia el pie
-    if (v > 0 && v < 7.6 && Math.abs(u + n1 * (v < 5 ? 1.4 : 0)) < wide) {
-      if (v > 5.4 && v < 6.4 && Math.abs(u) < 1.1) return say(M.HOLE, 2);                                                    // el cráter, con el borde de atrás a la luz
-      const lit = -u / wide;
-      return say(M.EARTH | UP, 2.7 + lit * 1.6 + (v > 6.4 ? 0.9 : v > 4.4 && v < 5.4 ? 0.7 : 0) + n1 * 1.8 + h * 1.7 - (v < 1.6 ? 0.6 : 0));
+    const u = X + 0.5 - cx, v = foot - Y - 0.5, n1 = vnoise(X / 1.8, Y / 1.6, sd) - 0.5, h = hash(X, Y, sd + 2) - 0.5;
+    const half = wide * Math.sqrt(Math.max(0, 1 - v / 4.2)) + n1 * 0.7;                                                   // ancho del bultito a esta altura
+    if (v > 0 && v < 4 && Math.abs(u) < half) {
+      if (Math.abs(u) < 0.5 && v > 2 && v < 3) return say(M.HOLE, 1);                                                      // la entrada
+      return say(M.EARTH | UP, 2.5 - u / wide * 1.7 + (v > 3 ? 0.9 : v < 1 ? -0.5 : 0) + h * 0.9);
     }
-    const a = (u / 7.4) ** 2 + ((v - 0.8) / 3) ** 2 + n1 * 0.9;                   // el claro de tierra fina alrededor
-    if (a < 1) return say(M.EARTH, (u > 2 && v > -0.6 && u < 8 - v ? 1.4 : 2.9) + n1 * 1.4 + h * 0.8);
-    if (a < 1.9 && h + 0.5 < (1.9 - a) * 0.3) return say(M.EARTH, 2.4 + h * 3, false);
+    const far = Math.hypot(u / 6, (v - 0.9) / 3.6) + n1 * 0.35;                                                         // los granos sueltos
+    if (far < 1 && h + 0.5 < (1 - far) * 1.1) return say(M.EARTH, 2.5 + h * 1.6, false);
     for (const [px, py, len, k] of paths) {
-      const w = v - 1.2, d = u * px + w * py, s = Math.abs(u * py - w * px + (vnoise(d / 4, k, sd + 6) - 0.5) * 3);
-      if (d > 4 && d < len && s < 0.7 && h + 0.5 < 1.3 - d / len) return say(M.TRAIL, 2.6 + h * 2, false);
+      const w = v - 1, d = u * px + w * py, s = Math.abs(u * py - w * px + (vnoise(d / 3, k, sd + 6) - 0.5) * 2);
+      if (d > 2.5 && d < len && s < 0.55 && h + 0.5 < 1.1 - d / len) return say(M.TRAIL, 2.6 + h * 2, false);
     }
   };
 }
@@ -169,7 +169,7 @@ export function gather(grid, tick) {
     const x = i % W, y = (i / W) | 0, left = grid.oreLeft[i] / ORE_HITS[kind], wear = left >= 1 ? 0 : left > 0.45 ? 1 : 2, rocky = onRock(grid, x, y);
     add('ore' + i, `${kind}${wear}${rocky}`, kind === ORE.OBSIDIAN ? shards : crop, { ...oreFoot(x, y, s), kind, wear, rocky, sd: seed(x, y) }, [14, 14, 16, 7]);
   }
-  for (const a of grid.anthills ?? []) if (!a.dead) add(`ant${a.x},${a.y}`, '', anthill, { cx: a.x * G + 4, foot: a.y * G + 7, sd: seed(a.x, a.y) }, [20, 20, 13, 13]);
+  for (const a of grid.anthills ?? []) if (!a.dead) add(`ant${a.x},${a.y}`, '', anthill, { cx: a.x * G + 4.5, foot: a.y * G + 7, sd: seed(a.x, a.y) }, [10, 10, 7, 7]);
   for (const b of grid.burrows ?? []) {
     const L = burrowLook(b, tick), k = L.mouse ? 0.58 : L.fox ? 1.45 : 1, st = L.stage, sd = seed(b.x, b.y), p = { cx: b.x * G + 4, foot: b.y * G + 5.5, sd, side: (sd % 2 ? 1 : -1) * k, fresh: L.fresh || st < 3, broken: L.broken, fed: L.fed };
     if (st === 0) Object.assign(p, { hw: 1.4 * k, hh: 1 * k, fx: 3.6 * k, fy: 1.7 * k });
