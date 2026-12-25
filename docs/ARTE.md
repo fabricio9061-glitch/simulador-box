@@ -68,7 +68,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Aguas bajas | `#3a86c8` | Colinas | `#7d8c4b` |
 | Playa | `#e8d58a` | Montaña | `#7b7f87` |
 | Sabana | `#b9c35b` | Nieve | `#f2f4f7` |
-| Desierto | `#dca764` | | |
+| Desierto | `#dca764` | Tierra radiactiva | `#8d8672` |
 | Cerezal (pasto) | `#7fb356` | Cerezal en la leyenda y la vista previa (`tag`) | `#eba6c0` |
 
 ### Agua, de la orilla a lo hondo (`src/render/water.js`)
@@ -217,6 +217,13 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 ![La pelea con el oso y una boca antes y después de taparla, v323](img/madrigueras.jpg)
 
 - En la nieve quedan a la vista el hueco y la tierra más pisada.
+
+- **El cráter (v325)** es un tazón visto un poco de costado, no un círculo pintado: la pared de arriba a la izquierda queda en sombra, la de enfrente agarra luz, el borde se levanta y la tierra sale en lenguas. Con los días se achica y se suaviza.
+
+### Explosiones y tierra radiactiva (v325, `src/render/blasts.js`)
+
+- Una explosión son bolas que se inflan, se enfrían (blanco, amarillo, naranja, rojo) y terminan en humo tibio, nunca gris puro. El punto es el del suelo (8 por casilla) y va a 16 cuadros por segundo. El polvo corre al ras en una franja despareja, no en bolas sueltas.
+- La tierra radiactiva es ceniza `#8d8672` partida en placas, con musgo `#949c3e`. Los árboles son los que había, secos y color óxido. Nada de verde flúor: lo que brilla son pocas motas, de noche.
 
 ### El ícono del juego (v269)
 

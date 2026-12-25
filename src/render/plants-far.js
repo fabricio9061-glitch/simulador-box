@@ -6,7 +6,7 @@ import { FIRST_LAND } from '../world/biomes.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { fruitLevel, fruitSum } from '../world/harvest.js';
 import { treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
-import { half, foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=324';
+import { half, foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=325';
 
 const G = 8;                                                              // puntos por casilla
 let layer = null;
@@ -31,7 +31,7 @@ export function farTrees(map, grid) {
   }
   for (const i of grid.bushList) {
     if (grid.grassMax(i) === 0) continue;
-    const x = i % W, y = (i / W) | 0, b = grid.burnt?.[i] ?? 0;
+    const x = i % W, y = (i / W) | 0, b = grid.map.rad?.[i] ? BUSH_CHAR + 1 : grid.burnt?.[i] ?? 0;
     items.push([Math.round((x + 0.5) * G), Math.round((y + 0.98) * G), half(b > BUSH_CHAR ? burntBushFrame(b <= BUSH_SPROUT) : berryBushFrame(Math.floor(grid.berries[i]), season, Math.floor(hash(x, y, 91) * 3))), null]);
   }
   items.sort((a, b) => a[1] - b[1]);

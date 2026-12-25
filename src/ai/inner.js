@@ -405,7 +405,7 @@ export function thoughtE(w, e, tick) {
     if (b.job?.label === 'Huyendo al medio de la manada') return `¡Vi ${al?.k ? aName(al.k) : 'a un cazador'} muy cerca! Corro al medio de los míos, entre ${g(fem, 'los otros', 'las otras')}.`;
     return `¡Vi ${al?.k ? aName(al.k) : 'a un cazador'} muy cerca! ¡Corro!`;
   }
-  if (cur === 'FleeFire') { const l = b.job?.label ?? ''; return /tornado/.test(l) ? '¡Un tornado! Corro para el otro lado.' : /rayo/.test(l) ? '¡Qué estruendo! Me voy de acá.' : '¡Fuego! Me alejo de las llamas.'; }
+  if (cur === 'FleeFire') { const l = b.job?.label ?? ''; return /tornado/.test(l) ? '¡Un tornado! Corro para el otro lado.' : /cae del cielo/.test(l) ? '¡Algo cae del cielo! ¡Corro!' : /rayo|explosión|meteorito/.test(l) ? '¡Qué estruendo! Me voy de acá.' : '¡Fuego! Me alejo de las llamas.'; }
   if (cur === 'Protect') return '¡Nadie toca a mi cría!';
   if (cur === 'Retreat') return 'Perdí. Mejor me voy.';
   if (b.waitWhy && tick - b.waitWhy.at < 120 && cur !== 'Drink') return `Tengo sed, pero vi ${b.waitWhy.k ? aName(b.waitWhy.k) : 'peligro'} en el agua y espero.`;

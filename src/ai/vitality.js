@@ -46,6 +46,9 @@ export const ILLS = {
   fiebre: { name: 'tos y fiebre', sp: ['cow', 'sheep', 'goat', 'deer', 'pig', 'boar', 'chicken'], r: 2.2, touch: 0.005, wild: 0.0015, grow: 0.22, heal: 0.3, dmg: 0.22, imm: 20, cough: true, hunger: 1.1 },
   mixo: { name: 'mixomatosis', sp: ['rabbit'], r: 1.2, touch: 0.015, wild: 0.0008, grow: 0.16, heal: 0.12, dmg: 0.3, imm: 60, blind: true, hunger: 1.1 },
   infeccion: { name: 'infección', sp: null, r: 0, touch: 0, wild: 0, grow: 0.22, heal: 0.26, dmg: 0.35, imm: 6, hunger: 1.15 },
+  // Radiación: no se contagia ni sale sola. La agarra el que juntó mucha dosis en la tierra que dejó la bomba gigante (radiation.js):
+  //   vómitos, debilidad y se cae el pelo. Lejos de ahí se cura despacio; si se queda, no.
+  radiacion: { name: 'radiación', sp: null, r: 0, touch: 0, wild: 0, grow: 0.02, heal: 0.2, dmg: 0.4, imm: 0, weak: true, hunger: 1.1 },
   // Las de las demás especies (las mismas reglas: cada una con lo que de verdad le pasa a ese animal).
   // Botulismo aviar: en verano, con el agua baja y caliente, la toxina pasa de las larvas del barro a los patos y las
   //   garzas; los paraliza (el «cuello flojo») y mata a muchos. No se contagia de pato a pato: sale del lago.
@@ -71,7 +74,7 @@ export const ILLS = {
 // El jaguar también se agarra la sarna (como los felinos de verdad, aunque menos que el zorro).
 ILLS.sarna.sp.push('jaguar'); ILLS.sarna.sev.jaguar = 0.8;
 // Lo que no deja una pata lastimada (lo demás —mordidas, cornadas, garras, lanzas— sí).
-const NO_WOUND = new Set(['hambre', 'sed', 'serpiente', 'fuego', 'vejez', 'picaduras', 'frío', 'agotamiento', 'tos y fiebre', 'sarna', 'mixomatosis', 'infección']);
+const NO_WOUND = new Set(['hambre', 'sed', 'serpiente', 'fuego', 'vejez', 'picaduras', 'frío', 'agotamiento', 'tos y fiebre', 'sarna', 'mixomatosis', 'infección', 'radiación', 'explosión']);
 const LEGS = ['trasera lejana', 'trasera', 'delantera lejana', 'delantera'];
 // La parte lastimada, en palabras: la pata (los de cuatro patas), el ala (las aves y los murciélagos) o una aleta.
 const limbOf = j => j.limb === 'ala' ? `el ala ${j.leg % 2 ? 'derecha' : 'izquierda'}` : j.limb === 'aleta' ? 'una aleta' : `la pata ${LEGS[j.leg]}`;
@@ -403,8 +406,10 @@ export function vitalThought(w, e, tick, fem) {
     if (job === 'Convalesce') return k === 'sarna' ? `Me pica todo y se me cae el pelo. Me aparto a un lugar tranquilo a rascarme.`
       : k === 'mixo' ? 'Tengo los ojos hinchados, casi no veo. Me quedo quieto en un rincón.'
       : k === 'infeccion' ? 'La herida se me infectó: tengo fiebre. Me echo lejos de los demás.'
+      : k === 'radiacion' ? 'Me siento muy mal desde que estuve en esa tierra gris. Me echo a descansar.'
       : `Tengo fiebre y tos, no tengo hambre. Me aparto de los demás a descansar.`;
     if (k === 'sarna') return v.ill.sev > 0.6 ? `La sarna me tiene ${a('flaco', 'flaca')} y sin fuerzas. Ya ni miedo tengo.` : 'Me pica todo. No paro de rascarme.';
+    if (k === 'radiacion') return v.ill.sev > 0.6 ? 'Vomito, se me cae el pelo y no me dan las patas.' : 'Tengo náuseas. Esa tierra gris me hizo mal.';
     if (k === 'mixo') return 'Veo borroso, se me hinchan los ojos.';
     if (k === 'botulismo') return v.ill.sev > 0.5 ? 'No puedo levantar el cuello ni abrir las alas. Me quedo flotando en la orilla.' : 'Siento las alas flojas y pesadas.';
     if (k === 'gripe') return v.ill.sev > 0.5 ? 'Me da vueltas la cabeza, no puedo volar derecho.' : 'Estoy medio decaído, estornudo.';

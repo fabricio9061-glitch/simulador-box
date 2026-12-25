@@ -10,7 +10,7 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=324';
+import { settings } from '../core/settings.js?v=325';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -196,7 +196,7 @@ export function createSound(tilePx) {
       if (s.x != null) s.d += Math.hypot(p.x - s.x, p.y - s.y); s.x = p.x; s.y = p.y;
       const sc = SPECIES[s.id]?.scale ?? 1; if (sc < 0.6) continue;
       if (s.d < (s.id === 'human' ? 0.32 : 0.36 * sc) * (mv.run ? 1.5 : 1)) continue; s.d = 0;
-      const i = Math.floor(p.y) * S.grid.w + Math.floor(p.x), bio = S.map.bio[i], v = bio < FIRST_LAND ? 4 : S.snow > 0.4 ? 2 : bio === B.beach || bio === B.desert ? 1 : bio === B.mountain || S.grid.road?.[i] ? 3 : 0;
+      const i = Math.floor(p.y) * S.grid.w + Math.floor(p.x), bio = S.map.bio[i], v = bio < FIRST_LAND ? 4 : S.snow > 0.4 ? 2 : bio === B.beach || bio === B.desert || bio === B.waste ? 1 : bio === B.mountain || S.grid.road?.[i] ? 3 : 0;
       foley(mv.run && HOOF.has(s.id) ? 'hoof' : 'steps', p.x, p.y, mv.run ? 4.5 : 2.6, { v, gain: 0.6, wait: 0.05 });
     }
   }
@@ -271,6 +271,12 @@ export function createSound(tilePx) {
       if (s.grid !== isle) { isle = s.grid; heard.length = 0; }          // mundo nuevo: lo que pasó mientras se armaba no se oye
       events();   // en el menú principal y al crear un mundo suena solo la música: la isla de atrás es un fondo
       if (s.grid.bolt && s.grid.bolt !== bolt && !S.quiet) { const i = s.grid.bolt.i, x = i % s.map.W, p = clamp((x - V.x) / V.hw, -1, 1); eng.play({ t: 'foley', id: 'thunder', v: 1 }, { gain: 0.95, pan: p * 0.5, bus: 'nature', must: true, late: 2 }); } bolt = s.grid.bolt;
+      for (const b of s.grid.blasts ?? []) if (!b.heard) {                // cada explosión, según el tamaño y lo lejos que está
+        b.heard = true; if (S.quiet && b.t == null) continue;
+        const d = Math.hypot((b.x - V.x) / V.hw, (b.y - V.y) / V.hh), big = b.k === 'nuke';
+        eng.play({ t: 'foley', id: b.wet && !big ? 'bigsplash' : 'blast', v: big ? 2 : b.r > 4 ? 1 : 0 }, { gain: (big ? 1 : b.r > 4 ? 0.9 : 0.65) / (1 + Math.max(0, d - 1) * (big ? 0.15 : 0.6)), pan: clamp((b.x - V.x) / V.hw, -1, 1) * 0.5, bus: 'nature', must: true, late: 2 });
+      }
+      for (const f of s.grid.falling ?? []) if (!f.heard && !S.quiet && s.clock.tick >= f.born) { f.heard = true; if (f.k !== 'shard') foley(f.k === 'dynamite' ? 'fuse' : 'whistle', f.x, f.y, V.h * 1.5, { gain: 0.7 }); }
       if (!S.quiet) { strikes(performance.now() / 1000); steps(); if (t - scanAt > 0.35) { scan(Math.min(1, t - scanAt)); scanAt = t; } }
       if (t - bedAt > 0.4) { bedAt = t; beds(t); }
       if (t - tuneAt > 0.5) { tuneAt = t; music(); }

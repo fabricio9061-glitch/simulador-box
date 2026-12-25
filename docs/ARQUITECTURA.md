@@ -154,6 +154,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - El tornado (`src/world/tornado.js`, `grid.tornados`) y el susto del rayo (`grid.boom`) espantan por `gale`: los animales grandes y la gente con la tarea `FleeFire` (`hazardNear` en `volcano.js`), las criaturas chicas con `galeRun`. Nada de eso se guarda en la partida.
 - La mano sigue al puntero en cada cuadro (`holdStep` en `main.js`), también en pausa. El dibujo del embudo, del rayo y de la mano está en `src/render/powers.js`.
 
+### Bombas, meteoritos y radiación (v325)
+
+- `src/world/bombs.js`: `drop` pone algo en `grid.falling` (va por ticks y no se guarda); al llegar, `explode` lastima, voltea, prende y abre un cráter en `grid.craters` (se guarda). `BOMBS` tiene el tamaño de cada una. `grid.boom` lleva su radio (`r`) y su clase (`k`) para `gale`.
+- `grid.craterAt` marca las casillas de cráter: sin pasto, sin carbón encima y sin plantas. Si alguien construye o ara ahí, esa parte queda rellenada (`fill`). El dibujo es la forma `crater` de `diggings.js`.
+- `src/world/radiation.js`: `map.rad` son los días que le quedan a cada casilla (se guarda). `classify` pone el bioma `waste` encima y deja el de antes en `map.under`: **para saber qué árbol va, no mires `map.bio` en tierra radiactiva**, usá `wildTreeKind`. Los seres juntan `dose` y se enferman de `radiacion` (`ILLS` y `DISEASES`). `exodus` muda al pueblo con la misma evacuación del volcán (`v.evac.rad`).
+- `src/render/blasts.js`: lo que cae, la explosión (`grid.blasts`, en tiempo real), el temblor y las motas de noche.
+
 ### Cómo llega un sprite a la pantalla
 
 `draw()` en `main.js` le pasa a cada archivo de `render/` un `ctx`. Ese `ctx` puede ser el pincel de la placa de video (`gpu.js`, lo normal) o un lienzo 2D (si no hay placa). Los dos tienen los mismos métodos, así que **el dibujo se escribe una sola vez, como para un lienzo 2D**.
