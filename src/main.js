@@ -133,7 +133,7 @@ import { createSound } from './audio/life.js?v=263';
 import { buildMenu } from './ui/menu.js?v=257';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 264;
+export const VERSION = 265;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -153,7 +153,7 @@ let tool = TOOLS[0], terrainDirty = false, dpr = 1, selected = null, thing = nul
 function regenerate() {
   treesDrawn = -1;
   map = generateTerrain(params);
-  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); syncGround(map, params.sea, grid); initFlowers(grid); initHives(grid); initAnthills(grid); rng = makeRng(params.seed * 7919 + 1);
+  world = new World(); grid = new Grid(map); initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); plantTrees(grid, false); syncGround(map, params.sea, grid); initFlowers(grid); initHives(grid); initAnthills(grid); rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null;
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
@@ -1775,6 +1775,7 @@ function loadGame(data, quiet = false) {
     if (!grid.anthills) initAnthills(grid);
     for (const a of grid.anthills) { a.target = null; a.alarm = 0; a.retarget = 0; }
     tidyGround(grid, world);                                                  // piedras y hormigueros encimados de antes de la v238
+    plantTrees(grid, false);                                                  // y árboles que crecían sobre la roca, de antes de la v265
     rescueStranded(world, grid);
     rng = makeRng(params.seed * 7919 + clock.tick);
     villagers = count('human');

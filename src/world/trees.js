@@ -1,4 +1,4 @@
-import { nearDen } from './ground.js';
+import { nearDen, onRock } from './ground.js';
 import { B } from './biomes.js';
 import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -18,8 +18,12 @@ export const wildTreeKind = (map, i) => treeFor(map.bio[i], hash(i % map.W, (i /
 
 // Árboles que plantan los aldeanos (fuera del pueblo): forma y follaje fijos por tipo.
 export const PLANTED = [null, ['oak', 'green'], ['birch', 'birch'], ['pine', 'pine'], ['oak', 'autumn']];
+// Sobre la roca pelada no hay tierra para las raíces: cuenta la roca que se ve, también la de los peñascos de cuevas y volcanes.
+const bareRock = (grid, i) => !!grid.caves && onRock(grid, i % grid.w, (i / grid.w) | 0);
+// Una piedra suelta o una veta es más ancha que su casilla: el tronco de al lado o de justo atrás queda parado encima.
+const onStone = (grid, i) => !!grid.ore && [1, -1, grid.w].some(d => grid.ore[i + d]);
 // Qué árbol crece en la casilla: el plantado, o el silvestre si no arrancaron el tocón.
-export const treeAt = (grid, i) => grid.planted?.[i] ? PLANTED[grid.planted[i]] : grid.cleared?.[i] ? null : wildTreeKind(grid.map, i);
+export const treeAt = (grid, i) => bareRock(grid, i) ? null : grid.planted?.[i] ? PLANTED[grid.planted[i]] : grid.cleared?.[i] ? null : wildTreeKind(grid.map, i);
 export const treeKind = (map, i) => wildTreeKind(map, i);
 
 export const REGROW_DAYS = 8;
@@ -27,14 +31,20 @@ const HALF_DAY = TICKS_PER_DAY / 2;
 export const SAPLING_TICKS = 2 * TICKS_PER_DAY;   // los últimos 2 días el tocón ya muestra un brote
 export const ROT_TICKS = (REGROW_DAYS - 3) * TICKS_PER_DAY;   // a los 3 días el tocón se pudre y queda tierra hasta que brota
 
-// Marca los árboles según el bioma; los talados siguen talados hasta que les toque crecer.
-export function plantTrees(grid) {
+// Marca los árboles según el bioma; los talados siguen talados hasta que les toque crecer. Con grow en false no agrega ninguno:
+// solo saca lo que quedó sobre la roca o pegado a una piedra (árboles, tocones y matas de bayas) cuando aparecen las cuevas o un volcán, o al cargar.
+export function plantTrees(grid, grow = true) {
   const n = grid.w * grid.h;
   grid.tree ??= new Uint8Array(n);
   grid.treeCutUntil ??= new Float32Array(n);
   grid.cleared ??= new Uint8Array(n); grid.planted ??= new Uint8Array(n);
   grid.treeVersion = (grid.treeVersion ?? 0) + 1;
-  for (let i = 0; i < n; i++) grid.tree[i] = !grid.treeCutUntil[i] && treeAt(grid, i) && !grid.built?.[i] && !grid.farm?.[i] ? 1 : 0;
+  if (grid.caves) for (let i = 0; i < n; i++) if ((grid.tree[i] || grid.treeCutUntil[i] || grid.bush?.[i]) && bareRock(grid, i)) {
+    grid.tree[i] = 0; grid.treeCutUntil[i] = 0; if (grid.snag) grid.snag[i] = 0;
+    if (grid.bush?.[i]) { grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1); }
+  }
+  if (grid.caves && !grow) for (let i = 0; i < n; i++) if (grid.tree[i] && onStone(grid, i)) { grid.tree[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; }
+  if (grow) for (let i = 0; i < n; i++) grid.tree[i] = !grid.treeCutUntil[i] && treeAt(grid, i) && !grid.built?.[i] && !grid.farm?.[i] ? 1 : 0;
 }
 
 export function cutTree(grid, i, tick, days = REGROW_DAYS) {
@@ -83,7 +93,7 @@ export function plantSpot(grid, v, rng) {
     const a = rng() * Math.PI * 2, r = R + 3 + rng() * 10, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
     if (!grid.inside(x, y) || !grid.terrainPassable(x, y) || nearDen(grid, x, y, 4)) continue;   // que la copa no tape una cueva
     const i = y * W + x;
-    if (!PLANT_FOR[grid.map.bio[i]] || grid.tree[i] || grid.treeCutUntil[i] || grid.farm[i] || grid.built[i] || grid.plan[i] || grid.road?.[i] || grid.blocked[i] || grid.bush?.[i] || grid.ore?.[i] || grid.pen?.[i] >= 0) continue;
+    if (!PLANT_FOR[grid.map.bio[i]] || grid.tree[i] || grid.treeCutUntil[i] || grid.farm[i] || grid.built[i] || grid.plan[i] || grid.road?.[i] || grid.blocked[i] || grid.bush?.[i] || grid.ore?.[i] || grid.pen?.[i] >= 0 || onRock(grid, x, y) || onStone(grid, i)) continue;
     return i;
   }
   return -1;
