@@ -134,10 +134,10 @@ import { serialize, deserialize } from './core/save.js';
 import * as worlds from './core/worlds.js?v=237';
 import { settings, setSetting } from './core/settings.js?v=242';
 import { createSound } from './audio/life.js?v=264';
-import { buildMenu } from './ui/menu.js?v=272';
+import { buildMenu } from './ui/menu.js?v=273';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 272;
+export const VERSION = 273;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -1800,7 +1800,7 @@ function loadGame(data, quiet = false) {
 function exportGame() {
   const blob = new Blob([JSON.stringify(snapshot())], { type: 'application/json' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = `simuladorbox-${params.seed}-dia${clock.day}.json`;
+  a.href = URL.createObjectURL(blob); a.download = `wildmote-${params.seed}-dia${clock.day}.json`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 $('importFile').onchange = async e => {

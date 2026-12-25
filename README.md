@@ -1,4 +1,4 @@
-# SimuladorBox
+# Wildmote
 
 Juego de simulación de mundo 2D en el navegador.
 
@@ -18,6 +18,7 @@ O con Node: `npx serve`.
 El programa de Windows se arma con Node: `cd escritorio && npm install && npm run armar`. Deja la carpeta lista y un `.zip` en `escritorio/salida/`.
 
 - Genera islas pixeladas a partir de una **semilla** (misma semilla, mismo mundo).
+- **v273 Se llama Wildmote:** el juego deja de llamarse SimuladorBox en el menú, la pestaña, el atajo del celular y el programa de Windows. Los mundos guardados siguen en su lugar: por adentro, las claves del navegador, la carpeta de Windows y el repositorio conservan el nombre viejo.
 - **v272 Ni flores ni pasto sobre la roca:** en las cuevas, la sierra y el pie del volcán se ve la piedra limpia; las flores crecen alrededor. Vale también para las flores nuevas, y las partidas guardadas se acomodan solas al cargar (`src/world/bare-rock.js`, nuevo; `insects.js`, `grid.js`).
 - **v271 Nidos de aves de verdad:** el águila, el buitre y la garza tienen un nido de ramitas cruzadas, con su hueco mullido, y las aves se sientan adentro. El de la golondrina es una tacita de barro pegada a la pared, bolita por bolita. Los del águila y el buitre quedan todo el año (`src/render/bird-nests.js`, nuevo; `critters.js`, `young.js`).
 - **v270 Íconos chicos nuevos:** pausa, engranaje, dado, candado, lluvia, nieve y las medallas de la ficha, con luz y volumen. Las fichas de los edificios muestran el edificio de verdad (`src/ui/icons.js`, `icons-town.js`, nuevo; `icons-land.js`).

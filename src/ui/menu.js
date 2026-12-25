@@ -34,7 +34,7 @@ export function buildMenu(el, ui) {
   const SCREENS = {
     home() {
       const all = list(), last = all[0];
-      return `<div class="mhome"><div class="mtitle"><h1>Simulador<em>Box</em></h1></div><nav>
+      return `<div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><nav>
         ${last ? big('continue', 'Continuar', `${esc(last.name)} · ${facts(last[newest(last)])}`, true) : ''}
         ${big('new', 'Mundo nuevo', '', !last)}
         ${all.length ? big('worlds', 'Mis mundos', plural(all.length, 'guardado', 'guardados')) : big('import', 'Abrir archivo')}

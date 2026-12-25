@@ -1,4 +1,6 @@
-# SimuladorBox: empezá por acá
+# Wildmote: empezá por acá
+
+(Hasta la v272 se llamó SimuladorBox. El repositorio, la dirección de la página y las claves de guardado conservan ese nombre a propósito.)
 
 Este archivo es para la IA (o la persona) que siga el proyecto sin haber visto las conversaciones anteriores. Todo lo que hace falta saber está en este repositorio.
 
