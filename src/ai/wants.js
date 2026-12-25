@@ -13,11 +13,13 @@ import { SETTLE_JOBS } from './jobs/settle-jobs.js';
 import { FILL_JOBS } from './jobs/fill-jobs.js';
 import { FAREWELL_JOBS } from './jobs/farewell-jobs.js';
 import { COAL_JOBS } from './jobs/coal-jobs.js';
+import { TEMPER_JOBS } from './temper.js';
+import { STAND_JOBS } from './stand.js';
 import { WANTS } from './critter-brain.js';
 import { mindOfC, sensesOf } from '../world/critter-mind.js';
 import { dangerAt } from './mind.js';
 
-const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS, ...SETTLE_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...FAREWELL_JOBS };
+const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS, ...SETTLE_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...FAREWELL_JOBS, ...TEMPER_JOBS, ...STAND_JOBS };
 const pct = list => { const tot = list.reduce((t, [, s]) => t + Math.max(0, s), 0) || 1; return list.map(([k, s]) => [k, Math.round(Math.max(0, s) / tot * 100)]); };
 const lower = s => s ? s[0].toLowerCase() + s.slice(1) : s;
 // Animal grande o aldeano.
@@ -45,6 +47,7 @@ export function feelings(c, tick, night) {
   return Object.entries(out).filter(([, s]) => s > 0.02).sort((a, b) => b[1] - a[1]).slice(0, 3);
 }
 export function critterWants(c, tick, night) {
+  if (c.wrath && c.wrath.st !== 'back') return c.wrath.st === 'charge' ? 'correr al que se le arrimó 100%' : 'hacerle frente al que se le arrimó 100%';
   const list = c.why?.length ? c.why : feelings(c, tick, night);
   return pct(list).map(([k, p]) => `${WANTS[k] ?? k} ${p}%`).join(' · ');
 }

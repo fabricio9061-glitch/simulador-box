@@ -10,6 +10,7 @@ import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
 import { mindOfC } from './critter-mind.js';
 import { opinion } from './social.js';
+import { temperFelt } from '../ai/temper.js';
 
 const EVERY = 10, FIRST = 90;
 // Cómo se dice en la ficha: [él, ella, color de la etiqueta].
@@ -42,6 +43,7 @@ export function emotionOf(w, e, tick) {
   if (b.moment && tick < b.moment.until) add(b.moment.k, 0.85, b.moment.why);
   const f = fearIn(b, tick); if (f) add('miedo', f.s * (1.25 - 0.5 * m.bold), f.why);
   if (!person) {
+    const t = temperFelt(w, e); if (t) add(t.k, t.s, t.why);               // alguien se le arrimó a él o a su cría (ai/temper.js)
     if (CROSS[j]) add('enojo', 0.8, CROSS[j]);
     if (LOVING[j]) add('amor', 0.6, LOVING[j]);
     if (HAPPY[j]) add('alegria', 0.6, HAPPY[j]);
@@ -63,6 +65,7 @@ export function emotionOf(w, e, tick) {
   if (j === 'PartFight') add('miedo', 0.4, 'teme que se lastimen');
   if (j === 'Expel') add('enojo', 0.8, 'alguien vino a sacar lo que es de su pueblo');
   if ((j === 'Defend' || j === 'Raid') && b.job.next > tick - 60) add('enojo', 0.8, 'está peleando');
+  if (j === 'Stand') add('enojo', 0.9, b.job.who === e ? 'un animal lo atacó' : 'un animal atacó a uno de los suyos');
   if (j === 'FillDen') add('enojo', 0.35 + 0.2 * m.bold, 'esos animales le traen problemas al pueblo');
   if (mood?.break?.kind === 'furia') add('enojo', 0.9, 'no aguanta más');
   if (g) add('duelo', ['Mourn', 'Farewell', 'Bury'].includes(j) ? 0.95 : 0.55, `perdió a ${g.of}`);
@@ -119,6 +122,7 @@ const WANTING = { Hide: SCARE, Court: COURT, Nurse: CARE, Play: PLAY }, POSED = 
 const day = c => { const f = c.vf ?? 1, t = c.vw ?? 1, r = c.ve ?? 1, low = Math.min(f, t, r), ner = mindOfC(c)?.nervous ?? 0.5; return low < 0.2 ? ['tristeza', low === f ? 'pasa hambre' : low === t ? 'tiene mucha sed' : 'está sin fuerzas'] : low > 0.5 && f + r - ner * 0.7 > 1.25 ? ['alegria', f > 0.75 ? 'comió bien' : 'no le falta nada'] : null; };
 export function critterFelt(c, fem, tick) {
   if (c.s === 'sleep' || c.s === 'hib') return null;
+  const t = temperFelt(null, c); if (t) return { word: FEELS[t.k][fem ? 1 : 0], why: t.why, color: FEELS[t.k][2], k: t.k };
   const f = DOING[c.s] ?? (c.pose && tick < c.pose.until ? POSED[c.pose.k] : null) ?? WANTING[c.want] ?? day(c), F = f && FEELS[f[0]];
   return F ? { word: F[fem ? 1 : 0], why: f[1], color: F[2], k: f[0] } : null;
 }

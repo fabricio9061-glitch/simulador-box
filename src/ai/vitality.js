@@ -390,7 +390,7 @@ export function vitalScores(ctx, e, o) {
     if (o.Sleep != null && o.Sleep < 0.9) o.Sleep += 0.25 * ill;   // duerme más
   }
   if (hurt > 0.3) { o.Rut = 0; o.Play = 0; if (o.Mate) o.Mate *= 0.3; }
-  const n = w.get(e, 'Needs'), safe = !(o.Flee > 0) && !(o.FleeFire > 0) && !(o.Protect > 0);
+  const n = w.get(e, 'Needs'), safe = !(o.Flee > 0) && !(o.FleeFire > 0) && !(o.Protect > 0) && !(o.Charge > 0.9);
   const need = Math.max(ill, hurt * 0.85, old > 0.6 && (n?.energy ?? 1) < 0.7 ? 0.25 : 0);
   o.Convalesce = safe && need > 0.25 && (n?.hunger ?? 1) > 0.35 && (n?.thirst ?? 1) > 0.35 && tick >= (w.get(e, 'Brain').convAt ?? 0)
     ? (w.get(e, 'Brain').job?.type === 'Convalesce' ? 0.55 : 0.28 + 0.45 * need) : 0;

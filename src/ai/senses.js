@@ -13,6 +13,7 @@ import { kin } from './herd.js';
 import { smellMul, KEEP } from './larder.js';
 import { blockedFrom } from './spoils.js';
 import { lyingLow, faceOf } from './ethology.js';
+import { menacing } from './temper.js';
 import { crossable, tempted } from '../data/cerdoli.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from './mind.js';
@@ -39,7 +40,7 @@ export const isPredatorOf = (w, hunter, prey) => {
   return (sp.hungryPrey ?? []).includes(id) && (w.get(hunter, 'Needs')?.hunger ?? 1) < 0.3;   // el oso hambriento ataca aldeanos (si no encuentra bayas)
 };
 // ¿Le tiene miedo? Las presas temen a sus depredadores; los aldeanos, además, a los lobos.
-export const fears = (w, e, o) => (w.has(o, 'Person') && faceOf(w.get(e, 'Brain'), o) <= -0.5) || isPredatorOf(w, o, e) || (GAME.has(w.get(e, 'Species').id) && !w.has(e, 'Livestock') && huntingNow(w, o)) || (w.has(o, 'Soldier') && SPECIES[w.get(e, 'Species').id].prey && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) || (SPECIES[w.get(e, 'Species').id].fears ?? []).includes(w.get(o, 'Species').id) || learnedThreat(w, e, o, tickNow());   // (o uno que ya lo lastimó: una víbora, un jabalí)
+export const fears = (w, e, o) => (w.has(e, 'Person') && menacing(w, o, e)) || (w.has(o, 'Person') && faceOf(w.get(e, 'Brain'), o) <= -0.5) || isPredatorOf(w, o, e) || (GAME.has(w.get(e, 'Species').id) && !w.has(e, 'Livestock') && huntingNow(w, o)) || (w.has(o, 'Soldier') && SPECIES[w.get(e, 'Species').id].prey && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) || (SPECIES[w.get(e, 'Species').id].fears ?? []).includes(w.get(o, 'Species').id) || learnedThreat(w, e, o, tickNow());   // (o uno que ya lo lastimó: una víbora, un jabalí)
 
 // Peligro cerca. Cada uno —aldeano o animal— usa sus propios sentidos (ai/mind.js): lo ve si está a la vista y hacia
 // donde mira, o lo oye; y lo que ya vio lo sigue teniendo presente un rato aunque se le pierda de vista (y se acuerda

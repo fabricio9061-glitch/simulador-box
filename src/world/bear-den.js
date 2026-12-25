@@ -127,7 +127,7 @@ export function bearScores(ctx, e, o) {
   if (lifeStage(w, e) === 'young' && momOf(w, e) != null) { cubScores(ctx, e, o, b, n); return; }
   if (b.cub) b.cub = false;
   if (duelOn(w, e, tick) && !(o.FleeFire > 0)) { o.BearDuel = 9; return; }   // otro oso le quiere sacar la cueva (o él a otro)
-  if (o.Flee > 0 || o.FleeFire > 0 || o.Protect > 0 || o.Alert > 1) return;
+  if (o.Flee > 0 || o.FleeFire > 0 || o.Protect > 0 || o.Threaten > 0.9 || o.Charge > 0.9 || o.Alert > 1) return;
   // La que tiene a los recién nacidos adentro no los deja, salvo que ya no dé más de hambre o de sed.
   const babies = kidsIn(w, e, own);
   if (babies.length && s !== 3) {

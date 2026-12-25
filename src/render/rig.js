@@ -47,6 +47,7 @@ const SP = {
 };
 
 // Lo propio de cada especie (ai/ethology.js), hecho postura. Mientras camina hacia el lugar, camina.
+const HOOVED = new Set(['boar', 'pig', 'cerdoli', 'cow', 'deer', 'goat', 'sheep']);   // los que rascan el suelo y embisten con la cabeza
 const OWN = {
   DigNest: (sp, j, mv) => mv ? null : j.eat ? 'tear' : j.t ? 'dig' : 'sniff',
   RaidBurrow: (sp, j, mv) => !mv && j.eat ? 'tear' : null,
@@ -56,6 +57,8 @@ const OWN = {
   BearCave: (sp, j, mv) => mv ? null : 'sniff',
   BearDuel: (sp, j, mv) => mv ? null : j.up ? 'rear' : j.stage === 'fight' ? 'bite' : 'alert',   // por la cueva: rugen, se paran en dos patas y se tiran mordiscos
   Contest: (sp, j, mv) => mv ? null : j.stage === 'fight' ? 'bite' : sp === 'bear' && j.up ? 'rear' : 'snarl',   // por la comida (ai/spoils.js): muestra los dientes, y si ninguno afloja, tarascones
+  Threaten: (sp, j, mv) => mv ? null : j.paw && HOOVED.has(sp) ? 'scrape' : 'snarl',   // el aviso (ai/temper.js): muestra los dientes y rasca el suelo
+  Charge: (sp, j, mv) => mv ? null : HOOVED.has(sp) ? 'butt' : 'bite',
   Scraps: (sp, j, mv) => mv ? (j.close ? 'stalk' : null) : j.lie ? 'lie' : 'alert',   // espera las sobras a unos pasos, sin sacarle los ojos de encima
   BearBed: (sp, j, mv) => mv ? null : j.phase === 'rake' ? 'dig' : null,
   DenEat: (sp, j, mv) => mv ? null : j.at ? 'tear' : 'idle',

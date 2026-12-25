@@ -64,6 +64,7 @@ import { seaTick, seaLifeDay, initSeaLife, seaInfo, releaseSea, whaleBody, biteS
 import { kgOf as krillKgOf } from './krill.js';
 import { seenFromSky, claim, myKill, biteC, killText } from '../ai/larder.js';
 import { blockedFrom, spoilStep, spoilsDoing } from '../ai/spoils.js';
+import { temperStep, temperDoing, raging } from '../ai/temper.js';
 import { logTo } from './steer.js';
 import { dryBody, dryNear } from './waterline.js';
 import { nestSpot, backToWater } from './duck-nest.js';
@@ -236,6 +237,7 @@ export function critterSystem(w, grid, rng, tick) {
     if (fireRun(grid, c, tick)) continue;                               // ¡fuego! deja todo y se aleja de las llamas
     if (galeRun(grid, c, tick)) continue;                               // un tornado, o el rayo que cayó al lado (tornado.js)
     if (spoilStep(w, grid, rng, c, tick)) continue;                     // frente a otro por la comida, o esperando las sobras (ai/spoils.js)
+    if (temperStep(w, grid, rng, c, tick)) continue;                    // le hace frente a uno que se arrimó a su cría (ai/temper.js)
     if (drinkStep(grid, rng, c, tick, env)) continue;                  // yendo a tomar agua (o tomando)
     if (bodyPause(c, tick)) continue;                                   // dudando, duro de miedo u olfateando: no avanza
     if (c.k === 'duck') duckStep(grid, rng, c, tick, env);
@@ -1572,7 +1574,7 @@ function reactions(w, grid, rng, list, tick, env) {
         continue;
       }
       if (!saw) continue;
-      if (c.s === 'decoy') continue;
+      if (c.s === 'decoy' || raging(c)) continue;                         // (enojada: no se va)
       if (canDecoy(w, grid, c, t.o, t.d, env.night, tick)) { startDecoy(w, grid, c, t.o, tick); continue; }   // se hace la herida para alejarlo de los suyos
       quacks.push([c.x, c.y]);
       scared(c, t.o.x, t.o.y, tick, sp(t.o));
@@ -1753,7 +1755,7 @@ export function critterNear(grid, x, y, r = 0.8) {
   return best;
 }
 export function critterInfo(grid, best) {
-  const html = infoText(grid, best), now = html && spoilsDoing(best);     // peleando por la comida o esperando las sobras: eso va primero
+  const html = infoText(grid, best), now = html && (spoilsDoing(best) ?? temperDoing(best));     // peleando por la comida o esperando las sobras: eso va primero
   return now ? html.replace(/(<\/strong>)[^·]*/, `$1${now} `) : html;
 }
 function infoText(grid, best) {

@@ -6,10 +6,10 @@
 // · el águila, el buitre, el búho, la golondrina y el murciélago, en vuelo, vistos de frente: cada ala es un brazo con
 //   hombro, muñeca y punta; la mano va atrasada respecto del brazo (un resorte), así al aletear el ala se curva como una
 //   de verdad, al planear las puntas se flexionan con el aire, al girar se ladean y en picada se pliegan.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=346';
-import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=346';
-import { flesh } from './flesh.js?v=346';
-import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=346';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=347';
+import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=347';
+import { flesh } from './flesh.js?v=347';
+import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=347';
 
 // ------------------------------------------------------------- de costado (body.js, dos patas)
 const leg2 = (x, o) => [{ x, front: false, near: false, dx: 0.6, dy: o.dy, a: o.a, b: o.b, c: o.c ?? 0.4, w: o.w ?? 1, w2: 1, paw: o.paw ?? 3 },
@@ -115,8 +115,10 @@ export function duckBody(c, s, t, o) {
   const face = c.face ?? 1;
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
   if (flying) { s.fl = (s.fl ?? 0) + s.dt * 3.4; B.wing = Math.sin(s.fl * PI * 2); B.wingH = (B.wingH ?? 0) + ((-1.9 + (B.wing + 1) / 2 * 3.1) - (B.wingH ?? 0)) * Math.min(1, s.dt * 14); }
-  B.hurt = mode === 'hurt';
-  if (B.hurt) { const u = now(s, 'flop', t, 0.7, 1.8, 0.7) >= 0; B.wing = u ? 0.1 + Math.sin(t * 30) * 0.5 : 0.95; B.wingH = u ? 0.6 + Math.sin(t * 30 - 0.6) * 0.8 : 1.5; }   // el ala arrastrando por el suelo, y aletazos que no sirven
+  const mad = !!c.spo && !flying;                                      // le hace frente a uno que se arrimó a sus patitos (ai/temper.js): las alas abiertas, a los aletazos
+  if (mad && mode !== 'swim') mode = moving ? 'run' : 'stand';
+  B.hurt = mode === 'hurt' || mad;
+  if (B.hurt) { const u = mad || now(s, 'flop', t, 0.7, 1.8, 0.7) >= 0; B.wing = u ? 0.1 + Math.sin(t * 30) * 0.5 : 0.95; B.wingH = u ? 0.6 + Math.sin(t * 30 - 0.6) * 0.8 : 1.5; }   // el ala arrastrando por el suelo, y aletazos que no sirven
   let look = [0, 0, 0];
   if (mode === 'swim' && moving) look = [Math.sin(s.dist * 32 / 3) > 0 ? 0.6 : 0, 0, 0];   // cabecea con cada palada
   if (mode === 'walk') look = [0, 0, Math.sin(B.ph * PI * 2) * 0.15];  // se bambolea

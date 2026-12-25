@@ -10,10 +10,11 @@ import { nameOf } from '../../world/family.js';
 import { practice, skill } from '../../world/skills.js';
 import { hostilesNear } from '../../world/military.js';
 import { die, scared } from '../../world/critter-mind.js';
-import { mindOf } from '../mind.js';
-import { QUIVER, RANGE, aim, arrowDamage, bowOdds, bowReady, shotLands, stuckNear, wearKnife } from '../../world/bow.js?v=346';
-import { abroadText, tookAbroad, trackAbroad } from '../../world/claims.js?v=346';
-import { humOf, tally } from '../../world/brawl.js?v=346';
+import { mindOf, aName } from '../mind.js';
+import { shootable, arrowed } from '../stand.js';
+import { QUIVER, RANGE, aim, arrowDamage, bowOdds, bowReady, shotLands, stuckNear, wearKnife } from '../../world/bow.js?v=347';
+import { abroadText, tookAbroad, trackAbroad } from '../../world/claims.js?v=347';
+import { humOf, tally } from '../../world/brawl.js?v=347';
 
 const SAFE = 2.6;                                                         // más cerca que esto ya no tira: corre
 const at = (w, e) => w.get(e, 'Position'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
@@ -21,7 +22,7 @@ const go = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(at(ctx.w, e)), path
 
 // ---- a qué le tira ----
 function foeInRange(ctx, e) {
-  const { w, tick } = ctx, p = at(w, e), t = threatNear(w, e), L = hostilesNear(w, ctx.village, tick).slice();
+  const { w, tick } = ctx, p = at(w, e), t = threatNear(w, e), L = hostilesNear(w, ctx.village, tick).concat(shootable(w, tick));
   if (t?.e != null && w.has(t.e, 'Health') && ['wolf', 'bear'].includes(w.get(t.e, 'Species')?.id)) L.push(t.e);
   let best = null, bd = RANGE + 0.8;
   for (const h of L) { if (!w.has(h, 'Health') || w.has(h, 'Carcass')) continue; const d = far(p, at(w, h)); if (d < SAFE) return null; if (d < bd) { bd = d; best = h; } }   // con uno encima no hay tiro que valga
@@ -78,7 +79,7 @@ export function bowScores(ctx, e, o, job) {
   const h = w.get(e, 'Health'), n = w.get(e, 'Needs'), H = humOf(w.get(e, 'Brain'));
   if (bowReady(w, e) && !w.has(e, 'Soldier') && !(o.FleeFire > 0) && h.hp > h.max * 0.5 && mindOf(w, e).bold > 0.3 && !w.get(e, 'Brain').inside) {
     if (job === 'Shoot') { if (!(o.Flee > 0) || foeInRange(ctx, e) != null || w.get(e, 'Brain').job.shot) o.Shoot = 2.4; }
-    else if ((o.Flee > 0 || hostilesNear(w, ctx.village, tick).length) && foeInRange(ctx, e) != null) o.Shoot = 2.4;
+    else if ((o.Flee > 0 || hostilesNear(w, ctx.village, tick).length || shootable(w, tick).length) && foeInRange(ctx, e) != null) o.Shoot = 2.4;
   }
   if (o.Shoot > 0 || o.Flee > 0 || o.FleeFire > 0 || w.has(e, 'Sick') || n.hunger < 0.3 || (n.thirst ?? 1) < 0.35) return;
   if (job === 'FetchArrow') o.FetchArrow = 0.6;
@@ -103,7 +104,7 @@ export const BOW_JOBS = {
       if (o == null || ++job.t > 500) return 'FAIL';
       if (!w.has(o, 'Health') || w.has(o, 'Carcass')) return 'DONE';
       const p = at(w, e), q = at(w, o), d = far(p, q), human = w.has(o, 'Person');
-      job.label = `Tirándole flechas a ${human ? nameOf(w, o) : w.get(o, 'Species').id === 'bear' ? 'un oso' : 'un lobo'}`;
+      job.label = `Tirándole flechas a ${human ? nameOf(w, o) : aName(w.get(o, 'Species').id)}`;
       if (job.shot) {
         const hit = shotLands(ctx, e, job, q.x, q.y); if (hit == null) return 'RUNNING';
         job.cd = tick + 12;
@@ -111,6 +112,7 @@ export const BOW_JOBS = {
           const h = w.get(o, 'Health'), civil = human && !w.has(o, 'Soldier'), dmg = arrowDamage(rng) * (human ? 0.6 : 1);
           h.hp -= civil ? Math.min(dmg, Math.max(0, h.hp - h.max * 0.3)) : dmg; h.cause = human ? 'guerra' : 'cazado';
           practice(ctx, e, 'hunt', 0.02); tally(grid, human ? 'flechaEnGuerra' : 'flechaDefiende');
+          if (!human && h.hp > 0) arrowed(w, grid, rng, e, o, dmg, tick);
           const b = w.get(o, 'Brain'); if (b) b.nextThink = tick;
         }
         return 'RUNNING';
