@@ -1,5 +1,5 @@
 // Lo que le pasa a alguien, dibujado en su ficha: enfermo (según de qué), en tratamiento, lastimado, nervioso, en crisis y dormido.
-// Hasta la v340 iba sobre la cabeza; el dueño lo pidió solo en la ficha (v341): en el mapa no se dibuja nada arriba de nadie.
+// hasta la v341 iba sobre la cabeza; el dueño lo pidió solo en la ficha (v342): en el mapa no se dibuja nada arriba de nadie.
 // Una sola familia para todos. El ánimo es siempre una nube (gris con rayo, azul con lluvia, roja que chispea) o el remolino del que
 // anda perdido; la salud es una cosa que se reconoce (termómetro, bicho verde, trébol, cruz de hojas, venda).
 // Luz de arriba a la izquierda y borde del color de cada parte, nunca negro.

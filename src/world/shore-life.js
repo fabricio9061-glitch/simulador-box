@@ -50,15 +50,15 @@ function say(grid, key, tick, wait, x, y, text, color = '#f4e8c8') {
 }
 const tileXY = (grid, i) => [i % grid.w, (i / grid.w) | 0];
 
-// La playa: casillas de arena a 3 o menos del mar, libres (sin casas ni árboles). wet: las que tocan el agua.
+// La playa: casillas de arena a 3 o menos del mar, libres (sin casas, árboles ni cráteres). wet: las que tocan el agua.
 export function beachOf(grid) {
-  const v = `${grid.map.version ?? 0}:${grid.buildVersion ?? 0}:${grid.lakesFor ?? 0}`;
+  const v = `${grid.map.version ?? 0}:${grid.buildVersion ?? 0}:${grid.lakesFor ?? 0}:${grid.craterAt ? `${grid.craters.length}.${grid.craters.at(-1)?.at ?? 0}` : ''}`;
   if (grid._beach?.v === v) return grid._beach;
   const sea = grid.lakes?.find(L => L.sea), tiles = [], wet = new Set();
   if (sea) {
     const { W, H, bio } = grid.map;
     for (let i = 0; i < bio.length; i++) {
-      if (bio[i] !== B.beach || grid.built[i] || grid.tree[i] || grid.blocked?.[i]) continue;
+      if (bio[i] !== B.beach || grid.built[i] || grid.tree[i] || grid.blocked?.[i] || grid.craterAt?.[i]) continue;   // (en el cráter de una bomba no se cava)
       const x = i % W, y = (i / W) | 0;
       let near = 9;
       for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
@@ -114,14 +114,31 @@ function crabMove(grid, c, tx, ty, v) {
   }
   return move(c, tx, ty, v);
 }
-export function crabStep(w, grid, rng, o, tick, env) {
-  const b = beachOf(grid);
-  if (!b.set.has(o.home)) {                                              // le taparon la cueva (o el mar se la llevó): cava otra
-    const i = beachNear(grid, rng, o.x, o.y, 6);
-    if (i < 0) { if (!b.tiles.length) o.gone = true; return; }
-    o.home = i; if (o.s === 'hole' || o.s === 'hib') { const [x, y] = tileXY(grid, i); o.x = x + 0.5; o.y = y + 0.6; }
+// Sin cueva: camina hasta un pedazo de playa sano, escarba un rato y recién ahí tiene cueva nueva (o.site: dónde la va a hacer).
+const DIG_TICKS = 170;
+function crabMoveOut(grid, rng, o, b) {
+  if (!b.tiles.length) { if (grid.craterAt) o.s = 'walk'; else o.gone = true; return; }   // toda la playa es un cráter: espera a que se tape
+  if (o.site == null || !b.set.has(o.site)) {
+    const taken = new Set(grid.critters.filter(c => c !== o && c.k === 'crab' && !c.gone).map(c => c.site ?? c.home)), far = 3 + (o.lostWay ?? 0) * 4;   // si no pudo llegar, prueba más lejos
+    let best = -1, bd = Infinity;
+    for (const i of b.tiles) { const [x, y] = tileXY(grid, i), d = Math.hypot(x + 0.5 - o.x, y + 0.6 - o.y) + rng() * far + (taken.has(i) ? 6 : 0); if (d < bd) { bd = d; best = i; } }
+    Object.assign(o, { home: null, site: best, dug: 0, s: 'walk', t: 1500, plug: false, meal: null, prey: null, lured: null, toMeal: false, toWave: false, toWet: false });
+  }
+  const [x, y] = tileXY(grid, o.site);
+  if (o.s === 'pick') {
+    o.dug = (o.dug ?? 0) + 1;                                            // si lo asustan, después sigue desde donde iba
+    if (o.dug % 24 === 0) burst(o.x, o.y, 'dust');
+    if (o.dug >= DIG_TICKS) { o.home = o.site; o.dug = 0; o.site = null; o.lostWay = 0; o.s = 'hole'; o.t = 120 + Math.floor(rng() * 300); }
     return;
   }
+  o.s = 'walk';
+  const r = crabMove(grid, o, x + 0.5, y + 0.6, 0.035);
+  if (r === 'wall' || --o.t <= 0) { o.site = null; o.lostWay = Math.min(12, (o.lostWay ?? 0) + 1); }
+  else if (r) o.s = 'pick';
+}
+export function crabStep(w, grid, rng, o, tick, env) {
+  const b = beachOf(grid);
+  if (!b.set.has(o.home)) { crabMoveOut(grid, rng, o, b); return; }      // le taparon la cueva, se la llevó el mar o la reventó una bomba: cava otra
   const [hx0, hy0] = tileXY(grid, o.home), hx = hx0 + 0.5, hy = hy0 + 0.6;
   if (env.season === 3) {                                                // invierno: enterrado en su cueva
     if (o.s === 'hib') { o.plug = true; return; }
@@ -435,7 +452,7 @@ export function shoreReact(w, grid, rng, list, tick, env, closest, seen) {
 
 export const CRAB_DOING = { wave: 'saludando con la pinza grande al lado de su cueva: llama a las cangrejas y corre a los rivales', hole: 'escondido en su cueva de la arena', hib: 'enterrado en su cueva: pasa el invierno dormido', home: 'corriendo de costado a su cueva', pick: 'escarbando la arena mojada: come las algas que trae el mar', walk: 'caminando de costado por la orilla', eat: 'comiendo carroña', chase: '¡persiguiendo una tortuguita!' };
 export function shoreInfo(grid, c) {
-  if (c.k === 'crab') return `<strong>${c.young ? 'Cangrejito' : 'Cangrejo'}</strong>En la playa · ${CRAB_DOING[c.s] ?? 'en la playa'} · Sale al atardecer y de noche; al mediodía se esconde del sol. Come algas que trae el mar, carroña y alguna tortuguita. Lo cazan los zorros y las águilas. En verano las hembras sueltan sus huevos en el mar`;
+  if (c.k === 'crab') return `<strong>${c.young ? 'Cangrejito' : 'Cangrejo'}</strong>En la playa · ${c.home == null ? (c.s === 'pick' ? 'cavando una cueva nueva' : 'sin cueva: busca dónde cavar otra') : CRAB_DOING[c.s] ?? 'en la playa'} · Sale al atardecer y de noche; al mediodía se esconde del sol. Come algas que trae el mar, carroña y alguna tortuguita. Lo cazan los zorros y las águilas. En verano las hembras sueltan sus huevos en el mar`;
   if (c.k === 'turtle' && c.young) return `<strong>Tortuguita</strong>Recién nacida · ¡corriendo hacia el mar! · Nacen de noche y van hacia el brillo del agua. Los cangrejos, los zorros y las águilas se comen muchas; las que llegan pasan años en el mar abierto y pocas vuelven, ya grandes, a esta misma playa`;
   if (c.k === 'turtle') {
     const doing = { bask: 'tomando sol en la arena', swim: (c.nap ?? 0) > (grid.tickNow ?? 0) ? 'durmiendo quieta bajo el agua' : (c.up ?? 0) > (grid.tickNow ?? 0) ? 'asomando la cabeza para respirar' : 'nadando despacio cerca de la costa', out: c.sun ? 'nadando hacia la playa para tomar sol' : 'nadando hacia la playa para poner sus huevos', crawl: c.sun ? 'arrastrándose por la arena para tomar sol' : 'arrastrándose por la arena, buscando dónde cavar', dig: 'cavando el nido con las aletas de atrás y poniendo los huevos', back: 'volviendo al mar después de poner' }[c.s] ?? 'nadando';

@@ -239,6 +239,7 @@ export function alarmCue(grid, fish, c, foe, tick, rng, name) {
 export function wildThought(c, tick) {
   switch (c.k) {
     case 'crab':
+      if (c.home == null) return c.s === 'pick' ? 'Esta arena está firme: me hago una cueva nueva.' : 'Me quedé sin cueva: busco arena sana para cavar otra.';
       if (c.s === 'wave') return 'Levanto la pinza grande y la muevo: que las cangrejas vean mi cueva y los otros machos no se arrimen.';
       if (c.lured && c.s === 'walk') return 'Aquel me saluda con la pinza: voy a mirar su cueva.';
       if (c.s === 'hole' && c.plug) return 'Tapé la entrada con arena: acá abajo está fresco y nadie me encuentra.';
