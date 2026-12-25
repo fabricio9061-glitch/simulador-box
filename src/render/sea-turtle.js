@@ -2,10 +2,10 @@
 // aletas de adelante son patas largas que se estiran, se apoyan en la arena y tiran del cuerpo (las dos a la vez, como las de
 // verdad), que se levanta un poco con cada brazada; las de atrás empujan; cavando el nido tiran arena.
 // Nadando se la ve desde arriba, como a los peces: turtleAbove, en from-above.js.
-import { newBody, stepBody, bodyKey, px, R, voval, flesh } from './body.js?v=316';
-import { bake, now, blink, origin, put } from './rig-kit.js?v=316';
-import { tones } from './pixel-light.js?v=316';
-import { carapace, K } from './carapace.js?v=316';
+import { newBody, stepBody, bodyKey, px, R, voval, flesh } from './body.js?v=317';
+import { bake, now, blink, origin, put } from './rig-kit.js?v=317';
+import { tones } from './pixel-light.js?v=317';
+import { carapace, K } from './carapace.js?v=317';
 
 // piel verde agua con escamas oscuras de borde claro; placas pardas que se aclaran al medio
 export const SEA_COL = { base: '#7fa58e', back: '#54796a', belly: '#e2e0b8', far: '#4e7062', scale: '#3f6256', pale: '#bcd0b0', beak: '#d8cfa0', ink: '#141a18',
@@ -62,7 +62,7 @@ export function turtleBody(c, s, t, o) {
   const B = (s.body ??= newBody(TURTLE)), baby = !!c.young, col = baby ? SEA_YOUNG : SEA_COL;
   if (c.s === 'flip') return onBack(s, col);
   const mode = c.s === 'bask' ? 'bask' : c.s === 'dig' ? 'dig' : s.v > 0.02 ? 'walk' : now(s, 'look', t, 2, 6, 1.2) >= 0 ? 'look' : 'stand';
-  stepBody(B, TURTLE, { mode, step: s.step * 0.55, v: s.v * 18, slope: o?.slope ?? 0 }, s.dt);
+  stepBody(B, TURTLE, { mode, step: s.step, v: s.v * 60, slope: o?.slope ?? 0 }, s.dt);
   B.shut = (mode === 'bask' && now(s, 'doze', t, 4, 10, 6) >= 0) || blink(s, t, 2.5, 7);
   const sand = mode === 'dig' && Math.sin(t * 7 + s.q * 4) > 0.6, key = bodyKey(B) + (B.shut ? 1 : 0) + mode + (sand ? 1 : 0) + (baby ? 'b' : '');
   const img = bake(s, key, W, HH, () => { origin(OX, OY); paint(B, col, baby ? TINY : LOW, baby, sand); origin(0, 0); });
