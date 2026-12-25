@@ -170,6 +170,8 @@ export function humanThought(w, e, tick, fem) {
     case 'Settle': return lifeStage(w, e) === 'young' ? '¿Falta mucho? Nos mudamos con mi familia.' : j.phase === 'go' ? 'Ya está, nos fuimos. Allá empezamos de cero, a nuestra manera.' : 'Junto lo que puedo cargar: hoy nos vamos a buscar un lugar propio.';
     case 'Watch': return `Miro cómo trabaja ${who(j.to)}: cuando sea grande quiero hacerlo igual.`;
   }
+  const y = b.yielded;
+  if (y && tick - y.at < 1200) return y.to != null && w.has(y.to, 'Person') ? `Bajé las armas y ${who(y.to)} me dejó ir. Quiero volver a casa.` : 'Bajé las armas: no quiero morir acá.';
   const ft = fillThought(w, e, tick) || coalThought(w, e); if (ft) return ft;
   if (H?.comfortedBy != null && tick - (H.comfortedAt ?? -1e9) < 200) return `${who(H.comfortedBy)} se quedó conmigo: me siento menos sol${fem ? 'a' : 'o'}.`;
   if (j && FOOD_JOBS[j.type]) {

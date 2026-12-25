@@ -77,14 +77,15 @@ export function diplomacySystem(w, grid, root, rng, tick) {
       const weak = Math.min(pop[a.id ?? 0] ?? 0, pop[b.id ?? 0] ?? 0);
       if (weak < 6) d += 0.04 * (6 - weak) / 3;                              // un pueblo diezmado pide la paz
       ra.host ??= rb.host = { [a.id ?? 0]: pop[a.id ?? 0] ?? 0, [b.id ?? 0]: pop[b.id ?? 0] ?? 0 };   // con cuánta gente entró cada uno
-      lost = Math.max(...[a, b].map(v => 1 - (pop[v.id ?? 0] ?? 0) / Math.max(1, ra.host[v.id ?? 0] ?? 0)));
+      const part = v => Math.max(0, 1 - (pop[v.id ?? 0] ?? 0) / Math.max(1, ra.host[v.id ?? 0] ?? 0));
+      ra.lost = part(a); rb.lost = part(b); lost = Math.max(ra.lost, rb.lost);   // qué parte de su gente perdió cada uno: con muchos muertos no se alista nadie más (military.js)
       if (lost > 0.1) d += 0.35 * lost;                                      // cuantos más muertos, menos ganas de seguir
     }
     if (ra.state === 'ally') d += 0.01;
     ra.opinion = rb.opinion = Math.max(kin ? 0.3 : -1, Math.min(1, ra.opinion + d));
     const age = tick - ra.since;
     if (ra.state === 'neutral' && ra.opinion < -0.6 && !enemiesOf(a).length && !enemiesOf(b).length && Math.min(pop[a.id ?? 0] ?? 0, pop[b.id ?? 0] ?? 0) >= HOST) setState(root, a, b, 'war', tick, overWhat(a, b, ra, rb));
-    else if (ra.state === 'war' && ra.opinion > -0.15 && age > (lost > 0.2 ? 1 : 3) * TICKS_PER_DAY) { setState(root, a, b, 'neutral', tick, lost > 0.2 ? ': ya enterraron a demasiada gente' : ''); ra.host = rb.host = null; ra.peaceAt = rb.peaceAt = tick; }
+    else if (ra.state === 'war' && ra.opinion > -0.15 && age > (lost > 0.2 ? 1 : 3) * TICKS_PER_DAY) { setState(root, a, b, 'neutral', tick, lost > 0.2 ? ': ya enterraron a demasiada gente' : ''); ra.host = rb.host = null; ra.lost = rb.lost = 0; ra.peaceAt = rb.peaceAt = tick; }
     else if (ra.state === 'neutral' && ra.opinion > 0.55) setState(root, a, b, 'ally', tick);
     else if (ra.state === 'ally' && ra.opinion < 0.2) setState(root, a, b, 'neutral', tick);
   }
@@ -95,7 +96,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
     const foes = enemiesOf(v);
     if (!foes.length || (v.raid && v.raid.until > tick)) continue;
     let soldiers = 0;
-    for (const e of w.query('Soldier', 'Health', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (v.id ?? 0)) soldiers++;
+    for (const e of w.query('Soldier', 'Health', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (v.id ?? 0) && w.get(e, 'Health').hp >= w.get(e, 'Health').max * 0.5) soldiers++;   // a los heridos no los manda
     if (soldiers < 2) continue;
     const target = foes[Math.floor(rng() * foes.length)], tv = all.find(x => (x.id ?? 0) === target);
     if (!tv) continue;
