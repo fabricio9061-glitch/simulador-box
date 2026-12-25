@@ -216,7 +216,7 @@ export class Shaders {
       const p = world.get(e, 'Position'), f = 1 + Math.sin(now / 300 + e) * 0.03 + Math.sin(now / 97 + e * 3) * 0.02;
       this.#light(p.x, p.y + 0.3, 3.6 * k * f, 0.62, 0.39, 0.17, 0, v);
     }
-    for (const i of grid.fireList ?? []) { const f = 0.85 + 0.15 * Math.sin(now / 70 + i * 1.7); this.#light(i % grid.w + 0.5, ((i / grid.w) | 0) + 0.2, 3.6 * f, 0.55 * f, 0.26 * f, 0.08 * f, 0.5, v); }
+    for (const i of grid.fireList ?? []) { const f = 0.85 + 0.15 * Math.sin(now / 70 + i * 1.7); this.#light(i % grid.w + 0.5, ((i / grid.w) | 0) + 0.2, 3.6 * f, 0.5 * f, 0.17 * f, 0.07 * f, 0.5, v); }
     const seen = new Set();                                          // lava: una luz cada 2x2 casillas
     for (const i of grid.lavaList ?? []) {
       const x = i % grid.w, y = (i / grid.w) | 0, k = (y >> 1) * grid.w + (x >> 1);

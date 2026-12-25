@@ -6,7 +6,7 @@
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
-import { vnoise, bilerp, bayer } from './noise.js';
+import { vnoise, bilerp } from './noise.js';
 import { FUEL } from '../world/fire.js';
 import { FIRST_LAND } from '../world/biomes.js';
 
@@ -88,10 +88,11 @@ export function drawBurnt(ctx, grid, cam, tilePx, vw, vh) {
 }
 
 // ---- las llamas ----
-// Un cuadro de 40x56 puntos: varias lenguas (un campo de calor con forma de gota que se afina hacia arriba)
-// más un ruido que sube; el ruido se mezcla entre dos posiciones para que los 8 cuadros den una vuelta sin saltos.
+// Un cuadro de 40x56 puntos: lenguas finas que nacen juntas y se separan al subir, cada una con su bamboleo. Un ruido que
+// sube les come los bordes y les corta las puntas; se mezcla entre dos posiciones para que los 8 cuadros den una vuelta sin saltos.
+// Lo de afuera es rojo y deja ver lo que hay atrás; abajo no hay un borde redondo: la llama nace despareja de lo que se quema.
 const FW = 40, FH = 56, BASE = 50, FRAMES = 8, VARIANTS = 6;
-const BANDS = [[0.92, [255, 250, 214]], [0.72, [255, 214, 92]], [0.5, [250, 150, 44]], [0.3, [226, 80, 36]], [0.2, [178, 44, 36]]];
+const BANDS = [[0.86, [255, 246, 206], 255], [0.68, [255, 222, 122], 255], [0.52, [255, 184, 66], 250], [0.38, [248, 138, 42], 240], [0.26, [224, 88, 38], 215], [0.17, [170, 50, 40], 150]];
 const frames = new Map();
 function flameFrame(f, v) {
   const key = f * 16 + v;
@@ -100,35 +101,31 @@ function flameFrame(f, v) {
   c = document.createElement('canvas'); c.width = FW; c.height = FH;
   const x = c.getContext('2d'), img = x.createImageData(FW, FH), d = img.data;
   const tongues = [];
-  for (let k = 0; k < 6; k++) {
-    const cx = 20 + (hash(k, v, 31) - 0.5) * (k === 0 ? 4 : 24);
-    tongues.push({ cx, w: 6 + hash(k, v, 32) * 5 - Math.abs(cx - 20) * 0.08, h: (k === 0 ? 40 : 20 + hash(k, v, 33) * 18) - Math.abs(cx - 20) * 0.4, ph: hash(k, v, 34) * 6.28 });
+  for (let k = 0; k < 9; k++) {
+    const cx = 20 + (hash(k, v, 31) - 0.5) * (k === 0 ? 5 : 27), far = Math.abs(cx - 20);
+    tongues.push({ cx, w: 3.4 + hash(k, v, 32) * 3.2 + (k === 0 ? 2 : 0), h: (k === 0 ? 43 : 16 + hash(k, v, 33) * 24) - far * 0.7, ph: hash(k, v, 34) * 6.28, foot: hash(k, v, 35) * 3 });
   }
   const a = f / FRAMES, SPEED = 5;
+  const flow = (px, py, sx, sy, s) => vnoise(px / sx, (py + a * FRAMES * SPEED) / sy, s) * (1 - a) + vnoise(px / sx, (py + (a - 1) * FRAMES * SPEED) / sy, s) * a;   // sube con el tiempo y cierra el ciclo
   for (let py = 0; py < FH; py++) for (let px = 0; px < FW; px++) {
-    let heat = 0;
+    let heat = 0, sum = 0;
     for (const t of tongues) {
-      const h = t.h * (0.88 + 0.12 * Math.sin(a * 6.283 + t.ph));
-      const up = BASE - py, k = up / h;                                  // 0 en la base, 1 en la punta
-      if (k < -0.25 || k > 1.15) continue;
-      const sway = Math.sin(a * 6.283 * 2 + t.ph + k * 2.4) * 2.2 * k;
-      const half = k < 0 ? t.w * Math.sqrt(Math.max(0, 1 - (k / 0.25) ** 2)) : t.w * (1 - k) ** 0.8 * (1 + 0.25 * Math.sin(k * 3.14));
+      const h = t.h * (0.86 + 0.14 * Math.sin(a * 6.283 + t.ph)), k = (BASE - t.foot - py) / h;    // 0 en la base, 1 en la punta
+      if (k < -0.12 || k >= 1) continue;
+      const u = Math.max(0, k), sway = Math.sin(a * 6.283 + t.ph + u * 4.2) * 3.4 * u + (20 - t.cx) * 0.3 * u;
+      const half = t.w * (1 - u) ** 0.75 * (1 + 0.5 * Math.sin(Math.min(1, u * 1.6) * 3.14));
       if (half <= 0) continue;
       const dx = Math.abs(px + 0.5 - t.cx - sway) / half;
       if (dx >= 1) continue;
-      const hv = (1 - dx * dx) * (k < 0 ? 0.9 : 1 - k * 0.75);
-      if (hv > heat) heat = hv;
+      const hv = (1 - dx * dx) * (1 - u * 0.72) * (k < 0 ? 1 + k * 7 : 1); sum += hv; heat = Math.max(heat, hv);                         // donde se juntan dos lenguas hay más calor
     }
     if (heat <= 0) continue;
-    // el ruido sube con el tiempo: dos muestras que se cruzan para que el ciclo cierre
-    const n = vnoise(px / 4.5, (py + a * FRAMES * SPEED) / 5, v * 7 + 3) * (1 - a) + vnoise(px / 4.5, (py + (a - 1) * FRAMES * SPEED) / 5, v * 7 + 3) * a;
-    const tip = Math.max(0, Math.min(1, (BASE - py) / 40));
-    const val = heat + (n - 0.5) * (0.35 + tip * 0.45) + bayer(px, py) * 0.08;
-    let col = null;
-    for (const [th, cc] of BANDS) if (val > th) { col = cc; break; }
-    if (!col) continue;
+    const tip = Math.max(0, Math.min(1, (BASE - py) / 42)), n = flow(px, py, 3.2, 6.5, v * 7 + 3), fine = flow(px, py, 1.6, 3.4, v * 7 + 4);
+    const val = heat * 0.7 + Math.min(1.6, sum) * 0.13 + (n - 0.5) * (0.42 + tip * 0.6) + (fine - 0.5) * 0.2 - (py > BASE - 3 ? (py - BASE + 3) * 0.12 : 0);
+    const B = BANDS.find(q => val > q[0]);
+    if (!B) continue;
     const o = (py * FW + px) * 4;
-    d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+    d[o] = B[1][0]; d[o + 1] = B[1][1]; d[o + 2] = B[1][2]; d[o + 3] = B[2];
   }
   x.putImageData(img, 0, 0);
   frames.set(key, c);
@@ -169,7 +166,7 @@ export function drawFires(ctx, grid, cam, tilePx, vw, vh, now, dark = 0) {
   for (const [i, , , sx, sy, big, k] of vis) {
     const fl = 0.85 + 0.15 * Math.sin(now / 70 + i * 1.7), r = t * (big ? 3.2 : 2.1) * (0.6 + 0.4 * k);
     const g = ctx.createRadialGradient(sx, sy - t * 0.5, 0, sx, sy - t * 0.5, r);
-    g.addColorStop(0, `rgba(255,150,60,${(0.2 + 0.35 * dark) * fl * k})`); g.addColorStop(0.5, `rgba(255,100,30,${(0.06 + 0.14 * dark) * fl * k})`); g.addColorStop(1, 'rgba(255,80,20,0)');
+    g.addColorStop(0, `rgba(255,120,50,${(0.12 + 0.35 * dark) * fl * k})`); g.addColorStop(0.5, `rgba(255,76,26,${(0.06 + 0.14 * dark) * fl * k})`); g.addColorStop(1, 'rgba(255,60,20,0)');
     ctx.fillStyle = g; ctx.fillRect(sx - r, sy - t * 0.5 - r, 2 * r, 2 * r);
     for (let e = 0; e < 5; e++) {                                         // brasas que laten
       const ex = sx + (hash(i, e, 41) - 0.5) * t * 0.9, ey = sy - t * 0.1 + (hash(i, e, 42) - 0.5) * t * 0.35;
@@ -185,7 +182,7 @@ export function drawFires(ctx, grid, cam, tilePx, vw, vh, now, dark = 0) {
     const f = Math.floor(now / 85 + hash(i, 0, 44) * FRAMES) % FRAMES, img = flameFrame(f, i % VARIANTS);
     const L = LOOK[kind] ?? LOOK.stump, m = L.s * (0.45 + 0.55 * k), w = FW * S * m * L.w, h = FH * S * m;
     const jx = (hash(i, 2, 45) - 0.5) * t * 0.5, jh = 0.8 + hash(i, 3, 46) * 0.4, ay = sy - L.up * t;
-    ctx.globalAlpha = 0.92; ctx.drawImage(img, sx + jx - w / 2, ay - (BASE / FH) * h * jh, w, h * jh);
+    ctx.drawImage(img, sx + jx - w / 2, ay - (BASE / FH) * h * jh, w, h * jh);
     if (L.twin) {                                                         // pasto y sembrados: dos llamitas bajas, la línea del frente
       const img2 = flameFrame((f + 4) % FRAMES, (i + 2) % VARIANTS), jx2 = -jx * 0.8 + (hash(i, 5, 47) - 0.5) * t * 0.4;
       ctx.drawImage(img2, sx + jx2 - w * 0.4, sy + t * 0.12 - (BASE / FH) * h * 0.75, w * 0.8, h * 0.75);

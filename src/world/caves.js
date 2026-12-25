@@ -26,7 +26,7 @@ export function initCaves(grid) {
     caves.push({ x, y, name: NAMES[caves.length % NAMES.length] });
     for (let dy = -3; dy <= 3; dy++) for (let dx = -4; dx <= 4; dx++) {        // claro frente a la boca: que los árboles no la tapen
       const tx = x + dx, ty = y + dy;
-      if (grid.inside(tx, ty) && grid.tree?.[ty * W + tx]) grid.tree[ty * W + tx] = 0;
+      if (grid.inside(tx, ty) && grid.tree?.[ty * W + tx]) { grid.tree[ty * W + tx] = 0; if (grid.cleared) grid.cleared[ty * W + tx] = 1; }   // y no vuelve a salir al cambiar el terreno
     }
   }
   grid.treeVersion = (grid.treeVersion ?? 0) + 1;

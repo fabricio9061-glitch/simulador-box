@@ -495,7 +495,7 @@ button,select,input{touch-action:manipulation}
   .tile{flex:1 0 auto;width:auto;min-width:58px;min-height:62px;padding:4px 5px 5px}
   .tiles.many .tile{flex:0 0 auto;min-width:64px}
   .tiles:not(.many) .tile{flex:1 1 0;min-width:0;padding:4px 1px 5px}
-  .tiles:not(.many) .tile img{width:38px;height:38px;margin:0}      /* estos dibujos llenan todo el cuadro */
+  .tiles:not(.many) .tile img{width:40px;height:40px;margin:0}      /* estos dibujos llenan todo el cuadro */
   .tile span{white-space:nowrap}
   .dfoot,.legend{display:none}                                      /* el tamaño del pincel sale al elegir la herramienta */
   .drawer.tall{max-height:calc(100vh - var(--dockH) - var(--st) - 62px);max-height:calc(100dvh - var(--dockH) - var(--st) - 62px)}
@@ -683,7 +683,7 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
   .drawer:has(.many){flex-direction:column;align-items:stretch;gap:5px;width:100%;padding:0}
   .tiles:not(.many){flex:none;grid-template-columns:repeat(var(--cols,6),76px)}
   .tiles:not(.many) .tile{min-height:62px}
-  .tiles:not(.many) .tile img{width:38px;height:38px;margin:0}
+  .tiles:not(.many) .tile img{width:40px;height:40px;margin:0}
   .dfoot{padding:0 0 0 16px;border:0;border-left:1px solid var(--line)}
   .legend{max-width:330px}
   .drawer:has(.many) .grab{display:block;position:relative;flex:none;width:100%;height:14px;margin-bottom:-4px;padding:0;border:0;background:none;cursor:pointer}
@@ -769,6 +769,6 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 </main>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Simulador<em>Box</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=264" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=266" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>

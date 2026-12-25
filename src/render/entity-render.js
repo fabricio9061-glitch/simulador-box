@@ -1,7 +1,7 @@
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=241';
+import { drawCave } from './caves.js?v=266';
 import { drawBearDen } from './bear-den.js';
 import { drawBorders } from './borders.js';
 import { drawWallPiece, GROUND } from './walls.js?v=264';
@@ -20,7 +20,7 @@ import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
 import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=264';
 import { humanRig, humanFar } from './rig-human.js?v=264';
-import { drawFlag } from './flags.js';
+import { drawFlag } from './flags.js?v=266';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
 import { framed } from './build-kit.js?v=264';
 import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=264';
