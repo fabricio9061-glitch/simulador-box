@@ -1487,11 +1487,11 @@ function batStep(grid, rng, b, env) {
 function fishJumps(grid, rng, env) {
   const h = env.hour, mul = (h >= 5 && h < 8) || (h >= 17 && h < 20) ? 3 : env.night ? 0.3 : 1;
   for (const L of grid.lakes) {
-    const fish = env.pond?.get(L.id)?.fish.filter(c => (c.sz ?? 1) >= 0.5 && c.s === 'swim');   // salta uno de los peces de verdad (del lago o del mar)
+    const fish = env.pond?.get(L.id)?.fish.filter(c => (c.sz ?? 1) >= 0.5 && c.s === 'swim' && Math.abs(c.hx ?? 1) > 0.5);   // salta uno de los peces de verdad (del lago o del mar)
     if (!fish?.length || (!L.sea && L.level < 15)) continue;
     if (rng() > (L.sea ? 0.25 : 0.07) * Math.min(1, fish.length / 15) * (L.sea ? 1 : Math.min(3, L.size / 60)) * mul) continue;
     const f = fish[Math.floor(rng() * fish.length)], a = Math.atan2(f.hy ?? 0, f.hx ?? f.face ?? 1) + (rng() - 0.5) * 0.8;
-    f.s = 'jump'; f.jp = 0; f.jdx = Math.cos(a); f.jdy = Math.sin(a) * 0.6; f.face = f.jdx >= 0 ? 1 : -1;   // salta él mismo: cae donde cae (en el agua o en la orilla)
+    f.s = 'jump'; f.jp = 0; f.jdx = Math.max(0.55, Math.abs(Math.cos(a))) * (f.hx < 0 ? -1 : 1); f.jdy = Math.sin(a) * 0.6; f.face = f.jdx >= 0 ? 1 : -1; { const d = Math.hypot(f.jdx, f.jdy); f.hx = f.jdx / d; f.hy = f.jdy / d; }   // salta él mismo: cae donde cae (en el agua o en la orilla)
     addRing(grid, f.x, f.y);
   }
 }

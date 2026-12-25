@@ -40,6 +40,7 @@ export const TAD_LEGS = 3 * DAY;                                         // desd
 const FOOD_TILE = [0.045, 0.05, 0.03, 0.01];                             // comida del fondo que da cada casilla por día (primavera..invierno)
 const FOOD_CAP = 0.4;
 const BITE = 0.05;
+export const LEAP = { n: 14, v: 0.065, z: 0.6 };                         // el salto: ticks, casillas por tick y altura (el dibujo sigue la misma curva: render/fish-leap.js)
 
 export const isPond = c => c.k === 'pfish' || c.k === 'tadpole';
 export const newPondFish = (L, x, y, sp, sex, rng, extra = {}) => ({ k: 'pfish', L: L.id, x, y, z: 0, s: 'swim', t: 0, sp, sz: 0.8, sex, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, tx: x, ty: y, ph: rng() * 6, ...extra });
@@ -102,9 +103,9 @@ export function pondStep(grid, rng, c, tick, env) {
   const L = grid.lakes[c.L];
   if (!L) { die(c, 'sin agua'); return; }
   if (c.s === 'jump') {                                                 // saltó fuera del agua: vuela en arco y cae donde cae
-    c.jp = (c.jp ?? 0) + 1 / 14; c.x += (c.jdx ?? 0) * 0.05; c.y += (c.jdy ?? 0) * 0.05; c.z = Math.sin(Math.min(1, c.jp) * Math.PI) * 0.7;
+    c.jp = Math.min(1, (c.jp ?? 0) + 1 / LEAP.n); if (c.jp > 0.999) c.jp = 1; c.x += (c.jdx ?? 0) * LEAP.v; c.y += (c.jdy ?? 0) * LEAP.v; c.z = 4 * LEAP.z * c.jp * (1 - c.jp);
     if (c.jp < 1) return;
-    c.z = 0; c.jp = 0; burst(c.x, c.y, 'splash');
+    c.z = 0; c.jp = 0; c.sv = 0.03; burst(c.x, c.y, 'splash');
     c.s = wetIn(grid, L, c.x, c.y) ? 'swim' : 'flop'; c.t = 0;
     if (c.s === 'flop') floatText(c.x, c.y - 0.6, '¡Cayó en la orilla!', '#d8e0ea');
     return;

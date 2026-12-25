@@ -8,19 +8,19 @@
 // · la cabeza mira alrededor, parpadean, respiran, se rascan, se acicalan, y cada una con sus propios tiempos al azar:
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
-import { motion } from './rig-kit.js?v=293';
-import { charred } from './burning.js?v=293';
-import { monkeyBody } from './primate.js?v=293';
-import { monkeyBaby } from './monkey-baby.js?v=293';
-import { nestling } from './young.js?v=293';
-import { anteaterDraw } from './rig-beasts.js?v=293';
-import { frogBody, crabBody } from './shore-bodies.js?v=293';
-import { turtleBody } from './sea-turtle.js?v=293';
-import { tortoiseBody } from './tortoise-body.js?v=293';
-import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js?v=293';
-import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=293';
-import { heronDraw } from './rig-heron.js?v=293';
-import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=293';
+import { motion } from './rig-kit.js?v=294';
+import { charred } from './burning.js?v=294';
+import { monkeyBody } from './primate.js?v=294';
+import { monkeyBaby } from './monkey-baby.js?v=294';
+import { nestling } from './young.js?v=294';
+import { anteaterDraw } from './rig-beasts.js?v=294';
+import { frogBody, crabBody } from './shore-bodies.js?v=294';
+import { turtleBody } from './sea-turtle.js?v=294';
+import { tortoiseBody } from './tortoise-body.js?v=294';
+import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js?v=294';
+import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=294';
+import { heronDraw } from './rig-heron.js?v=294';
+import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=294';
 
 const DRAW = { monkey: (c, s, t, o) => (c.young && c.mom ? monkeyBaby : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => c.young && c.nest ? nestling(c, s, t) : (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), vulture: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), heron: (c, s, t, o) => (c.young && c.nest ? nestling : heronDraw)(c, s, t, o),
   swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, bat: batBody, jaguar: jaguarBody, anteater: anteaterBody, frog: frogBody, crab: crabBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };
