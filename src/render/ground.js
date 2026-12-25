@@ -21,6 +21,7 @@ import { coneShape, coneSeed } from './volcano.js?v=305';
 import { FARM } from '../world/farm.js';
 import { treeAt } from '../world/trees.js';
 import { slopeAt, RAMP_R } from '../world/height.js';
+import { onRock } from '../world/ground.js';
 import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=305';
 import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=305';
 
@@ -93,6 +94,37 @@ export function rockSprite(w, white) {
     x.drawImage(from, w.x0 + X, w.y0 + y0, 1, y - y0, X, y0, 1, y - y0);
   }
   return (w[f] = c);
+}
+// El suelo que habría si la piedra no estuviera: un pedazo liso de al lado, con la forma de la piedra. Se pone debajo de quien está
+// detrás cuando la piedra se aclara; si no, parece parado encima. Sin un lugar parecido cerca, null.
+export function underRock(w, i, white) {
+  const f = white ? 'bareSnow' : 'bare';
+  if (w[f] !== undefined) return w[f];
+  const grid = roadsOf, from = white ? snow : ground;
+  if (!grid || !from) return null;
+  const at = plainNear(grid, w, i);
+  if (!at) return (w[f] = null);
+  const c = canvasOf(w.x1 - w.x0 + 1, w.y1 - w.y0 + 1), x = c.getContext('2d');
+  x.drawImage(from, w.x0 + at[0] * GX, w.y0 + at[1] * GX, c.width, c.height, 0, 0, c.width, c.height);
+  x.globalCompositeOperation = 'destination-in'; x.drawImage(rockSprite(w, white), 0, 0);
+  return (w[f] = c);
+}
+// El lugar liso más parecido y más cercano donde entra la piedra: sin obras, caminos, agua ni otra piedra. Otro bioma se acepta, pero resta.
+function plainNear(grid, w, i) {
+  const bio = grid.map.bio, hard = onRock(grid, i % W, (i / W) | 0), x0 = w.x0 >> 3, x1 = w.x1 >> 3, y0 = w.y0 >> 3, y1 = w.y1 >> 3;
+  const cost = (x, y) => {
+    const j = y * W + x;
+    if (x < 0 || y < 0 || x >= W || y >= H || bio[j] < FIRST_LAND || dugAt(j) || grid.ore?.[j] || grid.farm?.[j] || grid.road?.[j] || onRock(grid, x, y) !== hard) return 99;
+    return bio[j] === bio[i] ? 0 : 1;
+  };
+  let best = null, least = 99;
+  for (let r = 2; r <= 14 && r * 0.5 < least; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+    let n = r * 0.5;
+    for (let y = y0; y <= y1 && n < least; y++) for (let x = x0; x <= x1 && n < least; x++) n += cost(x + dx, y + dy);
+    if (n < least) { least = n; best = [dx, dy]; }
+  }
+  return best;
 }
 export const dugAt = i => dug?.[i] > 0 || crags.some(c => c.on.includes(i));                       // ¿la casilla está removida o es camino? (ahí no crece pasto ni flores)
 function markTiles(x0, y0, x1, y1) { for (let y = Math.max(0, y0 >> 3); y <= Math.min(H - 1, y1 >> 3); y++) for (let x = Math.max(0, x0 >> 3); x <= Math.min(W - 1, x1 >> 3); x++) { const i = y * W + x; stale.add(i); staleSnow.add(i); } }
@@ -579,5 +611,5 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     px[out] = k2 !== B.beach && m < 0.16 + (fine - 0.5) * 0.16 ? P.blend[k][k2][t] : R[t];
   }
   ctx.putImageData(img, tx0 * GX, ty0 * GX);
-  for (const w of digs.values()) if (w.p.kind && w.x1 >= tx0 * GX && w.x0 < (tx1 + 1) * GX && w.y1 >= ty0 * GX && w.y0 < (ty1 + 1) * GX) w[white ? 'cutSnow' : 'cut'] = null;
+  for (const w of digs.values()) if (w.p.kind && w.x1 >= tx0 * GX && w.x0 < (tx1 + 1) * GX && w.y1 >= ty0 * GX && w.y0 < (ty1 + 1) * GX) w[white ? 'cutSnow' : 'cut'] = null, w[white ? 'bareSnow' : 'bare'] = undefined;
 }
