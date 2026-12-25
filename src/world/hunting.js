@@ -53,7 +53,7 @@ function sustainable(cs, id, sex) {
   return sex === 'M' ? a.M > 2 && a.F >= 2 : a.F > 3 && a.M >= 2;   // las hembras se cuidan más (de ellas salen las crías)
 }
 // Presa individual que le conviene: cerca, que valga la pena y que se pueda cazar con lo que tiene.
-export function pickPrey(w, tick, from, center, armed, taken, maxDist = 42) {
+export function pickPrey(w, tick, from, center, armed, taken, maxDist = 42, bar = null) {      // bar: cuánto respeta lo que está en tierra de otro reino (claims.js)
   const cs = censusOf(w, tick);
   let best = null, bs = -Infinity;
   for (const c of w.query('Species', 'Health', 'Position')) {
@@ -66,9 +66,10 @@ export function pickPrey(w, tick, from, center, armed, taken, maxDist = 42) {
     if (!sustainable(cs, id, sex)) continue;
     const p = w.get(c, 'Position'), d = Math.hypot(p.x - from[0], p.y - from[1]);
     if (d > maxDist || (center && Math.hypot(p.x - center[0], p.y - center[1]) > maxDist + 8)) continue;
+    const far = bar ? bar(p.x, p.y) : 0; if (far === Infinity) continue;
     const sp = SPECIES[id], hp = w.get(c, 'Health');
     // vale más la presa grande, cercana, débil (vieja o herida) y el macho (así la manada sigue criando)
-    const s = Math.log(1 + sp.meat) * 2 - d * 0.12 + (hp.hp < hp.max * 0.7 ? 1 : 0) + (lifeStage(w, c) === 'old' ? 0.8 : 0) + (sex === 'M' ? 0.6 : 0);
+    const s = Math.log(1 + sp.meat) * 2 - (d + far) * 0.12 + (hp.hp < hp.max * 0.7 ? 1 : 0) + (lifeStage(w, c) === 'old' ? 0.8 : 0) + (sex === 'M' ? 0.6 : 0);
     if (s > bs) { bs = s; best = c; }
   }
   return best;
@@ -101,6 +102,7 @@ export const meatIn = inv => countOf(inv, 'meat');
 export function huntScore(ctx, e, o) {
   const { w, tick, clock } = ctx, v = ctx.village;
   if (!o.adult || o.busy) return 0;
+  if (o.job !== 'HuntGame' && (v?.barren?.game ?? 0) > tick) return 0;   // recién vieron que la caza que queda es de otro reino
   if (o.job === 'HuntGame') return 0.62;                            // no larga una cacería a medias
   const famine = o.stored === 0 && o.carried === 0 && o.hunger < 0.45;
   const hour = clock?.hour ?? 12;

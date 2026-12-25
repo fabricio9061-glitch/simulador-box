@@ -41,8 +41,8 @@ const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada d
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
-import { grabAt } from '../../world/encroach.js?v=330';
-import { respect, coveted, goAbroad, tookAbroad, foreignAt, toMark, mark } from '../../world/claims.js?v=330';
+import { grabAt } from '../../world/encroach.js?v=331';
+import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=331';
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, BUILD } from '../../world/build.js';
@@ -256,7 +256,8 @@ const alive = (w, c) => c != null && w.has(c, 'Health');
 
 // Animal salvaje domable (vaca, oveja, gallina) adulto más cercano al almacén, que nadie esté domando.
 // Prefiere la especie que menos hay en los corrales, para tener de todo.
-export function wildCowNear(ctx, st, maxDist = 35) {
+export function wildCowNear(ctx, st, e, maxDist = 35) {
+  const bar = respect(ctx, e, 'tame');
   const { w, grid } = ctx, [sx, sy] = posOf(w, st);
   const have = {};
   for (const c of w.query('Livestock', 'Species')) { const id = w.get(c, 'Species').id; have[id] = (have[id] ?? 0) + 1; }
@@ -266,7 +267,8 @@ export function wildCowNear(ctx, st, maxDist = 35) {
     if (!sp.tameable || w.has(c, 'Livestock') || reserved(grid).has(c) || lifeStage(w, c) === 'young') continue;
     const [x, y] = posOf(w, c), d = Math.hypot(x - sx, y - sy);
     if (d > maxDist) continue;
-    const score = d + (have[w.get(c, 'Species').id] ?? 0) * 4;
+    const far = bar ? bar(y * grid.w + x) : 0; if (far === Infinity) continue;   // está en tierra de otro reino y no se anima
+    const score = d + far + (have[w.get(c, 'Species').id] ?? 0) * 4;
     if (score < bd) { bd = score; best = c; }
   }
   return best;
@@ -315,15 +317,16 @@ export const VILLAGER_JOBS = {
       job.t = 0; job.ok = true;
       const kills = v ? (v.kills ??= []).filter(k => leftOn(w, k) && !reserved(grid).has(k)) : [];
       if (v) v.kills = kills;
-      const left = kills.sort((a, b) => dist(w, a, from) - dist(w, b, from))[0];
+      const bar = respect(ctx, e, 'game'), at = (x, y) => bar(Math.floor(y) * grid.w + Math.floor(x));
+      const left = kills.filter(k => !bar || at(...posF(w, k)) < Infinity).sort((a, b) => dist(w, a, from) - dist(w, b, from))[0];
       if (left != null && dist(w, left, from) < 45) {                 // quedó carne de una presa: a buscarla
         job.prey = left; job.phase = 'butcher'; job.fetch = true; reserved(grid).add(left);
         job.label = `Yendo a buscar el resto de ${THE(w, left)}`;
         return;
       }
       const store = st != null ? w.get(st, 'Inventory') : null, armed = hasSpear(w, e) || countOf(store, 'spear') > 0 || w.has(e, 'Soldier');
-      job.prey = pickPrey(w, tick, from, center, armed, reserved(grid));
-      if (job.prey == null) { job.ok = false; return; }
+      job.prey = pickPrey(w, tick, from, center, armed, reserved(grid), 42, bar && at);
+      if (job.prey == null) { job.ok = false; if (bar?.kept >= 0) coveted(ctx, 'game', bar.kept); return; }   // hay, pero anda en tierra de otro reino y no se anima
       reserved(grid).add(job.prey);
       job.phase = armed && !hasSpear(w, e) && !w.has(e, 'Soldier') ? 'arm' : 'track';
       if (job.phase === 'arm') job.ok = goTo(ctx, e, ...posOf(w, st), { adjacent: true, maxNodes: 4000 });
@@ -332,6 +335,11 @@ export const VILLAGER_JOBS = {
       const { w, grid, tick, rng } = ctx, m = w.get(e, 'Mover');
       if (!job.ok || ++job.t > 2600) return 'FAIL';
       const P = job.prey;
+      if (job.abroad?.held > tick) { m.path.length = 0; return 'RUNNING'; }   // le están reclamando (ai/jobs/claim-jobs.js)
+      if (job.phase !== 'arm' && job.phase !== 'home' && P != null && w.has(P, 'Position')) {
+        const [qx, qy] = posF(w, P);
+        if (!trackAbroad(ctx, e, job, Math.floor(qy) * grid.w + Math.floor(qx), 'game')) return 'FAIL';   // se metió en tierra ajena y no la sigue
+      }
       if (job.phase === 'arm') {                                     // pasa por el almacén a buscar una lanza
         job.label = 'Buscando una lanza en el almacén';
         if (!arrived(ctx, e)) return 'RUNNING';
@@ -359,6 +367,7 @@ export const VILLAGER_JOBS = {
         const name = KILL_NAME(w, P);
         m.run = job.phase === 'chase'; m.sneak = job.phase === 'stalk';
         job.label = job.phase === 'track' ? `Buscando ${aName(w, P)} para cazar` : job.phase === 'stalk' ? `Acechando ${aName(w, P)}` : `Persiguiendo ${THE(w, P)}`;
+        job.label += abroadText(ctx, job);
         if (job.act && tick < job.actUntil) return 'RUNNING';        // terminando el lanzazo
         job.act = null;
         if (d <= reach && tick >= (job.cd ?? 0)) {                    // ¡a tiro!
@@ -403,7 +412,7 @@ export const VILLAGER_JOBS = {
         const c = w.get(P, 'Carcass');
         if (!c) return job.killed && tick - (job.killAt ??= tick) < 3 ? 'RUNNING' : 'FAIL';   // (el cuerpo aparece al tick siguiente)
         if (!approach(ctx, e, job, P)) return job.ok ? 'RUNNING' : 'FAIL';
-        if (job.left == null) { job.left = Math.round((job.fetch ? 50 : 110) * pace(w, e, 'hunt')); job.label = `Carneando ${THE(w, P)}`; }
+        if (job.left == null) { job.left = Math.round((job.fetch ? 50 : 110) * pace(w, e, 'hunt')); job.label = `Carneando ${THE(w, P)}${abroadText(ctx, job)}`; }
         const [px, py] = posF(w, P), p = w.get(e, 'Position'); p.face = px > p.x ? 1 : -1; p.dir = 'side';
         job.act = 'knife'; job.actUntil = tick + 2; job.tile = Math.floor(py) * grid.w + Math.floor(px);
         if (--job.left > 0) return 'RUNNING';
@@ -421,6 +430,7 @@ export const VILLAGER_JOBS = {
         }
         if (got.length) floatText(px, py - 1, got.join(' · '), '#f2c94c');
         job.got = got; job.what = THE(w, P);
+        tookAbroad(ctx, e, job); job.abroad = null;                      // ya la tiene al hombro: se va
         c.rotAt = Math.min(c.rotAt, tick + 2 * TICKS_PER_DAY);
         reserved(grid).delete(P);
         if (c.meat <= 6 && !Object.values(c.parts).some(n => n > 0) && ctx.village?.kills) ctx.village.kills = ctx.village.kills.filter(k => k !== P);
@@ -464,7 +474,7 @@ export const VILLAGER_JOBS = {
     label: 'Domando una vaca',
     start(ctx, e, job) {
       const { w, grid } = ctx, st = w.get(e, 'Home')?.storage;
-      job.cow = st != null ? wildCowNear(ctx, st) : null;
+      job.cow = st != null ? wildCowNear(ctx, st, e) : null;
       const [x, y] = posOf(w, e);
       job.pen = penWithRoom(grid, x, y);
       if (job.cow == null || !job.pen) { job.ok = false; return; }
@@ -476,15 +486,19 @@ export const VILLAGER_JOBS = {
     step(ctx, e, job) {
       const { w, grid, tick } = ctx, cow = job.cow;
       if (!job.ok || !alive(w, cow) || tick > job.giveUpAt) return 'FAIL';
+      if (job.abroad?.held > tick) return 'RUNNING';
       if (job.phase === 'reach') {
-        job.label = `Buscando ${aName(w, cow)} para domar`;
+        const [cx, cy] = posOf(w, cow);
+        if (!trackAbroad(ctx, e, job, cy * grid.w + cx, 'tame')) return 'FAIL';
+        job.label = `Buscando ${aName(w, cow)} para domar${abroadText(ctx, job)}`;
         if (!approach(ctx, e, job, cow)) return job.ok ? 'RUNNING' : 'FAIL';
         w.get(cow, 'Mover').path.length = 0;
-        job.label = `Domando ${aName(w, cow)}`;
+        job.label = `Domando ${aName(w, cow)}${abroadText(ctx, job)}`;
         if (--job.left > 0) return 'RUNNING';
         const herd = [cow];                                           // las crías vienen con su madre
         for (const c of w.query('Family', 'Health')) if (w.get(c, 'Family').mother === cow && lifeStage(w, c) === 'young' && !w.has(c, 'Livestock')) herd.push(c);
         for (const c of herd) { w.add(c, 'Livestock', { milk: 0, led: true, leader: e }); w.get(c, 'Brain').nextThink = tick; }
+        tookAbroad(ctx, e, job); job.abroad = null;
         job.herd = herd; job.phase = 'lead'; job.repathAt = 0;
         job.target = penSpot(ctx, job.pen); job.tries = 0;
         return 'RUNNING';
@@ -1147,20 +1161,23 @@ export const VILLAGER_JOBS = {
     label: 'Yendo a pescar',
     start(ctx, e, job) {
       const { w, grid, tick } = ctx, [x, y] = posOf(w, e);
-      const s = grid.fish && shoreSpot(grid, x, y);
+      const bar = respect(ctx, e, 'fish'), s = grid.fish && shoreSpot(grid, x, y, 22, bar);
+      if (!s && bar?.kept >= 0) { job.ok = false; coveted(ctx, 'fish', bar.kept); return; }   // hay peces, pero en la orilla de otro reino
       if (!s) { job.ok = false; (w.get(e, 'Brain').cooldown ??= {}).FishShore = tick + 1500; return; }
       job.water = s.water; job.ok = goTo(ctx, e, s.land[0], s.land[1], { maxNodes: 4000 });
       job.left = Math.round((150 + Math.floor(ctx.rng() * 120)) * pace(w, e, 'fish')); job.phase = 'go';
+      if (job.ok) goAbroad(ctx, job, s.water[1] * grid.w + s.water[0], 'fish');
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
+      if (job.abroad?.held > ctx.tick) return 'RUNNING';
       if (!arrived(ctx, e)) return 'RUNNING';
       const { w, grid } = ctx, p = w.get(e, 'Position');
-      if (job.phase === 'go') { job.phase = 'cast'; job.label = 'Pescando'; p.face = Math.sign(job.water[0] + 0.5 - p.x) || p.face; }
+      if (job.phase === 'go') { job.phase = 'cast'; job.label = `Pescando${abroadText(ctx, job)}`; p.face = Math.sign(job.water[0] + 0.5 - p.x) || p.face; }
       if (--job.left > 0) return 'RUNNING';
       const i = job.water[1] * grid.w + job.water[0], k = takeFish(grid, i, 2);
       practice(ctx, e, 'fish', 0.02);
-      if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.water[0] + 0.5, job.water[1] + 0.2, '¡Pez!', '#9fd7ff'); burst(job.water[0] + 0.5, job.water[1] + 0.5, 'splash', ctx.rng); }
+      if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.water[0] + 0.5, job.water[1] + 0.2, '¡Pez!', '#9fd7ff'); burst(job.water[0] + 0.5, job.water[1] + 0.5, 'splash', ctx.rng); tookAbroad(ctx, e, job); }
       return 'DONE';
     },
   },
@@ -1182,17 +1199,18 @@ export const VILLAGER_JOBS = {
       const bt = w.get(job.boat, 'Boat'), def = BOATS[bt.kind];
       if (job.phase === 'walk') {
         if (!arrived(ctx, e)) return 'RUNNING';
-        const spot = seaSpot(grid, bt, rng);
+        const bar = respect(ctx, e, 'fish'), spot = seaSpot(grid, bt, rng, bar);
         if (!spot) return 'FAIL';
         job.spot = spot.at; bt.path = spot.path; job.phase = 'sail'; job.aboard = true;
         job.label = `Navegando en ${def.name === 'Balsa' ? 'la balsa' : 'el bote'}`;
         return 'RUNNING';
       }
-      if (job.phase === 'sail') { if (bt.path.length) return 'RUNNING'; job.phase = 'fish'; job.left = 220; job.label = 'Pescando en el mar'; return 'RUNNING'; }
+      if (job.phase === 'sail') { if (bt.path.length) return 'RUNNING'; job.phase = 'fish'; job.left = 220; goAbroad(ctx, job, job.spot[1] * grid.w + job.spot[0], 'fish'); if (job.abroad) job.abroad.sea = true; job.label = job.abroad ? `Pescando${abroadText(ctx, job).replace('en tierra', 'en la costa')}` : 'Pescando en el mar'; return 'RUNNING'; }
       if (job.phase === 'fish') {
         if (--job.left > 0) return 'RUNNING';
         const i = job.spot[1] * grid.w + job.spot[0], k = takeFish(grid, i, def.catch);
-        if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.spot[0] + 0.5, job.spot[1], `+${k} pescado`, '#9fd7ff'); burst(job.spot[0] + 0.5, job.spot[1] + 0.5, 'splash', rng); }
+        if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.spot[0] + 0.5, job.spot[1], `+${k} pescado`, '#9fd7ff'); burst(job.spot[0] + 0.5, job.spot[1] + 0.5, 'splash', rng); tookAbroad(ctx, e, job); }
+        job.abroad = null;
         bt.path = findPath(waterNav(grid, def.water), job.spot[0], job.spot[1], bt.home[0], bt.home[1], { maxNodes: 6000 }) ?? [];
         job.phase = 'return'; job.label = 'Volviendo al muelle';
         return 'RUNNING';

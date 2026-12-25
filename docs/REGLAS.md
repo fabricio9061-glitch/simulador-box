@@ -57,6 +57,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 - **Tapan las madrigueras que les traen problemas** (aprobado el 25 dic 2026), y solo esas: las que nadie vio molestar se dejan en paz. Nadie queda enterrado: primero salen todos. Cada aldeano decide, y a algunos les da pena, sobre todo si hay crías (v323).
 - Los reinos compiten por los recursos: "Sacar recursos en tierra ajena traería conflictos. que compitan por recursos" (25 dic 2026). El conflicto sale de hechos que se ven (alguien sacó algo y lo vieron), nunca de incidentes inventados.
+- **La fauna también se disputa** (25 dic: "que se disputen por la fauna ya que tambien son recursos"; "si un rojo busca un cerdo en el lado azul y un azul lo ve se molestaria"). El animal es del lugar donde está en ese momento, y alcanza con que lo vean buscándolo (v330).
 - **Construir en la tierra del otro le saca ese pedazo de frontera** (25 dic: "al construir sobre el otro territorio pierda frontera"). También aprobó que perder un campo sembrado ofenda y que un aldeano con hambre pueda robar trigo del otro lado (v321).
 
 ## Los animales
@@ -101,7 +102,8 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Paleta Bosque, pocos íconos, sin agrupar animales por bioma. Medidas en [ARTE.md](ARTE.md).
 - **Hay una sección de poderes, «Divinidad», en la barra de abajo** (25 dic: "donde yo como god pueda por ejemplo seleccionar tocar agarrar a una criatura y la pueda arrastrar o también lanzar un rayo crear un tornado etc"). Todo poder nuevo va ahí. Se puede agarrar a cualquiera y soltarlo en cualquier lado; sigue siendo el mismo y reacciona solo.
 - **Los planos de construcción se pueden esconder** (25 dic: "algun boton abajo para desactivar o activar planes de construcccion"): botón «Planos» en Ver. Lo entendimos como mostrarlos u ocultarlos en el mapa, sin frenar la construcción.
-- **Hay bombas, meteoritos y un bioma radiactivo** (25 dic: "Agrega bombas y meteoritos y también un bioma radiactivo que se active luego de la explosión de una bomba muy grande", con capturas de WorldBox). Sirve la idea, no el arte ni los nombres de ese juego. La tierra radiactiva aparece solo con la bomba gigante, nunca sola.
+- **Hay bombas, meteoritos y un bioma radiactivo** (25 dic: "Agrega bombas y meteoritos y también un bioma radiactivo que se active luego de la explosión de una bomba muy grande", con capturas de WorldBox). Sirve la idea, no el arte ni los nombres de ese juego. La tierra radiactiva aparece con la bomba gigante o pintándola desde Terreno, nunca sola.
+- **La tierra radiactiva es como Chernóbil** (25 dic: "Si como chernobyl", "recuerda agregar el bioma en terreno", "Busca información en google sobre como la radiación afecta el ambiente"). Tiene vida propia y deja secuelas en los animales, basadas en lo que se vio allá: bosque rojo que no se pudre, abedules que vuelven primero, pinos sin punta, hongo negro, manchas blancas en las aves, ranas oscuras, menos crías. Nada de hongos que brillan ni monstruos.
 - **El juego se llama Wildmote** (25 dic; lo eligió entre Islario, Lumbre, Islas Vivas y Wildmote).
 - **El ícono es la fogata** (25 dic: "Me gusta lo de la fogata"): una persona y un lobo frente al fuego. La eligió entre cinco ideas.
 - Todo lo que se puede tocar muestra borde amarillo al elegirlo, con cualquier zoom, y tiene ficha.
