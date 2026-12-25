@@ -127,7 +127,7 @@ import { raiseHeights, offWalls } from './world/height.js';
 import { onFoot } from './world/solid.js';
 import { syncGround, syncFields, syncDigs, digOf, rockSprite, groundCanvas, snowCanvas } from './render/ground.js?v=303';
 import { drawNests } from './render/nests.js?v=303';
-import { drawDigPick, rockPatch } from './render/diggings.js?v=303';
+import { drawDigPick, rockPatch, fieldPatch } from './render/diggings.js?v=303';
 import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=303';
 import { drawGrass } from './render/grass.js?v=303';
 import { beam, burst, floatText } from './core/fx.js';
@@ -726,6 +726,11 @@ function draw() {
   if (showScent) drawScentLayer(ctx, cam, map.W, map.H, clock.tick, grid.wind ?? windAt(grid, clock.tick), now);   // la bruma de olores (debajo de los animales)
   setPicked(thing);
   drawEntities(ctx, world, cam, selected, now, grid, clock.alpha);
+  if (thing?.k === 'farm' && grid.farm[thing.i]) {                     // el borde del campo elegido, por encima de las plantas
+    const top = CROPS[grid.crop?.[thing.i] ?? 0].id === 'cotton' ? 3 : 6, st = grid.farm[thing.i], up = st === FARM.RIPE ? top : st === FARM.SOWN ? Math.round(grid.growth[thing.i] * top) : 0, sig = `${grid.farmList.length},${up}`;
+    if (thing.sig !== sig) { thing.sig = sig; thing.w = fieldPatch(grid, fieldTiles(thing.i), up); }
+    drawDigPick(ctx, cam, thing.w);
+  }
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'farm', thing);     // las ranas o bichos que andan por el huerto, sobre las plantas
   setWind(grid.wind ?? windAt(grid, clock.tick));
   if (typeof selected === 'number') drawMind(ctx, world, cam, selected, clock.alpha, clock.tick);   // lo que ve, oye y recuerda el animal elegido (encima de los árboles)
@@ -1533,12 +1538,17 @@ function treeCard(i) {
   if (left > SAPLING_TICKS) return { title: `Tocón de ${name.toLowerCase()}`, act: `Rebrota en ${days(left - SAPLING_TICKS)}`, body: '<p>Lo talaron los aldeanos por la madera. Si nadie lo arranca, del tocón vuelve a crecer el árbol.</p>' };
   return { title: `Brote de ${name.toLowerCase()}`, act: `Árbol grande en ${days(left)}`, body: '<p>Un arbolito nuevo. Si no lo pisan ni lo comen, en pocos días es un árbol.</p>' };
 }
+// Las casillas del mismo campo (vecinas).
+function fieldTiles(i) {
+  const seen = new Set([i]), q = [i];
+  while (q.length && seen.size < 500) { const k = q.pop(); for (const d of [1, -1, grid.w, -grid.w]) { const j = k + d; if (!seen.has(j) && j >= 0 && j < grid.farm.length && grid.farm[j] && Math.abs((j % grid.w) - (k % grid.w)) <= 1) { seen.add(j); q.push(j); } } }
+  return seen;
+}
 // Ficha de un campo: en qué etapa está la casilla tocada, cuánto falta y de qué tamaño es el campo.
 function farmCard(i) {
   const st = grid.farm[i], g = grid.growth[i];
   if (!st) return null;
-  let n = 0; const seen = new Set([i]), q = [i];                     // casillas del mismo campo (vecinas)
-  while (q.length && n < 500) { const k = q.pop(); n++; for (const d of [1, -1, grid.w, -grid.w]) { const j = k + d; if (!seen.has(j) && j >= 0 && j < grid.farm.length && grid.farm[j] && Math.abs((j % grid.w) - (k % grid.w)) <= 1) { seen.add(j); q.push(j); } } }
+  const seen = fieldTiles(i), n = seen.size;
   const crop = CROPS[grid.crop?.[i] ?? 0], other = st >= FARM.SOWN && crop.id !== 'wheat';
   const mul = growMul(grid), days = d => d < 1 ? 'menos de un día' : `unos ${Math.round(d)} días`;
   const act = st === FARM.ZONED ? 'Marcado: falta ararlo' : st === FARM.TILLED ? 'Arado: falta sembrarlo'
