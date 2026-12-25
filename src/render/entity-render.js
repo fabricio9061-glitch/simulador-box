@@ -7,7 +7,7 @@ import { drawBorders } from './borders.js?v=287';
 import { drawWallPiece, GROUND } from './walls.js?v=287';
 import { drawFields, cropItems, drawCrop } from './farms.js?v=287';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=287';
+import { drawHoneyDrip } from './insects.js?v=288';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';

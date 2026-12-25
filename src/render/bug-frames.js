@@ -22,6 +22,9 @@ export const beeFrame = up => rows('bee' + up, up ? ['..vw...', '..vww..', '.YDY
 const FLY = { G: '#5c6676', g: '#3a4250', k: '#23272f', r: '#b83a34', R: '#e2705e', w: WING, v: WING2 };
 export const flyFrame = (fly, up) => rows('fly' + fly + up, !fly ? ['vww...', 'gGwGR.', 'kgGgrr', '.k.k.k'] : up ? ['.vw...', '..ww..', 'gGGGR.', 'kgggrr'] : ['......', 'vwww..', 'gGGGR.', 'kgggrr'], FLY);
 
+// la que cayó al agua: alas abiertas, pegadas a la superficie; se sacuden al patalear. dead: panza arriba, con las patas encogidas
+export const wetFlyFrame = (up, dead) => rows('wetfly' + (dead ? 'x' : up), dead ? ['..k.k.k..', 'vwgggGrwv', '.vw...wv.'] : up ? ['ww.....ww', '.vw...wv.', '..gGGGR..', '..kgggrr.'] : ['.........', 'vww...wwv', '..gGGGR..', '...gggrr.'], FLY);
+
 // reina de las hormigas con alas (el vuelo nupcial)
 export const queenFrame = up => rows('queen' + up, up ? ['..vw....', '..vww...', '.AAaBbBa', 'aAAA.k.k'] : ['........', 'vwww....', '.AAaBbBa', 'aAAA.k.k'], { A: '#6a3c26', a: '#44241a', B: '#7c4a30', b: '#56301f', k: '#33190f', w: WING, v: WING2 });
 

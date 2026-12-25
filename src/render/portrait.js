@@ -3,7 +3,7 @@
 import { critterRig } from './critter-rig.js?v=287';
 import { drawWhale } from './whale.js?v=287';
 import { half } from './plants.js?v=287';
-import { butterflyFrame, hopperFrame, cricketFrame, flyFrame, beeFrame } from './bug-frames.js?v=287';
+import { butterflyFrame, hopperFrame, cricketFrame, flyFrame, beeFrame } from './bug-frames.js?v=288';
 import { BUTTERFLIES } from '../world/insects.js';
 
 // cómo posa cada una (los datos que su dibujo lee de la criatura)

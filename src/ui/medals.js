@@ -2,7 +2,7 @@
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { beastFrame } from '../render/beasts.js?v=287';
 import { humanFrame } from '../render/rig-human.js?v=287';
-import { portrait } from '../render/portrait.js?v=287';
+import { portrait } from '../render/portrait.js?v=288';
 import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=287';
 import { boatArt } from '../render/yard.js?v=287';
 import { SPECIES } from '../data/species.js';
