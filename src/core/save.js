@@ -61,6 +61,7 @@ export function deserialize(save, World) {
   const world = new World();
   world.nextId = save.world.nextId;
   for (const [name, rows] of Object.entries(save.world.stores)) world.stores.set(name, new Map(rows));
+  for (const inv of world.stores.get('Inventory')?.values() ?? []) inv.cap ??= Infinity;   // JSON no guarda Infinity (queda null): sin esto el almacén no aceptaba nada más después de cargar
   const applyGrid = grid => {
     for (const k of GRID_ARRAYS) if (save.grid[k]) grid[k] = unpackArray(save.grid[k]);   // partidas viejas: sin peces
     for (const k of GRID_LISTS) if (save.grid[k]) grid[k] = save.grid[k];
