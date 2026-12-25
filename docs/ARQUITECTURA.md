@@ -163,6 +163,14 @@ En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`
 
 La pantalla de carga está escrita en `index.html` (no espera a ningún módulo) y se ve mientras `body` tenga la clase `loading`; la saca `menu.js` al mostrar el menú o entrar a un mundo.
 
+## Los logros
+
+- `core/achievements.js`: la lista (`LIST`) y lo ganado (`state`, en localStorage, clave `simuladorbox.logros`). No importa nada del mundo. Los `id` no se cambian: con ellos se pierden o se guardan las medallas, y son los que se van a cargar en Steam.
+- `world/feats.js`: los hechos que mira cada logro. Solo lee el mundo, una vez cada 120 ticks (unos 0,1 ms). Lo que hace quien juega se anota con `did` y `freed` desde `main.js`. Lo que hay que recordar de un mundo (quién reinaba, cómo empezó el invierno) va en `stats.feats`, que se guarda con la partida.
+- `ui/medals.js`: cada medalla se arma con los sprites del juego.
+- **Agregar uno:** su renglón en `LIST`, su hecho en `facts` si no existe, y su escena en `ART`. Tiene que mirar algo que pasó de verdad.
+- **Trampa:** importar `world/build.js` antes que el resto del juego da error por un ciclo de imports; por eso la lista y los hechos están separados.
+
 ## El programa de Windows
 
 `escritorio/` envuelve el mismo juego: no hay una versión aparte. `principal.cjs` abre la ventana y sirve los archivos con la dirección propia `juego://simuladorbox/`; `partidas.cjs` escribe las partidas; `puente.cjs` le da al juego `window.escritorio`. En la web eso no existe, y por ahí se bifurca lo poco que cambia (`core/worlds.js`, `main.js`, `ui/menu.js`).

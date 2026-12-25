@@ -88,8 +88,8 @@ export const CATS = [
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
 import { iconURL } from './icons.js?v=279';
-import { townIcon } from './icons-town.js?v=279';
-import { landIcon } from './icons-land.js?v=279';
+import { townIcon } from './icons-town.js?v=280';
+import { landIcon } from './icons-land.js?v=280';
 import { iconHD } from './icons-hd.js?v=146';
 import { lifeIcon } from './icons-life.js?v=279';
 

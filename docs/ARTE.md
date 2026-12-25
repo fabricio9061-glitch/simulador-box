@@ -149,6 +149,8 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **Íconos chicos** (`ui/icons.js`, v270): 16x16 (engranaje, pantalla y dado, 20x20), luz de arriba a la izquierda y sin contorno negro. Un edificio en su ficha es su propio dibujo a la mitad (`townIcon`), nunca un ícono aparte.
 
+- **Medallas de los logros** (`ui/medals.js`, v280): 48x48, aro redondeado de bronce, plata u oro con seis tonos, y adentro un cielo de tres franjas, una lomita y los sprites del juego. Sin ganar, la misma medalla en los verdes grises del panel.
+
 ### Nidos de aves (`src/render/bird-nests.js`, v271)
 
 ![Águila y golondrina, antes y desde la v271; garza y buitre](img/nidos-de-aves.jpg)
