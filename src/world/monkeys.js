@@ -1,10 +1,12 @@
 // Monos: viven en tropas en el bosque. De día la tropa recorre los árboles comiendo frutas, hojas y brotes, y baja al
-// suelo a buscar bayas de los arbustos e insectos (compiten con los osos y los aldeanos por las bayas). De noche duermen
+// suelo a buscar bayas de los arbustos e insectos (compiten con los osos y los aldeanos por las bayas). Lo que más le tira es la
+// fruta madura: cada uno la ve o la huele, se acuerda del árbol donde la encontró y vuelve. De noche duermen
 // todos juntos en un árbol. Si ven un zorro, un lobo, una serpiente o un oso, dan la alarma a los gritos y la tropa entera
 // sube a los árboles; a las crías y a los que están en el suelo los caza el águila. Cada hembra bien comida tiene una cría
 // por año, en primavera, que viaja colgada del lomo de la madre hasta la primavera siguiente. En invierno hay poca comida:
 // los flacos pasan hambre. Si la tropa crece mucho, en otoño algunos jóvenes se van a formar otra en otro bosque.
-import { plantOf } from './harvest.js';
+import { plantOf, eatFallen, fallenNear } from './harvest.js';
+import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
@@ -20,25 +22,67 @@ import { wantsDrink } from './drinking.js';
 import { scared, fleeScale, notices, die, mindOfC } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { palOf, groomStep, startGroom, crackStep } from '../ai/critter-ethology.js';
-import { alertAnimals, bestMemory } from '../ai/mind.js';
+import { alertAnimals, bestMemory, dangerAt, remember, forget } from '../ai/mind.js';
 import { encounter, view, standing, metRecently, winsText } from '../ai/rank.js';
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const TROOP_MAX = 14;
 const NAMES = ['del Río', 'del Barranco', 'de la Higuera', 'del Claro', 'de las Lianas', 'del Cerro', 'Grande', 'del Sauce', 'Vieja', 'del Arroyo'];
 const EAT_TREE = [0.75, 0.85, 0.65, 0.3];                                // en cada estación: cuánta fruta y brote hay en los árboles
-// Come frutos, hojas y brotes del árbol donde está: cada árbol tiene lo suyo por día (según la estación) y se gasta.
-// Si la tropa lo dejó pelado, ese día ya no da más.
+// La fruta de verdad que cuelga de los árboles (world/harvest.js): la misma que cosechan los aldeanos. De la planta come la que
+// se abre con las manos y los dientes; la nuez y el coco son duros, y a la palmera y al cactus no se trepa (sí come lo que cae).
+const HARD = new Set(['walnut', 'coconut']);
+const softFruit = p => !!p && !!GOOD_FOODS[p.item] && !HARD.has(p.item);
+export const ripeFor = (grid, i) => { const p = plantOf(grid, i); return p?.tree && softFruit(p) && monkeyTree(grid, i) ? Math.floor(grid.fruit[i]) : 0; };
+const FULL = 0.97, BITE = 0.2;                                           // cinco bocados por fruta
+// ¿Ya no hay lugar en ese árbol? En el bananero entran dos; en los demás, tres (cuentan los que están yendo).
+const ON = new Set(['tree', 'eat', 'jump', 'up', 'walk']);
+function packed(grid, o, i) { let n = plantOf(grid, i)?.item === 'banana' ? 2 : 3; for (const m of grid._monkeys ?? []) if (m !== o && m.goal === i && !m.mom && ON.has(m.s) && --n <= 0) return true; return false; }
+// El árbol con fruta madura que más le conviene entre los que ve o huele: mucha fruta, cerca y sin malos recuerdos.
+function fruitTree(grid, o, r, tick, any = false) {                      // any: aunque esté ocupado
+  let best = -1, bs = 0;
+  for (const i of grid.plantList ?? []) {
+    const d = Math.hypot(i % grid.w + 0.5 - o.x, ((i / grid.w) | 0) + 0.9 - o.y); if (d > r) continue;
+    const n = ripeFor(grid, i); if (!n) continue;
+    const s = (1 + Math.min(n, 6) * 0.3) / (3 + d) / (1 + dangerAt(o, i % grid.w, (i / grid.w) | 0, tick));
+    if (s > bs && !(o.noT === i && tick < o.noAt) && (any || !packed(grid, o, i))) { bs = s; best = i; }
+  }
+  return best;
+}
+// El frutal del que se acuerda (aunque desde acá no lo vea), o -1. Si al llegar no hay nada, se le borra el recuerdo.
+function fruitRecall(grid, o, tick, any = false) {
+  const m = o.mem ? bestMemory({ ...o, mem: { ...o.mem, food: (o.mem.food ?? []).filter(f => f.k === 'frutos') } }, 'food', o.x, o.y, 30, tick) : null; if (!m) return -1;
+  for (const i of grid.plantList ?? []) { const p = plantOf(grid, i); if (p?.tree && softFruit(p) && monkeyTree(grid, i) && Math.hypot(i % grid.w - m.x, ((i / grid.w) | 0) - m.y) < 3 && !(o.noT === i && tick < o.noAt)) return any || !packed(grid, o, i) ? i : -1; }
+  forget(o, 'food', m.x, m.y);                                            // talaron el frutal
+  return -1;
+}
+// El árbol donde está subido: el del tronco más cercano.
+function treeHere(grid, o) {
+  let t = -1, bd = 1.6;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const x = Math.floor(o.x) + dx, y = Math.floor(o.y - 0.5) + dy, i = y * grid.w + x; if (!grid.inside(x, y) || !grid.tree[i]) continue;
+    const k = trunkAt(grid, i), d = Math.hypot(k[0] - o.x, k[1] - o.y); if (d < bd) { bd = d; t = i; }
+  }
+  return t;
+}
+// Come del árbol donde está. Primero la fruta madura, si tiene; si no, hojas y brotes: cada árbol tiene lo suyo por día
+// (según la estación) y se gasta. Si la tropa lo dejó pelado, ese día ya no da más. o.fr: lo que tiene en la mano (el dibujo).
 function browse(grid, o, tick, season) {
   const day = Math.floor(tick / TICKS_PER_DAY), B = grid.browse?.day === day ? grid.browse : (grid.browse = { day, m: new Map() });
-  let t = -1;
-  for (let dy = -1; dy <= 1 && t < 0; dy++) for (let dx = -1; dx <= 1; dx++) { const x = Math.floor(o.x) + dx, y = Math.floor(o.y + 0.6) + dy, i = y * grid.w + x; if (grid.inside(x, y) && grid.tree[i]) { t = i; break; } }
+  const t = treeHere(grid, o); o.fr = null;
   if (t < 0) return false;
-  const p = plantOf(grid, t);                                              // en un frutal come la fruta de verdad (la que después no juntan los aldeanos)
-  if (p?.tree && p.item !== 'olive' && grid.fruit[t] >= 1) { grid.fruit[t] -= 0.02; return true; }
+  const p = plantOf(grid, t);
+  if (ripeFor(grid, t)) {
+    if ((o.vf ?? 1) > FULL) return false;                                 // lleno: no la desperdicia
+    grid.fruit[t] = Math.max(0, grid.fruit[t] - BITE); o.fr = p.item;
+    const n = (grid.monkeyAte ??= {}); n[p.item] = Math.round(((n[p.item] ?? 0) + BITE) * 10) / 10;
+    if (tick % 100 === 0) remember(o, 'food', t % grid.w, (t / grid.w) | 0, tick, 0.5, 'frutos');
+    return true;
+  }
+  if (p?.tree && softFruit(p) && (o.mem?.food ?? []).some(f => f.k === 'frutos' && Math.hypot(f.x - t % grid.w, f.y - ((t / grid.w) | 0)) < 3)) { forget(o, 'food', t % grid.w, (t / grid.w) | 0); o.noT = t; o.noAt = tick + DAY; }   // venía por la fruta y ya no hay: mañana será
   const used = B.m.get(t) ?? 0;
   if (used >= EAT_TREE[season] * 0.6) return false;
-  B.m.set(t, used + 0.03);
+  B.m.set(t, used + 0.03); o.fr = 'leaf';
   return true;
 }
 const DANGER = new Set(['fox', 'wolf', 'snake', 'bear']);
@@ -248,11 +292,13 @@ function troopStep(grid, rng, T, tick, env) {
   const g = guideOf(T, (grid._monkeys ?? []).filter(c => c.troop === T.id), tick);
   const gx = g && !g.gone ? g.x : T.x, gy = g && !g.gone ? g.y : T.y, mem = g?.mem ? bestMemory(g, 'food', gx, gy, 12, tick) : null;
   let best = -1, bs = -1;
+  const ripe = g && !g.gone ? fruitTree(grid, g, 14, tick, true) : -1, known = ripe < 0 && g && !g.gone ? fruitRecall(grid, g, tick, true) : -1;   // la fruta que el guía ve, huele o recuerda
   for (let k = 0; k < 14; k++) {
-    const i = treeNear(grid, rng, mem && k < 5 ? mem.x : gx, mem && k < 5 ? mem.y : gy, 9); if (i < 0) continue;
+    const i = k === 0 && (ripe >= 0 || known >= 0) ? Math.max(ripe, known) : treeNear(grid, rng, mem && k < 5 ? mem.x : gx, mem && k < 5 ? mem.y : gy, 9); if (i < 0) continue;
     const x = i % grid.w, y = (i / grid.w) | 0;
     let food = 0;
-    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (grid.inside(x + dx, y + dy)) food += grid.berries[(y + dy) * grid.w + x + dx] ?? 0;
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (grid.inside(x + dx, y + dy)) food += (grid.berries[(y + dy) * grid.w + x + dx] ?? 0) + ripeFor(grid, (y + dy) * grid.w + x + dx) * 0.6;
+    if (i === known) food += 2;
     const s = food + rng() * 2 - Math.hypot(x - T.hx, y - T.hy) * 0.15;
     if (s > bs) { bs = s; best = i; }
   }
@@ -262,6 +308,7 @@ function troopStep(grid, rng, T, tick, env) {
 
 export function monkeyStep(w, grid, rng, o, tick, env) {
   const cs = grid.critterState, T = troopOf(cs, o.troop);
+  if (o.fr && o.s !== 'eat' && o.s !== 'forage') o.fr = null;               // ya no tiene nada en la mano
   if (o.young && o.mom) {                                                // la cría va colgada del lomo de la madre
     const m = o.mom;
     if (m.gone) { o.mom = null; o.young = tick - (o.born ?? tick) < YEAR * 0.5; if (o.young) { die(o, 'huérfano'); return; } }   // huérfana muy chica: no sobrevive
@@ -297,7 +344,8 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
     if (!trek(grid, o, v)) { if (o.stuck) { if (o.s === 'down') { o.s = 'forage'; o.via = null; o.t = 60; } else reroute(grid, rng, o); } return; }
     if (o.s === 'down') { o.s = 'forage'; o.t = 120 + Math.floor(rng() * 160); return; }
     if (o.z < 0.3) { reroute(grid, rng, o); return; }                    // llegó al suelo (un viaje de antes): trepa
-    o.s = rng() < EAT_TREE[env.season] + ((o.vf ?? 1) < 0.4 ? 0.3 : 0) ? 'eat' : 'tree';   // con hambre buscan hasta la corteza y los brotes
+    const came = o.frGo != null && o.frGo === o.goal; o.frGo = null;
+    o.s = came || rng() < EAT_TREE[env.season] + ((o.vf ?? 1) < 0.4 ? 0.3 : 0) ? 'eat' : 'tree';   // con hambre buscan hasta la corteza y los brotes
     o.t = 100 + Math.floor(rng() * 200);
     return;
   }
@@ -306,7 +354,10 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
     if (crackStep(grid, rng, o, tick, env.season)) return;               // parte frutos duros con una piedra (si aprendió)
     const i = Math.floor(o.y) * grid.w + Math.floor(o.x);
     if (tick % 20 === 0) {
-      if ((grid.berries[i] ?? 0) >= 0.3) { grid.berries[i] -= 0.3; fed(o, 0.07); }
+      o.fr = null;
+      const f = (o.vf ?? 1) <= FULL ? [i, i - grid.w].find(j => (grid.fallen?.[j] ?? 0) >= BITE && softFruit(plantOf(grid, j))) : null;   // la fruta que se cayó al pie
+      if ((grid.berries[i] ?? 0) >= 0.3) { grid.berries[i] -= 0.3; fed(o, 0.07); o.fr = 'berries'; }
+      else if (f != null) { eatFallen(grid, f, BITE); fed(o, 0.03); o.fr = plantOf(grid, f).item; const n = (grid.monkeyAte ??= {}); n.piso = Math.round(((n.piso ?? 0) + BITE) * 10) / 10; if (o.t < 25) o.t = 25; }
       for (const b of grid.bugs ?? []) if (!b.gone && (b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar') && Math.abs(b.x - o.x) < 1.2 && Math.abs(b.y - o.y) < 1.2 && rng() < 0.3) { o.face = b.x >= o.x ? 1 : -1; o.x = b.x - o.face * 0.18; o.y = b.y; die(b, 'mono'); fed(o, 0.06); break; }
     }
     if (wantsDrink(o, env) && (o.dkNo ?? 0) < tick) return;               // bajó a tomar agua: no se vuelve a subir antes de salir hacia la orilla
@@ -334,12 +385,21 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
   }
   // Qué hace ahora: el mismo cerebro que todos (ai/critter-brain.js). Come fruta y brotes si hay en el árbol, baja a una
   // mata con bayas, se queda descansando o espulgándose, se acerca a la tropa, se va a mirar otros árboles; las crías juegan.
-  const starving = (o.vf ?? 1) < 0.4, bush = env.season <= 2 || starving ? bushNear(grid, o.x, o.y, starving ? 7 : 4) : -1;
+  const starving = (o.vf ?? 1) < 0.4, hungry = (o.vf ?? 1) < FULL;
+  let bush = env.season <= 2 || starving ? bushNear(grid, o.x, o.y, starving ? 7 : 4) : -1;
+  // Fruta madura: la que ve o huele y, si no hay a la vista, la del árbol que recuerda. Casi lleno solo va a la que tiene al
+  // lado: cuanto más hambre, más lejos se arriesga (en el suelo lo espera el jaguar).
+  const lack = 1 - (o.vf ?? 1), seen = hungry ? fruitTree(grid, o, Math.min(18, 4 + lack * 25), tick) : -1, fruit = seen >= 0 || lack < 0.2 ? seen : fruitRecall(grid, o, tick);
+  if (bush < 0 && hungry) { const f = fallenNear(grid, o.x, o.y, starving ? 8 : 5); if (f >= 0 && softFruit(plantOf(grid, f))) bush = f; }   // o fruta caída al pie de un árbol
   const far = Math.hypot(o.x - T.x, o.y - T.y);
   const want = decide(o, tick, rng, {
     can: ['Eat', ...(bush >= 0 ? ['Forage'] : []), 'Rest', 'Groom', 'Social', 'Explore', ...(o.young ? ['Play'] : [])],
-    food: EAT_TREE[env.season], alone: Math.min(1, far / 6), scale: { Eat: 0.3 + EAT_TREE[env.season] + (starving ? 0.3 : 0), Groom: 1.7 + mindOfC(o).social },
+    food: fruit >= 0 ? 1 : EAT_TREE[env.season], alone: Math.min(1, far / 6), scale: { Eat: 0.3 + (fruit >= 0 ? 1.5 + mindOfC(o).curious * 0.4 : EAT_TREE[env.season]) + (starving ? 0.3 : 0), Groom: 1.7 + mindOfC(o).social },
   });
+  if (want === 'Eat' && fruit >= 0 && fruit !== treeHere(grid, o)) {     // va hasta el frutal, de rama en rama o caminando
+    if (goTree(grid, o, fruit)) { o.frGo = fruit; return; }
+    o.noT = fruit; o.noAt = tick + DAY;                                   // está del otro lado del agua
+  }
   if (want === 'Eat') { o.s = 'eat'; o.t = 100 + Math.floor(rng() * 200); return; }
   if (want === 'Groom') {                                               // va a sentarse al lado de su compañero preferido
     const p = palOf(o, grid._monkeys ?? []);
@@ -470,8 +530,16 @@ export function initMonkeys(grid, rng, list, tick, env, cs) {
 }
 
 export const MONKEY_DOING = { walk: 'caminando por el suelo hacia otro bosque', tree: 'sentado en una rama, mirando alrededor', eat: 'comiendo frutas y brotes en lo alto del árbol', jump: 'saltando de rama en rama', down: 'bajando del árbol', up: 'trepando a un árbol', forage: 'en el suelo, buscando bayas e insectos', flee: '¡subiendo a los árboles a los gritos!', sleep: 'durmiendo abrazado a los otros en una rama', bed: 'yendo a dormir con la tropa', ride: 'colgado del lomo de su madre' };
+// Qué está haciendo, con la fruta que tiene en la mano o la que va a buscar.
+export function monkeyDoing(c) {
+  if (GOOD_NAMES[c.fr] && (c.s === 'eat' || c.s === 'forage')) return `comiendo ${GOOD_NAMES[c.fr]}${c.s === 'eat' ? ' arriba del árbol' : ' del suelo'}`;
+  if (c.fr === 'leaf' && c.s === 'eat') return 'comiendo hojas y brotes en lo alto del árbol';
+  if (c.fr === 'berries' && c.s === 'forage') return 'en el suelo, comiendo bayas';
+  if (c.frGo != null && (c.s === 'walk' || c.s === 'jump' || c.s === 'up')) return 'yendo a buscar fruta madura';
+  return MONKEY_DOING[c.s] ?? 'en los árboles';
+}
 export function monkeyInfo(grid, c) {
   const T = troopOf(grid.critterState ?? {}, c.troop), n = (grid.critters ?? []).filter(m => m.k === 'monkey' && !m.gone && m.troop === c.troop).length;
   const name = c.young ? 'Monito' : c.sex === 'F' ? 'Mona' : 'Mono';
-  return `<strong>${name}</strong>${T ? `Tropa ${T.name} · ${n} monos` : 'En el bosque'} · ${MONKEY_DOING[c.s] ?? 'en los árboles'} · Viven en tropa en el bosque: comen frutas, brotes y bayas, y en el suelo grillos, saltamontes y orugas. Si ven un zorro, un lobo, una serpiente o un oso, gritan y suben todos a los árboles. Las águilas cazan a los chicos. Cada mona tiene una cría por año, que lleva en el lomo`;
+  return `<strong>${name}</strong>${T ? `Tropa ${T.name} · ${n} monos` : 'En el bosque'} · ${monkeyDoing(c)} · Viven en tropa en el bosque: comen bananas, manzanas, cerezas, naranjas, brotes y bayas, y en el suelo grillos, saltamontes y orugas. Si ven un zorro, un lobo, una serpiente o un oso, gritan y suben todos a los árboles. Las águilas cazan a los chicos. Cada mona tiene una cría por año, que lleva en el lomo`;
 }
