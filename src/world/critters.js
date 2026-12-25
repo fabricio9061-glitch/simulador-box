@@ -598,7 +598,11 @@ function hatchDucks(grid, rng, m, L, tick) {
   say(grid, `q${m.L}`, tick, 300, m.x, m.y - 0.8, `¡Nacieron ${m.eggs} patitos!`, '#eaf2d0');
   m.eggs = 0; m.nx = m.ny = m.hatch = m.laid = undefined;
   const p = backToWater(grid, L, m.x, m.y);
-  if (p) { m.s = 'go'; m.tx = p[0]; m.ty = p[1]; m.v = 0.01; m.then = 'idle'; } else { m.s = 'idle'; m.t = 30; }
+  if (p) {                                                              // y sigue un poco agua adentro, para que entre toda la fila
+    const far = Math.hypot(p[0] - m.x, p[1] - m.y) || 1, ux = (p[0] - m.x) / far, uy = (p[1] - m.y) / far;
+    for (let k = 0; k < 5 && duckWater(grid, p[0] + ux * 0.5, p[1] + uy * 0.5); k++) { p[0] += ux * 0.5; p[1] += uy * 0.5; }
+    m.s = 'go'; m.tx = p[0]; m.ty = p[1]; m.v = 0.01; m.then = 'idle';
+  } else { m.s = 'idle'; m.t = 30; }
 }
 // Patito: va en fila detrás de su madre (o del hermano de adelante) y hace lo mismo que ella.
 // El patito tiene su propia cabeza: va detrás de la madre (o del hermano de adelante), pero el curioso se aparta a
@@ -628,7 +632,13 @@ function duckling(grid, d, env) {
     if (duckWater(grid, x, y)) { d.own = { x, y, t: 60 + Math.floor(Math.random() * (80 + curious * 160)) }; return; }
   }
   const gap = lead.young ? 0.38 : 0.5, hx = lead.hx ?? 1, hy = lead.hy ?? 0;
-  const tx = lead.x - hx * gap, ty = lead.y - hy * gap, dist = Math.hypot(tx - d.x, ty - d.y);
+  let tx = lead.x - hx * gap, ty = lead.y - hy * gap;
+  if (!mom.land && duckWater(grid, mom.x, mom.y) && !duckWater(grid, tx, ty)) {   // ella ya nada y el lugar de la fila cae en la orilla: entra al agua, a su lado
+    const a = (d.e ?? 0) * 2.4;
+    tx = mom.x + Math.cos(a) * 0.4; ty = mom.y + Math.sin(a) * 0.25;
+    if (!duckWater(grid, tx, ty)) { tx = mom.x; ty = mom.y; }
+  }
+  const dist = Math.hypot(tx - d.x, ty - d.y);
   const hurry = scared || (d.peep ?? -1e9) > tick - 80 ? 1.6 : 1;
   if (dist > 0.04) move(d, tx, ty, Math.min(0.045 * hurry, (0.012 + dist * 0.25) * (0.8 + bold * 0.4)));
   if (tick % 30 === ((d.e ?? 0) % 30) && !d.land) {                    // una trucha grande desde abajo: se come patitos
