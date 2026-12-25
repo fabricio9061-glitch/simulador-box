@@ -2,48 +2,49 @@ import { wetAt as inWater } from '../world/anywhere.js';
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=334';
-import { drawMine } from './mine.js?v=334';
-import { drawBearDen } from './bear-den.js';
+import { drawCave } from './caves.js?v=335';
+import { drawMine } from './mine.js?v=335';
+import { drawBearDen } from './bear-den.js?v=335';
 import { fruitLevel } from '../world/harvest.js';
-import { settings } from '../core/settings.js?v=334';
-import { drawBorders } from './borders.js?v=334';
-import { drawWallPiece, GROUND } from './walls.js?v=334';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=334';
+import { settings } from '../core/settings.js?v=335';
+import { drawBorders } from './borders.js?v=335';
+import { drawWallPiece, GROUND } from './walls.js?v=335';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=335';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=334';
+import { drawHoneyDrip } from './insects.js?v=335';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=334';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=334';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=335';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=335';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=334';
-import { humanRig, humanFar } from './rig-human.js?v=334';
-import { dressed } from './realm-cloth.js?v=334';
-import { drawFlag } from './flags.js?v=334';
+import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=335';
+import { humanRig, humanFar } from './rig-human.js?v=335';
+import { dressed } from './realm-cloth.js?v=335';
+import { drawFlag } from './flags.js?v=335';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=334';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=334';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=334';
+import { framed } from './build-kit.js?v=335';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=335';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=335';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js?v=334';
-import { tallItems, drawTall } from './flowers.js?v=334';
-import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=334';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=334';
+import { drawDead, heapFrame } from './dead.js?v=335';
+import { tallItems, drawTall } from './flowers.js?v=335';
+import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=335';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=335';
+import { statesOf, pushStates, drawStates, drawZ } from './status-icons.js?v=335';
 import { searNow } from '../world/sear.js';
-import { markItems, drawMark } from './landmarks.js?v=334';
+import { markItems, drawMark } from './landmarks.js?v=335';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=334';
+import * as CRITTERS from './critters.js?v=335';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -357,45 +358,11 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.fillStyle = '#5e3d22'; ctx.fillRect(bx - scale, byy - scale, scale * 2, scale * 0.8);
       ctx.fillStyle = '#f2c94c'; ctx.fillRect(bx - scale * 0.7, byy - scale * 0.2, scale * 1.4, scale * 1.4);
     }
-    const sick = !carcass && w.get(e, 'Sick');
-    if (sick && cam.z > 0.8) {                                                // enfermo: burbuja verde; en tratamiento, cruz roja
-      const ix = cx + 3.5 * u, iy = headTop - 3 * u + Math.sin((timeMs + phase) / 300) * 0.4 * u, treated = sick.treatedUntil > (grid?.tickNow ?? 0);
-      ctx.fillStyle = INK; ctx.fillRect(ix - 0.5 * u, iy - 0.5 * u, 4 * u, 4 * u);
-      ctx.fillStyle = treated ? '#f4f1ea' : '#8fd45f'; ctx.fillRect(ix, iy, 3 * u, 3 * u);
-      ctx.fillStyle = treated ? '#d23a4a' : '#3f8a34';
-      if (treated) { ctx.fillRect(ix + u, iy + 0.3 * u, u, 2.4 * u); ctx.fillRect(ix + 0.3 * u, iy + u, 2.4 * u, u); }
-      else { ctx.fillRect(ix + 0.5 * u, iy + 0.8 * u, 0.7 * u, 0.7 * u); ctx.fillRect(ix + 1.8 * u, iy + 0.8 * u, 0.7 * u, 0.7 * u); ctx.fillRect(ix + 0.7 * u, iy + 2 * u, 1.6 * u, 0.5 * u); }
-    }
-    const mood = !carcass && w.get(e, 'Mood');
-    if (mood && cam.z > 0.8 && (mood.break || mood.stress > 0.75)) {          // estrés: nube gris con rayo; en crisis, calavera, lluvia o espiral
-      const k = mood.break?.kind, ix = cx - 7 * u, iy = headTop - 3.5 * u + Math.sin((timeMs + phase) / 260) * 0.5 * u;
-      const px = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(ix + x * u, iy + y * u, ww * u, hh * u); };
-      if (k === 'furia') {
-        px(-0.5, -0.5, 5, 5.5, INK); px(0, 0, 4, 3, '#f4f1ea'); px(0.5, 3, 3, 1.5, '#f4f1ea');
-        px(0.6, 1, 1, 1.1, '#d23a4a'); px(2.4, 1, 1, 1.1, '#d23a4a'); px(1, 3.3, 0.5, 1.2, INK); px(2.5, 3.3, 0.5, 1.2, INK);
-      } else if (k === 'vagar') {
-        px(-0.5, -0.5, 5, 5, INK); px(0, 0, 4, 4, '#b48ee8'); px(1, 1, 2, 2, '#4b2e7a'); px(2, 1.5, 1, 0.8, '#b48ee8'); px(1.5, 2, 0.8, 0.6, '#f4f1ea');
-      } else {
-        const dark = k === 'apatia', c = dark ? '#5b6a86' : '#a7aebc';
-        px(-0.5, 0.5, 6, 3.5, INK); px(0.5, -0.5, 3.5, 2, INK); px(0, 1, 5, 2.5, c); px(1, 0, 2.5, 1.5, c);
-        if (dark) { const d = ((timeMs + phase) / 120) % 3; px(0.8, 4 + d * 0.4, 0.6, 1, '#7fb8ff'); px(2.6, 4.6 + d * 0.3, 0.6, 1, '#7fb8ff'); }
-        else { px(2, 3.2, 1, 1.2, '#f2c94c'); px(1.4, 4.2, 1, 1, '#f2c94c'); }
-      }
-    }
-    if (brain?.asleep && cam.z > 1) {                                         // Zzz: tres letras que suben, crecen y se apagan
-      const deep = brain.hibernating || /profundo/.test(brain.job?.label ?? ''), side = p.face < 0 ? -1 : 1, period = deep ? 2800 : 2000;
-      for (let k = 0; k < 3; k++) {
-        const t = ((timeMs + phase + k * period / 3) % period) / period;
-        ctx.globalAlpha = Math.min(1, (1 - t) * 1.6);
-        const zu = TILE * cam.z / 6;                                           // tamaño según el zoom, no según el animal
-        ctx.font = `bold ${Math.max(9, Math.round((2.2 + t * 1.6) * zu * (deep ? 1.25 : 1)))}px "Tiny5", sans-serif`;
-        const zx = cx + dw * 0.3 * side + side * t * 2.2 * zu + Math.sin(t * 6 + k) * zu * 0.4, zy = by - dh * 0.75 - t * 4 * zu;
-        ctx.fillStyle = '#1b1712'; ctx.fillText(deep ? 'Z' : 'z', zx + 1, zy + 1);
-        ctx.fillStyle = deep ? '#c9d7ff' : '#eef2ff'; ctx.fillText(deep ? 'Z' : 'z', zx, zy);
-      }
-      ctx.globalAlpha = 1;
-    }
+    if (!carcass && cam.z > 0.8)                                               // lo que le pasa, sobre la cabeza (status-icons.js)
+      pushStates(e, statesOf(w.get(e, 'Sick'), w.get(e, 'Mood'), grid?.tickNow ?? 0), cx, pose === 'lie' ? by - dh * 0.8 : headTop, hd ? scale : scale * 0.62, timeMs + phase);
+    if (brain?.asleep && cam.z > 1) drawZ(ctx, cx + dw * 0.3 * (p.face < 0 ? -1 : 1), by - dh * 0.75, hd ? scale : scale * 0.62, timeMs + phase, p.face < 0 ? -1 : 1, !!brain.hibernating || /profundo/.test(brain.job?.label ?? ''));
   }
+  drawStates(ctx);
 }
 
 // Plaza: el empedrado redondo (5x5 casillas) al ras del suelo; elegida, con un borde dorado.
