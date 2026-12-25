@@ -32,7 +32,7 @@ function collide(w, grid, e, m, p, x0, y0, sp, gates, tick) {
   const q = slide(grid, w, m, x0, y0 + FEET, p.x, p.y + FEET, girth(w, e, sp, id), tick, skip);
   if (!q.hit) return null;
   const qy = q.y - FEET;
-  if (grid.cost(Math.floor(q.x), Math.floor(qy), gates) === Infinity) { p.x = x0; p.y = y0; } else { p.x = q.x; p.y = qy; }
+  if (grid.cost(Math.floor(q.x), Math.floor(qy), gates) === Infinity || (id !== 'goat' && !openWay(grid, x0, y0 + FEET, q.x, q.y))) { p.x = x0; p.y = y0; } else { p.x = q.x; p.y = qy; }
   return q.hit;
 }
 
@@ -54,6 +54,10 @@ export function movementSystem(w, grid, tick = 0) {
       m.from = null;
       if (!m.path.length && !m.out && !m.swim && tick % 20 === e % 20 && !br?.inDen && !br?.inside && w.has(e, 'Health') && !w.has(e, 'Carcass') && w.get(e, 'Species').id !== 'goat' && grid.height?.cliff[Math.floor(p.y) * grid.w + Math.floor(p.x)] && grid.terrainPassable(Math.floor(p.x), Math.floor(p.y))) m.out = 1;   // quedó en medio de un paredón: baja como puede (anywhere.js)
       if (!m.path.length && !m.out && !m.swim && w.has(e, 'Health')) collide(w, grid, e, m, p, p.x, p.y, SPECIES[w.get(e, 'Species').id], true, tick);   // quedó metido en algo (lo soltaron ahí, creció un árbol): sale de a poco
+      if (!m.path.length && !m.out && !m.swim && !br?.inDen && !br?.inside && !br?.job?.leap && w.get(e, 'Species').id !== 'goat' && onWall(grid, p.x, p.y + FEET)) {   // quedó pisando el filo: se acomoda en lo firme de su casilla
+        const i = Math.floor(p.y + FEET) * grid.w + Math.floor(p.x), H = grid.height, dx = H.sx[i] - p.x, dy = H.sy[i] - FEET - p.y, d = Math.hypot(dx, dy) || 1, k = Math.min(d, 0.03);
+        if (!H.cliff[i]) { p.x += dx / d * k; p.y += dy / d * k; }
+      }
       if (m.vx || m.vy) { m.vx *= 0.5; m.vy *= 0.5; if (Math.abs(m.vx) + Math.abs(m.vy) < 0.002) m.vx = m.vy = 0; }
       continue;
     }
@@ -125,7 +129,11 @@ export function movementSystem(w, grid, tick = 0) {
     let px = p.x + m.vx, py = p.y + m.vy;
     // el envión lo llevaba contra el paredón: sigue por la línea del camino. Si ni así pasa (lo soltaron ahí), lo baja como puede
     if (tight && !who.climb && !openWay(grid, p.x, p.y + FEET, px, py + FEET)) {
-      const bx = tx - p.x, by = ty - p.y, bd = Math.hypot(bx, by) || 1, st = Math.min(speed, bd), ok = openWay(grid, p.x, p.y + FEET, p.x + bx / bd * st, p.y + by / bd * st + FEET);
+      let bx = tx - p.x, by = ty - p.y, bd = Math.hypot(bx, by) || 1, st = Math.min(speed, bd), ok = openWay(grid, p.x, p.y + FEET, p.x + bx / bd * st, p.y + by / bd * st + FEET);
+      if (!ok && !H.cliff[here]) {                                       // desde este rincón no se ve la línea: primero vuelve al lugar firme de su casilla
+        const cx = H.sx[here] - p.x, cy = H.sy[here] - FEET - p.y, cd = Math.hypot(cx, cy);
+        if (cd > 0.02 && openWay(grid, p.x, p.y + FEET, H.sx[here], H.sy[here])) { bx = cx; by = cy; bd = cd; st = Math.min(speed, bd); ok = true; }
+      }
       m.vx = bx / bd * st * (ok ? 1 : 0.35); m.vy = by / bd * st * (ok ? 1 : 0.35); px = p.x + m.vx; py = p.y + m.vy;
       if (!ok && !onWall(grid, p.x, p.y + FEET)) count(grid, 'paredonCruzado');
     }

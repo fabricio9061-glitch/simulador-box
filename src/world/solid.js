@@ -150,6 +150,7 @@ export const walker = c => R[c.k] != null && !c.gone && !c.away && !(c.z > 0.12)
 // Los paredones (height.js). Muchas van derecho a donde quieren: si en el medio hay uno, busca la vuelta por las cuestas y la sigue
 // (c.round) hasta pasarlo. Si no hay forma, después de un rato lo baja como puede.
 const NO_WALL = new Set(['owl', 'eagle', 'vulture', 'swallow', 'heron']);
+export const onFoot = c => walker(c) && !NO_WALL.has(c.k);
 function critterWall(grid, c, x0, y0, tick) {
   if (NO_WALL.has(c.k)) return false;
   const step = Math.hypot(c.x - x0, c.y - y0), v = c.via?.[0], gx = v ? v[0] : c.tx, gy = v ? v[1] : c.ty, H = grid.height;
