@@ -1,15 +1,16 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
-import { beastFrame } from '../render/beasts.js?v=295';
-import { humanFrame } from '../render/rig-human.js?v=295';
-import { portrait } from '../render/portrait.js?v=295';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=295';
-import { boatArt } from '../render/yard.js?v=295';
+import { readPixels } from '../render/read-pixels.js';
+import { beastFrame } from '../render/beasts.js?v=296';
+import { humanFrame } from '../render/rig-human.js?v=296';
+import { portrait } from '../render/portrait.js?v=296';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=296';
+import { boatArt } from '../render/yard.js?v=296';
 import { SPECIES } from '../data/species.js';
 import { hash } from '../core/rng.js';
-import { iconCanvas } from './icons.js?v=295';
-import { landCanvas } from './icons-land.js?v=295';
-import { townCanvas } from './icons-town.js?v=295';
+import { iconCanvas } from './icons.js?v=296';
+import { landCanvas } from './icons-land.js?v=296';
+import { townCanvas } from './icons-town.js?v=296';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -21,7 +22,7 @@ const SCENE = {
 };
 const make = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 function trim(src) {                                                    // el dibujo sin lo vacío de alrededor
-  const W = src.width, H = src.height, d = src.getContext('2d').getImageData(0, 0, W, H).data;
+  const W = src.width, H = src.height, d = readPixels(src.getContext('2d')).data;
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 40) { x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y); }
   if (x1 < 0) return src;
@@ -81,7 +82,7 @@ function draw(a) {
 // Sin ganar: la misma, en los verdes grises del panel y con poco contraste. secret: además tapada, con un candado.
 function dull(c, secret) {
   const [o, g] = make(SIZE); g.drawImage(c, 0, 0);
-  const im = g.getImageData(0, 0, SIZE, SIZE), d = im.data;
+  const im = readPixels(g), d = im.data;
   for (let i = 0; i < d.length; i += 4) {
     if (!d[i + 3]) continue;
     const x = (i / 4) % SIZE + 0.5 - SIZE / 2, y = Math.floor(i / 4 / SIZE) + 0.5 - SIZE / 2, l = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255, k = secret && hypot(x, y) < 18.8 ? 0.12 : 0.1 + round(l * 7) / 7 * 0.52;
