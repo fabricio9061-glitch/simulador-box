@@ -1,0 +1,38 @@
+// Qué casillas tapa el dibujo de cada construcción y de su fogata. Es la mitad de la regla «nada encimado»: todo lo que nace, se planta
+// o se corre pregunta acá (covered). La otra mitad, que acomoda lo que ya quedó mal, está en no-overlap.js.
+// (No importa casi nada a propósito: lo usan trees.js, plant-room.js, flower-room.js y spacing.js, y así no hay ciclos.)
+import { fireSpot } from './camp-fire.js';
+
+// [x0, x1, y0, y1] en casillas alrededor del pie. Son las medidas del dibujo de verdad (entity-render.js), sin aire de más.
+const HOUSE = [-2, 2, -3, 1], TINY = [0, 0, -1, 0], MINE = [-2, 2, -1, 1];
+const BOX = { camp: [-2, 2, -2, 1], plaza: [-2, 2, -2, 2], well: TINY, pile: TINY, stash: TINY, memorial: TINY };
+export const drawnBox = st => st.hall ? [-3, 3, -4, 1] : BOX[st.kind] ?? HOUSE;
+
+// Cada dibujo que hay en pie: { e, st, x, y, box }. La fogata del castillo va aparte, con su propio lugar.
+export function drawings(grid, w) {
+  const out = [];
+  for (const e of w.query('Structure', 'Position')) {
+    const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y);
+    if (st.kind === 'dock') continue;                                        // va sobre el agua
+    out.push({ e, st, x, y, box: drawnBox(st) });
+    if (st.hall && st.kind === 'camp') { const [fx, fy] = fireSpot(grid, p); out.push({ e, st, fire: true, x: Math.floor(fx), y: Math.floor(fy), box: [Math.floor(fx - 0.9) - Math.floor(fx), Math.floor(fx + 0.9) - Math.floor(fx), -1, 0] }); }
+  }
+  for (const m of grid.coalMines ?? []) if (m.prog > 0) out.push({ e: `mina${m.id}`, st: { kind: 'mina' }, x: m.x, y: m.y, box: MINE });   // la boca, sus rieles y el montón (coal-mine.js)
+  return out;
+}
+export const eachTile = (grid, d, f) => { for (let y = d.y + d.box[2]; y <= d.y + d.box[3]; y++) for (let x = d.x + d.box[0]; x <= d.x + d.box[1]; x++) if (grid.inside(x, y)) f(y * grid.w + x, y - d.y - d.box[2]); };
+// Las dos filas de adelante: un árbol ahí le echa la copa encima al edificio.
+export const inFront = d => ({ ...d, box: [d.box[0], d.box[1], d.box[3] + 1, d.box[3] + 2] });
+export function refreshCovered(grid, list) {
+  const set = new Set(), front = new Set();
+  for (const d of list) { eachTile(grid, d, i => set.add(i)); if (d.st.kind !== 'stash') eachTile(grid, inFront(d), i => front.add(i)); }
+  grid.drawnOver = set; grid.drawnFront = front;
+}
+// ¿El dibujo de una construcción tapa esta casilla?
+export const covered = (grid, i) => !!grid.drawnOver?.has(i);
+// ¿Un nido con el centro en (x, y) quedaría metido debajo de una carpa, una casa o un fuego? Mide poco más de una casilla.
+export const nestCovered = (grid, x, y) => [-0.6, 0, 0.6].some(a => [-0.6, 0, 0.3].some(b => covered(grid, Math.floor(y + b) * grid.w + Math.floor(x + a))));
+// ¿Un árbol acá taparía una construcción, por estar debajo o justo adelante?
+export const hidesHome = (grid, i) => covered(grid, i) || !!grid.drawnFront?.has(i);
+// ¿Hay acá algo macizo, que un yuyo de la casilla de al lado no puede pisar? Tronco, tocón, piedra, mata o edificio.
+export const solidAt = (grid, i) => !!(grid.tree[i] || grid.treeCutUntil?.[i] > (grid.tickNow ?? 0) || grid.ore?.[i] || grid.bush[i] || covered(grid, i));

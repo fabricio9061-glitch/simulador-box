@@ -15,15 +15,15 @@
 import { hash } from '../core/rng.js';
 import { B, BIOMES, RGB, FIRST_LAND } from '../world/biomes.js';
 import { vnoise as grid2, lerpArr } from './noise.js';
-import { noiseAt } from './lava-texture.js?v=329';
+import { noiseAt } from './lava-texture.js?v=330';
 import { hueShade } from './pixel-light.js';
-import { coneShape, coneSeed } from './volcano.js?v=329';
+import { coneShape, coneSeed } from './volcano.js?v=330';
 import { FARM } from '../world/farm.js';
 import { treeAt } from '../world/trees.js';
 import { slopeAt, RAMP_R } from '../world/height.js';
 import { onRock } from '../world/ground.js';
-import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=329';
-import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=329';
+import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=330';
+import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=330';
 
 export { GX };
 const PAD_ROCK = 26;                                           // puntos de más que se calculan alrededor: lo más alto que puede ser un paredón

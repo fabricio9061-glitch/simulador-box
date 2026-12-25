@@ -46,6 +46,7 @@ const FRUIT_LEAF = {                                                        // l
 };
 export function foliage(leaves, season, h) {
   if (leaves === 'dead') return h < 0.3 ? 'bare' : h < 0.78 ? 'rust' : 'red';   // seco de pie, en cualquier estación
+  if (leaves === 'withered') return h < 0.6 ? 'rust' : 'scorch';       // pino y acacia: no tienen dibujo pelado, se les seca la hoja encima
   if (FRUIT_LEAF[leaves]) return FRUIT_LEAF[leaves][season];
   const kind = leaves === 'autumn' ? 'maple' : leaves;                 // el que en otoño se pone rojo
   if (kind === 'pine') return season === 3 ? 'pine*' : 'pine';           // el asterisco: con nieve encima

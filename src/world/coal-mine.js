@@ -51,6 +51,7 @@ function mouthFits(grid, x, y) {
     const i = (y + dy) * grid.w + x + dx;
     if (busy(grid, i) || grid.bush[i] || (grid.tree[i] && grid.planted?.[i]) || (!dx && !grid.passable(x, y + dy, false))) return false;
   }
+  for (let dy = -1; dy <= 1; dy++) for (const dx of [-2, 2]) if (busy(grid, (y + dy) * grid.w + x + dx)) return false;   // a los costados van el dintel y el montón
   for (let dy = -2; dy < 0; dy++) for (let dx = -1; dx <= 1; dx++) if (busy(grid, (y + dy) * grid.w + x + dx)) return false;
   return !onCave(grid, x, y, 2) && !nearDen(grid, x, y, 4) && !near(grid.burrows, x, y, 2) && !near(grid.anthills, x, y, 2) && !near(grid.swallowNests, x, y, 3)
     && !(grid.volcanoes ?? []).some(v => Math.hypot(v.x - x, v.y - y) < 11);
@@ -64,7 +65,7 @@ export function clearFront(grid, m, tick) {
   return n;
 }
 
-// Pone las vetas, una vez por mundo (se guarda en grid.coalLaid); también en las partidas de antes de la v328. Van al lado de donde entra
+// Pone las vetas, una vez por mundo (se guarda en grid.coalLaid); también en las partidas de antes de la v330. Van al lado de donde entra
 // una boca: así toda veta que se ve se puede trabajar.
 export function layCoal(grid) {
   if (grid.coalLaid || !grid.ore) return 0;

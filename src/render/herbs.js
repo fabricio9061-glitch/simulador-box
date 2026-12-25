@@ -3,12 +3,13 @@
 // cada mata es lo que tiene de verdad (grid.fruit): los capullos abiertos, las flores o las hojas que todavía no juntaron.
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=329';
-import { windAt } from './grass.js?v=329';
+import { half } from './plants.js?v=330';
+import { windAt } from './grass.js?v=330';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
 import { plantOf, fruitLevel } from '../world/harvest.js';
 import { rimOf } from './pick-rim.js';
+import { nudge } from './apart.js';
 
 const UP = 14, GREEN = ['#22503a', '#35703c', '#52963f', '#84bc50', '#b6d870'], DRY = ['#4c3a30', '#6e5238', '#957444', '#b8985a', '#d6bc7c'];
 const memo = new Map(), kept = (k, f) => { let c = memo.get(k); if (!c) memo.set(k, c = f()); return c; };
@@ -106,8 +107,9 @@ const FALL = { apple: ['#e2553c', '#8a2434'], cherry: ['#d23a50', '#701634'], or
 function herbArt(grid, i, snowy, fr) {
   const p = plantOf(grid, i), season = grid.season ?? 0, tx = i % grid.w, ty = (i / grid.w) | 0, seed = grid.map.seed ?? 0;
   if (!p?.herb || ((p.id === 'chamomile' || p.id === 'mint') && (season === 3 || snowy > 0.5))) return null;   // la manzanilla y la menta pasan el invierno bajo tierra
-  return { img: herbTile(p.id, fruitLevel(grid, i), Math.floor(hash(tx, ty, seed + 961) * 6), fr, p.id === 'cotton' && season >= 2),
-    dx: Math.round((hash(tx, ty, seed + 962) - 0.5) * 6), dy: Math.round((hash(tx, ty, seed + 963) - 0.5) * 4) };
+  const tile = f => herbTile(p.id, fruitLevel(grid, i), Math.floor(hash(tx, ty, seed + 961) * 6), f, p.id === 'cotton' && season >= 2), b = rimOf(tile(1));   // se mide con el viento quieto, que no tiemble
+  const [dx, dy] = nudge(grid, i, Math.round((hash(tx, ty, seed + 962) - 0.5) * 6), Math.round((hash(tx, ty, seed + 963) - 0.5) * 4), { x0: b.x0, x1: b.x1, y0: b.y0 - UP });
+  return { img: tile(fr), dx, dy };
 }
 // Qué parte del mapa ocupa el dibujo de la mata, en casillas (para tocarla).
 export function herbSeen(grid, i, snowy) {

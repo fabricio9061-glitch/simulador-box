@@ -8,6 +8,7 @@ import { B } from './biomes.js';
 import { hash } from '../core/rng.js';
 import { ORE } from './ores.js';
 import { onCave, buildingTiles } from './ground.js';
+import { covered } from './drawn-room.js';
 
 const near = (list, x, y, r) => (list ?? []).some(o => !o.dead && !o.gone && Math.abs(Math.floor(o.x) - x) <= r && Math.abs(Math.floor(o.y) - y) <= r);
 const oreAround = (grid, x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy) && grid.ore?.[(y + dy) * grid.w + x + dx]) return true; return false; };
@@ -18,7 +19,7 @@ const busy = (grid, i) => grid.tree[i] || grid.treeCutUntil?.[i] || grid.bush[i]
 const ANT_BIOMES = new Set([B.meadow, B.savanna, B.hills, B.forest, B.cherry, B.desert]);
 // ¿La tierra sirve para que el hormiguero siga vivo? (si le construyen, aran o inundan encima, se muere)
 export const antSoil = (grid, i) => ANT_BIOMES.has(grid.map.bio[i]) && !grid.tree[i] && !grid.bush[i] && !grid.farm[i] && !grid.built[i] && !grid.plan[i]
-  && !grid.road?.[i] && !grid.blocked[i] && !(grid.lakeId?.[i] >= 0) && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !grid.cone?.[i];
+  && !grid.road?.[i] && !grid.blocked[i] && !(grid.lakeId?.[i] >= 0) && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !grid.cone?.[i] && !covered(grid, i);
 // ¿Entra el montículo sin pisar nada? Piedras, cuevas, oseras y madrigueras.
 export const moundRoom = (grid, x, y) => !oreAround(grid, x, y) && !onCave(grid, x, y, 1) && !near(grid.burrows, x, y, 1);
 export const antSpot = (grid, x, y) => grid.inside(x, y) && antSoil(grid, y * grid.w + x) && moundRoom(grid, x, y);
