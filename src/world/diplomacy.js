@@ -58,7 +58,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
       const t = temperOf(w, v.leader);
       d += t === 'tirano' ? -0.03 : t === 'generoso' ? 0.02 : 0;
     }
-    const kin = a.mother === (b.id ?? 0) || b.mother === (a.id ?? 0);   // una colonia y su madre: lazos de sangre, nunca se pelean
+    const kin = a.brokeFrom !== (b.id ?? 0) && b.brokeFrom !== (a.id ?? 0) && (a.mother === (b.id ?? 0) || b.mother === (a.id ?? 0));   // una colonia y su madre: lazos de sangre, nunca se pelean
     if (kin) d += 0.04;
     const dist = Math.hypot(a.center[0] - b.center[0], a.center[1] - b.center[1]);
     const young = [a, b].some(v => v.founded != null && tick - v.founded < 8 * TICKS_PER_DAY);   // a un pueblo recién fundado lo dejan tranquilo
@@ -92,7 +92,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
     const target = foes[Math.floor(rng() * foes.length)], tv = all.find(x => (x.id ?? 0) === target);
     if (!tv) continue;
     v.raid = { target, until: tick + TICKS_PER_DAY };
-    log(v, tick, `El líder mandó a ${soldiers} soldados a atacar ${factionOf(tv).name}`);
+    log(v, tick, `${v.leader != null && w.has(v.leader, 'Leader') ? { king: ['El rey', 'La reina'], gov: ['El gobernador', 'La gobernadora'], leader: ['El líder', 'La líder'] }[w.get(v.leader, 'Leader').rank ?? 'leader'][w.get(v.leader, 'Sex')?.sex === 'F' ? 1 : 0] : 'El pueblo'} mandó a ${soldiers} soldados a atacar ${factionOf(tv).name}`);
   }
 }
 

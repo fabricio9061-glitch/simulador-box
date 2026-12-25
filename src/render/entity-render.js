@@ -34,7 +34,7 @@ import { drawDead, heapFrame } from './dead.js?v=276';
 import { oreItems, drawOres } from './ores.js?v=276';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=277';
+import * as CRITTERS from './critters.js?v=278';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
