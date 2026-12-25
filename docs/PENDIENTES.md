@@ -6,6 +6,9 @@
 
 | Qué | Qué pidió el dueño | Estado |
 |---|---|---|
+| Volver al cocodrilo **visto desde arriba** en el agua | 2026-12-25, sobre la captura de la boca nueva (v275): "Esto me gusta mas deja los cocodrilos asi". Lo escribió **después** de pedir el anterior, así que vale esto. | Sin empezar. La v279 lo sacó. El dibujo está entero en `git show a32c9d2` (la v276): `caimanAbove`, `limb` y `jaws` en `src/render/from-above.js`; `drawCaiman`, `crocWet` y `along` en `src/render/critters.js` (se llama con `t`); la presa en las fauces según `hx, hy` en `src/world/caimans.js`; y tocarlo a lo largo del cuerpo en `critterNear` de `src/world/critters.js`. Traer solo eso, sin pisar lo que cambió después. En su video se veía que gira en el lugar como una aguja: convendría que gire solo si avanza, y patas más pegadas al cuerpo. |
+| Que los peces naden más natural | 2026-12-25: "Trata de mejorar la animación de los peces nadando porque se vea más natural" | A medias, en la rama `claude/project-thread-1hedbv` (último commit, sin publicar). En su video iban duros, casi sin mover la cola, muy lentos, y las manchas titilaban. **Hecho:** envión de coletazos y deslizamiento, camino un poco curvo (`steer.js`), cola que ondula y remata el coletazo, aletas que se pliegan, manchas grandes y fijas (`from-above.js`), y nadan más rápido (`pond-life.js`). **Falta:** mirarlo de cerca cuadro por cuadro, probar varios días en las semillas 2026, 11 y 777 (nadan más rápido y puede cambiar la caza), correr `revisar.mjs`, número de versión, README y `ARTE.md`. |
+| Zorro durmiendo sobre el agua, y hormigueros | 2026-12-25: "Aca hay dos errores el zorro durmiendo sobre el agua y los hormigueros no se sienten integrados con el suelo ademas que son mas grande que un arbol" | Sin empezar en esta rama. Los hormigueros se dibujan en `src/render/diggings.js`. |
 
 ## Sin probar en aparatos de verdad
 
