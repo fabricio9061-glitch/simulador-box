@@ -28,7 +28,7 @@ function woodFor(b, r, r2) {
   return null;
 }
 // En la tierra radiactiva los árboles que había se secan de pie, con la hoja color óxido.
-const DEAD = Object.fromEntries(['oak', 'birch', 'pine', 'acacia'].map(k => [k, [k, 'dead']]));
+const DEAD = Object.fromEntries(['oak', 'birch', 'pine', 'acacia'].map(k => [k, [k, k === 'pine' || k === 'acacia' ? 'withered' : 'dead']]));
 const dry = t => t && (DEAD[t[0]] ?? DEAD.oak);
 export function wildTreeKind(map, i) {
   return map.rad?.[i] ? dry(livingTree(map, i, map.under?.[i] ?? B.meadow)) : livingTree(map, i, map.bio[i]);
