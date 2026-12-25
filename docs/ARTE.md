@@ -319,12 +319,13 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Ropa:** túnica corta con cinturón, pantalón de lana y botas; ellas, vestido hasta la bota que sigue a las piernas (`skirt`). Seis tonos por tela, hombros con luz.
 - **Lo que lleva puesto o cargado** se pinta dentro del cuerpo (`outfit` en `entity-render.js`), nunca como rectángulos encima.
 - **Los viejos** encanecen.
+- **Pelea y arco** (vNNN, `rig-human.js`): la piña es un gesto de 9 ticks que marca la simulación (`brain.swing`), no el reloj; con la guardia alta entre golpe y golpe. El moretón es un ojo morado y la mejilla hinchada, y dura día y medio. El arco va cruzado en la espalda con las plumas a la vista; tensado, la cuerda hace una V. La postura de tirar es `bow`; la de cabeza baja, `head`.
 - **El espantapájaros** (`render/scarecrow.js`) usa el grano de la gente, medio punto de los edificios.
 
 ## Muertos, fuego y noche
 
 - El muerto se dibuja con su propio cuerpo, tumbado y con las patas tiesas hacia arriba (con las patas abajo parecía echado). Sangre solo si lo mataron o lo comieron. Después costillas y huesos (`render/dead.js`).
-- **Despedir a los muertos** (v343, `render/tombs.js` y `sorrow` en `rig-human.js`): el cuerpo envuelto va en tela cruda atada, sobre una camilla de ramas. Las lápidas son de piedra con musgo y flores al pie; las cenizas, una urna de madera bajo un techito; la de quien manda, 40x40, con gradas, paño rojo y corona. Los que lo despiden tienen postura propia: de rodillas (`grieve`), cabeza baja (`bow`), mano en la nariz (`cover`). Alrededor de una tumba queda una casilla libre, dos si es la grande.
+- **Despedir a los muertos** (v343, `render/tombs.js` y `sorrow` en `rig-human.js`): el cuerpo envuelto va en tela cruda atada, sobre una camilla de ramas. Las lápidas son de piedra con musgo y flores al pie; las cenizas, una urna de madera bajo un techito; la de quien manda, 40x40, con gradas, paño rojo y corona. Los que lo despiden tienen postura propia: de rodillas (`grieve`), cabeza baja (`head`), mano en la nariz (`cover`). Alrededor de una tumba queda una casilla libre, dos si es la grande.
 - El que muere por un rayo o quemado queda negro, con alguna brasa, sin sangre.
 - La llama depende de lo que arde: baja en el pasto, en la copa y al pie del árbol, grande en las casas.
 - **Un ser que se quema** (`render/burning.js`, v284): lenguas sueltas con el punto del animal, las altas detrás y las bajas adelante, más rojas que las del incendio y con el borde bordó (`#70161e`), porque sobre la lava amarilla la llama amarilla se pierde. Lo que más se nota es el cuerpo, que se pone negro por manchones (`charred`). Achicar los cuadros del incendio no sirvió: quedaban bolas.
