@@ -231,8 +231,8 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - Una explosión son bolas que se inflan, se enfrían (blanco, amarillo, naranja, rojo) y terminan en humo tibio, nunca gris puro. El punto es el del suelo (8 por casilla) y va a 16 cuadros por segundo. El polvo corre al ras en una franja despareja, no en bolas sueltas.
 - La tierra radiactiva es ceniza `#8d8672` partida en placas, con musgo `#949c3e`. Los árboles son los que había, secos y color óxido. Nada de verde flúor: lo que brilla son pocas motas, de noche.
-- Lo que le crece (vNNN, `src/render/waste-life.js`): costra negra fina y cortada (si es maciza parece un animal echado), setas, hojarasca óxido y ajenjo gris verdoso de 2 a 5 tallos de distinto alto, corridos de la grilla (parejos parecen una cerca). Las hojas `sickly` son ralas y amarillentas; el pino `forked` no tiene punta.
-- Las marcas de los animales (vNNN, `src/render/marks.js`) son una mezcla sobre el dibujo terminado: manchas blancas, oscuro, blanco entero, pelado. No hay que dibujar cada especie de nuevo.
+- Lo que le crece (v339, `src/render/waste-life.js`): costra negra fina y cortada (si es maciza parece un animal echado), setas, hojarasca óxido y ajenjo gris verdoso de 2 a 5 tallos de distinto alto, corridos de la grilla (parejos parecen una cerca). Las hojas `sickly` son ralas y amarillentas; el pino `forked` no tiene punta.
+- Las marcas de los animales (v339, `src/render/marks.js`) son una mezcla sobre el dibujo terminado: manchas blancas, oscuro, blanco entero, pelado. No hay que dibujar cada especie de nuevo.
 - `snag` es el árbol pelado sin nieve; `bare` lleva nieve y es solo para el invierno.
 
 ### El ícono del juego (v269)
