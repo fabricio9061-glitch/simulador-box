@@ -12,7 +12,18 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-(Nada pendiente: se hizo todo lo de esta lista.)
+- **Peleas a golpes, cuchillo, cuerda y arco con flechas** (25 dic: "Entre aldeanos pueden pelear a golpes no necesitan armas tambien podriamos agregar mas objetos que se puedan hacer con los recursos que hay en el mundo como espadas cuchillos arcos etc"; aprobado con "Arranca"). **A medias en la rama `claude/peleas-y-objetos`**, con `main` hasta la v330 adentro. No está publicada.
+  - **Reglas acordadas:** se pelean por enojo, celos, un robo o un reclamo. Casi siempre termina cuando uno afloja, con moretones y rencor, y los amigos los separan. El arma queda para la guerra o para el que perdió la cabeza. Cada objeto nuevo sirve para algo y sale de lo que ya hay. Los motivos salen de la mente de cada uno, y no hay textos flotantes.
+  - **Hecho:** peleas (`src/world/brawl.js`, `src/ai/jobs/brawl-jobs.js`): discutir, pegarse, aflojar, separar, moretones en la cara, celos, robar comida con hambre. Cuchillo, cuerda (algodón, cuero o corteza), arco, flechas (piedra, hueso, obsidiana o madera) y red de pesca (`src/world/bow.js`, `src/ai/jobs/bow-jobs.js`, `src/render/arrows.js`, recetas en `src/world/workshops.js`). Con arco cazan, defienden el pueblo del lobo y le tiran a los patos; juntan plumas en la orilla y buscan las flechas erradas. Dibujos en `rig-human.js`; sonido del arco en `foley.js`.
+  - **Visto andando:** antes de juntar con la v330, en casos preparados: discutir y pegarse, un amigo que los separa, matar un lobo a flechazos, cazar un pato. Después de juntar, en las semillas 2026, 11 y 777, con materiales y rencores puestos a mano: hacen arcos y flechas, discuten, se pelean y los separan, sin errores.
+  - **Falta, en este orden:**
+    1. Traer `main` y tomar el número siguiente (la rama dice 331, que ya está usado): `VERSION` y todos los `?v=331`, un solo número para todos los módulos.
+    2. Correr 12 días normales en 2026, 11 y 777 (`node herramientas/pruebas-peleas/days.mjs semilla 12 14`). Antes del último ajuste casi no había peleas solas: por eso el roce entre caracteres que chocan pasó de 0,015 a 0,035 (`src/world/social.js`), y eso **no se probó**. Tiene que haber algunas peleas, no todos los días.
+    3. En la semilla 11, una crisis de furia (`Breakdown`, `villager-jobs.js`) dejó a 9 de 14 con moretones. Mirar si es demasiado y si las crisis se contagian.
+    4. Ver el robo de comida (nunca se lo vio pasar en la prueba `s3.mjs`), ir a buscar la flecha errada, la red, carnear con cuchillo y las piñas de un reclamo entre reinos (`Expel`).
+    5. Probar lo que se tocó al juntar y no se corrió en su caso: cazar y tirarle a un pato en tierra de otro reino (`trackAbroad` en `HuntGame` y `ShootBird`). El sonido del arco tampoco se escuchó.
+    6. Mirar de cerca el arco en la espalda, abrir una partida guardada vieja, `revisar.mjs`, capturas sin nada encimado, y el registro (README, REGLAS, ARTE, ARQUITECTURA). Sacar `herramientas/pruebas-peleas/` si no se quiere conservar (necesita Playwright).
+  - **Para más adelante, en otra versión:** escudo (madera y cuero) y espada de hierro para los soldados; barro cocido de la orilla para vasijas que guardan más comida y para ladrillos.
 
 ## Preguntas abiertas para el dueño
 
