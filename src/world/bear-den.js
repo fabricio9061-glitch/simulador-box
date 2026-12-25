@@ -328,7 +328,7 @@ export function bearDenSystem(ctx, news) {
   for (let k = l.length - 1; k >= 0; k--) {
     const o = l[k], i = o.y * grid.w + o.x, inside = insideDen(w, o.id);
     const rock = o.cave != null, wet = !grid.passable(o.x, o.y, false), lava = grid.lava?.[i] > 0;
-    if (wet || lava || grid.built[i] || grid.farm?.[i]) {                   // el agua, la lava o una obra: los de adentro salen
+    if (wet || lava || grid.built[i] || grid.farm?.[i] || (!rock && grid.craterAt?.[i])) {   // el agua, la lava, una obra o el cráter de una bomba: los de adentro salen
       for (const e of inside) { const b = w.get(e, 'Brain'); leave(b); b.job = null; b.asleep = false; b.hibernating = false; b.cub = false; b.outOnce = true; b.nextThink = tick; }
       if (wet) { floatText(o.x + 0.5, o.y - 0.3, '¡Se inundó la osera!', '#a8d8ff'); news?.(`Se inundó la osera ${o.name}`); }
       l.splice(k, 1); continue;
