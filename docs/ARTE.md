@@ -159,6 +159,8 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Una cantera al borde de la sierra, v305](img/cantera.jpg)
 
+- **El carbón** (v328) es un manto ancho y casi negro con otro más fino al lado, y unos pocos puntos claros que brillan. Con tonos parecidos a los de la sombra de la sierra no se distinguía de una grieta: por eso es más oscuro que toda la roca.
+- **La boca de la mina** (`mine.js`): dos postes y un travesaño de madera contra la roca oscura, rieles de madera y un montón de carbón al costado que crece. Con gente adentro, un farol prendido; agotada, tablas cruzadas.
 - La obsidiana son lascas de vidrio paradas (`shards`).
 - Siete tonos por mineral, para que caigan en los mismos escalones que la roca:
 
@@ -167,6 +169,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 | Óxido | `#33262f` `#4a3238` `#654042` `#7f4f45` `#98624f` `#b07c62` `#c69a7e` |
 | Cuarzo | `#4a4859` `#65636f` `#84818a` `#a29ea3` `#bcb7b5` `#d2ccc4` `#e8e2d6` |
 | Oro | `#54402f` `#7a5a30` `#a27a34` `#c89a3a` `#e2b94c` `#f2d676` `#fdf0b4` |
+| Carbón | `#08080c` `#0c0b11` `#121118` `#191922` `#23242e` `#3a3d4a` `#9aa2b6` |
 | Obsidiana | `#15111f` `#211b31` `#31284b` `#493d6c` `#6f629c` `#a196cc` `#d3cbf2` |
 
 ### Nubes, algas, fuego e íconos (v265)
@@ -356,8 +359,8 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 
 - Están como variables en `:root` de `index.html`: usalas, no repitas el color.
 - **Letra:** Inter para todo lo que se lee. Tiny5 (pixel) solo para títulos y reloj; la anterior se cambió porque el 5 parecía un 8.
-- **PC:** barra baja pegada al borde de abajo con los cuatro botones (Mover, Terreno, Vida, Ver). Vida la abre a todo el ancho con las especies en una sola fila que se desliza (rueda o flechas; la manija las muestra todas). `--barh` es su alto real. Reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha abajo a la derecha.
-- **Celular:** una sola barra arriba y un panel bajo pegado al borde, con las especies en una fila que se desliza. Respetar los bordes seguros del teléfono (`--sl`, `--sr`, `--st`, `--sb`).
+- **PC:** barra baja pegada al borde de abajo con cinco botones (Mover, Terreno, Vida, Divinidad, Ver). Cualquier pestaña la abre a todo el ancho y con el mismo alto: manija, un renglón (buscador, pincel, ayuda o colores del mapa) y las fichas en una sola fila que se desliza (rueda o flechas; la manija las muestra todas). `--barh` es su alto real. Reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha abajo a la derecha.
+- **Celular:** una sola barra arriba y un panel bajo pegado al borde, con el mismo renglón y la misma fila en todas las pestañas. Respetar los bordes seguros del teléfono (`--sl`, `--sr`, `--st`, `--sb`).
 - **Fichas:** cuadros con número y una palabra ("Flaco", "Descansado"), y secciones plegables de una línea.
 - Íconos: 12x12 en `ui/icons.js`, 24x24 en `ui/icons-hd.js`, 32x24 en `ui/icons-life.js`.
 - Rechazado: azul marino con violeta y amarillo, carteles en el medio de la pantalla, demasiados íconos.

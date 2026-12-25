@@ -15,15 +15,15 @@
 import { hash } from '../core/rng.js';
 import { B, BIOMES, RGB, FIRST_LAND } from '../world/biomes.js';
 import { vnoise as grid2, lerpArr } from './noise.js';
-import { noiseAt } from './lava-texture.js?v=325';
+import { noiseAt } from './lava-texture.js?v=328';
 import { hueShade } from './pixel-light.js';
-import { coneShape, coneSeed } from './volcano.js?v=325';
+import { coneShape, coneSeed } from './volcano.js?v=328';
 import { FARM } from '../world/farm.js';
 import { treeAt } from '../world/trees.js';
 import { slopeAt, RAMP_R } from '../world/height.js';
 import { onRock } from '../world/ground.js';
-import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=325';
-import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=325';
+import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=328';
+import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=328';
 
 export { GX };
 const PAD_ROCK = 26;                                           // puntos de más que se calculan alrededor: lo más alto que puede ser un paredón
@@ -55,7 +55,7 @@ const TILL = [[62, 38, 36], [84, 53, 40], [108, 70, 44], [132, 89, 54], [156, 11
 const HEAP = [[84, 58, 46], [110, 78, 56], [136, 99, 66], [160, 121, 80], [184, 146, 98], [206, 172, 122]];     // tierra que sacó un animal
 const HOLE = [[26, 19, 24], [42, 30, 31], [62, 45, 38]], STRAW = [[92, 76, 44], [124, 102, 54], [156, 132, 68], [184, 160, 88], [208, 188, 116], [228, 212, 148]], ROOT = [[78, 54, 38], [122, 90, 60]], BONE = [[206, 196, 176], [238, 232, 214]];
 const hexes = l => l.split(' ').map(h => { const n = parseInt(h, 16); return [n >> 16, (n >> 8) & 255, n & 255]; });    // minerales, con los mismos siete escalones que la roca
-const RUST = hexes('33262f 4a3238 654042 7f4f45 98624f b07c62 c69a7e'), QUARTZ = hexes('4a4859 65636f 84818a a29ea3 bcb7b5 d2ccc4 e8e2d6'), GOLD = hexes('54402f 7a5a30 a27a34 c89a3a e2b94c f2d676 fdf0b4'), GLASS = hexes('15111f 211b31 31284b 493d6c 6f629c a196cc d3cbf2'), COAL = hexes('0f0e15 15141c 1c1b25 262630 34353f 4a4c58 747886');
+const RUST = hexes('33262f 4a3238 654042 7f4f45 98624f b07c62 c69a7e'), QUARTZ = hexes('4a4859 65636f 84818a a29ea3 bcb7b5 d2ccc4 e8e2d6'), GOLD = hexes('54402f 7a5a30 a27a34 c89a3a e2b94c f2d676 fdf0b4'), GLASS = hexes('15111f 211b31 31284b 493d6c 6f629c a196cc d3cbf2'), COAL = hexes('08080c 0c0b11 121118 191922 23242e 3a3d4a 9aa2b6');
 const SHELL = [[250, 240, 226], [226, 170, 150]], WRACK = [[148, 130, 80], [162, 142, 90]], WOOD = [[120, 88, 58], [176, 142, 100]];
 const burnt = (c, t) => mix(c, [142, 84, 62].map(q => Math.min(255, q * (0.42 + t * 0.15))), 0.34), old = c => mix(c, [34, 30, 38], 0.5);   // roca del volcán: con óxido, y la colada vieja
 const sandyB = b => b === B.beach || b === B.desert, P = {

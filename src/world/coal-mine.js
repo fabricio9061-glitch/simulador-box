@@ -64,7 +64,7 @@ export function clearFront(grid, m, tick) {
   return n;
 }
 
-// Pone las vetas, una vez por mundo (se guarda en grid.coalLaid); también en las partidas de antes de la v326. Van al lado de donde entra
+// Pone las vetas, una vez por mundo (se guarda en grid.coalLaid); también en las partidas de antes de la v328. Van al lado de donde entra
 // una boca: así toda veta que se ve se puede trabajar.
 export function layCoal(grid) {
   if (grid.coalLaid || !grid.ore) return 0;
@@ -161,7 +161,7 @@ export function mineScore(ctx, e, { job, store, room, inv }) {
   const have = countOf(store, 'coal'), goal = coalGoal(w, village);
   if (!on && (room < COAL_LOAD || (inv && total(inv) > inv.cap / 2) || have >= goal)) return 0;
   const cold = (village.plan?.left ?? 99) <= 8;                              // se viene el invierno
-  return have < goal * 0.4 || cold ? 0.3 : 0.22;
+  return have <= goal * 0.4 || cold ? 0.32 : 0.22;                            // 0,32: apenas antes que talar (0,31), que calienta menos
 }
 // Con carbón en el almacén la fragua calienta más: del mismo hierro salen dos. null si no hay con qué.
 export function coalForge(store, r) {

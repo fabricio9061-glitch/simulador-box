@@ -10,7 +10,7 @@ import { burrowLook } from '../world/warren.js';
 import { TILE } from './terrain-render.js';
 import { vnoise, lerpArr } from './noise.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
-import { craterAge } from '../world/bombs.js?v=325';
+import { craterAge } from '../world/bombs.js?v=328';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
@@ -165,9 +165,9 @@ export function seamAt(p, X, Y) {
   if (far > 1.15) return 0;
   const tilt = (hash(sd, 9, 21) > 0.5 ? 1 : -1) * (0.3 + hash(sd, 10, 21) * 0.45), w = (vnoise(X / 5.5, Y / 5, sd + 6) - 0.5) * 4.6, d = v - u * tilt + w, h = hash(X, Y, sd + 7);
   if (p.kind === ORE.COAL) {                                             // un manto negro y ancho, con otro más fino abajo, de borde neto
-    const e = Math.abs(d) - 2.1 * (1.1 - far * 0.75), e2 = Math.abs(d + 5.4) - 0.9 * (1.1 - far * 0.8);
+    const e = Math.abs(d) - 2.7 * (1.1 - far * 0.75), e2 = Math.abs(d + 5.8) - 1.2 * (1.1 - far * 0.8);
     if (Math.min(e, e2) > 0 || (far > 0.9 && h < (far - 0.9) * 3)) return 0;
-    out.t = h > 0.86 ? 1.6 : h < 0.3 ? -0.6 : 0; return M.COAL;
+    out.t = h > 0.9 ? 3 : h < 0.3 ? -0.6 : 0; return M.COAL;
   }
   if (p.kind === ORE.IRON) {                                             // capas de óxido, más anchas cerca del medio, con el corazón más vivo
     const band = Math.abs(((d + 38.6) % 5.6) - 2.8), wide = 1.9 * (1 - far * 0.8) + (vnoise(X / 3.4, Y / 3, sd + 8) - 0.5) * 1.6;
