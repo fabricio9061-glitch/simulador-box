@@ -16,11 +16,12 @@ import { opinion, bond, FRIEND } from '../world/social.js';
 import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
+import { GOOD_FOODS } from '../data/harvest.js';
 
 const TPD = TICKS_PER_DAY;
-const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28 };   // cuánto llena cada cosa (como FOODS)
-export const FOOD_JOBS = { Forage: 'juntar bayas', FishShore: 'pescar desde la orilla', FishBoat: 'pescar en barco', HuntGame: 'cazar', Farm: 'trabajar el campo', Honey: 'buscar miel' };
-const JOB_SKILL = { Forage: 'gather', FishShore: 'fish', FishBoat: 'fish', HuntGame: 'hunt', Farm: 'farm', Honey: 'gather', Chop: 'wood', Mine: 'mine', MineIron: 'mine', Build: 'build', Upgrade: 'build', Feed: 'herd', Fodder: 'herd', Milk: 'herd', Shear: 'herd', Tame: 'herd' };
+const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
+export const FOOD_JOBS = { Forage: 'juntar bayas', PickFruit: 'cosechar los frutales', FishShore: 'pescar desde la orilla', FishBoat: 'pescar en barco', HuntGame: 'cazar', Farm: 'trabajar el campo', Honey: 'buscar miel' };
+const JOB_SKILL = { Forage: 'gather', PickFruit: 'gather', PlantOrchard: 'farm', FishShore: 'fish', FishBoat: 'fish', HuntGame: 'hunt', Farm: 'farm', Honey: 'gather', Chop: 'wood', Mine: 'mine', MineIron: 'mine', Build: 'build', Upgrade: 'build', Feed: 'herd', Fodder: 'herd', Milk: 'herd', Shear: 'herd', Tame: 'herd' };
 export const humOf = b => (b.hum ??= { y: {} });
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
 const gap = (w, a, b) => { const p = w.get(a, 'Position'), q = w.get(b, 'Position'); return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 1e9; };
@@ -134,7 +135,7 @@ export function gossip(ctx, e, o) {
   if (best && (O.y[best.k]?.n ?? 0) < H.y[best.k].n) {                    // el que probó menos escucha al que sabe
     const q = O.y[best.k];
     if (!q) O.y[best.k] = { v: best.v, n: 1, at: tick }; else q.v = Math.round((q.v + (best.v - q.v) * 0.25 * trust) * 1000) / 1000, q.at = tick;
-    return say({ t: 'food', k: best.k }, { FishShore: '¡Anda picando!', FishBoat: '¡Anda picando!', Forage: 'Hay bayas...', HuntGame: 'Vi buena caza', Farm: 'El campo rinde', Honey: 'Hay miel...' }[best.k]);
+    return say({ t: 'food', k: best.k }, { FishShore: '¡Anda picando!', FishBoat: '¡Anda picando!', Forage: 'Hay bayas...', PickFruit: 'Hay fruta madura...', HuntGame: 'Vi buena caza', Farm: 'El campo rinde', Honey: 'Hay miel...' }[best.k]);
   }
   for (const k of Object.keys(SKILLS)) if (skill(w, e, k) > 0.35 && skill(w, e, k) > skill(w, o, k) + 0.2 && rng() < 0.4) {   // le explica cómo se hace
     practice(ctx, o, k, 0.02); return say({ t: 'skill', k }, 'Te explico...');
@@ -165,7 +166,7 @@ export function humanThought(w, e, tick, fem) {
   if (H?.comfortedBy != null && tick - (H.comfortedAt ?? -1e9) < 200) return `${who(H.comfortedBy)} se quedó conmigo: me siento menos sol${fem ? 'a' : 'o'}.`;
   if (j && FOOD_JOBS[j.type]) {
     const best = bestYield(b);
-    if (H?.heard?.what.t === 'food' && H.heard.what.k === j.type && tick - H.heard.at < TPD) return `${who(H.heard.from)} me contó que ${{ FishShore: 'está picando', FishBoat: 'está picando', Forage: 'quedan bayas', HuntGame: 'hay buena caza', Farm: 'el campo está rindiendo', Honey: 'hay miel' }[j.type]}: pruebo yo.`;
+    if (H?.heard?.what.t === 'food' && H.heard.what.k === j.type && tick - H.heard.at < TPD) return `${who(H.heard.from)} me contó que ${{ FishShore: 'está picando', FishBoat: 'está picando', Forage: 'quedan bayas', PickFruit: 'hay fruta madura', HuntGame: 'hay buena caza', Farm: 'el campo está rindiendo', Honey: 'hay miel' }[j.type]}: pruebo yo.`;
     if (best?.k === j.type) return `De todo lo que probé, ${FOOD_JOBS[j.type]} es lo que más me rinde.`;
   }
   return '';

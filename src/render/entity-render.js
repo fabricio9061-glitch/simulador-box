@@ -5,6 +5,7 @@ import { drawCave } from './caves.js?v=291';
 import { drawBearDen } from './bear-den.js';
 import { drawBorders } from './borders.js?v=291';
 import { drawWallPiece, GROUND } from './walls.js?v=291';
+import { fruitLevel } from '../world/harvest.js';
 import { drawFields, cropItems, drawCrop } from './farms.js?v=291';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { drawHoneyDrip } from './insects.js?v=291';
@@ -43,14 +44,14 @@ const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
 
 const TICKS_HALF_DAY = TICKS_PER_DAY / 2;
 // El plano se ve como el edificio terminado, transparente (el muelle y la plaza tienen su propio dibujo).
-const PLAN_ART = { 5: 'barracks', 6: 'mill', 7: 'smithy', 9: 'healer', 12: 'granary', 13: 'apiary', 15: 'tavern' };
+const PLAN_ART = { 5: 'barracks', 6: 'mill', 7: 'smithy', 9: 'healer', 12: 'granary', 13: 'apiary', 15: 'tavern', 16: 'press' };
 // Una construcción con su borde (dorado si está elegida); de lejos, el mismo dibujo a la mitad.
 const build = (art, z, picked) => { const c = framed(art, picked); return z < HD_Z && !picked ? half(c) : c; };
 let snowy = 0;                                                                // cuánta nieve hay en los techos: 0, 0.4, 0.7 o 1
 const PIXEL = TILE / 8;
 // Dónde se dibujó cada ser corrido de su casilla (para que al tocarlo se elija el que se ve).
 export let drawnAt = new Map();
-const BUILDINGS = new Set(['barracks', 'smithy', 'mill', 'healer', 'storage', 'granary', 'apiary', 'tavern']);
+const BUILDINGS = new Set(['barracks', 'smithy', 'mill', 'healer', 'storage', 'granary', 'apiary', 'tavern', 'press']);
 // Copia achicada píxel a píxel (vecino más cercano), para dibujar crías y animales chicos con el mismo tamaño de píxel.
 const shrunk = new WeakMap();
 function pixelScale(src, f) {
@@ -417,7 +418,7 @@ function treeItems(grid, cam, vw, vh, list) {
   const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 2), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 3);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * grid.w + tx;
-    if (grid.tree[i]) { const k = treeAt(grid, i), burn = grid.fire?.[i]; if (k) list.push({ x: tx, y: ty + 0.85, hv: hives.get(i), k: [k[0], burn ? (burn > 200 ? 'scorch' : 'char') : leavesOf(k, tx, ty)] }); continue; }   // hv: panal colgado   // el que arde se tuesta y se ennegrece
+    if (grid.tree[i]) { const k = treeAt(grid, i), burn = grid.fire?.[i]; if (k) list.push({ x: tx, y: ty + 0.85, much: burn ? 0 : fruitLevel(grid, i), hv: hives.get(i), k: [k[0], burn ? (burn > 200 ? 'scorch' : 'char') : leavesOf(k, tx, ty)] }); continue; }   // hv: panal colgado   // el que arde se tuesta y se ennegrece
     const until = grid.treeCutUntil[i];
     if (!until || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i]) continue;
     const kind = treeAt(grid, i); if (!kind) continue;
@@ -523,7 +524,7 @@ function drawTree(ctx, cam, it, timeMs, grid) {
   if (it.snag) { put(snagFrame(it.snag === 1, Math.floor(hash(it.x, it.y | 0, 91) * 3), it.hot, pick)); return; }
   const [shape, leaves] = it.k, shade = shadowFrame(shape, leaves === 'bare');
   ctx.drawImage(shade, cx + (4 - shade.width / 2) * S, bottom - (1.5 + shade.height / 2) * S, shade.width * S, shade.height * S);
-  const img = treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), !!it.hv, pick), w = img.width * S;
+  const img = treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), !!it.hv, pick, it.much), w = img.width * S;
   const fa = canopyAlpha(it, it.x + 0.5 + jit / (TILE * cam.z), timeMs);
   if (fa < 1) ctx.globalAlpha = fa;
   swayDraw(ctx, img, cx - w / 2, bottom - 48 * S, w, 50 * S, S, it, timeMs, shape === 'pine' ? 0.6 : 1);

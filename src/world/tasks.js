@@ -8,18 +8,19 @@ import { FARM } from './farm.js';
 import { demand } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
+import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
 import { clutterIn } from './clearing.js';
 
 export const TASKS = {
-  farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Craft'] },
+  farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Craft', 'PlantOrchard'] },
   herder: { name: 'Pastor', nameF: 'Pastora', jobs: ['Tame', 'Feed', 'Fodder', 'Milk', 'Shear', 'CollectEgg', 'Butcher'] },
   builder: { name: 'Constructor', nameF: 'Constructora', jobs: ['Build', 'Upgrade', 'Uproot'] },
   logger: { name: 'Leñador', nameF: 'Leñadora', jobs: ['Chop', 'Uproot'] },
   miner: { name: 'Minero', nameF: 'Minera', jobs: ['Mine', 'MineIron', 'MineGold', 'MineObsidian'] },
   fisher: { name: 'Pescador', nameF: 'Pescadora', jobs: ['FishShore', 'FishBoat'] },
-  gatherer: { name: 'Recolector', nameF: 'Recolectora', jobs: ['Forage', 'Honey'] },
+  gatherer: { name: 'Recolector', nameF: 'Recolectora', jobs: ['Forage', 'PickFruit', 'PlantOrchard', 'Honey'] },
   hunter: { name: 'Cazador', nameF: 'Cazadora', jobs: ['HuntGame', 'Craft'] },   // el cazador talla sus lanzas
   crafter: { name: 'Artesano', nameF: 'Artesana', jobs: ['Craft'] },
 };
@@ -50,13 +51,14 @@ function needs(w, grid, v) {
     fisher: grid.fish ? (food < people * 8 ? 1.2 : 0.4) + urg * 0.6 : 0,
     gatherer: (food < people * 4 ? 2 : food < people * 8 ? 1 : 0.3) + urg * 0.8,
     hunter: (v.game?.g1 || v.game?.g0) ? (food < people * 4 ? 1.2 : food < people * 8 ? 0.6 : 0.2) + ((grid.season ?? 0) === 2 ? 0.4 : 0) + urg * 0.4 : 0,   // solo si hay presas que se puedan cazar
-    crafter: v.smithy != null || v.mill != null ? 0.5 : 0,
+    crafter: v.smithy != null || v.mill != null || v.press != null ? 0.5 : 0,
   };
 }
 
 export function tasksSystem(w, grid, v, tick) {
   if (tick % 200 || !v.center) return;
   v.coreR = coreRadius(w, v); [v.stumps, v.clutterBlock] = clutterIn(w, grid, v);   // lo que hay que despejar (árboles, tocones, arbustos)
+  v.orchardPlan = orchardPlan(grid, v, v.storage != null ? w.get(v.storage, 'Inventory') : null, [...w.query('Person')].length, tick);   // qué frutal o qué mata conviene plantar (world/harvest.js)
   const adults = [];
   for (const e of w.query('Person', 'Brain')) {
     const b = w.get(e, 'Brain');
@@ -86,7 +88,7 @@ export function tasksSystem(w, grid, v, tick) {
 }
 
 // En la IA: lo de su tarea pesa más, lo demás menos; si en su tarea no hay nada para hacer, ayuda en lo que haya.
-const FOOD_JOBS = new Set(['Forage', 'HuntGame', 'FishShore', 'FishBoat', 'Farm', 'Honey']);
+const FOOD_JOBS = new Set(['Forage', 'PickFruit', 'HuntGame', 'FishShore', 'FishBoat', 'Farm', 'Honey']);
 export function applyTask(o, task, lowFood = false) {
   const t = TASKS[task];
   if (lowFood === 2 && !(t?.jobs ?? []).some(k => FOOD_JOBS.has(k))) {   // hambre: constructores, leñadores y demás dejan lo suyo y salen a juntar

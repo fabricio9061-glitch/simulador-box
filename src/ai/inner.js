@@ -440,7 +440,7 @@ export function thoughtE(w, e, tick) {
     case 'Drink': return b.water?.mem ? 'Tengo sed: voy a la aguada que conozco.' : 'Tengo sed: voy a la orilla más cercana.';
     case 'Graze': { if (b.job?.cover) { const k = b.alarm && tick - b.alarm.at < 600 ? b.alarm.k : null; return `${k ? `Anda ${aName(k)} por acá` : 'Siento peligro cerca'}: como pegado a las matas, para meterme entre las ramas si viene.`; }
       const m = bestMemory(b, 'food', w.get(e, 'Position').x, w.get(e, 'Position').y, 40, tick); return n.hunger < 0.5 ? `Tengo mucha hambre: como${m?.k === 'pasto' ? ' donde recuerdo buen pasto' : ''}.` : 'Como pasto tranquilo.'; }
-    case 'EatBerries': return '¡Bayas maduras! Me las como.';
+    case 'EatBerries': return b.job?.fruit ? '¡Fruta caída del árbol! Me la como.' : '¡Bayas maduras! Me las como.';
     case 'Root': return 'Huelo algo rico: hozo a ver qué hay.';
     case 'Hunt': {
       const cf = b.confused && tick - b.confused.at < 120 ? b.confused : null;
@@ -520,6 +520,7 @@ export function thoughtP(w, e, tick) {
     case 'WarmUp': return 'Tengo frío: me acerco al fuego.';
     case 'Bathe': return 'Me voy a lavar.';
     case 'Forage': return n.hunger < 0.4 ? 'No hay comida guardada: salgo a juntar algo.' : 'Junto bayas para el almacén.';
+    case 'PlantOrchard': return 'Planto uno nuevo: en unos días va a dar para todos.';
     case 'HuntGame': return 'Salgo a cazar para la aldea.';
     case 'Extinguish': return '¡Fuego! Hay que apagarlo.';
     case 'Rescue': return '¡Hay un chico en el fuego! Lo saco.';

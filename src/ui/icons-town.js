@@ -27,7 +27,7 @@ const ART = {
   dock: () => { const p = pierFrame('E', 1); return stack(p.c.width, p.c.height, [p.u, 0, 0], [p.c, 0, 0]); },
   fence: () => row(1), palisade: () => row(11), wall: () => row(2), gate: () => row(3, 1),
 };
-for (const k of ['storage', 'granary', 'barracks', 'mill', 'smithy', 'healer', 'apiary', 'tavern']) ART[k] = color => small(buildingFrame(k, color));
+for (const k of ['storage', 'granary', 'barracks', 'mill', 'smithy', 'healer', 'apiary', 'tavern', 'press']) ART[k] = color => small(buildingFrame(k, color));
 
 export const townCanvas = (id, color) => ART[id](color);
 const urls = new Map();

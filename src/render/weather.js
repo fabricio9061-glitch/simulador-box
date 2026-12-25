@@ -54,7 +54,7 @@ export function drawStorm(ctx, grid, cam, tile, vw, vh, t, tick) {
 }
 
 // De noche: cada casa, taller y fogata echa un resplandor cálido que atraviesa el velo oscuro.
-const GLOW = { hut: 1, storage: 1.3, camp: 1.6, barracks: 1, healer: 1, smithy: 1.3, mill: 0.8, dock: 0.6, tavern: 1.4 };
+const GLOW = { hut: 1, storage: 1.3, camp: 1.6, barracks: 1, healer: 1, smithy: 1.3, mill: 0.8, dock: 0.6, tavern: 1.4, press: 1 };
 export function drawNightLights(ctx, w, cam, tilePx, vw, vh, dark, t) {
   if (dark < 0.15) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';

@@ -195,6 +195,18 @@ const DRAW = {
     a.box(2, 40, 3, 4, HONEY, 3.6); a.box(2, 40, 1, 4, HONEY, 5); a.box(1, 39, 4, 1, M.white, 5); a.box(5, 41, 1, 2, HONEY, 2);
     barrel(a, 47, 47, 7, 10); barrel(a, 54, 50, 7, 9);
   },
+  // Prensa de aceite: planta baja de piedra con techo de tejas y, adelante, la muela con su canaleta, las tinajas y las canastas de aceitunas.
+  press(a) {
+    const OIL = dye('#b8ac34'), OLIVE = dye('#7c8a3c'), g = { fx0: 6, fx1: 42, top: 36, base: 55, dx: 13, dy: -5, H: 17 };
+    walls(a, g, (b, x, y, u, v, k, side) => rubble(b, x, y, u + (side ? 40 : 3), v, k + 0.2, M.sand)); gableEnd(a, g, (b, x, y, u, v, k) => plaster(b, x, y, u, v, k + 0.4, M.white)); footing(a, g, 2);
+    door(a, 10, 43, 55, 8, OLIVE); win(a, 32, 42, 5, 5, { shut: OLIVE }); sideWin(a, g, 4, 42, 4, 5);
+    gable(a, g, tiles, M.tile, { sag: 1 });
+    for (let y = 47; y <= 58; y++) for (let x = 20; x <= 36; x++) { const u = (x + 0.5 - 28.5) / 8.5, top = Math.hypot(u, (y + 0.5 - 50.5) / 3.4) < 1, side = Math.abs(u) < 1 && y >= 50.5 && y < 54.5 + Math.sqrt(1 - u * u) * 3.4; if (top) { const d = Math.hypot(u, (y + 0.5 - 50.5) / 3.4); a.put(x, y, d > 0.78 ? M.stone : d > 0.55 ? OIL : M.stone, d > 0.78 ? 4.6 : d > 0.55 ? 3.4 : 2.8); } else if (side) a.put(x, y, M.stone, 3.6 - u * 1.6 - (y > 56 ? 0.8 : 0) - (nz(x >> 1, y >> 1, 8) < 0.3 ? 0.7 : 0)); }   // la pileta redonda
+    for (let y = 39; y <= 51; y++) for (let x = 24; x <= 32; x++) { const d = Math.hypot((x + 0.5 - 28.5) / 4.4, (y + 0.5 - 45.5) / 6.2); if (d < 1) a.put(x, y, M.stone, 4.4 - d * 1.2 - (x - 24) * 0.22 - (d < 0.24 ? 2.4 : 0)); }   // la muela parada
+    a.box(18, 45, 11, 1, M.beam, 3.6); a.box(18, 46, 11, 1, M.beam, 1.8);
+    for (const [x, y] of [[44, 48], [51, 50]]) { [4, 6, 7, 7, 7, 6, 5, 4].forEach((w, j) => { const l = x + ((7 - w) >> 1); for (let i = 0; i < w; i++) a.put(l + i, y + 1 + j, M.brick, 4.2 - i / w * 2.6 - (j > 6 ? 0.6 : 0)); }); a.box(x + 1, y, 5, 1, M.brick, 4.6); a.box(x + 2, y + 1, 3, 1, OIL, 4.2); }   // tinajas
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) if (j < 4 || (i && i < 8)) a.put(i, 53 + j, M.rope, (j ? 2.4 : 4) + ((i + j) % 2 ? 0.6 : -0.4) - i * 0.12); for (let i = 1; i < 8; i++) for (let j = 0; j < 3; j++) if (j || (i > 1 && i < 7)) a.put(i, 50 + j, OLIVE, 3 + (nz(i, j, 4) - 0.4) * 3.4);
+  },
   // Molino: torre redonda encalada, capota de tejuelas y cuatro aspas de lona sobre enrejado, que giran.
   mill(a, color, f) {
     sack(a, 4, 51); sack(a, 10, 50, M.rope); sack(a, 46, 51);

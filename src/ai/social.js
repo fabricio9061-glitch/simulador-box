@@ -8,6 +8,7 @@
 //   y se acuerda del lugar. Nadie le dice nada: lo tiene que haber visto (si estaba dormido o lejos, no se entera).
 // Los avisos (lo que comió alguien, a quién cazaron y dónde) se juntan durante el tick y se reparten cada medio minuto
 // entre los que estaban cerca de verdad.
+import { GOOD_FOOD_LIST, GOOD_NAMES } from '../data/harvest.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { SPECIES } from '../data/species.js';
 import { idOf, taste } from './diet.js';
@@ -100,7 +101,7 @@ export function learnTaste(c, prey, fromMom, id) {
 }
 
 // ---- la gente ----
-export const HUMAN_FOODS = { fish: 'pescado', meat: 'carne', milk: 'leche', egg: 'huevos', bread: 'pan', berries: 'bayas', honey: 'miel' };
+export const HUMAN_FOODS = { fish: 'pescado', meat: 'carne', milk: 'leche', egg: 'huevos', bread: 'pan', berries: 'bayas', honey: 'miel', ...Object.fromEntries(GOOD_FOOD_LIST.map(k => [k, GOOD_NAMES[k]])) };
 // Lo que le gusta a una persona (para la ficha del aldeano).
 export function humanTasteText(b) {
   if (!b) return '';

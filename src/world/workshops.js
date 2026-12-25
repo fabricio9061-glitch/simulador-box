@@ -1,4 +1,5 @@
 import { BUILD, placePlan } from './build.js';
+import { GOOD_SPOIL, GOOD_NAMES } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hutSite } from './housing.js';
 import { countOf } from '../entities/inventory.js';
@@ -7,11 +8,12 @@ import { dockSite } from './fishing.js';
 import { wantedHoe } from './hoe.js';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
-// Talleres: el molino hace pan con trigo; la herrería hace hachas, picos y espadas.
+// Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
 export const WORKSHOPS = {
   [BUILD.MILL]: { kind: 'mill', name: 'Molino', key: 'mill' },
   [BUILD.SMITHY]: { kind: 'smithy', name: 'Herrería', key: 'smithy' },
   [BUILD.HEALER]: { kind: 'healer', name: 'Casa de sanación', key: 'healer', list: 'healers' },
+  [BUILD.PRESS]: { kind: 'press', name: 'Prensa de aceite', key: 'press' },
   [BUILD.GRANARY]: { kind: 'granary', name: 'Granero', key: 'granary' },
   // Lugares comunes (los arma commons.js; acá están para contar como "un taller a la vez").
   [BUILD.APIARY]: { kind: 'apiary', name: 'Colmenar', key: 'apiary', commons: true },
@@ -20,6 +22,8 @@ export const WORKSHOPS = {
 };
 export const RECIPES = {
   bread: { at: 'mill', label: 'Moliendo trigo', cost: { wheat: 3 }, out: { bread: 2 }, ticks: 120 },
+  oil: { at: 'press', label: 'Prensando aceitunas para hacer aceite', cost: { olive: 4 }, out: { oil: 2 }, ticks: 140 },
+  sunoil: { at: 'press', label: 'Prensando semillas de girasol para hacer aceite', cost: { sunseed: 5 }, out: { oil: 2 }, ticks: 140 },
   axe: { at: 'smithy', label: 'Forjando un hacha', cost: { iron: 1, wood: 1 }, out: { axe: 1 }, ticks: 160 },
   pick: { at: 'smithy', label: 'Forjando un pico', cost: { iron: 1, wood: 1 }, out: { pick: 1 }, ticks: 160 },
   oaxe: { at: 'storage', label: 'Tallando un hacha de obsidiana', cost: { obsidian: 1, wood: 1 }, out: { axe: 1 }, ticks: 140 },   // sin herrería: filo de vidrio volcánico
@@ -34,6 +38,7 @@ export const RECIPES = {
   coat: { at: 'storage', label: 'Cosiendo un abrigo de cuero con aguja de hueso', cost: { hide: 2, bones: 1 }, out: { coat: 1 }, ticks: 160 },
   dcoat: { at: 'storage', label: 'Cosiendo un abrigo de plumón (cuero y plumas)', cost: { hide: 1, feather: 4, bones: 1 }, out: { coat: 1 }, ticks: 180 },
   wcoat: { at: 'storage', label: 'Tejiendo un abrigo de lana', cost: { wool: 3, bones: 1 }, out: { coat: 1 }, ticks: 180 },
+  ccoat: { at: 'storage', label: 'Tejiendo un abrigo de algodón', cost: { cotton: 5, bones: 1 }, out: { coat: 1 }, ticks: 180 },
   wspear: { at: 'storage', label: 'Haciendo una lanza de madera endurecida al fuego', cost: { wood: 2 }, out: { spear: 1 }, ticks: 90 },
   raft: { at: 'dock', label: 'Armando una balsa', cost: { wood: 6 }, boat: 'raft', ticks: 200 },
   boat: { at: 'dock', label: 'Construyendo un bote de pesca', cost: { wood: 12, wool: 2 }, boat: 'boat', ticks: 400 },
@@ -64,6 +69,10 @@ export function wantedRecipe(w, village, store, adults) {
   const hoe = wantedHoe(w, village, store, adults, has(w, village.smithy));   // sin azada no se ara
   if (hoe) return hoe;
   if (has(w, village.mill) && countOf(store, 'wheat') >= 6 && countOf(store, 'bread') < adults * 3) return 'bread';
+  if (has(w, village.press) && countOf(store, 'oil') < 6 + adults * 2) {   // siempre queda algo sin prensar, para plantar y sembrar
+    if (countOf(store, 'olive') >= 7) return 'oil';
+    if (countOf(store, 'sunseed') >= 9) return 'sunoil';
+  }
   const tav = tavernOf(w, village);
   if (tav != null && drinksIn(w, tav) < Math.max(8, adults)) {      // taberna: hidromiel si sobra miel, cerveza si sobra trigo
     if (countOf(store, 'honey') >= 6) return 'mead';
@@ -102,6 +111,7 @@ export function wantedRecipe(w, village, store, adults) {
     if (countOf(store, 'hide') >= 1 && countOf(store, 'feather') >= 4) return 'dcoat';
     if (countOf(store, 'hide') >= 2) return 'coat';
     if (countOf(store, 'wool') >= 5) return 'wcoat';                    // (la lana también hace falta para las velas)
+    if (countOf(store, 'cotton') >= 8) return 'ccoat';
   }
   if (has(w, village.smithy) && countOf(store, 'iron') >= 1 && countOf(store, 'wood') >= 2) {   // sin hierro no se forja (antes pedía piedra y el taller quedaba trabado)
     if (countOf(store, 'axe') < Math.ceil(adults / 3)) return 'axe';
@@ -132,20 +142,21 @@ export function workshopSystem(w, grid, village, tick) {
   const want = !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY
     : !has(w, village.healer) && !pending(BUILD.HEALER) && (village.huts.length >= 4 || [...w.query('Sick')].length > 0) ? BUILD.HEALER
-    : !has(w, village.granary) && !pending(BUILD.GRANARY) && village.huts.length >= 5 && (village.spoiled ?? 0) >= 10 ? BUILD.GRANARY : 0;   // granero cuando ya se perdió comida
+    : !has(w, village.granary) && !pending(BUILD.GRANARY) && village.huts.length >= 5 && (village.spoiled ?? 0) >= 10 ? BUILD.GRANARY
+    : !has(w, village.press) && !pending(BUILD.PRESS) && village.huts.length >= 3 && countOf(store, 'olive') + countOf(store, 'sunseed') >= 10 && countOf(store, 'stone') >= 6 ? BUILD.PRESS : 0;   // granero cuando ya se perdió comida
   if (grid.planList.some(i => WORKSHOPS[grid.plan[i]] && grid.planOwner[i] === (village.id ?? 0))) return;   // un taller a la vez (las chozas pendientes no lo frenan)
   const common = want ? null : commonsWant(w, grid, village, store, adults, pending);   // plaza con fogón, colmenar y taberna
   const site = common ? common[1] : want ? hutSite(grid, village, WORKSHOPS[want].kind) : null, kind = common ? common[0] : want;
   if (!site || !placePlan(grid, site[0], site[1], kind, village.id ?? 0)) return;
   if (site.why) (village.whys ??= {})[site[1] * grid.w + site[0]] = site.why;
-  (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `El líder ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación', [BUILD.GRANARY]: 'un granero para que no se eche a perder la comida', [BUILD.PLAZA]: 'una plaza con un fogón para juntarse a la noche', [BUILD.APIARY]: 'un colmenar para tener miel', [BUILD.TAVERN]: 'una taberna' }[kind]}${site.why ? `, ${site.why}` : ''}` });
+  (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `El líder ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación', [BUILD.GRANARY]: 'un granero para que no se eche a perder la comida', [BUILD.PRESS]: 'una prensa para hacer aceite', [BUILD.PLAZA]: 'una plaza con un fogón para juntarse a la noche', [BUILD.APIARY]: 'un colmenar para tener miel', [BUILD.TAVERN]: 'una taberna' }[kind]}${site.why ? `, ${site.why}` : ''}` });
 }
 
 // Comida que se echa a perder: una vez por día se pierde una parte de lo guardado en el almacén.
 // El pescado, la carne y la leche duran poco; las bayas y los huevos algo más; el trigo, las semillas y el pan casi nada.
 // Con granero (fresco, seco y sin ratones) se pierde mucho menos.
-export const SPOIL = { fish: 0.2, meat: 0.15, milk: 0.25, berries: 0.07, egg: 0.1, bread: 0.03 };
-const SPOIL_NAME = { fish: 'pescado', meat: 'carne', milk: 'leche', berries: 'bayas', egg: 'huevos', bread: 'pan' };
+export const SPOIL = { fish: 0.2, meat: 0.15, milk: 0.25, berries: 0.07, egg: 0.1, bread: 0.03, ...GOOD_SPOIL };
+const SPOIL_NAME = { fish: 'pescado', meat: 'carne', milk: 'leche', berries: 'bayas', egg: 'huevos', bread: 'pan', ...GOOD_NAMES };
 export function spoilSystem(w, village, tick) {
   if (!village || tick % TICKS_PER_DAY || village.storage == null) return null;
   const inv = w.get(village.storage, 'Inventory'); if (!inv) return null;

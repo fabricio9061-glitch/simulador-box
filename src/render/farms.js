@@ -2,6 +2,7 @@
 // wheat.js). De cerca, cada casilla de trigo se ordena con los aldeanos y animales, así quien camina por el campo queda metido
 // entre las espigas. La tierra arada la pinta ground.js.
 import { syncWheat, wheatFrame, drawWheat } from './wheat.js?v=291';
+import { drawRow } from './herbs.js?v=291';
 import { scarecrowFrame, SCARE_W, SCARE_H } from './scarecrow.js?v=291';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
@@ -26,7 +27,7 @@ export function drawFields(ctx, grid, cam, vw, vh, hd, timeMs) {
     const tx = i % W, ty = (i / W) | 0, x = cam.x + tx * t, y = cam.y + ty * t, st = grid.farm[i];
     if (x < -t || y < -t || x > vw || y > vh + t) continue;
     if (st === FARM.ZONED) drawZoned(ctx, grid, tx, ty, x, y, t);
-    else if (!hd && st >= FARM.SOWN) { drawWheat(ctx, i, 0, x, y, t, timeMs, true); drawWheat(ctx, i, 1, x, y, t, timeMs, true); }
+    else if (!hd && st >= FARM.SOWN) for (const row of [0, 1]) grid.crop[i] ? drawRow(ctx, grid, i, row, x, y, t, 1, true) : drawWheat(ctx, i, row, x, y, t, timeMs, true);
   }
 }
 // Campo marcado y sin arar: cordel por el borde y estacas en las esquinas.
@@ -62,6 +63,7 @@ export function drawCrop(ctx, cam, grid, it, timeMs) {
     ctx.fillStyle = 'rgba(20,16,30,0.24)'; ctx.fillRect(x + t / 2 - 3 * S, foot - S, 10 * S, 2 * S);
     ctx.drawImage(img, x + t / 2 - (SCARE_W / 2 + 1) * S, foot - (SCARE_H + 1) * S, (SCARE_W + 2) * S, (SCARE_H + 2) * S); return;
   }
-  drawWheat(ctx, it.crop, it.row, x, y, t, timeMs);
+  if (grid.crop[it.crop]) drawRow(ctx, grid, it.crop, it.row, x, y, t, windFrame(it.x, it.y | 0, timeMs));
+  else drawWheat(ctx, it.crop, it.row, x, y, t, timeMs);
 }
 function TILE_OF(cam) { return TILE * cam.z; }

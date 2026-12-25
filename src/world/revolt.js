@@ -2,6 +2,7 @@
 // distancia, cuántos pueblos tiene el rey, cómo se vive, el carácter del rey y si gobierna alguien de su familia. Cada adulto además
 // piensa por su cuenta (wantsOut). Con la lealtad por el piso y la mayoría en contra durante un día, el pueblo se separa: color propio,
 // rey propio. El rey viejo primero intenta calmarlos; si se van, casi siempre declara la guerra. La capital nunca se rebela.
+import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -74,7 +75,7 @@ function answer(w, root, v, cap, king, tick) {
   if (temperOf(w, king) === 'tirano') { tell(root, [v, cap], tick, `A ${theKing(w, king)} no le gustó que ${name} se queje: no piensa darle nada`); return; }
   if (v.incited != null || !from || !to || foodIn(from) < 30) { tell(root, [v, cap], tick, `A ${theKing(w, king)} no le gustan los rumores que llegan de ${name}`); return; }
   let left = 12;
-  for (const k of ['bread', 'wheat', 'berries', 'fish', 'meat']) { const n = Math.min(left, countOf(from, k)); if (n > 0) { from.items[k] -= n; to.items[k] = (to.items[k] ?? 0) + n; left -= n; } }
+  for (const k of ['bread', 'wheat', 'berries', 'fish', 'meat', ...GOOD_FOOD_LIST]) { const n = Math.min(left, countOf(from, k)); if (n > 0) { from.items[k] -= n; to.items[k] = (to.items[k] ?? 0) + n; left -= n; } }
   v.calmUntil = tick + 3 * TICKS_PER_DAY;
   tell(root, [v, cap], tick, `${upper(theKing(w, king))} mandó ${12 - left} de comida a ${name} para que se calmen`);
 }

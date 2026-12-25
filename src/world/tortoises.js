@@ -132,7 +132,7 @@ export function tortoiseStep(grid, rng, o, tick, env) {
       o.s = 'walk'; o.t = 0; break;
     }
     case 'eat': {                                                        // las bayas de las ramas bajas (se gastan)
-      if (o.t % 30 === 0) { if ((grid.berries[o.bush] ?? 0) >= 0.3 && grid.bush[o.bush]) { grid.berries[o.bush] -= 0.3; fed(o, 0.07); o.vw = Math.min(1, (o.vw ?? 1) + 0.03); o.gz = 1; } else o.t = 1; }
+      if (o.t % 30 === 0) { const f = grid.bush[o.bush] ? grid.berries : grid.fallen; if ((f?.[o.bush] ?? 0) >= 0.3) { f[o.bush] -= 0.3; fed(o, 0.07); o.vw = Math.min(1, (o.vw ?? 1) + 0.03); o.gz = 1; } else o.t = 1; }
       if (--o.t > 0 && (o.vf ?? 0) < 0.98) return;
       if (o.gz) { ate(o, 'bayas', true, 0.4); o.gz = 0; }
       o.s = 'walk'; o.t = 0; break;
@@ -159,7 +159,7 @@ function bodyHeat(grid, o, env) {
 }
 function arrive(grid, rng, o, n, tick, env) {
   if (n === 'graze') { o.s = 'graze'; o.t = 260 + Math.floor(rng() * 300); o.gz = 1; return true; }
-  if (n === 'eat') { if ((grid.berries[o.bush] ?? 0) < 0.3) return false; o.s = 'eat'; o.t = 300; o.face = o.bush % grid.w + 0.5 >= o.x ? 1 : -1; return true; }
+  if (n === 'eat') { if (((grid.bush[o.bush] ? grid.berries : grid.fallen)?.[o.bush] ?? 0) < 0.3) return false; o.s = 'eat'; o.t = 300; o.face = o.bush % grid.w + 0.5 >= o.x ? 1 : -1; return true; }
   if (n === 'rest') { o.s = 'rest'; o.t = 300 + Math.floor(rng() * 400); return true; }
   if (n === 'dig') { o.s = 'dig'; o.t = 420; return true; }
   return false;
@@ -177,9 +177,9 @@ function think(grid, rng, o, tick, env) {
     const p = underBush(grid, rng, o); if (p && goTo(grid, o, p[0], p[1])) { o.next = 'rest'; return; }
   }
   if ((o.warm ?? 1) < 0.35 && !env.wet && hour < 15) { o.s = 'bask'; o.t = 400; return; }
-  let bush = -1, bd = 7;                                                // un arbusto con bayas a la vista
+  let bush = -1, bd = 7;                                                // un arbusto con bayas, o fruta caída, a la vista
   for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
-    const j = tile(grid, o.x + dx, o.y + dy); if (j < 0 || !grid.bush[j] || (grid.berries[j] ?? 0) < 1) continue;
+    const j = tile(grid, o.x + dx, o.y + dy); if (j < 0 || ((grid.bush[j] ? grid.berries : grid.fallen)?.[j] ?? 0) < 1) continue;
     const d = Math.hypot(dx, dy); if (d < bd) { bd = d; bush = j; }
   }
   let mate = null, md = 12;

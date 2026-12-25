@@ -2,7 +2,7 @@
 // árboles, arrancan los tocones y los brotes y sacan los arbustos que hay en el lugar. Dentro del pueblo también
 // sacan las raíces de lo talado, así el bosque no vuelve a crecer entre las casas.
 import { BUILD, bigKind } from './build.js';
-import { treeAt } from './trees.js';
+import { treeAt, inOrchard } from './trees.js';
 
 // ¿Hay algo que sacar? Un árbol, un arbusto, o un tocón / brote que va a volver a ser árbol.
 export const dirty = (grid, i) => !!(grid.tree[i] || grid.bush?.[i] || (grid.treeCutUntil[i] && treeAt(grid, i)));
@@ -44,7 +44,7 @@ export function clutterIn(w, grid, v) {
   for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(grid.h - 1, Math.ceil(cy + R)); y++)   // tocones y brotes en el pueblo
     for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(grid.w - 1, Math.ceil(cx + R)); x++) {
       const i = y * grid.w + x;
-      if (!grid.tree[i] && grid.treeCutUntil[i] && !block.has(i) && Math.hypot(x - cx, y - cy) <= R && treeAt(grid, i)) rest.add(i);
+      if (!grid.tree[i] && grid.treeCutUntil[i] && !inOrchard(grid, i) && !block.has(i) && Math.hypot(x - cx, y - cy) <= R && treeAt(grid, i)) rest.add(i);
     }
   return [[...block, ...rest], block.size];
 }

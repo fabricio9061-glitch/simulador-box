@@ -1,3 +1,4 @@
+import { GOOD_NAMES } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { cutTree, uprootStump, ROT_TICKS, treeAt } from './trees.js';
 import { seasonIndex } from './seasons.js';
@@ -26,10 +27,10 @@ const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
 // No arden: el pozo, las tumbas, los montones y el castillo. La herrería y las casas de piedra arden poco (el techo y las vigas).
 // El almacén y el campamento se queman pero no se pierden: arde parte de lo guardado.
 const FIREPROOF = new Set(['memorial', 'stash', 'pile', 'well', 'plaza']);
-const STONE = new Set(['smithy']), STORE = new Set(['storage', 'camp']);
+const STONE = new Set(['smithy', 'press']), STORE = new Set(['storage', 'camp']);
 const SMALL = new Set(['dock', 'pile', 'stash', 'memorial', 'well', 'plaza']);
-const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN };
-const ART = { hut: 'la choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', dock: 'el muelle', apiary: 'el colmenar', tavern: 'la taberna' };
+const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, press: BUILD.PRESS };
+const ART = { hut: 'la choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', dock: 'el muelle', apiary: 'el colmenar', tavern: 'la taberna', press: 'la prensa de aceite' };
 
 // Casilla → edificio (solo se arma mientras hay fuego). Los edificios grandes ocupan en el dibujo unas 3 casillas de ancho
 // y 3 de alto sobre su casilla: el fuego que llega a cualquiera de ellas los prende.
@@ -111,7 +112,7 @@ function consume(w, grid, i, tick, s, news) {
       if (tick - (s.st.scorched ?? -1e9) < TICKS_PER_DAY) return;
       s.st.scorched = tick;
       const inv = w.get(s.e, 'Inventory');
-      for (const k of ['wood', 'wheat', 'berries', 'seeds', 'bread', 'hide', 'wool', 'meat']) { const n = inv?.items?.[k] ?? 0; if (n >= 2) inv.items[k] -= Math.ceil(n * 0.5); }
+      for (const k of ['wood', 'wheat', 'berries', 'seeds', 'bread', 'hide', 'wool', 'meat', ...Object.keys(GOOD_NAMES)]) { const n = inv?.items?.[k] ?? 0; if (n >= 2) inv.items[k] -= Math.ceil(n * 0.5); }
       news.push(`El fuego alcanzó ${s.st.kind === 'camp' ? 'el campamento' : 'el almacén'} y quemó la mitad de lo guardado`);
       return;
     }
