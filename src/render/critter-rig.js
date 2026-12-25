@@ -8,18 +8,18 @@
 // · la cabeza mira alrededor, parpadean, respiran, se rascan, se acicalan, y cada una con sus propios tiempos al azar:
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
-import { motion } from './rig-kit.js?v=260';
-import { monkeyBody } from './primate.js?v=260';
-import { monkeyBaby } from './monkey-baby.js?v=260';
-import { nestling } from './young.js?v=260';
-import { anteaterDraw } from './rig-beasts.js?v=260';
-import { turtleDraw } from './rig-shore.js?v=260';
-import { frogBody, turtleBody, crabBody } from './shore-bodies.js?v=260';
-import { tortoiseBody } from './tortoise-body.js?v=260';
-import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js?v=260';
-import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=260';
-import { heronDraw } from './rig-heron.js?v=260';
-import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=260';
+import { motion } from './rig-kit.js?v=264';
+import { monkeyBody } from './primate.js?v=264';
+import { monkeyBaby } from './monkey-baby.js?v=264';
+import { nestling } from './young.js?v=264';
+import { anteaterDraw } from './rig-beasts.js?v=264';
+import { frogBody, crabBody } from './shore-bodies.js?v=264';
+import { turtleBody } from './sea-turtle.js?v=264';
+import { tortoiseBody } from './tortoise-body.js?v=264';
+import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js?v=264';
+import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=264';
+import { heronDraw } from './rig-heron.js?v=264';
+import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=264';
 
 const DRAW = { monkey: (c, s, t, o) => (c.young && c.mom ? monkeyBaby : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => c.young && c.nest ? nestling(c, s, t) : (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), vulture: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), heron: (c, s, t, o) => (c.young && c.nest ? nestling : heronDraw)(c, s, t, o),
   swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, bat: batBody, jaguar: jaguarBody, anteater: anteaterBody, frog: frogBody, crab: crabBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };
@@ -43,9 +43,11 @@ export function critterRig(c, x, y, z, timeMs, o) {
 
 // Dibuja el cuadro con el punto de apoyo (ax, ay del dibujo) en (x, y) de la pantalla, dado vuelta si mira a la izquierda.
 // cut: cuántas filas de abajo no se ven (lo que queda bajo el agua).
+// r.k: cuántos píxeles del cuadro entran en uno del dibujo (las tortugas se pintan más finas).
 // tilt: cuánto se inclina el cuerpo (radianes, nariz arriba si es negativo) sobre el punto de apoyo: en una subida va con
 // la cabeza más alta que la cola; en una bajada, al revés (las patas siguen pisando el suelo).
 export function putRig(ctx, r, x, y, S, face = 1, cut = 0, tilt = 0) {
+  S /= r.k ?? 1;
   const img = r.img, w = img.width, h = img.height - cut;
   if (h <= 0) return;
   const top = Math.round(y - (r.ay + 1) * S), dw = Math.ceil(w * S), dh = Math.ceil(h * S);

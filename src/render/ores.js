@@ -1,11 +1,11 @@
-// Piedras y minerales. No son objetos apoyados: los pinta el suelo (outcrop en diggings.js) con la misma roca, el mismo grano y la misma
+// Piedras y minerales. No son objetos apoyados: los pinta el suelo (cropOf en diggings.js) con la misma roca, el mismo grano y la misma
 // luz que la sierra y las cuevas. Acá se vuelve a poner ese mismo recorte en el orden de quienes caminan, para que el que pasa por detrás
 // quede tapado, y va el destello del oro y de la obsidiana.
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { ORE } from '../world/ores.js';
-import { digOf, rockSprite, GX } from './ground.js?v=260';
-import { oreFoot } from './diggings.js?v=260';
+import { digOf, rockSprite, GX } from './ground.js?v=264';
+import { oreFoot } from './diggings.js?v=264';
 
 // Las piedras a la vista, para ordenarlas con árboles, animales y casas: lo que pasa por detrás queda tapado (entity-render.js).
 export function oreItems(grid, cam, vw, vh, list) {

@@ -6,16 +6,16 @@
 // Y si el cazador lo guardó (ai/larder.js), el montón que le echó encima lo tapa por el medio: asoman la cabeza y las
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
-import * as KIT from './rig-kit.js?v=260';
-import * as BODY from './body.js?v=260';
-import * as BEASTS from './beasts.js?v=260';
-import * as BIG from './bodies.js?v=260';
-import * as PRI from './primate.js?v=260';
-import { paintFish } from './fish.js?v=260';
-import * as AVI from './avian.js?v=260';
-import * as SHORE from './shore-bodies.js?v=260';
-import { critterRig } from './critter-rig.js?v=260';
-import { flesh, limb, voval, tuft } from './flesh.js?v=260';
+import * as KIT from './rig-kit.js?v=264';
+import * as BODY from './body.js?v=264';
+import * as BEASTS from './beasts.js?v=264';
+import * as BIG from './bodies.js?v=264';
+import * as PRI from './primate.js?v=264';
+import { paintFish } from './fish.js?v=264';
+import * as AVI from './avian.js?v=264';
+import * as SHORE from './shore-bodies.js?v=264';
+import { critterRig } from './critter-rig.js?v=264';
+import { flesh, limb, voval, tuft } from './flesh.js?v=264';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -51,7 +51,7 @@ export function deadFrame(o) {
     if (hid > 0.05) heap(car.how ?? 'soil', hid, body.w, body.h, lcg(o.seed * 31 + 7));
     origin(0, 0);
   });
-  CACHE.set(key, f = { img, ax: GX, ay: GY, w: body.w });
+  CACHE.set(key, f = { img, ax: GX, ay: GY, w: body.w, k: body.k ?? 1 });
   return f;
 }
 
@@ -173,32 +173,34 @@ function fish(o, st, rot) {
     origin(0, 0);
   } };
 }
+// ('back': la especie ya sabe dibujarse patas para arriba, como las tortugas.)
 // Los que tienen el cuerpo dibujado de otra manera (aves, tortuga, cangrejo, murciélago): el mismo cuerpo, patas para arriba
 // o tumbado de costado, sin su contorno (el borde se vuelve a pintar con todo junto).
-const POSE = { turtle: ['flip', 'walk', 0], tortoise: ['flip', 'walk', 0], crab: ['flip', 'home', 0], heron: ['side', 'stand', 0], eagle: ['side', 'nest', 0], vulture: ['side', 'wait', 0], owl: ['side', 'perch', 0], swallow: ['flip', 'roost', 0], bat: ['flip', 'fly', 0.5] };
+const POSE = { turtle: ['back', 'flip', 0], tortoise: ['back', 'flip', 0], crab: ['flip', 'home', 0], heron: ['side', 'stand', 0], eagle: ['side', 'nest', 0], vulture: ['side', 'wait', 0], owl: ['side', 'perch', 0], swallow: ['flip', 'roost', 0], bat: ['flip', 'fly', 0.5] };
 function flipped(id, o, st, rot, blood) {
   const [how, s, z] = POSE[id] ?? ['flip', 'walk', 0];
-  const c = { k: id, s, x: 5, y: 5, z, ph: o.seed, face: 1, sex: o.sex, young: !!o.young, vf: 1, sz: o.sz ?? 1, t: 0, sp: o.sp };
-  let pts = [], x0 = 99, x1 = -99, y0 = 99, y1 = -99;
+  const c = { k: id, s, x: 5, y: 5, z, ph: o.seed, face: 1, dead: true, sex: o.sex, young: !!o.young, vf: 1, sz: o.sz ?? 1, t: 0, sp: o.sp };
+  let pts = [], dens = 1, x0 = 99, x1 = -99, y0 = 99, y1 = -99;
   try {
     let r; for (let i = 0; i < 12; i++) r = critterRig(c, 5, 5, z, 1000 + i * 50, { fps: 60, tick: 0 });
+    dens = r.k ?? 1;
     const im = r.img, d = new Uint32Array(im.getContext('2d').getImageData(0, 0, im.width, im.height).data.buffer), w = im.width, h = im.height;
     const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[y * w + x] >>> 24 > 120 ? d[y * w + x] : 0);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const v = at(x, y); if (!v || !at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1)) continue;
-      const X = how === 'flip' ? x : -y, Y = how === 'flip' ? -y : Math.round(x * 0.62);     // patas para arriba, o caído hacia atrás sobre el lomo
+      const X = how === 'side' ? -y : x, Y = how === 'back' ? y : how === 'flip' ? -y : Math.round(x * 0.62);     // patas para arriba, o caído hacia atrás sobre el lomo
       pts.push([X, Y, '#' + ((1 << 24) | ((v & 255) << 16) | (v >>> 8 & 255) << 8 | (v >>> 16 & 255)).toString(16).slice(1)]);
       x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
     }
   } catch { pts = []; }
   if (!pts.length) return { w: 8, h: 4, paint: () => { origin(GX, GY); oval(0, -2, 4, 2, '#7a6a54'); origin(0, 0); } };
-  const mx = Math.round((x0 + x1) / 2), k = [0.14, 0.32, 0.5][rot], wide = x1 - x0 + 1, tall = y1 - y0 + 1;
-  return { w: wide, h: Math.min(tall, wide * 0.5), paint: () => {
+  const mx = Math.round((x0 + x1) / 2), gap = dens > 1 ? 4 : 3, k = [0.14, 0.32, 0.5][rot], wide = x1 - x0 + 1, tall = y1 - y0 + 1;
+  return { k: dens, w: wide, h: Math.min(tall, wide * 0.5), paint: () => {
     origin(GX, GY);
     const a = wide * [0, 0.13, 0.2, 0.28, 0.36][st], b = tall * [0, 0.2, 0.28, 0.36, 0.42][st];
     for (const [x, y, c0] of pts) {                                       // lo comido, siempre adentro del cuerpo
       const X = x - mx, Y = y - y1 - 1, d = st ? ((X + 0.5) / a) ** 2 + ((Y + tall / 2) / b) ** 2 : 9;
-      const rib = st >= 2 && d < 0.72 && ((X + Math.round(Y * 0.35)) % 3 + 3) % 3 === 0;   // costillas finas y algo curvas, sobre la carne oscura
+      const rib = st >= 2 && d < 0.72 && ((X + Math.round(Y * 0.35 / dens)) % gap + gap) % gap === 0;   // costillas finas y algo curvas, sobre la carne oscura
       px(X, Y, d < 1 ? (rib ? (Y + tall / 2 < 0 ? BONE : BONED) : st >= 4 ? '#3c2c2a' : d > 0.74 ? '#54191c' : Y + tall / 2 > b * 0.3 ? MEAT : MEATD) : mix(c0, '#6e6a54', k));
     }
     if (blood && !st) R(0, -Math.ceil(tall / 2), 2, 1, MEAT);
@@ -258,7 +260,8 @@ function heap(how, k, bw, bh, rnd) {
 // ---------------------------------------------------------------- en el mundo
 // Dibuja el muerto en (x, y) de la pantalla (el suelo). S: píxel de pantalla por píxel del dibujo. wet: flota.
 export function drawDead(ctx, o, x, y, S, face, wet, timeMs, pxOval) {
-  const f = deadFrame(o), car = o.car, up = wet ? Math.sin(timeMs / 900 + o.seed * 9) * 0.6 * S : 0, cut = wet ? 2 : 0;
+  const f = deadFrame(o), car = o.car; S /= f.k;                          // (las tortugas se pintan con el píxel más fino)
+  const up = wet ? Math.sin(timeMs / 900 + o.seed * 9) * 0.6 * S : 0, cut = wet ? 2 : 0;
   const hidden = (car.hid ?? 0) > 0.6 && car.how === 'buried';
   if (wet) { ctx.fillStyle = 'rgba(210,232,240,0.35)'; pxOval(ctx, x, y - S, f.w * 0.62 * S, 2.4 * S, S, false); }
   else if (!hidden) {

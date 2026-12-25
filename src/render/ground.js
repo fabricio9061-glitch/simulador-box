@@ -20,7 +20,7 @@ import { hueShade } from './pixel-light.js';
 import { coneShape, coneSeed } from './volcano.js?v=241';
 import { caveSeed } from '../world/caves.js';
 import { FARM } from '../world/farm.js';
-import { gather, digAt, roadsIn, M as DIG, UP } from './diggings.js?v=260';
+import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=264';
 import { rockMass, rockHeight, snowMass, nearRock, footBiome } from './mountain.js?v=241';
 
 export const GX = 8;                                      // puntos por casilla
@@ -48,8 +48,8 @@ const TILL = [[62, 38, 36], [84, 53, 40], [108, 70, 44], [132, 89, 54], [156, 11
 const HEAP = [[84, 58, 46], [110, 78, 56], [136, 99, 66], [160, 121, 80], [184, 146, 98], [206, 172, 122]];     // tierra que sacó un animal
 const HOLE = [[26, 19, 24], [42, 30, 31], [62, 45, 38]], STRAW = [[92, 76, 44], [124, 102, 54], [156, 132, 68], [184, 160, 88], [208, 188, 116], [228, 212, 148]], ROOT = [[78, 54, 38], [122, 90, 60]], BONE = [[206, 196, 176], [238, 232, 214]];
 const hexes = l => l.split(' ').map(h => { const n = parseInt(h, 16); return [n >> 16, (n >> 8) & 255, n & 255]; });    // minerales, con los mismos siete escalones que la roca
-const RUST = hexes('3e2530 5a2f33 7a3f38 98543f b46d4b cd8c60 e2ad7e'), QUARTZ = hexes('62607a 7d7b90 9b98a6 b8b4ba d2cdca e6e1d6 f6f1e4'), GOLD = hexes('6a4028 8a5626 b27a28 d49a30 ecbb42 f8d766 fff0a8'), GLASS = hexes('15111f 211b31 31284b 493d6c 6f629c a196cc d3cbf2');
-const SHELL = [[250, 240, 226], [226, 170, 150]], WRACK = [[104, 96, 52], [134, 118, 66]], WOOD = [[120, 88, 58], [176, 142, 100]];
+const RUST = hexes('33262f 4a3238 654042 7f4f45 98624f b07c62 c69a7e'), QUARTZ = hexes('4a4859 65636f 84818a a29ea3 bcb7b5 d2ccc4 e8e2d6'), GOLD = hexes('54402f 7a5a30 a27a34 c89a3a e2b94c f2d676 fdf0b4'), GLASS = hexes('15111f 211b31 31284b 493d6c 6f629c a196cc d3cbf2');
+const SHELL = [[250, 240, 226], [226, 170, 150]], WRACK = [[148, 130, 80], [162, 142, 90]], WOOD = [[120, 88, 58], [176, 142, 100]];
 const burnt = (c, t) => mix(c, [142, 84, 62].map(q => Math.min(255, q * (0.42 + t * 0.15))), 0.34), old = c => mix(c, [34, 30, 38], 0.5);   // roca del volcán: con óxido, y la colada vieja
 const P = {
   red: ROCK.map((c, t) => pack(burnt(c, t))), redder: ROCK.map((c, t) => pack(mix(burnt(c, t), [150, 78, 54].map(q => Math.min(255, q * (0.42 + t * 0.15))), 0.4))), old: ROCK.map(c => pack(old(c))),
@@ -75,18 +75,21 @@ let till = null, zone = null, fields = new Set(), rained = false;   // por casil
 const stale = new Set(), staleSnow = new Set();            // casillas que cambiaron y falta repintar, en el suelo y en la nieve
 // ---- lo que cavaron, juntaron o gastaron en el suelo (diggings.js) ----
 let digs = new Map(), crags = [], roadsOf = null, roadWas = null, stoneRoad = null, dug = null, digsAt = 0, digsTick = -1;
-export const digOf = key => digs.get(key);
-const stoneInk = (d, k, c) => d === DIG.RUST ? P.rust : d === DIG.QUARTZ ? P.quartz : d === DIG.GOLD ? P.gold : d === DIG.GLASS ? P.glass : d === DIG.MOSS ? P.moss[k] : STONES[c];
-// Una piedra suelta, recortada: exactamente los mismos puntos que pinta el suelo, para taparle los pies a quien pasa por detrás.
+export const digOf = key => digs.get(key), digList = () => digs.values();
+const VEIN = { [DIG.RUST]: P.rust, [DIG.QUARTZ]: P.quartz, [DIG.GOLD]: P.gold, [DIG.GLASS]: P.glass };
+// Una piedra suelta, recortada del suelo ya pintado: los mismos puntos, para taparle los pies a quien pasa por detrás.
 export function rockSprite(w, white) {
   const f = white ? 'cutSnow' : 'cut';
   if (w[f]) return w[f];
-  const bw = w.x1 - w.x0 + 1, bh = w.y1 - w.y0 + 1, c = canvasOf(bw, bh), x = c.getContext('2d'), img = x.createImageData(bw, bh), px = new Uint32Array(img.data.buffer), i = Math.max(0, Math.min(H - 1, w.p.foot >> 3)) * W + (w.p.cx >> 3), old = roadsOf?.basalt?.[i] ? 3 : 0;
-  for (let y = 0; y < bh; y++) for (let X = 0; X < bw; X++) { const r = digAt(w, w.x0 + X, w.y0 + y, white); if (!r.body || !r.m) continue; const ink = white ? snowOn(r) : stoneInk(r.m, soil[i], old)[clamp(Math.round(r.t), 0, 5 + (r.m !== DIG.MOSS))]; if (ink) px[y * bw + X] = ink; }
-  x.putImageData(img, 0, 0);
+  const from = white ? snow : ground, bw = w.x1 - w.x0 + 1, bh = w.y1 - w.y0 + 1, c = canvasOf(bw, bh), x = c.getContext('2d');
+  if (!from) return c;
+  for (let X = 0; X < bw; X++) for (let y = 0; y < bh; y++) {
+    if (!digAt(w, w.x0 + X, w.y0 + y, white).body) continue;
+    const y0 = y; while (y < bh && digAt(w, w.x0 + X, w.y0 + y, white).body) y++;
+    x.drawImage(from, w.x0 + X, w.y0 + y0, 1, y - y0, X, y0, 1, y - y0);
+  }
   return (w[f] = c);
 }
-const snowOn = r => r.t > 3.9 && r.m !== DIG.GLASS ? P.snow[clamp(Math.round(r.t - 1.9), 0, 4)] : 0;   // la nieve se queda en la tapa; el paredón asoma
 export const dugAt = i => dug?.[i] > 0 || crags.some(c => c.on.includes(i));                       // ¿la casilla está removida o es camino? (ahí no crece pasto ni flores)
 function markTiles(x0, y0, x1, y1) { for (let y = Math.max(0, y0 >> 3); y <= Math.min(H - 1, y1 >> 3); y++) for (let x = Math.max(0, x0 >> 3); x <= Math.min(W - 1, x1 >> 3); x++) { const i = y * W + x; stale.add(i); staleSnow.add(i); } }
 function cover(w, d) {                                         // las casillas que tapa de verdad
@@ -248,6 +251,35 @@ function caveWalls(OX, OY, bw, bh, level, mass, shore, wall, wallH) {
   }
 }
 
+// Las piedras sueltas: el mismo terreno que sube, con su corte adelante y su tapa, y cascotes alrededor. Dejan marcado en vein qué
+// veta corre por cada punto de roca. loose: es una piedra y no la sierra (el paredón de abajo no se estira).
+function outcrops(OX, OY, bw, bh, level, mass, shore, wall, wallH, loose, vein, veinT) {
+  for (const w of digs.values()) {
+    if (!w.p.kind || w.p.kind === 4 || w.x1 < OX || w.x0 >= OX + bw || w.y1 < OY || w.y0 >= OY + bh) continue;
+    const { p } = w, hx = 11 + p.wear * 2, base = level[clamp(Math.floor(p.foot) - OY, 0, bh - 1) * bw + clamp(Math.floor(p.cx) - OX, 0, bw - 1)];
+    for (let Y = Math.max(OY, w.y0); Y <= Math.min(OY + bh - 1, w.y1); Y++) for (let X = Math.max(OX, w.x0); X <= Math.min(OX + bw - 1, w.x1); X++) {
+      const o = (Y - OY) * bw + X - OX, d = ((X - p.cx) / hx) ** 2 + ((Y - p.foot + 1) / 5.5) ** 2;
+      if (d < 1 && !level[o]) mass[o] = Math.max(mass[o], 0.42 + p.wear * 0.08 - d * 0.16);
+    }
+    for (const cols of cropOf(p)) for (const [X, [foot, high, back]] of cols) {
+      if (X < OX || X >= OX + bw) continue;
+      for (let k = 1; k <= back; k++) {
+        const Y = foot - k, o = (Y - OY) * bw + X - OX;
+        if (Y < OY || Y >= OY + bh || shore[o] < 0.55) continue;
+        loose[o] = 1; mass[o] = 0.8;
+        if (k <= high) { wall[o] = high - k + 1; wallH[o] = high; level[o] = base; } else { wall[o] = 0; level[o] = base + 1; }
+      }
+    }
+  }
+  for (const w of digs.values()) {
+    if (w.p.kind !== 2 && w.p.kind !== 3) continue;
+    for (let Y = Math.max(OY, w.y0); Y <= Math.min(OY + bh - 1, w.y1); Y++) for (let X = Math.max(OX, w.x0); X <= Math.min(OX + bw - 1, w.x1); X++) {
+      const o = (Y - OY) * bw + X - OX; if (!level[o] && !loose[o]) continue;
+      const m = seamAt(w.p, X, Y); if (m) { vein[o] = m; veinT[o] = seamTone(); }
+    }
+  }
+}
+
 const around = (a, x, y) => { for (let v = Math.max(0, y - 1); v <= Math.min(H - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(W - 1, x + 1); u++) if (a[v * W + u]) return true; return false; };
 // Cuánto campo hay en un punto, con el borde torcido. El trigo (wheat.js) usa la misma cuenta y por eso llena justo la tierra arada.
 export const plowAt = (a, W, H, fx, fy, s) => lerpArr(a, W, H, fx + (vnoise(fx * 1.5, fy * 1.5, s + 100) - 0.5) * 0.55 + (vnoise(fx * 4, fy * 4, s + 101) - 0.5) * 0.3, fy + (vnoise(fx * 1.5, fy * 1.5, s + 102) - 0.5) * 0.55 + (vnoise(fx * 4, fy * 4, s + 103) - 0.5) * 0.3);
@@ -316,6 +348,8 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
   }
   const wall = new Uint8Array(bw * bh), wallH = new Uint8Array(bw * bh);
   caveWalls(OX, OY, bw, bh, level, mass, shore, wall, wallH);
+  const loose = new Uint8Array(bw * bh), vein = new Uint8Array(bw * bh), veinT = new Float32Array(bw * bh);
+  outcrops(OX, OY, bw, bh, level, mass, shore, wall, wallH, loose, vein, veinT);
   // 2. Pintarlo
   const cw = bw - PAD * 2, chh = bh - PAD * 2, cv = white ? snow : ground, ctx = cv.getContext('2d'), img = ctx.createImageData(cw, chh), px = new Uint32Array(img.data.buffer);
   for (let y = PAD; y < bh - PAD; y++) for (let x = PAD; x < bw - PAD; x++) {
@@ -326,15 +360,12 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     // ¿Hay un escalón más alto justo al norte? Entonces este punto es su paredón (o la sombra que deja al pie).
     let up = 0, step = 0;
     const tall = 7 + Math.round((vnoise(X / 6, 3, s + 52) - 0.4) * 4);
-    if (q || mass[o] > 0) for (let n = 1; n < 12; n++) { const v = level[o - n * bw]; if (v > q) { up = n; step = v - q; break; } }
+    if (q || mass[o] > 0) for (let n = 1; n < 12; n++) { const v = level[o - n * bw]; if (v > q) { if (!loose[o - n * bw]) { up = n; step = v - q; } break; } }
     const cave = wall[o] > 0; if (cave) { up = wall[o]; step = 1; }
     const H1 = cave ? wallH[o] : Math.min(10, tall + (step - 1) * 3), face = up && up <= H1, foot = up && !face && up <= H1 + 2 || !cave && (wall[o - bw] || wall[o - 2 * bw]) > 0;
-    const ore = (mat[o] & 31) >= DIG.ROCK ? mat[o] & 31 : 0;
     const cast = !face && (level[o - 1] > q || level[o - 2] > q || level[o - 1 - bw] > q || level[o - 2 - bw] > q || level[o - 3 - bw * 2] > q);  // la sombra hacia el este
-    if (ore) {                                                         // piedras y minerales: la misma roca, adonde sea que asome
-      if (white) { const ink = snowOn({ m: ore, t: tone[o] }); if (ink) px[out] = ink; continue; }
-      px[out] = stoneInk(ore, k, roadsOf?.basalt?.[(Y >> 3) * W + (X >> 3)] ? 3 : 0)[clamp(Math.round(tone[o]), 0, 5 + (ore !== DIG.MOSS))]; continue;
-    }
+    const ink = (t, lo, hi) => (vein[o] ? VEIN[vein[o]][clamp(Math.round(t + veinT[o]), 0, 6)] : STONES[loose[o] && roadsOf?.basalt?.[(Y >> 3) * W + (X >> 3)] ? 3 : cone[o]][clamp(Math.round(t), lo, hi)]);
+    if (mat[o] === DIG.GLASS) { if (!white) px[out] = P.glass[clamp(Math.round(tone[o]), 0, 6)]; continue; }
     if (face) {
       // paredón: columnas de roca partidas por grietas; arriba agarra luz y abajo se hunde en la sombra
       const bend = X + (vnoise(X / 9, Y / 6, s + 53) - 0.5) * 6, col = vnoise(bend / 2.6, Y / 16, s + 54), colL = vnoise((bend - 1) / 2.6, Y / 16, s + 54), v = up / H1;
@@ -343,10 +374,12 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
       if (col < 0.2) t = Math.min(t, 0.6);
       if (H1 > 5 && up === Math.round(H1 * 0.5 + (vnoise(X / 6, 3, s + 55) - 0.5) * 3) && vnoise(X / 4, Y / 9, s + 56) > 0.5) t -= 1.2;  // una capa que asoma
       if (up >= H1) t -= 0.8;
+      if (loose[o]) t += 1.35 - v * 0.4;                                    // un corte bajito no llega a hundirse en la sombra
       if (white) { if (up === 1 || (t > 2.7 && fine > 0.56)) px[out] = P.snow[up === 1 ? 3 : 2]; continue; }
       t += lift[o] * 0.6 - tilt[o] * 0.7;
-      px[out] = STONES[cone[o]][clamp(Math.round(t), 0, 5)];
-      if (q < 3 && up > 1 && vnoise(X / 4, Y / 3.2, s + 58) + (fine - 0.5) * 0.12 > 0.78 + v * 0.1) px[out] = P.moss[k][clamp(Math.round(t) - 1, 0, 5)];
+      px[out] = ink(t, 0, 5);
+      if (loose[o] && !q && k !== B.beach && up > H1 - hash(X, 7, s + 114) * 1.9 && H1 > 2) { px[out] = P.soil[k][up >= H1 ? 1 : 2]; continue; }   // el pasto crece contra el pie
+      if (!vein[o] && q < 3 && up > 1 && vnoise(X / 4, Y / 3.2, s + 58) + (fine - 0.5) * 0.12 > 0.78 + v * 0.1 + (loose[o] ? 0.1 : 0)) px[out] = P.moss[k][clamp(Math.round(t) - 1, 0, 5)];
       continue;
     }
     if (q) {
@@ -357,15 +390,15 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
       if (cut && pl.rim) t += pl.rim < 0 ? -1.4 : 0.7;
       if (foot || cast) t -= 1.6;
       t += lift[o];
-      if (lipS || lipW) t = Math.max(t, 4.9) + 0.5; else if (lipE) t -= 0.9; else if (lipN) t += 0.4;
+      if (lipS || lipW) t = loose[o] ? Math.max(t, 4.4) + (lipW ? 0.3 : 0.1) : Math.max(t, 4.9) + 0.5; else if (lipE) t -= 0.9; else if (lipN) t += 0.4;
       const sn = snowMass(map, (X + 0.5) / GX + (vnoise(X / 12, Y / 12, s + 91) - 0.5) * 2.6, (Y + 0.5) / GX + (vnoise(X / 12, Y / 12, s + 92) - 0.5) * 2.6) + (mid - 0.5) * 0.7 + (vnoise(X / 3.5, Y / 3, s + 93) - 0.5) * 0.45 + (pl.id - 0.5) * 0.2 + (h - 1.1) * 0.3;
       if (white || (sn > 0.52 && !tilt[o])) {                                // (en el volcán la roca está tibia: solo cuaja la del invierno)
         const w = 2.7 + clamp((gx + gy * 0.8) * 9, -1.4, 1.2) + (big - 0.5) * 0.8 + (lipS || lipW ? 0.9 : 0) - (foot || cast ? 1.5 : 0) - (sn < 0.58 && !white ? 0.8 : 0);
         px[out] = P.snow[clamp(Math.round(w), 0, 4)]; continue;
       }
-      const turf = (2.4 - q) * 0.2 + (big - 0.5) * 0.7 + (mid - 0.5) * 0.75 + (0.62 - mass[o]) * 0.5;   // el pasto trepa por las repisas bajas
-      if (turf > 0.3 && !lipS) { px[out] = turf < 0.335 ? P.moss[k][clamp(Math.round(t) - 1, 0, 5)] : P.soil[k][clamp(Math.round(t - 0.8 + (fine - 0.5)), 0, 5)]; continue; }
-      px[out] = STONES[cone[o]][clamp(Math.round(t - tilt[o] * 0.8), 1, 6)];
+      const turf = (2.4 - q) * 0.2 + (big - 0.5) * 0.7 + (mid - 0.5) * 0.75 + (0.62 - mass[o]) * 0.5 - (loose[o] ? 0.16 : 0);   // el pasto trepa por las repisas bajas
+      if (turf > 0.3 && !lipS && !vein[o]) { px[out] = turf < 0.335 ? P.moss[k][clamp(Math.round(t) - 1, 0, 5)] : P.soil[k][clamp(Math.round(t - 0.8 + (fine - 0.5)), 0, 5)]; continue; }
+      px[out] = ink(t - tilt[o] * 0.8, 1, 6);
       continue;
     }
 
@@ -401,13 +434,13 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
         if (!bare) px[out] = P.snow[clamp(Math.round(tone[o] * 0.7 + 0.9 - shade * 0.8), 0, 4)];
         continue;
       }
-      const loose = d !== DIG.TURF && (d === DIG.EARTH || d === DIG.WET || d >= DIG.DIRT);
-      if (loose && !raised && k !== B.beach) {                                      // el pasto del borde cuelga sobre la tierra
+      const crumbly = d !== DIG.TURF && (d === DIG.EARTH || d === DIG.WET || d >= DIG.DIRT);
+      if (crumbly && !raised && k !== B.beach) {                                      // el pasto del borde cuelga sobre la tierra
         const grassy = n => !mat[o - n * bw] || mat[o - n * bw] === DIG.TURF, top = grassy(1) ? 1 : grassy(2) ? 2 : 0, blades = hash(X, Y - top, s + 104) * 2.7;
         if (top && top <= blades) { px[out] = R0[clamp(Math.round((top + 1 > blades ? 1 : 2) + lift[o - top * bw] * 0.4), 0, 5)]; continue; }
       }
-      let t = tone[o] - shade * 0.8 + (big - 0.5) * 0.6 - (loose && !raised && !mat[o - 1] && d !== DIG.TRAIL ? 0.8 : 0);
-      if (rained && loose) t -= 0.8;
+      let t = tone[o] - shade * 0.8 + (big - 0.5) * 0.6 - (crumbly && !raised && !mat[o - 1] && d !== DIG.TRAIL ? 0.8 : 0);
+      if (rained && crumbly) t -= 0.8;
       const pal = d === DIG.HOLE ? P.hole : d === DIG.TURF ? P.turf[k] : d === DIG.STRAW ? P.straw : d === DIG.ROOT ? P.root : d === DIG.BONE ? P.bone : d === DIG.WET ? P.wet[k] : d === DIG.TRAIL ? P.trail[k] : d === DIG.STONE || d === DIG.PEBBLE ? P.cobble : P.dig[k];
       px[out] = pal[clamp(Math.round(d === DIG.HOLE || d === DIG.ROOT || d === DIG.BONE ? tone[o] : t), d === DIG.STONE ? 2 : 0, pal.length - 1)]; continue;
     }
@@ -484,4 +517,5 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     px[out] = k2 !== B.beach && m < 0.16 + (fine - 0.5) * 0.16 ? P.blend[k][k2][t] : R[t];
   }
   ctx.putImageData(img, tx0 * GX, ty0 * GX);
+  for (const w of digs.values()) if (w.p.kind && w.x1 >= tx0 * GX && w.x0 < (tx1 + 1) * GX && w.y1 >= ty0 * GX && w.y0 < (ty1 + 1) * GX) w[white ? 'cutSnow' : 'cut'] = null;
 }
