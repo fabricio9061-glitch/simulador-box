@@ -399,7 +399,7 @@ export const JOBS = {
         }
         job.going = !!best && goTo(ctx, e, best[0], best[1], { maxNodes: 600 });
       }
-      if (!SPECIES[ctx.w.get(e, 'Species').id].den) job.label = 'Hibernando bajo tierra';
+      if (!SPECIES[ctx.w.get(e, 'Species').id].den) job.label = 'Hibernando en su pozo';
     },
     step(ctx, e, job) {
       const b = ctx.w.get(e, 'Brain');

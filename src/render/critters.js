@@ -20,7 +20,7 @@ import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP } from '../world/pond-life.js';
-import { drawBirdNests, KIND as NESTS } from './bird-nests.js?v=315';
+import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=315';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
 import { drawLilies } from './lilies.js?v=315';
@@ -102,6 +102,7 @@ const WIDE = { heron: 0.4, monkey: 0.34, owl: 0.32, eagle: 0.42, vulture: 0.4, d
 const TALL = { heron: 0.75, monkey: 0.42, owl: 0.4, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.24, swallow: 0.2, crab: 0.22, turtle: 0.26, tortoise: 0.26, jaguar: 0.45, anteater: 0.42, stranded: 0.2, bat: 0.26, caiman: 0.3 };
 // Los pichones de un nido: uno al lado del otro en el hueco, hundidos hasta que el borde de adelante les tapa las patas y la panza.
 const inNest = (grid, c) => c.young && (c.k === 'swallow' ? c.inNest && c.s === 'roost' && grid.swallowNests?.[c.nest] : c.nest && NESTS[c.k] && c.home >= 0);
+const atHome = c => c.k === 'owl' && c.s === 'roost' && !c.floater;       // el búho duerme al lado de su nido: se lo ve entero
 const CUP = { rx: 10.4, ry: 2.7 };                                         // la copa de barro de la golondrina
 function tuckIn(grid, kids) {
   const c0 = kids[0], cup = c0.k === 'swallow' ? grid.swallowNests[c0.nest] : null, { rx, ry } = cup ? CUP : NESTS[c0.k], n = kids.length;
@@ -120,6 +121,7 @@ function spreadStill(grid, list, timeMs) {
     c._lx = c.x; c._ly = c.y; c._lz = z; c.ox = c.oy = c.oz = 0;
     if (c.gone || (c.k === 'bat' && (c.s === 'roost' || c.s === 'hib')) || c.k === 'ring' || c.k === 'fish' || c.k === 'pfish' || c.k === 'tadpole' || c.k === 'krill' || c.k === 'whale' || ((c.k === 'monkey' || c.k === 'anteater') && c.mom) || (c.k === 'crab' && (c.s === 'hole' || c.s === 'hib'))) continue;
     if (inNest(grid, c)) { const k = c.k + (c.home ?? c.nest); if (!broods.has(k)) broods.set(k, []); broods.get(k).push(c); continue; }
+    if (c.sit) continue;                                                  // echada en el medio, sobre los huevos
     if (timeMs - c._mt > 400) still.push(c);                              // quieta hace un rato
   }
   for (const kids of broods.values()) tuckIn(grid, kids);
@@ -266,7 +268,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
       }
       continue;
     }
-    if ((c.k === 'owl' && c.s === 'roost') || (c.k === 'frog' && (c.s === 'under' || c.s === 'hib') && frogWet(grid, c))) {   // escondidos: se ven apenas
+    if ((c.k === 'owl' && c.s === 'roost' && !atHome(c)) || (c.k === 'frog' && (c.s === 'under' || c.s === 'hib') && frogWet(grid, c))) {   // escondidos: se ven apenas
       c.rx = null;
       const x = cam.x + (c.x + (c.ox ?? 0)) * t, y = cam.y + (c.y + (c.oy ?? 0) - c.z - (c.oz ?? 0)) * t;
       if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
@@ -293,6 +295,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
     if (x < -40 || x > vw + 40 || y < -40 || gy > vh + 40) continue;
     if (!far && V && (V.ill?.sev > 0.25 || V.injury?.sev > 0.25)) sickMark(ctx, x, y - 11 * S, S, timeMs + c.ph * 900, V);   // enfermo o lastimado: se le nota arriba
     const face = c.face ?? 1, tl = lean(c, grid, face);
+    if (c.s === 'bring' && !far && (c.k === 'owl' || c.k === 'eagle')) drawCatch(ctx, x, y + (c.k === 'owl' ? 4 : 5) * S, S, c.ate, face);   // la presa, entre las garras
     burnStart(ctx, grid, c, x, y, S, timeMs, lit);                       // si se está quemando: las llamas de atrás y lo chamuscado
     if (c.k === 'whale' || (c.k === 'stranded' && c.what === 'whale')) drawWhale(ctx, c, x, !c.aloft && (c.s === 'beached' || c.k === 'stranded') ? gy : y, SB * 1.3, timeMs, c === PICKED, dark);
     else if (c.k === 'duck') drawDuck(ctx, c, x, gy, y, S, t, timeMs);
@@ -603,13 +606,13 @@ function drawShoreMarks(ctx, grid, cam, t, S, vw, vh, t2 = 0) {
 }
 
 function drawOwl(ctx, c, x, gy, y, S, timeMs, dark) {
-  const face = c.face ?? 1, perch = c.s === 'perch' || c.s === 'eat';
+  const face = c.face ?? 1, perch = c.s === 'perch' || c.s === 'eat' || c.s === 'roost';
   const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, night: (dark ?? 0) > 0.4 });
   if (!perch) shadow(ctx, x, gy, 4 * S, 1.3 * S, 0.14);
   else if (c.s === 'eat') shadow(ctx, x, gy, 3 * S, S, 0.18);
   putRig(ctx, r, x, y, S, face);
   // dónde quedaron los ojos en la pantalla (para que brillen de noche)
-  c.eyes = perch && r.eyes ? r.eyes.map(([ex, ey]) => [face >= 0 ? x + (ex - r.ax) * S : x + (r.ax - ex - 1) * S, y + (ey - r.ay) * S]) : null;
+  c.eyes = perch && c.s !== 'roost' && r.eyes ? r.eyes.map(([ex, ey]) => [face >= 0 ? x + (ex - r.ax) * S : x + (r.ax - ex - 1) * S, y + (ey - r.ay) * S]) : null;
 }
 
 function drawRing(ctx, c, cam, t, S, timeMs) {

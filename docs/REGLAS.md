@@ -39,6 +39,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - **Nada de textos flotando sobre el mapa** (25 dic: "demasiado texto en pantalla, será mejor quitarlos todos porque ya hay sonidos"). Lo que dice o le pasa a alguien se oye; lo importante va en los avisos y en la ficha. `floatText` sigue existiendo, pero solo suena.
 - **Los hormigueros son chicos**, mucho más que un árbol (25 dic: "son más grandes que un árbol").
 - **Ningún animal de tierra duerme sobre el agua**, y los pichones están adentro del nido (25 dic).
+- **Todo nido y refugio se ve, con lo que tiene adentro** (25 dic: "los buhos no tienen nidos?" y "que se vea todo"): el nido o el hueco, los huevos, los pichones y los padres cuando les llevan comida. Si un animal nuevo tiene dónde criar o esconderse, se dibuja.
 - **El nido de la pata va en suelo seco, lejos de la orilla** (25 dic: "muy cerca del agua ese nido de patos"): lo elige ella por lo tapado y lo seco, no por una distancia fija.
 - **El pueblo tiene orden** (25 dic: "hay que trabajar en la inteligencia de los aldeanos para colocar sus muros, sus construcciones"). Casas en fila y unidas por caminos con la fogata, un campo compacto y no parches sueltos, muralla de tramos derechos que se apoya en el agua, y nada encimado con ella. Una casa hecha no se muda.
 - **Las fronteras siguen el terreno** (25 dic: "hay que trabajar en cómo se delinean las fronteras"): ríos, costa y montaña, con una línea curva, nunca en escalones. Se tienen que ver también sobre el bosque.

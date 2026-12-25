@@ -581,6 +581,7 @@ export function thoughtC(c, tick, top) {
     if (c.adopted && (c.vf ?? 1) >= 0.6) return 'Perdí a mi mamá, pero me sumé a otra pata y sus patitos: la sigo a todos lados.';
     if ((c.vf ?? 1) < 0.3) return '¡Pío pío! Tengo hambre.';
   }
+  if (c.sit) return (c.vf ?? 1) < 0.5 ? 'Tengo hambre, pero no suelto los huevos: espero que él me traiga algo.' : 'Les doy calor a mis huevos. No me muevo de acá.';
   if (c.k === 'duck' && c.eggs && c.s === 'go' && c.then === 'brood') return 'Voy a mi nido. Lo hice donde el suelo está seco y el pasto me tapa.';
   if (c.k === 'duck' && c.s === 'go' && c.trek != null) return 'En esta laguna no queda comida para mis patitos: los llevo caminando en fila a otra donde hay.';
   if (c.k === 'duck' && c.kidsHungry && (top === 'Graze' || top === 'Forage')) return 'Mis patitos pían de hambre: los llevo a comer y me quedo con ellos.';

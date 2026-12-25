@@ -2,6 +2,7 @@
 // recién cuando la boca toca la comida. Acá están el paso final (arrimarse al costado y mirarla), el zarpazo con el que un
 // zorro o una serpiente atrapan algo chico, y el vuelo al nido con la comida para los pichones.
 import { SPECIES } from '../data/species.js';
+import { waitsFood } from './brood.js';
 import { bodyFood, muzzleOf, FEET } from '../ai/reach.js';
 
 // Del medio del cuerpo a la boca, en casillas (render: cada una con su tamaño).
@@ -39,7 +40,7 @@ export function pounceOn(w, grid, e, x, y, tick, chew = 0) {
 
 // La comida para los pichones viaja: el padre termina de cazar, vuela al nido y recién ahí se la da. o.kidMeal: cuánto les
 // lleva. all: la reparte entre todos (buitres y garzas, que la devuelven del buche); si no, es para el más hambriento.
-export const nestlings = (grid, o) => (grid.critters ?? []).filter(c => c.young && c.nest && !c.gone && c.k === o.k && c.home === o.home);
+export const nestlings = (grid, o) => (grid.critters ?? []).filter(c => waitsFood(c, o));   // los pichones, o la madre que empolla (brood.js)
 export function toNest(grid, o, then) {                                  // ¿tiene algo para llevar? Sale para el nido
   if (!(o.kidMeal > 0)) return false;
   if (!nestlings(grid, o).length) { o.kidMeal = 0; return false; }
