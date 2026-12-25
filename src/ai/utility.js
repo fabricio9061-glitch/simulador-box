@@ -444,7 +444,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   // Ganadería: domar si hay lugar en un corral, dar de comer, ordeñar y carnear.
   const r = ctx.grid.ranch, free = list => list.some(c => !ctx.grid.cowReserved?.has(c));
   const tamers = ctx.grid.tamers ?? 0;
-  const tame = job === 'Tame' || (adult && r.room && tamers < 2 && home?.storage != null && wildCowNear(ctx, home.storage) != null);
+  const tame = job === 'Tame' || (adult && r.room && tamers < 2 && home?.storage != null && wildCowNear(ctx, home.storage, e) != null);
   return {
     // ¡fuego cerca de la aldea! Van los necesarios (más cuanto más grande el incendio), no todo el pueblo; los demás siguen o se alejan.
     Extinguish: adult && w.get(e, 'Health').hp > w.get(e, 'Health').max * 0.5 && (job === 'Extinguish' || (ctx.grid.fireList?.length && ctx.village?.center && nearestFire(ctx.grid, ...ctx.village.center, 26) >= 0
@@ -456,7 +456,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Fodder: adult && (job === 'Fodder' || (r.hay?.length && free(r.hay))) ? 0.4 : 0,   // cortar pasto afuera para los del corral pelado (así no se gasta el trigo)
     Milk: adult && (job === 'Milk' || (free(r.milkable) && room >= 3)) ? 0.32 : 0,
     Craft: !adult ? 0 : job === 'Craft' ? 0.3 : !(room >= 3 && ctx.village) ? 0 : craftScore(wantedRecipe(w, ctx.village, store, ctx.villagers ?? 6)),
-    FishShore: adult && room >= 2 && ctx.grid.fish && (job === 'FishShore' || anglerCount(w, ctx.tick) < Math.max(1, people / 4)) ? (lowStock ? 0.29 : 0.12) : 0,
+    FishShore: adult && room >= 2 && ctx.grid.fish && (job === 'FishShore' || !noneLeft(ctx.village, 'fish', ctx.tick)) && (job === 'FishShore' || anglerCount(w, ctx.tick) < Math.max(1, people / 4)) ? (lowStock ? 0.29 : 0.12) : 0,
     FishBoat: adult && room >= 4 && (job === 'FishBoat' || freeBoat(w, ctx.village?.id ?? 0)) ? (lowStock ? 0.33 : 0.2) : 0,
     Shear: adult && (job === 'Shear' || (free(r.shearable ?? []) && room >= 2)) ? 0.31 : 0,
     CollectEgg: job === 'CollectEgg' || (free(r.eggs ?? []) && room >= 1) ? 0.3 : 0,   // también los niños juntan huevos

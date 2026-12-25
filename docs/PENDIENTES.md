@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v324 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v328 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v324 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v328 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -36,6 +36,9 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Los reinos se disputan la fauna (v330): si le gusta y si pasa mucho o poco. Preparando el caso en las semillas 777, 2026 y 11 se vio cazar, pescar y llevarse un animal en tierra ajena, que los vean, el reclamo y la pelea, ganada por uno y por otro. Sin preparar nada, en 4 días de la semilla 777 se pelearon y terminaron en guerra por los animales; en la 11 solo se dieron cuenta de que la caza cercana era del vecino, y en la 2026 no pasó nada. Falta ver al rey empezar una guerra por la comida, el permiso del que la gana y la pesca en barco frente a la costa de otro.
+- Nada encimado (v328): si ya no ve nada mal. En las semillas 2026, 11 y 777, con pueblos de 2 a 4 días, no quedó nada encimado; una partida guardada de la v323 se acomodó al abrirla. No se mira la copa de un árbol sobre otro árbol, ni la gente y los animales (eso es `bodies-apart.js`). Falta un pueblo grande de muchos días, con murallas y castillo ganado jugando (el castillo se probó puesto a mano).
+- Las barras de abajo iguales (v327): si le gusta el modelo de Vida, a todo el ancho, para todas. Se probó en PC y en celular simulado, parado y acostado.
 - El botón «Planos» (v326): si con eso alcanza. Se probó en PC y en celular simulado, parado y acostado, con planos puestos a mano.
 - Bombas, meteoritos y tierra radiactiva (v325): si le gusta cómo se ven, su fuerza, cómo suenan (acá no se pueden escuchar) y cuánto dura la radiación. Se probó cada una en tierra, agua, roca y arena en las semillas 2026, 11 y 777, unos 4 días; un pueblo de 9 con bomba común y otro con la gigante (se mudaron los que quedaron); guardar y cargar, y el celular simulado. Falta una partida larga: ver un cráter y la radiación sanar solos día por día.
 - Tapar madrigueras (v323): si le gusta y si pasa mucho o poco. En partidas normales de las semillas 2026, 11 y 777, entre los días 12 y 18, en la 2026 taparon solas dos o tres ratoneras y una osera; en la 11 y la 777 ninguna molestó lo suficiente. Con el daño puesto a mano se vio el zorro, los conejos, los ratones, la osera con el oso adentro y la pelea (el oso herido se fue y un aldeano salió lastimado), y guardar y cargar con una recién tapada. Falta ver que la madre pelee por sus crías, cazar al conejo que sale y el celular de verdad. Cuánto daño hace falta es `ENOUGH`, y cuántas ganas dan de ir, `CALL`, en `src/world/den-trouble.js`.

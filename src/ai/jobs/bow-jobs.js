@@ -11,8 +11,9 @@ import { practice, skill } from '../../world/skills.js';
 import { hostilesNear } from '../../world/military.js';
 import { die, scared } from '../../world/critter-mind.js';
 import { mindOf } from '../mind.js';
-import { QUIVER, RANGE, aim, arrowDamage, bowOdds, bowReady, shotLands, stuckNear, wearKnife } from '../../world/bow.js?v=326';
-import { humOf, tally } from '../../world/brawl.js?v=326';
+import { QUIVER, RANGE, aim, arrowDamage, bowOdds, bowReady, shotLands, stuckNear, wearKnife } from '../../world/bow.js?v=331';
+import { abroadText, tookAbroad, trackAbroad } from '../../world/claims.js?v=331';
+import { humOf, tally } from '../../world/brawl.js?v=331';
 
 const SAFE = 2.6;                                                         // más cerca que esto ya no tira: corre
 const at = (w, e) => w.get(e, 'Position'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
@@ -130,20 +131,22 @@ export const BOW_JOBS = {
     step(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, m = w.get(e, 'Mover'), p = at(w, e);
       if (!job.ok || ++job.t > 900) return 'FAIL';
+      if (job.abroad?.held > tick) { m.path.length = 0; return 'RUNNING'; }   // le están reclamando
       if (job.phase === 'stalk') {
         const c = w.get(job.duck, 'Critter'); if (!c || c.gone) return 'FAIL';
+        if (!job.shot && !trackAbroad(ctx, e, job, Math.floor(c.y) * grid.w + Math.floor(c.x), 'game')) return 'FAIL';   // el pato es de otro reino y no se anima
         const d = far(p, c);
         if (job.shot) {
           const hit = shotLands(ctx, e, job, c.x, c.y); if (hit == null) return 'RUNNING';
           job.cd = tick + 14;
           for (const o of grid.critters) if (o.k === 'duck' && o !== c && !o.gone && far(o, c) < 5) scared(o, p.x, p.y, tick, 'human', 0.6);   // los demás se asustan y se acuerdan
           if (!hit) { scared(c, p.x, p.y, tick, 'human', 0.8); practice(ctx, e, 'hunt', 0.01); return ++job.miss > 2 ? 'FAIL' : 'RUNNING'; }
-          job.x = c.x; job.y = c.y; die(c, 'cazado'); practice(ctx, e, 'hunt', 0.04); tally(grid, 'patoCazado'); if (ctx.village) ctx.village.duckAt = tick + TICKS_PER_DAY;
+          job.x = c.x; job.y = c.y; die(c, 'cazado'); practice(ctx, e, 'hunt', 0.04); tally(grid, 'patoCazado'); tookAbroad(ctx, e, job); if (ctx.village) ctx.village.duckAt = tick + TICKS_PER_DAY;
           floatText(c.x, c.y - 0.6, '¡Cazó un pato!'); job.phase = 'fetch'; job.label = 'Va a buscar el pato'; job.wait = 0;
           const b = bankBy(grid, c.x, c.y); if (!b || !go(ctx, e, b[0], b[1], { maxNodes: 3000 })) return 'FAIL';
           return 'RUNNING';
         }
-        job.miss ??= 0; job.label = d < 9 ? 'Acechando un pato' : 'Buscando patos para cazar'; m.sneak = d < 9; m.run = false;
+        job.miss ??= 0; job.label = (d < 9 ? 'Acechando un pato' : 'Buscando patos para cazar') + abroadText(ctx, job); m.sneak = d < 9; m.run = false;
         if (c.flock || c.s === 'fly' || d > 26) return 'FAIL';
         if (d < RANGE - 0.6 && c.s !== 'under' && bowReady(w, e) && bankBy(grid, c.x, c.y)) {
           if (tick >= job.cd) aim(ctx, e, job, c.x, c.y, rng() < bowOdds(0.5 * (0.7 + 0.6 * skill(w, e, 'hunt')), d)); else m.path.length = 0;

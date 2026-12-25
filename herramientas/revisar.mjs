@@ -66,6 +66,8 @@ try {
   for (let falta = Math.round(dias * 3600); falta > 0; falta -= 300) await pag.evaluate(n => __sb.simulate(n), Math.min(300, falta));
   console.log(`Después de ${dias} días (${((Date.now() - t0) / 1000).toFixed(0)} s):`, JSON.stringify(await datos()));
   console.log('Muertes por causa:', JSON.stringify(await pag.evaluate(() => __sb.stats.deathsOf ?? {})));
+  const encimado = await pag.evaluate(() => __sb.overlaps());            // la regla «nada encimado» (src/world/no-overlap.js)
+  for (const [que, donde] of Object.entries(encimado)) errores.push(`Encimado: ${que}, ${donde.length} (${donde.slice(0, 4).map(d => d.join(',')).join(' · ')})`);
   await mkdir(salida, { recursive: true });
   const foto = async (nombre, z) => {
     await pag.evaluate(([x, y, z]) => { const s = document.querySelector('.stage'), c = __sb.cam; if (z) { c.z = z; c.x = s.clientWidth / 2 - (x + 0.5) * 6 * z; c.y = s.clientHeight / 2 - (y + 0.5) * 6 * z; } }, [...lugar, z]);

@@ -9,14 +9,15 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { allVillages, factionOf, territoryRadius } from './kingdoms.js';
-import { capitalsOf, realmId, realmName, rankLabel, tieRealms, townsOf } from './realm.js?v=326';
-import { temperOf } from './society.js?v=326';
+import { capitalsOf, realmId, realmName, rankLabel, tieRealms, townsOf } from './realm.js?v=331';
+import { temperOf } from './society.js?v=331';
 import { relation, setState } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { demand } from './build.js';
+import { GAME, knownGame } from './hunting.js';
 import { canQuarry } from './quarry.js';
-import { callSettlers } from './settlers.js?v=326';
-import { SOME, THE, claimAt, log, tell } from './claims.js?v=326';
+import { callSettlers } from './settlers.js?v=331';
+import { SOME, THE, claimAt, log, tell } from './claims.js?v=331';
 
 const TPD = TICKS_PER_DAY, HOST = 8, KIND = { stone: 1, iron: 2, gold: 3, obsidian: 4 }, FOODS = ['bread', 'wheat', 'berries', 'fish', 'meat', ...GOOD_FOOD_LIST];
 const inv = (w, v) => (v.storage != null ? w.get(v.storage, 'Inventory') : null);
@@ -39,6 +40,12 @@ export function sources(grid, root, v, item) {
     const i = y * W + x;
     if (n < 30 && Math.hypot(x - cx, y - cy) < R && ok(i) && (item === 'wood' ? grid.tree[i] : canQuarry(grid, i))) n += item === 'wood' ? 1 : 4;
   }
+  return n;
+}
+// Animales de caza que la gente vio estos días en la tierra de un pueblo.
+function herds(w, grid, u, tick) {
+  let n = 0;
+  for (const c of w.query('Species', 'Health', 'Position')) { const p = w.get(c, 'Position'); if (GAME.has(w.get(c, 'Species').id) && !w.has(c, 'Livestock') && knownGame(w, c, tick) && claimAt(grid, Math.floor(p.y) * grid.w + Math.floor(p.x)) === (u.id ?? 0)) n++; }
   return n;
 }
 // Las vetas de nadie donde se podría vivir cerca, de la más cercana a la más lejana: ni pegadas a un pueblo ni en la otra punta.
@@ -104,9 +111,10 @@ function decide(w, grid, root, cap, king, temper, { item, v }, mine, rng, tick) 
   const brother = towns.find(t => realmId(t) === realmId(v) && (spare(t) || sources(grid, root, t, item) >= 8));
   if (brother) { askFor(w, v, brother, item, tick); cap.need = { item, town: v.id ?? 0, plan: 'ask', with: brother.id ?? 0, at: tick }; log(cap, tick, `En ${factionOf(v).name} falta ${SOME[item]}: ${theKing(w, king)} le pide a ${factionOf(brother).name} que junte de más y le mande`); return null; }
   for (const u of towns) {
-    if (realmId(u) === realmId(v) || !(spare(u) || sources(grid, root, u, item) >= 8)) continue;
+    const stock = spare(u) || sources(grid, root, u, item) >= 8;
+    if (realmId(u) === realmId(v) || !(stock || (item === 'food' && herds(w, grid, u, tick) >= 6))) continue;   // también se codicia la caza que anda en su tierra
     const c = all.find(t => (t.id ?? 0) === realmId(u)), r = relation(cap, c.id ?? 0);
-    if (r.state !== 'war') opts.push({ plan: 'trade', u, c, s: 0.45 + r.opinion * 0.6 + (r.state === 'ally' ? 0.2 : 0) + (temper === 'generoso' ? 0.15 : temper === 'tirano' ? -0.2 : 0) - late('trade') });
+    if (r.state !== 'war' && stock) opts.push({ plan: 'trade', u, c, s: 0.45 + r.opinion * 0.6 + (r.state === 'ally' ? 0.2 : 0) + (temper === 'generoso' ? 0.15 : temper === 'tirano' ? -0.2 : 0) - late('trade') });
     const kin = cap.mother === (c.id ?? 0) || c.mother === (cap.id ?? 0), young = [cap, c].some(t => t.founded != null && tick - t.founded < 8 * TPD), truce = r.peaceAt != null && tick - r.peaceAt < 6 * TPD;
     const foes = townsOf(root, c.id ?? 0), folk = Math.min(count(w, mine, () => true), count(w, foes, () => true));
     if (r.state !== 'neutral' || kin || young || truce || folk < HOST || r.opinion > 0.2) continue;
@@ -167,8 +175,8 @@ export function settleWars(w, root, tick) {
     const rb = relation(b, a.id ?? 0); rb.cause = null; rb.taken = null;
     const mine = sacked(townsOf(root, a.id ?? 0)) - (c.sacked[a.id ?? 0] ?? 0), his = sacked(townsOf(root, b.id ?? 0)) - (c.sacked[b.id ?? 0] ?? 0);
     if (his > mine) {
-      if (c.item !== 'food') rb.rights = { item: c.item, until: tick + 12 * TPD };   // lo guarda el dueño: a quién deja sacar qué
-      tell(root, [a, b], tick, c.item === 'food' ? `${realmName(a)} ganó la guerra por la comida` : `${factionOf(b).name} perdió la guerra por ${THE[c.item]} y tiene que dejar que la gente de ${factionOf(a).name} ${c.item === 'iron' || c.item === 'gold' ? 'lo' : 'la'} saque en su tierra`);
+      rb.rights = { item: c.item, until: tick + 12 * TPD };   // lo guarda el dueño: a quién deja sacar qué
+      tell(root, [a, b], tick, c.item === 'food' ? `${factionOf(b).name} perdió la guerra por la comida y tiene que dejar que la gente de ${factionOf(a).name} cace, pesque y junte en su tierra` : `${factionOf(b).name} perdió la guerra por ${THE[c.item]} y tiene que dejar que la gente de ${factionOf(a).name} ${c.item === 'iron' || c.item === 'gold' ? 'lo' : 'la'} saque en su tierra`);
     } else tell(root, [a, b], tick, `${factionOf(a).name} no consiguió ${THE[c.item]} por la fuerza`);
     tieRealms(root);
   }
