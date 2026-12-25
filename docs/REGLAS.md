@@ -22,6 +22,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Los aldeanos construyen todo ellos. No hay pestaña Construir.
 - Los lagos son siempre de agua dulce y con peces limitados. El mar es salado y siempre tiene peces.
 - **Hay desierto, con cactus, y se pone desde Terreno** (25 dic: "agrega el bioma desierto con captus", y pidió mirar cómo son los de verdad). Por eso no es solo arena: tiene pedregal, barro partido, oasis y plantas que guardan agua.
+- **Los cerezos tienen su propio bioma** (25 dic: "los cerezos no deberían tener su propio bioma?"). Se le propuso hacer bosquecitos mezclados, como en la vida real, y contestó "No me gusta lo realista". Lo tomamos solo para este tema: lo demás sigue buscando parecerse a la realidad.
 - **Hay nenúfares en los lagos, y las ranas se posan en ellos** (25 dic: "Agrega nenúfares en los lagos para que las ranas puedan posarse también").
 - Los lagos no se vacían rápido, y el pasto se ve en el mapa y se nota cuando lo comen.
 - **Ningún edificio pisa el agua** (24 dic: "medio castillo está sobre el agua"): cuenta todo el dibujo, no solo el pie. Los muelles sí van en el agua.

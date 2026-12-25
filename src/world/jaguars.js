@@ -70,7 +70,8 @@ function restTree(grid, rng, x, y, r) {
   }
   return best;
 }
-export const jaguarRoom = grid => { let n = 0; const { bio } = grid.map; for (let i = 0; i < bio.length; i += 7) if (isWood(bio[i]) && grid.tree[i]) n++; return clamp(Math.floor(n * 7 / 700), 0, 4); };
+// El cerezal es más ralo que el bosque: cada árbol suyo cuenta un poco más, así da el mismo lugar por casilla.
+export const jaguarRoom = grid => { let n = 0; const { bio } = grid.map; for (let i = 0; i < bio.length; i += 7) if (isWood(bio[i]) && grid.tree[i]) n += bio[i] === B.cherry ? 1.35 : 1; return clamp(Math.floor(n * 7 / 700), 0, 4); };
 export function newJaguar(rng, x, y, extra = {}) {
   return { k: 'jaguar', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x, ty: y, tz: 0, hx: x, hy: y, ...extra };
 }

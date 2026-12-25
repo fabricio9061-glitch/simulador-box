@@ -7,17 +7,17 @@
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
 import { readPixels } from './read-pixels.js';
-import * as KIT from './rig-kit.js?v=309';
-import * as BODY from './body.js?v=309';
-import * as BEASTS from './beasts.js?v=309';
-import * as BIG from './bodies.js?v=309';
-import * as PRI from './primate.js?v=309';
-import { paintFish } from './fish.js?v=309';
-import * as AVI from './avian.js?v=309';
-import * as SHORE from './shore-bodies.js?v=309';
-import { critterRig } from './critter-rig.js?v=309';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=309';
-import { flesh, limb, voval, tuft } from './flesh.js?v=309';
+import * as KIT from './rig-kit.js?v=310';
+import * as BODY from './body.js?v=310';
+import * as BEASTS from './beasts.js?v=310';
+import * as BIG from './bodies.js?v=310';
+import * as PRI from './primate.js?v=310';
+import { paintFish } from './fish.js?v=310';
+import * as AVI from './avian.js?v=310';
+import * as SHORE from './shore-bodies.js?v=310';
+import { critterRig } from './critter-rig.js?v=310';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=310';
+import { flesh, limb, voval, tuft } from './flesh.js?v=310';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
