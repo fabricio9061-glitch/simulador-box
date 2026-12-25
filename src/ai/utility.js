@@ -40,6 +40,7 @@ import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 import { bedtime, sleepy } from './bedtime.js';
 import { fillScore } from '../world/den-trouble.js';
+import { kindred } from '../data/cerdoli.js';
 
 const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Build', 'Chop', 'Mine', 'MineCoal', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
@@ -309,7 +310,7 @@ function curioScore(ctx, e, sp, n, mind) {
 }
 
 // ¿Hay alguien de su especie durmiendo a menos de 5 casillas?
-const herdAsleep = (w, e) => { const id = w.get(e, 'Species').id; return !!nearest(w, e, 5, o => w.get(o, 'Species').id === id && w.get(o, 'Brain')?.asleep && !w.has(o, 'Person')); };
+const herdAsleep = (w, e) => { const id = w.get(e, 'Species').id; return !!nearest(w, e, 5, o => kindred(w.get(o, 'Species').id, id) && w.get(o, 'Brain')?.asleep && !w.has(o, 'Person')); };
 
 // El oso hiberna en invierno si juntó grasa en otoño (o está bien comido); si se queda sin reservas, despierta a buscar comida.
 export const hibernating = (ctx, e) => {

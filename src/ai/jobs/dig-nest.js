@@ -7,7 +7,7 @@ import { SPECIES } from '../../data/species.js';
 import { burst } from '../../core/fx.js';
 
 const DIG = 70, BITE = 12;                                               // lo que tarda en abrirlo, y entre bocado y bocado
-const WHO = { fox: 'Un zorro', boar: 'Un jabalí', pig: 'Un cerdo', snake: 'Una serpiente', bear: 'Un oso', wolf: 'Un lobo' };
+const WHO = { fox: 'Un zorro', boar: 'Un jabalí', pig: 'Un cerdo', cerdoli: 'Un cerdolí', snake: 'Una serpiente', bear: 'Un oso', wolf: 'Un lobo' };
 const nestAt = (grid, g) => (grid.critterState?.[g.sea ? 'turtleNests' : 'tortNests'] ?? []).find(n => !n.done && n.n > 0 && Math.abs(n.x - g.x) < 0.1 && Math.abs(n.y - g.y) < 0.1);
 export function smellsNest(w, e, n, sea, tick) {                          // le llegó el olor: lo tiene en la cabeza un rato
   const b = w.get(e, 'Brain'); if (!b || b.digNest || w.get(e, 'Needs')?.hunger > 0.9) return false;

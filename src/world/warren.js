@@ -284,7 +284,7 @@ export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
     return;
   }
   // Saqueadores de despensas: el jabalí y el cerdo suelto huelen lo guardado bajo tierra y hozan hasta llegar.
-  if ((id === 'boar' || id === 'pig') && !milk && lifeStage(w, e) !== 'young' && !w.get(e, 'Livestock')) {
+  if ((id === 'boar' || id === 'pig' || id === 'cerdoli') && !milk && lifeStage(w, e) !== 'young' && !w.get(e, 'Livestock')) {
     const job = b.job?.type;
     if (job === 'RaidBurrow') { o.RaidBurrow = 0.9; return; }
     if (n.hunger > 0.6 || tick < (b.raidAt ?? 0)) { o.RaidBurrow = 0; return; }
@@ -311,7 +311,7 @@ function raidTarget(ctx, e) {
   b.raidLookAt = tick + 120; b.raidLook = null;
   const p = w.get(e, 'Position'), sp = SPECIES[w.get(e, 'Species').id], r = sp.sight * 2.2;
   let best = null, bs = 0;
-  const me = w.get(e, 'Species').id, rooter = me === 'boar' || me === 'pig';
+  const me = w.get(e, 'Species').id, rooter = me === 'boar' || me === 'pig' || me === 'cerdoli';
   for (const o of list(grid)) {
     if (!done(o) && (o.prog ?? 1) < 0.5) continue;
     if (rooter) {                                                       // el jabalí: lo que huele es la comida guardada
@@ -360,7 +360,7 @@ export function warrenThought(w, e, tick) {
     case 'VisitKits': return 'Voy a amamantar a mis crías a la madriguera.';
     case 'StayIn': return 'Espero a mamá en el nido.';
     case 'HoleUp': { const y = b.job?.why; return y === 'frío' ? 'Afuera hiela: me quedo abajo, calentito.' : y === 'susto' ? 'Todavía tengo el susto: mejor me quedo adentro un rato.' : y === 'día' ? 'Es de día: duermo en el nido y salgo cuando oscurezca.' : y === 'ave' ? `Estos días anda ${kindName(b.job?.k ?? 'owl')} cazando por acá. Ya comí: me quedo adentro.` : 'Que pare de caer agua: acá abajo estoy seco.'; }
-    case 'RaidBurrow': { const me = w.get(e, 'Species').id; return me === 'snake' ? 'Huelo ratones en ese agujero: me meto por el túnel.' : me === 'boar' || me === 'pig' ? 'Huelo comida guardada ahí abajo: hozo hasta encontrarla.' : 'Ahí abajo hay conejos: escarbo la entrada.'; }
+    case 'RaidBurrow': { const me = w.get(e, 'Species').id; return me === 'snake' ? 'Huelo ratones en ese agujero: me meto por el túnel.' : me === 'boar' || me === 'pig' || me === 'cerdoli' ? 'Huelo comida guardada ahí abajo: hozo hasta encontrarla.' : 'Ahí abajo hay conejos: escarbo la entrada.'; }
   }
   if (cur === 'Sleep' && b.inDen) return `Zzz... ${fem ? 'segura' : 'seguro'} en mi madriguera.`;
   return '';
@@ -668,9 +668,9 @@ export const WARREN_JOBS = {
     label: 'Va a una madriguera',
     start(ctx, e, job) {
       const t = raidTarget(ctx, e);
-      job.id = t?.id; job.ok = !!t && goTo(ctx, e, t.x, t.y, { adjacent: ['fox', 'boar', 'pig'].includes(ctx.w.get(e, 'Species').id), maxNodes: 1500 });
+      job.id = t?.id; job.ok = !!t && goTo(ctx, e, t.x, t.y, { adjacent: ['fox', 'boar', 'pig', 'cerdoli'].includes(ctx.w.get(e, 'Species').id), maxNodes: 1500 });
       const me = ctx.w.get(e, 'Species').id;
-      job.snake = me === 'snake'; job.rooter = me === 'boar' || me === 'pig'; job.t = 0;
+      job.snake = me === 'snake'; job.rooter = me === 'boar' || me === 'pig' || me === 'cerdoli'; job.t = 0;
       if (t) job.label = job.snake ? 'Se acerca a una cueva de ratones' : job.rooter ? 'Huele una despensa bajo tierra' : 'Olfatea una madriguera';
     },
     step(ctx, e, job) {
@@ -758,7 +758,7 @@ export function bolt(ctx, v, o, hunter) {
 // El jabalí (o el cerdo suelto) en la madriguera: hoza la entrada con el hocico hasta abrir la cámara (los de adentro
 // escapan por otra boca), y se come lo guardado bocado a bocado. Para él es poco: un puñado de semillas o de pasto.
 function rootLarder(ctx, e, job, o, b, me) {
-  const { w, tick, rng } = ctx, n = w.get(e, 'Needs'), who = me === 'pig' ? 'Un cerdo' : 'Un jabalí';
+  const { w, tick, rng } = ctx, n = w.get(e, 'Needs'), who = me === 'pig' ? 'Un cerdo' : me === 'cerdoli' ? 'Un cerdolí' : 'Un jabalí';
   if (!job.started) {
     job.started = true; o.raid = { by: me, until: tick + 400 };
     note(o, tick, `${who} hoza la entrada: huele la despensa`);

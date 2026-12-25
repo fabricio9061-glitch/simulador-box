@@ -32,6 +32,7 @@ import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { alarmFresh, mindOf } from './mind.js';
 import { mindOfC, dozing } from '../world/critter-mind.js';
+import { kindred } from '../data/cerdoli.js';
 
 export const STEP = 20;                                   // cada cuánto se actualiza (ticks)
 const DT = STEP / TICKS_PER_DAY;                          // en días
@@ -41,9 +42,9 @@ const DT = STEP / TICKS_PER_DAY;                          // en días
 // pulga, del pasto). grow / heal: cuánto empeora / mejora por día (la mejoría depende de que coma bien y esté tranquilo).
 // dmg: cuánta vida le saca por día cuando está grave (de 0,5 para arriba). imm: días que queda inmune después.
 export const ILLS = {
-  sarna: { name: 'sarna', sp: ['fox', 'wolf', 'bear', 'boar'], r: 1.4, touch: 0.03, wild: 0.004, grow: 0.07, heal: 0.1, dmg: 0.06, imm: 25, itch: true, hunger: 1.25,
-    sev: { fox: 1.4, wolf: 1, bear: 0.7, boar: 0.8 } },
-  fiebre: { name: 'tos y fiebre', sp: ['cow', 'sheep', 'goat', 'deer', 'pig', 'boar', 'chicken'], r: 2.2, touch: 0.005, wild: 0.0015, grow: 0.22, heal: 0.3, dmg: 0.22, imm: 20, cough: true, hunger: 1.1 },
+  sarna: { name: 'sarna', sp: ['fox', 'wolf', 'bear', 'boar', 'cerdoli'], r: 1.4, touch: 0.03, wild: 0.004, grow: 0.07, heal: 0.1, dmg: 0.06, imm: 25, itch: true, hunger: 1.25,
+    sev: { fox: 1.4, wolf: 1, bear: 0.7, boar: 0.8, cerdoli: 0.8} },
+  fiebre: { name: 'tos y fiebre', sp: ['cow', 'sheep', 'goat', 'deer', 'pig', 'cerdoli', 'boar', 'chicken'], r: 2.2, touch: 0.005, wild: 0.0015, grow: 0.22, heal: 0.3, dmg: 0.22, imm: 20, cough: true, hunger: 1.1 },
   mixo: { name: 'mixomatosis', sp: ['rabbit'], r: 1.2, touch: 0.015, wild: 0.0008, grow: 0.16, heal: 0.12, dmg: 0.3, imm: 60, blind: true, hunger: 1.1 },
   infeccion: { name: 'infección', sp: null, r: 0, touch: 0, wild: 0, grow: 0.22, heal: 0.26, dmg: 0.35, imm: 6, hunger: 1.15 },
   // Radiación: no se contagia ni sale sola. La agarra el que juntó mucha dosis en la tierra que dejó la bomba gigante (radiation.js):
@@ -143,7 +144,7 @@ function get(w, e, tick) {
 const sameKindNear = (w, e, id, r) => {
   const p = w.get(e, 'Position'), out = [];
   for (const o of w.query('Species', 'Position', 'Vital', 'Brain')) {
-    if (o === e || w.get(o, 'Species').id !== id) continue;
+    if (o === e || !kindred(w.get(o, 'Species').id, id)) continue;
     const q = w.get(o, 'Position');
     if (Math.abs(q.x - p.x) <= r && Math.abs(q.y - p.y) <= r && Math.hypot(q.x - p.x, q.y - p.y) <= r) out.push(o);
   }
@@ -458,7 +459,7 @@ export function elderWater(w, e, r = 10) {
   const id = w.get(e, 'Species').id, p = w.get(e, 'Position'), mine = w.get(e, 'Age')?.ticks ?? 0;
   let best = null, ba = mine;
   for (const o of w.query('Species', 'Position', 'Brain', 'Age')) {
-    if (o === e || w.get(o, 'Species').id !== id) continue;
+    if (o === e || !kindred(w.get(o, 'Species').id, id)) continue;
     const q = w.get(o, 'Position'), a = w.get(o, 'Age').ticks, wt = w.get(o, 'Brain').water?.t;
     if (a <= ba || !wt || Math.hypot(q.x - p.x, q.y - p.y) > r) continue;
     ba = a; best = { e: o, t: wt };

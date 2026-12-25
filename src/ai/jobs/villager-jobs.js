@@ -43,8 +43,8 @@ const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada d
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
-import { grabAt } from '../../world/encroach.js?v=337';
-import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=337';
+import { grabAt } from '../../world/encroach.js?v=338';
+import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=338';
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, BUILD } from '../../world/build.js';
@@ -392,7 +392,7 @@ export const VILLAGER_JOBS = {
               floatText(px, py - 1, 'Herido', '#e8a070');
               const fb = FIGHTS_BACK[w.get(P, 'Species').id];             // herido, el jabalí (o el toro) puede embestir
               if (fb && w.get(P, 'Sex')?.sex === 'M' && d < 2.5 && rng() < 0.45) {
-                const eh = w.get(e, 'Health'); eh.hp -= fb * (0.6 + rng() * 0.8); if (eh.hp <= 0) eh.cause = w.get(P, 'Species').id === 'boar' ? 'jabalí' : name;
+                const eh = w.get(e, 'Health'); eh.hp -= fb * (0.6 + rng() * 0.8); if (eh.hp <= 0) eh.cause = w.get(P, 'Species').id === 'boar' ? 'jabalí' : w.get(P, 'Species').id === 'cerdoli' ? 'cerdolí' : name;
                 floatText(ex, ey - 1, `¡Lo embistió ${THE(w, P)}!`, '#ff7a6a');
                 practice(ctx, e, 'hunt', 0.02);
               }

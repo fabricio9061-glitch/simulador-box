@@ -77,6 +77,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - El cuerpo muestra lo que piensa (duda, se pone alerta, olfatea).
 - Se mueven con cuerpo físico, como en Rain World. Un trepador va siempre por el tronco, nunca en diagonal por el aire.
 - Las golondrinas anidan bajo el alero de una casa, en un peñasco o en un árbol; nunca en el volcán.
+- **El jabalí y el cerdo se cruzan, y nace el cerdolí** (25 dic: "Estaria bueno agregar un cruce y que sea como un logro"; "Sin tiempos tan exagerados como esos", por los 115 días de preñez de la realidad). La preñez y la cría van al ritmo de los demás animales del juego.
 - **Nombres que conoce cualquiera:** jaguar, cocodrilo, trucha, carpa, caballa, garza (no yaguareté, yacaré ni tararira). El macho de la vaca es el toro. Crías: ternero, lobito, osito, conejito, cervatillo, jabalí bebé.
 - **Los peces, vistos desde arriba** cuando nadan (2026-12-25), con los colores de su especie.
 - **Una mosca no se para en el agua** (2026-12-25: "Moscas sobre el agua mientras llueven deberían morir ahogadas o ser comidas para peces"; "No es una regla. Es algo lógico natural. Busca el comportamiento lógico de una mosca en google y agrégalo a su mente"). Vale para todos: la conducta sale de la mente del animal y de lo que le pasa al cuerpo, no de una prohibición.

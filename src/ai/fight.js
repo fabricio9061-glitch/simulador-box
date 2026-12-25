@@ -19,6 +19,7 @@ import { mindOf, remember, aName, perceives } from './mind.js';
 import { mindOfC, die, dozing } from '../world/critter-mind.js';
 import { fearOf, learnHurt, kindsName } from './learning.js';
 import { driftE, driftC } from './inner.js';
+import { kindred } from '../data/cerdoli.js';
 
 // Cómo se defiende cada uno: daño por golpe (en vida: un lobo tiene 80), qué le hace al que lo ataca (did) y cuánto lo
 // ayudan los suyos (ally: la chance de que cada uno de los que están cerca se meta). male: el macho pega más fuerte.
@@ -29,6 +30,7 @@ export const DEFENSE = {
   snake: { hit: 3, did: 'me picó', venom: 14 },
   boar: { hit: 13, did: 'me clavó los colmillos', ally: 0.5 },
   pig: { hit: 6, did: 'me mordió', ally: 0.4, male: 10, maleDid: 'me clavó los colmillos' },   // el cerdo que se hace salvaje echa colmillos
+  cerdoli: { hit: 9, did: 'me mordió', ally: 0.45, male: 12, maleDid: 'me clavó los colmillos' },
   cow: { hit: 8, did: 'me embistió', ally: 0.4 },
   deer: { hit: 6, did: 'me pateó', male: 11, maleDid: 'me embistió con las astas' },
   goat: { hit: 4, did: 'me dio con los cuernos', male: 6 },
@@ -50,7 +52,7 @@ export const DEFENSE = {
 };
 // La vida de las criaturas, con la misma vara.
 export const BODY = { jaguar: 140, caiman: 140, anteater: 70, eagle: 26, owl: 14, monkey: 18, crab: 2, heron: 12, whale: 3000, duck: 6, vulture: 26, shark: 300, turtle: 90, tortoise: 40, frog: 1.5, bat: 0.6, swallow: 0.6 };
-const ALLIED = { wolf: 'la manada', boar: 'la piara', pig: 'los otros cerdos', cow: 'las otras vacas', monkey: 'la tropa', whale: 'las otras ballenas' };
+const ALLIED = { wolf: 'la manada', boar: 'la piara', pig: 'los otros cerdos', cerdoli: 'la piara', cow: 'las otras vacas', monkey: 'la tropa', whale: 'las otras ballenas' };
 
 let G = null;
 export const fightGrid = grid => { G = grid; };
@@ -103,7 +105,7 @@ function kinNear(w, x, r) {
   const id = idF(w, x), p = posF(w, x), out = [];
   if (isE(x)) {
     for (const o of w.query('Species', 'Position', 'Health')) {
-      if (o === x || w.get(o, 'Species').id !== id || w.has(o, 'Carcass') || w.get(o, 'Brain')?.asleep || lifeStage(w, o) === 'young') continue;
+      if (o === x || !kindred(w.get(o, 'Species').id, id) || w.has(o, 'Carcass') || w.get(o, 'Brain')?.asleep || lifeStage(w, o) === 'young') continue;
       const q = w.get(o, 'Position');
       if (Math.abs(q.x - p.x) <= r && Math.abs(q.y - p.y) <= r) out.push(o);
     }

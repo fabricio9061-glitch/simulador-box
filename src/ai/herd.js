@@ -22,10 +22,11 @@ import { mindOf, strength } from './mind.js';
 import { senescence, vitalOf } from './vitality.js';
 import { ethologyText } from './ethology.js';
 import { encounter, view, standing, metRecently, winsText } from './rank.js';
+import { kindred } from '../data/cerdoli.js';
 
-const MATRIARCH = new Set(['cow', 'sheep', 'goat', 'deer', 'pig', 'boar']);   // guía la hembra vieja
+const MATRIARCH = new Set(['cow', 'sheep', 'goat', 'deer', 'pig', 'cerdoli', 'boar']);   // guía la hembra vieja
 const groupy = sp => !!(sp.herd || sp.pack);
-const sameKind = (w, a, b) => w.get(a, 'Species').id === w.get(b, 'Species').id;
+const sameKind = (w, a, b) => kindred(w.get(a, 'Species').id, w.get(b, 'Species').id);
 
 // ---- jerarquía (sale de la memoria de cada uno: ai/rank.js) ----
 // Fuerza para medirse: tamaño, salud, que no esté rengo ni enfermo ni gastado. En vacas, ovejas, cabras, ciervos y
@@ -37,7 +38,7 @@ export function rankOf(w, e) {
   let r = (g?.size ?? 1) * (0.6 + 0.4 * h.hp / h.max) * (1 - 0.5 * sen) * (1 - 0.45 * (v?.injury?.sev ?? 0)) * (1 - 0.35 * (v?.ill?.sev ?? 0));
   if (MATRIARCH.has(id)) r *= 1 + 0.8 * Math.min(1, a.ticks / a.max / 0.6);
   if (id === 'chicken' && male) r *= 1.6;
-  if (male && (id === 'deer' || id === 'goat' || id === 'boar')) r *= 1.25;   // astas, cuernos y colmillos
+  if (male && (id === 'deer' || id === 'goat' || id === 'boar' || id === 'cerdoli')) r *= 1.25;   // astas, cuernos y colmillos
   return r;
 }
 // Cuánto sabe del lugar: las aguadas y los pastos que recuerda (cada uno, lo que vivió; los viejos, más y más lejos).
@@ -56,7 +57,7 @@ export function groupOf(w, e, r = 10) {
 }
 // Dos del mismo grupo se cruzan comiendo o en el mismo lugar: cada uno decide si cede o se mide (ai/rank.js).
 // Cada 20 ticks, de a pares. Devuelve una noticia si el de abajo le ganó el lugar al que mandaba.
-const STYLE = { chicken: '¡Pic!', cow: '¡Cabezazo!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
+const STYLE = { chicken: '¡Pic!', cow: '¡Cabezazo!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
 const BUSY = new Set(['Graze', 'Root', 'EatBerries', 'Drink', 'Loaf', 'Wander', 'Regroup']);
 export function rankSystem(w, tick, floatText) {
   if (tick % 20 !== 7) return null;
@@ -204,6 +205,7 @@ export function quality(w, m, tick) {
 // ¿Lo acepta ella? Devuelve null si sí, o el porqué si no.
 export function refuses(w, f, m, tick) {
   if (kin(w, f, m)) return 'pariente';
+  const fid = w.get(f, 'Species').id, cross = w.get(m, 'Species').id !== fid;
   const v = vitalOf(w, m);
   if ((v?.ill?.sev ?? 0) > 0.3 || (v?.injury?.sev ?? 0) > 0.5) return 'flojo';
   const sp = SPECIES[w.get(f, 'Species').id], p = w.get(f, 'Position'), mine = quality(w, m, tick);
@@ -211,6 +213,7 @@ export function refuses(w, f, m, tick) {
     if (o === m || o === f || !sameKind(w, f, o) || w.get(o, 'Sex').sex !== 'M' || w.has(o, 'Person') || lifeStage(w, o) !== 'adult' || kin(w, f, o)) continue;
     const q = w.get(o, 'Position');
     if (Math.hypot(q.x - p.x, q.y - p.y) > sp.sight) continue;
+    if (cross && w.get(o, 'Species').id === fid) return 'otro';          // teniendo cerca un macho de los suyos, no quiere a uno de otra clase
     if (quality(w, o, tick) > mine * 1.25 && (w.get(o, 'Brain')?.beatenUntil ?? 0) <= tick) return 'otro';
   }
   return null;
@@ -254,7 +257,7 @@ export { PACK_HELP };
 // ¿Hace calor ahora? (mediodía de verano)
 export const hot = (grid, hour) => (grid.season ?? 0) === 1 && hour >= 11 && hour < 16.5;
 export const cold = grid => (grid.season ?? 0) === 3 || grid.weather === 'snow';
-const PANT = new Set(['wolf', 'fox', 'bear', 'boar', 'pig', 'chicken']);
+const PANT = new Set(['wolf', 'fox', 'bear', 'boar', 'pig', 'cerdoli', 'chicken']);
 // ¿Jadea? Con calor y al sol (o después de correr con calor). Para dibujar.
 export function panting(w, e, grid, hour) {
   const at = w.get(e, 'Position');

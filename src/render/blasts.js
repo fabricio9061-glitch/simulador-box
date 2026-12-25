@@ -5,7 +5,7 @@
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { FIRST_LAND } from '../world/biomes.js';
-import { RAD_DAYS } from '../world/radiation.js?v=337';
+import { RAD_DAYS } from '../world/radiation.js?v=338';
 
 const rgb = s => s.split(' ').map(h => { const n = parseInt(h, 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; });
 const FIRE = rgb('5a2836 8e3834 c4552e e88436 f8ba52 fde596 fffbe0'), SMOKE = rgb('3a333e 544a50 736665 94857c b6a593 d6c7af ece0c8'), DUST = rgb('5c463e 7c6250 9c8066 bb9f7e d6bd98 ead8b6 f6ead0');

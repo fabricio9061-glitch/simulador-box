@@ -13,6 +13,7 @@ import { vitalOf, senescence } from '../vitality.js';
 import { waterFor } from '../utility.js';
 import { hot } from '../herd.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
+import { kindred } from '../../data/cerdoli.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
@@ -28,7 +29,7 @@ function spot(ctx, e, apart) {
   const { w, grid } = ctx, p = w.get(e, 'Position'), [x, y] = tileOf(p), b = w.get(e, 'Brain'), id = w.get(e, 'Species').id;
   const others = [];
   for (const o of w.query('Species', 'Position')) {
-    if (o === e || w.get(o, 'Species').id !== id) continue;
+    if (o === e || !kindred(w.get(o, 'Species').id, id)) continue;
     const q = w.get(o, 'Position');
     if (Math.abs(q.x - p.x) < 12 && Math.abs(q.y - p.y) < 12) others.push(q);
   }

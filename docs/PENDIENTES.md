@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v337 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v338 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v337 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v338 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -89,6 +89,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Los íconos de estado (v335): si le gustan y si se entiende qué quiere decir cada uno. Se miraron todos juntos con estados puestos a mano, de cerca, de lejos, en celular simulado y con la placa de video; también en un pueblo de 27, casi todos con algún estado, y en la ficha, en PC y en celular simulado.
 - Los reinos se disputan la fauna (v330): si le gusta y si pasa mucho o poco. Preparando el caso en las semillas 777, 2026 y 11 se vio cazar, pescar y llevarse un animal en tierra ajena, que los vean, el reclamo y la pelea, ganada por uno y por otro. Sin preparar nada, en 4 días de la semilla 777 se pelearon y terminaron en guerra por los animales; en la 11 solo se dieron cuenta de que la caza cercana era del vecino, y en la 2026 no pasó nada. Falta ver al rey empezar una guerra por la comida, el permiso del que la gana y la pesca en barco frente a la costa de otro.
 - Nada encimado (v328): si ya no ve nada mal. En las semillas 2026, 11 y 777, con pueblos de 2 a 4 días, no quedó nada encimado; una partida guardada de la v323 se acomodó al abrirla. No se mira la copa de un árbol sobre otro árbol, ni la gente y los animales (eso es `bodies-apart.js`). Falta un pueblo grande de muchos días, con murallas y castillo ganado jugando (el castillo se probó puesto a mano).
+- El cerdolí (v338): si le gusta cómo se ve, y verlo en un celular real. Las dos cruzas (jabalí con cerda y cerdo con jabalina) se probaron con una pareja sola y la preñez acortada. En 27 días con las semillas 2026, 11 y 777 hubo una sola cruza espontánea (en la 2026): es raro que pase sin ayuda. Falta ver cerdolíes en un corral de la aldea, cazados por aldeanos, y varias generaciones seguidas.
 - Minas de carbón (v334): si le gusta cómo se ven y si hay poco o mucho carbón. Se probó hasta el invierno (días 22 a 24) con 12 aldeanos en las semillas 2026, 11 y 777: en las tres abrieron su mina solos (entre los días 6 y 11), sacaron entre 16 y 52 de carbón y lo quemaron en invierno. La herrería con carbón, la veta agotada, el toque sobre la mina, guardar y cargar, y una partida sin carbón se probaron preparando el caso. Con dos reinos en las tres semillas (10 días): en la 2026 y la 777 abrieron mina; en la 11 todavía no. Un pueblo muy ocupado la dejaba días sin empezar: ahora, cuanto más se posterga, más pesa. Tocarla en celular simulado anda bien. **Falta:** una bomba al lado deja el cráter pero no daña la mina.
 - Las barras de abajo iguales (v327): si le gusta el modelo de Vida, a todo el ancho, para todas. Se probó en PC y en celular simulado, parado y acostado.
 - El almacén después de cargar (v331): con ese arreglo, un pueblo de una partida reabierta junta más comida que antes. Falta que el dueño diga si las suyas repuntan.

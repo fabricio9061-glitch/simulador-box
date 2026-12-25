@@ -7,13 +7,13 @@ import { lifeStage } from '../entities/spawn.js';
 import { onWall, openWay, who } from '../world/height.js';
 
 // Del medio del cuerpo a la punta de la boca con la cabeza gacha, en casillas (medido en los dibujos: render/beasts.js).
-const MUZZLE = { wolf: 0.47, fox: 0.33, bear: 0.6, snake: 0.34, boar: 0.47, pig: 0.45, deer: 0.48, goat: 0.36, sheep: 0.36, cow: 0.57, rabbit: 0.22, mouse: 0.18, chicken: 0.2, human: 0.22 };
+const MUZZLE = { wolf: 0.47, fox: 0.33, bear: 0.6, snake: 0.34, boar: 0.47, pig: 0.45, cerdoli: 0.46, deer: 0.48, goat: 0.36, sheep: 0.36, cow: 0.57, rabbit: 0.22, mouse: 0.18, chicken: 0.2, human: 0.22 };
 const CUB = 0.7;                                                          // la cría es más corta
 export const muzzleOf = (w, e) => (MUZZLE[w.get(e, 'Species')?.id] ?? 0.4) * (w.has(e, 'Age') && lifeStage(w, e) === 'young' ? CUB : 1);
 // Los animales grandes se dibujan con los pies un poco más abajo que su posición; las criaturas chicas, justo en ella.
 export const FEET = 0.35;
 // La comida: { x, y } es dónde se la ve apoyada en el suelo; r, cuánto ocupa a cada lado.
-const HALF = { cow: 0.5, bear: 0.5, deer: 0.45, wolf: 0.42, boar: 0.34, pig: 0.34, human: 0.4, sheep: 0.32, goat: 0.3, jaguar: 0.45, caiman: 0.6, anteater: 0.4, whale: 2.6, turtle: 0.35, fox: 0.28, snake: 0.25 };
+const HALF = { cow: 0.5, bear: 0.5, deer: 0.45, wolf: 0.42, boar: 0.34, pig: 0.34, cerdoli: 0.34, human: 0.4, sheep: 0.32, goat: 0.3, jaguar: 0.45, caiman: 0.6, anteater: 0.4, whale: 2.6, turtle: 0.35, fox: 0.28, snake: 0.25 };
 export function bodyFood(w, t) {
   const q = w.get(t, 'Position'), car = w.get(t, 'Carcass'), id = w.get(t, 'Species')?.id ?? car?.crit?.k ?? car?.id;
   return { x: q.x, y: q.y + (car?.crit ? 0 : FEET), r: (HALF[id] ?? 0.12) * 0.45 };   // la boca entra hasta la panza, no se queda en el borde

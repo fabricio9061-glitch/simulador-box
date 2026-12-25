@@ -17,7 +17,7 @@ export const FOODWEB = {
   sheep: { name: 'Oveja', level: 1, eats: ['pasto'] },
   goat: { name: 'Cabra', level: 1, eats: ['pasto', 'hojas'] },
   deer: { name: 'Ciervo', level: 1, eats: ['pasto', 'hojas', 'bayas'] },
-  rabbit: { name: 'Conejo', level: 1, eats: ['pasto', 'cultivos'] },
+  rabbit: { name: 'Conejo', level: 1, eats: ['pasto', 'cultivos', 'bayas'] },
   mouse: { name: 'Ratón', level: 1, eats: ['semillas', 'cultivos', 'bayas', 'cricket', 'caterpillar', 'hopper'] },   // el ratón de campo: semillas, frutos y bichos
   pig: { name: 'Cerdo', level: 1, eats: ['pasto', 'bayas', 'cultivos', 'huevos', 'carroña', 'caterpillar', 'cricket'] },   // come de todo (bichos: casi nunca)
   boar: { name: 'Jabalí', level: 1, eats: ['pasto', 'bayas', 'cultivos', 'huevos', 'carroña', 'caterpillar', 'cricket'] },   // come de todo, como el cerdo (bichos: casi nunca)
@@ -32,9 +32,9 @@ export const FOODWEB = {
   caterpillar: { name: 'Oruga', level: 1, eats: ['hojas', 'pasto'], bug: true },
   hopper: { name: 'Saltamontes', level: 1, eats: ['pasto'], bug: true },
   cricket: { name: 'Grillo', level: 1, eats: ['pasto'], bug: true },
-  ant: { name: 'Hormiga', level: 1, eats: ['semillas', 'carroña'], bug: true },
+  ant: { name: 'Hormiga', level: 1, eats: ['semillas', 'carroña', 'bayas'], bug: true },
   // 2 · comen bichos o presas chicas
-  chicken: { name: 'Gallina', level: 2, eats: ['semillas', 'cultivos', 'butterfly', 'fly', 'ant', 'hopper', 'cricket', 'caterpillar'] },   // la mosca, cuando está posada
+  chicken: { name: 'Gallina', level: 2, eats: ['semillas', 'cultivos', 'butterfly', 'fly', 'ant', 'hopper', 'cricket', 'caterpillar', 'bayas'] },   // la mosca, cuando está posada
   duck: { name: 'Pato', level: 2, eats: ['algas', 'tadpole', 'carpa', 'frog', 'fly', 'ant', 'hopper', 'cricket', 'caterpillar'] },
   frog: { name: 'Rana', level: 2, eats: ['fly', 'butterfly', 'caterpillar', 'hopper', 'cricket', 'ant', 'bee'] },
   swallow: { name: 'Golondrina', level: 2, eats: ['fly', 'butterfly', 'bee', 'hopper'] },

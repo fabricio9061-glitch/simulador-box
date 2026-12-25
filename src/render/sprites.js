@@ -147,7 +147,7 @@ const BOAR_LEGS = {
 };
 const SHAPES = { cow: { body: COW_BODY, legs: COW_LEGS }, wolf: { body: WOLF_BODY, legs: WOLF_LEGS }, fox: { body: WOLF_BODY, legs: WOLF_LEGS },
   rabbit: { body: RABBIT_BODY, legs: RABBIT_LEGS }, sheep: { body: SHEEP_BODY, legs: SHEEP_LEGS }, chicken: { body: CHICKEN_BODY, legs: CHICKEN_LEGS }, bear: { body: BEAR_BODY, legs: BEAR_LEGS },
-  deer: { body: DEER_BODY, legs: DEER_LEGS }, goat: { body: GOAT_BODY, legs: GOAT_LEGS }, boar: { body: BOAR_BODY, legs: BOAR_LEGS }, pig: { body: BOAR_BODY, legs: BOAR_LEGS } };
+  deer: { body: DEER_BODY, legs: DEER_LEGS }, goat: { body: GOAT_BODY, legs: GOAT_LEGS }, boar: { body: BOAR_BODY, legs: BOAR_LEGS }, pig: { body: BOAR_BODY, legs: BOAR_LEGS }, cerdoli: { body: BOAR_BODY, legs: BOAR_LEGS }};
 
 const mix = (hex, to, t) => {
   const a = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), b = [1, 3, 5].map(i => parseInt(to.slice(i, i + 2), 16));
@@ -179,8 +179,8 @@ function rows(species, sex, pose, blink) {
 export const animalPalette = (species, look) => ({ wd: look.color ? mix(look.color, '#000000', 0.14) : undefined, ...palette(species, look) });
 function palette(species, look) {
   const color = look.color;
-  const cow = species === 'cow', darkEye = cow || ['rabbit', 'bear', 'sheep', 'chicken', 'deer', 'goat', 'boar', 'pig', 'mouse'].includes(species);
-  if (species === 'deer' || species === 'goat' || species === 'boar' || species === 'pig') {
+  const cow = species === 'cow', darkEye = cow || ['rabbit', 'bear', 'sheep', 'chicken', 'deer', 'goat', 'boar', 'pig', 'cerdoli', 'mouse'].includes(species);
+  if (species === 'deer' || species === 'goat' || species === 'boar' || species === 'pig' || species === 'cerdoli') {
     const deer = species === 'deer', goat = species === 'goat';
     return { W: color, L: mix(color, '#ffffff', 0.3), w: mix(color, '#000000', 0.28), S: mix(color, '#000000', 0.5), T: deer ? '#f4efe6' : species === 'pig' ? mix(color, '#a04848', 0.3) : mix(color, '#000000', 0.2),
       H: deer ? '#8a6a48' : '#6e6258', h: goat ? '#9a8e80' : '#f2ead8', E: '#1a1418', e: mix(color, '#000000', 0.5), x: '#5a2020',
