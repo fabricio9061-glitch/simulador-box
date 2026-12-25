@@ -128,11 +128,11 @@ import { spriteFrame } from './render/sprites.js';
 import { serialize, deserialize } from './core/save.js';
 import * as worlds from './core/worlds.js?v=237';
 import { settings, setSetting } from './core/settings.js?v=242';
-import { createSound } from './audio/life.js?v=242';
+import { createSound } from './audio/life.js?v=249';
 import { buildMenu } from './ui/menu.js?v=242';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 247;
+export const VERSION = 249;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
