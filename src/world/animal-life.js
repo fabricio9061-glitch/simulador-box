@@ -5,7 +5,7 @@ import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
-import { B } from './biomes.js';
+import { B, isWood } from './biomes.js';
 import { denCold } from './bear-den.js';
 
 // Especies que viven en grupo: les hace falta la compañía de los suyos. Los lobos, de su manada.
@@ -148,7 +148,7 @@ export function coverAt(grid, sp, x, y) {
   const i = y * grid.w + x, up = y > 0 ? i - grid.w : i;
   if (grid.tree[i] || grid.tree[up]) return true;
   if (sp.shelter === 'bush') return !!(grid.bush[i] || grid.bush[up]);
-  if (sp.shelter === 'forest') return grid.map.bio[i] === B.forest;
+  if (sp.shelter === 'forest') return isWood(grid.map.bio[i]);
   return false;
 }
 

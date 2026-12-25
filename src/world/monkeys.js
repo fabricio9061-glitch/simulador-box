@@ -11,7 +11,7 @@ import { SEASON_DAYS } from './seasons.js';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { B } from './biomes.js';
+import { B, isWood } from './biomes.js';
 import { clamp, perchOf } from './critters.js';
 import { treeAt } from './trees.js';
 import { treeJitter } from './insects.js';
@@ -170,10 +170,10 @@ function branch(grid, i, o) {
 // Bosque para monos: casillas de bosque con árbol (cuántas hay, y un punto al azar).
 function forestSample(grid, rng, n = 400) {
   const out = []; const { bio } = grid.map;
-  for (let k = 0; k < n; k++) { const i = Math.floor(rng() * bio.length); if (bio[i] === B.forest && monkeyTree(grid, i)) out.push(i); }
+  for (let k = 0; k < n; k++) { const i = Math.floor(rng() * bio.length); if (isWood(bio[i]) && monkeyTree(grid, i)) out.push(i); }
   return out;
 }
-export const monkeyRoom = grid => { let n = 0; const { bio } = grid.map; for (let i = 0; i < bio.length; i += 7) if (bio[i] === B.forest && grid.tree[i]) n++; return clamp(Math.round(n * 7 / 70), 0, 40); };
+export const monkeyRoom = grid => { let n = 0; const { bio } = grid.map; for (let i = 0; i < bio.length; i += 7) if (isWood(bio[i]) && grid.tree[i]) n++; return clamp(Math.round(n * 7 / 70), 0, 40); };
 
 export function newMonkey(rng, troop, x, y, z, extra = {}) {
   return { k: 'monkey', troop, x, y, z, s: 'tree', t: Math.floor(rng() * 100), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x, ty: y, tz: z, ...extra };

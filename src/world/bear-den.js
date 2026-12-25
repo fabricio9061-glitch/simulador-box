@@ -27,7 +27,7 @@ import { caveForm } from './caves.js';
 
 const DIG_DAYS = 0.8, ROCKY = 0.2, CUB_IN = 1.5;                   // días de trabajo; cuántos lugares tienen roca abajo; edad mínima para asomarse
 const NAMES = ['de las Raíces', 'del Helecho', 'de la Barranca', 'del Pino Viejo', 'de la Loma', 'del Musgo', 'Honda', 'del Zarzal', 'de la Umbría', 'del Tronco Caído', 'de la Hojarasca', 'del Risco'];
-const SOIL = new Set([B.forest, B.hills, B.meadow, B.savanna]);
+const SOIL = new Set([B.forest, B.hills, B.meadow, B.savanna, B.cherry]);
 const isBear = (w, e) => w.get(e, 'Species')?.id === 'bear';
 const list = grid => (grid.bearDens ??= []);
 export const denById = (grid, id) => id == null ? null : (grid.bearDens ?? []).find(o => o.id === id) ?? null;
@@ -86,7 +86,7 @@ export function digScore(ctx, e, x, y) {
   let s = 1, trees = 0, water = 0;
   const elev = grid.map.elev, up = elev[i - 2 * W] - elev[i + 2 * W];
   s += clamp(up * 14, -0.6, 1.1);                                       // la ladera que baja hacia la entrada: no se le junta el agua
-  s += { [B.hills]: 0.5, [B.forest]: 0.6, [B.meadow]: 0, [B.savanna]: -0.3 }[grid.map.bio[i]];
+  s += { [B.hills]: 0.5, [B.forest]: 0.6, [B.meadow]: 0, [B.savanna]: -0.3, [B.cherry]: 0.4 }[grid.map.bio[i]];
   if (grid.tree[i - W]) s += 0.9;                                       // las raíces del árbol de atrás sostienen el techo
   for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
     const j = i + dy * W + dx;

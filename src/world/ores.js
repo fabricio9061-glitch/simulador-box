@@ -37,7 +37,7 @@ export function initOres(grid) {
   // Rocas sueltas: salpicadas en colinas, sabana y pradera, más en las colinas.
   for (let i = 0; i < n; i++) {
     const b = bio[i], x = i % w, y = (i / w) | 0, r = rnd(5, x, y);
-    if ((b === B.hills && r > 0.93) || ((b === B.meadow || b === B.savanna) && r > 0.985) || (b === B.forest && r > 0.992)) set(i, ORE.ROCK);
+    if ((b === B.hills && r > 0.93) || ((b === B.meadow || b === B.savanna) && r > 0.985) || ((b === B.forest || b === B.cherry) && r > 0.992)) set(i, ORE.ROCK);
   }
 }
 

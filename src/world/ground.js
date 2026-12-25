@@ -2,7 +2,7 @@
 // construir, los aldeanos miran qué hay: nadie ara encima de la cueva de un oso ni levanta la casa al lado de su puerta.
 import { B } from './biomes.js';
 import { CASTLE, CASTLE_AIR, HOUSE, waterIn } from './dry-land.js';
-import { nearRock, rockMass } from '../render/mountain.js?v=308';   // la forma de la sierra (cuentas, no dibujo)
+import { nearRock, rockMass } from '../render/mountain.js?v=309';   // la forma de la sierra (cuentas, no dibujo)
 import { findPath } from '../ai/pathfinding.js';
 
 // El dibujo de la cueva ocupa 5 casillas de ancho y 3 de alto (de c.y - 2 a c.y), con la boca hacia abajo.
@@ -79,7 +79,7 @@ function underBuildings(grid, i) {
   return set.has(i);
 }
 
-const ARABLE = new Set([B.savanna, B.meadow, B.forest, B.hills]);           // tierra: ni arena, ni roca de montaña
+const ARABLE = new Set([B.savanna, B.meadow, B.forest, B.hills, B.cherry]);           // tierra: ni arena, ni roca de montaña
 // Una piedra o una veta se dibuja más ancha y alta que su casilla: al costado o justo atrás taparía el cultivo.
 export const byStone = (grid, i) => !!grid.ore && [0, 1, -1, grid.w, -grid.w, grid.w + 1, grid.w - 1].some(d => grid.ore[i + d]);
 // ¿Se puede arar esta casilla? Tampoco debajo de una casa, la hoguera o la plaza, ni pegado a una piedra.
