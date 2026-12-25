@@ -11,7 +11,7 @@ import { bigKind } from './build.js';
 import { plazaFire } from './commons.js';
 
 // Trabajos que ensucian más.
-const DIRTY = new Set(['Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'Butcher', 'Farm', 'Chop', 'Uproot', 'Build', 'Upgrade', 'HuntGame', 'Extinguish', 'Tame']);
+const DIRTY = new Set(['Mine', 'MineIron', 'MineGold', 'MineObsidian', 'Butcher', 'Farm', 'Chop', 'Uproot', 'Build', 'Upgrade', 'HuntGame', 'Extinguish', 'Tame']);
 // Lo que no cansa la cabeza: descansar, divertirse, comer, cuidarse.
 const RESTFUL = new Set(['Leisure', 'Rest', 'EatStored', 'DrinkWater', 'Bathe', 'WarmUp', 'SickBed', 'Mourn', 'Wander']);
 const K = 20 / TICKS_PER_DAY;

@@ -14,7 +14,7 @@ import { craterAge } from '../world/bombs.js?v=334';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
-  RUST: 12, QUARTZ: 13, GOLD: 14, GLASS: 15, COAL: 16 };      // de RUST en adelante: minerales
+  RUST: 12, QUARTZ: 13, GOLD: 14, GLASS: 15 };      // de RUST en adelante: minerales
 export const UP = 32;                                     // se suma al material de lo que está levantado: el pasto de alrededor no le cuelga encima
 // Lo que contesta cada forma en un punto: m, el material; t, el tono (2,5 es el del medio); lift, cuánta luz gana o pierde el suelo de
 // siempre porque ahí se levanta; body, si es parte de la cosa (para el borde amarillo).
@@ -160,15 +160,10 @@ const crop = p => (X, Y) => { out.body = inCrop(p, X, Y); };
 // Contesta qué mineral hay en el punto (0 si es roca pelada) y en out.t cuánto más claro u oscuro es que la roca de ahí.
 export const seamTone = () => out.t;
 export function seamAt(p, X, Y) {
-  if (p.kind !== ORE.IRON && p.kind !== ORE.GOLD && p.kind !== ORE.COAL) return 0;
+  if (p.kind !== ORE.IRON && p.kind !== ORE.GOLD) return 0;
   const u = X + 0.5 - p.cx, v = p.foot - Y - 3.5, sd = p.sd, far = Math.hypot(u / (p.rocky ? 12 : 9), v / (p.rocky ? 8 : 7)) + p.wear * 0.12;
   if (far > 1.15) return 0;
   const tilt = (hash(sd, 9, 21) > 0.5 ? 1 : -1) * (0.3 + hash(sd, 10, 21) * 0.45), w = (vnoise(X / 5.5, Y / 5, sd + 6) - 0.5) * 4.6, d = v - u * tilt + w, h = hash(X, Y, sd + 7);
-  if (p.kind === ORE.COAL) {                                             // un manto negro y ancho, con otro más fino abajo, de borde neto
-    const e = Math.abs(d) - 2.7 * (1.1 - far * 0.75), e2 = Math.abs(d + 5.8) - 1.2 * (1.1 - far * 0.8);
-    if (Math.min(e, e2) > 0 || (far > 0.9 && h < (far - 0.9) * 3)) return 0;
-    out.t = h > 0.9 ? 3 : h < 0.3 ? -0.6 : 0; return M.COAL;
-  }
   if (p.kind === ORE.IRON) {                                             // capas de óxido, más anchas cerca del medio, con el corazón más vivo
     const band = Math.abs(((d + 38.6) % 5.6) - 2.8), wide = 1.9 * (1 - far * 0.8) + (vnoise(X / 3.4, Y / 3, sd + 8) - 0.5) * 1.6;
     if (band > wide || (far > 0.85 && h < (far - 0.85) * 3)) return 0;

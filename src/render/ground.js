@@ -55,7 +55,7 @@ const TILL = [[62, 38, 36], [84, 53, 40], [108, 70, 44], [132, 89, 54], [156, 11
 const HEAP = [[84, 58, 46], [110, 78, 56], [136, 99, 66], [160, 121, 80], [184, 146, 98], [206, 172, 122]];     // tierra que sacó un animal
 const HOLE = [[26, 19, 24], [42, 30, 31], [62, 45, 38]], STRAW = [[92, 76, 44], [124, 102, 54], [156, 132, 68], [184, 160, 88], [208, 188, 116], [228, 212, 148]], ROOT = [[78, 54, 38], [122, 90, 60]], BONE = [[206, 196, 176], [238, 232, 214]];
 const hexes = l => l.split(' ').map(h => { const n = parseInt(h, 16); return [n >> 16, (n >> 8) & 255, n & 255]; });    // minerales, con los mismos siete escalones que la roca
-const RUST = hexes('33262f 4a3238 654042 7f4f45 98624f b07c62 c69a7e'), QUARTZ = hexes('4a4859 65636f 84818a a29ea3 bcb7b5 d2ccc4 e8e2d6'), GOLD = hexes('54402f 7a5a30 a27a34 c89a3a e2b94c f2d676 fdf0b4'), GLASS = hexes('15111f 211b31 31284b 493d6c 6f629c a196cc d3cbf2'), COAL = hexes('08080c 0c0b11 121118 191922 23242e 3a3d4a 9aa2b6');
+const RUST = hexes('33262f 4a3238 654042 7f4f45 98624f b07c62 c69a7e'), QUARTZ = hexes('4a4859 65636f 84818a a29ea3 bcb7b5 d2ccc4 e8e2d6'), GOLD = hexes('54402f 7a5a30 a27a34 c89a3a e2b94c f2d676 fdf0b4'), GLASS = hexes('15111f 211b31 31284b 493d6c 6f629c a196cc d3cbf2');
 const SHELL = [[250, 240, 226], [226, 170, 150]], WRACK = [[148, 130, 80], [162, 142, 90]], WOOD = [[120, 88, 58], [176, 142, 100]];
 const burnt = (c, t) => mix(c, [142, 84, 62].map(q => Math.min(255, q * (0.42 + t * 0.15))), 0.34), old = c => mix(c, [34, 30, 38], 0.5);   // roca del volcán: con óxido, y la colada vieja
 const sandyB = b => b === B.beach || b === B.desert, P = {
@@ -65,7 +65,7 @@ const sandyB = b => b === B.beach || b === B.desert, P = {
   dig: SOIL.map((r, b) => HEAP.map((c, t) => pack(mix(c, r[t], sandyB(b) ? 0.45 : 0.12)))), wet: SOIL.map((r, b) => HEAP.map((c, t) => pack(mix(c.map((v, j) => v * [0.8, 0.76, 0.76][j]), r[t], sandyB(b) ? 0.4 : 0.06)))),
   turf: SOIL.map((r, b) => ramp(RGB[b === B.beach ? B.savanna : b] ?? r[3], [0.5, 0.62, 0.75, 0.87, 0.97, 1.06, 1.17, 1.3]).map(pack)),   // el pasto de un lomo: más sombra y más luz que el llano
   trail: SOIL.map(r => HEAP.map((c, t) => pack(mix(c, r[t], 0.42)))), hole: HOLE.map(pack), scree: ROCK.map(c => pack(mix(c, [142, 112, 82].map(v => v * (0.3 + (c[0] / 186) * 0.95)), 0.55))), cobble: ROCK.map(c => pack(mix(c, [158, 138, 104], 0.24))), straw: STRAW.map(pack), root: ROOT.map(pack), bone: BONE.map(pack),
-  rust: RUST.map(pack), quartz: QUARTZ.map(pack), gold: GOLD.map(pack), glass: GLASS.map(pack), coal: COAL.map(pack),
+  rust: RUST.map(pack), quartz: QUARTZ.map(pack), gold: GOLD.map(pack), glass: GLASS.map(pack),
   clay: [[132, 88, 62], [176, 128, 90], [200, 154, 110], [214, 172, 126], [226, 190, 146]].map(pack), gravel: [[92, 62, 58], [124, 84, 68], [152, 108, 82], [178, 134, 100], [202, 162, 124], [224, 192, 152]].map(pack),   // barro partido y pedregal del desierto
   sick: SICK.map(pack), shell: SHELL.map(pack), wrack: WRACK.map(pack), wood: WOOD.map(pack),
   moss: SOIL.map(r => r.map((c, t) => pack(mix(c, ROCK[clamp(t + 1, 0, 6)], 0.28)))),                 // pasto que crece en la roca
@@ -85,7 +85,7 @@ const stale = new Set(), staleSnow = new Set();            // casillas que cambi
 // ---- lo que cavaron, juntaron o gastaron en el suelo (diggings.js) ----
 let digs = new Map(), crags = [], roadsOf = null, roadWas = null, stoneRoad = null, dug = null, digsAt = 0, digsTick = -1;
 export const digOf = key => digs.get(key), digEntries = () => digs.entries();
-const VEIN = { [DIG.RUST]: P.rust, [DIG.QUARTZ]: P.quartz, [DIG.GOLD]: P.gold, [DIG.GLASS]: P.glass, [DIG.COAL]: P.coal };
+const VEIN = { [DIG.RUST]: P.rust, [DIG.QUARTZ]: P.quartz, [DIG.GOLD]: P.gold, [DIG.GLASS]: P.glass };
 // Una piedra suelta, recortada del suelo ya pintado: los mismos puntos, para taparle los pies a quien pasa por detrás.
 export function rockSprite(w, white) {
   const f = white ? 'cutSnow' : 'cut';
@@ -155,7 +155,7 @@ export function syncDigs(grid, now = performance.now()) {
     digs.set(w.key, w); cover(w, 1); markTiles(w.x0, w.y0, w.x1, w.y1);
   }
   for (const [k, w] of digs) if (!seen.has(k)) { digs.delete(k); cover(w, -1); markTiles(w.x0, w.y0, w.x1, w.y1); }
-  const rocks = [...(grid.swallowNests ?? []).filter(n => n.on === 'rock' && !n.gone), ...(grid.coalMines ?? []).map(m => ({ x: m.x + 0.5, y: m.y + 1, z: 1.9 }))], same = (a, b) => a.x === b.x && a.y === b.y;
+  const rocks = (grid.swallowNests ?? []).filter(n => n.on === 'rock' && !n.gone), same = (a, b) => a.x === b.x && a.y === b.y;
   const moved = [...rocks.filter(n => !crags.some(c => same(c, n))), ...crags.filter(c => !rocks.some(n => same(c, n)))];
   crags = rocks.map(n => ({ x: n.x, y: n.y, z: n.z }));
   crags.forEach(c => { c.on = [-3, -2, -1, 0].flatMap(b => [-1, 0, 1].map(a => (Math.floor(c.y) + b) * W + Math.floor(c.x) + a)); });
@@ -310,7 +310,7 @@ function outcrops(OX, OY, bw, bh, level, mass, shore, wall, wallH, loose, vein, 
     }
   }
   for (const w of digs.values()) {
-    if (w.p.kind !== 2 && w.p.kind !== 3 && w.p.kind !== 5) continue;
+    if (w.p.kind !== 2 && w.p.kind !== 3) continue;
     for (let Y = Math.max(OY, w.y0); Y <= Math.min(OY + bh - 1, w.y1); Y++) for (let X = Math.max(OX, w.x0); X <= Math.min(OX + bw - 1, w.x1); X++) {
       const o = (Y - OY) * bw + X - OX; if (!level[o] && !loose[o]) continue;
       const m = seamAt(w.p, X, Y); if (m) { vein[o] = m; veinT[o] = seamTone(); }

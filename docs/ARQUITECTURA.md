@@ -98,6 +98,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Trampa: en guerra, el roce de frontera y los robos no bajan la opinión; si no, dos vecinos no firman nunca la paz.
 - `world/settlers.js` son los que se van a fundar otro pueblo. `brain.leave` guarda las ganas de cada adulto (`w`, 0 a 1) y sus motivos; `leaveGoal` los junta, `party` arma el grupo, `chooseSite` elige el lugar y `settle` lo funda cuando llega el primero. El viaje es `village.trek` y lo caminan con la tarea `Settle` (`ai/jobs/settle-jobs.js`). Para que se vayan más o menos seguido se tocan los pesos de `leaveGoal` y `DECIDED`. Como mucho 10 pueblos en el mapa por esta vía. Reemplaza a las colonias viejas, que mudaban a la gente de golpe.
 - Trampa: `lavaNear` y `eruptingNear` devuelven una casilla o **-1**, que en un `if` cuenta como sí: hay que comparar con `>= 0`.
+- **La ficha es una sola** (v334). `main.js` arma `{ img, title, sub, tags, act, tiles, secs, body }` y `setPanel` de `ui/card.js` la dibuja. Cuadros: `livingTiles` para un ser vivo, `res(ícono, nombre, valor, color, número, qué significa)` para una cosa. Secciones: `sec(clave, nombre, resumen, html)`; `body` pasa a ser «Qué es». El retrato de árboles, matas, cuevas y mojones sale de su propio dibujo (`ui/card-pics.js`). Ya no existe `withBars`: una rama vieja que lo use (la mina de carbón, por ejemplo) tiene que pasar a `withTiles` con `res`.
 - Trampa: las fichas se redibujan solas, y un `click` se pierde si el botón cambia entre apretar y soltar. Los botones `data-dip` se atienden al soltar, buscando qué hay debajo del dedo.
 - `render/borders.js` pinta la frontera: de lejos, un solo lienzo sobre los árboles; de cerca, por trozos de 12 casillas. Solo se rehace si cambia `grid.terrVersion`.
 
@@ -125,15 +126,6 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Las piedras sueltas y las vetas tienen golpes contados (`grid.oreLeft`, `world/ores.js`). La sierra, 4 cargas por casilla (`grid.quarry`, `world/quarry.js`). Las dos se guardan y no vuelven; el volcán puede dejar piedra y obsidiana nuevas.
 - `findResource` (`build.js`) prefiere la piedra suelta; si no, una casilla de sierra con entrada (`canQuarry`: al borde o al lado de una ya vaciada). Si no hay por dónde llegar, la saltea un cuarto de día. `foundNone` anota en la crónica que se acabó, una sola vez.
 - El hueco es solo dibujo (`pitAt` en `render/ground.js`): no cambia la altura ni los paredones que frenan.
-
-### Las minas de carbón (v334)
-
-- `world/coal-mine.js` tiene todo: las vetas (`layCoal`, una vez por mundo, también en partidas viejas: `grid.coalLaid`), dónde entra una boca (`mouthFits`, `mineSite`), cuándo la quieren (`mineSystem`, `coalGoal`), las ganas de cada uno (`mineScore`) y la ficha. El trabajo es `MineCoal` (`ai/jobs/coal-jobs.js`).
-- Las minas viven en `grid.coalMines` (se guarda) y no son edificios. Ojo: `village.mines` es otra cosa, las vetas con mojón de `claims.js`.
-- La mina no lleva cuenta propia: cada carga sale de una veta a la vista a menos de `REACH` casillas (`grid.oreLeft`). Cuando no queda, se clausura.
-- El carbón no se pica de afuera: `ORE.COAL` está en `oreList` con los demás minerales, así que **lo que busque mineral para picar tiene que mirar de qué clase es**.
-- Usos: `coalForge` (herrería) y `burn` en `winter.js` (fogón; `v.embers` guarda la media carga que sobra).
-- La roca alrededor de la boca la levanta `ground.js`, como a las cuevas; `render/mine.js` dibuja la entrada, los rieles y el montón. Al que está adentro (`brain.inside`) no se lo dibuja ni se lo toca: se toca la mina.
 
 ### Nenúfares (v308)
 

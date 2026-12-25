@@ -38,7 +38,7 @@ export function antSpotNear(grid, x, y, r = 6, gap = 3, self = null) {
 }
 
 // ---- piedras y vetas ----
-const HOME = { [ORE.ROCK]: new Set([B.meadow, B.savanna, B.hills, B.forest, B.cherry, B.desert]), [ORE.IRON]: new Set([B.hills, B.mountain]), [ORE.GOLD]: new Set([B.mountain]), [ORE.COAL]: new Set([B.hills, B.mountain]) };
+const HOME = { [ORE.ROCK]: new Set([B.meadow, B.savanna, B.hills, B.forest, B.cherry, B.desert]), [ORE.IRON]: new Set([B.hills, B.mountain]), [ORE.GOLD]: new Set([B.mountain]) };
 // Cuánto la tapan los árboles de adelante: el de justo abajo la esconde casi entera.
 function hidden(grid, x, y) {
   let n = 0;

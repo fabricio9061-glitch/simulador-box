@@ -8,7 +8,6 @@ import { FARM } from './farm.js';
 import { demand } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { mineOf, coalGoal } from './coal-mine.js';
 import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
@@ -19,7 +18,7 @@ export const TASKS = {
   herder: { name: 'Pastor', nameF: 'Pastora', jobs: ['Tame', 'Feed', 'Fodder', 'Milk', 'Shear', 'CollectEgg', 'Butcher'] },
   builder: { name: 'Constructor', nameF: 'Constructora', jobs: ['Build', 'Upgrade', 'Uproot'] },
   logger: { name: 'Leñador', nameF: 'Leñadora', jobs: ['Chop', 'Uproot'] },
-  miner: { name: 'Minero', nameF: 'Minera', jobs: ['Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal'] },
+  miner: { name: 'Minero', nameF: 'Minera', jobs: ['Mine', 'MineIron', 'MineGold', 'MineObsidian'] },
   fisher: { name: 'Pescador', nameF: 'Pescadora', jobs: ['FishShore', 'FishBoat'] },
   gatherer: { name: 'Recolector', nameF: 'Recolectora', jobs: ['Forage', 'PickFruit', 'PlantOrchard', 'Honey'] },
   hunter: { name: 'Cazador', nameF: 'Cazadora', jobs: ['HuntGame', 'Craft'] },   // el cazador talla sus lanzas
@@ -44,13 +43,12 @@ function needs(w, grid, v, tick) {
   const livestock = [...w.query('Livestock')].length, pens = grid.pens?.length ?? 0, room = grid.ranch?.room;
   const people = Math.max(1, [...w.query('Person')].length), food = foodIn(store) / ((grid.season ?? 0) === 2 ? 2.2 : 1);   // en otoño se junta para el invierno
   const plan = v.plan, urg = plan?.urgency ?? 0, firewood = plan && plan.left <= 12 ? plan.woodGap : 0;   // plan de invierno
-  const dig = mineOf(grid, v);                                 // la mina de carbón
   return {
     farmer: Math.min(4, fields / 5) * (1 + urg * 0.3),
     herder: pens ? Math.min(3, (room ? 1.2 : 0.4) + livestock / 5) : 0,   // corral con lugar: hay que llenarlo
     builder: Math.min(4, plans / 3 + (v.clutterBlock ?? 0) / 6),
     logger: Math.min(3.5, 0.3 + want('wood', 10 + firewood) / 8),
-    miner: Math.min(2, (dig ? (dig.prog < 1 ? 0.8 : countOf(store, 'coal') < coalGoal(w, v) ? 0.6 : 0) : 0) + want('stone', 6) / 8 + (v.smithy != null ? want('iron', 8) / 8 : 0) + [v.order, v.urge].filter(q => q && q.until > tick && ['stone', 'iron', 'gold', 'obsidian'].includes(q.item)).length * 0.8),
+    miner: Math.min(2, want('stone', 6) / 8 + (v.smithy != null ? want('iron', 8) / 8 : 0) + [v.order, v.urge].filter(q => q && q.until > tick && ['stone', 'iron', 'gold', 'obsidian'].includes(q.item)).length * 0.8),
     fisher: grid.fish ? (food < people * 8 ? 1.2 : 0.4) + urg * 0.6 : 0,
     gatherer: (food < people * 4 ? 2 : food < people * 8 ? 1 : 0.3) + urg * 0.8,
     hunter: (v.game?.g1 || v.game?.g0) ? (food < people * 4 ? 1.2 : food < people * 8 ? 0.6 : 0.2) + ((grid.season ?? 0) === 2 ? 0.4 : 0) + urg * 0.4 : 0,   // solo si hay presas que se puedan cazar

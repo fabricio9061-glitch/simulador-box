@@ -40,7 +40,7 @@ const SAID_BY = [
   [/^¡Cuidado, |^¡Un (oso|zorro|jaguar)!|^¡Auxilio|^¡Cuidado!/, 'alarm'], [/^¡Ay|^¡Demasiadas/, 'hurt'], [/^¡Salud|^¡Te toqué/, 'laugh'], [/^♪/, 'sing'], [/^¡Pez|^¡Cazó|^¡Terminado|^¡A salvo|^¡Te acomp/, 'hello'], [/^Gracias|^Estoy acá|^Ya va a|^Contame|^¡Cuidado por/, 'call'],
 ];
 const BURST = { wood: ['', 0], stone: ['', 0], soil: ['dig', 5], grass: ['cut', 5], leaf: ['rustle', 5], splash: ['splash', 6], foam: ['pour', 4], steam: ['sizzle', 6], feather: ['flap', 5], heal: ['', 0] };   // hachazos y martillazos van con el dibujo del brazo (work)
-const TOOL = { Chop: ['chop', 11], Mine: ['pick', 11], MineIron: ['pick', 11], MineGold: ['pick', 11], MineObsidian: ['pick', 11], MineCoal: ['pick', 8], Build: ['hammer', 11], Upgrade: ['hammer', 11], Craft: ['hammer', 10] };
+const TOOL = { Chop: ['chop', 11], Mine: ['pick', 11], MineIron: ['pick', 11], MineGold: ['pick', 11], MineObsidian: ['pick', 11], Build: ['hammer', 11], Upgrade: ['hammer', 11], Craft: ['hammer', 10] };
 const BUSY = { FillDen: ['dig', 1.2, 7], Milk: ['milk', 1.1, 3], Shear: ['cut', 1.3, 4], Forage: ['rustle', 2.6, 4], PickFruit: ['rustle', 2.6, 4], PlantOrchard: ['rustle', 3, 4], Farm: ['rustle', 3, 4], EatStored: ['munch', 1.6, 3], DrinkWater: ['sip', 1.6, 3], Drink: ['sip', 1.8, 4], Graze: ['munch', 3.4, 3.4], EatBerries: ['munch', 2.4, 3.4], Browse: ['munch', 2.6, 3.4], Bathe: ['splash', 1.8, 5], Uproot: ['knock', 1.2, 7], Caravan: ['coin', 9, 4] };
 const SEASON_TUNES = ['brote', 'siesta', 'hojas', 'nieve'];
 const heard = fx.heard ?? [];

@@ -16,17 +16,6 @@ export function daysToWinter(tick) {
   return pos < 3 * SEASON_DAYS ? 3 * SEASON_DAYS - pos : 0;            // 0 = ya es invierno
 }
 
-// Una carga para el fuego. El carbón va primero (rinde por dos leños: la brasa queda para el fuego que sigue), salvo unos pocos que se guardan
-// para la fragua mientras haya leña. false si no hay nada para quemar.
-const COAL_WARM = 2, FORGE_KEEP = 3;
-function burn(v, store) {
-  if (v.embers > 0) { v.embers--; return true; }
-  const wood = countOf(store, 'wood'), coal = countOf(store, 'coal');
-  if (coal > (v.smithy != null && wood > 0 ? FORGE_KEEP : 0)) { store.items.coal--; v.embers = COAL_WARM - 1; return true; }
-  if (wood > 0) { store.items.wood--; return true; }
-  return false;
-}
-
 export function winterPlan(w, grid, v, tick) {
   if (!v?.center || v.storage == null) return null;
   const store = w.get(v.storage, 'Inventory'), [cx, cy] = v.center;
@@ -37,7 +26,7 @@ export function winterPlan(w, grid, v, tick) {
   const left = daysToWinter(tick), winter = left === 0;
   const foodNeed = Math.ceil(people * PER_DAY * (winter ? WINTER - ((tick / TICKS_PER_DAY) % SEASON_DAYS) : WINTER) * (1.15 + (v.winterLesson ?? 0)));   // margen por lo que se pudre, y más si el invierno pasado faltó
   const woodNeed = Math.ceil(homes * (winter ? Math.ceil(WINTER - ((tick / TICKS_PER_DAY) % SEASON_DAYS)) : WINTER) * (1 + (v.winterLesson ?? 0)));
-  const food = foodIn(store), wood = countOf(store, 'wood') + countOf(store, 'coal') * COAL_WARM;   // el carbón cuenta como leña
+  const food = foodIn(store), wood = countOf(store, 'wood');
   const harvest = winter ? 0 : crops * HARVEST * 0.8;
   // Lo que hay que comer hasta el invierno también cuenta: no se puede guardar lo que se come antes.
   const eatBefore = winter ? 0 : people * PER_DAY * left * 0.6;
@@ -60,7 +49,7 @@ export function hearthSystem(w, grid, v, tick) {
     if (!w.has(h, 'Structure')) continue;
     const st = w.get(h, 'Structure');
     if (!st.owners?.length) { st.lit = false; continue; }
-    if (burn(v, store)) { st.lit = true; continue; }
+    if (countOf(store, 'wood') > 0) { store.items.wood--; st.lit = true; continue; }
     st.lit = false;
     for (const o of st.owners) if (w.has(o, 'Health')) {          // casa fría: los chicos y los viejos sufren más
       const hp = w.get(o, 'Health'), young = lifeStage(w, o) === 'young';
@@ -70,7 +59,7 @@ export function hearthSystem(w, grid, v, tick) {
   }
   for (const e of w.query('Person', 'Home', 'Health')) {           // sin casa: a la intemperie
     const home = w.get(e, 'Home'); if (home.hut != null && w.has(home.hut, 'Structure')) continue;
-    const fire = burn(v, store);     // duermen junto al fuego del almacén: menos frío
+    const fire = countOf(store, 'wood') > 0 && store.items.wood-- > 0;     // duermen junto al fuego del almacén: menos frío
     const hp = w.get(e, 'Health'); hp.hp -= hp.max * (fire ? 0.025 : 0.06); if (hp.hp <= 0) hp.cause = 'frío'; roofless++;
   }
   v.cold = cold + roofless;

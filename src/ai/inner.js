@@ -144,6 +144,7 @@ export function rallyTick(ctx) {
 const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Protect', 'Defend', 'Rescue', 'Evacuate', 'Hold']);
 const PL_OF = { sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', cow: 'las vacas', boar: 'los jabalíes', pig: 'los cerdos', chicken: 'las gallinas' };
 const STEP = {
+  PickFruit: 'cosechar los frutales',
   Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer bayas', Root: 'hozar algo', EatStored: 'comer algo',
   GoHome: 'volver a la querencia', Rest: 'descansar', Sleep: 'dormir', Regroup: 'juntarse con los suyos', Alert: 'quedarse atento',
   Hunt: 'salir a cazar', Eat: 'comer', Forage: 'buscar comida', Social: 'volver con los suyos', Explore: 'explorar',

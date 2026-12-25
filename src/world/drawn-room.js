@@ -4,7 +4,7 @@
 import { fireSpot } from './camp-fire.js';
 
 // [x0, x1, y0, y1] en casillas alrededor del pie. Son las medidas del dibujo de verdad (entity-render.js), sin aire de más.
-const HOUSE = [-2, 2, -3, 1], TINY = [0, 0, -1, 0], MINE = [-2, 2, -1, 1];
+const HOUSE = [-2, 2, -3, 1], TINY = [0, 0, -1, 0];
 const BOX = { camp: [-2, 2, -2, 1], plaza: [-2, 2, -2, 2], well: TINY, pile: TINY, stash: TINY, memorial: TINY };
 export const drawnBox = st => st.hall ? [-3, 3, -4, 1] : BOX[st.kind] ?? HOUSE;
 
@@ -17,7 +17,6 @@ export function drawings(grid, w) {
     out.push({ e, st, x, y, box: drawnBox(st) });
     if (st.hall && st.kind === 'camp') { const [fx, fy] = fireSpot(grid, p); out.push({ e, st, fire: true, x: Math.floor(fx), y: Math.floor(fy), box: [Math.floor(fx - 0.9) - Math.floor(fx), Math.floor(fx + 0.9) - Math.floor(fx), -1, 0] }); }
   }
-  for (const m of grid.coalMines ?? []) if (m.prog > 0) out.push({ e: `mina${m.id}`, st: { kind: 'mina' }, x: m.x, y: m.y, box: MINE });   // la boca, sus rieles y el montón (coal-mine.js)
   return out;
 }
 export const eachTile = (grid, d, f) => { for (let y = d.y + d.box[2]; y <= d.y + d.box[3]; y++) for (let x = d.x + d.box[0]; x <= d.x + d.box[1]; x++) if (grid.inside(x, y)) f(y * grid.w + x, y - d.y - d.box[2]); };

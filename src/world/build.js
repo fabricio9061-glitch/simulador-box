@@ -31,7 +31,7 @@ export const KINDS = {
   [BUILD.TAVERN]: { name: 'Taberna', art: 'una', item: 'wood', need: 14, ticks: 420 },
   [BUILD.PRESS]: { name: 'Prensa de aceite', art: 'una', item: 'stone', need: 10, ticks: 380 },
 };
-export const ITEM_NAMES = { honey: 'miel', berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', coal: 'carbón', mead: 'hidromiel', beer: 'cerveza', spear: 'lanzas', hoe: 'azadas de piedra', bhoe: 'azadas de hueso', whoe: 'azadas de madera', ihoe: 'azadas de hierro', fat: 'grasa', feather: 'plumas', coat: 'abrigos', ...GOOD_NAMES };
+export const ITEM_NAMES = { honey: 'miel', berries: 'bayas', wheat: 'trigo', seeds: 'semillas', wood: 'madera', stone: 'piedra', milk: 'leche', meat: 'carne', hide: 'cuero', bones: 'huesos', wool: 'lana', egg: 'huevos', bread: 'pan', axe: 'hachas', pick: 'picos', fish: 'pescado', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', mead: 'hidromiel', beer: 'cerveza', spear: 'lanzas', hoe: 'azadas de piedra', bhoe: 'azadas de hueso', whoe: 'azadas de madera', ihoe: 'azadas de hierro', fat: 'grasa', feather: 'plumas', coat: 'abrigos', ...GOOD_NAMES };
 
 // Recursos naturales. El árbol talado rebrota; la piedra y los minerales salen de rocas, vetas y sierra que se ven, y no vuelven (quarry.js).
 export const RESOURCES = {
@@ -40,7 +40,6 @@ export const RESOURCES = {
   iron: { ore: 2, amount: 2, ticks: 100, label: 'Picando hierro' },
   gold: { ore: 3, amount: 1, ticks: 120, label: 'Buscando oro' },
   obsidian: { ore: 4, amount: 1, ticks: 90, label: 'Picando obsidiana' },
-  coal: { ore: 5, amount: 2, ticks: 110, label: 'Sacando carbón' },   // solo desde una mina (coal-mine.js)
 };
 
 export function initBuild(grid) {

@@ -78,6 +78,7 @@ export function flowerSeen(grid, i, snowy) {
   const a = artOf(grid, i, k, stageOf(k, bloomOf(grid, k), season), 1), b = rimOf(a.img), tx = i % grid.w, ty = (i / grid.w) | 0;
   return { x0: tx + (a.dx + b.x0) / 16, x1: tx + (a.dx + b.x1) / 16, y0: ty + (a.dy + b.y0) / 16, y1: ty + (a.dy + b.y1) / 16 };
 }
+export const flowerPic = (grid, i) => { const k = grid.flower?.[i]; return k ? artOf(grid, i, k, stageOf(k, bloomOf(grid, k), grid.season ?? 0), 1).img : null; };   // para el retrato de su ficha
 const shown = (grid, cam, snowy) => !!grid.flower && cam.z >= 1.1 && snowy <= 0.5 && (grid.season ?? 0) !== 3;
 const inView = (grid, cam, vw, vh) => { const t = TILE * cam.z; return [Math.max(0, Math.floor(-cam.x / t)), Math.max(0, Math.floor(-cam.y / t)), Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t)), Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t))]; };
 // Los girasoles, de cerca, se ordenan con animales, árboles y casas (entity-render.js): el que pasa por atrás queda detrás del tallo.
