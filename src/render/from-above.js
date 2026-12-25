@@ -1,10 +1,10 @@
 // Los que nadan bajo el agua, vistos desde arriba: peces, tiburón, tortuga marina y ballena. Se ve el lomo, las aletas abiertas a los costados y la
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
-import { put, bake, origin, clamp } from './rig-kit.js?v=316';
-import { tones } from './pixel-light.js?v=316';
-import { tuft } from './flesh.js?v=316';
-import { SEA_COL } from './sea-turtle.js?v=316';
+import { put, bake, origin, clamp } from './rig-kit.js?v=317';
+import { tones } from './pixel-light.js?v=317';
+import { tuft } from './flesh.js?v=317';
+import { SEA_COL } from './sea-turtle.js?v=317';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;
@@ -36,6 +36,7 @@ const EEL = u => 0.1 + 0.9 * u ** 1.8;
 function spine(c, x, y, ms, U, L, n, fast, { turn = fast ? 9 : 3.6, wave = 1, bend = 0.95, env = EEL, amp = 0.6, trail = 0, base = 0.16 } = {}) {
   let s = ST.get(c);
   if (!s) ST.set(c, s = { t: ms, x, y, a: Math.atan2(c.hy ?? 0, c.hx ?? c.face ?? 1), w: 0, k: 0, v: 0, vx: 0, vy: 0, f: Math.random() * 6, e: 0.2 });
+  else if (ms - s.t > 400) { s.a = Math.atan2(c.hy ?? 0, c.hx ?? c.face ?? 1); s.w = s.k = 0; s.Q = null; s.x = x; s.y = y; }   // recién vuelve al agua (o a la pantalla): no arranca con el rumbo de antes
   const dt = clamp((ms - s.t) / 1000, 0, 0.1), dx = x - s.x, dy = y - s.y;
   const td = Math.max(dt, clamp((world - (s.wt ?? world)) / 10, 0, 0.6)); s.wt = world;   // lo que pasó en el mundo: a x10 dobla y avanza diez veces más rápido, y el cuerpo tiene que seguirlo
   s.t = ms; s.x = x; s.y = y;
@@ -50,7 +51,7 @@ function spine(c, x, y, ms, U, L, n, fast, { turn = fast ? 9 : 3.6, wave = 1, be
     s.e += (clamp((fast ? 0.7 : base) + b * 0.4 + push * 0.5, 0, 1) - s.e) * Math.min(1, dt * 6);
     s.f += dt * TAU * Math.min(5, 0.35 + b * 1.2 + s.e * 0.9 + (fast ? 1.6 : 0));
   }
-  const P = [[0, 0]], seg = L / (n - 1), T = trail ? follow(s, x, y, n, seg / U, L * 0.45 / U, trail / (n - 1)) : null;
+  const P = [[0, 0]], seg = L / (n - 1), T = trail ? follow(s, x, y, n, seg / U, L * 0.45 / U, trail / (n - 1)) : (s.Q = null);
   for (let i = 1; i < n; i++) {
     const u = (i - 0.5) / (n - 1), th = (T ? T[i] : s.a + s.k * (0.5 - u)) + wave * s.e * amp * env(u) * Math.sin(s.f - u * TAU * 0.9), p = P[i - 1];
     P.push([p[0] - Math.cos(th) * seg, p[1] - Math.sin(th) * seg]);
@@ -306,7 +307,7 @@ const CL = 78, CD = 111, TAILS = u => u < 0.42 ? 0.05 : 0.05 + 1.15 * ((u - 0.42
 const CW = u => u < 0.045 ? 1.5 + 0.9 * Math.sin(u / 0.045 * Math.PI / 2) : u < 0.12 ? 1.9 + (u - 0.045) * 14 : u < 0.2 ? 2.95 + 1.35 * Math.sin((u - 0.12) / 0.08 * Math.PI / 2) : u < 0.25 ? 4.3 - (u - 0.2) * 16
   : u < 0.4 ? 3.5 + 3.1 * Math.sin((u - 0.25) / 0.15 * Math.PI / 2) : u < 0.58 ? 6.6 - 3 * ((u - 0.4) / 0.18) ** 1.8 : Math.max(0.6, 3.6 * (1 - (u - 0.58) / 0.42) ** 0.75);
 export function caimanAbove(c, x, y, ms, { U, pick, gape = 0, show = 'float', fps = 30 }) {
-  const fast = c.s === 'lunge', s = spine(c, x, y, ms, U, CL, 16, fast, { turn: fast ? 6 : 1.7, wave: show === 'hib' ? 0 : 1, trail: 1.3, base: 0.26, env: TAILS }), P = s.P, mid = CD / 2, C = c.young ? CROC_Y : CROC;
+  const fast = c.s === 'lunge', s = spine(c, x, y, ms, U, CL, 16, fast, { turn: fast ? 6 : 1.7, wave: show === 'hib' ? 0 : 1, trail: c.haul?.back ? 0 : 1.3, base: 0.26, env: TAILS }), P = s.P, mid = CD / 2, C = c.young ? CROC_Y : CROC;
   const swim = clamp(s.v * 14, 0, 1), up = s.up ??= {};
   s.fold = (s.fold ?? 0) + (swim - (s.fold ?? 0)) * 0.08;
   const fold = Math.round(s.fold * 6) / 6, g = Math.round(gape * 4) / 4, key = `${P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join()}|${fold}|${g}|${c.young ? 1 : 0}`;

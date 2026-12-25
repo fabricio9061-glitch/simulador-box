@@ -7,25 +7,25 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig, sear, KID } from './critter-rig.js?v=316';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=316';
+import { critterRig, putRig, sear, KID } from './critter-rig.js?v=317';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=317';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
-import { fishFrame } from './fish.js?v=316';
-import { drawLeap, drawFlop } from './fish-leap.js?v=316';
-import { flooded } from './nests.js?v=316';
-import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=316';
-import { swimChain, paintSwimmer } from './swimmers.js?v=316';
+import { fishFrame } from './fish.js?v=317';
+import { drawLeap, drawFlop } from './fish-leap.js?v=317';
+import { flooded } from './nests.js?v=317';
+import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=317';
+import { swimChain, paintSwimmer } from './swimmers.js?v=317';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP } from '../world/pond-life.js';
-import { drawBirdNests, KIND as NESTS } from './bird-nests.js?v=316';
+import { drawBirdNests, KIND as NESTS } from './bird-nests.js?v=317';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawLilies } from './lilies.js?v=316';
+import { drawLilies } from './lilies.js?v=317';
 import { padBy } from '../world/lilies.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=316';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=317';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -544,9 +544,9 @@ const crocWet = (grid, c) => !c.aloft && !!grid.lakeWet?.[Math.floor(c.y) * grid
 function drawCaiman(ctx, c, grid, x, gy, y, S, t, timeMs, tl) {
   const face = c.face ?? 1, s2 = c.young ? S * KID.caiman : S;
   if (!crocWet(grid, c)) { const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, wet: false, slope: Math.tan(tl) }); shadow(ctx, x, gy, 15 * s2, 2 * s2, 0.22); putRig(ctx, r, x, y, s2, face); return; }   // la cuesta la pisan las patas   // derecho (inclinado no se entiende)
-  const p = s2 / 1.5, bite = c.s === 'lunge' || c.s === 'eat' || c.spo, chew = Math.max(0, Math.sin(timeMs / 260 + (c.ph ?? 0) * 6)), pick = c === PICKED;
+  const p = s2 / 1.5, bite = c.s === 'lunge' || c.s === 'eat' || c.s === 'drag' || c.spo, chew = Math.max(0, Math.sin(timeMs / 260 + (c.ph ?? 0) * 6)), pick = c === PICKED;
   const show = c.s === 'hib' ? 'hib' : c.s === 'stalk' ? 'stalk' : bite ? 'out' : 'float';
-  const r = caimanAbove(c, c.rx, c.ry, timeMs, { U: t / p, pick, show, gape: c.s === 'lunge' || c.spo ? 1 : c.s === 'eat' ? chew * 0.75 : 0, fps: RIG.fps });
+  const r = caimanAbove(c, c.rx, c.ry, timeMs, { U: t / p, pick, show, gape: c.s === 'lunge' || c.spo ? 1 : c.s === 'eat' ? chew * 0.75 : c.s === 'drag' ? 0.25 : 0, fps: RIG.fps });
   const X = v => Math.round(x + v * p), Y = v => Math.round(gy + v * p), w = Math.ceil(r.img.width * p), q = Math.max(1, Math.ceil(p * 1.2));
   const sp = Math.min(1, r.v * 3), [nx, ny, ax, ay] = r.nose;
   if (c.s !== 'hib' && !bite) {                                          // ondas suaves que se abren desde el cuerpo, más tenues que el lomo
