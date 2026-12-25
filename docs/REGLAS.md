@@ -82,10 +82,8 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 ## Cómo le gusta que se trabaje
 
-- **Cada versión probada se publica sin preguntarle** (25 dic, lo confirmó otra vez).
-
 - "Me encantó lo que hiciste con la lava" (2026-12-24, v232): ese es el nivel de dibujo que quiere para el resto del juego.
-- "Siempre subilo": cada versión terminada se fusiona sin preguntar, y se sigue con lo próximo.
+- "Siempre subilo": cada versión terminada se fusiona sin preguntar, y se sigue con lo próximo (lo confirmó el 25 dic).
 - Mira de cerca y encuentra lo que los números no muestran (tocones en el pueblo, campos sobre la hoguera, un árbol tapando un pato). Revisá con capturas de cerca, en tierra y en agua, antes de dar algo por listo.
 - Antes de decir "todas las especies", revisalas una por una.
 - A veces manda textos largos escritos con otra IA: son pedidos de funciones. Se hacen con el código que ya hay.
