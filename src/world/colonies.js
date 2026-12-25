@@ -4,7 +4,7 @@ import { foundVillage } from './village.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { relation } from './diplomacy.js';
 import { childrenOf, nameOf } from './family.js';
-import { TOWN_NAMES, joinRealm, capitalOf } from './realm.js?v=302';
+import { TOWN_NAMES, joinRealm, capitalOf } from './realm.js?v=303';
 
 // Colonias: cuando una aldea se llena (12 habitantes y 5 casas), una pareja joven (dos si son 16 o más) se va con sus hijos y
 // provisiones a fundar un pueblo nuevo a unas 30-50 casillas. La colonia tiene su propio nombre, crece sola

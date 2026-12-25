@@ -155,6 +155,13 @@ export function seamAt(p, X, Y) {
   return 0;
 }
 
+// Un pedazo de sierra sin nada especial: no se dibuja, sirve solo para el borde amarillo del que se tocó.
+export function rockPatch(grid, i) {
+  const x = i % grid.w, y = (i / grid.w) | 0, cx = x * G + 4, cy = y * G + 4, sd = Math.floor(hash(x, y, 419) * 9999);
+  const make = () => (X, Y) => { out.body = Math.hypot((X + 0.5 - cx) / 5.2, (Y + 0.5 - cy) / 4.6) + (vnoise(X / 2.7, Y / 2.3, sd % 7) - 0.5) * 0.5 < 1; };
+  return { make, p: {}, x0: cx - 8, x1: cx + 8, y0: cy - 8, y1: cy + 8 };
+}
+
 // ---- qué hay en el suelo de este mundo ----
 // Dónde pisa cada piedra, apenas corrida de su casilla (world/solid.js y ores.js usan el mismo corrimiento).
 export const oreFoot = (x, y, s) => ({ cx: x * G + 4 + Math.round((hash(x, y, s + 78) - 0.5) * 6) / 2, foot: y * G + 7 + Math.round((hash(x, y, s + 80) - 0.5) * 7) / 2 });
