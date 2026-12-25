@@ -578,6 +578,7 @@ export function thoughtC(c, tick, top) {
     if (c.adopted && (c.vf ?? 1) >= 0.6) return 'Perdí a mi mamá, pero me sumé a otra pata y sus patitos: la sigo a todos lados.';
     if ((c.vf ?? 1) < 0.3) return '¡Pío pío! Tengo hambre.';
   }
+  if (c.k === 'duck' && c.eggs && c.s === 'go' && c.then === 'brood') return 'Voy a mi nido. Lo hice donde el suelo está seco y el pasto me tapa.';
   if (c.k === 'duck' && c.s === 'go' && c.trek != null) return 'En esta laguna no queda comida para mis patitos: los llevo caminando en fila a otra donde hay.';
   if (c.k === 'duck' && c.kidsHungry && (top === 'Graze' || top === 'Forage')) return 'Mis patitos pían de hambre: los llevo a comer y me quedo con ellos.';
   if (top === 'Drink' && c.dk) { const dn = dangerNear(c, c.dk.x ?? c.x, c.dk.y ?? c.y, tick, 6); if (dn) return `Tengo sed, pero vi ${dn.k ? aName(dn.k) : 'peligro'} en esa orilla: voy con cuidado.`; }

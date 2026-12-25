@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v303 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v304 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v303 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v304 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -12,7 +12,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-El 25 dic el dueño pausó todo para seguirlo desde otra cuenta. Quedan dos pedidos, cada uno en su rama, sin pull request y sin fusionar. Salen de la v302: al publicar, tomá el número siguiente al de `main`.
+El 25 dic el dueño pausó todo para seguirlo desde otra cuenta. Queda un pedido, en su rama, sin pull request y sin fusionar. Sale de la v302: al publicar, tomá el número siguiente al de `main`.
 
 ### 1. Que los recursos se agoten
 
@@ -32,37 +32,6 @@ El 25 dic el dueño pausó todo para seguirlo desde otra cuenta. Quedan dos pedi
 - Simular 10 días o más en las semillas 2026, 11 y 777 con unos 12 aldeanos. Se cortó en el día 3, sin nadie picando la sierra todavía. Hay que ver que alcance la piedra para casas, herrería y muralla, y que el aviso de "Se acabó" no moleste.
 - Guardar y volver a abrir una partida con canteras, y abrir una de antes.
 - El registro: `README.md`, `docs/ARQUITECTURA.md`, `docs/ARTE.md` y sacar esto de acá.
-
-### 2. Los nidos de pato, lejos del agua
-
-**Pidió:** "muy cerca del agua ese nido de patos", con una captura de un nido pegado a la orilla, que toca el agua.
-
-**Por qué pasaba:** la pata solo miraba casillas pegadas al agua, incluso el lecho seco del lago (`nestSpot` en `src/world/critters.js`). Las de verdad anidan en tierra alta, en el pasto más tupido, a veces a más de 1,5 km del agua (Ducks Unlimited, North Dakota Game and Fish).
-
-**Hecho, a medias, en la rama `claude/nidos-de-pato`** (sale de la v302; sin pull request, sin fusionar y sin número de versión):
-- `src/world/duck-nest.js` (nuevo): la pata puntúa lugares a los que llega caminando, según reparo, suelo seco, pasto, cuánto van a caminar los patitos, los peligros que recuerda y su carácter. `backToWater` la lleva a ella y a los patitos al agua más cercana.
-- Ajustados `critters.js`, el pensamiento en `ai/inner.js` y la ficha en `main.js`.
-
-**Medido** en las semillas 2026, 11 y 777, 10 días, una corrida por isla, sin errores:
-
-| | Rama | `main` |
-|---|---|---|
-| Nidos | 20, a 2,5-4,4 casillas del agua | 22, a 0,2-0,7 |
-| Nidos mojados | 0 | 9 |
-| Patitos nacidos | 68 | 74 |
-| Nidos que llegaron a nacer | 12 de 20 | 16 de 22 |
-| Nidos comidos por cazadores | 6 | 3 |
-| Patitos en tierra al terminar | 9 de 51 | 11 de 58 |
-
-No nacen patitos de más, y todo nido que desapareció tuvo su causa (zorro, víbora, cerdo o la muerte de la madre). Que se coman más nidos puede ser azar o que lejos del agua haya más peligro: son pocos casos.
-
-**Falta:**
-- Mirar capturas de cerca: nadie las miró.
-- Seguir una nidada desde el nido hasta el agua.
-- Decidir si `herramientas/nidos.cjs`, la prueba que se usó, queda o se borra: `node herramientas/nidos.cjs <carpeta> <semilla> <días> <prefijo de capturas>`. Dice cómo termina cada nido y cuántos patos hay por día. Tiene fija la ruta de Playwright y Chrome de la nube.
-- `revisar.mjs`, traer `main`, versión, `README.md`, la frase del dueño en `REGLAS.md` y el pull request.
-
-Los nidos ya puestos en una partida quedan donde están hasta que nacen.
 
 ## Preguntas abiertas para el dueño
 
@@ -86,6 +55,7 @@ Los nidos ya puestos en una partida quedan donde están hasta que nacen.
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
 - Tocar rocas, minerales, plantas nuevas y campos (v303): si ahora elige bien con el dedo. Se probó tocando en PC y en celular simulado, en primavera, otoño e invierno, en las semillas 2026, 11 y 777. Un animal, un bicho o un árbol que está justo encima gana el toque.
+- Los nidos de pato en suelo seco (v304): si le gusta a qué distancia quedan. Se contaron 10 días en las semillas 2026, 11 y 777: nacieron 22, 25 y 27 patitos (antes, 32 y 23 en la 2026 y la 11) y todos llegaron al agua, casi siempre en menos de 2 minutos de juego a x1; alguna nidada tarda hasta 5, y antes también pasaba. Falta el segundo año.
 - El bananero nuevo y la orilla sin árboles (v302): si ahora le gusta. Se miró en primavera en la semilla 2026; los campos se contaron 3 días en las semillas 2026, 11 y 777, sin ningún cultivo tapado.
 - Frutales, algodón, medicinales y aceite (v300): si le gustan los dibujos y si hay pocas o muchas plantas. Se probó 18 días en las semillas 2026, 11 y 777 (población pareja con la versión anterior en la 2026) y una partida guardada antes. Los olivos silvestres se sumaron después de esa prueba, y se volvió a mirar solo el otoño (6 días). El aceite llega tarde: hacen falta 3 chozas, 6 de piedra y 6 aceitunas o semillas de girasol, y la prensa suele levantarse entrado el primer otoño o más tarde. No se miró un segundo año entero ni cómo anda en un celular de verdad.
 - El tramado negro de las construcciones (v296): que en el navegador del dueño ya no aparezca. Se reprodujo igual que en su captura imitando el ruido de privacidad (un punto cada tanto cambiado en 1), no con su navegador. Uno que devuelva colores totalmente al azar al leer un lienzo seguiría viéndose mal.

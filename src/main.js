@@ -1413,7 +1413,7 @@ function clutchCard(t) {
     if (o.gone || !o.eggs) return null;
     const near = Math.hypot(o.x - o.nx, o.y - o.ny) < 0.8;
     return withBars({ img: pic2('duck'), title: 'Nido de pato', act: `${o.eggs} huevos · ${days(o.hatch)}`,
-      body: `<p>La pata armó el nido en el pasto de la orilla, con plumas de su pecho, y lo empolla ella sola. ${near ? 'Ahora está sentada encima, dándoles calor.' : 'Ahora salió a comer: los huevos quedaron tapados con plumón.'} Cuando nacen, los patitos la siguen al agua el mismo día.</p>` }, bar(o.laid ?? o.hatch - 3 * TICKS_PER_DAY, o.hatch));
+      body: `<p>La pata armó el nido entre el pasto, en suelo seco, con plumas de su pecho, y lo empolla ella sola. ${near ? 'Ahora está sentada encima, dándoles calor.' : 'Ahora salió a comer: los huevos quedaron tapados con plumón.'} Cuando nacen, los patitos la siguen al agua el mismo día.</p>` }, bar(o.laid ?? o.hatch - 3 * TICKS_PER_DAY, o.hatch));
   }
   if (t.kind === 'caiman') {
     if (o.gone || !o.nest) return null;
