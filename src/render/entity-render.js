@@ -1,48 +1,49 @@
+import { markOf, marked } from './marks.js?v=330';
 import { wetAt as inWater } from '../world/anywhere.js';
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=329';
+import { drawCave } from './caves.js?v=330';
 import { drawBearDen } from './bear-den.js';
 import { fruitLevel } from '../world/harvest.js';
-import { settings } from '../core/settings.js?v=329';
-import { drawBorders } from './borders.js?v=329';
-import { drawWallPiece, GROUND } from './walls.js?v=329';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=329';
+import { settings } from '../core/settings.js?v=330';
+import { drawBorders } from './borders.js?v=330';
+import { drawWallPiece, GROUND } from './walls.js?v=330';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=330';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=329';
+import { drawHoneyDrip } from './insects.js?v=330';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=329';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=329';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=330';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=330';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=329';
-import { humanRig, humanFar } from './rig-human.js?v=329';
-import { dressed } from './realm-cloth.js?v=329';
-import { drawFlag } from './flags.js?v=329';
+import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=330';
+import { humanRig, humanFar } from './rig-human.js?v=330';
+import { dressed } from './realm-cloth.js?v=330';
+import { drawFlag } from './flags.js?v=330';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=329';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=329';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=329';
+import { framed } from './build-kit.js?v=330';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=330';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=330';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js?v=329';
-import { tallItems, drawTall } from './flowers.js?v=329';
-import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=329';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=329';
+import { drawDead, heapFrame } from './dead.js?v=330';
+import { tallItems, drawTall } from './flowers.js?v=330';
+import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=330';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=330';
 import { searNow } from '../world/sear.js';
-import { markItems, drawMark } from './landmarks.js?v=329';
+import { markItems, drawMark } from './landmarks.js?v=330';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=329';
+import * as CRITTERS from './critters.js?v=330';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -331,6 +332,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     // Quemándose: las llamas de atrás, el cuerpo chamuscado y, después, las de adelante (burning.js).
     const nowT = grid?.tickNow ?? 0, H = carcass ? null : w.get(e, 'Health'), burnt = carcass ? (BURNT.has(carcass.cause) ? 1 : 0) : searNow(H, nowT), lit = (carcass ?? H)?.aflame > nowT && !wetAt(grid, p.x, p.y);
     const lying = pose === 'lie' || pose === 'dead', fw = species === 'human' ? (lying ? 22 : 11) * (young ? 0.7 : 1) : dw / scale * 0.72, fh = species === 'human' ? (lying ? 8 : 21) * (young ? 0.7 : 1) : dh / scale * 0.62;
+    if (!carcass && species !== 'human' && (g?.mut || H?.scar || H?.dose > 0)) { const mk = markOf(species, g?.mut, H?.scar, w.get(e, 'Vital')?.ill); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }   // secuelas de la radiación
     if (burnt) img = charred(img, burnt, (e * 0.6180339) % 1);
     if (lit) { flamesBehind(ctx, cx, by, fw, fh, scale, timeMs, e % 97); burnSmoke(H ?? carcass, p.x, p.y, fw * scale / (TILE * cam.z), timeMs); }
     ctx.save();
@@ -554,7 +556,7 @@ function drawTree(ctx, cam, it, timeMs, grid) {
     put(img); return;
   }
   if (it.snag) { put(snagFrame(it.snag === 1, Math.floor(hash(it.x, it.y | 0, 91) * 3), it.hot, pick)); return; }
-  const [shape, leaves] = it.k, shade = shadowFrame(shape, leaves === 'bare');
+  const [shape, leaves] = it.k, shade = shadowFrame(shape, isBare(leaves));
   ctx.drawImage(shade, cx + (4 - shade.width / 2) * S, bottom - (1.5 + shade.height / 2) * S, shade.width * S, shade.height * S);
   const img = treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), !!it.hv, pick, it.much), w = img.width * S;
   const fa = canopyAlpha(it, it.x + 0.5 + jit / (TILE * cam.z), timeMs);

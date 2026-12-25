@@ -3,6 +3,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=330';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
@@ -21,6 +22,7 @@ export function canBreed(w, e, tick) {
   if ((w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
   if (w.has(e, 'Vital') && breedBlock(w, e)) return false;            // estrés de días, enfermo, muy rengo o vieja (ai/vitality.js)
   if (!inSeason(SPECIES[w.get(e, 'Species').id], w.get(e, 'Needs'), tick)) return false;   // los que tienen su época de celo (y el ratón en invierno)
+  if (sterile(h, e)) return false;                                     // le quedó de la radiación
   if (crowded(w, e, tick)) return false;
   if (SPECIES[w.get(e, 'Species').id].eggs && !w.has(e, 'Livestock') && broody(w, e)) return false;   // la gallina que empolla o cuida pollitos chicos no vuelve a poner
   if (w.has(e, 'Person') && !roomForBaby(w, e, tick)) return false;      // aldeanos: sin casa ni cama libre, no hay bebé
@@ -149,6 +151,11 @@ export function hatchSystem(ctx, stats) {
   }
 }
 
+// Los genes de una cría: de los dos padres, más la secuela que le haya dejado la radiación (world/mutants.js).
+function bear(w, mom, preg, sp, rng) {
+  const g = w.get(mom, 'Genes');
+  return radGenes(w.get(mom, 'Species').id, inherit(g, preg.father, sp, rng), g, preg.father, w.get(mom, 'Health'), w.get(preg.fatherId, 'Health'));
+}
 // Partos: al cumplirse la gestación nacen las crías junto a la madre, con genes de ambos padres.
 export function reproductionSystem(ctx, stats) {
   const { w, rng, grid, tick } = ctx;
@@ -159,20 +166,21 @@ export function reproductionSystem(ctx, stats) {
     const id = w.get(mom, 'Species').id, sp = SPECIES[id], p = w.get(mom, 'Position');
     let n = sp.litter[0] + Math.floor(rng() * (sp.litter[1] - sp.litter[0] + 1));
     if (rng() < sp.twinChance) n++;
+    if (id !== 'human') for (let k = n; k > 0; k--) if (lost(w.get(mom, 'Health'), k)) n--;   // madre con radiación: algunas no llegan a nacer
     if (sp.eggs && !w.has(mom, 'Livestock') && w.has(mom, 'Brain')) {      // la gallina silvestre: los huevos están listos; los va a poner en un nido escondido (Brood)
       if (sp.clutch) n = sp.clutch[0] + Math.floor(rng() * (sp.clutch[1] - sp.clutch[0] + 1));
-      w.get(mom, 'Brain').clutch = { genes: Array.from({ length: n }, () => inherit(w.get(mom, 'Genes'), preg.father, sp, rng)), father: preg.fatherId ?? null, at: tick };
+      w.get(mom, 'Brain').clutch = { genes: Array.from({ length: n }, () => bear(w, mom, preg, sp, rng)), father: preg.fatherId ?? null, at: tick };
       w.remove(mom, 'Pregnancy');
       continue;
     }
     if (sp.eggs) {                                                           // las aves ponen huevos fecundados en un nido
-      for (let i = 0; i < n; i++) layEgg(w, mom, tick, true, inherit(w.get(mom, 'Genes'), preg.father, sp, rng), preg.fatherId, i);
+      for (let i = 0; i < n; i++) layEgg(w, mom, tick, true, bear(w, mom, preg, sp, rng), preg.fatherId, i);
       w.remove(mom, 'Pregnancy'); rest(w, mom, tick, sp.gestationDays * sp.restAfterBirth);
       continue;
     }
     for (let i = 0; i < n; i++) {
       const x = Math.floor(p.x), y = Math.floor(p.y);                       // nace junto a la madre, nunca al otro lado del agua
-      const baby = spawnAnimal(w, rng, id, x, y, { ageFrac: 0, genes: inherit(w.get(mom, 'Genes'), preg.father, sp, rng), mother: mom });
+      const baby = spawnAnimal(w, rng, id, x, y, { ageFrac: 0, genes: bear(w, mom, preg, sp, rng), mother: mom });
       if (id !== 'human') teachYoung(w.get(mom, 'Brain'), w.get(baby, 'Brain'), tick);   // nace sabiendo lo que sabe la madre
       stressedMother(w, mom, baby);                                         // madre con estrés de días: cría más nerviosa
       w.get(baby, 'Family').father = preg.fatherId ?? null;

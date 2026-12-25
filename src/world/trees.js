@@ -29,6 +29,9 @@ function woodFor(b, r, r2) {
 }
 // En la tierra radiactiva los árboles que había se secan de pie, con la hoja color óxido.
 const DEAD = Object.fromEntries(['oak', 'birch', 'pine', 'acacia'].map(k => [k, [k, k === 'pine' || k === 'acacia' ? 'withered' : 'dead']]));
+// Lo que crece después (waste-life.js): del 5 en adelante, árboles.
+export const WILD = { crust: 1, caps: 2, worm: 3, litter: 4, birch: 5, pine: 6 };
+const AFTER = { [WILD.birch]: ['birch', 'sickly'], [WILD.pine]: ['pine', 'forked'] };
 const dry = t => t && (DEAD[t[0]] ?? DEAD.oak);
 export function wildTreeKind(map, i) {
   return map.rad?.[i] ? dry(livingTree(map, i, map.under?.[i] ?? B.meadow)) : livingTree(map, i, map.bio[i]);
@@ -46,7 +49,7 @@ const onStone = (grid, i) => !!grid.ore && [1, -1, grid.w].some(d => grid.ore[i 
 const WET = BIOMES.map(b => !!b.water);
 export const onShore = (grid, i) => { const b = grid.map.bio, W = grid.w; return !!(WET[b[i + W]] || WET[b[i + 1]] || WET[b[i - 1]] || (WET[b[i + W - 1]] && WET[b[i + W + 1]])); };
 // Qué árbol crece en la casilla: el plantado, o el silvestre si no arrancaron el tocón.
-export const treeAt = (grid, i) => bareRock(grid, i) ? null : grid.planted?.[i] ? (grid.map.rad?.[i] ? dry(PLANTED[grid.planted[i]]) : PLANTED[grid.planted[i]]) : grid.cleared?.[i] ? null : wildTreeKind(grid.map, i);
+export const treeAt = (grid, i) => bareRock(grid, i) ? null : grid.planted?.[i] ? (grid.map.rad?.[i] ? AFTER[grid.map.wild?.[i]] ?? dry(PLANTED[grid.planted[i]]) : PLANTED[grid.planted[i]]) : grid.cleared?.[i] ? null : wildTreeKind(grid.map, i);
 export const treeKind = (map, i) => wildTreeKind(map, i);
 
 export const REGROW_DAYS = 8;
@@ -90,7 +93,7 @@ export function treeSystem(grid, tick) {
     if (t > tick) { const r = t - tick; if ((r <= SAPLING_TICKS && r > SAPLING_TICKS - HALF_DAY) || (r <= ROT_TICKS && r > ROT_TICKS - HALF_DAY)) grid.treeVersion++; continue; }   // asoma el brote / se pudre el tocón
     if (grid.farm[i] || grid.built[i] || grid.plan[i] || hidesHome(grid, i)) continue;
     if (grid.pen?.[i] >= 0) { grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; continue; }   // dentro de un corral no vuelve a crecer
-    if (grid.map.rad?.[i] || grid.craterAt?.[i]) { grid.treeCutUntil[i] = tick + SAPLING_TICKS + HALF_DAY; continue; }   // en tierra envenenada o en un cráter no brota nada: espera
+    if ((grid.map.rad?.[i] && !(grid.map.wild?.[i] >= WILD.birch)) || grid.craterAt?.[i]) { grid.treeCutUntil[i] = tick + SAPLING_TICKS + HALF_DAY; continue; }   // en tierra envenenada o en un cráter no brota nada: espera
     grid.treeCutUntil[i] = 0; if (grid.snag) grid.snag[i] = 0;
     if (treeAt(grid, i) && !onShore(grid, i)) { grid.tree[i] = 1; grid.treeVersion++; }
   }

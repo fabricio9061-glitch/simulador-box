@@ -9,8 +9,8 @@ import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { HD_Z } from './hd.js';
 import { vnoise } from './noise.js';
 import { hueShade } from './pixel-light.js';
-import { dugAt } from './ground.js?v=329';
-import { onCrag, onCliff } from './mountain.js?v=329';
+import { dugAt } from './ground.js?v=330';
+import { onCrag, onCliff } from './mountain.js?v=330';
 
 // Cómo es el pasto de cada bioma: matas por casilla, alto máximo (píxeles de arte), color propio mezclado con el del suelo.
 const KIND = {
@@ -119,7 +119,7 @@ function farLayer(grid, now) {
     const q = level(grid, i), b = grid.map.bio[i];
     if (q < 0 && grid.grassMax(i) < 0.2 || onCrag(grid.map, i)) continue;
     if (onCrag(grid.map, i) && hash(tx, ty, seed + 949) > 0.2) continue;                  // roca de una cueva: solo en las grietas
-    if ((b === B.beach || b === B.desert || b === B.waste || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
+    if ((b === B.beach || b === B.desert || (b === B.waste && (grid.map.radDays?.[i] ?? 0) < 6 + hash(ty, tx, seed + 946) * 16) || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
     let pal = pals.get(b);
     if (!pal) {
       const k = KIND[b], st = SEASON_TINT[season];
@@ -193,7 +193,7 @@ function list(grid, c, cx, cy) {
     if (q <= 1 && !crag && grid.grassMax(i) >= 0.2) out.push({ img: bare(b, season, q < 0 ? 3 : q === 0 ? 2 : 1, Math.floor(hash(tx, ty, seed + 948) * 4)), x: X - M, y: Y - M });
     if (q < 0 || onCliff(grid.map, i)) continue;
     if (crag && hash(tx, ty, seed + 949) > 0.2) continue;                               // roca de una cueva: solo en las grietas
-    if ((b === B.beach || b === B.desert || b === B.waste || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
+    if ((b === B.beach || b === B.desert || (b === B.waste && (grid.map.radDays?.[i] ?? 0) < 6 + hash(ty, tx, seed + 946) * 16) || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
     const v = Math.floor(hash(tx, ty, seed + 944) * VARIANTS);
     const ox = Math.round((hash(tx, ty, seed + 946) - 0.5) * 6), oy = Math.round((hash(tx, ty, seed + 947) - 0.5) * 4);   // que no se note la grilla
     tufts.push({ img: null, b, q, v, tx, ty, x: X + ox, y: Y - PAD + oy });

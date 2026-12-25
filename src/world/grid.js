@@ -5,6 +5,7 @@ import { initBuild, blocks } from './build.js';
 import { plantTrees } from './trees.js';
 import { initRoads, ROAD_MUL } from './roads.js';
 import { who } from './height.js';
+import { wasteGrass } from './waste-grass.js';
 import { initVolcano, basaltGrass } from './volcano.js';
 
 // Costo de paso por bioma (Infinity = bloqueado). Lo leen A* y el movimiento.
@@ -64,7 +65,7 @@ export class Grid {
     if ((this.lava && this.lava[i] > 0.02) || this.cone?.[i] === 1) return false;
     return COST[this.map.bio[i]] !== Infinity || (!!this.lakeWet && this.lakeId[i] >= 0 && !this.lakeWet[i]);
   }
-  grassMax(i) { return this.rocky?.[i] || this.craterAt?.[i] ? 0 : this.basalt?.[i] ? GRASS_MAX[this.map.bio[i]] * basaltGrass(this, i) : GRASS_MAX[this.map.bio[i]]; }
+  grassMax(i) { return this.rocky?.[i] || this.craterAt?.[i] ? 0 : this.basalt?.[i] ? GRASS_MAX[this.map.bio[i]] * basaltGrass(this, i) : this.map.bio[i] === B.waste ? wasteGrass(this.map, i) : GRASS_MAX[this.map.bio[i]]; }
   // Casilla transitable al azar cuyo bioma esté en la lista (o cualquiera si no hay lista).
   randomTile(rng, biomes = null, tries = 4000) {
     for (let k = 0; k < tries; k++) {

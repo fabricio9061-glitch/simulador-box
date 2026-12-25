@@ -10,7 +10,7 @@ import { burrowLook } from '../world/warren.js';
 import { TILE } from './terrain-render.js';
 import { vnoise, lerpArr } from './noise.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
-import { craterAge } from '../world/bombs.js?v=329';
+import { craterAge } from '../world/bombs.js?v=330';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
@@ -108,7 +108,7 @@ function crater({ cx, foot, R, old, sd, filled }) {
     const u = (X + 0.5 - cx) / R, v = (Y + 0.5 - foot) / ry, a = Math.atan2(v, u), n1 = vnoise(X / 6, Y / 5, sd) - 0.5, n2 = vnoise(X / 2.2, Y / 1.8, sd + 1) - 0.5;
     const r = Math.hypot(u, v) + n1 * 0.22 + (vnoise(Math.cos(a) * 3 + 9, Math.sin(a) * 3 + 9, sd + 2) - 0.5) * 0.2, sun = (u * 0.75 + v * 0.66) / (Math.hypot(u, v) + 0.01);   // sun: 1 en la pared que mira a la luz
     if (r < 1) {
-      const wall = Math.sin(Math.min(1, r) ** 1.5 * Math.PI) * 1.15, ledge = Math.abs(((r * 4.2 + n1) % 1 + 1) % 1 - 0.5) < 0.16 && r > 0.45 ? -0.6 : 0;   // ledge: las capas de tierra que quedan a la vista
+      const wall = Math.sin(Math.max(0, r) ** 1.5 * Math.PI) * 1.15, ledge = Math.abs(((r * 4.2 + n1) % 1 + 1) % 1 - 0.5) < 0.16 && r > 0.45 ? -0.6 : 0;   // ledge: las capas de tierra que quedan a la vista
       const t = 1.7 + r * 0.9 + sun * wall * 2 * soft + (ledge + n2 * 1.3) * soft + old;
       return r < 0.5 + n1 * 0.3 ? say(M.WET | UP, t) : say(M.EARTH | UP, t);
     }
