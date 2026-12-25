@@ -42,7 +42,6 @@ import { drawDead, heapFrame, bloody } from './dead.js?v=340';
 import { tallItems, drawTall } from './flowers.js?v=340';
 import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=340';
 import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=340';
-import { statesOf, pushStates, drawStates, drawZ } from './status-icons.js?v=340';
 import { searNow } from '../world/sear.js';
 import { markItems, drawMark } from './landmarks.js?v=340';
 import { snowCover } from '../world/seasons.js';
@@ -372,11 +371,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.fillStyle = '#5e3d22'; ctx.fillRect(bx - scale, byy - scale, scale * 2, scale * 0.8);
       ctx.fillStyle = '#f2c94c'; ctx.fillRect(bx - scale * 0.7, byy - scale * 0.2, scale * 1.4, scale * 1.4);
     }
-    if (!carcass && cam.z > 0.8)                                               // lo que le pasa, sobre la cabeza (status-icons.js)
-      pushStates(e, statesOf(w.get(e, 'Sick'), w.get(e, 'Mood'), grid?.tickNow ?? 0), cx, pose === 'lie' ? by - dh * 0.8 : headTop, hd ? scale : scale * 0.62, timeMs + phase);
-    if (brain?.asleep && cam.z > 1) drawZ(ctx, cx + dw * 0.3 * (p.face < 0 ? -1 : 1), by - dh * 0.75, hd ? scale : scale * 0.62, timeMs + phase, p.face < 0 ? -1 : 1, !!brain.hibernating || /profundo/.test(brain.job?.label ?? ''));
   }
-  drawStates(ctx);
 }
 
 // Plaza: el empedrado redondo (5x5 casillas) al ras del suelo; elegida, con un borde dorado.

@@ -2,32 +2,31 @@
 // del arte (16 píxeles por casilla). De cerca se ven enteros; de media distancia, los patos son puntitos sobre el lago.
 // layer 'ground': lo que está en el agua o en la orilla (antes que árboles y animales, que lo tapan).
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
-import { markOf } from './marks.js?v=340';
+import { markOf } from './marks.js?v=342';
 import { spreadOut } from './spread.js';
 import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig, sear, KID } from './critter-rig.js?v=340';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=340';
-import { drawState } from './status-icons.js?v=340';
+import { critterRig, putRig, sear, KID } from './critter-rig.js?v=342';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=342';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
-import { fishFrame } from './fish.js?v=340';
-import { drawLeap, drawFlop } from './fish-leap.js?v=340';
-import { flooded } from './nests.js?v=340';
-import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=340';
-import { swimChain, paintSwimmer } from './swimmers.js?v=340';
+import { fishFrame } from './fish.js?v=342';
+import { drawLeap, drawFlop } from './fish-leap.js?v=342';
+import { flooded } from './nests.js?v=342';
+import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=342';
+import { swimChain, paintSwimmer } from './swimmers.js?v=342';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP } from '../world/pond-life.js';
-import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=340';
+import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=342';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawLilies } from './lilies.js?v=340';
+import { drawLilies } from './lilies.js?v=342';
 import { padBy } from '../world/lilies.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=340';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=342';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -282,7 +281,6 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
     const bob = !far && V?.injury && V.injury.sev > 0.12 && moving ? Math.max(0, Math.sin(timeMs / 110 + c.ph * 5)) * V.injury.sev * 1.6 * S : 0;   // renguea: cabecea al andar
     const x = cam.x + c.rx * t, gy = cam.y + c.ry * t, y = gy - c.rz * t + bob;
     if (x < -40 || x > vw + 40 || y < -40 || gy > vh + 40) continue;
-    if (!far && V && (V.ill?.sev > 0.25 || V.injury?.sev > 0.25)) drawState(ctx, V.ill?.sev > 0.25 ? 'infeccion' : 'herido', x, y - 11 * S, Math.max(S, SB * 0.6), timeMs + c.ph * 900);   // enfermo o lastimado: se le nota arriba
     const face = c.face ?? 1, tl = lean(c, grid, face);
     if (c.s === 'bring' && !far && (c.k === 'owl' || c.k === 'eagle')) drawCatch(ctx, x, y + (c.k === 'owl' ? 4 : 5) * S, S, c.ate, face);   // la presa, entre las garras
     burnStart(ctx, grid, c, x, y, S, timeMs, lit);                       // si se está quemando: las llamas de atrás y lo chamuscado

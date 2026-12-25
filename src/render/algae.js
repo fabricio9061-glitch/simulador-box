@@ -4,7 +4,7 @@
 import { TILE } from './terrain-render.js';
 import { algaeOf } from '../world/algae.js';
 import { vnoise } from './noise.js';
-import { inWater, waterStamp } from './water.js?v=340';
+import { inWater, waterStamp } from './water.js?v=342';
 
 const h01 = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 const SEASON = [1, 1, 0.75, 0.35];                                       // en invierno casi no hay
