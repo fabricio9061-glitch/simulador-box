@@ -112,16 +112,17 @@ export function slide(grid, w, st, x0, y0, x1, y1, r, tick, skip = null, hold = 
   for (let pass = 0; pass < 2; pass++) for (const s of around(grid, w, out.x, out.y).slice()) {
     if (!within(s, out.x, out.y, r) || skip?.(s)) continue;
     const id = idOf(s);
-    if (g?.ghost === id && step > 0) { inGhost = true; continue; }
+    if (step > 0 && (g?.ghost || tick < (st.freeTill ?? 0))) { inGhost = true; continue; }
     out.hit = s;
     const [ex, ey, nx, ny] = edge(s, out.x, out.y, r), deep = Math.hypot(ex - out.x, ey - out.y);
     if (within(s, x0, y0, r * 0.7)) {                                    // ya estaba adentro: sale caminando, sin saltos
       const v = Math.min(deep, Math.max(step, 0.035)); out.x = x0 + (ex - x0) / (Math.hypot(ex - x0, ey - y0) || 1) * v; out.y = y0 + (ey - y0) / (Math.hypot(ex - x0, ey - y0) || 1) * v;
       continue;
     }
-    let S = st.sol; if (!S || S.id !== id || tick - S.at > 8) S = st.sol = { id, n: 0, at: tick, side: 0, ghost: null };
+    let S = st.sol; if (!S || tick - S.at > 8) S = st.sol = { id, n: 0, at: tick, side: 0, ghost: false };
+    if (S.id !== id) { S.id = id; S.side = 0; }                           // pasó de una cosa a otra (entre dos piedras): lo que lleva trabado se sigue contando
     if (S.at !== tick) S.n++; S.at = tick;
-    if (S.n > hold) { S.ghost = id; inGhost = true; out.x = x1; out.y = y1; continue; }   // trabado: pasa
+    if (S.n > hold) { S.ghost = true; inGhost = true; out.x = x1; out.y = y1; continue; }   // trabado: pasa
     // rodea: por el borde, hacia el lado que lo acerca a donde iba (y sigue por ese lado hasta soltarse)
     const tx = -ny, ty = nx, along = (x1 - x0) * tx + (y1 - y0) * ty;
     if (!S.side) S.side = Math.abs(along) > step * 0.05 ? Math.sign(along) : ((id & 1) ? 1 : -1);
@@ -129,7 +130,7 @@ export function slide(grid, w, st, x0, y0, x1, y1, r, tick, skip = null, hold = 
     out.x = ex + tx * S.side * go; out.y = ey + ty * S.side * go;
     if (within(s, out.x, out.y, r)) { const q = edge(s, out.x, out.y, r); out.x = q[0]; out.y = q[1]; }
   }
-  if (g?.ghost != null && !inGhost) st.sol = null;                        // ya salió del otro lado
+  if (g?.ghost && !inGhost) st.sol = null;                        // ya salió del otro lado
   return out;
 }
 

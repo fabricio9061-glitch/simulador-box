@@ -49,6 +49,7 @@ export function movementSystem(w, grid, tick = 0) {
     if (br?.hes && tick >= br.hes.until) br.hes = null;
     if (!m.path.length || br?.hes) {                                  // (el que duda se frena un momento: ai/utility.js)                                             // sin camino: frena (no queda deslizándose)
       m.run = false;
+      m.from = null;
       if (!m.path.length && w.has(e, 'Health')) collide(w, grid, e, m, p, p.x, p.y, SPECIES[w.get(e, 'Species').id], true, tick);   // quedó metido en algo (lo soltaron ahí, creció un árbol): sale de a poco
       if (m.vx || m.vy) { m.vx *= 0.5; m.vy *= 0.5; if (Math.abs(m.vx) + Math.abs(m.vy) < 0.002) m.vx = m.vy = 0; }
       continue;
@@ -121,6 +122,8 @@ export function movementSystem(w, grid, tick = 0) {
         px = p.x + bx / bd * st; py = p.y + by / bd * st; m.vx = bx / bd * st; m.vy = by / bd * st;
       }
     }
+    if (!m.from || Math.hypot(p.x - m.from[0], p.y - m.from[1]) > 0.4) m.from = [p.x, p.y, tick];
+    else if (tick - m.from[2] > 80) { m.freeTill = tick + 50; m.from = null; }   // camina y no avanza (metido entre dos cosas): por un rato nada lo frena
     const x0 = p.x, y0 = p.y;
     p.x = px; p.y = py;
     if (collide(w, grid, e, m, p, x0, y0, sp, gates, tick)) {
