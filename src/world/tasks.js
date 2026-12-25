@@ -27,7 +27,7 @@ export const TASKS = {
 export const taskName = (w, e) => { const t = TASKS[w.get(e, 'Brain')?.task]; return t ? (w.get(e, 'Sex').sex === 'F' ? t.nameF : t.name) : null; };
 
 // Cuánto hace falta cada tarea ahora (pesos relativos).
-function needs(w, grid, v) {
+function needs(w, grid, v, tick) {
   const vid = v.id ?? 0, [cx, cy] = v.center, store = v.storage != null ? w.get(v.storage, 'Inventory') : null;
   let fields = 0, till = 0;
   for (const i of grid.farmList) {
@@ -47,7 +47,7 @@ function needs(w, grid, v) {
     herder: pens ? Math.min(3, (room ? 1.2 : 0.4) + livestock / 5) : 0,   // corral con lugar: hay que llenarlo
     builder: Math.min(4, plans / 3 + (v.clutterBlock ?? 0) / 6),
     logger: Math.min(3.5, 0.3 + want('wood', 10 + firewood) / 8),
-    miner: Math.min(2, want('stone', 6) / 8 + (v.smithy != null ? want('iron', 8) / 8 : 0)),
+    miner: Math.min(2, want('stone', 6) / 8 + (v.smithy != null ? want('iron', 8) / 8 : 0) + [v.order, v.urge].filter(q => q && q.until > tick && ['stone', 'iron', 'gold', 'obsidian'].includes(q.item)).length * 0.8),
     fisher: grid.fish ? (food < people * 8 ? 1.2 : 0.4) + urg * 0.6 : 0,
     gatherer: (food < people * 4 ? 2 : food < people * 8 ? 1 : 0.3) + urg * 0.8,
     hunter: (v.game?.g1 || v.game?.g0) ? (food < people * 4 ? 1.2 : food < people * 8 ? 0.6 : 0.2) + ((grid.season ?? 0) === 2 ? 0.4 : 0) + urg * 0.4 : 0,   // solo si hay presas que se puedan cazar
@@ -69,7 +69,7 @@ export function tasksSystem(w, grid, v, tick) {
   const food = foodIn(v.storage != null ? w.get(v.storage, 'Inventory') : null), autumn = (grid.season ?? 0) === 2;
   v.lowFood = food < people * (autumn ? 8 : 4) ? (food < people * (autumn ? 4 : 2) ? 2 : 1) : 0;   // 1: poca comida (juntar no se descuida), 2: hambre (todos a juntar)
   if (!adults.length) return;
-  const need = needs(w, grid, v), gt = goalTask(v);
+  const need = needs(w, grid, v, tick), gt = goalTask(v);
   if (gt && need[gt] != null) need[gt] += 1.2;                     // la meta del líder pone más gente en su paso actual
   const sum = Object.values(need).reduce((a, b) => a + b, 0) || 1;
   const quota = Object.fromEntries(Object.entries(need).map(([k, x]) => [k, x / sum * adults.length]));

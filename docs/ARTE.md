@@ -187,7 +187,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 ![Águila y golondrina, antes y desde la v271; garza y buitre](img/nidos-de-aves.jpg)
 
 - 32 puntos por casilla, como el cuerpo de las aves. Ramita por ramita (la golondrina, bolita de barro por bolita), sin contorno negro: con pocas líneas largas parecía una tabla.
-- **Animales dormidos** (v319, `sleep` en `poses` de `beasts.js`): el anca más alta que los hombros, la cabeza apoyada en el suelo adelante del pecho, una sombra que la separa del lomo y el ojo cerrado en una raya oscura. Nunca un bulto liso sin cara.
+- **Animales dormidos** (v320, `sleep` en `poses` de `beasts.js`): el anca más alta que los hombros, la cabeza apoyada en el suelo adelante del pecho, una sombra que la separa del lomo y el ojo cerrado en una raya oscura. Nunca un bulto liso sin cara.
 - **Nido del búho** (v318): los búhos no arman nido, usan uno viejo de otra ave. Es de ramas grises, chato y despeinado, con musgo. Siempre se ve en el árbol de los búhos que tienen territorio, y ellos duermen al lado, enteros.
 - **Huevos** (v318): blancos y redondos los del búho; crema con pintas los del águila; manchados de marrón los del buitre; celestes los de la garza; chiquitos con pintas los de la golondrina. Van en un huequito oscuro: sobre el pasto seco del forro no se distinguían.
 - **La presa que llevan al nido** (`drawCatch`, v318) cuelga floja de las garras y es la que cazaron (`o.ate`). La garza y el buitre la traen en el buche: no se ve.
@@ -324,6 +324,7 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 - Un reino, un solo borde (v267): la línea fuerte rodea todos sus pueblos; entre un pueblo y otro va una línea a rayas, más clara y sin franja.
 - Una curva suave entre casillas, nunca en escalones. Donde el límite es agua o roca no hay línea.
 - De cerca: 16 puntos por casilla, línea de 2 puntos del color del pueblo y una franja translúcida hacia adentro (0,36 y después 0,16).
+- Mojón de una veta (v319): 12 por 15 puntos, piedras con los tonos de la sierra, un palo y una tira que flamea del color del reino. De lejos es un punto de ese color, encima de los árboles.
 - De lejos: 8 puntos por casilla, encima de los árboles, línea entera y un tinte de 0,14 en todo el territorio.
 
 ## Interfaz
