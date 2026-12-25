@@ -62,14 +62,23 @@ El 25 dic el dueño pausó todo para seguirlo desde otra cuenta. Quedaron tres p
 - `src/world/duck-nest.js` (nuevo): la pata puntúa lugares a los que llega caminando, según reparo, suelo seco, pasto, cuánto van a caminar los patitos, los peligros que recuerda y su carácter. `backToWater` la lleva a ella y a los patitos al agua más cercana.
 - Ajustados `critters.js`, el pensamiento en `ai/inner.js` y la ficha en `main.js`.
 
-**Medido** solo en la semilla 2026, 6 días, sin errores: 12 nidos a entre 2,5 y 5 casillas del agua, todos en seco. En `main`: 8 nidos a entre 0,4 y 0,8, y 3 mojados.
+**Medido** en las semillas 2026, 11 y 777, 10 días, una corrida por isla, sin errores:
+
+| | Rama | `main` |
+|---|---|---|
+| Nidos | 20, a 2,5-4,4 casillas del agua | 22, a 0,2-0,7 |
+| Nidos mojados | 0 | 9 |
+| Patitos nacidos | 68 | 74 |
+| Nidos que llegaron a nacer | 12 de 20 | 16 de 22 |
+| Nidos comidos por cazadores | 6 | 3 |
+| Patitos en tierra al terminar | 9 de 51 | 11 de 58 |
+
+No nacen patitos de más, y todo nido que desapareció tuvo su causa (zorro, víbora, cerdo o la muerte de la madre). Que se coman más nidos puede ser azar o que lejos del agua haya más peligro: son pocos casos.
 
 **Falta:**
-- Probar las semillas 11 y 777, y mirar capturas de cerca (no se miró ninguna).
-- Ver por qué un nido de la 2026 (33.1, 59.5) desapareció sin que la pata llegara a echarse.
-- Ver si nacen demasiados patos: 52 patitos contra 23 en `main`, y 70 patos vivos contra 44. Es una sola corrida.
-- Comprobar que los patitos llegan al agua: al terminar, 14 de 47 estaban en tierra (en `main`, 7 de 22).
-- Decidir si `herramientas/nidos.cjs`, la prueba que se usó, queda o se borra: `node herramientas/nidos.cjs <carpeta> <semilla> <días> <prefijo de capturas>`. Tiene fija la ruta de Playwright y Chrome de la nube.
+- Mirar capturas de cerca: nadie las miró.
+- Seguir una nidada desde el nido hasta el agua.
+- Decidir si `herramientas/nidos.cjs`, la prueba que se usó, queda o se borra: `node herramientas/nidos.cjs <carpeta> <semilla> <días> <prefijo de capturas>`. Dice cómo termina cada nido y cuántos patos hay por día. Tiene fija la ruta de Playwright y Chrome de la nube.
 - `revisar.mjs`, traer `main`, versión, `README.md`, la frase del dueño en `REGLAS.md` y el pull request.
 
 Los nidos ya puestos en una partida quedan donde están hasta que nacen.
