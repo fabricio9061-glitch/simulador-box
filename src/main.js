@@ -106,6 +106,7 @@ import { ranchSystem, penOf } from './world/ranch.js';
 import { countOf, put } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
 import { movementSystem } from './systems/movement.js';
+import { keepApart } from './world/bodies-apart.js';
 import { dietText } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
@@ -422,7 +423,7 @@ function simulate() {
   commonsSystem(world, grid, towns, tick, rng);                 // el fogón de la plaza, las colmenas del colmenar
   agingSystem(world);
   aiSystem(sim);
-  movementSystem(world, grid, tick); ecsSwim(world, grid, tick);
+  movementSystem(world, grid, tick); keepApart(world, grid, tick); ecsSwim(world, grid, tick);
   boatSystem(world, grid);
   reproductionSystem(sim, stats);
   hatchSystem(sim, stats);

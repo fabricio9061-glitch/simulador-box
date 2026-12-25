@@ -1,5 +1,6 @@
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
+import { halfLong } from '../world/bodies-apart.js';
 import { drawCave } from './caves.js?v=241';
 import { drawBearDen } from './bear-den.js';
 import { drawRoadsHD } from './roads.js';
@@ -117,8 +118,8 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (w.get(e, 'Mover')?.path.length || w.has(e, 'Carcass') || b?.job?.near || b?.job?.seat) continue;   // (el que come se queda pegado a su comida, y el cuerpo, donde cayó)
     still.push(e);
   }
-  const bodyW = e => { const id = w.get(e, 'Species').id, young = w.has(e, 'Age') && lifeStage(w, e) === 'young'; return id === 'human' ? 0.42 : Math.max(0.3, 0.62 * (young ? 0.65 : 1) * (SPECIES[id]?.scale ?? 1)); };
-  const shifted = spreadOut(still, e => { const q = w.get(e, 'Position'); return [q.x, q.y]; }, e => { const k = bodyW(e); return [k, Math.max(0.22, k * 0.45)]; }, e => e);
+  const bodySize = e => { const k = halfLong(w, e) * 2.4; return [k, Math.max(0.22, k * 0.36)]; };   // (spreadOut deja que se tapen un poco: 0.8)
+  const shifted = spreadOut(still, e => { const q = w.get(e, 'Position'); return [q.x, q.y]; }, bodySize, e => e);
   // Dónde se dibuja cada uno: entre su lugar del tick anterior y el de ahora (el mundo avanza 10 veces por segundo y la pantalla
   // 60: así se mueven parejo, sin saltitos), más el corrimiento de los que están quietos juntos, que se acomodan de a poco.
   const drawPos = new Map();
