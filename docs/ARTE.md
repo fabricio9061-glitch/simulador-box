@@ -41,7 +41,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Agua | 8 puntos por casilla | `render/water.js` |
 | Árboles | 32x48 (acacia 40x48), 5 formas por especie; de lejos, el mismo dibujo a la mitad | `render/plants.js`, `render/plants-far.js` |
 | Arbusto de bayas | 32x24, 3 formas | `render/plants.js` |
-| Piedras y minerales | 8 puntos por casilla, unos 10 de ancho, 3 estados de gastado | `outcrop` en `render/diggings.js` |
+| Piedras y minerales | 8 puntos por casilla, unos 14 de ancho, 3 estados de gastado | `cropOf` en `render/diggings.js` |
 | Hormiguero / madriguera / osera | 8 / 5 / 11 puntos de alto | `gather` en `render/diggings.js` |
 
 - Todos los píxeles del mismo tamaño en pantalla: no agrandar un dibujo chico para que combine.
@@ -122,19 +122,20 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - **Las ramitas de un píxel no llevan borde** (`p.fine`): con borde se empastan.
 - **No estirar un cuadro:** si algo es más ancho, el cuadro es más ancho.
 
-### Piedras y minerales (`outcrop` en `src/render/diggings.js`)
+### Piedras y minerales (`cropOf` y `seamAt` en `src/render/diggings.js`)
 
-![Piedras y minerales, antes y desde la v259](img/minerales-en-la-roca.jpg)
+![Piedras y minerales, v259 y v261](img/minerales-en-la-roca.jpg)
 
-- **Son un pedazo de sierra que asoma:** un paredón chico con grietas y una tapa con luz, en los mismos tonos de la tabla del suelo (Sierra), 8 puntos por casilla, sin contorno y sin matitas al pie.
-- El mineral está adentro de la piedra: óxido en manchas que bajan por la cara, un filón de cuarzo con oro, lascas de vidrio.
+- **Son un pedazo de sierra que asoma, no una piedra dibujada:** `cropOf` solo dice qué forma tiene y `ground.js` la levanta y la pinta como a los paredones y las cuevas (grietas, lajas, filo de luz, sombra). El pasto crece contra el pie y hay cascotes alrededor.
+- **La veta corre por la roca** (`seamAt`): pinta igual el corte, la tapa y la sierra de alrededor, y se pierde de a poco. El oro es un hilo de un punto con cuarzo al costado; el hierro, capas de óxido de bordes limpios. Lo que no funcionó: una piedra entera manchada de naranja o de amarillo (v259), y las vetas con puntitos al azar, que parecen ruido.
+- La obsidiana son lascas de vidrio paradas (`shards`).
 - Siete tonos por mineral, para que caigan en los mismos escalones que la roca:
 
 | Material | Tonos, de la sombra a la luz |
 |---|---|
-| Óxido | `#3e2530` `#5a2f33` `#7a3f38` `#98543f` `#b46d4b` `#cd8c60` `#e2ad7e` |
-| Cuarzo | `#62607a` `#7d7b90` `#9b98a6` `#b8b4ba` `#d2cdca` `#e6e1d6` `#f6f1e4` |
-| Oro | `#6a4028` `#8a5626` `#b27a28` `#d49a30` `#ecbb42` `#f8d766` `#fff0a8` |
+| Óxido | `#33262f` `#4a3238` `#654042` `#7f4f45` `#98624f` `#b07c62` `#c69a7e` |
+| Cuarzo | `#4a4859` `#65636f` `#84818a` `#a29ea3` `#bcb7b5` `#d2ccc4` `#e8e2d6` |
+| Oro | `#54402f` `#7a5a30` `#a27a34` `#c89a3a` `#e2b94c` `#f2d676` `#fdf0b4` |
 | Obsidiana | `#15111f` `#211b31` `#31284b` `#493d6c` `#6f629c` `#a196cc` `#d3cbf2` |
 
 ### Lo que cavan, juntan y pisan (`src/render/diggings.js`)
@@ -142,6 +143,9 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 ![Hormigueros, madrigueras, oseras y nidos, antes y desde la v259](img/suelo-vivo-antes-y-ahora.jpg)
 
 - **No hay sprite:** cada obra dice qué queda a la vista en cada punto y `ground.js` lo pinta. El lomo de una madriguera es el pasto de ahí, con una rampa más ancha de sombra a luz (`P.turf`).
+![Nido de pasto, v259 y v261](img/nido-antes-y-ahora.jpg)
+
+- **Un nido de pasto** se hace brizna por brizna, con el grano del pasto y no el del suelo (`nests.js`): curvas que siguen la vuelta, la ronda con luz de un lado y el hueco en sombra. El suelo solo pone el lugar pisado (`bed`). Con el grano del suelo quedaba una mancha marrón y amarilla (v259).
 - El pasto del borde cuelga sobre la tierra llana, pero no sobre lo que está levantado (`UP`): si no, le come la punta.
 - Tierra en manchas suaves, con poco grano suelto: con mucho parece ruido.
 - En la nieve quedan a la vista el hueco y la tierra más pisada.
@@ -183,7 +187,11 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Peces y tiburón, antes y desde arriba, v258](img/peces-desde-arriba.jpg)
 
-- **Ballena:** el borde entre lomo, costado y panza lo tuerce `tuft`; vientre con manchas claras; hocico redondo.
+- **Ballena nadando** (`whaleAbove`, v260), también desde arriba. No colea de costado como un pez: la cola, acostada, se acorta y se alarga. Cuanto más hondo, más teñida de agua; en la superficie, el lomo seco.
+
+![Ballena, antes y desde arriba, v260](img/ballena-desde-arriba.jpg)
+
+- **Ballena de costado** (salto, asomada, varada, ícono): el borde entre lomo, costado y panza lo tuerce `tuft`; vientre con manchas claras; hocico redondo.
 - **Insectos** (`render/bug-frames.js`): cuadros hechos píxel por píxel, porque miden de 5 a 12. Cabeza, tórax y abdomen de tonos distintos y un píxel de luz arriba. En los íconos van al triple, enteros.
 
 ## Aldeanos (v248)

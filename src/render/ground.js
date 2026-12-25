@@ -20,7 +20,7 @@ import { hueShade } from './pixel-light.js';
 import { coneShape, coneSeed } from './volcano.js?v=241';
 import { caveSeed } from '../world/caves.js';
 import { FARM } from '../world/farm.js';
-import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=260';
+import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=261';
 import { rockMass, rockHeight, snowMass, nearRock, footBiome } from './mountain.js?v=241';
 
 export const GX = 8;                                      // puntos por casilla
@@ -58,7 +58,7 @@ const P = {
   dig: SOIL.map((r, b) => HEAP.map((c, t) => pack(mix(c, r[t], b === B.beach ? 0.45 : 0.12)))), wet: SOIL.map((r, b) => HEAP.map((c, t) => pack(mix(c.map((v, j) => v * [0.8, 0.76, 0.76][j]), r[t], b === B.beach ? 0.4 : 0.06)))),
   turf: SOIL.map((r, b) => ramp(RGB[b === B.beach ? B.savanna : b] ?? r[3], [0.5, 0.62, 0.75, 0.87, 0.97, 1.06, 1.17, 1.3]).map(pack)),   // el pasto de un lomo: más sombra y más luz que el llano
   trail: SOIL.map(r => HEAP.map((c, t) => pack(mix(c, r[t], 0.42)))), hole: HOLE.map(pack), cobble: ROCK.map(c => pack(mix(c, [158, 138, 104], 0.24))), straw: STRAW.map(pack), root: ROOT.map(pack), bone: BONE.map(pack),
-  hay: SOIL.map((r, b) => STRAW.map((c, t) => pack(mix(c, r[t], b === B.beach ? 0.08 : 0.12)))), rust: RUST.map(pack), quartz: QUARTZ.map(pack), gold: GOLD.map(pack), glass: GLASS.map(pack),
+  rust: RUST.map(pack), quartz: QUARTZ.map(pack), gold: GOLD.map(pack), glass: GLASS.map(pack),
   shell: SHELL.map(pack), wrack: WRACK.map(pack), wood: WOOD.map(pack),
   moss: SOIL.map(r => r.map((c, t) => pack(mix(c, ROCK[clamp(t + 1, 0, 6)], 0.28)))),                 // pasto que crece en la roca
   blend: SOIL.map(a => SOIL.map(b => a.map((c, t) => pack(mix(c, b[t], 0.5))))),                       // el medio tono entre dos pastos
@@ -75,7 +75,7 @@ let till = null, zone = null, fields = new Set(), rained = false;   // por casil
 const stale = new Set(), staleSnow = new Set();            // casillas que cambiaron y falta repintar, en el suelo y en la nieve
 // ---- lo que cavaron, juntaron o gastaron en el suelo (diggings.js) ----
 let digs = new Map(), crags = [], roadsOf = null, roadWas = null, stoneRoad = null, dug = null, digsAt = 0, digsTick = -1;
-export const digOf = key => digs.get(key);
+export const digOf = key => digs.get(key), digList = () => digs.values();
 const VEIN = { [DIG.RUST]: P.rust, [DIG.QUARTZ]: P.quartz, [DIG.GOLD]: P.gold, [DIG.GLASS]: P.glass };
 // Una piedra suelta, recortada del suelo ya pintado: los mismos puntos, para taparle los pies a quien pasa por detrás.
 export function rockSprite(w, white) {
@@ -430,18 +430,18 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     const d = mat[o] & 31, raised = mat[o] & UP;
     if (d && L > 0.57) {
       if (white) {                                                       // la nieve lo tapa; quedan el hueco y la tierra más pisada
-        const bare = d === DIG.HOLE || d === DIG.ROOT || (d === DIG.TURF ? 0.95 : d === DIG.STRAW || d === DIG.HAY ? 0.62 : d === DIG.TRAIL ? 0.5 : d >= DIG.DIRT && d !== DIG.HAY ? 0.42 : d === DIG.WET ? 0.55 : 0.68) < vnoise(X / 3, Y / 2.4, s + 113) + (fine - 0.5) * 0.3;
+        const bare = d === DIG.HOLE || d === DIG.ROOT || (d === DIG.TURF ? 0.95 : d === DIG.STRAW ? 0.62 : d === DIG.TRAIL ? 0.5 : d >= DIG.DIRT ? 0.42 : d === DIG.WET ? 0.55 : 0.68) < vnoise(X / 3, Y / 2.4, s + 113) + (fine - 0.5) * 0.3;
         if (!bare) px[out] = P.snow[clamp(Math.round(tone[o] * 0.7 + 0.9 - shade * 0.8), 0, 4)];
         continue;
       }
-      const crumbly = d !== DIG.TURF && (d === DIG.EARTH || d === DIG.WET || (d >= DIG.DIRT && d !== DIG.HAY));
+      const crumbly = d !== DIG.TURF && (d === DIG.EARTH || d === DIG.WET || d >= DIG.DIRT);
       if (crumbly && !raised && k !== B.beach) {                                      // el pasto del borde cuelga sobre la tierra
         const grassy = n => !mat[o - n * bw] || mat[o - n * bw] === DIG.TURF, top = grassy(1) ? 1 : grassy(2) ? 2 : 0, blades = hash(X, Y - top, s + 104) * 2.7;
         if (top && top <= blades) { px[out] = R0[clamp(Math.round((top + 1 > blades ? 1 : 2) + lift[o - top * bw] * 0.4), 0, 5)]; continue; }
       }
       let t = tone[o] - shade * 0.8 + (big - 0.5) * 0.6 - (crumbly && !raised && !mat[o - 1] && d !== DIG.TRAIL ? 0.8 : 0);
       if (rained && crumbly) t -= 0.8;
-      const pal = d === DIG.HOLE ? P.hole : d === DIG.TURF ? P.turf[k] : d === DIG.STRAW ? P.straw : d === DIG.HAY ? P.hay[k] : d === DIG.ROOT ? P.root : d === DIG.BONE ? P.bone : d === DIG.WET ? P.wet[k] : d === DIG.TRAIL ? P.trail[k] : d === DIG.STONE || d === DIG.PEBBLE ? P.cobble : P.dig[k];
+      const pal = d === DIG.HOLE ? P.hole : d === DIG.TURF ? P.turf[k] : d === DIG.STRAW ? P.straw : d === DIG.ROOT ? P.root : d === DIG.BONE ? P.bone : d === DIG.WET ? P.wet[k] : d === DIG.TRAIL ? P.trail[k] : d === DIG.STONE || d === DIG.PEBBLE ? P.cobble : P.dig[k];
       px[out] = pal[clamp(Math.round(d === DIG.HOLE || d === DIG.ROOT || d === DIG.BONE ? tone[o] : t), d === DIG.STONE ? 2 : 0, pal.length - 1)]; continue;
     }
     const talus = mass[o] > 0.26 ? (mass[o] - 0.22) * 1.5 + (up ? 0.12 : 0) : 0;                              // piedras caídas al pie de la sierra

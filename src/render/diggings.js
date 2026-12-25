@@ -12,7 +12,7 @@ import { vnoise, lerpArr } from './noise.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
-export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11, HAY: 16,
+export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
   RUST: 12, QUARTZ: 13, GOLD: 14, GLASS: 15 };      // de RUST en adelante: minerales
 export const UP = 32;                                     // se suma al material de lo que está levantado: el pasto de alrededor no le cuelga encima
 // Lo que contesta cada forma en un punto: m, el material; t, el tono (2,5 es el del medio); lift, cuánta luz gana o pierde el suelo de
@@ -88,18 +88,12 @@ function cache({ cx, foot, rx, ry, own, tracks, hole, sd }) {
     if (tracks && v < -ry && v > -14) { const a = Math.abs(u + Math.sin(v / 5) * 1.5), q = ((v % 3) + 3) % 3; if ((a > 1.7 && a < 3.4 && q < 1.6) || a < 0.6) out.lift = -1.1; }
   };
 }
-// Un nido de pasto arrancado: un rodete de briznas trenzadas alrededor de un hueco con el fondo blando. Las briznas siguen la vuelta y
-// las de afuera se abren sobre el pasto pisado. heap: un montículo sin hueco. thin: cuánto se deshizo.
-function straw({ cx, foot, rx, ry, heap, thin = 0, sd }) {
+// Un nido de pasto: acá solo queda el lugar pisado, con el pasto aplastado y algo de tierra. Las briznas las pone nests.js.
+function bed({ cx, foot, rx, ry, sd }) {
   return (X, Y) => {
-    const u = X + 0.5 - cx, v = foot - Y - 0.5, h = hash(X, Y, sd + 2), a = Math.atan2(v / ry, u / rx), n1 = vnoise(X / 2.5, Y / 2.2, sd) - 0.5, r = Math.hypot(u / rx, v / ry) + n1 * 0.16;
-    const braid = vnoise(a * 4.5 + r * 2.5 + 20, r * 5, sd + 3), tip = 0.92 + (hash(Math.floor(a * (rx + ry) * 1.7 + 90), 1, sd + 4) - 0.5) * 0.5;   // briznas que siguen la vuelta; tip: hasta dónde llega cada una
-    if (r > 1.6 || (thin && h < thin * (0.6 + r * 0.6))) return;
-    const lit = (-u / rx * 0.75 + v / ry * 0.65) / Math.max(0.5, r);                                       // de qué lado mira
-    if (heap && r < tip) return say(vnoise(X / 2.2, Y / 1.8, sd + 5) > 0.7 ? M.WET : M.HAY, 2.6 + lit * 1.5 * r + (1 - r) * 0.9 + (braid - 0.5) * 3.2);
-    if (r < 0.5) return say(M.HAY, (v > 0 ? 0.2 : 1.1) - u / rx + (h > 0.75 ? 1.3 : 0));                    // el hueco: en sombra contra el borde de atrás, con pajitas sueltas
-    if (r < tip) return say(M.HAY, 3.1 + (r < 0.7 ? -lit * 0.8 : lit * 1.5) + (braid - 0.5) * 3.2 + (h - 0.5) * 0.7);          // el rodete: por afuera mira a la luz un lado, por adentro el otro
-    if (r < 1.5) { out.lift = r < 1.2 ? -1 : (h - 0.5) * 1.2; out.body = false; }                                                        // el pasto de alrededor, pisado
+    const r = Math.hypot((X + 0.5 - cx) / rx, (foot - Y - 0.5) / ry) + (vnoise(X / 2.6, Y / 2.2, sd) - 0.5) * 0.5;
+    if (r < 0.8) return say(M.TRAIL, 1.8);
+    if (r < 1.45) { out.lift = r < 1.15 ? -1 : -0.5; out.body = r < 1.05; }
   };
 }
 
@@ -197,7 +191,7 @@ export function gather(grid, tick) {
     const old = (tick - b.at) / TICKS_PER_DAY, n = Math.min(6, b.n);
     if (!n || old > 7) continue;
     const gone = Math.max(0, Math.floor((old - 3) * 2) / 9);              // se va deshaciendo de a medio día
-    add(`sow${b.x},${b.y}`, `${n}|${gone}`, straw, { cx: b.x * G + 4, foot: b.y * G + 5.5, rx: 4 + n * 0.55, ry: 2.9 + n * 0.36, thin: gone, sd: seed(b.x, b.y) }, [12, 12, 9, 9]);
+    add(`sow${b.x},${b.y}`, `${n}|${gone}`, bed, { nest: true, cx: b.x * G + 4, foot: b.y * G + 5.5, rx: 4 + n * 0.55, ry: 2.9 + n * 0.36, thin: gone, sd: seed(b.x, b.y) }, [12, 12, 9, 9]);
   }
   const cs = grid.critterState;
   for (const n of cs?.tortNests ?? []) add(`tor${n.x},${n.y}`, '', cache, { cx: n.x * G, foot: n.y * G, rx: 3.4, ry: 1.9, sd: seed(n.x, n.y) }, [6, 6, 4, 4]);
@@ -205,8 +199,8 @@ export function gather(grid, tick) {
   for (const c of grid.critters ?? []) {
     if (c.gone || !NESTY(c)) continue;
     if (c.k === 'crab') { const x = c.home % W, y = (c.home / W) | 0; add(`cra${c.home}`, c.plug ? 1 : 0, cache, { cx: x * G + 4, foot: y * G + 5, rx: 2.9, ry: 1.7, own: true, hole: !c.plug, sd: seed(x, y) }, [5, 5, 4, 4]); }
-    else if (c.k === 'duck') add(`duc${c.nx},${c.ny}`, '', straw, { cx: c.nx * G, foot: c.ny * G - 1, rx: 4.4, ry: 3, sd: seed(c.nx, c.ny) }, [8, 8, 6, 6]);
-    else add(`cai${c.nest.x},${c.nest.y}`, '', straw, { cx: c.nest.x * G, foot: c.nest.y * G - 1, rx: 6, ry: 4, heap: true, sd: seed(c.nest.x, c.nest.y) }, [10, 10, 8, 8]);
+    else if (c.k === 'duck') add(`duc${c.nx},${c.ny}`, '', bed, { nest: true, cx: c.nx * G, foot: c.ny * G - 1, rx: 4.4, ry: 3, sd: seed(c.nx, c.ny) }, [8, 8, 6, 6]);
+    else add(`cai${c.nest.x},${c.nest.y}`, '', bed, { nest: true, cx: c.nest.x * G, foot: c.nest.y * G - 1, rx: 6, ry: 4, heap: true, sd: seed(c.nest.x, c.nest.y) }, [10, 10, 8, 8]);
   }
   return list;
 }

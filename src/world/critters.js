@@ -1695,6 +1695,10 @@ const DUCK_DOING = {
 export const critterAt = (grid, x, y, r = 0.8) => { const c = critterNear(grid, x, y, r); return c && critterInfo(grid, c); };
 // Distancia de (x, y) al cuerpo largo de una ballena (de la cola a la cabeza).
 function bodyDist(c, x, y) {
+  if (c.k === 'whale' && c.s !== 'breach' && c.s !== 'beached' && c.s !== 'spy') {   // nadando se la ve desde arriba, hacia donde va (render/from-above.js)
+    const s = (c.sz ?? 1) * 1.3, hx = c.hx ?? 1, hy = c.hy ?? 0, dx = x - c.x, dy = y - c.y, along = dx * hx + dy * hy, k = Math.max(-1.9 * s, Math.min(1.4 * s, along));
+    return Math.hypot(dx - hx * k, dy - hy * k) + 0.1;
+  }
   const s = (c.sz ?? 1) * 1.3, f = (c.hx ?? c.face ?? 1) >= 0 ? 1 : -1, cy = c.y - (c.z ?? 0) - 0.15;
   const ax = c.x - f * 2.2 * s, bx = c.x + f * 1.9 * s, u = Math.max(0, Math.min(1, ((x - ax) * (bx - ax)) / ((bx - ax) ** 2 || 1)));
   return Math.hypot(x - (ax + (bx - ax) * u), (y - cy) * 1.4) + 0.1;
