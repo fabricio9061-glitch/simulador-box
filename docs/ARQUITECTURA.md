@@ -53,6 +53,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Suelo, arena, sierra, paredones de cuevas, ladera del volcán, tierra arada y manto de nieve | `ground.js` (`syncGround` rehace solo lo que cambió; `snowCanvas` pinta la nieve de a franjas; `syncFields` mira en cada cuadro qué campos cambiaron y repinta esas casillas) |
 | Árboles, matas, brotes, tocones y quemados | `plants.js` (de lejos, la misma lámina a la mitad: `plants-far.js`) |
 | Hormigueros, madrigueras, oseras, nidos, caminos, piedras y minerales | `diggings.js` (la forma de cada uno; `gather` los junta), `ground.js` (los pinta; `syncDigs` mira qué cambió), `nests.js` (las briznas de los nidos de pasto) |
+| Los que se queman | `burning.js` (llamas, humo, chamuscado); cuánto y hasta cuándo, `world/sear.js` (`singe`: `sear` y `aflame` en `Health`, en la criatura o en el cadáver). Un peligro nuevo que queme llama a `singe` |
 | Nidos de águila, buitre, garza y golondrina | `bird-nests.js` (capa de atrás y de adelante; lo llama `critters.js`) |
 | Que nada crezca sobre la roca | `world/bare-rock.js` (pasto y flores), `world/trees.js` (árboles y matas) |
 | Flores, pasto, trigo | `flowers.js`, `grass.js`, `wheat.js` (lo pinta) y `farms.js` (lo ordena con quienes caminan) |

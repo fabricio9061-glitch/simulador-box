@@ -12,6 +12,7 @@ import { ignite, fuelAt, fireNear, structures } from './fire.js';
 import { ORE, ORE_HITS } from './ores.js';
 import { findPath } from '../ai/pathfinding.js';
 import { burst } from '../core/fx.js';
+import { singe } from './sear.js';
 import { lavaBurns, craterHeat } from './lava-life.js';
 
 export const CONE_R = 7;                              // radio del cono en casillas
@@ -274,7 +275,9 @@ function burnBeings(w, grid) {
     if (!dmg && craterHeat(grid, p.x, p.y)) dmg = 5;                      // en la punta, con el volcán echando lava
     if (!dmg) for (const [dx, dy] of N8) { const j = i + dy * grid.w + dx; if (grid.inside(x + dx, y + dy) && grid.lava[j] > 0.3) { dmg = 0.8; break; } }
     if (!dmg) continue;
-    const h = w.get(e, 'Health'); h.hp -= dmg; if (h.hp <= 0) h.cause = 'lava';
+    const h = w.get(e, 'Health'); h.hp -= dmg;
+    if (dmg >= 5) singe(h, grid.tickNow ?? 0, dmg >= 25 ? 0.3 : 0.12);      // se prende y se va chamuscando (se ve)
+    if (h.hp <= 0) h.cause = 'lava';
   }
 }
 

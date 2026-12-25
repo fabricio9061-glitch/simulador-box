@@ -5,6 +5,7 @@
 // · Si la cazó uno que se la come ahí mismo, esa carne ya está en su panza: el cuerpo se ve mientras come, cada vez más roído,
 //   y al final quedan unos huesos que se deshacen (grid.scraps: solo para verlo, no alimenta a nadie más).
 import { TICKS_PER_DAY } from '../core/time.js';
+import { burntBody } from './sear.js';
 import { marked } from '../ai/larder.js';
 
 // Carne de cada una, en la misma medida que los animales grandes (un conejo tiene 8, un lobo 35), y días hasta pudrirse.
@@ -27,7 +28,7 @@ export function leaveRemains(w, grid, c, tick) {
   }
   const e = w.create();
   w.add(e, 'Position', { x, y, face });
-  w.add(e, 'Carcass', { ...marked({ meat: meat * size, rotAt: tick + Math.round((meat >= 9 ? 3 : meat >= 3 ? 2 : 1.2) * TICKS_PER_DAY), cause, human: false }, c.k === 'pfish' ? ['carpa', 'trucha', 'sardina', 'caballa', 'lisa'][c.sp ?? 0] : c.k), crit: look });
+  w.add(e, 'Carcass', { ...marked({ meat: meat * size, rotAt: tick + Math.round((meat >= 9 ? 3 : meat >= 3 ? 2 : 1.2) * TICKS_PER_DAY), cause, human: false, ...burntBody(cause, tick) }, c.k === 'pfish' ? ['carpa', 'trucha', 'sardina', 'caballa', 'lisa'][c.sp ?? 0] : c.k), crit: look });
 }
 // Los restos de lo que se están comiendo: cuánto queda ahora (para dibujarlos), y se borran al terminar.
 export function scrapsNow(grid, tick) {

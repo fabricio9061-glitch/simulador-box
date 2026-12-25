@@ -247,6 +247,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 - El muerto se dibuja con su propio cuerpo, tumbado y con las patas tiesas hacia arriba (con las patas abajo parecía echado). Sangre solo si lo mataron o lo comieron. Después costillas y huesos (`render/dead.js`).
 - La llama depende de lo que arde: baja en el pasto, en la copa y al pie del árbol, grande en las casas.
+- **Un ser que se quema** (`render/burning.js`, v282): lenguas sueltas con el punto del animal, las altas detrás y las bajas adelante, más rojas que las del incendio y con el borde bordó (`#70161e`), porque sobre la lava amarilla la llama amarilla se pierde. Lo que más se nota es el cuerpo, que se pone negro por manchones (`charred`). Achicar los cuadros del incendio no sirvió: quedaban bolas.
 - La lava es un río, no una mancha: el centro corre rápido y claro, los costados se enfrían en rojo, la costra flota y al final queda roca oscura con grietas encendidas (`render/lava.js`).
 - El agua tiene cuerpo, igual que la lava (`render/water.js`). La orilla es redondeada y despareja; cerca se ve el fondo y hacia lo hondo cambia por manchas de color, no por puntitos. La cresta de una ola es una línea finita con la cara en sombra, nunca una mancha. Las olas del mar rompen y mojan la arena; en los lagos el agua solo lame la orilla.
 - Humo y vapor son bocanadas redondas, no cuadrados.

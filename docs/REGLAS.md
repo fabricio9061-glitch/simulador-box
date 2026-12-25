@@ -34,7 +34,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - **El pueblo tiene orden** (25 dic: "hay que trabajar en la inteligencia de los aldeanos para colocar sus muros, sus construcciones"). Casas en fila y unidas por caminos con la fogata, un campo compacto y no parches sueltos, muralla de tramos derechos que se apoya en el agua, y nada encimado con ella. Una casa hecha no se muda.
 - **Las fronteras siguen el terreno** (25 dic: "hay que trabajar en cómo se delinean las fronteras"): ríos, costa y montaña, con una línea curva, nunca en escalones. Se tienen que ver también sobre el bosque.
 - **Reinos** (25 dic: "ahí hay un rey y lo demás son pueblos"; "puedo hacer que se revolucione pero al rey no les gusta eso"): un rey con varios pueblos del mismo color, y pueblos que se pueden rebelar. Mandó capturas de WorldBox como referencia: sirven las ideas, nunca su arte, sus diseños ni sus números. Desde la v267, el pueblo que pone quien juega se suma al reino del pueblo más cercano. La capital nunca se rebela, y al rey no le gusta que lo hagan: reacciona.
-- **La lava mata a cualquiera** (25 dic: "esta casi en la punta del volcan y no muere"): todas las especies se queman, y antes intentan huir. Nadie vive sobre el cono.
+- **La lava mata a cualquiera** (25 dic: "esta casi en la punta del volcan y no muere"): todas las especies se queman, y antes intentan huir. Nadie vive sobre el cono. **Y se tiene que ver** (25 dic: "no se ven las criaturas quemandose"): llamas, humo y el cuerpo que se pone negro, en todas las especies.
 - Osos y lobos pueden atacar aldeanos; el jaguar, rara vez. La gente armada se defiende y puede ganar.
 - Lo que da un animal cazado tiene que servir para algo.
 
@@ -81,6 +81,8 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Todo lo que se puede tocar muestra borde amarillo al elegirlo, con cualquier zoom, y tiene ficha.
 
 ## Cómo le gusta que se trabaje
+
+- **Cada versión probada se publica sin preguntarle** (25 dic, lo confirmó otra vez).
 
 - "Me encantó lo que hiciste con la lava" (2026-12-24, v232): ese es el nivel de dibujo que quiere para el resto del juego.
 - "Siempre subilo": cada versión terminada se fusiona sin preguntar, y se sigue con lo próximo.

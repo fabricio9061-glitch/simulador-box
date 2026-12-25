@@ -9,6 +9,7 @@
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
 import { motion } from './rig-kit.js?v=279';
+import { charred } from './burning.js?v=282';
 import { monkeyBody } from './primate.js?v=279';
 import { monkeyBaby } from './monkey-baby.js?v=279';
 import { nestling } from './young.js?v=279';
@@ -46,9 +47,11 @@ export function critterRig(c, x, y, z, timeMs, o) {
 // r.k: cuántos píxeles del cuadro entran en uno del dibujo (las tortugas se pintan más finas).
 // tilt: cuánto se inclina el cuerpo (radianes, nariz arriba si es negativo) sobre el punto de apoyo: en una subida va con
 // la cabeza más alta que la cola; en una bajada, al revés (las patas siguen pisando el suelo).
+// sear: cuánto está chamuscado el que se está dibujando (critters.js lo pone antes y lo saca después).
+export const sear = { k: 0, seed: 0 };
 export function putRig(ctx, r, x, y, S, face = 1, cut = 0, tilt = 0) {
   S /= r.k ?? 1;
-  const img = r.img, w = img.width, h = img.height - cut;
+  const img = sear.k > 0 ? charred(r.img, sear.k, sear.seed) : r.img, w = img.width, h = img.height - cut;
   if (h <= 0) return;
   const top = Math.round(y - (r.ay + 1) * S), dw = Math.ceil(w * S), dh = Math.ceil(h * S);
   if (face >= 0 && !tilt) { ctx.drawImage(img, 0, 0, w, h, Math.round(x - (r.ax + 1) * S), top, dw, dh); return; }

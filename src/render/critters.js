@@ -7,7 +7,9 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig } from './critter-rig.js?v=279';
+import { critterRig, putRig, sear } from './critter-rig.js?v=282';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=282';
+import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
 import { fishFrame } from './fish.js?v=279';
 import { flooded } from './nests.js?v=279';
@@ -205,7 +207,9 @@ const SORTED = new Set(['duck', 'frog', 'heron', 'tortoise', 'turtle', 'anteater
 function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
   const far = cam.z < HD_Z * 0.8, t = TILE * cam.z, SB = t / 16 * BODY * (far ? FAR : 1), all = list === grid.critters;
   let S = SB;
+  const lit = [];                                                         // los que arden: sus llamas de adelante van al final
   for (const c of list) {
+    sear.k = 0;
     if (layer === 'ground' && pace.hold && all && sortedCritter(grid, c)) continue;   // la dibuja drawEntities cuando le toca
     if (c.k === 'ring' || c.gone || c.k === 'pfish' || c.k === 'tadpole' || c.k === 'krill' || (c.k === 'bat' && (c.s === 'roost' || c.s === 'hib')) || isAir(c) !== (layer === 'air')) continue;   // los del agua, bajo el agua (drawSpawn)
     if (layer !== 'air' && (layer === 'farm') !== onCrop(grid, c)) continue;   // en el huerto: se dibuja después del trigo (encima de las plantas)
@@ -249,6 +253,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
     if (x < -40 || x > vw + 40 || y < -40 || gy > vh + 40) continue;
     if (!far && V && (V.ill?.sev > 0.25 || V.injury?.sev > 0.25)) sickMark(ctx, x, y - 11 * S, S, timeMs + c.ph * 900, V);   // enfermo o lastimado: se le nota arriba
     const face = c.face ?? 1, tl = lean(c, grid, face);
+    burnStart(ctx, grid, c, x, y, S, timeMs, lit);                       // si se está quemando: las llamas de atrás y lo chamuscado
     if (c.k === 'whale' || (c.k === 'stranded' && c.what === 'whale')) drawWhale(ctx, c, x, c.s === 'beached' || c.k === 'stranded' ? gy : y, SB * 1.3, timeMs, c === PICKED, dark);
     else if (c.k === 'duck') drawDuck(ctx, c, x, gy, y, S, t, timeMs);
     else if (c.k === 'frog') drawFrog(ctx, c, grid, cam, x, gy, y, S, t, timeMs);
@@ -320,20 +325,22 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y + 3 * S, S, c.dir ?? 1, 0, Math.round((c.p - 0.5) * 1.4 * 10) / 10);
     }
   }
+  sear.k = 0;
+  for (const [x, y, w, h, u, seed] of lit) flamesFront(ctx, x, y, w, h, u, timeMs, seed);
+}
+// Ancho y alto del cuerpo, en puntos, para que las llamas le queden a medida.
+const BULK = { jaguar: [25, 13], caiman: [30, 8], anteater: [22, 12], monkey: [10, 13], turtle: [16, 7], tortoise: [15, 9], heron: [9, 17], eagle: [11, 12], vulture: [12, 13], duck: [10, 9], owl: [8, 11], crab: [10, 6], frog: [7, 5], bat: [8, 6], swallow: [6, 5], shark: [26, 9], whale: [40, 14] };
+function burnStart(ctx, grid, c, x, y, S, timeMs, lit) {
+  const now = grid.tickNow ?? 0, k = searNow(c, now);
+  if (!(k > 0)) return;
+  sear.k = k; sear.seed = c.ph ?? 0;
+  if (!(c.aflame > now)) return;
+  const z = c.young ? 0.55 : c.sz ?? 1, [w0, h0] = BULK[c.k] ?? [9, 8], w = w0 * z, h = h0 * z, seed = Math.floor((c.ph ?? 0) * 997) % 97;
+  flamesBehind(ctx, x, y, w, h, S, timeMs, seed);
+  lit.push([x, y, w, h, S, seed]);
+  burnSmoke(c, c.x, c.y - (c.z ?? 0), w / 16, timeMs);
 }
 function drawAfter(ctx, grid, cam, vw, vh, timeMs, layer, list, far, SB) {
-  const S = SB, t = TILE * cam.z;
-  const now = grid.tickNow ?? 0;                                         // las que se están quemando: llamitas sobre el lomo y humo
-  if (layer === 'ground') for (const c of list) {
-    if (c.gone || !(c.scorch > now)) continue;
-    const x = cam.x + c.x * t, y = cam.y + (c.y - (c.z ?? 0)) * t, u = Math.max(1, SB * (SIZE[c.k] ?? 1)), fl = Math.floor((timeMs + (c.ph ?? 0) * 900) / 90) % 3;
-    if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) continue;
-    for (const [k, col] of [[0, '#d23a4a'], [1, '#f2a65a'], [2, '#f8dc8a']]) {
-      const wd = (3 - k) * u * 1.2, ht = (2.4 + fl * 0.7 - k * 0.6) * u;
-      ctx.fillStyle = col; ctx.fillRect(Math.round(x - wd / 2 + ((fl + k) % 2 ? u * 0.4 : -u * 0.4)), Math.round(y - 4 * u - ht - k * u), Math.round(wd), Math.round(ht));
-    }
-    ctx.fillStyle = 'rgba(70,64,60,0.35)'; ctx.fillRect(Math.round(x - u + fl * u * 0.5), Math.round(y - 10 * u - fl * 2 * u), Math.round(2 * u), Math.round(2 * u));
-  }
   if (layer === 'air' && !far) drawBirdNests(ctx, grid, cam, vw, vh, true, nestMid);   // el borde de adelante tapa a los pichones: quedan adentro
 }
 // El medio del nido: entre los lugares de los dos, a la altura de las patas.

@@ -8,6 +8,7 @@
 import { die } from './critter-mind.js';
 import { FIRST_LAND } from './biomes.js';
 import { burst } from '../core/fx.js';
+import { singe } from './sear.js';
 import { letGo } from './cat-climb.js';
 import { perchOf } from './critters.js';
 import { cliffPerch } from './vultures.js';
@@ -138,16 +139,17 @@ export function lavaBurns(w, grid, tick) {
     if (!dmg) continue;
     if (c.young) dmg *= 1.6;
     c.vh = Math.max(0, (c.vh ?? 1) - dmg); c.scorch = tick + 40;
+    if (dmg >= 0.05) singe(c, tick, dmg >= 0.25 ? 0.3 : 0.12);           // se prende y se va chamuscando (se ve)
     if (c.vh <= 0) { die(c, 'lava'); burst(c.x, c.y, 'smoke'); }
   }
   for (const b of grid.bugs ?? []) {
     if (b.gone || (b.z ?? 0) > 0.8) continue;                            // los que vuelan se van volando
     const i = at(grid, b.x, b.y);
-    if (i >= 0 && lava[i] > HOT) die(b, 'lava');
+    if (i >= 0 && lava[i] > HOT) { die(b, 'lava'); burst(b.x, b.y, 'ember'); burst(b.x, b.y, 'sootlet'); }
   }
   for (const a of grid.anthills ?? []) if (!a.dead && lava[a.y * W + a.x] > HOT) a.dead = true;
   if (w) for (const e of [...w.query('Carcass', 'Position')]) {          // un cuerpo sobre la lava se quema: no queda flotando
     const p = w.get(e, 'Position'), i = at(grid, p.x, p.y), k = w.get(e, 'Carcass');
-    if (i >= 0 && lava[i] > HOT && k.rotAt > tick + 60) { k.rotAt = tick + 60; burst(p.x, p.y, 'smoke'); }
+    if (i >= 0 && lava[i] > HOT && k.rotAt > tick + 60) { k.rotAt = tick + 60; k.aflame = tick + 60; burst(p.x, p.y, 'soot'); }
   }
 }

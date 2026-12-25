@@ -14,7 +14,8 @@ import * as PRI from './primate.js?v=279';
 import { paintFish } from './fish.js?v=279';
 import * as AVI from './avian.js?v=279';
 import * as SHORE from './shore-bodies.js?v=279';
-import { critterRig } from './critter-rig.js?v=279';
+import { critterRig } from './critter-rig.js?v=282';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=282';
 import { flesh, limb, voval, tuft } from './flesh.js?v=279';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -51,7 +52,7 @@ export function deadFrame(o) {
     if (hid > 0.05) heap(car.how ?? 'soil', hid, body.w, body.h, lcg(o.seed * 31 + 7));
     origin(0, 0);
   });
-  CACHE.set(key, f = { img, ax: GX, ay: GY, w: body.w, k: body.k ?? 1 });
+  CACHE.set(key, f = { img, ax: GX, ay: GY, w: body.w, h: body.h, k: body.k ?? 1 });
   return f;
 }
 
@@ -268,13 +269,17 @@ export function drawDead(ctx, o, x, y, S, face, wet, timeMs, pxOval) {
     ctx.fillStyle = 'rgba(0,0,0,0.22)'; pxOval(ctx, x + S, y - 0.4 * S, f.w * 0.52 * S, 2 * S, S);
     if (bloody(car) && !(car.hid > 0.3) && o.species !== 'human') { ctx.fillStyle = 'rgba(112,28,24,0.5)'; pxOval(ctx, x + face * f.w * 0.16 * S, y - 0.2 * S, f.w * 0.26 * S, 1.6 * S, S); }
   }
+  // Quemado: carbonizado; si todavía arde, con llamas.
+  const tick = o.tick ?? 0, lit = !wet && car.aflame > tick, seed = Math.floor(o.seed * 97), img = car.cause === 'lava' || car.cause === 'fuego' ? charred(f.img, 1, o.seed) : f.img;
+  if (lit) { flamesBehind(ctx, x, y, f.w, f.h, S, timeMs, seed); if (o.at) burnSmoke(car, o.at.x, o.at.y, f.w / 16, timeMs); }
   const w = f.img.width, h = f.ay + 2 - cut, sink = car.how === 'water' && car.hid ? 0.55 : 1;
   ctx.save();
   ctx.globalAlpha = sink;
   ctx.translate(Math.round(x), Math.round(y + up));
   if (face < 0) ctx.scale(-1, 1);
-  ctx.drawImage(f.img, 0, 0, w, h, -Math.round((f.ax + 1) * S), -Math.round((h - 1) * S), Math.ceil(w * S), Math.ceil(h * S));
+  ctx.drawImage(img, 0, 0, w, h, -Math.round((f.ax + 1) * S), -Math.round((h - 1) * S), Math.ceil(w * S), Math.ceil(h * S));
   ctx.restore();
+  if (lit) flamesFront(ctx, x, y, f.w, f.h, S, timeMs, seed);
 }
 // Solo el montón, para tapar a un aldeano (su cuerpo acostado lo dibuja rig-human.js).
 const HEAPS = new Map();

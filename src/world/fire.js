@@ -3,6 +3,7 @@ import { cutTree, uprootStump, ROT_TICKS, treeAt } from './trees.js';
 import { seasonIndex } from './seasons.js';
 import { FARM } from './farm.js';
 import { BUILD, placePlan } from './build.js';
+import { singe } from './sear.js';
 import { burnCritters } from './fire-life.js';
 
 // Incendios: en verano, durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
@@ -139,7 +140,7 @@ function burnBeings(w, grid, burning, tick) {
     if (!dmg) for (const [dx, dy] of N4) if (burning.has(i + dy * grid.w + dx)) { dmg = 1.2; break; }
     const on = w.get(e, 'OnFire');
     if (on) {
-      if (on.until <= tick || !grid.passable(x, y)) w.remove(e, 'OnFire');   // se apagó o se metió al agua
+      if (on.until <= tick || !grid.passable(x, y)) { w.remove(e, 'OnFire'); h.aflame = 0; }   // se apagó o se metió al agua
       else dmg += 1.5;
     }
     if (!dmg) continue;
@@ -147,6 +148,7 @@ function burnBeings(w, grid, burning, tick) {
     dmg *= h.max / 100;                                                // proporcional al tamaño: un conejo dura lo mismo que un oso
     h.hp -= dmg; if (h.hp <= 0) h.cause = 'fuego';
     if (burning.has(i) && !on) w.add(e, 'OnFire', { until: tick + 60 });
+    if (dmg > 0 && w.has(e, 'OnFire')) singe(h, tick, burning.has(i) ? 0.25 : 0.05);
     hurt.push(e);
   }
   return hurt;
