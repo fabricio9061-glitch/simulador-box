@@ -9,7 +9,7 @@ import { FARM } from './farm.js';
 import { dangerAt } from './danger.js';
 import { canPlow, onCave, onRock } from './ground.js';
 
-const EFFORT = { [B.beach]: 1.2, [B.savanna]: 1, [B.meadow]: 1, [B.forest]: 1.2, [B.hills]: 1.25, [B.cherry]: 1.1 };   // lo que cuesta andar y vivir ahí
+const EFFORT = { [B.beach]: 1.2, [B.savanna]: 1, [B.meadow]: 1, [B.forest]: 1.2, [B.hills]: 1.25, [B.cherry]: 1.1, [B.desert]: 1.5 };   // lo que cuesta andar y vivir ahí
 export const solidLand = (grid, x, y) => grid.terrainPassable(x, y) && !onRock(grid, x, y);
 
 // Distancia caminando desde el centro a cada casilla (Infinity: no se llega por tierra). Devuelve { D, prev }.
@@ -115,7 +115,7 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
     s -= (row ? 5 : 0) + (col ? 3 : 0) + ((x - cx) % 5 === 0 && (y - cy) % 5 === 0 ? 2 : 0);
     if (close > 9) s += (close - 9) * 2;                                    // solo en el medio del campo: peligroso y lejos de todos
     if (wall[i] < 3) s += (3 - wall[i]) * 2.5;
-    const bio = grid.map.bio[i]; s += bio === B.beach ? 5 : bio === B.hills ? 1.5 : 0;
+    const bio = grid.map.bio[i]; s += bio === B.beach || bio === B.desert ? 5 : bio === B.hills ? 1.5 : 0;
     s += dangerAt(grid, x, y, tick) * 0.6;
     for (const v of grid.volcanoes ?? []) s += Math.max(0, 15 - Math.hypot(v.x - x, v.y - y)) * 1.5;
     let trees = 0; for (let dy = -2; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) if (grid.tree[(y + dy) * W + x + dx]) trees++;

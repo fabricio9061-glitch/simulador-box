@@ -4,10 +4,10 @@
 // casilla con flores de verdad (grid.flower): de ahí sacan néctar las abejas y las mariposas.
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=310';
-import { windAt } from './grass.js?v=310';
-import { dugAt } from './ground.js?v=310';
-import { onCliff } from './mountain.js?v=310';
+import { half } from './plants.js?v=312';
+import { windAt } from './grass.js?v=312';
+import { dugAt } from './ground.js?v=312';
+import { onCliff } from './mountain.js?v=312';
 import { hash } from '../core/rng.js';
 import { FLOWERS, bloomOf } from '../world/insects.js';
 import { rimOf } from './pick-rim.js';
@@ -17,15 +17,16 @@ const GREEN = ['#2c5a38', '#3f7a3c', '#5c9c42', '#86bf52'];
 // Corolas: cada letra es un color de HUE; el tallo llega a la fila de abajo, columna `at`.
 const HEAD = {
   poppy: [['.ab.', 'abbc', 'ckkc', '.cc.'], 1], daisy: [['.ww.', 'wyYw', '.vv.'], 1], dandelion: [['.oy.', 'oyyY', '.YY.'], 1],
+  marigold: [['.oo.', 'oyyo', '.YY.'], 1],
   puff: [['.pp.', 'pPPp', '.pp.'], 1], sunflower: [['.yoy.', 'yokYo', 'okKkY', 'YokYo', '.YoY.'], 2],
 };
 const HUE = {
   poppy: { a: '#f4705a', b: '#d93a38', c: '#a3243c', k: '#33182a' }, daisy: { w: '#fbf8ee', v: '#c3c6dc', y: '#f8d048', Y: '#d99a30' },
-  dandelion: { o: '#fdeb7a', y: '#f5cc34', Y: '#d1902a' }, puff: { p: 'rgba(240,240,244,.72)', P: '#fbfaf4' },
+  marigold: { o: '#ffe25a', y: '#f2a92e', Y: '#c8741e' }, dandelion: { o: '#fdeb7a', y: '#f5cc34', Y: '#d1902a' }, puff: { p: 'rgba(240,240,244,.72)', P: '#fbfaf4' },
   sunflower: { o: '#fbd84c', y: '#fdea86', Y: '#d8962c', k: '#6b3f26', K: '#40262a' },
 };
-const BUD = { poppy: '#a83a3a', daisy: '#dfe6c0', dandelion: '#d8c040', lavender: '#7a5cb0', sunflower: '#b8b040', bluebell: '#5a68b8' };
-const TALL = { poppy: 6, daisy: 5, dandelion: 4, lavender: 5, sunflower: 11, bluebell: 6 };
+const BUD = { poppy: '#a83a3a', daisy: '#dfe6c0', dandelion: '#d8c040', marigold: '#c8a83c', lavender: '#7a5cb0', sunflower: '#b8b040', bluebell: '#5a68b8' };
+const TALL = { poppy: 6, daisy: 5, dandelion: 4, marigold: 3, lavender: 5, sunflower: 11, bluebell: 6 };
 
 const memo = new Map();
 // Una casilla con varias plantas de la misma especie. stage: 0 hojas, 1 pimpollos, 2 en flor, 3 semillas. fr: cuadro del viento (0-2).

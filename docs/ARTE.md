@@ -68,6 +68,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Aguas bajas | `#3a86c8` | Colinas | `#7d8c4b` |
 | Playa | `#e8d58a` | Montaña | `#7b7f87` |
 | Sabana | `#b9c35b` | Nieve | `#f2f4f7` |
+| Desierto | `#dca764` | | |
 | Cerezal (pasto) | `#7fb356` | Cerezal en la leyenda y la vista previa (`tag`) | `#eba6c0` |
 
 ### Agua, de la orilla a lo hondo (`src/render/water.js`)
@@ -130,6 +131,11 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 | Corteza | `#33242c` `#50352f` `#745038` `#987048` `#bc9462` |
 
 ![Árboles antes y ahora, v243](img/arboles-antes-y-ahora.jpg)
+
+- **El desierto** (`desertAt` en `ground.js`): arena con dunas de lomo claro y caída en sombra, pedregal y barro partido, en siete tonos sacados del color del bioma. No cuaja la nieve, tampoco en el oasis (`warmAt`).
+- **El cactus gigante** (`drawSaguaro`) es un cilindro con costillas y espinas salteadas, apenas más claras que el verde: en filas parejas y blancas parecían una trama. Se arruga cuando hace días que no llueve, florece en primavera y no se mueve con el viento. La flor de la punta va suelta; una franja blanca corrida se leía como nieve.
+
+![El desierto](img/desierto.jpg)
 
 - **La copa son bochas de penachos**, no una mancha con ruido: cada penacho tiene lomo claro y base oscura, y se dibujan de arriba hacia abajo (`crown`). La bocha de adelante le hace sombra a la de atrás.
 - **El color sigue a la estación** (`foliage`): claro en primavera, hondo en verano, cada árbol con su tono en otoño, ramas peladas con nieve en invierno. En primavera y verano no hay árboles naranjas.

@@ -1,6 +1,7 @@
 // Vida de los animales más allá de comer y dormir: compañía de la manada, reservas de grasa para el invierno,
 // refugio de la lluvia, la nieve y el calor, crías que maman y juegan, peleas de machos en celo (otoño),
 // aullidos de los lobos y madres que defienden a sus crías.
+import { blazing } from './desert.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -152,11 +153,11 @@ export function coverAt(grid, sp, x, y) {
   return false;
 }
 
-// Motivo para buscar refugio ahora: 'nieve', 'lluvia', 'calor' (mediodía de verano) o null.
-export function shelterReason(grid, hour) {
+// Motivo para buscar refugio ahora: 'nieve', 'lluvia', 'calor' (mediodía de verano, o casi cualquiera en el desierto) o null.
+export function shelterReason(grid, hour, p = null) {
   if (grid.weather === 'snow') return 'nieve';
   if (grid.weather === 'rain') return 'lluvia';
-  if ((grid.season ?? 0) === 1 && hour >= 11.5 && hour < 16) return 'calor';
+  if (((grid.season ?? 0) === 1 && hour >= 11.5 && hour < 16) || (p && blazing(grid, p.x, p.y, hour))) return 'calor';
   return null;
 }
 

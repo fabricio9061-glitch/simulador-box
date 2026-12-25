@@ -1,6 +1,6 @@
 import { GOOD_NAMES } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { cutTree, uprootStump, ROT_TICKS, treeAt } from './trees.js';
+import { cutTree, uprootStump, ROT_TICKS, treeAt, isCactus } from './trees.js';
 import { seasonIndex } from './seasons.js';
 import { FARM } from './farm.js';
 import { BUILD, placePlan } from './build.js';
@@ -49,7 +49,7 @@ export function structures(w, grid) {
 // Pasto alto y seco: arde rápido y lleva el fuego de un lado a otro (no en invierno ni con el pasto corto o verde de lluvia).
 const dryGrass = (grid, i, tick) => seasonIndex(tick) !== 3 && grid.weather !== 'rain' && grid.weather !== 'snow' && (grid.grassMax?.(i) ?? 0) > 0 && grid.grass[i] > grid.grassMax(i) * 0.6 && !grid.burnt?.[i];
 export function fuelAt(grid, i, tick, structAt) {
-  if (grid.tree[i]) return 'tree';
+  if (grid.tree[i]) return isCactus(grid, i) ? null : 'tree';               // un cactus es casi todo agua: no arde
   if (grid.bush?.[i] && !charredBush(grid, i)) return 'bush';
   const s = structAt?.get(i);
   if (s && !s.fireproof && !(s.store && tick - (s.st.scorched ?? -1e9) < TICKS_PER_DAY)) return s.stone ? 'stone' : 'house';
@@ -62,7 +62,7 @@ export function fuelAt(grid, i, tick, structAt) {
 function setFire(grid, i, kind) { grid.fire[i] = FUEL[kind]; (grid.fireMax ??= new Uint16Array(grid.w * grid.h))[i] = FUEL[kind]; }
 
 export function ignite(grid, i, tick, kind = 'tree') {
-  if (!grid.fire || grid.fire[i] || (kind === 'tree' && !grid.tree[i])) return false;
+  if (!grid.fire || grid.fire[i] || (kind === 'tree' && (!grid.tree[i] || isCactus(grid, i)))) return false;
   setFire(grid, i, kind); (grid.fireList ??= []).push(i); grid.fireSince ??= tick;
   return true;
 }

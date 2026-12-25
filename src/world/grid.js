@@ -12,11 +12,13 @@ const COST = [];
 COST[B.deep] = Infinity; COST[B.ocean] = Infinity; COST[B.shallow] = Infinity;
 COST[B.beach] = 1; COST[B.savanna] = 1.2; COST[B.meadow] = 1; COST[B.forest] = 1.8;
 COST[B.hills] = 1.5; COST[B.mountain] = 3.5; COST[B.snow] = Infinity; COST[B.cherry] = 1.4;
+COST[B.desert] = 1.35;                                  // la arena suelta cansa
 
 // Pasto máximo que puede tener una casilla según su bioma.
 const GRASS_MAX = new Array(COST.length).fill(0);
 GRASS_MAX[B.beach] = 0.1; GRASS_MAX[B.savanna] = 0.6; GRASS_MAX[B.meadow] = 1;
 GRASS_MAX[B.forest] = 0.45; GRASS_MAX[B.hills] = 0.5; GRASS_MAX[B.cherry] = 0.7;
+GRASS_MAX[B.desert] = 0.12;
 
 export const BERRY_MAX = 5;
 

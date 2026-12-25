@@ -196,7 +196,7 @@ export function createSound(tilePx) {
       if (s.x != null) s.d += Math.hypot(p.x - s.x, p.y - s.y); s.x = p.x; s.y = p.y;
       const sc = SPECIES[s.id]?.scale ?? 1; if (sc < 0.6) continue;
       if (s.d < (s.id === 'human' ? 0.32 : 0.36 * sc) * (mv.run ? 1.5 : 1)) continue; s.d = 0;
-      const i = Math.floor(p.y) * S.grid.w + Math.floor(p.x), bio = S.map.bio[i], v = bio < FIRST_LAND ? 4 : S.snow > 0.4 ? 2 : bio === B.beach ? 1 : bio === B.mountain || S.grid.road?.[i] ? 3 : 0;
+      const i = Math.floor(p.y) * S.grid.w + Math.floor(p.x), bio = S.map.bio[i], v = bio < FIRST_LAND ? 4 : S.snow > 0.4 ? 2 : bio === B.beach || bio === B.desert ? 1 : bio === B.mountain || S.grid.road?.[i] ? 3 : 0;
       foley(mv.run && HOOF.has(s.id) ? 'hoof' : 'steps', p.x, p.y, mv.run ? 4.5 : 2.6, { v, gain: 0.6, wait: 0.05 });
     }
   }

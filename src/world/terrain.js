@@ -2,6 +2,7 @@ import { fbm, valueNoise } from './noise.js';
 import { hash } from '../core/rng.js';
 import { BIOMES, B, FIRST_LAND, biomeAt, isWood } from './biomes.js';
 import { placeVolcanoes } from './volcano.js';
+import { placeDesert, layDesert } from './desert.js';
 
 export const SIZES = [[96, 72], [160, 120], [240, 180]];
 
@@ -30,6 +31,7 @@ export function generateTerrain({ seed, sea, shape, size }) {
   const map = { W, H, seed, elev, moist, bio, stats: null };
   placeVolcanoes(map, sea);                                            // volcanes: raros, en lo alto
   carveLakes(map, sea);
+  placeDesert(map, sea);
   classify(map, sea);
   map.groves = placeGroves(map);                                       // el cerezal va sobre la pradera y el bosque que ya hay
   classify(map, sea);
@@ -64,9 +66,13 @@ export function classify(map, sea) {
   let land = 0;
   for (let i = 0; i < map.W * map.H; i++) {
     let b = biomeAt(map.elev[i], map.moist[i], sea);
-    const p = map.painted?.[i] ?? 0;                                   // el pincel manda sobre lo que trajo la isla
-    if (p) { if (p !== PLAIN && PAINTABLE.has(b)) b = p; } else if (map.groves?.length && groveSoil(b) && inGrove(map, i % map.W, (i / map.W) | 0)) b = B.cherry;
-    map.bio[i] = b; counts[b]++;
+    const p = map.painted?.[i] ?? 0;                                   // lo pintado manda sobre lo que trajo la isla
+    if (p) { if (p !== PLAIN && p !== B.desert && PAINTABLE.has(b)) b = p; } else if (map.groves?.length && groveSoil(b) && inGrove(map, i % map.W, (i / map.W) | 0)) b = B.cherry;
+    map.bio[i] = b;
+  }
+  layDesert(map);                                                      // el desierto va aparte: hace falta saber dónde quedó el agua, por los oasis
+  for (const b of map.bio) {
+    counts[b]++;
     if (b >= FIRST_LAND) land++;
   }
   const pct = n => Math.round(n / (map.W * map.H) * 100);
@@ -75,9 +81,9 @@ export function classify(map, sea) {
 }
 
 // map.painted: por casilla, el bioma que se puso con el pincel (0: ninguno; PLAIN: el que toque por altura y humedad, sin cerezal).
-// No tapa la playa, la montaña ni el agua. Se guarda con la partida.
+// El desierto con que nace la isla también está acá (desert.js). No tapa la playa, la montaña ni el agua. Se guarda con la partida.
 const PLAIN = 255, PAINTABLE = new Set([B.savanna, B.meadow, B.forest, B.hills]);
-// Pincel circular: kind = 'raise' | 'lower' | 'wet' | 'dry', o el id de un bioma que se pinta ('cherry').
+// Pincel circular: kind = 'raise' | 'lower' | 'wet' | 'dry', o el id de un bioma que se pinta ('cherry', 'desert').
 export function brush(map, tx, ty, radius, kind) {
   const amt = { raise: 0.035, lower: -0.035 }[kind], paint = B[kind];
   if (!amt && (paint || map.painted || map.groves?.length)) map.painted ??= new Uint8Array(map.W * map.H);
@@ -86,7 +92,10 @@ export function brush(map, tx, ty, radius, kind) {
     const d = Math.hypot(x - tx, y - ty) / radius;
     if (d > 1) continue;
     const w = 1 - d * d, i = y * map.W + x;
-    if (!amt && map.painted) map.painted[i] = paint ?? PLAIN;
+    if (!amt && map.painted) {
+      if (paint) { if (d < 0.8 + hash(x, y, 63) * 0.2) map.painted[i] = paint; }   // el borde, mordido
+      else if (kind === 'wet' || map.painted[i] !== B.desert) map.painted[i] = PLAIN;   // Bosque saca lo pintado; más sequía no saca un desierto
+    }
     if (paint) continue;
     if (amt) map.elev[i] = Math.max(0, Math.min(1, map.elev[i] + amt * w));
     else map.moist[i] = Math.max(0, Math.min(1, map.moist[i] + (kind === 'wet' ? 0.06 : -0.06) * w));

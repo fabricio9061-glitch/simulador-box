@@ -3,9 +3,9 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame } from '../render/plants.js?v=310';
-import { houseFrame } from '../render/houses.js?v=310';
-import { GOD_ART } from './icons-god.js?v=310';
+import { half, treeFrame } from '../render/plants.js?v=312';
+import { houseFrame } from '../render/houses.js?v=312';
+import { GOD_ART } from './icons-god.js?v=312';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -62,6 +62,11 @@ const ART = {
   cherry(p) { clod(p, GRASS, { top: (x, y) => (vnoise(x / 2.4, y / 1.8, 12) > 0.56 ? [BLOOM, 2 + (vnoise(x / 1.5, y, 13) - 0.5) * 3] : null) }); [['cherry', 'blossom', 0, 9, -1], ['cherry', 'blossom', 1, 0, 5], ['cherry', 'blossom', 2, 19, 6]].forEach(([s, l, v, x, y]) => p.put(tree(s, l, v), x + 3, y)); },
   dry(p) {
     clod(p, SAND, { top: (x, y, u, v) => (cracks(x, y) ? [EARTH, 2.4] : null) }); p.put(tree('acacia', 'dry', 1), 3, 7); sun(p, 31, 8, 4);
+  },
+  desert(p) {                                                               // dos dunas con su cara en sombra, un cactus gigante y el sol
+    const D = hx('96603c b87e4a cf9556 dca764 ecbf7c f8d898'), side = hx('6e4434 8a583c a87048 c08a58 d6a468');
+    clod(p, D, { side, top: (x, y, u) => { const f = (y - 20 + (vnoise(x / 9, 2, 33) - 0.5) * 9 + u * 2) / 6.5, k = f - Math.floor(f); return [D, k < 0.68 ? 2.2 + k * 3 : k < 0.8 ? 5 : 0.6 + (k - 0.8) * 6]; } });
+    sun(p, 32, 8, 4); p.put(tree('saguaro', 'saguaro', 0), 6, 4); p.put(tree('saguaro', 'saguaro', 3), 20, 11);
   },
   volcano(p) { clod(p); hill(p, 20, 30, 18, 25, { peak: 0.85, crater: 8 }); crater(p); puff(p, 22, 5, 4.5, PAPER, 41); puff(p, 17, 8, 3, PAPER, 42); },
   erupt(p) {
