@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v339 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v340 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v339 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v340 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -171,7 +171,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 
 ## Para revisar
 
-- **Rendirse en la guerra (vNNN).** La misma guerra, a propósito, entre dos pueblos de 15, con y sin el cambio: a los dos días de pelea, 9 y 8 muertos sin él y ninguno con él (semillas 2026 y 777). Falta ver una partida de años, si las guerras quedaron demasiado blandas y qué hace uno muy valiente rodeado. Sin ver todavía: que alguien use el permiso para sacar oro en la tierra del vencido, y el mojón en invierno y en el celular.
+- **Rendirse en la guerra (v340).** La misma guerra, a propósito, entre dos pueblos de 15, con y sin el cambio: a los dos días de pelea, 9 y 8 muertos sin él y ninguno con él (semillas 2026 y 777). Falta ver una partida de años, si las guerras quedaron demasiado blandas y qué hace uno muy valiente rodeado. Sin ver todavía: que alguien use el permiso para sacar oro en la tierra del vencido, y el mojón en invierno y en el celular.
 - **Dormir en casa (v337).** Medido con 8 y 12 aldeanos en las semillas 2026, 11, 777 y 5, de 6 días de primavera y verano y 4 de invierno (saltando el otoño): casi desapareció el tiempo con menos de 12 % de energía y dormir en el suelo teniendo casa, salvo de viaje. Sin probar: un año entero seguido, y las guerras largas (el soldado rendido ahora duerme en vez de pelear).
 - **Cuerpos que no se enciman (v254).** Entre grandes y aldeanos está hecho. Las criaturas chicas (patos, jaguares, tortugas) cuentan como algo que se rodea, pero entre ellas solo las acomoda el dibujo cuando están quietas. Varios lobos comiendo del mismo cuerpo todavía se tapan un poco.
 - **Colisiones (v251).** En las semillas 2026, 11 y 777, el tiempo que alguien pasa encima de un objeto bajó del 5 o 6 % a menos del 0,4 %; lo que queda es casi todo la tortuga que duerme debajo de su mata, a propósito. Quien queda trabado cruza el objeto como salida de emergencia: si se ve seguido en una especie, hay que corregir su destino.
