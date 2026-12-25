@@ -87,17 +87,23 @@ export function classify(map, sea) {
 
 // map.painted: por casilla, el bioma que se puso con el pincel (0: ninguno; PLAIN: el que toque por altura y humedad, sin cerezal).
 // El desierto con que nace la isla también está acá (desert.js). No tapa la playa, la montaña ni el agua. Se guarda con la partida.
+export const RAD_PAINTED = 255;                                           // en map.rad: la pintó quien juega, dura hasta que la saque
 const PLAIN = 255, PAINTABLE = new Set([B.savanna, B.meadow, B.forest, B.hills]);
-// Pincel circular: kind = 'raise' | 'lower' | 'wet' | 'dry', o el id de un bioma que se pinta ('cherry', 'desert').
+// Pincel circular: kind = 'raise' | 'lower' | 'wet' | 'dry', o el id de un bioma que se pinta ('cherry', 'desert', 'waste').
 export function brush(map, tx, ty, radius, kind) {
-  const amt = { raise: 0.035, lower: -0.035 }[kind], paint = B[kind];
-  if (!amt && (paint || map.painted || map.groves?.length)) map.painted ??= new Uint8Array(map.W * map.H);
+  const amt = { raise: 0.035, lower: -0.035 }[kind], sick = kind === 'waste', paint = sick ? 0 : B[kind];
+  if (sick) { map.rad ??= new Uint8Array(map.W * map.H); map.radDays ??= new Uint8Array(map.W * map.H); }
+  else if (!amt && (paint || map.painted || map.groves?.length)) map.painted ??= new Uint8Array(map.W * map.H);
   for (let y = ty - radius; y <= ty + radius; y++) for (let x = tx - radius; x <= tx + radius; x++) {
     if (x < 0 || y < 0 || x >= map.W || y >= map.H) continue;
     const d = Math.hypot(x - tx, y - ty) / radius;
     if (d > 1) continue;
     const w = 1 - d * d, i = y * map.W + x;
-    if (kind === 'wet' && map.rad) map.rad[i] = 0;                       // Bosque también limpia la radiación
+    if (sick) {                                                          // tierra radiactiva pintada: no sana sola, y ya viene con algo de vida
+      if (d < 0.8 + hash(x, y, 63) * 0.2 && map.bio[i] >= FIRST_LAND && map.rad[i] !== RAD_PAINTED) { if (!map.rad[i]) map.radDays[i] = 4; map.rad[i] = RAD_PAINTED; }
+      continue;
+    }
+    if ((kind === 'wet' || paint) && map.rad) map.rad[i] = 0;            // Bosque, y cualquier bioma que se pinte encima, limpian la radiación
     if (!amt && map.painted) {
       if (paint) { if (d < 0.8 + hash(x, y, 63) * 0.2) map.painted[i] = paint; }   // el borde, mordido
       else if (kind === 'wet' || map.painted[i] !== B.desert) map.painted[i] = PLAIN;   // Bosque saca lo pintado; más sequía no saca un desierto

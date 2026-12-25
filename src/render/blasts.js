@@ -5,7 +5,7 @@
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { FIRST_LAND } from '../world/biomes.js';
-import { RAD_DAYS } from '../world/radiation.js?v=338';
+import { RAD_DAYS } from '../world/radiation.js?v=339';
 
 const rgb = s => s.split(' ').map(h => { const n = parseInt(h, 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; });
 const FIRE = rgb('5a2836 8e3834 c4552e e88436 f8ba52 fde596 fffbe0'), SMOKE = rgb('3a333e 544a50 736665 94857c b6a593 d6c7af ece0c8'), DUST = rgb('5c463e 7c6250 9c8066 bb9f7e d6bd98 ead8b6 f6ead0');
@@ -177,7 +177,7 @@ export function drawGlow(ctx, grid, cam, tile, vw, vh, ms, dark) {
   const W = grid.w, x0 = Math.max(0, Math.floor(-cam.x / t)), x1 = Math.min(W - 1, Math.ceil((vw - cam.x) / t)), y0 = Math.max(0, Math.floor(-cam.y / t)), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 1), q = Math.max(1, Math.round(t / 16));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const v = rad[y * W + x]; if (!v || grid.map.bio[y * W + x] < FIRST_LAND) continue;
-    const h = hash(x, y, 81), k = v / RAD_DAYS; if (h > (0.1 + k * 0.2) * (1 + dark)) continue;
+    const h = hash(x, y, 81), k = Math.min(1, v / RAD_DAYS); if (h > (0.1 + k * 0.2) * (1 + dark)) continue;
     const u = (ms / (4200 + h * 9000) + hash(x, y, 82)) % 1, a = Math.sin(u * Math.PI) * (0.24 + dark * 0.76), X = cam.x + (x + hash(x, y, 83) + Math.sin(u * 6 + h * 40) * 0.16) * t, Y = cam.y + (y + 0.9 - u * 1.5) * t;
     ctx.fillStyle = `rgba(214,236,96,${(a * 0.28).toFixed(3)})`; ctx.fillRect(Math.round(X) - q, Math.round(Y) - q, q * 3, q * 3);
     ctx.fillStyle = `rgba(240,250,170,${a.toFixed(3)})`; ctx.fillRect(Math.round(X), Math.round(Y), q, q);

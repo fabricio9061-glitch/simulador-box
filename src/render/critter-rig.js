@@ -8,20 +8,21 @@
 // · la cabeza mira alrededor, parpadean, respiran, se rascan, se acicalan, y cada una con sus propios tiempos al azar:
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
-import { motion } from './rig-kit.js?v=338';
-import { charred } from './burning.js?v=338';
-import { monkeyBody } from './primate.js?v=338';
-import { monkeyBaby } from './monkey-baby.js?v=338';
-import { anteaterBaby } from './anteater-baby.js?v=338';
-import { nestling } from './young.js?v=338';
-import { anteaterDraw } from './rig-beasts.js?v=338';
-import { frogBody, crabBody } from './shore-bodies.js?v=338';
-import { turtleBody } from './sea-turtle.js?v=338';
-import { tortoiseBody } from './tortoise-body.js?v=338';
-import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js?v=338';
-import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=338';
-import { heronDraw } from './rig-heron.js?v=338';
-import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=338';
+import { motion } from './rig-kit.js?v=339';
+import { charred } from './burning.js?v=339';
+import { marked } from './marks.js?v=339';
+import { monkeyBody } from './primate.js?v=339';
+import { monkeyBaby } from './monkey-baby.js?v=339';
+import { anteaterBaby } from './anteater-baby.js?v=339';
+import { nestling } from './young.js?v=339';
+import { anteaterDraw } from './rig-beasts.js?v=339';
+import { frogBody, crabBody } from './shore-bodies.js?v=339';
+import { turtleBody } from './sea-turtle.js?v=339';
+import { tortoiseBody } from './tortoise-body.js?v=339';
+import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js?v=339';
+import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=339';
+import { heronDraw } from './rig-heron.js?v=339';
+import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=339';
 
 const DRAW = { monkey: (c, s, t, o) => (c.young && c.mom ? monkeyBaby : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => c.young && c.nest ? nestling(c, s, t) : (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), vulture: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), heron: (c, s, t, o) => (c.young && c.nest ? nestling : heronDraw)(c, s, t, o),
   swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young && c.mom && c.mom.carry ? anteaterBaby : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };
@@ -53,10 +54,11 @@ export function critterRig(c, x, y, z, timeMs, o) {
 // tilt: cuánto se inclina el cuerpo (radianes, nariz arriba si es negativo) sobre el punto de apoyo: en una subida va con
 // la cabeza más alta que la cola; en una bajada, al revés (las patas siguen pisando el suelo).
 // sear: cuánto está chamuscado el que se está dibujando (critters.js lo pone antes y lo saca después).
-export const sear = { k: 0, seed: 0 };
+// sear.mark: las secuelas de la radiación que se le ven (marks.js); sear.who: de quién son.
+export const sear = { k: 0, seed: 0, mark: null, who: null };
 export function putRig(ctx, r, x, y, S, face = 1, cut = 0, tilt = 0) {
   S /= r.k ?? 1;
-  const img = sear.k > 0 ? charred(r.img, sear.k, sear.seed) : r.img, w = img.width, h = img.height - cut;
+  const own = sear.mark ? marked(r.img, sear.mark, sear.who, sear.who.ph ?? 0) : r.img, img = sear.k > 0 ? charred(own, sear.k, sear.seed) : own, w = img.width, h = img.height - cut;
   if (h <= 0) return;
   const top = Math.round(y - (r.ay + 1) * S), dw = Math.ceil(w * S), dh = Math.ceil(h * S);
   if (face >= 0 && !tilt) { ctx.drawImage(img, 0, 0, w, h, Math.round(x - (r.ax + 1) * S), top, dw, dh); return; }
