@@ -2,7 +2,9 @@ import { bloodText } from './data/cerdoli.js';                      // primero: 
 import { killText, carcassText } from './ai/larder.js';
 import { critName } from './world/remains.js';
 import { drawClouds } from './render/clouds.js?v=339';
-import { setPanel, cardTap, forgetTip, bar, stat, ico, tag, why, kvs, sec, res, tileOf } from './ui/card.js?v=339';
+import { setPanel, cardTap, forgetTip, firstLine, bar, stat, ico, tag, sec, res, tileOf } from './ui/card.js?v=339';
+import { cap, points, head, row, rows, split, chips, facts, pole, nerves, gene, ageBar, wantBars, planSteps, foodMenu, recallIcon, recalls, few, thingIcon, foodIcon } from './ui/card-bits.js?v=339';
+import { cardIcon } from './ui/icons-card.js?v=339';
 import { treePic, bushPic, plantPic, cavePic, markPic } from './ui/card-pics.js?v=339';
 import { iconURL, iconCanvas } from './ui/icons.js?v=339';
 import { landIcon, landCanvas } from './ui/icons-land.js?v=339';
@@ -88,7 +90,7 @@ import { reproductionSystem, hatchSystem } from './systems/reproduction.js';
 import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=339';
 import { FOODWEB, CAUSE } from './data/foodweb.js';
 import { needsSystem } from './systems/needs.js';
-import { vitalitySystem, vitalText, vitalOf, vitalThought, hasBody } from './ai/vitality.js';
+import { ILLS, vitalitySystem, vitalText, vitalOf, vitalThought, hasBody } from './ai/vitality.js';
 import { socialText, rankSystem } from './ai/herd.js';
 import { agingSystem } from './systems/aging.js';
 import { vegetationSystem, berrySystem } from './systems/vegetation.js';
@@ -128,7 +130,7 @@ import { countOf, put } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
 import { movementSystem } from './systems/movement.js';
 import { keepApart } from './world/bodies-apart.js';
-import { dietText } from './ai/diet.js';
+import { dietText, dietOf, idOf } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { ecsOut, landedOn } from './world/anywhere.js';
@@ -426,13 +428,36 @@ const eggCount = () => { let n = 0; for (const e of world.query('Egg')) n++; ret
 // Su mapa mental: los lugares que recuerda y qué pasó ahí (se borran si no vuelve).
 function mapList(b, p, self) {
   const list = p ? mapText(b, p.x, p.y, clock.tick, self) : [];
-  return list.length ? `<p class="why">Su mapa: ${list.join('; ')}.</p>` : '';
+  return list.length ? head('Su mapa') + recalls(list) : '';
 }
 // Lo que huele ahora y el viento (para las fichas). m: su mente (Brain o la criatura), k: especie, p: dónde está.
 function noseLine(m, k, p) {
-  if (!NOSE[k]) return k === 'pfish' || k === 'shark' || k === 'tadpole' || k === 'whale' || k === 'krill' ? '<p class="why">Bajo el agua no le llega el olor de la tierra: siente el agua que se mueve.</p>' : '';
+  if (!NOSE[k]) return k === 'pfish' || k === 'shark' || k === 'tadpole' || k === 'whale' || k === 'krill' ? row('water', 'Bajo el agua no le llega el olor de la tierra: siente el agua que se mueve') : '';
   const sm = smellText(m, p.x, p.y, clock.tick), wd = grid.wind ?? windAt(grid, clock.tick);
-  return `<p class="why">${sm ? `Huele ${sm}.` : 'Ahora no le llega ningún olor que le importe.'} Sopla ${windText(wd)}: huele lejos lo que está de donde viene el viento, y casi nada de lo que está del otro lado.</p>`;
+  return `${head('Ahora huele')}${sm ? rows('nose', sm) : row('nose', 'Ningún olor que le importe')}${row('wind', 'huele lejos lo que está de ese lado, y casi nada del otro', `Sopla ${windText(wd)}:`)}`;
+}
+// Los sentidos y la memoria, iguales para todos: tres cuadros, lo que huele, lo que recuerda y su mapa.
+function sensesSec({ sight, front, night, ear, nose, mem, extra, map }) {
+  return sec('sentidos', 'Qué percibe', `Ve a ${sight} casillas · recuerda ${mem.length ? `${mem.length} ${mem.length === 1 ? 'cosa' : 'cosas'}` : 'nada todavía'}`,
+    `${facts([['watch', sight, `casillas ve ${front ? 'al frente' : 'alrededor'}${night ? ', de noche' : ''}`], ['hear', ear, 'casillas oye'], nose != null ? ['nose', cap(noseWord(nose).replace(/huele ?/, '').trim() || 'nada'), 'huele'] : null])}${extra}
+    ${head('Recuerda')}${mem.length ? chips(mem.map(t => [recallIcon(t), cap(t).replace(' (', '<small>').replace(/\)$/, '</small>')])) : row('think', 'Todavía no recuerda ningún lugar')}${map}`);
+}
+// Qué piensa: la frase, el plan por pasos, sus ganas en barras y lo demás en renglones.
+function thinkSec({ say, plan, wants, cue, learnt, more = '' }) {
+  return sec('piensa', 'Qué piensa', say ? `«${say}»` : wants ? `Ganas de ${wants.split(' · ')[0].replace(/ \d+%$/, '')}` : 'Está por decidir qué hacer',
+    `${say ? `<p class="say">«${say}»</p>` : ''}${cue ? row('self', cue, 'Se le nota:') : ''}${plan ? head('Su plan') + planSteps(plan) : ''}${wants ? head('Sus ganas ahora') + wantBars(wants) : row('want', 'Está por decidir qué hacer')}${learnt ? head('Aprendió') + learnt.split('; ').map(t => row('book', cap(t))).join('') : ''}${more}`);
+}
+const kidsText = n => n ? `${n} ${n === 1 ? 'cría' : 'crías'}` : 'Sin crías';
+// Cómo es: cada rasgo entre sus dos puntas, y lo que le cambió la vida.
+const CHARACTER = [['bold', 'Miedoso', 'Miedosa', 'Valiente', 'Valiente', '#e8a45a'], ['curious', 'Hogareño', 'Hogareña', 'Curioso', 'Curiosa', '#8fd45f'], ['nervous', 'Tranquilo', 'Tranquila', 'Nervioso', 'Nerviosa', '#c08ae0'], ['social', 'Solitario', 'Solitaria', 'Sociable', 'Sociable', '#7ac0d0'], ['active', 'Perezoso', 'Perezosa', 'Inquieto', 'Inquieta', '#f2c94c']];
+const poles = (m, ga) => CHARACTER.map(([k, lm, lf, rm, rf, color]) => pole(ga(lm, lf), ga(rm, rf), m[k] ?? 0.5, color)).join('');
+const driftRows = t => t ? head('Cambió con la vida') + t.split('; ').map(q => row('star', cap(q))).join('') : '';
+// Qué come: su menú en fichitas y, si tiene una, su presa guardada.
+function foodSec(mind, id, own, pics = icons) {
+  const eats = dietOf(id); if (!eats.length && !own) return null;
+  dietText(mind, id);                                                  // le arma los gustos la primera vez
+  const M = foodMenu(eats, mind?.taste, pics);
+  return sec('come', 'Qué come', own ? split(own)[0] : few(M.list.map(([, name], i) => i ? name.toLowerCase() : name)), `${own ? rows('meat', own) : ''}${chips(M.list)}`, M.fav ? foodIcon(M.fav, pics) : undefined);
 }
 const couples = () => { let n = 0; for (const e of world.query('Person', 'Health')) if (world.get(e, 'Family').partner != null) n++; return n / 2; };
 
@@ -872,7 +897,6 @@ function drawTownLabels(ctx, vw, vh) {
 const worldAt = (sx, sy) => cam.toWorld(sx, sy).map(v => v / TILE);
 const tileAt = (sx, sy) => worldAt(sx, sy).map(Math.floor);
 
-const carryText = inv => Object.entries(inv.items).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${ITEM_NAMES[k] ?? k}`).join(', ') || 'nada';
 const FARM_TEXT = ['', 'granja por arar', 'tierra arada', 'sembrado', 'trigo maduro'];
 
 // Retrato del aldeano: la cara de su propio cuerpo, ampliada al triple.
@@ -903,7 +927,6 @@ function familyTree(e) {
 }
 const familySum = e => { const f = world.get(e, 'Family'), n = childrenOf(world, e).length, p = f.partner != null && world.has(f.partner, 'Person') ? f.partner : null; return [p != null ? `En pareja con ${nameOf(world, p)}` : 'Sin pareja', n ? `${n} ${n === 1 ? 'hijo' : 'hijos'}` : 'sin hijos'].join(' · '); };
 // Lo que va en cada ficha. Cómo se ve y se pliega: ui/card.js, igual para todos.
-const traitMeters = m => stat('Valentía', m.bold, '#e8a45a') + stat('Curiosidad', m.curious, '#8fd45f') + stat('Nervios', m.nervous, '#c08ae0') + stat('Sociable', m.social, '#7ac0d0') + stat('Inquietud', m.active, '#f2c94c');
 // Suma los cuadros a la ficha de una cosa (nido, veta, árbol, edificio).
 const withTiles = (c, tiles) => { if (c && tiles) c.tiles = tiles.filter(Boolean); return c; };
 // Qué significa cada necesidad, para todos los seres vivos.
@@ -928,18 +951,34 @@ const LIFE = {
   fat: (v, ga) => ['fat', 'Reservas', v, '#e8c070', v => v >= 0.6 ? ga('Gordito', 'Gordita') : v >= 0.35 ? 'Normal' : ga('Flaco', 'Flaca')],
 };
 // El ánimo y el cuerpo (estrés, heridas, enfermedades, vejez): igual para todos los animales (ai/vitality.js).
+// Los estados de un ser vivo, en etiquetas debajo del nombre: la salud, el ánimo y si duerme (igual para gente, animales y bichos; en el mapa
+// no se dibuja nada sobre la cabeza). Un estado nuevo se suma acá: tag(texto, color, stateURL(dibujo)). Si no le pasa nada, dice que está tranquilo.
+function stateTags(e, ga, { asleep = false, venom = 0, rad = false } = {}) {
+  const tick = clock.tick, get = c => e != null ? world.get(e, c) : null, sick = get('Sick'), mood = get('Mood'), g = get('Grief'), v = e != null ? vitalOf(world, e) : null, stress = mood?.stress ?? v?.stress ?? 0, out = [];
+  if (sick) out.push(tag(`${ga('Enfermo', 'Enferma')}: ${sickLabel(sick)}${sick.treatedUntil > tick ? ' · tratado' : ''}`, 'red', stateURL(statesOf(sick, null, tick)[0])));
+  if (v?.ill) out.push(tag(`${ga('Enfermo', 'Enferma')}: ${illName(v.ill)}`, 'red', stateURL('infeccion')));
+  if (v?.injury) out.push(tag(ga('Lastimado', 'Lastimada'), 'red', stateURL('herido')));
+  if (venom > 0.5) out.push(tag(ga('Envenenado', 'Envenenada'), 'red', cardIcon('blood')));
+  if (rad) out.push(tag('Secuela de la radiación', '', stateURL('radiacion')));
+  if (mood?.break) out.push(tag(`Crisis: ${BREAKS[mood.break.kind].name}`, 'red', stateURL(statesOf(null, mood, tick)[0])));
+  else if (stress >= 0.5) out.push(tag(calmWord(stress, ga), 'blue', stateURL('nervioso')));
+  if (g) out.push(tag(`De duelo por ${g.of}`, 'blue', 'tear'));
+  if (asleep) out.push(tag(ga('Dormido', 'Dormida'), '', stateURL('Z')));
+  return out.length ? out : [tag(ga('Tranquilo', 'Tranquila'), 'green', cardIcon('calm'))];
+}
+const illName = ill => ILLS[ill.k]?.name ?? 'algo';
 function moodSec(e, female, extra = '') {
-  const ga = (m, f) => female ? f : m, pct = v => `${Math.round(v * 100)}%`;
+  const ga = (m, f) => female ? f : m;
   const vit = e != null ? vitalOf(world, e) : null, stv = vit?.stress ?? 0;
   const why = vit?.why && stv > 0.25 ? (female ? vit.why.replace(/^lo /, 'la ').replace('está enfermo', 'está enferma').replace('está solo', 'está sola') : vit.why) : '';
-  const moodWord = stv < 0.25 ? ga('Tranquilo', 'Tranquila') : stv < 0.5 ? ga('Algo nervioso', 'Algo nerviosa') : stv < 0.75 ? ga('Nervioso', 'Nerviosa') : ga('Muy nervioso', 'Muy nerviosa');
-  const sum = `${moodWord} (${pct(stv)})${why ? `: ${why}` : ''}${vit?.injury ? ` · ${ga('lastimado', 'lastimada')}` : ''}${vit?.ill ? ` · ${ga('enfermo', 'enferma')}` : ''}`;
   const vt = e != null ? vitalText(world, e, clock.tick) : '';
-  const html = `${vit ? `<div class="meters">${stat('Estrés', stv, stv > 0.7 ? '#c04ad8' : '#9a7ad0')}${vit.injury ? stat('Herida', vit.injury.sev, '#e0a060') : ''}${vit.ill ? stat('Enfermedad', vit.ill.sev, '#c05050') : ''}</div>
-      <p class="why">El estrés sube con sustos, hambre, sed, dolor, frío o soledad, y baja cuando descansa tranquilo.${why ? ` Ahora: ${why}.` : ''}</p>` : ''}
-      ${vt ? `<p class="why">${vt}</p>` : ''}${extra}${vit || vt || extra ? '' : `<p class="why">${ga('Tranquilo', 'Tranquila')}: sin heridas ni enfermedades.</p>`}`;
-  return ['animo', 'Ánimo', sum, html];
+  const sum = `${calmWord(stv, ga)}${why ? ` · ${why}` : ''}${vit?.injury ? ` · ${ga('lastimado', 'lastimada')}` : ''}${vit?.ill ? ` · ${ga('enfermo', 'enferma')}` : ''}`;
+  const html = `${vit ? `${nerves(stv, ga)}${why ? row('tense', why, 'Ahora:') : ''}${vit.injury ? stat('Herida', vit.injury.sev, '#e0a060') : ''}${vit.ill ? stat('Enfermedad', vit.ill.sev, '#c05050') : ''}` : ''}
+      ${vt ? rows(vit?.injury ? cardIcon('blood') : 'info', vt) : ''}${extra}${vit ? nervesWhy(ga) : vt || extra ? '' : row('calm', 'Sin heridas ni enfermedades')}`;
+  return ['animo', 'Cómo se siente', sum, html, stv >= 0.5 ? 'tense' : 'calm'];
 }
+const calmWord = (v, ga) => v < 0.25 ? ga('Tranquilo', 'Tranquila') : v < 0.5 ? ga('Algo nervioso', 'Algo nerviosa') : v < 0.75 ? ga('Nervioso', 'Nerviosa') : ga('Muy nervioso', 'Muy nerviosa');
+const nervesWhy = ga => `<div class="updown">${row('up', 'sustos, hambre, sed, dolor, frío o soledad', ga('Lo ponen nervioso:', 'La ponen nerviosa:'))}${row('down', 'descansar sin sustos', ga('Lo calma:', 'La calma:'))}</div>`;
 // Retrato chico de un animal (su propio arte, recortado), por especie, sexo y color.
 const animalPics = new Map();
 function animalPic(e) {
@@ -947,7 +986,6 @@ function animalPic(e) {
   if (!animalPics.has(key)) { try { animalPics.set(key, icon(id, sex, { color: g.color ?? SPECIES[id].colors?.[0] ?? '#a08060' }, young, q, mark)); } catch { animalPics.set(key, icons[id] ?? null); } }
   return animalPics.get(key);
 }
-const cap = s => s[0].toUpperCase() + s.slice(1);
 const townNote = e => { const v = villageById(village, world.get(e, 'Home')?.village ?? 0), rank = world.get(e, 'Leader').rank; return rank === 'king' ? ` del ${realmName(v)}` : rank === 'gov' ? ` de ${factionOf(v).name}` : ''; };
 // Qué piensa del rey quien vive en un pueblo descontento.
 function kingView(e) {
@@ -955,18 +993,24 @@ function kingView(e) {
   if (!v || isCapital(v) || lifeStage(world, e) === 'young' || ((v.loyalty ?? 0.7) >= 0.45 && v.incited == null)) return '';
   return wantsOut(world, village, v, e) ? `Quiere que ${factionOf(v).name} se separe del reino.` : 'Le sigue siendo fiel a la corona.';
 }
+// «Pescadora hábil (34%) · …» (world/skills.js), en barras.
+const skillBars = t => split(t).map(q => { const m = /^(.*) \((\d+)%\)$/.exec(q); return m ? stat(m[1], m[2] / 100, '#e7b35a') : row('book', q); }).join('');
+// Cosas guardadas o que lleva alguien: dibujo, cuántas y el nombre.
+const thingChips = (ks, n) => chips(ks.map(k => [thingIcon(k), `<b>${n(k)}</b> ${ITEM_NAMES[k] ?? k}`]));
 function personPanel(el, e) {
   const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), a = world.get(e, 'Age'), fam = world.get(e, 'Family');
   const young = lifeStage(world, e) === 'young', male = world.get(e, 'Sex').sex === 'M';
-  const who = male ? (young ? 'Niño' : 'Hombre') : (young ? 'Niña' : 'Mujer'), sol = world.get(e, 'Soldier'), g = world.get(e, 'Grief'), mood = world.get(e, 'Mood');
-  const ga = (m, f) => male ? m : f, tick = clock.tick, sick = world.get(e, 'Sick'), brain = world.get(e, 'Brain'), winter = (grid.season ?? 0) === 3;
+  const who = male ? (young ? 'Niño' : 'Hombre') : (young ? 'Niña' : 'Mujer'), sol = world.get(e, 'Soldier'), mood = world.get(e, 'Mood');
+  const ga = (m, f) => male ? m : f, tick = clock.tick, brain = world.get(e, 'Brain'), winter = (grid.season ?? 0) === 3;
   const tags = [world.has(e, 'Leader') && tag(`${cap(rankLabel(world, e))}${townNote(e)}`, 'gold', world.get(e, 'Leader').rank === 'gov' ? 'star' : 'crown'), sol && tag(rankOf(sol), '', 'sword'),
     world.has(e, 'Pregnancy') && tag('Embarazada', 'pink'), world.has(e, 'Healer') && tag(ga('Sanador', 'Sanadora'), 'green', 'heal'),
-    sick && tag(`${ga('Enfermo', 'Enferma')}: ${sickLabel(sick)}${sick.treatedUntil > tick ? ' · tratado' : ''}`, 'red', stateURL(statesOf(sick, null, tick)[0])), g && tag(`De duelo por ${g.of}`, 'blue', 'tear'), mood?.break && tag(`Crisis: ${BREAKS[mood.break.kind].name}`, 'red', stateURL(statesOf(null, mood, tick)[0]))];
+    ...stateTags(e, ga, { asleep: brain.asleep })];
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
   const stress = mood?.stress ?? 0, calm = stress < 0.25 ? ga('Tranquilo', 'Tranquila') : stress < 0.5 ? ga('Algo nervioso', 'Algo nerviosa') : stress < 0.75 ? ga('Nervioso', 'Nerviosa') : ga('Muy nervioso', 'Muy nerviosa'), because = stressText(mood), lack = needsText(n, winter, !male);
   const say = thoughtP(world, e, tick), plan = planText(brain, tick), wants = brainWants(brain), leave = leaveText(world, e, tick), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
-  const bonds = bondsText(world, e, nameOf), taste = humanTasteText(brain), skills = skillsText(world, e), known = humanMindText(world, e, tick), drift = driftText(brain, !male), dream = dreamText(world, e), days = t => Math.floor(t / TICKS_PER_DAY);
+  const bonds = bondsText(world, e, nameOf), skills = skillsText(world, e), known = humanMindText(world, e, tick), drift = driftText(brain, !male), dream = dreamText(world, e), days = t => Math.floor(t / TICKS_PER_DAY);
+  humanTasteText(brain);                                               // le arma los gustos la primera vez
+  const foods = foodMenu([], brain?.taste, {}, k => cap(ITEM_NAMES[k] ?? k), k => !!ITEM_NAMES[k]);
   const gear = [world.has(e, 'Coat') ? 'Lleva un abrigo hecho con cuero, plumas o lana de los animales' : '', world.has(e, 'Spear') ? `Tiene una lanza de caza (${world.get(e, 'Spear').uses} usos)` : '', hoeText(world, e)].filter(Boolean).join('. ');
   setPanel(el, {
     face: true, img: portraitOf(e), title: displayName(world, e), sub: `${who} · ${days(a.ticks)} días · generación ${fam.generation}`, tags,
@@ -976,17 +1020,16 @@ function personPanel(el, e) {
       ['fun', 'Diversión', n.fun ?? 1, '#f29ac0', v => v >= 0.7 ? ga('Contento', 'Contenta') : v >= 0.45 ? 'Normal' : ga('Aburrido', 'Aburrida')],
       winter ? ['warm', 'Calor', n.warm ?? 1, (n.warm ?? 1) < 0.35 ? '#7ab0ff' : '#f2a65a', v => v >= 0.7 ? ga('Abrigado', 'Abrigada') : v >= 0.45 ? 'Con frío' : ga('Helado', 'Helada')] : null]),
     secs: [
-      mood || lack ? sec('animo', 'Ánimo', `${calm} (${Math.round(stress * 100)}%)${stress >= 0.25 && because && because !== 'Tranquilo' ? ` · ${because}` : ''}`, `${mood ? `<div class="meters">${stat('Estrés', stress, stress > 0.75 ? '#c04ad8' : '#9a7ad0')}</div>` : ''}${because && because !== 'Tranquilo' ? why(`${because}.`) : ''}${why(lack)}`) : null,
-      sec('piensa', 'Piensa', say ? `«${say}»` : wants ? `Ganas de ${wants}` : 'Está por decidir qué hacer', `${say ? `<p class="say">«${say}»</p>` : ''}${why(plan && `Su plan: ${plan}`)}${why(wants ? `Sus ganas ahora: ${wants}.` : 'Está por decidir qué hacer.')}${why(leave)}${why(crown)}${why(learnt && `Aprendió: ${learnt}.`)}`),
-      sec('familia', 'Familia', familySum(e), familyTree(e)),
-      sec('grupo', 'Amigos', bonds, why(bonds)),
-      sec('come', 'Come', taste, why(taste)),
-      sec('como', 'Cómo es', `${cap(temperLabel(world, e))}${dream ? ` · ${dream}` : ''}`, `${why(`Es ${temperLabel(world, e)}.`)}${why(dream)}${why(drift && `Cambió con la vida: ${drift}.`)}`),
-      sec('sabe', 'Sabe', skills || known, `${why(skills)}${why(known)}`),
-      sol ? sec('soldado', 'Soldado', `${rankOf(sol)} · ${sol.weapon ? WEAPONS[sol.weapon].name : 'sin arma'}`, kvs([['Arma', sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'], ['Ataque', attackOf(sol)], ['Experiencia', sol.xp], ['Fieras', sol.kills]])) : null,
-      sec('sentidos', 'Sentidos', `Ve ${sight} casillas · recuerda ${mem.length ? `${mem.length} ${mem.length === 1 ? 'cosa' : 'cosas'}` : 'nada todavía'}`,
-        `${kvs([[`Vista${clock.isNight ? ' (de noche)' : ''}`, `${sight} casillas al frente`], ['Oído', `${Math.round(hearRange(world, e))} casillas`], ['Olfato', noseWord(NOSE.human)]], true)}${why(smell && `Ahora huele ${smell}.`)}${why(mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar peligroso.')}${mapList(brain, world.get(e, 'Position'), 'human')}`),
-      sec('casa', 'Casa', `Vive en ${home}`, `${why(`Vive en ${home}. Lleva ${inv ? carryText(inv) : 'nada'}.`)}${why(gear && `${gear}.`)}`),
+      mood || lack ? sec('animo', 'Cómo se siente', `${calm}${stress >= 0.25 && because && because !== 'Tranquilo' ? ` · ${because.replace(/^Le estresa: /, '')}` : ''}`, `${mood ? nerves(stress, ga) : ''}${because && because !== 'Tranquilo' ? row('tense', because.replace(/^Le estresa: /, ''), because.startsWith('Le estresa') ? ga('Lo pone nervioso:', 'La pone nerviosa:') : '') : ''}${lack ? row('danger', lack) : ''}` || row('calm', 'Todo en orden'), stress >= 0.5 ? 'tense' : 'calm') : null,
+      thinkSec({ say, plan, wants, learnt, more: [leave, crown].filter(Boolean).map(t => rows('crown', t)).join('') }),
+      sec('familia', 'Su familia', familySum(e), familyTree(e)),
+      sec('grupo', 'Sus amigos', bonds, bonds && split(bonds).map(t => { const m = /^(Amigos:|Se lleva mal con) (.*)$/.exec(t); return m ? row(m[1] === 'Amigos:' ? 'heart' : 'tense', m[2], m[1]) : row('pals', t); }).join('')),
+      foods.list.length ? sec('come', 'Qué come', foods.fav ? `Lo que más le gusta: ${ITEM_NAMES[foods.fav]}` : few(foods.list.map(f => f[1])), chips(foods.list) + row('chest', 'Come lo que hay en el almacén, y busca primero lo que le gusta'), foods.fav ? thingIcon(foods.fav) : undefined) : null,
+      sec('como', 'Cómo es', `${cap(temperLabel(world, e))}`, `${poles(mindOf(world, e), ga)}${dream ? head('Lo que quiere') + rows('star', dream) : ''}${driftRows(drift)}`, 'star'),
+      sec('sabe', 'Qué sabe hacer', skills ? few(split(skills).map((t, i) => { const q = t.replace(/ \(\d+%\)/, ''); return i ? q.toLowerCase() : q; })) : known && split(known)[0], `${skillBars(skills)}${rows('book', known)}`),
+      sol ? sec('soldado', 'Soldado', `${rankOf(sol)} · ${sol.weapon ? WEAPONS[sol.weapon].name : 'sin arma'}`, facts([['sword', cap(sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'), 'arma'], ['danger', attackOf(sol), 'ataque'], ['star', sol.xp, 'experiencia'], ['meat', sol.kills, 'fieras']])) : null,
+      sensesSec({ sight, front: true, night: clock.isNight, ear: Math.round(hearRange(world, e)), nose: NOSE.human, mem, extra: smell ? head('Ahora huele') + rows('nose', smell) : '', map: mapList(brain, world.get(e, 'Position'), 'human') }),
+      sec('casa', 'Su casa', `Vive en ${home}`, `${row('home', home, 'Vive en')}${inv && Object.values(inv.items).some(n => n > 0) ? head('Lleva encima') + thingChips(Object.keys(inv.items).filter(k => inv.items[k] > 0), k => inv.items[k]) : row('sack', 'No lleva nada encima')}${gear ? rows('axe', gear) : ''}`),
     ],
   });
 }
@@ -1036,16 +1079,16 @@ function showPanel() {
     if (st.kind === 'storage' || st.kind === 'camp') {
       const inv = world.get(selected, 'Inventory');
       const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers;
-      const have = k => countOf(inv, k), list = ks => kvs(ks.filter(have).map(k => [cap(ITEM_NAMES[k]), have(k)])), food = foodIn(inv), meals = Math.max(8, (people || 1) * 8), hunt = village?.huntStats;
+      const have = k => countOf(inv, k), held = ks => ks.filter(have).sort((a, b) => have(b) - have(a)), list = ks => thingChips(held(ks), have), sum = ks => few(held(ks).map(k => `${have(k)} ${ITEM_NAMES[k]}`)), food = foodIn(inv), meals = Math.max(8, (people || 1) * 8), hunt = village?.huntStats;
       const eat = ['berries', 'bread', 'wheat', 'meat', 'fish', 'milk', 'egg', 'honey', 'fat', ...GOOD_FOOD_LIST], tools2 = ['axe', 'pick', 'ihoe', 'hoe', 'bhoe', 'whoe', 'spear', 'coat'], stuff = ['wood', 'stone', 'iron', 'coal', 'gold', 'obsidian', 'hide', 'bones', 'feather', 'wool', 'seeds', ...Object.keys(GOODS).filter(k => !GOOD_FOOD_LIST.includes(k))];
       setPanel(el, { img, title: st.name, sub: people ? `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}` : null, act: `${have('berries')} bayas · ${have('wheat')} trigo · ${have('milk')} leche · ${have('meat')} carne`,
         tiles: [res('food', 'Comida', food / meals, '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.', 'Comida', food < meals * 0.25), res('wood', 'Madera', have('wood') / 40, '#b07a45', have('wood'), 'para casas, herramientas y leña.'), res('stone', 'Piedra', have('stone') / 30, '#9aa0a8', have('stone'), 'para casas de piedra, caminos y murallas.')],
         secs: [
           isCapital(v) ? null : sec('lealtad', 'Lealtad', `${loyaltyWord(v)} a la corona`, loyaltyRow(v)),
-          sec('comida', 'Comida', eat.filter(have).map(k => `${have(k)} ${ITEM_NAMES[k]}`).join(' · ') || 'Nada guardado', list(eat) + (eat.some(have) ? '' : why('No queda nada para comer.'))),
-          stuff.some(have) ? sec('guarda', 'Guarda', stuff.filter(have).map(k => `${have(k)} ${ITEM_NAMES[k]}`).join(' · '), list(stuff)) : null,
-          tools2.some(have) ? sec('utiles', 'Útiles', tools2.filter(have).map(k => `${ITEM_NAMES[k]} ${have(k)}`).join(' · '), list(tools2)) : null,
-          hunt?.kills ? sec('caza', 'Caza', `${hunt.kills} ${hunt.kills === 1 ? 'presa' : 'presas'}`, why(`${hunt.kills} ${hunt.kills === 1 ? 'presa' : 'presas'}, ${hunt.meat} de carne traída${Object.entries(hunt.parts).map(([k, n]) => `, ${n} ${k}`).join('')}. La carne se come primero (se echa a perder); el cuero, las plumas y la lana se cosen en abrigos con agujas de hueso, los huesos también hacen puntas de lanza y la grasa se guarda como comida.`)) : null],
+          sec('comida', 'Comida', sum(eat) || 'Nada guardado', list(eat) + (eat.some(have) ? '' : row('danger', 'No queda nada para comer'))),
+          stuff.some(have) ? sec('guarda', 'Guarda', sum(stuff), list(stuff)) : null,
+          tools2.some(have) ? sec('utiles', 'Útiles', sum(tools2), list(tools2)) : null,
+          hunt?.kills ? sec('caza', 'Caza', `${hunt.kills} ${hunt.kills === 1 ? 'presa' : 'presas'}`, facts([['meat', hunt.kills, hunt.kills === 1 ? 'presa' : 'presas'], [thingIcon('meat'), hunt.meat, 'de carne']]) + chips(Object.entries(hunt.parts).map(([k, n]) => [thingIcon(Object.keys(ITEM_NAMES).find(q => ITEM_NAMES[q] === k) ?? k), `<b>${n}</b> ${k}`])) + row('meat', 'se come primero, porque se echa a perder', 'La carne') + row('tuft', 'se cosen en abrigos con agujas de hueso', 'El cuero, las plumas y la lana') + row('bone', 'también hacen puntas de lanza', 'Los huesos') + row('sack', 'se guarda como comida', 'La grasa')) : null],
         body: '<p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>' });
     }
     else if (st.kind === 'apiary') { const cols = (grid.hives ?? []).filter(h => h.kept && !h.dead && h.apiary === selected); const honey = cols.reduce((a, h) => a + h.honey, 0), bees = cols.reduce((a, h) => a + h.bees, 0); setPanel(el, withTiles(apiaryCard(selected, st, img), [res('home', 'Colmenas', cols.length / 3, '#e0b452', cols.length, 'los canastos con abejas adentro. Entran 3.'), res('honey', 'Miel', honey / (KEPT_MAX * 3), '#e8a33a', Math.floor(honey), 'la miel que hay en las colmenas ahora.'), res('bug', 'Abejas', bees / (BEES_MAX * 3), '#f2c94c', null, 'qué tan llenas de abejas están las colmenas. Con el frío quedan menos.')])); }
@@ -1066,7 +1109,7 @@ function showPanel() {
       const up = st.upgrade, lv = up && LEVELS[up.to], level = st.level ?? 1, n = st.owners.length;
       setPanel(el, { img, title: st.name, sub: `Casa de nivel ${level}`, act: up ? `Mejorando a ${lv.name.toLowerCase()} · ${Object.entries(lv.cost).map(([k, n]) => `${up.have[k] ?? 0}/${n} ${ITEM_NAMES[k]}`).join(', ')}` : `${n} ${n === 1 ? 'habitante' : 'habitantes'} · ${st.beds} camas de adulto`,
         tiles: [res('pals', 'Ocupada', n / Math.max(1, st.beds + 2), '#8fd45f', n, `cuántos viven acá. Hay ${st.beds} camas de adulto y lugar para los hijos.`, n === 1 ? 'Habitante' : 'Habitantes'), res('star', 'Nivel', level / 3, '#f2c94c', level, 'qué tan buena es la casa. Llega hasta 3: más grande y más abrigada.'), up ? res('build', 'Obra', up.work / lv.ticks, '#e8a45a', null, `cuánto falta para que sea ${lv.name.toLowerCase()}.`) : null],
-        secs: [sec('viven', 'Viven', st.owners.map(o => nameOf(world, o)).join(', ') || 'Vacía', n ? `<div class="gen">${st.owners.map(o => kin(o)).join('')}</div>` : why('Todavía no vive nadie.'))] });
+        secs: [sec('viven', 'Viven', st.owners.map(o => nameOf(world, o)).join(', ') || 'Vacía', n ? `<div class="gen">${st.owners.map(o => kin(o)).join('')}</div>` : row('home', 'Todavía no vive nadie'))] });
     }
     return;
   }
@@ -1081,14 +1124,15 @@ function showPanel() {
   const sex = world.get(e, 'Sex').sex === 'M' ? 'Macho' : 'Hembra', fam = world.get(e, 'Family'), preg = world.get(e, 'Pregnancy');
   const stage = { young: 'cría', adult: 'adulto', old: 'viejo' }[lifeStage(world, e)];
   const due = preg && Math.max(1, Math.ceil((preg.dueAt - clock.tick) / TICKS_PER_DAY));
-  const inv = world.get(e, 'Inventory'), carry = inv ? `<p>Lleva ${carryText(inv)} (máx. ${inv.cap})</p>` : '';
+  const inv = world.get(e, 'Inventory');
   const ls = world.get(e, 'Livestock'), spId = world.get(e, 'Species').id, grown = lifeStage(world, e) !== 'young', female = world.get(e, 'Sex').sex === 'F';
   const product = !ls || !grown ? '' : spId === 'cow' && female ? ` · leche ${Math.round(Math.min(1, ls.milk) * 100)}%`
     : spId === 'sheep' ? ` · lana ${Math.round(Math.min(1, ls.wool ?? 0) * 100)}%` : spId === 'chicken' && female ? ' · pone un huevo por día' : '';
-  const tags = [(g.mut || h.scar > 0) && tag('Secuela de la radiación', '', stateURL('radiacion')), preg && tag(`Preñada · nace en ${due} ${due === 1 ? 'día' : 'días'}`, 'pink'), ls && tag(`${ls.led ? 'Domada · camino al corral' : 'Ganado de la aldea'}${product}`)];
+  const tags = [preg && tag(`Preñada · nace en ${due} ${due === 1 ? 'día' : 'días'}`, 'pink'), ls && tag(`${ls.led ? 'Domada · camino al corral' : 'Ganado de la aldea'}${product}`)];
   const mind = mindOf(world, e), words = traitWords(mind, female), brain = world.get(e, 'Brain'), mem = memorySummary(brain, clock.tick);
   const traits = (words.length ? words : [female ? 'tranquila y pareja' : 'tranquilo y parejo']).join(', ');
-  const days = t => Math.floor(t / TICKS_PER_DAY), pct = v => `${Math.round(v * 100)}%`, ga = (m, f) => female ? f : m;
+  const days = t => Math.floor(t / TICKS_PER_DAY), ga = (m, f) => female ? f : m;
+  tags.unshift(...stateTags(e, ga, { asleep: brain.asleep, venom: h.venom, rad: g.mut || h.scar > 0 }));
   const tired = n.energy < (sp.napAt ?? 0.3);
   const stateLine = (h.venom ?? 0) > 0.5 ? `${ga('Envenenado', 'Envenenada')} · ${ga('lo', 'la')} picó una serpiente: el veneno le sigue doliendo un rato` : brain.asleep ? 'Se despierta con la energía llena o si oye peligro' : tired ? `${ga('Cansado', 'Cansada')} · busca dónde echarse a dormir` : '';
   // Los cuadros: cada necesidad con un número, una palabra que dice si está bien o mal, y qué significa al tocarla.
@@ -1096,23 +1140,20 @@ function showPanel() {
     social(sp) ? ['pals', 'Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a', v => v >= 0.7 ? ga('Acompañado', 'Acompañada') : v >= 0.45 ? ga('Medio solo', 'Medio sola') : ga('Solo', 'Sola')] : null, LIFE.fat(n.fat ?? 0, ga)],
   { ...MEANS, nrg: `lo descansado que está. Debajo del ${Math.round((sp.napAt ?? 0.3) * 100)}% busca dónde echarse a dormir.` });
   // Las secciones: una línea de resumen siempre a la vista; se abren al tocarlas (y se recuerda cuáles quedaron abiertas).
-  const say = thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick) || denText(world, grid, e, clock.tick) || bearDenText(world, grid, e), diet = dietText(brain, spId), own = killText(world, brain, world.get(e, 'Position').x, world.get(e, 'Position').y, clock.tick, female);
+  const say = thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick) || denText(world, grid, e, clock.tick) || bearDenText(world, grid, e), own = killText(world, brain, world.get(e, 'Position').x, world.get(e, 'Position').y, clock.tick, female);
   const cue = brain.hes && clock.tick < brain.hes.until ? 'duda entre dos cosas' : brain.air ? 'levanta el hocico y huele el viento' : brain.job?.type === 'Track' ? 'va con la nariz al suelo, siguiendo el rastro' : '';
   const sight = Math.round(sightOf(world, e, mind));
   const secs = [
-    moodSec(e, female, lifeText(world, e, clock.tick) ? `<p class="why">${lifeText(world, e, clock.tick)}</p>` : ''),
-    ['piensa', 'Piensa', say ? `«${say}»` : wants ? `Ganas de ${wants}` : 'Está por decidir qué hacer',
-      `${say ? `<p class="say">«${say}»</p>` : ''}${plan ? `<p class="why">Su plan: ${plan}</p>` : ''}${cue ? `<p class="why">Se le nota en el cuerpo: ${cue}.</p>` : ''}${wants ? `<p class="why">Sus ganas ahora: ${wants}.</p>` : '<p class="why">Está por decidir qué hacer.</p>'}${lessonsText(brain, clock.tick) ? `<p class="why">Aprendió: ${lessonsText(brain, clock.tick)}.</p>` : ''}`],
+    moodSec(e, female, rows('info', lifeText(world, e, clock.tick))),
+    thinkSec({ say, plan, wants, cue, learnt: lessonsText(brain, clock.tick) }),
     radSec(g.mut, h.scar, female),
-    social2 || warren ? ['grupo', 'Grupo', (social2 || warren).split(/[:.]/)[0], `${social2 ? `<p class="why">${social2}</p>` : ''}${warren ? `<p class="why">${warren}</p>` : ''}`] : null,
-    diet || own ? ['come', 'Come', own ? own.split('. ')[0] : diet.replace(/<[^>]+>/g, '').replace(/^Come:? /, ''), `${own ? `<p class="why"><b>${own}</b></p>` : ''}${diet ? `<p class="why">${diet}</p>` : ''}`] : null,
-    ['como', 'Cómo es', traits, `<div class="meters">${traitMeters(mind)}</div>${driftText(brain, female) ? `<p class="why">Cambió con la vida: ${driftText(brain, female)}.</p>` : ''}`],
-    ['sentidos', 'Sentidos', `Ve ${sight} casillas · recuerda ${mem.length ? `${mem.length} ${mem.length === 1 ? 'cosa' : 'cosas'}` : 'nada todavía'}`,
-      `<div class="kvs wide"><span>Vista${clock.isNight && !sp.nocturnal ? ' (de noche)' : ''}<b>${sight} casillas ${hunter(sp) ? 'al frente' : 'alrededor'}</b></span><span>Oído<b>${Math.round(hearRange(world, e, 7, mind))} casillas</b></span>${NOSE[spId] ? `<span>Olfato<b>${noseWord(NOSE[spId])}</b></span>` : ''}</div>
-      ${noseLine(brain, spId, world.get(e, 'Position'))}<p class="why">${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar.'}</p>${mapList(brain, world.get(e, 'Position'), spId)}`],
-    ['vida', 'Vida', `${days(a.ticks)} de ${days(a.max)} días · ${fam.children} ${fam.children === 1 ? 'cría' : 'crías'}`,
-      `<div class="kvs"><span>Edad<b>${days(a.ticks)} / ${days(a.max)} d</b></span><span>Crías<b>${fam.children}</b></span><span>Velocidad<b>${pct(g.speed)}</b></span><span>Resistencia<b>${pct(g.stamina)}</b></span><span>Tamaño<b>${pct(g.size)}</b></span><span>Fertilidad<b>${pct(g.fertility)}</b></span></div>
-      ${bloodText(spId, g, fam) ? `<p class="why">${bloodText(spId, g, fam)}</p>` : ''}<p class="why">Los genes los hereda de sus padres: 100% es el promedio de su especie.</p>${carry}`],
+    social2 || warren ? sec('grupo', 'Su grupo', (social2 || warren).split(/[:.]/)[0], `${rows('pals', social2)}${rows('home', warren)}`) : null,
+    foodSec(brain, spId, own),
+    sec('como', 'Cómo es', traits, poles(mind, ga) + driftRows(driftText(brain, female))),
+    sensesSec({ sight, front: hunter(sp), night: clock.isNight && !sp.nocturnal, ear: Math.round(hearRange(world, e, 7, mind)), nose: NOSE[spId], mem, extra: noseLine(brain, spId, world.get(e, 'Position')), map: mapList(brain, world.get(e, 'Position'), spId) }),
+    sec('vida', 'Su vida', `${days(a.ticks)} de ${days(a.max)} días · ${kidsText(fam.children).toLowerCase()}`,
+      `${ageBar(days(a.ticks), days(a.max))}${row('egg', kidsText(fam.children))}${inv ? head('Lleva encima') + (Object.values(inv.items).some(n => n > 0) ? thingChips(Object.keys(inv.items).filter(k => inv.items[k] > 0), k => inv.items[k]) : row('sack', 'Nada')) + row('info', `Puede llevar hasta ${inv.cap}`) : ''}
+      ${head('Lo que heredó de sus padres')}${gene('Velocidad', g.speed)}${gene('Resistencia', g.stamina)}${gene('Tamaño', g.size)}${gene('Fertilidad', g.fertility)}<p class="note">La raya del medio es lo normal en su especie.</p>${rows('gene', bloodText(spId, g, fam))}`),
   ].filter(Boolean);
   setPanel(el, {
     img: animalPic(e), title: displayName(world, e), sub: `${sex} · ${stage} · generación ${fam.generation}`,
@@ -1731,8 +1772,9 @@ function fishCard(f) {
 }
 // Las cuevas, oseras y madrigueras arman su texto en world/: un párrafo de qué es y otros «Título: detalle», que acá van cada uno a su sección.
 const DEN_SECS = [[/^(Despensa|Todavía no tiene)/, 'despensa', 'Despensa'], [/^(Viven? acá|Acá vive|De quién es|La dueña)/, 'viven', 'Viven'], [/^Lo que pasó/, 'historia', 'Historia'], [/^A esta camada/, 'come', 'Comen']];
+const DEN_ICON = { despensa: 'chest', viven: 'pals', historia: 'scroll', come: 'meat', quejas: 'alarm' };
 function denSecs(html) {
-  return [...html.matchAll(/<p class="why">(.*?)<\/p>/gs)].map(([, t]) => { const [, k, name] = DEN_SECS.find(d => d[0].test(t)) ?? [0, 'quejas', 'Quejas'], text = t.replace(/^(Despensa|Viven acá|De quién es|La dueña|Lo que pasó): /, '').replace(/^./, c => c.toUpperCase()); return sec(k, name, text, why(text)); });
+  return [...html.matchAll(/<p class="why">(.*?)<\/p>/gs)].map(([, t]) => { const [, k, name] = DEN_SECS.find(d => d[0].test(t)) ?? [0, 'quejas', 'Quejas'], text = t.replace(/^(Despensa|Viven acá|De quién es|La dueña|Lo que pasó): /, '').replace(/^./, c => c.toUpperCase()); return sec(k, name, split(text)[0], rows(DEN_ICON[k], text)); });
 }
 const DEN_TILES = { Cavada: ['dig', 'cuánto llevan cavado. Con 100% está terminada.'], Despensa: ['food', 'la comida guardada adentro, contra la que entra.'], Rota: ['crack', 'cuánto se derrumbó. La arreglan cavando de nuevo.'], Cama: ['bed', 'el pasto y las hojas que juntó para dormir.'], Techo: ['home', 'qué tan firme está el techo.'] };
 const denParts = c => ({ title: c.title, act: c.act, tiles: c.bars.map(([l, v, color]) => res(DEN_TILES[l][0], l, v, color, null, DEN_TILES[l][1], l, l === 'Rota')), secs: denSecs(c.body), body: c.body.replace(/<p class="why">.*?<\/p>/gs, '') });
@@ -1741,7 +1783,7 @@ const vitalTiles = o => vitalsOf(o, clock.tick) && livingTiles([LIFE.hp(o.vh, m 
 const critterPic = k => { const id = { pfish: 'fish', tadpole: 'frog', bee: 'hive', ant: 'anthill' }[k] ?? k; return lifeIcon(id) ?? iconHD(id) ?? iconURL(id) ?? null; };
 // Ficha de lo tocado (o null si ya no está: el pato se fue, la mariposa murió...): nombre, qué hace y, en el detalle, qué es.
 // Lo que le dejó la radiación (world/mutants.js): una sección más de la ficha.
-const radSec = (mut, scar, fem) => { const t = radText(mut, scar, fem); return sec('rad', 'Radiación', t, why(`${t}.`)); };
+const radSec = (mut, scar, fem) => { const t = radText(mut, scar, fem); return t ? sec('rad', 'Radiación', split(t)[0], rows(stateURL('radiacion'), t), stateURL('radiacion')) : null; };
 function thingCard(t) {
   const pic = k => lifeIcon(k) ?? iconHD(k) ?? iconURL(k) ?? null;
   const card = (html, img) => {
@@ -1774,25 +1816,22 @@ function thingCard(t) {
       o.dies ? ['life', 'Vida', (o.dies - tick) / Math.max(1, o.dies - (o.vb ?? o.born ?? tick)), '#8fd45f', v => v > 0.5 ? 'Joven' : v > 0.2 ? 'Madura' : 'Al final'] : null],
     { ...MEANS, fat: 'la grasa que guardó: con eso aguanta los viajes largos sin comer y le da leche a su cría.' });
     const top = o.why?.[0]?.[0] ?? feelings(o, tick, clock.isNight)[0]?.[0], say = (hasBody(o) && vitalThought(world, o.e, tick, fem)) || thoughtC(o, tick, top);
-    const plan = planText(o, tick), wants = critterWants(o, tick, clock.isNight), rel = [o.k ? troopText(grid, o, tick) || whaleText(grid, o, tick) || shoalText(grid, o, tick) || duckText(grid, o, tick) : '', o.k ? relationsText(o, grid.critters, tick) : '', o.k ? critterEthText(o, tick, grid.critters) : ''].filter(Boolean).join(' · '), diet = dietText(o);
+    const plan = planText(o, tick), wants = critterWants(o, tick, clock.isNight), rel = [o.k ? troopText(grid, o, tick) || whaleText(grid, o, tick) || shoalText(grid, o, tick) || duckText(grid, o, tick) : '', o.k ? relationsText(o, grid.critters, tick) : '', o.k ? critterEthText(o, tick, grid.critters) : ''].filter(Boolean).join(' · ');
     const sight = Math.round(sightC(o, clock.isNight)), desc = c.body ? c.body.replace(/<[^>]+>/g, '') : '';
     c.secs = [
       hasBody(o) ? moodSec(o.e, fem) : null,
-      ['piensa', 'Piensa', say ? `«${say}»` : wants ? `Ganas de ${wants}` : 'Está por decidir qué hacer',
-        `${say ? `<p class="say">«${say}»</p>` : ''}${plan ? `<p class="why">Su plan: ${plan}</p>` : ''}${o.pose && tick < o.pose.until ? `<p class="why">Se le nota en el cuerpo: ${bodyText(o.pose)}.</p>` : ''}${wants ? `<p class="why">Sus ganas ahora: ${wants}.</p>` : '<p class="why">Está por decidir qué hacer.</p>'}${lessonsText(o, tick) ? `<p class="why">Aprendió: ${lessonsText(o, tick)}.</p>` : ''}`],
+      thinkSec({ say, plan, wants, cue: o.pose && tick < o.pose.until ? bodyText(o.pose) : '', learnt: lessonsText(o, tick) }),
       radSec(o.mut, o.scar, fem),
-      rel ? ['grupo', 'Grupo', rel.split(/[,;.·]/)[0], `<p class="why">${rel[0].toUpperCase()}${rel.slice(1)}.</p>`] : null,
-      diet ? ['come', 'Come', diet.replace(/<[^>]+>/g, '').replace(/^Come:? /, ''), `<p class="why">${diet}</p>`] : null,
-      ['como', 'Cómo es', (words.length ? words : [ga('tranquilo y parejo', 'tranquila y pareja')]).join(', '), `<div class="meters">${traitMeters(m)}</div>${driftText(o, fem) ? `<p class="why">Cambió con la vida: ${driftText(o, fem)}.</p>` : ''}`],
-      ['sentidos', 'Sentidos', `Ve ${sight} casillas · recuerda ${mem.length ? `${mem.length} ${mem.length === 1 ? 'cosa' : 'cosas'}` : 'nada todavía'}`,
-        `<div class="kvs wide"><span>Vista${clock.isNight && !S.noct ? ' (de noche)' : ''}<b>${sight} casillas ${S.hunter ? 'al frente' : 'alrededor'}</b></span><span>Oído<b>${Math.round(hearC(o))} casillas</b></span>${NOSE[o.k] ? `<span>Olfato<b>${noseWord(NOSE[o.k])}</b></span>` : ''}</div>
-        ${noseLine(o, o.k, o)}<p class="why">${mem.length ? `Recuerda ${mem.join(', ')}.` : 'Todavía no recuerda ningún lugar.'}</p>${mapList(o, o, o.k)}`],
-      o.age != null ? ['vida', 'Vida', `${days(o.age)} de ${days(o.agemax)} días · ${o.fam?.[3] ?? 0} ${(o.fam?.[3] ?? 0) === 1 ? 'cría' : 'crías'}`,
-        `<div class="kvs"><span>Edad<b>${days(o.age)} / ${days(o.agemax)} d</b></span><span>Generación<b>${o.gen ?? 0}</b></span><span>Crías<b>${o.fam?.[3] ?? 0}</b></span>${o.k === 'krill' && o.n ? `<span>Vale por<b>${Math.round(o.n).toLocaleString('es')}</b></span>` : ''}</div>
-        ${o.k === 'krill' ? '<p class="why">Un enjambre de krill son miles de bichitos iguales: cada uno de estos representa a muchos, que nacen, comen y mueren juntos. Cuando una ballena o una sardina come, le saca unos cuantos.</p>' : ''}`] : null,
-      desc ? ['es', 'Qué es', desc.split(/[.;:]/)[0].slice(0, 70), c.body] : null,
+      rel ? sec('grupo', 'Su grupo', cap(rel.split(/[,;.·]/)[0]), rows('pals', rel)) : null,
+      foodSec(o, idOf(o)),
+      sec('como', 'Cómo es', (words.length ? words : [ga('tranquilo y parejo', 'tranquila y pareja')]).join(', '), poles(m, ga) + driftRows(driftText(o, fem))),
+      sensesSec({ sight, front: S.hunter, night: clock.isNight && !S.noct, ear: Math.round(hearC(o)), nose: NOSE[o.k], mem, extra: noseLine(o, o.k, o), map: mapList(o, o, o.k) }),
+      o.age != null ? sec('vida', 'Su vida', `${days(o.age)} de ${days(o.agemax)} días · ${kidsText(o.fam?.[3]).toLowerCase()}`,
+        `${ageBar(days(o.age), days(o.agemax))}${row('egg', kidsText(o.fam?.[3]))}${o.k === 'krill' && o.n ? row('pals', `Vale por ${Math.round(o.n).toLocaleString('es')} krill`) : ''}
+        ${o.k === 'krill' ? rows('info', 'Un enjambre de krill son miles de bichitos iguales. Cada uno de estos representa a muchos, que nacen, comen y mueren juntos. Cuando una ballena o una sardina come, le saca unos cuantos.') : ''}`) : null,
+      desc ? sec('es', 'Qué es', firstLine(c.body), points(c.body)) : null,
     ];
-    if (o.mut || o.scar > 0) c.tags = [c.tags, tag('Secuela de la radiación', '', stateURL('radiacion'))].flat();
+    c.tags = [...stateTags(hasBody(o) ? o.e : null, ga, { asleep, rad: o.mut || o.scar > 0 }), c.tags].flat();
     c.body = null;
     return c;
   };
@@ -1835,7 +1874,7 @@ function thingCard(t) {
     if (!grid.coalMines?.includes(o)) return null;
     const v = villageById(village, o.v), c = mineCard(world, grid, o, v ? factionOf(v).name : '', e => nameOf(world, e));
     const log = (o.log ?? []).map(l => `Día ${Math.floor(l.t / TICKS_PER_DAY) + 1}: ${l.txt}`);
-    return { img: minePic(o), title: c.title, act: c.act, tiles: c.bars.map(([l, q, color, num]) => l === 'Obra' ? res('build', l, q, color, null, 'cuánto llevan abierto de la entrada.') : res('stone', l, q, color, num, 'el que queda en la veta. Lo que se saca no vuelve.')), secs: [sec('historia', 'Historia', log[0], why(log.join('<br>')))], body: c.body };
+    return { img: minePic(o), title: c.title, act: c.act, tiles: c.bars.map(([l, q, color, num]) => l === 'Obra' ? res('build', l, q, color, null, 'cuánto llevan abierto de la entrada.') : res('stone', l, q, color, num, 'el que queda en la veta. Lo que se saca no vuelve.')), secs: [sec('historia', 'Historia', log[0], log.map(t => row('scroll', t)).join(''))], body: c.body };
   }
   if (t.k === 'cave') {
     const bear = caveBears(world, grid, t.i, clock.tick), bats = caveBats(grid, t.i), many = `${bats} ${bats === 1 ? 'murciélago' : 'murciélagos'}`;

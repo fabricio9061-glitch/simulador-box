@@ -187,9 +187,13 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **Íconos chicos** (`ui/icons.js`, v270): 16x16 (engranaje, pantalla y dado, 20x20), luz de arriba a la izquierda y sin contorno negro. Un edificio en su ficha es su propio dibujo a la mitad (`townIcon`), nunca un ícono aparte.
 
-- **Íconos de estado** (`render/status-icons.js`, v335): hasta 13x13 más el borde, con el punto del cuerpo del que lo lleva (de lejos, a 0,62). El borde se pone solo: el color que toca, por 0,42. Ánimo, siempre una nube o el remolino; salud, un objeto. Nada de caritas ni cruz roja. Un estado nuevo va en `ART` y en `statesOf`, y la ficha usa el mismo con `stateURL`.
+- **Íconos de estado** (`render/status-icons.js`, v335; desde la v341 solo en la ficha, nunca sobre la cabeza): hasta 13x13 más el borde. El borde se pone solo: el color que toca, por 0,42. Ánimo, siempre una nube o el remolino; salud, un objeto. Nada de caritas ni cruz roja. Un estado nuevo va en `ART`, y la ficha lo muestra con `stateURL` desde `stateTags` (`main.js`).
 
 ![Íconos de estado, v335](img/iconos-estado.png)
+
+- **Secciones de la ficha** (`ui/icons-card.js` y `ui/card-bits.js`, v341): cada sección lleva su dibujo de 9x9 al doble (18x18), en un cuadro de 30x30, con el nombre y debajo el resumen entero (nunca cortado con puntos suspensivos). Los dibujos son la misma familia que las marcas del mapa. Adentro no van párrafos: fichitas con dibujo (`chips`), cuadros de dato (`facts`), barras (`wantBars`, `gene`, `ageBar`), una marca entre dos puntas (`pole`, `nerves`), pasos (`planSteps`) o renglones de una oración (`row`, `rows`). Lo que se repite va una sola vez: la comida favorita es una fichita dorada, no otra oración.
+
+![Fichas con todas las secciones abiertas, v341](img/fichas-secciones.png)
 
 - **Medallas de los logros** (`ui/medals.js`, v280): 48x48, aro redondeado de bronce, plata u oro con seis tonos, y adentro un cielo de tres franjas, una lomita y los sprites del juego. Sin ganar, la misma medalla en los verdes grises del panel.
 

@@ -10,7 +10,6 @@ import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
 import { critterRig, putRig, sear, KID } from './critter-rig.js?v=339';
 import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=339';
-import { drawState } from './status-icons.js?v=339';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
 import { fishFrame } from './fish.js?v=339';
@@ -282,7 +281,6 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
     const bob = !far && V?.injury && V.injury.sev > 0.12 && moving ? Math.max(0, Math.sin(timeMs / 110 + c.ph * 5)) * V.injury.sev * 1.6 * S : 0;   // renguea: cabecea al andar
     const x = cam.x + c.rx * t, gy = cam.y + c.ry * t, y = gy - c.rz * t + bob;
     if (x < -40 || x > vw + 40 || y < -40 || gy > vh + 40) continue;
-    if (!far && V && (V.ill?.sev > 0.25 || V.injury?.sev > 0.25)) drawState(ctx, V.ill?.sev > 0.25 ? 'infeccion' : 'herido', x, y - 11 * S, Math.max(S, SB * 0.6), timeMs + c.ph * 900);   // enfermo o lastimado: se le nota arriba
     const face = c.face ?? 1, tl = lean(c, grid, face);
     if (c.s === 'bring' && !far && (c.k === 'owl' || c.k === 'eagle')) drawCatch(ctx, x, y + (c.k === 'owl' ? 4 : 5) * S, S, c.ate, face);   // la presa, entre las garras
     burnStart(ctx, grid, c, x, y, S, timeMs, lit);                       // si se está quemando: las llamas de atrás y lo chamuscado

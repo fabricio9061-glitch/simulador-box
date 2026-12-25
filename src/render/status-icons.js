@@ -1,7 +1,8 @@
-// Lo que le pasa a alguien, dibujado sobre la cabeza: enfermo (según de qué), en tratamiento, lastimado, nervioso, en crisis y dormido.
+// Lo que le pasa a alguien, dibujado en su ficha: enfermo (según de qué), en tratamiento, lastimado, nervioso, en crisis y dormido.
+// Hasta la v340 iba sobre la cabeza; el dueño lo pidió solo en la ficha (v341): en el mapa no se dibuja nada arriba de nadie.
 // Una sola familia para todos. El ánimo es siempre una nube (gris con rayo, azul con lluvia, roja que chispea) o el remolino del que
 // anda perdido; la salud es una cosa que se reconoce (termómetro, bicho verde, trébol, cruz de hojas, venda).
-// Mismo punto que el cuerpo del que lo lleva, luz de arriba a la izquierda y borde del color de cada parte, nunca negro.
+// Luz de arriba a la izquierda y borde del color de cada parte, nunca negro.
 // Un estado nuevo: su dibujo en ART (hasta 13x13, sin el borde, que se pone solo) y quién lo lleva, en statesOf.
 import { hueShadeHex } from './pixel-light.js';
 
@@ -63,7 +64,6 @@ function framesOf(k) {
   if (!baked.has(k)) baked.set(k, ART[k].slice(1).map(bake));
   return baked.get(k);
 }
-const frameAt = (k, ms) => { const f = framesOf(k); return f[Math.floor(ms / ART[k][0]) % f.length]; };
 
 // Qué se le ve a un aldeano: primero la salud, después el ánimo.
 export function statesOf(sick, mood, tick) {
@@ -74,44 +74,6 @@ export function statesOf(sick, mood, tick) {
   return out;
 }
 
-// Los de este cuadro se juntan y se dibujan al final, encima de todos: así nadie tapa el ícono de otro.
-// Si dos se pisan, el de más atrás sube lo justo (de a poco, sin saltar).
-let queue = [];
-const lift = new Map();
-// id: de quién es; x, y: el punto sobre su cabeza; q: cuánto mide un punto de su cuerpo.
-export function pushStates(id, states, x, y, q, ms) { if (states.length) queue.push({ id, states, x, y, q, ms }); }
-export function drawStates(ctx) {
-  const placed = [];
-  queue.sort((a, b) => b.y - a.y);
-  for (const s of queue) {
-    const imgs = s.states.map(k => frameAt(k, s.ms)), w = (imgs.reduce((n, i) => n + i.width, 0) + imgs.length - 1) * s.q, h = Math.max(...imgs.map(i => i.height)) * s.q, x = s.x - w / 2;
-    let y = s.y - h;
-    for (let n = 0; n < 4; n++) { const o = placed.find(p => x < p[0] + p[2] && x + w > p[0] && y < p[1] + p[3] && y + h > p[1]); if (!o) break; y = o[1] - h; }
-    placed.push([x, y, w, h]);
-    const want = (s.y - h - y) / s.q, was = lift.get(s.id) ?? want, up = Math.abs(want - was) < 0.3 ? want : was + (want - was) * 0.15;
-    lift.set(s.id, up);
-    const bob = Math.round(Math.sin(s.ms / 420) * 0.8) * s.q;               // sube y baja de a un punto
-    let at = x;
-    for (const i of imgs) { ctx.drawImage(i, at, s.y - (i.height + up) * s.q + bob, i.width * s.q, i.height * s.q); at += (i.width + 1) * s.q; }
-  }
-  if (lift.size > 400) lift.clear();
-  queue = [];
-}
-// Uno suelto, con el pie en (x, y): el de las criaturas chicas.
-export function drawState(ctx, k, x, y, q, ms) {
-  const i = frameAt(k, ms);
-  ctx.drawImage(i, x - i.width * q / 2, y - i.height * q + Math.round(Math.sin(ms / 420) * 0.8) * q, i.width * q, i.height * q);
-}
-// Dormido: tres zetas que suben y se apagan. deep: sueño profundo (invernando), más grandes y lentas. side: hacia qué lado.
-export function drawZ(ctx, x, y, q, ms, side = 1, deep = false) {
-  const period = deep ? 2800 : 2000, was = ctx.globalAlpha;
-  for (let k = 0; k < 3; k++) {
-    const t = ((ms + k * period / 3) % period) / period, i = framesOf(deep || t > 0.4 ? 'Z' : 'z')[0], m = deep ? 1.25 : 1;
-    ctx.globalAlpha = was * Math.min(1, t * 8, (1 - t) * 1.8);
-    ctx.drawImage(i, x + side * Math.round(t * 13 + Math.sin(t * 6 + k)) * q - i.width * q * m / 2, y - Math.round(t * 27) * q - i.height * q * m, i.width * q * m, i.height * q * m);
-  }
-  ctx.globalAlpha = was;
-}
 // Para la ficha: el mismo dibujo, centrado en 16x16.
 const urls = new Map();
 export function stateURL(k) {

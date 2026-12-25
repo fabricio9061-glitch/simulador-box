@@ -4,7 +4,6 @@ import { TILE } from './terrain-render.js';
 import { digOf } from './ground.js?v=339';
 import { drawDigPick } from './diggings.js?v=339';
 import { BODY } from './hd.js';
-import { drawZ } from './status-icons.js?v=339';
 
 // who: { zz: cuántos duermen adentro, dig: si hay uno cavando }.
 export function drawBearDen(ctx, cam, grid, o, who, timeMs, sel = false) {
@@ -19,6 +18,6 @@ export function drawSleepers(ctx, grid, cx, foot, S, timeMs) {
     ctx.globalAlpha = 0.4 * Math.sin(t * Math.PI); ctx.fillStyle = '#ffffff';
     ctx.fillRect(Math.round((cx + Math.sin(t * 5 + k) * 2 * S) / S) * S - r / 2, foot - (9 + t * 14) * S, r, r);
   }
-  ctx.globalAlpha = 1; drawZ(ctx, cx + 8 * S, foot - 16 * S, S * BODY * 1.5, timeMs, 1, true);
+  ctx.globalAlpha = 1;
   ctx.restore();
 }
