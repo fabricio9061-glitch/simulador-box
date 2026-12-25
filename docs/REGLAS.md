@@ -98,6 +98,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - **Sin emojis como íconos:** dibujos pixel art propios.
 - Paleta Bosque, pocos íconos, sin agrupar animales por bioma. Medidas en [ARTE.md](ARTE.md).
 - **Hay una sección de poderes, «Divinidad», en la barra de abajo** (25 dic: "donde yo como god pueda por ejemplo seleccionar tocar agarrar a una criatura y la pueda arrastrar o también lanzar un rayo crear un tornado etc"). Todo poder nuevo va ahí. Se puede agarrar a cualquiera y soltarlo en cualquier lado; sigue siendo el mismo y reacciona solo.
+- **Los planos de construcción se pueden esconder** (25 dic: "algun boton abajo para desactivar o activar planes de construcccion"): botón «Planos» en Ver. Lo entendimos como mostrarlos u ocultarlos en el mapa, sin frenar la construcción.
 - **Hay bombas, meteoritos y un bioma radiactivo** (25 dic: "Agrega bombas y meteoritos y también un bioma radiactivo que se active luego de la explosión de una bomba muy grande", con capturas de WorldBox). Sirve la idea, no el arte ni los nombres de ese juego. La tierra radiactiva aparece solo con la bomba gigante, nunca sola.
 - **El juego se llama Wildmote** (25 dic; lo eligió entre Islario, Lumbre, Islas Vivas y Wildmote).
 - **El ícono es la fogata** (25 dic: "Me gusta lo de la fogata"): una persona y un lobo frente al fuego. La eligió entre cinco ideas.

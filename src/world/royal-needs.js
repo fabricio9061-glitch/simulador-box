@@ -9,14 +9,14 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { allVillages, factionOf, territoryRadius } from './kingdoms.js';
-import { capitalsOf, realmId, realmName, rankLabel, tieRealms, townsOf } from './realm.js?v=325';
-import { temperOf } from './society.js?v=325';
+import { capitalsOf, realmId, realmName, rankLabel, tieRealms, townsOf } from './realm.js?v=326';
+import { temperOf } from './society.js?v=326';
 import { relation, setState } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { demand } from './build.js';
 import { canQuarry } from './quarry.js';
-import { callSettlers } from './settlers.js?v=325';
-import { SOME, THE, claimAt, log, tell } from './claims.js?v=325';
+import { callSettlers } from './settlers.js?v=326';
+import { SOME, THE, claimAt, log, tell } from './claims.js?v=326';
 
 const TPD = TICKS_PER_DAY, HOST = 8, KIND = { stone: 1, iron: 2, gold: 3, obsidian: 4 }, FOODS = ['bread', 'wheat', 'berries', 'fish', 'meat', ...GOOD_FOOD_LIST];
 const inv = (w, v) => (v.storage != null ? w.get(v.storage, 'Inventory') : null);

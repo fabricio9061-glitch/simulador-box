@@ -3,9 +3,9 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame } from '../render/plants.js?v=325';
-import { houseFrame } from '../render/houses.js?v=325';
-import { GOD_ART } from './icons-god.js?v=325';
+import { half, treeFrame } from '../render/plants.js?v=326';
+import { houseFrame } from '../render/houses.js?v=326';
+import { GOD_ART } from './icons-god.js?v=326';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -109,6 +109,10 @@ const ART = {
     p.each((x, y) => { const a = (x - 29 + (y - 8)) / 1.42, b = (x - 29 - (y - 8)) / 1.42; return Math.abs(a) < 8 && Math.abs(b) < 4.4 ? [ROCK, 4.4 - a * 0.22 - (b < -3 ? -1.2 : b > 2.8 ? 1.8 : 0) - (Math.abs(a) > 6.6 ? 0.8 : 0)] : null; });
   },
   home(p) { clod(p); p.put(half(houseFrame(1)), 4, 3); for (let i = 0; i < 7; i++) { p.dot(28 + i, 32 - (i >> 2), WHEAT, 2 + i % 3); p.dot(28 + i, 31 - (i >> 2) - (i & 1), WHEAT, 4); } },
+  plans(p) {                                                                // una choza trazada, transparente, como se ve en el mapa
+    clod(p); p.x.globalAlpha = 0.6; p.put(half(houseFrame(1)), 4, 3); p.x.globalAlpha = 1;
+    for (let i = 0; i < 30; i++) if (i % 5 < 3) for (const [x, y] of [[5 + i, 5], [5 + i, 34], [5, 5 + i], [34, 5 + i]]) for (const k of [0, 1]) p.dot(x + (x === 5 || x === 34 ? k * (x === 5 ? 1 : -1) : 0), y + (y === 5 || y === 34 ? k * (y === 5 ? 1 : -1) : 0), GOLD, 4 - k);
+  },
   speed(p) {                                                                // reloj de arena
     p.each((x, y) => {
       const u = x + 0.5 - 20, v = y + 0.5 - 20, q = Math.abs(v);

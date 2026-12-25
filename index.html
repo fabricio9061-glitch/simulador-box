@@ -503,6 +503,7 @@ button,select,input{touch-action:manipulation}
   .tiles.long:not(.many) .tile{flex:0 0 auto;min-width:62px;padding:4px 5px 5px}      /* muchas: se corren con el dedo, como en Vida */
   .tiles:not(.many) .tile img{width:40px;height:40px;margin:0}      /* estos dibujos llenan todo el cuadro */
   .tile span{white-space:nowrap}
+  .tiles:not(.many) .tile span{font-size:9.6px;letter-spacing:-.035em}           /* siete botones en Ver: que «Sin menús» no se salga */
   .dfoot,.legend{display:none}                                      /* el tamaño del pincel sale al elegir la herramienta */
   .drawer.tall{max-height:calc(100vh - var(--dockH) - var(--st) - 62px);max-height:calc(100dvh - var(--dockH) - var(--st) - 62px)}
   .drawer.tall .tiles.many{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));overflow-x:hidden;overflow-y:auto}
@@ -797,6 +798,6 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 </main>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=325" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=326" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>

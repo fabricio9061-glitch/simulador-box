@@ -2,50 +2,54 @@ import { wetAt as inWater } from '../world/anywhere.js';
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=325';
+import { drawCave } from './caves.js?v=326';
 import { drawBearDen } from './bear-den.js';
 import { fruitLevel } from '../world/harvest.js';
-import { drawBorders } from './borders.js?v=325';
-import { drawWallPiece, GROUND } from './walls.js?v=325';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=325';
+import { settings } from '../core/settings.js?v=326';
+import { drawBorders } from './borders.js?v=326';
+import { drawWallPiece, GROUND } from './walls.js?v=326';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=326';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=325';
+import { drawHoneyDrip } from './insects.js?v=326';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=325';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=325';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=326';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=326';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=325';
-import { humanRig, humanFar } from './rig-human.js?v=325';
-import { dressed } from './realm-cloth.js?v=325';
-import { drawFlag } from './flags.js?v=325';
+import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=326';
+import { humanRig, humanFar } from './rig-human.js?v=326';
+import { dressed } from './realm-cloth.js?v=326';
+import { drawFlag } from './flags.js?v=326';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=325';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=325';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=325';
+import { framed } from './build-kit.js?v=326';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=326';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=326';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js?v=325';
-import { tallItems, drawTall } from './flowers.js?v=325';
-import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=325';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=325';
+import { drawDead, heapFrame } from './dead.js?v=326';
+import { tallItems, drawTall } from './flowers.js?v=326';
+import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=326';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=326';
 import { searNow } from '../world/sear.js';
-import { markItems, drawMark } from './landmarks.js?v=325';
+import { markItems, drawMark } from './landmarks.js?v=326';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=325';
+import * as CRITTERS from './critters.js?v=326';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
 
+// El plano de la casilla, o 0 si están escondidos (Ver → Planos): ahí se sigue viendo lo que ya estaba en pie, como la
+// empalizada que espera su muro.
+const planSeen = (grid, i) => (settings.plans ? grid.plan[i] : 0);
 const TICKS_HALF_DAY = TICKS_PER_DAY / 2;
 // El plano se ve como el edificio terminado, transparente (el muelle y la plaza tienen su propio dibujo).
 const PLAN_ART = { 5: 'barracks', 6: 'mill', 7: 'smithy', 9: 'healer', 12: 'granary', 13: 'apiary', 15: 'tavern', 16: 'press' };
@@ -423,7 +427,7 @@ function wallItems(grid, cam, vw, vh, list) {
   const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 1), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 3);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * grid.w + tx, k = grid.built[i];
-    if (!grid.plan[i] && GROUND[k]) list.push({ wall: i, kind: k, x: tx, y: ty + GROUND[k] / 16 });
+    if (!planSeen(grid, i) && GROUND[k]) list.push({ wall: i, kind: k, x: tx, y: ty + GROUND[k] / 16 });
   }
 }
 function treeItems(grid, cam, vw, vh, list) {
@@ -735,7 +739,7 @@ function drawBuilds(ctx, grid, cam, vw, vh) {
   const x0 = Math.max(0, Math.floor(-cam.x / t) - 1), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
   const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 1), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 3);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    const i = ty * grid.w + tx, plan = grid.plan[i], kind = plan || grid.built[i];
+    const i = ty * grid.w + tx, plan = planSeen(grid, i), kind = plan || grid.built[i];
     if (!kind || (!plan && kind === 14)) continue;                           // el empedrado de la plaza ya se dibujó
     const x = cam.x + tx * t, y = cam.y + ty * t;
     if (GROUND[kind]) {                                       // de cerca, las terminadas se ordenan con los demás
