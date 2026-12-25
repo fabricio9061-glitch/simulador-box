@@ -2,9 +2,9 @@
 // De arriba a abajo: retrato con nombre y un renglón, etiquetas, qué hace o cómo está ahora (en ámbar), los cuadros con ícono,
 // número y palabra (tocar uno lo explica) y las secciones plegables: dibujo, nombre y resumen entero, sin cortar. Lo de adentro se arma con ui/card-bits.js. main.js solo dice qué va en cada parte:
 //   { img, title, sub, tags, act, tiles, secs }   (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=345';
-import { cardIcon } from './icons-card.js?v=345';
-import { points } from './card-bits.js?v=345';
+import { iconURL } from './icons.js?v=346';
+import { cardIcon } from './icons-card.js?v=346';
+import { points } from './card-bits.js?v=346';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));

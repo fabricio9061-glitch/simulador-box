@@ -2,10 +2,10 @@
 import { CAUSE, FOODWEB } from '../data/foodweb.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { LIST, flush, has, state, win } from '../core/achievements.js?v=345';
+import { LIST, flush, has, state, win } from '../core/achievements.js?v=346';
 import { SEASON_DAYS } from './seasons.js';
 import { allVillages } from './kingdoms.js';
-import { isCapital, realmId, townsOf } from './realm.js?v=345';
+import { isCapital, realmId, townsOf } from './realm.js?v=346';
 import { BUILD } from './build.js';
 
 const YEAR = SEASON_DAYS * 4, sum = o => Object.values(o ?? {}).reduce((a, b) => a + b, 0);

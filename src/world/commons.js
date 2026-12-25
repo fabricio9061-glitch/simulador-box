@@ -107,7 +107,7 @@ export function plazaSite(w, grid, center) {
   const [cx, cy] = center, structs = [];
   for (const e of w.query('Structure', 'Position')) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position');
-    structs.push([Math.floor(p.x), Math.floor(p.y), st.hall ? 2 : SMALL.has(st.kind) ? 0 : 1]);
+    structs.push([Math.floor(p.x), Math.floor(p.y), st.hall || st.kind === 'camp' || st.kind === 'storage' ? 2 : SMALL.has(st.kind) ? 0 : 1]);
   }
   let best = null, bs = Infinity;
   for (let dy = -18; dy <= 18; dy++) for (let dx = -18; dx <= 18; dx++) {
