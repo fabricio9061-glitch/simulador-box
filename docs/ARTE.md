@@ -232,7 +232,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 ![Peces y tiburón, antes y desde arriba, v258](img/peces-desde-arriba.jpg)
 
-- **Ballena nadando** (`whaleAbove`, v260), también desde arriba. No colea de costado como un pez: la cola, acostada, se acorta y se alarga. Cuanto más hondo, más teñida de agua; en la superficie, el lomo seco.
+- **Ballena nadando** (`whaleAbove`, v260), también desde arriba. No colea de costado como un pez: la cola, acostada, se acorta y se alarga. Cuanto más hondo, más teñida de agua. Desde la v297, costados, aletas y cola dejan pasar el agua (0,68 y 0,52) y no lleva contorno; al respirar asoma de a poco (`surf`, de 0 a 1) solo el medio del lomo, seco, de la cabeza a la mitad del cuerpo.
 
 ![Ballena, antes y desde arriba, v260](img/ballena-desde-arriba.jpg)
 
