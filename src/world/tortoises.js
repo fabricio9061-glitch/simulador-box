@@ -12,6 +12,8 @@
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
 // · Antes del invierno se entierran abajo de una mata y duermen hasta la primavera.
+import { smellsNest } from '../ai/jobs/dig-nest.js';
+import { pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
 import { floatText, burst } from '../core/fx.js';
@@ -203,7 +205,7 @@ function think(grid, rng, o, tick, env) {
 function besideOf(grid, i, o) {
   const x = i % grid.w, y = (i / grid.w) | 0;
   let best = null, bd = 99;
-  for (const [dx, dy] of [[-0.75, 0.3], [0.75, 0.3], [0, 0.75]]) {
+  for (const [dx, dy] of [[-0.62, 0.36], [0.62, 0.36], [0, 0.62]]) {
     const px = x + 0.5 + dx, py = y + 0.5 + dy, j = tile(grid, px, py);
     if (j < 0 || !grid.passable(Math.floor(px), Math.floor(py), false)) continue;
     const d = Math.hypot(px - o.x, py - o.y); if (d < bd) { bd = d; best = [px, py]; }
@@ -319,7 +321,7 @@ export function tortoiseReact(w, grid, rng, list, tick, env, closest) {
       const id = t.o.id, n = w.get(t.o.e, 'Needs'), hungry = (n?.hunger ?? 1) < 0.75;
       if (hungry && (id === 'fox' || id === 'snake') && soft > 0.45 && !(id === 'snake' && (c.sz ?? 1) > 0.3)) {   // una chiquita: el caparazón todavía es blando
         c.bitAt = tick + 40;
-        if (rng() < 0.35 * soft * (c.s === 'shell' ? 0.7 : 1)) {
+        if (rng() < 0.35 * soft * (c.s === 'shell' ? 0.7 : 1) && pounceOn(w, grid, t.o.e, c.x, c.y, tick, 40)) {
           die(c, hunterName(w, t.o.e)); burst(c.x, c.y, 'dust'); n.hunger = Math.min(1, n.hunger + (id === 'fox' ? 0.12 : 0.4));
           say(grid, 'torteaten', tick, 1500, c.x, c.y - 0.6, id === 'fox' ? 'Un zorro se comió una tortuguita' : 'Una serpiente se tragó una tortuguita', '#ffd890');
           continue;
@@ -354,10 +356,7 @@ export function tortoiseNests(w, grid, rng, tick, env, cs) {
       for (const e of w.query('Species', 'Position')) {
         const id = w.get(e, 'Species').id;
         if (!RAIDERS[id] || w.has(e, 'Livestock') || w.has(e, 'Carcass') || w.get(e, 'Brain')?.asleep) continue;
-        const p = w.get(e, 'Position'); if (Math.hypot(p.x - n.x, p.y - n.y) > 6 || rng() > 0.1 * smell) continue;
-        const k = Math.min(n.n, 2 + Math.floor(rng() * 3)); n.n -= k; burst(n.x, n.y, 'dust');
-        const nd = w.get(e, 'Needs'); if (nd) nd.hunger = Math.min(1, nd.hunger + k * 0.05);
-        tally(grid, 'tortugaNidoRoto'); news = `${RAIDERS[id]} desenterró un nido de tortuga de tierra y se comió ${k} ${k === 1 ? 'huevo' : 'huevos'}`;
+        const p = w.get(e, 'Position'); if (Math.hypot(p.x - n.x, p.y - n.y) > 6 || rng() > 0.1 * smell || !smellsNest(w, e, n, false, tick)) continue;   // va, escarba y come ahí (ai/jobs/dig-nest.js)
         break;
       }
     }

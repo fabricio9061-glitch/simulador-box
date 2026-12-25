@@ -5,6 +5,7 @@ import { TICKS_PER_DAY } from '../../core/time.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { floatText, burst } from '../../core/fx.js';
 import { tileOf } from '../senses.js';
+import { closeIn, muzzleOf, treeFood, FEET } from '../reach.js';
 import { mindOf, dangerAt, remember } from '../mind.js';
 import { coverAt, shelterAt } from '../../world/animal-life.js';
 import { groupOf, rankOf, kin } from '../herd.js';
@@ -177,6 +178,9 @@ export const ETHOLOGY_JOBS = {
         if (!beside(ctx, e, k, job)) return job.ok === false ? 'FAIL' : 'RUNNING';
         job.near = true; count(grid, 'regurgita');
       }
+      if (dist(w, e, k) > 2) { job.near = false; return 'RUNNING'; }     // el cachorro se corrió
+      { const q = w.get(k, 'Position'), at = closeIn(ctx, e, { x: q.x, y: q.y + FEET, r: muzzleOf(w, k) * 0.8 }, job.seat ??= {});   // boca con boca
+        if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING'; }
       kb.hold = { until: tick + 20, label: 'Come lo que le trajeron', score: 1.4, face: e };
       faceTo(w, e, w.get(k, 'Position').x);
       job.label = young ? 'Devuelve comida para los cachorros' : 'Devuelve comida para la madre que cría';
@@ -269,8 +273,10 @@ export const ETHOLOGY_JOBS = {
     step(ctx, e, job) {
       const { w, grid, tick } = ctx, n = w.get(e, 'Needs'), goat = w.get(e, 'Species').id === 'goat';
       if (!job.ok) return 'FAIL';
-      if (walking(ctx, e)) return 'RUNNING';
-      if (!job.at) { job.at = true; faceTo(w, e, job.tree % grid.w + 0.5); count(grid, goat ? 'cabraHojas' : 'ciervoHojas'); }
+      if (walking(ctx, e) && !job.near) return 'RUNNING';
+      const at = closeIn(ctx, e, treeFood(grid, job.tree), job);         // contra el tronco, donde llega a las ramas
+      if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
+      if (!job.at) { job.at = true; count(grid, goat ? 'cabraHojas' : 'ciervoHojas'); }
       job.label = goat ? (w.get(e, 'Sex')?.sex === 'F' ? 'Parada' : 'Parado') + ' en dos patas, come las hojas de arriba' : 'Ramoneando hojas de las ramas bajas';
       if (++job.t % 10 === 0) {
         if (!grid.tree[job.tree] || !takeLeaves(grid, job.tree, tick, grid.season ?? 0, 0.02)) return 'DONE';   // no quedan hojas a su alcance

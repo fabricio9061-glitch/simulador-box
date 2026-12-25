@@ -9,6 +9,8 @@
 //   tortuguitas, de noche, y corren hacia el agua: los cangrejos, los zorros y las águilas se comen algunas. Las que llegan
 //   al mar pasan años afuera y casi todas mueren; las pocas que sobreviven vuelven a la misma playa ya grandes. El calor de
 //   la arena decide si salen machos o hembras. Los zorros, los jabalíes y las serpientes desentierran nidos.
+import { smellsNest } from '../ai/jobs/dig-nest.js';
+import { mouthTo, meatAt, pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
 import { hash } from '../core/rng.js';
@@ -129,9 +131,11 @@ export function crabStep(w, grid, rng, o, tick, env) {
   if (o.s === 'home') { const r = crabMove(grid, o, hx, hy, o.v ?? 0.035); if (r === 'wall') { const i = beachNear(grid, rng, o.x, o.y, 4); if (i >= 0) o.home = i; return; } if (r) { o.s = 'hole'; o.v = null; o.t = 120 + Math.floor(rng() * 300); } return; }
   if (!crabActive(env)) { o.s = 'home'; return; }
   if (o.s === 'eat') {                                                   // comiendo carroña
-    if (--o.t > 0) return;
-    if (o.meal != null) { const c = env.w?.get(o.meal, 'Carcass'); if (c) c.meat = Math.max(0, c.meat - 0.5); }
-    fed(o, 0.5); o.meal = null; o.s = 'walk'; crabThink(grid, rng, o, tick, env); return;
+    const c = env.w?.get(o.meal, 'Carcass'), f = c?.meat > 0 ? meatAt(env.w, o.meal) : null, dry = (x, y) => grid.terrainPassable(Math.floor(x), Math.floor(y));
+    if (f && Math.hypot(f.x - o.x, f.y - o.y) < 2 + f.r && !mouthTo(o, f, 0.028, dry)) return;   // con las pinzas en la carne
+    if (f && o.t % 20 === 0) { const k = Math.min(c.meat, 0.06); c.meat -= k; fed(o, k); }
+    if (f && --o.t > 0 && (o.vf ?? 0) < 0.98) return;
+    o.meal = null; o.s = 'walk'; crabThink(grid, rng, o, tick, env); return;
   }
   if (o.s === 'chase') {                                                 // tras una tortuguita
     const h = o.prey;
@@ -152,9 +156,10 @@ export function crabStep(w, grid, rng, o, tick, env) {
   if (o.s === 'wave') { if (waveStep(grid, rng, o, tick, env)) { o.s = 'walk'; crabThink(grid, rng, o, tick, env); } return; }   // saluda con la pinza al lado de su cueva
   if (o.s === 'pick') { if (o.t % 45 === 20) sandBall(o, rng); if (--o.t <= 0) { o.s = 'walk'; crabThink(grid, rng, o, tick, env); } return; }   // ya comió lo que encontró (algas, al escarbar)
   const r = crabMove(grid, o, o.tx, o.ty, 0.028);
-  if (r === 'wall') { o.toMeal = o.toWave = false; o.lured = null; crabTarget(grid, rng, o); return; }
+  if (r === 'wall') { o.toMeal = o.toWave = o.toWet = false; o.lured = null; crabTarget(grid, rng, o); return; }
   if (r) {
-    if (o.toMeal && o.meal != null) { o.toMeal = false; o.s = 'eat'; o.t = 120 + Math.floor(rng() * 120); return; }
+    if (o.toMeal && o.meal != null) { o.toMeal = false; o.s = 'eat'; o.face = o.hx < 0 ? -1 : 1; o.t = 120 + Math.floor(rng() * 120); return; }
+    if (o.toWet) { o.toWet = false; o.s = 'pick'; o.t = 40 + Math.floor(rng() * 140); if (b.sea && b.wet.has(Math.floor(o.y) * grid.w + Math.floor(o.x)) && eatAlgae(grid, b.sea, 0.02)) fed(o, 0.15); return; }   // llegó a la arena mojada: escarba y come
     if (o.toWave) { o.toWave = false; o.s = 'wave'; o.t = 260 + Math.floor(rng() * 260); o.waves = (o.waves ?? 0) + 1; tally(grid, 'cangrejoSaluda'); return; }
     if (o.lured) { o.lured = null; o.s = 'pick'; o.t = 50; return; }     // llegó al lado del que la saludaba: mira
     o.toMeal = false; crabThink(grid, rng, o, tick, env);
@@ -172,16 +177,23 @@ function crabThink(grid, rng, o, tick, env, opp = false) {
   }
   if (opp && !hatch && meal == null) return false;
   if (!opp && !hatch && meal == null && waveWant(grid, rng, o, tick, env)) { const [x, y] = tileXY(grid, o.home); o.s = 'walk'; o.toWave = true; o.tx = x + 0.85; o.ty = y + 0.65; return true; }
-  o.toWave = false; o.lured = null;
+  o.toWave = false; o.toWet = false; o.lured = null;
   const want = decide(o, tick, rng, {
     can: [...(hatch ? ['Hunt'] : []), ...(meal != null ? ['Eat'] : []), 'Forage', 'Explore', 'Hide', 'Rest'],
     prey: hatch ? 1 - hd / 3.5 : 0, huntBelow: 0.9, food: meal != null ? 1 : 0, share: { Forage: 0.7 },
     extra: meal != null ? {} : { Eat: 0 },
   });
   if (want === 'Hunt') { o.s = 'chase'; o.prey = hatch; o.t = 160; return true; }
-  if (want === 'Eat') { o.meal = meal; o.tx = mx + (rng() - 0.5) * 0.6; o.ty = my + (rng() - 0.5) * 0.4; o.s = 'walk'; o.toMeal = true; return true; }
+  if (want === 'Eat') { const f = meatAt(w2, meal), s = o.x < f.x ? -1 : 1; o.meal = meal; o.tx = f.x + s * (f.r + 0.1); o.ty = f.y + (rng() - 0.5) * 0.12; o.s = 'walk'; o.toMeal = true; return true; }
   if (opp) return false;
-  if (want === 'Forage') { o.s = 'pick'; o.t = 40 + Math.floor(rng() * 140); const b = beachOf(grid); if (b.sea && eatAlgae(grid, b.sea, 0.02)) fed(o, 0.15); return true; }   // escarba la arena mojada: algas y restos que trae el mar
+  if (want === 'Forage') {
+    const b = beachOf(grid), wetTile = q => b.wet.has(q);
+    if (!wetTile(Math.floor(o.y) * grid.w + Math.floor(o.x))) {          // el mar deja las algas en la arena mojada: primero baja hasta ahí
+      let i = -1, bd = 9; for (const j of b.wet) { const d = Math.hypot(j % grid.w + 0.5 - o.x, ((j / grid.w) | 0) + 0.5 - o.y) + rng(); if (d < bd) { bd = d; i = j; } }
+      if (i >= 0) { o.s = 'walk'; o.toWet = true; o.tx = i % grid.w + 0.25 + rng() * 0.5; o.ty = ((i / grid.w) | 0) + 0.3 + rng() * 0.5; return true; }
+    }
+    o.s = 'pick'; o.t = 40 + Math.floor(rng() * 140); if (b.sea && wetTile(Math.floor(o.y) * grid.w + Math.floor(o.x)) && eatAlgae(grid, b.sea, 0.02)) fed(o, 0.15); return true;
+  }   // escarba la arena mojada: algas y restos que trae el mar
   if (want === 'Hide' || want === 'Rest') { o.s = 'home'; return true; }   // a la cueva un rato
   o.s = 'walk'; crabTarget(grid, rng, o); return true;
 }
@@ -295,13 +307,7 @@ function nestStep(w, grid, rng, tick, env, cs) {
         const id = w.get(e, 'Species').id;
         if (!RAIDERS.has(id) || w.has(e, 'Livestock') || w.has(e, 'Carcass') || w.get(e, 'Brain')?.asleep) continue;
         const p = w.get(e, 'Position');
-        if (Math.hypot(p.x - n.x, p.y - n.y) > 9 || rng() > 0.12) continue;
-        const k = Math.min(n.n, 15 + Math.floor(rng() * 30));
-        n.n -= k; n.raid = (n.raid ?? 0) + k; burst(n.x, n.y, 'dust');
-        const nd = w.get(e, 'Needs'); if (nd) nd.hunger = Math.min(1, nd.hunger + 0.35);
-        const NAME = { fox: 'Un zorro', boar: 'Un jabalí', snake: 'Una serpiente', bear: 'Un oso', wolf: 'Un lobo' };
-        news = `${NAME[id]} olfateó un nido de tortuga en la playa y se comió ${k} huevos`;
-        if (n.n <= 0) n.done = true;
+        if (Math.hypot(p.x - n.x, p.y - n.y) > 9 || rng() > 0.12 || !smellsNest(w, e, n, true, tick)) continue;   // va, escarba y come ahí (ai/jobs/dig-nest.js)
         break;
       }
     }
@@ -401,6 +407,7 @@ export function shoreReact(w, grid, rng, list, tick, env, closest, seen) {
       const t = closest(c.x, c.y, 2.4, ok);
       if (t && t.o.kind === 'hunter' && t.d < 1 && env.night && rng() < 0.35) {   // ¡lo agarró un zorro!
         if (fightBack(w, rng, tick, t.o.e, c, {})?.quit) { c.s = 'home'; c.v = 0.06; c.prey = null; continue; }   // le apretó la pinza en el hocico: lo soltó
+        if (!pounceOn(w, grid, t.o.e, c.x, c.y, tick, 30)) continue;
         die(c, hunterName(w, t.o.e)); burst(c.x, c.y, 'dust');
         const n = w.get(t.o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.12);
         continue;
@@ -417,7 +424,7 @@ export function shoreReact(w, grid, rng, list, tick, env, closest, seen) {
       const p = seaNear(grid, c.x, c.y, 8); c.s = 'back'; c.sun = false; c.v = 0.012; c.tx = p?.[0] ?? c.x; c.ty = p?.[1] ?? c.y + 2;
     } else if (c.k === 'turtle' && c.young && c.s === 'run') {
       const t = closest(c.x, c.y, 1, o => o.kind === 'hunter' && !o.asleep);
-      if (t && rng() < 0.3) { hatchlingLost(grid, c, hunterName(w, t.o.e)); const n = w.get(t.o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.05); }
+      if (t && rng() < 0.3 && pounceOn(w, grid, t.o.e, c.x, c.y, tick, 12)) { hatchlingLost(grid, c, hunterName(w, t.o.e)); const n = w.get(t.o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.05); }
     }
   }
 }

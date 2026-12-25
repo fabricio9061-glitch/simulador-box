@@ -11,6 +11,7 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
+import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
 import { breedBlockC } from '../ai/vitality.js';
@@ -447,6 +448,13 @@ function duckStep(grid, rng, d, tick, env) {
   }
   if (rng() < 0.05) say(grid, `q${d.L}`, tick, 200, d.x, d.y - 0.8, d.sex === 'F' ? '¡Cuac, cuac!' : '¡Cuac!', '#eaf2d0');
 }
+// El estirón con el que el pato llega con el pico a lo que vio: queda con la cabeza justo encima. false si ahí no hay agua.
+function snapTo(grid, d, x, y) {
+  const s = d.x <= x ? 1 : -1, nx = x - s * 0.24, ny = y - 0.03;
+  if (!duckWater(grid, nx, ny)) return Math.hypot(d.x - x, d.y - y) < 0.35;
+  d.x = nx; d.y = ny; d.face = s;
+  return true;
+}
 // Con la cabeza bajo el agua atrapa lo que ve cerca: un renacuajo, un alevín o un bocado de huevos de peces; si no hay
 // nada de eso, caracolitos y larvas del fondo (de los que viven también los peces: la misma comida del lago).
 function dabbleCatch(grid, rng, d, tick, env, L) {
@@ -456,12 +464,13 @@ function dabbleCatch(grid, rng, d, tick, env, L) {
   for (const o of P?.tad ?? []) { const q = Math.hypot(o.x - d.x, o.y - d.y); if (q < bd) { bd = q; best = o; } }
   for (const o of P?.fish ?? []) { if ((o.sz ?? 1) > 0.35) continue; const q = Math.hypot(o.x - d.x, o.y - d.y) * 1.2; if (q < bd) { bd = q; best = o; } }
   if (best && rng() < 0.45) {
+    if (!snapTo(grid, d, best.x, best.y)) { d.caught = null; return; }
     die(best, 'pato'); fed(d, best.k === 'tadpole' ? 0.12 : 0.18); d.ate = (d.ate ?? 0) + 1; d.caught = best.k;
     if (rng() < 0.3) say(grid, `q${d.L}`, tick, 300, d.x, d.y - 0.8, best.k === 'tadpole' ? '¡Cuac! (atrapó un renacuajo)' : '¡Cuac! (atrapó un pececito)', '#eaf2d0');
     return;
   }
   const roe = env.cs?.roe?.[L.id]?.find(r => Math.hypot(r.x - d.x, r.y - d.y) < 1);
-  if (roe && roe.n > 0 && rng() < 0.5) { roe.n--; fed(d, 0.1); d.caught = 'roe'; return; }
+  if (roe && roe.n > 0 && rng() < 0.5 && snapTo(grid, d, roe.x, roe.y)) { roe.n--; fed(d, 0.1); d.caught = 'roe'; return; }
   d.caught = null;
   const f = env.cs?.food?.[L.id] ?? 0;
   if (f > 0.05) { env.cs.food[L.id] = f - 0.05; d.caught = 'algas'; }   // algas y bichitos del fondo
@@ -626,7 +635,7 @@ function duckling(grid, d, env) {
   if (dist > 0.04) move(d, tx, ty, Math.min(0.045 * hurry, (0.012 + dist * 0.25) * (0.8 + bold * 0.4)));
   if (tick % 30 === ((d.e ?? 0) % 30) && !d.land) {                    // una trucha grande desde abajo: se come patitos
     const t = grid.critters.find(q => q.k === 'pfish' && q.sp === 1 && (q.sz ?? 1) >= 0.9 && !q.gone && q.L === d.L && (q.vf ?? 1) < 0.7 && Math.hypot(q.x - d.x, q.y - d.y) < 1);
-    if (t && Math.random() < 0.25) { die(d, 'trucha'); fed(t, 0.4); burst(d.x, d.y, 'splash'); say(grid, `q${d.L}`, tick, 300, d.x, d.y - 0.8, '¡Una trucha se llevó un patito!', '#cfe8ff'); return; }
+    if (t && Math.random() < 0.25) { t.x = d.x - (t.x <= d.x ? 0.2 : -0.2); t.y = d.y; t.face = t.x <= d.x ? 1 : -1; t.s = 'eat'; t.t = 40; die(d, 'trucha'); fed(t, 0.4); burst(d.x, d.y, 'splash'); say(grid, `q${d.L}`, tick, 300, d.x, d.y - 0.8, '¡Una trucha se llevó un patito!', '#cfe8ff'); return; }
   }
   const ls = lead.s;
   d.s = dist < 0.35 && (ls === 'rest' || ls === 'sleep' || ls === 'idle') ? ls : dist < 0.35 && ls === 'dabble' ? 'dabble' : 'swim';
@@ -889,9 +898,8 @@ function frogStep(grid, rng, f, tick, env) {
     if (f.leave) { f.gone = true; return; }
     const tar = env.pond?.get(L.id)?.fish.find(q => q.sp === 1 && !q.gone && (q.sz ?? 1) >= 1 && (q.vf ?? 1) < 0.6 && Math.hypot(q.x - f.x, q.y - f.y) < 4);
     if (tar && rng() < (f.young ? 0.06 : 0.015)) {                        // una trucha grande la estaba esperando abajo
-      die(f, 'trucha'); fed(tar, 0.45); burst(f.x, f.y, 'splash'); addRing(grid, f.x, f.y, true);
-      say(grid, 'frogfish', tick, 2400, f.x, f.y - 0.6, '¡Una trucha se comió una rana!', '#cfe8ff');
-      return;
+      if (tar.s !== 'chase' && tar.s !== 'eat') { tar.s = 'chase'; tar.prey = f; tar.t = 200; }   // la persigue: se la come si la alcanza (world/pond-life.js)
+      f.t = 90; return;
     }
     const ring = ringOf(grid, L).tiles;
     let at = -1;
@@ -1147,6 +1155,7 @@ function owlStep(grid, rng, o, tick, env) {
     if (night) { [o.x, o.y, o.z] = perchOf(grid, o.home, o.sex === 'F'); o.s = 'perch'; o.fed = 0; o.t = 80 + Math.floor(rng() * 200); if (myKill(env.w, o, tick) && (o.vf ?? 1) < 0.9) o.s = 'cache'; }   // primero, lo que guardó
     return;
   }
+  if (bringStep(grid, o, perchOf(grid, o.home), fly3, fed, 0.13)) return;   // le lleva la presa a los pichones
   if (!night && o.s !== 'home') { o.s = 'home'; [o.tx, o.ty, o.tz] = perchOf(grid, o.home, o.sex === 'F'); o.prey = null; o.preyE = null; delete o.wing; }
   if (mobbed(grid, o, tick) && o.s !== 'home' && o.s !== 'eat') { toPerch(grid, rng, o, env.small); return; }
   switch (o.s) {
@@ -1173,13 +1182,16 @@ function owlStep(grid, rng, o, tick, env) {
     case 'fly': if (fly3(o, o.tx, o.ty, o.tz, 0.12)) { o.s = 'perch'; o.t = owlKeen(grid, o) ? 20 + Math.floor(rng() * 40) : 150 + Math.floor(rng() * 350); owlSensed(env, rng, o, tick, 'land', 6); } return;   // lo pueden ver posarse
     // (con hambre, o con pichones que alimentar, escucha unos minutos desde cada rama y cambia de rama seguido, como la lechuza de verdad)
     case 'eat':
+      if (o.meal != null) { const f = meatAt(env.w, o.meal); if (f) mouthTo(o, f, 0.02); }   // parado sobre la presa
       if (--o.t > 0) return;
       if (o.meal != null) {                                              // se lo comió (al ratón, entero); de un conejo come hasta llenarse y guarda el resto
         const c = env.w?.get(o.meal, 'Carcass');
         if (c) { biteC(o, c, Math.min(c.meat, 1.2)); if ((o.vf ?? 1) < 0.98 && c.meat > 0.3) { o.t = 20; return; } if (c.meat > 1.5) claim(env.w, o.meal, o, o.e, 'owl', tick); }
         o.meal = null;
       }
+      if (toNest(grid, o, 'hunted')) return;                             // lo de los pichones va volando al nido
       toPerch(grid, rng, o); return;
+    case 'hunted': toPerch(grid, rng, o); return;
     case 'cache': {                                                      // vuelve a lo que guardó de la noche anterior
       const k = myKill(env.w, o, tick);
       if (!k) { toPerch(grid, rng, o); return; }
@@ -1202,7 +1214,7 @@ function owlStep(grid, rng, o, tick, env) {
         // Desde el aire, recorriendo el campo, le sale menos que desde una rama (las lechuzas de verdad: 21% contra 29%).
         // Entre las ramas de una mata le cuesta más: las garras se le traban (las lechuzas de verdad evitan cazar en lo tupido).
         const qp = w.get(E, 'Position'), odds = b?.inDen ? 0 : ((id === 'mouse' ? 0.5 : young ? 0.4 : 0.22) + (b?.asleep ? 0.2 : 0)) * (still ? 0.35 : seen ? 0.75 : 1) * (o.wing ? 0.73 : 1) * brushMul(grid, qp.x, qp.y);
-        if (rng() < odds) { const h = w.get(E, 'Health'); h.hp = 0; h.cause = 'búho'; o.meal = E; o.fed = (o.fed ?? 0) + 1; o.caught = (o.caught ?? 0) + 1; o.ground = [Math.round(o.x), Math.round(o.y)]; farCatch(grid, o); const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) fed(kid, 0.75); else fed(o, 0.5); o.s = 'eat'; o.t = 50 + Math.floor(rng() * 40); o.ate = id; learnHunt(o, id, true); }
+        if (rng() < odds) { const h = w.get(E, 'Health'); h.hp = 0; h.cause = 'búho'; o.meal = E; o.fed = (o.fed ?? 0) + 1; o.caught = (o.caught ?? 0) + 1; o.ground = [Math.round(o.x), Math.round(o.y)]; farCatch(grid, o); const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) o.kidMeal = 0.75; else fed(o, 0.5); o.s = 'eat'; o.t = 50 + Math.floor(rng() * 40); o.ate = id; learnHunt(o, id, true); }
         else { o.s = 'eat'; o.t = 8; learnHunt(o, id, false); if (b && !b.inDen) { remember(b, 'danger', Math.floor(o.x), Math.floor(o.y), tick, 0.8, 'owl'); sensedRaptor(w, E, o.x, o.y, tick, 'owl', 'loom', 0); } }   // se salvó: no se olvida (y sale disparado)
       } else if (o.prey ? !o.prey.gone && (o.prey.k === 'bat' ? rng() < 0.45 : o.prey.k === 'frog' ? o.prey.s === 'sit' && rng() < (waterBeside(grid, o.prey.x, o.prey.y) ? 0.3 : 0.55) : true) : false) { die(o.prey, 'búho'); o.ate = o.prey.k; learnHunt(o, o.prey.k, true); const bug = o.prey?.k === 'cricket' || o.prey?.k === 'hopper'; o.fed = (o.fed ?? 0) + (bug ? 0.3 : 1); o.caught = (o.caught ?? 0) + (bug ? 0.1 : 0.5); { const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) fed(kid, bug ? 0.22 : 0.45); else fed(o, bug ? 0.15 : 0.3); } o.s = 'eat'; o.t = 30 + Math.floor(rng() * 40); }
       else { o.s = 'eat'; o.t = 8; if (o.prey) { learnHunt(o, o.prey.k, false); if (!o.prey.gone) attacked(o.prey, o.x, o.y, tick, 'owl'); } }   // se le escapó (y aprende)
@@ -1511,7 +1523,7 @@ function reactions(w, grid, rng, list, tick, env) {
       const t = closest(c.x, c.y, (onLand ? 2.6 : 2.5) * fs, o => o.kind === 'boat' || ((o.kind === 'person' || o.kind === 'hunter') && !o.asleep));
       if (!t || (!onLand && t.o.kind !== 'boat' && t.d > 1.7 * fs)) continue;
       const saw = notices(w, c, t.o, t.d, env.night);
-      if (onLand && t.o.kind === 'hunter' && t.d < 0.9 && env.night && rng() < (saw ? 0.3 : 0.55)) {   // ¡lo agarró un zorro! (más fácil si no lo vio)
+      if (onLand && t.o.kind === 'hunter' && t.d < 0.9 && env.night && rng() < (saw ? 0.3 : 0.55) && pounceOn(w, grid, t.o.e, c.x, c.y, tick, 60)) {   // ¡lo agarró un zorro! (más fácil si no lo vio)
         die(c, hunterName(w, t.o.e)); burst(c.x, c.y, 'dust');
         const n = w.get(t.o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.25);
         for (const o of list) if (o.k === 'duck' && !o.gone && o !== c && Math.hypot(o.x - c.x, o.y - c.y) < 6) { scared(o, c.x, c.y, tick, t.o.id, 0.8); witnessed(o, t.o.id, tick); }   // los demás no se olvidan (y aprenden)
@@ -1570,7 +1582,7 @@ function reactions(w, grid, rng, list, tick, env) {
       const h = closest(f.x, f.y, 1.3, o => (o.id === 'snake' || o.id === 'fox') && !o.asleep);
       if (h) {
         const away = !waterBeside(grid, f.x, f.y), saw = notices(w, f, h.o, h.d, env.night) && h.o.id !== 'snake';   // la serpiente quieta en el pasto casi no se ve
-        if (rng() < (saw ? 0.08 : 0.3) * (away ? 1.6 : 0.7)) {
+        if (rng() < (saw ? 0.08 : 0.3) * (away ? 1.6 : 0.7) && pounceOn(w, grid, h.o.e, f.x, f.y, tick, 25)) {
           die(f, h.o.id === 'snake' ? 'serpiente' : 'zorro'); burst(f.x, f.y, 'dust');
           const nd = w.get(h.o.e, 'Needs'); if (nd) nd.hunger = Math.min(1, nd.hunger + 0.2);
           say(grid, 'frogeaten', tick, 2400, f.x, f.y - 0.6, h.o.id === 'snake' ? '¡Una serpiente atrapó una rana!' : '¡Un zorro atrapó una rana!', '#ffd890');
@@ -2145,6 +2157,7 @@ function eagleStep(grid, rng, o, tick, env) {
     if (h < 0) { o.gone = true; return; }
     o.home = h;
   }
+  if (bringStep(grid, o, perchOf(grid, o.home), fly3, fed, 0.14)) return;   // lleva la comida al nido
   const day = Math.floor(tick / TICKS_PER_DAY), up = env.hour >= 7 && env.hour < 18.3 && (!env.wet || (o.vf ?? 1) < 0.6);   // con lluvia o nieve espera en el nido, pero el hambre la saca igual
   if (o.day !== day) { o.day = day; o.fed = 0; }
   if (o.s === 'nest') {
@@ -2157,11 +2170,12 @@ function eagleStep(grid, rng, o, tick, env) {
     case 'home': if (fly3(o, o.tx, o.ty, o.tz, 0.1)) o.s = 'nest'; return;
     case 'eat': {                                                        // come a picotazos, parada sobre la presa
       const c = o.meal != null ? env.w?.get(o.meal, 'Carcass') : null;
+      if (c && !mouthTo(o, meatAt(env.w, o.meal), 0.03)) return;
       if (c && o.t % 10 === 0) biteC(o, c, 0.25);
       if (c && o.t % 40 === 0) guardKill(env.w, grid, o.meal, o, tick, rng);
       if (--o.t > 0 && (!c || ((o.vf ?? 1) < 0.98 && c.meat > 0.3))) return;
       if (c && c.meat > 1.5) claim(env.w, o.meal, o, o.e, 'eagle', tick);   // lo que no terminó: vuelve mañana
-      o.meal = null; o.s = 'climb'; return;
+      o.meal = null; if (!toNest(grid, o, 'climb')) o.s = 'climb'; return;
     }
     case 'lift': {                                                       // sube con la tortuga en las garras hasta arriba de unas piedras y la suelta
       const c = o.load;
@@ -2175,7 +2189,7 @@ function eagleStep(grid, rng, o, tick, env) {
       if (o.cracked) {
         if (!fly3(o, o.cracked[0], o.cracked[1], 0, 0.12)) return;
         const mf = Math.max(0.3, mealFrac('eagle', 'tortoise', 0.6)), kid = hungriestChick(grid, o);
-        ate(o, 'tortoise', true, mf); learnHunt(o, 'tortoise', true); if (kid && (o.vf ?? 1) > 0.35) fed(kid, 0.8); else fed(o, mf);
+        ate(o, 'tortoise', true, mf); learnHunt(o, 'tortoise', true); if (kid && (o.vf ?? 1) > 0.35) o.kidMeal = 0.8; else fed(o, mf);
         o.cracked = null; o.fed++; o.ate = 'tortoise'; o.s = 'eat'; o.t = 260; tally(grid, 'aguilaRompe'); return;
       }
       if (--o.t > 0) return;
@@ -2205,7 +2219,7 @@ function eagleStep(grid, rng, o, tick, env) {
         const mf = tid ? Math.max(0.15, mealFrac('eagle', tid, p.id === 'hatchling' ? 0.01 : p.c?.sz ?? 1)) : 0.6;   // un ratón no la llena como un conejo
         if (tid) ate(o, tid, true, mf);
         o.fed++; o.ate = p.id; o.s = 'eat'; o.t = 80 + Math.floor(rng() * 60);
-        { const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) fed(kid, Math.min(0.8, mf * 1.4)); else if (p.q == null) fed(o, mf); }   // la presa va al pichón con hambre (no alcanza para todos); la grande la come de a picotazos
+        { const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) o.kidMeal = Math.min(0.8, mf * 1.4); else if (p.q == null) fed(o, mf); }   // la presa va al pichón con hambre (no alcanza para todos); la grande la come de a picotazos
         if (p.c) { die(p.c, 'águila'); burst(o.x, o.y, p.id === 'fish' ? 'splash' : 'feather'); }
         else if (p.id === 'fish') {                                    // un pez menos en el lago (o en el mar)
           burst(o.x, o.y, 'splash');
@@ -2345,8 +2359,12 @@ function sharkStep(grid, rng, o, tick, cs) {
       }
       if (o.waits) {                                                     // da vueltas alrededor y agarra los pedazos que se sueltan
         const a = tick * 0.012 + (o.ph ?? 0), x = b.x + Math.cos(a) * 3.6, y = b.y + Math.sin(a) * 2.8;
+        if (tick % 120 < 45 && b.meat > 2) {                              // se cuela, arranca un pedazo y se aparta
+          const q = biteSpot(grid, b);
+          if (q && move(o, q[0], q[1], 0.07) && tick - (o.snatch ?? -1e9) > 90) { o.snatch = tick; o.face = b.x >= o.x ? 1 : -1; b.meat -= 1; fed(o, 0.05); burst(o.x, o.y, 'splash'); }
+          return;
+        }
         if (seaWet(grid, x, y)) move(o, x, y, 0.04);
-        if (tick % 120 === 0 && b.meat > 2 && Math.hypot(b.x - o.x, b.y - o.y) < 5) { b.meat -= 1; fed(o, 0.05); burst(o.x, o.y, 'splash'); }
         return;
       }
       if (tick % 30 === 0) o._at = biteSpot(grid, b);                    // (flotando se corre)
@@ -2363,11 +2381,11 @@ function sharkStep(grid, rng, o, tick, cs) {
     const f = o._fish;
     if (f.gone || f.L !== o.L) o._fish = null;
     else { o.tx = f.x; o.ty = f.y;
-      if (Math.hypot(f.x - o.x, f.y - o.y) < 0.9) {
+      if (Math.hypot(f.x - o.x, f.y - o.y) < (o.young ? 0.55 : 0.92)) {                      // lo que hay del medio del cuerpo a la boca
         o._fish = null;
         if (rng() < ((o.vf ?? 1) < 0.4 ? 0.75 : 0.55)) {                // de un mordiscón (con hambre se juega todo) al cardumen se traga varios
           let n = 0;
-          for (const g of [f, ...grid.critters.filter(g => g !== f && g.k === 'pfish' && !g.gone && g.L === o.L && Math.hypot(g.x - f.x, g.y - f.y) < 1.6)]) {
+          for (const g of [f, ...grid.critters.filter(g => g !== f && g.k === 'pfish' && !g.gone && g.L === o.L && Math.hypot(g.x - f.x, g.y - f.y) < 0.8)]) {
             if (n >= 3) break; n++;
             const mf = Math.min(1, Math.max(0.12, mealFrac('shark', idOf(g), g.sz ?? 1)) * (o.young ? 3 : 1)); die(g, 'tiburón'); fed(o, mf); ate(o, idOf(g), true, mf);
           }

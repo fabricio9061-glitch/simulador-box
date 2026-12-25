@@ -131,12 +131,13 @@ export function pondStep(grid, rng, c, tick, env) {
   if (c.s === 'flee') { if (swim(grid, L, c, c.tx, c.ty, 0.05) || --c.t <= 0) c.s = 'swim'; return; }
   if (c.s === 'chase') {
     const p = c.prey;
-    if (!p || p.gone || p.L !== c.L || --c.t <= 0) { c.prey = null; c.s = 'swim'; c.t = 30; return; }
-    if (big >= 0.45 && refuge(grid, p)) { c.prey = null; c.s = 'swim'; c.t = 40; return; }   // se metió entre las plantas de la orilla: ahí el grande no entra
+    if (!p || p.gone || p.L !== c.L || (p.k === 'frog' && p.s !== 'under') || --c.t <= 0) { c.prey = null; c.s = 'swim'; c.t = 30; return; }
+    if (big >= 0.45 && p.k !== 'frog' && refuge(grid, p)) { c.prey = null; c.s = 'swim'; c.t = 40; return; }   // se metió entre las plantas de la orilla: ahí el grande no entra
     if (!swim(grid, L, c, p.x, p.y, sp.pred ? 0.05 : 0.03) && Math.hypot(p.x - c.x, p.y - c.y) > 0.25) return;
     if (rng() < (sp.pred ? 0.4 : 0.5)) {                                 // lo atrapó
-      die(p, sp.name.toLowerCase()); fed(c, p.k === 'tadpole' ? 0.2 : 0.25 + len(p) * 0.8);
-      c.s = 'eat'; c.t = 40; c.prey = null; c.ate = p.k === 'tadpole' ? 'tadpole' : p.sp === 0 && (p.sz ?? 1) > 0.5 ? 'carpa' : 'alevín';
+      die(p, sp.name.toLowerCase()); fed(c, p.k === 'tadpole' ? 0.2 : p.k === 'frog' ? 0.45 : 0.25 + len(p) * 0.8);
+      if (p.k === 'frog') floatText(p.x, p.y - 0.6, '¡Una trucha se comió una rana!', '#cfe8ff');
+      c.s = 'eat'; c.t = 40; c.prey = null; c.ate = p.k === 'tadpole' ? 'tadpole' : p.k === 'frog' ? 'rana' : p.sp === 0 && (p.sz ?? 1) > 0.5 ? 'carpa' : 'alevín';
       if (env.rings) env.rings.push([c.x, c.y]);
     } else { c.prey = null; c.s = 'swim'; c.t = 60; }                    // se le escapó
     return;

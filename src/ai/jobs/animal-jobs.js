@@ -26,6 +26,7 @@ import { TICKS_PER_DAY } from '../../core/time.js';
 import { TERRITORY, marksNear, seekZone } from '../territory.js';
 import { fightBack, carcassRival } from '../fight.js';
 import { KEEP, claim, myKill, forgetKill, uncover } from '../larder.js';
+import { DIG_NEST_JOBS } from './dig-nest.js';
 import { LARDER_JOBS, sleepByKill } from './larder-jobs.js';
 import { learnFear, learnHunt, learnHurt } from '../learning.js';
 import { FARM, nibbleCrop } from '../../world/farm.js';
@@ -35,6 +36,7 @@ import { fleeLabel, survivedE, huntedWellE, alarmClass } from '../inner.js';
 import { yielders, yieldAt, recruit, huntersOn, flankTarget, PACK_HELP, followSpot, disperseSpot, refuses, huddleSpot } from '../herd.js';
 import { senescence } from '../vitality.js';
 import { mousing } from './ethology-jobs.js';
+import { closeIn, closeTo, bodyFood, spotFood, bushFood, treeFood, biteReach, lunge, FEET } from '../reach.js';
 import { remember1v1 } from '../rank.js';
 import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
 
@@ -149,6 +151,7 @@ const BJ = k => ({ get label() { return bj(k).label; }, start: (...a) => bj(k).s
 export const JOBS = {
   ...Object.fromEntries(['DenDig', 'DenNest', 'DenTend', 'DenFood', 'DenStay', 'DenRoam', 'DenEat', 'DenHide'].map(k => [k, DJ(k)])),
   ...Object.fromEntries(['BearDig', 'BearBed', 'BearNurse', 'BearCub', 'BearCave', 'BearDuel'].map(k => [k, BJ(k)])),
+  ...DIG_NEST_JOBS,                                                    // los huevos de tortuga enterrados (dig-nest.js)
   ...LARDER_JOBS,                                                       // lo que sobra de la presa (larder-jobs.js)
   Dig: WJ('Dig', 'Cavando su madriguera'),
   Hoard: WJ('Hoard', 'Juntando comida para guardar'),
@@ -271,8 +274,10 @@ export const JOBS = {
       const alive = t.kind === 'bug' ? !t.b.gone : t.kind === 'egg' ? w.has(t.e, 'Egg') : t.kind === 'nest' ? !t.d.gone && t.d.eggs > 0 : w.get(t.e, 'Carcass')?.meat > 0.5;
       if (!alive) return 'FAIL';
       const [x, y] = t.kind === 'bug' ? [t.b.x, t.b.y] : t.kind === 'nest' ? [t.d.nx, t.d.ny] : (q => [q.x, q.y])(w.get(t.e, 'Position'));
-      if (Math.hypot(x - p.x, y - p.y) < 1.2) {
-        w.get(e, 'Mover').path.length = 0;
+      const food = t.kind === 'carc' ? bodyFood(w, t.e) : spotFood(x, y);
+      if (job.near || closeTo(w, e, food, 1.6)) {
+        const r = closeIn(ctx, e, food, job);                            // hasta tenerlo en el hocico
+        if (r !== 'there') return r === 'no' || ctx.tick > job.giveUpAt ? 'FAIL' : 'RUNNING';
         if (t.kind === 'bug') { if (t.b.gone) return 'FAIL'; die(t.b, SPECIES[w.get(e, 'Species').id].name.toLowerCase()); n.hunger = Math.min(1, n.hunger + 0.02); }
         else if (t.kind === 'egg') {
           if (henOnEggs(ctx, e, t.e) === 'quit') return 'FAIL';           // la clueca lo echó a picotazos
@@ -289,7 +294,11 @@ export const JOBS = {
             t.d.lost = { at: ctx.tick, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, stage: Math.round(st * 100) / 100, by: sid };
             t.d.nx = t.d.ny = t.d.hatch = t.d.laid = undefined;
           }
-        } else { const c = w.get(t.e, 'Carcass'); c.meat = Math.max(0, c.meat - 4); n.hunger = Math.min(1, n.hunger + 0.3); }
+        } else {                                                         // mastica un rato, bocado a bocado
+          const c = w.get(t.e, 'Carcass'), k = Math.min(c.meat, 0.1); c.meat -= k; n.hunger = Math.min(1, n.hunger + k * 0.075);
+          job.label = 'Comiendo un animal muerto'; job.ate = (job.ate ?? 0) + k; job.giveUpAt = Math.max(job.giveUpAt, ctx.tick + 60);
+          return n.hunger >= 0.95 || c.meat <= 0.5 || job.ate >= 8 ? 'DONE' : 'RUNNING';
+        }
         burst(x, y, 'dust');
         return 'DONE';
       }
@@ -316,8 +325,9 @@ export const JOBS = {
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
-      if (!arrived(ctx, e)) return 'RUNNING';
-      const { grid, w, tick } = ctx, n = w.get(e, 'Needs');
+      if (!arrived(ctx, e) && !job.near) return 'RUNNING';
+      const { grid, w, tick } = ctx, n = w.get(e, 'Needs'), at = closeIn(ctx, e, bushFood(grid, job.bush), job);   // el hocico entre las ramas
+      if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
       job.label = w.get(e, 'Species').id === 'chicken' ? 'Picoteando los frutos de la mata' : 'Comiendo bayas';
       if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', job.bush % grid.w, (job.bush / grid.w) | 0, tick, 0.8, 'bayas'); }
       if (tick < job.next) return 'RUNNING';
@@ -340,7 +350,9 @@ export const JOBS = {
     },
     step(ctx, e, job) {
       if (!job.ok || job.hv.dead) return 'FAIL';
-      if (!arrived(ctx, e)) return 'RUNNING';
+      if (!arrived(ctx, e) && !job.near) return 'RUNNING';
+      const at = closeIn(ctx, e, treeFood(ctx.grid, job.hv.y * ctx.grid.w + job.hv.x), job);   // contra el tronco del panal
+      if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
       const { w, tick, rng } = ctx, n = w.get(e, 'Needs'), hp = w.get(e, 'Health'), p = w.get(e, 'Position'), h = job.hv;
       job.label = `Comiendo miel del ${h.name}`;
       if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', h.x, h.y, tick, 0.8, 'miel'); }
@@ -348,7 +360,8 @@ export const JOBS = {
       if (tick < job.next) return 'RUNNING';
       job.next = tick + 20;
       if (h.honey < 1) return 'DONE';
-      h.honey -= 1; if (rng01(ctx) < 0.25 && h.bees > 1) { h._cause = 'oso'; h.bees = h.bees - 1; h._cause = null; }   // alguna abeja muere aplastada n.hunger = Math.min(1, n.hunger + 0.1);
+      h.honey -= 1; if (rng01(ctx) < 0.25 && h.bees > 1) { h._cause = 'oso'; h.bees = h.bees - 1; h._cause = null; }   // alguna abeja muere aplastada
+      n.hunger = Math.min(1, n.hunger + 0.1);
       hp.hp -= hp.max * 0.012; hp.cause = 'picaduras';                         // las abejas pican, pero el pelo grueso lo protege
       if (rng() < 0.3) floatText(p.x, p.y - 1.6, '¡Bzzz!', '#f2c94c');
       if (hp.hp < hp.max * 0.6) { floatText(p.x, p.y - 1.6, '¡Demasiadas picaduras!', '#ff8a7a'); return 'DONE'; }
@@ -644,7 +657,15 @@ export const JOBS = {
         if (rng01(ctx) < 0.4) floatText(p.x, p.y - 0.8, '¡Sss!', '#c8e07a');
         return 'RUNNING';
       }
-      if (touching) {                                         // casilla vecina (también en diagonal)
+      job.eat = false;
+      if (carcass && (touching || job.near)) {                 // muerta y al lado: se arrima hasta tenerla en la boca (ai/reach.js)
+        const r = closeIn(ctx, e, bodyFood(w, t), job);
+        if (r === 'no') { forgetKill(w.get(e, 'Brain')); return 'FAIL'; }
+        if (r === 'going') { job.label = job.back ? 'Vuelve a comer de su presa' : 'Va a comer'; return 'RUNNING'; }
+        job.eat = true;
+      }
+      if (!carcass && touching && !(job.pack && job.role === 'wait') && d > biteReach(w, e, t) && ctx.tick <= job.giveUpAt && lunge(ctx, e, t)) return 'RUNNING';   // ya casi: se le tira encima
+      if (touching || job.eat) {                              // casilla vecina (también en diagonal)
         mover.path.length = 0; mover.run = false;
         if (carcass) {                                          // comer
           const b0 = w.get(e, 'Brain'), spId = w.get(e, 'Species').id;
@@ -875,11 +896,12 @@ export const JOBS = {
     step(ctx, e, job) {
       const { w, tick } = ctx, mom = w.get(e, 'Family')?.mother, n = w.get(e, 'Needs');
       if (mom == null || !w.has(mom, 'Health') || ++job.t > 600) return 'FAIL';
-      const [ax, ay] = tileOf(w.get(e, 'Position')), [bx, by] = tileOf(w.get(mom, 'Position'));
-      if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1) {
-        w.get(e, 'Mover').path.length = 0;
+      const [bx, by] = tileOf(w.get(mom, 'Position')), q = w.get(mom, 'Position'), belly = spotFood(q.x, q.y + FEET, 0.02);
+      if (job.near || closeTo(w, e, belly, 1.6)) {
         const mb = w.get(mom, 'Brain'), mn = w.get(mom, 'Needs');
         mb.hold = { until: tick + 15, label: 'Amamantando a su cría', score: 1, face: e };
+        const at = closeIn(ctx, e, belly, job);                          // el hocico en la panza de la madre
+        if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
         job.label = 'Mamando';
         n.hunger = Math.min(1, n.hunger + 0.012); mn.hunger = Math.max(0.05, mn.hunger - 0.003);   // la leche le cuesta a la madre
         return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';
@@ -1272,9 +1294,10 @@ function henOnEggs(ctx, e, g) {
 function eatEgg(ctx, e, job) {
   const { w } = ctx, g = job.egg;
   if (!w.has(g, 'Egg')) return 'FAIL';                                   // ya lo juntaron o nació el pollito
-  const p = w.get(e, 'Position'), q = w.get(g, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
-  if (d < 1.2) {
-    w.get(e, 'Mover').path.length = 0;
+  const q = w.get(g, 'Position'), f = spotFood(q.x, q.y);
+  if (job.near || closeTo(w, e, f, 1.6)) {
+    const at = closeIn(ctx, e, f, job);                                  // hasta tocarlo con la boca
+    if (at !== 'there') return at === 'no' || ctx.tick > job.giveUpAt + 100 ? 'FAIL' : 'RUNNING';
     const hen = henOnEggs(ctx, e, g);                                    // la clueca está encima
     if (hen === 'quit') return 'FAIL';
     if (hen === 'hen') { job.target = w.get(g, 'Egg').mother; job.egg = null; job.label = 'Cazando'; return 'RUNNING'; }   // el zorro o la víbora: va por ella
