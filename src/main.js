@@ -52,7 +52,7 @@ import { shoalText } from './world/pond-life.js';
 import { duckText } from './world/critters.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=331';
-import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=331';
+import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=332';
 import { planktonMean } from './world/plankton.js';
 import { drawAlgae } from './render/algae.js?v=331';
 import { lilyAt, lilyPic } from './render/lilies.js?v=331';
@@ -65,6 +65,7 @@ import { lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lak
 import { tasksSystem, taskName } from './world/tasks.js';
 import { planPens } from './world/ranch.js';
 import { drawMind, drawCritterMind, drawMindPins, setWind } from './render/mind-overlay.js?v=331';
+import { statesOf, stateURL } from './render/status-icons.js?v=332';
 import { smellSystem, smellText, NOSE, noseWord } from './ai/smell.js';
 import { drawScentLayer, drawWindBadge } from './render/scent-layer.js';
 import { windAt, windText } from './world/scent.js';
@@ -140,7 +141,7 @@ import { sowSunflowers } from './world/sunflowers.js';
 import { deathSystem } from './systems/death.js?v=331';
 import { TILE } from './render/terrain-render.js?v=331';
 import { farTrees, bushSum } from './render/plants-far.js?v=331';
-import { drawEntities, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=331';
+import { drawEntities, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=332';
 import { drawOres } from './render/ores.js?v=331';
 import { raiseHeights, offWalls } from './world/height.js';
 import { onFoot } from './world/solid.js';
@@ -168,7 +169,7 @@ import * as feats from './core/achievements.js?v=331';
 import { medal } from './ui/medals.js?v=331';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 331;
+export const VERSION = 332;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -969,8 +970,8 @@ function personPanel(el, e) {
   const tags = [world.has(e, 'Leader') ? `<span class="tag gold">${ico(world.get(e, 'Leader').rank === 'gov' ? 'star' : 'crown')}${cap(rankLabel(world, e))}${townNote(e)}</span>` : '', sol ? `<span class="tag">${ico('sword')}${rankOf(sol)}</span>` : '',
     world.has(e, 'Pregnancy') ? '<span class="tag pink">Embarazada</span>' : '',
     world.has(e, 'Healer') ? `<span class="tag green">${ico('heal')}Sanador${male ? '' : 'a'}</span>` : '',
-    world.has(e, 'Sick') ? `<span class="tag red">${ico('sick')}Enfermo: ${sickLabel(world.get(e, 'Sick'))}${world.get(e, 'Sick').treatedUntil > clock.tick ? ' · tratado' : ''}</span>` : '', g ? `<span class="tag blue">${ico('tear')}De duelo por ${g.of}</span>` : '',
-    mood?.break ? `<span class="tag red">${ico('skull')}Crisis: ${BREAKS[mood.break.kind].name}</span>` : ''].join('');
+    world.has(e, 'Sick') ? `<span class="tag red"><img class="ico" src="${stateURL(statesOf(world.get(e, 'Sick'), null, clock.tick)[0])}" alt="">Enfermo: ${sickLabel(world.get(e, 'Sick'))}${world.get(e, 'Sick').treatedUntil > clock.tick ? ' · tratado' : ''}</span>` : '', g ? `<span class="tag blue">${ico('tear')}De duelo por ${g.of}</span>` : '',
+    mood?.break ? `<span class="tag red"><img class="ico" src="${stateURL(statesOf(null, mood, clock.tick)[0])}" alt="">Crisis: ${BREAKS[mood.break.kind].name}</span>` : ''].join('');
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
   const army = sol ? `<h3 class="sec">Soldado · ${rankOf(sol)}</h3><div class="kvs"><span>Arma<b>${sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'}</b></span><span>Ataque<b>${attackOf(sol)}</b></span><span>Experiencia<b>${sol.xp}</b></span><span>Fieras abatidas<b>${sol.kills}</b></span></div>` : '';
   const winter = (grid.season ?? 0) === 3;

@@ -73,6 +73,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Mamíferos y otros grandes | `beasts.js`, `bodies.js`, `primate.js` |
 | Aves, agua, playa, insectos | `avian.js`, `rig-heron.js`, `young.js` (pichones), `feathers.js` (alas), `from-above.js` (peces, tiburón, tortuga marina y ballena nadando, desde arriba; cómo giran: `world/steer.js`), `fish.js` (peces de costado), `swimmers.js`, `rig-water.js`, `whale.js`, `shore-bodies.js` (rana y cangrejo), `sea-turtle.js` y `tortoise-body.js` (con el caparazón de `carapace.js`), `insects.js` y `bug-frames.js` |
 | Aldeanos | `rig-human.js` (`humanRig` el que se mueve, `humanFrame` quieto, `humanFar` de lejos) |
+| Lo que le pasa a alguien, sobre la cabeza (enfermo, nervioso, en crisis, dormido) | `status-icons.js` (`statesOf` decide cuáles; se juntan con `pushStates` y se dibujan al final con `drawStates`) |
 | Espantapájaros | `scarecrow.js` |
 | Construcciones: materiales y piezas | `build-kit.js` |
 | Casas, talleres, molino y ayuntamiento | `houses.js`, `flags.js` |
