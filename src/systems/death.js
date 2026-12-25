@@ -22,7 +22,7 @@ export function deathSystem(w, tick, stats) {
     if (home?.hut != null && w.has(home.hut, 'Structure')) {                  // libera su cama
       const s = w.get(home.hut, 'Structure'); s.owners = s.owners.filter(o => o !== e);
     }
-    if (h.cause === 'carneada') { w.destroy(e); continue; }              // la carne ya la llevó el aldeano
+    if (h.cause === 'carneada' || h.cause === 'balanza') { w.destroy(e); continue; }   // la carne ya la llevó el aldeano; o se hizo luz (world/balance.js)
     const human = w.has(e, 'Person');                                   // el cuerpo de una persona también es carne: lo que la mató
     for (const c of ['Health', 'Needs', 'Mover', 'Brain', 'Age', 'Home', 'Inventory', 'Vital', ...(human ? ['Person', 'Soldier', 'Mood'] : [])]) w.remove(e, c);   // (o un carroñero) se lo puede comer
     w.add(e, 'Carcass', marked({ meat: (human ? HUMAN_MEAT : sp.meat) * size, rotAt: tick + 3 * TICKS_PER_DAY, cause: h.cause ?? 'otra', human, ...(human && home ? { town: home.village ?? 0 } : {}), ...burntBody(h.cause, tick) }, human ? 'human' : w.get(e, 'Species').id));   // (qué era: lo usan los que lo comen, ai/larder.js)

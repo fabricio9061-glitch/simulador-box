@@ -111,6 +111,42 @@ export function drawBolt(ctx, grid, cam, tile, vw, vh, now) {
   ctx.globalAlpha = 1;
 }
 
+// ---- la balanza ----
+// La onda de luz que cruza el mapa, la balanza que se hamaca donde se tocó hasta quedar pareja, y los que se llevó: cada uno se
+// deshace en motas, primero del lado por donde le llegó la onda. art(id): los dibujos de ui/icons-god.js; tint(k): el color de cada especie.
+const MOTE = ['#fff6d0', '#f8d766', '#ecbb42'], FADE = 1900;
+export function drawBalance(ctx, grid, cam, tile, vw, vh, now, alpha, art, tint) {
+  const B = grid.balance; if (!B) return;
+  B.at ??= now; if (B.done) B.over ??= now;
+  const t = tile * cam.z, p = Math.max(1, Math.round(t / 16)), left = B.over == null ? 1 : Math.max(0, 1 - (now - B.over) / 900), cx = cam.x + B.x * t, cy = cam.y + B.y * t, r = (B.lr + (B.r - B.lr) * Math.min(1, alpha)) * t;
+  const veil = 0.26 * Math.min(1, (now - B.at) / 500) * left;            // el mundo se apaga un poco
+  if (veil > 0) { ctx.fillStyle = `rgba(24,16,40,${veil.toFixed(3)})`; ctx.fillRect(0, 0, vw, vh); }
+  if (left > 0) {                                                        // el frente: chispas en círculo, más ralas hacia adentro
+    const q = Math.max(2, p), n = Math.min(900, Math.ceil(r * 6.283 / (q * 1.7)));
+    for (let k = 0; k < n; k++) {
+      const a = k / n * 6.283, c = Math.cos(a), s = Math.sin(a); if (cx + c * r < -40 || cx + c * r > vw + 40 || cy + s * r < -40 || cy + s * r > vh + 40) continue;
+      const w = (vnoise(c * 7 + 9, s * 7 + 9, 61) - 0.5) * 12 * q, f = hash(k, 3, 62), back = f * f * 26 * q;
+      for (const [d, col, al, g] of [[q * 2, MOTE[2], 0.3, 4], [0, MOTE[0], 0.95, 2], [q * 2, MOTE[1], 0.7, 1], [back, MOTE[k % 3], 0.75 - f * 0.55, 1]]) { ctx.globalAlpha = al * left; ctx.fillStyle = col; const R = Math.max(0, r + w - d); ctx.fillRect(Math.round((cx + c * R) / q - g / 2) * q, Math.round((cy + s * R) / q - g / 2) * q, q * g, q * g); }
+    }
+    const k = (now - B.at) / 1000, swing = Math.cos(k * 3.4) * Math.exp(-k * 0.55), img = art('balance' + Math.max(0, Math.min(4, Math.round(2 + swing * 2.6)))), z = Math.max(2, Math.min(4, Math.round(t / 14)));
+    ctx.globalAlpha = Math.min(1, k * 3) * left; ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, Math.round(cx - 20 * z), Math.round(cy - (38 + Math.min(1, k * 2) * 4) * z), 40 * z, 40 * z);
+  }
+  for (const [j, d] of B.dust.entries()) {
+    d.at ??= now; const age = now - d.at; if (age > FADE) continue;
+    const x = cam.x + d.x * t, y = cam.y + d.y * t, R = d.size * t * 0.62; if (x < -60 || y < -60 || x > vw + 60 || y > vh + 60) continue;
+    const n = Math.max(3, Math.min(180, Math.round((R / p) ** 2 * 1.5))), from = Math.atan2(d.y - B.y, d.x - B.x), col = tint(d.k) ?? MOTE[1];
+    for (let k = 0; k < n; k++) {
+      const a = hash(k, j, 63) * 6.283, l = Math.sqrt(hash(k, j, 64)), u = Math.cos(a) * l, v = Math.sin(a) * l, wait = (u * Math.cos(from) + v * Math.sin(from) + 1) * 260 + hash(k, j, 65) * 160, m = Math.max(0, age - wait) / (FADE - 700);
+      if (m >= 1) continue;
+      ctx.globalAlpha = 1 - m * m; ctx.fillStyle = m > 0.12 ? MOTE[k % 3] : k % 4 ? col : MOTE[0];
+      ctx.fillRect(Math.round(x + u * R + (Math.cos(from) * 0.5 + (hash(k, j, 66) - 0.5) * 0.7 + Math.sin(m * 7 + k) * 0.12) * m * t), Math.round(y - R * 0.35 + v * R * 0.7 - m * m * (1 + hash(k, j, 67)) * t), p, p);
+    }
+  }
+  ctx.globalAlpha = 1;
+  if (B.over != null && now - B.over > FADE) grid.balance = null;
+}
+
 // ---- la mano ----
 // x, y: dónde está la punta de los dedos, en la pantalla. En el celular va más arriba que el dedo, que si no la tapa.
 export function drawHand(ctx, x, y, img) {
