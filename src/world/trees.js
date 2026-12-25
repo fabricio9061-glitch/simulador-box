@@ -100,8 +100,10 @@ export function stumpsIn(grid, v, tick) {
     }
   return out;
 }
-// Tierra donde agarra una planta: ni roca, ni pegada a una piedra, ni tapando una cueva.
-export const plantable = (grid, x, y) => grid.inside(x, y) && grid.terrainPassable(x, y) && !nearDen(grid, x, y, 3) && !onRock(grid, x, y) && !onStone(grid, y * grid.w + x) && !onShore(grid, y * grid.w + x);
+// ¿Hay una mata de bayas que se pisaría con lo que se plante acá? (plant-room.js)
+const bushNear = (grid, i) => [0, -1, 1, -grid.w].some(d => grid.bush?.[i + d]);
+// Tierra donde agarra una planta: ni roca, ni pegada a una piedra o a una mata, ni tapando una cueva.
+export const plantable = (grid, x, y) => grid.inside(x, y) && grid.terrainPassable(x, y) && !nearDen(grid, x, y, 3) && !onRock(grid, x, y) && !onStone(grid, y * grid.w + x) && !onShore(grid, y * grid.w + x) && !bushNear(grid, y * grid.w + x);
 const PLANT_FOR = { [B.forest]: [1, 2], [B.meadow]: [1, 4], [B.savanna]: [4], [B.hills]: [3] };
 // Lugar para plantar un árbol: fuera del pueblo, en el anillo de afuera, en tierra libre.
 export function plantSpot(grid, v, rng) {
@@ -110,7 +112,7 @@ export function plantSpot(grid, v, rng) {
     const a = rng() * Math.PI * 2, r = R + 3 + rng() * 10, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
     if (!grid.inside(x, y) || !grid.terrainPassable(x, y) || nearDen(grid, x, y, 4)) continue;   // que la copa no tape una cueva
     const i = y * W + x;
-    if (!PLANT_FOR[grid.map.bio[i]] || grid.tree[i] || grid.treeCutUntil[i] || grid.farm[i] || grid.built[i] || grid.plan[i] || grid.road?.[i] || grid.blocked[i] || grid.bush?.[i] || grid.ore?.[i] || grid.pen?.[i] >= 0 || onRock(grid, x, y) || onStone(grid, i) || onShore(grid, i)) continue;
+    if (!PLANT_FOR[grid.map.bio[i]] || grid.tree[i] || grid.treeCutUntil[i] || grid.farm[i] || grid.built[i] || grid.plan[i] || grid.road?.[i] || grid.blocked[i] || bushNear(grid, i) || grid.ore?.[i] || grid.pen?.[i] >= 0 || onRock(grid, x, y) || onStone(grid, i) || onShore(grid, i)) continue;
     return i;
   }
   return -1;

@@ -48,7 +48,7 @@ function rise(w, grid, o, air) {
   h.aloft = { back: c?.young && BIRDS.has(c.k) && (c.nest || c.inNest) ? { s: c.s, x: c.x, y: c.y, z: c.z ?? 0 } : null, ...h.aloft, z, lz: z, vx: 0, vy: 0, vz: 0, ...air };
   if (o.e != null) { h.path.length = 0; h.vx = h.vy = 0; h.swim = 0; h.out = 0; h.run = false; const b = w.get(o.e, 'Brain'); if (b) { b.asleep = false; b.hes = null; } return; }
   if (c?.k === 'jaguar' && c.cp != null) offTrunk(c);                     // se suelta del tronco
-  if (c) { c.climb = false; c.pose = null; c.ox = c.oy = c.oz = 0; c.swim = 0; c.out = 0; }
+  if (c) { c.climb = false; c.pad = c.toPad = null; c.pose = null; c.ox = c.oy = c.oz = 0; c.swim = 0; c.out = 0; }
 }
 
 // ---- la mano ----

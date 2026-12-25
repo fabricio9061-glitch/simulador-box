@@ -559,6 +559,7 @@ export function thoughtC(c, tick, top) {
   if (c.out && c.offWay) return 'Acá no puedo quedarme: salgo como sea.';
   if (c.lavaRun > tick) return '¡Quema! Me voy de acá, lejos de la lava.';
   const recent = (c.mem?.danger ?? []).find(m => tick - m.at < 120);
+  if (c.k === 'frog' && c.pad != null && !c.sing && !recent) return (c.vf ?? 1) < 0.6 ? 'Desde este nenúfar veo lo que vuela sobre el agua: espero que pase algo cerca.' : 'Qué bien se está en este nenúfar: agua por todos lados, y si viene algo, me tiro.';
   if (c.k === 'frog' && c.srch && !(recent && top === 'Hide')) return 'No veo bichos por acá: recorro la orilla mirando, a ver si encuentro.';
   if (recent && (top === 'Hide' || c.pose?.k === 'freeze' || c.look?.until > tick)) return `¡Algo me asustó${recent.k ? `: ${aName(recent.k)}` : ''}! Me pongo a salvo.`;
   if (c.k === 'owl' && c.s === 'quarter') return 'Desde las ramas no oigo nada: vuelo bajo sobre el campo, escuchando.';

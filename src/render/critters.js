@@ -7,23 +7,25 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig, sear } from './critter-rig.js?v=305';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=305';
+import { critterRig, putRig, sear } from './critter-rig.js?v=309';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=309';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
-import { fishFrame } from './fish.js?v=305';
-import { drawLeap, drawFlop } from './fish-leap.js?v=305';
-import { flooded } from './nests.js?v=305';
-import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide } from './from-above.js?v=305';
-import { swimChain, paintSwimmer } from './swimmers.js?v=305';
+import { fishFrame } from './fish.js?v=309';
+import { drawLeap, drawFlop } from './fish-leap.js?v=309';
+import { flooded } from './nests.js?v=309';
+import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide } from './from-above.js?v=309';
+import { swimChain, paintSwimmer } from './swimmers.js?v=309';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP } from '../world/pond-life.js';
-import { drawBirdNests, KIND as NESTS } from './bird-nests.js?v=305';
+import { drawBirdNests, KIND as NESTS } from './bird-nests.js?v=309';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=305';
+import { drawLilies } from './lilies.js?v=309';
+import { padBy } from '../world/lilies.js';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=309';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -198,7 +200,8 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   if (layer === 'ground' && pick?.k === 'swimfish' && cam.z >= HD_Z * 0.8) drawSchools(ctx, grid, cam, TILE * cam.z, vw, vh, timeMs, dark, pick.o);
   else if (layer === 'ground' && cam.z >= HD_Z * 0.8) drawSchools(ctx, grid, cam, TILE * cam.z, vw, vh, timeMs, dark);
   if (layer === 'ground') { drawPlankton(ctx, grid, cam, timeMs, dark); drawKrill(ctx, grid, cam, vw, vh, pick?.k === 'critter' ? pick.o : null, dark, timeMs); }   // el mar abierto: plancton y krill
-  if (!list?.length) return;
+  const lily = () => { if (layer === 'ground') drawLilies(ctx, grid, cam, vw, vh, timeMs, pick?.k === 'lily' ? pick.o : null); };
+  if (!list?.length) return lily();
   const far = cam.z < HD_Z * 0.8, t = TILE * cam.z, SB = t / 16 * BODY * (far ? FAR : 1);
   let S = SB;   // mismo tamaño de píxel que aldeanos y animales
   PX = Math.max(1, S);
@@ -210,6 +213,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   if (layer === 'air' && !far) drawBirdNests(ctx, grid, cam, vw, vh, false, nestMid);   // nidos (antes que los pájaros)
   if (layer === 'ground' && !far) drawShoreMarks(ctx, grid, cam, t, S, vw, vh, timeMs);
   if (layer === 'ground' && !far) drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt);   // huevos y renacuajos de las ranas   // cuevas de cangrejo y nidos de tortuga
+  lily();                                                                 // los nenúfares: arriba de los peces y debajo de los patos y las ranas
   pace.k = k; pace.hold = layer === 'ground' && cam.z >= HD_Z; pace.dark = dark;
   drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k);
   drawAfter(ctx, grid, cam, vw, vh, timeMs, layer, list, far, SB);
@@ -450,8 +454,9 @@ function drawDuck(ctx, c, x, gy, y, S, t, timeMs) {
 }
 
 function drawFrog(ctx, c, grid, cam, x, gy, y, S, t, timeMs) {
-  const air = (c.s === 'hop' || c.s === 'dive') && c.rz > 0.03;
-  const i = Math.floor(c.ry ?? c.y) * grid.w + Math.floor(c.rx ?? c.x), wet = !air && (grid.lakeId?.[i] ?? -1) >= 0 && !!grid.lakeWet?.[i];
+  const air = (c.s === 'hop' || c.s === 'dive') && c.rz > 0.03, pad = padBy(c.pad);
+  if (pad) { x += (pad.sx ?? 0) * t; gy += (pad.sy ?? 0) * t; y += (pad.sy ?? 0) * t; }   // la hoja se mece, y ella con la hoja
+  const i = Math.floor(c.ry ?? c.y) * grid.w + Math.floor(c.rx ?? c.x), wet = !air && !pad && c.s !== 'hop' && (grid.lakeId?.[i] ?? -1) >= 0 && !!grid.lakeWet?.[i];
   if (wet) {                                                           // en el agua: nada con el cuerpo hundido, asoman los ojos y el lomo
     const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), cut = Math.ceil(r.img.height * 0.55);
     const yy = gy - (r.img.height - cut) * S + (r.ay + 1) * S;            // la línea del agua corta el cuerpo por la mitad
