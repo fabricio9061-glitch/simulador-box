@@ -132,6 +132,7 @@ import { drawTornadoes, drawBolt, drawHand } from './render/powers.js?v=323';
 import { bareRock } from './world/bare-rock.js';
 import { spaceBushes } from './world/plant-room.js';
 import { spaceFlowers } from './world/flower-room.js';
+import { noOverlap, overlaps } from './world/no-overlap.js';
 import { sowSunflowers } from './world/sunflowers.js';
 import { deathSystem } from './systems/death.js?v=323';
 import { TILE } from './render/terrain-render.js?v=323';
@@ -190,6 +191,7 @@ function regenerate() {
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
   if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
   if (village) clearRoofs(grid, world);                              // los primeros campos no pisan casas ni hogueras
+  noOverlap(grid, world);                                             // y nada encimado con nada (no-overlap.js)
   seenLog = null;
   tools?.refresh(); tools?.hideCats(params.start === 'god' ? ['build'] : []);
   populate(); offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
@@ -473,6 +475,7 @@ function simulate() {
   warrenSystem(sim, note);                                      // madrigueras: inundación, fuego, despensa que se pudre, abandono
   bearDenSystem(sim, note);                                     // las oseras: se inundan, se hunden, quedan sin dueño
   treeSystem(grid, tick);
+  noOverlap(grid, world, tick, false);                          // si se levantó algo nuevo, lo que tapaba se corre
   fishSystem(grid, tick);
   buildSystem(grid, tick);
   if (village) villageSystems(tick, towns);
@@ -694,6 +697,7 @@ function campfire(tick, v = village) {
   if (!near) return;
   inv.items.wood -= 8; st.kind = 'camp'; st.name = 'Campamento';
   clearRoofs(grid, world);                                                  // si se instalaron sobre un campo viejo, lo levantan
+  noOverlap(grid, world, tick);                                             // y las plantas, piedras y árboles que tapaba la carpa
   burst(cx + 0.5, cy + 0.3, 'spark'); burst(cx + 0.5, cy, 'smoke');
   (v.log ??= []).push({ day: clock.day, text: 'Los aldeanos armaron su campamento y encendieron la primera fogata' });
 }
@@ -1117,7 +1121,7 @@ function frame(now) {
   const step = now - last;
   const ticks = menu.isOpen && !(menu.atHome && wild) ? 0 : clock.advance(now - last);   // con el menú abierto el mundo espera (el de muestra, sin partida, sí vive)
   last = now;
-  if (terrainDirty) { terrainDirty = false; const dry = tool.brush === 'raise' ? landTiles() : 0; classify(map, params.sea); if (dry) { feats.did('tierra', landTiles() - dry); lookFeats(); } map.version = (map.version ?? 0) + 1; heightsDue = true; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); growCacti(grid); spaceBushes(grid); spaceFlowers(grid, canFlower); hoverAgain?.(); showStats(); }
+  if (terrainDirty) { terrainDirty = false; const dry = tool.brush === 'raise' ? landTiles() : 0; classify(map, params.sea); if (dry) { feats.did('tierra', landTiles() - dry); lookFeats(); } map.version = (map.version ?? 0) + 1; heightsDue = true; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); growCacti(grid); noOverlap(grid, world, clock.tick); hoverAgain?.(); showStats(); }
   if (heightsDue && now - heightsAt > 500) { heightsDue = false; heightsAt = now; raiseHeights(grid, params.sea); syncGround(map, params.sea, grid); }   // las cuestas y paredones, a lo sumo dos veces por segundo mientras se pinta
   // Cada sistema ve cada tick (los que corren cada N ticks no se saltean). Si el equipo no llega (x10 en un mundo lleno), se
   // deja para después en vez de trabar la pantalla: el mundo avanza un poco más lento, pero se mueve parejo.
@@ -2066,6 +2070,7 @@ function loadGame(data, quiet = false) {
     showStats(); fitView(); showPanel();
     const moved = clearDens(world, grid, village ? [village, ...(village.rivals ?? [])] : []);   // campos, cercas y casas que tapaban una cueva
     clearRoofs(grid, world);
+    noOverlap(grid, world, clock.tick);                                       // lo que había quedado encimado, de antes de la v324
     if (!quiet) toast(`Partida cargada · ${clock.label()}${moved ? '. Lo que estaba sobre cuevas, montaña o agua se movió a otro lugar' : ''}`);
     return true;
   } catch (err) { toast('No se pudo cargar: ' + err.message, 4000); return false; }
@@ -2243,7 +2248,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { god: (id, x, y) => (id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => draw(), get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind); terrainDirty = true; } };
+window.__sb = { overlaps: () => overlaps(grid, world), god: (id, x, y) => (id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => draw(), get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics

@@ -5,6 +5,7 @@ import { B } from './biomes.js';
 import { atRock } from './bare-rock.js';
 import { nearDen } from './ground.js';
 import { onShore } from './trees.js';
+import { covered } from './drawn-room.js';
 
 const HOME = new Set([B.forest, B.meadow, B.cherry]);
 const trunk = (grid, i) => grid.tree[i] || grid.treeCutUntil[i];                   // un tocón también: ahí vuelve a crecer
@@ -12,7 +13,7 @@ const trunk = (grid, i) => grid.tree[i] || grid.treeCutUntil[i];                
 // tight: solo lo grave. Acepta que tape el pie del árbol de atrás y que dos matas se toquen en diagonal, si no queda otro lugar.
 export function bushClash(grid, i, tight = false) {
   const W = grid.w;
-  if (trunk(grid, i) || grid.ore?.[i]) return true;
+  if (trunk(grid, i) || grid.ore?.[i] || covered(grid, i)) return true;
   for (const d of [-1, 1, W]) if (trunk(grid, i + d) || grid.ore?.[i + d]) return true;
   if (!tight && trunk(grid, i - W)) return true;
   for (const d of tight ? [-1, 1, W, -W] : [-1, 1, W, -W, W - 1, W + 1, -W - 1, -W + 1]) if (grid.bush[i + d]) return true;

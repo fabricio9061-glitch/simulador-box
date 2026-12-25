@@ -94,18 +94,20 @@ export function canSettle(grid, x, y) {
   for (let dy = -3; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) {
     if (!grid.inside(x + dx, y + dy)) continue;
     const i = (y + dy) * grid.w + x + dx;
-    if (H.has(i) || grid.farm?.[i] || dryLake(grid, i) || (grid.ore?.[i] && Math.abs(dx) < 2 && dy > -2)) return false;
+    if (H.has(i) || grid.farm?.[i] || dryLake(grid, i) || grid.ore?.[i]) return false;
   }
   return true;
 }
 
+// ¿Hay una piedra, un hormiguero, una madriguera o un nido donde iría la carpa con su fogata?
+const inTheWay = (grid, x, y) => { const H = homes(grid); for (let dy = -2; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) { const i = (y + dy) * grid.w + x + dx; if (H.has(i) || grid.ore?.[i]) return true; } return false; };
 // Dónde se instala un pueblo: lo más cerca posible de donde llegó su gente, en un claro sin roca, agua ni cuevas donde entre el castillo.
 // free: si el lugar está libre (cuando el pueblo ya existe y hay que correrlo).
 export function campNear(grid, x, y, reach = 24, free = null) {
   for (const [box, dry] of [[[-6, 6, -7, 5], CASTLE_AIR], [HOUSE_BOX, CASTLE], ...(free ? [] : [[HOUSE_BOX, HOUSE]])]) for (let r = 0; r <= reach; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
     const tx = x + dx, ty = y + dy;
-    if (grid.passable(tx, ty) && !nearDen(grid, tx, ty) && !rockIn(grid, tx, ty, box) && !waterIn(grid, tx, ty, dry) && (!free || free(tx, ty)) && (!r || findPath(grid, x, y, tx, ty, { maxNodes: 3000 }))) return [tx, ty];
+    if (grid.passable(tx, ty) && !nearDen(grid, tx, ty) && !inTheWay(grid, tx, ty) && !rockIn(grid, tx, ty, box) && !waterIn(grid, tx, ty, dry) && (!free || free(tx, ty)) && (!r || findPath(grid, x, y, tx, ty, { maxNodes: 3000 }))) return [tx, ty];
   }
   if (free) return null;
   return [x, y];                                                            // pura montaña alrededor: se quedan donde están

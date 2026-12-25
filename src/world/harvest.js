@@ -10,6 +10,8 @@ import { hash } from '../core/rng.js';
 import { valueNoise } from './noise.js';
 import { countOf } from '../entities/inventory.js';
 import { treeAt, plantable, SAPLING_TICKS } from './trees.js';
+import { hidesHome } from './drawn-room.js';
+import { canHerb, herbFree } from './no-overlap.js';
 import { FLOWERS } from './insects.js';
 import { dangerAt } from './danger.js';
 import { wildCactus, settleDesert } from './desert.js';
@@ -36,25 +38,24 @@ export const fruitLevel = (grid, i) => { const p = plantOf(grid, i), n = grid.fr
 // Un número que cambia cuando cambia lo que se ve colgado (la capa de lejos se vuelve a pintar).
 export function fruitSum(grid) { let s = 0; for (const i of grid.plantList ?? []) if (grid.tree[i]) s = (Math.imul(s, 31) + fruitLevel(grid, i)) | 0; return s; }
 
-const herbFree = (grid, i) => !grid.rocky?.[i] && grid.terrainPassable(i % grid.w, (i / grid.w) | 0) && !grid.tree[i] && !grid.treeCutUntil[i] && !grid.bush[i] && !grid.farm[i] && !grid.built[i] && !grid.plan[i] && !grid.road?.[i] && !grid.blocked[i]
-  && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !grid.ore?.[i] && !grid.cone?.[i] && !grid.fire?.[i] && !(grid.burnt?.[i] > 30);
-const canHerb = (grid, i) => plantable(grid, i % grid.w, (i / grid.w) | 0) && herbFree(grid, i);
+const soil = (grid, i) => plantable(grid, i % grid.w, (i / grid.w) | 0) && herbFree(grid, i);   // al sembrar el mundo; después noOverlap separa las que se pisan (no-overlap.js)
 
 // Al crear el mundo o al abrir una partida de antes: manchones de matas silvestres, y cada planta con lo que tendría hoy.
 export function initHarvest(grid) {
   const n = grid.w * grid.h, { map } = grid, s = map.seed ?? 0, season = grid.season ?? 0;
   grid.crop ??= new Uint8Array(n); grid.fallen ??= new Float32Array(n);
-  if (!grid.herb) {
+  const fresh = !grid.herb;
+  if (fresh) {
     grid.herb = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
-      const x = i % grid.w, y = (i / grid.w) | 0; if (hash(x, y, s + 951) > 0.4 || valueNoise(x / 4, y / 4, s + 950) < 0.74 || !canHerb(grid, i)) continue;
+      const x = i % grid.w, y = (i / grid.w) | 0; if (hash(x, y, s + 951) > 0.4 || valueNoise(x / 4, y / 4, s + 950) < 0.74 || !soil(grid, i)) continue;
       const wild = HERB_K.map((k, h) => (h && PLANTS[k].wild.includes(map.bio[i]) ? h : 0)).filter(Boolean);
       if (!wild.length) continue;
       grid.herb[i] = wild[Math.floor(valueNoise(x / 7, y / 7, s + 952) * wild.length * 0.999)];
       if (grid.flower?.[i]) { grid.flower[i] = 0; grid.flowerCount--; }
     }
   }
-  growCacti(grid);
+  growCacti(grid, fresh);
   if (!grid.fruit) {
     grid.fruit = new Float32Array(n); index(grid);
     for (const i of grid.plantList) { const p = plantOf(grid, i); grid.fruit[i] = Math.min(p.max, (season === 0 ? p.start : p.grow[season] * 3) * (0.6 + hash(i % grid.w, (i / grid.w) | 0, s + 953) * 0.8)); }
@@ -62,10 +63,10 @@ export function initHarvest(grid) {
 }
 
 // Nopales y biznagas del desierto. Se llama también al pintar terreno: aparecen y desaparecen con él.
-export function growCacti(grid) {
+export function growCacti(grid, fresh = false) {
   settleDesert(grid);
   for (let i = 0; i < grid.herb.length; i++) {
-    const h = wildCactus(grid.map, i); if (!h || grid.herb[i] || !canHerb(grid, i)) continue;
+    const h = wildCactus(grid.map, i); if (!h || grid.herb[i] || !(fresh ? soil(grid, i) : canHerb(grid, i, h))) continue;
     grid.herb[i] = h; if (grid.flower?.[i]) { grid.flower[i] = 0; grid.flowerCount--; }
   }
   if (grid.fruit) grid.plantV = -1;                                         // rehacer la lista de plantas
@@ -87,7 +88,7 @@ export function harvestSystem(grid, rng, tick) {
     if (grid.fallen[i] > 0) grid.fallen[i] = Math.max(0, grid.fallen[i] - 0.35 * dt);       // al pie se pudre
     if (p.herb && s < 2 && grid.fruit[i] > 1 && rng() < 0.03 * dt) {                       // echa semilla cerca
       const x = i % grid.w + Math.round(rng() * 4 - 2), y = ((i / grid.w) | 0) + Math.round(rng() * 4 - 2), j = y * grid.w + x;
-      if (grid.inside(x, y) && !grid.herb[j] && p.land.includes(grid.map.bio[j]) && canHerb(grid, j) && grid.plantList.length < grid.w * grid.h * 0.12) setHerb(grid, j, p.herb);
+      if (grid.inside(x, y) && !grid.herb[j] && p.land.includes(grid.map.bio[j]) && canHerb(grid, j, p.herb) && grid.plantList.length < grid.w * grid.h * 0.12) setHerb(grid, j, p.herb);
     }
   }
 }
@@ -150,7 +151,7 @@ function orchardSpot(grid, v, p, cx, cy, R) {
     if (d < R + 1 || d > R + 9 || !p.land.includes(grid.map.bio[i])) continue;
     if (p.tree && (x % 3 !== ox || y % 3 !== oy)) continue;                                  // en hileras, con lugar para la copa
     if (p.herb && x % 3 === ox && y % 3 === oy) continue;                                     // las matas, entre los árboles
-    if (grid.herb[i] || !canHerb(grid, i) || (grid.terr && grid.terr[i] >= 0 && grid.terr[i] !== (v.id ?? 0))) continue;
+    if (grid.herb[i] || !(p.herb ? canHerb(grid, i, p.herb) : soil(grid, i) && !hidesHome(grid, i) && !grid.herb[i - grid.w]) || (grid.terr && grid.terr[i] >= 0 && grid.terr[i] !== (v.id ?? 0))) continue;
     if (grid.farm[i + 1] || grid.farm[i - 1] || grid.farm[i + grid.w] || grid.farm[i - grid.w]) continue;
     let s = d; if (mine.length) s += Math.min(14, Math.min(...mine.map(j => Math.hypot(j % grid.w - x, ((j / grid.w) | 0) - y)))) * 1.6;   // todo junto, no salpicado
     s += PLANTS[grid.plantK[i - 1] || grid.plantK[i + 1]]?.id === p.id ? -1 : 0;
@@ -160,7 +161,7 @@ function orchardSpot(grid, v, p, cx, cy, R) {
 }
 // Ya está en el lugar con la fruta en la mano: la planta.
 export function plantIt(grid, v, i, k, tick) {
-  const p = PLANTS[k]; if (!canHerb(grid, i)) return false;
+  const p = PLANTS[k]; if (!(p.herb ? canHerb(grid, i, p.herb) : soil(grid, i) && !hidesHome(grid, i))) return false;
   if (p.herb) setHerb(grid, i, p.herb);
   else {
     if (grid.herb[i]) grid.herb[i] = 0;
