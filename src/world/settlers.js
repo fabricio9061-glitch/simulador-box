@@ -1,0 +1,220 @@
+// Los que se van. Cada aldeano adulto tiene sus propias ganas de irse a vivir a otro lado (0 a 1), que se mueven de a poco según quién es y
+// cómo le va: si es curioso o valiente, si no tiene cama, si pasa hambre, si se lleva mal con quien manda, si ya son demasiados. Lo atan sus
+// amigos, sus padres, un cargo o que el pueblo quede con muy pocos. El que lo tiene decidido habla con su pareja y con los que quiere, y cada
+// uno contesta según lo suyo. Si se juntan, eligen un lugar, cargan provisiones de verdad, viajan caminando (job Settle, ai/jobs/settle-jobs.js)
+// y arrancan de cero, como la gente que pone quien juega: un lugar de reunión y lo que llevan encima.
+import { TICKS_PER_DAY } from '../core/time.js';
+import { B } from './biomes.js';
+import { lifeStage } from '../entities/spawn.js';
+import { foundVillage } from './village.js';
+import { allVillages, factionOf, territoryRadius } from './kingdoms.js';
+import { childrenOf, nameOf } from './family.js';
+import { opinion, foesOf, friendsOf, bond, FRIEND } from './social.js';
+import { mindOf } from '../ai/mind.js';
+import { findPath } from '../ai/pathfinding.js';
+import { nearDen, rockIn } from './ground.js';
+import { waterIn, CASTLE_AIR } from './dry-land.js';
+import { nearestWater } from './lakes.js';
+import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
+import { temperOf, seatLeader } from './society.js?v=305';
+import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=305';
+import { relation } from './diplomacy.js';
+
+const TPD = TICKS_PER_DAY, STEP = 300;
+export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
+const FOLLOW = 0.2;                                           // y con estas se suma si alguien se lo propone
+const REST = 5 * TPD, YOUNG = 4 * TPD, MAX_TOWNS = 10, STAY = 4, GAP = 16;   // STAY: adultos que quedan como mínimo; GAP: casillas entre un territorio y el pueblo nuevo
+
+function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text }); if (v.log.length > 30) v.log.shift(); }
+function tell(root, vs, tick, text) { for (const v of new Set([...vs, root])) log(v, tick, text); }
+const list = names => names.length < 2 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`;
+const own = e => (e * 0.6180339) % 1;                        // lo suyo, que no cambia nunca: a unos les tira la casa y a otros el camino
+const lives = (w, e, v) => w.has(e, 'Person') && w.has(e, 'Health') && (w.get(e, 'Home')?.village ?? -1) === (v.id ?? 0);
+const grown = (w, e) => lifeStage(w, e) !== 'young';
+
+// Qué lo empuja a irse y qué lo ata. why: los motivos, de más a menos peso; bad: cuánto es por estar mal acá (y no por ganas de aventura).
+export function leaveGoal(w, root, v, e, tick, people, adults) {
+  const m = mindOf(w, e), n = w.get(e, 'Needs') ?? {}, F = w.get(e, 'Sex')?.sex === 'F', why = [], stay = [], first = o => nameOf(w, o).split(' ')[0];
+  let t = 0.1, bad = 0;
+  const push = (d, text, sour = false) => { if (d <= 0) return; t += d; if (sour) bad += d; if (d >= 0.04) why.push([d, text]); };
+  const tie = (d, text) => { if (d <= 0) return; t -= d; if (text) stay.push([d, text]); };
+  t += (own(e) - 0.5) * 0.4;
+  push((m.curious - 0.5) * 0.5, 'quiere ver qué hay más allá'); push((m.bold - 0.5) * 0.4, 'se anima a empezar de cero');
+  if (m.curious < 0.5) t -= (0.5 - m.curious) * 0.4;
+  if (m.bold < 0.5) t -= (0.5 - m.bold) * 0.3;
+  push(Math.min(0.25, (people - 8) / 50), 'ya son muchos en el pueblo');
+  if (w.get(e, 'Home').hut == null && tick - (v.founded ?? 0) > 3 * TPD) push(0.12, 'no tiene dónde dormir', true);
+  push(((v.approval ?? 0.6) - 0.5) * -0.9, 'acá se vive mal', true);
+  if ((n.hunger ?? 1) < 0.3) push(0.12, 'pasa hambre', true);
+  const L = v.leader != null && w.has(v.leader, 'Health') ? v.leader : null;
+  if (L != null && L !== e) {
+    const LF = w.get(L, 'Sex')?.sex === 'F', kin = kinWord(w, L, e);
+    if (temperOf(w, L) === 'tirano') push(0.18, `${LF ? 'la' : 'el'} que manda es ${LF ? 'una tirana' : 'un tirano'}`, true);
+    if (opinion(w, e, L) < -0.2) push(0.15, `no soporta a ${first(L)}`, true);
+    if (kin) tie(0.15, `${LF ? 'la' : 'el'} que manda es de su familia`);
+  }
+  const foes = foesOf(w, e).filter(o => o !== L && lives(w, o, v)); if (foes.length) push(Math.min(0.16, foes.length * 0.08), `se lleva mal con ${first(foes[0])}`, true);
+  const f = w.get(e, 'Family') ?? {}, pals = friendsOf(w, e).filter(o => o !== f.partner && lives(w, o, v));
+  tie(Math.min(0.18, pals.length * 0.05), pals.length ? `acá tiene a ${first(pals[0])}` : '');
+  if (f.mother != null && lives(w, f.mother, v)) tie(0.1, 'acá vive su madre');
+  if (lifeStage(w, e) === 'old') tie(0.3, `ya está ${F ? 'vieja' : 'viejo'} para empezar de nuevo`);
+  if (w.has(e, 'Grief')) tie(0.1, 'está de duelo');
+  if (adults < 8) tie((8 - adults) * 0.08, 'son pocos y acá lo necesitan'.replace('lo', F ? 'la' : 'lo'));
+  if (tick - (v.founded ?? v.since ?? -1e9) < YOUNG) tie(0.25, 'el pueblo recién empieza');
+  if (v.trekAt != null && tick - v.trekAt < REST) tie(0.15, 'hace poco ya se fueron otros');
+  const big = (a, b) => b[0] - a[0];
+  return { t: Math.max(0, Math.min(1, t)), bad, why: why.sort(big).slice(0, 2).map(q => q[1]), stay: stay.sort(big).slice(0, 1).map(q => q[1]) };
+}
+// Lo que hoy no lo deja irse, tenga las ganas que tenga.
+function bound(w, v, e) {
+  return w.has(e, 'Leader') || w.has(e, 'Pregnancy') || (w.has(e, 'Sick') && w.get(e, 'Sick').severity > 0.2) || w.get(e, 'Mood')?.break || w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.7
+    || w.get(e, 'Mover')?.swim || (w.has(e, 'Soldier') && v.raid) || v.caravan?.trader === e || w.get(e, 'Brain')?.job?.type === 'FishBoat';
+}
+
+// Habla con los suyos y arma el grupo. null: por ahora no se da, y b.leave.no dice por qué.
+function party(w, v, e, adults) {
+  const L = w.get(e, 'Brain').leave, wish = o => w.get(o, 'Brain')?.leave?.w ?? 0, mate = w.get(e, 'Family')?.partner, out = [e], first = o => nameOf(w, o).split(' ')[0];
+  const room = Math.min(6, adults.length - STAY);
+  const add = o => { const p = w.get(o, 'Family')?.partner, duo = p != null && lives(w, p, v) ? [o, p] : [o]; if (duo.some(q => out.includes(q) || bound(w, v, q)) || out.length + duo.length > room) return false; if (duo[1] != null && wish(duo[1]) < 0.05 && opinion(w, duo[1], o) < FRIEND) return false; out.push(...duo); return true; };
+  if (mate != null && lives(w, mate, v)) {
+    if (w.has(mate, 'Pregnancy')) { L.no = `espera a que nazca su bebé`; return null; }
+    if (bound(w, v, mate)) { L.no = `${first(mate)} ahora no puede irse`; return null; }
+    if (wish(mate) < 0.05 && opinion(w, mate, e) < 0.6) { L.no = `${first(mate)} no se quiere ir`; L.w *= 0.6; return null; }   // se queda por su pareja
+    out.push(mate);
+  }
+  const like = o => opinion(w, o, e) + wish(o) * 1.5;
+  for (const o of adults.filter(o => !out.includes(o)).sort((a, b) => like(b) - like(a))) {
+    const love = opinion(w, o, e);
+    if (wish(o) >= FOLLOW + (love < 0 ? 0.2 : 0) || (love >= FRIEND + 0.15 && wish(o) >= 0.05)) add(o);
+  }
+  if (out.length < 2) { L.no = room < 2 ? 'si se va, el pueblo se queda sin gente' : 'no encuentra quién lo acompañe'.replace('lo', w.get(e, 'Sex')?.sex === 'F' ? 'la' : 'lo'); return null; }
+  if (!out.some(o => w.get(o, 'Sex')?.sex === 'M') || !out.some(o => w.get(o, 'Sex')?.sex === 'F')) { L.no = 'quiere formar una familia allá y todavía no encuentra con quién'; return null; }
+  for (const a of [...out]) for (const c of childrenOf(w, a)) {        // los chicos van con su madre, o con su padre si quedó solo
+    const mom = w.get(c, 'Family')?.mother;
+    if (!out.includes(c) && lives(w, c, v) && !grown(w, c) && (mom === a || mom == null || !w.has(mom, 'Health'))) out.push(c);
+  }
+  return out;
+}
+
+// Dónde: un claro donde entre un pueblo, al que se llegue caminando, lejos de los demás, con agua dulce y monte cerca y sin peligros. Al curioso
+// le gusta más lejos; nadie va adonde recuerda haber visto un lobo.
+export function chooseSite(w, grid, root, v, e, rng) {
+  const towns = allVillages(root).filter(t => t.center), m = mindOf(w, e), mem = w.get(e, 'Brain').mem?.danger ?? [], W = grid.w, found = [];
+  for (let k = 0; k < 500; k++) {
+    const c = grid.randomTile(rng, [B.meadow, B.savanna, B.forest]);
+    if (!c) break;
+    const [x, y] = c, d = Math.hypot(x - v.center[0], y - v.center[1]);
+    if (d > 95 || !grid.passable(x, y) || towns.some(t => Math.hypot(t.center[0] - x, t.center[1] - y) < territoryRadius(t) + GAP)) continue;
+    if (nearDen(grid, x, y, 9) || rockIn(grid, x, y, [-6, 6, -7, 5]) || waterIn(grid, x, y, CASTLE_AIR) || lavaNear(grid, x, y, 14) >= 0 || eruptingNear(grid, x, y, 30) >= 0) continue;
+    let free = 0, trees = 0, food = 0;
+    for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
+      if (!grid.inside(x + dx, y + dy)) continue;
+      const i = (y + dy) * W + x + dx;
+      if (Math.abs(dx) < 7 && Math.abs(dy) < 7 && grid.passable(x + dx, y + dy)) free++;
+      if (grid.tree[i]) trees++; if (grid.bush[i]) food++;
+    }
+    if (free < 105) continue;
+    const water = nearestWater(grid, x, y, 26);
+    if (!water) continue;                                             // sin agua dulce a mano no hay pueblo
+    const danger = mem.filter(q => Math.hypot(q.x - x, q.y - y) < 10).length, vol = nearestVolcano(grid, x, y, 20);
+    found.push([Math.min(1, trees / 25) + Math.min(1, food / 5) * 0.8 + free / 169 - Math.hypot(water[0] - x, water[1] - y) / 26 - danger * 0.5 - (vol ? 0.8 : 0) - Math.abs(d - 35 - m.curious * 35) / 60, x, y]);
+  }
+  found.sort((a, b) => b[0] - a[0]);
+  for (const [, x, y] of found.slice(0, 12)) if (findPath(grid, v.center[0], v.center[1], x, y, { adjacent: true, maxNodes: 20000 })) return [x, y];
+  return null;
+}
+
+function depart(w, grid, root, v, e, group, to, tick) {
+  const L = w.get(e, 'Brain').leave, adults = group.filter(o => grown(w, o)), cap = capitalOf(root, v), k = cap.leader;
+  // con el rey se llevan bien: el pueblo nuevo sigue siendo del reino. Si se van enojados, o si quien los guía no quiere jefes, fundan el suyo.
+  const free = L.bad > 0.2 || (v.loyalty ?? 0.7) < 0.4 || (mindOf(w, e).bold > 0.7 && !(k != null && w.has(k, 'Health') && kinWord(w, k, e)));
+  v.trek = { lead: e, members: group, ready: [], to, at: tick, go: false, free, why: L.why[0] ?? 'quieren un lugar propio', from: v.id ?? 0 };
+  v.trekAt = tick;
+  for (const a of adults) for (const o of adults) if (a < o) bond(w, a, o, 0.1);
+  tell(root, [v], tick, `${list(adults.map(o => nameOf(w, o)))} ${adults.length > 1 ? 'juntan' : 'junta'} sus cosas: se van de ${factionOf(v).name} a fundar otro pueblo`);
+}
+
+// Llegó el primero: ahí empieza el pueblo. Los que todavía vienen por el camino ya son de ahí.
+function settle(w, grid, root, v, rng, tick) {
+  const T = v.trek, towns = allVillages(root), id = Math.max(...towns.map(t => t.id ?? 0)) + 1, all = T.members.filter(e => lives(w, e, v)), adults = all.filter(e => grown(w, e));
+  v.trek = null; v.trekAt = tick;
+  if (!adults.length) return null;
+  const c = foundVillage(w, grid, rng, true, { at: T.to, settlers: [], bare: true, id });
+  if (!c) return null;
+  const used = new Set(towns.map(t => factionOf(t).name)), cap = capitalOf(root, v);
+  c.faction = { name: TOWN_NAMES.find(n => !used.has(n)) ?? `Aldea ${id + 1}`, color: factionOf(cap).color };
+  c.auto = true; c.founded = tick; c.cameFrom = v.id ?? 0;
+  root.rivals.push(c);
+  if (T.free) foundRealm(root, c, tick); else { c.mother = v.id ?? 0; joinRealm(root, c, cap); }
+  for (const e of all) {
+    for (const k of ['Soldier', 'Healer']) if (w.has(e, k)) w.remove(e, k);
+    moveTo(w, c, e);
+    const b = w.get(e, 'Brain'); b.task = null; b.leave = null; b.cooldown = {}; b.moved = { from: factionOf(v).name, at: tick };
+  }
+  c.trek = { ...T, to: c.center, members: all, at: tick, go: true, home: true };       // los que faltan llegar
+  const lead = adults.includes(T.lead) ? T.lead : adults[0];
+  seatLeader(w, c, lead, T.free ? 'king' : 'gov');
+  const names = list(adults.map(e => nameOf(w, e))), king = cap.leader != null && w.has(cap.leader, 'Health') ? cap.leader : null;
+  if (T.free) {
+    const sour = king != null && temperOf(w, king) === 'tirano' ? -0.35 : king != null && temperOf(w, king) === 'generoso' ? 0.15 : -0.1;
+    for (const [a, b] of [[c, cap], [cap, c]]) Object.assign(relation(a, b.id ?? 0), { opinion: sour, state: 'neutral', seeded: true, since: tick });
+    tell(root, [v, c], tick, `${names} ${adults.length > 1 ? 'fundaron' : 'fundó'} ${c.faction.name}, un reino aparte, con ${nameOf(w, lead)} como ${rankLabel(w, lead, 'king')}`);
+    if (king != null && sour < 0) log(cap, tick, `A ${nameOf(w, king)} no le gustó que se fueran de ${factionOf(v).name}`);
+  } else tell(root, [v, c], tick, `${names} ${adults.length > 1 ? 'fundaron' : 'fundó'} ${c.faction.name}, un pueblo nuevo del ${realmName(cap)}`);
+  return { v: c, from: v, cap, free: T.free, names };
+}
+
+export function settlerSystem(w, grid, root, rng, tick) {
+  if (!root || tick % 10) return null;
+  root.rivals ??= [];
+  let news = null;
+  for (const v of allVillages(root)) {
+    const T = v.trek;
+    if (!T) continue;
+    T.members = T.members.filter(e => lives(w, e, v));
+    const adults = T.members.filter(e => grown(w, e));
+    if (T.home) { if (!T.members.length || tick - T.at > 1.5 * TPD) v.trek = null; continue; }
+    if (!T.go && (adults.every(e => T.ready.includes(e)) || (T.ready.length && tick - T.at > 1000))) T.go = true;
+    if (T.arrived) { news = settle(w, grid, root, v, rng, tick) ?? news; continue; }
+    if (!adults.length || v.evac || v.raid || tick - T.at > 2 * TPD) {      // no pudo ser: vuelven a su vida de siempre
+      v.trek = null; for (const e of adults) { const L = w.get(e, 'Brain').leave; if (L) { L.w *= 0.5; L.no = 'el viaje no salió'; } }
+      if (adults.length) tell(root, [v], tick, `${list(adults.map(e => nameOf(w, e)))} ${adults.length > 1 ? 'dejaron' : 'dejó'} el viaje para otro momento`);
+    }
+  }
+  if (tick % STEP) return news;
+  const hour = (tick % TPD) / TPD * 24, towns = allVillages(root);
+  for (const v of towns) {
+    if (v.trek || !v.center || !w.has(v.storage, 'Structure')) continue;
+    v.since ??= v.founded ?? root.godStart ?? tick;
+    const folk = [...w.query('Person', 'Health', 'Home')].filter(e => lives(w, e, v)), adults = folk.filter(e => grown(w, e));
+    for (const e of adults) {
+      const g = leaveGoal(w, root, v, e, tick, folk.length, adults.length), b = w.get(e, 'Brain'), L = (b.leave ??= { w: Math.min(0.2, g.t) });
+      L.w = Math.round((L.w + (g.t - L.w) * 0.08) * 1000) / 1000; L.why = g.why; L.stay = g.stay; L.bad = g.bad;
+      if (L.w < DECIDED) { L.at = null; if (L.w < 0.3) L.no = null; } else L.at ??= tick;
+    }
+    // a la mañana temprano, el que hace un día que lo tiene decidido se lo propone a los suyos
+    if (hour < 5.5 || hour > 9 || v.evac || v.raid || towns.length >= MAX_TOWNS || w.get(v.storage, 'Structure').kind === 'stash' || tick - (v.founded ?? v.since) < YOUNG || (v.trekAt != null && tick - v.trekAt < 2 * TPD)) continue;
+    const keen = adults.filter(e => { const L = w.get(e, 'Brain').leave; return L.at != null && tick - L.at >= TPD * 0.75 && tick >= (L.next ?? 0) && !bound(w, v, e); }).sort((a, b) => w.get(b, 'Brain').leave.w - w.get(a, 'Brain').leave.w);
+    for (const e of keen.slice(0, 3)) {
+      const L = w.get(e, 'Brain').leave, group = party(w, v, e, adults);
+      L.next = tick + TPD * 0.8;
+      if (!group) continue;
+      const to = chooseSite(w, grid, root, v, e, rng);
+      if (!to) { L.no = 'no encuentra un buen lugar adonde ir'; L.next = tick + 3 * TPD; continue; }
+      depart(w, grid, root, v, e, group, to, tick);
+      break;
+    }
+  }
+  return news;
+}
+
+// Para la ficha.
+export function leaveText(w, e, tick) {
+  const b = w.get(e, 'Brain'), L = b?.leave, out = [];
+  if (b?.moved && tick - b.moved.at < 6 * TPD) out.push(`Se fue de ${b.moved.from} para empezar acá.`);
+  if (L && lifeStage(w, e) !== 'young' && L.w >= 0.25) {
+    const why = L.why?.length ? `: ${L.why.join(' y ')}` : '';
+    out.push(L.w >= DECIDED ? `Está ${w.get(e, 'Sex')?.sex === 'F' ? 'decidida' : 'decidido'} a irse y fundar otro pueblo${why}${L.no ? `. Por ahora no: ${L.no}` : ''}.` : `A veces piensa en irse a vivir a otro lado${why}${L.stay?.length ? `; pero ${L.stay[0]}` : ''}.`);
+  }
+  return out.join(' ');
+}

@@ -18,7 +18,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - **Las cuevas y el volcán son parte de la montaña** (24 dic): los forma la misma roca del terreno, nunca un dibujo apoyado encima.
 - **Los cultivos son parte del suelo** (24 dic): la tierra arada y el trigo salen del terreno, no son un dibujo apoyado encima ni casillas repetidas.
 - **Todo lo que está en el suelo sale del suelo** (25 dic): hormigueros, madrigueras, nidos y caminos. Y **las piedras y minerales son parte de la misma roca** que las cuevas y montañas, que le quedaron "hermosas": esas son la referencia, no se cambian. Una piedra manchada de color no alcanza: la veta tiene que correr por adentro de la montaña. Los nidos de pasto (v262) le gustaron: no se cambian.
-- Los mundos nuevos empiezan **sin personas**. Aldeanos y pueblos solo aparecen si quien juega los pone (Vida → Aldeano). No llegan pueblos solos.
+- Los mundos nuevos empiezan **sin personas**. Aldeanos y pueblos solo aparecen si quien juega los pone (Vida → Aldeano). No llegan pueblos de afuera. **Pero la gente que ya está puede irse y fundar otro pueblo** (25 dic: "si yo coloco aldeanos y algunos en su independencia se quieren ir del pueblo y fundar otro puede hacerlo se supone que tiene mente y libre albedrío"): lo decide cada uno por lo que piensa y cómo le va, no un contador del pueblo, y va siempre activo ("ponlo pero no como opción").
 - Los aldeanos construyen todo ellos. No hay pestaña Construir.
 - Los lagos son siempre de agua dulce y con peces limitados. El mar es salado y siempre tiene peces.
 - Los lagos no se vacían rápido, y el pasto se ve en el mapa y se nota cuando lo comen.

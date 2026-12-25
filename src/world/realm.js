@@ -1,5 +1,5 @@
 // El reino: un rey y sus pueblos. La gente que se instala lejos de todos no conoce a ningún rey: funda su propio reino, con su nombre,
-// su color y su corona (foundRealm). Son del mismo reino los pueblos que nacen de él (las colonias) y los que se rinden en una guerra. Quien manda en la capital es el rey o la reina; en los demás pueblos manda un gobernador que nombra el rey.
+// su color y su corona (foundRealm). Son del mismo reino los pueblos que nacen de él (settlers.js) y los que se rinden en una guerra. Quien manda en la capital es el rey o la reina; en los demás pueblos manda un gobernador que nombra el rey.
 // village.realm es el id de la capital. Está suelto por pueblo a propósito: un pueblo puede cambiar de reino o quedarse solo.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
