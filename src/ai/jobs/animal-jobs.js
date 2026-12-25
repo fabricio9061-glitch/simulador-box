@@ -1,5 +1,7 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
+import { GOOD_NAMES } from '../../data/harvest.js';
+import { fallenNear, plantOf } from '../../world/harvest.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
@@ -325,21 +327,24 @@ export const JOBS = {
         const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y);
         if (d < bd) { bd = d; best = i; }
       }
+      const f = fallenNear(grid, x, y, bd, browse ? RIPE : 1);              // o fruta caída al pie de un árbol, si queda más cerca
+      if (f >= 0) { best = f; job.fruit = plantOf(grid, f).item; }
       job.bush = best; job.next = 0;
       job.ok = best >= 0 && goTo(ctx, e, best % grid.w, (best / grid.w) | 0, { adjacent: true, maxNodes: 1500 });
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e) && !job.near) return 'RUNNING';
-      const { grid, w, tick } = ctx, n = w.get(e, 'Needs'), at = closeIn(ctx, e, bushFood(grid, job.bush), job);   // el hocico entre las ramas
+      const { grid, w, tick } = ctx, n = w.get(e, 'Needs'), at = closeIn(ctx, e, job.fruit ? treeFood(grid, job.bush) : bushFood(grid, job.bush), job);   // el hocico entre las ramas
       if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
-      job.label = w.get(e, 'Species').id === 'chicken' ? 'Picoteando los frutos de la mata' : 'Comiendo bayas';
-      if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', job.bush % grid.w, (job.bush / grid.w) | 0, tick, 0.8, 'bayas'); }
+      job.label = w.get(e, 'Species').id === 'chicken' ? (job.fruit ? 'Picoteando fruta caída' : 'Picoteando los frutos de la mata') : job.fruit ? `Comiendo ${GOOD_NAMES[job.fruit]} del suelo` : 'Comiendo bayas';
+      if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', job.bush % grid.w, (job.bush / grid.w) | 0, tick, 0.8, job.fruit ? GOOD_NAMES[job.fruit] : 'bayas'); }
       if (tick < job.next) return 'RUNNING';
       job.next = tick + 15;
       const sp = SPECIES[w.get(e, 'Species').id], k = Math.min(1, sp.bite ?? 1);   // el ratón come un poquito de cada mora y se llena igual
-      if (grid.berries[job.bush] < k) return 'DONE';
-      grid.berries[job.bush] -= k; n.hunger = Math.min(1, n.hunger + 0.08);
+      const from = job.fruit ? grid.fallen : grid.berries;
+      if (from[job.bush] < k) return 'DONE';
+      from[job.bush] -= k; n.hunger = Math.min(1, n.hunger + 0.08);
       if (sp.greenWater) n.thirst = Math.min(1, (n.thirst ?? 1) + 0.04 * sp.greenWater);   // la fruta también moja
       return n.hunger >= 0.95 ? 'DONE' : 'RUNNING';
     },

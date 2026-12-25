@@ -47,7 +47,7 @@ export function toBarrier(grid, max = 6) {
 }
 
 // Los edificios y las obras grandes del pueblo: [x, y, tipo].
-const KIND_OF = { [BUILD.HUT]: 'hut', [BUILD.BARRACKS]: 'barracks', [BUILD.MILL]: 'mill', [BUILD.SMITHY]: 'smithy', [BUILD.HEALER]: 'healer', [BUILD.GRANARY]: 'granary', [BUILD.APIARY]: 'apiary', [BUILD.PLAZA]: 'plaza', [BUILD.TAVERN]: 'tavern' };
+const KIND_OF = { [BUILD.HUT]: 'hut', [BUILD.BARRACKS]: 'barracks', [BUILD.MILL]: 'mill', [BUILD.SMITHY]: 'smithy', [BUILD.HEALER]: 'healer', [BUILD.GRANARY]: 'granary', [BUILD.APIARY]: 'apiary', [BUILD.PLAZA]: 'plaza', [BUILD.TAVERN]: 'tavern', [BUILD.PRESS]: 'press' };
 const LOOSE = new Set(['pile', 'memorial', 'dock']);
 export function buildingsOf(grid, village) {
   const out = [], vid = village.id ?? 0, w = grid._cw;
@@ -92,7 +92,7 @@ export function wallMask(grid, village) {
 const near = (list, x, y) => list.reduce((d, b) => Math.min(d, Math.hypot(b[0] - x, b[1] - y)), Infinity);
 const WHY = {
   hut: v => (v.row ? 'en fila con las otras casas' : 'cerca del centro'), mill: () => 'al lado del campo, para no cargar el trigo de lejos', smithy: () => 'apartada de los techos de paja, por las chispas de la fragua',
-  barracks: () => 'en el borde del pueblo, para salir rápido', healer: v => (v.wet ? 'en un lugar tranquilo cerca del agua' : 'en un lugar tranquilo'), granary: () => 'entre el campo y el almacén', tavern: () => 'frente a la plaza',
+  barracks: () => 'en el borde del pueblo, para salir rápido', healer: v => (v.wet ? 'en un lugar tranquilo cerca del agua' : 'en un lugar tranquilo'), granary: () => 'entre el campo y el almacén', tavern: () => 'frente a la plaza', press: v => (v.grove ? 'cerca de los olivos, para no cargar tanto' : 'cerca del almacén'),
 };
 export function chooseSite(grid, village, kind, { fits, extra = [], land = null, count = 1 }) {
   const [cx, cy] = village.center, W = grid.w, { D } = land ?? landField(grid, village.center, 46, village.id ?? 0), towns = [...buildingsOf(grid, village), ...extra];
@@ -128,6 +128,7 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
     if (kind === 'healer') s += Math.min(8, wall[i]) * 0.8 + Math.max(0, 8 - d) * 0.8;
     if (kind === 'granary') s = s * 0.6 + Math.min(20, near(mills, x, y)) * 0.6;
     if (kind === 'tavern' && plaza.length) s = s * 0.3 + near(plaza, x, y) * 1.6;
+    if (kind === 'press' && village.orchard?.length) s = s * 0.8 + Math.min(20, Math.min(...village.orchard.map(j => Math.hypot(j % W - x, ((j / W) | 0) - y)))) * 0.7;
     s += behindDen(grid, village.center, x, y);
     if (mask && !mask[i]) s += 14;                                          // primero se llena lo que ya está dentro de la muralla
     out.push([s, x, y, row, wall[i] <= 5]);
@@ -140,7 +141,7 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
     return next;
   }
   const [, x, y, row, wet] = out[0], at = [x, y];
-  at.why = WHY[kind]?.({ row, wet }) ?? null;
+  at.why = WHY[kind]?.({ row, wet, grove: !!village.orchard?.length }) ?? null;
   return at;
 }
 

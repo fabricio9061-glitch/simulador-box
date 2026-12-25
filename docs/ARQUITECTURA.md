@@ -57,6 +57,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Los que se queman | `burning.js` (llamas, humo, chamuscado); cuánto y hasta cuándo, `world/sear.js` (`singe`: `sear` y `aflame` en `Health`, en la criatura o en el cadáver). Un peligro nuevo que queme llama a `singe` |
 | Nidos de águila, buitre, garza y golondrina | `bird-nests.js` (capa de atrás y de adelante; lo llama `critters.js`) |
 | Que nada crezca sobre la roca | `world/bare-rock.js` (pasto y flores), `world/trees.js` (árboles y matas) |
+| Frutales, matas útiles, girasoles y algodón sembrados | `plants.js` (árboles), `herbs.js` (matas e hileras), con lo que cuelga según `world/harvest.js` |
 | Flores, pasto, trigo | `flowers.js`, `grass.js`, `wheat.js` (lo pinta) y `farms.js` (lo ordena con quienes caminan) |
 | Agua: mar, orilla, olas, lagos y barro | `water.js` (`syncWater` rehace solo lo que cambió; `shoreAt` da la orilla a los demás) |
 | Forma de la sierra y del volcán (sin pintar) | `mountain.js`, `coneShape` de `volcano.js` |
@@ -86,6 +87,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `world/revolt.js` son las rebeliones: `loyaltyGoal` junta los motivos, `wantsOut` es la opinión de cada uno, `secede` separa el pueblo y `settle` cierra la guerra. `v.brokeFrom` es el reino del que se fue mientras dura esa guerra. Para que haya más o menos rebeliones se tocan los pesos de `loyaltyGoal`.
 - Trampa: las fichas se redibujan solas, y un `click` se pierde si el botón cambia entre apretar y soltar. Los botones `data-dip` se atienden al soltar, buscando qué hay debajo del dedo.
 - `render/borders.js` pinta la frontera: de lejos, un solo lienzo sobre los árboles; de cerca, por trozos de 12 casillas. Solo se rehace si cambia `grid.terrVersion`.
+
+### Lo que dan las plantas (v300)
+
+- `data/harvest.js` es la tabla: qué da cada planta, cuándo madura, qué se hace con eso. Para sumar una especie se empieza por ahí.
+- `world/harvest.js` lleva la cuenta en la grilla: `fruit` (lo que cuelga), `fallen` (lo caído), `herb` (matas útiles) y `crop` (qué se sembró en cada casilla de campo). Se guardan. `plantK` y `plantList` se deducen de los árboles y no se guardan. Una partida vieja, sin esos datos, los arma al cargar (`initHarvest`).
+- El pueblo decide qué falta (`wantOf`), dónde plantar (`orchardPlan`) y qué sembrar (`cropFor`). Los trabajos son `PickFruit` y `PlantOrchard`, en `ai/jobs/villager-jobs.js`; el aceite es una receta más de `world/workshops.js`.
+- `world/harvest.js` y `world/insects.js` se importan entre sí: no uses constantes del otro al cargar el módulo, solo adentro de funciones.
 
 ### Lugar en el suelo
 

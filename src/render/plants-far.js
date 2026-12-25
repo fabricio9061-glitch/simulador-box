@@ -1,16 +1,17 @@
 // Los árboles y los arbustos vistos de lejos: los mismos dibujos de plants.js a la mitad, pintados sobre una sola capa del tamaño del mapa con
 // 8 puntos por casilla (el grano del suelo). Así, al acercar la cámara, cada árbol sigue siendo el mismo y en el mismo lugar.
-// La capa se rehace cuando se tala, brota o se quema uno, cuando cambia la estación y cuando a los arbustos les cambian las bayas.
+// La capa se rehace cuando se tala, brota o se quema uno, cuando cambia la estación y cuando cambia lo que cuelga de arbustos y frutales.
 import { hash } from '../core/rng.js';
 import { FIRST_LAND } from '../world/biomes.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
+import { fruitLevel, fruitSum } from '../world/harvest.js';
 import { treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
-import { half, foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=299';
+import { half, foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=300';
 
 const G = 8;                                                              // puntos por casilla
 let layer = null;
-// Cuántas bayas y arbustos quemados se ven: si cambia, hay que rehacer la capa.
-export function bushSum(grid) { let s = grid.bushList.length; for (const i of grid.bushList) { const b = grid.burnt?.[i] ?? 0; s = (Math.imul(s, 31) + (b > BUSH_CHAR ? 7 + (b <= BUSH_SPROUT) : Math.floor(grid.berries[i]))) | 0; } return s; }
+// Cuántas bayas, fruta y arbustos quemados se ven: si cambia, hay que rehacer la capa.
+export function bushSum(grid) { let s = grid.bushList.length + fruitSum(grid); for (const i of grid.bushList) { const b = grid.burnt?.[i] ?? 0; s = (Math.imul(s, 31) + (b > BUSH_CHAR ? 7 + (b <= BUSH_SPROUT) : Math.floor(grid.berries[i]))) | 0; } return s; }
 export function farTrees(map, grid) {
   const { W, H, bio, seed } = map, now = grid.tickNow ?? 0, season = grid.season ?? 0;
   if (!layer || layer.width !== W * G || layer.height !== H * G) { layer = document.createElement('canvas'); layer.width = W * G; layer.height = H * G; }
@@ -22,7 +23,7 @@ export function farTrees(map, grid) {
     const kind = treeAt(grid, i); if (!kind) continue;
     const x = i % W, y = (i / W) | 0, shape = kind[0], leaves = foliage(kind[1], season, hash(x, y, seed + 5)), left = until - now;
     let img;
-    if (grid.tree[i]) img = treeFrame(shape, leaves, Math.floor(hash(x, y, 91) * VARIANTS));
+    if (grid.tree[i]) img = treeFrame(shape, leaves, Math.floor(hash(x, y, 91) * VARIANTS), false, false, fruitLevel(grid, i));
     else if (left <= SAPLING_TICKS) img = saplingFrame(shape, leaves, left < SAPLING_TICKS / 2 ? 1 : 0);
     else if (left <= ROT_TICKS) continue;                                  // el tocón ya se pudrió
     else img = grid.snag?.[i] ? snagFrame(grid.snag[i] === 1, Math.floor(hash(x, y, 91) * 3)) : stumpFrame(shape, season === 3);

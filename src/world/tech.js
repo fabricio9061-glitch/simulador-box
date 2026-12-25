@@ -13,6 +13,7 @@ export const TECH = {
   smithy: { need: '8 adultos y 15 de piedra en el almacén', ok: s => s.adults >= 8 && s.stone >= 15 },
   plaza: { need: '3 viviendas y 8 de piedra en el almacén', ok: s => s.huts >= 3 && s.stone >= 8 },
   apiary: { need: '4 viviendas en la aldea', ok: s => s.huts >= 4 },
+  press: { need: '10 aceitunas o semillas de girasol en el almacén', ok: s => s.oily >= 10 },
   tavern: { need: '6 viviendas y 8 adultos', ok: s => s.huts >= 6 && s.adults >= 8 },
 };
 
@@ -22,7 +23,7 @@ function snapshot(w, grid, village) {
   for (const e of w.query('Person', 'Health')) if (lifeStage(w, e) !== 'young') adults++;
   let fences = 0;
   for (let i = 0; i < grid.built.length; i++) if (grid.built[i] === 1) { fences = 1; break; }
-  return { sick: [...w.query('Sick')].length, adults, fences, huts: village.huts.length, stone: countOf(inv, 'stone'), wheat: countOf(inv, 'wheat') };
+  return { sick: [...w.query('Sick')].length, adults, fences, huts: village.huts.length, stone: countOf(inv, 'stone'), wheat: countOf(inv, 'wheat'), oily: countOf(inv, 'olive') + countOf(inv, 'sunseed') };
 }
 
 export const isUnlocked = (village, id) => !TECH[id] || !village || village.auto !== false || (village.unlocked ?? []).includes(id);

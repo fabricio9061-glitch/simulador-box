@@ -4,6 +4,7 @@
 // sube a los árboles; a las crías y a los que están en el suelo los caza el águila. Cada hembra bien comida tiene una cría
 // por año, en primavera, que viaja colgada del lomo de la madre hasta la primavera siguiente. En invierno hay poca comida:
 // los flacos pasan hambre. Si la tropa crece mucho, en otoño algunos jóvenes se van a formar otra en otro bosque.
+import { plantOf } from './harvest.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
@@ -33,6 +34,8 @@ function browse(grid, o, tick, season) {
   let t = -1;
   for (let dy = -1; dy <= 1 && t < 0; dy++) for (let dx = -1; dx <= 1; dx++) { const x = Math.floor(o.x) + dx, y = Math.floor(o.y + 0.6) + dy, i = y * grid.w + x; if (grid.inside(x, y) && grid.tree[i]) { t = i; break; } }
   if (t < 0) return false;
+  const p = plantOf(grid, t);                                              // en un frutal come la fruta de verdad (la que después no juntan los aldeanos)
+  if (p?.tree && p.item !== 'olive' && grid.fruit[t] >= 1) { grid.fruit[t] -= 0.02; return true; }
   const used = B.m.get(t) ?? 0;
   if (used >= EAT_TREE[season] * 0.6) return false;
   B.m.set(t, used + 0.03);

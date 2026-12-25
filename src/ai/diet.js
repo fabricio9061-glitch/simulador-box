@@ -2,6 +2,7 @@
 // según su tamaño, y sus gustos propios. Cada uno nace con una comida favorita (la de la madre o una al azar) y los gustos
 // cambian con lo que vive: lo que caza bien y lo llena le gusta más; lo que se le escapa, menos. El curioso y el valiente se
 // animan a probar presas nuevas; si le va bien, la suma a su menú.
+import { GOOD_FOOD_LIST, GOOD_NAMES } from '../data/harvest.js';
 import { FOODWEB, PRODUCERS, FISH_ID } from '../data/foodweb.js';
 
 // Kilos de comida que da cada presa (más o menos, lo que se come de verdad) y lo que necesita comer cada cazador por día.
@@ -25,7 +26,7 @@ const plural = n => PLURAL[n] ?? (/[aeiouáéó]$/.test(n) ? n + 's' : n + 'es')
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 // La gente come lo que hay en el depósito: cada uno tiene sus comidas preferidas (las aprende en la casa y mirando a los demás).
-const HUMAN_FOODS = { fish: 'pescado', meat: 'carne', milk: 'leche', egg: 'huevos', bread: 'pan', berries: 'bayas', honey: 'miel' };
+const HUMAN_FOODS = { fish: 'pescado', meat: 'carne', milk: 'leche', egg: 'huevos', bread: 'pan', berries: 'bayas', honey: 'miel', ...Object.fromEntries(GOOD_FOOD_LIST.map(k => [k, GOOD_NAMES[k]])) };
 // Los gustos de este individuo (se arman la primera vez al azar entre lo que come su especie; la cría después copia los de la
 // madre: ai/social.js).
 function tastes(c, id = idOf(c)) {

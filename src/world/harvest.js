@@ -1,0 +1,168 @@
+// Lo que cuelga de verdad de cada frutal y de cada planta útil. Cada una guarda cuánto tiene (grid.fruit): madura en su época,
+// se cae de a poco al pie (grid.fallen) y la gastan los aldeanos, los monos y los animales que pasan. Nada sale de la nada: para
+// plantar un manzano hace falta una manzana, y para sembrar girasoles, semillas de girasol.
+// · Los datos de cada especie están en data/harvest.js. Qué árbol crece en cada lugar lo decide world/trees.js.
+// · grid.herb: matas silvestres (algodón, manzanilla, menta, aloe). Se cosechan sin arrancarlas y vuelven a crecer de la raíz.
+// · grid.crop: qué hay sembrado en cada casilla de campo (0 trigo, 1 girasol, 2 algodón).
+import { PLANTS, PLANT_OF, HERB_K, FROM_ITEM, CROPS, REMEDIES } from '../data/harvest.js';
+import { TICKS_PER_DAY } from '../core/time.js';
+import { hash } from '../core/rng.js';
+import { valueNoise } from './noise.js';
+import { countOf } from '../entities/inventory.js';
+import { treeAt, plantable, SAPLING_TICKS } from './trees.js';
+import { FLOWERS } from './insects.js';
+import { dangerAt } from './danger.js';
+
+const STEP = 50;
+export const FALLEN_MAX = 6;
+
+// ---- qué planta hay en cada casilla ----
+// grid.plantK (número en PLANTS) y grid.plantList se rearman cuando cambia algún árbol, y cada tanto por las flores.
+function index(grid) {
+  const n = grid.w * grid.h, K = grid.plantK ??= new Uint8Array(n), SUN = FLOWERS.findIndex(f => f?.id === 'sunflower'), list = grid.plantList = [];
+  for (let i = 0; i < n; i++) {
+    let k = 0;
+    if (grid.tree[i]) k = PLANT_OF[treeAt(grid, i)?.[0]] ?? 0;
+    else if (grid.herb[i]) k = HERB_K[grid.herb[i]];
+    else if (grid.flower?.[i] === SUN) k = PLANT_OF.sunflower;
+    if (K[i] !== k) { if (K[i] || !k) grid.fruit[i] = 0; K[i] = k; }          // talaron, se quemó o cambió: lo que tenía se perdió
+    if (k) list.push(i);
+  }
+  grid.plantV = grid.treeVersion; grid.plantAt = grid.tickNow ?? 0;
+}
+export const plantOf = (grid, i) => PLANTS[grid.plantK?.[i] ?? 0];
+export const fruitLevel = (grid, i) => { const p = plantOf(grid, i), n = grid.fruit?.[i] ?? 0; return !p || n < 1 ? 0 : n < p.max * 0.4 ? 1 : n < p.max * 0.75 ? 2 : 3; };   // para el dibujo
+// Un número que cambia cuando cambia lo que se ve colgado (la capa de lejos se vuelve a pintar).
+export function fruitSum(grid) { let s = 0; for (const i of grid.plantList ?? []) if (grid.tree[i]) s = (Math.imul(s, 31) + fruitLevel(grid, i)) | 0; return s; }
+
+const herbFree = (grid, i) => !grid.rocky?.[i] && grid.terrainPassable(i % grid.w, (i / grid.w) | 0) && !grid.tree[i] && !grid.treeCutUntil[i] && !grid.bush[i] && !grid.farm[i] && !grid.built[i] && !grid.plan[i] && !grid.road?.[i] && !grid.blocked[i]
+  && !(grid.lava?.[i] > 0.02) && !grid.basalt?.[i] && !grid.ore?.[i] && !grid.cone?.[i] && !grid.fire?.[i] && !(grid.burnt?.[i] > 30);
+const canHerb = (grid, i) => plantable(grid, i % grid.w, (i / grid.w) | 0) && herbFree(grid, i);
+
+// Al crear el mundo o al abrir una partida de antes: manchones de matas silvestres, y cada planta con lo que tendría hoy.
+export function initHarvest(grid) {
+  const n = grid.w * grid.h, { map } = grid, s = map.seed ?? 0, season = grid.season ?? 0;
+  grid.crop ??= new Uint8Array(n); grid.fallen ??= new Float32Array(n);
+  if (!grid.herb) {
+    grid.herb = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = i % grid.w, y = (i / grid.w) | 0; if (hash(x, y, s + 951) > 0.4 || valueNoise(x / 4, y / 4, s + 950) < 0.74 || !canHerb(grid, i)) continue;
+      const wild = HERB_K.map((k, h) => (h && PLANTS[k].wild.includes(map.bio[i]) ? h : 0)).filter(Boolean);
+      if (!wild.length) continue;
+      grid.herb[i] = wild[Math.floor(valueNoise(x / 7, y / 7, s + 952) * wild.length * 0.999)];
+      if (grid.flower?.[i]) { grid.flower[i] = 0; grid.flowerCount--; }
+    }
+  }
+  if (!grid.fruit) {
+    grid.fruit = new Float32Array(n); index(grid);
+    for (const i of grid.plantList) { const p = plantOf(grid, i); grid.fruit[i] = Math.min(p.max, (season === 0 ? p.start : p.grow[season] * 3) * (0.6 + hash(i % grid.w, (i / grid.w) | 0, s + 953) * 0.8)); }
+  } else index(grid);
+}
+
+export function harvestSystem(grid, rng, tick) {
+  if (tick % STEP || !grid.fruit) return;
+  if (grid.plantV !== grid.treeVersion || tick - (grid.plantAt ?? 0) >= TICKS_PER_DAY / 4) index(grid);
+  const s = grid.season ?? 0, dt = STEP / TICKS_PER_DAY;
+  for (const i of grid.plantList) {
+    const p = plantOf(grid, i); if (!p) continue;
+    if (p.herb && !herbFree(grid, i)) { grid.herb[i] = 0; grid.plantK[i] = 0; grid.fruit[i] = 0; continue; }   // le pusieron algo encima, se quemó o quedó bajo el agua
+    const own = 0.75 + hash(i % grid.w, (i / grid.w) | 0, 954) * 0.5;                       // cada planta a su ritmo
+    if (!(grid.ash?.[i] > 25) && !(grid.burnt?.[i] > 30)) grid.fruit[i] = Math.min(p.max, grid.fruit[i] + p.grow[s] * own * dt);
+    if (grid.fruit[i] > 0 && p.fall[s]) {
+      if (p.tree && p.item !== 'olive') { if (rng() < grid.fruit[i] * p.fall[s] * dt) { grid.fruit[i] = Math.max(0, grid.fruit[i] - 1); grid.fallen[i] = Math.min(FALLEN_MAX, grid.fallen[i] + 1); } }   // se cae de a una, entera
+      else grid.fruit[i] = Math.max(0, grid.fruit[i] * (1 - p.fall[s] * dt));
+    }
+    if (grid.fallen[i] > 0) grid.fallen[i] = Math.max(0, grid.fallen[i] - 0.35 * dt);       // al pie se pudre
+    if (p.herb && s < 2 && grid.fruit[i] > 1 && rng() < 0.03 * dt) {                       // echa semilla cerca
+      const x = i % grid.w + Math.round(rng() * 4 - 2), y = ((i / grid.w) | 0) + Math.round(rng() * 4 - 2), j = y * grid.w + x;
+      if (grid.inside(x, y) && !grid.herb[j] && p.land.includes(grid.map.bio[j]) && canHerb(grid, j) && grid.plantList.length < grid.w * grid.h * 0.12) setHerb(grid, j, p.herb);
+    }
+  }
+}
+export function setHerb(grid, i, h) {
+  grid.herb[i] = h; grid.fruit[i] = 0;
+  if (grid.flower?.[i]) { grid.flower[i] = 0; grid.flowerCount--; }
+  if (!grid.plantK[i]) grid.plantList.push(i);
+  grid.plantK[i] = HERB_K[h];
+}
+// Fruta madura al pie o a mano, para los animales: saca hasta k y devuelve cuánto había.
+export function eatFallen(grid, i, k) { const n = Math.min(k, grid.fallen?.[i] ?? 0); if (n > 0) grid.fallen[i] -= n; return n; }
+
+// La planta con más fruta caída cerca de (x, y), o -1.
+export function fallenNear(grid, x, y, r, min = 1) {
+  let best = -1, bd = r;
+  for (const i of grid.plantList ?? []) if (grid.fallen[i] >= min && grid.tree[i]) { const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y); if (d < bd) { bd = d; best = i; } }
+  return best;
+}
+
+// ---- lo que decide un aldeano ----
+const FOOD_GOAL = { cherry: 1, banana: 1.5, apple: 2.5, orange: 2, coconut: 1.5, walnut: 2.5 };
+// Cuánto le falta de esto a la aldea (0 a 1): fruta según cuánta gente hay, y un poco de lo demás para el aceite, la ropa y los remedios.
+export function wantOf(store, item, people) {
+  const goal = FOOD_GOAL[item] ? 4 + FOOD_GOAL[item] * people : item === 'olive' || item === 'sunseed' ? 12 + people : item === 'cotton' ? 6 + people * 0.5 : 4 + people * 0.25;
+  return Math.max(0, 1 - countOf(store, item) / goal);
+}
+// La mejor planta para ir a cosechar desde (x, y): cerca, cargada y de algo que falta. foodOnly: tiene hambre, solo lo que se come.
+export function findHarvest(grid, x, y, { store, people, foodOnly = false, self = null, tick = 0, max = 34 }) {
+  let best = -1, top = 0;
+  const wants = {};
+  for (const i of grid.plantList ?? []) {
+    const p = plantOf(grid, i); if (!p || grid.fruit[i] < 1) continue;
+    const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y); if (d > max) continue;
+    if (foodOnly && !FOOD_GOAL[p.item]) continue;
+    if (p.stalk && grid.fruit[i] < p.max * (foodOnly ? 0.1 : 0.6)) continue;                 // el cacho se corta cuando está hecho
+    const who = grid.pickReserved?.get(i); if (who != null && who !== self) continue;
+    const want = foodOnly ? 1 : wants[p.item] ??= wantOf(store, p.item, people); if (want <= 0.05) continue;
+    const v = want * (0.5 + Math.min(1, grid.fruit[i] / 4)) / (6 + d + dangerAt(grid, i % grid.w, (i / grid.w) | 0, tick) * 1.5);
+    if (v > top && !grid.fire?.[i]) { top = v; best = i; }
+  }
+  return best < 0 ? null : { i: best, want: foodOnly ? 1 : wants[plantOf(grid, best).item] };
+}
+
+// Qué plantar y dónde: el monte de frutales va afuera del pueblo, en hileras, con lo que ya juntaron. Devuelve { i, k } o null.
+export function orchardPlan(grid, v, store, people, tick) {
+  if (!v?.center || (grid.season ?? 0) === 3 || !grid.plantList || (v.orchardAt ?? 0) > tick) return null;   // con la tierra helada no se planta
+  const [cx, cy] = v.center, R = v.coreR ?? 10, near = {};
+  for (const i of grid.plantList) if (Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) < R + 14) { const p = grid.plantK[i]; near[p] = (near[p] ?? 0) + 1; }
+  for (const j of v.orchard ?? []) if (!grid.tree[j] && grid.treeCutUntil[j] > tick) { const k = PLANT_OF[treeAt(grid, j)?.[0]]; near[k] = (near[k] ?? 0) + 1; }   // los recién plantados también cuentan
+  const goal = p => (p.herb ? (p.cure && v.healer == null ? 2 : 4) : 3) + people / (p.item === 'olive' ? 3 : 5);
+  const opts = Object.keys(FROM_ITEM).filter(it => PLANTS[FROM_ITEM[it]].land && countOf(store, it) >= 2).map(it => [FROM_ITEM[it], (near[FROM_ITEM[it]] ?? 0) / goal(PLANTS[FROM_ITEM[it]])]).filter(o => o[1] < 1).sort((a, b) => a[1] - b[1]);
+  for (const [k] of opts) { const i = orchardSpot(grid, v, PLANTS[k], cx, cy, R); if (i >= 0) return { i, k }; }
+  return null;
+}
+function orchardSpot(grid, v, p, cx, cy, R) {
+  let best = -1, bs = Infinity;
+  const mine = v.orchard ?? [], ox = Math.round(cx) % 3, oy = Math.round(cy) % 3;
+  for (let y = Math.max(1, Math.floor(cy - R - 9)); y <= Math.min(grid.h - 2, cy + R + 9); y++) for (let x = Math.max(1, Math.floor(cx - R - 9)); x <= Math.min(grid.w - 2, cx + R + 9); x++) {
+    const d = Math.hypot(x - cx, y - cy), i = y * grid.w + x;
+    if (d < R + 1 || d > R + 9 || !p.land.includes(grid.map.bio[i])) continue;
+    if (p.tree && (x % 3 !== ox || y % 3 !== oy)) continue;                                  // en hileras, con lugar para la copa
+    if (p.herb && x % 3 === ox && y % 3 === oy) continue;                                     // las matas, entre los árboles
+    if (grid.herb[i] || !canHerb(grid, i) || (grid.terr && grid.terr[i] >= 0 && grid.terr[i] !== (v.id ?? 0))) continue;
+    if (grid.farm[i + 1] || grid.farm[i - 1] || grid.farm[i + grid.w] || grid.farm[i - grid.w]) continue;
+    let s = d; if (mine.length) s += Math.min(14, Math.min(...mine.map(j => Math.hypot(j % grid.w - x, ((j / grid.w) | 0) - y)))) * 1.6;   // todo junto, no salpicado
+    s += PLANTS[grid.plantK[i - 1] || grid.plantK[i + 1]]?.id === p.id ? -1 : 0;
+    if (s < bs) { bs = s; best = i; }
+  }
+  return best;
+}
+// Ya está en el lugar con la fruta en la mano: la planta.
+export function plantIt(grid, v, i, k, tick) {
+  const p = PLANTS[k]; if (!canHerb(grid, i)) return false;
+  if (p.herb) setHerb(grid, i, p.herb);
+  else {
+    if (grid.herb[i]) grid.herb[i] = 0;
+    if (grid.flower?.[i]) { grid.flower[i] = 0; grid.flowerCount--; }
+    grid.planted[i] = p.tree; grid.cleared[i] = 0; grid.treeCutUntil[i] = tick + SAPLING_TICKS; grid.treeVersion++;
+  }
+  v.orchard = [...(v.orchard ?? []).filter(j => grid.tree[j] || grid.treeCutUntil[j] > tick || grid.herb[j]), i];
+  v.orchardAt = tick + TICKS_PER_DAY / 6; v.plantedCount = (v.plantedCount ?? 0) + 1;
+  return true;
+}
+// Lo que conviene sembrar en esta casilla: casi todo trigo; con el pan asegurado, algunos cuadros de girasol y de algodón.
+export function cropFor(grid, i, store, people) {
+  const r = hash(Math.floor(i % grid.w / 4), Math.floor(((i / grid.w) | 0) / 3), (grid.map.seed ?? 0) + 955), k = r < 0.16 ? 1 : r < 0.28 ? 2 : 0;
+  if (!k || countOf(store, CROPS[k].seed) < 2 || countOf(store, 'wheat') + countOf(store, 'bread') * 1.5 < people * 1.5 || wantOf(store, CROPS[k].seed, people) < 0.15) return 0;
+  return k;
+}
+export const remedyFor = (store, kind) => REMEDIES[kind]?.find(it => countOf(store, it) >= 1) ?? null;

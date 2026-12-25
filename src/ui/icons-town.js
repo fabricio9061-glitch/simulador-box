@@ -1,11 +1,11 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=299';
-import { campFrame, memorialFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=299';
-import { wallArt } from '../render/walls.js?v=299';
-import { framed } from '../render/build-kit.js?v=299';
-import { half } from '../render/plants.js?v=299';
-import { fitIcon } from './icons-hd.js?v=299';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=300';
+import { campFrame, memorialFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=300';
+import { wallArt } from '../render/walls.js?v=300';
+import { framed } from '../render/build-kit.js?v=300';
+import { half } from '../render/plants.js?v=300';
+import { fitIcon } from './icons-hd.js?v=300';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -27,7 +27,7 @@ const ART = {
   dock: () => { const p = pierFrame('E', 1); return stack(p.c.width, p.c.height, [p.u, 0, 0], [p.c, 0, 0]); },
   fence: () => row(1), palisade: () => row(11), wall: () => row(2), gate: () => row(3, 1),
 };
-for (const k of ['storage', 'granary', 'barracks', 'mill', 'smithy', 'healer', 'apiary', 'tavern']) ART[k] = color => small(buildingFrame(k, color));
+for (const k of ['storage', 'granary', 'barracks', 'mill', 'smithy', 'healer', 'apiary', 'tavern', 'press']) ART[k] = color => small(buildingFrame(k, color));
 
 export const townCanvas = (id, color) => ART[id](color);
 const urls = new Map();

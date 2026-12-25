@@ -131,7 +131,7 @@ void main(){
   o = vec4(c, 1.);
 }`;
 
-const MAX = 384, GLOW = { hut: 1, storage: 1.3, camp: 1.6, barracks: 1, healer: 1, smithy: 1.3, mill: 0.8, dock: 0.6, tavern: 1.4 };
+const MAX = 384, GLOW = { hut: 1, storage: 1.3, camp: 1.6, barracks: 1, healer: 1, smithy: 1.3, mill: 0.8, dock: 0.6, tavern: 1.4, press: 1 };
 const bump = (h, at, w) => Math.exp(-(((h - at) / w) ** 2));
 
 export class Shaders {

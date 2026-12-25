@@ -1,3 +1,4 @@
+import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { BUILD, placePlan, bigKind } from './build.js';
 import { FARM } from './farm.js';
 import { canSettle } from './ground.js';
@@ -124,7 +125,7 @@ function planUpgrade(w, grid, village, tick) {
   if (grid.planList.some(i => grid.plan[i] === BUILD.HUT && grid.planOwner[i] === (village.id ?? 0))) return;               // primero, lugar para todos
   const store = village.storage != null ? w.get(village.storage, 'Inventory') : null;
   let food = 0, adults = 0;
-  for (const k of ['berries', 'wheat', 'milk', 'meat']) food += store?.items[k] ?? 0;
+  for (const k of ['berries', 'wheat', 'milk', 'meat', ...GOOD_FOOD_LIST]) food += store?.items[k] ?? 0;
   for (const e of w.query('Home')) if (isAdult(w, e)) adults++;
   if (food < adults * 6 || (grid.nextUpgradeAt ?? 0) > tick) return;
   let best = null, score = -1;

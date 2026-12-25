@@ -17,6 +17,7 @@ export function initFarms(grid) {
   const n = grid.w * grid.h;
   grid.farm = new Uint8Array(n);          // estado
   grid.growth = new Float32Array(n);      // 0..1 mientras crece; tras madurar, cuenta días hasta pudrirse
+  grid.crop = new Uint8Array(n);          // qué se sembró: 0 trigo, 1 girasol, 2 algodón (data/harvest.js)
   grid.farmList = [];                     // índices con zona de granja
   grid.farmReserved = new Map();          // casilla -> aldeano que está trabajando en ella
 }

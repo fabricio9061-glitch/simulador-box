@@ -24,6 +24,7 @@ export const TOOLS = [
   { id: 'plaza', label: 'Plaza', color: '#b4ab9c', cat: 'build', build: 14 },
   { id: 'apiary', label: 'Colmenar', color: '#e0b452', cat: 'build', build: 13 },
   { id: 'tavern', label: 'Taberna', color: '#b8562e', cat: 'build', build: 15 },
+  { id: 'press', label: 'Prensa', color: '#9aa04a', cat: 'build', build: 16 },
   { id: 'pile', label: 'Acopio', color: '#a0703c', cat: 'build', zone: 'pile' },
   { id: 'erase', label: 'Derribar', color: '#ff6b6b', cat: 'build', erase: true },
   { id: 'cow',   label: 'Vaca',     color: '#f4f1ea', cat: 'life', role: 'tame', spawn: 'cow' },
@@ -87,11 +88,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=299';
-import { townIcon } from './icons-town.js?v=299';
-import { landIcon } from './icons-land.js?v=299';
-import { iconHD } from './icons-hd.js?v=299';
-import { lifeIcon } from './icons-life.js?v=299';
+import { iconURL } from './icons.js?v=300';
+import { townIcon } from './icons-town.js?v=300';
+import { landIcon } from './icons-land.js?v=300';
+import { iconHD } from './icons-hd.js?v=300';
+import { lifeIcon } from './icons-life.js?v=300';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -109,6 +110,7 @@ const TIPS = {
   dock: 'Muelle en la orilla: arma balsas y botes de pesca',
   plaza: 'Plaza con fogón (8 de piedra, claro de 5x5): al atardecer se juntan a charlar, cantar y bailar; en invierno, a calentarse',
   apiary: 'Colmenar (6 de madera): colmenas de paja con abejas que hacen miel con las flores de alrededor',
+  press: 'Prensa de aceite (10 de piedra): 4 aceitunas o 5 semillas de girasol dan 2 de aceite, que llena mucho y no se echa a perder',
   tavern: 'Taberna (14 de madera): de noche se toma hidromiel y cerveza, con música; adentro hace calor', pile: 'Zona de acopio: dejan ahí la carga si les queda más cerca', erase: 'Borra obras, campos y zonas de acopio',
   cow: 'Vacas y toros: se doman, dan leche', wolf: 'Lobos: cazan vacas, ovejas y conejos', sheep: 'Ovejas: dan lana', chicken: 'Gallinas: ponen huevos',
   rabbit: 'Conejos: se reproducen rápido; los cazan zorros, lobos, osos, serpientes y búhos', fox: 'Zorros: buenos cazadores de gallinas, patos, conejos y ratones',
