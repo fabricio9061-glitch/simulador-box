@@ -88,7 +88,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 ### Lugar en el suelo
 
-`world/ground.js` dice dónde no se puede arar ni construir. `world/dry-land.js` dice si el dibujo entero de un edificio queda en seco (`CASTLE`, `HOUSE`). `world/spacing.js` separa piedras, vetas y hormigueros: sus dibujos (20 px) son más anchos que la casilla (16), así que dos en casillas pegadas se pisan. `tidyGround` corre una vez por mundo (`grid.tidied`).
+`world/ground.js` dice dónde no se puede arar ni construir. `world/dry-land.js` dice si el dibujo entero de un edificio queda en seco (`CASTLE`, `HOUSE`). `world/waterline.js` dice dónde se ve el agua (la orilla dibujada se mete hasta media casilla en la tierra: `grid.passable` no alcanza) y `ai/dry-bed.js` levanta al que se echó mojándose; si un trabajo nuevo deja a alguien echado, elegí el lugar con `dryFor`. Si cambia la curva de `shoreAt` (`render/water.js`), cambiá también `landAt`. `world/spacing.js` separa piedras, vetas y hormigueros: sus dibujos (20 px) son más anchos que la casilla (16), así que dos en casillas pegadas se pisan. `tidyGround` corre una vez por mundo (`grid.tidied`).
 
 ### Colisiones
 

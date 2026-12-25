@@ -36,6 +36,7 @@ import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNe
 import { fleeLabel, survivedE, huntedWellE, alarmClass } from '../inner.js';
 import { yielders, yieldAt, recruit, huntersOn, flankTarget, PACK_HELP, followSpot, disperseSpot, refuses, huddleSpot } from '../herd.js';
 import { senescence } from '../vitality.js';
+import { dryFor } from '../dry-bed.js';
 import { mousing } from './ethology-jobs.js';
 import { closeIn, closeTo, bodyFood, spotFood, bushFood, treeFood, biteReach, lunge, FEET } from '../reach.js';
 import { remember1v1 } from '../rank.js';
@@ -207,12 +208,13 @@ export const JOBS = {
         const b = w.get(o, 'Brain'), t = b.job?.type === 'Sleep' && b.job.spot ? b.job.spot : b.asleep ? tileOf(w.get(o, 'Position')) : null;
         if (t) taken.set(t[1] * grid.w + t[0], (taken.get(t[1] * grid.w + t[0]) ?? 0) + 1);
       }
+      const dry = dryFor(w, e, grid);                                     // nunca con el cuerpo en el agua
       let best = null, bd = 1e9;
       for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
         const tx = x + dx, ty = y + dy, d = Math.hypot(dx, dy);
         if (d >= 7 || !grid.inside(tx, ty) || !good(ty * grid.w + tx)) continue;
         const sx = tx, sy = ty + 1;                                         // al pie del árbol o la mata, del lado de la sombra
-        if (!grid.inside(sx, sy) || !grid.passable(sx, sy)) continue;
+        if (!grid.inside(sx, sy) || !grid.passable(sx, sy) || !dry(sx, sy)) continue;
         const score = d + 3 * (taken.get(sy * grid.w + sx) ?? 0) + dangerAt(w.get(e, 'Brain'), sx, sy) * 4;   // no se echa donde lo asustaron
         if (score < bd) { best = [sx, sy]; bd = score; }
       }
@@ -927,9 +929,10 @@ export const JOBS = {
         const p = w.get(e, 'Position'), px = Math.floor(p.x), py = Math.floor(p.y);   // pie de un árbol, donde las ramas la cubren desde arriba), cerca, donde no vio peligro
         const sp = SPECIES[w.get(e, 'Species').id], wat = bestMemory(b, 'water', px, py, 40, tick);   // y no muy lejos del agua que conoce (va a salir a tomar)
         let best = null, bs = -1e9;
+        const dry = dryFor(w, e, grid);
         for (let k = 0; k < 60; k++) {
           const x = px + Math.floor((rng() - 0.5) * 13), y = py + Math.floor((rng() - 0.5) * 13);
-          if (!grid.inside(x, y) || !grid.passable(x, y, false) || grid.built[y * grid.w + x] || grid.tree[y * grid.w + x] || grid.bush[y * grid.w + x]) continue;
+          if (!grid.inside(x, y) || !dry(x, y) || !grid.passable(x, y, false) || grid.built[y * grid.w + x] || grid.tree[y * grid.w + x] || grid.bush[y * grid.w + x]) continue;
           const sc = (coverAt(grid, sp, x, y) ? 2.5 : 0) + shelterAt(grid, x, y) * 2 - Math.hypot(x - px, y - py) / 6 - dangerAt(b, x, y, tick) * 1.5 + rng() * 0.3
             - (wat ? Math.max(0, Math.hypot(x - wat.x, y - wat.y) - 6) / 10 : 0);
           if (sc > bs) { bs = sc; best = [x, y]; }

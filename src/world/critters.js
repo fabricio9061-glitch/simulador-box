@@ -63,6 +63,7 @@ import { kgOf as krillKgOf } from './krill.js';
 import { seenFromSky, claim, myKill, biteC, killText } from '../ai/larder.js';
 import { blockedFrom, spoilStep, spoilsDoing } from '../ai/spoils.js';
 import { glideTo } from './steer.js';
+import { dryBody, dryNear } from './waterline.js';
 const DRINK_NAME = { monkey: 'Mono', tortoise: 'Tortuga de tierra', jaguar: 'Jaguar', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
@@ -1822,7 +1823,11 @@ function anteaterStep(grid, rng, o, tick, env) {
   }
   const night = env.night;
   if (o.s === 'sleep') { if (!night && --o.t <= 0 && (o.ve ?? 1) > 0.7) { o.s = 'walk'; o.t = 0; } return null; }   // duerme hasta descansar (el oso hormiguero duerme muchas horas)
-  if ((night || (o.ve ?? 1) < 0.12) && o.s !== 'dig') { if (o.s !== 'sleep') { o.s = 'sleep'; o.t = 60; } return null; }
+  if ((night || (o.ve ?? 1) < 0.12) && o.s !== 'dig') {
+    if (o.bed === undefined && !dryBody(grid, o.x, o.y, 0.4)) o.bed = dryNear(grid, o.x, o.y, 0.45, (x, y) => grid.terrainPassable(x, y), 6, 0);   // en la orilla no se acuesta: camina hasta lo seco
+    if (o.bed && !move(o, o.bed[0] + 0.5, o.bed[1] + 0.5, 0.012)) { o.s = 'walk'; return null; }
+    o.bed = undefined; o.s = 'sleep'; o.t = 60; return null;
+  }
   if (o.s === 'dig') {
     const a = o.hill;
     if (!a || a.dead) { o.s = 'walk'; o.hill = null; o.t = 0; return null; }

@@ -2,6 +2,7 @@
 // lado a cuidarlo; el lobo se echa cerca con la manada; el zorro lo lleva un poco más allá, lo entierra y se acuerda dónde;
 // la serpiente, con la presa entera adentro, se queda quieta haciendo la digestión. Cuando le vuelve el hambre, vuelve a
 // comer (el trabajo de cazar, animal-jobs.js: Hunt, va primero a su presa).
+import { dryFor } from '../dry-bed.js';
 import { findPath } from '../pathfinding.js';
 import { closeIn, bodyFood } from '../reach.js';
 import { SPECIES } from '../../data/species.js';
@@ -37,11 +38,11 @@ function cacheSpot(ctx, e, x, y) {
 }
 // Un lugar para dormir pegado a la presa, del lado donde está.
 function bedSpot(ctx, e, k) {
-  const { grid } = ctx, p = ctx.w.get(e, 'Position'), r = 1;
+  const { grid } = ctx, p = ctx.w.get(e, 'Position'), r = 1, dry = dryFor(ctx.w, e, grid);
   const a = Math.atan2(p.y - k.y, p.x - k.x);
   for (let t = 0; t < 8; t++) {
     const aa = a + t * 0.8, tx = Math.floor(k.x + Math.cos(aa) * r), ty = Math.floor(k.y + Math.sin(aa) * r);
-    if (grid.inside(tx, ty) && grid.passable(tx, ty)) return [tx, ty];
+    if (grid.inside(tx, ty) && grid.passable(tx, ty) && dry(tx, ty)) return [tx, ty];
   }
   return tileOf(k);
 }
