@@ -35,6 +35,7 @@ No queda ninguno. Con la v305 se terminaron los que el dueño había dejado en p
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- El desierto (v308): si le gusta cómo se ve, su tamaño y si hay pocos o muchos cactus. Se probó 8 días en las semillas 2026, 11 y 777 sin perder especies, y 3 días con un pueblo adentro. Falta un año entero. Todavía no tiene animales propios (camello, escorpión, lagartija): los que hay entran y salen.
 - La cantera y la piedra que se agota (v305): si le gusta cómo se ve y si la piedra dura lo justo. En 14 días con 12 aldeanos en las semillas 2026, 11 y 777 les alcanzó con las piedras sueltas y nadie tocó la sierra. Que la piquen se comprobó sacando las piedras sueltas y pidiendo un muro; falta verlo solo, en una partida larga.
 - Tocar rocas, minerales, plantas nuevas y campos (v303): si ahora elige bien con el dedo. Se probó tocando en PC y en celular simulado, en primavera, otoño e invierno, en las semillas 2026, 11 y 777. Un animal, un bicho o un árbol que está justo encima gana el toque.
 - Los nidos de pato en suelo seco (v304): si le gusta a qué distancia quedan. Se contaron 10 días en las semillas 2026, 11 y 777: nacieron 22, 25 y 27 patitos (antes, 32 y 23 en la 2026 y la 11) y todos llegaron al agua, casi siempre en menos de 2 minutos de juego a x1; alguna nidada tarda hasta 5, y antes también pasaba. Falta el segundo año.

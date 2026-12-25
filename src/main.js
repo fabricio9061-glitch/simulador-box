@@ -1188,7 +1188,7 @@ function showInfo(sx, sy) {
   const [tx, ty] = tileAt(sx, sy);
   if (tx >= 0 && ty >= 0 && tx < map.W && ty < map.H) {
     const i = ty * map.W + tx, h = Math.round((map.elev[i] - params.sea) / (1 - params.sea) * 3200);
-    const grass = grid.grassMax(i) > 0 ? ` · pasto ${Math.round(grid.grass[i] / grid.grassMax(i) * 100)}%` : '';
+    const grass = map.bio[i] === B.desert ? ' · casi sin pasto' : grid.grassMax(i) > 0 ? ` · pasto ${Math.round(grid.grass[i] / grid.grassMax(i) * 100)}%` : '';
     const f = grid.farm[i], farm = f ? ` · ${FARM_TEXT[f]}${f === FARM.SOWN ? ' ' + Math.round(grid.growth[i] * 100) + '%' : ''}` : '';
     const pn = grid.pen?.[i] ?? -1, pen = pn >= 0 ? ` · corral (${grid.pens[pn].cows} de ${grid.pens[pn].cap} vacas)` : '';
     const pl = grid.plan[i], k = KINDS[pl || grid.built[i]];
