@@ -4,6 +4,7 @@
 import { findPath } from './pathfinding.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
+import { onWall, openWay, who } from '../world/height.js';
 
 // Del medio del cuerpo a la punta de la boca con la cabeza gacha, en casillas (medido en los dibujos: render/beasts.js).
 const MUZZLE = { wolf: 0.47, fox: 0.33, bear: 0.6, snake: 0.34, boar: 0.47, pig: 0.45, deer: 0.48, goat: 0.36, sheep: 0.36, cow: 0.57, rabbit: 0.22, mouse: 0.18, chicken: 0.2, human: 0.22 };
@@ -44,6 +45,8 @@ function pickSlot(ctx, e, f, bad, extra) {
       const qx = Math.max(tx + 0.04, Math.min(tx + 0.96, x)), qy = Math.max(ty + 0.04, Math.min(ty + 0.96, y)), off = Math.hypot(qx - x, qy - y);
       if (!best || off < best[2]) best = [qx, qy, off];
     }
+    const H = grid.height, ti = best && Math.floor(best[1]) * grid.w + Math.floor(best[0]);
+    if (best && H?.near[ti] && !who.climb && (onWall(grid, best[0], best[1] + FEET) || !openWay(grid, H.sx[ti], H.sy[ti], best[0], best[1] + FEET))) best = null;   // ahí hay un paredón
     if (best) c.push({ x: best[0], y: best[1], v: Math.hypot(best[0] - p.x, best[1] - p.y) + best[2] * 4 + row * 0.15 });
   } });
   for (const s of c) if (taken(w, e, s.x, s.y)) s.v += 6;
@@ -92,7 +95,7 @@ export const biteReach = (w, e, t) => muzzleOf(w, e) + (HALF[w.get(t, 'Species')
 export function lunge(ctx, e, t) {
   const { w, grid } = ctx, p = w.get(e, 'Position'), q = w.get(t, 'Position'), m = w.get(e, 'Mover');
   const tx = Math.floor(q.x), ty = Math.floor(q.y), gates = m.gates ?? !!SPECIES[w.get(e, 'Species').id].opensGates;
-  if (!grid.passable(tx, ty, gates)) return false;
+  if (!grid.passable(tx, ty, gates) || (!who.climb && !openWay(grid, p.x, p.y + FEET, q.x, q.y + FEET))) return false;   // ni a través de un paredón
   const path = [[tx, ty]], d = Math.hypot(q.x - p.x, q.y - p.y) || 1, k = Math.min(0.3, d);
   path.spot = [q.x + (p.x - q.x) / d * k, q.y + (p.y - q.y) / d * k];
   if (Math.floor(path.spot[0]) !== tx || Math.floor(path.spot[1]) !== ty) path.spot = [q.x, q.y];

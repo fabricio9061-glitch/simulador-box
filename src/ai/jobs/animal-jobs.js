@@ -1,5 +1,6 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
+import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
@@ -643,12 +644,12 @@ export const JOBS = {
       if (t == null || !w.has(t, 'Position') || w.get(t, 'Livestock')?.penned || w.get(t, 'Brain')?.inDen) return 'FAIL';   // se metió en la madriguera
       if (job.back && !w.has(t, 'Carcass')) { forgetKill(w.get(e, 'Brain')); return 'FAIL'; }
       const p = w.get(e, 'Position'), q = w.get(t, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
-      const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), touching = Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1;
+      const [ax, ay] = tileOf(p), [bx, by] = tileOf(q), touching = Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1 && openWay(ctx.grid, p.x, p.y + FEET, q.x, q.y + FEET);   // con un paredón en el medio no lo alcanza
       const mover = w.get(e, 'Mover'), carcass = w.get(t, 'Carcass');
       job.label = job.back && !touching ? job.label : carcass ? 'Comiendo' : 'Cazando';
       const sp0 = SPECIES[w.get(e, 'Species').id];
       if (w.get(e, 'Species').id === 'fox') { const r = mousing(ctx, e, t, d, job); if (r) return r; }   // al ratón lo caza de oído, saltando
-      if (!touching && !carcass && sp0.strike && d <= sp0.strike && ctx.tick >= job.nextBite) {   // la serpiente ataca de golpe desde donde está
+      if (!touching && !carcass && sp0.strike && d <= sp0.strike && openWay(ctx.grid, p.x, p.y + FEET, q.x, q.y + FEET) && ctx.tick >= job.nextBite) {   // la serpiente ataca de golpe desde donde está
         const l = Math.max(0.3, d - 0.5);
         p.x += (q.x - p.x) / d * l; p.y += (q.y - p.y) / d * l; p.face = q.x >= p.x ? 1 : -1;   // se estira hasta la presa
         mover.path.length = 0;
