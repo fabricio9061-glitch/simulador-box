@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v300 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v302 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -12,7 +12,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-No queda ninguno (25 dic, v300).
+No queda ninguno (25 dic, v302).
 
 ## Preguntas abiertas para el dueño
 
@@ -32,6 +32,7 @@ No queda ninguno (25 dic, v300).
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la palabra del dueño, que juega también en un iPhone:
 
+- El bananero nuevo y la orilla sin árboles (v302): si ahora le gusta. Se miró en primavera en la semilla 2026; los campos se contaron 3 días en las semillas 2026, 11 y 777, sin ningún cultivo tapado.
 - Frutales, algodón, medicinales y aceite (v300): si le gustan los dibujos y si hay pocas o muchas plantas. Se probó 18 días en las semillas 2026, 11 y 777 (población pareja con la versión anterior en la 2026) y una partida guardada antes. Los olivos silvestres se sumaron después de esa prueba, y se volvió a mirar solo el otoño (6 días). El aceite llega tarde: hacen falta 3 chozas, 6 de piedra y 6 aceitunas o semillas de girasol, y la prensa suele levantarse entrado el primer otoño o más tarde. No se miró un segundo año entero ni cómo anda en un celular de verdad.
 - El tramado negro de las construcciones (v296): que en el navegador del dueño ya no aparezca. Se reprodujo igual que en su captura imitando el ruido de privacidad (un punto cada tanto cambiado en 1), no con su navegador. Uno que devuelva colores totalmente al azar al leer un lienzo seguiría viéndose mal.
 - Las moscas en el agua (v292): si le gusta cómo patalean y cuántas se salvan. Las capturas de cerca son de moscas puestas a propósito sobre el lago; solas caen pocas, porque la mayoría vuela cerca de la orilla. Las mariposas y otros bichos todavía no se ahogan así.

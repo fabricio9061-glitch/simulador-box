@@ -27,12 +27,12 @@ const LEAF = {
   pine: P('142e34 1b433c 265a42 36734a 53905a 82b276'), acacia: P('32442f 495c32 667a38 879843 abb557 d0d27f'),
   dry: P('3e4432 575a34 777640 979250 b5ae68 d3cc90'), palm: P('1d4839 2b663c 40873f 62a848 90c75a c6e486'),
   apple0: P('2a4a3a 3d6c3c 5a8f42 7cb04c a3cc62 cfe58e'), apple1: P('1f4238 2c5e3a 417e3e 5e9c46 86b952 b4d472'), blossom: P('7a4668 a8628a d088a8 eaacc2 f8cfdc fff0f2'),
-  citrus: P('123a34 1c5238 2a6e3c 3f8c42 62ab4a 96cc62'), olive: P('34483e 4c6350 6a8064 8a9e7a acba94 d2dab8'), banana: P('1f4a36 2f6e38 4a963c 70b844 a2d458 d6ee88'),
+  citrus: P('123a34 1c5238 2a6e3c 3f8c42 62ab4a 96cc62'), olive: P('34483e 4c6350 6a8064 8a9e7a acba94 d2dab8'), banana: P('1b4038 28603c 3a7f3e 5a9f45 86c058 b6da7c'),
   scorch: P('33222a 54302a 7e4628 a8642c cc8a3e e8b45e'), char: P('1a1519 28201f 392d2a 4d3f3a 65554e 80706a'),
 };
 const BARK = {
   oak: P('33242c 50352f 745038 987048 bc9462'), birch: P('6a6474 969096 c4beb8 e6e2d8 fbf9f2'), pine: P('32232c 54362f 7c4e38 a06c4a c08e66'),
-  olive: P('3a3432 584c46 7a6c5e 9c8d78 beb096'), banana: P('4a5232 6c7a3c 92a04c b8bc64 dcd68c'), cherry: P('3a2228 5a3436 7e4a46 a0685a c08c76'),
+  olive: P('3a3432 584c46 7a6c5e 9c8d78 beb096'), banana: P('3c3430 5a4c36 7a6a42 9c8c54 bcae70'), cherry: P('3a2228 5a3436 7e4a46 a0685a c08c76'),
   acacia: P('382a2e 57423a 7a6048 9c805e bea27c'), palm: P('4a3432 6c4e3c 927050 b6946a d4b88c'), twig: P('3c303c 594650 79636a 9a8486 b9a6a2'), char: P('1a1417 271f1f 382d2a 4e413c 6b5d56'),
 };
 const SNOW = P('8e9ec2 b0bfdd cfdaed e6edf7 f6f9fd'), INKY = P('2e2a32')[0];
@@ -257,30 +257,35 @@ function hang(p, shape, v, much) {
     else { p.put(x, y, C[3]); p.put(x + 1, y, C[1]); p.put(x, y + 1, C[1]); p.put(x + 1, y + 1, C[0]); }
   }
 }
-// Bananero: tallo gordo de vainas, hojas enormes que se arquean y se rajan con el viento, y el cacho colgando con su flor morada.
+// Bananero: tallo de vainas secas y hojas anchas que salen de la punta, se arquean y cuelgan rajadas. El cacho cuelga con su flor morada.
+// La misma luz que la palmera y el roble: claro arriba a la izquierda, y por debajo de cada hoja, sombra honda.
 function drawBanana(p, rnd, pal, bark, snow, v, much) {
-  for (const [x0, h, w] of [[21, 9, 2], [16, 24, 5]]) for (let y = 45 - h; y <= 45; y++) {  // el hijuelo al pie y el tallo grande
-    const W = w + (w > 3 && y > 41 ? 1 : 0); for (let i = 0; i < W; i++) p.put(Math.round(x0 - W / 2) + i, y, bark[Math.max(0, Math.min(4, Math.round(3.9 - i / W * 3.2 - ((y + i * 2) % 7 === 0 ? 1.2 : 0) - (w > 3 && y < 25 ? 0.8 : 0))))]);
+  const lean = v % 2 ? -1 : 1, amp = 1 + (v % 3) * 0.4, bend = y => Math.sin((46 - y) / 14) * amp * lean, cx = 16 + bend(18), cy = 17;
+  const tone = t => Math.max(0, Math.min(5, Math.round(t)));
+  for (let y = 18; y <= 45; y++) {                                       // tallo: más grueso abajo, con las vainas viejas que se superponen
+    const w = y > 43 ? 6 : 3.6 + (y - 18) / 27 * 1.4, x0 = Math.round(16 + bend(y) - w / 2), n = Math.round(w), sheath = (y + v * 2) % 6;
+    for (let i = 0; i < n; i++) p.put(x0 + i, y, bark[Math.max(0, Math.min(4, Math.round(3.6 - i / w * 3.1 - (sheath === 0 ? 1.2 : 0) - (y < 25 ? 1.3 : 0) + (sheath === 1 && i < 2 ? 0.5 : 0))))]);
   }
-  for (const [dx, h] of [[-2, 5], [2, 6], [0, 7]]) for (let t = 0; t < h; t++) { p.put(21 + Math.round(dx * t / 5), 36 - t, pal[3]); p.put(22 + Math.round(dx * t / 5), 36 - t, pal[1]); }
-  const flip = v % 2 ? -1 : 1, leaves = [[-1.2, 17, 0, 0.03], [-1.95, 17, 0, 0.032], [-0.5, 15, 1, 0.062], [-2.65, 15, 1, 0.062], [-0.85, 18, 2, 0.05], [-2.25, 18, 2, 0.05], [-1.57, 14, 2, 0.02]];
-  for (const [a0, len, lift, sag] of leaves) {
-    const a = a0 + (rnd() - 0.5) * 0.2, dx = Math.cos(a) * flip, dy = Math.sin(a), at = t => [16 + dx * t, 23 + dy * t + t * t * sag], rip = rnd() * 5;
+  const blade = ([a0, len, lift]) => {
+    const a = a0 + (rnd() - 0.5) * 0.2, dx = Math.cos(a), dy = Math.sin(a), up = Math.abs(dx) < 0.45, pt = t => [cx + dx * t, cy + dy * t + t * t * (up ? 0.018 : 0.05)], rip = Math.floor(rnd() * 4);
     for (let t = 1; t <= len; t += 0.35) {
-      const [x, y] = at(t), k = t / len, half = 2.9 * Math.sin(Math.PI * Math.max(0, Math.min(1, k * 1.05 - 0.04))), torn = Math.floor(t + rip) % 4 === 0;
-      for (let q = -Math.round(half); q <= half - (torn ? 1.4 : 0); q++) {
-        const flat = Math.abs(dy + t * sag * 2) < 0.75, rim = Math.abs(q) > half - 1, X = Math.round(x + (flat ? 0 : q)), Y = Math.round(y + (flat ? q : 0));
-        p.put(X, Y, pal[Math.max(0, Math.min(5, Math.round(2.4 + lift * 0.6 - q * 0.42 - dx * 0.5 - (torn ? 0.9 : 0) - (rim ? 1.3 : 0))))]);
+      const [x, y] = pt(t), k = t / len, half = 4.2 * Math.pow(Math.sin(Math.PI * Math.min(1, k * 0.86 + 0.1)), 0.7), cut = (Math.floor(t * 0.8) + rip) % 4 === 0;
+      if (up) for (let q = -Math.round(half * 0.62); q <= half * 0.62; q++) p.put(Math.round(x + q), Math.round(y + Math.abs(q) * 0.5), pal[tone(2.5 + lift * 0.6 - q * 0.45 - (cut && Math.abs(q) > 1 ? 1.2 : 0))]);
+      else {
+        for (let q = 1; q <= half * 0.4; q++) p.put(Math.round(x), Math.round(y - q), pal[tone(3 + lift * 0.6 - dx * 0.6)]);      // la mitad de arriba, a la luz
+        for (let q = 0; q <= half - (cut ? 2 : 0); q++) p.put(Math.round(x + dx * q * 0.25), Math.round(y + q), pal[tone(1.7 + lift * 0.75 - q * 0.5 - dx * 0.6 - (cut ? 0.9 : 0) - (q > half - 1 ? 0.8 : 0))]);   // la de abajo cuelga
       }
     }
-    for (let t = 1; t <= len; t += 0.4) { const [x, y] = at(t); p.put(Math.round(x), Math.round(y), snow && lift && t > 3 ? SNOW[3] : pal[Math.min(5, 3 + lift)]); }
+    for (let t = 1; t <= len; t += 0.4) { const [x, y] = pt(t); p.put(Math.round(x), Math.round(y), snow && lift && t > 3 ? SNOW[dx < 0 ? 4 : 3] : pal[tone(2.8 + lift * 0.6 - dx * 0.6)]); }   // la nervadura
+  };
+  for (const l of [[-2.05, 15, 0], [-1.05, 15, 0], [2.75, 10, 0], [0.4, 10, 0]]) blade(l);
+  if (much) {                                                             // el cacho cuelga del lado del tallo, delante de las hojas de atrás
+    const Y = P('7a5420 a87c2c d0a43c ecce6a'), x = Math.round(cx) + lean * 5, n = 2 + much * 2;
+    for (let q = 0; q < 5; q++) p.put(Math.round(cx) + Math.round(lean * q), 21 + (q >> 1), bark[1]);
+    for (let r = 0; r < n; r++) for (let i = -2; i <= 1; i++) if (r || Math.abs(i + 0.5) < 1) p.put(x + i, 24 + r, Y[Math.max(0, Math.min(3, (r % 2 ? 1 : 3) - (i > -1 ? 1 : 0)))]);
+    p.put(x, 24 + n, bark[0]); for (const [i, j] of [[-1, 1], [0, 1], [-1, 2], [0, 2]]) p.put(x + i, 24 + n + j, P('4a1f3e 74305a')[i < 0 ? 1 : 0]);
   }
-  if (much) {
-    const Y = P('8a6420 c89a2c f0cc48 fff09a'), x = 16 + flip * 5, n = 2 + much * 2;
-    for (let q = 0; q < 4; q++) p.put(16 + Math.round(flip * q * 1.2), 22 + q, bark[1]);
-    for (let r = 0; r < n; r++) for (let i = -2; i <= 2; i++) if (r % 2 || Math.abs(i) < 2 || r < n - 1) p.put(x + i, 25 + r, Y[Math.max(0, Math.min(3, (r % 2 ? 1 : 3) - (i > 0 ? 1 : 0)))]);
-    p.put(x, 25 + n, bark[1]); for (const [i, j] of [[0, 1], [0, 2], [-1, 2], [1, 2], [0, 3]]) p.put(x + i, 25 + n + j, P('5a2048 8a3a68')[i < 0 || j === 1 ? 1 : 0]);
-  }
+  for (const l of [[-1.6, 14, 0], [3.1, 13, 1], [0.03, 13, 1], [-2.5, 17, 2], [-0.64, 17, 2]]) blade(l);
 }
 function drawBare(p, rnd, shape, pal, twig, levels, snow) {               // ramas peladas
   const birch = shape === 'birch', lean = (rnd() - 0.5) * 0.2;

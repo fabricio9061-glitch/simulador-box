@@ -1,5 +1,5 @@
 import { nearDen, onRock } from './ground.js';
-import { B } from './biomes.js';
+import { B, BIOMES } from './biomes.js';
 import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -8,7 +8,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 // (qué da cada uno: data/harvest.js). Así un mundo de antes tiene los mismos árboles en los mismos lugares, y algunos dan fruta.
 const KIND = Object.fromEntries(['apple', 'cherry', 'orange', 'walnut', 'olive', 'banana', 'palm'].map(k => [k, [k, k]]));
 const WILD_FRUIT = {                                                       // bioma: [hasta qué r3, cuál]
-  [B.forest]: [[0.04, 'apple'], [0.07, 'cherry'], [0.11, 'walnut']], [B.meadow]: [[0.14, 'apple'], [0.24, 'cherry'], [0.36, 'orange'], [0.46, 'olive']],
+  [B.forest]: [[0.04, 'apple'], [0.07, 'cherry'], [0.11, 'walnut']], [B.meadow]: [[0.14, 'apple'], [0.24, 'cherry'], [0.36, 'orange'], [0.46, 'olive'], [0.52, 'banana']],
   [B.savanna]: [[0.45, 'olive'], [0.57, 'orange']], [B.hills]: [[0.2, 'olive'], [0.27, 'walnut']], [B.beach]: [[0.35, 'banana']],
 };
 export function treeFor(b, r, r2, r3 = 1) {
@@ -33,6 +33,9 @@ export const inOrchard = (grid, i) => grid.planted?.[i] >= 5;              // fr
 const bareRock = (grid, i) => !!grid.caves && onRock(grid, i % grid.w, (i / grid.w) | 0);
 // Una piedra suelta o una veta es más ancha que su casilla: el tronco de al lado o de justo atrás queda parado encima.
 const onStone = (grid, i) => !!grid.ore && [1, -1, grid.w].some(d => grid.ore[i + d]);
+// Al lado del agua o justo arriba: la orilla se dibuja curva y se mete en la casilla, y el tronco quedaría parado en el agua.
+const WET = BIOMES.map(b => !!b.water);
+export const onShore = (grid, i) => { const b = grid.map.bio, W = grid.w; return !!(WET[b[i + W]] || WET[b[i + 1]] || WET[b[i - 1]] || (WET[b[i + W - 1]] && WET[b[i + W + 1]])); };
 // Qué árbol crece en la casilla: el plantado, o el silvestre si no arrancaron el tocón.
 export const treeAt = (grid, i) => bareRock(grid, i) ? null : grid.planted?.[i] ? PLANTED[grid.planted[i]] : grid.cleared?.[i] ? null : wildTreeKind(grid.map, i);
 export const treeKind = (map, i) => wildTreeKind(map, i);
@@ -43,7 +46,7 @@ export const SAPLING_TICKS = 2 * TICKS_PER_DAY;   // los últimos 2 días el toc
 export const ROT_TICKS = (REGROW_DAYS - 3) * TICKS_PER_DAY;   // a los 3 días el tocón se pudre y queda tierra hasta que brota
 
 // Marca los árboles según el bioma; los talados siguen talados hasta que les toque crecer. Con grow en false no agrega ninguno:
-// solo saca lo que quedó sobre la roca o pegado a una piedra (árboles, tocones y matas de bayas) cuando aparecen las cuevas o un volcán, o al cargar.
+// solo saca lo que quedó sobre la roca, en la orilla o pegado a una piedra (árboles, tocones y matas de bayas) cuando aparecen las cuevas o un volcán, o al cargar.
 export function plantTrees(grid, grow = true) {
   const n = grid.w * grid.h;
   grid.tree ??= new Uint8Array(n);
@@ -56,6 +59,7 @@ export function plantTrees(grid, grow = true) {
   }
   if (grid.caves && !grow) for (let i = 0; i < n; i++) if (grid.tree[i] && onStone(grid, i)) { grid.tree[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; }
   if (grow) for (let i = 0; i < n; i++) grid.tree[i] = !grid.treeCutUntil[i] && treeAt(grid, i) && !grid.built?.[i] && !grid.farm?.[i] ? 1 : 0;
+  for (let i = 0; i < n; i++) if (grid.tree[i] && onShore(grid, i)) { grid.tree[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; }
 }
 
 export function cutTree(grid, i, tick, days = REGROW_DAYS) {
@@ -75,7 +79,7 @@ export function treeSystem(grid, tick) {
     if (grid.farm[i] || grid.built[i] || grid.plan[i]) continue;
     if (grid.pen?.[i] >= 0) { grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; continue; }   // dentro de un corral no vuelve a crecer
     grid.treeCutUntil[i] = 0; if (grid.snag) grid.snag[i] = 0;
-    if (treeAt(grid, i)) { grid.tree[i] = 1; grid.treeVersion++; }
+    if (treeAt(grid, i) && !onShore(grid, i)) { grid.tree[i] = 1; grid.treeVersion++; }
   }
 }
 
@@ -97,7 +101,7 @@ export function stumpsIn(grid, v, tick) {
   return out;
 }
 // Tierra donde agarra una planta: ni roca, ni pegada a una piedra, ni tapando una cueva.
-export const plantable = (grid, x, y) => grid.inside(x, y) && grid.terrainPassable(x, y) && !nearDen(grid, x, y, 3) && !onRock(grid, x, y) && !onStone(grid, y * grid.w + x);
+export const plantable = (grid, x, y) => grid.inside(x, y) && grid.terrainPassable(x, y) && !nearDen(grid, x, y, 3) && !onRock(grid, x, y) && !onStone(grid, y * grid.w + x) && !onShore(grid, y * grid.w + x);
 const PLANT_FOR = { [B.forest]: [1, 2], [B.meadow]: [1, 4], [B.savanna]: [4], [B.hills]: [3] };
 // Lugar para plantar un árbol: fuera del pueblo, en el anillo de afuera, en tierra libre.
 export function plantSpot(grid, v, rng) {
@@ -106,7 +110,7 @@ export function plantSpot(grid, v, rng) {
     const a = rng() * Math.PI * 2, r = R + 3 + rng() * 10, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
     if (!grid.inside(x, y) || !grid.terrainPassable(x, y) || nearDen(grid, x, y, 4)) continue;   // que la copa no tape una cueva
     const i = y * W + x;
-    if (!PLANT_FOR[grid.map.bio[i]] || grid.tree[i] || grid.treeCutUntil[i] || grid.farm[i] || grid.built[i] || grid.plan[i] || grid.road?.[i] || grid.blocked[i] || grid.bush?.[i] || grid.ore?.[i] || grid.pen?.[i] >= 0 || onRock(grid, x, y) || onStone(grid, i)) continue;
+    if (!PLANT_FOR[grid.map.bio[i]] || grid.tree[i] || grid.treeCutUntil[i] || grid.farm[i] || grid.built[i] || grid.plan[i] || grid.road?.[i] || grid.blocked[i] || grid.bush?.[i] || grid.ore?.[i] || grid.pen?.[i] >= 0 || onRock(grid, x, y) || onStone(grid, i) || onShore(grid, i)) continue;
     return i;
   }
   return -1;
