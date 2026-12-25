@@ -1,40 +1,42 @@
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=283';
+import { drawCave } from './caves.js?v=284';
 import { drawBearDen } from './bear-den.js';
-import { drawBorders } from './borders.js?v=283';
-import { drawWallPiece, GROUND } from './walls.js?v=283';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=283';
+import { drawBorders } from './borders.js?v=284';
+import { drawWallPiece, GROUND } from './walls.js?v=284';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=284';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=283';
+import { drawHoneyDrip } from './insects.js?v=284';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=283';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=283';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=284';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=284';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=283';
-import { humanRig, humanFar } from './rig-human.js?v=283';
-import { drawFlag } from './flags.js?v=283';
+import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=284';
+import { humanRig, humanFar } from './rig-human.js?v=284';
+import { drawFlag } from './flags.js?v=284';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=283';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=283';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=283';
+import { framed } from './build-kit.js?v=284';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=284';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=284';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js?v=283';
-import { oreItems, drawOres } from './ores.js?v=283';
+import { drawDead, heapFrame } from './dead.js?v=284';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=284';
+import { searNow } from '../world/sear.js';
+import { oreItems, drawOres } from './ores.js?v=284';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=283';
+import * as CRITTERS from './critters.js?v=284';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -249,7 +251,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (cx < -100 || cx > cssW + 100 || by < -60 || by > cssH + 160) continue;   // fuera de la pantalla: no se dibuja (ni se anima)
     if (carcass && species !== 'human') {                                     // muerto: su cuerpo tirado, entero o comido, tapado si lo taparon (dead.js)
       const face0 = w.get(e, 'Position').face ?? 1;
-      drawDead(ctx, { species, sex, young, shrink, color: g?.color, seed: (e * 0.6180339) % 1, car: carcass, tick: grid?.tickNow ?? 0, pick: e === selected }, cx, by, TILE * cam.z / 16 * BODY * (hd ? 1 : 1.15), face0, wetAt(grid, p.x, p.y), timeMs, pxOval);
+      drawDead(ctx, { species, sex, young, shrink, color: g?.color, seed: (e * 0.6180339) % 1, car: carcass, tick: grid?.tickNow ?? 0, pick: e === selected, at: p }, cx, by, TILE * cam.z / 16 * BODY * (hd ? 1 : 1.15), face0, wetAt(grid, p.x, p.y), timeMs, pxOval);
       continue;
     }
     const p0 = w.get(e, 'Position'), rx = p.rx ?? p.x, ry = p.ry ?? p.y, look = g ?? { color: '#999999' };
@@ -308,23 +310,21 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       pxOval(ctx, cx, by + scale * 0.3, dw * 0.3, dh * 0.08, hd ? scale * 2 : scale, false); ctx.globalAlpha = 1;
     }
     if (carcass) { ctx.fillStyle = 'rgba(122,32,26,0.55)'; pxOval(ctx, cx, by, dw * 0.3, dh * 0.08, scale); }
+    // Quemándose: las llamas de atrás, el cuerpo chamuscado y, después, las de adelante (burning.js).
+    const nowT = grid?.tickNow ?? 0, H = carcass ? null : w.get(e, 'Health'), burnt = carcass ? (BURNT.has(carcass.cause) ? 1 : 0) : searNow(H, nowT), lit = (carcass ?? H)?.aflame > nowT && !wetAt(grid, p.x, p.y);
+    const lying = pose === 'lie' || pose === 'dead', fw = species === 'human' ? (lying ? 22 : 11) * (young ? 0.7 : 1) : dw / scale * 0.72, fh = species === 'human' ? (lying ? 8 : 21) * (young ? 0.7 : 1) : dh / scale * 0.62;
+    if (burnt) img = charred(img, burnt, (e * 0.6180339) % 1);
+    if (lit) { flamesBehind(ctx, cx, by, fw, fh, scale, timeMs, e % 97); burnSmoke(H ?? carcass, p.x, p.y, fw * scale / (TILE * cam.z), timeMs); }
     ctx.save();
     ctx.translate(cx, by - ih + bob * scale - (carcass ? 0 : (brain?.job?.pz ?? 0) * TILE * cam.z));   // (en el aire: el salto del zorro y los del conejo)
     if (p.face < 0) ctx.scale(-1, 1);
     ctx.globalAlpha = carcass ? (carcass.how === 'water' && carcass.hid ? 0.45 : carcass.how === 'buried' && (carcass.hid ?? 0) > 0.6 ? 0 : 1) : 1;   // enterrado no se ve; en el agua, apenas
     ctx.drawImage(img, -iw / 2 - scale, -scale, iw + 2 * scale, ih + 2 * scale);
     ctx.restore();
+    if (lit) flamesFront(ctx, cx, by, fw, fh, scale, timeMs, e % 97);
     if (carcass?.hid > 0.05 && carcass.how !== 'water') {                 // tapado con tierra, ramas u hojas (ai/larder.js): el montón, por el medio del cuerpo
       const f = heapFrame(carcass.how ?? 'soil', carcass.hid, 24, 9, (e * 0.6180339) % 1), q = TILE * cam.z / 16 * BODY;
       ctx.drawImage(f.img, Math.round(cx - (f.ax + 1) * q), Math.round(by - f.ay * q), Math.ceil(f.img.width * q), Math.ceil(f.img.height * q));
-    }
-    if (w.has(e, 'OnFire') && !carcass) {                                  // prendido fuego: llamitas sobre el cuerpo y humo
-      const fu = Math.max(1, scale * 2), fl = Math.floor((timeMs + phase) / 90) % 3;
-      for (const [k, col] of [[0, '#d23a4a'], [1, '#f2a65a'], [2, '#f2d27a']]) {
-        const wd = (3 - k) * fu * 1.4, ht = (2.2 + fl * 0.6 - k * 0.5) * fu;
-        ctx.fillStyle = col; ctx.fillRect(cx - wd / 2 + ((fl + k) % 2 ? fu * 0.4 : -fu * 0.4), by - dh * 0.55 - ht - k * fu, wd, ht);
-      }
-      if (timeMs - (fireAt.get(e) ?? 0) > 260) { fireAt.set(e, timeMs); burst(p.x, p.y - 0.4, 'smoke'); }
     }
     const fishAt = brain?.job && (brain.job.type === 'FishShore' && brain.job.phase === 'cast' ? brain.job.water : brain.job.type === 'FishBoat' && brain.job.phase === 'fish' ? brain.job.spot : null);
     if (fishAt && !carcass) drawLine(ctx, cam, cx, by - dh * 0.7, p, fishAt, scale, timeMs + phase);
@@ -382,6 +382,7 @@ function drawPlaza(ctx, cam, p, picked, vw, vh) {
   if (picked) { ctx.strokeStyle = PICK; ctx.lineWidth = Math.max(1, cam.z * 0.8); ctx.beginPath(); ctx.arc(x + 2.5 * t, y + 2.5 * t, 2.42 * t, 0, Math.PI * 2); ctx.stroke(); }
 }
 // Fogata animada: llamas de 4 cuadros, chispas y humo.
+const BURNT = new Set(['lava', 'fuego']);                               // de qué murió el que queda carbonizado
 const fireAt = new Map();
 function drawFire(ctx, p, x, bottom, S, t, e) {
   const f = Math.floor(t / 140) % 4;
@@ -802,5 +803,5 @@ function deadCritter(ctx, cam, it, selected, timeMs, grid, vw, vh) {
   const t = TILE * cam.z, x = cam.x + it.x * t, y = cam.y + it.y * t, L = it.dead;
   if (x < -80 || x > vw + 80 || y < -60 || y > vh + 80) return;
   const S = t / 16 * BODY * (cam.z < HD_Z * 0.8 ? 1.4 : 1) * (CRITTERS.SIZE?.[L.k] ?? 1);
-  drawDead(ctx, { k: L.k, sex: L.sex, young: L.young, sz: L.sz, sp: L.sp, seed: L.seed ?? 0.5, car: it.car, tick: grid?.tickNow ?? 0, pick: it.e != null && it.e === selected }, x, y, S, it.face, wetAt(grid, it.x, it.y), timeMs, pxOval);
+  drawDead(ctx, { k: L.k, sex: L.sex, young: L.young, sz: L.sz, sp: L.sp, seed: L.seed ?? 0.5, car: it.car, tick: grid?.tickNow ?? 0, pick: it.e != null && it.e === selected, at: it }, x, y, S, it.face, wetAt(grid, it.x, it.y), timeMs, pxOval);
 }

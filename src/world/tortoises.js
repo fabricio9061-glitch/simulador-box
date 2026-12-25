@@ -415,7 +415,7 @@ export function initTortoises(grid, rng, list, tick) {
 }
 export function releaseTortoise(grid, list, x, y, rng, tick, swam = '') {
   const sex = rng() < 0.5 ? 'M' : 'F';
-  list.push(newTortoise(rng, x + 0.5, y + 0.6, sex, { born: tick - Math.floor((3 + rng() * 8) * YEAR) }));
+  list.push(newTortoise(rng, x + 0.5, y + 0.6, sex, { out: 1, born: tick - Math.floor((3 + rng() * 8) * YEAR) }));
   return `Una tortuga de tierra (${sex === 'M' ? 'macho' : 'hembra'}): toma sol a la mañana, come pasto y bayas, y si algo la asusta se mete en el caparazón${swam}`;
 }
 

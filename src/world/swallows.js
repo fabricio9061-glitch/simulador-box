@@ -220,6 +220,7 @@ export function releaseSwallows(grid, w, rng, list, x, y) {
     const tx = x + dx, ty = y + dy, d = Math.hypot(dx, dy), i = ty * grid.w + tx;
     if (d < bd && grid.inside(tx, ty) && !volcanic(grid, tx, ty) && (grid.tree[i] || grid.map.bio[i] === B.mountain || grid.map.bio[i] === B.hills)) { bd = d; best = grid.tree[i] ? treeNest(tx, ty) : rockNest(tx, ty); }
   }
+  if (!best && !(grid.passable(x, y) && !volcanic(grid, x, y))) best = near;   // en el agua o en el volcán no hay dónde pegar el barro: vuelan al mejor lugar que haya
   return settlePair(grid, w, rng, list, best ?? rockNest(x, y), [x + 0.5, y + 0.5]);
 }
 export function swallowText(grid, b) {

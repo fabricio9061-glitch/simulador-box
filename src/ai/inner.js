@@ -369,10 +369,15 @@ function doingText(w, o, i) {
   return j === 'Drink' ? 'tomando agua' : j === 'EatBerries' ? 'comiendo bayas' : j === 'RaidHive' ? 'comiendo miel' : j === 'Root' ? 'hozando' : j === 'Mate' || j === 'Rut' ? 'en celo, ocupado en lo suyo' : j === 'Nurse' ? 'con sus crías' : j === 'Play' ? 'jugando' : j === 'Brood' ? 'echado en su nido' : 'descansando';
 }
 const g = (fem, m, f) => fem ? f : m;
+// Está donde no se pisa: lo soltaron ahí, o el agua o la lava lo agarraron (world/anywhere.js, world/flood.js).
+const oddPlace = m => m?.swim > 1 ? (m.shore ? '¡Agua por todos lados! Nado hasta la orilla.' : 'No veo la orilla... no sé cuánto aguanto nadando.')
+  : m?.out ? (m.run ? '¡Quema, quema! Tengo que salir de la lava.' : 'Acá no puedo quedarme: busco por dónde salir.') : '';
 // Animal grande. ctx: { w, tick }.
 export function thoughtE(w, e, tick) {
   const b = w.get(e, 'Brain');
   if (!b) return '';
+  const od = oddPlace(w.get(e, 'Mover'));
+  if (od) return od;
   const fem = w.get(e, 'Sex')?.sex === 'F', cur = b.job?.type, n = w.get(e, 'Needs') ?? {}, al = alarmFresh(b, tick, 200);
   if (b.hibernating && !SPECIES[w.get(e, 'Species').id]?.den) return 'Duermo todo el invierno bajo tierra. Zzz...';
   const wt = cur !== 'Flee' && cur !== 'FleeFire' ? denThought(w, e) || bearDenThought(w, gridNow(), e) || warrenThought(w, e, tick) : '';   // madriguera, despensa, nido (world/warren.js)
@@ -498,6 +503,8 @@ function breedThought(w, e, tick, fem) {
 }
 // Aldeano.
 export function thoughtP(w, e, tick) {
+  const od = oddPlace(w.get(e, 'Mover'));
+  if (od) return od;
   const b = w.get(e, 'Brain');
   if (!b) return '';
   const fem = w.get(e, 'Sex')?.sex === 'F', cur = b.job?.type, n = w.get(e, 'Needs') ?? {};
@@ -543,6 +550,7 @@ export function thoughtC(c, tick, top) {
   if (c.k === 'frog' && (c.dispU ?? 0) > tick) return 'En mi laguna no encontraba qué comer: me voy lejos, siempre para el mismo lado, a ver si doy con otra. Cazo lo que veo por el camino.';
   if (c.k === 'frog' && c.found && tick - c.found < 600) return '¡Encontré otra laguna! Me quedo a vivir acá.';
   if (c.k === 'fly' && c.why && c.home && Math.hypot(c.home.x - c.x, c.home.y - c.y) > 3) return c.why === 'full' ? 'El agua de acá ya está llena de larvas: me voy a poner mis huevos a otra laguna.' : 'En esta agua no quedan algas para mis larvas: me voy a poner mis huevos a otra laguna.';
+  if (c.out && c.offWay) return 'Acá no puedo quedarme: salgo como sea.';
   if (c.lavaRun > tick) return '¡Quema! Me voy de acá, lejos de la lava.';
   const recent = (c.mem?.danger ?? []).find(m => tick - m.at < 120);
   if (c.k === 'frog' && c.srch && !(recent && top === 'Hide')) return 'No veo bichos por acá: recorro la orilla mirando, a ver si encuentro.';

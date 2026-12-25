@@ -8,12 +8,13 @@
 import { die } from './critter-mind.js';
 import { FIRST_LAND } from './biomes.js';
 import { burst } from '../core/fx.js';
+import { singe } from './sear.js';
 import { letGo } from './cat-climb.js';
 import { perchOf } from './critters.js';
 import { cliffPerch } from './vultures.js';
 
 const WATER_OK = new Set(['duck', 'frog', 'caiman', 'turtle', 'heron', 'crab']);
-const SWIMMERS = new Set(['pfish', 'tadpole', 'fish', 'shark', 'ring', 'stranded', 'krill', 'whale']);
+const SWIMMERS = new Set(['pfish', 'tadpole', 'fish', 'shark', 'ring', 'stranded', 'krill', 'whale']);   // no caminan: fuera del agua solo coletean
 const BIRDS = new Set(['owl', 'eagle', 'vulture', 'heron', 'swallow']);
 const SPD = { duck: 0.08, heron: 0.08, jaguar: 0.13, monkey: 0.11, anteater: 0.07, frog: 0.08, crab: 0.05, turtle: 0.03, tortoise: 0.022, caiman: 0.06 };
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
@@ -21,7 +22,7 @@ const HOT = 0.02, REACH = 260;
 
 const at = (grid, x, y) => (grid.inside(Math.floor(x), Math.floor(y)) ? Math.floor(y) * grid.w + Math.floor(x) : -1);
 const inWater = (grid, i) => ((grid.lakeId?.[i] ?? -1) >= 0 ? !!grid.lakeWet?.[i] : grid.map.bio[i] < FIRST_LAND);
-const flying = c => c.k === 'bat' || ((c.z ?? 0) > 1.2 && BIRDS.has(c.k) && !/tree|perch|roost|nest|brood|sleep/.test(c.s ?? ''));
+const flying = c => c.k === 'bat' || (c.k === 'duck' && c.s === 'fly') || (c.k === 'heron' && c.s === 'fly') || ((c.z ?? 0) > 1.2 && BIRDS.has(c.k) && !/tree|perch|roost|nest|brood|sleep/.test(c.s ?? ''));
 const chick = c => c.young && (c.nest != null && c.nest !== false || c.inNest) && BIRDS.has(c.k);   // todavía no vuela
 const erupting = grid => !!grid.volcanoes?.some(v => v.state === 'erupting');
 // Distancia de (x, y) a la lava más cercana (hasta r).
@@ -77,7 +78,7 @@ export function lavaRun(grid, c, tick) {
   if (bird) return flyOff(grid, c, r);
   if ((c.z ?? 0) > 0) c.z = Math.max(0, c.z - 0.12);                      // baja del árbol
   if (!c.lavaWay?.length || tick >= (c.lavaAt ?? 0)) { c.lavaWay = wayOut(grid, c, i, r); c.lavaAt = tick + 15; }   // la lava avanza: vuelve a mirar
-  if (!c.lavaWay?.length) return true;                                   // rodeado: se queda duro
+  if (!c.lavaWay?.length) { if (grid.lava[i] > HOT) c.out = 1; return true; }   // rodeado: se queda duro (si ya la está pisando, la cruza como pueda: anywhere.js)
   const g = c.lavaWay[0], tx = g % grid.w + 0.5, ty = ((g / grid.w) | 0) + 0.5, dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy) || 1, v = Math.min(d, SPD[c.k] ?? 0.08);
   c.x += dx / d * v; c.y += dy / d * v; c.hx = dx / d; c.hy = dy / d;
   if (Math.abs(dx) > 0.1) c.face = dx > 0 ? 1 : -1;
@@ -128,25 +129,27 @@ export function lavaBurns(w, grid, tick) {
     return 0;
   };
   for (const c of grid.critters ?? []) {
-    if (c.gone || c.away || SWIMMERS.has(c.k) || flying(c)) continue;
+    if (c.gone || c.away || c.k === 'ring' || c.k === 'fish' || flying(c)) continue;
     const i = at(grid, c.x, c.y);
     if (i < 0 || inWater(grid, i)) continue;
+    if (c.k === 'stranded' && c.dead) { if (lava[i] > HOT) { c.gone = true; burst(c.x, c.y, 'smoke'); } continue; }   // un cuerpo sobre la lava se quema
     const under = c.s === 'hib';                                         // enterrada: solo la mata la lava que le pasa por encima
     if (c.eggs && c.nx != null) { const n = at(grid, c.nx, c.ny); if (n >= 0 && lava[n] > HOT) c.eggs = 0; }
     let dmg = under && !(lava[i] > HOT) ? 0 : heat(c.x, c.y);
     if (!dmg) continue;
     if (c.young) dmg *= 1.6;
     c.vh = Math.max(0, (c.vh ?? 1) - dmg); c.scorch = tick + 40;
+    if (dmg >= 0.05) singe(c, tick, dmg >= 0.25 ? 0.3 : 0.12);           // se prende y se va chamuscando (se ve)
     if (c.vh <= 0) { die(c, 'lava'); burst(c.x, c.y, 'smoke'); }
   }
   for (const b of grid.bugs ?? []) {
     if (b.gone || (b.z ?? 0) > 0.8) continue;                            // los que vuelan se van volando
     const i = at(grid, b.x, b.y);
-    if (i >= 0 && lava[i] > HOT) die(b, 'lava');
+    if (i >= 0 && lava[i] > HOT) { die(b, 'lava'); burst(b.x, b.y, 'ember'); burst(b.x, b.y, 'sootlet'); }
   }
   for (const a of grid.anthills ?? []) if (!a.dead && lava[a.y * W + a.x] > HOT) a.dead = true;
   if (w) for (const e of [...w.query('Carcass', 'Position')]) {          // un cuerpo sobre la lava se quema: no queda flotando
     const p = w.get(e, 'Position'), i = at(grid, p.x, p.y), k = w.get(e, 'Carcass');
-    if (i >= 0 && lava[i] > HOT && k.rotAt > tick + 60) { k.rotAt = tick + 60; burst(p.x, p.y, 'smoke'); }
+    if (i >= 0 && lava[i] > HOT && k.rotAt > tick + 60) { k.rotAt = tick + 60; k.aflame = tick + 60; burst(p.x, p.y, 'soot'); }
   }
 }

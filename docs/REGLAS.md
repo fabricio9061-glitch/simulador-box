@@ -8,7 +8,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 2. **No hay comida de mentira.** Cada comida sale de una presa real que muere o de un recurso del mundo que se gasta (pasto, bayas, néctar, algas, plancton, carroña). Los textos solo nombran comida que existe en el juego.
 3. **Una sola pirámide trófica**, en `src/data/foodweb.js`. Toda especie tiene quien la coma, salvo las de arriba, y come algo que existe. Las personas armadas están en la cima. Lo que puede matar a un aldeano puede comérselo.
 4. **Las cantidades salen de las vidas**, no de fórmulas ("murciélagos según cuántos bichos hay" fue rechazado). Un mundo nuevo arranca con al menos 2 parejas de cada especie; la garza es la excepción, con 1.
-5. **Se puede soltar cualquier animal en cualquier lugar.** Nunca decir que no por el terreno: aparece donde se tocó y reacciona solo (el cocodrilo en tierra camina al lago, el de tierra en el agua nada a la orilla). Solo se rechaza si el mapa de verdad no tiene lo que necesita.
+5. **Se puede soltar cualquier animal en cualquier lugar.** Nunca decir que no por el terreno: aparece donde se tocó y reacciona solo (el cocodrilo en tierra camina al lago, el de tierra en el agua nada a la orilla). Solo se rechaza si el mapa de verdad no tiene lo que necesita. **Incluso en la lava** (25 dic: "me gustaría que me deje poner cualquier criatura donde yo quiera, incluso en la lava"): no se lo corre a un lugar seguro.
 6. **Un animal es siempre el mismo.** El tiburón varado es ese tiburón, no un objeto nuevo.
 7. **Los animales se hacen su casa, y se ve cómo la hacen.** Los osos cavan su osera o eligen una cueva de piedra: que decidan ellos lo que les conviene, y que puedan pelear por la misma, hasta a muerte (24 dic). Los zorros y conejos su madriguera. Las madrigueras y oseras no aparecen hechas.
 8. **Realismo de causa y efecto.** Buscar en internet cómo vive de verdad la especie antes de programarla. El fuego quema todo lo que toca; las herramientas se fabrican, se gastan y hay que tenerlas para usarlas.
@@ -34,7 +34,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - **El pueblo tiene orden** (25 dic: "hay que trabajar en la inteligencia de los aldeanos para colocar sus muros, sus construcciones"). Casas en fila y unidas por caminos con la fogata, un campo compacto y no parches sueltos, muralla de tramos derechos que se apoya en el agua, y nada encimado con ella. Una casa hecha no se muda.
 - **Las fronteras siguen el terreno** (25 dic: "hay que trabajar en cómo se delinean las fronteras"): ríos, costa y montaña, con una línea curva, nunca en escalones. Se tienen que ver también sobre el bosque.
 - **Reinos** (25 dic: "ahí hay un rey y lo demás son pueblos"; "puedo hacer que se revolucione pero al rey no les gusta eso"): un rey con varios pueblos del mismo color, y pueblos que se pueden rebelar. Mandó capturas de WorldBox como referencia: sirven las ideas, nunca su arte, sus diseños ni sus números. Desde la v267, el pueblo que pone quien juega se suma al reino del pueblo más cercano. La capital nunca se rebela, y al rey no le gusta que lo hagan: reacciona.
-- **La lava mata a cualquiera** (25 dic: "esta casi en la punta del volcan y no muere"): todas las especies se queman, y antes intentan huir. Nadie vive sobre el cono.
+- **La lava mata a cualquiera** (25 dic: "esta casi en la punta del volcan y no muere"): todas las especies se queman, y antes intentan huir. Nadie vive sobre el cono. **Y se tiene que ver** (25 dic: "no se ven las criaturas quemandose"): llamas, humo y el cuerpo que se pone negro, en todas las especies.
 - Osos y lobos pueden atacar aldeanos; el jaguar, rara vez. La gente armada se defiende y puede ganar.
 - Lo que da un animal cazado tiene que servir para algo.
 
@@ -83,7 +83,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 ## Cómo le gusta que se trabaje
 
 - "Me encantó lo que hiciste con la lava" (2026-12-24, v232): ese es el nivel de dibujo que quiere para el resto del juego.
-- "Siempre subilo": cada versión terminada se fusiona sin preguntar, y se sigue con lo próximo.
+- "Siempre subilo": cada versión terminada se fusiona sin preguntar, y se sigue con lo próximo (lo confirmó el 25 dic).
 - Mira de cerca y encuentra lo que los números no muestran (tocones en el pueblo, campos sobre la hoguera, un árbol tapando un pato). Revisá con capturas de cerca, en tierra y en agua, antes de dar algo por listo.
 - Antes de decir "todas las especies", revisalas una por una.
 - A veces manda textos largos escritos con otra IA: son pedidos de funciones. Se hacen con el código que ya hay.

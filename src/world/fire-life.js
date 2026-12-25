@@ -6,6 +6,8 @@
 //   si se le acaba la salud, con causa "fuego", como cualquier otra muerte. Los insectos que caminan se queman; los que
 //   vuelan se van volando.
 import { die } from './critter-mind.js';
+import { singe } from './sear.js';
+import { burst } from '../core/fx.js';
 
 const WATER_OK = new Set(['duck', 'frog', 'caiman', 'turtle', 'heron', 'crab']);   // escapan metiéndose al agua
 const SWIMMERS = new Set(['pfish', 'tadpole', 'fish', 'shark', 'ring', 'stranded']); // viven en el agua: no les llega
@@ -63,13 +65,14 @@ export function burnCritters(grid, burning, tick) {
     }
     if (!dmg) continue;
     if (c.young) dmg *= 1.6;
-    c.vh = Math.max(0, (c.vh ?? 1) - dmg); c.scorch = tick + 40;          // se le prende el pelo o las plumas (se ve)
+    c.vh = Math.max(0, (c.vh ?? 1) - dmg); c.scorch = tick + 40;
+    if (dmg > 0.03) singe(c, tick, 0.25);                                // se le prende el pelo o las plumas (se ve)
     if (c.vh <= 0) { die(c, 'fuego'); dead++; }
   }
   for (const b of grid.bugs ?? []) {
     if (b.gone || (b.z ?? 0) > 0.8) continue;                            // los que vuelan se van volando
     const i = Math.floor(b.y) * grid.w + Math.floor(b.x);
-    if (burning.has(i)) { die(b, 'fuego'); dead++; }
+    if (burning.has(i)) { die(b, 'fuego'); dead++; burst(b.x, b.y, 'ember'); burst(b.x, b.y, 'sootlet'); }
   }
   return dead;
 }
