@@ -28,6 +28,9 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 6. **Pichones fuera del nido.** En la captura (arriba, el nido de águila), los polluelos se dibujan fuera. Tienen que quedar adentro, tapados en parte por el borde.
 
    ![Pichones dibujados fuera del nido](img/pichones-fuera-del-nido.jpg)
+7. **Errores junto a la lava** (25 dic, mandó la captura con la palabra "Bug"). Se ven dos cosas: un animal gris pegado al borde de la lava, sin quemarse ni huir, y una línea amarilla escalonada y cortada que cruza el volcán (parece el borde de selección). Falta que diga cuál le molesta; se corrigen los dos.
+
+   ![Animal gris y línea amarilla junto a la lava](img/animal-en-la-lava.jpg)
 
 ## Preguntas abiertas para el dueño
 
