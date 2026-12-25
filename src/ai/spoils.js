@@ -194,7 +194,7 @@ function feudStep(w, grid, rng, tick, F) {
     settle(w, grid, rng, tick, F, x === A ? H : A, x, false); return;
   }
   if (F.stage === 'come') {
-    const [ax, ay] = stand(w, F, A, 'a', tick), near = Math.hypot(pa.x - ax, pa.y + (isE(A) ? FEET : 0) - ay) < 0.35 && (pa.z ?? 0) < 0.2;
+    const [ax, ay] = stand(w, F, A, 'a', tick), off = Math.hypot(pa.x - ax, pa.y + (isE(A) ? FEET : 0) - ay), near = (off < 0.35 || (F.t > 60 && off < 1)) && (pa.z ?? 0) < 0.2;   // (si una mata le tapa el lugar justo, se planta al lado)
     if (F.t === 8 && ROAR[idh]) floatText(ph.x, ph.y - hi(idh), ROAR[idh], '#ffb070');   // el que come lo ve venir y le avisa
     if (near) { F.stage = 'face'; F.t = 0; } else if (F.t > COME) settle(w, grid, rng, tick, F, H, A, false);
     return;

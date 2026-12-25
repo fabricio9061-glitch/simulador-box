@@ -4,7 +4,7 @@ import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
 import { hash } from '../core/rng.js';
 import { outlined } from './sprites.js';
-import { beeFrame, flyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame } from './bug-frames.js?v=247';
+import { beeFrame, flyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame } from './bug-frames.js?v=252';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
 
 const memo = new Map();
