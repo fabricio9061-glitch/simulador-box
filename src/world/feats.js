@@ -2,7 +2,7 @@
 import { CAUSE, FOODWEB } from '../data/foodweb.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { LIST, flush, has, state, win } from '../core/achievements.js?v=280';
+import { LIST, flush, has, state, win } from '../core/achievements.js?v=284';
 import { SEASON_DAYS } from './seasons.js';
 import { allVillages } from './kingdoms.js';
 import { isCapital, realmId, townsOf } from './realm.js';

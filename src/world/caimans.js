@@ -7,8 +7,8 @@
 // no come: pasa el frío en el fondo y solo sale al mediodía a tomar sol. En verano la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los cocodrilitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
-import { glideTo } from './steer.js';
-import { mouthTo, meatAt } from './bite.js';
+import { logTo } from './steer.js';
+import { mouthTo, mouthOf, meatAt } from './bite.js';
 import { FEET } from '../ai/reach.js';
 import { ferryStep, hatchlingCry } from '../ai/critter-ethology.js';
 import { breedBlockC } from '../ai/vitality.js';
@@ -43,16 +43,26 @@ const landAt = (grid, x, y) => { const i = tileOf(grid, x, y); return i >= 0 && 
 export const caimanLake = L => !L.sea && L.size >= 45 && (L.spring || L.size >= 90) && L.level > 25;
 export const caimanRoom = L => Math.max(2, Math.min(4, Math.floor(L.size / 90)));   // un superpredador: pocos por laguna (pirámide trófica)
 
-// En el agua gira despacio, como un tronco que nada; cuando ataca, de un coletazo (steer.js). En tierra camina derecho.
+// En el agua dobla solo si avanza, en una curva ancha, como un tronco que nada; cuando ataca, cerrada, de un coletazo (steer.js). En tierra camina derecho.
 let G = null;                                                            // la grilla de este paso (caimanStep)
 const wetAt = (x, y) => !!G?.lakeWet?.[tileOf(G, x, y)];
 function move(c, tx, ty, v) {
-  if (wetAt(c.x, c.y)) return glideTo(c, tx, ty, v, Math.max(0.03, Math.min(0.4, v * 3.2)), wetAt);
+  if (wetAt(c.x, c.y)) return logTo(c, tx, ty, v, (c.young ? 0.45 : 1) * (v > 0.04 ? 0.3 : 0.75), wetAt);
   v *= c.sk ?? 1;                                                        // rengo, enfermo o viejo: más lento (ai/vitality.js)
   const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
   if (d <= v) { c.x = tx; c.y = ty; return true; }
   c.x += dx / d * v; c.y += dy / d * v;
   c.hx = dx / d; c.hy = dy / d; if (Math.abs(dx) > d * 0.25) c.face = dx > 0 ? 1 : -1;
+  return false;
+}
+// Las fauces en la presa. En el agua se la mira desde arriba: se arrima derecho, sin darse vuelta en el lugar. En tierra, de costado (bite.js).
+function jawsTo(o, f, v, ok) {
+  if (!wetAt(o.x, o.y) || o.hx == null) return mouthTo(o, f, v, ok);
+  const L = mouthOf(o) + (f.r ?? 0), tx = f.x - o.hx * L, ty = f.y - (o.hy ?? 0) * L, dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
+  if (!wetAt(tx, ty)) return mouthTo(o, f, v, ok);
+  if (d > 1.5) { logTo(o, f.x, f.y, v, 0.4, wetAt); return false; }
+  if (d <= Math.max(v, 0.04)) { o.x = tx; o.y = ty; return true; }
+  o.x += dx / d * v; o.y += dy / d * v;
   return false;
 }
 function say(grid, key, tick, wait, x, y, text, color = '#d8f0b0') {
@@ -178,7 +188,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
       return;
     case 'eat': {                                                       // lo come de a poco (y lo sacude en el agua)
       const c = o.meal != null ? w?.get(o.meal, 'Carcass') : null;
-      if (c && !mouthTo(o, meatAt(w, o.meal), 0.025, (x, y) => wetIn(grid, L, x, y) || grid.terrainPassable(Math.floor(x), Math.floor(y)))) return;   // las fauces en la presa
+      if (c && !jawsTo(o, meatAt(w, o.meal), 0.025, (x, y) => wetIn(grid, L, x, y) || grid.terrainPassable(Math.floor(x), Math.floor(y)))) return;   // las fauces en la presa
       if (c && tick % 40 === 0) { biteC(o, c, 1.5); if (c.meat <= 0) o.meal = null; }
       if (tick % 90 === 0 && wet) env.splash?.(o.x, o.y);
       if (--o.t > 0 && (!c || (o.vf ?? 1) < 0.98)) return;
@@ -239,7 +249,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
         if (p.c) { die(p.c, 'cocodrilo'); fed(o, mf); o.s = 'eat'; o.t = p.id === 'frog' || p.id === 'pfish' ? 60 : 300; }
         else {
           const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'cocodrilo'; o.meal = p.e; o.s = 'eat'; o.t = 900;   // lo va comiendo de a poco (ai/larder.js)
-          const q = w.get(p.e, 'Position'); if (q && wet) { const f = o.face ?? 1; q.x = o.x + f * 0.75; q.y = o.y - FEET; }   // lo tiene en las fauces, en el agua
+          const q = w.get(p.e, 'Position'); if (q && wet) { q.x = o.x + (o.hx ?? o.face ?? 1) * 0.75; q.y = o.y + (o.hy ?? 0) * 0.75 - FEET; }   // lo tiene en las fauces, en el agua
         }
         say(grid, 'caiman', tick, 1200, o.x, o.y - 0.8, `¡Un cocodrilo atrapó ${CAIMAN_ATE[p.id]}!`);
       } else {
@@ -262,8 +272,9 @@ export function caimanStep(w, grid, rng, o, tick, env) {
   }
   if (o.s === 'hib' && !(winter && !(sunny && rng() < 0.002))) { if (!winter) o.s = 'float'; return; }   // en el fondo, pasando el frío
   if (o.s === 'hib') o.s = 'float';
-  const arrived = move(o, o.tx, o.ty, o.toKill ? 0.025 : 0.008);   // (a su presa va derecho)
-  if (!arrived && --o.t > 0 && (tick + Math.floor(o.ph * 10)) % 40) return;
+  const arrived = o.still || move(o, o.tx, o.ty, o.toKill ? 0.025 : 0.008);   // (a su presa va derecho)
+  if (o.still) { o.sv = 0; if (o.t <= 1) o.still = false; }                // flotando quieto, como un tronco: así pasa casi todo el día
+  if ((!arrived || o.still) && --o.t > 0 && (tick + Math.floor(o.ph * 10)) % 40) return;
   if (winter && !sunny) { o.s = 'hib'; return; }
   if (rivals(grid, rng, o, L, env, tick)) return;
   o.toKill = false;
@@ -271,7 +282,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
   if (own && Math.hypot(own.x - o.x, own.y - o.y) < 30) {
     if ((o.vf ?? 1) < 0.85 && !winter) {
       if (Math.hypot(own.x - o.x, own.y - o.y) < 1.6) { o.meal = own.e; o.s = 'eat'; o.t = 600; own.car.hid = Math.min(own.car.hid ?? 0, 0.3); return; }
-      o.tx = own.x; o.ty = own.y; o.t = 200; o.toKill = true; return;
+      o.still = false; o.tx = own.x; o.ty = own.y; o.t = 200; o.toKill = true; return;
     }
   }
   const hungry = (o.vf ?? 1) < 0.65 && !winter;
@@ -280,13 +291,16 @@ export function caimanStep(w, grid, rng, o, tick, env) {
     can: ['Hunt', 'Rest', 'Sleep', 'Explore'], prey: p ? 1 : 0, huntBelow: 0.65, night: !sunny && (env.hour >= 21 || env.hour < 5),
     extra: { Rest: sunny ? 0.35 + (1 - mindOfC(o).active) * 0.2 : 0.08 },   // con sol, salir a calentarse
   });
-  if (want === 'Hunt' && p) { o.prey = p; o.s = 'stalk'; o.t = 600; return; }
+  if (want === 'Hunt' && p) { o.still = false; o.prey = p; o.s = 'stalk'; o.t = 600; return; }
   if (want === 'Rest' && sunny && !o.young) {
     const b = bankSpot(grid, L, o.x, o.y, rng);
-    if (b && !scaryBank(w, b, env)) { o.s = 'climb'; o.tx = b.x; o.ty = b.y; o.wx = b.wx; o.wy = b.wy; return; }
+    if (b && !scaryBank(w, b, env)) { o.still = false; o.s = 'climb'; o.tx = b.x; o.ty = b.y; o.wx = b.wx; o.wy = b.wy; return; }
   }
   // flota a la deriva o se va a esperar a una orilla donde suelen tomar agua
   const goal = want === 'Explore' && (o.vf ?? 1) < 0.85 ? drinkSpot(w, grid, L, o, rng) : null;
+  if (!goal && !own && o.t > 0 && (o.still || !arrived)) return;         // sigue en lo que estaba: no cambia de rumbo a cada rato
+  if (!goal && !own && arrived && !o.still && rng() < 0.75 - mindOfC(o).active * 0.3) { o.still = true; o.t = 300 + Math.floor(rng() * 900); return; }
+  o.still = false;
   const s = goal ?? (own && want !== 'Explore' ? waterSpot(grid, L, own.x, own.y, 2.5, rng) : null) ?? waterSpot(grid, L, o.x, o.y, want === 'Explore' ? 7 : 2.5, rng);   // con presa guardada, flota al lado
   if (s) { o.tx = s[0]; o.ty = s[1]; }
   o.t = 300 + Math.floor(rng() * 500);
@@ -308,7 +322,7 @@ function rivals(grid, rng, o, L, env, tick) {
     }
     o.fightAt = r.fightAt = tick;
     const s = waterSpot(grid, L, loser.x, loser.y, 8, rng);
-    if (s) { loser.s = 'float'; loser.tx = s[0]; loser.ty = s[1]; loser.t = 600; loser.prey = null; }
+    if (s) { loser.still = false; loser.s = 'float'; loser.tx = s[0]; loser.ty = s[1]; loser.t = 600; loser.prey = null; }
     return loser === o;
   }
   return false;
