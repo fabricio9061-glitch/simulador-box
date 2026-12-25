@@ -25,7 +25,7 @@ export function glide(c, x, y, ms) {
 // que bend, así no se quiebra); y la onda, chica en la cabeza y grande en la cola, que se agranda y se apura con el esfuerzo.
 // turn: cuánto puede girar por segundo; wave: cuánto colea; env(u): en qué parte del cuerpo colea.
 const EEL = u => 0.1 + 0.9 * u ** 1.8;
-function spine(c, x, y, ms, U, L, n, fast, { turn = fast ? 9 : 3.6, wave = 1, bend = 0.95, env = EEL } = {}) {
+function spine(c, x, y, ms, U, L, n, fast, { turn = fast ? 9 : 3.6, wave = 1, bend = 0.95, env = EEL, amp = 0.6, kick = null } = {}) {
   let s = ST.get(c);
   if (!s) ST.set(c, s = { t: ms, x, y, a: Math.atan2(c.hy ?? 0, c.hx ?? c.face ?? 1), w: 0, k: 0, v: 0, vx: 0, vy: 0, f: Math.random() * 6, e: 0.2 });
   const dt = clamp((ms - s.t) / 1000, 0, 0.1), dx = x - s.x, dy = y - s.y;
@@ -38,16 +38,23 @@ function spine(c, x, y, ms, U, L, n, fast, { turn = fast ? 9 : 3.6, wave = 1, be
     for (let k = 0, m = Math.ceil(dt * 90); k < m; k++) { const h = dt / m; s.w = clamp(s.w + (turnTo(to - s.a) * o * o - 2 * o * s.w) * h, -turn, turn); s.a += s.w * h; }
     const len = L / U, b = s.v / len, push = Math.max(0, (s.v - was) / dt) / len;   // b: largos de cuerpo por segundo; push: el envión
     s.k += (clamp(s.w * Math.min(0.5, 1 / Math.max(0.1, b)), -bend, bend) - s.k) * Math.min(1, dt * 8);
-    s.e += (clamp((fast ? 0.7 : 0.16) + b * 0.4 + push * 0.5, 0, 1) - s.e) * Math.min(1, dt * 6);
-    s.f += dt * TAU * Math.min(5, 0.35 + b * 1.2 + s.e * 0.9 + (fast ? 1.6 : 0));
+    if (kick == null) {
+      s.e += (clamp((fast ? 0.7 : 0.16) + b * 0.4 + push * 0.5, 0, 1) - s.e) * Math.min(1, dt * 6);
+      s.f += dt * TAU * Math.min(5, 0.35 + b * 1.2 + s.e * 0.9 + (fast ? 1.6 : 0));
+    } else {                                                              // el pez: colea fuerte en el envión y se estira cuando se deja ir
+      const go = fast ? 1 : kick ? 0.9 : 0.14;
+      s.e += (go - s.e) * Math.min(1, dt * (go > s.e ? 9 : 3.2));
+      s.f += dt * TAU * (fast ? 4.6 : 0.7 + s.e * 2);
+    }
   }
   const P = [[0, 0]], seg = L / (n - 1);
   for (let i = 1; i < n; i++) {
-    const u = (i - 0.5) / (n - 1), th = s.a + s.k * (0.5 - u) + wave * s.e * 0.6 * env(u) * Math.sin(s.f - u * TAU * 0.9), p = P[i - 1];
+    const u = (i - 0.5) / (n - 1), th = s.a + s.k * (0.5 - u) + wave * s.e * amp * env(u) * Math.sin(s.f - u * TAU * 0.9), p = P[i - 1];
     P.push([p[0] - Math.cos(th) * seg, p[1] - Math.sin(th) * seg]);
   }
   const [mx, my] = at(P, 0.45);
   s.P = P.map(p => [p[0] - mx, p[1] - my]);
+  s.flick = kick == null ? 0 : s.e * 0.75 * Math.sin(s.f - 1.12 * TAU);    // la aleta de la cola va atrasada y remata el coletazo
   return s;
 }
 // Un punto del cuerpo: u de 0 (hocico) a 1 (nacimiento de la cola), con su dirección.
@@ -78,8 +85,8 @@ function fin(P, u0, u1, w, sd, len, back, T) {
   }
 }
 // La cola, que ondula con el cuerpo: dos lóbulos que se abren hacia atrás.
-function tail(P, len, open, T) {
-  const [x, y, ax, ay] = at(P, 1);
+function tail(P, len, open, T, flick = 0) {
+  const [x, y, bx, by] = at(P, 1), cf = Math.cos(flick), sf = Math.sin(flick), ax = bx * cf - by * sf, ay = by * cf + bx * sf;
   for (const sd of [-1, 1]) for (let i = 0, n = Math.ceil(len * 2); i <= n; i++) {
     const f = i / n, w = 0.4 + f * open;
     for (let k = 0; k <= 1; k += 0.25) { const o = sd * w * (0.45 + 0.55 * k) * (f > 0.6 ? 1 : k), d = f * len; put(x - ax * d - ay * o, y - ay * d + ax * o, T[k > 0.8 ? 4 : k < 0.3 ? 2 : 3]); }
@@ -100,27 +107,27 @@ const vivid = (h, sat = 1.7, up = 34) => { const n = parseInt(h.slice(1), 16), c
 const NIGHT = TOPS.map(F => ({ ...F, back: vivid(F.back), side: vivid(F.side), fin: vivid(F.fin), dark: vivid(F.dark) }));
 // El pez. L: largo en píxeles del dibujo, sin la cola; U: píxeles por casilla.
 export function fishAbove(c, x, y, ms, { sp = 0, L, U, fast, pick, night, tint = 0.3, fps = 30 }) {
-  const s = spine(c, x, y, ms, U, L, 8, fast), F = (night ? NIGHT : TOPS)[sp] ?? TOPS[0], P = s.P, H = Math.max(1.3, L * F.w), D = Math.ceil(L * 1.9 + 8) | 1, mid = D / 2;
+  const s = spine(c, x, y, ms, U, L, 9, fast, { turn: fast ? 9 : 4.5, bend: 1.1, amp: 0.95, kick: c.kick ?? 0 }), F = (night ? NIGHT : TOPS)[sp] ?? TOPS[0], P = s.P, H = Math.max(1.3, L * F.w), D = Math.ceil(L * 1.9 + 8) | 1, mid = D / 2;
   s.pick = pick; s.t = ms / 1000; s.fps = fps; s.soft = true;
-  const flap = Math.sin(ms / (fast ? 70 : 260) + (c.ph ?? 0) * 9), key = P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + `${Math.round(flap)}|${L}|${night ? 1 : 0}|${tint}`;
+  const flap = Math.sin(ms / 300 + (c.ph ?? 0) * 9) * (1 - s.e), fold = fast ? 1 : Math.round(s.e * 3) / 3, key = P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + `${Math.round(flap * 2)}|${fold}|${Math.round(s.flick * 6)}|${L}|${night ? 1 : 0}|${tint}`;
   const img = bake(s, key, D, D, () => {
     origin(mid, mid);
     const back = wet(F.back, tint), side = wet(F.side, tint), dark = wet(F.dark, tint), T = wet(F.fin, tint);
     const W = u => H * (u < 0.3 ? 0.3 + 0.7 * Math.sin(u / 0.3 * Math.PI / 2) : Math.max(0.24, Math.cos((u - 0.3) / 0.7 * Math.PI / 2) ** 0.8));
-    tail(P, Math.max(2, L * 0.24), H * 0.85, T);
+    tail(P, Math.max(2.5, L * 0.27), H * 0.85, T, s.flick);
     for (const sd of [-1, 1]) {
-      if (L >= 9) fin(P, 0.3, 0.42, W(0.32) * 0.8, sd, L * (fast ? 0.1 : 0.17) + flap * 0.4, L * (fast ? 0.2 : 0.12), T);   // las de los costados: se pliegan al apurarse
+      if (L >= 9) fin(P, 0.3, 0.42, W(0.32) * 0.8, sd, L * (0.19 - fold * 0.09) + flap * 0.8, L * (0.09 + fold * 0.13), T);   // las de los costados: abiertas y remando quieto, pegadas al cuerpo en el envión
       if (L >= 14) fin(P, 0.62, 0.7, W(0.64) * 0.8, sd, L * 0.07, L * 0.07, T);
     }
     hull(P, L, W, (u, v) => {
       const V = Math.abs(v);
-      if (V > 0.62 && u > 0.08) return side;
-      if (F.mark === 'bars' && u > 0.3 && Math.floor(u * 9) % 2) return dark;
-      if (F.mark === 'tiger' && u > 0.24 && Math.floor(u * L * 0.5 + V) % 2) return dark;
-      if (F.mark === 'spots' && u > 0.2 && tuft(u * L * 0.9 + 3, v * H * 0.9 + 7) > 0.28) return dark;
+      if (V > 0.6 && u > 0.1) return side;                                  // pocas marcas y grandes, fijas al cuerpo: las chiquitas titilan al moverse
+      if (F.mark === 'bars' && u > 0.28 && u < 0.86 && Math.floor((u - 0.28) * 7) % 2 === 0 && V < 0.5) return dark;
+      if (F.mark === 'tiger' && u > 0.24 && u < 0.88 && Math.floor((u - 0.24) * 9 + V * 0.5) % 2 === 0) return dark;
+      if (F.mark === 'spots' && [[0.3, 0.2], [0.45, -0.22], [0.6, 0.15], [0.74, -0.1]].some(([m, o]) => ((u - m) / 0.055) ** 2 + ((v - o) / 0.36) ** 2 < 1)) return dark;
       return back;
     });
-    if (L >= 9) for (let u = 0.4; u < 0.72; u += 0.5 / L) { const [px, py] = at(P, u); put(px, py, T[u < 0.5 ? 4 : 3]); }   // la aleta del lomo, de canto: una línea
+    if (L >= 12) for (let u = 0.4; u < 0.62; u += 0.5 / L) { const [px, py] = at(P, u); put(px, py, dark[3]); }   // la aleta del lomo, de canto: una línea
     const e = at(P, 0.13), w = W(0.13) * 0.8, ink = wet('#141018', tint * 0.6)[3];   // los ojos, uno a cada lado
     for (const sd of [-1, 1]) put(e[0] - e[3] * sd * w, e[1] + e[2] * sd * w, ink);
     origin(0, 0);

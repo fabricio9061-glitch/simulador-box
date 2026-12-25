@@ -137,7 +137,7 @@ export function pondStep(grid, rng, c, tick, env) {
     return;
   }
   if (c.s === 'rest' && --c.t > 0) { if (rng() < 0.01) c.sv = 0.006; drift(grid, L, c); return; }   // quieto cerca del fondo
-  const v = (big < 0.4 ? 0.02 : 0.014) * (cold ? 0.5 : 1) * (c.want === 'Hide' ? 1.8 : 1);
+  const v = (big < 0.4 ? 0.022 : 0.017) * (cold ? 0.5 : 1) * (c.want === 'Hide' ? 1.8 : 1);
   if (c.s !== 'rest' && !swim(grid, L, c, c.tx, c.ty, v) && --c.t > 0) return;
   c.s = 'swim'; c.t = 80 + Math.floor(rng() * 160);
   // Qué ve: algo más chico para comer, un cazador que se acerca, los de su especie.
