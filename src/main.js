@@ -93,7 +93,7 @@ import { farmSystem, zoneFarm, FARM, expandFarms, GROW_DAYS, ROT_DAYS, cropHurt 
 import { treeSystem, plantTrees, treeAt, SAPLING_TICKS, ROT_TICKS } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
-import { societySystem, temperLabel } from './world/society.js?v=310';
+import { societySystem, temperLabel } from './world/society.js?v=311';
 import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=310';
 import { TOWN_NAMES, setRealms, freeStrangers, foundRealm, townsOf, capitalsOf, isCapital, realmId, realmName, rankLabel, crownSystem } from './world/realm.js?v=310';
 import { workshopSystem, spoilSystem } from './world/workshops.js';
@@ -108,7 +108,7 @@ import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, RESOURCES, bigKind
 import { roadSystem, roadCounts } from './world/roads.js';
 import { townSystem } from './world/town.js';
 import { streetSystem } from './world/townplan.js';
-import { colonySystem } from './world/colonies.js';
+import { settlerSystem, leaveText } from './world/settlers.js?v=311';
 import { tradeSystem } from './world/trade.js';
 import { diplomacySystem, playerOrder, relation, STATES } from './world/diplomacy.js';
 import { foundRivals, allVillages, scoped, territorySystem, territoryRadius, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';
@@ -157,7 +157,7 @@ import * as feats from './core/achievements.js?v=310';
 import { medal } from './ui/medals.js?v=310';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 310;
+export const VERSION = 311;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -357,7 +357,7 @@ function checkNews() {                                     // aviso cuando pasa 
 }
 // Crónica de los reinos: los hechos grandes de todas las aldeas (guerras, paces, alianzas, colonias, líderes, incendios),
 // guardados para siempre (hasta 200) en la aldea del jugador.
-const EPIC = /rebel|se separó|se rindió|libre|hablan mal|volc|erupción|lava|guerra|paz|alianza|colonia|líder|lider|coron|\brey\b|reina|\breino\b|gobern|incendio|rayo|ayuntamiento|muralla|empalizada|murió|puerto|barco de carga/i, NOISE = /mandó|ordenó|se propuso|calculó|aprendió|Meta |amplió|amplían|Desarmaron|saquearon|zarpó|salió en caravana/;
+const EPIC = /rebel|a fundar otro|un reino aparte, con|un pueblo nuevo del|se separó|se rindió|libre|hablan mal|volc|erupción|lava|guerra|paz|alianza|colonia|líder|lider|coron|\brey\b|reina|\breino\b|gobern|incendio|rayo|ayuntamiento|muralla|empalizada|murió|puerto|barco de carga/i, NOISE = /mandó|ordenó|se propuso|calculó|aprendió|Meta |amplió|amplían|Desarmaron|saquearon|zarpó|salió en caravana/;
 function chronicleSystem() {
   const out = (village.chronicle ??= []);
   for (const v of allVillages(village)) for (const n of v.log ?? []) {
@@ -609,7 +609,7 @@ function villageSystems(tick, towns) {
   diplomacySystem(world, grid, village, rng, tick);
   tradeSystem(world, village, rng, tick, grid);
   if (tick % 100 === 0) chronicleSystem();
-  if (village.godStart == null && colonySystem(world, grid, village, rng, tick, popByVillage)) { territorySystem(grid, village, tick, true); paintFactions(world, village); }   // en Modo Dios no se fundan pueblos solos
+  settled(settlerSystem(world, grid, village, rng, tick), tick);   // el que quiere se va con otros a fundar su pueblo
   for (const v of towns) {                                       // cada aldea con su gente
     const sw = scoped(world, v.id ?? 0);
     housingSystem(sw, grid, v, tick);
@@ -640,6 +640,14 @@ function villageSystems(tick, towns) {
     streetSystem(sw, grid, v, tick);
     if (tick % TICKS_PER_DAY === TICKS_PER_DAY / 2 && v.auto !== false) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0);   // campos de trigo alrededor
   }
+}
+// Unos aldeanos llegaron adonde querían vivir: hay un pueblo nuevo en el mapa.
+function settled(news, tick) {
+  if (!news) return;
+  territorySystem(grid, village, tick, true); paintFactions(world, village);
+  popByVillage = []; for (const e of world.query('Person', 'Health')) { const k = world.get(e, 'Home')?.village ?? 0; popByVillage[k] = (popByVillage[k] ?? 0) + 1; } villagers = popByVillage[0] ?? 0;   // para el rótulo, sin esperar a la próxima cuenta
+  const [x, y] = news.v.center; burst(x + 0.5, y + 0.3, 'dust');
+  epic(`Nace ${factionOf(news.v).name}`, news.free ? `${news.names} se fueron de ${factionOf(news.from).name} por su cuenta y fundaron un reino aparte.` : `${news.names} se fueron de ${factionOf(news.from).name} por su cuenta. El pueblo sigue siendo del ${realmName(news.cap)}.`); sound.chime(true);
 }
 // Un pueblo se separó del reino, volvió o quedó libre: cambian los colores y el mapa, y lo grande se anuncia.
 function revolts(news, tick) {
@@ -937,6 +945,7 @@ function personPanel(el, e) {
     ${humanMindText(world, e, clock.tick) ? `<p class="why">${humanMindText(world, e, clock.tick)}</p>` : ''}
     ${bondsText(world, e, nameOf) ? `<p class="why">${bondsText(world, e, nameOf)}</p>` : ''}
     ${dreamText(world, e) ? `<p class="why">${dreamText(world, e)}</p>` : ''}
+    ${leaveText(world, e, clock.tick) ? `<p class="why">${leaveText(world, e, clock.tick)}</p>` : ''}
     ${kingView(e) ? `<p class="why">${kingView(e)}</p>` : ''}
     ${army}<h3 class="sec">Familia</h3>${familyTree(e)}
     <h3 class="sec">Casa</h3><p>Vive en ${home} · lleva ${inv ? carryText(inv) : 'nada'}</p>`,
@@ -1394,7 +1403,7 @@ function newTown(tx, ty) {
   if (!v) return null;
   const used = new Set(towns.map(t => factionOf(t).name));
   v.faction = { name: TOWN_NAMES.find(n => !used.has(n)) ?? `Aldea ${id + 1}` };
-  v.auto = true; v.founded = clock.tick; v.colonyAt = clock.tick;
+  v.auto = true; v.founded = clock.tick;
   village.rivals.push(v);
   foundRealm(village, v, clock.tick);
   territorySystem(grid, village, clock.tick, true);

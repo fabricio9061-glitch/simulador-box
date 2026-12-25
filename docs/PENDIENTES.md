@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v310 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v311 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -20,13 +20,13 @@ No queda ninguno. Con la v305 se terminaron los que el dueño había dejado en p
 - Logros y guardado en la nube de Steam, y pasar el repositorio a privado: propuestos, sin respuesta.
 - El programa de Windows: falta que diga si abre bien y conserva los mundos.
 - Marca registrada de "Wildmote": comprobarla antes de Steam.
-- En Modo Dios un reino ya no gana pueblos nuevos, salvo que gane una guerra a un pueblo rebelde: los que pone el jugador son reinos aparte y las colonias están apagadas. Entonces casi no habrá rebeliones en mundos nuevos. ¿Quiere que un reino que crece mande gente a fundar otros pueblos? No está activado porque antes pidió que no aparezcan pueblos que él no puso. (v298, preguntado, sin respuesta)
 - ¿Ya se ve bien el lugar de reunión, sin el cuadrado negro? (v296, sin respuesta)
 - ¿Saca también el límite por estación al soltar ranas, insectos y golondrinas? (v284, sin respuesta)
 - ¿Las mariposas y los demás bichos también se tienen que ahogar en el agua, como las moscas? (v292, sin respuesta)
 
 ## Ya decidido, no volver a preguntar
 
+- Los aldeanos pueden irse por su cuenta a fundar otro pueblo, siempre, sin una opción para apagarlo (v311).
 - Nombre: Wildmote. Ícono: la fogata.
 - Peces, tiburones, ballena y tortuga marina se ven desde arriba al nadar; el cocodrilo también (v283).
 - Reinos: cada grupo puesto lejos funda el suyo (v298); un reino puede tener varios pueblos, que se rebelan solos o porque los provoca el jugador (v267 a v277).
@@ -118,4 +118,4 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 
 Ninguna está pedida; sirven para proponer si el dueño pregunta qué sigue:
 
-- Que los pueblos que pone el jugador usen el comercio, la diplomacia y las colonias que ya están programados (hoy se hacen con pueblos vecinos, apagados en Modo Dios).
+- Que los pueblos que pone el jugador usen el comercio y la diplomacia que ya están programados (hoy se hacen con pueblos vecinos, apagados en Modo Dios).
