@@ -14,8 +14,6 @@ const BITES = ['lobo', 'oso', 'zorro'], STEP = 20, DT = STEP / TICKS_PER_DAY;
 export const sickOf = (w, e) => w.get(e, 'Sick');
 export const sickLabel = s => `${DISEASES[s.kind].name} ${Math.round(s.severity * 100)}%`;
 
-// Para radiation.js: true si recién se enferma.
-export function fallIll(w, e, kind, tick, severity) { if (w.has(e, 'Sick')) return false; infect(w, e, kind, tick, null, severity); return true; }
 function infect(w, e, kind, tick, village, severity) {
   if (w.has(e, 'Sick')) return;
   w.add(e, 'Sick', { kind, severity, since: tick, treatedUntil: 0, doctor: null });

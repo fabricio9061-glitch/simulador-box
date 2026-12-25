@@ -17,13 +17,13 @@ import { B, BIOMES, RGB, FIRST_LAND } from '../world/biomes.js';
 import { vnoise as grid2, lerpArr } from './noise.js';
 import { noiseAt } from './lava-texture.js?v=232';
 import { hueShade } from './pixel-light.js';
-import { coneShape, coneSeed } from './volcano.js?v=322';
+import { coneShape, coneSeed } from './volcano.js?v=323';
 import { FARM } from '../world/farm.js';
 import { treeAt } from '../world/trees.js';
 import { slopeAt, RAMP_R } from '../world/height.js';
 import { onRock } from '../world/ground.js';
-import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=322';
-import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=322';
+import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=323';
+import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=323';
 
 export { GX };
 const PAD_ROCK = 26;                                           // puntos de más que se calculan alrededor: lo más alto que puede ser un paredón
@@ -43,7 +43,7 @@ SOIL[B.forest] = ramp(RGB[B.forest], [0.74, 0.85, 0.93, 1, 1.06, 1.13]);
 SOIL[B.desert] = ramp(RGB[B.desert], [0.68, 0.8, 0.91, 1, 1.09, 1.18, 1.27]);
 SOIL[B.cherry] = ramp(RGB[B.cherry], [0.76, 0.86, 0.94, 1, 1.06, 1.12]);
 SOIL[B.hills] = ramp(RGB[B.hills], [0.75, 0.86, 0.93, 1, 1.06, 1.13]);
-SOIL[B.waste] = ramp(RGB[B.waste], [0.62, 0.76, 0.88, 1, 1.1, 1.2]);
+SOIL[B.waste] = ramp(RGB[B.waste] ?? [141, 134, 114], [0.62, 0.76, 0.88, 1, 1.1, 1.2]);
 const SICK = ramp([148, 156, 62], [0.6, 0.78, 0.94, 1.12, 1.32]);                                 // el musgo enfermo de la tierra radiactiva
 const EARTH = [[96, 72, 52], [122, 94, 64], [146, 115, 78], [168, 136, 94]];                         // tierra pelada
 const DUST = [[142, 128, 74], [160, 142, 86], [176, 156, 98], [192, 172, 114]];                           // peladar de la sabana y la colina, casi del color del pasto

@@ -9,15 +9,17 @@ import { valueNoise } from './noise.js';
 import { demolish } from './build.js';
 import { tileAt } from './anywhere.js';
 import { infect } from '../ai/vitality.js';
-import { fallIll } from './disease.js';
 import { remember } from '../ai/mind.js';
 import { scared } from './critter-mind.js';
-import { chooseSite } from './settlers.js?v=322';
+import { chooseSite } from './settlers.js?v=323';
 
 export const RAD_DAYS = 48;
 const STEP = 20, HEAL = 2, ILL_AT = 0.45;                                 // HEAL: cada cuántos días se achica
 export const radAt = (grid, x, y) => { const i = tileAt(grid, x, y); return i < 0 ? 0 : (grid.map.rad?.[i] ?? 0) / RAD_DAYS; };
 export const giveDose = (o, k) => { o.dose = Math.min(1.5, (o.dose ?? 0) + Math.max(0, k)); };
+
+// Una persona se enferma (disease.js la sigue desde ahí). true si recién empieza.
+function fallIll(w, e, tick) { if (w.has(e, 'Sick')) return false; w.add(e, 'Sick', { kind: 'radiacion', severity: 0.2, since: tick, treatedUntil: 0, doctor: null }); return true; }
 
 export function irradiate(grid, x, y, r, tick) {
   // Las matas, las flores y lo sembrado se secan.
@@ -52,7 +54,7 @@ export function radiationSystem(w, grid, tick) {
     if (!k && !H.dose) continue;
     dose(H, k, DT);
     if (H.dose < ILL_AT) continue;
-    if (w.has(e, 'Person')) { if (fallIll(w, e, 'radiacion', tick, 0.2) && b) remember(b, 'danger', p.x, p.y, tick, 1.5); const s = w.get(e, 'Sick'); if (s?.kind === 'radiacion' && k) s.severity = Math.min(1, s.severity + k * DT * 0.5); }
+    if (w.has(e, 'Person')) { if (fallIll(w, e, tick) && b) remember(b, 'danger', p.x, p.y, tick, 1.5); const s = w.get(e, 'Sick'); if (s?.kind === 'radiacion' && k) s.severity = Math.min(1, s.severity + k * DT * 0.5); }
     else if (b) { if (infect(w, e, 'radiacion', tick, 0.2)) remember(b, 'danger', p.x, p.y, tick, 1.5); worsen(w.get(e, 'Vital'), k, DT); }
   }
   for (const c of grid.critters ?? []) {

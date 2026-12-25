@@ -6,7 +6,7 @@ import { VITAL_JOBS } from '../ai/jobs/vital-jobs.js';
 import { ETHOLOGY_JOBS } from '../ai/jobs/ethology-jobs.js';
 import { MIND_JOBS } from '../ai/jobs/mind-jobs.js';
 import { SETTLE_JOBS } from '../ai/jobs/settle-jobs.js';
-import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=322';
+import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=323';
 import { jobStarted, jobEnded } from '../ai/human-mind.js';
 import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';

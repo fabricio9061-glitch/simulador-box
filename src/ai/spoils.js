@@ -373,7 +373,7 @@ function growlAt(w, grid, rng, tick, e, W, job) {
   job.close = false; job.lie = false; job.at = 0;
   const l = S.at.get(W.ce) ?? [], h = l.find(o => keyOf(o.x) === S.hold.get(W.ce)); if (!h || !alive(w, h.x)) return;
   const id = idOf(w, h.x), p = posOf(w, h.x), q = posOf(w, e), j = isE(h.x) ? w.get(h.x, 'Brain').job : null;
-  if (j) { j.glare = tick + 45; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1; } else { h.x.spoGlare = tick + 45; h.x.face = q.x >= h.x.x ? 1 : -1; }
+  if (j) { j.glare = tick + 45; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1; } else if (!isE(h.x)) { h.x.spoGlare = tick + 45; h.x.face = q.x >= h.x.x ? 1 : -1; }
   if (ROAR[id]) floatText(p.x, p.y - (id === 'bear' || id === 'jaguar' ? 1.5 : 1), ROAR[id], '#ffb070');
   const m = w.get(e, 'Mover'); if (m) m.path.length = 0; W.r = Math.min(5, W.r + 0.3);
   tally(grid, 'comidaGrunido');

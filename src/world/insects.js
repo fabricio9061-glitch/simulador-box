@@ -25,7 +25,8 @@ import { flyStep, flyLife } from './flies.js';
 import { tiredRest } from './tired.js';
 import { fallIn, floatStep, driftStep } from './fly-water.js';
 import { mindTick, release, die, notices, fleeScale, scared, mindOfC } from './critter-mind.js';
-import { flowerClash } from './flower-room.js';
+import { flowerClash, isTall } from './flower-room.js';
+import { plantTall, crowded } from './sunflowers.js';
 import { remember, bestMemory, dangerAt } from '../ai/mind.js';
 
 // bloom: cuánto florece en primavera, verano, otoño, invierno.
@@ -109,12 +110,14 @@ export function plantFlowers(grid, x, y, r = 2, rng = Math.random) {
 // Una flor nueva de la misma especie cerca (polinización o semillas que vuelan).
 function seedFlower(grid, rng, x, y, kind, r = 2) {
   if ((grid.flowerCount ?? 0) >= flowerCap(grid)) return false;
-  for (let k = 0; k < 4; k++) {
+  const tall = isTall(kind); if (tall) r += 3;                             // la semilla del girasol la llevan los pájaros y los ratones: cae más lejos
+  for (let k = 0; k < (tall ? 12 : 4); k++) {
     const nx = x + Math.round((rng() * 2 - 1) * r), ny = y + Math.round((rng() * 2 - 1) * r);
     if (!grid.inside(nx, ny)) continue;
     const i = ny * grid.w + nx;
-    if (grid.flower[i] || !canFlower(grid, i, kind)) continue;
-    grid.flower[i] = kind; grid.nectar[i] = 0; grid.flowerCount = (grid.flowerCount ?? 0) + 1;
+    if ((tall ? isTall(grid.flower[i]) || crowded(grid, i) : grid.flower[i]) || !canFlower(grid, i, kind)) continue;
+    if (tall) plantTall(grid, i, kind); else { grid.flower[i] = kind; grid.nectar[i] = 0; }
+    grid.flowerCount = (grid.flowerCount ?? 0) + 1;
     return true;
   }
   return false;
