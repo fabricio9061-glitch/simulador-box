@@ -109,7 +109,8 @@ function nextStretch({ grid, village }, e, i, kind) {
 export function findPlan(ctx, e, x, y, carry, store) {
   const { grid } = ctx;
   let best = -1, bd = Infinity;
-  const vid = ctx.village?.id ?? 0;
+  const vid = ctx.village?.id ?? 0, W = grid.w, walls = i => STRETCH.has(grid.built[i]) || grid.built[i] === BUILD.GATE;
+  const begun = (ctx.village?.wallTiles ?? []).some(walls), joins = i => [1, -1, W, -W, W + 1, W - 1, 1 - W, -1 - W].some(d => walls(i + d));
   for (const i of grid.planList) {
     if (grid.planOwner[i] !== vid) continue;                       // cada aldea construye sus propios planos
     const r = grid.planReserved.get(i);
@@ -117,7 +118,7 @@ export function findPlan(ctx, e, x, y, carry, store) {
     if (!planClear(grid, i)) continue;                              // primero hay que despejar el lugar
     const k = KINDS[grid.plan[i]], missing = k.need - grid.planHave[i];
     if (missing > 0 && countOf(carry, k.item) + countOf(store, k.item) < 1) continue;
-    const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) * (grid.plan[i] === BUILD.HUT ? 0.35 : grid.plan[i] === BUILD.FENCE ? 0.5 : 1) + (grid.plan[i] === BUILD.PALISADE || grid.plan[i] === BUILD.WALL ? 12 : 0);   // primero las casas (sin cama no nacen chicos), después el corral, y la muralla al final
+    const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) * (grid.plan[i] === BUILD.HUT ? 0.35 : grid.plan[i] === BUILD.FENCE ? 0.5 : 1) + (grid.plan[i] === BUILD.PALISADE || grid.plan[i] === BUILD.WALL ? (begun && !joins(i) ? 30 : 12) : 0);   // la muralla crece de corrido, sin tramos sueltos; primero las casas (sin cama no nacen chicos), después el corral, y la muralla al final
     if (d < bd) { bd = d; best = i; }
   }
   return best;
