@@ -12,7 +12,7 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-- **Que los aldeanos construyan minas y extraigan carbón** (25 dic: "que los aldeanos construyan minas y extraigan carbon"). Está terminado en la rama `claude/minas-de-carbon`, **sin publicar**, con `main` hasta la v331 y numerado v332.
+- **Que los aldeanos construyan minas y extraigan carbón** (25 dic: "que los aldeanos construyan minas y extraigan carbon"). Está terminado en la rama `claude/mina-de-carbon`, **sin publicar**, con `main` hasta la v331 y numerado v332.
   - **Hecho:** vetas de carbón en las laderas, la mina (abrirla, trabajarla, agotarse), la ficha al tocarla, el carbón en la herrería y en el fogón de invierno, y los documentos. Cómo está armado: "Las minas de carbón" en `ARQUITECTURA.md`.
   - **Falta:** 1) traer `main`; si el número 332 ya se usó, tomar el siguiente en `VERSION`, en todos los `?v=` y donde los documentos de la rama dicen v332. 2) correr `node herramientas/revisar.mjs`, también con `--celular`. 3) publicar, mandarle al dueño una captura y borrar esta entrada.
   - **Probado y sin probar:** en la línea "Minas de carbón (v332)" de más abajo. Las partidas largas se hicieron con `main` hasta la v327 (semilla 11) y la v329 (2026 y 777); con la v331 solo pruebas cortas.
