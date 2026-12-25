@@ -1,12 +1,12 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-24, con la v245 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-24, con la v246 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## En marcha
 
 | Qué | Qué pidió el dueño | Estado |
 |---|---|---|
-| Redibujar todos los animales | "Vamos actualizando todos los sprites", al nivel de la lava y los árboles | v245: los de tierra. Siguen aves, agua y orilla, y después insectos, con sus muertos e íconos |
+| Redibujar todos los animales | "Vamos actualizando todos los sprites", al nivel de la lava y los árboles | v246: los de tierra. Siguen aves, agua y orilla, y después insectos, con sus muertos e íconos |
 
 ## Sin probar en aparatos de verdad
 
@@ -16,11 +16,12 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - El menú bajo y el buscador con el teclado del teléfono abierto (v226, v228).
 - El volcán, la lava y las oseras en el celular (v225, v229, v232).
 - El agua nueva (v236): si le gusta y si anda fluida. En la nube, sin placa de video, una pantalla de PC cuesta algo más que antes; en tamaño celular, casi igual.
+- Comer pegado a la comida (v245): si así se ve bien. En la nube se midió la distancia de cada bocado en tres islas y se miró de cerca a casi todas las especies; las aves llevando comida al nido, el jaguar comiendo y las crías mamando se comprobaron en los datos o en el código, no en una captura.
 - Los campos integrados al suelo (v244): si le gustan. Arar una casilla repinta un pedacito (unos 5 ms en la nube); falta sentirlo en el celular.
 - Las cuevas y el volcán integrados a la montaña (v241): si ahora sí le gustan.
 - El suelo, la arena y las montañas nuevos (v239): si le gustan y si el celular los arma rápido al abrir un mundo (en la nube, medio segundo).
 - Los árboles y las plantas nuevos (v243): si le gustan, y si está de acuerdo con que ya no haya árboles naranjas en primavera y verano.
-- Los animales de tierra nuevos (v245): si le gustan.
+- Los animales de tierra nuevos (v246): si le gustan.
 - El aspecto de los shaders o los quiere más fuertes o más suaves.
 
 - Los sprites en la placa de video (v240): en la nube no hay placa. Se comprobó que la imagen es la misma y que el procesador trabaja mucho menos; falta ver los cuadros por segundo en el iPhone y en una PC, de cerca, de lejos y con muchos animales.
@@ -30,7 +31,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 ## Falta hacer
 
 - **Publicar en Steam** (meta del dueño, 2026-12-24). Hecho: el programa de Windows (v237) y los sprites en la placa de video (v240). Propuesto, sin respuesta: tutorial, logros y guardado en la nube de Steam (la carpeta `partidas` ya está lista para eso). Lo que se paga, la cuenta de Steam y pasar el repositorio a privado los decide él. El `.exe` no está firmado: fuera de Steam, Windows muestra un aviso la primera vez.
-- **Actualizar todos los sprites** al nivel de la lava y el agua nuevas (pedido el 2026-12-24, después del agua). Va por grupos. Hecho: suelo, arena y montañas (v239), cuevas y volcán (v241), árboles y plantas (v243; las algas quedaron como estaban), animales de tierra (v245). Faltan los demás (aves, animales de agua, insectos, edificios, personas, objetos).
+- **Actualizar todos los sprites** al nivel de la lava y el agua nuevas (pedido el 2026-12-24, después del agua). Va por grupos. Hecho: suelo, arena y montañas (v239), cuevas y volcán (v241), árboles y plantas (v243; las algas quedaron como estaban), animales de tierra (v246). Faltan los demás (aves, animales de agua, insectos, edificios, personas, objetos).
 - **Hachas y picos:** el aldeano todavía los toma del almacén sin caminar hasta ahí (`src/ai/jobs/villager-jobs.js`). La azada y la lanza sí se van a buscar.
 - **Zorros:** que la madre mude a los cachorros en la boca cuando le molestan la madriguera (idea, no pedido).
 

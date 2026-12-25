@@ -1,4 +1,5 @@
 // Lo que hace un aldeano por los demás y para aprender (cuándo le dan ganas: ai/human-mind.js).
+import { lunge } from '../reach.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { take, put, countOf } from '../../entities/inventory.js';
@@ -13,9 +14,10 @@ const TPD = TICKS_PER_DAY;
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const arrived = (ctx, e) => ctx.w.get(e, 'Mover').path.length === 0;
 // Va hasta el otro (que puede moverse). true: está al lado.
-function reach(ctx, e, o, job, near = 1.7) {
+function reach(ctx, e, o, job, near = 1.1) {
   const { w, tick } = ctx;
   if (gap(w, e, o) <= near) { w.get(e, 'Mover').path.length = 0; const p = w.get(e, 'Position'), q = w.get(o, 'Position'); if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1; return true; }
+  if (gap(w, e, o) <= 2.2 && lunge(ctx, e, o)) { w.get(e, 'Mover').run = false; return false; }   // los últimos pasos, hasta tenerlo a mano
   if (arrived(ctx, e) || tick >= (job.repathAt ?? 0)) { const [x, y] = tileOf(w.get(o, 'Position')); job.ok = goTo(ctx, e, x, y, { adjacent: true, maxNodes: 5000 }); job.repathAt = tick + 40; }
   return false;
 }

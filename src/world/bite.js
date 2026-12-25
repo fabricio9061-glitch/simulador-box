@@ -1,0 +1,59 @@
+// Comer de cerca, para las criaturas chicas (y para el que las caza a ellas). La misma regla que ai/reach.js: el bocado llega
+// recién cuando la boca toca la comida. Acá están el paso final (arrimarse al costado y mirarla), el zarpazo con el que un
+// zorro o una serpiente atrapan algo chico, y el vuelo al nido con la comida para los pichones.
+import { SPECIES } from '../data/species.js';
+import { bodyFood, muzzleOf, FEET } from '../ai/reach.js';
+
+// Del medio del cuerpo a la boca, en casillas (render: cada una con su tamaño).
+const MOUTH = { jaguar: 0.42, caiman: 0.58, vulture: 0.3, heron: 0.44, crab: 0.12, eagle: 0.2, owl: 0, monkey: 0.2 };
+export const mouthOf = o => (MOUTH[o.k] ?? 0.2) * (o.young ? 0.6 : 1);
+export const meatAt = (w, e) => (w?.has(e, 'Carcass') ? bodyFood(w, e) : null);
+// Da un paso hacia el costado de la comida f ({ x, y, r }); true cuando ya la tiene en la boca. ok(x, y): por dónde puede ir.
+export function mouthTo(o, f, v, ok = null) {
+  const s = o.x <= f.x ? -1 : 1, L = mouthOf(o) + (f.r ?? 0);
+  let tx = f.x + s * L, ty = f.y + 0.03;
+  if (ok && !ok(tx, ty)) { if (ok(f.x - s * L, ty)) tx = f.x - s * L; else { tx = f.x; ty = f.y; } }   // de ese lado no se puede: del otro, o encima
+  const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
+  if (d <= Math.max(v, 0.04)) { o.x = tx; o.y = ty; if (Math.abs(f.x - tx) > 0.02) o.face = f.x > tx ? 1 : -1; return true; }
+  o.x += dx / d * v; o.y += dy / d * v; o.hx = dx / d; o.hy = dy / d;
+  if (Math.abs(dx) > d * 0.2) o.face = dx > 0 ? 1 : -1;
+  return false;
+}
+
+// Un animal grande atrapa algo chico que tiene al lado: se le tira encima y queda con la boca en la presa, comiéndosela un
+// momento. Devuelve false si no puede llegar (hay agua o una pared en el medio): entonces no lo atrapó.
+export function pounceOn(w, grid, e, x, y, tick, chew = 0) {
+  const p = w.get(e, 'Position'), m = w.get(e, 'Mover'), b = w.get(e, 'Brain'); if (!p) return false;
+  if (b && (b.inDen || b.inside || b.asleep)) return false;
+  const L = muzzleOf(w, e), side = p.x <= x ? -1 : 1, gates = !!SPECIES[w.get(e, 'Species').id].opensGates;
+  for (const s of [side, -side]) {
+    const nx = x + s * L, ny = y - FEET + 0.05, tx = Math.floor(nx), ty = Math.floor(ny);
+    if (!(tx === Math.floor(p.x) && ty === Math.floor(p.y)) && !grid.passable(tx, ty, gates)) continue;
+    p.x = nx; p.y = ny; p.face = -s;
+    if (m) { m.path.length = 0; m.run = false; m.vx = m.vy = 0; }
+    if (chew && b) b.hold = { until: tick + chew, label: 'Come lo que atrapó', score: 1.7 };
+    return true;
+  }
+  return false;
+}
+
+// La comida para los pichones viaja: el padre termina de cazar, vuela al nido y recién ahí se la da. o.kidMeal: cuánto les
+// lleva. all: la reparte entre todos (buitres y garzas, que la devuelven del buche); si no, es para el más hambriento.
+export const nestlings = (grid, o) => (grid.critters ?? []).filter(c => c.young && c.nest && !c.gone && c.k === o.k && c.home === o.home);
+export function toNest(grid, o, then) {                                  // ¿tiene algo para llevar? Sale para el nido
+  if (!(o.kidMeal > 0)) return false;
+  if (!nestlings(grid, o).length) { o.kidMeal = 0; return false; }
+  o.s = 'bring'; o.then = then; o.t = 0;
+  return true;
+}
+export function bringStep(grid, o, at, fly3, feed, v, all = false) {     // devuelve true mientras va volando
+  if (o.s !== 'bring') return false;
+  const kids = nestlings(grid, o);
+  if (kids.length && !fly3(o, at[0] - 0.22, at[1] + 0.02, at[2], v)) return true;
+  o.face = 1;
+  if (all) for (const c of kids) feed(c, o.kidMeal);
+  else if (kids.length) feed(kids.reduce((a, c) => ((c.vf ?? 1) < (a.vf ?? 1) ? c : a)), o.kidMeal);
+  if (kids.length) (grid.eth ??= {}).comidaAlNido = (grid.eth.comidaAlNido ?? 0) + 1;
+  o.kidMeal = 0; o.s = o.then ?? 'nest'; o.then = null; o.t = 30;
+  return kids.length > 0;
+}

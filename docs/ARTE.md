@@ -140,9 +140,9 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Animales en el juego, v217](img/animales.jpg)
 
-## El cuerpo de los animales (v245)
+## El cuerpo de los animales (v246)
 
-![Animales antes y ahora, v245](img/animales-antes-y-ahora.jpg)
+![Animales antes y ahora, v246](img/animales-antes-y-ahora.jpg)
 
 - El tronco es una cadena de círculos (`flesh` de `render/flesh.js`); cráneo y ancas, óvalos con volumen (`voval`); cada pata, dos tramos que se afinan (`limb`). Nada de cápsulas de color parejo.
 - **Seis tonos planos por color** (`tones` de `pixel-light.js`: 0,46 · 0,62 · 0,81 · 1 · 1,15 · 1,32), sombra hacia el azul y luz hacia el amarillo. La luz viene de arriba. Sin tramado, sin filas de puntos.

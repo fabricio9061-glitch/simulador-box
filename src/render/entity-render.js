@@ -7,19 +7,19 @@ import { drawWallPiece, GROUND } from './walls.js';
 import { drawFields, cropItems, drawCrop } from './farms.js?v=244';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { wellFrame } from './well.js';
-import { drawHoneyDrip } from './insects.js?v=245';
+import { drawHoneyDrip } from './insects.js?v=246';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floaters, particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=245';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=245';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=246';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=246';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
 import { foliage, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=243';
-import { humanRig } from './rig-human.js?v=245';
+import { humanRig } from './rig-human.js?v=246';
 import { drawFlag } from './flags.js';
 import { pxOval, HD_Z, BODY, BODY_FAR, CHIMNEY, villagerFrame, houseFrame, fireFrame } from './hd.js';
 import { hallFrame, buildingFrame, pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './buildings.js';
@@ -27,10 +27,10 @@ import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame } from './dead.js?v=245';
+import { drawDead, heapFrame } from './dead.js?v=246';
 import { stoneChunk } from './ores.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=245';
+import * as CRITTERS from './critters.js?v=246';
 import { spriteFrame, structureFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -112,7 +112,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   for (const e of list) {
     if (typeof e === 'object' || !w.has(e, 'Species') || w.has(e, 'Structure')) continue;
     const b = w.get(e, 'Brain'); if (b?.inDen || b?.inside) continue;
-    if (w.get(e, 'Mover')?.path.length) continue;
+    if (w.get(e, 'Mover')?.path.length || w.has(e, 'Carcass') || b?.job?.near || b?.job?.seat) continue;   // (el que come se queda pegado a su comida, y el cuerpo, donde cayó)
     still.push(e);
   }
   const bodyW = e => { const id = w.get(e, 'Species').id, young = w.has(e, 'Age') && lifeStage(w, e) === 'young'; return id === 'human' ? 0.42 : Math.max(0.3, 0.62 * (young ? 0.65 : 1) * (SPECIES[id]?.scale ?? 1)); };

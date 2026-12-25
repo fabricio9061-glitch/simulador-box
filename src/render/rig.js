@@ -47,6 +47,8 @@ const SP = {
 
 // Lo propio de cada especie (ai/ethology.js), hecho postura. Mientras camina hacia el lugar, camina.
 const OWN = {
+  DigNest: (sp, j, mv) => mv ? null : j.eat ? 'tear' : j.t ? 'dig' : 'sniff',
+  RaidBurrow: (sp, j, mv) => !mv && j.eat ? 'tear' : null,
   Hunt: (sp, j) => j.leap ? 'leap' : j.listen ? 'listen' : null,
   DenDig: (sp, j, mv) => mv ? null : 'dig',
   BearDig: (sp, j, mv) => mv ? null : j.id == null && j.sniff ? (j.sniff % 24 < 9 ? 'dig' : 'sniff') : 'dig',
@@ -65,7 +67,7 @@ const OWN = {
   Tidbit: (sp, j, mv) => mv ? null : j.came ? 'alert' : 'peck',
   Wash: () => 'wash',
   Binky: (sp, j) => j.pz > 0.05 ? 'leap' : 'idle',
-  Hold: (sp, j, mv, b) => mv ? null : b.hold?.label === 'Se deja lamer' ? 'idle' : b.hold?.label === 'Come lo que le trajeron' ? 'feed' : null,
+  Hold: (sp, j, mv, b) => mv ? null : b.hold?.label === 'Se deja lamer' ? 'idle' : b.hold?.label === 'Come lo que le trajeron' || b.hold?.label === 'Come lo que atrapó' ? 'feed' : null,
 };
 const AIR_OK = new Set(['Wander', 'Graze', 'Alert', 'Loaf', 'Investigate', 'Drink', 'EatBerries', 'Track', 'Hold', 'Regroup', 'Follow']);
 // Qué está haciendo, según su tarea (lo que se ve: no es lo mismo pastar que huir).
@@ -82,7 +84,7 @@ export function activity(species, brain, mover) {
   if (own) return own;
   if (ty === 'Hunt') {
     if (moving) return mover.run ? 'chase' : 'stalk';
-    return job.label === 'Comiendo' ? 'tear' : 'bite';
+    return job.eat ? 'tear' : 'bite';
   }
   if (ty === 'Larder') {                                                // lo que sobró de la presa (ai/jobs/larder-jobs.js)
     if (moving) return mover.run ? 'run' : 'walk';
@@ -91,7 +93,7 @@ export function activity(species, brain, mover) {
   if (moving) return mover.run ? 'run' : 'walk';
   if (ty === 'Graze') return species === 'chicken' ? 'peck' : species === 'boar' || species === 'pig' ? 'root' : 'graze';
   if (ty === 'Drink') return 'drink';
-  if (ty === 'EatBerries' || ty === 'RaidHive' || ty === 'Root') return 'eat';
+  if (ty === 'EatBerries' || ty === 'RaidHive' || ty === 'Root') return ty === 'Root' && job.near ? 'tear' : 'eat';
   if (ty === 'RaidBurrow') return species === 'boar' || species === 'pig' ? 'root' : 'sniff';   // hoza o escarba la madriguera con la nariz en el suelo
   if (ty === 'Rut') return 'butt';
   if (ty === 'Hold' || ty === 'Protect') return 'alert';

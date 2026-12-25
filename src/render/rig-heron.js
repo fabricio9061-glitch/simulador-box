@@ -2,7 +2,7 @@
 // movida por lo que hace: parada en la orilla con el cuello en S, mira alrededor y parpadea; al ver una presa se queda dura
 // y estira el cuello de golpe; camina despacio levantando bien las patas; traga con la cabeza para arriba; vuela con
 // aletazos lentos, el cuello recogido y las patas estiradas para atrás; duerme encogida arriba del árbol.
-import { R, px, line, bake, now, blink, flap, stepOn, foot } from './rig-kit.js?v=245';
+import { R, px, line, bake, now, blink, flap, stepOn, foot } from './rig-kit.js?v=246';
 
 const G = '#8e98a4', GD = '#6a737f', GL = '#b4bcc6', W = '#ecebe4', WS = '#c9c8c0', K = '#232328', Y = '#e2b544', L = '#5e554c', RUST = '#9a6a4e';
 

@@ -14,6 +14,7 @@ import { clamp } from '../core/math.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { tileOf, preyNear } from '../ai/senses.js';
+import { closeIn, bodyFood } from '../ai/reach.js';
 import { mindOf, dangerAt, remember } from '../ai/mind.js';
 import { scentTrail } from '../ai/smell.js';
 import { myKill, forgetKill, uncover } from '../ai/larder.js';
@@ -273,7 +274,7 @@ export const DEN_JOBS = {
       if (walking(ctx, e)) return 'RUNNING';
       const { w, grid, tick } = ctx, o = burrowById(grid, job.id), b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), fem = w.get(e, 'Sex')?.sex === 'F';
       if (!o || toDen(ctx, e, o.x, o.y) > 1.6) return 'FAIL';
-      const cubs = denCubs(w, e, tick).filter(c => toDen(ctx, c, o.x, o.y) < 3);
+      const cubs = denCubs(w, e, tick).filter(c => w.get(c, 'Brain').inDen && toDen(ctx, c, o.x, o.y) < 1.2);   // los que están adentro con él
       if (!cubs.length) return 'DONE';
       if (!job.t++) count(grid, fem ? 'zorraAmamanta' : 'zorroDaDeComer');
       enter(b, o, tick);
@@ -304,8 +305,11 @@ export const DEN_JOBS = {
       if (!o || !k) return 'FAIL';
       const q = w.get(k.e, 'Position');
       if (!job.carry) {
-        if (walking(ctx, e)) return 'RUNNING';
-        if (Math.hypot(q.x - p.x, q.y - p.y) > 1.9 || !goTo(ctx, e, o.x, o.y, { maxNodes: 3000 })) return 'FAIL';
+        if (walking(ctx, e) && !job.near) return 'RUNNING';
+        if (Math.hypot(q.x - p.x, q.y - p.y) > 2.3) return 'FAIL';
+        const at = closeIn(ctx, e, bodyFood(w, k.e), job);               // la agarra con la boca
+        if (at === 'going') return 'RUNNING';
+        if (at === 'no' || !goTo(ctx, e, o.x, o.y, { maxNodes: 3000 })) return 'FAIL';
         job.carry = true; uncover(k.car); job.label = `Lleva ${PREY[k.car.id] ?? 'su presa'} en la boca para sus cachorros`;
       }
       if (walking(ctx, e)) { const f = p.face ?? 1; q.x = p.x + f * 0.35; q.y = p.y + 0.05; q.face = f; return 'RUNNING'; }
@@ -323,12 +327,15 @@ export const DEN_JOBS = {
     step(ctx, e, job) {
       const { w, grid, tick } = ctx, b = w.get(e, 'Brain'), o = foxDen(grid, b), n = w.get(e, 'Needs');
       if (!o || !b.kit) return 'DONE';
-      const p = w.get(e, 'Position'); p.x = o.x + 0.5; p.y = o.y + 0.5; w.get(e, 'Mover').path.length = 0;
-      enter(b, o, tick); b.asleep = n.hunger > 0.4 && (n.energy < 0.95 || tick % 600 < 400);
-      if (n.hunger < 0.8 && ageOf(w, e) >= CUB_MEAT && tick % 5 === 0) {
-        const c = pileOf(w, o)[0];
-        if (c != null) { b.asleep = false; chew(w, c, n, 0.1); job.label = 'Come lo que le trajeron'; return 'RUNNING'; }
+      const p = w.get(e, 'Position');
+      if (n.hunger < (job.eat ? 0.95 : 0.8) && ageOf(w, e) >= CUB_MEAT) { // se asoma a comer lo que les dejaron en la boca
+        const c = pileOf(w, o)[0], at = c != null ? (leave(b), b.asleep = false, closeIn(ctx, e, bodyFood(w, c), job)) : 'no';
+        job.eat = at === 'there';
+        if (at !== 'no') { if (job.eat) chew(w, c, n, 0.02); job.label = 'Come lo que le trajeron'; return 'RUNNING'; }
       }
+      job.eat = false;
+      p.x = o.x + 0.5; p.y = o.y + 0.5; w.get(e, 'Mover').path.length = 0;
+      enter(b, o, tick); b.asleep = n.hunger > 0.4 && (n.energy < 0.95 || tick % 600 < 400);
       job.label = b.asleep ? 'Duerme amontonado con sus hermanos' : 'Espera a sus padres en la madriguera';
       return 'RUNNING';
     },
@@ -352,10 +359,11 @@ export const DEN_JOBS = {
     step(ctx, e, job) {
       const { w } = ctx, n = w.get(e, 'Needs');
       if (!job.ok || !w.has(job.food, 'Carcass')) return 'FAIL';
-      if (walking(ctx, e)) return 'RUNNING';
+      if (walking(ctx, e) && !job.near) return 'RUNNING';
       const p = w.get(e, 'Position'), q = w.get(job.food, 'Position');
-      if (Math.hypot(q.x - p.x, q.y - p.y) > 2) return 'FAIL';
-      if (Math.abs(q.x - p.x) > 0.05) p.face = q.x > p.x ? 1 : -1;
+      if (Math.hypot(q.x - p.x, q.y - p.y) > 2.3) return 'FAIL';
+      const at = closeIn(ctx, e, bodyFood(w, job.food), job);
+      if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
       if (!job.at) { job.at = true; count(ctx.grid, 'zorritoCome'); }
       job.label = 'Come lo que le trajeron';
       chew(w, job.food, n, 0.02);
