@@ -5,42 +5,124 @@
 // · lo que hace (talar, picar, martillar: el golpe sube lento y baja rápido, con el cuerpo detrás del golpe);
 // · cómo está (respira; cansado, con los hombros caídos y la cabeza baja; asustado o tenso, más erguido y alerta);
 // · lo que le llama la atención (gira la cabeza hacia eso, aunque esté atrás) y la edad (los chicos con cabeza grande y
-//   piernas cortas; los viejos encorvados y con paso corto).
-// Todo mira a la derecha (de costado); al dibujar se da vuelta si mira a la izquierda. El dibujo es de 32x32 como antes.
-import { R, line, limb, bake, motion, blink as blinkOf, foot, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=247';
+//   piernas cortas; los viejos encorvados, canosos y con paso corto).
+// Todo mira a la derecha (de costado); al dibujar se da vuelta si mira a la izquierda. El dibujo es de 32x32.
+// La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
+// La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
+// son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=247';
+import { limb as taper } from './flesh.js?v=247';
+import { hueShadeHex } from './pixel-light.js?v=247';
+import { half } from './plants.js?v=243';
 import { hexMix } from './hd.js';
 
+// ---- telas y colores ----
+const STEPS = [0.46, 0.62, 0.81, 1, 1.15, 1.32], RAMP = new Map();
+const ramp = c => { let r = RAMP.get(c); if (!r) RAMP.set(c, r = STEPS.map(k => (k === 1 ? c : hueShadeHex(c, k)))); return r; };   // de la sombra honda (0) al brillo (5)
+const PANTS = ['#8a6e50', '#5d6478', '#7d7650', '#5a5470', '#96784e'], BOOT = '#54382a', BELT = '#7a5230', LINEN = '#e6dcc4', WOODC = '#9a6a36';
+const MEN = ['short', 'mop', 'short', 'nape'], WOMEN = ['loose', 'braid', 'bun', 'loose', 'braid'];
+// Lo propio de cada uno, siempre igual: peinado, barba, color del pantalón, delantal.
+function styleOf(o) {
+  const n = Math.floor((o.seed ?? 0.37) * 9973), pick = (k, m) => Math.floor(n / k) % m, F = o.sex === 'F';
+  return { hair: F ? WOMEN[pick(1, 5)] : o.old && pick(1, 3) ? 'bald' : MEN[pick(1, 4)], beard: F || o.young ? 0 : o.old ? 1 + pick(5, 2) : [0, 0, 1, 2, 0, 1][pick(5, 6)],
+    pants: PANTS[pick(7, PANTS.length)], apron: F && !o.young && pick(11, 3) === 0, id: n };
+}
 const pals = new Map();
-function pal(look) {
-  const k = `${look.color}|${look.skin}|${look.hair}`;
+function pal(look, o, dead) {
+  const st = styleOf(o), k = [look.color, look.skin, look.hair, st.pants, o.old ? 1 : 0, dead ? 1 : 0].join('|');
   let P = pals.get(k);
   if (P) return P;
-  const shirt = look.color ?? '#4f8a3c', skin = look.skin ?? '#e9b48a', hair = look.hair ?? '#5a3620';
-  P = { skin, skinD: hexMix(skin, '#000000', 0.18), hair, hairL: hexMix(hair, '#ffffff', 0.2), hairD: hexMix(hair, '#000000', 0.2), shirt, shirtD: hexMix(shirt, '#000000', 0.25), shirtDD: hexMix(shirt, '#000000', 0.42),
-    shirtL: hexMix(shirt, '#ffffff', 0.2), pants: '#3d4a78', pantsD: '#2c3658', shoe: '#3a2616', rim: hexMix(hair, '#1a1210', 0.55), shirtB: hexMix(shirt, '#000000', 0.12), eye: '#1a1f2e', white: '#ffffff', mouth: '#a0523a', belt: '#7a5230', blush: '#f0a0a0' };
+  if (pals.size > 400) pals.clear();
+  const skin = dead ? hexMix(look.skin ?? '#e9b48a', '#a4aeb4', 0.45) : look.skin ?? '#e9b48a', hair0 = look.hair ?? '#5a3620', hair = o.old ? hexMix(hair0, '#d6d2cc', 0.78) : hair0;
+  P = { skin: ramp(skin), hair: ramp(hair), shirt: ramp(look.color ?? '#4f8a3c'), pants: ramp(st.pants), boot: ramp(BOOT), belt: ramp(BELT), linen: ramp(LINEN), skinC: skin, shirtC: look.color ?? '#4f8a3c', pantsC: st.pants };
+  const H = P.hair, K = P.skin, dark = parseInt(hair.slice(1, 3), 16) < 60;   // el pelo casi negro necesita un brillo más claro para tener forma
+  P.face = { H: dark ? hexMix(hair, '#8a7f96', 0.42) : H[5], h: dark ? hexMix(hair, '#6a5f78', 0.16) : H[3], g: H[2], G: H[1], S: K[4], s: K[3], d: K[2], D: K[1], n: K[3], e: '#2a2230', m: hexMix(skin, '#8e2f34', 0.5), b: hexMix(skin, '#e0605a', 0.24), l: '#f7efe2' };
   pals.set(k, P);
   return P;
 }
-const HOE = { hoe: ['#7d7f86', '#b4b7bd'], ihoe: ['#6e737c', '#c4c8cf'], bhoe: ['#d8cfb4', '#f2ecd8'], whoe: ['#6b4522', '#9a6a36'] };
-for (const k of Object.keys(HOE)) HOE['hoe-' + k] = HOE[k];
-const TOOL = { wood: '#8a5a2b', steel: '#c4c8cf', steelD: '#8f939c', iron: '#6e737c', shaft: '#9a6a36', flint: '#7d7f86', flintL: '#b4b7bd' };
 
-// Medidas del cuerpo: adulto, chico, viejo. y: filas desde arriba (el suelo es la fila 31).
-function build(young, old) {
-  if (young) return { head: 7, headY: 13, sh: 20, hip: 25, ank: 29, leg: 4.4, arm: 4.5, torsoW: 6, stoop: 0 };
-  return { head: 8, headY: 8, sh: 16, hip: 23, ank: 29, leg: 6.5, arm: 6.5, torsoW: 8, stoop: old ? 2 : 0 };
+// ---- las cabezas, píxel por píxel (de costado miran a la derecha) ----
+// H h g G: pelo, del brillo a la sombra; S s d: piel; e: ojo; n: nariz; m: boca; b: mejilla.
+const FACE = {
+  side: {
+    short: ['..HHHH...', '.HHhhhHh.', 'ghhhhhhh.', 'ghhhhSSS.', 'gghhsses.', 'gghdssesn', '.gddsbss.', '..ddssms.', '...dddd..'],
+    mop: ['..HHHHH..', '.HHhHhhH.', 'HhhhhhhHh', 'ghhghhhg.', 'ghhghses.', 'gghhdsesn', 'ggghdbss.', '.gg.dsms.', '....ddd..'],
+    nape: ['..HHHH...', '.HHhhhhH.', 'hhhhhhhh.', 'ghhhhhSS.', 'ghhhhses.', 'gghhdsesn', 'gghhdbss.', 'ggh.dsms.', '.gg.ddd..'],
+    bald: ['..SSSS...', '.SSSSssS.', 'dsssssss.', 'gdsssSSS.', 'ghhsssEs.', 'gghdssesn', '.gddsbss.', '..ddssms.', '...dddd..'],
+    fem: ['..HHHH...', '.HHhhhH..', 'HhhhhhhH.', 'hhhhhhSS.', 'ghhhhses.', 'ghhhdsesn', 'gghhdbss.', '.ghhdsms.', '..g.ddd..'],
+    kid: ['..HHHH..', '.HhhHhH.', 'ghhhhhhh', 'ghhhgSS.', 'gghdses.', '.ghdsesn', '..ddbsm.', '...ddd..'],
+  },
+  down: {
+    short: ['..HHHH..', '.HHhhhH.', 'ghhhhhhg', 'ghSSSShg', 'gsessesg', 'dsessesd', '.bsddsb.', '.dsmmsd.', '..dddd..'],
+    mop: ['.HHHHHH.', 'HHhhHhhH', 'hhhhhhhh', 'hhghghhh', 'gsessesg', 'gsessesg', 'gbsddsbg', '.dsmmsd.', '..dddd..'],
+    nape: ['..HHHH..', '.HHhhhH.', 'hhhhhhhh', 'hhSSSShh', 'hsessesh', 'hsessesh', 'gbsddsbg', 'gdsmmsdg', '..dddd..'],
+    bald: ['..SSSS..', '.SSSSss.', 'sSSsssss', 'dssssssd', 'gsEssEsg', 'gsessesg', '.bsddsb.', '.dsmmsd.', '..dddd..'],
+    fem: ['..HHHH..', '.HHhhhH.', 'HhhhhhhH', 'hhhSShhh', 'hsessesh', 'hsessesh', 'gbssssbg', 'gdsmmsdg', '..dddd..'],
+    kid: ['..HHHH..', '.HHhhhH.', 'ghhhhhhg', 'ghhSShhg', 'dsessesd', 'dsessesd', '.bsmmsb.', '..dddd..'],
+  },
+  up: {
+    short: ['..HHHH..', '.HHhhhH.', 'HhhhhhhH', 'hhhhhhhh', 'hhhghhhh', 'ghhhghhg', 'dghhhhgd', '.dggggd.', '..dddd..'],
+    bald: ['..SSSS..', '.SSSSss.', 'sSSsssss', 'sssssssd', 'hssssssh', 'hhhhhhhh', 'dghhhhgd', '.dggggd.', '..dddd..'],
+    long: ['..HHHH..', '.HHhhhH.', 'HhhhhhhH', 'hhhhhhhh', 'hhhghhhh', 'ghhhghhg', 'ghghhghg', 'gghhghgg', '.gghhgg.'],
+    kid: ['..HHHH..', '.HHhhhH.', 'HhhhhhhH', 'hhhghhhh', 'ghhhhhhg', 'dghhhhgd', '.dggggd.', '..dddd..'],
+  },
+};
+// La barba: se pinta arriba de la cara (corta o larga).
+const BEARD = { side: [['.........', '..ghhhhh.', '...ghhhm.', '....ggg..'], ['...hhhhh.', '..ghhhhm.', '..gghhhh.', '...ghhh..', '....gg...']],
+  down: [['........', '.ghhhhg.', '.ghmmhg.', '..gggg..'], ['.hhhhhh.', '.hhmmhh.', '.ghhhhg.', '..ghhg..', '...gg...']] };
+function map(rows, x, y, C, flip = false, turn = false) {
+  for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
+    let c = C[rows[j][i]]; if (!c) continue;
+    if (turn) R(x + j, y - i, 1, 1, c); else R(x + (flip ? rows[j].length - 1 - i : i), y + j, 1, 1, c);   // turn: acostado boca arriba, la coronilla a la izquierda
+  }
+}
+// Una cabeza entera en (x, y): cara, barba y lo que lleva puesto (casco, corona).
+function face(P, st, o, view, x, y, q = {}) {
+  const F = o.sex === 'F', kid = o.young, set = FACE[view], rows = (kid ? set.kid : view === 'up' ? (st.hair === 'bald' ? set.bald : F || st.hair === 'nape' ? set.long : set.short) : F ? set.fem : set[st.hair]).slice();
+  const C = { ...P.face, E: P.face.d }, W = rows[0].length, eyes = kid ? 4 : 4;
+  if (q.bl) { rows[eyes] = rows[eyes].replace(/e/g, 's'); rows[eyes + 1] = rows[eyes + 1].replace(/e/g, 'D'); }   // párpados bajos
+  if (q.up && !q.bl) { const a = rows[eyes - 1], up = i => 'Ssd'.includes(a[i]); if (q.up > 0) { rows[eyes - 1] = [...a].map((c, i) => rows[eyes][i] === 'e' && up(i) ? 'e' : c).join(''); rows[eyes + 1] = rows[eyes + 1].replace(/e/g, 's'); } }   // mira hacia arriba
+  map(rows, x, y, C, q.flip, q.turn);
+  if (q.lookX && view === 'down' && !q.bl) for (const i of [2, 5]) { R(x + i, y + eyes, 1, 2, C.s); R(x + i + q.lookX, y + eyes, 1, 2, C.e); }
+  if (st.beard && view !== 'up') map(BEARD[view][st.beard - 1], x, y + 5, C, q.flip, q.turn);
+  if (!q.turn && o.helm) helm(x, y, W, view, q.flip); else if (!q.turn && o.crown) crown(x, y, view, q.flip);
+}
+const IRON = ramp('#9aa2ae'), GOLD = ramp('#e2ae3c');
+function helm(x, y, W, view, flip) {                                       // casco de hierro con nasal y remaches
+  const X = (a, w = 1) => x + (flip ? W - a - w : a), S = view === 'side' ? 0 : 0;
+  R(X(2 + S, 4), y - 2, 4, 1, IRON[4]); R(X(1, 6), y - 1, 6, 1, IRON[4]); R(X(3, 2), y - 1, 2, 1, IRON[5]);
+  R(X(0, 8), y, 8, 2, IRON[3]); R(X(0, 2), y, 2, 2, IRON[2]); R(X(2, 2), y, 2, 1, IRON[5]);
+  R(X(0, 8), y + 2, 8, 1, IRON[1]); for (const a of [1, 4, 6]) R(X(a), y + 2, 1, 1, IRON[4]);
+  if (view === 'side') { R(X(7), y + 3, 1, 2, IRON[2]); R(X(0, 3), y + 3, 3, 2, IRON[2]); } else if (view === 'down') { R(x + 3, y + 3, 2, 2, IRON[2]); R(x + 3, y + 3, 1, 2, IRON[3]); }
+}
+function crown(x, y, view) {                                              // corona de oro con una piedra roja
+  const w = view === 'side' ? 7 : 8, x0 = x + (view === 'side' ? 0 : 0);
+  R(x0, y, w, 2, GOLD[3]); R(x0, y + 1, w, 1, GOLD[1]); R(x0, y, 2, 1, GOLD[2]); R(x0 + 2, y, 2, 1, GOLD[5]);
+  for (const a of [0, 3, w - 1]) { R(x0 + a, y - 2, 1, 2, GOLD[4]); R(x0 + a, y - 2, 1, 1, GOLD[5]); }
+  R(x0 + (w >> 1), y, 1, 1, '#c8323e');
+}
+
+const HOE = { hoe: '#8d9098', ihoe: '#8e95a0', bhoe: '#dccfae', whoe: '#8f6134' };
+for (const k of Object.keys(HOE)) HOE['hoe-' + k] = HOE[k];
+const STEEL = ramp('#aeb5c0'), FLINT = ramp('#8a8f9c'), SHAFT = ramp(WOODC);
+
+// Medidas del cuerpo: adulto, chico, viejo. y: filas desde arriba (el suelo es la fila 31). headY: la coronilla.
+function build(young, old, F) {
+  if (young) return { head: 7, headY: 12, sh: 20, hip: 25, ank: 29, leg: 4.4, arm: 4.5, torsoW: 5, stoop: 0, kid: true };
+  return { head: 8, headY: 6, sh: 16, hip: 23, ank: 29, leg: 6.5, arm: 6.8, torsoW: F ? 6 : 7, stoop: old ? 2 : 0 };
 }
 
 // o: { look, sex, dir ('side'|'down'|'up'), act ('chop'|'pick'|'hammer'|null), run, young, old, tired (0..1), tense (0..1),
-//      lookAt ({ dx, dy } hacia dónde mira, en casillas; null), slope (inclinación del suelo hacia adelante), t (s), pick, seed }
+//      lookAt ({ dx, dy } hacia dónde mira, en casillas; null), slope (inclinación del suelo hacia adelante), t (s), pick, seed,
+//      helm, crown, sword (soldado y líder), load ('pack' fardo | 'grass' brazado de pasto | 'game' la caza, con feather y bones) }
 export function humanRig(key, o) {
   const s = motion(key, o.x, o.y, 0, o.t);
   s.pick = o.pick; s.fps = o.fps ?? 30;
-  const P = pal(o.look), B = build(o.young, o.old), long = o.sex === 'F', side = o.dir === 'side' || !!o.act;
+  const st = styleOf(o), P = pal(o.look, o, o.lie === 'dead'), B = build(o.young, o.old, o.sex === 'F'), long = o.sex === 'F' && st.hair !== 'bun', side = o.dir === 'side' || !!o.act;
+  const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id].join('|'), gear = [o.helm ? 1 : 0, o.crown ? 1 : 0, o.sword ? 1 : 0, o.load ?? '', o.feather ? 1 : 0, o.bones ? 1 : 0].join('|');
   if (o.lie) {                                                        // acostado: dormido (respira) o muerto (quieto, pálido)
     const dead = o.lie === 'dead', breathe = dead ? 0 : Math.sin((o.t + (o.seed ?? 0) * 7) * 1.1) > 0.3 ? 1 : 0;
-    const k = ['lie', dead ? 1 : 0, breathe, o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex].join('|');
-    return bake(s, k, 32, 32, () => lieView(P, B, long, breathe, dead, o.young), P.rim);
+    return bake(s, ['lie', dead ? 1 : 0, breathe, who].join('|'), 32, 32, () => lieView(P, B, st, o, breathe));
   }
   const moving = s.v > 0.12, run = moving && o.run;
   // el paso: un ciclo cada tantos píxeles caminados (los chicos y los viejos, pasos más cortos)
@@ -54,12 +136,25 @@ export function humanRig(key, o) {
   const lk = o.lookAt, behind = side && lk && lk.dx < -0.4, lookUp = lk ? clamp(-lk.dy, -1, 1) : 0;
   const ph2 = side ? physics(s, B, o, { moving, run, act: o.act, sneak: o.sneak && !o.act, long, tired: o.tired ?? 0, slope }) : null;
   const k2 = ph2 ? ph2.key : '';
-  const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), o.young ? 1 : 0, o.old ? 1 : 0,
-    Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2), lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.look.color, o.look.hair, o.look.skin, o.sex, o.spear ? 1 : 0, o.sneak ? 1 : 0].join('|') + k2;
+  const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2),
+    lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.spear ? 1 : 0, o.sneak ? 1 : 0, who, gear].join('|') + k2;
   const big = !!o.spear || o.act === 'thrust' || !!o.act?.startsWith('hoe');                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
-  return bake(s, k, big ? 48 : 32, big ? 40 : 32, () => (big && origin(8, 8), side) ? sideView(P, B, long, { ph, moving, run, breathe, bl, work, act: o.act, tired: o.tired ?? 0, tense: o.tense ?? 0, behind, lookUp, slope, spear: o.spear, sneak: o.sneak && !o.act, phys: ph2 })
-    : frontView(P, B, long, o.dir === 'up', { ph, moving, run, breathe, bl, tired: o.tired ?? 0, lookX: lk ? Math.sign(Math.round(lk.dx * 2)) : 0, lookUp, spear: o.spear }), P.rim);   // el borde: un tono oscuro propio, sin negro (como los animales)
+  return bake(s, k, big ? 48 : 32, big ? 40 : 32, () => (big && origin(8, 8), side) ? sideView(P, B, st, o, { ph, moving, run, breathe, bl, work, act: o.act, tired: o.tired ?? 0, tense: o.tense ?? 0, behind, lookUp, slope, spear: o.spear, sneak: o.sneak && !o.act, phys: ph2 })
+    : frontView(P, B, st, o, o.dir === 'up', { ph, moving, run, breathe, bl, tired: o.tired ?? 0, lookX: lk ? Math.sign(Math.round(lk.dx * 2)) : 0, lookUp, spear: o.spear }));
 }
+// El mismo cuerpo, quieto: para los íconos, la ficha y el mapa de lejos (a la mitad, humanFar). pose: stand | stepA | stepB | lie | dead.
+const STILLS = new Map();
+export function humanFrame(look, sex, o = {}) {
+  const key = [look.color, look.hair, look.skin, sex, o.dir ?? 'down', o.pose ?? 'stand', o.young ? 1 : 0, o.old ? 1 : 0, (o.seed ?? 0.37).toFixed(4), o.pick ? 1 : 0, o.helm ? 1 : 0, o.crown ? 1 : 0, o.load ?? ''].join('|');
+  let c = STILLS.get(key);
+  if (c) return c;
+  if (STILLS.size > 900) STILLS.clear();
+  const step = o.pose === 'stepA' ? 1 : o.pose === 'stepB' ? 2 : 0, me = {}, lie = o.pose === 'lie' ? 'sleep' : o.pose === 'dead' ? 'dead' : null, n = step ? (step === 1 ? 16 : 22) : 24;
+  for (let i = 0; i <= n; i++) { c = humanRig(me, { look, sex, seed: 0.37, dir: 'down', tense: 0, ...o, x: step ? i * 0.05 : 0, y: 0, t: i / 30, lie, fps: 1000 }); if (lie) break; }
+  STILLS.set(key, c);
+  return c;
+}
+export const humanFar = (look, sex, o) => half(humanFrame(look, sex, o));
 
 // ---- el cuerpo físico (de costado) ----
 // Como los animales (body.js): cada pie queda clavado en el suelo donde pisó mientras el cuerpo avanza, y cuando quedó
@@ -116,7 +211,7 @@ function physics(s, B, o, q) {
   // el pelo largo: una cadena que cuelga de la nuca
   let hair = null;
   if (q.long) {
-    const nx = 16 + s.ln - (B.head + 1) / 2 + 0.5 + lag[0], ny = B.headY + 2 + bob + lag[1];
+    const nx = 16 + s.ln + B.stoop - 2.4 + lag[0], ny = B.headY + (B.kid ? 4 : 5) + (B.stoop ? 1 : 0) + bob + lag[1];
     if (!s.hair) s.hair = [0, 1, 2, 3].map(i => ({ x: nx - i * 0.3, y: ny + i * 2.6, px: nx - i * 0.3, py: ny + i * 2.6 }));
     const H = s.hair, g = 22 * dt * dt * 60;
     H[0].x = nx; H[0].y = ny;
@@ -136,31 +231,72 @@ function physics(s, B, o, q) {
   return { feet, bob, lean: s.ln, lag, sw: s.sw, hair, key };
 }
 
+// ---- piezas ----
+// Un miembro de dos tramos: devuelve el codo o la rodilla. bend 1 dobla hacia adelante, -1 hacia atrás.
+function elbow(x0, y0, x1, y1, len, bend) {
+  const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, k = d < len ? Math.sqrt(len * len - d * d) / 2 : 0;
+  return [(x0 + x1) / 2 + dy / d * k * bend, (y0 + y1) / 2 - dx / d * k * bend];
+}
+// El brazo: la manga llega al codo; el antebrazo, arremangado; la mano, un punto más ancha.
+function armTo(P, B, x0, y0, x1, y1, dim = 0) {
+  const [mx, my] = elbow(x0, y0, x1, y1, B.arm + 0.5, -1), w = B.kid ? 2 : 3;
+  taper(mx, my, x1, y1, 2, 2, P.skinC, dim);
+  taper(x0, y0, mx, my, w, w - 0.4, P.shirtC, dim, !dim, y0 + 2);
+  hand(P, x1, y1, dim);
+}
+const hand = (P, x, y, dim = 0) => { const K = P.skin; R(x - 1, y - 1, 2, 2, K[Math.max(0, 3 + dim)]); R(x - 1, y - 1, 2, 1, K[Math.max(0, 4 + dim)]); };
+// La pierna: muslo, pantorrilla metida en la bota y la bota con caña, punta y suela.
+function legTo(P, B, x0, y0, ax, ay, dim = 0) {
+  const [mx, my] = elbow(x0, y0, ax, ay, B.leg, 1), w = B.kid ? 2 : 3, T = P.boot;
+  taper(x0, y0, mx, my, w, w, P.pantsC, dim); taper(mx, my, ax, ay, w, 2, P.pantsC, dim);
+  const c = i => T[Math.max(0, i + dim)], bx = Math.round(ax) - 1, by = Math.round(ay);
+  if (!B.kid) { R(bx, by - 1, 3, 1, c(4)); R(bx, by - 1, 1, 1, c(2)); }
+  R(bx, by, 4, 1, c(3)); R(bx + 2, by, 1, 1, c(4)); R(bx, by + 1, 4, 1, c(1));
+}
+// Una fila de tela redonda: los costados en sombra, el medio con el tono k.
+function cloth(T, x, y, w, k) {
+  x = Math.round(x); R(x, y, w, 1, T[clamp(k, 0, 5)]);
+  R(x, y, 1, 1, T[clamp(k - 1, 0, 5)]); if (w > 4) { R(x + w - 1, y, 1, 1, T[clamp(k - 1, 0, 5)]); }
+}
+// La pollera o el faldón de la túnica: de la cintura al ruedo, que sigue a las piernas; con pliegues que no son rayas.
+function skirt(P, T, cx, y0, y1, w0, l, r, st) {
+  const n = Math.max(1, y1 - y0);
+  for (let j = 0; j <= n; j++) {
+    const f = Math.pow(j / n, 0.8), a = Math.round(cx - w0 / 2 + (l - (cx - w0 / 2)) * f), b = Math.round(cx + w0 / 2 + (r - (cx + w0 / 2)) * f), w = Math.max(2, b - a);
+    for (let i = 0; i < w; i++) {
+      const u = (i + 0.5) / w, fold = Math.sin(u * 9 + st.id + j * 0.12);
+      let k = u < 0.16 ? 2 : u > 0.88 ? 2 : fold > 0.55 && j > 1 ? 4 : fold < -0.62 && j > 1 ? 2 : 3;
+      if (j === n) k--;
+      R(a + i, y0 + j, 1, 1, T[k]);
+    }
+  }
+}
+
 // ---- acostado, de costado: boca arriba, la cabeza a la izquierda (al dibujar se da vuelta según hacia dónde mira) ----
 // El pecho sube y baja despacio al dormir; el brazo de adelante descansa sobre la panza; los pies con la punta arriba.
-function lieView(P, B, long, breathe, dead, young) {
-  const G = 29, H = B.head, th = young ? 5 : 6;                             // G: el suelo; th: el grosor del cuerpo acostado
-  const skin = dead ? hexMix(P.skin, '#9aa4a0', 0.35) : P.skin, skinD = dead ? hexMix(P.skinD, '#7a8480', 0.35) : P.skinD;
-  const hx = 2, hy = G - H;                                                 // la cabeza: el pelo abajo-izquierda, la cara mira arriba
-  R(hx + 1, hy, H - 1, H, skin); R(hx, hy + 1, H + 1, H - 2, skin);
-  R(hx, hy + 1, 3, H - 2, P.hair); R(hx + 1, hy + H - 2, H - 2, 2, P.hair); R(hx, hy + 2, 1, H - 4, P.hairD);   // la nuca sobre el suelo
-  if (long) { R(hx - 1, hy + 3, 2, H - 2, P.hair); R(hx + H - 1, G - 1, 5, 1, P.hairD); }                         // el pelo largo, desparramado
-  R(hx + Math.round(H * 0.5), hy - 1, 2, 1, skin);                          // la nariz, arriba
-  R(hx + 3, hy + 2, 2, 1, P.eye);                                           // el ojo cerrado
-  R(hx + H - 2, hy + 2, 1, 1, P.mouth); R(hx + H - 1, hy + 3, 1, H - 4, skinD);   // la boca y la sombra del mentón
-  const t0 = hx + H + 1, tl = B.hip - B.sh + 2, top = G - th - breathe;     // el torso, acostado
-  for (let j = top; j < G; j++) R(t0, j, tl, 1, j === top ? P.shirtL : j >= G - 2 ? P.shirtD : P.shirt);
-  R(t0 + tl - 1, top + 1, 1, G - top - 1, P.belt);
-  const l0 = t0 + tl, ll = Math.round(B.leg * 1.35), lt = th - 2;          // las piernas, estiradas
-  for (let j = G - lt; j < G; j++) R(l0, j, ll, 1, j === G - lt ? P.pants : j === G - 1 ? P.pantsD : P.pants);
-  R(l0, G - lt, ll, 1, hexMix(P.pants, '#ffffff', 0.15));
-  R(l0 + ll, G - lt - 2, 2, lt + 2, P.shoe); R(l0 + ll, G - lt - 2, 1, 1, hexMix(P.shoe, '#ffffff', 0.25));   // los pies, con la punta arriba
-  R(t0 + 1, top + 2, tl - 2, 2, P.shirtD); R(t0 + tl - 2, top + 2, 2, 2, skin);   // el brazo sobre la panza y la mano
+function lieView(P, B, st, o, breathe) {
+  const G = 30, F = o.sex === 'F', kid = B.kid, HW = kid ? 8 : 9, x0 = kid ? 5 : 1, H = P.hair;
+  if (F && st.hair !== 'bun') { R(x0 - 1, G - 2, 6, 2, H[2]); R(x0 + 2, G - 1, 7, 1, H[1]); R(x0 - 1, G - 2, 3, 1, H[3]); }   // el pelo, desparramado
+  if (F && st.hair === 'bun') { R(x0 - 1, G - 4, 2, 3, H[2]); }
+  face(P, st, o, 'side', x0, G - 1, { turn: true, bl: true });
+  const t0 = x0 + HW - 1, tl = kid ? 6 : 8, th = kid ? 5 : 6, top = G - th - breathe, S = P.shirt;
+  const l0 = t0 + tl, ll = kid ? 6 : 10, skirtTo = F ? ll - 3 : 3;
+  // piernas y botas con la punta arriba
+  for (let j = 0; j < 4; j++) R(l0, G - 4 + j, ll, 1, P.pants[[4, 3, 3, 1][j]]);
+  R(l0 + ll - 2, G - 5, 3, 5, P.boot[3]); R(l0 + ll + 1, G - 6, 1, 5, P.boot[2]); R(l0 + ll, G - 7, 2, 2, P.boot[3]); R(l0 + ll, G - 7, 2, 1, P.boot[4]); R(l0 + ll - 2, G - 1, 4, 1, P.boot[1]);
+  // la ropa: el lomo de arriba con luz, abajo la sombra
+  for (let i = 0; i < tl + skirtTo; i++) {
+    const past = i - tl, y0 = past >= 0 ? G - 5 + (past > 3 ? 1 : 0) : i === 0 ? top + 1 : top, fold = Math.sin(i * 1.7 + st.id) > 0.6;
+    for (let y = y0; y < G; y++) R(t0 + i, y, 1, 1, S[y === y0 ? 4 : y >= G - 1 ? 1 : y >= G - 2 ? 2 : fold && past > 0 ? 2 : 3]);
+  }
+  R(t0 + tl - 1, G - 5, 1, 5, P.belt[3]); R(t0 + tl - 1, G - 1, 1, 1, P.belt[1]);
+  // el brazo sobre la panza
+  taper(t0 + 1.5, top + 2.5, t0 + 4, G - 2, 2, 2, P.shirtC, -1); taper(t0 + 4, G - 2.5, t0 + tl - 1, top + 2, 2, 2, P.skinC); hand(P, t0 + tl, top + 2);
 }
 
 // ---- de costado ----
-function sideView(P, B, long, q) {
-  const { ph, moving, run, work, act } = q;
+function sideView(P, B, st, o, q) {
+  const { run, work, act } = q, F = o.sex === 'F';
   const strike = act && work > 0.55 && work < 0.8 ? 1 : 0;
   // inclinación del cuerpo: al correr, al subir una cuesta, al golpear; cansado se dobla un poco; el viejo, encorvado
   const sneak = q.sneak ? 1 : 0, kneel = act === 'knife' ? 1 : 0;           // acechando: agachado; carneando: en cuclillas
@@ -170,131 +306,174 @@ function sideView(P, B, long, q) {
   const crouch = (act && strike ? 1 : 0) + sneak * 3 + kneel * 5;          // flexiona las rodillas al pegar, al acechar y al carnear
   const hipX = 16, hipY = B.hip + bob + crouch;
   const shY = B.sh + bob + crouch + (q.tired > 0.66 ? 1 : 0), shX = hipX + lean;
-  // piernas: el pie apoyado queda atrás mientras el cuerpo avanza; el otro se adelanta levantándose
-  const legs = Ph.feet.map(([fx, fy]) => {                                  // cada pie donde quedó clavado (o en el aire, pisando adelante)
-    const ax = hipX + fx, ay = B.ank - fy - Math.round(fx * q.slope);       // en la cuesta, el pie de arriba apoya más alto
-    return [ax, ay];
-  });
+  // cada pie donde quedó clavado (o en el aire, pisando adelante); en la cuesta, el pie de arriba apoya más alto
+  const legs = Ph.feet.map(([fx, fy]) => [hipX + fx, B.ank - fy - Math.round(fx * q.slope)]);
   const arm = (far) => {                                                    // brazos (péndulos) que se balancean al revés que las piernas
     const sw = (far ? -1 : 1) * Ph.sw;
-    const hx = shX + 0.5 + sw + (run ? 1 : 0), hy = shY + B.arm - (run ? 2 : 0) - Math.abs(sw) * 0.25;
-    return [hx, hy];
+    return [shX + 0.5 + sw + (run ? 1 : 0), shY + B.arm - (run ? 2 : 0) - Math.abs(sw) * 0.25];
   };
-  // brazo y pierna de atrás (más oscuros)
-  const [fl, nl] = [legs[0], legs[1]];
-  if (!act) { const [hx, hy] = arm(true); limb(shX, shY + 1, hx, hy, B.arm + 0.5, -1, P.shirtDD, 2); R(hx - 1, hy, 2, 2, P.skinD); }
-  leg(P, hipX - 0.5, hipY, fl[0], fl[1], B.leg, P.pantsD);
-  torso(P, B, hipX, hipY, shX, shY, q.breathe);
-  leg(P, hipX + 0.5, hipY, nl[0], nl[1], B.leg, P.pants);
-  // cabeza: sobre los hombros, adelante si está encorvado o inclinado; gacha si está cansado; mira lo que le llama la atención
-  const hx = shX - Math.floor((B.head + 1) / 2) + 1 + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop) + Math.round(Ph.lag[0]), hy = B.headY + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0) + Math.round(Ph.lag[1]);
-  if (Ph.hair) for (let i = 1; i < Ph.hair.length; i++) { const [x0, y0] = Ph.hair[i - 1], [x1, y1] = Ph.hair[i]; line(x0, y0 + crouch, x1, y1 + crouch, i === Ph.hair.length - 1 ? P.hairD : P.hair, 3); }   // el pelo largo, detrás
-  head(P, B, long && !Ph.hair, hx, hy, q.bl, q.behind, q.lookUp - (q.tired > 0.66 ? 0.5 : 0));
+  const hx = shX - 4 + (B.kid ? 1 : 0) + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop) + Math.round(Ph.lag[0]), hy = B.headY + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0) + Math.round(Ph.lag[1]);
+  if (o.load === 'pack') pack(shX - 4, shY);                                // el fardo del comerciante, a la espalda
+  if (!act) { const [ax, ay] = arm(true); armTo(P, B, shX, shY + 1, ax, ay, -1); }
+  const [fl, nl] = legs;
+  legTo(P, B, hipX - 0.5, hipY, fl[0], fl[1], -1);
+  legTo(P, B, hipX + 0.5, hipY, nl[0], nl[1]);
+  if (Ph.hair && q.behind) hairChain(P, st, Ph.hair, crouch);
+  torso(P, B, st, F, hipX, hipY, shX, shY, q, legs);
+  if (Ph.hair && !q.behind) hairChain(P, st, Ph.hair, crouch);
+  R(shX - 1, shY - 2, 3, 2, P.skin[2]); if (st.hair === 'bun' && F) bun(P, q.behind ? hx + 8 : hx - 1, hy + 2);
+  face(P, st, o, 'side', hx, hy, { flip: q.behind, bl: q.bl, up: q.lookUp > 0.5 ? 1 : 0 });
+  if (o.sword && !act) sword(hipX - 1, hipY - 1);
+  if (o.load === 'game') game(shX - 5, shY - 2, o);
   if (act === 'thrust') thrust(P, B, shX, shY, work);
   else if (act === 'knife') knife(P, B, shX, shY, work);
   else if (act) tool(P, B, shX, shY, work, act);
-  else if (q.spear) { const [hx2, hy2] = arm(false), sx = sneak ? hx2 + 1 : hx2, sy = sneak ? shY + 3 : hy2; limb(shX, shY + 1, sx, sy, B.arm + 0.5, -1, P.shirtD, 2); spearAt(sx, sy, sneak ? 0.12 : -0.85, sneak ? 11 : 13, sneak ? 7 : 6); R(sx - 1, sy - 1, 2, 2, P.skin); }
-  else { const [hx2, hy2] = arm(false); limb(shX, shY + 1, hx2, hy2, B.arm + 0.5, -1, P.shirtD, 2); R(hx2 - 1, hy2, 2, 2, P.skin); }
+  else if (o.load === 'grass') { grass(shX + 4, shY + 5); armTo(P, B, shX, shY + 1, shX + 5, shY + 5); }
+  else if (q.spear) { const [ax, ay] = arm(false), sx = sneak ? ax + 1 : ax, sy = sneak ? shY + 3 : ay; if (sneak) { spearAt(sx, sy, 0.12, 11, 7); armTo(P, B, shX, shY + 1, sx, sy); } else { spearAt(shX + 4, shY + 4, -PI / 2 + 0.1, 15, 9); armTo(P, B, shX, shY + 1, shX + 4, shY + 4); } }
+  else { const [ax, ay] = arm(false); armTo(P, B, shX, shY + 1, ax, ay); }
 }
-function leg(P, x0, y0, ax, ay, len, c) {
-  limb(x0, y0, ax, ay, len, 1, c, 3);                                      // la rodilla dobla hacia adelante
-  R(ax - 1, ay, 4, 2, P.shoe);                                              // el zapato, con la punta adelante
+// El tronco: túnica con cinturón; los hombros reciben la luz. La mujer, vestido largo; el hombre, faldón corto sobre el pantalón.
+function torso(P, B, st, F, hipX, hipY, shX, shY, q, legs) {
+  const top = shY - 1 - q.breathe, waist = hipY - 1, h = Math.max(1, waist - top), w = B.torsoW, S = P.shirt;
+  const xs = legs.map(l => l[0]), low = Math.min(legs[0][1], legs[1][1]), fem = F && !q.sneak && q.act !== 'knife', hem = fem ? Math.min(B.ank - (B.kid ? 1 : 2), low + 1) : Math.min(hipY + 1, B.ank - 1);
+  skirt(P, S, hipX, waist, hem, w - 1, Math.min(hipX - w / 2 - (fem ? 0.6 : 0), Math.min(...xs) * (fem ? 0.8 : 0.3) + (hipX - 2) * (fem ? 0.2 : 0.7)), Math.max(hipX + w / 2 + (fem ? 0.6 : 0), (Math.max(...xs) + 2) * (fem ? 0.8 : 0.35) + (hipX + 2) * (fem ? 0.2 : 0.65)), st);
+  if (st.apron) for (let y = waist + 1; y < hem - 1; y++) { const f = (y - waist) / Math.max(1, hem - waist), r = Math.round(hipX + w / 2 + (Math.max(hipX + w / 2, Math.max(...xs) + 1) - hipX - w / 2) * f * 0.8); R(r - 3, y, 3, 1, P.linen[3]); R(r - 3, y, 1, 1, P.linen[2]); }
+  for (let j = 0; j <= h; j++) {                                            // cada fila corrida según la inclinación; hombros redondos, cintura más fina
+    const f = 1 - j / h, ww = j === 0 ? w - 2 : j > h * 0.62 ? w - 1 : w, x = hipX - ww / 2 + (shX - hipX) * f;
+    cloth(S, x, top + j, ww, j < 2 ? 4 : j > h * 0.62 ? 2 : 3);
+  }
+  R(Math.round(hipX - (w - 1) / 2), waist, w - 1, 1, P.belt[3]); R(Math.round(hipX - (w - 1) / 2), waist, 1, 1, P.belt[2]); R(Math.round(hipX + w / 2) - 2, waist, 1, 1, GOLD[4]);
+  R(shX + 1, top, 2, 1, P.linen[3]);                                        // el cuello de la camisa
 }
-function torso(P, B, hipX, hipY, shX, shY, breathe) {
-  const top = shY - 1 - breathe, h = hipY - top, w = B.torsoW;
-  for (let j = 0; j <= h; j++) {                                            // cada fila corrida según la inclinación
-    const f = 1 - j / Math.max(1, h), x = Math.round(hipX - w / 2 + (shX - hipX) * f), y = top + j;
-    R(x, y, w, 1, j > h * 0.6 ? P.shirtB : P.shirt); R(x, y, 2, 1, P.shirtD); R(x + w - 1, y, 1, 1, P.shirtD);   // la espalda en sombra
-    if (j < 2) R(x + 2, y, w - 4, 1, P.shirtL);                                      // los hombros, con luz
-    if (j === h - 1) R(x, y, w, 1, P.belt);
+function hairChain(P, st, H, crouch) {                                      // el pelo largo, detrás: suelto, o en una trenza atada
+  const C = P.face, braid = st.hair === 'braid', n = H.length - 1;
+  for (let i = 1; i <= n; i++) {
+    const [x0, y0] = H[i - 1], [x1, y1] = H[i];
+    if (braid) { taper(x0, y0 + crouch, x1, y1 + crouch, 2, 2, C.h, i % 2 ? 0 : -1); if (i === n) R(x1 - 1, y1 + crouch, 2, 1, '#c8503e'); }
+    else { line(x0, y0 + crouch, x1, y1 + crouch, i === n ? C.g : C.h, i === n ? 3 : 4); line(x0 - 1, y0 + crouch, x1 - 1, y1 + crouch, i === n ? C.G : C.g, 1); }
   }
 }
-// La cabeza de costado (la misma cara de siempre); de espaldas al que mira: la cara para el otro lado.
-function head(P, B, long, x0, y0, bl, flip, up) {
-  const H = B.head, W = H + 1;                                              // cabeza de proporción real (no cabezona)
-  const X = (a, w = 1) => flip ? x0 + (W - a - w) : x0 + a;
-  const r = (a, b, w, h, c) => R(X(a, w), y0 + b, w, h, c);
-  r(1, 0, W - 2, H, P.skin); r(0, 1, W, H - 2, P.skin);                     // el cráneo, con las esquinas redondeadas
-  r(1, H - 1, W - 3, 1, P.skinD); r(W - 1, H - 3, 1, 1, P.skinD);           // la sombra de la mandíbula
-  r(W, Math.round(H * 0.5), 1, 2, P.skin);                                  // la nariz
-  r(0, -1, W - 1, 3, P.hair); r(1, -1, W - 4, 1, P.hairL);                  // el pelo de arriba
-  r(0, 2, 3, long ? H + 3 : H - 3, P.hair); r(0, 2, 1, long ? H + 3 : H - 3, P.hairD);   // la nuca (y el pelo largo)
-  r(3, Math.round(H * 0.35), 1, 2, P.skinD);                                // la oreja
-  const ey = Math.round(H * 0.42) - Math.round(up);
-  if (bl) r(W - 3, ey + 1, 2, 1, P.eye);
-  else { r(W - 3, ey, 1, 2, P.eye); r(W - 2, ey, 1, 1, P.white); }
-  r(W - 4, Math.round(H * 0.68), 1, 1, P.blush); r(W - 2, Math.round(H * 0.8), 2, 1, P.mouth);
+function bun(P, x, y) { const C = P.face; R(x - 1, y, 2, 3, C.h); R(x, y - 1, 1, 5, C.h); R(x - 1, y, 2, 1, C.H); R(x - 1, y + 2, 2, 1, C.g); }
+// ---- lo que cargan ----
+const SACK = ramp('#c9a06a'), HIDE = ramp('#a5744a'), MEAT = ramp('#b8473c'), HAY = ramp('#8cba4a');
+function pack(x, y) {                                                      // fardo de tela atado, con su manta enrollada arriba
+  for (let j = 0; j < 9; j++) { const e = j === 0 || j === 8 ? 1 : 0; for (let i = e; i < 7 - e; i++) R(x - 4 + i, y - 1 + j, 1, 1, SACK[j < 2 ? 4 : j > 6 || i < 1 ? 2 : 3]); }
+  R(x - 4, y + 3, 7, 1, SACK[1]); R(x - 1, y - 1, 1, 9, SACK[1]); R(x - 5, y - 4, 8, 3, MEAT[2]); R(x - 5, y - 4, 8, 1, MEAT[4]); R(x - 3, y - 4, 1, 3, SACK[2]); R(x + 1, y - 4, 1, 3, SACK[2]);
 }
+function game(x, y, o) {                                                   // la caza carneada, envuelta en el cuero al hombro
+  for (let j = 0; j < 5; j++) { const e = j === 0 || j === 4 ? 1 : 0; for (let i = e; i < 10 - e; i++) R(x - 2 + i, y + j, 1, 1, i > 7 ? MEAT[j < 2 ? 4 : 3] : HIDE[j < 1 ? 5 : j < 2 ? 4 : j > 3 ? 2 : 3]); }
+  R(x + 1, y, 1, 5, HIDE[1]); R(x + 5, y, 1, 5, HIDE[1]);
+  if (o.bones) { R(x - 4, y + 1, 3, 1, '#ece3cf'); R(x - 4, y, 1, 3, '#ece3cf'); }
+  if (o.feather) { R(x + 2, y - 2, 1, 2, '#f4f1ea'); R(x + 4, y - 1, 1, 1, '#d8d4cc'); }
+}
+function grass(x, y, w = 9) {                                              // un brazado de pasto recién cortado, atado con paja
+  for (let i = 0; i < w; i++) { const k = i - (w - 1) / 2, up = 5 - Math.round(Math.abs(k) * 0.6) + (i * 5 % 3), a = Math.round(x + k), c = HAY[[3, 4, 2, 5, 3][i * 3 % 5]]; line(x + k * 0.6, y, a + Math.sign(k) * 0.5, y - up, c); line(x + k * 0.6, y, a, y + 3, HAY[2]); }
+  R(x - 3, y, 6, 1, '#d8b45a');
+}
+function sword(x, y) { line(x - 1, y, x - 5, y + 6, '#5e3d22', 2); line(x - 1, y, x - 4, y + 5, '#8a5a32', 1); R(x - 2, y - 1, 3, 1, GOLD[3]); R(x, y - 3, 1, 2, '#6b4522'); R(x, y - 4, 1, 1, GOLD[4]); }   // la espada en su vaina
+
 // La herramienta en las dos manos: el ángulo sigue al golpe; la cabeza (hacha, pico o martillo) en la punta.
+function shaft(x0, y0, x1, y1) { line(x0, y0, x1, y1, SHAFT[2], 2); line(x0 - 0.5, y0 - 0.5, x1 - 0.5, y1 - 0.5, SHAFT[4], 1); }
 function tool(P, B, shX, shY, work, act) {
   let a;
-  if (work < 0.55) { const u = work / 0.55; a = 0.4 - (u * u * (3 - 2 * u)) * 2.9; }          // levanta hasta atrás de la cabeza
-  else if (work < 0.68) { const u = (work - 0.55) / 0.13; a = -2.5 + u * u * 3.2; }           // baja de golpe (acelera)
+  const high = act === 'hammer' ? 1.5 : 2.5;                                                    // el martillo es corto: sube adelante de la cara, no encima de la cabeza
+  if (work < 0.55) { const u = work / 0.55; a = 0.4 - (u * u * (3 - 2 * u)) * (high + 0.4); }   // levanta hasta atrás de la cabeza
+  else if (work < 0.68) { const u = (work - 0.55) / 0.13; a = -high + u * u * (high + 0.7); }           // baja de golpe (acelera)
   else a = 0.7 - (work - 0.68) / 0.32 * 0.3;                                                    // y se queda un momento abajo
   const reach = B.arm, gx = shX + 1 + Math.cos(a) * reach * 0.8, gy = shY + 2 + Math.sin(a) * reach * 0.8;
-  limb(shX, shY + 1, gx, gy, B.arm + 0.5, -1, P.shirtDD, 2);               // brazo de atrás
-  const hoe = act.startsWith('hoe'), L = act === 'hammer' ? 7 : act === 'rock' ? 2 : hoe ? 12 : 10, ex = gx + Math.cos(a) * L, ey = gy + Math.sin(a) * L, nx = -Math.sin(a), ny = Math.cos(a);
-  if (act !== 'rock') line(gx - Math.cos(a) * 2, gy - Math.sin(a) * 2, ex, ey, TOOL.wood, 2);   // el mango
+  armTo(P, B, shX, shY + 1, gx, gy, -1);                                   // brazo de atrás
+  const hoe = act.startsWith('hoe'), L = act === 'hammer' ? 7 : act === 'rock' ? 2 : hoe ? 12 : 10, c = Math.cos(a), s = Math.sin(a), ex = gx + c * L, ey = gy + s * L, nx = -s, ny = c;
+  const at = (u, v) => [ex + c * u + nx * v, ey + s * u + ny * v];         // u: a lo largo del mango; v: hacia abajo de la hoja
+  const seg = (u0, v0, u1, v1, col, w = 1) => line(...at(u0, v0), ...at(u1, v1), col, w);
+  if (act !== 'rock') shaft(gx - c * 2, gy - s * 2, ex, ey);
   if (hoe) {                                                                // la hoja, atravesada en la punta y mirando hacia el que trabaja
-    const [c, l] = HOE[act] ?? HOE.hoe;
-    line(ex, ey, ex + nx * 5, ey + ny * 5, c, 3); line(ex + nx * 4, ey + ny * 4, ex + nx * 5.5, ey + ny * 5.5, l, 2); R(Math.round(ex) - 1, Math.round(ey) - 1, 2, 2, TOOL.shaft);
-  } else if (act === 'rock') { R(Math.round(ex) - 1, Math.round(ey) - 1, 4, 3, TOOL.flint); R(Math.round(ex) - 1, Math.round(ey) - 1, 3, 1, TOOL.flintL); }   // sin hacha ni pico: a golpes de piedra
-  else if (act === 'chop') { line(ex - nx * 0.5, ey - ny * 0.5, ex - nx * 4, ey - ny * 4, TOOL.steel, 3); line(ex - nx * 3.5, ey - ny * 3.5, ex - nx * 4, ey - ny * 4, TOOL.steelD, 3); }
-  else if (act === 'pick') { line(ex + nx * 4, ey + ny * 4, ex - nx * 4, ey - ny * 4, TOOL.iron, 2); line(ex - nx * 3, ey - ny * 3, ex - nx * 4.5, ey - ny * 4.5, TOOL.steel, 1); }
-  else { line(ex + nx * 2, ey + ny * 2, ex - nx * 2.5, ey - ny * 2.5, TOOL.iron, 3); }
-  limb(shX, shY + 1, gx + Math.cos(a) * 2, gy + Math.sin(a) * 2, B.arm + 0.5, -1, P.shirtD, 2);   // brazo de adelante
-  R(gx - 1, gy - 1, 2, 2, P.skin); R(gx + Math.cos(a) * 2 - 1, gy + Math.sin(a) * 2 - 1, 2, 2, P.skin);
+    const T = ramp(HOE[act] ?? HOE.hoe);
+    seg(0, 0, -0.5, 5, T[2], 3); seg(0.8, 0, 0.3, 4.5, T[4]); seg(-1, 5.5, 1, 5.5, T[5]); R(Math.round(ex) - 1, Math.round(ey) - 1, 2, 2, SHAFT[1]);
+  } else if (act === 'rock') { const x = Math.round(ex) - 1, y = Math.round(ey) - 1; R(x, y, 4, 3, FLINT[3]); R(x + 1, y - 1, 2, 1, FLINT[5]); R(x, y, 2, 1, FLINT[4]); R(x + 1, y + 2, 3, 1, FLINT[1]); }   // sin hacha ni pico: a golpes de piedra
+  else if (act === 'chop') { for (let v = 0; v <= 4; v++) seg(-1 - v * 0.45, v, 1 + v * 0.45, v, v === 4 ? STEEL[5] : v > 2 ? STEEL[4] : STEEL[2]); seg(-0.5, -1, 0.8, -1, STEEL[1]); }   // el filo, ancho y claro
+  else if (act === 'pick') { for (const d of [-1, 1]) { seg(0.6, 0, 0, 3 * d, STEEL[2], 2); seg(0, 3 * d, -1.4, 5 * d, STEEL[3]); seg(1, d, 0.4, 3 * d, STEEL[5]); } seg(0, -0.5, 0, 0.5, STEEL[1], 2); }
+  else { seg(0, -2.5, 0, 2.5, STEEL[2], 3); seg(1, -2.5, 1, 2, STEEL[5]); seg(0, 2.8, 0, 3, STEEL[4], 3); }
+  armTo(P, B, shX, shY + 1, gx + c * 2, gy + s * 2);                       // brazo de adelante
+  hand(P, gx, gy);
 }
 
-// Lanza: un palo largo con punta de piedra. (x, y) es la mano; a: ángulo; fwd/back: largo hacia adelante y hacia atrás.
+// Lanza: un palo largo con punta de piedra atada. (x, y) es la mano; a: ángulo; fwd/back: largo hacia adelante y hacia atrás.
 function spearAt(x, y, a, fwd, back) {
   const c = Math.cos(a), s = Math.sin(a), tx = x + c * fwd, ty = y + s * fwd;
-  line(x - c * back, y - s * back, tx, ty, TOOL.shaft, 1);
-  line(tx, ty, tx + c * 3, ty + s * 3, TOOL.flint, 2); R(Math.round(tx + c * 3), Math.round(ty + s * 3), 1, 1, TOOL.flintL);
+  line(x - c * back, y - s * back, tx, ty, SHAFT[3], 1);
+  line(tx - c * 2, ty - s * 2, tx, ty, SHAFT[1], 2);                      // la atadura de cuero
+  line(tx + c, ty + s, tx + c * 2, ty + s * 2, FLINT[3], 3); line(tx + c * 3, ty + s * 3, tx + c * 4, ty + s * 4, FLINT[5], 1); R(Math.round(tx + c * 1.5), Math.round(ty + s * 1.5), 1, 1, FLINT[5]);
 }
 // Lanzazo: lleva la lanza atrás a la altura del hombro (despacio) y la clava hacia adelante de golpe.
 function thrust(P, B, shX, shY, work) {
   const u = work < 0.6 ? -(work / 0.6) * 3 : work < 0.72 ? -3 + ((work - 0.6) / 0.12) * 9 : 6 - (work - 0.72) / 0.28 * 6;
   const hx = shX + 3 + u, hy = shY + 2;
-  limb(shX, shY + 1, hx - 4, hy + 1, B.arm + 0.5, -1, P.shirtDD, 2);      // brazo de atrás, sosteniendo
+  armTo(P, B, shX, shY + 1, hx - 4, hy + 1, -1);                          // brazo de atrás, sosteniendo
   spearAt(hx, hy, 0.08, 11, 9);
-  limb(shX, shY + 1, hx, hy, B.arm + 0.5, -1, P.shirtD, 2);
-  R(hx - 1, hy - 1, 2, 2, P.skin); R(hx - 5, hy, 2, 2, P.skin);
+  armTo(P, B, shX, shY + 1, hx, hy); hand(P, hx - 4, hy + 1);
 }
 // Carnear: en cuclillas, el cuchillo de piedra va y viene cerca del suelo.
 function knife(P, B, shX, shY, work) {
   const k = Math.sin(work * 2 * PI) * 2, hx = shX + 4, hy = shY + B.arm + 1 + k;
-  limb(shX, shY + 1, hx - 2, hy + 1, B.arm + 0.5, -1, P.shirtDD, 2); R(hx - 3, hy, 2, 2, P.skinD);
-  limb(shX, shY + 1, hx, hy, B.arm + 0.5, -1, P.shirtD, 2);
-  line(hx + 1, hy + 1, hx + 4, hy + 2, TOOL.flint, 1); R(hx - 1, hy - 1, 2, 2, P.skin);
+  armTo(P, B, shX, shY + 1, hx - 2, hy + 1, -1);
+  line(hx + 1, hy + 1, hx + 4, hy + 2, FLINT[4], 1); R(hx + 4, hy + 2, 1, 1, FLINT[5]);
+  armTo(P, B, shX, shY + 1, hx, hy);
 }
 
 // ---- de frente o de espaldas ----
-function frontView(P, B, long, back, q) {
-  const { ph, moving, run } = q;
+function frontView(P, B, st, o, back, q) {
+  const { ph, moving, run } = q, F = o.sex === 'F', S = P.shirt, kid = B.kid;
   const sw = moving ? Math.sin(ph * 2 * PI) : 0, bob = moving && Math.abs(sw) < 0.4 ? -1 : 0;
   const sway = moving ? Math.round(sw * 0.6) : 0;                          // la cadera se corre sobre el pie que apoya
-  const cx = 16 + sway, hipY = B.hip + bob, tw = B.torsoW, x0 = cx - tw / 2;
-  const liftL = moving && sw > 0.2 ? Math.round(sw * (run ? 3 : 2)) : 0, liftR = moving && sw < -0.2 ? Math.round(-sw * (run ? 3 : 2)) : 0;
-  const legH = B.ank - hipY;
-  R(x0 + 1, hipY - liftL, 3, legH, P.pants); R(x0 + tw - 4, hipY - liftR, 3, legH, P.pants); R(cx - 1, hipY, 2, 2, P.pantsD);
-  R(x0 + 1, B.ank - liftL, 3, 2, P.shoe); R(x0 + tw - 4, B.ank - liftR, 3, 2, P.shoe);
-  const top = B.sh - 1 + bob - q.breathe + (q.tired > 0.66 ? 1 : 0);
-  R(x0, top, tw, hipY - top, P.shirt); R(x0, top, 2, hipY - top, P.shirtD); R(x0 + tw - 2, top, 2, hipY - top, P.shirtD);
-  if (!back) R(cx - 2, top, 4, 2, P.shirtL);
-  R(x0, hipY - 1, tw, 1, P.belt);
-  const aL = moving ? Math.round(-sw * (run ? 2 : 1)) : 0, aH = B.arm - 0.5 - (q.tired > 0.66 ? 0 : 0);
-  R(x0 - 2, top + 1 + aL, 2, aH, P.shirtD); R(x0 + tw, top + 1 - aL, 2, aH, P.shirtD);
-  R(x0 - 2, top + 1 + aL + aH, 2, 2, P.skin); R(x0 + tw, top + 1 - aL + aH, 2, 2, P.skin);
-  if (q.spear) { const sx = x0 + tw + 1, sy = top + 1 - aL + aH; line(sx, sy + 4, sx, sy - 22, TOOL.shaft, 1); R(sx - 1, sy - 25, 2, 3, TOOL.flint); R(sx, sy - 25, 1, 1, TOOL.flintL); }
-  const H = B.head, W = H, hx = Math.round(cx - W / 2), hy = B.headY + bob + (q.tired > 0.66 ? 1 : 0) + B.stoop;
-  R(hx + 1, hy, W - 2, H, P.skin); R(hx, hy + 1, W, H - 2, P.skin); R(hx + 1, hy + H - 1, W - 2, 1, P.skinD);
-  if (back) { R(hx, hy - 1, W, long ? H + 3 : H - 1, P.hair); R(hx + 1, hy - 1, W - 3, 1, P.hairL); R(hx, hy, 1, long ? H + 2 : H - 2, P.hairD); return; }
-  R(hx, hy - 1, W, 3, P.hair); R(hx + 1, hy - 1, W - 3, 1, P.hairL);
-  R(hx - 1, hy + 1, 1, long ? H + 2 : 3, P.hair); R(hx + W, hy + 1, 1, long ? H + 2 : 3, P.hair);   // a los costados (largo, sobre los hombros)
-  const ex = q.lookX, ey = Math.round(H * 0.45) - Math.round(q.lookUp);   // los ojos miran para donde está lo que le llama la atención
-  const e1 = hx + Math.round(W * 0.25) + ex, e2 = hx + W - 1 - Math.round(W * 0.25) - 1 + ex;
-  if (q.bl) { R(e1, hy + ey + 1, 2, 1, P.eye); R(e2, hy + ey + 1, 2, 1, P.eye); }
-  else { R(e1, hy + ey, 1, 2, P.eye); R(e2 + 1, hy + ey, 1, 2, P.eye); R(e1 + 1, hy + ey, 1, 1, P.white); R(e2, hy + ey, 1, 1, P.white); }
-  R(hx, hy + Math.round(H * 0.68), 1, 1, P.blush); R(hx + W - 1, hy + Math.round(H * 0.68), 1, 1, P.blush); R(hx + Math.round(W / 2) - 1, hy + Math.round(H * 0.8), 2, 1, P.mouth);
+  const cx = 16 + sway, hipY = B.hip + bob, tw = kid ? 6 : F ? 6 : 8, x0 = cx - tw / 2, tired = q.tired > 0.66 ? 1 : 0;
+  const lift = [moving && sw > 0.2 ? Math.round(sw * (run ? 3 : 2)) : 0, moving && sw < -0.2 ? Math.round(-sw * (run ? 3 : 2)) : 0];
+  const lw = kid ? 2 : 3, lx = [cx - lw - (kid ? 0 : 0), cx + (kid ? 0 : 0)];
+  if (o.load === 'pack' && !back) { R(cx - 5, B.sh - 2 + bob, 10, 3, MEAT[2]); R(cx - 5, B.sh - 2 + bob, 10, 1, MEAT[4]); }
+  // piernas y botas: la que está en el aire muestra la suela más arriba
+  for (const i of [0, 1]) {
+    const x = lx[i], y = B.ank - lift[i], T = P.pants, K = P.boot, d = lift[i] ? -1 : 0;
+    for (let j = hipY; j < y; j++) { R(x, j, lw, 1, T[3 + d]); R(i ? x + lw - 1 : x, j, 1, 1, T[2 + d]); }
+    R(i ? x : x + lw - 1, hipY, 1, y - hipY, T[1]);                        // la sombra entre las piernas
+    if (!kid) R(x, y - 1, lw, 1, K[4 + d]);
+    R(x - (i ? 0 : 1) * (kid ? 0 : 0), y, lw, 2, K[3 + d]); R(x, y + 1, lw, 1, K[1]); if (!back) R(x + (i ? 0 : lw - 2), y, 1, 1, K[4]);
+  }
+  const top = B.sh - 1 + bob - q.breathe + tired, waist = hipY - 1, hem = F ? B.ank - (kid ? 1 : 2) + bob : hipY + 1, sk = moving ? sw * 0.8 : 0;
+  const aL = moving ? Math.round(-sw * (run ? 2 : 1)) : 0;
+  if (F && st.hair !== 'bun' && !back) lock(P, st, kid, cx, B.headY + bob + tired + B.stoop, true);
+  skirt(P, S, cx, waist, hem, tw - 1, cx - tw / 2 - (F ? 1.4 : 0.3) + sk, cx + tw / 2 + (F ? 1.4 : 0.3) + sk, st);
+  if (st.apron && !back) for (let y = waist + 1; y < hem - 1; y++) { R(cx - 2, y, 4, 1, P.linen[3]); R(cx - 2, y, 1, 1, P.linen[4]); R(cx + 1, y, 1, 1, P.linen[2]); }
+  for (let y = top; y <= waist; y++) { const j = y - top, w = j === 0 ? tw - 2 : y > waist - 3 && !kid ? tw - (F ? 1 : 1) : tw; cloth(S, cx - w / 2 + (w % 2 ? 0.5 : 0), y, w, j < 2 ? 4 : y > waist - 2 ? 2 : 3); }
+  R(x0 + 1, waist, tw - 2, 1, P.belt[3]); if (!back) R(cx - 1, waist, 2, 1, GOLD[4]);
+  if (!back) { R(cx - 1, top, 2, 1, P.skin[2]); R(cx - 2, top, 1, 1, P.linen[4]); R(cx + 1, top, 1, 1, P.linen[4]); R(cx - 1, top + 1, 2, 1, F ? P.linen[3] : P.skin[2]); if (!kid && !F) R(cx - 1, top + 2, 1, 1, P.linen[2]); }
+  // brazos: manga hasta el codo, antebrazo y mano
+  const aH = Math.round(B.arm), aw = kid ? 1 : 2, carry = o.load === 'grass' && !back;
+  for (const i of [0, 1]) {
+    const x = i ? cx + Math.ceil(tw / 2) - (F && !kid ? 0 : 0) : cx - Math.ceil(tw / 2) - aw, y = top + 1 + (i ? -aL : aL), sl = Math.round(aH * 0.5);
+    if (carry) { R(x, y, aw, sl, S[2]); continue; }
+    R(x, y, aw, sl + 1, S[3]); R(x, y, aw, 1, S[4]); R(i ? x + aw - 1 : x, y + 1, 1, sl, S[2]);
+    R(x, y + sl + 1, aw, aH - sl, P.skin[3]); R(i ? x + aw - 1 : x, y + sl + 1, 1, aH - sl, P.skin[2]); R(x, y + aH, aw, 1, P.skin[4]);
+  }
+  if (carry) { grass(cx, top + 6, 10); R(cx - 4, top + 6, 3, 2, P.skin[3]); R(cx + 1, top + 6, 3, 2, P.skin[3]); }
+  if (o.load === 'pack' && back) { pack(cx + 1, top + 1); }
+  if (o.load === 'game') game(cx - 2, top - 1, o);
+  if (o.sword) back ? sword(cx + 4, waist) : sword(cx + tw / 2 + 2, waist);
+  if (q.spear) { const sx = cx + tw / 2 + 1, sy = top + aH - aL; spearAt(sx, sy, -PI / 2, 17, 8); hand(P, sx + 1, sy); }
+  const hy = B.headY + bob + tired + B.stoop;
+  if (!B.kid) R(cx - 1, top - 1, 2, 1, P.skin[2]);
+  face(P, st, o, back ? 'up' : 'down', cx - 4, hy, { bl: q.bl, lookX: q.lookX, up: q.lookUp > 0.5 ? 1 : 0 });
+  if (F && st.hair === 'bun') { const C = P.face; if (back) { R(cx - 2, hy + 1, 4, 4, C.h); R(cx - 1, hy, 2, 1, C.H); R(cx - 2, hy + 1, 3, 1, C.H); R(cx - 2, hy + 4, 4, 1, C.G); } else { R(cx - 2, hy - 2, 4, 2, C.h); R(cx - 1, hy - 2, 2, 1, C.H); } }
+  else if (F) lock(P, st, kid, cx, hy, !back, true);
+}
+// El pelo largo de frente (dos mechones que caen a los costados, o la trenza sobre un hombro) y de espaldas (toda la melena).
+function lock(P, st, kid, cx, hy, front, over = false) {
+  const C = P.face, n = kid ? 4 : 6, y0 = hy + (kid ? 6 : 8);
+  if (front && !over) return;
+  if (st.hair === 'braid') {
+    const x = front ? cx + 2 : cx - 1;
+    for (let j = 0; j < n + 1; j++) { R(x, y0 + j, 2, 1, j % 2 ? C.g : C.h); if (j % 2 === 0) R(x + (j % 4 ? 1 : 0), y0 + j, 1, 1, C.H); }
+    R(x, y0 + n, 2, 1, '#c8503e'); R(x, y0 + n + 1, 2, 1, C.g);
+    return;
+  }
+  if (front) { for (const i of [0, 1]) { const x = i ? cx + 3 : cx - 5; for (let j = -2; j < n - 1; j++) { R(x, y0 + j, 2, 1, C.h); R(i ? x + 1 : x, y0 + j, 1, 1, C.g); } R(i ? x : x + 1, y0 + n - 1, 1, 1, C.g); } return; }
+  for (let j = 0; j < n; j++) { const e = j > n - 2 ? 1 : 0; for (let i = e; i < 8 - e; i++) R(cx - 4 + i, y0 + j, 1, 1, i === 0 || i === 7 ? C.G : (i * 3 + (j >> 1)) % 5 === 0 || j === n - 1 ? C.g : C.h); }
 }
