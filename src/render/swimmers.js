@@ -3,11 +3,11 @@
 // pasó; encima, la onda del coletazo que corre de la cabeza a la cola, más rápida y más amplia cuando huye o persigue.
 const ST = new WeakMap();
 // c: la criatura; hx, hy: su cabeza (en casillas); n: puntos; seg: largo de cada tramo (casillas); fast: apurado.
-export function swimChain(c, hx, hy, n, seg, dt, fast, f) {
+export function swimChain(c, hx, hy, n, seg, dt, fast, f, dir = [f, 0], wave = 1) {
   let s = ST.get(c);
   if (!s || s.n !== n || Math.hypot(s.p[0][0] - hx, s.p[0][1] - hy) > seg * n * 3) {
     s = { n, ph: Math.random() * 6, p: [] };
-    for (let i = 0; i < n; i++) s.p.push([hx - f * i * seg, hy]);
+    for (let i = 0; i < n; i++) s.p.push([hx - dir[0] * i * seg, hy - dir[1] * i * seg]);
     ST.set(c, s);
   }
   const P = s.p, moved = Math.hypot(P[0][0] - hx, P[0][1] - hy);
@@ -15,11 +15,11 @@ export function swimChain(c, hx, hy, n, seg, dt, fast, f) {
   for (let i = 1; i < n; i++) {                                         // cada punto va detrás del anterior, a su distancia
     const a = P[i - 1], b = P[i], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
     if (d > seg) { b[0] = a[0] + dx / d * seg; b[1] = a[1] + dy / d * seg; }
-    else if (d < seg * 0.3 && moved < 1e-4) { b[0] += (a[0] - f * seg - b[0]) * 0.02; }   // quieto: se estira despacio hacia atrás
+    else if (d < seg * 0.3 && moved < 1e-4) { b[0] += (a[0] - dir[0] * seg - b[0]) * 0.02; b[1] += (a[1] - dir[1] * seg - b[1]) * (dir[1] ? 0.02 : 0); }   // quieto: se estira despacio hacia atrás
   }
   const speed = moved / Math.max(dt / 1000, 1e-3) / seg;                 // tramos por segundo
   s.ph += (dt / 1000) * (fast ? 16 : 4 + Math.min(8, speed * 1.5));
-  const amp = (fast ? 0.55 : 0.25 + Math.min(0.3, speed * 0.05)) * seg;
+  const amp = (fast ? 0.55 : 0.25 + Math.min(0.3, speed * 0.05)) * seg * wave;
   // con la onda: cada punto se corre de costado (perpendicular a su tramo), más hacia la cola
   return P.map((p, i) => {
     const q = P[Math.max(0, i - 1)], r = P[Math.min(n - 1, i + 1)], dx = r[0] - q[0], dy = r[1] - q[1], d = Math.hypot(dx, dy) || 1;

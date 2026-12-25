@@ -17,6 +17,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 - **Las cuevas y el volcán son parte de la montaña** (24 dic): los forma la misma roca del terreno, nunca un dibujo apoyado encima.
 - **Los cultivos son parte del suelo** (24 dic): la tierra arada y el trigo salen del terreno, no son un dibujo apoyado encima ni casillas repetidas.
+- **Todo lo que está en el suelo sale del suelo** (25 dic): hormigueros, madrigueras, nidos y caminos. Y **las piedras y minerales son parte de la misma roca** que las cuevas y montañas, que le quedaron "hermosas": esas son la referencia, no se cambian.
 - Los mundos nuevos empiezan **sin personas**. Aldeanos y pueblos solo aparecen si quien juega los pone (Vida → Aldeano). No llegan pueblos solos.
 - Los aldeanos construyen todo ellos. No hay pestaña Construir.
 - Los lagos son siempre de agua dulce y con peces limitados. El mar es salado y siempre tiene peces.
@@ -49,6 +50,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Se mueven con cuerpo físico, como en Rain World. Un trepador va siempre por el tronco, nunca en diagonal por el aire.
 - Las golondrinas anidan bajo el alero de una casa, en un peñasco o en un árbol; nunca en el volcán.
 - **Nombres que conoce cualquiera:** jaguar, cocodrilo, trucha, carpa, caballa, garza (no yaguareté, yacaré ni tararira). El macho de la vaca es el toro. Crías: ternero, lobito, osito, conejito, cervatillo, jabalí bebé.
+- **Los peces, vistos desde arriba** cuando nadan (2026-12-25), con los colores de su especie.
 
 ## A dónde va
 
