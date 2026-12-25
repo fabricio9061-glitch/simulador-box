@@ -232,6 +232,10 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 6. Botón en `ui/tools.js`, ícono (los grandes salen solos de su cuerpo; los chicos, sumándolos a `POSE` de `render/portrait.js`), grupo en `render/chart.js`, ficha.
 7. Simular un año en tres semillas: tiene que comer, criar y ser cazada.
 
+### El cerdolí y las cruzas (v336)
+
+`data/cerdoli.js` tiene la especie entera y las reglas de la cruza, y `main.js` lo importa primero: suma el cerdolí a `SPECIES`, `FOODWEB` y las presas antes de que otro módulo arme sus listas. `genes.blood` va de 0 (cerdo) a 1 (jabalí) y `offspring` dice qué nace. Para preguntar "¿es de los suyos?" (manada, juegos, contagio, peleas) usá `kindred(a, b)`, no `id === id`: el cerdolí anda con cerdos y con jabalíes. `Family.mix` guarda las especies de la madre y del padre, y `grid.eth.cruza` cuenta las cruzas de las que nació un cerdolí.
+
 ## Probar
 
 `node herramientas/revisar.mjs` abre el juego entero, simula y saca capturas; las opciones están al principio del archivo. Pide Playwright, que no es parte del juego (el repositorio no tiene `package.json`): `npm i --no-save playwright && npx playwright install chromium`, sin subir `node_modules`.
