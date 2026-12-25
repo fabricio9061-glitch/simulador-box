@@ -66,6 +66,8 @@ const has = (w, e) => e != null && w.has(e, 'Structure');
 // Qué receta conviene hacer ahora (o null): pan si falta comida buena, herramientas hasta tener una cada dos adultos.
 export function wantedRecipe(w, village, store, adults) {
   if (!store) return null;
+  const O = village.order;                                             // lo que otro pueblo encargó se aparta: no se gasta en el taller (royal-needs.js)
+  if (O && countOf(store, O.item) > 0) store = { ...store, items: { ...store.items, [O.item]: Math.max(0, countOf(store, O.item) - 8) } };
   const hoe = wantedHoe(w, village, store, adults, has(w, village.smithy));   // sin azada no se ara
   if (hoe) return hoe;
   if (has(w, village.mill) && countOf(store, 'wheat') >= 6 && countOf(store, 'bread') < adults * 3) return 'bread';

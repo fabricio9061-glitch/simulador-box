@@ -525,6 +525,7 @@ export function thoughtP(w, e, tick) {
     case 'HuntGame': return 'Salgo a cazar para la aldea.';
     case 'Extinguish': return '¡Fuego! Hay que apagarlo.';
     case 'Rescue': return '¡Hay un chico en el fuego! Lo saco.';
+    case 'Expel': return 'Eso es nuestro: voy a decirle que se vaya.';
     case 'Defend': return '¡A defender la aldea!';
     case 'Mourn': return 'Extraño a quien se fue...';
   }

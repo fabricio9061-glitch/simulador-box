@@ -54,6 +54,8 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Su inteligencia tiene que subir hasta "un 10": piensan antes de construir, recuerdan peligros, planean el invierno, aprenden, se ayudan.
 - Tienen que verse del mismo estilo que los animales (no cabezones).
 
+- Los reinos compiten por los recursos: "Sacar recursos en tierra ajena traería conflictos. que compitan por recursos" (25 dic 2026). El conflicto sale de hechos que se ven (alguien sacó algo y lo vieron), nunca de incidentes inventados.
+
 ## Los animales
 
 - Cada especie, con **conductas propias** de su especie real; no reflejos iguales para todas.

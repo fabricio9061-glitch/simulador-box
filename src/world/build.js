@@ -126,7 +126,7 @@ function nearHouse(grid, x, y) {
   }
   return false;
 }
-export function findResource(grid, item, x, y, tick, maxDist = 45) {
+export function findResource(grid, item, x, y, tick, maxDist = 45, bar = null) {   // bar: cuánto le cuesta ir a esa casilla por ser de otro reino (claims.js)
   const res = RESOURCES[item], r = maxDist;
   const fruit = item === 'wood' ? grid.plantK : null;                // los frutales dan todos los años: a esos no se los tala si hay otro
   const hives = item === 'wood' && grid.hives?.length ? new Set(grid.hives.map(h => h.y * grid.w + h.x)) : null;   // los árboles con panal, mejor no
@@ -141,6 +141,7 @@ export function findResource(grid, item, x, y, tick, maxDist = 45) {
       if (item === 'wood' && nearHouse(grid, tx, ty)) d -= 8;          // cortafuegos: primero los árboles pegados a las casas
       if (hives?.has(i)) d += 30;
       if (fruit?.[i]) { if (inOrchard(grid, i)) continue; d += 30; }
+      if (bar && d < bd) { const far = bar(i); if (far) d += far; }
       if (d < bd && (ore || item === 'wood' || canQuarry(grid, i))) { bd = d; best = i; }   // sin rocas sueltas a mano, la sierra: solo donde le queda piedra
     }
   }
