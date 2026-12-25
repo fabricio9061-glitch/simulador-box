@@ -4,12 +4,13 @@
 // casilla con flores de verdad (grid.flower): de ahí sacan néctar las abejas y las mariposas.
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=302';
-import { windAt } from './grass.js?v=302';
-import { dugAt } from './ground.js?v=302';
-import { onCliff } from './mountain.js?v=302';
+import { half } from './plants.js?v=303';
+import { windAt } from './grass.js?v=303';
+import { dugAt } from './ground.js?v=303';
+import { onCliff } from './mountain.js?v=303';
 import { hash } from '../core/rng.js';
 import { FLOWERS, bloomOf } from '../world/insects.js';
+import { rimOf } from './pick-rim.js';
 
 const UP = 14;                                                            // lo que las altas sobresalen de su casilla
 const GREEN = ['#2c5a38', '#3f7a3c', '#5c9c42', '#86bf52'];
@@ -61,17 +62,28 @@ function flowerTile(kind, stage, variant, fr) {
 }
 
 // Flores del suelo. snowy: cuánta nieve hay (bajo la nieve no se ven).
-export function drawFlowers(ctx, grid, cam, vw, vh, snowy, now = 0) {
+const stageOf = (k, b, season) => (FLOWERS[k].id === 'dandelion' && season === 2 ? 3 : b > 0.5 ? 2 : b > 0.15 ? 1 : 0);
+const artOf = (grid, i, k, stage, fr) => { const tx = i % grid.w, ty = (i / grid.w) | 0, seed = grid.map.seed ?? 0;
+  return { img: flowerTile(k, stage, Math.floor(hash(tx, ty, seed + 831) * 9), fr), dx: Math.round((hash(tx, ty, seed + 832) - 0.5) * 8), dy: Math.round((hash(tx, ty, seed + 833) - 0.5) * 6) - UP }; };   // corridas de a poco, que no se note la cuadrícula
+const hidden = (grid, i) => dugAt(i) || onCliff(grid.map, i);
+// Qué parte del mapa ocupa el dibujo de la flor, en casillas (para tocarla). null: ahora no se ve.
+export function flowerSeen(grid, i, snowy) {
+  const k = grid.flower?.[i], season = grid.season ?? 0; if (!k || snowy > 0.5 || season === 3 || hidden(grid, i)) return null;
+  const a = artOf(grid, i, k, stageOf(k, bloomOf(grid, k), season), 1), b = rimOf(a.img), tx = i % grid.w, ty = (i / grid.w) | 0;
+  return { x0: tx + (a.dx + b.x0) / 16, x1: tx + (a.dx + b.x1) / 16, y0: ty + (a.dy + b.y0) / 16, y1: ty + (a.dy + b.y1) / 16 };
+}
+export function drawFlowers(ctx, grid, cam, vw, vh, snowy, now = 0, picked = -1) {
   if (!grid.flower || cam.z < 1.1 || snowy > 0.5 || (grid.season ?? 0) === 3) return;
   const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8, season = grid.season ?? 0;
   const x0 = Math.max(0, Math.floor(-cam.x / t)), y0 = Math.max(0, Math.floor(-cam.y / t));
   const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t)), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t));
-  const bloom = FLOWERS.map((f, k) => (f ? bloomOf(grid, k) : 0)), seed = grid.map.seed ?? 0;
+  const bloom = FLOWERS.map((f, k) => (f ? bloomOf(grid, k) : 0));
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    const i = ty * grid.w + tx, k = grid.flower[i]; if (!k || dugAt(i) || onCliff(grid.map, i)) continue;
-    const b = bloom[k], stage = FLOWERS[k].id === 'dandelion' && season === 2 ? 3 : b > 0.5 ? 2 : b > 0.15 ? 1 : 0;
-    if (!hd && stage < 2) continue;
-    const img = flowerTile(k, stage, Math.floor(hash(tx, ty, seed + 831) * 9), hd ? windAt(tx, ty, now / 1000) : 1);
-    ctx.drawImage(hd ? img : half(img), cam.x + tx * t + Math.round((hash(tx, ty, seed + 832) - 0.5) * 8) * S, cam.y + ty * t + (Math.round((hash(tx, ty, seed + 833) - 0.5) * 6) - UP) * S, t, t + UP * S);   // corridas de a poco, que no se note la cuadrícula; de lejos, la misma a la mitad
+    const i = ty * grid.w + tx, k = grid.flower[i]; if (!k || hidden(grid, i)) continue;
+    const stage = stageOf(k, bloom[k], season);
+    if (!hd && stage < 2 && i !== picked) continue;
+    const { img, dx, dy } = artOf(grid, i, k, stage, hd ? windAt(tx, ty, now / 1000) : 1), x = cam.x + tx * t + dx * S, y = cam.y + ty * t + dy * S;
+    ctx.drawImage(hd || i === picked ? img : half(img), x, y, t, t + UP * S);   // de lejos, la misma a la mitad
+    if (i === picked) { const r = rimOf(img).c; ctx.drawImage(r, x - S, y - S, r.width * S, r.height * S); }
   }
 }

@@ -177,10 +177,10 @@ function quarry({ cx, foot, stage, to, sd }) {
   };
 }
 const clamp01 = v => Math.max(0, Math.min(1, v));
-// stage 0 sirve para el borde amarillo de una casilla de sierra que todavía nadie tocó.
-export function quarryDig(grid, i) {
-  const W = grid.w, x = i % W, y = (i / W) | 0, q = grid.quarry, n = Math.min(QUARRY_LOADS, q?.[i] ?? 0), to = n ? [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => q[i + a + b * W] > 0) : [];
-  const p = { cx: x * G + 4, foot: y * G + 7.5, stage: n || QUARRY_LOADS, to, sd: Math.floor(hash(x, y, 419) * 9999) };
+// alone: la casilla entera y sola, para el borde amarillo de la elegida (también si todavía nadie la picó).
+export function quarryDig(grid, i, alone = false) {
+  const W = grid.w, x = i % W, y = (i / W) | 0, q = grid.quarry, n = Math.min(QUARRY_LOADS, q?.[i] ?? 0), to = n && !alone ? [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => q[i + a + b * W] > 0) : [];
+  const p = { cx: x * G + 4, foot: y * G + 7.5, stage: alone ? QUARRY_LOADS : n, to, sd: Math.floor(hash(x, y, 419) * 9999) };
   return { key: 'qua' + i, sig: `${n}|${to.join(';')}`, make: quarry, p, x0: x * G - 3, x1: x * G + 11, y0: y * G - 3, y1: y * G + 11 };
 }
 

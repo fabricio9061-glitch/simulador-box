@@ -3,7 +3,7 @@ import { growMul } from './seasons.js';
 import { B } from './biomes.js';
 import { ashMul } from './volcano.js';
 import { treeAt } from './trees.js';
-import { canPlow } from './ground.js';
+import { canPlow, byStone } from './ground.js';
 import { growField } from './townplan.js';
 
 // Estados de una casilla de granja.
@@ -58,7 +58,7 @@ export function farmSystem(grid, tick) {
   const step = 20 / (GROW_DAYS * TICKS_PER_DAY) * growMul(grid);   // estación y lluvia
   for (let k = grid.farmList.length - 1; k >= 0; k--) {
     const i = grid.farmList[k];
-    if (!grid.passable(i % grid.w, (i / grid.w) | 0)) {             // quedó bajo el agua al pintar
+    if (!grid.passable(i % grid.w, (i / grid.w) | 0) || (grid.farm[i] <= FARM.TILLED && byStone(grid, i))) {   // quedó bajo el agua al pintar, o pegado a una piedra que lo tapa
       grid.farm[i] = FARM.NONE; grid.farmList.splice(k, 1); continue;
     }
     if (grid.cropHurt?.has(i) && grid.farm[i] !== FARM.SOWN && grid.farm[i] !== FARM.RIPE) grid.cropHurt.delete(i);   // cosechado o perdido: arranca de cero
