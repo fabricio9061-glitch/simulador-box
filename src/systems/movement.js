@@ -50,7 +50,7 @@ export function movementSystem(w, grid, tick = 0) {
     if (!m.path.length || br?.hes) {                                  // (el que duda se frena un momento: ai/utility.js)                                             // sin camino: frena (no queda deslizándose)
       m.run = false;
       m.from = null;
-      if (!m.path.length && w.has(e, 'Health')) collide(w, grid, e, m, p, p.x, p.y, SPECIES[w.get(e, 'Species').id], true, tick);   // quedó metido en algo (lo soltaron ahí, creció un árbol): sale de a poco
+      if (!m.path.length && !m.out && !m.swim && w.has(e, 'Health')) collide(w, grid, e, m, p, p.x, p.y, SPECIES[w.get(e, 'Species').id], true, tick);   // quedó metido en algo (lo soltaron ahí, creció un árbol): sale de a poco
       if (m.vx || m.vy) { m.vx *= 0.5; m.vy *= 0.5; if (Math.abs(m.vx) + Math.abs(m.vy) < 0.002) m.vx = m.vy = 0; }
       continue;
     }

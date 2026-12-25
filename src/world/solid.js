@@ -146,7 +146,7 @@ const R = { duck: 0.12, frog: 0.05, heron: 0.12, tortoise: 0.14, turtle: 0.16, a
 const CLIMBS = new Set(['monkey', 'jaguar', 'owl', 'swallow']);
 export const walker = c => R[c.k] != null && !c.gone && !c.away && !(c.z > 0.12) && c.cp == null && !c.climb && !c.nest?.on;
 export function critterSolid(grid, w, c, x0, y0, tick) {
-  if (!walker(c) || (c.young && c.mom && c.mom.carry)) return;
+  if (!walker(c) || c.out || (c.young && c.mom && c.mom.carry)) return;
   const dx = c.x - x0, dy = c.y - y0, step = Math.hypot(dx, dy);
   if (step > 0.6) return;                                                 // lo soltaron en otro lado, o voló
   const v = c.via?.[0], gx = v ? v[0] : c.tx, gy = v ? v[1] : c.ty;

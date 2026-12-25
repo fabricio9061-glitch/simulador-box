@@ -45,7 +45,7 @@ import { whaleText } from './world/whales.js';
 import { shoalText } from './world/pond-life.js';
 import { duckText } from './world/critters.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
-import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
+import { releaseBats, releaseSmall } from './world/release-more.js?v=282';
 import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=279';
 import { planktonMean } from './world/plankton.js';
 import { drawAlgae } from './render/algae.js?v=279';
@@ -112,6 +112,7 @@ import { keepApart } from './world/bodies-apart.js';
 import { dietText } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
+import { ecsOut, landedOn } from './world/anywhere.js';
 import { bareRock } from './world/bare-rock.js';
 import { deathSystem } from './systems/death.js';
 import { TILE } from './render/terrain-render.js?v=239';
@@ -141,7 +142,7 @@ import * as feats from './core/achievements.js?v=280';
 import { medal } from './ui/medals.js?v=280';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 281;
+export const VERSION = 282;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -453,7 +454,7 @@ function simulate() {
   commonsSystem(world, grid, towns, tick, rng);                 // el fogón de la plaza, las colmenas del colmenar
   agingSystem(world);
   aiSystem(sim);
-  movementSystem(world, grid, tick); keepApart(world, grid, tick); ecsSwim(world, grid, tick);
+  movementSystem(world, grid, tick); keepApart(world, grid, tick); ecsSwim(world, grid, tick); ecsOut(world, grid, tick);
   boatSystem(world, grid);
   reproductionSystem(sim, stats);
   hatchSystem(sim, stats);
@@ -1261,35 +1262,38 @@ function bugTool(sx, sy, first) {
   if (!first) return;
   if (tool.bug === 'anthill') {
     const a = placeAnthill(grid, tx, ty);
-    toast(a ? `Nuevo hormiguero: el ${a.name}. Sus hormigas hacen filas hasta la comida que encuentran` : 'El hormiguero va en tierra con pasto, lejos de otro hormiguero, de árboles, caminos, campos y casas');
+    toast(a ? Math.hypot(a.x - tx, a.y - ty) > 6 ? `Ahí no se puede cavar: la reina voló hasta la tierra buena más cercana y fundó el ${a.name}` : `Nuevo hormiguero: el ${a.name}. Sus hormigas hacen filas hasta la comida que encuentran` : 'En este mapa no queda tierra con pasto libre para un hormiguero');
     return;
   }
   if (tool.bug === 'fish') { toast(releaseFish(grid, tx, ty)); return; }
   if (tool.bug === 'duck' || tool.bug === 'frog') { toast(releaseCritters(grid, tool.bug, tx, ty)); return; }
+  const burns = { shark: '¡Un tiburón en la lava!', whale: '¡Una ballena en la lava!', krill: '¡Krill en la lava!' }[tool.bug];   // no caminan: no tienen cómo salir
+  if (burns && landedOn(grid, tx, ty) === 'lava') { releaseHunter(grid, tool.bug, tx, ty, Math.random, world); toast(`${burns} No tiene cómo salir`); return; }
   if (['owl', 'eagle', 'vulture', 'heron', 'swallow', 'shark', 'anteater', 'tortoise', 'turtle', 'crab', 'monkey', 'jaguar', 'caiman', 'whale', 'krill'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
   if (tool.bug === 'hive') {
     const h = placeHive(grid, tx, ty);
-    toast(h ? `Nuevo panal: el ${h.name}. De día sus abejas salen a buscar flores` : 'Los panales cuelgan de árboles de hoja (robles, abedules, acacias): tocá cerca de uno que no tenga panal');
+    toast(h?.flew ? `El enjambre vuela hasta el árbol de hoja más cercano y arma ahí el ${h.name}` : h ? `Nuevo panal: el ${h.name}. De día sus abejas salen a buscar flores` : 'Los panales cuelgan de árboles de hoja (robles, abedules, acacias): en este mapa no queda ninguno libre');
     return;
   }
   if (tool.bug === 'bat') { toast(releaseBats(grid, tx, ty)); return; }
   const NAMES = { butterfly: 'mariposas', hopper: 'saltamontes', cricket: 'grillos', caterpillar: 'orugas', fly: 'moscas' };
   if ((grid.season ?? 0) === 3) { toast(`En invierno no hay ${NAMES[tool.bug]}: vuelven en primavera`); return; }
-  let [bx, by] = [tx, ty];
-  if (map.bio[ty * map.W + tx] < FIRST_LAND) { const l = nearestLand(grid, tx, ty); if (!l) return; [bx, by] = l; }   // en el agua: aparecen en la orilla más cercana
-  if (tool.bug === 'cricket' || tool.bug === 'caterpillar' || tool.bug === 'fly') toast(releaseSmall(grid, tool.bug, bx, by, clock.tick));
-  else releaseBugs(grid, tool.bug, bx, by, clock.tick);
+  if (tool.bug === 'cricket' || tool.bug === 'caterpillar' || tool.bug === 'fly') toast(releaseSmall(grid, tool.bug, tx, ty, clock.tick));
+  else releaseBugs(grid, tool.bug, tx, ty, clock.tick);
 }
 function spawnAt(sx, sy) {
-  let [tx, ty] = tileAt(sx, sy);
+  const [tx, ty] = tileAt(sx, sy);
   if (!grid.inside(tx, ty)) return;
-  if (!grid.passable(tx, ty)) {                                        // en el agua o en la roca: aparece en el lugar libre más cercano (nadó o bajó)
-    const l = nearestLand(grid, tx, ty, (x, y) => grid.passable(x, y)); if (!l) return;
-    [tx, ty] = l; toast(`${tool.spawn === 'human' ? 'La persona' : 'El animal'} cayó donde no se puede estar y fue hasta el lugar firme más cercano`);
-  }
   if (tool.spawn === 'human') { const e = summonVillager(tx, ty); if (e != null) selected = e; return; }
   selected = spawnAnimal(world, rng, tool.spawn, tx, ty, { ageFrac: 0.3 });
+  dropped(selected, tx, ty, displayName(world, selected));
   if (SPECIES[tool.spawn].tameable && penOf(grid, world.get(selected, 'Position')) >= 0) world.add(selected, 'Livestock', { milk: 0, led: false, penned: true });
+}
+// Cae justo donde se tocó, sea lo que sea: del agua sale nadando y de la lava, la cumbre o un muro, por donde pueda (world/anywhere.js).
+function dropped(e, tx, ty, who) {
+  const on = landedOn(grid, tx, ty); if (!on) return;
+  world.get(e, 'Mover')[on === 'water' ? 'swim' : 'out'] = 1;
+  toast({ lava: `¡${who} en la lava! Corre a salir, si llega`, water: `${who} en el agua: nada hacia la orilla. Si está muy lejos, se ahoga`, out: `${who}: busca por dónde bajar a tierra firme` }[on]);
 }
 // Invocar un aldeano: aparece con una nubecita de polvo (sin rayos de luz). El primero funda el lugar de reunión.
 // Llega con 3 bayas en la mano y nada más: el lugar donde aparece es solo un punto de reunión en el suelo.
@@ -1318,7 +1322,11 @@ function newTown(tx, ty) {
   (village.log ??= []).push({ day: clock.day, text: `El ${realmName(capitalOf(village, v))} tiene un pueblo nuevo: ${v.faction.name}` });
   return v;
 }
-function summonVillager(tx, ty) {
+function summonVillager(px, py) {
+  // la persona aparece donde se tocó (px, py); si ahí no se puede vivir, el pueblo se arma en la tierra firme más cercana
+  const land = grid.passable(px, py) ? [px, py] : nearestLand(grid, px, py, (x, y) => grid.passable(x, y), Math.max(grid.w, grid.h));
+  if (!land) { toast('En este mapa no hay tierra firme donde armar un pueblo'); return null; }
+  const [tx, ty] = land, odd = tx !== px || ty !== py;
   const first = !village;
   let town = first ? null : townFor(tx, ty), founded = false;
   if (!first && !town) {                                               // lejos de todo pueblo: arman uno nuevo ahí
@@ -1335,7 +1343,7 @@ function summonVillager(tx, ty) {
   town ??= village;
   let men = 0, women = 0;
   for (const p of world.query('Person', 'Health')) if ((world.get(p, 'Home')?.village ?? 0) === (town.id ?? 0) && lifeStage(world, p) !== 'young') world.get(p, 'Sex').sex === 'M' ? men++ : women++;
-  const spot = first || founded ? (grid.nearbyTile(rng, tx, ty, 2) ?? [tx, ty]) : [tx, ty];
+  const spot = odd ? [px, py] : first || founded ? (grid.nearbyTile(rng, tx, ty, 2) ?? [tx, ty]) : [tx, ty];
   const e = spawnAnimal(world, rng, 'human', spot[0], spot[1], { ageFrac: 0.2, sex: men <= women ? 'M' : 'F' });
   assignHome(world, town, e);
   put(world.get(e, 'Inventory'), 'berries', 3);
@@ -1344,6 +1352,7 @@ function summonVillager(tx, ty) {
   sound.chime(first); feats.did('persona');
   if (founded) toast(`Lejos de todo pueblo, este aldeano funda ${town.faction.name}, un pueblo más del ${realmName(capitalOf(village, town))}. Poné más aldeanos cerca para que crezca`, 4500);
   if (first) { toast('Llegó tu primer aldeano: necesita comida y juntar madera para armar el campamento', 4500); tools.refresh(); (village.log ??= []).push({ day: clock.day, text: `La vida humana llegó al mundo: ${nameOf(world, e)}` }); seenLog = village.log.at(-1); }
+  if (odd) dropped(e, px, py, nameOf(world, e));
   villagers = count('human'); showPopulation();
   return e;
 }

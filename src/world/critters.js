@@ -54,6 +54,7 @@ import { bond } from '../ai/relations.js';
 import { encounter, view, metRecently } from '../ai/rank.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
+import { critterOut, landedOn } from './anywhere.js';
 import { eatAlgae, algaeOf } from './algae.js';
 import { taste, ate, mealFrac, idOf } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
@@ -223,6 +224,7 @@ export function critterSystem(w, grid, rng, tick) {
   for (const c of list) {
     if (c.gone || c.away || c.k === 'krill' || c.k === 'whale') continue;   // (los que migraron están lejos, en el sur; los del mar abierto: seaTick)
     if (critterSwim(grid, c, tick)) continue;                           // le hundieron el suelo: nada hasta la orilla
+    if (critterOut(grid, c, tick)) continue;                            // lo soltaron donde no se pisa (lava, cumbre, un muro): sale por su cuenta
     if (lavaRun(grid, c, tick)) continue;                               // ¡lava!, o quedó parado sobre el cono del volcán: se va
     if (fireRun(grid, c, tick)) continue;                               // ¡fuego! deja todo y se aleja de las llamas
     if (spoilStep(w, grid, rng, c, tick)) continue;                     // frente a otro por la comida, o esperando las sobras (ai/spoils.js)
@@ -1876,8 +1878,8 @@ function anteaterStep(grid, rng, o, tick, env) {
 
 // Herramientas: soltar un águila, un búho, golondrinas o un tiburón donde toca el jugador. Devuelve el texto del aviso.
 // La orilla más cercana a (x, y) (para los animales de tierra que se sueltan en el agua: nadan hasta ahí).
-export function nearestLand(grid, x, y, ok = (tx, ty) => grid.terrainPassable(tx, ty)) {
-  for (let r = 0; r <= 30; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+export function nearestLand(grid, x, y, ok = (tx, ty) => grid.terrainPassable(tx, ty), reach = 30) {
+  for (let r = 0; r <= reach; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
     const tx = x + dx, ty = y + dy;
     if (grid.inside(tx, ty) && ok(tx, ty)) return [tx, ty];
@@ -1888,10 +1890,8 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
   const list = grid.critters ??= [];
   if (kind === 'heron') return releaseHeron(grid, list, x, y, rng, grid.tickNow ?? 0);
   if (kind === 'whale' || kind === 'krill') { grid.critterState ??= newCritterState(); return releaseSea(grid, kind, x, y, rng, grid.tickNow ?? 0); }
-  let swam = '';                                                        // soltado en el agua: aparece en la orilla más cercana
-  if ((kind === 'anteater' || kind === 'jaguar' || kind === 'monkey' || kind === 'tortoise') && !(grid.inside(x, y) && grid.terrainPassable(x, y))) {
-    const l = nearestLand(grid, x, y); if (l) { [x, y] = l; swam = ' (cayó al agua y nadó hasta la orilla)'; }
-  }
+  // aparece justo donde se tocó: del agua sale nadando (flood.js); de la lava, la cumbre o un muro, caminando (anywhere.js)
+  const swam = { lava: '. ¡Cayó en la lava!', water: '. Cayó al agua: nada hacia la orilla', out: '. Busca por dónde bajar' }[landedOn(grid, x, y)] ?? '', many = swam.replace('Cayó', 'Cayeron').replace('nada ', 'nadan ').replace('Busca ', 'Buscan ');
   grid.critterState ??= newCritterState();
   if (kind === 'eagle' || kind === 'owl') {
     const taken = new Set(list.filter(c => c.k === kind && !c.gone).map(c => c.home));
@@ -1921,13 +1921,12 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
   }
   if (kind === 'swallow') {
     if ((grid.season ?? 0) >= 2) return 'Las golondrinas pasan el otoño y el invierno en el sur: vuelven en primavera';
-    if (!grid.terrainPassable(x, y)) return 'Las golondrinas vuelan sobre tierra: tocá un prado o un claro';
     if (!releaseSwallows(grid, w, rng, list, x, y)) return 'Las golondrinas no encontraron dónde hacer el nido';
     return 'Llegó una pareja de golondrinas: hace su nido de barro bajo un alero (o en las rocas) y caza moscas, mariposas, abejas y saltamontes al vuelo';
   }
   if (kind === 'tortoise') return releaseTortoise(grid, list, x, y, rng, grid.tickNow ?? 0, swam);
   if (kind === 'anteater') {
-    list.push(newAnteater(grid, rng, x + 0.5, y + 0.6));
+    list.push(newAnteater(grid, rng, x + 0.5, y + 0.6, { out: 1 }));
     return (liveHills(grid).length ? 'Un oso hormiguero: va de hormiguero en hormiguero comiéndose las hormigas' : 'Un oso hormiguero... pero no hay hormigueros: si no encuentra hormigas, se va a morir de hambre') + swam;
   }
   if (kind === 'shark') {
@@ -1955,33 +1954,37 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     if (!bt.length) return 'Los cangrejos viven en las playas junto al mar: en este mapa no hay playa';
     let best = -1, bd = Infinity;
     for (const i of bt) { const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y); if (d < bd) { bd = d; best = i; } }
-    const land = bd >= 1.5 && grid.inside(x, y) && grid.terrainPassable(x, y);   // en tierra: aparecen ahí y caminan hasta la playa
+    const land = bd >= 1.5;                                             // lejos de la playa: aparecen donde se tocó y van solos hasta la arena
     for (let k = 0; k < 4; k++) {
       const j = bt.filter(i => Math.hypot(i % grid.w - best % grid.w, ((i / grid.w) | 0) - ((best / grid.w) | 0)) < 4);
       const c = newCrab(grid, j[Math.floor(rng() * j.length)] ?? best, rng, { s: 'pick', t: 30, sex: k % 2 ? 'F' : 'M', born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 });
-      if (land) { c.x = x + 0.2 + rng() * 0.6; c.y = y + 0.3 + rng() * 0.6; c.s = 'home'; c.v = 0.05; }
+      if (land) { c.x = x + 0.2 + rng() * 0.6; c.y = y + 0.3 + rng() * 0.6; c.s = 'home'; c.v = 0.05; c.out = 1; }
       list.push(c);
     }
-    return land ? 'Cuatro cangrejos: caminan de costado hasta la playa más cercana para cavar sus cuevas en la arena' : 'Cuatro cangrejos cavaron sus cuevas en la playa: salen al atardecer y de noche';
+    return land ? swam ? `Cuatro cangrejos${many}` : 'Cuatro cangrejos: caminan de costado hasta la playa más cercana para cavar sus cuevas en la arena' : 'Cuatro cangrejos cavaron sus cuevas en la playa: salen al atardecer y de noche';
   }
   if (kind === 'turtle') {
     const sea = grid.lakes?.find(L => L.sea);
     if (!sea) return 'Las tortugas marinas viven en el mar: en este mapa no hay mar';
     const set = coastOf(grid, sea).set; let at = -1;
-    for (let r = 0; r <= 40 && at < 0; r++) for (let dy = -r; dy <= r && at < 0; dy++) for (let dx = -r; dx <= r; dx++) { const i = tileI(grid, x + dx + 0.5, y + dy + 0.5); if (set.has(i)) { at = i; break; } }
+    for (let r = 0; r <= Math.max(grid.w, grid.h) && at < 0; r++) for (let dy = -r; dy <= r && at < 0; dy++) for (let dx = -r; dx <= r; dx++) { const i = tileI(grid, x + dx + 0.5, y + dy + 0.5); if (set.has(i)) { at = i; break; } }
     if (at < 0) return 'Las tortugas marinas nadan en el mar, cerca de la costa';
-    const land = grid.inside(x, y) && grid.terrainPassable(x, y);       // en tierra: aparecen ahí y se arrastran hasta el mar
+    const land = at !== y * grid.w + x;                                 // lejos de la costa: aparecen donde se tocó y van solas hasta ahí
     for (const sex of ['F', 'M']) {
       const t = newTurtle(grid, at % grid.w + 0.5 + (sex === 'M' ? 0.8 : 0), ((at / grid.w) | 0) + 0.5, sex, rng, { born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 6, lastNest: -9 });
-      if (land) { t.tx = t.x; t.ty = t.y; t.x = x + 0.5 + (sex === 'M' ? 0.9 : 0); t.y = y + 0.6; t.face = t.tx >= t.x ? 1 : -1; t.s = 'back'; t.v = 0.012; }
+      if (land) { t.tx = t.x; t.ty = t.y; t.x = x + 0.5 + (sex === 'M' ? 0.9 : 0); t.y = y + 0.6; t.face = t.tx >= t.x ? 1 : -1; t.s = 'back'; t.v = 0.012; t.out = 1; }
       list.push(t);
     }
+    if (land && swam) return seaWet(grid, x + 0.5, y + 0.5) ? 'Una pareja de tortugas marinas mar adentro: nadan hacia la costa' : `Una pareja de tortugas marinas${many.replace(': nadan hacia la orilla', ' dulce: van a buscar el mar')}`;
     if (land) return 'Una pareja de tortugas marinas: se arrastran hasta el mar. En verano, de noche, la hembra vuelve a la playa a poner sus huevos';
     return beachOf(grid).tiles.length ? 'Una pareja de tortugas marinas: en verano, de noche, la hembra sale a la playa a poner sus huevos' : 'Una pareja de tortugas marinas... pero no hay playa de arena donde poner los huevos';
   }
-  if (kind === 'caiman') return releaseCaiman(grid, rng, list, x, y);
+  if (kind === 'caiman') {
+    const on = landedOn(grid, x, y), txt = releaseCaiman(grid, rng, list, x, y);
+    return on === 'lava' ? 'Un cocodrilo. ¡Cayó en la lava!' : seaWet(grid, x + 0.5, y + 0.5) ? 'Un cocodrilo en el mar: nada hasta el agua dulce más cercana' : txt;
+  }
   if (kind === 'jaguar') {
-    list.push(newJaguar(rng, x + 0.5, y + 0.6, { born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 3 }));
+    list.push(newJaguar(rng, x + 0.5, y + 0.6, { out: 1, born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 3 }));
     return 'Un jaguar: de día descansa en una rama y al atardecer sale a cazar monos, ciervos, jabalíes y conejos' + swam;
   }
   if (kind === 'monkey') {                                              // un mono: aparece en el piso y camina hasta los árboles
@@ -2007,10 +2010,11 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
     }
     const mates = mk.filter(c => c.troop === T.id && !c.young), males = mates.filter(c => c.sex === 'M').length;
     const sex = mates.length ? (males <= mates.length - males ? 'M' : 'F') : (rng() < 0.5 ? 'M' : 'F');   // equilibra la tropa
-    const m = newMonkey(rng, T.id, x + 0.5, y + 0.6, 0, { sex, born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 3 });
+    const m = newMonkey(rng, T.id, x + 0.5, y + 0.6, 0, { out: 1, sex, born: (grid.tickNow ?? 0) - TICKS_PER_DAY * SEASON_DAYS * 4 * 3 });
     m.s = 'walk'; m.goal = home; m.tx = home % grid.w + 0.5; m.ty = ((home / grid.w) | 0) + 0.7; m.tz = 0; m.face = m.tx >= m.x ? 1 : -1;
     list.push(m);
     const who = sex === 'F' ? 'Una mona' : 'Un mono';
+    if (swam) return `${who}${fresh ? ` de la nueva Tropa ${T.name}` : ` de la Tropa ${T.name}`}${swam}`;
     return fresh ? `${who} de la nueva Tropa ${T.name}: camina hasta los árboles. Con más monos (machos y hembras) la tropa crece`
       : `${who} se une a la Tropa ${T.name}: camina hasta sus árboles`;
   }
@@ -2044,19 +2048,20 @@ export function releaseFish(grid, x, y, rng = Math.random) {
   if (k >= 0 && grid.lakeWet[i]) {
     const L = grid.lakes[k], cs = grid.critterState;
     if (L.sea) {
-      if ((cs.seaFish ?? 0.85) >= 1) return 'La costa ya tiene todos los peces que puede alimentar';
       cs.seaFish = Math.min(1, (cs.seaFish ?? 0.85) + 0.05);
+      const sp = SEA_SP[Math.floor(rng() * SEA_SP.length)];             // un cardumen de verdad, justo donde se tocó
+      for (let q = 0; q < 5; q++) list.push(newPondFish(L, x + 0.2 + rng() * 0.6, y + 0.2 + rng() * 0.6, sp, q % 2 ? 'M' : 'F', rng, { sz: 0.75 + rng() * 0.25 }));
       return 'Un cardumen de peces en el mar: alimenta a los tiburones, los patos y los pescadores';
     }
     const cap = fishCap(L);
-    if (L.fish >= cap) return `El ${L.name} ya tiene todos los peces que puede alimentar (${Math.floor(L.fish)})`;
-    const n = Math.min(6, Math.ceil(cap - L.fish)); addPondFish(grid, L, x + 0.5, y + 0.5, n, rng);
-    return `${n === 1 ? 'Un pez nuevo' : `${n} peces nuevos`} en el ${L.name}: en primavera ponen huevos y la población crece`;
+    const full = L.fish >= cap, n = full ? 3 : Math.min(6, Math.ceil(cap - L.fish)); addPondFish(grid, L, x + 0.5, y + 0.5, n, rng);
+    return `${n === 1 ? 'Un pez nuevo' : `${n} peces nuevos`} en el ${L.name}: ${full ? 'ya había muchos, así que la comida no va a alcanzar para todos' : 'en primavera ponen huevos y la población crece'}`;
   }
   let L = null, bd = 1e9;                                               // son peces de verdad, de los del lago más cercano, coleteando
   for (const l of grid.lakes ?? []) for (const j of l.tiles ?? []) { const d = Math.hypot(j % grid.w - x, ((j / grid.w) | 0) - y); if (d < bd) { bd = d; L = l; } }
   if (!L) return 'Peces en tierra firme... pero en este mapa no hay agua: no tienen dónde vivir';
   for (let q = 0; q < 3; q++) grid.critters.push(newPondFish(L, x + 0.3 + rng() * 0.4, y + 0.3 + rng() * 0.4, L.sea ? SEA_SP[Math.floor(rng() * SEA_SP.length)] : 0, q % 2 ? 'M' : 'F', rng, { sz: 0.8 + rng() * 0.2, s: 'flop' }));
+  if (landedOn(grid, x, y) === 'lava') return '¡Peces en la lava! No duran nada';
   return 'Peces en tierra firme: coletean buscando el agua; si no la alcanzan, se mueren';
 }
 // Herramientas: soltar una pareja de patos en un lago, o ranas en una orilla. Devuelve el texto para el aviso.
@@ -2087,8 +2092,9 @@ export function releaseCritters(grid, kind, x, y, rng = Math.random) {
   }
   for (let k = 0; k < 3; k++) {
     const fx = tx + (rng() - 0.5) * 0.8, fy = ty + (rng() - 0.5) * 0.6;
-    list.push(newFrog(L, fx, fy, k === 1 ? 'F' : k === 2 ? (rng() < 0.5 ? 'M' : 'F') : 'M', rng, { t: 10 + Math.floor(rng() * 30), face: at[0] >= fx ? 1 : -1 }));
+    list.push(newFrog(L, fx, fy, k === 1 ? 'F' : k === 2 ? (rng() < 0.5 ? 'M' : 'F') : 'M', rng, { out: 1, t: 10 + Math.floor(rng() * 30), face: at[0] >= fx ? 1 : -1 }));
   }
+  if (landedOn(grid, x, y) === 'lava') return 'Unas ranas. ¡Cayeron en la lava!';
   return Math.hypot(at[0] - tx, at[1] - ty) < 2 ? `Ranas en la orilla del ${L.name}: de noche y con lluvia croan` : `Unas ranas: van a los saltos hasta el ${L.name}`;
 }
 

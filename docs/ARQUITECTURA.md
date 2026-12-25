@@ -94,6 +94,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 `world/solid.js` da a cada objeto su **huella**: dónde se apoya su dibujo en el suelo (elipse o rectángulo). Se compara con los pies del que pasa (`Position.y + 0.35` en animales grandes y aldeanos; `c.y` en criaturas chicas).
 
 - **Hay dos clases de animales y todo peligro va en las dos.** Los grandes y la gente tienen `Position` y `Mover` (la lava los quema en `burnBeings`, `volcano.js`); las criaturas chicas (`grid.critters`: oso hormiguero, mono, jaguar, aves...) no, y van por `lava-life.js` y `fire-life.js`. Un sistema que recorre `Position` se las saltea.
+- **Soltar en un lugar que no se pisa** (`src/world/anywhere.js`): la marca `out` (en `Mover` o en la criatura) y `swim` (en `Mover`) dicen que está saliendo solo. Mientras la tengan no piensa, no choca y nadie lo empuja; no lo teletransportes a tierra (`rescueStranded` ya los saltea).
 - `findPath` paga de más por esas casillas (`solidCost`), pero **`grid.passable` no cambia**: ahí impasable quiere decir agua, cerca o lava, y media docena de sistemas lo usan para saber si alguien se ahoga.
 - Al andar, `slide` lleva el cuerpo por el borde de la huella. Lo llama `movement.js`, y para las criaturas chicas `critterSystem`, después de que cada una dio su paso.
 - Quien lleva mucho rato pegado a algo lo cruza (`sol.ghost`): es la salida de emergencia para que nadie quede trabado. Si una especie la usa seguido, su destino está cayendo adentro de un objeto: corregí el destino.

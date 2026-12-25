@@ -404,10 +404,10 @@ export function releaseCaiman(grid, rng, list, x, y) {
   }
   const sx = x + 0.5, sy = y + 0.6, born = (grid.tickNow ?? 0) - 4 * YEAR;
   const sex = list.filter(c => c.k === 'caiman' && !c.gone && c.sex === 'M').length * 2 > list.filter(c => c.k === 'caiman' && !c.gone).length ? 'F' : 'M';
-  if (!best) { list.push(newCaiman({ id: -1 }, sx, sy, sex, rng, { born, s: 'trek', t: 0, tx: sx, ty: sy })); return 'Un cocodrilo en tierra... pero en este mapa no hay ningún lago de agua dulce: va a andar buscando agua'; }
+  if (!best) { list.push(newCaiman({ id: -1 }, sx, sy, sex, rng, { born, out: 1, s: 'trek', t: 0, tx: sx, ty: sy })); return 'Un cocodrilo en tierra... pero en este mapa no hay ningún lago de agua dulce: va a andar buscando agua'; }
   const [L, i] = best, c = newCaiman(L, sx, sy, sex, rng, { born });
   if (bd < 0.8) return list.push(c), `Soltaste un cocodrilo en el ${L.name}${L.size < 45 ? ' (es chico: va a pasar hambre)' : ''}`;
-  c.s = 'trek'; c.tx = i % grid.w + 0.5; c.ty = ((i / grid.w) | 0) + 0.5; c.face = c.tx >= sx ? 1 : -1; list.push(c);
+  c.s = 'trek'; c.out = 1; c.tx = i % grid.w + 0.5; c.ty = ((i / grid.w) | 0) + 0.5; c.face = c.tx >= sx ? 1 : -1; list.push(c);
   return `Un cocodrilo en tierra: camina hasta el ${L.name} para meterse al agua`;
 }
 

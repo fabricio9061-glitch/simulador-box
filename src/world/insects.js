@@ -10,6 +10,7 @@ import { antSoil, antSpot, antSpotNear, clearing } from './spacing.js';
 import { dance, scoutStep } from '../ai/critter-ethology.js';
 import { bindColony, transfer, leave, enter, disband } from './colony-members.js';
 import { nibbleCrop } from './farm.js';
+import { bugOut } from './anywhere.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { hash } from '../core/rng.js';
 import { valueNoise } from './noise.js';
@@ -181,7 +182,19 @@ export function placeHive(grid, x, y) {
     if (d >= bd || !grid.inside(tx, ty) || !hiveTree(grid, ty * grid.w + tx) || hiveAt(grid, tx, ty)) continue;
     bd = d; best = [tx, ty];
   }
-  return best ? newHive(grid, best[0], best[1], Math.random, 12, 3) : null;
+  if (best) return newHive(grid, best[0], best[1], Math.random, 12, 3);
+  // sin árbol a mano: el enjambre sale de donde se lo soltó y vuela al árbol de hoja libre más cercano
+  bd = Infinity;
+  for (let i = 0; i < grid.w * grid.h; i++) {
+    const tx = i % grid.w, ty = (i / grid.w) | 0, d = Math.hypot(tx - x, ty - y);
+    if (d < bd && hiveTree(grid, i) && !hiveAt(grid, tx, ty)) { bd = d; best = [tx, ty]; }
+  }
+  if (!best) return null;
+  const h = newHive(grid, best[0], best[1], Math.random, 12, 3);
+  bindHive(grid, h);
+  for (let k = 0; k < 12; k++) if (!leave(h, grid.bugs ??= [], () => ({ s: 'back', x: x + 0.2 + Math.random() * 0.6, y: y + 0.3 + Math.random() * 0.4, z: 1, extra: true }))) break;
+  h.flew = bd;
+  return h;
 }
 // Panal con miel a menos de maxDist (para los osos). minHoney: cuánta miel tiene que tener.
 export function hiveNear(grid, x, y, maxDist, minHoney = 2) {
@@ -505,6 +518,7 @@ export function insectSystem(w, grid, rng, tick) {
   news = mindTick(w, bugs, tick) ?? news;                               // cada uno con su propia mente y su propia vida (critter-mind.js)
   for (const b of bugs) {
     if (b.gone) continue;
+    if (bugOut(grid, b)) continue;                                      // cayó al agua: patalea hasta la orilla (anywhere.js)
     if (tiredRest(b, grid)) continue;                                   // sin energía: posado en el suelo, descansando (tired.js)
     if (b.k === 'bee') beeStep(grid, rng, b, tick, beeTime);
     else if (b.k === 'butterfly') butterflyStep(grid, rng, b, tick, butterTime);
@@ -749,7 +763,7 @@ export function releaseBugs(grid, kind, x, y, tick, rng = Math.random) {
   for (let k = 0; k < (kind === 'butterfly' ? 3 : 5); k++) {
     const bx = x + 0.5 + (rng() - 0.5) * 2, by = y + 0.5 + (rng() - 0.5) * 2;
     if (kind === 'butterfly') bugs.push({ ...MAKE.butterfly(bx, by, null, tick, rng), z: 0.5, s: 'fly', tx: bx + (rng() - 0.5) * 4, ty: by + (rng() - 0.5) * 4, alt: 0.6 });
-    else bugs.push({ ...MAKE.hopper(bx, by, null, tick, rng), young: false });
+    else bugs.push({ ...MAKE.hopper(bx, by, null, tick, rng), young: false, out: 1 });
   }
 }
 
@@ -787,8 +801,8 @@ export function initAnthills(grid) {
 }
 // Hormiguero puesto a mano: en la casilla tocada o en la tierra limpia más cercana.
 export function placeAnthill(grid, x, y) {
-  if ((grid.anthills ?? []).some(a => Math.hypot(a.x - x, a.y - y) < 3)) return null;
-  const at = antSpotNear(grid, x, y);
+  let at = antSpotNear(grid, x, y);
+  for (let r = 12; !at && r < Math.max(grid.w, grid.h) * 2; r *= 2) at = antSpotNear(grid, x, y, r);   // la reina alada vuela hasta la tierra buena más cercana
   return at ? newAnthill(grid, at[0], at[1], 12, 3) : null;
 }
 export function anthillText(a) {
