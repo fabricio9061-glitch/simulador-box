@@ -35,7 +35,7 @@ export function glideTo(c, tx, ty, v, turn, wet) {
   const a = Math.atan2(hy ?? 0, hx ?? c.face ?? 1); head(c, a + lim(wrap(Math.atan2(dy, dx) - a), turn * 2));
   return false;
 }
-// El cocodrilo: largo como un tronco, no puede girar en el lugar. Dobla solo mientras avanza, en una curva de radio R casillas; si lo que
+// El cocodrilo y el tiburón: largos como un tronco, no pueden girar en el lugar. Dobla solo mientras avanza, en una curva de radio R casillas; si lo que
 // busca queda adentro de esa curva, sigue de largo hasta poder doblar. Contra la orilla se despega de a poco hacia donde va.
 export function logTo(c, tx, ty, v, R, wet) {
   v *= c.sk ?? 1;

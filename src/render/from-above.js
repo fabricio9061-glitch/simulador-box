@@ -1,10 +1,10 @@
 // Los que nadan bajo el agua, vistos desde arriba: peces, tiburón, tortuga marina y ballena. Se ve el lomo, las aletas abiertas a los costados y la
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
-import { put, bake, origin, clamp } from './rig-kit.js?v=296';
-import { tones } from './pixel-light.js?v=296';
-import { tuft } from './flesh.js?v=296';
-import { SEA_COL } from './sea-turtle.js?v=296';
+import { put, bake, origin, clamp } from './rig-kit.js?v=297';
+import { tones } from './pixel-light.js?v=297';
+import { tuft } from './flesh.js?v=297';
+import { SEA_COL } from './sea-turtle.js?v=297';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;
@@ -23,7 +23,7 @@ export function glide(c, x, y, ms) {
 // La columna de la criatura en píxeles del dibujo, con el centro del cuerpo en (0, 0). U: píxeles por casilla; L: largo sin la
 // cola. Tres cosas a la vez: el rumbo, que gira con inercia; la curva del cuerpo, que se dobla hacia donde gira (nunca más
 // que bend, así no se quiebra); y la onda, chica en la cabeza y grande en la cola, que se agranda y se apura con el esfuerzo.
-// trail: en vez de una sola curva, el cuerpo va por donde pasó la cabeza (follow): peces, tiburón y cocodrilo. base: cuánto colea paseando.
+// trail: en vez de una sola curva, el cuerpo va por donde pasó la cabeza (follow): peces, tiburón, cocodrilo y ballena. base: cuánto colea paseando.
 // turn: cuánto puede girar por segundo; wave: cuánto colea; env(u): en qué parte del cuerpo colea.
 const EEL = u => 0.1 + 0.9 * u ** 1.8;
 function spine(c, x, y, ms, U, L, n, fast, { turn = fast ? 9 : 3.6, wave = 1, bend = 0.95, env = EEL, amp = 0.6, trail = 0, base = 0.16 } = {}) {
@@ -245,15 +245,15 @@ export function wet(h, k, a = 1) {                                         // un
 }
 const WW = (u, open) => (u < 0.2 ? 2 + 14 * Math.sin(u / 0.2 * Math.PI / 2) ** 0.62 : u < 0.42 ? 16 : Math.max(2.2, 16 * Math.cos((u - 0.42) / 0.58 * Math.PI / 2) ** 0.9)) * (1 + (u < 0.3 ? open * 0.16 : 0));
 export function whaleAbove(c, x, y, ms, { U, pick, open = 0, belly = false, tint = 0, surf = false, still = false, seed = 1 }) {
-  const s = spine(c, x, y, ms, U, WL, 12, false, { turn: 1, wave: still ? 0 : 0.25 }), P = s.P, mid = WD / 2;
+  const s = spine(c, x, y, ms, U, WL, 12, false, { turn: 1, wave: still ? 0 : 0.25, trail: 1.1 }), P = s.P, mid = WD / 2;
   s.pick = pick; s.t = ms / 1000; s.fps = 20; s.soft = !surf;
   s.beat = (s.beat ?? 0) + (still ? 0 : (0.6 + Math.min(2.4, Math.hypot(s.vx, s.vy) * 3)) * Math.min(0.1, s.t - (s.bt2 ?? s.t))); s.bt2 = s.t;
-  const beat = Math.round(Math.sin(s.beat * 2) * 3) / 3, op = Math.round(open * 4) / 4, k = Math.round(tint * 8) / 8;
+  const beat = Math.round(Math.sin(s.beat * 2) * 5) / 5, op = Math.round(open * 4) / 4, k = Math.round(tint * 8) / 8;
   const key = `${P.map(p => `${Math.round(p[0])},${Math.round(p[1])}`).join()}|${beat}|${op}|${k}|${belly ? 1 : 0}${surf ? 1 : 0}`;
   const img = bake(s, key, WD, WD, () => {
     origin(mid, mid);
     const T = n => wet(WHALE[n], k), top = n => wet(WHALE[n], surf ? 0 : k), F = T('fin');
-    flukes(P, 15 + beat * 2, 18, F);
+    flukes(P, 15 + beat * 3.5, 18, F);
     for (const sd of [-1, 1]) paddle(P, 0.31, WW(0.31, 0) * 0.85, sd, 19, 0.75 + beat * 0.08, F);
     hull(P, WL, u => WW(u, op), (u, v) => {
       const V = Math.abs(v), n = tuft(u * 26, v * 5 + 5);

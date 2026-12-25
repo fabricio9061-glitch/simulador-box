@@ -2,8 +2,9 @@
 // color, 5 brillo). Así la luz se suma por capas (la sombra del alero, el pie húmedo, lo que da al sol) y al final cada punto
 // cae en uno de los seis tonos planos de su material: nunca sale un color de más. Los materiales tienen piezas desparejas
 // (tejas, tablas, piedras de distinto tamaño) y el detalle se marca donde hace falta, no en toda la pared como una grilla.
+import { readPixels } from './read-pixels.js';
 import { vnoise } from './noise.js';
-import { hueShade, tones } from './pixel-light.js?v=296';
+import { hueShade, tones } from './pixel-light.js?v=297';
 import { outlined } from './sprites.js';
 
 const P = s => s.split(' ').map(h => { const n = parseInt(h, 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; });
@@ -68,7 +69,7 @@ const rims = new WeakMap(), PICK = '#f2c94c';
 export function framed(src, picked) {
   if (picked) return outlined(src, PICK);
   let c = rims.get(src); if (c) return c;
-  const w = src.width, h = src.height, W = w + 2, s = new Uint32Array(src.getContext('2d').getImageData(0, 0, w, h).data.buffer);
+  const w = src.width, h = src.height, W = w + 2, s = new Uint32Array(readPixels(src.getContext('2d')).data.buffer);
   c = document.createElement('canvas'); c.width = W; c.height = h + 2;
   const x = c.getContext('2d'), img = x.createImageData(W, h + 2), px = new Uint32Array(img.data.buffer), at = (i, j) => (i < 0 || j < 0 || i >= w || j >= h ? 0 : s[j * w + i]);
   for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) {
