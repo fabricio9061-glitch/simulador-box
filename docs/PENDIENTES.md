@@ -26,7 +26,7 @@ El 25 dic el dueño pausó todo ("vamos a pausar lo que quedó pendiente y dejar
 - El hueco de la cantera se pinta en el suelo (`quarry` y `quarryDig` en `src/render/diggings.js`).
 - Fichas de roca, hierro, oro, obsidiana y sierra, con cuánto queda (`thingAt`, `oreCard` y `sierraCard` en `src/main.js`). La mata de bayas ahora muestra una barra.
 
-**Comprobado:** tocando de verdad en PC y con pantalla de celular simulada, abren la ficha las cuatro clases de piedra y la sierra a medio picar o vacía. Con el mapa lejos, un animal al lado de la piedra gana el toque. Sin errores.
+**Comprobado:** tocando de verdad en PC y con pantalla de celular simulada, abren la ficha las cuatro clases de piedra y la sierra a medio picar o vacía. Con el mapa lejos, un animal al lado de la piedra gana el toque. Sin errores. Eso fue antes de juntar la v302 y de cambiar el borde de las plantas: repetilo.
 
 **Falta:**
 - Mirar de cerca cómo se ve el hueco de la cantera: la única captura cayó al lado de una veta de oro y no se entiende. Tampoco se miró la sierra elegida con el borde corregido, ni con nieve, ni con la placa (`--comparar`).
@@ -46,11 +46,23 @@ El 25 dic el dueño pausó todo ("vamos a pausar lo que quedó pendiente y dejar
 
 **Pidió:** "muy cerca del agua ese nido de patos", con una captura de un nido pegado a la orilla, que toca el agua.
 
-**Hecho:** al escribir esto no había ninguna rama subida. Si aparece una de nidos o patos, mirala primero.
+**Por qué pasaba:** la pata solo miraba casillas pegadas al agua, incluso el lecho seco del lago (`nestSpot` en `src/world/critters.js`). Las de verdad anidan en tierra alta, en el pasto más tupido, a veces a más de 1,5 km del agua (Ducks Unlimited, North Dakota Game and Fish).
 
-**Por qué pasa:** `nestSpot` (`src/world/critters.js`) elige solo entre las casillas del anillo pegado al lago (`ringOf`), según reparo, distancia y peligro. La cercanía al agua no le resta nada. Las patas del mar usan `landBeside`, también al lado.
+**Hecho, a medias, en la rama `claude/nidos-de-pato`** (sale de la v302; sin pull request, sin fusionar y sin número de versión):
+- `src/world/duck-nest.js` (nuevo): la pata puntúa lugares a los que llega caminando, según reparo, suelo seco, pasto, cuánto van a caminar los patitos, los peligros que recuerda y su carácter. `backToWater` la lleva a ella y a los patitos al agua más cercana.
+- Ajustados `critters.js`, el pensamiento en `ai/inner.js` y la ficha en `main.js`.
 
-**Falta:** Tiene que elegirlo la mente de la pata, no una distancia fija puesta desde afuera, y salir de cómo anidan los patos de verdad: buscarlo en internet antes. El dibujo es más ancho que su casilla: mirá que entero quede en seco (`src/world/waterline.js`) y que los patitos lleguen al agua.
+**Medido** solo en la semilla 2026, 6 días, sin errores: 12 nidos a entre 2,5 y 5 casillas del agua, todos en seco. En `main`: 8 nidos a entre 0,4 y 0,8, y 3 mojados.
+
+**Falta:**
+- Probar las semillas 11 y 777, y mirar capturas de cerca (no se miró ninguna).
+- Ver por qué un nido de la 2026 (33.1, 59.5) desapareció sin que la pata llegara a echarse.
+- Ver si nacen demasiados patos: 52 patitos contra 23 en `main`, y 70 patos vivos contra 44. Es una sola corrida.
+- Comprobar que los patitos llegan al agua: al terminar, 14 de 47 estaban en tierra (en `main`, 7 de 22).
+- Decidir si `herramientas/nidos.cjs`, la prueba que se usó, queda o se borra: `node herramientas/nidos.cjs <carpeta> <semilla> <días> <prefijo de capturas>`. Tiene fija la ruta de Playwright y Chrome de la nube.
+- `revisar.mjs`, traer `main`, versión, `README.md`, la frase del dueño en `REGLAS.md` y el pull request.
+
+Los nidos ya puestos en una partida quedan donde están hasta que nacen.
 
 ## Preguntas abiertas para el dueño
 
