@@ -120,7 +120,7 @@ function settle(w, root, v, tick) {
   const beaten = (v.sacked ?? 0) >= 3 || mineLeft <= 0.75, kingBeaten = (cap.sacked ?? 0) >= 3 || kingLeft <= 0.75;
   if (beaten && (!kingBeaten || mineLeft < kingLeft)) {
     const mine = townsOf(root, v.id ?? 0);
-    if (v.leader != null) { w.remove(v.leader, 'Leader'); v.leader = null; }   // el rey nombra a otra persona (society.js)
+    if (v.leader != null) { v.rebel = v.leader; w.remove(v.leader, 'Leader'); v.leader = null; }   // el rey nombra a otra persona (society.js): nunca a quien encabezó la rebelión
     v.crowned = false; v.brokeFrom = null;
     for (const t of mine) { joinRealm(root, t, cap); t.raid = null; t.loyalty = 0.5; t.freeAt = tick; }
     for (const t of townsOf(root, cap.id ?? 0)) if (t.raid && mine.some(m => (m.id ?? 0) === t.raid.target)) t.raid = null;
