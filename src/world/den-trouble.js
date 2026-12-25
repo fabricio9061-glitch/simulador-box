@@ -100,7 +100,7 @@ export function fillScore(ctx, e, o) {
   if (o.FleeFire > 0 || o.Hide > 0 || o.Rescue > 0 || v.evac) return 0;
   const scared = b.fight?.quit && tick - b.fight.at < 1500, fine = hp.hp > hp.max * 0.5 && !scared;
   if (P && !P.done && P.members.includes(e)) return !fine ? 0 : P.k !== 'bear' ? (o.Flee > 0 && P.k !== 'fox' ? 0 : P.k === 'fox' ? 2.3 : 0.8) : P.go ? 2.3 : n.hunger > 0.3 && (n.thirst ?? 1) > 0.3 ? 1.3 : 0.8;
-  if (!fine || o.Flee > 0 || o.Defend > 0 || n.hunger < 0.4 || (n.thirst ?? 1) < 0.35 || n.energy < 0.3 || clock.hour < 6.5 || clock.hour > 16.5) return 0;
+  if (!fine || o.Flee > 0 || o.Defend > 0 || n.hunger < 0.4 || (n.thirst ?? 1) < 0.35 || n.energy < 0.3 || clock.hour < 6.5 || clock.hour > 15) return 0;
   if (P) {                                                                // ya hay quien junta gente para el oso o el zorro: ¿se suma?
     const d = holeById(grid, P);
     return d && !P.go && !P.done && P.members.length < P.need + 1 && !w.has(e, 'Pregnancy') && viewOf(ctx, e, P, d, tick).go ? CALL[P.k] : 0;
