@@ -18,7 +18,7 @@ export function giveName(w, e, rng) {
   for (let k = 2; !name; k++) { const n = `${list[Math.floor(rng() * list.length)]} ${['II', 'III', 'IV', 'V', 'VI'][k - 2] ?? k}`; if (!used.has(n)) name = n; }   // si se agotan, «Dante II»
   w.add(e, 'Person', { name, temper: r < 0.5 ? 'justo' : r < 0.8 ? 'generoso' : 'tirano' });
 }
-export const nameOf = (w, e) => w.get(e, 'Person')?.name ?? '?';
+export const nameOf = (w, e) => w.get(e, 'Person')?.name ?? w.get(e, 'Carcass')?.who?.name ?? '?';
 const alive = (w, e) => e != null && w.has(e, 'Health');
 
 // Parientes cercanos: no forman pareja entre sí.
@@ -80,19 +80,3 @@ export function familySystem(w, tick) {
   }
 }
 
-// Al morir un aldeano: su pareja queda viuda y la familia cercana entra en duelo unos días.
-export function mourn(w, dead, tick) {
-  if (!w.has(dead, 'Person')) return;
-  const f = w.get(dead, 'Family'), kin = new Set([f.partner, f.mother, f.father, ...childrenOf(w, dead)]);
-  for (const o of w.query('Person', 'Family')) {
-    const g = w.get(o, 'Family');
-    if (o !== dead && ((f.mother != null && g.mother === f.mother) || (f.father != null && g.father === f.father))) kin.add(o);   // hermanos
-  }
-  if (f.partner != null && w.has(f.partner, 'Family')) w.get(f.partner, 'Family').partner = null;
-  const name = nameOf(w, dead);
-  for (const k of kin) {
-    if (!alive(w, k) || k === dead) continue;
-    const rel = k === f.partner ? 'pareja' : k === f.mother || k === f.father ? 'hijo' : childrenOf(w, dead).includes(k) ? 'padre' : 'hermano';
-    w.add(k, 'Grief', { of: name, rel, until: tick + GRIEF_DAYS * TICKS_PER_DAY });
-  }
-}

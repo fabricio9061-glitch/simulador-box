@@ -169,15 +169,6 @@ export const boatArt = (kind, color = '#d23a4a') => made(`BOAT|${kind}|${color}`
   return { c: a.done(), ax: 15, ay: wl };
 });
 
-// ---- memorial (20x20): una piedra parada con musgo, un cerquito de cantos y flores que le dejan ----
-export const memorialFrame = (snow = 0) => made(`MEMO|${snow}`, () => {
-  const a = new Art(20, 20), P = [dye('#e06a94'), M.gold, M.white];
-  for (let y = 3; y < 18; y++) for (let x = 5; x < 15; x++) { const u = (x + 0.5 - 10) / 5, h = y < 7 ? Math.sqrt(1 - ((7 - y) / 4.6) ** 2) : 1; if (Math.abs(u) > h) continue; const green = y > 12 && vnoise(x / 2, y / 2, 6) > 0.6; a.put(x, y, green ? M.leaf : M.stone, 3.8 - u * 1.4 - (y > 15 ? 0.8 : 0) + (vnoise(x / 3, y / 3, 4) - 0.5) + (y < 5 ? 0.7 : 0)); if (y < 5) a.sky(x, y, 1); }
-  a.box(9, 7, 2, 6, M.stone, 1); a.box(7, 8, 6, 2, M.stone, 1); a.box(9, 13, 2, 1, M.stone, 4.6);
-  for (const [x, k] of [[1, 1], [5, 2], [10, 3], [14, 4]]) boulder(a, x, 16, 5, 3, k);
-  for (let i = 0; i < 5; i++) { const x = 3 + i * 3; a.box(x, 15, 2, 2, M.leaf, 2 + (i & 1)); a.put(x + (i & 1), 14, P[i % 3], 4); a.put(x + 1, 15, P[(i + 1) % 3], 3); }
-  return a.done(snow, 2);
-});
 // ---- acopio (20x20): lo que hay guardado, a la vista: troncos apilados, piedras y bolsas sobre tierra pisada ----
 export const pileGround = () => made('PILE', () => {                            // al ras del suelo: sin borde, para que no parezca un montículo
   const a = new Art(20, 20);

@@ -104,7 +104,7 @@ import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v
 import { TOWN_NAMES, setRealms, freeStrangers, foundRealm, townsOf, capitalsOf, isCapital, realmId, realmName, rankLabel, crownSystem } from './world/realm.js?v=340';
 import { workshopSystem, spoilSystem } from './world/workshops.js';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
-import { memorialSystem, killedBy } from './world/memorial.js';
+import { farewellSystem, tombText, howText, relText } from './world/farewell.js';
 import { diseaseSystem, healerSystem, sickLabel } from './world/disease.js';
 import { stressSystem, stressText, BREAKS } from './world/stress.js';
 import { initFish, fishSystem, boatSystem, canDock, rescueStranded, BOATS } from './world/fishing.js';
@@ -516,7 +516,7 @@ function simulate() {
   { const n = balanceTick(world, grid); if (n && village) note(`La balanza se llevó a la mitad del mundo: ${takenText(n)}`); }   // va justo antes de las muertes: los que alcanza se van en este paso
   deathSystem(world, tick, stats);
   lifeStats(stats);                                              // nacimientos y muertes de las criaturas chicas, a las mismas estadísticas
-  if (village) memorialSystem(world, grid, village, tick);
+  farewellSystem(world, grid, towns, tick);                       // los muertos: quién se entera, qué siente y quién se ocupa (world/farewell.js)
   if (tick % (TICKS_PER_DAY / 4) === 0) stats.history.push(popSample(tick));   // cada 6 horas de juego (480 puntos: 4 meses)
   if (stats.history.length > 480) stats.history.shift();
   if (tick % 120 === 0) lookFeats();
@@ -1022,6 +1022,14 @@ function deadCard(c, name, img) {
       Number.isFinite(left) ? res('life', 'Se pudre', left / 3, '#8fd45f', left < 1 ? '<1 d' : `${Math.round(left)} d`, 'lo que falta para que se pudra del todo.', 'Se pudre en', left < 0.6) : null],
     body: '<p>Un cuerpo es comida: vienen los cazadores y los carroñeros que lo ven o lo huelen. Lo que nadie come, se pudre.</p>' };
 }
+// Una persona muerta: quién era, qué le pasó, quién lo quería y quién se está ocupando.
+function bodyCard(e, c) {
+  const W = c.who, f = c.fare, by = f?.by != null && world.has(f.by, 'Person') ? nameOf(world, f.by) : null, own = Object.entries(W.ties).filter(([o, [rel]]) => rel !== 'rival' && world.has(+o, 'Person'));
+  const know = own.filter(([o]) => !world.get(+o, 'Brain')?.loss?.some(L => L.e === e)).length;
+  const doing = by ? { go: `${by} va a buscar el cuerpo`, wrap: `${by} lo está envolviendo`, carry: `${by} lo lleva a ${f.kind === 'burn' ? 'la pira' : 'enterrar'}`, dig: `${by} ${f.kind === 'burn' ? 'arma la pira' : 'cava la tumba'}`, call: `${by} espera a los que vienen a despedirlo`, bye: 'Lo están despidiendo' }[f.phase] : c.wrap ? 'Lo dejaron a mitad de camino' : 'Nadie se ocupó todavía';
+  return { ...deadCard(c, W.name, portraitOf(e)), title: W.name, sub: `${W.rank === 'king' ? (W.fem ? 'Era la reina' : 'Era el rey') : W.rank === 'gov' ? 'Gobernaba el pueblo' : W.rank ? 'Mandaba en el pueblo' : 'Vivía en el pueblo'} · ${howText(c.cause, W.fem)}`, face: true, act: doing,
+    body: `${why(own.length ? `Lo que era para los demás: ${own.map(([o, [rel]]) => `${relText(rel, W.fem)} (de ${nameOf(world, +o)})`).join(', ').replaceAll('su ', '')}.` : 'No tenía familia ni amigos cerca.')}${why(own.length ? (know === own.length ? 'Los suyos ya lo saben.' : know ? 'Algunos de los suyos todavía no lo saben.' : 'Los suyos todavía no lo saben.') : '')}${why(f?.why && by ? `${by} eligió ${f.kind === 'burn' ? 'quemarlo' : 'enterrarlo'}: ${f.why}.` : '')}${why(c.wrap ? 'Envuelto y cuidado, ningún animal lo toca.' : 'Si nadie se ocupa, lo encuentran los animales.')}` };
+}
 function showPanel() {
   const el = $('panel');
   if (selected == null && thing) {                                  // algo que no es entidad: un bicho, un panal, una cueva, un volcán
@@ -1056,7 +1064,7 @@ function showPanel() {
         smithy: 'Forja hachas y picos (talar y picar casi el doble de rápido), azadas de hierro para arar más rápido y las espadas de los soldados. Con carbón de una mina, del mismo hierro salen dos herramientas.',
         press: 'Prensa 4 aceitunas o 5 semillas de girasol y saca 2 de aceite. Llena tanto como el pan y no se echa a perder: sirve para pasar el invierno.',
         healer: `Los sanadores tratan aquí a los enfermos de gripe y a los mordidos con infección; los enfermos vienen a guardar cama. Con el remedio justo curan mejor: manzanilla o menta para la gripe, aloe o vendas de algodón para las heridas.${village?.cured ? ` Ya curaron así ${village.cured} ${village.cured === 1 ? 'vez' : 'veces'}.` : ''} ${healthText()}`,
-        memorial: `Aquí cayó ${st.of}, atacado por ${killedBy(st.cause)} el día ${st.day}. Su familia viene a llorarlo.`,
+        memorial: tombText(st),
         pile: 'Los aldeanos dejan aquí lo que juntan si les queda más cerca que el almacén. Cuenta como parte del almacén. Se quita con Borrar.',
         well: 'El pozo de la aldea: aquí vienen a tomar agua y a lavarse. En primavera y verano, si hay un lago cerca, prefieren bañarse ahí.',
         dock: `Aquí se arman balsas (6 de madera) y botes de pesca (12 de madera y 2 de lana). ${boatsText()}` }[st.kind] ?? '';
@@ -1075,7 +1083,7 @@ function showPanel() {
     setPanel(el, deadCard(c, critName(c.crit), critterPic(k))); return;
   }
   const e = selected, sp = SPECIES[world.get(e, 'Species').id], carcass = world.get(e, 'Carcass');
-  if (carcass) { const human = world.has(e, 'Person'); setPanel(el, { ...deadCard(carcass, human ? displayName(world, e) : displayName(world, e).toLowerCase(), human ? portraitOf(e) : animalPic(e)), face: human }); return; }
+  if (carcass) { const human = world.has(e, 'Person'); setPanel(el, carcass.who ? bodyCard(e, carcass) : { ...deadCard(carcass, human ? displayName(world, e) : displayName(world, e).toLowerCase(), human ? portraitOf(e) : animalPic(e)), face: human }); return; }
   if (world.has(e, 'Person')) { personPanel(el, e); return; }
   const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), g = world.get(e, 'Genes'), a = world.get(e, 'Age');
   const sex = world.get(e, 'Sex').sex === 'M' ? 'Macho' : 'Hembra', fam = world.get(e, 'Family'), preg = world.get(e, 'Pregnancy');

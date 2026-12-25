@@ -9,7 +9,7 @@ const DRAIN = 0.0045;                                                    // ener
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta
 const NAP = 0.65, FULL = 0.95;                                           // de día duerme hasta acá; de noche, hasta acá
 // Lo que no espera a que duerma.
-const URGENT = new Set(['Rest', 'Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Protect', 'Rescue', 'Extinguish', 'Evacuate', 'SickBed', 'Breakdown', 'Expel']);
+const URGENT = new Set(['Rest', 'Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Protect', 'Rescue', 'Extinguish', 'Evacuate', 'SickBed', 'Breakdown', 'Expel', 'Bury', 'Farewell', 'SeeDead']);
 const AWAY = new Set(['FishBoat', 'Caravan', 'Raid']);                   // en alta mar o en la guerra no se vuelve a mitad de camino
 const FEED = new Set(['EatStored', 'Forage', 'PickFruit', 'HuntGame', 'Farm', 'FishShore']);
 

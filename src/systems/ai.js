@@ -7,6 +7,7 @@ import { ETHOLOGY_JOBS } from '../ai/jobs/ethology-jobs.js';
 import { MIND_JOBS } from '../ai/jobs/mind-jobs.js';
 import { SETTLE_JOBS } from '../ai/jobs/settle-jobs.js';
 import { FILL_JOBS } from '../ai/jobs/fill-jobs.js';
+import { FAREWELL_JOBS } from '../ai/jobs/farewell-jobs.js';
 import { COAL_JOBS } from '../ai/jobs/coal-jobs.js';
 import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=340';
 import { jobStarted, jobEnded } from '../ai/human-mind.js';
@@ -18,7 +19,7 @@ import { asWalker, asAnyone } from '../world/height.js';
 import { spoilsTick } from '../ai/spoils.js';
 import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
-const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS };
+const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...FAREWELL_JOBS };
 
 // Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
 export function aiSystem(ctx) {

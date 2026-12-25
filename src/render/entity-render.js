@@ -30,7 +30,9 @@ import { drawFlag } from './flags.js?v=340';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
 import { framed } from './build-kit.js?v=340';
 import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=340';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, memorialFrame, pileFrame, pileGround } from './yard.js?v=340';
+import { heads } from '../world/farewell.js';
+import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=340';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=340';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
@@ -104,6 +106,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'plaza') drawPlaza(ctx, cam, w.get(e, 'Position'), e === selected, vw, vh);   // plazas: empedrado al ras del suelo
   if (grid?.built) drawBuilds(ctx, grid, cam, vw, vh);
   for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'dock') drawPier(ctx, cam, grid, w.get(e, 'Position'), e === selected, vw, vh);   // muelles: al ras del agua, debajo de todo
+  if (grid?.dead) drawGraves(ctx, w, cam, grid, vw, vh);                      // la tumba abierta, al ras del suelo
   const sortBush = grid && cam.z >= HD_Z, bushItems = [];                                     // de cerca, los arbustos se ordenan con los árboles (no quedan debajo)
   if (grid) for (const i of grid.bushList) {                                  // arbustos de bayas
     if (grid.grassMax(i) === 0) continue;
@@ -257,8 +260,9 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (st?.kind === 'dock') continue;                                       // el muelle ya se dibujó al ras del agua
     if (st) {                                                                 // el memorial de alguien
       const S = TILE * cam.z / 16, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
-      ctx.fillStyle = 'rgba(0,0,0,0.2)'; pxOval(ctx, cx + 2 * S, by - S, 8 * S, 2 * S, S);
-      ctx.drawImage(build(memorialFrame(snowy), cam.z, e === selected), cx - 11 * S, by - 21 * S, 22 * S, 22 * S);
+      const king = heads(st), n = king ? 42 : 26, img = tombFrame({ rite: st.rite ?? 'bury', rank: king ? 'king' : null, color: grid?.terrColors?.[st.village ?? 0], seed: e % 10, fresh: st.day != null && (grid?.tickNow ?? 0) / TICKS_PER_DAY < st.day + 3 }, snowy);
+      ctx.fillStyle = 'rgba(0,0,0,0.2)'; pxOval(ctx, cx + 2 * S, by - S, (king ? 19 : 10) * S, (king ? 3 : 2) * S, S);
+      ctx.drawImage(build(img, cam.z, e === selected), cx - n / 2 * S, by - (king ? 38 : 24) * S, n * S, n * S);
       continue;
     }
     if (w.get(e, 'Brain')?.inside && e !== selected) continue;              // durmiendo dentro de su casa
@@ -273,6 +277,14 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const air = mover?.aloft, high = air ? (air.lz + (air.z - air.lz) * Math.min(1, alpha)) * TILE * cam.z : 0;   // lo levantaron (world/powers.js): su sombra queda en el suelo
     const cx = cam.x + p.x * TILE * cam.z, floor = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z, by = floor - high;
     if (cx < -100 || cx > cssW + 100 || by < -60 || by > cssH + 160) continue;   // fuera de la pantalla: no se dibuja (ni se anima)
+    if (carcass?.wrap) {                                                       // envuelto, en la camilla o en la pira
+      const S = TILE * cam.z / 16, f = carcass.fare, lit = carcass.aflame > (grid?.tickNow ?? 0), burn = f?.kind === 'burn' && (f.phase === 'dig' || f.phase === 'call' || f.phase === 'bye'), up = burn ? 7 * S * Math.min(1, (f.dug ?? 0) * 1.4) : 0;
+      if (burn) ctx.drawImage(build(pyreFrame(f.dug ?? 0), cam.z), cx - 20 * S, by - 30 * S, 40 * S, 36 * S);
+      const king = !!carcass.who && heads(carcass.who), img = framed(shroudFrame(king ? grid?.terrColors?.[carcass.town ?? 0] ?? '#d23a4a' : null, !!carcass.who?.young, !burn && !(f?.phase === 'bye' && f.kind === 'bury')), e === selected);
+      if (!(f?.fill > 0.35)) { ctx.save(); ctx.translate(cx, by - up); if ((w.get(e, 'Position').face ?? 1) < 0) ctx.scale(-1, 1); ctx.drawImage(img, -20 * scale, -15 * scale, 40 * scale, 17 * scale); ctx.restore(); }
+      if (lit) { ctx.drawImage(pyreFire(Math.floor(timeMs / 120) % 4), cx - 19 * S, by - 34 * S, 38 * S, 38 * S); if (timeMs - (fireAt.get(e) ?? 0) > 160) { fireAt.set(e, timeMs); burst(p.x + Math.random() - 0.5, p.y - 1.2, Math.random() < 0.5 ? 'ember' : 'smoke'); } }
+      continue;
+    }
     if (carcass && species !== 'human') {                                     // muerto: su cuerpo tirado, entero o comido, tapado si lo taparon (dead.js)
       const face0 = w.get(e, 'Position').face ?? 1;
       drawDead(ctx, { species, sex, young, shrink, color: g?.color, seed: (e * 0.6180339) % 1, car: carcass, tick: grid?.tickNow ?? 0, pick: e === selected, at: p }, cx, by, TILE * cam.z / 16 * BODY * (hd ? 1 : 1.15), face0, wetAt(grid, p.x, p.y), timeMs, pxOval);
@@ -375,6 +387,15 @@ function drawPlaza(ctx, cam, p, picked, vw, vh) {
   if (picked) { ctx.strokeStyle = PICK; ctx.lineWidth = Math.max(1, cam.z * 0.8); ctx.beginPath(); ctx.arc(x + 2.5 * t, y + 2.5 * t, 2.42 * t, 0, Math.PI * 2); ctx.stroke(); }
 }
 // Fogata animada: llamas de 4 cuadros, chispas y humo.
+// Las tumbas a medio cavar: donde las están haciendo (world/farewell.js).
+function drawGraves(ctx, w, cam, grid, vw, vh) {
+  for (const e of grid.dead) {
+    const f = w.get(e, 'Carcass')?.fare; if (f?.kind !== 'bury' || !f.site || !(f.dug > 0)) continue;
+    const S = TILE * cam.z / 16, x = cam.x + (f.site[0] + 0.5) * TILE * cam.z, y = cam.y + (f.site[1] + 1) * TILE * cam.z;
+    if (x < -40 * S || y < -20 * S || x > vw + 40 * S || y > vh + 20 * S) continue;
+    ctx.drawImage(graveFrame(f.dug, f.fill ?? 0), Math.round(x - 11 * S), Math.round(y - 15 * S), 30 * S, 18 * S);
+  }
+}
 const BURNT = new Set(['lava', 'fuego', 'explosión', 'meteorito', 'rayo']);                               // de qué murió el que queda carbonizado
 const fireAt = new Map();
 function drawFire(ctx, p, x, bottom, S, t, e) {
@@ -576,6 +597,8 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
 const toolAct = (w, e, act) => { const k = w.get(e, 'Tool')?.kind; return act === 'chop' ? (k === 'axe' ? 'chop' : 'rock') : k === 'pick' ? 'pick' : 'rock'; };
 function workAct(w, e, job) {
   if (job.type === 'Farm') return job.work === 'till' && job.phase !== 'fetch' && w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : null;
+  if (job.type === 'Mourn') return 'grieve';
+  if (job.type === 'SeeDead' || job.type === 'Bury' || job.type === 'Farewell') return job.act ?? null;
   if (job.type === 'FillDen') return job.act ?? (job.phase === 'fill' || job.phase === 'noise' ? (w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : 'rock') : null);
   if (job.type === 'Uproot') return job.phase === 'dig' ? toolAct(w, e, 'chop') : null;
   if (job.type === 'MineCoal') return job.phase === 'dig' ? toolAct(w, e, 'pick') : null;

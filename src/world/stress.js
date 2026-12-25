@@ -92,7 +92,7 @@ export function stressSystem(w, village, rng, tick) {
       if (m.lostFriend != null) {                                                  // unos días extraña al amigo que murió
         m.lostSince ??= tick;
         if (tick > m.lostSince + 3 * TICKS_PER_DAY) { m.lostFriend = null; m.lostSince = null; }
-        else { rate += 0.08; why.push(`extraña a ${nameOf(w, m.lostFriend)}`); }
+        else { rate += 0.08; why.push(`extraña a ${m.lostName ?? nameOf(w, m.lostFriend)}`); }
       }
     }
     m.why = why;
