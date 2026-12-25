@@ -4,7 +4,7 @@
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
 import { half } from './plants.js?v=305';
-import { windAt } from './grass.js?v=305';
+import { windAt } from './grass.js?v=306';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
 import { plantOf, fruitLevel } from '../world/harvest.js';
