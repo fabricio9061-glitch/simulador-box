@@ -22,7 +22,7 @@ import { childInFire } from '../utility.js';
 import { headHome, walkHome, beside } from '../bedtime.js';
 import { dangerAt } from '../../world/danger.js';
 import { practice, pace, skill } from '../../world/skills.js';
-import { leftOn, pickPrey, hasSpear, hitChance, spearDamage, SPEAR_USES, THROW, SMALL_GAME, FIGHTS_BACK, partsOf, PART_ORDER } from '../../world/hunting.js';
+import { leftOn, pickPrey, hasSpear, hitChance, spearDamage, SPEAR_USES, THROW, SMALL_GAME, partsOf, PART_ORDER } from '../../world/hunting.js';
 import { opinion, bond, FOE } from '../../world/social.js';
 import { dropPoint } from '../../world/stockpile.js';
 import { memorialOf } from '../../world/memorial.js';
@@ -266,7 +266,7 @@ export function wildCowNear(ctx, st, e, maxDist = 35) {
   let best = null, bd = Infinity;
   for (const c of w.query('Species', 'Health')) {
     const sp = SPECIES[w.get(c, 'Species').id];
-    if (!sp.tameable || w.has(c, 'Livestock') || reserved(grid).has(c) || lifeStage(w, c) === 'young') continue;
+    if (!sp.tameable || w.has(c, 'Livestock') || reserved(grid).has(c) || lifeStage(w, c) === 'young' || chasedMe(w, e, c, ctx.tick)) continue;   // (al que lo corrió hace poco no se le arrima)
     const [x, y] = posOf(w, c), d = Math.hypot(x - sx, y - sy);
     if (d > maxDist) continue;
     const far = bar ? bar(y * grid.w + x) : 0; if (far === Infinity) continue;   // está en tierra de otro reino y no se anima
@@ -304,6 +304,7 @@ const KILL_NAME = (w, c) => displayName(w, c).toLowerCase();
 const THE = (w, c) => `${w.get(c, 'Sex')?.sex === 'F' ? 'la' : 'el'} ${KILL_NAME(w, c)}`;
 
 import { sawHarm, sawCare } from '../ethology.js';
+import { wounded, chasedMe } from '../temper.js';
 import { foodValue } from '../human-mind.js';
 const HAY_LOAD = 4.5;                                                    // cuánto pasto carga de una vez (en casillas de pasto)
 const tallGrass = (grid, x, y) => { let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy)) s += grid.grass[(y + dy) * grid.w + x + dx]; return Math.min(3.5, s); };
@@ -390,12 +391,7 @@ export const VILLAGER_JOBS = {
               if (big && ctx.village) (ctx.village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${nameOf(w, e)} cazó ${aName(w, P)}` });
             } else {
               floatText(px, py - 1, 'Herido', '#e8a070');
-              const fb = FIGHTS_BACK[w.get(P, 'Species').id];             // herido, el jabalí (o el toro) puede embestir
-              if (fb && w.get(P, 'Sex')?.sex === 'M' && d < 2.5 && rng() < 0.45) {
-                const eh = w.get(e, 'Health'); eh.hp -= fb * (0.6 + rng() * 0.8); if (eh.hp <= 0) eh.cause = w.get(P, 'Species').id === 'boar' ? 'jabalí' : w.get(P, 'Species').id === 'cerdoli' ? 'cerdolí' : name;
-                floatText(ex, ey - 1, `¡Lo embistió ${THE(w, P)}!`, '#ff7a6a');
-                practice(ctx, e, 'hunt', 0.02);
-              }
+              wounded(w, P, e, tick);                                    // le duele y se enoja: él decide si huye o se da vuelta (ai/temper.js)
             }
           } else floatText(px, py - 0.6, 'Erró', '#cfd6dc');
           if (sp0 && --sp0.uses <= 0) { w.remove(e, 'Spear'); floatText(ex, ey - 1.4, 'Se rompió la lanza', '#cfd6dc'); }

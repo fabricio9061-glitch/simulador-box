@@ -23,6 +23,7 @@ import { senescence, vitalOf } from './vitality.js';
 import { ethologyText } from './ethology.js';
 import { encounter, view, standing, metRecently, winsText } from './rank.js';
 import { kindred } from '../data/cerdoli.js';
+import { soloWish, LONER, temperText } from './temper.js';
 
 const MATRIARCH = new Set(['cow', 'sheep', 'goat', 'deer', 'pig', 'cerdoli', 'boar']);   // guía la hembra vieja
 const groupy = sp => !!(sp.herd || sp.pack);
@@ -139,6 +140,7 @@ export function socialText(w, e, tick) {
   const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = ethologyText(w, e, tick);
   if (r) out.push(r);
   if (et) out.push(et);
+  const tp = temperText(w, e, tick); if (tp) out.push(`${tp}.`);
   if (b?.rutWins) out.push(`Ganó ${b.rutWins === 1 ? 'una pelea' : b.rutWins + ' peleas'} por las hembras.`);
   if (b?.rejected && tick - b.rejected.at < TICKS_PER_DAY * 2)
     out.push(b.rejected.why === 'pariente' ? 'Hace poco una hembra lo rechazó: era de su familia, y no se cruzan entre parientes.'
@@ -148,7 +150,7 @@ export function socialText(w, e, tick) {
 // Adónde pasea el que sigue a alguien: cerca de él, del lado de atrás. null si no sigue a nadie.
 export function followSpot(w, e, tick, rng) {
   const l = leaderOf(w, e, tick);
-  if (l == null) return null;
+  if (l == null || soloWish(w, e) >= LONER) return null;
   const q = w.get(l, 'Position');
   return [Math.round(q.x + (rng() - 0.5) * 5), Math.round(q.y + (rng() - 0.5) * 5)];
 }

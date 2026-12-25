@@ -379,7 +379,7 @@ export function beastBody(e, o) {
   if (mode === 'alert' && o.brain?.job?.tall && P.pose.tall) mode = 'tall';   // la liebre se para en dos patas para que el cazador sepa que lo vio
   if (sp === 'chicken') {                                                // la gallina: picotea, cabecea y aletea al huir
     if (act === 'peck' || (mode === 'stand' && now(s, 'peck', t, 2, 7, 0.25) >= 0)) mode = now(s, 'pk', t, 0.3, 1.1, 0.22) >= 0 || act !== 'peck' ? 'peck' : 'stand';
-    Bd.flap = mode === 'flee' && s.v > 0.3 ? Math.sin(t * 40) : act === 'dust' && Math.sin(t * 1.9 + s.q * 6) > 0.1 ? Math.sin(t * 26) : act === 'proud' && Math.sin(t * 3) > 0.5 ? Math.sin(t * 30) : 0;   // bañándose en tierra, y antes de cantar
+    Bd.flap = mode === 'flee' && s.v > 0.3 ? Math.sin(t * 40) : act === 'dust' && Math.sin(t * 1.9 + s.q * 6) > 0.1 ? Math.sin(t * 26) : act === 'proud' && Math.sin(t * 3) > 0.5 ? Math.sin(t * 30) : act === 'bite' || o.brain?.job?.type === 'Charge' ? Math.sin(t * 34) : act === 'snarl' ? 0.55 + Math.sin(t * 9) * 0.3 : 0;   // bañándose en tierra, y antes de cantar
   }
   // El cuerpo por dentro (ai/vitality.js): el enfermo con la cabeza gacha y las orejas caídas; el de sarna se sienta a rascarse;
   // con fiebre tiembla; el viejo, el lomo hundido; con los nervios de punta, mira alrededor mucho más seguido.

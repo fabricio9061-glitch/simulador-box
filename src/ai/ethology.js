@@ -119,7 +119,7 @@ export function ethologyScores(ctx, e, o) {
     }
     return;
   }
-  if (o.Flee > 0 || o.FleeFire > 0 || o.Protect > 0 || o.Alert > 1 || o.Hibernate > 0) return;
+  if (o.Flee > 0 || o.FleeFire > 0 || o.Protect > 0 || o.Threaten > 0.9 || o.Charge > 0.9 || o.Alert > 1 || o.Hibernate > 0) return;
 
   // ---- la madre que dejó a su cría escondida ----
   if (!male && stage !== 'young' && HIDE_DAYS[id] && wild) {

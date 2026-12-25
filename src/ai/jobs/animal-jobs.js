@@ -47,6 +47,7 @@ import { closeIn, closeTo, bodyFood, spotFood, bushFood, treeFood, biteReach, lu
 import { remember1v1 } from '../rank.js';
 import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
+import { alonePlace, soloWish, LONER } from '../temper.js';
 
 // La presa lo descubrió y se le quedó mirando de frente (la liebre, parada en dos patas bien a la vista). El que caza al
 // acecho (el zorro, el jaguar, la víbora) vive de la sorpresa: descubierto de lejos, casi siempre desiste y busca otra
@@ -1420,8 +1421,10 @@ function wanderSpot(ctx, e, job, x, y, nd, hungry) {
   // La manada pasea detrás de su líder (ai/herd.js); el macho joven de abajo de todo, un día, se va.
   const away = !hungry ? disperseSpot(ctx, e, x, y) : null;
   if (away) { job.label = 'Se va de la manada a buscar su lugar'; return away; }
+  const own = !hungry ? alonePlace(w, e, grid, rng) : null;              // el jabalí macho grande, por la suya (ai/temper.js)
+  if (own) { job.label = 'Se aparta de los otros: prefiere andar solo'; return own; }
   let c = null;
-  if ((sp.herd || sp.pack) && !hungry && !w.has(e, 'Livestock')) {
+  if ((sp.herd || sp.pack) && !hungry && !w.has(e, 'Livestock') && soloWish(w, e) < LONER) {
     const f = followSpot(w, e, ctx.tick, rng);
     if (f) { c = f; job.label = sp.pack ? 'Va detrás del que manda en la manada' : MATRIARCH_LABEL(w, e); }
     else if (sp.herd) { c = herdCenter(w, e, 12); if (c) job.label = 'Paseando con la manada'; }

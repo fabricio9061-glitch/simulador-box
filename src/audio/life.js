@@ -109,7 +109,7 @@ export function createSound(tilePx) {
     const young = lifeStage(w, e) === 'young', hp = w.get(e, 'Health');
     if (job === 'Flee' || job === 'FleeFire') return ['alarm', 7, loud * 1.4];
     if (job === 'Hunt' || job === 'Track' || job === 'LieLow') return null;               // al acecho, ni un ruido
-    if (job === 'Rut' || job === 'Protect' || job === 'Contest') return ['angry', 3, loud * 1.5];
+    if (job === 'Rut' || job === 'Protect' || job === 'Contest' || job === 'Threaten' || job === 'Charge') return ['angry', 3, loud * 1.5];
     if (hp && hp.hp < hp.max * 0.35) return ['hurt', 14, loud];
     if (job === 'Mate') return ['love', 5, loud * 1.4];
     if (young && (n?.hunger ?? 1) < 0.5) return ['baby', 9, loud * 0.9];

@@ -33,6 +33,7 @@ import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youn
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { spoilsThought } from './spoils.js';
+import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
 import { ethologyThought } from './ethology.js';
@@ -125,7 +126,7 @@ export function rallyTick(ctx) {
     const b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
     if (b.asleep || tick < (b.rallyAt ?? 0) || w.get(e, 'Livestock')?.penned || b.job?.type === 'Flee') continue;
     const fright = b.fledAt != null && tick - b.fledAt > 60 && tick - b.fledAt < 500;
-    const lonely = (n.social ?? 1) < 0.4 && rng() < 0.25;
+    const lonely = (n.social ?? 1) < 0.4 && soloWish(w, e) < LONER && rng() < 0.25;
     if (!fright && !lonely) continue;
     const p = w.get(e, 'Position');
     b.rallyAt = tick + 700 + Math.floor(rng() * 400); b.fledAt = null;
@@ -133,7 +134,7 @@ export function rallyTick(ctx) {
     for (const o of w.query('Brain', 'Species', 'Position')) {
       if (o === e || !kindred(w.get(o, 'Species').id, id) || w.get(o, 'Livestock')?.penned) continue;
       const ob = w.get(o, 'Brain'), q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
-      if (ob.asleep || d > 35 || d < 5) continue;
+      if (ob.asleep || d > 35 || d < 5 || soloWish(w, o) >= LONER) continue;
       ob.call = { x: Math.floor(p.x), y: Math.floor(p.y), until: tick + 450, by: id, why: fright ? 'susto' : 'solo' };
       heard++;
     }
@@ -143,7 +144,7 @@ export function rallyTick(ctx) {
 }
 
 // ---------------- planes de varios pasos ----------------
-const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Protect', 'Defend', 'Rescue', 'Evacuate', 'Hold']);
+const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Defend', 'Rescue', 'Evacuate', 'Hold']);
 const PL_OF = { sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', cow: 'las vacas', boar: 'los jabalíes', pig: 'los cerdos', cerdoli: 'los cerdolíes', chicken: 'las gallinas' };
 const STEP = {
   PickFruit: 'cosechar los frutales',
@@ -391,6 +392,8 @@ export function thoughtE(w, e, tick) {
   if (b.asleep) return n.energy < 0.3 ? `Zzz... estoy ${g(fem, 'rendido', 'rendida')}.` : 'Zzz... (con una oreja atenta).';
   const st = spoilsThought(e);                                  // frente a otro por la comida, o esperando las sobras (ai/spoils.js)
   if (st) return st;
+  const tt = temperThought(w, e, tick);                          // enojado con alguien que se arrimó (ai/temper.js)
+  if (tt) return tt;
   const ft = fightThought(b, tick, fem, w.get(e, 'Health')?.venom ?? 0);   // una pelea de hace un rato (ai/fight.js)
   if (ft) return ft;
   const vt = cur !== 'Flee' && cur !== 'FleeFire' && cur !== 'Protect' ? vitalThought(w, e, tick, fem) : '';   // enfermo, rengo, viejo, con los nervios de punta
@@ -548,6 +551,8 @@ export function thoughtC(c, tick, top) {
   if (c.tired) return `Estoy ${g(fem, 'rendido', 'rendida')}: me poso en el suelo hasta recuperarme.`;
   const st = spoilsThought(c);                                          // frente a otro por la comida (ai/spoils.js)
   if (st) return st;
+  const tt = temperThought(null, c, tick);                              // haciéndole frente a uno que se arrimó (ai/temper.js)
+  if (tt) return tt;
   const et = critterEthThought(c, tick);                                // lo propio de su especie (ai/critter-ethology.js)
   if (et) return et;
   const ft = fightThought(c, tick, fem, 0, top === 'Rest' || top === 'Explore' || top === 'Wander');   // una pelea de hace un rato (ai/fight.js)

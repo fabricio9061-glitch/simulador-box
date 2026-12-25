@@ -103,7 +103,7 @@ export function denScores(ctx, e, o) {
   const home = burrowById(grid, w.get(cubs[0], 'Brain').warren);
   if (!home) return;
   b.home = [home.x, home.y];                                              // mientras cría, su querencia es la madriguera
-  if (o.Flee > 0 || o.FleeFire > 0 || o.Protect > 0) return;
+  if (o.Flee > 0 || o.FleeFire > 0 || o.Protect > 0 || o.Threaten > 0.9 || o.Charge > 0.9) return;
   const fem = w.get(e, 'Sex')?.sex === 'F', kits = cubs.some(c => w.get(c, 'Brain').kit);
   const hungry = Math.min(...cubs.map(c => w.get(c, 'Needs').hunger)), age = Math.max(...cubs.map(c => ageOf(w, c))), pile = meatIn(w, pileOf(w, home));
   // Lo que está junto a la boca es para los cachorros (y para la madre mientras les da la leche): el padre no lo toca salvo que se muera de hambre.

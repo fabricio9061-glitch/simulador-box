@@ -9,6 +9,7 @@ import { floatText } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { denCold } from './bear-den.js';
 import { kindred } from '../data/cerdoli.js';
+import { TEMPER, provoke, soloWish } from '../ai/temper.js';
 
 // Especies que viven en grupo: les hace falta la compañía de los suyos. Los lobos, de su manada.
 export const social = sp => !!(sp.herd || sp.pack);
@@ -37,7 +38,7 @@ export function animalLifeSystem(w, grid, rng, tick, isNight) {
           const q = w.get(o, 'Position');
           if (Math.abs(q.x - p.x) <= R && Math.abs(q.y - p.y) <= R && Math.hypot(q.x - p.x, q.y - p.y) <= R && ++near >= 3) break;
         }
-        n.social = near ? Math.min(1, (n.social ?? 1) + 0.02 * near) : Math.max(0, (n.social ?? 1) - 20 / (TICKS_PER_DAY * 0.9));
+        n.social = near ? Math.min(1, (n.social ?? 1) + 0.02 * near) : clamp01((n.social ?? 1) - 20 / (TICKS_PER_DAY * 0.9) * (1 - 1.4 * soloWish(w, e)));   // (al jabalí solitario, andar solo no le pesa: hasta le hace bien)
       }
       // Grasa: bien comido la va guardando (en otoño mucho más rápido, y le cuesta comer más); con hambre la gasta.
       let fat = n.fat ?? 0.3;
@@ -59,17 +60,19 @@ export function animalLifeSystem(w, grid, rng, tick, isNight) {
   if (isNight) howls(w, groups.get('wolf') ?? [], rng, tick);
 }
 
-// Un depredador va a por una cría: si la madre es de las que defienden (vacas, jabalíes, osas) y está cerca, se le tira encima.
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// Un depredador va a por una cría y la madre está cerca: se le sube la sangre a la cabeza. Si lo embiste, le hace frente o
+// se va depende de cuánto le importa la cría a los de su especie, de su carácter y del miedo que le tenga.
 function guardYoung(w, tick) {
   for (const e of w.query('Brain', 'Species', 'Position')) {
     const job = w.get(e, 'Brain').job;
     if (job?.type !== 'Hunt' || job.target == null || !w.has(job.target, 'Health') || w.has(job.target, 'Carcass')) continue;
     const t = job.target, mom = w.get(t, 'Family')?.mother;
-    if (mom == null || !w.has(mom, 'Health') || lifeStage(w, t) !== 'young' || !SPECIES[w.get(mom, 'Species').id].guards) continue;
+    if (mom == null || !w.has(mom, 'Health') || lifeStage(w, t) !== 'young' || !TEMPER[w.get(mom, 'Species').id]) continue;
     const mb = w.get(mom, 'Brain'), mp = w.get(mom, 'Position'), q = w.get(t, 'Position'), mh = w.get(mom, 'Health');
     if (!mb || mb.hibernating || mh.hp < mh.max * 0.35 || Math.hypot(mp.x - q.x, mp.y - q.y) > 14) continue;   // dormida también despierta
-    if (!mb.protect || mb.protect.foe !== e) mb.nextThink = tick;          // reacciona enseguida
-    mb.protect = { foe: e, cub: t, until: tick + 200 };
+    const T = TEMPER[w.get(mom, 'Species').id];                           // lo que haga sale del enojo y el miedo que sienta (ai/temper.js)
+    if (!(mb.ire?.foe === e && mb.ire.why === 'caza' && mb.ire.v > 0.7)) provoke(w, mom, e, 0.95 * T.care, tick, 'caza', t);
   }
 }
 
