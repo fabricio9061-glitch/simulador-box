@@ -2,8 +2,8 @@
 // wheat.js). De cerca, cada casilla de trigo se ordena con los aldeanos y animales, así quien camina por el campo queda metido
 // entre las espigas. La tierra arada la pinta ground.js.
 import { settings } from '../core/settings.js?v=329';
-import { drawRow } from './herbs.js?v=329';
-import { syncWheat, wheatFrame, drawWheat } from './wheat.js?v=329';
+import { drawRow } from './herbs.js?v=330';
+import { syncWheat, wheatFrame, drawWheat } from './wheat.js?v=330';
 import { scarecrowFrame, SCARE_W, SCARE_H } from './scarecrow.js?v=329';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';

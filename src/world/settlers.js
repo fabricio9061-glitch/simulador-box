@@ -19,7 +19,7 @@ import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
 import { temperOf, seatLeader } from './society.js?v=329';
 import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=329';
 import { relation } from './diplomacy.js';
-import { SOME } from './claims.js?v=329';
+import { SOME } from './claims.js?v=330';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido

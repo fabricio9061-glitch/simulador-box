@@ -23,7 +23,7 @@ import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
 import { fling } from './powers.js?v=329';
-import { irradiate, giveDose } from './radiation.js?v=329';
+import { irradiate, giveDose } from './radiation.js?v=330';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {

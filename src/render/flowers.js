@@ -5,8 +5,8 @@
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
 import { half } from './plants.js?v=329';
-import { windAt } from './grass.js?v=329';
-import { dugAt } from './ground.js?v=329';
+import { windAt } from './grass.js?v=330';
+import { dugAt } from './ground.js?v=330';
 import { onCliff } from './mountain.js?v=329';
 import { hash } from '../core/rng.js';
 import { FLOWERS, bloomOf } from '../world/insects.js';
