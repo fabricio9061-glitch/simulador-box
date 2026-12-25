@@ -19,6 +19,7 @@ const walking = (ctx, e) => ctx.w.get(e, 'Mover').path.length > 0;
 const far = (w, e, x, y) => { const p = w.get(e, 'Position'); return Math.hypot(p.x - x, p.y - y); };
 const face = (w, e, x) => { const p = w.get(e, 'Position'); p.dir = 'side'; if (Math.abs(x - p.x) > 0.05) p.face = x > p.x ? 1 : -1; };
 const isKin = r => ['pareja', 'hijo', 'padre', 'hermano'].includes(r);
+const NEAR = 2.25;                                                       // de una casilla en diagonal al cuerpo, que puede estar en la otra punta de la suya
 const BACK = 0.95;                                                        // a cuánto va el cuerpo del que tira de la camilla
 
 // Un lugar alrededor de la tumba donde no haya otro: primero de frente (al sur) y a los costados.
@@ -77,7 +78,8 @@ export const FAREWELL_JOBS = {
       if (f.phase !== 'go' && f.phase !== 'wrap') f.phase = f.dug >= 1 ? 'call' : 'carry';
       job.label = `Va a buscar el cuerpo de ${c.who.name}`;
       const st = v?.storage, inv = st != null ? w.get(st, 'Inventory') : null;
-      job.fetch = !inv ? null : f.kind === 'burn' && !f.wood ? 'wood' : f.kind === 'bury' && !(f.dug > 0.5) && wantsHoe(w, e, inv) ? 'hoe' : null;
+      const p = w.get(dead, 'Position'), afar = st != null && Math.hypot(p.x - w.get(st, 'Position').x, p.y - w.get(st, 'Position').y) > 15 && far(w, e, p.x, p.y) < far(w, e, w.get(st, 'Position').x, w.get(st, 'Position').y) + 15;
+      job.fetch = !inv || (afar && f.kind === 'bury') ? null : f.kind === 'burn' && !f.wood ? 'wood' : f.kind === 'bury' && !(f.dug > 0.5) && wantsHoe(w, e, inv) ? 'hoe' : null;
       if (job.fetch && goTo(ctx, e, ...tileOf(w.get(st, 'Position')), { adjacent: true })) job.label = job.fetch === 'wood' ? 'Busca leña para la pira' : 'Busca una azada para cavar'; else job.fetch = null;
     },
     step(ctx, e, job) {
@@ -95,8 +97,8 @@ export const FAREWELL_JOBS = {
         job.fetch = null; job.label = `Va a buscar el cuerpo de ${W.name}`;
       }
       if (f.kind === 'burn' && !f.wood) f.kind = 'bury';
-      if (f.phase === 'go' || (f.phase === 'wrap' && far(w, e, q.x, q.y) > 1.6) || (f.phase === 'carry' && !job.hold && far(w, e, q.x, q.y) > 1.6)) {
-        if (far(w, e, q.x, q.y) > 1.6) { if (!walking(ctx, e) && ((job.lost = (job.lost ?? 0) + 1) > 3 || !goTo(ctx, e, ...tileOf(q), { adjacent: true }))) return quit(b, tick); return 'RUNNING'; }
+      if (f.phase === 'go' || (f.phase === 'wrap' && far(w, e, q.x, q.y) > NEAR) || (f.phase === 'carry' && !job.hold && far(w, e, q.x, q.y) > NEAR)) {
+        if (far(w, e, q.x, q.y) > NEAR) { if (!walking(ctx, e) && ((job.lost = (job.lost ?? 0) + 1) > 3 || !goTo(ctx, e, ...tileOf(q), { adjacent: true }))) return quit(b, tick); return 'RUNNING'; }
         M.path.length = 0; if (f.phase === 'go') { f.phase = 'wrap'; f.t = 0; }
       }
       if (f.phase === 'wrap') {
@@ -104,7 +106,10 @@ export const FAREWELL_JOBS = {
         if (f.meat == null) { f.meat = c.meat; c.meat = 0.01; }            // desde ahora no lo toca ningún animal
         if (++f.t < 70) return 'RUNNING';
         c.wrap = 1; c.hid = 0; f.phase = 'carry';
-        f.site = graveSite(ctx, job.dead); if (!f.site) return quit(b, tick);
+        f.site = graveSite(ctx, job.dead);
+        const way = f.site && findPath(grid, ...tileOf(me), f.site[0], f.site[1], { gates: true, maxNodes: 8000, adjacent: true });
+        if (!way || way.length > 34) f.site = graveSite(ctx, job.dead, true) ?? f.site;   // murió lejos (o del otro lado de una bahía): lo entierra ahí nomás
+        if (!f.site) return quit(b, tick);
       }
       const [sx, sy] = f.site ?? (f.site = graveSite(ctx, job.dead)) ?? []; if (sx == null) return quit(b, tick);
       if (f.phase === 'carry') {                                            // lo deja al lado de donde va la tumba
@@ -137,7 +142,7 @@ export const FAREWELL_JOBS = {
         if (!settle(ctx, e, job, sx)) return 'RUNNING';
         job.act = 'bow';
         const here = present(ctx, job.dead, e).filter(o => w.get(o, 'Brain').job.here).length;
-        if (++f.t < 60 || (here < f.need && f.t < (heads(W) ? 600 : 300))) return 'RUNNING';
+        if (++f.t < 60 || (here < f.need && f.t < (heads(W) ? 420 : 300))) return 'RUNNING';
         f.phase = 'bye'; f.t = 0;
       }
       if (f.phase === 'bye') {                                              // un rato callados y después la tierra o el fuego

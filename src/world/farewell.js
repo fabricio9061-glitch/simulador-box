@@ -7,6 +7,7 @@
 //   cada uno (riteOf): la enfermedad, la tierra helada, la leña que hay y lo que vio hacer antes. Todo queda en Carcass.fare.
 // · La despedida: van los que lo querían, y la del rey junta a todo el pueblo. Después duele un poco menos.
 // Mientras alguien lo tiene envuelto, no es comida para nadie: su carne se guarda en fare.meat y vuelve si lo abandonan.
+import { solidAt } from './drawn-room.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
@@ -159,10 +160,11 @@ export function riteOf(ctx, e, c) {
   return wood >= WOOD && !wet && s > 0.6 ? { kind: 'burn', why } : { kind: 'bury', why: HOW[c.cause]?.[2] || (grid.season ?? 0) === 3 ? (wet ? 'con esta agua no prende el fuego' : wood < WOOD ? 'falta leña para una pira' : 'quiere tener dónde ir a visitarlo') : 'quiere tener dónde ir a visitarlo' };
 }
 // Dónde: todos juntos, en un lugar tranquilo a la salida del pueblo. El que murió lejos queda cerca de donde cayó.
-export function graveSite(ctx, dead) {
+export function graveSite(ctx, dead, here = false) {
   const { w, grid, village: v } = ctx, p = w.get(dead, 'Position'), W = w.get(dead, 'Carcass').who, king = heads(W), px = Math.floor(p.x), py = Math.floor(p.y);
   const free = (x, y) => canPile(grid, x, y) && !grid.tree[y * grid.w + x] && !grid.bush?.[y * grid.w + x] && !grid.road?.[y * grid.w + x] && !grid.street?.[y * grid.w + x];
   const good = (x, y, near) => {
+    const R = king ? 2 : 1; for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) if (!grid.inside(x + a, y + b) || solidAt(grid, (y + b) * grid.w + x + a)) return false;   // que la lápida no se encime con una piedra o un árbol
     if (!free(x, y) || !free(x, y + 1) || (king && (!free(x - 1, y) || !free(x + 1, y)))) return false;
     for (const g of near) if (Math.abs(g[0] - x) < 2 + (king ? 1 : 0) && Math.abs(g[1] - y) < 3) return false;
     for (const l of [grid.burrows, grid.bearDens, grid.caves]) for (const o of l ?? []) if (Math.hypot(o.x - x, o.y - y) < 4) return false;
@@ -171,7 +173,7 @@ export function graveSite(ctx, dead) {
   const tombs = []; for (const t of w.query('Structure', 'Position')) if (w.get(t, 'Structure').kind === 'memorial') { const q = w.get(t, 'Position'); tombs.push([Math.floor(q.x), Math.floor(q.y)]); }
   for (const o of bodies(w, grid)) if (o !== dead && fareOf(w, o)?.site) tombs.push(fareOf(w, o).site);
   const c = v?.center;
-  if (c && Math.hypot(px - c[0], py - c[1]) < FAR) {
+  if (!here && c && Math.hypot(px - c[0], py - c[1]) < FAR) {
     const built = buildingsOf(grid, v), Y = v.graves, base = Y ?? null;
     let best = null, bs = Infinity;
     for (let dy = -26; dy <= 26; dy++) for (let dx = -26; dx <= 26; dx++) {
@@ -239,12 +241,12 @@ export function makeTomb(ctx, dead) {
   const E = (grid.eth ??= {}); E['tumba_' + f.kind] = (E['tumba_' + f.kind] ?? 0) + 1;
   return m;
 }
-export const tombText = st => { const fem = st.fem, how = howText(st.cause, fem); return `Acá ${st.rite === 'burn' ? 'están las cenizas de' : 'descansa'} ${titleOf(st)}${st.of}: ${how} el día ${st.day}. ${st.went > 1 ? `Vinieron ${st.went} a despedirl${fem ? 'a' : 'o'}` : `L${fem ? 'a' : 'o'} despidió ${st.by}`}, y los suyos vuelven a visitarl${fem ? 'a' : 'o'}.`; };
+export const tombText = st => { const fem = st.fem, how = howText(st.cause, fem); return `Acá ${st.rite === 'burn' ? 'están las cenizas de' : 'descansa'} ${titleOf(st)}${st.of}: ${how} el día ${st.day}. ${st.went > 1 ? `Vinieron ${st.went} a despedirl${fem ? 'a' : 'o'}` : st.by ? `L${fem ? 'a' : 'o'} despidió ${st.by}` : `L${fem ? 'a' : 'o'} recuerda su pueblo`}, y los suyos vuelven a visitarl${fem ? 'a' : 'o'}.`; };
 
 // ---- en palabras ----
 export function farewellThought(w, e, tick) {
   const b = w.get(e, 'Brain'), j = b.job?.type, s = b.saw, fem = w.get(e, 'Sex')?.sex === 'F', who = s?.name;
-  if (j === 'SeeDead' && s) return { pena: KIN.has(s.rel) ? `¡${who}! No, no... ${who}...` : `Pobre ${who}. ${s.rel === 'amigo' ? 'Lo voy a extrañar.' : 'No merecía terminar así.'}`, miedo: s.cause === 'rayo' ? 'El cielo lo mató. ¿Y si ahora me toca a mí?' : 'Lo que le hizo eso puede seguir cerca. Yo me voy.', asco: 'Uf, qué olor... no puedo ni mirarlo.', señal: 'Un rayo no cae porque sí. Es una señal.', nada: s.rel === 'rival' ? `${who}... No voy a decir que lo lamento.` : 'Está muerto.' }[s.k];
+  if (j === 'SeeDead' && s) return { pena: KIN.has(s.rel) ? `¡${who}! No, no... ${who}...` : `Pobre ${who}. ${s.rel === 'amigo' ? 'Lo voy a extrañar.' : 'No merecía terminar así.'}`, miedo: s.cause === 'rayo' ? `El cielo ${s.fem ? 'la' : 'lo'} mató. ¿Y si ahora me toca a mí?` : 'Lo que le hizo eso puede seguir cerca. Yo me voy.', asco: 'Uf, qué olor... no puedo ni mirarlo.', señal: 'Un rayo no cae porque sí. Es una señal.', nada: s.rel === 'rival' ? `${who}... No voy a decir que lo lamento.` : 'Está muerto.' }[s.k];
   if (j === 'Bury') { const f = fareOf(w, b.job.dead); return !f ? 'No lo voy a dejar ahí tirado.' : f.by !== e ? 'Entre dos pesa menos.' : f.phase === 'go' ? 'No lo voy a dejar ahí tirado, para que se lo coman.' : f.phase === 'wrap' ? 'Lo envuelvo con cuidado.' : f.phase === 'carry' ? 'Vamos, te llevo a un lugar tranquilo.' : f.phase === 'dig' ? (f.kind === 'burn' ? 'Leña seca abajo y la más gruesa arriba.' : 'Bien hondo, para que no lo saquen los animales.') : f.phase === 'call' ? 'Esperemos a los demás.' : 'Adiós.'; }
   if (j === 'Farewell') return w.has(e, 'Grief') ? 'Adiós. Nunca te voy a olvidar.' : 'Vine a despedirme.';
   if (b.told && tick - b.told.at < 200) return `${w.has(b.told.by, 'Person') ? nameOf(w, b.told.by) : 'Alguien'} me dijo que murió ${b.told.of}. No lo puedo creer.`;

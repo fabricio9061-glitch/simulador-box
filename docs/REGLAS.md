@@ -62,6 +62,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Los reinos compiten por los recursos: "Sacar recursos en tierra ajena traería conflictos. que compitan por recursos" (25 dic 2026). El conflicto sale de hechos que se ven (alguien sacó algo y lo vieron), nunca de incidentes inventados.
 - **La fauna también se disputa** (25 dic: "que se disputen por la fauna ya que tambien son recursos"; "si un rojo busca un cerdo en el lado azul y un azul lo ve se molestaria"). El animal es del lugar donde está en ese momento, y alcanza con que lo vean buscándolo (v330).
 - **El que tiene casa duerme en su casa** (25 dic, con el rey de mañana y con 16 % de energía: "entro en su casa y no descanso durmio en el suelo teniendo casa"): entra, descansa hasta reponerse y recién ahí sale. Lo deciden `bedtime` y `headHome` en `src/ai/bedtime.js` (v337).
+- **Un muerto no los deja indiferentes** (25 dic, con la captura de un aldeano parado al lado de un cadáver: "que hacen con los cadaveres los queman los entierran"): sienten tristeza, miedo o asco, lo entierran o lo queman, y al rey le hacen una despedida especial (vNNN).
 - **Construir en la tierra del otro le saca ese pedazo de frontera** (25 dic: "al construir sobre el otro territorio pierda frontera"). También aprobó que perder un campo sembrado ofenda y que un aldeano con hambre pueda robar trigo del otro lado (v321).
 
 ## Los animales

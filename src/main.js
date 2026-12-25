@@ -1069,9 +1069,14 @@ function deadCard(c, name, img) {
 function bodyCard(e, c) {
   const W = c.who, f = c.fare, by = f?.by != null && world.has(f.by, 'Person') ? nameOf(world, f.by) : null, own = Object.entries(W.ties).filter(([o, [rel]]) => rel !== 'rival' && world.has(+o, 'Person'));
   const know = own.filter(([o]) => !world.get(+o, 'Brain')?.loss?.some(L => L.e === e)).length;
-  const doing = by ? { go: `${by} va a buscar el cuerpo`, wrap: `${by} lo está envolviendo`, carry: `${by} lo lleva a ${f.kind === 'burn' ? 'la pira' : 'enterrar'}`, dig: `${by} ${f.kind === 'burn' ? 'arma la pira' : 'cava la tumba'}`, call: `${by} espera a los que vienen a despedirlo`, bye: 'Lo están despidiendo' }[f.phase] : c.wrap ? 'Lo dejaron a mitad de camino' : 'Nadie se ocupó todavía';
+  const lo = W.fem ? 'la' : 'lo', doing = by ? { go: `${by} va a buscar el cuerpo`, wrap: `${by} ${lo} está envolviendo`, carry: `${by} ${lo} lleva a ${f.kind === 'burn' ? 'la pira' : 'enterrar'}`, dig: `${by} ${f.kind === 'burn' ? 'arma la pira' : 'cava la tumba'}`, call: `${by} espera a los que vienen a despedir${lo}`, bye: `${cap(lo)} están despidiendo` }[f.phase] : c.wrap ? 'Quedó a mitad de camino' : 'Nadie se ocupó todavía';
   return { ...deadCard(c, W.name, portraitOf(e)), title: W.name, sub: `${W.rank === 'king' ? (W.fem ? 'Era la reina' : 'Era el rey') : W.rank === 'gov' ? 'Gobernaba el pueblo' : W.rank ? 'Mandaba en el pueblo' : 'Vivía en el pueblo'} · ${howText(c.cause, W.fem)}`, face: true, act: doing,
-    body: `${why(own.length ? `Lo que era para los demás: ${own.map(([o, [rel]]) => `${relText(rel, W.fem)} (de ${nameOf(world, +o)})`).join(', ').replaceAll('su ', '')}.` : 'No tenía familia ni amigos cerca.')}${why(own.length ? (know === own.length ? 'Los suyos ya lo saben.' : know ? 'Algunos de los suyos todavía no lo saben.' : 'Los suyos todavía no lo saben.') : '')}${why(f?.why && by ? `${by} eligió ${f.kind === 'burn' ? 'quemarlo' : 'enterrarlo'}: ${f.why}.` : '')}${why(c.wrap ? 'Envuelto y cuidado, ningún animal lo toca.' : 'Si nadie se ocupa, lo encuentran los animales.')}` };
+    body: null, tiles: c.wrap ? null : deadCard(c, W.name, null).tiles, secs: [
+      sec('ocupa', 'Quién se ocupa', by ? `${by} y ${f.kind === 'burn' ? 'una pira' : 'una tumba'}` : c.wrap ? 'Está envuelto' : 'Nadie todavía',
+        `${row('self', doing)}${f?.why && by ? row('think', f.why.replace(/^./, k => k.toUpperCase()), `${by} eligió ${f.kind === 'burn' ? `quemar${lo}.` : `enterrar${lo}.`}`) : ''}${c.wrap ? row('home', 'Envuelto y cuidado, ningún animal lo toca') : row('meat', 'Si nadie se ocupa, lo encuentran los animales')}`),
+      sec('suyos', 'Los suyos', own.length ? (know === own.length ? 'Ya lo saben' : know ? 'Algunos todavía no lo saben' : 'Todavía no lo saben') : 'No tenía familia ni amigos cerca',
+        own.map(([o, [rel]]) => row(rel === 'amigo' ? 'pals' : 'heart', world.get(+o, 'Brain')?.loss?.some(L => L.e === e) ? 'todavía no lo sabe' : 'ya lo sabe', `${cap(relText(rel, W.fem).replace(/^su /, ''))} de ${nameOf(world, +o)}:`)).join('')),
+    ] };
 }
 function showPanel() {
   const el = $('panel');
