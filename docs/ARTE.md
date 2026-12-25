@@ -187,6 +187,12 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 ![Águila y golondrina, antes y desde la v271; garza y buitre](img/nidos-de-aves.jpg)
 
 - 32 puntos por casilla, como el cuerpo de las aves. Ramita por ramita (la golondrina, bolita de barro por bolita), sin contorno negro: con pocas líneas largas parecía una tabla.
+- **Nido del búho** (v318): los búhos no arman nido, usan uno viejo de otra ave. Es de ramas grises, chato y despeinado, con musgo. Siempre se ve en el árbol de los búhos que tienen territorio, y ellos duermen al lado, enteros.
+- **Huevos** (v318): blancos y redondos los del búho; crema con pintas los del águila; manchados de marrón los del buitre; celestes los de la garza; chiquitos con pintas los de la golondrina. Van en un huequito oscuro: sobre el pasto seco del forro no se distinguían.
+- **La presa que llevan al nido** (`drawCatch`, v318) cuelga floja de las garras y es la que cazaron (`o.ate`). La garza y el buitre la traen en el buche: no se ve.
+
+![Nido de búho, huevos, pichones, buitre, golondrina y el pozo de la serpiente](img/nidos-y-huevos.jpg)
+
 - Dos capas: el fondo y el hueco van detrás del ave, y la pared de adelante la tapa hasta el pecho. Así está adentro y no parada encima.
 
 ### Lo que cavan, juntan y pisan (`src/render/diggings.js`)

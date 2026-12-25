@@ -72,6 +72,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Todo sale del suelo (v259): si le gustan las madrigueras y los caminos (los hormigueros se rehicieron en la v287). La osera vieja, el camino de piedra y la obsidiana se miraron en escenas armadas.
 - Nubes, algas, fuego, banderas e íconos (v265): si le gustan. El incendio, el castillo y los lagos llenos de algas se miraron en escenas armadas.
 - La ola en la cueva del cangrejo (v276): si le gusta.
+- Nidos de búho, huevos, capullos y el pozo de la serpiente (v318): si le gustan. Las capturas son escenas armadas; la cría se contó 11 días en las semillas 2026, 11 y 777 (nacen y vuelan pichones de las cuatro aves, con tantas muertes de hambre como antes o menos).
 - Nidos de aves, íconos chicos y roca limpia (v270 a v272): si le gustan. Los pichones se corrigieron en la v291.
 - Minerales en la roca (v262): los de la v259 no le gustaron ("siguen sin verse bien integrados"). Falta su palabra sobre los nuevos. Los nidos de pasto sí le gustaron; el nido feo era el de las aves (v271).
 - Defender la comida (v255): si la espera, las amenazas y las peleas le parecen naturales, o quiere más o menos peleas. Todos los encuentros salen solos en las simulaciones; las capturas de cerca son de encuentros armados a propósito.

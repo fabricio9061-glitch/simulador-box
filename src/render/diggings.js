@@ -215,6 +215,12 @@ export function gather(grid, tick) {
     const gone = Math.max(0, Math.floor((old - 3) * 2) / 9);              // se va deshaciendo de a medio día
     add(`sow${b.x},${b.y}`, `${n}|${gone}`, bed, { nest: true, cx: b.x * G + 4, foot: b.y * G + 5.5, rx: 4 + n * 0.55, ry: 2.9 + n * 0.36, thin: gone, sd: seed(b.x, b.y) }, [12, 12, 9, 9]);
   }
+  const w = grid._w;
+  if (w && grid.season === 3) for (const e of w.query('Brain', 'Species', 'Position')) {   // la serpiente que hiberna: el pozo donde se metió
+    if (w.get(e, 'Species').id !== 'snake' || !w.get(e, 'Brain').hibernating) continue;
+    const q = w.get(e, 'Position'), x = Math.round(q.x * G), y = Math.round((q.y + 0.35) * G), sd = seed(q.x, q.y);
+    add(`sna${e}`, '', den, { cx: x, foot: y + 1, sd, side: 1, rx: 6.4, ry: 5, hw: 3.8, hh: 3.8, fx: 5.4, fy: 2.4, fresh: true }, [11, 11, 8, 7]);
+  }
   const cs = grid.critterState;
   for (const n of cs?.tortNests ?? []) add(`tor${n.x},${n.y}`, '', cache, { cx: n.x * G, foot: n.y * G, rx: 3.4, ry: 1.9, sd: seed(n.x, n.y) }, [6, 6, 4, 4]);
   for (const n of cs?.turtleNests ?? []) add(`tur${n.x},${n.y}`, '', cache, { cx: n.x * G, foot: n.y * G, rx: 4.6, ry: 2.6, own: true, tracks: true, sd: seed(n.x, n.y) }, [8, 8, 5, 15]);
