@@ -134,7 +134,7 @@ import { createSound } from './audio/life.js?v=264';
 import { buildMenu } from './ui/menu.js?v=257';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 268;
+export const VERSION = 269;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)

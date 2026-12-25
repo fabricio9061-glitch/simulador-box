@@ -71,6 +71,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Tiene que andar cómoda en **celular y en PC**. En los dos los menús son bajos: nada que tape media pantalla (2026-12-24, lo pidió primero para el celular y después para la PC).
 - **Sin emojis como íconos:** dibujos pixel art propios.
 - Paleta Bosque, pocos íconos, sin agrupar animales por bioma. Medidas en [ARTE.md](ARTE.md).
+- **El ícono es la fogata** (25 dic: "Me gusta lo de la fogata"): una persona y un lobo frente al fuego. La eligió entre cinco ideas.
 - Todo lo que se puede tocar muestra borde amarillo al elegirlo, con cualquier zoom, y tiene ficha.
 
 ## Cómo le gusta que se trabaje

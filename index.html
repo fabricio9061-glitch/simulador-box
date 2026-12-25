@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <title>SimuladorBox</title>
+<link rel="icon" href="assets/icono/icono-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/icono/icono-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="assets/icono/icono-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="assets/fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/Tiny5.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -769,6 +773,6 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 </main>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Simulador<em>Box</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=268" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=269" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>

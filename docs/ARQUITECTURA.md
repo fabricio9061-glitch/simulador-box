@@ -15,7 +15,7 @@ JavaScript puro con módulos ES. No hay dependencias, compilación ni pruebas un
 | `src/render/` | Todo el dibujo |
 | `src/audio/` | Música, voces y sonidos, hechos con código |
 | `src/ui/` | Herramientas, menú e íconos (`icons-land.js`: los de Terreno y Ver, hechos con los dibujos del mapa) |
-| `herramientas/` | Pruebas automáticas |
+| `herramientas/` | Pruebas automáticas, y el dibujo del ícono (`icono/`) |
 | `escritorio/` | El programa de Windows (Electron) y cómo se arma |
 
 La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
