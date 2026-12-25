@@ -76,7 +76,7 @@ const ODDS = { frog: 0.3, tadpole: 0.4, carpa: 0.45, trucha: 0.35 };   // la ran
 export function heronStep(grid, rng, o, tick, env) {
   const list = grid.critters, L = grid.lakes[o.L];
   if (o.young && o.nest) {                                               // el pichón, en el nido
-    if (o.home >= 0) { const [x, y, z] = perchOf(grid, o.home); o.x = x + 0.1; o.y = y; o.z = z; }
+    if (o.home >= 0) { const [x, y, z] = perchOf(grid, o.home); o.x = (x + perchOf(grid, o.home, true)[0]) / 2; o.y = y; o.z = z; }
     o.s = 'nest'; return;
   }
   if (o.home >= 0 && bringStep(grid, o, perchOf(grid, o.home), fly3, fed, FLY_V, true)) return;   // con el buche lleno, al nido

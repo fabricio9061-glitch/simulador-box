@@ -1,14 +1,16 @@
 import { killText, carcassText } from './ai/larder.js';
 import { critName } from './world/remains.js';
 import { drawClouds } from './render/clouds.js?v=266';
-import { iconURL, iconCanvas } from './ui/icons.js';
+import { iconURL, iconCanvas } from './ui/icons.js?v=268';
+import { landIcon } from './ui/icons-land.js?v=268';
+import { townIcon } from './ui/icons-town.js?v=268';
 import { lessonsText } from './ai/learning.js';
 import { relationsText } from './ai/relations.js';
 import { humanMindText } from './ai/human-mind.js';
 import { critterEthText } from './ai/critter-ethology.js';
 import { bodyText } from './ai/body.js';
 import { iconHD, fitIcon } from './ui/icons-hd.js?v=146';
-import { lifeIcon } from './ui/icons-life.js?v=264';
+import { lifeIcon } from './ui/icons-life.js?v=268';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
@@ -44,7 +46,7 @@ import { shoalText } from './world/pond-life.js';
 import { duckText } from './world/critters.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
-import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=264';
+import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=268';
 import { planktonMean } from './world/plankton.js';
 import { drawAlgae } from './render/algae.js?v=266';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
@@ -111,7 +113,7 @@ import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
 import { TILE } from './render/terrain-render.js?v=239';
 import { farTrees, bushSum } from './render/plants-far.js?v=243';
-import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=266';
+import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=268';
 import { drawOres } from './render/ores.js?v=264';
 import { syncGround, syncFields, syncDigs, digOf, groundCanvas, snowCanvas } from './render/ground.js?v=264';
 import { drawNests } from './render/nests.js?v=264';
@@ -120,20 +122,20 @@ import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } f
 import { drawGrass } from './render/grass.js?v=264';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z } from './render/hd.js';
-import { humanFrame } from './render/rig-human.js?v=264';
-import { beastFrame } from './render/beasts.js?v=264';
+import { humanFrame } from './render/rig-human.js?v=268';
+import { beastFrame } from './render/beasts.js?v=268';
 import { Camera } from './render/camera.js';
 import { Shaders } from './render/shaders.js?v=266';
 import { GpuPainter } from './render/gpu.js?v=240';
-import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=266';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=268';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { serialize, deserialize } from './core/save.js';
 import * as worlds from './core/worlds.js?v=237';
 import { settings, setSetting } from './core/settings.js?v=242';
 import { createSound } from './audio/life.js?v=264';
-import { buildMenu } from './ui/menu.js?v=257';
+import { buildMenu } from './ui/menu.js?v=268';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 266;
+export const VERSION = 268;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -716,12 +718,12 @@ function drawTownLabels(ctx, vw, vh) {
     const f = factionOf(v), mine = (v.id ?? 0) === 0, n = popByVillage[v.id ?? 0] ?? (mine ? villagers : 0);
     const x = cam.x + (v.center[0] + 0.5) * t, y = cam.y + (v.center[1] - 2.2) * t - 8;
     if (x < -120 || y < -30 || x > vw + 120 || y > vh + 30) continue;
-    const name = f.name, num = String(n), w1 = ctx.measureText(name).width, w2 = ctx.measureText(num).width, pad = 8, star = mine ? 18 : 0;
+    const name = f.name, num = String(n), w1 = ctx.measureText(name).width, w2 = ctx.measureText(num).width, pad = 8, star = mine ? 20 : 0;
     const w = pad + star + 10 + w1 + 8 + w2 + pad, h = 22, lx = Math.round(x - w / 2), ly = Math.round(y - h / 2);
     ctx.fillStyle = 'rgba(10,9,24,.78)'; ctx.strokeStyle = mine ? 'rgba(245,196,81,.85)' : 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.roundRect(lx, ly, w, h, 6); ctx.fill(); ctx.stroke();
     let cx = lx + pad;
-    if (mine) { ctx.imageSmoothingEnabled = false; ctx.drawImage(iconCanvas('star'), cx, Math.round(y - 6), 12, 12); cx += star; }
+    if (mine) { ctx.imageSmoothingEnabled = false; ctx.drawImage(iconCanvas('star'), cx, Math.round(y - 8), 16, 16); cx += star; }
     ctx.fillStyle = f.color; ctx.fillRect(cx, y - 4, 8, 8); cx += 12;
     ctx.fillStyle = '#f6f0e0'; ctx.fillText(name, cx, y + 1); cx += w1 + 8;
     ctx.fillStyle = '#f5c451'; ctx.fillText(num, cx, y + 1);
@@ -864,7 +866,6 @@ function personPanel(el, e) {
     <h3 class="sec">Casa</h3><p>Vive en ${home} · lleva ${inv ? carryText(inv) : 'nada'}</p>`,
   });
 }
-const STRUCT_ICON = { storage: 'pile', camp: 'hut', granary: 'mill', well: 'pile', memorial: 'pile', stash: 'pile' };
 // Colmenar: sus colmenas, la miel y las abejas. Plaza: el fogón y quién está alrededor. Taberna: lo que hay para tomar y quién está adentro.
 function apiaryCard(e, st, img) {
   const cols = (grid.hives ?? []).filter(h => h.kept && !h.dead && h.apiary === e);
@@ -899,7 +900,7 @@ function showPanel() {
   if (selected == null || !world.has(selected, 'Position')) { el.hidden = true; el._html = null; selected = null; return; }
   const st = world.get(selected, 'Structure');
   if (st) {
-    const img = iconURL(STRUCT_ICON[st.kind] ?? st.kind) ?? null;
+    const img = townIcon(st.hall ? 'hall' : st.kind === 'hut' && st.level > 1 ? 'hut' + st.level : st.kind, st.hall || st.kind === 'barracks' ? st.color ?? grid.terrColors?.[st.village ?? 0] : undefined);
     if (st.kind === 'storage' || st.kind === 'camp') {
       const inv = world.get(selected, 'Inventory');
       const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers;
@@ -923,7 +924,7 @@ function showPanel() {
     }
     else {
       const up = st.upgrade, lv = up && LEVELS[up.to];
-      setPanel(el, withBars({ img: iconURL('hut'), title: st.name, act: `Nivel ${st.level ?? 1} · ${st.owners.length} habitantes · ${st.beds} camas de adulto`,
+      setPanel(el, withBars({ img, title: st.name, act: `Nivel ${st.level ?? 1} · ${st.owners.length} habitantes · ${st.beds} camas de adulto`,
         head: up ? `<p class="lead">Mejorando a ${lv.name.toLowerCase()} · ${Object.entries(lv.cost).map(([k, n]) => `${up.have[k] ?? 0}/${n} ${ITEM_NAMES[k]}`).join(', ')} · obra ${Math.round(up.work / lv.ticks * 100)}%</p>` : '',
         body: `<p>${st.owners.map(o => displayName(world, o)).join(', ') || 'Vacía'}</p>` }, [['Ocupada', st.owners.length / Math.max(1, st.beds + 2), '#8fd45f'], ['Nivel', (st.level ?? 1) / 3, '#f2c94c']]));
     }
@@ -1431,7 +1432,7 @@ function farmCard(i) {
     : g > ROT_DAYS * 0.6 ? `¡Se está pasando! Se pierde en ${days(ROT_DAYS - g)}` : 'Maduro: listo para cosechar';
   let hurt = 0; for (const j of seen) hurt += cropHurt(grid, j);
   const pests = hurt / Math.max(1, n) > 0.02 ? ` · comido por plagas ${Math.round(cropHurt(grid, i) * 100)}%` : '';
-  return { img: iconURL('farm'), title: 'Campo de trigo', act: act + pests, sub: n === 1 ? 'Una casilla' : `${n} casillas en este campo`,
+  return { img: landIcon('farm'), title: 'Campo de trigo', act: act + pests, sub: n === 1 ? 'Una casilla' : `${n} casillas en este campo`,
     body: `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 5 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido en primavera, con lluvia y en la pradera; en invierno se detiene. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla.</p>` };
 }
 // Ficha de un pez que nada bajo el agua. Cada pez es parte de la población de su lago (o del mar): la ficha dice cuántos
@@ -1695,14 +1696,14 @@ const tools = buildPanel($('toolbar'), {
   onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => brushSize, onBrush: v => { brushSize = v; },
   speeds: SPEEDS, speed: clock.speed, onSpeed: s => { clock.speed = s; }, speedEl: $('speed'), infoEl: $('info'), onOpen: () => { if (PHONE.matches) closeSides(); },
   viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'fit', tip: 'Aleja la cámara hasta ver el mundo entero (F)', onClick: () => fitView() },
-    { id: 'home', label: 'Aldea', icon: 'farm', tip: 'Centra la cámara en la aldea (V)', onClick: () => focusVillage() },
+    { id: 'home', label: 'Aldea', icon: 'home', tip: 'Centra la cámara en la aldea (V)', onClick: () => focusVillage() },
     { id: 'sum', label: 'Resumen', on: () => !$('summary').hidden, icon: 'speed', tip: 'Gráficos de población, nacimientos, muertes y almacén', onClick: () => toggleSummary() },
     { id: 'smell', label: 'Olores', icon: 'nose', tip: 'Muestra los olores como una bruma que el viento corre: rojo cazadores, verde los que comen plantas, azul la gente, violeta carroña, ámbar marcas de territorio, amarillo nidos y hormigueros, rosa hembras en celo, gris humo (O)', on: () => showScent, onClick: () => toggleScent() },
     { id: 'shaders', label: 'Shaders', icon: 'shine', tip: 'Prende o apaga los shaders: sol y sombras, agua que brilla, bruma y noche con luces (L)', on: () => shadersOn, onClick: () => toggleShaders() },
     { id: 'min', label: 'Sin menús', icon: 'minimal', tip: 'Esconde toda la interfaz (H)', onClick: () => toggleMinimal() }],
 });
 // Iconos pixel de los botones (en vez de emojis) y el candado de las fichas bloqueadas.
-document.querySelectorAll('img[data-icon]').forEach(img => { img.src = iconURL(img.dataset.icon); });
+document.querySelectorAll('img[data-icon]').forEach(img => { img.src = iconURL(img.dataset.icon) ?? landIcon(img.dataset.icon); });
 document.documentElement.style.setProperty('--lock', `url(${iconURL('lock')})`);
 const radial = buildRadial($('radial'), { icons, hidden: cat => tools?.isHidden(cat), onPick: id => tools.pick(id), onInspect: e => { selected = e; thing = null; showPanel(); } });
 function closeSides() { $('summary').hidden = true; }
@@ -1933,7 +1934,7 @@ if (pref() !== '0') setShaders(true);
 function toggleMinimal() {
   const on = document.body.classList.toggle('minimal');
   keepView = true;
-  $('uiBtn').setAttribute('aria-pressed', on); $('uiBtn').querySelector('img').src = iconURL(on ? 'full' : 'minimal');
+  $('uiBtn').setAttribute('aria-pressed', on); $('uiBtn').querySelector('img').src = on ? iconURL('full') : landIcon('minimal');
   $('uiBtn').title = on ? 'Volver a la interfaz de gestión (H)' : 'Interfaz mínima: solo el mundo (H)';
   try { localStorage.setItem('simuladorbox.minimal', on ? '1' : ''); } catch {}
 }

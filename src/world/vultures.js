@@ -47,7 +47,7 @@ export const cliffPerch = (grid, i, alt = false) => [i % grid.w + 0.5 + (alt ? 0
 export function vultureStep(grid, rng, o, tick, env) {
   const w = env.w;
   if (tick % 600 === 0 && o.home != null) { const h = clearCliff(grid, o.home); if (h !== o.home) { o.home = h; if (o.s === 'nest') { o.s = 'home'; [o.tx, o.ty, o.tz] = cliffPerch(grid, h, o.sex === 'F'); } } }
-  if (o.young && o.nest) { [o.x, o.y, o.z] = cliffPerch(grid, o.home); o.x += 0.05; o.s = 'nest'; return; }   // el pichón no sale del nido
+  if (o.young && o.nest) { [o.x, o.y, o.z] = cliffPerch(grid, o.home); o.x += 0.32; o.s = 'nest'; return; }   // el pichón no sale del medio del nido
   if (grid.map.bio[o.home] !== B.mountain || grid.tree[o.home] || grid.cone?.[o.home] || (grid.lava?.[o.home] ?? 0) > 0.02 || (tick % 600 === 0 && !goodCliff(grid, o.home))) {   // la lava tapó el risco (o no era un risco de verdad)
     const h = cliffHome(grid, rng, [o.home % grid.w, (o.home / grid.w) | 0]);
     if (h < 0) { o.gone = true; return; }
