@@ -4,13 +4,12 @@ import { foundVillage } from './village.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { relation } from './diplomacy.js';
 import { childrenOf, nameOf } from './family.js';
-import { joinRealm, capitalOf } from './realm.js?v=300';
+import { TOWN_NAMES, joinRealm, capitalOf } from './realm.js?v=301';
 
 // Colonias: cuando una aldea se llena (12 habitantes y 5 casas), una pareja joven (dos si son 16 o más) se va con sus hijos y
 // provisiones a fundar un pueblo nuevo a unas 30-50 casillas. La colonia tiene su propio nombre, crece sola
 // y es del mismo reino que su madre. Como mucho 7 aldeas en el mapa, y una colonia cada 12 días por aldea.
 const PEOPLE = 12, HUTS = 5, MAX_TOWNS = 7, EVERY = 12 * TICKS_PER_DAY;
-const NAMES = ['Brisaclara', 'Sauceda', 'Altamira', 'Robledal', 'Fuentesol', 'Lomaverde', 'Villacorza', 'Peñaroja', 'Valleluz', 'Arroyuelo'];
 
 function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); if (v.log.length > 30) v.log.shift(); }
 
@@ -56,7 +55,7 @@ export function colonySystem(w, grid, root, rng, tick, pop = []) {
     if (!c) { v.colonyAt = tick; continue; }                         // sin lugar: se quedan y vuelven a buscar casa
     const used = new Set(towns.map(t => factionOf(t).name));
     const mother = factionOf(v);
-    c.faction = { name: NAMES.find(n => !used.has(n)) ?? `Nueva ${mother.name}`, color: mother.color };
+    c.faction = { name: TOWN_NAMES.find(n => !used.has(n)) ?? `Nueva ${mother.name}`, color: mother.color };
     c.mother = v.id ?? 0;
     // provisiones que se llevan del almacén
     const from = w.get(v.storage, 'Inventory').items, to = w.get(c.storage, 'Inventory').items;

@@ -252,6 +252,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 - **La cabeza** se dibuja píxel por píxel (`FACE` de `render/rig-human.js`): 9x9 de costado, 8x9 de frente, 8x8 los chicos. Los ojos, de 1x2, sin blanco. Barba en `BEARD`.
 - **Cada uno es distinto** (`styleOf`): peinado, barba, pantalón y delantal salen de su semilla, `(e * 0.6180339) % 1`. Quien dibuje a un aldeano en otro lado (ficha, ícono, de lejos) usa `humanFrame` con esa semilla, así es el mismo.
+- **El color de la túnica o el vestido es el del reino** (v301): lo da `dressed` (`realm-cloth.js`). Quien dibuje a un aldeano le pasa sus genes por ahí. Los 24 colores están en `COLORS` de `world/realm.js`: uno nuevo tiene que distinguirse de todos en la ropa y en la frontera.
 - **Ropa:** túnica corta con cinturón, pantalón de lana y botas; ellas, vestido hasta la bota que sigue a las piernas (`skirt`). Seis tonos por tela, hombros con luz.
 - **Lo que lleva puesto o cargado** se pinta dentro del cuerpo (`outfit` en `entity-render.js`), nunca como rectángulos encima.
 - **Los viejos** encanecen.

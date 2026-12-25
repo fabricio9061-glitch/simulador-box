@@ -14,8 +14,8 @@
 import { TILE } from './terrain-render.js';
 import { planktonAt, seaOf, CELL } from '../world/plankton.js';
 import { hash } from '../core/rng.js';
-import { tuft } from './flesh.js?v=300';
-import { whaleAbove } from './from-above.js?v=300';
+import { tuft } from './flesh.js?v=301';
+import { whaleAbove } from './from-above.js?v=301';
 
 const ABOVE = true;
 
