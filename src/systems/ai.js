@@ -9,7 +9,7 @@ import { SETTLE_JOBS } from '../ai/jobs/settle-jobs.js';
 import { FILL_JOBS } from '../ai/jobs/fill-jobs.js';
 import { FAREWELL_JOBS } from '../ai/jobs/farewell-jobs.js';
 import { COAL_JOBS } from '../ai/jobs/coal-jobs.js';
-import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=340';
+import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=343';
 import { jobStarted, jobEnded } from '../ai/human-mind.js';
 import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';

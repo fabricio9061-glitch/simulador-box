@@ -138,7 +138,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Usos: `coalForge` (herrería) y `burn` en `winter.js` (fogón; `v.embers` guarda la media carga que sobra).
 - La roca alrededor de la boca la levanta `ground.js`, como a las cuevas; `render/mine.js` dibuja la entrada, los rieles y el montón. Al que está adentro (`brain.inside`) no se lo dibuja ni se lo toca: se toca la mina.
 
-### Los muertos y la despedida (vNNN)
+### Los muertos y la despedida (v343)
 
 - `deathSystem` le saca `Person` al muerto. Antes, `whoWas` (`world/farewell.js`) guarda en `Carcass.who` quién era: nombre, rango, pueblo y qué era para cada uno (`ties`). Todo lo que hable de un muerto sale de ahí.
 - **Nadie se entera solo.** `farewellSystem` (cada 10 ticks) mira quién ve un cuerpo (`brain.saw`), quién se lo cuenta a quién y, al día, quién se da cuenta de que no volvió. El duelo (`Grief`) empieza recién ahí (`learn`).
