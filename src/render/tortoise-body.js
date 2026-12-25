@@ -4,12 +4,12 @@
 // · Patas para arriba: la cúpula en el suelo se hamaca, las patas buscan de dónde agarrarse y estira el cuello para hacer palanca.
 // · En invierno, enterrada: un montón de tierra con apenas un poco de caparazón a la vista.
 // La tortuguita recién nacida tiene la cabeza grande, el caparazón más redondo y las placas más claras.
-import { newBody, stepBody, bodyKey, px, R, voval, flesh } from './body.js?v=315';
-import { bake, now, blink, origin, put, clamp } from './rig-kit.js?v=315';
-import { tones } from './pixel-light.js?v=315';
-import { tuft } from './flesh.js?v=315';
-import { carapace, K } from './carapace.js?v=315';
-import { lookOf } from './bodies.js?v=315';
+import { newBody, stepBody, bodyKey, px, R, voval, flesh } from './body.js?v=317';
+import { bake, now, blink, origin, put, clamp } from './rig-kit.js?v=317';
+import { tones } from './pixel-light.js?v=317';
+import { tuft } from './flesh.js?v=317';
+import { carapace, K } from './carapace.js?v=317';
+import { lookOf } from './bodies.js?v=317';
 
 const COL = { base: '#a8925c', back: '#7f6c42', belly: '#c4b07a', far: '#6e5e3e', scale: '#d8b45c', claw: '#e8dcb4', beak: '#5c4a30',
   plate: '#ecbc58', shell: '#a06a2c', seam: '#5a3a20', edge: '#d49c42', edgeD: '#7c5024', plastron: '#e0c684', plastronD: '#8c6a3a' };
@@ -92,7 +92,7 @@ export function tortoiseBody(c, s, t, o) {
   if (peek) mode = 'peek';
   const chew = mode === 'graze' || mode === 'reach' ? Math.max(0, Math.sin(t * 5 + s.q * 6)) : 0, thrust = knock ? Math.sin(t * 9) * 1.2 : 0;
   const look = mode === 'walk' || mode === 'stand' ? lookOf(s, t, 'stand').map(v => v * 0.5) : [0, 0];
-  stepBody(B, TORT, { mode, step: s.step * 0.62 / Math.max(0.45, 0.34 + 0.66 * (c.sz ?? 1)), v: air ? 0 : s.v * 60, slope: air ? 0 : o?.slope ?? 0, look, gape: chew, tear: mode === 'graze' ? Math.max(0, Math.sin(t * 2.5 + s.q * 6)) * 0.6 : 0 }, s.dt);
+  stepBody(B, TORT, { mode, step: s.step / ((0.34 + 0.66 * (c.sz ?? 1)) * ((c.sz ?? 1) < 0.45 ? 1.15 : 1)), v: air ? 0 : s.v * 60, slope: air ? 0 : o?.slope ?? 0, look, gape: chew, tear: mode === 'graze' ? Math.max(0, Math.sin(t * 2.5 + s.q * 6)) * 0.6 : 0 }, s.dt);
   B.tuck = (B.tuck ?? 0) + ((mode === 'shell' ? 1 : 0) - (B.tuck ?? 0)) * Math.min(1, s.dt * 9);
   B.shut = nap || (mode === 'bask' && now(s, 'doze', t, 4, 10, 6) >= 0) || blink(s, t, 3, 8);
   const soil = (c.s === 'dig' || c.s === 'digin') && Math.sin(t * 6 + s.q * 4) > 0.5, th = Math.round(thrust * K);

@@ -2,9 +2,9 @@
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
 // Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el jaguar lleva rosetas sueltas, al azar,
 // distintas en cada uno.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=315';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=315';
-import { babyScaled } from './young.js?v=315';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=317';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=317';
+import { babyScaled } from './young.js?v=317';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo
@@ -147,7 +147,7 @@ export function jaguarBody(c, s, t, o) {
     else if (cp === 'jump') { mode = 'leap'; want = -1.25; }
     else if (cp === 'up') { mode = 'climb'; want = -1.42; step = Math.max(0, rise); v = 20; }
     else if (cp === 'on') { mode = 'haul'; want = c.cn < 4 ? -1.0 : 0; }
-    else if (cp === 'off') { mode = c.cn < 5 ? 'haul' : 'back'; want = c.cn < 5 ? -0.35 : -1.3; step = -s.step; v = 20; }
+    else if (cp === 'off') { mode = c.cn < 5 ? 'haul' : 'back'; want = c.cn < 5 ? -0.35 : -1.3; step = -s.step * 0.85; v = 20; }
     else if (cp === 'back') { mode = 'back'; want = -1.42; step = Math.min(0, rise); v = 20; }
     else if (cp === 'leap') { mode = 'leap'; want = c.cn < 3 ? -0.5 : 0.45; }
     else mode = 'land';
@@ -179,7 +179,7 @@ export function jaguarBody(c, s, t, o) {
   if ((mode === 'stand' || mode === 'walk' || mode === 'branch') && t >= (s.swishAt ?? 0)) { B.swish = (Math.random() - 0.5) * 1.4; s.swishAt = t + 1.5 + Math.random() * 4; }
   if (mode === 'stalk' && Math.sin(t * 9 + s.q * 5) > 0.5) B.swish = 0.5;   // la punta de la cola tiembla
   const look = s.att?.behind ? [-1, -1, -0.3] : lookOf(s, t, mode === 'branch' && st !== 'eat' ? 'lie' : mode);
-  stepBody(B, P, { mode, step: step / k, v: v / k, back: cp === 'back' || cp === 'off', run: mode === 'run', slope: up || (cp && cp !== 'go') ? 0 : o?.slope ?? 0, look: look.map(v => v * k), gape, tear, tilt, perch: up }, s.dt);
+  stepBody(B, P, { mode, step, v: v / k, back: cp === 'back' || cp === 'off', run: mode === 'run', slope: up || (cp && cp !== 'go') ? 0 : o?.slope ?? 0, look: look.map(v => v * k), gape, tear, tilt, perch: up }, s.dt);
   B.shut = mode === 'sleep' || mode === 'nap' || blink(s, t, 2, 6);
   const W = 50, H = mode === 'rear' ? 40 : 34, ox = 25, oy = mode === 'rear' ? 38 : up || cp ? 19 : 32;   // en el árbol, lugar para la cola que cuelga
   const key = bodyKey(B) + (B.shut ? 1 : 0) + mode;
@@ -262,6 +262,7 @@ export function caimanBody(c, s, t, o) {
   let gape = 0, tear = 0;
   if (c.spo) { mode = c.spo.hit ? 'lunge' : wet ? 'float' : 'stand'; gape = 0.9; }   // defiende su comida: las fauces abiertas de par en par (ai/spoils.js)
   else if (st === 'lunge') gape = 1;
+  else if (st === 'drag') gape = 0.3;                                    // con la presa apretada entre los dientes
   else if (st === 'bask') gape = Math.sin(t * 0.18 + s.q * 6) > 0.1 ? 0.8 : 0;   // al sol, con la boca abierta (así se refresca)
   else if (st === 'eat') { gape = Math.sin(t * 5 + s.q * 3) > 0.2 ? 0.8 : 0.1; tear = Math.sin(t * 5 + s.q * 3); }
   const look = mode === 'eat' ? [0, 0, tear * 0.25] : [0, 0, 0];         // comiendo: sacude la cabeza
