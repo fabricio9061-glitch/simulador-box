@@ -1,3 +1,4 @@
+import { digNestScore } from './jobs/dig-nest.js';
 import { FARM } from '../world/farm.js';
 // Elige la tarea con mayor puntaje según el estado del animal (IA por utilidad).
 import { SPECIES } from '../data/species.js';
@@ -131,6 +132,7 @@ function options(ctx, e) {
     // Sed: con sed busca la orilla con agua más cercana (el mar es salado: no sirve). Bebiendo, sigue hasta saciarse.
     Drink: !sp.thirstDays || w.get(e, 'Livestock')?.penned ? 0 : drinkScore(ctx, e, w.get(e, 'Needs').thirst ?? 1),
   };
+  o.DigNest = milk ? 0 : digNestScore(ctx, e);                     // olió un nido de tortuga enterrado (ai/jobs/dig-nest.js)
   o.Larder = larderScore(ctx, e, n, kill);                         // lo que sobró de la presa: taparlo, enterrarlo, cuidarlo
   const ph = w.get(e, 'Brain').packHunt;                           // lo llamó su manada a cazar (ai/herd.js)
   if (ph && ctx.tick < ph.until && w.has(ph.t, 'Health') && !milk && n.hunger < 0.92) o.Hunt = Math.max(o.Hunt ?? 0, 1.15);

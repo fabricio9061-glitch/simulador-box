@@ -3,6 +3,7 @@
 // la serpiente, con la presa entera adentro, se queda quieta haciendo la digestión. Cuando le vuelve el hambre, vuelve a
 // comer (el trabajo de cazar, animal-jobs.js: Hunt, va primero a su presa).
 import { findPath } from '../pathfinding.js';
+import { closeIn, bodyFood } from '../reach.js';
 import { SPECIES } from '../../data/species.js';
 import { tileOf, threatNear } from '../senses.js';
 import { KEEP, myKill, forgetKill, cover, guardKill, dirt } from '../larder.js';
@@ -18,6 +19,7 @@ const goTo = (ctx, e, tx, ty, opts) => {
   return path != null;
 };
 const moving = (ctx, e) => ctx.w.get(e, 'Mover').path.length > 0;
+const LIE = 0.22;                                                         // echado al lado: el cuerpo contra el de la presa, sin taparla
 const DIG = { cover: 150, bury: 110 };                                    // lo que tarda en taparlo (o enterrarlo)
 
 // Un lugar para el escondite del zorro: unos pasos más allá, al pie de una mata o un árbol si hay, donde no lo asustaron.
@@ -33,10 +35,9 @@ function cacheSpot(ctx, e, x, y) {
   }
   return best;
 }
-// Un lugar para echarse cerca de la presa (no encima, salvo el oso), del lado donde está.
+// Un lugar para dormir pegado a la presa, del lado donde está.
 function bedSpot(ctx, e, k) {
-  const { grid } = ctx, p = ctx.w.get(e, 'Position'), id = ctx.w.get(e, 'Species').id;
-  const r = id === 'bear' ? 1 : 2;
+  const { grid } = ctx, p = ctx.w.get(e, 'Position'), r = 1;
   const a = Math.atan2(p.y - k.y, p.x - k.x);
   for (let t = 0; t < 8; t++) {
     const aa = a + t * 0.8, tx = Math.floor(k.x + Math.cos(aa) * r), ty = Math.floor(k.y + Math.sin(aa) * r);
@@ -57,7 +58,7 @@ export const LARDER_JOBS = {
       job.kid = k.car.kid;
       if (job.style === 'bury' && !k.car.hid) { job.phase = 'fetch'; goTo(ctx, e, ...tileOf(k), { adjacent: true, maxNodes: 1200 }); job.label = 'Vuelve a buscar lo que le sobró'; }
       else if (job.style === 'cover' && !k.car.hid) { job.phase = 'go'; goTo(ctx, e, ...tileOf(k), { adjacent: true, maxNodes: 1200 }); job.label = 'Va a tapar lo que le sobró'; }
-      else { job.phase = 'guard'; const s = bedSpot(ctx, e, k); goTo(ctx, e, s[0], s[1], { maxNodes: 1200 }); job.label = 'Se echa cerca de su presa'; }
+      else { job.phase = 'guard'; if (!goTo(ctx, e, ...tileOf(k), { adjacent: true, maxNodes: 1200 })) job.phase = 'none'; job.label = 'Se echa al lado de su presa'; }
     },
     step(ctx, e, job) {
       const { w, tick, rng, grid } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), p = w.get(e, 'Position'), id = w.get(e, 'Species').id;
@@ -74,8 +75,11 @@ export const LARDER_JOBS = {
       if (!k || k.car.kid !== job.kid) return 'DONE';
       const car = k.car, q = w.get(k.e, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
       if (job.phase === 'fetch') {                                       // el zorro va a buscarlo para llevárselo
-        if (moving(ctx, e) && job.t < 600) return 'RUNNING';
-        if (d > 1.8) return job.t < 600 ? (goTo(ctx, e, ...tileOf(q), { adjacent: true, maxNodes: 1200 }) ? 'RUNNING' : 'FAIL') : 'FAIL';
+        if (moving(ctx, e) && !job.near && job.t < 600) return 'RUNNING';
+        if (d > 2.3) return job.t < 600 ? (goTo(ctx, e, ...tileOf(q), { adjacent: true, maxNodes: 1200 }) ? 'RUNNING' : 'FAIL') : 'FAIL';
+        const at = closeIn(ctx, e, bodyFood(w, k.e), job);               // la agarra con la boca
+        if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
+        job.near = null;
         const s = cacheSpot(ctx, e, q.x, q.y);
         if (!s || !goTo(ctx, e, s[0], s[1], { maxNodes: 800 })) { job.phase = 'dig'; job.dug = 0; return 'RUNNING'; }   // no hay dónde: lo entierra ahí mismo
         job.phase = 'carry'; job.label = 'Se lleva lo que sobró en la boca, para esconderlo';
@@ -88,8 +92,10 @@ export const LARDER_JOBS = {
         job.phase = 'dig'; job.dug = 0; return 'RUNNING';
       }
       if (job.phase === 'go') {
-        if (moving(ctx, e) && job.t < 600) return 'RUNNING';
-        if (d > 1.8) return 'FAIL';
+        if (moving(ctx, e) && !job.near && job.t < 600) return 'RUNNING';
+        if (d > 2.3) return 'FAIL';
+        const at = closeIn(ctx, e, bodyFood(w, k.e), job);
+        if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
         job.phase = 'dig'; job.dug = 0; return 'RUNNING';
       }
       if (job.phase === 'dig') {                                         // escarba y lo tapa con las manos y el hocico
@@ -106,12 +112,15 @@ export const LARDER_JOBS = {
         remember(b, 'food', q.x, q.y, tick, 1, job.style === 'bury' ? 'escondite' : car.id);
         if (rng() < 0.5) floatText(q.x, q.y - 0.9, job.style === 'bury' ? `${fem ? 'La zorra' : 'El zorro'} escondió su comida` : `${fem ? 'La osa' : 'El oso'} tapó su presa`, '#d8c8a0');
         if (job.style === 'bury') return 'DONE';                         // el zorro se va: se acuerda dónde quedó
-        job.phase = 'guard'; const s = bedSpot(ctx, e, q); goTo(ctx, e, s[0], s[1], { maxNodes: 400 });
+        job.phase = 'guard'; job.near = null;
         return 'RUNNING';
       }
       // guard: echado cerca, panza llena, con un ojo en la presa
-      if (moving(ctx, e)) { if (job.t > 700) return 'DONE'; job.label = 'Vuelve junto a su presa'; return 'RUNNING'; }
-      if (d > 4) { const s = bedSpot(ctx, e, q); if (!goTo(ctx, e, s[0], s[1], { maxNodes: 800 })) return 'FAIL'; return 'RUNNING'; }
+      if (moving(ctx, e) && !job.near) { if (job.t > 700) return 'DONE'; job.label = 'Vuelve junto a su presa'; return 'RUNNING'; }
+      if (d > 2.3) { job.near = null; if (!goTo(ctx, e, ...tileOf(q), { adjacent: true, maxNodes: 800 })) return 'FAIL'; return 'RUNNING'; }
+      const at = closeIn(ctx, e, bodyFood(w, k.e), job, { gap: LIE });   // echado contra ella, no a unos pasos
+      if (at === 'no') return 'FAIL';
+      if (at === 'going') { b.resting = false; return job.t > 700 ? 'DONE' : 'RUNNING'; }
       if (tick % 15 === 0) {
         const r = guardKill(w, grid, k.e, { ecs: e }, tick, rng);
         if (r === 'lost') {                                              // otro más fuerte: se la deja y se aleja
@@ -125,7 +134,7 @@ export const LARDER_JOBS = {
       const alert = tick - (job.shoo ?? -1e9) < 60;
       b.resting = !alert;
       job.alert = alert;
-      job.label = alert ? '¡Defiende su presa!' : id === 'bear' ? `${fem ? 'Echada' : 'Echado'} junto a su presa tapada, cuidándola` : id === 'wolf' ? `${fem ? 'Echada' : 'Echado'} cerca de la presa, con la panza llena` : `Cuida lo que cazó`;
+      job.label = alert ? '¡Defiende su presa!' : id === 'bear' ? `${fem ? 'Echada' : 'Echado'} junto a su presa tapada, cuidándola` : id === 'wolf' ? `${fem ? 'Echada' : 'Echado'} al lado de la presa, con la panza llena` : `Cuida lo que cazó`;
       if (n.hunger < 0.8 || job.t > 500) return 'DONE';                // le vuelve el hambre (a comer) o piensa de nuevo
       return 'RUNNING';
     },

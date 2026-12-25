@@ -2,10 +2,11 @@
 // lentos buscando cadáveres (o siguen a otro buitre que bajó) y se los comen hasta dejar los huesos, así no se pudren
 // ni se llenan de moscas. Si un lobo, un oso o un zorro está comiendo, esperan a un costado. Al atardecer vuelven al
 // risco. Crían un solo pichón por año y pueden pasar varios días sin comer, pero sin cadáveres se mueren de hambre.
+import { mouthTo, meatAt, toNest, bringStep } from './bite.js';
 import { B } from './biomes.js';
 import { fed } from './vitals.js';
 import { clamp, fly3 } from './critters.js';
-import { feedYoung, hasNestlings } from './critter-life.js';
+import { hasNestlings } from './critter-life.js';
 import { decide } from '../ai/critter-brain.js';
 import { seenFromSky } from '../ai/larder.js';
 
@@ -51,6 +52,7 @@ export function vultureStep(grid, rng, o, tick, env) {
     if (h < 0) { o.gone = true; return; }
     o.home = h;
   }
+  if (bringStep(grid, o, cliffPerch(grid, o.home), fly3, fed, 0.12, true)) return;   // con el buche lleno, al nido
   const day = env.hour >= 8.5 && env.hour < 17.8 && !env.wet;
   o.sun = o.s === 'nest' && !env.wet && env.hour >= 7 && env.hour < 9.6 && o.z < 0.5;   // al sol de la mañana, con las alas abiertas
   if (o.s === 'nest') {
@@ -65,20 +67,24 @@ export function vultureStep(grid, rng, o, tick, env) {
     case 'down': {
       const c = carcassOf(w, o.carc);
       if (!c) { o.s = 'climb'; o.carc = null; return; }
-      if (fly3(o, c.x + o.side * 0.9, c.y + 0.12, 0, 0.1)) { o.s = 'eat'; o.face = c.x >= o.x ? 1 : -1; }
+      const f = meatAt(w, o.carc);
+      if (fly3(o, f.x + o.side * 0.9, f.y + 0.05, 0, 0.1)) { o.s = 'eat'; o.face = c.x >= o.x ? 1 : -1; }
       return;
     }
     case 'eat': case 'wait': {
       const c = carcassOf(w, o.carc);
-      if (!c || c.car.meat <= 0.3 || !seenFromSky(c.car)) { o.s = 'climb'; o.carc = null; return; }   // (la taparon: no llegan a la carne)
+      if (!c || c.car.meat <= 0.3 || !seenFromSky(c.car)) { o.carc = null; if (!toNest(grid, o, 'climb')) o.s = 'climb'; return; }   // (la taparon: no llegan a la carne)
+      const f = meatAt(w, o.carc);
+      if (o.s === 'eat' && !mouthTo(o, f, 0.03)) return;                  // se acerca a los saltitos hasta tener la carne en el pico
+      if (o.s === 'wait' && Math.hypot(o.x - c.x, o.y - c.y) < 2) { fly3(o, c.x + o.side * 2.2, c.y + 0.4, 0, 0.05); return; }
       if (tick % 20) return;
       if (hunterAt(w, c.x, c.y, 1.8)) {                                  // un lobo o un oso comiendo: esperan a un costado
-        if (o.s === 'eat') { o.s = 'wait'; o.x = c.x + o.side * 2.2; o.y = c.y + 0.4; }
+        if (o.s === 'eat') { o.s = 'wait'; o.side = o.x < c.x ? -1 : 1; }
         return;
       }
-      if (o.s === 'wait') { o.s = 'eat'; o.x = c.x + o.side * 0.9; o.y = c.y + 0.12; o.face = c.x >= o.x ? 1 : -1; }
-      c.car.meat = Math.max(0, c.car.meat - 0.25); fed(o, 0.07); feedYoung(grid, o, 0.05);
-      if ((o.vf ?? 0) >= 0.97) { o.s = 'climb'; o.carc = null; }
+      if (o.s === 'wait') { o.s = 'eat'; return; }
+      c.car.meat = Math.max(0, c.car.meat - 0.25); fed(o, 0.07); if (hasNestlings(grid, o)) o.kidMeal = Math.min(0.8, (o.kidMeal ?? 0) + 0.05);
+      if ((o.vf ?? 0) >= 0.97) { o.carc = null; if (!toNest(grid, o, 'climb')) o.s = 'climb'; }
       return;
     }
   }

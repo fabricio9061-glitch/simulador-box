@@ -1,4 +1,5 @@
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
+import { closeIn, besideLive, bodyFood, bushFood } from '../reach.js';
 import { findPath } from '../pathfinding.js';
 import { taste } from '../diet.js';
 import { HUMAN_FOODS } from '../social.js';
@@ -185,7 +186,12 @@ function evict(w, grid, i) {
 // Acercarse a una vaca que se mueve: recalcula el camino cada tanto. true cuando ya está al lado.
 function approach(ctx, e, job, cow) {
   const [ax, ay] = posOf(ctx.w, e), [bx, by] = posOf(ctx.w, cow);
-  if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1) { ctx.w.get(e, 'Mover').path.length = 0; return true; }
+  if (job.near || Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1) {   // ya casi: hasta tenerlo a mano (ai/reach.js)
+    if (!ctx.w.has(cow, 'Carcass')) return besideLive(ctx, e, cow);
+    const at = closeIn(ctx, e, bodyFood(ctx.w, cow), job, { gap: 0.06 });
+    if (at === 'no') job.ok = false;
+    return at === 'there';
+  }
   if (ctx.tick >= (job.repathAt ?? 0)) { job.ok = goTo(ctx, e, bx, by, { adjacent: true, maxNodes: 3000 }); job.repathAt = ctx.tick + 15; }
   return false;
 }
@@ -246,7 +252,7 @@ const THE = (w, c) => `${w.get(c, 'Sex')?.sex === 'F' ? 'la' : 'el'} ${KILL_NAME
 
 import { sawHarm, sawCare } from '../ethology.js';
 import { foodValue } from '../human-mind.js';
-const HAY_FOOD = 0.5;                                                    // lo que llena una casilla de pasto cortado (pastando rinde 0,4: pisan y desperdician)
+const HAY_LOAD = 4.5;                                                    // cuánto pasto carga de una vez (en casillas de pasto)
 const tallGrass = (grid, x, y) => { let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy)) s += grid.grass[(y + dy) * grid.w + x + dx]; return Math.min(3.5, s); };
 export const VILLAGER_JOBS = {
   // Cazar (world/hunting.js): busca una presa que convenga, se arma con una lanza del almacén si hay, la acecha
@@ -493,20 +499,24 @@ export const VILLAGER_JOBS = {
         if (--job.left > 0) return 'RUNNING';
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
           const x = job.at[0] + dx, y = job.at[1] + dy, i = y * grid.w + x;
-          if (!grid.inside(x, y) || (grid.pen?.[i] ?? -1) >= 0 || grid.farm[i] || job.load >= 3) continue;
-          const k = Math.max(0, Math.min(3 - job.load, grid.grass[i] - 0.1)); grid.grass[i] -= k; job.load += k;   // lo que cortó es lo que carga
+          if (!grid.inside(x, y) || (grid.pen?.[i] ?? -1) >= 0 || grid.farm[i] || job.load >= HAY_LOAD) continue;
+          const k = Math.max(0, Math.min(HAY_LOAD - job.load, grid.grass[i] - 0.1)); grid.grass[i] -= k; job.load += k;   // lo que cortó es lo que carga
         }
         if (job.load < 0.2) return 'FAIL';
         job.phase = 'carry'; job.label = 'Llevando pasto al corral'; job.tile = -1;
       }
       if (!alive(w, job.cow) || !w.has(job.cow, 'Livestock')) return 'FAIL';
       if (!approach(ctx, e, job, job.cow)) return job.ok ? 'RUNNING' : 'FAIL';
-      const q = w.get(job.cow, 'Position'), pen = grid.pen[Math.floor(q.y) * grid.w + Math.floor(q.x)], eat = [job.cow];
-      for (const o of grid.ranch.hay ?? []) if (o !== job.cow && alive(w, o)) { const p = w.get(o, 'Position'); if (Math.hypot(p.x - q.x, p.y - q.y) < 4 && grid.pen[Math.floor(p.y) * grid.w + Math.floor(p.x)] === pen) eat.push(o); }   // alcanza para los que están al lado
-      for (const o of eat) {
-        const n = w.get(o, 'Needs'), k = Math.min(job.load, Math.max(0, (0.95 - n.hunger) / HAY_FOOD));
-        if (k <= 0) continue;
-        job.load -= k; n.hunger = Math.min(1, n.hunger + k * HAY_FOOD); sawCare(w, o, e, ctx.tick, 0.3);
+      // Lo desparrama en el suelo del corral, alrededor de ella: cada animal va y lo come donde está (Graze), con el hocico en el pasto.
+      const q = w.get(job.cow, 'Position'), qx = Math.floor(q.x), qy = Math.floor(q.y), pen = grid.pen[qy * grid.w + qx], floor = [];
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+        const x = qx + dx, y = qy + dy;
+        if (grid.inside(x, y) && grid.pen[y * grid.w + x] === pen && grid.passable(x, y)) floor.push([Math.hypot(dx, dy), y * grid.w + x]);
+      }
+      for (const [, i] of floor.sort((a, b) => a[0] - b[0])) { const k = Math.max(0, Math.min(job.load, grid.grassMax(i) - grid.grass[i])); grid.grass[i] += k; job.load -= k; }
+      for (const o of new Set([job.cow, ...(grid.ranch.hay ?? [])])) if (alive(w, o)) {
+        const p = w.get(o, 'Position');
+        if (Math.hypot(p.x - q.x, p.y - q.y) < 5 && grid.pen[Math.floor(p.y) * grid.w + Math.floor(p.x)] === pen) { sawCare(w, o, e, ctx.tick, 0.3); w.get(o, 'Brain').nextThink = ctx.tick + 1; }
       }
       burst(q.x, q.y + 0.2, 'grass', rng); floatText(q.x, q.y - 0.8, 'Pasto fresco', '#b8e08a');
       (grid.eth ??= {}).pastoCorral = (grid.eth.pastoCorral ?? 0) + 1;
@@ -780,13 +790,14 @@ export const VILLAGER_JOBS = {
       if (job.bush < 0) { job.ok = false; return; }
       ctx.grid.bushReserved.set(job.bush, e);
       askEscort(ctx, e, job.bush);
-      job.ok = goTo(ctx, e, job.bush % ctx.grid.w, (job.bush / ctx.grid.w) | 0, { maxNodes: 4000 });
+      job.ok = goTo(ctx, e, job.bush % ctx.grid.w, (job.bush / ctx.grid.w) | 0, { adjacent: true, maxNodes: 4000 });
       job.next = 0;
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
-      if (!arrived(ctx, e)) return 'RUNNING';
-      const { grid, w, tick } = ctx, inv = w.get(e, 'Inventory');
+      if (!arrived(ctx, e) && !job.near) return 'RUNNING';
+      const { grid, w, tick } = ctx, inv = w.get(e, 'Inventory'), at = closeIn(ctx, e, bushFood(grid, job.bush), job);   // al costado de la mata, con las manos en las ramas
+      if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
       if (tick < job.next) return 'RUNNING';
       job.next = tick + Math.round(12 * pace(w, e, 'gather'));
       if (grid.berries[job.bush] < 1) return 'DONE';

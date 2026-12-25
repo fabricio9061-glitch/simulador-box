@@ -47,7 +47,7 @@ import { shoalText } from './world/pond-life.js';
 import { duckText } from './world/critters.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
-import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=245';
+import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=246';
 import { planktonMean } from './world/plankton.js';
 import { drawAlgae } from './render/algae.js';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
@@ -112,8 +112,8 @@ import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
 import { TILE } from './render/terrain-render.js?v=239';
 import { farTrees, bushSum } from './render/plants-far.js?v=243';
-import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=245';
-import { drawOres } from './render/ores.js?v=245';
+import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=246';
+import { drawOres } from './render/ores.js?v=246';
 import { syncGround, syncFields, groundCanvas, snowCanvas } from './render/ground.js?v=244';
 import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=239';
 import { drawGrass } from './render/grass.js?v=243';
@@ -132,7 +132,7 @@ import { createSound } from './audio/life.js?v=242';
 import { buildMenu } from './ui/menu.js?v=242';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 245;
+export const VERSION = 246;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)

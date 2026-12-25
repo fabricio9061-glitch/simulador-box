@@ -13,6 +13,7 @@ import { FEET, slide, solidCost, spotBeside } from '../world/solid.js';
 // Tampoco atraviesa los objetos: se desliza alrededor de la huella de cada uno (world/solid.js).
 const hashE = (e, k) => { const s = Math.sin(e * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 // Dónde se para cada uno dentro de la casilla (siempre el mismo lugar para el mismo ser); si ahí hay un tronco, una piedra o una mata, adelante.
+// (El que va a comer trae el punto justo en path.spot, pegado a la comida: ai/reach.js.)
 export const restSpot = (e, grid = null, x = 0, y = 0) => {
   const ox = 0.5 + (hashE(e, 1) - 0.5) * 0.42, oy = 0.5 + (hashE(e, 2) - 0.5) * 0.36;
   return (grid && spotBeside(grid, x, y, ox, oy)) || [ox, oy];
@@ -61,12 +62,12 @@ export function movementSystem(w, grid, tick = 0) {
     // la casilla que sigue: si ya está cerca y hay otra después, la da por pasada (así redondea las esquinas)
     let last = m.path.length === 1;
     let tx = nx + 0.5, ty = ny + 0.5;
-    if (last) { const [ox, oy] = restSpot(e, grid, nx, ny); tx = nx + ox; ty = ny + oy; }
+    if (last) { if (m.path.spot) [tx, ty] = m.path.spot; else { const [ox, oy] = restSpot(e, grid, nx, ny); tx = nx + ox; ty = ny + oy; } }
     if (!last && Math.hypot(tx - p.x, ty - p.y) < (solid?.(ny * grid.w + nx) ? 1.05 : 0.5)) {
       m.path.shift();
       [nx, ny] = m.path[0]; last = m.path.length === 1;
       tx = nx + 0.5; ty = ny + 0.5;
-      if (last) { const [ox, oy] = restSpot(e, grid, nx, ny); tx = nx + ox; ty = ny + oy; }
+      if (last) { if (m.path.spot) [tx, ty] = m.path.spot; else { const [ox, oy] = restSpot(e, grid, nx, ny); tx = nx + ox; ty = ny + oy; } }
       if (grid.cost(nx, ny, gates) === Infinity) { m.path.length = 0; m.blocked = true; m.vx = m.vy = 0; continue; }
     }
     // nadie se mete caminando en las llamas: frena y piensa por dónde ir (el que ya se está quemando sale como sea)

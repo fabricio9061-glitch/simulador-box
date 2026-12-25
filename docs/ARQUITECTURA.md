@@ -41,6 +41,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Estrés, heridas, enfermedad, vejez | `ai/vitality.js` |
 | Conductas propias de especies grandes | `ai/ethology.js`, `ai/jobs/ethology-jobs.js` |
 | Conductas propias de las chicas | `ai/critter-ethology.js`, `ai/wild-ethology.js` |
+| Arrimarse a la comida antes de morder | `ai/reach.js` (animales grandes y aldeanos), `world/bite.js` (criaturas chicas y comida al nido) |
+| Oler y desenterrar nidos | `ai/jobs/dig-nest.js` |
 | Aldeanos | `ai/human-mind.js`, `ai/jobs/villager-jobs.js`, `world/tasks.js` |
 
 ### Dónde está cada parte del dibujo
@@ -141,6 +143,7 @@ En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`
 
 ## Trampas conocidas
 
+- **Comer de cerca.** Una tarea nueva que da de comer tiene que pasar por `closeIn` (`ai/reach.js`) y sumar hambre solo cuando devuelve `'there'`; una criatura chica usa `mouthTo` (`world/bite.js`). `path.spot` es el punto exacto de la última casilla donde se para (`systems/movement.js`). Los animales grandes se dibujan con los pies 0,35 casillas más abajo que su posición (`FEET`); las criaturas chicas, justo en ella: sin esa corrección la boca queda al lado de la presa y no encima. Al agregar una especie, sumá su medida a `MUZZLE` y `HALF`, o a `MOUTH`.
 - **`PAD` de `ground.js`** es lo que se calcula de más alrededor de cada pedazo. Tiene que cubrir lo más alto que un punto mira hacia el norte (el paredón de una cueva); si no, al pintar terreno queda una costura.
 - **Módulos en caché.** Si `main.js` empieza a usar algo nuevo de un módulo viejo sin subirle el `?v=N`, el juego publicado se rompe hasta que vence la caché. Pasó en la v144.
 - **Probar piezas sueltas no alcanza.** La v185 dejó el juego sin cargar por un nombre importado dos veces. Siempre abrir el juego entero después de unir con `main`.

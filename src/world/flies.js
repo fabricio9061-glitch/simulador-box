@@ -101,19 +101,24 @@ const near = (w, grid, b, h) => {
 };
 // Un bocado de lo que hay donde está. Devuelve si comió.
 function eat(w, grid, b, rng) {
-  const h = b.home;
-  if (h?.t === 'carcass') { const c = w.get(h.e, 'Carcass'); if (c?.meat > 0.3) { c.meat -= 0.01; fed(b, 0.2); return true; } return false; }
-  if (h?.t === 'herd' && w.has(h.e, 'Health')) { fed(b, 0.15); return true; }   // sudor y una gotita de sangre del animal
-  // en la orilla: néctar de una flor cerca, o la sangre de un animal que vino a tomar agua
-  const fx = Math.floor(b.x), fy = Math.floor(b.y);
-  for (let k = 0; k < 6; k++) {
-    const x = fx + Math.floor((rng() - 0.5) * 7), y = fy + Math.floor((rng() - 0.5) * 7), i = y * grid.w + x;
-    if (grid.inside(x, y) && grid.flower?.[i] && grid.nectar[i] >= 1) { grid.nectar[i] -= 1; fed(b, 0.2); b.sipped = i; return true; }
-  }
-  if (near(w, grid, b, h) != null) { fed(b, 0.15); return true; }
-  const g = fy * grid.w + fx;                                            // o el jugo de los pastos y juncos de la orilla (se gasta un poquito)
+  const h = b.home, on = (x, y, rx, ry) => Math.abs(b.x - x) < rx && Math.abs(b.y - y) < ry;   // posada encima, no de lejos
+  if (h?.t === 'carcass') { const c = w.get(h.e, 'Carcass'), q = w.get(h.e, 'Position'); if (c?.meat > 0.3 && on(q.x, q.y, 0.7, 0.6)) { c.meat -= 0.01; fed(b, 0.2); return true; } return false; }
+  if (h?.t === 'herd' && w.has(h.e, 'Health')) { const q = w.get(h.e, 'Position'); if (!on(q.x, q.y - 0.3, 0.7, 0.7)) return false; fed(b, 0.15); return true; }   // sudor y una gotita de sangre del animal
+  // en la orilla: el néctar de una flor, la sangre de un animal que vino a tomar agua, o el jugo de los pastos y juncos (se gasta un poquito).
+  // Va hasta ahí y come cuando llega (b.sip: a dónde está yendo).
+  const fx = Math.floor(b.x), fy = Math.floor(b.y), g = fy * grid.w + fx;
+  if (grid.inside(fx, fy) && grid.flower?.[g] && grid.nectar[g] >= 1) { grid.nectar[g] -= 1; fed(b, 0.2); b.sipped = g; return true; }
+  const e = near(w, grid, b, h), q = e != null ? w.get(e, 'Position') : null;
+  if (q && on(q.x, q.y - 0.3, 0.7, 0.7)) { fed(b, 0.15); return true; }
   if (grid.inside(fx, fy) && (grid.grass?.[g] ?? 0) > 0.2) { grid.grass[g] -= 0.002; fed(b, 0.1); return true; }
-  for (const c of grid.critters ?? []) if (!c.gone && (c.k === 'duck' || c.k === 'caiman' || c.k === 'frog' || c.k === 'monkey') && Math.abs(c.x - b.x) < 2.5 && Math.abs(c.y - b.y) < 2.5) { fed(b, 0.12); return true; }
+  let c = null; for (const o of grid.critters ?? []) if (!o.gone && (o.k === 'duck' || o.k === 'caiman' || o.k === 'frog' || o.k === 'monkey') && Math.abs(o.x - b.x) < 2.5 && Math.abs(o.y - b.y) < 2.5) { c = o; break; }
+  if (c && on(c.x, c.y - 0.15, 0.4, 0.4)) { fed(b, 0.12); return true; }
+  let to = q ? [q.x, q.y - 0.3] : c ? [c.x, c.y - 0.15] : null;
+  if (!to || rng() < 0.4) for (let k = 0; k < 6; k++) {
+    const x = fx + Math.floor((rng() - 0.5) * 7), y = fy + Math.floor((rng() - 0.5) * 7), i = y * grid.w + x;
+    if (grid.inside(x, y) && (grid.flower?.[i] && grid.nectar[i] >= 1 || (grid.grass?.[i] ?? 0) > 0.2)) { to = [x + 0.5, y + 0.5]; break; }
+  }
+  if (to && h?.t === 'shore') { b.ox = to[0] - h.x; b.oy = to[1] - h.y; b.oz = 0.15; b.t = 40; }
   return false;
 }
 const move = (b, tx, ty, tz, v) => {
