@@ -56,7 +56,11 @@ function contact(grid, aId, bId) {
 export function diplomacySystem(w, grid, root, rng, tick) {
   if (!root || tick % STEP) return;
   const all = allVillages(root), towns = capitalsOf(root), pop = {}, of = Object.fromEntries(all.map(v => [v.id ?? 0, realmId(v)]));   // los tratos son entre reyes
-  for (const e of w.query('Person', 'Home')) { const id = of[w.get(e, 'Home').village ?? 0] ?? 0; pop[id] = (pop[id] ?? 0) + 1; }
+  const beaten = {};                                                       // cuántos volvieron rendidos y lastimados de una guerra
+  for (const e of w.query('Person', 'Home')) {
+    const id = of[w.get(e, 'Home').village ?? 0] ?? 0; pop[id] = (pop[id] ?? 0) + 1;
+    if (tick - (w.get(e, 'Brain')?.yielded?.at ?? -1e9) < 2 * TICKS_PER_DAY) beaten[id] = (beaten[id] ?? 0) + 1;
+  }
   for (let i = 0; i < towns.length; i++) for (let j = i + 1; j < towns.length; j++) {
     const a = towns[i], b = towns[j], ra = relation(a, b.id ?? 0), rb = relation(b, a.id ?? 0);
     if (ra.opinion === 0 && !ra.seeded) { ra.opinion = rb.opinion = (rng() - 0.5) * 0.4; ra.seeded = rb.seeded = true; }
@@ -79,6 +83,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
       ra.host ??= rb.host = { [a.id ?? 0]: pop[a.id ?? 0] ?? 0, [b.id ?? 0]: pop[b.id ?? 0] ?? 0 };   // con cuánta gente entró cada uno
       const part = v => Math.max(0, 1 - (pop[v.id ?? 0] ?? 0) / Math.max(1, ra.host[v.id ?? 0] ?? 0));
       ra.lost = part(a); rb.lost = part(b); lost = Math.max(ra.lost, rb.lost);   // qué parte de su gente perdió cada uno: con muchos muertos no se alista nadie más (military.js)
+      d += 0.12 * Math.max(...[a, b].map(v => (beaten[v.id ?? 0] ?? 0) / Math.max(1, pop[v.id ?? 0] ?? 0)));   // y los heridos también cansan
       if (lost > 0.1) d += 0.35 * lost;                                      // cuantos más muertos, menos ganas de seguir
     }
     if (ra.state === 'ally') d += 0.01;

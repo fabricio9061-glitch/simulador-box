@@ -12,6 +12,10 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
+### Que se vea lo que siente cada uno, en la ficha
+
+**Lo que pidió** (25 dic, mirando los íconos de estado): "Habria que agregar estados de felicidad tristeza emociones en general etc" y después "Que todas las criaturas muestren sus estados en la tarjetas no arriba de su cabeza". Las emociones están dibujadas (diez) y salen de lo que vive cada uno, pero esperan a que los estados pasen a la ficha. Si no quedó publicado, hay que rehacerlo: `world/feelings.js` (qué siente y por qué) y los dibujos en `render/status-icons.js`.
+
 ### Que los aldeanos despidan a sus muertos (rama `claude/despedir-a-los-muertos`)
 
 **Lo que pidió** (25 dic, con la captura de un aldeano parado al lado de un cadáver sin reaccionar): "que hacen con los cadaveres los queman los entierran vio el cadaver y lo dejo ahi se lo comen los animales ? no sintio tristesa o algo asco miedo etc sentimientos humanos". El muerto era el rey y lo mató un rayo que tiró él: "queria probar si tenia una sprite special al morir quemado".
