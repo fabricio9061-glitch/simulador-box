@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v262 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v263 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## En marcha
 
@@ -29,6 +29,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Falta la
 - Las cuevas y el volcán integrados a la montaña (v241): si ahora sí le gustan.
 - El suelo, la arena y las montañas nuevos (v239): si le gustan y si el celular los arma rápido al abrir un mundo (en la nube, medio segundo).
 - Los árboles y las plantas nuevos (v243): si le gustan, y si está de acuerdo con que ya no haya árboles naranjas en primavera y verano.
+- Las tortugas (v263): si le gustan. La marina se dibujó nadando desde arriba para que haga juego con los peces; el dueño pidió actualizarlas, no dijo cómo.
 - Los peces, el tiburón (v258) y la ballena (v260) desde arriba: si le gustan. La ballena fue idea nuestra, no la pidió: si no le gusta, `ABOVE` en `false` en `render/whale.js` la vuelve de costado.
 - Los animales nuevos (de tierra v246; aves, agua e insectos v247): si le gustan.
 - Los aldeanos y el espantapájaros nuevos (v248): si le gustan. El fardo, el pasto y la caza se miraron en una lámina, no en pleno viaje.

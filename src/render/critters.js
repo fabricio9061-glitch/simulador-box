@@ -7,16 +7,16 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig } from './critter-rig.js?v=260';
+import { critterRig, putRig } from './critter-rig.js?v=263';
 import { trunkOf } from '../world/cat-climb.js';
-import { fishFrame } from './fish.js?v=260';
-import { fishAbove, sharkAbove } from './from-above.js?v=260';
-import { swimChain, paintSwimmer } from './swimmers.js?v=260';
+import { fishFrame } from './fish.js?v=263';
+import { fishAbove, sharkAbove, turtleAbove } from './from-above.js?v=263';
+import { swimChain, paintSwimmer } from './swimmers.js?v=263';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS } from '../world/pond-life.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=260';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=263';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -110,7 +110,7 @@ const last = { ground: 0, air: 0, farm: 0 };
 const FAR = 1.4;
 // Tamaño de cada especie respecto del dibujo (mismo píxel que la vaca y el zorro): un cangrejo es del largo de un ratón,
 // una rana más chica que un pato, el pato más chico que un zorro, el jaguar más chico que una vaca.
-export const SIZE = { crab: 0.5, frog: 0.65, duck: 0.8, swallow: 0.75, monkey: 0.75, jaguar: 0.85, anteater: 0.75, turtle: 0.9, tortoise: 0.72, caiman: 0.95 };                                                          // de lejos, un poco más grandes (como los animales grandes)
+export const SIZE = { crab: 0.5, frog: 0.65, duck: 0.8, swallow: 0.75, monkey: 0.75, jaguar: 0.85, anteater: 0.75, turtle: 0.9, tortoise: 0.8, caiman: 0.95 };                                                          // de lejos, un poco más grandes (como los animales grandes)
 const RIG = { fps: 30, pick: null, tick: 0 };
 // Inclinación del cuerpo según la pendiente del terreno hacia donde mira (solo los que van por el suelo): en la subida la
 // cabeza va más alta que la cola. Cambia de a poco, como el cuerpo que se acomoda.
@@ -271,7 +271,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
       const s2 = S * (c.young ? 0.6 : 1);
       shadow(ctx, x, gy, 7 * s2, 1.6 * s2, 0.2);
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, s2, 1, 0, tl);    // de frente: no se da vuelta
-    } else if (c.k === 'turtle') drawTurtle(ctx, c, grid, x, gy, y, S, timeMs);
+    } else if (c.k === 'turtle') drawTurtle(ctx, c, grid, cam, t, x, gy, y, S, timeMs);
     else if (c.k === 'tortoise') {
       const s2 = S * (0.34 + 0.66 * (c.sz ?? 1)) * ((c.sz ?? 1) < 0.45 ? 1.15 : 1);
       if (c.s !== 'hib') shadow(ctx, x, gy, 9 * s2, 1.8 * s2, c.rz > 0.3 ? 0.1 : 0.22);
@@ -497,15 +497,29 @@ function drawShark(ctx, c, cam, t, S, timeMs) {
   if (hunt) for (let k = 0; k < 4; k++) { const o = (k - 1.5) * 4, d = 24 + (k & 1 ? ph : 3 - ph); ctx.fillRect(Math.round(x + (ax * d - ay * o) * p), Math.round(y + (ay * d + ax * o) * p), q, q); }   // el agua que empuja con el hocico
 }
 
-// Tortuga marina: en el agua se ve el caparazón (y la cabeza cuando sube a respirar); en la playa se arrastra con las aletas.
-function drawTurtle(ctx, c, grid, x, gy, y, S, timeMs) {
+// Nadando: desde arriba (from-above.js), apagada por el agua. Cada tanto sube a respirar: se la ve nítida, con un anillo de agua
+// alrededor de la cabeza. Durmiendo en el fondo, quieta y más apagada.
+function drawSwimmingTurtle(ctx, c, cam, t, S, timeMs) {
+  const p = S / 1.5, pick = c === PICKED, r = turtleAbove(c, c.rx, c.ry, timeMs, { U: t / p, pick, doze: c.dozing, night: pace.dark > 0.45, fps: RIG.fps });
+  const x = cam.x + c.rx * t, y = cam.y + c.ry * t, w = Math.ceil(r.img.width * p), u = c.dozing ? 1 : (timeMs / 1000 + (c.ph ?? 0) * 7) % 14 / 2.4;
+  ctx.globalAlpha = pick ? 1 : c.dozing ? 0.55 : u < 1 ? 1 : 0.86;
+  ctx.drawImage(r.img, Math.round(x - r.ax * p), Math.round(y - r.ay * p), w, w);
+  if (u < 1) {
+    const [hx, hy] = r.head, q = Math.ceil(p * 1.2), d = 5 + u * 6;
+    ctx.globalAlpha = 0.8 * (1 - u); ctx.fillStyle = '#eef8ff';
+    for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; ctx.fillRect(Math.round(x + (hx + Math.cos(a) * d) * p), Math.round(y + (hy + Math.sin(a) * d * 0.8) * p), q, q); }
+  }
+  ctx.globalAlpha = 1;
+}
+// Tortuga marina: nadando se la ve desde arriba; en la playa, de costado, se arrastra con las aletas (sea-turtle.js).
+function drawTurtle(ctx, c, grid, cam, t, x, gy, y, S, timeMs) {
   const face = c.face ?? 1;
   if (c.young) { shadow(ctx, x, gy, 4 * S, 0.9 * S, 0.2); putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S * 0.45, face); return; }
   const i = Math.floor(c.y) * grid.w + Math.floor(c.x), wet = !!(grid.lakeWet?.[i] && grid.lakes?.[grid.lakeId[i]]?.sea);
   c.dozing = (c.nap ?? 0) > (grid.tickNow ?? 0);                         // durmiendo en el fondo: se ve apagada
-  const tl = wet ? 0 : lean(c, grid, face);                              // (la cuesta de la playa)
-  const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, wet, slope: wet ? 0 : Math.tan(tl) });
-  if (wet) { ctx.globalAlpha = c.dozing ? 0.45 : 0.85; putRig(ctx, r, x, y, S, face, r.img.height - (r.ay + 1)); ctx.globalAlpha = 1; return; }   // las aletas quedan bajo el agua
+  if (wet) { drawSwimmingTurtle(ctx, c, cam, t, S, timeMs); return; }
+  const tl = lean(c, grid, face);                                        // (la cuesta de la playa)
+  const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, slope: Math.tan(tl) });
   shadow(ctx, x, gy, 12 * S, 1.8 * S, 0.22);
   putRig(ctx, r, x, y, S, face, 0, Math.round((c._tilt ?? 0) * 50) / 50);   // en la playa, se inclina con la pendiente
 }

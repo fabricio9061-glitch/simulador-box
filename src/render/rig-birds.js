@@ -10,7 +10,7 @@
 //   águila se tira en picada con las alas cerradas; posados miran alrededor, se esponjan y desgarran la presa;
 // · la golondrina bate rapidísimo y planea de a ratos; el murciélago aletea a los tumbos.
 import { DUCK2, female2, OWL2, EAGLE2, SWALLOW2, VULTURE2, BAT2, DUCKLING2 } from './critter-art.js';
-import { C, PI, clamp, frac, q, R, px, line, chain, stamp, warp, tilt, tri, bake, now, blink, foot, stepOn, flap } from './rig-kit.js?v=260';
+import { C, PI, clamp, frac, q, R, px, line, chain, stamp, warp, tilt, tri, bake, now, blink, foot, stepOn, flap } from './rig-kit.js?v=263';
 
 const sgn = v => (v > 0 ? 1 : v < 0 ? -1 : 0);
 // El rumbo de vuelo cambia: cuánto gira (para ladearse), suavizado.
