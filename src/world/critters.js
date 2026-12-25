@@ -16,6 +16,7 @@ import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { fireRun } from './fire-life.js';
+import { lavaRun } from './lava-life.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SEASON_DAYS } from './seasons.js';
 import { SPECIES } from '../data/species.js';
@@ -222,6 +223,7 @@ export function critterSystem(w, grid, rng, tick) {
   for (const c of list) {
     if (c.gone || c.away || c.k === 'krill' || c.k === 'whale') continue;   // (los que migraron están lejos, en el sur; los del mar abierto: seaTick)
     if (critterSwim(grid, c, tick)) continue;                           // le hundieron el suelo: nada hasta la orilla
+    if (lavaRun(grid, c, tick)) continue;                               // ¡lava!, o quedó parado sobre el cono del volcán: se va
     if (fireRun(grid, c, tick)) continue;                               // ¡fuego! deja todo y se aleja de las llamas
     if (spoilStep(w, grid, rng, c, tick)) continue;                     // frente a otro por la comida, o esperando las sobras (ai/spoils.js)
     if (drinkStep(grid, rng, c, tick, env)) continue;                  // yendo a tomar agua (o tomando)

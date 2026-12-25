@@ -12,6 +12,7 @@ import { ignite, fuelAt, fireNear, structures } from './fire.js';
 import { ORE, ORE_HITS } from './ores.js';
 import { findPath } from '../ai/pathfinding.js';
 import { burst } from '../core/fx.js';
+import { lavaBurns, craterHeat } from './lava-life.js';
 
 export const CONE_R = 7;                              // radio del cono en casillas
 export const LAVA_COOL = Math.round(TICKS_PER_DAY * 0.7);   // ticks que la lava sigue al rojo después de quedarse quieta
@@ -270,6 +271,7 @@ function burnBeings(w, grid) {
     const p = w.get(e, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y), i = y * grid.w + x;
     if (!grid.inside(x, y)) continue;
     let dmg = grid.lava[i] > 0.02 ? 25 : 0;
+    if (!dmg && craterHeat(grid, p.x, p.y)) dmg = 5;                      // en la punta, con el volcán echando lava
     if (!dmg) for (const [dx, dy] of N8) { const j = i + dy * grid.w + dx; if (grid.inside(x + dx, y + dy) && grid.lava[j] > 0.3) { dmg = 0.8; break; } }
     if (!dmg) continue;
     const h = w.get(e, 'Health'); h.hp -= dmg; if (h.hp <= 0) h.cause = 'lava';
@@ -355,6 +357,7 @@ export function volcanoSystem(grid, rng, tick, w = null) {
   grid.lavaList = next;
   grid.volcVersion = (grid.volcVersion ?? 0) + 1;                       // el dibujo de la roca y la ceniza se rehace
   if (w) burnBeings(w, grid);
+  lavaBurns(w, grid, tick);                                             // las criaturas chicas, los insectos y los cuerpos
   if (obsidian) res.obsidian = obsidian;
   if (news.length) res.news.push(...new Set(news));
   if (news.crops) grid.lavaCrops = (grid.lavaCrops ?? 0) + news.crops;          // se cuenta todo junto al final
