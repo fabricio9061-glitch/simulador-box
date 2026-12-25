@@ -11,7 +11,7 @@ import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
 import { settings } from '../core/settings.js?v=242';
-import { B, FIRST_LAND } from '../world/biomes.js';
+import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dozing } from '../world/critter-mind.js';
@@ -209,14 +209,15 @@ export function createSound(tilePx) {
       if (x < 0 || y < 0 || x >= W || y >= H) { sea++; continue; }
       const i = y * W + x, b = map.bio[i], lk = grid.lakeId?.[i] >= 0;
       if (lk) { if (!grid.lakeWet || grid.lakeWet[i]) lake.push([x, y]); } else if (b < FIRST_LAND) { sea++; if (b === B.shallow) shore.push([x, y]); }
-      if (b === B.forest || grid.tree?.[i]) wood++; if (b >= B.hills) rock++;
+      if (isWood(b) || grid.tree?.[i]) wood++; if (b === B.hills || b === B.mountain || b === B.snow) rock++;
     }
     sea /= n; wood /= n; rock /= n;
     const low = S.home ? 0 : S.quiet ? 0.35 : 1, near = clamp(14 / V.h, 0.25, 1), wd = grid.wind ?? windAt(grid, clock.tick), storm = grid.storm && clock.tick >= grid.storm.from && clock.tick < grid.storm.until, high = clamp(V.half / 90, 0, 1), wet = grid.weather === 'rain' && !S.snowing;
     S.snow = snowCover(clock.tick); eng.snow.frequency.setTargetAtTime(18000 - 14500 * S.snow, eng.now, 0.8);
     const frozen = S.snow > 0.6;
     eng.loop('sea', low * Math.sqrt(sea) * (0.16 + 0.3 * near + wd.s * 0.12));
-    eng.loop('wind', low * (0.05 + 0.42 * wd.s ** 1.6 * (0.6 + rock) + high * 0.12 + (storm ? 0.15 : 0)));
+    let gust = 0; for (const T of grid.tornados ?? []) gust = Math.max(gust, clamp(1.5 - Math.hypot(T.x - V.x, T.y - V.y) / (V.half + 8), 0, 1));   // el rugido del tornado
+    eng.loop('wind', low * (gust * 0.9 + 0.05 + 0.42 * wd.s ** 1.6 * (0.6 + rock) + high * 0.12 + (storm ? 0.15 : 0)));
     eng.loop('leaves', low * wood * near * wd.s * (frozen ? 0.1 : 0.75));
     eng.loop('rain', low * (wet ? 0.3 + 0.25 * near : 0));
     if (!S.quiet && t > waveAt) { waveAt = t + 2.2 + Math.random() * 3.5; const s = pickOf(shore); if (s) foley('wave', s[0], s[1], 10, { gain: 0.8 + wd.s * 0.4, bus: 'nature', wait: 0, rate: 0.85 + Math.random() * 0.3 }); }
@@ -283,7 +284,7 @@ export function createSound(tilePx) {
         speak(id, b.asleep ? 'sleep' : id === 'human' ? (Math.random() < 0.6 ? 'hello' : 'call') : 'call', whoE(o), p.x, p.y, { loud: V.h * 0.9, gain: 0.85, force: true });
       } else if (o?.k && !o.gone && !o.dead && callOf(o.k, 'call')) speak(o.k, 'call', whoC(o), ...at(o), { loud: V.h * 0.85, gain: 0.8, force: true });
     },
-    brush(kind) { const t = sec(); if (t < brushAt) return; brushAt = t + 0.16; ui(kind === 'lower' ? 'splash' : kind === 'wet' ? 'rustle' : 'earth', 0.3); },
+    brush(kind) { const t = sec(); if (t < brushAt) return; brushAt = t + 0.16; ui(kind === 'lower' ? 'splash' : kind === 'wet' || kind === 'cherry' ? 'rustle' : 'earth', 0.3); },
     chime(big) {                                                          // llegó un aldeano: unas notas de kalimba que suben
       if (!eng.on) return;
       (big ? [62, 66, 69, 74, 78, 81] : [74, 81]).forEach((m, i) => eng.play({ t: 'note', id: 'kalimba', midi: m }, { at: eng.now + 0.25 + i * (big ? 0.13 : 0.09), gain: big ? 0.32 : 0.22, pan: (i % 2 ? 0.2 : -0.2), bus: 'ui', send: eng.bus.echoMusic, echo: 0.5, late: 2, must: true }));

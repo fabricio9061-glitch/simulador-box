@@ -1,6 +1,6 @@
-import { fbm } from './noise.js';
+import { fbm, valueNoise } from './noise.js';
 import { hash } from '../core/rng.js';
-import { BIOMES, B, FIRST_LAND, biomeAt } from './biomes.js';
+import { BIOMES, B, FIRST_LAND, biomeAt, isWood } from './biomes.js';
 import { placeVolcanoes } from './volcano.js';
 
 export const SIZES = [[96, 72], [160, 120], [240, 180]];
@@ -31,31 +31,63 @@ export function generateTerrain({ seed, sea, shape, size }) {
   placeVolcanoes(map, sea);                                            // volcanes: raros, en lo alto
   carveLakes(map, sea);
   classify(map, sea);
+  map.groves = placeGroves(map);                                       // el cerezal va sobre la pradera y el bosque que ya hay
+  classify(map, sea);
   return map;
 }
+
+// Dónde van los cerezales: uno en la isla chica, dos en la mediana y cuatro en la grande, donde haya más pradera y bosque juntos y
+// lejos entre sí. El primero va siempre. Se guardan con el mapa: una partida de antes no tiene ninguno y sigue igual.
+const groveSoil = b => b === B.meadow || isWood(b);
+function placeGroves(map) {
+  const { W, H, bio, seed } = map, want = Math.max(1, Math.floor(W * H / 9600)), spots = [], out = [];
+  for (let y = 6; y < H - 6; y += 3) for (let x = 6; x < W - 6; x += 3) {
+    if (!groveSoil(bio[y * W + x])) continue;
+    let ok = 0, n = 0;
+    for (let b = -10; b <= 10; b += 2) for (let a = -10; a <= 10; a += 2) { if (a * a + b * b > 100) continue; n++; const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < W && Y < H && groveSoil(bio[Y * W + X])) ok++; }
+    if ((map.volcanoes ?? []).some(v => Math.hypot(v.x - x, v.y - y) < 24)) ok *= 0.4;
+    spots.push({ x, y, k: ok / n + hash(x, y, seed + 961) * 0.2 });
+  }
+  spots.sort((a, b) => b.k - a.k);
+  for (const { x, y, k } of spots) {
+    if (out.length >= want || (out.length && k < 0.6)) break;
+    if (out.every(g => Math.hypot(g.x - x, g.y - y) > 36)) out.push({ x, y, r: 9.5 + hash(x, y, seed + 962) * 2.5 });
+  }
+  return out;
+}
+// ¿La casilla cae adentro de un cerezal? El borde entra y sale, para que no se vea un círculo.
+const inGrove = (map, x, y) => map.groves.some(g => { const d = Math.hypot(x - g.x, y - g.y); return d < g.r * 1.6 && d < g.r * (0.55 + valueNoise(x / 6, y / 6, map.seed + 963) * 0.6 + valueNoise(x / 2.5, y / 2.5, map.seed + 964) * 0.3); });
 
 // Recalcula biomas (tras pintar o cambiar el nivel del mar) y cuenta casillas por bioma.
 export function classify(map, sea) {
   const counts = new Array(BIOMES.length).fill(0);
   let land = 0;
   for (let i = 0; i < map.W * map.H; i++) {
-    const b = biomeAt(map.elev[i], map.moist[i], sea);
+    let b = biomeAt(map.elev[i], map.moist[i], sea);
+    const p = map.painted?.[i] ?? 0;                                   // el pincel manda sobre lo que trajo la isla
+    if (p) { if (p !== PLAIN && PAINTABLE.has(b)) b = p; } else if (map.groves?.length && groveSoil(b) && inGrove(map, i % map.W, (i / map.W) | 0)) b = B.cherry;
     map.bio[i] = b; counts[b]++;
     if (b >= FIRST_LAND) land++;
   }
   const pct = n => Math.round(n / (map.W * map.H) * 100);
-  map.stats = { land: pct(land), forest: pct(counts[B.forest]), mountain: pct(counts[B.mountain] + counts[B.snow]) };
+  map.stats = { land: pct(land), forest: pct(counts[B.forest] + counts[B.cherry]), mountain: pct(counts[B.mountain] + counts[B.snow]) };
   return map.stats;
 }
 
-// Pincel circular: kind = 'raise' | 'lower' | 'wet' | 'dry'.
+// map.painted: por casilla, el bioma que se puso con el pincel (0: ninguno; PLAIN: el que toque por altura y humedad, sin cerezal).
+// No tapa la playa, la montaña ni el agua. Se guarda con la partida.
+const PLAIN = 255, PAINTABLE = new Set([B.savanna, B.meadow, B.forest, B.hills]);
+// Pincel circular: kind = 'raise' | 'lower' | 'wet' | 'dry', o el id de un bioma que se pinta ('cherry').
 export function brush(map, tx, ty, radius, kind) {
-  const amt = { raise: 0.035, lower: -0.035 }[kind];
+  const amt = { raise: 0.035, lower: -0.035 }[kind], paint = B[kind];
+  if (!amt && (paint || map.painted || map.groves?.length)) map.painted ??= new Uint8Array(map.W * map.H);
   for (let y = ty - radius; y <= ty + radius; y++) for (let x = tx - radius; x <= tx + radius; x++) {
     if (x < 0 || y < 0 || x >= map.W || y >= map.H) continue;
     const d = Math.hypot(x - tx, y - ty) / radius;
     if (d > 1) continue;
     const w = 1 - d * d, i = y * map.W + x;
+    if (!amt && map.painted) map.painted[i] = paint ?? PLAIN;
+    if (paint) continue;
     if (amt) map.elev[i] = Math.max(0, Math.min(1, map.elev[i] + amt * w));
     else map.moist[i] = Math.max(0, Math.min(1, map.moist[i] + (kind === 'wet' ? 0.06 : -0.06) * w));
   }

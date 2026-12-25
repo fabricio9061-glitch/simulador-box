@@ -21,6 +21,8 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Los mundos nuevos empiezan **sin personas**. Aldeanos y pueblos solo aparecen si quien juega los pone (Vida → Aldeano). No llegan pueblos de afuera. **Pero la gente que ya está puede irse y fundar otro pueblo** (25 dic: "si yo coloco aldeanos y algunos en su independencia se quieren ir del pueblo y fundar otro puede hacerlo se supone que tiene mente y libre albedrío"): lo decide cada uno por lo que piensa y cómo le va, no un contador del pueblo, y va siempre activo ("ponlo pero no como opción").
 - Los aldeanos construyen todo ellos. No hay pestaña Construir.
 - Los lagos son siempre de agua dulce y con peces limitados. El mar es salado y siempre tiene peces.
+- **Los cerezos tienen su propio bioma** (25 dic: "los cerezos no deberían tener su propio bioma?"). Se le propuso hacer bosquecitos mezclados, como en la vida real, y contestó "No me gusta lo realista". Lo tomamos solo para este tema: lo demás sigue buscando parecerse a la realidad.
+- **Hay nenúfares en los lagos, y las ranas se posan en ellos** (25 dic: "Agrega nenúfares en los lagos para que las ranas puedan posarse también").
 - Los lagos no se vacían rápido, y el pasto se ve en el mapa y se nota cuando lo comen.
 - **Ningún edificio pisa el agua** (24 dic: "medio castillo está sobre el agua"): cuenta todo el dibujo, no solo el pie. Los muelles sí van en el agua.
 - **Nada se construye sobre la montaña** (24 dic): ni casas, molino, corrales, vallas, campos o pozos. Cuenta toda la roca que se ve, también la que rodea las cuevas y el volcán. Las capturas armadas a mano tienen que cumplir lo mismo.
@@ -85,6 +87,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Tiene que andar cómoda en **celular y en PC**. En los dos los menús son bajos: nada que tape media pantalla (2026-12-24, lo pidió primero para el celular y después para la PC).
 - **Sin emojis como íconos:** dibujos pixel art propios.
 - Paleta Bosque, pocos íconos, sin agrupar animales por bioma. Medidas en [ARTE.md](ARTE.md).
+- **Hay una sección de poderes, «Divinidad», en la barra de abajo** (25 dic: "donde yo como god pueda por ejemplo seleccionar tocar agarrar a una criatura y la pueda arrastrar o también lanzar un rayo crear un tornado etc"). Todo poder nuevo va ahí. Se puede agarrar a cualquiera y soltarlo en cualquier lado; sigue siendo el mismo y reacciona solo.
 - **El juego se llama Wildmote** (25 dic; lo eligió entre Islario, Lumbre, Islas Vivas y Wildmote).
 - **El ícono es la fogata** (25 dic: "Me gusta lo de la fogata"): una persona y un lobo frente al fuego. La eligió entre cinco ideas.
 - Todo lo que se puede tocar muestra borde amarillo al elegirlo, con cualquier zoom, y tiene ficha.

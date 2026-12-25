@@ -16,8 +16,8 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=308';
-import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=305';
+import { temperOf, seatLeader } from './society.js?v=311';
+import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=310';
 import { relation } from './diplomacy.js';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
@@ -69,7 +69,7 @@ export function leaveGoal(w, root, v, e, tick, people, adults) {
 // Lo que hoy no lo deja irse, tenga las ganas que tenga.
 function bound(w, v, e) {
   return w.has(e, 'Leader') || w.has(e, 'Pregnancy') || (w.has(e, 'Sick') && w.get(e, 'Sick').severity > 0.2) || w.get(e, 'Mood')?.break || w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.7
-    || w.get(e, 'Mover')?.swim || (w.has(e, 'Soldier') && v.raid) || v.caravan?.trader === e || w.get(e, 'Brain')?.job?.type === 'FishBoat';
+    || w.get(e, 'Mover')?.swim || (w.get(e, 'Needs')?.hunger ?? 1) < 0.3 || (w.has(e, 'Soldier') && v.raid) || v.caravan?.trader === e || w.get(e, 'Brain')?.job?.type === 'FishBoat';
 }
 
 // Habla con los suyos y arma el grupo. null: por ahora no se da, y b.leave.no dice por qué.
@@ -102,7 +102,7 @@ function party(w, v, e, adults) {
 export function chooseSite(w, grid, root, v, e, rng) {
   const towns = allVillages(root).filter(t => t.center), m = mindOf(w, e), mem = w.get(e, 'Brain').mem?.danger ?? [], W = grid.w, found = [];
   for (let k = 0; k < 500; k++) {
-    const c = grid.randomTile(rng, [B.meadow, B.savanna, B.forest]);
+    const c = grid.randomTile(rng, [B.meadow, B.savanna, B.forest, B.cherry]);
     if (!c) break;
     const [x, y] = c, d = Math.hypot(x - v.center[0], y - v.center[1]);
     if (d > 95 || !grid.passable(x, y) || towns.some(t => Math.hypot(t.center[0] - x, t.center[1] - y) < territoryRadius(t) + GAP)) continue;
@@ -177,7 +177,7 @@ export function settlerSystem(w, grid, root, rng, tick) {
     if (T.home) { if (!T.members.length || tick - T.at > 1.5 * TPD) v.trek = null; continue; }
     if (!T.go && (adults.every(e => T.ready.includes(e)) || (T.ready.length && tick - T.at > 1000))) T.go = true;
     if (T.arrived) { news = settle(w, grid, root, v, rng, tick) ?? news; continue; }
-    if (!adults.length || v.evac || v.raid || tick - T.at > 2 * TPD) {      // no pudo ser: vuelven a su vida de siempre
+    if (!adults.length || v.evac || v.raid || tick - T.at > (T.go ? 2 : 0.6) * TPD) {      // no pudo ser: vuelven a su vida de siempre
       v.trek = null; for (const e of adults) { const L = w.get(e, 'Brain').leave; if (L) { L.w *= 0.5; L.no = 'el viaje no salió'; } }
       if (adults.length) tell(root, [v], tick, `${list(adults.map(e => nameOf(w, e)))} ${adults.length > 1 ? 'dejaron' : 'dejó'} el viaje para otro momento`);
     }

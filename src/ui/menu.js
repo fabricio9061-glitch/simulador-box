@@ -1,12 +1,12 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=305';
+import { iconURL } from './icons.js?v=310';
 import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=242';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=305';
-import { medal } from './medals.js?v=305';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=310';
+import { medal } from './medals.js?v=310';
 import { list, get, newest, nameFor } from '../core/worlds.js?v=237';
 import { generateTerrain, classify } from '../world/terrain.js';
-import { RGB, FIRST_LAND } from '../world/biomes.js';
+import { RGB, TAG, FIRST_LAND } from '../world/biomes.js';
 
 const TOUCH = matchMedia('(pointer:coarse)');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);   // el nombre lo escribe quien juega, o viene en un archivo
@@ -144,7 +144,7 @@ export function buildMenu(el, ui) {
       for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
         const isLand = bio[i] >= FIRST_LAND; land += isLand;
         const k = isLand ? 1 + Math.max(-0.25, Math.min(0.25, (elev[i] - elev[Math.max(0, i - W - 1)]) * 9)) : 1;
-        for (let c = 0; c < 3; c++) im.data[i * 4 + c] = RGB[bio[i]][c] * k;
+        for (let c = 0; c < 3; c++) im.data[i * 4 + c] = (TAG[bio[i]] ?? RGB[bio[i]])[c] * k;
         im.data[i * 4 + 3] = 255;
       }
       ctx.putImageData(im, 0, 0);

@@ -10,10 +10,10 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=305';
-import { limb as taper } from './flesh.js?v=305';
-import { hueShadeHex } from './pixel-light.js?v=305';
-import { half } from './plants.js?v=305';
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=310';
+import { limb as taper } from './flesh.js?v=310';
+import { hueShadeHex } from './pixel-light.js?v=310';
+import { half } from './plants.js?v=310';
 import { hexMix } from './hd.js';
 
 // ---- telas y colores ----
@@ -130,7 +130,7 @@ export function humanRig(key, o) {
     const dead = o.lie === 'dead', breathe = dead ? 0 : Math.sin((o.t + (o.seed ?? 0) * 7) * 1.1) > 0.3 ? 1 : 0;
     return bake(s, ['lie', dead ? 1 : 0, breathe, who].join('|'), 32, 32, () => lieView(P, B, st, o, breathe));
   }
-  const moving = s.v > 0.12, run = moving && o.run;
+  const moving = !o.held && s.v > 0.12, run = moving && o.run, held = o.held ? 1 + Math.floor(o.t * 5) % 2 : 0;
   // el paso: un ciclo cada tantos píxeles caminados (los chicos y los viejos, pasos más cortos)
   const cyc = (o.young ? 11 : o.old ? 12 : 16) * (run ? 1.5 : 1);
   const ph = stepOn(s, cyc, run ? 3.2 : 2.2);
@@ -143,10 +143,10 @@ export function humanRig(key, o) {
   const ph2 = side ? physics(s, B, o, { moving, run, act: o.act, sneak: o.sneak && !o.act, long, tired: o.tired ?? 0, slope }) : null;
   const k2 = ph2 ? ph2.key : '';
   const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2),
-    lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.spear ? 1 : 0, o.sneak ? 1 : 0, who, gear].join('|') + k2;
+    lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.spear ? 1 : 0, o.sneak ? 1 : 0, held, who, gear].join('|') + k2;
   const big = !!o.spear || o.act === 'thrust' || !!o.act?.startsWith('hoe');                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
   return bake(s, k, big ? 48 : 32, big ? 40 : 32, () => (big && origin(8, 8), side) ? sideView(P, B, st, o, { ph, moving, run, breathe, bl, work, act: o.act, tired: o.tired ?? 0, tense: o.tense ?? 0, behind, lookUp, slope, spear: o.spear, sneak: o.sneak && !o.act, phys: ph2 })
-    : frontView(P, B, st, o, o.dir === 'up', { ph, moving, run, breathe, bl, tired: o.tired ?? 0, lookX: lk ? Math.sign(Math.round(lk.dx * 2)) : 0, lookUp, spear: o.spear }));
+    : frontView(P, B, st, o, o.dir === 'up', { ph, moving, run, breathe, bl, held, tired: o.tired ?? 0, lookX: lk ? Math.sign(Math.round(lk.dx * 2)) : 0, lookUp, spear: o.spear }));
 }
 // El mismo cuerpo, quieto: para los íconos, la ficha y el mapa de lejos (a la mitad, humanFar). pose: stand | stepA | stepB | lie | dead.
 const STILLS = new Map();
@@ -432,7 +432,8 @@ function frontView(P, B, st, o, back, q) {
   const sw = moving ? Math.sin(ph * 2 * PI) : 0, bob = moving && Math.abs(sw) < 0.4 ? -1 : 0;
   const sway = moving ? Math.round(sw * 0.6) : 0;                          // la cadera se corre sobre el pie que apoya
   const cx = 16 + sway, hipY = B.hip + bob, tw = kid ? 6 : F ? 6 : 8, x0 = cx - tw / 2, tired = q.tired > 0.66 ? 1 : 0;
-  const lift = [moving && sw > 0.2 ? Math.round(sw * (run ? 3 : 2)) : 0, moving && sw < -0.2 ? Math.round(-sw * (run ? 3 : 2)) : 0];
+  const kick = q.held;                                                     // por el aire: patalea con los brazos en alto
+  const lift = kick ? [kick & 1 ? 3 : 0, kick & 1 ? 0 : 3] : [moving && sw > 0.2 ? Math.round(sw * (run ? 3 : 2)) : 0, moving && sw < -0.2 ? Math.round(-sw * (run ? 3 : 2)) : 0];
   const lw = kid ? 2 : 3, lx = [cx - lw - (kid ? 0 : 0), cx + (kid ? 0 : 0)];
   if (o.load === 'pack' && !back) { R(cx - 5, B.sh - 2 + bob, 10, 3, MEAT[2]); R(cx - 5, B.sh - 2 + bob, 10, 1, MEAT[4]); }
   // piernas y botas: la que está en el aire muestra la suela más arriba
@@ -456,6 +457,11 @@ function frontView(P, B, st, o, back, q) {
   for (const i of [0, 1]) {
     const x = i ? cx + Math.ceil(tw / 2) - (F && !kid ? 0 : 0) : cx - Math.ceil(tw / 2) - aw, y = top + 1 + (i ? -aL : aL), sl = Math.round(aH * 0.5);
     if (carry) { R(x, y, aw, sl, S[2]); continue; }
+    if (kick) {                                                            // la manga para arriba y la mano abierta, una más alta que la otra
+      const X = x + (i ? 1 : -1), Y = y + 1 - (((kick + i) & 1) ? 1 : 0);
+      R(x, y, aw, 2, S[3]); R(X, Y - sl, aw, sl + 1, S[3]); R(X, Y - sl, 1, sl, S[4]); R(X + (i ? 1 : -1), Y - aH, aw, aH - sl, P.skin[3]); R(X + (i ? 1 : -1), Y - aH, aw, 1, P.skin[4]);
+      continue;
+    }
     R(x, y, aw, sl + 1, S[3]); R(x, y, aw, 1, S[4]); R(i ? x + aw - 1 : x, y + 1, 1, sl, S[2]);
     R(x, y + sl + 1, aw, aH - sl, P.skin[3]); R(i ? x + aw - 1 : x, y + sl + 1, 1, aH - sl, P.skin[2]); R(x, y + aH, aw, 1, P.skin[4]);
   }

@@ -68,6 +68,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Aguas bajas | `#3a86c8` | Colinas | `#7d8c4b` |
 | Playa | `#e8d58a` | Montaña | `#7b7f87` |
 | Sabana | `#b9c35b` | Nieve | `#f2f4f7` |
+| Cerezal (pasto) | `#7fb356` | Cerezal en la leyenda y la vista previa (`tag`) | `#eba6c0` |
 
 ### Agua, de la orilla a lo hondo (`src/render/water.js`)
 
@@ -87,6 +88,8 @@ Seis tonos por suelo, sacados del color del bioma con `hueShade`: el cuarto es e
 | Tierra húmeda | `#604834` `#7a5e40` `#92734e` `#a8885e` |
 | Peladar seco | `#8e804a` `#a08e56` `#b09c62` `#c0ac72` |
 | Hojarasca | `#564428` `#7a582c` `#9c7032` `#b88e42` |
+| Pétalos en el suelo (primavera) | `#be7e8e` `#d89aac` `#ecb6c6` `#f8d4de` |
+| Hojas caídas de cerezo (otoño) | `#70302c` `#963e2e` `#ba5634` `#d67a46` |
 | Tierra arada (`TILL`, mezclada con el color del bioma) | `#3e2624` `#543528` `#6c462c` `#845936` `#9c6e44` `#b88a5a` |
 
 ![Suelo antes y ahora, v239](img/suelo-antes-y-ahora.jpg)
@@ -102,6 +105,10 @@ Seis tonos por suelo, sacados del color del bioma con `hueShade`: el cuarto es e
 - **Una planta que cubre el suelo no se arma por casilla:** cada mata sale de su lugar en el mundo (`render/wheat.js`), con color, alto y edad que cambian de a manchones. Por casilla se ven las filas y los cortes rectos.
 - **El trigo** llega al pecho de un aldeano (7 puntos más la espiga).
 - **Los surcos** van cada 4 puntos, apenas torcidos y con terrones: muy lisos parecen tablas de madera.
+- **Los pétalos del suelo salen de cada cerezo en pie** (`syncPetals`): amontonados bajo las copas y sueltos en el borde. Los que caen por el aire son de `render/petals.js`.
+
+![Un cerezal en primavera, v309](img/cerezal.jpg)
+
 - **Nada de flores ni comida dibujadas en el suelo:** las flores de verdad las pone `drawFlowers`.
 
 ![Una oveja rodea el paredón y sube por la cuesta, v290](img/cuesta.jpg)
@@ -158,6 +165,10 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **Nubes** (`clouds.js`): muchos copos redondos; la altura y la luz de cada punto son las del copo más alto. Seis tonos, de `#8a9ac2` a `#fffdf6`, con el grano del suelo y el borde medio transparente. Todas las sombras van debajo de todas las nubes.
 - **Algas** (`algae.js`): crecen en manchones por ruido, no por casilla. Apagadas y a medio transparentar: opacas parecían arbolitos parados en el mar. En el mar no van donde rompe la ola.
+- **Nenúfares** (`lilies.js`, v308): 32 puntos por casilla, como la rana que se les para encima. Hoja ovalada (alto 0,66 del ancho) con su tajo, nervios, canto claro arriba y sombra corta en el agua. Seis tonos, de `#1d4a40` a `#a4ca6a`; en otoño, otros seis amarillos y pardos. Tres de cada cuatro brotan pegadas a otra: repartidas parejo parecían puntitos.
+
+![Nenúfares con una rana, v308](img/nenufares.jpg)
+
 - **Fuego** (`fire.js`): lenguas finas, seis tonos, lo de afuera rojo y transparente, y el pie desparejo. La luz naranja sobre el pasto da verde flúo: por eso lleva poco verde.
 - **Íconos de Terreno y Ver** (`ui/icons-land.js`): 40x40, un terrón cortado de la isla con los tonos del suelo, y los árboles y la casa de verdad a la mitad.
 

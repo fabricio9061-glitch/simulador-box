@@ -14,8 +14,8 @@
 import { TILE } from './terrain-render.js';
 import { planktonAt, seaOf, CELL } from '../world/plankton.js';
 import { hash } from '../core/rng.js';
-import { tuft } from './flesh.js?v=305';
-import { whaleAbove } from './from-above.js?v=305';
+import { tuft } from './flesh.js?v=310';
+import { whaleAbove } from './from-above.js?v=310';
 
 const ABOVE = true;
 
@@ -124,7 +124,7 @@ export function drawWhale(ctx, c, x, y, S, timeMs, picked, dark) {
   const amp = 1.2 + Math.min(3.2, moved * 60) + (c.s === 'breach' ? 1.5 : 0);
   const want = c.s === 'feed' && (c.mouth ?? 0) > 0 ? 1 : c.s === 'feed' ? 0.6 : 0;
   m.open += (want - m.open) * Math.min(1, dt * 3);
-  const air = c.s === 'breach' || c.s === 'beached' || (c.k === 'stranded' && !c.afloat);
+  const air = !!c.aloft || c.s === 'breach' || c.s === 'beached' || (c.k === 'stranded' && !c.afloat);
   const depth = air ? 0 : Math.max(0, c.dp ?? 0), tint = air ? 0 : Math.min(0.78, 0.32 + depth * 0.6);
   if (ABOVE && !air && c.s !== 'spy') return drawAbove(ctx, c, m, x, y, P, S, timeMs, picked, depth, tint);
   const roll = c.s === 'rest' ? 0.3 : 0;

@@ -15,9 +15,10 @@ import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { B } from '../../world/biomes.js';
+import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
+import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
 import { floatText, burst } from '../../core/fx.js';
 import { BEAR_JOBS, bearDen, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
@@ -203,7 +204,7 @@ export const JOBS = {
       if ((isBurrower(w.get(e, 'Species').id) || sleepsInDen(ctx, e)) && goToBurrow(ctx, e, job, x, y)) return;   // conejos y ratones: a su madriguera (si no tienen, duermen bajo una mata)
       const hs = !w.has(e, 'Livestock') ? huddleSpot(w, e, grid) : null;   // en invierno, los de manada duermen apiñados (ai/herd.js)
       if (hs) { job.spot = hs; job.huddle = true; job.going = (hs[0] !== x || hs[1] !== y) && goTo(ctx, e, hs[0], hs[1], { maxNodes: 300 }); return; }
-      const good = i => sp.shelter === 'tree' ? grid.tree[i] : sp.shelter === 'bush' ? grid.bush[i] || grid.tree[i] : grid.map.bio[i] === B.forest || grid.tree[i];
+      const good = i => sp.shelter === 'tree' ? grid.tree[i] : sp.shelter === 'bush' ? grid.bush[i] || grid.tree[i] : isWood(grid.map.bio[i]) || grid.tree[i];
       // Cada uno busca su lugar: si al pie de ese árbol ya duerme (o va a dormir) otro, prefiere el de al lado.
       const taken = new Map();
       for (const o of w.query('Brain', 'Position')) {
@@ -485,6 +486,8 @@ export const JOBS = {
     start(ctx, e, job) {
       const { w, grid } = ctx, p = w.get(e, 'Position'), f = fireNear(grid, p.x, p.y, 8);
       if (f < 0) { job.ok = false; return; }
+      const g = gale(grid, p.x, p.y, 9);
+      job.label = g ? g.bolt ? '¡Huyendo del rayo!' : '¡Huyendo del tornado!' : null;
       const [x, y] = tileOf(p), path = escapePath(grid, x, y, (tx, ty) => { const q = fireNear(grid, tx + 0.5, ty + 0.5, 6); return q < 0 ? 6 : Math.hypot(q % grid.w - tx, ((q / grid.w) | 0) - ty); }, { gates: w.get(e, 'Mover').gates ?? !!SPECIES[w.get(e, 'Species').id].opensGates });
       w.get(e, 'Brain').hes = null;                                      // con el fuego encima no se duda
       job.ok = !!path; job.n = flames(grid, path);               // cuántas llamas tiene que cruzar sí o sí (si está rodeado)

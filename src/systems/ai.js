@@ -35,6 +35,16 @@ export function aiSystem(ctx) {
       const vid = w.get(e, 'Home')?.village ?? 0;
       ctx.village = ctx.byId[vid] ?? base; ctx.villagers = ctx.pop?.[vid] ?? people;
     }
+    const M = w.get(e, 'Mover');
+    if (M?.aloft || M?.dropped) {                                 // en el aire, en la mano del jugador o en un tornado (world/powers.js): larga lo que hacía
+      if (brain.job) {
+        const p = w.get(e, 'Position'), { x, y } = p;
+        JOBS[brain.job.type].end?.(ctx, e, brain.job); jobEnded(ctx, e, brain.job, 'RUNNING'); brain.job = null;
+        p.x = x; p.y = y; M.path.length = 0;
+      }
+      M.dropped = 0;
+      if (M.aloft) { brain.asleep = brain.inDen = brain.inside = false; brain.nextThink = tick; brain.label = M.aloft.by === 'mano' ? '¡Algo lo levantó por el aire!' : M.aloft.by ? '¡Se lo lleva el tornado!' : '¡Cae!'; continue; }
+    }
     if (tick >= brain.nextThink) {
       brain.nextThink = tick + 10 + Math.floor(rng() * 10);
       const choice = think(ctx, e);

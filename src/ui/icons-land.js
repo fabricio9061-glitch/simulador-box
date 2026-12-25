@@ -3,13 +3,15 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame } from '../render/plants.js?v=305';
-import { houseFrame } from '../render/houses.js?v=305';
+import { half, treeFrame } from '../render/plants.js?v=310';
+import { houseFrame } from '../render/houses.js?v=310';
+import { GOD_ART } from './icons-god.js?v=310';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
 const EDGE = hx('46587a'), ROCK = hx('2b2935 3a3844 4e4c57 66646c 817e82 9d9896 bab4ac'), WATER = hx('1e4a72 245882 2c6993 367ca0 4690aa 80b8ac'), GOLD = hx('8a5626 b27a28 d49a30 ecbb42 f8d766 fff0a8'), LAVA = hx('8e2a24 c8442a ee7a2e fbb040 fde07a fff6cc');
 const WHEAT = hx('8a6428 b0843a cfa048 e4bc5c f2d47c'), WOOD = hx('4e3428 6e4a34 8e6444 ac8058 c89c70'), GLASS = hx('6f94a8 9cc0cc c8e0e2 eef8f4'), FUR = hx('4a3028 684434 885c40 a87850 c49668'), SCENT = hx('7a4aa0 a06ac4 c89ae4'), PAPER = hx('8e9ec2 c4cede eef0ec ffffff');
+const BLOOM = hx('be7e8e d89aac ecb6c6 f8d4de');
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 class Pic {
@@ -57,6 +59,7 @@ const ART = {
     arrow(p, 20, 6, false);
   },
   wet(p) { clod(p); [['oak', 'green0', 0, 9, -1], ['pine', 'green0', 1, 0, 3], ['oak', 'green1', 2, 21, 4], ['oak', 'green0', 3, 10, 9]].forEach(([s, l, v, x, y]) => p.put(tree(s, l, v), x + 3, y)); },
+  cherry(p) { clod(p, GRASS, { top: (x, y) => (vnoise(x / 2.4, y / 1.8, 12) > 0.56 ? [BLOOM, 2 + (vnoise(x / 1.5, y, 13) - 0.5) * 3] : null) }); [['cherry', 'blossom', 0, 9, -1], ['cherry', 'blossom', 1, 0, 5], ['cherry', 'blossom', 2, 19, 6]].forEach(([s, l, v, x, y]) => p.put(tree(s, l, v), x + 3, y)); },
   dry(p) {
     clod(p, SAND, { top: (x, y, u, v) => (cracks(x, y) ? [EARTH, 2.4] : null) }); p.put(tree('acacia', 'dry', 1), 3, 7); sun(p, 31, 8, 4);
   },
@@ -149,11 +152,11 @@ const tree = (s, l, v) => half(treeFrame(s, l, v));
 function crater(p) { p.each((x, y) => { const d = Math.hypot((x + 0.5 - 20) / 5.6, (y + 0.5 - 13.5) / 2.2); return d < 0.72 ? [LAVA, 2.6 - (y - 13) * 0.6] : d < 1.15 ? [ROCK, y < 13 ? 2 : 5] : null; }); }
 
 const pics = new Map(), urls = new Map();
-function pic(id) { if (!pics.has(id)) { const p = new Pic(); ART[id](p); pics.set(id, p); } return pics.get(id); }
+function pic(id) { if (!pics.has(id)) { const p = new Pic(); (ART[id] ?? GOD_ART[id])(p, { clod }); pics.set(id, p); } return pics.get(id); }
 export const landCanvas = id => pic(id).c;
 // La dirección del ícono, o null si no hay uno con ese nombre.
 export function landIcon(id) {
-  if (!ART[id]) return null;
+  if (!ART[id] && !GOD_ART[id]) return null;
   if (!urls.has(id)) urls.set(id, pic(id).c.toDataURL());
   return urls.get(id);
 }

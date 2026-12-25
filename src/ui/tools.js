@@ -6,9 +6,14 @@ export const TOOLS = [
   { id: 'raise', label: 'Levantar', color: '#7d8c4b', cat: 'terrain', brush: 'raise' },
   { id: 'lower', label: 'Hundir',   color: '#2459a0', cat: 'terrain', brush: 'lower' },
   { id: 'wet',   label: 'Bosque',   color: '#3f8a34', cat: 'terrain', brush: 'wet' },
+  { id: 'cherry', label: 'Cerezos', color: '#eba6c0', cat: 'terrain', brush: 'cherry' },
   { id: 'dry',   label: 'Sequía',   color: '#b9c35b', cat: 'terrain', brush: 'dry' },
-  { id: 'volcano', label: 'Volcán', color: '#5a4a44', cat: 'terrain', god: 'volcano' },
-  { id: 'erupt', label: 'Erupción', color: '#ff8c1a', cat: 'terrain', god: 'erupt' },
+  { id: 'hand', label: 'Mano', color: '#e6be94', cat: 'god', god: 'hand' },
+  { id: 'bolt', label: 'Rayo', color: '#f8d766', cat: 'god', god: 'bolt' },
+  { id: 'tornado', label: 'Tornado', color: '#98806a', cat: 'god', god: 'tornado' },
+  { id: 'rain', label: 'Lluvia', color: '#66728a', cat: 'god', god: 'rain' },
+  { id: 'volcano', label: 'Volcán', color: '#5a4a44', cat: 'god', god: 'volcano' },
+  { id: 'erupt', label: 'Erupción', color: '#ff8c1a', cat: 'god', god: 'erupt' },
   { id: 'farm',  label: 'Granja',   color: '#a0703c', cat: 'build', zone: 'farm' },
   { id: 'fence', label: 'Cerca',    color: '#8a5a2b', cat: 'build', build: 1 },
   { id: 'palisade', label: 'Empalizada', color: '#8a5a2b', cat: 'build', build: 11 },
@@ -83,16 +88,17 @@ export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
   { id: 'build', label: 'Construir', brush: true },
   { id: 'life', label: 'Vida' },
+  { id: 'god', label: 'Divinidad' },
   { id: 'view', label: 'Ver' },
 ];
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=305';
-import { townIcon } from './icons-town.js?v=305';
-import { landIcon } from './icons-land.js?v=305';
-import { iconHD } from './icons-hd.js?v=305';
-import { lifeIcon } from './icons-life.js?v=305';
+import { iconURL } from './icons.js?v=310';
+import { townIcon } from './icons-town.js?v=310';
+import { landIcon } from './icons-land.js?v=310';
+import { iconHD } from './icons-hd.js?v=310';
+import { lifeIcon } from './icons-life.js?v=310';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -100,6 +106,8 @@ const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?
 const TIPS = {
   move: 'Mover la cámara y elegir aldeanos, animales o edificios', raise: 'Levanta el terreno: del agua a la playa y de la llanura a la colina',
   lower: 'Hunde el terreno para hacer lagos y mar', wet: 'Más humedad: crecen pasto y bosque', dry: 'Seca el suelo: sabana y desierto',
+  hand: 'Agarrá a cualquier criatura, llevala por el aire y soltala donde quieras', bolt: 'Cae un rayo donde toques: quema, prende fuego y espanta a todos los de alrededor',
+  tornado: 'Un tornado que deambula: levanta criaturas por el aire, arranca árboles y voltea lo que es de madera', rain: 'Hace llover en todo el mundo (en invierno, nevar). Usala de nuevo para despejar',
   volcano: 'Levanta un volcán dormido donde hagas clic. Despierta solo, cada tantos días', erupt: 'Hace entrar en erupción al volcán más cercano al clic: la lava baja por la ladera',
   farm: 'Marca campos: los aldeanos aran, siembran y cosechan trigo', fence: 'Cerca de madera: encierra al ganado',
   wall: 'Muro de piedra: frena a los lobos', gate: 'Puerta: los aldeanos pasan y los animales no', hut: 'Choza con 2 camas. Sin camas libres no nacen hijos',
@@ -144,15 +152,15 @@ const TIPS = {
   anthill: 'Hormiguero: las hormigas hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican',
 };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t.id === 'human' ? ' key' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
-const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, view: 'view' };
-const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, humedad, sequía y volcanes',
+const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, god: 'divine', view: 'view' };
+const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos y sequía', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia y volcanes',
   build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', view: 'Cámara, resumen, interfaz mínima y leyenda del mapa' };
 const BRUSHES = [1, 3, 6, 10];
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');   // celular (vertical u horizontal)
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const ROLE_ORDER = Object.fromEntries(ROLES.map((r, i) => [r.id, i]));
 
-// Interfaz de herramientas: dock chico abajo al centro (Mover, Terreno, Vida, Ver) y un cajón con las fichas
+// Interfaz de herramientas: dock chico abajo al centro (Mover, Terreno, Vida, Divinidad, Ver) y un cajón con las fichas
 // que sube solo cuando se abre una pestaña. La velocidad va arriba, junto al reloj (ui.speedEl).
 // ui = { onPick(tool), icons, brushValue(), onBrush(v), speeds, speed, onSpeed(s), viewButtons, speedEl, infoEl }
 export function buildPanel(el, ui) {
@@ -160,7 +168,7 @@ export function buildPanel(el, ui) {
   const $ = s => el.querySelector(s);
   el.innerHTML = `<div class="drawer" id="drawer" hidden></div><div class="held" hidden></div><div class="dock" role="tablist"></div>`;
   let hidden = [];
-  const docks = () => ['move', 'terrain', 'build', 'life', 'view'].filter(id => !hidden.includes(id));
+  const docks = () => ['move', 'terrain', 'build', 'life', 'god', 'view'].filter(id => !hidden.includes(id));
   const label = id => id === 'move' ? 'Mover' : CATS.find(c => c.id === id).label;
   const drawDock = () => {
     $('.dock').innerHTML = docks().map(id => `<button class="dk" role="tab" data-c="${id}" data-tip="${TAB_TIP[id]}" aria-label="${label(id)}"><img src="${TAB_ICON[id] ? landIcon(TAB_ICON[id]) ?? townIcon(TAB_ICON[id]) : ui.icons.cow}" alt=""><span>${label(id)}</span></button>`).join('');
@@ -187,8 +195,8 @@ export function buildPanel(el, ui) {
     const h = $('.held'), on = tool.id !== 'move' && !tab;
     if (on && h.dataset.for !== tool.id) {
       h.dataset.for = tool.id;
-      const brush = tool.brush || tool.zone, how = tool.cat === 'life' ? 'para soltar' : 'para usar';
-      h.innerHTML = `<img src="${art(tool, ui.icons)}" alt=""><span class="hn"><b>${tool.label}</b>${brush ? '' : `<small>${TOUCH.matches ? 'Tocá' : 'Hacé clic en'} el mapa ${how}</small>`}</span>${brush ? `<span class="hb">${brushes()}</span>` : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)">×</button>`;
+      const brush = tool.brush || tool.zone, how = tool.cat === 'life' ? 'el mapa para soltar' : tool.id === 'hand' ? null : 'el mapa para usar';
+      h.innerHTML = `<img src="${art(tool, ui.icons)}" alt=""><span class="hn"><b>${tool.label}</b>${brush ? '' : `<small>${how ? `${TOUCH.matches ? 'Tocá' : 'Hacé clic en'} ${how}` : 'Agarrá una criatura y arrastrala'}</small>`}</span>${brush ? `<span class="hb">${brushes()}</span>` : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)">×</button>`;
       syncBrush();
     }
     if (!on) delete h.dataset.for;
@@ -236,11 +244,11 @@ export function buildPanel(el, ui) {
         <div class="strip"><button class="sarr" data-sarr="-1" aria-label="Ver los anteriores">‹</button><div class="tiles many"></div><button class="sarr" data-sarr="1" aria-label="Ver los que siguen">›</button></div><p class="empty" hidden>No hay ninguna especie con ese nombre</p>`;
     } else if (id === 'view') {
       body = `<div class="tiles" style="--cols:${ui.viewButtons.length}">${ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${landIcon(v.icon) ?? iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join('')}</div>
-        <div class="legend">${BIOMES.map(b => `<span><i style="background:${b.color}"></i>${b.name}</span>`).join('')}</div>`;
+        <div class="legend">${BIOMES.map(b => `<span><i style="background:${b.tag ?? b.color}"></i>${b.name}</span>`).join('')}</div>`;
     } else {
       const list = TOOLS.filter(t => t.cat === id);
       body = `<div class="tiles" style="--cols:${Math.min(list.length, 9)}">${list.map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('')}</div>
-        <div class="dfoot"><span>Pincel</span>${brushes()}</div>`;
+        ${CATS.find(c => c.id === id).brush ? `<div class="dfoot"><span>Pincel</span>${brushes()}</div>` : ''}`;
     }
     d.innerHTML = '<button class="grab" aria-label="Agrandar o achicar el menú" title="Ver todas juntas, o en una fila"></button>' + body; d.hidden = false; d.classList.remove('tall');
     ui.onOpen?.();

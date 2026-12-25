@@ -9,14 +9,15 @@ import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { HD_Z } from './hd.js';
 import { vnoise } from './noise.js';
 import { hueShade } from './pixel-light.js';
-import { dugAt } from './ground.js?v=306';
-import { onCrag, onCliff } from './mountain.js?v=305';
+import { dugAt } from './ground.js?v=310';
+import { onCrag, onCliff } from './mountain.js?v=310';
 
 // Cómo es el pasto de cada bioma: matas por casilla, alto máximo (píxeles de arte), color propio mezclado con el del suelo.
 const KIND = {
   [B.meadow]: { n: 5, h: 8, tint: [70, 150, 50], mix: 0.4 },
   [B.savanna]: { n: 3, h: 9, tint: [196, 190, 96], mix: 0.45 },
   [B.forest]: { n: 2, h: 5, tint: [64, 132, 52], mix: 0.3 },
+  [B.cherry]: { n: 3, h: 6, tint: [104, 168, 72], mix: 0.35 },
   [B.hills]: { n: 3, h: 4, tint: [128, 146, 76], mix: 0.3 },
   [B.beach]: { n: 1, h: 4, tint: [170, 178, 96], mix: 0.6 },
 };

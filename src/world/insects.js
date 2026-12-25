@@ -30,16 +30,16 @@ import { remember, bestMemory, dangerAt } from '../ai/mind.js';
 // bloom: cuánto florece en primavera, verano, otoño, invierno.
 export const FLOWERS = [null,
   { id: 'poppy', name: 'amapolas', bloom: [0.7, 1, 0.15, 0], biomes: [B.meadow, B.savanna] },
-  { id: 'daisy', name: 'margaritas', bloom: [1, 0.8, 0.4, 0], biomes: [B.meadow, B.hills, B.forest] },
+  { id: 'daisy', name: 'margaritas', bloom: [1, 0.8, 0.4, 0], biomes: [B.meadow, B.hills, B.forest, B.cherry] },
   { id: 'dandelion', name: 'dientes de león', bloom: [1, 0.6, 0.3, 0], biomes: [B.meadow, B.savanna, B.hills] },
   { id: 'lavender', name: 'lavandas', bloom: [0.2, 1, 0.5, 0], biomes: [B.savanna, B.hills] },
   { id: 'sunflower', name: 'girasoles', bloom: [0, 1, 0.7, 0], biomes: [B.savanna, B.meadow] },
-  { id: 'bluebell', name: 'campanillas', bloom: [1, 0.4, 0, 0], biomes: [B.forest] },
+  { id: 'bluebell', name: 'campanillas', bloom: [1, 0.4, 0, 0], biomes: [B.forest, B.cherry] },
   { id: 'heather', name: 'brezos', bloom: [0, 0.6, 1, 0], biomes: [B.hills] },
 ];
 const BY_BIOME = {};
 FLOWERS.forEach((f, k) => { if (f) for (const b of f.biomes) (BY_BIOME[b] ??= []).push(k); });
-const DENSITY = { [B.meadow]: 0.5, [B.savanna]: 0.58, [B.hills]: 0.6, [B.forest]: 0.6 };   // umbral del ruido: más bajo, más flores
+const DENSITY = { [B.meadow]: 0.5, [B.savanna]: 0.58, [B.hills]: 0.6, [B.forest]: 0.6, [B.cherry]: 0.56 };   // umbral del ruido: más bajo, más flores
 export const HONEY_MAX = 15, BEES_MAX = 30;
 // Colmenas del colmenar de la aldea: en canastos de paja, cuidadas; guardan más miel y se cosechan más seguido.
 export const KEPT_MAX = 24, KEPT_SLOTS = 3;
@@ -519,6 +519,7 @@ export function insectSystem(w, grid, rng, tick) {
   news = mindTick(w, bugs, tick) ?? news;                               // cada uno con su propia mente y su propia vida (critter-mind.js)
   for (const b of bugs) {
     if (b.gone) continue;
+    if (b.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
     if (bugOut(grid, b)) continue;                                      // cayó al agua: patalea hasta la orilla (anywhere.js)
     if (b.k === 'fly' && b.s === 'float') { floatStep(grid, b, tick, rng); continue; }   // atrapada en el agua (fly-water.js)
     if (tiredRest(b, grid)) { if (b.k === 'fly') fallIn(grid, b); continue; }   // sin energía: posado en el suelo, descansando (tired.js)
@@ -854,6 +855,7 @@ function antStep(w, grid, rng, b, tick) {
     fly(b, b.tx ?? mx, b.ty ?? my, 0, 0.04);
     return;
   }
+  if (b.s === 'lost') { if (fly(b, mx, my, 0, 0.03)) { b.s = 'walk'; b.p = 0; } return; }   // la dejaron lejos: vuelve derecho a su hormiguero
   if (b.sc) { scoutStep(grid, rng, b, a, [mx, my], tick, (x, y) => foodAt(w, grid, x, y), (f, t) => f && (!t || t.kind === 'seeds' || RICH[f.kind] > RICH[t.kind] || (a.trail ?? 0) < 0.1)); return; }
   const t = a.target;
   if (!t) { b.dir = -1; b.p = Math.max(0, b.p - 0.05); }
