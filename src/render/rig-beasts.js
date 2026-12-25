@@ -3,7 +3,7 @@
 // · camina despacio sobre los nudillos, balanceando la cola peluda y barriendo el suelo con el hocico;
 //   en el hormiguero rasca con la garra y mete el hocico sacando la lengua sin parar; duerme hecho un bollo tapado con la cola.
 import { ANTEATER2 } from './critter-art.js';
-import { C, PI, clamp, frac, q, R, px, line, limb, chain, stamp, warp, tilt, bake, now, blink, spring, foot, stepOn } from './rig-kit.js';
+import { C, PI, clamp, frac, q, R, px, line, limb, chain, stamp, warp, tilt, bake, now, blink, spring, foot, stepOn } from './rig-kit.js?v=245';
 
 const sub = (rows, x0, x1, y0, y1) => rows.slice(y0, y1 + 1).map(r => r.slice(x0, x1 + 1));
 const blank = (rows, x0, x1, y0, y1) => rows.map((r, j) => (j < y0 || j > y1 ? r : r.slice(0, x0) + '.'.repeat(x1 - x0 + 1) + r.slice(x1 + 1)));

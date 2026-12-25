@@ -2,11 +2,11 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js';
-import { motion, bake, now, blink, clamp } from './rig-kit.js';
-import { babyScaled, chickPal } from './young.js';
-import { activity } from './rig.js';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=245';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=245';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=245';
+import { babyScaled, chickPal } from './young.js?v=245';
+import { activity } from './rig.js?v=245';
 import { SPECIES } from '../data/species.js';
 
 const CREAM = '#f1ead8';
@@ -467,6 +467,9 @@ export function deadDef(sp, o) {
   const spots = D0.spotsOf?.(o.seed, o.sex, o.young);
   return { ...P, col, sex: o.sex, over: D0.over, spots: spots ? spots.map(([u, v, r, c]) => [u * k, v, r * k * k, c]) : null };
 }
+
+// Nadando: cuántas filas del cuerpo quedan bajo el agua (asoman el lomo, el cuello y la cabeza).
+export const swimCut = (sp, k = 1) => (sp === 'snake' ? 0 : Math.max(1, Math.round((B[sp].hipH ?? 8) * 0.55 * k - 0.5)));
 
 // Un cuadro quieto del mismo cuerpo: para verlo de lejos (a la mitad), para los íconos del menú y para el retrato de la ficha.
 // o: { color, sex, young, shrink, pose: 'stand' | 'stepA' | 'stepB' | 'lie', q (sus manchas), pick }. Guardado: se pinta una vez.

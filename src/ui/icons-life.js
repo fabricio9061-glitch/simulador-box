@@ -2,6 +2,7 @@
 // dibujados con el mismo estilo que la vaca, el zorro o el ciervo: de costado mirando a la derecha, colores planos con una
 // sombra (las patas de atrás más oscuras), sin contorno, ojo de 2x2 con brillo y apoyados abajo (fila 22-23).
 import { fitIcon } from './icons-hd.js?v=146';
+import { portrait } from '../render/portrait.js?v=245';
 
 const K = '#1c1612', WHITE = '#f4f1ea';
 const eye = (R, x, y) => { R(x, y, 2, 2, K); R(x, y, 1, 1, '#ffffff'); };
@@ -283,7 +284,8 @@ export function lifeCanvas(id) {
 }
 // Ícono listo para el menú (misma escala y encuadre que los demás).
 export function lifeIcon(id) {
-  if (!cache.has(id)) { const c = lifeCanvas(id); cache.set(id, c ? fitIcon(c) : null); }
+  if (!cache.has(id)) { const c = portrait(id) ?? lifeCanvas(id);   // si se la puede retratar, su cuerpo del mapa
+    cache.set(id, c ? fitIcon(c) : null); }
   return cache.get(id);
 }
 export const LIFE_ICONS = Object.keys(ART);

@@ -7,7 +7,7 @@
 // · lo que le llama la atención (gira la cabeza hacia eso, aunque esté atrás) y la edad (los chicos con cabeza grande y
 //   piernas cortas; los viejos encorvados y con paso corto).
 // Todo mira a la derecha (de costado); al dibujar se da vuelta si mira a la izquierda. El dibujo es de 32x32 como antes.
-import { R, line, limb, bake, motion, blink as blinkOf, foot, stepOn, frac, clamp, PI, origin } from './rig-kit.js';
+import { R, line, limb, bake, motion, blink as blinkOf, foot, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=245';
 import { hexMix } from './hd.js';
 
 const pals = new Map();

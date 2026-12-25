@@ -140,6 +140,20 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Animales en el juego, v217](img/animales.jpg)
 
+## El cuerpo de los animales (v245)
+
+![Animales antes y ahora, v245](img/animales-antes-y-ahora.jpg)
+
+- El tronco es una cadena de círculos (`flesh` de `render/flesh.js`); cráneo y ancas, óvalos con volumen (`voval`); cada pata, dos tramos que se afinan (`limb`). Nada de cápsulas de color parejo.
+- **Seis tonos planos por color** (`tones` de `pixel-light.js`: 0,46 · 0,62 · 0,81 · 1 · 1,15 · 1,32), sombra hacia el azul y luz hacia el amarillo. La luz viene de arriba. Sin tramado, sin filas de puntos.
+- **Tres zonas:** lomo más oscuro, costado del color de la especie, panza clara. El límite no es una raya: lo tuerce un ruido suave (`tuft`).
+- **Pelaje:** mechones que cambian de tono y asoman del contorno (`fur: { n, e, s }`: fuerza, cuánto asoma, tamaño); `wool` para los rulos de la oveja.
+- **Manchas** en coordenadas del cuerpo (`spots`: a lo largo, a lo alto, radio), así se doblan con él. Salen de `s.q`, propio de cada animal: son las mismas de cerca, de lejos y muerto.
+- **Contorno:** el color de la parte de al lado, oscurecido (`edgeOf`), más suave que en las piedras. Nunca negro.
+- **Cabeza:** se diseña en píxeles finales y no se achica con la especie, para que ojo, hocico y oreja se lean siempre. Rasgo propio de cada una: antifaz del lobo, colmillo del jabalí, cuernos, astas, cresta.
+- **De lejos y en los íconos,** el mismo cuerpo: `beastFrame` y `portrait`, a la mitad (`half`). No dibujar aparte un ícono de una especie que ya tiene cuerpo.
+- **Nadando:** se corta el cuerpo a la altura del agua (`swimCut`) y se suman ondas cortadas, no un anillo entero.
+
 ## Muertos, fuego y noche
 
 - El muerto se dibuja con su propio cuerpo, tumbado y con las patas tiesas hacia arriba (con las patas abajo parecía echado). Sangre solo si lo mataron o lo comieron. Después costillas y huesos (`render/dead.js`).
