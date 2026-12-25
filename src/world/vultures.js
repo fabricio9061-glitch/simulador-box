@@ -25,16 +25,28 @@ export function cliffHome(grid, rng, near = null) {
     if (rock < 6 || wood) continue;
     let built = false;
     for (let dy = -5; dy <= 5 && !built; dy++) for (let dx = -5; dx <= 5; dx++) if (grid.inside(x + dx, y + dy) && grid.built[(y + dy) * grid.w + x + dx]) { built = true; break; }
-    if (!built) return i;
+    if (!built && !oreBy(grid, i)) return i;
   }
   return -1;
 }
 const goodCliff = (grid, i) => { const x = i % grid.w, y = (i / grid.w) | 0; let rock = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = (y + dy) * grid.w + x + dx; if (!grid.inside(x + dx, y + dy)) continue; if (grid.tree[j]) return false; if (grid.map.bio[j] === B.mountain) rock++; } return rock >= 6; };
+// Que el nido no quede apoyado contra una piedra o una veta: si hay una pegada, el risco limpio más cercano (el mismo para toda la familia).
+const oreBy = (grid, i) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.ore?.[i + dy * grid.w + dx]) return true; return false; };
+function clearCliff(grid, i) {
+  if (!oreBy(grid, i)) return i;
+  let best = i, bd = 1e9;
+  for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) {
+    const x = i % grid.w + dx, y = ((i / grid.w) | 0) + dy, j = y * grid.w + x, d = Math.hypot(dx, dy);
+    if (d < bd && y > 2 && grid.inside(x, y) && grid.map.bio[j] === B.mountain && !grid.cone?.[j] && !((grid.lava?.[j] ?? 0) > 0.02) && !oreBy(grid, j) && goodCliff(grid, j)) { bd = d; best = j; }
+  }
+  return best;
+}
 // Dónde se posa en su risco (la pareja, uno al lado del otro).
 export const cliffPerch = (grid, i, alt = false) => [i % grid.w + 0.5 + (alt ? 0.34 : -0.3), ((i / grid.w) | 0) + 0.72, 0.32];
 
 export function vultureStep(grid, rng, o, tick, env) {
   const w = env.w;
+  if (tick % 600 === 0 && o.home != null) { const h = clearCliff(grid, o.home); if (h !== o.home) { o.home = h; if (o.s === 'nest') { o.s = 'home'; [o.tx, o.ty, o.tz] = cliffPerch(grid, h, o.sex === 'F'); } } }
   if (o.young && o.nest) { [o.x, o.y, o.z] = cliffPerch(grid, o.home); o.x += 0.05; o.s = 'nest'; return; }   // el pichón no sale del nido
   if (grid.map.bio[o.home] !== B.mountain || grid.tree[o.home] || grid.cone?.[o.home] || (grid.lava?.[o.home] ?? 0) > 0.02 || (tick % 600 === 0 && !goodCliff(grid, o.home))) {   // la lava tapó el risco (o no era un risco de verdad)
     const h = cliffHome(grid, rng, [o.home % grid.w, (o.home / grid.w) | 0]);

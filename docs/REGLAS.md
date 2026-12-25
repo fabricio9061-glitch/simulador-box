@@ -16,13 +16,14 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 ## El mundo
 
 - **Las cuevas y el volcán son parte de la montaña** (24 dic): los forma la misma roca del terreno, nunca un dibujo apoyado encima.
-- **Los cultivos son parte del suelo** (24 dic): la tierra arada sale del terreno, no es un dibujo apoyado encima.
+- **Los cultivos son parte del suelo** (24 dic): la tierra arada y el trigo salen del terreno, no son un dibujo apoyado encima ni casillas repetidas.
 - Los mundos nuevos empiezan **sin personas**. Aldeanos y pueblos solo aparecen si quien juega los pone (Vida → Aldeano). No llegan pueblos solos.
 - Los aldeanos construyen todo ellos. No hay pestaña Construir.
 - Los lagos son siempre de agua dulce y con peces limitados. El mar es salado y siempre tiene peces.
 - Los lagos no se vacían rápido, y el pasto se ve en el mapa y se nota cuando lo comen.
 - Nada se siembra ni se construye encima de cuevas, madrigueras, nidos, hormigueros, casas u hogueras. Todo lo nuevo que ocupe lugar pasa por `src/world/ground.js`.
 - Las piedras, las vetas y los hormigueros no se enciman entre sí ni con cuevas, matas o árboles (24 dic). Los acomoda `src/world/spacing.js`.
+- **Cada objeto tiene colisión** (24 dic): nadie camina a través de árboles, piedras, matas, hormigueros, pozo, casas ni paredones; los rodea. Eso nunca deja encerrado a un animal ni le quita la regla de poder soltarlo en cualquier lugar: si cae sobre algo, sale caminando.
 - La muralla encierra casas, campos y corrales, y tiene forma de pueblo, no de cuadrado.
 - Osos y lobos pueden atacar aldeanos; el jaguar, rara vez. La gente armada se defiende y puede ganar.
 - Lo que da un animal cazado tiene que servir para algo.
@@ -51,6 +52,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 - Música, ambiente, **cada animal con su sonido propio y cada aldeano con el suyo** (2026-12-24).
 - Como con la comida, nada de sonidos falsos: si se oye un pájaro, un grillo o un martillo, es porque ese ser está ahí y lo hace.
+- En el menú principal y al crear un mundo se oye **solo la música**, no los animales de la isla de atrás (2026-12-25).
 - Todo lo que suena tiene que poder venderse con el juego en Steam. Hoy es todo propio, hecho con código. Si algún día entra algo de afuera, se anota de dónde salió y su licencia.
 
 ## La interfaz

@@ -167,8 +167,9 @@ function catLimb(ctx, grid, c, cam, t, S) {
   ctx.save(); ctx.globalAlpha *= a; ctx.translate(Math.round(cam.x + (tx - f * 0.06) * t), Math.round(cam.y + (ty - (c.cz ?? 1.05)) * t)); if (f < 0) ctx.scale(-1, 1);
   ctx.drawImage(img, 0, Math.round(-2 * S), Math.ceil(img.width * S), Math.ceil(img.height * S)); ctx.restore();
 }
-export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'ground', pick = null) {
+export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'ground', pick = null, one = null) {
   const list = grid.critters;
+  if (one) { drawEach(ctx, grid, cam, vw, vh, timeMs, pace.dark, layer, [one], pace.k); return; }   // le toca en el orden de dibujo (entity-render.js)
   const dt = Math.min(200, timeMs - last[layer]); last[layer] = timeMs;
   PICKED = RIG.pick = pick?.k === 'critter' ? pick.o : null;
   if (layer === 'ground' && pick?.k === 'swimfish' && cam.z >= HD_Z * 0.8) drawSchools(ctx, grid, cam, TILE * cam.z, vw, vh, timeMs, dark, pick.o);
@@ -193,7 +194,20 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
   if (layer === 'air' && !far) nests(ctx, grid, cam, t, S, vw, vh, false);   // nidos de barro (antes que los pájaros)
   if (layer === 'ground' && !far) drawShoreMarks(ctx, grid, cam, t, S, vw, vh, timeMs);
   if (layer === 'ground' && !far) drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt);   // huevos y renacuajos de las ranas   // cuevas de cangrejo y nidos de tortuga
+  pace.k = k; pace.hold = layer === 'ground' && cam.z >= HD_Z; pace.dark = dark;
+  drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k);
+  drawAfter(ctx, grid, cam, vw, vh, timeMs, layer, list, far, SB);
+}
+// Las que andan por tierra firme se dibujan de cerca junto con árboles, piedras, casas y animales, de atrás para adelante.
+const pace = { k: 1, hold: false, dark: 0 };
+export const sortedCritter = (grid, c) => !c.gone && !(c.z > 0.12) && c.cp == null && !c.climb && SORTED.has(c.k) && !(c.k === 'owl' && c.s === 'roost') && !(c.young && c.mom && c.k !== 'jaguar') && !onCrop(grid, c)
+  && grid.passable(Math.floor(c.x), Math.floor(c.y));
+const SORTED = new Set(['duck', 'frog', 'heron', 'tortoise', 'turtle', 'anteater', 'crab', 'monkey', 'jaguar', 'caiman', 'owl', 'eagle', 'vulture']);
+function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
+  const far = cam.z < HD_Z * 0.8, t = TILE * cam.z, SB = t / 16 * BODY * (far ? FAR : 1), all = list === grid.critters;
+  let S = SB;
   for (const c of list) {
+    if (layer === 'ground' && pace.hold && all && sortedCritter(grid, c)) continue;   // la dibuja drawEntities cuando le toca
     if (c.k === 'ring' || c.gone || c.k === 'pfish' || c.k === 'tadpole' || c.k === 'krill' || (c.k === 'bat' && (c.s === 'roost' || c.s === 'hib')) || isAir(c) !== (layer === 'air')) continue;   // los del agua, bajo el agua (drawSpawn)
     if (layer !== 'air' && (layer === 'farm') !== onCrop(grid, c)) continue;   // en el huerto: se dibuja después del trigo (encima de las plantas)
     S = SB * (SIZE[c.k] ?? 1);                                            // cada especie a su tamaño de verdad, al lado de las otras
@@ -277,7 +291,7 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       if (c.z < 0.25) shadow(ctx, x, gy, 4 * s2, 1.2 * s2, 0.2); else shadow(ctx, x, gy, 3 * s2, s2, 0.08);
       const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), tt = r.tilt ?? (c.z < 0.25 ? tl : 0);
       putRig(ctx, r, x, y, s2, face, 0, tt);   // trepando: parado contra el tronco
-      for (const b of list) if (b.mom === c && b.young && !b.gone && c.carry) {   // la cría prendida del lomo: se mueve, se gira y se acomoda con ella
+      for (const b of grid.critters) if (b.mom === c && b.young && !b.gone && c.carry) {   // la cría prendida del lomo: se mueve, se gira y se acomoda con ella
         b.look = c.look;
         const br = critterRig(b, c.rx, c.ry, c.rz, timeMs, RIG), k = c.carry;
         ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1); if (tt) ctx.rotate(tt);
@@ -306,7 +320,9 @@ export function drawCritters(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'grou
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y + 3 * S, S, c.dir ?? 1, 0, Math.round((c.p - 0.5) * 1.4 * 10) / 10);
     }
   }
-  S = SB;
+}
+function drawAfter(ctx, grid, cam, vw, vh, timeMs, layer, list, far, SB) {
+  const S = SB, t = TILE * cam.z;
   const now = grid.tickNow ?? 0;                                         // las que se están quemando: llamitas sobre el lomo y humo
   if (layer === 'ground') for (const c of list) {
     if (c.gone || !(c.scorch > now)) continue;

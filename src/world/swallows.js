@@ -50,7 +50,7 @@ function nestSpot(grid, w, rng) {
     if (grid.tree[i] && rng() < 0.5 && free(x + 0.5, y + 0.55)) return treeNest(x, y);
     if ((bio === B.mountain || bio === B.hills) && !grid.tree[i]) {
       const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => grid.inside(x + dx, y + dy) && grid.map.bio[(y + dy) * grid.w + x + dx] <= B.forest && grid.map.bio[(y + dy) * grid.w + x + dx] >= B.savanna);
-      if ((near || k > 200) && free(x + 0.5, y + 0.7)) return rockNest(x, y);
+      if ((near || k > 200) && !grid.ore?.[y * grid.w + x] && !grid.ore?.[y * grid.w + x + 1] && !grid.ore?.[y * grid.w + x - 1] && free(x + 0.5, y + 0.7)) return rockNest(x, y);
     }
   }
   return null;

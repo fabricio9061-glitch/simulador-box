@@ -47,7 +47,7 @@ import { shoalText } from './world/pond-life.js';
 import { duckText } from './world/critters.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
-import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=247';
+import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=251';
 import { planktonMean } from './world/plankton.js';
 import { drawAlgae } from './render/algae.js';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
@@ -112,27 +112,27 @@ import { terrainChanged, ecsSwim } from './world/flood.js';
 import { deathSystem } from './systems/death.js';
 import { TILE } from './render/terrain-render.js?v=239';
 import { farTrees, bushSum } from './render/plants-far.js?v=243';
-import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=247';
-import { drawOres } from './render/ores.js';
-import { syncGround, syncFields, groundCanvas, snowCanvas } from './render/ground.js?v=244';
+import { drawEntities, drawFloaters, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=251';
+import { drawOres } from './render/ores.js?v=251';
+import { syncGround, syncFields, groundCanvas, snowCanvas } from './render/ground.js?v=250';
 import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=239';
 import { drawGrass } from './render/grass.js?v=243';
 import { beam, burst, floatText } from './core/fx.js';
-import { HD_Z, villagerFrame } from './render/hd.js';
+import { HD_Z } from './render/hd.js';
+import { humanFrame } from './render/rig-human.js?v=248';
 import { beastFrame } from './render/beasts.js?v=247';
 import { Camera } from './render/camera.js';
 import { Shaders } from './render/shaders.js?v=240';
 import { GpuPainter } from './render/gpu.js?v=240';
 import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=235';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
-import { spriteFrame } from './render/sprites.js';
 import { serialize, deserialize } from './core/save.js';
 import * as worlds from './core/worlds.js?v=237';
 import { settings, setSetting } from './core/settings.js?v=242';
-import { createSound } from './audio/life.js?v=242';
+import { createSound } from './audio/life.js?v=249';
 import { buildMenu } from './ui/menu.js?v=242';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 247;
+export const VERSION = 251;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -657,7 +657,7 @@ function draw() {
   drawVolcanoes(ctx, grid, cam, now, vw, vh, clock.darkness(), thing?.k === 'volcano' ? thing.o : null);     // conos, roca volcánica y ceniza
   drawLava(ctx, grid, cam, now, vw, vh);
   drawCraters(ctx, grid, cam, now, vw, vh, clock.darkness());
-  drawOres(ctx, grid, cam, now, vw, vh, snowy);
+  if (cam.z < HD_Z) drawOres(ctx, grid, cam, now, vw, vh, snowy);            // de cerca se ordenan con árboles y animales (drawEntities)
   drawFlowers(ctx, grid, cam, vw, vh, snowy, now);
   drawAnthills(ctx, grid, cam, vw, vh, snowy, thing?.k === 'anthill' ? thing.o : null);
   drawSowNests(ctx, grid, cam, vw, vh, clock.tick);
@@ -734,15 +734,16 @@ const tileAt = (sx, sy) => worldAt(sx, sy).map(Math.floor);
 const carryText = inv => Object.entries(inv.items).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${ITEM_NAMES[k] ?? k}`).join(', ') || 'nada';
 const FARM_TEXT = ['', 'granja por arar', 'tierra arada', 'sembrado', 'trigo maduro'];
 
-// Retrato del aldeano: la cara del sprite 32x32, ampliada (se guarda por aspecto).
+// Retrato del aldeano: la cara de su propio cuerpo, ampliada al triple.
 const portraits = new Map();
 function portraitOf(e) {
-  const g = world.get(e, 'Genes') ?? {}, sex = world.get(e, 'Sex')?.sex ?? 'F', key = `${g.color}|${g.hair}|${g.skin}|${sex}`;
+  const g = world.get(e, 'Genes') ?? {}, sex = world.get(e, 'Sex')?.sex ?? 'F', stage = lifeStage(world, e), young = stage === 'young', old = stage === 'old', crown = world.has(e, 'Leader'), helm = !!world.get(e, 'Soldier');
+  const key = [e, g.color, g.hair, g.skin, sex, stage, crown, helm].join('|');
   let url = portraits.get(key);
   if (!url) {
     const c = document.createElement('canvas'); c.width = 48; c.height = 48;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    x.drawImage(villagerFrame(g, sex, 'down', 0), 7, 1, 18, 18, 0, 0, 48, 48);
+    x.drawImage(humanFrame(g, sex, { young, old, crown, helm, seed: (e * 0.6180339) % 1 }), 9, young ? 12 : old ? 6 : 4, 16, 16, 0, 0, 48, 48);
     url = c.toDataURL(); portraits.set(key, url);
   }
   return url;
@@ -1679,7 +1680,7 @@ window.addEventListener('blur', () => panKeys.clear());
 // Iconos de las criaturas a partir de sus propios sprites.
 // Iconos de las criaturas con su arte de cerca (32x24 o 32x32), recortado al dibujo y centrado en un cuadrado.
 function icon(sp, sex, look, young = false, q = 0.37) {
-  const src = sp === 'human' ? villagerFrame(look, sex, 'down', 0) : beastFrame(sp, { sex, color: look.color, young, q, shrink: (young ? 0.65 : 1) * (SPECIES[sp].scale ?? 1) });
+  const src = sp === 'human' ? humanFrame(look, sex, { young }) : beastFrame(sp, { sex, color: look.color, young, q, shrink: (young ? 0.65 : 1) * (SPECIES[sp].scale ?? 1) });
   return fitIcon(src);                                            // misma escala y encuadre que el resto de los íconos
 }
 const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 'M', { color: '#8d9299' }),

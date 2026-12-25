@@ -96,6 +96,10 @@ Seis tonos por suelo, sacados del color del bioma con `hueShade`: el cuarto es e
 - **La roca es de caras planas** con filo de luz arriba a la izquierda y grieta en sombra del otro lado. Con ruido suave parecía camuflaje.
 - **El volumen sale del vecino:** paredón oscuro bajo cada repisa, borde claro en el filo, sombra al pie y hacia el este.
 - **El ruido va girado** (`vnoise` de `ground.js`): derecho, los manchones se alinean con la pantalla y se nota la cuadrícula.
+![El trigo antes y ahora, v250](img/trigo-antes-y-ahora.jpg)
+
+- **Una planta que cubre el suelo no se arma por casilla:** cada mata sale de su lugar en el mundo (`render/wheat.js`), con color, alto y edad que cambian de a manchones. Por casilla se ven las filas y los cortes rectos.
+- **El trigo** llega al pecho de un aldeano (7 puntos más la espiga).
 - **Los surcos** van cada 4 puntos, apenas torcidos y con terrones: muy lisos parecen tablas de madera.
 - **Nada de flores ni comida dibujadas en el suelo:** las flores de verdad las pone `drawFlowers`.
 
@@ -163,6 +167,17 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - **Peces** (`render/fish.js`): cada especie en `FISHES` (lomo, costado, panza, aletas, dibujo). La misma pintura nada, salta, queda varada y flota muerta.
 - **Ballena:** el borde entre lomo, costado y panza lo tuerce `tuft`; vientre con manchas claras; hocico redondo.
 - **Insectos** (`render/bug-frames.js`): cuadros hechos píxel por píxel, porque miden de 5 a 12. Cabeza, tórax y abdomen de tonos distintos y un píxel de luz arriba. En los íconos van al triple, enteros.
+
+## Aldeanos (v248)
+
+![Aldeanos antes y ahora, v248](img/aldeanos-antes-y-ahora.jpg)
+
+- **La cabeza** se dibuja píxel por píxel (`FACE` de `render/rig-human.js`): 9x9 de costado, 8x9 de frente, 8x8 los chicos. Los ojos, de 1x2, sin blanco. Barba en `BEARD`.
+- **Cada uno es distinto** (`styleOf`): peinado, barba, pantalón y delantal salen de su semilla, `(e * 0.6180339) % 1`. Quien dibuje a un aldeano en otro lado (ficha, ícono, de lejos) usa `humanFrame` con esa semilla, así es el mismo.
+- **Ropa:** túnica corta con cinturón, pantalón de lana y botas; ellas, vestido hasta la bota que sigue a las piernas (`skirt`). Seis tonos por tela, hombros con luz.
+- **Lo que lleva puesto o cargado** se pinta dentro del cuerpo (`outfit` en `entity-render.js`), nunca como rectángulos encima.
+- **Los viejos** encanecen.
+- **El espantapájaros** (`render/scarecrow.js`) usa el grano de la gente, medio punto de los edificios.
 
 ## Muertos, fuego y noche
 

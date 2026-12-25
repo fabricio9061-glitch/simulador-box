@@ -189,6 +189,8 @@ function caveWalls(OX, OY, bw, bh, level, mass, shore, wall, wallH) {
 }
 
 const around = (a, x, y) => { for (let v = Math.max(0, y - 1); v <= Math.min(H - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(W - 1, x + 1); u++) if (a[v * W + u]) return true; return false; };
+// Cuánto campo hay en un punto, con el borde torcido. El trigo (wheat.js) usa la misma cuenta y por eso llena justo la tierra arada.
+export const plowAt = (a, W, H, fx, fy, s) => lerpArr(a, W, H, fx + (vnoise(fx * 1.5, fy * 1.5, s + 100) - 0.5) * 0.55 + (vnoise(fx * 4, fy * 4, s + 101) - 0.5) * 0.3, fy + (vnoise(fx * 1.5, fy * 1.5, s + 102) - 0.5) * 0.55 + (vnoise(fx * 4, fy * 4, s + 103) - 0.5) * 0.3);
 const TILLED_AT = 0.4;                                    // desde cuánta tierra arada alrededor el punto es surco (un poco afuera de la casilla)
 
 const count = new Float32Array(10);
@@ -220,7 +222,7 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     if (L < 0.62 && !lakeSide[ty * W + tx] && L + (vnoise(fx * 1.4, fy * 1.4, s + 45) - 0.5) * 0.14 < 0.6) { k = B.beach; m = 1; }   // junto al mar siempre hay una franja de arena
     kind[o] = k; other[o] = k2; edge[o] = m;
     // campos: cuánta tierra arada hay alrededor, con el borde torcido y las esquinas redondeadas
-    if (fields.size && around(till, tx, ty)) field[o] = lerpArr(till, W, H, fx + (vnoise(fx * 1.5, fy * 1.5, s + 100) - 0.5) * 0.55 + (vnoise(fx * 4, fy * 4, s + 101) - 0.5) * 0.3, fy + (vnoise(fx * 1.5, fy * 1.5, s + 102) - 0.5) * 0.55 + (vnoise(fx * 4, fy * 4, s + 103) - 0.5) * 0.3);
+    if (fields.size && around(till, tx, ty)) field[o] = plowAt(till, W, H, fx, fy, s);
     marked[o] = zone[ty * W + tx];
     if (nearRock(map, tx, ty)) {
       const r = mass[o] = rockMass(map, fx, fy);

@@ -51,7 +51,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 |---|---|
 | Suelo, arena, sierra, paredones de cuevas, ladera del volcán, tierra arada y manto de nieve | `ground.js` (`syncGround` rehace solo lo que cambió; `snowCanvas` pinta la nieve de a franjas; `syncFields` mira en cada cuadro qué campos cambiaron y repinta esas casillas) |
 | Árboles, matas, brotes, tocones y quemados | `plants.js` (de lejos, la misma lámina a la mitad: `plants-far.js`) |
-| Flores, pasto, trigo | `flowers.js`, `grass.js`, `farms.js` |
+| Flores, pasto, trigo | `flowers.js`, `grass.js`, `wheat.js` (lo pinta) y `farms.js` (lo ordena con quienes caminan) |
 | Agua: mar, orilla, olas, lagos y barro | `water.js` (`syncWater` rehace solo lo que cambió; `shoreAt` da la orilla a los demás) |
 | Forma de la sierra y del volcán (sin pintar) | `mountain.js`, `coneShape` de `volcano.js` |
 | Cráter y borde amarillo del volcán, lava, boca de las cuevas, piedras | `volcano.js`, `lava.js`, `caves.js`, `ores.js` |
@@ -59,7 +59,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Animales de lejos, íconos y retrato de la ficha | `beastFrame` de `beasts.js` (los grandes), `portrait.js` (los chicos) |
 | Mamíferos y otros grandes | `beasts.js`, `bodies.js`, `primate.js` |
 | Aves, agua, playa, insectos | `avian.js`, `rig-heron.js`, `young.js` (pichones), `feathers.js` (alas), `fish.js` (peces), `swimmers.js`, `rig-water.js`, `whale.js`, `shore-bodies.js`, `insects.js` y `bug-frames.js` |
-| Aldeanos | `rig-human.js` |
+| Aldeanos | `rig-human.js` (`humanRig` el que se mueve, `humanFrame` quieto, `humanFar` de lejos) |
+| Espantapájaros | `scarecrow.js` |
 | Edificios | `hd.js`, `buildings.js`, `walls.js`, `well.js`, `flags.js` |
 | Luz, reflejos y noche | `shaders.js`, `weather.js` |
 | Quién pinta: la placa de video o el lienzo 2D | `gpu.js` (se elige en `setGpu` de `main.js`) |
@@ -67,6 +68,16 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 ### Lugar en el suelo
 
 `world/ground.js` dice dónde no se puede arar ni construir. `world/spacing.js` separa piedras, vetas y hormigueros: sus dibujos (20 px) son más anchos que la casilla (16), así que dos en casillas pegadas se pisan. `tidyGround` corre una vez por mundo (`grid.tidied`).
+
+### Colisiones
+
+`world/solid.js` da a cada objeto su **huella**: dónde se apoya su dibujo en el suelo (elipse o rectángulo). Se compara con los pies del que pasa (`Position.y + 0.35` en animales grandes y aldeanos; `c.y` en criaturas chicas).
+
+- `findPath` paga de más por esas casillas (`solidCost`), pero **`grid.passable` no cambia**: ahí impasable quiere decir agua, cerca o lava, y media docena de sistemas lo usan para saber si alguien se ahoga.
+- Al andar, `slide` lleva el cuerpo por el borde de la huella. Lo llama `movement.js`, y para las criaturas chicas `critterSystem`, después de que cada una dio su paso.
+- Quien lleva mucho rato pegado a algo lo cruza (`sol.ghost`): es la salida de emergencia para que nadie quede trabado. Si una especie la usa seguido, su destino está cayendo adentro de un objeto: corregí el destino.
+- Un objeto nuevo que ocupe lugar necesita su huella en `tileShape` (una casilla) o `bigShapes` (varias). Si cambia el dibujo de algo, revisá que la huella siga a su pie.
+- De cerca, piedras y criaturas de tierra se dibujan dentro de `drawEntities`, ordenadas por los pies con todo lo demás.
 
 ### Cómo llega un sprite a la pantalla
 

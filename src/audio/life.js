@@ -48,7 +48,7 @@ const pickOf = l => l[Math.floor(Math.random() * l.length)], clamp = (v, a, b) =
 
 export function createSound(tilePx) {
   const eng = new Engine(), tune = new Player(eng);
-  let S = null, scanAt = 0, bedAt = 0, tuneAt = 0, greeted = null, thunderK = -1, bolt = null, waveAt = 0, lapAt = 0, boomAt = 0, creakAt = 0, brushAt = 0, budget = 0, danger = 0, failed = false;
+  let S = null, scanAt = 0, bedAt = 0, tuneAt = 0, greeted = null, thunderK = -1, bolt = null, waveAt = 0, lapAt = 0, boomAt = 0, creakAt = 0, brushAt = 0, budget = 0, danger = 0, failed = false, isle = null;
   const last = new Map(), swing = new Map(), walkers = new Map(), gate = new Map(), blew = new WeakSet();   // last: cuándo habló cada uno; gate: que un mismo ruido no se amontone
   const V = { x: 0, y: 0, half: 20, hw: 20, hh: 12, h: 10 };
   const sec = () => performance.now() / 1000;
@@ -212,7 +212,7 @@ export function createSound(tilePx) {
       if (b === B.forest || grid.tree?.[i]) wood++; if (b >= B.hills) rock++;
     }
     sea /= n; wood /= n; rock /= n;
-    const low = S.quiet ? 0.35 : 1, near = clamp(14 / V.h, 0.25, 1), wd = grid.wind ?? windAt(grid, clock.tick), storm = grid.storm && clock.tick >= grid.storm.from && clock.tick < grid.storm.until, high = clamp(V.half / 90, 0, 1), wet = grid.weather === 'rain' && !S.snowing;
+    const low = S.home ? 0 : S.quiet ? 0.35 : 1, near = clamp(14 / V.h, 0.25, 1), wd = grid.wind ?? windAt(grid, clock.tick), storm = grid.storm && clock.tick >= grid.storm.from && clock.tick < grid.storm.until, high = clamp(V.half / 90, 0, 1), wet = grid.weather === 'rain' && !S.snowing;
     S.snow = snowCover(clock.tick); eng.snow.frequency.setTargetAtTime(18000 - 14500 * S.snow, eng.now, 0.8);
     const frozen = S.snow > 0.6;
     eng.loop('sea', low * Math.sqrt(sea) * (0.16 + 0.3 * near + wd.s * 0.12));
@@ -265,9 +265,10 @@ export function createSound(tilePx) {
       if (!eng.on) { heard.length = 0; return; }
       const t = sec(), z = tilePx * s.cam.z; S = s;
       V.hw = s.vw / z / 2; V.hh = s.vh / z / 2; V.half = Math.max(V.hw, V.hh); V.x = (s.vw / 2 - s.cam.x) / z; V.y = (s.vh / 2 - s.cam.y) / z; V.h = Math.max(2.2, V.half * 0.55);
-      S.quiet = s.menu ? !s.home : !s.clock.speed; S.night = s.clock.isNight; S.season = s.grid.season ?? 0; S.snow = snowCover(s.clock.tick); S.snowing = s.grid.weather === 'snow';
+      S.quiet = s.menu || !s.clock.speed; S.night = s.clock.isNight; S.season = s.grid.season ?? 0; S.snow = snowCover(s.clock.tick); S.snowing = s.grid.weather === 'snow';
       const h = s.clock.hour; S.crickets = (h < 6 || h > 19.5) && S.season !== 3 && s.grid.weather !== 'rain';
-      events();
+      if (s.grid !== isle) { isle = s.grid; heard.length = 0; }          // mundo nuevo: lo que pasó mientras se armaba no se oye
+      events();   // en el menú principal y al crear un mundo suena solo la música: la isla de atrás es un fondo
       if (s.grid.bolt && s.grid.bolt !== bolt && !S.quiet) { const i = s.grid.bolt.i, x = i % s.map.W, p = clamp((x - V.x) / V.hw, -1, 1); eng.play({ t: 'foley', id: 'thunder', v: 1 }, { gain: 0.95, pan: p * 0.5, bus: 'nature', must: true, late: 2 }); } bolt = s.grid.bolt;
       if (!S.quiet) { strikes(performance.now() / 1000); steps(); if (t - scanAt > 0.35) { scan(Math.min(1, t - scanAt)); scanAt = t; } }
       if (t - bedAt > 0.4) { bedAt = t; beds(t); }

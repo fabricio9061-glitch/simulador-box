@@ -1,0 +1,166 @@
+// Los objetos ocupan lugar: nadie camina a través de un árbol, una piedra, una mata, un hormiguero, el pozo, una casa o el
+// paredón de una cueva. Cada cosa tiene su huella en el suelo, donde de verdad se apoya su dibujo: una elipse (tronco, piedra)
+// o un rectángulo (casa, cueva). Se compara con los pies de cada uno, no con su cuerpo: por detrás de un árbol se pasa.
+// · El camino (ai/pathfinding.js) paga de más por esas casillas (solidCost) y por eso las rodea.
+// · Al andar, el cuerpo se desliza por el borde de la huella hacia el lado que le conviene (slide).
+// · grid.passable no cambia: ninguna huella encierra a nadie ni deja a un animal sin camino. Si alguien queda trabado un rato
+//   contra algo, lo cruza (st.ghost), y el que aparece adentro (lo soltaron ahí, creció un árbol) sale caminando.
+import { hash } from '../core/rng.js';
+import { fireSpot } from './camp-fire.js';
+import { ROT_TICKS } from './trees.js';
+
+export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
+const treeJit = (x, y) => (hash(x, y, 77) - 0.5) * 5 / 16;                // el mismo corrimiento con que se dibuja cada árbol
+const ell = (k, x, y, rx, ry) => ({ k, x, y, rx, ry });
+const box = (k, x0, y0, x1, y1, e = null) => ({ k, box: 1, x0, y0, x1, y1, x: (x0 + x1) / 2, y: (y0 + y1) / 2, rx: (x1 - x0) / 2, ry: (y1 - y0) / 2, e });
+
+// Las huellas de lo que ocupa una sola casilla (salen de la grilla: valen al instante cuando talan, pican o crece algo).
+function tileShape(grid, x, y) {
+  if (!grid.inside(x, y)) return null;
+  const i = y * grid.w + x;
+  if (grid.tree[i]) return ell('tree', x + 0.5 + treeJit(x, y), y + 0.9, 0.17, 0.13);
+  if (grid.ore?.[i]) {                                                    // igual que en render/ores.js
+    const s = grid.map.seed ?? 1, ox = Math.round((hash(x, y, s + 78) - 0.5) * 6), oy = Math.round((hash(x, y, s + 80) - 0.5) * 7);
+    return ell('ore', x + 0.5 + ox / 16, y + 0.68 + oy / 16, 0.46, 0.26);
+  }
+  if (grid.bush[i]) return grid.grassMax(i) === 0 ? null : ell('bush', x + 0.5, y + 0.72, 0.4, 0.16);
+  if (grid.treeCutUntil?.[i] && !grid.farm[i] && !grid.blocked[i] && grid.treeCutUntil[i] - (grid.tickNow ?? 0) > ROT_TICKS) return ell('stump', x + 0.5 + treeJit(x, y), y + 0.88, 0.17, 0.12);
+  return null;
+}
+
+// Lo que ocupa varias casillas o no está en la grilla: construcciones, cuevas, oseras y hormigueros. Se rearma si algo cambió.
+function bigShapes(grid, w) {
+  const now = grid.tickNow ?? 0, n = (grid.buildVersion ?? 0) * 4096 + (grid.anthills?.length ?? 0) * 64 + (grid.swallowNests?.length ?? 0) * 16 + (grid.caves?.length ?? 0) + (grid.bearDens?.length ?? 0) * 7, C = grid._solid;
+  if (C && C.w === w && C.n === n && now >= C.at && now - C.at < 40) return C;
+  const at = new Map(), cost = new Map();
+  const add = (s, free = null) => {
+    for (let ty = Math.floor(s.y0 ?? s.y - s.ry) - 1; ty <= Math.floor(s.y1 ?? s.y + s.ry) + 1; ty++) for (let tx = Math.floor(s.x0 ?? s.x - s.rx) - 1; tx <= Math.floor(s.x1 ?? s.x + s.rx) + 1; tx++) {
+      const i = ty * grid.w + tx; let l = at.get(i); if (!l) at.set(i, l = []); l.push(s);
+      // para el camino: la casilla cuesta si quien pasa por su centro pisa la huella
+      const px = tx + 0.5, py = ty + 0.5 + FEET, hit = s.box ? px > s.x0 && px < s.x1 && py > s.y0 && py < s.y1 : ((px - s.x) / (s.rx + 0.15)) ** 2 + ((py - s.y) / (s.ry + 0.1)) ** 2 < 1;
+      if (hit && !(free && tx === free[0] && ty === free[1])) cost.set(i, Math.max(cost.get(i) ?? 0, s.box ? 14 : 4));
+    }
+  };
+  if (w) for (const e of w.query('Structure', 'Position')) {
+    const st = w.get(e, 'Structure'), p = w.get(e, 'Position');
+    if (st.hall) add(box('house', p.x - 2.8, p.y - 1.2, p.x + 2.8, p.y + 1.15, e));
+    else if (st.kind === 'pile' || st.kind === 'stash') add(ell('pile', p.x, p.y + 0.1, 0.42, 0.34));
+    else if (st.kind === 'well') add(ell('well', p.x, p.y + 0.05, 0.55, 0.42));
+    else if (st.kind === 'memorial') add(ell('memorial', p.x, p.y + 0.35, 0.4, 0.2));
+    else if (st.kind === 'plaza') add(ell('fire', p.x, p.y + 0.3, 0.7, 0.35));
+    else if (st.kind !== 'dock') add(box('house', p.x - 1.62, p.y - 1.05, p.x + 1.62, p.y + 0.82, e));
+    if (st.hall && st.kind === 'camp') { const [fx, fy] = fireSpot(grid, p); add(ell('fire', fx, fy - 0.2, 0.55, 0.25)); }
+  }
+  for (const c of grid.caves ?? []) add(box('cave', c.x - 1.8, c.y - 1.5, c.x + 2.8, c.y + 0.9), [c.x, c.y]);
+  for (const o of grid.bearDens ?? []) if (o.cave == null) add(box('den', o.x - 0.6, o.y - 0.3, o.x + 1.6, o.y + 0.85), [o.x, o.y]);
+  for (const n of grid.swallowNests ?? []) if (n.on === 'rock' && !n.gone) add(ell('crag', n.x, n.y - 0.12, 0.55, 0.22));
+  for (const a of grid.anthills ?? []) if (!a.dead) add(ell('anthill', a.x + 0.5, a.y + 0.72, 0.45, 0.2));
+  Object.defineProperty(grid, '_solid', { value: { w, n, at: now, map: at, cost }, writable: true, configurable: true, enumerable: false });
+  return grid._solid;
+}
+
+// Cuánto más cuesta pasar por una casilla ocupada. Una función por búsqueda (así no se rearma nada en el medio).
+export function solidCost(grid) {
+  if (!grid.tree || !grid.bush || !grid.inside) return null;             // (los barcos usan otra grilla)
+  const big = bigShapes(grid, grid._cw).cost;
+  return i => (big.get(i) ?? 0) + (grid.ore?.[i] ? 4 : grid.tree[i] || grid.bush[i] ? 1.2 : 0);
+}
+
+const small = [];
+function around(grid, w, x, y) {                                          // las huellas que puede tocar alguien con los pies en (x, y)
+  const tx = Math.floor(x), ty = Math.floor(y), big = bigShapes(grid, w).map.get(ty * grid.w + tx);
+  small.length = 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const s = tileShape(grid, tx + dx, ty + dy); if (s) small.push(s); }
+  if (big) for (const s of big) small.push(s);
+  return small;
+}
+// Lo que se le suma a la huella por el ancho del que pasa. Un tronco es angosto: a su lado, el flanco queda adelante o atrás.
+const wide = (s, r) => (s.k === 'tree' || s.k === 'stump' || s.k === 'bush' ? Math.min(r, 0.2) : r);
+const mouth = (s, x, y) => (s.k === 'cave' || s.k === 'den') && Math.abs(x - s.x) < 0.65 && y > s.y1 - 0.75;   // por la boca se entra
+function within(s, x, y, r) {
+  const a = wide(s, r), b = Math.min(a * 0.6, 0.16);
+  if (s.box) return x > s.x0 - a && x < s.x1 + a && y > s.y0 - b && y < s.y1 + b && !mouth(s, x, y);
+  return ((x - s.x) / (s.rx + a)) ** 2 + ((y - s.y) / (s.ry + b)) ** 2 < 1;
+}
+// El punto del borde más cercano y hacia dónde es afuera.
+function edge(s, x, y, r) {
+  const a = wide(s, r), b = Math.min(a * 0.6, 0.16);
+  if (s.box) {
+    const L = x - (s.x0 - a), R = s.x1 + a - x, T = y - (s.y0 - b), D = s.y1 + b - y, m = Math.min(L, R, T, D);
+    return m === D ? [x, s.y1 + b, 0, 1] : m === L ? [s.x0 - a, y, -1, 0] : m === R ? [s.x1 + a, y, 1, 0] : [x, s.y0 - b, 0, -1];
+  }
+  const rx = s.rx + a, ry = s.ry + b;
+  let ux = (x - s.x) / rx, uy = (y - s.y) / ry, d = Math.hypot(ux, uy);
+  if (d < 1e-4) { ux = 0; uy = 1; d = 1; }
+  ux /= d; uy /= d;
+  const nx = ux / rx, ny = uy / ry, n = Math.hypot(nx, ny);
+  return [s.x + ux * rx, s.y + uy * ry, nx / n, ny / n];
+}
+const idOf = s => Math.round(s.x * 8) * 100003 + Math.round(s.y * 8);
+
+// ¿Está libre ese lugar para pararse? (pies en x, y)
+export function freeAt(grid, w, x, y, r = 0.15) { for (const s of around(grid, w, x, y)) if (within(s, x, y, r)) return false; return true; }
+export function touching(grid, w, x, y, r = 0) { for (const s of around(grid, w, x, y)) if (within(s, x, y, r)) return s; return null; }
+
+const out = { x: 0, y: 0, hit: null };
+// Un paso de (x0, y0) a (x1, y1), con los pies ya sumados: devuelve dónde queda de verdad. st: lo que recuerda el cuerpo (de qué
+// lado viene rodeando, cuánto lleva pegado). skip(s): cosas a las que va a propósito (la puerta de su casa, el tronco que trepa).
+export function slide(grid, w, st, x0, y0, x1, y1, r, tick, skip = null, hold = 60) {
+  out.x = x1; out.y = y1; out.hit = null;
+  const step = Math.hypot(x1 - x0, y1 - y0), g = st.sol;
+  let inGhost = false;
+  for (let pass = 0; pass < 2; pass++) for (const s of around(grid, w, out.x, out.y).slice()) {
+    if (!within(s, out.x, out.y, r) || skip?.(s)) continue;
+    const id = idOf(s);
+    if (step > 0 && (g?.ghost || tick < (st.freeTill ?? 0))) { inGhost = true; continue; }
+    out.hit = s;
+    const [ex, ey, nx, ny] = edge(s, out.x, out.y, r), deep = Math.hypot(ex - out.x, ey - out.y);
+    if (within(s, x0, y0, r * 0.7)) {                                    // ya estaba adentro: sale caminando, sin saltos
+      const v = Math.min(deep, Math.max(step, 0.035)); out.x = x0 + (ex - x0) / (Math.hypot(ex - x0, ey - y0) || 1) * v; out.y = y0 + (ey - y0) / (Math.hypot(ex - x0, ey - y0) || 1) * v;
+      continue;
+    }
+    let S = st.sol; if (!S || tick - S.at > 8) S = st.sol = { id, n: 0, at: tick, side: 0, ghost: false };
+    if (S.id !== id) { S.id = id; S.side = 0; }                           // pasó de una cosa a otra (entre dos piedras): lo que lleva trabado se sigue contando
+    if (S.at !== tick) S.n++; S.at = tick;
+    if (S.n > hold) { S.ghost = true; inGhost = true; out.x = x1; out.y = y1; continue; }   // trabado: pasa
+    // rodea: por el borde, hacia el lado que lo acerca a donde iba (y sigue por ese lado hasta soltarse)
+    const tx = -ny, ty = nx, along = (x1 - x0) * tx + (y1 - y0) * ty;
+    if (!S.side) S.side = Math.abs(along) > step * 0.05 ? Math.sign(along) : ((id & 1) ? 1 : -1);
+    const go = Math.max(0, step * 0.95 - Math.hypot(ex - x0, ey - y0) * 0.5);
+    out.x = ex + tx * S.side * go; out.y = ey + ty * S.side * go;
+    if (within(s, out.x, out.y, r)) { const q = edge(s, out.x, out.y, r); out.x = q[0]; out.y = q[1]; }
+  }
+  if (g?.ghost && !inGhost) st.sol = null;                        // ya salió del otro lado
+  return out;
+}
+
+// Dónde se para alguien en una casilla con algo: adelante del tronco, la piedra o la mata, no encima. En Position.
+export function spotBeside(grid, x, y, ox, oy) {
+  const s = tileShape(grid, x, y);
+  if (!s) return null;
+  return [Math.min(0.95, Math.max(0.05, ox)), Math.min(0.96, Math.max(oy, s.y + s.ry + 0.14 - FEET - y))];
+}
+
+// ---- las criaturas chicas (patos, ranas, monos, jaguares...): cada una camina con su propio código; esto corrige su paso ----
+const R = { duck: 0.12, frog: 0.05, heron: 0.12, tortoise: 0.14, turtle: 0.16, anteater: 0.25, crab: 0.08, monkey: 0.12, jaguar: 0.28, caiman: 0.3, owl: 0.08, eagle: 0.12, vulture: 0.15, swallow: 0.05 };
+const CLIMBS = new Set(['monkey', 'jaguar', 'owl', 'swallow']);
+export const walker = c => R[c.k] != null && !c.gone && !c.away && !(c.z > 0.12) && c.cp == null && !c.climb && !c.nest?.on;
+export function critterSolid(grid, w, c, x0, y0, tick) {
+  if (!walker(c) || (c.young && c.mom && c.mom.carry)) return;
+  const dx = c.x - x0, dy = c.y - y0, step = Math.hypot(dx, dy);
+  if (step > 0.6) return;                                                 // lo soltaron en otro lado, o voló
+  const v = c.via?.[0], gx = v ? v[0] : c.tx, gy = v ? v[1] : c.ty;
+  // el que trepa llega al tronco; la tortuga duerme debajo de la mata
+  const skip = s => (s.k === 'tree' && CLIMBS.has(c.k) && gx != null && Math.hypot(gx - s.x, gy - s.y) < 0.35) || (s.k === 'bush' && (c.k === 'tortoise' || c.k === 'frog'))
+    || (step < 1e-4 && (s.box || s.k === 'tree') && CLIMBS.has(c.k));
+  const q = slide(grid, w, c, x0, y0, c.x, c.y, R[c.k] * (c.young ? 0.6 : 1), tick, skip, 90);
+  if (!q.hit) return;
+  if (!grid.passable(Math.floor(q.x), Math.floor(q.y), false) && grid.passable(Math.floor(x0), Math.floor(y0), false)) return;   // no lo empuja al agua
+  c.x = q.x; c.y = q.y;
+  // iba justo a un punto ocupado (el hormiguero, una piedra a la orilla): le alcanza con llegar al borde
+  if (gx != null && within(q.hit, gx, gy, R[c.k])) {
+    const [ex, ey, nx, ny] = edge(q.hit, c.x, c.y, R[c.k]), ax = ex + nx * 0.03, ay = ey + ny * 0.03;
+    if (!grid.passable(Math.floor(ax), Math.floor(ay), false)) return;
+    if (v) { v[0] = ax; v[1] = ay; } else { c.tx = ax; c.ty = ay; }
+  }
+}
