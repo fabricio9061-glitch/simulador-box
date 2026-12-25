@@ -62,7 +62,7 @@ import { seaTick, seaLifeDay, initSeaLife, seaInfo, releaseSea, whaleBody, biteS
 import { kgOf as krillKgOf } from './krill.js';
 import { seenFromSky, claim, myKill, biteC, killText } from '../ai/larder.js';
 import { blockedFrom, spoilStep, spoilsDoing } from '../ai/spoils.js';
-import { glideTo } from './steer.js';
+import { logTo } from './steer.js';
 import { dryBody, dryNear } from './waterline.js';
 const DRINK_NAME = { monkey: 'Mono', tortoise: 'Tortuga de tierra', jaguar: 'Jaguar', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
@@ -711,7 +711,11 @@ function flockStep(grid, rng, f) {
   const live = f.members.filter(m => !m.gone);
   if (!live.length) { f.done = true; return; }
   const lead = live[0], dx = f.tx - lead.x, dy = f.ty - lead.y, dist = Math.hypot(dx, dy) || 1, hx = dx / dist, hy = dy / dist;
-  const cruise = f.mode === 'in' && dist < 6 ? 1.2 + dist * 0.3 : 3;
+  function cruise(grid, o, tx, ty, v) {
+  const x = o.x, y = o.y, done = logTo(o, tx, ty, v, (o.young ? 0.5 : 1) * (v >= 0.05 ? 0.5 : 1.3), (x, y) => seaWet(grid, x, y));
+  if (!seaWet(grid, o.x, o.y) && seaWet(grid, x, y)) { o.x = x; o.y = y; o.t = 0; }   // la costa: no la pisa, busca otro rumbo
+  return done;
+}
   lead.x += hx * 0.15; lead.y += hy * 0.15; lead.z += (cruise - lead.z) * 0.04;
   lead.hx = hx; lead.hy = hy; lead.face = hx >= 0 ? 1 : -1;
   for (let k = 1; k < live.length; k++) {
@@ -2325,8 +2329,8 @@ function beachedStep(grid, rng, o, tick) {
   grid.critters.push({ k: 'stranded', what: 'shark', x: o.x, y: o.y, z: 0, t: 3600, dead: true, fresh: o.fresh, face: o.face, ph: o.ph, sex: o.sex, of: o.uid });   // el cuerpo queda ahí un rato
   say(grid, 'stranded', tick, 200, o.x, o.y - 1, o.fresh ? 'El tiburón se ahogó en el agua dulce' : 'El tiburón se murió fuera del agua', '#d8e0ea');
 }
-// El tiburón es largo: dobla en curvas amplias, y más cerradas cuando ataca (steer.js). Contra la costa, va derecho.
-const cruise = (grid, o, tx, ty, v) => glideTo(o, tx, ty, v, v >= 0.05 ? 0.24 : 0.07, (x, y) => seaWet(grid, x, y));
+// El tiburón es largo: dobla en curvas amplias, y más cerradas cuando ataca (steer.js): nunca gira en el lugar.
+const cruise = (grid, o, tx, ty, v) => logTo(o, tx, ty, v, (o.young ? 0.5 : 1) * (v >= 0.05 ? 0.5 : 1.3), (x, y) => seaWet(grid, x, y));
 function sharkStep(grid, rng, o, tick, cs) {
   if (o.s === 'beached') return beachedStep(grid, rng, o, tick);
   if (tick < (o.backUntil ?? 0)) { if (move(o, o.tx, o.ty, 0.05)) o.backUntil = 0; else { o.face = o.tx >= o.x ? 1 : -1; return; } }   // recién vuelto: nada mar adentro

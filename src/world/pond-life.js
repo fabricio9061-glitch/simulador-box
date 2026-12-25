@@ -71,7 +71,7 @@ function anyWet(grid, L, rng, shallow, near) {
 // El agua más baja de la orilla, entre las plantas: ahí se esconden los renacuajos y los alevines (los grandes no entran).
 const refuge = (grid, o, L = grid.lakes[o.L]) => rankOf(grid, L, tileI(grid, o.x, o.y)) <= 1 && (o.k === 'tadpole' || ((o.e ?? 0) + (grid.tickNow ?? 0) / 200 | 0) % 3 !== 0);   // el alevín no siempre llega a esconderse
 // Nada hacia (tx, ty) sin salirse del agua (steer.js). true si llegó (o si la orilla no lo deja seguir).
-const swim = (grid, L, c, tx, ty, v, fast = false) => steer(c, tx, ty, v, { turn: fast ? 0.55 : c.k === 'tadpole' ? 0.35 : 0.2, wet: (x, y) => wetIn(grid, L, x, y), pulse: !fast, near: 0.1 });
+const swim = (grid, L, c, tx, ty, v, fast = false) => steer(c, tx, ty, v, { turn: fast ? 0.4 : c.k === 'tadpole' ? 0.2 : 0.07, wet: (x, y) => wetIn(grid, L, x, y), near: 0.1 });
 const drift = (grid, L, c) => coast(c, (x, y) => wetIn(grid, L, x, y));
 
 // Una vez por tick, antes de mover a cada uno: quién está en cada lago (para cazar y para huir).
@@ -153,7 +153,7 @@ export function pondStep(grid, rng, c, tick, env) {
   }
   const bug = (tick + (c.e ?? 0)) % 10 === 0 && !(c.s === 'rest' && c.want === 'Sleep') ? riser(P, c, L) : null;   // algo se mueve en la superficie: lo piensa de nuevo
   if (c.s === 'rest' && !bug && --c.t > 0) { if (rng() < 0.01) c.sv = 0.006; drift(grid, L, c); return; }   // quieto cerca del fondo
-  const v = (big < 0.4 ? 0.026 : 0.023) * (cold ? 0.5 : 1) * (c.want === 'Hide' ? 1.8 : 1);
+  const v = (big < 0.4 ? 0.02 : 0.015) * (cold ? 0.5 : 1) * (c.want === 'Hide' ? 1.8 : 1);
   if (c.s !== 'rest' && !swim(grid, L, c, c.tx, c.ty, v) && !bug && --c.t > 0) return;
   c.s = 'swim'; c.t = 80 + Math.floor(rng() * 160);
   // Qué ve: algo más chico para comer, un cazador que se acerca, los de su especie.
