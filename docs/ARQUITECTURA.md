@@ -89,7 +89,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Trampa: las fichas se redibujan solas, y un `click` se pierde si el botón cambia entre apretar y soltar. Los botones `data-dip` se atienden al soltar, buscando qué hay debajo del dedo.
 - `render/borders.js` pinta la frontera: de lejos, un solo lienzo sobre los árboles; de cerca, por trozos de 12 casillas. Solo se rehace si cambia `grid.terrVersion`.
 
-### Biomas (v308)
+### Biomas (v309)
 
 - `biomeAt` (`world/biomes.js`) da el bioma por altura y humedad. Los especiales los pone después `classify` (`terrain.js`): los que trae la isla salen de `map.groves` (manchas elegidas en `placeGroves`) y los del pincel, de `map.painted` (un número de bioma por casilla; 0 es ninguno). Los dos se guardan; una partida vieja no los tiene y queda igual.
 - Un bioma nuevo va **al final** de `BIOMES`. Trampa: por eso el índice ya no dice la altura. No compares con `>= B.hills`; solo vale `>= FIRST_LAND`. Para "donde hay bosque", `isWood`.
@@ -107,6 +107,12 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Las piedras sueltas y las vetas tienen golpes contados (`grid.oreLeft`, `world/ores.js`). La sierra, 4 cargas por casilla (`grid.quarry`, `world/quarry.js`). Las dos se guardan y no vuelven; el volcán puede dejar piedra y obsidiana nuevas.
 - `findResource` (`build.js`) prefiere la piedra suelta; si no, una casilla de sierra con entrada (`canQuarry`: al borde o al lado de una ya vaciada). Si no hay por dónde llegar, la saltea un cuarto de día. `foundNone` anota en la crónica que se acabó, una sola vez.
 - El hueco es solo dibujo (`pitAt` en `render/ground.js`): no cambia la altura ni los paredones que frenan.
+
+### Nenúfares (v308)
+
+- `world/lilies.js`: cada mata está en `critterState.lily` (lugar, tamaño) y se guarda. Las hojas salen del número de la mata y no se guardan; `lilyPads` da las que hay ahora (agua, época y tamaño de la mata).
+- Una rana posada tiene `pad` (el número de su hoja) y está sobre una casilla de agua: quien pregunte si una rana está en el agua tiene que mirar `pad` primero. `hopTo(..., pad)` la lleva; cualquier otro salto la saca. Si la hoja desaparece, `frogStep` la mete al agua.
+- `render/lilies.js` corre cada hoja (`sx`, `sy`) con el vaivén y con quien nada; el dibujo de la rana suma lo mismo.
 
 ### Lugar en el suelo
 

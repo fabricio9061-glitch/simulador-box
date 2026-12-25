@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v308 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v309 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v305 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v309 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -35,7 +35,8 @@ No queda ninguno. Con la v305 se terminaron los que el dueño había dejado en p
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
-- El bioma de cerezos (v308): si le gusta el tamaño y la cantidad, y si quiere que el rosa dure más que la primavera. Se miró en las cuatro estaciones en la semilla 11, y se contaron 12 días con 6 aldeanos en las semillas 2026, 11 y 777, contra la versión anterior: gente y animales, parecidos. No se jugó un año entero con aldeanos.
+- El bioma de cerezos (v309): si le gusta el tamaño y la cantidad, y si quiere que el rosa dure más que la primavera. Se miró en las cuatro estaciones en la semilla 11, y se contaron 12 días con 6 aldeanos en las semillas 2026, 11 y 777, contra la versión anterior: gente y animales, parecidos. No se jugó un año entero con aldeanos.
+- Los nenúfares (v308): si le gustan y si hay pocos o muchos. En 6 días de primavera en las semillas 2026, 11 y 777 las ranas pasaron entre 13 y 26 % del tiempo posadas y quedaron 22 en total (23 sin nenúfares). El otoño y el invierno se miraron adelantando el reloj, no jugando hasta ahí. No se miró un segundo año entero.
 - La cantera y la piedra que se agota (v305): si le gusta cómo se ve y si la piedra dura lo justo. En 14 días con 12 aldeanos en las semillas 2026, 11 y 777 les alcanzó con las piedras sueltas y nadie tocó la sierra. Que la piquen se comprobó sacando las piedras sueltas y pidiendo un muro; falta verlo solo, en una partida larga.
 - Tocar rocas, minerales, plantas nuevas y campos (v303): si ahora elige bien con el dedo. Se probó tocando en PC y en celular simulado, en primavera, otoño e invierno, en las semillas 2026, 11 y 777. Un animal, un bicho o un árbol que está justo encima gana el toque.
 - Los nidos de pato en suelo seco (v304): si le gusta a qué distancia quedan. Se contaron 10 días en las semillas 2026, 11 y 777: nacieron 22, 25 y 27 patitos (antes, 32 y 23 en la 2026 y la 11) y todos llegaron al agua, casi siempre en menos de 2 minutos de juego a x1; alguna nidada tarda hasta 5, y antes también pasaba. Falta el segundo año.
