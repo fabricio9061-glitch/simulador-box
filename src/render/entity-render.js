@@ -34,7 +34,7 @@ import { drawDead, heapFrame } from './dead.js?v=276';
 import { oreItems, drawOres } from './ores.js?v=276';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=276';
+import * as CRITTERS from './critters.js?v=277';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -144,13 +144,14 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   const yOf = e => (typeof e === 'object' ? e.y : posOf(e).y + (w.has(e, 'Species') ? FOOT : 0));
   list.sort((a, b) => yOf(a) - yOf(b));                                       // los de abajo tapan a los de arriba
   // Quién está detrás de una copa o de una mata: se vuelve medio transparente para que se lo vea (no lo "pisa").
-  // Por cada uno: x, y, su lugar en el orden de dibujo (null: no aclara las matas, porque es una mata, vuela o está guardado) y su medio ancho.
+  // Solo por animales y aldeanos: una mata detrás de la copa no cuenta, si no el árbol queda transparente para siempre.
+  // Por cada uno: x, y, su lugar en el orden de dibujo (null: no aclara las matas, porque está trepado o en su cueva) y su medio ancho.
   hidden.clear();
   if (grid && cam.z >= HD_Z) {
     const addH = (x, y, ord, wide = 0.3) => { const k = Math.floor(x) + Math.floor(y) * 4096; let a = hidden.get(k); if (!a) hidden.set(k, a = []); a.push(x, y, ord, wide); };
-    for (const e of list) if (typeof e !== 'object' && w.has(e, 'Species') && !w.has(e, 'Structure') && !w.get(e, 'Brain')?.inDen) { const q = posOf(e); addH(q.x, q.y, w.get(e, 'Brain')?.inside ? null : yOf(e), bodyW(e)); }
-    for (const e of list) if (typeof e === 'object' && e.bush != null) addH(e.x + 0.5, e.y - 0.3, null);   // los arbustos también se ven
-    for (const c of grid.critters ?? []) if (!c.gone && (c.z ?? 0) < 0.6 && c.k !== 'ring' && c.k !== 'pfish' && c.k !== 'tadpole') addH(c.x, c.y, CRITTERS.sortedCritter(grid, c) ? c.y - 0.15 : c.z > 0.12 || c.climb || c.cp != null || c.s === 'roost' || c.s === 'hib' || c.s === 'hole' ? null : -1);   // -1: se dibuja antes que todo, siempre queda debajo
+    for (const e of list) if (typeof e !== 'object' && w.has(e, 'Species') && !w.has(e, 'Structure') && !w.get(e, 'Brain')?.inDen && (!w.get(e, 'Brain')?.inside || e === selected)) { const q = posOf(e); addH(q.x, q.y, yOf(e), bodyW(e)); }
+    // Lo que está en su nido o en una rama se dibuja delante de la copa: no la aclara. Tampoco un murciélago guardado, que no se ve.
+    for (const c of grid.critters ?? []) if (!c.gone && !CRITTERS.isAir(c) && (c.z ?? 0) < 0.6 && c.k !== 'ring' && c.k !== 'pfish' && c.k !== 'tadpole') addH(c.x, c.y, CRITTERS.sortedCritter(grid, c) ? c.y - 0.15 : c.z > 0.12 || c.climb || c.cp != null || c.s === 'roost' || c.s === 'hib' || c.s === 'hole' ? null : -1);   // -1: se dibuja antes que todo, siempre queda debajo
   }
   const cssW = vw, cssH = vh;
   for (const e of list) {
@@ -469,7 +470,7 @@ function behindCanopy(it, cx) {                                   // ¿hay algú
   const base = it.y + 0.15;
   for (let ty = Math.floor(base - 2.6); ty <= Math.floor(it.y); ty++) for (let tx = Math.floor(cx - 1); tx <= Math.floor(cx + 1); tx++) {
     const a = hidden.get(tx + ty * 4096); if (!a) continue;
-    for (let i = 0; i < a.length; i += 4) if (a[i + 1] < it.y - 0.05 && a[i + 1] > base - 2.6 && Math.abs(a[i] - cx) < 0.95) return true;
+    for (let i = 0; i < a.length; i += 4) if (a[i + 1] < it.y - 0.05 && a[i + 1] > base - 2.6 && Math.abs(a[i] - cx) < (a[i + 1] > base - 0.75 ? 0.2 + a[i + 3] / 2 : 0.95)) return true;   // al pie, solo lo tapa el tronco
   }
   return false;
 }
