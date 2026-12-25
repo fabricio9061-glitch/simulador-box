@@ -3,8 +3,8 @@
 // trozos de sprite), el borde oscuro, los relojes al azar de cada criatura y el seguimiento de cuánto se movió.
 // Todo mira a la derecha; al dibujar se da vuelta si mira a la izquierda. Una casilla son 32 píxeles del dibujo.
 import { HDPAL } from './critter-art.js';
-import { rgba } from './rig.js?v=294';
-import { lightAndOutline } from './pixel-light.js?v=294';
+import { rgba } from './rig.js?v=295';
+import { lightAndOutline } from './pixel-light.js?v=295';
 
 export const C = HDPAL;
 export const TAU = Math.PI * 2, PI = Math.PI;
@@ -132,7 +132,7 @@ export function bake(s, key, w, h, paint, rim = null) {
   const pix = s.pix;
   pix.fill(0);
   // luz de borde y contorno del color de cada parte (pixel-light.js); la elegida, con el borde amarillo
-  lightAndOutline(pix, ow, w, h, (i, j) => buf[j * BW + i], s.pick ? PICK : s.soft ? -1 : 0);   // soft: bajo el agua, sin contorno
+  lightAndOutline(pix, ow, w, h, (i, j) => buf[j * BW + i], s.pick ? PICK : s.soft === 'deep' ? -2 : s.soft ? -1 : 0);   // soft: bajo el agua, sin contorno; 'deep': entero hundido, tampoco le da el sol en el borde
   s.out.getContext('2d').putImageData(s.img, 0, 0);
   return s.out;
 }
