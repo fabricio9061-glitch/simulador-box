@@ -129,7 +129,7 @@ export function lavaBurns(w, grid, tick) {
     return 0;
   };
   for (const c of grid.critters ?? []) {
-    if (c.gone || c.away || c.k === 'ring' || c.k === 'fish' || flying(c)) continue;
+    if (c.gone || c.away || c.aloft || c.k === 'ring' || c.k === 'fish' || flying(c)) continue;
     const i = at(grid, c.x, c.y);
     if (i < 0 || inWater(grid, i)) continue;
     if (c.k === 'stranded' && c.dead) { if (lava[i] > HOT) { c.gone = true; burst(c.x, c.y, 'smoke'); } continue; }   // un cuerpo sobre la lava se quema

@@ -440,10 +440,10 @@ export function seaTick(grid, rng, list, tick, env) {
   const krill = [], whales = [];
   for (const c of list) {                                                // (una sola pasada por todas las criaturas)
     const k = c.k;
-    if (k === 'krill') { if (!c.gone && !c.away) krill.push(c); }
+    if (k === 'krill') { if (!c.gone && !c.away && !c.aloft) krill.push(c); }
     else if (k === 'whale') {
       if (c.gone) { if (!c.bodied && !c.away && c._H?.cause !== 'tiburón') leaveBody(grid, c, seaWetAt(grid, c.x, c.y)); }   // murió en el mar: el cuerpo flota
-      else if (!c.away) whales.push(c);
+      else if (!c.away && !c.aloft) whales.push(c);
     }
   }
   krillTick(grid, rng, krill, tick, env);

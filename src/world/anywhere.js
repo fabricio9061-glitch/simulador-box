@@ -54,7 +54,7 @@ export function ecsOut(w, grid, tick) {
   const lava = tick % 10 === 0 && grid.lavaList?.length;
   for (const e of w.query('Mover', 'Position')) {
     const m = w.get(e, 'Mover');
-    if (!m.out && !lava) continue;
+    if (m.aloft || (!m.out && !lava)) continue;
     const p = w.get(e, 'Position'), i = tileAt(grid, p.x, p.y), b = w.get(e, 'Brain');
     if (!m.out) { if (!lavaOn(grid, i) || m.path.length || b?.inDen || b?.inside) continue; m.out = 1; }   // la lava lo rodeó: sale como sea
     if (i < 0 || m.swim) continue;

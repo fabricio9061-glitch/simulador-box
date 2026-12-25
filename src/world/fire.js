@@ -135,7 +135,7 @@ function consume(w, grid, i, tick, s, news) {
 function burnBeings(w, grid, burning, tick) {
   const hurt = [];
   for (const e of w.query('Health', 'Position')) {
-    if (w.get(e, 'Brain')?.inDen) continue;                            // bajo tierra (madriguera terminada) o en la cueva: el fuego pasa por arriba
+    if (w.get(e, 'Brain')?.inDen || w.get(e, 'Mover')?.aloft) continue;   // en el aire; o bajo tierra (madriguera terminada) o en la cueva: el fuego pasa por arriba
     const p = w.get(e, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y), i = y * grid.w + x, h = w.get(e, 'Health');
     let dmg = burning.has(i) ? 7 : 0;
     if (!dmg) for (const [dx, dy] of N4) if (burning.has(i + dy * grid.w + dx)) { dmg = 1.2; break; }

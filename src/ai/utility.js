@@ -4,6 +4,7 @@ import { FARM } from '../world/farm.js';
 import { SPECIES } from '../data/species.js';
 import { nearestFire, fireNear } from '../world/fire.js';
 import { lavaNear, eruptingNear, volcanoActive } from '../world/volcano.js';
+import { gale } from '../world/tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
 import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf, sitting, reactTo } from './senses.js';
@@ -318,7 +319,7 @@ export const hibernating = (ctx, e) => {
 // Fuego: los niños y los animales huyen apenas lo ven cerca; los adultos solo si están pegados a las llamas
 // o heridos (los que lo están apagando aguantan más, pero se retiran si se queman mucho).
 function fleeFire(ctx, e, stage, hp) {
-  if (!ctx.grid.fireList?.length && !volcanoActive(ctx.grid)) return 0;
+  if (!ctx.grid.fireList?.length && !volcanoActive(ctx.grid) && !ctx.grid.tornados?.length && !ctx.grid.boom) return 0;
   const p = ctx.w.get(e, 'Position'), job = ctx.w.get(e, 'Brain').job?.type;
   if (job === 'FleeFire') return 3.2;
   const weak = stage === 'young' || !ctx.w.has(e, 'Person') || (hp && hp.hp < hp.max * 0.45);
@@ -326,6 +327,7 @@ function fleeFire(ctx, e, stage, hp) {
   let around = 0;                                                        // lo están rodeando las llamas: sale antes de quedar encerrado
   if (job === 'Extinguish') for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (g.fire?.[(Math.floor(p.y) + dy) * g.w + Math.floor(p.x) + dx]) around++;
   const r = weak ? 5 : job === 'Extinguish' && around < 3 ? 0.9 : 2.2;
+  if (gale(g, p.x, p.y, 5)) return 3.2;                                 // un tornado, o un rayo que cayó al lado
   if (fireNear(g, p.x, p.y, r) >= 0 || eruptingNear(g, p.x, p.y, r + 9) >= 0) return 3.2;   // fuego o un volcán en erupción: por encima de dormir o de cualquier otra cosa
   // La lava: mientras el volcán echa, avanza y la huyen de lejos. Después queda quieta enfriándose: la ven quieta, y solo
   // no se le arriman (así pueden ir a tomar a un lago que quedó cerca de la colada, en vez de huir cada vez que se acercan).

@@ -2,7 +2,7 @@ import { killText, carcassText } from './ai/larder.js';
 import { critName } from './world/remains.js';
 import { drawClouds } from './render/clouds.js?v=305';
 import { iconURL, iconCanvas } from './ui/icons.js?v=305';
-import { landIcon } from './ui/icons-land.js?v=305';
+import { landIcon, landCanvas } from './ui/icons-land.js?v=305';
 import { townIcon } from './ui/icons-town.js?v=305';
 import { lessonsText } from './ai/learning.js';
 import { relationsText } from './ai/relations.js';
@@ -118,6 +118,9 @@ import { dietText } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { ecsOut, landedOn } from './world/anywhere.js';
+import { grabbable, lift, carry, letGo, airTick, strike, toggleRain } from './world/powers.js?v=305';
+import { newTornado, tornadoTick } from './world/tornado.js';
+import { drawTornadoes, drawBolt, drawHand } from './render/powers.js?v=305';
 import { bareRock } from './world/bare-rock.js';
 import { deathSystem } from './systems/death.js?v=305';
 import { TILE } from './render/terrain-render.js?v=239';
@@ -427,7 +430,9 @@ function simulate() {
   const volc = volcanoSystem(grid, rng, tick, world);            // volcanes: retumbos, erupciones y lava
   for (const n of volc?.news ?? []) note(n);
   ashSystem(grid, tick);
-  if (fire?.destroyed || volc?.destroyed) for (const v of allVillages(village)) {            // casas quemadas: fuera de la lista y sus dueños sin techo
+  const gust = tornadoTick(world, grid, rng, tick);              // los tornados: deambulan y rompen a su paso
+  for (const n of gust?.news ?? []) note(n);
+  if (fire?.destroyed || volc?.destroyed || gust?.destroyed) for (const v of allVillages(village)) {            // casas quemadas: fuera de la lista y sus dueños sin techo
     v.huts = v.huts.filter(h => world.has(h, 'Structure'));
     for (const e of world.query('Home')) { const h = world.get(e, 'Home'); if (h.hut != null && !world.has(h.hut, 'Structure')) h.hut = null; }
   }
@@ -465,6 +470,7 @@ function simulate() {
   agingSystem(world);
   aiSystem(sim);
   movementSystem(world, grid, tick); keepApart(world, grid, tick); ecsSwim(world, grid, tick); ecsOut(world, grid, tick);
+  airTick(world, grid, rng, tick, held?.up ? held.o : null);     // los que están en el aire: en la mano, en un tornado o cayendo
   boatSystem(world, grid);
   reproductionSystem(sim, stats);
   hatchSystem(sim, stats);
@@ -739,6 +745,7 @@ function draw() {
   drawParticles(ctx, cam, now);
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing?.k === 'bug' ? thing.o : null);
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'air', thing);      // patos en vuelo, búhos y murciélagos
+  drawTornadoes(ctx, grid, cam, TILE, vw, vh, now, clock.tick, clock.alpha);
   drawBeams(ctx, cam, now, vh);
   if (settings.clouds) drawClouds(ctx, cam, now, map.W * TILE, map.H * TILE, map.seed ?? 0, vw, vh);
   drawWeather(ctx, vw, vh, now, grid.season ?? 0, grid.weather);
@@ -757,6 +764,8 @@ function draw() {
   drawCritterGlow(top, grid, cam, dark);                             // ojos de búho en la oscuridad
   drawDangers(top, grid, cam, TILE, clock.tick);
   if (!fx && !gpuOn) drawFires(ctx, grid, cam, TILE, vw, vh, now, dark);       // el fuego brilla aunque sea de noche
+  drawBolt(top, grid, cam, TILE, vw, vh, now);                       // el rayo: encima de la noche
+  if (held?.up) drawHand(top, held.x, held.y - held.rise, landCanvas('handGrip'));
   drawMindPins(top);                                                 // los carteles de la mente del elegido: siempre claros, de día o de noche
   if (showScent) { const tb = $('pop')?.getBoundingClientRect(); drawWindBadge(top, grid.wind ?? windAt(grid, clock.tick), tb?.width ? tb.right : vw - 12, tb?.height ? tb.bottom + 8 : 60); }   // el viento, debajo del contador
   drawTownLabels(top, vw, vh);
@@ -1082,6 +1091,7 @@ function frame(now) {
   showFeat(step);
   if (now - uiTimer > 200) { uiTimer = now; checkNews(); showPanel(); showPopulation(); if (!$('summary').hidden) drawPop(); }
   if (menu.atHome) homeView(now);
+  if (held) holdStep(step);
   draw();
   sound.update({ world, grid, map, clock, village, cam, vw: viewW, vh: viewH, selected, thing, menu: menu.isOpen, home: menu.atHome });
   requestAnimationFrame(frame);
@@ -1106,7 +1116,7 @@ stage.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse') {
     touchPts.set(e.pointerId, [e.offsetX, e.offsetY]);
     if (touchPts.size >= 2) {                                       // segundo dedo: deja de pintar y pasa a pellizco
-      clearTimeout(pressTimer); dropWaiting(); dragging = false;
+      clearTimeout(pressTimer); dropWaiting(); dragging = false; release();
       if (touchPts.size === 2) { stage.setPointerCapture(e.pointerId); pinch = pinchOf(); }
       return;
     }
@@ -1123,6 +1133,7 @@ stage.addEventListener('pointerdown', e => {
   }
   if (e.button === 1) e.preventDefault();
   panOnly = e.button === 1 || closeSheets();                        // botón del medio: mueve el mapa con cualquier herramienta
+  if (!panOnly && tool.god === 'hand') { reach(e); return; }        // la mano: agarra al que está debajo; en un lugar vacío, mueve el mapa
   if (panOnly || tool.id === 'move' || isDrop(tool)) return;        // los animales y volcanes se sueltan al levantar (si arrastrás, movés el mapa)
   if (e.pointerType === 'mouse') { strokeAt(e.offsetX, e.offsetY, true); return; }
   const at = [e.offsetX, e.offsetY];                                // dedo: espera un instante por si viene un segundo dedo a mover el mapa
@@ -1139,6 +1150,47 @@ function strokeAt(x, y, first) {
   else if (tool.build || tool.erase) { if (first) lastTile = null; buildAt(x, y); }
   else if (tool.bug) bugTool(x, y, first);
 }
+// La mano: el que está debajo del dedo queda apuntado (o: quién; up: si ya lo levantó) y se levanta apenas se arrastra o se
+// mantiene apretado. Sigue al puntero en cada cuadro, también en pausa; cerca del borde de la pantalla el mapa se corre solo.
+let held = null;
+function reach(e) {
+  const [wx, wy] = worldAt(e.offsetX, e.offsetY), r = touchR(0.9);
+  let best = null, bd = r;
+  for (const id of world.query('Mover', 'Position', 'Health')) {
+    const p = drawnAt.get(id) ?? world.get(id, 'Position'), d = Math.hypot(p.x - wx, p.y - wy + 0.2) * 0.9;
+    if (d < bd) { const o = grabbable(world, grid, { e: id }); if (o) { bd = d; best = o; } }
+  }
+  const c = critterNear(grid, wx, wy, r), cd = c ? Math.hypot(c.x - wx, c.y - (c.z ?? 0) - 0.2 - wy) * (c.k === 'whale' ? 0.4 : 1) : 9;
+  if (c && cd < bd) { const o = grabbable(world, grid, { c }); if (o) { best = o; bd = cd; } }
+  if (cam.z >= HD_Z * 0.8) { const b = bugNear(grid, wx, wy, Math.min(r, 1)); if (b && Math.hypot(b.x - wx, b.y - b.z - wy) < bd * 0.8) best = grabbable(world, grid, { b }) ?? best; }   // los insectos, de cerca
+  if (best) held = { o: best, up: false, x: e.offsetX, y: e.offsetY, t: 0, rise: e.pointerType === 'mouse' ? 0 : 46 };
+}
+function holdStep(ms) {
+  const { o } = held;
+  if (o.e != null ? !world.has(o.e, 'Mover') : (o.c ?? o.b).gone) { held = null; handCursor(); return; }   // se murió en el aire, o se cargó otro mundo
+  held.t += ms;
+  if (!held.up) {
+    if (moved < 5 && held.t < 260) return;
+    held.up = true; handCursor(); lift(world, grid, o);
+    selected = null; thing = null; showPanel();                        // sin ficha ni carteles encima mientras lo lleva
+  }
+  const edge = 46, v = ms * 0.45, px = held.x < edge ? v : held.x > viewW - edge ? -v : 0, py = held.y < edge ? v : held.y > viewH - edge ? -v : 0;
+  if (px || py) cam.pan(px, py);
+  carry(world, grid, o, ...worldAt(held.x, held.y - held.rise));
+}
+function release() {
+  const h = held; held = null;
+  if (!h?.up) return false;
+  handCursor();
+  letGo(world, grid, h.o, !clock.speed);
+  if (h.o.e != null) {
+    const p = world.get(h.o.e, 'Position'), sp = world.get(h.o.e, 'Species').id;
+    fellOn(landedOn(grid, Math.floor(p.x), Math.floor(p.y)), displayName(world, h.o.e));
+    if (SPECIES[sp].tameable && !world.has(h.o.e, 'Livestock') && penOf(grid, p) >= 0) world.add(h.o.e, 'Livestock', { milk: 0, led: false, penned: true });
+  }
+  return true;
+}
+const handCursor = () => { stage.style.cursor = tool.id !== 'hand' ? tool.spawn || tool.bug || tool.god ? 'crosshair' : '' : held?.up ? 'none' : `url(${landIcon('handOpen')}) 18 30, grab`; };
 // Celular: tocar el mapa cierra el cajón o el Resumen que esté abierto, sin hacer nada más.
 function closeSheets() {
   if (!PHONE.matches) return false;
@@ -1148,8 +1200,15 @@ function closeSheets() {
 }
 // Modo Dios: levantar un volcán o hacer que el más cercano entre en erupción.
 function godAt(sx, sy) {
-  const [tx, ty] = tileAt(sx, sy);
-  if (tool.god === 'volcano') {
+  const [tx, ty] = tileAt(sx, sy), [wx, wy] = worldAt(sx, sy);
+  if (tool.god === 'hand') { selectAt(sx, sy); return; }              // un toque sin arrastrar: su ficha
+  if (tool.god === 'rain') { toast({ rain: 'Empieza a llover en todo el mundo', snow: 'Empieza a nevar en todo el mundo', clear: 'El cielo se despeja' }[toggleRain(grid)]); return; }
+  if (!grid.inside(tx, ty)) return;
+  if (tool.god === 'bolt') {
+    const hit = strike(world, grid, rng, clock.tick, wx, wy);
+    if (hit?.kind === 'tree') { feats.did('rayo'); lookFeats(); }
+  } else if (tool.god === 'tornado') newTornado(grid, wx, wy, clock.tick, rng);
+  else if (tool.god === 'volcano') {
     const v = addVolcano(grid, map, params.sea, tx, ty);
     if (!v) { toast('Ahí no entra un volcán: muy cerca del borde o de otro volcán'); return; }
     terrainDirty = true; burst(tx + 0.5, ty, 'bigsmoke');
@@ -1173,7 +1232,8 @@ stage.addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse' || dragging) showInfo(e.offsetX, e.offsetY);
   if (!dragging) return;
   moved += Math.abs(e.offsetX - lastPt[0]) + Math.abs(e.offsetY - lastPt[1]);
-  if (panOnly || tool.id === 'move' || isDrop(tool)) cam.pan(e.offsetX - lastPt[0], e.offsetY - lastPt[1]);
+  if (held) { held.x = e.offsetX; held.y = e.offsetY; }
+  else if (panOnly || tool.id === 'move' || isDrop(tool)) cam.pan(e.offsetX - lastPt[0], e.offsetY - lastPt[1]);
   else if (waiting) { if (moved > 8) { startStroke(); strokeAt(e.offsetX, e.offsetY, false); } }
   else strokeAt(e.offsetX, e.offsetY, false);
   lastPt = [e.offsetX, e.offsetY];
@@ -1217,8 +1277,8 @@ function endTouch(e) {
   return false;
 }
 stage.addEventListener('pointerup', e => {
-  const wasPinch = endTouch(e);
-  if (!wasPinch && dragging && !panOnly && moved < (e.pointerType === 'mouse' ? 5 : 12)) {   // clic sin arrastrar = seleccionar o soltar
+  const wasPinch = endTouch(e), carried = release();
+  if (!wasPinch && !carried && dragging && !panOnly && moved < (e.pointerType === 'mouse' ? 5 : 12)) {   // clic sin arrastrar = seleccionar o soltar
     const x = e.offsetX, y = e.offsetY;
     if (tool.id === 'move') selectAt(x, y);
     else if (tool.god) godAt(x, y);
@@ -1227,7 +1287,7 @@ stage.addEventListener('pointerup', e => {
   if (!wasPinch) startStroke();                                     // un toque corto también pinta
   dragging = false;
 });
-stage.addEventListener('pointercancel', e => { endTouch(e); dropWaiting(); dragging = false; });
+stage.addEventListener('pointercancel', e => { endTouch(e); release(); dropWaiting(); dragging = false; });
 stage.addEventListener('wheel', e => { if (e.target.closest('.summary, .toolbar, .panel')) return; e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
 const landTiles = () => { let n = 0; for (const b of map.bio) if (b >= FIRST_LAND) n++; return n; };
 function paintAt(sx, sy) { const [tx, ty] = tileAt(sx, sy); brush(map, tx, ty, brushSize, tool.brush); terrainDirty = true; sound.brush(tool.brush); }
@@ -1308,7 +1368,10 @@ function spawnAt(sx, sy) {
 function dropped(e, tx, ty, who) {
   const on = landedOn(grid, tx, ty); if (!on) return;
   world.get(e, 'Mover')[on === 'water' ? 'swim' : 'out'] = 1;
-  toast({ lava: `¡${who} en la lava! Corre a salir, si llega`, water: `${who} en el agua: nada hacia la orilla. Si está muy lejos, se ahoga`, out: `${who}: busca por dónde bajar a tierra firme` }[on]);
+  fellOn(on, who);
+}
+function fellOn(on, who) {
+  if (on) toast({ lava: `¡${who} en la lava! Corre a salir, si llega`, water: `${who} en el agua: nada hacia la orilla. Si está muy lejos, se ahoga`, out: `${who}: busca por dónde bajar a tierra firme` }[on]);
 }
 // Invocar un aldeano: aparece con una nubecita de polvo (sin rayos de luz). El primero funda el lugar de reunión.
 // Llega con 3 bayas en la mano y nada más: el lugar donde aparece es solo un punto de reunión en el suelo.
@@ -1824,7 +1887,7 @@ const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 
   deer: icon('deer', 'M', { color: '#a8703f' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }), pig: icon('pig', 'F', { color: '#f0b4a4' }),
   mouse: icon('mouse', 'M', { color: '#8a7460' }), snake: icon('snake', 'F', { color: '#7a5a30' }) };
 const tools = buildPanel($('toolbar'), {
-  icons, onPick: t => { tool = t; stage.style.cursor = t.spawn || t.bug ? 'crosshair' : ''; },
+  icons, onPick: t => { tool = t; release(); handCursor(); },
   lockOf: id => (!village && TOOLS.find(t => t.id === id)?.cat === 'build' ? 'tu primer aldeano' : isUnlocked(village, id) ? null : TECH[id].need),
   onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => brushSize, onBrush: v => { brushSize = v; },
   speeds: SPEEDS, speed: clock.speed, onSpeed: s => { clock.speed = s; }, speedEl: $('speed'), infoEl: $('info'), onOpen: () => { if (PHONE.matches) closeSides(); },
@@ -2120,7 +2183,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => draw(), get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind); terrainDirty = true; } };
+window.__sb = { god: (id, x, y) => (id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => draw(), get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y) => summonVillager(x, y), params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
