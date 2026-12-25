@@ -59,7 +59,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Animales de lejos, íconos y retrato de la ficha | `beastFrame` de `beasts.js` (los grandes), `portrait.js` (los chicos) |
 | Mamíferos y otros grandes | `beasts.js`, `bodies.js`, `primate.js` |
 | Aves, agua, playa, insectos | `avian.js`, `rig-heron.js`, `young.js` (pichones), `feathers.js` (alas), `fish.js` (peces), `swimmers.js`, `rig-water.js`, `whale.js`, `shore-bodies.js`, `insects.js` y `bug-frames.js` |
-| Aldeanos | `rig-human.js` |
+| Aldeanos | `rig-human.js` (`humanRig` el que se mueve, `humanFrame` quieto, `humanFar` de lejos) |
+| Espantapájaros | `scarecrow.js` |
 | Edificios | `hd.js`, `buildings.js`, `walls.js`, `well.js`, `flags.js` |
 | Luz, reflejos y noche | `shaders.js`, `weather.js` |
 | Quién pinta: la placa de video o el lienzo 2D | `gpu.js` (se elige en `setGpu` de `main.js`) |

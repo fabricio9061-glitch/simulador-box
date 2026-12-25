@@ -1,5 +1,5 @@
-// Arte 32x32 para cuando la cámara está cerca: aldeanos en 4 direcciones con animaciones de trabajo,
-// casas y fuego (los árboles, en plants.js). Todo se dibuja con rectángulos y se guarda en caché.
+// Arte para cuando la cámara está cerca: casas y fuego, y las herramientas de dibujo que usan los edificios.
+// (Los aldeanos, en rig-human.js; los árboles, en plants.js.) Se dibuja una vez y se guarda en caché.
 import { vnoise } from './noise.js';
 
 export const HD_Z = 2.5;                                   // desde este zoom se usa este arte
@@ -85,72 +85,6 @@ export function pxOval(ctx, x, y, rx, ry, P, fill = true) {
   }
 }
 export function painter(c) { const x = c.getContext('2d'); return [x, (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); }]; }
-
-// ---- aldeanos ----
-// look = genes (color de ropa, pelo, piel). dir: down | up | side. frame 0-3 del paso.
-// act: null | chop | pick | hammer, phase 0-2. pose: stand | lie | dead.
-export function villagerFrame(look, sex, dir, frame, act = null, phase = 0, pose = 'stand', blink = false) {
-  const key = `V|${look.color}|${look.hair}|${look.skin}|${sex}|${dir}|${frame}|${act}|${phase}|${pose}|${blink}`;
-  return memo(key, () => {
-    if (pose === 'lie' || pose === 'dead') return lying(look, sex, pose);
-    return drawVillager(look, sex, dir, frame, act, phase, blink);
-  });
-}
-function pal(look) {
-  const shirt = look.color ?? '#4f8a3c', skin = look.skin ?? '#e9b48a', hair = look.hair ?? '#5a3620';
-  return { skin, skinD: hexMix(skin, '#000000', 0.18), hair, hairL: hexMix(hair, '#ffffff', 0.2), shirt, shirtD: hexMix(shirt, '#000000', 0.25),
-    shirtL: hexMix(shirt, '#ffffff', 0.2), pants: '#3d4a78', pantsD: '#2c3658', shoe: '#3a2616', eye: '#1a1f2e', white: '#ffffff', mouth: '#a0523a', belt: '#7a5230', blush: '#f0a0a0' };
-}
-function drawVillager(look, sex, dir, frame, act, phase, blink) {
-  const c = cv(32, 32), [x, R] = painter(c), P = pal(look);
-  const step = act ? 0 : frame % 2 ? (frame === 1 ? 1 : -1) : 0, by = 4 + (step ? -1 : 0);
-  if (dir === 'side') {                                                        // piernas
-    const s = step * 2;
-    R(13 - s, 23, 3, 6, P.pantsD); R(16 + s, 23, 3, 6, P.pants); R(12 - s, 29, 4, 2, P.shoe); R(16 + s, 29, 4, 2, P.shoe);
-  } else {
-    const l = step > 0 ? -1 : 0, r = step < 0 ? -1 : 0;
-    R(12, 23 + l, 3, 6, P.pants); R(17, 23 + r, 3, 6, P.pants); R(15, 23, 2, 2, P.pantsD); R(12, 29 + l, 3, 2, P.shoe); R(17, 29 + r, 3, 2, P.shoe);
-  }
-  R(11, by + 11, 10, 9, P.shirt); R(11, by + 11, 2, 9, P.shirtD); R(19, by + 11, 2, 9, P.shirtD);   // cuerpo
-  if (dir !== 'up') R(14, by + 11, 4, 2, P.shirtL);
-  R(11, by + 18, 10, 1, P.belt);
-  if (!act) {                                                                  // brazos que se balancean
-    if (dir === 'side') { R(15 - step, by + 12, 3, 7, P.shirtD); R(15 - step, by + 18, 3, 2, P.skin); }
-    else { R(9, by + 12 + step, 2, 6, P.shirtD); R(21, by + 12 - step, 2, 6, P.shirtD); R(9, by + 18 + step, 2, 2, P.skin); R(21, by + 18 - step, 2, 2, P.skin); }
-  }
-  R(10, by, 12, 11, P.skin); R(10, by + 9, 12, 2, P.skinD);                  // cabeza
-  const long = sex === 'F';
-  if (dir === 'down') {
-    R(9, by - 1, 14, 4, P.hair); R(9, by + 3, 2, long ? 10 : 5, P.hair); R(21, by + 3, 2, long ? 10 : 5, P.hair); R(12, by, 5, 1, P.hairL);
-    if (blink) { R(13, by + 7, 2, 1, P.eye); R(18, by + 7, 2, 1, P.eye); }
-    else { R(13, by + 5, 2, 3, P.eye); R(18, by + 5, 2, 3, P.eye); R(13, by + 5, 1, 1, P.white); R(18, by + 5, 1, 1, P.white); }
-    R(11, by + 8, 2, 1, P.blush); R(20, by + 8, 2, 1, P.blush); R(15, by + 8, 3, 1, P.mouth);
-  } else if (dir === 'up') {
-    R(9, by - 1, 14, long ? 14 : 11, P.hair); R(11, by, 6, 1, P.hairL);
-    if (!long) R(10, by + 9, 12, 2, P.skinD);
-  } else {
-    R(9, by - 1, 13, 4, P.hair); R(9, by + 3, 5, long ? 10 : 6, P.hair); R(12, by, 5, 1, P.hairL);
-    if (blink) R(18, by + 7, 2, 1, P.eye); else { R(18, by + 5, 2, 3, P.eye); R(18, by + 5, 1, 1, P.white); }
-    R(22, by + 6, 1, 2, P.skin); R(17, by + 8, 1, 1, P.blush); R(19, by + 9, 2, 1, P.mouth);
-  }
-  if (act) {                                                                   // herramienta (vista de costado)
-    const ang = [-2.3, -1.4, 0.35][phase], hand = [[13, by + 9], [16, by + 8], [19, by + 15]][phase];
-    x.save(); x.translate(hand[0], hand[1]); x.rotate(ang);
-    R(0, -1, 9, 2, '#8a5a2b');
-    if (act === 'chop') { R(7, -4, 3, 5, '#c4c8cf'); R(9, -4, 1, 5, '#8f939c'); }
-    else if (act === 'pick') { R(7, -5, 2, 9, '#9ea3ad'); R(7, -5, 1, 9, '#c4c8cf'); }
-    else { R(7, -3, 3, 6, '#6e737c'); R(7, -3, 3, 1, '#9ea3ad'); }
-    x.restore();
-    R(hand[0] - 2, hand[1] - 1, 4, 3, P.skin); R(14, by + 12, 3, 4, P.shirtD);
-  }
-  return c;
-}
-function lying(look, sex, pose) {                                              // acostado: el cuadro de costado, girado
-  const src = drawVillager(look, sex, 'side', 0, null, 0, true), c = cv(32, 32), x = c.getContext('2d');
-  x.translate(0, 39); x.rotate(-Math.PI / 2); x.drawImage(src, 0, 0);
-  if (pose === 'dead') { x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(60,60,80,0.35)'; x.fillRect(0, 0, 32, 32); }
-  return c;
-}
 
 // ---- árboles, matas, tocones y brotes: están en plants.js ----
 export const BARK = '#6e4826', BARK_L = '#8a5a2b';            // la madera de los edificios
