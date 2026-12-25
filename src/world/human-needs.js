@@ -5,6 +5,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, take } from '../entities/inventory.js';
 import { canPile } from './stockpile.js';
+import { rockIn } from './ground.js';
 import { drinkableNear } from './lakes.js';
 import { bigKind } from './build.js';
 import { plazaFire } from './commons.js';
@@ -104,7 +105,7 @@ export function wellSystem(w, grid, villages, tick) {
       if ((grid.anthills ?? []).some(a => !a.dead && Math.abs(a.x - x) < 3 && Math.abs(a.y - y) < 3)) by += 6;
       const score = d + by + (dy > 0 ? 0 : 3);                               // mejor delante (al sur) del almacén, en la plaza
       if (d < 3.5 || score >= best) continue;
-      if (!canPile(grid, x, y) || grid.tree?.[y * grid.w + x] || !openAround(grid, x, y) || !clearOf(grid, big, x, y)) continue;
+      if (!canPile(grid, x, y) || grid.tree?.[y * grid.w + x] || !openAround(grid, x, y) || rockIn(grid, x, y, [-1, 1, -2, 0]) || !clearOf(grid, big, x, y)) continue;
       at = [x, y]; best = score;
     }
     if (!at) continue;

@@ -133,7 +133,7 @@ import { createSound } from './audio/life.js?v=255';
 import { buildMenu } from './ui/menu.js?v=242';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 255;
+export const VERSION = 256;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -1181,7 +1181,7 @@ function buildAt(sx, sy) {
     const [hx, hy] = tileAt(sx, sy);
     const dock = tool.build === 8, plaza = tool.build === BUILD.PLAZA;
     if (!lastTile && (dock ? canDock(grid, hx, hy) : plaza ? canPlaza(grid, hx, hy) : canHut(grid, hx, hy))) placePlan(grid, hx, hy, tool.build);
-    else if (!lastTile) toast(dock ? 'El muelle va en la orilla: tierra libre junto a aguas bajas' : plaza ? 'La plaza no entra ahí: hace falta un claro de 5x5 sin agua, árboles, obras ni cultivos' : 'No entra ahí: hace falta un claro de 3x3 sin agua, obras ni cultivos');
+    else if (!lastTile) toast(dock ? 'El muelle va en la orilla: tierra libre junto a aguas bajas' : plaza ? 'La plaza no entra ahí: hace falta un claro de 5x5 sin agua, roca, árboles, obras ni cultivos' : 'No entra ahí: hace falta un claro de 3x3 sin agua, roca, obras ni cultivos');
     lastTile = [hx, hy]; return;
   }
   const [tx, ty] = tileAt(sx, sy), [fx, fy] = lastTile ?? [tx, ty];
@@ -1784,7 +1784,7 @@ function loadGame(data, quiet = false) {
     showStats(); fitView(); showPanel();
     const moved = clearDens(world, grid, village ? [village, ...(village.rivals ?? [])] : []);   // campos, cercas y casas que tapaban una cueva
     clearRoofs(grid, world);
-    if (!quiet) toast(`Partida cargada · ${clock.label()}${moved ? '. Lo que tapaba las cuevas se movió a otro lugar' : ''}`);
+    if (!quiet) toast(`Partida cargada · ${clock.label()}${moved ? '. Lo que estaba sobre cuevas o montaña se movió a otro lugar' : ''}`);
     return true;
   } catch (err) { toast('No se pudo cargar: ' + err.message, 4000); return false; }
 }

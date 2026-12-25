@@ -2,7 +2,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan, demolish } from './build.js';
 import { ROAD } from './roads.js';
-import { carveDens } from './ground.js';
+import { carveDens, carveRock, onRock } from './ground.js';
 
 // El pueblo crece: con 4 viviendas y 8 habitantes el almacén pasa a ser el ayuntamiento (un castillo en el centro),
 // y con 10 habitantes (7 adultos) la aldea traza una empalizada de madera alrededor de todo lo construido, con un portón
@@ -72,6 +72,15 @@ export function townMask(w, grid, village) {
   const keep = new Set(fieldTiles(grid, village));
   for (const e of covered(w, grid, village)) { const [x, y] = posOf(w, e); for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) keep.add((y + dy) * W + x + dx); }
   carveDens(grid, m, [x0, y0, x1, y1], village.center, keep);              // las cuevas quedan del lado de afuera
+  carveRock(grid, m, [x0, y0, x1, y1]);                                    // y la montaña también
+  const seen = new Uint8Array(m.length);                                   // los recovecos de pasto que quedaron sueltos entre la roca no se amurallan
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const part = [y * W + x];
+    if (!m[part[0]] || seen[part[0]]) continue;
+    seen[part[0]] = 1;
+    for (let k = 0; k < part.length; k++) for (const d of [1, -1, W, -W]) { const j = part[k] + d; if (m[j] && !seen[j]) { seen[j] = 1; part.push(j); } }
+    if (!part.some(i => keep.has(i))) for (const i of part) m[i] = 0;
+  }
   return { m, box: [x0, y0, x1, y1] };
 }
 
@@ -101,14 +110,26 @@ export function planWalls(w, grid, village) {
     for (let k = 0; k < REACH + 6 && grid.inside(x, y); k++, x += dx, y += dy) if (onRing.has(y * W + x)) { hit = y * W + x; break; }
     if (hit >= 0 && ![...gates].some(g => Math.hypot(g % W - hit % W, ((g / W) | 0) - ((hit / W) | 0)) < 5)) gates.add(hit);
   }
+  // si la montaña parte el pueblo en dos, cada parte cerrada tiene su portón
+  const seen = new Set();
+  for (const s of ring) {
+    if (seen.has(s)) continue;
+    const part = [s]; seen.add(s);
+    for (let k = 0; k < part.length; k++) for (const d of [1, -1, W, -W]) { const j = part[k] + d; if (mask.m[j] && !seen.has(j)) { seen.add(j); part.push(j); } }
+    if (part.some(i => gates.has(i))) continue;
+    const far = i => Math.hypot(i % W - cx, ((i / W) | 0) - cy), edge = part.filter(i => onRing.has(i) && !grid.blocked[i] && !grid.farm[i]);
+    if (edge.length) gates.add(edge.reduce((a, b) => (far(b) < far(a) ? b : a)));
+  }
   // tramos viejos que quedaron adentro del pueblo nuevo: se derriban para abrir paso
   let removed = 0;
   for (const i of village.wallTiles ?? []) {
     if (onRing.has(i) || !mask.m[i]) continue;
     if (WALL_KINDS.has(grid.plan[i]) || WALL_KINDS.has(grid.built[i])) { demolish(grid, i % W, (i / W) | 0); removed++; }
   }
+  const byRock = i => [-1, 0, 1].some(dy => [-1, 0, 1].some(dx => onRock(grid, i % W + dx, ((i / W) | 0) + dy)));
   let n = 0;
   for (const i of ring) {
+    if (grid.farm[i] && byRock(i)) demolish(grid, i % W, (i / W) | 0);          // campo pegado a la montaña: la muralla pasa por su borde
     if (grid.blocked[i]) continue;                                            // un campo que cruza la muralla cede esa casilla
     if (grid.built[i] && !WALL_KINDS.has(grid.built[i])) continue;              // una cerca de corral queda como está
     if (WALL_KINDS.has(grid.built[i]) || WALL_KINDS.has(grid.plan[i])) continue;  // ya hay muralla
