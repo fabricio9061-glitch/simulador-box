@@ -7,16 +7,16 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig } from './critter-rig.js?v=258';
+import { critterRig, putRig } from './critter-rig.js?v=259';
 import { trunkOf } from '../world/cat-climb.js';
-import { fishFrame } from './fish.js?v=258';
-import { fishAbove, sharkAbove } from './from-above.js?v=258';
-import { swimChain, paintSwimmer } from './swimmers.js?v=258';
+import { fishFrame } from './fish.js?v=259';
+import { fishAbove, sharkAbove } from './from-above.js?v=259';
+import { swimChain, paintSwimmer } from './swimmers.js?v=259';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS } from '../world/pond-life.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=258';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=259';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.

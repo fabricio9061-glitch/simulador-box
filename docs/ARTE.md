@@ -169,7 +169,11 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Peces y tiburón, antes y desde arriba, v258](img/peces-desde-arriba.jpg)
 
-- **Ballena:** el borde entre lomo, costado y panza lo tuerce `tuft`; vientre con manchas claras; hocico redondo.
+- **Ballena nadando** (`whaleAbove`, v259), también desde arriba. No colea de costado como un pez: la cola, acostada, se acorta y se alarga. Cuanto más hondo, más teñida de agua; en la superficie, el lomo seco.
+
+![Ballena, antes y desde arriba, v259](img/ballena-desde-arriba.jpg)
+
+- **Ballena de costado** (salto, asomada, varada, ícono): el borde entre lomo, costado y panza lo tuerce `tuft`; vientre con manchas claras; hocico redondo.
 - **Insectos** (`render/bug-frames.js`): cuadros hechos píxel por píxel, porque miden de 5 a 12. Cabeza, tórax y abdomen de tonos distintos y un píxel de luz arriba. En los íconos van al triple, enteros.
 
 ## Aldeanos (v248)

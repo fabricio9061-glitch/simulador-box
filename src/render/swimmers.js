@@ -3,7 +3,7 @@
 // pasó; encima, la onda del coletazo que corre de la cabeza a la cola, más rápida y más amplia cuando huye o persigue.
 const ST = new WeakMap();
 // c: la criatura; hx, hy: su cabeza (en casillas); n: puntos; seg: largo de cada tramo (casillas); fast: apurado.
-export function swimChain(c, hx, hy, n, seg, dt, fast, f, dir = [f, 0]) {
+export function swimChain(c, hx, hy, n, seg, dt, fast, f, dir = [f, 0], wave = 1) {
   let s = ST.get(c);
   if (!s || s.n !== n || Math.hypot(s.p[0][0] - hx, s.p[0][1] - hy) > seg * n * 3) {
     s = { n, ph: Math.random() * 6, p: [] };
@@ -19,7 +19,7 @@ export function swimChain(c, hx, hy, n, seg, dt, fast, f, dir = [f, 0]) {
   }
   const speed = moved / Math.max(dt / 1000, 1e-3) / seg;                 // tramos por segundo
   s.ph += (dt / 1000) * (fast ? 16 : 4 + Math.min(8, speed * 1.5));
-  const amp = (fast ? 0.55 : 0.25 + Math.min(0.3, speed * 0.05)) * seg;
+  const amp = (fast ? 0.55 : 0.25 + Math.min(0.3, speed * 0.05)) * seg * wave;
   // con la onda: cada punto se corre de costado (perpendicular a su tramo), más hacia la cola
   return P.map((p, i) => {
     const q = P[Math.max(0, i - 1)], r = P[Math.min(n - 1, i + 1)], dx = r[0] - q[0], dy = r[1] - q[1], d = Math.hypot(dx, dy) || 1;

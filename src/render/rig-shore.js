@@ -6,7 +6,7 @@
 //   poco con cada brazada, y la cabeza va y viene; cavando el nido tira arena con las aletas de atrás; en el mar asoma
 //   la cabeza para respirar y la aleta corta el agua; las tortuguitas corren al mar aleteando como locas.
 import { CRAB2, TURTLE2 } from './critter-art.js';
-import { C, PI, clamp, frac, q, R, px, line, oval, stamp, tilt, bake, now, blink, foot, stepOn } from './rig-kit.js?v=258';
+import { C, PI, clamp, frac, q, R, px, line, oval, stamp, tilt, bake, now, blink, foot, stepOn } from './rig-kit.js?v=259';
 
 const sub = (rows, x0, x1, y0, y1) => rows.slice(y0, y1 + 1).map(r => r.slice(x0, x1 + 1));
 
