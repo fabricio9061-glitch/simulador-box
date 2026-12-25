@@ -1,11 +1,12 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=342';
-import { campFrame, memorialFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=342';
-import { wallArt } from '../render/walls.js?v=342';
-import { framed } from '../render/build-kit.js?v=342';
-import { half } from '../render/plants.js?v=342';
-import { fitIcon } from './icons-hd.js?v=342';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=345';
+import { tombFrame } from '../render/tombs.js?v=345';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=345';
+import { wallArt } from '../render/walls.js?v=345';
+import { framed } from '../render/build-kit.js?v=345';
+import { half } from '../render/plants.js?v=345';
+import { fitIcon } from './icons-hd.js?v=345';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -21,7 +22,7 @@ function row(kind, side = kind) {
 const small = c => half(framed(c));
 const ART = {
   hut: () => small(houseFrame(1)), hut2: () => small(houseFrame(2)), hut3: () => small(houseFrame(3)),
-  hall: color => small(hallFrame(color)), camp: () => small(campFrame(0)), well: () => small(wellFrame()), memorial: () => framed(memorialFrame()),
+  hall: color => small(hallFrame(color)), camp: () => small(campFrame(0)), well: () => small(wellFrame()), memorial: () => framed(tombFrame({ rite: 'bury', seed: 1 })),
   pile: () => framed(pileFrame(2, 2, 1)), stash: () => ART.pile(),
   plaza: () => half(stack(80, 80, [plazaFrame(), 0, 0], [firePitFrame(true, 0), 24, 18])),
   dock: () => { const p = pierFrame('E', 1); return stack(p.c.width, p.c.height, [p.u, 0, 0], [p.c, 0, 0]); },

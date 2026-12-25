@@ -45,7 +45,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | La mosca con la lluvia y el agua (y qué flota para los peces) | `world/fly-water.js` |
 | Qué madrigueras molestan, quién quiere taparlas y cómo lo hacen | `world/den-trouble.js` (`harm` en cada madriguera u osera, `brain.hole`, `village.holeParty`), `ai/jobs/fill-jobs.js` (FillDen). La boca tapada es `grid.filled` |
 | Defender la comida, esperar las sobras | `ai/spoils.js` |
-| El genio: enojo, miedo, rencor y costumbre; la madre que defiende a su cría, el jabalí bravo, los duelos entre machos | `ai/temper.js` (v343). `brain.ire` es lo que siente ahora y por quién (no se guarda en la partida); `brain.folk`, lo que recuerda de cada persona o animal. Los grandes lo resuelven con las tareas `Threaten`, `Charge` y `LeadAway`; las criaturas chicas, con `c.wrath` en `temperStep`. Cuánto le importa la cría a cada especie y cuánto le molesta que se le arrimen está en `TEMPER` |
+| El genio: enojo, miedo, rencor y costumbre; la madre que defiende a su cría, el jabalí bravo, los duelos entre machos | `ai/temper.js` (v345). `brain.ire` es lo que siente ahora y por quién (no se guarda en la partida); `brain.folk`, lo que recuerda de cada persona o animal. Los grandes lo resuelven con las tareas `Threaten`, `Charge` y `LeadAway`; las criaturas chicas, con `c.wrath` en `temperStep`. Cuánto le importa la cría a cada especie y cuánto le molesta que se le arrimen está en `TEMPER` |
 | El cocodrilo que arrastra su presa al agua, o sale a buscarla | `world/croc-haul.js`. Un cuerpo que alguien arrastra anota su lugar anterior en `car.pull`, y así `entity-render.js` lo mueve parejo |
 | Oler y desenterrar nidos | `ai/jobs/dig-nest.js` |
 | Aldeanos | `ai/human-mind.js`, `ai/bedtime.js` (el sueño: `bedtime` corre al final de `think` y pone por debajo de `Rest` lo que puede esperar; una tarea nueva que no pueda esperar va en su lista `URGENT`), `ai/jobs/villager-jobs.js`, `world/tasks.js` |
@@ -138,6 +138,21 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - El carbón no se pica de afuera: `ORE.COAL` está en `oreList` con los demás minerales, así que **lo que busque mineral para picar tiene que mirar de qué clase es**.
 - Usos: `coalForge` (herrería) y `burn` en `winter.js` (fogón; `v.embers` guarda la media carga que sobra).
 - La roca alrededor de la boca la levanta `ground.js`, como a las cuevas; `render/mine.js` dibuja la entrada, los rieles y el montón. Al que está adentro (`brain.inside`) no se lo dibuja ni se lo toca: se toca la mina.
+
+### Los muertos y la despedida (v343)
+
+- `deathSystem` le saca `Person` al muerto. Antes, `whoWas` (`world/farewell.js`) guarda en `Carcass.who` quién era: nombre, rango, pueblo y qué era para cada uno (`ties`). Todo lo que hable de un muerto sale de ahí.
+- **Nadie se entera solo.** `farewellSystem` (cada 10 ticks) mira quién ve un cuerpo (`brain.saw`), quién se lo cuenta a quién y, al día, quién se da cuenta de que no volvió. El duelo (`Grief`) empieza recién ahí (`learn`).
+- `feelAt` decide qué siente cada uno; `willOf` y `buryScore`, quién se ocupa; `riteOf`, si entierra o quema.
+- El entierro vive en `Carcass.fare` (se guarda): `phase` va de `go` a `wrap`, `carry`, `dig`, `call` y `bye`. Si el que se ocupa lo deja, otro sigue desde ahí. Envuelto, la carne pasa a `fare.meat` y el cuerpo queda en 0,01: así ningún carnívoro lo busca. Si lo abandonan, vuelve.
+- Una casilla en diagonal puede quedar a más de 1,9 del cuerpo: al llegar se compara con `NEAR`, no con 1,5.
+- El cementerio es `village.graves`. La tumba es una `Structure` de clase `memorial`, con `rite`, `rank` y `went`.
+
+### Lo que siente cada uno (v344)
+
+- `emotionOf` (`world/feelings.js`) mira a uno y devuelve lo más fuerte que siente y por qué; `feelingsSystem` lo deja en `brain.emo` cada 10 ticks. `critterFelt` hace lo mismo con las criaturas chicas, en el momento de abrir la ficha.
+- Un momento nuevo desde otro sistema: `feel(w, e, 'orgullo', 'terminó su casa', tick, cuántoDura)`. Una emoción nueva: `FEELS` y su dibujo en `ART` de `render/status-icons.js`.
+- Es para mostrar: hoy ninguna decisión lee `brain.emo`. Lo que mueve a cada uno sigue siendo su carácter, sus necesidades, el estrés y el duelo.
 
 ### Nenúfares (v308)
 

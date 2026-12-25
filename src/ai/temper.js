@@ -582,8 +582,12 @@ export function temperDoing(c) {
   const w = V.w; if (!c.wrath || c.wrath.st === 'back' || !c.ire || !w) return null; const F = byKey(w, c.ire.foe); if (!aliveX(w, F)) return null;
   const who = aName(idOf(w, F)); return c.wrath.st === 'charge' ? `¡corriendo a ${who} que se acercó demasiado!` : `haciéndole frente a ${who}`;
 }
-// Para la ficha: el nombre de lo que siente ahora, o null. Si le gana el miedo no está enojado: desconfía.
-export function temperMood(H, ga) {
-  const I = H?.ire; if (!I || I.v < 0.2) return null;
-  return I.fear > I.v ? { text: ga('Desconfiado', 'Desconfiada'), mad: false } : { text: I.v > 0.75 ? ga('Furioso', 'Furiosa') : I.v > 0.4 ? ga('Enojado', 'Enojada') : ga('Molesto', 'Molesta'), mad: true };
+// Para los sentimientos de la ficha (world/feelings.js): si le gana el enojo o el miedo por el que se le arrimó, y por qué. O null.
+export function temperFelt(w, x) {
+  w ??= V.w; const H = w && holder(w, x), I = H?.ire; if (!I || I.v < 0.2) return null;
+  const F = byKey(w, I.foe); if (!aliveX(w, F)) return null;
+  const who = aName(idOf(w, F)), now = isE(x) ? busyWith(H) : !!H.wrath, much = v => now ? Math.max(0.85, v) : v;   // si ya le está haciendo frente, es lo que más siente
+  if (I.fear > I.v) return { k: 'miedo', s: much(0.35 + 0.5 * Math.min(1, I.fear)), why: `no le gusta tener cerca a ${who}` };
+  const why = I.why === 'rival' ? 'otro macho anda por su lugar' : I.why === 'huevos' ? `${who} está cerca de sus huevos` : I.why === 'caza' ? `${who} va por su cría` : I.kid != null ? `${who} está cerca de su cría` : I.why === 'dolor' ? `${who} le hizo daño` : I.why === 'rencor' ? `se acuerda de lo que le hizo ${who}` : `${who} se le arrimó mucho`;
+  return { k: 'enojo', s: much(0.35 + 0.6 * I.v), why };
 }

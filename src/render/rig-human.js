@@ -10,10 +10,10 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=342';
-import { limb as taper } from './flesh.js?v=342';
-import { hueShadeHex } from './pixel-light.js?v=342';
-import { half } from './plants.js?v=342';
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=345';
+import { limb as taper } from './flesh.js?v=345';
+import { hueShadeHex } from './pixel-light.js?v=345';
+import { half } from './plants.js?v=345';
 import { hexMix } from './hd.js';
 
 // ---- telas y colores ----
@@ -202,7 +202,7 @@ function physics(s, B, o, q) {
   const up = Math.max(s.ft[0].lift, s.ft[1].lift) / Math.max(lift, 1);
   const bob = q.moving && !q.act ? -Math.round(up) : 0;
   // inclinación y agachada, con resorte
-  const lean = (q.run ? 2 : 0) + q.slope * 4 + (q.tired > 0.66 ? 1 : 0) + (q.sneak ? 2 : 0) + (q.act === 'knife' ? 2 : 0);
+  const lean = (q.run ? 2 : 0) + q.slope * 4 + (q.tired > 0.66 ? 1 : 0) + (q.sneak ? 2 : 0) + (q.act === 'knife' || q.act === 'grieve' ? 2 : 0);
   s.ln = (s.ln ?? lean) + (lean - (s.ln ?? lean)) * Math.min(1, dt * 7);
   // la cabeza sigue a los hombros con atraso (resorte)
   const shX = 16 + s.ln, shY = B.sh + bob;
@@ -303,9 +303,9 @@ function lieView(P, B, st, o, breathe) {
 // ---- de costado ----
 function sideView(P, B, st, o, q) {
   const { run, work, act } = q, F = o.sex === 'F';
-  const strike = act && work > 0.55 && work < 0.8 ? 1 : 0;
+  const still = STILL.has(act), strike = act && !still && work > 0.55 && work < 0.8 ? 1 : 0;
   // inclinación del cuerpo: al correr, al subir una cuesta, al golpear; cansado se dobla un poco; el viejo, encorvado
-  const sneak = q.sneak ? 1 : 0, kneel = act === 'knife' ? 1 : 0;           // acechando: agachado; carneando: en cuclillas
+  const sneak = q.sneak ? 1 : 0, kneel = act === 'knife' || act === 'grieve' ? 1 : 0;           // acechando: agachado; carneando: en cuclillas
   const Ph = q.phys;
   const lean = Math.round(Ph.lean) + strike + B.stoop;
   const bob = Ph.bob;                                                       // sube en el medio del paso
@@ -318,8 +318,10 @@ function sideView(P, B, st, o, q) {
     const sw = (far ? -1 : 1) * Ph.sw;
     return [shX + 0.5 + sw + (run ? 1 : 0), shY + B.arm - (run ? 2 : 0) - Math.abs(sw) * 0.25];
   };
-  const hx = shX - 4 + (B.kid ? 1 : 0) + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop) + Math.round(Ph.lag[0]), hy = B.headY + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0) + Math.round(Ph.lag[1]);
+  const nod = act === 'bow' ? 1 : act === 'grieve' ? 2 : 0;
+  const hx = shX - 4 + (nod ? 1 : 0) + (B.kid ? 1 : 0) + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop) + Math.round(Ph.lag[0]), hy = B.headY + nod + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0) + Math.round(Ph.lag[1]);
   if (o.load === 'pack') pack(shX - 4, shY);                                // el fardo del comerciante, a la espalda
+  if (still) sorrow(P, B, shX, shY, hx, hy, act, work, true);
   if (!act) { const [ax, ay] = arm(true); armTo(P, B, shX, shY + 1, ax, ay, -1); }
   const [fl, nl] = legs;
   legTo(P, B, hipX - 0.5, hipY, fl[0], fl[1], -1);
@@ -331,7 +333,8 @@ function sideView(P, B, st, o, q) {
   face(P, st, o, 'side', hx, hy, { flip: q.behind, bl: q.bl, up: q.lookUp > 0.5 ? 1 : 0 });
   if (o.sword && !act) sword(hipX - 1, hipY - 1);
   if (o.load === 'game') game(shX - 5, shY - 2, o);
-  if (act === 'thrust') thrust(P, B, shX, shY, work);
+  if (still) sorrow(P, B, shX, shY, hx, hy, act, work, false);
+  else if (act === 'thrust') thrust(P, B, shX, shY, work);
   else if (act === 'knife') knife(P, B, shX, shY, work);
   else if (act) tool(P, B, shX, shY, work, act);
   else if (o.load === 'grass') { grass(shX + 4, shY + 5); armTo(P, B, shX, shY + 1, shX + 5, shY + 5); }
@@ -341,7 +344,7 @@ function sideView(P, B, st, o, q) {
 // El tronco: túnica con cinturón; los hombros reciben la luz. La mujer, vestido largo; el hombre, faldón corto sobre el pantalón.
 function torso(P, B, st, F, hipX, hipY, shX, shY, q, legs) {
   const top = shY - 1 - q.breathe, waist = hipY - 1, h = Math.max(1, waist - top), w = B.torsoW, S = P.shirt;
-  const xs = legs.map(l => l[0]), low = Math.min(legs[0][1], legs[1][1]), fem = F && !q.sneak && q.act !== 'knife', hem = fem ? Math.min(B.ank - (B.kid ? 1 : 2), low + 1) : Math.min(hipY + 1, B.ank - 1);
+  const xs = legs.map(l => l[0]), low = Math.min(legs[0][1], legs[1][1]), fem = F && !q.sneak && q.act !== 'knife' && q.act !== 'grieve', hem = fem ? Math.min(B.ank - (B.kid ? 1 : 2), low + 1) : Math.min(hipY + 1, B.ank - 1);
   skirt(P, S, hipX, waist, hem, w - 1, Math.min(hipX - w / 2 - (fem ? 0.6 : 0), Math.min(...xs) * (fem ? 0.8 : 0.3) + (hipX - 2) * (fem ? 0.2 : 0.7)), Math.max(hipX + w / 2 + (fem ? 0.6 : 0), (Math.max(...xs) + 2) * (fem ? 0.8 : 0.35) + (hipX + 2) * (fem ? 0.2 : 0.65)), st);
   if (st.apron) for (let y = waist + 1; y < hem - 1; y++) { const f = (y - waist) / Math.max(1, hem - waist), r = Math.round(hipX + w / 2 + (Math.max(hipX + w / 2, Math.max(...xs) + 1) - hipX - w / 2) * f * 0.8); R(r - 3, y, 3, 1, P.linen[3]); R(r - 3, y, 1, 1, P.linen[2]); }
   for (let j = 0; j <= h; j++) {                                            // cada fila corrida según la inclinación; hombros redondos, cintura más fina
@@ -360,6 +363,14 @@ function hairChain(P, st, H, crouch) {                                      // e
   }
 }
 function bun(P, x, y) { const C = P.face; R(x - 1, y, 2, 3, C.h); R(x, y - 1, 1, 5, C.h); R(x - 1, y, 2, 1, C.H); R(x - 1, y + 2, 2, 1, C.g); }
+// Sin herramienta: arrodillado con la cara entre las manos (tiembla al llorar), parado con las manos juntas, o tapándose la nariz.
+const STILL = new Set(['grieve', 'bow', 'cover']);
+function sorrow(P, B, shX, shY, hx, hy, act, work, back) {
+  const sob = act === 'grieve' && work > 0.5 ? 1 : 0, face = act === 'grieve' ? [hx + 7, hy + 6 + sob] : [hx + 8, hy + 6];
+  if (act === 'bow') armTo(P, B, shX, shY + 1, shX + 3, shY + B.arm - 1, back ? -1 : 0);
+  else if (act === 'cover' && back) armTo(P, B, shX, shY + 1, shX - 1, shY + B.arm, -1);
+  else armTo(P, B, shX, shY + 1, face[0] - (back ? 0 : 1), face[1] + (back ? 0 : 1), back ? -1 : 0);
+}
 // ---- lo que cargan ----
 const SACK = ramp('#c9a06a'), HIDE = ramp('#a5744a'), MEAT = ramp('#b8473c'), HAY = ramp('#8cba4a');
 function pack(x, y) {                                                      // fardo de tela atado, con su manta enrollada arriba

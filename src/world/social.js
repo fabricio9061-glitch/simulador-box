@@ -35,14 +35,6 @@ export function socialSystem(w, tick) {
   }
 }
 
-// Murió alguien: sus amigos lo sienten (menos que la familia, que ya hace duelo aparte).
-export function friendDied(w, dead) {
-  for (const e of w.query('Person', 'Bonds', 'Mood')) {
-    const v = w.get(e, 'Bonds').of[dead] ?? 0;
-    if (v >= FRIEND) { const m = w.get(e, 'Mood'); m.stress = Math.min(0.95, m.stress + 0.25 * v); m.lostFriend = dead; }
-  }
-}
-
 export function bondsText(w, e, nameOf) {
   const f = friendsOf(w, e).sort((a, b) => opinion(w, e, b) - opinion(w, e, a)).slice(0, 3), x = foesOf(w, e).slice(0, 2);
   const parts = [];

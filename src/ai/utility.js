@@ -41,6 +41,7 @@ import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 import { bedtime, sleepy } from './bedtime.js';
 import { fillScore } from '../world/den-trouble.js';
+import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
 
 const WORK = ['Honey', 'Uproot', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Build', 'Chop', 'Mine', 'MineCoal', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul'];
@@ -105,6 +106,9 @@ function options(ctx, e) {
     if (ctx.village?.caravan?.trader === e) { const j = w.get(e, 'Brain').job; o.Caravan = j?.type === 'Caravan' ? (j.aboard ? 4 : 1.3) : 1.05; }   // comerciante de la caravana (en alta mar no se baja)
     if (w.has(e, 'Healer')) o.TreatPatient = cur === 'TreatPatient' || patientFor(w, e, ctx.tick) != null ? 1.1 : 0;
     humanMindScores(ctx, e, o);                                    // lo que aprendió y lo que hace por los demás (ai/human-mind.js)
+    { const s = w.get(e, 'Brain').saw, j = w.get(e, 'Brain').job?.type;   // los muertos (world/farewell.js)
+      o.SeeDead = o.Flee > 0 || o.FleeFire > 0 || o.Hide > 0 || o.Defend > 0 ? 0 : j === 'SeeDead' ? 1.5 : s && !s.done && ctx.tick - s.at < 200 ? 1.45 : 0;
+      o.Bury = buryScore(ctx, e, o); o.Farewell = farewellScore(ctx, e, o); }
     o.FillDen = fillScore(ctx, e, o);                              // tapar la madriguera que les come el campo (world/den-trouble.js)
     if (ctx.village?.evac) evacuating(ctx, e, o, n);                // volcán: todos al refugio
     return o;

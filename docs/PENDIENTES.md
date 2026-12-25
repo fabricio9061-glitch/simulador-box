@@ -1,46 +1,16 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v342 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v345 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v342 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v345 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
 > Seguí con este proyecto. Leé AGENTS.md y docs/ (REGLAS, ARTE, PENDIENTES, ARQUITECTURA) y hacé lo que está en "Pedidos del dueño sin hacer", en orden. Publicá cada versión terminada sin preguntarme.
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
-
-### Que se vea lo que siente cada uno, en la ficha
-
-**Lo que pidió** (25 dic, mirando los íconos de estado): "Habria que agregar estados de felicidad tristeza emociones en general etc" y después "Que todas las criaturas muestren sus estados en la tarjetas no arriba de su cabeza". Las emociones están dibujadas (diez) y salen de lo que vive cada uno, pero esperan a que los estados pasen a la ficha. Si no quedó publicado, hay que rehacerlo: `world/feelings.js` (qué siente y por qué) y los dibujos en `render/status-icons.js`.
-
-### Que los aldeanos despidan a sus muertos (rama `claude/despedir-a-los-muertos`)
-
-**Lo que pidió** (25 dic, con la captura de un aldeano parado al lado de un cadáver sin reaccionar): "que hacen con los cadaveres los queman los entierran vio el cadaver y lo dejo ahi se lo comen los animales ? no sintio tristesa o algo asco miedo etc sentimientos humanos". El muerto era el rey y lo mató un rayo que tiró él: "queria probar si tenia una sprite special al morir quemado".
-
-**Qué pasa hoy en `main`:** el cuerpo de una persona es carne (`Carcass`, `human: true`): se lo comen los carnívoros y los carroñeros o se pudre en 3 días. Ningún aldeano reacciona a verlo. El duelo (`Grief`, 3 días, en `world/family.js`) le cae a la familia en el acto, aunque no lo sepa. La lápida (`world/memorial.js`) aparece sola y solo si lo mató un lobo, un oso o un zorro.
-
-**Hecho en la rama, sin probar** (un commit, sin número de versión): el aldeano que muere por un rayo se ve quemado (`'rayo'` en `BURNT` de `render/entity-render.js` y en `burntBody` de `world/sear.js`), y el charco de sangre sale solo si hubo herida (`bloody` de `render/dead.js`). Falta mirarlo con `__sb.god('bolt', x, y)` sobre un aldeano, de cerca y de lejos, y con uno muerto de viejo.
-
-**Falta todo lo demás.** Tiene que salir de la mente de cada uno, no de una regla de la aldea:
-
-1. **Sentir.** El que ve el cuerpo (o se entera charlando) siente pena, miedo o asco según quién era para él (familia, amigo, rival, rey), cómo murió, cuánto lleva ahí y su carácter (`mindOf`). La familia hace duelo cuando se entera, no antes. Se tiene que ver en el cuerpo (arrodillarse, taparse la cara, alejarse), en lo que piensa, en la ficha y en el estrés.
-2. **Enterrar o quemar.** Alguien se decide, lo lleva y otros ayudan; cada uno se inclina por una cosa o la otra según lo que vio hacer y el caso (enfermedad, invierno, lluvia, madera en el almacén: la madera se gasta de verdad). Mientras lo llevan, ningún animal lo come. Si nadie se anima, sigue como hoy.
-3. **La despedida.** Van los que lo querían, y les alivia el duelo. La del rey junta a todo el pueblo y deja una tumba distinta.
-4. **El rayo.** Idea nuestra, no de él: a unos les da miedo y otros lo toman como una señal.
-
-**Diseño pensado, sin escribir** (se puede cambiar): un archivo `world/farewell.js` (qué siente y qué quiere cada uno) y otro `ai/jobs/farewell-jobs.js` (reaccionar, llevar y enterrar, despedir), con el mismo esquema que `world/den-trouble.js` y `ai/jobs/fill-jobs.js`. Las ganas entran en `ai/utility.js`, los trabajos en `systems/ai.js` y los pensamientos en `ai/human-mind.js`. La tumba puede ser una `Structure` de tipo `memorial`, que ya esquivan los demás sistemas.
-
-**Trampas que ya vi leyendo el código:**
-- `deathSystem` le saca `Person` al muerto: hay que guardar antes en el `Carcass` su nombre, rango, pueblo, familia y quién lo quería. Por eso la ficha del cadáver no dice quién era y «extraña a…» muestra «?».
-- La boca o el fuego terminan con el cuerpo (`meat <= 0` o `rotAt`): si desaparece sin entierro, la familia igual se tiene que enterar.
-- Los que comen cadáveres se fijan cada uno por su lado (`carcassNear` en `ai/senses.js`, buitres, jaguar, cocodrilo, águila, cangrejo, moscas): protegerlo en un solo lugar no alcanza.
-- `memorialSystem` recibe solo el pueblo principal; con varios reinos hay que usar el del muerto.
-- Un cuerpo que alguien arrastra se mueve parejo con `car.pull` (ver `world/croc-haul.js`).
-
-**Probar:** muerte de viejo, por un lobo y del rey por un rayo; que lo entierren y que lo quemen; de noche, lejos del pueblo y con un lobo encima del cuerpo; guardar y cargar en el medio; varios días en las semillas 2026, 11 y 777.
 
 - **Peleas a golpes, cuchillo, cuerda y arco con flechas** (25 dic: "Entre aldeanos pueden pelear a golpes no necesitan armas tambien podriamos agregar mas objetos que se puedan hacer con los recursos que hay en el mundo como espadas cuchillos arcos etc"; aprobado con "Arranca"). **A medias en la rama `claude/peleas-y-objetos`**, con `main` hasta la v330 adentro. No está publicada.
   - **Reglas acordadas:** se pelean por enojo, celos, un robo o un reclamo. Casi siempre termina cuando uno afloja, con moretones y rencor, y los amigos los separan. El arma queda para la guerra o para el que perdió la cabeza. Cada objeto nuevo sirve para algo y sale de lo que ya hay. Los motivos salen de la mente de cada uno, y no hay textos flotantes.
@@ -77,7 +47,7 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
-- Jabalíes bravos y madres que defienden (v343): si los ve tan agresivos como los imagina, o les falta o les sobra. Se probó con encuentros armados en 11 especies y con ocho días en las semillas 2026, 11 y 777 con 12 aldeanos. Los encuentros con personas dependen de cuán cerca del pueblo vivan los jabalíes: en unas islas pasan seguido y en otras casi nunca. Falta ver de cerca, en una partida normal, a la mona, la osa hormiguera, la jaguar y la garza defendiendo a los suyos, y al cerdolí de varias generaciones.
+- Jabalíes bravos y madres que defienden (v345): si los ve tan agresivos como los imagina, o les falta o les sobra. Se probó con encuentros armados en 11 especies y con ocho días en las semillas 2026, 11 y 777 con 12 aldeanos. Los encuentros con personas dependen de cuán cerca del pueblo vivan los jabalíes: en unas islas pasan seguido y en otras casi nunca. Falta ver de cerca, en una partida normal, a la mona, la osa hormiguera, la jaguar y la garza defendiendo a los suyos, y al cerdolí de varias generaciones.
 - La tierra radiactiva con vida propia y las secuelas (v339): si le gustan las plantas, las marcas de los animales y cuántas crías nacen distintas. Se probó en las semillas 2026, 11 y 777 unos 3 días de juego con la tierra ya envejecida a mano; pintarla y limpiarla en PC y en celular simulado; y guardar y cargar. Los nacimientos con marcas se vieron solos, con los padres marcados a mano. También 12 días seguidos, hasta el otoño, con una bomba gigante y un parche pintado en cada isla: crece día por día, la de la bomba se achica y la pintada queda igual, y nacieron solos entre 1 y 3 animales con marcas por isla. Falta el invierno, verla sanar del todo y varias generaciones de animales adentro.
 - Los íconos de estado (v335; desde la v342 solo en la ficha): si le gustan y si se entiende qué quiere decir cada uno.
 - Los reinos se disputan la fauna (v330): si le gusta y si pasa mucho o poco. Preparando el caso en las semillas 777, 2026 y 11 se vio cazar, pescar y llevarse un animal en tierra ajena, que los vean, el reclamo y la pelea, ganada por uno y por otro. Sin preparar nada, en 4 días de la semilla 777 se pelearon y terminaron en guerra por los animales; en la 11 solo se dieron cuenta de que la caza cercana era del vecino, y en la 2026 no pasó nada. Falta ver al rey empezar una guerra por la comida, el permiso del que la gana y la pesca en barco frente a la costa de otro.
@@ -174,6 +144,8 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 
 ## Para revisar
 
+- **Emociones en la ficha (v344):** probadas en 2026 y 777 (computadora y celular). El asco, el aburrimiento y el orgullo salen poco: ver en una partida larga si hacen falta más motivos.
+- **Despedir a los muertos (v343):** probado en 2026, 11 y 777 con muertes de viejo, gripe, hambre, rayo y de quien manda; entierro, pira y guardar en el medio. Sin ver: el rey de un reino con varios pueblos, un cuerpo con lobos encima mientras alguien va a buscarlo, y muchos muertos juntos (una guerra o una bomba). El que muere muy lejos se entierra ahí nomás.
 - **Rendirse en la guerra (v340).** La misma guerra, a propósito, entre dos pueblos de 15, con y sin el cambio: a los dos días de pelea, 9 y 8 muertos sin él y ninguno con él (semillas 2026 y 777). Falta ver una partida de años, si las guerras quedaron demasiado blandas y qué hace uno muy valiente rodeado. Sin ver todavía: que alguien use el permiso para sacar oro en la tierra del vencido, y el mojón en invierno y en el celular.
 - **Dormir en casa (v337).** Medido con 8 y 12 aldeanos en las semillas 2026, 11, 777 y 5, de 6 días de primavera y verano y 4 de invierno (saltando el otoño): casi desapareció el tiempo con menos de 12 % de energía y dormir en el suelo teniendo casa, salvo de viaje. Sin probar: un año entero seguido, y las guerras largas (el soldado rendido ahora duerme en vez de pelear).
 - **Cuerpos que no se enciman (v254).** Entre grandes y aldeanos está hecho. Las criaturas chicas (patos, jaguares, tortugas) cuentan como algo que se rodea, pero entre ellas solo las acomoda el dibujo cuando están quietas. Varios lobos comiendo del mismo cuerpo todavía se tapan un poco.

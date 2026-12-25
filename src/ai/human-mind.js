@@ -17,9 +17,10 @@ import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { expelScore } from '../world/claims.js?v=342';
+import { expelScore } from '../world/claims.js?v=345';
 import { settleScore } from './jobs/settle-jobs.js';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
+import { farewellThought } from '../world/farewell.js';
 import { coalThought } from './jobs/coal-jobs.js';
 
 const TPD = TICKS_PER_DAY;
@@ -170,6 +171,7 @@ export function humanThought(w, e, tick, fem) {
     case 'Settle': return lifeStage(w, e) === 'young' ? '¿Falta mucho? Nos mudamos con mi familia.' : j.phase === 'go' ? 'Ya está, nos fuimos. Allá empezamos de cero, a nuestra manera.' : 'Junto lo que puedo cargar: hoy nos vamos a buscar un lugar propio.';
     case 'Watch': return `Miro cómo trabaja ${who(j.to)}: cuando sea grande quiero hacerlo igual.`;
   }
+  const ds = farewellThought(w, e, tick); if (ds) return ds;
   const y = b.yielded;
   if (y && tick - y.at < 1200) return y.to != null && w.has(y.to, 'Person') ? `Bajé las armas y ${who(y.to)} me dejó ir. Quiero volver a casa.` : 'Bajé las armas: no quiero morir acá.';
   const ft = fillThought(w, e, tick) || coalThought(w, e); if (ft) return ft;
