@@ -1,7 +1,7 @@
 // Lo que la aldea pone al aire libre: campamento, fogones, carreta, pozo, plaza, muelles y barcos. Materiales y piezas, en
 // build-kit.js. Medidas que usan otros archivos y no cambian: campamento 64x48, carreta 40x32, plaza 80x80, fogón 32x32
 // (centro en 16, 24), pozo 20x26, y el punto de apoyo de muelles y barcos.
-import { Art, M, dye, made, nz, rubble, crate, sack, boulder, timber, blaze, ring, roundLight, tiles } from './build-kit.js?v=285';
+import { Art, M, dye, made, nz, rubble, crate, sack, boulder, timber, blaze, ring, roundLight, tiles } from './build-kit.js?v=288';
 import { vnoise } from './noise.js';
 
 const pit = (a, cx, cy, rx, ry, n, w, lit, f, W, H) => {

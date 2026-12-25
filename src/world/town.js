@@ -3,7 +3,9 @@ import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan, demolish } from './build.js';
 import { canHut, spacious } from './housing.js';
 import { landField, chooseSite, wallMask, packMask, solidLand, buildingsOf } from './townplan.js';
-import { carveDens, carveRock, onRock } from './ground.js';
+import { onRock } from './ground.js';
+import { allVillages, villageById } from './kingdoms.js';
+import { sameRealm } from './realm.js';
 import { openWays } from './gates.js';
 
 // El pueblo crece: con 4 viviendas y 8 habitantes el almacén pasa a ser el ayuntamiento (un castillo en el centro),
@@ -30,11 +32,24 @@ const covered = (w, grid, village) => {
 
 // Campos de cultivo y corrales de la aldea: la muralla los encierra, no solo a las casas.
 const FIELD_REACH = 38;
-function fieldTiles(grid, village) {
+// Las cercas de los corrales, también las que están en obra. Cada una es del pueblo que tiene más cerca.
+function fences(grid, village, root) {
+  const W = grid.w, all = allVillages(root), out = [], fence = i => grid.built[i] === BUILD.FENCE || grid.plan[i] === BUILD.FENCE;
+  const own = i => { const far = v => Math.hypot(v.center[0] - i % W, v.center[1] - ((i / W) | 0)), d = far(village); return d <= FIELD_REACH && all.every(v => v === village || far(v) > d || (far(v) === d && (v.id ?? 0) > (village.id ?? 0))); };
+  const pens = new Set((grid.pens ?? []).map(p => p.gate)), seen = new Set();
+  for (let s = 0; s < grid.built.length; s++) {
+    if (!fence(s) || seen.has(s)) continue;
+    const part = [s]; seen.add(s);                                           // el corral entero, siguiendo la cerca y su puerta
+    for (const i of part) for (const d of [1, -1, W, -W]) { const j = i + d; if (!seen.has(j) && (fence(j) || ((grid.built[j] === BUILD.GATE || grid.plan[j] === BUILD.GATE) && (pens.has(j) || !(village.gates ?? []).includes(j))))) { seen.add(j); part.push(j); } }
+    if (own(part[0])) for (const i of part) out.push(i);
+  }
+  return out;
+}
+function fieldTiles(grid, village, root = village) {
   const [cx, cy] = village.center, W = grid.w, out = [];
   const near = i => Math.hypot(i % W - cx, ((i / W) | 0) - cy) <= FIELD_REACH;
   for (const i of grid.farmList) if (near(i) && Math.max(0, grid.terr?.[i] ?? 0) === (village.id ?? 0)) out.push(i);   // solo los de esta aldea
-  for (const pen of grid.pens ?? []) if (near(pen.gate)) for (const i of pen.tiles) out.push(i), out.push(pen.gate);
+  const pen = fences(grid, village, root); for (const i of pen) out.push(i);
   return out;
 }
 
@@ -42,8 +57,9 @@ function fieldTiles(grid, village) {
 // a cada rato. Se piensa en cuadras de CELL casillas, por eso salen tramos rectos y pocas esquinas, y se elige la línea que da menos
 // trabajo: la más corta que deja adentro todo lo del pueblo. El agua no se amuralla, así que un río o un lago cercano le ahorra
 // camino y la línea se apoya en él; los tramos que ya están hechos cuestan la mitad, así que no se mudan sin motivo.
+const RULE = 2;                                                               // cambia cuando cambia cómo se traza: las partidas viejas la vuelven a trazar una vez
 const CELL = 4, FOUR = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-const COST = { wall: 10, done: 5, area: 0.8, want: 5 };                        // por casilla: levantar muralla, dejar la que está, encerrar de más, dejar afuera lo que harían falta
+const COST = { wall: 10, done: 4, area: 1, want: 5 };                        // por casilla: levantar muralla, dejar la que está, encerrar de más, dejar afuera lo que harían falta
 
 // Corte mínimo: qué cuadras quedan adentro. src y snk: lo que cuesta dejar cada una afuera o adentro; side(k, d): el tramo entre k y su vecina d.
 function cheapestRing(gw, gh, src, snk, side) {
@@ -68,56 +84,84 @@ function cheapestRing(gw, gh, src, snk, side) {
 
 // Las rocas que no se encierran: la sierra, el volcán y todo peñasco con cueva. Una roca suelta entre las casas, sí.
 function bigRock(grid) {
-  const W = grid.w, n = W * grid.h, out = new Uint8Array(n), seen = new Uint8Array(n);
-  for (const c of [...(grid.caves ?? []), ...(grid.bearDens ?? [])]) for (let y = c.y - 3; y <= c.y + 3; y++) for (let x = c.x - 3; x <= c.x + 3; x++) if (grid.inside(x, y)) out[y * W + x] = 1;
+  const W = grid.w, n = W * grid.h, out = new Uint8Array(n), seen = new Uint8Array(n), den = new Uint8Array(n), parts = [];
+  for (const c of [...(grid.caves ?? []), ...(grid.bearDens ?? [])]) for (let y = c.y - 3; y <= c.y + 3; y++) for (let x = c.x - 3; x <= c.x + 3; x++) if (grid.inside(x, y)) den[y * W + x] = 1;
   for (let s = 0; s < n; s++) {
     if (seen[s] || !onRock(grid, s % W, (s / W) | 0)) continue;
     const part = [s]; seen[s] = 1; let cave = false;
-    for (let k = 0; k < part.length; k++) { const x = part[k] % W, y = (part[k] / W) | 0; cave ||= !!out[part[k]]; for (const [dx, dy] of FOUR) { const j = (y + dy) * W + x + dx; if (grid.inside(x + dx, y + dy) && !seen[j] && onRock(grid, x + dx, y + dy)) { seen[j] = 1; part.push(j); } } }
-    if (cave || part.length >= 60) for (const i of part) out[i] = 1;
+    for (let k = 0; k < part.length; k++) { const x = part[k] % W, y = (part[k] / W) | 0; cave ||= !!den[part[k]]; for (const [dx, dy] of FOUR) { const j = (y + dy) * W + x + dx; if (grid.inside(x + dx, y + dy) && !seen[j] && onRock(grid, x + dx, y + dy)) { seen[j] = 1; part.push(j); } } }
+    if (cave || part.length >= 60) { parts.push(part); for (const i of part) out[i] = 1; }
   }
+  return { rock: out, parts };
+}
+
+// Casillas de tierra donde no entra un cuadrado de 2R+1 casillas que no toque ninguna tapada (taken): pasillos, muescas y entradas angostas.
+// El agua no tapa: cuenta como espacio libre.
+function narrow(grid, [x0, y0, x1, y1], taken, R) {
+  const W = grid.w, bx = x0 - 2 * R, by = y0 - 2 * R, w = x1 - bx + 2 * R + 2, h = y1 - by + 2 * R + 2, S = new Int32Array(w * h), C = new Int32Array(w * h), out = [];
+  const sum = (T, f) => { for (let y = 1; y < h; y++) for (let x = 1, r = 0; x < w; x++) { r += f(bx + x - 1, by + y - 1); T[y * w + x] = T[(y - 1) * w + x] + r; } };
+  const box = (T, x, y) => { const ax = Math.max(0, x - R - bx), ay = Math.max(0, y - R - by), cx = Math.min(w - 1, x + R + 1 - bx), cy = Math.min(h - 1, y + R + 1 - by); return T[cy * w + cx] - T[ay * w + cx] - T[cy * w + ax] + T[ay * w + ax]; };
+  sum(S, (x, y) => (grid.inside(x, y) && taken(y * W + x, x, y) ? 1 : 0));
+  sum(C, (x, y) => (box(S, x, y) === 0 ? 1 : 0));                            // el medio de un cuadrado libre
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (grid.inside(x, y) && grid.terrainPassable(x, y) && !taken(y * W + x, x, y) && !box(C, x, y)) out.push(y * W + x);
   return out;
 }
 
-// Sin pasillos ni muescas: lo de afuera donde no entra un cuadrado de 5 casillas pasa a ser del pueblo (salvo la roca y las cuevas),
-// y la tierra del pueblo tan angosta como un pasillo, si no guarda nada, queda afuera. El agua cuenta como espacio libre para los dos.
-function smooth(grid, out, [x0, y0, x1, y1], keep, rock) {
-  const W = grid.w, R = 2, land = (x, y) => grid.inside(x, y) && (rock[y * W + x] || grid.terrainPassable(x, y));
-  const thin = side => {                                                     // casillas del lado side que ningún cuadrado entero de ese lado cubre
-    const ok = new Set(), out2 = [];
-    for (let y = y0 - R; y <= y1 + R; y++) for (let x = x0 - R; x <= x1 + R; x++) {
-      let whole = true;
-      for (let dy = -R; dy <= R && whole; dy++) for (let dx = -R; dx <= R; dx++) if (land(x + dx, y + dy) && !!out[(y + dy) * W + x + dx] !== side) { whole = false; break; }
-      if (whole) for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) ok.add((y + dy) * W + x + dx);
-    }
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * W + x; if (!!out[i] === side && !ok.has(i) && grid.terrainPassable(x, y)) out2.push(i); }
-    return out2;
-  };
-  for (const i of thin(false)) if (!rock[i] && !onRock(grid, i % W, (i / W) | 0)) out[i] = 1;
-  for (const i of thin(true)) if (!keep.has(i)) out[i] = 0;
+// De la mancha que dio el corte a un solo contorno limpio. La sierra y los peñascos con cueva quedan afuera y hacen de muro: la muralla
+// llega hasta la roca y sigue del otro lado. El que quedó con el pueblo casi todo alrededor queda adentro, sin muralla propia: nunca se
+// rodea una cueva. mates: lo que ya encierra la muralla de otro pueblo del reino; entre los dos alcanza con esa.
+function tidy(grid, out, box, keep, { rock, parts }, foreign, mates, home) {
+  const W = grid.w, n = W * grid.h, land = (x, y) => grid.inside(x, y) && grid.terrainPassable(x, y);
+  const fill = (R, taken, ok) => { for (const i of narrow(grid, box, taken, R)) if (!out[i] && !foreign(i) && !mates?.[i] && ok(i)) out[i] = 1; };
+  for (let i = 0; i < n; i++) if (rock[i] || mates?.[i]) out[i] = 0;
+  fill(2, i => !!out[i] || !!rock[i] || !!mates?.[i], i => !rock[i]);        // el pasto que sobra entre el pueblo y la roca
+  if (mates) fill(4, i => !!out[i] || !!mates[i], i => !rock[i]);            // y entre dos pueblos del mismo reino
+  fill(4, i => !!out[i], i => !rock[i]);                                     // las entradas angostas
+  for (const part of parts) {
+    let touch = 0, mine = 0;
+    for (const i of part) for (const [dx, dy] of FOUR) { const x = i % W + dx, y = ((i / W) | 0) + dy, j = y * W + x; if (land(x, y) && !rock[j]) { touch++; mine += out[j]; } }
+    if (touch && mine / touch > 0.7 && !part.some(foreign)) for (const i of part) out[i] = 1;
+  }
+  fill(4, i => !!out[i], i => !rock[i]);
+  const seen = new Uint8Array(n);                                            // lo que quedó rodeado por el pueblo (o entre el pueblo y el agua) es del pueblo
+  for (let y = box[1]; y <= box[3]; y++) for (let x = box[0]; x <= box[2]; x++) {
+    const s = y * W + x; if (seen[s] || out[s] || mates?.[s] || !land(x, y)) continue;
+    const part = [s]; seen[s] = 1;
+    for (let k = 0; k < part.length; k++) for (const [dx, dy] of FOUR) { const tx = part[k] % W + dx, ty = ((part[k] / W) | 0) + dy, j = ty * W + tx; if (land(tx, ty) && !out[j] && !mates?.[j] && !seen[j]) { seen[j] = 1; part.push(j); } }
+    if (part.length < 400 && !part.some(foreign)) for (const i of part) out[i] = 1;
+  }
+  for (const i of narrow(grid, box, (i, x, y) => !out[i] && !rock[i] && !mates?.[i] && land(x, y), 2)) if (out[i] && !keep.has(i)) out[i] = 0;   // y las puntas angostas del pueblo que no guardan nada, afuera
+  for (let i = 0; i < n; i++) if (out[i] && foreign(i)) out[i] = 0;
+  const one = new Uint8Array(n), q = [home]; one[home] = 1;                  // un solo contorno: lo que no está unido al centro no se amuralla
+  for (const i of q) for (const [dx, dy] of FOUR) { const x = i % W + dx, y = ((i / W) | 0) + dy, j = y * W + x; if (grid.inside(x, y) && out[j] && !one[j]) { one[j] = 1; q.push(j); } }
+  out.set(one);
 }
 
-export function townMask(w, grid, village) {
+const realmMates = (root, village) => allVillages(root).filter(t => t !== village && sameRealm(t, village) && t.walled && t.wallMask);
+export function townMask(w, grid, village, root = village) {
   const W = grid.w, H = grid.h, n = W * H, [cx, cy] = village.center, land = landField(grid, village.center, 60, village.id ?? 0), { D, prev } = land;
-  const want = new Uint8Array(n), keep = new Set(), rock = bigRock(grid), old = new Set((village.wallTiles ?? []).filter(i => WALL_KINDS.has(grid.built[i])));
+  const want = new Uint8Array(n), keep = new Set(), cliffs = bigRock(grid), { rock } = cliffs, old = new Set((village.wallTiles ?? []).filter(i => WALL_KINDS.has(grid.built[i])));
   const box = (x, y, x0, x1, y0, y1) => { for (let dy = y0; dy <= y1; dy++) for (let dx = x0; dx <= x1; dx++) if (grid.inside(x + dx, y + dy)) want[(y + dy) * W + x + dx] = 1; };
   const hold = (x, y, r) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (grid.inside(x + dx, y + dy)) keep.add((y + dy) * W + x + dx); };
+  const pens = new Set(); for (const i of fences(grid, village, root)) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) pens.add(i + dy * W + dx);   // el corral entra entero, con su cerca
   box(cx, cy, -7, 7, -7, 6); hold(cx, cy, 3);
   for (const e of covered(w, grid, village)) { const [x, y] = posOf(w, e); if (D[y * W + x] < 55) { box(x, y, -4, 4, -5, 4); hold(x, y, 3); hold(x, y - 1, 3); } }
   for (const [x, y, , built] of buildingsOf(grid, village)) if (built == null && D[y * W + x] < 55) { box(x, y, -4, 4, -5, 4); hold(x, y, 3); hold(x, y - 1, 3); }   // lo que está en obra también cuenta
-  for (const i of fieldTiles(grid, village)) { const x = i % W, y = (i / W) | 0; if (D[i] < 55 || (grid.pen?.[i] ?? -1) >= 0) { box(x, y, -2, 2, -2, 2); hold(x, y, 1); } }
+  for (const i of fieldTiles(grid, village, root)) { const x = i % W, y = (i / W) | 0; if (D[i] < 55 || pens.has(i)) { box(x, y, -2, 2, -2, 2); hold(x, y, 1); } }
   for (const [x, y] of village.fields ?? []) for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) if (Math.hypot(dx, dy) < 7 && D[(y + dy) * W + x + dx] < 55) box(x + dx, y + dy, 0, 0, 0, 0);
   for (const [x, y] of chooseSite(grid, village, 'hut', { land, count: Math.max(2, Math.ceil(village.huts.length / 4)), fits: (x, y) => canHut(grid, x, y) && spacious(grid, x, y) })) box(x, y, -3, 3, -4, 3);
-  const terr = grid.terr, vid = village.id ?? 0, foreign = i => terr && terr[i] >= 0 && terr[i] !== vid;
+  const terr = grid.terr, vid = village.id ?? 0;
+  const foreign = i => terr && terr[i] >= 0 && terr[i] !== vid && !pens.has(i);
   for (const i of [...keep]) if (foreign(i)) keep.delete(i);                 // el terreno de otro pueblo no se amuralla
   const joined = new Set(keep);
-  for (const i of [...keep]) for (let k = prev[i], s = 0; k >= 0 && s < 60 && !joined.has(k) && !want[k]; k = prev[k], s++) { hold(k % W, (k / W) | 0, 1); joined.add(k); }   // lo suelto se une al centro por donde se camina
+  for (const i of [...keep]) for (let k = prev[i], s = 0; k >= 0 && s < 60 && !joined.has(k) && !want[k]; k = prev[k], s++) { hold(k % W, (k / W) | 0, 2); joined.add(k); }   // lo suelto se une al centro por donde se camina
   const ox = ((cx - 2) % CELL + CELL) % CELL - CELL, oy = ((cy - 2) % CELL + CELL) % CELL - CELL, gw = Math.ceil((W - ox) / CELL), gh = Math.ceil((H - oy) / CELL);
-  const src = new Float64Array(gw * gh), snk = new Float64Array(gw * gh), must = new Uint8Array(gw * gh);
+  const block = new Uint8Array(n), src = new Float64Array(gw * gh), snk = new Float64Array(gw * gh), must = new Uint8Array(gw * gh);
   const each = (k, f) => { const p = k % gw, q = (k / gw) | 0; for (let y = Math.max(0, oy + q * CELL); y < Math.min(H, oy + (q + 1) * CELL); y++) for (let x = Math.max(0, ox + p * CELL); x < Math.min(W, ox + (p + 1) * CELL); x++) f(y * W + x, x, y); };
   for (let k = 0; k < gw * gh; k++) {
     let hard = false;
     each(k, (i, x, y) => { if (!grid.terrainPassable(x, y)) return; if (keep.has(i)) must[k] = 1; if (rock[i] || foreign(i)) hard = true; if (D[i] === Infinity && !rock[i] && !onRock(grid, x, y)) hard = true; src[k] += want[i] ? COST.want : 0; snk[k] += COST.area; });
+    if (!must[k]) { let f = false; each(k, i => { f ||= foreign(i); }); if (f) each(k, i => { block[i] = 1; }); }   // junto al vecino se corta derecho, por cuadras, no siguiendo la frontera
     if (must[k]) { src[k] = 1e6; snk[k] = 0; } else if (hard) { src[k] = 0; snk[k] = 1e6; }
   }
   const side = (k, j) => {                                                    // casillas de tierra a los dos lados del límite entre dos cuadras
@@ -132,30 +176,16 @@ export function townMask(w, grid, village) {
   let x0 = W, x1 = 0, y0 = H, y1 = 0;
   for (let k = 0; k < gw * gh; k++) if (cell[k]) each(k, (i, x, y) => { if (!grid.terrainPassable(x, y)) return; out[i] = 1; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
   x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(W - 1, x1 + 1); y1 = Math.min(H - 1, y1 + 1);
-  carveDens(grid, out, [x0, y0, x1, y1], village.center, keep);            // las cuevas quedan del lado de afuera, con salida
-  carveRock(grid, out, [x0, y0, x1, y1]);
-  const free = new Uint8Array(n);                                          // una cueva rodeada por el pueblo queda adentro, sin muralla propia: encerrar al oso sería peor
-  for (let s = 0; s < n; s++) {
-    if (free[s] || out[s] || !grid.terrainPassable(s % W, (s / W) | 0)) continue;
-    const part = [s]; let shut = true; free[s] = 1;
-    for (let k = 0; k < part.length; k++) { const x = part[k] % W, y = (part[k] / W) | 0; for (const [dx, dy] of FOUR) { const j = (y + dy) * W + x + dx; if (!grid.inside(x + dx, y + dy) || !grid.terrainPassable(x + dx, y + dy)) { if (grid.cone?.[j] !== 1) shut = false; } else if (!out[j] && !free[j]) { free[j] = 1; part.push(j); } } }
-    if (shut && part.length < 500) for (const i of part) out[i] = 1;
-  }
-  smooth(grid, out, [x0, y0, x1, y1], keep, rock);
-  for (let i = 0; i < n; i++) if (out[i] && foreign(i)) out[i] = 0;
-  const seen = new Uint8Array(n);                                          // los recovecos de pasto que quedaron sueltos no se amurallan
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const part = [y * W + x];
-    if (!out[part[0]] || seen[part[0]]) continue;
-    seen[part[0]] = 1;
-    for (let k = 0; k < part.length; k++) for (const d of [1, -1, W, -W]) { const j = part[k] + d; if (out[j] && !seen[j]) { seen[j] = 1; part.push(j); } }
-    if (!part.some(i => keep.has(i))) for (const i of part) out[i] = 0;
-  }
-  return { m: out, box: [x0, y0, x1, y1], keep };
+  let mates = null;                                                          // lo que ya amurallaron los pueblos más viejos del mismo reino
+  for (const t of allVillages(root)) if ((t.id ?? 0) < vid && sameRealm(t, village) && t.wallMask) { mates ??= new Uint8Array(n); const m = wallMask(grid, t); for (let i = 0; i < n; i++) if (m[i]) mates[i] = 1; }
+  tidy(grid, out, [x0, y0, x1, y1], keep, cliffs, i => (foreign(i) ? !(mates && sameRealm(villageById(root, terr[i]), village)) : !mates && !!block[i]), mates, cy * W + cx);
+  const kin = mates ? mates.slice() : new Uint8Array(n);                     // y los más nuevos: entre dos pueblos del mismo reino que se tocan no hay muralla, un solo contorno los rodea a los dos
+  for (const t of realmMates(root, village)) { const m = wallMask(grid, t); for (let i = 0; i < n; i++) if (m[i] && !out[i]) kin[i] = 1; }
+  return { m: out, box: [x0, y0, x1, y1], keep, open: i => !rock[i] && !kin[i] };
 }
 
-// Casillas de borde: dentro de la mancha y con alguna vecina (también en diagonal) afuera y en tierra firme.
-function outline(grid, { m, box: [x0, y0, x1, y1] }) {
+// Casillas de borde: dentro de la mancha y con alguna vecina (también en diagonal) afuera y en tierra firme. La roca grande no lleva: ya es un muro.
+function outline(grid, { m, open, box: [x0, y0, x1, y1] }) {
   const W = grid.w, out = [];
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const i = y * W + x;
@@ -163,7 +193,7 @@ function outline(grid, { m, box: [x0, y0, x1, y1] }) {
     let edge = false;
     for (let dy = -1; dy <= 1 && !edge; dy++) for (let dx = -1; dx <= 1; dx++) {
       const tx = x + dx, ty = y + dy;
-      if ((dx || dy) && grid.inside(tx, ty) && !m[ty * W + tx] && grid.terrainPassable(tx, ty)) { edge = true; break; }
+      if ((dx || dy) && grid.inside(tx, ty) && !m[ty * W + tx] && open(ty * W + tx) && grid.terrainPassable(tx, ty)) { edge = true; break; }
     }
     if (edge) out.push(i);
   }
@@ -192,7 +222,7 @@ function pickGates(grid, mask, ring, onRing, [cx, cy]) {
 }
 
 export function planWalls(w, grid, village, root = village) {
-  const mask = townMask(w, grid, village), ring = outline(grid, mask), W = grid.w, owner = village.id ?? 0;
+  const mask = townMask(w, grid, village, root), ring = outline(grid, mask), W = grid.w, owner = village.id ?? 0;
   const onRing = new Set(ring), [cx, cy] = village.center, gates = pickGates(grid, mask, ring, onRing, village.center);
   // si la montaña parte el pueblo en dos, cada parte cerrada tiene su portón
   const seen = new Set();
@@ -204,26 +234,39 @@ export function planWalls(w, grid, village, root = village) {
     const far = i => Math.hypot(i % W - cx, ((i / W) | 0) - cy), edge = part.filter(i => onRing.has(i) && !grid.blocked[i] && !grid.farm[i]);
     if (edge.length) gates.add(edge.reduce((a, b) => (far(b) < far(a) ? b : a)));
   }
-  // la muralla vieja sigue en pie hasta que la nueva esté cerrada (townSystem); solo se borran los tramos que no se llegaron a hacer
-  const stale = new Set(village.oldWall ?? []);
-  for (const i of village.wallTiles ?? []) {
-    if (onRing.has(i)) continue;
-    if (WALL_KINDS.has(grid.plan[i])) demolish(grid, i % W, (i / W) | 0);
-    else if (WALL_KINDS.has(grid.built[i])) stale.add(i);
+  // los tramos que no son de la muralla nueva se desarman ya mismo y el material vuelve al almacén: si no, quedan muros dobles y sueltos
+  const others = new Set(); for (const t of allVillages(root)) if (t !== village) for (const i of [...(t.wallTiles ?? []), ...(t.gates ?? [])]) others.add(i);
+  const nextFence = i => [1, -1, W, -W].filter(d => grid.built[i + d] === BUILD.FENCE || grid.plan[i + d] === BUILD.FENCE).length;
+  const pens = new Set((grid.pens ?? []).map(p => p.gate)), inv = village.storage != null && w.get(village.storage, 'Inventory');
+  const mine = new Set([...(village.wallTiles ?? []), ...(village.oldWall ?? []), ...(village.gates ?? [])]);
+  for (let i = 0; i < grid.built.length; i++) {
+    const k = grid.built[i], isWall = WALL_KINDS.has(k) || WALL_KINDS.has(grid.plan[i]);
+    if (!isWall || onRing.has(i) || others.has(i) || pens.has(i) || ((k === BUILD.GATE || grid.plan[i] === BUILD.GATE) && nextFence(i))) continue;
+    if (!mine.has(i) && (grid.terr?.[i] ?? -1) !== owner) continue;
+    if (inv && WALL_KINDS.has(k)) { const it = k === BUILD.WALL ? 'stone' : 'wood'; inv.items[it] = (inv.items[it] ?? 0) + 1; }
+    demolish(grid, i % W, (i / W) | 0);
+    if (nextFence(i) > 1) placePlan(grid, i % W, (i / W) | 0, BUILD.FENCE, owner);   // cortaba un corral: vuelve la cerca
   }
-  for (const i of ring) stale.delete(i);
-  village.oldWall = [...stale];
+  village.oldWall = []; village.wallRule = RULE; village.wallMates = realmMates(root, village).map(t => t.id ?? 0);
   const byRock = i => [-1, 0, 1].some(dy => [-1, 0, 1].some(dx => onRock(grid, i % W + dx, ((i / W) | 0) + dy)));
   let n = 0;
   for (const i of ring) {
     if (grid.farm[i] && byRock(i)) demolish(grid, i % W, (i / W) | 0);          // campo pegado a la montaña: la muralla pasa por su borde
     if (grid.blocked[i]) continue;                                            // un campo que cruza la muralla cede esa casilla
-    if (grid.built[i] && !WALL_KINDS.has(grid.built[i])) continue;              // una cerca de corral queda como está
+    if ((grid.built[i] && !WALL_KINDS.has(grid.built[i])) || grid.plan[i] === BUILD.FENCE) continue;              // una cerca de corral queda como está
     if (WALL_KINDS.has(grid.built[i]) || WALL_KINDS.has(grid.plan[i])) { if (gates.has(i) && grid.built[i] !== BUILD.GATE && placePlan(grid, i % W, (i / W) | 0, BUILD.GATE, owner)) n++; continue; }   // ya hay muralla
     if (placePlan(grid, i % W, (i / W) | 0, gates.has(i) ? BUILD.GATE : BUILD.PALISADE, owner)) n++;
   }
   village.wallTiles = ring; village.gates = [...gates]; village.wallMask = packMask(mask.m);
   village.wallFor = covered(w, grid, village);
+  for (const t of realmMates(root, village)) {                               // los tramos del vecino que quedaron entre los dos pueblos ya no separan nada
+    const m = wallMask(grid, t), store = t.storage != null && w.get(t.storage, 'Inventory');
+    const idle = i => { let kin = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = i % W + dx, y = ((i / W) | 0) + dy, j = y * W + x; if (!grid.inside(x, y) || m[j] || !grid.terrainPassable(x, y)) continue; if (mask.m[j]) kin = true; else if (mask.open(j)) return false; } return kin; };
+    const drop = new Set((t.wallTiles ?? []).filter(idle)); if (!drop.size) continue;
+    for (const i of drop) { const k = grid.built[i]; if (!WALL_KINDS.has(k) && !WALL_KINDS.has(grid.plan[i])) continue; if (store && WALL_KINDS.has(k)) { const it = k === BUILD.WALL ? 'stone' : 'wood'; store.items[it] = (store.items[it] ?? 0) + 1; } demolish(grid, i % W, (i / W) | 0); }
+    t.wallTiles = t.wallTiles.filter(i => !drop.has(i)); t.gates = (t.gates ?? []).filter(i => !drop.has(i));
+    if (!(t.wallMates ??= []).includes(owner)) t.wallMates.push(owner);
+  }
   openWays(grid, village, root);
   return { n };
 }
@@ -246,16 +289,15 @@ export function townSystem(w, grid, village, tick, root = village) {
     if (planWalls(w, grid, village, root).n) log(village, tick, 'La aldea trazó una empalizada de madera siguiendo la forma del pueblo');
     return;
   }
-  if (village.oldWall?.length && !wallsPending) {                       // la nueva ya está cerrada: sacan los tramos viejos y guardan los palos
-    const inv = w.get(village.storage, 'Inventory');
-    for (const i of village.oldWall) { const k = grid.built[i]; if (!WALL_KINDS.has(k)) continue; demolish(grid, i % grid.w, (i / grid.w) | 0); if (inv) { const it = k === BUILD.WALL ? 'stone' : 'wood'; inv.items[it] = (inv.items[it] ?? 0) + 1; } }
-    village.oldWall = [];
-    log(village, tick, 'Desarmaron los tramos de muralla que quedaron adentro del pueblo y guardaron el material');
+  if (village.walled && (village.wallRule !== RULE || village.wallMates?.some(id => !sameRealm(villageById(root, id), village)))) {   // muralla de una versión vieja, o el vecino ya no es del reino y hay que cerrarse
+    planWalls(w, grid, village, root);
+    log(village, tick, 'La aldea enderezó su muralla: desarmaron los tramos que sobraban y guardaron el material');
+    return;
   }
   if (village.walled && tick % TICKS_PER_DAY === 0) {                  // una vez por día: ¿quedó algo afuera?
     const inside = new Set(village.wallFor ?? []), mask = wallMask(grid, village), out = i => !mask?.[i];
     const outside = covered(w, grid, village).filter(e => { const [x, y] = posOf(w, e); return mask ? out(y * grid.w + x) && !inside.has(e) : !inside.has(e); });
-    const grown = mask ? fieldTiles(grid, village).filter(out).length : 0;
+    const grown = mask ? fieldTiles(grid, village, root).filter(out).length : 0;
     if (outside.length || grown > 8) {                        // casas nuevas afuera, o campos y corrales que quedaron afuera
       const r = planWalls(w, grid, village, root);
       if (r.n) log(village, tick, outside.length ? `El pueblo creció fuera de la muralla: la amplían para cubrir ${outside.length > 1 ? `${outside.length} edificios nuevos` : 'un edificio nuevo'}`

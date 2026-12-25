@@ -56,7 +56,7 @@ function bigShapes(grid, w) {
   for (const c of grid.caves ?? []) add(box('cave', c.x - 1.8, c.y - 1.5, c.x + 2.8, c.y + 0.9), [c.x, c.y]);
   for (const o of grid.bearDens ?? []) if (o.cave == null) add(box('den', o.x - 0.6, o.y - 0.3, o.x + 1.6, o.y + 0.85), [o.x, o.y]);
   for (const n of grid.swallowNests ?? []) if (n.on === 'rock' && !n.gone) add(ell('crag', n.x, n.y - 0.12, 0.55, 0.22));
-  for (const a of grid.anthills ?? []) if (!a.dead) add(ell('anthill', a.x + 0.5, a.y + 0.72, 0.45, 0.2));
+  for (const a of grid.anthills ?? []) if (!a.dead) add(ell('anthill', a.x + 0.56, a.y + 0.72, 0.3, 0.15));
   Object.defineProperty(grid, '_solid', { value: { w, n, at: now, map: at, cost }, writable: true, configurable: true, enumerable: false });
   return grid._solid;
 }

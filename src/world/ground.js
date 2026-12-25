@@ -2,7 +2,7 @@
 // construir, los aldeanos miran qué hay: nadie ara encima de la cueva de un oso ni levanta la casa al lado de su puerta.
 import { B } from './biomes.js';
 import { CASTLE, CASTLE_AIR, HOUSE, waterIn } from './dry-land.js';
-import { nearRock, rockMass } from '../render/mountain.js?v=286';   // la forma de la sierra (cuentas, no dibujo)
+import { nearRock, rockMass } from '../render/mountain.js?v=288';   // la forma de la sierra (cuentas, no dibujo)
 import { findPath } from '../ai/pathfinding.js';
 
 // El dibujo de la cueva ocupa 5 casillas de ancho y 3 de alto (de c.y - 2 a c.y), con la boca hacia abajo.
@@ -107,37 +107,4 @@ export function campNear(grid, x, y, reach = 24, free = null) {
   }
   if (free) return null;
   return [x, y];                                                            // pura montaña alrededor: se quedan donde están
-}
-
-// La muralla tampoco sube a la roca: la bordea del lado del pueblo. Un peñasco suelto entre las casas queda adentro.
-export function carveRock(grid, m, [x0, y0, x1, y1]) {
-  const W = grid.w, queue = [], rock = (x, y) => m[y * W + x] && onRock(grid, x, y);
-  const out = (x, y) => { m[y * W + x] = 0; queue.push([x, y]); };
-  const edge = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy) && !m[(y + dy) * W + x + dx]) return true; return false; };
-  const start = [];
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (rock(x, y) && edge(x, y)) start.push([x, y]);
-  for (const [x, y] of start) if (m[y * W + x]) out(x, y);
-  while (queue.length) {
-    const [x, y] = queue.pop();
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy) && rock(x + dx, y + dy)) out(x + dx, y + dy);
-  }
-}
-
-// La muralla no pasa por encima de una cueva ni la deja adentro: se mete hacia el pueblo y la rodea por fuera.
-// m: casillas de adentro; keep: casillas del pueblo (casas y campos) que tienen que quedar adentro.
-export function carveDens(grid, m, box, [cx, cy], keep) {
-  const [x0, y0, x1, y1] = box, W = grid.w;
-  for (const c of [...(grid.caves ?? []), ...(grid.bearDens ?? [])]) {
-    const d = Math.hypot(c.x - cx, c.y - cy);
-    if (d < 7 || c.x < x0 - 4 || c.x > x1 + 4 || c.y < y0 - 4 || c.y > y1 + 4) continue;
-    const ux = (c.x - cx) / d, uy = (c.y - cy) / d, out = [];
-    let ok = true;
-    for (let y = y0; y <= y1 && ok; y++) for (let x = x0; x <= x1; x++) {
-      const i = y * W + x, rx = x - cx, ry = y - cy;
-      if (!m[i] || !(inCave(c, x, y, 3, 1, 3) || (rx * ux + ry * uy >= d && Math.abs(rx * uy - ry * ux) <= 3.5))) continue;   // la cueva y lo que queda detrás
-      if (keep.has(i)) { ok = false; break; }
-      out.push(i);
-    }
-    if (ok) for (const i of out) m[i] = 0;
-  }
 }
