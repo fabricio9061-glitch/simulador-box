@@ -57,7 +57,6 @@ export function heronDraw(c, s, t) {
   if (c.s === 'roost' || c.s === 'nest') {                                     // encogida arriba del árbol
     const key = `r${closed ? 1 : 0}${young ? 1 : 0}${c.s === 'nest' ? 1 : 0}`;
     const img = bake(s, key, 20, 16, () => {
-      if (c.s === 'nest' && !young) { voval(9, 13, 8, 2.2, { base: '#7a5634', back: '#97703f', belly: '#5a3c22' }); line(1, 12, 5, 13, '#a88050'); line(10, 13, 15, 12, '#a88050'); }   // el nido de ramitas
       body(4, 6, young); neck([[13, 8], [14.4, 6.4], [13.6, 4.6]], false); head(12, 2, closed, young, true);
       if (c.s !== 'nest') { R(7, 12, 1, 2, L); R(10, 12, 1, 2, LD); }
     });

@@ -59,7 +59,7 @@ export class Grid {
     if ((this.lava && this.lava[i] > 0.02) || this.cone?.[i] === 1) return false;
     return COST[this.map.bio[i]] !== Infinity || (!!this.lakeWet && this.lakeId[i] >= 0 && !this.lakeWet[i]);
   }
-  grassMax(i) { return this.basalt?.[i] ? GRASS_MAX[this.map.bio[i]] * basaltGrass(this, i) : GRASS_MAX[this.map.bio[i]]; }
+  grassMax(i) { return this.rocky?.[i] ? 0 : this.basalt?.[i] ? GRASS_MAX[this.map.bio[i]] * basaltGrass(this, i) : GRASS_MAX[this.map.bio[i]]; }
   // Casilla transitable al azar cuyo bioma esté en la lista (o cualquiera si no hay lista).
   randomTile(rng, biomes = null, tries = 4000) {
     for (let k = 0; k < tries; k++) {
