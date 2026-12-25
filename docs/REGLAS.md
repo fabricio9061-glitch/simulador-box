@@ -55,6 +55,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Tienen que verse del mismo estilo que los animales (no cabezones).
 
 - Los reinos compiten por los recursos: "Sacar recursos en tierra ajena traería conflictos. que compitan por recursos" (25 dic 2026). El conflicto sale de hechos que se ven (alguien sacó algo y lo vieron), nunca de incidentes inventados.
+- **Construir en la tierra del otro le saca ese pedazo de frontera** (25 dic: "al construir sobre el otro territorio pierda frontera"). También aprobó que perder un campo sembrado ofenda y que un aldeano con hambre pueda robar trigo del otro lado (v321).
 
 ## Los animales
 

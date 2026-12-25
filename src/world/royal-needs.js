@@ -16,7 +16,7 @@ import { nameOf } from './family.js';
 import { demand } from './build.js';
 import { canQuarry } from './quarry.js';
 import { callSettlers } from './settlers.js?v=319';
-import { SOME, THE, claimAt, log, tell } from './claims.js?v=319';
+import { SOME, THE, claimAt, log, tell } from './claims.js?v=321';
 
 const TPD = TICKS_PER_DAY, HOST = 8, KIND = { stone: 1, iron: 2, gold: 3, obsidian: 4 }, FOODS = ['bread', 'wheat', 'berries', 'fish', 'meat', ...GOOD_FOOD_LIST];
 const inv = (w, v) => (v.storage != null ? w.get(v.storage, 'Inventory') : null);

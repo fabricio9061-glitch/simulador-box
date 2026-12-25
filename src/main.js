@@ -110,7 +110,8 @@ import { townSystem } from './world/town.js';
 import { streetSystem } from './world/townplan.js';
 import { troubleSystem } from './world/den-trouble.js';
 import { settlerSystem, leaveText } from './world/settlers.js?v=319';
-import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=319';
+import { encroachSystem } from './world/encroach.js?v=321';
+import { claimSystem, claimText, grudgeText, THE } from './world/claims.js?v=321';
 import { needSystem, needText, settleWars } from './world/royal-needs.js?v=319';
 import { drawMarksFar } from './render/landmarks.js?v=319';
 import { tradeSystem } from './world/trade.js';
@@ -162,7 +163,7 @@ import * as feats from './core/achievements.js?v=319';
 import { medal } from './ui/medals.js?v=320';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 320;
+export const VERSION = 321;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -616,6 +617,7 @@ function villageSystems(tick, towns) {
   arrivals(tick);
   if (tick % 100 === 0) for (const v of allVillages(village)) campfire(tick, v);
   territorySystem(grid, village, tick);
+  encroachSystem(world, grid, village, tick);                     // quién construye del otro lado de la frontera
   claimSystem(world, grid, village, rng, tick);                    // de quién es cada veta, y quién saca en lo ajeno
   if (tick % 600 === 0) paintFactions(world, village);
   if (tick % 300 === 0) { crownSystem(world, village, tick); revolts(revoltSystem(world, grid, village, rng, tick), tick); }
@@ -1670,8 +1672,11 @@ function farmCard(i) {
     : g > ROT_DAYS * 0.6 ? `¡Se está pasando! Se pierde en ${days(ROT_DAYS - g)}` : 'Maduro: listo para cosechar';
   let hurt = 0; for (const j of seen) hurt += cropHurt(grid, j);
   const pests = hurt / Math.max(1, n) > 0.02 ? ` · comido por plagas ${Math.round(cropHurt(grid, i) * 100)}%` : '';
+  const own = new Map(); if (village && grid.terr) for (const j of seen) { const o = grid.terr[j]; if (o >= 0) own.set(o, (own.get(o) ?? 0) + 1); }   // de quién es cada parte
+  const named = o => factionOf(villageById(village, o)).name, mine = grid.terr?.[i] ?? -1, whose = mine < 0 || !village ? '' : own.size < 2 ? `<p>Es de <b>${named(mine)}</b>.</p>`
+    : `<p>Esta parte es de <b>${named(mine)}</b>. El campo está repartido: ${[...own].sort((a, b) => b[1] - a[1]).map(([o, k]) => `${named(o)} ${k}`).join(', ')}. Cada pueblo trabaja solo su lado.</p>`;
   return { img: landIcon('farm'), title: other ? `Campo de ${crop.name}` : 'Campo de trigo', act: act + pests, sub: n === 1 ? 'Una casilla' : `${n} casillas en este campo`,
-    body: other ? `<p>${crop.id === 'sunflower' ? 'Los granjeros guardan semillas de los girasoles y las vuelven a sembrar. Cada casilla da 5 semillas, y con 5 la prensa hace 2 de aceite.' : 'Cada casilla da 4 de algodón, que ya trae las semillas adentro. Sirve para tejer abrigos y para las vendas del sanador.'} Se siembra solo cuando el pan está asegurado. Crece en unos ${GROW_DAYS} días y en invierno se detiene. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días.</p>` : `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 5 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido en primavera, con lluvia y en la pradera; en invierno se detiene. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla.</p>` };
+    body: whose + (other ? `<p>${crop.id === 'sunflower' ? 'Los granjeros guardan semillas de los girasoles y las vuelven a sembrar. Cada casilla da 5 semillas, y con 5 la prensa hace 2 de aceite.' : 'Cada casilla da 4 de algodón, que ya trae las semillas adentro. Sirve para tejer abrigos y para las vendas del sanador.'} Se siembra solo cuando el pan está asegurado. Crece en unos ${GROW_DAYS} días y en invierno se detiene. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días.</p>` : `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 5 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido en primavera, con lluvia y en la pradera; en invierno se detiene. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla.</p>`) };
 }
 // Ficha de un pez que nada bajo el agua. Cada pez es parte de la población de su lago (o del mar): la ficha dice cuántos
 // quedan, de qué viven y quién se los come.

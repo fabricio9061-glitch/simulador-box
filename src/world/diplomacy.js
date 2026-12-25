@@ -30,11 +30,12 @@ export function setState(root, a, b, state, tick, why = '') {
 }
 
 // Si vienen de sacarse cosas en la tierra del otro, la guerra es por eso.
-const THING = { wood: 'madera', stone: 'piedra', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', berries: 'bayas' };
+const THING = { wood: 'madera', stone: 'piedra', iron: 'hierro', gold: 'oro', obsidian: 'obsidiana', berries: 'bayas', wheat: 'trigo' };
 function overWhat(a, b, ra, rb) {
   const n = r => Object.values(r.taken ?? {}).reduce((x, y) => x + y, 0), [v, o, r] = n(ra) >= n(rb) ? [a, b, ra] : [b, a, rb];
   if (n(r) < 2) return '';
   const item = Object.entries(r.taken).sort((x, y) => y[1] - x[1])[0][0];
+  if (item === 'land' || item === 'field') return `: ${factionOf(v).name} no perdona que ${factionOf(o).name} se quede con ${item === 'land' ? 'su tierra' : 'sus campos'}`;
   return `: ${factionOf(v).name} no perdona que gente de ${factionOf(o).name} le saque ${THING[item] ?? 'cosas'} en su tierra`;
 }
 

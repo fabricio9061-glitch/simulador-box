@@ -5,6 +5,7 @@ import { canSettle } from './ground.js';
 import { chooseSite } from './townplan.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { landSite, startGrab } from './encroach.js?v=321';
 import { makeBarracks } from './military.js';
 import { makeWorkshop } from './workshops.js';
 import { makeDock } from './fishing.js';
@@ -172,7 +173,7 @@ export function housingSystem(w, grid, village, tick) {
   const pending = grid.planList.filter(i => grid.plan[i] === BUILD.HUT && grid.planOwner[i] === (village.id ?? 0)).length;
   const camped = w.get(village.storage, 'Structure')?.kind !== 'stash';    // modo Dios: primero el campamento, después las chozas
   if (camped && village.auto !== false && people + 2 > beds + pending * BEDS_PER_HUT && pending < 1 + Math.floor(people / 12)) {   // un pueblo grande levanta varias a la vez; desde cero las traza el jugador
-    const site = hutSite(grid, village);
-    if (site) placePlan(grid, site[0], site[1], BUILD.HUT, village.id ?? 0);
+    const over = landSite(grid, village, tick), site = over ?? hutSite(grid, village);   // si quien manda se anima, del otro lado de la frontera (encroach.js)
+    if (site && placePlan(grid, site[0], site[1], BUILD.HUT, village.id ?? 0) && over) startGrab(grid, village, site[1] * grid.w + site[0], tick);
   }
 }
