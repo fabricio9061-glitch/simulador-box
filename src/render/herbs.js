@@ -3,11 +3,12 @@
 // cada mata es lo que tiene de verdad (grid.fruit): los capullos abiertos, las flores o las hojas que todavía no juntaron.
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=302';
-import { windAt } from './grass.js?v=302';
+import { half } from './plants.js?v=303';
+import { windAt } from './grass.js?v=303';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
 import { plantOf, fruitLevel } from '../world/harvest.js';
+import { rimOf } from './pick-rim.js';
 
 const UP = 14, GREEN = ['#22503a', '#35703c', '#52963f', '#84bc50', '#b6d870'], DRY = ['#4c3a30', '#6e5238', '#957444', '#b8985a', '#d6bc7c'];
 const memo = new Map(), kept = (k, f) => { let c = memo.get(k); if (!c) memo.set(k, c = f()); return c; };
@@ -84,9 +85,22 @@ export function drawRow(ctx, grid, i, row, x, y, t, fr, far = false) {
 
 // ---- al ras del suelo: las matas silvestres o plantadas y la fruta caída ----
 const FALL = { apple: ['#e2553c', '#8a2434'], cherry: ['#d23a50', '#701634'], orange: ['#f2952e', '#a8521c'], walnut: ['#b08a52', '#5c4230'], banana: ['#ecca48', '#94701c'], coconut: ['#94704c', '#4a3228'] };
+// Cuál es el dibujo de una mata y cuánto está corrida de su casilla, en píxeles de arte. null: ahora no se ve.
+function herbArt(grid, i, snowy, fr) {
+  const p = plantOf(grid, i), season = grid.season ?? 0, tx = i % grid.w, ty = (i / grid.w) | 0, seed = grid.map.seed ?? 0;
+  if (!p?.herb || ((p.id === 'chamomile' || p.id === 'mint') && (season === 3 || snowy > 0.5))) return null;   // la manzanilla y la menta pasan el invierno bajo tierra
+  return { img: herbTile(p.id, fruitLevel(grid, i), Math.floor(hash(tx, ty, seed + 961) * 6), fr, p.id === 'cotton' && season >= 2),
+    dx: Math.round((hash(tx, ty, seed + 962) - 0.5) * 6), dy: Math.round((hash(tx, ty, seed + 963) - 0.5) * 4) };
+}
+// Qué parte del mapa ocupa el dibujo de la mata, en casillas (para tocarla).
+export function herbSeen(grid, i, snowy) {
+  const a = herbArt(grid, i, snowy, 1); if (!a) return null;
+  const b = rimOf(a.img), tx = i % grid.w, ty = (i / grid.w) | 0;
+  return { x0: tx + (a.dx + b.x0) / 16, x1: tx + (a.dx + b.x1) / 16, y0: ty + (a.dy - UP + b.y0) / 16, y1: ty + (a.dy - UP + b.y1) / 16 };
+}
 export function drawHerbs(ctx, grid, cam, vw, vh, snowy, now = 0, picked = -1) {
   if (!grid.plantList || cam.z < 1.1) return;
-  const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8, W = grid.w, season = grid.season ?? 0, seed = grid.map.seed ?? 0;
+  const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8, W = grid.w;
   for (const i of grid.plantList) {
     const tx = i % W, ty = (i / W) | 0, x = cam.x + tx * t, y = cam.y + ty * t; if (x < -t || y < -t || x > vw + t || y > vh + 2 * t) continue;
     if (grid.tree[i]) {
@@ -95,10 +109,9 @@ export function drawHerbs(ctx, grid, cam, vw, vh, snowy, now = 0, picked = -1) {
       for (let k = 0; k < n; k++) { const a = hash(tx + k, ty, 71) * 6.28, d = 5 + hash(tx, ty + k, 72) * 6, X = x + (8 + Math.round(Math.cos(a) * d)) * S, Y = y + (15 + Math.round(Math.sin(a) * d * 0.45)) * S; ctx.fillStyle = 'rgba(20,28,40,.3)'; ctx.fillRect(X, Y + (big - 1) * S, (big + 1) * S, S); ctx.fillStyle = C[1]; ctx.fillRect(X, Y, big * S, big * S); ctx.fillStyle = C[0]; ctx.fillRect(X, Y, (big - 1) * S, (big - 1) * S); }
       continue;
     }
-    const p = plantOf(grid, i); if (!p?.herb || ((p.id === 'chamomile' || p.id === 'mint') && (season === 3 || snowy > 0.5))) continue;   // la manzanilla y la menta pasan el invierno bajo tierra
-    const img = herbTile(p.id, fruitLevel(grid, i), Math.floor(hash(tx, ty, seed + 961) * 6), hd ? windAt(tx, ty, now / 1000) : 1, p.id === 'cotton' && season >= 2);
-    const X = x + Math.round((hash(tx, ty, seed + 962) - 0.5) * 6) * S, Y = y + Math.round((hash(tx, ty, seed + 963) - 0.5) * 4) * S;
-    ctx.drawImage(hd ? img : half(img), X, Y - UP * S, t, t + UP * S);
-    if (i === picked) { ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = Math.max(1, S); ctx.strokeRect(X + S, Y - 2 * S, t - 2 * S, t); }
+    const a = herbArt(grid, i, snowy, hd ? windAt(tx, ty, now / 1000) : 1); if (!a) continue;
+    const X = x + a.dx * S, Y = y + (a.dy - UP) * S;
+    ctx.drawImage(hd || i === picked ? a.img : half(a.img), X, Y, t, t + UP * S);
+    if (i === picked) { const r = rimOf(a.img).c; ctx.drawImage(r, X - S, Y - S, r.width * S, r.height * S); }
   }
 }

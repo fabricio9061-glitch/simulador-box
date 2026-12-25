@@ -1,16 +1,16 @@
 import { killText, carcassText } from './ai/larder.js';
 import { critName } from './world/remains.js';
-import { drawClouds } from './render/clouds.js?v=302';
-import { iconURL, iconCanvas } from './ui/icons.js?v=302';
-import { landIcon } from './ui/icons-land.js?v=302';
-import { townIcon } from './ui/icons-town.js?v=302';
+import { drawClouds } from './render/clouds.js?v=303';
+import { iconURL, iconCanvas } from './ui/icons.js?v=303';
+import { landIcon } from './ui/icons-land.js?v=303';
+import { townIcon } from './ui/icons-town.js?v=303';
 import { lessonsText } from './ai/learning.js';
 import { relationsText } from './ai/relations.js';
 import { humanMindText } from './ai/human-mind.js';
 import { critterEthText } from './ai/critter-ethology.js';
 import { bodyText } from './ai/body.js';
-import { iconHD, fitIcon } from './ui/icons-hd.js?v=302';
-import { lifeIcon } from './ui/icons-life.js?v=302';
+import { iconHD, fitIcon } from './ui/icons-hd.js?v=303';
+import { lifeIcon } from './ui/icons-life.js?v=303';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
@@ -21,23 +21,24 @@ import { dangerSystem } from './world/danger.js';
 import { World } from './core/ecs.js';
 import { weatherSystem, snowCover, SEASONS, seasonIndex, growMul } from './world/seasons.js';
 import { drawWeather, drawStorm, drawNightLights, drawDangers } from './render/weather.js';
-import { drawBurnt, drawFires } from './render/fire.js?v=302';
+import { drawBurnt, drawFires } from './render/fire.js?v=303';
 import { fireSystem } from './world/fire.js';
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
-import { drawVolcanoes, drawCraters } from './render/volcano.js?v=302';
-import { drawLava } from './render/lava.js?v=302';
-import { initOres, ORE_NAME } from './world/ores.js';
+import { drawVolcanoes, drawCraters } from './render/volcano.js?v=303';
+import { drawLava } from './render/lava.js?v=303';
+import { initOres, ORE, ORE_NAME, ORE_ITEM, ORE_HITS } from './world/ores.js';
+import { onRock, onCave } from './world/ground.js';
 import { initCaves, caveAt } from './world/caves.js';
 import { tidyGround } from './world/spacing.js';
 import { insectSystem, initFlowers, initHives, initAnthills, plantFlowers, placeHive, placeAnthill, releaseBugs, hiveAt, hiveText, hiveSeen, anthillAt, anthillText, HONEY_MAX, BEES_MAX, ANTS_MAX, KEPT_MAX, flowerText, bugAt, bugNear, bugInfo, bugCounts } from './world/insects.js';
 import { animalLifeSystem, lifeText, social } from './world/animal-life.js';
 import { humanNeedsSystem, wellSystem, needsText } from './world/human-needs.js';
 import { commonsSystem, canPlaza } from './world/commons.js';
-import { drawHerbs } from './render/herbs.js?v=302';
+import { drawHerbs, herbSeen } from './render/herbs.js?v=303';
 import { initHarvest, harvestSystem, plantOf, fruitLevel } from './world/harvest.js';
 import { PLANTS, CROPS, GOODS, GOOD_NAMES, GOOD_ONE, GOOD_FOOD_LIST, FRUIT_SHAPES } from './data/harvest.js';
-import { drawFlowers } from './render/flowers.js?v=302';
-import { drawHivesFar, drawBugs } from './render/insects.js?v=302';
+import { drawFlowers, flowerSeen } from './render/flowers.js?v=303';
+import { drawHivesFar, drawBugs } from './render/insects.js?v=303';
 import { burrowAt } from './world/burrows.js';
 import { warrenSystem, warrenText, burrowCard } from './world/warren.js';
 import { denText } from './world/fox-den.js';
@@ -49,9 +50,9 @@ import { shoalText } from './world/pond-life.js';
 import { duckText } from './world/critters.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, nearestLand } from './world/critters.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=149';
-import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=302';
+import { drawCritters, drawCritterGlow, swimFishNear } from './render/critters.js?v=303';
 import { planktonMean } from './world/plankton.js';
-import { drawAlgae } from './render/algae.js?v=302';
+import { drawAlgae } from './render/algae.js?v=303';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
 import { thoughtE, thoughtP, thoughtC, planText, mapText, driftText } from './ai/inner.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
@@ -69,7 +70,7 @@ import { GameClock, SPEEDS, TICKS_PER_DAY } from './core/time.js';
 import { makeRng, hash } from './core/rng.js';
 import { generateTerrain, classify, brush } from './world/terrain.js';
 import { BIOMES, B, FIRST_LAND } from './world/biomes.js';
-import { Grid } from './world/grid.js';
+import { Grid, BERRY_MAX } from './world/grid.js';
 import { findPath } from './ai/pathfinding.js';
 import { SPECIES } from './data/species.js';
 import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
@@ -88,9 +89,9 @@ import { farmSystem, zoneFarm, FARM, expandFarms, GROW_DAYS, ROT_DAYS, cropHurt 
 import { treeSystem, plantTrees, treeAt, SAPLING_TICKS, ROT_TICKS } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
-import { societySystem, temperLabel } from './world/society.js?v=302';
-import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=302';
-import { TOWN_NAMES, setRealms, freeStrangers, foundRealm, townsOf, capitalsOf, isCapital, realmId, realmName, rankLabel, crownSystem } from './world/realm.js?v=302';
+import { societySystem, temperLabel } from './world/society.js?v=303';
+import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=303';
+import { TOWN_NAMES, setRealms, freeStrangers, foundRealm, townsOf, capitalsOf, isCapital, realmId, realmName, rankLabel, crownSystem } from './world/realm.js?v=303';
 import { workshopSystem, spoilSystem } from './world/workshops.js';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { memorialSystem, killedBy } from './world/memorial.js';
@@ -99,7 +100,7 @@ import { stressSystem, stressText, BREAKS } from './world/stress.js';
 import { initFish, fishSystem, boatSystem, canDock, rescueStranded, BOATS } from './world/fishing.js';
 import { techSystem, isUnlocked, TECH } from './world/tech.js';
 import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
-import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, bigKind, BUILD } from './world/build.js';
+import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, RESOURCES, bigKind, BUILD } from './world/build.js';
 import { roadSystem, roadCounts } from './world/roads.js';
 import { townSystem } from './world/town.js';
 import { streetSystem } from './world/townplan.js';
@@ -117,38 +118,38 @@ import { socialTick, humanTasteText } from './ai/social.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { ecsOut, landedOn } from './world/anywhere.js';
 import { bareRock } from './world/bare-rock.js';
-import { deathSystem } from './systems/death.js?v=302';
+import { deathSystem } from './systems/death.js?v=303';
 import { TILE } from './render/terrain-render.js?v=239';
-import { farTrees, bushSum } from './render/plants-far.js?v=302';
-import { drawEntities, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=302';
-import { drawOres } from './render/ores.js?v=302';
+import { farTrees, bushSum } from './render/plants-far.js?v=303';
+import { drawEntities, drawParticles, drawBeams, drawnAt, setPicked } from './render/entity-render.js?v=303';
+import { drawOres } from './render/ores.js?v=303';
 import { raiseHeights, offWalls } from './world/height.js';
 import { onFoot } from './world/solid.js';
-import { syncGround, syncFields, syncDigs, digOf, groundCanvas, snowCanvas } from './render/ground.js?v=302';
-import { drawNests } from './render/nests.js?v=302';
-import { drawDigPick } from './render/diggings.js?v=302';
-import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=302';
-import { drawGrass } from './render/grass.js?v=302';
+import { syncGround, syncFields, syncDigs, digOf, rockSprite, groundCanvas, snowCanvas } from './render/ground.js?v=303';
+import { drawNests } from './render/nests.js?v=303';
+import { drawDigPick, rockPatch, fieldPatch } from './render/diggings.js?v=303';
+import { syncWater, drawWaterBody, drawWaterMotion, drawOpenWater, waterBody } from './render/water.js?v=303';
+import { drawGrass } from './render/grass.js?v=303';
 import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z } from './render/hd.js';
-import { humanFrame } from './render/rig-human.js?v=302';
-import { dressed } from './render/realm-cloth.js?v=302';
-import { beastFrame } from './render/beasts.js?v=302';
+import { humanFrame } from './render/rig-human.js?v=303';
+import { dressed } from './render/realm-cloth.js?v=303';
+import { beastFrame } from './render/beasts.js?v=303';
 import { Camera } from './render/camera.js';
-import { Shaders } from './render/shaders.js?v=302';
+import { Shaders } from './render/shaders.js?v=303';
 import { GpuPainter } from './render/gpu.js?v=240';
-import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=302';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { TOOLS, buildPanel, buildRadial } from './ui/tools.js?v=303';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { serialize, deserialize } from './core/save.js';
 import * as worlds from './core/worlds.js?v=237';
 import { settings, setSetting } from './core/settings.js?v=242';
-import { createSound } from './audio/life.js?v=302';
-import { buildMenu } from './ui/menu.js?v=302';
-import { check as checkFeats } from './world/feats.js?v=302';
-import * as feats from './core/achievements.js?v=302';
-import { medal } from './ui/medals.js?v=302';
+import { createSound } from './audio/life.js?v=303';
+import { buildMenu } from './ui/menu.js?v=303';
+import { check as checkFeats } from './world/feats.js?v=303';
+import * as feats from './core/achievements.js?v=303';
+import { medal } from './ui/medals.js?v=303';
 
 // Versión del juego (se ve en el menú principal): sirve para saber si el navegador cargó lo último.
-export const VERSION = 302;
+export const VERSION = 303;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx2d = cv.getContext('2d');
 const glCv = $('gl'), topCv = $('top2d'), topCtx = topCv.getContext('2d');   // shaders, y encima lo que se lee siempre igual (carteles)
@@ -711,8 +712,8 @@ function draw() {
   drawCraters(ctx, grid, cam, now, vw, vh, clock.darkness());
   if (cam.z < HD_Z) drawOres(ctx, grid, cam, now, vw, vh, snowy);            // de cerca se ordenan con árboles y animales (drawEntities)
   drawNests(ctx, cam, vw, vh, snowy, now);
-  drawFlowers(ctx, grid, cam, vw, vh, snowy, now); drawHerbs(ctx, grid, cam, vw, vh, snowy, now, thing?.k === 'herb' ? thing.i : -1);   // matas útiles y fruta caída
-  if (thing?.k === 'anthill') drawDigPick(ctx, cam, digOf(`ant${thing.o.x},${thing.o.y}`)); else if (thing?.k === 'burrow') drawDigPick(ctx, cam, digOf('bur' + thing.o.id));   // hormigueros, madrigueras y nidos son parte del suelo: solo falta el borde del elegido
+  drawFlowers(ctx, grid, cam, vw, vh, snowy, now, thing?.k === 'herb' ? thing.i : -1); drawHerbs(ctx, grid, cam, vw, vh, snowy, now, thing?.k === 'herb' ? thing.i : -1);   // matas útiles y fruta caída
+  if (thing?.k === 'anthill') drawDigPick(ctx, cam, digOf(`ant${thing.o.x},${thing.o.y}`)); else if (thing?.k === 'burrow') drawDigPick(ctx, cam, digOf('bur' + thing.o.id)); else if (thing?.k === 'ore') drawDigPick(ctx, cam, digOf('ore' + thing.i)); else if (thing?.k === 'sierra') drawDigPick(ctx, cam, (thing.w ??= rockPatch(grid, thing.i)));   // hormigueros, madrigueras y nidos son parte del suelo: solo falta el borde del elegido
   drawAlgae(ctx, grid, cam, vw, vh, now);                                   // algas en el agua bajita de la orilla
   drawBugs(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing?.k === 'bug' ? thing.o : null);   // hormigas, saltamontes y mariposas posadas: a ras del suelo
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'ground', thing);   // patos en el agua, ranas en la orilla, peces y ondas
@@ -725,6 +726,11 @@ function draw() {
   if (showScent) drawScentLayer(ctx, cam, map.W, map.H, clock.tick, grid.wind ?? windAt(grid, clock.tick), now);   // la bruma de olores (debajo de los animales)
   setPicked(thing);
   drawEntities(ctx, world, cam, selected, now, grid, clock.alpha);
+  if (thing?.k === 'farm' && grid.farm[thing.i]) {                     // el borde del campo elegido, por encima de las plantas
+    const top = CROPS[grid.crop?.[thing.i] ?? 0].id === 'cotton' ? 3 : 6, st = grid.farm[thing.i], up = st === FARM.RIPE ? top : st === FARM.SOWN ? Math.round(grid.growth[thing.i] * top) : 0, sig = `${grid.farmList.length},${up}`;
+    if (thing.sig !== sig) { thing.sig = sig; thing.w = fieldPatch(grid, fieldTiles(thing.i), up); }
+    drawDigPick(ctx, cam, thing.w);
+  }
   drawCritters(ctx, grid, cam, vw, vh, now, clock.darkness(), 'farm', thing);     // las ranas o bichos que andan por el huerto, sobre las plantas
   setWind(grid.wind ?? windAt(grid, clock.tick));
   if (typeof selected === 'number') drawMind(ctx, world, cam, selected, clock.alpha, clock.tick);   // lo que ve, oye y recuerda el animal elegido (encima de los árboles)
@@ -1184,7 +1190,7 @@ function showInfo(sx, sy) {
     const pn = grid.pen?.[i] ?? -1, pen = pn >= 0 ? ` · corral (${grid.pens[pn].cows} de ${grid.pens[pn].cap} vacas)` : '';
     const pl = grid.plan[i], k = KINDS[pl || grid.built[i]];
     const build = pl ? ` · plano de ${k.name.toLowerCase()} (${ITEM_NAMES[k.item]} ${grid.planHave[i]}/${k.need})` : k ? ` · ${k.name.toLowerCase()}` : '';
-    const ore = grid.ore?.[i] ? ` · ${ORE_NAME[grid.ore[i]].toLowerCase()} (${grid.oreLeft[i]} golpes)` : '';
+    const ore = grid.ore?.[i] ? ` · ${ORE_NAME[grid.ore[i]].toLowerCase()} (quedan ${oreHas(i)} de ${ITEM_NAMES[ORE_ITEM[grid.ore[i]]]})` : '';
     const ck = caveAt(grid, tx, ty), bats = ck < 0 ? 0 : caveBats(grid, ck), od = bearDenAt(grid, tx + 0.5, ty + 0.35, 0.9);
     const cave = (ck < 0 ? '' : ` · <b>${grid.caves[ck].name}</b> (${[caveBears(world, grid, ck, clock.tick).act.toLowerCase(), bats ? `${bats} ${bats === 1 ? 'murciélago' : 'murciélagos'}` : ''].filter(Boolean).join(' · ') || 'vacía'})`) + (od ? ` · <b>Osera ${od.name}</b> (${bearDenAct(world, grid, od).toLowerCase()})` : '');
     const hv = hiveAt(grid, tx, ty), ah = anthillAt(grid, tx, ty), bees = (hv ? ` · ${hiveText(hv)}` : '') + (ah ? ` · ${anthillText(ah)}` : '') + flowerText(grid, i) + (grid.herb?.[i] ? ` · ${plantOf(grid, i)?.name.toLowerCase() ?? ''}` : '');
@@ -1426,11 +1432,13 @@ function clutchCard(t) {
 }
 function thingAt(sx, sy) {
   const [wx, wy] = worldAt(sx, sy), r = touchR();
-  const c = critterNear(grid, wx, wy, r); if (c) return { k: 'critter', o: c, d: Math.hypot(c.x - wx, c.y - c.z - 0.2 - wy) };   // con cualquier zoom, como los animales grandes
+  const stone = oreNear(wx, wy, 0.75), free = t => !stone || t.d < stone.d;   // justo encima de una piedra o de una veta: gana, salvo que haya un bicho más cerca del dedo
+  const c = critterNear(grid, wx, wy, r), ct = c && { k: 'critter', o: c, d: Math.hypot(c.x - wx, c.y - c.z - 0.2 - wy) }; if (ct && free(ct)) return ct;   // con cualquier zoom, como los animales grandes
   if (cam.z >= HD_Z * 0.8) {                                         // insectos y peces bajo el agua: solo se ven de cerca
-    const b = bugNear(grid, wx, wy, r); if (b) return { k: 'bug', o: b, d: Math.hypot(b.x - wx, b.y - b.z - wy) };
-    const f = swimFishNear(grid, wx, wy, Math.max(0.6, r * 0.8), performance.now()); if (f) return { k: 'swimfish', o: f, d: f.d };   // un pez bajo el agua
+    const b = bugNear(grid, wx, wy, r); if (b) { const t = { k: 'bug', o: b, d: Math.hypot(b.x - wx, b.y - b.z - wy) }; if (free(t)) return t; }
+    const f = swimFishNear(grid, wx, wy, Math.max(0.6, r * 0.8), performance.now()); if (f && free(f)) return { k: 'swimfish', o: f, d: f.d };   // un pez bajo el agua
   }
+  if (stone) return stone;
   const near = (x, y, rr) => Math.hypot(x - wx, y - wy) < Math.max(rr, r);
   const hv = (grid.hives ?? []).find(h => !h.dead && !h.kept && near(...hiveSeen(grid, h), 0.8));   // las del colmenar: se toca el colmenar
   if (hv) { const [hx, hy] = hiveSeen(grid, hv); return { k: 'hive', o: hv, d: Math.hypot(hx - wx, hy - wy) }; }
@@ -1444,19 +1452,56 @@ function thingAt(sx, sy) {
   const ck = (grid.caves ?? []).findIndex(c => near(c.x + 0.5, c.y + 0.2, 1.4)); if (ck >= 0) return { k: 'cave', o: grid.caves[ck], i: ck };
   const vn = nearestVolcano(grid, wx, wy, CONE_R * 0.75); if (vn) return { k: 'volcano', o: vn };
   { const tr = treeHit(wx, wy); if (tr) return tr; }                  // árboles, tocones, brotes, quemados y arbustos de bayas
+  { const o = oreNear(wx, wy, Math.min(r, 2.2)); if (o) return o; }   // de lejos la piedra es más chica que el dedo
   const fx = Math.floor(wx), fy = Math.floor(wy);                   // un campo de trigo (si no hay nada más cerca)
   if (grid.inside(fx, fy) && grid.farm?.[fy * grid.w + fx]) return { k: 'farm', i: fy * grid.w + fx };
+  if (grid.inside(fx, fy) && grid.cone?.[fy * grid.w + fx]) { const v = nearestVolcano(grid, wx, wy, CONE_R * 2); if (v) return { k: 'volcano', o: v }; }   // la ladera
+  if (cam.z >= 1.2 && grid.inside(fx, fy) && isSierra(grid, fy * grid.w + fx)) return { k: 'sierra', i: fy * grid.w + fx };   // la montaña misma
   return null;
+}
+// ---- piedras, vetas y sierra: qué son y cuánto les queda ----
+function oreNear(wx, wy, r) {
+  let best = null, bd = r;
+  for (const i of grid.oreList ?? []) { if (!grid.ore[i]) continue; const d = Math.hypot(i % grid.w + 0.5 - wx, ((i / grid.w) | 0) + 0.5 - wy); if (d < bd) { bd = d; best = i; } }
+  return best == null ? null : { k: 'ore', i: best, d: bd + 0.3 };    // un animal igual de cerca gana
+}
+const oreHas = i => grid.oreLeft[i] * RESOURCES[ORE_ITEM[grid.ore[i]]].amount;
+const oreMax = k => ORE_HITS[k] * RESOURCES[ORE_ITEM[k]].amount;
+const minedBy = i => { for (const e of world.query('Brain', 'Person')) { const j = world.get(e, 'Brain').job; if (j?.tile === i && j.type.startsWith('Mine')) return nameOf(world, e); } return null; };
+const orePic = i => { const w = digOf('ore' + i); if (!w) return null; return (w.url ??= (() => { const c = rockSprite(w, false), d = document.createElement('canvas'), g = d.getContext('2d'); d.width = d.height = 40; g.imageSmoothingEnabled = false; g.drawImage(c, 20 - c.width, 24 - c.height, c.width * 2, c.height * 2); return d.toDataURL(); })()); };
+const ORE_CARD = {
+  [ORE.ROCK]: ['#a9a6ad', 'Un pedazo de roca que asoma del suelo. Los aldeanos la pican para hacer casas, caminos, murallas y herramientas.', 'Cuando se termina, desaparece: la piedra no vuelve a crecer.'],
+  [ORE.IRON]: ['#b07c62', 'Las franjas rojizas son óxido de hierro. Con el hierro la herrería hace hachas, picos y azadas que duran más.', 'La veta es limitada: cuando se termina, hay que buscar otra.'],
+  [ORE.GOLD]: ['#e2b94c', 'Un hilo de oro que corre junto al cuarzo. Los aldeanos lo guardan como tesoro y lo usan para comerciar.', 'Hay muy poco en la isla y no se repone.'],
+  [ORE.OBSIDIAN]: ['#8f80c0', 'Vidrio negro que se forma cuando la lava se enfría de golpe. Tiene un filo muy bueno para herramientas.', 'Se termina, y solo aparece más si el volcán vuelve a echar lava.'],
+};
+function oreCard(i) {
+  const k = grid.ore[i]; if (!k) return null;
+  const n = oreHas(i), max = oreMax(k), it = ITEM_NAMES[ORE_ITEM[k]], who = minedBy(i);
+  let near = 0; for (const j of grid.oreList) if (grid.ore[j] === k) near += oreHas(j);
+  return withBars({ img: orePic(i), title: ORE_NAME[k], act: `${n === 1 ? 'Queda' : 'Quedan'} ${n} de ${it}${who ? ` · la está picando ${who}` : n < max ? ' · ya le sacaron una parte' : ' · sin tocar'}`,
+    body: `<p>${ORE_CARD[k][1]} ${ORE_CARD[k][2]}</p><p>${k === ORE.ROCK ? 'En las piedras sueltas' : 'En las vetas'} de toda la isla ${near === 1 ? 'queda' : 'quedan'} ${near} de ${it}.</p>` }, [[cap(it), n / max, ORE_CARD[k][0]]]);
+}
+// La montaña misma (las cuevas y el volcán tienen su ficha).
+const isSierra = (grid, i) => { const x = i % grid.w, y = (i / grid.w) | 0; return onRock(grid, x, y) && !grid.ore?.[i] && !grid.cone?.[i] && !onCave(grid, x, y); };
+function sierraCard(i) {
+  if (!isSierra(grid, i)) return null;
+  const who = minedBy(i), lava = !!grid.basalt?.[i];
+  return { title: lava ? 'Roca volcánica' : 'Roca de la sierra', act: who ? `La está picando ${who}` : lava ? 'Lava que se enfrió' : `Altura ${Math.max(0, Math.round((map.elev[i] - params.sea) / (1 - params.sea) * 3200))} m`,
+    body: lava ? '<p>Quedó donde pasó la lava. Con el tiempo se cubre de tierra y vuelve a crecer el pasto.</p>' : '<p>La piedra de la montaña. Los aldeanos la pican para hacer casas, caminos, murallas y herramientas. Las franjas rojizas son hierro y los hilos amarillos, oro.</p>' };
 }
 // El árbol (o lo que queda de él) tocado: la copa ocupa unas 2,5 casillas arriba del pie; el más de adelante gana.
 function treeHit(wx, wy) {
-  let best = null;
-  const now = grid.tickNow ?? clock.tick;
+  let best = null, herb = null;
+  const now = grid.tickNow ?? clock.tick, pad = Math.max(0.1, Math.min(0.6, 9 / (TILE * cam.z)));
   for (let ty = Math.floor(wy) + 3; ty >= Math.floor(wy) - 1; ty--) for (let tx = Math.floor(wx) - 1; tx <= Math.floor(wx) + 1; tx++) {
     if (!grid.inside(tx, ty)) continue;
     const i = ty * grid.w + tx, kind = treeAt(grid, i);
     if (grid.bush?.[i] && grid.grassMax?.(i) !== 0 && Math.abs(wx - tx - 0.5) < 0.6 && wy > ty - 0.6 && wy < ty + 1) return { k: 'bush', i, d: Math.hypot(wx - tx - 0.5, wy - ty - 0.4) };
-    if (!grid.tree[i] && !grid.farm[i] && plantOf(grid, i) && !best && Math.abs(wx - tx - 0.5) < 0.6 && wy > ty - 0.3 && wy < ty + 1) best = { k: 'herb', i, ty: ty - 1, d: Math.hypot(wx - tx - 0.5, wy - ty - 0.5) };
+    if (!grid.tree[i] && !grid.farm[i] && plantOf(grid, i)) {        // matas y girasoles: justo lo que ocupa su dibujo, y nada si no se ve
+      const b = herbSeen(grid, i, snowCover(clock.tick)) ?? flowerSeen(grid, i, snowCover(clock.tick));
+      if (b && wx > b.x0 - pad && wx < b.x1 + pad && wy > b.y0 - pad && wy < b.y1 + pad) { const d = Math.hypot(wx - (b.x0 + b.x1) / 2, wy - (b.y0 + b.y1) / 2); if (!herb || d < herb.d) herb = { k: 'herb', i, ty, d }; }
+    }
     if (!kind) continue;
     const standing = grid.tree[i] || (grid.snag?.[i] && (grid.treeCutUntil[i] ?? 0) - now > ROT_TICKS);
     const left = (grid.treeCutUntil[i] ?? 0) - now, low = !standing && left > 0 && !grid.built[i] && !grid.farm[i] && !(left > SAPLING_TICKS && left <= ROT_TICKS && !grid.snag?.[i]);   // el tocón podrido no se ve
@@ -1466,7 +1511,7 @@ function treeHit(wx, wy) {
       if (!best || ty > best.ty || (ty === best.ty && d < best.d)) best = { k: 'tree', i, ty, d };
     }
   }
-  return best;
+  return herb && (!best || herb.ty >= best.ty) ? herb : best;
 }
 const TREE_NAME = { oak: 'Roble', birch: 'Abedul', pine: 'Pino', acacia: 'Acacia', palm: 'Cocotero', bush: 'Arbusto', ...Object.fromEntries(PLANTS.filter(p => p?.tree).map(p => [p.id, p.name])) };
 // Lo que le cuelga a una planta ahora mismo, en palabras.
@@ -1493,12 +1538,17 @@ function treeCard(i) {
   if (left > SAPLING_TICKS) return { title: `Tocón de ${name.toLowerCase()}`, act: `Rebrota en ${days(left - SAPLING_TICKS)}`, body: '<p>Lo talaron los aldeanos por la madera. Si nadie lo arranca, del tocón vuelve a crecer el árbol.</p>' };
   return { title: `Brote de ${name.toLowerCase()}`, act: `Árbol grande en ${days(left)}`, body: '<p>Un arbolito nuevo. Si no lo pisan ni lo comen, en pocos días es un árbol.</p>' };
 }
+// Las casillas del mismo campo (vecinas).
+function fieldTiles(i) {
+  const seen = new Set([i]), q = [i];
+  while (q.length && seen.size < 500) { const k = q.pop(); for (const d of [1, -1, grid.w, -grid.w]) { const j = k + d; if (!seen.has(j) && j >= 0 && j < grid.farm.length && grid.farm[j] && Math.abs((j % grid.w) - (k % grid.w)) <= 1) { seen.add(j); q.push(j); } } }
+  return seen;
+}
 // Ficha de un campo: en qué etapa está la casilla tocada, cuánto falta y de qué tamaño es el campo.
 function farmCard(i) {
   const st = grid.farm[i], g = grid.growth[i];
   if (!st) return null;
-  let n = 0; const seen = new Set([i]), q = [i];                     // casillas del mismo campo (vecinas)
-  while (q.length && n < 500) { const k = q.pop(); n++; for (const d of [1, -1, grid.w, -grid.w]) { const j = k + d; if (!seen.has(j) && j >= 0 && j < grid.farm.length && grid.farm[j] && Math.abs((j % grid.w) - (k % grid.w)) <= 1) { seen.add(j); q.push(j); } } }
+  const seen = fieldTiles(i), n = seen.size;
   const crop = CROPS[grid.crop?.[i] ?? 0], other = st >= FARM.SOWN && crop.id !== 'wheat';
   const mul = growMul(grid), days = d => d < 1 ? 'menos de un día' : `unos ${Math.round(d)} días`;
   const act = st === FARM.ZONED ? 'Marcado: falta ararlo' : st === FARM.TILLED ? 'Arado: falta sembrarlo'
@@ -1657,10 +1707,12 @@ function thingCard(t) {
     return { title: o.name, act: [bear.act, bats ? `${bear.act ? '' : bats === 1 ? 'Vive ' : 'Viven '}${many}` : ''].filter(Boolean).join(' · ') || 'Vacía',
       body: `<p>Una cueva honda en la roca. ${!bats ? 'Todavía no se instaló ningún murciélago.' : (grid.season ?? 0) === 3 ? `Sus ${many} hibernan colgados del techo.` : 'De día sus murciélagos duermen colgados del techo; al anochecer salen a cazar moscas, mariposas, grillos y saltamontes, y vuelven antes del alba.'}</p>${bear.body}` };
   }
+  if (t.k === 'ore') return oreCard(t.i);
+  if (t.k === 'sierra') return sierraCard(t.i);
   if (t.k === 'farm') return farmCard(t.i);
   if (t.k === 'tree') return treeCard(t.i);
   if (t.k === 'herb') return herbCard(t.i);
-  if (t.k === 'bush') { const n = Math.floor(grid.berries[t.i] ?? 0); return { title: 'Arbusto de bayas', act: n ? `${n} ${n === 1 ? 'racimo maduro' : 'racimos maduros'}` : 'Sin bayas ahora: vuelven a madurar', body: '<p>Las bayas las comen los aldeanos, los osos, los zorros, los pájaros y las hormigas. Se vuelven a llenar de a poco.</p>' }; }
+  if (t.k === 'bush') { const n = Math.floor(grid.berries[t.i] ?? 0); return withBars({ title: 'Arbusto de bayas', act: n ? `${n} ${n === 1 ? 'racimo maduro' : 'racimos maduros'}` : 'Sin bayas ahora: vuelven a madurar', body: '<p>Las bayas las comen los aldeanos, los osos, los zorros, los pájaros y las hormigas. Se vuelven a llenar de a poco.</p>' }, [['Bayas', (grid.berries[t.i] ?? 0) / BERRY_MAX, '#d8485a']]); }
   if (t.k === 'volcano') {
     const st = { dormant: 'Dormido', rumbling: 'Retumba: se viene una erupción', erupting: '¡En erupción!' }[o.state] ?? '';
     return { img: pic('volcano'), title: o.name, act: `${st} · ${o.eruptions ? `${o.eruptions} ${o.eruptions === 1 ? 'erupción' : 'erupciones'}` : 'todavía no hizo erupción'}`,

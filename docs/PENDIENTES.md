@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v302 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v303 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-**Empezá por acá, en este orden** (25 dic 2026, con la v302 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
+**Empezá por acá, en este orden** (25 dic 2026, con la v303 en `main`). Cada uno es una versión: hacelo, probalo, publicalo sin preguntar y borralo de esta lista.
 
 **Para arrancar en una cuenta nueva**, con el repositorio `fabricio9061-glitch/simulador-box` conectado, el dueño pega esto:
 
@@ -12,32 +12,13 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-El 25 dic el dueño pausó todo para seguirlo desde otra cuenta. Quedaron tres pedidos, cada uno en su rama, sin pull request y sin fusionar. Las tres salen de la v302. Dos ya dicen `VERSION = 303`: al publicar, tomá el número siguiente al de `main`.
+El 25 dic el dueño pausó todo para seguirlo desde otra cuenta. Quedan dos pedidos, cada uno en su rama, sin pull request y sin fusionar. Salen de la v302: al publicar, tomá el número siguiente al de `main`.
 
-### 1. Poder tocar rocas y minerales, y el borde de las plantas nuevas
-
-**Es lo que más le molesta: empezá por acá.** Rama **`claude/tocar-piedras`**, casi lista.
-
-**Pidió:** "no me deja seleccionar minerales piedras etc...", y lo repitió: "sigo sin poder seleccionar los minerales ni rocas". También "se selecciona mal lo nuevo", con una captura del aloe adentro de un cuadrado amarillo más grande que la planta y corrido hacia arriba.
-
-**Hecho en la rama:**
-- Fichas de roca, hierro, oro y obsidiana, con cuánto queda y quién la está picando, y borde amarillo que sigue su forma. También la montaña y la ladera del volcán (`thingAt`, `oreNear`, `oreCard` y `sierraCard` en `src/main.js`; `rockPatch` en `src/render/diggings.js`).
-- Una criatura chica que pasa cerca ya no le roba el toque a la piedra: gana solo si está más cerca del dedo.
-- El borde de las plantas sigue su silueta (`src/render/pick-rim.js`, nuevo) y se tocan justo donde está el dibujo (`herbSeen` en `herbs.js`, `flowerSeen` en `flowers.js`). El girasol no tenía borde y ahora sí. Lo que no se ve en invierno no se puede tocar. La mata de bayas muestra una barra.
-
-**Comprobado:** hasta 8 piedras de cada clase, con tres zooms, tocando en PC (semilla 2026) y en celular simulado (semilla 11): abrieron todas, sin errores. La obsidiana se puso a mano. Se miraron de cerca los bordes de roca, hierro y oro en primavera, y los de las plantas y la prensa en verano e invierno: calzan.
-
-**Falta:**
-- `node herramientas/revisar.mjs`, también con `--comparar`.
-- Mirar el borde de la montaña y de la obsidiana, y las piedras con nieve y en celular. Las plantas, en otoño y de lejos.
-- Ver si el girasol y el algodón **sembrados en un campo** muestran borde al elegirlos.
-- `README.md`, `docs/ARTE.md`, sacar esto de acá y publicar.
-
-### 2. Que los recursos se agoten
+### 1. Que los recursos se agoten
 
 **Pidió:** "Las rocas y los recursos, minerales y frutas son recursos que se pueden agotar". Rama **`claude/recursos-que-se-agotan`**.
 
-**Ojo:** esa rama tiene también una copia anterior de la selección del punto 1. Publicá primero el 1; después juntá `main` en esta y, si chocan, quedate con lo de `main` en `thingAt`, `oreCard`, `herbs.js`, `flowers.js` y `pick-rim.js`. De acá sirve lo que sigue.
+**Ojo:** esa rama tiene también una copia anterior de la selección, que ya se publicó en la v303. Al juntar `main`, si chocan, quedate con lo de `main` en `thingAt`, `oreCard`, `herbs.js`, `flowers.js` y `pick-rim.js`.
 
 **Qué pasa hoy:** las piedras sueltas y las vetas ya se gastan, pero cualquier casilla de colina o de montaña vuelve a dar piedra a los 4 días, para siempre. La fruta ya baja al juntarla y madura por estación (v300).
 
@@ -52,7 +33,7 @@ El 25 dic el dueño pausó todo para seguirlo desde otra cuenta. Quedaron tres p
 - Guardar y volver a abrir una partida con canteras, y abrir una de antes.
 - El registro: `README.md`, `docs/ARQUITECTURA.md`, `docs/ARTE.md` y sacar esto de acá.
 
-### 3. Los nidos de pato, lejos del agua
+### 2. Los nidos de pato, lejos del agua
 
 **Pidió:** "muy cerca del agua ese nido de patos", con una captura de un nido pegado a la orilla, que toca el agua.
 
@@ -104,6 +85,7 @@ Los nidos ya puestos en una partida quedan donde están hasta que nacen.
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Tocar rocas, minerales, plantas nuevas y campos (v303): si ahora elige bien con el dedo. Se probó tocando en PC y en celular simulado, en primavera, otoño e invierno, en las semillas 2026, 11 y 777. Un animal, un bicho o un árbol que está justo encima gana el toque.
 - El bananero nuevo y la orilla sin árboles (v302): si ahora le gusta. Se miró en primavera en la semilla 2026; los campos se contaron 3 días en las semillas 2026, 11 y 777, sin ningún cultivo tapado.
 - Frutales, algodón, medicinales y aceite (v300): si le gustan los dibujos y si hay pocas o muchas plantas. Se probó 18 días en las semillas 2026, 11 y 777 (población pareja con la versión anterior en la 2026) y una partida guardada antes. Los olivos silvestres se sumaron después de esa prueba, y se volvió a mirar solo el otoño (6 días). El aceite llega tarde: hacen falta 3 chozas, 6 de piedra y 6 aceitunas o semillas de girasol, y la prensa suele levantarse entrado el primer otoño o más tarde. No se miró un segundo año entero ni cómo anda en un celular de verdad.
 - El tramado negro de las construcciones (v296): que en el navegador del dueño ya no aparezca. Se reprodujo igual que en su captura imitando el ruido de privacidad (un punto cada tanto cambiado en 1), no con su navegador. Uno que devuelva colores totalmente al azar al leer un lienzo seguiría viéndose mal.
