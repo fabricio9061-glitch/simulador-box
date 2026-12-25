@@ -37,6 +37,7 @@ import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
 import { ethologyThought } from './ethology.js';
 import { critterEthThought } from './critter-ethology.js';
+import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
 function herdThought(b, cur, tick, fem) {
@@ -87,6 +88,7 @@ const CALLS = {
   cow: { air: ['¡Mu!', 6], ground: ['¡Muuu!', 8], water: ['¡Muu-uu!', 8] },
   boar: { ground: ['¡Grrr-oinc!', 7], water: ['¡Groinc!', 7], air: ['¡Oinc!', 5] },
   pig: { ground: ['¡Oinc, oinc!', 6], water: ['¡Oinc!', 6], air: ['¡Oinc!', 5] },
+  cerdoli: { ground: ['¡Grrr-oinc!', 7], water: ['¡Groinc!', 7], air: ['¡Oinc!', 5] },
 };
 export const callFor = (id, cls) => CALLS[id]?.[cls] ?? CALLS[id]?.ground ?? null;
 const CLS_WORD = { air: 'de ave de presa', water: 'de peligro en el agua', ground: 'de cazador' };
@@ -113,7 +115,7 @@ export function shout(w, tick, x, y, by, kind, R = 8) {
 }
 
 // ---------------- llamados para juntarse ----------------
-const RALLY = { cow: '¡Muuu-uu!', sheep: '¡Beee-ee!', goat: '¡Meee!', deer: '¡Mmh-mmh!', chicken: '¡Cloc, cloc!', pig: '¡Oinc-oinc!', boar: '¡Groinc!', rabbit: null };
+const RALLY = { cow: '¡Muuu-uu!', sheep: '¡Beee-ee!', goat: '¡Meee!', deer: '¡Mmh-mmh!', chicken: '¡Cloc, cloc!', pig: '¡Oinc-oinc!', cerdoli: '¡Oinc-oinc!', boar: '¡Groinc!', rabbit: null };
 // Cada 40 ticks: el que quedó solo, o el que acaba de pasar un susto, llama a los suyos; los que lo oyen se acercan.
 export function rallyTick(ctx) {
   const { w, tick, rng } = ctx;
@@ -129,7 +131,7 @@ export function rallyTick(ctx) {
     b.rallyAt = tick + 700 + Math.floor(rng() * 400); b.fledAt = null;
     let heard = 0;
     for (const o of w.query('Brain', 'Species', 'Position')) {
-      if (o === e || w.get(o, 'Species').id !== id || w.get(o, 'Livestock')?.penned) continue;
+      if (o === e || !kindred(w.get(o, 'Species').id, id) || w.get(o, 'Livestock')?.penned) continue;
       const ob = w.get(o, 'Brain'), q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
       if (ob.asleep || d > 35 || d < 5) continue;
       ob.call = { x: Math.floor(p.x), y: Math.floor(p.y), until: tick + 450, by: id, why: fright ? 'susto' : 'solo' };
@@ -142,7 +144,7 @@ export function rallyTick(ctx) {
 
 // ---------------- planes de varios pasos ----------------
 const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Protect', 'Defend', 'Rescue', 'Evacuate', 'Hold']);
-const PL_OF = { sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', cow: 'las vacas', boar: 'los jabalíes', pig: 'los cerdos', chicken: 'las gallinas' };
+const PL_OF = { sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', cow: 'las vacas', boar: 'los jabalíes', pig: 'los cerdos', cerdoli: 'los cerdolíes', chicken: 'las gallinas' };
 const STEP = {
   Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer bayas', Root: 'hozar algo', EatStored: 'comer algo',
   GoHome: 'volver a la querencia', Rest: 'descansar', Sleep: 'dormir', Regroup: 'juntarse con los suyos', Alert: 'quedarse atento',
@@ -458,7 +460,7 @@ export function thoughtE(w, e, tick) {
     case 'Shelter': { const l = b.job?.label ?? ''; return l.includes('nieve') ? 'Nieva: me resguardo.' : l.includes('lluvia') ? 'Llueve: me refugio.' : l.includes('calor') ? 'Hace calor: me quedo a la sombra.' : 'Busco reparo.'; }
     case 'Nurse': return 'Tengo hambre: voy con mamá a mamar.';
     case 'Play': return '¡Quiero jugar!';
-    case 'Mate': return b.job?.trail ? 'Me llega el olor de una hembra en celo: lo sigo.' : 'Busco pareja.';
+    case 'Mate': return b.job?.trail ? 'Me llega el olor de una hembra en celo: lo sigo.' : b.job?.cross ? 'No es de los míos, pero me gusta: me le acerco.' : 'Busco pareja.';
     case 'Rut': return '¡Este es mi lugar! Que venga el que se anime.';
     case 'Alert': return 'Algo me llamó la atención: miro bien antes de seguir.';
     case 'Hibernate': return 'Hace frío: busco dónde dormir el invierno.';

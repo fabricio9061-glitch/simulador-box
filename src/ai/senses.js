@@ -13,6 +13,9 @@ import { kin } from './herd.js';
 import { smellMul, KEEP } from './larder.js';
 import { blockedFrom } from './spoils.js';
 import { lyingLow, faceOf } from './ethology.js';
+import { crossable, tempted } from '../data/cerdoli.js';
+import { TICKS_PER_DAY } from '../core/time.js';
+import { mindOf } from './mind.js';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
 export function nearest(w, from, radius, filter, like = null) {
@@ -227,19 +230,30 @@ export const preyNear = (w, e, r, tick) => {
 };
 export const tileOf = p => [Math.floor(p.x), Math.floor(p.y)];
 
+const CROSSES = new Set(['boar', 'pig', 'cerdoli']);
 // Hembra de la misma especie lista para aparearse, dentro del doble de la vista.
 export function mateNear(w, e, tick) {
   const id = w.get(e, 'Species').id, sp = SPECIES[id];
   const no = w.get(e, 'Brain')?.turnedDown;                           // la que lo rechazó hace poco no la vuelve a buscar
-  const ok = o => w.get(o, 'Species').id === id && w.get(o, 'Sex')?.sex === 'F' && canBreed(w, o, tick)
+  const fit = (o, k) => k && w.get(o, 'Sex')?.sex === 'F' && canBreed(w, o, tick)
     && (id !== 'human' || w.get(e, 'Family')?.partner === o)          // los aldeanos, solo con su pareja
     && (id === 'human' || w.has(e, 'Livestock') || (!kin(w, e, o) && !((no?.[o] ?? 0) > tick)));   // no con su madre, hija o hermana (se reconocen)
+  const ok = o => fit(o, w.get(o, 'Species').id === id);
   return nearest(w, e, sp.sight * 2, ok)
-    ?? (id === 'human' || w.has(e, 'Livestock') ? null : scentedMate(w, e, tick, ok));   // si no la ve: la que le trajo el viento (el olor de su celo)
+    ?? (id === 'human' || w.has(e, 'Livestock') ? null : scentedMate(w, e, tick, ok))   // si no la ve: la que le trajo el viento (el olor de su celo)
+    ?? (CROSSES.has(id) ? cousinNear(w, e, id, sp, tick, fit) : null);
+}
+// Sin ninguna de las suyas a mano, el jabalí y el cerdo pueden fijarse en la del otro (data/cerdoli.js), si no hay una cerca
+// de por medio. El que no tiene a nadie de los suyos alrededor no se hace el difícil, y también sigue el olor de su celo.
+function cousinNear(w, e, id, sp, tick, fit) {
+  const alone = !nearest(w, e, 20, o => w.get(o, 'Species').id === id && w.has(o, 'Health'));
+  if (!alone && !tempted(e, mindOf(w, e), Math.floor(tick / TICKS_PER_DAY))) return null;
+  const penned = !!w.get(e, 'Livestock')?.penned, ok = o => fit(o, crossable(id, w.get(o, 'Species').id) && !!w.get(o, 'Livestock')?.penned === penned);
+  return nearest(w, e, sp.sight * 2, ok) ?? (alone && !w.has(e, 'Livestock') ? scentedMate(w, e, tick, ok, 'heatX') : null);
 }
 // La hembra en celo que olió hace poco (ai/smell.js), si sigue en celo: lo que sabe es hacia dónde le llegó el olor.
-function scentedMate(w, e, tick, ok) {
-  const h = w.get(e, 'Brain')?.heat;
+function scentedMate(w, e, tick, ok, key = 'heat') {
+  const h = w.get(e, 'Brain')?.[key];
   if (!h || tick - h.at > 600 || !w.has(h.id, 'Position') || !ok(h.id)) return null;
   const p = w.get(e, 'Position');
   return { e: h.id, d: Math.hypot(h.x - p.x, h.y - p.y), scent: h };

@@ -242,6 +242,27 @@ B.pig = { W: 48, H: 28, hipX: -7, shX: 7, hipH: 7.8, shH: 8, r: [4.6, 4.9, 5, 4.
   head: head({ sk: [3, 2.9], sn: [1.6, 0.9, 2.8, 3.4, 3], tip: 0.3, nose: '#a85a62', noseAt: [0.8, -0.5], nose2: true, ear: ['flop', 3, 3], earAt: [-1.2, -2.2], eye: [1.3, -0.1] }),
   pal: c => pal(c, { back: c, belly: mix(c, '#fff0e4', 0.2), muzzle: mix(c, '#d07078', 0.4), ear: mix(c, '#c86a70', 0.4), far: mix(shade(c, 0.8), '#b06a70', 0.3), near: c, paw: '#7a5450', farPaw: '#5a3e40', hoof: true, rim: shade(c, 0.55) }) };
 
+// cerdolí: la cruza. El cuerpo largo y panzón del cerdo con el pelo del jabalí: jeta a medio camino, orejas que se le doblan en
+// la punta, crin corta, colmillo chico el macho, y manchas claras que cada uno tiene (o no) a su manera; de cría, rayas borrosas
+const CE_TAIL = { rest: [2.7, 2.2, 3.4], run: [2.9, 2.8, 3.6], lie: [2.8, 3, 3.6] };
+B.cerdoli = { W: 48, H: 28, hipX: -7, shX: 7, hipH: 7.8, shH: 8.3, r: [4.3, 4.6, 4.9, 4.8], bk: [-0.02, 0.01, 0.03, 0.06], neck: [2, -1], neckR: 3.4, headR: 2.9, fur: { n: 0.24, e: 0.28, s: 1.4 },
+  legs: legs(-7, 7, { a: 2.6, c: 1.7, w: 2, w2: 2 }, { a: 2.6, c: 1.6, w: 2, w2: 2 }),
+  gaits: { walk: TROT(3.8, 1), run: GALLOP(7.5, 1.9, 0.9) },
+  tail: { root: [-4.1, -1.9], n: 3, len: 1.3, w: [1, 1, 1], rest: CE_TAIL.rest, k: 10, grav: 16 },
+  pose: poses(CE_TAIL, { head: [2, 0], walkHead: [3, 1], gy: 10, gf: 0.79 }),
+  head: head({ sk: [2.9, 2.8], sn: [1.4, 0.9, 3.6, 3.4, 2.7], tip: 0.3, nose: '#84525a', noseAt: [0.7, -0.5], nose2: true, ear: ['flop', 2.6, 2], earAt: [-1.2, -2.2], eye: [1.1, -0.3], eyeC: '#120d0c',
+    extra: (B, P, x, y, a) => { if (P.sex === 'M' && !P.baby) { const [tx, ty] = rot(a, 3.2, 1.6), X = Math.round(x + tx), Y = Math.round(y + ty); px(X, Y, '#d8ccb0'); px(X, Y - 1, '#f8f0dc'); } } }),
+  over: (B, P) => {                                                      // la crin, corta: solo en la nuca y la cruz
+    const S = B.spine;
+    if (P.baby) return;
+    for (let k = 0; k < 5; k++) {
+      const u = 1.7 + k * 0.28, i = Math.min(2, Math.floor(u)), f = u - i, x = S[i][0] + (S[i + 1][0] - S[i][0]) * f, y = S[i][1] + (S[i + 1][1] - S[i][1]) * f - (P.r[i] + (P.r[i + 1] - P.r[i]) * f);
+      line(x, y + 1, x - 0.6, y - 0.4, k & 1 ? P.col.dark : P.col.mane, 1);
+    }
+  },
+  pal: (c, sp) => pal(c, { spot: mix(c, sp, 0.75), muzzle: mix(c, '#d08a86', 0.55), ear: shade(c, 0.72), paw: '#33282a', farPaw: '#282022', hoof: true, back: shade(c, 0.8), belly: mix(c, '#d0a898', 0.35), near: c, limb2: shade(c, 0.76), far: shade(c, 0.64), mane: shade(c, 0.62), dark: shade(c, 0.48), cheek: mix(c, '#d8a898', 0.3), rim: shade(c, 0.45) }),
+  spotsOf: (q, sex, young) => (young ? streaks(q).filter((_, i) => i % 3) : q < 0.55 ? patches(q, 3, 2.5, 6) : null) };
+
 // oso: enorme, con joroba en los hombros, anda con las patas de un mismo lado casi juntas, cabeza redonda de orejas redondas
 const BE_TAIL = { rest: [2.2, 2.0], run: [2.6, 2.4], lie: [2.6, 2.6] };
 B.bear = { W: 54, H: 32, hipX: -8, shX: 8, hipH: 9.6, shH: 10, r: [5, 5, 5.3, 5.4], bk: [-0.04, 0, 0.04, 0.16], neck: [2, -1], neckR: 3.8, headR: 3, fur: { n: 0.3, e: 0.4, s: 2.1 },
@@ -477,7 +498,7 @@ export const swimCut = (sp, k = 1) => (sp === 'snake' ? 0 : Math.max(1, Math.rou
 
 // Un cuadro quieto del mismo cuerpo: para verlo de lejos (a la mitad), para los íconos del menú y para el retrato de la ficha.
 // o: { color, sex, young, shrink, pose: 'stand' | 'stepA' | 'stepB' | 'lie', q (sus manchas), pick }. Guardado: se pinta una vez.
-const STILLS = new Map(), SPOTTED = new Set(['cow', 'deer', 'boar']);
+const STILLS = new Map(), SPOTTED = new Set(['cow', 'deer', 'boar', 'cerdoli']);
 export function beastFrame(sp, o = {}) {
   const k = o.shrink ?? 1, pose = o.pose ?? 'stand', q = SPOTTED.has(sp) ? Math.floor((o.q ?? 0.37) * 64) / 64 : 0, key = [sp, o.color, o.sex, o.young ? 1 : 0, k, pose, q, o.pick ? 1 : 0].join('|');
   let c = STILLS.get(key);

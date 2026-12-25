@@ -28,7 +28,7 @@ export const memoOf = b => (b.eth ??= {});                          // lo que ca
 export const count = (grid, k) => { const c = (grid.eth ??= {}); c[k] = (c[k] ?? 0) + 1; };   // cuántas veces pasó cada cosa en la isla
 
 // ---- la cría escondida ----
-const HIDE_DAYS = { deer: 2, goat: 1, boar: 1.2, pig: 1.2 };         // el cervato, unos días; el cabrito, uno; los jabatos, en el nido
+const HIDE_DAYS = { deer: 2, goat: 1, boar: 1.2, pig: 1.2, cerdoli: 1.2};         // el cervato, unos días; el cabrito, uno; los jabatos, en el nido
 export const hidingYoung = (w, e) => {
   const d = HIDE_DAYS[w.get(e, 'Species')?.id];
   if (!d || w.has(e, 'Livestock') || !((w.get(e, 'Age')?.ticks ?? 1e9) < d * TPD)) return false;
@@ -133,7 +133,7 @@ export function ethologyScores(ctx, e, o) {
     }
   }
   // ---- por parir: el nido (jabalina y chancha) ----
-  if ((id === 'boar' || id === 'pig') && wild && w.has(e, 'Pregnancy')) {
+  if ((id === 'boar' || id === 'pig' || id === 'cerdoli') && wild && w.has(e, 'Pregnancy')) {
     const left = w.get(e, 'Pregnancy').dueAt - tick;
     if (left < TPD) {
       o.NestBuild = n.hunger > 0.25 && (n.thirst ?? 1) > 0.25 ? (job === 'NestBuild' ? 1.1 : 0.95) : 0;
@@ -158,7 +158,7 @@ export function ethologyScores(ctx, e, o) {
       if (lookEvery(b, 'tree', tick, 200, () => treeBy(grid, px, py, 9, () => true)) >= 0) o.Rub = job === 'Rub' ? 0.8 : 0.42 + (male ? 0.12 : 0) + (season === 0 ? 0.1 : 0);
       break;
     }
-    case 'boar': case 'pig':                                         // con el barro seco encima, contra un tronco
+    case 'boar': case 'pig': case 'cerdoli':                                         // con el barro seco encima, contra un tronco
       if (!penned && calm && (b.mudUntil ?? 0) > tick && due('rub') && lookEvery(b, 'tree', tick, 200, () => treeBy(grid, px, py, 9, () => true)) >= 0) o.Rub = job === 'Rub' ? 0.7 : 0.45;
       break;
     case 'cow': {
@@ -261,7 +261,7 @@ export function ethologyThought(w, e, tick, fem) {
   const b = w.get(e, 'Brain'), j = b.job, id = w.get(e, 'Species').id, a = (m, f) => fem ? f : m;
   switch (j?.type) {
     case 'LieLow': return !j.down ? 'Mamá me dejó acá: busco dónde echarme.' : w.get(e, 'Needs').hunger < 0.6 ? 'Tengo hambre, pero no me muevo ni hago ruido: mamá ya va a volver.'
-      : id === 'boar' || id === 'pig' ? 'Me quedo en el nido, calentito con mis hermanos.' : 'Me quedo echadito, sin moverme: así nadie me ve ni me huele. Mamá vuelve sola.';
+      : id === 'boar' || id === 'pig' || id === 'cerdoli' ? 'Me quedo en el nido, calentito con mis hermanos.' : 'Me quedo echadito, sin moverme: así nadie me ve ni me huele. Mamá vuelve sola.';
     case 'VisitKid': return j.near ? 'Acá estoy: le doy de mamar y después me voy a pastar lejos, para no llamar la atención sobre el escondite.' : 'Dejé a mi cría escondida: ya es hora de volver a darle de mamar.';
     case 'NestBuild': return j.lying ? 'El nido está listo. Me echo a esperar que nazcan.' : 'Falta poco para parir: me aparto de los demás y junto pasto para el nido.';
     case 'FeedPups': return j.near ? 'Comí por los dos: le devuelvo parte de lo que traigo en la panza.' : 'Vengo con la panza llena y los chicos piden: les llevo comida.';

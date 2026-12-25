@@ -30,7 +30,7 @@ import { waveWant, waveStep, sandBall, baskWant, tally } from '../ai/wild-etholo
 
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const NEST_DAYS = 8;                                                    // días que tardan los huevos en nacer
-const RAIDERS = new Set(['fox', 'boar', 'snake', 'bear', 'wolf']);     // los que desentierran nidos de tortuga
+const RAIDERS = new Set(['fox', 'boar', 'cerdoli', 'snake', 'bear', 'wolf']);     // los que desentierran nidos de tortuga
 
 function move(c, tx, ty, v) {
   v *= c.sk ?? 1;                                                        // rengo, enfermo o viejo: más lento (ai/vitality.js)

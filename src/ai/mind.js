@@ -19,6 +19,7 @@ import { TRAITS } from '../systems/genetics.js';
 import { lifeStage } from '../entities/spawn.js';
 import { alarmClass, callFor } from './inner.js';
 import { senseMul, stressOf } from './vitality.js';
+import { kindred } from '../data/cerdoli.js';
 
 // El tick y si es de noche, para los sentidos (los pone la IA al empezar cada tick).
 let now = 0, night = false;
@@ -54,7 +55,7 @@ export function traitWords(mind, female, max = 3) {
 
 // Qué tan atento vive cada especie (la gallina, el conejo y el ciervo levantan la cabeza mucho más que la vaca o el oso);
 // el carácter lo mueve para un lado o para el otro.
-const VIGIL = { cow: 0.25, sheep: 0.5, chicken: 0.8, wolf: 0.4, fox: 0.7, rabbit: 1, mouse: 1, snake: 0.3, deer: 0.9, goat: 0.6, boar: 0.5, pig: 0.3, bear: 0.2 };
+const VIGIL = { cow: 0.25, sheep: 0.5, chicken: 0.8, wolf: 0.4, fox: 0.7, rabbit: 1, mouse: 1, snake: 0.3, deer: 0.9, goat: 0.6, boar: 0.5, pig: 0.3, cerdoli: 0.4, bear: 0.2 };
 export const vigilance = (w, e) => clamp((VIGIL[w.get(e, 'Species').id] ?? 0.5) + (mindOf(w, e).nervous - 0.5) * 0.6 + stressOf(w, e) * 0.45, 0, 1);   // con los nervios de punta, levanta más la cabeza (y come menos)
 
 // ---- sentidos ----
@@ -131,7 +132,7 @@ export function charging(w, o, e) {
 // ---- alarmas ----
 const CALL = {
   chicken: ['¡Coo-co-co-có!', 9], deer: ['¡Fff!', 9], goat: ['¡Beee!', 8], sheep: ['¡Beee!', 7], cow: ['¡Muuu!', 8],
-  rabbit: ['¡Pum, pum!', 4.5], boar: ['¡Grrr-oinc!', 7], pig: ['¡Oinc, oinc!', 6], mouse: ['¡Iii!', 3],                // el conejo golpea el suelo con las patas
+  rabbit: ['¡Pum, pum!', 4.5], boar: ['¡Grrr-oinc!', 7], pig: ['¡Oinc, oinc!', 6], cerdoli: ['¡Grrr-oinc!', 7], mouse: ['¡Iii!', 3],                // el conejo golpea el suelo con las patas
 };
 export const alarmFresh = (b, tick, max = 80) => b?.alarm && tick - b.alarm.at < max ? b.alarm : null;
 // Cuánto le dura el susto de haber visto u oído él mismo un ave de presa (en ticks: 150 son una hora). Los ratones de
@@ -169,7 +170,7 @@ export function alertAnimals(w, tick, x, y, R, sx, sy, kind, id, e = null) {
     if (d > R) continue;
     const ob = w.get(o, 'Brain'), oid = w.get(o, 'Species').id, osp = SPECIES[oid];
     if (hunter(osp) || !dangerFor(kind, oid) || (ob.asleep && d > R * 0.6) || alarmFresh(ob, tick, 20)) continue;   // a la oveja no le importa el zorro
-    const same = oid === id;
+    const same = kindred(oid, id);
     ob.alarm = { x: Math.round(sx * 10) / 10, y: Math.round(sy * 10) / 10, at: tick, k: kind, by: id, cls, panic: same && d <= 5 };
     ob.nextThink = Math.min(ob.nextThink ?? tick, tick + 2 + Math.floor((1 - mindOf(w, o).nervous) * 8));   // reacciona enseguida (el nervioso antes)
     remember(ob, 'danger', sx, sy, tick, same ? 0.3 : 0.2, kind);

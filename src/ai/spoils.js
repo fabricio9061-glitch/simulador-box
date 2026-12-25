@@ -26,12 +26,12 @@ import { kin } from './herd.js';
 import { findPath } from './pathfinding.js';
 
 // Cuánto impone cada uno (un lobo solo contra un oso no tiene chance; cuatro lobos, sí).
-const HEFT = { bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, pig: 28, eagle: 11, fox: 10, vulture: 8, snake: 6, owl: 4, crab: 0.4 };
+const HEFT = { bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, pig: 28, cerdoli: 34, eagle: 11, fox: 10, vulture: 8, snake: 6, owl: 4, crab: 0.4 };
 // Medio cuerpo, para plantarse frente a frente sin encimarse.
-const WIDE = { bear: 0.75, jaguar: 0.68, caiman: 0.9, boar: 0.55, wolf: 0.6, pig: 0.52, eagle: 0.42, fox: 0.45, vulture: 0.42, snake: 0.35, owl: 0.25, crab: 0.15 };
-const ROAR = { bear: '¡GRAAA!', jaguar: '¡Rrraaar!', caiman: '¡Jjjsss!', boar: '¡Grrr-oinc!', wolf: '¡Grrr!', pig: '¡Grrr-oinc!', eagle: '¡Kiii!', fox: '¡Grrr!', vulture: '¡Craaa!', snake: '¡Sss!', owl: '¡Craaa!' };
-const COLONY = new Set(['wolf', 'boar', 'pig', 'vulture', 'crab']);       // la manada, la piara, la colonia: comen todos juntos
-const WAITS = new Set(['wolf', 'fox', 'bear', 'boar', 'pig', 'jaguar']);  // los que se quedan cerca esperando las sobras (los que vuelan vuelven solos)
+const WIDE = { bear: 0.75, jaguar: 0.68, caiman: 0.9, boar: 0.55, wolf: 0.6, pig: 0.52, cerdoli: 0.54, eagle: 0.42, fox: 0.45, vulture: 0.42, snake: 0.35, owl: 0.25, crab: 0.15 };
+const ROAR = { bear: '¡GRAAA!', jaguar: '¡Rrraaar!', caiman: '¡Jjjsss!', boar: '¡Grrr-oinc!', wolf: '¡Grrr!', pig: '¡Grrr-oinc!', cerdoli: '¡Grrr-oinc!', eagle: '¡Kiii!', fox: '¡Grrr!', vulture: '¡Craaa!', snake: '¡Sss!', owl: '¡Craaa!' };
+const COLONY = new Set(['wolf', 'boar', 'pig', 'cerdoli', 'vulture', 'crab']);       // la manada, la piara, la colonia: comen todos juntos
+const WAITS = new Set(['wolf', 'fox', 'bear', 'boar', 'pig', 'cerdoli', 'jaguar']);  // los que se quedan cerca esperando las sobras (los que vuelan vuelven solos)
 const SEE = 5.5, HOLD = 4;                                                // desde dónde se miden; hasta dónde la presa sigue siendo suya
 const COME = 160, TALK = 75, NERVE = 0.5;
 
@@ -260,7 +260,7 @@ function take(w, ce, car, x, tick) {
 // why: 'see' (lo vio y ni se acercó), 'yield' (aflojó en la amenaza), 'beaten' (perdió la pelea), 'robbed' (se la sacaron).
 function yieldFood(w, grid, rng, tick, x, ce, foe, why) {
   const k = keyOf(x), id = idOf(w, x), fid = idOf(w, foe), q = w.get(ce, 'Position'), L = learner(w, x), hurt = why === 'beaten';
-  const stays = WAITS.has(id) && !hurt && hungerOf(w, x) < 0.9 && !((id === 'boar' || id === 'pig') && HEFT[fid] > 30);   // el jabalí no se queda cerca de los que lo cazan a él
+  const stays = WAITS.has(id) && !hurt && hungerOf(w, x) < 0.9 && !((id === 'boar' || id === 'pig' || id === 'cerdoli') && HEFT[fid] > 30);   // el jabalí no se queda cerca de los que lo cazan a él
   S.shy.set(k, { ce, until: tick + (id === 'crab' ? 240 : id === 'eagle' || id === 'owl' ? 900 : hurt ? 1800 : 1300) });
   tally(grid, stays ? 'comidaEspera' : 'comidaCede');
   if (L?.kill?.e === ce) { forgetKill(L); L.lostKill = { at: tick, k: w.get(ce, 'Carcass')?.id, why: 'gone', to: fid }; }

@@ -46,6 +46,7 @@ import { mousing } from './ethology-jobs.js';
 import { closeIn, closeTo, bodyFood, spotFood, bushFood, treeFood, biteReach, lunge, FEET } from '../reach.js';
 import { remember1v1 } from '../rank.js';
 import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
+import { crossable, kindred } from '../../data/cerdoli.js';
 
 // La presa lo descubrió y se le quedó mirando de frente (la liebre, parada en dos patas bien a la vista). El que caza al
 // acecho (el zorro, el jaguar, la víbora) vive de la sorpresa: descubierto de lejos, casi siempre desiste y busca otra
@@ -56,7 +57,7 @@ function herdMid(w, e, p) {
   const id = w.get(e, 'Species').id;
   let sx = 0, sy = 0, n = 0;
   for (const o of w.query('Species', 'Position', 'Health')) {
-    if (o === e || w.get(o, 'Species').id !== id || w.get(o, 'Livestock')?.penned) continue;
+    if (o === e || !kindred(w.get(o, 'Species').id, id) || w.get(o, 'Livestock')?.penned) continue;
     const q = w.get(o, 'Position');
     if (Math.abs(q.x - p.x) > 8 || Math.abs(q.y - p.y) > 8 || Math.hypot(q.x - p.x, q.y - p.y) > 8) continue;
     sx += q.x; sy += q.y; n++;
@@ -68,7 +69,7 @@ function packed(w, t, r) {
   const id = w.get(t, 'Species').id, q = w.get(t, 'Position');
   let n = 0;
   for (const o of w.query('Species', 'Position', 'Health')) {
-    if (o === t || w.get(o, 'Species').id !== id) continue;
+    if (o === t || !kindred(w.get(o, 'Species').id, id)) continue;
     const z = w.get(o, 'Position');
     if (Math.abs(z.x - q.x) <= r && Math.abs(z.y - q.y) <= r && Math.hypot(z.x - q.x, z.y - q.y) <= r) n++;
   }
@@ -83,7 +84,7 @@ function bunched(ctx, e, t, job) {
   const b = w.get(e, 'Brain'), k = w.get(t, 'Species').id, p = w.get(e, 'Position');
   let best = null, bd = 7;
   for (const o of w.query('Species', 'Position', 'Health')) {
-    if (o === t || w.get(o, 'Species').id !== k || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.inDen) continue;
+    if (o === t || !kindred(w.get(o, 'Species').id, k) || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.inDen) continue;
     const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d < bd && packed(w, o, 2.5) === 0) { bd = d; best = o; }
   }
@@ -109,7 +110,7 @@ function spotted(ctx, e, t, job) {
   return true;
 }
 // El llamado de contacto del que se quedó solo (para que le contesten los suyos).
-const CONTACT_CALL = { chicken: 'Coc, coc... ¿coc?', sheep: 'Beee...', goat: 'Meee...', cow: 'Muuu...', deer: 'Iii...', pig: 'Oinc...', boar: 'Oinc...' };
+const CONTACT_CALL = { chicken: 'Coc, coc... ¿coc?', sheep: 'Beee...', goat: 'Meee...', cow: 'Muuu...', deer: 'Iii...', pig: 'Oinc...', cerdoli: 'Oinc...', boar: 'Oinc...' };
 // Lo que le ve hacer al cazador que vigila (ai/senses.js: intentOf), para el cartel.
 const INTENT_LABEL = { viene: 'que viene para acá ', carga: 'que viene corriendo ', acecha: 'al acecho ', pasa: 'que pasa ', ocupado: 'que no caza ', come: 'que come ', quieto: 'que mira ' };
 const goTo = (ctx, e, tx, ty, opts) => {
@@ -567,7 +568,7 @@ export const JOBS = {
       job.ok = best && goTo(ctx, e, best[0], best[1], { maxNodes: job.far ? 2500 : 800 });
       let herd = 0;                                                     // cuántos de los suyos pastan al lado (muchos ojos: cada uno vigila menos)
       for (const o of w.query('Brain', 'Position', 'Species')) {
-        if (o === e || w.get(o, 'Species').id !== w.get(e, 'Species').id) continue;
+        if (o === e || !kindred(w.get(o, 'Species').id, w.get(e, 'Species').id)) continue;
         const q = w.get(o, 'Position');
         if (Math.abs(q.x - x) <= 6 && Math.abs(q.y - y) <= 6 && ++herd >= 6) break;
       }
@@ -774,6 +775,7 @@ export const JOBS = {
       const m = mateNear(ctx.w, e, ctx.tick);
       job.target = m?.e;
       job.together = 0; job.repathAt = 0; job.giveUpAt = ctx.tick + 600;
+      job.cross = m != null && crossable(ctx.w.get(e, 'Species').id, ctx.w.get(m.e, 'Species').id);
       if (m?.scent) {                                                   // no la ve: le llegó su olor. Lo sigue (de lo viejo a lo fresco) hasta tenerla a la vista
         const sp = SPECIES[ctx.w.get(e, 'Species').id];
         job.trail = { x: m.scent.x, y: m.scent.y, dep: m.scent.dep ?? m.scent.at };
@@ -787,7 +789,7 @@ export const JOBS = {
       if (job.trail) {
         if (Math.hypot(q.x - p.x, q.y - p.y) < SPECIES[w.get(e, 'Species').id].sight) { job.trail = null; job.label = 'Cortejando'; }   // ya la ve
         else {
-          const h = w.get(e, 'Brain').heat;
+          const h = job.cross ? w.get(e, 'Brain').heatX : w.get(e, 'Brain').heat;
           if (h && h.id === f && (h.dep ?? h.at) > job.trail.dep) job.trail = { x: h.x, y: h.y, dep: h.dep ?? h.at };   // un olor más fresco: va por ahí
           if (tick >= job.repathAt) {
             job.repathAt = tick + 20;
@@ -1381,7 +1383,7 @@ function bitten(ctx, t, hunterE, at) {
   if (w.get(t, 'Health').hp > 0) { if (tick >= (tb.survAt ?? 0)) { tb.survAt = tick + 200; survivedE(w, t, tick); learnFear(tb, kind, 0.3, tick); } return; }   // salió vivo: más desconfiado (y le toma miedo)
   const id = w.get(t, 'Species').id;
   for (const o of w.query('Brain', 'Position', 'Species')) {
-    if (o === t || w.get(o, 'Species').id !== id) continue;
+    if (o === t || !kindred(w.get(o, 'Species').id, id)) continue;
     const q = w.get(o, 'Position');
     if (Math.hypot(q.x - at.x, q.y - at.y) <= 9) remember(w.get(o, 'Brain'), 'danger', at.x, at.y, tick, 1, kind);
   }

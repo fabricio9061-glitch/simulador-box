@@ -28,7 +28,7 @@ function trim(src) {                                                    // el di
   if (x1 < 0) return src;
   const [c, g] = make(x1 - x0 + 1, y1 - y0 + 1); g.drawImage(src, -x0, -y0); return c;
 }
-const COL = { bear: '#6b4a2e', rabbit: '#b59a7a', wolf: '#8d9299', fox: '#d9772b', deer: '#a8703f', cow: '#c98b5a', sheep: '#eeeae0' };
+const COL = { bear: '#6b4a2e', rabbit: '#b59a7a', wolf: '#8d9299', fox: '#d9772b', deer: '#a8703f', cow: '#c98b5a', sheep: '#eeeae0', cerdoli: '#7a5d4c' };
 const beast = (id, sex = 'M', young = false) => beastFrame(id, { sex, color: COL[id], young, q: 0.37, shrink: (young ? 0.65 : 1) * (SPECIES[id].scale ?? 1) });
 const who = (color, sex = 'M', o = {}) => humanFrame({ color, hair: o.hair ?? '#5a3a22', skin: '#d9a47a' }, sex, o);
 const RED = '#c0504d', BLUE = '#4a78a8', GREEN = '#5a8a4a', OCHRE = '#c8963c';
@@ -36,7 +36,7 @@ const RED = '#c0504d', BLUE = '#4a78a8', GREEN = '#5a8a4a', OCHRE = '#c8963c';
 const ART = {
   cria: () => [[beast('deer', 'F'), 20, 38], [beast('deer', 'F', true), 34, 40]], crias: () => [[beast('rabbit'), 14, 34], [beast('rabbit', 'F'), 34, 35, 1], [beast('rabbit', 'F', true), 19, 41], [beast('rabbit', 'M', true), 30, 42, 1]],
   caceria: () => [[beast('wolf'), 24, 38]], viejo: () => [[portrait('tortoise'), 24, 38]], osera: () => [[beast('bear'), 24, 40, 0, 1]], nuez: () => [[portrait('monkey'), 24, 39]],
-  ballenita: () => [[portrait('whale'), 23, 37, 0, 1]], duelo: () => [[portrait('jaguar'), 21, 31], [portrait('caiman'), 26, 41, 1, 1]],
+  cerdoli: () => [[beast('cerdoli'), 27, 34], [beast('cerdoli', 'F', true), 21, 41]], ballenita: () => [[portrait('whale'), 23, 37, 0, 1]], duelo: () => [[portrait('jaguar'), 21, 31], [portrait('caiman'), 26, 41, 1, 1]],
   anio: () => [[half(treeFrame('oak', 'green0', 1)), 24, 39]], cinco: () => [[half(treeFrame('oak', 'orange', 0)), 15, 36], [half(treeFrame('oak', 'green0', 2)), 33, 36], [half(treeFrame('pine', 'pine', 0)), 24, 41]],
   todas: () => [[portrait('owl'), 13, 31], [portrait('duck'), 35, 33, 1], [beast('fox'), 22, 41]],
   persona: () => [[who(RED), 24, 40]], fogata: () => [[townCanvas('camp'), 24, 40]], techo: () => [[townCanvas('hut'), 24, 40]],

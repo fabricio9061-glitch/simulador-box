@@ -390,7 +390,7 @@ export const VILLAGER_JOBS = {
               floatText(px, py - 1, 'Herido', '#e8a070');
               const fb = FIGHTS_BACK[w.get(P, 'Species').id];             // herido, el jabalí (o el toro) puede embestir
               if (fb && w.get(P, 'Sex')?.sex === 'M' && d < 2.5 && rng() < 0.45) {
-                const eh = w.get(e, 'Health'); eh.hp -= fb * (0.6 + rng() * 0.8); if (eh.hp <= 0) eh.cause = w.get(P, 'Species').id === 'boar' ? 'jabalí' : name;
+                const eh = w.get(e, 'Health'); eh.hp -= fb * (0.6 + rng() * 0.8); if (eh.hp <= 0) eh.cause = w.get(P, 'Species').id === 'boar' ? 'jabalí' : w.get(P, 'Species').id === 'cerdoli' ? 'cerdolí' : name;
                 floatText(ex, ey - 1, `¡Lo embistió ${THE(w, P)}!`, '#ff7a6a');
                 practice(ctx, e, 'hunt', 0.02);
               }
