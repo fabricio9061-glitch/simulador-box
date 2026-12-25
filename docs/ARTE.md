@@ -68,7 +68,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Aguas bajas | `#3a86c8` | Colinas | `#7d8c4b` |
 | Playa | `#e8d58a` | Montaña | `#7b7f87` |
 | Sabana | `#b9c35b` | Nieve | `#f2f4f7` |
-| Desierto | `#dca764` | | |
+| Desierto | `#dca764` | Tierra radiactiva | `#8d8672` |
 | Cerezal (pasto) | `#7fb356` | Cerezal en la leyenda y la vista previa (`tag`) | `#eba6c0` |
 
 ### Agua, de la orilla a lo hondo (`src/render/water.js`)
@@ -218,6 +218,13 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - En la nieve quedan a la vista el hueco y la tierra más pisada.
 
+- **El cráter (v325)** es un tazón visto un poco de costado, no un círculo pintado: la pared de arriba a la izquierda queda en sombra, la de enfrente agarra luz, el borde se levanta y la tierra sale en lenguas. Con los días se achica y se suaviza.
+
+### Explosiones y tierra radiactiva (v325, `src/render/blasts.js`)
+
+- Una explosión son bolas que se inflan, se enfrían (blanco, amarillo, naranja, rojo) y terminan en humo tibio, nunca gris puro. El punto es el del suelo (8 por casilla) y va a 16 cuadros por segundo. El polvo corre al ras en una franja despareja, no en bolas sueltas.
+- La tierra radiactiva es ceniza `#8d8672` partida en placas, con musgo `#949c3e`. Los árboles son los que había, secos y color óxido. Nada de verde flúor: lo que brilla son pocas motas, de noche.
+
 ### El ícono del juego (v269)
 
 ![Ícono](../assets/icono/icono-192.png)
@@ -349,8 +356,8 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 
 - Están como variables en `:root` de `index.html`: usalas, no repitas el color.
 - **Letra:** Inter para todo lo que se lee. Tiny5 (pixel) solo para títulos y reloj; la anterior se cambió porque el 5 parecía un 8.
-- **PC:** barra baja pegada al borde de abajo con los cuatro botones (Mover, Terreno, Vida, Ver). Vida la abre a todo el ancho con las especies en una sola fila que se desliza (rueda o flechas; la manija las muestra todas). `--barh` es su alto real. Reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha abajo a la derecha.
-- **Celular:** una sola barra arriba y un panel bajo pegado al borde, con las especies en una fila que se desliza. Respetar los bordes seguros del teléfono (`--sl`, `--sr`, `--st`, `--sb`).
+- **PC:** barra baja pegada al borde de abajo con cinco botones (Mover, Terreno, Vida, Divinidad, Ver). Cualquier pestaña la abre a todo el ancho y con el mismo alto: manija, un renglón (buscador, pincel, ayuda o colores del mapa) y las fichas en una sola fila que se desliza (rueda o flechas; la manija las muestra todas). `--barh` es su alto real. Reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha abajo a la derecha.
+- **Celular:** una sola barra arriba y un panel bajo pegado al borde, con el mismo renglón y la misma fila en todas las pestañas. Respetar los bordes seguros del teléfono (`--sl`, `--sr`, `--st`, `--sb`).
 - **Fichas:** cuadros con número y una palabra ("Flaco", "Descansado"), y secciones plegables de una línea.
 - Íconos: 12x12 en `ui/icons.js`, 24x24 en `ui/icons-hd.js`, 32x24 en `ui/icons-life.js`.
 - Rechazado: azul marino con violeta y amarillo, carteles en el medio de la pantalla, demasiados íconos.

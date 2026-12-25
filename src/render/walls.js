@@ -3,9 +3,10 @@
 // De cerca se ordenan con los aldeanos y animales: la vaca adentro del corral queda detrás de la cerca de abajo y delante de
 // la de arriba. Los materiales están en build-kit.js. Lo que cruza de una casilla a otra (travesaños, hiladas, sogas) cae
 // siempre en las mismas filas, así no se notan las casillas.
-import { Art, M, framed, made, nz } from './build-kit.js?v=324';
+import { settings } from '../core/settings.js?v=329';
+import { Art, M, framed, made, nz } from './build-kit.js?v=329';
 import { vnoise } from './noise.js';
-import { half } from './plants.js?v=324';
+import { half } from './plants.js?v=329';
 
 export const UP = 30, PAD = 3, WW = 16 + 2 * PAD;            // lo que sobresale por arriba de la casilla y el margen a los costados
 // Altura del piso de la pieza dentro de la casilla (de ahí se ordena con los demás).
@@ -123,11 +124,13 @@ function wallGate(snow) {
   });
 }
 
+// Lo que hay trazado en una casilla, si los planos se ven: una cerca no se estira hacia un tramo escondido.
+const planAt = (grid, j) => (settings.plans ? grid.plan[j] : 0);
 const WALLISH = v => v === 1 || v === 2 || v === 3 || v === 11;
 // El dibujo de la pieza en la casilla i (o null si no es una cerca, puerta, empalizada o muro).
 export function wallArt(grid, i, kind, snow = 0) {
   const tx = i % grid.w, ty = (i / grid.w) | 0;
-  const at = (dx, dy) => { const j = i + dy * grid.w + dx; return grid.inside(tx + dx, ty + dy) && (WALLISH(grid.built[j]) || WALLISH(grid.plan[j])); };
+  const at = (dx, dy) => { const j = i + dy * grid.w + dx; return grid.inside(tx + dx, ty + dy) && (WALLISH(grid.built[j]) || WALLISH(planAt(grid, j))); };
   const mask = (at(0, -1) ? 1 : 0) | (at(1, 0) ? 2 : 0) | (at(0, 1) ? 4 : 0) | (at(-1, 0) ? 8 : 0);
   const n = (mask & 1) + (mask >> 1 & 1) + (mask >> 2 & 1) + (mask >> 3 & 1), v = (tx * 7 + ty * 13) % 6;
   if (kind === 1) return fence(mask, v % 3, snow);
@@ -135,7 +138,7 @@ export function wallArt(grid, i, kind, snow = 0) {
   if (kind === 2) return wall(mask, v, n <= 1 || (tx * 7 + ty * 13) % 7 === 0, snow);
   if (kind === 3) {
     const vertical = (mask & 5) !== 0;
-    const walled = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => grid.inside(tx + dx, ty + dy) && (grid.built[i + dy * grid.w + dx] === 2 || grid.plan[i + dy * grid.w + dx] === 2));
+    const walled = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => grid.inside(tx + dx, ty + dy) && (grid.built[i + dy * grid.w + dx] === 2 || planAt(grid, i + dy * grid.w + dx) === 2));
     return walled && !vertical ? wallGate(snow) : gate(vertical, snow);
   }
   return null;

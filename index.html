@@ -254,12 +254,12 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .tile.locked{opacity:.45;filter:grayscale(.7)}
 .tile.locked::after{content:'';position:absolute;top:1px;right:1px;width:16px;height:16px;background:var(--lock) center/contain no-repeat;image-rendering:pixelated}
 .empty{font-size:12px;color:var(--mute);padding:6px 2px}
-.dfoot{display:flex;align-items:center;gap:8px;padding-top:9px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
 .bsz{width:30px;height:30px;border-radius:8px;border:1px solid transparent;background:var(--soft);color:var(--ink);display:grid;place-items:center;cursor:pointer}
 .bsz i{display:block;border-radius:50%;background:currentColor}
 .bsz[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);box-shadow:0 0 0 3px var(--acc-soft)}
-.dfoot .hint{margin-left:auto}
-.legend{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:11px;color:var(--mute);max-width:560px}
+.legend{display:flex;flex:none;gap:12px;font-size:11px;color:var(--mute);white-space:nowrap}
+.flab{flex:none;font-size:12px;color:var(--mute);white-space:nowrap}
+.legend span{flex:none}
 .legend i{display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:2px;vertical-align:-1px}
 
 /* menú radial (clic derecho) */
@@ -342,8 +342,6 @@ button,select,input{touch-action:manipulation}
   .tiles{grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;overflow-y:auto;overscroll-behavior:contain;min-height:0;justify-items:center}
   .tile{width:46px;height:46px}
   .tile img{width:32px;height:32px}
-  .dfoot{flex-wrap:wrap}.dfoot .hint{display:none}
-  .legend{max-width:none}
   /* cartel de la casilla y ficha: arriba del dock, de lado a lado */
   .tip{left:var(--sl);right:var(--sr);width:auto;bottom:calc(var(--dockH) + 8px);padding:8px 12px;font-size:12px}
   .tip strong{font-size:14px}
@@ -411,6 +409,7 @@ button,select,input{touch-action:manipulation}
 .tiles.many{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));overflow-y:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;scrollbar-color:var(--soft2) transparent}
 .tile{width:100%;height:auto;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:5px 2px 6px}
 .tile img{width:48px;height:48px;margin:-9px 0 -1px}
+.tiles.big .tile img{width:38px;height:38px;margin:0}
 .tile span{display:block;max-width:100%;font:500 11px/1.15 Inter,sans-serif;color:var(--mute);text-align:center}
 .tile:hover span{color:var(--ink)}
 .tile[aria-pressed=true] span{color:var(--acc-ink);font-weight:600}
@@ -437,15 +436,12 @@ button,select,input{touch-action:manipulation}
   .drawer.tall{max-height:calc(100vh - var(--dockH) - var(--st) - 62px);max-height:calc(100dvh - var(--dockH) - var(--st) - 62px)}
   .grab{display:block;flex:none;height:20px;margin:0 -10px -8px;touch-action:none;cursor:grab;position:relative}
   .grab::before{content:'';position:absolute;left:50%;top:8px;width:42px;height:4px;margin-left:-21px;border-radius:2px;background:rgba(214,232,196,.35)}
-  .drawer:not(:has(.many)) .grab{display:none}
-  .drawer:not(:has(.many)){padding-top:10px;max-height:none}
   .filters{gap:4px}
   .search{height:38px;width:104px;transition:width 160ms}
   .search:focus-within,.search:has(input:not(:placeholder-shown)){width:200px}
   .search input{font-size:16px}                                     /* con menos de 16px, el iPhone agranda la página al escribir */
   .fchip{height:38px;padding:0 12px;font-size:13px}
   .tiles,.tiles.many{grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;justify-items:stretch}
-  .tiles:not(.many){grid-template-columns:repeat(3,1fr)}
   .tile{width:100%;height:auto;min-height:66px}
   .tile img{width:50px;height:50px;margin:-9px 0 -1px}
   .tile span{font-size:10.5px;letter-spacing:-.01em}
@@ -471,9 +467,8 @@ button,select,input{touch-action:manipulation}
 @media (max-height:520px){
   .dk{width:66px;height:48px}
   .pop{max-width:calc(100% - var(--sl) - var(--sr) - 230px)}
-  .tiles:not(.many){grid-template-columns:repeat(6,1fr)}
   .drawer,.drawer:has(.many){max-width:660px;max-height:calc(100vh - var(--dockH) - 62px);max-height:calc(100dvh - var(--dockH) - 62px)}
-  .grab{display:none}.drawer,.drawer:not(:has(.many)){padding-top:10px}
+  .grab{display:none}.drawer{padding-top:10px}
   body.holding{--dockH:calc(var(--sb) + 62px)}
   .toolbar{flex-direction:column}
   body.holding .toolbar{flex-direction:row;justify-content:center;align-items:center}
@@ -486,23 +481,23 @@ button,select,input{touch-action:manipulation}
   .toolbar{left:0;right:0;bottom:0;width:auto;transform:none;gap:0;padding:0 var(--sr) env(safe-area-inset-bottom,0px) var(--sl);background:var(--glass-solid);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.3);pointer-events:auto}
   .dock{width:100%;max-width:420px;padding:3px 0;background:none;border:0;border-radius:0;box-shadow:none}
   .dk{flex:1;width:auto;height:52px}
-  .drawer,.drawer:has(.many),.drawer:not(:has(.many)){width:100%;max-width:none;max-height:none;padding:0;gap:4px;background:none;border:0;border-radius:0;box-shadow:none}
-  .drawer:not(:has(.many)){padding-top:8px}
+  .drawer,.drawer:has(.many){width:100%;max-width:none;max-height:none;padding:0;gap:4px;background:none;border:0;border-radius:0;box-shadow:none}
   .grab{height:16px;margin:0 0 -4px}
   .grab::before{top:6px}
   .drawer,.drawer:has(.many){overflow:visible}
   .grab{width:100%;padding:0;border:0;background:none}
   .grab::after{content:'';position:absolute;inset:-16px 0 0}         /* el dedo la agarra también un poco más arriba */
   .search,.fchip{height:34px}
+  .filters{height:34px;align-items:center;justify-content:safe center}
+  .filters .bsz{width:44px;height:34px}
   .fchip{font-size:12.5px;padding:0 10px}
   .tiles,.tiles.many{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;margin:0 calc(-1*var(--sr)) 0 calc(-1*var(--sl));padding:0 var(--sr) 2px var(--sl)}
   .tiles::-webkit-scrollbar{display:none}
   .tile{flex:1 0 auto;width:auto;min-width:58px;min-height:62px;padding:4px 5px 5px}
   .tiles.many .tile{flex:0 0 auto;min-width:64px}
-  .tiles:not(.many) .tile{flex:1 1 0;min-width:0;padding:4px 1px 5px}
-  .tiles:not(.many) .tile img{width:40px;height:40px;margin:0}      /* estos dibujos llenan todo el cuadro */
+  .tiles.big .tile{flex:1 0 auto;min-width:56px}                    /* pocas: se reparten el ancho */
+  .tiles.big .tile img{width:40px;height:40px}
   .tile span{white-space:nowrap}
-  .dfoot,.legend{display:none}                                      /* el tamaño del pincel sale al elegir la herramienta */
   .drawer.tall{max-height:calc(100vh - var(--dockH) - var(--st) - 62px);max-height:calc(100dvh - var(--dockH) - var(--st) - 62px)}
   .drawer.tall .tiles.many{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));overflow-x:hidden;overflow-y:auto}
   .drawer.tall .tiles.many .tile{min-width:0;padding:4px 1px 5px}
@@ -517,7 +512,7 @@ button,select,input{touch-action:manipulation}
   .toolbar,body.holding .toolbar{flex-direction:row;justify-content:center;align-items:center;gap:10px}
   .dock{order:-1;flex:none;width:300px}
   .dk{height:48px}
-  .drawer,.drawer:has(.many),.drawer:not(:has(.many)){flex:1;width:auto;padding:6px 0}
+  .drawer,.drawer:has(.many){flex:1;width:auto;padding:6px 0}
   .tiles,.tiles.many{margin-left:0;padding-left:0}
   .held{width:auto;border-bottom:0}
 }
@@ -694,6 +689,8 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 /* Deshabilitado: tiembla al tocarlo, para que se note que falta algo. */
 .tile.locked:active{animation:nope 260ms}
 @keyframes nope{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+/* Todas las pestañas usan la misma barra: manija, un renglón arriba (buscar, pincel, una ayuda o los colores del mapa) y una fila que
+   se desliza. .big: dibujos que llenan todo el cuadro (Terreno, Divinidad, Ver); se achican para medir lo mismo que las especies. */
 /* v234 — PC: el mismo menú bajo que en el celular. Una barra pegada al borde de abajo, con las especies en una sola fila que se
    desliza (rueda, flechas o la manija para verlas todas). --barh es el alto real de la barra (lo mide ui/tools.js). */
 .sarr{display:none}.strip{display:contents}
@@ -705,17 +702,12 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
   .dk{width:clamp(60px,6.2vw,76px);height:52px}
   .dk:hover{transform:none}
   .held{padding:5px 0;border-bottom:1px solid var(--line)}
-  .drawer{flex-direction:row;align-items:center;gap:16px;padding:8px 0 4px}
   .drawer:has(.many){flex-direction:column;align-items:stretch;gap:5px;width:100%;padding:0}
-  .tiles:not(.many){flex:none;grid-template-columns:repeat(var(--cols,6),76px)}
-  .tiles:not(.many) .tile{min-height:62px}
-  .tiles:not(.many) .tile img{width:40px;height:40px;margin:0}
-  .dfoot{padding:0 0 0 16px;border:0;border-left:1px solid var(--line)}
-  .legend{max-width:330px}
   .drawer:has(.many) .grab{display:block;position:relative;flex:none;width:100%;height:14px;margin-bottom:-4px;padding:0;border:0;background:none;cursor:pointer}
   .grab::before{content:'';position:absolute;left:50%;top:6px;width:46px;height:4px;margin-left:-23px;border-radius:2px;background:rgba(214,232,196,.35);transition:background 120ms}
   .grab:hover::before{background:var(--acc)}
-  .filters{justify-content:center}
+  .filters{flex-wrap:nowrap;justify-content:safe center;height:30px;overflow-x:auto;scrollbar-width:none}
+  .filters>*{flex:none}
   .strip{display:flex;align-items:center;gap:6px;min-height:0}
   .sarr{flex:none;display:grid;place-items:center;width:32px;height:62px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);font:500 22px/1 Inter,sans-serif;cursor:pointer}
   .sarr:hover{background:var(--soft2)}
@@ -796,6 +788,6 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 </main>
 <div class="menu" id="menu" data-screen="load"><div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><div class="mload" id="mload" role="status"><span>Cargando…</span><i></i></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
-<script type="module" src="src/main.js?v=325" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=330" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>

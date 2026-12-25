@@ -4,8 +4,8 @@
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { ORE } from '../world/ores.js';
-import { digOf, rockSprite, underRock, GX } from './ground.js?v=324';
-import { oreFoot, digAt } from './diggings.js?v=324';
+import { digOf, rockSprite, underRock, GX } from './ground.js?v=330';
+import { oreFoot, digAt } from './diggings.js?v=330';
 
 // Las piedras a la vista, para ordenarlas con árboles, animales y casas: lo que pasa por detrás queda tapado (entity-render.js).
 export function oreItems(grid, cam, vw, vh, list) {

@@ -59,6 +59,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Los que se queman | `burning.js` (llamas, humo, chamuscado); cuánto y hasta cuándo, `world/sear.js` (`singe`: `sear` y `aflame` en `Health`, en la criatura o en el cadáver). Un peligro nuevo que queme llama a `singe` |
 | Huevos de búho, águila y buitre: quién empolla y a quién le llevan comida | `world/brood.js` (`o.eggs`, `o.sit`); los pone y los hace nacer `raptorDay` en `critter-life.js` |
 | Nidos de búho, águila, buitre, garza y golondrina | `bird-nests.js` (capa de atrás y de adelante; lo llama `critters.js`) |
+| **Que nada se encime con nada** (v328) | `world/drawn-room.js` (qué casillas tapa cada construcción: si agregás una, poné su medida en `BOX`), `world/no-overlap.js` (corre lo que quedó mal y, con `overlaps`, lo cuenta), `render/apart.js` (aparta el dibujo de las plantas bajas de lo macizo que tengan al lado) |
 | Que nada crezca sobre la roca | `world/bare-rock.js` (pasto y flores), `world/trees.js` (árboles y matas) |
 | Que árboles, matas y piedras no se encimen | `world/plant-room.js` (corre la mata), `plantable` en `world/trees.js` (lo que se planta) |
 | `src/world/flower-room.js` | Que los girasoles y las demás flores no queden encimados (v320); los girasoles, en `sunflowers.js`: dónde entran, cómo se siembran y que no pisen el dibujo de una casa (v322) |
@@ -154,6 +155,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Al tocar el suelo, `settle` le da a cada especie el estado con el que sigue. **Una especie nueva necesita su caso ahí** (y su altura en `LOW`, para que la mano no la tape).
 - El tornado (`src/world/tornado.js`, `grid.tornados`) y el susto del rayo (`grid.boom`) espantan por `gale`: los animales grandes y la gente con la tarea `FleeFire` (`hazardNear` en `volcano.js`), las criaturas chicas con `galeRun`. Nada de eso se guarda en la partida.
 - La mano sigue al puntero en cada cuadro (`holdStep` en `main.js`), también en pausa. El dibujo del embudo, del rayo y de la mano está en `src/render/powers.js`.
+
+### Bombas, meteoritos y radiación (v325)
+
+- `src/world/bombs.js`: `drop` pone algo en `grid.falling` (va por ticks y no se guarda); al llegar, `explode` lastima, voltea, prende y abre un cráter en `grid.craters` (se guarda). `BOMBS` tiene el tamaño de cada una. `grid.boom` lleva su radio (`r`) y su clase (`k`) para `gale`.
+- `grid.craterAt` marca las casillas de cráter: sin pasto, sin carbón encima y sin plantas. Si alguien construye o ara ahí, esa parte queda rellenada (`fill`). El dibujo es la forma `crater` de `diggings.js`.
+- `src/world/radiation.js`: `map.rad` son los días que le quedan a cada casilla (se guarda). `classify` pone el bioma `waste` encima y deja el de antes en `map.under`: **para saber qué árbol va, no mires `map.bio` en tierra radiactiva**, usá `wildTreeKind`. Los seres juntan `dose` y se enferman de `radiacion` (`ILLS` y `DISEASES`). `exodus` muda al pueblo con la misma evacuación del volcán (`v.evac.rad`).
+- `src/render/blasts.js`: lo que cae, la explosión (`grid.blasts`, en tiempo real), el temblor y las motas de noche.
 
 ### Cómo llega un sprite a la pantalla
 

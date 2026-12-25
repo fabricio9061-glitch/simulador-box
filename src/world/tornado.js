@@ -84,20 +84,26 @@ function topple(w, grid, s, res) {
 }
 
 // ---- escapar ----
-// El tornado (o el rayo que recién cayó: grid.boom) más cercano a menos de r casillas: { x, y, d } o null.
+// El tornado (o el rayo o la explosión que recién hubo: grid.boom; o lo que está por caer del cielo: grid.falling) más cercano a menos
+// de r casillas: { x, y, d, bolt, k } o null. Una explosión se oye de más lejos (b.r). k: 'explosión', 'meteorito' o 'cae'.
 export function gale(grid, x, y, r) {
   let best = null, bd = r;
   for (const T of grid.tornados ?? []) { const d = Math.hypot(T.x - x, T.y - y); if (d < bd) { bd = d; best = T; } }
   const b = grid.boom;
-  if (b && b.until > (grid.tickNow ?? 0)) { const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } }
-  return best && { x: best.x, y: best.y, d: bd, bolt: best === b };
+  if (b && b.until > (grid.tickNow ?? 0)) { const d = Math.hypot(b.x - x, b.y - y); if (d < (best ? bd : b.r ?? r)) { bd = d; best = b; } }
+  let fall = false;
+  for (const f of grid.falling ?? []) {                                   // se lo ve venir: al rato ya saben dónde va a caer
+    if ((grid.tickNow ?? 0) < f.hit - 16) continue;
+    const d = Math.hypot(f.x - x, f.y - y); if (d < (best ? bd : 7)) { bd = d; best = f; fall = true; }
+  }
+  return best && { x: best.x, y: best.y, d: bd, bolt: !fall && best === b && !b.k, k: fall ? 'cae' : best === b ? b.k : null };
 }
 const SPD = { jaguar: 0.13, monkey: 0.11, anteater: 0.07, frog: 0.08, crab: 0.05, turtle: 0.03, tortoise: 0.022, caiman: 0.06, duck: 0.08, heron: 0.09, eagle: 0.12, owl: 0.11, vulture: 0.11, swallow: 0.15, bat: 0.12 };
 const SWIMS = new Set(['duck', 'frog', 'caiman', 'turtle', 'heron', 'crab']);   // también escapan por el agua
 const DIRS = Array.from({ length: 12 }, (_, k) => [Math.cos(k / 12 * Math.PI * 2), Math.sin(k / 12 * Math.PI * 2)]);
 // Devuelve true si la criatura usó este paso en alejarse.
 export function galeRun(grid, c, tick) {
-  if ((!grid.tornados?.length && !grid.boom) || !SPD[c.k]) return false;
+  if ((!grid.tornados?.length && !grid.boom && !grid.falling?.length) || !SPD[c.k]) return false;
   if (c.s === 'hib' || c.s === 'hole' || c.s === 'under' || c.s === 'carried' || (c.young && c.mom && !c.mom.gone && c.k !== 'jaguar') || c.young && c.inNest) return false;   // escondidas, o a cuestas
   if (c.k === 'bat' && c.s === 'roost') return false;
   const g = gale(grid, c.x, c.y, c.galeRun > tick ? 6.5 : 5);

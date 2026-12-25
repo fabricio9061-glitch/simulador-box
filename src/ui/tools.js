@@ -13,6 +13,11 @@ export const TOOLS = [
   { id: 'bolt', label: 'Rayo', color: '#f8d766', cat: 'god', god: 'bolt' },
   { id: 'tornado', label: 'Tornado', color: '#98806a', cat: 'god', god: 'tornado' },
   { id: 'rain', label: 'Lluvia', color: '#66728a', cat: 'god', god: 'rain' },
+  { id: 'dynamite', label: 'Dinamita', color: '#c0483a', cat: 'god', god: 'dynamite' },
+  { id: 'bomb', label: 'Bomba', color: '#4a5266', cat: 'god', god: 'bomb' },
+  { id: 'nuke', label: 'Bomba gigante', color: '#b9c43c', cat: 'god', god: 'nuke' },
+  { id: 'meteor', label: 'Meteorito', color: '#c8622e', cat: 'god', god: 'meteor' },
+  { id: 'shower', label: 'Lluvia de meteoritos', color: '#e88a3a', cat: 'god', god: 'shower' },
   { id: 'volcano', label: 'Volcán', color: '#5a4a44', cat: 'god', god: 'volcano' },
   { id: 'erupt', label: 'Erupción', color: '#ff8c1a', cat: 'god', god: 'erupt' },
   { id: 'farm',  label: 'Granja',   color: '#a0703c', cat: 'build', zone: 'farm' },
@@ -95,11 +100,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=324';
-import { townIcon } from './icons-town.js?v=324';
-import { landIcon } from './icons-land.js?v=324';
-import { iconHD } from './icons-hd.js?v=324';
-import { lifeIcon } from './icons-life.js?v=324';
+import { iconURL } from './icons.js?v=329';
+import { townIcon } from './icons-town.js?v=329';
+import { landIcon } from './icons-land.js?v=329';
+import { iconHD } from './icons-hd.js?v=329';
+import { lifeIcon } from './icons-life.js?v=329';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -109,6 +114,9 @@ const TIPS = {
   lower: 'Hunde el terreno para hacer lagos y mar', wet: 'Más humedad: crecen pasto y bosque', dry: 'Seca el suelo: el bosque pasa a pradera y a sabana',
   hand: 'Agarrá a cualquier criatura, llevala por el aire y soltala donde quieras', bolt: 'Cae un rayo donde toques: quema, prende fuego y espanta a todos los de alrededor',
   tornado: 'Un tornado que deambula: levanta criaturas por el aire, arranca árboles y voltea lo que es de madera', rain: 'Hace llover en todo el mundo (en invierno, nevar). Usala de nuevo para despejar',
+  dynamite: 'Dinamita con la mecha prendida: explota a los pocos segundos y deja un pozo', bomb: 'Una bomba que cae del cielo: voltea árboles y casas, y deja un cráter',
+  nuke: 'Arrasa todo alrededor y deja la tierra radiactiva: enferma al que se queda, y sana de a poco desde el borde. Con Bosque se limpia',
+  meteor: 'Cae prendido fuego, abre un cráter y deja una veta de hierro en el medio', shower: 'Una docena de meteoritos chicos, uno atrás del otro, alrededor de donde toques',
   desert: 'Pone desierto: dunas, cactus y calor. Alrededor de un lago nace un oasis. Con Bosque se saca',
   volcano: 'Levanta un volcán dormido donde hagas clic. Despierta solo, cada tantos días', erupt: 'Hace entrar en erupción al volcán más cercano al clic: la lava baja por la ladera',
   farm: 'Marca campos: los aldeanos aran, siembran y cosechan trigo', fence: 'Cerca de madera: encierra al ganado',
@@ -155,7 +163,7 @@ const TIPS = {
 };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t.id === 'human' ? ' key' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, god: 'divine', view: 'view' };
-const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, sequía y desierto', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia y volcanes',
+const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, sequía y desierto', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', view: 'Cámara, resumen, interfaz mínima y leyenda del mapa' };
 const BRUSHES = [1, 3, 6, 10];
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');   // celular (vertical u horizontal)
@@ -223,7 +231,7 @@ export function buildPanel(el, ui) {
   const syncStrip = () => {
     const box = $('.strip'), t = $('.tiles.many');
     if (!box) return;
-    box.classList.toggle('fits', t.scrollWidth <= box.clientWidth + 1);
+    box.classList.toggle('fits', t.scrollWidth <= (box.clientWidth || t.clientWidth) + 1);   // en el celular .strip no tiene caja propia
     const [l, r] = box.querySelectorAll('.sarr');
     l.disabled = t.scrollLeft < 2; r.disabled = t.scrollLeft > t.scrollWidth - t.clientWidth - 2;
   };
@@ -234,6 +242,8 @@ export function buildPanel(el, ui) {
     d.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-selected', !query && b.dataset.r === role));
     sync();
   };
+  // La misma fila para todas las pestañas: se desliza con el dedo, la rueda o las flechas.
+  const strip = (html, big = ' big') => `<div class="strip"><button class="sarr" data-sarr="-1" aria-label="Ver los anteriores">‹</button><div class="tiles many${big}">${html}</div><button class="sarr" data-sarr="1" aria-label="Ver los que siguen">›</button></div>`;
   const openTab = id => {
     if (hidden.includes(id)) id = null;
     tab = id;
@@ -243,23 +253,24 @@ export function buildPanel(el, ui) {
     if (id === 'life') {
       body = `<div class="filters"><label class="search"><svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><circle cx="5.5" cy="5.5" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 8.5l3 3" stroke="currentColor" stroke-width="1.6"/></svg><input id="find" placeholder="Buscar" enterkeyhint="search" autocomplete="off" autocorrect="off" aria-label="Buscar especie" value="${query}"></label>${
         ROLES.map(r => `<button class="fchip" data-r="${r.id}">${r.label}</button>`).join('')}</div>
-        <div class="strip"><button class="sarr" data-sarr="-1" aria-label="Ver los anteriores">‹</button><div class="tiles many"></div><button class="sarr" data-sarr="1" aria-label="Ver los que siguen">›</button></div><p class="empty" hidden>No hay ninguna especie con ese nombre</p>`;
+        ${strip('', '')}<p class="empty" hidden>No hay ninguna especie con ese nombre</p>`;
     } else if (id === 'view') {
-      body = `<div class="tiles" style="--cols:${ui.viewButtons.length}">${ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${landIcon(v.icon) ?? iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join('')}</div>
-        <div class="legend">${BIOMES.map(b => `<span><i style="background:${b.tag ?? b.color}"></i>${b.name}</span>`).join('')}</div>`;
+      body = `<div class="filters"><div class="legend">${BIOMES.map(b => `<span><i style="background:${b.tag ?? b.color}"></i>${b.name}</span>`).join('')}</div></div>
+        ${strip(ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${landIcon(v.icon) ?? iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join(''))}`;
     } else {
       const list = TOOLS.filter(t => t.cat === id);
-      body = `<div class="tiles" style="--cols:${Math.min(list.length, 9)}">${list.map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join('')}</div>
-        ${CATS.find(c => c.id === id).brush ? `<div class="dfoot"><span>Pincel</span>${brushes()}</div>` : ''}`;
+      body = `<div class="filters">${CATS.find(c => c.id === id).brush ? `<span class="flab">Pincel</span>${brushes()}` : `<span class="flab">Elegí un poder y ${TOUCH.matches ? 'tocá' : 'hacé clic en'} el mapa</span>`}</div>
+        ${strip(list.map(t => tile(t, ui.icons, ui.lockOf?.(t.id))).join(''))}`;
     }
-    d.innerHTML = '<button class="grab" aria-label="Agrandar o achicar el menú" title="Ver todas juntas, o en una fila"></button>' + body; d.hidden = false; d.classList.remove('tall');
+    d.innerHTML = '<button class="grab" aria-label="Agrandar, achicar o cerrar el menú" title="Ver todas juntas, en una fila, o cerrar"></button>' + body; d.hidden = false; d.classList.remove('tall');
     ui.onOpen?.();
+    if (id === 'life') fillLife(); else sync();
+    const row = d.querySelector('.tiles'), on = row.querySelector('[data-t][aria-pressed=true]');
+    if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;   // que se vea la que tenías elegida
+    row.addEventListener('scroll', syncStrip); syncStrip();
+    row.addEventListener('wheel', e => { if (d.classList.contains('tall') || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); row.scrollLeft += e.deltaMode ? e.deltaY * 30 : e.deltaY; }, { passive: false });
     if (id === 'life') {
-      fillLife();
-      const f = d.querySelector('#find'), row = d.querySelector('.tiles'), on = row.querySelector('[aria-pressed=true]');
-      if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;   // que se vea la que tenías elegida
-      row.addEventListener('scroll', syncStrip); syncStrip();
-      row.addEventListener('wheel', e => { if (d.classList.contains('tall') || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); row.scrollLeft += e.deltaMode ? e.deltaY * 30 : e.deltaY; }, { passive: false });
+      const f = d.querySelector('#find');
       f.addEventListener('input', () => { query = f.value; fillLife(); });
       f.addEventListener('keydown', e => { if (e.key === 'Escape') { query = ''; f.value = ''; fillLife(); f.blur(); } if (e.key === 'Enter') d.querySelector('.tiles [data-t]')?.click(); });
     }
@@ -298,9 +309,11 @@ export function buildPanel(el, ui) {
   el.addEventListener('pointerup', e => {
     if (grabY == null) return;
     const dy = e.clientY - grabY, d = $('#drawer'); grabY = null;
-    if (dy < -20) d.classList.add('tall');
+    if (dy < -20) d.classList.toggle('tall', d.classList.contains('tall') || !$('.strip').classList.contains('fits'));
     else if (dy > 20) d.classList.contains('tall') ? d.classList.remove('tall') : openTab(null);
-    else d.classList.toggle('tall');
+    else if (d.classList.contains('tall')) d.classList.remove('tall');
+    else if ($('.strip').classList.contains('fits')) openTab(null);   // ya se ven todas: la manija la cierra
+    else d.classList.add('tall');
   });
   el.addEventListener('pointercancel', () => { grabY = null; });
   // Con el teclado del celular abierto, el cajón sube hasta quedar justo encima (si no, tapa los resultados de la búsqueda).

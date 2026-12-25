@@ -29,6 +29,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - **Nada se construye sobre la montaña** (24 dic): ni casas, molino, corrales, vallas, campos o pozos. Cuenta toda la roca que se ve, también la que rodea las cuevas y el volcán. Las capturas armadas a mano tienen que cumplir lo mismo.
 - Nada se siembra ni se construye encima de cuevas, madrigueras, nidos, hormigueros, casas u hogueras. Todo lo nuevo que ocupe lugar pasa por `src/world/ground.js`.
 - Las piedras, las vetas y los hormigueros no se enciman entre sí ni con cuevas, matas o árboles (24 dic). Los acomoda `src/world/spacing.js`.
+- **Nada se encima con nada** (25 dic, con capturas de un aloe detrás de la carpa y dentro del fuego, y de una flor pegada a un tronco: "haz una regla para evitar super posiciones"). Vale para todo lo que ocupa lugar, contando el dibujo entero, también en las partidas guardadas. La cumple `src/world/no-overlap.js`. Toda construcción, planta o cosa nueva tiene que pasar por ahí. Sí puede pasar que la copa de un árbol tape a otro árbol del bosque.
 - **Los árboles no crecen sobre la roca** (24 dic: "Algunos árboles están sobre rocas"): ni en la sierra, ni en el peñasco de una cueva o un volcán, ni pegados a una piedra. Lo decide `treeAt` en `src/world/trees.js`. **Tampoco flores ni pasto** (25 dic: "Hay flores también sobre la roca"), ni al pie de la pared: lo decide `atRock` en `src/world/bare-rock.js`.
 - **Cada objeto tiene colisión** (24 dic): nadie camina a través de árboles, piedras, matas, hormigueros, pozo, casas ni paredones; los rodea. Eso nunca deja encerrado a un animal ni le quita la regla de poder soltarlo en cualquier lugar: si cae sobre algo, sale caminando. Tampoco se enciman dos seres (25 dic), salvo que se busquen: cazar, pelear, amamantar, ordeñar.
 - La muralla encierra casas, campos y corrales, y tiene forma de pueblo, no de cuadrado. Es un solo contorno limpio, sin tramos sueltos ni dobles, y **no rodea cuevas** (25 dic: "¿Por qué rodean una cueva con muros? No tiene sentido"). La roca sirve de muro, y dos pueblos del mismo reino que se tocan no llevan muralla en el medio (v286).
@@ -56,7 +57,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 - **Tapan las madrigueras que les traen problemas** (aprobado el 25 dic 2026), y solo esas: las que nadie vio molestar se dejan en paz. Nadie queda enterrado: primero salen todos. Cada aldeano decide, y a algunos les da pena, sobre todo si hay crías (v323).
 - Los reinos compiten por los recursos: "Sacar recursos en tierra ajena traería conflictos. que compitan por recursos" (25 dic 2026). El conflicto sale de hechos que se ven (alguien sacó algo y lo vieron), nunca de incidentes inventados.
-- **La fauna también se disputa** (25 dic: "que se disputen por la fauna ya que tambien son recursos"; "si un rojo busca un cerdo en el lado azul y un azul lo ve se molestaria"). El animal es del lugar donde está en ese momento, y alcanza con que lo vean buscándolo (v325).
+- **La fauna también se disputa** (25 dic: "que se disputen por la fauna ya que tambien son recursos"; "si un rojo busca un cerdo en el lado azul y un azul lo ve se molestaria"). El animal es del lugar donde está en ese momento, y alcanza con que lo vean buscándolo (v330).
 - **Construir en la tierra del otro le saca ese pedazo de frontera** (25 dic: "al construir sobre el otro territorio pierda frontera"). También aprobó que perder un campo sembrado ofenda y que un aldeano con hambre pueda robar trigo del otro lado (v321).
 
 ## Los animales
@@ -96,9 +97,12 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 - Todo en español rioplatense (vos). Textos cortos.
 - Tiene que andar cómoda en **celular y en PC**. En los dos los menús son bajos: nada que tape media pantalla (2026-12-24, lo pidió primero para el celular y después para la PC).
+- **Todas las barras de abajo son iguales** (25 dic: "Todas las barras de abajo deberian ser iguales no diferentes"): mismo ancho, alto, fichas y forma de deslizarse. Una pestaña nueva usa la misma fila (`strip` en `src/ui/tools.js`). Se tomó como modelo la de Vida; eso no lo eligió él.
 - **Sin emojis como íconos:** dibujos pixel art propios.
 - Paleta Bosque, pocos íconos, sin agrupar animales por bioma. Medidas en [ARTE.md](ARTE.md).
 - **Hay una sección de poderes, «Divinidad», en la barra de abajo** (25 dic: "donde yo como god pueda por ejemplo seleccionar tocar agarrar a una criatura y la pueda arrastrar o también lanzar un rayo crear un tornado etc"). Todo poder nuevo va ahí. Se puede agarrar a cualquiera y soltarlo en cualquier lado; sigue siendo el mismo y reacciona solo.
+- **Los planos de construcción se pueden esconder** (25 dic: "algun boton abajo para desactivar o activar planes de construcccion"): botón «Planos» en Ver. Lo entendimos como mostrarlos u ocultarlos en el mapa, sin frenar la construcción.
+- **Hay bombas, meteoritos y un bioma radiactivo** (25 dic: "Agrega bombas y meteoritos y también un bioma radiactivo que se active luego de la explosión de una bomba muy grande", con capturas de WorldBox). Sirve la idea, no el arte ni los nombres de ese juego. La tierra radiactiva aparece solo con la bomba gigante, nunca sola.
 - **El juego se llama Wildmote** (25 dic; lo eligió entre Islario, Lumbre, Islas Vivas y Wildmote).
 - **El ícono es la fogata** (25 dic: "Me gusta lo de la fogata"): una persona y un lobo frente al fuego. La eligió entre cinco ideas.
 - Todo lo que se puede tocar muestra borde amarillo al elegirlo, con cualquier zoom, y tiene ficha.

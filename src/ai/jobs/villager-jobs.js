@@ -41,8 +41,8 @@ const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada d
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
-import { grabAt } from '../../world/encroach.js?v=325';
-import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=325';
+import { grabAt } from '../../world/encroach.js?v=330';
+import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=330';
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, BUILD } from '../../world/build.js';
@@ -1675,6 +1675,7 @@ export const VILLAGER_JOBS = {
     start(ctx, e, job) {
       const ev = ctx.village?.evac;
       if (!ev) { job.ok = false; return; }
+      if (ev.rad) job.label = 'Dejando el pueblo: la tierra está envenenada';
       const brain = ctx.w.get(e, 'Brain'), st = ctx.w.get(e, 'Home')?.storage, inv = ctx.w.get(e, 'Inventory');
       if (brain.packed !== ev.since && st != null && inv && ctx.w.has(st, 'Inventory')) {   // al salir, cada uno se lleva provisiones del almacén
         brain.packed = ev.since;
@@ -1700,7 +1701,7 @@ export const VILLAGER_JOBS = {
         brain.asleep = n.energy < 0.95; job.label = brain.asleep ? 'Refugiado: durmiendo al aire libre' : 'Refugiado';
         return 'RUNNING';
       }
-      job.label = 'Refugiado: mirando el volcán desde lejos';
+      job.label = ev.rad ? 'En tierra sana: esperando a los demás' : 'Refugiado: mirando el volcán desde lejos';
       if (++job.idle % 90 === 0) {                                 // da unos pasos sin alejarse del grupo
         const t = ctx.grid.nearbyTile(ctx.rng, ev.to[0], ev.to[1], 3);
         if (t) goTo(ctx, e, t[0], t[1], { maxNodes: 300 });

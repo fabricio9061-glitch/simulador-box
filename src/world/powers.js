@@ -41,6 +41,8 @@ function flying(w, grid) {
   for (const b of grid.bugs ?? []) if (b.aloft) l.push({ b });
   return l;
 }
+// Una explosión lo tira para un costado (bombs.js).
+export function fling(w, grid, o, vx, vy, vz) { const h = holder(w, o); if (h && h.aloft?.by !== 'mano') rise(w, grid, o, { by: null, vx, vy, vz }); }
 function rise(w, grid, o, air) {
   const h = holder(w, o), list = flying(w, grid);
   if (!h.aloft) list.push(o);

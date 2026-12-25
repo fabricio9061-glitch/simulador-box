@@ -7,6 +7,7 @@ import { lifeStage } from '../entities/spawn.js';
 export const DISEASES = {
   gripe: { name: 'gripe', grow: 0.12, rest: 0.45, damage: 0.45, contagious: true },
   infeccion: { name: 'infección', grow: 0.25, rest: 0.32, damage: 0.6, contagious: false },
+  radiacion: { name: 'radiación', grow: -0.06, rest: 0.2, damage: 0.5, contagious: false },   // empeora solo mientras sigue ahí: de la tierra que deja la bomba gigante (radiation.js)
 };
 const BITES = ['lobo', 'oso', 'zorro'], STEP = 20, DT = STEP / TICKS_PER_DAY;
 

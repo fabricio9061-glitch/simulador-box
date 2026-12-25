@@ -1,6 +1,6 @@
 // La cría del oso hormiguero en el lomo de la madre (la madre deja en c.carry dónde y con qué ángulo va: bodies.js).
-import { px, voval, line } from './body.js?v=324';
-import { bake, blink } from './rig-kit.js?v=324';
+import { px, voval, line } from './body.js?v=329';
+import { bake, blink } from './rig-kit.js?v=329';
 
 // Va despierta y prendida: panza contra el pelo, una mano y una pata abrazando el costado de la madre, la cola peluda
 // caída sobre el anca y el hocico en tubo apuntando adelante. Con cada paso de la madre se mece un poco. Levanta la cabeza

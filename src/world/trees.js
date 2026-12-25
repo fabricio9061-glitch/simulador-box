@@ -1,4 +1,5 @@
 import { nearDen, onRock } from './ground.js';
+import { hidesHome } from './drawn-room.js';
 import { B, BIOMES } from './biomes.js';
 import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -26,7 +27,13 @@ function woodFor(b, r, r2) {
   if (b === B.desert) return r < 0.075 ? (r2 < 0.68 ? KIND.saguaro : KIND.mesquite) : null;
   return null;
 }
-export const wildTreeKind = (map, i) => map.oasis?.[i] ? (hash(i % map.W, (i / map.W) | 0, map.seed + 5) < (map.oasis[i] === 2 ? 0.3 : 0.12) ? KIND.date : null) : treeFor(map.bio[i], hash(i % map.W, (i / map.W) | 0, map.seed + 5), hash(i % map.W, (i / map.W) | 0, map.seed + 6), hash(i % map.W, (i / map.W) | 0, map.seed + 9));
+// En la tierra radiactiva los árboles que había se secan de pie, con la hoja color óxido.
+const DEAD = Object.fromEntries(['oak', 'birch', 'pine', 'acacia'].map(k => [k, [k, k === 'pine' || k === 'acacia' ? 'withered' : 'dead']]));
+const dry = t => t && (DEAD[t[0]] ?? DEAD.oak);
+export function wildTreeKind(map, i) {
+  return map.rad?.[i] ? dry(livingTree(map, i, map.under?.[i] ?? B.meadow)) : livingTree(map, i, map.bio[i]);
+}
+const livingTree = (map, i, bio) => map.oasis?.[i] ? (hash(i % map.W, (i / map.W) | 0, map.seed + 5) < (map.oasis[i] === 2 ? 0.3 : 0.12) ? KIND.date : null) : treeFor(bio, hash(i % map.W, (i / map.W) | 0, map.seed + 5), hash(i % map.W, (i / map.W) | 0, map.seed + 6), hash(i % map.W, (i / map.W) | 0, map.seed + 9));
 
 // Árboles que plantan los aldeanos (fuera del pueblo): forma y follaje fijos por tipo. Del 5 en adelante, los frutales del monte.
 export const PLANTED = [null, ['oak', 'green'], ['birch', 'birch'], ['pine', 'pine'], ['oak', 'autumn'], KIND.apple, KIND.cherry, KIND.orange, KIND.walnut, KIND.olive, KIND.banana, KIND.palm, KIND.saguaro, KIND.date];
@@ -39,7 +46,7 @@ const onStone = (grid, i) => !!grid.ore && [1, -1, grid.w].some(d => grid.ore[i 
 const WET = BIOMES.map(b => !!b.water);
 export const onShore = (grid, i) => { const b = grid.map.bio, W = grid.w; return !!(WET[b[i + W]] || WET[b[i + 1]] || WET[b[i - 1]] || (WET[b[i + W - 1]] && WET[b[i + W + 1]])); };
 // Qué árbol crece en la casilla: el plantado, o el silvestre si no arrancaron el tocón.
-export const treeAt = (grid, i) => bareRock(grid, i) ? null : grid.planted?.[i] ? PLANTED[grid.planted[i]] : grid.cleared?.[i] ? null : wildTreeKind(grid.map, i);
+export const treeAt = (grid, i) => bareRock(grid, i) ? null : grid.planted?.[i] ? (grid.map.rad?.[i] ? dry(PLANTED[grid.planted[i]]) : PLANTED[grid.planted[i]]) : grid.cleared?.[i] ? null : wildTreeKind(grid.map, i);
 export const treeKind = (map, i) => wildTreeKind(map, i);
 
 export const REGROW_DAYS = 8;
@@ -62,7 +69,7 @@ export function plantTrees(grid, grow = true) {
     if (grid.bush?.[i]) { grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1); }
   }
   if (grid.caves && !grow) for (let i = 0; i < n; i++) if (grid.tree[i] && onStone(grid, i)) { grid.tree[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; }
-  if (grow) for (let i = 0; i < n; i++) grid.tree[i] = !grid.treeCutUntil[i] && treeAt(grid, i) && !grid.built?.[i] && !grid.farm?.[i] ? 1 : 0;
+  if (grow) for (let i = 0; i < n; i++) grid.tree[i] = !grid.treeCutUntil[i] && treeAt(grid, i) && !grid.built?.[i] && !grid.farm?.[i] && !grid.herb?.[i] && !hidesHome(grid, i) ? 1 : 0;
   for (let i = 0; i < n; i++) if (grid.tree[i] && onShore(grid, i)) { grid.tree[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; }
 }
 
@@ -81,8 +88,9 @@ export function treeSystem(grid, tick) {
     const t = grid.treeCutUntil[i];
     if (!t) continue;
     if (t > tick) { const r = t - tick; if ((r <= SAPLING_TICKS && r > SAPLING_TICKS - HALF_DAY) || (r <= ROT_TICKS && r > ROT_TICKS - HALF_DAY)) grid.treeVersion++; continue; }   // asoma el brote / se pudre el tocón
-    if (grid.farm[i] || grid.built[i] || grid.plan[i]) continue;
+    if (grid.farm[i] || grid.built[i] || grid.plan[i] || hidesHome(grid, i)) continue;
     if (grid.pen?.[i] >= 0) { grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; continue; }   // dentro de un corral no vuelve a crecer
+    if (grid.map.rad?.[i] || grid.craterAt?.[i]) { grid.treeCutUntil[i] = tick + SAPLING_TICKS + HALF_DAY; continue; }   // en tierra envenenada o en un cráter no brota nada: espera
     grid.treeCutUntil[i] = 0; if (grid.snag) grid.snag[i] = 0;
     if (treeAt(grid, i) && !onShore(grid, i)) { grid.tree[i] = 1; grid.treeVersion++; }
   }
@@ -108,7 +116,7 @@ export function stumpsIn(grid, v, tick) {
 // ¿Hay una mata de bayas que se pisaría con lo que se plante acá? (plant-room.js)
 const bushNear = (grid, i) => [0, -1, 1, -grid.w].some(d => grid.bush?.[i + d]);
 // Tierra donde agarra una planta: ni roca, ni pegada a una piedra o a una mata, ni tapando una cueva.
-export const plantable = (grid, x, y) => grid.inside(x, y) && grid.terrainPassable(x, y) && !nearDen(grid, x, y, 3) && !onRock(grid, x, y) && !onStone(grid, y * grid.w + x) && !onShore(grid, y * grid.w + x) && !bushNear(grid, y * grid.w + x);
+export const plantable = (grid, x, y) => grid.inside(x, y) && !grid.map.rad?.[y * grid.w + x] && !grid.craterAt?.[y * grid.w + x] && grid.terrainPassable(x, y) && !nearDen(grid, x, y, 3) && !onRock(grid, x, y) && !onStone(grid, y * grid.w + x) && !onShore(grid, y * grid.w + x) && !bushNear(grid, y * grid.w + x);
 const PLANT_FOR = { [B.forest]: [1, 2], [B.meadow]: [1, 4], [B.savanna]: [4], [B.hills]: [3], [B.cherry]: [1, 2] };
 // Lugar para plantar un árbol: fuera del pueblo, en el anillo de afuera, en tierra libre.
 export function plantSpot(grid, v, rng) {
@@ -117,7 +125,7 @@ export function plantSpot(grid, v, rng) {
     const a = rng() * Math.PI * 2, r = R + 3 + rng() * 10, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
     if (!grid.inside(x, y) || !grid.terrainPassable(x, y) || nearDen(grid, x, y, 4)) continue;   // que la copa no tape una cueva
     const i = y * W + x;
-    if (!PLANT_FOR[grid.map.bio[i]] || grid.tree[i] || grid.treeCutUntil[i] || grid.farm[i] || grid.built[i] || grid.plan[i] || grid.road?.[i] || grid.blocked[i] || bushNear(grid, i) || grid.ore?.[i] || grid.pen?.[i] >= 0 || onRock(grid, x, y) || onStone(grid, i) || onShore(grid, i)) continue;
+    if (!PLANT_FOR[grid.map.bio[i]] || grid.tree[i] || grid.treeCutUntil[i] || grid.farm[i] || grid.built[i] || grid.plan[i] || grid.road?.[i] || grid.blocked[i] || hidesHome(grid, i) || grid.herb?.[i] || grid.herb?.[i - W] || bushNear(grid, i) || grid.ore?.[i] || grid.pen?.[i] >= 0 || onRock(grid, x, y) || onStone(grid, i) || onShore(grid, i)) continue;
     return i;
   }
   return -1;
