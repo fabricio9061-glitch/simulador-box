@@ -19,6 +19,32 @@ El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/
   - **Ya se vio andar solo:** robos, dueños que echan a intrusos que se van sin pelear (3 en la 777), campos y tierra que cambian de lado, guerras por oro y por comida, y el permiso para sacar oro en la tierra del vencido (2026, día 15). **No se vio:** que alguien use ese permiso, el mojón en invierno y en el celular, y el rendimiento con muchos pueblos.
   - **Ojo:** las partidas guardadas antes de la v331 pasaban hambre de más al abrirlas (el almacén no aceptaba nada). No compares con mediciones hechas así.
 
+### Que los aldeanos despidan a sus muertos (rama `claude/despedir-a-los-muertos`)
+
+**Lo que pidió** (25 dic, con la captura de un aldeano parado al lado de un cadáver sin reaccionar): "que hacen con los cadaveres los queman los entierran vio el cadaver y lo dejo ahi se lo comen los animales ? no sintio tristesa o algo asco miedo etc sentimientos humanos". El muerto era el rey y lo mató un rayo que tiró él: "queria probar si tenia una sprite special al morir quemado".
+
+**Qué pasa hoy en `main`:** el cuerpo de una persona es carne (`Carcass`, `human: true`): se lo comen los carnívoros y los carroñeros o se pudre en 3 días. Ningún aldeano reacciona a verlo. El duelo (`Grief`, 3 días, en `world/family.js`) le cae a la familia en el acto, aunque no lo sepa. La lápida (`world/memorial.js`) aparece sola y solo si lo mató un lobo, un oso o un zorro.
+
+**Hecho en la rama, sin probar** (un commit, sin número de versión): el aldeano que muere por un rayo se ve quemado (`'rayo'` en `BURNT` de `render/entity-render.js` y en `burntBody` de `world/sear.js`), y el charco de sangre sale solo si hubo herida (`bloody` de `render/dead.js`). Falta mirarlo con `__sb.god('bolt', x, y)` sobre un aldeano, de cerca y de lejos, y con uno muerto de viejo.
+
+**Falta todo lo demás.** Tiene que salir de la mente de cada uno, no de una regla de la aldea:
+
+1. **Sentir.** El que ve el cuerpo (o se entera charlando) siente pena, miedo o asco según quién era para él (familia, amigo, rival, rey), cómo murió, cuánto lleva ahí y su carácter (`mindOf`). La familia hace duelo cuando se entera, no antes. Se tiene que ver en el cuerpo (arrodillarse, taparse la cara, alejarse), en lo que piensa, en la ficha y en el estrés.
+2. **Enterrar o quemar.** Alguien se decide, lo lleva y otros ayudan; cada uno se inclina por una cosa o la otra según lo que vio hacer y el caso (enfermedad, invierno, lluvia, madera en el almacén: la madera se gasta de verdad). Mientras lo llevan, ningún animal lo come. Si nadie se anima, sigue como hoy.
+3. **La despedida.** Van los que lo querían, y les alivia el duelo. La del rey junta a todo el pueblo y deja una tumba distinta.
+4. **El rayo.** Idea nuestra, no de él: a unos les da miedo y otros lo toman como una señal.
+
+**Diseño pensado, sin escribir** (se puede cambiar): un archivo `world/farewell.js` (qué siente y qué quiere cada uno) y otro `ai/jobs/farewell-jobs.js` (reaccionar, llevar y enterrar, despedir), con el mismo esquema que `world/den-trouble.js` y `ai/jobs/fill-jobs.js`. Las ganas entran en `ai/utility.js`, los trabajos en `systems/ai.js` y los pensamientos en `ai/human-mind.js`. La tumba puede ser una `Structure` de tipo `memorial`, que ya esquivan los demás sistemas.
+
+**Trampas que ya vi leyendo el código:**
+- `deathSystem` le saca `Person` al muerto: hay que guardar antes en el `Carcass` su nombre, rango, pueblo, familia y quién lo quería. Por eso la ficha del cadáver no dice quién era y «extraña a…» muestra «?».
+- La boca o el fuego terminan con el cuerpo (`meat <= 0` o `rotAt`): si desaparece sin entierro, la familia igual se tiene que enterar.
+- Los que comen cadáveres se fijan cada uno por su lado (`carcassNear` en `ai/senses.js`, buitres, jaguar, cocodrilo, águila, cangrejo, moscas): protegerlo en un solo lugar no alcanza.
+- `memorialSystem` recibe solo el pueblo principal; con varios reinos hay que usar el del muerto.
+- Un cuerpo que alguien arrastra se mueve parejo con `car.pull` (ver `world/croc-haul.js`).
+
+**Probar:** muerte de viejo, por un lobo y del rey por un rayo; que lo entierren y que lo quemen; de noche, lejos del pueblo y con un lobo encima del cuerpo; guardar y cargar en el medio; varios días en las semillas 2026, 11 y 777.
+
 ## Preguntas abiertas para el dueño
 
 - ¿Quiere camellos, escorpiones y lagartijas en el desierto? (25 dic, preguntado, sin respuesta)
