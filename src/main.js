@@ -669,7 +669,7 @@ function draw() {
   drawLava(ctx, grid, cam, now, vw, vh);
   drawCraters(ctx, grid, cam, now, vw, vh, clock.darkness());
   if (cam.z < HD_Z) drawOres(ctx, grid, cam, now, vw, vh, snowy);            // de cerca se ordenan con árboles y animales (drawEntities)
-  drawNests(ctx, cam, vw, vh, snowy);
+  drawNests(ctx, cam, vw, vh, snowy, now);
   drawFlowers(ctx, grid, cam, vw, vh, snowy, now);
   if (thing?.k === 'anthill') drawDigPick(ctx, cam, digOf(`ant${thing.o.x},${thing.o.y}`)); else if (thing?.k === 'burrow') drawDigPick(ctx, cam, digOf('bur' + thing.o.id));   // hormigueros, madrigueras y nidos son parte del suelo: solo falta el borde del elegido
   drawAlgae(ctx, grid, cam, vw, vh, now);                                   // algas en el agua bajita de la orilla

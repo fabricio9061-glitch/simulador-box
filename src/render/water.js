@@ -296,10 +296,30 @@ function workStep() {
   else {
     if (job.a) { g.globalCompositeOperation = 'destination-in'; g.drawImage(body, x0 * TX, y0 * TX, w, h, 0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
     paintShore(x0, y0, x1, y1, job.now); g.drawImage(shoreCv, 0, 0);
-    const old = front; front = { cv: back.cv, box: job.box, key: job.key, map }; back = old ? { cv: old.cv } : null; job = null;
+    const old = front; front = { cv: back.cv, box: job.box, key: job.key, map, now: job.now }; back = old ? { cv: old.cv } : null; job = null;
     return;
   }
   job.step++;
+}
+
+// La ola que sube por la arena, vista desde un punto de tierra (en puntos del suelo): cuánto lo pasó (más de 0, lo tapa). null si
+// ahí no llega ninguna o no está en pantalla. Es la misma cuenta de paintShore, con el mismo reloj que el dibujo.
+export function washAt(X, Y) {
+  if (!front || front.map !== map) return null;
+  X = Math.floor(X); Y = Math.floor(Y);
+  const tx = X >> 3, ty = Y >> 3, [x0, y0, x1, y1] = front.box;
+  if (tx < x0 || ty < y0 || tx >= x1 || ty >= y1 || !band[ty * W + tx] || lake[ty * W + tx]) return null;
+  const D = dist[Y * W * TX + X] / 4; if (D <= -WASH) return null;
+  if (D >= 0) return 2;
+  const w = (noiseAt(X * 0.27, Y * 0.27) - 0.5) * 12 + (noiseAt(X * 0.9 + 9, Y * 0.9) - 0.5) * 2.5, c = w / 16 + front.now / 1000 / 4.6, k = Math.floor(c), u = c - k;
+  const force = (noiseAt(X * 0.24 + k * 37, Y * 0.24 + k * 53) - 0.28) * 1.5 * (0.45 + 0.75 * open[ty * W + tx]);
+  return (u < 0.22 ? u / 0.22 : 1 - (u - 0.22) / 0.6) * (1.2 + Math.max(0, force) * 7) + D;
+}
+export const inWater = (X, Y) => X < 0 || Y < 0 || X >= W * TX || Y >= H * TX || dist[Y * W * TX + X] >= 0;   // un punto del suelo, ¿es agua?
+// El agua de ese momento (espuma y lámina) sobre un rectángulo del suelo, para pintarla encima de lo que dibuja otro (nests.js).
+export function washOver(g, X, Y, w, h, k) {
+  const [x0, y0] = front.box; g.imageSmoothingEnabled = false;
+  g.drawImage(front.cv, X - x0 * TX, Y - y0 * TX, w, h, 0, 0, w * k, h * k);
 }
 
 // Mar abierto alrededor del mapa: el mismo fondo hondo y el mismo oleaje, sin costura.

@@ -4,7 +4,8 @@
 // También la cueva del cangrejo, que necesita un grano más fino que el del suelo.
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
-import { digList, GX } from './ground.js?v=274';
+import { digEntries, GX } from './ground.js?v=274';
+import { washAt, washOver, inWater } from './water.js?v=239';
 
 const TONES = ['#4a3c2a', '#665232', '#867040', '#a68e50', '#c4ac66', '#dcc884', '#efe2ac'], MUD = ['#4e3a2c', '#664c36', '#7e6044'], GREEN = ['#5f7d3a', '#7f9c48'];
 function paint(p) {
@@ -59,13 +60,61 @@ function paintCrabHole({ sd, plug, side: dry }) {
   }
   return c;
 }
-export function drawNests(ctx, cam, vw, vh, snowy = 0) {
+// La arena que tiró el cangrejo no flota: lo que caería sobre el mar no se dibuja.
+function ashore(c, p) {
+  const x = c.getContext('2d'), X0 = p.cx - c.width / 6, Y0 = p.foot - c.height / 6;
+  for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) if (inWater(Math.floor(X0 + i / 3), Math.floor(Y0 + j / 3))) x.clearRect(i, j, 1, 1);
+  return c;
+}
+// La ola le entra a la cueva: el agua la cubre, el hoyo se llena hasta el borde, y cuando la ola se retira baja de a poco,
+// girando y soltando burbujas, mientras la arena de alrededor queda oscura hasta que se seca. En un lienzo propio por cueva
+// que solo se repinta mientras hay agua o arena mojada.
+const FLOOD = new Map();                                                 // por cueva: agua en el hoyo y arena mojada (0 … 1)
+export const flooded = (home, W) => (FLOOD.get(`cra${home}`)?.fill ?? 0) > 0.12 || (washAt(home % W * GX + 4, ((home / W) | 0) * GX + 4.5) ?? -9) > -2.5;   // hay agua adentro o la ola ya está encima: el cangrejo se mete (critters.js)
+const POOL = ['#3d8a94', '#58aab0', '#86ccca'], CW = 38, CH = 26;
+function floodHole(w, key, now) {
+  const { p } = w, over = washAt(p.cx, p.foot - 0.5);
+  let s = FLOOD.get(key);
+  if (!s) { if (!(over > 0)) return w.pic; FLOOD.set(key, s = { fill: 0, wet: 0, t: now, cv: document.createElement('canvas') }); s.cv.width = CW; s.cv.height = CH; }
+  const dt = Math.min(0.2, Math.max(0, (now - s.t) / 1000)); s.t = now;
+  if (over > 0) { s.fill = Math.min(1, s.fill + dt * 3.2); s.wet = 1; } else { s.fill = Math.max(0, s.fill - dt / 2.6); s.wet = Math.max(0, s.wet - dt / 11); }
+  if (!s.wet) { FLOOD.delete(key); return w.pic; }
+  const near = over != null && over > -4, step = Math.floor(now / 90), sig = `${Math.round(s.fill * 14)}|${Math.round(s.wet * 12)}|${near || s.fill > 0 ? step : 0}|${p.plug}`;
+  if (sig === s.sig && s.pic === w.pic) return s.cv;
+  s.sig = sig; s.pic = w.pic;
+  const x = s.cv.getContext('2d'), dot = (X, Y, col) => { x.fillStyle = col; x.fillRect(Math.round(X), Math.round(Y), 1, 1); };
+  x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, CW, CH);
+  for (let Y = 0; Y < CH; Y++) for (let X = 0; X < CW; X++) {               // la arena mojada
+    const q = Math.hypot((X + 0.5 - 19) / 15, (Y + 0.5 - 13.5) / 9.5) + (hash(X >> 1, Y >> 1, p.sd + 40) - 0.5) * 0.3;
+    if (q < 0.55 + s.wet * 0.4) dot(X, Y, `rgba(96,66,38,${(0.3 * Math.min(1, s.wet * 1.6) * (q < 0.6 ? 1 : 0.6)).toFixed(2)})`);
+  }
+  x.drawImage(w.pic, 0, 0);
+  if (!p.plug && s.fill > 0) {                                            // el agua adentro del hoyo: al bajar se achica y se hunde
+    const HX = 4.9 * (0.5 + 0.5 * s.fill), HY = 3.5 * (0.42 + 0.58 * s.fill), cy = 13 + (1 - s.fill) * 1.1;
+    for (let Y = 8; Y < 19; Y++) for (let X = 12; X < 27; X++) {
+      const u = (X + 0.5 - 19) / HX, v = (Y + 0.5 - cy) / HY, q = Math.hypot(u, v); if (q >= 1) continue;
+      const swirl = Math.sin(Math.atan2(v, u) * 2 + q * 5 - now / 260);
+      dot(X, Y, q > 0.8 && v < 0 ? '#2c6670' : swirl > 0.72 && q > 0.3 ? POOL[2] : v > 0.35 ? POOL[1] : POOL[0]);
+    }
+    dot(19 - HX * 0.45, cy - HY * 0.25, '#e8fbf6'); dot(20 - HX * 0.45, cy - HY * 0.25, '#bfe8e4');   // el brillo
+  }
+  if (s.fill > 0.04 && !(over > 0)) for (let k = 0; k < (p.plug ? 2 : 4); k++) {   // el aire que sale: burbujas que se inflan y revientan
+    const f = (now / 620 + k * 0.29) % 1, n = Math.floor(now / 620 + k * 0.29), X = 19 + (hash(n, k, p.sd) - 0.5) * 6.5, Y = 13.4 + (hash(k, n, p.sd) - 0.5) * 3.4;
+    if (f < 0.3) dot(X, Y, '#cdeeea'); else if (f < 0.75) { dot(X, Y, '#f6fffc'); dot(X + 1, Y, '#cdeeea'); dot(X, Y + 1, '#a5d6d4'); dot(X + 1, Y + 1, '#7fbcc0'); } else { dot(X - 1, Y, '#e8fbf6'); dot(X + 2, Y - 1, '#e8fbf6'); dot(X + 1, Y + 2, '#cdeeea'); }
+  }
+  if (near) {                                                             // y encima de todo, la ola que pasa
+    x.globalCompositeOperation = 'source-atop'; washOver(x, p.cx - CW / 6, p.foot - CH / 6, CW / 3, CH / 3, 3); x.globalCompositeOperation = 'source-over';
+  }
+  return s.cv;
+}
+export function drawNests(ctx, cam, vw, vh, snowy = 0, now = 0) {
   const s = TILE * cam.z / GX;
-  for (const w of digList()) {
+  for (const [key, w] of digEntries()) {
     if (!w.p.nest && !w.p.crab) continue;
     const { p } = w, x = cam.x + p.cx * s, y = cam.y + p.foot * s;
     if (x < -40 * s || y < -40 * s || x > vw + 40 * s || y > vh + 40 * s) continue;
-    const c = (w.pic ??= p.crab ? paintCrabHole(p) : paint(p)), k = s / (p.crab ? 3 : 2);
+    w.pic ??= p.crab ? ashore(paintCrabHole(p), p) : paint(p);
+    const c = p.crab && cam.z >= 2 ? floodHole(w, key, now) : w.pic, k = s / (p.crab ? 3 : 2);
     ctx.globalAlpha = 1 - snowy * 0.45;                                      // la nieve lo empolva
     ctx.drawImage(c, x - c.width / 2 * k, y - c.height / 2 * k, c.width * k, c.height * k);
     ctx.globalAlpha = 1;

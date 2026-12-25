@@ -320,13 +320,14 @@ function limb(P, u, sd, len, ang, T) {
   for (const [n, q, h] of [[len * 0.5, ang, 1.5], [len * 0.4, ang + 0.25, 1.1]]) { const [dx, dy] = dir(q); for (let d = 0; d < n; d += 0.5) { X += dx * 0.5; Y += dy * 0.5; for (let k = -h; k <= h; k += 0.5) put(X - dy * k, Y + dx * k, T[k * dx < 0 ? 4 : 2]); } }
   for (const q of [-0.6, 0, 0.6]) { const [dx, dy] = dir(ang + 0.25 + q); for (let d = 0; d < 2.4; d += 0.5) put(X + dx * d, Y + dy * d, T[3]); }
 }
-// Las fauces abiertas: ataca con la cabeza de lado, así que desde arriba se ven las dos mandíbulas, lo rosado y los dientes.
+// Las fauces abiertas, vistas desde arriba. La boca se abre de arriba abajo, nunca hacia los costados: la mandíbula de abajo queda
+// quieta y se ve entera, rosada, con los dientes en el borde; la de arriba se levanta hacia quien mira, así que se ve más corta y
+// más ancha, y le hace sombra a la otra.
 function jaws(P, g, back, side, pink, tooth) {
-  const [x, y, ax, ay] = at(P, 0.14), n = CL * 0.14 + 1, open = 0.5 * g;
-  for (let d = 0; d <= n * 0.8; d += 0.5) for (let k = -1; k <= 1; k += 0.12) { const o = k * d * Math.tan(open); put(x + ax * d - ay * o, y + ay * d + ax * o, pink[Math.abs(k) < 0.4 ? 1 : 3]); }
-  for (const sd of [-1, 1]) {
-    const q = sd * open, dx = ax * Math.cos(q) - ay * Math.sin(q), dy = ay * Math.cos(q) + ax * Math.sin(q);
-    for (let d = -1; d <= n; d += 0.5) { const h = 2 - d / n * 0.7; for (let k = -h; k <= h; k += 0.5) { const o = k + sd * 1.2; put(x + dx * d - dy * o, y + dy * d + dx * o, (sd < 0 ? back : side)[k * dx < 0 ? 4 : 2]); } }
-    for (let d = 2; d <= n - 1; d += 2.4) { const o = -sd * 1.4; put(x + dx * d - dy * o, y + dy * d + dx * o, tooth[4]); }
-  }
+  const [x, y, ax, ay] = at(P, 0.14), n = CL * 0.14, wide = d => 2.5 - 1 * d / n + (d > n - 1.5 ? -(d - n + 1.5) * 0.8 : 0), spot = (d, o, col) => put(x + ax * d - ay * o, y + ay * d + ax * o, col);
+  const up = n * (1 - 0.5 * g);                                            // hasta dónde llega, desde acá, la de arriba levantada
+  for (let d = -1; d <= n; d += 0.5) { const h = wide(d); for (let o = -h; o <= h; o += 0.5) spot(d, o, h - Math.abs(o) < 0.8 || d > n - 0.8 ? side[3] : pink[d < up + 1.5 ? 1 : Math.abs(o) < 0.6 ? 4 : 3]); }
+  for (let d = up + 1; d < n; d += 1.8) for (const sd of [-1, 1]) spot(d, sd * (wide(d) - 0.4), tooth[4]);
+  for (let d = -1; d <= up; d += 0.5) { const h = wide(d * n / up) + 0.5 * g; for (let o = -h; o <= h; o += 0.5) { const l = 3.4 - ax * o / h * 1.2 + (d > up - 1.2 ? 0.8 : 0); spot(d, o, (Math.abs(o) > h * 0.7 ? side : back)[clamp(Math.round(l), 1, 5)]); } }
+  for (const sd of [-1, 1]) spot(up - 0.8, sd * 0.9, tooth[0]);            // la nariz, en la punta de la que se levanta
 }
