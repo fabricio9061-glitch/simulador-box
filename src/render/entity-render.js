@@ -1,4 +1,5 @@
 import { wetAt as inWater } from '../world/anywhere.js';
+import { SWING } from '../world/brawl.js?v=326';
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
@@ -346,7 +347,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.drawImage(f.img, Math.round(cx - (f.ax + 1) * q), Math.round(by - f.ay * q), Math.ceil(f.img.width * q), Math.ceil(f.img.height * q));
     }
     const fishAt = brain?.job && (brain.job.type === 'FishShore' && brain.job.phase === 'cast' ? brain.job.water : brain.job.type === 'FishBoat' && brain.job.phase === 'fish' ? brain.job.spot : null);
-    if (fishAt && !carcass) drawLine(ctx, cam, cx, by - dh * 0.7, p, fishAt, scale, timeMs + phase);
+    if (fishAt && !carcass) (w.has(e, 'Net') && brain.job.type === 'FishShore' ? drawNet : drawLine)(ctx, cam, cx, by - dh * 0.7, p, fishAt, scale, timeMs + phase);
     if (w.has(e, 'Livestock') && !carcass && pose !== 'lie') {              // cencerro del ganado de la aldea
       const bx = cx + (p.face < 0 ? -1 : 1) * dw * 0.22, byy = by - dh * 0.42;
       ctx.fillStyle = '#5e3d22'; ctx.fillRect(bx - scale, byy - scale, scale * 2, scale * 0.8);
@@ -579,8 +580,14 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
   }
   const job = brain?.job, W = grid?.w;
   const act = job?.type === 'HuntGame' ? job.act ?? null : job?.type === 'Fodder' ? (job.phase === 'cut' ? toolAct(w, e, 'chop') : null) : !next && job ? workAct(w, e, job) : null;   // cazando: lanzazo o cuchillo
+  let doing = act, workAt = null;                                       // workAt: en qué punto del gesto va, cuando lo marca la simulación y no el reloj
+  const tk = (grid?.tickNow ?? 0) + (grid?.tickAlpha ?? 0), sw = brain?.swing, B = w.get(e, 'Bruise');
+  if (sw != null && tk >= sw && tk - sw < SWING) { doing = 'punch'; workAt = (tk - sw) / SWING; }   // tiró una piña (world/brawl.js)
+  else if (job?.type === 'Brawl' && !next) doing = job.phase === 'fight' ? 'guard' : job.act ?? null;
+  else if (job?.type === 'PartFight' || job?.type === 'Shoot' || job?.type === 'ShootBird') doing = next ? null : job.act ?? null;
+  if (doing === 'bow') workAt = Math.min(0.99, Math.max(0, tk - job.aimAt) / 12.5);          // 0,8: la suelta
   const spear = wear.lance || (w.get(e, 'Spear')?.uses ?? 0) > 0 || (job?.type === 'HuntGame' && w.has(e, 'Soldier'));
-  if (act && job.tile >= 0 && W) p.face = Math.sign((job.tile % W) + 0.5 - p.x) || p.face;   // trabajando: de costado, mirando a la obra
+  if (act && job.tile >= 0 && W && job.type !== 'Brawl') p.face = Math.sign((job.tile % W) + 0.5 - p.x) || p.face;   // trabajando: de costado, mirando a la obra
   const face = p.face ?? 1, a = brain?.aware, tick = grid?.tickNow ?? 0;
   let lookAt = null;
   if (a && tick < a.until) lookAt = { dx: (a.x - rx) * face, dy: a.y - ry };                // lo que le llamó la atención
@@ -594,7 +601,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     const at = x => { x = Math.min(Wd - 1.001, Math.max(0, x - 0.5)); const i = Math.floor(x), f = x - i; return E[yy * Wd + i] * (1 - f) + E[yy * Wd + Math.min(Wd - 1, i + 1)] * f; };
     slope = (at(rx + 0.6) - at(rx - 0.6)) / 1.2 * 5.5 * face;
   }
-  return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', held: !!mover?.aloft, act: mover?.aloft ? null : act, run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
+  return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', held: !!mover?.aloft, act: mover?.aloft ? null : doing, workAt, bruise: !!B, reel: !!B && tk >= B.at && tk - B.at < 6, bow: w.has(e, 'Bow'), run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
     tired, tense: mood?.stress ?? 0, lookAt, slope, pick: picked, seed: (e * 0.6180339) % 1, fps: 30, spear: spear && !wear.load, sneak: !!mover?.sneak && !mover?.run, ...wear });
 }
 // Aldeano 32x32: mira hacia donde camina (4 direcciones) y anima el trabajo (talar, picar, martillar).
@@ -673,6 +680,18 @@ function drawLine(ctx, cam, hx, hy, p, [wx, wy], scale, t) {
   ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo((rx + tx) / 2, Math.max(ry, ty) + 4 * scale, tx, ty); ctx.stroke();   // hilo
   ctx.fillStyle = '#d23a4a'; ctx.fillRect(tx - scale, ty - scale, 2 * scale, 1.2 * scale);    // corcho
   ctx.fillStyle = '#f4f1ea'; ctx.fillRect(tx - scale, ty + 0.2 * scale, 2 * scale, 0.8 * scale);
+}
+// Red de pesca: la soga desde las manos y la red abierta en el agua, con sus nudos y corchos.
+function drawNet(ctx, cam, hx, hy, p, [wx, wy], scale, t) {
+  const S = scale, tx = cam.x + (wx + 0.5) * TILE * cam.z, ty = cam.y + (wy + 0.6) * TILE * cam.z, q = v => Math.round(v / S) * S, drift = Math.round(Math.sin(t / 500));
+  const sx = hx + Math.sign(tx - hx || 1) * 4 * S, sy = hy - S;
+  ctx.fillStyle = '#d8c49a';
+  for (let k = 0; k <= 12; k++) { const u = k / 12; ctx.fillRect(q(sx + (tx - sx) * u), q(sy + (ty - sy) * u + Math.sin(Math.PI * u) * 2 * S), S, S); }
+  for (let j = -3; j <= 3; j++) for (let i = -6; i <= 6; i++) {
+    const r = (i / 6.4) ** 2 + (j / 3.4) ** 2; if (r > 1) continue;
+    const rim = r > 0.74, x = q(tx) + (i + (j & 1 ? drift : 0)) * S, y = q(ty) + j * S;
+    if (rim) { ctx.fillStyle = (i + j) % 4 === 0 ? '#c8503e' : '#e6dcc4'; ctx.fillRect(x, y, S, S); } else if ((i + j) % 2 === 0 && (i - j) % 4 !== 2) { ctx.fillStyle = 'rgba(230,220,196,0.7)'; ctx.fillRect(x, y, S, S); }
+  }
 }
 // Partículas: saltan, caen con gravedad (o flotan si son hojas o polvo) y se apagan.
 const HOT = ['#fff0a8', '#ffd35a', '#ffa62e', '#f27018', '#cf3f12', '#8c2212', '#4a2420'];

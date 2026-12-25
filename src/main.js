@@ -93,6 +93,9 @@ import { farmSystem, zoneFarm, FARM, expandFarms, GROW_DAYS, ROT_DAYS, cropHurt 
 import { treeSystem, plantTrees, treeAt, SAPLING_TICKS, ROT_TICKS } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { familySystem, childrenOf, nameOf } from './world/family.js';
+import { arrowSystem, gearText } from './world/bow.js?v=326';
+import { drawArrows } from './render/arrows.js?v=326';
+import { bruiseSystem } from './world/brawl.js?v=326';
 import { societySystem, temperLabel } from './world/society.js?v=326';
 import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=326';
 import { TOWN_NAMES, setRealms, freeStrangers, foundRealm, townsOf, capitalsOf, isCapital, realmId, realmName, rankLabel, crownSystem } from './world/realm.js?v=326';
@@ -630,6 +633,7 @@ function villageSystems(tick, towns) {
   if (tick % 100 === 0) for (const v of allVillages(village)) campfire(tick, v);
   territorySystem(grid, village, tick);
   encroachSystem(world, grid, village, tick);                     // quién construye del otro lado de la frontera
+  bruiseSystem(world, grid, tick); arrowSystem(world, grid, tick);
   claimSystem(world, grid, village, rng, tick);                    // de quién es cada veta, y quién saca en lo ajeno
   if (tick % 600 === 0) paintFactions(world, village);
   if (tick % 300 === 0) { crownSystem(world, village, tick); revolts(revoltSystem(world, grid, village, rng, tick), tick); }
@@ -788,7 +792,9 @@ function paintWorld() {
   drawHivesFar(ctx, grid, cam);
   if (showScent) drawScentLayer(ctx, cam, map.W, map.H, clock.tick, grid.wind ?? windAt(grid, clock.tick), now);   // la bruma de olores (debajo de los animales)
   setPicked(thing);
+  drawArrows(ctx, grid, cam, vw, vh, clock.tick + clock.alpha, false);      // las que quedaron clavadas en el suelo
   drawEntities(ctx, world, cam, selected, now, grid, clock.alpha);
+  drawArrows(ctx, grid, cam, vw, vh, clock.tick + clock.alpha, true);       // las que van volando
   drawMarksFar(ctx, grid, cam, vw, vh);                          // de lejos, un punto de color en cada veta marcada
   if (thing?.k === 'farm' && grid.farm[thing.i]) {                     // el borde del campo elegido, por encima de las plantas
     const top = CROPS[grid.crop?.[thing.i] ?? 0].id === 'cotton' ? 3 : 6, st = grid.farm[thing.i], up = st === FARM.RIPE ? top : st === FARM.SOWN ? Math.round(grid.growth[thing.i] * top) : 0, sig = `${grid.farmList.length},${up}`;
@@ -966,6 +972,7 @@ function personPanel(el, e) {
     world.has(e, 'Pregnancy') ? '<span class="tag pink">Embarazada</span>' : '',
     world.has(e, 'Healer') ? `<span class="tag green">${ico('heal')}Sanador${male ? '' : 'a'}</span>` : '',
     world.has(e, 'Sick') ? `<span class="tag red">${ico('sick')}Enfermo: ${sickLabel(world.get(e, 'Sick'))}${world.get(e, 'Sick').treatedUntil > clock.tick ? ' · tratado' : ''}</span>` : '', g ? `<span class="tag blue">${ico('tear')}De duelo por ${g.of}</span>` : '',
+    world.has(e, 'Bruise') ? `<span class="tag red">${male ? 'Golpeado' : 'Golpeada'}: tiene moretones</span>` : '',
     mood?.break ? `<span class="tag red">${ico('skull')}Crisis: ${BREAKS[mood.break.kind].name}</span>` : ''].join('');
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
   const army = sol ? `<h3 class="sec">Soldado · ${rankOf(sol)}</h3><div class="kvs"><span>Arma<b>${sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'}</b></span><span>Ataque<b>${attackOf(sol)}</b></span><span>Experiencia<b>${sol.xp}</b></span><span>Fieras abatidas<b>${sol.kills}</b></span></div>` : '';
@@ -979,7 +986,7 @@ function personPanel(el, e) {
     ${stat('Salud', h.hp / h.max, '#e05d5d')}${stat('Hambre', n.hunger, '#f2c94c')}${stat('Energía', n.energy, '#5db3e0')}${stat('Sed', n.thirst ?? 1, '#4aa0e0')}
     ${stat('Higiene', n.clean ?? 1, '#8ad0c8')}${stat('Diversión', n.fun ?? 1, '#f29ac0')}${winter ? stat('Calor', n.warm ?? 1, (n.warm ?? 1) < 0.35 ? '#7ab0ff' : '#f2a65a') : ''}
     ${needsText(n, winter, !male) ? `<p class="why">${needsText(n, winter, !male)}</p>` : ''}
-    ${world.has(e, 'Coat') || world.has(e, 'Spear') || world.has(e, 'Hoe') ? `<p class="why">${[world.has(e, 'Coat') ? 'Lleva un abrigo hecho con cuero, plumas o lana de los animales' : '', world.has(e, 'Spear') ? `Tiene una lanza de caza (${world.get(e, 'Spear').uses} usos)` : '', hoeText(world, e)].filter(Boolean).join('. ')}.</p>` : ''}
+    ${world.has(e, 'Coat') || world.has(e, 'Spear') || world.has(e, 'Hoe') || gearText(world, e).length ? `<p class="why">${[world.has(e, 'Coat') ? 'Lleva un abrigo hecho con cuero, plumas o lana de los animales' : '', world.has(e, 'Spear') ? `Tiene una lanza de caza (${world.get(e, 'Spear').uses} usos)` : '', ...gearText(world, e), hoeText(world, e)].filter(Boolean).join('. ')}.</p>` : ''}
     ${mood ? `<h3 class="sec">Ánimo</h3>${stat('Estrés', mood.stress, mood.stress > 0.75 ? '#c04ad8' : '#9a7ad0')}${stressText(mood) ? `<p class="why">${stressText(mood)}</p>` : ''}` : ''}
     <h3 class="sec">Cómo es</h3><div class="tags"><span class="tag">${temperLabel(world, e)}</span></div>
     <p class="why">${personMind(e)}</p>
@@ -1037,7 +1044,7 @@ function showPanel() {
       const inv = world.get(selected, 'Inventory');
       const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers;
       setPanel(el, withBars({ img, title: st.name, act: `${countOf(inv, 'berries')} bayas · ${countOf(inv, 'wheat')} trigo · ${countOf(inv, 'milk')} leche · ${countOf(inv, 'meat')} carne`,
-        body: `${isCapital(v) ? '' : `<h3 class="sec">Lealtad a la corona</h3>${loyaltyRow(v)}`}<p>${countOf(inv, 'seeds')} semillas · ${countOf(inv, 'wood')} madera · ${countOf(inv, 'stone')} piedra</p>${['axe', 'pick', 'ihoe', 'hoe', 'bhoe', 'whoe'].some(k => countOf(inv, k)) ? `<p>Herramientas: ${['axe', 'pick', 'ihoe', 'hoe', 'bhoe', 'whoe'].filter(k => countOf(inv, k)).map(k => `${countOf(inv, k)} ${ITEM_NAMES[k]}`).join(' · ')}</p>` : ''}${GOOD_FOOD_LIST.concat(['olive', 'sunseed', 'cotton', 'chamomile', 'mint', 'aloe']).some(k => countOf(inv, k)) ? `<p>De los frutales y las plantas: ${Object.keys(GOODS).filter(k => countOf(inv, k)).map(k => `${countOf(inv, k)} ${countOf(inv, k) === 1 ? GOOD_ONE[k] : GOOD_NAMES[k]}`).join(' · ')}</p>` : ''}<p>De los animales: ${['meat', 'fat', 'hide', 'bones', 'feather', 'wool', 'egg', 'milk', 'coat', 'spear'].map(k => `${countOf(inv, k)} ${ITEM_NAMES[k]}`).join(' · ')}</p>${village?.huntStats?.kills ? `<p>Caza: ${village.huntStats.kills} ${village.huntStats.kills === 1 ? 'presa' : 'presas'}, ${village.huntStats.meat} de carne traída${Object.entries(village.huntStats.parts).map(([k, n]) => `, ${n} ${k}`).join('')}. La carne se come primero (se echa a perder); el cuero, las plumas y la lana se cosen en abrigos con agujas de hueso, los huesos también hacen puntas de lanza y la grasa se guarda como comida.</p>` : ''}<p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>` }, [['Comida', foodIn(inv) / Math.max(8, (people || 1) * 8), '#f2c94c'], ['Madera', countOf(inv, 'wood') / 40, '#b07a45'], ['Piedra', countOf(inv, 'stone') / 30, '#9aa0a8']]));
+        body: `${isCapital(v) ? '' : `<h3 class="sec">Lealtad a la corona</h3>${loyaltyRow(v)}`}<p>${countOf(inv, 'seeds')} semillas · ${countOf(inv, 'wood')} madera · ${countOf(inv, 'stone')} piedra</p>${['axe', 'pick', 'ihoe', 'hoe', 'bhoe', 'whoe', 'knife', 'spear', 'bow', 'arrow', 'net', 'cord'].some(k => countOf(inv, k)) ? `<p>Herramientas: ${['axe', 'pick', 'ihoe', 'hoe', 'bhoe', 'whoe', 'knife', 'spear', 'bow', 'arrow', 'net', 'cord'].filter(k => countOf(inv, k)).map(k => `${countOf(inv, k)} ${ITEM_NAMES[k]}`).join(' · ')}</p>` : ''}${GOOD_FOOD_LIST.concat(['olive', 'sunseed', 'cotton', 'chamomile', 'mint', 'aloe']).some(k => countOf(inv, k)) ? `<p>De los frutales y las plantas: ${Object.keys(GOODS).filter(k => countOf(inv, k)).map(k => `${countOf(inv, k)} ${countOf(inv, k) === 1 ? GOOD_ONE[k] : GOOD_NAMES[k]}`).join(' · ')}</p>` : ''}<p>De los animales: ${['meat', 'fat', 'hide', 'bones', 'feather', 'wool', 'egg', 'milk', 'coat'].map(k => `${countOf(inv, k)} ${ITEM_NAMES[k]}`).join(' · ')}</p>${village?.huntStats?.kills ? `<p>Caza: ${village.huntStats.kills} ${village.huntStats.kills === 1 ? 'presa' : 'presas'}, ${village.huntStats.meat} de carne traída${Object.entries(village.huntStats.parts).map(([k, n]) => `, ${n} ${k}`).join('')}. La carne se come primero (se echa a perder); el cuero, las plumas y la lana se cosen en abrigos con agujas de hueso, los huesos también hacen puntas de lanza y la grasa se guarda como comida.</p>` : ''}<p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>` }, [['Comida', foodIn(inv) / Math.max(8, (people || 1) * 8), '#f2c94c'], ['Madera', countOf(inv, 'wood') / 40, '#b07a45'], ['Piedra', countOf(inv, 'stone') / 30, '#9aa0a8']]));
       void v;
     }
     else if (st.kind === 'apiary') { const cols = (grid.hives ?? []).filter(h => h.kept && !h.dead && h.apiary === selected); setPanel(el, withBars(apiaryCard(selected, st, img), [['Colmenas', cols.length / 3, '#e0b452'], ['Miel', cols.reduce((a, h) => a + h.honey, 0) / (KEPT_MAX * 3), '#e8a33a'], ['Abejas', cols.reduce((a, h) => a + h.bees, 0) / (BEES_MAX * 3), '#f2c94c']])); }

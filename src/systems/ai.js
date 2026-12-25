@@ -8,6 +8,8 @@ import { MIND_JOBS } from '../ai/jobs/mind-jobs.js';
 import { SETTLE_JOBS } from '../ai/jobs/settle-jobs.js';
 import { FILL_JOBS } from '../ai/jobs/fill-jobs.js';
 import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=326';
+import { BRAWL_JOBS } from '../ai/jobs/brawl-jobs.js?v=326';
+import { BOW_JOBS } from '../ai/jobs/bow-jobs.js?v=326';
 import { jobStarted, jobEnded } from '../ai/human-mind.js';
 import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';
@@ -17,7 +19,7 @@ import { asWalker, asAnyone } from '../world/height.js';
 import { spoilsTick } from '../ai/spoils.js';
 import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
-const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS };
+const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS };
 
 // Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
 export function aiSystem(ctx) {

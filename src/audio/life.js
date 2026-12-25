@@ -37,6 +37,7 @@ const SAID = [
   [/^¡(Clac|Topetazo|Cabezazo|Choque de astas)/, '*', 'antlers'], [/^¡Empuj/, '*', 'punch'], [/^¡Cayó en la orilla/, '*', 'splash'], [/^¡Toc/, '*', 'shell'],
 ];
 const SAID_BY = [
+  [/^¡Eh, vos|^¡Basta/, 'shout'], [/^Perdón/, 'sad'],
   [/^¡Cuidado, |^¡Un (oso|zorro|jaguar)!|^¡Auxilio|^¡Cuidado!/, 'alarm'], [/^¡Ay|^¡Demasiadas/, 'hurt'], [/^¡Salud|^¡Te toqué/, 'laugh'], [/^♪/, 'sing'], [/^¡Pez|^¡Cazó|^¡Terminado|^¡A salvo|^¡Te acomp/, 'hello'], [/^Gracias|^Estoy acá|^Ya va a|^Contame|^¡Cuidado por/, 'call'],
 ];
 const BURST = { wood: ['', 0], stone: ['', 0], soil: ['dig', 5], grass: ['cut', 5], leaf: ['rustle', 5], splash: ['splash', 6], foam: ['pour', 4], steam: ['sizzle', 6], feather: ['flap', 5], heal: ['', 0] };   // hachazos y martillazos van con el dibujo del brazo (work)
@@ -89,6 +90,7 @@ export function createSound(tilePx) {
       if (Math.abs(v.x - V.x) > V.hw * 1.3 + 20 || Math.abs(v.y - V.y) > V.hh * 1.3 + 20) continue;
       if (v.text == null) { const b = BURST[v.kind]; if (b?.[0]) foley(b[0], v.x, v.y, b[1], { wait: v.kind === 'soil' ? 0.45 : 0.18 }); continue; }
       if (/^\+\d+ (madera|tronco)/.test(v.text)) { foley('treefall', v.x, v.y, 14, { wait: 0.5 }); continue; }
+      if (/^¡Fsss/.test(v.text)) { foley('bowstring', v.x, v.y, 8); continue; }
       if (/^¡Al agua/.test(v.text)) { foley('bigsplash', v.x, v.y, 10); continue; }
       if (/^¡(Zas|Ñam|Zarpazo|Lo mordió)/.test(v.text)) { foley('punch', v.x, v.y, 8); const n = nearest('*', v.x, v.y); if (n) speak(n.id, 'angry', n.who, v.x, v.y); continue; }
       const person = SAID_BY.find(s => s[0].test(v.text));
@@ -124,7 +126,7 @@ export function createSound(tilePx) {
     if (b.inside) return null;
     if (b.asleep) return ['sleep', 4.5, 2.6];
     if (job === 'Flee' || job === 'FleeFire' || job === 'Hide' || job === 'Evacuate') return ['alarm', 6, 14];
-    if (job === 'Defend' || job === 'Raid' || job === 'Expel') return ['shout', 4, 13];
+    if (job === 'Defend' || job === 'Raid' || job === 'Expel' || job === 'Brawl' && L.phase !== 'off' || job === 'PartFight') return ['shout', 4, 13];
     if (mood?.break) return [mood.break.kind === 'furia' ? 'shout' : 'cry', 5, 7];
     if (job === 'Mourn' || w.has(e, 'Grief')) return ['cry', 11, 5];
     if (w.has(e, 'Sick')) return ['cough', 9, 5];

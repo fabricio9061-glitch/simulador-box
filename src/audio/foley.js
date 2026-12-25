@@ -23,6 +23,7 @@ const ONE = {
   bigsplash: r => mix([[0, strike({ dur: 0.5, modes: [[62, 0.2, 1]], bend: 0.6 }, r)], [0.02, hiss({ dur: 1.5, amp: [[0, 0], [0.05, 1], [0.4, 0.55], [1.5, 0]], bands: [[700, 0.5, 1], [2900, 0.6, 0.6]] }, r)], ...scatter(r, 1.6, 12, () => [drip(r, r.in(350, 1200), 0.07), r.in(0.1, 0.3)])]),
   sip: r => mix(scatter(r, 0.9, 11, () => [drip(r, r.in(420, 950), 0.045), r.in(0.4, 1)])),
   munch: r => mix([0, 0.27, 0.55].map(t => [t, hiss({ dur: 0.1, amp: env(0.1, 0.01, 0.07), bands: [[1500 * r.in(0.8, 1.2), 0.9, 1], [3600, 1, 0.4]] }, r), r.in(0.6, 1)])),
+  bowstring: r => mix([[0, strike({ dur: 0.3, modes: [[196, 0.07, 1], [392, 0.045, 0.6], [590, 0.03, 0.35]], bend: 0.25, click: [2300, 0.8, 0.008, 1] }, r)], [0.03, hiss({ dur: 0.2, amp: env(0.2, 0.02, 0.14), bands: [[[[0, 5200], [0.2, 2400]], 1.4, 1]] }, r), 0.45]]),   // la cuerda del arco y el silbido de la flecha
   thump: r => strike({ dur: 0.35, modes: [[70, 0.12, 1], [128, 0.06, 0.5]], bend: 0.5, click: [500, 0.7, 0.03, 0.8] }, r),
   punch: r => strike({ dur: 0.22, modes: [[120, 0.05, 1]], bend: 0.7, click: [900, 0.7, 0.025, 1.2] }, r),
   antlers: r => mix([0, 0.06, 0.21].map((t, i) => [t, strike({ dur: 0.2, modes: [[620 * r.in(0.9, 1.1), 0.045, 1], [1410, 0.03, 0.6], [2300, 0.02, 0.3]], click: [2600, 1, 0.006, 0.8] }, r), 1 - i * 0.25])),

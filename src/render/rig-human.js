@@ -83,6 +83,10 @@ function face(P, st, o, view, x, y, q = {}) {
   if (q.bl) { rows[eyes] = rows[eyes].replace(/e/g, 's'); rows[eyes + 1] = rows[eyes + 1].replace(/e/g, 'D'); }   // párpados bajos
   if (q.up && !q.bl) { const a = rows[eyes - 1], up = i => 'Ssd'.includes(a[i]); if (q.up > 0) { rows[eyes - 1] = [...a].map((c, i) => rows[eyes][i] === 'e' && up(i) ? 'e' : c).join(''); rows[eyes + 1] = rows[eyes + 1].replace(/e/g, 's'); } }   // mira hacia arriba
   map(rows, x, y, C, q.flip, q.turn);
+  if (o.bruise && view !== 'up' && !q.turn) {                              // un moretón: el ojo morado y la mejilla hinchada
+    const X = view === 'side' ? (q.flip ? W - 1 - rows[4].indexOf('e') : (rows[4] + '').search(/[eE]/)) : 5, M = hexMix(P.skinC, '#54306e', 0.62), L = hexMix(P.skinC, '#a03c5a', 0.5), dir = q.flip ? 1 : -1;
+    const ex = X < 0 ? 5 : X; R(x + ex + (view === 'side' ? dir : 1), y + 4, 1, 2, M); R(x + ex, y + 6, 1, 1, M); R(x + ex + (view === 'side' ? dir : 1), y + 6, 1, 1, L);
+  }
   if (q.lookX && view === 'down' && !q.bl) for (const i of [2, 5]) { R(x + i, y + eyes, 1, 2, C.s); R(x + i + q.lookX, y + eyes, 1, 2, C.e); }
   if (st.beard && view !== 'up') map(BEARD[view][st.beard - 1], x, y + 5, C, q.flip, q.turn);
   if (!q.turn && o.helm) helm(x, y, W, view, q.flip); else if (!q.turn && o.crown) (o.crown === 2 ? circlet : crown)(x, y, view, q.flip);
@@ -125,7 +129,7 @@ export function humanRig(key, o) {
   const s = motion(key, o.x, o.y, 0, o.t);
   s.pick = o.pick; s.fps = o.fps ?? 30;
   const st = styleOf(o), P = pal(o.look, o, o.lie === 'dead'), B = build(o.young, o.old, o.sex === 'F'), long = o.sex === 'F' && st.hair !== 'bun', side = o.dir === 'side' || !!o.act;
-  const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id].join('|'), gear = [o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, o.load ?? '', o.feather ? 1 : 0, o.bones ? 1 : 0].join('|');
+  const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id].join('|'), gear = [o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, o.load ?? '', o.feather ? 1 : 0, o.bones ? 1 : 0, o.bruise ? 1 : 0, o.reel ? 1 : 0, o.bow ? 1 : 0].join('|');
   if (o.lie) {                                                        // acostado: dormido (respira) o muerto (quieto, pálido)
     const dead = o.lie === 'dead', breathe = dead ? 0 : Math.sin((o.t + (o.seed ?? 0) * 7) * 1.1) > 0.3 ? 1 : 0;
     return bake(s, ['lie', dead ? 1 : 0, breathe, who].join('|'), 32, 32, () => lieView(P, B, st, o, breathe));
@@ -137,7 +141,7 @@ export function humanRig(key, o) {
   const breathe = Math.sin((o.t + (o.seed ?? 0) * 7) * (o.tense > 0.5 ? 2.6 : 1.6)) > 0.55 ? 1 : 0;   // el pecho sube al inhalar (más rápido si está tenso)
   const bl = blinkOf(s, o.t, o.tense > 0.5 ? 1.5 : 2.5, 6);
   // el golpe de la herramienta: sube despacio (0..0.55), baja de golpe (0.55..0.7) y se recupera
-  const work = o.act ? frac(o.t / (o.act === 'hammer' ? 0.55 : o.act === 'thrust' ? 1.4 : o.act === 'knife' ? 0.6 : 0.9) + (o.seed ?? 0)) : 0;
+  const work = o.workAt ?? (o.act ? frac(o.t / (o.act === 'hammer' ? 0.55 : o.act === 'thrust' ? 1.4 : o.act === 'knife' ? 0.6 : 0.9) + (o.seed ?? 0)) : 0);
   const slope = clamp(o.slope ?? 0, -0.35, 0.35);
   const lk = o.lookAt, behind = side && lk && lk.dx < -0.4, lookUp = lk ? clamp(-lk.dy, -1, 1) : 0;
   const ph2 = side ? physics(s, B, o, { moving, run, act: o.act, sneak: o.sneak && !o.act, long, tired: o.tired ?? 0, slope }) : null;
@@ -303,7 +307,7 @@ function lieView(P, B, st, o, breathe) {
 // ---- de costado ----
 function sideView(P, B, st, o, q) {
   const { run, work, act } = q, F = o.sex === 'F';
-  const strike = act && work > 0.55 && work < 0.8 ? 1 : 0;
+  const still = act === 'guard' || act === 'shake' || act === 'bow', strike = act === 'punch' ? (work > 0.35 && work < 0.65 ? 1 : 0) : act && !still && work > 0.55 && work < 0.8 ? 1 : 0;
   // inclinación del cuerpo: al correr, al subir una cuesta, al golpear; cansado se dobla un poco; el viejo, encorvado
   const sneak = q.sneak ? 1 : 0, kneel = act === 'knife' ? 1 : 0;           // acechando: agachado; carneando: en cuclillas
   const Ph = q.phys;
@@ -318,8 +322,9 @@ function sideView(P, B, st, o, q) {
     const sw = (far ? -1 : 1) * Ph.sw;
     return [shX + 0.5 + sw + (run ? 1 : 0), shY + B.arm - (run ? 2 : 0) - Math.abs(sw) * 0.25];
   };
-  const hx = shX - 4 + (B.kid ? 1 : 0) + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop) + Math.round(Ph.lag[0]), hy = B.headY + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0) + Math.round(Ph.lag[1]);
+  const hx = shX - 4 + (B.kid ? 1 : 0) + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop) + Math.round(Ph.lag[0]) - (o.reel ? 2 : 0), hy = B.headY + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0) + Math.round(Ph.lag[1]);
   if (o.load === 'pack') pack(shX - 4, shY);                                // el fardo del comerciante, a la espalda
+  if (o.bow && act !== 'bow' && !o.load) bowBack(shX - 3, shY + 3);
   if (!act) { const [ax, ay] = arm(true); armTo(P, B, shX, shY + 1, ax, ay, -1); }
   const [fl, nl] = legs;
   legTo(P, B, hipX - 0.5, hipY, fl[0], fl[1], -1);
@@ -328,10 +333,12 @@ function sideView(P, B, st, o, q) {
   torso(P, B, st, F, hipX, hipY, shX, shY, q, legs);
   if (Ph.hair && !q.behind) hairChain(P, st, Ph.hair, crouch);
   R(shX - 1, shY - 2, 3, 2, P.skin[2]); if (st.hair === 'bun' && F) bun(P, q.behind ? hx + 8 : hx - 1, hy + 2);
-  face(P, st, o, 'side', hx, hy, { flip: q.behind, bl: q.bl, up: q.lookUp > 0.5 ? 1 : 0 });
+  face(P, st, o, 'side', hx, hy, { flip: q.behind, bl: q.bl || o.reel, up: q.lookUp > 0.5 ? 1 : 0 });
   if (o.sword && !act) sword(hipX - 1, hipY - 1);
   if (o.load === 'game') game(shX - 5, shY - 2, o);
-  if (act === 'thrust') thrust(P, B, shX, shY, work);
+  if (act === 'punch' || act === 'guard' || act === 'shake') fists(P, B, shX, shY, act, work);
+  else if (act === 'bow') drawnBow(P, B, shX, shY, work);
+  else if (act === 'thrust') thrust(P, B, shX, shY, work);
   else if (act === 'knife') knife(P, B, shX, shY, work);
   else if (act) tool(P, B, shX, shY, work, act);
   else if (o.load === 'grass') { grass(shX + 4, shY + 5); armTo(P, B, shX, shY + 1, shX + 5, shY + 5); }
@@ -426,6 +433,33 @@ function knife(P, B, shX, shY, work) {
   armTo(P, B, shX, shY + 1, hx, hy);
 }
 
+// A las piñas: los dos puños en guardia, delante de la cara; el de adelante sale derecho y vuelve. 'shake': discute con el puño en alto.
+function fists(P, B, shX, shY, act, work) {
+  if (act === 'shake') { const k = Math.round(Math.sin(work * 4 * PI)); armTo(P, B, shX, shY + 1, shX + 1, shY + B.arm, -1); armTo(P, B, shX, shY + 1, shX + 6, shY - 4 + k); return; }
+  const u = act !== 'punch' ? 0 : work < 0.3 ? -(work / 0.3) * 3 : work < 0.45 ? -3 + (work - 0.3) / 0.15 * 7 : work < 0.6 ? 4 : 4 * (1 - (work - 0.6) / 0.4), up = u > 0 ? -u * 0.3 : 0;
+  const by = act === 'guard' ? Math.round(Math.sin(work * 2 * PI) * 0.7) : 0;
+  armTo(P, B, shX, shY + 1, shX + 4, shY - 1 - by, -1);
+  armTo(P, B, shX, shY + 1, shX + 4.5 + u, shY + 1 + up + by); hand(P, shX + 5 + u, shY + 1 + up + by);
+}
+// El arco: madera curva con la cuerda; al tensar, la mano de atrás la trae hasta la mejilla y las puntas se doblan. Suelta en 0,8.
+const BOWW = ramp('#a86a34'), STRING = '#f2ead6';
+function drawnBow(P, B, shX, shY, work) {
+  const pull = work < 0.62 ? smooth(work / 0.62) : work < 0.8 ? 1 : 0, loose = work >= 0.8, gx = shX + 7, gy = shY + 1, bend = 2 + pull * 1.6, H = 7 - pull * 0.7;
+  const sx = gx - bend, hx = sx - pull * 4.5;
+  armTo(P, B, shX, shY + 1, loose ? shX - 1 : Math.max(shX - 1.5, hx), gy - (loose ? 1 : 0), -1);
+  for (let j = -7; j <= 7; j++) { const v = j / 7, y = gy + v * H; R(Math.round(gx + 1 - bend * v * v), Math.round(y), 1, 1, BOWW[Math.abs(j) > 5 ? 2 : j < 0 ? 4 : 3]); if (Math.abs(j) < 3) R(Math.round(gx - bend * v * v), Math.round(y), 1, 1, BOWW[1]); }
+  line(sx + 1, gy - H, loose ? sx + 1 : hx, gy, STRING, 1); line(loose ? sx + 1 : hx, gy, sx + 1, gy + H, STRING, 1);
+  if (!loose) { line(hx, gy, gx + 3, gy, SHAFT[4], 1); R(Math.round(gx + 4), Math.round(gy), 1, 1, FLINT[5]); R(Math.round(hx), Math.round(gy) - 1, 2, 1, '#f4f1ea'); }
+  armTo(P, B, shX, shY + 1, gx, gy); hand(P, gx + 1, gy + 1); if (!loose) hand(P, hx + 1, gy + 1);
+}
+// Al hombro: el arco cruzado en la espalda y el carcaj con las plumas asomando.
+function bowBack(x, y, flat = false) {
+  for (let j = -6; j <= 6; j++) { const v = j / 6; R(Math.round(x - 2 + 2.4 * v * v), y + j, 1, 1, BOWW[j < -2 ? 4 : 2]); }
+  if (!flat) { line(x + 1, y - 6, x + 1, y + 6, '#cfc4a8', 1); }
+  R(x, y - 4, 2, 7, P2[2]); R(x, y - 4, 1, 7, P2[3]); R(x, y - 6, 1, 2, '#f4f1ea'); R(x + 1, y - 5, 1, 1, '#c8503e');
+}
+const P2 = ramp('#7a4a2c');
+
 // ---- de frente o de espaldas ----
 function frontView(P, B, st, o, back, q) {
   const { ph, moving, run } = q, F = o.sex === 'F', S = P.shirt, kid = B.kid;
@@ -435,6 +469,7 @@ function frontView(P, B, st, o, back, q) {
   const kick = q.held;                                                     // por el aire: patalea con los brazos en alto
   const lift = kick ? [kick & 1 ? 3 : 0, kick & 1 ? 0 : 3] : [moving && sw > 0.2 ? Math.round(sw * (run ? 3 : 2)) : 0, moving && sw < -0.2 ? Math.round(-sw * (run ? 3 : 2)) : 0];
   const lw = kid ? 2 : 3, lx = [cx - lw - (kid ? 0 : 0), cx + (kid ? 0 : 0)];
+  if (o.bow && !back && !o.load) bowBack(cx + tw / 2 + 1, B.sh + 1 + bob, true);
   if (o.load === 'pack' && !back) { R(cx - 5, B.sh - 2 + bob, 10, 3, MEAT[2]); R(cx - 5, B.sh - 2 + bob, 10, 1, MEAT[4]); }
   // piernas y botas: la que está en el aire muestra la suela más arriba
   for (const i of [0, 1]) {
@@ -466,6 +501,10 @@ function frontView(P, B, st, o, back, q) {
     R(x, y + sl + 1, aw, aH - sl, P.skin[3]); R(i ? x + aw - 1 : x, y + sl + 1, 1, aH - sl, P.skin[2]); R(x, y + aH, aw, 1, P.skin[4]);
   }
   if (carry) { grass(cx, top + 6, 10); R(cx - 4, top + 6, 3, 2, P.skin[3]); R(cx + 1, top + 6, 3, 2, P.skin[3]); }
+  if (o.bow && back && !o.load) {                                           // de espaldas: el arco cruzado, de un hombro a la cadera, y el carcaj
+    for (let j = -7; j <= 7; j++) { const v = j / 7, k = (1 - v * v) * 2.4; R(Math.round(cx - 0.5 + j * 0.55 - k), Math.round(top + 5 + j * 0.8 + k * 0.6), 1, 1, BOWW[j < -1 ? 4 : 2]); }
+    R(cx + 1, top + 1, 2, 7, P2[2]); R(cx + 1, top + 1, 1, 7, P2[3]); R(cx + 1, top - 1, 1, 2, '#f4f1ea'); R(cx + 2, top, 1, 1, '#c8503e');
+  }
   if (o.load === 'pack' && back) { pack(cx + 1, top + 1); }
   if (o.load === 'game') game(cx - 2, top - 1, o);
   if (o.sword) back ? sword(cx + 4, waist) : sword(cx + tw / 2 + 2, waist);

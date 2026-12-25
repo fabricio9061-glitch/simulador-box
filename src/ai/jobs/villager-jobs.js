@@ -30,6 +30,9 @@ import { patientFor, DISEASES } from '../../world/disease.js';
 import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
+import { blow, swing, wrong, rageArm } from '../../world/brawl.js?v=326';
+import { mindOf } from '../mind.js';
+import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=326';
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
 import { digQuarry, foundNone, tookSome } from '../../world/quarry.js';
@@ -37,7 +40,7 @@ import { HOES, hoeOf, canTill, takeHoe, returnHoe, keepMadeHoe } from '../../wor
 import { hiveForHarvest, honeyToTake, stirHive } from '../../world/insects.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
 const ITEM_COLOR = { mead: '#f2b632', beer: '#e8c070', honey: '#f2b632', wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c', ...GOOD_COLOR };
-const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada de hueso', whoe: 'azada de madera', ihoe: 'azada de hierro', egg: 'huevo', spear: 'lanza', bones: 'hueso', feather: 'pluma', coat: 'abrigo', ...GOOD_ONE };
+const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada de hueso', whoe: 'azada de madera', ihoe: 'azada de hierro', egg: 'huevo', spear: 'lanza', knife: 'cuchillo', bow: 'arco', arrow: 'flecha', net: 'red', bones: 'hueso', feather: 'pluma', coat: 'abrigo', ...GOOD_ONE };
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
@@ -321,22 +324,23 @@ export const VILLAGER_JOBS = {
         job.label = `Yendo a buscar el resto de ${THE(w, left)}`;
         return;
       }
-      const store = st != null ? w.get(st, 'Inventory') : null, armed = hasSpear(w, e) || countOf(store, 'spear') > 0 || w.has(e, 'Soldier');
+      const store = st != null ? w.get(st, 'Inventory') : null, armed = hasSpear(w, e) || countOf(store, 'spear') > 0 || canShoot(w, e, store) || w.has(e, 'Soldier');
       job.prey = pickPrey(w, tick, from, center, armed, reserved(grid));
       if (job.prey == null) { job.ok = false; return; }
       reserved(grid).add(job.prey);
-      job.phase = armed && !hasSpear(w, e) && !w.has(e, 'Soldier') ? 'arm' : 'track';
+      job.phase = !hasSpear(w, e) && !w.has(e, 'Soldier') && countOf(store, 'spear') > 0 || wantsGear(w, e, store) ? 'arm' : 'track';
       if (job.phase === 'arm') job.ok = goTo(ctx, e, ...posOf(w, st), { adjacent: true, maxNodes: 4000 });
     },
     step(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, m = w.get(e, 'Mover');
       if (!job.ok || ++job.t > 2600) return 'FAIL';
       const P = job.prey;
-      if (job.phase === 'arm') {                                     // pasa por el almacén a buscar una lanza
-        job.label = 'Buscando una lanza en el almacén';
+      if (job.phase === 'arm') {                                     // pasa por el almacén a buscar con qué cazar: lanza, arco y flechas, cuchillo
+        job.label = 'Buscando en el almacén con qué cazar';
         if (!arrived(ctx, e)) return 'RUNNING';
         const st = w.get(e, 'Home')?.storage, inv = st != null ? w.get(st, 'Inventory') : null;
-        if (inv && take(inv, 'spear', 1)) w.add(e, 'Spear', { uses: SPEAR_USES, stone: countOf(inv, 'stone') > 0 });
+        gearUp(w, e, inv);
+        if (inv && !hasSpear(w, e) && !w.has(e, 'Soldier') && take(inv, 'spear', 1)) w.add(e, 'Spear', { uses: SPEAR_USES, stone: countOf(inv, 'stone') > 0 });
         job.phase = 'track'; job.repathAt = 0;
         return 'RUNNING';
       }
@@ -359,15 +363,20 @@ export const VILLAGER_JOBS = {
         const name = KILL_NAME(w, P);
         m.run = job.phase === 'chase'; m.sneak = job.phase === 'stalk';
         job.label = job.phase === 'track' ? `Buscando ${aName(w, P)} para cazar` : job.phase === 'stalk' ? `Acechando ${aName(w, P)}` : `Persiguiendo ${THE(w, P)}`;
-        if (job.act && tick < job.actUntil) return 'RUNNING';        // terminando el lanzazo
+        let arrow = null;                                             // la flecha que tiró: true si le dio, false si no
+        if (job.shot) { arrow = shotLands(ctx, e, job, px, py); if (arrow == null) return 'RUNNING'; job.cd = tick + 16; }
+        else if (job.act && tick < job.actUntil) return 'RUNNING';   // terminando el lanzazo
         job.act = null;
-        if (d <= reach && tick >= (job.cd ?? 0)) {                    // ¡a tiro!
+        if (arrow == null && !spear && !bowReady(w, e) && !SMALL_GAME.has(w.get(P, 'Species').id)) return 'FAIL';   // se quedó sin flechas: a un animal grande no se le anima con las manos
+        const bow = arrow == null && bowReady(w, e) && d > (spear ? THROW.spear : 1);   // con arco, desde lejos; ya encima, la lanza
+        if (bow && d <= RANGE && tick >= (job.cd ?? 0)) { aim(ctx, e, job, px, py, rng() < bowOdds(hitChance(w, P, 2, skill(w, e, 'hunt'), true, fleeing), d)); return 'RUNNING'; }
+        if (arrow != null || d <= reach && tick >= (job.cd ?? 0)) {    // ¡a tiro!
           m.path.length = 0; m.vx = m.vy = 0;
           const p = w.get(e, 'Position'); p.face = px > ex ? 1 : -1; p.dir = 'side';
-          job.act = 'thrust'; job.actUntil = tick + 14; job.cd = tick + (spear ? 45 : 25); job.tile = Math.floor(py) * grid.w + Math.floor(px);
+          if (arrow == null) { job.act = 'thrust'; job.actUntil = tick + 14; job.cd = tick + (spear ? 45 : 25); } job.tile = Math.floor(py) * grid.w + Math.floor(px);
           const sk = skill(w, e, 'hunt'), sp0 = w.get(e, 'Spear');
-          if (rng() < hitChance(w, P, d, sk, spear, fleeing)) {
-            const h = w.get(P, 'Health'), dmg = spearDamage(spear, sp0?.stone || w.has(e, 'Soldier')) * (0.8 + rng() * 0.4) * (SMALL_GAME.has(w.get(P, 'Species').id) ? 4 : 1);
+          if (arrow ?? rng() < hitChance(w, P, d, sk, spear, fleeing)) {
+            const h = w.get(P, 'Health'), dmg = (arrow ? arrowDamage(rng) * 1.2 : spearDamage(spear, sp0?.stone || w.has(e, 'Soldier'))) * (0.8 + rng() * 0.4) * (SMALL_GAME.has(w.get(P, 'Species').id) ? 4 : 1);
             h.hp -= dmg; h.cause = 'cazado'; sawHarm(w, e, P, tick);   // las ovejas que lo vieron no se olvidan de su cara
             burst(px, py, 'dust');
             if (h.hp <= 0) {
@@ -387,7 +396,7 @@ export const VILLAGER_JOBS = {
               }
             }
           } else floatText(px, py - 0.6, 'Erró', '#cfd6dc');
-          if (sp0 && --sp0.uses <= 0) { w.remove(e, 'Spear'); floatText(ex, ey - 1.4, 'Se rompió la lanza', '#cfd6dc'); }
+          if (sp0 && arrow == null && --sp0.uses <= 0) { w.remove(e, 'Spear'); floatText(ex, ey - 1.4, 'Se rompió la lanza', '#cfd6dc'); }
           return 'RUNNING';
         }
         // acercarse: a la carrera si escapa; despacio y agachado si todavía no se dio cuenta
@@ -403,16 +412,18 @@ export const VILLAGER_JOBS = {
         const c = w.get(P, 'Carcass');
         if (!c) return job.killed && tick - (job.killAt ??= tick) < 3 ? 'RUNNING' : 'FAIL';   // (el cuerpo aparece al tick siguiente)
         if (!approach(ctx, e, job, P)) return job.ok ? 'RUNNING' : 'FAIL';
-        if (job.left == null) { job.left = Math.round((job.fetch ? 50 : 110) * pace(w, e, 'hunt')); job.label = `Carneando ${THE(w, P)}`; }
+        if (job.left == null) { job.left = Math.round((job.fetch ? 50 : 110) * pace(w, e, 'hunt') * (hasKnife(w, e) ? 0.65 : 1)); job.label = `Carneando ${THE(w, P)}`; }
         const [px, py] = posF(w, P), p = w.get(e, 'Position'); p.face = px > p.x ? 1 : -1; p.dir = 'side';
         job.act = 'knife'; job.actUntil = tick + 2; job.tile = Math.floor(py) * grid.w + Math.floor(px);
         if (--job.left > 0) return 'RUNNING';
         job.act = null;
         const inv = w.get(e, 'Inventory');
         if (!job.loaded) { job.cap0 = inv.cap; inv.cap = (inv.cap ?? 8) * 2; job.loaded = true; }   // la presa se carga al hombro: lleva el doble
-        c.parts ??= partsOf(w, P);                                   // cuero, huesos, grasa, plumas, lana: lo que no entra queda para el próximo viaje
+        const knife = hasKnife(w, e); wearKnife(w, e); pullArrows(w, e, job, rng);
+        if (!c.parts) { c.parts = partsOf(w, P); if (knife && c.parts.hide) c.parts.hide++; }   // con filo el cuero sale entero
+        // cuero, huesos, grasa, plumas, lana: lo que no entra queda para el próximo viaje
         const room = Math.max(0, (inv.cap ?? 8) - total(inv)), partsN = Object.values(c.parts).reduce((x, y) => x + y, 0);
-        const units = Math.min(Math.max(1, room - Math.min(partsN, Math.floor(room / 2))), room, Math.max(c.meat >= 3 ? 1 : 0, Math.floor(c.meat * 0.85 / 3)));   // lo de adentro queda para los carroñeros
+        const units = Math.min(Math.max(1, room - Math.min(partsN, Math.floor(room / 2))), room, Math.max(c.meat >= 3 ? 1 : 0, Math.floor(c.meat * (knife ? 0.95 : 0.85) / 3)));   // lo de adentro queda para los carroñeros
         if (units > 0) { put(inv, 'meat', units); c.meat -= units * 3; }
         const got = units > 0 ? [nItem(units, 'meat')] : [];
         for (const k of PART_ORDER) {
@@ -453,7 +464,7 @@ export const VILLAGER_JOBS = {
     },
     end(ctx, e, job) {
       const m = ctx.w.get(e, 'Mover'); m.run = false; m.sneak = false;
-      job.act = null;
+      job.act = null; job.shot = null;
       if (job.loaded) { const inv = ctx.w.get(e, 'Inventory'); inv.cap = job.cap0 ?? 8; }   // (si no llegó a descargar, lo lleva otro viaje con Haul)
       if (job.prey != null) reserved(ctx.grid).delete(job.prey);
     },
@@ -998,6 +1009,7 @@ export const VILLAGER_JOBS = {
       if (!arrived(ctx, e)) return 'RUNNING';
       const { w } = ctx, inv = w.get(e, 'Inventory'), st = w.get(e, 'Home').storage;
       for (const item of Object.keys(inv.items)) put(w.get(st, 'Inventory'), item, take(inv, item, countOf(inv, item)));
+      takeNet(w, e, w.get(st, 'Inventory'));                               // el que pesca se lleva la red
       if (hoeOf(w, e) && w.get(e, 'Brain').task !== 'farmer') returnHoe(w, e, w.get(st, 'Inventory'), ctx.village);   // ya no trabaja el campo: deja la azada para otro
       return 'DONE';
     },
@@ -1158,7 +1170,7 @@ export const VILLAGER_JOBS = {
       const { w, grid } = ctx, p = w.get(e, 'Position');
       if (job.phase === 'go') { job.phase = 'cast'; job.label = 'Pescando'; p.face = Math.sign(job.water[0] + 0.5 - p.x) || p.face; }
       if (--job.left > 0) return 'RUNNING';
-      const i = job.water[1] * grid.w + job.water[0], k = takeFish(grid, i, 2);
+      const i = job.water[1] * grid.w + job.water[0], k = takeFish(grid, i, castNet(w, e));
       practice(ctx, e, 'fish', 0.02);
       if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.water[0] + 0.5, job.water[1] + 0.2, '¡Pez!', '#9fd7ff'); burst(job.water[0] + 0.5, job.water[1] + 0.5, 'splash', ctx.rng); }
       return 'DONE';
@@ -1481,9 +1493,10 @@ export const VILLAGER_JOBS = {
       if (Math.hypot(q.x - p.x, q.y - p.y) <= 2.2) {
         mover.path.length = 0; mover.run = false;
         if (tick >= job.next) {
-          job.next = tick + 25; job.hits++;
-          const hh = w.get(job.victim, 'Health');
-          hh.hp = Math.max(hh.max * 0.3, hh.hp - hh.max * 0.08); hh.cause = 'pelea';
+          job.next = tick + 25; job.hits++; swing(w, e, tick - 3); p.face = q.x > p.x ? 1 : -1;
+          const V = job.victim, armed = rageArm(w, e);                  // fuera de sí, si tiene un cuchillo o una lanza en la mano, lastima más
+          blow(w, e, V, tick, armed ? 0.14 : 0.08, armed ? 0.18 : 0.3); wrong(w, V, e, 'golpe', tick, 0.35);
+          if (mindOf(w, V).bold > 0.55 && lifeStage(w, V) !== 'old' && !w.has(V, 'Pregnancy') && !w.get(V, 'Brain').asleep && rng() < 0.4) { swing(w, V, tick); q.face = -p.face; blow(w, V, e, tick, 0.05); }   // el corajudo se defiende
           const vm = moodOf(w, job.victim); vm.stress = Math.min(0.99, vm.stress + 0.06);
           bond(w, job.victim, e, -0.15, false);                     // no se olvida de quién le pegó
           burst(q.x, q.y - 0.5, 'dust', rng); floatText(q.x, q.y - 1, '¡Pum!', '#ff8a7a');
