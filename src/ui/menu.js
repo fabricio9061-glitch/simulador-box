@@ -105,6 +105,8 @@ export function buildMenu(el, ui) {
     const body = el.querySelector('.mopts, .mbody'), top = id === screen ? body?.scrollTop ?? 0 : 0;
     screen = id; el.hidden = !id; el.dataset.screen = id ?? '';
     document.body.classList.toggle('at-home', base === 'home');
+    if (id === 'wait' && document.body.classList.contains('loading')) { el.dataset.screen = 'load'; return; }   // recién abierto: sigue la pantalla de carga que ya trae el HTML
+    document.body.classList.remove('loading');
     if (!id) { el.innerHTML = ''; return; }
     el.innerHTML = SCREENS[id]();
     if (top) el.querySelector('.mopts, .mbody').scrollTop = top;
