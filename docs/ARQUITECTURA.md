@@ -147,6 +147,12 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Una casilla en diagonal puede quedar a más de 1,9 del cuerpo: al llegar se compara con `NEAR`, no con 1,5.
 - El cementerio es `village.graves`. La tumba es una `Structure` de clase `memorial`, con `rite`, `rank` y `went`.
 
+### Lo que siente cada uno (vNNN)
+
+- `emotionOf` (`world/feelings.js`) mira a uno y devuelve lo más fuerte que siente y por qué; `feelingsSystem` lo deja en `brain.emo` cada 10 ticks. `critterFelt` hace lo mismo con las criaturas chicas, en el momento de abrir la ficha.
+- Un momento nuevo desde otro sistema: `feel(w, e, 'orgullo', 'terminó su casa', tick, cuántoDura)`. Una emoción nueva: `FEELS` y su dibujo en `ART` de `render/status-icons.js`.
+- Es para mostrar: hoy ninguna decisión lee `brain.emo`. Lo que mueve a cada uno sigue siendo su carácter, sus necesidades, el estrés y el duelo.
+
 ### Nenúfares (v308)
 
 - `world/lilies.js`: cada mata está en `critterState.lily` (lugar, tamaño) y se guarda. Las hojas salen del número de la mata y no se guardan; `lilyPads` da las que hay ahora (agua, época y tamaño de la mata).

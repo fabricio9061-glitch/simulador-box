@@ -19,6 +19,7 @@ const PAL = {
   // verdes, trébol, venda
   G: '#3c7a3a', H: '#5fa044', I: '#8cc65a', J: '#c8ec90', K: '#28502f',
   A: '#b27a28', B: '#e8b83e', C: '#fbe480', D: '#3c3244',
+  q: '#ff9cac', Q: '#e8556e', P: '#b0304e',
   L: '#b89670', M: '#dcbc92', N: '#f4dfba',
 };
 const CLOUD = ['....ddd....', '..ddcccd...', '.dccccccdd.', 'dccccccbccb', 'cbbbccbbbba', '.aabbaaaaa.'];
@@ -46,6 +47,28 @@ const ART = {
     ['.....www.....', '...wwwwCCC...', '..wDwwCCCDC..', '.wDDDCCCDDDC.', '.DDDDCCCDDDD.', 'wDDDDCDCDDDDB', 'wDDDDDDDDDDDB', 'wCCCCCDCCBBBB', '.CCCCDDDBBBB.', '.CCCCDDDBBBB.', '..CCDDDDDBB..', '...CDDDDDB...', '.....BBB.....']],
   tratado: [600, ['...uuuu...', '.uuuJJutt.', '.uuuJIttt.', 'uuuuJItttt', 'uJJJIIIHHt', 'uIIIIHHGGs', 'uuttIHttts', '.uttHGtts.', '.tttHGtss.', '...ssss...']],
   herido: [600, ['.......NNN.', '......NNMMN', '.....NNMMML', '....uuuMML.', '...uLutLL..', '..NuuLuuL..', '.NMuLutt...', 'NNMMttt....', 'NMMML......', '.MML.......']],
+  // Lo que siente (world/feelings.js): el sol del contento, el corazón, el corazón partido del duelo, la lágrima, la llama del enojo,
+  // el sobresalto del miedo, los tufos del asco, la estrella del orgullo, la pregunta del curioso y los puntos del que se aburre.
+  alegria: [320, ['.....y.....', '.y.......y.', '...CyyY....', '..CwyyyY...', '..wyyyyY...', 'y.CyyyyY..y', '..yyyyYA...', '...YYYA....', '.y.......y.', '.....y.....'],
+    ['...........', '..y.....y..', '...CyyY....', '..CwyyyY...', '.ywyyyyYy..', '..CyyyyY...', '..yyyyYA...', '...YYYA....', '..y.....y..', '...........']],
+  amor: [300, ['.qQQ...QQP.', 'qxqQQ.QQQPP', 'qqQQQQQQQPP', 'QQQQQQQQPPP', '.QQQQQQPPP.', '..QQQQPPP..', '...QQPPP...', '....PPP....', '.....P.....'],
+    ['...........', '..qQ...QP..', '.qxQQ.QQPP.', '.qQQQQQQPP.', '.QQQQQQPPP.', '..QQQQPPP..', '...QQPPP...', '....PPP....', '.....P.....']],
+  duelo: [700, ['.gfe...fee.', 'ghgfe..ffee', 'ggff...fffe', 'gffff..feee', '.fffe..fee.', '..ffee.ee..', '...fe..e...', '....ee.....', '.....e.....'],
+    ['gfe.....fee', 'hgfe...ffee', 'gff....fffe', 'ffff...feee', '.ffe...fee.', '..fee..ee..', '...e...e...', '....e......', '...........']],
+  tristeza: [260, ['....r....', '....r....', '...rrR...', '...rrR...', '..rrrRR..', '..urrRR..', '.uurrRRf.', '.urrrRRf.', '..rrRRf..', '...fff...'],
+    ['.........', '....r....', '....r....', '...rrR...', '..rrrRR..', '..urrRR..', '.uurrRRf.', '.urrrRRf.', '..rrRRf..', '...fff...'],
+    ['....r....', '...rrR...', '...rrR...', '..rrrRR..', '..urrRR..', '.uurrRRf.', '.urrrRRf.', '..rrRRf..', '...fff...', '.........']],
+  enojo: [140, ['.....l....', '....ll..l.', '..l.lkl...', '..lklkk...', '.lkkykkk..', '.kkyyykkj.', '.kkywyykj.', '.kywwyykj.', '..kywykj..', '...jjj....'],
+    ['....l.....', '.l..ll....', '....lkl...', '...lkkkl..', '.llkykkk..', '.kkyyykkj.', '.kkyywykj.', '.kyywwykj.', '..kywykj..', '...jjj....']],
+  miedo: [110, ['...ppo..', '..uppoo.', '..uppoo.', '..uppoo.', '...ppon.', '...ppn..', '...pon..', '........', '...ppn..', '...oon..'],
+    ['..ppo...', '.uppoo..', '.uppoo..', '.uppoo..', '..ppon..', '..ppn...', '..pon...', '........', '..ppn...', '..oon...']],
+  asco: [420, ['..J.....J..', '...J...J...', '..I...I....', '...........', ...dye(CLOUD, 'GHIJ')],
+    ['.J.....J...', '..J.....J..', '...I...I...', '...........', ...dye(CLOUD, 'GHIJ')]],
+  orgullo: [380, ['.....C.....', '....CwB....', '....CBB....', 'CCCCCBBBBBB', '.CwCBBBBBA.', '..CCBBBBA..', '..CBBBBBA..', '.CBBBABBBA.', '.CBAA.AABA.', '.AA.....AA.'],
+    ['.....w.....', '....wwC....', '....wCC....', 'wwwwwCCCCCC', '.wwwCCCCCB.', '..wwCCCCB..', '..wCCCCCB..', '.wCCCBCCCB.', '.wCBB.BBCB.', '.BB.....BB.']],
+  curioso: [520, ['..CCCy..', '.CCyyyy.', '.Cy..yyY', '......yY', '....yyY.', '...yyY..', '...yY...', '........', '...yY...', '...YY...'],
+    ['........', '..CCCy..', '.CCyyyy.', '.Cy..yyY', '....yyY.', '...yyY..', '...yY...', '........', '...yY...', '...YY...']],
+  aburrido: [420, ['...........', 'uut........', 'uts........', 'tss........'], ['...........', 'uut.uut....', 'uts.uts....', 'tss.tss....'], ['...........', 'uut.uut.uut', 'uts.uts.uts', 'tss.tss.tss']],
   z: [600, ['pppp', '..p.', '.p..', 'pppp']], Z: [600, ['pppppp', '....p.', '...p..', '..p...', '.p....', 'pppppp']],
 };
 
