@@ -6,7 +6,7 @@ import { TILE } from './terrain-render.js';
 import { LAVA_COOL } from '../world/volcano.js';
 import { bayer } from './noise.js';
 import { noiseAt, plateAt } from './lava-texture.js?v=232';
-import { pit, coneSeed, glow } from './volcano.js?v=293';
+import { pit, coneSeed, glow } from './volcano.js?v=300';
 
 const TX = 8;
 const RAMP = [[58, 26, 26], [104, 28, 20], [156, 38, 18], [204, 62, 18], [236, 100, 22], [252, 144, 34], [255, 188, 62], [255, 224, 118]];

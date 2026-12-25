@@ -2,16 +2,17 @@
 import { CAUSE, FOODWEB } from '../data/foodweb.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { LIST, flush, has, state, win } from '../core/achievements.js?v=293';
+import { LIST, flush, has, state, win } from '../core/achievements.js?v=300';
 import { SEASON_DAYS } from './seasons.js';
 import { allVillages } from './kingdoms.js';
-import { isCapital, realmId, townsOf } from './realm.js';
+import { isCapital, realmId, townsOf } from './realm.js?v=300';
 import { BUILD } from './build.js';
 
 const YEAR = SEASON_DAYS * 4, sum = o => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
 // Cada hecho se cuenta una sola vez por mirada, y solo si algún logro que falta lo pregunta.
 function facts({ world: w, grid, village, stats, params, clock, missing }) {
-  const own = village ? townsOf(village, realmId(village)) : [], kept = new Map(), mem = (stats.feats ??= {});
+  const own = !village ? [] : village.godStart != null ? allVillages(village) : townsOf(village, realmId(village)),   // en Modo Dios todos los reinos son obra de quien juega
+    kept = new Map(), mem = (stats.feats ??= {});
   const once = (k, f) => () => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
   const of = stats.deathsOf ?? {}, births = stats.births ?? {};
   const f = {

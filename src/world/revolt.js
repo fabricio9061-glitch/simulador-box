@@ -13,10 +13,9 @@ import { temperOf } from './society.js';
 import { relation, setState } from './diplomacy.js';
 import { countOf } from '../entities/inventory.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
-import { capitalOf, isCapital, joinRealm, kinWord, moveTo, rankLabel, realmId, realmName, tieRealms, townsOf } from './realm.js';
+import { capitalOf, foundRealm, isCapital, joinRealm, kinWord, moveTo, rankLabel, realmId, realmName, tieRealms, townsOf } from './realm.js?v=300';
 
 const STEP = 300, YOUNG = 6 * TICKS_PER_DAY, REST = 5 * TICKS_PER_DAY, MIN_ADULTS = 4;
-const COLORS = ['#3d7bd9', '#8a4fd0', '#3f9a5a', '#e08a2e', '#2fa6a0', '#d65fa0', '#7a5a3a', '#e6c53c', '#5a6b86', '#a8c94a'];
 const SHOUTS = ['¡Basta!', '¡Fuera el rey!', '¡Queremos ser libres!', '¡Acá mandamos nosotros!'];
 
 function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); if (v.log.length > 30) v.log.shift(); }
@@ -95,10 +94,8 @@ export function secede(w, grid, root, v, rng, tick) {
     if (e === gov) { w.remove(e, 'Leader'); v.leader = null; }
     moveTo(w, cap, e);
   }
-  const used = new Set(allVillages(root).map(t => factionOf(t).color));
-  v.realm = v.id ?? 0; v.crowned = true; v.mother = null; v.raid = null;
-  v.faction = { name, color: COLORS.find(c => !used.has(c)) ?? COLORS[(v.id ?? 0) % COLORS.length] };
-  v.incited = v.unrest = v.calmUntil = v.kingAt = null; v.loyalty = null; v.sacked = cap.sacked = 0; v.freeAt = cap.lostAt = tick;
+  foundRealm(root, v, tick);
+  v.sacked = cap.sacked = 0; v.freeAt = cap.lostAt = tick;
   for (const t of allVillages(root)) if (t !== v) for (const [a, b] of [[v, t], [t, v]]) Object.assign(relation(a, b.id ?? 0), { opinion: t === cap ? -0.9 : 0, state: 'neutral', seeded: true, since: tick, peaceAt: null });
   let head = '';
   if (v.leader != null && w.has(v.leader, 'Leader')) { w.get(v.leader, 'Leader').rank = 'king'; head = ` con ${nameOf(w, v.leader)} como ${rankLabel(w, v.leader, 'king')}`; }

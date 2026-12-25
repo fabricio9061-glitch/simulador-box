@@ -1,5 +1,5 @@
-// El reino: un rey y varios pueblos. El primer pueblo es la capital; los que se fundan después son del mismo reino, con su nombre y el
-// color de la capital. Quien manda en la capital es el rey o la reina; en los demás pueblos manda un gobernador que nombra el rey.
+// El reino: un rey y sus pueblos. La gente que se instala lejos de todos no conoce a ningún rey: funda su propio reino, con su nombre,
+// su color y su corona (foundRealm). Son del mismo reino los pueblos que nacen de él (las colonias) y los que se rinden en una guerra. Quien manda en la capital es el rey o la reina; en los demás pueblos manda un gobernador que nombra el rey.
 // village.realm es el id de la capital. Está suelto por pueblo a propósito: un pueblo puede cambiar de reino o quedarse solo.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
@@ -16,16 +16,45 @@ export const capitalOf = (root, v) => allVillages(root).find(t => (t.id ?? 0) ==
 export const capitalsOf = root => allVillages(root).filter(isCapital);
 export const realmName = cap => `Reino de ${factionOf(cap).name}`;
 
-// Qué es quien manda en un pueblo: 'king' en la capital cuando ya hay ayuntamiento o un segundo pueblo; 'gov' en los demás; antes, 'leader'.
+// Qué es quien manda en un pueblo: 'king' en la capital cuando ya hay ayuntamiento u otro pueblo en el mapa; 'gov' en los demás; antes, 'leader'.
 export function rankIn(w, root, v) {
   if (!root) return 'leader';
   if (!isCapital(v)) return 'gov';
-  return v.crowned || townsOf(root, v.id ?? 0).length > 1 || w.get(v.storage, 'Structure')?.hall ? 'king' : 'leader';
+  return v.crowned || allVillages(root).length > 1 || w.get(v.storage, 'Structure')?.hall ? 'king' : 'leader';
 }
 export const RANK = { king: ['rey', 'reina'], gov: ['gobernador', 'gobernadora'], leader: ['líder', 'líder'] };
 export const rankLabel = (w, e, rank = w.get(e, 'Leader')?.rank ?? 'leader') => RANK[rank][w.get(e, 'Sex')?.sex === 'F' ? 1 : 0];
 
 function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); if (v.log.length > 30) v.log.shift(); }
+
+// Un pueblo que no le debe nada a nadie es un reino aparte: él es la capital, con un color que nadie usa. A los demás todavía no los conoce.
+const COLORS = ['#3d7bd9', '#8a4fd0', '#3f9a5a', '#e08a2e', '#2fa6a0', '#d65fa0', '#7a5a3a', '#e6c53c', '#5a6b86', '#a8c94a'];
+export function foundRealm(root, v, tick) {
+  const used = new Set(allVillages(root).filter(t => t !== v).map(t => factionOf(t).color));
+  v.realm = v.id ?? 0; v.crowned = true; v.mother = null; v.raid = null;
+  v.faction = { name: factionOf(v).name, color: COLORS.find(c => !used.has(c)) ?? COLORS[(v.id ?? 0) % COLORS.length] };
+  v.incited = v.unrest = v.calmUntil = v.kingAt = v.loyalty = null;
+  for (const t of allVillages(root)) if (t !== v) for (const [a, b] of [[v, t], [t, v]]) (a.relations ??= {})[b.id ?? 0] = { opinion: 0, state: 'neutral', since: tick };
+}
+
+// Entre la v267 y la v295 todo pueblo que ponía el jugador quedaba bajo el rey del más cercano, aunque fueran desconocidos. Al abrir una de
+// esas partidas (una sola vez) cada uno pasa a ser su propio reino, salvo que gobierne alguien de la familia del rey o ya se haya rendido en una guerra.
+export function freeStrangers(w, root, tick) {
+  if (root.strangersFree) return [];
+  root.strangersFree = true;
+  if (root.godStart == null) return [];
+  const free = allVillages(root).filter(v => {
+    const king = capitalOf(root, v).leader;
+    return !isCapital(v) && v.mother == null && v.freeAt == null && !(king != null && v.leader != null && w.has(king, 'Family') && w.has(v.leader, 'Family') && kinWord(w, king, v.leader));
+  });
+  for (const v of free) {
+    foundRealm(root, v, tick);
+    if (v.leader != null && w.has(v.leader, 'Leader')) w.get(v.leader, 'Leader').rank = 'king';
+    for (const t of new Set([v, root])) log(t, tick, `${factionOf(v).name} es ahora un reino aparte, con su propia corona`);
+  }
+  if (free.length) tieRealms(root);
+  return free;
+}
 
 // Un pueblo pasa a ser de un reino: toma su color y queda en paz con los demás pueblos de ese reino.
 export function joinRealm(root, v, cap) {

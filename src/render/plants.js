@@ -7,6 +7,7 @@
 //   uno toma su tono (rojo, naranja, dorado, amarillo) y en invierno quedan las ramas con nieve apoyada.
 // · Etapas: brote, arbolito, árbol, tocón (con la corteza de su especie), quemándose, tronco quemado en pie y caído.
 // treeFrame y compañía dan el cuadro ya con su borde (dos píxeles más de ancho y de alto); con pick, el borde amarillo.
+import { alike, readPixels } from './read-pixels.js';
 import { cv, nz } from './hd.js';
 import { hueShade } from './pixel-light.js';
 import { outlined } from './sprites.js';
@@ -448,11 +449,11 @@ export const burntBushFrame = (sprout, pick = false) => frame(`BX|${sprout ? 1 :
 const halves = new WeakMap();
 export function half(img) {
   let c = halves.get(img); if (c) return c;
-  const w = img.width >> 1, h = img.height >> 1, s = new Uint32Array(img.getContext('2d').getImageData(0, 0, img.width, img.height).data.buffer), p = pic(w, h);
+  const w = img.width >> 1, h = img.height >> 1, s = new Uint32Array(readPixels(img.getContext('2d')).data.buffer), p = pic(w, h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const q = [0, 1, img.width, img.width + 1].map(o => s[y * 2 * img.width + x * 2 + o]), full = q.filter(v => v >>> 24 > 30);
     if (full.length < 2) continue;
-    p.px[y * w + x] = full.find((v, k) => full.indexOf(v) !== k) ?? full[full.length >> 1];
+    p.px[y * w + x] = full.find((v, k) => full.findIndex(o => alike(o, v)) !== k) ?? full[full.length >> 1];
   }
   halves.set(img, c = p.done()); return c;
 }

@@ -6,17 +6,18 @@
 // Y si el cazador lo guardó (ai/larder.js), el montón que le echó encima lo tapa por el medio: asoman la cabeza y las
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
-import * as KIT from './rig-kit.js?v=293';
-import * as BODY from './body.js?v=293';
-import * as BEASTS from './beasts.js?v=293';
-import * as BIG from './bodies.js?v=293';
-import * as PRI from './primate.js?v=293';
-import { paintFish } from './fish.js?v=293';
-import * as AVI from './avian.js?v=293';
-import * as SHORE from './shore-bodies.js?v=293';
-import { critterRig } from './critter-rig.js?v=293';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=293';
-import { flesh, limb, voval, tuft } from './flesh.js?v=293';
+import { readPixels } from './read-pixels.js';
+import * as KIT from './rig-kit.js?v=300';
+import * as BODY from './body.js?v=300';
+import * as BEASTS from './beasts.js?v=300';
+import * as BIG from './bodies.js?v=300';
+import * as PRI from './primate.js?v=300';
+import { paintFish } from './fish.js?v=300';
+import * as AVI from './avian.js?v=300';
+import * as SHORE from './shore-bodies.js?v=300';
+import { critterRig } from './critter-rig.js?v=300';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=300';
+import { flesh, limb, voval, tuft } from './flesh.js?v=300';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -185,7 +186,7 @@ function flipped(id, o, st, rot, blood) {
   try {
     let r; for (let i = 0; i < 12; i++) r = critterRig(c, 5, 5, z, 1000 + i * 50, { fps: 60, tick: 0 });
     dens = r.k ?? 1;
-    const im = r.img, d = new Uint32Array(im.getContext('2d').getImageData(0, 0, im.width, im.height).data.buffer), w = im.width, h = im.height;
+    const im = r.img, d = new Uint32Array(readPixels(im.getContext('2d')).data.buffer), w = im.width, h = im.height;
     const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[y * w + x] >>> 24 > 120 ? d[y * w + x] : 0);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const v = at(x, y); if (!v || !at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1)) continue;

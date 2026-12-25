@@ -7,22 +7,23 @@ import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig, sear } from './critter-rig.js?v=293';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=293';
+import { critterRig, putRig, sear } from './critter-rig.js?v=300';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=300';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
-import { fishFrame } from './fish.js?v=293';
-import { flooded } from './nests.js?v=293';
-import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide } from './from-above.js?v=293';
-import { swimChain, paintSwimmer } from './swimmers.js?v=293';
+import { fishFrame } from './fish.js?v=300';
+import { drawLeap, drawFlop } from './fish-leap.js?v=300';
+import { flooded } from './nests.js?v=300';
+import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide } from './from-above.js?v=300';
+import { swimChain, paintSwimmer } from './swimmers.js?v=300';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { TAD_LEGS } from '../world/pond-life.js';
-import { drawBirdNests, KIND as NESTS } from './bird-nests.js?v=293';
+import { TAD_LEGS, LEAP } from '../world/pond-life.js';
+import { drawBirdNests, KIND as NESTS } from './bird-nests.js?v=300';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=293';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=300';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -480,21 +481,14 @@ function drawStranded(ctx, c, x, gy, S, timeMs) {
   ctx.drawImage(img, -Math.round(w / 2), -Math.round(h / 2), Math.ceil(w), Math.ceil(h));
   ctx.restore();
 }
-// Tiburón: desde arriba, bajo el agua (from-above.js). La aleta del lomo corta la superficie: espuma a los dos lados y una
-// estela que se abre hacia atrás; cuando ataca, más larga y con salpicaduras.
+// Tiburón: desde arriba, bajo el agua (from-above.js). Va entero hundido, sin espuma ni salpicaduras alrededor: esos
+// puntitos blancos parecían píxeles sueltos (v295).
 function drawShark(ctx, c, cam, t, S, timeMs) {
-  const p = S * (c.young ? 0.5 : 1), hunt = c.s === 'hunt', r = sharkAbove(c, c.rx, c.ry, timeMs, { U: t / p, pick: c === PICKED, fps: RIG.fps });
+  const p = S * (c.young ? 0.5 : 1), r = sharkAbove(c, c.rx, c.ry, timeMs, { U: t / p, pick: c === PICKED, fps: RIG.fps });
   const x = cam.x + c.rx * t, y = cam.y + c.ry * t, w = Math.ceil(r.img.width * p);
-  ctx.globalAlpha = c === PICKED ? 1 : 0.86;
+  ctx.globalAlpha = c === PICKED ? 1 : c.s === 'hunt' ? 0.98 : 0.86;     // cazando sube: se lo ve un poco más
   ctx.drawImage(r.img, Math.round(x - r.ax * p), Math.round(y - r.ay * p), w, w);
   ctx.globalAlpha = 1;
-  const [fx, fy, ax, ay] = r.fin, q = Math.ceil(p * 1.5), ph = (timeMs / 90 + c.ph * 5) % 4;
-  ctx.fillStyle = 'rgba(240,248,255,0.75)';
-  for (const sd of [-1, 1]) for (let k = 0; k < (hunt ? 6 : 3); k++) {
-    const d = 6 + k * 5 + ph, o = sd * (6 + d * 0.3);                    // por afuera del cuerpo
-    ctx.fillRect(Math.round(x + (fx - ax * d - ay * o) * p), Math.round(y + (fy - ay * d + ax * o) * p), q, q);
-  }
-  if (hunt) for (let k = 0; k < 4; k++) { const o = (k - 1.5) * 4, d = 24 + (k & 1 ? ph : 3 - ph); ctx.fillRect(Math.round(x + (ax * d - ay * o) * p), Math.round(y + (ay * d + ax * o) * p), q, q); }   // el agua que empuja con el hocico
 }
 
 // Nadando: desde arriba (from-above.js), apagada por el agua. Cada tanto sube a respirar: se la ve nítida, con un anillo de agua
@@ -676,8 +670,8 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
       continue;
     }
     const sp = c.sp ?? 0, L = grid.lakes?.[c.L], i = Math.floor(c.ry) * grid.w + Math.floor(c.rx), rank = grid.lakeRank?.[i] ?? 2;
-    const len = Math.max(4, Math.round(3 + 8 * (FISH_LEN[sp] ?? 0.7) * (c.sz ?? 1))), tall = len >= 10 ? 3 : 2;
-    const fast = c.s === 'chase' || c.s === 'flee', wag = Math.sin(timeMs / (fast ? 60 : 150) + (c.ph ?? 0) * 30) > 0 ? 1 : 0;
+    const len = Math.max(4, Math.round(3 + 8 * (FISH_LEN[sp] ?? 0.7) * (c.sz ?? 1)));
+    const fast = c.s === 'chase' || c.s === 'flee';
     if (!out) {                                                              // bajo el agua: desde arriba, girando hacia donde nada (from-above.js)
       const h0 = rank <= 1 ? 0 : rank === 2 ? 0.5 : 1, hd = HONDO.get(c), hondo = hd ? hd.v + (h0 - hd.v) * Math.min(1, Math.max(0, timeMs - hd.at) / 900) : h0;   // el color cambia de a poco al pasar a agua más honda: de golpe, titilaba
       HONDO.set(c, { v: hondo, at: timeMs });
@@ -687,10 +681,8 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
       ctx.globalAlpha = 1;
       continue;
     }
-    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(x0 - Math.floor(len / 2) * P, gy0 + (tall + 1) * P, len * P, P);   // la sombra en el suelo (o en el agua)
-    const img = fishFrame(sp, len, len >= 10 ? 2.4 : 1.7, { flick: c.dead ? 0 : wag ? 1 : -1, pick: picked, dead: c.dead });   // fuera del agua: el pez de costado, entero (fish.js)
-    ctx.save(); ctx.translate(x0, y0 + P); if (f < 0) ctx.scale(-1, 1);
-    ctx.drawImage(img, Math.round(-img.width / 2) * P, Math.round(-img.height / 2) * P, img.width * P, img.height * P);
-    ctx.restore();
+    const leap = { sp, L: Math.round(len * 2.4), U: t / (P / 2), p: P / 2, night: pace.dark > 0.45, pick: picked, fps: RIG.fps };   // fuera del agua (fish-leap.js)
+    if (c.s === 'jump') { const n = (c.jp ?? 0) * LEAP.n * LEAP.v; drawLeap(ctx, c, cam.x + (c.x - (c.jdx ?? 0) * n) * t, cam.y + (c.y - (c.jdy ?? 0) * n) * t, timeMs, leap); }
+    else drawFlop(ctx, c, x1, y1, timeMs, leap);
   }
 }

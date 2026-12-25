@@ -83,7 +83,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `world/town.js` busca la muralla más corta (corte mínimo, en cuadras de 4 casillas) que deja adentro lo que hay y lo que falta. El agua no cuesta, la muralla ya hecha cuesta la mitad. Después `tidy` deja un solo contorno (v286): la roca grande queda afuera y hace de muro, salvo que el pueblo la rodee casi entera (entonces queda adentro, sin muralla propia); tapa entradas angostas y rincones, y saca lo que no está unido al centro. Entre dos pueblos del mismo reino que se tocan no hay tramo (`kin`, `realmMates`). `village.wallMask` guarda lo de adentro. Lo que no es del trazado nuevo se desarma en el momento y el material vuelve al almacén. Si cambia la forma de trazar, subí `RULE`: las partidas viejas se vuelven a trazar solas.
 - Trampa: la muralla tiene que contar también los edificios **en obra** (`buildingsOf`), o pasa por encima de uno que todavía no se levantó.
 - `world/gates.js` (`openWays`) corre al trazar la muralla y una vez por día: si desde el centro hay tierra (60 casillas o más) o un pueblo del reino al que no se llega, pone un portón donde menos muralla hay que cruzar. Trampa: dos murallas pegadas necesitan un portón en cada una, enfrentados.
-- `world/realm.js` es el reino: `village.realm` es el id de la capital, `rankIn` dice si alguien es rey, gobernador o líder, y `appoint` y `heirOf` eligen quién sigue. La diplomacia y las guerras son entre capitales (`capitalsOf`); `tieRealms` copia el resultado a los demás pueblos.
+- `world/realm.js` es el reino: `foundRealm` hace de un pueblo un reino aparte (los que pone quien juega y los que se rebelan) y `joinRealm` lo suma a otro (colonias y rendidos). `village.realm` es el id de la capital, `rankIn` dice si alguien es rey, gobernador o líder, y `appoint` y `heirOf` eligen quién sigue. La diplomacia y las guerras son entre capitales (`capitalsOf`); `tieRealms` copia el resultado a los demás pueblos.
 - `world/revolt.js` son las rebeliones: `loyaltyGoal` junta los motivos, `wantsOut` es la opinión de cada uno, `secede` separa el pueblo y `settle` cierra la guerra. `v.brokeFrom` es el reino del que se fue mientras dura esa guerra. Para que haya más o menos rebeliones se tocan los pesos de `loyaltyGoal`.
 - Trampa: las fichas se redibujan solas, y un `click` se pierde si el botón cambia entre apretar y soltar. Los botones `data-dip` se atienden al soltar, buscando qué hay debajo del dedo.
 - `render/borders.js` pinta la frontera: de lejos, un solo lienzo sobre los árboles; de cerca, por trozos de 12 casillas. Solo se rehace si cambia `grid.terrVersion`.
@@ -134,6 +134,10 @@ Lo que conviene saber:
 ### Algo nuevo en el suelo
 
 Si alguien cava, amontona o gasta el suelo, no hagas un sprite: sumalo en `gather` de `diggings.js`, con una clave, una firma (cuando cambia, se repinta ese pedazo) y su forma. La forma contesta punto por punto con `say(material, tono)` o con `out.lift`. El borde amarillo sale solo con `drawDigPick`, y el pasto y las flores dejan libre su lugar con `dugAt`. Si tiene que taparle los pies a quien pasa por detrás, `rockSprite` recorta los mismos puntos.
+
+### Leer píxeles de un lienzo
+
+Nunca `getImageData` directo: usá `readPixels` de `render/read-pixels.js`, y `alike` para comparar dos colores. Los navegadores con protección de privacidad devuelven los píxeles apenas cambiados, y un punto vacío llega con transparencia 1: preguntar `if (v)` da que sí en todo el cuadro y el borde sale como un tramado negro (v296). En un navegador común no se nota: para probarlo hay que envolver `CanvasRenderingContext2D.prototype.getImageData` y sumarle ese ruido antes de abrir el juego.
 
 ## El sonido
 

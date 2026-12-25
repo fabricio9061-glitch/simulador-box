@@ -37,24 +37,38 @@ export const newWhale = (sex, x, y, rng, extra = {}) => ({ k: 'whale', x, y, z: 
 const head = o => [o.x + (o.hx ?? o.face ?? 1) * 1.7 * (o.sz ?? 1), o.y + (o.hy ?? 0) * 1.7 * (o.sz ?? 1)];
 // Puede estar ahí: mar, y con el cuerpo entero adentro (no se mete en lo bajito de la costa).
 const fits = (grid, x, y, young) => seaWetAt(grid, x, y) && farAt(grid, x, y) >= (young ? 2 : 3);
+// Es enorme: dobla solo mientras avanza, en curvas anchas (WIDE casillas de radio), y cambia de velocidad de a poco. Nunca gira en el lugar.
+const WIDE = 2.4;
+function turnHead(o, e, most) {
+  const a = Math.atan2(o.hy, o.hx) + Math.max(-most, Math.min(most, e));
+  o.hx = Math.cos(a); o.hy = Math.sin(a); if (Math.abs(o.hx) > 0.2) o.face = o.hx > 0 ? 1 : -1;
+}
+const angleTo = (o, ux, uy) => Math.atan2(o.hx * uy - o.hy * ux, o.hx * ux + o.hy * uy);
 function swimTo(grid, o, tx, ty, v) {
-  v *= o.sk ?? 1;
+  v = o.sv = (o.sv ?? 0) + (v * (o.sk ?? 1) - (o.sv ?? 0)) * (o.young ? 0.15 : 0.03);
   const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
   o.blocked = false;
   if (d <= v) return true;
   const ux = dx / d, uy = dy / d;
-  o.hx += (ux - o.hx) * 0.05; o.hy += (uy - o.hy) * 0.05;                // gira de a poco: es enorme
-  const m = Math.hypot(o.hx, o.hy) || 1; o.hx /= m; o.hy /= m;
+  const e = angleTo(o, ux, uy), R = WIDE * (o.young ? 0.3 : 1), sd = e < 0 ? -1 : 1;
+  const inside = Math.abs(e) > 0.15 && Math.hypot(dx + o.hy * sd * R, dy - o.hx * sd * R) < R * 0.98;   // le queda adentro de la curva: sigue de largo hasta poder doblar
+  if (!inside) turnHead(o, e * 0.1, v / R);
   const here = farAt(grid, o.x, o.y);
   for (const da of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) {                   // la costa adelante: se desliza a lo largo (prueba de costado)
     const cs = Math.cos(da), sn = Math.sin(da), hx = o.hx * cs - o.hy * sn, hy = o.hx * sn + o.hy * cs, nx = o.x + hx * v, ny = o.y + hy * v;
     if (!fits(grid, nx, ny, o.young) && !(seaWetAt(grid, nx, ny) && farAt(grid, nx, ny) > here)) continue;   // (en lo bajito, hacia lo hondo siempre puede)
-    if (da) { o.hx += (hx - o.hx) * 0.3; o.hy += (hy - o.hy) * 0.3; const m2 = Math.hypot(o.hx, o.hy) || 1; o.hx /= m2; o.hy /= m2; }
-    o.x = nx; o.y = ny; if (Math.abs(o.hx) > 0.2) o.face = o.hx > 0 ? 1 : -1;
+    if (da) turnHead(o, da, v / R * 2);
+    o.x = nx; o.y = ny;
     return false;
   }
-  o.hx = -o.hx * 0.3 + ux * 0.7; o.hy = -o.hy * 0.3 + uy * 0.7; o.blocked = true;   // no hay por dónde: se da vuelta
+  turnHead(o, e, 0.03); o.blocked = true;                                // no hay por dónde: se va dando vuelta
   return true;
+}
+// Dejó de nadar: sigue de largo hasta frenarse.
+function coast(grid, o) {
+  o.sv = (o.sv ?? 0) * 0.96; if (o.sv < 0.0006) { o.sv = 0; return; }
+  const nx = o.x + o.hx * o.sv, ny = o.y + o.hy * o.sv;
+  if (fits(grid, nx, ny, o.young)) { o.x = nx; o.y = ny; } else o.sv = 0;
 }
 // El camino por el agua: si en línea recta hay tierra en el medio (una punta, una isla, la boca de una bahía), nada
 // hacia la celda vecina que queda más cerca del destino por mar (un mapa de distancias por celdas de 4x4 casillas).
@@ -134,7 +148,7 @@ export function whaleStep(grid, rng, o, tick, env) {
   // la grasa: si come de más la guarda; con hambre vive de ella (la madre que amamanta, todo el invierno)
   if (tick % 20 === 0 && (o.vf ?? 1) < 0.35 && (o.fat ?? 0) > 0.02) { o.fat -= 0.0024; fed(o, 0.012); }
   if (o.s === 'breach') return breach(grid, o, tick);
-  if (o.s === 'slap') { if (--o.t <= 0) o.s = 'swim'; else if (o.t % 22 === 0) splash(env, o, true); return; }
+  if (o.s === 'slap') { coast(grid, o); if (--o.t <= 0) o.s = 'swim'; else if (o.t % 22 === 0) splash(env, o, true); return; }
   if (o.s === 'blow') return blow(grid, rng, o, tick, env);
   if (o.s === 'south') return;
   if (mom) return calfStep(grid, rng, o, mom, tick, env);
@@ -145,12 +159,12 @@ export function whaleStep(grid, rng, o, tick, env) {
   }
   if (o.s === 'feed') return feed(grid, rng, o, tick, env);
   if (o.s === 'rest') {                                                  // flotando quieta en la superficie, como un tronco
-    o.dp += (0 - o.dp) * 0.05; o.air = Math.min(1, o.air + 0.004);
+    coast(grid, o); o.dp += (0 - o.dp) * 0.05; o.air = Math.min(1, o.air + 0.004);
     if (--o.t <= 0 || o.air > 0.98 && (o.vf ?? 1) < 0.4 && (o.ve ?? 1) > 0.35) o.s = 'swim';   // con hambre sale a comer (si ya descansó algo)
     return;
   }
   if (o.s === 'belly') {                                                 // panza arriba: el soplador queda bajo el agua, así que no puede quedarse mucho
-    o.dp += (0 - o.dp) * 0.05; o.air = Math.max(0, o.air - 1 / 1100);
+    coast(grid, o); o.dp += (0 - o.dp) * 0.05; o.air = Math.max(0, o.air - 1 / 1100);
     if (--o.t <= 0 || o.air < 0.4) { o.s = 'blow'; o.n = 3; o.t = 20; o.wantDp = 0; }
     return;
   }
@@ -160,7 +174,7 @@ export function whaleStep(grid, rng, o, tick, env) {
     return;
   }
   if (o.s === 'nurse') {                                                 // quieta cerca de la superficie: la cría mama
-    o.dp += (0.1 - o.dp) * 0.05; o.air = Math.min(1, o.air + 0.002);
+    coast(grid, o); o.dp += (0.1 - o.dp) * 0.05; o.air = Math.min(1, o.air + 0.002);
     if (--o.t <= 0) o.s = 'swim';
     return;
   }
@@ -318,7 +332,7 @@ function calfStep(grid, rng, o, mom, tick, env) {
   const d = Math.hypot(tx - o.x, ty - o.y);
   if (d > 6) { o.x = tx; o.y = ty; }
   else swimTo(grid, o, tx, ty, Math.min(W_V * 1.5, d * 0.05 + 0.003));
-  o.hx += ((mom.hx ?? 1) - o.hx) * 0.05; o.hy += ((mom.hy ?? 0) - o.hy) * 0.05; o.face = mom.face;
+  if (d < 1.5) turnHead(o, angleTo(o, mom.hx ?? 1, mom.hy ?? 0) * 0.1, 0.03);   // al lado de la madre, mira para donde va ella
   o.dp += (Math.min(0.3, mom.dp) - o.dp) * 0.05;
   if (o.air < 0.4) o.dp += (0 - o.dp) * 0.1;
   if (o.dp < 0.08) { o.air = Math.min(1, o.air + 0.01); if (tick - (o.spout ?? 0) > 70 && o.air < 0.9) o.spout = tick; }

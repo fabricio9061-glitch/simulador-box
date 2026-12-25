@@ -1,14 +1,14 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { temperOf } from './society.js';
-import { capitalsOf, tieRealms, realmId } from './realm.js';
+import { capitalsOf, tieRealms, realmId } from './realm.js?v=300';
 
 // Diplomacia entre reinos. Cada aldea guarda su relación con las demás: opinión de -1 a 1 y estado
 // (aliado, neutral o guerra). La opinión baja cuando los territorios se tocan y con líderes tiranos,
 // sube con líderes generosos y con el cansancio de una guerra larga. Con la opinión muy baja declaran la guerra;
 // cuando se calma, firman la paz; muy alta, se alían. El jugador también puede declarar la guerra o pedir la paz.
 export const STATES = { ally: 'aliados', neutral: 'neutrales', war: 'en guerra' };
-const STEP = TICKS_PER_DAY / 2;
+const STEP = TICKS_PER_DAY / 2, HOST = 8;   // HOST: con menos gente que esta ningún rey empieza una guerra: no puede mandar a nadie sin dejar el pueblo solo
 
 function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); if (v.log.length > 30) v.log.shift(); }
 export const relation = (a, bId) => ((a.relations ??= {})[bId] ??= { opinion: 0, state: 'neutral', since: 0 });
@@ -75,7 +75,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
     if (ra.state === 'ally') d += 0.01;
     ra.opinion = rb.opinion = Math.max(kin ? 0.3 : -1, Math.min(1, ra.opinion + d));
     const age = tick - ra.since;
-    if (ra.state === 'neutral' && ra.opinion < -0.6) setState(root, a, b, 'war', tick);
+    if (ra.state === 'neutral' && ra.opinion < -0.6 && Math.min(pop[a.id ?? 0] ?? 0, pop[b.id ?? 0] ?? 0) >= HOST) setState(root, a, b, 'war', tick);
     else if (ra.state === 'war' && ra.opinion > -0.15 && age > 3 * TICKS_PER_DAY) { setState(root, a, b, 'neutral', tick); ra.peaceAt = rb.peaceAt = tick; }
     else if (ra.state === 'neutral' && ra.opinion > 0.55) setState(root, a, b, 'ally', tick);
     else if (ra.state === 'ally' && ra.opinion < 0.2) setState(root, a, b, 'neutral', tick);

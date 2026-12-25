@@ -1,9 +1,10 @@
 // Íconos de Terreno y de Ver, 40x40, con el mismo arte que el mapa: un terrón cortado de la isla con su pasto, su roca o su agua, y los
 // árboles y la casa de verdad en chiquito. Sin contorno negro: el borde es la sombra de cada cosa.
+import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame } from '../render/plants.js?v=293';
-import { houseFrame } from '../render/houses.js?v=293';
+import { half, treeFrame } from '../render/plants.js?v=300';
+import { houseFrame } from '../render/houses.js?v=300';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -140,7 +141,7 @@ const ART = {
       const foot = j >= 17 && i >= 5 + tail && i <= 9.5 + tail;                    // la cola
       return i <= right && (j < 17 || i < 23 - j) || foot ? [PAPER, i === 0 ? 3 : (foot && j > 19 ? i > 8.5 + tail : i > right - 1.6) ? 0 : foot && j > 16 && j < 20 ? 1.4 : 2.4] : null;
     });
-    const d = p.x.getImageData(0, 0, N, N).data, on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && d[(y * N + x) * 4 + 3];
+    const d = readPixels(p.x).data, on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && d[(y * N + x) * 4 + 3];
     p.each((x, y) => (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) ? [EDGE, 0] : null));   // un filo azulado: se ve también sobre el botón amarillo
   },
 };
