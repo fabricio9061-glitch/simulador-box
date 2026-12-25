@@ -13,7 +13,7 @@ import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
 import { fishFrame } from './fish.js?v=305';
 import { drawLeap, drawFlop } from './fish-leap.js?v=305';
-import { flooded } from './nests.js?v=305';
+import { flooded } from './nests.js?v=306';
 import { fishAbove, sharkAbove, turtleAbove, caimanAbove, glide } from './from-above.js?v=305';
 import { swimChain, paintSwimmer } from './swimmers.js?v=305';
 import { hash } from '../core/rng.js';
