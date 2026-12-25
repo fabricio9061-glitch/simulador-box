@@ -4,10 +4,10 @@
 // · La rana: sentada con las ancas plegadas en Z. Para saltar, las patas de atrás se quedan pisando y el cuerpo se
 //   levanta: las patas se estiran solas (eso es el empujón); en el aire va estirada, las manos adelante; al caer apoya
 //   las manos primero y recoge las patas de golpe. Respira con la garganta y al croar infla el buche.
-import { newBody, stepBody, paintBody, bodyKey, mix, shade, px, R, line, voval, flesh, limb } from './body.js?v=315';
-import { tones } from './pixel-light.js?v=315';
-import { put, bake, now, blink, frac, clamp } from './rig-kit.js?v=315';
-import { lookOf } from './bodies.js?v=315';
+import { newBody, stepBody, paintBody, bodyKey, mix, shade, px, R, line, voval, flesh, limb } from './body.js?v=316';
+import { tones } from './pixel-light.js?v=316';
+import { put, bake, now, blink, frac, clamp } from './rig-kit.js?v=316';
+import { lookOf } from './bodies.js?v=316';
 
 // ---------------------------------------------------------------- rana
 const F_COL = { base: '#6bb544', back: '#478f34', belly: '#eee0a8', far: '#3c7a2e', near: '#5ba53c', paw: '#86c456', farPaw: '#4a8a38', limb: '#5ba53c', limb2: '#6bb544',
@@ -56,7 +56,7 @@ export function frogBody(c, s, t) {
     if (c.sing) { s.sac = (s.sac ?? 0) + ((c.puff ? 2.6 : 0) - (s.sac ?? 0)) * Math.min(1, s.dt * 14); B.sac = s.sac > 2.1 ? 2.6 : s.sac > 1.2 ? 1.8 : s.sac > 0.4 ? 1 : 0; if (B.sac) B.throat = 0; }   // infla el buche en cada croac (ai/wild-ethology.js)
   }
   const look = air ? [0, 0] : lookOf(s, t, 'stand').map(v => v * 0.3);
-  stepBody(B, s.P, { mode, step: air ? 0 : s.step * 0.5, v: 0, look }, s.dt);
+  stepBody(B, s.P, { mode, step: air ? 0 : s.step, v: 0, look }, s.dt);
   B.shut = mode === 'hib' || (!air && blink(s, t, 2, 7));
   const W = 22, H = 16, ox = 11, oy = 14;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + B.throat + B.sac;
@@ -82,15 +82,17 @@ function ik2(x0, y0, x1, y1, a, b, side) {                                // rod
 export function crabBody(c, s, t) {
   const dt = clamp(s.dt, 0, 0.05), pick = c.s === 'pick' || c.s === 'eat', chase = c.s === 'chase';
   const dir = Math.abs(s.vx ?? 0) > 0.01 ? Math.sign(s.vx) : (s.lastDir ?? 1); s.lastDir = dir;
-  s.trk = (s.trk ?? 0) + (s.step ?? 0) * 0.5 * dir;                       // lo que caminó de costado, en píxeles del dibujo
+  s.trk = (s.trk ?? 0) + (s.step ?? 0) * dir;                       // lo que caminó de costado, en píxeles del dibujo
   if (!s.feet) s.feet = [-1, 1].flatMap(sd => K_REST.map((r, i) => ({ sd, i, plant: s.trk + sd * r, air: false, x: sd * r, lift: 0, t: 0, from: 0 })));
+  const pxs = Math.abs(s.step ?? 0) / Math.max(dt, 0.001); s.pace = (s.pace ?? 0) + (pxs - (s.pace ?? 0)) * Math.min(1, dt * 8);   // apurado: pasos más rápidos y más largos, para no arrastrar las patas
+  const haste = Math.max(0.06, 0.13 - s.pace * 0.003), lead = Math.min(3, 1.2 + s.pace * 0.07);
   const anyAir = g => s.feet.some(F => F.air && (K_GROUP[F.i] ^ (F.sd > 0 ? 1 : 0)) === g);
   let carry = 0;
   for (const F of s.feet) {
     const want = s.trk + F.sd * K_REST[F.i], g = K_GROUP[F.i] ^ (F.sd > 0 ? 1 : 0);
     if (F.air) {
-      F.t += dt / 0.13; const k = Math.min(1, F.t);
-      const to = want + dir * 1.2;                                      // pisa un poco adelante de donde le tocaría
+      F.t += dt / haste; const k = Math.min(1, F.t);
+      const to = want + dir * lead;                                      // pisa un poco adelante de donde le tocaría
       F.x = F.from + (to - F.from) * k * k * (3 - 2 * k) - s.trk; F.lift = Math.sin(Math.PI * k) * 1.6;
       if (k >= 1) { F.air = false; F.plant = F.x + s.trk; F.lift = 0; }
     } else {

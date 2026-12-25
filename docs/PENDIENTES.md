@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-25, con la v315 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-25, con la v316 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -49,6 +49,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Pichones adentro del nido (v291): si ahora le gustan. Se miraron en nidos armados para la prueba, con los padres al lado.
 - Sin textos sobre el mapa (v289): si extraña alguno. Los topetazos, empujones y caídas que ahora suenan no se escucharon, solo se comprobó que se piden.
 - Nadie se acuesta en el agua (v288): se midió un día entero en las semillas 2026, 11 y 777 (antes, 8, 73 y 75 veces echados con el cuerpo mojado; ahora, 0 o 1, mientras se levantan). No se probó un lago que sube de noche con una manada dormida. Los que ya tenían el nido en la orilla lo conservan.
+- Los pasos de las crías y especies chicas (v316): si se ven naturales. Medido a x1: lo que dibujan los pies coincide con lo que avanza el cuerpo en todas. A x3 los más chicos (pollito, ratón) todavía patinan, y a x10 más.
 - El oso hormiguero con su cría a cuestas (v315): si ahora le parece natural. Se miró caminando, escarbando, durmiendo y dando la vuelta, en una escena armada.
 - Los que nadan a x10 (v314): si ya no saltan en su teléfono. Se midió cuadro por cuadro a x1, x3 y x10, y a x10 también con 20 y 30 cuadros por segundo, siempre en un navegador de escritorio.
 - Hormigueros chicos (v287): si ahora le gustan. En invierno no se miraron.
