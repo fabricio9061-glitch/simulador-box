@@ -1,7 +1,7 @@
 // Lo que la aldea pone al aire libre: campamento, fogones, carreta, pozo, plaza, muelles y barcos. Materiales y piezas, en
 // build-kit.js. Medidas que usan otros archivos y no cambian: campamento 64x48, carreta 40x32, plaza 80x80, fogón 32x32
 // (centro en 16, 24), pozo 20x26, y el punto de apoyo de muelles y barcos.
-import { Art, M, dye, made, nz, rubble, crate, sack, boulder, timber, blaze, ring, roundLight, tiles } from './build-kit.js?v=368';
+import { Art, M, dye, made, nz, rubble, crate, barrel, sack, boulder, timber, blaze, ring, roundLight, tiles } from './build-kit.js?v=370';
 import { vnoise } from './noise.js';
 
 const pit = (a, cx, cy, rx, ry, n, w, lit, f, W, H) => {
@@ -159,6 +159,22 @@ export const boatArt = (kind, color = '#d23a4a') => made(`BOAT|${kind}|${color}`
     sq(14, 13, 6, 12); sq(29, 13, 4, 13);
     a.box(37, 0, 5, 1, r, 4); a.box(37, 1, 4, 1, r, 3); a.box(37, 2, 2, 1, r, 2);
     return { c: a.done(), ax: 25, ay: wl };
+  }
+  if (kind === 'whaler') {                                                     // ballenero: tres palos, el puesto del vigía, el horno de ladrillo con sus ollas y un bote colgado del costado
+    const a = new Art(72, 56), wl = 52, g = x => x >= 34 ? 42 - 6 * ((x - 34) / 31) ** 2 : 42 - 3 * ((34 - x) / 32) ** 2;
+    hull(a, { xs: 2, xb: 65, wl, r, band: 3, g, b: x => x > 54 ? wl - ((x - 54) / 11) ** 2 * 15 : x < 8 ? wl - ((8 - x) / 6) ** 2 * 9 : wl, depth: x => Math.max(0, 7 * Math.sin(Math.PI * (x - 2) / 63)) });
+    a.line(65, 35, 71, 30, M.wood, 3.4); a.line(71, 29, 54, 4, M.rope, 1.8); a.line(4, 33, 14, 8, M.rope, 1.8);
+    for (const [x, y] of [[15, 7], [33, 2], [52, 4]]) { a.box(x, y, 1, 37 - y, M.beam, 4.2); a.box(x + 1, y, 1, 37 - y, M.beam, 2); }
+    const sq = (x0, w, y0, h) => { const x1 = x0 + w - 1, y1 = y0 + h - 1; sail(a, (x, y) => { const q = Math.round(Math.sin((y - y0) / (h - 1) * Math.PI) * 1.5); return x >= x0 - q && x <= x1 + q; }, x0 - 2, x1 + 2, y0, y1, r, v => v > 0.4 && v < 0.6); a.box(x0 - 1, y0 - 1, w + 2, 1, M.wood, 3.6); };
+    sq(9, 12, 11, 12); sq(26, 14, 8, 9); sq(26, 15, 19, 8); sq(46, 13, 9, 15);
+    a.box(31, 4, 6, 1, M.wood, 4.6); a.box(31, 5, 6, 2, M.log, 2.6);           // el puesto del vigía
+    a.box(19, 32, 10, 8, M.brick, 3); a.box(19, 32, 10, 1, M.brick, 4.6); for (let y = 34; y < 40; y += 2) for (let x = 19 + (y >> 1) % 2 * 2; x < 29; x += 4) a.put(x, y, M.brick, 1.4);   // el horno
+    a.box(20, 29, 4, 3, M.iron, 2); a.box(25, 29, 4, 3, M.iron, 2); a.box(20, 29, 4, 1, M.iron, 4); a.box(25, 29, 4, 1, M.iron, 4); a.box(21, 36, 2, 3, M.fire, 3.4); a.box(25, 36, 2, 3, M.fire, 3.4);
+    barrel(a, 37, 32, 5, 7); barrel(a, 42, 33, 5, 7);
+    for (let x = 34; x <= 50; x++) { const e = (x - 42) / 8.5, h = Math.round(3 * (1 - e * e)); for (let y = 44; y <= 44 + h; y++) a.put(x, y, M.white, y === 44 ? 4.8 : 3.4 - (y - 44) * 0.7); }   // el bote
+    a.line(35, 40, 35, 44, M.rope, 3); a.line(49, 40, 49, 44, M.rope, 3);
+    a.box(35, 0, 6, 1, r, 4); a.box(35, 1, 5, 1, r, 3); a.box(35, 2, 2, 1, r, 2);
+    return { c: a.done(), ax: 34, ay: wl };
   }
   // bote de pesca: casco de tablas con una franja pintada, dos bancos, vela latina y la red en la popa
   const a = new Art(32, 30), wl = 27, g = x => x >= 14 ? 21 - 4 * ((x - 14) / 14) ** 2 : 21 - 1.5 * ((14 - x) / 11) ** 2, depth = x => Math.max(0, 4.2 * Math.sin(Math.PI * (x - 2) / 26));

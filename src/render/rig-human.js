@@ -10,10 +10,10 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=368';
-import { limb as taper } from './flesh.js?v=368';
-import { hueShadeHex } from './pixel-light.js?v=368';
-import { half } from './plants.js?v=368';
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=370';
+import { limb as taper } from './flesh.js?v=370';
+import { hueShadeHex } from './pixel-light.js?v=370';
+import { half } from './plants.js?v=370';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
 
@@ -361,6 +361,7 @@ function sideView(P, B, st, o, q) {
   else if (act === 'weave') weaving(P, B, shX, shY, work, o.woven);
   else if (act === 'thrust') thrust(P, B, shX, shY, work);
   else if (act === 'knife') knife(P, B, shX, shY, work);
+  else if (act === 'stir') stir(P, B, shX, shY, work);
   else if (act === 'twine') twine(P, B, shX, shY, work);
   else if (act) tool(P, B, shX, shY, work, act);
   else if (o.load === 'grass') { grass(shX + 4, shY + 5); armTo(P, B, shX, shY + 1, shX + 5, shY + 5); }
@@ -557,6 +558,13 @@ function twine(P, B, shX, shY, work) {
   armTo(P, B, shX, shY + 1, x - 1, y + 1, -1);
   line(x - 1, y + 1, x + 2 + k, y - k + 1, '#c9a66a'); line(x - 1, y + 2, x - 2, y + 6, '#a8834a');
   armTo(P, B, shX, shY + 1, x + 2 + k, y - k + 1);
+}
+// Revuelve la olla: el palo largo adentro, y las dos manos que dan la vuelta.
+function stir(P, B, shX, shY, work) {
+  const a = work * 2 * PI, hx = shX + 5 + Math.cos(a) * 2, hy = shY + 4 + Math.sin(a);
+  armTo(P, B, shX, shY + 1, hx, hy + 2, -1);
+  line(hx, hy - 3, shX + 9 + Math.cos(a) * 1.5, B.ank - 4, '#94704c', 1);
+  armTo(P, B, shX, shY + 1, hx, hy);
 }
 function knife(P, B, shX, shY, work) {
   const k = Math.sin(work * 2 * PI) * 2, hx = shX + 4, hy = shY + B.arm + 1 + k;

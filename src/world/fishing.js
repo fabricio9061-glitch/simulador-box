@@ -8,10 +8,13 @@ import { findPath } from '../ai/pathfinding.js';
 
 // Pesca y barcos. Cada casilla de agua tiene peces (0-4) que se reponen de a poco.
 // Los barcos son entidades que navegan solo por agua: la balsa por aguas bajas, el bote también por el océano.
+// Los que salen a pescar: ni el de carga ni el ballenero.
+export const fishes = kind => kind !== 'cargo' && kind !== 'whaler';
 export const BOATS = {
   raft: { name: 'Balsa', water: [B.shallow], speed: 0.04, catch: 3, range: 14 },
   boat: { name: 'Bote de pesca', water: [B.shallow, B.ocean], speed: 0.06, catch: 6, range: 32 },
   cargo: { name: 'Barco de carga', water: [B.shallow, B.ocean], speed: 0.08, catch: 0, range: 0, hold: 16 },   // comercio por mar
+  whaler: { name: 'Barco ballenero', water: [B.shallow, B.ocean, B.deep], speed: 0.055, catch: 0, range: 0, hold: 90 },   // lo llevan cuatro (world/whaling.js)
 };
 const FISH_MAX = { [B.shallow]: 2, [B.ocean]: 3, [B.deep]: 4 };
 
@@ -111,8 +114,21 @@ const berthOf = (w, grid, dock, kind, self) => {
   if (!q) return null;
   const taken = [];
   for (const b of w.query('Boat')) { const o = w.get(b, 'Boat'); if (b !== self && o.dock === dock && o.home) taken.push(o.home); }
-  return berthAt(grid, Math.floor(q.x), Math.floor(q.y), kind, taken);
+  return (kind === 'whaler' && roads(grid, Math.floor(q.x), Math.floor(q.y), taken)) || berthAt(grid, Math.floor(q.x), Math.floor(q.y), kind, taken);
 };
+// El ballenero es largo: fondea cerca del muelle, donde el casco entero está en el agua y no tapa la pasarela ni a los otros barcos.
+// La gente va y viene en el bote chico que lleva colgado.
+function roads(grid, x, y, taken) {
+  const pr = pierOf(grid, x, y), nav = waterNav(grid, BOATS.whaler.water); if (!pr) return null;
+  const deck = Array.from({ length: pr.len }, (_, k) => [x + pr.dx * (k + 1), y + pr.dy * (k + 1)]), sea = onSea(grid, x, y) ? seaMask(grid) : null;
+  const clear = (a, b) => [-2, -1, 0, 1, 2].every(d => [0, 1].every(v => grid.inside(a + d, b + v) && isWater(grid, a + d, b + v, BOATS.whaler.water) && (!sea || sea[(b + v) * grid.w + a + d])))
+    && !deck.some(([p, q]) => Math.abs(p - a) <= 3 && q >= b - 3 && q <= b + 1) && !taken.some(([p, q]) => Math.abs(p - a) <= 3 && Math.abs(q - b) <= 2);
+  const spots = [];
+  for (let b = y - 9; b <= y + 9; b++) for (let a = x - 9; a <= x + 9; a++) if (clear(a, b)) spots.push([a, b, Math.hypot(a - pr.tip[0], b - pr.tip[1])]);
+  spots.sort((p, q) => p[2] - q[2]);
+  for (const [a, b] of spots.slice(0, 8)) if (findPath(nav, pr.tip[0], pr.tip[1], a, b, { maxNodes: 2000 })) return [a, b];
+  return null;
+}
 
 // Mar abierto: el agua que se conecta con el borde del mapa (los lagos de adentro no cuentan). Se calcula una vez.
 export function seaMask(grid) {
@@ -164,6 +180,18 @@ export function seaSpot(grid, boat, rng, bar = null) {
   return null;
 }
 
+// La tripulación del ballenero, cada uno en su lugar de la cubierta: el arponero en la proa.
+const DECK = [[1.2, -0.62], [-1.25, -0.52], [0.55, -0.45], [-0.15, -0.45]];
+function seat(w, boat, p) {
+  (boat.hands ?? []).forEach((e, k) => {
+    const q = w.get(e, 'Position'); if (!q) return;
+    const [dx, dy] = DECK[k % DECK.length], x = p.x + dx * (p.face ?? 1), y = p.y + dy, d = Math.hypot(x - q.x, y - q.y), job = w.get(e, 'Brain')?.job;
+    q.dir = 'side';
+    if (job?.row && d > 0.5) { q.x += (x - q.x) / d * 0.07; q.y += (y - q.y) / d * 0.07; q.face = Math.sign(x - q.x) || 1; return; }   // va remando en el bote chico desde el muelle
+    if (job) job.row = false;
+    q.x = x; q.y = y; q.face = p.face;
+  });
+}
 // Mueve los barcos por su ruta (y a su tripulante con ellos).
 export function boatSystem(w, grid) {
   for (const b of w.query('Boat', 'Position')) {
@@ -177,11 +205,11 @@ export function boatSystem(w, grid) {
         if (idle) { p.x = h[0] + 0.5; p.y = h[1] + 0.5; }
       }
     }
-    if (!boat.path.length) { boat.moving = false; continue; }
+    if (!boat.path.length) { boat.moving = !!boat.trip?.pulled; seat(w, boat, p); continue; }
     const [nx, ny] = boat.path[0], tx = nx + 0.5, ty = ny + 0.5, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), v = BOATS[boat.kind].speed;
     if (dx) p.face = Math.sign(dx);
     if (d <= v) { p.x = tx; p.y = ty; boat.path.shift(); } else { p.x += dx / d * v; p.y += dy / d * v; }
-    boat.moving = true;
+    boat.moving = true; seat(w, boat, p);
     if (boat.crew != null && w.has(boat.crew, 'Position')) { const q = w.get(boat.crew, 'Position'); q.x = p.x; q.y = p.y - 0.15; q.face = p.face; }
   }
 }
