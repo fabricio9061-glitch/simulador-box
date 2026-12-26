@@ -3,7 +3,7 @@
 // amigos, sus padres, un cargo o que el pueblo quede con muy pocos. El que lo tiene decidido habla con su pareja y con los que quiere, y cada
 // uno contesta según lo suyo. Si se juntan, eligen un lugar, cargan provisiones de verdad, viajan caminando (job Settle, ai/jobs/settle-jobs.js)
 // y arrancan de cero, como la gente que pone quien juega: un lugar de reunión y lo que llevan encima.
-import { nextTownId } from './ruins.js?v=362';
+import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=363';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -17,10 +17,10 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=362';
-import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=362';
+import { temperOf, seatLeader } from './society.js?v=363';
+import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=363';
 import { relation } from './diplomacy.js';
-import { SOME } from './claims.js?v=362';
+import { SOME } from './claims.js?v=363';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
@@ -35,7 +35,7 @@ const lives = (w, e, v) => w.has(e, 'Person') && w.has(e, 'Health') && (w.get(e,
 const grown = (w, e) => lifeStage(w, e) !== 'young';
 
 // Qué lo empuja a irse y qué lo ata. why: los motivos, de más a menos peso; bad: cuánto es por estar mal acá (y no por ganas de aventura).
-export function leaveGoal(w, root, v, e, tick, people, adults) {
+export function leaveGoal(w, root, v, e, tick, people, adults, ghosts = []) {
   const m = mindOf(w, e), n = w.get(e, 'Needs') ?? {}, F = w.get(e, 'Sex')?.sex === 'F', why = [], stay = [], first = o => nameOf(w, o).split(' ')[0];
   let t = 0.1, bad = 0;
   const push = (d, text, sour = false) => { if (d <= 0) return; t += d; if (sour) bad += d; if (d >= 0.04) why.push([d, text]); };
@@ -45,6 +45,8 @@ export function leaveGoal(w, root, v, e, tick, people, adults) {
   if (m.curious < 0.5) t -= (0.5 - m.curious) * 0.4;
   if (m.bold < 0.5) t -= (0.5 - m.bold) * 0.3;
   push(Math.min(0.25, (people - 8) / 50), 'ya son muchos en el pueblo');
+  { const g = v.center && ghosts.find(g => Math.hypot(g.x - v.center[0], g.y - v.center[1]) < 70), back = g && w.get(e, 'Brain').moved?.from === g.name;   // el que vivió ahí quiere volver
+    if (g) push(back ? 0.25 : 0.06 + Math.max(0, m.active - 0.4) * 0.2, back ? `quiere volver a levantar ${g.name}` : `le gustaría levantar de nuevo ${g.name}`); }
   if (w.get(e, 'Home').hut == null && tick - (v.founded ?? 0) > 3 * TPD) push(0.12, 'no tiene dónde dormir', true);
   push(((v.approval ?? 0.6) - 0.5) * -0.9, 'acá se vive mal', true);
   if (w.get(e, 'Sick')?.kind === 'radiacion') push(0.3, 'la tierra está envenenada', true);
@@ -105,6 +107,11 @@ function party(w, v, e, adults) {
 // le gusta más lejos; nadie va adonde recuerda haber visto un lobo.
 export function chooseSite(w, grid, root, v, e, rng, near = null, safe = null) {   // near: que quede al lado de esto (la veta que quiere el rey). safe: { dread, max }, cuando escapan de un lugar peligroso (safe-place.js)
   const towns = allVillages(root).filter(t => t.center), m = mindOf(w, e), mem = w.get(e, 'Brain').mem?.danger ?? [], W = grid.w, found = [];
+  // Una aldea vacía ya tiene paredes, pozo y campo: si no le da miedo el lugar, prefiere levantarla de nuevo.
+  if (!near && !safe) for (const g of ghostTowns(w, grid, root).map(g => [Math.hypot(g.x - v.center[0], g.y - v.center[1]), g]).sort((a, b) => a[0] - b[0])) {
+    const [d, { x, y }] = g; if (d > 95 || mem.some(q => Math.hypot(q.x - x, q.y - y) < 12) || lavaNear(grid, x, y, 14) >= 0 || eruptingNear(grid, x, y, 30) >= 0 || grid.map.rad?.[y * W + x]) continue;
+    for (const [dx, dy] of [[0, 2], [2, 0], [-2, 0], [0, -2], [3, 3], [-3, 3], [0, 4]]) if (grid.passable(x + dx, y + dy) && findPath(grid, v.center[0], v.center[1], x + dx, y + dy, { adjacent: true, maxNodes: 20000 })) return [x + dx, y + dy];
+  }
   for (let k = 0; k < (near ? 12000 : safe ? 3000 : 500) && found.length < 40; k++) {
     const c = grid.randomTile(rng, [B.meadow, B.savanna, B.forest, B.cherry]);
     if (!c) break;
@@ -190,7 +197,8 @@ function settle(w, grid, root, v, rng, tick) {
   const c = foundVillage(w, grid, rng, true, { at: T.to, settlers: [], bare: true, id });
   if (!c) return null;
   const used = new Set(towns.map(t => factionOf(t).name)), cap = capitalOf(root, v);
-  c.faction = { name: TOWN_NAMES.find(n => !used.has(n)) ?? `Aldea ${id + 1}`, color: factionOf(cap).color };
+  const old = reviveGhost(w, grid, root, T.to) ?? reviveGhost(w, grid, root, c.center), did = old ? ['volvieron a levantar', 'volvió a levantar'] : ['fundaron', 'fundó'];
+  c.faction = { name: old ?? TOWN_NAMES.find(n => !used.has(n)) ?? `Aldea ${id + 1}`, color: factionOf(cap).color };
   c.auto = true; c.founded = tick; c.cameFrom = v.id ?? 0;
   root.rivals.push(c);
   if (T.free) foundRealm(root, c, tick); else { c.mother = v.id ?? 0; joinRealm(root, c, cap); }
@@ -206,9 +214,9 @@ function settle(w, grid, root, v, rng, tick) {
   if (T.free) {
     const sour = king != null && temperOf(w, king) === 'tirano' ? -0.35 : king != null && temperOf(w, king) === 'generoso' ? 0.15 : -0.1;
     for (const [a, b] of [[c, cap], [cap, c]]) Object.assign(relation(a, b.id ?? 0), { opinion: sour, state: 'neutral', seeded: true, since: tick });
-    tell(root, [v, c], tick, `${names} ${adults.length > 1 ? 'fundaron' : 'fundó'} ${c.faction.name}, un reino aparte, con ${nameOf(w, lead)} como ${rankLabel(w, lead, 'king')}`);
+    tell(root, [v, c], tick, `${names} ${did[adults.length > 1 ? 0 : 1]} ${c.faction.name}, un reino aparte, con ${nameOf(w, lead)} como ${rankLabel(w, lead, 'king')}`);
     if (king != null && sour < 0) log(cap, tick, `A ${nameOf(w, king)} no le gustó que se fueran de ${factionOf(v).name}`);
-  } else tell(root, [v, c], tick, `${names} ${adults.length > 1 ? 'fundaron' : 'fundó'} ${c.faction.name}, un pueblo nuevo del ${realmName(cap)}`);
+  } else tell(root, [v, c], tick, `${names} ${did[adults.length > 1 ? 0 : 1]} ${c.faction.name}, un pueblo${old ? '' : ' nuevo'} del ${realmName(cap)}`);
   return { v: c, from: v, cap, free: T.free, names };
 }
 
@@ -230,13 +238,13 @@ export function settlerSystem(w, grid, root, rng, tick) {
     }
   }
   if (tick % STEP) return news;
-  const hour = (tick % TPD) / TPD * 24, towns = allVillages(root);
+  const hour = (tick % TPD) / TPD * 24, towns = allVillages(root), ghosts = ghostTowns(w, grid, root);
   for (const v of towns) {
     if (v.trek || !v.center || !w.has(v.storage, 'Structure')) continue;
     v.since ??= v.founded ?? root.godStart ?? tick;
     const folk = [...w.query('Person', 'Health', 'Home')].filter(e => lives(w, e, v)), adults = folk.filter(e => grown(w, e));
     for (const e of adults) {
-      const g = leaveGoal(w, root, v, e, tick, folk.length, adults.length), b = w.get(e, 'Brain'), L = (b.leave ??= { w: Math.min(0.2, g.t) });
+      const g = leaveGoal(w, root, v, e, tick, folk.length, adults.length, ghosts), b = w.get(e, 'Brain'), L = (b.leave ??= { w: Math.min(0.2, g.t) });
       L.w = Math.round((L.w + (g.t - L.w) * 0.08) * 1000) / 1000; L.why = g.why; L.stay = g.stay; L.bad = g.bad;
       if (L.w < DECIDED) { L.at = null; if (L.w < 0.3) L.no = null; } else L.at ??= tick;
     }

@@ -5,7 +5,7 @@ import { canSettle } from './ground.js';
 import { chooseSite } from './townplan.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { landSite, startGrab } from './encroach.js?v=362';
+import { landSite, startGrab } from './encroach.js?v=363';
 import { makeBarracks } from './military.js';
 import { makeWorkshop } from './workshops.js';
 import { makeDock } from './fishing.js';
@@ -59,7 +59,8 @@ export function spacious(grid, x, y) {
   return true;
 }
 // Dónde va un edificio nuevo: lo piensa townplan.js según para qué es. Devuelve [x, y] (con .why, el motivo) o null.
-export const hutSite = (grid, village, kind = 'hut') => chooseSite(grid, village, kind, { fits: (x, y) => canHut(grid, x, y) && spacious(grid, x, y) });
+export const overRuin = (grid, x, y, r = 3) => (grid.saveSpots ?? []).some(q => Math.abs(q[0] - x) < r && Math.abs(q[1] - y) < r);   // ahí hay algo que se puede arreglar (ruins.js)
+export const hutSite = (grid, village, kind = 'hut') => chooseSite(grid, village, kind, { fits: (x, y) => canHut(grid, x, y) && spacious(grid, x, y) && !overRuin(grid, x, y) });
 
 export function makeHut(w, grid, village, x, y) {
   const hut = w.create();

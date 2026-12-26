@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-26, con la v362 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-26, con la v363 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -11,8 +11,6 @@
 > Seguí con este proyecto. Leé AGENTS.md y docs/ (REGLAS, ARTE, PENDIENTES, ARQUITECTURA) y hacé lo que está en "Pedidos del dueño sin hacer", en orden. Publicá cada versión terminada sin preguntarme.
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
-
-- **Recuperar aldeas y arreglar construcciones** (26 dic: "Los aldeanos pueden recuperar aldeas destruidas?", "O arreglar estructuras?"). Hoy solo arreglan su casa chamuscada o una casa abandonada cerca del pueblo. Falta: que arreglen cualquier construcción que se pueda salvar, y que un grupo pueda elegir una aldea abandonada para levantarla de nuevo.
 
 Todo lo demás pedido hasta el 26 de diciembre está publicado. Lo que sigue son ideas ya habladas, sin empezar:
 
@@ -46,6 +44,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Los gestos de juntar (v351): si le gustan. Se vieron en el juego con naranjas, cerezas, cocos, dátiles, bananas, bayas, menta y miel; girasoles, tunas y las demás hierbas usan los mismos gestos, pero no se los miró en una partida. De lejos (zoom menor a 2,5) solo se ve la bolsa, no el gesto.
 - La selva (v361): si le gusta cómo se ve, su tamaño y qué tan cerrada es. Se jugó 10 días con 8 aldeanos en las semillas 2026, 11 y 777: vivos los 8 en las tres, y ninguna especie se quedó sin ejemplares. Se miró en primavera de cerca y de lejos, en celular simulado, y en invierno adelantando el reloj. El pincel, la ficha de la ceiba y guardar y cargar se probaron. Falta un año entero, un pueblo adentro de la selva, un incendio ahí y un celular de verdad. No tiene animales propios nuevos (loros, tucanes, perezosos, tapires): se le puede ofrecer.
 - Las ruinas y el refugio (v360): si le gusta cuánto duran (choza 11 días, castillo más de un mes) y que un sin techo pueda quedarse con una casa abandonada. Se probó en las semillas 2026, 11 y 777, con fuego, bomba, lobos, tornado y tormenta provocados. Falta ver un año entero, un muelle en ruinas en el agua y el celular.
+- Recuperar aldeas (v363): si le gusta cuánto arreglan y si vuelven muy seguido a una aldea vacía. Se probó provocándolo en las semillas 2026, 11 y 777. Sin probar: que pase solo en una partida larga, un muelle en ruinas, el celular.
 - El líder y los que le dicen que no (v362): si le gusta cuánto pide (unas dos veces por día) y si el tirano se pasa o se queda corto. Se provocó cada final en las semillas 2026, 11 y 777 y se dejó correr 3 días. Sin probar: un pueblo grande, varios reinos, un año entero, el celular.
 - La vida en comunidad (v358): si le gusta cuánto se ayudan, se juntan y se perdonan. Se probó 10 días con 11 aldeanos en las semillas 2026, 11 y 777: sin errores, los pueblos levantaron de 4 a 5 construcciones y siguieron siendo 11. Las reuniones salen cada pocos días y a veces no va casi nadie. Hacer las paces es raro, porque casi no se pelean: en esas corridas no pasó sola, se probó provocando una pelea. Sin probar: pueblo grande, varios reinos, un año entero, celular.
 - La pesca con caña y los lagos (v357): si le gusta cuánto cuidan los peces y cómo se ve hacer la caña. Se probó 27 días con 12 aldeanos en las semillas 2026, 11 y 777. En la 2026 los lagos aguantaron el año; en la 11 y la 777 varios lagos chicos igual quedaron vacíos o casi, sobre todo por las garzas y los cocodrilos, y un lago sin pareja no se repuebla solo. Cuánto cuidan es `restBelow` (`src/ai/fisher-mind.js`); cada cuánto ponen las carpas, `BATCH` (`src/world/pond-life.js`). Una partida de la v355 con peces flotando se abrió sin ellos. Falta ver pescar en barco en un lago.
