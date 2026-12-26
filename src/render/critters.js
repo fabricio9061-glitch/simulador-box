@@ -18,12 +18,13 @@ import { barkTones } from './plants.js?v=371';
 import { fishFrame } from './fish.js?v=371';
 import { drawLeap, drawFlop } from './fish-leap.js?v=371';
 import { flooded } from './nests.js?v=371';
-import { fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=371';
+import { drawFishNests, fishMarks } from './fish-nests.js?v=371';
+import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=371';
 import { swimChain, paintSwimmer } from './swimmers.js?v=371';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { TAD_LEGS, LEAP } from '../world/pond-life.js';
+import { TAD_LEGS, LEAP, FISH_SP } from '../world/pond-life.js';
 import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=371';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
@@ -252,7 +253,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
     if (layer === 'ground' && pace.hold && all && sortedCritter(grid, c)) continue;   // la dibuja drawEntities cuando le toca
     if (c.k === 'pfish' && c.aloft && layer === 'air') {                  // un pez en la mano (o en un tornado): coletea
       c.rx = c.x; c.ry = c.y;
-      drawFlop(ctx, c, cam.x + c.x * t, cam.y + (c.y - c.z) * t + c.z * 16 * SB, timeMs, { sp: c.sp ?? 0, L: Math.round(Math.max(4, Math.round(3 + 8 * (FISH_LEN[c.sp ?? 0] ?? 0.7) * (c.sz ?? 1))) * 2.4), U: t / (SB / 2), p: SB / 2, night: dark > 0.45, pick: c === PICKED, fps: RIG.fps });
+      drawFlop(ctx, c, cam.x + c.x * t, cam.y + (c.y - c.z) * t + c.z * 16 * SB, timeMs, { sp: lookOf(c), L: Math.round(Math.max(4, Math.round(3 + 8 * (FISH_LEN[c.sp ?? 0] ?? 0.7) * (c.sz ?? 1))) * 2.4), U: t / (SB / 2), p: SB / 2, night: dark > 0.45, pick: c === PICKED, fps: RIG.fps });
       continue;
     }
     if (c.k === 'ring' || c.gone || c.k === 'pfish' || c.k === 'tadpole' || c.k === 'krill' || (c.k === 'bat' && (c.s === 'roost' || c.s === 'hib')) || isAir(c) !== (layer === 'air')) continue;   // los del agua, bajo el agua (drawSpawn)
@@ -434,7 +435,8 @@ export function swimFishNear(grid, wx, wy, r, timeMs) {
 }
 
 // Largo de cada especie de pez (los colores, en from-above.js y fish.js).
-const FISH_LEN = [0.7, 1.25, 0.55, 0.95, 1.05, 0.85];
+const PUFF = new WeakMap();                                                // cuánto lleva inflado el globo, o enterrado el lenguado
+const FISH_LEN = FISH_SP.map(s => s.len);
 function drawSchools(ctx, grid, cam, t, vw, vh, timeMs, dark, pick = null) {
   if (!grid.lakes || !grid.lakeWet) return;
   const W = grid.w, u = t / 16;
@@ -705,17 +707,7 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
       if (age > 1.2) ctx.fillRect(ex + (k % 2 ? P : -P), ey, P, P);       // ya se le ve la colita
     }
   });
-  for (const [id, roes] of Object.entries(cs?.roe ?? {})) roes?.forEach((r, ri) => {   // huevos de peces: granitos ámbar pegados al fondo de la orilla
-    const x0 = cam.x + r.x * t, y0 = cam.y + r.y * t;
-    if (!inView(x0, y0)) return;
-    const n = Math.min(26, 6 + r.n * 3), dark = (tick - r.at) / TICKS_PER_DAY > 1.2;
-    for (let k = 0; k < n; k++) {
-      const a = hash(ri + id * 5, k, 47) * 6.28, q = Math.sqrt(hash(ri + id * 5, k, 48)) * 5;
-      const ex = snap(x0 + Math.cos(a) * q * P * 1.5), ey = snap(y0 + Math.sin(a) * q * P);
-      ctx.fillStyle = 'rgba(244,214,140,0.75)'; ctx.fillRect(ex, ey, P, P);
-      if (dark && k % 3 === 0) { ctx.fillStyle = 'rgba(40,40,30,0.8)'; ctx.fillRect(ex, ey, P, P); }   // el ojito del alevín
-    }
-  });
+  drawFishNests(ctx, grid, cam, t, vw, vh, timeMs);                     // los nidos y los huevos de los peces, uno por uno (fish-nests.js)
   for (const c of grid.critters ?? []) {
     if (c.gone) continue;
     if (c.k === 'duck' && c.eggs > 0 && c.nx != null) {                  // el nido de la pata: pasto seco y plumón, con los huevos
@@ -753,13 +745,16 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
     if (!out) {                                                              // bajo el agua: desde arriba, girando hacia donde nada (from-above.js)
       const h0 = rank <= 1 ? 0 : rank === 2 ? 0.5 : 1, hd = HONDO.get(c), hondo = hd ? hd.v + (h0 - hd.v) * Math.min(1, Math.max(0, timeMs - hd.at) / 900) : h0;   // el color cambia de a poco al pasar a agua más honda: de golpe, titilaba
       HONDO.set(c, { v: hondo, at: timeMs });
-      const p = P / 2, r = fishAbove(c, c.rx, c.ry, timeMs, { sp, night: pace.dark > 0.45, L: Math.round(len * 2.4), U: t / p, fast, tint: Math.round((0.22 + 0.16 * hondo) * 25) / 25, pick: picked, fps: RIG.fps }), X = Math.round(x1 - r.ax * p), Y = Math.round(y1 - r.ay * p), w = r.img.width * p;
+      const p = P / 2, s0 = PUFF.get(c) ?? { b: 0, k: 0 }, ball = s0.b += (((c.puff ?? 0) > tick ? 1 : 0) - s0.b) * 0.2, bury = s0.k += ((c.bury ? 1 : 0) - s0.k) * 0.08;
+      if (sp === 7 || sp === 8) PUFF.set(c, s0);
+      const r = fishAbove(c, c.rx, c.ry, timeMs, { sp: lookOf(c), kid: (c.sz ?? 1) < 0.4, ball: Math.round(ball * 6) / 6, bury: Math.round(bury * 6) / 6, night: pace.dark > 0.45, L: Math.round(len * 2.4), U: t / p, fast, tint: Math.round((0.22 + 0.16 * hondo) * 25) / 25, pick: picked, fps: RIG.fps }), X = Math.round(x1 - r.ax * p), Y = Math.round(y1 - r.ay * p), w = r.img.width * p;
       ctx.globalAlpha = picked ? 1 : 0.88 - 0.12 * hondo;       // más hondo, más apagado: pero siempre con su color
       ctx.drawImage(r.img, X, Y, w, w);
       ctx.globalAlpha = 1;
+      if (c.coc || c.sand > tick || c.dust > tick) fishMarks(ctx, c, x1, y1, p, len * 2.4, tick, timeMs);   // el capullo del loro, la arena que larga, la que levanta el que hace nido
       continue;
     }
-    const leap = { sp, L: Math.round(len * 2.4), U: t / (P / 2), p: P / 2, night: pace.dark > 0.45, pick: picked, fps: RIG.fps };   // fuera del agua (fish-leap.js)
+    const leap = { sp: lookOf(c), L: Math.round(len * 2.4), U: t / (P / 2), p: P / 2, night: pace.dark > 0.45, pick: picked, fps: RIG.fps };   // fuera del agua (fish-leap.js)
     if (c.s === 'jump') { const n = (c.jp ?? 0) * LEAP.n * LEAP.v; drawLeap(ctx, c, cam.x + (c.x - (c.jdx ?? 0) * n) * t, cam.y + (c.y - (c.jdy ?? 0) * n) * t, timeMs, leap); }
     else drawFlop(ctx, c, x1, y1, timeMs, leap);
   }

@@ -265,6 +265,14 @@ export function wildThought(c, tick) {
       if (tick - (c.readT ?? -1e9) < 250) return c.readSex === c.sex ? 'Estas marcas son de otro: mejor corro mi zona para otro lado.' : 'Estas marcas son de un jaguar que me interesa: anda por acá.';
       return c.young && c.wetPlay > tick ? '¡Agua! Chapoteo en la orilla mientras mamá descansa.' : '';
     case 'pfish':
+      if (c.s === 'court') return 'Ese macho hizo un buen nido: ahí pongo mis huevos.';
+      if ((c.puff ?? 0) > tick) return '¡Me inflo! A ver quién se traga esto.';
+      if (c.s === 'shoo') return '¡Fuera! Acá están mis huevos.';
+      if (c.s === 'dig') return 'Que quede bien prolijo: si le gusta, una hembra va a poner acá.';
+      if (c.bx != null && (c.gd ?? 0) > tick) return 'Les muevo el agua con las aletas para que respiren. No me voy de acá.';
+      if (c.bx != null && c.bq >= 1) return 'Mi nido está listo. Ahora falta que venga una hembra.';
+      if (c.coc) return 'Acá adentro, en mi capullo, nadie me huele.';
+      if (c.bury) return 'Quieto en la arena: no me ven. Cuando pase algo chico, salto.';
       if (tick - (c.froze ?? -1e9) < 60) return 'Algo asustó a otro de los míos: me quedo duro, que no me vean.';
       return (c.tight ?? 0) > tick ? 'Hay peligro en el agua: nado bien pegado a los demás.' : '';
     case 'whale':

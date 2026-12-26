@@ -61,7 +61,8 @@ import { caveBears } from './world/bear-cave.js';
 import { bearDenSystem, bearDenText, bearDenCard, bearDenAct, bearDenAt } from './world/bear-den.js';
 import { troopText } from './world/monkeys.js';
 import { whaleText } from './world/whales.js';
-import { shoalText } from './world/pond-life.js';
+import { shoalText, fishTally, tallyText, FISH_SP } from './world/pond-life.js';
+import { NEST, nests } from './world/fish-ways.js';
 import { duckText } from './world/critters.js';
 import { critterSystem, critterAt, critterNear, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, releasePiranhas, nearestLand } from './world/critters.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=371';
@@ -95,7 +96,7 @@ import { SPECIES } from './data/species.js';
 import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
 import { reproductionSystem, hatchSystem } from './systems/reproduction.js';
 import { drawChart, chartIndex, GROUPS } from './render/chart.js?v=371';
-import { FOODWEB, CAUSE } from './data/foodweb.js';
+import { FOODWEB, CAUSE, FISH_ID } from './data/foodweb.js';
 import { foodWord, waterWord, restWord } from './ai/need-words.js';
 import { needsSystem } from './systems/needs.js';
 import { ILLS, vitalitySystem, vitalText, vitalOf, vitalThought, hasBody } from './ai/vitality.js';
@@ -295,7 +296,7 @@ function showStats() {
 function showPopulation() {
   const humans = count('human');
   const now = popSample(clock.tick);                               // censo de arriba: aldeanos y un total por grupo (los mismos del menú Vida)
-  const sum = g => g.series.reduce((n, [k]) => n + (k === 'human' || k === 'seafish' || k === 'plankton' || k === 'krill' ? 0 : now[k] ?? 0), 0);   // (el krill va en toneladas: no se suma a los animales)
+  const sum = g => g.series.reduce((n, [k]) => n + (k === 'human' || k === 'fry' || k === 'roe' || k === 'plankton' || k === 'krill' ? 0 : now[k] ?? 0), 0);   // (el krill va en toneladas: no se suma a los animales)
   if (!$('census').childElementCount) $('census').innerHTML = CENSUS.map(c => `<span class="count${c.id === 'human' ? ' c3' : ''}" title="${c.tip}"><img src="${c.icon()}" alt=""><span id="n_${c.id}">0</span><i class="lbl">${c.label}</i></span>`).join('') + `<span class="count total" title="Todos los animales e insectos"><img src="${icons.deer}" alt=""><span id="n_total">0</span><i class="lbl">animales</i></span>`;
   let all = 0;
   for (const c of CENSUS) { const n = c.id === 'human' ? humans : sum(GROUPS.find(g => g.id === c.id)); if (c.id !== 'human') all += n; setCount('n_' + c.id, n); }
@@ -575,18 +576,18 @@ const ANIMALS = ['cow', 'wolf', 'sheep', 'chicken', 'rabbit', 'fox', 'bear', 'de
 function popSample(tick) {
   const n = Object.fromEntries(ANIMALS.map(k => [k, 0]));
   for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; if (id in n) n[id]++; }
-  const k = critterCounts(grid), b = bugCounts(grid);
+  const k = critterCounts(grid), b = bugCounts(grid), fts = (grid.lakes ?? []).map(L => fishTally(grid, L)), ft = fts[(grid.lakes ?? []).findIndex(L => L.sea)] ?? { big: 0, kid: 0 };
   const tot = o => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
   return { d: Math.floor(tick / TICKS_PER_DAY), b: tot(stats.births), x: tot(stats.deaths), ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, heron: k.heron, shark: k.shark, swallow: k.swallow,
     bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: b.fly,
     hives: (grid.hives ?? []).length, anthills: (grid.anthills ?? []).length,
     turtle: k.turtle, tortoise: k.tortoise, crab: k.crab, monkey: k.monkey, parrot: k.parrot, toucan: k.toucan, sloth: k.sloth, seal: k.seal, penguin: k.penguin, polar: k.polar, piranha: k.piranha, jaguar: k.jaguar, caiman: k.caiman, whale: k.whale, krill: Math.round(k.krill * 10) / 10, plankton: Math.round(planktonMean(grid) * 100),
-    fish: Math.round((grid.lakes ?? []).reduce((t, L) => t + (L.sea ? 0 : L.fish ?? 0), 0)), seafish: Math.round((grid.critterState?.seaFish ?? 0.85) * 100) };
+    fish: Math.round((grid.lakes ?? []).reduce((t, L) => t + (L.sea ? 0 : L.fish ?? 0), 0)), seapez: ft.big + ft.kid, fry: fts.reduce((n, q) => n + q.kid, 0), roe: fts.reduce((n, q) => n + q.egg, 0) };
 }
 // El resumen: cuadros de arriba, el gráfico (población por grupo o nacimientos y muertes día por día), quién cazó a quién
 // y la fauna en secciones plegables por grupo (como la ficha de los animales).
 const chartState = { group: 'tame', hide: new Set(), at: null, view: 'pop', open: new Set(['kills', 'tame']) };
-const NOT_ANIMAL = new Set(['human', 'seafish', 'plankton', 'krill']);
+const NOT_ANIMAL = new Set(['human', 'fry', 'roe', 'plankton', 'krill']);
 const animalsIn = row => GROUPS.reduce((n, g) => n + g.series.reduce((m, [k]) => m + (NOT_ANIMAL.has(k) ? 0 : row[k] ?? 0), 0), 0);   // lo mismo que el total de arriba
 const speciesIn = row => FAUNA_LIST.filter(([k]) => k !== 'human' && k !== 'hives' && k !== 'anthills' && (row[k] ?? 0) > 0).length;
 const delta = (n, was, word = '') => { const d = Math.round((n - was) * 10) / 10; return d > 0 ? `<em class="up">+${d}${word}</em>` : d < 0 ? `<em class="dn">−${-d}${word}</em>` : `<em>${word ? 'igual' : ''}</em>`; };
@@ -610,7 +611,7 @@ const preyName = (k, n) => {
   namePl ??= Object.fromEntries(FAUNA_LIST.map(([q, t]) => [q, t.toLowerCase().replace(/ \(.*\)/, '')]));
   return n === 1 ? (FOODWEB[k]?.name ?? namePl[k] ?? k).toLowerCase() : (namePl[k] ?? FOODWEB[k]?.name.toLowerCase() ?? k);
 };
-const huntIcon = k => faunaIcon(FOODWEB[k]?.kind === 'pfish' ? 'fish' : k);
+const huntIcon = k => faunaIcon(k);
 const SMALL = new Set(GROUPS.find(g => g.id === 'small').series.map(q => q[0]).concat(['caterpillar', 'tadpole', 'bee', 'ant', ...Object.keys(FOODWEB).filter(k => FOODWEB[k].bug)]));
 // Quién cazó a quién: las causas que son un cazador (CAUSE), con lo que cazó cada uno; las demás causas aparte.
 function huntsList() {
@@ -666,7 +667,7 @@ function drawPop() {
   const huntSum = dead ? `${dead} ${dead === 1 ? 'muerte' : 'muertes'}${hunts.length ? ': ' + hunts.slice(0, 3).map(e => e.name.toLowerCase()).join(', ') + (hunts.length > 3 ? '…' : '') : ''}` : 'Sin muertes todavía';
   let html = fold('kills', 'Quién cazó a quién', huntSum, (huntRows || '<p class="note">Nadie cazó a nadie todavía.</p>') + more + others) + '<p class="sub">Fauna ahora</p>';
   for (const gr of GROUPS) {
-    const list = gr.series.filter(([k]) => k !== 'human' && k !== 'seafish' && k !== 'plankton' && (now[k] ?? 0) > 0);
+    const list = gr.series.filter(([k]) => k !== 'human' && k !== 'plankton' && (now[k] ?? 0) > 0);
     if (!list.length) continue;
     const n = list.reduce((t, [k]) => t + (NOT_ANIMAL.has(k) ? 0 : now[k]), 0);
     const sum = [...list].sort((a, b) => (now[b[0]] ?? 0) - (now[a[0]] ?? 0)).slice(0, 3).map(([k, name]) => `${name.toLowerCase().replace(/ \(.*\)/, '')} ${fmtN(now[k])}`).join(', ') + (list.length > 3 ? '…' : '');
@@ -679,10 +680,11 @@ function drawPop() {
 // El censo de arriba a la derecha: aldeanos y cuántos hay de cada grupo (al pasar el mouse dice qué incluye).
 const CENSUS = [{ id: 'human', label: 'aldeanos', icon: () => icons.human }, { id: 'tame', label: 'ganado', icon: () => icons.cow }, { id: 'wild', label: 'salvajes', icon: () => icons.deer },
   { id: 'hunt', label: 'cazadores', icon: () => icons.wolf }, { id: 'water', label: 'agua', icon: () => lifeIcon('fish') }, { id: 'birds', label: 'aves', icon: () => lifeIcon('owl') }, { id: 'small', label: 'bichos', icon: () => lifeIcon('butterfly') }]
-  .map(c => ({ ...c, tip: c.id === 'human' ? 'Aldeanos' : GROUPS.find(g => g.id === c.id).series.filter(([k]) => k !== 'human' && k !== 'seafish' && k !== 'plankton').map(q => q[1].toLowerCase()).join(', ') }));
+  .map(c => ({ ...c, tip: c.id === 'human' ? 'Aldeanos' : GROUPS.find(g => g.id === c.id).series.filter(([k]) => k !== 'human' && k !== 'fry' && k !== 'roe' && k !== 'plankton').map(q => q[1].toLowerCase()).join(', ') }));
 // La fauna del Resumen: un ícono y cuántos hay, en el orden de los filtros del menú.
-const FAUNA_LIST = GROUPS.flatMap(g => g.series).filter(([k], i, all) => k !== 'seafish' && k !== 'plankton' && all.findIndex(q => q[0] === k) === i);
-const faunaIcon = k => icons[k] ?? lifeIcon(k === 'hives' ? 'hive' : k === 'anthills' ? 'anthill' : k) ?? iconHD(k) ?? iconURL(k) ?? '';
+const FAUNA_LIST = GROUPS.flatMap(g => g.series).filter(([k], i, all) => k !== 'fry' && k !== 'roe' && k !== 'plankton' && all.findIndex(q => q[0] === k) === i);
+const ICON_OF = { hives: 'hive', anthills: 'anthill', seapez: 'caballa', fry: 'sardina', roe: 'egg' };
+const faunaIcon = k => icons[k] ?? lifeIcon(ICON_OF[k] ?? k) ?? iconHD(ICON_OF[k] ?? k) ?? iconURL(k) ?? '';
 // Un pueblo quedó sin nadie: deja de existir (world/ruins.js) y quien lleva la lista de pueblos puede haber cambiado.
 function emptied(d, tick) {
   village = d.root;
@@ -1441,8 +1443,9 @@ function showInfo(sx, sy) {
     const lk = lakeAt(grid, i);
     if (lk) {                                                       // lagos: nombre, tipo de agua y nivel
       const st = lakeState(lk), dry = !grid.lakeWet[i];
-      $('info').innerHTML = lk.sea ? `<strong>Mar</strong>Agua salada · No potable` :
-        `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable · ${lk.fish > 0 ? `${Math.floor(lk.fish)} peces` : 'sin peces'}`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}${lk.spring ? (lk.level < 30 ? ' · lo alimentan vertientes: no se seca del todo' : '') : ' · sin vertiente: vive de la lluvia, en una seca se seca'}`;
+      const ft = lk.sea || lk.fish > 0 || grid.critterState?.roe?.[lk.id] ? fishTally(grid, lk) : null;   // cuántos peces: grandes, alevines y huevos
+      $('info').innerHTML = lk.sea ? `<strong>Mar</strong>Agua salada · No potable · Peces de la costa: ${tallyText(ft)}` :
+        `<strong>${lk.name}</strong>${st === 'seco' ? 'Seco · lecho de barro' : `Agua dulce · Nivel ${Math.round(lk.level)}% · Potable · ${ft && (ft.big || ft.kid || ft.egg) ? `Peces: ${tallyText(ft)}` : 'sin peces'}`}${dry && st !== 'seco' ? ' · orilla seca' : ''}${grid.weather === 'rain' && st !== 'seco' ? ' · subiendo con la lluvia' : ''}${lk.spring ? (lk.level < 30 ? ' · lo alimentan vertientes: no se seca del todo' : '') : ' · sin vertiente: vive de la lluvia, en una seca se seca'}`;
     } else
     $('info').innerHTML = `<strong>${map.oasis?.[i] ? 'Oasis' : BIOMES[map.bio[i]].name}</strong>${h >= 0 ? 'Altura ' + h + ' m' : 'Profundidad ' + -h + ' m'}${grass}${ore}${cave}${bees}${volcText}${farm}${build}${pen}`;
     flashInfo();
@@ -1667,9 +1670,12 @@ function clutchCard(t) {
     body: `<p>La hembra cavó el pozo con las patas de atrás, enterró los huevos, tapó todo y se fue. Los empolla el calor de la tierra${o.hot > 0.62 ? ' (está caliente: van a salir más hembras)' : o.hot < 0.38 ? ' (está fresca: van a salir más machos)' : ''}. Las primeras noches se huele y lo buscan los zorros, los jabalíes y las serpientes.</p>` }, eggs(o.n, o.laid, o.at));
   if (t.kind === 'frog') return { img: pic2('frog'), title: 'Huevos de rana', act: `Una puesta en el agua${lake ? ` del ${lake}` : ''} · en unos dos días salen los renacuajos`,
     body: '<p>Una masa de huevitos transparentes con un punto negro, pegada a las plantas de la orilla. Los padres no los cuidan. De cada puesta salen muchos renacuajos; los patos y los peces se comen buena parte.</p>' };
-  if (t.kind === 'roe') { const fish = ['carpa', 'trucha', 'sardina', 'caballa', 'lisa', 'piraña'][o.sp ?? 0];
-    return { img: pic2('fish'), title: `Huevos de ${fish}`, act: `En el fondo${lake ? ` del ${lake}` : ''}`, tiles: [res('egg', 'Huevos', null, '#f0e4c4', Math.round(o.n ?? 0), 'cuántos quedan, más o menos.')],
-      body: '<p>Los peces desovan una vez por año, en el agua bajita con plantas. De ahí salen los alevines; los patos y otros peces se comen muchos huevos.</p>' }; }
+  if (t.kind === 'roe') {
+    const S = FISH_SP[o.sp ?? 0], L = grid.lakes?.[t.L], id = FISH_ID[o.sp ?? 0], T = fishTally(grid, L).by[o.sp ?? 0], hatch = o.at + 2 * TICKS_PER_DAY, dad = NEST[o.sp] && (grid.critters ?? []).some(c => nests(c) && (c.gd ?? 0) > now && Math.hypot(c.bx - o.x, c.by - o.y) < 1);
+    const how = o.sp === 7 ? 'La hembra los puso en el medio del círculo que el macho dibujó en la arena.' : NEST[o.sp] ? 'La hembra los puso en el nido que el macho limpió en el fondo.' : S.sea ? 'Son transparentes y flotan en el agua, sin nadie que los cuide.' : o.sp === 5 ? 'Están pegados al fondo, y el macho no deja que nadie se acerque.' : 'Están pegados al fondo, en el agua baja, sin nadie que los cuide.';
+    return withTiles({ img: pic2(id), title: `Huevos de ${S.name.toLowerCase()}`, act: `${o.n === 1 ? 'Queda 1 huevo' : `${o.n} huevos`} · ${days(hatch)}`,
+      body: `<p>${how}${dad ? ' El macho los está cuidando: los abanica con las aletas y echa al que se arrima.' : ''} Cada huevo que se ve es un pez que puede nacer; muchos se los comen antes otros peces${S.sea ? '' : ' y los patos'}. ${S.sea ? 'En el mar' : `En el ${L.name}`} hay ${tallyText(T)} de esta especie.</p>` }, eggs(o.n, o.at, hatch));
+  }
   return null;
 }
 function thingAt(sx, sy) {
@@ -1912,7 +1918,7 @@ function thingCard(t) {
   if (t.k === 'critter' && o.k === 'fish' && o.src && !o.src.gone) return thingCard({ ...t, o: o.src });   // el que saltó: es uno de los peces de verdad (su ficha)
   if (t.k === 'critter' && o.k === 'fish' && grid.lakes?.[o.L]) return fishCard({ L: grid.lakes[o.L], tx: Math.floor(o.x), ty: Math.floor(o.y), k: 0, n: 1, jump: true });   // el que salta es uno de los peces del lago (o del mar)
   if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) {
-    const img = pic(o.k === 'pfish' ? (o.sp === 5 ? 'piranha' : 'fish') : o.k === 'tadpole' ? 'frog' : o.k === 'stranded' ? o.what : o.k);
+    const img = pic(o.k === 'pfish' ? FISH_ID[o.sp ?? 0] : o.k === 'tadpole' ? 'frog' : o.k === 'stranded' ? o.what : o.k);
     const kid = o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' || o.k === 'heron' || o.k === 'parrot' || o.k === 'toucan' || o.k === 'penguin' ? 'pichón' : o.k === 'polar' ? 'osito' : o.k === 'duck' ? 'patito' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' || o.k === 'tortoise' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : o.k === 'pfish' ? 'alevín' : o.k === 'tadpole' ? 'renacuajo' : o.k === 'whale' ? 'ballenita' : o.k === 'krill' ? 'larva' : 'cría';
     if (o.mi) return board(card(critterInfo(grid, o), img), o, kid);
     return withSex(withTiles(card(critterInfo(grid, o), img), vitalTiles(o)), o.sex, kid);

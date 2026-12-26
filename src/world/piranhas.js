@@ -9,6 +9,7 @@ import { steer } from './steer.js';
 import { burst } from '../core/fx.js';
 
 export const PIRANHA = 5;
+const CATFISH = 11;                                                       // el bagre también limpia lo muerto (lo demás de él, en fish-ways.js)
 const LOW = 35;                                                          // con el lago a menos de esto, quedan apretadas
 const lakeAt = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); if (!grid.inside(tx, ty)) return -1; const i = ty * grid.w + tx; return grid.lakeWet?.[i] ? grid.lakeId[i] : -1; };
 // Cada 10 ticks: qué hay flotando muerto y quién anda nadando en cada lago con pirañas.
@@ -16,7 +17,7 @@ export function piranhaTick(w, grid, tick, env) {
   const cs = grid.critterState;
   if (tick % 10 && cs._pir) return;
   const by = cs._pir = new Map();
-  for (const [id, P] of env.pond ?? []) if (P.fish.some(f => f.sp === PIRANHA)) by.set(id, { meat: [], swim: [], roe: (cs.roe?.[id] ?? []).filter(r => r.sp === PIRANHA) });
+  for (const [id, P] of env.pond ?? []) if (P.fish.some(f => f.sp === PIRANHA || f.sp === CATFISH)) by.set(id, { meat: [], swim: [], roe: (cs.roe?.[id] ?? []).filter(r => r.sp === PIRANHA) });
   if (!by.size || !w) return;
   for (const e of w.query('Carcass', 'Position')) { const p = w.get(e, 'Position'), l = by.get(lakeAt(grid, p.x, p.y)); if (l && w.get(e, 'Carcass').meat > 0.2) l.meat.push({ e, x: p.x, y: p.y }); }
   for (const e of w.query('Mover', 'Position', 'Health')) { if (!(w.get(e, 'Mover').swim > 1) || w.has(e, 'Carcass')) continue; const p = w.get(e, 'Position'); by.get(lakeAt(grid, p.x, p.y))?.swim.push({ e, x: p.x, y: p.y }); }
@@ -49,12 +50,12 @@ export function piranhaStep(grid, rng, c, tick, L) {
     return true;
   }
   if (c.s === 'flee' || c.s === 'jump' || c.s === 'flop' || c.s === 'chase' || (tick + (c.e ?? 0)) % 10) return false;
-  const guard = c.sex === 'M' && near(l.roe, c, 3);
-  if (tick >= (c.nipAt ?? 0) && l.swim.length) {
+  const pir = c.sp === PIRANHA, guard = pir && c.sex === 'M' && near(l.roe, c, 3);
+  if (pir && tick >= (c.nipAt ?? 0) && l.swim.length) {
     const v = near(l.swim, c, 5), hungry = (c.vf ?? 1) < 0.3, low = L.level < LOW, nest = v && near(l.roe, v, 2);
     if (v && (hungry || low || (nest && c.sex === 'M')) && rng() < (nest ? 0.6 : 0.3)) { c.s = 'nip'; c.tx = v.x; c.ty = v.y; c.t = 160; c.why0 = nest ? 'nest' : hungry ? 'hungry' : 'low'; return true; }
   }
-  if ((c.vf ?? 1) < 0.92) { const m = near(l.meat, c, 9); if (m) { c.s = 'pick'; c.meat0 = m.e; c.t = 1500; c.back = 0; return true; } }
+  if ((c.vf ?? 1) < 0.92 && !((c.gd ?? 0) > tick)) { const m = near(l.meat, c, 9); if (m) { c.s = 'pick'; c.meat0 = m.e; c.t = 1500; c.back = 0; return true; } }
   if (guard && Math.hypot(guard.x - c.x, guard.y - c.y) > 1) { c.tx = guard.x + (rng() - 0.5) * 0.8; c.ty = guard.y + (rng() - 0.5) * 0.8; c.nestBy = tick + 60; }
   else if (guard) c.nestBy = tick + 60;
   return false;

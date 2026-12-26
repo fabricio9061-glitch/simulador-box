@@ -12,6 +12,7 @@ import * as BODY from './body.js?v=371';
 import * as BEASTS from './beasts.js?v=371';
 import * as BIG from './bodies.js?v=371';
 import * as PRI from './primate.js?v=371';
+import { FISH_SP } from '../world/pond-life.js';
 import { paintFish } from './fish.js?v=371';
 import * as AVI from './avian.js?v=371';
 import * as SHORE from './shore-bodies.js?v=371';
@@ -165,7 +166,7 @@ function snake(o, st, rot, blood) {
 }
 // Un pez: de costado, panza para arriba.
 function fish(o, st, rot) {
-  const L = Math.max(5, Math.round(3 + 8 * ([0.7, 1.25, 0.55, 0.95, 1.05, 0.85][o.sp ?? 0] ?? 0.7) * (o.sz ?? 1))), h = L >= 10 ? 2.4 : 1.7, k = [0.08, 0.3, 0.5][rot];
+  const L = Math.max(5, Math.round(3 + 8 * (FISH_SP[o.sp ?? 0]?.len ?? 0.7) * (o.sz ?? 1))), h = L >= 10 ? 2.4 : 1.7, k = [0.08, 0.3, 0.5][rot];
   return { w: L, h: 4, paint: () => {
     origin(GX, GY - h);
     if (st >= 3) {                                                        // la raspa: cabeza, espinas y cola

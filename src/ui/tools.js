@@ -167,7 +167,7 @@ const TIPS = {
   tortoise: 'Tortuga de tierra: camina despacio comiendo pasto y bayas, toma sol a la mañana y, si algo la asusta, se mete en el caparazón.',
   heron: 'Garza: se para en la orilla de las lagunas, quieta, y ensarta ranas y renacuajos con el pico; anida arriba de un árbol cerca del agua',
   vulture: 'Buitre: anida en los riscos de la montaña y planea buscando cadáveres; limpia la carroña antes de que se pudra',
-  fish: 'Peces: tocá un lago o el mar y se suman a sus peces. En tierra no pueden respirar y se mueren',
+  fish: 'Peces: tocá un lago o el mar y se suman a sus peces. Cada vez que tocás sale otra especie. En tierra no pueden respirar y se mueren',
   whale: 'Ballena franca: vive en el mar abierto, sube a soplar, cuela krill con las barbas; las madres tienen la cría cerca de la costa',
   krill: 'Krill: un enjambre de krill (cada puntito es un krill con su vida que vale por miles iguales a él). Comen plancton, mudan y crecen, ponen huevos; de día bajan a lo hondo y de noche suben. Los comen ballenas, sardinas y caballas',
   shark: 'Tiburón: va en el mar, cerca de la costa; come peces y algún pato. Fuera del agua salada se muere',

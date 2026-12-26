@@ -4,6 +4,7 @@ import { critterRig } from './critter-rig.js?v=371';
 import { drawWhale } from './whale.js?v=371';
 import { half } from './plants.js?v=371';
 import { butterflyFrame, hopperFrame, cricketFrame, flyFrame, beeFrame } from './bug-frames.js?v=371';
+import { FISH_ID } from '../data/foodweb.js';
 import { BUTTERFLIES } from '../world/insects.js';
 
 // cómo posa cada una (los datos que su dibujo lee de la criatura)
@@ -12,7 +13,7 @@ const POSE = {
   jaguar: { s: 'idle' }, anteater: { s: 'idle' }, monkey: { s: 'idle' }, caiman: { s: 'idle' }, tortoise: { s: 'idle' },
   duck: { s: 'idle', land: 1 }, owl: { s: 'perch' }, eagle: { s: 'nest' }, vulture: { s: 'nest' }, heron: { s: 'stand' }, swallow: { s: 'fly', z: 1 }, bat: { s: 'fly', z: 1 },
   parrot: { s: 'perch' }, toucan: { s: 'perch' }, sloth: { s: 'hang', z: 1 },
-  fish: { p: 0.5 }, piranha: { k: 'fish', p: 0.5, sp: 5 }, frog: { s: 'idle' }, turtle: { s: 'walk' }, crab: { s: 'chase' }, shark: { s: 'swim' },
+  fish: { p: 0.5 }, ...Object.fromEntries(FISH_ID.map((id, sp) => [id, { k: 'fish', p: 0.5, sp }])), frog: { s: 'idle' }, turtle: { s: 'walk' }, crab: { s: 'chase' }, shark: { s: 'swim' },
 };
 // Los insectos son de pocos píxeles: van al triple, enteros.
 const BUG = { butterfly: () => butterflyFrame(BUTTERFLIES[0], 3), hopper: () => hopperFrame(false, 0), cricket: () => cricketFrame(0, 0), fly: () => flyFrame(0, 0), bee: () => beeFrame(1) };

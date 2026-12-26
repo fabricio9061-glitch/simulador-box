@@ -121,39 +121,62 @@ export const TOPS = [
   { back: '#15808a', side: '#74dcc8', fin: '#f6cc48', dark: '#0c4452', mark: 'tiger', w: 0.16 },
   { back: '#53687e', side: '#ccd8de', fin: '#e4b48a', dark: '#36465a', mark: 'line', w: 0.17 },
   { back: '#47525e', side: '#d8683c', fin: '#e8452e', dark: '#262e38', mark: 'spots', w: 0.24 },   // piraña: ancha, oscura y con la panza colorada
+  { back: '#8a5244', side: '#c98a6c', fin: '#c4604a', dark: '#5e3630', mark: 'scales', w: 0.2 },    // pez loro hembra: rojiza y apagada
+  { back: '#8f8a4e', side: '#e6dfae', fin: '#e8c04a', dark: '#4c4526', mark: 'dots', w: 0.25 },     // pez globo: cabezón y con pintitas
+  { back: '#a48d62', side: '#c2ab7c', fin: '#b09a6e', dark: '#70593a', mark: 'sand', w: 0.36, flat: 1 },   // lenguado: chato, del color de la arena
+  { back: '#5e4632', side: '#9c7a52', fin: '#7c5c3c', dark: '#34261c', mark: 'blot', w: 0.23 },     // mero: grueso, pardo y manchado
+  { back: '#3f7f78', side: '#f09a36', fin: '#e8b84a', dark: '#245a66', mark: 'bars', w: 0.27, ear: '#1c1820' },   // pez sol: redondo, verde azulado y naranja
+  { back: '#4a5048', side: '#8c9078', fin: '#5c6258', dark: '#2e332e', mark: 'blot', w: 0.19, barbs: 1 },   // bagre: cabeza ancha y bigotes
+  { back: '#1f8f98', side: '#5cd0a4', fin: '#f07aa0', dark: '#f0a04a', mark: 'scales', w: 0.21 },   // pez loro macho: turquesa, verde y rosa
 ];
+export const LORO_M = 12;                                                 // (el macho del pez loro cambia de color)
+export const lookOf = c => (c.sp === 6 && c.sex === 'M' ? LORO_M : c.sp ?? 0);
 // De noche el velo azul se come los colores: los mismos, más claros y más vivos, para que se siga viendo de qué especie es.
 const vivid = (h, sat = 1.7, up = 34) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255], m = (c[0] + c[1] + c[2]) / 3; return '#' + c.map(v => Math.round(clamp((m + (v - m) * sat) * 1.25 + up, 0, 255)).toString(16).padStart(2, '0')).join(''); };
 export const NIGHT = TOPS.map(F => ({ ...F, back: vivid(F.back), side: vivid(F.side), fin: vivid(F.fin), dark: vivid(F.dark) }));
 // El pez. L: largo en píxeles del dibujo, sin la cola; U: píxeles por casilla.
-export function fishAbove(c, x, y, ms, { sp = 0, L, U, fast, pick, night, tint = 0.3, fps = 30 }) {
-  const s = spine(c, x, y, ms, U, L, 9, fast, { turn: fast ? 9 : 4.5, amp: 0.8, trail: 1.9, base: 0.3 }), F = (night ? NIGHT : TOPS)[sp] ?? TOPS[0], P = s.P, H = Math.max(1.3, L * F.w), D = Math.ceil(L * 1.9 + 8) | 1, mid = D / 2;
+// kid: alevín (casi transparente, con los ojos grandes). ball: inflado (0 a 1). bury: enterrado en la arena (0 a 1).
+export function fishAbove(c, x, y, ms, { sp = 0, L, U, fast, pick, night, tint = 0.3, fps = 30, kid = false, ball = 0, bury = 0 }) {
+  const s = spine(c, x, y, ms, U, L, 9, fast, { turn: fast ? 9 : 4.5, amp: 0.8, trail: 1.9, base: 0.3 }), F = (night ? NIGHT : TOPS)[sp] ?? TOPS[0], P = s.P, H0 = Math.max(1.3, L * F.w) * (kid ? 0.8 : 1), H = H0 + ball * L * 0.24, D = Math.ceil(L * 1.9 + 8 + ball * 6) | 1, mid = D / 2;
   s.pick = pick; s.t = ms / 1000; s.fps = fps; s.soft = 'deep';
-  const flap = Math.sin(ms / 300 + (c.ph ?? 0) * 9) * (1 - s.e), fold = fast ? 1 : Math.round(s.e * 3) / 3, key = P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + `${Math.round(flap * 2)}|${fold}|${Math.round(s.flick * 6)}|${L}|${night ? 1 : 0}|${tint}`;
+  const flap = Math.sin(ms / 300 + (c.ph ?? 0) * 9) * (1 - s.e), fold = fast ? 1 : Math.round(s.e * 3) / 3, key = P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + `${Math.round(flap * 2)}|${fold}|${Math.round(s.flick * 6)}|${L}|${night ? 1 : 0}|${tint}|${sp}${kid ? 'k' : ''}${ball},${bury}`;
   const img = bake(s, key, D, D, () => {
     origin(mid, mid);
-    const back = wet(F.back, tint, 0.94), side = wet(F.side, tint + 0.06, 0.76), dark = wet(F.dark, tint, 0.94), T = wet(F.fin, tint + 0.1, 0.62);   // el lomo es lo que está más cerca de la superficie; los costados, las aletas y la cola se pierden en el agua
-    const W = u => H * (u < 0.3 ? 0.3 + 0.7 * Math.sin(u / 0.3 * Math.PI / 2) : Math.max(0.24, Math.cos((u - 0.3) / 0.7 * Math.PI / 2) ** 0.8));
+    const A = (kid ? 0.9 : 1) * (1 - bury * 0.62), pale = h => (kid ? mixHex(h, '#fbf2d2', 0.62) : h);
+    const back = wet(pale(F.back), tint, 0.94 * A), side = wet(pale(F.side), tint + 0.06, 0.76 * A), dark = wet(kid ? pale(F.back) : F.dark, tint, 0.94 * A), T = wet(pale(F.fin), tint + 0.1, 0.62 * A);   // el lomo es lo que está más cerca de la superficie; los costados, las aletas y la cola se pierden en el agua
+    const W = u => ball > 0 ? H * Math.max(0.12, Math.sqrt(Math.max(0, 1 - ((u - 0.42) / 0.5) ** 2))) : F.flat ? H * Math.max(0.16, Math.sin(Math.PI * Math.min(1, 0.08 + u * 0.9)) ** 0.8) : H * (u < 0.3 ? 0.3 + 0.7 * Math.sin(u / 0.3 * Math.PI / 2) : Math.max(0.24, Math.cos((u - 0.3) / 0.7 * Math.PI / 2) ** 0.8));
     tail(P, Math.max(2.5, L * 0.27), H * 0.85, T, s.flick);
-    for (const sd of [-1, 1]) {
+    if (F.flat) for (const sd of [-1, 1]) for (let u = 0.12; u < 0.92; u += 0.4 / L) { const [px, py, ax, ay] = at(P, u), w = W(u) + 0.6 + 0.5 * Math.sin(u * 40 + s.f); put(px - ay * sd * w, py + ax * sd * w, T[Math.round(u * L) & 1 ? 3 : 4]); }   // la aleta que le da toda la vuelta
+    if (F.barbs && L >= 9) for (const sd of [-1, 1]) for (const [a, m] of [[0.5, 0.26], [1.15, 0.2]]) { const [px, py, ax, ay] = at(P, 0.02), b = a + flap * 0.12; for (let d = 0; d <= L * m; d += 0.5) put(px - ay * sd * H * 0.5 + (ax * Math.cos(b) - ay * sd * Math.sin(b)) * d, py + ax * sd * H * 0.5 + (ay * Math.cos(b) + ax * sd * Math.sin(b)) * d, dark[3]); }   // los bigotes
+    if (!F.flat) for (const sd of [-1, 1]) {
       if (L >= 9) fin(P, 0.3, 0.42, W(0.32) * 0.8, sd, L * (0.19 - fold * 0.09) + flap * 0.8, L * (0.09 + fold * 0.13), T);   // las de los costados: abiertas y remando quieto, pegadas al cuerpo en el envión
       if (L >= 14) fin(P, 0.62, 0.7, W(0.64) * 0.8, sd, L * 0.07, L * 0.07, T);
     }
     hull(P, L, W, (u, v) => {
       const V = Math.abs(v);
+      if (ball > 0) return V > 0.5 && u > 0.12 ? (Math.floor(u * 9) % 2 ? side : wet('#f4efd4', tint, 0.9)) : (Math.floor(u * 7) + Math.floor(v * 3 + 9)) % 3 === 0 ? dark : back;
+      if (kid) return V > 0.55 ? side : back;
+      if (F.mark === 'sand') { const n = tuft(u * L * 0.5 + 3, v * H * 0.8 + 7); return V > 0.86 ? side : n > 0.42 ? side : n < -0.42 ? dark : back; }
       if (V > 0.6 && u > 0.1) return side;                                  // pocas marcas y grandes, fijas al cuerpo: las chiquitas titilan al moverse
       if (F.mark === 'bars' && u > 0.28 && u < 0.86 && Math.floor((u - 0.28) * 7) % 2 === 0 && V < 0.5) return dark;
       if (F.mark === 'tiger' && u > 0.24 && u < 0.88 && Math.floor((u - 0.24) * 9 + V * 0.5) % 2 === 0) return dark;
       if (F.mark === 'spots' && [[0.3, 0.2], [0.45, -0.22], [0.6, 0.15], [0.74, -0.1]].some(([m, o]) => ((u - m) / 0.055) ** 2 + ((v - o) / 0.36) ** 2 < 1)) return dark;
+      if (F.mark === 'scales' && u > 0.22 && u < 0.9 && (u < 0.32 ? V < 0.5 : Math.floor(u * 11) % 2 === 0 && V > 0.18)) return dark;
+      if (F.mark === 'dots' && u > 0.2 && [[0.3, -0.3], [0.36, 0.28], [0.5, 0], [0.6, -0.36], [0.64, 0.32], [0.78, 0]].some(([m, o]) => ((u - m) / 0.045) ** 2 + ((v - o) / 0.17) ** 2 < 1)) return dark;
+      if (F.mark === 'blot' && tuft(u * L * 0.32 + sp * 5, v * H * 0.45 + 2) > 0.34) return dark;
       return back;
     });
-    if (L >= 12) for (let u = 0.4; u < 0.62; u += 0.5 / L) { const [px, py] = at(P, u); put(px, py, dark[3]); }   // la aleta del lomo, de canto: una línea
+    if (ball > 0.5) for (let u = 0.12; u < 0.85; u += 0.12) for (const sd of [-1, 1]) { const [px, py, ax, ay] = at(P, u), w = W(u) + 1; put(px - ay * sd * w, py + ax * sd * w, side[4]); }   // los pinches
+    if (F.ear && !kid) for (const sd of [-1, 1]) { const [px, py, ax, ay] = at(P, 0.27), w = W(0.27) * 0.9; put(px - ay * sd * w, py + ax * sd * w, wet(F.ear, tint, 0.9)[2]); }   // la mancha negra detrás de la cabeza
+    if (L >= 12 && !F.flat && ball < 0.5) for (let u = 0.4; u < 0.62; u += 0.5 / L) { const [px, py] = at(P, u); put(px, py, dark[3]); }   // la aleta del lomo, de canto: una línea
     const e = at(P, 0.13), w = W(0.13) * 0.8, ink = wet('#141018', tint * 0.6)[3];   // los ojos, uno a cada lado
-    for (const sd of [-1, 1]) put(e[0] - e[3] * sd * w, e[1] + e[2] * sd * w, ink);
+    if (F.flat && !kid) { const q = at(P, 0.2); for (const o of [-0.1, 0.3]) { const k = o * W(0.2) * 1.4, X = (o < 0 ? e : q)[0] - e[3] * k, Y = (o < 0 ? e : q)[1] + e[2] * k; put(X, Y, wet('#141018', 0.1)[3]); put(X - 1, Y, wet('#f0e2a0', 0.2)[4]); } }   // el lenguado tiene los dos del mismo lado
+    else for (const sd of [-1, 1]) { put(e[0] - e[3] * sd * w, e[1] + e[2] * sd * w, ink); if (kid) put(e[0] - e[3] * sd * (w + 0.8), e[1] + e[2] * sd * (w + 0.8), ink); }
     origin(0, 0);
   });
   return { img, ax: mid, ay: mid, s };
 }
+const mixHex = (a, b, k) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), f = q => Math.round(((A >> q) & 255) * (1 - k) + ((B >> q) & 255) * k); return '#' + ((1 << 24) | (f(16) << 16) | (f(8) << 8) | f(0)).toString(16).slice(1); };
 
 const SHARK = { back: '#56728a', side: '#86a2b4', fin: '#4e6980', dark: '#2c3e50' }, SL = 45, SD = 67;
 const SW = u => u < 0.3 ? 1.5 + 5.3 * Math.sin(u / 0.3 * Math.PI / 2) ** 0.9 : Math.max(1, 6.8 * Math.cos((u - 0.3) / 0.7 * Math.PI / 2) ** 0.85);
