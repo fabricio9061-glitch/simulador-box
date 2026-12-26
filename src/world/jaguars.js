@@ -469,6 +469,7 @@ export function initJaguars(grid, rng, list, tick, env, cs) {
   const pts = []; const { bio } = grid.map;
   for (let k = 0; k < 3000 && pts.length < 80; k++) { const i = Math.floor(rng() * bio.length); if (isWood(bio[i]) && grid.terrainPassable(i % grid.w, (i / grid.w) | 0)) pts.push(i); }
   if (pts.length < 2) return;
+  const home = pts.findIndex(i => bio[i] === B.jungle); if (home > 0) pts.unshift(...pts.splice(home, 1));   // el macho arranca en la selva, si hay
   const a = pts[0], b = pts.reduce((best, i) => Math.hypot(i % grid.w - a % grid.w, ((i / grid.w) | 0) - ((a / grid.w) | 0)) > Math.hypot(best % grid.w - a % grid.w, ((best / grid.w) | 0) - ((a / grid.w) | 0)) ? i : best, pts[1]);
   for (const [i, sex] of [[a, 'M'], [b, 'F']]) {
     const x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.6;

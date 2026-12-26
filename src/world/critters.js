@@ -1158,10 +1158,10 @@ function croaks(grid, rng, list, tick, env) {
 }
 
 // ---- búhos ----
-const owlTree = (grid, i) => { const k = grid.tree[i] && !grid.fire?.[i] ? treeAt(grid, i)?.[0] : null; return !!k && k !== 'palm' && k !== 'date' && k !== 'saguaro'; };
+const owlTree = (grid, i) => { const k = grid.tree[i] && !grid.fire?.[i] ? treeAt(grid, i)?.[0] : null; return !!k && k !== 'palm' && k !== 'date' && k !== 'saguaro' && k !== 'fern'; };
 export function perchOf(grid, i, alt = false) {                    // alt: el lugar de la pareja, del otro lado del tronco
   const x = i % grid.w, y = (i / grid.w) | 0, side = (hash(x, y, 5) < 0.5 ? -0.3 : 0.28) * (alt ? -1 : 1);
-  return [x + 0.5 + treeJitter(x, y) + side, y + 0.95, 1.9];
+  return [x + 0.5 + treeJitter(x, y) + side, y + 0.95, treeAt(grid, i)?.[0] === 'ceiba' ? 2.6 : 1.9];   // la copa de la ceiba está más alta
 }
 // Un árbol de bosque (con otros alrededor) cerca de (x, y), lejos de las casas.
 export function owlHome(grid, rng, x, y, r, taken) {

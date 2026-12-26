@@ -114,6 +114,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Un bioma nuevo va **al final** de `BIOMES`. Trampa: por eso el índice ya no dice la altura. No compares con `>= B.hills`; solo vale `>= FIRST_LAND`. Para "donde hay bosque", `isWood`.
 - Para sumar uno hay que darle valor en cada tabla por bioma (`grep -rn "B.cherry" src` las muestra todas): si falta en `COST` o en `bear-den.js` la cuenta da `NaN`.
 
+### La selva (`world/jungle.js`, v361)
+
+- Va en `map.painted`, igual que el desierto: `placeJungle` elige el lugar al crear la isla, y una partida de antes no la tiene hasta que la pintan. `isWood` la cuenta como bosque.
+- `foliage(..., warm)` es lo que evita la nieve en las hojas: quien dibuje un árbol tiene que pasarle si la casilla es de selva. En el suelo lo hace `warmAt` (`ground.js`).
+- La ceiba es más alta que los demás (62 puntos): `perchOf` sube la rama y `behindCanopy` mira más lejos. Nada debe suponer que un árbol mide 48.
+- En `PLANTED`, del 5 al 13 son frutales; el 14 y el 15, caoba y ceiba, que sí se talan.
+
 ### Lo que dan las plantas (v300)
 
 - `data/harvest.js` es la tabla: qué da cada planta, cuándo madura, qué se hace con eso. Para sumar una especie se empieza por ahí.

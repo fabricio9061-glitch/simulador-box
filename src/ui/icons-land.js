@@ -3,9 +3,9 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame } from '../render/plants.js?v=360';
-import { houseFrame } from '../render/houses.js?v=360';
-import { GOD_ART } from './icons-god.js?v=360';
+import { half, treeFrame } from '../render/plants.js?v=361';
+import { houseFrame } from '../render/houses.js?v=361';
+import { GOD_ART } from './icons-god.js?v=361';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -60,6 +60,10 @@ const ART = {
   },
   wet(p) { clod(p); [['oak', 'green0', 0, 9, -1], ['pine', 'green0', 1, 0, 3], ['oak', 'green1', 2, 21, 4], ['oak', 'green0', 3, 10, 9]].forEach(([s, l, v, x, y]) => p.put(tree(s, l, v), x + 3, y)); },
   cherry(p) { clod(p, GRASS, { top: (x, y) => (vnoise(x / 2.4, y / 1.8, 12) > 0.56 ? [BLOOM, 2 + (vnoise(x / 1.5, y, 13) - 0.5) * 3] : null) }); [['cherry', 'blossom', 0, 9, -1], ['cherry', 'blossom', 1, 0, 5], ['cherry', 'blossom', 2, 19, 6]].forEach(([s, l, v, x, y]) => p.put(tree(s, l, v), x + 3, y)); },
+  jungle(p) {                                                               // una ceiba que asoma, un helecho gigante y un bananero
+    clod(p, hx('1c4a3a 245c40 2c7348 3a8650 549c56 7cba64'));
+    p.put(tree('ceiba', 'ceiba', 0), 7, -1); p.put(tree('fern', 'fern', 1), 0, 9); p.put(tree('banana', 'banana', 1), 22, 10);
+  },
   dry(p) {
     clod(p, SAND, { top: (x, y, u, v) => (cracks(x, y) ? [EARTH, 2.4] : null) }); p.put(tree('acacia', 'dry', 1), 3, 7); sun(p, 31, 8, 4);
   },

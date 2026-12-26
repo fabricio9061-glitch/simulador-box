@@ -6,7 +6,9 @@ import { FARM } from './farm.js';
 import { BUILD, placePlan } from './build.js';
 import { singe } from './sear.js';
 import { burnCritters } from './fire-life.js';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=360';
+import { B } from './biomes.js';
+import { DAMP } from './jungle.js';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=361';
 
 // Incendios: en verano, durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
 // salta a los árboles vecinos y, al apagarse, deja un tocón y el suelo quemado. La lluvia y la nieve lo apagan
@@ -175,7 +177,7 @@ export function fireSystem(grid, rng, tick, w = null) {
       const x = i % grid.w + dx, y = ((i / grid.w) | 0) + dy, j = y * grid.w + x;
       if (!grid.inside(x, y) || grid.fire[j]) continue;
       const f = fuelAt(grid, j, tick, sAt), weak = f === 'grass' && grid.fireMax?.[i] === FUEL.grass ? 0.5 : 1;   // de pasto a pasto cuesta más: el fuego del pasto hace de puente, no arrasa la isla
-      if (f && rng() < SPREAD * CATCH[f] * dry * weak / (Math.abs(dx) + Math.abs(dy))) { setFire(grid, j, f); next.push(j); }
+      if (f && rng() < SPREAD * CATCH[f] * dry * weak * (grid.map.bio[j] === B.jungle ? DAMP : 1) / (Math.abs(dx) + Math.abs(dy))) { setFire(grid, j, f); next.push(j); }
     }
   }
   grid.fireList = next;

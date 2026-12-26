@@ -109,7 +109,7 @@ function say(grid, key, tick, wait, x, y, text, color = '#f2e0b8') {
   cs.said[key] = tick + wait;
   floatText(x, y, text, color);
 }
-const SPINY = new Set(['palm', 'saguaro', 'date']);
+const SPINY = new Set(['palm', 'saguaro', 'date', 'fern']);
 const monkeyTree = (grid, i) => !!grid.tree[i] && !grid.fire?.[i] && !SPINY.has(treeAt(grid, i)?.[0]);
 // Un árbol cerca de (x, y) (radio r), o -1.
 function treeNear(grid, rng, x, y, r) {
@@ -534,7 +534,8 @@ export function initMonkeys(grid, rng, list, tick, env, cs) {
   const room = monkeyRoom(grid);
   if (room < 6) return;
   const nTroops = clamp(Math.floor(room / 14), 1, 3);
-  const pts = forestSample(grid, rng, 2000);
+  const pts = forestSample(grid, rng, 2000), wild = i => +(grid.map.bio[i] === B.jungle);
+  pts.sort((a, b) => wild(b) - wild(a));                                  // la primera tropa, en la selva si hay
   for (let k = 0; k < nTroops && pts.length; k++) {
     const i = pts.find(p => (cs.troops ?? []).every(o => Math.hypot(p % grid.w - o.hx, ((p / grid.w) | 0) - o.hy) > 25));
     if (i == null) break;

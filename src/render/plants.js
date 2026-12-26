@@ -30,22 +30,26 @@ const LEAF = {
   citrus: P('123a34 1c5238 2a6e3c 3f8c42 62ab4a 96cc62'), olive: P('34483e 4c6350 6a8064 8a9e7a acba94 d2dab8'), banana: P('1b4038 28603c 3a7f3e 5a9f45 86c058 b6da7c'),
   mesquite0: P('3a4a34 566a3c 78904a 9cb25a c0ce74 dfe59c'), mesquite1: P('34423a 4c5c3c 6a7c46 8c9c56 b0ba6e d4d696'), date: P('24443e 3a6248 5a8452 82a662 b0c67e dbe2a6'),
   sickly: P('4c4a36 6e6a3e 94894a b5a656 d0c274 e8dea0'), forked: P('26332e 3a4a36 58683e 7b8447 a29f58 c8bf7c'),
+  mahogany: P('12352f 1a4d39 266a3e 3b8a44 66ae4e a6d266'), ceiba: P('1f4632 336a38 55913e 80b346 acd158 d9ea86'), fern: P('1b4432 2b693a 448f40 6bb448 9bd25c d2ec8c'),
   scorch: P('33222a 54302a 7e4628 a8642c cc8a3e e8b45e'), char: P('1a1519 28201f 392d2a 4d3f3a 65554e 80706a'),
 };
 const BARK = {
   oak: P('33242c 50352f 745038 987048 bc9462'), birch: P('6a6474 969096 c4beb8 e6e2d8 fbf9f2'), pine: P('32232c 54362f 7c4e38 a06c4a c08e66'),
   olive: P('3a3432 584c46 7a6c5e 9c8d78 beb096'), banana: P('3c3430 5a4c36 7a6a42 9c8c54 bcae70'), cherry: P('3a2228 5a3436 7e4a46 a0685a c08c76'),
-  acacia: P('382a2e 57423a 7a6048 9c805e bea27c'), mesquite: P('2c2428 463634 62483c 80624c a28466'), date: P('46303a 6a4a40 90684c b48c60 d6b482'), palm: P('4a3432 6c4e3c 927050 b6946a d4b88c'), twig: P('3c303c 594650 79636a 9a8486 b9a6a2'), char: P('1a1417 271f1f 382d2a 4e413c 6b5d56'),
+  acacia: P('382a2e 57423a 7a6048 9c805e bea27c'), mesquite: P('2c2428 463634 62483c 80624c a28466'), date: P('46303a 6a4a40 90684c b48c60 d6b482'), palm: P('4a3432 6c4e3c 927050 b6946a d4b88c'),
+  mahogany: P('30222a 4e302e 704638 8e6048 ae8060'), ceiba: P('4a4648 6c6862 8e8a7c b0ab98 d0cbb4'), fern: P('241c22 3a2a28 543c32 70543e 8c7050'), twig: P('3c303c 594650 79636a 9a8486 b9a6a2'), char: P('1a1417 271f1f 382d2a 4e413c 6b5d56'),
 };
 const SNOW = P('8e9ec2 b0bfdd cfdaed e6edf7 f6f9fd'), INKY = P('2e2a32')[0];
-const barkOf = (shape, leaves) => BARK[leaves === 'char' ? 'char' : shape === 'birch' || shape === 'pine' || shape === 'acacia' || shape === 'palm' || shape === 'olive' || shape === 'banana' || shape === 'cherry' || shape === 'mesquite' || shape === 'date' ? shape : 'oak'];
+const barkOf = (shape, leaves) => BARK[leaves === 'char' ? 'char' : shape] ?? BARK.oak;
 
 // Qué follaje muestra un árbol en cada estación. h: número fijo del árbol, para que no cambien todos igual.
 const FRUIT_LEAF = {                                                        // los frutales: primavera (los que florecen, en flor), verano, otoño, invierno
   apple: ['apple0', 'apple1', 'turning', 'bare'], cherry: ['blossom', 'maple1', 'red', 'bare'], walnut: ['gold0', 'gold1', 'yellow', 'bare'],
   orange: ['citrus', 'citrus', 'citrus', 'citrus*'], olive: ['olive', 'olive', 'olive', 'olive*'], banana: ['banana', 'banana', 'banana', 'banana*'], mesquite: ['mesquite0', 'mesquite1', 'mesquite1', 'mesquite1'], date: ['date', 'date', 'date', 'date'], saguaro: ['saguaro+', 'saguaro', 'saguaro', 'saguaro'],
+  ceiba: ['ceiba', 'ceiba', 'ceiba', 'ceiba'], mahogany: ['mahogany', 'mahogany', 'mahogany', 'mahogany'], fern: ['fern', 'fern', 'fern', 'fern'],   // la selva, verde todo el año
 };
-export function foliage(leaves, season, h) {
+export function foliage(leaves, season, h, warm = false) {                 // warm: en la selva no hay invierno, así que tampoco nieve en las hojas
+  if (warm && season === 3) season = 1;
   if (leaves === 'dead') return h < 0.3 ? season === 3 ? 'bare' : 'snag' : h < 0.78 ? 'rust' : 'red';   // seco de pie, en cualquier estación
   if (leaves === 'withered') return h < 0.6 ? 'rust' : 'scorch';       // pino y acacia: no tienen dibujo pelado, se les seca la hoja encima
   if (leaves === 'sickly') return season === 3 ? 'bare' : season === 2 ? 'rust' : 'sickly';   // los que crecen después en la tierra radiactiva
@@ -311,6 +315,49 @@ function hang(p, shape, v, much) {
     else { p.put(x, y, C[3]); p.put(x + 1, y, C[1]); p.put(x, y + 1, C[1]); p.put(x + 1, y + 1, C[0]); }
   }
 }
+// ---- la selva ----
+// Lianas que cuelgan de la copa: hilos torcidos de largo distinto, con hojitas de a ratos.
+function lianas(p, rnd, pal, from, to, n, low) {
+  for (let k = 0; k < n; k++) {
+    const x = Math.round(from + (k + 0.2 + rnd() * 0.6) / n * (to - from)); let y = low; while (y > 4 && !p.at(x, y)) y--;       // arranca donde termina la copa
+    const len = 5 + Math.floor(rnd() * 11), ph = rnd() * 6;
+    for (let q = 0; q < len && y + q < p.h - 5; q++) { const X = x + Math.round(Math.sin(q / 4 + ph) * 0.8); p.put(X, y + q, pal[q < 3 ? 0 : 1]); if (q % 3 === 2) p.put(X + (q % 2 ? 1 : -1), y + q, pal[q % 2 ? 2 : 3]); }
+  }
+}
+// Ceiba: la que asoma sobre las demás. Tronco claro y liso que abajo se abre en raíces como tablones, y copa ancha en pisos. Cuadro de 48x62, el pie en la fila 59.
+const CEIBA = [
+  [[24, 27, 13, 6], [10, 23, 8, 6], [38, 23, 8, 6], [17, 17, 10, 7], [31, 16, 10, 7], [24, 10, 9, 6]],
+  [[23, 28, 13, 5], [38, 25, 7, 5], [9, 22, 7, 6], [28, 19, 12, 7], [15, 14, 9, 6], [30, 10, 9, 6]],
+  [[25, 27, 14, 6], [9, 25, 7, 5], [39, 21, 7, 6], [19, 18, 11, 7], [33, 13, 8, 6], [21, 9, 9, 6]],
+];
+function drawCeiba(p, rnd, pal, bark, v) {
+  const y1 = 59, wide = y => 5 + Math.max(0, (y - 42) / 17) ** 1.9 * 13;
+  for (const [x, a, l] of [[22, -2.45, 15], [25, -0.7, 15], [24, -1.75, 12]]) bough(p, rnd, x, 35, a, l, 3, 1, bark, 0.45, 0.05);
+  for (let y = 26; y <= y1; y++) {
+    const w = wide(y), x0 = 24 - w / 2;
+    for (let x = Math.round(x0); x < Math.round(x0 + w); x++) {
+      const u = (x + 0.5 - x0) / w, fold = w > 7 ? Math.abs(Math.sin(u * Math.PI * 3.1 + 0.5)) : 1;                       // entre tablón y tablón, el hueco en sombra
+      p.put(x, y, bark[Math.max(0, Math.min(4, Math.round(3.9 - u * 2.9 - (1 - fold) * 2.2 - (y < 38 ? 1.2 : 0) + (nz(x, y >> 2, v) < 0.2 ? -0.7 : 0))))]);
+    }
+  }
+  for (const [x, c] of [[14, 3], [18, 2], [27, 1], [32, 0]]) p.put(x, y1 + 1, bark[c]);
+  crown(p, CEIBA[v % CEIBA.length], pal, rnd, { gap: 2.8, top: 3, bottom: 36 });
+  lianas(p, rnd, LEAF.mahogany, 7, 42, 5 + v % 3, 36);
+}
+// Helecho gigante: tronco fino, oscuro y peludo, y arriba una corona chata de plumas que se arquean, con un brote enroscado en el medio.
+function drawFern(p, rnd, pal, bark, v) {
+  const top = [22, 25, 19, 27, 23][v % 5], bend = y => Math.sin((46 - y) / 13) * (v % 2 ? -1.6 : 1.4), cx = 16 + bend(top);
+  for (let y = top; y <= 45; y++) { const w = y > 42 ? 5 : 3, x0 = Math.round(16 + bend(y) - w / 2); for (let i = 0; i < w; i++) p.put(x0 + i, y, bark[Math.max(0, Math.min(4, Math.round(3.3 - i * 1.1 - ((y + i) % 3 === 0 ? 1 : 0) - (y < top + 6 ? 1 : 0))))]); }
+  for (const [a, len, lift] of [[-2.2, 11, 0], [-0.95, 11, 0], [2.95, 13, 0], [0.2, 13, 0], [-1.57, 10, 1], [-2.75, 14, 2], [-0.4, 14, 2]]) {
+    const A = a + (rnd() - 0.5) * 0.2, dx = Math.cos(A), dy = Math.sin(A);
+    for (let t = 0; t <= len; t += 0.4) {
+      const x = cx + dx * t, y = top + dy * t * 0.8 + t * t * 0.045, k = t / len, leaf = 3.6 * Math.sin(Math.PI * Math.min(1, k * 0.8 + 0.2));
+      for (let q = 1; q <= leaf; q++) if ((Math.floor(t * 1.4) + q) % 2 || q < 2) { p.put(Math.round(x), Math.round(y + q), pal[Math.max(0, Math.min(5, Math.round(1.7 + lift * 0.7 - q * 0.4 - dx * 0.6)))]); if (q < 2.4) p.put(Math.round(x), Math.round(y - q), pal[Math.max(0, Math.min(5, Math.round(2.8 + lift * 0.6 - dx * 0.6)))]); }
+      p.put(Math.round(x), Math.round(y), pal[Math.min(5, Math.round(3 + lift * 0.7 - (dx > 0.2 ? 0.8 : 0)))]);
+    }
+  }
+  const X = Math.round(cx); for (const [a, b, c] of [[0, -1, 3], [0, -2, 4], [1, -3, 4], [2, -2, 3]]) p.put(X + a, top + b - 1, pal[c]);
+}
 // Bananero: tallo de vainas secas y hojas anchas que salen de la punta, se arquean y cuelgan rajadas. El cacho cuelga con su flor morada.
 // La misma luz que la palmera y el roble: claro arriba a la izquierda, y por debajo de cada hoja, sombra honda.
 function drawBanana(p, rnd, pal, bark, snow, v, much) {
@@ -364,6 +411,12 @@ function drawTreePic(shape, leaves, v, hive, much = 0) {
   if (shape === 'saguaro') { const p = pic(32, 48); drawSaguaro(p, v, leaves.includes('-'), leaves.includes('+'), much, leaves === 'char'); return p; }
   if (shape === 'date') { const p = pic(32, 48); drawDate(p, rnd, pal, bark, v, much); return p; }
   if (shape === 'banana') { const p = pic(32, 48); drawBanana(p, rnd, pal, bark, snow, v, much); return p; }
+  if (shape === 'ceiba') { const p = pic(48, 62); drawCeiba(p, rnd, pal, bark, v); return p; }
+  if (shape === 'fern') { const p = pic(32, 48); drawFern(p, rnd, pal, bark, v); return p; }
+  if (shape === 'mahogany') {                                                // la caoba de la bóveda: copa cerrada y oscura, con lianas
+    const p = pic(32, 48); trunk(p, rnd, 16, 27, 45, 4, 6.4, bark, 'scale'); bough(p, rnd, 14, 33, -2.3, 9, 2, 0, bark); bough(p, rnd, 17, 32, -0.85, 9, 2, 0, bark);
+    crown(p, (v % 2 ? OAK : MAPLE)[v], pal, rnd, { gap: 2.6 }); lianas(p, rnd, pal, 5, 28, 2 + v % 3, 38); return p;
+  }
   if (shape === 'acacia') {
     const p = pic(40, 48), a = ACACIA[v % ACACIA.length];
     trunk(p, rnd, 20, 30, 45, 3, 5, bark);
@@ -401,7 +454,7 @@ export const treeFrame = (shape, leaves, v = 0, hive = false, pick = false, much
 
 // Sombra en el suelo, corrida hacia el sureste. Con la copa pelada, apenas la del tronco y las ramas.
 export const shadowFrame = (shape, bare) => kept(`S|${shape}|${bare}`, () => {
-  const rx = shape === 'acacia' ? 15 : shape === 'birch' ? 9 : shape === 'palm' || shape === 'date' ? 8 : shape === 'saguaro' ? 7 : 12, ry = 4, c = cv(rx * 2 + 4, ry * 2 + 4), x = c.getContext('2d');
+  const rx = shape === 'ceiba' ? 19 : shape === 'fern' ? 9 : shape === 'acacia' ? 15 : shape === 'birch' ? 9 : shape === 'palm' || shape === 'date' ? 8 : shape === 'saguaro' ? 7 : 12, ry = 4, c = cv(rx * 2 + 4, ry * 2 + 4), x = c.getContext('2d');
   x.fillStyle = bare ? 'rgba(24,26,66,0.15)' : 'rgba(18,24,52,0.3)';
   for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) if (Math.hypot((i + 0.5 - rx - 2) / rx, (j + 0.5 - ry - 2) / ry) + (nz(i / 3 | 0, j / 2 | 0, 31) - 0.5) * 0.3 < 1) x.fillRect(i, j, 1, 1);
   return c;
@@ -430,7 +483,7 @@ export const saplingFrame = (shape = 'oak', leaves = 'green0', stage = 0, pick =
     const h = stage ? 5 : 3, H = stage ? 11 : 5; for (let y = 0; y < H; y++) { const w = Math.round(y < h ? h * Math.sqrt(1 - ((h - y - 0.5) / h) ** 2) : h) || 1; for (let i = -w; i < w; i++) p.put(16 + i, 29 - H + y, (i + 60) % 3 === 0 && y % 3 === 1 ? SPINE[0] : CACTUS[Math.max(0, Math.min(5, Math.round(3 - i / h * 1.7 - ((i + 60) % 3 === 2 ? 1 : 0))))]); }
     return p;
   }
-  if (shape === 'palm' || shape === 'date' || shape === 'banana') { for (const [dx, len] of stage ? [[-1, 8], [1, 8], [-0.5, 9], [0.5, 9], [0.05, 8]] : [[-0.8, 4], [0.8, 4], [0.1, 5]]) for (let t = 0; t <= len; t += 0.5) { const x = 16 + dx * t, y = 28 - t * (1.5 - Math.abs(dx) * 0.4) + t * t * 0.09; p.put(Math.round(x), Math.round(y), pal[t > len * 0.5 ? 4 : 3]); p.put(Math.round(x), Math.round(y) + 1, pal[1]); } return p; }
+  if (shape === 'palm' || shape === 'date' || shape === 'banana' || shape === 'fern') { for (const [dx, len] of stage ? [[-1, 8], [1, 8], [-0.5, 9], [0.5, 9], [0.05, 8]] : [[-0.8, 4], [0.8, 4], [0.1, 5]]) for (let t = 0; t <= len; t += 0.5) { const x = 16 + dx * t, y = 28 - t * (1.5 - Math.abs(dx) * 0.4) + t * t * 0.09; p.put(Math.round(x), Math.round(y), pal[t > len * 0.5 ? 4 : 3]); p.put(Math.round(x), Math.round(y) + 1, pal[1]); } return p; }
   for (let y = y0 + 3; y <= 29; y++) { p.put(16, y, bark[y < y0 + 6 ? 1 : 3]); if (stage && y > y0 + 8) p.put(17, y, bark[1]); }
   if (bare) { for (const [y, a] of [[y0 + 7, -2.2], [y0 + 5, -0.9], [y0 + 4, -1.6]]) bough(p, rnd, 16, y, a, stage ? 6 : 3, 1, stage, BARK.twig, 0.45, 0.05); p.fine = y0 + 8; settleSnow(p, 0.5, 0); return p; }
   if (stage) crown(p, shape === 'birch' ? [[16, 18, 4, 5], [16, 12, 3, 5]] : shape === 'acacia' ? [[16, 14, 8, 2.6], [15, 11, 5, 2.4]] : [[16, 19, 6, 4], [12, 16, 4, 4], [20, 15, 4, 4], [16, 11, 4, 4]], pal, rnd, { tuft: 'small', gap: 1.8, top: 7, bottom: 23 });
@@ -439,7 +492,7 @@ export const saplingFrame = (shape = 'oak', leaves = 'green0', stage = 0, pick =
 });
 const CUT = P('a87848 c89a60 e0ba80 f0d6a2');
 export const stumpFrame = (shape = 'oak', snow = false, pick = false) => frame(`K|${shape}|${snow}`, pick, () => {
-  const p = pic(32, 20), bark = barkOf(shape), thin = shape === 'birch' || shape === 'palm' || shape === 'acacia' || shape === 'banana' || shape === 'date' || shape === 'saguaro', rx = thin ? 4.2 : 5.6, cy = 9;
+  const p = pic(32, 20), bark = barkOf(shape), thin = shape === 'birch' || shape === 'palm' || shape === 'acacia' || shape === 'banana' || shape === 'date' || shape === 'saguaro' || shape === 'fern', rx = thin ? 4.2 : 5.6, cy = 9;
   spill(p, 16.5, 17, rx + 5, 2, DIRT);
   for (const [a, b, d, e] of [[-1, 14, -6, 17], [1, 14, 6, 17], [-0.4, 15, -2.6, 18], [0.5, 15, 2.6, 18]]) for (let t = 0; t <= 1; t += 0.14) { const x = 16.5 + (a * rx * (1 - t) + d * t), y = b + (e - b) * t; p.put(Math.round(x), Math.round(y) - 1, bark[a < 0 ? 3 : 2]); p.put(Math.round(x), Math.round(y), bark[1]); }
   for (let y = cy; y <= 16; y++) for (let x = Math.round(16.5 - rx); x < 16.5 + rx; x++) {

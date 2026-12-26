@@ -39,7 +39,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Paredón de una cueva | 15 a 20 puntos de alto en la boca, y baja hacia los costados | `caveWalls` en `render/ground.js` |
 | Volcán | hasta 5 repisas sobre la sierra; óxido desde 0,3 | `coneShape` en `render/volcano.js` |
 | Agua | 8 puntos por casilla | `render/water.js` |
-| Árboles | 32x48 (acacia 40x48), 5 formas por especie; de lejos, el mismo dibujo a la mitad | `render/plants.js`, `render/plants-far.js` |
+| Árboles | 32x48 (acacia 40x48, ceiba 48x62), 5 formas por especie; de lejos, el mismo dibujo a la mitad | `render/plants.js`, `render/plants-far.js` |
 | Arbusto de bayas | unos 20x13 (lienzo de 32x24), 3 formas: poco más de una casilla | `render/plants.js` |
 | Piedras y minerales | 8 puntos por casilla, unos 14 de ancho, 3 estados de gastado | `cropOf` en `render/diggings.js` |
 | Hormiguero / madriguera / osera | 4 / 5 / 11 puntos de alto (el hormiguero, unos 7 de ancho: menos de una casilla) | `gather` en `render/diggings.js` |
@@ -69,6 +69,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Playa | `#e8d58a` | Montaña | `#7b7f87` |
 | Sabana | `#b9c35b` | Nieve | `#f2f4f7` |
 | Desierto | `#dca764` | Tierra radiactiva | `#8d8672` |
+| Selva (suelo) | `#2c7348` | Selva en la leyenda y la vista previa (`tag`) | `#1f6a4c` |
 | Cerezal (pasto) | `#7fb356` | Cerezal en la leyenda y la vista previa (`tag`) | `#eba6c0` |
 
 ### Agua, de la orilla a lo hondo (`src/render/water.js`)
@@ -136,6 +137,10 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - **El cactus gigante** (`drawSaguaro`) es un cilindro con costillas y espinas salteadas, apenas más claras que el verde: en filas parejas y blancas parecían una trama. Se arruga cuando hace días que no llueve, florece en primavera y no se mueve con el viento. La flor de la punta va suelta; una franja blanca corrida se leía como nieve.
 
 ![El desierto](img/desierto.jpg)
+
+- **La selva** (v361): el verde más oscuro y azulado del mapa. Se lee por pisos: la ceiba, más clara y más alta, asoma sobre la caoba oscura; debajo, helechos gigantes y bananeros. Las lianas (`lianas`) nacen del borde de abajo de la copa. En el piso van helechos y hojas anchas en vez de pasto (`tile` en `grass.js`).
+
+![La selva](img/selva.jpg)
 
 - **La copa son bochas de penachos**, no una mancha con ruido: cada penacho tiene lomo claro y base oscura, y se dibujan de arriba hacia abajo (`crown`). La bocha de adelante le hace sombra a la de atrás.
 - **El color sigue a la estación** (`foliage`): claro en primavera, hondo en verano, cada árbol con su tono en otoño, ramas peladas con nieve en invierno. En primavera y verano no hay árboles naranjas.

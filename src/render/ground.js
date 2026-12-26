@@ -15,15 +15,15 @@
 import { hash } from '../core/rng.js';
 import { B, BIOMES, RGB, FIRST_LAND } from '../world/biomes.js';
 import { vnoise as grid2, lerpArr } from './noise.js';
-import { noiseAt } from './lava-texture.js?v=360';
+import { noiseAt } from './lava-texture.js?v=361';
 import { hueShade } from './pixel-light.js';
-import { coneShape, coneSeed } from './volcano.js?v=360';
+import { coneShape, coneSeed } from './volcano.js?v=361';
 import { FARM } from '../world/farm.js';
 import { treeAt } from '../world/trees.js';
 import { slopeAt, RAMP_R } from '../world/height.js';
 import { onRock } from '../world/ground.js';
-import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=360';
-import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=360';
+import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=361';
+import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=361';
 
 export { GX };
 const PAD_ROCK = 26;                                           // puntos de más que se calculan alrededor: lo más alto que puede ser un paredón
@@ -42,6 +42,7 @@ SOIL[B.meadow] = ramp(RGB[B.meadow], [0.77, 0.87, 0.94, 1, 1.05, 1.11]);
 SOIL[B.forest] = ramp(RGB[B.forest], [0.74, 0.85, 0.93, 1, 1.06, 1.13]);
 SOIL[B.desert] = ramp(RGB[B.desert], [0.68, 0.8, 0.91, 1, 1.09, 1.18, 1.27]);
 SOIL[B.cherry] = ramp(RGB[B.cherry], [0.76, 0.86, 0.94, 1, 1.06, 1.12]);
+SOIL[B.jungle] = ramp(RGB[B.jungle], [0.66, 0.79, 0.9, 1, 1.09, 1.2]);
 SOIL[B.hills] = ramp(RGB[B.hills], [0.75, 0.86, 0.93, 1, 1.06, 1.13]);
 SOIL[B.waste] = ramp(RGB[B.waste] ?? [141, 134, 114], [0.62, 0.76, 0.88, 1, 1.1, 1.2]);
 const SICK = ramp([148, 156, 62], [0.6, 0.78, 0.94, 1.12, 1.32]);                                 // el musgo enfermo de la tierra radiactiva
@@ -323,7 +324,7 @@ function outcrops(OX, OY, bw, bh, level, mass, shore, wall, wallH, loose, vein, 
 // ¿Es tierra de desierto, contando las piedras sueltas y el oasis? El borde se mueve un poco para que no se vean las casillas.
 function warmAt(X, Y, s) {
   const x = clamp((X + (vnoise(X / 5, Y / 5, s + 145) - 0.5) * 9) >> 3, 0, W - 1), y = clamp((Y + (vnoise(X / 5, Y / 5, s + 146) - 0.5) * 9) >> 3, 0, H - 1);
-  return map.oasis?.[y * W + x] > 0 || map.bio[y * W + x] === B.desert;
+  return map.oasis?.[y * W + x] > 0 || map.bio[y * W + x] === B.desert || map.bio[y * W + x] === B.jungle;
 }
 function desertAt(X, Y, s, t, shade, fine, m) {
   const R = P.soil[B.desert], zone2 = vnoise(X / 70, Y / 52, s + 140) + (vnoise(X / 9, Y / 7, s + 141) - 0.5) * 0.12, sea = clamp((zone2 - 0.36) * 7, 0, 1) * clamp(0.35 + m * 1.1, 0, 1);
@@ -461,7 +462,7 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     const o = y * bw + x, L = shore[o];
     if (L < 0.3) { if (!white) px[(y - PAD) * cw + x - PAD] = P.soil[B.beach][2]; continue; }
     const X = OX + x, Y = OY + y, q = level[o], k = kind[o], out = (y - PAD) * cw + x - PAD;
-    if (white && (k === B.desert || ((!q || loose[o]) && warmAt(X, Y, s)))) continue;                                // en el desierto y sus oasis no cuaja la nieve
+    if (white && (k === B.desert || k === B.jungle || ((!q || loose[o]) && warmAt(X, Y, s)))) continue;                                // en la selva, el desierto y sus oasis no cuaja la nieve
     const big = vnoise(X / 26, Y / 26, s + 50), mid = vnoise(X / 7, Y / 7, s + 51), fine = noiseAt(X * 1.7 + 11, Y * 1.7);
     // ¿Hay un escalón más alto justo al norte? Entonces este punto es su paredón (o la sombra que deja al pie).
     let up = 0, step = 0;
@@ -643,6 +644,15 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
       const c = stampAt(X, Y, 19, 13, s + 76, 0.22, ['twig']);
       if (c) { px[out] = P.litter[0]; continue; }
       motif = stampAt(X, Y, 7, 6, s + 77, 0.2, ['tuft', 'blade', 'tuft2']);
+    } else if (k === B.jungle) {                                            // sombra, hojas que se pudren, raíces y algún rayo de sol que llega al piso
+      const lit = vnoise(X / 10, Y / 7, s + 84) + (fine - 0.5) * 0.3;
+      if (lit > 0.56) {
+        const c = stampAt(X, Y, 4, 3, s + 85, 0.7, ['leaf3', 'leaf', 'leaf2', 'leaf3']);
+        if (c) { px[out] = P.litter[clamp((c === 'a' ? 1 : 0) + (hash(X >> 2, Math.floor(Y / 3), s + 86) > 0.8 ? 1 : 0), 0, 3)]; continue; }
+        t -= 1;
+      } else if (vnoise(X / 3.4, Y / 2.6, s + 87) > 0.74) t += 1.5;
+      if (stampAt(X, Y, 13, 9, s + 88, 0.3, ['twig'])) { px[out] = P.earth[0]; continue; }
+      motif = stampAt(X, Y, 6, 5, s + 89, 0.34, ['tuft2', 'tuft', 'blade']);
     } else {                                                               // colinas: escaloncitos de tierra y lajas que asoman
       const terr = ((lie[o] * 95 + (vnoise(X / 13, Y / 13, s + 78) - 0.5) * 3.4) % 1 + 1) % 1, brk = vnoise(X / 10, Y / 6, s + 79);
       if (brk > 0.52) { if (terr < 0.13) t += 0.8; else if (terr > 0.84) t -= 1; }

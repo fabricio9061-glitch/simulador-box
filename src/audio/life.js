@@ -10,7 +10,7 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=360';
+import { settings } from '../core/settings.js?v=361';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -298,7 +298,7 @@ export function createSound(tilePx) {
         speak(id, b.asleep ? 'sleep' : id === 'human' ? (Math.random() < 0.6 ? 'hello' : 'call') : 'call', whoE(o), p.x, p.y, { loud: V.h * 0.9, gain: 0.85, force: true });
       } else if (o?.k && !o.gone && !o.dead && callOf(o.k, 'call')) speak(o.k, 'call', whoC(o), ...at(o), { loud: V.h * 0.85, gain: 0.8, force: true });
     },
-    brush(kind) { const t = sec(); if (t < brushAt) return; brushAt = t + 0.16; ui(kind === 'lower' ? 'splash' : kind === 'wet' || kind === 'cherry' ? 'rustle' : 'earth', 0.3); },
+    brush(kind) { const t = sec(); if (t < brushAt) return; brushAt = t + 0.16; ui(kind === 'lower' ? 'splash' : kind === 'wet' || kind === 'cherry' || kind === 'jungle' ? 'rustle' : 'earth', 0.3); },
     chime(big) {                                                          // llegó un aldeano: unas notas de kalimba que suben
       if (!eng.on) return;
       (big ? [62, 66, 69, 74, 78, 81] : [74, 81]).forEach((m, i) => eng.play({ t: 'note', id: 'kalimba', midi: m }, { at: eng.now + 0.25 + i * (big ? 0.13 : 0.09), gain: big ? 0.32 : 0.22, pan: (i % 2 ? 0.2 : -0.2), bus: 'ui', send: eng.bus.echoMusic, echo: 0.5, late: 2, must: true }));

@@ -9,8 +9,8 @@ import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { HD_Z } from './hd.js';
 import { vnoise } from './noise.js';
 import { hueShade } from './pixel-light.js';
-import { dugAt } from './ground.js?v=360';
-import { onCrag, onCliff } from './mountain.js?v=360';
+import { dugAt } from './ground.js?v=361';
+import { onCrag, onCliff } from './mountain.js?v=361';
 
 // Cómo es el pasto de cada bioma: matas por casilla, alto máximo (píxeles de arte), color propio mezclado con el del suelo.
 const KIND = {
@@ -18,6 +18,7 @@ const KIND = {
   [B.savanna]: { n: 3, h: 9, tint: [196, 190, 96], mix: 0.45 },
   [B.forest]: { n: 2, h: 5, tint: [64, 132, 52], mix: 0.3 },
   [B.cherry]: { n: 3, h: 6, tint: [104, 168, 72], mix: 0.35 },
+  [B.jungle]: { n: 3, h: 8, tint: [92, 190, 84], mix: 0.5 },              // helechos y hojas anchas en vez de pasto
   [B.hills]: { n: 3, h: 4, tint: [128, 146, 76], mix: 0.3 },
   [B.desert]: { n: 1, h: 6, tint: [168, 148, 84], mix: 0.7 },
   [B.waste]: { n: 1, h: 5, tint: [150, 150, 70], mix: 0.7 },
@@ -32,7 +33,7 @@ const css = (c, f = 1) => `rgb(${Math.min(255, c[0] * f) | 0},${Math.min(255, c[
 function palette(bio, season) {                               // de la raíz en sombra a la punta con sol
   const k = KIND[bio];
   let c = mix(RGB[bio], k.tint, k.mix);
-  const st = SEASON_TINT[season];
+  const st = bio === B.jungle ? null : SEASON_TINT[season];              // la selva está igual todo el año
   if (st) c = mix(c, st, st[3]);
   const tone = f => css(hueShade(c[0] | 0, c[1] | 0, c[2] | 0, f));
   return { blade: [tone(0.76), tone(0.85), tone(0.95), tone(1.08), tone(1.24)], seed: css(mix(c, [226, 200, 130], 0.7)), dirt: css(mix(RGB[bio], [150, 118, 78], 0.55), 0.92) };
@@ -57,6 +58,19 @@ function tile(bio, season, q, v, fr) {
   for (let t = 0; t < tufts; t++) roots.push([2 + Math.floor(r(t * 5) * 12), PAD + 4 + Math.floor(r(t * 5 + 1) * 11), t]);
   roots.sort((a, b) => a[1] - b[1]);                                // las de adelante tapan a las de atrás
   for (const [cx, by, t] of roots) {
+    if (bio === B.jungle) {
+      const L = Math.max(2, Math.round(k.h * HEIGHT[q] * (0.7 + r(t * 5 + 2) * 0.4)));
+      if (r(t * 5 + 3) < 0.7) for (const a of [-1, 1, -0.55, 0.6, 0.05]) for (let s = 0; s <= L; s++) {       // helecho: hojas de pluma en abanico, que se arquean
+        const u = s / L, px = Math.round(cx + a * s * 0.95 + sway * u * u), py = Math.round(by - s * (1.05 - Math.abs(a) * 0.45) + Math.abs(a) * u * u * L * 0.45), tone = Math.min(4, (a < 0.2 ? 2 : 1) + (u > 0.55 ? 1 : 0));
+        if (s % 2 && u < 0.9) { R(px, py + 1, P.blade[Math.max(0, tone - 1)]); R(px + (a < 0 ? 1 : -1), py - 1, P.blade[tone]); }
+        R(px, py, P.blade[Math.min(4, tone + (a < 0 ? 1 : 0))]);
+      } else for (const [a, h] of [[-2, 0.6], [2, 0.7], [0, 1]]) {                                              // mata de hojas anchas, cada una con su nervadura
+        const X = cx + a + (h === 1 ? sway : 0), Y = by - Math.round(L * h);
+        for (let y = Y + 2; y <= by; y++) R(cx + Math.round(a * (by - y) / (L * h + 1)), y, P.blade[0]);
+        R(X - 1, Y, P.blade[4]); R(X, Y, P.blade[2]); R(X + 1, Y, P.blade[2]); R(X - 1, Y + 1, P.blade[3]); R(X, Y + 1, P.blade[1]); R(X + 1, Y + 1, P.blade[1]); R(X, Y - 1, P.blade[3]); R(X, Y + 2, P.blade[1]);
+      }
+      continue;
+    }
     const H = Math.max(2, k.h * HEIGHT[q] * (0.7 + r(t * 5 + 2) * 0.5)), blades = 3 + q + Math.floor(r(t * 5 + 3) * 2);
     for (let s = 0; s < blades; s++) {                              // abanico: primero las de afuera, que se doblan, y al final las del medio
       const side = s % 2 ? 1 : -1, off = side * (1 - Math.floor(s / 2) * 2 / blades) * (0.55 + r(t * 9 + s) * 0.6), h = Math.max(2, Math.round(H * (1 - Math.abs(off) * 0.4) * (0.8 + r(t * 11 + s) * 0.35)));
@@ -122,7 +136,7 @@ function farLayer(grid, now) {
     if ((b === B.beach || b === B.desert || (b === B.waste && (grid.map.radDays?.[i] ?? 0) < 6 + hash(ty, tx, seed + 946) * 16) || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
     let pal = pals.get(b);
     if (!pal) {
-      const k = KIND[b], st = SEASON_TINT[season];
+      const k = KIND[b], st = b === B.jungle ? null : SEASON_TINT[season];
       let c0 = mix(RGB[b], k.tint, k.mix); if (st) c0 = mix(c0, st, st[3]);
       pal = { dark: [...mix(c0, [0, 0, 0], 0.24).map(Math.round), 255], tip: [...mix(c0, [236, 232, 150], 0.3).map(v => Math.min(255, Math.round(v * 1.06))), 255],
         dirt: [...mix(RGB[b], [146, 116, 76], 0.62).map(Math.round), 235], dirt2: [...mix(RGB[b], [130, 100, 66], 0.62).map(Math.round), 235] };

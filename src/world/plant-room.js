@@ -7,7 +7,7 @@ import { nearDen } from './ground.js';
 import { onShore } from './trees.js';
 import { covered } from './drawn-room.js';
 
-const HOME = new Set([B.forest, B.meadow, B.cherry]);
+const HOME = new Set([B.forest, B.meadow, B.cherry, B.jungle]);
 const trunk = (grid, i) => grid.tree[i] || grid.treeCutUntil[i];                   // un tocón también: ahí vuelve a crecer
 // ¿El dibujo de una mata en la casilla i se pisa con un árbol, una piedra u otra mata?
 // tight: solo lo grave. Acepta que tape el pie del árbol de atrás y que dos matas se toquen en diagonal, si no queda otro lugar.
