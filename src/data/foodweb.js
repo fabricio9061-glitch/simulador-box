@@ -40,6 +40,10 @@ export const FOODWEB = {
   swallow: { name: 'Golondrina', level: 2, eats: ['fly', 'butterfly', 'bee', 'hopper'] },
   bat: { name: 'Murciélago', level: 2, eats: ['fly', 'butterfly', 'hopper', 'cricket'] },
   monkey: { name: 'Mono', level: 2, eats: ['frutos', 'hojas', 'bayas', 'caterpillar', 'cricket', 'hopper'] },
+  parrot: { name: 'Loro', level: 1, eats: ['frutos', 'semillas', 'hojas'] },   // con el pico abre nueces y cocos
+  sloth: { name: 'Perezoso', level: 1, eats: ['hojas'] },
+  toucan: { name: 'Tucán', level: 2, eats: ['frutos', 'semillas', 'bayas', 'huevos', 'caterpillar', 'cricket', 'hopper', 'heron', 'parrot'] },   // roba huevos y pichones de los nidos solos
+  piranha: { name: 'Piraña', level: 2, eats: ['carroña', 'algas', 'carpa', 'tadpole', 'fly'], kind: 'pfish', sp: 5 },   // sobre todo limpia lo que se murió en el agua
   anteater: { name: 'Oso hormiguero', level: 2, eats: ['ant'] },
   crab: { name: 'Cangrejo', level: 2, eats: ['algas', 'turtle', 'carroña'] },   // las tortuguitas recién nacidas
   turtle: { name: 'Tortuga marina', level: 2, eats: ['algas', 'sardina', 'lisa'] },
@@ -48,17 +52,17 @@ export const FOODWEB = {
   fox: { name: 'Zorro', level: 3, eats: ['rabbit', 'chicken', 'mouse', 'frog', 'duck', 'crab', 'turtle', 'tortoise', 'huevos', 'bayas', 'snake'] },   // a la víbora la caza a veces (y se arriesga a que lo pique)
   snake: { name: 'Serpiente', level: 3, eats: ['mouse', 'rabbit', 'chicken', 'frog', 'duck', 'crab', 'tortoise', 'huevos'] },   // a una persona la muerde solo para defenderse
   owl: { name: 'Búho', level: 3, eats: ['mouse', 'rabbit', 'frog', 'bat', 'swallow', 'cricket', 'hopper'] },
-  heron: { name: 'Garza', level: 3, eats: ['frog', 'tadpole', 'carpa', 'trucha'] },   // la cazadora de ranas: las prefiere; si no hay, un pez de la orilla
-  trucha: { name: 'Trucha', level: 3, eats: ['carpa', 'tadpole', 'frog', 'fly'], kind: 'pfish', sp: 1 },
+  heron: { name: 'Garza', level: 3, eats: ['frog', 'tadpole', 'carpa', 'trucha', 'piranha'] },   // la cazadora de ranas: las prefiere; si no hay, un pez de la orilla
+  trucha: { name: 'Trucha', level: 3, eats: ['carpa', 'piranha', 'tadpole', 'frog', 'fly'], kind: 'pfish', sp: 1 },
   caballa: { name: 'Caballa', level: 3, eats: ['sardina', 'krill'], kind: 'pfish', sp: 3 },
   // 4 · superpredadores
   wolf: { name: 'Lobo', level: 4, eats: ['cow', 'sheep', 'goat', 'deer', 'rabbit', 'boar', 'pig', 'duck', 'crab', 'carroña', 'fox'] },   // al zorro lo mata si lo agarra (le compite la comida)
   bear: { name: 'Oso', level: 4, eats: ['cow', 'sheep', 'deer', 'rabbit', 'boar', 'pig', 'human', 'duck', 'crab', 'bayas', 'miel', 'carroña', 'wolf', 'fox'] },   // lobos y zorros: rara vez (sobre todo los chicos; los grandes se defienden)
-  jaguar: { name: 'Jaguar', level: 4, eats: ['deer', 'boar', 'rabbit', 'pig', 'fox', 'monkey', 'turtle', 'tortoise', 'anteater', 'caiman', 'human', 'carroña'] },
-  caiman: { name: 'Cocodrilo', level: 4, eats: ['carpa', 'trucha', 'frog', 'tadpole', 'cricket', 'duck', 'monkey', 'caiman', 'human', 'rabbit', 'deer', 'pig', 'boar', 'sheep', 'goat', 'mouse', 'fox', 'chicken'] },   // el cocodrilo de verdad come sobre todo peces y bichos; aves, de vez en cuando
+  jaguar: { name: 'Jaguar', level: 4, eats: ['deer', 'boar', 'rabbit', 'pig', 'fox', 'monkey', 'sloth', 'parrot', 'toucan', 'turtle', 'tortoise', 'anteater', 'caiman', 'human', 'carroña'] },
+  caiman: { name: 'Cocodrilo', level: 4, eats: ['carpa', 'trucha', 'piranha', 'frog', 'tadpole', 'cricket', 'duck', 'monkey', 'sloth', 'parrot', 'toucan', 'caiman', 'human', 'rabbit', 'deer', 'pig', 'boar', 'sheep', 'goat', 'mouse', 'fox', 'chicken'] },   // el cocodrilo de verdad come sobre todo peces y bichos; aves, de vez en cuando
   shark: { name: 'Tiburón', level: 4, eats: ['sardina', 'lisa', 'caballa', 'duck', 'turtle', 'whale', 'human', 'deer', 'cow', 'sheep', 'goat', 'pig', 'boar', 'rabbit', 'fox', 'monkey', 'jaguar', 'anteater', 'wolf', 'bear'] },   // todo lo que entra al mar
-  eagle: { name: 'Águila', level: 4, eats: ['rabbit', 'mouse', 'chicken', 'snake', 'duck', 'frog', 'crab', 'turtle', 'tortoise', 'monkey', 'owl', 'caiman', 'carpa', 'carroña'] },
-  human: { name: 'Persona', level: 5, eats: ['cultivos', 'bayas', 'miel', 'cow', 'sheep', 'goat', 'pig', 'chicken', 'deer', 'boar', 'rabbit', 'carpa', 'trucha', 'sardina', 'lisa', 'caballa'] },
+  eagle: { name: 'Águila', level: 4, eats: ['rabbit', 'mouse', 'chicken', 'snake', 'duck', 'frog', 'crab', 'turtle', 'tortoise', 'monkey', 'sloth', 'parrot', 'toucan', 'owl', 'caiman', 'carpa', 'piranha', 'carroña'] },
+  human: { name: 'Persona', level: 5, eats: ['cultivos', 'bayas', 'miel', 'cow', 'sheep', 'goat', 'pig', 'chicken', 'deer', 'boar', 'rabbit', 'carpa', 'trucha', 'piranha', 'sardina', 'lisa', 'caballa'] },
   // carroñeros y descomponedores
   vulture: { name: 'Buitre', level: 4, eats: ['carroña'], scavenger: true },
   fly: { name: 'Mosca', level: 1, eats: ['carroña', 'nectar', 'pasto', 'sangre'], bug: true, scavenger: true },
@@ -69,12 +73,12 @@ export const CAUSE = {
   lobo: 'wolf', oso: 'bear', zorro: 'fox', serpiente: 'snake', jaguar: 'jaguar', cocodrilo: 'caiman', tiburón: 'shark',
   águila: 'eagle', búho: 'owl', buitre: 'vulture', garza: 'heron', golondrina: 'swallow', murciélago: 'bat', rana: 'frog', pato: 'duck',
   gallina: 'chicken', trucha: 'trucha', carpa: 'carpa', caballa: 'caballa', tortuga: 'turtle', 'oso hormiguero': 'anteater', cazado: 'human',
-  carneada: 'human', soldados: 'human', mono: 'monkey', ballena: 'whale', cangrejo: 'crab', jabalí: 'boar', cerdo: 'pig',
+  tucán: 'toucan', piraña: 'piranha', pirañas: 'piranha', carneada: 'human', soldados: 'human', mono: 'monkey', ballena: 'whale', cangrejo: 'crab', jabalí: 'boar', cerdo: 'pig',
 };
 
 export const eats = (a, b) => !!FOODWEB[a]?.eats.includes(b);
 export const predatorsOf = b => Object.keys(FOODWEB).filter(a => eats(a, b));
 // Presas de una especie dentro de un conjunto dado (por ejemplo, las especies de la granja/monte: SPECIES).
 export const preyIn = (a, ids) => (FOODWEB[a]?.eats ?? []).filter(b => ids.includes(b));
-// El pez de cada especie (pond-life: sp 0..4).
-export const FISH_ID = ['carpa', 'trucha', 'sardina', 'caballa', 'lisa'];
+// El pez de cada especie (pond-life: sp 0..5).
+export const FISH_ID = ['carpa', 'trucha', 'sardina', 'caballa', 'lisa', 'piranha'];

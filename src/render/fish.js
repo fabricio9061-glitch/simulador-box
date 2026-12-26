@@ -1,8 +1,8 @@
 // El pez de costado: el varado, el muerto y el del ícono son todos este mismo dibujo. (El que salta o coletea: fish-leap.js.)
 // (Bajo el agua, visto desde arriba, lo pinta swimmers.js.)
-import { R, px, line, put, bake, origin } from './rig-kit.js?v=363';
-import { tones } from './pixel-light.js?v=363';
-import { flesh } from './flesh.js?v=363';
+import { R, px, line, put, bake, origin } from './rig-kit.js?v=364';
+import { tones } from './pixel-light.js?v=364';
+import { flesh } from './flesh.js?v=364';
 
 // mojarra, trucha, sardina, caballa y lubina, cada una con su lomo, su costado, su panza y su dibujo
 export const FISHES = [
@@ -11,6 +11,7 @@ export const FISHES = [
   { back: '#2f5a8c', base: '#b4cbdc', belly: '#f4f6f4', fin: '#7f9cb4', mark: 'line', dark: '#3f6c9c' },
   { back: '#1f5f74', base: '#8fc0c8', belly: '#f0f4ee', fin: '#d9b84c', mark: 'tiger', dark: '#1d4858' },
   { back: '#4a5862', base: '#aab6ba', belly: '#eceeea', fin: '#74838c', mark: 'line', dark: '#5c6a74' },
+  { back: '#47525e', base: '#98a4aa', belly: '#e0552f', fin: '#c83a26', mark: 'spots', dark: '#2c343e' },
 ];
 // Pinta el pez con el medio del cuerpo en (0, 0). L: largo sin la cola; h: medio alto. o: { arch (curva del cuerpo), flick (la cola),
 // flip (panza arriba), dead, sp }. fade: cómo cambia cada color (los muertos se apagan).

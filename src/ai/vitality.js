@@ -56,8 +56,8 @@ export const ILLS = {
   botulismo: { name: 'botulismo', sp: ['duck', 'heron'], r: 0, touch: 0, wild: 0.0015, grow: 0.3, heal: 0.22, dmg: 0.45, imm: 40, weak: true, hunger: 1, when: 'botulismo' },
   // Gripe aviar: los patos la llevan casi sin síntomas y se la pasan en la bandada; a las rapaces y a los buitres, que
   //   comen aves enfermas o muertas, les ataca la cabeza y los mata.
-  gripe: { name: 'gripe aviar', sp: ['duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow'], r: 1.6, touch: 0.003, wild: 0.0004, grow: 0.18, heal: 0.24, dmg: 0.3, imm: 60, cough: true, hunger: 1.1,
-    sev: { duck: 0.35, swallow: 0.8, heron: 0.9, owl: 1.6, eagle: 1.6, vulture: 1.4 }, when: 'gripe' },
+  gripe: { name: 'gripe aviar', sp: ['duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'parrot', 'toucan'], r: 1.6, touch: 0.003, wild: 0.0004, grow: 0.18, heal: 0.24, dmg: 0.3, imm: 60, cough: true, hunger: 1.1,
+    sev: { parrot: 0.9, toucan: 0.9, duck: 0.35, swallow: 0.8, heron: 0.9, owl: 1.6, eagle: 1.6, vulture: 1.4 }, when: 'gripe' },
   // Fiebre amarilla: la traen los mosquitos del monte en verano y otoño; los monos (como los carayá de Misiones y
   //   Corrientes) caen enfermos de a varios en la misma tropa y muchos se mueren.
   amarilla: { name: 'fiebre amarilla', sp: ['monkey'], r: 3, touch: 0.0012, wild: 0.0004, grow: 0.25, heal: 0.2, dmg: 0.5, imm: 9999, cough: false, fever: true, hunger: 1.1, when: 'mosquitos' },
@@ -267,10 +267,10 @@ export function vitalitySystem(ctx) {
 // Quiénes lo tienen: todos los que tienen mente y vida propia menos el krill (un superindividuo: cada uno vale por miles,
 // sin cabeza para el estrés) y los insectos (viven días).
 const NO_BODY = new Set(['krill', 'ring', 'fish', 'stranded']);
-const WINGS = new Set(['duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'bat']);
+const WINGS = new Set(['parrot', 'toucan', 'duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'bat']);
 const FINS = new Set(['pfish', 'shark', 'whale', 'tadpole', 'turtle']);
 // De sangre caliente y sin cueva ni sur: sienten el frío de la nevada a la intemperie.
-const WARM = new Set(['duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'monkey', 'jaguar', 'anteater']);
+const WARM = new Set(['parrot', 'toucan', 'sloth', 'duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'monkey', 'jaguar', 'anteater']);
 export const hasBody = c => !!c && !c.gone && c.e != null && !!c._H && !NO_BODY.has(c.k);
 function critterVital(w, c, tick) {
   let v = c.vt;

@@ -6,17 +6,17 @@
 // · el águila, el buitre, el búho, la golondrina y el murciélago, en vuelo, vistos de frente: cada ala es un brazo con
 //   hombro, muñeca y punta; la mano va atrasada respecto del brazo (un resorte), así al aletear el ala se curva como una
 //   de verdad, al planear las puntas se flexionan con el aire, al girar se ladean y en picada se pliegan.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=363';
-import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=363';
-import { flesh } from './flesh.js?v=363';
-import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=363';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=364';
+import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=364';
+import { flesh } from './flesh.js?v=364';
+import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=364';
 
 // ------------------------------------------------------------- de costado (body.js, dos patas)
-const leg2 = (x, o) => [{ x, front: false, near: false, dx: 0.6, dy: o.dy, a: o.a, b: o.b, c: o.c ?? 0.4, w: o.w ?? 1, w2: 1, paw: o.paw ?? 3 },
+export const leg2 = (x, o) => [{ x, front: false, near: false, dx: 0.6, dy: o.dy, a: o.a, b: o.b, c: o.c ?? 0.4, w: o.w ?? 1, w2: 1, paw: o.paw ?? 3 },
   { x: x - 0.5, front: false, near: true, dx: 0, dy: o.dy, a: o.a, b: o.b, c: o.c ?? 0.4, w: o.w ?? 1, w2: 1, paw: o.paw ?? 3 }];
 // La cabeza: redonda y con luz, coronilla y mejilla de otro tono, ojo con brillo, pico de dos tonos (ganchudo en las rapaces).
 // o: { r, beak, bw, bw2, by, hook, cere, eye: [dx, dy], eyeC, iris, extra }
-function birdHead(o) {
+export function birdHead(o) {
   return (B, P, x, y, a) => {
     const c = P.col, g = B.gape;
     if (g > 0.15) snout(x + o.r * 0.6, y + 0.8, a + g * 0.6, o.beak * 0.9, 0.9, 0.6, shade(c.beak, 0.7));
@@ -29,7 +29,7 @@ function birdHead(o) {
     o.extra?.(B, P, x, y, a);
   };
 }
-function foldWing(B, P) {                                                // el ala plegada sobre el flanco, las puntas pasando la cola
+export function foldWing(B, P) {                                                // el ala plegada sobre el flanco, las puntas pasando la cola
   const [x0, y0] = B.spine[3], [x1, y1] = B.spine[0], r = P.r[2], f = B.fluff ?? 0, C = P.col;
   const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, o = P.wingOver ?? 2;
   wingFold(x0 + ux * (P.wingIn ?? 0.6), y0 + uy * (P.wingIn ?? 0.6) - r * (P.wingUp ?? 0.18), x1 + ux * o, y1 + uy * o + (P.wingTip ?? 0), r * 0.78 + f, { cov: C.cov ?? C.wing, wing: C.wing, tip: C.wingTip ?? shade(C.wing, 0.7), spec: C.spec });
@@ -172,23 +172,23 @@ const SW_P = { hipX: -1.5, shX: 2, hipH: 2.2, shH: 3, r: [1.5, 1.8, 1.9, 1.7], n
   over: (B, P) => { foldWing(B, P); const T = B.tail; line(T[1].x, T[1].y + 1, T[3].x - 1, T[3].y + 1.5, P.col.back, 1); },   // la cola en tijera
 };
 const SW_COL = { base: '#2f49a0', back: '#24397f', belly: '#f0e6d8', bellyAt: 0.05, head: '#2f49a0', crown: '#24397f', headD: '#141c48', beak: '#1c1a22', far: '#141018', near: '#262030', paw: '#262030', farPaw: '#141018', cov: '#3a58b4', wing: '#27397c', wingTip: '#1a2450', rim: '#0a0e28' };
-function perched(c, s, t, o, P0, COL, mode, extra) {
+export function perched(c, s, t, o, P0, COL, mode, extra) {
   if (!s.body) s.body = newBody(P0);
   if (!s.P) s.P = { ...P0, col: COL };
   const P = s.P, B = s.body, face = c.face ?? 1;
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
-  stepBody(B, P, { mode, step: s.step, v: s.v * 32, slope: 0, look: extra?.look ?? [0, 0, 0], tear: extra?.tear ?? 0, gape: 0 }, s.dt);
+  stepBody(B, P, { mode, step: s.step, v: s.v * 32, slope: 0, look: extra?.look ?? [0, 0, 0], tear: extra?.tear ?? 0, gape: 0, perch: (extra?.low ?? 2) > 2 }, s.dt);
   B.shut = blink(s, t, 2, 6); B.rouse = !!extra?.rouse;
-  const W = extra?.W ?? 30, H = extra?.H ?? 26, ox = W / 2, oy = H - 2;
-  const key = bodyKey(B) + (B.shut ? 1 : 0) + (B.rouse ? 1 : 0) + mode;
-  const img = bake(s, key, W, H, () => paintBody(B, P, ox, oy, { over: () => { if (mode === 'eat') carrion(B, ox, oy); P.over?.(B, P); } }), COL.rim);
+  const W = extra?.W ?? 30, H = extra?.H ?? 26, ox = W / 2, oy = H - (extra?.low ?? 2);                 // low: lo que cuelga por debajo de las patas (la cola larga)
+  const key = bodyKey(B) + (B.shut ? 1 : 0) + (B.rouse ? 1 : 0) + mode + (extra?.key ?? '');
+  const img = bake(s, key, W, H, () => paintBody(B, P, ox, oy, { over: () => { if (mode === 'eat') carrion(B, ox, oy); P.over?.(B, P); extra?.over?.(B, P); } }), COL.rim);
   return { img, ax: ox, ay: oy };
 }
 function carrion(B, ox, oy) { const x = B.head[0] + 1; voval(x, -1.4, 3.6, 1.6, { base: '#7a5434', back: '#8e6844', belly: '#c8a988' }); R(Math.round(x - 1), -2, 3, 1, '#a83c30'); px(Math.round(x), -2, '#d8705c'); }   // la presa o la carroña, en el suelo
 
 // ------------------------------------------------------------- en vuelo, de frente
 // sp: { body: [rx, ry], arm, hand, chord, col: { body, belly, wing, wing2, tip, head }, head(x, y, s), tail(x, y, s), membrane }
-const FLY = {
+export const FLY = {
   eagle: { body: [2.3, 3.6], arm: 5, hand: 6.6, chord: 4.4, n: 6, slot: 0.8, col: { body: '#6b4526', back: '#7a5230', belly: '#7e5632', cov: '#7a5230', wing: '#583a20', fly: '#49301c', tip: '#33211a', tail: '#f2f0ea', tailTip: '#dcdcda' }, tail: [4.4, 1.8],
     head: (x, y) => { voval(x + 0.5, y - 0.6, 2.1, 2, { base: '#f6f3ec', belly: '#dedcd8' }); px(x - 1, y - 1, '#241a14'); px(x + 1, y - 1, '#241a14'); px(x, y, '#eab040'); px(x, y + 1, '#c07e22'); } },
   vulture: { body: [2.4, 3.4], arm: 5.5, hand: 7, chord: 4.8, n: 7, slot: 1, col: { body: '#302a2e', back: '#3e363a', belly: '#3a3236', cov: '#3e363a', wing: '#2c262a', fly: '#d8d2c8', tip: '#1b171b', tail: '#2c262a' }, tail: [3, 1.8],
@@ -243,7 +243,7 @@ export function flyBody(c, s, t, sp, ctl) {
 
 // ------------------------------------------------------------- a quién le toca qué
 const sgn = v => (v > 0 ? 1 : v < 0 ? -1 : 0);
-function turning(s) {
+export function turning(s) {
   const a = Math.atan2(s.vz, s.vx);
   let d = a - (s.hd ?? a);
   if (d > PI) d -= 2 * PI; else if (d < -PI) d += 2 * PI;

@@ -46,12 +46,15 @@ export const DEFENSE = {
   monkey: { hit: 2, did: 'me mordió', ally: 0.7, allyDid: 'la tropa me corrió a los gritos y a los mordiscos' },
   crab: { hit: 0.6, did: 'me apretó con la pinza' },
   heron: { hit: 2, did: 'me tiró picotazos' },
+  parrot: { hit: 2, did: 'me mordió con el pico' },
+  toucan: { hit: 1, did: 'me tiró picotazos' },
+  sloth: { hit: 5, did: 'me clavó las garras' },
   whale: { hit: 60, did: 'me dio un coletazo', ally: 0.5 },
   vulture: { hit: 2, did: 'me picoteó' },
   shark: { hit: 40, did: 'me mordió' },
 };
 // La vida de las criaturas, con la misma vara.
-export const BODY = { jaguar: 140, caiman: 140, anteater: 70, eagle: 26, owl: 14, monkey: 18, crab: 2, heron: 12, whale: 3000, duck: 6, vulture: 26, shark: 300, turtle: 90, tortoise: 40, frog: 1.5, bat: 0.6, swallow: 0.6 };
+export const BODY = { jaguar: 140, caiman: 140, anteater: 70, eagle: 26, owl: 14, monkey: 18, crab: 2, parrot: 6, toucan: 5, sloth: 22, heron: 12, whale: 3000, duck: 6, vulture: 26, shark: 300, turtle: 90, tortoise: 40, frog: 1.5, bat: 0.6, swallow: 0.6 };
 const ALLIED = { wolf: 'la manada', boar: 'la piara', pig: 'los otros cerdos', cerdoli: 'la piara', cow: 'las otras vacas', monkey: 'la tropa', whale: 'las otras ballenas' };
 
 let G = null;
@@ -196,7 +199,7 @@ export function learnedThreat(w, e, o, tick) {
 }
 
 // ---- la víbora pica al que la pisa o la molesta (cada 10 ticks, desde systems/ai.js) ----
-const GROUND = new Set(['jaguar', 'anteater', 'monkey', 'caiman']);
+const GROUND = new Set(['jaguar', 'anteater', 'monkey', 'caiman', 'sloth']);
 export function snakeGuard(w, rng, tick) {
   if (tick % 10) return;
   let snakes = null;

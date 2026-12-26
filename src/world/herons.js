@@ -61,7 +61,7 @@ function preyAt(list, o, far = 1) {
     let id, r;
     if (c.k === 'frog' && (c.s === 'sit' || c.s === 'jump' || c.s === 'flee') && (c.z ?? 0) < 0.4) { id = 'frog'; r = 2.4 * far; }
     else if (c.k === 'tadpole') { id = 'tadpole'; r = 2 * far; }
-    else if (c.k === 'pfish' && (c.sp === 0 || (c.sp === 1 && (c.sz ?? 1) < 0.6)) && !(c.hide > 0)) { id = c.sp === 0 ? 'carpa' : 'trucha'; r = 2.2 * far; }   // carpas y truchas chicas
+    else if (c.k === 'pfish' && (c.sp === 0 || ((c.sp === 1 || c.sp === 5) && (c.sz ?? 1) < 0.7)) && !(c.hide > 0)) { id = c.sp === 0 ? 'carpa' : c.sp === 5 ? 'piranha' : 'trucha'; r = 2.2 * far; }   // carpas y truchas chicas
     else continue;
     const d = Math.hypot(c.x - o.x, c.y - o.y);
     if (d > r) continue;
@@ -71,7 +71,7 @@ function preyAt(list, o, far = 1) {
   return best;
 }
 const NECK = 0.62, CREEP = 0.035;                                         // hasta dónde llega el pico, y el paso cuando acecha
-const ODDS = { frog: 0.3, tadpole: 0.4, carpa: 0.45, trucha: 0.35 };   // la rana muchas veces la ve venir y se tira al agua
+const ODDS = { frog: 0.3, tadpole: 0.4, carpa: 0.45, trucha: 0.35, piranha: 0.35 };   // la rana muchas veces la ve venir y se tira al agua
 
 export function heronStep(grid, rng, o, tick, env) {
   const list = grid.critters, L = grid.lakes[o.L];

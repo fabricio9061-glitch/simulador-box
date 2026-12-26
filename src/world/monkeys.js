@@ -29,7 +29,7 @@ import { encounter, view, standing, metRecently, winsText } from '../ai/rank.js'
 const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
 const TROOP_MAX = 14;
 const NAMES = ['del Río', 'del Barranco', 'de la Higuera', 'del Claro', 'de las Lianas', 'del Cerro', 'Grande', 'del Sauce', 'Vieja', 'del Arroyo'];
-const EAT_TREE = [0.75, 0.85, 0.65, 0.3];                                // en cada estación: cuánta fruta y brote hay en los árboles
+export const EAT_TREE = [0.75, 0.85, 0.65, 0.3];                                // en cada estación: cuánta fruta y brote hay en los árboles
 // La fruta de verdad que cuelga de los árboles (world/harvest.js): la misma que cosechan los aldeanos. De la planta come la que
 // se abre con las manos y los dientes; la nuez y el coco son duros, y a la palmera y al cactus no se trepa (sí come lo que cae).
 const HARD = new Set(['walnut', 'coconut']);
@@ -69,7 +69,6 @@ function treeHere(grid, o) {
 // Come del árbol donde está. Primero la fruta madura, si tiene; si no, hojas y brotes: cada árbol tiene lo suyo por día
 // (según la estación) y se gasta. Si la tropa lo dejó pelado, ese día ya no da más. o.fr: lo que tiene en la mano (el dibujo).
 function browse(grid, o, tick, season) {
-  const day = Math.floor(tick / TICKS_PER_DAY), B = grid.browse?.day === day ? grid.browse : (grid.browse = { day, m: new Map() });
   const t = treeHere(grid, o); o.fr = null;
   if (t < 0) return false;
   const p = plantOf(grid, t);
@@ -81,9 +80,15 @@ function browse(grid, o, tick, season) {
     return true;
   }
   if (p?.tree && softFruit(p) && (o.mem?.food ?? []).some(f => f.k === 'frutos' && Math.hypot(f.x - t % grid.w, f.y - ((t / grid.w) | 0)) < 3)) { forget(o, 'food', t % grid.w, (t / grid.w) | 0); o.noT = t; o.noAt = tick + DAY; }   // venía por la fruta y ya no hay: mañana será
-  const used = B.m.get(t) ?? 0;
+  if (!browseTree(grid, t, tick, season)) return false;
+  o.fr = 'leaf';
+  return true;
+}
+// Un bocado de hojas, semillas o brotes del árbol t: lo que da por día es uno solo para monos, perezosos, loros y tucanes.
+export function browseTree(grid, t, tick, season) {
+  const day = Math.floor(tick / TICKS_PER_DAY), m = (grid.browse?.day === day ? grid.browse : (grid.browse = { day, m: new Map() })).m, used = m.get(t) ?? 0;
   if (used >= EAT_TREE[season] * 0.6) return false;
-  B.m.set(t, used + 0.03); o.fr = 'leaf';
+  m.set(t, used + 0.03);
   return true;
 }
 const DANGER = new Set(['fox', 'wolf', 'snake', 'bear']);
@@ -110,9 +115,9 @@ function say(grid, key, tick, wait, x, y, text, color = '#f2e0b8') {
   floatText(x, y, text, color);
 }
 const SPINY = new Set(['palm', 'saguaro', 'date', 'fern']);
-const monkeyTree = (grid, i) => !!grid.tree[i] && !grid.fire?.[i] && !SPINY.has(treeAt(grid, i)?.[0]);
+export const monkeyTree = (grid, i) => !!grid.tree[i] && !grid.fire?.[i] && !SPINY.has(treeAt(grid, i)?.[0]);
 // Un árbol cerca de (x, y) (radio r), o -1.
-function treeNear(grid, rng, x, y, r) {
+export function treeNear(grid, rng, x, y, r) {
   for (let k = 0; k < 30; k++) {
     const tx = Math.floor(x + (rng() - 0.5) * 2 * r), ty = Math.floor(y + (rng() - 0.5) * 2 * r);
     if (ty >= 3 && grid.inside(tx, ty) && monkeyTree(grid, ty * grid.w + tx)) return ty * grid.w + tx;
@@ -129,7 +134,7 @@ function treeFar(grid, rng, x, y) {
 // Ir a un árbol: si está cerca, saltando de rama en rama; si está lejos, bajan y van caminando (y después trepan).
 // Por el tronco: para bajar, va por la rama hasta el tronco y baja pegado a él; para subir, camina hasta la base y trepa.
 // o.via: los puntos del camino (x, y, z) antes del destino final (tx, ty, tz). o.climb: está subiendo o bajando por el tronco.
-function trunkAt(grid, i) { const x = i % grid.w, y = (i / grid.w) | 0; return [x + 0.5 + treeJitter(x, y), y + 0.95]; }
+export function trunkAt(grid, i) { const x = i % grid.w, y = (i / grid.w) | 0; return [x + 0.5 + treeJitter(x, y), y + 0.95]; }
 function trunkUnder(grid, o) {                                           // el tronco del árbol donde está el mono
   const ty = Math.floor(o.y - 0.5); let best = null, bd = 1.2;
   for (const dy of [0, 1]) for (let dx = -1; dx <= 1; dx++) {
@@ -151,9 +156,9 @@ function climbDown(grid, o, x = null, y = null) {
 // El camino hasta una rama del árbol t: de rama en rama si está cerca y abajo no hay agua (un mono no salta un lago); si no,
 // baja por el tronco, camina por tierra rodeando los lagos y trepa por el tronco del otro. Deja o.via y el destino; devuelve
 // cómo va ('jump' por el aire, 'up' desde el suelo, 'walk' caminando) o null si por tierra no se llega.
-function routeBranch(grid, o, t, minZ = 0) {
+export function routeBranch(grid, o, t, minZ = 0, hop = 8) {
   const [bx, by, b0] = branch(grid, t, o), bz = Math.max(b0, minZ);
-  if (o.z > 0.3 && Math.hypot(bx - o.x, by - o.y) < 8 && lineDry(grid, o.x, o.y, bx, by)) { o.via = null; o.tx = bx; o.ty = by; o.tz = bz; return 'jump'; }
+  if (o.z > 0.3 && Math.hypot(bx - o.x, by - o.y) < hop && lineDry(grid, o.x, o.y, bx, by)) { o.via = null; o.tx = bx; o.ty = by; o.tz = bz; return 'jump'; }
   const tr = trunkAt(grid, t), top = o.z > 0.3 ? trunkUnder(grid, o) : null, [fx, fy] = top ?? [o.x, o.y];
   const walk = groundVia(grid, fx, fy, tr[0], tr[1] + 0.04);
   if (!walk) return null;
@@ -163,7 +168,7 @@ function routeBranch(grid, o, t, minZ = 0) {
 }
 // Avanza por el camino: devuelve true al llegar al destino final. En el suelo, si el agua le cortó el paso (el lago creció),
 // se para: o.stuck queda en true para que busque otro camino.
-function trek(grid, o, v) {
+export function trek(grid, o, v) {
   o.climb = false; o.stuck = false;
   const [x, y, z] = o.via?.length ? o.via[0] : [o.tx, o.ty, o.tz];
   const vertical = Math.hypot(x - o.x, y - o.y) < 0.05 && Math.abs(z - o.z) > 0.05;
@@ -214,7 +219,7 @@ function branch(grid, i, o) {
   return [x + (h - 0.5) * 0.5, y + 0.02, z * (0.62 + h * 0.25)];
 }
 // Bosque para monos: casillas de bosque con árbol (cuántas hay, y un punto al azar).
-function forestSample(grid, rng, n = 400) {
+export function forestSample(grid, rng, n = 400) {
   const out = []; const { bio } = grid.map;
   for (let k = 0; k < n; k++) { const i = Math.floor(rng() * bio.length); if (isWood(bio[i]) && monkeyTree(grid, i)) out.push(i); }
   return out;
@@ -436,7 +441,7 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
   if (t < 0) { t = treeFar(grid, rng, o.x, o.y); if (t >= 0) { T.x = t % grid.w + 0.5; T.y = ((t / grid.w) | 0) + 0.5; T.hx = T.x; T.hy = T.y; } }   // se quemó o talaron su bosque: la tropa se muda
   if (t < 0 || !goTree(grid, o, t)) o.t = 60;
 }
-function bushNear(grid, x, y, r) {
+export function bushNear(grid, x, y, r) {
   const cx = Math.floor(x), cy = Math.floor(y);
   let best = -1, bd = r + 1;
   for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {

@@ -23,7 +23,7 @@ import { burst, floatText } from '../core/fx.js';
 
 export const HAND_Z = 0.95;                                             // a qué altura lo tiene la mano
 const G = 0.05, SAFE = 0.36;                                            // gravedad (casillas por tick²) y golpe que no lastima
-const BIRDS = new Set(['owl', 'eagle', 'vulture', 'heron', 'swallow']);
+const BIRDS = new Set(['parrot', 'toucan', 'owl', 'eagle', 'vulture', 'heron', 'swallow']);
 const FLIES = new Set([...BIRDS, 'bat', 'duck']);
 const FISH = new Set(['pfish', 'tadpole']);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -64,7 +64,7 @@ export function grabbable(w, grid, t) {
   if (t.b) return t.b.gone || (t.b.k === 'bee' && t.b.s === 'in') ? null : { b: t.b };
   let c = t.c;
   if (!c || c.gone || c.away || c.k === 'ring' || c.k === 'stranded' || c.k === 'fish') return null;
-  if (c.young && c.mom && !c.mom.gone && (c.inMouth || c.s === 'carried' || c.k === 'bat' || ((c.k === 'monkey' || c.k === 'anteater') && Math.hypot(c.x - c.mom.x, c.y - c.mom.y) < 0.4))) c = c.mom;
+  if (c.young && c.mom && !c.mom.gone && (c.inMouth || c.s === 'carried' || c.k === 'bat' || ((c.k === 'monkey' || c.k === 'sloth' || c.k === 'anteater') && Math.hypot(c.x - c.mom.x, c.y - c.mom.y) < 0.4))) c = c.mom;
   return { c };
 }
 export function lift(w, grid, o) {
@@ -76,12 +76,12 @@ export function lift(w, grid, o) {
 }
 // Lo que dice al sentirse en el aire (se oye, no se escribe).
 const CRY = { cow: '¡Muu!', sheep: '¡Bee!', goat: '¡Bee!', pig: '¡Oinc!', cerdoli: '¡Oinc!', boar: '¡Oinc!', deer: '¡Fff!', chicken: '¡Coo!', rabbit: '¡Iii!', mouse: '¡Ii!', wolf: '¡Grrr!', fox: '¡Grrr!', bear: '¡GRA!', snake: '¡Sss!', human: '¡Ay!',
-  duck: '¡Cuac!', frog: 'croac', monkey: '¡Kek!', jaguar: '¡Rrraa!', caiman: '¡Jjjss!', heron: '¡Craaa!', vulture: '¡Craaa!', eagle: '¡Kiii!', owl: '¡Uh-uuh!', bat: '¡Tsii!', swallow: '¡Tsii!', whale: '¡Uuuup!' };
+  duck: '¡Cuac!', frog: 'croac', monkey: '¡Kek!', parrot: '¡Raaac!', toucan: '¡Croc!', sloth: '¡Iii!', jaguar: '¡Rrraa!', caiman: '¡Jjjss!', heron: '¡Craaa!', vulture: '¡Craaa!', eagle: '¡Kiii!', owl: '¡Uh-uuh!', bat: '¡Tsii!', swallow: '¡Tsii!', whale: '¡Uuuup!' };
 function yelp(w, o, p) { const t = CRY[o.e != null ? w.get(o.e, 'Species').id : (o.c ?? o.b).k]; if (t) floatText(p.x, p.y - (o.e != null ? 1 : 0.7), t); }
 
 // La mano está en (x, y) del mapa: el ser cuelga de ella. Va por cuadro de pantalla, no por tick: también con el juego en pausa.
 // Queda más abajo cuanto más alto es (LOW): los dedos lo toman del lomo o de la cabeza, sin taparlo.
-const LOW = { frog: 0.2, tadpole: 0.1, pfish: 0.2, crab: 0.27, owl: 0.55, eagle: 0.62, vulture: 0.65, heron: 0.9, monkey: 0.65, jaguar: 0.58, anteater: 0.55, whale: 1.3, shark: 0.55 };
+const LOW = { frog: 0.2, tadpole: 0.1, pfish: 0.2, crab: 0.27, owl: 0.55, eagle: 0.62, vulture: 0.65, heron: 0.9, monkey: 0.65, sloth: 0.55, parrot: 0.5, toucan: 0.5, jaguar: 0.58, anteater: 0.55, whale: 1.3, shark: 0.55 };
 const lowOf = (w, o) => {
   if (o.b) return 0.15;
   if (o.c) return (LOW[o.c.k] ?? 0.38) * (o.c.young ? 0.6 : 1);
@@ -218,7 +218,7 @@ function settle(grid, c, i, wet, tick) {
   const here = wet ? grid.lakes?.[grid.lakeId?.[i]] ?? null : null, k = c.k;
   c.prey = null; c.preyE = null; c.via = null; c.t = 20; c.tx = c.x; c.ty = c.y; c.stuck = 0; c.shore = null; c.offWay = null;
   if (FISH.has(k)) { if (here) { c.L = here.id; c.s = 'swim'; } else if (k === 'pfish') c.s = 'flop'; c.hide = 0; return; }
-  if (c.young && c.mom && !c.mom.gone && k !== 'jaguar' && k !== 'monkey') { if (k === 'caiman' && c.s !== 'float') c.s = 'float'; c.out = wet ? 0 : 1; return; }   // la cría vuelve sola con su madre
+  if (c.young && c.mom && !c.mom.gone && k !== 'jaguar' && k !== 'monkey' && k !== 'sloth') { if (k === 'caiman' && c.s !== 'float') c.s = 'float'; c.out = wet ? 0 : 1; return; }   // la cría vuelve sola con su madre
   switch (k) {
     case 'duck': {
       if (c.eggs || (here && !here.sea)) { if (here && !c.eggs) c.L = here.id; c.s = 'idle'; return; }   // con huevos, vuelve a su nido
@@ -232,6 +232,8 @@ function settle(grid, c, i, wet, tick) {
     case 'eagle': case 'owl': case 'vulture':
       if (c.home >= 0) [c.tx, c.ty, c.tz] = (k === 'vulture' ? cliffPerch : perchOf)(grid, c.home, c.sex === 'F');
       c.z = 0.1; c.s = 'home'; return;
+    case 'parrot': case 'toucan': c.z = 0.1; c.on = null; c.next = null; c.fr = null; if (c.nest) c.s = 'nest'; else c.s = 'fly'; return;
+    case 'sloth': c.s = 'lost'; c.goal = null; c.fr = null; c.out = 1; return;
     case 'swallow': c.z = 0.1; c.s = 'home'; return;
     case 'bat': c.z = 0.1; c.s = 'home'; return;
     case 'heron': {

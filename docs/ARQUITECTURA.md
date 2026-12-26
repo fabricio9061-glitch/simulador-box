@@ -114,6 +114,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Un bioma nuevo va **al final** de `BIOMES`. Trampa: por eso el índice ya no dice la altura. No compares con `>= B.hills`; solo vale `>= FIRST_LAND`. Para "donde hay bosque", `isWood`.
 - Para sumar uno hay que darle valor en cada tabla por bioma (`grep -rn "B.cherry" src` las muestra todas): si falta en `COST` o en `bear-den.js` la cuenta da `NaN`.
 
+### Los animales de la selva (v364)
+
+- `world/jungle-birds.js` (loro y tucán), `world/sloths.js` y `world/piranhas.js`. Los tres se llaman desde `critters.js` (paso, día, susto, ficha, soltar).
+- El hueco del nido es `holeOf(grid, árbol)`: `c.home` es la casilla del árbol. Se elige con `covered`, que cuenta las copas de adelante: si el tronco no se ve, el hueco quedaría dibujado sobre las hojas de otro árbol. Lo pinta `hollow` en `bird-nests.js`; el que está adentro (`c.sit` o `s: 'nest'`) se dibuja solo como cabeza.
+- La piraña es un `pfish` con `sp: 5` (`PIRANHA`). Al agregar una especie de pez hay que alargar `TOPS`, `FISHES`, `FISH_LEN` (critters.js), la lista de largos de `dead.js`, `FISH_SP` y `FISH_ID`.
+- La cría del perezoso no se dibuja aparte: la madre la lleva en `c._kid`.
+
 ### La selva (`world/jungle.js`, v361)
 
 - Va en `map.painted`, igual que el desierto: `placeJungle` elige el lugar al crear la isla, y una partida de antes no la tiene hasta que la pintan. `isWood` la cuenta como bosque.
