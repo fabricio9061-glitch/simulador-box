@@ -1,5 +1,3 @@
-import { BIOMES } from '../world/biomes.js';
-
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -188,7 +186,7 @@ const TIPS = {
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t.id === 'human' ? ' key' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, god: 'divine', view: 'view' };
 const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, la balanza, bombas, meteoritos y volcanes',
-  build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', view: 'Cámara, resumen, interfaz mínima y leyenda del mapa' };
+  build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', view: 'Cámara, aldea, resumen, olores, planos e interfaz mínima' };
 const BRUSHES = [1, 3, 6, 10];
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');   // celular (vertical u horizontal)
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -279,7 +277,7 @@ export function buildPanel(el, ui) {
         ROLES.map(r => `<button class="fchip" data-r="${r.id}">${r.label}</button>`).join('')}</div>
         ${strip('', '')}<p class="empty" hidden>No hay ninguna especie con ese nombre</p>`;
     } else if (id === 'view') {
-      body = `<div class="filters"><div class="legend">${BIOMES.map(b => `<span><i style="background:${b.tag ?? b.color}"></i>${b.name}</span>`).join('')}</div></div>
+      body = `<div class="filters"><span class="flab">Elegí qué ver en el mapa</span></div>
         ${strip(ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${landIcon(v.icon) ?? iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join(''))}`;
     } else {
       const list = TOOLS.filter(t => t.cat === id);
