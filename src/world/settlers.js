@@ -16,10 +16,10 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=351';
-import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=351';
+import { temperOf, seatLeader } from './society.js?v=352';
+import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=352';
 import { relation } from './diplomacy.js';
-import { SOME } from './claims.js?v=351';
+import { SOME } from './claims.js?v=352';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
@@ -48,6 +48,7 @@ export function leaveGoal(w, root, v, e, tick, people, adults) {
   push(((v.approval ?? 0.6) - 0.5) * -0.9, 'acá se vive mal', true);
   if (w.get(e, 'Sick')?.kind === 'radiacion') push(0.3, 'la tierra está envenenada', true);
   if ((n.hunger ?? 1) < 0.3) push(0.12, 'pasa hambre', true);
+  { const P = w.get(e, 'Brain').place; if (P?.fear > 0.5) push(Math.min(0.25, (P.fear - 0.3) * 0.3), `hay ${P.why} cerca`, true); }   // (safe-place.js)
   const L = v.leader != null && w.has(v.leader, 'Health') ? v.leader : null;
   if (L != null && L !== e) {
     const LF = w.get(L, 'Sex')?.sex === 'F', kin = kinWord(w, L, e);
@@ -101,15 +102,17 @@ function party(w, v, e, adults) {
 
 // Dónde: un claro donde entre un pueblo, al que se llegue caminando, lejos de los demás, con agua dulce y monte cerca y sin peligros. Al curioso
 // le gusta más lejos; nadie va adonde recuerda haber visto un lobo.
-export function chooseSite(w, grid, root, v, e, rng, near = null) {   // near: que quede al lado de esto (la veta que quiere el rey)
+export function chooseSite(w, grid, root, v, e, rng, near = null, safe = null) {   // near: que quede al lado de esto (la veta que quiere el rey). safe: { dread, max }, cuando escapan de un lugar peligroso (safe-place.js)
   const towns = allVillages(root).filter(t => t.center), m = mindOf(w, e), mem = w.get(e, 'Brain').mem?.danger ?? [], W = grid.w, found = [];
-  for (let k = 0; k < (near ? 12000 : 500) && found.length < 40; k++) {
+  for (let k = 0; k < (near ? 12000 : safe ? 3000 : 500) && found.length < 40; k++) {
     const c = grid.randomTile(rng, [B.meadow, B.savanna, B.forest, B.cherry]);
     if (!c) break;
     const [x, y] = c, d = Math.hypot(x - v.center[0], y - v.center[1]);
     if (near && Math.hypot(x - near[0], y - near[1]) > 15) continue;
     if (d > 95 || !grid.passable(x, y) || towns.some(t => Math.hypot(t.center[0] - x, t.center[1] - y) < territoryRadius(t) + GAP)) continue;
     if (nearDen(grid, x, y, 9) || rockIn(grid, x, y, [-6, 6, -7, 5]) || waterIn(grid, x, y, CASTLE_AIR) || lavaNear(grid, x, y, 14) >= 0 || eruptingNear(grid, x, y, 30) >= 0) continue;
+    const dread = safe ? safe.dread(x, y) : 0;
+    if (safe && (dread > safe.max || nearestVolcano(grid, x, y, 22))) continue;
     let free = 0, trees = 0, food = 0;
     for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
       if (!grid.inside(x + dx, y + dy)) continue;
@@ -122,7 +125,7 @@ export function chooseSite(w, grid, root, v, e, rng, near = null) {   // near: q
     const water = nearestWater(grid, x, y, 26);
     if (!water) continue;                                             // sin agua dulce a mano no hay pueblo
     const danger = mem.filter(q => Math.hypot(q.x - x, q.y - y) < 10).length, vol = nearestVolcano(grid, x, y, 20);
-    found.push([Math.min(1, trees / 25) + Math.min(1, food / 5) * 0.8 + free / 169 - Math.hypot(water[0] - x, water[1] - y) / 26 - danger * 0.5 - (vol ? 0.8 : 0) - Math.abs(d - 35 - m.curious * 35) / 60, x, y]);
+    found.push([Math.min(1, trees / 25) + Math.min(1, food / 5) * 0.8 + free / 169 - Math.hypot(water[0] - x, water[1] - y) / 26 - danger * 0.5 - (vol ? 0.8 : 0) - dread * 2 - Math.abs(d - (safe ? 32 : 35 + m.curious * 35)) / 60, x, y]);
   }
   found.sort((a, b) => b[0] - a[0]);
   for (const [, x, y] of found.slice(0, 12)) if (findPath(grid, v.center[0], v.center[1], x, y, { adjacent: true, maxNodes: 20000 })) return [x, y];

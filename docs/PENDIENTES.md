@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-26, con la v351 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-26, con la v352 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -38,6 +38,7 @@ Todo lo pedido hasta el 25 de diciembre está publicado. Lo que sigue son ideas 
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- Los aldeanos que buscan un lugar seguro (v352): si se van cuando corresponde, o les falta o les sobra miedo. Se probó en las semillas 2026, 11 y 777 con grupos de 1 a 8, al pie del volcán, entre lobos y con osos en el camino, y cuatro o cinco días sin peligro especial. No se probó con un pueblo ya grande, con varios reinos a la vez ni un año entero. En dos pruebas intermedias murió gente en el viaje por jabalíes; desde que se defienden por el camino, las muertes bajaron, pero viajar sigue teniendo su riesgo.
 - Los gestos de juntar (v351): si le gustan. Se vieron en el juego con naranjas, cerezas, cocos, dátiles, bananas, bayas, menta y miel; girasoles, tunas y las demás hierbas usan los mismos gestos, pero no se los miró en una partida. De lejos (zoom menor a 2,5) solo se ve la bolsa, no el gesto.
 - Los monos y la fruta (v348): si le gusta cómo se ve y si comen mucho o poco. Se probó 10 días en las semillas 2026 (dos veces), 11 y 777: comieron cerezas, naranjas, bananas y manzanas, y no se murió ninguno. Con aldeanos que cosechan los mismos árboles y en invierno no se probó. La nuez y el coco no los comen del árbol, porque son duros.
 - Jabalíes bravos y madres que defienden (v347): si los ve tan agresivos como los imagina, o les falta o les sobra. Se probó con encuentros armados en 11 especies y con ocho días en las semillas 2026, 11 y 777 con 12 aldeanos. Los encuentros con personas dependen de cuán cerca del pueblo vivan los jabalíes: en unas islas pasan seguido y en otras casi nunca. Falta ver de cerca, en una partida normal, a la mona, la osa hormiguera, la jaguar y la garza defendiendo a los suyos, y al cerdolí de varias generaciones. Guardias y aldeanos contra animales: probado con jabalí, vaca, lobo, oso, zorro, jaguar y pato; falta contra el cocodrilo y el águila, y en un pueblo grande con cuartel.

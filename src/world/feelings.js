@@ -73,6 +73,7 @@ export function emotionOf(w, e, tick) {
   if (mood?.why?.includes('se siente solo')) add('tristeza', 0.25 + 0.3 * m.social, 'se siente solo');
   if (mood?.why?.includes('pasa hambre')) add('tristeza', 0.4, 'pasa hambre');
   if (partner != null && awake(w, partner) && !b.inside && near(w, e, partner, 1.8) && (j === 'Leisure' || j === 'Mate' || !b.job)) add('amor', 0.3 + 0.3 * m.social + 0.2 * Math.max(0, opinion(w, e, partner)), `está con ${nameOf(w, partner)}`);
+  if (b.place?.fear > 0.5 && b.place.why) add('miedo', Math.min(0.8, b.place.fear * 0.6), `hay ${b.place.why} cerca de donde vive`);   // (safe-place.js)
   if (j === 'Comfort') add('amor', 0.45, 'acompaña a alguien que está mal');
   if (j === 'Leisure' && (b.job.phase == null || b.job.t > 20)) add('alegria', (n.fun ?? 0) * (0.4 + 0.3 * m.social) - (mood?.stress ?? 0) * 0.4, young ? 'está jugando' : 'pasa un buen rato');
   if (j === 'Watch') add('curioso', 0.3 + 0.4 * m.curious, 'quiere aprender el oficio');
