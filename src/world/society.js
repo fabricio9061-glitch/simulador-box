@@ -3,7 +3,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { childrenOf, nameOf } from './family.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { factionOf } from './kingdoms.js';
-import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=361';
+import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=362';
 
 // Orden social: quien manda (votado, heredero o nombrado por el rey, ver realm.js), su carácter y la aprobación del pueblo.
 // carácter: justo (+aprobación), generoso (mucha aprobación, se trabaja un poco menos), tirano (-aprobación, se trabaja más).
@@ -85,6 +85,7 @@ function targetApproval(w, village) {
   }
   t -= (hungry / people.length) * 0.4 + (homeless / people.length) * 0.2 + Math.min(0.15, grieving * 0.03);
   let houses = 0; for (const h of village.huts) if ((w.get(h, 'Structure')?.level ?? 1) > 1) houses++;
+  t -= (village.cruel ?? 0) * 0.45;                                   // los que echó o mandó matar quien manda (orders.js)
   t += Math.min(0.1, houses * 0.03);                                  // buenas casas
   if (village.leader != null) t += TEMPERS[temperOf(w, village.leader)].approval;
   t += Math.min(0.1, (store?.items?.gold ?? 0) * 0.01);              // el tesoro de oro enorgullece al pueblo

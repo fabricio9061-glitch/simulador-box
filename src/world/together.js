@@ -21,8 +21,8 @@ import { SKILLS, skill, practice } from './skills.js';
 import { fireOf } from './human-needs.js';
 import { bigKind, KINDS } from './build.js';
 import { feel } from './feelings.js';
-import { humOf, kin, gap, fit, tally } from './brawl.js?v=361';
-import { temperOf } from './society.js?v=361';
+import { humOf, kin, gap, fit, tally } from './brawl.js?v=362';
+import { temperOf } from './society.js?v=362';
 
 const TPD = TICKS_PER_DAY;
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -289,7 +289,7 @@ export function togetherText(w, e, tick) {
   const alive = Object.entries(H.hands ?? {}).filter(([o]) => w.has(+o, 'Health')), owe = alive.filter(([, n]) => n > 0).map(([o]) => nameOf(w, +o)), give = alive.filter(([, n]) => n <= -2).map(([o]) => nameOf(w, +o));
   if (owe.length) out.push(`${list(owe.slice(0, 3))} ${owe.length > 1 ? 'le dieron' : 'le dio'} una mano con una obra, y la quiere devolver.`);
   if (give.length) out.push(`Siente que siempre ayuda a ${list(give.slice(0, 2))} y que no se lo devuelven.`);
-  const V = vowOf({ hum: H }, tick); if (V) out.push(`En la reunión se comprometió a ${ASK[V.what]}.`);
+  const V = vowOf({ hum: H }, tick); if (V && !V.by) out.push(`En la reunión se comprometió a ${ASK[V.what]}.`);
   else if (H.met && !H.met.join && tick - H.met.at < 2 * TPD) out.push(`Fue a la reunión y no se sumó: los otros querían ${ASK[H.met.what]}.`);
   if (H.fight?.made) out.push(`Hizo las paces con ${H.fight.name}.`);
   if (H.tale && tick - H.tale.at < 4 * TPD) out.push(`Junto al fuego, ${H.tale.from} le contó ${H.tale.t}.`);

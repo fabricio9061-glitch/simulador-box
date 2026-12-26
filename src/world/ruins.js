@@ -8,7 +8,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { BUILD, bigKind, demolish } from './build.js';
 
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, joinRealm } from './realm.js?v=361';
+import { realmId, joinRealm } from './realm.js?v=362';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
 
