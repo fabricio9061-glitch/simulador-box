@@ -1,61 +1,61 @@
 import { B } from '../world/biomes.js';
-import { markOf, marked } from './marks.js?v=376';
+import { markOf, marked } from './marks.js?v=377';
 import { wetAt as inWater } from '../world/anywhere.js';
-import { SWING } from '../world/brawl.js?v=376';
+import { SWING } from '../world/brawl.js?v=377';
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=376';
-import { drawMine } from './mine.js?v=376';
-import { drawBearDen } from './bear-den.js?v=376';
+import { drawCave } from './caves.js?v=377';
+import { drawMine } from './mine.js?v=377';
+import { drawBearDen } from './bear-den.js?v=377';
 import { fruitLevel } from '../world/harvest.js';
-import { settings } from '../core/settings.js?v=376';
-import { drawBorders } from './borders.js?v=376';
-import { drawWallPiece, GROUND } from './walls.js?v=376';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=376';
+import { settings } from '../core/settings.js?v=377';
+import { drawBorders } from './borders.js?v=377';
+import { drawWallPiece, GROUND } from './walls.js?v=377';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=377';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=376';
+import { drawHoneyDrip } from './insects.js?v=377';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=376';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=376';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=377';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=377';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=376';
+import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=377';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { humanRig, humanFar } from './rig-human.js?v=376';
-import { dressed } from './realm-cloth.js?v=376';
-import { drawFlag } from './flags.js?v=376';
+import { humanRig, humanFar } from './rig-human.js?v=377';
+import { dressed } from './realm-cloth.js?v=377';
+import { drawFlag } from './flags.js?v=377';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=376';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=376';
+import { framed } from './build-kit.js?v=377';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=377';
 import { heads } from '../world/farewell.js';
-import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=376';
+import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=377';
 
-import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=376';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=376';
-import { ruinFrame, ruinPier, ruinPlaza, scorchedHouse, stubFrame } from './ruins.js?v=376';
-import { stubLeft } from '../world/ruins.js?v=376';
+import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=377';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=377';
+import { ruinFrame, ruinPier, ruinPlaza, scorchedHouse, stubFrame } from './ruins.js?v=377';
+import { stubLeft } from '../world/ruins.js?v=377';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame, bloody } from './dead.js?v=376';
-import { tallItems, drawTall } from './flowers.js?v=376';
+import { drawDead, heapFrame, bloody } from './dead.js?v=377';
+import { tallItems, drawTall } from './flowers.js?v=377';
 import { termiteItems, drawTermite } from './termites.js';
-import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=376';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=376';
+import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=377';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=377';
 import { searNow } from '../world/sear.js';
-import { markItems, drawMark } from './landmarks.js?v=376';
+import { markItems, drawMark } from './landmarks.js?v=377';
 import { lookOf, coldAt } from '../world/frost.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=376';
-import { treeGuests, drawGuests } from './in-trees.js?v=376';
+import * as CRITTERS from './critters.js?v=377';
+import { treeGuests, drawGuests } from './in-trees.js?v=377';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -72,6 +72,7 @@ let snowy = 0;                                                                //
 const PIXEL = TILE / 8;
 // Dónde se dibujó cada ser corrido de su casilla (para que al tocarlo se elija el que se ve).
 export let drawnAt = new Map();
+const kidSize = f => Math.round((0.42 + 0.36 * Math.min(1, f)) * 20) / 20;   // el que crece de a poco (el elefante): de recién nacido, menos de la mitad
 const BUILDINGS = new Set(['barracks', 'smithy', 'mill', 'healer', 'storage', 'granary', 'apiary', 'tavern', 'press']);
 // Copia achicada píxel a píxel (vecino más cercano), para dibujar crías y animales chicos con el mismo tamaño de píxel.
 const shrunk = new WeakMap();
@@ -296,7 +297,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const hd = (species === 'human' || hasAnimalHD(species)) && cam.z >= HD_Z;   // de cerca: aldeano 32x32, animales 32x24
     // Un píxel del sprite mide siempre lo mismo: medio píxel del arte de los edificios (así un aldeano tiene el alto de una puerta
     // y una vaca el largo de un cuarto de casa). Crías y especies chicas se achican en el dibujo, no en el píxel.
-    const shrink = (young ? 0.65 : 1) * (SPECIES[species].scale ?? 1), scale = PIXEL * cam.z * (hd ? 0.5 * BODY : BODY_FAR);
+    const shrink = (!young ? 1 : SPECIES[species].grows ? kidSize(w.get(e, 'Age').ticks / (SPECIES[species].adultDays * TICKS_PER_DAY)) : 0.65) * (SPECIES[species].scale ?? 1), scale = PIXEL * cam.z * (hd ? 0.5 * BODY : BODY_FAR);
     const phase = (e * 977) % 3000;                                           // cada animal con su propio ritmo
     const air = mover?.aloft, high = air ? (air.lz + (air.z - air.lz) * Math.min(1, alpha)) * TILE * cam.z : 0;   // lo levantaron (world/powers.js): su sombra queda en el suelo
     const cx = cam.x + p.x * TILE * cam.z, floor = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z, by = floor - high;

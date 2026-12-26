@@ -42,12 +42,13 @@ const SP = {
   goat: { walk: [WALK, 4, 1], run: [TROT, 6, 2], breath: 2.4, nerv: 0.6, tail: 'wag', ears: true },
   boar: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.6, nerv: 0.5, tail: 'chain', a0: Math.PI, wiggle: true },
   pig: { walk: [TROT, 4, 1], run: [GALLOP, 5, 2], breath: 2.8, nerv: 0.3, tail: 'chain', a0: Math.PI, wiggle: true },
+  elephant: { walk: [WALK, 5, 1], run: [WALK, 7, 1], breath: 3.4, nerv: 0.4, tail: 'flag', ears: true },
   cerdoli: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.7, nerv: 0.6, tail: 'chain', a0: Math.PI, wiggle: true },
   bear: { walk: [AMBLE, 5, 1], run: [GALLOP, 7, 2], breath: 3.6, nerv: 0.2 },
 };
 
 // Lo propio de cada especie (ai/ethology.js), hecho postura. Mientras camina hacia el lugar, camina.
-const HOOVED = new Set(['boar', 'pig', 'cerdoli', 'cow', 'deer', 'goat', 'sheep']);   // los que rascan el suelo y embisten con la cabeza
+const HOOVED = new Set(['elephant', 'boar', 'pig', 'cerdoli', 'cow', 'deer', 'goat', 'sheep']);   // los que rascan el suelo y embisten con la cabeza
 const OWN = {
   DigNest: (sp, j, mv) => mv ? null : j.eat ? 'tear' : j.t ? 'dig' : 'sniff',
   RaidBurrow: (sp, j, mv) => !mv && j.eat ? 'tear' : null,
@@ -69,6 +70,10 @@ const OWN = {
   Lick: (sp, j, mv) => mv ? null : j.t ? 'lick' : 'idle',
   Browse: (sp, j, mv) => mv ? null : sp === 'goat' ? 'rear' : 'reach',
   DustBath: (sp, j, mv) => mv ? null : 'dust',
+  EatBranch: (sp, j, mv) => mv ? null : j.push ? 'butt' : j.down ? 'graze' : 'reach',   // el elefante (ai/elephants.js)
+  TrunkBath: (sp, j, mv) => mv ? null : 'spray',
+  Vigil: (sp, j, mv) => mv ? null : 'touch',
+  Greet: (sp, j, mv) => mv ? null : 'touch',
   Crow: (sp, j) => j.sing ? 'crow' : 'proud',
   Tidbit: (sp, j, mv) => mv ? null : j.came ? 'alert' : 'peck',
   Wash: () => 'wash',

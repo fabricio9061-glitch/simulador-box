@@ -107,6 +107,15 @@ export const SPECIES = {
     gestationDays: 10, restAfterBirth: 1.4, litter: [2, 3], twinChance: 0, condNeeded: 0.55,   // una puesta por año, si viene comiendo bien (10 días de huevos + 14 de descanso)
     colors: ['#7a5a30', '#6a6a38', '#8a4a2a', '#5a5a48'], spot: '#d8c070',
   },
+  // Elefante de la sabana: vive en familias de hembras emparentadas que sigue a la más vieja; el macho grande anda solo o con
+  // otros machos. Come sin parar pasto, hojas, ramas y corteza, y a veces voltea un árbol para comérselo (ai/elephants.js).
+  elephant: {
+    name: 'Elefante', names: { M: 'Elefante', F: 'Elefanta', youngM: 'Elefantito', youngF: 'Elefantita' }, diet: 'grass', walk: 0.045, run: 0.095, scale: 2,
+    thirstDays: 1.8, hungerDays: 1, energyDays: 1.1, napAt: 0.25, alert: 0.4, shelter: 'tree', herd: true, guards: 45, maxHp: 700, maxAgeDays: 330, adultDays: 36, grows: true,
+    nocturnal: false, sight: 9, meat: 500, wallows: true, bite: 2,         // no transpira: se embarra y abanica las orejas
+    rut: 'colmillos', gestationDays: 20, restAfterBirth: 1.6, litter: [1, 1], twinChance: 0.01,   // casi dos años de preñez y una cría cada cuatro o cinco
+    colors: ['#8b8683', '#7e7b7d', '#978b80', '#857a72'], spot: '#5e5856',
+  },
   human: {
     name: 'Aldeano', names: { M: 'Hombre', F: 'Mujer', youngM: 'Niño', youngF: 'Niña' }, diet: 'village', opensGates: true, walk: 0.05, run: 0.09,
     hungerDays: 3.5, energyDays: 1.3, thirstDays: 2.4, maxHp: 100, maxAgeDays: 300, adultDays: 20,
