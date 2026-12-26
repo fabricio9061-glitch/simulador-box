@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-26, con la v377 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-26, con la v378 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -45,6 +45,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- La ficha de los reinos (v378): si se entiende y si le falta algo. Se probó con cuatro reinos, 3 días en las semillas 2026, 11 y 777, en PC y en celular simulado, y guardando y abriendo la partida. La guerra, la alianza, el permiso y el encargo se armaron a mano; las caravanas salieron solas. Sin ver: una rebelión en la ficha, muchos reinos juntos (más de cuatro) y un celular de verdad.
 - El botón Aldea (v375): si le resulta cómodo recorrerlas de a una. Se probó con tres aldeas en la semilla 2026, en PC y en celular simulado; falta con muchos pueblos y en un celular de verdad.
 - El vistazo hacia atrás (v359): si ahora le parece natural. Se miró en 7 aldeanos distintos (rey, trenza, rodete, casco, viejo, chico), caminando y parados, y en el juego.
 - Las cestas (v353): si le gusta cómo se ven, y si son muchas o pocas. Se probó de 3 a 5 días con 10 aldeanos en 2026, 11 y 777: a los 3 días la mitad ya tiene una (en 777, con jabalíes encima, una o dos). Que se rompan después de 30 viajes pesados se probó por separado, no en una partida larga.
@@ -169,6 +170,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 
 ## Para revisar
 
+- **Flores encimadas (desde antes de la v378):** en la v377, semilla 777 con 4 aldeanos a un cuarto de día, `overlaps` marca 3 flores en (77,70), (76,71) y (78,71).
 - **Lugar para el castillo (v346):** en 2026, 11 y 777, con 20 a 24 personas y 4 o 5 días, no quedó ningún edificio encimado; dos partidas de la v345 que lo tenían se acomodaron al abrirlas. Falta un pueblo de muchas semanas con muralla.
 - **Peleas, cuchillo, cuerda y arco (v345):** probado en 2026, 11 y 777 varios días, y en casos preparados: discutir, pegarse, que los separen, robar comida, cazar un pato y espantar un lobo. Sin ver: cazar con arco en tierra de otro reino, las piñas de un reclamo entre reinos (`Expel`) y cómo suena el arco.
 - **Emociones en la ficha (v344):** probadas en 2026 y 777 (computadora y celular). El asco, el aburrimiento y el orgullo salen poco: ver en una partida larga si hacen falta más motivos.
