@@ -12,7 +12,7 @@ import { mineOf, coalGoal } from './coal-mine.js';
 import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
-import { vowOf } from './together.js?v=376';
+import { vowOf } from './together.js?v=377';
 import { clutterIn } from './clearing.js';
 
 export const TASKS = {

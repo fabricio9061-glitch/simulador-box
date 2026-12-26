@@ -111,11 +111,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=376';
-import { townIcon } from './icons-town.js?v=376';
-import { landIcon } from './icons-land.js?v=376';
-import { iconHD } from './icons-hd.js?v=376';
-import { lifeIcon } from './icons-life.js?v=376';
+import { iconURL } from './icons.js?v=377';
+import { townIcon } from './icons-town.js?v=377';
+import { landIcon } from './icons-land.js?v=377';
+import { iconHD } from './icons-hd.js?v=377';
+import { lifeIcon } from './icons-life.js?v=377';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -188,7 +188,7 @@ const TIPS = {
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t.id === 'human' ? ' key' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, god: 'divine', view: 'view' };
 const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, la balanza, bombas, meteoritos y volcanes',
-  build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', view: 'Cámara, aldea, resumen, olores, planos e interfaz mínima' };
+  build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', view: 'Cámara, aldea, resumen, reinos, olores, planos e interfaz mínima' };
 const BRUSHES = [1, 3, 6, 10];
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');   // celular (vertical u horizontal)
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

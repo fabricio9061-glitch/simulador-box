@@ -1,10 +1,11 @@
 // La ficha de lo que se toca: la misma para un aldeano, una vaca, un nido, un árbol, una casa o un volcán (v336).
 // De arriba a abajo: retrato con nombre y un renglón, etiquetas, qué hace o cómo está ahora (en ámbar), los cuadros con ícono,
 // número y palabra (tocar uno lo explica) y las secciones plegables: dibujo, nombre y resumen entero, sin cortar. Lo de adentro se arma con ui/card-bits.js. main.js solo dice qué va en cada parte:
-//   { img, title, sub, tags, act, tiles, secs }   (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=376';
-import { cardIcon } from './icons-card.js?v=376';
-import { points } from './card-bits.js?v=376';
+//   { img, title, sub, top, tags, act, tiles, secs }   (top: una fila propia debajo del nombre, como las banderas de los reinos)
+//     (body: texto suelto, que pasa a ser la sección «Qué es»)
+import { iconURL } from './icons.js?v=377';
+import { cardIcon } from './icons-card.js?v=377';
+import { points } from './card-bits.js?v=377';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -52,6 +53,7 @@ const SHAPE = {
   meat: '<path d="M14 4a6 6 0 0 1 4 10c-3 3-6 2-9 5M14 4c-5 0-6 4-7 7-1 2-1 3-1 5l3 3M6 16l-3 1 2 1 1 3 1-3"/>',
   bat: '<path d="M12 9l-2-3v4C7 8 4 8 2 10c2 0 3 2 3 4 2-1 4 0 5 2l2 3 2-3c1-2 3-3 5-2 0-2 1-4 3-4-2-2-5-2-8 0V6z"/>',
   flower: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5c-4-7 4-7 0 0zM12 14.5c-4 7 4 7 0 0zM9.5 12c-7-4-7 4 0 0zM14.5 12c7-4 7 4 0 0z"/>',
+  sword: '<path d="M20 4 9 15M20 4v4L11 17M20 4h-4L7 13M5 13l6 6M8 16l-5 5"/>',
   fire: '<path d="M12 22c-4 0-7-3-7-7 0-3 2-4 3-7 1 1 2 2 2 3 1-3 1-6 4-9 0 5 5 7 5 13 0 4-3 7-7 7z"/>',
 };
 const picture = (k, c) => `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SHAPE[k] ?? SHAPE.star}</svg>`;
@@ -91,7 +93,7 @@ export const firstLine = html => plain(html).split(/(?<=[.!?:]) /)[0].replace(/[
 // En el celular arranca plegada para no tapar el mapa (retrato, qué hace y los cuadros chicos) y se abre con «Más» (se recuerda).
 let more = false;
 try { more = localStorage.getItem('simuladorbox.panelOpen') === '1'; } catch {}
-export function setPanel(el, { img, title, sub, tags, act, tiles, secs, body, dead = false, face = false }) {
+export function setPanel(el, { img, title, sub, top, tags, act, tiles, secs, body, dead = false, face = false }) {
   const T = (tiles ?? []).filter(Boolean), S = (secs ?? []).filter(Boolean);
   if (body) S.push(['que', 'Qué es', firstLine(body), points(body)]);
   const any = T.length || S.length, labels = [tags].flat().filter(Boolean).join('');
@@ -100,10 +102,14 @@ export function setPanel(el, { img, title, sub, tags, act, tiles, secs, body, de
   const html = '<button class="pclose" data-close aria-label="Cerrar ficha" title="Cerrar (Esc)">×</button>'
     + (any ? `<button class="pmore" data-more aria-expanded="${more}">${more ? 'Menos ▴' : 'Más ▾'}</button>` : '')
     + `<div class="ph">${img ? `<img class="pic${face ? ' face' : ''}${dead ? ' dead' : ''}" src="${img}" alt="">` : ''}<div class="pt"><h2>${title}</h2>${sub ? `<p class="psub">${sub.replace(/ (?=\d)|(?<=\d) /g, '&nbsp;')}</p>` : ''}</div></div>`
-    + (labels ? `<div class="tags">${labels}</div>` : '') + (act ? `<p class="act">${act}</p>` : '')
+    + (top ?? '') + (labels ? `<div class="tags">${labels}</div>` : '') + (act ? `<p class="act">${act}</p>` : '')
     + (T.length ? `<div class="mini nrow">${T.slice(0, 4).map(t => cell(t, false)).join('')}</div>` : '')
     + (any ? `<div class="pd">${T.length ? tileGrid(T) : ''}${S.map(section).join('')}</div>` : '');
-  if (el._html !== html) { el._html = html; el.innerHTML = html; }   // sin cambios no se toca: el dedo puede desplazar la ficha tranquilo
+  if (el._html !== html) {
+    const at = el.querySelector('.flags')?.scrollTop ?? 0;
+    el._html = html; el.innerHTML = html;
+    if (at) el.querySelector('.flags')?.scrollTo(0, at);
+  }   // sin cambios no se toca: el dedo puede desplazar la ficha tranquilo
 }
 export const forgetTip = () => { tip = null; };
 // Lo que se tocó adentro de la ficha. Devuelve si hay que volver a dibujarla.
