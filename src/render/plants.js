@@ -30,14 +30,14 @@ const LEAF = {
   citrus: P('123a34 1c5238 2a6e3c 3f8c42 62ab4a 96cc62'), olive: P('34483e 4c6350 6a8064 8a9e7a acba94 d2dab8'), banana: P('1b4038 28603c 3a7f3e 5a9f45 86c058 b6da7c'),
   mesquite0: P('3a4a34 566a3c 78904a 9cb25a c0ce74 dfe59c'), mesquite1: P('34423a 4c5c3c 6a7c46 8c9c56 b0ba6e d4d696'), date: P('24443e 3a6248 5a8452 82a662 b0c67e dbe2a6'),
   sickly: P('4c4a36 6e6a3e 94894a b5a656 d0c274 e8dea0'), forked: P('26332e 3a4a36 58683e 7b8447 a29f58 c8bf7c'),
-  mahogany: P('12352f 1a4d39 266a3e 3b8a44 66ae4e a6d266'), ceiba: P('1f4632 336a38 55913e 80b346 acd158 d9ea86'), fern: P('1b4432 2b693a 448f40 6bb448 9bd25c d2ec8c'),
+  mahogany: P('12352f 1a4d39 266a3e 3b8a44 66ae4e a6d266'), ceiba: P('1f4632 336a38 55913e 80b346 acd158 d9ea86'), fern: P('1b4432 2b693a 448f40 6bb448 9bd25c d2ec8c'), baobab: P('33502f 4a7036 6c9340 92b24e bccd66 e0e494'),
   scorch: P('33222a 54302a 7e4628 a8642c cc8a3e e8b45e'), char: P('1a1519 28201f 392d2a 4d3f3a 65554e 80706a'),
 };
 const BARK = {
   oak: P('33242c 50352f 745038 987048 bc9462'), birch: P('6a6474 969096 c4beb8 e6e2d8 fbf9f2'), pine: P('32232c 54362f 7c4e38 a06c4a c08e66'),
   olive: P('3a3432 584c46 7a6c5e 9c8d78 beb096'), banana: P('3c3430 5a4c36 7a6a42 9c8c54 bcae70'), cherry: P('3a2228 5a3436 7e4a46 a0685a c08c76'),
   acacia: P('382a2e 57423a 7a6048 9c805e bea27c'), mesquite: P('2c2428 463634 62483c 80624c a28466'), date: P('46303a 6a4a40 90684c b48c60 d6b482'), palm: P('4a3432 6c4e3c 927050 b6946a d4b88c'),
-  mahogany: P('30222a 4e302e 704638 8e6048 ae8060'), ceiba: P('4a4648 6c6862 8e8a7c b0ab98 d0cbb4'), fern: P('241c22 3a2a28 543c32 70543e 8c7050'), twig: P('3c303c 594650 79636a 9a8486 b9a6a2'), char: P('1a1417 271f1f 382d2a 4e413c 6b5d56'),
+  mahogany: P('30222a 4e302e 704638 8e6048 ae8060'), ceiba: P('4a4648 6c6862 8e8a7c b0ab98 d0cbb4'), fern: P('241c22 3a2a28 543c32 70543e 8c7050'), baobab: P('4c3a40 6e5854 94786c b49a86 d2bca2'), twig: P('3c303c 594650 79636a 9a8486 b9a6a2'), char: P('1a1417 271f1f 382d2a 4e413c 6b5d56'),
 };
 const SNOW = P('8e9ec2 b0bfdd cfdaed e6edf7 f6f9fd'), INKY = P('2e2a32')[0];
 const barkOf = (shape, leaves) => BARK[leaves === 'char' ? 'char' : shape] ?? BARK.oak;
@@ -46,7 +46,7 @@ const barkOf = (shape, leaves) => BARK[leaves === 'char' ? 'char' : shape] ?? BA
 const FRUIT_LEAF = {                                                        // los frutales: en el cerezal (los que florecen, en flor), en los demás biomas y en la nieve
   apple: ['apple0', 'apple1', 'bare'], cherry: ['blossom', 'maple1', 'bare'], walnut: ['gold0', 'gold1', 'bare'],
   orange: ['citrus', 'citrus', 'citrus*'], olive: ['olive', 'olive', 'olive*'], banana: ['banana', 'banana', 'banana*'], mesquite: ['mesquite0', 'mesquite1', 'mesquite1'], date: ['date', 'date', 'date'], saguaro: ['saguaro+', 'saguaro', 'saguaro'],
-  ceiba: ['ceiba', 'ceiba', 'ceiba'], mahogany: ['mahogany', 'mahogany', 'mahogany'], fern: ['fern', 'fern', 'fern'],   // la selva, verde todo el año
+  ceiba: ['ceiba', 'ceiba', 'ceiba'], mahogany: ['mahogany', 'mahogany', 'mahogany'], fern: ['fern', 'fern', 'fern'], baobab: ['baobab', 'baobab', 'bare'],   // la selva, verde todo el año
 };
 export function foliage(leaves, look, h) {
   if (leaves === 'dead') return h < 0.3 ? look === 3 ? 'bare' : 'snag' : h < 0.78 ? 'rust' : 'red';   // seco de pie
@@ -346,6 +346,37 @@ function drawCeiba(p, rnd, pal, bark, v) {
   crown(p, CEIBA[v % CEIBA.length], pal, rnd, { gap: 2.8, top: 3, bottom: 36 });
   lianas(p, rnd, LEAF.mahogany, 7, 42, 5 + v % 3, 36);
 }
+// Baobab: un tronco gordísimo que guarda agua, liso y con pliegues, y arriba unas ramas cortas y retorcidas, como raíces dadas vuelta, con
+// manojos chicos de hojas en las puntas.
+const BAOBAB = [[[8, 17], [17, 9], [27, 7], [37, 12], [41, 20]], [[7, 14], [15, 7], [25, 10], [34, 6], [42, 16]], [[9, 12], [19, 6], [30, 9], [40, 13], [6, 21]]];
+function drawBaobab(p, rnd, pal, bark, v, bare, snow) {
+  const y1 = 53, tips = BAOBAB[v % BAOBAB.length], fat = 13 + v % 3 * 1.5, half = y => fat * (0.62 + 0.42 * Math.sin(Math.min(1, (y - 18) / 24) * Math.PI * 0.62) + Math.max(0, (y - 45) / 8) ** 1.8 * 0.34) / 2;
+  for (const [x, y] of tips) { const bx = 24 + (x - 24) * 0.3, a = Math.atan2(y - 23, x - bx); bough(p, rnd, bx, 24, a, Math.hypot(x - bx, y - 23), 3.4, 1, bark, 0.6, 0.02); }
+  for (let y = 20; y <= y1; y++) {
+    const w = half(y) * 2, x0 = 24 - w / 2;
+    for (let x = Math.round(x0); x < Math.round(x0 + w); x++) {
+      const u = (x + 0.5 - x0) / w, fold = Math.sin(u * 14 + Math.sin(y / 7 + v) * 0.9);
+      p.put(x, y, bark[Math.max(0, Math.min(4, Math.round(3.9 - u * 3 - (fold < -0.6 ? 0.9 : 0) - (nz(x >> 1, y >> 2, v + 3) < 0.14 ? 0.8 : 0) - (y < 23 ? 0.6 : 0) - (y > 50 ? 0.5 : 0))))]);
+    }
+  }
+  for (const [x, c] of [[13, 3], [17, 2], [30, 1], [35, 0]]) p.put(x, y1 + 1, bark[c]);
+  if (bare) { p.fine = 20; if (snow) settleSnow(p, 0.5); return; }
+  crown(p, tips.map(([x, y], k) => [x, y, 6.4 - (k + v) % 2, 3.4]), pal, rnd, { tuft: 'small', gap: 2.4, top: 2, bottom: 26 });
+}
+// Termitero: una torre de barro con contrafuertes y puntas, comida por la lluvia. De 0 a 3, los grandes; de 4 a 7, los que recién empiezan.
+const CLAY = P('46302e 684436 875c42 a67852 c49a6c dcbc90');
+export const termiteFrame = (v, pick = false) => frame(`M|${v}`, pick, () => {
+  const p = pic(28, 36), young = v > 3, k = v % 4, foot = 33;
+  const spires = young ? [[14, 11, 5.4], [9.5, 6, 3.6]] : [[[14, 27, 6.4], [8.5, 15, 4.4], [19.5, 18, 4.6], [14, 9, 9]], [[12, 24, 6], [18, 29, 5.2], [7, 12, 4], [14, 8, 9.4]], [[15, 30, 6], [9, 20, 5], [21, 12, 4], [14, 8, 9.2]], [[13, 21, 7], [19, 23, 4.6], [7.5, 17, 4.2], [14, 9, 9.4]]][k];
+  const edge = (x, y) => { let b = null; for (const [cx, h, r] of spires) { const f = (foot - y) / h; if (f < 0 || f > 1) continue; const w = r * (1 - f ** 1.7) ** 0.8 * (0.9 + nz(cx | 0, y >> 1, k + 5) * 0.25) + 0.4, u = (x + 0.5 - cx - Math.sin(y / 5 + cx) * 0.7) / w; if (Math.abs(u) < 1) { const s = 1 - u * u + (1 - f) * 0.1; if (!b || s > b[2]) b = [u, f, s]; } } return b; };
+  for (let y = 0; y <= foot; y++) for (let x = 0; x < 28; x++) {
+    const e = edge(x, y); if (!e) continue;
+    const t = 3.1 - e[0] * 1.7 + (e[1] - 0.5) * 0.9 + (nz(x >> 1, y, k + 11) - 0.5) * 1.5 - (nz(x, y >> 2, k + 13) < 0.16 ? 1.2 : 0) - (y > foot - 2 ? 0.8 : 0);
+    p.put(x, y, CLAY[Math.max(0, Math.min(5, Math.round(t)))]);
+  }
+  for (const [x, y] of young ? [[13, 29]] : [[12, 26], [17, 21], [9, 29]]) { p.put(x, y, CLAY[0]); p.put(x + 1, y, CLAY[0]); p.put(x, y + 1, CLAY[1]); }   // las bocas por donde respira
+  return p;
+});
 // Helecho gigante: tronco fino, oscuro y peludo, y arriba una corona chata de plumas que se arquean, con un brote enroscado en el medio.
 function drawFern(p, rnd, pal, bark, v) {
   const top = [22, 25, 19, 27, 23][v % 5], bend = y => Math.sin((46 - y) / 13) * (v % 2 ? -1.6 : 1.4), cx = 16 + bend(top);
@@ -414,6 +445,7 @@ function drawTreePic(shape, leaves, v, hive, much = 0) {
   if (shape === 'date') { const p = pic(32, 48); drawDate(p, rnd, pal, bark, v, much); return p; }
   if (shape === 'banana') { const p = pic(32, 48); drawBanana(p, rnd, pal, bark, snow, v, much); return p; }
   if (shape === 'ceiba') { const p = pic(48, 62); drawCeiba(p, rnd, pal, bark, v); return p; }
+  if (shape === 'baobab') { const p = pic(48, 56); drawBaobab(p, rnd, pal, bark, v, isBare(leaves), leaves === 'bare'); return p; }
   if (shape === 'fern') { const p = pic(32, 48); drawFern(p, rnd, pal, bark, v); return p; }
   if (shape === 'mahogany') {                                                // la caoba de la bóveda: copa cerrada y oscura, con lianas
     const p = pic(32, 48); trunk(p, rnd, 16, 27, 45, 4, 6.4, bark, 'scale'); bough(p, rnd, 14, 33, -2.3, 9, 2, 0, bark); bough(p, rnd, 17, 32, -0.85, 9, 2, 0, bark);
@@ -456,7 +488,7 @@ export const treeFrame = (shape, leaves, v = 0, hive = false, pick = false, much
 
 // Sombra en el suelo, corrida hacia el sureste. Con la copa pelada, apenas la del tronco y las ramas.
 export const shadowFrame = (shape, bare) => kept(`S|${shape}|${bare}`, () => {
-  const rx = shape === 'ceiba' ? 19 : shape === 'fern' ? 9 : shape === 'acacia' ? 15 : shape === 'birch' ? 9 : shape === 'palm' || shape === 'date' ? 8 : shape === 'saguaro' ? 7 : 12, ry = 4, c = cv(rx * 2 + 4, ry * 2 + 4), x = c.getContext('2d');
+  const rx = shape === 'ceiba' || shape === 'baobab' ? 19 : shape === 'fern' ? 9 : shape === 'acacia' ? 15 : shape === 'birch' ? 9 : shape === 'palm' || shape === 'date' ? 8 : shape === 'saguaro' ? 7 : 12, ry = 4, c = cv(rx * 2 + 4, ry * 2 + 4), x = c.getContext('2d');
   x.fillStyle = bare ? 'rgba(24,26,66,0.15)' : 'rgba(18,24,52,0.3)';
   for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) if (Math.hypot((i + 0.5 - rx - 2) / rx, (j + 0.5 - ry - 2) / ry) + (nz(i / 3 | 0, j / 2 | 0, 31) - 0.5) * 0.3 < 1) x.fillRect(i, j, 1, 1);
   return c;

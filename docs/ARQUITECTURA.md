@@ -155,6 +155,13 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - La ceiba es más alta que los demás (62 puntos): `perchOf` sube la rama y `behindCanopy` mira más lejos. Nada debe suponer que un árbol mide 48.
 - En `PLANTED`, del 5 al 13 son frutales; el 14 y el 15, caoba y ceiba, que sí se talan.
 
+### La sabana (`world/savanna.js`, v374)
+
+- `B.savanna` sale de dos lados: de la altura y la humedad (llanos secos, como siempre) y de `map.painted` (la región con que nace la isla y el pincel). `placeSavanna` va última, para no pisar el desierto, la selva ni la nieve.
+- `clump` junta los árboles en montecitos, solo en la parte pintada: la otra queda como estaba para no mover los árboles de los mundos viejos.
+- Un **termitero** es un hormiguero común (`grid.anthills`) parado en sabana: lo dice `isTermite(grid, a)`, no se guarda nada. Cambian el nombre, la ficha, el dibujo (`render/termites.js`, ordenado con los que caminan) y la tierra de alrededor (`richSoil`). Todo lo que hace una hormiga vale para él.
+- En la sabana pintada sin termiteros llega una reina por día (`antDay`), hasta 10.
+
 ### Lo que dan las plantas (v300)
 
 - `data/harvest.js` es la tabla: qué da cada planta, cuándo madura, qué se hace con eso. Para sumar una especie se empieza por ahí.

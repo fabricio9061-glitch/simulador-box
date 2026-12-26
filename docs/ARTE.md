@@ -39,7 +39,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Paredón de una cueva | 15 a 20 puntos de alto en la boca, y baja hacia los costados | `caveWalls` en `render/ground.js` |
 | Volcán | hasta 5 repisas sobre la sierra; óxido desde 0,3 | `coneShape` en `render/volcano.js` |
 | Agua | 8 puntos por casilla | `render/water.js` |
-| Árboles | 32x48 (acacia 40x48, ceiba 48x62), 5 formas por especie; de lejos, el mismo dibujo a la mitad | `render/plants.js`, `render/plants-far.js` |
+| Árboles | 32x48 (acacia 40x48, ceiba 48x62, baobab 48x56), 5 formas por especie; de lejos, el mismo dibujo a la mitad | `render/plants.js`, `render/plants-far.js` |
 | Arbusto de bayas | unos 20x13 (lienzo de 32x24), 3 formas: poco más de una casilla | `render/plants.js` |
 | Piedras y minerales | 8 puntos por casilla, unos 14 de ancho, 3 estados de gastado | `cropOf` en `render/diggings.js` |
 | Hormiguero / madriguera / osera | 4 / 5 / 11 puntos de alto (el hormiguero, unos 7 de ancho: menos de una casilla) | `gather` en `render/diggings.js` |
@@ -140,6 +140,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - **La selva** (v361): el verde más oscuro y azulado del mapa. Se lee por pisos: la ceiba, más clara y más alta, asoma sobre la caoba oscura; debajo, helechos gigantes y bananeros. Las lianas (`lianas`) nacen del borde de abajo de la copa. En el piso van helechos y hojas anchas en vez de pasto (`tile` en `grass.js`).
 
 ![La selva](img/selva.jpg)
+- **La sabana** (v374): el ocre dorado, entre el verde de la pradera y el naranja del desierto. El pasto es el más alto de todos (11 píxeles) y se lee como un solo manto; los árboles van sueltos, de copa oscura y chata. El baobab es liso y grisáceo, más ancho abajo que arriba; el termitero (28x36), del marrón de la tierra, nunca naranja: si no, compite con los animales.
 - **La tierra nevada** (v368): el manto usa los cinco tonos de la nieve, con sombras lilas, y deja ver algún claro de tierra helada y briznas secas. Pinos nevados (`pine*`) en manchones, separados por llanos blancos, y pocos abedules pelados (`bare`) para que no sea todo igual. Los cortes bajitos del terreno se pintan de nieve en sombra: en negro parecían basura tirada. Los copos son de 3 o 4 píxeles y caen solo sobre la nieve.
 
 ![La tierra nevada](img/nieve.jpg)
