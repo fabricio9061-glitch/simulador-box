@@ -133,6 +133,14 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `findResource` (`build.js`) prefiere la piedra suelta; si no, una casilla de sierra con entrada (`canQuarry`: al borde o al lado de una ya vaciada). Si no hay por dónde llegar, la saltea un cuarto de día. `foundNone` anota en la crónica que se acabó, una sola vez.
 - El hueco es solo dibujo (`pitAt` en `render/ground.js`): no cambia la altura ni los paredones que frenan.
 
+### Pueblos vacíos, ruinas y refugio (v360)
+
+- `src/world/ruins.js`. `ruinSystem` corre cada 100 ticks: un pueblo sin gente por 300 ticks muere (`die`) y **sale de la lista**. `village` en `main.js` es quien lleva la lista (`rivals`, crónica) y puede cambiar: si muere ese, la toma otro pueblo, así que **`village.id` no siempre es 0**; si no queda ninguno, `village` vuelve a ser `null`. Los números de pueblo no se repiten (`nextTownId`, `grid.lastTown`).
+- Una ruina es **otra entidad**: `leaveRuin(w, grid, e, how, tick)` la crea y el que llama destruye el edificio. Su `kind` es `'ruin'` y `was` dice qué era, así ningún sistema la toma por un edificio en uso. Quien destruya un edificio por otro motivo tiene que llamarla.
+- `grid.stubs` son los restos de cercas y murallas; `grid.deserted`, las casillas de un pueblo muerto que se van a ir cayendo.
+- `st.char` (0 a 1) es lo chamuscado de una casa con gente; lo arregla la tarea `Mend`, que también repara casas abandonadas con poco desgaste.
+- `src/world/shelter.js`: las ganas de refugiarse (`shelterScore`, desde `humanMindScores`). Adentro es `brain.inside`, igual que al dormir. Nadie entra si la casa se quema, si el peligro está más cerca de la puerta o, si no es de piedra, con un tornado encima.
+
 ### Las minas de carbón (v334)
 
 - `world/coal-mine.js` tiene todo: las vetas (`layCoal`, una vez por mundo, también en partidas viejas: `grid.coalLaid`), dónde entra una boca (`mouthFits`, `mineSite`), cuándo la quieren (`mineSystem`, `coalGoal`), las ganas de cada uno (`mineScore`) y la ficha. El trabajo es `MineCoal` (`ai/jobs/coal-jobs.js`).

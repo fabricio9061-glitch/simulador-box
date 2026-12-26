@@ -1,0 +1,71 @@
+// Refugiarse en la casa (world/shelter.js) y arreglar una casa chamuscada o abandonada (world/ruins.js).
+import { findPath } from '../pathfinding.js';
+import { tileOf } from '../senses.js';
+import { beside, homeOf } from '../bedtime.js';
+import { take } from '../../entities/inventory.js';
+import { practice } from '../../world/skills.js';
+import { burst } from '../../core/fx.js';
+import { calmFor, shelterWhy } from '../../world/shelter.js?v=360';
+import { mended, toMend } from '../../world/ruins.js?v=360';
+
+const arrived = (w, e) => !w.get(e, 'Mover').path.length;
+const goBy = (ctx, e, to, maxNodes = 6000) => {
+  const { w, grid } = ctx, path = findPath(grid, ...tileOf(w.get(e, 'Position')), ...tileOf(w.get(to, 'Position')), { adjacent: true, maxNodes });
+  if (path) w.get(e, 'Mover').path = path;
+  return !!path;
+};
+const IN = { peligro: 'Refugiándose en su casa', grito: 'Encerrándose en su casa por el grito', tornado: 'Refugiándose del tornado en su casa', tormenta: 'Esperando en casa a que pase la tormenta' };
+
+export const RUIN_JOBS = {
+  Shelter: {
+    label: 'Corriendo a refugiarse en su casa',
+    start(ctx, e, job) {
+      const { w } = ctx; job.hut = homeOf(w, e); job.why = shelterWhy(ctx, e); job.t = 0; job.until = 0;
+      job.ok = job.hut != null && (beside(w, e, job.hut) || goBy(ctx, e, job.hut, 3000));
+      if (job.ok) { w.get(e, 'Mover').run = job.why !== 'tormenta'; if (job.why === 'tormenta') job.label = 'Volviendo a casa por la tormenta'; }
+    },
+    step(ctx, e, job) {
+      const { w, tick } = ctx, b = w.get(e, 'Brain');
+      if (!job.ok || !w.has(job.hut, 'Structure') || w.get(job.hut, 'Structure').kind !== 'hut') return 'FAIL';
+      if (!b.inside) {
+        if (!arrived(w, e)) return ++job.t > 700 ? 'FAIL' : 'RUNNING';
+        if (!beside(w, e, job.hut)) return 'FAIL';
+        w.get(e, 'Mover').run = false; b.inside = true; job.until = tick + calmFor(w, e); job.label = IN[job.why];
+      }
+      return 'RUNNING';                                                   // sale cuando deja de tener ganas (shelterScore) y elige otra cosa
+    },
+    end(ctx, e, job) { const b = ctx.w.get(e, 'Brain'); ctx.w.get(e, 'Mover').run = false; b.inside = false; if (!job.ok) b.shutAt = ctx.tick + 200; },
+  },
+
+  Mend: {
+    label: 'Arreglando la casa',
+    start(ctx, e, job) {
+      const T = toMend(ctx, e); job.t = 0; job.hit = false; job.ok = false; if (!T) return;
+      Object.assign(job, { hut: T.hut, wood: T.wood, old: !!T.old, phase: 'fetch', store: ctx.village.storage });
+      job.ok = goBy(ctx, e, job.store); job.label = 'Va a buscar madera para arreglar la casa';
+    },
+    step(ctx, e, job) {
+      const { w, rng } = ctx; job.hit = false;
+      if (!job.ok || !w.has(job.hut, 'Structure') || ++job.t > 2600) return 'FAIL';
+      if (!arrived(w, e)) return 'RUNNING';
+      if (job.phase === 'fetch') {
+        const inv = w.has(job.store, 'Inventory') && w.get(job.store, 'Inventory');
+        if (!inv || (inv.items.wood ?? 0) < job.wood) return 'FAIL';
+        take(inv, 'wood', job.wood); job.phase = 'work'; job.left = job.old ? 420 : 160;
+        job.label = job.old ? 'Lleva madera a una casa abandonada' : 'Lleva madera para arreglar su casa';
+        return goBy(ctx, e, job.hut) ? 'RUNNING' : 'FAIL';
+      }
+      const p = w.get(e, 'Position'), q = w.get(job.hut, 'Position'); if (Math.hypot(p.x - q.x, p.y - q.y) > 3.2) return 'FAIL';
+      p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1;
+      job.hit = true; job.label = job.old ? 'Arreglando una casa abandonada para vivir' : 'Arreglando lo que quemó el fuego';
+      if (--job.left % 40 === 0) burst(q.x, p.y, 'dust', rng);
+      if (job.left % 60 === 0) practice(ctx, e, 'build', 0.006);
+      const st = w.get(job.hut, 'Structure');
+      if (!job.old && st.char) st.char = Math.max(0.02, st.char - st.char / Math.max(1, job.left));   // se va viendo cada vez mejor
+      if (job.left > 0) return 'RUNNING';
+      if (job.old && (st.kind !== 'ruin' || st.wear > 0.7)) return 'FAIL';
+      mended(ctx, e, job.hut); return 'DONE';
+    },
+    end(ctx, e, job) { job.hit = false; },
+  },
+};

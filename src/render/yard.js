@@ -1,7 +1,7 @@
 // Lo que la aldea pone al aire libre: campamento, fogones, carreta, pozo, plaza, muelles y barcos. Materiales y piezas, en
 // build-kit.js. Medidas que usan otros archivos y no cambian: campamento 64x48, carreta 40x32, plaza 80x80, fogón 32x32
 // (centro en 16, 24), pozo 20x26, y el punto de apoyo de muelles y barcos.
-import { Art, M, dye, made, nz, rubble, crate, sack, boulder, timber, blaze, ring, roundLight, tiles } from './build-kit.js?v=359';
+import { Art, M, dye, made, nz, rubble, crate, sack, boulder, timber, blaze, ring, roundLight, tiles } from './build-kit.js?v=360';
 import { vnoise } from './noise.js';
 
 const pit = (a, cx, cy, rx, ry, n, w, lit, f, W, H) => {
@@ -16,7 +16,8 @@ export const firePitFrame = (lit, f = 0) => made(`PIT|${lit ? f : 'x'}`, () => {
 export const bonfire = f => made(`FIRE|${f}`, () => { const a = new Art(32, 32); pit(a, 16, 26, 9, 3.6, 10, 4, true, f, 11, 17); return a.done(); });   // la fogata junto al castillo
 
 // ---- campamento: carpa de lona, fogata, tronco para sentarse y provisiones ----
-export const campFrame = (f, snow = 0) => made(`CAMP|${f}|${snow}`, () => {
+export const campFrame = (f, snow = 0) => made(`CAMP|${f}|${snow}`, () => campArt(f).done(snow, 5));
+export function campArt(f, lit = true) {
   const a = new Art(64, 48), fold = (x, y, u, v, k) => a.put(x, y, M.cloth, k + (vnoise(u / 2.4, v / 9, 15) - 0.5) * 1.6);
   a.poly([[38, 10], [48, 6], [61, 27], [51, 31]], (x, y) => { const v = y - 10 + (x - 38) * 0.4; fold(x, y, x - v * 0.55, v, 2.6 - v * 0.04); if (v < 14) { const i = a.i(x, y); a.top[i] = 1; } });   // el faldón en sombra
   a.poly([[38, 10], [51, 31], [25, 31]], (x, y) => fold(x, y, (x - 38) * 14 / (y - 6), y, 4 - Math.abs(x - 36) * 0.05));
@@ -26,9 +27,9 @@ export const campFrame = (f, snow = 0) => made(`CAMP|${f}|${snow}`, () => {
   a.line(25, 31, 19, 34, M.rope, 2); a.box(18, 33, 2, 2, M.beam, 3);
   crate(a, 49, 32, 9, 8, 4); crate(a, 52, 24, 7, 6, 3); sack(a, 42, 32);
   timber(a, 22, 38, 15);
-  pit(a, 12, 40, 9, 3.6, 10, 4, true, f, 10, 15);
-  return a.done(snow, 5);
-});
+  pit(a, 12, 40, 9, 3.6, 10, 4, lit, f, 10, 15);
+  return a;
+}
 
 // ---- carreta del mercader: caja de tablas, toldo a rayas sobre arcos, ruedas con rayos y la vara ----
 export const cartFrame = (snow = 0) => made(`CART|${snow}`, () => {
@@ -46,7 +47,8 @@ export const cartFrame = (snow = 0) => made(`CART|${snow}`, () => {
 });
 
 // ---- pozo: brocal redondo de piedra con agua honda, dos postes, techito de tejas, rodillo con soga y balde ----
-export const wellFrame = (snow = 0) => made(`WELL|${snow}`, () => {
+export const wellFrame = (snow = 0) => made(`WELL|${snow}`, () => wellArt().done(snow, 3));
+export function wellArt() {
   const a = new Art(20, 26);
   for (let y = 16; y < 26; y++) for (let x = 1; x < 19; x++) { const u = (x + 0.5 - 10) / 8.6; if (Math.abs(u) >= 1) continue; const c = Math.sqrt(1 - u * u) * 2; if (y + 0.5 < 15 + c || y + 0.5 > 23.6 + c) continue; rubble(a, x, y, Math.asin(u) * 9 + 30, y - 15 - c, roundLight(u) - (y > 23 ? 0.8 : 0), M.stone, 12); }
   for (let y = 13; y < 18; y++) for (let x = 1; x < 19; x++) { const u = (x + 0.5 - 10) / 8.6, v = (y + 0.5 - 15.4) / 2.4, d = u * u + v * v; if (d < 1) a.put(x, y, d < 0.5 ? (y > 15 ? M.slate : M.dark) : M.stone, d < 0.5 ? (y > 15 ? (x < 9 ? 3 : 1) : 0.4) : v < 0 ? 3.4 : 4.6 - u); }
@@ -55,8 +57,8 @@ export const wellFrame = (snow = 0) => made(`WELL|${snow}`, () => {
   a.box(10, 11, 1, 2, M.rope, 3.4); for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) a.put(8 + i, 13 + j, j === 1 ? M.iron : M.wood, (j ? 3.6 : 4.6) - i * 0.6);
   for (let r = 0; r < 7; r++) { const h = 2 + r * 1.35; for (let x = Math.round(10 - h); x < Math.round(10 + h); x++) tiles(a, x, r, x + (r > 3 ? 2 : 0), r, (x < 10 ? 4 : 2.4) - (r === 6 ? 1 : 0), M.tile); }
   a.box(9, 0, 2, 1, M.tile, 5); a.add(4, 7, 13, 1, -1);
-  return a.done(snow, 3);
-});
+  return a;
+}
 
 // ---- plaza: empedrado redondo de lajas gastadas; en el borde faltan piedras y entra el pasto ----
 export const plazaFrame = () => made('PLAZA', () => {

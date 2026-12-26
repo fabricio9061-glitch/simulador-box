@@ -363,6 +363,12 @@ Cómo se dibujan (v252, `render/build-kit.js`):
 
 El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redonda con fogón y aire entre las casas.
 
+### Ruinas (v360, `src/render/ruins.js`)
+
+- No se dibujan una por una: se toma el edificio entero antes de pasarlo a dibujo (`houseArt`, `buildingArt`, `hallArt`, `campArt`, `wellArt`) y se lo rompe. Un edificio nuevo tiene sus ruinas solo.
+- Abandonado: agujeros y musgo en el techo; techo hundido con las varas a la vista; sin techo y paredes mordidas, con vigas cruzadas; escombros bajos con yuyos. Quemado: paredes de carbón y marrón quemado (la piedra solo se tizna) y después escombros negros con postes parados. Volteado: escombros con los colores de lo que era.
+- La piedra y el ladrillo aguantan más que la madera, y nada queda flotando (`settle`).
+
 ### Fronteras (v261)
 
 - Un reino, un solo borde (v267): la línea fuerte rodea todos sus pueblos; entre un pueblo y otro va una línea a rayas, más clara y sin franja.

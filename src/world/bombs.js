@@ -8,6 +8,7 @@
 // El meteorito trae hierro: queda una veta en el medio, y de ahí lo pueden picar.
 // La bomba gigante, además, deja la tierra radiactiva (radiation.js).
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
+import { leaveRuin, stub } from './ruins.js?v=360';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -22,8 +23,8 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=359';
-import { irradiate, giveDose } from './radiation.js?v=359';
+import { fling } from './powers.js?v=360';
+import { irradiate, giveDose } from './radiation.js?v=360';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
@@ -137,7 +138,7 @@ function wreck(w, grid, rng, tick, x, y, S, kind, wet, res) {
       burst(tx + 0.5, ty, 'leaf'); burst(tx + 0.5, ty, 'wood');
     }
     if (WOODEN.has(grid.built[i]) || (grid.built[i] === BUILD.WALL && k > 0.5)) {
-      if (rng() < 0.3 + k) { const b = grid.built[i]; grid.built[i] = BUILD.NONE; grid.buildVersion++; burst(tx + 0.5, ty + 0.4, 'wood'); if (!big) placePlan(grid, tx, ty, b, Math.max(0, grid.terr?.[i] ?? 0)); }
+      if (rng() < 0.3 + k) { const b = grid.built[i]; grid.built[i] = BUILD.NONE; grid.buildVersion++; burst(tx + 0.5, ty + 0.4, 'wood'); stub(grid, i, b, 'blast', grid.tickNow ?? 0); if (!big && !(grid.terr?.[i] < 0)) placePlan(grid, tx, ty, b, Math.max(0, grid.terr?.[i] ?? 0)); }
     }
     if (grid.farm[i] >= FARM.SOWN && rng() < 0.35 + k) { grid.farm[i] = FARM.ZONED; grid.growth[i] = 0; }
     if (grid.bush?.[i] && rng() < 0.4 + k) grid.berries[i] = 0;
@@ -202,9 +203,9 @@ function topple(w, grid, s, S, big, res) {
   for (const e of w.query('Person', 'Brain')) { const b = w.get(e, 'Brain'); if (b.inside && (st.owners?.includes(e) || b.job?.tav === s.e)) { b.inside = false; b.inTavern = false; } }
   if (st.kind === 'plaza') for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (grid.inside(ax + dx, ay + dy) && grid.built[(ay + dy) * grid.w + ax + dx] === BUILD.PLAZA) demolish(grid, ax + dx, ay + dy);
   for (let k = 0; k < 4; k++) { burst(ax + Math.random(), ay - k * 0.5, 'wood'); burst(ax + Math.random(), ay - k * 0.4, 'dust'); }
-  w.destroy(s.e); grid.blocked[i] = 0; grid.buildVersion++; res.destroyed = true;
+  leaveRuin(w, grid, s.e, 'blast', grid.tickNow ?? 0); w.destroy(s.e); grid.blocked[i] = 0; grid.buildVersion++; res.destroyed = true;
   res.homes = (res.homes ?? 0) + (st.kind === 'hut' ? 1 : 0); res.fell = (res.fell ?? 0) + 1; res.roofless = (res.roofless ?? 0) + who;
-  if (!big && REBUILD[st.kind] != null) placePlan(grid, ax, ay, REBUILD[st.kind], Math.max(0, grid.terr?.[i] ?? 0));   // la aldea la vuelve a levantar
+  if (!big && REBUILD[st.kind] != null) placePlan(grid, ax, ay, REBUILD[st.kind], st.village ?? Math.max(0, grid.terr?.[i] ?? 0));   // la aldea la vuelve a levantar
 }
 function iron(grid, i) {
   if (!grid.ore || grid.ore[i] || grid.blocked[i] || onCave(grid, i % grid.w, (i / grid.w) | 0)) return;

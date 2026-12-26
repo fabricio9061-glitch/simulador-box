@@ -2,7 +2,7 @@
 // arriba, y el techo con volumen y un alero que da sombra. Las piezas y los materiales están en build-kit.js.
 // Medidas que usan otros archivos y no cambian: casas y talleres 64x64, castillo 96x96, el pie en la fila 58 (88 en el castillo).
 import { SKEP_MOUTHS } from '../world/commons.js';
-import { Art, M, dye, made, nz, thatch, shakes, tiles, rubble, ashlar, plaster, planks, logs, walls, gable, gableEnd, tower, cone, door, win, flowers, sideWin, footing, chimney, crate, barrel, sack, blaze } from './build-kit.js?v=359';
+import { Art, M, dye, made, nz, thatch, shakes, tiles, rubble, ashlar, plaster, planks, logs, walls, gable, gableEnd, tower, cone, door, win, flowers, sideWin, footing, chimney, crate, barrel, sack, blaze } from './build-kit.js?v=360';
 import { vnoise } from './noise.js';
 
 export const CHIMNEY = { 2: [36, 9], 3: [35, 7] };                             // boca de cada chimenea en el dibujo (para el humo)
@@ -61,7 +61,8 @@ const HOUSE = {
     chimney(a, 35, 7, 5, 13);
   },
 };
-export const houseFrame = (level, snow = 0) => made(`H|${level}|${snow}`, () => { const a = new Art(64, 64); HOUSE[level](a); return a.done(snow, level); });
+export const houseArt = level => { const a = new Art(64, 64); (HOUSE[level] ?? HOUSE[1])(a); return a; };   // sin terminar: ruins.js la rompe o la quema antes de pasarla a dibujo
+export const houseFrame = (level, snow = 0) => made(`H|${level}|${snow}`, () => houseArt(level).done(snow, level));
 
 // Escudo y paño con el color de la aldea.
 function shield(a, x, y, r) { [8, 8, 8, 8, 7, 6, 4, 2].forEach((w, j) => { const l = x + ((8 - w) >> 1); a.box(l - 1, y + j, w + 2, 1, M.iron, j ? 1.6 : 3.6); for (let i = 0; i < w; i++) a.put(l + i, y + j, r, 4 - i / 7 * 2 - j * 0.1); }); a.box(x + 3, y + 1, 2, 5, M.gold, 3.4); a.box(x + 2, y + 2, 4, 1, M.gold, 4); }
@@ -224,13 +225,15 @@ const DRAW = {
     a.box(hx - 2, hy - 2, 4, 4, M.beam, 1.6); a.box(hx - 1, hy - 1, 2, 2, M.wood, 3); a.put(hx - 1, hy - 1, M.wood, 5);
   },
 };
+export const buildingArt = (kind, color = '#d23a4a') => { const a = new Art(64, 64); DRAW[kind]?.(a, color, 0); return a; };
 export const buildingFrame = (kind, color = '#d23a4a', f = 0, snow = 0) => made(`B|${kind}|${kind === 'barracks' ? color : ''}|${kind === 'mill' ? f : 0}|${snow}`, () => { const a = new Art(64, 64); DRAW[kind]?.(a, color, f); return a.done(snow, kind.length); });
 
 // ---- ayuntamiento (96x96): castillo con torre del homenaje, muralla con almenas, portón y dos torres redondas ----
 function merlons(a, x0, x1, y, step, w, h, k = 3.6) {                          // almenas gastadas, con su cara de arriba y su costado
   for (let x = x0; x + w <= x1 + 1; x += step) { const d = nz(x, y, 6) < 0.3 ? 1 : 0; for (let j = d; j < h; j++) for (let i = 0; i < w; i++) a.put(x + i, y - h + j, M.stone, j === d ? k + 1.3 : i === w - 1 ? k - 1.3 : k + (nz(x, i + j, 8) - 0.5) * 0.8); a.sky(x, y - h + d, w); }
 }
-export const hallFrame = (color = '#e0843a', snow = 0) => made(`HALL|${color}|${snow}`, () => {
+export const hallFrame = (color = '#e0843a', snow = 0) => made(`HALL|${color}|${snow}`, () => hallArt(color).done(snow, 9));
+export function hallArt(color = '#e0843a') {
   const a = new Art(96, 96), r = dye(color), stone = (b, x, y, u, v, k, side) => block(b, x, y, u + (side ? 70 : 0), v, k);
   // la torre del homenaje, atrás
   walls(a, { fx0: 32, fx1: 62, top: 24, base: 62, dx: 10, dy: -4 }, stone);
@@ -271,5 +274,5 @@ export const hallFrame = (color = '#e0843a', snow = 0) => made(`HALL|${color}|${
   }
   // hiedra que trepa por la torre y la muralla
   for (const [x0, y0, h, s] of [[5, 90, 26, 3], [75, 88, 15, 8]]) for (let j = 0; j < h; j++) { const w = 1 + (1 - j / h) * 5; for (let i = 0; i < w; i++) { const x = Math.round(x0 + i + Math.sin(j / 4 + s) * 1.6), y = y0 - j; if (a.has(x, y) && nz(x, y, s) < 0.8) a.put(x, y, M.leaf, 2.4 + (nz(x >> 1, y >> 1, s) - 0.5) * 3 - i * 0.25); } }
-  return a.done(snow, 9);
-});
+  return a;
+}

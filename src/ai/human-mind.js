@@ -17,17 +17,19 @@ import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { basketThought } from '../world/basket.js?v=359';
-import { expelScore } from '../world/claims.js?v=359';
-import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=359';
-import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=359';
-import { bowScores, bowThought } from './jobs/bow-jobs.js?v=359';
+import { basketThought } from '../world/basket.js?v=360';
+import { expelScore } from '../world/claims.js?v=360';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=360';
+import { shelterScore, shelterThought } from '../world/shelter.js?v=360';
+import { toMend } from '../world/ruins.js?v=360';
+import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=360';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=360';
 import { settleScore } from './jobs/settle-jobs.js';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
-import { placeThought } from '../world/safe-place.js?v=359';
+import { placeThought } from '../world/safe-place.js?v=360';
 import { coalThought } from './jobs/coal-jobs.js';
-import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=359';
+import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=360';
 
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
@@ -72,7 +74,8 @@ export function humanMindScores(ctx, e, o) {
   }
   o.Expel = o.Flee > 0 || o.FleeFire > 0 ? 0 : expelScore(ctx, e, job === 'Expel');   // echar a quien vino a sacar algo (world/claims.js)
   bowScores(ctx, e, o, job);                                             // el que tiene arco: tira desde lejos en vez de correr, o caza patos
-  if (o.Flee > 0 || o.FleeFire > 0 || o.Hide > 0 || o.Defend > 0 || o.Extinguish > 0 || o.Rescue > 0 || w.has(e, 'Sick') && w.get(e, 'Sick').severity > 0.3) return;
+  shelterScore(ctx, e, o);                                               // meterse en su casa y cerrar la puerta (world/shelter.js)
+  if (o.Shelter > 0 || o.Flee > 0 || o.FleeFire > 0 || o.Hide > 0 || o.Defend > 0 || o.Extinguish > 0 || o.Rescue > 0 || w.has(e, 'Sick') && w.get(e, 'Sick').severity > 0.3) return;
   if (stage !== 'young' && !(o.Expel > 0)) brawlScores(ctx, e, o, job);  // pelearse, separar a otros, robar comida (world/brawl.js)
   o.Settle = settleScore(ctx, e);                                        // se va con otros a fundar un pueblo (world/settlers.js)
   const fine = n.hunger > 0.4 && (n.thirst ?? 1) > 0.35 && n.energy > 0.2;
@@ -84,6 +87,7 @@ export function humanMindScores(ctx, e, o) {
     return;
   }
   if (!fine) return;
+  if (job === 'Mend') o.Mend = 1; else if (tick >= (H.mendAt ?? 0) && hour >= 6.5 && hour < 20) { H.mendAt = tick + 90 + e % 30; if (toMend(ctx, e)) o.Mend = w.get(e, 'Home')?.hut != null ? 0.45 : 0.75 + 0.3 * mindOf(w, e).curious; }   // arreglar su casa chamuscada, o una abandonada si no tiene techo
   togetherScores(ctx, e, o, job);                                        // dar una mano, ir a la reunión, hacer las paces (world/together.js)
   if (job === 'BringFood') o.BringFood = 1; else if (tick >= (H.careAt ?? 0)) {
     H.careAt = tick + 40;
@@ -184,6 +188,7 @@ export function humanThought(w, e, tick, fem) {
   }
   const ds = farewellThought(w, e, tick) || brawlThought(w, e, tick) || bowThought(w, e) || basketThought(w, e); if (ds) return ds;
   const pt = placeThought(w, e, tick); if (pt) return pt;
+  const sh = shelterThought(w, e); if (sh) return sh;
   const tg = togetherThought(w, e, tick); if (tg) return tg;
   const y = b.yielded;
   if (y && tick - y.at < 1200) return y.to != null && w.has(y.to, 'Person') ? `Bajé las armas y ${who(y.to)} me dejó ir. Quiero volver a casa.` : 'Bajé las armas: no quiero morir acá.';
