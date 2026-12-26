@@ -11,6 +11,7 @@ import { broodStep } from './brood.js';
 import { decide } from '../ai/critter-brain.js';
 import { seenFromSky } from '../ai/larder.js';
 import { crowdedBy } from '../ai/spoils.js';
+import { newHomeFlight } from '../ai/moving.js';
 
 // Un risco para anidar: montaña (o colinas, si no hay), sin árboles ni lava ni casas cerca.
 export function cliffHome(grid, rng, near = null) {
@@ -64,6 +65,7 @@ export function vultureStep(grid, rng, o, tick, env) {
   }
   if (broodStep(o, cliffPerch(grid, o.home), cliffPerch(grid, o.home, true), fly3, 'nest')) { o.sun = false; return; }   // echada sobre los huevos
   if (bringStep(grid, o, cliffPerch(grid, o.home), fly3, fed, 0.12, true)) return;   // con el buche lleno, al nido
+  if (tick % 100 === 23 && !o.young && !o.eggs && !hasNestlings(grid, o)) newHomeFlight(grid, rng, o, tick, (x, y) => cliffHome(grid, rng, [x, y]), 45, 'buitreSeMuda');   // muchos días sin carroña: a otro risco (ai/moving.js)
   const day = env.hour >= 8.5 && env.hour < 17.8 && !env.wet;
   o.sun = o.s === 'nest' && !env.wet && env.hour >= 7 && env.hour < 9.6 && o.z < 0.5;   // al sol de la mañana, con las alas abiertas
   if (o.s === 'nest') {

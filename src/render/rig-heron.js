@@ -2,9 +2,9 @@
 // movida por lo que hace: parada en la orilla con el cuello en S, mira alrededor y parpadea; al ver una presa se queda dura
 // y estira el cuello de golpe; camina despacio levantando bien las patas; traga con la cabeza para arriba; vuela con
 // aletazos lentos, el cuello recogido y las patas estiradas para atrás; duerme encogida arriba del árbol.
-import { R, px, line, bake, now, blink, flap, stepOn, foot } from './rig-kit.js?v=353';
-import { flesh, voval, limb } from './flesh.js?v=353';
-import { wingFold, wingOpen } from './feathers.js?v=353';
+import { R, px, line, bake, now, blink, flap, stepOn, foot } from './rig-kit.js?v=355';
+import { flesh, voval, limb } from './flesh.js?v=355';
+import { wingFold, wingOpen } from './feathers.js?v=355';
 
 const GL = '#b9c1cb', W = '#f2f1ea', K = '#2a2c36', Y = '#e8b640', YD = '#b9862a', L = '#8a7a58', LD = '#5e5444';
 const BODY = { base: '#a3adb9', back: '#8b96a4', belly: '#dfe2e4', bellyAt: 0.45 }, NECK = { base: W, back: '#d9dad6', belly: '#ffffff', backAt: -0.55 };

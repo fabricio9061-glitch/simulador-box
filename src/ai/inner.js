@@ -39,6 +39,7 @@ import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
 import { ethologyThought } from './ethology.js';
 import { critterEthThought } from './critter-ethology.js';
+import { moveThought } from './moving.js';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -177,7 +178,7 @@ function makePlan(ctx, e, S) {
     if ((sp.nocturnal || sp.pack) && h >= 17 && h < 20 && hunger < 0.7 && sp.thirstDays) return mk([thirst < 0.85 && 'Drink', 'Hunt'], 'Tomar agua y salir a cazar cuando oscurezca', 0.2);
     return null;
   }
-  if (!sp.nocturnal && sp.thirstDays && h >= 15.5 && h < 18 && thirst < 0.85 && n.energy > 0.3 && b.home && ANIMAL_JOBS.GoHome)
+  if (!sp.nocturnal && sp.thirstDays && h >= 15.5 && h < 18 && thirst < 0.85 && n.energy > 0.3 && b.home && !b.mv && ANIMAL_JOBS.GoHome)
     return mk(['Drink', hunger < 0.85 && eat, 'GoHome'], 'Bajar a tomar agua, comer algo y volver a la querencia antes de que oscurezca', 0.15);
   if (social && (n.social ?? 1) < 0.5 && hunger < 0.75 && eat) return mk(['Regroup', eat], 'Volver con su manada y comer junto a los suyos', 0.2);
   return null;
@@ -190,7 +191,7 @@ function stepFloor(ctx, e, st, S) {
     case 'Drink': if ((n.thirst ?? 1) >= 0.9) return false; if (!(S.Drink > 0) && !b.waitWhy && waterFor(ctx, e)) S.Drink = 0.45; return S.Drink > 0;
     case 'DrinkWater': if ((n.thirst ?? 1) >= 0.9) return false; S.DrinkWater = Math.max(S.DrinkWater, 0.45); return true;
     case 'EatStored': if (n.hunger >= 0.9) return false; S.EatStored = Math.max(S.EatStored, 0.45); return true;
-    case 'GoHome': return !!b.home && Math.hypot(b.home[0] - p.x, b.home[1] - p.y) > 6 && (S.GoHome = Math.max(S.GoHome ?? 0, 0.5)) > 0;
+    case 'GoHome': return !!b.home && !b.mv && Math.hypot(b.home[0] - p.x, b.home[1] - p.y) > 6 && (S.GoHome = Math.max(S.GoHome ?? 0, 0.5)) > 0;
     case 'Regroup': if ((n.social ?? 1) > 0.85 && !b.call) return false; S.Regroup = Math.max(S.Regroup, 0.42); return true;
     case 'Alert': S.Alert = Math.max(S.Alert, 0.5); return true;
     case 'Rest': return true;                                            // espera a que sea la hora
@@ -401,6 +402,7 @@ export function thoughtE(w, e, tick) {
   if (vt) return vt;
   const et = ethologyThought(w, e, tick, fem);                           // lo propio de su especie (ai/ethology.js)
   if (et) return et;
+  if (cur === 'Wander' || b.settled2 != null && tick - b.settled2 < 900 && cur !== 'Flee' && cur !== 'FleeFire') { const mt = moveThought(b, tick, fem); if (mt) return mt; }   // se muda, o recién encontró lugar
   const ht = herdThought(b, cur, tick, fem);                             // manada, caza en equipo, pareja, barro (ai/herd.js)
   if (ht) return ht;
   if (cur === 'Flee') {
@@ -559,9 +561,10 @@ export function thoughtC(c, tick, top) {
   if (et) return et;
   const ft = fightThought(c, tick, fem, 0, top === 'Rest' || top === 'Explore' || top === 'Wander');   // una pelea de hace un rato (ai/fight.js)
   if (ft) return ft;
+  if (!(c.s === 'eat' || c.s === 'hunt' || c.s === 'dive' || c.s === 'stalk' || c.s === 'sleep')) { const mt = moveThought(c, tick, fem); if (mt) return mt; }   // se muda porque acá no hay comida (ai/moving.js)
   if (c.k === 'duck' && c.s === 'under') return c.young ? '¡Mamá se zambulló! Me meto abajo del agua con ella.' : '¡Un águila se me tiraba encima! Me zambullí: bajo el agua no me puede agarrar.';
   if (c.k === 'duck' && c.lost && !c.eggs && !c.young) return c.lost.by === 'fuego' ? 'Se me quemó el nido con los huevos: voy a hacer otro en otro lado.' : c.lost.by === 'explosión' ? 'Una explosión reventó mi nido con los huevos: voy a hacer otro, lejos de acá.' : `${c.lost.by ? `${aName(c.lost.by)[0].toUpperCase()}${aName(c.lost.by).slice(1)} se comió` : 'Se comieron'} mis huevos: voy a hacer otro nido en otro lado, más escondido.`;
-  if (c.k === 'frog' && (c.dispU ?? 0) > tick) return 'En mi laguna no encontraba qué comer: me voy lejos, siempre para el mismo lado, a ver si doy con otra. Cazo lo que veo por el camino.';
+  if (c.k === 'frog' && (c.dispU ?? 0) > tick) return c.dispDry ? 'Mi laguna se seca: salgo a los saltos a buscar otra, siempre para el mismo lado.' : 'En mi laguna no encontraba qué comer: me voy lejos, siempre para el mismo lado, a ver si doy con otra. Cazo lo que veo por el camino.';
   if (c.k === 'frog' && c.found && tick - c.found < 600) return '¡Encontré otra laguna! Me quedo a vivir acá.';
   if (c.k === 'fly' && c.s === 'float') return c.bank ? '¡Caí al agua! Se me pegaron las alas: pataleo hasta la orilla.' : '¡Caí al agua! Se me pegaron las alas y no veo la orilla.';
   if (c.k === 'fly' && c.dryAt > tick) return 'Casi me ahogo. Me seco las alas antes de volar.';
