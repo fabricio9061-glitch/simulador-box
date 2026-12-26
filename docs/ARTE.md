@@ -324,6 +324,10 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 ![Los gestos de juntar, v351](img/juntar.jpg)
 
+- **Cesta** (v353, `basket`, `heap` y `weaving` en `rig-human.js`): 8x6, mimbre `#c08a4a` en damero de dos tonos con borde claro. A la cadera, con correa; en el suelo y con el asa a la vista mientras usa una herramienta. Lo que asoma toma el color de lo que más lleva (`STUFF`, o el de la fruta); la madera va en leños parados. Tejer es la postura `weave`: arrodillado, con las varas paradas y la cesta que crece.
+
+![Cestas y cómo se tejen, v353](img/cestas.jpg)
+
 - **El espantapájaros** (`render/scarecrow.js`) usa el grano de la gente, medio punto de los edificios.
 
 ## Muertos, fuego y noche
