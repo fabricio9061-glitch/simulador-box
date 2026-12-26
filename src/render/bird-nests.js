@@ -4,6 +4,7 @@
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
+import { holeOf, covered } from '../world/jungle-birds.js';
 
 const TWIG = ['#33241e', '#4a3428', '#644832', '#80603f', '#9c7a50', '#b89866', '#d2b888'], GREY = ['#3a3432', '#524a44', '#6e645a', '#8a7f72', '#a69a8a', '#c0b6a4', '#d8d0c0'];
 const OLD = ['#2e2622', '#443830', '#5c4e42', '#766656', '#92806a', '#ac9a80', '#c4b498'];
@@ -89,8 +90,23 @@ function mud(sd, eggs) {
   return { back, front, ax: cx, ay: cy };
 }
 
+// El hueco del loro y del tucán: un agujero viejo en el tronco, con el borde de corteza hinchado. Adelante, el labio de abajo, que
+// tapa a los que se asoman. Los huevos se ven al fondo cuando la madre salió.
+function hollow(sd, eggs) {
+  const w = 18, h = 18, cx = 9, cy = 9, [back, B] = sheet(w, h), [front, F] = sheet(w, h), BARK = ['#3a281c', '#54392a', '#74523a', '#93694a', '#b08860'];
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
+    const x = X + 0.5 - cx, y = Y + 0.5 - cy, q = Math.hypot(x / 4.6, y / 5) + (vnoise(X / 2, Y / 2, sd) - 0.5) * 0.12;
+    if (q > 1.32) continue;
+    const lip = q > 1, col = lip ? BARK[clamp(Math.round(2.4 - y * 0.12 - x * 0.12 + (hash(X, Y, sd) - 0.5) * 1.4 + (y > 0 ? 1 : 0)), 0, 4)] : y < -2.5 ? '#120c0e' : y > 2.6 ? '#33221a' : '#1e1414';
+    B(X, Y, col); if (lip && y > 1.5) F(X, Y, col); else if (!lip && y > 3.4) F(X, Y, '#33221a');
+  }
+  for (let e = 0; e < Math.min(3, eggs); e++) { const X = cx - 1 + Math.round((e - (Math.min(3, eggs) - 1) / 2) * 3); B(X, cy + 1, '#fffdf6'); B(X + 1, cy + 1, '#ece4d6'); B(X, cy + 2, '#e2d8c8'); B(X + 1, cy + 2, '#c8bcaa'); }
+  return { back, front, ax: cx, ay: cy };
+}
+const HOLE = new Set(['parrot', 'toucan']);
+
 const kept = new Map();
-const art = (kind, sd, eggs) => { const key = `${kind}${sd}${eggs}`; if (!kept.has(key)) kept.set(key, kind === 'swallow' ? mud(sd, eggs) : twigs(kind, sd, eggs)); return kept.get(key); };
+const art = (kind, sd, eggs) => { const key = `${kind}${sd}${eggs}`; if (!kept.has(key)) kept.set(key, kind === 'swallow' ? mud(sd, eggs) : HOLE.has(kind) ? hollow(sd, eggs) : twigs(kind, sd, eggs)); return kept.get(key); };
 
 // Los nidos que hay ahora: [clase, x, y (en casillas, ya con la altura), número del dibujo, huevos]. El águila y el buitre vuelven siempre
 // al mismo; la garza lo arma para criar. Se rehace cada tanto: no cambia de un cuadro al otro.
@@ -99,6 +115,11 @@ function here(grid, middle) {
   const now = grid.tickNow ?? 0; if (listOf === grid && now >= listAt && now - listAt < 20) return list;
   const by = new Map();
   for (const c of grid.critters ?? []) {
+    if (HOLE.has(c.k) && !c.gone && c.home >= 0 && grid.tree[c.home]) {   // el hueco de la pareja
+      const key = 'h' + c.home, n = c.eggs?.n && c.eggs.home === c.home && !c.sit ? c.eggs.n : 0, o = by.get(key); if (o) { o[4] ||= n; continue; }
+      if (!n && !c.nest && !c.sit && covered(grid, c.home)) continue;     // vacío y con otra copa adelante: no se ve
+      const [x, y, z] = holeOf(grid, c.home); by.set(key, [c.k, x, y - z, c.home % 5, n]); continue;
+    }
     if (c.gone || !KIND[c.k] || c.home == null || c.home < 0 || (c.k === 'heron' && !c.eggs && !(c.young && c.nest)) || (c.k === 'owl' && (c.floater || (c.young && !c.nest)))) continue;
     if (c.k !== 'vulture' && !grid.tree[c.home]) continue;
     const key = c.k + c.home, o = by.get(key); if (o) { o[4] ||= c.eggs?.n ?? 0; continue; }

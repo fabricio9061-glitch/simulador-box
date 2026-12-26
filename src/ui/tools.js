@@ -58,10 +58,12 @@ export const TOOLS = [
   { id: 'wolf',  label: 'Lobo',     color: '#8d9299', cat: 'life', role: 'hunt', spawn: 'wolf' },
   { id: 'bat', label: 'Murciélagos', color: '#6a5446', cat: 'life', role: 'wild', bug: 'bat' },
   { id: 'monkey', label: 'Monos', color: '#8a5a32', cat: 'life', role: 'wild', bug: 'monkey' },
+  { id: 'sloth', label: 'Perezoso', color: '#9a8a6a', cat: 'life', role: 'wild', bug: 'sloth' },
   { id: 'jaguar', label: 'Jaguar', color: '#e8a83a', cat: 'life', role: 'hunt', bug: 'jaguar' },
   { id: 'anteater', label: 'Oso hormiguero', color: '#7e6e5c', cat: 'life', role: 'wild', bug: 'anteater' },
   { id: 'tortoise', label: 'Tortuga de tierra', color: '#c89a4a', cat: 'life', role: 'wild', bug: 'tortoise' },
   { id: 'fish', label: 'Peces', color: '#7c8f86', cat: 'life', role: 'water', bug: 'fish' },
+  { id: 'piranha', label: 'Pirañas', color: '#c8503a', cat: 'life', role: 'water', bug: 'piranha' },
   { id: 'duck', label: 'Patos', color: '#2f7a46', cat: 'life', role: 'water', bug: 'duck' },
   { id: 'frog', label: 'Ranas', color: '#5a9e3c', cat: 'life', role: 'water', bug: 'frog' },
   { id: 'turtle', label: 'Tortuga marina', color: '#3a8048', cat: 'life', role: 'water', bug: 'turtle' },
@@ -74,6 +76,8 @@ export const TOOLS = [
   { id: 'eagle', label: 'Águila', color: '#5a3a1e', cat: 'life', role: 'birds', bug: 'eagle' },
   { id: 'vulture', label: 'Buitre', color: '#3a3030', cat: 'life', role: 'birds', bug: 'vulture' },
   { id: 'heron', label: 'Garza', color: '#8e98a4', cat: 'life', role: 'birds', bug: 'heron' },
+  { id: 'parrot', label: 'Loros', color: '#d8342c', cat: 'life', role: 'birds', bug: 'parrot' },
+  { id: 'toucan', label: 'Tucán', color: '#f08a24', cat: 'life', role: 'birds', bug: 'toucan' },
   { id: 'swallow', label: 'Golondrinas', color: '#2a6fb0', cat: 'life', role: 'birds', bug: 'swallow' },
   { id: 'flowers', label: 'Flores', color: '#e070b8', cat: 'life', role: 'small', bug: 'flowers' },
   { id: 'hive', label: 'Panal', color: '#d9a03a', cat: 'life', role: 'small', bug: 'hive' },
@@ -104,11 +108,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=363';
-import { townIcon } from './icons-town.js?v=363';
-import { landIcon } from './icons-land.js?v=363';
-import { iconHD } from './icons-hd.js?v=363';
-import { lifeIcon } from './icons-life.js?v=363';
+import { iconURL } from './icons.js?v=364';
+import { townIcon } from './icons-town.js?v=364';
+import { landIcon } from './icons-land.js?v=364';
+import { iconHD } from './icons-hd.js?v=364';
+import { lifeIcon } from './icons-life.js?v=364';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -166,6 +170,10 @@ const TIPS = {
   crab: 'Cangrejos: cavan su cueva en la playa; salen al atardecer y de noche a comer lo que deja el mar',
   caiman: 'Cocodrilo: vive en los lagos grandes, flota quieto con los ojos afuera, caza patos, ranas, peces y a los que bajan a tomar agua, y sale a la orilla a tomar sol',
   jaguar: 'Jaguar: el gran felino del bosque; vive solo, descansa en las ramas y al atardecer caza monos, ciervos, jabalíes y conejos',
+  parrot: 'Loro: vive en bandada y en pareja para toda la vida; come frutas y parte semillas duras con el pico, y cría en el hueco de un árbol viejo',
+  toucan: 'Tucán: tira la fruta para arriba y la ataja con el pico; también come bichos, y huevos o pichones de otros nidos. Cría en un hueco',
+  sloth: 'Perezoso: vive colgado de los árboles comiendo hojas, muy despacio; baja una vez por semana, y ahí es cuando más lo cazan',
+  piranha: 'Pirañas: de agua dulce, en cardumen. Comen sobre todo lo que se muere en el agua; con hambre y poca agua pueden morder. En el mar no aguantan',
   monkey: 'Mono: aparece donde tocás y camina hasta los árboles; se une a la tropa más cercana. Comen frutas, brotes, bayas, grillos, saltamontes y orugas, y dan la alarma si ven un cazador',
   anthill: 'Hormiguero: las hormigas hacen filas hasta la comida (cadáveres, bayas, néctar, semillas) y la llevan al nido. Si lo pisan, pican',
 };

@@ -509,6 +509,8 @@ export function packCritters(grid) {
     if (o.away && o.s !== 'south') delete o.away;                      // (partidas viejas: «away» solo es para los que migraron)
     if (c.k === 'bat' && o.s !== 'hib') { o.s = 'roost'; o.prey = undefined; }
     if (c.k === 'monkey' && c.via?.length) { o.s = c.z > 0.3 ? 'tree' : 'forage'; o.t = 0; if (c.z <= 0.3) o.z = 0; }   // en camino: el camino no se guarda, lo vuelve a buscar
+    if (c.k === 'sloth' && c.via?.length) { o.goal = null; if (c.s === 'down' || c.z < 0.3) { o.s = 'lost'; o.t = 0; o.z = 0; o.climb = false; } else { o.s = 'hang'; o.t = 0; } }
+    if (c.k === 'parrot' || c.k === 'toucan') { if (o.s === 'raid' || o.s === 'bug' || o.s === 'bush' || o.next === 'raid' || o.next === 'bug') { o.s = 'fly'; o.next = null; delete o.on; } }   // iba a un nido o a un bicho: lo vuelve a pensar
     if (c.mv) o.mv = JSON.parse(JSON.stringify(c.mv));                    // se estaba mudando (ai/moving.js)
     if (c.mem) o.mem = JSON.parse(JSON.stringify(c.mem));
     if (c.vt) o.vt = JSON.parse(JSON.stringify(c.vt));
@@ -523,7 +525,7 @@ export function packCritters(grid) {
     packDrink(c, o);
     return o;
   });
-  const keepCs = ['lily', 'lilyId', 'year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'caimanInit', 'seaInit', 'seaAlgae', 'sharkIn', 'batInit', 'batSupply', 'arrived2', 'heronInit', 'heronIn', 'tortoiseInit', 'tortNests', 'tortIn', 'whaleInit', 'whaleIn', 'krill', 'plank', 'toldKrill'];
+  const keepCs = ['lily', 'lilyId', 'year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'caimanInit', 'seaInit', 'seaAlgae', 'sharkIn', 'batInit', 'batSupply', 'arrived2', 'heronInit', 'heronIn', 'jungleInit', 'parrotIn', 'toucanIn', 'slothIn', 'piranhaInit', 'tortoiseInit', 'tortNests', 'tortIn', 'whaleInit', 'whaleIn', 'krill', 'plank', 'toldKrill'];
   return { v: 1, list, cs: { ...Object.fromEntries(keepCs.map(k => [k, cs[k]])), south, swSouth } };
 }
 export function unpackCritters(grid, data) {

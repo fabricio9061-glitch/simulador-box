@@ -15,6 +15,8 @@ const TRIP = {
   jaguar: { v: 0.03, r: 60, from: ['walk'], when: () => true, go: 'walk', sip: 'rest', name: 'El jaguar' },
   anteater: { v: 0.03, r: 45, from: ['walk'], when: env => !env.night, go: 'walk', sip: 'dig', name: 'El oso hormiguero' },
   tortoise: { v: 0.014, r: 35, from: ['walk'], when: env => env.hour > 7.5 && env.hour < 17.5, go: 'walk', sip: 'sip', name: 'La tortuga de tierra' },
+  parrot: { v: 0.08, r: 70, from: ['perch'], when: env => env.hour >= 6 && env.hour < 18.5, go: 'fly', sip: 'sip', fly: true, dusk: true, name: 'El loro' },
+  toucan: { v: 0.06, r: 60, from: ['perch'], when: env => env.hour >= 6 && env.hour < 18.5, go: 'fly', sip: 'sip', fly: true, dusk: true, name: 'El tucán' },
   owl: { v: 0.08, r: 70, from: ['perch', 'fly'], when: env => env.owlNight, go: 'fly', sip: 'eat', fly: true, name: 'El búho' },
   eagle: { v: 0.09, r: 80, from: ['soar', 'nest'], when: env => env.hour >= 7 && env.hour < 18, go: 'home', sip: 'eat', fly: true, name: 'El águila' },
   vulture: { v: 0.07, r: 80, from: ['soar', 'nest'], when: env => env.hour >= 7 && env.hour < 18, go: 'home', sip: 'wait', fly: true, name: 'El buitre' },
@@ -143,5 +145,6 @@ export function packDrink(c, o) {
 export function drinkText(c) {
   const T = TRIP[c.k];
   if (!T || !c.dk) return null;
+  if (c.k === 'parrot' && c.dk.ph === 'sip') return 'tomando agua y mordisqueando el barro de la orilla';
   return c.dk.ph === 'go' ? 'yendo a tomar agua' : c.dk.ph === 'sip' ? (T.skim ? 'tomando agua al ras, en vuelo' : 'tomando agua en la orilla') : 'volviendo después de tomar agua';
 }

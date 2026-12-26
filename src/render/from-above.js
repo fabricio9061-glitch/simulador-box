@@ -1,10 +1,10 @@
 // Los que nadan bajo el agua, vistos desde arriba: peces, tiburón, tortuga marina y ballena. Se ve el lomo, las aletas abiertas a los costados y la
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
-import { put, bake, origin, clamp } from './rig-kit.js?v=363';
-import { tones } from './pixel-light.js?v=363';
-import { tuft } from './flesh.js?v=363';
-import { SEA_COL } from './sea-turtle.js?v=363';
+import { put, bake, origin, clamp } from './rig-kit.js?v=364';
+import { tones } from './pixel-light.js?v=364';
+import { tuft } from './flesh.js?v=364';
+import { SEA_COL } from './sea-turtle.js?v=364';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;
@@ -120,6 +120,7 @@ export const TOPS = [
   { back: '#2766b4', side: '#a8dcf6', fin: '#bfe2f2', dark: '#1a4684', mark: 'line', w: 0.15 },
   { back: '#15808a', side: '#74dcc8', fin: '#f6cc48', dark: '#0c4452', mark: 'tiger', w: 0.16 },
   { back: '#53687e', side: '#ccd8de', fin: '#e4b48a', dark: '#36465a', mark: 'line', w: 0.17 },
+  { back: '#47525e', side: '#d8683c', fin: '#e8452e', dark: '#262e38', mark: 'spots', w: 0.24 },   // piraña: ancha, oscura y con la panza colorada
 ];
 // De noche el velo azul se come los colores: los mismos, más claros y más vivos, para que se siga viendo de qué especie es.
 const vivid = (h, sat = 1.7, up = 34) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255], m = (c[0] + c[1] + c[2]) / 3; return '#' + c.map(v => Math.round(clamp((m + (v - m) * sat) * 1.25 + up, 0, 255)).toString(16).padStart(2, '0')).join(''); };

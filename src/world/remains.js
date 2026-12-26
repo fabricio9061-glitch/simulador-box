@@ -9,10 +9,10 @@ import { burntBody } from './sear.js';
 import { marked } from '../ai/larder.js';
 
 // Carne de cada una, en la misma medida que los animales grandes (un conejo tiene 8, un lobo 35), y días hasta pudrirse.
-const MEAT = { jaguar: 40, caiman: 40, anteater: 25, turtle: 25, tortoise: 7, monkey: 9, heron: 4, eagle: 5, vulture: 7, duck: 4, owl: 3, pfish: 2, crab: 1, frog: 0.8, swallow: 0.6, bat: 0.6 };
-const NAMES = { jaguar: 'jaguar', caiman: 'cocodrilo', anteater: 'oso hormiguero', turtle: 'tortuga marina', tortoise: 'tortuga de tierra', monkey: 'mono', heron: 'garza', eagle: 'águila', vulture: 'buitre', duck: 'pato', owl: 'búho', pfish: 'pez', crab: 'cangrejo', frog: 'rana', swallow: 'golondrina', bat: 'murciélago' };
+const MEAT = { parrot: 2, toucan: 1.5, sloth: 8, jaguar: 40, caiman: 40, anteater: 25, turtle: 25, tortoise: 7, monkey: 9, heron: 4, eagle: 5, vulture: 7, duck: 4, owl: 3, pfish: 2, crab: 1, frog: 0.8, swallow: 0.6, bat: 0.6 };
+const NAMES = { parrot: 'loro', toucan: 'tucán', sloth: 'perezoso', jaguar: 'jaguar', caiman: 'cocodrilo', anteater: 'oso hormiguero', turtle: 'tortuga marina', tortoise: 'tortuga de tierra', monkey: 'mono', heron: 'garza', eagle: 'águila', vulture: 'buitre', duck: 'pato', owl: 'búho', pfish: 'pez', crab: 'cangrejo', frog: 'rana', swallow: 'golondrina', bat: 'murciélago' };
 const HERE = new Set(['jaguar', 'cocodrilo', 'zorro', 'lobo', 'oso']);      // se la come donde la cazó
-const WHOLE = new Set(['pato', 'trucha', 'águila', 'búho', 'garza', 'rana', 'murciélago', 'tiburón', 'golondrina', 'tortuga', 'serpiente', 'gallina', 'ratón', 'oso hormiguero', 'buitre', 'ballena', 'mono', 'carpa', 'caballa', 'sardina', 'lisa', 'viaje al sur', 'otros del mar', 'se los comieron chiquitos', 'carneada', 'pescado']);   // se la tragó entera, se la llevó en las garras o murió lejos
+const WHOLE = new Set(['tucán', 'piraña', 'pato', 'trucha', 'águila', 'búho', 'garza', 'rana', 'murciélago', 'tiburón', 'golondrina', 'tortuga', 'serpiente', 'gallina', 'ratón', 'oso hormiguero', 'buitre', 'ballena', 'mono', 'carpa', 'caballa', 'sardina', 'lisa', 'viaje al sur', 'otros del mar', 'se los comieron chiquitos', 'carneada', 'pescado']);   // se la tragó entera, se la llevó en las garras o murió lejos
 const BIG = new Set(['jaguar', 'caiman']);                                  // a estos nadie se los come de un bocado
 const SCRAP = 320;
 
@@ -29,7 +29,7 @@ export function leaveRemains(w, grid, c, tick) {
   }
   const e = w.create();
   w.add(e, 'Position', { x, y, face });
-  w.add(e, 'Carcass', { ...marked({ meat: meat * size, rotAt: tick + Math.round((meat >= 9 ? 3 : meat >= 3 ? 2 : 1.2) * TICKS_PER_DAY), cause, human: false, ...burntBody(cause, tick) }, c.k === 'pfish' ? ['carpa', 'trucha', 'sardina', 'caballa', 'lisa'][c.sp ?? 0] : c.k), crit: look });
+  w.add(e, 'Carcass', { ...marked({ meat: meat * size, rotAt: tick + Math.round((meat >= 9 ? 3 : meat >= 3 ? 2 : 1.2) * TICKS_PER_DAY), cause, human: false, ...burntBody(cause, tick) }, c.k === 'pfish' ? ['carpa', 'trucha', 'sardina', 'caballa', 'lisa', 'piranha'][c.sp ?? 0] : c.k), crit: look });
 }
 // Los restos de lo que se están comiendo: cuánto queda ahora (para dibujarlos), y se borran al terminar.
 export function scrapsNow(grid, tick) {

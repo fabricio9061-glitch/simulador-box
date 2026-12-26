@@ -110,7 +110,7 @@ export const fleeLabel = al => {
 };
 
 // Una criatura o un animal que se salvó de un ataque grita según quién lo atacó; lo oyen todos los de alrededor.
-const SHOUT = { duck: { water: '¡Cuac-cuac-cuac!', air: '¡Cuac!', ground: '¡Cuac! ¡Cuac!' }, monkey: { air: '¡Kek-kek-kek!', ground: '¡Uh-uh-ah-ah!', water: '¡Uh-uh!' } };
+const SHOUT = { parrot: { air: '¡Raaac!', ground: '¡Raaac! ¡Raaac!' }, toucan: { air: '¡Croc!', ground: '¡Croc! ¡Croc!' }, duck: { water: '¡Cuac-cuac-cuac!', air: '¡Cuac!', ground: '¡Cuac! ¡Cuac!' }, monkey: { air: '¡Kek-kek-kek!', ground: '¡Uh-uh-ah-ah!', water: '¡Uh-uh!' } };
 export function shout(w, tick, x, y, by, kind, R = 8) {
   const cls = alarmClass(kind), txt = SHOUT[by]?.[cls] ?? callFor(by, cls)?.[0];
   if (txt) floatText(x, y - 1.1, txt, '#ffd98a');

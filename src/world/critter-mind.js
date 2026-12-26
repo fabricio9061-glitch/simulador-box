@@ -22,7 +22,7 @@ import { SEASON_DAYS } from './seasons.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=363';
+import { radBorn } from './mutants.js?v=364';
 import { survivedC } from '../ai/inner.js';
 
 // Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.
@@ -32,6 +32,7 @@ export const SENSES = {
   tortoise: { sight: 5, hear: 0.5, fov: 2.4 }, turtle: { sight: 4, hear: 0.6, fov: 2.4 }, monkey: { sight: 8, hear: 1, fov: 2.2 }, swallow: { sight: 7, hear: 0.8, fov: 2.6 },
   owl: { sight: 9, hear: 2, fov: 1.75, noct: true, hunter: true }, eagle: { sight: 14, hear: 0.8, fov: 1.75, hunter: true },
   vulture: { sight: 12, hear: 0.7, fov: 1.9, hunter: true }, heron: { sight: 7, hear: 0.9, fov: 2.2, hunter: true }, jaguar: { sight: 8, hear: 1.3, fov: 1.75, noct: true, hunter: true },
+  parrot: { sight: 9, hear: 1, fov: 2.7 }, toucan: { sight: 8, hear: 1, fov: 2.6 }, sloth: { sight: 2.5, hear: 0.6, fov: 2 },
   shark: { sight: 4, hear: 1.6, fov: 2.2, hunter: true }, bat: { sight: 2, hear: 2, fov: 3, noct: true }, anteater: { sight: 3, hear: 1.3, fov: 2.4 },
   caiman: { sight: 6, hear: 1.4, fov: 2.6, hunter: true },
   whale: { sight: 5, hear: 6, fov: 2.6 },                                // el sonido viaja lejísimos bajo el agua
@@ -47,11 +48,11 @@ const DEF = { sight: 5, hear: 1, fov: 2.4 };
 export const sensesOf = c => SENSES[c.k] ?? DEF;
 export const hasMind = c => !!c && c.k !== 'ring' && c.k !== 'fish' && !(c.k === 'stranded' && c.dead);   // el que saltó es un pez de verdad (src); el varado vivo también piensa
 // Durmiendo (o escondido): solo oye, y de cerca.
-const SLEEP = { heron: ['roost', 'nest'], tortoise: ['sleep', 'hib'], bee: ['in'], duck: ['sleep', 'rest'], owl: ['roost'], crab: ['hole', 'hib'], frog: ['under', 'hib'], monkey: ['sleep'], jaguar: ['sleep'], caiman: ['hib'], swallow: ['roost'], bat: ['in'], pfish: ['rest'], whale: ['rest'] };
+const SLEEP = { parrot: ['roost', 'nest'], toucan: ['roost', 'nest'], sloth: ['sleep'], heron: ['roost', 'nest'], tortoise: ['sleep', 'hib'], bee: ['in'], duck: ['sleep', 'rest'], owl: ['roost'], crab: ['hole', 'hib'], frog: ['under', 'hib'], monkey: ['sleep'], jaguar: ['sleep'], caiman: ['hib'], swallow: ['roost'], bat: ['in'], pfish: ['rest'], whale: ['rest'] };
 export const dozing = c => SLEEP[c.k]?.includes(c.s) ?? false;
 // Comiendo: así recuerda dónde hay comida. (La mariposa no está acá: posada no quiere decir que coma; anota la flor
 // cuando de verdad le dio néctar, en insects.js.)
-const EAT = { heron: ['eat'], tortoise: ['graze', 'eat'], bee: ['sip'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], crab: ['pick', 'eat'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'], whale: ['feed'], krill: ['graze'] };
+const EAT = { parrot: ['eat'], toucan: ['eat', 'bush'], sloth: ['eat'], heron: ['eat'], tortoise: ['graze', 'eat'], bee: ['sip'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], crab: ['pick', 'eat'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'], whale: ['feed'], krill: ['graze'] };
 
 // ---- carácter ----
 // c.mi: [valiente, curioso, nervioso, sociable, inquieto] (números: se guardan con la partida tal cual).
@@ -84,7 +85,7 @@ function parentsOf(c, list) {
   }
   let ps = [];
   if (c.nest != null && c.k === 'swallow') ps = list.filter(o => adult(o) && o.nest === c.nest);
-  else if (c.home != null && (c.k === 'owl' || c.k === 'eagle' || c.k === 'vulture' || c.k === 'heron')) ps = list.filter(o => adult(o) && o.home === c.home);
+  else if (c.home != null && (c.k === 'owl' || c.k === 'eagle' || c.k === 'vulture' || c.k === 'heron' || c.k === 'parrot' || c.k === 'toucan')) ps = list.filter(o => adult(o) && o.home === c.home);
   else if (c.hv && c.k === 'bee') ps = list.filter(o => adult(o) && o.hv === c.hv);   // hermanas del mismo panal
   else if (c.a && c.k === 'ant') ps = list.filter(o => adult(o) && o.a === c.a);
   else if (c.L != null && (c.k === 'frog' || c.k === 'shark')) ps = list.filter(o => adult(o) && o.L === c.L);
@@ -96,7 +97,7 @@ function parentsOf(c, list) {
 // ---- vida ----
 const YEAR = SEASON_DAYS * 4 * TICKS_PER_DAY;
 // Cuántos años vive cada una (más o menos: cada individuo, lo suyo).
-const LIFE = { heron: [8, 4], tortoise: [40, 15], owl: [4.8, 2.4], eagle: [6.4, 3.2], vulture: [8, 4], shark: [6.4, 3.2], anteater: [4.8, 2.4], swallow: [3.2, 1.6], monkey: [9, 3], jaguar: [10, 3], caiman: [25, 6],
+const LIFE = { parrot: [20, 6], toucan: [9, 3], sloth: [12, 4], heron: [8, 4], tortoise: [40, 15], owl: [4.8, 2.4], eagle: [6.4, 3.2], vulture: [8, 4], shark: [6.4, 3.2], anteater: [4.8, 2.4], swallow: [3.2, 1.6], monkey: [9, 3], jaguar: [10, 3], caiman: [25, 6],
   crab: [2.6, 0.8], turtle: [14, 4], duck: [4, 2], frog: [3, 1.5], bat: [4, 2], pfish: [3, 2], tadpole: [1, 0.2],
   bee: [0.3, 0.15], ant: [0.35, 0.2], fly: [0.1, 0.05], whale: [60, 20], krill: [5, 1.5] };   // (el krill vive 5 o 6 años)   // los otros insectos traen su fecha (dies) de cuando nacen
 export const lifeLog = { births: [], deaths: [] };
@@ -226,7 +227,7 @@ export function attend(c, x, y, tick, d = 45) {
 }
 
 // ---- cada tick (desde critterSystem) ----
-const OLD = { owl: 'viejo un búho', eagle: 'vieja un águila', vulture: 'viejo un buitre', heron: 'vieja una garza', shark: 'viejo un tiburón', anteater: 'viejo un oso hormiguero', swallow: 'vieja una golondrina',
+const OLD = { parrot: 'viejo un loro', toucan: 'viejo un tucán', sloth: 'viejo un perezoso', owl: 'viejo un búho', eagle: 'vieja un águila', vulture: 'viejo un buitre', heron: 'vieja una garza', shark: 'viejo un tiburón', anteater: 'viejo un oso hormiguero', swallow: 'vieja una golondrina',
   monkey: 'viejo un mono', jaguar: 'viejo un jaguar', caiman: 'viejo un cocodrilo', turtle: 'vieja una tortuga marina', tortoise: 'vieja una tortuga de tierra', whale: 'vieja una ballena' };
 export function mindTick(w, list, tick) {
   let news = null;

@@ -9,7 +9,7 @@ import { burst } from '../core/fx.js';
 import { die } from './critter-mind.js';
 
 const HOT = 0.02, N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
-const SPD = { jaguar: 0.12, monkey: 0.1, anteater: 0.06, frog: 0.07, crab: 0.05, turtle: 0.02, tortoise: 0.02, caiman: 0.05 };
+const SPD = { jaguar: 0.12, monkey: 0.1, sloth: 0.03, anteater: 0.06, frog: 0.07, crab: 0.05, turtle: 0.02, tortoise: 0.02, caiman: 0.05 };
 const ROAMS = new Set(['jaguar', 'tortoise', 'anteater']);
 export const tileAt = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return grid.inside(tx, ty) ? ty * grid.w + tx : -1; };
 export const wetAt = (grid, i) => i >= 0 && ((grid.lakeId?.[i] ?? -1) >= 0 ? !!grid.lakeWet?.[i] : grid.map.bio[i] < FIRST_LAND);

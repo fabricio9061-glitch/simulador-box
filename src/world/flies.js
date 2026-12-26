@@ -112,7 +112,7 @@ function eat(w, grid, b, rng) {
   const e = near(w, grid, b, h), q = e != null ? w.get(e, 'Position') : null;
   if (q && on(q.x, q.y - 0.3, 0.7, 0.7)) { fed(b, 0.15); return true; }
   if (grid.inside(fx, fy) && (grid.grass?.[g] ?? 0) > 0.2) { grid.grass[g] -= 0.002; fed(b, 0.1); return true; }
-  let c = null; for (const o of grid.critters ?? []) if (!o.gone && (o.k === 'duck' || o.k === 'caiman' || o.k === 'frog' || o.k === 'monkey') && Math.abs(o.x - b.x) < 2.5 && Math.abs(o.y - b.y) < 2.5) { c = o; break; }
+  let c = null; for (const o of grid.critters ?? []) if (!o.gone && (o.k === 'duck' || o.k === 'caiman' || o.k === 'frog' || o.k === 'monkey' || o.k === 'sloth') && Math.abs(o.x - b.x) < 2.5 && Math.abs(o.y - b.y) < 2.5) { c = o; break; }
   if (c && on(c.x, c.y - 0.15, 0.4, 0.4)) { fed(b, 0.12); return true; }
   let to = q ? [q.x, q.y - 0.3] : c ? [c.x, c.y - 0.15] : null;
   if (!to || rng() < 0.4) for (let k = 0; k < 6; k++) {

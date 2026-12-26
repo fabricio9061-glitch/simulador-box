@@ -9,7 +9,7 @@ import { floatText, burst } from '../core/fx.js';
 import { die } from './critter-mind.js';
 import { dropQuarry } from './quarry.js';
 
-const LAND = new Set(['jaguar', 'monkey', 'anteater', 'crab', 'tortoise']);      // se mojan y nadan hasta la orilla
+const LAND = new Set(['sloth', 'jaguar', 'monkey', 'anteater', 'crab', 'tortoise']);      // se mojan y nadan hasta la orilla
 const WATER = new Set(['pfish', 'tadpole', 'shark', 'duck', 'caiman', 'turtle', 'frog']);   // tienen lago (o mar) propio
 
 export function terrainChanged(grid, world, tick = grid.tickNow ?? 0) {
