@@ -40,6 +40,7 @@ import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
 import { ethologyThought } from './ethology.js';
+import { elephantThought } from './elephants.js';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { kindred } from '../data/cerdoli.js';
@@ -77,7 +78,7 @@ const name = k => aName(k).replace(/^una? /, '');
 
 // ---------------- alarmas según quién viene ----------------
 const AIR = new Set(['eagle', 'owl', 'heron', 'vulture', 'hawk']);
-const WATER = new Set(['caiman', 'shark', 'trucha']);
+const WATER = new Set(['caiman', 'shark', 'trucha', 'mero']);
 // 'air': ave de presa (hay que esconderse bajo algo); 'water': algo en el agua (hay que salir y alejarse de la orilla);
 // 'ground': cazador de a pie (correr, trepar, meterse en la cueva).
 export const alarmClass = k => !k ? 'ground' : AIR.has(k) ? 'air' : WATER.has(k) ? 'water' : 'ground';
@@ -87,6 +88,7 @@ const CALLS = {
   chicken: { air: ['¡Kiii! ¡Kiii!', 9], ground: ['¡Coo-co-co-có!', 9], water: ['¡Co-có!', 7] },
   rabbit: { air: ['¡Pum!', 4.5], ground: ['¡Pum, pum!', 4.5], water: ['¡Pum!', 4] },
   mouse: { air: ['¡Ii!', 3], ground: ['¡Iii!', 3], water: ['¡Ii!', 3] },
+  elephant: { ground: ['¡Pruuuh!', 18], water: ['¡Pruuuh!', 18], air: ['Rrrmm...', 12] },
   deer: { air: ['¡Fff!', 8], ground: ['¡Fff! ¡Fff!', 9], water: ['¡Fff-uuh!', 9] },
   goat: { air: ['¡Meé!', 7], ground: ['¡Beee!', 8], water: ['¡Me-eé!', 8] },
   sheep: { air: ['¡Bé!', 6], ground: ['¡Beee!', 7], water: ['¡Be-eé!', 7] },
@@ -120,7 +122,7 @@ export function shout(w, tick, x, y, by, kind, R = 8) {
 }
 
 // ---------------- llamados para juntarse ----------------
-const RALLY = { cow: '¡Muuu-uu!', sheep: '¡Beee-ee!', goat: '¡Meee!', deer: '¡Mmh-mmh!', chicken: '¡Cloc, cloc!', pig: '¡Oinc-oinc!', cerdoli: '¡Oinc-oinc!', boar: '¡Groinc!', rabbit: null };
+const RALLY = { elephant: 'Rrrmm...', cow: '¡Muuu-uu!', sheep: '¡Beee-ee!', goat: '¡Meee!', deer: '¡Mmh-mmh!', chicken: '¡Cloc, cloc!', pig: '¡Oinc-oinc!', cerdoli: '¡Oinc-oinc!', boar: '¡Groinc!', rabbit: null };
 // Cada 40 ticks: el que quedó solo, o el que acaba de pasar un susto, llama a los suyos; los que lo oyen se acercan.
 export function rallyTick(ctx) {
   const { w, tick, rng } = ctx;
@@ -149,7 +151,7 @@ export function rallyTick(ctx) {
 
 // ---------------- planes de varios pasos ----------------
 const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Defend', 'Stand', 'Rescue', 'Evacuate', 'Hold']);
-const PL_OF = { sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', cow: 'las vacas', boar: 'los jabalíes', pig: 'los cerdos', cerdoli: 'los cerdolíes', chicken: 'las gallinas' };
+const PL_OF = { sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', cow: 'las vacas', elephant: 'los elefantes', boar: 'los jabalíes', pig: 'los cerdos', cerdoli: 'los cerdolíes', chicken: 'las gallinas' };
 const STEP = {
   PickFruit: 'cosechar los frutales',
   Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer bayas', Root: 'hozar algo', EatStored: 'comer algo',
@@ -260,7 +262,7 @@ export function critterPlanChose(c, best) {
 const DIRS = ['al este', 'al sureste', 'al sur', 'al suroeste', 'al oeste', 'al noroeste', 'al norte', 'al noreste'];
 const dirTo = (x, y, m) => Math.hypot(m.x - x, m.y - y) < 2.5 ? 'acá mismo' : `a ${Math.round(Math.hypot(m.x - x, m.y - y))} casillas ${DIRS[(Math.round(Math.atan2(m.y - y, m.x - x) / (Math.PI / 4)) + 8) % 8]}`;
 const FOOD = { pasto: 'el mejor pasto', bayas: 'una mata de bayas', miel: 'un panal con miel', campo: 'un campo sembrado', frutos: 'un árbol con fruta', semillas: 'un lugar con semillas', hojas: 'buenos brotes', algas: 'buenas algas', nectar: 'flores con néctar', plancton: 'agua con plancton', cultivos: 'un campo sembrado',
-  huevos: 'un nido con huevos', alevines: 'un lugar con alevines', 'carroña': 'un animal muerto', sangre: 'animales grandes', escondite: 'la presa que escondió', despensa: 'su despensa' };
+  huevos: 'un nido con huevos', huevas: 'huevos de peces', alevines: 'un lugar con alevines', 'carroña': 'un animal muerto', sangre: 'animales grandes', escondite: 'la presa que escondió', despensa: 'su despensa' };
 const foodName = k => !k ? 'un lugar con comida' : FOOD[k] ?? (FOODWEB[k] ? `buena caza (${FOODWEB[k].name.toLowerCase()})` : 'un lugar con comida');
 const fading = (m, kind, t) => strength(m, kind, t) < 0.25 ? ' (ya se le está borrando)' : '';
 // El peor recuerdo de peligro cerca de (x, y): para saber de quién se acuerda.
@@ -402,7 +404,7 @@ export function thoughtE(w, e, tick) {
   if (ft) return ft;
   const vt = cur !== 'Flee' && cur !== 'FleeFire' && cur !== 'Protect' ? vitalThought(w, e, tick, fem) : '';   // enfermo, rengo, viejo, con los nervios de punta
   if (vt) return vt;
-  const et = ethologyThought(w, e, tick, fem);                           // lo propio de su especie (ai/ethology.js)
+  const et = ethologyThought(w, e, tick, fem) || elephantThought(w, e);                           // lo propio de su especie (ai/ethology.js)
   if (et) return et;
   if (cur === 'Wander' || b.settled2 != null && tick - b.settled2 < 900 && cur !== 'Flee' && cur !== 'FleeFire') { const mt = moveThought(b, tick, fem); if (mt) return mt; }   // se muda, o recién encontró lugar
   const ht = herdThought(b, cur, tick, fem);                             // manada, caza en equipo, pareja, barro (ai/herd.js)

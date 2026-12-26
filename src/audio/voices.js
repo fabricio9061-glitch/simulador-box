@@ -52,6 +52,10 @@ function bark(I, r, f, dur, k, rough = 0.5) {
   const w = who(I, 0.12); f *= w.p * (I.young ? 1.6 : 1);
   return voice({ dur, f0: spread(dur, [f * 0.8, f * 1.25, f * 0.7]), amp: env(dur, 0.012, dur * 0.65), formants: F([[620, 180, 1], [1350, 260, 0.7], [2700, 420, 0.4]], k * w.v), tilt: 3200, rough: rough + w.rasp, breath: 0.3 }, r);
 }
+function trumpet(I, r, dur) {                                             // el barrito: aire a presión por la trompa, áspero y brillante
+  const w = who(I, 0.1), f = (I.young ? 620 : 370) * w.p;
+  return voice({ dur, f0: spread(dur, [f * 0.8, f * 1.35, f * 1.5, f * 1.3, f * 0.9]), amp: spread(dur, [0, 0.9, 1, 0.85, 0]), formants: F([[850, 220, 1], [1900, 340, 0.8], [3300, 500, 0.5]], w.v), tilt: 6000, rough: 0.6 + w.rasp, jitter: 0.02, breath: 0.35, direct: 0.2 }, r);
+}
 const sniffs = (I, r, n, f = 1700) => series(n, 0.07, () => [hiss({ dur: 0.09, amp: env(0.09, 0.02, 0.05), bands: [[f * r.in(0.8, 1.2), 1.1, 1], [f * 2.3, 1.5, 0.4]] }, r)]);
 const breathOf = (I, r, dur, f) => mix([[0, hiss({ dur: dur * 0.45, amp: spread(dur * 0.45, [0, 1, 0]), bands: [[f, 1, 1], [f * 2.4, 1.4, 0.35]] }, r)], [dur * 0.52, hiss({ dur: dur * 0.48, amp: spread(dur * 0.48, [0, 0.8, 0.5, 0]), bands: [[f * 0.72, 1, 1], [f * 1.7, 1.4, 0.25]] }, r)]]);
 const peep = (r, f, dur, drop = 0.7) => tone({ dur, f0: [[0, f * 0.9], [dur * 0.25, f * 1.08], [dur, f * drop]], amp: env(dur, 0.012, dur * 0.5), harm: [1, 0.16, 0.05], fuzz: 0.004 }, r);
@@ -115,6 +119,10 @@ const V = {
     cough(I, r) { const P = person(I); return series(2 + (r() < 0.5 ? 1 : 0), 0.09, i => [mix([[0, hiss({ dur: 0.16, amp: env(0.16, 0.004, 0.13), bands: [[900 * P.k, 0.8, 1], [2400 * P.k, 1, 0.5]] }, r)], [0.01, speak(P, r, ['o'], { tune: [1.05], len: [0.06], rough: 0.7, air: 0.4 }), 0.6]]), 1 - i * 0.2]); },
     cold(I, r) { const P = person(I); return series(5, 0.03, () => [speak(P, r, ['u'], { tune: [1.2], len: [0.05], air: 0.5 }), 0.7]); },
     baby(I, r) { return V.human.laugh({ ...I, young: true }, r); },
+  },
+  elephant: {                                                            // ronca tan grave que casi no se oye; cuando se enoja, barrita
+    call: (I, r) => mix([[0, growl(I, r, I.young ? 46 : 27, 2.6, 0.5)], [0.2, growl(I, r, I.young ? 60 : 34, 1.8, 0.55), 0.5]]), alarm: (I, r) => trumpet(I, r, 0.9), angry: (I, r) => mix([[0, trumpet(I, r, 1.3)], [1.35, growl(I, r, 40, 0.9, 0.5), 0.8]]),
+    hurt: (I, r) => trumpet(I, r, 0.7), baby: (I, r) => trumpet({ ...I, young: true }, r, 0.4), happy: (I, r) => trumpet(I, r, 0.35), sleep: (I, r) => breathOf(I, r, 3, 260),
   },
   cow: { call: (I, r, v) => moo(I, r, 1.35 + v * 0.35), alarm: (I, r) => moo(I, r, 1.0, 0.2), hurt: (I, r) => moo(I, r, 0.9, 0.12), love: (I, r) => moo(I, r, 2.1, 0.4),
     angry: (I, r) => mix([[0, growl(I, r, 62, 0.9, 0.9)], [0.75, sniffs(I, r, 1, 700), 1.2]]), sleep: (I, r) => breathOf(I, r, 2.4, 420) },

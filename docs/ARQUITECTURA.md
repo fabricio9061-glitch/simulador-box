@@ -103,6 +103,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `world/encroach.js` es construir del otro lado de la frontera: `landHunger` son las ganas de quien manda (umbral 0,55), `landSite` elige el lugar (a 5 casillas de lo propio como mucho) y `village.grabs` anota las obras sin terminar. `claimLand` no le da tierra a ninguna obra (v333): `buildingsOf` devuelve también los planos, sin entidad, y ahí se saltean; terminada la casa, sí, y se rehace la frontera (`standing` en `kingdoms.js` avisa que algo se terminó). `territorySystem` anota en `grid.fieldsLost` los campos sembrados que cambian de reino y `claims.js` ofende al que los pierde. Para que pase más o menos se tocan los pesos de `landHunger`.
 - Trampa: `grid.farmList` tiene los campos de todos los pueblos. Para contar o trabajar los de uno hay que mirar `grid.terr`.
 - Trampa: en guerra, el roce de frontera y los robos no bajan la opinión; si no, dos vecinos no firman nunca la paz.
+- **La ficha «Reinos»** (v378): `realmTies` (`world/ties.js`) solo lee y junta, para un reino, el estado, los motivos y los tratos con cada uno de los demás; `ui/realm-card.js` arma la ficha y se abre con `thing = { k: 'realm', id }`. Un trato o un motivo nuevo de la diplomacia se suma en `tie`. Se guardan dos cosas para ella: `relations[id].past` (cambios de estado, en `setState`) y `village.deals` (cambios de caravanas, en `closeDeal`). `relations[b].taken` de a es lo que b sacó en la tierra de a.
 - `world/settlers.js` son los que se van a fundar otro pueblo. `brain.leave` guarda las ganas de cada adulto (`w`, 0 a 1) y sus motivos; `leaveGoal` los junta, `party` arma el grupo, `chooseSite` elige el lugar y `settle` lo funda cuando llega el primero. El viaje es `village.trek` y lo caminan con la tarea `Settle` (`ai/jobs/settle-jobs.js`). Para que se vayan más o menos seguido se tocan los pesos de `leaveGoal` y `DECIDED`. Como mucho 10 pueblos en el mapa por esta vía. Reemplaza a las colonias viejas, que mudaban a la gente de golpe.
 - Trampa: `lavaNear` y `eruptingNear` devuelven una casilla o **-1**, que en un `if` cuenta como sí: hay que comparar con `>= 0`.
 - **La ficha es una sola** (v336). `main.js` arma `{ img, title, sub, tags, act, tiles, secs, body }` y `setPanel` de `ui/card.js` la dibuja. Cuadros: `livingTiles` para un ser vivo, `res(ícono, nombre, valor, color, número, qué significa)` para una cosa. Secciones: `sec(clave, nombre, resumen, html)`; `body` pasa a ser «Qué es». El retrato de árboles, matas, cuevas y mojones sale de su propio dibujo (`ui/card-pics.js`). Ya no existe `withBars`: una rama vieja que lo use tiene que pasar a `withTiles` con `res`.
@@ -129,7 +130,9 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - `world/jungle-birds.js` (loro y tucán), `world/sloths.js` y `world/piranhas.js`. Los tres se llaman desde `critters.js` (paso, día, susto, ficha, soltar).
 - El hueco del nido es `holeOf(grid, árbol)`: `c.home` es la casilla del árbol. Se elige con `covered`, que cuenta las copas de adelante: si el tronco no se ve, el hueco quedaría dibujado sobre las hojas de otro árbol. Lo pinta `hollow` en `bird-nests.js`; el que está adentro (`c.sit` o `s: 'nest'`) se dibuja solo como cabeza.
-- La piraña es un `pfish` con `sp: 5` (`PIRANHA`). Al agregar una especie de pez hay que alargar `TOPS`, `FISHES`, `FISH_LEN` (critters.js), la lista de largos de `dead.js`, `FISH_SP` y `FISH_ID`.
+- La piraña es un `pfish` con `sp: 5` (`PIRANHA`). Al agregar una especie de pez hay que alargar `FISH_SP` (y `SEA_MIX` si es de mar) en `pond-life.js`, `FISH_ID` y `FOODWEB`, `TOPS` (`from-above.js`), `FISHES` (`fish.js`), y los nombres en `diet.js` y `learning.js`. El largo sale solo de `FISH_SP`. El último de `TOPS` y `FISHES` es el macho del pez loro (`lookOf`): una especie nueva va antes o cambia `LORO_M`.
+- **Las costumbres de cada pez** (nido, capullo, inflarse, enterrarse, cambiar de sexo) están en `world/fish-ways.js`. El nido es del macho y se guarda en él: `bx`, `by` (dónde), `bq` (cuánto está hecho), `gd` (hasta cuándo lo cuida). Las puestas, en `critterState.roe[lago]`: `n` son huevos de verdad, uno por cada pez que puede nacer.
+- **Cuántos peces entran:** `roomOf` y `layAt` (`pond-life.js`). En un lago todas las especies comparten el tope (`fishCap`) y cuentan también los alevines y los huevos ya puestos; antes cada hembra calculaba sola y el lago terminaba con el doble. En el mar cada especie tiene su parte (`SEA_MIX`) y del mar abierto llega solo lo que falta.
 - La cría del perezoso no se dibuja aparte: la madre la lleva en `c._kid`.
 
 ### El clima y la tierra nevada (`world/climate.js` y `world/frost.js`, v368)
@@ -161,6 +164,15 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `clump` junta los árboles en montecitos, solo en la parte pintada: la otra queda como estaba para no mover los árboles de los mundos viejos.
 - Un **termitero** es un hormiguero común (`grid.anthills`) parado en sabana: lo dice `isTermite(grid, a)`, no se guarda nada. Cambian el nombre, la ficha, el dibujo (`render/termites.js`, ordenado con los que caminan) y la tierra de alrededor (`richSoil`). Todo lo que hace una hormiga vale para él.
 - En la sabana pintada sin termiteros llega una reina por día (`antDay`), hasta 10.
+
+### Los elefantes (`ai/elephants.js`, v377)
+
+- Es un animal grande común (ECS, `data/species.js`): lo suyo son cinco trabajos (`EatBranch`, `TrunkBath`, `Greet`, `Vigil`, `LeaveBees`) y sus ganas (`elephantScores`), enganchados en `ai/utility.js` y `systems/ai.js`.
+- La familia inicial la arma `elephants(spot)` en `main.js`. En `ai/herd.js` solo guían las hembras y todos los machos se van al crecer.
+- `EatBranch` voltea árboles con `cutTree`, igual que un hacha.
+- Los cazadores que comen elefante (jaguar y cocodrilo) solo van por crías: está en `data/prey-age.js` y en `ONLY_YOUNG`.
+- El cuerpo es grande para la grilla: el alcance de la trompa y el medio cuerpo están en `ai/reach.js`. La cría se agranda con `kidSize`, en `render/entity-render.js`.
+- Un termitero nuevo pide `offTrunk` (`world/insects.js`): sin árboles pegados, porque se confundía con el tronco.
 
 ### Lo que dan las plantas (v300)
 

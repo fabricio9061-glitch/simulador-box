@@ -9,11 +9,13 @@ export const ONLY_YOUNG = {
   crab: { turtle: 'cría' },
   eagle: { turtle: 'cría', penguin: 'cría', caiman: 'cría', tortoise: 'chica' },          // las tortugas grandes pesan demasiado
   shark: { whale: 'cría' },
-  caiman: { caiman: 'cría' },                                            // con mucha hambre, las ajenas
-  duck: { carpa: 'chica' }, heron: { trucha: 'chica', piranha: 'chica' }, piranha: { carpa: 'chica' },
+  jaguar: { elephant: 'cría' },                                          // con uno grande no puede nadie
+  caiman: { caiman: 'cría', elephant: 'cría' },                                            // con mucha hambre, las ajenas
+  duck: { carpa: 'chica', pezsol: 'chica' }, heron: { trucha: 'chica', piranha: 'chica' }, piranha: { carpa: 'chica', pezsol: 'chica' },
+  bagre: { carpa: 'chica', pezsol: 'chica' }, mero: { caballa: 'chica', lisa: 'chica', pezloro: 'chica', lenguado: 'chica' },
   trucha: { trucha: 'chica', duck: 'cría' },
 };
-const KID = { penguin: 'Pichón de pingüino', seal: 'Cría de foca', heron: 'Pichón de garza', parrot: 'Pichón de loro', chicken: 'Pollito', duck: 'Patito', turtle: 'Tortuguita marina', tortoise: 'Tortuguita de tierra', caiman: 'Cocodrilito', whale: 'Ballenita' };
+const KID = { elephant: 'Elefantito', penguin: 'Pichón de pingüino', seal: 'Cría de foca', heron: 'Pichón de garza', parrot: 'Pichón de loro', chicken: 'Pollito', duck: 'Patito', turtle: 'Tortuguita marina', tortoise: 'Tortuguita de tierra', caiman: 'Cocodrilito', whale: 'Ballenita' };
 // Cómo se llama lo que come esa especie, con la edad si es solo de chico.
 export const preyLabel = (hunter, prey) => {
   const how = ONLY_YOUNG[hunter]?.[prey], name = FOODWEB[prey]?.name;

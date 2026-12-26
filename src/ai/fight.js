@@ -32,6 +32,7 @@ export const DEFENSE = {
   pig: { hit: 6, did: 'me mordió', ally: 0.4, male: 10, maleDid: 'me clavó los colmillos' },   // el cerdo que se hace salvaje echa colmillos
   cerdoli: { hit: 9, did: 'me mordió', ally: 0.45, male: 12, maleDid: 'me clavó los colmillos' },
   cow: { hit: 8, did: 'me embistió', ally: 0.4 },
+  elephant: { hit: 60, did: 'me tiró al suelo de un trompazo', ally: 0.7 },
   deer: { hit: 6, did: 'me pateó', male: 11, maleDid: 'me embistió con las astas' },
   goat: { hit: 4, did: 'me dio con los cuernos', male: 6 },
   sheep: { hit: 2.5, did: 'me topó', male: 4 },
@@ -58,7 +59,7 @@ export const DEFENSE = {
 };
 // La vida de las criaturas, con la misma vara.
 export const BODY = { seal: 90, penguin: 9, polar: 240, jaguar: 140, caiman: 140, anteater: 70, eagle: 26, owl: 14, monkey: 18, crab: 2, parrot: 6, toucan: 5, sloth: 22, heron: 12, whale: 3000, duck: 6, vulture: 26, shark: 300, turtle: 90, tortoise: 40, frog: 1.5, bat: 0.6, swallow: 0.6 };
-const ALLIED = { wolf: 'la manada', boar: 'la piara', pig: 'los otros cerdos', cerdoli: 'la piara', cow: 'las otras vacas', monkey: 'la tropa', penguin: 'los otros pingüinos', whale: 'las otras ballenas' };
+const ALLIED = { wolf: 'la manada', boar: 'la piara', pig: 'los otros cerdos', cerdoli: 'la piara', cow: 'las otras vacas', elephant: 'la familia', monkey: 'la tropa', penguin: 'los otros pingüinos', whale: 'las otras ballenas' };
 
 let G = null;
 export const fightGrid = grid => { G = grid; };

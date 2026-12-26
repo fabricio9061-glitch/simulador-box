@@ -3,9 +3,9 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=376';
-import { houseFrame } from '../render/houses.js?v=376';
-import { GOD_ART } from './icons-god.js?v=376';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=379';
+import { houseFrame } from '../render/houses.js?v=379';
+import { GOD_ART } from './icons-god.js?v=379';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -130,6 +130,14 @@ const ART = {
   plans(p) {                                                                // una choza trazada, transparente, como se ve en el mapa
     clod(p); p.x.globalAlpha = 0.6; p.put(half(houseFrame(1)), 4, 3); p.x.globalAlpha = 1;
     for (let i = 0; i < 30; i++) if (i % 5 < 3) for (const [x, y] of [[5 + i, 5], [5 + i, 34], [5, 5 + i], [34, 5 + i]]) for (const k of [0, 1]) p.dot(x + (x === 5 || x === 34 ? k * (x === 5 ? 1 : -1) : 0), y + (y === 5 || y === 34 ? k * (y === 5 ? 1 : -1) : 0), GOLD, 4 - k);
+  },
+  realms(p) {                                                               // las banderas de dos reinos, frente a frente
+    clod(p);
+    for (const [x, dir, y, pal] of [[7, 1, 4, hx('5e1f2a 8a2c32 b03c38 c4473d dc6a54 f09a7c')], [32, -1, 7, hx('1c2f5e 27488c 3262b4 3d7bd9 66a0ea 9cc8f6')]]) {
+      for (let j = 0; j < 27; j++) { p.dot(x, y + j, WOOD, 3); p.dot(x + 1, y + j, WOOD, 1); }
+      for (let k = 0; k < 2; k++) p.dot(x + k, y - 1, GOLD, 4 - k);
+      for (let i = 0; i < 12; i++) { const wave = Math.round(Math.sin(i * 0.62) * 1.2); for (let j = 0; j < 10; j++) if (i < 10 || Math.abs(j - 4.5) > (i - 9) * 1.4) p.dot(dir > 0 ? x + 2 + i : x - 1 - i, y + 1 + j + wave, pal, 3.2 + Math.cos(i * 0.62) * 1.1 + (j === 0 ? 1 : j === 9 ? -1.4 : 0)); }
+    }
   },
   speed(p) {                                                                // reloj de arena
     p.each((x, y) => {

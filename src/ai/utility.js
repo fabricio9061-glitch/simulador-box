@@ -24,7 +24,7 @@ import { noneLeft } from '../world/quarry.js';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=376';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=379';
 import { workFactor } from '../world/society.js';
 import { hostilesNear, WEAPONS, yielded } from '../world/military.js';
 import { wantedRecipe } from '../world/workshops.js';
@@ -41,6 +41,7 @@ import { hotNow, phaseOf } from '../world/climate.js';
 import { KEEP, myKill } from './larder.js';
 import { contesting, waiting } from './spoils.js';
 import { ethologyScores } from './ethology.js';
+import { elephantScores } from './elephants.js';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
@@ -168,6 +169,7 @@ function options(ctx, e) {
   if (w.get(e, 'Species').id === 'fox') denScores(ctx, e, o);    // la madriguera y los cachorros (world/fox-den.js)
   if (w.get(e, 'Species').id === 'bear') bearScores(ctx, e, o);  // la osera que se cava y los oseznos (world/bear-den.js)
   if (!milk) temperScores(ctx, e, o);                            // enojado o con miedo por alguien que se arrimó (ai/temper.js)
+  if (w.get(e, 'Species').id === 'elephant') elephantScores(ctx, e, o);   // ramas, ducha, familia y abejas (ai/elephants.js)
   if (sp.roosts && !w.has(e, 'Livestock')) {
     if (o.Brood > 0) o.Sleep = n.energy < 0.04 ? 3 : 0;         // la clueca duerme sobre sus huevos (ver Brood): ni en su salida se echa en otro lado
     else if (ctx.clock.isNight && n.hunger > 0.1 && (n.thirst ?? 1) > 0.1) {   // la gallina no ve en la oscuridad: de noche no sale a picotear,
