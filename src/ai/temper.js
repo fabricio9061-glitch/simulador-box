@@ -16,7 +16,8 @@
 // ovejas, cerdas, gallinas con pollitos, patas con patitos, jaguares, cocodrilas, y las aves en su nido.
 // La madre no pelea por pelear: quiere que el otro se vaya. Primero avisa y le da tiempo; embiste si el otro no hace caso y
 // sigue encima de la cría, casi siempre amagando; y si ve que se va, afloja y vuelve con los suyos. Solo se salta el aviso
-// cuando van por su cría o ya la lastimaron. Y la que sabe que no puede con el otro no se tira a pegarle.
+// cuando van por su cría o ya la lastimaron. El jabalí al que se le meten en su lugar es igual: bravo, pero lo que quiere es
+// que lo dejen en paz; al que anda en lo suyo y no se le viene encima lo aguanta más cerca. Y la que sabe que no puede con el otro no se tira a pegarle.
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
 import { SPECIES } from '../data/species.js';
@@ -201,12 +202,12 @@ function feel(w, grid, x, tick) {
         }
       }
       if (T.irrit) {                                                     // ¿se me metió en mi lugar?
-        const s = T.irrit * 1.75 * clamp(1 - d / (1 + 6 * T.irrit), 0, 1) * (0.4 + 1.2 * m.bold) * (o.person ? 1 : eats(o.id, id) ? 0.8 : 0.3) * (1 + 0.45 * come) * sap;
+        const s = T.irrit * 1.75 * clamp(1 - d / (1 + 6 * T.irrit), 0, 1) * (0.4 + 1.2 * m.bold) * (o.person ? 1 : eats(o.id, id) ? 0.8 : 0.3) * (1 + 0.45 * come) * sap * (o.person && !come ? 0.8 : 1);   // la persona que está en lo suyo y no se le viene encima le molesta menos
         if (s > v) { v = s; y = 'lugar'; k0 = null; lv = 0; }
       }
       if (grudge > 0.1 && d < 8) { const s = 0.75 * grudge * (1 - d / 9) * (0.4 + 1.2 * m.bold); if (s > 0.1) { v += s; if (s > v * 0.5) y = 'rencor'; } }
       off = way < 0 && y !== 'caza';
-      if (off && kids && care) v *= 0.4;                                  // ya se está yendo: era lo que quería
+      if (off && (y === 'lugar' || kids && care)) v *= 0.4;                                  // ya se está yendo: era lo que quería
       if (out) v *= 0.3; else if (high) v *= 0.2;
       if (!o.person && id !== 'duck' && id !== 'caiman' && inWater(grid, o.p)) v *= y === 'caza' ? 1 : 0.35;   // el otro está en el agua, en lo suyo: mientras no salga, no es para tanto
       if (o.person) {
@@ -289,14 +290,13 @@ function refresh(w, grid, tick) { if (V.w !== w || tick - V.at >= 6 || tick < V.
 
 // ---- lo que tiene ganas de hacer con eso ----
 const wantsWarn = I => I.v > 0.28 ? 0.75 + 1.5 * I.v - 0.6 * I.fear : 0;
-// La madre a la que no le están atacando a nadie: le alcanza con que el otro se vaya.
-const patient = I => I.mum && I.why !== 'caza' && I.why !== 'dolor' && I.why !== 'rival';
+// La madre a la que no le están atacando a nadie, y el que solo quiere que salgan de su lugar: les alcanza con que el otro se vaya.
+const patient = I => I.why === 'lugar' || I.mum && I.why !== 'caza' && I.why !== 'dolor' && I.why !== 'rival';
 const HEED = 80;                                                          // lo que espera, avisando, a que el otro haga caso
 function wantsHit(I, m) {
   if (I.v <= 0.52 || I.off && patient(I)) return 0;
   const hit = 3.1 * I.v - 1.3 * I.fear - 0.4 * (1 - m.bold);
-  if (!I.mum) return hit;
-  return hit - 1.5 * Math.max(0, I.fear - 0.9) - (patient(I) ? 2.2 * (1 - Math.min(1, (I.told ?? 0) / HEED)) : 0);   // sabe cuándo no puede, y primero avisa
+  return hit - (I.mum ? 1.5 * Math.max(0, I.fear - 0.9) : 0) - (patient(I) ? 2.2 * (1 - Math.min(1, (I.told ?? 0) / HEED)) : 0);   // sabe cuándo no puede, y primero avisa
 }
 export function temperScores(ctx, e, o) {
   const { w, tick } = ctx, b = w.get(e, 'Brain'), I = b.ire;
@@ -373,7 +373,8 @@ function strike(w, grid, rng, tick, x, foe, I) {
   count(grid, `${duel ? 'duelo' : 'embiste'}:${id}>${fid}`); if (dead) count(grid, `mata:${id}>${fid}`);
   if (!isE(x)) x.hitAt = tick; else if (H.job) H.job.hitAt = tick;
   if (isE(x) && isP(w, foe)) H.gored = tick;                              // le acaba de dar a una persona (ai/stand.js)
-  I.v -= duel ? 0.05 : (patient(I) ? 0.5 : 0.26) + 0.1 * (1 - mindX(w, x).bold);   // se descarga (la madre, con un golpe ya dijo lo suyo)
+  I.v -= duel ? 0.05 : (patient(I) ? 0.5 : 0.26) + 0.1 * (1 - mindX(w, x).bold);   // se descarga (al que solo quería que se fuera, un golpe le alcanza)
+  if (patient(I)) I.told = 0;                                             // y vuelve a darle tiempo a irse
   if (dead) { H.ire = null; return; }
   if (isP(w, foe)) hurtPerson(w, grid, tick, x, foe, I);
   else hurtBeast(w, grid, rng, tick, x, foe, I, frac, duel);
