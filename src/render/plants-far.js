@@ -2,11 +2,11 @@
 // 8 puntos por casilla (el grano del suelo). Así, al acercar la cámara, cada árbol sigue siendo el mismo y en el mismo lugar.
 // La capa se rehace cuando se tala, brota o se quema uno, cuando cambia la estación y cuando cambia lo que cuelga de arbustos y frutales.
 import { hash } from '../core/rng.js';
-import { FIRST_LAND } from '../world/biomes.js';
+import { B, FIRST_LAND } from '../world/biomes.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { fruitLevel, fruitSum } from '../world/harvest.js';
 import { treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
-import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=360';
+import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=361';
 
 const G = 8;                                                              // puntos por casilla
 let layer = null;
@@ -21,7 +21,7 @@ export function farTrees(map, grid) {
     const until = grid.treeCutUntil[i];
     if (!grid.tree[i] && (!until || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i])) continue;
     const kind = treeAt(grid, i); if (!kind) continue;
-    const x = i % W, y = (i / W) | 0, shape = kind[0], leaves = foliage(kind[1], season, hash(x, y, seed + 5)), left = until - now;
+    const x = i % W, y = (i / W) | 0, shape = kind[0], leaves = foliage(kind[1], season, hash(x, y, seed + 5), bio[i] === B.jungle), left = until - now;
     let img;
     if (grid.tree[i]) img = treeFrame(shape, leaves, Math.floor(hash(x, y, 91) * VARIANTS), false, false, fruitLevel(grid, i));
     else if (left <= SAPLING_TICKS) img = saplingFrame(shape, leaves, left < SAPLING_TICKS / 2 ? 1 : 0);

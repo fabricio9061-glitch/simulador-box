@@ -1,4 +1,4 @@
-// Biomas en orden de altura, salvo el cerezal, que se sumó al final (v309) para no correr los números de los demás: no compares
+// Biomas en orden de altura, salvo del cerezal en adelante, que se sumaron al final para no correr los números de los demás: no compares
 // biomas con «mayor que» más allá de FIRST_LAND. El índice es el valor de map.bio. tag: el color en la leyenda y en la vista previa.
 export const BIOMES = [
   { id: 'deep',     name: 'Océano profundo', color: '#1b3a6b', water: true },
@@ -14,13 +14,14 @@ export const BIOMES = [
   { id: 'cherry',   name: 'Cerezal',         color: '#7fb356', tag: '#eba6c0' },
   { id: 'desert',   name: 'Desierto',        color: '#dca764' },   // no sale de la altura y la humedad: lo pone classify (terrain.js)
   { id: 'waste',    name: 'Tierra radiactiva', color: '#8d8672', tag: '#b9c43c' },   // la deja la bomba gigante (radiation.js); debajo sigue el bioma de antes (map.under)
+  { id: 'jungle',   name: 'Selva',           color: '#2c7348', tag: '#1f6a4c' },   // también la pone classify (jungle.js)
 ];
 export const B = Object.fromEntries(BIOMES.map((b, i) => [b.id, i]));
 export const FIRST_LAND = B.beach;
 export const RGB = BIOMES.map(b => [1, 3, 5].map(i => parseInt(b.color.slice(i, i + 2), 16)));
 
 export const TAG = BIOMES.map(b => b.tag && [1, 3, 5].map(i => parseInt(b.tag.slice(i, i + 2), 16)));
-export const isWood = b => b === B.forest || b === B.cherry;                // donde hay sombra de árboles: el que busca bosque también vive en el cerezal
+export const isWood = b => b === B.forest || b === B.cherry || b === B.jungle;   // donde hay sombra de árboles: el que busca bosque también vive en el cerezal y en la selva
 
 // Elige bioma por altura e humedad. (El cerezal no sale de acá: lo pone classify, en terrain.js.)
 export function biomeAt(e, m, sea) {

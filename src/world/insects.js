@@ -41,10 +41,11 @@ export const FLOWERS = [null,
   { id: 'bluebell', name: 'campanillas', bloom: [1, 0.4, 0, 0], biomes: [B.forest, B.cherry] },
   { id: 'heather', name: 'brezos', bloom: [0, 0.6, 1, 0], biomes: [B.hills] },
   { id: 'marigold', name: 'flores del desierto', bloom: [1, 0.35, 0.4, 0], biomes: [B.desert], thirsty: true },   // esperan la lluvia para abrirse todas juntas
+  { id: 'heliconia', name: 'heliconias', bloom: [1, 1, 0.9, 0.6], biomes: [B.jungle] },
 ];
 const BY_BIOME = {};
 FLOWERS.forEach((f, k) => { if (f) for (const b of f.biomes) (BY_BIOME[b] ??= []).push(k); });
-const DENSITY = { [B.meadow]: 0.5, [B.savanna]: 0.58, [B.hills]: 0.6, [B.forest]: 0.6, [B.cherry]: 0.56, [B.desert]: 0.62 };   // umbral del ruido: más bajo, más flores
+const DENSITY = { [B.meadow]: 0.5, [B.savanna]: 0.58, [B.hills]: 0.6, [B.forest]: 0.6, [B.cherry]: 0.56, [B.desert]: 0.62, [B.jungle]: 0.56 };   // umbral del ruido: más bajo, más flores
 export const HONEY_MAX = 15, BEES_MAX = 30;
 // Colmenas del colmenar de la aldea: en canastos de paja, cuidadas; guardan más miel y se cosechan más seguido.
 export const KEPT_MAX = 24, KEPT_SLOTS = 3;

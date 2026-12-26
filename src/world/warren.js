@@ -16,6 +16,7 @@
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
+import { covered } from './drawn-room.js';
 import { FARM, nibbleCrop } from './farm.js';
 import { findPath } from '../ai/pathfinding.js';
 import { tileOf } from '../ai/senses.js';
@@ -43,7 +44,7 @@ export const FOOD = {
   berries: { v: 0.12, one: 'baya', many: 'bayas', rot: 0.3 },
 };
 const EAT_ORDER = ['berries', 'grass', 'wheat', 'seeds'];        // primero lo que se echa a perder
-const GOOD = new Set([B.meadow, B.savanna, B.hills, B.forest, B.cherry]);
+const GOOD = new Set([B.meadow, B.savanna, B.hills, B.forest, B.cherry, B.jungle]);
 export const NAMES = ['del Trébol', 'del Sauce', 'de la Loma', 'del Claro', 'de las Piedras', 'del Pasto Alto', 'Vieja', 'Escondida', 'del Arroyo', 'de la Zarza', 'Honda', 'del Roble', 'del Cardo', 'de la Mata', 'del Espino', 'de la Cuesta'];
 const need = v => (1 - v) ** 2;
 const TPD = TICKS_PER_DAY;
@@ -824,7 +825,7 @@ export function warrenSystem(ctx, news) {
     const o = l[k];
     fix(grid, o);
     const i = o.y * grid.w + o.x, R = residents(w, o.id, tick);
-    if (!grid.passable(o.x, o.y, false) || grid.built[i] || grid.farm?.[i] || grid.road?.[i] || grid.craterAt?.[i]) {   // agua, una obra, un campo, un camino o el cráter de una bomba
+    if (!grid.passable(o.x, o.y, false) || grid.built[i] || grid.farm?.[i] || grid.road?.[i] || covered(grid, i) || grid.craterAt?.[i]) {   // agua, una obra o su dibujo, un campo, un camino o el cráter de una bomba
       const wet = !grid.passable(o.x, o.y, false);
       let drowned = 0;
       for (const v of new Set([...R.inside, ...R.kits])) {

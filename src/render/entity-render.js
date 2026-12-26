@@ -1,56 +1,57 @@
-import { markOf, marked } from './marks.js?v=360';
+import { B } from '../world/biomes.js';
+import { markOf, marked } from './marks.js?v=361';
 import { wetAt as inWater } from '../world/anywhere.js';
-import { SWING } from '../world/brawl.js?v=360';
+import { SWING } from '../world/brawl.js?v=361';
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=360';
-import { drawMine } from './mine.js?v=360';
-import { drawBearDen } from './bear-den.js?v=360';
+import { drawCave } from './caves.js?v=361';
+import { drawMine } from './mine.js?v=361';
+import { drawBearDen } from './bear-den.js?v=361';
 import { fruitLevel } from '../world/harvest.js';
-import { settings } from '../core/settings.js?v=360';
-import { drawBorders } from './borders.js?v=360';
-import { drawWallPiece, GROUND } from './walls.js?v=360';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=360';
+import { settings } from '../core/settings.js?v=361';
+import { drawBorders } from './borders.js?v=361';
+import { drawWallPiece, GROUND } from './walls.js?v=361';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=361';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=360';
+import { drawHoneyDrip } from './insects.js?v=361';
 import { TILE } from './terrain-render.js';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=360';
-import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=360';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=361';
+import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=361';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=360';
+import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=361';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { humanRig, humanFar } from './rig-human.js?v=360';
-import { dressed } from './realm-cloth.js?v=360';
-import { drawFlag } from './flags.js?v=360';
+import { humanRig, humanFar } from './rig-human.js?v=361';
+import { dressed } from './realm-cloth.js?v=361';
+import { drawFlag } from './flags.js?v=361';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=360';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=360';
+import { framed } from './build-kit.js?v=361';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY } from './houses.js?v=361';
 import { heads } from '../world/farewell.js';
-import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=360';
-import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=360';
-import { ruinFrame, ruinPier, ruinPlaza, scorchedHouse, stubFrame } from './ruins.js?v=360';
-import { stubLeft } from '../world/ruins.js?v=360';
+import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=361';
+import { pierFrame, boatArt, campFrame, cartFrame, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=361';
+import { ruinFrame, ruinPier, ruinPlaza, scorchedHouse, stubFrame } from './ruins.js?v=361';
+import { stubLeft } from '../world/ruins.js?v=361';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { hash } from '../core/rng.js';
-import { drawDead, heapFrame, bloody } from './dead.js?v=360';
-import { tallItems, drawTall } from './flowers.js?v=360';
-import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=360';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=360';
+import { drawDead, heapFrame, bloody } from './dead.js?v=361';
+import { tallItems, drawTall } from './flowers.js?v=361';
+import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=361';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=361';
 import { searNow } from '../world/sear.js';
-import { markItems, drawMark } from './landmarks.js?v=360';
+import { markItems, drawMark } from './landmarks.js?v=361';
 import { snowCover } from '../world/seasons.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
-import * as CRITTERS from './critters.js?v=360';
+import * as CRITTERS from './critters.js?v=361';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -439,9 +440,9 @@ function wallItems(grid, cam, vw, vh, list) {
   }
 }
 function treeItems(grid, cam, vw, vh, list) {
-  const t = TILE * cam.z, now = grid.tickNow ?? 0, season = grid.season ?? 0, parched = (grid.dryDays ?? 0) >= 4, leavesOf = (kind, x, y) => (parched && kind[0] === 'saguaro' ? '-' : '') + foliage(kind[1], season, hash(x, y, (grid.map.seed ?? 0) + 5)), hives = new Map((grid.hives ?? []).map(h => [h.y * grid.w + h.x, h]));
+  const t = TILE * cam.z, now = grid.tickNow ?? 0, season = grid.season ?? 0, parched = (grid.dryDays ?? 0) >= 4, leavesOf = (kind, x, y) => (parched && kind[0] === 'saguaro' ? '-' : '') + foliage(kind[1], season, hash(x, y, (grid.map.seed ?? 0) + 5), grid.map.bio[y * grid.w + x] === B.jungle), hives = new Map((grid.hives ?? []).map(h => [h.y * grid.w + h.x, h]));
   const x0 = Math.max(0, Math.floor(-cam.x / t) - 2), y0 = Math.max(0, Math.floor(-cam.y / t) - 1);
-  const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 2), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 3);
+  const x1 = Math.min(grid.w - 1, Math.ceil((vw - cam.x) / t) + 2), y1 = Math.min(grid.h - 1, Math.ceil((vh - cam.y) / t) + 4);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     const i = ty * grid.w + tx;
     if (grid.tree[i]) { const k = treeAt(grid, i), burn = grid.fire?.[i]; if (k) list.push({ x: tx, y: ty + 0.85, much: burn ? 0 : fruitLevel(grid, i), hv: hives.get(i), k: [k[0], burn ? (burn > 200 ? 'scorch' : 'char') : leavesOf(k, tx, ty)] }); continue; }   // hv: panal colgado   // el que arde se tuesta y se ennegrece
@@ -494,11 +495,11 @@ const hidden = new Map(), fades = new Map(), BUSH_FOOT = 0.75;                 /
 let picked = null;
 export function setPicked(t) { picked = t ?? null; }
 const treePicked = (grid, it) => picked && ((picked.k === 'tree' && picked.i === Math.floor(it.y) * grid.w + it.x) || (picked.k === 'hive' && it.hv && picked.o === it.hv));
-function behindCanopy(it, cx) {                                   // ¿hay algún animal debajo de la copa, detrás del tronco?
-  const base = it.y + 0.15;
-  for (let ty = Math.floor(base - 2.6); ty <= Math.floor(it.y); ty++) for (let tx = Math.floor(cx - 1); tx <= Math.floor(cx + 1); tx++) {
+function behindCanopy(it, cx) {                                 // ¿hay algún animal debajo de la copa, detrás del tronco?
+  const base = it.y + 0.15, big = it.k?.[0] === 'ceiba', up = big ? 3.5 : 2.6, half = big ? 1.4 : 0.95;
+  for (let ty = Math.floor(base - up); ty <= Math.floor(it.y); ty++) for (let tx = Math.floor(cx - half); tx <= Math.floor(cx + half); tx++) {
     const a = hidden.get(tx + ty * 4096); if (!a) continue;
-    for (let i = 0; i < a.length; i += 4) if (a[i + 1] < it.y - 0.05 && a[i + 1] > base - 2.6 && Math.abs(a[i] - cx) < (a[i + 1] > base - 0.75 ? 0.2 + a[i + 3] / 2 : 0.95)) return true;   // al pie, solo lo tapa el tronco
+    for (let i = 0; i < a.length; i += 4) if (a[i + 1] < it.y - 0.05 && a[i + 1] > base - up && Math.abs(a[i] - cx) < (a[i + 1] > base - 0.75 ? 0.2 + a[i + 3] / 2 : half)) return true;   // al pie, solo lo tapa el tronco
   }
   return false;
 }
@@ -567,7 +568,7 @@ function drawTree(ctx, cam, it, timeMs, grid) {
   const img = treeFrame(shape, leaves, Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), !!it.hv, pick, it.much), w = img.width * S;
   const fa = canopyAlpha(it, it.x + 0.5 + jit / (TILE * cam.z), timeMs);
   if (fa < 1) ctx.globalAlpha = fa;
-  swayDraw(ctx, img, cx - w / 2, bottom - 48 * S, w, 50 * S, S, it, timeMs, shape === 'saguaro' ? 0 : shape === 'pine' ? 0.6 : 1);
+  swayDraw(ctx, img, cx - w / 2, bottom - (img.height - 2) * S, w, img.height * S, S, it, timeMs, shape === 'saguaro' ? 0 : shape === 'pine' ? 0.6 : 1);
   if (fa < 1) ctx.globalAlpha = 1;
   const wide = shape === 'acacia' ? 1.2 : 1;                                 // el ancho con que HIVE_AT mide la boca del panal
   if (it.hv) drawHoneyDrip(ctx, it.hv, shape, cx - 17 * S * wide, bottom - 48 * S, S * wide * 34 / 32, S * 50 / 48, timeMs);
