@@ -624,7 +624,7 @@ export const JOBS = {
         const j = i + (ctx.rng() < 0.5 ? (ctx.rng() < 0.5 ? 1 : -1) : (ctx.rng() < 0.5 ? grid.w : -grid.w));
         if (j >= 0 && j < grid.grass.length) grid.grass[j] = Math.max(0, grid.grass[j] - bite * 0.6);
       }
-      job.label = (grid.season ?? 0) === 2 && n.hunger > 0.85 && !w.has(e, 'Livestock') ? 'Engordando para el invierno' : sp.seeds ? ((grid.season ?? 0) === 3 ? 'Buscando las pocas semillas que quedan en el pasto' : (grid.season ?? 0) === 0 ? 'Comiendo brotes y las pocas semillas del pasto' : 'Comiendo semillas del pasto') : 'Pastando';
+      job.label = (grid.season ?? 0) === 2 && n.hunger > 0.85 && !w.has(e, 'Livestock') ? 'Engordando para el invierno' : sp.seeds ? ((grid.season ?? 0) === 3 ? 'Buscando las pocas semillas que quedan en el pasto' : (grid.season ?? 0) === 0 ? 'Comiendo brotes y las pocas semillas del pasto' : 'Comiendo semillas del pasto') : w.get(e, 'Species').id === 'chicken' ? 'Picoteando semillas y brotes entre el pasto' : 'Pastando';
       grazeFlower(grid, i, ctx.rng);                                          // a veces se comen una flor con el pasto
       if (n.hunger >= 0.97) return 'DONE';
       return grid.grass[i] < 0.03 ? 'DONE' : 'RUNNING';     // se acabó aquí: volver a pensar

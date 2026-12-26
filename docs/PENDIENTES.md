@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-26, con la v363 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-26, con la v365 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -42,6 +42,7 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Las cestas (v353): si le gusta cómo se ven, y si son muchas o pocas. Se probó de 3 a 5 días con 10 aldeanos en 2026, 11 y 777: a los 3 días la mitad ya tiene una (en 777, con jabalíes encima, una o dos). Que se rompan después de 30 viajes pesados se probó por separado, no en una partida larga.
 - Los aldeanos que buscan un lugar seguro (v352): si se van cuando corresponde, o les falta o les sobra miedo. Se probó en las semillas 2026, 11 y 777 con grupos de 1 a 8, al pie del volcán, entre lobos y con osos en el camino, y cuatro o cinco días sin peligro especial. No se probó con un pueblo ya grande, con varios reinos a la vez ni un año entero. En dos pruebas intermedias murió gente en el viaje por jabalíes; desde que se defienden por el camino, las muertes bajaron, pero viajar sigue teniendo su riesgo.
 - Los gestos de juntar (v351): si le gustan. Se vieron en el juego con naranjas, cerezas, cocos, dátiles, bananas, bayas, menta y miel; girasoles, tunas y las demás hierbas usan los mismos gestos, pero no se los miró en una partida. De lejos (zoom menor a 2,5) solo se ve la bolsa, no el gesto.
+- Las fichas (v365): si ahora se entiende qué come y qué piensa cada animal. Se compararon las de todas las especies con lo que hacían, 3 días con 6 aldeanos en las semillas 2026, 11 y 777. La serpiente dejó de cazar gallinas grandes: falta ver un año entero.
 - Los animales de la selva (v364): si le gustan los loros, los tucanes, los perezosos y las pirañas, y si son muchos o pocos. Se jugó 10 días sin gente y 5 días con 8 aldeanos en las semillas 2026, 11 y 777: nacieron loros, tucanes y perezosos en las tres. Falta un año entero, ver a las pirañas morder a alguien, un pueblo adentro de la selva y un celular de verdad.
 - La selva (v361): si le gusta cómo se ve, su tamaño y qué tan cerrada es. Se jugó 10 días con 8 aldeanos en las semillas 2026, 11 y 777: vivos los 8 en las tres, y ninguna especie se quedó sin ejemplares. Se miró en primavera de cerca y de lejos, en celular simulado, y en invierno adelantando el reloj. El pincel, la ficha de la ceiba y guardar y cargar se probaron. Falta un año entero, un pueblo adentro de la selva, un incendio ahí y un celular de verdad.
 - Las ruinas y el refugio (v360): si le gusta cuánto duran (choza 11 días, castillo más de un mes) y que un sin techo pueda quedarse con una casa abandonada. Se probó en las semillas 2026, 11 y 777, con fuego, bomba, lobos, tornado y tormenta provocados. Falta ver un año entero, un muelle en ruinas en el agua y el celular.
