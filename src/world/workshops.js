@@ -6,8 +6,8 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite } from './fishing.js';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=355';
-import { wantedGear, wantedRod } from './bow.js?v=355';
+import { wantsBasket } from './basket.js?v=357';
+import { wantedGear, wantedRod } from './bow.js?v=357';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
