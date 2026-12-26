@@ -5,6 +5,7 @@
 // sube a los árboles; a las crías y a los que están en el suelo los caza el águila. Cada hembra bien comida tiene una cría
 // por año, en primavera, que viaja colgada del lomo de la madre hasta la primavera siguiente. En invierno hay poca comida:
 // los flacos pasan hambre. Si la tropa crece mucho, en otoño algunos jóvenes se van a formar otra en otro bosque.
+import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
 import { breedBlockC } from '../ai/vitality.js';
@@ -279,6 +280,24 @@ export function troopText(grid, c, tick) {
   else if (f) out.push(`sigue a ${f.sex === 'F' ? 'una hembra' : 'un macho'} ${view(c.dom, f.uid, tick) < -0.1 ? 'que le gana' : 'más grande, que conoce los árboles'}`);
   return out.join(' · ');
 }
+// El guía viene pasando hambre hace días en este monte: se lleva a la tropa a otro, donde recuerda fruta o para un lado que elige.
+function guideLeaves(grid, rng, T, g, tick) {
+  const dt = Math.min(1500, tick - (T.leanAt ?? tick)); T.leanAt = tick;
+  if (g.mv) { if ((g.vf ?? 1) > 0.65) settle(g, tick); else if (tick - g.mv.at > 3 * DAY) g.mv = null; return false; }
+  if (!dt || !restless(g, dt)) return false;
+  const far = setOff(g, tick, rng, [T.hx, T.hy]);
+  for (let k = 0; k < 10; k++) {
+    const a = k < 2 ? g.mv.a : rng() * 6.283, r = 24 + rng() * 26, x = far && k < 2 ? far.x : T.hx + Math.cos(a) * r, y = far && k < 2 ? far.y : T.hy + Math.sin(a) * r;
+    if (!grid.inside(Math.floor(x), Math.floor(y))) continue;
+    const i = treeNear(grid, rng, x, y, 7); if (i < 0 || bedTrees(grid, i).length < 2) continue;
+    const tx = i % grid.w, ty = (i / grid.w) | 0; if (!groundVia(grid, g.x, trunkUnder(grid, g)?.[1] ?? g.y, tx + 0.5, ty + 1.1, 9000)) continue;   // tiene que poder llegar caminando
+    g.mv.a = Math.round(a * 100) / 100; T.x = T.hx = tx + 0.5; T.y = T.hy = ty + 0.5; tallyMove(grid, 'tropaSeMuda');
+    grid.moveNews ??= 'Una tropa de monos se quedó sin fruta en su monte: el guía se la llevó a otro';
+    for (const c of grid._monkeys ?? []) if (c.troop === T.id && c !== g) c.mv = { ...g.mv, with: 1 };
+    return true;
+  }
+  g.mv = null; return false;
+}
 function troopStep(grid, rng, T, tick, env) {
   if (env.night) {
     if (T.sleep == null || !monkeyTree(grid, T.sleep)) { T.sleep = treeNear(grid, rng, T.x, T.y, 4); T.beds = T.sleep >= 0 ? bedTrees(grid, T.sleep) : null; }
@@ -291,6 +310,7 @@ function troopStep(grid, rng, T, tick, env) {
   // de haber comido bien ahí; sin alejarse demasiado de su zona.
   const g = guideOf(T, (grid._monkeys ?? []).filter(c => c.troop === T.id), tick);
   const gx = g && !g.gone ? g.x : T.x, gy = g && !g.gone ? g.y : T.y, mem = g?.mem ? bestMemory(g, 'food', gx, gy, 12, tick) : null;
+  if (g && !g.gone && guideLeaves(grid, rng, T, g, tick)) return;
   let best = -1, bs = -1;
   const ripe = g && !g.gone ? fruitTree(grid, g, 14, tick, true) : -1, known = ripe < 0 && g && !g.gone ? fruitRecall(grid, g, tick, true) : -1;   // la fruta que el guía ve, huele o recuerda
   for (let k = 0; k < 14; k++) {

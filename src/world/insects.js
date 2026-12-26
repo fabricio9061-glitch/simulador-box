@@ -9,6 +9,8 @@ import { pounceOn } from './bite.js';
 import { antSoil, antSpot, antSpotNear, clearing } from './spacing.js';
 import { dance, scoutStep } from '../ai/critter-ethology.js';
 import { bindColony, transfer, leave, enter, disband } from './colony-members.js';
+import { tallyMove } from '../ai/moving.js';
+import { lineDry } from './ground-path.js';
 import { nibbleCrop } from './farm.js';
 import { bugOut } from './anywhere.js';
 import { B, FIRST_LAND } from './biomes.js';
@@ -624,6 +626,16 @@ function colonyDay(grid, rng, tick, season) {
       if (h.honey >= 1) h.bees = Math.min(BEES_MAX, h.bees + (season === 0 ? 2 : 1));
       else h.bees -= 1;
     }
+    h.lean = h.honey < 1 ? (h.lean ?? 0) + 1 : 0;                        // días sin miel guardada
+    if (season < 3 && !h.kept && h.lean >= 2 && h.bees >= 5) {            // la colonia entera abandona el panal vacío (las exploradoras buscaron un árbol con más flores)
+      const to = hiveSpot(grid, rng, h.x, h.y, 12, 45);
+      if (to && flowersAround(grid, to[0], to[1], 5) > flowersAround(grid, h.x, h.y, 5) + 2) {
+        const n = newHive(grid, to[0], to[1], rng, 0, 0), from = the(h.name, 'de'); bindHive(grid, h); bindHive(grid, n);
+        n.name = h.name; transfer(grid, h, n, h.bees); h.dead = true; tallyMove(grid, 'panalSeMuda');
+        for (let k = 0; k < 14; k++) if (!leave(n, grid.bugs ??= [], () => ({ s: 'back', x: h.x + 0.5 + rng() * 0.6, y: h.y + 0.6, z: 0.9, extra: true }))) break;   // la nube, de un árbol al otro
+        news = `Las abejas ${from} se quedaron sin flores ni miel: la colonia entera se mudó a otro árbol`; continue;
+      }
+    }
     if (h.bees <= 0) { h.dead = true; news = season === 3 ? `${cap(the(h.name, 'a'))} no le alcanzó la miel para el invierno: la colonia murió` : `Se apagó la colonia ${the(h.name, 'de')}`; continue; }
     if (season < 2 && h.bees >= 26 && h.honey >= 8 && rng() < 0.15 && grid.hives.length < Math.round(grid.w * grid.h / 1500)) {    // enjambre: la mitad se va con la reina vieja a otro árbol
       const ap = emptySkep(grid, h.x, h.y, h.kept ? 2 : 22);             // el apicultor lo junta en un canasto vacío del colmenar
@@ -922,6 +934,20 @@ function antDay(grid, rng, tick, season) {
     a.food -= a.ants * (season === 3 ? 0.004 : 0.012);
     if (a.food < 0) { a.food = 0; a.ants -= 3; } else if (season !== 3 && a.food >= 0.5 + a.ants * 0.05) a.ants = Math.min(ANTS_MAX, a.ants + 2);
     if (a.ants <= 0) { a.dead = true; continue; }
+    a.lean = a.food <= 0 && season < 3 ? (a.lean ?? 0) + 1 : 0;
+    if (a.lean >= 2 && a.ants >= 6) {                                     // sin semillas alrededor: las obreras cargan a la reina y a las crías y hacen otro hormiguero
+      const near = (x, y) => { let s = 0; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (grid.inside(x + dx, y + dy)) s += grid.grass[(y + dy) * grid.w + x + dx] ?? 0; return s; };
+      let to = null, bs = near(a.x, a.y) + 4;
+      for (let k = 0; k < 30; k++) {
+        const ang = rng() * 6.283, r = 8 + rng() * 14, x = Math.round(a.x + Math.cos(ang) * r), y = Math.round(a.y + Math.sin(ang) * r);
+        if (!antSpot(grid, x, y) || !clearing(grid, x, y) || !lineDry(grid, a.x + 0.5, a.y + 0.5, x + 0.5, y + 0.5) || grid.anthills.some(o => Math.hypot(o.x - x, o.y - y) < 5)) continue;
+        const s = near(x, y); if (s > bs) { bs = s; to = [x, y]; }
+      }
+      if (to) {
+        const n = newAnthill(grid, to[0], to[1], 0, 0); bindAnthill(grid, n); n.name = a.name; transfer(grid, a, n, a.ants); a.dead = true; tallyMove(grid, 'hormigasSeMudan');
+        news = `Las hormigas del ${a.name} no encontraban comida: se mudaron todas y cavaron otro hormiguero`; continue;
+      }
+    }
     if (season === 1 && a.ants >= 24 && a.food >= 3 && rng() < 0.4 && grid.anthills.length < Math.round(grid.w * grid.h / 900)) {
       for (let k = 0; k < 6; k++) {
         const ang = rng() * 6.283, r = 4 + rng() * 10, x = Math.round(a.x + Math.cos(ang) * r), y = Math.round(a.y + Math.sin(ang) * r);

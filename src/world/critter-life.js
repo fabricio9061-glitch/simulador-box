@@ -509,6 +509,7 @@ export function packCritters(grid) {
     if (o.away && o.s !== 'south') delete o.away;                      // (partidas viejas: «away» solo es para los que migraron)
     if (c.k === 'bat' && o.s !== 'hib') { o.s = 'roost'; o.prey = undefined; }
     if (c.k === 'monkey' && c.via?.length) { o.s = c.z > 0.3 ? 'tree' : 'forage'; o.t = 0; if (c.z <= 0.3) o.z = 0; }   // en camino: el camino no se guarda, lo vuelve a buscar
+    if (c.mv) o.mv = JSON.parse(JSON.stringify(c.mv));                    // se estaba mudando (ai/moving.js)
     if (c.mem) o.mem = JSON.parse(JSON.stringify(c.mem));
     if (c.vt) o.vt = JSON.parse(JSON.stringify(c.vt));
     if (c.dom) o.dom = JSON.parse(JSON.stringify(c.dom));                // con quién se midió en su grupo (ai/rank.js)                  // su cuerpo: estrés, heridas y enfermedades (ai/vitality.js)

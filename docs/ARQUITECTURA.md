@@ -36,6 +36,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Carácter, sentidos, memoria | `ai/mind.js`, `ai/smell.js` |
 | Planes, mapa mental, pensamiento en primera persona | `ai/inner.js` |
 | Aprender de lo vivido / de otros | `ai/learning.js` / `ai/social.js` |
+| Mudarse por hambre o sed (`o.lean`, `o.mv`) | `ai/moving.js` |
 | Pareja, rivales, jerarquía | `ai/relations.js`, `ai/rank.js`, `ai/herd.js` |
 | Gustos y dieta de cada uno | `ai/diet.js` |
 | Estrés, heridas, enfermedad, vejez | `ai/vitality.js` |

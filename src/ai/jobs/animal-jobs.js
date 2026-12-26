@@ -39,6 +39,7 @@ import { FARM, nibbleCrop } from '../../world/farm.js';
 import { bugToPeck } from '../../world/insects.js';
 import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNear, shelterAt } from '../../world/animal-life.js';
 import { fleeLabel, survivedE, huntedWellE, alarmClass } from '../inner.js';
+import { onwardSpot } from '../moving.js';
 import { yielders, yieldAt, recruit, huntersOn, flankTarget, PACK_HELP, followSpot, disperseSpot, refuses, huddleSpot } from '../herd.js';
 import { senescence } from '../vitality.js';
 import { dryFor } from '../dry-bed.js';
@@ -1397,6 +1398,8 @@ const MATRIARCH_LABEL = (w, e) => { const l = w.get(e, 'Brain').lead?.e; return 
 function wanderSpot(ctx, e, job, x, y, nd, hungry) {
   const { w, grid, rng } = ctx, b = w.get(e, 'Brain'), sp = SPECIES[w.get(e, 'Species').id], mind = mindOf(w, e);
   b.home ??= [x, y];
+  const on = onwardSpot(ctx, e, x, y);                                   // se está mudando porque donde vive no hay comida o agua (ai/moving.js)
+  if (on) { job.label = b.mv ? (b.mv.dry ? 'Se va a buscar un lugar con agua' : 'Se va a buscar un lugar con más comida') : 'Va detrás de quien lo lleva a otro lugar'; return on; }
   if (nd.hunger < 0.55) {
     const old = bestMemory(b, 'food', x, y, 45);
     if (old?.k === 'pasto' && grid.grass[old.y * grid.w + old.x] < 0.15) forget(b, 'food', old.x, old.y);   // ese pasto ya se lo comieron

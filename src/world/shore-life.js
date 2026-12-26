@@ -9,6 +9,8 @@
 //   tortuguitas, de noche, y corren hacia el agua: los cangrejos, los zorros y las águilas se comen algunas. Las que llegan
 //   al mar pasan años afuera y casi todas mueren; las pocas que sobreviven vuelven a la misma playa ya grandes. El calor de
 //   la arena decide si salen machos o hembras. Los zorros, los jabalíes y las serpientes desentierran nidos.
+import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
+import { lineDry } from './ground-path.js';
 import { glideTo } from './steer.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { mouthTo, meatAt, pounceOn } from './bite.js';
@@ -148,6 +150,20 @@ export function crabStep(w, grid, rng, o, tick, env) {
     return;
   }
   if (o.s === 'hib') { o.s = 'hole'; o.t = 60 + Math.floor(rng() * 200); }
+  if (tick % 100 === 41 && !o.young) {                                    // muchos días con hambre: cava su cueva en otra parte de la playa (ai/moving.js)
+    if (o.mv) { if ((o.vf ?? 1) > 0.65) settle(o, tick); else if (tick - o.mv.at > 3 * DAY) o.mv = null; }
+    else if (restless(o, 100) && crabActive(env)) {
+      const taken = new Set(grid.critters.filter(c => c.k === 'crab' && c !== o && !c.gone).map(c => c.site ?? c.home));
+      for (let k = 0; k < 150 && b.tiles.length; k++) {
+        const i = b.tiles[Math.floor(rng() * b.tiles.length)], [x, y] = tileXY(grid, i), d = Math.hypot(x - o.x, y - o.y);
+        if (d < 7 || d > 26 || taken.has(i) || !lineDry(grid, o.x, o.y, x + 0.5, y + 0.6)) continue;
+        setOff(o, tick, rng); tallyMove(grid, 'cangrejoSeMuda');
+        Object.assign(o, { home: null, site: i, dug: 0, s: 'walk', t: 1500, plug: false, meal: null, prey: null, lured: null, toMeal: false, toWave: false, toWet: false });
+        return;
+      }
+      o.lean = 0;
+    }
+  }
   if (o.s === 'hole') { const on = crabActive(env); if (!on && !o.plug) { o.plug = true; tally(grid, 'cangrejoTapa'); } if (on && --o.t <= 0) { o.plug = false; o.s = 'walk'; crabThink(grid, rng, o, tick, env); } return; }
   if (o.s === 'home') { const r = crabMove(grid, o, hx, hy, o.v ?? 0.035); if (r === 'wall') { const i = beachNear(grid, rng, o.x, o.y, 4); if (i >= 0) o.home = i; return; } if (r) { o.s = 'hole'; o.v = null; o.t = 120 + Math.floor(rng() * 300); } return; }
   if (!crabActive(env)) { o.s = 'home'; return; }

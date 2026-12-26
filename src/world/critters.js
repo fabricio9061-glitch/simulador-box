@@ -49,6 +49,7 @@ import { leaveRemains } from './remains.js';
 import { mindTick, release, notices, fleeScale, scared, attacked, witnessed, hasMind, attend, dozing, sightC, die, mindOfC } from './critter-mind.js';
 import { alarms, alertAnimals, remember, sensedRaptor, dangerAt } from '../ai/mind.js';
 import { shout } from '../ai/inner.js';
+import { restless, setOff, settle, leg, newHomeFlight, tallyMove, drying } from '../ai/moving.js';
 import { learnHunt, huntSkill, fearOf } from '../ai/learning.js';
 import { fightBack, shunned, fearCost, passedBy } from '../ai/fight.js';
 import { learnHurt } from '../ai/learning.js';
@@ -927,6 +928,7 @@ function frogStep(grid, rng, f, tick, env) {
     let at = -1;
     for (let k = 0; k < 12 && ring.length; k++) { const i = ring[Math.floor(rng() * ring.length)]; if (Math.hypot(i % grid.w - f.x, ((i / grid.w) | 0) - f.y) < 6) { at = i; break; } }
     if (at < 0) { let bd = 1e9; for (const i of ring) { const d = Math.hypot(i % grid.w - f.x, ((i / grid.w) | 0) - f.y); if (d < bd) { bd = d; at = i; } } }   // sale por la orilla más cercana
+    if (at < 0 && !L.tiles.some(i => grid.lakeWet[i])) { f.s = 'sit'; f.t = 20; f.z = 0; frogLeaves(f, L, rng() * 6.283, tick, grid); return; }   // la laguna se secó: sale a buscar otra
     if (at < 0) { f.t = 200; return; }                                  // (la laguna no tiene orilla ahora: espera abajo)
     [f.x, f.y] = pointIn(grid, at, rng);
     const w = waterBeside(grid, f.x, f.y);
@@ -959,13 +961,14 @@ function frogStep(grid, rng, f, tick, env) {
   if (f.leave || env.season === 3) { f.trip = null; dive(grid, rng, f); return; }
   if ((f.dispU ?? 0) > tick && frogDisperse(grid, rng, f, tick, env)) return;   // ranita que se fue de su laguna: sigue su camino
   if (f.trip && frogTrip(grid, rng, f, L, tick, env)) return;          // de recorrida tierra adentro, buscando bichos
-  // La ranita que pasa hambre días seguidos en su laguna se va (en verano y otoño, como las de verdad): no sabe dónde
+  // La que pasa hambre días seguidos en su laguna, o ve que se seca, se va (las jóvenes, antes; la grande aguanta más): no sabe dónde
   // hay otra; se aleja del agua para un lado y sigue derecho, cazando por el camino, hasta que da con una.
   if ((f.vf ?? 1) < 0.45) f.lean ??= tick; else if ((f.vf ?? 1) > 0.6) f.lean = undefined;
   if ((f.vf ?? 1) > 0.8) f.srch = false;
-  const wb = f.young && (env.season === 1 || env.season === 2) && f.lean != null && tick - f.lean > TICKS_PER_DAY * 1.2 ? waterBeside(grid, f.x, f.y) : null;
+  const dry = drying(grid, L), patient = TICKS_PER_DAY * (f.young ? 1.2 : 2.6 + mindOfC(f).nervous - mindOfC(f).curious);
+  const wb = (dry && rng() < 0.05) || (f.young ? env.season === 1 || env.season === 2 : true) && f.lean != null && tick - f.lean > patient ? waterBeside(grid, f.x, f.y) : null;
   if (wb) {
-    f.dispA = Math.atan2(f.y - wb[1], f.x - wb[0]) + (rng() - 0.5) * 2; f.dispU = tick + TICKS_PER_DAY * 2; f.dispFrom = L.id; f.dispTry = 0; f.srch = false; f.trip = null;
+    frogLeaves(f, L, Math.atan2(f.y - wb[1], f.x - wb[0]) + (rng() - 0.5) * 2, tick, grid, dry);
     if (frogDisperse(grid, rng, f, tick, env)) return;
   }
   const song = frogSuitor(grid, f, tick, env);                          // la hembra va hacia el que mejor canta
@@ -1054,6 +1057,10 @@ function frogSearch(grid, rng, f, L, tick) {
 // Ranita que se fue de su laguna: avanza siempre para el mismo lado (con algún desvío) de noche, con lluvia o con el
 // fresco de la mañana y la tarde, y caza lo que ve por el camino. Con el sol fuerte se queda quieta en el pasto. Si da
 // con otra laguna de agua dulce, se queda a vivir ahí; si en unos días no encuentra ninguna, vuelve a la suya.
+function frogLeaves(f, L, a, tick, grid, dry = true) {
+  f.dispA = a; f.dispU = tick + TICKS_PER_DAY * 2; f.dispFrom = L.id; f.dispTry = 0; f.srch = false; f.trip = null; f.dispDry = dry ? 1 : 0;
+  tallyMove(grid, 'ranaSeVa');
+}
 function frogDisperse(grid, rng, f, tick, env) {
   if (env.season === 3 || f.leave) { f.dispU = 0; return false; }
   const w = waterBeside(grid, f.x, f.y);
@@ -1460,6 +1467,17 @@ export function newBat(grid, k, rng, extra = {}) {
   return { k: 'bat', sex: rng() < 0.5 ? 'M' : 'F', cave: k, x: c.x + 0.5, y: c.y + 0.55, z: 0.5, zt: 1.5, s: (grid.season ?? 0) === 3 ? 'hib' : 'roost', t: 0, vx: 0, vy: 0, cx: c.x + 0.5, cy: c.y + 0.5, face: 1, ph: rng() * 6, ...extra };
 }
 export const batHidden = c => c.k === 'bat' && (c.s === 'roost' || c.s === 'hib');   // adentro de la cueva: no se ven
+// Noches y noches sin bichos: se va a dormir a otra cueva, donde cace mejor (los de verdad cambian de refugio según la comida).
+function batLeaves(grid, rng, b, env) {
+  if (b.mv) { if ((b.vf ?? 1) > 0.65) settle(b, env.tick); else if (env.tick - b.mv.at > 2 * TICKS_PER_DAY) b.mv = null; return false; }
+  if (!restless(b, 100) || !env.batTime || grid.critters.some(c => c.k === 'bat' && c.young && c.mom === b && !c.gone)) return false;
+  const c = grid.caves[b.cave];
+  let best = -1, bs = Infinity;
+  grid.caves.forEach((q, k) => { if (k === b.cave || !q) return; const s = Math.hypot(q.x - c.x, q.y - c.y) + (k === b.wasCave ? 50 : 0) + rng() * 20; if (s < bs) { bs = s; best = k; } });
+  if (best < 0 || bs > 140) return false;
+  setOff(b, env.tick, rng, [c.x, c.y]); b.wasCave = b.cave; b.cave = best; b.s = 'home'; tallyMove(grid, 'murcielagoSeMuda');
+  return true;
+}
 function batStep(grid, rng, b, env) {
   const c = grid.caves?.[b.cave];
   if (!c) { b.gone = true; return; }
@@ -1468,6 +1486,7 @@ function batStep(grid, rng, b, env) {
     b.x = c.x + 0.5; b.y = c.y + 0.55; b.z = 0.5;
     if ((grid.season ?? 0) === 3) { b.s = 'hib'; return; }
     if (b.young && b.mom && !b.mom.gone) { b.vf = Math.max(b.vf ?? 1, b.mom.vf ?? 1); return; }   // la cría toma leche de la madre
+    if (env.tick % 100 === 31 && !b.young && batLeaves(grid, rng, b, env)) return;
     const turn = Math.floor(((b.ph ?? 0) * 997 % 1) * 60);                          // cada uno sale a su hora (unos antes, otros después)
     if (env.batTime && (env.tick % 600) === turn * 10 && ((b.vf ?? 1) < 0.97 || rng() < 0.5)) {
       let cx, cy;
@@ -1878,6 +1897,10 @@ function anteaterStep(grid, rng, o, tick, env) {
     if (--o.t <= 0 || (o.vf ?? 0) >= 0.97) { o.s = 'walk'; (o.dug ??= {})[a.name] = tick; (grid.eth ??= {}).hormigueroCorto = (grid.eth.hormigueroCorto ?? 0) + 1; o.last = a; o.hill = null; o.t = 0; }   // un ratito en cada uno y se va: así nunca los acaba
     return null;
   }
+  if (tick % 100 === 53) {                                                // días sin dar con un hormiguero: se va a otra zona
+    if (o.mv) { if ((o.vf ?? 1) > 0.7) settle(o, tick); else if (tick - o.mv.at > 5 * TICKS_PER_DAY) o.mv = null; }
+    else if (restless(o, 100)) { setOff(o, tick, rng); o.skip = null; tallyMove(grid, 'hormigueroSeVa'); }
+  }
   // caminando: con hambre, al hormiguero más cercano (no el último que visitó); si no, pasea despacio
   // (solo los que conoce: los que ve, los que huele —el hormiguero huele a hormiga desde lejos, más con el viento a favor—
   // y los que recuerda de haber comido ahí)
@@ -1903,6 +1926,8 @@ function anteaterStep(grid, rng, o, tick, env) {
     if (o.hill) { o.s = 'dig'; o.t = 110 + Math.floor(rng() * 80); o.face = o.hill.x + 0.5 >= o.x ? 1 : -1; return null; }
     if (--o.t <= 0) {
       const far = (o.vf ?? 0.5) < 0.6 ? 26 : 10;                         // con hambre recorre más, buscando el olor
+      const on = o.mv ? leg(grid, rng, o, o.mv, 7) : null;               // se va de la zona: siempre para el mismo lado (ai/moving.js)
+      if (on) { [o.tx, o.ty] = on; o.t = 1; return null; }
       for (let k = 0; k < 8; k++) {
         const x = Math.floor(o.x + (rng() - 0.5) * far), y = Math.floor(o.y + (rng() - 0.5) * far);
         if (grid.inside(x, y) && grid.terrainPassable(x, y)) { o.tx = x + 0.5; o.ty = y + 0.6; break; }
@@ -2223,6 +2248,10 @@ function eagleStep(grid, rng, o, tick, env) {
   }
   if (broodStep(o, perchOf(grid, o.home), perchOf(grid, o.home, true), fly3, 'nest')) return;   // echada sobre los huevos
   if (bringStep(grid, o, perchOf(grid, o.home), fly3, fed, 0.14)) return;   // lleva la comida al nido
+  if (tick % 100 === 17 && !o.young && !o.eggs && !hungriestChick(grid, o)) {   // días sin cazar casi nada: se muda a otro árbol, lejos (ai/moving.js)
+    const taken = new Set(grid.critters.filter(c => c.k === 'eagle' && !c.gone && c !== o && c !== o.mate).map(c => c.home));
+    newHomeFlight(grid, rng, o, tick, (x, y) => { const h = nearTree(grid, x, y); return taken.has(h) ? -1 : h; }, 48, 'aguilaSeMuda');
+  }
   const day = Math.floor(tick / TICKS_PER_DAY), up = env.hour >= 7 && env.hour < 18.3 && (!env.wet || (o.vf ?? 1) < 0.6);   // con lluvia o nieve espera en el nido, pero el hambre la saca igual
   if (o.day !== day) { o.day = day; o.fed = 0; }
   if (o.s === 'nest') {

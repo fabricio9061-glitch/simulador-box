@@ -12,6 +12,7 @@
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
 // · Antes del invierno se entierran abajo de una mata y duermen hasta la primavera.
+import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -168,6 +169,9 @@ const female = (o, tick) => o.sex === 'F' && !o.young && !o.gone;
 // Qué hace ahora: el mismo cerebro que todos (ai/critter-brain.js), con lo que puede hacer una tortuga.
 function think(grid, rng, o, tick, env) {
   const { season, sd, hour } = env, i = tile(grid, o.x, o.y);
+  const dt = Math.min(600, tick - (o.leanAt ?? tick)); o.leanAt = tick;
+  if (o.mv) { if ((o.vf ?? 1) > 0.65) settle(o, tick); else if (tick - o.mv.at > 6 * DAY) o.mv = null; }
+  else if (!o.young && dt && restless(o, dt)) { setOff(o, tick, rng); tallyMove(grid, 'tortugaSeVa'); }
   if (o.sex === 'F' && o.mated === env.year && o.laidY !== env.year && season === 1 && hour > 8 && hour < 17 && !env.wet) {   // con huevos: busca tierra pelada al sol
     const p = pick(grid, rng, o.x, o.y, 9, 50, (j, x, y) => (grid.built?.[j] || grid.farm?.[j] || grid.road?.[j] || shelterAt(grid, x, y) >= 0.6 ? 0 : 1.2 - (grid.grass[j] ?? 0)));
     if (p && goTo(grid, o, p[0], p[1])) { o.next = 'dig'; return; }
@@ -198,6 +202,10 @@ function think(grid, rng, o, tick, env) {
     if (m && goTo(grid, o, m.x + 0.5, m.y + 0.5)) { o.next = 'graze'; return; }
   }
   if (want === 'Rest') { o.s = 'rest'; o.t = 200 + Math.floor(rng() * 300); return; }
+  if (o.mv) {                                                             // se va de su zona: despacio, siempre para el mismo lado (ai/moving.js)
+    const p = leg(grid, rng, o, o.mv, 6);
+    if (p && goTo(grid, o, p[0], p[1])) { o.hx = p[0]; o.hy = p[1]; o.t = 10; return; }
+  }
   // pasear: por su zona, que con hambre se corre de a poco
   const r = (o.vf ?? 1) < 0.4 ? 14 : 7;
   for (let k = 0; k < 8; k++) {
