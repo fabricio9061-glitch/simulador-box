@@ -11,6 +11,7 @@ import { gossip } from '../human-mind.js';
 import { waterFor } from '../utility.js';
 import { wellOf, fireOf } from '../../world/human-needs.js';
 import { plazaFire, plazaSeat, seatTile, tavernOf } from '../../world/commons.js';
+import { byTheFire, tellerNear } from '../../world/together.js?v=358';
 import { countOf, take } from '../../entities/inventory.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
@@ -101,6 +102,13 @@ export const HUMAN_JOBS = {
       const young = lifeStage(w, e) === 'young', hour = clock.hour;
       job.t = 0; job.next = 0; job.walk = 0;
       const invited = b.chatWith != null && tick < (b.chatUntil ?? 0) && w.has(b.chatWith, 'Health') ? b.chatWith : null;
+      const teller = young && hour >= 17.5 && !invited ? tellerNear(w, e, 18) : null;
+      if (teller != null) {                                                      // los chicos se arriman al que cuenta una historia
+        const q = w.get(teller, 'Position'), a = rng() * 6.283, tx = Math.floor(q.x + Math.cos(a) * 2.4), ty = Math.floor(q.y + Math.sin(a) * 1.8 + 0.6);
+        job.kind = 'fire'; job.label = 'Se arrima a escuchar una historia';
+        job.ok = ctx.grid.passable(tx, ty) && !ctx.grid.blocked[ty * ctx.grid.w + tx] && goTo(ctx, e, tx, ty, { maxNodes: 4000 });
+        if (job.ok) return;
+      }
       if (young) {
         job.mate = invited ?? nearPerson(w, e, 14, o => lifeStage(w, o) === 'young');
         job.kind = job.mate != null ? 'tag' : 'solo';
@@ -123,7 +131,7 @@ export const HUMAN_JOBS = {
           job.ok = true; job.seat = s[2]; job.seatAt = s[1] * ctx.grid.w + s[0]; job.fire = plaza;
           const k = Math.floor(rng() * 5);
           job.kind = k === 4 ? 'dance' : 'fire'; job.sing = k === 2;
-          job.label = ['Charlando junto al fogón', 'Contando historias junto al fogón', 'Cantando junto al fogón', 'Asando castañas en el fogón', 'Bailando alrededor del fogón'][k];
+          job.label = ['Charlando junto al fogón', 'Mirando el fuego del fogón', 'Cantando junto al fogón', 'Asando castañas en el fogón', 'Bailando alrededor del fogón'][k];
           return;
         }
       }
@@ -131,7 +139,7 @@ export const HUMAN_JOBS = {
         job.kind = 'fire';
         const a = rng() * 6.283, tx = Math.floor(fire[0] + Math.cos(a) * 2.2), ty = Math.floor(fire[1] + Math.sin(a) * 1.6 + 0.8);
         job.ok = ctx.grid.passable(tx, ty) && goTo(ctx, e, tx, ty, { maxNodes: 4000 });
-        job.label = ['Charlando junto al fuego', 'Contando historias junto al fuego', 'Cantando junto al fuego'][Math.floor(rng() * 3)];
+        job.label = ['Charlando junto al fuego', 'Mirando el fuego', 'Cantando junto al fuego'][Math.floor(rng() * 3)];
         if (job.ok) return;
       }
       const friend = invited ?? nearPerson(w, e, 20, o => lifeStage(w, o) !== 'young' && (friendsOf(w, e).includes(o) || w.get(e, 'Family')?.partner === o));
@@ -147,7 +155,7 @@ export const HUMAN_JOBS = {
     },
     step(ctx, e, job) {
       const { w, tick, rng } = ctx, n = w.get(e, 'Needs'), mover = w.get(e, 'Mover');
-      if (++job.t > 450 || (n.fun ?? 1) >= 0.97) return 'DONE';
+      if (++job.t > 450 || ((n.fun ?? 1) >= 0.97 && !(job.kind === 'fire' && (job.sat ?? 0) < 250) && !job.tell)) return 'DONE';
       let gain = 0.003;
       if (job.kind === 'tag' || job.kind === 'chat') {
         const m = job.mate;
@@ -200,6 +208,7 @@ export const HUMAN_JOBS = {
         if (!arrived(ctx, e)) return 'RUNNING';
         if (job.fire) { const p = w.get(e, 'Position'); p.face = job.fire[0] > p.x ? 1 : -1; }   // mirando al fuego
         if (job.sing && tick % 60 === 0 && rng() < 0.35) { const p = w.get(e, 'Position'); floatText(p.x, p.y - 1.4, '♪', '#f4e6c8'); }
+        byTheFire(ctx, e, job);                                                 // contar o escuchar historias (world/together.js)
         gain = job.fire && job.seatAt != null ? (company(w, e) ? 0.003 : 0.002) : company(w, e) ? 0.006 : 0.004;   // la ronda del fogón dura más
       } else if (job.kind === 'walk') {
         if (!job.ok) return 'FAIL';

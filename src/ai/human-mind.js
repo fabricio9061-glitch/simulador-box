@@ -17,16 +17,17 @@ import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { basketThought } from '../world/basket.js?v=357';
-import { expelScore } from '../world/claims.js?v=357';
-import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=357';
-import { bowScores, bowThought } from './jobs/bow-jobs.js?v=357';
+import { basketThought } from '../world/basket.js?v=358';
+import { expelScore } from '../world/claims.js?v=358';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=358';
+import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=358';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=358';
 import { settleScore } from './jobs/settle-jobs.js';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
-import { placeThought } from '../world/safe-place.js?v=357';
+import { placeThought } from '../world/safe-place.js?v=358';
 import { coalThought } from './jobs/coal-jobs.js';
-import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=357';
+import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=358';
 
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
@@ -83,6 +84,7 @@ export function humanMindScores(ctx, e, o) {
     return;
   }
   if (!fine) return;
+  togetherScores(ctx, e, o, job);                                        // dar una mano, ir a la reunión, hacer las paces (world/together.js)
   if (job === 'BringFood') o.BringFood = 1; else if (tick >= (H.careAt ?? 0)) {
     H.careAt = tick + 40;
     if (whoNeedsFood(ctx, e) != null) o.BringFood = 0.7;
@@ -182,6 +184,7 @@ export function humanThought(w, e, tick, fem) {
   }
   const ds = farewellThought(w, e, tick) || brawlThought(w, e, tick) || bowThought(w, e) || basketThought(w, e); if (ds) return ds;
   const pt = placeThought(w, e, tick); if (pt) return pt;
+  const tg = togetherThought(w, e, tick); if (tg) return tg;
   const y = b.yielded;
   if (y && tick - y.at < 1200) return y.to != null && w.has(y.to, 'Person') ? `Bajé las armas y ${who(y.to)} me dejó ir. Quiero volver a casa.` : 'Bajé las armas: no quiero morir acá.';
   const ft = fillThought(w, e, tick) || coalThought(w, e) || fishThought(w, e, tick); if (ft) return ft;
@@ -208,6 +211,7 @@ export function humanMindText(w, e, tick) {
   if (H.parted) out.push(`Se metió a separar una pelea ${H.parted === 1 ? 'una vez' : `${H.parted} veces`}.`);
   if (H.gave) out.push(`Le llevó comida a alguien que no podía ${H.gave === 1 ? 'una vez' : `${H.gave} veces`}.`);
   const th = Object.keys(H.thanks ?? {}).filter(o => w.has(+o, 'Person') && w.has(+o, 'Health')); if (th.length) out.push(`No se olvida de que ${th.slice(0, 2).map(o => nameOf(w, +o)).join(' y ')} ${th.length > 1 ? 'le dieron' : 'le dio'} una mano.`);
+  const tt = togetherText(w, e, tick); if (tt) out.push(tt);
   if (H.watched) out.push(`Fue a mirar trabajar a los suyos ${H.watched === 1 ? 'una vez' : `${H.watched} veces`}.`);
   return out.join(' ');
 }
