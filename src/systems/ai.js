@@ -9,12 +9,13 @@ import { SETTLE_JOBS } from '../ai/jobs/settle-jobs.js';
 import { FILL_JOBS } from '../ai/jobs/fill-jobs.js';
 import { FAREWELL_JOBS } from '../ai/jobs/farewell-jobs.js';
 import { COAL_JOBS } from '../ai/jobs/coal-jobs.js';
-import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=368';
-import { BRAWL_JOBS } from '../ai/jobs/brawl-jobs.js?v=368';
-import { TOGETHER_JOBS } from '../ai/jobs/together-jobs.js?v=368';
-import { RUIN_JOBS } from '../ai/jobs/ruin-jobs.js?v=368';
-import { ORDER_JOBS } from '../ai/jobs/order-jobs.js?v=368';
-import { BOW_JOBS } from '../ai/jobs/bow-jobs.js?v=368';
+import { WHALE_JOBS } from '../ai/jobs/whale-jobs.js?v=369';
+import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=369';
+import { BRAWL_JOBS } from '../ai/jobs/brawl-jobs.js?v=369';
+import { TOGETHER_JOBS } from '../ai/jobs/together-jobs.js?v=369';
+import { RUIN_JOBS } from '../ai/jobs/ruin-jobs.js?v=369';
+import { ORDER_JOBS } from '../ai/jobs/order-jobs.js?v=369';
+import { BOW_JOBS } from '../ai/jobs/bow-jobs.js?v=369';
 import { jobStarted, jobEnded } from '../ai/human-mind.js';
 import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';
@@ -26,7 +27,7 @@ import { STAND_JOBS } from '../ai/stand.js';
 import { temperTick, TEMPER_JOBS } from '../ai/temper.js';
 import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
-const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS };
+const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS };
 
 // Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
 export function aiSystem(ctx) {

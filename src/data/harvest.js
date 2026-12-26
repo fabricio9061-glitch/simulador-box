@@ -18,6 +18,7 @@ export const GOODS = {
   biznaga: { name: 'frutos de biznaga', one: 'fruto de biznaga', food: 0.06, spoil: 0.03, value: 0.6, color: '#eccb4a' },
   date: { name: 'dátiles', one: 'dátil', food: 0.16, spoil: 0.005, value: 1.3, color: '#c07a34' },
   oil: { name: 'aceite', one: 'aceite', food: 0.3, spoil: 0, value: 2.4, color: '#d8c23c' },
+  blubber: { name: 'grasa de ballena', one: 'grasa de ballena', spoil: 0.03, value: 0.8, color: '#f0d9c4' },   // no se come: se derrite en una olla y da aceite (world/whaling.js)
   olive: { name: 'aceitunas', one: 'aceituna', spoil: 0.04, value: 0.7, color: '#8a9a44' },
   sunseed: { name: 'semillas de girasol', one: 'semilla de girasol', spoil: 0, value: 0.6, color: '#e8c890' },
   cotton: { name: 'algodón', one: 'algodón', spoil: 0, value: 1.3, color: '#f4f1ea' },
@@ -79,3 +80,6 @@ export const CROPS = [
 // Qué remedio sirve para cada enfermedad, del mejor al que ayuda menos.
 export const REMEDIES = { gripe: ['chamomile', 'mint'], infeccion: ['aloe', 'cotton'] };
 export const REMEDY_TEXT = { chamomile: 'té de manzanilla', mint: 'té de menta', aloe: 'gel de aloe', cotton: 'vendas de algodón' };
+
+// Lo que lleva construir un barco ballenero (world/whaling.js): mucha madera, hierro para los arpones y lana para las velas.
+export const WHALER_COST = { wood: 30, iron: 6, wool: 3 };

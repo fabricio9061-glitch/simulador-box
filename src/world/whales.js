@@ -135,6 +135,47 @@ function swarmFor(grid, env, o, tick, r = 90) {
   }
   return best;
 }
+// ---- los barcos balleneros (world/whaling.js), del lado de la ballena ----
+// Los oye venir. La que nunca vio uno es mansa y deja que se acerque; la que ya lo pasó mal (o lo vio pasar al lado) se escapa de lejos.
+const TAME = 4.5, WARY = 13, GRUDGE = 24 * DAY;                          // a cuántas casillas se escapa; cuánto le dura el recuerdo
+const shipNear = (grid, o, tick) => {
+  let best = null, bd = o.shipFear != null && tick - o.shipFear < GRUDGE ? WARY : TAME;
+  for (const s of grid.shipsOut ?? []) { const d = Math.hypot(s.x - o.x, s.y - o.y); if (d < bd) { bd = d; best = s; } }
+  return best;
+};
+// Un punto de mar para el lado contrario del barco.
+function awayFrom(grid, rng, o, s) {
+  let best = null, bv = -Infinity;
+  for (let k = 0; k < 8; k++) {
+    const p = openSpot(grid, rng, 4, [o.x, o.y], 14); if (!p) continue;
+    const v = Math.hypot(p[0] - s.x, p[1] - s.y) - Math.hypot(p[0] - o.x, p[1] - o.y) * 0.4; if (v > bv) { bv = v; best = p; }
+  }
+  if (best) { o.tx = best[0]; o.ty = best[1]; }
+}
+// Escapa hundiéndose; cuando se queda sin aire tiene que subir, y ahí la vuelven a ver.
+function fleeShip(grid, rng, o, tick) {
+  const s = (grid.shipsOut ?? []).reduce((b, q) => !b || Math.hypot(q.x - o.x, q.y - o.y) < Math.hypot(b.x - o.x, b.y - o.y) ? q : b, null);
+  if (!s || Math.hypot(s.x - o.x, s.y - o.y) > 15) { o.s = 'swim'; o.t = 0; return; }
+  if (o.up) { o.air = Math.min(1, o.air + 0.007); if (tick - (o.spout ?? 0) > 45) o.spout = tick; if (o.air > 0.75) o.up = 0; } else if (o.air < 0.3) o.up = 1;
+  o.dp += ((o.up ? 0 : 0.65) - o.dp) * 0.03;
+  if (--o.t <= 0) { o.t = 110; awayFrom(grid, rng, o, s); }
+  if (swimVia(grid, o, o.tx, o.ty, W_V * (o.up ? 1.5 : 2.1), tick)) o.t = 0;
+}
+// Con el arpón clavado: tira y arrastra el barco hasta cansarse (o.tire). Sigue sola si la soga se cortó.
+function hooked(grid, rng, o, tick) {
+  const s = (grid.shipsOut ?? []).find(q => q.id === o.line);
+  if (!s) { o.line = null; o.s = 'flee'; o.t = 0; return; }
+  o.tire = Math.min(1, (o.tire ?? 0) + 0.0011 * (1.3 - (o.fat ?? 0.5) * 0.5));
+  if (o.air < 0.35 || o.tire > 0.7) o.up = 1; else if (o.air > 0.8) o.up = 0;
+  if (o.up) { o.air = Math.min(1, o.air + 0.006); if (tick - (o.spout ?? 0) > 40) o.spout = tick; }
+  o.dp += ((o.up ? 0 : 0.45) - o.dp) * 0.04;
+  if (--o.t <= 0) { o.t = 130; awayFrom(grid, rng, o, s); }
+  if (swimVia(grid, o, o.tx, o.ty, W_V * (0.25 + 2.4 * (1 - o.tire)), tick)) o.t = 0;
+}
+// Las que están cerca de una arponeada se asustan y aprenden a tenerles miedo a los barcos.
+export function shipScare(grid, o, tick, r = 16) {
+  for (const c of grid.critters) if (c.k === 'whale' && !c.gone && !c.away && Math.hypot(c.x - o.x, c.y - o.y) < r) { c.shipFear = tick; if (c !== o) tally(grid, 'ballenaAprendeBarcos'); }
+}
 const WANT_EXTRA = ['Breathe', 'Court', 'Nurse', 'Migrate', 'Calve', 'Call', 'Hide'];
 
 export function whaleStep(grid, rng, o, tick, env) {
@@ -148,6 +189,9 @@ export function whaleStep(grid, rng, o, tick, env) {
   // la grasa: si come de más la guarda; con hambre vive de ella (la madre que amamanta, casi todo el tiempo)
   if (tick % 20 === 0 && (o.vf ?? 1) < 0.35 && (o.fat ?? 0) > 0.02) { o.fat -= 0.0024; fed(o, 0.012); }
   if (o.s === 'breach') return breach(grid, o, tick);
+  if (o.s === 'hooked') return hooked(grid, rng, o, tick);
+  if (o.s === 'flee') return fleeShip(grid, rng, o, tick);
+  if (!mom && grid.shipsOut?.length && shipNear(grid, o, tick)) { o.s = 'flee'; o.t = 0; o.up = 0; o.mouth = 0; o.court = null; tally(grid, 'ballenaEscapa'); return; }
   if (o.s === 'slap') { coast(grid, o); if (--o.t <= 0) o.s = 'swim'; else if (o.t % 22 === 0) splash(env, o, true); return; }
   if (o.s === 'blow') return blow(grid, rng, o, tick, env);
   if (o.s === 'south') return;
@@ -388,20 +432,38 @@ function leaveBody(grid, o, afloat) {
   if (o.bodied) return;
   o.bodied = true;
   const meat = Math.round(WHALE_MEAT * (o.sz ?? 1) ** 2);
-  grid.critters.push({ k: 'stranded', what: 'whale', x: o.x, y: o.y, z: 0, t: 12 * DAY, dead: true, fresh: !!o.fresh, afloat, face: o.face, hx: o.hx, ph: o.ph, sex: o.sex, of: o.uid, young: !!o.young, sz: o.sz ?? 1, meat, meat0: meat, bid: Math.floor(Math.random() * 1e9) });
+  grid.critters.push({ k: 'stranded', what: 'whale', x: o.x, y: o.y, z: 0, t: 12 * DAY, dead: true, fresh: !!o.fresh, afloat, face: o.face, hx: o.hx, ph: o.ph, sex: o.sex, of: o.uid, young: !!o.young, sz: o.sz ?? 1, meat, meat0: meat, cause: o._H?.cause, bid: Math.floor(Math.random() * 1e9) });
+}
+function ashore(grid, o) {
+  if (!seaWetAt(grid, o.x, o.y)) { o.tide = 0; return; }
+  let best = null, bd = 2.6;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = Math.floor(o.x) + dx, y = Math.floor(o.y) + dy, d = Math.hypot(x + 0.5 - o.x, y + 0.5 - o.y); if (d < bd && grid.inside(x, y) && grid.terrainPassable(x, y)) { bd = d; best = [x + 0.5, y + 0.5]; } }
+  if (best) { o.x += (best[0] - o.x) / bd * 0.012; o.y += (best[1] - o.y) / bd * 0.012; }
+}
+// De vez en cuando la corriente trae una que murió mar afuera (de vieja o enferma). Entra por el borde del mapa y va flotando hasta la playa.
+const ADRIFT = 1 / 20;                                                   // más o menos una por año
+function driftIn(grid, rng) {
+  if (rng() > ADRIFT || grid.critters.some(c => c.k === 'stranded' && c.what === 'whale')) return false;
+  const e = edgeOf(grid, rng() * grid.w, rng() * grid.h); if (!e) return false;
+  leaveBody(grid, { x: e[0], y: e[1], sz: r2(0.8 + rng() * 0.2), sex: rng() < 0.5 ? 'M' : 'F', face: rng() < 0.5 ? -1 : 1, hx: rng() < 0.5 ? -1 : 1, ph: rng() * 6, _H: { cause: 'vejez' } }, true);
+  tally(grid, 'ballenaALaDeriva');
+  return true;
 }
 // Cada tick (desde strandedStep): flota hacia la costa, y su carne está a mano de los carroñeros de tierra (en el mundo).
 export function whaleBody(grid, o, tick) {
   o.meat ??= WHALE_MEAT; o.meat0 ??= o.meat; o.bid ??= Math.floor(Math.random() * 1e9);
-  if (o.afloat && tick % 4 === 0) {
+  if (o.tow != null && !(grid.shipsOut ?? []).some(s => s.id === o.tow)) o.tow = null;   // el barco la soltó
+  if (o.tow != null) o.afloat = true;
+  else if (o.afloat && tick % 4 === 0) {
     const f = farAt(grid, o.x, o.y);
-    if (!seaWetAt(grid, o.x, o.y) || f <= 1) o.afloat = false;          // llegó a la orilla: queda en la playa
+    if (!seaWetAt(grid, o.x, o.y) || f <= 1) { o.afloat = false; o.tide = 160; }   // llegó a la orilla: queda en la playa
     else {
       let bx = 0, by = 0, bf = f;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const g = farAt(grid, o.x + dx, o.y + dy); if (g > 0 && g < bf) { bf = g; bx = dx; by = dy; } }
-      o.x += bx * 0.008; o.y += by * 0.008;
+      o.x += bx * 0.016; o.y += by * 0.016;
     }
   }
+  if (o.tide > 0 && !o.afloat && tick % 4 === 0) { o.tide--; ashore(grid, o); }   // y las olas la terminan de subir
   if (tick % 20) return;
   const w = grid._w;
   if (w && !o.bones) {
@@ -477,6 +539,7 @@ export function seaLifeDay(grid, rng, list, tick, env) {
     if (e) { cs.whaleIn = tick; const w = newWhale(sex, e[0], e[1], rng, { born: tick - Math.floor((6 + rng() * 20) * YEAR), dp: 0.2 }); const p = openSpot(grid, rng, 8); if (p) { w.tx = p[0]; w.ty = p[1]; } list.push(w); news ??= 'Llegó una ballena desde mar afuera'; }
   }
   void here;
+  if (driftIn(grid, rng)) news ??= 'La corriente trae una ballena muerta desde mar afuera';
   return news;
 }
 // El mundo arranca con dos parejas de ballenas y unos enjambres de krill en el mar abierto (también en partidas viejas).
@@ -513,7 +576,7 @@ export function releaseSea(grid, kind, x, y, rng, tick) {
 
 // ---------------------------------------------------------------- la ficha
 export const WHALE_DOING = {
-  swim: 'nadando despacio', feed: 'colando krill con la boca abierta: las barbas lo dejan adentro y el agua sale', blow: 'en la superficie, soplando: el chorro en V es el aire que sale caliente',
+  swim: 'nadando despacio', flee: 'escapándose de un barco: se hunde y sube solo a respirar', hooked: 'arponeada: tira de la soga y arrastra el barco', feed: 'colando krill con la boca abierta: las barbas lo dejan adentro y el agua sale', blow: 'en la superficie, soplando: el chorro en V es el aire que sale caliente',
   belly: 'descansando panza arriba en la superficie: así su cría no mama por un rato', spy: 'asomando la cabeza fuera del agua, parada, para mirar alrededor',
   rest: 'flotando quieta en la superficie, descansando como un tronco', nurse: 'quieta cerca de la superficie: la ballenita mama', breach: '¡saltó fuera del agua!',
   slap: 'golpeando el agua con la cola', leave: 'yéndose a aguas lejanas', suckle: 'mamando de la madre', beached: '¡varada fuera del agua!', south: 'lejos, en aguas lejanas',

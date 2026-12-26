@@ -1,13 +1,13 @@
 import { BUILD, placePlan } from './build.js';
-import { GOOD_SPOIL, GOOD_NAMES } from '../data/harvest.js';
+import { GOOD_SPOIL, GOOD_NAMES, WHALER_COST } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hutSite } from './housing.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { dockSite } from './fishing.js';
+import { dockSite, fishes } from './fishing.js';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=368';
-import { wantedGear, wantedRod } from './bow.js?v=368';
+import { wantsBasket } from './basket.js?v=369';
+import { wantedGear, wantedRod } from './bow.js?v=369';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
@@ -60,6 +60,8 @@ export const RECIPES = {
   raft: { at: 'dock', label: 'Armando una balsa', cost: { wood: 6 }, boat: 'raft', ticks: 200 },
   boat: { at: 'dock', label: 'Construyendo un bote de pesca', cost: { wood: 12, wool: 2 }, boat: 'boat', ticks: 400 },
   cargo: { at: 'port', label: 'Construyendo un barco de carga', cost: { wood: 14 }, boat: 'cargo', ticks: 600 },
+  whaler: { at: 'port', label: 'Construyendo un barco ballenero', cost: WHALER_COST, boat: 'whaler', ticks: 1100 },   // solo una civilización muy avanzada (world/whaling.js)
+  whaleoil: { at: 'storage', label: 'Derritiendo grasa de ballena en una olla para sacar aceite', cost: { blubber: 3, wood: 1 }, out: { oil: 3 }, ticks: 170 },
   // En la taberna: la bebida queda en sus barricas (into), no va al almacén.
   mead: { at: 'tavern', label: 'Haciendo hidromiel en la taberna', cost: { honey: 3 }, out: { mead: 4 }, ticks: 180, into: true },
   beer: { at: 'tavern', label: 'Haciendo cerveza en la taberna', cost: { wheat: 6 }, out: { beer: 4 }, ticks: 180, into: true },
@@ -92,6 +94,8 @@ export function wantedRecipe(w, village, store, adults) {
     if (countOf(store, 'olive') >= 7) return 'oil';
     if (countOf(store, 'sunseed') >= 9) return 'sunoil';
   }
+  if (countOf(store, 'blubber') >= 3 && countOf(store, 'wood') >= 3 && countOf(store, 'oil') < 40 + adults * 4) return 'whaleoil';   // antes de que se ponga rancia
+  if (village.wantWhaler && ![...w.query('Person', 'Brain')].some(e => w.get(e, 'Brain').job?.recipe === 'whaler' && (w.get(e, 'Home')?.village ?? 0) === (village.id ?? 0)) && has(w, village.port) && Object.entries(WHALER_COST).every(([k, n]) => countOf(store, k) >= n)) return 'whaler';
   const tav = tavernOf(w, village);
   if (tav != null && drinksIn(w, tav) < Math.max(8, adults)) {      // taberna: hidromiel si sobra miel, cerveza si sobra trigo
     if (countOf(store, 'honey') >= 6) return 'mead';
@@ -102,7 +106,7 @@ export function wantedRecipe(w, village, store, adults) {
     for (const b of w.query('Boat')) {
       const bt = w.get(b, 'Boat');
       if ((bt.village ?? 0) !== (village.id ?? 0)) continue;                // cada aldea cuenta sus barcos
-      if (bt.kind === 'raft') rafts++; else if (bt.kind === 'cargo') cargo++; else boats++;
+      if (bt.kind === 'raft') rafts++; else if (bt.kind === 'cargo') cargo++; else if (fishes(bt.kind)) boats++;
     }
     if (!rafts && countOf(store, 'wood') >= 6) return 'raft';
     if (boats < (village.docks?.length ?? 1) && countOf(store, 'wood') >= 12 && countOf(store, 'wool') >= 2) return 'boat';
