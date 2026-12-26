@@ -31,9 +31,9 @@ import { patientFor, DISEASES } from '../../world/disease.js';
 import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
-import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=351';
+import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=352';
 import { mindOf } from '../mind.js';
-import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=351';
+import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=352';
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
 import { coalForge } from '../../world/coal-mine.js';
@@ -46,8 +46,8 @@ const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada d
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
-import { grabAt } from '../../world/encroach.js?v=351';
-import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=351';
+import { grabAt } from '../../world/encroach.js?v=352';
+import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=352';
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, BUILD } from '../../world/build.js';
@@ -1691,14 +1691,17 @@ export const VILLAGER_JOBS = {
     },
   },
 
+  // (También la usan los que dejan la tierra radiactiva o un lugar peligroso: radiation.js y safe-place.js.)
   // Volcán: la aldea evacuó. Se van caminando rápido al refugio, lejos del cráter, y esperan ahí (duermen al aire libre)
   // hasta que el líder dice que se puede volver.
   Evacuate: {
-    label: 'Evacuando: lejos del volcán',
+    label: 'Irse a un lugar seguro',
     start(ctx, e, job) {
       const ev = ctx.village?.evac;
       if (!ev) { job.ok = false; return; }
+      job.label = 'Evacuando: lejos del volcán';
       if (ev.rad) job.label = 'Dejando el pueblo: la tierra está envenenada';
+      if (ev.safe) job.label = 'Buscando un lugar más seguro para vivir';
       const brain = ctx.w.get(e, 'Brain'), st = ctx.w.get(e, 'Home')?.storage, inv = ctx.w.get(e, 'Inventory');
       if (brain.packed !== ev.since && st != null && inv && ctx.w.has(st, 'Inventory')) {   // al salir, cada uno se lleva provisiones del almacén
         brain.packed = ev.since;
@@ -1711,20 +1714,21 @@ export const VILLAGER_JOBS = {
       }
       const t = ctx.grid.nearbyTile(ctx.rng, ev.to[0], ev.to[1], 2) ?? ev.to;
       job.ok = goTo(ctx, e, t[0], t[1], { maxNodes: 9000 }) || goTo(ctx, e, ev.to[0], ev.to[1], { maxNodes: 9000 });
-      ctx.w.get(e, 'Mover').run = true;
+      ctx.w.get(e, 'Mover').run = !ev.safe || ctx.w.get(e, 'Needs').energy > 0.45;   // el que busca un lugar más seguro corre mientras le dan las piernas y después camina: el viaje es largo
       job.idle = 0;
     },
     step(ctx, e, job) {
       const { w } = ctx, ev = ctx.village?.evac, brain = w.get(e, 'Brain'), n = w.get(e, 'Needs');
       if (!ev) return 'DONE';
       if (!job.ok) return 'FAIL';
-      if (!arrived(ctx, e)) return 'RUNNING';
+      if (job.turn) return 'DONE';                                  // cambiaron de idea por el camino: sale de nuevo hacia el otro lugar
+      if (!arrived(ctx, e)) { if (ev.safe && n.energy < 0.4) w.get(e, 'Mover').run = false; return 'RUNNING'; }
       w.get(e, 'Mover').run = false;
       if (brain.asleep || n.energy < 0.25) {                       // dormir a la intemperie, lejos del peligro
-        brain.asleep = n.energy < 0.95; job.label = brain.asleep ? 'Refugiado: durmiendo al aire libre' : 'Refugiado';
+        brain.asleep = n.energy < 0.95; job.label = brain.asleep ? (ev.safe ? 'Durmiendo al aire libre, en el camino' : 'Refugiado: durmiendo al aire libre') : 'Refugiado';
         return 'RUNNING';
       }
-      job.label = ev.rad ? 'En tierra sana: esperando a los demás' : 'Refugiado: mirando el volcán desde lejos';
+      job.label = ev.rad ? 'En tierra sana: esperando a los demás' : ev.safe ? 'En un lugar más seguro: esperando a los demás' : 'Refugiado: mirando el volcán desde lejos';
       if (++job.idle % 90 === 0) {                                 // da unos pasos sin alejarse del grupo
         const t = ctx.grid.nearbyTile(ctx.rng, ev.to[0], ev.to[1], 3);
         if (t) goTo(ctx, e, t[0], t[1], { maxNodes: 300 });

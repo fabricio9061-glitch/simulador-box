@@ -406,7 +406,7 @@ export function evacSystem(w, grid, v, tick) {
     }
     return null;
   }
-  if (v.evac.rad) return null;                                          // se van por la radiación: eso lo lleva radiation.js
+  if (v.evac.rad || v.evac.safe) return null;                           // se van por la radiación o a un lugar más seguro: eso lo llevan radiation.js y safe-place.js
   const ev = v.evac, vol = (grid.volcanoes ?? []).find(o => o.x === ev.vx && o.y === ev.vy);
   const calm = (!vol || vol.state === 'dormant') && lavaNear(grid, cx + 0.5, cy + 0.5, 10) < 0;
   if (!calm) { ev.calmSince = null; return null; }

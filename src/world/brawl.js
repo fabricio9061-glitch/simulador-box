@@ -11,8 +11,8 @@ import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { opinion, bond, foesOf, FRIEND } from './social.js';
 import { nameOf } from './family.js';
-import { temperOf } from './society.js?v=351';
-import { force } from './claims.js?v=351';
+import { temperOf } from './society.js?v=352';
+import { force } from './claims.js?v=352';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 
 const TPD = TICKS_PER_DAY, BRUISE = 1.5 * TPD, KEEP = 3 * TPD;          // cuánto dura un moretón y cuánto le dura la bronca
