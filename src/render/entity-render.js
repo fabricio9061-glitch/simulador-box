@@ -581,13 +581,14 @@ function bagOf(job, inv, basket) {
   if (inv) for (const k of GATHERED) if ((inv[k] ?? 0) > n) { n = inv[k]; item = k; }
   if (item === 'banana' && n >= 3) return { item, n: 3, bunch: true };      // el cacho entero va al hombro
   if (item && n >= 1) return { item, n: n < 3 ? 1 : n < 6 ? 2 : 3 };
-  return pluckAct(job) && job.item !== 'banana' && job.type !== 'Honey' ? { item: job.item ?? 'berries', n: 0 } : null;
+  return pluckAct(job) && job.item !== 'banana' && job.type !== 'Honey' && job.act !== 'branch' ? { item: job.item ?? 'berries', n: 0 } : null;
 }
 // Cómo se junta cada cosa: estirándose hasta la rama, a la altura de las manos, agachado, con una vara, o cortando el tallo.
 const HOW = { coconut: 'pole', date: 'pole', pitaya: 'pole', banana: 'hack', sunseed: 'pluck', tuna: 'pluck', cotton: 'stoop', chamomile: 'stoop', mint: 'stoop', aloe: 'stoop', biznaga: 'stoop' };
 function pluckAct(job) {
   if (job?.type === 'PickFruit') return job.next ? HOW[job.item] ?? 'reach' : null;
   if (job?.type === 'Forage') return job.next ? 'pluck' : null;
+  if (job?.act === 'branch') return 'hack';                               // corta una rama para la caña
   if (job?.type === 'Honey') return !job.t ? null : job.t < 50 ? 'smoke' : job.hv.kept ? 'pluck' : 'reach';
   return null;
 }
@@ -604,6 +605,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
   if (sw != null && tk >= sw && tk - sw < SWING) { doing = 'punch'; workAt = (tk - sw) / SWING; }   // tiró una piña (world/brawl.js)
   else if (job?.type === 'Brawl' && !next) doing = job.phase === 'fight' ? 'guard' : job.act ?? null;
   else if (job?.type === 'PartFight' || job?.type === 'Shoot' || job?.type === 'ShootBird') doing = next ? null : job.act ?? null;
+  if (!next && job?.act === 'twine') { doing = 'twine'; p.dir = 'side'; }  // trenza el hilo
   if (doing === 'bow') workAt = Math.min(0.99, Math.max(0, tk - job.aimAt) / 12.5);          // 0,8: la suelta
   const picks = !next && pluckAct(job);
   if (picks) {                                                             // el gesto va con cada fruta que sale; a mucha velocidad, con el reloj

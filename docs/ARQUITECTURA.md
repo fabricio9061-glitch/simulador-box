@@ -155,7 +155,9 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - `world/brawl.js`: lo que le hicieron a cada uno (`brain.hum.wrong`: robo, celos, golpe), cuánta bronca le tiene al otro (`rage`) y si lo encara. Las tareas (`Brawl`, `PartFight`, `Filch`) están en `ai/jobs/brawl-jobs.js`. Las peleas en curso, en `grid.brawls`.
 - **Nadie contagia una crisis a golpes.** En la prueba de la semilla 11 una sola furia dejó a los 14 con moretones y 12 crisis: pegaba sin parar y cada golpe subía el estrés del otro hasta hacerlo estallar. Ahora la furia se gasta en cinco golpes, los demás pueden ir a agarrarlo (`rampage`, `job.held`) y un golpe no lleva el estrés más allá de 0,8.
-- `world/bow.js`: cuchillo, cuerda, arco, flechas y red; qué falta fabricar (`wantedGear`, que usa `workshops.js`) y el vuelo de la flecha (`grid.arrows`). `ai/jobs/bow-jobs.js`: defender, cazar patos, juntar plumas y flechas. Se dibujan en `render/arrows.js`.
+- `ai/fisher-mind.js`: lo que cada aldeano sabe de los lagos (`brain.hum.w`: cuántos peces vio, cuántos llegó a ver y cuándo) y si pesca o lo deja descansar (`restBelow`, `sparing`, `willFish`, `catchPlan`). Para que cuiden más o menos se toca `restBelow`. La caña (`Rod`) se consigue con `getTackle` y `gearStep`, en `villager-jobs.js`.
+- Trampa: quien mata una criatura y se la lleva entera tiene que tener su causa en `WHOLE` (`world/remains.js`); si no, el cuerpo queda en el mapa.
+- `world/bow.js`: cuchillo, cuerda, arco, flechas, caña y red; qué falta fabricar (`wantedGear`, que usa `workshops.js`) y el vuelo de la flecha (`grid.arrows`). `ai/jobs/bow-jobs.js`: defender, cazar patos, juntar plumas y flechas. Se dibujan en `render/arrows.js`.
 
 ### Lo que siente cada uno (v344)
 

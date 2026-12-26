@@ -33,7 +33,7 @@ import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
 import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=355';
 import { mindOf } from '../mind.js';
-import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=355';
+import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasTackle, takeTackle, ROD_USES, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=355';
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
 import { coalForge } from '../../world/coal-mine.js';
@@ -43,7 +43,7 @@ import { grabBasket, unloaded, keepBasket } from '../../world/basket.js?v=355';
 import { hiveForHarvest, honeyToTake, stirHive } from '../../world/insects.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
 const ITEM_COLOR = { mead: '#f2b632', beer: '#e8c070', honey: '#f2b632', wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c', ...GOOD_COLOR };
-const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada de hueso', whoe: 'azada de madera', ihoe: 'azada de hierro', egg: 'huevo', spear: 'lanza', knife: 'cuchillo', bow: 'arco', arrow: 'flecha', net: 'red', basket: 'cesta', bones: 'hueso', feather: 'pluma', coat: 'abrigo', ...GOOD_ONE };
+const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada de hueso', whoe: 'azada de madera', ihoe: 'azada de hierro', egg: 'huevo', spear: 'lanza', knife: 'cuchillo', bow: 'arco', arrow: 'flecha', net: 'red', rod: 'caña de pescar', basket: 'cesta', bones: 'hueso', feather: 'pluma', coat: 'abrigo', ...GOOD_ONE };
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
@@ -310,8 +310,49 @@ const THE = (w, c) => `${w.get(c, 'Sex')?.sex === 'F' ? 'la' : 'el'} ${KILL_NAME
 import { sawHarm, sawCare } from '../ethology.js';
 import { wounded, chasedMe } from '../temper.js';
 import { foodValue } from '../human-mind.js';
+import { lakeAt } from '../../world/lakes.js';
+import { treeAt } from '../../world/trees.js';
+import { REACH, sparing, willFish, catchPlan, noBite } from '../fisher-mind.js?v=355';
 const HAY_LOAD = 4.5;                                                    // cuánto pasto carga de una vez (en casillas de pasto)
 const tallGrass = (grid, x, y) => { let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy)) s += grid.grass[(y + dy) * grid.w + x + dx]; return Math.min(3.5, s); };
+// Para pescar hace falta una caña (o una red). true si ya la tiene. Si no: la que haya en el almacén; y si no hay, se la hace él
+// con una rama y tiras de corteza de un árbol cercano (no lo tala). job.phase: 'gear' la busca, 'branch' la corta, 'twine' trenza el hilo.
+function getTackle(ctx, e, job) {
+  const { w, grid, tick } = ctx;
+  if (takeTackle(w, e, w.get(e, 'Inventory'))) return true;
+  const st = w.get(e, 'Home')?.storage, store = st != null ? w.get(st, 'Inventory') : null;
+  if (countOf(store, 'rod') + countOf(store, 'net') > 0) {
+    job.phase = 'gear'; job.label = 'Buscando una caña de pescar'; job.ok = goTo(ctx, e, ...posOf(w, st), { adjacent: true, maxNodes: 4000 });
+    return false;
+  }
+  const [x, y] = posOf(w, e), far = respect(ctx, e, 'wood'), soft = k => { const t = treeAt(grid, k)?.[0]; return t === 'saguaro' || t === 'banana'; };   // ni el cactus ni el bananero dan una rama
+  const i = findResource(grid, 'wood', x, y, tick, 22, k => (soft(k) ? Infinity : far?.(k) ?? 0));
+  job.ok = i >= 0 && goTo(ctx, e, i % grid.w, (i / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
+  if (!job.ok) { (w.get(e, 'Brain').cooldown ??= {})[job.type] = tick + 600; return false; }
+  job.phase = 'branch'; job.tree = job.tile = i; job.left = 90; job.label = 'Buscando una rama para hacerse una caña';
+  return false;
+}
+// Un paso de conseguir la caña (ya llegó). 'READY' cuando la tiene en la mano.
+function gearStep(ctx, e, job) {
+  const { w, grid } = ctx;
+  if (job.phase === 'gear') return takeTackle(w, e, w.get(w.get(e, 'Home')?.storage, 'Inventory')) ? 'READY' : 'FAIL';
+  const p = w.get(e, 'Position');
+  if (job.phase === 'branch') {
+    if (!grid.tree[job.tree]) return 'FAIL';                             // lo talaron antes de que llegara
+    p.face = Math.sign(job.tree % grid.w + 0.5 - p.x) || p.face; job.act = 'branch'; job.label = 'Cortando una rama para la caña';
+    if (job.left % 30 === 0) burst(...posF(w, e), 'dust', ctx.rng);
+    if (--job.left > 0) return 'RUNNING';
+    job.phase = 'twine'; job.act = 'twine'; job.left = 110;
+  }
+  job.label = 'Trenzando corteza para el hilo de la caña';
+  if (--job.left > 0) return 'RUNNING';
+  job.act = null; w.add(e, 'Rod', { uses: ROD_USES });
+  return 'READY';
+}
+const GEAR = new Set(['gear', 'branch', 'twine']);
+// El que pesca y todavía no tiene caña se queda con la que hizo.
+const keepRod = (w, e) => { if (w.get(e, 'Brain')?.task !== 'fisher' || hasTackle(w, e)) return false; w.add(e, 'Rod', { uses: ROD_USES }); return true; };
+
 export const VILLAGER_JOBS = {
   // Cazar (world/hunting.js): busca una presa que convenga, se arma con una lanza del almacén si hay, la acecha
   // despacio y en silencio, le tira la lanza (o la persigue si se da cuenta), la carnea ahí mismo y trae la carne.
@@ -1175,10 +1216,11 @@ export const VILLAGER_JOBS = {
     label: 'Yendo a pescar',
     start(ctx, e, job) {
       const { w, grid, tick } = ctx, [x, y] = posOf(w, e);
-      const bar = respect(ctx, e, 'fish'), s = grid.fish && shoreSpot(grid, x, y, 22, bar);
+      if (!getTackle(ctx, e, job)) return;                               // primero la caña
+      const bar = respect(ctx, e, 'fish'), s = grid.fish && shoreSpot(grid, x, y, 22, sparing(ctx, e, bar));   // ni en agua ajena ni en un lago que quiere dejar descansar
       if (!s && bar?.kept >= 0) { job.ok = false; coveted(ctx, 'fish', bar.kept); return; }   // hay peces, pero en la orilla de otro reino
       if (!s) { job.ok = false; (w.get(e, 'Brain').cooldown ??= {}).FishShore = tick + 1500; return; }
-      job.water = s.water; job.ok = goTo(ctx, e, s.land[0], s.land[1], { maxNodes: 4000 });
+      job.label = 'Yendo a pescar'; job.water = s.water; job.ok = goTo(ctx, e, s.land[0], s.land[1], { maxNodes: 4000 });
       job.left = Math.round((150 + Math.floor(ctx.rng() * 120)) * pace(w, e, 'fish')); job.phase = 'go';
       if (job.ok) goAbroad(ctx, job, s.water[1] * grid.w + s.water[0], 'fish');
     },
@@ -1187,9 +1229,13 @@ export const VILLAGER_JOBS = {
       if (job.abroad?.held > ctx.tick) return 'RUNNING';
       if (!arrived(ctx, e)) return 'RUNNING';
       const { w, grid } = ctx, p = w.get(e, 'Position');
+      if (GEAR.has(job.phase)) { const g = gearStep(ctx, e, job); if (g !== 'READY') return g; this.start(ctx, e, job); return job.ok ? 'RUNNING' : 'FAIL'; }
+      const i = job.water[1] * grid.w + job.water[0], L = lakeAt(grid, i);
+      if (job.phase === 'go' && !willFish(ctx, e, L, p.x, p.y)) return 'DONE';   // miró el agua: quedan pocos, los deja
       if (job.phase === 'go') { job.phase = 'cast'; job.label = `Pescando${abroadText(ctx, job)}`; p.face = Math.sign(job.water[0] + 0.5 - p.x) || p.face; }
       if (--job.left > 0) return 'RUNNING';
-      const i = job.water[1] * grid.w + job.water[0], k = takeFish(grid, i, castNet(w, e));
+      const plan = catchPlan(ctx, e, L, castNet(w, e), REACH.shore), k = takeFish(grid, i, plan.n, plan.opt);
+      if (!k) noBite(w.get(e, 'Brain'), L);
       practice(ctx, e, 'fish', 0.02);
       if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.water[0] + 0.5, job.water[1] + 0.2, '¡Pez!', '#9fd7ff'); burst(job.water[0] + 0.5, job.water[1] + 0.5, 'splash', ctx.rng); tookAbroad(ctx, e, job); }
       return 'DONE';
@@ -1201,6 +1247,8 @@ export const VILLAGER_JOBS = {
     label: 'Yendo al muelle',
     start(ctx, e, job) {
       const { w } = ctx;
+      if (!getTackle(ctx, e, job)) return;
+      job.label = 'Yendo al muelle';
       job.boat = [...w.query('Boat')].find(b => { const bt = w.get(b, 'Boat'); return bt.kind !== 'cargo' && (bt.village ?? 0) === (ctx.village?.id ?? 0) && bt.crew == null && w.has(bt.dock, 'Structure'); });
       if (job.boat == null) { job.ok = false; return; }
       const bt = w.get(job.boat, 'Boat');
@@ -1209,11 +1257,16 @@ export const VILLAGER_JOBS = {
     },
     step(ctx, e, job) {
       const { w, grid, rng } = ctx;
+      if (job.ok && GEAR.has(job.phase)) {
+        if (!arrived(ctx, e)) return 'RUNNING';
+        const g = gearStep(ctx, e, job); if (g !== 'READY') return g;
+        this.start(ctx, e, job); return job.ok ? 'RUNNING' : 'FAIL';
+      }
       if (!job.ok || !w.has(job.boat, 'Boat')) return 'FAIL';
       const bt = w.get(job.boat, 'Boat'), def = BOATS[bt.kind];
       if (job.phase === 'walk') {
         if (!arrived(ctx, e)) return 'RUNNING';
-        const bar = respect(ctx, e, 'fish'), spot = seaSpot(grid, bt, rng, bar);
+        const bar = respect(ctx, e, 'fish'), spot = seaSpot(grid, bt, rng, sparing(ctx, e, bar));
         if (!spot) return 'FAIL';
         job.spot = spot.at; bt.path = spot.path; job.phase = 'sail'; job.aboard = true;
         job.label = `Navegando en ${def.name === 'Balsa' ? 'la balsa' : 'el bote'}`;
@@ -1222,7 +1275,13 @@ export const VILLAGER_JOBS = {
       if (job.phase === 'sail') { if (bt.path.length) return 'RUNNING'; job.phase = 'fish'; job.left = 220; goAbroad(ctx, job, job.spot[1] * grid.w + job.spot[0], 'fish'); if (job.abroad) job.abroad.sea = true; job.label = job.abroad ? `Pescando${abroadText(ctx, job).replace('en tierra', 'en la costa')}` : 'Pescando en el mar'; return 'RUNNING'; }
       if (job.phase === 'fish') {
         if (--job.left > 0) return 'RUNNING';
-        const i = job.spot[1] * grid.w + job.spot[0], k = takeFish(grid, i, def.catch);
+        const i = job.spot[1] * grid.w + job.spot[0], L = lakeAt(grid, i);
+        let k = 0;
+        if (willFish(ctx, e, L, job.spot[0] + 0.5, job.spot[1] + 0.5)) {
+          castNet(w, e);                                                 // la caña o la red también se gastan arriba del barco
+          const plan = catchPlan(ctx, e, L, def.catch, REACH.boat);
+          k = takeFish(grid, i, plan.n, plan.opt); if (!k) noBite(w.get(e, 'Brain'), L);
+        }
         if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.spot[0] + 0.5, job.spot[1], `+${k} pescado`, '#9fd7ff'); burst(job.spot[0] + 0.5, job.spot[1] + 0.5, 'splash', rng); tookAbroad(ctx, e, job); }
         job.abroad = null;
         bt.path = findPath(waterNav(grid, def.water), job.spot[0], job.spot[1], bt.home[0], bt.home[1], { maxNodes: 6000 }) ?? [];
@@ -1271,7 +1330,7 @@ export const VILLAGER_JOBS = {
       else for (const [k, n0] of Object.entries(r.out)) {
         const n = n0 * (job.twice ? 2 : 1);
         const at = ctx.village?.[r.at], into = r.into && at != null && ctx.w.has(at, 'Inventory') ? ctx.w.get(at, 'Inventory') : ctx.w.get(e, 'Inventory');   // la bebida queda en las barricas de la taberna
-        const kept = keepMadeHoe(ctx.w, e, k) || keepBasket(ctx.w, e, k, ctx.grid) ? 1 : 0; if (n > kept) put(into, k, n - kept);                    // la azada o la cesta recién hecha se la queda
+        const kept = keepMadeHoe(ctx.w, e, k) || keepBasket(ctx.w, e, k, ctx.grid) || (k === 'rod' && keepRod(ctx.w, e)) ? 1 : 0; if (n > kept) put(into, k, n - kept);                    // la azada, la cesta o la caña recién hecha se la queda
         const [x, y] = posF(ctx.w, e); plus(x, y - 1, n, k);
       }
       job.done = true;

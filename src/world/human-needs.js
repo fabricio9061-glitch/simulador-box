@@ -105,7 +105,7 @@ export function wellSystem(w, grid, villages, tick) {
       if ((grid.anthills ?? []).some(a => !a.dead && Math.abs(a.x - x) < 3 && Math.abs(a.y - y) < 3)) by += 6;
       const score = d + by + (dy > 0 ? 0 : 3);                               // mejor delante (al sur) del almacén, en la plaza
       if (d < 3.5 || score >= best) continue;
-      if (!canPile(grid, x, y) || grid.tree?.[y * grid.w + x] || !openAround(grid, x, y) || rockIn(grid, x, y, [-1, 1, -2, 0]) || !clearOf(grid, big, x, y)) continue;
+      if (!canPile(grid, x, y) || grid.tree?.[y * grid.w + x] || !openAround(grid, x, y) || rockIn(grid, x, y, [-1, 1, -2, 0]) || oreUnder(grid, x, y) || !clearOf(grid, big, x, y)) continue;
       at = [x, y]; best = score;
     }
     if (!at) continue;
@@ -136,6 +136,11 @@ function clearOf(grid, list, x, y) {
     if (grid.inside(tx, ty) && bigKind(grid.plan?.[ty * grid.w + tx] ?? 0)) return false;
   }
   return true;
+}
+// Una piedra o un mineral bajo el dibujo del pozo: se busca otro lugar (la regla «nada encimado»).
+function oreUnder(grid, x, y) {
+  for (let dy = -2; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy) && grid.ore?.[(y + dy) * grid.w + x + dx]) return true;
+  return false;
 }
 // Que el pozo no tape un paso: las 8 casillas de alrededor libres.
 function openAround(grid, x, y) {
