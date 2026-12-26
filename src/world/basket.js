@@ -4,7 +4,7 @@
 // · Basket { uses }. Lo que cambia es Inventory.cap, así todas las tareas lo respetan sin saber de cestas.
 import { countOf, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { tally } from './brawl.js?v=351';
+import { tally } from './brawl.js?v=353';
 
 export const HANDS = 8, BASKET = 16, BASKET_USES = 30, FED_UP = 2;       // FED_UP: cuántas veces tiene que quedarse corto
 export const needsBasket = (w, e) => !w.has(e, 'Basket') && (w.get(e, 'Brain')?.full ?? 0) >= FED_UP;

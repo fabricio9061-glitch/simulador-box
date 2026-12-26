@@ -1,8 +1,8 @@
 // Los íconos de las secciones de la ficha y de lo que va adentro: 9x9 puntos que se ven al doble (18x18), la misma familia que las
 // marcas del mapa (render/mind-icons.js). Sin contorno negro: cada forma con su luz arriba a la izquierda y su sombra abajo.
 // Uno nuevo: su dibujo en ICONS, con los colores de PAL. Si acá no está, se busca entre los de las marcas.
-import { mindIcon, MIND_ICONS } from '../render/mind-icons.js?v=351';
-import { hueShadeHex } from '../render/pixel-light.js?v=351';
+import { mindIcon, MIND_ICONS } from '../render/mind-icons.js?v=353';
+import { hueShadeHex } from '../render/pixel-light.js?v=353';
 
 const PAL = {
   y: '#fbe08a', o: '#efbe4c', O: '#b98228',               // oro

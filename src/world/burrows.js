@@ -1,6 +1,7 @@
 // Madrigueras de conejos y ratones (grid.burrows, se guardan con la partida). Cómo se cavan, la despensa, las crías y
 // los asaltos están en world/warren.js; acá, buscar una cerca.
 import { B } from './biomes.js';
+import { covered } from './drawn-room.js';
 
 const NAMES = ['del Trébol', 'del Sauce', 'de la Loma', 'del Claro', 'de las Piedras', 'del Pasto Alto', 'Vieja', 'Escondida', 'del Arroyo', 'de la Zarza', 'Honda', 'del Roble'];
 const GOOD = new Set([B.meadow, B.savanna, B.hills, B.forest, B.cherry, B.desert]);
@@ -16,11 +17,11 @@ export function nearestBurrow(grid, x, y, r = 12, minProg = 1) {
   });
   return best;
 }
-// ¿Se puede cavar acá? Tierra blanda con pasto, sin obras, campos, caminos ni otra madriguera al lado.
+// ¿Se puede cavar acá? Tierra blanda con pasto, sin obras ni nada que se dibuje encima, campos, caminos ni otra madriguera al lado.
 export function canDig(grid, x, y) {
   if (!grid.inside(x, y) || !grid.passable(x, y)) return false;
   const i = y * grid.w + x;
-  if (!GOOD.has(grid.map.bio[i]) || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i] || grid.ore?.[i]) return false;
+  if (!GOOD.has(grid.map.bio[i]) || grid.blocked[i] || grid.built[i] || grid.plan?.[i] || grid.farm?.[i] || grid.tree[i] || grid.road?.[i] || grid.ore?.[i] || covered(grid, i)) return false;
   return nearestBurrow(grid, x, y, 5) < 0 && !(grid.anthills ?? []).some(a => Math.hypot(a.x - x, a.y - y) < 2);
 }
 export function digBurrow(grid, x, y, tick = 0) {

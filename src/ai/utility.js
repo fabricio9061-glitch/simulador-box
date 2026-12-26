@@ -59,13 +59,16 @@ const need = v => (1 - v) ** 2;           // 0 si está lleno, 1 si está vacío
 // Evacuación por el volcán: nada de trabajar ni volver a casa; al refugio y quedarse ahí. Solo salen a buscar comida
 // si el hambre aprieta y no llevan nada encima (las bayas y la caza no dependen del almacén, que quedó cerca del volcán).
 const KEEP_EVAC = new Set(['FleeFire', 'Rescue', 'Flee', 'Follow', 'DrinkWater']);
+// Si se van a buscar un lugar más seguro (world/safe-place.js) no corre tanta prisa: por el camino escapan o se plantan ante un animal, y duermen si no dan más.
+const KEEP_TREK = new Set([...KEEP_EVAC, 'Stand', 'Defend', 'Hide']);
 function evacuating(ctx, e, o, n) {
-  const { w } = ctx, carried = foodIn(w.get(e, 'Inventory')), hungry = n.hunger < 0.35;
-  const forage = o.Forage;
-  for (const k of Object.keys(o)) if (!KEEP_EVAC.has(k)) o[k] = 0;
+  const { w } = ctx, carried = foodIn(w.get(e, 'Inventory')), hungry = n.hunger < 0.35, safe = ctx.village.evac.safe;
+  const forage = o.Forage, rest = o.Rest;
+  for (const k of Object.keys(o)) if (!(safe ? KEEP_TREK : KEEP_EVAC).has(k)) o[k] = 0;
   if (hungry && carried > 0) o.EatStored = 2.6;                    // come lo que lleva (antes que quedarse mirando)
   else if (hungry) { o.Forage = forage != null && w.get(e, 'Inventory') ? 1.2 : 0; o.HuntGame = lifeStage(w, e) !== 'young' ? 1.15 : 0; }   // sin provisiones: a buscar bayas o cazar cerca del refugio
-  o.Evacuate = hungry && !carried ? 1 : 2.4;
+  o.Evacuate = hungry && !carried ? 1 : safe ? 1.1 : 2.4;
+  if (safe && n.energy < (w.get(e, 'Brain').asleep ? 0.5 : 0.1)) { o.Evacuate = 0; o.Rest = Math.max(1, rest ?? 0); }
 }
 
 function options(ctx, e) {

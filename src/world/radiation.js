@@ -6,14 +6,14 @@
 // acuerda del lugar y no vuelve. Afuera la dosis baja sola. Un pueblo que quedó adentro se muda a tierra sana (exodus).
 import { TICKS_PER_DAY } from '../core/time.js';
 import { RAD_PAINTED } from './terrain.js';
-import { tough } from './mutants.js?v=351';
+import { tough } from './mutants.js?v=353';
 import { valueNoise } from './noise.js';
 import { demolish } from './build.js';
 import { tileAt } from './anywhere.js';
 import { infect } from '../ai/vitality.js';
 import { remember } from '../ai/mind.js';
 import { scared } from './critter-mind.js';
-import { chooseSite } from './settlers.js?v=351';
+import { chooseSite } from './settlers.js?v=353';
 
 export const RAD_DAYS = 48;
 const STEP = 20, HEAL = 2, ILL_AT = 0.45;                                 // HEAL: cada cuántos días se achica
@@ -102,7 +102,7 @@ export function exodus(w, all, grid, root, v, rng, tick) {
   settleAt(w, grid, v, ev.to, tick);
   return 'Levantaron el campamento en tierra sana y empiezan de nuevo';
 }
-function settleAt(w, grid, v, [x, y], tick) {
+export function settleAt(w, grid, v, [x, y], tick, keep = 0.4) {          // keep: cuánto de lo guardado llegan a cargar
   const W = grid.w, [ox, oy] = v.center, id = v.id ?? 0;
   for (const e of [...w.query('Structure', 'Position')]) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position');
@@ -118,6 +118,6 @@ function settleAt(w, grid, v, [x, y], tick) {
   const p = w.get(v.storage, 'Position'), st = w.get(v.storage, 'Structure'), inv = w.get(v.storage, 'Inventory');
   grid.blocked[oy * W + ox] = 0; p.x = x + 0.5; p.y = y + 0.5; if (st.kind !== 'stash') grid.blocked[y * W + x] = 1;
   if (st.kind === 'storage' || st.hall) { st.kind = 'camp'; st.name = 'Campamento'; delete st.hall; }
-  for (const k of Object.keys(inv?.items ?? {})) inv.items[k] = Math.ceil(inv.items[k] * 0.4);
+  for (const k of Object.keys(inv?.items ?? {})) inv.items[k] = Math.ceil(inv.items[k] * keep);
   Object.assign(v, { center: [x, y], streets: null, noStreet: null, walled: false, founded: tick, moved: tick }); grid.buildVersion++;
 }
