@@ -26,10 +26,10 @@ import { kin } from './herd.js';
 import { findPath } from './pathfinding.js';
 
 // Cuánto impone cada uno (un lobo solo contra un oso no tiene chance; cuatro lobos, sí).
-const HEFT = { bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, pig: 28, cerdoli: 34, eagle: 11, fox: 10, vulture: 8, snake: 6, owl: 4, crab: 0.4 };
+const HEFT = { polar: 125, bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, pig: 28, cerdoli: 34, eagle: 11, fox: 10, vulture: 8, snake: 6, owl: 4, crab: 0.4 };
 // Medio cuerpo, para plantarse frente a frente sin encimarse.
-const WIDE = { bear: 0.75, jaguar: 0.68, caiman: 0.9, boar: 0.55, wolf: 0.6, pig: 0.52, cerdoli: 0.54, eagle: 0.42, fox: 0.45, vulture: 0.42, snake: 0.35, owl: 0.25, crab: 0.15 };
-const ROAR = { bear: '¡GRAAA!', jaguar: '¡Rrraaar!', caiman: '¡Jjjsss!', boar: '¡Grrr-oinc!', wolf: '¡Grrr!', pig: '¡Grrr-oinc!', cerdoli: '¡Grrr-oinc!', eagle: '¡Kiii!', fox: '¡Grrr!', vulture: '¡Craaa!', snake: '¡Sss!', owl: '¡Craaa!' };
+const WIDE = { polar: 0.85, bear: 0.75, jaguar: 0.68, caiman: 0.9, boar: 0.55, wolf: 0.6, pig: 0.52, cerdoli: 0.54, eagle: 0.42, fox: 0.45, vulture: 0.42, snake: 0.35, owl: 0.25, crab: 0.15 };
+const ROAR = { polar: '¡GRAAA!', bear: '¡GRAAA!', jaguar: '¡Rrraaar!', caiman: '¡Jjjsss!', boar: '¡Grrr-oinc!', wolf: '¡Grrr!', pig: '¡Grrr-oinc!', cerdoli: '¡Grrr-oinc!', eagle: '¡Kiii!', fox: '¡Grrr!', vulture: '¡Craaa!', snake: '¡Sss!', owl: '¡Craaa!' };
 const COLONY = new Set(['wolf', 'boar', 'pig', 'cerdoli', 'vulture', 'crab']);       // la manada, la piara, la colonia: comen todos juntos
 const WAITS = new Set(['wolf', 'fox', 'bear', 'boar', 'pig', 'cerdoli', 'jaguar']);  // los que se quedan cerca esperando las sobras (los que vuelan vuelven solos)
 const SEE = 5.5, HOLD = 4;                                                // desde dónde se miden; hasta dónde la presa sigue siendo suya
@@ -102,9 +102,10 @@ function tables(w, grid) {
     if (c.k === 'vulture') { if (c.carc != null && c.s !== 'climb' && c.s !== 'soar') add(c.carc, c, c.s === 'eat' ? 'eat' : c.s === 'wait' ? 'wait' : 'come'); continue; }
     if (c.k === 'crab') { if (c.meal != null && (c.s === 'eat' || c.toMeal)) add(c.meal, c, c.s === 'eat' ? 'eat' : 'come'); continue; }
     if (c.meal != null && (c.s === 'eat' || c.s === 'drag')) add(c.meal, c, 'eat');
+    else if (c.k === 'polar' && c.s === 'scav' && c.meal != null) add(c.meal, c, 'come');
     else if (c.k === 'jaguar' && c.s === 'stalk' && c.prey?.kind === 'carrion') add(c.prey.e, c, 'come');
     else if (c.k === 'eagle' && c.s === 'dive' && c.prey?.id === 'carrion') add(c.prey.q, c, 'come');
-    else if (c.kill && (c.k === 'jaguar' || c.k === 'caiman' || c.k === 'owl') && w.has(c.kill.e, 'Carcass')) {
+    else if (c.kill && (c.k === 'jaguar' || c.k === 'polar' || c.k === 'caiman' || c.k === 'owl') && w.has(c.kill.e, 'Carcass')) {
       if (c.toKill || c.s === 'cache') add(c.kill.e, c, 'come'); else if ((c.z ?? 0) < 0.3 && c.k !== 'owl') add(c.kill.e, c, dozing(c) ? 'sleep' : 'guard');
     }
   }
@@ -189,7 +190,7 @@ function feudStep(w, grid, rng, tick, F) {
   const car = w.has(F.ce, 'Carcass') ? w.get(F.ce, 'Carcass') : null, A = F.a, H = F.h;
   if (!car || car.kid !== F.kid || car.meat <= 0.3 || !alive(w, A) || !alive(w, H)) { close(w, F, tick); return; }
   F.t++;
-  const pa = posOf(w, A), ph = posOf(w, H), ida = idOf(w, A), idh = idOf(w, H), hi = id => id === 'bear' || id === 'jaguar' ? 1.5 : 1;
+  const pa = posOf(w, A), ph = posOf(w, H), ida = idOf(w, A), idh = idOf(w, H), hi = id => id === 'bear' || id === 'jaguar' || id === 'polar' ? 1.5 : 1;
   for (const x of [A, H]) if (isE(x) && F.t > 45 && w.get(x, 'Brain').job?.type !== 'Contest') {   // lo distrajo algo más urgente (un fuego): se la deja
     settle(w, grid, rng, tick, F, x === A ? H : A, x, false); return;
   }
@@ -250,6 +251,7 @@ function take(w, ce, car, x, tick) {
   S.hold.set(ce, keyOf(x)); S.shy.delete(keyOf(x)); S.waits.delete(keyOf(x));
   if (isE(x)) { if (KEEP[car.ownK]) claim(w, ce, w.get(x, 'Brain'), x, car.ownK, tick); return; }   // se acuerda de que es suya: vuelve a comer
   if (x.k === 'jaguar') { x.prey = null; x.meal = ce; x.dragged = true; x.ate ??= 'carrion'; x.s = 'eat'; x.t = Math.max(x.t ?? 0, 400); }
+  else if (x.k === 'polar') { x.prey = null; x.meal = ce; x.s = 'eat'; x.t = Math.max(x.t ?? 0, 500); }
   else if (x.k === 'caiman') { x.prey = null; x.meal = ce; x.s = 'eat'; x.t = Math.max(x.t ?? 0, 600); x.toKill = false; }
   else if (x.k === 'eagle' && x.s !== 'dive') { x.meal = ce; x.s = 'eat'; x.t = Math.max(x.t ?? 0, 240); }
   else if (x.k === 'owl' && x.s !== 'cache') { x.meal = ce; x.s = 'eat'; x.t = Math.max(x.t ?? 0, 40); }
@@ -276,7 +278,8 @@ function yieldFood(w, grid, rng, tick, x, ce, foe, why) {
   }
   const a = Math.atan2(x.y - q.y, x.x - q.x);
   x.meal = null; x.prey = null; x.spo = null;
-  if (x.k === 'jaguar') { x.dragged = false; x.s = 'walk'; x.t = 120; const [tx, ty] = away(grid, x, a, hurt ? 9 : 4); x.tx = tx; x.ty = ty; }
+  if (x.k === 'polar') { x.s = 'walk'; x.t = 400; x.go = null; const [tx, ty] = away(grid, x, a, hurt ? 9 : 5); x.tx = tx; x.ty = ty; }
+  else if (x.k === 'jaguar') { x.dragged = false; x.s = 'walk'; x.t = 120; const [tx, ty] = away(grid, x, a, hurt ? 9 : 4); x.tx = tx; x.ty = ty; }
   else if (x.k === 'caiman') { x.s = 'float'; x.t = 200; x.toKill = false; x.tx = x.x; x.ty = x.y; }   // (si quedó en tierra, vuelve solo al agua)
   else if (x.k === 'eagle') { x.s = 'climb'; if (why !== 'see') burst(x.x, x.y, 'feather'); }
   else if (x.k === 'owl') x.s = 'hunted';

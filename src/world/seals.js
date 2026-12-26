@@ -1,0 +1,167 @@
+// Focas: pescan en el mar y salen a descansar a la costa fría. Cómo son las de verdad (la foca de Groenlandia), y qué se tomó de ahí:
+// · Comen peces y krill. En el agua son rápidas; en tierra se arrastran con la panza, así que nunca se alejan de la orilla y descansan juntas,
+//   con una o con otra levantando la cabeza para mirar. Salen más de noche.
+// · Una cría por año, blanca. La madre le da una leche que es casi mitad grasa y a los pocos días la deja: engordó tanto que aguanta sola hasta
+//   que muda el pelo, se pone gris y aprende a pescar. Ese tiempo en la orilla es el más peligroso de su vida.
+// · Las cazan los osos polares, cuando salen a respirar o a descansar, y los tiburones.
+import { TICKS_PER_DAY } from '../core/time.js';
+import { PHASE_DAYS } from './climate.js';
+import { burst } from '../core/fx.js';
+import { fed } from './vitals.js';
+import { frostTile } from './frost.js';
+import { scared, notices, fleeScale } from './critter-mind.js';
+import { decide } from '../ai/critter-brain.js';
+import { breedBlockC } from '../ai/vitality.js';
+import { dangerAt } from '../ai/mind.js';
+import { bond } from '../ai/relations.js';
+import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, menaces, ENOUGH } from './cold-shore.js';
+
+const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
+const NURSE = 1.6 * DAY, MOLT = 3 * DAY, GROWN = 0.7 * YEAR;            // hasta cuándo mama, cuándo se pone gris y cuándo es grande
+const CRAWL = 0.011, RUSH = 0.028, CRUISE = 0.034, HUNT = 0.062;
+const FISHING = { v: HUNT, reach: 0.5, odds: 0.5, cause: 'foca', kg: 2.5 };
+export const newSeal = (sex, x, y, rng, extra = {}) => ({ k: 'seal', x, y, z: 0, s: 'swim', t: 0, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, sz: 1, ...extra });
+export const isPup = (c, tick) => c.k === 'seal' && c.young && tick - (c.born ?? 0) < MOLT;
+export const sealRoom = grid => Math.max(4, Math.min(12, Math.round(coldShore(grid).land.length / 7)));
+export const sealAshore = c => c.s === 'rest' || c.s === 'crawl' || c.s === 'nurse' || c.s === 'pup';
+
+function toSea(grid, o, s = 'back') {
+  const p = seaBy(grid, o.x, o.y, 4) ?? null; o.s = s;
+  if (p) { o.tx = p[0]; o.ty = p[1]; return; }
+  const l = landingNear(grid, Math.random, o, 99); if (l) { o.tx = l.x; o.ty = l.y; }                      // tierra adentro: a la orilla
+}
+function pupStep(grid, o, tick) {                                        // la cría blanca: quieta en la orilla, llamando a su madre
+  const m = o.mom, age = tick - (o.born ?? tick);
+  if (m && (m.gone || age > NURSE)) o.mom = null;                        // la madre se va: ya no vuelve
+  o.sz = Math.min(0.62, 0.36 + age / MOLT * 0.26);
+  if (m?.s === 'nurse' && !m.gone) fed(o, 0.004);
+  else if (!o.mom) o.vf = Math.max(o.vf ?? 0, 0.3);                      // vive de la grasa que juntó
+  if (age < MOLT) return;
+  toSea(grid, o); o.t = 0;                                               // mudó el pelo: al agua
+}
+export function sealStep(w, grid, rng, o, tick, env) {
+  const wet = seaAt(grid, o.x, o.y), pup = o.s === 'pup';
+  if ((tick + (o.e ?? 0)) % 10 === 0 && o.s !== 'flee' && alarm(w, grid, rng, o, tick, env, wet)) return;
+  if (pup) { pupStep(grid, o, tick); return; }
+  if (o.s === 'flee') {                                                  // al agua, y después un rato lejos de la orilla
+    if (goTo(grid, o, o.tx, o.ty, RUSH, HUNT) || --o.t <= 0) {
+      if (!seaAt(grid, o.x, o.y)) { if (o.t <= 0) { o.s = 'rest'; o.t = 60; } else toSea(grid, o, 'flee'); return; }
+      if (!wet) burst(o.x, o.y, 'splash');
+      const p = !o.out2 && swimSpot(grid, rng, o, 7, 'out'); o.out2 = true;
+      if (p) { [o.tx, o.ty] = p; o.t = 200; } else { o.s = 'swim'; o.t = 0; o.out2 = false; o.dryAt = tick + 500; }
+    }
+    return;
+  }
+  if (o.s === 'back') { if (goTo(grid, o, o.tx, o.ty, CRAWL, CRUISE)) { if (seaAt(grid, o.x, o.y)) { o.s = 'swim'; o.t = 0; o.dryAt = tick + 600; burst(o.x, o.y, 'splash'); } else toSea(grid, o); } return; }
+  if (o.s === 'out' || o.s === 'crawl') {                                // sale a la orilla y se arrastra hasta su lugar
+    if (!wet && o.s === 'out') { o.s = 'crawl'; burst(o.x, o.y, 'splash'); }
+    const r = goTo(grid, o, o.tx, o.ty, CRAWL, CRUISE);
+    if (r === 'lost' || --o.t <= 0) { o.s = wet ? 'swim' : 'rest'; o.t = 60; }
+    else if (r) { const kid = nursling(grid, o); o.s = kid && Math.hypot(kid.x - o.x, kid.y - o.y) < 1.4 ? 'nurse' : 'rest'; if (o.s === 'nurse') o.face = kid.x >= o.x ? 1 : -1; o.t = 700 + Math.floor(rng() * 900); }
+    return;
+  }
+  if (o.s === 'rest' || o.s === 'nurse') {
+    if (wet) { o.s = 'swim'; o.t = 0; return; }
+    if (--o.t > 0) return;
+    const kid = nursling(grid, o), want = decide(o, tick, rng, { can: ['Rest', 'Sleep', 'Eat', 'Explore'], night: env.night, food: 0.6, extra: kid && (o.vf ?? 1) > 0.25 ? { Rest: 1.4 } : {} });
+    if (want === 'Rest' || want === 'Sleep') { o.t = 400 + Math.floor(rng() * 500); return; }
+    toSea(grid, o); return;
+  }
+  // en el agua
+  if (!wet) { toSea(grid, o); return; }
+  if (o.fish) { const r = chaseFish(grid, rng, o, FISHING, tick); if (!r) return; o.t = 0; o.up = tick + 50; }
+  if ((o.nap ?? 0) > tick) return;                                       // flotando dormida, con la nariz afuera
+  if (!amble(grid, o, o.tx, o.ty, CRAWL, CRUISE, 0.06) && --o.t > 0) {
+    if (tick % 50 === 0 && (o.vf ?? 1) < 0.9) hunt(grid, o, 5);
+    return;
+  }
+  const kid = nursling(grid, o), hungry = (o.vf ?? 1) < 0.75, tired = tick > (o.dryAt ?? 0);
+  const want = decide(o, tick, rng, { can: ['Eat', 'Explore', ...(tired ? ['Rest', 'Sleep', 'Social'] : [])], night: env.night, food: 0.5, alone: 0.6, add: kid && tick - (o.fedKid ?? 0) > DAY * 0.25 ? { Rest: 0.9 } : { Rest: 0.12 } });
+  if (want === 'Eat' && hunt(grid, o, hungry ? 16 : 9)) return;
+  if (want === 'Rest' || want === 'Sleep' || want === 'Social') {
+    if (haulOut(grid, rng, o, kid, tick)) return;
+    const p = swimSpot(grid, rng, o, 9, 'home'); if (p) { [o.tx, o.ty] = p; o.t = 300; return; }
+    o.nap = tick + 200; return;
+  }
+  const p = swimSpot(grid, rng, o, hungry ? 9 : 6, hungry ? 'out' : null);
+  if (p) { [o.tx, o.ty] = p; o.t = 260; if (rng() < 0.3) o.up = tick + 60; } else { const q = seaBy(grid, o.x, o.y, 3); if (q) [o.tx, o.ty] = q; o.t = 60; }
+}
+const nursling = (grid, o) => o.sex === 'F' ? grid.critters.find(c => c.k === 'seal' && c.mom === o && !c.gone) ?? null : null;
+function hunt(grid, o, r) { const f = catchNear(grid, o, r); if (!f) return false; o.fish = f.c; o.t = 260; return true; }
+function haulOut(grid, rng, o, kid, tick) {
+  if (kid && Math.hypot(kid.x - o.x, kid.y - o.y) < 14) { const p = seaBy(grid, kid.x, kid.y, 4); if (p) { Object.assign(o, { s: 'out', tx: kid.x + (rng() < 0.5 ? -0.75 : 0.75), ty: kid.y + 0.05, t: 1500, fedKid: tick }); return true; } }
+  const mates = grid.critters.filter(c => c !== o && c.k === 'seal' && !c.gone && sealAshore(c));
+  const l = landingNear(grid, rng, o, 13, (i, x, y) => {
+    let s = -dangerAt(o, x, y, tick) * 5;
+    for (const m of mates) { const d = Math.hypot(m.x - x, m.y - y); s += d < 0.9 ? -7 : d < 3.5 ? 2.2 : 0; }   // cerca de las otras, pero no encima
+    return s;
+  });
+  if (!l) return false;
+  o.s = 'out'; o.tx = l.x; o.ty = l.y; o.t = 1500; return true;
+}
+// Mira si viene alguien. En tierra, al agua; en el agua, si es un tiburón, a la orilla.
+function alarm(w, grid, rng, o, tick, env, wet) {
+  for (const m of menaces(w, grid, tick)) {
+    const d = Math.hypot(m.x - o.x, m.y - o.y); if (d > 7 || !!m.wet !== wet || m.k === 'fox') continue;
+    if (d > (m.k === 'human' ? 3.2 : 4.6) * fleeScale(o, tick) || !notices(w, o, m, d, env.night)) continue;
+    if (o.s === 'pup') { scared(o, m.x, m.y, tick, m.k, 0.3); return false; }   // la blanca no sabe nadar: se queda quieta
+    sealScare(grid, rng, o, m, tick); return true;
+  }
+  return false;
+}
+export function sealScare(grid, rng, o, from, tick) {
+  scared(o, from.x, from.y, tick, from.k ?? null, 0.5);
+  if (o.s === 'pup') return;
+  o.fish = null; o.nap = 0; o.out2 = false;
+  if (seaAt(grid, o.x, o.y)) {
+    const p = swimSpot(grid, rng, o, 8, from.k === 'shark' ? 'home' : 'out'); if (p) { o.s = 'flee'; [o.tx, o.ty] = p; o.t = 160; o.out2 = true; }
+  } else { toSea(grid, o, 'flee'); o.t = 400; for (const c of grid.critters) if (c.k === 'seal' && c !== o && !c.gone && (c.s === 'rest' || c.s === 'nurse') && Math.hypot(c.x - o.x, c.y - o.y) < 3.5) c.t = Math.min(c.t, 5 + Math.floor(rng() * 30)); }   // las de al lado levantan la cabeza
+}
+
+// ---- una vez por día ----
+export function sealDay(grid, rng, list, tick, env, cs) {
+  const all = list.filter(c => c.k === 'seal' && !c.gone); let news = null;
+  for (const c of all) if (c.young && c.s !== 'pup') { const a = tick - (c.born ?? 0); c.sz = Math.min(1, 0.62 + a / GROWN * 0.38); if (a > GROWN) { c.young = false; c.sz = 1; } }
+  const grown = all.filter(c => !c.young), males = grown.filter(c => c.sex === 'M');
+  if (env.phase === 0 && env.sd >= 1 && env.sd <= 4) for (const f of grown) {
+    if (f.sex !== 'F' || f.bredYear === env.year || !males.length || (f.vf ?? 0) < 0.4 || breedBlockC(f) || tick - (f.born ?? 0) < YEAR * 1.5) continue;
+    if (all.length >= sealRoom(grid) + 3) break;
+    if (f.s !== 'rest') continue;                                        // nace en la orilla: si está nadando, otro día
+    f.bredYear = env.year; const dad = males[Math.floor(rng() * males.length)]; bond(f, dad, tick);
+    list.push(newSeal(rng() < 0.5 ? 'M' : 'F', f.x - 0.7 * (f.face ?? 1), f.y + 0.06, rng, { s: 'pup', young: true, mom: f, born: tick, vf: 0.7, sz: 0.36, face: f.face }));
+    f.s = 'nurse'; f.t = 900; f.face = -(f.face ?? 1); news ??= 'Nació una foquita blanca en la orilla helada';
+  }
+  const { land } = coldShore(grid), F = grown.some(c => c.sex === 'F');
+  if (land.length >= ENOUGH && (!F || !males.length) && tick - (cs.sealIn ?? -1e9) > 5 * DAY) {
+    cs.sealIn = tick; putIn(grid, rng, list, tick, !F && !males.length ? 4 : 2, F ? 'M' : males.length ? 'F' : null);
+    news ??= 'Llegaron focas nadando a la costa helada';
+  }
+  return news;
+}
+function putIn(grid, rng, list, tick, n, sex = null, ashore = false) {
+  const { land } = coldShore(grid), first = land[Math.floor(rng() * land.length)], near = land.filter(i => Math.hypot(i % grid.w - first % grid.w, ((i / grid.w) | 0) - ((first / grid.w) | 0)) < 9);
+  for (let k = 0; k < n; k++) {
+    const i = near[Math.floor(rng() * near.length)], x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.55, p = seaBy(grid, x, y, 3), dry = ashore && k % 3 === 0;
+    if (!p && !dry) continue;
+    list.push(newSeal(sex ?? (k % 3 === 1 ? 'M' : 'F'), dry ? x : p[0], dry ? y : p[1], rng, { s: dry ? 'rest' : 'swim', t: dry ? Math.floor(rng() * 600) : 0, born: tick - Math.floor((2 + rng() * 6) * YEAR) }));
+  }
+}
+export function initSeals(grid, rng, list, tick) {
+  if (coldShore(grid).land.length >= ENOUGH) putIn(grid, rng, list, tick, Math.round(sealRoom(grid) * 0.8), null, true);
+}
+export function releaseSeal(grid, x, y, rng, tick) {
+  const near = grid.critters.filter(c => c.k === 'seal' && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length <= near.filter(c => c.sex === 'M').length ? 'F' : 'M';
+  if (!grid.lakes?.some(L => L.sea)) return 'Las focas viven en el mar: en este mapa no hay mar';
+  const o = newSeal(sex, x + 0.5, y + 0.5, rng, { vf: 0.8, born: tick - Math.floor(3 * YEAR) }), wet = seaAt(grid, o.x, o.y);
+  if (!wet) { o.s = 'rest'; o.t = 40; } grid.critters.push(o);
+  return coldShore(grid).land.length < ENOUGH ? 'Una foca: le gusta el frío, y en esta isla no hay costa nevada donde salir a descansar' : wet ? 'Una foca en el mar: pesca, y sale a descansar a la costa nevada' : 'Una foca: en tierra se arrastra, va a buscar el mar';
+}
+
+// ---- la ficha ----
+export function sealDoing(c, tick) {
+  if (c.fish) return 'persiguiendo un pez bajo el agua';
+  if ((c.nap ?? 0) > tick) return 'flotando dormida, con la nariz afuera';
+  return { swim: 'nadando cerca de la costa', out: 'volviendo a la orilla', crawl: 'arrastrándose por la orilla', rest: 'descansando en la orilla', nurse: 'dándole la teta a su cría', back: 'arrastrándose hacia el agua', flee: '¡escapando!',
+    pup: c.mom ? 'en la orilla, esperando a su madre' : 'sola en la orilla: vive de la grasa que juntó hasta que le crezca el pelo gris' }[c.s] ?? 'en la costa';
+}
+export const sealInfo = (grid, c) => `<strong>${isPup(c, grid.tickNow ?? 0) ? 'Foquita blanca' : c.young ? 'Foca joven' : 'Foca'}</strong>${sealDoing(c, grid.tickNow ?? 0)} · Come peces y krill. En el agua es veloz y en tierra se arrastra, así que descansa pegada al mar y se tira ante cualquier peligro. Tiene una cría por año, que nace blanca. La cazan el oso polar y el tiburón`;

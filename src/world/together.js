@@ -179,7 +179,7 @@ export function wantsToGo(ctx, e) {
 export const vowOf = (b, tick) => (b?.hum?.vow && tick < b.hum.vow.until ? b.hum.vow : null);
 
 // ---- historias ----
-const BEASTS = new Set(['wolf', 'bear', 'jaguar', 'caiman', 'snake', 'boar', 'fox', 'fire', 'fuego']);
+const BEASTS = new Set(['polar', 'wolf', 'bear', 'jaguar', 'caiman', 'snake', 'boar', 'fox', 'fire', 'fuego']);
 // Lo que tiene para contar: cosas que vivió y cosas que le contaron. { key, t, own, danger?, skill? }
 export function tales(w, e, tick) {
   const b = w.get(e, 'Brain'), H = humOf(b), out = [], told = H.told ?? {}, g = w.get(e, 'Grief');

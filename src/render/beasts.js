@@ -273,6 +273,12 @@ B.bear = { W: 54, H: 32, hipX: -8, shX: 8, hipH: 9.6, shH: 10, r: [5, 5, 5.3, 5.
   head: head({ sk: [3.4, 3.2], sn: [1.9, 1, 3.2, 3.2, 2.2], tip: 0.72, nose: '#1c1516', nose2: false, ear: ['round', 1.7], earAt: [-1.8, -2.5], eye: [1.6, -0.5], eyeC: '#120d0c' }),
   pal: c => pal(c, { back: shade(c, 0.82), belly: shade(c, 0.86), muzzle: mix(c, '#d8b080', 0.55), near: c, limb2: shade(c, 0.84), far: shade(c, 0.62), paw: shade(c, 0.46), farPaw: shade(c, 0.38), ear: shade(c, 0.9), inEar: shade(c, 0.5), crown: c }) };
 
+// oso polar: más largo que el pardo y sin joroba, cuello largo, cabeza chica y chata, orejas chiquitas. El pelo, blanco tirando a crema
+B.polar = { ...B.bear, hipH: 10, r: [5.5, 5.3, 5, 4.6], bk: [0, 0, 0.02, 0.04], neck: [4.2, -0.8], neckR: 3.2, headR: 2.6, fur: { n: 0.22, e: 0.4, s: 2.1 },
+  pose: poses(BE_TAIL, { head: [3, 1], walkHead: [4, 2.6], alertHead: [2, -3], gy: 11, gf: 0.82, up: 2.35, upx: [2, -11], upHead: [1.5, -3], hand: [3, 5] }),
+  head: head({ sk: [3, 2.6], sn: [1.8, 0.7, 3.8, 2.8, 2], tip: 0.5, nose: '#14161c', nose2: true, ear: ['round', 1.2], earAt: [-1.8, -2], eye: [1.5, -0.5], eyeC: '#12141a' }),
+  pal: () => ({ base: '#f1ecdc', back: '#fbf8ee', belly: '#d9d3c0', near: '#efe9d8', limb2: '#dcd6c4', far: '#bfbdb4', paw: '#cbc5b4', farPaw: '#a9a8a2', ear: '#dfd8c6', inEar: '#8a8680', crown: '#fbf8ee', muzzle: '#e6dfcc', dark: '#8d8a84', lid: '#8d8a84', rim: '#59656f' }) };
+
 // conejo: ancas grandes y redondas, patas de atrás largas (el pie entero apoyado), manos cortas, orejas largas, colita
 // blanca; anda a saltos: las dos patas de atrás empujan juntas y las manos caen juntas adelante
 const R_TAIL = { rest: [-2.6], run: [-2.4], lie: [-2.8] };

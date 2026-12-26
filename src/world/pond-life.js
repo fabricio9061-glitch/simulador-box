@@ -12,6 +12,7 @@
 // · Si el lago se seca, mueren los peces y los renacuajos; si se congela un lago bajito, muere una parte.
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { coldShore, ENOUGH } from './cold-shore.js';
 import { PHASE_DAYS } from './climate.js';
 import { floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -370,19 +371,24 @@ function seaCoast(grid, L) {
   if (!c) { const d = seaDist(grid, L); c = L.tiles.filter(i => grid.lakeWet[i] && d[i] >= 2 && d[i] <= 4); coastCache.set(L, c); }
   return c;
 }
-export const seaTarget = (grid, L) => Math.round(Math.min(90, seaCoast(grid, L).length * 0.05) * (grid.critterState?.seaFish ?? 0.85));
+// El mar helado es el más rico: ahí hay más peces (de eso viven las focas y los pingüinos).
+const coldFish = (grid, L) => { const c = coldShore(grid); return c.sea === L && c.land.length >= ENOUGH ? Math.min(40, Math.round(c.land.length * 0.6)) : 0; };
+export const seaTarget = (grid, L) => Math.round((Math.min(90, seaCoast(grid, L).length * 0.05) + coldFish(grid, L)) * (grid.critterState?.seaFish ?? 0.85));
 function seaDay(grid, rng, list, tick, cs, L, here, max = 18) {
   const coast = seaCoast(grid, L), fish = here.filter(c => c.k === 'pfish');
   if (!coast.length) return null;
   let miss = seaTarget(grid, L) - fish.length, n = 0;
-  while (miss > 0 && n < max) {                                         // un cardumen: de 3 a 6 de la misma especie, juntos
-    const i = coast[Math.floor(rng() * coast.length)], sp = SEA_SP[Math.floor(rng() * SEA_SP.length)], k = Math.min(miss, 3 + Math.floor(rng() * 4));
+  const { far } = coldShore(grid), icy = coldFish(grid, L) ? coast.filter(i => far[i] <= 9) : [];
+  let few = icy.length ? coldFish(grid, L) + 6 - fish.filter(c => c.sp !== 4 && far[Math.floor(c.y) * grid.w + Math.floor(c.x)] <= 10).length : 0;
+  max += icy.length ? 14 : 0;
+  while ((miss > 0 || few > 0) && n < max) {                                         // un cardumen: de 3 a 6 de la misma especie, juntos
+    const at = few > 0 ? icy : coast, i = at[Math.floor(rng() * at.length)], sp = SEA_SP[Math.floor(rng() * SEA_SP.length)], k = Math.min(Math.max(miss, few), 3 + Math.floor(rng() * 4));
     const x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.5;
     for (let j = 0; j < k; j++) {
       const p = spot(grid, L, rng, x, y, 0.8, false) ?? [x, y];
       list.push(newPondFish(L, p[0], p[1], sp, rng() < 0.5 ? 'M' : 'F', rng, { sz: 0.75 + rng() * 0.25, born: tick - Math.floor(rng() * YEAR) }));
     }
-    miss -= k; n += k;
+    miss -= k; n += k; if (sp !== 4) few -= k;
   }
   return null;
 }

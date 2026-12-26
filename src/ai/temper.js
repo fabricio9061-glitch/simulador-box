@@ -47,13 +47,13 @@ export const TEMPER = {
   boar: { care: 0.95, irrit: 0.7, duel: true }, cerdoli: { care: 0.9, irrit: 0.45, duel: true }, pig: { care: 0.8, irrit: 0.2, duel: true },
   bear: { care: 1, irrit: 0.35, bluff: 0.3 }, cow: { care: 0.8, irrit: 0.12 }, wolf: { care: 0.7, dad: 0.6, irrit: 0.1 }, fox: { care: 0.55, dad: 0.4, irrit: 0.05 },
   deer: { care: 0.45, irrit: 0.04 }, goat: { care: 0.55, irrit: 0.1 }, sheep: { care: 0.4, irrit: 0.03 }, chicken: { care: 0.85, dad: 0.45, irrit: 0.1 },
-  jaguar: { care: 1, irrit: 0.2 }, caiman: { care: 0.95, irrit: 0.2 }, anteater: { care: 0.7, irrit: 0.1 }, duck: { care: 0.75, irrit: 0.03 },
+  jaguar: { care: 1, irrit: 0.2 }, polar: { care: 1, irrit: 0.1 }, caiman: { care: 0.95, irrit: 0.2 }, anteater: { care: 0.7, irrit: 0.1 }, duck: { care: 0.75, irrit: 0.03 },
   monkey: { care: 0.6, irrit: 0.05 }, owl: { care: 0.75, dad: 0.5, irrit: 0.05 }, eagle: { care: 0.8, dad: 0.6, irrit: 0.05 }, vulture: { care: 0.4, dad: 0.3, irrit: 0 }, heron: { care: 0.5, dad: 0.4, irrit: 0.05 }, parrot: { care: 0.6, dad: 0.5, irrit: 0.05 }, toucan: { care: 0.45, dad: 0.4, irrit: 0.05 },
 };
 // Lo que pesa cada uno en una pelea (la misma vara que ai/spoils.js).
-const HEFT = { cow: 110, bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, human: 36, deer: 36, cerdoli: 34, anteater: 30, pig: 28, goat: 18, sheep: 17, eagle: 11, fox: 10, vulture: 8, monkey: 7, snake: 6, owl: 4, heron: 4, parrot: 2, toucan: 1.5, sloth: 6, duck: 1.6, chicken: 1.5 };
+const HEFT = { polar: 125, seal: 30, penguin: 4, cow: 110, bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, human: 36, deer: 36, cerdoli: 34, anteater: 30, pig: 28, goat: 18, sheep: 17, eagle: 11, fox: 10, vulture: 8, monkey: 7, snake: 6, owl: 4, heron: 4, parrot: 2, toucan: 1.5, sloth: 6, duck: 1.6, chicken: 1.5 };
 const VOICE = { boar: '¡Grrr-oinc!', cerdoli: '¡Grrr-oinc!', pig: '¡Grrr-oinc!', bear: '¡GRAAA!', cow: '¡Muuu!', wolf: '¡Grrr!', fox: '¡Grrr!', deer: '¡Fff!', goat: '¡Beee!', sheep: '¡Beee!', chicken: '¡Cooo-co-co!',
-  jaguar: '¡Rrraaar!', caiman: '¡Jjjsss!', anteater: '¡Fff!', duck: '¡Cuac! ¡Cuac!', monkey: '¡Uh-uh-ah!', owl: '¡Craaa!', eagle: '¡Kiii!', vulture: '¡Craaa!', heron: '¡Craaa!', parrot: '¡Raaac!', toucan: '¡Croc!' };
+  polar: '¡GRAAA!', jaguar: '¡Rrraaar!', caiman: '¡Jjjsss!', anteater: '¡Fff!', duck: '¡Cuac! ¡Cuac!', monkey: '¡Uh-uh-ah!', owl: '¡Craaa!', eagle: '¡Kiii!', vulture: '¡Craaa!', heron: '¡Craaa!', parrot: '¡Raaac!', toucan: '¡Croc!' };
 const SWINE = { pig: 0, cerdoli: 0.5, boar: 1 };
 const BIRDS = new Set(['parrot', 'toucan', 'owl', 'eagle', 'vulture', 'heron']);
 const SENSE_EVERY = 10, FORGET = 7 * TICKS_PER_DAY;
@@ -439,7 +439,7 @@ function giveWay(w, grid, foe, p, tick) {                                 // sue
   if (isE(foe)) { const b = w.get(foe, 'Brain'); b.retreat = { x: p.x, y: p.y, until: tick + 200 }; b.protect = null; (b.cooldown ??= {}).Hunt = tick + 600; b.nextThink = tick; return; }
   foe.prey = null; foe.wrath = null; foe.spo = null; foe.look = { x: p.x, y: p.y, until: tick + 90 };
   if (foe.k === 'eagle' || foe.k === 'vulture') foe.s = 'climb'; else if (foe.k === 'owl') foe.s = 'hunted';
-  else if (foe.k === 'jaguar') {
+  else if (foe.k === 'jaguar' || foe.k === 'polar') {
     const a = Math.atan2(foe.y - p.y, foe.x - p.x); foe.s = 'walk'; foe.t = 160;
     for (const k of [0, 0.7, -0.7, 1.4, -1.4]) { const x = foe.x + Math.cos(a + k) * 8, y = foe.y + Math.sin(a + k) * 8; if (grid.inside(Math.floor(x), Math.floor(y)) && grid.terrainPassable(Math.floor(x), Math.floor(y))) { foe.tx = x; foe.ty = y; break; } }
   } else if (foe.k === 'caiman') { foe.s = 'float'; foe.t = 200; foe.tx = foe.x; foe.ty = foe.y; }
@@ -530,9 +530,9 @@ export const TEMPER_JOBS = {
 // ---- las criaturas (world/critters.js, antes de su paso de siempre) ----
 // En qué puede dejar lo que hace para ocuparse del que se arrimó. Lo que tenía entre manos lo retoma después: se acuerda de
 // dónde estaba y vuelve ahí.
-const FREE = { duck: ['idle', 'dabble', 'swim', 'forage', 'rest', 'brood', 'go'], jaguar: ['walk', 'rest', 'sit', 'lie'], caiman: ['bask', 'nest', 'float', 'trek', 'climb'], anteater: ['walk', 'dig', 'idle'], monkey: ['sit', 'idle', 'walk', 'eat', 'rest'],
+const FREE = { duck: ['idle', 'dabble', 'swim', 'forage', 'rest', 'brood', 'go'], jaguar: ['walk', 'rest', 'sit', 'lie'], polar: ['walk', 'rest'], caiman: ['bask', 'nest', 'float', 'trek', 'climb'], anteater: ['walk', 'dig', 'idle'], monkey: ['sit', 'idle', 'walk', 'eat', 'rest'],
   owl: ['perch', 'roost'], parrot: ['perch', 'roost', 'eat'], toucan: ['perch', 'roost', 'eat'], eagle: ['nest', 'soar'], vulture: ['nest', 'roost'], heron: ['nest', 'roost', 'wade', 'walk'] };
-const PACE = { duck: 0.05, jaguar: 0.09, caiman: 0.06, anteater: 0.032, owl: 0.13, eagle: 0.15, vulture: 0.12, heron: 0.1, parrot: 0.12, toucan: 0.1 };
+const PACE = { polar: 0.08, duck: 0.05, jaguar: 0.09, caiman: 0.06, anteater: 0.032, owl: 0.13, eagle: 0.15, vulture: 0.12, heron: 0.1, parrot: 0.12, toucan: 0.1 };
 const WING = { parrot: 'fly', toucan: 'fly', owl: 'fly', eagle: 'climb', vulture: 'climb', heron: 'fly' };
 const LEASH = { caiman: 3.5, duck: 4, anteater: 2.5 };
 export const raging = c => !!c.wrath;
@@ -542,7 +542,7 @@ export function temperStep(w, grid, rng, c, tick) {
   if ((tick + c.e) % SENSE_EVERY === 0) { refresh(w, grid, tick); if (c.wrath || c.ire || kidsOf(w, c) || TEMPER[c.k].irrit > 0.15) feel(w, grid, c, tick); }
   const I = c.ire, m = mindOfC(c); let W = c.wrath;
   if (!W) {
-    if (!I || !FREE[c.k]?.includes(c.s) || dozing(c) && I.v < 0.6 || (c.k === 'jaguar' && ((c.z ?? 0) > 0.3 || c.cp))) return false;
+    if (!I || !FREE[c.k]?.includes(c.s) || dozing(c) && I.v < 0.6 || (c.k === 'jaguar' && ((c.z ?? 0) > 0.3 || c.cp)) || (c.k === 'polar' && !grid.terrainPassable(Math.floor(c.x), Math.floor(c.y)))) return false;
     const F = byKey(w, I.foe); if (!aliveX(w, F)) { c.ire = null; return false; }
     const hit = wantsHit(I, m), warn = wantsWarn(I); if (Math.max(hit, warn) < 0.95 || tick < (c.calmAt ?? 0)) return false;
     W = c.wrath = { st: 'face', t: 0, x: c.x, y: c.y, z: c.z ?? 0, s: c.s, n: 0 }; count(grid, `avisa:${versus(w, c)}`);

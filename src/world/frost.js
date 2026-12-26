@@ -56,6 +56,22 @@ export function placeFrost(map, sea) {
       + (valueNoise(x / 2.3, y / 2.3, seed + 993) - 0.5) * 0.3;                                // el borde, mordido
     if (d < 0.95 && !p[i] && bio[i] >= FIRST_LAND) p[i] = B.frost;
   }
+  reachSea(map, bio);
+}
+// Si el mar queda cerca, la nieve llega hasta el agua: ahí viven las focas, los pingüinos y los osos polares (cold-shore.js).
+const REACH = 8, STRIP = 5;
+function reachSea({ W, H, seed, painted: p }, bio) {
+  const near = (is, over, max) => {                                      // a cuántos pasos queda cada casilla
+    const d = new Uint8Array(W * H).fill(255); let ring = []; for (let i = 0; i < W * H; i++) if (is(i)) { d[i] = 0; ring.push(i); }
+    for (let k = 1; k <= max; k++) { const next = []; for (const i of ring) for (const j of [i % W ? i - 1 : -1, i % W < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < W * H && d[j] > k && over(j)) { d[j] = k; next.push(j); } ring = next; }
+    return d;
+  };
+  const land = i => bio[i] >= FIRST_LAND, snow = near(i => p[i] === B.frost && land(i), i => land(i) && (!p[i] || p[i] === B.frost), REACH + 4), sea = near(i => !land(i), land, STRIP + 2);
+  for (let i = 0; i < W * H; i++) if (!p[i] && land(i)) {
+    const n = (valueNoise((i % W) / 3, ((i / W) | 0) / 3, seed + 995) - 0.5) * 5;
+    if (snow[i] < 255 && snow[i] + Math.max(0, sea[i] - 1) * 0.6 <= REACH + n && sea[i] <= STRIP + n * 0.5) p[i] = B.frost;
+  }
 }
 // Cuánto bosque hay en esta casilla de nieve: de 0,2 (un llano casi sin árboles) a 1,5 (el pinar).
-export const stand = (map, i) => 0.2 + 1.3 * Math.max(0, Math.min(1, (valueNoise((i % map.W) / 9, ((i / map.W) | 0) / 9, (map.seed ?? 0) + 994) - 0.3) * 2.2));
+const shoreBy = ({ W, H, bio }, i) => { const x = i % W, y = (i / W) | 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (x + a >= 0 && x + a < W && y + b >= 0 && y + b < H && bio[(y + b) * W + x + a] < FIRST_LAND) return true; return false; };   // pegado al mar, el viento no deja crecer nada
+export const stand = (map, i) => (shoreBy(map, i) ? 0 : 1) * (0.2 + 1.3 * Math.max(0, Math.min(1, (valueNoise((i % map.W) / 9, ((i / map.W) | 0) / 9, (map.seed ?? 0) + 994) - 0.3) * 2.2)));
