@@ -14,6 +14,9 @@
 //
 // Vale para todas las madres que cuidan a sus crías, no solo para el jabalí: osas, vacas, lobas, zorras, ciervas, cabras,
 // ovejas, cerdas, gallinas con pollitos, patas con patitos, jaguares, cocodrilas, y las aves en su nido.
+// La madre no pelea por pelear: quiere que el otro se vaya. Primero avisa y le da tiempo; embiste si el otro no hace caso y
+// sigue encima de la cría, casi siempre amagando; y si ve que se va, afloja y vuelve con los suyos. Solo se salta el aviso
+// cuando van por su cría o ya la lastimaron. Y la que sabe que no puede con el otro no se tira a pegarle.
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
 import { SPECIES } from '../data/species.js';
@@ -36,10 +39,11 @@ import { findPath } from './pathfinding.js';
 import { count } from './ethology.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
-// siente el padre; irrit: cuánto le molesta que se le metan en su lugar, con cría o sin ella.
+// siente el padre; irrit: cuánto le molesta que se le metan en su lugar, con cría o sin ella; bluff: cuánto más que otras
+// amaga sin tocar (la osa, casi siempre).
 export const TEMPER = {
   boar: { care: 0.95, irrit: 0.7, duel: true }, cerdoli: { care: 0.9, irrit: 0.45, duel: true }, pig: { care: 0.8, irrit: 0.2, duel: true },
-  bear: { care: 1, irrit: 0.35 }, cow: { care: 0.8, irrit: 0.12 }, wolf: { care: 0.7, dad: 0.6, irrit: 0.1 }, fox: { care: 0.55, dad: 0.4, irrit: 0.05 },
+  bear: { care: 1, irrit: 0.35, bluff: 0.3 }, cow: { care: 0.8, irrit: 0.12 }, wolf: { care: 0.7, dad: 0.6, irrit: 0.1 }, fox: { care: 0.55, dad: 0.4, irrit: 0.05 },
   deer: { care: 0.45, irrit: 0.04 }, goat: { care: 0.55, irrit: 0.1 }, sheep: { care: 0.4, irrit: 0.03 }, chicken: { care: 0.85, dad: 0.45, irrit: 0.1 },
   jaguar: { care: 1, irrit: 0.2 }, caiman: { care: 0.95, irrit: 0.2 }, anteater: { care: 0.7, irrit: 0.1 }, duck: { care: 0.75, irrit: 0.03 },
   monkey: { care: 0.6, irrit: 0.05 }, owl: { care: 0.75, dad: 0.5, irrit: 0.05 }, eagle: { care: 0.8, dad: 0.6, irrit: 0.05 }, vulture: { care: 0.4, dad: 0.3, irrit: 0 }, heron: { care: 0.5, dad: 0.4, irrit: 0.05 },
@@ -138,12 +142,13 @@ export function fearFor(w, x, foe, tick, care) {
 }
 
 // ---- qué hace el otro, por lo que se ve de afuera ----
-function closing(w, me, o) {                                             // 0: no viene; 0,5: viene caminando; 1: viene a la carrera
+function closing(w, me, o) {                                             // -1: se va; 0: no viene; 0,5: viene caminando; 1: viene a la carrera
   let vx, vy, run;
   if (isE(o.x)) { const m = w.get(o.x, 'Mover'); if (!m?.path?.length) return 0; vx = m.vx ?? 0; vy = m.vy ?? 0; run = m.run; }
   else { if (o.x.s === 'dive' || o.x.s === 'swoop' || o.x.s === 'pounce' || o.x.s === 'lunge') return 1; if (o.x.s !== 'walk' && o.x.s !== 'stalk') return 0; vx = o.x.hx ?? 0; vy = o.x.hy ?? 0; }
   const p = at(w, me), dx = p.x - o.p.x, dy = p.y - o.p.y, v = Math.hypot(vx, vy); if (v < 0.001) return 0;
-  return (vx * dx + vy * dy) / (v * (Math.hypot(dx, dy) || 1)) > 0.5 ? (run ? 1 : 0.5) : 0;
+  const c = (vx * dx + vy * dy) / (v * (Math.hypot(dx, dy) || 1));
+  return c > 0.5 ? (run ? 1 : 0.5) : c < -0.3 ? -1 : 0;
 }
 let dark = false;
 function noticesX(w, x, o, d) {
@@ -171,7 +176,7 @@ function feel(w, grid, x, tick) {
   if (!kids && T.irrit < 0.15 && !H.ire && !H.folk) return;
   const m = mindX(w, x), care = adultM ? T.dad ?? 0 : T.care, tame = isE(x) && w.has(x, 'Livestock'), asleep = isE(x) ? H.asleep : dozing(x);
   const S = grid.season ?? 0, sap = rival ? (S >= 2 ? 1.25 : 1.05) : 1;    // los machos, con más sangre en el ojo en otoño e invierno
-  let best = null, top = 0, why = null, kid = null, love = 0;
+  let best = null, top = 0, why = null, kid = null, love = 0, gone = false;
   for (const o of V.list) {
     if (o.k === keyOf(x)) continue;
     const dx = o.p.x - p.x, dy = o.p.y - p.y; if (Math.abs(dx) > 13 || Math.abs(dy) > 13) continue;
@@ -179,18 +184,18 @@ function feel(w, grid, x, tick) {
     if (same && !(rival && d < 9 && isE(o.x) && sexX(w, o.x) === 'M' && lifeStage(w, o.x) === 'adult' && !w.has(o.x, 'Livestock'))) continue;
     if (d > 9 && !kids || !aliveX(w, o.x)) continue;                    // (la lista es de hace un momento: puede haber muerto)
     const how = noticesX(w, x, o, d); if (!how) continue;
-    let v = 0, y = null, k0 = null, lv = 0;
+    let v = 0, y = null, k0 = null, lv = 0, off = false;
     if (same) { v = rivalry(w, x, o.x, d, m, tick) * (0.5 + 0.7 * T.irrit) * sap; y = 'rival'; }
     else {
       const danger = o.person ? (o.child ? 0.5 : 0.8) : eats(o.id, id) ? 1 : tame ? 0 : FOODWEB[o.id]?.level >= 3 && HEFT[o.id] > HEFT[id] * 0.15 ? 0.6 : HEFT[o.id] > HEFT[id] * 1.1 ? 0.28 : 0;   // un cazador cualquiera cerca de los míos, mala espina
       if (!danger) continue;
-      const come = closing(w, x, o), out = isE(o.x) ? !!w.get(o.x, 'Brain')?.asleep : dozing(o.x), high = !isE(o.x) && (o.x.z ?? 0) > 1.6 && o.x.s !== 'dive' && o.x.s !== 'swoop';
+      const way = closing(w, x, o), come = Math.max(0, way), out = isE(o.x) ? !!w.get(o.x, 'Brain')?.asleep : dozing(o.x), high = !isE(o.x) && (o.x.z ?? 0) > 1.6 && o.x.s !== 'dive' && o.x.s !== 'swoop';
       const [used, grudge] = o.person ? folk(H, o.k, tick) : [0, folk(H, o.k, tick)[1]];
       if (kids && care) {                                                // ¿qué tan cerca está de los míos?
-        const prey = huntsKid(w, o, kids), R = 3 + 4.5 * care;
+        const prey = huntsKid(w, o, kids), R = 2.5 + 3.2 * care;
         for (const k of kids) {
           const q = isE(k) ? w.get(k, 'Position') : k; if (!q || dist(q, p) > 14 || (!isE(k) && k.gone)) continue;
-          const dk = dist(q, o.p), near = prey === k ? 1 : clamp(1 - dk / R, 0, 1); if (!near) continue;
+          const dk = dist(q, o.p), near = prey === k ? 1 : clamp(1 - dk / R, 0, 1) ** 1.5; if (!near) continue;   // de lejos apenas la inquieta; pegado a la cría, mucho
           const s = care * danger * 1.9 * near * (1 + 0.45 * come) * freshness(w, k, tick) * (0.65 + 0.7 * m.bold) * (dk < d ? 1.15 : 1) * (prey === k ? 1.6 : 1);
           if (s > v) { v = s; k0 = k; lv = care * Math.min(1, near + 0.4); y = prey === k ? 'caza' : k.egg ? 'huevos' : 'cría'; }
         }
@@ -200,6 +205,8 @@ function feel(w, grid, x, tick) {
         if (s > v) { v = s; y = 'lugar'; k0 = null; lv = 0; }
       }
       if (grudge > 0.1 && d < 8) { const s = 0.75 * grudge * (1 - d / 9) * (0.4 + 1.2 * m.bold); if (s > 0.1) { v += s; if (s > v * 0.5) y = 'rencor'; } }
+      off = way < 0 && y !== 'caza';
+      if (off && kids && care) v *= 0.4;                                  // ya se está yendo: era lo que quería
       if (out) v *= 0.3; else if (high) v *= 0.2;
       if (!o.person && id !== 'duck' && id !== 'caiman' && inWater(grid, o.p)) v *= y === 'caza' ? 1 : 0.35;   // el otro está en el agua, en lo suyo: mientras no salga, no es para tanto
       if (o.person) {
@@ -209,17 +216,18 @@ function feel(w, grid, x, tick) {
       }
     }
     if (how === 2) v *= 0.8;                                             // lo oye y no lo ve: no sabe bien qué es
-    if (v > top) { top = v; best = o; why = y; kid = k0; love = lv; }
+    if (v > top) { top = v; best = o; why = y; kid = k0; love = lv; gone = off; }
   }
   top = Math.min(1, top * (1 + 0.25 * (isE(x) ? w.get(x, 'Vital')?.stress ?? 0 : 0)));
   let I = H.ire;
   if (!I) { if (top < 0.15) return; I = H.ire = { foe: best.k, v: 0, fear: 0, why, kid: null, care: love, at: tick }; }
   if (best && (best.k === I.foe || top > I.v)) {                         // el que más le molesta ahora
-    if (best.k !== I.foe) { I.at = tick; I.hurt = 0; }
+    if (best.k !== I.foe) { I.at = tick; I.hurt = 0; I.told = 0; }
     if (best.k !== I.foe || top > I.v) { I.why = why; I.care = love; I.kid = kid != null && isE(kid) ? kid : kid?.e ?? null; }
     I.foe = best.k;
   }
-  if (top > I.v) I.v += (top - I.v) * 0.5; else I.v -= (0.03 + 0.03 * (1 - m.nervous)) * (isE(x) && H.job?.type === 'Charge' ? 0.45 : 1);   // lanzado a la carrera, le cuesta frenar
+  I.mum = !!kids && care > 0; I.off = best?.k === I.foe ? gone : !best;   // ¿cuida a alguien? ¿el otro ya se va, o ni lo ve?
+  if (top > I.v) I.v += (top - I.v) * 0.5; else I.v -= (I.off && patient(I) ? 3 : 1) * (0.03 + 0.03 * (1 - m.nervous)) * (isE(x) && H.job?.type === 'Charge' ? 0.45 : 1);   // lanzado a la carrera, le cuesta frenar
   const F = byKey(w, I.foe);
   if (I.v < 0.1 || !aliveX(w, F) || dist(at(w, F), p) > 16) { H.ire = null; return; }
   I.fear = fearFor(w, x, F, tick, I.care) + (I.hurt ?? 0);
@@ -281,7 +289,15 @@ function refresh(w, grid, tick) { if (V.w !== w || tick - V.at >= 6 || tick < V.
 
 // ---- lo que tiene ganas de hacer con eso ----
 const wantsWarn = I => I.v > 0.28 ? 0.75 + 1.5 * I.v - 0.6 * I.fear : 0;
-const wantsHit = (I, m) => I.v > 0.52 ? 3.1 * I.v - 1.3 * I.fear - 0.4 * (1 - m.bold) : 0;
+// La madre a la que no le están atacando a nadie: le alcanza con que el otro se vaya.
+const patient = I => I.mum && I.why !== 'caza' && I.why !== 'dolor' && I.why !== 'rival';
+const HEED = 80;                                                          // lo que espera, avisando, a que el otro haga caso
+function wantsHit(I, m) {
+  if (I.v <= 0.52 || I.off && patient(I)) return 0;
+  const hit = 3.1 * I.v - 1.3 * I.fear - 0.4 * (1 - m.bold);
+  if (!I.mum) return hit;
+  return hit - 1.5 * Math.max(0, I.fear - 0.9) - (patient(I) ? 2.2 * (1 - Math.min(1, (I.told ?? 0) / HEED)) : 0);   // sabe cuándo no puede, y primero avisa
+}
 export function temperScores(ctx, e, o) {
   const { w, tick } = ctx, b = w.get(e, 'Brain'), I = b.ire;
   if (!I || !aliveX(w, byKey(w, I.foe))) return;
@@ -357,7 +373,7 @@ function strike(w, grid, rng, tick, x, foe, I) {
   count(grid, `${duel ? 'duelo' : 'embiste'}:${id}>${fid}`); if (dead) count(grid, `mata:${id}>${fid}`);
   if (!isE(x)) x.hitAt = tick; else if (H.job) H.job.hitAt = tick;
   if (isE(x) && isP(w, foe)) H.gored = tick;                              // le acaba de dar a una persona (ai/stand.js)
-  I.v -= duel ? 0.05 : 0.26 + 0.1 * (1 - mindX(w, x).bold);               // se descarga
+  I.v -= duel ? 0.05 : (patient(I) ? 0.5 : 0.26) + 0.1 * (1 - mindX(w, x).bold);   // se descarga (la madre, con un golpe ya dijo lo suyo)
   if (dead) { H.ire = null; return; }
   if (isP(w, foe)) hurtPerson(w, grid, tick, x, foe, I);
   else hurtBeast(w, grid, rng, tick, x, foe, I, frac, duel);
@@ -448,7 +464,7 @@ export const TEMPER_JOBS = {
     step(ctx, e, job) {
       const { w, tick } = ctx, b = w.get(e, 'Brain'), I = b.ire, F = I && byKey(w, I.foe), mv = w.get(e, 'Mover'), p = w.get(e, 'Position');
       if (!I || !aliveX(w, F)) return 'DONE';
-      const q = at(w, F), who = aName(idOf(w, F)); job.foe = I.foe;
+      const q = at(w, F), who = aName(idOf(w, F)); job.foe = I.foe; I.told = (I.told ?? 0) + 1;
       if (++job.t > 420) { if (I.why !== 'rival') I.v *= 0.5; (b.cooldown ??= {}).Threaten = tick + 200; return 'DONE'; }   // el otro ni se movió: se cansa de avisar
       job.label = I.kid != null || I.why === 'huevos' ? `Se planta entre ${who} y ${I.why === 'huevos' ? 'sus huevos' : 'su cría'}` : I.why === 'rival' ? 'Le muestra los colmillos a otro macho' : `Le avisa a ${who} que no se acerque más`;
       const k = I.kid != null && w.has(I.kid, 'Position') ? w.get(I.kid, 'Position') : null, d = dist(p, q);
@@ -467,7 +483,7 @@ export const TEMPER_JOBS = {
     label: '¡Embiste!',
     start(ctx, e, job) {
       const { w, rng, grid } = ctx, I = w.get(e, 'Brain').ire, m = mindOf(w, e); job.t = 0; job.next = 0; if (!I) return;
-      job.bluff = I.why !== 'rival' && I.why !== 'caza' && I.v - 0.5 * I.fear + (rng() - 0.5) * 0.3 < 0.62 - 0.2 * (m.bold - 0.5) - 0.12 * (I.feint ?? 0);
+      job.bluff = I.why !== 'rival' && I.why !== 'caza' && I.v - 0.5 * I.fear + (rng() - 0.5) * 0.3 < 0.62 + (patient(I) ? 0.15 + (TEMPER[idOf(w, e)]?.bluff ?? 0) : 0) - 0.2 * (m.bold - 0.5) - 0.12 * (I.feint ?? 0);
       count(grid, `${job.bluff ? 'amaga' : 'carga'}:${versus(w, e)}`);
     },
     step(ctx, e, job) {
@@ -476,7 +492,8 @@ export const TEMPER_JOBS = {
       const q = at(w, F), d = dist(p, q), rival = I.why === 'rival'; job.foe = I.foe;
       if (d > 11 || (!isE(F) && (F.z ?? 0) > 0.9)) return 'DONE';
       if (!isP(w, F) && inWater(grid, q) && !inWater(grid, p) && I.why !== 'caza') { I.v *= 0.6; return 'DONE'; }   // se le metió al agua: ahí no lo sigue
-      if (++job.t > 320) { I.v *= 0.5; return 'DONE'; }                    // no lo alcanza: ya lo corrió bastante
+      if (I.off && patient(I) && job.t > 10) { I.v *= 0.5; mv.path.length = 0; return 'DONE'; }   // se fue: no lo persigue, vuelve con su cría
+      if (++job.t > (patient(I) ? 140 : 320)) { I.v *= 0.5; return 'DONE'; }                    // no lo alcanza: ya lo corrió bastante
       job.label = rival ? 'Pelea a colmillazos con otro macho' : `¡Embiste a ${aName(idOf(w, F))}!`;
       calls(w, e, tick, job);
       if (job.t === 4 && isP(w, F)) { spook(w, grid, F, e, tick, false); w.get(F, 'Brain').nextThink = tick; }
@@ -535,6 +552,7 @@ export function temperStep(w, grid, rng, c, tick) {
     if (Math.abs(q.x - c.x) > 0.08) c.face = q.x > c.x ? 1 : -1;
     if (W.t % 110 === 5) floatText(c.x, c.y - 1, VOICE[c.k], '#ffb070');
     c.spo = { st: 'face', hit: false }; c.look = { x: q.x, y: q.y, until: tick + 20 };
+    I.told = (I.told ?? 0) + 1;
     if (W.t > 25 && PACE[c.k] && dist(q, W) < (LEASH[c.k] ?? 6) + 1 && wantsHit(I, m) > 1.15) { W.st = 'charge'; W.t = 0; count(grid, `carga:${versus(w, c)}`); if (isP(w, F)) spook(w, grid, F, c, tick, false); }
     return true;
   }
