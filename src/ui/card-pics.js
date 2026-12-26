@@ -13,7 +13,7 @@ import { hash } from '../core/rng.js';
 import { fitIcon } from './icons-hd.js?v=349';
 
 const urls = new WeakMap();                                             // cada dibujo ya se guarda donde se pinta: alcanza con recordar su dirección
-const url = c => { if (!c) return null; if (!urls.has(c)) urls.set(c, fitIcon(Math.max(c.width, c.height) > 40 ? half(c) : c)); return urls.get(c); };
+const url = (c, big) => { if (!c) return null; if (!urls.has(c)) urls.set(c, fitIcon(Math.max(c.width, c.height) > 40 ? half(c) : c, big)); return urls.get(c); };
 
 export function treePic(grid, i, tick) {
   const kind = treeAt(grid, i); if (!kind) return null;
@@ -24,7 +24,7 @@ export function treePic(grid, i, tick) {
 }
 export function bushPic(grid, i) {
   const burnt = grid.map.rad?.[i] ? BUSH_CHAR + 1 : grid.burnt?.[i] ?? 0;
-  return url(burnt > BUSH_CHAR ? burntBushFrame(burnt <= BUSH_SPROUT) : berryBushFrame(Math.floor(grid.berries[i] ?? 0), grid.season ?? 0, Math.floor(hash(i % grid.w, (i / grid.w) | 0, 91) * 3)));
+  return url(burnt > BUSH_CHAR ? burntBushFrame(burnt <= BUSH_SPROUT) : berryBushFrame(Math.floor(grid.berries[i] ?? 0), grid.season ?? 0, Math.floor(hash(i % grid.w, (i / grid.w) | 0, 91) * 3)), 23);   // la mata mide 22: al doble llena el cuadro y solo se pierde el borde de los costados
 }
 export const plantPic = (grid, i, tick) => url(herbPic(grid, i, snowCover(tick)) ?? flowerPic(grid, i));
 
