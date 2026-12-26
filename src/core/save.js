@@ -22,7 +22,7 @@ const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'b
 const GRID_LISTS = ['bushList', 'farmList', 'planList', 'oreList', 'lavaList', 'volcanoes', 'caves', 'hives', 'anthills', 'burrows', 'bearDens', 'swallowNests', 'rubs', 'claws', 'sowNests', 'filled', 'sunned', 'tidied', 'coalMines', 'coalLaid', 'bushRoom', 'craters', 'stubs', 'deserted', 'lastTown', 'lore', 'ghosts'];
 // Datos de cada entidad que dependen de la tarea en curso: se vacían y la IA vuelve a decidir.
 const TRANSIENT = { Brain: b => ({ ...b, job: null, nextThink: 0, asleep: false, hibernating: false, inDen: false, den: null, litter: 0, burrow: null, label: 'Pensando', inside: false, inTavern: false, hold: null, protect: null, ire: null, stand: null, retreat: null, call: null, rutFoe: null, duel: null, playWith: null, chatWith: null, aware: null, alarm: null, curio: null, resting: false, brawl: null, swing: null }), Mover: m => ({ path: [], run: false }),
-  Livestock: l => ({ ...l, led: false, leader: null }), Boat: b => ({ ...b, crew: null, path: [], moving: false }), Sick: s => ({ ...s, doctor: null }) };
+  Livestock: l => ({ ...l, led: false, leader: null }), Boat: b => ({ ...b, crew: null, hands: null, trip: null, path: [], moving: false }), Sick: s => ({ ...s, doctor: null }) };
 
 export function serialize({ params, map, grid, world, clock, stats, village }) {
   const stores = {}, critters = world.stores.get('Critter') ?? new Map();

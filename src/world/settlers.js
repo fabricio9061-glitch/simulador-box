@@ -3,7 +3,7 @@
 // amigos, sus padres, un cargo o que el pueblo quede con muy pocos. El que lo tiene decidido habla con su pareja y con los que quiere, y cada
 // uno contesta según lo suyo. Si se juntan, eligen un lugar, cargan provisiones de verdad, viajan caminando (job Settle, ai/jobs/settle-jobs.js)
 // y arrancan de cero, como la gente que pone quien juega: un lugar de reunión y lo que llevan encima.
-import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=368';
+import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=369';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -17,10 +17,10 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=368';
-import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=368';
+import { temperOf, seatLeader } from './society.js?v=369';
+import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=369';
 import { relation } from './diplomacy.js';
-import { SOME } from './claims.js?v=368';
+import { SOME } from './claims.js?v=369';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
@@ -75,7 +75,7 @@ export function leaveGoal(w, root, v, e, tick, people, adults, ghosts = []) {
 // Lo que hoy no lo deja irse, tenga las ganas que tenga.
 function bound(w, v, e) {
   return w.has(e, 'Leader') || w.has(e, 'Pregnancy') || (w.has(e, 'Sick') && w.get(e, 'Sick').severity > 0.2) || w.get(e, 'Mood')?.break || w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.7
-    || w.get(e, 'Mover')?.swim || (w.get(e, 'Needs')?.hunger ?? 1) < 0.3 || (w.has(e, 'Soldier') && v.raid) || v.caravan?.trader === e || w.get(e, 'Brain')?.job?.type === 'FishBoat';
+    || w.get(e, 'Mover')?.swim || (w.get(e, 'Needs')?.hunger ?? 1) < 0.3 || (w.has(e, 'Soldier') && v.raid) || v.caravan?.trader === e || w.get(e, 'Brain')?.job?.type === 'FishBoat' || w.get(e, 'Brain')?.job?.type === 'WhaleHunt';
 }
 
 // Habla con los suyos y arma el grupo. null: por ahora no se da, y b.leave.no dice por qué.

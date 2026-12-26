@@ -11,6 +11,7 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
+import { strandedWhaleText } from './whaling.js?v=369';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -1787,7 +1788,7 @@ function infoText(grid, best) {
       if (best.bones) return `<strong>Huesos de ballena</strong>Lo que quedó de una ballena muerta · La columna, las costillas y el cráneo enorme (la cabeza es casi un tercio de la ballena). Con el tiempo la arena y el mar los deshacen`;
       const left = best.meat0 ? Math.round(best.meat / best.meat0 * 100) : 100;
       const where = best.afloat ? 'Murió en el mar: flota y la corriente la va acercando a la costa' : best.fresh ? 'Quedó varada en el agua dulce' : 'Quedó varada en la costa';
-      return `<strong>${best.young ? 'Ballenita muerta' : 'Ballena muerta'}</strong>${where} · Le queda ${left}% de su carne. Es un festín para muchos: los tiburones la muerden desde el agua; en la playa la comen los buitres, las águilas, los cangrejos y las moscas. Lo que nadie come se pudre y al final quedan los huesos${best.afloat ? '' : ' · Fuera del mar una ballena no aguanta: su propio peso le aplasta los pulmones'}`;
+      return `<strong>${best.young ? 'Ballenita muerta' : 'Ballena muerta'}</strong>${where} · Le queda ${left}% de su carne. Es un festín para muchos: los tiburones la muerden desde el agua; en la playa la comen los buitres, las águilas, los cangrejos y las moscas. Lo que nadie come se pudre y al final quedan los huesos${best.afloat ? '' : ' · Fuera del mar una ballena no aguanta: su propio peso le aplasta los pulmones'}${best.afloat ? '' : ` · ${strandedWhaleText(best)}`}`;
     }
     const shark = best.what === 'shark', name = shark ? 'Tiburón' : 'Pez';
     if (best.dead) return `<strong>${name} muerto</strong>${best.fresh ? 'Se ahogó en el agua dulce: necesita agua salada' : 'Se murió fuera del agua'} · Sin agua ${shark ? 'el tiburón' : 'el pez'} no puede respirar: sus branquias sacan el aire del agua`;

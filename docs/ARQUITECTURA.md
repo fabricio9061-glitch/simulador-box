@@ -83,6 +83,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Construcciones: materiales y piezas | `build-kit.js` |
 | Casas, talleres, molino y ayuntamiento | `houses.js`, `flags.js` |
 | Campamento, fogones, carreta, pozo, plaza, muelles, barcos, acopio, memorial | `yard.js` |
+| Olla de la grasa, soga y arpón, bote del ballenero | `whaling-art.js` |
 | Cercas, puertas, empalizadas y murallas | `walls.js` |
 | Territorio y fronteras | `borders.js` |
 | Luz, reflejos y noche | `shaders.js`, `weather.js` |
@@ -177,6 +178,15 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - El carbón no se pica de afuera: `ORE.COAL` está en `oreList` con los demás minerales, así que **lo que busque mineral para picar tiene que mirar de qué clase es**.
 - Usos: `coalForge` (herrería) y `burn` en `winter.js` (fogón; `v.embers` guarda la media carga que sobra).
 - La roca alrededor de la boca la levanta `ground.js`, como a las cuevas; `render/mine.js` dibuja la entrada, los rieles y el montón. Al que está adentro (`brain.inside`) no se lo dibuja ni se lo toca: se toca la mina.
+
+### Ballenas: aceite y barco ballenero (v369)
+
+- `world/whaling.js` tiene la varada (quién la vio: `village.whales`; cuánto le queda: `o.blub`, `o.bon`, `o.meat`), qué es un pueblo muy avanzado (`advanced`), cuándo se puede cazar (`spare`, con lo que vieron: `village.seenWhales`) y la salida del barco (`voyage`: sail, chase, tow, flense, home, en `boat.trip`). Corre antes de `boatSystem` y deja en `grid.shipsOut` los barcos que están en el mar.
+- Lo que hace la ballena (escaparse, quedar arponeada, cansarse) está en `world/whales.js`: `fleeShip`, `hooked`, `shipScare`.
+- Los trabajos son `Flense`, `WhaleHunt` y `UnloadShip` (`ai/jobs/whale-jobs.js`). El que está a bordo no decide otra cosa hasta volver (`think`, en `ai/utility.js`).
+- `boat.hands` y `boat.trip` no se guardan: al abrir una partida el barco amanece en el puerto con lo que tenía en la bodega.
+- El ballenero no amarra pegado al muelle: fondea donde entra entero (`roads`, en `world/fishing.js`).
+- Las lámparas están en `world/lamps.js` (`st.lamp`: hasta cuándo queda prendida).
 
 ### Los muertos y la despedida (v343)
 
