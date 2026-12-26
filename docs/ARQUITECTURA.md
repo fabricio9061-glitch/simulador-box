@@ -7,7 +7,7 @@ JavaScript puro con módulos ES. No hay dependencias, compilación ni pruebas un
 | Carpeta | Qué tiene |
 |---|---|
 | `src/core/` | ECS, reloj, azar con semilla, guardado, mundos, opciones |
-| `src/data/` | `species.js` (animales grandes) y `foodweb.js` (quién come a quién) |
+| `src/data/` | `species.js` (animales grandes) y `foodweb.js` (quién come a quién) y `prey-age.js` (qué presas come solo de chicas) |
 | `src/entities/` | Crear seres e inventarios |
 | `src/world/` | Las reglas del mundo: terreno, agua, clima, plantas, fuego, casas, pueblo, y la vida de cada especie chica |
 | `src/ai/` | Mentes: sentidos, memoria, decisiones, relaciones, conductas. En `jobs/`, cómo se hace cada tarea |
@@ -22,7 +22,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 ## Ideas centrales
 
-- **Tiempo:** 10 ticks por segundo a x1; un día son 3600 ticks (6 minutos). Cuatro estaciones de 6 días: el año dura 24.
+- **Tiempo:** 10 ticks por segundo a x1; un día son 3600 ticks (6 minutos). El año dura 24 días y no hay estaciones (`world/climate.js`): solo cuenta para la edad y la época de cría (`phaseOf`).
 - **ECS** (`core/ecs.js`): la entidad es un número y los componentes son datos (`Position`, `Needs`, `Health`, `Species`...).
 - **`grid`** guarda lo que es del mapa: pasto, árboles, lagos, fuego, madrigueras.
 - **Animales grandes y aldeanos:** `ai/utility.js` puntúa las ganas y elige una tarea; las tareas están en `ai/jobs/`.
@@ -63,6 +63,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Los que se queman | `burning.js` (llamas, humo, chamuscado); cuánto y hasta cuándo, `world/sear.js` (`singe`: `sear` y `aflame` en `Health`, en la criatura o en el cadáver). Un peligro nuevo que queme llama a `singe` |
 | Huevos de búho, águila y buitre: quién empolla y a quién le llevan comida | `world/brood.js` (`o.eggs`, `o.sit`); los pone y los hace nacer `raptorDay` en `critter-life.js` |
 | Nidos de búho, águila, buitre, garza y golondrina | `bird-nests.js` (capa de atrás y de adelante; lo llama `critters.js`) |
+| Lo que vive o se posa en un árbol, entre sus hojas | `in-trees.js`: `treeGuests` arma un grupo por árbol en la lista de `drawEntities` y `drawGuests` lo dibuja justo después de él. Si otra copa de más adelante lo taparía, va entre las hojas de esa. Una especie nueva que trepe o se pose se suma en `IN_TREE` (`critters.js`) y en `BODY`. Lo que queda en `hosted` no se vuelve a dibujar en la capa del aire. De lejos sigue todo como antes |
 | **Que nada se encime con nada** (v328) | `world/drawn-room.js` (qué casillas tapa cada construcción: si agregás una, poné su medida en `BOX`), `world/no-overlap.js` (corre lo que quedó mal y, con `overlaps`, lo cuenta), `render/apart.js` (aparta el dibujo de las plantas bajas de lo macizo que tengan al lado) |
 | Que nada crezca sobre la roca | `world/bare-rock.js` (pasto y flores), `world/trees.js` (árboles y matas) |
 | Que árboles, matas y piedras no se encimen | `world/plant-room.js` (corre la mata), `plantable` en `world/trees.js` (lo que se planta) |
@@ -121,10 +122,21 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - La piraña es un `pfish` con `sp: 5` (`PIRANHA`). Al agregar una especie de pez hay que alargar `TOPS`, `FISHES`, `FISH_LEN` (critters.js), la lista de largos de `dead.js`, `FISH_SP` y `FISH_ID`.
 - La cría del perezoso no se dibuja aparte: la madre la lleva en `c._kid`.
 
+### El clima y la tierra nevada (`world/climate.js` y `world/frost.js`, v367)
+
+- No hay `grid.season`. `grid.weather` es `'rain'` o `'clear'`, y `grid.hot` marca un día de calor. Las crías usan `phaseOf(tick)` (0 a 3), un almanaque que no se ve.
+- El frío depende del **lugar**: `coldAt(grid, x, y)` y `coldFor(w, grid, e)`. Nieva donde `snowingAt`: hay lluvia y la casilla es de `B.frost`.
+- `lookOf(bio)` dice cómo se ve una planta: 3 en la nieve, 0 en el cerezal (en flor), 1 en lo demás. Todo lo que se dibuja con nieve (techos, cuevas, piedras, tocones) mira su propia casilla, no algo global.
+- El manto es `snowCanvas` (`ground.js`): pinta solo `B.frost`, y devuelve `null` si la isla no tiene.
+- `B.snow` es otra cosa: la cumbre nevada de la montaña, que no se puede pisar.
+- `hearth.js` calcula la leña y la comida que necesita un pueblo; la leña solo cuenta para las casas que están en la nieve.
+- Las partidas de antes traen animales en `'hib'`, `hibernating` o de viaje: cada sistema los despierta en su primer paso. No borres esas líneas.
+- `placeFrost` evita el desierto, la selva y los bosques grandes: si le saca mucho monte, no arranca la pareja de jaguares (`jaguarRoom`).
+
 ### La selva (`world/jungle.js`, v361)
 
 - Va en `map.painted`, igual que el desierto: `placeJungle` elige el lugar al crear la isla, y una partida de antes no la tiene hasta que la pintan. `isWood` la cuenta como bosque.
-- `foliage(..., warm)` es lo que evita la nieve en las hojas: quien dibuje un árbol tiene que pasarle si la casilla es de selva. En el suelo lo hace `warmAt` (`ground.js`).
+- En `foliage(hojas, look, h)` el segundo dato sale del bioma de la casilla: `lookOf(bio)` de `frost.js`.
 - La ceiba es más alta que los demás (62 puntos): `perchOf` sube la rama y `behindCanopy` mira más lejos. Nada debe suponer que un árbol mide 48.
 - En `PLANTED`, del 5 al 13 son frutales; el 14 y el 15, caoba y ceiba, que sí se talan.
 
@@ -285,7 +297,7 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 ## Agregar una especie
 
 1. Buscar cómo vive de verdad.
-2. `data/foodweb.js`: qué come y quién la come, y su causa de muerte en `CAUSE`.
+2. `data/foodweb.js`: qué come y quién la come, y su causa de muerte en `CAUSE`. Si de algo come solo las crías, en `ONLY_YOUNG` (`data/prey-age.js`).
 3. Si es grande, `data/species.js`; si es chica, su archivo en `world/`, sumado a `world/critters.js`. La tortuga de tierra (v231, `world/tortoises.js`) es un buen ejemplo.
 4. Cuerpo en `render/` con `body.js`: adulto, cría, dormido, muerto (`dead.js`) y elegido.
 5. Mente, sed, crías, olor, fuego, inundación y restos: buscá otra especie parecida con `grep -rn "'turtle'" src` y revisá cada lugar donde aparece.
@@ -309,7 +321,7 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 ## Los logros
 
 - `core/achievements.js`: la lista (`LIST`) y lo ganado (`state`, en localStorage, clave `simuladorbox.logros`). No importa nada del mundo. Los `id` no se cambian: con ellos se pierden o se guardan las medallas, y son los que se van a cargar en Steam.
-- `world/feats.js`: los hechos que mira cada logro. Solo lee el mundo, una vez cada 120 ticks (unos 0,1 ms). Lo que hace quien juega se anota con `did` y `freed` desde `main.js`. Lo que hay que recordar de un mundo (quién reinaba, cómo empezó el invierno) va en `stats.feats`, que se guarda con la partida.
+- `world/feats.js`: los hechos que mira cada logro. Solo lee el mundo, una vez cada 120 ticks (unos 0,1 ms). Lo que hace quien juega se anota con `did` y `freed` desde `main.js`. Lo que hay que recordar de un mundo (quién reinaba, desde cuándo vive un pueblo en la nieve) va en `stats.feats`, que se guarda con la partida.
 - `ui/medals.js`: cada medalla se arma con los sprites del juego.
 - **Agregar uno:** su renglón en `LIST`, su hecho en `facts` si no existe, y su escena en `ART`. Tiene que mirar algo que pasó de verdad.
 - **Trampa:** importar `world/build.js` antes que el resto del juego da error por un ciclo de imports; por eso la lista y los hechos están separados.
@@ -338,7 +350,7 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 - **Varias IA a la vez.** Dos versiones tomaron el mismo número más de una vez. Traé `main` justo antes de numerar.
 - **`o.away`** quiere decir que el animal migró (se alimenta solo y no se mueve). No usarlo para otra cosa.
 - **Cuerpos de criaturas chicas** (`car.crit`): no tienen `Species`; revisá antes de leerla.
-- **Madres que crían** se morían de hambre en la osera y la madriguera. Si cambiás el hambre o la leche, probá un invierno.
+- **Madres que crían** se morían de hambre en la osera y la madriguera. Si cambiás el hambre o la leche, probá un año entero.
 - **Esconderse por miedo al olor** hacía morir de hambre a los conejos. El miedo tiene que ceder ante el hambre.
 - **Listas de hace un momento.** `temper.js` junta a los que hay alrededor una vez cada 6 ticks para todos: cuando otro la lee, alguno puede haber muerto o desaparecido. Antes de usar una entidad de esa lista, `aliveX`.
 - **Ver el genio en números:** `grid.eth` cuenta quién le avisa a quién y quién embiste (`avisa:boar>human`, `carga:`, `amaga:`, `embiste:`, `mata:`, `duelo:`, `seAparta:`; y de la gente: `sePlanta:`, `ayuda:`, `guardia:`, `golpea:`, `loCorren:`, `loMatan:`).

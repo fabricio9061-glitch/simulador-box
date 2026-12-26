@@ -95,6 +95,7 @@ export const SPECIES = {
     berries: true,     // como el ratón de campo de verdad: semillas, frutos de los arbustos y bichos (grillos, orugas)
     nocturnal: true, sight: 6, meat: 1,
     gestationDays: 1.5, restAfterBirth: 0.3, litter: [3, 5], twinChance: 0,
+    mateSeasons: [0, 1, 2],   // descansan de criar un cuarto del año, como los de verdad: sin eso llenan la isla
     breedFed: 0.4, urge: 0.65, mateRest: 0.15, greenWater: 0.8,   // los ratones comen de a poco y crían igual (el macho, a las horas puede de nuevo); el agua la sacan de las semillas tiernas y del rocío
     colors: ['#8a7460', '#9a8270', '#6e5a48', '#a89078'], spot: '#e8dccb',
   },
@@ -122,6 +123,6 @@ export const SPECIES = {
 for (const [id, sp] of Object.entries(SPECIES)) {
   if (!FOODWEB[id] || !sp.prey) continue;
   const ids = Object.keys(SPECIES);
-  sp.prey = preyIn(id, ids).filter(b => b !== 'human');
+  sp.prey = preyIn(id, ids).filter(b => b !== 'human' && !sp.preyYoung?.includes(b));   // (preyYoung: de esos, solo las crías)
   if (eats(id, 'human')) sp.hungryPrey = ['human'];
 }

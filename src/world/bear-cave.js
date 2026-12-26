@@ -6,7 +6,7 @@
 //   tiene que ir, olerla y meterse. El que nació en una cueva las prefiere; y cada uno tiene su gusto.
 // · Adentro sigue todo igual que en la osera cavada: hace la cama, duerme, la osa pare. Los murciélagos quedan colgados arriba.
 // · Si ya es de otro, lo huele. Mide al dueño contra sus ganas de quedarse (el valiente, el que no tiene otra opción o el que está
-//   por hibernar se animan más) y se va o lo desafía. Casi siempre alcanza con pararse en dos patas y rugir: el más chico se
+//   por parir se animan más) y se va o lo desafía. Casi siempre alcanza con pararse en dos patas y rugir: el más chico se
 //   va. Si están parejos y ninguno afloja, se pelean a zarpazos y mordiscos. Cada uno decide, golpe a golpe, si sigue; el que se
 //   va, se va herido, y si ninguno larga la cueva, uno muere. La madre con oseznos adentro no afloja.
 //   (Los osos grandes a veces matan a otro en su osera: está registrado en osos polares, Amstrup y otros, 2006.)

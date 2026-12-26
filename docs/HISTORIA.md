@@ -26,6 +26,7 @@ El detalle de cada versión está en el [README](../README.md) y en los pull req
 - **Comida falsa.** Las ranas comían larvas invisibles y las moscas eran un número. El dueño pidió sacarlo de inmediato (158).
 - **Aldeanos del mismo estilo.** Eran cabezones y con borde negro; se rehicieron para que combinen (175).
 - **Cuevas.** Los osos usaban cuevas que ya venían hechas. El dueño las rechazó porque no las hacían ellos y no se veían naturales (225). Después pidió que también puedan elegir una cueva, y pelearla (235).
+- **Sin estaciones.** Hubo cuatro desde las primeras versiones, con hibernación, migraciones y nieve en toda la isla. El dueño las sacó cuando pidió el bioma de nieve: ahora el frío es un lugar, no una época (367).
 - **Guardado.** Pasó de localStorage a IndexedDB porque dos copias de un mundo grande no entraban en 5 MB (230).
 - **Programa de Windows con Electron, sin motor nuevo.** Para llegar a Steam se envolvió el juego de la web en vez de rehacerlo: un solo código para celular, PC y Steam (237).
 - **La placa de video sin rehacer el dibujo.** Había más de 300 lugares que dibujaban con un lienzo 2D. En vez de reescribirlos, `gpu.js` imita ese lienzo y junta todo para la placa: la imagen es la misma y el camino viejo queda de repuesto (240).

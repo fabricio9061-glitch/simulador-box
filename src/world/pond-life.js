@@ -19,6 +19,7 @@ import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { burst } from '../core/fx.js';
 import { decide } from '../ai/critter-brain.js';
+import { eats, FISH_ID } from '../data/foodweb.js';
 import { alarmCue } from '../ai/wild-ethology.js';
 import { algaeOf, eatAlgae, algaeDay } from './algae.js';
 import { planktonAt, eatPlankton } from './plankton.js';
@@ -29,7 +30,7 @@ import { piranhaStep, PIRANHA } from './piranhas.js';
 
 const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 export const FISH_SP = [
-  { name: 'Carpa', len: 0.7, eats: 'algas del fondo, renacuajos y moscas que caen al agua', pred: false, fry: [6, 6] },
+  { name: 'Carpa', len: 0.7, eats: 'algas del fondo, renacuajos, alevines y moscas que caen al agua', pred: false, fry: [6, 6] },
   { name: 'Trucha', len: 1.25, eats: 'carpas, alevines, renacuajos y ranas: caza al acecho entre las plantas de la orilla', pred: true, fry: [2, 2] },
   // los del mar (cerca de la costa): llegan siempre del mar abierto, el mar nunca se queda sin peces
   { name: 'Sardina', len: 0.55, eats: 'algas: anda en cardumen apretado', pred: false, fry: [0, 0], sea: true },
@@ -168,7 +169,7 @@ export function pondStep(grid, rng, c, tick, env) {
     if ((c.vf ?? 1) < 0.95) {
       for (const o of P.tad) { if (big >= 0.45 && refuge(grid, o)) continue; const d = Math.hypot(o.x - c.x, o.y - c.y); if (d < bd) { bd = d; prey = o; } }
       for (const o of P.fish) {
-        if (o === c || len(o) * (sp.pred ? 1.6 : c.sp === PIRANHA ? 1.9 : 2.5) > big || (big >= 0.45 && refuge(grid, o))) continue;   // solo los que le caben en la boca
+        if (o === c || len(o) * (sp.pred ? 1.6 : c.sp === PIRANHA ? 1.9 : 2.5) > big || (big >= 0.45 && refuge(grid, o)) || (L.sea && !eats(FISH_ID[c.sp], FISH_ID[o.sp]))) continue;   // solo los que le caben en la boca
         const d = Math.hypot(o.x - c.x, o.y - c.y) * (sp.pred ? 0.9 : 1.2);
         if (d < bd) { bd = d; prey = o; }
       }

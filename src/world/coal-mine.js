@@ -7,7 +7,7 @@
 // · Quien manda decide cuándo hace falta (coalGoal) y dónde (mineSite); quién va y cuándo, cada aldeano (mineScore, desde ai/utility.js).
 //   Cómo lo hacen: ai/jobs/coal-jobs.js.
 // · Para qué sirve: en la herrería, un fuego más fuerte saca dos herramientas del mismo hierro (coalForge); en la tierra nevada, uno calienta lo que
-//   dos leños (winter.js).
+//   dos leños (hearth.js).
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { ORE, ORE_HITS } from './ores.js';

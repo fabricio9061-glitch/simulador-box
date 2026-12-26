@@ -13,12 +13,13 @@ import { SETTLE_JOBS } from './jobs/settle-jobs.js';
 import { FILL_JOBS } from './jobs/fill-jobs.js';
 import { FAREWELL_JOBS } from './jobs/farewell-jobs.js';
 import { COAL_JOBS } from './jobs/coal-jobs.js';
-import { TOGETHER_JOBS } from './jobs/together-jobs.js?v=366';
-import { RUIN_JOBS } from './jobs/ruin-jobs.js?v=366';
-import { ORDER_JOBS } from './jobs/order-jobs.js?v=366';
+import { TOGETHER_JOBS } from './jobs/together-jobs.js?v=367';
+import { RUIN_JOBS } from './jobs/ruin-jobs.js?v=367';
+import { ORDER_JOBS } from './jobs/order-jobs.js?v=367';
 import { TEMPER_JOBS } from './temper.js';
 import { STAND_JOBS } from './stand.js';
 import { WANTS } from './critter-brain.js';
+import { WANT_OF } from './need-words.js';
 import { mindOfC, sensesOf } from '../world/critter-mind.js';
 import { dangerAt } from './mind.js';
 
@@ -51,6 +52,6 @@ export function feelings(c, tick, night) {
 }
 export function critterWants(c, tick, night) {
   if (c.wrath && c.wrath.st !== 'back') return c.wrath.st === 'charge' ? 'correr al que se le arrimó 100%' : 'hacerle frente al que se le arrimó 100%';
-  const list = c.why?.length ? c.why : feelings(c, tick, night);
-  return pct(list).map(([k, p]) => `${WANTS[k] ?? k} ${p}%`).join(' · ');
+  const list = Array.isArray(c.why) && c.why.length ? c.why : feelings(c, tick, night);
+  return pct(list).map(([k, p]) => `${WANT_OF[k]?.[c.k] ?? WANTS[k] ?? k} ${p}%`).join(' · ');
 }

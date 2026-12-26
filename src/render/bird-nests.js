@@ -123,18 +123,24 @@ function here(grid, middle) {
     if (c.gone || !KIND[c.k] || c.home == null || c.home < 0 || (c.k === 'heron' && !c.eggs && !(c.young && c.nest)) || (c.k === 'owl' && (c.floater || (c.young && !c.nest)))) continue;
     if (c.k !== 'vulture' && !grid.tree[c.home]) continue;
     const key = c.k + c.home, o = by.get(key); if (o) { o[4] ||= c.eggs?.n ?? 0; continue; }
-    by.set(key, [c.k, ...middle(grid, c.k, c.home), c.home % 5, c.eggs?.n ?? 0]);
+    by.set(key, [c.k, ...middle(grid, c.k, c.home), c.home % 5, c.eggs?.n ?? 0, true, c.home]);
   }
   listOf = grid; listAt = now; return (list = [...by.values()]);
 }
-// front: el borde de adelante, que se dibuja después de las aves. middle(grid, clase, casilla) dice dónde se posan.
-export function drawBirdNests(ctx, grid, cam, vw, vh, front, middle) {
-  const t = TILE * cam.z, s = t / 32, put = (kind, X, Y, sd, eggs) => {
-    const x = cam.x + X * t, y = cam.y + Y * t; if (x < -60 * s || y < -60 * s || x > vw + 60 * s || y > vh + 60 * s) return;
-    const a = art(kind, sd, eggs), img = front ? a.front : a.back; ctx.drawImage(img, Math.round(x - a.ax * s), Math.round(y - a.ay * s), Math.ceil(img.width * s), Math.ceil(img.height * s));
-  };
-  for (const [kind, X, Y, sd, eggs] of here(grid, middle)) put(kind, X, Y, sd, eggs);
-  for (const n of grid.swallowNests ?? []) if (n.built && !n.gone) put('swallow', n.x, n.y - n.z - 1 / 32, Math.floor(hash(Math.floor(n.x * 7), Math.floor(n.y * 7), 3) * 5), n.eggs ?? 0);
+// Todos los nidos de ahora, también los de golondrina: [clase, x, y, número del dibujo, huevos, está en un árbol, en cuál].
+export function nestsNow(grid, middle) {
+  const mud = (grid.swallowNests ?? []).filter(n => n.built && !n.gone).map(n => ['swallow', n.x, n.y - n.z - 1 / 32, Math.floor(hash(Math.floor(n.x * 7), Math.floor(n.y * 7), 3) * 5), n.eggs ?? 0, n.on === 'tree2', n.ti]);
+  return mud.length ? [...here(grid, middle), ...mud] : here(grid, middle);
+}
+export const nestKey = n => `${n[0]}${n[1]},${n[2]}`;
+export function drawNest(ctx, cam, vw, vh, [kind, X, Y, sd, eggs], front) {
+  const t = TILE * cam.z, s = t / 32, x = cam.x + X * t, y = cam.y + Y * t; if (x < -60 * s || y < -60 * s || x > vw + 60 * s || y > vh + 60 * s) return;
+  const a = art(kind, sd, eggs), img = front ? a.front : a.back; ctx.drawImage(img, Math.round(x - a.ax * s), Math.round(y - a.ay * s), Math.ceil(img.width * s), Math.ceil(img.height * s));
+}
+// front: el borde de adelante, que se dibuja después de las aves. middle(grid, clase, casilla) dice dónde se posan. skip: los que ya se
+// dibujaron con su árbol (in-trees.js).
+export function drawBirdNests(ctx, grid, cam, vw, vh, front, middle, skip) {
+  for (const n of nestsNow(grid, middle)) if (!skip?.has(nestKey(n))) drawNest(ctx, cam, vw, vh, n, front);
 }
 
 // Lo que un padre lleva colgando de las garras al nido (o.ate): [lomo, sombra, panza, largo, alto, cola].

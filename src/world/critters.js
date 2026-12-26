@@ -1800,7 +1800,7 @@ function infoText(grid, best) {
     const name = best.young ? 'Patito' : best.sex === 'F' ? 'Pata' : 'Pato';
     const doing = best.flock ? (best.flock.mode === 'out' ? 'migrando al sur en bandada' : `llegando en bandada al ${lake}`)
       : best.s === 'go' ? (best.trek != null ? 'llevando a sus patitos caminando en fila a otra laguna, donde hay más comida' : best.then === 'brood' ? 'volviendo al nido a empollar' : best.then === 'rest' ? 'yendo a dormir a la orilla' : best.then === 'forage' ? 'saliendo a comer a la orilla' : 'volviendo al agua') : best.young ? (best.own ? 'se apartó a picotear algo por su cuenta' : best.peep > (grid.tickNow ?? 0) - 80 ? '¡vuelve apurado con su madre, piando!' : 'nadando cerca de su madre') : DUCK_DOING[best.s] ?? 'nadando';
-    const tip = best.young ? 'Sigue a su madre y aprende mirándola qué comer, pero tiene su carácter: el curioso se aparta a picotear, el valiente se aleja más y, cuando se ve lejos o se asusta, vuelve piando. Cuando crece ya vuela con los grandes' : 'Come algas, renacuajos, carpitas, huevos de peces, ranitas y bichos del suelo (hormigas, grillos, saltamontes y orugas). Una vez por año la pata hace el nido en tierra, cerca del agua, y empolla sus huevos. Se asusta si alguien se acerca; en otoño migra al sur';
+    const tip = best.young ? 'Sigue a su madre y aprende mirándola qué comer, pero tiene su carácter: el curioso se aparta a picotear, el valiente se aleja más y, cuando se ve lejos o se asusta, vuelve piando. Cuando crece ya vuela con los grandes' : 'Come algas, renacuajos, carpitas, huevos de peces, ranitas y bichos del suelo (hormigas, grillos, saltamontes y orugas). Una vez por año la pata hace el nido en tierra, cerca del agua, y empolla sus huevos. Se asusta si alguien se acerca';
     return `<strong>${name}${best.young ? '' : L?.sea ? ' de mar' : ' silvestre'}</strong>${best.flock ? doing : `${L?.sea ? 'En la costa' : `En el ${lake}`} · ${doing}`} · ${tip}`;
   }
   if (best.k === 'frog') {
@@ -1820,7 +1820,7 @@ function infoText(grid, best) {
   }
   if (best.k === 'bat') {
     const c = grid.caves?.[best.cave];
-    return `<strong>Murciélago</strong>De la ${c?.name ?? 'cueva'} · ${best.s === 'home' ? 'volviendo a la cueva' : best.prey ? '¡persiguiendo un bicho que oyó!' : 'volando en la oscuridad: oye el eco de sus chillidos para encontrar moscas, mariposas, grillos y saltamontes'}${best.ate ? ` (atrapó ${best.ate} esta noche)` : ''} · Salen al anochecer; en invierno hibernan colgados en la cueva`;
+    return `<strong>Murciélago</strong>De la ${c?.name ?? 'cueva'} · ${best.s === 'home' ? 'volviendo a la cueva' : best.prey ? '¡persiguiendo un bicho que oyó!' : 'volando en la oscuridad: oye el eco de sus chillidos para encontrar moscas, mariposas, grillos y saltamontes'}${best.ate ? ` (atrapó ${best.ate} esta noche)` : ''} · Salen al anochecer; de día duermen colgados en la cueva`;
   }
   if (best.k === 'eagle') {
     const doing = best.sit ? `echada sobre sus huevos (${best.eggs.n}): el macho le trae la comida` : { nest: 'en su nido, arriba de un árbol', bring: 'llevando comida al nido', soar: 'planeando en círculos, mirando el suelo', dive: '¡bajando en picada sobre una presa!', eat: 'comiendo lo que cazó', climb: 'subiendo', lift: 'subiendo con una tortuga en las garras, para soltarla sobre las piedras', drop: 'mirando si se partió el caparazón', home: 'volviendo al nido' }[best.s] ?? 'planeando';

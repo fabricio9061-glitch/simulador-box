@@ -430,7 +430,7 @@ export function tortoiseInfo(grid, c) {
   const baby = (c.sz ?? 1) < 0.45, to = c.s === 'walk' ? { graze: 'caminando hacia un pasto mejor', eat: 'caminando hacia un arbusto con bayas', rest: 'buscando la sombra', dig: 'buscando tierra pelada al sol para enterrar sus huevos' }[c.next] : null;
   const shade2 = c.s === 'rest' && grid.hot ? 'a la sombra, esperando que baje el sol' : null;
   const warm = c.s === 'hib' ? '' : (c.warm ?? 1) < 0.35 ? ' · está fría: camina más lento' : '';
-  return `<strong>${baby ? 'Tortuguita de tierra' : c.young ? 'Tortuga de tierra joven' : 'Tortuga de tierra'}</strong>${to ?? shade2 ?? DOING[c.s] ?? 'caminando despacio'}${warm} · Come pasto y bayas y vive muchísimos años. ${baby ? 'Nadie la cuida: nació sola y su caparazón todavía es blando, así que la buscan zorros, serpientes y águilas' : 'Adentro del caparazón, el zorro y el lobo no pueden hacerle nada; el jaguar lo quiebra con los dientes y el águila levanta a las medianas y las suelta sobre las piedras'}. Pasa el invierno enterrada`;
+  return `<strong>${baby ? 'Tortuguita de tierra' : c.young ? 'Tortuga de tierra joven' : 'Tortuga de tierra'}</strong>${to ?? shade2 ?? DOING[c.s] ?? 'caminando despacio'}${warm} · Come pasto y bayas y vive muchísimos años. ${baby ? 'Nadie la cuida: nació sola y su caparazón todavía es blando, así que la buscan zorros, serpientes y águilas' : 'Adentro del caparazón, el zorro y el lobo no pueden hacerle nada; el jaguar lo quiebra con los dientes y el águila levanta a las medianas y las suelta sobre las piedras'}`;
 }
 export function tortoiseText(c) {
   const out = [], n = (k, one, many) => (k === 1 ? one : `${k} ${many}`), a = c.sex === 'M' ? 'otro macho' : 'otra';

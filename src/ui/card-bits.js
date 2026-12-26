@@ -1,9 +1,10 @@
 // Las piezas con que se arman las secciones de la ficha (v342): lo que antes era un párrafo acá es un dibujo, un dato corto o una barra.
 // Todas devuelven HTML; ninguna mira el mundo. Cómo se pliegan las secciones: ui/card.js. Los dibujos: ui/icons-card.js.
-import { cardIcon } from './icons-card.js?v=366';
-import { lifeIcon } from './icons-life.js?v=366';
-import { iconHD } from './icons-hd.js?v=366';
+import { cardIcon } from './icons-card.js?v=367';
+import { lifeIcon } from './icons-life.js?v=367';
+import { iconHD } from './icons-hd.js?v=367';
 import { FOODWEB, PRODUCERS } from '../data/foodweb.js';
+import { ONLY_YOUNG, preyLabel } from '../data/prey-age.js';
 import { GOODS } from '../data/harvest.js';
 
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -62,8 +63,8 @@ export function planSteps(text) {
 }
 
 // ---- comida y cosas guardadas ----
-const FOOD = { pasto: 'grass', hojas: 'leaf', frutos: 'fruit', bayas: 'berry', semillas: 'seed', nectar: 'flower', algas: 'algae', plancton: 'algae', miel: 'honey', huevos: 'egg', cultivos: 'wheat', sangre: 'blood', carroña: 'bone' };
-const SHORT = { frutos: 'Frutos', nectar: 'Néctar', plancton: 'Plancton', miel: 'Miel', huevos: 'Huevos', sangre: 'Sangre', hojas: 'Hojas', carroña: 'Carroña' };
+const FOOD = { pasto: 'grass', hojas: 'leaf', frutos: 'fruit', bayas: 'berry', semillas: 'seed', nectar: 'flower', algas: 'algae', plancton: 'algae', miel: 'honey', huevos: 'egg', alevines: 'fish', cultivos: 'wheat', sangre: 'blood', carroña: 'bone' };
+const SHORT = { frutos: 'Frutos', nectar: 'Néctar', plancton: 'Plancton', miel: 'Miel', huevos: 'Huevos', alevines: 'Alevines', sangre: 'Sangre', hojas: 'Hojas', carroña: 'Carroña' };
 const THINGS = { berries: ['berry'], bread: ['bread'], wheat: ['wheat'], meat: ['meat'], fish: ['fish'], milk: ['milk'], egg: ['egg'], honey: ['honey'], fat: ['sack', '#e8d8a0'], mead: ['milk', '#e8a83a'], beer: ['milk', '#d8b04a'], oil: ['milk', '#d8c23c'],
   wood: ['log'], stone: ['rock'], iron: ['rock', '#c08a6a'], coal: ['rock', '#4c4c5a'], gold: ['rock', '#f0c040'], obsidian: ['rock', '#6a4c9a'], hide: ['sack'], bones: ['bone'], feather: ['tuft', '#a8c8dc'], wool: ['tuft'], cotton: ['tuft'], seeds: ['seed'], sunseed: ['seed'],
   axe: ['axe'], pick: ['axe'], ihoe: ['axe'], hoe: ['axe'], bhoe: ['axe'], whoe: ['axe'], spear: ['sword'], rod: ['log'], coat: ['sack', '#a8604a'], basket: ['sack', '#c08a4a'], chamomile: ['flower'], mint: ['leaf'], aloe: ['leaf'], walnut: ['seed'], coconut: ['fruit', '#b98a5a'] };
@@ -71,7 +72,7 @@ export const thingIcon = k => cardIcon(...(THINGS[k] ?? (GOODS[k] ? ['fruit', GO
 // El dibujo de lo que come: la planta, o el retrato del animal (pics: los de los animales grandes, que arma main.js).
 const PIC = { pfish: 'fish', 'piraña': 'piranha', carpa: 'fish', trucha: 'fish', sardina: 'fish', caballa: 'fish', lisa: 'fish', tadpole: 'frog', bee: 'hive', ant: 'anthill' };
 export const foodIcon = (k, pics = {}) => (FOOD[k] ? cardIcon(FOOD[k]) : THINGS[k] ? thingIcon(k) : null) ?? pics[k] ?? lifeIcon(PIC[k] ?? k) ?? iconHD(PIC[k] ?? k) ?? (GOODS[k] ? thingIcon(k) : cardIcon('meat'));
-export const foodName = k => SHORT[k] ?? cap((FOODWEB[k]?.name ?? PRODUCERS[k] ?? GOODS[k]?.name ?? k).toLowerCase());
+export const foodName = (k, eater) => ONLY_YOUNG[eater]?.[k] ? preyLabel(eater, k) : SHORT[k] ?? cap((FOODWEB[k]?.name ?? PRODUCERS[k] ?? GOODS[k]?.name ?? k).toLowerCase());
 // Su menú: cada comida una sola vez, con su dibujo; la favorita primero y, debajo del nombre, de quién la aprendió.
 // eats: lo que come su especie; t: sus gustos (fav, mom, seen, tried: ai/diet.js y ai/social.js); name: cómo se llama cada cosa.
 export function foodMenu(eats, t, pics, name = foodName, has = () => true) {

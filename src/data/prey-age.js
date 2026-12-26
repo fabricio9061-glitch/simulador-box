@@ -1,0 +1,21 @@
+import { FOODWEB, PRODUCERS } from './foodweb.js';
+
+// De esas presas, las que come solo de chicas: 'cría' (el pichón, el pollito) o 'chica' (todavía no creció del todo). La ficha lo dice así:
+// el tucán roba pichones de garza, nunca una garza grande. Si un cazador nuevo no puede con el adulto, va acá.
+export const ONLY_YOUNG = {
+  toucan: { heron: 'cría', parrot: 'cría' },                             // los pichones de los nidos solos
+  snake: { chicken: 'cría', tortoise: 'cría' },                          // una gallina grande no le entra
+  fox: { turtle: 'cría', tortoise: 'cría' },                             // con el caparazón todavía blando
+  crab: { turtle: 'cría' },
+  eagle: { turtle: 'cría', caiman: 'cría', tortoise: 'chica' },          // las tortugas grandes pesan demasiado
+  shark: { whale: 'cría' },
+  caiman: { caiman: 'cría' },                                            // con mucha hambre, las ajenas
+  duck: { carpa: 'chica' }, heron: { trucha: 'chica', piranha: 'chica' }, piranha: { carpa: 'chica' },
+  trucha: { trucha: 'chica', duck: 'cría' },
+};
+const KID = { heron: 'Pichón de garza', parrot: 'Pichón de loro', chicken: 'Pollito', duck: 'Patito', turtle: 'Tortuguita marina', tortoise: 'Tortuguita de tierra', caiman: 'Cocodrilito', whale: 'Ballenita' };
+// Cómo se llama lo que come esa especie, con la edad si es solo de chico.
+export const preyLabel = (hunter, prey) => {
+  const how = ONLY_YOUNG[hunter]?.[prey], name = FOODWEB[prey]?.name;
+  return !name ? PRODUCERS[prey] ?? null : how === 'cría' ? KID[prey] ?? `Cría de ${name.toLowerCase()}` : how ? `${name} chica` : name;
+};

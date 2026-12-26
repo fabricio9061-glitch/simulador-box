@@ -198,7 +198,7 @@ export function flyLife(w, grid, rng, tick, env) {
       const L = grid.lakes?.[b.home.L], k = homeKey(b.home), full = (larvae.get(k) ?? 0) >= roomAt(w, grid, b.home) * 1.5;
       if (L && (algaeOf(grid, L) < 0.1 || full) && (b.moved ?? 0) < 2 && Math.hypot(b.home.x - b.x, b.home.y - b.y) < 3) {
         const to = otherPond(grid, rng, b, L.id);
-        if (to) { b.home = to; b.moved = (b.moved ?? 0) + 1; b.layAt = tick + 200; b.why = full ? 'full' : 'bare'; continue; }   // se va a poner a otra laguna
+        if (to) { b.home = to; b.moved = (b.moved ?? 0) + 1; b.layAt = tick + 200; b.layWhy = full ? 'full' : 'bare'; continue; }   // se va a poner a otra laguna
       }
       if (L) { const at = shoreSpot(grid, rng, L, b.home.x, b.home.y, 8); if (at) b.lay = at; }
     }
@@ -206,7 +206,7 @@ export function flyLife(w, grid, rng, tick, env) {
     const n = 10 + Math.floor(rng() * 12);
     eggs.push({ x: home.t === 'shore' ? home.x : b.x, y: home.t === 'shore' ? home.y : b.y, n, home: home.t === 'shore' ? { ...home } : { t: home.t, e: home.e }, at: tick + Math.floor((0.7 + rng() * 0.6) * DAY), par: [snap(b), b.sp?.mi ? b.sp : snap(b)].filter(Boolean) });
     const k = homeKey(home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + n);
-    b.layAt = tick + Math.floor(0.8 * DAY); b.vf -= 0.15; b.lay = null; b.moved = 0; b.why = null;
+    b.layAt = tick + Math.floor(0.8 * DAY); b.vf -= 0.15; b.lay = null; b.moved = 0; b.layWhy = null;
   }
   if (!flies.length && !eggs.length && tick - (bl.flyCame ?? -1e9) > 2 * DAY) {   // no queda ninguna: llegan algunas de los campos de alrededor
     bl.flyCame = tick;

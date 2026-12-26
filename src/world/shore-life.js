@@ -26,7 +26,7 @@ import { blockedFrom } from '../ai/spoils.js';
 import { scared, die } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { algaeOf, eatAlgae } from './algae.js';
-import { FISH_ID } from '../data/foodweb.js';
+import { FISH_ID, eats } from '../data/foodweb.js';
 import { ate, mealFrac } from '../ai/diet.js';
 import { waveWant, waveStep, sandBall, baskWant, tally } from '../ai/wild-ethology.js';
 
@@ -453,7 +453,7 @@ export function shoreReact(w, grid, rng, list, tick, env, closest, seen) {
       scared(c, s.o.x, s.o.y, tick, s.o.id, 0.5);
       const p = seaNear(grid, c.x, c.y, 8); c.s = 'back'; c.sun = false; c.v = 0.012; c.tx = p?.[0] ?? c.x; c.ty = p?.[1] ?? c.y + 2;
     } else if (c.k === 'turtle' && c.young && c.s === 'run') {
-      const t = closest(c.x, c.y, 1, o => o.kind === 'hunter' && !o.asleep);
+      const t = closest(c.x, c.y, 1, o => o.kind === 'hunter' && !o.asleep && eats(o.id, 'turtle'));
       if (t && rng() < 0.3 && pounceOn(w, grid, t.o.e, c.x, c.y, tick, 12)) { hatchlingLost(grid, c, hunterName(w, t.o.e)); const n = w.get(t.o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.05); }
     }
   }
