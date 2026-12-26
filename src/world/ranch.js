@@ -3,7 +3,8 @@ import { BUILD, placePlan } from './build.js';
 import { lifeStage } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
 import { layEgg } from '../systems/reproduction.js';
-import { canPlow, nearDen } from './ground.js';
+import { fitPen, penGate, penTiles } from './pen-shape.js';
+import { fellYard, penYard } from './pen-yard.js';
 import { landField, wallMask, buildingsOf, behindDen } from './townplan.js';
 
 export const KEEP_CHICKENS = 8;   // con menos gallinas que esto, los huevos fecundados se dejan empollar
@@ -61,7 +62,7 @@ function pasture(grid, p) {
 // Cada medio día de juego: corrales al día, leche, y listas de trabajo para los aldeanos.
 export function ranchSystem(w, grid, tick) {
   if (tick % 50) return;
-  if (grid.pensVersion !== grid.buildVersion) { detectPens(grid); grid.pensVersion = grid.buildVersion; }
+  if (grid.pensVersion !== grid.buildVersion) { detectPens(grid); grid.pensVersion = grid.buildVersion; fellYard(grid, penYard(grid)); }
   for (const pen of grid.pens) pen.cows = 0;
   const hungry = [], hay = [], milkable = [], shearable = [], byPen = new Map();
   let chickens = 0;
@@ -121,7 +122,7 @@ export function penWithRoom(grid, x, y) {
 }
 
 // La aldea traza sola un corral (cerca con una puerta) cuando ya tiene gente para cuidarlo, y otro más cuando se llena.
-// El sitio: un rectángulo libre de 7x6 casillas cerca del pueblo y lejos de las camas, con la puerta mirando al centro.
+// El sitio: un claro cerca del pueblo, si se puede en su territorio, y lejos de las camas, con la puerta mirando al centro. La forma, en pen-shape.js.
 export function planPens(w, grid, village, tick, adults) {
   if (tick % 300 || village.auto === false || !village.center || adults < 4 || (village.huts?.length ?? 0) < 2) return null;
   const vid = village.id ?? 0, [cx, cy] = village.center;
@@ -129,36 +130,24 @@ export function planPens(w, grid, village, tick, adults) {
   const mine = grid.pens.filter(p => Math.hypot(p.gate % grid.w - cx, ((p.gate / grid.w) | 0) - cy) < 40);
   const want = 1 + (adults >= 14 ? 1 : 0) + (adults >= 26 ? 1 : 0);
   if (mine.length >= want || (mine.length && mine.some(p => p.cows < p.cap))) return null;   // el que hay todavía tiene lugar
-  const W = 7, H = 6;
-  const free = (x, y) => {
-    if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) return false;
-    const i = y * grid.w + x;
-    return canPlow(grid, x, y, false) && !nearDen(grid, x, y) && !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === 0 && !(grid.road?.[i] > 1) && grid.street?.[i] !== 2;
-  };
   const { D } = landField(grid, village.center, 40, village.id ?? 0), mask = wallMask(grid, village), homes = buildingsOf(grid, village), G = grid.w, spots = [];
   for (let oy = cy - 30; oy <= cy + 30; oy++) for (let ox = cx - 30; ox <= cx + 30; ox++) {   // cerca caminando, con pasto, sin comerse el campo ni la calle
-    const mx = ox + 3, my = oy + 3, d = grid.inside(mx, my) ? D[my * G + mx] : Infinity;
+    const mx = ox, my = oy, d = grid.inside(mx, my) ? D[my * G + mx] : Infinity;
     if (d === Infinity || d < 7) continue;
-    let s = d + (mask && !mask[my * G + mx] ? 8 : 0) + behindDen(grid, village.center, mx, my), home = Infinity;
+    let s = d + (mask && !mask[my * G + mx] ? 8 : 0) + (grid.terr && grid.terr[my * G + mx] !== vid ? 10 : 0) + behindDen(grid, village.center, mx, my), home = Infinity;
     for (const [x, y, kind] of homes) { const g = Math.max(Math.abs(x - mx), Math.abs(y - my)); home = Math.min(home, g); if (kind === 'hut' && g < 7) s += (7 - g) * 3; }   // el olor, lejos de las camas
     if (home > 10) s += (home - 10) * 2;
     for (const [x, y] of village.fields ?? []) s += Math.max(0, 11 - Math.hypot(x - mx, y - my)) * 4;
     for (const p of mine) s += Math.max(0, Math.hypot(p.gate % G - mx, ((p.gate / G) | 0) - my) - 9) * 0.4;   // un corral al lado del otro
     spots.push([s - (grid.grassMax(my * G + mx) > 0.8 ? 3 : 0), ox, oy]);
   }
-  for (const [, ox, oy] of spots.sort((a, b) => a[0] - b[0])) {
-    let ok = true;
-    for (let y = oy - 1; y <= oy + H && ok; y++) for (let x = ox - 1; x <= ox + W && ok; x++) if (!free(x, y)) ok = false;   // con una casilla de aire alrededor
-    if (!ok) continue;
-    const gx = cx < ox ? ox : cx > ox + W - 1 ? ox + W - 1 : ox + (W >> 1), gy = gx === ox || gx === ox + W - 1 ? oy + (H >> 1) : cy < oy ? oy : oy + H - 1;
-    for (let y = oy; y < oy + H; y++) for (let x = ox; x < ox + W; x++) {   // despejan el terreno: sin árboles ni tocones adentro
-      const j = y * grid.w + x;
-      if (grid.tree?.[j] || grid.treeCutUntil?.[j]) { grid.tree[j] = 0; grid.treeCutUntil[j] = 0; grid.cleared[j] = 1; grid.planted[j] = 0; grid.treeVersion++; }
-    }
-    for (let y = oy; y < oy + H; y++) for (let x = ox; x < ox + W; x++) {
-      if (x !== ox && x !== ox + W - 1 && y !== oy && y !== oy + H - 1) continue;      // solo el borde
-      placePlan(grid, x, y, x === gx && y === gy ? BUILD.GATE : BUILD.FENCE, vid);
-    }
+  spots.sort((a, b) => a[0] - b[0]);
+  for (const small of [false, true]) for (const [, ox, oy] of spots) {       // sin un claro grande, uno más chico
+    const f = fitPen(grid, ox, oy, undefined, small ? 40 : 6, small);                                         // una forma despareja que entre ahí, con una casilla de aire alrededor
+    if (!f) continue;
+    const g = penGate(f, ox, oy, [cx, cy]), t = penTiles(grid, f, ox, oy), gate = (oy + g[1]) * G + ox + g[0];
+    fellYard(grid, t.yard);                                                  // despejan el terreno: sin árboles ni tocones adentro, ni una copa que tape la cerca
+    for (const i of t.ring) placePlan(grid, i % G, (i / G) | 0, i === gate ? BUILD.GATE : BUILD.FENCE, vid);
     return 'La aldea trazó un corral para criar animales';
   }
   return null;

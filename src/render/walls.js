@@ -40,6 +40,22 @@ function fence(mask, v, snow) {
     const top = v % 3 === 1 ? -2 : -1; pole(a, 6, top, g, 3); a.box(6, top, 3, 1, M.log, 4.8); a.sky(6, top, 3); a.box(6, 3, 3, 1, M.rope, 2.4); S(8, g - 1, 4, 2);
   });
 }
+// La misma cerca donde dobla: va de un lado de la casilla al otro por una curva (de p a q, con el codo en k), con el poste en el medio.
+// Los puntos son del suelo: el travesaño de arriba va 8 más alto y el de abajo, 4.
+function bend(p, q, k, open, v, snow) {
+  return art(`B|${p}|${q}|${k}|${v}`, open, snow, (a, S) => {
+    const pts = [], N = 40, at = t => [0, 1].map(j => (1 - t) * (1 - t) * p[j] + 2 * t * (1 - t) * k[j] + t * t * q[j]);
+    for (let n = 0; n <= N; n++) { const [x, y] = at(n / N), [x2, y2] = at(n / N + 0.02); pts.push([Math.min(15, Math.floor(x)), Math.round(y), Math.abs(x2 - x) < Math.abs(y2 - y) * 0.7]); }
+    pts.sort((m, n) => m[1] - n[1]);                                          // lo de atrás primero
+    for (const [x, y, steep] of pts) S(steep ? x + 3 : x, y, 1, 1);
+    for (const h of [4, 8]) for (const [x, y, steep] of pts) {
+      const t = 4 + (vnoise(x / 2.4, y / 2.4 + h + v * 3, 75) > 0.66 ? -0.8 : 0);
+      if (!steep || !a.has(x, y - h)) a.put(x, y - h, M.log, t); if (steep) a.put(x + 1, y - h, M.log, 1.8); else { a.put(x, y - h + 1, M.log, 1.8); a.sky(x, y - h, 1); }
+    }
+    const [mx, my] = at(0.5), x = Math.floor(mx) - 1, g = Math.round(my), top = g - (v % 3 === 1 ? 12 : 11);
+    pole(a, x, top, g, 3); a.box(x, top, 3, 1, M.log, 4.8); a.sky(x, top, 3); a.box(x, g - 7, 3, 1, M.rope, 2.4); S(x + 2, g - 1, 4, 2);
+  });
+}
 // ---- puerta de tablas con travesaño en diagonal ----
 function gate(vertical, snow) {
   return art(`G|${vertical ? 1 : 0}`, vertical ? 0 : 10, snow, (a, S) => {
@@ -127,12 +143,37 @@ function wallGate(snow) {
 // Lo que hay trazado en una casilla, si los planos se ven: una cerca no se estira hacia un tramo escondido.
 const planAt = (grid, j) => (settings.plans ? grid.plan[j] : 0);
 const WALLISH = v => v === 1 || v === 2 || v === 3 || v === 11;
+// Por dónde pasa la cerca de una casilla a la otra. Una cerca que dobla de a una casilla se ve en escalones: acá se busca cómo sigue
+// para cada lado hasta la primera esquina, y el cruce se corre para que todo el tramo quede como una sola línea inclinada, o como
+// un arco si las dos esquinas doblan para el mismo lado. Contra una puerta o una muralla cruza siempre por el medio.
+const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]], bits = m => [0, 1, 2, 3].filter(d => m >> d & 1);
+const kindAt = (grid, x, y) => { if (!grid.inside(x, y)) return 0; const j = y * grid.w + x; return WALLISH(grid.built[j]) ? grid.built[j] : WALLISH(planAt(grid, j)) ? planAt(grid, j) : 0; };
+const waysAt = (grid, x, y) => { if (kindAt(grid, x, y) !== 1) return null; const d = [0, 1, 2, 3].filter(k => kindAt(grid, x + DIR[k][0], y + DIR[k][1])); return d.length === 2 ? d : null; };
+function turnFrom(grid, x, y, d) {                                            // caminando hacia d: { n: casillas derechas, to: para dónde dobla (o null) }
+  for (let n = 0; n < 8; n++, x += DIR[d][0], y += DIR[d][1]) { const w = waysAt(grid, x, y); if (!w) return { n, to: null }; const o = w.find(k => k !== ((d + 2) & 3)); if (o !== d) return { n, to: o }; }
+  return { n: 8, to: null };
+}
+function crossing(grid, tx, ty, d) {                                          // el punto del lado d de la casilla, en puntos del suelo
+  const across = d & 1, [fx, fy] = d === 0 || d === 3 ? [tx + DIR[d][0], ty + DIR[d][1]] : [tx, ty];   // siempre desde la casilla de arriba o de la izquierda: las dos dan lo mismo
+  const mid = across ? 10 : 7.5, A = turnFrom(grid, fx, fy, across ? 3 : 0), B = turnFrom(grid, fx + (across ? 1 : 0), fy + (across ? 0 : 1), across ? 1 : 2);
+  let o = mid; const low = t => (across ? t === 0 : t === 3), a = A.n * 16 + 8, b = B.n * 16 + 8, end = t => (low(t) ? 0 : 16);
+  if (A.to != null && B.to != null) {
+    if (low(A.to) !== low(B.to)) { if (A.n + B.n <= 4) o = end(A.to) + (end(B.to) - end(A.to)) * a / (a + b); }
+    else o = mid + (low(A.to) ? -1 : 1) * (4 - 5 * Math.sin(Math.PI * a / (a + b)));
+  } else if ((A.to != null && !A.n && B.n) || (B.to != null && !B.n && A.n)) o = mid + (low(A.to != null && !A.n ? A.to : B.to) ? -1 : 1) * 1.5;
+  o = Math.round(o * 2) / 2;
+  return d === 0 ? [o, 0] : d === 2 ? [o, 16] : d === 1 ? [16, o] : [0, o];
+}
 // El dibujo de la pieza en la casilla i (o null si no es una cerca, puerta, empalizada o muro).
 export function wallArt(grid, i, kind, snow = 0) {
   const tx = i % grid.w, ty = (i / grid.w) | 0;
   const at = (dx, dy) => { const j = i + dy * grid.w + dx; return grid.inside(tx + dx, ty + dy) && (WALLISH(grid.built[j]) || WALLISH(planAt(grid, j))); };
   const mask = (at(0, -1) ? 1 : 0) | (at(1, 0) ? 2 : 0) | (at(0, 1) ? 4 : 0) | (at(-1, 0) ? 8 : 0);
   const n = (mask & 1) + (mask >> 1 & 1) + (mask >> 2 & 1) + (mask >> 3 & 1), v = (tx * 7 + ty * 13) % 6;
+  if (kind === 1 && n === 2) {
+    const [p, q] = bits(mask).map(d => crossing(grid, tx, ty, d)), m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], c = mask & 5 && mask & 10 ? (p[1] % 16 ? [q[0], p[1]] : [p[0], q[1]]) : m;
+    return bend(p, q, [Math.round(m[0] + (c[0] - m[0]) * 0.5), Math.round(m[1] + (c[1] - m[1]) * 0.5)], mask, v % 3, snow);
+  }
   if (kind === 1) return fence(mask, v % 3, snow);
   if (kind === 11) return palisade(mask, v, n <= 1 || (tx * 7 + ty * 13) % 9 === 0, snow);
   if (kind === 2) return wall(mask, v, n <= 1 || (tx * 7 + ty * 13) % 7 === 0, snow);

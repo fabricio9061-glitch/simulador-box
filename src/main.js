@@ -77,6 +77,7 @@ import { foodIn } from './ai/jobs/villager-jobs.js';
 import { lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
 import { planPens } from './world/ranch.js';
+import { roundPens } from './world/pen-shape.js';
 import { drawMind, drawCritterMind, drawMindPins, setWind } from './render/mind-overlay.js?v=376';
 import { feelingsSystem, feltText, critterFelt } from './world/feelings.js';
 import { statesOf, stateURL } from './render/status-icons.js?v=376';
@@ -2177,7 +2178,7 @@ function loadGame(data, quiet = false) {
     map = s.map; classify(map, params.sea);
     grid = new Grid(map); s.applyGrid(grid);
     world = s.world; clock.tick = s.tick; stats = s.stats; village = s.village; selected = null; thing = null; treesDrawn = -1;
-    if (village) { setRealms(village); freeStrangers(world, village, clock.tick); territorySystem(grid, village, 0, true); paintFactions(world, village); }
+    if (village) { setRealms(village); freeStrangers(world, village, clock.tick); roundPens(world, grid, [village, ...(village.rivals ?? [])]); territorySystem(grid, village, 0, true); paintFactions(world, village); }
     if (!grid.fish) initFish(grid);
     if (!grid.ore) initOres(grid);
     map.caves = grid.caves;                                            // para que el terreno pinte la roca alrededor

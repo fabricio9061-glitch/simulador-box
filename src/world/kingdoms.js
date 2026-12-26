@@ -49,7 +49,7 @@ export function foundRivals(w, grid, rng, village, count = 2) {
 export const territoryRadius = v => Math.min(48, 12 + (v.huts?.length ?? 0) * 1.6);   // crece con cada vivienda
 const standing = (grid, v) => {                                        // lo que ya está en pie: cuando se termina una obra o un tramo de muralla, la frontera se rehace
   const ring = v.wallTiles ?? [], up = ring.reduce((n, i) => n + (grid.built[i] ? 1 : 0), 0);
-  return `${buildingsOf(grid, v).filter(b => b[3] != null).length}/${ring.length ? Math.floor(up / ring.length * 10) : 0}`;
+  return `${(grid.pens ?? []).map(p => p.gate)}/${buildingsOf(grid, v).filter(b => b[3] != null).length}/${ring.length ? Math.floor(up / ring.length * 10) : 0}`;
 };
 export function territorySystem(grid, village, tick, force = false, redo = false) {      // redo: aunque la clave sea la misma (una casa nueva del otro lado, encroach.js)
   if (!force && tick % 600) return;
