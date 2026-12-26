@@ -24,6 +24,7 @@ import { floatText } from '../core/fx.js';
 import { bugLifeStep } from './insect-life.js';
 import { flyStep, flyLife } from './flies.js';
 import { tiredRest } from './tired.js';
+import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';
 import { fallIn, floatStep, driftStep } from './fly-water.js';
 import { mindTick, release, die, notices, fleeScale, scared, mindOfC } from './critter-mind.js';
 import { flowerClash, isTall } from './flower-room.js';
@@ -161,7 +162,7 @@ function hiveSpot(grid, rng, x, y, rMin, rMax) {
   let best = null, bs = -1;
   for (let k = 0; k < 160; k++) {
     const a = rng() * 6.283, r = rMin + rng() * (rMax - rMin), tx = Math.round(x + Math.cos(a) * r), ty = Math.round(y + Math.sin(a) * r);
-    if (!grid.inside(tx, ty) || !hiveTree(grid, ty * grid.w + tx)) continue;
+    if (!grid.inside(tx, ty) || !hiveTree(grid, ty * grid.w + tx) || coldTile(grid, tx, ty)) continue;
     if ((grid.hives ?? []).some(h => Math.hypot(h.x - tx, h.y - ty) < 6)) continue;
     const s = flowersAround(grid, tx, ty, 5) + rng() * 3 + (openFront(grid, ty * grid.w + tx) ? 8 : 0);
     if (s > bs) { bs = s; best = [tx, ty]; }
@@ -173,7 +174,7 @@ export function initHives(grid, rng = Math.random) {
   grid.hives = [];
   for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
     const i = y * W + x;
-    if (hash(x, y, seed + 810) > 0.12 || !hiveTree(grid, i)) continue;
+    if (hash(x, y, seed + 810) > 0.12 || !hiveTree(grid, i) || coldTile(grid, x, y)) continue;
     const f = flowersAround(grid, x, y, 5);
     if (f >= 5) cand.push([x, y, f + hash(x, y, seed + 811) * 12 + (openFront(grid, i) ? 20 : 0)]);
   }
@@ -275,7 +276,7 @@ const fly = (b, tx, ty, tz, v) => {
   b.x += dx / d * v; b.y += dy / d * v; b.z += dz / d * v; return false;
 };
 const tileOfB = (grid, b) => Math.min(grid.h - 1, Math.max(0, Math.floor(b.y))) * grid.w + Math.min(grid.w - 1, Math.max(0, Math.floor(b.x)));
-const grassy = (grid, i) => grid.map.bio[i] >= FIRST_LAND && grid.grass[i] > 0.25 && !grid.tree[i] && !grid.built[i] && !(grid.lakeId?.[i] >= 0) && !(grid.lava?.[i] > 0.02) && !grid.cone?.[i];
+const grassy = (grid, i) => grid.map.bio[i] >= FIRST_LAND && grid.map.bio[i] !== B.frost && grid.grass[i] > 0.25 && !grid.tree[i] && !grid.built[i] && !(grid.lakeId?.[i] >= 0) && !(grid.lava?.[i] > 0.02) && !grid.cone?.[i];
 
 // Flor con néctar cerca de (x, y) para una abeja o mariposa: al azar entre las mejores.
 function flowerNear(grid, rng, x, y, r, minNectar) {
@@ -304,7 +305,7 @@ const perchable = (grid, x, y) => {
   x = Math.floor(x); y = Math.floor(y);
   if (!grid.inside(x, y)) return false;
   const i = y * grid.w + x;
-  return grid.map.bio[i] >= FIRST_LAND && !grid.lakeWet?.[i] && !grid.fire?.[i] && grid.terrainPassable(x, y);
+  return grid.map.bio[i] >= FIRST_LAND && grid.map.bio[i] !== B.frost && !grid.lakeWet?.[i] && !grid.fire?.[i] && grid.terrainPassable(x, y);
 };
 // La tierra firme más cercana a (x, y), en anillos.
 function landNear(grid, x, y, R) {
@@ -527,8 +528,9 @@ export function insectSystem(w, grid, rng, tick) {
     if (b.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
     if (bugOut(grid, b)) continue;                                      // cayó al agua: patalea hasta la orilla (anywhere.js)
     if (b.k === 'fly' && b.s === 'float') { floatStep(grid, b, tick, rng); continue; }   // atrapada en el agua (fly-water.js)
+    if (bugChill(grid, b, tick)) { if (b.k === 'fly' && !b.gone) fallIn(grid, b); continue; }   // en la nieve se entumece (bug-cold.js)
     if (tiredRest(b, grid)) { if (b.k === 'fly') fallIn(grid, b); continue; }   // sin energía: posado en el suelo, descansando (tired.js)
-    if (b.k === 'bee') beeStep(grid, rng, b, tick, beeTime);
+    if (b.k === 'bee') beeStep(grid, rng, b, tick, beeTime && !coldTile(grid, b.hv.x, b.hv.y));   // con el panal en la nieve no salen: se dan calor adentro
     else if (b.k === 'butterfly') butterflyStep(grid, rng, b, tick, butterTime);
     else if (b.k === 'fly') { flyStep(w, grid, rng, b, tick, flyEnv); if (!b.gone) fallIn(grid, b); }
     else if (b.k === 'ant') antStep(w, grid, rng, b, tick);
@@ -703,7 +705,7 @@ function reactions(w, grid, rng, bugs, tick) {
       td = d; threat = p; who = w.get(e, 'Species').id;
     }
     if (!b.gone && threat) scared(b, threat.x, threat.y, tick, who, 0.4);
-    if (!b.gone && threat && b.tired) { /* rendido: no le dan las alas ni las patas para escapar */ }
+    if (!b.gone && threat && (b.tired || isNumb(b))) { /* rendido: no le dan las alas ni las patas para escapar */ }
     else if (!b.gone && threat && b.k === 'fly') { b.s = 'buzz'; b.t = 0; }   // la mosca posada levanta vuelo
     else if (!b.gone && threat && fly) { b.s = 'fly'; b.alt = 0.9; b.tx = b.x + (b.x - threat.x) * 4; b.ty = b.y + (b.y - threat.y) * 4; b.f = -1; }   // la mariposa levanta vuelo
     else if (!b.gone && threat && b.s === 'sit' && b.k !== 'caterpillar') hop(grid, rng, b, threat);   // la oruga no puede escapar
@@ -748,6 +750,7 @@ function butterflyDoing(grid, b) {
   const h = hourOf(grid.tickNow ?? 0), wet = grid.weather === 'rain' || grid.weather === 'snow';
   const why = wet ? 'con la lluvia no vuela' : h >= 18.5 || h < 5 ? 'de noche no vuela'
     : h < 8 ? 'espera que el sol la caliente para volar' : '';
+  if (coldBug(b)) return coldBug(b);
   if (b.tired) return 'rendida: descansa en el suelo hasta recuperarse';
   if (b.s === 'sit') return why ? `posada${fl ? ` en ${fl}` : ''} con las alas cerradas: ${why}` : fl ? `tomando néctar en ${fl}` : b.srch ? 'descansando al sol: por acá no encontró flores' : 'posada, tomando sol';
   return fl ? `volando a ${fl}` : b.srch ? 'buscando flores' : 'revoloteando';
@@ -757,10 +760,10 @@ export function bugInfo(grid, best) {
   if (best.k === 'butterfly') return `<strong>${BUTTERFLIES[best.c].name}</strong>${butterflyDoing(grid, best)} · Toma néctar y de paso poliniza las flores. Vive pocos días; posada, la cazan las ranas, los patos, las gallinas y las golondrinas`;
   if (best.k === 'ant') return best.s === 'wing' ? `<strong>Reina alada</strong>Vuelo nupcial: sale del ${best.a.name} a fundar un hormiguero nuevo`
     : `<strong>Hormiga obrera</strong>Del ${best.a.name} · ${best.s === 'swarm' ? '¡defendiendo el hormiguero!' : best.sc ? (best.sc.back ? (best.sc.found ? 'encontró comida: vuelve dejando rastro' : 'vuelve al nido sin nada') : 'explorando sola, buscando comida') : best.carry ? `llevando ${FOOD_OF[best.a.target?.kind] ?? 'comida'} al hormiguero` : best.a.target ? `yendo a buscar ${FOOD_OF[best.a.target.kind]}` : 'explorando'}`;
-  if (best.k === 'fly') return `<strong>Mosca</strong>${best.s === 'float' ? '¡cayó al agua! Tiene las alas pegadas a la superficie y patalea para llegar a la orilla' : best.dryAt > (grid.tickNow ?? 0) ? 'salió del agua: se está secando las alas' : best.s === 'rest' ? (grid.weather === 'rain' ? 'escondida de la lluvia' : 'posada, quieta') : best.perch ? 'volando a esconderse' : best.home?.t === 'carcass' ? 'sobre un cadáver: come la carne y pone ahí sus huevos' : best.home?.t === 'herd' ? 'alrededor del ganado: le chupa el sudor y la sangre' : best.home?.t === 'shore' ? (best.why && Math.hypot(best.home.x - best.x, best.home.y - best.y) > 3 ? `volando a otra laguna a poner sus huevos: ${best.why === 'full' ? 'el agua de donde estaba ya tiene demasiadas larvas' : 'en el agua de donde estaba no quedan algas para las larvas'}` : best.sex === 'F' && best.sp ? 'en la nubecita de la orilla: ya se apareó y pone sus huevos en el agua, donde las larvas comen algas' : 'en la nubecita de la orilla: sus larvas crecen en el agua comiendo algas') : 'buscando dónde comer'} · Vive pocos días. La cazan las ranas, las golondrinas y los murciélagos; si cae al agua, se la comen los peces`;
+  if (best.k === 'fly') return `<strong>Mosca</strong>${best.s !== 'float' && coldBug(best) ? coldBug(best) : best.s === 'float' ? '¡cayó al agua! Tiene las alas pegadas a la superficie y patalea para llegar a la orilla' : best.dryAt > (grid.tickNow ?? 0) ? 'salió del agua: se está secando las alas' : best.s === 'rest' ? (grid.weather === 'rain' ? 'escondida de la lluvia' : 'posada, quieta') : best.perch ? 'volando a esconderse' : best.home?.t === 'carcass' ? 'sobre un cadáver: come la carne y pone ahí sus huevos' : best.home?.t === 'herd' ? 'alrededor del ganado: le chupa el sudor y la sangre' : best.home?.t === 'shore' ? (best.why && Math.hypot(best.home.x - best.x, best.home.y - best.y) > 3 ? `volando a otra laguna a poner sus huevos: ${best.why === 'full' ? 'el agua de donde estaba ya tiene demasiadas larvas' : 'en el agua de donde estaba no quedan algas para las larvas'}` : best.sex === 'F' && best.sp ? 'en la nubecita de la orilla: ya se apareó y pone sus huevos en el agua, donde las larvas comen algas' : 'en la nubecita de la orilla: sus larvas crecen en el agua comiendo algas') : 'buscando dónde comer'} · Vive pocos días. La cazan las ranas, las golondrinas y los murciélagos; si cae al agua, se la comen los peces`;
   if (best.k === 'caterpillar') return `<strong>Oruga de ${BUTTERFLIES[best.c ?? 0].name.toLowerCase()}</strong>${best.s === 'pupa' ? 'en su capullo, colgada de un tallo: se está volviendo mariposa' : 'comiendo hojas y pasto'} · En unos días se encierra en un capullo y sale mariposa. Las gallinas y los patos se las comen`;
-  if (best.k === 'cricket') return `<strong>Grillo</strong>${(best.sing ?? 0) > (grid.tickNow ?? 0) - 200 && best.s === 'sit' ? 'cantando: frota las alas para llamar a las hembras' : best.s === 'hop' ? 'saltando' : 'escondido en el pasto'} · De noche canta y come; lo cazan las gallinas y las ranas`;
-  return `<strong>Saltamontes${best.young ? ' (ninfa)' : ''}</strong>${DOING.hopper[best.s]} · si alguien se acerca, salta lejos; las gallinas y las ranas se los comen`;
+  if (best.k === 'cricket') return `<strong>Grillo</strong>${isNumb(best) ? coldBug(best) : (best.sing ?? 0) > (grid.tickNow ?? 0) - 200 && best.s === 'sit' ? 'cantando: frota las alas para llamar a las hembras' : best.s === 'hop' ? 'saltando' : 'escondido en el pasto'} · De noche canta y come; lo cazan las gallinas y las ranas`;
+  return `<strong>Saltamontes${best.young ? ' (ninfa)' : ''}</strong>${isNumb(best) ? coldBug(best) : DOING.hopper[best.s]}${isNumb(best) ? '' : ' · si alguien se acerca, salta lejos'}; las gallinas y las ranas se los comen`;
 }
 export function bugCounts(grid) {
   const c = { bee: 0, butterfly: 0, fly: 0, hopper: 0, ant: 0, cricket: 0, caterpillar: 0 };
