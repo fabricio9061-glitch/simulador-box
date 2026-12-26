@@ -6,8 +6,11 @@
 // Si a una especie se la comen toda (o el pasto y las flores no alcanzan), desaparece de la isla.
 import { TICKS_PER_DAY } from '../core/time.js';
 import { packFlyHome } from './flies.js';
+import { coldTile } from './bug-cold.js';
 
 const DAY = TICKS_PER_DAY;
+// Una casilla al azar de la muestra, que no esté en la nieve.
+const warmPick = (grid, list, rng) => { let i = 0; for (let k = 0; k < 8; k++) { i = list[Math.floor(rng() * list.length)]; if (!coldTile(grid, i % grid.w, (i / grid.w) | 0)) break; } return i; };
 const sexOf = rng => rng() < 0.5 ? 'M' : 'F';
 
 // Los padres de una puesta: la madre y el macho más cercano de su especie (lo que hace falta para heredar el carácter).
@@ -34,7 +37,7 @@ function seed(grid, rng, tick, h) {
   for (const [k, per] of [['hopper', 7], ['cricket', 5]]) {
     const pods = Math.max(3, Math.round(Math.max(room[k], k === 'hopper' ? 30 : 16) * 0.6 / per));
     for (let n = 0; n < pods && grid.grassSample?.length; n++) {
-      const i = grid.grassSample[Math.floor(rng() * grid.grassSample.length)];
+      const i = warmPick(grid, grid.grassSample, rng);
       bl.eggs.push({ k, x: i % grid.w + rng(), y: ((i / grid.w) | 0) + rng(), n: per, at: tick + Math.floor(rng() * 1.5 * DAY) });
     }
   }
@@ -68,6 +71,7 @@ export function bugLifeStep(grid, rng, tick, h) {
   for (const e of bl.eggs) {
     if (e.done || e.at > tick) continue;
     e.done = true;
+    if (coldTile(grid, e.x, e.y)) continue;                              // enterrados en la nieve, se helaron
     const k = e.k === 'butterfly' ? 'caterpillar' : e.k, crowd = have[k] / Math.max(1, room[k]);
     const n = Math.round(e.n * (crowd >= 1 ? 0.1 : 1 - crowd * 0.7));      // cuanto más lleno, menos sobreviven
     for (let q = 0; q < n; q++) {
@@ -88,7 +92,7 @@ export function bugLifeStep(grid, rng, tick, h) {
     const pool = k === 'butterfly' ? grid.bloomSample : grid.grassSample;
     if (!pool?.length) continue;
     A[k] = tick;
-    const i = pool[Math.floor(rng() * pool.length)];
+    const i = warmPick(grid, pool, rng);
     for (let q = 0; q < 6; q++) { const b = h[k](i % grid.w + rng() * 2, ((i / grid.w) | 0) + rng() * 2, null, tick, rng); b.young = false; b.sex = q % 2 ? 'M' : 'F'; bugs.push(b); }
   }
   // las ninfas crecen en unos días
@@ -106,7 +110,7 @@ export function packBugs(grid) {
   return {
     life: grid.bugLife ? { ...grid.bugLife, eggs: grid.bugLife.eggs.map(e => ({ ...e, x: r(e.x), y: r(e.y) })), flyEggs: (grid.bugLife.flyEggs ?? []).map(e => ({ ...e, x: r(e.x), y: r(e.y), home: e.home.t === 'shore' ? e.home : { t: 'carcass', e: -1 } })) } : null,
     list: (grid.bugs ?? []).filter(b => KEEP.has(b.k) && !b.gone).map(b => ({ k: b.k, x: r(b.x), y: r(b.y), sex: b.sex, young: b.young || undefined, born: b.born, dies: b.dies, c: b.c, laid: b.laid || undefined, layAt: b.layAt,
-      mi: b.mi, mem: b.mem && JSON.parse(JSON.stringify(b.mem)), age: b.age, agemax: b.agemax, vf: b.vf, vh: b.vh, home: b.k === 'fly' ? packFlyHome(b.home) : undefined, wt: b.s === 'float' ? b.wt : undefined, sp: b.k === 'fly' && b.sp ? { ...b.sp } : undefined })),   // sp: el esperma que guarda la hembra   // su carácter, lo que recuerda y su edad
+      mi: b.mi, mem: b.mem && JSON.parse(JSON.stringify(b.mem)), age: b.age, agemax: b.agemax, vf: b.vf, vh: b.vh, home: b.k === 'fly' ? packFlyHome(b.home) : undefined, wt: b.s === 'float' ? b.wt : undefined, cold: b.cold ? Math.round(b.cold * 1000) / 1000 : undefined, sp: b.k === 'fly' && b.sp ? { ...b.sp } : undefined })),   // sp: el esperma que guarda la hembra   // su carácter, lo que recuerda y su edad
   };
 }
 export function unpackBugs(grid, data) {

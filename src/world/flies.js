@@ -12,6 +12,7 @@ import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { ringOf } from './critters.js';
 import { eatAlgae, algaeOf } from './algae.js';
+import { coldTile } from './bug-cold.js';
 import { settle, takesCover, rainHit, shelter, overWater } from './fly-water.js';
 
 const DAY = TICKS_PER_DAY;
@@ -44,6 +45,7 @@ function shoreSpot(grid, rng, L, x, y, r) {
   let best = null, bd = 1e9;
   for (let k = 0; k < 12; k++) {
     const i = ring[Math.floor(rng() * ring.length)], px = i % grid.w + 0.5, py = ((i / grid.w) | 0) + 0.5, d = Math.hypot(px - x, py - y);
+    if (coldTile(grid, px, py)) continue;
     if (d < r) return { t: 'shore', L: L.id, x: px, y: py };
     if (d < bd) { bd = d; best = { t: 'shore', L: L.id, x: px, y: py }; }
   }
@@ -56,7 +58,7 @@ function otherPond(grid, rng, b, skip, far = 45) {
     if (L.sea || L.id === skip || L.level <= 8) continue;
     const ring = ringOf(grid, L).tiles; if (!ring.length) continue;
     const i = ring[Math.floor(rng() * ring.length)], x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.5, d = Math.hypot(x - b.x, y - b.y);
-    if (d > far) continue;
+    if (d > far || coldTile(grid, x, y)) continue;
     const sc = rng() / (6 + d);
     if (sc > bs) { bs = sc; best = { t: 'shore', L: L.id, x, y }; }
   }
@@ -64,7 +66,8 @@ function otherPond(grid, rng, b, skip, far = 45) {
 }
 
 // Dónde está ahora su lugar (o null si ya no existe).
-function homePos(w, grid, h) {
+function homePos(w, grid, h) { const p = placeOf(w, grid, h); return p && !coldTile(grid, p[0], p[1]) ? p : null; }   // en la nieve no se queda: ni en un cadáver ni atrás del ganado
+function placeOf(w, grid, h) {
   if (!h) return null;
   if (h.t === 'carcass' || h.t === 'herd') {
     if (!w.has(h.e, 'Position') || (h.t === 'carcass' && !(w.get(h.e, 'Carcass')?.meat > 0.3)) || (h.t === 'herd' && w.has(h.e, 'Carcass'))) return null;
@@ -76,18 +79,18 @@ function homePos(w, grid, h) {
 // Busca un lugar nuevo: el cadáver más cercano, si no ganado, si no la orilla de una laguna.
 function findHome(w, grid, b, rng, far = 30) {
   let best = null, bd = far;
-  for (const e of w.query('Carcass', 'Position')) { if (w.get(e, 'Carcass').meat <= 1) continue; const p = w.get(e, 'Position'), d = Math.hypot(p.x - b.x, p.y - b.y); if (d < bd) { bd = d; best = { t: 'carcass', e }; } }
+  for (const e of w.query('Carcass', 'Position')) { if (w.get(e, 'Carcass').meat <= 1) continue; const p = w.get(e, 'Position'), d = Math.hypot(p.x - b.x, p.y - b.y); if (d < bd && !coldTile(grid, p.x, p.y)) { bd = d; best = { t: 'carcass', e }; } }
   if (best) return best;
   bd = far === 30 ? 18 : far;
   for (const e of w.query('Species', 'Position')) {
     if (!GRAZERS.has(w.get(e, 'Species').id) || w.has(e, 'Carcass')) continue;
-    const p = w.get(e, 'Position'), d = Math.hypot(p.x - b.x, p.y - b.y) * (0.8 + rng() * 0.4); if (d < bd) { bd = d; best = { t: 'herd', e }; }
+    const p = w.get(e, 'Position'), d = Math.hypot(p.x - b.x, p.y - b.y) * (0.8 + rng() * 0.4); if (d < bd && !coldTile(grid, p.x, p.y)) { bd = d; best = { t: 'herd', e }; }
   }
   let sd = far, shore = null;
   for (const L of grid.lakes ?? []) {
     if (L.sea || L.level <= 8) continue;
     const ring = ringOf(grid, L).tiles; if (!ring.length) continue;
-    for (let k = 0; k < 6; k++) { const i = ring[Math.floor(rng() * ring.length)], x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.5, d = Math.hypot(x - b.x, y - b.y); if (d < sd) { sd = d; shore = { t: 'shore', L: L.id, x, y }; } }
+    for (let k = 0; k < 6; k++) { const i = ring[Math.floor(rng() * ring.length)], x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.5, d = Math.hypot(x - b.x, y - b.y); if (d < sd && !coldTile(grid, x, y)) { sd = d; shore = { t: 'shore', L: L.id, x, y }; } }
   }
   if (shore && (!best || sd < bd * 1.3 || rng() < 0.5)) return shore;
   return best;
@@ -218,6 +221,7 @@ export function flyLife(w, grid, rng, tick, env) {
   for (const e of eggs) {
     if (e.done || e.at > tick) continue;
     e.done = true;
+    if (coldTile(grid, e.x, e.y)) continue;                              // en la nieve los huevos se hielan
     let food = 1;                                                        // las larvas comen: la carne del cadáver o las algas del agua
     if (e.home.t === 'carcass') { const c = w.has(e.home.e, 'Carcass') ? w.get(e.home.e, 'Carcass') : null; if (c) c.meat = Math.max(0, c.meat - e.n * 0.05); else food = 0.5; }   // se comieron la carne (o ya se pudrió y se enterraron como pupas)
     else if (e.home.t === 'shore') { const L = grid.lakes?.[e.home.L]; food = L && eatAlgae(grid, L, e.n * 0.02) ? 1 : 0; }   // sin algas, las larvas se mueren de hambre
