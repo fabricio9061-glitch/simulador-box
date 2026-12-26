@@ -2,7 +2,7 @@
 // construir, los aldeanos miran qué hay: nadie ara encima de la cueva de un oso ni levanta la casa al lado de su puerta.
 import { B } from './biomes.js';
 import { CASTLE, CASTLE_AIR, HOUSE, waterIn } from './dry-land.js';
-import { nearRock, rockMass } from '../render/mountain.js?v=349';   // la forma de la sierra (cuentas, no dibujo)
+import { nearRock, rockMass } from '../render/mountain.js?v=350';   // la forma de la sierra (cuentas, no dibujo)
 import { findPath } from '../ai/pathfinding.js';
 
 // El dibujo de la cueva ocupa 5 casillas de ancho y 3 de alto (de c.y - 2 a c.y), con la boca hacia abajo.
