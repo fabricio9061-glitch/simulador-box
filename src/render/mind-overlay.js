@@ -57,7 +57,8 @@ export const setWind = wd => { WIND = wd; };
 
 // Qué ícono y qué cartel lleva cada recuerdo de comida: según lo que comió ahí (o lo que suele comer su especie).
 const PLANT = { pasto: ['grass', 'Buen pasto acá'], bayas: ['berry', 'Comió bayas acá'], miel: ['honey', 'Miel acá'], campo: ['wheat', 'Comió del campo acá'],
-  hojas: ['leaf', 'Comió hojas acá'], frutos: ['berry', 'Comió frutos acá'], semillas: ['wheat', 'Semillas acá'], nectar: ['flower', 'Néctar acá'], algas: ['leaf', 'Algas acá'], cultivos: ['wheat', 'Comió del campo acá'] };
+  hojas: ['leaf', 'Comió hojas acá'], frutos: ['berry', 'Comió frutos acá'], semillas: ['wheat', 'Semillas acá'], nectar: ['flower', 'Néctar acá'], algas: ['leaf', 'Algas acá'], cultivos: ['wheat', 'Comió del campo acá'], huevos: ['meat', 'Comió huevos acá'], alevines: ['fish', 'Comió alevines acá'],
+  'carroña': ['meat', 'Comió carroña acá'], escondite: ['meat', 'Escondió su presa acá'], despensa: ['wheat', 'Su despensa'] };
 const BUG = new Set(['bee', 'butterfly', 'ant', 'fly', 'cricket', 'caterpillar', 'hopper', 'firefly', 'mosquito', 'beetle']);
 const BUGS = { has: k => BUG.has(k) || !!FOODWEB[k]?.bug };
 // (un pez: lo que pescó un pato, una garza, un cocodrilo...)

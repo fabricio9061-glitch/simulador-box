@@ -124,6 +124,6 @@ export const SPECIES = {
 for (const [id, sp] of Object.entries(SPECIES)) {
   if (!FOODWEB[id] || !sp.prey) continue;
   const ids = Object.keys(SPECIES);
-  sp.prey = preyIn(id, ids).filter(b => b !== 'human');
+  sp.prey = preyIn(id, ids).filter(b => b !== 'human' && !sp.preyYoung?.includes(b));   // (preyYoung: de esos, solo las crías)
   if (eats(id, 'human')) sp.hungryPrey = ['human'];
 }

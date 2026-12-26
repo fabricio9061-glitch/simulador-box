@@ -4,6 +4,7 @@
 // animan a probar presas nuevas; si le va bien, la suma a su menú.
 import { GOOD_FOOD_LIST, GOOD_NAMES } from '../data/harvest.js';
 import { FOODWEB, PRODUCERS, FISH_ID } from '../data/foodweb.js';
+import { preyLabel } from '../data/prey-age.js';
 
 // Kilos de comida que da cada presa (más o menos, lo que se come de verdad) y lo que necesita comer cada cazador por día.
 export const KG = {
@@ -33,7 +34,7 @@ function tastes(c, id = idOf(c)) {
   if (c.taste) return c.taste;
   const prey = id === 'human' ? Object.keys(HUMAN_FOODS) : dietOf(id).filter(b => FOODWEB[b] || b === 'carroña' || PRODUCERS[b]);
   const seed = c.uid ?? c.e ?? Math.floor(Math.random() * 1e6);
-  const main = prey.filter(b => b !== 'carroña' && b !== 'sangre' && !((FOODWEB[b]?.level ?? 0) >= 3)).slice(0, 4);   // la favorita sale de lo que más come su especie (otro cazador, nunca)
+  const main = prey.filter(b => b !== id && b !== 'carroña' && b !== 'sangre' && !((FOODWEB[b]?.level ?? 0) >= 3)).slice(0, 4);   // la favorita sale de lo que más come su especie (otro cazador, nunca)
   const fav = main[Math.floor(hash(seed, 3) * main.length)] ?? null;
   const like = {};
   for (const b of prey) like[b] = Math.round((0.8 + hash(seed, b.length * 7 + b.charCodeAt(0)) * 0.4) * ((FOODWEB[b]?.level ?? 0) >= 3 ? 0.5 : 1) * 100) / 100;   // otro cazador: se defiende y compite; tienta menos
@@ -65,7 +66,7 @@ function newFav(t) {
 export function dietText(c, id = idOf(c)) {
   const eats = dietOf(id);
   if (!eats.length) return '';
-  const list = eats.map(b => NAMES(b)).join(', ');
+  const list = eats.map(b => preyLabel(id, b)?.toLowerCase() ?? b).join(', ');
   const t = c ? tastes(c, id) : null, fav = t?.fav ? NAMES(t.fav) : null;
   const tried = t ? Object.keys(t.tried ?? {}).map(NAMES) : [];
   return `Come: ${list}.${fav ? ` Su favorita: ${FOODWEB[t.fav] ? plural(fav) : fav}.` : ''}${tried.length ? ` Aprendió a comer: ${tried.join(', ')}.` : ''}${copiedText(t, NAMES)}`;
