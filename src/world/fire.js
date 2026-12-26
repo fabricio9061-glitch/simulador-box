@@ -6,6 +6,7 @@ import { FARM } from './farm.js';
 import { BUILD, placePlan } from './build.js';
 import { singe } from './sear.js';
 import { burnCritters } from './fire-life.js';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=360';
 
 // Incendios: en verano, durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
 // salta a los árboles vecinos y, al apagarse, deja un tocón y el suelo quemado. La lluvia y la nieve lo apagan
@@ -39,7 +40,7 @@ export function structures(w, grid) {
   if (!w) return m;
   for (const e of w.query('Structure', 'Position')) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), ax = Math.floor(p.x), ay = Math.floor(p.y);
-    const fireproof = FIREPROOF.has(st.kind) || !!st.hall, stone = STONE.has(st.kind) || (st.kind === 'hut' && (st.level ?? 1) >= 3);
+    const fireproof = FIREPROOF.has(st.kind) || !!st.hall || (st.kind === 'ruin' && (st.how !== 'old' || st.wear > RUBBLE || FIREPROOF.has(st.was) || st.was === 'hall')), stone = STONE.has(st.was ?? st.kind) || ((st.was ?? st.kind) === 'hut' && (st.level ?? 1) >= 3);
     const s = { e, st, fireproof, stone, store: STORE.has(st.kind), ax, ay };
     const r = SMALL.has(st.kind) ? 0 : 1;
     for (let dy = -2 * r; dy <= 0; dy++) for (let dx = -r; dx <= r; dx++) if (grid.inside(ax + dx, ay + dy)) { const j = (ay + dy) * grid.w + ax + dx; if (!m.has(j) || (!dx && !dy)) m.set(j, s); }
@@ -119,13 +120,13 @@ function consume(w, grid, i, tick, s, news) {
     const kind = s.st.kind, who = s.st.owners?.length;
     for (const o of s.st.owners ?? []) if (w.get(o, 'Brain')?.inside) w.get(o, 'Brain').inside = false;   // los de adentro salen corriendo
     if (kind === 'tavern') for (const o of w.query('Person', 'Brain')) { const b = w.get(o, 'Brain'); if (b.inTavern && b.job?.tav === s.e) { b.inside = false; b.inTavern = false; } }
-    w.destroy(s.e); grid.blocked[s.ay * grid.w + s.ax] = 0; grid.buildVersion++; news.destroyed = true;
-    news.push(`El fuego destruyó ${ART[kind] ?? (kind === 'smithy' ? 'la herrería' : 'un edificio')}${who ? ` (${who === 1 ? 'su familia quedó' : `${who} personas quedaron`} sin techo)` : ''}`);
+    leaveRuin(w, grid, s.e, 'fire', tick); w.destroy(s.e); grid.blocked[s.ay * grid.w + s.ax] = 0; grid.buildVersion++; news.destroyed = true;
+    news.push(`El fuego destruyó ${ART[kind] ?? (kind === 'smithy' ? 'la herrería' : kind === 'ruin' ? 'lo que quedaba de un edificio abandonado' : 'un edificio')}${who ? ` (${who === 1 ? 'su familia quedó' : `${who} personas quedaron`} sin techo)` : ''}`);
     const again = kind === 'hut' ? BUILD.HUT : REBUILD[kind] ?? (kind === 'smithy' ? BUILD.SMITHY : null);
-    if (again != null) placePlan(grid, s.ax, s.ay, again, owner);   // la aldea la vuelve a levantar
+    if (again != null && kind !== 'ruin') placePlan(grid, s.ax, s.ay, again, s.st.village ?? owner);   // la aldea la vuelve a levantar
     return;
   }
-  if (WOODEN.has(grid.built[i])) { const k = grid.built[i]; grid.built[i] = BUILD.NONE; grid.buildVersion++; placePlan(grid, x, y, k, owner); return; }
+  if (WOODEN.has(grid.built[i])) { const k = grid.built[i]; grid.built[i] = BUILD.NONE; grid.buildVersion++; stub(grid, i, k, 'fire', tick); if (!(grid.terr && grid.terr[i] < 0)) placePlan(grid, x, y, k, owner); return; }
   if (grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE) { grid.farm[i] = FARM.ZONED; grid.growth[i] = 0; news.lost = (news.lost ?? 0) + 1; return; }
   if (grid.treeCutUntil[i]) uprootStump(grid, i);                    // el tocón se hace ceniza
 }
@@ -166,6 +167,7 @@ export function fireSystem(grid, rng, tick, w = null) {
   for (const i of list) {
     if (!grid.fire[i]) continue;
     grid.fire[i] = Math.max(0, grid.fire[i] - STEP * (wet ? 4 : 1));
+    { const s = sAt?.get(i); if (s?.st.kind === 'hut' && !s.fireproof) s.st.char = Math.max(s.st.char ?? 0, 1 - grid.fire[i] / FUEL[s.stone ? 'stone' : 'house']); }   // se va tiznando; si lo apagan, queda chamuscada
     if (!grid.fire[i]) { consume(w, grid, i, tick, sAt?.get(i), news); continue; }
     next.push(i);
     if (wet) continue;

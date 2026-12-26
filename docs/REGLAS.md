@@ -75,6 +75,9 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - **Un muerto no los deja indiferentes** (25 dic, con la captura de un aldeano parado al lado de un cadáver: "que hacen con los cadaveres los queman los entierran"): sienten tristeza, miedo o asco, lo entierran o lo queman, y al rey le hacen una despedida especial (v343).
 - **Se pelean a golpes, y hacen sus herramientas** (25 dic: "Entre aldeanos pueden pelear a golpes no necesitan armas tambien podriamos agregar mas objetos que se puedan hacer con los recursos que hay en el mundo"): siempre por un motivo de cada uno, casi nunca grave y sin muertos. El arma queda para la guerra o para el que perdió la cabeza. Cada objeto sirve para algo y sale de lo que ya hay (v345).
 - **Construir en la tierra del otro le saca ese pedazo de frontera** (25 dic: "al construir sobre el otro territorio pierda frontera"). También aprobó que perder un campo sembrado ofenda y que un aldeano con hambre pueda robar trigo del otro lado (v321).
+- **Un pueblo sin gente desaparece y sus casas se deterioran** (26 dic: "Si una aldea llega a 0 desaparece las casas se deterioran"). Toda construcción tiene que tener su dibujo quemado y destruido, y nada se esfuma de golpe.
+- **Pueden refugiarse en sus casas** (26 dic). Es una decisión de cada uno, no una orden.
+- **Decirle que no al líder tiene consecuencias** (26 dic: "incluso un dictador o tirano podría mandar a matar a alguien desobediente o sacarlo de su pueblo"). Depende del carácter del líder, y el otro siempre puede decir que no.
 
 ## Los animales
 

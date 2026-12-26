@@ -4,6 +4,7 @@
 // y voltea lo que es de madera; la piedra aguanta. La aldea vuelve a trazar lo que perdió.
 // gale: el tornado (o el lugar donde acaba de caer un rayo) más cercano; galeRun: las criaturas chicas se alejan de él. Los
 // animales grandes y la gente usan su tarea de siempre para huir del fuego (hazardNear, en volcano.js).
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=360';
 import { BUILD, placePlan } from './build.js';
 import { FARM } from './farm.js';
 import { cutTree } from './trees.js';
@@ -63,12 +64,12 @@ function ravage(w, grid, rng, tick, T, sAt, res) {
     if ((grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE) && rng() < 0.4) { grid.farm[i] = FARM.ZONED; grid.growth[i] = 0; burst(x + 0.5, y + 0.4, 'grass'); }
     if (WOODEN.has(grid.built[i]) && rng() < 0.3) {
       const k = grid.built[i];
-      grid.built[i] = BUILD.NONE; grid.buildVersion++; placePlan(grid, x, y, k, Math.max(0, grid.terr?.[i] ?? 0)); burst(x + 0.5, y + 0.4, 'wood');
+      grid.built[i] = BUILD.NONE; grid.buildVersion++; stub(grid, i, k, 'wind', grid.tickNow ?? 0); if (!(grid.terr?.[i] < 0)) placePlan(grid, x, y, k, Math.max(0, grid.terr?.[i] ?? 0)); burst(x + 0.5, y + 0.4, 'wood');
     }
     const s = sAt.get(i);
     if (!s || shaken.has(s.e) || !w.has(s.e, 'Structure')) continue;
     shaken.add(s.e);
-    if (s.st.hall || s.stone || !(rng() < (FRAIL[s.st.kind] ?? 0))) { if (rng() < 0.3) burst(x + 0.5, y, 'wood'); continue; }
+    if (s.st.hall || s.stone || !(rng() < (s.st.kind === 'ruin' ? (s.st.wear < RUBBLE ? 0.09 : 0) : FRAIL[s.st.kind] ?? 0))) { if (rng() < 0.3) burst(x + 0.5, y, 'wood'); continue; }
     topple(w, grid, s, res);
   }
 }
@@ -78,8 +79,9 @@ function topple(w, grid, s, res) {
   for (const e of w.query('Person', 'Brain')) { const b = w.get(e, 'Brain'); if (b.inside && (s.st.owners?.includes(e) || b.job?.tav === s.e)) { b.inside = false; b.inTavern = false; } }
   for (let k = 0; k < 4; k++) { burst(s.ax + Math.random(), s.ay - k * 0.5, 'wood'); burst(s.ax + Math.random(), s.ay - k * 0.4, 'dust'); }
   const i = s.ay * grid.w + s.ax, owner = Math.max(0, grid.terr?.[i] ?? 0);
-  w.destroy(s.e); grid.blocked[i] = 0; grid.buildVersion++; res.destroyed = true;
-  placePlan(grid, s.ax, s.ay, REBUILD[kind], owner);
+  leaveRuin(w, grid, s.e, 'wind', grid.tickNow ?? 0); w.destroy(s.e); grid.blocked[i] = 0; grid.buildVersion++; res.destroyed = true;
+  if (kind === 'ruin') return;
+  placePlan(grid, s.ax, s.ay, REBUILD[kind], s.st.village ?? owner);
   res.news.push(`El tornado volteó ${NAME[kind]}${who ? ` (${who === 1 ? 'una persona quedó' : `${who} personas quedaron`} sin techo)` : ''}`);
 }
 

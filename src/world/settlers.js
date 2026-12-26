@@ -3,6 +3,7 @@
 // amigos, sus padres, un cargo o que el pueblo quede con muy pocos. El que lo tiene decidido habla con su pareja y con los que quiere, y cada
 // uno contesta según lo suyo. Si se juntan, eligen un lugar, cargan provisiones de verdad, viajan caminando (job Settle, ai/jobs/settle-jobs.js)
 // y arrancan de cero, como la gente que pone quien juega: un lugar de reunión y lo que llevan encima.
+import { nextTownId } from './ruins.js?v=360';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -16,10 +17,10 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=359';
-import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=359';
+import { temperOf, seatLeader } from './society.js?v=360';
+import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=360';
 import { relation } from './diplomacy.js';
-import { SOME } from './claims.js?v=359';
+import { SOME } from './claims.js?v=360';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
@@ -164,7 +165,7 @@ export function callSettlers(w, grid, root, v, cap, item, spots, rng, tick) {
 
 // Llegó el primero: ahí empieza el pueblo. Los que todavía vienen por el camino ya son de ahí.
 function settle(w, grid, root, v, rng, tick) {
-  const T = v.trek, towns = allVillages(root), id = Math.max(...towns.map(t => t.id ?? 0)) + 1, all = T.members.filter(e => lives(w, e, v)), adults = all.filter(e => grown(w, e));
+  const T = v.trek, towns = allVillages(root), id = nextTownId(grid, root), all = T.members.filter(e => lives(w, e, v)), adults = all.filter(e => grown(w, e));
   v.trek = null; v.trekAt = tick;
   if (!adults.length) return null;
   const c = foundVillage(w, grid, rng, true, { at: T.to, settlers: [], bare: true, id });

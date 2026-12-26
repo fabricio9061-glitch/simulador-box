@@ -1,7 +1,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { temperOf } from './society.js';
-import { capitalsOf, tieRealms, realmId } from './realm.js?v=359';
+import { capitalsOf, tieRealms, realmId } from './realm.js?v=360';
 
 // Diplomacia entre reinos. Cada aldea guarda su relación con las demás: opinión de -1 a 1 y estado
 // (aliado, neutral o guerra). La opinión baja cuando los territorios se tocan y con líderes tiranos,
@@ -116,15 +116,15 @@ export function playerOrder(root, otherId, order, tick) {
   if (!b || b === root) return null;
   const r = relation(root, otherId);
   const done = text => { tieRealms(root); return text; };
-  if (order === 'war') { setState(root, root, b, 'war', tick); r.opinion = relation(b, 0).opinion = Math.min(r.opinion, -0.6); return done(`Declaraste la guerra a ${factionOf(b).name}`); }
+  if (order === 'war') { setState(root, root, b, 'war', tick); r.opinion = relation(b, root.id ?? 0).opinion = Math.min(r.opinion, -0.6); return done(`Declaraste la guerra a ${factionOf(b).name}`); }
   if (order === 'peace') {
     if (r.state !== 'war') return null;
     if (r.opinion < -0.45) return `${factionOf(b).name} rechazó la paz: todavía está muy enojado`;
-    r.opinion = relation(b, 0).opinion = Math.max(r.opinion, -0.1);
-    setState(root, root, b, 'neutral', tick); r.peaceAt = relation(b, 0).peaceAt = tick; return done(`Firmaste la paz con ${factionOf(b).name}`);
+    r.opinion = relation(b, root.id ?? 0).opinion = Math.max(r.opinion, -0.1);
+    setState(root, root, b, 'neutral', tick); r.peaceAt = relation(b, root.id ?? 0).peaceAt = tick; return done(`Firmaste la paz con ${factionOf(b).name}`);
   }
   if (order === 'gift') {                                         // regalo: 10 de comida del almacén mejora la relación
-    r.opinion = relation(b, 0).opinion = Math.min(1, r.opinion + 0.2);
+    r.opinion = relation(b, root.id ?? 0).opinion = Math.min(1, r.opinion + 0.2);
     return `Enviaste un regalo a ${factionOf(b).name}`;
   }
   return null;

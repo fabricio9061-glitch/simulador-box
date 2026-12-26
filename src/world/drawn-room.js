@@ -6,14 +6,14 @@ import { fireSpot } from './camp-fire.js';
 // [x0, x1, y0, y1] en casillas alrededor del pie. Son las medidas del dibujo de verdad (entity-render.js), sin aire de más.
 const HOUSE = [-2, 2, -3, 1], TINY = [0, 0, -1, 0], MINE = [-2, 2, -1, 1];
 const BOX = { camp: [-2, 2, -2, 1], plaza: [-2, 2, -2, 2], well: TINY, pile: TINY, stash: TINY, memorial: TINY }, TOMB = [-1, 1, -1, 0];
-export const drawnBox = st => st.hall ? [-3, 3, -4, 1] : st.kind === 'memorial' && st.rank && st.rank !== 'gov' ? TOMB : BOX[st.kind] ?? HOUSE;
+export const drawnBox = st => st.kind === 'ruin' ? drawnBox({ kind: st.was, hall: st.was === 'hall' }) : st.hall ? [-3, 3, -4, 1] : st.kind === 'memorial' && st.rank && st.rank !== 'gov' ? TOMB : BOX[st.kind] ?? HOUSE;
 
 // Cada dibujo que hay en pie: { e, st, x, y, box }. La fogata del castillo va aparte, con su propio lugar.
 export function drawings(grid, w) {
   const out = [];
   for (const e of w.query('Structure', 'Position')) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y);
-    if (st.kind === 'dock') continue;                                        // va sobre el agua
+    if (st.kind === 'dock' || (st.kind === 'ruin' && (st.was === 'dock' || st.wear > 0.72))) continue;                                        // va sobre el agua
     out.push({ e, st, x, y, box: drawnBox(st) });
     if (st.hall && st.kind === 'camp') { const [fx, fy] = fireSpot(grid, p); out.push({ e, st, fire: true, x: Math.floor(fx), y: Math.floor(fy), box: [Math.floor(fx - 0.9) - Math.floor(fx), Math.floor(fx + 0.9) - Math.floor(fx), -1, 0] }); }
   }

@@ -10,7 +10,7 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=359';
+import { settings } from '../core/settings.js?v=360';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -41,7 +41,7 @@ const SAID_BY = [
   [/^¡Cuidado, |^¡Un (oso|zorro|jaguar)!|^¡Auxilio|^¡Cuidado!/, 'alarm'], [/^¡Ay|^¡Demasiadas/, 'hurt'], [/^¡Salud|^¡Te toqué/, 'laugh'], [/^♪/, 'sing'], [/^¡Pez|^¡Cazó|^¡Terminado|^¡A salvo|^¡Te acomp/, 'hello'], [/^Gracias|^Estoy acá|^Ya va a|^Contame|^¡Cuidado por/, 'call'],
 ];
 const BURST = { wood: ['', 0], stone: ['', 0], soil: ['dig', 5], grass: ['cut', 5], leaf: ['rustle', 5], splash: ['splash', 6], foam: ['pour', 4], steam: ['sizzle', 6], feather: ['flap', 5], heal: ['', 0] };   // hachazos y martillazos van con el dibujo del brazo (work)
-const TOOL = { Chop: ['chop', 11], Mine: ['pick', 11], MineIron: ['pick', 11], MineGold: ['pick', 11], MineObsidian: ['pick', 11], MineCoal: ['pick', 8], Build: ['hammer', 11], Upgrade: ['hammer', 11], LendHand: ['hammer', 11], Craft: ['hammer', 10] };
+const TOOL = { Chop: ['chop', 11], Mine: ['pick', 11], MineIron: ['pick', 11], MineGold: ['pick', 11], MineObsidian: ['pick', 11], MineCoal: ['pick', 8], Build: ['hammer', 11], Upgrade: ['hammer', 11], Mend: ['hammer', 11], LendHand: ['hammer', 11], Craft: ['hammer', 10] };
 const BUSY = { FillDen: ['dig', 1.2, 7], Milk: ['milk', 1.1, 3], Shear: ['cut', 1.3, 4], Forage: ['rustle', 2.6, 4], PickFruit: ['rustle', 2.6, 4], PlantOrchard: ['rustle', 3, 4], Farm: ['rustle', 3, 4], EatStored: ['munch', 1.6, 3], DrinkWater: ['sip', 1.6, 3], Drink: ['sip', 1.8, 4], Graze: ['munch', 3.4, 3.4], EatBerries: ['munch', 2.4, 3.4], Browse: ['munch', 2.6, 3.4], Bathe: ['splash', 1.8, 5], Uproot: ['knock', 1.2, 7], Caravan: ['coin', 9, 4] };
 const SEASON_TUNES = ['brote', 'siesta', 'hojas', 'nieve'];
 const heard = fx.heard ?? [];
@@ -174,7 +174,7 @@ export function createSound(tilePx) {
       add(id === 'human' ? moodP(e, b) : moodE(e, id, b), m => speak(id, m[0], whoE(e), p.x, p.y, { loud: m[2] }), p.x, p.y);
       const k = !b.inside && !b.inDen && still && !b.asleep && BUSY[job]; if (k) add([k[0], k[1], k[2]], m => foley(m[0], p.x, p.y, m[2]), p.x, p.y);
       if (V.half < 13 && !b.inside && !still) { const d = Math.hypot(p.x - V.x, p.y - V.y); if (d < V.half) near.push([e === S.selected ? -1 : d, e, id]); }
-      if (id === 'human' && V.half < 34 && !b.inside && still && TOOL[job] && (job !== 'LendHand' || b.job.hit)) { if (!swing.has(e)) swing.set(e, 1); } else swing.delete(e);
+      if (id === 'human' && V.half < 34 && !b.inside && still && TOOL[job] && (!['LendHand', 'Mend'].includes(job) || b.job.hit)) { if (!swing.has(e)) swing.set(e, 1); } else swing.delete(e);
     }
     const some = (list, cap) => { const l = [], n = list?.length ?? 0; if (!n) return; for (const c of list) if (!c.gone && inView(c.x, c.y)) l.push(c); const k = Math.min(cap, l.length), q = l.length / (k || 1); for (let i = 0; i < k; i++) { const c = l.length > cap ? pickOf(l) : l[i], m = moodC(c); if (m) add([m[0], m[1] / Math.min(q, 4), m[2]], mm => speak(c.k, mm[0], whoC(c), ...at(c), { loud: mm[2] }), ...at(c)); } };
     some(S.grid.critters, 90); some(S.grid.bugs, 60);
