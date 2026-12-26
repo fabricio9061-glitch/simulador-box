@@ -89,7 +89,11 @@ function rimmed(p) {
   return o.done();
 }
 const memo = new Map(), kept = (key, make) => { let c = memo.get(key); if (!c) memo.set(key, c = make()); return c; };
-const frame = (key, pick, make) => { const o = kept(key, () => { const p = make(); return { raw: p.done(), img: rimmed(p) }; }); return pick ? outlined(o.raw, PICK) : o.img; };
+// Los puntos con que se hizo un dibujo (sin el borde de un punto): para no leerlos del lienzo, que algunos navegadores ensucian (in-trees.js).
+const pixels = new WeakMap();
+export const pixelsOf = img => pixels.get(img);
+export const barkTones = (shape, leaves) => barkOf(shape, leaves);
+const frame = (key, pick, make) => { const o = kept(key, () => { const p = make(), img = rimmed(p); pixels.set(img, p); return { raw: p.done(), img }; }); return pick ? outlined(o.raw, PICK) : o.img; };
 
 // ---- follaje ----
 // Penachos: [dx, dy, cuánto más claro o más oscuro que su base]. Redondo (roble), en punta (arce), colgante (abedul), chato (acacia).
