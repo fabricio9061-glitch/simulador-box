@@ -7,17 +7,18 @@
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
 import { readPixels } from './read-pixels.js';
-import * as KIT from './rig-kit.js?v=378';
-import * as BODY from './body.js?v=378';
-import * as BEASTS from './beasts.js?v=378';
-import * as BIG from './bodies.js?v=378';
-import * as PRI from './primate.js?v=378';
-import { paintFish } from './fish.js?v=378';
-import * as AVI from './avian.js?v=378';
-import * as SHORE from './shore-bodies.js?v=378';
-import { critterRig } from './critter-rig.js?v=378';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=378';
-import { flesh, limb, voval, tuft } from './flesh.js?v=378';
+import * as KIT from './rig-kit.js?v=379';
+import * as BODY from './body.js?v=379';
+import * as BEASTS from './beasts.js?v=379';
+import * as BIG from './bodies.js?v=379';
+import * as PRI from './primate.js?v=379';
+import { FISH_SP } from '../world/pond-life.js';
+import { paintFish } from './fish.js?v=379';
+import * as AVI from './avian.js?v=379';
+import * as SHORE from './shore-bodies.js?v=379';
+import { critterRig } from './critter-rig.js?v=379';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=379';
+import { flesh, limb, voval, tuft } from './flesh.js?v=379';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -165,7 +166,7 @@ function snake(o, st, rot, blood) {
 }
 // Un pez: de costado, panza para arriba.
 function fish(o, st, rot) {
-  const L = Math.max(5, Math.round(3 + 8 * ([0.7, 1.25, 0.55, 0.95, 1.05, 0.85][o.sp ?? 0] ?? 0.7) * (o.sz ?? 1))), h = L >= 10 ? 2.4 : 1.7, k = [0.08, 0.3, 0.5][rot];
+  const L = Math.max(5, Math.round(3 + 8 * (FISH_SP[o.sp ?? 0]?.len ?? 0.7) * (o.sz ?? 1))), h = L >= 10 ? 2.4 : 1.7, k = [0.08, 0.3, 0.5][rot];
   return { w: L, h: 4, paint: () => {
     origin(GX, GY - h);
     if (st >= 3) {                                                        // la raspa: cabeza, espinas y cola

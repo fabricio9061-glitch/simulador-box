@@ -78,7 +78,7 @@ const name = k => aName(k).replace(/^una? /, '');
 
 // ---------------- alarmas según quién viene ----------------
 const AIR = new Set(['eagle', 'owl', 'heron', 'vulture', 'hawk']);
-const WATER = new Set(['caiman', 'shark', 'trucha']);
+const WATER = new Set(['caiman', 'shark', 'trucha', 'mero']);
 // 'air': ave de presa (hay que esconderse bajo algo); 'water': algo en el agua (hay que salir y alejarse de la orilla);
 // 'ground': cazador de a pie (correr, trepar, meterse en la cueva).
 export const alarmClass = k => !k ? 'ground' : AIR.has(k) ? 'air' : WATER.has(k) ? 'water' : 'ground';
@@ -262,7 +262,7 @@ export function critterPlanChose(c, best) {
 const DIRS = ['al este', 'al sureste', 'al sur', 'al suroeste', 'al oeste', 'al noroeste', 'al norte', 'al noreste'];
 const dirTo = (x, y, m) => Math.hypot(m.x - x, m.y - y) < 2.5 ? 'acá mismo' : `a ${Math.round(Math.hypot(m.x - x, m.y - y))} casillas ${DIRS[(Math.round(Math.atan2(m.y - y, m.x - x) / (Math.PI / 4)) + 8) % 8]}`;
 const FOOD = { pasto: 'el mejor pasto', bayas: 'una mata de bayas', miel: 'un panal con miel', campo: 'un campo sembrado', frutos: 'un árbol con fruta', semillas: 'un lugar con semillas', hojas: 'buenos brotes', algas: 'buenas algas', nectar: 'flores con néctar', plancton: 'agua con plancton', cultivos: 'un campo sembrado',
-  huevos: 'un nido con huevos', alevines: 'un lugar con alevines', 'carroña': 'un animal muerto', sangre: 'animales grandes', escondite: 'la presa que escondió', despensa: 'su despensa' };
+  huevos: 'un nido con huevos', huevas: 'huevos de peces', alevines: 'un lugar con alevines', 'carroña': 'un animal muerto', sangre: 'animales grandes', escondite: 'la presa que escondió', despensa: 'su despensa' };
 const foodName = k => !k ? 'un lugar con comida' : FOOD[k] ?? (FOODWEB[k] ? `buena caza (${FOODWEB[k].name.toLowerCase()})` : 'un lugar con comida');
 const fading = (m, kind, t) => strength(m, kind, t) < 0.25 ? ' (ya se le está borrando)' : '';
 // El peor recuerdo de peligro cerca de (x, y): para saber de quién se acuerda.

@@ -130,7 +130,9 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - `world/jungle-birds.js` (loro y tucán), `world/sloths.js` y `world/piranhas.js`. Los tres se llaman desde `critters.js` (paso, día, susto, ficha, soltar).
 - El hueco del nido es `holeOf(grid, árbol)`: `c.home` es la casilla del árbol. Se elige con `covered`, que cuenta las copas de adelante: si el tronco no se ve, el hueco quedaría dibujado sobre las hojas de otro árbol. Lo pinta `hollow` en `bird-nests.js`; el que está adentro (`c.sit` o `s: 'nest'`) se dibuja solo como cabeza.
-- La piraña es un `pfish` con `sp: 5` (`PIRANHA`). Al agregar una especie de pez hay que alargar `TOPS`, `FISHES`, `FISH_LEN` (critters.js), la lista de largos de `dead.js`, `FISH_SP` y `FISH_ID`.
+- La piraña es un `pfish` con `sp: 5` (`PIRANHA`). Al agregar una especie de pez hay que alargar `FISH_SP` (y `SEA_MIX` si es de mar) en `pond-life.js`, `FISH_ID` y `FOODWEB`, `TOPS` (`from-above.js`), `FISHES` (`fish.js`), y los nombres en `diet.js` y `learning.js`. El largo sale solo de `FISH_SP`. El último de `TOPS` y `FISHES` es el macho del pez loro (`lookOf`): una especie nueva va antes o cambia `LORO_M`.
+- **Las costumbres de cada pez** (nido, capullo, inflarse, enterrarse, cambiar de sexo) están en `world/fish-ways.js`. El nido es del macho y se guarda en él: `bx`, `by` (dónde), `bq` (cuánto está hecho), `gd` (hasta cuándo lo cuida). Las puestas, en `critterState.roe[lago]`: `n` son huevos de verdad, uno por cada pez que puede nacer.
+- **Cuántos peces entran:** `roomOf` y `layAt` (`pond-life.js`). En un lago todas las especies comparten el tope (`fishCap`) y cuentan también los alevines y los huevos ya puestos; antes cada hembra calculaba sola y el lago terminaba con el doble. En el mar cada especie tiene su parte (`SEA_MIX`) y del mar abierto llega solo lo que falta.
 - La cría del perezoso no se dibuja aparte: la madre la lleva en `c._kid`.
 
 ### El clima y la tierra nevada (`world/climate.js` y `world/frost.js`, v368)
