@@ -8,6 +8,7 @@
 //   rana: a los saltos, de noche o con humedad (critters.js) · águila, buitre: a otro árbol u otro risco (con su pareja)
 //   murciélago: a otra cueva · mono: la tropa va detrás del guía a otro monte · cangrejo: cava su cueva en otra parte de la playa
 //   oso hormiguero, tortuga de tierra y los animales grandes: caminan con rumbo fijo; las manadas, detrás de la que guía
+//   el que está en un bioma que no es el suyo se vuelve a uno que le sirva (world/habitat.js): o.mv lleva bio, adónde va
 //   abejas y hormigas: la colonia entera se va a otro árbol o hace otro hormiguero (insects.js)
 // (El búho, el pato, la garza, el jaguar, el tiburón y la mosca ya se mudaban por su cuenta. Los peces no pueden salir del agua.)
 //
@@ -22,6 +23,7 @@ import { leaderOf } from './herd.js';
 import { soloWish } from './temper.js';
 import { lifeStage } from '../entities/spawn.js';
 import { nearestWater } from '../world/lakes.js';
+import { rateAt, rate, outOfPlace, startHome, endHome, goingHome, trail, homeThought, rateLake, lakesFor } from '../world/habitat.js';
 
 const DAY = TICKS_PER_DAY, LOW = 0.45, FULL = 0.65;
 const r2 = v => Math.round(v * 100) / 100;
@@ -77,9 +79,9 @@ export const drying = (grid, L) => { const n = wetTiles(grid, L); return n < 14 
 const lakeOf = (grid, x, y) => { const k = grid.lakeId?.[Math.floor(y) * grid.w + Math.floor(x)] ?? -1; return k >= 0 ? grid.lakes[k] : null; };
 function crocGoal(grid, o, m, tick) {
   let best = null, bs = Infinity;
-  const lakes = grid.lakes.filter(L => !L.sea && L.id !== m.from && L.size >= 24);
+  const away = goingHome(o), wet = grid.lakes.filter(L => !L.sea && L.id !== m.from && L.size >= 24 && rateLake(grid, 'caiman', L) !== 'bad'), lakes = away && wet.length ? lakesFor(grid, 'caiman', wet) : wet;
   for (const L of lakes) {
-    const known = (o.knew ?? []).some((v, k, A) => k % 2 === 0 && lakeOf(grid, v, A[k + 1]) === L), reach = known ? 80 : SENSE;
+    const known = (o.knew ?? []).some((v, k, A) => k % 2 === 0 && lakeOf(grid, v, A[k + 1]) === L), reach = away ? 1e9 : known ? 80 : SENSE;   // (el que salió de la nieve no se queda en la primera: va hasta una de su bioma)
     if (m.no?.includes(L.id)) continue;
     let spot = null, bd = reach;
     for (const i of L.tiles) {
@@ -109,21 +111,23 @@ function crocPath(grid, o, goal) {
 export function crocLeaves(grid, rng, o, L, tick, env) {
   if ((tick + Math.floor((o.ph ?? 0) * 100)) % 100) return false;
   const gone = !L.tiles.some(i => grid.lakeWet[i]), dry = gone || drying(grid, L);
-  const go = restless(o, 100, dry);
+  const cold = !gone && rateLake(grid, 'caiman', L) === 'bad' && grid.lakes.some(q => !q.sea && q.size >= 24 && rateLake(grid, 'caiman', q) !== 'bad');   // laguna en la nieve: no es para él
+  const go = restless(o, 100, dry) || cold;
   if (!gone) {
     if (!go || !['float', 'bask'].includes(o.s) || o.prey || o.nest && !o.nest.done) return false;
     if (grid.critters.some(c => c.k === 'caiman' && c.young && c.mom === o && !c.gone && tick - (c.born ?? 0) < 2 * DAY)) return false;   // las crías recién nacidas no aguantan el viaje
-    if (!(env.wet || env.hour >= 18 || env.hour < 5)) return false;       // espera a que baje el sol
+    if (!cold && !(env.wet || env.hour >= 18 || env.hour < 5)) return false;       // espera a que baje el sol
   }
   const at = [L.tiles[0] % grid.w, (L.tiles[0] / grid.w) | 0];
   setOff(o, tick, rng);
   Object.assign(o.mv, { from: L.id, dry: dry ? 1 : 0, no: [] });
+  if (cold && !dry) { Object.assign(o.mv, { bio: -1, cold: 1 }); tallyMove(grid, 'vuelve_caiman'); }
   o.fromAt = [...at, tick];
   const K = o.knew ?? []; if (!K.some((v, k) => k % 2 === 0 && v === at[0] && K[k + 1] === at[1])) o.knew = [...K, ...at].slice(-8);
   if (o.nest && !o.nest.done) o.nest = null;
   o.s = 'trek'; o.out = 1; o.via = null; o.tx = o.x; o.ty = o.y; o.t = 0; o.prey = null; o.meal = null; o.toKill = false;
   tallyMove(grid, 'cocodriloSeVa');
-  news(grid, dry ? `El ${L.name} se está secando: un cocodrilo salió caminando a buscar otra laguna` : `Un cocodrilo pasaba hambre en el ${L.name}: salió caminando a buscar otra laguna`);
+  news(grid, cold && !dry ? `Un cocodrilo salió de la nieve: camina a buscar una laguna donde no haga frío` : dry ? `El ${L.name} se está secando: un cocodrilo salió caminando a buscar otra laguna` : `Un cocodrilo pasaba hambre en el ${L.name}: salió caminando a buscar otra laguna`);
   return true;
 }
 // Un paso del viaje. move: cómo camina (caimans.js). Devuelve la laguna a la que llegó, o null.
@@ -182,19 +186,43 @@ export function newHomeFlight(grid, rng, o, tick, pick, dist, what) {
 // Cada 100 ticks cada uno siente cómo viene la mano en su querencia.
 const kidsAtNest = (w, e) => { for (const k of w.query('Family', 'Brain')) { const f = w.get(k, 'Family'); if ((f.mother === e || f.father === e) && (w.get(k, 'Brain').kit || w.get(k, 'Brain').cub)) return true; } return false; };
 const tied = (w, e, b) => !!(b.nest || b.clutch || b.kit || b.cub) || w.has(e, 'Clutch') || kidsAtNest(w, e);
+// Los que están en un bioma que no es para ellos (world/habitat.js): sienten que ese no es su lugar y se van al suyo.
+function strays(w, grid, tick, dt) {
+  for (const e of w.query('Species', 'Brain', 'Needs', 'Position')) {
+    if (w.has(e, 'Person') || w.has(e, 'Livestock') || w.has(e, 'Carcass')) continue;
+    const m = w.get(e, 'Mover'); if (m?.aloft || m?.swim || m?.out) continue;
+    const b = w.get(e, 'Brain'), id = w.get(e, 'Species').id, p = w.get(e, 'Position');
+    if (goingHome(b)) {
+      const t = trail(grid, id, p.x, p.y, 1);
+      if (t && !t.length) {                                               // llegó: esta es su querencia ahora
+        b.home = [Math.floor(p.x), Math.floor(p.y)]; endHome(grid, b, id);
+        if (b.mem?.food) b.mem.food = b.mem.food.filter(m => rateAt(grid, id, m.x, m.y, b.likes) !== 'bad');   // lo que comió en la nieve no lo hace volver
+        if (b.warren != null && SPECIES[id].burrow) { b.moveOut = b.warren; b.moveWhy = 'porque aquel no era su lugar'; }
+      } else if (!t || tick - b.mv.at > 8 * DAY) b.mv = null;
+      continue;
+    }
+    const r = rateAt(grid, id, p.x, p.y, b.likes); if (r !== 'bad' && (b.mv || (b.warren != null && r === 'far'))) continue;   // el que ya se está mudando por hambre, o hizo su cueva ahí, sigue con lo suyo
+    if (!outOfPlace(b, r, grid.map.bio[Math.floor(p.y) * grid.w + Math.floor(p.x)], dt, mindOf(w, e), w.get(e, 'Needs').hunger)) continue;
+    if (tied(w, e, b)) continue;                                          // con huevos o crías en el nido no se va
+    if (startHome(grid, b, id, p.x, p.y, tick)) b.nextThink = Math.min(b.nextThink ?? tick, tick + 5);
+  }
+}
 export function movingSystem(w, grid, rng, tick) {
   const out = grid.moveNews ?? null; grid.moveNews = null;
+  if (tick % 40 === 13) strays(w, grid, tick, 40);
   if (tick % 100 !== 63) return out;
   for (const e of w.query('Species', 'Brain', 'Needs', 'Position')) {
     if (w.has(e, 'Person') || w.has(e, 'Livestock') || w.has(e, 'Carcass')) continue;
     const b = w.get(e, 'Brain'), sp = SPECIES[w.get(e, 'Species').id], n = w.get(e, 'Needs'), p = w.get(e, 'Position');
     if (!sp?.hungerDays ) continue;
     const food = Math.min(n.hunger, (n.thirst ?? 1) + 0.15);
+    if (goingHome(b)) continue;                                           // va para su bioma: de eso se ocupa strays
     if (b.mv) {
       const d = Math.hypot(p.x - b.mv.x, p.y - b.mv.y);
       if (n.hunger > FULL && (n.thirst ?? 1) > 0.4 && (d > 12 || tick - b.mv.at > 2 * DAY)) {   // acá se come bien: se queda
         if (d > 12) {
           b.home = [Math.floor(p.x), Math.floor(p.y)]; b.settled2 = tick; tallyMove(grid, 'seInstala');
+          if (rateAt(grid, w.get(e, 'Species').id, p.x, p.y) === 'far') b.likes = grid.map.bio[b.home[1] * grid.w + b.home[0]];   // no es su bioma, pero acá encontró comida: lo toma como propio
           if (b.warren != null && d > 24 && sp.burrow) { b.moveOut = b.warren; b.moveWhy = 'porque allá ya no había qué comer'; }
         }
         b.mv = null; b.lean = 0;
@@ -228,6 +256,10 @@ export function onwardSpot(ctx, e, x, y) {
     if (l == null || l === e || !w.get(l, 'Brain')?.mv) return null;
     const q = w.get(l, 'Position'); return grid.nearbyTile(rng, Math.round(q.x), Math.round(q.y), 3);
   }
+  if (goingHome(b)) {                                                    // por el camino que lleva a su bioma
+    const t = trail(grid, w.get(e, 'Species').id, x, y, 14); if (!t?.length) return null;
+    return t[Math.max(0, t.length - 1 - 5 * ((b.mv.miss ?? 0) % 3))];
+  }
   const m = b.mv, step = 9 + 6 * mindOf(w, e).curious;
   const old = m.dry ? null : bestMemory(b, 'food', x, y, 60, tick);       // lo que vio por el camino, no lo que dejó atrás
   if (old && Math.hypot(old.x - m.x, old.y - m.y) > 14 && Math.hypot(old.x - x, old.y - y) > 5) return [old.x, old.y];
@@ -236,6 +268,7 @@ export function onwardSpot(ctx, e, x, y) {
     const a = m.a + t * m.side, tx = Math.round(x + Math.cos(a) * step), ty = Math.round(y + Math.sin(a) * step);
     if (tx < 2 || ty < 2 || tx > grid.w - 3 || ty > grid.h - 3) continue;
     const s = grid.nearbyTile(rng, tx, ty, 2); if (!s) continue;
+    if (rate(w.get(e, 'Species').id, grid.map.bio[s[1] * grid.w + s[0]], b.likes) === 'bad') continue;   // a la nieve no se mete, si no es de ahí
     if (t) m.a = r2(a);
     return s;
   }
@@ -246,6 +279,7 @@ export function onwardSpot(ctx, e, x, y) {
 // ---- lo que piensa (la ficha) ----
 export function moveThought(o, tick, fem = false) {
   const m = o.mv, sure = fem ? 'decidida' : 'decidido';
+  if (goingHome(o)) return o.rest ? 'El sol pega fuerte y acá no hay agua: me echo hasta que refresque y después sigo.' : homeThought(m);
   if (m) {
     if (o.k === 'caiman') return o.rest ? 'El sol pega fuerte y acá no hay agua: me echo hasta que refresque y después sigo.' : m.back ? 'No encontré otra laguna: me vuelvo a la mía.' : m.see ? '¡Hay agua para allá! Camino derecho hasta la laguna.' : m.dry ? 'Mi laguna se seca: camino por tierra a buscar otra.' : 'En mi laguna ya no quedaba qué comer: camino por tierra a buscar otra.';
     if (m.with) return 'Donde vivíamos no había qué comer: nos mudamos juntos a otro lado.';

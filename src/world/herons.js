@@ -6,6 +6,7 @@
 // Una vez por año la pareja hace el nido en ese árbol; los pichones se quedan arriba hasta que vuelan, los padres les traen
 // comida, y más grandes los jóvenes se van a buscar su propia laguna. Cada garza es un individuo: su carácter, su memoria,
 // sus gustos (taste) y lo que aprende cazando (learnHunt), como cualquier criatura.
+import { rateLake, lakesFor } from './habitat.js';
 import { toNest, bringStep } from './bite.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -16,6 +17,7 @@ import { die, attacked } from './critter-mind.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
 import { learnHunt, huntSkill } from '../ai/learning.js';
 import { hasNestlings } from './critter-life.js';
+import { waterDepth, wadeClear, wadeSpot, WADE_MAX } from './wading.js';
 import { heronTrick, trickStep, heronRival, alarmCue } from '../ai/wild-ethology.js';
 
 const YEAR = PHASE_DAYS * 4 * TICKS_PER_DAY;
@@ -42,10 +44,24 @@ function shoreSpot(grid, L, rng, near = null) {
   for (let k = 0; k < 30 && ring.length; k++) {
     const i = ring[Math.floor(rng() * ring.length)], x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.5;
     if (near && Math.hypot(x - near[0], y - near[1]) > 7 && k < 20) continue;
-    const w = waterBeside(grid, x, y);
-    if (w) return [x + (w[0] - x) * 0.6, y + (w[1] - y) * 0.6, w];   // en el borde, con las patas en el agua
+    const w = waterBeside(grid, x, y), p = w && wadeSpot(grid, x, y, w, rng);
+    if (p) return [...p, w];                                             // en lo bajito, con las patas en el agua
   }
   return null;
+}
+// Hasta ahí, vadeando si hay por dónde; si hay que cruzar lo hondo, de un vuelo corto.
+function goSpot(grid, o, p) {
+  o.tx = p[0]; o.ty = p[1];
+  if (wadeClear(grid, o.x, o.y, o.tx, o.ty)) { o.s = 'walk'; return; }
+  o.s = 'fly'; o.tz = 0; o.next = 'wade';
+}
+// Vuela: toma altura, cruza y baja al llegar. true: ya se posó.
+function glideTo(o) {
+  const v = FLY_V * (o.sk ?? 1), dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy), k = d > v ? v / d : 1;
+  o.x += dx * k; o.y += dy * k; if (Math.abs(dx) > 0.01) o.face = dx > 0 ? 1 : -1;
+  const up = Math.min(1.6, (d - d * k) * 0.6); o.z += Math.max(-0.06, Math.min(0.04, up - o.z));
+  if (d > v || o.z > 0.03) return false;
+  o.z = 0; return true;
 }
 // Ranas y renacuajos (y peces chicos) de una laguna: cuántos hay (para elegir adónde volar).
 function preyIn(list, L) {
@@ -54,7 +70,7 @@ function preyIn(list, L) {
   return n;
 }
 // La presa a tiro del pico: una rana en la orilla, un renacuajo o una carpa chica en el agua baja.
-function preyAt(list, o, far = 1) {
+function preyAt(grid, list, o, far = 1) {
   let best = null, bs = 0;
   for (const c of list) {
     if (c.gone || c.L !== o.L) continue;
@@ -64,7 +80,7 @@ function preyAt(list, o, far = 1) {
     else if (c.k === 'pfish' && (c.sp === 0 || c.sp === 10 || ((c.sp === 1 || c.sp === 5) && (c.sz ?? 1) < 0.7)) && !(c.hide > 0)) { id = c.sp === 0 ? 'carpa' : c.sp === 10 ? 'pezsol' : c.sp === 5 ? 'piranha' : 'trucha'; r = 2.2 * far; }   // carpas y truchas chicas
     else continue;
     const d = Math.hypot(c.x - o.x, c.y - o.y);
-    if (d > r) continue;
+    if (d > r || waterDepth(grid, c.x, c.y) > WADE_MAX + NECK) continue;   // donde no hace pie ni llega con el cuello, no la busca
     const s = taste(o, id) * (0.5 + huntSkill(o, id, ODDS[id])) / (0.5 + d);   // la que más le gusta, la que mejor le sale y la más cerca
     if (s > bs) { bs = s; best = { c, id }; }
   }
@@ -100,27 +116,29 @@ export function heronStep(grid, rng, o, tick, env) {
       if (day && !(sitting && env.hour > 11 && env.hour < 15)) { const p = shoreSpot(grid, grid.lakes[o.L], rng); if (p) { o.s = 'fly'; o.tx = p[0]; o.ty = p[1]; o.tz = 0; o.next = 'wade'; } }
       return;
     case 'fly':
-      if (fly3(o, o.tx, o.ty, o.z > 0.05 || Math.hypot(o.tx - o.x, o.ty - o.y) < 2 ? o.tz : 1.6, FLY_V)) { o.s = o.next ?? 'wade'; o.t = 40 + Math.floor(rng() * 60); o.next = null; }
+      if (glideTo(o)) { o.s = o.next ?? 'wade'; o.t = 40 + Math.floor(rng() * 60); o.next = null; }
       return;
     case 'walk': {
       const dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy);
       if (d < STEP_V) { o.s = 'wade'; o.t = 80 + Math.floor(rng() * 120); return; }
-      o.x += dx / d * STEP_V; o.y += dy / d * STEP_V; o.face = dx >= 0 ? 1 : -1;
-      if (tick % 6 === 0) { const p = preyAt(list, o); if (p) { o.s = 'wade'; o.t = 1; } }   // vio algo: se queda quieta
+      const nx = o.x + dx / d * STEP_V, ny = o.y + dy / d * STEP_V;
+      if (waterDepth(grid, nx, ny) > WADE_MAX) { o.s = 'wade'; o.t = 40; return; }   // más allá no hace pie
+      o.x = nx; o.y = ny; o.face = dx >= 0 ? 1 : -1;
+      if (tick % 6 === 0) { const p = preyAt(grid, list, o); if (p) { o.s = 'wade'; o.t = 1; } }   // vio algo: se queda quieta
       return;
     }
     case 'stir': case 'bait': {                                          // revolviendo el barro o esperando con la carnada
       if (trickStep(grid, rng, o, tick)) { o.s = 'wade'; o.t = 20; return; }
-      const p = tick % 5 === 0 ? preyAt(list, o) : null;
+      const p = tick % 5 === 0 ? preyAt(grid, list, o) : null;
       if (p) aim(o, p, tick);
       return;
     }
     case 'strike': {                                                     // se le acerca a pasos largos, sin ruido, hasta que el cuello alcanza
       const c = o.prey, d = c && !c.gone ? Math.hypot(c.x - o.x, c.y - o.y) : 0;
       if (d > NECK) {
-        const nx = o.x + (c.x - o.x) / d * CREEP, ny = o.y + (c.y - o.y) / d * CREEP, i = Math.floor(ny) * grid.w + Math.floor(nx), l = grid.lakeWet?.[i] ? grid.lakeRank?.[i] ?? 0 : 0;
+        const nx = o.x + (c.x - o.x) / d * CREEP, ny = o.y + (c.y - o.y) / d * CREEP;
         o.creep = (o.creep ?? 0) + 1; o.face = c.x >= o.x ? 1 : -1;
-        if (o.creep > 70 || d > 3 || l > 2 || !grid.inside(Math.floor(nx), Math.floor(ny))) { o.prey = null; o.creep = 0; o.s = 'wade'; o.t = 20; return; }   // muy hondo, o se le fue
+        if (o.creep > 70 || d > 3 || waterDepth(grid, nx, ny) > WADE_MAX || !grid.inside(Math.floor(nx), Math.floor(ny))) { o.prey = null; o.creep = 0; o.s = 'wade'; o.t = 20; return; }   // muy hondo, o se le fue
         o.x = nx; o.y = ny; return;
       }
       if (--o.t > 0) return;
@@ -137,6 +155,8 @@ export function heronStep(grid, rng, o, tick, env) {
   // quieta en la orilla, esperando
   o.s = 'wade';
   if (tick % 40 === 0) {
+    const deep = waterDepth(grid, o.x, o.y);
+    if (!deep || deep > WADE_MAX) { const p = shoreSpot(grid, L, rng, [o.x, o.y]); if (p) { goSpot(grid, o, p); return; } }   // el lago subió o bajó, o la soltaron ahí: busca dónde hace pie
     const out = heronRival(grid, o, tick);                               // otra se le metió a pescar al lado: una se va
     if (out) {
       out.lostAt = tick; const to = tied(grid, out) ? null : pickLake(grid, list.filter(c => c.k !== 'heron' || c !== o), out);
@@ -147,7 +167,7 @@ export function heronStep(grid, rng, o, tick, env) {
   }
   if ((o.vf ?? 0.6) > (hasNestlings(grid, o) ? 0.9 : 0.7)) { if (--o.t <= 0) { o.t = 200; } return; }   // sin hambre: descansa parada (caza cuando tiene hambre o pichones que alimentar)
   if (tick % 5 === 0) {
-    const p = preyAt(list, o);
+    const p = preyAt(grid, list, o);
     if (p) { aim(o, p, tick); return; }
   }
   if (--o.t > 0) return;
@@ -158,9 +178,9 @@ export function heronStep(grid, rng, o, tick, env) {
     if (to && to.id !== o.L) { goLake(grid, o, to, rng); return; }
     o.miss = 2;
   }
-  const seen = preyAt(list, o, 5);                                       // vio algo moverse más allá: se acerca por la orilla
+  const seen = preyAt(grid, list, o, 5);                                       // vio algo moverse más allá: se acerca por la orilla
   const p = shoreSpot(grid, L, rng, seen ? [seen.c.x, seen.c.y] : [o.x, o.y]);   // (si no, unos pasos por la orilla)
-  if (p) { o.s = 'walk'; o.tx = p[0]; o.ty = p[1]; }
+  if (p) goSpot(grid, o, p);
   else o.t = 100;
 }
 function aim(o, p, tick) { o.trick = o.s === 'bait' || o.s === 'stir' ? o.s : null; o.s = 'strike'; o.t = 4; o.creep = 0; o.prey = p.c; o.pid = p.id; o.face = p.c.x >= o.x ? 1 : -1; o.look = { x: p.c.x, y: p.c.y, until: tick + 30 }; }
@@ -191,7 +211,7 @@ function pickLake(grid, list, o, maxD = 1e9) {
     const i = ring[0], d = Math.hypot(i % grid.w - o.x, ((i / grid.w) | 0) - o.y);
     if (maxD < 1e9 && Math.hypot(i % grid.w - hx, ((i / grid.w) | 0) - hy) > maxD) continue;
     const herons = list.filter(c => c.k === 'heron' && !c.gone && c !== o && c.L === L.id && !c.young).length;
-    const s = (preyIn(list, L) + 2) / (1 + d / 40) / (1 + herons * 0.8);   // compartir laguna con otras garzas rinde menos
+    const s = (preyIn(list, L) + 2) / (1 + d / 40) / (1 + herons * 0.8) * (rateLake(grid, 'heron', L) === 'bad' ? 0.05 : 1);   // compartir laguna con otras garzas rinde menos
     if (s > bs) { bs = s; best = L; }
   }
   return best;
@@ -241,7 +261,7 @@ export function heronDay(grid, rng, list, tick, env, cs) {
 }
 // El mundo arranca con una pareja (en la laguna más grande con ranas).
 export function initHerons(grid, rng, list, tick) {
-  const lakes = grid.lakes.filter(frogLake).sort((a, b) => b.size - a.size);
+  const lakes = lakesFor(grid, 'heron', grid.lakes.filter(frogLake)).sort((a, b) => b.size - a.size);
   if (!lakes.length) return;
   for (let k = 0; k < 2; k++) {                                       // una pareja: el resto, si hay comida, nace de ellos
     const L = lakes[0], p = shoreSpot(grid, L, rng);

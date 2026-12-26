@@ -5,6 +5,7 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
+import { isTermite, TERMITE_GAP } from './savanna.js';
 import { pounceOn } from './bite.js';
 import { antSoil, antSpot, antSpotNear, clearing } from './spacing.js';
 import { dance, scoutStep } from '../ai/critter-ethology.js';
@@ -494,7 +495,7 @@ function hop(grid, rng, b, from) {
   b.t = 60;
 }
 
-const GRAZERS = new Set(['cow', 'sheep', 'goat', 'deer', 'boar', 'pig', 'cerdoli']);
+const GRAZERS = new Set(['cow', 'elephant', 'sheep', 'goat', 'deer', 'boar', 'pig', 'cerdoli']);
 // Cómo nace cada bicho (de un huevo, o la mariposa del capullo), con su sexo: las hembras después ponen huevos.
 const sexOf = rng => rng() < 0.5 ? 'M' : 'F';
 const MAKE = {
@@ -786,13 +787,15 @@ export function releaseBugs(grid, kind, x, y, tick, rng = Math.random) {
 // si están fuertes, sale una reina alada a fundar otro hormiguero.
 const ANT_NAMES = ['Hormiguero del Claro', 'Hormiguero Rojo', 'Hormiguero Grande', 'Hormiguero de la Loma', 'Hormiguero del Sendero', 'Hormiguero Viejo',
   'Hormiguero del Prado', 'Hormiguero Arenoso', 'Hormiguero Escondido', 'Hormiguero Negro', 'Hormiguero del Arroyo', 'Hormiguero Bajo', 'Hormiguero del Roble', 'Hormiguero Ruidoso'];
+const TERMITE_NAMES = ['Termitero del Llano', 'Termitero Rojo', 'Termitero Alto', 'Termitero de las Acacias', 'Termitero Viejo', 'Termitero Torcido', 'Termitero del Baobab', 'Termitero Solo', 'Termitero del Pastizal', 'Termitero de Barro', 'Termitero de la Sombra', 'Termitero Grande'];
 const FOOD_OF = { carcass: 'carne de un cadáver', berries: 'bayas', nectar: 'néctar', seeds: 'semillas' };
 export const ANTS_MAX = 40;
 export const anthillAt = (grid, x, y) => (grid.anthills ?? []).find(a => a.x === x && a.y === y) ?? null;
 const mound = a => [a.x + 0.5, a.y + 0.55];
 function newAnthill(grid, x, y, ants, food) {
   const used = new Set((grid.anthills ?? []).map(a => a.name));
-  const a = { x, y, name: ANT_NAMES.find(n => !used.has(n)) ?? `Hormiguero ${(grid.anthills?.length ?? 0) + 1}`, ants, food, alarm: 0, target: null, retarget: 0 };
+  const T = isTermite(grid, { x, y });                                   // en la sabana son termitas
+  const a = { x, y, name: (T ? TERMITE_NAMES : ANT_NAMES).find(n => !used.has(n)) ?? `${T ? 'Termitero' : 'Hormiguero'} ${(grid.anthills?.length ?? 0) + 1}`, ants, food, alarm: 0, target: null, retarget: 0 };
   (grid.anthills ??= []).push(a);
   if (grid.flower?.[y * grid.w + x]) { grid.flower[y * grid.w + x] = 0; grid.nectar[y * grid.w + x] = 0; }
   return a;
@@ -802,7 +805,7 @@ export function initAnthills(grid) {
   grid.anthills = [];
   for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
     const r = hash(x, y, seed + 840);
-    if (r < 0.03 && antSpot(grid, x, y) && clearing(grid, x, y)) cand.push([x, y, r]);
+    if (r < 0.03 && antSpot(grid, x, y) && clearing(grid, x, y) && offTrunk(grid, x, y)) cand.push([x, y, r]);
   }
   cand.sort((a, b) => hash(a[0], a[1], seed + 841) - hash(b[0], b[1], seed + 841));
   for (const [x, y] of cand) {
@@ -810,7 +813,25 @@ export function initAnthills(grid) {
     if (grid.anthills.some(a => Math.hypot(a.x - x, a.y - y) < 9)) continue;
     newAnthill(grid, x, y, 10 + Math.floor(hash(x, y, seed + 842) * 20), 3 + Math.floor(hash(x, y, seed + 843) * 5));
   }
+  const plain = grid.map.painted?.includes(B.savanna) ? cand2(grid, seed) : [];   // la sabana tiene los suyos aparte, a distancias parejas
+  let n = 0;
+  for (const [x, y] of plain) {
+    if (n >= 9) break;
+    if (grid.anthills.some(a => Math.hypot(a.x - x, a.y - y) < TERMITE_GAP)) continue;
+    newAnthill(grid, x, y, 14 + Math.floor(hash(x, y, seed + 842) * 20), 6); n++;
+  }
   return grid.anthills;
+}
+// El termitero es una torre: con un árbol pegado atrás parece la base del tronco, y con uno adelante queda tapado.
+function offTrunk(grid, x, y) {
+  if (!isTermite(grid, { x, y })) return true;
+  for (let dy = -3; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy) && grid.tree[(y + dy) * grid.w + x + dx]) return false;
+  return true;
+}
+function cand2(grid, seed) {
+  const out = [];
+  for (let y = 2; y < grid.h - 2; y++) for (let x = 2; x < grid.w - 2; x++) if (grid.map.painted[y * grid.w + x] === B.savanna && isTermite(grid, { x, y }) && antSpot(grid, x, y) && clearing(grid, x, y) && offTrunk(grid, x, y)) out.push([x, y]);
+  return out.sort((a, b) => hash(a[0], a[1], seed + 844) - hash(b[0], b[1], seed + 844));
 }
 // Hormiguero puesto a mano: en la casilla tocada o en la tierra limpia más cercana.
 export function placeAnthill(grid, x, y) {
@@ -818,9 +839,9 @@ export function placeAnthill(grid, x, y) {
   for (let r = 12; !at && r < Math.max(grid.w, grid.h) * 2; r *= 2) at = antSpotNear(grid, x, y, r);   // la reina alada vuela hasta la tierra buena más cercana
   return at ? newAnthill(grid, at[0], at[1], 12, 3) : null;
 }
-export function anthillText(a) {
+export function anthillText(a, termite = false) {
   const doing = a.target ? `llevando ${FOOD_OF[a.target.kind]} al nido` : 'adentro, sin salir';
-  return `<b>${a.name}</b> (${Math.round(a.ants)} hormigas · ${doing} · comida guardada ${Math.floor(a.food)})`;
+  return `<b>${a.name}</b> (${Math.round(a.ants)} ${termite ? 'termitas' : 'hormigas'} · ${doing} · comida guardada ${Math.floor(a.food)})`;
 }
 // Lo que encuentra una exploradora donde está parada (un paso alrededor), y qué vale más.
 const RICH = { seeds: 0, nectar: 1, berries: 2, carcass: 3 };
@@ -939,7 +960,7 @@ function antDay(grid, rng, tick) {
     if (a.ants >= 24 && a.food >= 3 && rng() < 0.1 && grid.anthills.length < Math.round(grid.w * grid.h / 900)) {
       for (let k = 0; k < 6; k++) {
         const ang = rng() * 6.283, r = 4 + rng() * 10, x = Math.round(a.x + Math.cos(ang) * r), y = Math.round(a.y + Math.sin(ang) * r);
-        if (!antSpot(grid, x, y) || !clearing(grid, x, y) || grid.anthills.some(o => Math.hypot(o.x - x, o.y - y) < 5)) continue;
+        if (!antSpot(grid, x, y) || !clearing(grid, x, y) || !offTrunk(grid, x, y) || grid.anthills.some(o => Math.hypot(o.x - x, o.y - y) < 5)) continue;
         const n = newAnthill(grid, x, y, 0, 1); bindAnthill(grid, n); transfer(grid, a, n, 6); a.food -= 2;   // la reina nueva y sus primeras obreras (de las de acá)
         for (let q = 0; q < 8; q++) if (!leave(a, grid.bugs ??= [], () => ({ s: 'wing', x: a.x + 0.3 + rng() * 0.4, y: a.y + 0.5, z: 0.1, vx: (rng() - 0.5) * 0.04, t: 80 + Math.floor(rng() * 60) }))) break;   // machos y reinas aladas del vuelo
         news = `Vuelo nupcial: una reina alada del ${a.name} fundó el ${n.name}`;
@@ -949,5 +970,12 @@ function antDay(grid, rng, tick) {
   }
   for (const a of grid.anthills) if (a.dead) disband(grid, a, a.flooded ? 'inundación' : 'sin hormiguero');
   grid.anthills = grid.anthills.filter(a => !a.dead);
+  if (grid.map.painted?.includes(B.savanna) && grid.anthills.filter(a => isTermite(grid, a)).length < 10) {   // en la sabana que no tiene (recién puesta con el pincel), llega volando una reina
+    for (let k = 0; k < 400; k++) {
+      const x = 2 + Math.floor(rng() * (grid.w - 4)), y = 2 + Math.floor(rng() * (grid.h - 4));
+      if (grid.map.painted[y * grid.w + x] !== B.savanna || !isTermite(grid, { x, y }) || !antSpot(grid, x, y) || !clearing(grid, x, y) || grid.anthills.some(a => Math.hypot(a.x - x, a.y - y) < TERMITE_GAP)) continue;
+      const n = newAnthill(grid, x, y, 8, 5); news ??= `Una reina de termitas llegó volando y fundó el ${n.name}`; break;
+    }
+  }
   return news;
 }

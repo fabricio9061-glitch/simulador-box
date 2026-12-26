@@ -39,7 +39,7 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Paredón de una cueva | 15 a 20 puntos de alto en la boca, y baja hacia los costados | `caveWalls` en `render/ground.js` |
 | Volcán | hasta 5 repisas sobre la sierra; óxido desde 0,3 | `coneShape` en `render/volcano.js` |
 | Agua | 8 puntos por casilla | `render/water.js` |
-| Árboles | 32x48 (acacia 40x48, ceiba 48x62), 5 formas por especie; de lejos, el mismo dibujo a la mitad | `render/plants.js`, `render/plants-far.js` |
+| Árboles | 32x48 (acacia 40x48, ceiba 48x62, baobab 48x56), 5 formas por especie; de lejos, el mismo dibujo a la mitad | `render/plants.js`, `render/plants-far.js` |
 | Arbusto de bayas | unos 20x13 (lienzo de 32x24), 3 formas: poco más de una casilla | `render/plants.js` |
 | Piedras y minerales | 8 puntos por casilla, unos 14 de ancho, 3 estados de gastado | `cropOf` en `render/diggings.js` |
 | Hormiguero / madriguera / osera | 4 / 5 / 11 puntos de alto (el hormiguero, unos 7 de ancho: menos de una casilla) | `gather` en `render/diggings.js` |
@@ -69,9 +69,9 @@ La cueva y el volcán muestran la idea de "salir del terreno": a la izquierda, u
 | Playa | `#e8d58a` | Montaña | `#7b7f87` |
 | Sabana | `#b9c35b` | Nieve | `#f2f4f7` |
 | Desierto | `#dca764` | Tierra radiactiva | `#8d8672` |
-| Tierra nevada en el mapa | `#dfe9f2` | Tierra nevada en la leyenda (`tag`) | `#b9d2e6` |
-| Selva (suelo) | `#2c7348` | Selva en la leyenda y la vista previa (`tag`) | `#1f6a4c` |
-| Cerezal (pasto) | `#7fb356` | Cerezal en la leyenda y la vista previa (`tag`) | `#eba6c0` |
+| Tierra nevada en el mapa | `#dfe9f2` | Tierra nevada en la vista previa (`tag`) | `#b9d2e6` |
+| Selva (suelo) | `#2c7348` | Selva en la vista previa (`tag`) | `#1f6a4c` |
+| Cerezal (pasto) | `#7fb356` | Cerezal en la vista previa (`tag`) | `#eba6c0` |
 
 ### Agua, de la orilla a lo hondo (`src/render/water.js`)
 
@@ -140,6 +140,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 - **La selva** (v361): el verde más oscuro y azulado del mapa. Se lee por pisos: la ceiba, más clara y más alta, asoma sobre la caoba oscura; debajo, helechos gigantes y bananeros. Las lianas (`lianas`) nacen del borde de abajo de la copa. En el piso van helechos y hojas anchas en vez de pasto (`tile` en `grass.js`).
 
 ![La selva](img/selva.jpg)
+- **La sabana** (v374): el ocre dorado, entre el verde de la pradera y el naranja del desierto. El pasto es el más alto de todos (11 píxeles) y se lee como un solo manto; los árboles van sueltos, de copa oscura y chata. El baobab es liso y grisáceo, más ancho abajo que arriba; el termitero (28x36), del marrón de la tierra, nunca naranja: si no, compite con los animales.
 - **La tierra nevada** (v368): el manto usa los cinco tonos de la nieve, con sombras lilas, y deja ver algún claro de tierra helada y briznas secas. Pinos nevados (`pine*`) en manchones, separados por llanos blancos, y pocos abedules pelados (`bare`) para que no sea todo igual. Los cortes bajitos del terreno se pintan de nieve en sombra: en negro parecían basura tirada. Los copos son de 3 o 4 píxeles y caen solo sobre la nieve.
 
 ![La tierra nevada](img/nieve.jpg)
@@ -297,6 +298,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Alas** (`render/feathers.js`): cobertoras claras arriba, remeras largas y oscuras abajo, la punta más oscura. Plegada (`wingFold`), abierta (`wingOpen`: las puntas se separan como dedos en águila y buitre), de piel con dedos (`wingSkin`, murciélago) y la cola en abanico (`tailFan`).
 - **Pichones:** cuerpo de plumón (`flesh` con pelaje suave), cabeza grande, pico corto.
 - **Loro, tucán y perezoso** (`render/jungle-birds-body.js`, `sloth-body.js`, v364): el loro, rojo con franja amarilla y azul en el ala, cara blanca y cola larga que cuelga bajo la rama; el tucán, negro con garganta crema, aro celeste en el ojo y pico naranja de punta negra; el perezoso, pardo con pintas verdes de algas y antifaz oscuro, colgado de una rama que se dibuja con él. La piraña es ancha, oscura y de panza colorada.
+- **Elefante** (`render/beasts.js`, v377): el doble de grande que los demás, gris con sombra azulada, patas de columna con uñas claras, oreja en abanico y colmillos crema. La trompa es una cadena que cambia de pose (cuelga, pasta, sube a la rama, se ducha, saluda). La cría va de 0,42 a 0,78 del tamaño, sin colmillos. El adulto duerme parado; la cría, echada.
 - **Foca, pingüino y oso polar** (`render/cold-bodies.js`, v370): la foca, gris con manchas y panza clara, echada como una almohada con la cola levantada, y la cría blanca y peluda; el pingüino, negro y blanco con pico y patas naranjas, chico (0,62), y el pichón gris de plumón; el oso polar, el más grande (1,15), marfil con sombras lilas para que no se pierda en la nieve. En el agua se ven desde arriba y teñidos (`sealAbove`, `penguinAbove`). Los nidos son un anillo de piedritas (`drawPebbles`).
 - **Peces saltando o en la orilla** (`render/fish-leap.js`, v294): los colores de `TOPS` sin teñir, la panza de `FISHES`, sin contorno, al píxel fino de los que nadan. La columna se apoya en la curva del vuelo (`LEAP` en `pond-life.js`), así que el cuerpo se dobla solo; lo que está bajo la superficie se pinta teñido.
 - **Pez de costado con contorno** (`render/fish.js`): cada especie en `FISHES` (lomo, costado, panza, aletas, dibujo). La misma pintura queda varada, flota muerta y es el ícono.
@@ -310,6 +312,10 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Alevines:** el mismo pez, más fino, mezclado al 62 % con crema y con los ojos grandes.
 - **El que nada va parejo** (`follow`, v299): peces, tiburón, ballena y cocodrilo avanzan siempre a la misma velocidad, sin envión ni paradas, y cada vértebra pasa por donde pasó la cabeza, así el cuerpo se curva sobre el camino de verdad. La onda no se corta nunca. Los impulsos de la v285 no gustaron. Marcas pocas y grandes, fijas al cuerpo: las chiquitas titilan.
 - **Bajo el agua no hay contorno** (`s.soft` en `bake`) y el color se mezcla 22 a 38 % con el del agua (`wet`), más cuanto más hondo (el tiburón, 42 a 46 %). Peces y tiburón, además (v295, `s.soft = 'deep'`), dejan pasar el agua de verdad: `wet(color, tinte, opacidad)`, con el lomo casi entero (0,84 a 0,94), los costados menos (0,6 a 0,76) y las aletas y la cola a la mitad; tampoco llevan luz de borde. Nada de espuma en puntitos alrededor: parecen píxeles sueltos. De noche se usan los colores vivos. Elegido, siempre borde amarillo.
+- **El que vadea** (`drawHeron`, v376): el cuerpo baja tantos puntos como se hunden las patas (hasta 8 de los 10 que miden), así pisa el fondo y no la superficie. Bajo el agua, las patas apagadas de a dos filas, de 0,46 a 0,16 (`putSunk`); en la superficie, un anillito cortado en cada pata. Sin sombra: una sombra sobre el agua es lo que la hacía parecer parada encima.
+
+![La garza, antes y desde la v376](img/garza-vadea.jpg)
+
 - **Cocodrilo en el agua** (`caimanAbove`, v283): desde arriba, el cuerpo teñido y, secos, los ojos, la nariz y el lomo; acechando, solo ojos y nariz. Las patas van echadas hacia atrás, pegadas al cuerpo: abiertas parecía una lagartija. Dobla solo mientras avanza (`logTo` en `world/steer.js`). La boca se abre de arriba abajo: la mandíbula de arriba se ve más corta y la de abajo asoma; dos mitades en V parecen una cabeza partida.
 
 ![El cocodrilo en el agua](img/cocodrilo-desde-arriba.jpg)
@@ -411,7 +417,7 @@ El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redo
 
 - Están como variables en `:root` de `index.html`: usalas, no repitas el color.
 - **Letra:** Inter para todo lo que se lee. Tiny5 (pixel) solo para títulos y reloj; la anterior se cambió porque el 5 parecía un 8.
-- **PC:** barra baja pegada al borde de abajo con cinco botones (Mover, Terreno, Vida, Divinidad, Ver). Cualquier pestaña la abre a todo el ancho y con el mismo alto: manija, un renglón (buscador, pincel, ayuda o colores del mapa) y las fichas en una sola fila que se desliza (rueda o flechas; la manija las muestra todas). `--barh` es su alto real. Reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha abajo a la derecha.
+- **PC:** barra baja pegada al borde de abajo con cinco botones (Mover, Terreno, Vida, Divinidad, Ver). Cualquier pestaña la abre a todo el ancho y con el mismo alto: manija, un renglón (buscador, pincel o ayuda) y las fichas en una sola fila que se desliza (rueda o flechas; la manija las muestra todas). `--barh` es su alto real. Reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha abajo a la derecha.
 - **Celular:** una sola barra arriba y un panel bajo pegado al borde, con el mismo renglón y la misma fila en todas las pestañas. Respetar los bordes seguros del teléfono (`--sl`, `--sr`, `--st`, `--sb`).
 - **Fichas (v336): una sola para todo**, `setPanel` de `ui/card.js`, 320 px de ancho en PC. De arriba a abajo: retrato con nombre y un renglón, etiquetas, qué hace (ámbar), cuadros (ícono de línea, número y una palabra: "Flaco", "Descansado"; borde amarillo si preocupa) y secciones plegables de una línea. De a tres cuadros por renglón, sin dejar uno suelto. Las barras largas (`stat`) van solo adentro de una sección. Plegada en el celular: los cuatro primeros cuadros, sin la palabra.
 - Íconos: 12x12 en `ui/icons.js`, 24x24 en `ui/icons-hd.js`, 32x24 en `ui/icons-life.js`.

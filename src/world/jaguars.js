@@ -3,11 +3,16 @@
 // suelo, o dormidos en los árboles, porque trepa), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja
 // lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año, si
 // comió bien y hay un macho en la isla; las crías la siguen casi un año.
+import { homeward, dislike } from './habitat.js';
+import { mindOfC } from './critter-mind.js';
+import { lineDry } from './ground-path.js';
 import { mouthTo, meatAt } from './bite.js';
 import { crackOdds, hide } from './tortoises.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SPECIES } from '../data/species.js';
+import { ONLY_YOUNG } from '../data/prey-age.js';
+import { lifeStage } from '../entities/spawn.js';
 import { preyIn } from '../data/foodweb.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
 import { PHASE_DAYS } from './climate.js';
@@ -34,8 +39,8 @@ import { scentTrail, nextScent, NOSE } from '../ai/smell.js';
 import { claim, myKill, biteC, cover, killText } from '../ai/larder.js';
 
 const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
-const ODDS = { anteater: 0.35, caiman: 0.3, fox: 0.35, person: 0.3, monkey: 0.3, sleeping: 0.2, sloth: 0.55, hanging: 0.35, parrot: 0.25, toucan: 0.25, turtle: 0.6, tortoise: 0.3, deer: 0.3, boar: 0.25, pig: 0.4, cerdoli: 0.3, rabbit: 0.5 };
-const NAME = { monkey: 'un mono', sleeping: 'un mono dormido en un árbol', sloth: 'un perezoso que había bajado del árbol', hanging: 'un perezoso colgado de un árbol', parrot: 'un loro', toucan: 'un tucán', turtle: 'una tortuga marina en la playa', tortoise: 'una tortuga de tierra: le quebró el caparazón con los dientes', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', cerdoli: 'un cerdolí', rabbit: 'un conejo', carrion: 'carroña', person: 'a una persona', anteater: 'un oso hormiguero', caiman: 'un cocodrilo en la orilla', fox: 'un zorro' };
+const ODDS = { elephant: 0.1, anteater: 0.35, caiman: 0.3, fox: 0.35, person: 0.3, monkey: 0.3, sleeping: 0.2, sloth: 0.55, hanging: 0.35, parrot: 0.25, toucan: 0.25, turtle: 0.6, tortoise: 0.3, deer: 0.3, boar: 0.25, pig: 0.4, cerdoli: 0.3, rabbit: 0.5 };
+const NAME = { monkey: 'un mono', sleeping: 'un mono dormido en un árbol', sloth: 'un perezoso que había bajado del árbol', hanging: 'un perezoso colgado de un árbol', parrot: 'un loro', toucan: 'un tucán', turtle: 'una tortuga marina en la playa', tortoise: 'una tortuga de tierra: le quebró el caparazón con los dientes', deer: 'un ciervo', elephant: 'una cría de elefante', boar: 'un jabalí', pig: 'un cerdo', cerdoli: 'un cerdolí', rabbit: 'un conejo', carrion: 'carroña', person: 'a una persona', anteater: 'un oso hormiguero', caiman: 'un cocodrilo en la orilla', fox: 'un zorro' };
 const ECS_PREY = new Set(preyIn('jaguar', Object.keys(SPECIES)).filter(b => b !== 'human'));   // de la cadena alimentaria (foodweb.js)
 
 function move3(c, tx, ty, tz, v) {
@@ -109,7 +114,7 @@ function findPrey(w, grid, o, tick, env) {
   }
   if (w) for (const e of w.query('Species', 'Position', 'Health')) {
     const id = w.get(e, 'Species').id;
-    if (!ECS_PREY.has(id) || w.has(e, 'Livestock') || w.has(e, 'Carcass') || w.get(e, 'Brain')?.inDen || hidden(w, e, tick)) continue;
+    if (!ECS_PREY.has(id) || (ONLY_YOUNG.jaguar?.[id] && lifeStage(w, e) !== 'young') || w.has(e, 'Livestock') || w.has(e, 'Carcass') || w.get(e, 'Brain')?.inDen || hidden(w, e, tick)) continue;
     if (shunned(o, id, tick, (o.vf ?? 1) < 0.15)) { passedBy(o, id, tick); continue; }
     const p = w.get(e, 'Position'), d = Math.hypot(p.x - o.x, p.y - o.y);
     const dd = d * fearCost(o, id, tick) * (1.3 - huntSkill(o, id, ODDS[id])) * (id === 'fox' ? 1.8 : 1) / Math.max(0.05, taste(o, id));   // al zorro lo caza si se le cruza, no lo busca
@@ -381,6 +386,10 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
   if (arrived || (tick + Math.floor(o.ph * 10)) % 30 === 0) {
     const own = myKill(w, o, tick);                                      // se acuerda de dónde dejó su presa
     if (own && (o.vf ?? 1) < 0.85 && Math.hypot(own.x - o.x, own.y - o.y) < 40) { o.prey = { e: own.e, kind: 'carrion', own: true }; o.s = 'stalk'; o.t = 1500; return; }   // vuelve a comer (de día también: no hay que cazar)
+    if (!o.young) {                                                       // en un bioma que no es el suyo: se va (habitat.js)
+      const h = homeward(grid, o, mindOfC(o), tick, (x, y) => lineDry(grid, o.x, o.y, x, y));
+      if (h) { [o.tx, o.ty] = h; o.hx = h[0]; o.hy = h[1]; o.t = 300; return; }
+    }
     const hungry = (o.vf ?? 1) < 0.7 && active;
     const p = hungry ? findPrey(w, grid, o, tick, env) : null;
     const t = !active ? (own ? restTree(grid, rng, own.x, own.y, 5) : -1) : -1;
@@ -409,7 +418,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       for (let k = 0; k < 10; k++) {                                     // recorre su zona (no se aleja de su centro)
         const far = (o.vf ?? 1) < 0.35, r = far ? 90 : 30;               // con hambre se muda a buscar otra zona con presas
         const x = Math.floor(o.hx + (rng() - 0.5) * r), y = Math.floor(o.hy + (rng() - 0.5) * r);
-        if (grid.inside(x, y) && grid.terrainPassable(x, y)) { o.tx = x + 0.5; o.ty = y + 0.6; if (far) { o.hx = o.tx; o.hy = o.ty; } break; }
+        if (grid.inside(x, y) && grid.terrainPassable(x, y) && (k > 7 || !dislike(grid, 'jaguar', o.x, o.y, x, y, o.likes))) { o.tx = x + 0.5; o.ty = y + 0.6; if (far) { o.hx = o.tx; o.hy = o.ty; } break; }
       }
       o.t = 300 + Math.floor(rng() * 300);
     }
@@ -471,7 +480,7 @@ export function jaguarDay(w, grid, rng, list, tick, env, cs) {
 export function initJaguars(grid, rng, list, tick, env, cs) {
   if (jaguarRoom(grid) < 2) return;
   const pts = []; const { bio } = grid.map;
-  for (let k = 0; k < 3000 && pts.length < 80; k++) { const i = Math.floor(rng() * bio.length); if (isWood(bio[i]) && grid.terrainPassable(i % grid.w, (i / grid.w) | 0)) pts.push(i); }
+  for (let k = 0; k < 3000 && pts.length < 80; k++) { const i = Math.floor(rng() * bio.length); if ((k < 2500 ? bio[i] === B.jungle || bio[i] === B.forest : isWood(bio[i])) && grid.terrainPassable(i % grid.w, (i / grid.w) | 0)) pts.push(i); }
   if (pts.length < 2) return;
   const home = pts.findIndex(i => bio[i] === B.jungle); if (home > 0) pts.unshift(...pts.splice(home, 1));   // el macho arranca en la selva, si hay
   const a = pts[0], b = pts.reduce((best, i) => Math.hypot(i % grid.w - a % grid.w, ((i / grid.w) | 0) - ((a / grid.w) | 0)) > Math.hypot(best % grid.w - a % grid.w, ((best / grid.w) | 0) - ((a / grid.w) | 0)) ? i : best, pts[1]);

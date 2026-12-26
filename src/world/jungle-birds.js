@@ -6,6 +6,7 @@
 //   pichones de otros nidos cuando los padres no están.
 // · Ninguno de los dos arma nido: usan un hueco en el tronco de un árbol grande. Ahí la hembra empolla y el macho le trae comida.
 // Cada uno es un individuo: su carácter, su memoria (dónde comió, dónde lo asustaron) y lo que decide (ai/critter-brain.js).
+import { rateAt, dislike, outOfPlace, nearestHome } from './habitat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { PHASE_DAYS } from './climate.js';
 import { hash } from '../core/rng.js';
@@ -54,10 +55,10 @@ function holeTree(grid, rng, x, y, r) {                                  // un �
     const tx = Math.floor(x + (rng() - 0.5) * 2 * r), ty = Math.floor(y + (rng() - 0.5) * 2 * r), i = ty * grid.w + tx;
     if (!grid.inside(tx, ty) || !canPerch(grid, i) || NO_HOLE.has(kindAt(grid, i)) || taken.has(i)) continue;
     const s = (kindAt(grid, i) === 'ceiba' ? 2 : 0) - covered(grid, i) * 2 +   // con otro árbol adelante no se vería el hueco
-      (grid.map.bio[i] === B.jungle ? 1 : 0) - Math.hypot(tx - x, ty - y) / r + rng() * 0.3;
+      (grid.map.bio[i] === B.jungle ? 1 : 0) - 6 * dislike(grid, 'parrot', x, y, tx, ty) - (rateAt(grid, 'parrot', tx, ty) === 'bad' ? 50 : 0) - Math.hypot(tx - x, ty - y) / r + rng() * 0.3;
     if (s > bs) { bs = s; best = i; }
   }
-  return best;
+  return bs < -20 ? -1 : best;                                           // en la nieve no anida (habitat.js)
 }
 // ---- ramas ----
 // Un lugar libre en el árbol i: dos pájaros no se paran uno encima del otro. null si está lleno.
@@ -217,6 +218,11 @@ function land(grid, o) {                                                 // no q
   o.s = 'perch'; o.t = 400; o.on = null;
 }
 function choose(w, grid, rng, o, tick, env) {
+  const dt = Math.min(600, tick - (o.strayAt ?? tick)); o.strayAt = tick;
+  if (!hasNestlings(grid, o) && !o.eggs && !o.mate?.eggs && outOfPlace(o, rateAt(grid, o.k, o.x, o.y, o.likes), grid.map.bio[Math.floor(o.y) * grid.w + Math.floor(o.x)], dt, mindOfC(o), o.vf ?? 1)) {   // fuera de la selva: vuela para allá (habitat.js)
+    const g = nearestHome(grid, o.k, o.x, o.y); o.astray = undefined;
+    if (g && flyTo(grid, o, treeNear(grid, rng, g[0], g[1], 8))) { if (!o.young) o.home = -1; const E = (grid.eth ??= {}); E['vuelve_' + o.k] = (E['vuelve_' + o.k] ?? 0) + 1; return; }
+  }
   const S = KINDS[o.k], vf = o.vf ?? 1, lack = 1 - vf, kids = hasNestlings(grid, o), keen = vf < FULL || kids;
   let fruit = keen ? fruitTree(grid, o, Math.min(S.r, 5 + lack * S.r + (kids ? 8 : 0)), tick) : -1;
   if (fruit < 0 && lack > 0.25) { const q = o.mem ? bestMemory(o, 'food', o.x, o.y, 40, tick) : null; if (q && Math.hypot(q.x - o.x, q.y - o.y) > 3) { const t = treeNear(grid, rng, q.x, q.y, 1.5); if (t >= 0 && t !== o.on) fruit = t; } }

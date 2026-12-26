@@ -5,11 +5,11 @@
 // 2) La superficie: el oleaje de mar abierto y la red de luz que baila sobre el fondo. Son dibujos que se repiten sin costura.
 // 3) La rompiente: cada ola del mar viene de afuera, se encrespa, rompe en espuma, sube por la arena y se retira. En los
 //    lagos no hay olas: el agua apenas lame la orilla. Se calcula solo en la franja de la costa que está en pantalla.
-import { TILE, aroundMap } from './terrain-render.js?v=371';
+import { TILE, aroundMap } from './terrain-render.js?v=378';
 import { FIRST_LAND } from '../world/biomes.js';
 import { hash } from '../core/rng.js';
 import { bayer } from './noise.js';
-import { noiseAt, plateAt } from './lava-texture.js?v=371';
+import { noiseAt, plateAt } from './lava-texture.js?v=378';
 
 const TX = 8, P = 256, FRAMES = 24, STEP = 140;    // puntos por casilla, lado de los dibujos que se repiten, cuadros y ms por cuadro
 const BAND = 22, WASH = 7;                         // hasta dónde llega la rompiente: puntos mar adentro y tierra adentro
@@ -316,6 +316,7 @@ export function washAt(X, Y) {
   return (u < 0.22 ? u / 0.22 : 1 - (u - 0.22) / 0.6) * (1.2 + Math.max(0, force) * 7) + D;
 }
 export const inWater = (X, Y) => X < 0 || Y < 0 || X >= W * TX || Y >= H * TX || dist[Y * W * TX + X] >= 0;   // un punto del suelo, ¿es agua?
+export const depthAt = (fx, fy) => fx < 0 || fy < 0 || fx >= W || fy >= H ? 9 : Math.max(0, dist[Math.floor(fy * TX) * W * TX + Math.floor(fx * TX)] / 4 / TX);   // a cuántas casillas de la orilla, agua adentro (0 en seco)
 export const waterStamp = () => stamp;                                      // cambia cuando cambió la orilla
 // El agua de ese momento (espuma y lámina) sobre un rectángulo del suelo, para pintarla encima de lo que dibuja otro (nests.js).
 export function washOver(g, X, Y, w, h, k) {

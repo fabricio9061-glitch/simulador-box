@@ -1,5 +1,3 @@
-import { BIOMES } from '../world/biomes.js';
-
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -9,6 +7,7 @@ export const TOOLS = [
   { id: 'cherry', label: 'Cerezos', color: '#eba6c0', cat: 'terrain', brush: 'cherry' },
   { id: 'jungle', label: 'Selva', color: '#2c7348', cat: 'terrain', brush: 'jungle' },
   { id: 'frost', label: 'Nieve', color: '#dfe9f2', cat: 'terrain', brush: 'frost' },
+  { id: 'savanna', label: 'Sabana', color: '#c9b95a', cat: 'terrain', brush: 'savanna' },
   { id: 'dry',   label: 'Sequía',   color: '#b9c35b', cat: 'terrain', brush: 'dry' },
   { id: 'desert', label: 'Desierto', color: '#dca764', cat: 'terrain', brush: 'desert' },
   { id: 'waste', label: 'Radiactiva', color: '#a8a45a', cat: 'terrain', brush: 'waste' },
@@ -53,6 +52,7 @@ export const TOOLS = [
   { id: 'fox',   label: 'Zorro',    color: '#d9772b', cat: 'life', role: 'hunt', spawn: 'fox' },
   { id: 'snake', label: 'Serpiente', color: '#7a5a30', cat: 'life', role: 'hunt', spawn: 'snake' },
   { id: 'deer',  label: 'Ciervo',   color: '#a8703f', cat: 'life', role: 'wild', spawn: 'deer' },
+  { id: 'elephant', label: 'Elefante', color: '#8b8683', cat: 'life', role: 'wild', spawn: 'elephant' },
   { id: 'boar',  label: 'Jabalí',   color: '#5a4434', cat: 'life', role: 'wild', spawn: 'boar' },
   { id: 'cerdoli', label: 'Cerdolí', color: '#7a5d4c', cat: 'life', role: 'wild', spawn: 'cerdoli' },
   { id: 'bear',  label: 'Oso',      color: '#6b4a2e', cat: 'life', role: 'hunt', spawn: 'bear' },
@@ -112,11 +112,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=371';
-import { townIcon } from './icons-town.js?v=371';
-import { landIcon } from './icons-land.js?v=371';
-import { iconHD } from './icons-hd.js?v=371';
-import { lifeIcon } from './icons-life.js?v=371';
+import { iconURL } from './icons.js?v=378';
+import { townIcon } from './icons-town.js?v=378';
+import { landIcon } from './icons-land.js?v=378';
+import { iconHD } from './icons-hd.js?v=378';
+import { lifeIcon } from './icons-life.js?v=378';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -132,6 +132,7 @@ const TIPS = {
   meteor: 'Cae prendido fuego, abre un cráter y deja una veta de hierro en el medio', shower: 'Una docena de meteoritos chicos, uno atrás del otro, alrededor de donde toques',
   frost: 'Pone tierra nevada: suelo blanco, pinos separados y frío. Ahí no crecen los cultivos y la gente necesita abrigo y leña. Con Bosque se saca',
   jungle: 'Pone selva: ceibas gigantes, lianas, helechos y bananeros, siempre verde. Con Bosque se saca',
+  savanna: 'Pone sabana: pasto alto y dorado, acacias, baobabs y termiteros. Con Bosque se saca',
   desert: 'Pone desierto: dunas, cactus y calor. Alrededor de un lago nace un oasis. Con Bosque se saca',
   waste: 'Pone tierra radiactiva: el bosque se seca, el que se queda se enferma y con los días crecen cosas raras. No sana sola: con Bosque se limpia',
   volcano: 'Levanta un volcán dormido donde hagas clic. Despierta solo, cada tantos días', erupt: 'Hace entrar en erupción al volcán más cercano al clic: la lava baja por la ladera',
@@ -151,6 +152,7 @@ const TIPS = {
   mouse: 'Ratones de campo: comen semillas y el trigo de los campos, y crían mucho. Los cazan zorros, serpientes y búhos',
   snake: 'Serpientes: acechan quietas en el pasto y atacan de golpe a ratones, conejos y gallinas.', bear: 'Osos: fuertes; cada uno elige una cueva o cava su osera, donde duerme y tiene la cría; a veces dos pelean por la misma cueva', human: 'Aldeano: se suma a la aldea',
   deer: 'Ciervos: andan en manada por el bosque, pastan y comen bayas de las matas, y huyen rápido; los cazan lobos, osos y aldeanos', goat: 'Cabras: trepan colinas y montañas; se doman y dan leche',
+  elephant: 'Elefantes: las hembras viven en familia y siguen a la más vieja; los machos andan solos. Comen pasto y ramas, a veces voltean un árbol, y le tienen miedo a las abejas',
   boar: 'Jabalíes: hozan en el bosque y comen bayas; las crías tienen rayas',
   pig: 'Cerdos: comen de todo, hozan y se revuelcan en el barro; se doman y viven en el corral',
   cerdoli: 'Cerdolíes: la cruza de jabalí y cerdo. Nacen solos si un jabalí y un cerdo se encuentran; andan más cerca de los pueblos y hozan los campos',
@@ -188,7 +190,7 @@ const TIPS = {
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t.id === 'human' ? ' key' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, god: 'divine', view: 'view' };
 const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, la balanza, bombas, meteoritos y volcanes',
-  build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', view: 'Cámara, resumen, interfaz mínima y leyenda del mapa' };
+  build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', view: 'Cámara, aldea, resumen, olores, planos e interfaz mínima' };
 const BRUSHES = [1, 3, 6, 10];
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');   // celular (vertical u horizontal)
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -279,7 +281,7 @@ export function buildPanel(el, ui) {
         ROLES.map(r => `<button class="fchip" data-r="${r.id}">${r.label}</button>`).join('')}</div>
         ${strip('', '')}<p class="empty" hidden>No hay ninguna especie con ese nombre</p>`;
     } else if (id === 'view') {
-      body = `<div class="filters"><div class="legend">${BIOMES.map(b => `<span><i style="background:${b.tag ?? b.color}"></i>${b.name}</span>`).join('')}</div></div>
+      body = `<div class="filters"><span class="flab">Elegí qué ver en el mapa</span></div>
         ${strip(ui.viewButtons.map(v => `<button class="tile" data-v="${v.id}" aria-pressed="${!!v.on?.()}" aria-label="${v.label}" data-tip="${v.tip ?? ''}"><img src="${landIcon(v.icon) ?? iconURL(v.icon)}" alt=""><span>${v.label}</span></button>`).join(''))}`;
     } else {
       const list = TOOLS.filter(t => t.cat === id);
@@ -324,7 +326,7 @@ export function buildPanel(el, ui) {
     else if (b.dataset.v) { ui.viewButtons.find(v => v.id === b.dataset.v).onClick(); el.querySelectorAll('[data-v]').forEach(q => q.setAttribute('aria-pressed', !!ui.viewButtons.find(v => v.id === q.dataset.v).on?.())); }
     else if ('drop' in b.dataset) pick('move');
     else if (b.dataset.sarr) { const t = $('.tiles.many'); t.scrollBy({ left: b.dataset.sarr * t.clientWidth * 0.8, behavior: 'smooth' }); }
-    if ((b.dataset.t || b.dataset.v) && tab && PHONE.matches && (b.dataset.v || tool.id !== 'move')) openTab(null);   // celular: al elegir algo del cajón, se cierra y queda el mapa libre (el puntito del dock dice de qué pestaña es)
+    if ((b.dataset.t || b.dataset.v) && tab && PHONE.matches && (b.dataset.v ? !ui.viewButtons.find(v => v.id === b.dataset.v).stay : tool.id !== 'move')) openTab(null);   // celular: al elegir algo del cajón, se cierra y queda el mapa libre (el puntito del dock dice de qué pestaña es). Los que se tocan varias veces seguidas (stay) lo dejan abierto
   });
   new ResizeObserver(() => { document.body.style.setProperty('--barh', el.offsetHeight + 'px'); syncStrip(); }).observe(el);   // la ficha y el cartel terminan donde empieza la barra
   // La manija del cajón se arrastra (arriba lo agranda, abajo lo cierra); un toque lo agranda o lo achica.

@@ -6,6 +6,7 @@
 // queda echado en la orilla con la boca abierta (así se refresca) y al menor peligro se tira al agua. Una vez por año la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los cocodrilitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
+import { rateLake, lakesFor } from './habitat.js';
 import { logTo } from './steer.js';
 import { mouthTo, mouthOf, meatAt, afloat } from './bite.js';
 import { FEET } from '../ai/reach.js';
@@ -13,6 +14,8 @@ import { haulStart, haulStep, fetchStart, fetchStep } from './croc-haul.js';
 import { ferryStep, hatchlingCry } from '../ai/critter-ethology.js';
 import { tally } from '../ai/wild-ethology.js';
 import { breedBlockC } from '../ai/vitality.js';
+import { ONLY_YOUNG } from '../data/prey-age.js';
+import { lifeStage } from '../entities/spawn.js';
 import { preyIn, FISH_ID } from '../data/foodweb.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
@@ -35,8 +38,8 @@ import { claim, myKill, biteC, fillOf, cover, killText } from '../ai/larder.js';
 
 const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const ECS_PREY = new Set(preyIn('caiman', Object.keys(SPECIES)).filter(b => b !== 'human'));   // (a una persona, aparte: más abajo)   // de la cadena alimentaria (foodweb.js)
-const ODDS = { human: 0.4, caiman: 0.3, duck: 0.35, frog: 0.45, pfish: 0.25, monkey: 0.3, parrot: 0.25, toucan: 0.25, sloth: 0.5, anteater: 0.25, rabbit: 0.4, mouse: 0.5, deer: 0.3, pig: 0.35, cerdoli: 0.28, boar: 0.2, sheep: 0.35, goat: 0.3, fox: 0.3, chicken: 0.45 };
-export const CAIMAN_ATE = { human: 'a una persona', caiman: 'un cocodrilito ajeno', duck: 'un pato', frog: 'una rana', pfish: 'un pez', monkey: 'un mono', parrot: 'un loro', toucan: 'un tucán', sloth: 'un perezoso', anteater: 'un oso hormiguero', rabbit: 'un conejo', mouse: 'un ratón', deer: 'un ciervo', pig: 'un cerdo', cerdoli: 'un cerdolí', boar: 'un jabalí', sheep: 'una oveja', goat: 'una cabra', fox: 'un zorro', chicken: 'una gallina', carrion: 'carroña' };
+const ODDS = { human: 0.4, caiman: 0.3, duck: 0.35, frog: 0.45, pfish: 0.25, monkey: 0.3, parrot: 0.25, toucan: 0.25, sloth: 0.5, anteater: 0.25, rabbit: 0.4, mouse: 0.5, deer: 0.3, elephant: 0.08, pig: 0.35, cerdoli: 0.28, boar: 0.2, sheep: 0.35, goat: 0.3, fox: 0.3, chicken: 0.45 };
+export const CAIMAN_ATE = { human: 'a una persona', caiman: 'un cocodrilito ajeno', duck: 'un pato', frog: 'una rana', pfish: 'un pez', monkey: 'un mono', parrot: 'un loro', toucan: 'un tucán', sloth: 'un perezoso', anteater: 'un oso hormiguero', rabbit: 'un conejo', mouse: 'un ratón', deer: 'un ciervo', elephant: 'una cría de elefante', pig: 'un cerdo', cerdoli: 'un cerdolí', boar: 'un jabalí', sheep: 'una oveja', goat: 'una cabra', fox: 'un zorro', chicken: 'una gallina', carrion: 'carroña' };
 
 const tileOf = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return grid.inside(tx, ty) ? ty * grid.w + tx : -1; };
 const wetIn = (grid, L, x, y) => { const i = tileOf(grid, x, y); return i >= 0 && !!grid.lakeWet?.[i] && grid.lakeId[i] === L.id; };
@@ -115,7 +118,7 @@ function findPrey(w, grid, o, L, env, tick) {
   }
   if (w) for (const e of w.query('Species', 'Position', 'Health')) {   // los que se agachan a tomar agua en su orilla
     const id = w.get(e, 'Species').id;
-    if (!ECS_PREY.has(id) || w.has(e, 'Carcass') || w.has(e, 'Livestock') && w.get(e, 'Livestock').penned) continue;
+    if (!ECS_PREY.has(id) || (ONLY_YOUNG.caiman?.[id] && lifeStage(w, e) !== 'young') || w.has(e, 'Carcass') || w.has(e, 'Livestock') && w.get(e, 'Livestock').penned) continue;
     const b = w.get(e, 'Brain'), p = w.get(e, 'Position');
     const d = Math.hypot(p.x - o.x, p.y - o.y);
     if (d > R) continue;
@@ -426,7 +429,7 @@ export function caimanDay(grid, rng, list, tick, env, cs) {
 
 // Al empezar: una pareja en cada lago donde pueden vivir (y al menos dos parejas en la isla, si hay lugar).
 export function initCaimans(grid, rng, list, tick) {
-  const lakes = grid.lakes.filter(caimanLake).sort((a, b) => b.size - a.size);
+  const lakes = lakesFor(grid, 'caiman', grid.lakes.filter(caimanLake)).sort((a, b) => b.size - a.size);
   if (!lakes.length) return;
   const pairs = lakes.length === 1 ? (caimanRoom(lakes[0]) >= 4 ? 2 : 1) : Math.min(lakes.length, 3);
   for (let k = 0; k < Math.max(pairs, Math.min(2, lakes.length)); k++) {
@@ -447,7 +450,7 @@ export function releaseCaiman(grid, rng, list, x, y) {
   let best = null, bd = 1e9;
   for (const L of grid.lakes) {
     if (L.sea) continue;
-    for (const i of L.tiles) { if (!grid.lakeWet[i]) continue; const d = Math.hypot(i % grid.w + 0.5 - x - 0.5, ((i / grid.w) | 0) + 0.5 - y - 0.5); if (d < bd) { bd = d; best = [L, i]; } }
+    for (const i of L.tiles) { if (!grid.lakeWet[i]) continue; const d = Math.hypot(i % grid.w + 0.5 - x - 0.5, ((i / grid.w) | 0) + 0.5 - y - 0.5) + (Math.floor(x) === i % grid.w && Math.floor(y) === ((i / grid.w) | 0) || rateLake(grid, 'caiman', L) !== 'bad' ? 0 : 200); if (d < bd) { bd = d; best = [L, i]; } }
   }
   const sx = x + 0.5, sy = y + 0.6, born = (grid.tickNow ?? 0) - 4 * YEAR;
   const sex = list.filter(c => c.k === 'caiman' && !c.gone && c.sex === 'M').length * 2 > list.filter(c => c.k === 'caiman' && !c.gone).length ? 'F' : 'M';

@@ -116,6 +116,15 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Un bioma nuevo va **al final** de `BIOMES`. Trampa: por eso el índice ya no dice la altura. No compares con `>= B.hills`; solo vale `>= FIRST_LAND`. Para "donde hay bosque", `isWood`.
 - Para sumar uno hay que darle valor en cada tabla por bioma (`grep -rn "B.cherry" src` las muestra todas): si falta en `COST` o en `bear-den.js` la cuenta da `NaN`.
 
+### El bioma de cada especie (`world/habitat.js`, v372)
+
+- La tabla `LIVES` dice dónde vive cada una: los suyos y donde también vive bien. **Una especie nueva va ahí**: sin renglón, todo le da igual. Las del mar y la costa nevada no están: tienen su propia lógica.
+- `rate` da `home`, `ok`, `far` o `bad` (la nieve, para la que no es de ahí). `bornAt` elige dónde aparece; `lakesFor`, en qué laguna.
+- El que está en `far` o `bad` junta `astray` (en el Brain o en la criatura); al llegar a 1 se va: `o.mv` con `bio` puesto (`goingHome`). Sin `bio` es la mudanza por hambre de `ai/moving.js`. El curioso bien comido se queda (`o.likes`).
+- El camino es un mapa de distancias por especie (`wayField`, guardado un día en `grid._ways`) y `trail` baja por él: no hace falta `findPath` de punta a punta. Está hecho para caminar; las que vuelan usan `nearestHome`.
+- Quien elige un lugar para comer, beber, dormir o pasear resta `dislike`. **Trampa:** sin eso salen de la nieve y vuelven a entrar por el primer pasto que ven. Si agregás una tarea que busca lugar, restalo también.
+- Para medirlo: `grid.eth` cuenta `vuelve_<especie>` y `llega_<especie>`.
+
 ### Los animales de la selva (v364)
 
 - `world/jungle-birds.js` (loro y tucán), `world/sloths.js` y `world/piranhas.js`. Los tres se llaman desde `critters.js` (paso, día, susto, ficha, soltar).
@@ -147,6 +156,22 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - En `foliage(hojas, look, h)` el segundo dato sale del bioma de la casilla: `lookOf(bio)` de `frost.js`.
 - La ceiba es más alta que los demás (62 puntos): `perchOf` sube la rama y `behindCanopy` mira más lejos. Nada debe suponer que un árbol mide 48.
 - En `PLANTED`, del 5 al 13 son frutales; el 14 y el 15, caoba y ceiba, que sí se talan.
+
+### La sabana (`world/savanna.js`, v374)
+
+- `B.savanna` sale de dos lados: de la altura y la humedad (llanos secos, como siempre) y de `map.painted` (la región con que nace la isla y el pincel). `placeSavanna` va última, para no pisar el desierto, la selva ni la nieve.
+- `clump` junta los árboles en montecitos, solo en la parte pintada: la otra queda como estaba para no mover los árboles de los mundos viejos.
+- Un **termitero** es un hormiguero común (`grid.anthills`) parado en sabana: lo dice `isTermite(grid, a)`, no se guarda nada. Cambian el nombre, la ficha, el dibujo (`render/termites.js`, ordenado con los que caminan) y la tierra de alrededor (`richSoil`). Todo lo que hace una hormiga vale para él.
+- En la sabana pintada sin termiteros llega una reina por día (`antDay`), hasta 10.
+
+### Los elefantes (`ai/elephants.js`, v377)
+
+- Es un animal grande común (ECS, `data/species.js`): lo suyo son cinco trabajos (`EatBranch`, `TrunkBath`, `Greet`, `Vigil`, `LeaveBees`) y sus ganas (`elephantScores`), enganchados en `ai/utility.js` y `systems/ai.js`.
+- La familia inicial la arma `elephants(spot)` en `main.js`. En `ai/herd.js` solo guían las hembras y todos los machos se van al crecer.
+- `EatBranch` voltea árboles con `cutTree`, igual que un hacha.
+- Los cazadores que comen elefante (jaguar y cocodrilo) solo van por crías: está en `data/prey-age.js` y en `ONLY_YOUNG`.
+- El cuerpo es grande para la grilla: el alcance de la trompa y el medio cuerpo están en `ai/reach.js`. La cría se agranda con `kidSize`, en `render/entity-render.js`.
+- Un termitero nuevo pide `offTrunk` (`world/insects.js`): sin árboles pegados, porque se confundía con el tronco.
 
 ### Lo que dan las plantas (v300)
 
@@ -228,6 +253,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - **El castillo crece sobre el campamento** (v346): `drawnBox` pasa de 5x4 a 7x6 y la fogata sale al costado. `onCastle` (`townplan.js`) guarda ese lugar desde el principio; todo lo que elija dónde construir tiene que respetarlo. `fireSpot` esquiva los edificios que `refreshCovered` deja en `grid.roofs`.
 `world/ground.js` dice dónde no se puede arar ni construir. `world/dry-land.js` dice si el dibujo entero de un edificio queda en seco (`CASTLE`, `HOUSE`). `world/waterline.js` dice dónde se ve el agua (la orilla dibujada se mete hasta media casilla en la tierra: `grid.passable` no alcanza) y `ai/dry-bed.js` levanta al que se echó mojándose; si un trabajo nuevo deja a alguien echado, elegí el lugar con `dryFor`. Si cambia la curva de `shoreAt` (`render/water.js`), cambiá también `landAt`. `world/duck-nest.js` elige dónde anida la pata (el puntaje está en `nestSpot`) y la devuelve al agua (`backToWater`). `world/spacing.js` separa piedras, vetas y hormigueros: sus dibujos (20 px) son más anchos que la casilla (16), así que dos en casillas pegadas se pisan. `tidyGround` corre una vez por mundo (`grid.tidied`).
+
+**Hasta dónde hace pie** (`world/wading.js`, v376): `waterDepth` da la distancia a la orilla que se ve, en casillas (`grid.lakeRank` va por casilla y no alcanza), `wadeClear` dice si se puede ir caminando derecho y `wadeSpot`, dónde pararse. El dibujo mide lo mismo con `depthAt` de `render/water.js`. Un ave de patas largas nueva usa estas.
 
 ### Colisiones
 
@@ -314,7 +341,7 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 ## Agregar una especie
 
 1. Buscar cómo vive de verdad.
-2. `data/foodweb.js`: qué come y quién la come, y su causa de muerte en `CAUSE`. Si de algo come solo las crías, en `ONLY_YOUNG` (`data/prey-age.js`).
+2. `data/foodweb.js`: qué come y quién la come, y su causa de muerte en `CAUSE`. Si de algo come solo las crías, en `ONLY_YOUNG` (`data/prey-age.js`). En qué bioma vive, en `LIVES` (`world/habitat.js`).
 3. Si es grande, `data/species.js`; si es chica, su archivo en `world/`, sumado a `world/critters.js`. La tortuga de tierra (v231, `world/tortoises.js`) es un buen ejemplo.
 4. Cuerpo en `render/` con `body.js`: adulto, cría, dormido, muerto (`dead.js`) y elegido.
 5. Mente, sed, crías, olor, fuego, inundación y restos: buscá otra especie parecida con `grep -rn "'turtle'" src` y revisá cada lugar donde aparece.

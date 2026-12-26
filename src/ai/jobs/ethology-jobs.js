@@ -1,4 +1,5 @@
 // Cómo hace cada especie lo suyo (cuándo le dan ganas y de dónde sale: ai/ethology.js).
+import { dislike } from '../../world/habitat.js';
 import { dryFor } from '../dry-bed.js';
 import { findPath } from '../pathfinding.js';
 import { SPECIES } from '../../data/species.js';
@@ -43,11 +44,12 @@ function beside(ctx, e, o, job, near = 1.35) {
 function pick(ctx, e, r, score, bed = false) {                             // bed: es para echarse ahí, así que en seco
   const [x, y] = tileOf(ctx.w.get(e, 'Position'));
   const dry = bed ? dryFor(ctx.w, e, ctx.grid) : null;
+  const id = ctx.w.get(e, 'Species')?.id, own = !ctx.w.has(e, 'Livestock');
   let best = null, bs = -1e9;
   for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     const tx = x + dx, ty = y + dy;
     if (!ctx.grid.inside(tx, ty) || !ctx.grid.passable(tx, ty, false) || (dry && !dry(tx, ty))) continue;
-    const s = score(tx, ty, Math.hypot(dx, dy));
+    const s = score(tx, ty, Math.hypot(dx, dy)) - (own ? 3 * dislike(ctx.grid, id, x, y, tx, ty) : 0);   // en la nieve no, si no es de ahí
     if (s > bs) { bs = s; best = [tx, ty]; }
   }
   return best;

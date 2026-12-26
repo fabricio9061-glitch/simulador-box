@@ -13,6 +13,7 @@
 // · Frío y calor: al mediodía de un día de calor todos buscan sombra; los lobos, los zorros y los osos jadean con la boca abierta;
 //   el jabalí y el chancho, que no transpiran, se revuelcan en el barro de la orilla (y el barro además les saca los
 //   bichos). En la tierra nevada los de manada duermen apiñados (gastan menos) y el que queda solo con la nieve tiembla.
+import { dislike } from '../world/habitat.js';
 import { hotNow } from '../world/climate.js';
 import { HARDY, coldFor } from '../world/frost.js';
 import { blazing } from '../world/desert.js';
@@ -27,7 +28,7 @@ import { encounter, view, standing, metRecently, winsText } from './rank.js';
 import { kindred } from '../data/cerdoli.js';
 import { soloWish, LONER, temperText } from './temper.js';
 
-const MATRIARCH = new Set(['cow', 'sheep', 'goat', 'deer', 'pig', 'cerdoli', 'boar']);   // guía la hembra vieja
+const MATRIARCH = new Set(['elephant', 'cow', 'sheep', 'goat', 'deer', 'pig', 'cerdoli', 'boar']);   // guía la hembra vieja
 const groupy = sp => !!(sp.herd || sp.pack);
 const sameKind = (w, a, b) => kindred(w.get(a, 'Species').id, w.get(b, 'Species').id);
 
@@ -41,7 +42,7 @@ export function rankOf(w, e) {
   let r = (g?.size ?? 1) * (0.6 + 0.4 * h.hp / h.max) * (1 - 0.5 * sen) * (1 - 0.45 * (v?.injury?.sev ?? 0)) * (1 - 0.35 * (v?.ill?.sev ?? 0));
   if (MATRIARCH.has(id)) r *= 1 + 0.8 * Math.min(1, a.ticks / a.max / 0.6);
   if (id === 'chicken' && male) r *= 1.6;
-  if (male && (id === 'deer' || id === 'goat' || id === 'boar' || id === 'cerdoli')) r *= 1.25;   // astas, cuernos y colmillos
+  if (male && (id === 'deer' || id === 'goat' || id === 'boar' || id === 'cerdoli' || id === 'elephant')) r *= 1.25;   // astas, cuernos y colmillos
   return r;
 }
 // Cuánto sabe del lugar: las aguadas y los pastos que recuerda (cada uno, lo que vivió; los viejos, más y más lejos).
@@ -60,7 +61,7 @@ export function groupOf(w, e, r = 10) {
 }
 // Dos del mismo grupo se cruzan comiendo o en el mismo lugar: cada uno decide si cede o se mide (ai/rank.js).
 // Cada 20 ticks, de a pares. Devuelve una noticia si el de abajo le ganó el lugar al que mandaba.
-const STYLE = { chicken: '¡Pic!', cow: '¡Cabezazo!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
+const STYLE = { chicken: '¡Pic!', cow: '¡Cabezazo!', elephant: '¡Empujón!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
 const BUSY = new Set(['Graze', 'Root', 'EatBerries', 'Drink', 'Loaf', 'Wander', 'Regroup']);
 export function rankSystem(w, tick, floatText) {
   if (tick % 20 !== 7) return null;
@@ -117,7 +118,7 @@ export function leaderOf(w, e, tick) {
   if (b.lead && tick < b.lead.until) return b.lead.e != null && w.has(b.lead.e, 'Brain') ? b.lead.e : null;
   const grp = groupOf(w, e, 12).filter(o => lifeStage(w, o) !== 'young'), a = w.get(e, 'Age'), me = a ? a.ticks / a.max : 0;
   let best = null, bt = 0;
-  if (id !== 'deer') for (const o of grp) { const t = trust(w, e, o, id, tick, me); if (t > bt) { bt = t; best = o; } }   // los ciervos no siguen a nadie: se mueve el grupo
+  if (id !== 'deer') for (const o of grp) { if (id === 'elephant' && w.get(o, 'Sex')?.sex === 'M') continue; const t = trust(w, e, o, id, tick, me); if (t > bt) { bt = t; best = o; } }   // los ciervos no siguen a nadie: se mueve el grupo
   const s = standing(b, grp, tick);
   b.lead = { e: best, until: tick + 300, n: grp.length + 1, place: s.place, s };
   return best;
@@ -180,14 +181,15 @@ export function disperseSpot(ctx, e, x, y) {
   if (b.left || w.has(e, 'Livestock') || lifeStage(w, e) !== 'adult' || a.ticks > sp.adultDays * TICKS_PER_DAY * 2.5) return null;
   leaderOf(w, e, tick);
   const L = b.lead;
-  if (sp.pack) { if (!L || L.e == null || !isParent(w, e, L.e) || rng() > 0.04) return null; }
+  if (id === 'elephant') { if (w.get(e, 'Sex')?.sex !== 'M' || rng() > 0.08) return null; }   // el macho siempre se va al hacerse grande; las hembras se quedan con la madre toda la vida
+  else if (sp.pack) { if (!L || L.e == null || !isParent(w, e, L.e) || rng() > 0.04) return null; }
   else {
     if (!sp.herd || w.get(e, 'Sex')?.sex !== 'M' || !L?.s || L.s.above < 2 || L.s.below > 0 || rng() > 0.15) return null;   // pierde con todos y no le gana a nadie
   }
   b.left = tick;
   for (let k = 0; k < 8; k++) {
     const t = grid.nearbyTile(rng, x, y, sp.pack ? 40 : 26);
-    if (t && Math.hypot(t[0] - x, t[1] - y) > 14) { b.home = t; return t; }
+    if (t && Math.hypot(t[0] - x, t[1] - y) > 14 && dislike(grid, id, x, y, t[0], t[1]) < 0.15) { b.home = t; return t; }
   }
   return null;
 }

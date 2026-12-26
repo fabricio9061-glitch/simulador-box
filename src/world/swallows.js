@@ -46,7 +46,7 @@ function nestSpot(grid, w, rng) {
   if (ok.length) return ok[Math.floor(rng() * ok.length)];
   for (let k = 0; k < 300; k++) {                                       // sin casas: una roca de la sierra o un árbol grande
     const x = Math.floor(rng() * grid.w), y = Math.floor(rng() * grid.h), i = y * grid.w + x, bio = grid.map.bio[i];
-    if (volcanic(grid, x, y)) continue;
+    if (volcanic(grid, x, y) || (bio === B.frost && k < 280)) continue;   // en la nieve no hay bichos que cazar
     if (grid.tree[i] && rng() < 0.5 && free(x + 0.5, y + 0.55)) return treeNest(x, y);
     if ((bio === B.mountain || bio === B.hills) && !grid.tree[i]) {
       const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const b = grid.inside(x + dx, y + dy) ? grid.map.bio[(y + dy) * grid.w + x + dx] : B.deep; return b === B.savanna || b === B.meadow || isWood(b); });

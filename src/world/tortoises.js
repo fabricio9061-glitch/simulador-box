@@ -11,6 +11,7 @@
 // · Después la hembra busca tierra pelada al sol, cava un pozo, entierra de 3 a 6 huevos y no vuelve. El
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
+import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { pounceOn } from './bite.js';
@@ -158,7 +159,9 @@ const female = (o, tick) => o.sex === 'F' && !o.young && !o.gone;
 function think(grid, rng, o, tick, env) {
   const { phase, hour } = env, i = tile(grid, o.x, o.y);
   const dt = Math.min(600, tick - (o.leanAt ?? tick)); o.leanAt = tick;
-  if (o.mv) { if ((o.vf ?? 1) > 0.65) settle(o, tick); else if (tick - o.mv.at > 6 * DAY) o.mv = null; }
+  if (!o.young || !o.mv) { const p = homeward(grid, o, mindOfC(o), tick, (x, y) => goTo(grid, o, x, y), 6); if (p && (o.vf ?? 1) > 0.2) { o.hx = p[0]; o.hy = p[1]; o.t = 5; o.next = null; return; } }   // en un bioma que no es el suyo: se va, despacio (habitat.js)
+  if (goingHome(o)) { /* sigue viaje cuando pueda */ }
+  else if (o.mv) { if ((o.vf ?? 1) > 0.65) settle(o, tick); else if (tick - o.mv.at > 6 * DAY) o.mv = null; }
   else if (!o.young && dt && restless(o, dt)) { setOff(o, tick, rng); tallyMove(grid, 'tortugaSeVa'); }
   if (o.sex === 'F' && o.mated === env.year && o.laidY !== env.year && phase === 1 && hour > 8 && hour < 17 && !env.wet) {   // con huevos: busca tierra pelada al sol
     const p = pick(grid, rng, o.x, o.y, 9, 50, (j, x, y) => (grid.built?.[j] || grid.farm?.[j] || grid.road?.[j] || shelterAt(grid, x, y) >= 0.6 ? 0 : 1.2 - (grid.grass[j] ?? 0)));
@@ -190,7 +193,7 @@ function think(grid, rng, o, tick, env) {
     if (m && goTo(grid, o, m.x + 0.5, m.y + 0.5)) { o.next = 'graze'; return; }
   }
   if (want === 'Rest') { o.s = 'rest'; o.t = 200 + Math.floor(rng() * 300); return; }
-  if (o.mv) {                                                             // se va de su zona: despacio, siempre para el mismo lado (ai/moving.js)
+  if (o.mv && !goingHome(o)) {                                            // se va de su zona: despacio, siempre para el mismo lado (ai/moving.js)
     const p = leg(grid, rng, o, o.mv, 6);
     if (p && goTo(grid, o, p[0], p[1])) { o.hx = p[0]; o.hy = p[1]; o.t = 10; return; }
   }
@@ -198,7 +201,7 @@ function think(grid, rng, o, tick, env) {
   const r = (o.vf ?? 1) < 0.4 ? 14 : 7;
   for (let k = 0; k < 8; k++) {
     const x = Math.floor((o.hx + o.x) / 2 + (rng() - 0.5) * 2 * r) + 0.5, y = Math.floor((o.hy + o.y) / 2 + (rng() - 0.5) * 2 * r) + 0.6;
-    if (grid.inside(Math.floor(x), Math.floor(y)) && !grid.built?.[tile(grid, x, y)] && goTo(grid, o, x, y)) { o.hx += (x - o.hx) * 0.15; o.hy += (y - o.hy) * 0.15; o.t = 20 + Math.floor(rng() * 60); return; }
+    if (grid.inside(Math.floor(x), Math.floor(y)) && !grid.built?.[tile(grid, x, y)] && (k > 6 || !dislike(grid, 'tortoise', o.x, o.y, x, y, o.likes)) && goTo(grid, o, x, y)) { o.hx += (x - o.hx) * 0.15; o.hy += (y - o.hy) * 0.15; o.t = 20 + Math.floor(rng() * 60); return; }
   }
   o.t = 60;
 }
@@ -399,7 +402,7 @@ export function initTortoises(grid, rng, list, tick) {
   const spots = [];
   for (let k = 0; k < 400; k++) {
     const x = 3 + Math.floor(rng() * (grid.w - 6)), y = 3 + Math.floor(rng() * (grid.h - 6)), i = y * grid.w + x;
-    if (!grid.passable(x, y, false) || grid.built?.[i] || grid.farm?.[i] || (grid.map.bio[i] !== B.meadow && !isWood(grid.map.bio[i]))) continue;
+    if (!grid.passable(x, y, false) || grid.built?.[i] || grid.farm?.[i] || WORTH[rate('tortoise', grid.map.bio[i])] < (k < 300 ? 3 : 2)) continue;
     let s = 0; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const j = tile(grid, x + dx, y + dy); if (j >= 0) s += (grid.grass[j] ?? 0) + (grid.bush[j] ? 3 : 0) - (grid.built?.[j] ? 5 : 0); }
     spots.push([s, x, y]);
   }

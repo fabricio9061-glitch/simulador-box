@@ -11,9 +11,9 @@
 // · La cabeza: va con un resorte hacia donde mira la mente (adelante, arriba si algo la alarmó, abajo a comer o tomar
 //   agua) y el cuello se estira entre los hombros y la cabeza.
 // Todo en píxeles del dibujo, mirando a la derecha (x adelante, y abajo, el suelo en y = 0 bajo el centro del cuerpo).
-import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=371';
-import { hueShadeHex } from './pixel-light.js?v=371';
-import { flesh, limb, voval } from './flesh.js?v=371';
+import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=378';
+import { hueShadeHex } from './pixel-light.js?v=378';
+import { flesh, limb, voval } from './flesh.js?v=378';
 
 // ---- colores ----
 const hex2 = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -198,7 +198,7 @@ function legPaint(B, P, L, J, near) {
   limb(hx, hy, kx, ky, m, (m + w * 2) / 3, near ? C.limb ?? col : col, dim, near, near ? hy + 0.6 : -99);
   limb(kx, ky, ex, ey, w, w2, near ? C.limb2 ?? col : col, dim, near);
   limb(ex, ey, fx + dfx, fy + dfy - 1, w2, w2, sock, dim, false);
-  const pw = J.paw ?? 2, X = Math.round(fx + dfx - (J.front ? 0 : 1)), Y = Math.round(fy + dfy - 1);
+  const pw = J.paw ?? 2, X = Math.round(fx + dfx + (J.px ?? (J.front ? 0 : -1))), Y = Math.round(fy + dfy - 1);
   R(X, Y, pw, 1, near ? C.paw ?? col : C.farPaw ?? col);
   if (C.hoof && w2 > 1) R(X, Y - 1, Math.min(pw, 2), 1, near ? C.paw : C.farPaw ?? C.paw);
 }

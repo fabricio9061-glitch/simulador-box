@@ -1,3 +1,4 @@
+import { dislike } from '../world/habitat.js';
 import { standScore } from './stand.js';
 import { temperScores, nightClock, soloWish } from './temper.js';
 import { digNestScore } from './jobs/dig-nest.js';
@@ -23,7 +24,7 @@ import { noneLeft } from '../world/quarry.js';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=371';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=378';
 import { workFactor } from '../world/society.js';
 import { hostilesNear, WEAPONS, yielded } from '../world/military.js';
 import { wantedRecipe } from '../world/workshops.js';
@@ -40,6 +41,7 @@ import { hotNow, phaseOf } from '../world/climate.js';
 import { KEEP, myKill } from './larder.js';
 import { contesting, waiting } from './spoils.js';
 import { ethologyScores } from './ethology.js';
+import { elephantScores } from './elephants.js';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
@@ -167,6 +169,7 @@ function options(ctx, e) {
   if (w.get(e, 'Species').id === 'fox') denScores(ctx, e, o);    // la madriguera y los cachorros (world/fox-den.js)
   if (w.get(e, 'Species').id === 'bear') bearScores(ctx, e, o);  // la osera que se cava y los oseznos (world/bear-den.js)
   if (!milk) temperScores(ctx, e, o);                            // enojado o con miedo por alguien que se arrimó (ai/temper.js)
+  if (w.get(e, 'Species').id === 'elephant') elephantScores(ctx, e, o);   // ramas, ducha, familia y abejas (ai/elephants.js)
   if (sp.roosts && !w.has(e, 'Livestock')) {
     if (o.Brood > 0) o.Sleep = n.energy < 0.04 ? 3 : 0;         // la clueca duerme sobre sus huevos (ver Brood): ni en su salida se echa en otro lado
     else if (ctx.clock.isNight && n.hunger > 0.1 && (n.thirst ?? 1) > 0.1) {   // la gallina no ve en la oscuridad: de noche no sale a picotear,
@@ -227,13 +230,15 @@ const shoreOk = (grid, t) => grid.passable(t[0], t[1], false) && !!drinkableNear
 export function waterFor(ctx, e) {
   const { w, grid, tick } = ctx, brain = w.get(e, 'Brain'), p = w.get(e, 'Position'), c = brain.water;
   if (!c || tick - c.at > 300 || (c.t && !shoreOk(grid, c.t))) {
-    let t = nearestWater(grid, Math.floor(p.x), Math.floor(p.y)), mem = false;
+    const px = Math.floor(p.x), py = Math.floor(p.y), id = w.get(e, 'Species')?.id;
+    const cold = w.has(e, 'Person') || w.has(e, 'Livestock') ? null : i => 25 * dislike(grid, id, px, py, i % grid.w, (i / grid.w) | 0, brain.likes);   // no cruza la nieve por agua si hay otra (world/habitat.js)
+    let t = nearestWater(grid, px, py, 80, null, cold) ?? (cold && nearestWater(grid, px, py)), mem = false;
     const m = !w.has(e, 'Person') && bestMemory(brain, 'water', p.x, p.y, 80);
     if (m && !shoreOk(grid, [m.x, m.y])) {
       const s = nearestWater(grid, m.x, m.y, 8);
       if (s) { m.x = s[0]; m.y = s[1]; } else forget(brain, 'water', m.x, m.y);
     }
-    if (m && shoreOk(grid, [m.x, m.y]) && (!t || Math.hypot(m.x - p.x, m.y - p.y) <= Math.hypot(t[0] - p.x, t[1] - p.y) * 1.5 + 3)) { t = [m.x, m.y]; mem = true; }
+    if (m && shoreOk(grid, [m.x, m.y]) && (!t || !cold?.(m.y * grid.w + m.x)) && (!t || Math.hypot(m.x - p.x, m.y - p.y) <= Math.hypot(t[0] - p.x, t[1] - p.y) * 1.5 + 3)) { t = [m.x, m.y]; mem = true; }
     if (t && !w.has(e, 'Person') && dangerAt(brain, t[0], t[1], tick) > 0.5) {   // ahí lo atacaron (un cocodrilo, un lobo): busca otra orilla
       let bs = dangerAt(brain, t[0], t[1], tick);
       for (const [dx, dy] of [[9, 0], [-9, 0], [0, 9], [0, -9], [7, 7], [-7, 7], [7, -7], [-7, -7]]) {
@@ -419,7 +424,7 @@ function common(ctx, e, sp) {
     ...(person ? {} : { Alert: alert }),
     FleeFire: fleeFire(ctx, e, stage, hp),
     Hide: stage === 'young' && w.has(e, 'Person') && (w.get(e, 'Brain').job?.type === 'Hide' || (w.get(e, 'Brain').alertUntil ?? 0) > ctx.tick) ? 1.7 : 0,   // un grito de alarma: los chicos corren a casa                                   // nadie se queda parado al lado de las llamas
-    Wander: 0.08,
+    Wander: homePull(w.get(e, 'Brain')?.mv),
   };
 }
 
@@ -526,6 +531,8 @@ function humanNeeds(ctx, e, n, job, adult) {
 }
 
 const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Stand', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Rescue', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps']);
+// Las ganas de caminar: pocas, salvo que esté yendo a su bioma (world/habitat.js); de la nieve se va con apuro.
+const homePull = m => (m?.bio == null ? 0.08 : m.cold ? 1 : 0.55);
 export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'); if (brain.job?.type === 'WhaleHunt' && brain.job.aboard) return 'WhaleHunt';   // en alta mar no se baja nadie: decide de nuevo al volver
   const scores = options(ctx, e);
