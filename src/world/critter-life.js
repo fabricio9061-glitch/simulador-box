@@ -5,6 +5,7 @@
 // oso hormiguero carga la suya en el lomo, las golondrinas crían en los aleros y cada cueva tiene su colonia de
 // murciélagos, que cría una vez por año y pasa hambre si faltan insectos. También mueren de viejos.
 // Este módulo también guarda y carga las criaturas con la partida (packCritters / unpackCritters).
+import { lakesFor, rateLake, rateAt, bornAt, WORTH } from './habitat.js';
 import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
@@ -117,7 +118,7 @@ export function initCritters(grid, rng, list, tick, env, cs) {
   const adult = () => tick - Math.floor(rng() * 2 * YEAR);               // adultos de distintas edades
   // Ranas: unas 10 en todo el mapa al empezar (Anibal), de a pareja en las lagunas más grandes; las demás lagunas las
   // pueblan después las ranitas que nacen y se van a buscar orilla.
-  const frogLakes = grid.lakes.filter(frogLake).sort((a, b) => ringOf(grid, b).tiles.length - ringOf(grid, a).tiles.length);
+  const frogLakes = lakesFor(grid, 'frog', grid.lakes.filter(frogLake)).sort((a, b) => ringOf(grid, b).tiles.length - ringOf(grid, a).tiles.length);
   const frogsAt = new Map(); let left = 10;
   for (let pass = 0; left > 0 && frogLakes.length && pass < 5; pass++) for (const L of frogLakes) { if (left <= 0) break; const k = Math.min(2, left); frogsAt.set(L.id, (frogsAt.get(L.id) ?? 0) + k); left -= k; }
   for (const L of grid.lakes) {
@@ -151,12 +152,12 @@ export function initCritters(grid, rng, list, tick, env, cs) {
       for (const sex of ['M', 'F']) { const p = waterNear(grid, sea, x, y, 4, rng) ?? [x, y]; list.push(newShark(sea, p[0], p[1], sex, rng, { born: adult() })); }
     }
   }
-  const hills = liveHills(grid);
-  if (hills.length >= 6) {                                                // una pareja de osos hormigueros
+  const every = liveHills(grid), own = every.filter(a => rateAt(grid, 'anteater', a.x, a.y) === 'home'), hills = own.length ? own : every;   // en su bioma, donde haya hormigueros
+  if (every.length >= 6) {                                                // una pareja de osos hormigueros
     const a = hills[Math.floor(rng() * hills.length)];
     for (const sex of ['M', 'F']) for (let k = 0; k < 20; k++) {
       const x = a.x + Math.round((rng() - 0.5) * 16), y = a.y + Math.round((rng() - 0.5) * 16);
-      if (grid.inside(x, y) && grid.passable(x, y) && !grid.built[y * grid.w + x]) { list.push(newAnteater(grid, rng, x + 0.5, y + 0.6, { sex, born: adult() })); break; }
+      if (grid.inside(x, y) && grid.passable(x, y) && !grid.built[y * grid.w + x] && (k > 14 || rateAt(grid, 'anteater', x, y) === 'home')) { list.push(newAnteater(grid, rng, x + 0.5, y + 0.6, { sex, born: adult() })); break; }
     }
   }
   (grid.caves ?? []).forEach((c, k) => batsOf(c, k));
@@ -202,7 +203,7 @@ function arrivals(grid, rng, list, tick, env, cs) {
       list.push(raptor(kind, h, sex, grid, rng, tick - 30 * TICKS_PER_DAY, { vf: 0.7 }));
       A[kind] = tick; return `Llegó ${sex === 'M' ? 'un águila macho' : 'un águila hembra'} desde las sierras a ocupar el territorio libre`;
     }
-    const hills = (grid.anthills ?? []).filter(a => !a.dead);
+    const hills = (grid.anthills ?? []).filter(a => !a.dead && WORTH[rateAt(grid, 'anteater', a.x, a.y)] >= 2);
     if (hills.length < 3) continue;
     const a = hills[Math.floor(rng() * hills.length)];
     for (let k = 0; k < 20; k++) {
@@ -227,7 +228,7 @@ function arrivals(grid, rng, list, tick, env, cs) {
   }
   // ranas: una laguna buena sin ranas (ni huevos) recibe una pareja que llega saltando de otro bañado
   if (tick - (A.frog ?? -1e9) >= 4 * TICKS_PER_DAY) for (const L of grid.lakes ?? []) {
-    if (L.sea || !frogLake(L) || list.some(c => (c.k === 'frog' || c.k === 'tadpole') && !c.gone && c.L === L.id) || cs.spawn?.[L.id]?.length) continue;
+    if (L.sea || !frogLake(L) || rateLake(grid, 'frog', L) === 'bad' || list.some(c => (c.k === 'frog' || c.k === 'tadpole') && !c.gone && c.L === L.id) || cs.spawn?.[L.id]?.length) continue;
     const ring = ringOf(grid, L).tiles; if (!ring.length) continue;
     A.frog = tick;
     for (let q = 0; q < 2; q++) { const [x, y] = pointIn(grid, ring[Math.floor(rng() * ring.length)], rng); list.push(newFrog(L, x, y, q ? 'F' : 'M', rng, { vf: 0.7 })); }
@@ -279,7 +280,7 @@ function nearPond(grid, from, list) {
   const [fx, fy] = homeXY(grid, from.tiles[0]);
   let best = null, bd = 40;
   for (const L of grid.lakes) {
-    if (L === from || !frogLake(L)) continue;
+    if (L === from || !frogLake(L) || rateLake(grid, 'frog', L) === 'bad') continue;
     const n = list.filter(f => f.k === 'frog' && !f.gone && f.L === L.id).length;
     if (n >= frogRoom(grid, L)) continue;
     const [x, y] = homeXY(grid, L.tiles[0]), d = Math.hypot(x - fx, y - fy);

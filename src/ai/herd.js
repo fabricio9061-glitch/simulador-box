@@ -13,6 +13,7 @@
 // · Frío y calor: al mediodía de un día de calor todos buscan sombra; los lobos, los zorros y los osos jadean con la boca abierta;
 //   el jabalí y el chancho, que no transpiran, se revuelcan en el barro de la orilla (y el barro además les saca los
 //   bichos). En la tierra nevada los de manada duermen apiñados (gastan menos) y el que queda solo con la nieve tiembla.
+import { dislike } from '../world/habitat.js';
 import { hotNow } from '../world/climate.js';
 import { HARDY, coldFor } from '../world/frost.js';
 import { blazing } from '../world/desert.js';
@@ -187,7 +188,7 @@ export function disperseSpot(ctx, e, x, y) {
   b.left = tick;
   for (let k = 0; k < 8; k++) {
     const t = grid.nearbyTile(rng, x, y, sp.pack ? 40 : 26);
-    if (t && Math.hypot(t[0] - x, t[1] - y) > 14) { b.home = t; return t; }
+    if (t && Math.hypot(t[0] - x, t[1] - y) > 14 && dislike(grid, id, x, y, t[0], t[1]) < 0.15) { b.home = t; return t; }
   }
   return null;
 }

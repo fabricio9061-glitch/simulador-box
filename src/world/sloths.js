@@ -4,6 +4,7 @@
 // · Bajan del árbol más o menos una vez por semana, a hacer caca al pie del tronco. En el suelo apenas se arrastran: es cuando
 //   más los cazan el jaguar y los demás.
 // · Nadan bien, mejor de lo que caminan. Andan solos. La hembra tiene una cría, que viaja abrazada a su panza casi un año.
+import { farFrom, rateAt, trail } from './habitat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { PHASE_DAYS } from './climate.js';
 import { B } from './biomes.js';
@@ -25,14 +26,24 @@ const taken = (grid, i, o) => (grid.critters ?? []).some(c => c !== o && c.k ===
 // El árbol para mudarse: el más cercano con hojas para hoy, sin otro perezoso y sin malos recuerdos.
 function nextTree(grid, rng, o, r, tick) {
   let best = -1, bs = 1e9; const cx = Math.floor(o.x), cy = Math.floor(o.y);
+  const left = homesick(grid, o) ? farFrom(grid, 'sloth', o.x, o.y + (o.z > 0.3 ? 1 : 0)) : Infinity, away = left < Infinity;   // afuera de la selva: de árbol en árbol, siempre para el lado de la selva (habitat.js)
   for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     const x = cx + dx, y = cy + dy, i = y * grid.w + x;
-    if (!grid.inside(x, y) || i === o.tree || !slothTree(grid, i) || taken(grid, i, o)) continue;
+    if (!grid.inside(x, y) || i === o.tree || !slothTree(grid, i) || taken(grid, i, o) || (away && farFrom(grid, 'sloth', x, y + 1) > left - 1)) continue;
     const [tx, ty] = trunkAt(grid, i), d = Math.hypot(tx - o.x, ty - o.y), used = grid.browse?.m.get(i) ?? 0;
-    const s = d + (d > NEXT ? 4 : 0) + used * 6 + dangerAt(o, x, y, tick) * 5 + (grid.map.bio[i] === B.jungle ? 0 : 3) + rng();
+    const s = d + (d > NEXT ? 4 : 0) + used * 6 + dangerAt(o, x, y, tick) * 5 + (grid.map.bio[i] === B.jungle ? 0 : 3) + rng() + (away ? Math.min(400, farFrom(grid, 'sloth', x, y + 1)) * 3 : 0);
     if (s < bs) { bs = s; best = i; }
   }
   return best;
+}
+// Está en un lugar que no es la selva, y no tan hambriento como para que le dé igual en qué árbol comer.
+const homesick = (grid, o) => rateAt(grid, 'sloth', o.x, o.y) !== 'home' && (o.vf ?? 1) > 0.3;
+// Sin árboles para ese lado, cruza por el suelo, un tramo por vez: es lento, pero llega.
+function crawl(grid, o) {
+  const t = homesick(grid, o) ? trail(grid, 'sloth', o.x, o.y, 5) : null; if (!t?.length) return false;
+  const [x, y] = t[t.length - 1];
+  o.via = t.slice(0, -1).map(([a, b]) => [a + 0.5, b + 0.6, 0]); o.tx = x + 0.5; o.ty = y + 0.6; o.tz = 0; o.goal = null; o.tree = -1; o.s = 'move';
+  return true;
 }
 function goTo(grid, o, i) {
   if (i < 0 || !routeBranch(grid, o, i, 0, NEXT)) return false;
@@ -44,9 +55,14 @@ export function slothStep(w, grid, rng, o, tick, env) {
     if (m.gone) { o.mom = null; if (tick - (o.born ?? tick) < YEAR * 0.5) { die(o, 'huérfano'); return; } o.young = false; o.s = 'hang'; o.tree = m.tree; }
     else { o.face = m.face; o.x = m.x; o.y = m.y + 0.01; o.z = m.z; o.s = m.s === 'sleep' ? 'sleep' : 'ride'; fed(o, 0.001); return; }
   }
+  if (o.z < 0.05 && ((o.s === 'move' && (o.ve ?? 1) < 0.15) || (o.s === 'sleep' && --o.t > 0 && (o.ve ?? 1) < 0.6))) {   // no da más: se duerme ahí mismo, en el suelo, y después sigue
+    if (o.s === 'move') { o.s = 'sleep'; o.t = 1500; o.via = null; o.goal = null; o.tree = -1; }
+    return;
+  }
   if (o.s === 'move' || o.s === 'down') {
-    if (trek(grid, o, o.z > 0.05 ? ARMS / (o.climb ? 0.6 : 1) : CRAWL)) {
+    if (trek(grid, o, o.z > 0.05 ? ARMS / (o.climb ? 0.6 : 1) : o.goal == null && o.s === 'move' ? CRAWL * 1.8 : CRAWL)) {
       if (o.s === 'down') { o.s = 'poo'; o.t = 260; o.face = o.climbSide ?? o.face; return; }
+      if (o.goal == null) { o.s = 'lost'; o.t = 30; return; }
       o.s = 'hang'; o.tree = o.goal; o.goal = null; o.via = null; o.t = 60 + Math.floor(rng() * 120); return;
     }
     if (o.stuck || (o.goal != null && !slothTree(grid, o.goal))) { o.via = null; o.force = 40; const i = nextTree(grid, rng, o, 9, tick); if (!goTo(grid, o, i)) { o.s = 'lost'; o.t = 200; } }
@@ -55,6 +71,7 @@ export function slothStep(w, grid, rng, o, tick, env) {
   if (o.s === 'poo') {                                                   // el momento más peligroso de su semana
     if (--o.t > 0) return;
     o.pooAt = tick + Math.floor((5.5 + rng() * 2) * DAY);
+    if (homesick(grid, o)) { o.s = 'lost'; o.t = 1; return; }
     if (!goTo(grid, o, slothTree(grid, o.tree) ? o.tree : nextTree(grid, rng, o, 9, tick))) { o.s = 'lost'; o.t = 100; }
     return;
   }
@@ -63,7 +80,8 @@ export function slothStep(w, grid, rng, o, tick, env) {
     if (o.z > 0 && !slothTree(grid, o.tree)) o.z = Math.max(0, o.z - 0.04);
     if (o.z > 0) return;
     o.via = null;
-    for (const r of [4, 9, 18]) if (goTo(grid, o, nextTree(grid, rng, o, r, tick))) return;
+    if (goTo(grid, o, nextTree(grid, rng, o, 4, tick)) || crawl(grid, o)) return;
+    for (const r of [9, 18]) if (goTo(grid, o, nextTree(grid, rng, o, r, tick))) return;
     const far = treeNear(grid, rng, o.x, o.y, 40);
     if (!(far >= 0 && slothTree(grid, far) && goTo(grid, o, far))) { o.s = 'lost'; o.t = 400; }
     return;
@@ -79,16 +97,17 @@ export function slothStep(w, grid, rng, o, tick, env) {
   }
   if (--o.t > 0) return;
   o.pooAt ??= tick + Math.floor(rng() * 6 * DAY);
-  if (tick >= o.pooAt && !env.night && dangerAt(o, o.x, o.y, tick) < 0.8 && !o.mv) {   // le toca bajar (si ahí no lo asustaron)
+  const away = homesick(grid, o), none = away && nextTree(grid, rng, o, 6, tick) < 0;   // ningún árbol para el lado de la selva: baja y cruza
+  if ((none || tick >= o.pooAt) && !env.night && dangerAt(o, o.x, o.y, tick) < 0.8 && !o.mv) {   // le toca bajar (si ahí no lo asustaron)
     const [x, y] = trunkAt(grid, o.tree), side = o.x >= x ? 1 : -1;
     const at = [[side * 0.3, 0.16], [-side * 0.3, 0.16], [0, 0.12]].find(([dx, dy]) => grid.passable(Math.floor(x + dx), Math.floor(y + dy), false));
     if (at) { o.via = [[x, y + 0.04, o.z], [x, y + 0.04, 0]]; o.tx = x + at[0]; o.ty = y + at[1]; o.tz = 0; o.s = 'down'; o.goal = null; return; }
   }
-  const bare = tick < (o.bare ?? 0), move = bare || (o.vf ?? 1) < 0.35;
+  const bare = tick < (o.bare ?? 0), move = bare || (away && (o.ve ?? 1) > 0.3) || (o.vf ?? 1) < 0.35;
   const want = decide(o, tick, rng, { can: [...(bare ? [] : ['Eat']), 'Rest', 'Sleep', ...(move ? ['Explore'] : []), 'Groom'], food: bare ? 0 : EAT_TREE, extra: { Sleep: 0.42 + (1 - (o.ve ?? 1)) * 0.6 + (env.hour > 9 && env.hour < 16 ? 0.12 : 0), ...(move ? { Explore: 0.5 + (1 - (o.vf ?? 1)) } : {}) } });
   if (want === 'Eat') { o.s = 'eat'; o.t = 200 + Math.floor(rng() * 300); return; }
   if (want === 'Sleep') { o.s = 'sleep'; o.t = 500 + Math.floor(rng() * 700); return; }
-  if (want === 'Explore' && goTo(grid, o, nextTree(grid, rng, o, 5, tick))) return;
+  if (want === 'Explore') for (const r of away ? [6] : [5]) if (goTo(grid, o, nextTree(grid, rng, o, r, tick))) return;
   o.s = 'hang'; o.t = 150 + Math.floor(rng() * 250); o.groomAt = want === 'Groom' ? tick + o.t : 0;   // se rasca, despacito
 }
 // Un susto: no sabe correr. Arriba se queda duro (el pelo verde lo tapa); en el suelo sigue hacia el tronco.

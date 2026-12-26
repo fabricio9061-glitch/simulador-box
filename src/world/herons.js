@@ -6,6 +6,7 @@
 // Una vez por año la pareja hace el nido en ese árbol; los pichones se quedan arriba hasta que vuelan, los padres les traen
 // comida, y más grandes los jóvenes se van a buscar su propia laguna. Cada garza es un individuo: su carácter, su memoria,
 // sus gustos (taste) y lo que aprende cazando (learnHunt), como cualquier criatura.
+import { rateLake, lakesFor } from './habitat.js';
 import { toNest, bringStep } from './bite.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -191,7 +192,7 @@ function pickLake(grid, list, o, maxD = 1e9) {
     const i = ring[0], d = Math.hypot(i % grid.w - o.x, ((i / grid.w) | 0) - o.y);
     if (maxD < 1e9 && Math.hypot(i % grid.w - hx, ((i / grid.w) | 0) - hy) > maxD) continue;
     const herons = list.filter(c => c.k === 'heron' && !c.gone && c !== o && c.L === L.id && !c.young).length;
-    const s = (preyIn(list, L) + 2) / (1 + d / 40) / (1 + herons * 0.8);   // compartir laguna con otras garzas rinde menos
+    const s = (preyIn(list, L) + 2) / (1 + d / 40) / (1 + herons * 0.8) * (rateLake(grid, 'heron', L) === 'bad' ? 0.05 : 1);   // compartir laguna con otras garzas rinde menos
     if (s > bs) { bs = s; best = L; }
   }
   return best;
@@ -241,7 +242,7 @@ export function heronDay(grid, rng, list, tick, env, cs) {
 }
 // El mundo arranca con una pareja (en la laguna más grande con ranas).
 export function initHerons(grid, rng, list, tick) {
-  const lakes = grid.lakes.filter(frogLake).sort((a, b) => b.size - a.size);
+  const lakes = lakesFor(grid, 'heron', grid.lakes.filter(frogLake)).sort((a, b) => b.size - a.size);
   if (!lakes.length) return;
   for (let k = 0; k < 2; k++) {                                       // una pareja: el resto, si hay comida, nace de ellos
     const L = lakes[0], p = shoreSpot(grid, L, rng);

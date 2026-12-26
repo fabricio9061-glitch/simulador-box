@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-26, con la v371 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-26, con la v372 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -12,13 +12,19 @@
 
 El juego publicado está en https://fabricio9061-glitch.github.io/simulador-box/.
 
-Todo lo demás pedido hasta el 26 de diciembre está publicado. Lo que sigue son ideas ya habladas, sin empezar:
+De cada animal, primero buscar en la web cómo se comporta de verdad (26 dic):
+
+1. **La sabana de verdad y sus animales:** un bioma de sabana, elefantes, suricatas, tejón de la miel, escorpiones y varias especies de serpientes (26 dic). Hoy `B.savanna` es solo un pastizal seco que sale de la altura y la humedad.
+2. **Nutrias** (26 dic: "investigalas bien comportamientos etc").
+3. **Perros y gatos**, que no aparecen en ningún bioma: solo se sacan del menú. Investigar cómo se comportan con la gente y cómo los trata la gente. Una familia de aldeanos puede decidir tener uno de mascota, y pueden dejarlo entrar a la casa (26 dic).
+
+Lo que sigue son ideas ya habladas, sin empezar:
 
 - **Más objetos, en otra versión:** escudo (madera y cuero) y espada de hierro para los soldados; barro cocido de la orilla para vasijas que guardan más comida y para ladrillos.
 
 ## Preguntas abiertas para el dueño
 
-- ¿Quiere camellos, escorpiones y lagartijas en el desierto? (25 dic, preguntado, sin respuesta)
+- ¿Quiere camellos y lagartijas en el desierto? (25 dic, preguntado, sin respuesta; los escorpiones los pidió el 26)
 - Tutorial corto para Steam: propuesto, sin respuesta.
 - Logros y guardado en la nube de Steam, y pasar el repositorio a privado: propuestos, sin respuesta.
 - El programa de Windows: falta que diga si abre bien y conserva los mundos.
@@ -43,7 +49,8 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - Los aldeanos que buscan un lugar seguro (v352): si se van cuando corresponde, o les falta o les sobra miedo. Se probó en las semillas 2026, 11 y 777 con grupos de 1 a 8, al pie del volcán, entre lobos y con osos en el camino, y cuatro o cinco días sin peligro especial. No se probó con un pueblo ya grande, con varios reinos a la vez ni un año entero. En dos pruebas intermedias murió gente en el viaje por jabalíes; desde que se defienden por el camino, las muertes bajaron, pero viajar sigue teniendo su riesgo.
 - Los gestos de juntar (v351): si le gustan. Se vieron en el juego con naranjas, cerezas, cocos, dátiles, bananas, bayas, menta y miel; girasoles, tunas y las demás hierbas usan los mismos gestos, pero no se los miró en una partida. De lejos (zoom menor a 2,5) solo se ve la bolsa, no el gesto.
 - Las fichas (v365): si ahora se entiende qué come y qué piensa cada animal. Se compararon las de todas las especies con lo que hacían, 3 días con 6 aldeanos en las semillas 2026, 11 y 777. La serpiente dejó de cazar gallinas grandes: falta ver un año entero.
-- Los insectos y el frío (v371): si le parece bien cuánto aguantan (unas dos horas y media de juego hasta quedar duros, diez hasta morir). Las ranas, serpientes, tortugas de tierra y cocodrilos, que también son de sangre fría, todavía no se entumecen en la nieve. Falta probar: un panal en la nieve por varios días.
+- Cada especie en su bioma (v372): si le parece bien qué bioma le tocó a cada una (tabla `LIVES` en `src/world/habitat.js`) y cuánto tardan en irse. Lobos, osos, zorros y ciervos se quedan en la nieve a propósito. Probado: una semana sin gente en las semillas 2026, 11 y 777 (al día 4 no quedaba en la nieve ninguno que no fuera de ahí y no se perdió ninguna especie), un día con 8 aldeanos, 2 de cada especie soltados en medio de la nieve y del desierto, y guardar y cargar. El perezoso soltado en el desierto a veces no llega: lo cazan en el suelo. Falta probar: un año entero, una isla sin el bioma de alguna especie y un celular de verdad. Las que viven pegadas a la nieve todavía cruzan un momento a tomar agua, o huyendo.
+- Los insectos y el frío (v371): si le parece bien cuánto aguantan (unas dos horas y media de juego hasta quedar duros, diez hasta morir). Las ranas, serpientes, tortugas de tierra y cocodrilos no se entumecen: se van de la nieve (v372). Falta probar: un panal en la nieve por varios días.
 - Focas, pingüinos y osos polares (v370): si le gusta cómo se ven y se portan, cuántos hay, y si quiere que el oso polar sea un peligro para la gente (hoy no ataca). Probado: 10 días sin gente en las semillas 2026, 11 y 777, sin muertes por hambre; 5 días con 8 aldeanos en las tres; guardar y cargar; soltarlos en tierra, mar y lago. Falta probar: un año entero, que la gente los cace seguido, una partida vieja con nieve puesta a pincel junto al mar y un celular de verdad. En la 777 los pingüinos andan justos de comida (0,47 de promedio al día 10).
 - Una vez, en la semilla 11 con 8 aldeanos, el campamento se fundó encima de una madriguera (82,59): `overlaps` lo marca. Mirar si se repite.
 - La tierra nevada y el juego sin estaciones (v368): si le gusta cómo se ve, su tamaño y cuánto frío hace. Probado: 25 días (un año entero) en las semillas 2026, 11 y 777 con 8 aldeanos, sin errores: quedaron 7, 6 y 8 personas; un pueblo adentro de la nieve por 5 días (los 8 vivos); una partida guardada en invierno. En la semilla 11 cazaron a todos los conejos en ese año (en la versión anterior quedaban 7, con casi las mismas muertes): mirar si se repite. Falta probar: un año entero con el pueblo en la nieve, un incendio ahí y un celular de verdad.

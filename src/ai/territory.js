@@ -7,6 +7,7 @@
 // · la cría, de grande, se va a buscar una zona libre: camina lejos de donde nació hasta un lugar donde no huela marcas
 //   de rivales, y se queda ahí. Si en unos días no lo encuentra, se queda donde pueda.
 // No sabe cuántos hay en la isla: sabe lo que huele.
+import { dislike } from '../world/habitat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SPECIES } from '../data/species.js';
 
@@ -70,7 +71,7 @@ export function seekZone(w, e, id, b, x, y, tick, rng, grid, curious) {
   for (let k = 0; k < 7; k++) {                                          // sigue camino, más o menos para el mismo lado
     const a = d.a + (k ? (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.6 : 0), step = 10 + 8 * curious;
     const t = grid.nearbyTile(rng, Math.round(x + Math.cos(a) * step), Math.round(y + Math.sin(a) * step), 3);
-    if (!t || marksNear(b, t[0], t[1], R * 0.6, tick) > 2) continue;   // agua, o la zona de otro: dobla
+    if (!t || dislike(grid, id, x, y, t[0], t[1], b.likes) > 0.5 || marksNear(b, t[0], t[1], R * 0.6, tick) > 2) continue;   // agua, o la zona de otro: dobla
     d.a = Math.round(a * 100) / 100;
     return t;
   }
