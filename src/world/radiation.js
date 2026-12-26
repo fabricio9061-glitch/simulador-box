@@ -6,14 +6,14 @@
 // acuerda del lugar y no vuelve. Afuera la dosis baja sola. Un pueblo que quedó adentro se muda a tierra sana (exodus).
 import { TICKS_PER_DAY } from '../core/time.js';
 import { RAD_PAINTED } from './terrain.js';
-import { tough } from './mutants.js?v=349';
+import { tough } from './mutants.js?v=350';
 import { valueNoise } from './noise.js';
 import { demolish } from './build.js';
 import { tileAt } from './anywhere.js';
 import { infect } from '../ai/vitality.js';
 import { remember } from '../ai/mind.js';
 import { scared } from './critter-mind.js';
-import { chooseSite } from './settlers.js?v=349';
+import { chooseSite } from './settlers.js?v=350';
 
 export const RAD_DAYS = 48;
 const STEP = 20, HEAL = 2, ILL_AT = 0.45;                                 // HEAL: cada cuántos días se achica

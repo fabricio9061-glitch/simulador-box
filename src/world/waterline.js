@@ -2,7 +2,7 @@
 // de tierra pegadas al agua se mete hasta la mitad. Una casilla puede ser de tierra y aun así verse mojada.
 // Esto contesta lo mismo que ve el jugador, para que nadie se eche con el cuerpo en el agua.
 import { FIRST_LAND } from './biomes.js';
-import { noiseAt } from '../render/lava-texture.js?v=349';
+import { noiseAt } from '../render/lava-texture.js?v=350';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const land = (grid, x, y) => { const i = clamp(y, 0, grid.h - 1) * grid.w + clamp(x, 0, grid.w - 1); return grid.map.bio[i] >= FIRST_LAND || ((grid.lakeId?.[i] ?? -1) >= 0 && !grid.lakeWet[i]) ? 1 : 0; };

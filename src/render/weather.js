@@ -1,6 +1,5 @@
 // Clima en pantalla: la lluvia y los copos que caen, y un tinte suave de color según la estación (el manto de nieve está en ground.js).
 import { TILE } from './terrain-render.js';
-import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { outlined } from './sprites.js';
 import { burst } from '../core/fx.js';
@@ -57,19 +56,4 @@ export function drawNightLights(ctx, w, cam, tilePx, vw, vh, dark, t) {
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
   ctx.restore();
-}
-
-// Lugares peligrosos que la aldea recuerda: un círculo rojo tenue con un signo de alerta.
-export function drawDangers(ctx, grid, cam, tilePx, tick) {
-  const list = grid.dangers;
-  if (!list?.length) return;
-  const t = tilePx * cam.z;
-  for (const d of list) {
-    if (d.until <= tick) continue;
-    const sx = cam.x + d.x * t, sy = cam.y + d.y * t, r = 7 * t, fade = Math.min(1, (d.until - tick) / (TICKS_PER_DAY / 2));
-    void r;                                                                  // solo el signo: los círculos tapaban el pueblo
-    const s = Math.max(7, t * 0.45);
-    ctx.fillStyle = `rgba(230,70,60,${0.6 * fade})`; ctx.beginPath(); ctx.moveTo(sx, sy - s); ctx.lineTo(sx + s * 0.9, sy + s * 0.6); ctx.lineTo(sx - s * 0.9, sy + s * 0.6); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = `rgba(255,255,255,${fade})`; ctx.fillRect(sx - s * 0.08, sy - s * 0.45, s * 0.16, s * 0.6); ctx.fillRect(sx - s * 0.08, sy + s * 0.25, s * 0.16, s * 0.16);
-  }
 }
