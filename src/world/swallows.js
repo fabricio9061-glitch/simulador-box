@@ -1,8 +1,8 @@
-// Golondrinas. Viven en la isla de primavera a fin del verano. Cada pareja hace su nido de barro bajo el alero de una casa
+// Golondrinas. Viven en la isla todo el año. Cada pareja hace su nido de barro bajo el alero de una casa
 // (si no hay casas, en las rocas de la sierra o en un árbol grande) y el nido queda ahí: al año siguiente vuelven al mismo.
 // De día cazan al vuelo mariposas, moscas y saltamontes cerca del nido; al atardecer (o con lluvia) vuelven a dormir en
-// él. A principio del verano, si comieron bien, nacen de 2 a 4 pichones que asoman el pico pidiendo comida y los padres
-// les llevan bichos; a los dos días ya vuelan. En otoño se van todas al sur y en primavera vuelven las que aguantaron el
+// él. Una vez por año, si comieron bien, nacen de 2 a 4 pichones que asoman el pico pidiendo comida y los padres
+// les llevan bichos; a los dos días ya vuelan. (En partidas viejas pueden quedar algunas de viaje: vuelven las que aguantaron el
 // viaje (más los pichones de ese año): no aparecen de la nada.
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -99,28 +99,20 @@ export function settlePair(grid, w, rng, list, at = null, here = null, pair = nu
   return true;
 }
 
-// Cada 50 ticks: llegan en primavera, duermen en el nido, crían a principio del verano y se van en otoño.
+// Cada 50 ticks: duermen en el nido y crían una vez por año.
 export function keepSwallows(grid, w, rng, list, env, cs) {
-  const { season, sd, hour, tick } = env, birds = list.filter(c => c.k === 'swallow' && !c.gone && !c.away);
+  const { phase, sd, hour, tick } = env, birds = list.filter(c => c.k === 'swallow' && !c.gone && !c.away);
   const nests = swNests(grid);
   for (const n of nests) if (n.on === 'rock' && n.z !== ROCK_Z) n.z = ROCK_Z;   // nidos de antes: a la altura del saliente del peñasco
   for (let j = 0; j < nests.length; j++) if (!nests[j].gone && !nestStands(grid, w, nests[j])) nests[j].gone = true;   // se cayó con la casa o el árbol
   for (const b of birds) if (nests[b.nest]?.gone && b.s !== 'leave') { const n = nestSpot(grid, w, rng); if (n) { nests.push({ ...n, built: false }); b.nest = nests.length - 1; } }
-  const leaving = (season === 2 && sd >= 2) || season === 3;
   let news = null;
   if (cs.swInit == null) {                                              // el primer año: las que vienen del sur
     cs.swInit = true; cs.swSouth = clamp(Math.round(grid.w * grid.h / 2400), 4, 12);
   }
-  if (leaving) {
-    if (hour >= 8 && hour < 16) for (const b of birds) if (b.s !== 'leave') {
-      b.s = 'leave'; b.young = false; b.inNest = false; b.tx = b.x + (rng() - 0.5) * 20; b.ty = grid.h + 12;
-      if (!cs.told?.swGone) { (cs.told ??= {}).swGone = true; news = 'Las golondrinas se juntaron y se fueron volando al sur: vuelven en primavera'; }
-    }
-    return news;
-  }
-  // primavera: llegan del sur las que aguantaron el viaje, de a parejas
+  // llegan las que venían en viaje, de a parejas
   const away = list.filter(c => c.k === 'swallow' && c.away && !c.gone);
-  if ((season === 0 && sd >= 1 || season === 1) && (cs.swSouth > 0 || away.length) && hour >= 9 && hour < 16) {
+  if ((cs.swSouth > 0 || away.length) && hour >= 9 && hour < 16) {
     const n = cs.swSouth ?? 0;
     cs.swSouth = 0;
     let back = 0;
@@ -133,7 +125,7 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
       const pair = [ms.shift(), fs.shift()].filter(Boolean);
       if (settlePair(grid, w, rng, list, null, null, pair)) pairs++; else { for (const b of pair) b.away = true; break; }
     }
-    if (pairs) news = `Volvieron ${pairs * 2} golondrinas del sur: arreglan sus nidos de barro bajo los aleros`;
+    if (pairs) news = `Llegaron ${pairs * 2} golondrinas: arreglan sus nidos de barro bajo los aleros`;
   }
   const day = hour >= 6.5 && hour < 19 && !env.wet;
   for (const b of birds) {
@@ -151,8 +143,9 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
     for (let k = 0; k < chicks; k++) list.push({ k: 'swallow', nest: j, sex: rng() < 0.5 ? 'M' : 'F', young: true, inNest: true, x: n.x, y: n.y, z: n.z, s: 'roost', t: 0, face: 1, ph: rng() * 6, born: tick, vf: 0.7 });
     if (chicks) news ??= `Nacieron ${chicks} pichones de golondrina en un nido de barro: asoman el pico pidiendo comida`;
   }
-  // huevos: a principio del verano, si los padres comieron bien
-  if (season === 1 && sd <= 2 && hour >= 10) for (let j = 0; j < nests.length; j++) {
+  if (phase === 2 && sd === 0) for (const b of birds) if (b.young && !b.inNest) b.young = false;   // los del año ya son grandes
+  // huevos: una vez por año, si los padres comieron bien
+  if (phase === 1 && sd <= 2 && hour >= 10) for (let j = 0; j < nests.length; j++) {
     const n = nests[j];
     if (n.gone || n.bredYear === env.year) continue;
     const pa = birds.filter(b => b.nest === j && !b.young && b.s !== 'leave');
@@ -171,7 +164,7 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
 export function swallowStep(grid, rng, o, env, cs) {
   const n = nestOf(grid, o);
   if (o.s === 'leave') {
-    if (fly3(o, o.tx, o.ty, 4, 0.2) || o.y > grid.h + 6) { o.away = true; o.s = 'south'; o.x = -60; o.y = -60; o.z = 0; o.prey = null; o.inNest = false; }   // la misma golondrina pasa el invierno en el sur
+    if (fly3(o, o.tx, o.ty, 4, 0.2) || o.y > grid.h + 6) { o.away = true; o.s = 'south'; o.x = -60; o.y = -60; o.z = 0; o.prey = null; o.inNest = false; }   // la misma golondrina, fuera del mapa
     return;
   }
   if (!n) { o.gone = true; return; }
@@ -179,7 +172,7 @@ export function swallowStep(grid, rng, o, env, cs) {
   if (o.s === 'come') { if (fly3(o, n.x, n.y + 1.5, 1.6, 0.2)) { o.s = 'fly'; n.built = true; o.t = 0; } return; }
   if (o.s === 'home') { const [x, y, z] = seat(n, o); if (fly3(o, x, y, z, 0.18)) { o.s = 'roost'; n.built = true; o.face = o.sex === 'F' ? 1 : -1; } return; }
   if (o.s === 'roost') { [o.x, o.y, o.z] = seat(n, o); return; }
-  if (mobStep(grid, rng, o, n, env.tick, env.season ?? grid.season ?? 0, fly3)) return;   // un águila cerca de los nidos: entre todas la corren
+  if (mobStep(grid, rng, o, n, env.tick, fly3)) return;   // un águila cerca de los nidos: entre todas la corren
   if (o.prey && (o.prey.gone || (o.prey.s === 'sit' && o.prey.k !== 'butterfly'))) o.prey = null;
   if (o.bug) {                                                           // con el bicho en el pico, derecho al nido
     const kids = grid.critters.filter(c => c.k === 'swallow' && c.young && c.inNest && c.nest === o.nest && !c.gone);
@@ -235,5 +228,5 @@ export function releaseSwallows(grid, w, rng, list, x, y) {
 export function swallowText(grid, b) {
   const n = nestOf(grid, b), where = n?.on === 'eave' ? 'bajo el alero de una casa' : n?.on === 'tree2' ? 'en la horqueta de un árbol' : 'bajo el saliente de un peñasco';
   const doing = b.young && b.inNest ? `pichón en el nido ${where}: pide comida con el pico abierto` : b.s === 'roost' ? `durmiendo en su nido de barro ${where}` : b.s === 'home' ? 'volviendo al nido' : b.s === 'leave' ? 'migrando al sur' : b.s === 'come' ? 'llegando del sur' : b.ate ? `cazando al vuelo: atrapó ${b.ate} bichos` : 'volando bajo y rápido';
-  return `<strong>${b.young ? 'Golondrina joven' : 'Golondrina'}</strong>${doing} · Caza mariposas, moscas y saltamontes en el aire; hace su nido de barro ${where}, cría en verano y en otoño migra al sur`;
+  return `<strong>${b.young ? 'Golondrina joven' : 'Golondrina'}</strong>${doing} · Caza mariposas, moscas y saltamontes en el aire; hace su nido de barro ${where}, y cría una vez por año`;
 }

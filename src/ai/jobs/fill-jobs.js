@@ -68,8 +68,8 @@ function flush(ctx, e, job, P, o, last) {
     const b = w.get(x, 'Brain'), id = w.get(x, 'Species').id;
     if (cubs.includes(x) || (!last && b.asleep && rng() < 0.5)) continue;
     if (id === 'bear') {
-      Object.assign(b, { asleep: false, hibernating: false, inDen: false, den: null });
-      (b.cooldown ??= {}).Hibernate = tick + 500; b.cooldown.Sleep = tick + 300; b.cooldown.BearNurse = tick + 300;
+      Object.assign(b, { asleep: false, inDen: false, den: null });
+      (b.cooldown ??= {}).Sleep = tick + 300; b.cooldown.BearNurse = tick + 300;
     } else bolt(ctx, x, o, e);
     (P.beasts ??= []).push(x);
     if (id === 'snake') {                                                 // había una víbora adentro: puede picar al que está agachado

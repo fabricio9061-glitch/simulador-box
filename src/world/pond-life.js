@@ -2,17 +2,17 @@
 // su familia. Lo que se ve en el lago es lo que hay: la ficha del lago cuenta los mismos peces que nadan.
 // · Peces: carpas (chicas: comen larvas y mosquitos del agua, huevos de peces y renacuajos) y, en los lagos grandes,
 //   truchas (cazadoras: comen carpas, alevines, renacuajos). Los grandes se comen a los chicos. Crecen si comen.
-//   La comida del fondo (larvas, mosquitos, caracolitos) sale del propio lago: más en verano, casi nada en invierno, y se
+//   La comida del fondo (larvas, mosquitos, caracolitos) sale del propio lago: y se
 //   reparte entre todos, así que un lago con demasiados peces pasa hambre y se equilibra solo.
-// · Desove: en primavera cada hembra grande pone sus huevos en el agua baja de la orilla (se ven); a los dos días salen
+// · Desove: una vez por año cada hembra grande pone sus huevos en el agua baja de la orilla (se ven); a los dos días salen
 //   los alevines, hijos de esa madre y de un macho del lago. La carpa pone por tandas mientras el agua está tibia: si en el
-//   lago sobra lugar (porque lo pescaron o se los comieron), vuelve a poner hasta el fin del verano. La trucha, una vez al año.
+//   lago sobra lugar (porque lo pescaron o se los comieron), vuelve a poner hasta mitad de año. La trucha, una vez al año.
 // · Renacuajos: de cada puesta de ranas salen renacuajos (uno por uno, que se pueden tocar), que comen la lama del fondo,
 //   escapan de los peces y los patos, echan patas y, si sobreviven, salen del agua convertidos en ranitas.
 // · Si el lago se seca, mueren los peces y los renacuajos; si se congela un lago bajito, muere una parte.
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SEASON_DAYS } from './seasons.js';
+import { PHASE_DAYS } from './climate.js';
 import { floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
@@ -27,7 +27,7 @@ import { steer, coast } from './steer.js';
 import { afloat } from './fly-water.js';
 import { piranhaStep, PIRANHA } from './piranhas.js';
 
-const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 export const FISH_SP = [
   { name: 'Carpa', len: 0.7, eats: 'algas del fondo, renacuajos y moscas que caen al agua', pred: false, fry: [6, 6] },
   { name: 'Trucha', len: 1.25, eats: 'carpas, alevines, renacuajos y ranas: caza al acecho entre las plantas de la orilla', pred: true, fry: [2, 2] },
@@ -40,7 +40,7 @@ export const FISH_SP = [
 export const SEA_SP = [2, 2, 2, 4, 4, 3];                                       // de cada cardumen que llega: más sardinas, menos caballas
 const META = 5 * DAY;                                                    // días de renacuajo hasta salir rana
 export const TAD_LEGS = 3 * DAY;                                         // desde acá ya tiene patas
-const FOOD_TILE = [0.045, 0.05, 0.03, 0.01];                             // comida del fondo que da cada casilla por día (primavera..invierno)
+const FOOD_TILE = 0.036;                                                 // comida del fondo que da cada casilla por día
 const FOOD_CAP = 0.4;
 const BITE = 0.05;
 const BATCH = 4 * DAY;                                                   // lo que tarda una carpa en tener lista otra tanda de huevos
@@ -128,7 +128,7 @@ export function pondStep(grid, rng, c, tick, env) {
   }
   if (c.s === 'flop') { c.s = 'swim'; c.z = 0; c.t = 0; burst(c.x, c.y, 'splash'); }   // ¡volvió al agua!
   c.stuck = 0;
-  const P = env.pond?.get(L.id), cold = env.season === 3, night = env.hour < 5 || env.hour >= 21;
+  const P = env.pond?.get(L.id), cold = false, night = env.hour < 5 || env.hour >= 21;
   if (c.k === 'tadpole') return tadStep(grid, rng, c, tick, env, L, P, cold);
   const sp = FISH_SP[c.sp ?? 0], big = len(c);
   if (c.sp === PIRANHA && piranhaStep(grid, rng, c, tick, L)) return;
@@ -261,10 +261,10 @@ function metamorph(grid, rng, c, L, env) {
   env.cs.metaToday = (env.cs.metaToday ?? 0) + 1; env.cs.metaLake = L.name;
 }
 
-// ---- una vez por día: comida del fondo, crecer, desovar, nacer, hielo y sequía ----
+// ---- una vez por día: comida del fondo, crecer, desovar, nacer y sequía ----
 export function pondDay(grid, rng, list, tick, env, cs) {
-  const season = env.season, sd = env.sd, food = (cs.food ??= {}), roe = (cs.roe ??= {});
-  algaeDay(cs, season);                                                  // el mar recupera sus algas
+  const phase = env.phase, sd = env.sd, food = (cs.food ??= {}), roe = (cs.roe ??= {});
+  algaeDay(cs);                                                  // el mar recupera sus algas
   let news = null;
   if (cs.metaToday) { news = `${cs.metaToday === 1 ? 'Un renacuajo salió del agua convertido en ranita' : `${cs.metaToday} renacuajos salieron del agua convertidos en ranitas`}${cs.metaLake ? ` (${cs.metaLake})` : ''}`; cs.metaToday = 0; }
   const by = new Map();
@@ -279,15 +279,14 @@ export function pondDay(grid, rng, list, tick, env, cs) {
       if (nf >= 3 && L.size >= 12) news ??= `Se secó el ${L.name}: murieron sus ${nf} peces`;
       continue;
     }
-    food[L.id] = Math.min(wet * FOOD_CAP, (food[L.id] ?? wet * FOOD_CAP * 0.5) + wet * FOOD_TILE[season]);
+    food[L.id] = Math.min(wet * FOOD_CAP, (food[L.id] ?? wet * FOOD_CAP * 0.5) + wet * FOOD_TILE);
     for (const c of here) {
       if (c.k !== 'pfish') continue;
-      if (season === 3 && L.level < 35 && rng() < 0.08) { die(c, 'hielo'); continue; }   // lago bajito congelado: les falta el aire
-      if ((c.sz ?? 1) < 1) c.sz = Math.min(1, (c.sz ?? 1) + (season === 3 ? 0.01 : 0.07) * Math.max(0.2, c.vf ?? 0.5));   // crece si come
+      if ((c.sz ?? 1) < 1) c.sz = Math.min(1, (c.sz ?? 1) + 0.07 * Math.max(0.2, c.vf ?? 0.5));   // crece si come
       if (c.young && c.sz >= 0.75) c.young = false;
     }
-    // desove: al empezar la primavera, y las carpas otra vez cada tanto hasta el fin del verano si hay lugar
-    const first = season === 0 && sd >= 1 && sd <= 2 && !cs.bred['p' + L.id], again = !first && (season === 1 || (season === 0 && sd > 2));
+    // desove: al empezar el año, y las carpas otra vez cada tanto hasta la mitad si hay lugar
+    const first = phase === 0 && sd >= 1 && sd <= 2 && !cs.bred['p' + L.id], again = !first && (phase === 1 || (phase === 0 && sd > 2));
     if (first || again) {
       const adults = here.filter(c => c.k === 'pfish' && !c.young && (c.sz ?? 1) >= 0.8);
       const crowd = here.reduce((s, c) => s + (c.k === 'pfish' ? c.sz ?? 1 : 0), 0) / Math.max(2, L.fishMax), fed0 = Math.min(1, (food[L.id] ?? 0) / Math.max(1, wet * FOOD_CAP));
@@ -392,7 +391,7 @@ export function initSea(grid, rng, list, cs) {
 // Mundo nuevo (o partida vieja): los peces que ya tenía cada lago, de edades distintas.
 export function initPond(grid, rng, list, cs) {
   for (const L of grid.lakes ?? []) {
-    if (L.sea || L.size < 3 || L.level <= 8 || !L.spring) continue;      // en los charcos que se secan cada verano no viven peces
+    if (L.sea || L.size < 3 || L.level <= 8 || !L.spring) continue;      // en los charcos que se secan no viven peces
     let n = Math.min(30, Math.round(L.size * 0.2));
     if (cs.pondFrom) n = Math.min(n, Math.round(L.fish ?? n));         // partida vieja: no más de los que tenía
     const preds = L.size >= 25 && n >= 5 ? Math.max(1, Math.round(n / 7)) : 0;
@@ -421,7 +420,7 @@ export function takePondFish(grid, L, x, y, cause, n = 1, { reach = Infinity, sp
   return k;
 }
 export const pondFishOf = (grid, L) => (grid.critters ?? []).filter(c => c.k === 'pfish' && !c.gone && c.L === L.id);
-// Soltar peces (herramienta de Vida): carpas adultas (o pirañas), que en primavera desovan.
+// Soltar peces (herramienta de Vida): carpas adultas (o pirañas), que desovan una vez por año.
 export function addPondFish(grid, L, x, y, n, rng, sp = 0) {
   for (let k = 0; k < n; k++) {
     const p = spot(grid, L, rng, x, y, 2, false) ?? anyWet(grid, L, rng, false); if (!p) break;
@@ -449,7 +448,7 @@ export function pondInfo(grid, c) {
   const pir = c.sp === PIRANHA, own = pir ? (c.s === 'pick' ? 'limpiando con las demás un animal que se murió en el agua' : c.s === 'nip' ? (c.why0 === 'nest' ? '¡va a morder al que se acercó a su nido!' : c.why0 === 'low' ? '¡va a morder! El lago está bajo y anda apretada' : '¡va a morder: está muerta de hambre!') : (c.nestBy ?? 0) > (grid.tickNow ?? 0) && c.s === 'swim' ? 'cuidando los huevos de su nido' : null) : null;
   const doing = own ?? (c.s === 'eat' ? (c.ate ? `tragándose ${ATE[c.ate] ?? 'algo'}` : 'picando algas del fondo') : c.s === 'chase' ? `${c.prey?.k === 'fly' ? '¡subiendo a comer ' : '¡persiguiendo '}${c.prey?.k === 'fly' ? 'una mosca que cayó al agua' : c.prey?.k === 'tadpole' ? 'un renacuajo' : 'un pez más chico'}!` : c.s === 'flee' ? '¡escapando de un pez grande!' : c.s === 'rest' ? 'quieto cerca del fondo: de noche descansa' : (c.sz ?? 1) < 0.5 ? 'nadando en el agua baja, donde los grandes no llegan' : pir ? 'nadando con su cardumen' : 'nadando despacio');
   if (pir) return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}. Anda en cardumen para cuidarse, no para cazar. A alguien vivo casi nunca lo muerde: solo si está muerta de hambre, si el lago baja mucho o si se le acercan al nido, que cuida el macho. Se la comen el cocodrilo, la garza, el águila y la trucha, y la pescan los aldeanos`;
-  return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}. ${sp.pred ? 'Es la que mantiene a raya a las carpas.' : 'Si hay demasiados peces, la comida del fondo no alcanza y pasan hambre.'} ${sp.pred ? 'En primavera las hembras ponen huevos en la orilla' : 'Las hembras ponen huevos en la orilla en primavera, y otra vez en verano si en el lago sobra lugar'}`;
+  return `<strong>${name}</strong>${lake} · ${doing} · Come ${sp.eats}. ${sp.pred ? 'Es la que mantiene a raya a las carpas.' : 'Si hay demasiados peces, la comida del fondo no alcanza y pasan hambre.'} ${sp.pred ? 'Una vez por año las hembras ponen huevos en la orilla' : 'Las hembras ponen huevos en la orilla una vez por año, y otra vez si en el lago sobra lugar'}`;
 }
 
 // Para la ficha: cómo va en su cardumen (nadie lo manda: va adelante el que tiene hambre y sabe dónde comer).

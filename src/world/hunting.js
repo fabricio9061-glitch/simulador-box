@@ -8,7 +8,7 @@ import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { canShoot } from './bow.js?v=364';
+import { canShoot } from './bow.js?v=365';
 
 export const GAME = new Set(['rabbit', 'chicken', 'sheep', 'cow', 'deer', 'boar', 'goat', 'pig', 'cerdoli']);
 export const SMALL_GAME = new Set(['rabbit', 'chicken']);           // se cazan sin lanza (a pedradas o con lazo)
@@ -115,12 +115,12 @@ export function huntScore(ctx, e, o) {
   }
   if (!c['g' + k]) return 0;
   if (!famine && huntersOut(w, v?.id ?? 0) >= Math.max(1, Math.ceil(o.people / 5))) return 0;
-  const meat = countOf(o.store, 'meat'), low = v?.lowFood ?? 0, autumn = (ctx.grid.season ?? 0) === 2;
-  return famine ? 1.15 : low >= 2 ? 0.5 : low >= 1 || o.lowStock ? 0.33 : autumn && meat < o.people * 3 ? 0.26 : meat === 0 ? 0.14 : meat < o.people ? 0.08 : 0.02;
+  const meat = countOf(o.store, 'meat'), low = v?.lowFood ?? 0;
+  return famine ? 1.15 : low >= 2 ? 0.5 : low >= 1 || o.lowStock ? 0.33 : meat === 0 ? 0.14 : meat < o.people ? 0.08 : 0.02;
 }
 
 // Lo que da cada animal al carnearlo, además de la carne (y para qué sirve en la aldea):
-//  cuero: abrigos para el invierno · huesos: agujas para coser los abrigos y puntas de lanza · grasa: comida que no se
+//  cuero: abrigos para el frío · huesos: agujas para coser los abrigos y puntas de lanza · grasa: comida que no se
 //  echa a perder · plumas: relleno de abrigos de plumón (los más calientes) · lana: abrigos de lana y velas de los botes.
 //  Las astas del ciervo y los cuernos del toro y el chivo cuentan como huesos.
 export const YIELD = {

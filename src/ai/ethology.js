@@ -65,13 +65,13 @@ export const faceOf = (b, person) => b?.eth?.faces?.[person]?.v ?? 0;
 export const rubAt = (grid, i) => (grid.rubs ?? []).find(r => r.i === i) ?? null;
 
 // Las hojas que quedan en el árbol i hoy: la misma cuenta que gastan los monos (world/monkeys.js).
-const LEAVES = [0.45, 0.51, 0.39, 0];                                // por estación; en invierno las ramas de abajo están peladas
-export function leavesLeft(grid, i, tick, season) {
+const LEAVES = 0.45;
+export function leavesLeft(grid, i, tick) {
   const day = Math.floor(tick / TPD), B = grid.browse?.day === day ? grid.browse : (grid.browse = { day, m: new Map() });
-  return LEAVES[season] - (B.m.get(i) ?? 0);
+  return LEAVES - (B.m.get(i) ?? 0);
 }
-export function takeLeaves(grid, i, tick, season, n) {
-  if (leavesLeft(grid, i, tick, season) < n) return false;
+export function takeLeaves(grid, i, tick, n) {
+  if (leavesLeft(grid, i, tick) < n) return false;
   grid.browse.m.set(i, (grid.browse.m.get(i) ?? 0) + n);
   return true;
 }
@@ -101,7 +101,7 @@ function lookEvery(b, key, tick, every, fn) {
 // Las ganas (desde ai/utility.js, después de las de siempre). o: el puntaje de cada tarea.
 export function ethologyScores(ctx, e, o) {
   const { w, tick, grid } = ctx, id = w.get(e, 'Species').id, sp = SPECIES[id], b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), M = memoOf(b);
-  const job = b.job?.type, stage = lifeStage(w, e), hour = ctx.clock.hour, season = grid.season ?? 0, male = w.get(e, 'Sex')?.sex === 'M';
+  const job = b.job?.type, stage = lifeStage(w, e), hour = ctx.clock.hour, male = w.get(e, 'Sex')?.sex === 'M';
   const penned = !!w.get(e, 'Livestock')?.penned, wild = !w.has(e, 'Livestock'), p = w.get(e, 'Position'), mind = mindOf(w, e);
   const wet = grid.weather === 'rain' || grid.weather === 'snow';
 
@@ -119,7 +119,7 @@ export function ethologyScores(ctx, e, o) {
     }
     return;
   }
-  if (o.Flee > 0 || o.FleeFire > 0 || o.Protect > 0 || o.Threaten > 0.9 || o.Charge > 0.9 || o.Alert > 1 || o.Hibernate > 0) return;
+  if (o.Flee > 0 || o.FleeFire > 0 || o.Protect > 0 || o.Threaten > 0.9 || o.Charge > 0.9 || o.Alert > 1) return;
 
   // ---- la madre que dejó a su cría escondida ----
   if (!male && stage !== 'young' && HIDE_DAYS[id] && wild) {
@@ -155,7 +155,7 @@ export function ethologyScores(ctx, e, o) {
   switch (id) {
     case 'bear': {                                                   // rascarse el lomo contra un árbol
       if (stage === 'young' || !calm || !due('rub')) break;
-      if (lookEvery(b, 'tree', tick, 200, () => treeBy(grid, px, py, 9, () => true)) >= 0) o.Rub = job === 'Rub' ? 0.8 : 0.42 + (male ? 0.12 : 0) + (season === 0 ? 0.1 : 0);
+      if (lookEvery(b, 'tree', tick, 200, () => treeBy(grid, px, py, 9, () => true)) >= 0) o.Rub = job === 'Rub' ? 0.8 : 0.42 + (male ? 0.12 : 0);
       break;
     }
     case 'boar': case 'pig': case 'cerdoli':                                         // con el barro seco encima, contra un tronco
@@ -169,8 +169,8 @@ export function ethologyScores(ctx, e, o) {
       break;
     }
     case 'goat': case 'deer': {
-      if (penned || season === 3 || n.hunger >= (job === 'Browse' ? 0.96 : 0.86) || stage === 'young') break;
-      const t = lookEvery(b, 'leaf', tick, 60, () => treeBy(grid, px, py, 6, i => leavesLeft(grid, i, tick, season) > 0.12));
+      if (penned || n.hunger >= (job === 'Browse' ? 0.96 : 0.86) || stage === 'young') break;
+      const t = lookEvery(b, 'leaf', tick, 60, () => treeBy(grid, px, py, 6, i => leavesLeft(grid, i, tick) > 0.12));
       const g = grid.grass[py * grid.w + px] ?? 0;
       if (t >= 0 || job === 'Browse') o.Browse = (1 - n.hunger) ** 2 * 1.6 + 0.2 + (id === 'goat' ? 0.1 : -0.02) + (g < 0.35 ? 0.1 : 0);   // la cabra las prefiere al pasto
       break;
@@ -193,7 +193,7 @@ export function ethologyScores(ctx, e, o) {
       break;
     }
     case 'snake':
-      if (season !== 3 && !wet && hour >= 7 && hour < 11 && (b.warmUntil ?? 0) < tick && n.hunger > 0.12 && (n.thirst ?? 1) > 0.2) o.Bask = job === 'Bask' ? 1.4 : 1.25;   // primero entrar en calor
+      if (!wet && hour >= 7 && hour < 11 && (b.warmUntil ?? 0) < tick && n.hunger > 0.12 && (n.thirst ?? 1) > 0.2) o.Bask = job === 'Bask' ? 1.4 : 1.25;   // primero entrar en calor
       break;
     case 'rabbit': case 'mouse':
       if (!calm || b.inDen) break;

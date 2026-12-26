@@ -124,7 +124,7 @@ export function spoilsTick(w, grid, rng, tick) {
     const car = w.get(ce, 'Carcass');
     // El dueño dormido al lado se despierta si otro le come la presa.
     for (const o of list) if (o.at === 'sleep' && o.d < 3.5 && list.some(q => q.at === 'eat' && q.d < 2.5 && !friends(w, o.x, q.x)) && rng() < 0.12) {
-      if (isE(o.x)) { const b = w.get(o.x, 'Brain'); if (!b.hibernating) { b.asleep = false; o.at = 'guard'; } } else o.at = 'guard';
+      if (isE(o.x)) { const b = w.get(o.x, 'Brain'); b.asleep = false; o.at = 'guard'; } else o.at = 'guard';
     }
     const was = S.hold.get(ce);
     const hold = list.find(o => keyOf(o.x) === was && present(o)) ?? list.find(o => car.own === keyOf(o.x) && present(o)) ?? list.filter(present).sort((a, b) => a.d - b.d)[0];

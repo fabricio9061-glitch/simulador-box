@@ -1,11 +1,10 @@
 // Nenúfares: plantas de verdad que echan raíz en el barro de los lagos y estanques, donde el agua es baja, y sacan hojas que
-// flotan. Cada mata (critterState.lily) es una planta con su lugar y su tamaño: crece un poco cada día de primavera y verano, se le
-// ponen amarillas las hojas en otoño y en invierno queda solo la raíz, abajo. Si el lago baja, las hojas de la orilla se secan; si
+// flotan. Cada mata (critterState.lily) es una planta con su lugar y su tamaño: crece un poco cada día; cada hoja
+// se pone amarilla, se pudre y sale otra de la raíz. Si el lago baja, las hojas de la orilla se secan; si
 // vuelve el agua, rebrotan. A un lago sin nenúfares llegan solos cuando un pato trae la semilla pegada en las patas.
 // Las hojas son lugares donde una rana se puede parar (critters.js, `pad`): por eso cada una tiene su número, siempre el mismo.
 import { hash, makeRng } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SEASON_DAYS } from './seasons.js';
 import { landAt } from './waterline.js';
 
 const MAX = 48, DEEP = 3;                                                 // hojas por mata, y hasta qué anillo desde la orilla llega el tallo
@@ -49,21 +48,18 @@ function padsOf(grid) {
 const none = { list: [], ids: new Map() };
 export const lilyPads = grid => padsOf(grid).list;
 
-// Cuánto de su tamaño tiene la hoja según la época: 0 no salió (o se pudrió), 1 abierta del todo. Cada una a su tiempo.
-export function padGrown(o, tick) {
-  const day = tick / TICKS_PER_DAY, s = Math.floor(day / SEASON_DAYS) % 4, d = day % SEASON_DAYS;
-  if (s === 3) return 0;
-  if (s === 1) return 1;
-  if (s === 0) return clamp((day < SEASON_DAYS ? 0.75 : 0) + (d - o.q * 1.2) / 2.5, day < SEASON_DAYS ? 0.7 : 0, 1);   // el mundo empieza con la primavera ya entrada para ellos
-  return clamp(1 - (d - 3 - o.turn * 1.6) / 1.2, 0, 1);
-}
+// Cada hoja vive unos 12 días: sale, se abre, se pone amarilla y se pudre, y de la raíz sale otra. Cada una a su tiempo, así
+// siempre hay de todas. ageOf: en qué parte de esa vida anda (0 a 1).
+const LEAF_LIFE = 12, ageOf = (o, tick) => (tick / TICKS_PER_DAY / LEAF_LIFE + o.q * 0.37 + o.turn) % 1;
+// Cuánto de su tamaño tiene la hoja: 0 no salió (o se pudrió), 1 abierta del todo.
+export const padGrown = (o, tick) => { const a = ageOf(o, tick); return clamp(Math.min(a / 0.1, (1 - a) / 0.06), 0, 1); };
 // Qué tan amarilla está (0 verde … 1).
-export const padFaded = (o, tick) => { const day = tick / TICKS_PER_DAY; return Math.floor(day / SEASON_DAYS) % 4 === 2 ? clamp((day % SEASON_DAYS - o.q * 2) / 2, 0, 1) : 0; };
-// La flor: desde el final de la primavera y todo el verano. 0 no hay, 1 cerrada (de noche), 2 abierta (de día).
+export const padFaded = (o, tick) => clamp((ageOf(o, tick) - 0.82) / 0.1, 0, 1);
+// La flor: mientras la hoja está en lo mejor. 0 no hay, 1 cerrada (de noche), 2 abierta (de día).
 export function padBloom(o, tick) {
-  if (!o.flower || padGrown(o, tick) < 1) return 0;
-  const day = tick / TICKS_PER_DAY, s = Math.floor(day / SEASON_DAYS) % 4, d = day % SEASON_DAYS, h = (day % 1) * 24;
-  if (s > 1 || (s === 0 && d < 3 + o.turn * 2) || (s === 1 && d > 5 + o.turn)) return 0;
+  if (!o.flower) return 0;
+  const a = ageOf(o, tick), h = (tick / TICKS_PER_DAY % 1) * 24;
+  if (a < 0.2 || a > 0.75) return 0;
   return h > 6.5 + o.turn && h < 17.5 + o.turn ? 2 : 1;
 }
 const holds = (o, tick) => padGrown(o, tick) > 0.65;                     // aguanta a una rana
@@ -105,8 +101,8 @@ export function lilyDay(grid, rng, list, env, cs) {
   const col = cs.lily; if (!col) return null;
   let news = null;
   for (let k = col.length - 1; k >= 0; k--) { const L = grid.lakes[grid.lakeId[col[k].i]]; if (!L || L.sea) col.splice(k, 1); }   // taparon el lago, o ahora es mar
-  if (env.season <= 1) {
-    for (const c of col) c.r = Math.min(c.max, c.r + 0.07);
+  {
+    for (const c of col) c.r = Math.min(c.max, c.r + 0.035);
     for (const L of grid.lakes) {
       if (!fits(L) || L.level < 30 || lakeHas(grid, cs, L) || !list.some(d => d.k === 'duck' && !d.gone && !d.flock && d.L === L.id) || rng() > 0.3) continue;
       if (plant(grid, cs, L, 0, 0.3)) news = `Brotaron nenúfares en el ${L.name}: un pato trajo la semilla en las patas`;

@@ -12,7 +12,7 @@ import { mineOf, coalGoal } from './coal-mine.js';
 import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
-import { vowOf } from './together.js?v=364';
+import { vowOf } from './together.js?v=365';
 import { clutterIn } from './clearing.js';
 
 export const TASKS = {
@@ -43,8 +43,8 @@ function needs(w, grid, v, tick) {
   const plans = grid.planList.filter(i => grid.planOwner[i] === vid).length + (v.upgrading != null ? 3 : 0);
   const want = (item, reserve) => Math.max(0, demand(grid, item, v) + reserve - countOf(store, item));
   const livestock = [...w.query('Livestock')].length, pens = grid.pens?.length ?? 0, room = grid.ranch?.room;
-  const people = Math.max(1, [...w.query('Person')].length), food = foodIn(store) / ((grid.season ?? 0) === 2 ? 2.2 : 1);   // en otoño se junta para el invierno
-  const plan = v.plan, urg = plan?.urgency ?? 0, firewood = plan && plan.left <= 12 ? plan.woodGap : 0;   // plan de invierno
+  const people = Math.max(1, [...w.query('Person')].length), food = foodIn(store);
+  const plan = v.plan, urg = plan?.urgency ?? 0, firewood = plan?.woodGap ?? 0;   // leña para las casas de la tierra nevada
   const dig = mineOf(grid, v);                                 // la mina de carbón
   return {
     farmer: Math.min(4, fields / 5) * (1 + urg * 0.3),
@@ -54,7 +54,7 @@ function needs(w, grid, v, tick) {
     miner: Math.min(2, (dig ? (dig.prog < 1 ? 0.8 : countOf(store, 'coal') < coalGoal(w, v) ? 0.6 : 0) : 0) + want('stone', 6) / 8 + (v.smithy != null ? want('iron', 8) / 8 : 0) + [v.order, v.urge].filter(q => q && q.until > tick && ['stone', 'iron', 'gold', 'obsidian'].includes(q.item)).length * 0.8),
     fisher: grid.fish ? (food < people * 8 ? 1.2 : 0.4) + urg * 0.6 : 0,
     gatherer: (food < people * 4 ? 2 : food < people * 8 ? 1 : 0.3) + urg * 0.8,
-    hunter: (v.game?.g1 || v.game?.g0) ? (food < people * 4 ? 1.2 : food < people * 8 ? 0.6 : 0.2) + ((grid.season ?? 0) === 2 ? 0.4 : 0) + urg * 0.4 : 0,   // solo si hay presas que se puedan cazar
+    hunter: (v.game?.g1 || v.game?.g0) ? (food < people * 4 ? 1.2 : food < people * 8 ? 0.6 : 0.2) + urg * 0.4 : 0,   // solo si hay presas que se puedan cazar
     crafter: v.smithy != null || v.mill != null || v.press != null ? 0.5 : 0,
   };
 }
@@ -70,8 +70,8 @@ export function tasksSystem(w, grid, v, tick) {
     adults.push(e);
   }
   const people = [...w.query('Person')].length;
-  const food = foodIn(v.storage != null ? w.get(v.storage, 'Inventory') : null), autumn = (grid.season ?? 0) === 2;
-  v.lowFood = food < people * (autumn ? 8 : 4) ? (food < people * (autumn ? 4 : 2) ? 2 : 1) : 0;   // 1: poca comida (juntar no se descuida), 2: hambre (todos a juntar)
+  const food = foodIn(v.storage != null ? w.get(v.storage, 'Inventory') : null);
+  v.lowFood = food < people * 4 ? (food < people * 2 ? 2 : 1) : 0;   // 1: poca comida (juntar no se descuida), 2: hambre (todos a juntar)
   if (!adults.length) return;
   const need = needs(w, grid, v, tick), gt = goalTask(v);
   if (gt && need[gt] != null) need[gt] += 1.2;                     // la meta del líder pone más gente en su paso actual

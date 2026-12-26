@@ -24,6 +24,7 @@
 // · Los cazadores lo notan: prefieren al que renguea, al enfermo, al viejo y a la cría, como los lobos de Yellowstone que
 //   cazan sobre todo terneros y ciervos viejos.
 // Vital { stress, chronic, why, injury: { leg, sev, at, by }, ill: { k, sev, at }, imm: { k: hasta }, hpSeen } (con la partida).
+import { coldAt } from '../world/frost.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
@@ -51,14 +52,14 @@ export const ILLS = {
   //   vómitos, debilidad y se cae el pelo. Lejos de ahí se cura despacio; si se queda, no.
   radiacion: { name: 'radiación', sp: null, r: 0, touch: 0, wild: 0, grow: 0.02, heal: 0.2, dmg: 0.4, imm: 0, weak: true, hunger: 1.1 },
   // Las de las demás especies (las mismas reglas: cada una con lo que de verdad le pasa a ese animal).
-  // Botulismo aviar: en verano, con el agua baja y caliente, la toxina pasa de las larvas del barro a los patos y las
+  // Botulismo aviar: con calor, con el agua baja y caliente, la toxina pasa de las larvas del barro a los patos y las
   //   garzas; los paraliza (el «cuello flojo») y mata a muchos. No se contagia de pato a pato: sale del lago.
   botulismo: { name: 'botulismo', sp: ['duck', 'heron'], r: 0, touch: 0, wild: 0.0015, grow: 0.3, heal: 0.22, dmg: 0.45, imm: 40, weak: true, hunger: 1, when: 'botulismo' },
   // Gripe aviar: los patos la llevan casi sin síntomas y se la pasan en la bandada; a las rapaces y a los buitres, que
   //   comen aves enfermas o muertas, les ataca la cabeza y los mata.
   gripe: { name: 'gripe aviar', sp: ['duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'parrot', 'toucan'], r: 1.6, touch: 0.003, wild: 0.0004, grow: 0.18, heal: 0.24, dmg: 0.3, imm: 60, cough: true, hunger: 1.1,
     sev: { parrot: 0.9, toucan: 0.9, duck: 0.35, swallow: 0.8, heron: 0.9, owl: 1.6, eagle: 1.6, vulture: 1.4 }, when: 'gripe' },
-  // Fiebre amarilla: la traen los mosquitos del monte en verano y otoño; los monos (como los carayá de Misiones y
+  // Fiebre amarilla: la traen los mosquitos del monte; los monos (como los carayá de Misiones y
   //   Corrientes) caen enfermos de a varios en la misma tropa y muchos se mueren.
   amarilla: { name: 'fiebre amarilla', sp: ['monkey'], r: 3, touch: 0.0012, wild: 0.0004, grow: 0.25, heal: 0.2, dmg: 0.5, imm: 9999, cough: false, fever: true, hunger: 1.1, when: 'mosquitos' },
   // Quitridio: un hongo de la piel que se pasa por el agua; mata ranas sobre todo con el agua fresca. Los renacuajos lo
@@ -66,11 +67,11 @@ export const ILLS = {
   quitridio: { name: 'hongo de la piel (quitridio)', sp: ['frog', 'tadpole'], r: 1.5, touch: 0.003, wild: 0.0008, grow: 0.16, heal: 0.15, dmg: 0.35, imm: 30, skin: true, hunger: 1.05,
     sev: { frog: 1, tadpole: 0.3 }, when: 'fresco' },
   // Punto blanco: un parásito del agua que les llena la piel de puntitos; se pasa más cuando están apiñados y cuando el
-  //   agua cambia de temperatura (primavera y otoño).
+  //   agua cambia de temperatura.
   punto: { name: 'punto blanco', sp: ['pfish'], r: 1.2, touch: 0.002, wild: 0.0006, grow: 0.18, heal: 0.2, dmg: 0.3, imm: 40, skin: true, hunger: 1.05, when: 'cambio' },
-  // Nariz blanca: un hongo que crece en los murciélagos que hibernan apiñados en la cueva; los despierta y gastan la
-  //   grasa del invierno.
-  nariz: { name: 'nariz blanca', sp: ['bat'], r: 1, touch: 0.004, wild: 0.0004, grow: 0.12, heal: 0.18, dmg: 0.25, imm: 60, skin: true, hunger: 1.6, when: 'invierno' },
+  // Nariz blanca: un hongo que crece en los murciélagos que duermen apiñados en una cueva fría; los despierta y gastan la
+  //   grasa.
+  nariz: { name: 'nariz blanca', sp: ['bat'], r: 1, touch: 0.004, wild: 0.0004, grow: 0.12, heal: 0.18, dmg: 0.25, imm: 60, skin: true, hunger: 1.6, when: 'helada' },
 };
 // El jaguar también se agarra la sarna (como los felinos de verdad, aunque menos que el zorro).
 ILLS.sarna.sp.push('jaguar'); ILLS.sarna.sev.jaguar = 0.8;
@@ -221,9 +222,9 @@ function bodyStep(w, e, v, s, tick) {
   else if (rnd(e, tick, 14) < DT * 2) {                       // se mira dos veces por día, más o menos
     for (const [k, d] of Object.entries(ILLS)) {
       if (!d.sp?.includes(s.id) || (v.imm[k] ?? 0) > tick) continue;
-      const season = d.when ? (s.sick?.[d.when] ?? 0) : 1;
-      if (!(season > 0)) continue;
-      const risk = d.wild * season * (1 + 3 * v.chronic) * (fed ? 1 : 2.5) * (1 + senescence(w, e)) * (k === 'fiebre' ? (s.weatherBad ? 2 : 1) * (s.winter ? 1.5 : 1) : 1);
+      const odds = d.when ? (s.sick?.[d.when] ?? 0) : 1;
+      if (!(odds > 0)) continue;
+      const risk = d.wild * odds * (1 + 3 * v.chronic) * (fed ? 1 : 2.5) * (1 + senescence(w, e)) * (k === 'fiebre' ? (s.weatherBad ? 2 : 1) * (s.chilly ? 1.5 : 1) : 1);
       if (rnd(e, tick, 15 + k.length) < risk / (DT * 2) * DT) { infect(w, e, k, tick); break; }
     }
   }
@@ -234,14 +235,14 @@ function bodyStep(w, e, v, s, tick) {
 export function vitalitySystem(ctx) {
   const { w, tick, grid } = ctx;
   if (tick % STEP) return;
-  const weatherBad = grid?.weather === 'rain' || grid?.weather === 'snow', winter = (grid?.season ?? 0) === 3;
+  const weatherBad = grid?.weather === 'rain', chilly = p => !!grid && coldAt(grid, p.x, p.y);
   for (const e of [...w.query('Brain', 'Health', 'Species')]) {
     if (!wild(w, e)) continue;
     const v = get(w, e, tick), h = w.get(e, 'Health'), n = w.get(e, 'Needs'), b = w.get(e, 'Brain'), id = w.get(e, 'Species').id, sp = SPECIES[id];
     const mind = mindOf(w, e), job = b.job?.type, ls = w.get(e, 'Livestock');
     const social = (sp.herd || sp.pack) && !ls?.penned;
     const dmg = bodyStep(w, e, v, {
-      hp: h.hp, max: h.max, cause: h.cause, at: w.get(e, 'Position'), id, weatherBad, winter,
+      hp: h.hp, max: h.max, cause: h.cause, at: w.get(e, 'Position'), id, weatherBad, chilly: chilly(w.get(e, 'Position')),
       fleeing: job === 'Flee' || job === 'FleeFire' || job === 'Retreat', alert: job === 'Alert', aware: !!(b.aware && tick < b.aware.until), alarm: alarmFresh(b, tick),
       hunger: n?.hunger ?? 1, thirst: n?.thirst ?? 1, cond: n?.cond ?? n?.hunger ?? 1, alone: social && (n?.social ?? 1) < 0.3, together: social && (n?.social ?? 0) > 0.6,
       nervous: mind.nervous, resting: b.asleep || b.resting || job === 'Convalesce',
@@ -260,7 +261,7 @@ export function vitalitySystem(ctx) {
       if (rnd(o, tick, 31 + e % 97) < chance) infect(w, o, v.ill.k, tick);
     }
   }
-  critterBodies(w, grid, tick, weatherBad, winter);
+  critterBodies(w, grid, tick, weatherBad, chilly);
 }
 
 // ---- las demás criaturas (patos, ranas, peces, monos, búhos, ballenas...): el mismo cuerpo ----
@@ -269,7 +270,7 @@ export function vitalitySystem(ctx) {
 const NO_BODY = new Set(['krill', 'ring', 'fish', 'stranded']);
 const WINGS = new Set(['parrot', 'toucan', 'duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'bat']);
 const FINS = new Set(['pfish', 'shark', 'whale', 'tadpole', 'turtle']);
-// De sangre caliente y sin cueva ni sur: sienten el frío de la nevada a la intemperie.
+// De sangre caliente y sin cueva ni sur: sienten el frío de una nevada a la intemperie.
 const WARM = new Set(['parrot', 'toucan', 'sloth', 'duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'monkey', 'jaguar', 'anteater']);
 export const hasBody = c => !!c && !c.gone && c.e != null && !!c._H && !NO_BODY.has(c.k);
 function critterVital(w, c, tick) {
@@ -281,39 +282,37 @@ function critterVital(w, c, tick) {
   if (w.get(c.e, 'Vital') !== v) w.add(c.e, 'Vital', v);
   return v;
 }
-// Lo que trae cada estación (y cada lago) para las enfermedades de las criaturas.
-function seasonRisks(grid, list) {
-  const season = grid?.season ?? 0, hot = season === 1, sd = grid?.sd ?? 0;
+// Lo que trae el tiempo (y cada lago) para las enfermedades de las criaturas.
+function weatherRisks(grid, list) {
+  const hot = !!grid?.hot;
   let ducks = 0, sickDucks = 0;
   for (const c of list) if (c.k === 'duck' && !c.gone) { ducks++; if (c.vt?.ill?.k === 'gripe') sickDucks++; }
   return {
-    botulismo: hot ? 1 : season === 2 ? 0.3 : 0,
-    gripe: (season === 2 || season === 3 ? 1.5 : 0.5) * (1 + 40 * sickDucks / Math.max(1, ducks)),   // las rapaces se la agarran comiendo aves enfermas
-    mosquitos: hot ? 1.2 : season === 2 ? 0.6 : 0,
-    fresco: season === 3 ? 1.4 : season === 0 || season === 2 ? 1 : 0.3,
-    cambio: season === 0 || season === 2 ? 1.3 : 0.5,
-    invierno: season === 3 ? 1.5 : 0,
-    sd,
+    botulismo: hot ? 0.8 : 0.1,
+    gripe:  (1 + 40 * sickDucks / Math.max(1, ducks)),   // las rapaces se la agarran comiendo aves enfermas
+    mosquitos: hot ? 0.8 : 0.4,
+    fresco: 0.9,
+    cambio: 0.9,
   };
 }
-function critterBodies(w, grid, tick, weatherBad, winter) {
+function critterBodies(w, grid, tick, weatherBad, chilly) {
   const list = grid?.critters;
   if (!list?.length) return;
-  const sick = seasonRisks(grid, list), snow = grid?.weather === 'snow', bySp = new Map();
+  const sick = weatherRisks(grid, list), bySp = new Map();
   for (const c of list) {
     if (!hasBody(c) || c.away) continue;
     const v = critterVital(w, c, tick), H = c._H;
     const m = c.mi ? mindOfC(c) : null, fright = tick - (c.scareAt ?? -1e9) < 120;
     const lowLake = (c.k === 'duck' || c.k === 'heron') && (grid.lakes?.[c.L]?.level ?? 50) < 40;
     const s = {
-      hp: H.hp, max: 1, cause: c.hitBy ?? H.cause, at: c, id: c.k, weatherBad, winter, noWound: (c.scorch ?? 0) > tick,
+      hp: H.hp, max: 1, cause: c.hitBy ?? H.cause, at: c, id: c.k, weatherBad, chilly: chilly(c), noWound: (c.scorch ?? 0) > tick,
       fleeing: fright ? (c.scareK === 'hit' ? 'lo atacaron' : 'se asustó') : false,
       alert: false, aware: c.want === 'Hide', alarm: false,
       hunger: c.vf ?? 1, thirst: c.vw ?? 1, cond: c.vf ?? 1, alone: false, together: false,
-      cold: snow && WARM.has(c.k) && !c.inNest && c.s !== 'hib' && c.s !== 'in',
+      cold: weatherBad && chilly(c) && WARM.has(c.k) && !c.inNest && c.s !== 'hib' && c.s !== 'in',
       nervous: m?.nervous ?? 0.5, resting: dozing(c) || c.want === 'Rest' || c.want === 'Sleep',
       limb: WINGS.has(c.k) ? 'ala' : FINS.has(c.k) ? 'aleta' : 'pata',
-      sick: { ...sick, botulismo: lowLake ? sick.botulismo * 2 : sick.botulismo },
+      sick: { ...sick, helada: chilly(c) ? 1 : 0, botulismo: lowLake ? sick.botulismo * 2 : sick.botulismo },
     };
     const dmg = bodyStep(w, c.e, v, s, tick);
     if (dmg && H.hp > 0) { H.hp = Math.max(0, H.hp - dmg); if (H.hp <= 0) H.cause = ILLS[v.ill.k].name; }

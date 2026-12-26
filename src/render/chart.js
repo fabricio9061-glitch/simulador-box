@@ -1,4 +1,4 @@
-// Gráfico de poblaciones del resumen: una línea por especie a lo largo del tiempo, con las estaciones de fondo, para
+// Gráfico de poblaciones del resumen: una línea por especie a lo largo del tiempo, para
 // ver los ciclos (suben los conejos, después los zorros; bajan los conejos, después los zorros). Se elige el grupo con
 // las pestañas; tocando o arrastrando sobre el gráfico se leen las cantidades de ese momento. Se adapta al ancho.
 // Los mismos grupos que los filtros del menú Vida (por lo que hace cada especie, no por bioma).
@@ -10,7 +10,6 @@ export const GROUPS = [
   { id: 'birds', label: 'Aves', series: [['owl', 'Búhos', '#d0b088'], ['eagle', 'Águilas', '#f0f0e0'], ['vulture', 'Buitres', '#e07a8a'], ['heron', 'Garzas', '#a8b4c4'], ['parrot', 'Loros', '#e8483c'], ['toucan', 'Tucanes', '#f0a030'], ['swallow', 'Golondrinas', '#5a7ae0']] },
   { id: 'small', label: 'Pequeños', series: [['hopper', 'Saltamontes', '#9ad040'], ['cricket', 'Grillos', '#c0a040'], ['butterfly', 'Mariposas', '#f08ad0'], ['caterpillar', 'Orugas', '#70c070'], ['fly', 'Moscas', '#9098a8'], ['hives', 'Panales', '#f2b830'], ['anthills', 'Hormigueros', '#d06a40']] },
 ];
-const SEASON_BG = ['rgba(120,200,110,.10)', 'rgba(240,200,80,.10)', 'rgba(220,120,60,.10)', 'rgba(170,200,240,.12)'];
 
 // state: { group, hide: Set de especies apagadas, at: índice que se está leyendo (o null) }
 export function drawChart(canvas, history, state = {}) {
@@ -23,11 +22,6 @@ export function drawChart(canvas, history, state = {}) {
   const on = g.series.filter(([k]) => !hide.has(k) && history.some(h => h[k] != null));
   const n = history.length, R = 26, PW = W - R, top = 6, bot = H - 14;
   const X = i => n < 2 ? 0 : i / (n - 1) * PW;
-  // estaciones de fondo y días abajo
-  for (let i = 0; i < n; i++) {
-    const s = history[i].s; if (s == null) continue;
-    ctx.fillStyle = SEASON_BG[s]; ctx.fillRect(X(i - 0.5), top, X(i + 0.5) - X(i - 0.5) + 0.5, bot - top);
-  }
   ctx.strokeStyle = 'rgba(214,232,196,.18)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(0, bot + 0.5); ctx.lineTo(PW, bot + 0.5); ctx.stroke();
   ctx.fillStyle = '#a9b79e'; ctx.font = '10px system-ui, sans-serif';

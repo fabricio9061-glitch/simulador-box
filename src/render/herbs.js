@@ -1,10 +1,11 @@
 // Las matas que sirven (algodón, manzanilla, menta y aloe), los girasoles y el algodón de los campos, y la fruta caída al pie de los
 // árboles. A la escala de los demás sprites: 16 píxeles por casilla, con luz de arriba a la izquierda y sombra al pie. Lo que se ve en
 // cada mata es lo que tiene de verdad (grid.fruit): los capullos abiertos, las flores o las hojas que todavía no juntaron.
+import { frostTile } from '../world/frost.js';
 import { TILE } from './terrain-render.js';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=364';
-import { windAt } from './grass.js?v=364';
+import { half } from './plants.js?v=365';
+import { windAt } from './grass.js?v=365';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
 import { plantOf, fruitLevel } from '../world/harvest.js';
@@ -20,7 +21,7 @@ function sheet(draw) {
 const SHADE = 'rgba(24,34,44,.3)';
 // Un capullo de algodón abierto: tres motas blancas y las puntas secas de la cáscara abajo.
 const boll = (R, x, y) => { R(x, y, '#ffffff', 2); R(x - 1, y + 1, '#fbfaf4', 3); R(x + 2, y + 1, '#d2d4e2'); R(x, y + 2, '#c6c8da', 2); R(x - 1, y + 2, '#7a5a3a'); R(x + 2, y + 2, '#5c4230'); };
-// Mata de algodón con el pie en (x, y). h: alto · bolls: capullos abiertos · dry: hojas de otoño.
+// Mata de algodón con el pie en (x, y). h: alto · bolls: capullos abiertos · dry: con todos los capullos abiertos, la hoja se seca.
 function cottonBush(R, x, y, h, bolls, dry, r, lean) {
   const C = dry ? DRY : GREEN; R(x - 3, y, SHADE, 7);
   for (let q = 0; q < h; q++) R(x + lean(q), y - q, q < 3 ? '#5a4030' : '#7a5a3c');
@@ -104,34 +105,34 @@ export function drawRow(ctx, grid, i, row, x, y, t, fr, far = false) {
 // ---- al ras del suelo: las matas silvestres o plantadas y la fruta caída ----
 const FALL = { apple: ['#e2553c', '#8a2434'], cherry: ['#d23a50', '#701634'], orange: ['#f2952e', '#a8521c'], walnut: ['#b08a52', '#5c4230'], banana: ['#ecca48', '#94701c'], coconut: ['#94704c', '#4a3228'], tuna: ['#d8447a', '#8a1e4a'], pitaya: ['#e24a5a', '#7a1a36'], biznaga: ['#f0cc50', '#a87824'], date: ['#c07a30', '#6e3a1e'] };
 // Cuál es el dibujo de una mata y cuánto está corrida de su casilla, en píxeles de arte. null: ahora no se ve.
-function herbArt(grid, i, snowy, fr) {
-  const p = plantOf(grid, i), season = grid.season ?? 0, tx = i % grid.w, ty = (i / grid.w) | 0, seed = grid.map.seed ?? 0;
-  if (!p?.herb || ((p.id === 'chamomile' || p.id === 'mint') && (season === 3 || snowy > 0.5))) return null;   // la manzanilla y la menta pasan el invierno bajo tierra
-  const tile = f => herbTile(p.id, fruitLevel(grid, i), Math.floor(hash(tx, ty, seed + 961) * 6), f, p.id === 'cotton' && season >= 2), b = rimOf(tile(1));   // se mide con el viento quieto, que no tiemble
+function herbArt(grid, i, fr) {
+  const p = plantOf(grid, i), tx = i % grid.w, ty = (i / grid.w) | 0, seed = grid.map.seed ?? 0;
+  if (!p?.herb || ((p.id === 'chamomile' || p.id === 'mint') && frostTile(grid, i))) return null;   // en la nieve, la manzanilla y la menta quedan bajo tierra
+  const tile = f => herbTile(p.id, fruitLevel(grid, i), Math.floor(hash(tx, ty, seed + 961) * 6), f, p.id === 'cotton' && fruitLevel(grid, i) === 3), b = rimOf(tile(1));   // se mide con el viento quieto, que no tiemble
   const [dx, dy] = nudge(grid, i, Math.round((hash(tx, ty, seed + 962) - 0.5) * 6), Math.round((hash(tx, ty, seed + 963) - 0.5) * 4), { x0: b.x0, x1: b.x1, y0: b.y0 - UP });
   return { img: tile(fr), dx, dy };
 }
 // Qué parte del mapa ocupa el dibujo de la mata, en casillas (para tocarla).
-export function herbSeen(grid, i, snowy) {
-  const a = herbArt(grid, i, snowy, 1); if (!a) return null;
+export function herbSeen(grid, i) {
+  const a = herbArt(grid, i, 1); if (!a) return null;
   const b = rimOf(a.img), tx = i % grid.w, ty = (i / grid.w) | 0;
   return { x0: tx + (a.dx + b.x0) / 16, x1: tx + (a.dx + b.x1) / 16, y0: ty + (a.dy - UP + b.y0) / 16, y1: ty + (a.dy - UP + b.y1) / 16 };
 }
 // Una mata sola, para el retrato de su ficha.
-export const herbPic = (grid, i, snowy) => herbArt(grid, i, snowy, 1)?.img ?? null;
-export function drawHerbs(ctx, grid, cam, vw, vh, snowy, now = 0, picked = -1) {
+export const herbPic = (grid, i) => herbArt(grid, i, 1)?.img ?? null;
+export function drawHerbs(ctx, grid, cam, vw, vh, now = 0, picked = -1) {
   if (!grid.plantList || cam.z < 1.1) return;
   const t = TILE * cam.z, S = t / 16, hd = cam.z >= HD_Z * 0.8, W = grid.w;
   for (const i of grid.plantList) {
     const tx = i % W, ty = (i / W) | 0, x = cam.x + tx * t, y = cam.y + ty * t; if (x < -t || y < -t || x > vw + t || y > vh + 2 * t) continue;
     if (grid.tree[i] || (grid.fallen[i] >= 1 && FALL[plantOf(grid, i)?.item])) {
-      const n = Math.floor(grid.fallen[i]), C = FALL[plantOf(grid, i)?.item]; if (!n || !C || !hd || snowy > 0.6) { if (grid.tree[i]) continue; } else {
+      const n = Math.floor(grid.fallen[i]), C = FALL[plantOf(grid, i)?.item]; if (!n || !C || !hd || frostTile(grid, i)) { if (grid.tree[i]) continue; } else {
       const big = plantOf(grid, i).item === 'coconut' ? 3 : 2;
       for (let k = 0; k < n; k++) { const a = hash(tx + k, ty, 71) * 6.28, d = 5 + hash(tx, ty + k, 72) * 6, X = x + (8 + Math.round(Math.cos(a) * d)) * S, Y = y + (15 + Math.round(Math.sin(a) * d * 0.45)) * S; ctx.fillStyle = 'rgba(20,28,40,.3)'; ctx.fillRect(X, Y + (big - 1) * S, (big + 1) * S, S); ctx.fillStyle = C[1]; ctx.fillRect(X, Y, big * S, big * S); ctx.fillStyle = C[0]; ctx.fillRect(X, Y, (big - 1) * S, (big - 1) * S); }
       }
       if (grid.tree[i]) continue;
     }
-    const a = herbArt(grid, i, snowy, hd ? windAt(tx, ty, now / 1000) : 1); if (!a) continue;
+    const a = herbArt(grid, i, hd ? windAt(tx, ty, now / 1000) : 1); if (!a) continue;
     const X = x + a.dx * S, Y = y + (a.dy - UP) * S;
     ctx.drawImage(hd || i === picked ? a.img : half(a.img), X, Y, t, t + UP * S);
     if (i === picked) { const r = rimOf(a.img).c; ctx.drawImage(r, X - S, Y - S, r.width * S, r.height * S); }

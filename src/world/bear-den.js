@@ -1,14 +1,14 @@
 // La osera: el lugar donde duerme el oso. La cava él, o elige una cueva de piedra si le conviene más (world/bear-cave.js). Se guarda en grid.bearDens.
-// · Cada oso decide cuándo: algunos empiezan un rato en primavera o verano, si están tranquilos y bien comidos; en otoño se
-//   apuran, y el que se dejó estar cava con la primera nieve (la tierra helada cuesta más). La osa preñada va antes que nadie.
+// · Cada oso decide cuándo: empieza cuando le dan ganas, si están tranquilos y bien comidos; el
+//   nervioso antes que el confiado, y la osa preñada antes que nadie.
 // · Elige dónde: en una ladera, o abajo de las raíces de un árbol, lejos del agua, de la gente, de otros osos y de donde lo
 //   asustaron. Primero huele y prueba la tierra con la garra: si abajo hay roca, se va a buscar otro lugar.
 // · Cava de a ratos, en días distintos: un raspón, un pozo, el hueco en la barranca y al final la cámara. Con la mitad hecha ya
 //   cabe: cava adentro y sale empujando la tierra. Después junta pasto y hojas secas (pasto de verdad, que sale del suelo)
 //   y se hace la cama.
-// · Ahí hiberna y, con mal tiempo, duerme. La osa pare adentro en pleno invierno; los oseznos maman de la grasa de ella y
-//   asoman recién en primavera. El que no llegó a cavar hiberna al raso, al pie de un árbol.
-// · La que nadie usa se va hundiendo con la lluvia hasta que no queda nada. En otoño algunos arreglan la suya, otros se
+// · Ahí duerme. La osa pare adentro; los oseznos maman de la grasa de ella y asoman recién a los dos días. El que no tiene
+//   osera duerme al pie de un árbol. (En la isla no hay invierno, y donde no falta comida los osos de verdad no hibernan.)
+// · La que nadie usa se va hundiendo con la lluvia hasta que no queda nada. Una vez por año algunos arreglan la suya, otros se
 //   quedan con una abandonada y otros cavan una nueva.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
@@ -20,26 +20,23 @@ import { tileOf } from '../ai/senses.js';
 import { mindOf, dangerAt } from '../ai/mind.js';
 import { marksNear } from '../ai/territory.js';
 import { count } from '../ai/ethology.js';
-import { SEASON_DAYS } from './seasons.js';
+import { YEAR_DAYS, phaseOf } from './climate.js';
 import { B } from './biomes.js';
 import { chooseDen, duelOn, squatter, caveThought, caveNoText } from './bear-cave.js';
-import { caveForm } from './caves.js';
 import { troubleText } from './den-trouble.js';
+import { coldAt } from './frost.js';
 
 const DIG_DAYS = 0.8, ROCKY = 0.2, CUB_IN = 1.5;                   // días de trabajo; cuántos lugares tienen roca abajo; edad mínima para asomarse
 const NAMES = ['de las Raíces', 'del Helecho', 'de la Barranca', 'del Pino Viejo', 'de la Loma', 'del Musgo', 'Honda', 'del Zarzal', 'de la Umbría', 'del Tronco Caído', 'de la Hojarasca', 'del Risco'];
-const SOIL = new Set([B.forest, B.hills, B.meadow, B.savanna, B.cherry, B.jungle]);
+const SOIL = new Set([B.forest, B.hills, B.meadow, B.savanna, B.cherry, B.jungle, B.frost]);
 const isBear = (w, e) => w.get(e, 'Species')?.id === 'bear';
 const list = grid => (grid.bearDens ??= []);
 export const denById = (grid, id) => id == null ? null : (grid.bearDens ?? []).find(o => o.id === id) ?? null;
-// Cuánto frío hace adentro, comparado con una osera cavada: la cueva de boca ancha es más fría; la abrigada, casi igual.
-export const denCold = (grid, id) => { const o = denById(grid, id); return o?.cave != null ? 1.6 - 0.65 * caveForm(grid, o.cave).warm : 1; };
 export const isDone = o => o.prog >= 1;
 export const fits = o => !!o && o.prog >= 0.5 && (o.dmg ?? 0) < 0.7;  // con la mitad cavada ya se mete
 const ready = o => !!o && isDone(o) && (o.dmg ?? 0) < 0.35;
 const note = (o, tick, txt) => { (o.log ??= []).unshift({ t: tick, txt }); if (o.log.length > 6) o.log.length = 6; };
 const ageOf = (w, e) => (w.get(e, 'Age')?.ticks ?? 0) / TPD;
-const winterDay = tick => (tick / TPD) % SEASON_DAYS;
 const fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
 const momOf = (w, e) => { const m = w.get(e, 'Family')?.mother; return m != null && w.has(m, 'Health') ? m : null; };
 
@@ -87,7 +84,7 @@ export function digScore(ctx, e, x, y) {
   let s = 1, trees = 0, water = 0;
   const elev = grid.map.elev, up = elev[i - 2 * W] - elev[i + 2 * W];
   s += clamp(up * 14, -0.6, 1.1);                                       // la ladera que baja hacia la entrada: no se le junta el agua
-  s += { [B.hills]: 0.5, [B.forest]: 0.6, [B.meadow]: 0, [B.savanna]: -0.3, [B.cherry]: 0.4, [B.jungle]: 0.2 }[grid.map.bio[i]] ?? 0;
+  s += { [B.hills]: 0.5, [B.forest]: 0.6, [B.meadow]: 0, [B.savanna]: -0.3, [B.cherry]: 0.4, [B.jungle]: 0.2, [B.frost]: 0.5 }[grid.map.bio[i]] ?? 0;
   if (grid.tree[i - W]) s += 0.9;                                       // las raíces del árbol de atrás sostienen el techo
   for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
     const j = i + dy * W + dx;
@@ -119,7 +116,7 @@ function pickSite(ctx, e) {
 
 // ---------------- sus ganas (desde ai/utility.js, después de las de siempre) ----------------
 export function bearScores(ctx, e, o) {
-  const { w, grid, tick } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), job = b.job?.type, s = grid.season ?? 0;
+  const { w, grid, tick } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), job = b.job?.type;
   if (w.has(e, 'Livestock')) return;
   let own = denById(grid, b.osera);
   if (b.osera != null && !own) b.osera = null;
@@ -130,53 +127,51 @@ export function bearScores(ctx, e, o) {
   if (o.Flee > 0 || o.FleeFire > 0 || o.Protect > 0 || o.Threaten > 0.9 || o.Charge > 0.9 || o.Alert > 1) return;
   // La que tiene a los recién nacidos adentro no los deja, salvo que ya no dé más de hambre o de sed.
   const babies = kidsIn(w, e, own);
-  if (babies.length && s !== 3) {
+  if (babies.length) {
     const lim = job === 'BearNurse' ? 0.15 : 0.3;
     if (babies.some(c => ageOf(w, c) < CUB_IN) && n.hunger > lim && (n.thirst ?? 1) > lim) o.BearNurse = 1.6;
   }
-  const preg = w.has(e, 'Pregnancy'), late = s === 3 ? winterDay(tick) : 0;
-  const fine = !b.aware && n.hunger > (s === 3 ? 0.2 : job === 'BearDig' ? 0.35 : 0.5) && (n.thirst ?? 1) > 0.3 && n.energy > (job === 'BearDig' ? 0.2 : 0.35);
-  // Al llegar el otoño mira la que tiene: si le sirve la arregla; el inquieto prefiere otra.
-  const year = Math.floor(tick / TPD / (SEASON_DAYS * 4));
-  if (s === 2 && own && b.denYear !== year) {
-    const dug = Math.floor((own.dug ?? 0) / TPD / (SEASON_DAYS * 4));
+  const preg = w.has(e, 'Pregnancy');
+  const fine = !b.aware && n.hunger > (job === 'BearDig' ? 0.35 : 0.5) && (n.thirst ?? 1) > 0.3 && n.energy > (job === 'BearDig' ? 0.2 : 0.35);
+  // Una vez por año mira la que tiene: si le sirve la arregla; el inquieto prefiere otra.
+  const year = Math.floor(tick / TPD / YEAR_DAYS);
+  if (phaseOf(tick) === 2 && own && b.denYear !== year) {
+    const dug = Math.floor((own.dug ?? 0) / TPD / YEAR_DAYS);
     b.denYear = year;
     if (dug !== year && isDone(own) && mindOf(w, e).active > (own.cave != null ? 0.55 : 0.35) + 0.5 * hash(e, year, 91)) { own.owner = null; b.osera = null; note(own, tick, `${fem(w, e) ? 'La osa' : 'El oso'} la dejó para buscarse otra`); return; }
   }
   if (fine) {
-    const m = mindOf(w, e), want = [0.08, 0.18, 0.55, 1.2][s] + 0.08 * m.nervous + (preg && s ? 0.25 : 0);
+    const m = mindOf(w, e), want = 0.3 + 0.1 * m.nervous + (preg ? 0.3 : 0);
     if (!own && (!b.denPlan || tick - b.denPlan.at > 1500) && job !== 'BearDig' && job !== 'BearCave') {   // compara: ¿una cueva o cavar?
       const t = pickSite(ctx, e); b.denPlan = chooseDen(ctx, e, t?.s ?? null, t?.id != null);
     }
     if (!own && b.denPlan?.k != null) o.BearCave = want + (job === 'BearCave' ? 0.4 : 0.1);
     else if (!ready(own)) o.BearDig = want + (own ? 0.08 : 0) + (job === 'BearDig' ? 0.1 : 0);
-    else if ((own.bed ?? 0) < 0.95 && (s >= 2 || preg)) o.BearBed = want * 0.9;
+    else if ((own.bed ?? 0) < 0.95) o.BearBed = want * 0.9;
   }
-  // Con la nieve encima y sin dónde meterse, prefiere cavar apurado un par de días antes que dormir al raso.
-  if (o.Hibernate > 0 && !b.hibernating && !fits(own) && late < 2.2 && (o.BearDig > 0 || o.BearCave > 0)) o.Hibernate = 0;
 }
 const kidsIn = (w, e, o) => o ? insideDen(w, o.id).filter(c => w.get(c, 'Brain').cub && w.get(c, 'Family')?.mother === e) : [];
 
 function cubScores(ctx, e, o, b, n) {
-  const { w, grid, tick } = ctx, mom = momOf(w, e), mb = w.get(mom, 'Brain'), own = denById(grid, mb.osera), s = grid.season ?? 0, age = ageOf(w, e);
+  const { w, grid, tick } = ctx, mom = momOf(w, e), mb = w.get(mom, 'Brain'), own = denById(grid, mb.osera), age = ageOf(w, e);
   if (!b.cub && !b.outOnce && age < 0.3 && mb.inDen && own) {            // nació adentro
     b.cub = true; b.home = [own.x, own.y];
     own.births = (own.births ?? 0) + 1; note(own, tick, `Nació ${fem(w, e) ? 'una osita' : 'un osito'}`); count(grid, 'ositoNace');
   }
   if (b.cub) {
-    const stay = own && (s === 3 || age < CUB_IN || (mb.inDen && mb.asleep) || grid.weather === 'snow');
+    const stay = own && (age < CUB_IN || (mb.inDen && mb.asleep));
     if (stay && !(n.hunger < 0.15 && !mb.inDen)) { for (const k of Object.keys(o)) o[k] = 0; o.BearCub = 5; return; }
     b.cub = false; b.outOnce = true; leave(b); b.asleep = false; b.born = own?.cave != null ? 'cueva' : 'cavada';
     if (own) { floatText(own.x + 0.5, own.y - 0.6, 'Se asoma por primera vez', '#f0d8b0'); note(own, tick, `${fem(w, e) ? 'La osita' : 'El osito'} salió por primera vez`); count(grid, 'ositoSale'); }
   }
 }
 
-// ¿Duerme en su osera? Con frío, lluvia o en otoño, si la tiene a mano; si no, a la sombra de un árbol, como siempre.
+// ¿Duerme en su osera? De noche o con lluvia, si la tiene a mano; si no, a la sombra de un árbol, como siempre.
 export function bearSleepsIn(ctx, e) {
-  const o = bearDen(ctx.w, ctx.grid, e), s = ctx.grid.season ?? 0;
+  const o = bearDen(ctx.w, ctx.grid, e);
   if (!fits(o)) return null;
   const d = far(ctx, e, o);
-  return d < (s >= 2 ? 30 : ctx.grid.weather === 'rain' || ctx.clock?.isNight ? 14 : 5) ? o : null;
+  return d < (ctx.grid.weather === 'rain' || ctx.clock?.isNight ? 22 : 5) ? o : null;
 }
 export function enterBearDen(ctx, e, id) {
   const o = denById(ctx.grid, id);
@@ -200,7 +195,7 @@ export const BEAR_JOBS = {
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
       if (walking(ctx, e)) return 'RUNNING';
-      const { w, grid, tick, rng } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), at = job.at, s = grid.season ?? 0, she = fem(w, e);
+      const { w, grid, tick, rng } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), at = job.at, she = fem(w, e);
       if (far(ctx, e, at) > 1.8) return 'FAIL';
       let o = denById(grid, job.id);
       if (job.id != null && !o) return 'FAIL';
@@ -222,7 +217,7 @@ export const BEAR_JOBS = {
         b.osera = o.id; b.home = [o.x, o.y];
       }
       job.t++; o.used = tick;
-      const k = (s === 3 ? 0.6 : 1) * (0.8 + 0.4 * mindOf(w, e).active) / (DIG_DAYS * TPD);   // con la tierra helada cuesta más
+      const k = (coldAt(grid, o.x, o.y) ? 0.6 : 1) * (0.8 + 0.4 * mindOf(w, e).active) / (DIG_DAYS * TPD);   // con la tierra helada cuesta más
       if (o.prog < 1) o.prog = Math.min(1, o.prog + k); else o.dmg = Math.max(0, o.dmg - k * 2);
       o.dmg = Math.max(0, o.dmg - k);
       n.energy = Math.max(0, n.energy - 0.00005);
@@ -240,7 +235,7 @@ export const BEAR_JOBS = {
     },
     end(ctx, e, job) {
       const b = ctx.w.get(e, 'Brain'); leave(b);
-      if (job.t > 300) (b.cooldown ??= {}).BearDig = ctx.tick + (ctx.grid.season === 3 ? 60 : 400);   // descansa las garras
+      if (job.t > 300) (b.cooldown ??= {}).BearDig = ctx.tick + 400;   // descansa las garras
     },
   },
   // Pasto y hojas secas para la cama: los rastrilla del suelo, los lleva en la boca y los mete.
@@ -285,7 +280,7 @@ export const BEAR_JOBS = {
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.litter = 0; leave(b); },
   },
-  // Echada adentro con los recién nacidos, cuando el invierno se termina y todavía no pueden salir.
+  // Echada adentro con los recién nacidos, que todavía no pueden salir.
   BearNurse: {
     label: 'Vuelve con sus oseznos',
     start(ctx, e, job) { const o = denById(ctx.grid, ctx.w.get(e, 'Brain').osera); job.id = o?.id; job.ok = !!o && goTo(ctx, e, o.x, o.y, { maxNodes: 4000 }); },
@@ -329,7 +324,7 @@ export function bearDenSystem(ctx, news) {
     const o = l[k], i = o.y * grid.w + o.x, inside = insideDen(w, o.id);
     const rock = o.cave != null, wet = !grid.passable(o.x, o.y, false), lava = grid.lava?.[i] > 0;
     if (wet || lava || grid.built[i] || grid.farm?.[i] || (!rock && grid.craterAt?.[i])) {   // el agua, la lava, una obra o el cráter de una bomba: los de adentro salen
-      for (const e of inside) { const b = w.get(e, 'Brain'); leave(b); b.job = null; b.asleep = false; b.hibernating = false; b.cub = false; b.outOnce = true; b.nextThink = tick; }
+      for (const e of inside) { const b = w.get(e, 'Brain'); leave(b); b.job = null; b.asleep = false; b.cub = false; b.outOnce = true; b.nextThink = tick; }
       if (wet) { floatText(o.x + 0.5, o.y - 0.3, '¡Se inundó la osera!', '#a8d8ff'); news?.(`Se inundó la osera ${o.name}`); }
       l.splice(k, 1); continue;
     }
@@ -348,17 +343,15 @@ export function bearDenSystem(ctx, news) {
 // ---------------- lo que piensa, la ficha ----------------
 export function bearDenThought(w, grid, e) {
   if (!isBear(w, e)) return '';
-  const b = w.get(e, 'Brain'), j = b.job, she = fem(w, e);
-  const own = denById(grid, b.osera), ct = caveThought(w, grid, e);
+  const b = w.get(e, 'Brain'), j = b.job;
+  const ct = caveThought(w, grid, e);
   if (ct) return ct;
-  if (b.hibernating) return b.inDen && own?.cave != null ? 'Zzz... afuera nieva y acá, en mi cueva, no entra el frío. Hasta la primavera.' : b.inDen ? 'Zzz... afuera nieva y acá abajo, en mi osera, no se siente. Hasta la primavera.' : 'Zzz... no llegué a cavarme una osera: paso el invierno hecho un ovillo al pie de un árbol.'.replace('hecho', she ? 'hecha' : 'hecho');
   switch (j?.type) {
     case 'BearDig': return j.sniff > 0 && j.id == null ? '¿Será blanda esta tierra? Pruebo con la garra antes de ponerme a cavar.' : b.osera == null ? 'Busco una ladera seca o unas raíces grandes: ahí me voy a hacer la osera.'
-      : w.has(e, 'Pregnancy') ? 'Cavo para mí y para los que vienen: tiene que estar lista antes de la nieve.' : grid.season === 3 ? 'Ya nieva y no tengo dónde dormir: la tierra está dura, pero sigo.' : 'Cavo mi osera: honda, justa para mi cuerpo, así guarda el calor.';
+      : w.has(e, 'Pregnancy') ? 'Cavo para mí y para los que vienen: tiene que estar lista antes de que nazcan.' : 'Cavo mi osera: honda, justa para mi cuerpo, así guarda el calor.';
     case 'BearBed': return 'Junto pasto seco: con una buena cama no me llega el frío del suelo.';
     case 'BearNurse': return 'Todavía son muy chiquitos para salir. Me quedo con ellos.';
     case 'BearCub': return b.asleep ? 'Zzz... calentito contra mamá.' : 'Leche.';
-    case 'Hibernate': return own?.cave != null ? 'Hace frío: me voy a mi cueva a dormir hasta la primavera.' : own ? 'Hace frío: me voy a mi osera a dormir hasta la primavera.' : 'Hace frío y no tengo osera: busco reparo para dormir el invierno.';
     default: return '';
   }
 }
@@ -374,15 +367,15 @@ export function bearDenText(w, grid, e) {
 }
 export function bearDenAct(w, grid, o) {
   const ins = insideDen(w, o.id), kids = ins.filter(e => w.get(e, 'Brain').cub).length, big = ins.filter(e => !w.get(e, 'Brain').cub);
-  const zz = big.some(e => w.get(e, 'Brain').hibernating), digging = big.some(e => w.get(e, 'Brain').job?.type === 'BearDig');
+  const digging = big.some(e => w.get(e, 'Brain').job?.type === 'BearDig');
   if (digging) return `Hay un oso cavando adentro (${Math.round(o.prog * 100)}%)`;
-  const bits = [big.length && `${big.length === 1 ? fem(w, big[0]) ? 'una osa' : 'un oso' : `${big.length} osos`} ${zz ? 'hibernando' : 'durmiendo'}`, kids && `${kids === 1 ? 'un osezno' : `${kids} oseznos`}`].filter(Boolean);
+  const bits = [big.length && `${big.length === 1 ? fem(w, big[0]) ? 'una osa' : 'un oso' : `${big.length} osos`} durmiendo`, kids && `${kids === 1 ? 'un osezno' : `${kids} oseznos`}`].filter(Boolean);
   if (bits.length) return `Adentro: ${bits.join(' y ')}`;
   return !isDone(o) ? `A medio cavar (${Math.round(o.prog * 100)}%)` : o.dmg > 0.6 ? 'Se está hundiendo' : o.owner == null ? 'Abandonada' : 'Vacía ahora';
 }
 export function bearDenCard(w, grid, o, tick, nameOf) {
   const day = t => Math.floor(tick / TPD) - Math.floor(t / TPD), when = t => day(t) <= 0 ? 'hoy' : day(t) === 1 ? 'ayer' : `hace ${day(t)} días`;
-  const body = `<p>${o.root ? 'Un oso la cavó abajo de las raíces de un árbol, que le sostienen el techo.' : 'Un oso la cavó con las garras en la ladera.'} Adentro hay una cámara justa para su cuerpo${o.bed > 0.05 ? ', con una cama de pasto y hojas secas' : ''}. Ahí pasa el invierno.</p>`
+  const body = `<p>${o.root ? 'Un oso la cavó abajo de las raíces de un árbol, que le sostienen el techo.' : 'Un oso la cavó con las garras en la ladera.'} Adentro hay una cámara justa para su cuerpo${o.bed > 0.05 ? ', con una cama de pasto y hojas secas' : ''}. Ahí duerme y cría.</p>`
     + (o.owner != null && w.has(o.owner, 'Health') ? `<p class="why">De quién es: ${nameOf(o.owner).replace(/^Os/, 'un$&').replace('unOsa', 'una osa').replace('unOso', 'un oso')}.</p>` : '')
     + troubleText(o, tick)
     + (o.log?.length ? `<p class="why">Lo que pasó: ${o.log.slice(0, 5).map(x => `${when(x.t)}, ${x.txt[0].toLowerCase()}${x.txt.slice(1)}`).join('; ')}.</p>` : '');

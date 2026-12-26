@@ -4,7 +4,7 @@
 // · A favor de la cueva: no hay que cavarla y no se hunde. En contra: puede quedar lejos, ser fría (una boca ancha deja entrar el
 //   viento), tener la entrada muy angosta para él, estar cerca de la gente o ya tener dueño. Desde afuera no sabe cómo es:
 //   tiene que ir, olerla y meterse. El que nació en una cueva las prefiere; y cada uno tiene su gusto.
-// · Adentro sigue todo igual que en la osera cavada: hace la cama, hiberna, la osa pare. Los murciélagos quedan colgados arriba.
+// · Adentro sigue todo igual que en la osera cavada: hace la cama, duerme, la osa pare. Los murciélagos quedan colgados arriba.
 // · Si ya es de otro, lo huele. Mide al dueño contra sus ganas de quedarse (el valiente, el que no tiene otra opción o el que está
 //   por hibernar se animan más) y se va o lo desafía. Casi siempre alcanza con pararse en dos patas y rugir: el más chico se
 //   va. Si están parejos y ninguno afloja, se pelean a zarpazos y mordiscos. Cada uno decide, golpe a golpe, si sigue; el que se
@@ -21,11 +21,11 @@ import { mindOf, dangerAt } from '../ai/mind.js';
 import { view, remember1v1 } from '../ai/rank.js';
 import { senescence } from '../ai/vitality.js';
 import { count } from '../ai/ethology.js';
-import { SEASON_DAYS } from './seasons.js';
+import { PHASE_DAYS } from './climate.js';
 import { caveForm } from './caves.js';
 import { denById, insideDen } from './bear-den.js';
 
-const REACH = 34, HIT = 24, TALK = 150, YEAR = SEASON_DAYS * 4 * TPD;   // hasta dónde conoce; vida por zarpazo; cuánto se miden antes de pelear
+const REACH = 34, HIT = 24, TALK = 150, YEAR = PHASE_DAYS * 4 * TPD;   // hasta dónde conoce; vida por zarpazo; cuánto se miden antes de pelear
 export const caveId = k => `c${k}`;
 export const caveDen = (grid, k) => denById(grid, caveId(k));
 const nameOf = o => o.name.replace(/^./, c => c.toLowerCase());
@@ -65,10 +65,10 @@ export function bestCave(ctx, e) {
   return best;
 }
 // Cueva o cavar: digS es lo que le gusta el mejor lugar que encontró para cavar (null: ninguno), old si es una osera
-// abandonada, que ya está casi hecha. Cavar cuesta: más al que no le gusta moverse y mucho más con la tierra helada.
+// abandonada, que ya está casi hecha. Cavar cuesta: más al que no le gusta moverse.
 export function chooseDen(ctx, e, digS, old) {
-  const c = bestCave(ctx, e), m = mindOf(ctx.w, e), late = ctx.grid.season === 3 ? 0.9 : 0;
-  const dig = digS == null ? -1 : digS - (old ? 0.2 : 0.9 + 0.6 * (1 - m.active) + late);
+  const c = bestCave(ctx, e), m = mindOf(ctx.w, e);
+  const dig = digS == null ? -1 : digS - (old ? 0.2 : 0.9 + 0.6 * (1 - m.active));
   return c && c.s > dig ? { k: c.k, s: c.s, dig, at: ctx.tick } : { k: null, s: c?.s ?? null, dig, at: ctx.tick };
 }
 
@@ -165,8 +165,8 @@ export const CAVE_JOBS = {
         else {                                                             // huele a otro oso
           if (family(w, e, foe)) { refuse(b, k, 'familia', tick); return 'DONE'; }
           if (!fitsCave(w, grid, e, k)) { refuse(b, k, 'angosta', tick); return 'DONE'; }
-          const seen = might(w, e) / might(w, foe, o) * (0.88 + 0.24 * rng()), s = grid.season ?? 0;
-          const value = clamp(((caveWorth(ctx, e, k) ?? 1) - (b.denPlan?.dig ?? 0)) / 2 + (s === 3 ? 0.35 : s === 2 ? 0.1 : -0.15), 0, 1);
+          const seen = might(w, e) / might(w, foe, o) * (0.88 + 0.24 * rng());
+          const value = clamp(((caveWorth(ctx, e, k) ?? 1) - (b.denPlan?.dig ?? 0)) / 2, 0, 1);
           const home = w.get(foe, 'Brain').den === o.id || dist(ctx, foe, o) < 12;
           if (nerve(w, e, foe, seen, value, tick) < (home ? 0.46 : 0.42)) {
             refuse(b, k, 'dueño', tick); floatText(p.x, p.y - 1.4, 'Huele a otro oso: se va', '#c8c8c8'); count(grid, 'cuevaRespeta'); return 'DONE';
@@ -192,7 +192,7 @@ export const CAVE_JOBS = {
     start(ctx, e, job) {
       const { w, grid } = ctx, d = w.get(e, 'Brain').duel, o = denById(grid, d?.den);
       job.ok = !!o; job.stage = 'come'; job.t = 0; if (!o) return;
-      const b = w.get(e, 'Brain'); b.asleep = false; b.hibernating = false; w.get(e, 'Mover').path.length = 0;
+      const b = w.get(e, 'Brain'); b.asleep = false; w.get(e, 'Mover').path.length = 0;
       if (dist(ctx, e, o) > 2.2) { job.ok = goTo(ctx, e, o.x, o.y, { maxNodes: 3000 }); w.get(e, 'Mover').run = !d.lead; }
     },
     step(ctx, e, job) {
@@ -233,7 +233,7 @@ export const CAVE_JOBS = {
       if (hv.hp <= 0) { settle(ctx, win, lose, o, '', true); return 'DONE'; }
       // ¿Sigue? Cada uno aguanta según su carácter y lo que se juega: el valiente que no tiene otra casa aguanta casi hasta el final.
       const m = mindOf(w, vic), stake = vic === e ? d.value : 0.85;
-      const lim = vic === foe && mom ? 0 : 0.84 - 0.42 * m.bold - 0.3 * stake - (grid.season === 3 ? 0.12 : 0);
+      const lim = vic === foe && mom ? 0 : 0.84 - 0.42 * m.bold - 0.3 * stake;
       if (hv.hp / hv.max < lim) { settle(ctx, win, lose, o, 'a zarpazos', true); return 'DONE'; }
       return 'RUNNING';
     },
@@ -263,7 +263,7 @@ export function caveBears(w, grid, k, tick) {
   const kind = `<p>${['La boca es ancha: entra un poco de viento.', 'La entrada es una grieta angosta: adentro se guarda el calor, pero los osos muy grandes no pasan.', 'La boca es baja y ancha: hay que agacharse, y adentro no entra el viento.'][f.form]}</p>`;
   if (!o) return { act: '', body: kind };
   const ins = insideDen(w, o.id), kids = ins.filter(e => w.get(e, 'Brain').cub).length, big = ins.filter(e => !w.get(e, 'Brain').cub);
-  const zz = big.some(e => w.get(e, 'Brain').hibernating), bits = [big.length && `${big.length === 1 ? fem(w, big[0]) ? 'una osa' : 'un oso' : `${big.length} osos`} ${zz ? 'hibernando' : big.some(e => w.get(e, 'Brain').asleep) ? 'durmiendo' : ''}`.trim(), kids && (kids === 1 ? 'un osezno' : `${kids} oseznos`)].filter(Boolean);
+  const bits = [big.length && `${big.length === 1 ? fem(w, big[0]) ? 'una osa' : 'un oso' : `${big.length} osos`} ${big.some(e => w.get(e, 'Brain').asleep) ? 'durmiendo' : ''}`.trim(), kids && (kids === 1 ? 'un osezno' : `${kids} oseznos`)].filter(Boolean);
   const day = t => Math.floor(tick / TPD) - Math.floor(t / TPD), when = t => day(t) <= 0 ? 'hoy' : day(t) === 1 ? 'ayer' : `hace ${day(t)} días`;
   return { act: bits.length ? `Adentro: ${bits.join(' y ')}` : '', bed: o.bed ?? 0,
     body: kind + (alive(w, o.owner) ? `<p class="why">Acá vive ${fem(w, o.owner) ? 'una osa' : 'un oso'}${o.bed > 0.9 ? ', con su cama de pasto y hojas' : ''}.</p>` : '')

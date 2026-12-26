@@ -2,9 +2,9 @@
 // · Cangrejos: cada uno tiene su cueva en la arena de la playa. Salen al atardecer, de noche y temprano a la mañana
 //   (al mediodía el sol los cocina); recorren la orilla mojada comiendo restos que deja el mar, carroña y alguna
 //   tortuguita recién nacida. Si alguien se acerca, corren de costado a su cueva. Los zorros los cazan de noche y las
-//   águilas de día. En invierno se quedan enterrados. En verano las hembras sueltan los huevos en el mar; las larvas viajan
-//   con la corriente y en otoño salen del agua los cangrejitos (si hay lugar en la playa).
-// · Tortugas marinas: viven en el mar cerca de la costa comiendo medusas y pastos marinos. En verano, de noche, cada
+//   águilas de día. Una vez por año las hembras sueltan los huevos en el mar; las larvas viajan
+//   con la corriente y después salen del agua los cangrejitos (si hay lugar en la playa).
+// · Tortugas marinas: viven en el mar cerca de la costa comiendo medusas y pastos marinos. De noche, cada
 //   hembra (no todos los años) sale a la playa, cava un pozo, pone unos 100 huevos y vuelve al mar. A los días nacen las
 //   tortuguitas, de noche, y corren hacia el agua: los cangrejos, los zorros y las águilas se comen algunas. Las que llegan
 //   al mar pasan años afuera y casi todas mueren; las pocas que sobreviven vuelven a la misma playa ya grandes. El calor de
@@ -15,7 +15,7 @@ import { glideTo } from './steer.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { mouthTo, meatAt, pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SEASON_DAYS } from './seasons.js';
+import { PHASE_DAYS } from './climate.js';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -30,7 +30,7 @@ import { FISH_ID } from '../data/foodweb.js';
 import { ate, mealFrac } from '../ai/diet.js';
 import { waveWant, waveStep, sandBall, baskWant, tally } from '../ai/wild-ethology.js';
 
-const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const NEST_DAYS = 8;                                                    // días que tardan los huevos en nacer
 const RAIDERS = new Set(['fox', 'boar', 'cerdoli', 'snake', 'bear', 'wolf']);     // los que desentierran nidos de tortuga
 
@@ -100,7 +100,7 @@ export function newCrab(grid, i, rng, extra = {}) {
   const [x, y] = tileXY(grid, i);
   return { k: 'crab', x: x + 0.5, y: y + 0.6, z: 0, s: 'hole', home: i, t: Math.floor(rng() * 300), face: 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x + 0.5, ty: y + 0.6, ...extra };
 }
-const crabActive = env => env.season !== 3 && (env.hour >= 17.5 || env.hour < 8.5 || env.wet);
+const crabActive = env => (env.hour >= 17.5 || env.hour < 8.5 || env.wet);
 export const crabOut = c => c.s !== 'hole' && c.s !== 'hib';
 function crabTarget(grid, rng, o) {
   const [hx, hy] = tileXY(grid, o.home), i = beachNear(grid, rng, hx + 0.5, hy + 0.5, 5, rng() < 0.6);
@@ -142,13 +142,7 @@ export function crabStep(w, grid, rng, o, tick, env) {
   const b = beachOf(grid);
   if (!b.set.has(o.home)) { crabMoveOut(grid, rng, o, b); return; }      // le taparon la cueva, se la llevó el mar o la reventó una bomba: cava otra
   const [hx0, hy0] = tileXY(grid, o.home), hx = hx0 + 0.5, hy = hy0 + 0.6;
-  if (env.season === 3) {                                                // invierno: enterrado en su cueva
-    if (o.s === 'hib') { o.plug = true; return; }
-    const r = o.s === 'hole' || crabMove(grid, o, hx, hy, 0.04);
-    if (r === 'wall') { const i = beachNear(grid, rng, o.x, o.y, 4); if (i >= 0) o.home = i; }
-    else if (r) { o.s = 'hib'; o.x = hx; o.y = hy; }
-    return;
-  }
+  if (o.s === 'hib') { o.s = 'hole'; o.plug = false; }                   // partidas de cuando pasaban el invierno enterrados
   if (o.s === 'hib') { o.s = 'hole'; o.t = 60 + Math.floor(rng() * 200); }
   if (tick % 100 === 41 && !o.young) {                                    // muchos días con hambre: cava su cueva en otra parte de la playa (ai/moving.js)
     if (o.mv) { if ((o.vf ?? 1) > 0.65) settle(o, tick); else if (tick - o.mv.at > 3 * DAY) o.mv = null; }
@@ -262,8 +256,8 @@ export function turtleStep(w, grid, rng, o, tick, env) {
   }
   switch (o.s) {
     case 'swim': {
-      // De noche, en verano, la hembra sale a poner (no todos los años: cada dos o tres)
-      if (o.sex === 'F' && env.season === 1 && turtleNight(env) && tick % 50 === 0 && o.nestYear !== env.year && env.year - (o.lastNest ?? -9) >= 2
+      // De noche, en su época, la hembra sale a poner (no todos los años: cada dos o tres)
+      if (o.sex === 'F' && env.phase === 1 && turtleNight(env) && tick % 50 === 0 && o.nestYear !== env.year && env.year - (o.lastNest ?? -9) >= 2
         && (grid.critters ?? []).some(c => c.k === 'turtle' && c.sex === 'M' && !c.young && !c.gone) && rng() < 0.12) {
         let i = -1, bd = 30;                                               // la playa seca más cercana (arriba de donde moja el agua)
         for (const j of b.tiles) { if (b.wet.has(j)) continue; const d = Math.hypot(j % grid.w + 0.5 - o.x, ((j / grid.w) | 0) + 0.5 - o.y) + rng() * 4; if (d < bd) { bd = d; i = j; } }
@@ -321,7 +315,7 @@ export function turtleStep(w, grid, rng, o, tick, env) {
       if (--o.t > 0) return;
       {
         const n = 80 + Math.floor(rng() * 40);
-        (cs.turtleNests ??= []).push({ x: o.x, y: o.y + 0.05, n, laid: n, at: tick + NEST_DAYS * DAY, hot: grid.season === 1 ? 0.65 : 0.5 });
+        (cs.turtleNests ??= []).push({ x: o.x, y: o.y + 0.05, n, laid: n, at: tick + NEST_DAYS * DAY, hot: 0.55 });
         o.lastNest = env.year;
         cs.turtleNews = `Una tortuga marina salió del mar y enterró ${n} huevos en la playa`;
         const p = seaNear(grid, o.x, o.y, 8); o.s = 'back'; o.tx = p?.[0] ?? o.x; o.ty = p?.[1] ?? o.y + 2;
@@ -332,13 +326,12 @@ export function turtleStep(w, grid, rng, o, tick, env) {
   }
 }
 
-// Nidos: los desentierran zorros, jabalíes y serpientes; nacen de noche; si llega el invierno sin nacer, se pierden.
+// Nidos: los desentierran zorros, jabalíes y serpientes; nacen de noche.
 function nestStep(w, grid, rng, tick, env, cs) {
   const nests = cs.turtleNests; if (!nests?.length) return null;
   let news = null;
   for (const n of nests) {
     if (n.done) continue;
-    if (env.season === 3) { n.done = true; continue; }
     if (env.night && w && tick % 100 === 0) {
       for (const e of w.query('Species', 'Position')) {
         const id = w.get(e, 'Species').id;
@@ -366,18 +359,18 @@ function nestStep(w, grid, rng, tick, env, cs) {
 
 // ---- una vez por día ----
 export function shoreDay(w, grid, rng, list, tick, env, cs) {
-  const { season, sd, year } = env;
+  const { phase, sd, year } = env;
   let news = null;
   for (const n of cs.turtleNests ?? []) n.hot = clamp((n.hot ?? 0.5) + (grid.weather === 'clear' ? 0.05 : grid.weather === 'rain' ? -0.12 : -0.03), 0.1, 0.9);   // el sol calienta la arena y la lluvia la enfría: eso decide el sexo
   // cangrejos
   const crabs = list.filter(c => c.k === 'crab' && !c.gone), room = crabRoom(grid);
-  if (season === 1 && sd === 0) for (const c of crabs) if (c.young && tick - (c.born ?? 0) > YEAR * 0.6) c.young = false;
-  if (season === 1 && sd === 3 && !cs.bred.crab) {
+  if (phase === 1 && sd === 0) for (const c of crabs) if (c.young && tick - (c.born ?? 0) > YEAR * 0.6) c.young = false;
+  if (phase === 1 && sd === 3 && !cs.bred.crab) {
     cs.bred.crab = true;
     const moms = crabs.filter(c => c.sex === 'F' && !c.young && (c.vf ?? 0.6) > 0.35), F = moms.length;
-    if (F && crabs.some(c => c.sex === 'M' && !c.young)) { cs.crabLarvae = (cs.crabLarvae ?? 0) + moms.reduce((a, c) => a + (c.mateY === year ? 7 : 5), 0); news = `Las cangrejas soltaron sus huevos en el mar: las larvas viajan con la corriente y en otoño vuelven a la playa`; }
+    if (F && crabs.some(c => c.sex === 'M' && !c.young)) { cs.crabLarvae = (cs.crabLarvae ?? 0) + moms.reduce((a, c) => a + (c.mateY === year ? 7 : 5), 0); news = `Las cangrejas soltaron sus huevos en el mar: las larvas viajan con la corriente y en unos días vuelven a la playa`; }
   }
-  if (season === 2 && sd === 1 && (cs.crabLarvae ?? 0) > 0) {
+  if (phase === 2 && sd === 1 && (cs.crabLarvae ?? 0) > 0) {
     const n = Math.max(0, Math.min(Math.round(cs.crabLarvae * 0.35), room - crabs.length));
     cs.crabLarvae = 0;
     let made = 0;
@@ -389,7 +382,7 @@ export function shoreDay(w, grid, rng, list, tick, env, cs) {
     if (made >= 2) news = `Salieron del mar ${made} cangrejitos: son las crías de las cangrejas de la playa`;
   }
   // tortugas: las que nacieron acá vuelven de grandes a los cuatro años
-  if (season === 0 && sd === 0 && !cs.bred.turtle) {
+  if (phase === 0 && sd === 0 && !cs.bred.turtle) {
     cs.bred.turtle = true;
     const youth = cs.turtleYouth ??= [];
     for (const q of youth) q.n *= 0.7;                                   // en el mar abierto casi todas mueren
@@ -466,13 +459,13 @@ export function shoreReact(w, grid, rng, list, tick, env, closest, seen) {
   }
 }
 
-export const CRAB_DOING = { wave: 'saludando con la pinza grande al lado de su cueva: llama a las cangrejas y corre a los rivales', hole: 'escondido en su cueva de la arena', hib: 'enterrado en su cueva: pasa el invierno dormido', home: 'corriendo de costado a su cueva', pick: 'escarbando la arena mojada: come las algas que trae el mar', walk: 'caminando de costado por la orilla', eat: 'comiendo carroña', chase: '¡persiguiendo una tortuguita!' };
+export const CRAB_DOING = { wave: 'saludando con la pinza grande al lado de su cueva: llama a las cangrejas y corre a los rivales', hole: 'escondido en su cueva de la arena', home: 'corriendo de costado a su cueva', pick: 'escarbando la arena mojada: come las algas que trae el mar', walk: 'caminando de costado por la orilla', eat: 'comiendo carroña', chase: '¡persiguiendo una tortuguita!' };
 export function shoreInfo(grid, c) {
-  if (c.k === 'crab') return `<strong>${c.young ? 'Cangrejito' : 'Cangrejo'}</strong>En la playa · ${c.home == null ? (c.s === 'pick' ? 'cavando una cueva nueva' : 'sin cueva: busca dónde cavar otra') : CRAB_DOING[c.s] ?? 'en la playa'} · Sale al atardecer y de noche; al mediodía se esconde del sol. Come algas que trae el mar, carroña y alguna tortuguita. Lo cazan los zorros y las águilas. En verano las hembras sueltan sus huevos en el mar`;
+  if (c.k === 'crab') return `<strong>${c.young ? 'Cangrejito' : 'Cangrejo'}</strong>En la playa · ${c.home == null ? (c.s === 'pick' ? 'cavando una cueva nueva' : 'sin cueva: busca dónde cavar otra') : CRAB_DOING[c.s] ?? 'en la playa'} · Sale al atardecer y de noche; al mediodía se esconde del sol. Come algas que trae el mar, carroña y alguna tortuguita. Lo cazan los zorros y las águilas. Una vez por año las hembras sueltan sus huevos en el mar`;
   if (c.k === 'turtle' && c.young) return `<strong>Tortuguita</strong>Recién nacida · ¡corriendo hacia el mar! · Nacen de noche y van hacia el brillo del agua. Los cangrejos, los zorros y las águilas se comen muchas; las que llegan pasan años en el mar abierto y pocas vuelven, ya grandes, a esta misma playa`;
   if (c.k === 'turtle') {
     const doing = { bask: 'tomando sol en la arena', swim: (c.nap ?? 0) > (grid.tickNow ?? 0) ? 'durmiendo quieta bajo el agua' : (c.up ?? 0) > (grid.tickNow ?? 0) ? 'asomando la cabeza para respirar' : 'nadando despacio cerca de la costa', out: c.sun ? 'nadando hacia la playa para tomar sol' : 'nadando hacia la playa para poner sus huevos', crawl: c.sun ? 'arrastrándose por la arena para tomar sol' : 'arrastrándose por la arena, buscando dónde cavar', dig: 'cavando el nido con las aletas de atrás y poniendo los huevos', back: 'volviendo al mar después de poner' }[c.s] ?? 'nadando';
-    return `<strong>Tortuga marina</strong>En el mar · ${doing} · Come algas y peces chicos (sardinas y lisas); vive muchos años. En verano, de noche, las hembras salen a enterrar unos 100 huevos en la playa (no todos los años). Los tiburones grandes a veces las cazan`;
+    return `<strong>Tortuga marina</strong>En el mar · ${doing} · Come algas y peces chicos (sardinas y lisas); vive muchos años. De noche, las hembras salen a enterrar unos 100 huevos en la playa (no todos los años). Los tiburones grandes a veces las cazan`;
   }
   return null;
 }

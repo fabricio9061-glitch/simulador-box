@@ -3,6 +3,7 @@
 // · Bury: lo envuelve, lo lleva en una camilla de ramas (si otro ayuda, entre dos y más rápido), cava o arma la pira, llama a los suyos
 //   y, cuando llegaron, lo entierra o prende el fuego. Si lo deja a mitad de camino, el cuerpo queda ahí y otro puede seguir.
 // · Farewell: los que vienen a despedirlo se paran alrededor, callados.
+import { coldAt } from '../../world/frost.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
@@ -129,7 +130,7 @@ export const FAREWELL_JOBS = {
       if (f.phase === 'dig') {
         if (far(w, e, sx + 0.5, sy + 0.5) > 2.3 || far(w, e, sx + 0.5, sy + 0.5) < 0.8) { if (walking(ctx, e)) return 'RUNNING'; if ((job.lost = (job.lost ?? 0) + 1) > 4 || !goTo(ctx, e, sx, sy, { adjacent: true })) return quit(b, tick); return 'RUNNING'; }
         if (walking(ctx, e)) return 'RUNNING';
-        const hoe = hoeOf(w, e), hard = f.kind === 'burn' ? 120 : 190 * (hoe ? HOES[hoe.kind].slow : 1.8) * ((grid.season ?? 0) === 3 ? 1.5 : 1) * (heads(W) ? 1.4 : 1);
+        const hoe = hoeOf(w, e), hard = f.kind === 'burn' ? 120 : 190 * (hoe ? HOES[hoe.kind].slow : 1.8) * (coldAt(grid, sx, sy) ? 1.5 : 1) * (heads(W) ? 1.4 : 1);
         f.dug = Math.min(1, f.dug + 1 / hard); job.act = f.kind === 'burn' ? 'rock' : hoe ? 'hoe-' + hoe.kind : 'rock';
         job.label = f.kind === 'burn' ? `Arma la pira de ${W.name}` : `Cava la tumba de ${W.name} (${Math.round(f.dug * 100)}%)`;
         if (tick % 16 === e % 16) burst(sx + 0.3 + rng() * 0.4, sy + 0.8, f.kind === 'burn' ? 'dust' : 'soil', rng);

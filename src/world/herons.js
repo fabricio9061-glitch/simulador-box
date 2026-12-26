@@ -1,15 +1,15 @@
 // Garza: la cazadora de ranas de las lagunas. De día se para en la orilla con las patas en el agua, quieta como un
 // palo, y espera: cuando una rana se asoma o un renacuajo pasa cerca, estira el cuello de golpe y lo ensarta con el pico.
 // Si no le sale nada, camina despacio unos pasos por la orilla; si en esa laguna ya no quedan ranas, vuela a otra.
-// Prefiere las ranas y los renacuajos; cuando no hay, se arregla con alguna carpa chica (así no se muere de hambre en
-// invierno, cuando las ranas duermen en el barro). De noche duerme arriba de un árbol cerca del agua.
-// En primavera la pareja hace el nido en ese árbol; los pichones se quedan arriba hasta el verano, los padres les traen
-// comida, y en otoño los jóvenes se van a buscar su propia laguna. Cada garza es un individuo: su carácter, su memoria,
+// Prefiere las ranas y los renacuajos; cuando no hay, se arregla con alguna carpa chica (así no se muere de
+// hambre). De noche duerme arriba de un árbol cerca del agua.
+// Una vez por año la pareja hace el nido en ese árbol; los pichones se quedan arriba hasta que vuelan, los padres les traen
+// comida, y más grandes los jóvenes se van a buscar su propia laguna. Cada garza es un individuo: su carácter, su memoria,
 // sus gustos (taste) y lo que aprende cazando (learnHunt), como cualquier criatura.
 import { toNest, bringStep } from './bite.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SEASON_DAYS } from './seasons.js';
+import { PHASE_DAYS } from './climate.js';
 import { fed } from './vitals.js';
 import { frogLake, ringOf, waterBeside, fly3, perchOf } from './critters.js';
 import { die, attacked } from './critter-mind.js';
@@ -18,7 +18,7 @@ import { learnHunt, huntSkill } from '../ai/learning.js';
 import { hasNestlings } from './critter-life.js';
 import { heronTrick, trickStep, heronRival, alarmCue } from '../ai/wild-ethology.js';
 
-const YEAR = SEASON_DAYS * 4 * TICKS_PER_DAY;
+const YEAR = PHASE_DAYS * 4 * TICKS_PER_DAY;
 const STEP_V = 0.012, FLY_V = 0.07;
 // Cada una con sus gustos: casi todas prefieren las ranas; alguna, los renacuajos.
 const tasteOf = rng => { const r = v => Math.round(v * 100) / 100, fav = rng() < 0.8 ? 'frog' : 'tadpole'; return { fav, like: { frog: r(fav === 'frog' ? 1.6 : 1.1 + rng() * 0.2), tadpole: r(fav === 'tadpole' ? 1.6 : 1 + rng() * 0.2), carpa: r(0.6 + rng() * 0.3), trucha: r(0.5 + rng() * 0.3) }, tried: {} }; };
@@ -87,7 +87,7 @@ export function heronStep(grid, rng, o, tick, env) {
     goLake(grid, o, to, rng);
   }
   const day = env.hour >= 6 && env.hour < 19.5;
-  const sitting = env.season === 0 && o.sex === 'F' && o.eggs;           // la hembra empolla (de noche y a ratos de día)
+  const sitting = env.phase === 0 && o.sex === 'F' && o.eggs;           // la hembra empolla (de noche y a ratos de día)
   if ((!day || (sitting && rng() < 0.002)) && o.s !== 'roost' && o.s !== 'home' && o.s !== 'fly') {
     if (o.home == null || o.home < 0 || !grid.tree[o.home]) o.home = roostNear(grid, grid.lakes[o.L], rng);
     if (o.home >= 0) { const [x, y, z] = perchOf(grid, o.home, o.sex === 'F'); o.s = 'home'; o.tx = x; o.ty = y; o.tz = z; }
@@ -211,7 +211,7 @@ export function heronDay(grid, rng, list, tick, env, cs) {
   let news = null;
   if (!lakes.length) return null;
   // Primavera: las parejas bien comidas ponen 2 o 3 huevos en el nido del árbol; a los 4 días nacen los pichones.
-  if (env.season === 0 && env.sd === 1 && !cs.bred?.heron) {
+  if (env.phase === 0 && env.sd === 1 && !cs.bred?.heron) {
     (cs.bred ??= {}).heron = true;
     for (const f of herons) {
       if (f.sex !== 'F' || f.young || (f.vf ?? 0) < 0.45 || breedBlockC(f) || f.home == null || f.home < 0) continue;
@@ -226,13 +226,13 @@ export function heronDay(grid, rng, list, tick, env, cs) {
     for (let k = 0; k < f.eggs.n; k++) list.push(newHeron(rng() < 0.5 ? 'M' : 'F', x, y, rng, { z, young: true, nest: true, home: f.home, L: f.L, born: tick, mom: null, s: 'nest', vf: 0.7, par: null }));
     f.eggs = null; news ??= 'Nacieron pichones de garza en el nido: los padres les traen ranitas y renacuajos';
   }
-  // Verano: los pichones dejan el nido; otoño: los jóvenes buscan su propia laguna.
-  if (env.season === 2 && env.sd === 0) for (const c of herons) if (c.young && c.nest) { c.nest = false; c.s = 'wade'; c.z = 0; const p = shoreSpot(grid, grid.lakes[c.L] ?? lakes[0], rng); if (p) { c.x = p[0]; c.y = p[1]; } }
-  if (env.season === 2 && env.sd === 4) for (const c of herons) if (c.young && !c.nest) { c.young = false; const to = pickLake(grid, list, c); if (to) goLake(grid, c, to, rng); }
+  // Los pichones dejan el nido, y los jóvenes buscan su propia laguna.
+  if (env.phase === 2 && env.sd === 0) for (const c of herons) if (c.young && c.nest) { c.nest = false; c.s = 'wade'; c.z = 0; const p = shoreSpot(grid, grid.lakes[c.L] ?? lakes[0], rng); if (p) { c.x = p[0]; c.y = p[1]; } }
+  if (env.phase === 2 && env.sd === 4) for (const c of herons) if (c.young && !c.nest) { c.young = false; const to = pickLake(grid, list, c); if (to) goLake(grid, c, to, rng); }
   // Ninguna garza (o falta un sexo): llega una desde otra laguna lejana (no hay extinciones).
   const adults = herons.filter(c => !c.young);
   const lastIn = cs.heronIn ?? -1e9;
-  if (env.season !== 3 && tick - lastIn > 6 * TICKS_PER_DAY && (adults.length < 2 || !adults.some(c => c.sex === 'M') || !adults.some(c => c.sex === 'F'))) {
+  if (tick - lastIn > 6 * TICKS_PER_DAY && (adults.length < 2 || !adults.some(c => c.sex === 'M') || !adults.some(c => c.sex === 'F'))) {
     const sex = adults.some(c => c.sex === 'F') ? 'M' : 'F', L = pickLake(grid, list, { x: grid.w / 2, y: grid.h / 2 }) ?? lakes[0];
     const p = shoreSpot(grid, L, rng);
     if (p) { cs.heronIn = tick; list.push(newHeron(sex, 1, p[1], rng, { L: L.id, s: 'fly', tx: p[0], ty: p[1], tz: 0, z: 1.6, next: 'wade', born: tick - Math.floor((1 + rng()) * YEAR) })); news ??= 'Llegó una garza volando desde lejos: se queda a cazar ranas en la laguna'; }

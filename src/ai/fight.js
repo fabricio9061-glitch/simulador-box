@@ -206,7 +206,7 @@ export function snakeGuard(w, rng, tick) {
   for (const e of w.query('Species', 'Position', 'Brain')) {
     if (w.get(e, 'Species').id !== 'snake' || w.has(e, 'Carcass')) continue;
     const b = w.get(e, 'Brain');
-    if (b.asleep || b.inDen || b.hibernating) continue;
+    if (b.asleep || b.inDen) continue;
     (snakes ??= []).push(e);
   }
   if (!snakes) return;

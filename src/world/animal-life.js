@@ -1,5 +1,5 @@
-// Vida de los animales más allá de comer y dormir: compañía de la manada, reservas de grasa para el invierno,
-// refugio de la lluvia, la nieve y el calor, crías que maman y juegan, peleas de machos en celo (otoño),
+// Vida de los animales más allá de comer y dormir: compañía de la manada, reservas de grasa para los días malos,
+// refugio de la lluvia, la nieve y el calor, crías que maman y juegan, peleas de machos en celo,
 // aullidos de los lobos y madres que defienden a sus crías.
 import { blazing } from './desert.js';
 import { SPECIES } from '../data/species.js';
@@ -7,7 +7,8 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
-import { denCold } from './bear-den.js';
+import { HARDY, coldAt } from './frost.js';
+import { hotNow } from './climate.js';
 import { kindred } from '../data/cerdoli.js';
 import { TEMPER, provoke, soloWish } from '../ai/temper.js';
 
@@ -19,7 +20,7 @@ const isWild = (w, e) => !w.has(e, 'Person');
 // Cada 20 ticks: compañía, grasa, defensa de las crías y aullidos.
 export function animalLifeSystem(w, grid, rng, tick, isNight) {
   if (tick % 20) return;
-  const autumn = (grid.season ?? 0) === 2, winter = (grid.season ?? 0) === 3, groups = new Map();
+  const groups = new Map();
   for (const e of w.query('Needs', 'Species', 'Position')) {
     if (!isWild(w, e) || !w.has(e, 'Health')) continue;
     const id = w.get(e, 'Species').id;
@@ -40,17 +41,17 @@ export function animalLifeSystem(w, grid, rng, tick, isNight) {
         }
         n.social = near ? Math.min(1, (n.social ?? 1) + 0.02 * near) : clamp01((n.social ?? 1) - 20 / (TICKS_PER_DAY * 0.9) * (1 - 1.4 * soloWish(w, e)));   // (al jabalí solitario, andar solo no le pesa: hasta le hace bien)
       }
-      // Grasa: bien comido la va guardando (en otoño mucho más rápido, y le cuesta comer más); con hambre la gasta.
+      // Grasa: bien comido la va guardando; con hambre la gasta.
       let fat = n.fat ?? 0.3;
       if (n.hunger >= 0.9 && fat < 1) {
-        const add = Math.min(1 - fat, autumn ? 0.012 : 0.0006);
+        const add = Math.min(1 - fat, 0.002);
         fat += add; n.hunger -= add * 0.5;
       } else if (n.hunger < 0.45 && fat > 0.01) {
         const use = Math.min(fat, 0.008);
         fat -= use; n.hunger = Math.min(1, n.hunger + use * 0.8);
       }
-      if (winter && !penned) {                                  // el frío quema grasa (al que hiberna, mucho menos); sin grasa, el hambre aprieta
-        const b = w.get(e, 'Brain'), cold = sp.den && b?.inDen ? 0.00022 * denCold(grid, b.den) : b?.hibernating ? (sp.den ? 0.0007 : 0.0004) : 0.00125;   // en su osera, con cama, el oso guarda el calor; al raso gasta el triple
+      if (!penned && !HARDY.has(id) && coldAt(grid, p.x, p.y)) {   // en la tierra nevada, al que no es de ahí el frío le quema la grasa; sin grasa, el hambre aprieta
+        const cold = 0.00125;
         if (fat > cold) fat -= cold; else { fat = 0; n.hunger = Math.max(0, n.hunger - 0.0008); }
       }
       n.fat = fat;
@@ -70,7 +71,7 @@ function guardYoung(w, tick) {
     const t = job.target, mom = w.get(t, 'Family')?.mother;
     if (mom == null || !w.has(mom, 'Health') || lifeStage(w, t) !== 'young' || !TEMPER[w.get(mom, 'Species').id]) continue;
     const mb = w.get(mom, 'Brain'), mp = w.get(mom, 'Position'), q = w.get(t, 'Position'), mh = w.get(mom, 'Health');
-    if (!mb || mb.hibernating || mh.hp < mh.max * 0.35 || Math.hypot(mp.x - q.x, mp.y - q.y) > 14) continue;   // dormida también despierta
+    if (!mb || mh.hp < mh.max * 0.35 || Math.hypot(mp.x - q.x, mp.y - q.y) > 14) continue;   // dormida también despierta
     const T = TEMPER[w.get(mom, 'Species').id];                           // lo que haga sale del enojo y el miedo que sienta (ai/temper.js)
     if (!(mb.ire?.foe === e && mb.ire.why === 'caza' && mb.ire.v > 0.7)) provoke(w, mom, e, 0.95 * T.care, tick, 'caza', t);
   }
@@ -157,11 +158,10 @@ export function coverAt(grid, sp, x, y) {
   return false;
 }
 
-// Motivo para buscar refugio ahora: 'nieve', 'lluvia', 'calor' (mediodía de verano, o casi cualquiera en el desierto) o null.
+// Motivo para buscar refugio ahora: 'nieve', 'lluvia', 'calor' (el mediodía de un día de calor, o casi cualquiera en el desierto) o null.
 export function shelterReason(grid, hour, p = null) {
-  if (grid.weather === 'snow') return 'nieve';
-  if (grid.weather === 'rain') return 'lluvia';
-  if (((grid.season ?? 0) === 1 && hour >= 11.5 && hour < 16) || (p && blazing(grid, p.x, p.y, hour))) return 'calor';
+  if (grid.weather === 'rain') return p && coldAt(grid, p.x, p.y) ? 'nieve' : 'lluvia';
+  if (hotNow(grid, hour) || (p && blazing(grid, p.x, p.y, hour))) return 'calor';
   return null;
 }
 
@@ -203,7 +203,7 @@ export function suckling(w, e) {
 export function lifeText(w, e, tick) {
   const sp = SPECIES[w.get(e, 'Species').id], n = w.get(e, 'Needs'), b = w.get(e, 'Brain'), tips = [];
   if (social(sp) && (n.social ?? 1) < 0.45) tips.push(sp.pack ? 'Se siente solo: busca a su manada' : 'Se siente solo: busca a los suyos');
-  if ((n.fat ?? 0) > 0.8) tips.push('Bien gordo para el invierno');
+  if ((n.fat ?? 0) > 0.8) tips.push('Bien gordo: tiene reservas para muchos días');
   else if ((n.fat ?? 0) < 0.05 && n.hunger < 0.45) tips.push('Sin reservas de grasa');
   if (suckling(w, e)) tips.push('Todavía mama de su madre');
   if ((b.beatenUntil ?? 0) > tick) tips.push('Perdió una pelea de celo: no se aparea por un tiempo');

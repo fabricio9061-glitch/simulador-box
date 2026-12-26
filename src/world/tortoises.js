@@ -1,22 +1,21 @@
 // Tortugas de tierra: viven despacio y muchos años. Cada una es un individuo con su propia mente, como cualquier criatura.
 // · Son de sangre fría: su calor (o.warm) sube al sol y baja de noche y con la lluvia, y con frío caminan más lento. Por
-//   eso a la mañana salen a tomar sol antes de ir a comer, y en el mediodía del verano se meten abajo de una mata.
+//   eso a la mañana salen a tomar sol antes de ir a comer, y en el mediodía de los días de calor se meten abajo de una mata.
 // · Pastan: el pasto que comen es el de su casilla y se gasta; las bayas salen del arbusto. Casi toda el agua la sacan de
 //   ahí, y cuando no alcanza caminan hasta una laguna (drinking.js).
 // · Si algo les da miedo no corren: se meten en el caparazón. A una grande el zorro y el lobo no le pueden hacer nada; el
 //   jaguar tiene mandíbulas para quebrarlo, y el águila levanta a las medianas y las suelta sobre las piedras. Las recién
 //   nacidas tienen el caparazón blando: las comen el zorro, la serpiente, el águila y el jaguar.
-// · En primavera el macho sigue a la hembra y le da topetazos. Dos machos que se encuentran se empujan, y a veces uno da
+// · En la época de cría el macho sigue a la hembra y le da topetazos. Dos machos que se encuentran se empujan, y a veces uno da
 //   vuelta al otro: patas para arriba tiene que hamacarse hasta darse vuelta, y otra que ande cerca puede ayudarla.
-// · Al empezar el verano la hembra busca tierra pelada al sol, cava un pozo, entierra de 3 a 6 huevos y no vuelve. El
+// · Después la hembra busca tierra pelada al sol, cava un pozo, entierra de 3 a 6 huevos y no vuelve. El
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
-// · Antes del invierno se entierran abajo de una mata y duermen hasta la primavera.
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SEASON_DAYS } from './seasons.js';
+import { PHASE_DAYS } from './climate.js';
 import { floatText, burst } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { fed } from './vitals.js';
@@ -33,7 +32,7 @@ import { parSnap } from './pond-life.js';
 import { beachOf } from './shore-life.js';
 import { tally } from '../ai/wild-ethology.js';
 
-const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 export const TORT_NEST_DAYS = 7;                                         // días que tardan los huevos en nacer
 const GROWN = 2 * YEAR;                                                 // edad en que ya puede criar
 const WALK = 0.011, HURRY = 0.017;
@@ -99,19 +98,8 @@ export function tortoiseStep(grid, rng, o, tick, env) {
     case 'flip': flipped(grid, rng, o, tick, env); return;
     case 'shell': if (--o.t <= 0) { o.s = 'walk'; o.t = 0; o.tx = o.x; o.ty = o.y; o.via = null; } return;   // asoma la cabeza y, si no hay nadie, sigue
     case 'hib':
-      if (env.season !== 3 && !(env.season === 2 && env.sd >= SEASON_DAYS - 1) && env.hour > 9 && env.hour < 16 && env.sd >= (o.ph % 1) * 1.5) {
-        o.s = 'bask'; o.t = 500; o.warm = 0.2; burst(o.x, o.y, 'dust');
-        say(grid, 'tortwake', tick, 3000, o.x, o.y - 0.7, 'Salió de la tierra: terminó el invierno');
-      }
+      if (env.hour > 9 && env.hour < 16) { o.s = 'bask'; o.t = 500; o.warm = 0.2; burst(o.x, o.y, 'dust'); }   // la que quedó enterrada de cuando había invierno
       return;
-  }
-  const cold = env.season === 3 || (env.season === 2 && env.sd >= SEASON_DAYS - 1);
-  if (cold) {                                                            // se viene el invierno: busca una mata y se entierra
-    if (o.s !== 'burrow' && o.s !== 'digin') { const p = underBush(grid, rng, o, 9) ?? toDry(grid, o) ?? [o.x, o.y]; if (!goTo(grid, o, p[0], p[1])) { o.tx = o.x; o.ty = o.y; o.via = null; } o.s = 'burrow'; }
-    if (o.s === 'burrow') { if (stride(grid, o, WALK, tick)) { o.s = 'digin'; o.t = 260; } return; }
-    if (o.t % 40 === 0) burst(o.x, o.y + 0.1, 'dust');
-    if (--o.t <= 0) { o.s = 'hib'; o.pose = null; tally(grid, 'tortugaEntierra'); }
-    return;
   }
   const dark = env.hour < 6.5 || env.hour >= 19.5;
   if (o.s === 'sleep') { if (!dark && env.hour >= 6.5 + (o.ph % 1)) { o.s = env.wet ? 'walk' : 'bask'; o.t = 500; } return; }
@@ -154,7 +142,7 @@ export function tortoiseStep(grid, rng, o, tick, env) {
   think(grid, rng, o, tick, env);
 }
 function bodyHeat(grid, o, env) {
-  const sun = env.hour > 6.5 && env.hour < 18.5 && !env.wet, sh = shade(grid, o.x, o.y) >= 0.6, hot = env.season === 1 ? 1.3 : env.season === 3 ? 0.3 : 1;
+  const sun = env.hour > 6.5 && env.hour < 18.5 && !env.wet, sh = shade(grid, o.x, o.y) >= 0.6, hot = grid.hot ? 1.3 : 1;
   const d = sun ? (o.s === 'bask' ? 0.035 : sh ? 0.002 : 0.012) * hot : env.wet ? -0.012 : -0.006;
   o.warm = clamp((o.warm ?? 0.5) + d, 0.1, 1);
 }
@@ -168,15 +156,15 @@ function arrive(grid, rng, o, n, tick, env) {
 const female = (o, tick) => o.sex === 'F' && !o.young && !o.gone;
 // Qué hace ahora: el mismo cerebro que todos (ai/critter-brain.js), con lo que puede hacer una tortuga.
 function think(grid, rng, o, tick, env) {
-  const { season, sd, hour } = env, i = tile(grid, o.x, o.y);
+  const { phase, hour } = env, i = tile(grid, o.x, o.y);
   const dt = Math.min(600, tick - (o.leanAt ?? tick)); o.leanAt = tick;
   if (o.mv) { if ((o.vf ?? 1) > 0.65) settle(o, tick); else if (tick - o.mv.at > 6 * DAY) o.mv = null; }
   else if (!o.young && dt && restless(o, dt)) { setOff(o, tick, rng); tallyMove(grid, 'tortugaSeVa'); }
-  if (o.sex === 'F' && o.mated === env.year && o.laidY !== env.year && season === 1 && hour > 8 && hour < 17 && !env.wet) {   // con huevos: busca tierra pelada al sol
+  if (o.sex === 'F' && o.mated === env.year && o.laidY !== env.year && phase === 1 && hour > 8 && hour < 17 && !env.wet) {   // con huevos: busca tierra pelada al sol
     const p = pick(grid, rng, o.x, o.y, 9, 50, (j, x, y) => (grid.built?.[j] || grid.farm?.[j] || grid.road?.[j] || shelterAt(grid, x, y) >= 0.6 ? 0 : 1.2 - (grid.grass[j] ?? 0)));
     if (p && goTo(grid, o, p[0], p[1])) { o.next = 'dig'; return; }
   }
-  if (season === 1 && hour >= 11 && hour < 16 && !env.wet && (o.vf ?? 1) > 0.3) {   // el sol del mediodía la cocina: a la sombra
+  if (grid.hot && hour >= 11 && hour < 16 && !env.wet && (o.vf ?? 1) > 0.3) {   // el sol del mediodía la cocina: a la sombra
     if (shade(grid, o.x, o.y) >= 0.6) { o.s = 'rest'; o.t = 300; tally(grid, 'tortugaSombra'); return; }
     const p = underBush(grid, rng, o); if (p && goTo(grid, o, p[0], p[1])) { o.next = 'rest'; return; }
   }
@@ -187,7 +175,7 @@ function think(grid, rng, o, tick, env) {
     const d = Math.hypot(dx, dy); if (d < bd) { bd = d; bush = j; }
   }
   let mate = null, md = 12;
-  if (o.sex === 'M' && !o.young && season === 0 && (o.vf ?? 1) > 0.35 && tick > (o.courtAt ?? 0)) for (const f of grid.critters) if (f.k === 'tortoise' && female(f) && awake(f) && f.s !== 'flip' && f.mated !== env.year) { const d = gap(f, o); if (d < md) { md = d; mate = f; } }
+  if (o.sex === 'M' && !o.young && phase === 0 && (o.vf ?? 1) > 0.35 && tick > (o.courtAt ?? 0)) for (const f of grid.critters) if (f.k === 'tortoise' && female(f) && awake(f) && f.s !== 'flip' && f.mated !== env.year) { const d = gap(f, o); if (d < md) { md = d; mate = f; } }
   const grass = grid.grass[i] ?? 0, full = (o.vf ?? 1) > 0.95;
   const want = decide(o, tick, rng, { can: [...(full ? [] : ['Graze', ...(bush >= 0 ? ['Eat'] : [])]), 'Explore', 'Rest', ...(mate ? ['Court'] : [])], food: grass > 0.3 ? 1 : 0.4, share: { Graze: 0.9 }, night: false, extra: mate ? { Court: 0.55 } : {} });
   if (want === 'Court') { o.s = 'court'; o.mt = mate; o.t = 900; return; }
@@ -235,7 +223,7 @@ function meet(grid, rng, o, tick, env) {
       o.helpAt = tick + 900;
       if (rng() < 0.25 + mindOfC(o).social * 0.5 && rivalOf(o, c, tick) == null) { o.s = 'help'; o.mt = c; o.t = 700; return; }
     }
-    if (o.sex === 'M' && c.sex === 'M' && !c.young && env.season <= 1 && c.s === 'walk' && gap(c, o) < 1.6 && tick > (o.duelAt ?? 0) && tick > (c.duelAt ?? 0)) {
+    if (o.sex === 'M' && c.sex === 'M' && !c.young && env.phase <= 1 && c.s === 'walk' && gap(c, o) < 1.6 && tick > (o.duelAt ?? 0) && tick > (c.duelAt ?? 0)) {
       if (rivalOf(o, c, tick)?.won === false) { o.via = null; const a = Math.atan2(o.y - c.y, o.x - c.x); if (!goTo(grid, o, o.x + Math.cos(a) * 5, o.y + Math.sin(a) * 5)) o.t = 0; o.duelAt = tick + 600; return; }   // ya le ganó una vez: lo esquiva
       for (const [a, b] of [[o, c], [c, o]]) { a.s = 'ram'; a.mt = b; a.t = 180; a.via = null; a.next = null; a.duelAt = tick + DAY; a.face = b.x >= a.x ? 1 : -1; }
       say(grid, 'tortram', tick, 1500, o.x, o.y - 0.8, '¡Toc! ¡Toc! (dos machos se chocan los caparazones)');
@@ -256,11 +244,11 @@ function ram(grid, rng, o, tick, env) {
   else { lose.s = 'walk'; lose.t = 0; const a = Math.atan2(lose.y - win.y, lose.x - win.x); if (!goTo(grid, lose, lose.x + Math.cos(a) * 6, lose.y + Math.sin(a) * 6)) { lose.tx = lose.x; lose.ty = lose.y; } }
 }
 function turnOver(grid, o, tick) { o.s = 'flip'; o.t = 0; o.via = null; o.next = null; o.pose = null; o.z = 0; o.flipAt = tick; tally(grid, 'tortugaPatasArriba'); }
-// Patas para arriba: estira el cuello, se hamaca y patalea hasta darse vuelta. Al rayo del sol del verano, si tarda, se muere.
+// Patas para arriba: estira el cuello, se hamaca y patalea hasta darse vuelta. Al rayo del sol, si tarda, se muere.
 function flipped(grid, rng, o, tick, env) {
   o.t++;
   if (o.t % 20) return;
-  if (env.season === 1 && env.hour > 11 && env.hour < 16 && !env.wet && shade(grid, o.x, o.y) < 0.6 && o.t > 600) { o.vh = Math.max(0, (o.vh ?? 1) - 0.015); if (o.vh <= 0) { die(o, 'calor'); return; } }
+  if (grid.hot && env.hour > 11 && env.hour < 16 && !env.wet && shade(grid, o.x, o.y) < 0.6 && o.t > 600) { o.vh = Math.max(0, (o.vh ?? 1) - 0.015); if (o.vh <= 0) { die(o, 'calor'); return; } }
   if (rng() < 0.018 + 0.02 * (o.ve ?? 0.5) * (o.vh ?? 1)) { upright(o); say(grid, 'tortup', tick, 400, o.x, o.y - 0.7, 'Se hamacó hasta darse vuelta'); }
 }
 function upright(o) { o.s = 'walk'; o.t = 40; o.tx = o.x; o.ty = o.y; o.via = null; o.rights = (o.rights ?? 0) + 1; }
@@ -274,7 +262,7 @@ function help(grid, rng, o, tick) {
 // El macho la sigue, le cierra el paso y le da topetazos hasta que ella se queda quieta.
 function court(grid, rng, o, tick, env) {
   const f = o.mt;
-  if (!f || f.gone || !awake(f) || f.s === 'flip' || f.mated === env.year || --o.t <= 0 || env.season !== 0) { o.s = 'walk'; o.t = 0; o.mt = null; o.courtAt = tick + 700; o.tx = o.x; o.ty = o.y; return; }
+  if (!f || f.gone || !awake(f) || f.s === 'flip' || f.mated === env.year || --o.t <= 0 || env.phase !== 0) { o.s = 'walk'; o.t = 0; o.mt = null; o.courtAt = tick + 700; o.tx = o.x; o.ty = o.y; return; }
   o.face = f.x >= o.x ? 1 : -1;
   if (gap(o, f) > 0.8) { o.via = null; o.tx = f.x - o.face * 0.6; o.ty = f.y + 0.05; if (stride(grid, o, HURRY, tick) && gap(o, f) > 0.9) o.t = 0; return; }
   o.knock = tick;
@@ -388,7 +376,7 @@ export function tortoiseNests(w, grid, rng, tick, env, cs) {
   return news;
 }
 export function tortoiseDay(grid, rng, list, tick, env, cs) {
-  for (const n of cs.tortNests ?? []) n.hot = clamp(n.hot + (grid.weather === 'clear' ? 0.05 : grid.weather === 'rain' ? -0.1 : -0.02) + (env.season === 1 ? 0.02 : -0.03), 0.12, 0.88);
+  for (const n of cs.tortNests ?? []) n.hot = clamp(n.hot + (grid.weather === 'clear' ? 0.05 : grid.weather === 'rain' ? -0.1 : -0.02) + (grid.hot ? 0.03 : -0.03), 0.12, 0.88);
   const all = list.filter(c => c.k === 'tortoise' && !c.gone);
   for (const c of all) {                                                // crece despacio: a los dos años ya puede criar y a los tres deja de crecer
     const age = c.age ?? tick - (c.born ?? 0);
@@ -397,7 +385,7 @@ export function tortoiseDay(grid, rng, list, tick, env, cs) {
   }
   // Falta un sexo y no hay crías que lo vayan a cubrir: llega una flotando con la corriente (pasa de verdad: flotan y aguantan semanas en el mar).
   const has = s => all.some(c => c.sex === s);
-  if (env.season < 2 && tick - (cs.tortIn ?? -1e9) > 5 * DAY && !(has('M') && has('F'))) {
+  if (tick - (cs.tortIn ?? -1e9) > 5 * DAY && !(has('M') && has('F'))) {
     const wet = [...beachOf(grid).wet]; if (!wet.length) return null;
     const near = all[0], i = wet.map(j => [j, near ? Math.hypot(j % grid.w - near.x, ((j / grid.w) | 0) - near.y) : rng()]).sort((a, b) => a[1] - b[1])[0][0];
     const x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.6;
@@ -421,7 +409,6 @@ export function initTortoises(grid, rng, list, tick) {
   for (const [q, n] of [[a, 2], [b, 1]]) for (let k = 0; k < n * 2; k++) {
     const p = pick(grid, rng, q[1], q[2], 4, 20, () => 1) ?? [q[1] + 0.5, q[2] + 0.5];
     const o = newTortoise(rng, p[0], p[1], k % 2 ? 'F' : 'M', { born: tick - Math.floor((3 + rng() * 14) * YEAR), hx: q[1], hy: q[2] });
-    if (grid.season === 3) o.s = 'hib';
     list.push(o);
   }
 }
@@ -435,13 +422,13 @@ export function releaseTortoise(grid, list, x, y, rng, tick, swam = '') {
 const DOING = {
   bask: 'tomando sol con las patas estiradas, para entrar en calor', graze: 'comiendo pasto a mordiscos', eat: 'comiendo bayas de las ramas bajas', rest: 'descansando',
   sleep: 'durmiendo, con la cabeza guardada', bed: 'buscando una mata donde pasar la noche', shell: '¡metida en el caparazón! Espera que se vaya el peligro',
-  flip: '¡patas para arriba! Se hamaca para darse vuelta', dig: 'cavando un pozo con las patas de atrás para poner sus huevos', burrow: 'buscando dónde enterrarse para pasar el invierno',
-  digin: 'enterrándose para pasar el invierno', hib: 'enterrada, durmiendo todo el invierno', court: 'siguiendo a una hembra y dándole topetazos', ram: 'chocando el caparazón contra otro macho',
+  flip: '¡patas para arriba! Se hamaca para darse vuelta', dig: 'cavando un pozo con las patas de atrás para poner sus huevos',
+  hib: 'enterrada, durmiendo', court: 'siguiendo a una hembra y dándole topetazos', ram: 'chocando el caparazón contra otro macho',
   help: 'empujando a una que está patas para arriba', carried: '¡en las garras de un águila!', fall: '¡cayendo!', walk: 'caminando despacio', sip: 'tomando agua',
 };
 export function tortoiseInfo(grid, c) {
   const baby = (c.sz ?? 1) < 0.45, to = c.s === 'walk' ? { graze: 'caminando hacia un pasto mejor', eat: 'caminando hacia un arbusto con bayas', rest: 'buscando la sombra', dig: 'buscando tierra pelada al sol para enterrar sus huevos' }[c.next] : null;
-  const shade2 = c.s === 'rest' && grid.season === 1 ? 'a la sombra, esperando que baje el sol' : null;
+  const shade2 = c.s === 'rest' && grid.hot ? 'a la sombra, esperando que baje el sol' : null;
   const warm = c.s === 'hib' ? '' : (c.warm ?? 1) < 0.35 ? ' · está fría: camina más lento' : '';
   return `<strong>${baby ? 'Tortuguita de tierra' : c.young ? 'Tortuga de tierra joven' : 'Tortuga de tierra'}</strong>${to ?? shade2 ?? DOING[c.s] ?? 'caminando despacio'}${warm} · Come pasto y bayas y vive muchísimos años. ${baby ? 'Nadie la cuida: nació sola y su caparazón todavía es blando, así que la buscan zorros, serpientes y águilas' : 'Adentro del caparazón, el zorro y el lobo no pueden hacerle nada; el jaguar lo quiebra con los dientes y el águila levanta a las medianas y las suelta sobre las piedras'}. Pasa el invierno enterrada`;
 }
@@ -462,7 +449,6 @@ export function tortoiseThought(c) {
     case 'flip': return c.t > 500 ? 'No llego... ¿alguien me empuja?' : 'Estiro el cuello, me hamaco... ya casi.';
     case 'rest': return 'Descanso un poco: apuro no tengo.';
     case 'dig': return 'Esta tierra está tibia: acá van a estar bien.';
-    case 'burrow': case 'digin': return 'Se viene el frío. Me entierro y despierto en primavera.';
     case 'court': return '¡Toc, toc! Mirame: soy yo.';
     case 'ram': return '¡Este lugar es mío! ¡Toc!';
     case 'help': return 'Está patas para arriba. La empujo.';

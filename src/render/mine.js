@@ -4,7 +4,7 @@ import { TILE } from './terrain-render.js';
 import { vnoise } from './noise.js';
 import { outlined } from './sprites.js';
 import { hash } from '../core/rng.js';
-import { snowCover } from '../world/seasons.js';
+import { coldAt } from '../world/frost.js';
 
 const DEEP = [[17, 15, 21], [25, 22, 30], [36, 33, 42]], ROCK = [[43, 41, 53], [58, 56, 68], [78, 76, 87], [102, 100, 108], [129, 126, 130]];
 const DIRT = [[150, 124, 86], [128, 103, 70], [106, 84, 58]], WOOD = [[74, 50, 40], [112, 78, 52], [146, 106, 68], [178, 138, 92]], COAL = [[20, 19, 27], [34, 33, 43], [54, 54, 66], [92, 94, 108]], SNOW = [[244, 247, 252], [222, 230, 244]];
@@ -58,7 +58,7 @@ function mineSprite(m, st, heap, lit, snow) {
 
 export function drawMine(ctx, cam, grid, m, lit, sel = false) {
   const S = TILE * cam.z / 16, x = cam.x + (m.x + 0.5) * TILE * cam.z - (CX + 1) * S, y = cam.y + (m.y + 1) * TILE * cam.z - (FOOT + 1) * S;
-  const sp = mineSprite(m, mineStage(m), heapOf(m), lit && m.prog >= 1, snowCover(grid.tickNow ?? 0) > 0.5);
+  const sp = mineSprite(m, mineStage(m), heapOf(m), lit && m.prog >= 1, coldAt(grid, m.x, m.y + 1));
   if (sel) ctx.drawImage(outlined(sp, '#f2c94c'), x - S, y - S, (W + 2) * S, (H + 2) * S);
   else ctx.drawImage(sp, x, y, W * S, H * S);
 }

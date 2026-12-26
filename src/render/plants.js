@@ -1,10 +1,10 @@
-// Árboles y matas, a la escala de los demás sprites (16 píxeles por casilla), en todas sus etapas y estaciones.
+// Árboles y matas, a la escala de los demás sprites (16 píxeles por casilla), en todas sus etapas.
 // La copa no es una mancha con ruido: son bochas de follaje armadas con cientos de penachos de hojas. Cada penacho tiene su
 // lomo con luz y su base en sombra, y se dibujan de arriba hacia abajo, así cada uno asoma sobre el de atrás como en un árbol
 // de verdad. La luz viene de arriba a la izquierda; donde una bocha tapa a otra queda sombra. Colores: seis tonos por follaje,
 // fríos en la sombra y tibios en la luz, cortados limpios (sin tramado). El borde sale del color de cada parte.
-// · Cada tipo de árbol tiene su forma y sus colores por estación: brota claro en primavera, se oscurece en verano, en otoño cada
-//   uno toma su tono (rojo, naranja, dorado, amarillo) y en invierno quedan las ramas con nieve apoyada.
+// · Cada tipo de árbol tiene su forma y sus colores, que cambian con el bioma: verde en casi todos, en flor los cerezos del
+//   cerezal, y en la tierra nevada las ramas peladas o la hoja de pino con nieve apoyada.
 // · Etapas: brote, arbolito, árbol, tocón (con la corteza de su especie), quemándose, tronco quemado en pie y caído.
 // treeFrame y compañía dan el cuadro ya con su borde (dos píxeles más de ancho y de alto); con pick, el borde amarillo.
 import { alike, readPixels } from './read-pixels.js';
@@ -42,26 +42,24 @@ const BARK = {
 const SNOW = P('8e9ec2 b0bfdd cfdaed e6edf7 f6f9fd'), INKY = P('2e2a32')[0];
 const barkOf = (shape, leaves) => BARK[leaves === 'char' ? 'char' : shape] ?? BARK.oak;
 
-// Qué follaje muestra un árbol en cada estación. h: número fijo del árbol, para que no cambien todos igual.
-const FRUIT_LEAF = {                                                        // los frutales: primavera (los que florecen, en flor), verano, otoño, invierno
-  apple: ['apple0', 'apple1', 'turning', 'bare'], cherry: ['blossom', 'maple1', 'red', 'bare'], walnut: ['gold0', 'gold1', 'yellow', 'bare'],
-  orange: ['citrus', 'citrus', 'citrus', 'citrus*'], olive: ['olive', 'olive', 'olive', 'olive*'], banana: ['banana', 'banana', 'banana', 'banana*'], mesquite: ['mesquite0', 'mesquite1', 'mesquite1', 'mesquite1'], date: ['date', 'date', 'date', 'date'], saguaro: ['saguaro+', 'saguaro', 'saguaro', 'saguaro'],
-  ceiba: ['ceiba', 'ceiba', 'ceiba', 'ceiba'], mahogany: ['mahogany', 'mahogany', 'mahogany', 'mahogany'], fern: ['fern', 'fern', 'fern', 'fern'],   // la selva, verde todo el año
+// Qué follaje muestra un árbol. look sale del bioma (lookOf, en world/frost.js): 0 en el cerezal, 3 en la nieve, 1 en los demás. h: número fijo del árbol, para que no cambien todos igual.
+const FRUIT_LEAF = {                                                        // los frutales: en el cerezal (los que florecen, en flor), en los demás biomas y en la nieve
+  apple: ['apple0', 'apple1', 'bare'], cherry: ['blossom', 'maple1', 'bare'], walnut: ['gold0', 'gold1', 'bare'],
+  orange: ['citrus', 'citrus', 'citrus*'], olive: ['olive', 'olive', 'olive*'], banana: ['banana', 'banana', 'banana*'], mesquite: ['mesquite0', 'mesquite1', 'mesquite1'], date: ['date', 'date', 'date'], saguaro: ['saguaro+', 'saguaro', 'saguaro'],
+  ceiba: ['ceiba', 'ceiba', 'ceiba'], mahogany: ['mahogany', 'mahogany', 'mahogany'], fern: ['fern', 'fern', 'fern'],   // la selva, verde todo el año
 };
-export function foliage(leaves, season, h, warm = false) {                 // warm: en la selva no hay invierno, así que tampoco nieve en las hojas
-  if (warm && season === 3) season = 1;
-  if (leaves === 'dead') return h < 0.3 ? season === 3 ? 'bare' : 'snag' : h < 0.78 ? 'rust' : 'red';   // seco de pie, en cualquier estación
+export function foliage(leaves, look, h) {
+  if (leaves === 'dead') return h < 0.3 ? look === 3 ? 'bare' : 'snag' : h < 0.78 ? 'rust' : 'red';   // seco de pie
   if (leaves === 'withered') return h < 0.6 ? 'rust' : 'scorch';       // pino y acacia: no tienen dibujo pelado, se les seca la hoja encima
-  if (leaves === 'sickly') return season === 3 ? 'bare' : season === 2 ? 'rust' : 'sickly';   // los que crecen después en la tierra radiactiva
-  if (leaves === 'forked') return season === 3 ? 'forked*' : 'forked';
-  if (FRUIT_LEAF[leaves]) return FRUIT_LEAF[leaves][season];
-  const kind = leaves === 'autumn' ? 'maple' : leaves;                 // el que en otoño se pone rojo
-  if (kind === 'pine') return season === 3 ? 'pine*' : 'pine';           // el asterisco: con nieve encima
-  if (kind === 'palm') return season === 3 ? 'palm*' : 'palm';
-  if (kind === 'acacia') return season === 3 ? 'dry*' : 'acacia';
-  if (season === 3) return 'bare';
-  if (season === 2) return kind === 'maple' ? (h < 0.7 ? 'red' : 'orange') : kind === 'birch' ? (h < 0.8 ? 'yellow' : 'birch1') : kind === 'gold' ? (h < 0.5 ? 'yellow' : 'rust') : h < 0.42 ? 'orange' : h < 0.75 ? 'rust' : 'turning';
-  return kind + (season === 1 ? 1 : 0);
+  if (leaves === 'sickly') return look === 3 ? 'bare' : 'sickly';   // los que crecen después en la tierra radiactiva
+  if (leaves === 'forked') return look === 3 ? 'forked*' : 'forked';
+  if (FRUIT_LEAF[leaves]) return FRUIT_LEAF[leaves][look === 3 ? 2 : look];
+  const kind = leaves === 'autumn' ? 'maple' : leaves;                 // el de tonos rojizos
+  if (kind === 'pine') return look === 3 ? 'pine*' : 'pine';           // el asterisco: con nieve encima
+  if (kind === 'palm') return look === 3 ? 'palm*' : 'palm';
+  if (kind === 'acacia') return look === 3 ? 'dry*' : 'acacia';
+  if (look === 3) return 'bare';
+  return kind + (look === 1 ? 1 : 0);
 }
 
 // ---- lienzo de píxeles ----
@@ -541,19 +539,19 @@ export const fallenSnagFrame = (v = 0, pick = false) => frame(`F|${v}`, pick, ()
 });
 
 // ---- arbusto de bayas (lienzo de 32x24, el pie en la fila 21; la mata ocupa unos 20x13: poco más de una casilla) ----
-// n: racimos maduros que le quedan de verdad. En invierno se le caen casi todas las hojas; lo que no comieron sigue colgado.
+// n: racimos maduros que le quedan de verdad. En la nieve se le caen casi todas las hojas; lo que no comieron sigue colgado.
 const BERRY = P('7a1a36 b3263a e04a50 ffc4bc'), BERRY_AT = [[11, 13], [18, 11], [15, 16], [21, 16], [8, 17]];
-const BUSH = [LEAF.green0, LEAF.green1, P('3a3a34 5a5232 82703a a88c44 c8a856 e2cc84')];
-export const berryBushFrame = (n, season = 1, v = 0, pick = false) => frame(`BB|${n}|${season}|${v}`, pick, () => {
+const BUSH = [LEAF.green0, LEAF.green1, P('3a3a34 5a5232 82703a a88c44 c8a856 e2cc84')];                            // la tercera: hojas secas que quedan en la nieve
+export const berryBushFrame = (n, look = 1, v = 0, pick = false) => frame(`BB|${n}|${look}|${v}`, pick, () => {
   const p = pic(32, 24), rnd = seeded(4242 + v * 31);
-  if (season === 3) {
+  if (look === 3) {
     for (const [x, a] of [[13, -2.5], [15, -2.05], [16, -1.6], [17, -1.1], [19, -0.65]]) bough(p, rnd, x, 21, a, 5 + rnd() * 2, 1.3, 1, BARK.twig, 0.42, 0.04);
     p.fine = 20; settleSnow(p, 0.5);
     for (let k = 0; k < 7; k++) { const x = 8 + Math.floor(rnd() * 16), y = 12 + Math.floor(rnd() * 7); if (p.at(x, y)) { p.put(x, y, BUSH[2][3]); p.put(x + 1, y, BUSH[2][1]); } }
   } else {
     for (const x of [14, 18]) p.put(x, 21, BARK.oak[1]);
     const w = v === 1 ? 1 : 0;
-    crown(p, [[16, 17, 7.5, 3.8], [10 + w, 17.2, 4, 3.6], [22 - w, 17.2, 4, 3.6], [13, 13.5, 4.5, 3.8], [19, 13 + w, 4.5, 3.8]], BUSH[season], rnd, { tuft: 'small', gap: 2.1, top: 8, bottom: 24 });
+    crown(p, [[16, 17, 7.5, 3.8], [10 + w, 17.2, 4, 3.6], [22 - w, 17.2, 4, 3.6], [13, 13.5, 4.5, 3.8], [19, 13 + w, 4.5, 3.8]], BUSH[look], rnd, { tuft: 'small', gap: 2.1, top: 8, bottom: 24 });
   }
   for (let k = 0; k < Math.min(n, 5); k++) for (const [i, j] of [[0, 0], [2, 1]]) {   // racimo: dos bayas redondas
     const x = BERRY_AT[k][0] + i + (v === 2 ? 1 : 0), y = BERRY_AT[k][1] + j;

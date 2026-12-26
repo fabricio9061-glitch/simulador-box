@@ -8,6 +8,7 @@ export const TOOLS = [
   { id: 'wet',   label: 'Bosque',   color: '#3f8a34', cat: 'terrain', brush: 'wet' },
   { id: 'cherry', label: 'Cerezos', color: '#eba6c0', cat: 'terrain', brush: 'cherry' },
   { id: 'jungle', label: 'Selva', color: '#2c7348', cat: 'terrain', brush: 'jungle' },
+  { id: 'frost', label: 'Nieve', color: '#dfe9f2', cat: 'terrain', brush: 'frost' },
   { id: 'dry',   label: 'Sequía',   color: '#b9c35b', cat: 'terrain', brush: 'dry' },
   { id: 'desert', label: 'Desierto', color: '#dca764', cat: 'terrain', brush: 'desert' },
   { id: 'waste', label: 'Radiactiva', color: '#a8a45a', cat: 'terrain', brush: 'waste' },
@@ -108,11 +109,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=364';
-import { townIcon } from './icons-town.js?v=364';
-import { landIcon } from './icons-land.js?v=364';
-import { iconHD } from './icons-hd.js?v=364';
-import { lifeIcon } from './icons-life.js?v=364';
+import { iconURL } from './icons.js?v=365';
+import { townIcon } from './icons-town.js?v=365';
+import { landIcon } from './icons-land.js?v=365';
+import { iconHD } from './icons-hd.js?v=365';
+import { lifeIcon } from './icons-life.js?v=365';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -121,11 +122,12 @@ const TIPS = {
   move: 'Mover la cámara y elegir aldeanos, animales o edificios', raise: 'Levanta el terreno: del agua a la playa y de la llanura a la colina',
   lower: 'Hunde el terreno para hacer lagos y mar', wet: 'Más humedad: crecen pasto y bosque', dry: 'Seca el suelo: el bosque pasa a pradera y a sabana',
   hand: 'Agarrá a cualquier criatura, llevala por el aire y soltala donde quieras', bolt: 'Cae un rayo donde toques: quema, prende fuego y espanta a todos los de alrededor',
-  tornado: 'Un tornado que deambula: levanta criaturas por el aire, arranca árboles y voltea lo que es de madera', rain: 'Hace llover en todo el mundo (en invierno, nevar). Usala de nuevo para despejar',
+  tornado: 'Un tornado que deambula: levanta criaturas por el aire, arranca árboles y voltea lo que es de madera', rain: 'Hace llover en todo el mundo (en la tierra nevada, nevar). Usala de nuevo para despejar',
   balance: 'Se lleva a la mitad de todos los que viven, elegidos al azar: personas, animales e insectos. No se puede deshacer',
   dynamite: 'Dinamita con la mecha prendida: explota a los pocos segundos y deja un pozo', bomb: 'Una bomba que cae del cielo: voltea árboles y casas, y deja un cráter',
   nuke: 'Arrasa todo alrededor y deja la tierra radiactiva: enferma al que se queda, y sana de a poco desde el borde. Con Bosque se limpia',
   meteor: 'Cae prendido fuego, abre un cráter y deja una veta de hierro en el medio', shower: 'Una docena de meteoritos chicos, uno atrás del otro, alrededor de donde toques',
+  frost: 'Pone tierra nevada: suelo blanco, pinos separados y frío. Ahí no crecen los cultivos y la gente necesita abrigo y leña. Con Bosque se saca',
   jungle: 'Pone selva: ceibas gigantes, lianas, helechos y bananeros, siempre verde. Con Bosque se saca',
   desert: 'Pone desierto: dunas, cactus y calor. Alrededor de un lago nace un oasis. Con Bosque se saca',
   waste: 'Pone tierra radiactiva: el bosque se seca, el que se queda se enferma y con los días crecen cosas raras. No sana sola: con Bosque se limpia',
@@ -137,36 +139,36 @@ const TIPS = {
   road: 'Camino de piedra: 1 de piedra por casilla. Por los caminos se camina más rápido',
   healer: 'Casa de sanación: un sanador trata la gripe y las mordidas infectadas',
   dock: 'Muelle en la orilla: arma balsas y botes de pesca',
-  plaza: 'Plaza con fogón (8 de piedra, claro de 5x5): al atardecer se juntan a charlar, cantar y bailar; en invierno, a calentarse',
+  plaza: 'Plaza con fogón (8 de piedra, claro de 5x5): al atardecer se juntan a charlar, cantar y bailar',
   apiary: 'Colmenar (6 de madera): colmenas de paja con abejas que hacen miel con las flores de alrededor',
   press: 'Prensa de aceite (10 de piedra): 4 aceitunas o 5 semillas de girasol dan 2 de aceite, que llena mucho y no se echa a perder',
   tavern: 'Taberna (14 de madera): de noche se toma hidromiel y cerveza, con música; adentro hace calor', pile: 'Zona de acopio: dejan ahí la carga si les queda más cerca', erase: 'Borra obras, campos y zonas de acopio',
   cow: 'Vacas y toros: se doman, dan leche', wolf: 'Lobos: cazan vacas, ovejas y conejos', sheep: 'Ovejas: dan lana', chicken: 'Gallinas: ponen huevos',
   rabbit: 'Conejos: se reproducen rápido; los cazan zorros, lobos, osos, serpientes y búhos', fox: 'Zorros: buenos cazadores de gallinas, patos, conejos y ratones',
   mouse: 'Ratones de campo: comen semillas y el trigo de los campos, y crían mucho. Los cazan zorros, serpientes y búhos',
-  snake: 'Serpientes: acechan quietas en el pasto y atacan de golpe a ratones, conejos y gallinas. En invierno hibernan bajo tierra', bear: 'Osos: fuertes; cada uno elige una cueva o cava su osera, y ahí hiberna en invierno; a veces dos pelean por la misma cueva', human: 'Aldeano: se suma a la aldea',
+  snake: 'Serpientes: acechan quietas en el pasto y atacan de golpe a ratones, conejos y gallinas.', bear: 'Osos: fuertes; cada uno elige una cueva o cava su osera, donde duerme y tiene la cría; a veces dos pelean por la misma cueva', human: 'Aldeano: se suma a la aldea',
   deer: 'Ciervos: andan en manada por el bosque, pastan y comen bayas de las matas, y huyen rápido; los cazan lobos, osos y aldeanos', goat: 'Cabras: trepan colinas y montañas; se doman y dan leche',
   boar: 'Jabalíes: hozan en el bosque y comen bayas; las crías tienen rayas',
   pig: 'Cerdos: comen de todo, hozan y se revuelcan en el barro; se doman y viven en el corral',
   cerdoli: 'Cerdolíes: la cruza de jabalí y cerdo. Nacen solos si un jabalí y un cerdo se encuentran; andan más cerca de los pueblos y hozan los campos',
-  flowers: 'Flores silvestres: florecen según la estación y dan néctar a las abejas y las mariposas, que las polinizan',
+  flowers: 'Flores silvestres: dan néctar a las abejas y las mariposas, que las polinizan',
   hive: 'Panal en un árbol de hoja: sus abejas juntan néctar y hacen miel. Los osos la roban y los aldeanos la cosechan',
   butterfly: 'Mariposas: revolotean de flor en flor tomando néctar',
   hopper: 'Saltamontes: comen pasto y saltan si alguien se acerca. Las gallinas y las ranas se los comen',
-  duck: 'Patos: nadan en lagos, estanques y en el mar cerca de la costa; crían en agua dulce y en otoño migran al sur',
+  duck: 'Patos: nadan en lagos, estanques y en el mar cerca de la costa; crían en agua dulce',
   frog: 'Ranas: en la orilla de lagos y estanques; cazan moscas con la lengua y croan de noche',
   owl: 'Búho: vive en un árbol del bosque; de noche caza ratones, conejos y murciélagos',
   eagle: 'Águila: anida en árboles altos, mejor en cerros; caza patos, conejos, ratones, serpientes y gallinas sueltas',
-  swallow: 'Golondrinas: en primavera y verano cazan mariposas, moscas y saltamontes al vuelo',
+  swallow: 'Golondrinas: cazan mariposas, moscas y saltamontes al vuelo',
   anteater: 'Oso hormiguero: va de hormiguero en hormiguero comiéndose las hormigas; si se las come todas, el hormiguero se muere',
-  tortoise: 'Tortuga de tierra: camina despacio comiendo pasto y bayas, toma sol a la mañana y, si algo la asusta, se mete en el caparazón. Pasa el invierno enterrada',
+  tortoise: 'Tortuga de tierra: camina despacio comiendo pasto y bayas, toma sol a la mañana y, si algo la asusta, se mete en el caparazón.',
   heron: 'Garza: se para en la orilla de las lagunas, quieta, y ensarta ranas y renacuajos con el pico; anida arriba de un árbol cerca del agua',
   vulture: 'Buitre: anida en los riscos de la montaña y planea buscando cadáveres; limpia la carroña antes de que se pudra',
   fish: 'Peces: tocá un lago o el mar y se suman a sus peces. En tierra no pueden respirar y se mueren',
-  whale: 'Ballena franca: vive en el mar abierto, sube a soplar, cuela krill con las barbas; en invierno se va lejos y las madres tienen la cría cerca de la costa',
-  krill: 'Krill: un enjambre de krill (cada puntito es un krill con su vida que vale por miles iguales a él). Comen plancton, mudan y crecen, ponen huevos en primavera y verano; de día bajan a lo hondo y de noche suben. Los comen ballenas, sardinas y caballas',
+  whale: 'Ballena franca: vive en el mar abierto, sube a soplar, cuela krill con las barbas; las madres tienen la cría cerca de la costa',
+  krill: 'Krill: un enjambre de krill (cada puntito es un krill con su vida que vale por miles iguales a él). Comen plancton, mudan y crecen, ponen huevos; de día bajan a lo hondo y de noche suben. Los comen ballenas, sardinas y caballas',
   shark: 'Tiburón: va en el mar, cerca de la costa; come peces y algún pato. Fuera del agua salada se muere',
-  turtle: 'Tortugas marinas: viven en el mar; en verano, de noche, las hembras salen a la playa a enterrar sus huevos',
+  turtle: 'Tortugas marinas: viven en el mar; una vez por año, de noche, las hembras salen a la playa a enterrar sus huevos',
   crab: 'Cangrejos: cavan su cueva en la playa; salen al atardecer y de noche a comer lo que deja el mar',
   caiman: 'Cocodrilo: vive en los lagos grandes, flota quieto con los ojos afuera, caza patos, ranas, peces y a los que bajan a tomar agua, y sale a la orilla a tomar sol',
   jaguar: 'Jaguar: el gran felino del bosque; vive solo, descansa en las ramas y al atardecer caza monos, ciervos, jabalíes y conejos',
@@ -179,7 +181,7 @@ const TIPS = {
 };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}${t.id === 'human' ? ' key' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { move: 'move', terrain: 'raise', build: 'fence', life: null, god: 'divine', view: 'view' };
-const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, la balanza, bombas, meteoritos y volcanes',
+const TAB_TIP = { move: 'Mové la cámara y tocá aldeanos, animales o edificios para ver su ficha', terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, sequía, desierto y tierra radiactiva', god: 'Agarrar criaturas con la mano, rayos, tornados, lluvia, la balanza, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros y más', life: 'Todas las especies juntas: filtrá por lo que hacen o buscá por nombre', view: 'Cámara, resumen, interfaz mínima y leyenda del mapa' };
 const BRUSHES = [1, 3, 6, 10];
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');   // celular (vertical u horizontal)

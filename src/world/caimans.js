@@ -3,8 +3,7 @@
 // sumergido, a los patos que nadan, a las ranas de la orilla y a los peces, y espera en la orilla donde los animales
 // bajan a tomar agua (conejos, ciervos, cerdos, chanchos de monte, ovejas y cabras sueltas, monos): cuando uno se agacha a
 // tomar, sale de golpe, lo agarra y lo arrastra marcha atrás al agua (croc-haul.js), donde lo come de a poco. Con sol, sale a tierra a calentarse: se
-// queda echado en la orilla con la boca abierta (así se refresca) y al menor peligro se tira al agua. En invierno casi
-// no come: pasa el frío en el fondo y solo sale al mediodía a tomar sol. En verano la hembra hace un nido de pasto en la
+// queda echado en la orilla con la boca abierta (así se refresca) y al menor peligro se tira al agua. Una vez por año la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los cocodrilitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
 import { logTo } from './steer.js';
@@ -19,7 +18,7 @@ import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SEASON_DAYS } from './seasons.js';
+import { PHASE_DAYS } from './climate.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { FIRST_LAND } from './biomes.js';
@@ -34,7 +33,7 @@ import { contest, rivalOf, bond, defend } from '../ai/relations.js';
 import { crocLeaves, crocTrek, settle } from '../ai/moving.js';
 import { claim, myKill, biteC, fillOf, cover, killText } from '../ai/larder.js';
 
-const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const ECS_PREY = new Set(preyIn('caiman', Object.keys(SPECIES)).filter(b => b !== 'human'));   // (a una persona, aparte: más abajo)   // de la cadena alimentaria (foodweb.js)
 const ODDS = { human: 0.4, caiman: 0.3, duck: 0.35, frog: 0.45, pfish: 0.25, monkey: 0.3, parrot: 0.25, toucan: 0.25, sloth: 0.5, anteater: 0.25, rabbit: 0.4, mouse: 0.5, deer: 0.3, pig: 0.35, cerdoli: 0.28, boar: 0.2, sheep: 0.35, goat: 0.3, fox: 0.3, chicken: 0.45 };
 export const CAIMAN_ATE = { human: 'a una persona', caiman: 'un cocodrilito ajeno', duck: 'un pato', frog: 'una rana', pfish: 'un pez', monkey: 'un mono', parrot: 'un loro', toucan: 'un tucán', sloth: 'un perezoso', anteater: 'un oso hormiguero', rabbit: 'un conejo', mouse: 'un ratón', deer: 'un ciervo', pig: 'un cerdo', cerdoli: 'un cerdolí', boar: 'un jabalí', sheep: 'una oveja', goat: 'una cabra', fox: 'un zorro', chicken: 'una gallina', carrion: 'carroña' };
@@ -187,7 +186,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
   if (o.young && o.mom && !o.mom.gone) { youngStep(grid, rng, o, o.mom, L, tick); return; }
   if (o.young && o.mom?.gone) { o.mom = null; o.inMouth = false; }
   if (o.sex === 'F' && !o.young && ferryStep(grid, o, tick, false, (x, y) => nearWet(grid, L, x, y))) { if (o.s === 'nest' || o.s === 'bask') o.s = 'climb', o.tx = o.x, o.ty = o.y; return; }   // lleva a los recién nacidos al agua, acude si chillan
-  const wet = wetIn(grid, L, o.x, o.y), winter = env.season === 3, sunny = !env.wet && env.hour >= (winter ? 11 : 9) && env.hour < (winter ? 15 : 16.5);
+  const wet = wetIn(grid, L, o.x, o.y), sunny = !env.wet && env.hour >= 9 && env.hour < 16.5;
   switch (o.s) {
     case 'nest': {                                                       // la hembra cuida el nido en la orilla
       if (!o.nest || tick > o.nest.hatch + DAY) { o.s = 'float'; o.t = 0; o.nest = null; return; }
@@ -290,23 +289,21 @@ export function caimanStep(w, grid, rng, o, tick, env) {
     const s = waterSpot(grid, L, o.x, o.y, 4, rng);
     if (s) { o.s = 'slide'; o.tx = s[0]; o.ty = s[1]; return; }
   }
-  if (o.s === 'hib' && !(winter && !(sunny && rng() < 0.002))) { if (!winter) o.s = 'float'; return; }   // en el fondo, pasando el frío
   if (o.s === 'hib') o.s = 'float';
   const arrived = move(o, o.tx, o.ty, o.toKill ? 0.025 : 0.008);   // (a su presa va derecho)
   if (!arrived && --o.t > 0 && (tick + Math.floor(o.ph * 10)) % 40) return;
-  if (winter && !sunny) { o.s = 'hib'; return; }
   if (rivals(grid, rng, o, L, env, tick)) return;
   o.toKill = false;
   const own = myKill(w, o, tick);                                       // lo que dejó en la orilla: vuelve a comer, y mientras tanto lo cuida
   const ashore = own && !wetIn(grid, L, own.x, own.y + (own.car.crit ? 0 : FEET));
   if (ashore && !scaryBank(w, own, env) && fetchStart(w, grid, o, L, own, tick)) return;   // quedó en tierra: la va a buscar
   if (own && !ashore && Math.hypot(own.x - o.x, own.y - o.y) < 30) {
-    if ((o.vf ?? 1) < 0.85 && !winter) {
+    if ((o.vf ?? 1) < 0.85) {
       if (Math.hypot(own.x - o.x, own.y - o.y) < 1.6) { o.meal = own.e; o.s = 'eat'; o.t = 600; own.car.hid = Math.min(own.car.hid ?? 0, 0.3); return; }
       o.tx = own.x; o.ty = own.y; o.t = 200; o.toKill = true; return;
     }
   }
-  const hungry = (o.vf ?? 1) < 0.65 && !winter;
+  const hungry = (o.vf ?? 1) < 0.65;
   const p = hungry ? findPrey(w, grid, o, L, env, tick) : null;
   const want = decide(o, tick, rng, {
     can: ['Hunt', 'Rest', 'Sleep', 'Explore'], prey: p ? 1 : 0, huntBelow: 0.65, night: !sunny && (env.hour >= 21 || env.hour < 5),
@@ -398,12 +395,12 @@ function youngStep(grid, rng, o, m, L, tick) {
   }
 }
 
-// Una vez por día: nidos en verano, nacimientos, crecer.
+// Una vez por día: nidos (una vez por año), nacimientos, crecer.
 export function caimanDay(grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'caiman' && !c.gone);
   let news = null;
   for (const c of all) if (c.young && !c.mom && tick - (c.born ?? tick) > YEAR * 1.5) c.young = false;   // a los dos años ya es grande
-  if (env.season === 1 && env.sd >= 1 && env.sd <= 3) for (const f of all) {   // a principios del verano: la hembra hace el nido (si un día no puede, lo intenta otro)
+  if (env.phase === 1 && env.sd >= 1 && env.sd <= 3) for (const f of all) {   // una vez por año: la hembra hace el nido (si un día no puede, lo intenta otro)
     if (f.sex !== 'F' || f.young || f.nest || f.bredYear === env.year || tick - (f.born ?? 0) < YEAR * 2) continue;
     const L = grid.lakes[f.L];
     if (!L || (f.vf ?? 0.6) < 0.5 || breedBlockC(f) || !all.some(m => m.sex === 'M' && !m.young && m.L === f.L)) continue;
@@ -465,5 +462,5 @@ export function caimanInfo(grid, c) {
   if (c.young) return `<strong>Cocodrilito</strong>${c.mom ? 'cerca de su madre' : 'solo'} · Come renacuajos, carpitas, ranitas y bichos que pasan cerca (grillos, saltamontes, moscas). Se queda cerca de la madre hasta que se las arregla solo; las garzas y las truchas se comen a muchos`;
   const doing = { float: 'flotando quieto, con solo los ojos afuera', stalk: '¡acechando una presa, sumergido!', lunge: '¡saliendo de golpe del agua!', eat: 'comiendo lo que cazó', drag: 'llevándose la presa al agua, para comerla ahí', fetch: 'saliendo a buscar la presa que dejó en tierra', bask: 'tomando sol en la orilla, con la boca abierta', climb: 'saliendo a la orilla a tomar sol', slide: 'tirándose al agua', hib: 'pasando el frío en el fondo del agua', nest: 'cuidando su nido en la orilla', trek: c.rest ? 'echado en tierra hasta que baje el sol, camino a otra laguna' : c.mv ? 'caminando por tierra a buscar otra laguna' : 'caminando por tierra hasta el agua' }[c.s] ?? 'en el agua';
   const own = grid._w ? killText(grid._w, c, c.x, c.y, grid.tickNow ?? 0, c.sex === 'F') : '';
-  return `<strong>Cocodrilo</strong>${c.toKill ? 'nadando de vuelta a su presa, a comer de nuevo' : c.s === 'eat' && c.ate ? `comiéndose ${CAIMAN_ATE[c.ate] ?? 'su presa'}` : doing}${own ? ` · ${own}` : ''} · Caza al acecho: patos, ranas, peces y los animales que bajan a tomar agua. Con sol sale a calentarse a la orilla; en invierno casi no come y pasa el frío en el fondo. La hembra cuida el nido y a los cocodrilitos`;
+  return `<strong>Cocodrilo</strong>${c.toKill ? 'nadando de vuelta a su presa, a comer de nuevo' : c.s === 'eat' && c.ate ? `comiéndose ${CAIMAN_ATE[c.ate] ?? 'su presa'}` : doing}${own ? ` · ${own}` : ''} · Caza al acecho: patos, ranas, peces y los animales que bajan a tomar agua. Con sol sale a calentarse a la orilla. La hembra cuida el nido y a los cocodrilitos`;
 }

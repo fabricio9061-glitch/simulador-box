@@ -1,6 +1,6 @@
-// Necesidades de los aldeanos además de comer, dormir y el estrés: sed, higiene, diversión y, en invierno, calor.
+// Necesidades de los aldeanos además de comer, dormir y el estrés: sed, higiene, diversión y, en la tierra nevada, calor.
 // Needs.thirst / clean / fun / warm van de 0 a 1. La sed la baja needsSystem (como a los animales); el resto, este sistema.
-// Cada aldea cava un pozo junto al almacén: ahí se toma agua y se lava la gente (en verano prefieren bañarse en un lago).
+// Cada aldea cava un pozo junto al almacén: ahí se toma agua y se lava la gente (si pueden, prefieren bañarse en un lago).
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, take } from '../entities/inventory.js';
@@ -9,6 +9,7 @@ import { rockIn } from './ground.js';
 import { drinkableNear } from './lakes.js';
 import { bigKind } from './build.js';
 import { plazaFire } from './commons.js';
+import { coldFor } from './frost.js';
 
 // Trabajos que ensucian más.
 const DIRTY = new Set(['Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'Butcher', 'Farm', 'Chop', 'Uproot', 'Build', 'Upgrade', 'Mend', 'LendHand', 'HuntGame', 'Extinguish', 'Tame']);
@@ -18,7 +19,7 @@ const K = 20 / TICKS_PER_DAY;
 
 export function humanNeedsSystem(w, grid, villages, tick) {
   if (tick % 20) return;
-  const winter = (grid.season ?? 0) === 3, snow = grid.weather === 'snow';
+  const snow = grid.weather === 'rain';                                 // en la tierra nevada, cuando llueve en el resto, nieva
   const byId = []; for (const v of villages) byId[v.id ?? 0] = v;
   for (const e of w.query('Person', 'Needs', 'Health')) {
     const n = w.get(e, 'Needs'), b = w.get(e, 'Brain'), job = b?.job?.type, young = lifeStage(w, e) === 'young', awake = !b?.asleep;
@@ -28,8 +29,8 @@ export function humanNeedsSystem(w, grid, villages, tick) {
     if (awake) n.clean = Math.max(0, (n.clean ?? 1) - K / 4.5 * (DIRTY.has(job) ? 1.5 : 1) * (young ? 1.3 : 1));
     // Diversión: el trabajo la gasta; los chicos se aburren antes.
     if (awake && !RESTFUL.has(job)) n.fun = Math.max(0, (n.fun ?? 1) - K / (young ? 1.1 : 1.7));
-    // Calor: solo en invierno. Afuera se enfría (más con nieve); junto al fuego o en una casa con el hogar prendido, se calienta.
-    if (!winter) { n.warm = 1; continue; }
+    // Calor: en la tierra nevada, afuera se enfría (más si nieva); junto al fuego o en una casa con el hogar prendido, se calienta.
+    if (!coldFor(w, grid, e)) { if ((n.warm ?? 1) < 1) n.warm = Math.min(1, n.warm + 0.02); continue; }
     const coat = wearCoat(w, e, byId[w.get(e, 'Home')?.village ?? 0], tick);   // abrigo de cuero, plumón o lana (de lo que dan los animales)
     const heat = heatAt(w, e, byId[w.get(e, 'Home')?.village ?? 0]);
     if (heat) n.warm = Math.min(1, (n.warm ?? 1) + 0.06 * heat);
@@ -38,7 +39,7 @@ export function humanNeedsSystem(w, grid, villages, tick) {
   }
 }
 
-// En invierno, el que no tiene abrigo se pone uno del almacén al pasar (dura unos dos inviernos).
+// En la tierra nevada, el que no tiene abrigo se pone uno del almacén al pasar (dura unos dos años).
 const COAT_DAYS = 50;                    // (un año son 24 días)
 function wearCoat(w, e, v, tick) {
   const c = w.get(e, 'Coat');
@@ -154,12 +155,12 @@ function openAround(grid, x, y) {
 export const wellOf = (w, v) => v?.well != null && w.has(v.well, 'Structure') ? v.well : null;
 
 // Para la ficha: qué le falta.
-export function needsText(n, winter, female = false) {
+export function needsText(n, female = false) {
   const t = [];
   if ((n.thirst ?? 1) < 0.3) t.push('tiene sed');
   if ((n.clean ?? 1) < 0.25) t.push('necesita lavarse');
   if ((n.fun ?? 1) < 0.25) t.push(`está ${female ? 'aburrida' : 'aburrido'} de tanto trabajar`);
-  if (winter && (n.warm ?? 1) < 0.3) t.push('tiene frío');
+  if ((n.warm ?? 1) < 0.3) t.push('tiene frío');
   if (!t.length) return '';
   const txt = t.join(', ');
   return txt[0].toUpperCase() + txt.slice(1) + '.';

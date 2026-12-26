@@ -8,6 +8,7 @@
 // · Los cachorros pasan los primeros días adentro. Después asoman, juegan junto a la boca, comen lo que les dejan y corren
 //   adentro si ven un lobo, un oso, un jaguar, un águila o una persona. De más grandes la dejan y salen con la madre.
 import { SPECIES } from '../data/species.js';
+import { coldAt } from './frost.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { clamp } from '../core/math.js';
@@ -225,7 +226,7 @@ export const DEN_JOBS = {
         b.warren = o.id; b.home = [o.x, o.y];
       }
       job.t++; o.used = tick;
-      o.prog = Math.min(1, o.prog + (grid.season === 3 ? 0.7 : 1) * (0.8 + 0.4 * mindOf(w, e).active) / (DIG_DAYS * TPD));   // con la tierra helada cuesta más
+      o.prog = Math.min(1, o.prog + (coldAt(grid, o.x, o.y) ? 0.7 : 1) * (0.8 + 0.4 * mindOf(w, e).active) / (DIG_DAYS * TPD));   // con la tierra helada cuesta más
       o.dmg = Math.max(0, (o.dmg ?? 0) - 0.002);
       n.energy = Math.max(0, n.energy - 0.00006);
       const deep = o.prog >= 0.5 && job.t % 90 < 55;                     // ya cabe: cava adentro y sale a tirar la tierra

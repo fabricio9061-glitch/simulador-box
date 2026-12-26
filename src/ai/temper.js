@@ -20,6 +20,7 @@
 // que lo dejen en paz; al que anda en lo suyo y no se le viene encima lo aguanta más cerca. Y la que sabe que no puede con el otro no se tira a pegarle.
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
+import { phaseOf } from '../world/climate.js';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -176,7 +177,7 @@ function feel(w, grid, x, tick) {
   const rival = T.duel && adultM && isE(x) && lifeStage(w, x) === 'adult' && !w.has(x, 'Livestock');
   if (!kids && T.irrit < 0.15 && !H.ire && !H.folk) return;
   const m = mindX(w, x), care = adultM ? T.dad ?? 0 : T.care, tame = isE(x) && w.has(x, 'Livestock'), asleep = isE(x) ? H.asleep : dozing(x);
-  const S = grid.season ?? 0, sap = rival ? (S >= 2 ? 1.25 : 1.05) : 1;    // los machos, con más sangre en el ojo en otoño e invierno
+  const sap = rival ? (phaseOf(tick) >= 2 ? 1.25 : 1.05) : 1;           // los machos, con más sangre en el ojo en su época
   let best = null, top = 0, why = null, kid = null, love = 0, gone = false;
   for (const o of V.list) {
     if (o.k === keyOf(x)) continue;
@@ -232,7 +233,7 @@ function feel(w, grid, x, tick) {
   const F = byKey(w, I.foe);
   if (I.v < 0.1 || !aliveX(w, F) || dist(at(w, F), p) > 16) { H.ire = null; return; }
   I.fear = fearFor(w, x, F, tick, I.care) + (I.hurt ?? 0);
-  if (asleep && isE(x) && I.v > 0.45 && !H.hibernating) { H.asleep = false; H.resting = false; }
+  if (asleep && isE(x) && I.v > 0.45) { H.asleep = false; H.resting = false; }
   if (isE(x) && I.v > 0.3 && !busyWith(H)) H.nextThink = Math.min(H.nextThink, tick + 2);
 }
 const busyWith = b => b.job?.type === 'Threaten' || b.job?.type === 'Charge' || b.job?.type === 'LeadAway';
@@ -281,7 +282,7 @@ export function temperTick(w, grid, tick, night) {
   dark = !!night; let any = false;
   for (const e of w.query('Brain', 'Species', 'Health', 'Position')) {
     if ((tick + e) % SENSE_EVERY || !TEMPER[w.get(e, 'Species').id] || w.has(e, 'Carcass')) continue;
-    const b = w.get(e, 'Brain'); if (b.hibernating || b.inDen && !b.ire || w.get(e, 'Mover')?.aloft || lifeStage(w, e) === 'young') continue;
+    const b = w.get(e, 'Brain'); if (b.inDen && !b.ire || w.get(e, 'Mover')?.aloft || lifeStage(w, e) === 'young') continue;
     if (!any) { any = true; refresh(w, grid, tick); }
     feel(w, grid, e, tick);
   }

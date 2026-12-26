@@ -107,10 +107,10 @@ function lured(w, grid, c, b, tick) {
 const RAPTOR = new Set(['eagle', 'owl']);
 const MOB = new WeakMap();
 // En vuelo y con el nido cerca: si pasa un águila (o un búho despierto), la persigue; las otras se suman.
-export function mobStep(grid, rng, o, n, tick, season, fly3) {
+export function mobStep(grid, rng, o, n, tick, fly3) {
   let m = MOB.get(o);
   if (!m) {
-    if (season > 1 || tick % 10 || tick < (o.mobAt ?? 0)) return false;
+    if (tick % 10 || tick < (o.mobAt ?? 0)) return false;
     for (const r of grid.critters) {
       if (!RAPTOR.has(r.k) || r.gone || r.young || r.away || r.s === 'nest' || r.s === 'roost' || Math.hypot(r.x - n.x, r.y - n.y) > 8) continue;
       const others = grid.critters.filter(q => q.k === 'swallow' && MOB.get(q)?.r === r).length;
@@ -167,20 +167,20 @@ export function groomStep(grid, o, tick) {                              // los d
 }
 export const startGroom = (o, p, tick) => { o.groom = { uid: uidOf(p), until: tick + 220 }; o.s = 'tree'; o.t = 220; if (p.s === 'tree' || p.s === 'eat') { p.s = 'tree'; p.t = Math.max(p.t, 200); } };
 // Los frutos duros que quedan al pie de los árboles: solo los aprovecha el que sabe partirlos con una piedra.
-const NUTS = [0.12, 0.24, 0.3, 0.12];                                   // por árbol y por día, según la estación
-const nutLeft = (grid, i, tick, season) => { const day = Math.floor(tick / TPD), B = grid.nuts?.day === day ? grid.nuts : (grid.nuts = { day, m: new Map() }); return NUTS[season] - (B.m.get(i) ?? 0); };
+const NUTS = 0.22;                                                       // por árbol y por día
+const nutLeft = (grid, i, tick) => { const day = Math.floor(tick / TPD), B = grid.nuts?.day === day ? grid.nuts : (grid.nuts = { day, m: new Map() }); return NUTS - (B.m.get(i) ?? 0); };
 const treeOf = (grid, o) => { for (let dy = 0; dy >= -1; dy--) for (let dx = -1; dx <= 1; dx++) { const x = Math.floor(o.x) + dx, y = Math.floor(o.y) + dy; if (grid.inside(x, y) && grid.tree[y * grid.w + x]) return y * grid.w + x; } return -1; };
-export function crackStep(grid, rng, o, tick, season) {                 // en el suelo, golpeando. true: sigue
+export function crackStep(grid, rng, o, tick) {                 // en el suelo, golpeando. true: sigue
   if (o.crack == null) {
     if (tick % 20 || o.young && o.mom) return false;
-    const i = treeOf(grid, o); if (i < 0 || nutLeft(grid, i, tick, season) < 0.06) return false;
+    const i = treeOf(grid, o); if (i < 0 || nutLeft(grid, i, tick) < 0.06) return false;
     if (!o.nut) {                                                       // no sabe: una vez cada tanto, al curioso se le ocurre golpear
       if (rng() < 0.012 * (0.3 + mindOfC(o).curious * 1.4)) { o.nut = 0.25; o.nutBy = 'solo'; tally(grid, 'inventaNuez'); floatText(o.x, o.y - 0.8, '¡Toc! ¿...?', '#f0e0b0'); }
       if (!o.nut) return false;                                         // (el que la descubre sigue golpeando ahí mismo)
     } else if ((o.vf ?? 1) > 0.96 || rng() > 0.6) return false;
     o.crack = i; o.cn = 0; tally(grid, 'parteNuez');
   }
-  if (((o.vf ?? 1) > 0.99 && o.cn > 60) || !grid.tree[o.crack] || nutLeft(grid, o.crack, tick, season) < 0.03 || ++o.cn > 260) { o.crack = null; return false; }
+  if (((o.vf ?? 1) > 0.99 && o.cn > 60) || !grid.tree[o.crack] || nutLeft(grid, o.crack, tick) < 0.03 || ++o.cn > 260) { o.crack = null; return false; }
   o.t = Math.max(o.t, 20);
   if (tick % 26 === 0) {
     burst(o.x + (o.face ?? 1) * 0.25, o.y, 'dust');

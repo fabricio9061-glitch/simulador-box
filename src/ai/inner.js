@@ -27,8 +27,8 @@ import { warrenPlan, warrenThought, warrenMapLine, STEP_WORDS, burrowOf } from '
 import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
-import { inHeat, wellFed, inSeason, broody, crowded } from '../systems/reproduction.js';
-import { seasonIndex } from '../world/seasons.js';
+import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
+import { phaseOf } from '../world/climate.js';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
@@ -386,7 +386,6 @@ export function thoughtE(w, e, tick) {
   const od = oddPlace(w.get(e, 'Mover'));
   if (od) return od;
   const fem = w.get(e, 'Sex')?.sex === 'F', cur = b.job?.type, n = w.get(e, 'Needs') ?? {}, al = alarmFresh(b, tick, 200);
-  if (b.hibernating && !SPECIES[w.get(e, 'Species').id]?.den) return 'Duermo todo el invierno bajo tierra. Zzz...';
   const wt = cur !== 'Flee' && cur !== 'FleeFire' ? denThought(w, e) || bearDenThought(w, gridNow(), e) || warrenThought(w, e, tick) : '';   // madriguera, despensa, nido (world/warren.js)
   if (wt) return wt;
   if (b.asleep && cur === 'Brood') return 'Zzz... duermo encima de mis huevos, para que no se enfríen.';
@@ -470,7 +469,6 @@ export function thoughtE(w, e, tick) {
     case 'Mate': return b.job?.trail ? 'Me llega el olor de una hembra en celo: lo sigo.' : b.job?.cross ? 'No es de los míos, pero me gusta: me le acerco.' : 'Busco pareja.';
     case 'Rut': return '¡Este es mi lugar! Que venga el que se anime.';
     case 'Alert': return 'Algo me llamó la atención: miro bien antes de seguir.';
-    case 'Hibernate': return 'Hace frío: busco dónde dormir el invierno.';
     case 'Loaf': case 'Rest': return fightThought(b, tick, fem, 0, true) ?? breedThought(w, e, tick, fem) ?? 'Estoy bien: descanso un rato.';
     case 'Brood': { const a = b.aware && tick < b.aware.until + 200 && w.has(b.aware.e, 'Species') ? w.get(b.aware.e, 'Species').id : null;
       return b.clutch ? 'Tengo los huevos listos: busco el rincón más tapado, debajo de una mata, para hacer el nido.'
@@ -493,8 +491,7 @@ function breedThought(w, e, tick, fem) {
   if (fem && inHeat(w, e, tick)) return 'Estoy en celo: dejo mi olor para que me encuentre un macho.';
   if (fem && sp?.eggs && broody(w, e)) return 'Tengo pollitos chicos: los cuido y no pongo más huevos hasta que se las arreglen solos.';
   if (!fem && w.get(e, 'Brain')?.job?.rut) return w.get(e, 'Brain').job.label?.startsWith('Va a') ? 'Ando en celo: voy a donde olí una hembra.' : 'Ando en celo: recorro la zona buscando el olor de una hembra.';
-  const b = w.get(e, 'Brain'), season = !sp?.mateSeasons || sp.mateSeasons.includes(seasonIndex(tick));
-  if (sp?.winterFed && !inSeason(sp, w.get(e, 'Needs'), tick)) return 'En invierno, con poca semilla, no es época de criar: aguanto hasta la primavera.';
+  const b = w.get(e, 'Brain'), season = !sp?.mateSeasons || sp.mateSeasons.includes(phaseOf(tick));
   if (TERRITORY[id] && looking(b)) return 'Ya soy grande: me voy lejos a buscar una zona propia, donde no huela marcas de otros.';
   if (sp?.condNeeded && season && !wellFed(w.get(e, 'Needs'), sp)) return 'Es época de criar, pero vengo comiendo poco: así no tengo fuerzas para una cría.';
   if (TERRITORY[id] && season && b && zoneTaken(b, id, tick) && (w.get(e, 'Needs')?.cond ?? w.get(e, 'Needs')?.hunger ?? 1) < 0.8) return 'En mi zona huelo marcas de otros una y otra vez: así, sin comer de sobra, no puedo criar.';

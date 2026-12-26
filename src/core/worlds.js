@@ -43,7 +43,7 @@ const card = (data, info) => {
   const p = data.params, w = cache.get(p.id) ?? { id: p.id };
   return { ...w, name: p.name, seed: p.seed, size: p.size, start: p.start, ...info };
 };
-// info = { day, season, people, animals, thumb }: lo que muestra la lista sin tener que abrir la partida.
+// info = { day, people, animals, thumb }: lo que muestra la lista sin tener que abrir la partida.
 // closing: además deja una copia al instante, por si la página se cierra antes de que termine de escribir.
 export function save(kind, data, info, closing = false) {
   const w = card(data, { [kind]: { ...info, savedAt: data.savedAt } }), json = JSON.stringify(data);

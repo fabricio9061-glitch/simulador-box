@@ -1,16 +1,16 @@
 import { GOOD_NAMES } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { cutTree, uprootStump, ROT_TICKS, treeAt, isCactus } from './trees.js';
-import { seasonIndex } from './seasons.js';
 import { FARM } from './farm.js';
 import { BUILD, placePlan } from './build.js';
 import { singe } from './sear.js';
 import { burnCritters } from './fire-life.js';
 import { B } from './biomes.js';
 import { DAMP } from './jungle.js';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=364';
+import { DAMP as SNOW_DAMP } from './frost.js';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=365';
 
-// Incendios: en verano, durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
+// Incendios: durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
 // salta a los árboles vecinos y, al apagarse, deja un tocón y el suelo quemado. La lluvia y la nieve lo apagan
 // y los aldeanos de la aldea más cercana van a apagarlo si está a menos de 22 casillas de su centro.
 export const FIRE_LIFE = 320;                 // ticks que arde un árbol
@@ -49,8 +49,8 @@ export function structures(w, grid) {
   }
   return m;
 }
-// Pasto alto y seco: arde rápido y lleva el fuego de un lado a otro (no en invierno ni con el pasto corto o verde de lluvia).
-const dryGrass = (grid, i, tick) => seasonIndex(tick) !== 3 && grid.weather !== 'rain' && grid.weather !== 'snow' && (grid.grassMax?.(i) ?? 0) > 0 && grid.grass[i] > grid.grassMax(i) * 0.6 && !grid.burnt?.[i];
+// Pasto alto y seco: arde rápido y lleva el fuego de un lado a otro (no en la tierra nevada ni con el pasto corto o verde de lluvia).
+const dryGrass = (grid, i, tick) => grid.map.bio[i] !== B.frost && grid.weather !== 'rain' && (grid.grassMax?.(i) ?? 0) > 0 && grid.grass[i] > grid.grassMax(i) * 0.6 && !grid.burnt?.[i];
 export function fuelAt(grid, i, tick, structAt) {
   if (grid.tree[i]) return isCactus(grid, i) ? null : 'tree';               // un cactus es casi todo agua: no arde
   if (grid.bush?.[i] && !charredBush(grid, i)) return 'bush';
@@ -88,9 +88,9 @@ function lightning(grid, rng, tick) {
   }
   return null;
 }
-// Chispa del fogón: en verano seco, a veces se prende una casa de madera (más fácil cuantas más casas haya).
+// Chispa del fogón: los días de calor, a veces se prende una casa de madera (más fácil cuantas más casas haya).
 function hearth(w, grid, rng, tick) {
-  if (!w || tick % TICKS_PER_DAY !== Math.floor(TICKS_PER_DAY * 0.75) || seasonIndex(tick) !== 1 || grid.weather !== 'clear') return null;
+  if (!w || tick % TICKS_PER_DAY !== Math.floor(TICKS_PER_DAY * 0.75) || !grid.hot || grid.weather !== 'clear') return null;
   const huts = [...structures(w, grid)].filter(([, s]) => s.st.kind === 'hut' && !s.fireproof);
   if (huts.length < 4 || rng() > 0.025 * Math.min(6, huts.length / 2)) return null;
   const [i, s] = huts[Math.floor(rng() * huts.length)];
@@ -164,7 +164,7 @@ export function fireSystem(grid, rng, tick, w = null) {
   const out = struck != null ? { struck } : home ? { hearth: home } : null;
   if (tick % STEP) return out;
   const wet = grid.weather === 'rain' || grid.weather === 'snow', list = grid.fireList, next = [], news = [];
-  const dry = seasonIndex(tick) === 1 ? 1.5 : 1;
+  const dry = grid.hot ? 1.5 : 1;
   const sAt = list.length ? structures(w, grid) : null;
   for (const i of list) {
     if (!grid.fire[i]) continue;
@@ -177,7 +177,7 @@ export function fireSystem(grid, rng, tick, w = null) {
       const x = i % grid.w + dx, y = ((i / grid.w) | 0) + dy, j = y * grid.w + x;
       if (!grid.inside(x, y) || grid.fire[j]) continue;
       const f = fuelAt(grid, j, tick, sAt), weak = f === 'grass' && grid.fireMax?.[i] === FUEL.grass ? 0.5 : 1;   // de pasto a pasto cuesta más: el fuego del pasto hace de puente, no arrasa la isla
-      if (f && rng() < SPREAD * CATCH[f] * dry * weak * (grid.map.bio[j] === B.jungle ? DAMP : 1) / (Math.abs(dx) + Math.abs(dy))) { setFire(grid, j, f); next.push(j); }
+      if (f && rng() < SPREAD * CATCH[f] * dry * weak * (grid.map.bio[j] === B.jungle ? DAMP : grid.map.bio[j] === B.frost ? SNOW_DAMP : 1) / (Math.abs(dx) + Math.abs(dy))) { setFire(grid, j, f); next.push(j); }
     }
   }
   grid.fireList = next;

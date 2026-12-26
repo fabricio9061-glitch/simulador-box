@@ -1,18 +1,17 @@
 // Plancton: las algas microscópicas que flotan en el mar abierto. No es un bicho ni un número inventado: es un recurso del
 // mundo, como el pasto o las algas de la orilla. El mar está partido en celdas de 4x4 casillas y cada una tiene su
-// plancton (0 = agua clara, 1 = el agua verde de tanto plancton). Crece con la luz y los nutrientes: muchísimo en la
-// primavera (el "florecimiento": se ve el mar teñido de verde), menos en verano, otra vez en otoño y casi nada en invierno.
-// No crece parejo: hay manchas más ricas que el viento y las corrientes van corriendo de a poco. Lo comen el krill y las
+// plancton (0 = agua clara, 1 = el agua verde de tanto plancton). Crece con la luz y los nutrientes. Va por tandas que se
+// repiten cada año: en una hay muchísimo (se ve el mar teñido de verde) y en otra casi nada. No crece parejo: hay manchas más ricas que el viento y las corrientes van corriendo de a poco. Lo comen el krill y las
 // sardinas, y lo que comen se gasta de verdad (si un enjambre de krill se queda mucho en un lugar, lo deja limpio y tiene
 // que irse). Nunca se termina del todo: las corrientes traen siempre algo de afuera.
-import { SEASON_DAYS } from './seasons.js';
+import { PHASE_DAYS } from './climate.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { windAt } from './scent.js';
 
 export const CELL = 4;
 const STEP = 120;                                                        // cada cuánto crece y se corre (ticks)
-const GROW = [0.9, 0.38, 0.55, 0.05];                                    // por día (primavera, verano, otoño, invierno)
+const GROW = 0.47;                                                       // por día
 const SEED = 0.03;                                                       // lo que traen las corrientes (nunca queda en cero)
 const cache = new WeakMap();
 
@@ -72,7 +71,7 @@ function field(grid) {
 }
 // Lo rico que es cada celda en nutrientes (manchas que cambian de año en año y se corren despacio).
 function fert(grid, s, k, tick) {
-  const cx = k % s.cw, cy = (k / s.cw) | 0, seed = (grid.map?.seed ?? 0) | 0, u = tick / (SEASON_DAYS * TICKS_PER_DAY * 2);
+  const cx = k % s.cw, cy = (k / s.cw) | 0, seed = (grid.map?.seed ?? 0) | 0, u = tick / (PHASE_DAYS * TICKS_PER_DAY * 2);
   const n = smooth(cx / 4 + u * 0.6, cy / 4 - u * 0.3, seed + 5) * 0.65 + smooth(cx / 1.6, cy / 1.6 + u, seed + 9) * 0.35;
   const i = Math.min(grid.w * grid.h - 1, (cy * CELL + 2) * grid.w + cx * CELL + 2), far = s.far[i] || 20;
   const edge = far <= 2 ? 0.5 : far <= 5 ? 0.85 : 1;                    // pegado a la costa la ola lo revuelve: menos
@@ -122,16 +121,15 @@ export function planktonMean(grid) {
   return n ? t / n : 0;
 }
 
-// Cada tanto: crece (más donde hay nutrientes y en primavera), y el viento corre las manchas un poquito.
+// Cada tanto: crece (más donde hay nutrientes), y el viento corre las manchas un poquito.
 export function planktonTick(grid, tick) {
   if (tick % STEP) return;
   const s = field(grid); if (!s) return;
-  const p = grid.critterState.plank, season = grid.season ?? 0, g = GROW[season] * STEP / TICKS_PER_DAY;
+  const p = grid.critterState.plank, g = GROW * STEP / TICKS_PER_DAY;
   for (let k = 0; k < p.length; k++) {
     if (!s.cells[k]) continue;
     const f = fert(grid, s, k, tick), v = p[k], cap = 0.25 + 0.75 * f;
     p[k] = Math.max(SEED * (0.5 + f), Math.min(1, v + g * (0.15 + v) * (1 - v / cap) * (0.4 + f)));
-    if (season === 3 && v > cap * 0.6) p[k] -= 0.01;                    // en invierno, con poca luz, se va muriendo
   }
   if (tick % (STEP * 5) === 0) {                                         // la corriente (con el viento) lleva un poco a la celda de al lado
     const wd = grid.wind ?? windAt(grid, tick), dx = Math.abs(wd.x) > Math.abs(wd.y) ? Math.sign(wd.x) : 0, dy = dx ? 0 : Math.sign(wd.y);

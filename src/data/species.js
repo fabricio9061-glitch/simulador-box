@@ -1,7 +1,7 @@
 import { FOODWEB, preyIn, eats } from './foodweb.js';
 // Valores base por especie. Tiempos en días de juego; velocidades en casillas por tick.
 // herd / pack: viven en grupo y necesitan compañía. guards: la madre defiende a sus crías (daño por golpe).
-// rut: los machos pelean en otoño (astas o cuernos); el que pierde no se aparea por un día.
+// rut: los machos pelean en la época de celo (astas o cuernos); el que pierde no se aparea por un día.
 export const SPECIES = {
   cow: {
     name: 'Vaca', names: { M: 'Toro', F: 'Vaca', youngM: 'Ternero', youngF: 'Ternera' }, diet: 'grass', walk: 0.045, run: 0.085, tameable: true, product: 'milk',
@@ -29,7 +29,7 @@ export const SPECIES = {
   chicken: {
     name: 'Gallina', names: { M: 'Gallo', F: 'Gallina', youngM: 'Pollito', youngF: 'Pollita' }, diet: 'grass', walk: 0.03, run: 0.08, scale: 0.5,
     thirstDays: 2, hungerDays: 2, energyDays: 0.35, napAt: 0.3, alert: 0.5, shelter: 'bush', herd: true, roosts: true, maxHp: 12, maxAgeDays: 60, adultDays: 8, tameable: true, product: 'egg', eggs: true,
-    nocturnal: false, sight: 6, meat: 4, wildWinter: false, fears: ['snake'],   // ave de la selva: no baja el ritmo en invierno como el ciervo; a la víbora la cuida (por los pollitos y los huevos)
+    nocturnal: false, sight: 6, meat: 4, fears: ['snake'],   // a la víbora la cuida (por los pollitos y los huevos)
     berries: true,     // como la gallina silvestre de verdad: semillas, bichos y los frutos que caen de las matas
     gestationDays: 1, restAfterBirth: 1, litter: [1, 3], clutch: [4, 8], twinChance: 0, hatchDays: 3,   // clutch: la silvestre junta varios huevos y los empolla
     colors: ['#f4f1ea', '#c8783a', '#8a5634'], spot: '#d23a3a',
@@ -47,15 +47,15 @@ export const SPECIES = {
     thirstDays: 3, hungerDays: 3, energyDays: 0.6, napAt: 0.3, alert: 0.85, shelter: 'bush', deep: true, guards: 5, maxHp: 40, maxAgeDays: 80, adultDays: 15,
     nocturnal: true, sight: 12, meat: 12, attack: 10, prey: ['rabbit', 'chicken', 'mouse'], meal: 6, berries: true, eatsEggs: true,   // bueno para aves, conejos y roedores; si escasean, come moras
     gestationDays: 8, restAfterBirth: 2, litter: [2, 4], twinChance: 0,   // camadas de 2 a 4 zorritos, una por año (descansa 2 preñeces)
-    condNeeded: 0.6, mateSeasons: [3], breedFed: 0.45,   // se aparean en invierno si vienen comiendo bien (aunque esa noche no estén llenos) y los zorritos nacen en primavera
+    condNeeded: 0.6, mateSeasons: [3], breedFed: 0.45,   // una vez por año (mateSeasons: en qué cuarto del año, world/climate.js), si vienen comiendo bien, aunque esa noche no estén llenos
     colors: ['#d9772b', '#c0622a', '#e08a3c'], spot: '#f4f1ea',
   },
   bear: {
     name: 'Oso', names: { M: 'Oso', F: 'Osa', youngM: 'Osito', youngF: 'Osita' }, diet: 'meat', walk: 0.04, run: 0.1, scale: 1.2,
     thirstDays: 3.5, hungerDays: 6, energyDays: 0.9, napAt: 0.3, alert: 0.7, shelter: 'forest', deep: true, maxHp: 220, maxAgeDays: 200, adultDays: 40,
-    nocturnal: false, sight: 10, meat: 90, attack: 30, prey: ['cow', 'rabbit', 'sheep', 'deer', 'boar', 'pig'], hungryPrey: ['human'], hibernates: true, berries: true, den: true, honey: true, guards: 30,
+    nocturnal: false, sight: 10, meat: 90, attack: 30, prey: ['cow', 'rabbit', 'sheep', 'deer', 'boar', 'pig'], hungryPrey: ['human'], berries: true, den: true, honey: true, guards: 30,
     gestationDays: 25, restAfterBirth: 3, litter: [1, 2], twinChance: 0,
-    condNeeded: 0.6, mateSeasons: [1], winterBirth: 2,   // se aparean en verano y las crías nacen en la osera, unos 2 días entrado el invierno
+    condNeeded: 0.6, mateSeasons: [1], winterBirth: 2,   // las crías nacen en la osera, unos 2 días entrado el último cuarto del año
     colors: ['#6b4a2e', '#5a3c24', '#7d5a3a'], spot: '#3a2616',
   },
   deer: {
@@ -93,8 +93,6 @@ export const SPECIES = {
     name: 'Ratón de campo', names: { M: 'Ratón', F: 'Ratona', youngM: 'Ratoncito', youngF: 'Ratoncita' }, diet: 'grass', walk: 0.035, run: 0.11, scale: 0.32,
     thirstDays: 3, hungerDays: 1.5, energyDays: 0.35, napAt: 0.3, alert: 0.6, shelter: 'bush', maxHp: 6, maxAgeDays: 24, adultDays: 3, bite: 0.25, seeds: true,
     berries: true,     // como el ratón de campo de verdad: semillas, frutos de los arbustos y bichos (grillos, orugas)
-    winterFed: 0.75,   // en invierno crían solo si están bien comidos (como los ratones de campo en un año de mucha semilla)
-    torpor: true,      // con frío y poca comida, dormido en el nido se adormece del todo y casi no gasta (como los ratones de verdad)
     nocturnal: true, sight: 6, meat: 1,
     gestationDays: 1.5, restAfterBirth: 0.3, litter: [3, 5], twinChance: 0,
     breedFed: 0.4, urge: 0.65, mateRest: 0.15, greenWater: 0.8,   // los ratones comen de a poco y crían igual (el macho, a las horas puede de nuevo); el agua la sacan de las semillas tiernas y del rocío
@@ -104,7 +102,7 @@ export const SPECIES = {
   snake: {
     name: 'Serpiente', names: { M: 'Serpiente', F: 'Serpiente', youngM: 'Culebrita', youngF: 'Culebrita' }, diet: 'meat', walk: 0.03, run: 0.07, scale: 0.55,
     thirstDays: 6, hungerDays: 8, energyDays: 0.8, napAt: 0.3, alert: 0.7, shelter: 'bush', maxHp: 22, maxAgeDays: 120, adultDays: 12,
-    nocturnal: false, sight: 7, meat: 3, attack: 14, prey: ['mouse', 'rabbit'], preyYoung: ['chicken'], eatsEggs: true, stealth: 0.35, strike: 1.7, hibernates: true, meal: 2,   // con una presa se llena; una gallina grande no le entra: solo pollitos y huevos
+    nocturnal: false, sight: 7, meat: 3, attack: 14, prey: ['mouse', 'rabbit'], preyYoung: ['chicken'], eatsEggs: true, stealth: 0.35, strike: 1.7, meal: 2,   // con una presa se llena; una gallina grande no le entra: solo pollitos y huevos
     gestationDays: 10, restAfterBirth: 1.4, litter: [2, 3], twinChance: 0, condNeeded: 0.55,   // una puesta por año, si viene comiendo bien (10 días de huevos + 14 de descanso)
     colors: ['#7a5a30', '#6a6a38', '#8a4a2a', '#5a5a48'], spot: '#d8c070',
   },

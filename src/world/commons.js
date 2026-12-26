@@ -2,7 +2,7 @@
 // - Colmenar: un alero de tablas con tres canastos de paja. Las abejas juntan néctar de las flores de alrededor y hacen
 //   miel; el apicultor la cosecha ahumándolas (pican poco). Los enjambres se juntan en los canastos vacíos.
 // - Plaza: empedrado redondo con el fogón en el medio y bancos de troncos. Al atardecer lo prenden con leña del almacén
-//   y la gente se junta a charlar, contar historias, cantar y bailar; en invierno es donde se calientan. La lluvia lo apaga.
+//   y la gente se junta a charlar, contar historias, cantar y bailar; en la tierra nevada es donde se calientan. La lluvia lo apaga.
 // - Taberna: de noche se juntan a tomar hidromiel (de la miel) y cerveza (del trigo), con música. Adentro hace calor.
 import { BUILD, bigKind } from './build.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -11,6 +11,7 @@ import { FARM } from './farm.js';
 import { findPath } from '../ai/pathfinding.js';
 import { canHut, spacious, hutSite } from './housing.js';
 import { canSettle } from './ground.js';
+import { coldFor } from './frost.js';
 import { keepColony, releaseKept, flowersAround, plantFlowers } from './insects.js';
 
 const hourOf = tick => (tick % TICKS_PER_DAY) / TICKS_PER_DAY * 24;
@@ -169,13 +170,13 @@ export function tavernSite(grid, village) {
 // Colmenares (lista para las abejas), el fogón de cada plaza y enjambres que llegan a un colmenar vacío. Devuelve noticias.
 export function commonsSystem(w, grid, villages, tick, rng = Math.random) {
   if (tick % 25) return;
-  const winter = (grid.season ?? 0) === 3, rain = grid.weather === 'rain', hour = hourOf(tick);
+  const rain = grid.weather === 'rain', hour = hourOf(tick);
   for (const v of villages) {                                         // el fogón de la plaza
     const p = plazaOf(w, v);
     if (p == null) continue;
     const st = w.get(p, 'Structure'), store = v.storage != null && w.has(v.storage, 'Inventory') ? w.get(v.storage, 'Inventory') : null;
     const evening = hour >= 17.5 && hour < 22.5;
-    let want = !rain && (evening || (winter && hour >= 7 && hour < 17.5 && someoneNear(w, p, 6)));   // en invierno, de día, si hay quien se caliente
+    let want = !rain && (evening || (hour >= 7 && hour < 17.5 && coldFor(w, grid, p) && someoneNear(w, p, 6)));   // en la tierra nevada, también de día si hay quien se caliente
     if (want && countOf(store, 'wood') <= 0 && !st.lit) want = false;
     if (want) {
       if (!st.lit) { st.lit = true; st.burn = 0; }
@@ -216,12 +217,11 @@ export function commonsSystem(w, grid, villages, tick, rng = Math.random) {
     if (v) log(v, tick, moved ? 'Se perdió el colmenar: las abejas se fueron a vivir a un árbol del bosque' : 'Se perdió el colmenar y las abejas se dispersaron');
   }
   if (grid.hives.some(h => h.dead)) grid.hives = grid.hives.filter(h => !h.dead);
-  if ((grid.season ?? 0) > 1) return;
-  for (const ap of grid.apiaries) {                                   // colmenar vacío: en primavera y verano llega un enjambre
+  for (const ap of grid.apiaries) {                                   // colmenar vacío: llega un enjambre
     const st = w.get(ap.e, 'Structure');
     if (grid.hives.some(h => h.kept && h.apiary === ap.e)) { st.emptySince = null; continue; }
     st.emptySince ??= tick;
-    if (tick - st.emptySince < 1.5 * TICKS_PER_DAY || rng() > 0.1) continue;
+    if (tick - st.emptySince < 1.5 * TICKS_PER_DAY || rng() > 0.05) continue;
     keepColony(grid, ap, 6, 1); st.emptySince = null;
     const v = villages.find(t => (t.id ?? 0) === ap.v);
     if (v) log(v, tick, 'Un enjambre silvestre se instaló en el colmenar');
@@ -239,7 +239,7 @@ export function commonsWant(w, grid, village, store, adults, pending) {
   if (!plazaOf(w, village) && !pending(BUILD.PLAZA) && huts >= 3 && countOf(store, 'stone') >= 8) {
     const s = plazaSite(w, grid, village.center); if (s) return [BUILD.PLAZA, s];
   }
-  if (!alive(w, village.apiary) && !pending(BUILD.APIARY) && huts >= 4 && (grid.season ?? 0) !== 3 && countOf(store, 'wood') >= 8 && flowersNear(grid, village.center) >= 8) {
+  if (!alive(w, village.apiary) && !pending(BUILD.APIARY) && huts >= 4 && countOf(store, 'wood') >= 8 && flowersNear(grid, village.center) >= 8) {
     const s = apiarySite(grid, village.center); if (s) return [BUILD.APIARY, s];
   }
   if (!tavernOf(w, village) && !pending(BUILD.TAVERN) && huts >= 6 && adults >= 8 && countOf(store, 'wood') >= 14 && (alive(w, village.apiary) || countOf(store, 'wheat') >= 30)) {

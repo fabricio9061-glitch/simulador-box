@@ -6,8 +6,8 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite } from './fishing.js';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=364';
-import { wantedGear, wantedRod } from './bow.js?v=364';
+import { wantsBasket } from './basket.js?v=365';
+import { wantedGear, wantedRod } from './bow.js?v=365';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
@@ -51,7 +51,7 @@ export const RECIPES = {
   warrows: { at: 'storage', label: 'Haciendo flechas de madera endurecida al fuego', cost: { wood: 2, feather: 1 }, out: { arrow: 5 }, ticks: 110 },
   rod: { at: 'storage', label: 'Haciendo una caña de pescar: un palo y un hilo', cost: { wood: 1, cord: 1 }, out: { rod: 1 }, ticks: 100 },
   net: { at: 'storage', label: 'Tejiendo una red de pesca', cost: { cord: 3 }, out: { net: 1 }, ticks: 170 },
-  // Abrigos para el invierno: se cosen con aguja de hueso. El de plumón (cuero relleno de plumas) es el más caliente.
+  // Abrigos para el frío: se cosen con aguja de hueso. El de plumón (cuero relleno de plumas) es el más caliente.
   coat: { at: 'storage', label: 'Cosiendo un abrigo de cuero con aguja de hueso', cost: { hide: 2, bones: 1 }, out: { coat: 1 }, ticks: 160 },
   dcoat: { at: 'storage', label: 'Cosiendo un abrigo de plumón (cuero y plumas)', cost: { hide: 1, feather: 4, bones: 1 }, out: { coat: 1 }, ticks: 180 },
   wcoat: { at: 'storage', label: 'Tejiendo un abrigo de lana', cost: { wool: 3, bones: 1 }, out: { coat: 1 }, ticks: 180 },
@@ -125,7 +125,7 @@ export function wantedRecipe(w, village, store, adults) {
   if (wantsBasket(w, village, store)) return 'basket';                  // la pide el que ya no puede cargar más
   const gear = wantedGear(w, village, store, adults);                   // cuchillo, cuerda, arco, flechas, red
   if (gear) return gear;
-  let coats = countOf(store, 'coat');                                    // un abrigo por persona para el invierno
+  let coats = countOf(store, 'coat');                                    // un abrigo por persona para el frío
   for (const e of w.query('Person', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (village.id ?? 0)) {
     if (w.has(e, 'Coat')) coats++;
     coats += countOf(w.get(e, 'Inventory'), 'coat');

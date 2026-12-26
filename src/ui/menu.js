@@ -1,10 +1,10 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=364';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=364';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=364';
-import { medal } from './medals.js?v=364';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=364';
+import { iconURL } from './icons.js?v=365';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=365';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress } from '../core/achievements.js?v=365';
+import { medal } from './medals.js?v=365';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=365';
 import { generateTerrain, classify } from '../world/terrain.js';
 import { RGB, TAG, FIRST_LAND } from '../world/biomes.js';
 
@@ -23,7 +23,7 @@ export function ago(iso) {
   const d = Math.round(m / 1440); return d === 1 ? 'ayer' : `hace ${d} días`;
 }
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
-const facts = s => [`Día ${s.day}`, s.season, s.people ? plural(s.people, 'aldeano', 'aldeanos') : '', s.animals != null ? plural(s.animals, 'animal', 'animales') : ''].filter(Boolean).join(' · ');
+const facts = s => [`Día ${s.day}`, s.people ? plural(s.people, 'aldeano', 'aldeanos') : '', s.animals != null ? plural(s.animals, 'animal', 'animales') : ''].filter(Boolean).join(' · ');
 
 export function buildMenu(el, ui) {
   let screen = null, base = null, tab = 'gfx', draft = null, sure = null, drawT = 0;

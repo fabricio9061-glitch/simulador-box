@@ -18,11 +18,11 @@
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SEASON_DAYS } from './seasons.js';
+import { PHASE_DAYS } from './climate.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=364';
+import { radBorn } from './mutants.js?v=365';
 import { survivedC } from '../ai/inner.js';
 
 // Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.
@@ -95,7 +95,7 @@ function parentsOf(c, list) {
   return [f, m];
 }
 // ---- vida ----
-const YEAR = SEASON_DAYS * 4 * TICKS_PER_DAY;
+const YEAR = PHASE_DAYS * 4 * TICKS_PER_DAY;
 // Cuántos años vive cada una (más o menos: cada individuo, lo suyo).
 const LIFE = { parrot: [20, 6], toucan: [9, 3], sloth: [12, 4], heron: [8, 4], tortoise: [40, 15], owl: [4.8, 2.4], eagle: [6.4, 3.2], vulture: [8, 4], shark: [6.4, 3.2], anteater: [4.8, 2.4], swallow: [3.2, 1.6], monkey: [9, 3], jaguar: [10, 3], caiman: [25, 6],
   crab: [2.6, 0.8], turtle: [14, 4], duck: [4, 2], frog: [3, 1.5], bat: [4, 2], pfish: [3, 2], tadpole: [1, 0.2],

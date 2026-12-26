@@ -1,22 +1,23 @@
 // Los pétalos que caen de los cerezos en flor. Salen de la copa de cada cerezo que se ve en pantalla, se hamacan, los lleva el
 // viento de la isla y se apagan al tocar el suelo (los que ya cayeron los pinta ground.js). Se calculan del reloj, sin estado: el
-// mismo pétalo cae siempre del mismo árbol. En las otras estaciones no hay ninguno.
+// mismo pétalo cae siempre del mismo árbol. Florecen siempre los del cerezal; un cerezo suelto en otro bioma, no.
+import { B } from '../world/biomes.js';
 import { TILE } from './terrain-render.js';
 import { treeAt } from '../world/trees.js';
 import { hash } from '../core/rng.js';
 
 const TONES = ['#d99ab0', '#f0b8cb', '#fbdbe5'], MOST = 260;                // cuántos a la vez, como mucho
-let trees = [], of = null, version = -1;
+let trees = [], of = null, version = -1, mapV = -1;
 function cherries(grid) {
-  if (of === grid && version === grid.treeVersion) return trees;
-  of = grid; version = grid.treeVersion; trees = [];
-  for (let i = 0; i < grid.tree.length; i++) if (grid.tree[i] && treeAt(grid, i)?.[0] === 'cherry') trees.push(i);
+  if (of === grid && version === grid.treeVersion && mapV === grid.map.version) return trees;
+  of = grid; version = grid.treeVersion; mapV = grid.map.version; trees = [];
+  for (let i = 0; i < grid.tree.length; i++) if (grid.tree[i] && grid.map.bio[i] === B.cherry && treeAt(grid, i)?.[0] === 'cherry') trees.push(i);
   return trees;
 }
 
 export function drawPetals(ctx, grid, cam, vw, vh, now, wind) {
   const t = TILE * cam.z;
-  if ((grid.season ?? 0) !== 0 || t < 9 || !grid.tree) return;             // de lejos no se verían
+  if (t < 9 || !grid.tree) return;             // de lejos no se verían
   const size = Math.max(1, Math.round(t / 16)), seen = [];
   for (const i of cherries(grid)) {
     const x = cam.x + (i % grid.w) * t, y = cam.y + ((i / grid.w) | 0) * t;

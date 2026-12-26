@@ -7,9 +7,9 @@ import { CONE_R, SKIRT, CONE_BASE, coneHalf } from '../world/volcano.js';
 import { burst } from '../core/fx.js';
 import { outlined } from './sprites.js';
 import { RGB, FIRST_LAND } from '../world/biomes.js';
-import { snowCover } from '../world/seasons.js';
-import { footBiome } from './mountain.js?v=364';
-import { plateAt, noiseAt } from './lava-texture.js?v=364';
+import { coldAt } from '../world/frost.js';
+import { footBiome } from './mountain.js?v=365';
+import { plateAt, noiseAt } from './lava-texture.js?v=365';
 
 const TX = 8;                                  // puntos por casilla (como el terreno de cerca)
 import { bayer, vnoise, bilerp } from './noise.js';
@@ -182,10 +182,9 @@ export function drawVolcanoes(ctx, grid, cam, now, vw, vh, dark = 0, pick = null
   for (const v of grid.volcanoes ?? []) {                     // conos (encima, la roca de las coladas ya frías)
     const oy = TOPM + 0.5, ox = CONE_R + PAD + 0.5, x = cam.x + (v.x + 0.5 - ox) * t, y = cam.y + (v.y + 0.5 - oy) * t;
     if (x > vw || y > vh || x + 2 * ox * t < 0 || y + (oy + CONE_BASE + 4) * t < 0) continue;
-    const white = snowCover(grid.tickNow ?? 0), put = img => ctx.drawImage(img, x, y, img.width / PX * t, img.height / PX * t);
-    const img = coneImage(grid, v, white >= 1);
+    const put = img => ctx.drawImage(img, x, y, img.width / PX * t, img.height / PX * t);
+    const img = coneImage(grid, v, coldAt(grid, v.x, Math.min(grid.h - 1, v.y + 6)));
     put(img);
-    if (white > 0 && white < 1) { ctx.globalAlpha = white; put(coneImage(grid, v, true)); ctx.globalAlpha = 1; }   // la nieve se junta de a poco
     if (pick === v) { const u = t / PX; ctx.drawImage(ring(img.body), x - u, y - u, (img.width + 2) * u, (img.height + 2) * u); }   // elegido: borde amarillo
   }
   if (layerBox) { const [x, y, w, h] = layerBox; ctx.drawImage(layer, x * TX, y * TX, w * TX, h * TX, cam.x + x * t, cam.y + y * t, w * t, h * t); }   // solo la parte con roca o ceniza

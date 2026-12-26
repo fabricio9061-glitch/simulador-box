@@ -1,14 +1,14 @@
-// Los hechos que miran los logros (core/achievements.js): nacimientos, muertes, casas, reyes, inviernos. Acá solo se mira el mundo, nada cambia.
+// Los hechos que miran los logros (core/achievements.js): nacimientos, muertes, casas, reyes, frío. Acá solo se mira el mundo, nada cambia.
 import { CAUSE, FOODWEB } from '../data/foodweb.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { LIST, flush, has, state, win } from '../core/achievements.js?v=364';
-import { SEASON_DAYS } from './seasons.js';
+import { LIST, flush, has, state, win } from '../core/achievements.js?v=365';
 import { allVillages } from './kingdoms.js';
-import { isCapital, realmId, townsOf } from './realm.js?v=364';
+import { isCapital, realmId, townsOf } from './realm.js?v=365';
 import { BUILD } from './build.js';
+import { coldAt } from './frost.js';
 
-const YEAR = SEASON_DAYS * 4, sum = o => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
+const sum = o => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
 // Cada hecho se cuenta una sola vez por mirada, y solo si algún logro que falta lo pregunta.
 function facts({ world: w, grid, village, stats, params, clock, missing }) {
   const own = !village ? [] : village.godStart != null ? allVillages(village) : townsOf(village, realmId(village)),   // en Modo Dios todos los reinos son obra de quien juega
@@ -42,7 +42,7 @@ function facts({ world: w, grid, village, stats, params, clock, missing }) {
   };
   for (const [k, get] of Object.entries(lazy)) Object.defineProperty(f, k, { get: once(k, get) });
 
-  // Lo que hay que haber visto antes: quién reinaba y cómo empezó el invierno. Va con la partida (stats.feats).
+  // Lo que hay que haber visto antes: quién reinaba y desde cuándo aguantan en la nieve. Va con la partida (stats.feats).
   const reigns = mem.kings ??= {};
   for (const v of village ? allVillages(village) : []) {
     const L = v.leader != null && isCapital(v) && w.has(v.leader, 'Health') ? w.get(v.leader, 'Leader') : null;
@@ -50,9 +50,10 @@ function facts({ world: w, grid, village, stats, params, clock, missing }) {
     f.kings.push(v.leader); reigns[v.id ?? 0] ??= v.leader;
     if (reigns[v.id ?? 0] !== v.leader) f.newKing = true;
   }
-  const day = f.days % YEAR, winter = day >= YEAR - SEASON_DAYS, dead = (of.human?.hambre ?? 0) + (of.human?.frío ?? 0), W = mem.winter;
-  if (winter && !W) mem.winter = { dead, ok: day === YEAR - SEASON_DAYS && f.people >= 8, day: f.days };   // abierto a mitad del invierno, ese no cuenta
-  else if (W && !winter) { f.goodWinter = W.ok && W.dead === dead && f.people >= 8 && f.days - W.day <= SEASON_DAYS + 1; mem.winter = null; }
+  const dead = (of.human?.hambre ?? 0) + (of.human?.frío ?? 0), W = mem.winter, there = own.some(v => v.center && f.peopleOf(v) >= 5 && coldAt(grid, v.center[0], v.center[1]));
+  if (!there) mem.winter = null;
+  else if (!W || W.dead !== dead || W.ok != null) mem.winter = { dead, day: f.days };   // murió alguien: se empieza a contar de nuevo (ok: partidas de cuando había invierno)
+  else f.goodWinter = f.days - W.day >= 6;
   return f;
 }
 

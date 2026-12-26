@@ -1,11 +1,12 @@
 // Piedras y minerales. No son objetos apoyados: los pinta el suelo (cropOf en diggings.js) con la misma roca, el mismo grano y la misma
 // luz que la sierra y las cuevas. Acá se vuelve a poner ese mismo recorte en el orden de quienes caminan, para que el que pasa por detrás
 // quede tapado, y va el destello del oro y de la obsidiana.
+import { coldAt } from '../world/frost.js';
 import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { ORE } from '../world/ores.js';
-import { digOf, rockSprite, underRock, GX } from './ground.js?v=364';
-import { oreFoot, digAt } from './diggings.js?v=364';
+import { digOf, rockSprite, underRock, GX } from './ground.js?v=365';
+import { oreFoot, digAt } from './diggings.js?v=365';
 
 // Las piedras a la vista, para ordenarlas con árboles, animales y casas: lo que pasa por detrás queda tapado (entity-render.js).
 export function oreItems(grid, cam, vw, vh, list) {
@@ -40,11 +41,11 @@ export function underOre(ctx, cam, i, snowy, a) {
   const w = digOf('ore' + i); if (!w) return;
   const s = TILE * cam.z / GX, put = c => c && ctx.drawImage(c, cam.x + w.x0 * s, cam.y + w.y0 * s, c.width * s, c.height * s);
   ctx.globalAlpha = a; put(underRock(w, i, false));
-  if (snowy > 0) { ctx.globalAlpha = a * snowy; put(underRock(w, i, true)); }
+  if (snowy) put(underRock(w, i, true));
   ctx.globalAlpha = 1;
 }
 // only: una sola piedra, la que toca en el orden de dibujo. Sin ella (de lejos) la piedra ya está en el suelo: van solo los destellos.
-export function drawOres(ctx, grid, cam, now, vw, vh, snowy = 0, only = null, fa = 1) {
+export function drawOres(ctx, grid, cam, now, vw, vh, only = null, fa = 1) {
   if (!grid.oreList?.length) return;
   const t = TILE * cam.z, s = t / GX, seed = grid.map.seed ?? 1;
   for (const i of only != null ? [only] : grid.oreList) {
@@ -54,7 +55,7 @@ export function drawOres(ctx, grid, cam, now, vw, vh, snowy = 0, only = null, fa
     if (w) {
       const put = c => ctx.drawImage(c, cam.x + w.x0 * s, cam.y + w.y0 * s, c.width * s, c.height * s);
       ctx.globalAlpha = fa; put(rockSprite(w, false));                          // fa: medio transparente si tapa a alguien (entity-render.js)
-      if (snowy > 0) { ctx.globalAlpha = snowy * fa; put(rockSprite(w, true)); }
+      if (coldAt(grid, tx, ty)) put(rockSprite(w, true));
       ctx.globalAlpha = 1;
     }
     if ((kind === ORE.GOLD || kind === ORE.OBSIDIAN) && cam.z > 1.2) {                                   // destello del oro y del vidrio

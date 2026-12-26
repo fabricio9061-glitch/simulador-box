@@ -304,11 +304,11 @@ export function strike(w, grid, rng, tick, x, y) {
 }
 
 // ---- la lluvia ----
-// Con el cielo limpio empieza a llover (en invierno, a nevar); si ya llovía, despeja. Dura hasta la mañana, cuando el tiempo
-// se sortea de nuevo (seasons.js). Devuelve cómo quedó: 'rain' | 'snow' | 'clear'.
+// Con el cielo limpio empieza a llover (y en la tierra nevada, a nevar); si ya llovía, despeja. Dura hasta la mañana, cuando el tiempo
+// se sortea de nuevo (climate.js). Devuelve cómo quedó: 'rain' | 'clear'.
 export function toggleRain(grid) {
-  const on = grid.weather === 'rain' || grid.weather === 'snow';
-  grid.weather = on ? 'clear' : grid.season === 3 ? 'snow' : 'rain';
+  const on = grid.weather === 'rain';
+  grid.weather = on ? 'clear' : 'rain';
   grid.storm = null; if (!on) grid.dryDays = 0;
   return grid.weather;
 }

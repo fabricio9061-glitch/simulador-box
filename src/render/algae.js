@@ -4,10 +4,9 @@
 import { TILE } from './terrain-render.js';
 import { algaeOf } from '../world/algae.js';
 import { vnoise } from './noise.js';
-import { inWater, waterStamp } from './water.js?v=364';
+import { inWater, waterStamp } from './water.js?v=365';
 
 const h01 = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
-const SEASON = [1, 1, 0.75, 0.35];                                       // en invierno casi no hay
 // Tres plantas, de la sombra a la luz. Bajo el agua el color se apaga y se va al azul, más cuanto más hondo (la base).
 const TONES = [
   [[20, 62, 66], [30, 88, 74], [52, 118, 78], [92, 152, 84]],            // cintas largas (lagos)
@@ -95,7 +94,7 @@ export function drawAlgae(ctx, grid, cam, vw, vh, timeMs) {
   if (!grid.lakeId || !grid.lakes) return;
   const t = TILE * cam.z;
   if (t < 6) return;
-  const near = lightOf(grid), lvl = new Map(), sea0 = SEASON[grid.season ?? 0] ?? 1, w = grid.w, img = clumps(), seed = (grid.map.seed ?? 1) + 611;
+  const near = lightOf(grid), lvl = new Map(), sea0 = 1, w = grid.w, img = clumps(), seed = (grid.map.seed ?? 1) + 611;
   const px = t / 16, sw = Math.ceil(SW * px), sh = Math.ceil(SH * px);
   ctx.imageSmoothingEnabled = false;
   for (const i of lightAll) {

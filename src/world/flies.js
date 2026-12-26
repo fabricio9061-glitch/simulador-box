@@ -1,25 +1,22 @@
-// Moscas: cada una es un individuo con su vida (nace de un huevo, come, pone huevos, se muere de vieja, de frío, de
+// Moscas: cada una es un individuo con su vida (nace de un huevo, come, pone huevos, se muere de vieja, de
 // hambre o porque alguien se la come). Nada de enjambres de números.
 // · Dónde viven: sobre un cadáver (comen la carne y ponen ahí los huevos), alrededor del ganado (le chupan sudor y
 //   sangre) y en la orilla de las lagunas, donde sus larvas crecen en el agua comiendo algas (son las nubecitas de
 //   mosquitos que cazan las ranas, las golondrinas y los murciélagos).
 // · Comen solo lo que hay: carne de un cadáver (se gasta), néctar de una flor (se gasta) o la sangre de un animal.
-// · En invierno los adultos se mueren de frío; los huevos puestos en otoño pasan el frío como pupas y salen en primavera.
 // · La hembra se aparea una sola vez, cerca de donde nació, y guarda el esperma para todas sus posturas (como los
 //   mosquitos). Antes de poner, "prueba" el agua: si no tiene algas para las larvas o ya está llena de larvas, se va
 //   volando a otra laguna (la encuentra por el olor y la humedad del agua) y pone allá.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SEASON_DAYS } from './seasons.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { ringOf } from './critters.js';
 import { eatAlgae, algaeOf } from './algae.js';
 import { settle, takesCover, rainHit, shelter, overWater } from './fly-water.js';
 
-const DAY = TICKS_PER_DAY, YEAR = SEASON_DAYS * 4 * DAY;
+const DAY = TICKS_PER_DAY;
 const GRAZERS = new Set(['cow', 'sheep', 'goat', 'deer', 'boar', 'pig', 'cerdoli']);
 const sexOf = rng => (rng() < 0.5 ? 'M' : 'F');
-const nextSpring = (tick, rng) => (Math.floor(tick / YEAR) + 1) * YEAR + Math.floor((0.5 + rng() * 2) * DAY);
 
 export function newFly(x, y, tick, rng, home = null, extra = {}) {
   return { k: 'fly', x, y, z: 0.5, s: 'buzz', t: 0, home, sex: sexOf(rng), born: tick, dies: tick + (4 + rng() * 4) * DAY, ph: rng() * 6, ox: 0, oy: 0, oz: 0.5, ...extra };
@@ -131,7 +128,6 @@ const move = (b, tx, ty, tz, v) => {
 // Cada tick, cada mosca.
 export function flyStep(w, grid, rng, b, tick, env) {
   if (tick > b.dies) { die(b, 'vejez'); return; }
-  if (env.season === 3 && rng() < 0.003) { die(b, 'frío'); return; }
   const shore = b.home?.t === 'shore';
   if (!env.wet) b.rainAt = null;
   if (env.rain) rainHit(b, rng);
@@ -188,7 +184,7 @@ export function flyLife(w, grid, rng, tick, env) {
   const larvae = new Map();                                              // larvas que ya hay en cada lugar (huevos puestos que todavía no salieron)
   for (const e of eggs) if (!e.done) { const k = homeKey(e.home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + e.n); }
   const snap = o => (o?.mi ? { e: o.e, mi: o.mi, gen: o.gen ?? 0 } : null);
-  if (env.season !== 3) for (const b of flies) {
+  for (const b of flies) {
     if (b.sex !== 'F' || tick - b.born < DAY * 0.5) continue;
     if (!b.sp) {                                                         // se aparea una vez, con un macho de la misma nubecita, y guarda el esperma
       if (!b.home || rng() > 0.2) continue;
@@ -206,17 +202,17 @@ export function flyLife(w, grid, rng, tick, env) {
       }
       if (L) { const at = shoreSpot(grid, rng, L, b.home.x, b.home.y, 8); if (at) b.lay = at; }
     }
-    const late = env.season === 2 && Math.floor(tick / DAY) % SEASON_DAYS >= 3, home = b.lay ?? b.home;
+    const home = b.lay ?? b.home;
     const n = 10 + Math.floor(rng() * 12);
-    eggs.push({ x: home.t === 'shore' ? home.x : b.x, y: home.t === 'shore' ? home.y : b.y, n, home: home.t === 'shore' ? { ...home } : { t: home.t, e: home.e }, at: late ? nextSpring(tick, rng) : tick + Math.floor((0.7 + rng() * 0.6) * DAY), par: [snap(b), b.sp?.mi ? b.sp : snap(b)].filter(Boolean) });
+    eggs.push({ x: home.t === 'shore' ? home.x : b.x, y: home.t === 'shore' ? home.y : b.y, n, home: home.t === 'shore' ? { ...home } : { t: home.t, e: home.e }, at: tick + Math.floor((0.7 + rng() * 0.6) * DAY), par: [snap(b), b.sp?.mi ? b.sp : snap(b)].filter(Boolean) });
     const k = homeKey(home); if (k) larvae.set(k, (larvae.get(k) ?? 0) + n);
     b.layAt = tick + Math.floor(0.8 * DAY); b.vf -= 0.15; b.lay = null; b.moved = 0; b.why = null;
   }
-  if (env.season <= 2 && !flies.length && !eggs.length && tick - (bl.flyCame ?? -1e9) > 2 * DAY) {   // no queda ninguna: llegan algunas de los campos de alrededor
+  if (!flies.length && !eggs.length && tick - (bl.flyCame ?? -1e9) > 2 * DAY) {   // no queda ninguna: llegan algunas de los campos de alrededor
     bl.flyCame = tick;
     for (let k = 0; k < 10; k++) { const p = { x: rng() * grid.w, y: rng() * grid.h }, h = findHome(w, grid, p, rng, 1e9), at = homePos(w, grid, h); if (at) bugs.push(newFly(at[0], at[1], tick, rng, h, { sex: k % 2 ? 'M' : 'F' })); }
   }
-  if (env.season === 3 || !eggs.length) return;
+  if (!eggs.length) return;
   const have = new Map();                                                // moscas que ya viven en cada lugar
   for (const f of flies) { const k = homeKey(f.home); if (k) have.set(k, (have.get(k) ?? 0) + 1); }
   for (const e of eggs) {

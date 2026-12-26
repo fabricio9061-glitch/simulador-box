@@ -18,7 +18,7 @@ const isTree = k => k >= WILD.birch;
 export function wasteLife(grid, rng, tick) {
   const map = grid.map, { rad, wild } = map;
   if (tick % HALF || (!rad && !wild)) return;
-  const W = grid.w, n = W * grid.h, s = map.seed ?? 0, winter = (grid.season ?? 0) === 3, day = tick % TICKS_PER_DAY === 0;
+  const W = grid.w, n = W * grid.h, s = map.seed ?? 0, day = tick % TICKS_PER_DAY === 0;
   if (!rad) { map.wild = null; map.radDays = null; grid.treeVersion++; return; }
   const age = map.radDays ??= new Uint8Array(n), wl = map.wild ??= new Uint8Array(n);
   let trees = false;
@@ -34,7 +34,7 @@ export function wasteLife(grid, rng, tick) {
     if (stood || fell) {
       if (fell && grid.snag?.[i]) grid.treeCutUntil[i] += HALF * 0.75;        // la madera muerta casi no se pudre: faltan los hongos y los bichos que la deshacen
       if (wl[i]) wl[i] = 0;
-      if (d < FROM.tree || winter || rng() > 0.03 || !treeAt(grid, i)) continue;
+      if (d < FROM.tree || rng() > 0.03 || !treeAt(grid, i)) continue;
       if (stood && !cutTree(grid, i, tick)) continue;
       wl[i] = valueNoise(x / 6, y / 6, s + 171) + rng() * 0.3 > 0.66 ? WILD.pine : WILD.birch;
       grid.planted[i] = wl[i] === WILD.pine ? 3 : 2; grid.cleared[i] = 0; grid.treeCutUntil[i] = tick + SAPLING_TICKS; if (grid.snag) grid.snag[i] = 0;
@@ -42,8 +42,8 @@ export function wasteLife(grid, rng, tick) {
     }
     if (wl[i] || !herbFree(grid, i) || [1, -1, W, -W].some(q => map.bio[i + q] < FIRST_LAND)) continue;   // al borde del agua, no: ahí se ve arena
     const trunk = grid.tree[i - 1] || grid.tree[i + 1] || grid.tree[i - W] || grid.treeCutUntil[i - 1] || grid.treeCutUntil[i + 1] || grid.treeCutUntil[i - W], r = rng();
-    if (trunk && r < 0.12) { const q = rng(); wl[i] = q < 0.3 ? WILD.litter : d >= FROM.caps && !winter && q < 0.65 ? WILD.caps : WILD.crust; }
-    else if (!winter && d >= FROM.worm && !grid.tree[i + W] && hash(x, y, s + 173) < 0.6 && r < (valueNoise(x / 5, y / 5, s + 172) - 0.45) * 0.4) wl[i] = WILD.worm;
+    if (trunk && r < 0.12) { const q = rng(); wl[i] = q < 0.3 ? WILD.litter : d >= FROM.caps && q < 0.65 ? WILD.caps : WILD.crust; }
+    else if (d >= FROM.worm && !grid.tree[i + W] && hash(x, y, s + 173) < 0.6 && r < (valueNoise(x / 5, y / 5, s + 172) - 0.45) * 0.4) wl[i] = WILD.worm;
   }
   if (trees) grid.treeVersion++;
 }
