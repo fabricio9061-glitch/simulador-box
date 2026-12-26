@@ -320,6 +320,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Lo que lleva puesto o cargado** se pinta dentro del cuerpo (`outfit` en `entity-render.js`), nunca como rectángulos encima.
 - **Los viejos** encanecen.
 - **Pelea y arco** (v345, `rig-human.js`): la piña es un gesto de 9 ticks que marca la simulación (`brain.swing`), no el reloj; con la guardia alta entre golpe y golpe. El moretón es un ojo morado y la mejilla hinchada, y dura día y medio. El arco va cruzado en la espalda con las plumas a la vista; tensado, la cuerda hace una V. La postura de tirar es `bow`; la de cabeza baja, `head`.
+- **Juntar** (v351, `harvest` en `rig-human.js`): seis gestos, `reach` (en puntas de pie, a la rama), `pluck` (a la altura de las manos), `stoop` (agachado), `pole` (vara con gancho, lienzo de 48x72), `hack` (corta el tallo) y `smoke` (ahúma el panal). Qué gesto lleva cada cosa está en `HOW` (`entity-render.js`); una planta nueva sin gesto usa `reach`. El gesto dura lo que tarda en salir cada fruta (`job.per`) y la de la mano es la que se acaba de descontar; a más de x3 va con el reloj. La bolsa (`bag`) muestra lo que hay en el inventario, y el cacho de bananas va al hombro (`bunch`). El que junta se ordena delante de su árbol (`front`): detrás de la copa transparente el gesto no se leía.
 - **El espantapájaros** (`render/scarecrow.js`) usa el grano de la gente, medio punto de los edificios.
 
 ## Muertos, fuego y noche

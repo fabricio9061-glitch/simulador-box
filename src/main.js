@@ -805,7 +805,7 @@ function paintWorld() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
   const now = performance.now();
-  grid.tickAlpha = clock.alpha;                          // para dibujar lo que nada entre un paso y el siguiente
+  grid.speed = clock.speed; grid.tickAlpha = clock.alpha;                          // para dibujar lo que nada entre un paso y el siguiente
   syncWater(map, params.sea, grid);
   drawOpenWater(ctx, cam, now, vw, vh);
   const land = c => { ctx.imageSmoothingEnabled = cam.z < 1; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(c, cam.x, cam.y, map.W * TILE * cam.z, map.H * TILE * cam.z); ctx.imageSmoothingEnabled = false; };   // de lejos, achicado suave

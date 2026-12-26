@@ -25,6 +25,7 @@ import { beastBody, beastFrame, hasBody, swimCut } from './beasts.js?v=349';
 import { bodyState } from '../ai/vitality.js';
 import { panting, shivering } from '../ai/herd.js';
 import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from './plants.js?v=349';
+import { GOOD_COLOR } from '../data/harvest.js';
 import { humanRig, humanFar } from './rig-human.js?v=349';
 import { dressed } from './realm-cloth.js?v=349';
 import { drawFlag } from './flags.js?v=349';
@@ -165,7 +166,12 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     for (const c of grid.critters ?? []) if (CRITTERS.sortedCritter(grid, c)) list.push({ critter: c, x: c.x, y: c.y - 0.15 });
   }
   const FOOT = 0.2;                                                            // se ordena por los pies (dibujados 0.35 más abajo), contra el pie de cada cosa menos 0.15
-  const yOf = e => (typeof e === 'object' ? e.y : posOf(e).y + (w.has(e, 'Species') ? w.get(e, 'Mover')?.aloft ? 3 : FOOT : 0));   // en el aire: delante de todo lo que tiene al lado
+  const front = new Map();                                                     // el que junta de un árbol o una mata se ve entero, delante de la copa: si no, no se ve qué hace
+  if (grid && cam.z >= HD_Z) for (const e of list) {
+    const j = typeof e !== 'object' && w.has(e, 'Person') && !w.get(e, 'Mover')?.path.length ? w.get(e, 'Brain')?.job : null; if (!pluckAct(j)) continue;
+    const row = j.hv ? Math.floor(j.hv.y) : ((j.type === 'Forage' ? j.bush : j.tile) / grid.w) | 0; front.set(e, row + 0.87);
+  }
+  const yOf = e => (typeof e === 'object' ? e.y : Math.max(front.get(e) ?? 0, posOf(e).y + (w.has(e, 'Species') ? w.get(e, 'Mover')?.aloft ? 3 : FOOT : 0)));   // en el aire: delante de todo lo que tiene al lado
   list.sort((a, b) => yOf(a) - yOf(b));                                       // los de abajo tapan a los de arriba
   // Quién está detrás de una copa, de una mata o de una piedra: se vuelve medio transparente para que se lo vea (no lo "pisa").
   // Solo por animales y aldeanos: una mata detrás de la copa no cuenta, si no el árbol queda transparente para siempre.
@@ -173,7 +179,7 @@ export function drawEntities(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   hidden.clear();
   if (grid && cam.z >= HD_Z) {
     const addH = (x, y, ord, wide = 0.3) => { const k = Math.floor(x) + Math.floor(y) * 4096; let a = hidden.get(k); if (!a) hidden.set(k, a = []); a.push(x, y, ord, wide); };
-    for (const e of list) if (typeof e !== 'object' && w.has(e, 'Species') && !w.has(e, 'Structure') && !w.get(e, 'Brain')?.inDen && (!w.get(e, 'Brain')?.inside || e === selected)) { const q = posOf(e); addH(q.x, q.y, yOf(e), bodyW(e)); }
+    for (const e of list) if (typeof e !== 'object' && w.has(e, 'Species') && !w.has(e, 'Structure') && !w.get(e, 'Brain')?.inDen && (!w.get(e, 'Brain')?.inside || e === selected)) { const q = posOf(e); addH(q.x, Math.max(q.y, front.get(e) ?? 0), yOf(e), bodyW(e)); }
     // Lo que está en su nido o en una rama se dibuja delante de la copa: no la aclara. Tampoco un murciélago guardado, que no se ve.
     for (const c of grid.critters ?? []) if (!c.gone && !CRITTERS.isAir(c) && (c.z ?? 0) < 0.6 && c.k !== 'ring' && c.k !== 'pfish' && c.k !== 'tadpole') addH(c.x, c.y, CRITTERS.sortedCritter(grid, c) ? c.y - 0.15 : c.z > 0.12 || c.climb || c.cp != null || c.s === 'roost' || c.s === 'hib' || c.s === 'hole' ? null : -1);   // -1: se dibuja antes que todo, siempre queda debajo
   }
@@ -560,7 +566,24 @@ function drawTree(ctx, cam, it, timeMs, grid) {
 function outfit(w, e, brain) {
   const sol = w.get(e, 'Soldier'), job = brain?.job, inv = w.get(e, 'Inventory')?.items;
   const load = job?.type === 'Caravan' && job.phase !== 'load' ? 'pack' : job?.type === 'Fodder' && job.phase === 'carry' ? 'grass' : job?.type === 'HuntGame' && job.phase === 'home' ? 'game' : null;
-  return { helm: !!sol, crown: w.has(e, 'Leader') ? (w.get(e, 'Leader').rank === 'gov' ? 2 : 1) : 0, sword: !!sol?.weapon && sol.weapon !== 'lanza', lance: sol?.weapon === 'lanza', load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0 };
+  return { bag: load ? null : bagOf(job, inv), helm: !!sol, crown: w.has(e, 'Leader') ? (w.get(e, 'Leader').rank === 'gov' ? 2 : 1) : 0, sword: !!sol?.weapon && sol.weapon !== 'lanza', lance: sol?.weapon === 'lanza', load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0 };
+}
+// La bolsa de juntar: se ve mientras cosecha y mientras lleve fruta, bayas u hojas encima, llena según cuánto tenga.
+const GATHERED = ['berries', ...Object.keys(GOOD_COLOR).filter(k => k !== 'oil')];
+function bagOf(job, inv) {
+  let item = null, n = 0;
+  if (inv) for (const k of GATHERED) if ((inv[k] ?? 0) > n) { n = inv[k]; item = k; }
+  if (item === 'banana' && n >= 3) return { item, n: 3, bunch: true };      // el cacho entero va al hombro
+  if (item && n >= 1) return { item, n: n < 3 ? 1 : n < 6 ? 2 : 3 };
+  return pluckAct(job) && job.item !== 'banana' && job.type !== 'Honey' ? { item: job.item ?? 'berries', n: 0 } : null;
+}
+// Cómo se junta cada cosa: estirándose hasta la rama, a la altura de las manos, agachado, con una vara, o cortando el tallo.
+const HOW = { coconut: 'pole', date: 'pole', pitaya: 'pole', banana: 'hack', sunseed: 'pluck', tuna: 'pluck', cotton: 'stoop', chamomile: 'stoop', mint: 'stoop', aloe: 'stoop', biznaga: 'stoop' };
+function pluckAct(job) {
+  if (job?.type === 'PickFruit') return job.next ? HOW[job.item] ?? 'reach' : null;
+  if (job?.type === 'Forage') return job.next ? 'pluck' : null;
+  if (job?.type === 'Honey') return !job.t ? null : job.t < 50 ? 'smoke' : job.hv.kept ? 'pluck' : 'reach';
+  return null;
 }
 function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, grid, picked, wear) {
   const next = mover?.path[0];
@@ -576,6 +599,12 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
   else if (job?.type === 'Brawl' && !next) doing = job.phase === 'fight' ? 'guard' : job.act ?? null;
   else if (job?.type === 'PartFight' || job?.type === 'Shoot' || job?.type === 'ShootBird') doing = next ? null : job.act ?? null;
   if (doing === 'bow') workAt = Math.min(0.99, Math.max(0, tk - job.aimAt) / 12.5);          // 0,8: la suelta
+  const picks = !next && pluckAct(job);
+  if (picks) {                                                             // el gesto va con cada fruta que sale; a mucha velocidad, con el reloj
+    doing = picks; p.dir = 'side';
+    if (job.hv) p.face = Math.sign(job.hv.x + 0.5 - p.x) || p.face;
+    if (job.per && picks !== 'hack' && (grid?.speed ?? 1) <= 3) workAt = Math.min(0.999, Math.max(0, 1 - (job.next - tk) / job.per));
+  }
   const spear = wear.lance || (w.get(e, 'Spear')?.uses ?? 0) > 0 || (job?.type === 'HuntGame' && w.has(e, 'Soldier'));
   if (act && job.tile >= 0 && W && job.type !== 'Brawl') p.face = Math.sign((job.tile % W) + 0.5 - p.x) || p.face;   // trabajando: de costado, mirando a la obra
   const face = p.face ?? 1, a = brain?.aware, tick = grid?.tickNow ?? 0;
@@ -591,7 +620,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     const at = x => { x = Math.min(Wd - 1.001, Math.max(0, x - 0.5)); const i = Math.floor(x), f = x - i; return E[yy * Wd + i] * (1 - f) + E[yy * Wd + Math.min(Wd - 1, i + 1)] * f; };
     slope = (at(rx + 0.6) - at(rx - 0.6)) / 1.2 * 5.5 * face;
   }
-  return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', held: !!mover?.aloft, act: mover?.aloft ? null : doing, workAt, bruise: !!B, reel: !!B && tk >= B.at && tk - B.at < 6, bow: w.has(e, 'Bow'), run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
+  return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', held: !!mover?.aloft, act: mover?.aloft ? null : doing, workAt, bruise: !!B, reel: !!B && tk >= B.at && tk - B.at < 6, pluck: picks ? { item: job.item ?? (job.hv ? 'honey' : 'berries'), got: job.got > 0, ate: !!job.ate } : null, bow: w.has(e, 'Bow'), run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
     tired, tense: mood?.stress ?? 0, lookAt, slope, pick: picked, seed: (e * 0.6180339) % 1, fps: 30, spear: spear && !wear.load, sneak: !!mover?.sneak && !mover?.run, ...wear });
 }
 // Aldeano 32x32: mira hacia donde camina (4 direcciones) y anima el trabajo (talar, picar, martillar).

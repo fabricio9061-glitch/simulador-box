@@ -890,10 +890,10 @@ export const VILLAGER_JOBS = {
       const { grid, w, tick } = ctx, inv = w.get(e, 'Inventory'), at = closeIn(ctx, e, bushFood(grid, job.bush), job);   // al costado de la mata, con las manos en las ramas
       if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
       if (tick < job.next) return 'RUNNING';
-      job.next = tick + Math.round(12 * pace(w, e, 'gather'));
+      job.next = tick + (job.per = Math.round(12 * pace(w, e, 'gather')));   // per: lo que dura el gesto (render/entity-render.js)
       if (grid.berries[job.bush] < 1) return 'DONE';
       grid.berries[job.bush] -= 1; job.got = 1;
-      const n = w.get(e, 'Needs');
+      const n = w.get(e, 'Needs'); job.ate = n.hunger < 0.35;
       if (n.hunger < 0.35) n.hunger = Math.min(1, n.hunger + BERRY_FOOD);   // con mucha hambre se la come
       else if (!put(inv, 'berries', 1)) return 'DONE';
       if (ctx.rng() < 0.2) put(inv, 'seeds', 1);
@@ -926,7 +926,7 @@ export const VILLAGER_JOBS = {
       if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
       if (tick < job.next) return 'RUNNING';
       const first = !job.next;
-      job.next = tick + Math.round((p.stalk ? 60 : 13) * pace(w, e, 'gather'));
+      job.next = tick + (job.per = Math.round((p.stalk ? 60 : 13) * pace(w, e, 'gather')));
       if (first) return 'RUNNING';
       const n = w.get(e, 'Needs'), take1 = () => { if (grid.fruit[i] < 1) return false; grid.fruit[i] -= 1; return true; };
       if (ctx.rng() < 0.4) burst(mx, my - (p.tree ? 0.9 : 0.1), 'leaf', ctx.rng);
@@ -935,9 +935,9 @@ export const VILLAGER_JOBS = {
         if (c) { plus(mx, my - 1, c, p.item); practice(ctx, e, 'gather', 0.03); job.got += c; grid.fruit[i] = 0; cutTree(grid, i, tick, 2); }
         return c ? 'DONE' : 'FAIL';
       }
-      if (GOOD_FOODS[p.item] && n.hunger < 0.35 && grid.fruit[i] >= 1) { take1(); n.hunger = Math.min(1, n.hunger + GOOD_FOODS[p.item]); n.thirst = Math.min(1, (n.thirst ?? 1) + 0.04); job.got++; return 'RUNNING'; }   // con hambre, se la come ahí mismo
+      if (GOOD_FOODS[p.item] && n.hunger < 0.35 && grid.fruit[i] >= 1) { take1(); n.hunger = Math.min(1, n.hunger + GOOD_FOODS[p.item]); n.thirst = Math.min(1, (n.thirst ?? 1) + 0.04); job.got++; job.ate = true; return 'RUNNING'; }   // con hambre, se la come ahí mismo
       if (total(inv) >= inv.cap || !take1()) { if (job.got) plus(mx, my - 1, job.got, p.item); return job.got ? 'DONE' : 'FAIL'; }
-      put(inv, p.item, 1); job.got++;
+      put(inv, p.item, 1); job.got++; job.ate = false;
       if (ctx.rng() < 0.3) practice(ctx, e, 'gather', 0.01);
       return 'RUNNING';
     },
