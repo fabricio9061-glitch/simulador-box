@@ -49,6 +49,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Plantarse, ayudar al atacado y los guardias contra cualquier animal | `ai/stand.js` (v347), tarea `Stand`. `attackers` junta a todos los que atacan a una persona o al ganado; una especie nueva entra sola. `Defend` (`villager-jobs.js`) sigue para lobos y osos que rondan y para la guerra |
 | El cocodrilo que arrastra su presa al agua, o sale a buscarla | `world/croc-haul.js`. Un cuerpo que alguien arrastra anota su lugar anterior en `car.pull`, y así `entity-render.js` lo mueve parejo |
 | Oler y desenterrar nidos | `ai/jobs/dig-nest.js` |
+| Cuánto carga cada aldeano | `world/basket.js`: cambia `Inventory.cap` (8 o 16). Una tarea nueva mira `inv.cap`, nunca un 8 escrito a mano |
 | Aldeanos | `ai/human-mind.js`, `ai/bedtime.js` (el sueño: `bedtime` corre al final de `think` y pone por debajo de `Rest` lo que puede esperar; una tarea nueva que no pueda esperar va en su lista `URGENT`), `ai/jobs/villager-jobs.js`, `world/tasks.js` |
 
 ### Dónde está cada parte del dibujo

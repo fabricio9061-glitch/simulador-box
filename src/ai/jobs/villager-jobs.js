@@ -31,23 +31,24 @@ import { patientFor, DISEASES } from '../../world/disease.js';
 import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
-import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=352';
+import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=353';
 import { mindOf } from '../mind.js';
-import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=352';
+import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=353';
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
 import { coalForge } from '../../world/coal-mine.js';
 import { digQuarry, foundNone, tookSome } from '../../world/quarry.js';
 import { HOES, hoeOf, canTill, takeHoe, returnHoe, keepMadeHoe } from '../../world/hoe.js';
+import { grabBasket, unloaded, keepBasket } from '../../world/basket.js?v=353';
 import { hiveForHarvest, honeyToTake, stirHive } from '../../world/insects.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
 const ITEM_COLOR = { mead: '#f2b632', beer: '#e8c070', honey: '#f2b632', wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c', ...GOOD_COLOR };
-const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada de hueso', whoe: 'azada de madera', ihoe: 'azada de hierro', egg: 'huevo', spear: 'lanza', knife: 'cuchillo', bow: 'arco', arrow: 'flecha', net: 'red', bones: 'hueso', feather: 'pluma', coat: 'abrigo', ...GOOD_ONE };
+const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada de hueso', whoe: 'azada de madera', ihoe: 'azada de hierro', egg: 'huevo', spear: 'lanza', knife: 'cuchillo', bow: 'arco', arrow: 'flecha', net: 'red', basket: 'cesta', bones: 'hueso', feather: 'pluma', coat: 'abrigo', ...GOOD_ONE };
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
-import { grabAt } from '../../world/encroach.js?v=352';
-import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=352';
+import { grabAt } from '../../world/encroach.js?v=353';
+import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=353';
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, BUILD } from '../../world/build.js';
@@ -425,7 +426,7 @@ export const VILLAGER_JOBS = {
         if (--job.left > 0) return 'RUNNING';
         job.act = null;
         const inv = w.get(e, 'Inventory');
-        if (!job.loaded) { job.cap0 = inv.cap; inv.cap = (inv.cap ?? 8) * 2; job.loaded = true; }   // la presa se carga al hombro: lleva el doble
+        if (!job.loaded) { job.cap0 = inv.cap; inv.cap = (inv.cap ?? 8) + 8; job.loaded = true; }   // la presa se carga al hombro: lleva 8 más
         const knife = hasKnife(w, e); wearKnife(w, e); pullArrows(w, e, job, rng);
         if (!c.parts) { c.parts = partsOf(w, P); if (knife && c.parts.hide) c.parts.hide++; }   // con filo el cuero sale entero
         // cuero, huesos, grasa, plumas, lana: lo que no entra queda para el próximo viaje
@@ -1020,7 +1021,9 @@ export const VILLAGER_JOBS = {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
       const { w } = ctx, inv = w.get(e, 'Inventory'), st = w.get(e, 'Home').storage;
+      const n = total(inv);
       for (const item of Object.keys(inv.items)) put(w.get(st, 'Inventory'), item, take(inv, item, countOf(inv, item)));
+      unloaded(w, e, n, w.get(st, 'Inventory'), ctx.grid);                 // se gasta la cesta, o agarra una si la necesita
       takeNet(w, e, w.get(st, 'Inventory'));                               // el que pesca se lleva la red
       if (hoeOf(w, e) && w.get(e, 'Brain').task !== 'farmer') returnHoe(w, e, w.get(st, 'Inventory'), ctx.village);   // ya no trabaja el campo: deja la azada para otro
       return 'DONE';
@@ -1045,6 +1048,7 @@ export const VILLAGER_JOBS = {
       if (!arrived(ctx, e)) return 'RUNNING';
       if (ctx.tick < job.next) return 'RUNNING';
       job.next = ctx.tick + 15;
+      if (job.from === ctx.w.get(ctx.w.get(e, 'Home')?.storage, 'Inventory')) grabBasket(ctx.w, e, job.from, ctx.grid);   // ya que está en el almacén
       const n = ctx.w.get(e, 'Needs');
       const b = ctx.w.get(e, 'Brain');                                       // lo que se echa a perder primero, pero cada uno con sus gustos
       const item = EAT_ORDER.filter(f => countOf(job.from, f) > 0).map((f, i) => [f, i * 0.15 - (HUMAN_FOODS[f] && b ? taste(b, f, 'human') - 1 : 0) * 0.6]).sort((a, c) => a[1] - c[1])[0]?.[0];
@@ -1267,7 +1271,7 @@ export const VILLAGER_JOBS = {
       else for (const [k, n0] of Object.entries(r.out)) {
         const n = n0 * (job.twice ? 2 : 1);
         const at = ctx.village?.[r.at], into = r.into && at != null && ctx.w.has(at, 'Inventory') ? ctx.w.get(at, 'Inventory') : ctx.w.get(e, 'Inventory');   // la bebida queda en las barricas de la taberna
-        const kept = keepMadeHoe(ctx.w, e, k) ? 1 : 0; if (n > kept) put(into, k, n - kept);                    // la azada recién hecha se la queda en la mano
+        const kept = keepMadeHoe(ctx.w, e, k) || keepBasket(ctx.w, e, k, ctx.grid) ? 1 : 0; if (n > kept) put(into, k, n - kept);                    // la azada o la cesta recién hecha se la queda
         const [x, y] = posF(ctx.w, e); plus(x, y - 1, n, k);
       }
       job.done = true;
