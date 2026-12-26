@@ -339,13 +339,18 @@ function sideView(P, B, st, o, q) {
   if (Ph.hair && !q.behind) hairChain(P, st, Ph.hair, crouch);
   R(shX - 1, shY - 2, 3, 2, P.skin[2]); if (st.hair === 'bun' && F) bun(P, q.behind ? hx + 8 : hx - 1, hy + 2);
   face(P, st, o, 'side', hx, hy, { flip: q.behind, bl: q.bl || o.reel, up: q.lookUp > 0.5 || LOOKUP.has(act) ? 1 : 0 });
-  if (o.bag && !o.load) o.bag.bunch ? bunch(shX - 4, shY - 3) : bag(o.bag, hipX - 3, hipY - 1, shX + 1, shY);
+  if (o.bag && !o.load) {
+    if (o.bag.bunch) bunch(shX - 4, shY - 3);
+    if (o.bag.basket) act && !HARVEST.has(act) ? basket(o.bag, hipX - 9, B.ank - 3) : basket(o.bag, hipX - 3, hipY, shX + 1, shY);
+    else if (!o.bag.bunch) bag(o.bag, hipX - 3, hipY - 1, shX + 1, shY);
+  }
   if (o.sword && !act) sword(hipX - 1, hipY - 1);
   if (o.load === 'game') game(shX - 5, shY - 2, o);
   if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, false);
   else if (HARVEST.has(act)) harvest(P, B, shX, shY, hipX, hipY, hx, hy, act, work, o.pluck);
   else if (act === 'punch' || act === 'guard' || act === 'shake') fists(P, B, shX, shY, act, work);
   else if (act === 'bow') drawnBow(P, B, shX, shY, work);
+  else if (act === 'weave') weaving(P, B, shX, shY, work, o.woven);
   else if (act === 'thrust') thrust(P, B, shX, shY, work);
   else if (act === 'knife') knife(P, B, shX, shY, work);
   else if (act) tool(P, B, shX, shY, work, act);
@@ -376,8 +381,8 @@ function hairChain(P, st, H, crouch) {                                      // e
 }
 function bun(P, x, y) { const C = P.face; R(x - 1, y, 2, 3, C.h); R(x, y - 1, 1, 5, C.h); R(x - 1, y, 2, 1, C.H); R(x - 1, y + 2, 2, 1, C.g); }
 // Sin herramienta: arrodillado con la cara entre las manos (tiembla al llorar), parado con las manos juntas, o tapándose la nariz.
-const HARVEST = new Set(['reach', 'pluck', 'stoop', 'pole', 'hack', 'smoke']), KNEEL = new Set(['knife', 'grieve', 'stoop']), LOOKUP = new Set(['reach', 'pole', 'smoke']);
-const STILL = new Set(['grieve', 'head', 'cover', 'guard', 'shake', 'bow', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover']);
+const HARVEST = new Set(['reach', 'pluck', 'stoop', 'pole', 'hack', 'smoke']), KNEEL = new Set(['knife', 'grieve', 'stoop', 'weave']), LOOKUP = new Set(['reach', 'pole', 'smoke']);
+const STILL = new Set(['grieve', 'head', 'cover', 'guard', 'shake', 'bow', 'weave', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover']);
 function sorrow(P, B, shX, shY, hx, hy, act, work, back) {
   const sob = act === 'grieve' && work > 0.5 ? 1 : 0, face = act === 'grieve' ? [hx + 7, hy + 6 + sob] : [hx + 8, hy + 6];
   if (act === 'head') armTo(P, B, shX, shY + 1, shX + 3, shY + B.arm - 1, back ? -1 : 0);
@@ -402,14 +407,15 @@ function grass(x, y, w = 9) {                                              // un
 }
 // ---- lo que juntan de los árboles, las matas y los panales ----
 const FRUIT = {}, BIG = { coconut: 4, apple: 3, orange: 3, pitaya: 3, tuna: 3, honey: 3 }, LONG = new Set(['mint', 'aloe', 'chamomile']);
-const tint = item => FRUIT[item] ??= ramp(GOOD_COLOR[item] ?? (item === 'honey' ? '#e8a92e' : '#c83248'));
+const STUFF = { wood: '#8a5a34', stone: '#9a98a0', iron: '#b0785a', gold: '#e8b83c', obsidian: '#54407c', coal: '#33323c', wheat: '#e0b84a', meat: '#b8473c', fish: '#8fb0c4', egg: '#f0e4cc', wool: '#ece6da', hide: '#a5744a', bones: '#ece3cf', feather: '#d8dce4', bread: '#c88a48', seeds: '#c8a868', milk: '#f4f1ea', fat: '#e8d8a0' };
+const tint = item => FRUIT[item] ??= ramp(GOOD_COLOR[item] ?? STUFF[item] ?? (item === 'honey' ? '#e8a92e' : '#c83248'));
 function fruit(item, x, y) {                                               // una sola, en la mano o cayendo
   const C = tint(item), n = BIG[item] ?? 2; x = Math.round(x); y = Math.round(y);
   if (item === 'banana') { R(x, y, 1, 3, C[4]); R(x + 1, y + 2, 2, 1, C[3]); return; }
   if (LONG.has(item)) { line(x, y + 2, x + 1, y - 2, '#5f9a4c'); R(x + 1, y - 3, 2, 2, C[4]); return; }
   R(x, y, n, n, C[3]); R(x, y, n - 1, 1, C[5]); R(x + (n > 2 ? 1 : 0), y + n - 1, n - (n > 2 ? 1 : 0), 1, C[1]);
 }
-const bagKey = o => (o.bag ? o.bag.item + o.bag.n + (o.bag.bunch ? 'b' : '') : '');
+const bagKey = o => (o.bag ? o.bag.item + o.bag.n + (o.bag.bunch ? 'b' : '') + (o.bag.basket ? 'c' : '') : '') + (o.woven ?? '');
 // La bolsa de tela cruzada: se llena con lo que de verdad lleva encima (n: 0 vacía, 3 llena) y la fruta asoma por la boca.
 function bag(b, x, y, sx, sy) {
   x = Math.round(x); y = Math.round(y);
@@ -417,6 +423,32 @@ function bag(b, x, y, sx, sy) {
   line(sx, sy, x, y, SACK[1]);
   for (let i = 0; i < Math.min(w - 1, b.n * 2); i++) { R(x0 + i + (b.n > 2 ? 0 : 1), y - 1 - (i % 2 && b.n > 1 ? 1 : 0), 1, 2, C[i % 2 ? 3 : 4]); }
   for (let j = 0; j < h; j++) { const e = j === h - 1 ? 1 : 0; for (let i = e; i < w - e; i++) R(x0 + i, y + j, 1, 1, SACK[j === 0 ? 5 : j === h - 1 || i === w - 1 ? 1 : i === 0 || j > 2 ? 2 : 3]); }
+}
+// La cesta de mimbre, a la cadera con su correa (o apoyada en el suelo, con el asa a la vista, mientras trabaja con las dos manos).
+// El tejido va en damero, de dos tonos; arriba asoma lo que trae: fruta, piedras, o los leños parados.
+const WICK = ramp('#c08a4a');
+function weave(x0, y0, w, h) {
+  for (let j = 0; j < h; j++) { const e = j >= h - 2 ? 1 : 0; for (let i = e; i < w - e; i++) R(x0 + i, y0 + j, 1, 1, WICK[j === 0 ? 5 : j === h - 1 ? 1 : ((i >> 1) + j) % 2 ? (i > w - 3 ? 2 : 4) : i > w - 3 ? 1 : 2]); }
+}
+function heap(b, x0, y, w) {
+  const C = tint(b.item); if (!b.n) return;
+  if (b.item === 'wood') { for (let i = 0; i < b.n + 1; i++) { const x = x0 + 1 + i * 2, up = 3 + (i * 5 % 3); R(x, y - up, 2, up + 1, C[3]); R(x, y - up, 1, up + 1, C[4]); R(x, y - up, 2, 1, '#d8ae74'); } return; }
+  for (let i = 1; i < w - 1; i++) { const up = Math.max(0, b.n - (i === 1 || i === w - 2 ? 1 : 0) - (i % 3 === 0 ? 1 : 0)); if (up) { R(x0 + i, y - up, 1, up + 1, C[i % 2 ? 3 : 2]); R(x0 + i, y - up, 1, 1, C[i % 2 ? 5 : 4]); } }
+}
+function basket(b, x, y, sx, sy) {
+  const w = 8, h = 6, x0 = Math.round(x) - 4; y = Math.round(y) - 1;
+  if (sx != null) line(sx, sy, x, y, BELTED, 1);
+  else { line(x0 + 1, y, x0 + 2, y - 4, WICK[1]); line(x0 + 2, y - 5, x0 + 5, y - 5, WICK[3]); line(x0 + 6, y, x0 + 5, y - 4, WICK[1]); }
+  heap(b, x0, y, w); weave(x0, y, w, h);
+}
+const BELTED = '#6e4526';
+// Tejer una cesta: arrodillado, la cesta crece en el suelo (k: 0 a 3) con las varas paradas, y las dos manos van y vienen.
+function weaving(P, B, shX, shY, work, k) {
+  const x = shX + 5, y1 = B.ank + 1, h = 2 + (k ?? 0), a = Math.sin(work * 2 * PI) * 2;
+  armTo(P, B, shX, shY + 1, x + 3 - a, y1 - h - 1, -1);
+  for (let i = 0; i < 4; i++) line(x + i * 2.3, y1 - h, x + i * 2.3 + (i - 1.5) * 0.5, y1 - 8, WICK[i % 2 ? 4 : 2]);
+  weave(x - 1, y1 - h, 8, h + 1); line(x + a, y1 - h, x + a + 5, y1 - h - 3, WICK[5]);
+  armTo(P, B, shX, shY + 1, x + 2 + a, y1 - h);
 }
 // El cacho de bananas, al hombro: las manos en filas, con el tallo cortado asomando.
 function bunch(x, y) {
@@ -590,7 +622,11 @@ function frontView(P, B, st, o, back, q) {
   }
   if (o.load === 'pack' && back) { pack(cx + 1, top + 1); }
   if (o.load === 'game') game(cx - 2, top - 1, o);
-  if (o.bag && !o.load) o.bag.bunch ? bunch(cx - (back ? -3 : 5), top - 2) : bag(o.bag, cx + (back ? -1 : 1) * (tw / 2), hipY, cx + (back ? 1 : -1) * (tw / 2 - 1), top + 1);
+  if (o.bag && !o.load) {
+    const s = back ? -1 : 1;
+    if (o.bag.bunch) bunch(cx - (back ? -3 : 5), top - 2);
+    if (o.bag.basket || !o.bag.bunch) (o.bag.basket ? basket : bag)(o.bag, cx + s * (tw / 2 + (o.bag.basket ? 1 : 0)), hipY, cx - s * (tw / 2 - 1), top + 1);
+  }
   if (o.sword) back ? sword(cx + 4, waist) : sword(cx + tw / 2 + 2, waist);
   if (q.spear) { const sx = cx + tw / 2 + 1, sy = top + aH - aL; spearAt(sx, sy, -PI / 2, 17, 8); hand(P, sx + 1, sy); }
   const hy = B.headY + bob + tired + B.stoop;

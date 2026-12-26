@@ -61,6 +61,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Tienen que verse del mismo estilo que los animales (no cabezones).
 
 - **Se tiene que ver cuando juntan algo de un árbol** (26 dic: "Agrega Sprites para cuando cogen cosas de los árboles los aldeanos"): el gesto y lo que se llevan. Lo extendimos a las matas y los panales (v351).
+- **Para llevar más cosas necesitan una cesta, y se la tienen que hacer** (26 dic: "Que necesiten crear cestas para llevar más ítems y que les parezca"; lo último lo entendimos como que se les vea puesta). Cuánto carga cada uno (8 sin cesta, 16 con) y que se gaste lo decidimos nosotros (v353).
 - **Tapan las madrigueras que les traen problemas** (aprobado el 25 dic 2026), y solo esas: las que nadie vio molestar se dejan en paz. Nadie queda enterrado: primero salen todos. Cada aldeano decide, y a algunos les da pena, sobre todo si hay crías (v323).
 - Los reinos compiten por los recursos: "Sacar recursos en tierra ajena traería conflictos. que compitan por recursos" (25 dic 2026). El conflicto sale de hechos que se ven (alguien sacó algo y lo vieron), nunca de incidentes inventados.
 - **La fauna también se disputa** (25 dic: "que se disputen por la fauna ya que tambien son recursos"; "si un rojo busca un cerdo en el lado azul y un azul lo ve se molestaria"). El animal es del lugar donde está en ese momento, y alcanza con que lo vean buscándolo (v330).

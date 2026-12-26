@@ -185,7 +185,7 @@ export function createSound(tilePx) {
   // El golpe suena justo cuando baja la herramienta (misma cuenta que render/rig-human.js).
   function strikes(t) {
     for (const [e, was] of swing) {
-      const b = S.world.get(e, 'Brain'), k = b && TOOL[b.job?.type]; if (!k) { swing.delete(e); continue; }
+      const b = S.world.get(e, 'Brain'), k = b && b.job?.recipe !== 'basket' && TOOL[b.job?.type]; if (!k) { swing.delete(e); continue; }
       const p = S.world.get(e, 'Position'), tool = S.world.get(e, 'Tool')?.kind, hammer = k[0] === 'hammer', ph = (t / (hammer ? 0.55 : 0.9) + (e * 0.6180339) % 1) % 1; swing.set(e, ph);
       if (!(was < 0.66 && ph >= 0.66) || S.world.get(e, 'Mover')?.path.length) continue;
       const label = b.job.label ?? '', id = hammer ? (b.job.type === 'Craft' && /hierr|herrer|forj/i.test(label + (b.job.recipe ?? '')) ? 'anvil' : 'hammer') : k[0] === 'chop' ? (tool === 'axe' ? 'chop' : 'knock') : tool === 'pick' ? 'pick' : 'knock';

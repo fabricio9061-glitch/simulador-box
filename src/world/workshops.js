@@ -7,6 +7,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { dockSite } from './fishing.js';
 import { wantedHoe } from './hoe.js';
 import { wantedGear } from './bow.js?v=351';
+import { wantsBasket } from './basket.js?v=351';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
@@ -35,6 +36,7 @@ export const RECIPES = {
   ihoe: { at: 'smithy', label: 'Forjando una azada de hierro', cost: { iron: 1, wood: 1 }, out: { ihoe: 1 }, ticks: 160 },
   spear: { at: 'storage', label: 'Tallando una lanza con punta de piedra', cost: { wood: 1, stone: 1 }, out: { spear: 1 }, ticks: 110 },   // para cazar
   bspear: { at: 'storage', label: 'Tallando una lanza con punta de hueso', cost: { wood: 1, bones: 1 }, out: { spear: 1 }, ticks: 100 },
+  basket: { at: 'storage', label: 'Tejiendo una cesta con ramas finas', cost: { wood: 3 }, out: { basket: 1 }, ticks: 150, into: true },   // para cargar el doble (world/basket.js); queda en el almacén, a mano del que la pidió
   // Cuchillo, cuerda, arco, flechas y red (para qué sirve cada uno: world/bow.js).
   knife: { at: 'storage', label: 'Tallando un cuchillo de piedra', cost: { wood: 1, stone: 1 }, out: { knife: 1 }, ticks: 90 },
   bknife: { at: 'storage', label: 'Afilando un cuchillo de hueso', cost: { wood: 1, bones: 1 }, out: { knife: 1 }, ticks: 80 },
@@ -117,6 +119,7 @@ export function wantedRecipe(w, village, store, adults) {
     if (countOf(store, 'stone') >= 2 && countOf(store, 'wood') >= 2) return 'spear';
     if (countOf(store, 'wood') >= 6) return 'wspear';
   }
+  if (wantsBasket(w, village, store)) return 'basket';                  // la pide el que ya no puede cargar más
   const gear = wantedGear(w, village, store, adults);                   // cuchillo, cuerda, arco, flechas, red
   if (gear) return gear;
   let coats = countOf(store, 'coat');                                    // un abrigo por persona para el invierno
