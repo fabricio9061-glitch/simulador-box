@@ -8,24 +8,24 @@
 // · la cabeza mira alrededor, parpadean, respiran, se rascan, se acicalan, y cada una con sus propios tiempos al azar:
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
-import { motion } from './rig-kit.js?v=375';
-import { charred } from './burning.js?v=375';
-import { marked } from './marks.js?v=375';
-import { monkeyBody } from './primate.js?v=375';
-import { monkeyBaby } from './monkey-baby.js?v=375';
-import { anteaterBaby } from './anteater-baby.js?v=375';
-import { nestling } from './young.js?v=375';
-import { anteaterDraw } from './rig-beasts.js?v=375';
-import { frogBody, crabBody } from './shore-bodies.js?v=375';
-import { turtleBody } from './sea-turtle.js?v=375';
-import { tortoiseBody } from './tortoise-body.js?v=375';
-import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js?v=375';
-import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=375';
-import { heronDraw } from './rig-heron.js?v=375';
-import { parrotBody, toucanBody } from './jungle-birds-body.js?v=375';
-import { slothBody } from './sloth-body.js?v=375';
-import { sealBody, penguinBody, polarBody } from './cold-bodies.js?v=375';
-import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=375';
+import { motion } from './rig-kit.js?v=376';
+import { charred } from './burning.js?v=376';
+import { marked } from './marks.js?v=376';
+import { monkeyBody } from './primate.js?v=376';
+import { monkeyBaby } from './monkey-baby.js?v=376';
+import { anteaterBaby } from './anteater-baby.js?v=376';
+import { nestling } from './young.js?v=376';
+import { anteaterDraw } from './rig-beasts.js?v=376';
+import { frogBody, crabBody } from './shore-bodies.js?v=376';
+import { turtleBody } from './sea-turtle.js?v=376';
+import { tortoiseBody } from './tortoise-body.js?v=376';
+import { fishDraw, sharkDraw, chickDraw, babyDraw } from './rig-water.js?v=376';
+import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=376';
+import { heronDraw } from './rig-heron.js?v=376';
+import { parrotBody, toucanBody } from './jungle-birds-body.js?v=376';
+import { slothBody } from './sloth-body.js?v=376';
+import { sealBody, penguinBody, polarBody } from './cold-bodies.js?v=376';
+import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=376';
 
 const DRAW = { seal: sealBody, penguin: penguinBody, polar: polarBody, parrot: parrotBody, toucan: toucanBody, sloth: slothBody, monkey: (c, s, t, o) => (c.young && c.mom ? monkeyBaby : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => c.young && c.nest ? nestling(c, s, t) : (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), vulture: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), heron: (c, s, t, o) => (c.young && c.nest ? nestling : heronDraw)(c, s, t, o),
   swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young && c.mom && c.mom.carry ? anteaterBaby : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };
@@ -49,6 +49,18 @@ export function critterRig(c, x, y, z, timeMs, o) {
   s.mood = c.pose && (tick == null || tick < c.pose.until) ? c.pose.k : null;
   if (s.mood === 'freeze') s.att = { behind: false };                     // de frente a lo que lo asusta
   return f(c, s, t, o);
+}
+
+// Lo de abajo del agua: las últimas `cut` filas del cuadro, apagadas, y más cuanto más hondo.
+export function putSunk(ctx, r, x, y, S, face, cut) {
+  const own = sear.mark ? marked(r.img, sear.mark, sear.who, sear.who.ph ?? 0) : r.img, h = own.height, a = ctx.globalAlpha;
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1);
+  for (let row = h - cut, n = 0; row < h; row += 2, n++) {
+    const m = Math.min(2, h - row), y0 = Math.round((row - r.ay - 1) * S), y1 = Math.round((row + m - r.ay - 1) * S);
+    ctx.globalAlpha = a * Math.max(0.16, 0.46 - n * 0.08);
+    ctx.drawImage(own, 0, row, own.width, m, Math.round(-(r.ax + 1) * S), y0, Math.ceil(own.width * S), y1 - y0);
+  }
+  ctx.restore();
 }
 
 // Dibuja el cuadro con el punto de apoyo (ax, ay del dibujo) en (x, y) de la pantalla, dado vuelta si mira a la izquierda.

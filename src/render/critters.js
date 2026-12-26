@@ -3,33 +3,34 @@
 // layer 'ground': lo que está en el agua o en la orilla (antes que árboles y animales, que lo tapan).
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
 import { isPup } from '../world/seals.js';
-import { markOf } from './marks.js?v=375';
+import { markOf } from './marks.js?v=376';
 import { spreadOut } from './spread.js';
 import { TILE } from './terrain-render.js';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { critterRig, putRig, sear, KID } from './critter-rig.js?v=375';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=375';
+import { depthAt } from './water.js?v=376';
+import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=376';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=376';
 import { searNow } from '../world/sear.js';
 import { trunkOf } from '../world/cat-climb.js';
 import { treeAt } from '../world/trees.js';
-import { barkTones } from './plants.js?v=375';
-import { fishFrame } from './fish.js?v=375';
-import { drawLeap, drawFlop } from './fish-leap.js?v=375';
-import { flooded } from './nests.js?v=375';
-import { fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=375';
-import { swimChain, paintSwimmer } from './swimmers.js?v=375';
+import { barkTones } from './plants.js?v=376';
+import { fishFrame } from './fish.js?v=376';
+import { drawLeap, drawFlop } from './fish-leap.js?v=376';
+import { flooded } from './nests.js?v=376';
+import { fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=376';
+import { swimChain, paintSwimmer } from './swimmers.js?v=376';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP } from '../world/pond-life.js';
-import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=375';
+import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=376';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawLilies } from './lilies.js?v=375';
+import { drawLilies } from './lilies.js?v=376';
 import { padBy } from '../world/lilies.js';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=375';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=376';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -320,9 +321,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k) {
       const low = c.z < 0.25 && !c.climb; if (!c.swim) shadow(ctx, x, gy, (low ? 9 : 6) * S, (low ? 1.8 : 1.2) * S, low ? 0.22 : 0.1);
       putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y + (c.swim ? 4 * S : 0), S, face, c.swim ? 7 : 0, low && !c.swim ? tl : 0);   // nadando: medio cuerpo bajo el agua
     } else if (c.k === 'heron') {
-      const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), up = (c.z ?? 0) > 0.3;
-      shadow(ctx, x, gy, (up ? 5 : 4) * S, 1.2 * S, up ? 0.1 : 0.2);
-      putRig(ctx, r, x, y, c.young ? S * 0.75 : S, face);
+      drawHeron(ctx, c, x, gy, y, c.young ? S * 0.75 : S, face, k, timeMs);
     } else if (c.k === 'swallow') {
       if (c.s === 'roost' && c.young && c.inNest) { putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S, face); continue; }   // el pichón pide comida
       if (c.s !== 'roost') shadow(ctx, x, gy, 4 * S, 1.2 * S, 0.14);
@@ -477,6 +476,27 @@ function drawDuck(ctx, c, x, gy, y, S, t, timeMs) {
   ctx.fillStyle = 'rgba(225,242,255,0.6)';                            // línea de agua alrededor
   const half = (young ? 5.5 : 9) * S, wob = Math.round(Math.sin(timeMs / 300 + c.ph) * 0.6) * S;
   ctx.fillRect(Math.round(x - half - wob), Math.round(gy), Math.ceil(half * 2 + 2 * wob), Math.max(1, Math.round(S)));
+}
+
+// La garza vadea: cuanto más adentro del lago, más se le hunden las patas. Hasta el agua se la ve entera; de ahí para abajo,
+// las patas apagadas, y en cada una el agua hace un anillito. El cuerpo baja lo mismo que se hunde: pisa el fondo, no la superficie.
+const SHANK = 8;                                                           // lo más que se le hunden (de los 10 puntos que mide la pata)
+function drawHeron(ctx, c, x, gy, y, S, face, k, timeMs) {
+  const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), up = (c.z ?? 0) > 0.3, d = r.feet && c.rz < 0.1 && !c.aloft ? depthAt(c.rx, c.ry) : 0;
+  const want = d > 0 ? Math.min(SHANK, 1.5 + d * 8.5) : 0;
+  c._sunk = c._sunk == null || !r.feet ? want : c._sunk + (want - c._sunk) * k;   // entra y sale de a poco
+  const sunk = Math.round(c._sunk);
+  if (!sunk) { shadow(ctx, x, gy, (up ? 5 : 4) * S, 1.2 * S, up ? 0.1 : 0.2); putRig(ctx, r, x, y, S, face); return; }
+  const by = y + sunk * S, P = Math.max(1, Math.round(S)), ly = Math.round(gy + S);
+  putSunk(ctx, r, x, by, S, face, sunk + 1);
+  putRig(ctx, r, x, by, S, face, sunk + 1);
+  const walk = c.s === 'walk' || c.s === 'strike' || c.s === 'stir';
+  r.feet.forEach((f, i) => {
+    const fx = Math.round(x + (face < 0 ? -f - 1 : f) * S), w = (walk ? 2 : 1) + (Math.sin(timeMs / (walk ? 160 : 420) + (c.ph ?? 0) + i * 2) > 0.2 ? 1 : 0);
+    ctx.fillStyle = 'rgba(225,242,255,0.5)';
+    ctx.fillRect(fx - (w + 1) * P, ly, w * P, P); ctx.fillRect(fx + 2 * P, ly, w * P, P);
+    ctx.fillStyle = 'rgba(225,242,255,0.28)'; ctx.fillRect(fx - P, ly + P, 3 * P, P);
+  });
 }
 
 function drawFrog(ctx, c, grid, cam, x, gy, y, S, t, timeMs) {

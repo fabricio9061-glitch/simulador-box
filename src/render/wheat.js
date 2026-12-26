@@ -7,8 +7,8 @@
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
-import { half } from './plants.js?v=375';
-import { plowAt } from './ground.js?v=375';
+import { half } from './plants.js?v=376';
+import { plowAt } from './ground.js?v=376';
 
 export const PHASES = 6;
 const FW = 32, FH = 32, MX = 8, UP = 18;                 // cuadro de cada franja, margen a los costados y lugar arriba para las espigas
