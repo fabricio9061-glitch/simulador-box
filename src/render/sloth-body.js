@@ -1,8 +1,8 @@
 // El perezoso: casi siempre colgado cabeza abajo de los cuatro brazos, con la panza al cielo. Cada garra suelta la rama y se
 // agarra más adelante, de a una, según lo que avanza. Trepa abrazado al tronco, y en el suelo se arrastra tirando con los brazos.
 // La cría va abrazada a su panza: se dibuja acá, junto con la madre (c._kid, que pone critters.js).
-import { flesh, limb, voval } from './flesh.js?v=365';
-import { bake, now, blink, frac, px, R, line } from './rig-kit.js?v=365';
+import { flesh, limb, voval } from './flesh.js?v=366';
+import { bake, now, blink, frac, px, R, line } from './rig-kit.js?v=366';
 
 const C = { base: '#a08e70', back: '#84745a', belly: '#bcab8a', far: '#74664e', algae: '#7a9048', face: '#dccba6', faceD: '#5a4634', nose: '#2c2220', claw: '#cdbf9c', bark: '#6e4a2a', barkL: '#94683c', barkD: '#4a301a', rim: '#352818' };
 const FUR = { n: 0.42, e: 0.5, s: 2.4 };
@@ -28,12 +28,12 @@ function hanging(c, s, t, baby) {
   const turn = sleep ? 0 : s.att ? (s.att.behind ? -1 : 1) : now(s, 'look', t, 6, 14, 3) >= 0 ? -1 : 1;
   const g = k => { const f = frac(reach + k * 0.25); return f < 0.75 ? 1.5 - f * 4 : -1.5 + (f - 0.75) * 12; };   // la garra: quieta en la rama mientras el cuerpo pasa, y una vuelta corta adelante
   const lift = k => (frac(reach + k * 0.25) > 0.78 && s.v > 0.01 ? 2 : 0);
-  const key = [br, sway, Math.round(u * 12), rub, shut ? 1 : 0, turn, sleep ? 1 : 0, [0, 1, 2, 3].map(k => Math.round(g(k)) + ',' + lift(k)), baby ? 1 : 0, c.fr ?? ''].join();
+  const key = [br, sway, Math.round(u * 12), rub, shut ? 1 : 0, turn, sleep ? 1 : 0, [0, 1, 2, 3].map(k => Math.round(g(k)) + ',' + lift(k)), baby ? 1 : 0, c.fr ?? '', c._bough ? 1 : 0].join();
   return { img: bake(s, key, 38, 28, () => {
     const by = 17 + br * 0.5, x0 = sleep ? 13 : 11, x1 = sleep ? 21 : 23;
     const arm = (sx, sy, k, hx, far) => { const X = hx + g(k), Y = 5 - lift(k), mx = (sx + X) / 2 + (hx > 18 ? 1.2 : -1.2), my = (sy + Y) / 2; limb(sx, sy, mx, my, 3, 3, far ? C.far : C.base); limb(mx, my, X, Y, 3, 2, far ? C.far : C.back); claws(Math.round(X), Y - 1, 0, -2); };
     arm(x0 + 1, by - 1, 0, x0 - 3, true); arm(x1 + 1, by - 1, 1, x1 + 4, true);
-    for (let x = 1; x < 37; x++) { const y = 4 + Math.round(Math.sin(x * 0.17) * 0.7); px(x, y - 1, x % 6 === 2 ? C.bark : C.barkL); px(x, y, C.bark); if (x > 2 && x < 34) px(x, y + 1, C.barkD); }   // la rama
+    if (!c._bough) for (let x = 1; x < 37; x++) { const y = 4 + Math.round(Math.sin(x * 0.17) * 0.7); px(x, y - 1, x % 6 === 2 ? C.bark : C.barkL); px(x, y, C.bark); if (x > 2 && x < 34) px(x, y + 1, C.barkD); }   // la rama (si no la pone su árbol: in-trees.js)
     flesh([[x0, by, 3.6], [(x0 + x1) / 2, by + 1.6, 4.5], [x1, by, 3.7]], { base: C.base, back: C.belly, belly: C.back, backAt: -0.45 }, { fur: FUR });
     green([[x0 + 2, by + 4], [x0 + 5, by + 3], [x0 + 8, by + 5], [x1 - 1, by + 3], [x0 + 6, by + 5]]);
     if (baby) kid((x0 + x1) / 2 - 1, by - 3.4, shut);
