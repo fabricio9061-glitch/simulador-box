@@ -5,7 +5,7 @@ export const BIOMES = [
   { id: 'ocean',    name: 'Océano',          color: '#2459a0', water: true },
   { id: 'shallow',  name: 'Aguas bajas',     color: '#3a86c8', water: true },
   { id: 'beach',    name: 'Playa',           color: '#e8d58a' },
-  { id: 'savanna',  name: 'Sabana',          color: '#b9c35b' },
+  { id: 'savanna',  name: 'Sabana',          color: '#c9b95a' },
   { id: 'meadow',   name: 'Pradera',         color: '#6fb04a' },
   { id: 'forest',   name: 'Bosque',          color: '#3f8a34' },
   { id: 'hills',    name: 'Colinas',         color: '#7d8c4b' },

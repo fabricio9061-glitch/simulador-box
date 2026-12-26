@@ -3,9 +3,9 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame } from '../render/plants.js?v=372';
-import { houseFrame } from '../render/houses.js?v=372';
-import { GOD_ART } from './icons-god.js?v=372';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=374';
+import { houseFrame } from '../render/houses.js?v=374';
+import { GOD_ART } from './icons-god.js?v=374';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -63,6 +63,10 @@ const ART = {
   jungle(p) {                                                               // una ceiba que asoma, un helecho gigante y un bananero
     clod(p, hx('1c4a3a 245c40 2c7348 3a8650 549c56 7cba64'));
     p.put(tree('ceiba', 'ceiba', 0), 7, -1); p.put(tree('fern', 'fern', 1), 0, 9); p.put(tree('banana', 'banana', 1), 22, 10);
+  },
+  savanna(p) {                                                              // pasto dorado, un baobab, una acacia y un termitero
+    clod(p, hx('8a7a38 a8964a bba94f c9b95a dcc874 eedc94'));
+    p.put(tree('acacia', 'acacia', 0), 17, -1); p.put(tree('baobab', 'baobab', 0), -1, 1); p.put(half(termiteFrame(0)), 21, 14);
   },
   frost(p) {                                                                // tierra helada con el manto encima, dos pinos nevados y un abedul pelado
     clod(p, hx('8e9ec2 b0bfdd cfdaed e6edf7 f1f6fc fbfdff'));

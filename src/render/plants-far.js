@@ -2,17 +2,19 @@
 // 8 puntos por casilla (el grano del suelo). Así, al acercar la cámara, cada árbol sigue siendo el mismo y en el mismo lugar.
 // La capa se rehace cuando se tala, brota o se quema uno y cuando cambia lo que cuelga de arbustos y frutales.
 import { lookOf } from '../world/frost.js';
+import { isTermite } from '../world/savanna.js';
+import { termiteLook } from './termites.js';
 import { hash } from '../core/rng.js';
 import { B, FIRST_LAND } from '../world/biomes.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { fruitLevel, fruitSum } from '../world/harvest.js';
 import { treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
-import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=372';
+import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, termiteFrame, snagFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=374';
 
 const G = 8;                                                              // puntos por casilla
 let layer = null;
 // Cuántas bayas, fruta y arbustos quemados se ven: si cambia, hay que rehacer la capa.
-export function bushSum(grid) { let s = grid.bushList.length + fruitSum(grid); for (const i of grid.bushList) { const b = grid.burnt?.[i] ?? 0; s = (Math.imul(s, 31) + (b > BUSH_CHAR ? 7 + (b <= BUSH_SPROUT) : Math.floor(grid.berries[i]))) | 0; } return s; }
+export function bushSum(grid) { let s = grid.bushList.length + fruitSum(grid); for (const a of grid.anthills ?? []) s += a.x * 7 + a.y * 31 + (a.ants < 12 ? 1 : 0); for (const i of grid.bushList) { const b = grid.burnt?.[i] ?? 0; s = (Math.imul(s, 31) + (b > BUSH_CHAR ? 7 + (b <= BUSH_SPROUT) : Math.floor(grid.berries[i]))) | 0; } return s; }
 export function farTrees(map, grid) {
   const { W, H, bio, seed } = map, now = grid.tickNow ?? 0;
   if (!layer || layer.width !== W * G || layer.height !== H * G) { layer = document.createElement('canvas'); layer.width = W * G; layer.height = H * G; }
@@ -35,6 +37,7 @@ export function farTrees(map, grid) {
     const x = i % W, y = (i / W) | 0, b = grid.map.rad?.[i] ? BUSH_CHAR + 1 : grid.burnt?.[i] ?? 0;
     items.push([Math.round((x + 0.5) * G), Math.round((y + 0.98) * G), half(b > BUSH_CHAR ? burntBushFrame(b <= BUSH_SPROUT) : berryBushFrame(Math.floor(grid.berries[i]), lookOf(bio[i]), Math.floor(hash(x, y, 91) * 3))), null]);
   }
+  for (const a of grid.anthills ?? []) if (!a.dead && isTermite(grid, a)) items.push([Math.round((a.x + 0.5) * G), Math.round((a.y + 0.78) * G), half(termiteFrame(termiteLook(a))), null]);
   items.sort((a, b) => a[1] - b[1]);
   for (const [x, y, , s] of items) if (s) ctx.drawImage(s, x + 2 - (s.width >> 1), y - 1 - (s.height >> 1));   // primero todas las sombras
   for (const [x, y, img] of items) ctx.drawImage(img, x - (img.width >> 1), y + 1 - img.height);

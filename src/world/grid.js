@@ -18,7 +18,7 @@ COST[B.waste] = 1.3; COST[B.frost] = 1.7; COST[B.jungle] = 2.1;                /
 
 // Pasto máximo que puede tener una casilla según su bioma.
 const GRASS_MAX = new Array(COST.length).fill(0);
-GRASS_MAX[B.beach] = 0.1; GRASS_MAX[B.savanna] = 0.6; GRASS_MAX[B.meadow] = 1;
+GRASS_MAX[B.beach] = 0.1; GRASS_MAX[B.savanna] = 0.8; GRASS_MAX[B.meadow] = 1;
 GRASS_MAX[B.forest] = 0.45; GRASS_MAX[B.hills] = 0.5; GRASS_MAX[B.cherry] = 0.7;
 GRASS_MAX[B.desert] = 0.12; GRASS_MAX[B.waste] = 0.12; GRASS_MAX[B.frost] = 0.3; GRASS_MAX[B.jungle] = 0.35;   // al piso de la selva casi no llega luz
 

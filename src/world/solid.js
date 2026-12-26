@@ -5,6 +5,7 @@
 // · Al andar, el cuerpo se desliza por el borde de la huella hacia el lado que le conviene (slide).
 // · grid.passable no cambia: ninguna huella encierra a nadie ni deja a un animal sin camino. Si alguien queda trabado un rato
 //   contra algo, lo cruza (st.ghost), y el que aparece adentro (lo soltaron ahí, creció un árbol) sale caminando.
+import { isTermite } from './savanna.js';
 import { hash } from '../core/rng.js';
 import { grade, onWall, openWay } from './height.js';
 import { groundVia } from './ground-path.js';
@@ -59,7 +60,7 @@ function bigShapes(grid, w) {
   for (const m of grid.coalMines ?? []) add(box('cave', m.x - 0.7, m.y - 1, m.x + 1.7, m.y + 0.9), [m.x, m.y]);
   for (const o of grid.bearDens ?? []) if (o.cave == null) add(box('den', o.x - 0.6, o.y - 0.3, o.x + 1.6, o.y + 0.85), [o.x, o.y]);
   for (const n of grid.swallowNests ?? []) if (n.on === 'rock' && !n.gone) add(ell('crag', n.x, n.y - 0.12, 0.55, 0.22));
-  for (const a of grid.anthills ?? []) if (!a.dead) add(ell('anthill', a.x + 0.56, a.y + 0.72, 0.3, 0.15));
+  for (const a of grid.anthills ?? []) if (!a.dead) add(isTermite(grid, a) ? ell('anthill', a.x + 0.5, a.y + 0.7, 0.42, 0.2) : ell('anthill', a.x + 0.56, a.y + 0.72, 0.3, 0.15));
   Object.defineProperty(grid, '_solid', { value: { w, n, at: now, map: at, cost }, writable: true, configurable: true, enumerable: false });
   return grid._solid;
 }
