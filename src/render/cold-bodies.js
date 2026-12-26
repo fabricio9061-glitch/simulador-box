@@ -1,0 +1,117 @@
+// Los de la costa helada (world/seals.js, penguins.js y polar-bears.js), fuera del agua. Nadando, la foca y el pingüino se ven desde arriba
+// (from-above.js) y el oso asoma el lomo y la cabeza.
+import { newBody, stepBody, paintBody, bodyKey } from './body.js?v=370';
+import { babyScaled } from './young.js?v=370';
+import { deadDef } from './beasts.js?v=370';
+import { lookOf } from './bodies.js?v=370';
+import { isPup } from '../world/seals.js';
+import { flesh, limb, voval } from './flesh.js?v=370';
+import { bake, now, blink, px, R, line } from './rig-kit.js?v=370';
+
+// ---------------------------------------------------------------- oso polar
+const plans = new Map();
+function plan(k) { if (!plans.has(k)) { const D = deadDef('polar', {}); plans.set(k, k < 1 ? { ...babyScaled(D, k, 'polar'), col: D.col } : D); } return plans.get(k); }
+const POLAR = { wait: 'stalk', stalk: 'stalk', pounce: 'run', eat: 'eat', rest: 'lie', took: 'eat' };
+export function polarBody(c, s, t, o) {
+  const k = c.young ? Math.round(Math.min(0.85, Math.max(0.35, c.sz ?? 0.5)) * 20) / 20 : 1, P = plan(k), moving = s.v > 0.04;
+  if (!s.body || s.k !== k) { s.body = newBody(P); s.k = k; }
+  const B = s.body, face = c.face ?? 1, spo = c.spo;
+  let mode = o?.wet ? 'swim' : POLAR[c.s] ?? 'stand';
+  if (mode === 'lie') mode = moving ? 'walk' : now(s, 'doze', t, 8, 18, 14) >= 0 ? 'sleep' : 'lie';
+  else if (mode === 'stalk' && c.s === 'wait') mode = now(s, 'up', t, 6, 14, 3) >= 0 ? 'alert' : 'low';                      // echado contra el borde; cada tanto levanta la cabeza
+  else if (mode === 'stand' && moving) mode = s.v > 1.6 ? 'run' : 'walk';
+  else if (mode === 'eat' && moving) mode = 'stalk';
+  if (spo) mode = spo.st === 'wait' ? 'lie' : spo.hit ? 'rear' : 'alert';
+  if (mode === 'stand' && (s.att || s.mood === 'freeze' || s.mood === 'air')) mode = 'alert';
+  if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
+  const tear = mode === 'eat' ? Math.max(0, Math.sin(t * 4 + s.q * 5)) : 0, gape = spo && spo.st !== 'wait' ? 0.8 : tear > 0.5 ? 0.5 : c.s === 'pounce' ? 0.6 : mode === 'lie' && now(s, 'yawn', t, 16, 36, 1.4) >= 0 ? 1 : 0;
+  stepBody(B, P, { mode, step: s.step, v: s.v * 32 / k, run: mode === 'run', slope: o?.wet ? 0 : o?.slope ?? 0, look: s.att?.behind ? [-1, -1, -0.3] : lookOf(s, t, mode), gape, tear }, s.dt);
+  B.shut = mode === 'sleep' || blink(s, t, 2, 6);
+  const W = 58, H = mode === 'rear' ? 46 : 34, ox = 27, oy = H - 2;
+  const img = bake(s, bodyKey(B) + (B.shut ? 1 : 0) + mode, W, H, () => paintBody(B, P, ox, oy, {}), P.col.rim);
+  return { img, ax: ox, ay: oy };
+}
+
+// ---------------------------------------------------------------- foca
+const S_COL = { base: '#aab2b8', back: '#949da5', belly: '#d3d7d6', head: '#4c5058', headF: '#7b828b', harp: '#50555e', harpF: '#78808a', flip: '#5f666f', far: '#454a52', nose: '#16181d', whisk: '#e8eaea', rim: '#2b3038' };
+const S_KID = { base: '#b4bbc0', back: '#9ba4ab', belly: '#dcdfdd', head: '#a5adb4', flip: '#737b84', far: '#596069', nose: '#16181d', whisk: '#eef0f0', rim: '#343a42' };
+const S_PUP = { base: '#f6f4ec', back: '#ffffff', belly: '#dfe0dc', head: '#fbfaf5', flip: '#d4d4ce', far: '#b9bcba', nose: '#16181d', whisk: '#c4c6c4', rim: '#66717b' };
+const SPOTS = [[10, -6], [14, -8.4], [17, -5.6], [21, -9], [13, -3.6], [24, -6], [19, -3.4], [27, -7.6]];
+export function sealBody(c, s, t, o) {
+  const pup = isPup(c, o?.tick ?? 0), col = pup ? S_PUP : c.young ? S_KID : S_COL, F = c.sex === 'F', moving = s.v > 0.02;
+  const up = moving || s.att || s.mood === 'freeze' || c.s === 'flee' || (pup ? now(s, 'call', t, 4, 10, 2.4) >= 0 : now(s, 'up', t, 7, 18, 4) >= 0), sleep = !up && (c.nap > 0 || c.s === 'rest' || c.s === 'pup' || c.s === 'nurse') && !(now(s, 'awake', t, 9, 20, 5) >= 0);
+  s.nk = (s.nk ?? 0) + ((up ? 1 : 0) - (s.nk ?? 0)) * Math.min(1, s.dt * 5);
+  const banana = !moving && !pup && now(s, 'ban', t, 14, 34, 5) >= 0; s.bn = (s.bn ?? 0) + ((banana ? 1 : 0) - (s.bn ?? 0)) * Math.min(1, s.dt * 3);   // cabeza y cola arriba, como una banana
+  const p = s.dist * 32 / 7, w = moving ? Math.sin(p * Math.PI * 2) : 0, br = Math.round(Math.sin(t * 1.5 + s.q * 6)) * 0.3, shut = sleep || blink(s, t, 2, 6), call = pup && up && Math.sin(t * 5) > 0.2;
+  const scratch = !moving && !sleep && now(s, 'scr', t, 8, 20, 1.6) >= 0 ? Math.round(Math.sin(t * 14)) : 0;
+  const n = Math.round(Math.max(s.nk, s.bn * 0.8) * 6) / 6, b = Math.round(s.bn * 5) / 5, h = Math.round(w * 3) / 3, W = 46, H = 26, G = 23;
+  const img = bake(s, [n, b, h, br, shut ? 1 : 0, call ? 1 : 0, scratch, pup ? 1 : 0, c.young ? 1 : 0].join(), W, H, () => {
+    const fur = pup ? { n: 0.3, e: 0.7, s: 1.6 } : { n: 0.16, e: 0.1, s: 2.4 }, tl = b * 4, hu = Math.max(0, h) * 2;
+    const tx = 6 + Math.max(0, h) * 1.6, ty = G - 2 - tl;
+    for (const d of [1, 0]) { limb(tx + 1, ty - d * 0.6, tx - 3.6, ty - 1 - d * 1.4 - tl * 0.4, 2, 3, d ? col.far : col.flip); }     // las aletas de atrás, juntas
+    limb(26, G - 4, 28.5 + h, G - 0.6, 2, 3, col.far);                    // la aleta del otro lado
+    const hx = 35 - n * 1.6, hy = G - 3.6 - n * 7.4, r = pup ? 3.3 : 2.9;
+    const S = [[tx, ty, 1.7], [11, G - 3.4 - tl * 0.35 - hu * 0.6, 3.2], [17.5, G - 5 - hu - br, 4.7], [24.5, G - 5.2 - n * 0.5 - br, 4.9], [30.5 - n, G - 4.4 - n * 3, 3.6], [hx - 1, hy + 0.4, 2.6]];
+    flesh(S, { base: col.base, back: col.back, belly: col.belly, bellyAt: 0.4 }, { fur });
+    if (!pup && !c.young) { const q = F ? col.harpF : col.harp; for (let x = 12; x <= 25; x++) { const u = (x - 12) / 13, y = G - 6.8 - hu - Math.sin(u * Math.PI) * 1.6 + (u < 0.3 ? (0.3 - u) * 6 : 0); R(x, Math.round(y), 1, u > 0.15 && u < 0.9 ? 2 : 1, q); } R(24, Math.round(G - 7.6), 2, 3, q); }   // el arpa oscura del lomo
+    else if (!pup) for (const [x, y] of SPOTS) R(x, Math.round(G + y - hu), 1 + (x & 1), 1, '#6d757e');
+    voval(hx, hy, r, r * 0.88, { base: pup || c.young ? col.head : F ? col.headF : col.head, back: pup ? '#ffffff' : c.young ? col.back : F ? col.harpF : '#3f434b' }, { seam: true });
+    const X = Math.round(hx), Y = Math.round(hy);
+    voval(hx + r * 0.75, hy + 0.7, 1.7, 1.3, pup ? '#efeee8' : c.young ? '#c4cacc' : F ? '#9aa1a8' : '#666b74');       // el hocico, corto
+    R(X + Math.round(r * 0.75) + 1, Y, 1, 1, col.nose); if (call) R(X + 3, Y + 2, 1, 1, '#a8505a');
+    px(X + 2, Y + 2, col.whisk); px(X + 4, Y + 2, col.whisk);
+    if (shut) R(X, Y, 2, 1, pup ? '#8a8f94' : '#22252b'); else { R(X, Y - 1, 2, 2, '#0f1116'); px(X, Y - 1, '#ffffff'); }  // ojos enormes y brillantes
+    const fx = 24.5, fy = G - 3.2; limb(fx, fy, fx - 2.5 + (moving ? h * 2 : 0) + (scratch ? 1 : 0), scratch ? fy - 2.6 + scratch : G - 0.7, 3, 2, col.flip);
+  }, col.rim);
+  return { img, ax: 21, ay: G };
+}
+
+// ---------------------------------------------------------------- pingüino
+const P_COL = { black: '#2a303a', back: '#3a4350', white: '#f4f3ee', shade: '#cfd5da', beak: '#f07a2c', foot: '#f08a34', footD: '#c4641c', rim: '#11151c' };
+const DOWN = { base: '#a7aeb5', back: '#8d959e', belly: '#d2d6d8', head: '#5c646e', face: '#e6e8e8', beak: '#4a4a50', rim: '#3a424b' };
+export function penguinBody(c, s, t, o) {
+  const tick = o?.tick ?? 0, moving = s.v > 0.02, chick = c.young && !c.sea, slide = c.slide && s.v > 0.1, sit = c.s === 'sit' || (chick && c.s === 'nest');
+  const sleep = c.s === 'sleep', bow = (c.gift ?? 0) > tick || c.s === 'feed' || (c.nod ?? 0) > tick, cry = !sleep && !bow && ((c.squawk ?? 0) > tick || (!moving && now(s, 'cry', t, 14, 40, 2.6) >= 0)), beg = chick && (c.fedAt ?? -1e9) + 90 > tick;
+  const p = s.dist * 32 / 5, w = moving ? Math.sin(p * Math.PI * 2) : 0, shut = sleep || blink(s, t, 2, 6), preen = !moving && !sleep && !cry && !bow && now(s, 'pre', t, 6, 16, 2.4) >= 0;
+  const flap = cry || c.s === 'flee' ? Math.round(Math.sin(t * 9) * 2) : !moving && now(s, 'fl', t, 12, 30, 1) >= 0 ? Math.round(Math.sin(t * 20) * 2) : 0, br = Math.round(Math.sin(t * 1.8 + s.q * 6)) * 0.3;
+  s.bw = (s.bw ?? 0) + ((bow ? 1 : 0) - (s.bw ?? 0)) * Math.min(1, s.dt * 6); const b = Math.round(s.bw * 5) / 5, nod = b > 0.6 ? Math.round(Math.sin(t * 5)) : 0;
+  const st = Math.round(w * 2), turn = s.att?.behind ? -1 : preen ? -0.6 : 0;
+  const key = [slide ? 1 : 0, sit ? 1 : 0, chick ? 1 : 0, sleep ? 1 : 0, cry ? 1 : 0, beg ? 1 : 0, shut ? 1 : 0, preen ? 1 : 0, flap, br, b, nod, st, turn, c.stone ? 1 : 0].join();
+  const W = 34, H = 32, G = 29, cx = 15, K = P_COL;
+  const img = bake(s, key, W, H, () => {
+    if (slide) {                                                          // de panza por la nieve, empujando con las patas y las aletas
+      R(3, G - 3, 3, 2, K.footD); R(2 + (st > 0 ? 1 : 0), G - 2, 3, 2, K.foot);
+      flesh([[7, G - 4, 2.6], [13, G - 4.6, 4.1], [20, G - 5, 3.3]], { base: K.black, back: K.back, belly: K.white, bellyAt: 0.18 });
+      limb(16, G - 6, 11 + st, G - 4 - Math.abs(st), 3, 2, K.back); headOf(24.5, G - 6.6, 1, shut, 0, K); return;
+    }
+    if (chick) {
+      const d = sit ? 1 : 0;
+      if (!sit) { R(cx - 3 + (st > 0 ? 1 : 0), G - 1, 3, 1, '#6a6460'); R(cx + 1 - (st > 0 ? 1 : 0), G - 1, 3, 1, '#7c7670'); }
+      flesh([[cx, G - 5 + d, 4.6], [cx + 0.3, G - 10 + d - br, 4]], { base: DOWN.base, back: DOWN.back, belly: DOWN.belly }, { fur: { n: 0.4, e: 0.8, s: 1.5 } });
+      voval(cx + 1.8, G - 7 + d, 2.4, 3.6, DOWN.belly);
+      limb(cx - 1, G - 11 + d, cx - 3 - flap * 0.6 + (beg ? -1.5 : 0), G - 6 + d - Math.abs(flap) - (beg ? 2 : 0), 3, 2, DOWN.back);
+      const hx = cx + (sleep ? 1.6 : 0.8), hy = G - 15.5 + d + (sleep ? 1.6 : 0), up = beg || cry; voval(hx, hy, 3.2, 2.9, { base: DOWN.head, back: '#4c545e' }, { seam: true }); voval(hx + 1, hy + 0.6, 1.7, 1.6, DOWN.face);
+      const X = Math.round(hx), Y = Math.round(hy); if (shut) R(X, Y, 2, 1, '#3a4048'); else px(X + 1, Y - (up ? 1 : 0), '#101318');
+      if (up) line(X + 2, Y - 2, X + 4, Y - 5, DOWN.beak, 1); else line(X + 3, Y + 1, X + 5, Y + 1, DOWN.beak, 1); return;
+    }
+    const low = sit ? 4 : 0, lean = b * 3.4, f0 = st > 0 ? 1 : 0, f1 = st < 0 ? 1 : 0;
+    if (!sit) { R(cx - 3 + f0, G - 1 - f0, 4, 1, K.footD); R(cx + f1, G - 1 - f1, 4, 1, K.foot); R(cx + 1, G - 2 - f1, 2, 1, K.foot); }
+    line(cx - 4, G - 3 + (sit ? 1 : 0), cx - 6, G - 1, K.black, 2);       // la cola, como de escoba
+    const S = [[cx - 0.4, G - 5.6 + (sit ? 1.4 : 0), sit ? 5.2 : 4.3], [cx + lean * 0.35, G - 11 + low * 0.7 - br, 4.5], [cx + 0.6 + lean * 0.8, G - 16 + low + b, 3.1]];
+    flesh(S, { base: K.black, back: K.back }, { fur: { n: 0.12, e: 0, s: 2 } });
+    flesh([[cx + 1.9, G - 5 + (sit ? 1.2 : 0), sit ? 3.2 : 2.8], [cx + 2.2 + lean * 0.35, G - 10.5 + low * 0.7 - br, 2.9], [cx + 2 + lean * 0.8, G - 14.6 + low + b, 1.7]], { base: K.white, back: K.white, belly: K.shade });   // la pechera
+    const sy = G - 14.6 + low + b, sx = cx - 0.8 + lean * 0.6; limb(sx, sy, sx - 1.8 - Math.abs(flap) * 1.4 - (cry ? 1.6 : 0), sy + 7.6 - Math.abs(flap) * 1.4 - (cry ? 1.6 : 0) - (sit ? 1.6 : 0), 3, 2, K.back);   // la aleta
+    const hx = cx + 1 + lean * 1.7 + (sleep ? 1 : 0) + turn, hy = G - 20.4 + low + b * 4.6 + nod + (sleep ? 2 : 0) + (preen ? 2.4 : 0);
+    headOf(hx, hy, turn < -0.5 ? -1 : 1, shut, cry ? 1 : bow || preen || sleep ? -b * 0.9 - (preen || sleep ? 0.7 : 0) : 0, K);
+    if (c.stone) { const X = Math.round(hx + 6), Y = Math.round(hy + 1); R(X, Y, 2, 2, '#8d8f94'); px(X, Y, '#c2c4c8'); }
+  }, chick ? DOWN.rim : K.rim);
+  return { img, ax: cx, ay: G, tilt: slide || sit ? 0 : Math.round(w * 9) / 90 };                                       // el bamboleo al caminar
+}
+// up: 1 el pico al cielo, -1 para abajo.
+function headOf(x, y, dir, shut, up, K) {
+  const X = Math.round(x), Y = Math.round(y), a = up > 0 ? -1.15 : -up * 0.9, bx = x + dir * 2.4 * Math.cos(a), by = y + 0.6 + 2.2 * Math.sin(a);
+  limb(bx, by, bx + dir * 3.4 * Math.cos(a), by + 3.4 * Math.sin(a), 2, 1, K.beak);
+  voval(x, y, 3.1, 2.8, { base: K.black, back: K.back }, { seam: true });
+  px(X + dir, Y - 2, K.white); px(X, Y - 2, K.white); px(X - dir, Y - 2, K.white); px(X + dir, Y - 1, K.white);        // la vincha blanca, de ojo a ojo
+  if (shut) R(X + (dir > 0 ? 0 : -1), Y, 2, 1, '#5a6470'); else px(X + dir, Y, '#0a0c10');
+}

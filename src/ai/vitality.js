@@ -57,7 +57,7 @@ export const ILLS = {
   botulismo: { name: 'botulismo', sp: ['duck', 'heron'], r: 0, touch: 0, wild: 0.0015, grow: 0.3, heal: 0.22, dmg: 0.45, imm: 40, weak: true, hunger: 1, when: 'botulismo' },
   // Gripe aviar: los patos la llevan casi sin síntomas y se la pasan en la bandada; a las rapaces y a los buitres, que
   //   comen aves enfermas o muertas, les ataca la cabeza y los mata.
-  gripe: { name: 'gripe aviar', sp: ['duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'parrot', 'toucan'], r: 1.6, touch: 0.003, wild: 0.0004, grow: 0.18, heal: 0.24, dmg: 0.3, imm: 60, cough: true, hunger: 1.1,
+  gripe: { name: 'gripe aviar', sp: ['duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'parrot', 'toucan', 'penguin'], r: 1.6, touch: 0.003, wild: 0.0004, grow: 0.18, heal: 0.24, dmg: 0.3, imm: 60, cough: true, hunger: 1.1,
     sev: { parrot: 0.9, toucan: 0.9, duck: 0.35, swallow: 0.8, heron: 0.9, owl: 1.6, eagle: 1.6, vulture: 1.4 }, when: 'gripe' },
   // Fiebre amarilla: la traen los mosquitos del monte; los monos (como los carayá de Misiones y
   //   Corrientes) caen enfermos de a varios en la misma tropa y muchos se mueren.
@@ -74,7 +74,7 @@ export const ILLS = {
   nariz: { name: 'nariz blanca', sp: ['bat'], r: 1, touch: 0.004, wild: 0.0004, grow: 0.12, heal: 0.18, dmg: 0.25, imm: 60, skin: true, hunger: 1.6, when: 'helada' },
 };
 // El jaguar también se agarra la sarna (como los felinos de verdad, aunque menos que el zorro).
-ILLS.sarna.sp.push('jaguar'); ILLS.sarna.sev.jaguar = 0.8;
+ILLS.sarna.sp.push('jaguar', 'seal'); ILLS.sarna.sev.jaguar = 0.8; ILLS.sarna.sev.seal = 0.7;
 // Lo que no deja una pata lastimada (lo demás —mordidas, cornadas, garras, lanzas— sí).
 const NO_WOUND = new Set(['hambre', 'sed', 'serpiente', 'fuego', 'vejez', 'picaduras', 'frío', 'agotamiento', 'tos y fiebre', 'sarna', 'mixomatosis', 'infección', 'radiación', 'explosión']);
 const LEGS = ['trasera lejana', 'trasera', 'delantera lejana', 'delantera'];
@@ -271,7 +271,7 @@ const NO_BODY = new Set(['krill', 'ring', 'fish', 'stranded']);
 const WINGS = new Set(['parrot', 'toucan', 'duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'bat']);
 const FINS = new Set(['pfish', 'shark', 'whale', 'tadpole', 'turtle']);
 // De sangre caliente y sin cueva ni sur: sienten el frío de una nevada a la intemperie.
-const WARM = new Set(['parrot', 'toucan', 'sloth', 'duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'monkey', 'jaguar', 'anteater']);
+const WARM = new Set(['seal', 'penguin', 'polar', 'parrot', 'toucan', 'sloth', 'duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'monkey', 'jaguar', 'anteater']);
 export const hasBody = c => !!c && !c.gone && c.e != null && !!c._H && !NO_BODY.has(c.k);
 function critterVital(w, c, tick) {
   let v = c.vt;

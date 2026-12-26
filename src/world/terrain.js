@@ -71,7 +71,7 @@ export function classify(map, sea) {
   for (let i = 0; i < map.W * map.H; i++) {
     let b = biomeAt(map.elev[i], map.moist[i], sea);
     const p = map.painted?.[i] ?? 0;                                   // lo pintado manda sobre lo que trajo la isla
-    if (p) { if (p !== PLAIN && p !== B.desert && PAINTABLE.has(b)) b = p; } else if (map.groves?.length && groveSoil(b) && inGrove(map, i % map.W, (i / map.W) | 0)) b = B.cherry;
+    if (p) { if (p !== PLAIN && p !== B.desert && (PAINTABLE.has(b) || (p === B.frost && b === B.beach))) b = p; } else if (map.groves?.length && groveSoil(b) && inGrove(map, i % map.W, (i / map.W) | 0)) b = B.cherry;
     map.bio[i] = b;
   }
   layDesert(map);                                                      // el desierto va aparte: hace falta saber dónde quedó el agua, por los oasis

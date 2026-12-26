@@ -144,6 +144,8 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![La tierra nevada](img/nieve.jpg)
 
+![La costa nevada con sus animales, v370](img/costa-nevada.jpg)
+
 - **La copa son bochas de penachos**, no una mancha con ruido: cada penacho tiene lomo claro y base oscura, y se dibujan de arriba hacia abajo (`crown`). La bocha de adelante le hace sombra a la de atrás.
 - **El color sigue al bioma** (`foliage` con `lookOf`), no a la época: verde en casi todos, en flor los cerezos del cerezal, y con nieve o pelados en la tierra nevada. No hay árboles naranjas.
 - **Las ramitas de un píxel no llevan borde** (`p.fine`): con borde se empastan.
@@ -295,6 +297,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Alas** (`render/feathers.js`): cobertoras claras arriba, remeras largas y oscuras abajo, la punta más oscura. Plegada (`wingFold`), abierta (`wingOpen`: las puntas se separan como dedos en águila y buitre), de piel con dedos (`wingSkin`, murciélago) y la cola en abanico (`tailFan`).
 - **Pichones:** cuerpo de plumón (`flesh` con pelaje suave), cabeza grande, pico corto.
 - **Loro, tucán y perezoso** (`render/jungle-birds-body.js`, `sloth-body.js`, v364): el loro, rojo con franja amarilla y azul en el ala, cara blanca y cola larga que cuelga bajo la rama; el tucán, negro con garganta crema, aro celeste en el ojo y pico naranja de punta negra; el perezoso, pardo con pintas verdes de algas y antifaz oscuro, colgado de una rama que se dibuja con él. La piraña es ancha, oscura y de panza colorada.
+- **Foca, pingüino y oso polar** (`render/cold-bodies.js`, v370): la foca, gris con manchas y panza clara, echada como una almohada con la cola levantada, y la cría blanca y peluda; el pingüino, negro y blanco con pico y patas naranjas, chico (0,62), y el pichón gris de plumón; el oso polar, el más grande (1,15), marfil con sombras lilas para que no se pierda en la nieve. En el agua se ven desde arriba y teñidos (`sealAbove`, `penguinAbove`). Los nidos son un anillo de piedritas (`drawPebbles`).
 - **Peces saltando o en la orilla** (`render/fish-leap.js`, v294): los colores de `TOPS` sin teñir, la panza de `FISHES`, sin contorno, al píxel fino de los que nadan. La columna se apoya en la curva del vuelo (`LEAP` en `pond-life.js`), así que el cuerpo se dobla solo; lo que está bajo la superficie se pinta teñido.
 - **Pez de costado con contorno** (`render/fish.js`): cada especie en `FISHES` (lomo, costado, panza, aletas, dibujo). La misma pintura queda varada, flota muerta y es el ícono.
 - **Peces y tiburón nadando** (`render/from-above.js`, v258), **desde arriba**: lomo oscuro al medio, costados claros, un ojo a cada lado, aletas a los costados y cola que ondula; el cuerpo gira hacia el rumbo. Colores en `TOPS`, más vivos que de costado porque el agua los apaga, y otros más claros de noche (`NIGHT`). Nada de sombras finas abajo: parecían patas.

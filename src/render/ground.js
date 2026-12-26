@@ -15,15 +15,15 @@
 import { hash } from '../core/rng.js';
 import { B, BIOMES, RGB, FIRST_LAND } from '../world/biomes.js';
 import { vnoise as grid2, lerpArr } from './noise.js';
-import { noiseAt } from './lava-texture.js?v=369';
+import { noiseAt } from './lava-texture.js?v=370';
 import { hueShade } from './pixel-light.js';
-import { coneShape, coneSeed } from './volcano.js?v=369';
+import { coneShape, coneSeed } from './volcano.js?v=370';
 import { FARM } from '../world/farm.js';
 import { treeAt } from '../world/trees.js';
 import { slopeAt, RAMP_R } from '../world/height.js';
 import { onRock } from '../world/ground.js';
-import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=369';
-import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=369';
+import { gather, digAt, roadsIn, cropOf, seamAt, seamTone, M as DIG, UP } from './diggings.js?v=370';
+import { GX, rockMass, rockHeight, snowMass, nearRock, footBiome, stepOf, tallAt, dropChips, caveWalls } from './mountain.js?v=370';
 
 export { GX };
 const PAD_ROCK = 26;                                           // puntos de más que se calculan alrededor: lo más alto que puede ser un paredón
@@ -256,7 +256,7 @@ function layout() {
       s += l ? w : 0; k += w; if (!l) { if (sea[j]) lake--; else lake++; } else if (!near || (!a || !b)) near = footBiome(map, j);
     }
     soft[i] = 0.5 * (land ? 1 : 0) + 0.5 * s / k; lakeSide[i] = lake > 0 ? 1 : 0;
-    soil[i] = land ? footBiome(map, i) : lake > 0 && near ? near : B.beach;
+    soil[i] = land ? footBiome(map, i) : (lake > 0 || near === B.frost) && near ? near : B.beach;
   }
 }
 
@@ -402,7 +402,7 @@ function paint(tx0, ty0, tx1, ty1, white, PAD = PAD_ROCK) {
     }
     let k = i0, k2 = i0, m = 1;
     if (!same) { k = B.beach; for (let q = B.beach; q <= LAST; q++) if (count[q] > count[k]) k = q; k2 = k === B.beach ? B.savanna : B.beach; for (let q = B.beach; q <= LAST; q++) if (q !== k && count[q] > count[k2]) k2 = q; m = count[k] - count[k2]; }
-    if (L < 0.62 && !lakeSide[ty * W + tx] && L + (vnoise(fx * 1.4, fy * 1.4, s + 45) - 0.5) * 0.14 < 0.6) { k = B.beach; m = 1; }   // junto al mar siempre hay una franja de arena
+    if (L < (k === B.frost ? 0.5 : 0.62) && !lakeSide[ty * W + tx] && L + (vnoise(fx * 1.4, fy * 1.4, s + 45) - 0.5) * 0.14 < 0.6) { k = B.beach; m = 1; }   // junto al mar siempre hay una franja de arena
     kind[o] = k; other[o] = k2; edge[o] = m;
     // campos: cuánta tierra arada hay alrededor, con el borde torcido y las esquinas redondeadas
     if (fields.size && around(till, tx, ty)) field[o] = plowAt(till, W, H, fx, fy, s);

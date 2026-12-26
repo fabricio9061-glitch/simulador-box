@@ -132,6 +132,10 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - `B.snow` es otra cosa: la cumbre nevada de la montaña, que no se puede pisar.
 - `hearth.js` calcula la leña y la comida que necesita un pueblo; la leña solo cuenta para las casas que están en la nieve.
 - Las partidas de antes traen animales en `'hib'`, `hibernating` o de viaje: cada sistema los despierta en su primer paso. No borres esas líneas.
+- `reachSea` (v370) estira la nieve hasta el mar en las islas nuevas, sin pinos en las dos casillas de la orilla.
+- **La costa fría** (`world/cold-shore.js`, v370): `coldShore(grid)` dice qué orilla de mar toca la nieve (`land`), lo de atrás (`back`) y a cuántas casillas está cada agua (`far`). La usan `seals.js`, `penguins.js` y `polar-bears.js`, que se llaman desde `critters.js`. Si la orilla con nieve es poca, cuenta la que está a 7 casillas o menos.
+- La colonia es `critterState.penguinHome` y sus nidos `critterState.penguinNests`; cada pingüino guarda el suyo en `nid`. Dónde pescó cada uno va en `wx`, `wy`, `wt`.
+- **Trampa:** los pingüinos se morían de hambre con el mar lleno de peces, porque los peces nuevos salían en cualquier costa. `seaDay` ahora repone aparte los de la costa fría (`coldFish`), sin contar las lisas, que a un pingüino no le entran.
 - `placeFrost` evita el desierto, la selva y los bosques grandes: si le saca mucho monte, no arranca la pareja de jaguares (`jaguarRoom`).
 
 ### La selva (`world/jungle.js`, v361)

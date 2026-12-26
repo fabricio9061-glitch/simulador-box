@@ -111,7 +111,7 @@ export const fleeLabel = al => {
 };
 
 // Una criatura o un animal que se salvó de un ataque grita según quién lo atacó; lo oyen todos los de alrededor.
-const SHOUT = { parrot: { air: '¡Raaac!', ground: '¡Raaac! ¡Raaac!' }, toucan: { air: '¡Croc!', ground: '¡Croc! ¡Croc!' }, duck: { water: '¡Cuac-cuac-cuac!', air: '¡Cuac!', ground: '¡Cuac! ¡Cuac!' }, monkey: { air: '¡Kek-kek-kek!', ground: '¡Uh-uh-ah-ah!', water: '¡Uh-uh!' } };
+const SHOUT = { penguin: { ground: '¡Jaaa! ¡Jaaa!', water: '¡Jaaa!' }, seal: { ground: '¡Arf! ¡Arf!', water: '¡Arf!' }, parrot: { air: '¡Raaac!', ground: '¡Raaac! ¡Raaac!' }, toucan: { air: '¡Croc!', ground: '¡Croc! ¡Croc!' }, duck: { water: '¡Cuac-cuac-cuac!', air: '¡Cuac!', ground: '¡Cuac! ¡Cuac!' }, monkey: { air: '¡Kek-kek-kek!', ground: '¡Uh-uh-ah-ah!', water: '¡Uh-uh!' } };
 export function shout(w, tick, x, y, by, kind, R = 8) {
   const cls = alarmClass(kind), txt = SHOUT[by]?.[cls] ?? callFor(by, cls)?.[0];
   if (txt) floatText(x, y - 1.1, txt, '#ffd98a');
@@ -544,10 +544,10 @@ export function thoughtP(w, e, tick) {
 }
 // Criatura chica. Cómo busca su comida cada especie (default: las demás): cuánta hambre tiene lo dice hungerSay, con las marcas de la ficha.
 const SEEK = {
-  Eat: { default: 'busco comida', parrot: 'busco fruta y semillas', toucan: 'busco fruta', monkey: 'busco fruta y brotes', sloth: 'busco hojas tiernas', tortoise: 'busco bayas', whale: 'busco krill', krill: 'busco plancton', bee: 'busco flores', butterfly: 'busco flores', anteater: 'busco hormigas', caterpillar: 'busco hojas tiernas', hopper: 'busco pasto tierno', cricket: 'busco pasto tierno', bat: 'busco bichos en el aire', swallow: 'busco bichos en el aire', crab: 'busco qué comer en la playa' },
+  Eat: { default: 'busco comida', seal: 'busco peces', penguin: 'busco peces y krill', polar: 'busco un animal muerto', parrot: 'busco fruta y semillas', toucan: 'busco fruta', monkey: 'busco fruta y brotes', sloth: 'busco hojas tiernas', tortoise: 'busco bayas', whale: 'busco krill', krill: 'busco plancton', bee: 'busco flores', butterfly: 'busco flores', anteater: 'busco hormigas', caterpillar: 'busco hojas tiernas', hopper: 'busco pasto tierno', cricket: 'busco pasto tierno', bat: 'busco bichos en el aire', swallow: 'busco bichos en el aire', crab: 'busco qué comer en la playa' },
   Graze: { default: 'busco en el fondo', tortoise: 'busco pasto tierno', turtle: 'busco algas' },
-  Forage: { default: 'busco en la orilla', monkey: 'bajo por bayas o fruta caída', toucan: 'bajo por bichos y bayas', crab: 'escarbo la arena mojada', frog: 'busco bichos en la orilla' },
-  Hunt: { default: 'busco qué cazar', vulture: 'busco un animal muerto', toucan: 'vi un nido sin nadie que lo cuide', frog: 'espero que pase un bicho', bat: 'cazo bichos en el aire', swallow: 'cazo bichos en el aire' },
+  Forage: { default: 'busco en la orilla', penguin: 'junto piedritas para el nido', monkey: 'bajo por bayas o fruta caída', toucan: 'bajo por bichos y bayas', crab: 'escarbo la arena mojada', frog: 'busco bichos en la orilla' },
+  Hunt: { default: 'busco qué cazar', polar: 'busco focas', vulture: 'busco un animal muerto', toucan: 'vi un nido sin nadie que lo cuide', frog: 'espero que pase un bicho', bat: 'cazo bichos en el aire', swallow: 'cazo bichos en el aire' },
 };
 const CW = {
   Sleep: 'Tengo sueño: me voy a dormir', Hide: 'Acá me asustaron una vez: mejor me escondo',

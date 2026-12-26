@@ -1,10 +1,10 @@
 // Los que nadan bajo el agua, vistos desde arriba: peces, tiburón, tortuga marina y ballena. Se ve el lomo, las aletas abiertas a los costados y la
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
-import { put, bake, origin, clamp } from './rig-kit.js?v=369';
-import { tones } from './pixel-light.js?v=369';
-import { tuft } from './flesh.js?v=369';
-import { SEA_COL } from './sea-turtle.js?v=369';
+import { put, bake, origin, clamp } from './rig-kit.js?v=370';
+import { tones } from './pixel-light.js?v=370';
+import { tuft } from './flesh.js?v=370';
+import { SEA_COL } from './sea-turtle.js?v=370';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;
@@ -174,6 +174,45 @@ export function sharkAbove(c, x, y, ms, { U, pick, fps = 30 }) {
     origin(0, 0);
   });
   return { img, ax: mid, ay: mid, s, fin: at(P, 0.47), tail: at(P, 1) };
+}
+
+// La foca: un huso que se dobla mucho, empuja con las aletas de atrás de lado a lado y lleva las de adelante pegadas. El arpa oscura, en el lomo.
+const SEAL = { back: '#8d969e', side: '#b0b8bd', fin: '#5f666f', dark: '#464b53', head: '#4c5058' }, SEAL_K = { back: '#97a0a7', side: '#b9c0c4', fin: '#737b84', dark: '#6d757e', head: '#98a1a8' }, EL = 40, ED = 65;
+const EW = u => (u < 0.1 ? 1.4 + 2.7 * Math.sin(u / 0.1 * Math.PI / 2) ** 0.7 : u < 0.2 ? 4.1 : u < 0.42 ? 4.1 + 2.5 * Math.sin((u - 0.2) / 0.22 * Math.PI / 2) : Math.max(1.5, 6.6 * Math.cos((u - 0.42) / 0.58 * Math.PI / 2) ** 0.9));
+export function sealAbove(c, x, y, ms, { U, pick, fps = 30 }) {
+  const fast = !!c.fish || c.s === 'flee', s = spine(c, x, y, ms, U, EL, 12, fast, { turn: fast ? 6 : 2.4, wave: 0.8, trail: 2.2, base: 0.24 }), P = s.P, mid = ED / 2, C = c.young ? SEAL_K : SEAL;
+  s.soft = 'deep'; s.pick = pick; s.t = ms / 1000; s.fps = fps;
+  const img = bake(s, P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + fast + (c.young ? 1 : 0), ED, ED, () => {
+    origin(mid, mid);
+    const back = wet(C.back, 0.3, 0.92), side = wet(C.side, 0.36, 0.72), T = wet(C.fin, 0.38, 0.7), dark = wet(C.dark, 0.28, 0.92), head = wet(C.head, 0.24, 0.94);
+    tail(P, 6, 2.6, T, s.flick);
+    for (const sd of [-1, 1]) fin(P, 0.32, 0.42, EW(0.36) * 0.85, sd, fast ? 1.6 : 3.4, fast ? 7 : 5, T);
+    hull(P, EL, EW, (u, v) => { const V = Math.abs(v); if (u < 0.17) return head; if (V > 0.72) return side; const m = (u - 0.52) / 0.27; return !c.young && Math.abs(m) < 1 && Math.abs(V - (0.55 - 0.45 * m * m * (m < 0 ? 1.1 : 0.4))) < 0.2 ? dark : back; });
+    const n = at(P, 0.015), e = at(P, 0.075), ink = wet('#101216', 0.15)[3]; put(n[0], n[1], ink); for (const sd of [-1, 1]) put(e[0] - e[3] * sd * 2.9, e[1] + e[2] * sd * 2.9, ink);
+    origin(0, 0);
+  });
+  return { img, ax: mid, ay: mid, s, head: at(P, 0.06) };
+}
+// El pingüino: vuela bajo el agua, batiendo las dos aletas a la vez. El cuerpo es duro; la cola corta y las patas hacen de timón.
+const PENG = { back: '#2f3742', side: '#566270', fin: '#353e4a', beak: '#f07a2c', white: '#f4f3ee', foot: '#f08a34' }, GL2 = 19, GD = 39;
+const GW = u => (u < 0.16 ? 1.2 + 1.5 * Math.sin(u / 0.16 * Math.PI / 2) : u < 0.42 ? 2.7 + 1.3 * Math.sin((u - 0.16) / 0.26 * Math.PI / 2) : Math.max(1, 4 * Math.cos((u - 0.42) / 0.58 * Math.PI / 2) ** 0.8));
+export function penguinAbove(c, x, y, ms, { U, pick, fps = 30 }) {
+  const fast = !!c.fish || c.s === 'flee', s = spine(c, x, y, ms, U, GL2, 6, fast, { turn: fast ? 7 : 3, wave: 0.12, trail: 0.9, base: 0.1 }), P = s.P, mid = GD / 2, now = ms / 1000;
+  s.beat = (s.beat ?? (c.ph ?? 0)) + (fast ? 11 : 5.5) * Math.min(0.1, now - (s.bt2 ?? now)); s.bt2 = now;
+  s.soft = 'deep'; s.pick = pick; s.t = now; s.fps = fps;
+  const f = Math.round(Math.sin(s.beat) * 4) / 4;
+  const img = bake(s, P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + f, GD, GD, () => {
+    origin(mid, mid);
+    const back = wet(PENG.back, 0.24, 0.94), side = wet(PENG.side, 0.32, 0.8), T = wet(PENG.fin, 0.26, 0.86), beak = wet(PENG.beak, 0.16, 0.95), foot = wet(PENG.foot, 0.3, 0.8), white = wet(PENG.white, 0.14, 0.95);
+    tail(P, 3, 1.4, T);
+    const h = at(P, 1); for (const sd of [-1, 1]) { put(h[0] - h[3] * sd * 1.6, h[1] + h[2] * sd * 1.6, foot[3]); put(h[0] - h[3] * sd * 1.8 - h[2], h[1] + h[2] * sd * 1.8 - h[3], foot[3]); }
+    for (const sd of [-1, 1]) fin(P, 0.34, 0.46, GW(0.38) * 0.8, sd, 7 - Math.abs(f) * 2, 2.6 + f * 2.4, T);
+    hull(P, GL2, GW, (u, v) => (Math.abs(v) > 0.74 && u > 0.2 ? side : back));
+    const n = at(P, 0); for (const d of [0.6, 1.4, 2.2]) put(n[0] + n[2] * d, n[1] + n[3] * d, beak[3]);
+    const e = at(P, 0.15); for (const k of [-1.8, -0.9, 0, 0.9, 1.8]) put(e[0] - e[3] * k, e[1] + e[2] * k, white[3]);   // la vincha blanca, de ojo a ojo
+    origin(0, 0);
+  });
+  return { img, ax: mid, ay: mid, s, head: at(P, 0.05) };
 }
 
 // La tortuga marina: el caparazón en forma de corazón con sus placas, la cabeza, las aletas de adelante, largas, que baten las dos
