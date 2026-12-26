@@ -31,9 +31,9 @@ import { patientFor, DISEASES } from '../../world/disease.js';
 import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { closeDeal, LOAD } from '../../world/trade.js';
-import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=350';
+import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=351';
 import { mindOf } from '../mind.js';
-import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=350';
+import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=351';
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
 import { coalForge } from '../../world/coal-mine.js';
@@ -46,8 +46,8 @@ const ONE = { axe: 'hacha', pick: 'pico', hoe: 'azada de piedra', bhoe: 'azada d
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
-import { grabAt } from '../../world/encroach.js?v=350';
-import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=350';
+import { grabAt } from '../../world/encroach.js?v=351';
+import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=351';
 import { RECIPES, TOOL_FOR, TOOL_USES, TOOL_SPEED, wantedRecipe } from '../../world/workshops.js';
 import { WEAPONS, attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, BUILD } from '../../world/build.js';
@@ -890,10 +890,10 @@ export const VILLAGER_JOBS = {
       const { grid, w, tick } = ctx, inv = w.get(e, 'Inventory'), at = closeIn(ctx, e, bushFood(grid, job.bush), job);   // al costado de la mata, con las manos en las ramas
       if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
       if (tick < job.next) return 'RUNNING';
-      job.next = tick + Math.round(12 * pace(w, e, 'gather'));
+      job.next = tick + (job.per = Math.round(12 * pace(w, e, 'gather')));   // per: lo que dura el gesto (render/entity-render.js)
       if (grid.berries[job.bush] < 1) return 'DONE';
       grid.berries[job.bush] -= 1; job.got = 1;
-      const n = w.get(e, 'Needs');
+      const n = w.get(e, 'Needs'); job.ate = n.hunger < 0.35;
       if (n.hunger < 0.35) n.hunger = Math.min(1, n.hunger + BERRY_FOOD);   // con mucha hambre se la come
       else if (!put(inv, 'berries', 1)) return 'DONE';
       if (ctx.rng() < 0.2) put(inv, 'seeds', 1);
@@ -926,7 +926,7 @@ export const VILLAGER_JOBS = {
       if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
       if (tick < job.next) return 'RUNNING';
       const first = !job.next;
-      job.next = tick + Math.round((p.stalk ? 60 : 13) * pace(w, e, 'gather'));
+      job.next = tick + (job.per = Math.round((p.stalk ? 60 : 13) * pace(w, e, 'gather')));
       if (first) return 'RUNNING';
       const n = w.get(e, 'Needs'), take1 = () => { if (grid.fruit[i] < 1) return false; grid.fruit[i] -= 1; return true; };
       if (ctx.rng() < 0.4) burst(mx, my - (p.tree ? 0.9 : 0.1), 'leaf', ctx.rng);
@@ -935,9 +935,9 @@ export const VILLAGER_JOBS = {
         if (c) { plus(mx, my - 1, c, p.item); practice(ctx, e, 'gather', 0.03); job.got += c; grid.fruit[i] = 0; cutTree(grid, i, tick, 2); }
         return c ? 'DONE' : 'FAIL';
       }
-      if (GOOD_FOODS[p.item] && n.hunger < 0.35 && grid.fruit[i] >= 1) { take1(); n.hunger = Math.min(1, n.hunger + GOOD_FOODS[p.item]); n.thirst = Math.min(1, (n.thirst ?? 1) + 0.04); job.got++; return 'RUNNING'; }   // con hambre, se la come ahí mismo
+      if (GOOD_FOODS[p.item] && n.hunger < 0.35 && grid.fruit[i] >= 1) { take1(); n.hunger = Math.min(1, n.hunger + GOOD_FOODS[p.item]); n.thirst = Math.min(1, (n.thirst ?? 1) + 0.04); job.got++; job.ate = true; return 'RUNNING'; }   // con hambre, se la come ahí mismo
       if (total(inv) >= inv.cap || !take1()) { if (job.got) plus(mx, my - 1, job.got, p.item); return job.got ? 'DONE' : 'FAIL'; }
-      put(inv, p.item, 1); job.got++;
+      put(inv, p.item, 1); job.got++; job.ate = false;
       if (ctx.rng() < 0.3) practice(ctx, e, 'gather', 0.01);
       return 'RUNNING';
     },

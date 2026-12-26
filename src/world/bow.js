@@ -6,7 +6,7 @@
 // · Net { uses }: en la orilla saca el doble de peces que la caña.
 import { countOf, take } from '../entities/inventory.js';
 import { floatText, burst } from '../core/fx.js';
-import { tally } from './brawl.js?v=350';
+import { tally } from './brawl.js?v=351';
 
 export const KNIFE_USES = 25, BOW_USES = 45, NET_USES = 14, QUIVER = 8, RANGE = 6.2;
 export const bowReady = (w, e) => { const b = w.get(e, 'Bow'); return !!b && b.uses > 0 && b.arrows > 0; };

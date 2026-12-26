@@ -1,7 +1,7 @@
 // Lo de despedir a los muertos (world/farewell.js): la camilla con el cuerpo envuelto, la tumba abierta, la pira y las tumbas.
 // Cada tumba es distinta: la de tierra tiene una lápida o una estela de madera con su nombre y flores; la de la pira, un redondel de
 // piedras con las cenizas; la del rey, una losa alta con su corona, escalones y el paño de su reino.
-import { Art, M, dye, made, nz, boulder, timber, rubble, ring, blaze } from './build-kit.js?v=350';
+import { Art, M, dye, made, nz, boulder, timber, rubble, ring, blaze } from './build-kit.js?v=351';
 import { vnoise } from './noise.js';
 
 const mound = (a, cx, cy, rx, ry, k = 3) => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry, e = u * u + v * v + (vnoise(x / 2.2, y / 1.7, 8) - 0.5) * 0.45; if (e < 1) a.put(x, y, M.soil, k - v * 1.1 - u * 0.4 + (vnoise(x / 1.6, y / 1.4, 21) > 0.62 ? 0.8 : 0)); } };
