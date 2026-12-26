@@ -144,7 +144,7 @@ function strength(grid, i, big) {
 // Cada cosa arde a su manera: el pasto y el trigo con llamitas bajas en hilera; el árbol, en la copa (y algo al pie);
 // arbustos y tocones, a media altura; las casas, llamaradas grandes. s = tamaño, w = ancho, up = cuánto más arriba nace.
 const KIND = new Map(Object.entries(FUEL).map(([k, v]) => [v, k]));
-const LOOK = { grass: { s: 0.42, w: 1.1, up: 0, twin: true }, crop: { s: 0.5, w: 1.1, up: 0, twin: true }, bush: { s: 0.62, w: 1, up: 0 }, stump: { s: 0.55, w: 0.9, up: 0 },
+const LOOK = { grass: { s: 0.42, w: 1.1, up: 0, twin: true }, crop: { s: 0.5, w: 1.1, up: 0, twin: true }, bush: { s: 0.5, w: 1, up: 0 }, stump: { s: 0.55, w: 0.9, up: 0 },
   tree: { s: 0.9, w: 0.95, up: 0.45 }, wood: { s: 1, w: 1, up: 0 }, house: { s: 1.8, w: 1, up: 0 }, stone: { s: 1.8, w: 1, up: 0 }, big: { s: 1.8, w: 1, up: 0 } };
 let lastPuff = 0;
 export function drawFires(ctx, grid, cam, tilePx, vw, vh, now, dark = 0) {

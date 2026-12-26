@@ -487,33 +487,33 @@ export const fallenSnagFrame = (v = 0, pick = false) => frame(`F|${v}`, pick, ()
   return p;
 });
 
-// ---- arbusto de bayas (32x24, el pie en la fila 21) ----
+// ---- arbusto de bayas (lienzo de 32x24, el pie en la fila 21; la mata ocupa unos 20x13: poco más de una casilla) ----
 // n: racimos maduros que le quedan de verdad. En invierno se le caen casi todas las hojas; lo que no comieron sigue colgado.
-const BERRY = P('7a1a36 b3263a e04a50 ffc4bc'), BERRY_AT = [[9, 10], [20, 7], [14, 13], [24, 13], [6, 15]];
+const BERRY = P('7a1a36 b3263a e04a50 ffc4bc'), BERRY_AT = [[11, 13], [18, 11], [15, 16], [21, 16], [8, 17]];
 const BUSH = [LEAF.green0, LEAF.green1, P('3a3a34 5a5232 82703a a88c44 c8a856 e2cc84')];
 export const berryBushFrame = (n, season = 1, v = 0, pick = false) => frame(`BB|${n}|${season}|${v}`, pick, () => {
   const p = pic(32, 24), rnd = seeded(4242 + v * 31);
   if (season === 3) {
-    for (const [x, a] of [[12, -2.5], [14, -2.05], [16, -1.6], [18, -1.1], [20, -0.65], [15, -1.85], [17, -1.3]]) bough(p, rnd, x, 21, a, 7 + rnd() * 3, 1.4, 1, BARK.twig, 0.42, 0.04);
+    for (const [x, a] of [[13, -2.5], [15, -2.05], [16, -1.6], [17, -1.1], [19, -0.65]]) bough(p, rnd, x, 21, a, 5 + rnd() * 2, 1.3, 1, BARK.twig, 0.42, 0.04);
     p.fine = 20; settleSnow(p, 0.5);
-    for (let k = 0; k < 7; k++) { const x = 5 + Math.floor(rnd() * 22), y = 9 + Math.floor(rnd() * 9); if (p.at(x, y)) { p.put(x, y, BUSH[2][3]); p.put(x + 1, y, BUSH[2][1]); } }
+    for (let k = 0; k < 7; k++) { const x = 8 + Math.floor(rnd() * 16), y = 12 + Math.floor(rnd() * 7); if (p.at(x, y)) { p.put(x, y, BUSH[2][3]); p.put(x + 1, y, BUSH[2][1]); } }
   } else {
-    for (const x of [13, 16, 19]) p.put(x, 21, BARK.oak[1]);
+    for (const x of [14, 18]) p.put(x, 21, BARK.oak[1]);
     const w = v === 1 ? 1 : 0;
-    crown(p, [[16, 15, 11, 5], [7 + w, 15, 5.5, 5], [25 - w, 15, 5.5, 5], [11, 10, 6, 5], [21, 9 + w, 6, 5], [16, 7, 5.5, 4.5]], BUSH[season], rnd, { gap: 2.4, top: 1, bottom: 26 });
+    crown(p, [[16, 17, 7.5, 3.8], [10 + w, 17.2, 4, 3.6], [22 - w, 17.2, 4, 3.6], [13, 13.5, 4.5, 3.8], [19, 13 + w, 4.5, 3.8]], BUSH[season], rnd, { tuft: 'small', gap: 2.1, top: 8, bottom: 24 });
   }
-  for (let k = 0; k < Math.min(n, 5); k++) for (const [i, j] of [[0, 0], [2, 1], [0, 2]]) {   // racimo: tres bayas redondas
+  for (let k = 0; k < Math.min(n, 5); k++) for (const [i, j] of [[0, 0], [2, 1]]) {   // racimo: dos bayas redondas
     const x = BERRY_AT[k][0] + i + (v === 2 ? 1 : 0), y = BERRY_AT[k][1] + j;
-    p.put(x, y, BERRY[i || j ? 2 : 3]); p.put(x + 1, y, BERRY[1]); p.put(x, y + 1, BERRY[1]); p.put(x + 1, y + 1, BERRY[0]);
+    p.put(x, y, BERRY[i ? 2 : 3]); p.put(x + 1, y, BERRY[1]); p.put(x, y + 1, BERRY[1]); p.put(x + 1, y + 1, BERRY[0]);
   }
   return p;
 });
 export const burntBushFrame = (sprout, pick = false) => frame(`BX|${sprout ? 1 : 0}`, pick, () => {
   const p = pic(32, 24), rnd = seeded(88), g = LEAF.green0;
-  spill(p, 16, 20, 10, 2.4, ASH);
-  for (const [x, a] of [[14, -2.35], [16, -1.7], [18, -0.9]]) bough(p, rnd, x, 21, a, 7.5, 1.6, 1, BARK.char, 0.5, 0.06);
+  spill(p, 16, 20, 7, 2, ASH);
+  for (const [x, a] of [[14, -2.35], [16, -1.7], [18, -0.9]]) bough(p, rnd, x, 21, a, 5.2, 1.5, 1, BARK.char, 0.5, 0.06);
   p.fine = 17;
-  if (sprout) for (const [x, y] of [[10, 18], [14, 17], [18, 18], [21, 16], [16, 19]]) { p.put(x, y, g[4]); p.put(x + 1, y, g[3]); p.put(x, y + 1, g[2]); p.put(x + 1, y - 1, g[5]); }
+  if (sprout) for (const [x, y] of [[12, 18], [14, 17], [18, 18], [20, 17], [16, 19]]) { p.put(x, y, g[4]); p.put(x + 1, y, g[3]); p.put(x, y + 1, g[2]); p.put(x + 1, y - 1, g[5]); }
   return p;
 });
 

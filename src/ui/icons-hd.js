@@ -586,13 +586,13 @@ export function rowsCanvas(rows) {
 // y los demás quedan 1:1, apoyados abajo y centrados en un cuadro de 40. Así ningún bicho sale con otra escala de píxel
 // ni estirado para llenar el cuadro (antes el cocodrilo salía finito y la rana o el búho con caras enormes).
 export const ICON_BOX = 40;
-export function fitIcon(src) {
+export function fitIcon(src, big = 20) {                                   // big: hasta qué largo se muestra al doble
   const W = src.width, H = src.height, d = readPixels(src.getContext('2d')).data;
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   if (x1 < 0) return src.toDataURL();
   const w = x1 - x0 + 1, h = y1 - y0 + 1, B = ICON_BOX, long = Math.max(w, h);
-  const s = long <= 20 ? 2 : long <= B - 2 ? 1 : (B - 2) / long;
+  const s = long <= big ? 2 : long <= B - 2 ? 1 : (B - 2) / long;
   const c = document.createElement('canvas'); c.width = c.height = B;
   const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false;
   const dw = Math.round(w * s), dh = Math.round(h * s);

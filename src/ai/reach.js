@@ -19,7 +19,7 @@ export function bodyFood(w, t) {
   return { x: q.x, y: q.y + (car?.crit ? 0 : FEET), r: (HALF[id] ?? 0.12) * 0.45 };   // la boca entra hasta la panza, no se queda en el borde
 }
 export const spotFood = (x, y, r = 0.03) => ({ x, y, r });
-export const bushFood = (grid, i) => ({ x: i % grid.w + 0.5, y: ((i / grid.w) | 0) + 1, r: 0.44 });   // contra las ramas de afuera, y del lado de adelante (si no, la mata lo tapa)
+export const bushFood = (grid, i) => ({ x: i % grid.w + 0.5, y: ((i / grid.w) | 0) + 1, r: 0.34 });   // contra las ramas de afuera, y del lado de adelante (si no, la mata lo tapa)
 export const treeFood = (grid, i) => ({ x: i % grid.w + 0.5, y: ((i / grid.w) | 0) + 0.9, r: 0.12 });
 
 const ROWS = [0.06, -0.2, 0.32];                                           // de costado; si está ocupado, un poco más atrás o adelante
