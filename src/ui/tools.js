@@ -52,6 +52,7 @@ export const TOOLS = [
   { id: 'fox',   label: 'Zorro',    color: '#d9772b', cat: 'life', role: 'hunt', spawn: 'fox' },
   { id: 'snake', label: 'Serpiente', color: '#7a5a30', cat: 'life', role: 'hunt', spawn: 'snake' },
   { id: 'deer',  label: 'Ciervo',   color: '#a8703f', cat: 'life', role: 'wild', spawn: 'deer' },
+  { id: 'elephant', label: 'Elefante', color: '#8b8683', cat: 'life', role: 'wild', spawn: 'elephant' },
   { id: 'boar',  label: 'Jabalí',   color: '#5a4434', cat: 'life', role: 'wild', spawn: 'boar' },
   { id: 'cerdoli', label: 'Cerdolí', color: '#7a5d4c', cat: 'life', role: 'wild', spawn: 'cerdoli' },
   { id: 'bear',  label: 'Oso',      color: '#6b4a2e', cat: 'life', role: 'hunt', spawn: 'bear' },
@@ -111,11 +112,11 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { iconURL } from './icons.js?v=377';
-import { townIcon } from './icons-town.js?v=377';
-import { landIcon } from './icons-land.js?v=377';
-import { iconHD } from './icons-hd.js?v=377';
-import { lifeIcon } from './icons-life.js?v=377';
+import { iconURL } from './icons.js?v=378';
+import { townIcon } from './icons-town.js?v=378';
+import { landIcon } from './icons-land.js?v=378';
+import { iconHD } from './icons-hd.js?v=378';
+import { lifeIcon } from './icons-life.js?v=378';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -151,6 +152,7 @@ const TIPS = {
   mouse: 'Ratones de campo: comen semillas y el trigo de los campos, y crían mucho. Los cazan zorros, serpientes y búhos',
   snake: 'Serpientes: acechan quietas en el pasto y atacan de golpe a ratones, conejos y gallinas.', bear: 'Osos: fuertes; cada uno elige una cueva o cava su osera, donde duerme y tiene la cría; a veces dos pelean por la misma cueva', human: 'Aldeano: se suma a la aldea',
   deer: 'Ciervos: andan en manada por el bosque, pastan y comen bayas de las matas, y huyen rápido; los cazan lobos, osos y aldeanos', goat: 'Cabras: trepan colinas y montañas; se doman y dan leche',
+  elephant: 'Elefantes: las hembras viven en familia y siguen a la más vieja; los machos andan solos. Comen pasto y ramas, a veces voltean un árbol, y le tienen miedo a las abejas',
   boar: 'Jabalíes: hozan en el bosque y comen bayas; las crías tienen rayas',
   pig: 'Cerdos: comen de todo, hozan y se revuelcan en el barro; se doman y viven en el corral',
   cerdoli: 'Cerdolíes: la cruza de jabalí y cerdo. Nacen solos si un jabalí y un cerdo se encuentran; andan más cerca de los pueblos y hozan los campos',

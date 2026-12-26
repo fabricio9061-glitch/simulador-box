@@ -495,7 +495,7 @@ function hop(grid, rng, b, from) {
   b.t = 60;
 }
 
-const GRAZERS = new Set(['cow', 'sheep', 'goat', 'deer', 'boar', 'pig', 'cerdoli']);
+const GRAZERS = new Set(['cow', 'elephant', 'sheep', 'goat', 'deer', 'boar', 'pig', 'cerdoli']);
 // Cómo nace cada bicho (de un huevo, o la mariposa del capullo), con su sexo: las hembras después ponen huevos.
 const sexOf = rng => rng() < 0.5 ? 'M' : 'F';
 const MAKE = {
@@ -805,7 +805,7 @@ export function initAnthills(grid) {
   grid.anthills = [];
   for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
     const r = hash(x, y, seed + 840);
-    if (r < 0.03 && antSpot(grid, x, y) && clearing(grid, x, y)) cand.push([x, y, r]);
+    if (r < 0.03 && antSpot(grid, x, y) && clearing(grid, x, y) && offTrunk(grid, x, y)) cand.push([x, y, r]);
   }
   cand.sort((a, b) => hash(a[0], a[1], seed + 841) - hash(b[0], b[1], seed + 841));
   for (const [x, y] of cand) {
@@ -822,9 +822,15 @@ export function initAnthills(grid) {
   }
   return grid.anthills;
 }
+// El termitero es una torre: con un árbol pegado atrás parece la base del tronco, y con uno adelante queda tapado.
+function offTrunk(grid, x, y) {
+  if (!isTermite(grid, { x, y })) return true;
+  for (let dy = -3; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy) && grid.tree[(y + dy) * grid.w + x + dx]) return false;
+  return true;
+}
 function cand2(grid, seed) {
   const out = [];
-  for (let y = 2; y < grid.h - 2; y++) for (let x = 2; x < grid.w - 2; x++) if (grid.map.painted[y * grid.w + x] === B.savanna && isTermite(grid, { x, y }) && antSpot(grid, x, y) && clearing(grid, x, y)) out.push([x, y]);
+  for (let y = 2; y < grid.h - 2; y++) for (let x = 2; x < grid.w - 2; x++) if (grid.map.painted[y * grid.w + x] === B.savanna && isTermite(grid, { x, y }) && antSpot(grid, x, y) && clearing(grid, x, y) && offTrunk(grid, x, y)) out.push([x, y]);
   return out.sort((a, b) => hash(a[0], a[1], seed + 844) - hash(b[0], b[1], seed + 844));
 }
 // Hormiguero puesto a mano: en la casilla tocada o en la tierra limpia más cercana.
@@ -954,7 +960,7 @@ function antDay(grid, rng, tick) {
     if (a.ants >= 24 && a.food >= 3 && rng() < 0.1 && grid.anthills.length < Math.round(grid.w * grid.h / 900)) {
       for (let k = 0; k < 6; k++) {
         const ang = rng() * 6.283, r = 4 + rng() * 10, x = Math.round(a.x + Math.cos(ang) * r), y = Math.round(a.y + Math.sin(ang) * r);
-        if (!antSpot(grid, x, y) || !clearing(grid, x, y) || grid.anthills.some(o => Math.hypot(o.x - x, o.y - y) < 5)) continue;
+        if (!antSpot(grid, x, y) || !clearing(grid, x, y) || !offTrunk(grid, x, y) || grid.anthills.some(o => Math.hypot(o.x - x, o.y - y) < 5)) continue;
         const n = newAnthill(grid, x, y, 0, 1); bindAnthill(grid, n); transfer(grid, a, n, 6); a.food -= 2;   // la reina nueva y sus primeras obreras (de las de acá)
         for (let q = 0; q < 8; q++) if (!leave(a, grid.bugs ??= [], () => ({ s: 'wing', x: a.x + 0.3 + rng() * 0.4, y: a.y + 0.5, z: 0.1, vx: (rng() - 0.5) * 0.04, t: 80 + Math.floor(rng() * 60) }))) break;   // machos y reinas aladas del vuelo
         news = `Vuelo nupcial: una reina alada del ${a.name} fundó el ${n.name}`;
