@@ -12,6 +12,7 @@ import { mineOf, coalGoal } from './coal-mine.js';
 import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
+import { vowOf } from './together.js?v=358';
 import { clutterIn } from './clearing.js';
 
 export const TASKS = {
@@ -77,8 +78,12 @@ export function tasksSystem(w, grid, v, tick) {
   const sum = Object.values(need).reduce((a, b) => a + b, 0) || 1;
   const quota = Object.fromEntries(Object.entries(need).map(([k, x]) => [k, x / sum * adults.length]));
   const count = {};
-  const free = [];
-  for (const e of adults) {                                     // quien ya tiene una tarea que sigue haciendo falta, la conserva
+  const free = [], rest = [];
+  for (const e of adults) {                                     // lo que prometió en la reunión va primero: lo eligió esa persona (world/together.js)
+    const V = vowOf(w.get(e, 'Brain'), tick), t = V && (need[V.task] > 0.2 ? V.task : V.or);
+    if (t && need[t] > 0) { w.get(e, 'Brain').task = t; count[t] = (count[t] ?? 0) + 1; } else rest.push(e);
+  }
+  for (const e of rest) {                                     // quien ya tiene una tarea que sigue haciendo falta, la conserva
     const t = w.get(e, 'Brain').task;
     if (t && quota[t] > 0 && (count[t] ?? 0) + 0.5 < quota[t] + 0.5) count[t] = (count[t] ?? 0) + 1;
     else free.push(e);

@@ -10,10 +10,10 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=357';
-import { limb as taper } from './flesh.js?v=357';
-import { hueShadeHex } from './pixel-light.js?v=357';
-import { half } from './plants.js?v=357';
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=358';
+import { limb as taper } from './flesh.js?v=358';
+import { hueShadeHex } from './pixel-light.js?v=358';
+import { half } from './plants.js?v=358';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
 
@@ -142,7 +142,7 @@ export function humanRig(key, o) {
   const breathe = Math.sin((o.t + (o.seed ?? 0) * 7) * (o.tense > 0.5 ? 2.6 : 1.6)) > 0.55 ? 1 : 0;   // el pecho sube al inhalar (más rápido si está tenso)
   const bl = blinkOf(s, o.t, o.tense > 0.5 ? 1.5 : 2.5, 6);
   // el golpe de la herramienta: sube despacio (0..0.55), baja de golpe (0.55..0.7) y se recupera
-  const work = o.workAt ?? (o.act ? frac(o.t / (o.act === 'hammer' ? 0.55 : o.act === 'thrust' || o.act === 'smoke' || o.act === 'pole' ? 1.4 : o.act === 'knife' ? 0.6 : 0.9) + (o.seed ?? 0)) : 0);
+  const work = o.workAt ?? (o.act ? frac(o.t / (o.act === 'hammer' ? 0.55 : o.act === 'thrust' || o.act === 'smoke' || o.act === 'pole' ? 1.4 : o.act === 'speak' ? 2.2 : o.act === 'knife' ? 0.6 : 0.9) + (o.seed ?? 0)) : 0);
   const slope = clamp(o.slope ?? 0, -0.35, 0.35);
   const lk = o.lookAt, behind = side && lk && lk.dx < -0.4, lookUp = lk ? clamp(-lk.dy, -1, 1) : 0;
   const ph2 = side ? physics(s, B, o, { moving, run, act: o.act, sneak: o.sneak && !o.act, long, tired: o.tired ?? 0, slope }) : null;
@@ -349,6 +349,7 @@ function sideView(P, B, st, o, q) {
   if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, false);
   else if (HARVEST.has(act)) harvest(P, B, shX, shY, hipX, hipY, hx, hy, act, work, o.pluck);
   else if (act === 'punch' || act === 'guard' || act === 'shake') fists(P, B, shX, shY, act, work);
+  else if (act === 'speak') speaking(P, B, shX, shY, work);
   else if (act === 'bow') drawnBow(P, B, shX, shY, work);
   else if (act === 'weave') weaving(P, B, shX, shY, work, o.woven);
   else if (act === 'thrust') thrust(P, B, shX, shY, work);
@@ -383,7 +384,7 @@ function hairChain(P, st, H, crouch) {                                      // e
 function bun(P, x, y) { const C = P.face; R(x - 1, y, 2, 3, C.h); R(x, y - 1, 1, 5, C.h); R(x - 1, y, 2, 1, C.H); R(x - 1, y + 2, 2, 1, C.g); }
 // Sin herramienta: arrodillado con la cara entre las manos (tiembla al llorar), parado con las manos juntas, o tapándose la nariz.
 const HARVEST = new Set(['reach', 'pluck', 'stoop', 'pole', 'hack', 'smoke']), KNEEL = new Set(['knife', 'grieve', 'stoop', 'weave']), LOOKUP = new Set(['reach', 'pole', 'smoke']);
-const STILL = new Set(['grieve', 'head', 'cover', 'guard', 'shake', 'bow', 'weave', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover']);
+const STILL = new Set(['grieve', 'head', 'cover', 'guard', 'shake', 'speak', 'bow', 'weave', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover']);
 function sorrow(P, B, shX, shY, hx, hy, act, work, back) {
   const sob = act === 'grieve' && work > 0.5 ? 1 : 0, face = act === 'grieve' ? [hx + 7, hy + 6 + sob] : [hx + 8, hy + 6];
   if (act === 'head') armTo(P, B, shX, shY + 1, shX + 3, shY + B.arm - 1, back ? -1 : 0);
@@ -563,6 +564,12 @@ function fists(P, B, shX, shY, act, work) {
   const by = act === 'guard' ? Math.round(Math.sin(work * 2 * PI) * 0.7) : 0;
   armTo(P, B, shX, shY + 1, shX + 4, shY - 1 - by, -1);
   armTo(P, B, shX, shY + 1, shX + 4.5 + u, shY + 1 + up + by); hand(P, shX + 5 + u, shY + 1 + up + by);
+}
+// Habla para que lo escuchen: una mano abierta que sube y baja acompañando lo que dice; de a ratos, las dos.
+function speaking(P, B, shX, shY, work) {
+  const k = Math.sin(work * 2 * PI), both = work > 0.5, y = shY + 2 - Math.max(0, k) * 5;
+  if (both) armTo(P, B, shX, shY + 1, shX + 3, shY + 3 + k * 2, -1); else armTo(P, B, shX, shY + 1, shX - 1, shY + B.arm, -1);
+  armTo(P, B, shX, shY + 1, shX + 6 - Math.abs(k), y); hand(P, shX + 6 - Math.abs(k), y);
 }
 // El arco: madera curva con la cuerda; al tensar, la mano de atrás la trae hasta la mejilla y las puntas se doblan. Suelta en 0,8.
 const BOWW = ramp('#a86a34'), STRING = '#f2ead6';
