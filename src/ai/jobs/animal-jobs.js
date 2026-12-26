@@ -40,6 +40,7 @@ import { bugToPeck } from '../../world/insects.js';
 import { herdCenter, nearestGroup, coverAt, shelterReason, rivalNear, playmateNear, shelterAt } from '../../world/animal-life.js';
 import { fleeLabel, survivedE, huntedWellE, alarmClass } from '../inner.js';
 import { onwardSpot } from '../moving.js';
+import { rate, dislike, goingHome, homeLabel } from '../../world/habitat.js';
 import { yielders, yieldAt, recruit, huntersOn, flankTarget, PACK_HELP, followSpot, disperseSpot, refuses, huddleSpot } from '../herd.js';
 import { senescence } from '../vitality.js';
 import { dryFor } from '../dry-bed.js';
@@ -181,6 +182,8 @@ export const JOBS = {
         t = ctx.grid.nearbyTile(ctx.rng, hx, hy, 6);
       } else t = wanderSpot(ctx, e, job, x, y, nd, hungry);
       job.ok = t && goTo(ctx, e, t[0], t[1], { maxNodes: 1200 });
+      const trip = home == null && goingHome(ctx.w.get(e, 'Brain')) ? ctx.w.get(e, 'Brain').mv : null;
+      if (trip) { trip.miss = job.ok ? 0 : (trip.miss ?? 0) + 1; job.wait = 2; return; }   // va para su bioma: no se queda paseando (si no pasó, prueba un tramo más corto)
       job.wait = Math.round((20 + ctx.rng() * 60) * (home != null ? 1 : 1.4 - 0.8 * mindOf(ctx.w, e).active));   // el inquieto no se queda quieto mucho
     },
     step(ctx, e, job) {
@@ -220,7 +223,7 @@ export const JOBS = {
         if (d >= 7 || !grid.inside(tx, ty) || !good(ty * grid.w + tx)) continue;
         const sx = tx, sy = ty + 1;                                         // al pie del árbol o la mata, del lado de la sombra
         if (!grid.inside(sx, sy) || !grid.passable(sx, sy) || !dry(sx, sy)) continue;
-        const score = d + 3 * (taken.get(sy * grid.w + sx) ?? 0) + dangerAt(w.get(e, 'Brain'), sx, sy) * 4;   // no se echa donde lo asustaron
+        const score = d + 3 * (taken.get(sy * grid.w + sx) ?? 0) + dangerAt(w.get(e, 'Brain'), sx, sy) * 4 + (w.has(e, 'Livestock') ? 0 : 12 * dislike(grid, w.get(e, 'Species').id, x, y, sx, sy, w.get(e, 'Brain').likes));   // no se echa donde lo asustaron
         if (score < bd) { best = [sx, sy]; bd = score; }
       }
       if (best) job.spot = best;
@@ -326,7 +329,7 @@ export const JOBS = {
       let best = -1, bd = browse ? RIPE_R * 1.5 : 26;                       // ciervo y jabalí: solo una mata cercana y bien cargada
       for (const i of grid.bushList) {
         if (grid.berries[i] < (browse ? RIPE : 1)) continue;
-        const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y);
+        const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y) + 20 * dislike(grid, ctx.w.get(e, 'Species').id, x, y, i % grid.w, (i / grid.w) | 0);
         if (d < bd) { bd = d; best = i; }
       }
       const f = fallenNear(grid, x, y, bd, browse ? RIPE : 1);              // o fruta caída al pie de un árbol, si queda más cerca
@@ -520,13 +523,14 @@ export const JOBS = {
       const risk = small ? Math.min(1, wary(w, e, ctx.tick) + (alarmFresh(b, ctx.tick, 600) ? 0.4 : 0)) : 0;
       const cover = (tx, ty) => (small ? shelterAt(grid, tx, ty) * (0.08 + 0.3 * risk) : 0);
       let br = 0;
+      const free = !w.has(e, 'Livestock');
       const yl = yielders(w, e);                                        // los de más rango que comen al lado: les deja el lugar (ai/herd.js)
       if (yl.length && yieldAt(yl, x, y) > 0.1) job.label = 'Le deja el mejor pasto a quien manda';
       if (grid.grass[here] > 0.3 && yieldAt(yl, x, y) < 0.1 && dangerAt(b, x, y) * fear < 0.4 && !(risk > 0.3 && shelterAt(grid, x, y) < 0.5)) best = [x, y];
       else for (let k = 0; k < (reach > 9 ? 80 : 50); k++) {
         const r = 1 + rng() * reach, a = rng() * 6.283, tx = Math.round(x + Math.cos(a) * r), ty = Math.round(y + Math.sin(a) * r);
         if (!grid.passable(tx, ty)) continue;
-        const s = grid.grass[ty * grid.w + tx] - r * 0.27 / reach - dangerAt(b, tx, ty) * 0.25 * fear + cover(tx, ty) - yieldAt(yl, tx, ty);
+        const s = grid.grass[ty * grid.w + tx] - r * 0.27 / reach - dangerAt(b, tx, ty) * 0.25 * fear + cover(tx, ty) - yieldAt(yl, tx, ty) - (free ? dislike(grid, sid, x, y, tx, ty, b.likes) : 0);   // ni por un buen pasto se mete en la nieve (world/habitat.js)
         if (s > bs) { bs = s; best = [tx, ty]; br = r; }
       }
       job.cover = !!best && risk > 0.3 && shelterAt(grid, best[0], best[1]) >= 0.5;
@@ -1369,7 +1373,7 @@ function wanderSpot(ctx, e, job, x, y, nd, hungry) {
   const { w, grid, rng } = ctx, b = w.get(e, 'Brain'), sp = SPECIES[w.get(e, 'Species').id], mind = mindOf(w, e);
   b.home ??= [x, y];
   const on = onwardSpot(ctx, e, x, y);                                   // se está mudando porque donde vive no hay comida o agua (ai/moving.js)
-  if (on) { job.label = b.mv ? (b.mv.dry ? 'Se va a buscar un lugar con agua' : 'Se va a buscar un lugar con más comida') : 'Va detrás de quien lo lleva a otro lugar'; return on; }
+  if (on) { job.label = goingHome(b) ? homeLabel(b.mv) : b.mv ? (b.mv.dry ? 'Se va a buscar un lugar con agua' : 'Se va a buscar un lugar con más comida') : 'Va detrás de quien lo lleva a otro lugar'; return on; }
   if (nd.hunger < 0.55) {
     const old = bestMemory(b, 'food', x, y, 45);
     if (old?.k === 'pasto' && grid.grass[old.y * grid.w + old.x] < 0.15) forget(b, 'food', old.x, old.y);   // ese pasto ya se lo comieron
@@ -1414,6 +1418,7 @@ function wanderSpot(ctx, e, job, x, y, nd, hungry) {
     const hd = Math.hypot(t[0] - b.home[0], t[1] - b.home[1]);
     if (!hungry && !c && hd > range && !w.has(e, 'Livestock')) s -= (hd - range) * 0.06;   // la querencia (el ganado vive en el corral)
     if (TERRITORY[id] && !hungry) s -= Math.min(4, marksNear(b, t[0], t[1], 5, ctx.tick)) * 0.25;   // ahí marcó un rival: es su zona, no se mete
+    if (!w.has(e, 'Livestock')) s -= { home: 0, ok: 0.1, far: 0.5, bad: 2 }[rate(id, grid.map.bio[t[1] * grid.w + t[0]], b.likes)];   // prefiere pasear por lo suyo (world/habitat.js)
     if (s > bs) { bs = s; best = t; }
   }
   return best;

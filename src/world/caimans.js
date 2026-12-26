@@ -6,6 +6,7 @@
 // queda echado en la orilla con la boca abierta (así se refresca) y al menor peligro se tira al agua. Una vez por año la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los cocodrilitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
+import { rateLake, lakesFor } from './habitat.js';
 import { logTo } from './steer.js';
 import { mouthTo, mouthOf, meatAt, afloat } from './bite.js';
 import { FEET } from '../ai/reach.js';
@@ -426,7 +427,7 @@ export function caimanDay(grid, rng, list, tick, env, cs) {
 
 // Al empezar: una pareja en cada lago donde pueden vivir (y al menos dos parejas en la isla, si hay lugar).
 export function initCaimans(grid, rng, list, tick) {
-  const lakes = grid.lakes.filter(caimanLake).sort((a, b) => b.size - a.size);
+  const lakes = lakesFor(grid, 'caiman', grid.lakes.filter(caimanLake)).sort((a, b) => b.size - a.size);
   if (!lakes.length) return;
   const pairs = lakes.length === 1 ? (caimanRoom(lakes[0]) >= 4 ? 2 : 1) : Math.min(lakes.length, 3);
   for (let k = 0; k < Math.max(pairs, Math.min(2, lakes.length)); k++) {
@@ -447,7 +448,7 @@ export function releaseCaiman(grid, rng, list, x, y) {
   let best = null, bd = 1e9;
   for (const L of grid.lakes) {
     if (L.sea) continue;
-    for (const i of L.tiles) { if (!grid.lakeWet[i]) continue; const d = Math.hypot(i % grid.w + 0.5 - x - 0.5, ((i / grid.w) | 0) + 0.5 - y - 0.5); if (d < bd) { bd = d; best = [L, i]; } }
+    for (const i of L.tiles) { if (!grid.lakeWet[i]) continue; const d = Math.hypot(i % grid.w + 0.5 - x - 0.5, ((i / grid.w) | 0) + 0.5 - y - 0.5) + (Math.floor(x) === i % grid.w && Math.floor(y) === ((i / grid.w) | 0) || rateLake(grid, 'caiman', L) !== 'bad' ? 0 : 200); if (d < bd) { bd = d; best = [L, i]; } }
   }
   const sx = x + 0.5, sy = y + 0.6, born = (grid.tickNow ?? 0) - 4 * YEAR;
   const sex = list.filter(c => c.k === 'caiman' && !c.gone && c.sex === 'M').length * 2 > list.filter(c => c.k === 'caiman' && !c.gone).length ? 'F' : 'M';

@@ -5,6 +5,7 @@
 // sube a los árboles; a las crías y a los que están en el suelo los caza el águila. Cada hembra bien comida tiene una cría
 // por año, que viaja colgada del lomo de la madre hasta el año siguiente. Si hay poca comida,
 // los flacos pasan hambre. Si la tropa crece mucho, algunos jóvenes se van a formar otra en otro bosque.
+import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
@@ -288,7 +289,18 @@ export function troopText(grid, c, tick) {
 // El guía viene pasando hambre hace días en este monte: se lleva a la tropa a otro, donde recuerda fruta o para un lado que elige.
 function guideLeaves(grid, rng, T, g, tick) {
   const dt = Math.min(1500, tick - (T.leanAt ?? tick)); T.leanAt = tick;
-  if (g.mv) { if ((g.vf ?? 1) > 0.65) settle(g, tick); else if (tick - g.mv.at > 3 * DAY) g.mv = null; return false; }
+  const r = rateAt(grid, 'monkey', T.hx, T.hy, g.likes);
+  if (outOfPlace(g, r, grid.map.bio[Math.floor(T.hy) * grid.w + Math.floor(T.hx)], dt, mindOfC(g), g.vf ?? 1)) {   // ese no es su bioma: se lleva a la tropa a la selva, o a un bosque (habitat.js)
+    const to = goalOf(grid, 'monkey', g.x, trunkUnder(grid, g)?.[1] ?? g.y), i = to ? treeNear(grid, rng, to[0], to[1], 7) : -1; g.astray = undefined;
+    if (i >= 0) {
+      const tx = i % grid.w, ty = (i / grid.w) | 0;
+      g.mv = { a: Math.round(Math.atan2(ty - g.y, tx - g.x) * 100) / 100, at: tick, x: Math.round(g.x), y: Math.round(g.y), bio: grid.map.bio[i], cold: r === 'bad' ? 1 : 0 };
+      T.x = T.hx = tx + 0.5; T.y = T.hy = ty + 0.5; T.sleep = null; tallyMove(grid, 'vuelve_monkey');
+      for (const c of grid._monkeys ?? []) if (c.troop === T.id && c !== g) c.mv = { ...g.mv };
+      return true;
+    }
+  }
+  if (g.mv) { if (goingHome(g) ? Math.hypot(g.x - T.hx, g.y - T.hy) < 9 : (g.vf ?? 1) > 0.65) { settle(g, tick); g.settled2 = null; } else if (tick - g.mv.at > 3 * DAY) g.mv = null; return false; }
   if (!dt || !restless(g, dt)) return false;
   const far = setOff(g, tick, rng, [T.hx, T.hy]);
   for (let k = 0; k < 10; k++) {

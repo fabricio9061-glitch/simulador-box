@@ -116,6 +116,15 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Un bioma nuevo va **al final** de `BIOMES`. Trampa: por eso el índice ya no dice la altura. No compares con `>= B.hills`; solo vale `>= FIRST_LAND`. Para "donde hay bosque", `isWood`.
 - Para sumar uno hay que darle valor en cada tabla por bioma (`grep -rn "B.cherry" src` las muestra todas): si falta en `COST` o en `bear-den.js` la cuenta da `NaN`.
 
+### El bioma de cada especie (`world/habitat.js`, v372)
+
+- La tabla `LIVES` dice dónde vive cada una: los suyos y donde también vive bien. **Una especie nueva va ahí**: sin renglón, todo le da igual. Las del mar y la costa nevada no están: tienen su propia lógica.
+- `rate` da `home`, `ok`, `far` o `bad` (la nieve, para la que no es de ahí). `bornAt` elige dónde aparece; `lakesFor`, en qué laguna.
+- El que está en `far` o `bad` junta `astray` (en el Brain o en la criatura); al llegar a 1 se va: `o.mv` con `bio` puesto (`goingHome`). Sin `bio` es la mudanza por hambre de `ai/moving.js`. El curioso bien comido se queda (`o.likes`).
+- El camino es un mapa de distancias por especie (`wayField`, guardado un día en `grid._ways`) y `trail` baja por él: no hace falta `findPath` de punta a punta. Está hecho para caminar; las que vuelan usan `nearestHome`.
+- Quien elige un lugar para comer, beber, dormir o pasear resta `dislike`. **Trampa:** sin eso salen de la nieve y vuelven a entrar por el primer pasto que ven. Si agregás una tarea que busca lugar, restalo también.
+- Para medirlo: `grid.eth` cuenta `vuelve_<especie>` y `llega_<especie>`.
+
 ### Los animales de la selva (v364)
 
 - `world/jungle-birds.js` (loro y tucán), `world/sloths.js` y `world/piranhas.js`. Los tres se llaman desde `critters.js` (paso, día, susto, ficha, soltar).
@@ -312,7 +321,7 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 ## Agregar una especie
 
 1. Buscar cómo vive de verdad.
-2. `data/foodweb.js`: qué come y quién la come, y su causa de muerte en `CAUSE`. Si de algo come solo las crías, en `ONLY_YOUNG` (`data/prey-age.js`).
+2. `data/foodweb.js`: qué come y quién la come, y su causa de muerte en `CAUSE`. Si de algo come solo las crías, en `ONLY_YOUNG` (`data/prey-age.js`). En qué bioma vive, en `LIVES` (`world/habitat.js`).
 3. Si es grande, `data/species.js`; si es chica, su archivo en `world/`, sumado a `world/critters.js`. La tortuga de tierra (v231, `world/tortoises.js`) es un buen ejemplo.
 4. Cuerpo en `render/` con `body.js`: adulto, cría, dormido, muerto (`dead.js`) y elegido.
 5. Mente, sed, crías, olor, fuego, inundación y restos: buscá otra especie parecida con `grep -rn "'turtle'" src` y revisá cada lugar donde aparece.
