@@ -162,6 +162,15 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Un **termitero** es un hormiguero común (`grid.anthills`) parado en sabana: lo dice `isTermite(grid, a)`, no se guarda nada. Cambian el nombre, la ficha, el dibujo (`render/termites.js`, ordenado con los que caminan) y la tierra de alrededor (`richSoil`). Todo lo que hace una hormiga vale para él.
 - En la sabana pintada sin termiteros llega una reina por día (`antDay`), hasta 10.
 
+### Los elefantes (`ai/elephants.js`, v377)
+
+- Es un animal grande común (ECS, `data/species.js`): lo suyo son cinco trabajos (`EatBranch`, `TrunkBath`, `Greet`, `Vigil`, `LeaveBees`) y sus ganas (`elephantScores`), enganchados en `ai/utility.js` y `systems/ai.js`.
+- La familia inicial la arma `elephants(spot)` en `main.js`. En `ai/herd.js` solo guían las hembras y todos los machos se van al crecer.
+- `EatBranch` voltea árboles con `cutTree`, igual que un hacha.
+- Los cazadores que comen elefante (jaguar y cocodrilo) solo van por crías: está en `data/prey-age.js` y en `ONLY_YOUNG`.
+- El cuerpo es grande para la grilla: el alcance de la trompa y el medio cuerpo están en `ai/reach.js`. La cría se agranda con `kidSize`, en `render/entity-render.js`.
+- Un termitero nuevo pide `offTrunk` (`world/insects.js`): sin árboles pegados, porque se confundía con el tronco.
+
 ### Lo que dan las plantas (v300)
 
 - `data/harvest.js` es la tabla: qué da cada planta, cuándo madura, qué se hace con eso. Para sumar una especie se empieza por ahí.

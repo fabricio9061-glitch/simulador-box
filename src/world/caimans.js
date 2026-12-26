@@ -14,6 +14,8 @@ import { haulStart, haulStep, fetchStart, fetchStep } from './croc-haul.js';
 import { ferryStep, hatchlingCry } from '../ai/critter-ethology.js';
 import { tally } from '../ai/wild-ethology.js';
 import { breedBlockC } from '../ai/vitality.js';
+import { ONLY_YOUNG } from '../data/prey-age.js';
+import { lifeStage } from '../entities/spawn.js';
 import { preyIn, FISH_ID } from '../data/foodweb.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
@@ -36,8 +38,8 @@ import { claim, myKill, biteC, fillOf, cover, killText } from '../ai/larder.js';
 
 const DAY = TICKS_PER_DAY, YEAR = PHASE_DAYS * 4 * DAY;
 const ECS_PREY = new Set(preyIn('caiman', Object.keys(SPECIES)).filter(b => b !== 'human'));   // (a una persona, aparte: más abajo)   // de la cadena alimentaria (foodweb.js)
-const ODDS = { human: 0.4, caiman: 0.3, duck: 0.35, frog: 0.45, pfish: 0.25, monkey: 0.3, parrot: 0.25, toucan: 0.25, sloth: 0.5, anteater: 0.25, rabbit: 0.4, mouse: 0.5, deer: 0.3, pig: 0.35, cerdoli: 0.28, boar: 0.2, sheep: 0.35, goat: 0.3, fox: 0.3, chicken: 0.45 };
-export const CAIMAN_ATE = { human: 'a una persona', caiman: 'un cocodrilito ajeno', duck: 'un pato', frog: 'una rana', pfish: 'un pez', monkey: 'un mono', parrot: 'un loro', toucan: 'un tucán', sloth: 'un perezoso', anteater: 'un oso hormiguero', rabbit: 'un conejo', mouse: 'un ratón', deer: 'un ciervo', pig: 'un cerdo', cerdoli: 'un cerdolí', boar: 'un jabalí', sheep: 'una oveja', goat: 'una cabra', fox: 'un zorro', chicken: 'una gallina', carrion: 'carroña' };
+const ODDS = { human: 0.4, caiman: 0.3, duck: 0.35, frog: 0.45, pfish: 0.25, monkey: 0.3, parrot: 0.25, toucan: 0.25, sloth: 0.5, anteater: 0.25, rabbit: 0.4, mouse: 0.5, deer: 0.3, elephant: 0.08, pig: 0.35, cerdoli: 0.28, boar: 0.2, sheep: 0.35, goat: 0.3, fox: 0.3, chicken: 0.45 };
+export const CAIMAN_ATE = { human: 'a una persona', caiman: 'un cocodrilito ajeno', duck: 'un pato', frog: 'una rana', pfish: 'un pez', monkey: 'un mono', parrot: 'un loro', toucan: 'un tucán', sloth: 'un perezoso', anteater: 'un oso hormiguero', rabbit: 'un conejo', mouse: 'un ratón', deer: 'un ciervo', elephant: 'una cría de elefante', pig: 'un cerdo', cerdoli: 'un cerdolí', boar: 'un jabalí', sheep: 'una oveja', goat: 'una cabra', fox: 'un zorro', chicken: 'una gallina', carrion: 'carroña' };
 
 const tileOf = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return grid.inside(tx, ty) ? ty * grid.w + tx : -1; };
 const wetIn = (grid, L, x, y) => { const i = tileOf(grid, x, y); return i >= 0 && !!grid.lakeWet?.[i] && grid.lakeId[i] === L.id; };
@@ -116,7 +118,7 @@ function findPrey(w, grid, o, L, env, tick) {
   }
   if (w) for (const e of w.query('Species', 'Position', 'Health')) {   // los que se agachan a tomar agua en su orilla
     const id = w.get(e, 'Species').id;
-    if (!ECS_PREY.has(id) || w.has(e, 'Carcass') || w.has(e, 'Livestock') && w.get(e, 'Livestock').penned) continue;
+    if (!ECS_PREY.has(id) || (ONLY_YOUNG.caiman?.[id] && lifeStage(w, e) !== 'young') || w.has(e, 'Carcass') || w.has(e, 'Livestock') && w.get(e, 'Livestock').penned) continue;
     const b = w.get(e, 'Brain'), p = w.get(e, 'Position');
     const d = Math.hypot(p.x - o.x, p.y - o.y);
     if (d > R) continue;

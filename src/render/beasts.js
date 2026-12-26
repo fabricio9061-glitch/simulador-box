@@ -2,11 +2,11 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=376';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=376';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=376';
-import { babyScaled, chickPal } from './young.js?v=376';
-import { activity } from './rig.js?v=376';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=377';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=377';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=377';
+import { babyScaled, chickPal } from './young.js?v=377';
+import { activity } from './rig.js?v=377';
 import { SPECIES } from '../data/species.js';
 
 const CREAM = '#f1ead8';
@@ -279,6 +279,72 @@ B.polar = { ...B.bear, hipH: 10, r: [5.5, 5.3, 5, 4.6], bk: [0, 0, 0.02, 0.04], 
   head: head({ sk: [3, 2.6], sn: [1.8, 0.7, 3.8, 2.8, 2], tip: 0.5, nose: '#14161c', nose2: true, ear: ['round', 1.2], earAt: [-1.8, -2], eye: [1.5, -0.5], eyeC: '#12141a' }),
   pal: () => ({ base: '#f1ecdc', back: '#fbf8ee', belly: '#d9d3c0', near: '#efe9d8', limb2: '#dcd6c4', far: '#bfbdb4', paw: '#cbc5b4', farPaw: '#a9a8a2', ear: '#dfd8c6', inEar: '#8a8680', crown: '#fbf8ee', muzzle: '#e6dfcc', dark: '#8d8a84', lid: '#8d8a84', rim: '#59656f' }) };
 
+// elefante: un cuerpo de otro tamaño (sus medidas son a la mitad: data/species.js lo agranda al doble), patas como columnas,
+// orejas grandes que abanica, colmillos y la trompa, que hace casi todo: arranca pasto, baja ramas, lleva agua a la boca, se
+// tira tierra, huele el aire y toca a los suyos. Adónde va la punta lo decide trunkAt según lo que está haciendo.
+const E_TAIL = { rest: [1.9, 1.7, 1.6, 1.55], run: [2.6, 2.5, 2.4, 2.4], lie: [2.6, 2.9, 3.1, 3.1], up: [-2.9, -2.8, 3.0, 2.8] };
+const EPOSE = poses(E_TAIL, { head: [2.2, -0.6], walkHead: [2.4, -0.2], sn: 0, alertHead: [2.2, -2], gy: 2 });
+const EHEAD = { ground: false, f: 1, fx: [0, 0], snout: 0 };             // no agacha la cabeza ni las manos: para eso está la trompa
+B.elephant = { big: true, W: 60, H: 34, hipX: -5.2, shX: 5.6, hipH: 10.8, shH: 11.2, r: [4.4, 4.8, 4.8, 4.6], bk: [0.1, -0.06, -0.04, 0.16], neck: [2.6, -2], neckR: 3.6, headR: 4, fur: { n: 0.12, e: 0, s: 2.6 },
+  legs: legs(-5.8, 5.6, { a: 3.95, c: 2, w: 3, w2: 6, paw: 7, m: 9 }, { a: 3.95, c: 2, w: 3, w2: 6, paw: 7, m: 8 }).map(L => ({ ...L, px: -1.5 })),
+  gaits: { walk: { duty: 0.7, offs: [0, 0.5, 0.2, 0.7], stride: 3.6, lift: 0.9, bob: 0.4 }, run: { duty: 0.55, offs: [0, 0.5, 0.2, 0.7], stride: 5.4, lift: 1.4, bob: 0.7 } },   // no galopa: corre caminando rápido
+  tail: { root: [-4.2, -1.8], n: 4, len: 1.7, w: [1, 0.6, 0.6, 1], rest: E_TAIL.rest, k: 5, grav: 40, col: (i, n) => (i === n ? '#2e2a2c' : null) },
+  pose: { ...EPOSE, ...Object.fromEntries(['graze', 'eat', 'drink', 'root', 'browse', 'reach', 'dig', 'butt', 'bite'].map(k => [k, { ...EPOSE[k], ...EHEAD, h: 1, head: k === 'reach' ? [2.2, -1.6] : k === 'butt' || k === 'bite' ? [3, 1] : [2.4, 0.2] }])),
+    run: { ...EPOSE.run, h: 0.97, f: 0.97, head: [2.8, -0.6], snout: 0, tail: E_TAIL.up }, flee: { ...EPOSE.flee, h: 0.97, f: 0.97, head: [2.8, -0.8], snout: 0, tail: E_TAIL.up },
+    doze: { h: 0.98, f: 0.98, head: [2.2, 1], snout: 0 },                 // el grande duerme parado, con la trompa floja
+    sleep: { ...EPOSE.sleep, h: 0.46, f: 0.44, head: [2.6, 1.6], ground: false, snout: 0, tail: E_TAIL.lie }, lie: { ...EPOSE.lie, h: 0.48, f: 0.52, head: [2.2, -0.4], snout: 0 },
+    swim: { ...EPOSE.swim, h: 0.7, f: 0.72, head: [2.2, -1.6] } },
+  head: elephantHead, neckCol: {},
+  pal: c => pal(c, { back: shade(c, 1.04), belly: shade(c, 0.84), near: c, limb: c, limb2: shade(c, 0.93), far: shade(c, 0.68), sock: shade(c, 0.93), farSock: shade(c, 0.66), paw: mix(c, '#d8ccb8', 0.45), farPaw: shade(c, 0.6), hoof: false,
+    ear: shade(c, 0.87), inEar: mix(c, '#b08a80', 0.28), earFar: shade(c, 0.64), muzzle: c, tusk: '#f2e8cf', tuskFar: '#c8bca0', dark: shade(c, 0.55), rim: shade(c, 0.36) }) };
+// Lo que hace la trompa: [punta x, y, codo x, y] desde donde nace, en píxeles de un adulto; oreja: cuánto la abre (0 a 1).
+const TRUNK = { hang: [3, 21, 4, 9], ground: [9, 23, 6, 8], mouth: [-2, 5, 12, 13], up: [9, -17, 14, 5], sniff: [15, 0, 6, 13], call: [11, -13, 15, 3], back: [-12, -19, 9, -15], run: [8, 14, 7, 5], touch: [14, 19, 9, 6], limp: [1, 23, 3, 10], floor: [13, 9, 6, 9] };
+const wave = (t, q, per, on) => ((t / per + q) % 1) < on;
+function trunkAt(act, mode, t, s, still) {
+  const q = s.q ?? 0;
+  let k = 'hang', ear = 0.32 + 0.3 * Math.max(0, Math.sin(t * 1.5 + q * 6)) ** 2;   // abanica: las orejas le sacan el calor
+  if (act === 'dust' || act === 'spray') k = wave(t, q, 3.2, 0.5) ? 'ground' : 'back';
+  else if (act === 'touch') k = 'touch';
+  else if (mode === 'snarl' || act === 'snarl' || act === 'crow') { k = 'call'; ear = 1; }
+  else if (mode === 'butt' || mode === 'bite') { k = 'run'; ear = 1; }
+  else if (mode === 'graze' || mode === 'root' || mode === 'eat' || mode === 'dig') k = wave(t, q, 2.6, 0.62) ? 'ground' : 'mouth';
+  else if (mode === 'drink') k = wave(t, q, 3.4, 0.55) ? 'ground' : 'mouth';
+  else if (mode === 'browse' || mode === 'reach' || mode === 'rear') k = wave(t, q, 3, 0.6) ? 'up' : 'mouth';
+  else if (mode === 'alert' || mode === 'listen') { k = wave(t, q, 5, 0.6) ? 'sniff' : 'hang'; ear = 0.9; }
+  else if (mode === 'run' || mode === 'flee') { k = 'run'; ear = mode === 'flee' ? 0.5 : 0.8; }
+  else if (mode === 'doze') { k = 'limp'; ear = 0.25; }
+  else if (mode === 'sleep' || mode === 'lie') k = 'floor';
+  else if (mode === 'swim') k = 'up';
+  const T = TRUNK[k], sway = still ? 0 : Math.sin(t * 1.7 + q * 6) * (k === 'hang' || k === 'touch' ? 2 : k === 'limp' ? 0.5 : 1);
+  return [T[0] + sway, T[1] - Math.abs(sway) * 0.3, T[2] + sway * 0.4, T[3], ear * 6];
+}
+function elephantHead(B, P, x, y) {
+  const c = P.col, q = (P.k ?? 1) ** 2 / 2, T = B.tk ?? [...TRUNK.hang, 2.5], open = T[4] / 6, kid = !!P.baby, m = P.sex === 'M';
+  const bx = x + 6.2 * q, by = y + 1.6 * q, floor = -1.2 * q;              // la trompa nace adelante, entre los ojos y la boca
+  const erx = (4.6 + 3.4 * open) * q, ery = (7.6 + 1.2 * open) * q, ex = x - (4.4 + 2.2 * open) * q, ey = y + 1.6 * q;
+  if (open > 0.7) flesh([[x + 1 * q, y - 3 * q, 3 * q], [x + 2.5 * q - 6 * open * q, y - 8 * q, 3.4 * q]], { base: c.earFar }, { plain: true });   // la otra oreja, abierta, asoma por arriba
+  const tusk = far => {                                                  // el colmillo sale al lado de la trompa y sube en curva
+    if (kid) return;
+    const L = (m ? 1 : 0.62) * q, tx = x + (far ? 6.6 : 4.8) * q, ty = y + 6.4 * q, C = far ? c.tuskFar : c.tusk;
+    limb(tx, ty, tx + 5 * L, ty + 4 * L, m ? 2 : 1.4, m ? 2 : 1, C, 0); limb(tx + 5 * L, ty + 4 * L, tx + 10 * L, ty + 2.6 * L, m ? 2 : 1, 1, C, 0);
+  };
+  tusk(true);
+  if (B.gape > 0.2 || T[1] < 8) flesh([[x + 2.5 * q, y + 6 * q, 2 * q], [x + 5.4 * q, y + (7.4 + B.gape) * q, 1.1 * q]], { base: shade(c.base, 0.72) }, { plain: true });   // la boca, debajo de la trompa
+  voval(x, y - 0.6 * q, 7 * q, 7.2 * q, { base: c.base, back: c.back, belly: c.belly, backAt: -0.5, bellyAt: 0.6 }, { seam: true });   // el cráneo
+  voval(x + 2.6 * q, y + 2.8 * q, 4.6 * q, 4.6 * q, c.base, { plain: true });                                                        // la cara y la mejilla
+  // la trompa: una curva que se afina, con sus arrugas
+  const S = [], n = 9;
+  for (let i = 0; i <= n; i++) { const u = i / n, v = 1 - u, X = v * v * bx + 2 * u * v * (bx + T[2] * q) + u * u * (bx + T[0] * q), Y = v * v * by + 2 * u * v * (by + T[3] * q) + u * u * (by + T[1] * q), r = (3.1 - 1.9 * u) * q; S.push([X, Math.min(Y, floor - r * 0.4), Math.max(0.8, r)]); }
+  flesh(S, { base: c.base, back: c.back, belly: c.belly, bellyAt: 0.5 }, { seam: true });
+  for (let i = 1; i < n - 1; i++) { const [X, Y, r] = S[i], [X2, Y2] = S[i + 1], d = Math.hypot(X2 - X, Y2 - Y) || 1, ax = -(Y2 - Y) / d, ay = (X2 - X) / d; if (q > 0.6) line(X + ax * r * 0.2, Y + ay * r * 0.2, X + ax * r * 0.9, Y + ay * r * 0.9, shade(c.base, 0.8), 1); }
+  tusk(false);
+  const IX = Math.round(x + 2.6 * q), IY = Math.round(y - 0.6 * q);
+  if (B.shut) R(IX - 1, IY, 2, 1, c.dark); else { R(IX - 1, IY - 1, 3, 1, shade(c.base, 0.78)); px(IX, IY, '#1a1412'); if (q > 0.6) px(IX + 1, IY, '#c89a5a'); }
+  // la oreja, grande como un abanico: cuelga sobre el hombro; abierta, se ve entera
+  flesh([[ex + erx * 0.3, ey - ery * 0.45, erx * 0.8], [ex, ey, erx], [ex + erx * 0.2, ey + ery * 0.55, erx * 0.55]], { base: c.ear, back: shade(c.ear, 1.08), belly: shade(c.ear, 0.86), backAt: -0.5, bellyAt: 0.5 }, { seam: true });
+  if (q > 0.6) { line(ex + erx * 0.5, ey - ery * 0.3, ex - erx * 0.3, ey + ery * 0.1, c.inEar, 1); line(ex + erx * 0.5, ey - ery * 0.1, ex, ey + ery * 0.45, c.inEar, 1); }
+}
+
 // conejo: ancas grandes y redondas, patas de atrás largas (el pie entero apoyado), manos cortas, orejas largas, colita
 // blanca; anda a saltos: las dos patas de atrás empujan juntas y las manos caen juntas adelante
 const R_TAIL = { rest: [-2.6], run: [-2.4], lie: [-2.8] };
@@ -348,6 +414,16 @@ export const hasBody = sp => !!B[sp] || sp === 'snake';
 // El cuadro del animal (con su borde: un tono oscuro de su color, o amarillo si está elegido), centrado en el animal y con
 // el suelo en la última fila. o: { species, color, sex, young, shrink, x, y, run, brain, mover, mind, t (ms), pick, face, slope, wet }
 const HOLD = new Map();
+const isBaby = (sp, young, k) => !!young && (k < 0.9 || !!B[sp].big);
+// El cuerpo a su tamaño. El elefante, tan grande, agranda también lo ancho de la caña y del pie (en los demás quedan en píxeles).
+const BIG = new Map();
+function sized(D0, k, sp, baby) {
+  const P = baby ? babyScaled(D0, k, sp) : scaled(D0, k, sp);
+  if (!D0.big) return P;
+  let Q = BIG.get(P);
+  if (!Q) { const m = v => Math.max(1, Math.round(v * k / 2)); BIG.set(P, Q = { ...P, legs: P.legs.map(L => ({ ...L, w2: m(L.w2), paw: m(L.paw), m: m(L.m), px: L.px * k })) }); }
+  return Q;
+}
 let sweepAt = 0;
 export function beastBody(e, o) {
   if (o.species === 'snake') return snakeBody(e, o);
@@ -356,7 +432,7 @@ export function beastBody(e, o) {
   if (!h) HOLD.set(e, h = { id: e });
   h.seen = t;
   if (t > sweepAt) { sweepAt = t + 3; for (const [id, v] of HOLD) if (t - v.seen > 5) HOLD.delete(id); }
-  const baby = !!o.young && k < 0.9, s = motion(h, o.x, o.y, 0, t), P = baby ? babyScaled(D0, k, sp) : scaled(D0, k, sp);   // las crías con proporciones de bebé
+  const baby = isBaby(sp, o.young, k), s = motion(h, o.x, o.y, 0, t), P = sized(D0, k, sp, baby);   // las crías con proporciones de bebé
   if (!s.body) s.q = (e * 0.6180339) % 1;                                // sus manchas son siempre las mismas: de cerca, de lejos y muerto
   if (!s.body || s.k !== k || s.sp !== sp) { s.body = newBody(P); s.k = k; s.sp = sp; s.Pc = null; }
   s.pick = !!o.pick; s.fps = o.fps ?? 30;
@@ -366,6 +442,7 @@ export function beastBody(e, o) {
   if (o.wet && act !== 'drink') mode = 'swim';
   const face = o.face ?? 1;
   if (s.face !== face) { s.face = face; Bd.legs.forEach((L, i) => { L.plant = Bd.trk + P.legs[i].x; L.air = false; }); }   // se dio vuelta: pisa de nuevo
+  if (sp === 'elephant') { if (mode === 'sleep' && !baby) mode = 'doze'; else if (act === 'touch' || act === 'spray' || act === 'dust') mode = 'stand'; }   // el grande duerme parado; la cría, echada
   let gape = 0, tear = 0;
   if (act === 'snarl') { gape = Math.sin(t * 7 + s.q * 5) > -0.3 ? 0.7 : 0.35; if (sp === 'bear') mode = 'alert'; }   // gruñe mostrando los dientes, sin tirar el mordisco todavía
   else if (mode === 'bite') { if (t >= (s.lungeAt ?? 0)) { s.lungeU = t + 0.18; s.lungeAt = t + 0.35 + Math.random() * 0.6; } gape = t < s.lungeU ? 1 : 0.2; }
@@ -410,13 +487,17 @@ export function beastBody(e, o) {
   const paws = mode === 'wash' && Bd.head ? P.legs.map((J, i) => (J.front ? [Bd.head[0] + (1.6 + Math.sin(t * 13) * 0.9) * k, Bd.head[1] + (0.6 + (i % 2 ? 0.5 : 0) + Math.cos(t * 13) * 1.5) * k] : null)) : null;   // las manos por la cara
   stepBody(Bd, P, { mode, step: s.step, v: s.v * 32 / k, run: !!o.run || mode === 'run' || mode === 'flee', slope: o.slope ?? 0, look: look.map(v => v * k), gape, tear, wet: mode === 'swim',
     limp: V?.limp ?? null, old: V?.old ?? 0, shiver, scratch, pant: !!V?.pant, roll, rub: act === 'rub' || act === 'scrape', reach: paws, z: act === 'rub' ? (1 + Math.sin(t * 5)) * 0.9 : 0 }, s.dt);
-  Bd.shut = mode === 'sleep' || blink(s, t, 2, 6) || (ill?.k === 'mixo' && sick > 0.4 && Math.sin(t * 0.7 + s.q * 6) > -0.3);   // los ojos hinchados, casi cerrados
+  if (sp === 'elephant') {                                               // la trompa va de a poco adonde tiene que ir
+    const T = trunkAt(act, mode, t, s), f = Math.min(1, s.dt * (mode === 'run' || act === 'snarl' ? 9 : 4.5));
+    Bd.tk = Bd.tk ? Bd.tk.map((v, i) => v + (T[i] - v) * f) : T;
+  }
+  Bd.shut = mode === 'sleep' || mode === 'doze' || blink(s, t, 2, 6) || (ill?.k === 'mixo' && sick > 0.4 && Math.sin(t * 0.7 + s.q * 6) > -0.3);   // los ojos hinchados, casi cerrados
   Bd.earF = !(sick > 0.4) && now(s, 'ear', t, 2, 7, 0.25) >= 0;
   Bd.food = (sp === 'mouse' || sp === 'rabbit') && o.brain?.carry?.n > 0 && mode !== 'sleep' ? o.brain.carry.k : sp === 'bear' && o.brain?.litter > 0 ? 'litter' : null;   // lo que lleva a la despensa
   const W = Math.ceil(D0.W * Math.max(k, 0.5)), H = Math.ceil((D0.H + (mode === 'rear' || (s.tallU ?? 0) > t ? 12 : 0)) * Math.max(k, 0.5));   // parado en dos patas no entra en el cuadro de siempre
   if (mode === 'rear') s.tallU = t + 0.8;
   const mange = ill?.k === 'sarna' ? Math.round(sick * 6) : 0, grey = Math.round((V?.old ?? 0) * 4), dull = Math.round(sick * 3), mud = V?.mud ? 1 : 0;
-  const key = bodyKey(Bd) + (Bd.shut ? 1 : 0) + (Bd.earF ? 1 : 0) + (o.color ?? '') + (o.sex ?? '') + (Bd.food ?? '') + mange;
+  const key = bodyKey(Bd) + (Bd.tk ? Bd.tk.map(v => Math.round(v * (P.k ** 2) / 2)) + '|' : '') + (Bd.shut ? 1 : 0) + (Bd.earF ? 1 : 0) + (o.color ?? '') + (o.sex ?? '') + (Bd.food ?? '') + mange;
   const look2 = `${o.color}|${grey}|${dull}|${mud}`;
   if (!s.Pc || s.Pc.src !== P || s.colOf !== look2 || s.Pc.sex !== o.sex) {
     s.colOf = look2;
@@ -493,7 +574,7 @@ function snakeBody(e, o) {
 export function deadDef(sp, o) {
   const D0 = B[sp], k = o.shrink ?? 1;
   if (!D0) return null;
-  const baby = !!o.young && k < 0.9, P = baby ? babyScaled(D0, k, sp) : scaled(D0, k, sp);
+  const baby = isBaby(sp, o.young, k), P = sized(D0, k, sp, baby);
   let col = D0.pal(o.color ?? '#8a8a8c', SPECIES[sp]?.spot ?? '#2e2620'); if (baby && sp === 'chicken') col = chickPal(col);
   const spots = D0.spotsOf?.(o.seed, o.sex, o.young);
   return { ...P, col, sex: o.sex, over: D0.over, spots: spots ? spots.map(([u, v, r, c]) => [u * k, v, r * k * k, c]) : null };

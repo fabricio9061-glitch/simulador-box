@@ -4,18 +4,19 @@ import { VILLAGER_JOBS } from '../ai/jobs/villager-jobs.js';
 import { HUMAN_JOBS } from '../ai/jobs/human-jobs.js';
 import { VITAL_JOBS } from '../ai/jobs/vital-jobs.js';
 import { ETHOLOGY_JOBS } from '../ai/jobs/ethology-jobs.js';
+import { ELEPHANT_JOBS } from '../ai/elephants.js';
 import { MIND_JOBS } from '../ai/jobs/mind-jobs.js';
 import { SETTLE_JOBS } from '../ai/jobs/settle-jobs.js';
 import { FILL_JOBS } from '../ai/jobs/fill-jobs.js';
 import { FAREWELL_JOBS } from '../ai/jobs/farewell-jobs.js';
 import { COAL_JOBS } from '../ai/jobs/coal-jobs.js';
-import { WHALE_JOBS } from '../ai/jobs/whale-jobs.js?v=376';
-import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=376';
-import { BRAWL_JOBS } from '../ai/jobs/brawl-jobs.js?v=376';
-import { TOGETHER_JOBS } from '../ai/jobs/together-jobs.js?v=376';
-import { RUIN_JOBS } from '../ai/jobs/ruin-jobs.js?v=376';
-import { ORDER_JOBS } from '../ai/jobs/order-jobs.js?v=376';
-import { BOW_JOBS } from '../ai/jobs/bow-jobs.js?v=376';
+import { WHALE_JOBS } from '../ai/jobs/whale-jobs.js?v=377';
+import { CLAIM_JOBS } from '../ai/jobs/claim-jobs.js?v=377';
+import { BRAWL_JOBS } from '../ai/jobs/brawl-jobs.js?v=377';
+import { TOGETHER_JOBS } from '../ai/jobs/together-jobs.js?v=377';
+import { RUIN_JOBS } from '../ai/jobs/ruin-jobs.js?v=377';
+import { ORDER_JOBS } from '../ai/jobs/order-jobs.js?v=377';
+import { BOW_JOBS } from '../ai/jobs/bow-jobs.js?v=377';
 import { jobStarted, jobEnded } from '../ai/human-mind.js';
 import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';
@@ -27,7 +28,7 @@ import { STAND_JOBS } from '../ai/stand.js';
 import { temperTick, TEMPER_JOBS } from '../ai/temper.js';
 import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
-const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...MIND_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS };
+const JOBS = { ...ANIMAL_JOBS, ...VILLAGER_JOBS, ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...ELEPHANT_JOBS, ...MIND_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS };
 
 // Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
 export function aiSystem(ctx) {
