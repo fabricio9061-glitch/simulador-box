@@ -85,6 +85,7 @@ export function closeDeal(w, v, u, inv, tick) {
   const got = Math.min(given, Math.max(0, countOf(theirs, c.get) - (c.asked ? KEEP : 0)));   // uno por uno: si no llevó nada, no trae nada
   if (got) { theirs.items[c.get] -= got; inv.items[c.get] = (inv.items[c.get] ?? 0) + got; }
   if (c.asked && got) { v.wish = null; u.order = null; }
+  if (got) v.deals = [...(v.deals ?? []), { to: u.id ?? 0, give: c.give, given, get: c.get, got, at: tick }].slice(-12);   // para la ficha de los reinos (ties.js)
   const r1 = relation(v, u.id ?? 0), r2 = relation(u, v.id ?? 0);
   r1.opinion = r2.opinion = Math.min(1, r1.opinion + 0.08);
   return { given, got };

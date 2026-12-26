@@ -1,7 +1,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { temperOf } from './society.js';
-import { capitalsOf, tieRealms, realmId } from './realm.js?v=378';
+import { capitalsOf, tieRealms, realmId } from './realm.js?v=379';
 
 // Diplomacia entre reinos. Cada aldea guarda su relación con las demás: opinión de -1 a 1 y estado
 // (aliado, neutral o guerra). La opinión baja cuando los territorios se tocan y con líderes tiranos,
@@ -21,6 +21,7 @@ export function setState(root, a, b, state, tick, why = '') {
   if (ra.state === state) return false;
   const prev = ra.state;
   ra.state = rb.state = state; ra.since = rb.since = tick;
+  for (const r of [ra, rb]) r.past = [...(r.past ?? []), { state, prev, at: tick }].slice(-8);   // lo que ya pasó entre los dos, para la ficha de los reinos (ties.js)
   const A = factionOf(a).name, B = factionOf(b).name;
   const text = state === 'war' ? `${A} y ${B} están en guerra${why}` : state === 'ally' ? `${A} y ${B} firmaron una alianza`
     : prev === 'war' ? `${A} y ${B} firmaron la paz${why}` : `${A} y ${B} rompieron su alianza`;
