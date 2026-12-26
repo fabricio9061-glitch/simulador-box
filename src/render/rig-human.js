@@ -4,16 +4,16 @@
 // · el terreno (en una cuesta el pie de arriba apoya más alto y el cuerpo se inclina hacia la subida);
 // · lo que hace (talar, picar, martillar: el golpe sube lento y baja rápido, con el cuerpo detrás del golpe);
 // · cómo está (respira; cansado, con los hombros caídos y la cabeza baja; asustado o tenso, más erguido y alerta);
-// · lo que le llama la atención (gira la cabeza hacia eso, aunque esté atrás) y la edad (los chicos con cabeza grande y
+// · lo que le llama la atención (gira la cabeza hasta donde da un cuello: ver glance) y la edad (los chicos con cabeza grande y
 //   piernas cortas; los viejos encorvados, canosos y con paso corto).
 // Todo mira a la derecha (de costado); al dibujar se da vuelta si mira a la izquierda. El dibujo es de 32x32.
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=358';
-import { limb as taper } from './flesh.js?v=358';
-import { hueShadeHex } from './pixel-light.js?v=358';
-import { half } from './plants.js?v=358';
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=359';
+import { limb as taper } from './flesh.js?v=359';
+import { hueShadeHex } from './pixel-light.js?v=359';
+import { half } from './plants.js?v=359';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
 
@@ -126,6 +126,14 @@ function build(young, old, F) {
 // o: { look, sex, dir ('side'|'down'|'up'), act ('chop'|'pick'|'hammer'|null), run, young, old, tired (0..1), tense (0..1),
 //      lookAt ({ dx, dy } hacia dónde mira, en casillas; null), slope (inclinación del suelo hacia adelante), t (s), pick, seed,
 //      helm, crown, sword (soldado y líder), load ('pack' fardo | 'grass' brazado de pasto | 'game' la caza, con feather y bones) }
+// Algo le llama la atención a sus espaldas. Un cuello gira unos 80 grados para cada lado, nunca la media vuelta: la cabeza
+// llega hasta el hombro (se la ve de frente) y ahí se queda. Caminando es un vistazo corto y vuelve a
+// mirar por dónde va; parado, dura más. Trabajando no deja de mirar lo que hace (por eso humanRig no lo pide con act).
+function glance(s, t, back, moving) {
+  if (!back) { s.backAt = null; return false; }
+  s.backAt ??= t;
+  return (t - s.backAt) % 3.6 < (moving ? 0.8 : 2.2);
+}
 export function humanRig(key, o) {
   const s = motion(key, o.x, o.y, 0, o.t);
   s.pick = o.pick; s.fps = o.fps ?? 30;
@@ -144,7 +152,7 @@ export function humanRig(key, o) {
   // el golpe de la herramienta: sube despacio (0..0.55), baja de golpe (0.55..0.7) y se recupera
   const work = o.workAt ?? (o.act ? frac(o.t / (o.act === 'hammer' ? 0.55 : o.act === 'thrust' || o.act === 'smoke' || o.act === 'pole' ? 1.4 : o.act === 'speak' ? 2.2 : o.act === 'knife' ? 0.6 : 0.9) + (o.seed ?? 0)) : 0);
   const slope = clamp(o.slope ?? 0, -0.35, 0.35);
-  const lk = o.lookAt, behind = side && lk && lk.dx < -0.4, lookUp = lk ? clamp(-lk.dy, -1, 1) : 0;
+  const lk = o.lookAt, behind = glance(s, o.t, side && !o.act && !!lk && lk.dx < -0.4, moving), lookUp = lk ? clamp(-lk.dy, -1, 1) : 0;
   const ph2 = side ? physics(s, B, o, { moving, run, act: o.act, sneak: o.sneak && !o.act, long, tired: o.tired ?? 0, slope }) : null;
   const k2 = ph2 ? ph2.key : '';
   const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2),
@@ -334,11 +342,10 @@ function sideView(P, B, st, o, q) {
   if (HARVEST.has(act)) harvestFar(P, B, shX, shY, act, work);
   legTo(P, B, hipX - 0.5, hipY, fl[0], fl[1], -1);
   legTo(P, B, hipX + 0.5, hipY, nl[0], nl[1]);
-  if (Ph.hair && q.behind) hairChain(P, st, Ph.hair, crouch);
   torso(P, B, st, F, hipX, hipY, shX, shY, q, legs);
-  if (Ph.hair && !q.behind) hairChain(P, st, Ph.hair, crouch);
-  R(shX - 1, shY - 2, 3, 2, P.skin[2]); if (st.hair === 'bun' && F) bun(P, q.behind ? hx + 8 : hx - 1, hy + 2);
-  face(P, st, o, 'side', hx, hy, { flip: q.behind, bl: q.bl || o.reel, up: q.lookUp > 0.5 || LOOKUP.has(act) ? 1 : 0 });
+  if (Ph.hair) hairChain(P, st, Ph.hair, crouch);
+  R(shX - 1, shY - 2, 3, 2, P.skin[2]); if (st.hair === 'bun' && F) q.behind ? bunTop(P, hx + 4, hy) : bun(P, hx - 1, hy + 2);
+  face(P, st, o, q.behind ? 'down' : 'side', hx, hy, { bl: q.bl || o.reel, up: q.lookUp > 0.5 || LOOKUP.has(act) ? 1 : 0 });
   if (o.bag && !o.load) {
     if (o.bag.bunch) bunch(shX - 4, shY - 3);
     if (o.bag.basket) act && !HARVEST.has(act) ? basket(o.bag, hipX - 9, B.ank - 3) : basket(o.bag, hipX - 3, hipY, shX + 1, shY);
@@ -382,6 +389,7 @@ function hairChain(P, st, H, crouch) {                                      // e
   }
 }
 function bun(P, x, y) { const C = P.face; R(x - 1, y, 2, 3, C.h); R(x, y - 1, 1, 5, C.h); R(x - 1, y, 2, 1, C.H); R(x - 1, y + 2, 2, 1, C.g); }
+const bunTop = (P, cx, y) => { R(cx - 2, y - 2, 4, 2, P.face.h); R(cx - 1, y - 2, 2, 1, P.face.H); };   // el rodete, visto de frente
 // Sin herramienta: arrodillado con la cara entre las manos (tiembla al llorar), parado con las manos juntas, o tapándose la nariz.
 const HARVEST = new Set(['reach', 'pluck', 'stoop', 'pole', 'hack', 'smoke']), KNEEL = new Set(['knife', 'grieve', 'stoop', 'weave']), LOOKUP = new Set(['reach', 'pole', 'smoke']);
 const STILL = new Set(['grieve', 'head', 'cover', 'guard', 'shake', 'speak', 'bow', 'weave', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover']);
@@ -647,7 +655,7 @@ function frontView(P, B, st, o, back, q) {
   const hy = B.headY + bob + tired + B.stoop;
   if (!B.kid) R(cx - 1, top - 1, 2, 1, P.skin[2]);
   face(P, st, o, back ? 'up' : 'down', cx - 4, hy, { bl: q.bl, lookX: q.lookX, up: q.lookUp > 0.5 ? 1 : 0 });
-  if (F && st.hair === 'bun') { const C = P.face; if (back) { R(cx - 2, hy + 1, 4, 4, C.h); R(cx - 1, hy, 2, 1, C.H); R(cx - 2, hy + 1, 3, 1, C.H); R(cx - 2, hy + 4, 4, 1, C.G); } else { R(cx - 2, hy - 2, 4, 2, C.h); R(cx - 1, hy - 2, 2, 1, C.H); } }
+  if (F && st.hair === 'bun') { const C = P.face; if (back) { R(cx - 2, hy + 1, 4, 4, C.h); R(cx - 1, hy, 2, 1, C.H); R(cx - 2, hy + 1, 3, 1, C.H); R(cx - 2, hy + 4, 4, 1, C.G); } else bunTop(P, cx, hy); }
   else if (F) lock(P, st, kid, cx, hy, !back, true);
 }
 // El pelo largo de frente (dos mechones que caen a los costados, o la trenza sobre un hombro) y de espaldas (toda la melena).

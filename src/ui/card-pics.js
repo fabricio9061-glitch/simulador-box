@@ -1,16 +1,16 @@
 // El retrato de lo que crece o asoma del suelo, para su ficha: el mismo dibujo del mapa, encuadrado como los demás íconos.
-import { foliage, treeFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from '../render/plants.js?v=358';
-import { herbPic } from '../render/herbs.js?v=358';
-import { flowerPic } from '../render/flowers.js?v=358';
-import { drawCave } from '../render/caves.js?v=358';
-import { drawMark } from '../render/landmarks.js?v=358';
-import { TILE } from '../render/terrain-render.js?v=358';
+import { foliage, treeFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, berryBushFrame, burntBushFrame, half, VARIANTS } from '../render/plants.js?v=359';
+import { herbPic } from '../render/herbs.js?v=359';
+import { flowerPic } from '../render/flowers.js?v=359';
+import { drawCave } from '../render/caves.js?v=359';
+import { drawMark } from '../render/landmarks.js?v=359';
+import { TILE } from '../render/terrain-render.js?v=359';
 import { treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { fruitLevel } from '../world/harvest.js';
 import { snowCover } from '../world/seasons.js';
 import { hash } from '../core/rng.js';
-import { fitIcon } from './icons-hd.js?v=358';
+import { fitIcon } from './icons-hd.js?v=359';
 
 const urls = new WeakMap();                                             // cada dibujo ya se guarda donde se pinta: alcanza con recordar su dirección
 const url = (c, big) => { if (!c) return null; if (!urls.has(c)) urls.set(c, fitIcon(Math.max(c.width, c.height) > 40 ? half(c) : c, big)); return urls.get(c); };

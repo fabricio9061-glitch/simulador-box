@@ -60,6 +60,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 - Se reparten las tareas según lo que falta; no hay oficios fijos.
 - Su inteligencia tiene que subir hasta "un 10": piensan antes de construir, recuerdan peligros, planean el invierno, aprenden, se ayudan.
 - Tienen que verse del mismo estilo que los animales (no cabezones).
+- **No caminan para adelante mirando para atrás** (26 dic, con una captura: "no pueden hacer eso el cuello de un humano no funciona así"): la cabeza gira como mucho hasta el hombro, y al caminar es solo un vistazo. Cuánto dura lo decidimos nosotros (v359).
 
 - **Se tiene que ver cuando juntan algo de un árbol** (26 dic: "Agrega Sprites para cuando cogen cosas de los árboles los aldeanos"): el gesto y lo que se llevan. Lo extendimos a las matas y los panales (v351).
 - **Para llevar más cosas necesitan una cesta, y se la tienen que hacer** (26 dic: "Que necesiten crear cestas para llevar más ítems y que les parezca"; lo último lo entendimos como que se les vea puesta). Cuánto carga cada uno (8 sin cesta, 16 con) y que se gaste lo decidimos nosotros (v353).
