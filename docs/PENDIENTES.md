@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-26, con la v358 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-26, con la v359 en `main`. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -38,6 +38,7 @@ Todo lo pedido hasta el 25 de diciembre está publicado. Lo que sigue son ideas 
 
 Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de lo publicado el 25 dic se probó en un celular de verdad. Falta la palabra del dueño, que juega también en un iPhone:
 
+- El vistazo hacia atrás (v359): si ahora le parece natural. Se miró en 7 aldeanos distintos (rey, trenza, rodete, casco, viejo, chico), caminando y parados, y en el juego.
 - Las cestas (v353): si le gusta cómo se ven, y si son muchas o pocas. Se probó de 3 a 5 días con 10 aldeanos en 2026, 11 y 777: a los 3 días la mitad ya tiene una (en 777, con jabalíes encima, una o dos). Que se rompan después de 30 viajes pesados se probó por separado, no en una partida larga.
 - Los aldeanos que buscan un lugar seguro (v352): si se van cuando corresponde, o les falta o les sobra miedo. Se probó en las semillas 2026, 11 y 777 con grupos de 1 a 8, al pie del volcán, entre lobos y con osos en el camino, y cuatro o cinco días sin peligro especial. No se probó con un pueblo ya grande, con varios reinos a la vez ni un año entero. En dos pruebas intermedias murió gente en el viaje por jabalíes; desde que se defienden por el camino, las muertes bajaron, pero viajar sigue teniendo su riesgo.
 - Los gestos de juntar (v351): si le gustan. Se vieron en el juego con naranjas, cerezas, cocos, dátiles, bananas, bayas, menta y miel; girasoles, tunas y las demás hierbas usan los mismos gestos, pero no se los miró en una partida. De lejos (zoom menor a 2,5) solo se ve la bolsa, no el gesto.

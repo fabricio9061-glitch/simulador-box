@@ -17,17 +17,17 @@ import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { basketThought } from '../world/basket.js?v=358';
-import { expelScore } from '../world/claims.js?v=358';
-import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=358';
-import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=358';
-import { bowScores, bowThought } from './jobs/bow-jobs.js?v=358';
+import { basketThought } from '../world/basket.js?v=359';
+import { expelScore } from '../world/claims.js?v=359';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=359';
+import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=359';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=359';
 import { settleScore } from './jobs/settle-jobs.js';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
-import { placeThought } from '../world/safe-place.js?v=358';
+import { placeThought } from '../world/safe-place.js?v=359';
 import { coalThought } from './jobs/coal-jobs.js';
-import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=358';
+import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=359';
 
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)

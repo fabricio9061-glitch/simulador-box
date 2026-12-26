@@ -13,7 +13,7 @@ import { SETTLE_JOBS } from './jobs/settle-jobs.js';
 import { FILL_JOBS } from './jobs/fill-jobs.js';
 import { FAREWELL_JOBS } from './jobs/farewell-jobs.js';
 import { COAL_JOBS } from './jobs/coal-jobs.js';
-import { TOGETHER_JOBS } from './jobs/together-jobs.js?v=358';
+import { TOGETHER_JOBS } from './jobs/together-jobs.js?v=359';
 import { TEMPER_JOBS } from './temper.js';
 import { STAND_JOBS } from './stand.js';
 import { WANTS } from './critter-brain.js';
