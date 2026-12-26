@@ -8,7 +8,7 @@
 
 export const PRODUCERS = {
   pasto: 'Pasto', hojas: 'Hojas y brotes', frutos: 'Frutos de los árboles', bayas: 'Bayas', semillas: 'Semillas',
-  nectar: 'Néctar de las flores', algas: 'Algas', plancton: 'Plancton (algas microscópicas del mar)', miel: 'Miel de las colmenas', huevos: 'Huevos (de gallina y de pato)', cultivos: 'Cultivos', sangre: 'Sangre y sudor de los animales',
+  nectar: 'Néctar de las flores', algas: 'Algas', plancton: 'Plancton (algas microscópicas del mar)', miel: 'Miel de las colmenas', huevos: 'Huevos (de gallina y de pato)', cultivos: 'Cultivos', alevines: 'Alevines (peces recién nacidos)', sangre: 'Sangre y sudor de los animales',
 };
 
 export const FOODWEB = {
@@ -22,7 +22,7 @@ export const FOODWEB = {
   pig: { name: 'Cerdo', level: 1, eats: ['pasto', 'bayas', 'cultivos', 'huevos', 'carroña', 'caterpillar', 'cricket'] },   // come de todo (bichos: casi nunca)
   boar: { name: 'Jabalí', level: 1, eats: ['pasto', 'bayas', 'cultivos', 'huevos', 'carroña', 'caterpillar', 'cricket'] },   // come de todo, como el cerdo (bichos: casi nunca)
   tadpole: { name: 'Renacuajo', level: 1, eats: ['algas'] },
-  carpa: { name: 'Carpa', level: 1, eats: ['algas', 'tadpole', 'fly'], kind: 'pfish', sp: 0 },
+  carpa: { name: 'Carpa', level: 1, eats: ['algas', 'tadpole', 'fly', 'alevines'], kind: 'pfish', sp: 0 },
   sardina: { name: 'Sardina', level: 1, eats: ['algas', 'plancton', 'krill'], kind: 'pfish', sp: 2 },   // cuela plancton (y alguna larva de krill)
   krill: { name: 'Krill', level: 1, eats: ['plancton'] },
   lisa: { name: 'Lisa', level: 1, eats: ['algas'], kind: 'pfish', sp: 4 },
@@ -53,7 +53,7 @@ export const FOODWEB = {
   snake: { name: 'Serpiente', level: 3, eats: ['mouse', 'rabbit', 'chicken', 'frog', 'duck', 'crab', 'tortoise', 'huevos'] },   // a una persona la muerde solo para defenderse
   owl: { name: 'Búho', level: 3, eats: ['mouse', 'rabbit', 'frog', 'bat', 'swallow', 'cricket', 'hopper'] },
   heron: { name: 'Garza', level: 3, eats: ['frog', 'tadpole', 'carpa', 'trucha', 'piranha'] },   // la cazadora de ranas: las prefiere; si no hay, un pez de la orilla
-  trucha: { name: 'Trucha', level: 3, eats: ['carpa', 'piranha', 'tadpole', 'frog', 'fly'], kind: 'pfish', sp: 1 },
+  trucha: { name: 'Trucha', level: 3, eats: ['carpa', 'piranha', 'tadpole', 'frog', 'fly', 'trucha', 'duck'], kind: 'pfish', sp: 1 },
   caballa: { name: 'Caballa', level: 3, eats: ['sardina', 'krill'], kind: 'pfish', sp: 3 },
   // 4 · superpredadores
   wolf: { name: 'Lobo', level: 4, eats: ['cow', 'sheep', 'goat', 'deer', 'rabbit', 'boar', 'pig', 'duck', 'crab', 'carroña', 'fox'] },   // al zorro lo mata si lo agarra (le compite la comida)
@@ -61,7 +61,7 @@ export const FOODWEB = {
   jaguar: { name: 'Jaguar', level: 4, eats: ['deer', 'boar', 'rabbit', 'pig', 'fox', 'monkey', 'sloth', 'parrot', 'toucan', 'turtle', 'tortoise', 'anteater', 'caiman', 'human', 'carroña'] },
   caiman: { name: 'Cocodrilo', level: 4, eats: ['carpa', 'trucha', 'piranha', 'frog', 'tadpole', 'cricket', 'duck', 'monkey', 'sloth', 'parrot', 'toucan', 'caiman', 'human', 'rabbit', 'deer', 'pig', 'boar', 'sheep', 'goat', 'mouse', 'fox', 'chicken'] },   // el cocodrilo de verdad come sobre todo peces y bichos; aves, de vez en cuando
   shark: { name: 'Tiburón', level: 4, eats: ['sardina', 'lisa', 'caballa', 'duck', 'turtle', 'whale', 'human', 'deer', 'cow', 'sheep', 'goat', 'pig', 'boar', 'rabbit', 'fox', 'monkey', 'jaguar', 'anteater', 'wolf', 'bear'] },   // todo lo que entra al mar
-  eagle: { name: 'Águila', level: 4, eats: ['rabbit', 'mouse', 'chicken', 'snake', 'duck', 'frog', 'crab', 'turtle', 'tortoise', 'monkey', 'sloth', 'parrot', 'toucan', 'owl', 'caiman', 'carpa', 'piranha', 'carroña'] },
+  eagle: { name: 'Águila', level: 4, eats: ['rabbit', 'mouse', 'chicken', 'snake', 'duck', 'frog', 'crab', 'turtle', 'tortoise', 'monkey', 'sloth', 'parrot', 'toucan', 'owl', 'caiman', 'carpa', 'trucha', 'piranha', 'sardina', 'lisa', 'caballa', 'carroña'] },
   human: { name: 'Persona', level: 5, eats: ['cultivos', 'bayas', 'miel', 'cow', 'sheep', 'goat', 'pig', 'chicken', 'deer', 'boar', 'rabbit', 'carpa', 'trucha', 'piranha', 'sardina', 'lisa', 'caballa'] },
   // carroñeros y descomponedores
   vulture: { name: 'Buitre', level: 4, eats: ['carroña'], scavenger: true },
@@ -76,6 +76,7 @@ export const CAUSE = {
   tucán: 'toucan', piraña: 'piranha', pirañas: 'piranha', carneada: 'human', soldados: 'human', mono: 'monkey', ballena: 'whale', cangrejo: 'crab', jabalí: 'boar', cerdo: 'pig',
 };
 
+// Las que come solo de chicas (pichones, tortuguitas): data/prey-age.js.
 export const eats = (a, b) => !!FOODWEB[a]?.eats.includes(b);
 export const predatorsOf = b => Object.keys(FOODWEB).filter(a => eats(a, b));
 // Presas de una especie dentro de un conjunto dado (por ejemplo, las especies de la granja/monte: SPECIES).

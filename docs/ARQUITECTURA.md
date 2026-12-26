@@ -7,7 +7,7 @@ JavaScript puro con módulos ES. No hay dependencias, compilación ni pruebas un
 | Carpeta | Qué tiene |
 |---|---|
 | `src/core/` | ECS, reloj, azar con semilla, guardado, mundos, opciones |
-| `src/data/` | `species.js` (animales grandes) y `foodweb.js` (quién come a quién) |
+| `src/data/` | `species.js` (animales grandes) y `foodweb.js` (quién come a quién) y `prey-age.js` (qué presas come solo de chicas) |
 | `src/entities/` | Crear seres e inventarios |
 | `src/world/` | Las reglas del mundo: terreno, agua, clima, plantas, fuego, casas, pueblo, y la vida de cada especie chica |
 | `src/ai/` | Mentes: sentidos, memoria, decisiones, relaciones, conductas. En `jobs/`, cómo se hace cada tarea |
@@ -286,7 +286,7 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 ## Agregar una especie
 
 1. Buscar cómo vive de verdad.
-2. `data/foodweb.js`: qué come y quién la come, y su causa de muerte en `CAUSE`.
+2. `data/foodweb.js`: qué come y quién la come, y su causa de muerte en `CAUSE`. Si de algo come solo las crías, en `ONLY_YOUNG` (`data/prey-age.js`).
 3. Si es grande, `data/species.js`; si es chica, su archivo en `world/`, sumado a `world/critters.js`. La tortuga de tierra (v231, `world/tortoises.js`) es un buen ejemplo.
 4. Cuerpo en `render/` con `body.js`: adulto, cría, dormido, muerto (`dead.js`) y elegido.
 5. Mente, sed, crías, olor, fuego, inundación y restos: buscá otra especie parecida con `grep -rn "'turtle'" src` y revisá cada lugar donde aparece.

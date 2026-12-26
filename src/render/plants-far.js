@@ -6,7 +6,7 @@ import { B, FIRST_LAND } from '../world/biomes.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { fruitLevel, fruitSum } from '../world/harvest.js';
 import { treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
-import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=364';
+import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, snagFrame, berryBushFrame, burntBushFrame, VARIANTS } from './plants.js?v=366';
 
 const G = 8;                                                              // puntos por casilla
 let layer = null;

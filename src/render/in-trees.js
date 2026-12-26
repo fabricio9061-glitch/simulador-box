@@ -1,4 +1,4 @@
-// Lo que está en un árbol, metido en el árbol (v365): nidos, perezosos, monos, loros, tucanes, búhos, águilas, garzas y el jaguar echado.
+// Lo que está en un árbol, metido en el árbol (v366): nidos, perezosos, monos, loros, tucanes, búhos, águilas, garzas y el jaguar echado.
 // Antes se dibujaban al final, encima de todo el bosque, y parecían pegados. Ahora cada uno va justo después de su árbol, así las copas
 // de adelante lo tapan como a cualquier cosa, y por delante le pasan hojas de ese mismo árbol: son sus propios puntos, en su lugar,
 // que se mecen con él. Detrás queda un hueco en sombra entre las hojas.
@@ -9,9 +9,9 @@ import { TILE } from './terrain-render.js';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { hueShade } from './pixel-light.js';
-import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=364';
-import { nestsNow, drawNest, nestKey, KIND } from './bird-nests.js?v=364';
-import * as CRITTERS from './critters.js?v=364';
+import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=366';
+import { nestsNow, drawNest, nestKey, KIND } from './bird-nests.js?v=366';
+import * as CRITTERS from './critters.js?v=366';
 
 const shade = (c, k) => { const [r, g, b] = hueShade(c & 255, (c >>> 8) & 255, (c >>> 16) & 255, k, 0.7); return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0; };
 const canvasOf = (px, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); return c; };

@@ -22,7 +22,8 @@ const SAW_STILL = { loom: (k, f) => `¡${aName(k)[0].toUpperCase() + aName(k).sl
 import { mindOfC } from '../world/critter-mind.js';
 import { JOBS as ANIMAL_JOBS } from './jobs/animal-jobs.js';
 import { waterFor } from './utility.js';
-import { eats } from '../data/foodweb.js';
+import { eats, FOODWEB } from '../data/foodweb.js';
+import { FULL, LOW, hungerSay, thirstSay, tiredSay } from './need-words.js';
 import { warrenPlan, warrenThought, warrenMapLine, STEP_WORDS, burrowOf } from '../world/warren.js';
 import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
@@ -257,8 +258,9 @@ export function critterPlanChose(c, best) {
 // ---------------- mapa mental ----------------
 const DIRS = ['al este', 'al sureste', 'al sur', 'al suroeste', 'al oeste', 'al noroeste', 'al norte', 'al noreste'];
 const dirTo = (x, y, m) => Math.hypot(m.x - x, m.y - y) < 2.5 ? 'acá mismo' : `a ${Math.round(Math.hypot(m.x - x, m.y - y))} casillas ${DIRS[(Math.round(Math.atan2(m.y - y, m.x - x) / (Math.PI / 4)) + 8) % 8]}`;
-const FOOD = { pasto: 'el mejor pasto', bayas: 'una mata de bayas', miel: 'un panal con miel', campo: 'un campo sembrado' };
-const foodName = k => !k ? 'un lugar con comida' : FOOD[k] ?? (k.length > 1 ? `buena caza (${name(k)})` : 'un lugar con comida');
+const FOOD = { pasto: 'el mejor pasto', bayas: 'una mata de bayas', miel: 'un panal con miel', campo: 'un campo sembrado', frutos: 'un árbol con fruta', semillas: 'un lugar con semillas', hojas: 'buenos brotes', algas: 'buenas algas', nectar: 'flores con néctar', plancton: 'agua con plancton', cultivos: 'un campo sembrado',
+  huevos: 'un nido con huevos', alevines: 'un lugar con alevines', 'carroña': 'un animal muerto', sangre: 'animales grandes', escondite: 'la presa que escondió', despensa: 'su despensa' };
+const foodName = k => !k ? 'un lugar con comida' : FOOD[k] ?? (FOODWEB[k] ? `buena caza (${FOODWEB[k].name.toLowerCase()})` : 'un lugar con comida');
 const fading = (m, kind, t) => strength(m, kind, t) < 0.25 ? ' (ya se le está borrando)' : '';
 // El peor recuerdo de peligro cerca de (x, y): para saber de quién se acuerda.
 export function dangerNear(b, x, y, t, R = 7) {
@@ -417,7 +419,7 @@ export function thoughtE(w, e, tick) {
   if (cur === 'FleeFire') { const l = b.job?.label ?? ''; return /tornado/.test(l) ? '¡Un tornado! Corro para el otro lado.' : /cae del cielo/.test(l) ? '¡Algo cae del cielo! ¡Corro!' : /rayo|explosión|meteorito/.test(l) ? '¡Qué estruendo! Me voy de acá.' : '¡Fuego! Me alejo de las llamas.'; }
   if (cur === 'Protect') return '¡Nadie toca a mi cría!';
   if (cur === 'Retreat') return 'Perdí. Mejor me voy.';
-  if (b.waitWhy && tick - b.waitWhy.at < 120 && cur !== 'Drink') return `Tengo sed, pero vi ${b.waitWhy.k ? aName(b.waitWhy.k) : 'peligro'} en el agua y espero.`;
+  if (b.waitWhy && tick - b.waitWhy.at < 120 && cur !== 'Drink') return `${(n.thirst ?? 1) >= FULL ? 'Iba a tomar agua' : thirstSay(n.thirst ?? 1)}, pero vi ${b.waitWhy.k ? aName(b.waitWhy.k) : 'peligro'} en el agua y espero.`;
   if (al?.saw && cur === 'Alert' && SAW_STILL[al.saw]) return SAW_STILL[al.saw](al.k, fem);
   const aw = b.aware && tick < b.aware.until && w.has(b.aware.e, 'Position') ? b.aware : null, ak = aw ? aName(aw.k) : '', lo = ak.startsWith('una ') ? 'la' : 'lo';
   if (aw && cur === 'Alert' && b.job?.tall) return `Me paro en dos patas, bien a la vista, de frente a${ak.startsWith('una ') ? ' ' + ak : ak.replace(/^un /, 'l ')}: que sepa que lo vi. Al que lo descubren no le conviene correrme.`;
@@ -447,9 +449,10 @@ export function thoughtE(w, e, tick) {
   if (chk && WATCHING.has(cur)) return `Oí una alarma${chk.by ? ` de ${aName(chk.by)}` : ''}, miré bien y no vi a nadie: sigo con lo mío, pero ${g(fem, 'atento', 'atenta')}.`;
   if (b.recess && (cur === 'Graze' || cur === 'Drink')) return 'Salí un rato del nido a comer y tomar agua, apurada: enseguida vuelvo con mis huevos.';
   switch (cur) {
-    case 'Drink': return b.water?.mem ? 'Tengo sed: voy a la aguada que conozco.' : 'Tengo sed: voy a la orilla más cercana.';
+    case 'Drink': return `${thirstSay(n.thirst ?? 1)}: voy a la ${b.water?.mem ? 'aguada que conozco' : 'orilla más cercana'}.`;
     case 'Graze': { if (b.job?.cover) { const k = b.alarm && tick - b.alarm.at < 600 ? b.alarm.k : null; return `${k ? `Anda ${aName(k)} por acá` : 'Siento peligro cerca'}: como pegado a las matas, para meterme entre las ramas si viene.`; }
-      const m = bestMemory(b, 'food', w.get(e, 'Position').x, w.get(e, 'Position').y, 40, tick); return n.hunger < 0.5 ? `Tengo mucha hambre: como${m?.k === 'pasto' ? ' donde recuerdo buen pasto' : ''}.` : 'Como pasto tranquilo.'; }
+      const m = bestMemory(b, 'food', w.get(e, 'Position').x, w.get(e, 'Position').y, 40, tick); const id = w.get(e, 'Species').id, what = id === 'mouse' ? 'como semillas' : id === 'chicken' ? 'picoteo semillas y brotes' : 'como pasto', there = m?.k === 'pasto' ? ' donde recuerdo que hay bastante' : '';
+      return n.hunger < 0.5 ? `${hungerSay(n.hunger)}: ${what}${there}.` : `${up(what)} ${g(fem, 'tranquilo', 'tranquila')}.`; }
     case 'EatBerries': return b.job?.fruit ? '¡Fruta caída del árbol! Me la como.' : '¡Bayas maduras! Me las como.';
     case 'Root': return 'Huelo algo rico: hozo a ver qué hay.';
     case 'Hunt': {
@@ -459,13 +462,13 @@ export function thoughtE(w, e, tick) {
         return cf.odd ? `${up(pl)} se apiñaron ${f ? 'todas juntas' : 'todos juntos'}: voy por ${f ? 'la que quedó sola' : 'el que quedó solo'}, a un costado.`
           : `${up(pl)} se apiñaron ${f ? 'todas juntas' : 'todos juntos'} y corren en montón: así no puedo elegir ${f ? 'una' : 'uno'}.`;
       }
-      return n.hunger < 0.4 ? 'Tengo mucha hambre: acecho a mi presa.' : 'Vi una presa: la acecho despacio.';
+      return n.hunger < LOW ? 'Tengo mucha hambre: acecho a mi presa.' : 'Vi una presa: la acecho despacio.';
     }
-    case 'Sleep': return `Estoy ${g(fem, 'cansado', 'cansada')}: me echo a dormir.`;
+    case 'Sleep': return `${tiredSay(n.energy ?? 1, fem, SPECIES[w.get(e, 'Species').id]?.napAt) ?? 'Ya es hora'}: me echo a dormir.`;
     case 'Regroup': return b.call && tick < b.call.until ? (b.call.why === 'comida' ? 'El gallo llama: encontró comida. ¡Voy!' : b.call.why === 'susto' ? 'Los míos me llaman después del susto: voy con ellos.' : 'Oigo a los míos llamar: voy con ellos.') : `Me quedé ${g(fem, 'solo', 'sola')}: busco a mi manada.`;
     case 'GoHome': return 'Se está haciendo tarde: vuelvo a mi querencia.';
     case 'Shelter': { const l = b.job?.label ?? ''; return l.includes('nieve') ? 'Nieva: me resguardo.' : l.includes('lluvia') ? 'Llueve: me refugio.' : l.includes('calor') ? 'Hace calor: me quedo a la sombra.' : 'Busco reparo.'; }
-    case 'Nurse': return 'Tengo hambre: voy con mamá a mamar.';
+    case 'Nurse': return `${hungerSay(n.hunger ?? 1)}: voy con mamá a mamar.`;
     case 'Play': return '¡Quiero jugar!';
     case 'Mate': return b.job?.trail ? 'Me llega el olor de una hembra en celo: lo sigo.' : b.job?.cross ? 'No es de los míos, pero me gusta: me le acerco.' : 'Busco pareja.';
     case 'Rut': return '¡Este es mi lugar! Que venga el que se anime.';
@@ -478,8 +481,8 @@ export function thoughtE(w, e, tick) {
       : a ? `Anda ${aName(a)} cerca: me quedo chata y quieta sobre los huevos. Si me muevo, nos encuentra.`
       : 'Estoy empollando: les doy calor a mis huevos y solo me levanto un rato por día para comer y tomar agua.'; }
   }
-  if ((n.thirst ?? 1) < 0.4) return 'Tengo sed y no sé bien dónde hay agua: busco.';
-  if (n.hunger < 0.4) return 'Tengo hambre: busco qué comer.';
+  if ((n.thirst ?? 1) < LOW) return 'Tengo mucha sed y no sé bien dónde hay agua: busco.';
+  if (n.hunger < LOW) return 'Tengo mucha hambre: busco qué comer.';
   const hw = hideWhy(w, e, tick);                                        // quieto y con reparo, a un cazador le cuesta verlo (ai/senses.js)
   if (hw === 'clueca') return 'Me quedo inmóvil sobre el nido: entre las matas casi no se me ve.';
   if (hw) return hw === 'solo' ? `Ando ${g(fem, 'solo', 'sola')}, sin ninguno de los míos a la vista: me quedo ${g(fem, 'quieto y escondido', 'quieta y escondida')}.`
@@ -522,8 +525,8 @@ export function thoughtP(w, e, tick) {
   const ht = humanThought(w, e, tick, fem);                             // (ai/human-mind.js)
   if (ht) return ht;
   switch (cur) {
-    case 'DrinkWater': return 'Tengo sed: voy a buscar agua.';
-    case 'EatStored': return 'Tengo hambre: voy a comer algo de lo que guardamos.';
+    case 'DrinkWater': return `${thirstSay(n.thirst ?? 1)}: voy a buscar agua.`;
+    case 'EatStored': return `${hungerSay(n.hunger ?? 1)}: voy a comer algo de lo que guardamos.`;
     case 'Rest': return n.energy < 0.3 ? `Estoy ${g(fem, 'agotado', 'agotada')}: me voy a dormir.` : 'Ya es hora: me voy a dormir a casa.';
     case 'Hide': return '¡Peligro! Corro a casa.';
     case 'Leisure': return 'Ya trabajé bastante: un rato con los demás.';
@@ -542,10 +545,15 @@ export function thoughtP(w, e, tick) {
   const label = b.label ? lc(b.label) : '';
   return label ? `Me toca: ${label}.` : 'Pienso qué hacer.';
 }
-// Criatura chica.
+// Criatura chica. Cómo busca su comida cada especie (default: las demás): cuánta hambre tiene lo dice hungerSay, con las marcas de la ficha.
+const SEEK = {
+  Eat: { default: 'busco comida', parrot: 'busco fruta y semillas', toucan: 'busco fruta', monkey: 'busco fruta y brotes', sloth: 'busco hojas tiernas', tortoise: 'busco bayas', whale: 'busco krill', krill: 'busco plancton', bee: 'busco flores', butterfly: 'busco flores', anteater: 'busco hormigas', caterpillar: 'busco hojas tiernas', hopper: 'busco pasto tierno', cricket: 'busco pasto tierno', bat: 'busco bichos en el aire', swallow: 'busco bichos en el aire', crab: 'busco qué comer en la playa' },
+  Graze: { default: 'busco en el fondo', tortoise: 'busco pasto tierno', turtle: 'busco algas' },
+  Forage: { default: 'busco en la orilla', monkey: 'bajo por bayas o fruta caída', toucan: 'bajo por bichos y bayas', crab: 'escarbo la arena mojada', frog: 'busco bichos en la orilla' },
+  Hunt: { default: 'busco qué cazar', vulture: 'busco un animal muerto', toucan: 'vi un nido sin nadie que lo cuide', frog: 'espero que pase un bicho', bat: 'cazo bichos en el aire', swallow: 'cazo bichos en el aire' },
+};
 const CW = {
-  Eat: 'Tengo hambre: busco comida', Graze: 'Tengo hambre: busco en el fondo', Forage: 'Tengo hambre: busco en la orilla', Hunt: 'Tengo hambre: busco qué cazar',
-  Drink: 'Tengo sed: voy a tomar agua', Rest: 'Estoy %cansado%: descanso un rato', Sleep: 'Tengo sueño: me voy a dormir', Hide: 'Acá me asustaron una vez: mejor me escondo',
+  Sleep: 'Tengo sueño: me voy a dormir', Hide: 'Acá me asustaron una vez: mejor me escondo',
   Explore: 'Tengo curiosidad: salgo a ver qué hay', Social: 'Quiero estar con los míos', Brood: 'Cuido mis huevos', Play: '¡A jugar!',
   Groom: 'Me arreglo un poco', Call: 'Canto para que me oigan las hembras',
 };
@@ -569,7 +577,7 @@ export function thoughtC(c, tick, top) {
   if (c.k === 'fly' && c.s === 'float') return c.bank ? '¡Caí al agua! Se me pegaron las alas: pataleo hasta la orilla.' : '¡Caí al agua! Se me pegaron las alas y no veo la orilla.';
   if (c.k === 'fly' && c.dryAt > tick) return 'Casi me ahogo. Me seco las alas antes de volar.';
   if (c.k === 'fly' && c.perch) return c.s === 'rest' ? 'Acá estoy seca y a resguardo: espero.' : c.rainAt != null ? 'Llueve: una gota me tira al suelo. Me voy abajo de unas hojas.' : 'Se hace de noche: busco un lugar seco donde posarme.';
-  if (c.k === 'fly' && c.why && c.home && Math.hypot(c.home.x - c.x, c.home.y - c.y) > 3) return c.why === 'full' ? 'El agua de acá ya está llena de larvas: me voy a poner mis huevos a otra laguna.' : 'En esta agua no quedan algas para mis larvas: me voy a poner mis huevos a otra laguna.';
+  if (c.k === 'fly' && c.layWhy && c.home && Math.hypot(c.home.x - c.x, c.home.y - c.y) > 3) return c.layWhy === 'full' ? 'El agua de acá ya está llena de larvas: me voy a poner mis huevos a otra laguna.' : 'En esta agua no quedan algas para mis larvas: me voy a poner mis huevos a otra laguna.';
   if (c.out && c.offWay) return 'Acá no puedo quedarme: salgo como sea.';
   if (c.lavaRun > tick) return '¡Quema! Me voy de acá, lejos de la lava.';
   const recent = (c.mem?.danger ?? []).find(m => tick - m.at < 120);
@@ -599,8 +607,16 @@ export function thoughtC(c, tick, top) {
   if (c.k === 'duck' && c.eggs && c.s === 'go' && c.then === 'brood') return 'Voy a mi nido. Lo hice donde el suelo está seco y el pasto me tapa.';
   if (c.k === 'duck' && c.s === 'go' && c.trek != null) return 'En esta laguna no queda comida para mis patitos: los llevo caminando en fila a otra donde hay.';
   if (c.k === 'duck' && c.kidsHungry && (top === 'Graze' || top === 'Forage')) return 'Mis patitos pían de hambre: los llevo a comer y me quedo con ellos.';
-  if (top === 'Drink' && c.dk) { const dn = dangerNear(c, c.dk.x ?? c.x, c.dk.y ?? c.y, tick, 6); if (dn) return `Tengo sed, pero vi ${dn.k ? aName(dn.k) : 'peligro'} en esa orilla: voy con cuidado.`; }
-  if ((top === 'Eat' || top === 'Forage' || top === 'Graze') && bestMemory(c, 'food', c.x, c.y, 12, tick)) return `${CW[top]} donde comí la otra vez.`;
+  if (top === 'Drink' && c.dk) { const dn = dangerNear(c, c.dk.x ?? c.x, c.dk.y ?? c.y, tick, 6); if (dn) return `${(c.vw ?? 1) >= FULL ? 'Iba a tomar agua' : thirstSay(c.vw ?? 1)}, pero vi ${dn.k ? aName(dn.k) : 'peligro'} en esa orilla: voy con cuidado.`; }
+  const vf = c.vf ?? 1, seek = SEEK[top];
+  if (c.k === 'whale' && c.young && top === 'Eat') return `${hungerSay(vf)}: voy con mamá a mamar.`;
+  if (seek) {
+    if (c.s === 'eat' && top !== 'Hunt') return vf < LOW ? 'Tenía mucha hambre: por fin como algo.' : `Como ${g(fem, 'tranquilo', 'tranquila')}.`;   // ya está comiendo: no busca
+    const m = top !== 'Hunt' ? bestMemory(c, 'food', c.x, c.y, 12, tick) : null;
+    return `${hungerSay(vf)}: ${seek[c.k] ?? seek.default}${m && Math.hypot(m.x - c.x, m.y - c.y) > 2 ? ' donde comí la otra vez' : ''}.`;
+  }
+  if (top === 'Drink') return `${thirstSay(c.vw ?? 1)}: voy a tomar agua.`;
+  if (top === 'Rest') { const t = tiredSay(c.ve ?? 1, fem); return t ? `${t}: descanso un rato.` : 'Estoy bien: me quedo un rato sin hacer nada.'; }
   const s = CW[top];
-  return s ? `${s.replace('%cansado%', g(fem, 'cansado', 'cansada'))}.` : '';
+  return s ? (s.endsWith('!') ? s : `${s}.`) : '';
 }

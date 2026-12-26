@@ -398,6 +398,12 @@ export function vitalScores(ctx, e, o) {
   if (old > 0.4 && o.Play) o.Play = 0;
 }
 
+// La causa de sus nervios (v.why, «lo persiguieron»), dicha por él: «me persiguieron».
+const ME = { 'se asustó': 'me asusté', 'vio a un cazador cerca': 'vi a un cazador cerca', 'tiene a un cazador a la vista': 'tengo a un cazador a la vista', 'oyó alarmas': 'oí alarmas',
+  'perdió una pelea en su tropa': 'perdí una pelea en mi tropa', 'perdió una pelea con uno de los suyos': 'perdí una pelea con uno de los míos' };
+const asMe = (why, a) => !why ? 'algo me tiene mal' : ME[why] ?? (why === 'está solo, lejos de los suyos' ? `estoy ${a('solo', 'sola')}, lejos de los míos` : why === 'está enfermo' ? `estoy ${a('enfermo', 'enferma')}`
+  : why.replace(/^l[aeo] /, 'me ').replace(/^pasa /, 'paso '));
+
 // Lo que dice en la ficha cuando el cuerpo pesa más que todo (ai/inner.js: thoughtE).
 export function vitalThought(w, e, tick, fem) {
   const v = w.get(e, 'Vital'), job = w.get(e, 'Brain')?.job?.type, old = senescence(w, e);
@@ -424,7 +430,7 @@ export function vitalThought(w, e, tick, fem) {
     if (job === 'Convalesce') return `Me duele ${limbOf(v.injury)}. Me echo a descansarla donde no me vean.`;
     return v.injury.sev > 0.6 ? `Renqueo de ${limbOf(v.injury)}: no les puedo seguir el paso a los demás.` : `Todavía renqueo un poco${v.injury.by ? ` desde que me lastimó ${byWho(v.injury.by)}` : ''}.`;
   }
-  if (v && v.stress > 0.7 && job !== 'Flee') return `Estoy con los nervios de punta: ${v.why ?? 'algo me tiene mal'}. Levanto la cabeza a cada rato.`;
+  if (v && v.stress > 0.7 && job !== 'Flee') return `Estoy con los nervios de punta: ${asMe(v.why, a)}. Levanto la cabeza a cada rato.`;
   if (old > 0.5 && (job === 'Convalesce' || job === 'Loaf')) return `Estoy ${a('viejo', 'vieja')}: me canso enseguida. Descanso un rato.`;
   return '';
 }

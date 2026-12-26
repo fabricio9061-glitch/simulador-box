@@ -216,9 +216,9 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - Dos capas: el fondo y el hueco van detrás del ave, y la pared de adelante la tapa hasta el pecho. Así está adentro y no parada encima.
 
-### Lo que está en un árbol (`src/render/in-trees.js`, v365)
+### Lo que está en un árbol (`src/render/in-trees.js`, v366)
 
-![Nidos y perezosos, antes y desde la v365](img/en-los-arboles.jpg)
+![Nidos y perezosos, antes y desde la v366](img/en-los-arboles.jpg)
 
 - Tres capas, todas con los puntos del mismo árbol (`pixelsOf`): el **hueco** (sus hojas, a 0,6 o 0,72 de luz), el nido o el animal, y las **hojas de adelante**, en penachos con luz arriba y sombra abajo. Como son sus propios puntos en su lugar, siempre combinan, también en otoño y con nieve.
 - Las hojas no van sobre la cara ni el cuerpo del que está quieto, ni sobre los huevos: se tiene que ver qué hay.
